@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
 /-!
@@ -41,8 +41,12 @@ idele with components `det g_∞` and `det g_f` (`TauCeti.adelicUnitaryGroup.det
 ## Main results
 
 * `TauCeti.WeilData.norm_pairCharacter`: the character of the pair has modulus one.
+* `TauCeti.WeilData.coe_pairCharacter_inv_mul_pow`: the character of `(a⁻¹ χ₁^{|n|}, b⁻¹ χ₁^{|n′|})`
+  is `(a(det h) b(det g)⁻¹)⁻¹ · χ(det(x ↦ h x g⁻¹))`.
 * `TauCeti.WeilData.pairWeilRep_apply`: `ω_{a,b}(g, h)` is `a(det h) · b(det g)⁻¹` times the
   Weil operator of `x ↦ h x g⁻¹`.
+* `TauCeti.WeilData.pairWeilRep_mk_one_eq`, `TauCeti.WeilData.pairWeilRep_one_mk_eq`: at `(g, 1)`,
+  `ω_{a,b}(g, 1)` is independent of `a`, and at `(1, h)`, `ω_{a,b}(1, h)` is independent of `b`.
 * `TauCeti.WeilData.pairWeilRep_of_isEmpty`: when one of the two spaces is zero, `ω_{a,b}(p) f` is
   the character of the pair times `f`.
 * `TauCeti.WeilData.innerSL_pairWeilRep`: `ω_{a,b}` preserves the inner product.
@@ -118,6 +122,24 @@ theorem pairCharacter_mul (a' b' : normOneAutomorphicCharacters E) :
   simp only [pairCharacter_apply, Subgroup.coe_mul, _root_.mul_apply, mul_inv]
   exact mul_mul_mul_comm _ _ _ _
 
+variable {s s'} in
+/-- **The pair character twisted by a Hecke character.** For a Hecke character `χ` with restriction
+`χ₁` to the norm-one ideles, the character of `(a⁻¹ χ₁^{|n|}, b⁻¹ χ₁^{|n′|})` at `p = (g, h)` is
+`(a(det h) b(det g)⁻¹)⁻¹ · χ(det(x ↦ h x g⁻¹))`, since
+`det(x ↦ h x g⁻¹) = (det h)^{|n|} (det g)^{-|n′|}`. -/
+theorem coe_pairCharacter_inv_mul_pow (χ : HeckeCharacter E)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    (pairCharacter s s' (a⁻¹ * normOneAutomorphicRestriction χ ^ Fintype.card n)
+        (b⁻¹ * normOneAutomorphicRestriction χ ^ Fintype.card n') p : ℂ) =
+      (pairCharacter s s' a b p : ℂ)⁻¹ * (χ (adelicUnitaryGroup.det E (pairSigns s' s)
+        (adelicUnitaryGroup.onHom E s s' p) : IdeleGroup (𝓞 E) E) : ℂ) := by
+  simp only [pairCharacter_apply, adelicUnitaryGroup.det_onHom, Units.val_mul,
+    Units.val_inv_eq_inv_val, map_mul, map_inv, Subgroup.coe_mul, InvMemClass.coe_inv,
+    SubgroupClass.coe_pow, _root_.mul_apply, _root_.inv_apply, _root_.pow_apply,
+    normOneAutomorphicRestriction_apply, QuotientGroup.mk_mul, QuotientGroup.mk_pow,
+    QuotientGroup.mk_inv, map_pow, Units.val_pow_eq_pow_val]
+  ring
+
 /-- The character of the pair of the trivial characters is trivial. -/
 @[simp]
 theorem pairCharacter_one :
@@ -149,6 +171,20 @@ theorem pairWeilRep_apply (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s'
   -- `ContRepresentation.ofMonoidHom ω`.
   simp [pairWeilRep, ContinuousRep.ofContRepresentation_apply,
     ← ContRepresentation.toMonoidHom_apply]
+
+/-- At `(g, 1)`, the pair Weil representation `ω_{a,b}(g, 1)` does not depend on the target
+character `a`: `ω_{a,b}(g, 1) = ω_{1,b}(g, 1)`. -/
+theorem pairWeilRep_mk_one_eq (g : adelicUnitaryGroup E s) :
+    W.pairWeilRep s s' a b h₄ h₇ (g, 1) = W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) := by
+  ext f
+  simp only [pairWeilRep_apply, pairCharacter_apply, map_one, OneMemClass.coe_one, one_mul]
+
+/-- At `(1, h)`, the pair Weil representation `ω_{a,b}(1, h)` does not depend on the source
+character `b`: `ω_{a,b}(1, h) = ω_{a,1}(1, h)`. -/
+theorem pairWeilRep_one_mk_eq (h : adelicUnitaryGroup E s') :
+    W.pairWeilRep s s' a b h₄ h₇ (1, h) = W.pairWeilRep s s' a 1 h₄ h₇ (1, h) := by
+  ext f
+  simp only [pairWeilRep_apply, pairCharacter_apply, map_one, inv_one, mul_one]
 
 /-- When one of the two spaces is zero, the Weil representation of the pair acts through the
 character of the pair: `ω_{a,b}(g, h) f = a(det h) b(det g)⁻¹ f`. -/

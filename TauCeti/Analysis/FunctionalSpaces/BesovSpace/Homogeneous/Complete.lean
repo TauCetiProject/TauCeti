@@ -9,65 +9,75 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Realizati
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Annulus
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.LowPass
 import TauCeti.Analysis.Normed.Operator.OfTendsto
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
-# Completeness of homogeneous Besov spaces below the critical regularity
+# Completeness of homogeneous Besov spaces
 
-Let `n` be the dimension of `E` and let `s < n / p`, or `s = n / p` and `q = 1`
-(`TauCeti.HomogeneousBesovSpace.RealizationCondition`, with `1 ≤ q`). Then the homogeneous Besov
-space `\dot B^s_{p,q}` is complete
-(`TauCeti.HomogeneousBesovSpace.completeSpace`). Its separation quotient, the normed space of
-distributions in `\dot B^s_{p,q}` modulo those with spectrum at the origin, is then a Banach space
-by `SeparationQuotient.instCompleteSpace`.
+The homogeneous Besov space `\dot B^s_{p,q}`, whose elements are tempered distributions with the
+seminorm `‖(2^{js} ‖Pⱼ u‖_p)_{j ∈ ℤ}‖_{ℓ^q}`, is complete for every `s : ℝ` and `1 ≤ p, q ≤ ∞`. The
+null space of the seminorm is formed by the distributions with spectrum at the origin, that is the
+polynomials, so the normed space of distributions in `\dot B^s_{p,q}` modulo polynomials, its
+separation quotient, is a Banach space by `SeparationQuotient.instCompleteSpace`.
 
-The proof shows that the realisation `u ↦ ∑_{j ∈ ℤ} Pⱼ u`
-(`TauCeti.HomogeneousBesovSpace.realization`) depends continuously on `u`
-(`TauCeti.HomogeneousBesovSpace.continuous_realization`), by splitting it at frequency `1` into
-two parts that converge in Banach spaces.
+No upper bound on `s` is needed for this. Such a bound,
+`TauCeti.HomogeneousBesovSpace.RealizationCondition`, is the condition under which the
+Littlewood–Paley series `∑_{j ∈ ℤ} Pⱼ u` itself converges in the tempered distributions, which
+selects a distribution from each class. In that range this file also proves that the realisation
+`u ↦ ∑_{j ∈ ℤ} Pⱼ u` (`TauCeti.HomogeneousBesovSpace.realization`) is continuous
+(`TauCeti.HomogeneousBesovSpace.continuous_realization`).
 
-* **Low frequencies.** By Bernstein's inequality
-  (`TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le`) the blocks
-  `Pⱼ u`, `j ≤ 0`, are bounded functions with `‖Pⱼ u‖_∞ ≤ C 2^{jn/p} ‖Pⱼ u‖_p`. Since
-  `2^{js} ‖Pⱼ u‖_p ≤ ‖u‖`, the sum over `j ≤ 0` converges in `L^∞` with norm `O(‖u‖)`:
-  geometrically when `s < n / p`, and when `s = n / p`, `q = 1` because the weighted block norms
-  sum to `‖u‖`.
+## Completeness
+
+The weighted blocks embed `\dot B^s_{p,q}` isometrically in the Banach space `ℓ^q(ℤ, Lᵖ)`, so it
+suffices that their range is closed. Let `w` be a limit of weighted blocks of elements `uₙ`. Then
+`gⱼ = 2^{-js} wⱼ` is the limit of the blocks `Pⱼ uₙ`, so it has spectrum in the `j`-th dyadic
+annulus. The series `∑ⱼ gⱼ` converges, after subtracting distributions with spectrum at the origin
+from its terms, to an element `v` of `\dot B^s_{p,q}`
+(`TauCeti.HomogeneousBesovSpace.exists_hasSum_sub_toDistr_and_norm_le_of_annulus`). These
+corrections are not seen by the blocks, and the relations `Pₖ Pⱼ = Pⱼ Pₖ` and
+`∑_{|j - k| < L} Pⱼ Pₖ = Pₖ` pass to the limit, so `Pₖ v = ∑ⱼ Pₖ gⱼ = gₖ`.
+
+## Continuity of the realisation
+
+Let `n` be the dimension of `E` and let `s < n / p`, or `s = n / p` and `q = 1`. The realisation is
+split at frequency `1` into two parts that converge in Banach spaces.
+
+* **Low frequencies.** The sum of the blocks `Pⱼ u`, `j ≤ 0`, converges in `L^∞` with norm
+  `O(‖u‖)`, by Bernstein's inequality (`TauCeti.HomogeneousBesovSpace.lowPassL`).
 * **High frequencies.** For `j ≥ 1` the block `Pⱼ` is the inhomogeneous block `Δⱼ`, and the Bessel
   potential `J^{s-1}` maps `Δⱼ u` to an `Lᵖ` function of norm `O(2^{j(s-1)} ‖Δⱼ u‖_p)`
   (`TemperedDistribution.exists_besselPotential_littlewoodPaleyBlock_eq_and_norm_le`), that is
   `O(2^{-j} ‖u‖)`. So `∑_{j ≥ 1} J^{s-1} Pⱼ u` converges in `Lᵖ` with norm `O(‖u‖)`, and the
   high-frequency part of the realisation is `J^{1-s}` of this sum.
 
-A Cauchy sequence `uₖ` in `\dot B^s_{p,q}` therefore has realisations converging in the tempered
-distributions, to some `v`, while its weighted blocks converge in `ℓ^q(ℤ, Lᵖ)`, to some `w`. The
-blocks of `v` are the limits of the blocks of `uₖ`, so `w` is the sequence of weighted blocks of
-`v`, and `uₖ → v` in `\dot B^s_{p,q}`. This is the argument for the inhomogeneous spaces
-(`TauCeti.BesovSpace`), with the realisation in place of the distribution itself.
-
 ## Main declarations
 
-* `TauCeti.HomogeneousBesovSpace.continuous_realization`: the realisation is continuous from
-  `\dot B^s_{p,q}` to the tempered distributions.
-* `TauCeti.HomogeneousBesovSpace.completeSpace`: `\dot B^s_{p,q}` is complete below the critical
-  regularity.
+* `TauCeti.HomogeneousBesovSpace.continuous_realization`: below the critical regularity, the
+  realisation is continuous from `\dot B^s_{p,q}` to the tempered distributions.
+* `TauCeti.HomogeneousBesovSpace.realizationQuotientL`: the realisation as an injective continuous
+  linear map on the classes of `\dot B^s_{p,q}` modulo distributions with spectrum at the origin.
+* An instance of `CompleteSpace` on `TauCeti.HomogeneousBesovSpace F φ s p q`.
 
 ## References
 
 * H. Bahouri, J.-Y. Chemin and R. Danchin, *Fourier Analysis and Nonlinear Partial Differential
-  Equations*, Grundlehren der mathematischen Wissenschaften 343, Springer, 2011, Theorem 2.25.
+  Equations*, Grundlehren der mathematischen Wissenschaften 343, Springer, 2011, Theorem 2.25 (the
+  case below the critical regularity).
+* H. Triebel, *Theory of Function Spaces*, Birkhäuser, 1983, Section 5.1 (homogeneous spaces modulo
+  polynomials).
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory Filter Topology TemperedDistribution
+open MeasureTheory Filter Topology TemperedDistribution FourierTransform Distribution
 open scoped ENNReal SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -89,77 +99,6 @@ private theorem blockSum_apply (a b : ℤ) (u : HomogeneousBesovSpace F φ s p q
       ∑ j ∈ Finset.Ioc a b, homogeneousLittlewoodPaleyBlock F φ j u.toDistr := (rfl)
 
 variable [Fact (1 ≤ q)]
-
-/-- Below the critical regularity, the norms `‖Pⱼ u‖_p` weighted by `2^{jn/p}` are summable over
-`j ≤ 0` (`Memℓp.summable_two_rpow_mul_neg`), with sum at most `K ‖u‖`: geometrically when
-`s < n / p`, and when `s = n / p`, `q = 1` because the weighted block norms `2^{js} ‖Pⱼ u‖_p` sum
-to `‖u‖`. -/
-private theorem exists_summable_two_rpow_mul_norm_block_neg_and_tsum_le
-    (hs : RealizationCondition E s p q) :
-    ∃ K : ℝ, ∀ u : HomogeneousBesovSpace F φ s p q,
-      Summable (fun k : ℕ ↦
-        (2 : ℝ) ^ (Module.finrank ℝ E * p.toReal⁻¹ * (-k : ℤ)) * ‖u.block (-k)‖) ∧
-      ∑' k : ℕ, (2 : ℝ) ^ (Module.finrank ℝ E * p.toReal⁻¹ * (-k : ℤ)) * ‖u.block (-k)‖ ≤
-        K * ‖u‖ := by
-  -- The weighted block norms `2^{js} ‖Pⱼ u‖_p` form an `ℓ^q` sequence.
-  have hsum (u : HomogeneousBesovSpace F φ s p q) : Summable fun k : ℕ ↦
-      (2 : ℝ) ^ (Module.finrank ℝ E * p.toReal⁻¹ * (-k : ℤ)) * ‖u.block (-k)‖ := by
-    refine ((memℓp_norm_iff.2 u.weightedBlocks.memℓp).summable_two_rpow_mul_neg hs).congr
-      fun k ↦ ?_
-    rw [norm_weightedBlocks_apply, ← mul_assoc, Real.rpow_sub_mul_mul_rpow_mul two_pos]
-  rcases hs with hs | ⟨rfl, hq⟩
-  · -- The weights `2^{-k (n/p - s)}` decay geometrically, and `2^{-ks} ‖P₋ₖ u‖_p ≤ ‖u‖`.
-    set r : ℝ := 2 ^ (-(Module.finrank ℝ E * p.toReal⁻¹ - s))
-    have hr : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
-    have hle (u : HomogeneousBesovSpace F φ s p q) (k : ℕ) :
-        (2 : ℝ) ^ (Module.finrank ℝ E * p.toReal⁻¹ * (-k : ℤ)) * ‖u.block (-k)‖ ≤ ‖u‖ * r ^ k := by
-      have hw : (2 : ℝ) ^ (Module.finrank ℝ E * p.toReal⁻¹ * (-k : ℤ)) =
-          r ^ k * 2 ^ (s * (-k : ℤ)) := by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, ← Real.rpow_add two_pos]
-        push_cast
-        ring_nf
-      rw [hw, mul_assoc, mul_comm ‖u‖]
-      exact mul_le_mul_of_nonneg_left (rpow_mul_norm_block_le u (-k)) (by positivity)
-    have hgeom := summable_geometric_of_lt_one (by positivity) hr
-    refine ⟨(1 - r)⁻¹, fun u ↦ ⟨hsum u, ?_⟩⟩
-    calc _ ≤ ∑' k : ℕ, ‖u‖ * r ^ k := (hsum u).tsum_le_tsum (hle u) (hgeom.mul_left ‖u‖)
-      _ = (1 - r)⁻¹ * ‖u‖ := by
-          rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hr, mul_comm]
-  · -- At the critical regularity `q = 1`, and the weighted block norms sum to at most `‖u‖`.
-    obtain rfl : q = 1 := le_antisymm hq Fact.out
-    refine ⟨1, fun u ↦ ⟨hsum u, (hsum u).tsum_le_of_sum_le fun t ↦ ?_⟩⟩
-    have hinj : Function.Injective fun k : ℕ ↦ -(k : ℤ) := neg_injective.comp Nat.cast_injective
-    simpa [Finset.sum_map, norm_weightedBlocks_apply, norm_weightedBlocks] using
-      lp.sum_rpow_le_norm_rpow (by simp) u.weightedBlocks (t.map ⟨_, hinj⟩)
-
-/-- **The low-frequency blocks sum in `L^∞`.** Below the critical regularity there is `C` such
-that for every `u ∈ \dot B^s_{p,q}` the partial sums `∑_{a < j ≤ 0} Pⱼ u` converge, as `a → -∞`,
-to a bounded function `g` with `‖g‖_∞ ≤ C ‖u‖`. -/
-private theorem exists_tendsto_blockSum_atBot_and_norm_le (hs : RealizationCondition E s p q) :
-    ∃ C : ℝ, ∀ u : HomogeneousBesovSpace F φ s p q, ∃ g : Lp F ∞ (volume : Measure E),
-      Tendsto (fun a ↦ blockSum F φ s p q a 0 u) atBot
-        (𝓝 (Lp.toTemperedDistributionCLM F volume ∞ g)) ∧ ‖g‖ ≤ C * ‖u‖ := by
-  obtain ⟨C₀, hC₀, hB⟩ :=
-    exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ (le_top : p ≤ ∞)
-  obtain ⟨K, hK⟩ := exists_summable_two_rpow_mul_norm_block_neg_and_tsum_le (φ := φ) (F := F) hs
-  refine ⟨C₀ * K, fun u ↦ ?_⟩
-  -- Bernstein's inequality: `‖P₋ₖ u‖_∞ ≤ C₀ 2^{-kn/p} ‖P₋ₖ u‖_p`.
-  choose g hg hgn using fun k : ℕ ↦ hB (-k) u.toDistr (u.block (-k)) (coe_block u (-k)).symm
-  simp only [ENNReal.toReal_top, inv_zero, sub_zero] at hgn
-  have hgn' (k : ℕ) : ‖g k‖ ≤ C₀ *
-      ((2 : ℝ) ^ (Module.finrank ℝ E * p.toReal⁻¹ * (-k : ℤ)) * ‖u.block (-k)‖) :=
-    (hgn k).trans_eq (mul_assoc _ _ _)
-  obtain ⟨w, hw⟩ := ((hK u).1.mul_left C₀).of_norm_bounded hgn'
-  refine ⟨w, ?_, ?_⟩
-  · have hlow : HasSum (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (0 - k) u.toDistr)
-        (Lp.toTemperedDistributionCLM F volume ∞ w) := by
-      simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, zero_sub, ← hg] using
-        hw.map (Lp.toTemperedDistributionCLM F volume ∞)
-          (Lp.toTemperedDistributionCLM F volume ∞).continuous
-    simpa only [blockSum_apply] using hlow.tendsto_sum_Ioc_atBot
-  · refine (hw.norm_le_of_bounded ((hK u).1.mul_left C₀).hasSum hgn').trans ?_
-    rw [tsum_mul_left, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hK u).2 hC₀
 
 /-- **The high-frequency blocks sum after a Bessel potential.** There is `C` such that for every
 `u ∈ \dot B^s_{p,q}` the series `∑_{j ≥ 1} J^{s-1} Pⱼ u` converges in `Lᵖ` to some `h` with
@@ -195,15 +134,6 @@ private theorem exists_tendsto_blockSum_atTop_and_norm_le :
       (f := fun j ↦ homogeneousLittlewoodPaleyBlock F φ j u.toDistr) (c := 0)
 
 variable (F φ s p q) in
-/-- The low-frequency part `∑_{j ≤ 0} Pⱼ u` of the realisation, as a bounded linear map into
-`L^∞`. -/
-private def lowFrequencyLp (hs : RealizationCondition E s p q) :
-    HomogeneousBesovSpace F φ s p q →L[ℂ] Lp F ∞ (volume : Measure E) :=
-  .ofTendstoOfInjective (Lp.toTemperedDistributionCLM F volume ∞)
-    (fun _ _ h ↦ Lp.toTemperedDistribution_injective h) (fun a ↦ blockSum F φ s p q a 0)
-    (exists_tendsto_blockSum_atBot_and_norm_le hs).choose_spec
-
-variable (F φ s p q) in
 /-- The high-frequency part `∑_{j ≥ 1} J^{s-1} Pⱼ u` of the realisation, after the Bessel
 potential `J^{s-1}`, as a bounded linear map into `Lᵖ`. -/
 private def highFrequencyLp : HomogeneousBesovSpace F φ s p q →L[ℂ] Lp F p (volume : Measure E) :=
@@ -213,16 +143,18 @@ private def highFrequencyLp : HomogeneousBesovSpace F φ s p q →L[ℂ] Lp F p 
       exact (besselPotential_injective _).comp Lp.toTemperedDistribution_injective)
     (fun b ↦ blockSum F φ s p q 0 b) exists_tendsto_blockSum_atTop_and_norm_le.choose_spec
 
-/-- The realisation is the sum of its low-frequency part and of `J^{1-s}` of its high-frequency
-part. -/
+/-- The realisation is the sum of its low-frequency part `∑_{j ≤ 0} Pⱼ u` and of `J^{1-s}` of its
+high-frequency part. -/
 private theorem realization_eq_add (hs : RealizationCondition E s p q)
     (u : HomogeneousBesovSpace F φ s p q) :
-    realization hs u = Lp.toTemperedDistributionCLM F volume ∞ (lowFrequencyLp F φ s p q hs u) +
+    realization hs u = Lp.toTemperedDistributionCLM F volume ∞ (lowPassL F φ s p q hs 1 u) +
       (besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p)
         (highFrequencyLp F φ s p q u) := by
   have hlow : Tendsto (fun a ↦ blockSum F φ s p q a 0 u) atBot
-      (𝓝 (Lp.toTemperedDistributionCLM F volume ∞ (lowFrequencyLp F φ s p q hs u))) :=
-    ContinuousLinearMap.tendsto_ofTendstoOfInjective _ _ _ _ u
+      (𝓝 (Lp.toTemperedDistributionCLM F volume ∞ (lowPassL F φ s p q hs 1 u))) := by
+    simpa only [blockSum_apply, coe_block, sub_self, lowPassL_apply,
+      Lp.toTemperedDistributionCLM_apply] using
+      (hasSum_lowPass hs u 1).tendsto_sum_Ioc_atBot (f := fun j ↦ (u.block j : 𝓢'(E, F)))
   have hhigh : Tendsto (fun b ↦ blockSum F φ s p q 0 b u) atTop
       (𝓝 ((besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p)
         (highFrequencyLp F φ s p q u))) :=
@@ -237,43 +169,80 @@ theorem continuous_realization (hs : RealizationCondition E s p q) :
     Continuous (realization hs : HomogeneousBesovSpace F φ s p q → 𝓢'(E, F)) :=
   Continuous.congr (by fun_prop) fun u ↦ (realization_eq_add hs u).symm
 
-/-- **Homogeneous Besov spaces are complete below the critical regularity.** For `1 ≤ q` and
-`s < n / p`, or `s = n / p` and `q = 1`, where `n` is the dimension of `E`, the homogeneous Besov
-space `\dot B^s_{p,q}` is complete. So is its separation quotient, the normed space of
-distributions in `\dot B^s_{p,q}` modulo those with spectrum at the origin, by
-`SeparationQuotient.instCompleteSpace`. -/
-theorem completeSpace (hs : RealizationCondition E s p q) :
-    CompleteSpace (HomogeneousBesovSpace F φ s p q) := by
-  refine Metric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
-  -- The weighted blocks converge in `ℓ^q(ℤ, Lᵖ)` to some `w`, and the two parts of the
-  -- realisation converge in `L^∞` and `Lᵖ`, so the realisations converge to some `v`.
-  obtain ⟨w, hw⟩ := cauchySeq_tendsto_of_complete
-    ((weightedBlocksₗᵢ F φ s p q).isometry.uniformContinuous.comp_cauchySeq hu)
-  replace hw : Tendsto (fun n ↦ (u n).weightedBlocks) atTop (𝓝 w) := by
-    simpa only [Function.comp_def, weightedBlocksₗᵢ_apply] using hw
-  obtain ⟨g, hg⟩ := cauchySeq_tendsto_of_complete
-    ((lowFrequencyLp F φ s p q hs).uniformContinuous.comp_cauchySeq hu)
-  obtain ⟨h, hh⟩ := cauchySeq_tendsto_of_complete
-    ((highFrequencyLp F φ s p q).uniformContinuous.comp_cauchySeq hu)
-  set T := besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p
-  have hv : Tendsto (fun n ↦ realization hs (u n)) atTop
-      (𝓝 (Lp.toTemperedDistributionCLM F volume ∞ g + T h)) := by
-    simp only [realization_eq_add hs]
-    exact (((Lp.toTemperedDistributionCLM F volume ∞).continuous.tendsto g).comp hg).add
-      ((T.continuous.tendsto h).comp hh)
-  -- The blocks of `v` are the limits of the blocks of `u n`, so `w` is its sequence of weighted
-  -- blocks.
-  have hwv (j : ℤ) : (w j : 𝓢'(E, F)) = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
-      homogeneousLittlewoodPaleyBlock F φ j (Lp.toTemperedDistributionCLM F volume ∞ g + T h) := by
-    refine lp.map_apply_eq_of_tendsto hw hv (Lp.toTemperedDistributionCLM F volume p).continuous
-      ((((2 : ℝ) ^ (s * j) : ℝ) : ℂ) • homogeneousLittlewoodPaleyBlock F φ j).continuous
-      fun n ↦ ?_
-    rw [FunLike.coe_smul, Pi.smul_apply,
-      ← homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub φ
-        (isVanishingOn_fourier_toDistr_sub_realization hs (u n)) j]
-    exact (u n).coe_weightedBlocks_apply j
-  refine ⟨⟨_, w, hwv⟩, tendsto_iff_norm_sub_tendsto_zero.2 ?_⟩
-  refine (tendsto_iff_norm_sub_tendsto_zero.1 hw).congr fun n ↦ ?_
-  rw [← norm_weightedBlocks, weightedBlocks_sub]
+/-- **The realisation of a class.** Below the critical regularity the realisation vanishes on the
+null space of the seminorm, so it descends to a continuous linear map on the normed space of classes
+of `\dot B^s_{p,q}` modulo distributions with spectrum at the origin. -/
+def realizationQuotientL (hs : RealizationCondition E s p q) :
+    SeparationQuotient (HomogeneousBesovSpace F φ s p q) →L[ℂ] 𝓢'(E, F) :=
+  SeparationQuotient.liftCLM ⟨realization hs, continuous_realization hs⟩
+    fun u v ↦ (realization_eq_realization_iff hs u v).2
+
+@[simp]
+theorem realizationQuotientL_mk (hs : RealizationCondition E s p q)
+    (u : HomogeneousBesovSpace F φ s p q) :
+    realizationQuotientL hs (.mk u) = realization hs u := by
+  rw [realizationQuotientL, SeparationQuotient.liftCLM_mk, ContinuousLinearMap.coe_mk']
+
+/-- A class is determined by its realisation. -/
+theorem realizationQuotientL_injective (hs : RealizationCondition E s p q) :
+    Function.Injective (realizationQuotientL (F := F) (φ := φ) hs) :=
+  SeparationQuotient.surjective_mk.forall₂.2 fun u v h ↦ by
+    simp only [realizationQuotientL_mk] at h
+    exact SeparationQuotient.mk_eq_mk.2 <| (realization_eq_realization_iff hs u v).1 h
+
+/-- **Limits of weighted blocks are weighted blocks.** If the weighted blocks of elements `uₙ` of
+`\dot B^s_{p,q}` converge in `ℓ^q(ℤ, Lᵖ)` to `w`, then `w` is the sequence of weighted blocks of an
+element of `\dot B^s_{p,q}`. -/
+private theorem exists_weightedBlocks_eq_of_tendsto {u : ℕ → HomogeneousBesovSpace F φ s p q}
+    {w : lp (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q}
+    (hw : Tendsto (fun n ↦ (u n).weightedBlocks) atTop (𝓝 w)) :
+    ∃ v : HomogeneousBesovSpace F φ s p q, v.weightedBlocks = w := by
+  have hc (j : ℤ) : (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (by positivity)
+  -- The blocks `Pⱼ uₙ` converge to the function `gⱼ = 2^{-js} wⱼ`.
+  set g : ℤ → Lp F p (volume : Measure E) := fun j ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • w j
+  have hg (j : ℤ) : Tendsto (fun n ↦ homogeneousLittlewoodPaleyBlock F φ j (u n).toDistr) atTop
+      (𝓝 (g j : 𝓢'(E, F))) := by
+    simpa only [Function.comp_def, weightedBlocks_apply, inv_smul_smul₀ (hc j),
+      Lp.toTemperedDistributionCLM_apply, ← coe_block] using
+      ((Lp.toTemperedDistributionCLM F volume p).continuous.tendsto (g j)).comp
+        ((tendsto_pi_nhds.1 ((lp.uniformContinuous_coe.continuous.tendsto w).comp hw)
+          j).const_smul (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹)
+  -- So `gⱼ` has spectrum in the `j`-th dyadic annulus, like `Pⱼ uₙ`.
+  have hspec (j : ℤ) : IsVanishingOn (𝓕 (g j : 𝓢'(E, F)) : 𝓢'(E, F))
+      (Metric.ball 0 (2 ^ (j - 1) * φ.rIn) ∪ (Metric.closedBall 0 (2 ^ j * φ.rOut))ᶜ) :=
+    fun ψ hψ ↦ tendsto_nhds_unique (PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.1
+      (((fourierCLM ℂ 𝓢'(E, F)).continuous.tendsto _).comp (hg j)) ψ)
+      (tendsto_const_nhds.congr fun n ↦
+        (isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock φ j (u n).toDistr ψ hψ).symm)
+  obtain ⟨C, hC⟩ := exists_hasSum_sub_toDistr_and_norm_le_of_annulus (F := F) φ s
+    (half_pos φ.rIn_pos) φ.rOut
+  obtain ⟨v, Q, hQ, hv, -⟩ := hC g (lp.toNorm w)
+    (fun j ↦ (hspec j).mono Set.subset_union_right)
+    (fun j ↦ (hspec j).mono <| Set.subset_union_of_subset_left (by
+      rw [zpow_sub_one₀ two_ne_zero, mul_assoc, inv_mul_eq_div]) _)
+    fun j ↦ by
+      rw [lp.coe_toNorm, norm_smul, norm_inv, Complex.norm_of_nonneg (by positivity),
+        mul_inv_cancel_left₀ (by positivity)]
+  refine ⟨v, lp.ext <| funext fun k ↦ ?_⟩
+  -- The blocks do not see the corrections `Qⱼ`, so `Pₖ v = ∑ⱼ Pₖ gⱼ = gₖ`.
+  have hblock : homogeneousLittlewoodPaleyBlock F φ k v.toDistr = g k := by
+    refine (hv.map (homogeneousLittlewoodPaleyBlock F φ k) (map_continuous _)).unique ?_
+    simpa only [Function.comp_def, map_sub, sub_zero,
+      homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero φ (hQ _)] using
+      hasSum_homogeneousLittlewoodPaleyBlock_of_tendsto φ hg k
+  rw [weightedBlocks_apply, Lp.toTemperedDistribution_injective ((coe_block v k).trans hblock),
+    smul_inv_smul₀ (hc k)]
+
+/-- **Homogeneous Besov spaces are complete**, for every `s : ℝ` and `1 ≤ p, q ≤ ∞`. By
+`SeparationQuotient.instCompleteSpace` the separation quotient of `\dot B^s_{p,q}`, the normed
+space of its distributions modulo those with spectrum at the origin, is then a Banach space. -/
+instance : CompleteSpace (HomogeneousBesovSpace F φ s p q) := by
+  refine (weightedBlocksₗᵢ F φ s p q).isometry.isUniformInducing.completeSpace
+    (isClosed_of_closure_subset fun w hw ↦ ?_).isComplete
+  obtain ⟨x, hx, hxw⟩ := mem_closure_iff_seq_limit.1 hw
+  choose u hu using hx
+  obtain ⟨v, hv⟩ := exists_weightedBlocks_eq_of_tendsto
+    (hxw.congr fun n ↦ ((weightedBlocksₗᵢ_apply (u n)).symm.trans (hu n)).symm)
+  exact ⟨v, (weightedBlocksₗᵢ_apply v).trans hv⟩
 
 end TauCeti.HomogeneousBesovSpace

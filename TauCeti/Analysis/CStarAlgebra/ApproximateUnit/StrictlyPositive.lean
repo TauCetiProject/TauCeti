@@ -26,8 +26,9 @@ import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
 import TauCeti.Analysis.LocallyConvex.Mazur
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.Normed.Ring.Lipschitz
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Positive
 import TauCeti.Topology.Instances.NNReal
 
 /-!
@@ -61,12 +62,15 @@ every `a : A`. When `h` is strictly positive, `eₙ` is an increasing approximat
   3. `Dense (Set.range (· * h))`;
   4. `∀ φ : A →P[ℂ] ℂ, φ ≠ 0 → 0 < (φ h).re`;
   5. `(Filter.atTop.map (strictlyPositiveApproximateUnit h)).IsIncreasingApproximateUnit`.
+* `Dense.isStrictlyPositive_star_mul_self`: `h⋆ * h` is strictly positive when `A * h` is dense.
+* `Dense.isStrictlyPositive_mul_star_self`: `h * h⋆` is strictly positive when `h * A` is dense.
 * `TauCeti.CStarAlgebra.IsStrictlyPositive.of_le`, `add_nonneg`, `nonneg_add`, `smul`, `map`,
   `dense_range_of_isNondegenerate`, and
   `tendsto_apply_strictlyPositiveApproximateUnit_of_isNondegenerate`:
   order, cone, dense-range *-homomorphism permanence, and nondegenerate-representation actions
   of strict positivity.
-* `TauCeti.CStarAlgebra.isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero` and
+* `TauCeti.CStarAlgebra.isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero`,
+  `exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero`, and
   `exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero`: constructing strictly positive
   elements from positive families not jointly annihilated by any nonzero positive functional.
 * `TauCeti.CStarAlgebra.exists_isStrictlyPositive_iff_exists_seq_isIncreasingApproximateUnit`,
@@ -109,6 +113,22 @@ theorem IsStrictlyPositive.dense_range_mul_left {h : A} (hh : CStarAlgebra.IsStr
   refine hh.dense_range_mul_mul.mono ?_
   rintro _ ⟨a, rfl⟩
   exact ⟨a * h, (mul_assoc h a h).symm⟩
+
+/-- If `h` is strictly positive in a closed subalgebra `B`, then `x * h ∈ I` for a closed
+two-sided ideal `I` implies `x * b ∈ I` for every `b ∈ B`. -/
+theorem IsStrictlyPositive.mul_mem_of_mul_mem {E : Type*} [NonUnitalCStarAlgebra E]
+    [PartialOrder E] {B : NonUnitalStarSubalgebra ℂ E} [IsClosed (B : Set E)]
+    {h : B} (hh : CStarAlgebra.IsStrictlyPositive h)
+    {I : TwoSidedIdeal E} [hI : IsClosed (I : Set E)] {x : E} (hx : x * h ∈ I)
+    {a : E} (ha : a ∈ B) : x * a ∈ I := by
+  have hcl : IsClosed {z | x * z ∈ I} := hI.preimage (continuous_const_mul _)
+  have hcls : a ∈ closure (Set.range fun b : B => (h : E) * b) :=
+    map_mem_closure continuous_subtypeVal (hh.dense_range_mul_left ⟨a, ha⟩)
+      (by rintro _ ⟨b, rfl⟩; exact ⟨b, rfl⟩)
+  refine closure_minimal ?_ hcl hcls
+  rintro _ ⟨b, rfl⟩
+  rw [Set.mem_ofPred_eq, ← mul_assoc]
+  exact I.mul_mem_right _ _ hx
 
 /-- If `h` is strictly positive, then `A * h` is dense in `A`. -/
 theorem IsStrictlyPositive.dense_range_mul_right {h : A} (hh : CStarAlgebra.IsStrictlyPositive h) :
@@ -458,19 +478,15 @@ theorem isStrictlyPositive_tfae {h : A} (hh : 0 ≤ h) :
     hh.isSelfAdjoint.image_star_range_mul_left ▸
       star_involutive.surjective.denseRange.dense_image continuous_star hd
   tfae_have 3 → 4 := fun hd φ hφ => by
-    have hre : 0 ≤ (φ h).re := (Complex.nonneg_iff.mp (φ.map_nonneg hh)).1
-    refine lt_of_le_of_ne hre fun hzero => ?_
-    have hφh0 : φ h = 0 := PositiveLinearMap.map_eq_zero_of_re_eq_zero φ hh hzero.symm
+    refine (PositiveLinearMap.re_map_pos_iff_ne_zero φ hh).mpr fun hφh0 ↦
+      hφ (φ.eq_zero_of_dense hd ?_)
     let r : A := CFC.sqrt h
     have hr_star : star r = r := (CFC.sqrt_nonneg h).isSelfAdjoint.star_eq
     have hrr : r * r = h := CFC.sqrt_mul_sqrt_self h
-    have hvanish : Set.EqOn (φ : A → ℂ) (fun _ => 0) (Set.range fun a : A => a * h) := by
-      rintro _ ⟨a, rfl⟩
-      have h0 := PositiveLinearMap.map_mul_eq_zero_of_map_star_mul_eq_zero φ (b := r)
-        (by rwa [hr_star, hrr]) (a * r)
-      rwa [mul_assoc, hrr] at h0
-    have hzero_fn := Continuous.ext_on hd (map_continuous φ) continuous_const hvanish
-    exact hφ (DFunLike.ext _ _ fun a => congrFun hzero_fn a)
+    rintro _ ⟨a, rfl⟩
+    have h0 := PositiveLinearMap.map_mul_eq_zero_of_map_star_mul_eq_zero φ (b := r)
+      (by rwa [hr_star, hrr]) (a * r)
+    rwa [mul_assoc, hrr] at h0
   tfae_have 4 → 5 := fun hpos => by
     have hdense := dense_range_mul_left_of_forall_pos hh hpos
     refine Filter.IsIncreasingApproximateUnit.of_tendsto_mul_right
@@ -499,6 +515,27 @@ linear functional takes a strictly positive real value on `h`. -/
 theorem isStrictlyPositive_iff_forall_positiveContinuousLinearMap_pos {h : A} (hh : 0 ≤ h) :
     CStarAlgebra.IsStrictlyPositive h ↔ ∀ φ : A →P[ℂ] ℂ, φ ≠ 0 → 0 < (φ h).re :=
   (isStrictlyPositive_tfae hh).out 1 4
+
+/-- If `h * A` is dense in `A`, then `h * h⋆` is strictly positive. No order compatibility of `h`
+is needed. -/
+theorem _root_.Dense.isStrictlyPositive_mul_star_self {h : A}
+    (hd : Dense (Set.range fun a : A => h * a)) :
+    CStarAlgebra.IsStrictlyPositive (h * star h) := by
+  refine (isStrictlyPositive_iff_forall_positiveContinuousLinearMap_pos
+    (mul_star_self_nonneg h)).mpr fun φ hφ => ?_
+  refine (PositiveLinearMap.re_map_pos_iff_ne_zero φ (mul_star_self_nonneg h)).mpr
+    fun hφh0 ↦ hφ (φ.eq_zero_of_dense hd ?_)
+  rintro _ ⟨a, rfl⟩
+  exact PositiveLinearMap.map_mul_eq_zero_of_map_mul_star_eq_zero φ hφh0 a
+
+/-- If `A * h` is dense in `A`, then `h⋆ * h` is strictly positive. -/
+theorem _root_.Dense.isStrictlyPositive_star_mul_self {h : A}
+    (hd : Dense (Set.range fun a : A => a * h)) :
+    CStarAlgebra.IsStrictlyPositive (star h * h) := by
+  have hd' : Dense (Set.range fun a : A => star h * a) :=
+    TauCeti.image_star_range_mul_right h ▸
+      star_involutive.surjective.denseRange.dense_image continuous_star hd
+  simpa only [star_star] using hd'.isStrictlyPositive_mul_star_self
 
 /-- An element `h` is strictly positive if and only if `strictlyPositiveApproximateUnit h`
 forms an increasing approximate unit of `A`. -/
@@ -602,10 +639,7 @@ theorem isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*}
   have hh_nonneg : 0 ≤ ∑' i, b i := tsum_nonneg hb
   refine (isStrictlyPositive_iff_forall_positiveContinuousLinearMap_pos hh_nonneg).mpr ?_
   intro φ hφ
-  have hφh : 0 ≤ φ (∑' i, b i) := φ.map_nonneg hh_nonneg
-  have hre : 0 ≤ (φ (∑' i, b i)).re := (Complex.nonneg_iff.mp hφh).1
-  refine lt_of_le_of_ne hre ?_
-  intro hzero
+  refine (PositiveLinearMap.re_map_pos_iff_ne_zero φ hh_nonneg).mpr fun hzero => ?_
   have hhas : HasSum (fun i => (φ (b i)).re) (φ (∑' i, b i)).re :=
     Complex.reCLM.hasSum (φ.toContinuousLinearMap.hasSum hsum.hasSum)
   have hsum_re : Summable (fun i => (φ (b i)).re) := hhas.summable
@@ -614,18 +648,19 @@ theorem isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*}
   have hterm0 : ∀ i, φ (b i) = 0 := fun i => by
     have hle : (φ (b i)).re ≤ 0 := by
       have := hsum_re.le_tsum i (fun k _ => hterm_nonneg k)
-      rwa [hhas.tsum_eq, ← hzero] at this
+      rwa [hhas.tsum_eq, hzero, Complex.zero_re] at this
     have hre0 : (φ (b i)).re = 0 := le_antisymm hle (hterm_nonneg i)
     exact PositiveLinearMap.map_eq_zero_of_re_eq_zero φ (hb i) hre0
   exact hφ (hsep φ hterm0)
 
 /-- If `b : ι → A` is a countable family of nonnegative elements such that no nonzero positive
-continuous linear functional vanishes on every `b i`, then `A` admits a strictly positive element;
-see `isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero` for an explicit `tsum`
-construction. -/
-theorem exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*} [Countable ι]
-    {b : ι → A} (hb : ∀ i, 0 ≤ b i) (hsep : ∀ φ : A →P[ℂ] ℂ, (∀ i, φ (b i) = 0) → φ = 0) :
-    ∃ h : A, CStarAlgebra.IsStrictlyPositive h := by
+continuous linear functional vanishes on every `b i`, then there are weights `w i > 0` for which
+`∑' i, w i • b i` converges in norm to a strictly positive element. -/
+theorem exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*}
+    [Countable ι] {b : ι → A} (hb : ∀ i, 0 ≤ b i)
+    (hsep : ∀ φ : A →P[ℂ] ℂ, (∀ i, φ (b i) = 0) → φ = 0) :
+    ∃ w : ι → ℝ, (∀ i, 0 < w i) ∧ Summable (fun i ↦ w i • b i) ∧
+      CStarAlgebra.IsStrictlyPositive (∑' i, w i • b i) := by
   let _ : Encodable ι := Encodable.ofCountable ι
   let w : ι → ℝ := fun i => (2 : ℝ)⁻¹ ^ (Encodable.encode i + 1) * (1 + ‖b i‖)⁻¹
   let f : ι → A := fun i => w i • b i
@@ -645,11 +680,23 @@ theorem exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero {ι : Type
     have hnat : Summable (fun n : ℕ => (2 : ℝ)⁻¹ ^ (n + 1)) := by
       simpa [pow_succ'] using summable_geometric_two.mul_left (2 : ℝ)⁻¹
     exact hnat.comp_injective Encodable.encode_injective
-  refine ⟨∑' i, f i, isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero hf_nonneg
-    (Summable.of_norm_bounded hgeom hf_norm) fun φ hterm0 => hsep φ fun i => ?_⟩
+  have hsum : Summable f := .of_norm_bounded hgeom hf_norm
+  refine ⟨w, hw_pos, hsum, isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero hf_nonneg
+    hsum fun φ hterm0 => hsep φ fun i => ?_⟩
   have hsmul : ((w i : ℝ) : ℂ) * φ (b i) = 0 := by
     simpa [f, ← Complex.coe_smul, map_smul, smul_eq_mul] using hterm0 i
   exact (mul_eq_zero.mp hsmul).resolve_left (Complex.ofReal_ne_zero.mpr (hw_pos i).ne')
+
+/-- If `b : ι → A` is a countable family of nonnegative elements such that no nonzero positive
+continuous linear functional vanishes on every `b i`, then `A` admits a strictly positive element;
+see `exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero` for one of the form
+`∑' i, w i • b i`. -/
+theorem exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*} [Countable ι]
+    {b : ι → A} (hb : ∀ i, 0 ≤ b i) (hsep : ∀ φ : A →P[ℂ] ℂ, (∀ i, φ (b i) = 0) → φ = 0) :
+    ∃ h : A, CStarAlgebra.IsStrictlyPositive h :=
+  let ⟨_, _, _, h⟩ :=
+    exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero hb hsep
+  ⟨_, h⟩
 
 /-- A C⋆-algebra has a strictly positive element if and only if it admits a countable left
 approximate unit. -/
@@ -718,11 +765,9 @@ theorem exists_isStrictlyPositive_of_separableSpace [TopologicalSpace.SeparableS
   obtain ⟨d, hd⟩ := TopologicalSpace.exists_dense_seq A
   refine exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero
     (fun n => star_mul_self_nonneg (d n)) fun φ hd0 => ?_
-  have hvanish : Set.EqOn (φ : A → ℂ) (fun _ => 0) (Set.range d) := by
-    rintro _ ⟨n, rfl⟩
-    exact PositiveLinearMap.map_eq_zero_of_map_star_mul_self_eq_zero φ (hd0 n)
-  have hzero_fn := Continuous.ext_on hd (map_continuous φ) continuous_const hvanish
-  exact DFunLike.ext _ _ fun a => congrFun hzero_fn a
+  refine φ.eq_zero_of_dense hd ?_
+  rintro _ ⟨n, rfl⟩
+  exact PositiveLinearMap.map_eq_zero_of_map_star_mul_self_eq_zero φ (hd0 n)
 
 /-- Every separable C⋆-algebra admits a monotone increasing sequence of positive strict contractions
 forming an increasing approximate unit. -/

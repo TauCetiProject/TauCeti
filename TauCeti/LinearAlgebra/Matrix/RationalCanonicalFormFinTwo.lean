@@ -12,6 +12,10 @@ public import TauCeti.LinearAlgebra.Matrix.Commute
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 -- `Matrix.trace` occurs in the statements below.
 public import Mathlib.LinearAlgebra.Matrix.Trace
+-- `IsConj` occurs in the statements below.
+public import Mathlib.Algebra.Group.Conj
+-- `Matrix.isUnit_iff_isUnit_det` makes the intertwiner invertible over a field.
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 -- `Matrix.sq_eq_trace_smul_sub_det_smul_one_fin_two`, Cayley-Hamilton in size two.
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 -- `linear_combination` solves the entry identities that make a matrix scalar.
@@ -42,10 +46,13 @@ describing the centralizer of a non-scalar matrix rather than its normal form.
   that is not an eigenvector; over a field such a vector is cyclic.
 * `TauCeti.exists_det_mulVec_ne_zero_fin_two`: a non-scalar `2 × 2` matrix `M` over a commutative
   ring has a vector `v` such that the determinant of `v` and `M *ᵥ v` is not zero.
+* `TauCeti.exists_trace_eq_det_eq_fin_two`: over a nontrivial commutative ring, every trace and
+  determinant are those of a matrix with such a vector.
 * `TauCeti.exists_det_ne_zero_mul_eq_mul_companionFinTwo`: **rational canonical form in size two**,
   a non-scalar `2 × 2` matrix over a commutative ring is intertwined, by a matrix of nonzero
-  determinant, with the companion matrix of its characteristic polynomial; over a field it is
-  similar to it.
+  determinant, with the companion matrix of its characteristic polynomial.
+* `TauCeti.isConj_companionFinTwo`: over a field, a non-scalar `2 × 2` matrix is conjugate to the
+  companion matrix of its characteristic polynomial.
 
 ## References
 
@@ -133,10 +140,19 @@ theorem exists_det_mulVec_ne_zero_fin_two (hM : M ∉ Set.range (Matrix.scalar (
     simpa [mulVec, dotProduct] using h ![1, 1]
   exact hM (mem_range_scalar_fin_two_iff.2 ⟨h01, h10, by linear_combination h10 - h01 - h11⟩)
 
+/-- Every trace and determinant over a nontrivial commutative ring are those of a `2 × 2` matrix `A`
+with a vector `v` such that the determinant of `v` and `A *ᵥ v` is not zero, namely of the companion
+matrix. -/
+theorem exists_trace_eq_det_eq_fin_two [Nontrivial R] (t d : R) :
+    ∃ (A : Matrix (Fin 2) (Fin 2) R) (v : Fin 2 → R),
+      A.trace = t ∧ A.det = d ∧ (of ![v, A *ᵥ v]).det ≠ 0 := by
+  obtain ⟨v, hv⟩ := exists_det_mulVec_ne_zero_fin_two (companionFinTwo_notMem_range_scalar t d)
+  exact ⟨companionFinTwo t d, v, trace_companionFinTwo t d, det_companionFinTwo t d, hv⟩
+
 /-- **Rational canonical form in size two.** A non-scalar `2 × 2` matrix `M` over a commutative
 ring is intertwined, by a matrix of nonzero determinant, with the companion matrix of its
 characteristic polynomial `X² - (trace M) X + det M`. Over a field the intertwiner is invertible,
-so `M` is similar to that companion matrix.
+so `M` is conjugate to that companion matrix (`TauCeti.isConj_companionFinTwo`).
 
 The statement is an intertwining identity of matrices rather than a conjugacy in `GL₂`: it holds
 over any commutative ring, where a nonzero determinant need not make the intertwiner invertible,
@@ -156,5 +172,15 @@ theorem exists_det_ne_zero_mul_eq_mul_companionFinTwo
   fin_cases j <;> simp [companionFinTwo, col_apply', hCH, sub_eq_neg_add]
 
 end CommRing
+
+/-- **Rational canonical form in size two, over a field.** A non-scalar `2 × 2` matrix is conjugate
+to the companion matrix of its characteristic polynomial. The matrix need not be invertible; for an
+element of `GL₂` see `TauCeti.isConj_companionGL`. -/
+theorem isConj_companionFinTwo {F : Type*} [Field F] {M : Matrix (Fin 2) (Fin 2) F}
+    (hM : M ∉ Set.range (Matrix.scalar (Fin 2))) :
+    IsConj M (companionFinTwo M.trace M.det) := by
+  obtain ⟨P, hP, h⟩ := exists_det_ne_zero_mul_eq_mul_companionFinTwo hM
+  obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det P).2 hP.isUnit
+  exact .symm ⟨u, h.symm⟩
 
 end TauCeti

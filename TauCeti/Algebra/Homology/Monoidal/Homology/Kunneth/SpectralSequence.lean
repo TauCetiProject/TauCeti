@@ -8,9 +8,10 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.CategoryTheory.Monoidal.Tor
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.CartanEilenberg
-public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Projective
+public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Flat
 public import TauCeti.Algebra.Homology.SpectralSequence.Bicomplex.FirstDifferential
 public import TauCeti.CategoryTheory.Monoidal.Tor.Basic
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
 # The Künneth spectral sequence
@@ -30,7 +31,7 @@ Pages are numbered as in `HomologicalComplex₂.columnFiltrationSpectralSequence
 
 * **First page.** The rows `Q.X p` have projective terms and projective homology, so the Künneth
   map `⨁_{i + j = q} Hᵢ(K) ⊗ Hⱼ(Q.X p) ⟶ H_q(K ⊗ Q.X p)` is an isomorphism
-  (`HomologicalComplex.isIso_homologyKunneth_of_projective_right`). This identifies the first page
+  (`ChainComplex.isIso_homologyKunneth_of_flat_homology_right`). This identifies the first page
   at column `p`, degree `q` with `⨁_{i + j = q} Hᵢ(K) ⊗ Hⱼ(Q.X p)`
   (`HomologicalComplex.kunnethSpectralSequenceFirstPageXIso`).
 * **First differential.** By naturality of the Künneth map, the first differential is `(-1)^q`
@@ -109,7 +110,7 @@ lemma kunnethColumnHomologyKunneth_eq (p k : ℕ) :
 Cartan–Eilenberg resolution have projective terms and projective homology. -/
 instance isIso_kunnethColumnHomologyKunneth (p k : ℕ) :
     IsIso (kunnethColumnHomologyKunneth K L p k) :=
-  isIso_homologyKunneth_of_projective_right _ _ k
+  isIso_homologyKunneth_of_flat_homology_right _ _ k
 
 /-- Naturality of `kunnethColumnHomologyKunneth` with respect to the horizontal differentials of
 the Künneth bicomplex. -/
@@ -302,8 +303,9 @@ lemma homologyMap_ι_kunnethTorSumComplexHomologyIso_hom (q p i j : ℕ) (h : i 
       ((HomologicalComplex.homologyFunctor _ _ p).mapBiproduct _).hom =
         biproduct.ι ((HomologicalComplex.homologyFunctor _ _ p).obj ∘
           fun x : Finset.antidiagonal q ↦ kunnethTorComplex K L x.val.1 x.val.2)
-          ⟨(i, j), Finset.mem_antidiagonal.2 h⟩ := by
-    rw [← Iso.eq_comp_inv, Functor.mapBiproduct_inv, biproduct.ι_desc, homologyFunctor_map]
+          ⟨(i, j), Finset.mem_antidiagonal.2 h⟩ :=
+    (HomologicalComplex.homologyFunctor (ModuleCat.{u} R) (.down ℕ) p).map_ι_mapBiproduct_hom
+      (fun x : Finset.antidiagonal q ↦ kunnethTorComplex K L x.val.1 x.val.2) _
   simp only [kunnethTorSumComplexHomologyIso, Iso.trans_hom, Iso.symm_hom, biproduct.mapIso_hom,
     reassoc_of% hι, biproduct.ι_map_assoc]
   rw [GradedObject.ι_mapBifunctorMapObjIsoBiproduct_inv (Tor (ModuleCat.{u} R) p)

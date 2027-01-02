@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.Order.Filter.Germ.Basic
 public import Mathlib.Topology.Baire.BaireMeasurable
 public import TauCeti.SetTheory.Descriptive.BorelReducibility
+public import TauCeti.SetTheory.Descriptive.CountableBorel
 public import TauCeti.Topology.Instances.CantorSpace
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.SetTheory.Descriptive.GenericErgodicity
@@ -53,6 +54,8 @@ make this so and that Borel reducibility arguments use:
 * `TauCeti.measurableSet_eZero`: the graph of `E₀` is Borel.
 * `TauCeti.countable_setOf_eZero`, `TauCeti.dense_setOf_eZero`: every class is countable and
   dense.
+* `TauCeti.isCBER_eZero`, `TauCeti.isAperiodic_eZero`: `E₀` is an aperiodic countable Borel
+  equivalence relation.
 * `TauCeti.isMeagre_eZero`: the graph of `E₀` is meagre in the square.
 * `TauCeti.isMeagre_or_mem_residual_of_eZero_invariant`: generic ergodicity of `E₀`.
 * `TauCeti.not_countablySeparated_quotient_eZero`: no countable family of invariant Borel sets
@@ -137,6 +140,14 @@ theorem dense_setOf_eZero (x : ℕ → Bool) : Dense {y | eZero x y} := by
   · exact tendsto_const_nhds.congr' <| (eventually_gt_atTop n).mono fun N hN => by simp [hN]
   · exact eZero_iff.2 <| (eventually_ge_atTop N).mono fun n hn => by simp [not_lt.2 hn]
 
+/-- `E₀` is a countable Borel equivalence relation. -/
+theorem isCBER_eZero : eZero.IsCBER :=
+  ⟨measurableSet_eZero, countable_setOf_eZero⟩
+
+/-- `E₀` is aperiodic: each of its classes is infinite. -/
+theorem isAperiodic_eZero : eZero.IsAperiodic :=
+  Setoid.isAperiodic_iff.2 fun x => (dense_setOf_eZero x).infinite
+
 /-- The graph of `E₀` is meagre in the square: it has the Baire property and its sections, the
 classes, are countable, hence meagre (Kuratowski–Ulam). -/
 theorem isMeagre_eZero : IsMeagre {p : (ℕ → Bool) × (ℕ → Bool) | eZero p.1 p.2} :=
@@ -173,14 +184,9 @@ comeagre. -/
 theorem isMeagre_or_mem_residual_of_eZero_invariant (hB : BaireMeasurableSet B)
     (hinv : Quotient.mk eZero ⁻¹' (Quotient.mk eZero '' B) = B) :
     IsMeagre B ∨ B ∈ residual (ℕ → Bool) := by
-  obtain ⟨u, hu, hBu⟩ := hB.residualEq_isOpen
-  rcases u.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
-  · exact .inl <| mem_of_superset hBu.mem_iff fun y hy hyB => notMem_empty y (hy.1 hyB)
-  refine .inr ?_
-  -- `B` is comeagre in `u`, hence in a word cylinder inside `u`.
-  obtain ⟨w, -, hwu⟩ := exists_wordCylinder_subset_of_mem_nhds (hu.mem_nhds hx)
-  have hw : IsMeagre (wordCylinder w \ B) :=
-    mem_of_superset hBu.mem_iff fun y hy hyuB => hyuB.2 (hy.2 (hwu hyuB.1))
+  refine or_iff_not_imp_left.2 fun hBm => ?_
+  -- `B` is comeagre in a word cylinder.
+  obtain ⟨w, hw⟩ := hB.exists_isMeagre_wordCylinder_sdiff hBm
   -- Shorten the word one letter at a time.
   suffices ∀ w : List Bool, IsMeagre (wordCylinder w \ B) → IsMeagre Bᶜ by
     simpa [IsMeagre] using this _ hw

@@ -143,9 +143,7 @@ theorem le_adaptiveRun_proposal (hθ : 0 < θ) (hθ1 : θ < 1) (hm : 0 < m)
     rw [adaptiveRun_succ, proposal_adaptiveTransition_of_lt hs]
     refine le_min (hm₀.trans hH₀) (hP n _ (le_acceptedStep_adaptiveRun hθ hθ1 hm hmδ hH₀ ha hs hpn
       hn) ?_ (acceptedStep_le_sub hθ.le hθ1.le hs.le) (hstep ▸ hk.indicator_le))
-    exact (acceptedStep_le_firstTrial hθ.le hθ1.le
-      (AdaptiveState.firstTrial_nonneg (hm.le.trans hpn) hs.le)).trans
-      ((AdaptiveState.firstTrial_le_proposal _ _).trans (adaptiveRun_proposal_le hH₀ n))
+    exact acceptedStep_le hθ.le hθ1.le (hm.le.trans (hm₀.trans hH₀)) (adaptiveRun_proposal_le hH₀ n)
 
 /-- Under the hypotheses of `TauCeti.le_adaptiveRun_proposal`, at every state of the run before
 the final time the geometric rejection loop terminates: the accepted step is the first accepted
@@ -287,7 +285,7 @@ theorem adaptiveRun_completion_of_le_proposal {δa : ℝ} (hθ : 0 < θ) (hθ1 :
 
 /-- Finite completion of the adaptive run with the clipped I-controller
 `TauCeti.indicatorProposal w σ gmin gmax r`, which proposes `h * G (w t u h)` after an accepted
-step `h`, for `σ > 0`, `0 < gmin ≤ gmax` and `gmax ≥ 1`. Suppose `0 < θ < 1`, the initial time is
+step `h`, for `σ > 0`, `gmin > 0` and `gmax ≥ 1`. Suppose `0 < θ < 1`, the initial time is
 at most `T`, `0 < s₀.proposal ≤ Hmax`, and at every state the run reaches, every admissible trial
 `0 < h ≤ Hmax` satisfies the power bound `0 ≤ w t u h ≤ Cw * h ^ r` with `Cw > 0` and `r ≠ 0`.
 Then the run reaches `T` after `⌈(T - s₀.time) / m⌉₊` accepted steps, where
@@ -295,8 +293,8 @@ Then the run reaches `T` after `⌈(T - s₀.time) / m⌉₊` accepted steps, wh
 every trial is accepted, and `δg = (σ ^ r / Cw) ^ (1 / r)`, below which the proposal does not
 shrink the step. -/
 theorem indicatorRun_completion {σ gmin gmax Cw : ℝ} {r : ℕ} (hθ : 0 < θ) (hθ1 : θ < 1)
-    (hσ : 0 < σ) (hgmin : 0 < gmin) (hg : gmin ≤ gmax) (hgmax : 1 ≤ gmax) (hr : r ≠ 0)
-    (hCw : 0 < Cw) (h₀ : s₀.time ≤ T) (hp₀ : 0 < s₀.proposal) (hH₀ : s₀.proposal ≤ Hmax)
+    (hσ : 0 < σ) (hgmin : 0 < gmin) (hgmax : 1 ≤ gmax) (hr : r ≠ 0) (hCw : 0 < Cw)
+    (h₀ : s₀.time ≤ T) (hp₀ : 0 < s₀.proposal) (hH₀ : s₀.proposal ≤ Hmax)
     (hw₀ : ∀ n h, 0 < h → h ≤ Hmax →
       h ≤ T - (adaptiveRun Φ w (indicatorProposal w σ gmin gmax r) θ T Hmax s₀ n).time →
       0 ≤ w (adaptiveRun Φ w (indicatorProposal w σ gmin gmax r) θ T Hmax s₀ n).time
@@ -308,15 +306,27 @@ theorem indicatorRun_completion {σ gmin gmax Cw : ℝ} {r : ℕ} (hθ : 0 < θ)
         Cw * h ^ r)
     (hn : ⌈(T - s₀.time) / min s₀.proposal
       (min (θ * (1 / Cw) ^ (r : ℝ)⁻¹) (gmin * (σ ^ r / Cw) ^ (r : ℝ)⁻¹))⌉₊ ≤ n) :
-    (adaptiveRun Φ w (indicatorProposal w σ gmin gmax r) θ T Hmax s₀ n).time = T :=
-  adaptiveRun_completion hθ hθ1 hgmin (by positivity) (by positivity) h₀ hp₀ hH₀
-    (fun n h hh hhH hhT hhδ ↦ (hwC n h hh hhH hhT).trans <| (le_div_iff₀' hCw).mp <|
-      (pow_le_pow_left₀ hh.le hhδ r).trans_eq (Real.rpow_inv_natCast_pow (by positivity) hr))
-    (fun _ h hh _ _ _ ↦ mul_le_indicatorProposal w σ r _ _ hh.le hg)
-    (fun n h hh hhδ hhH hhT _ ↦ le_indicatorProposal gmin hh.le hσ hgmax hr (hw₀ n h hh hhH hhT)
-      ((hwC n h hh hhH hhT).trans <| (le_div_iff₀' hCw).mp <|
-        (pow_le_pow_left₀ hh.le hhδ r).trans_eq (Real.rpow_inv_natCast_pow (by positivity) hr)))
-    hn
+    (adaptiveRun Φ w (indicatorProposal w σ gmin gmax r) θ T Hmax s₀ n).time = T := by
+  have ha : ∀ n h, 0 < h → h ≤ Hmax →
+      h ≤ T - (adaptiveRun Φ w (indicatorProposal w σ gmin gmax r) θ T Hmax s₀ n).time →
+      h ≤ (1 / Cw) ^ (r : ℝ)⁻¹ →
+      w (adaptiveRun Φ w (indicatorProposal w σ gmin gmax r) θ T Hmax s₀ n).time
+        (adaptiveRun Φ w (indicatorProposal w σ gmin gmax r) θ T Hmax s₀ n).value h ≤ 1 :=
+    fun n h hh hhH hhT hhδ ↦ (hwC n h hh hhH hhT).trans <| (le_div_iff₀' hCw).mp <|
+      (pow_le_pow_left₀ hh.le hhδ r).trans_eq (Real.rpow_inv_natCast_pow (by positivity) hr)
+  rcases le_or_gt gmin gmax with hg | hg
+  · exact adaptiveRun_completion hθ hθ1 hgmin (by positivity) (by positivity) h₀ hp₀ hH₀ ha
+      (fun _ h hh _ _ _ ↦ mul_le_indicatorProposal w σ r _ _ hh.le hg)
+      (fun n h hh hhδ hhH hhT _ ↦ le_indicatorProposal gmin hh.le hσ hgmax hr (hw₀ n h hh hhH hhT)
+        ((hwC n h hh hhH hhT).trans <| (le_div_iff₀' hCw).mp <|
+          (pow_le_pow_left₀ hh.le hhδ r).trans_eq (Real.rpow_inv_natCast_pow (by positivity) hr)))
+      hn
+  · -- The factor is constantly `gmax ≥ 1`, so the proposals never shrink the step.
+    refine adaptiveRun_completion_of_le_proposal hθ hθ1 (by positivity) h₀ hp₀ hH₀ ha
+      (fun _ h hh _ _ _ ↦ ?_) ((Nat.ceil_mono <| div_le_div_of_nonneg_left (sub_nonneg.2 h₀)
+        (by positivity) (min_le_min_left _ (min_le_left _ _))).trans hn)
+    rw [indicatorProposal_def, proposalFactor_of_le σ r _ hg.le]
+    exact le_mul_of_one_le_right hh.le hgmax
 
 /-- Finite completion of the adaptive run with the clipped I-controller
 `TauCeti.indicatorProposal w σ gmin gmax r` for a vanishing indicator. Suppose `0 < θ < 1`,

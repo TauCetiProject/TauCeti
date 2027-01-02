@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ContinuationChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.RepresentingChainSystem
-import TauCeti.Algebra.Homology.DG.Twisted.Invertible
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Topology.ContinuousMap.CodRestrict
 
 /-!
@@ -211,7 +211,7 @@ def trans (T : S.Homotopy S') (T' : S'.Homotopy S'')
   homotopy x y := by
     have hprod (w z : P) :
         (ind w - ind x).negOnePow * (ind z - ind w).negOnePow = (ind z - ind x).negOnePow :=
-      negOnePow_mul_negOnePow_of_even ⟨0, by ring⟩
+      (Int.negOnePow_mul_negOnePow_eq_iff ..).2 ⟨0, by ring⟩
     -- Three double sums appear with their indices in both orders.
     have hA : ∑ w, ∑ z, cubicalChainSumPairing R (ι x z y) (S.chain x z)
         (cubicalChainSumPairing R (ι z w y) (T.chain z w) (T'.chain w y)) =
@@ -294,9 +294,9 @@ theorem cubicalChainDifferential_sub_add_continuationChainSum (S S' : TwistingCh
         0 := by
   -- The error terms `s - s'` of the continuation equation contribute `-∂ s + ∂ s'`.
   have hσ (z : P) : (ind z - ind x + 1).negOnePow = -(ind x - ind z).negOnePow :=
-    Int.negOnePow_eq_neg_of_odd_sub ⟨ind z - ind x, by ring⟩
+    (Int.negOnePow_eq_neg_iff ..).2 ⟨ind z - ind x, by ring⟩
   have hε (z : P) : (ind x - ind z - 1).negOnePow = -(ind x - ind z).negOnePow :=
-    Int.negOnePow_eq_neg_of_odd_sub ⟨-1, by ring⟩
+    (Int.negOnePow_eq_neg_iff ..).2 ⟨-1, by ring⟩
   rw [map_add, map_sub, S.twisting, S'.twisting,
     cubicalChainDifferential_continuationChainSum_of_eq_add S S'
       (e := fun x y ↦ S.chain x y - S'.chain x y) hh
@@ -403,9 +403,9 @@ theorem isUnit_continuationCocycle (T : S.Homotopy S')
     (hq : ∀ x z y (u : M x z) (v : M z y), q x y (ι x z y (u, v)) = q x z u * q z y v)
     (hT : ∀ x y, ind x = ind y → T.chain x y = 0) :
     IsUnit (Matrix.of (T.continuationCocycle q hq).ν) :=
-  (T.continuationCocycle q hq).isUnit_of_eq_one_of_le fun x y hxy ↦ by
-    rw [continuationCocycle_ν, hxy.lt_or_eq.elim T.chain_eq_zero_of_lt (hT x y), map_zero,
-      add_zero]
+  Matrix.isUnit_of_apply_eq_one_of_le ind fun x y hxy ↦ by
+    rw [Matrix.of_apply, continuationCocycle_ν, hxy.lt_or_eq.elim T.chain_eq_zero_of_lt (hT x y),
+      map_zero, add_zero]
 
 end Homotopy
 

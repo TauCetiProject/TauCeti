@@ -249,20 +249,14 @@ theorem exists_tendsto_atTop_forall_notMem_resonanceTimes {ι : Type*} [Finite �
     {F : ι → ℝ → ℂ → ℂ}
     (h : ∀ i, ∀ C : ℝ, 0 < C → BddAbove (resonanceTimes (F i) s fun _ ↦ C)) :
     ∃ c : ℝ → ℝ, Tendsto c atTop atTop ∧ ∀ᶠ t in atTop, ∀ i, t ∉ resonanceTimes (F i) s c := by
-  obtain ⟨κ, hκ, hκF⟩ := exists_tendsto_atTop_of_forall_eventually
-    (P := fun k n ↦ ∀ t : ℝ, (n : ℝ) ≤ t → ∀ i, ∀ z ∈ resonanceBox s (k / t), F i t z ≠ 0) <| by
-    intro k
-    have hk : ∀ᶠ t : ℝ in atTop, ∀ i, ∀ z ∈ resonanceBox s (k / t), F i t z ≠ 0 := by
-      refine eventually_all.2 fun i ↦ ?_
-      filter_upwards [bddAbove_resonanceTimes_iff.1 (h i (k + 1) (by positivity)),
-        eventually_gt_atTop 0] with t ht ht0 z hz
-      exact ht z (resonanceBox_mono s (by gcongr; linarith) hz)
-    obtain ⟨T, hT⟩ := eventually_atTop.1 hk
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop T] with n hn t hnt
-    exact hT t (hn.trans hnt)
-  refine ⟨fun t ↦ κ ⌊t⌋₊, tendsto_natCast_atTop_atTop.comp (hκ.comp tendsto_nat_floor_atTop), ?_⟩
-  filter_upwards [tendsto_nat_floor_atTop.eventually hκF, eventually_ge_atTop 0]
-    with t ht ht0 i ⟨_, z, hz, hF⟩
-  exact ht t (Nat.floor_le ht0) i z hz hF
+  obtain ⟨κ, hκ, hκF⟩ := tendsto_nat_floor_atTop.exists_tendsto_atTop_of_forall_eventually
+    (P := fun k (t : ℝ) ↦ ∀ i, ∀ z ∈ resonanceBox s (k / t), F i t z ≠ 0) fun k ↦
+      eventually_all.2 fun i ↦ by
+        filter_upwards [bddAbove_resonanceTimes_iff.1 (h i (k + 1) (by positivity)),
+          eventually_gt_atTop 0] with t ht ht0 z hz
+        exact ht z (resonanceBox_mono s (by gcongr; linarith) hz)
+  refine ⟨fun t ↦ κ t, tendsto_natCast_atTop_atTop.comp hκ, ?_⟩
+  filter_upwards [hκF] with t ht i ⟨_, z, hz, hF⟩
+  exact ht i z hz hF
 
 end TauCeti

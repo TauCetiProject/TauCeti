@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
-import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 
 /-!
 # Abelian schemes over a field are abelian varieties
@@ -37,11 +37,18 @@ local rings is irreducible.
 * `AbelianScheme.fieldEquivalence`: the adapters extend to an equivalence between the category of
   abelian schemes over `Spec K` and the category of abelian varieties over `K`; both categories
   have the homomorphisms of the underlying group schemes as morphisms.
+* `AbelianScheme.toAbelianVarietyHom`: the homomorphism of abelian varieties of a homomorphism of
+  abelian schemes over `Spec K`.
 * `AbelianVariety.isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero`: the structure
   morphism of an abelian variety is invertible exactly when its relative dimension at the closed
   point of `Spec K` is zero.
 * `AbelianScheme.dim_toAbelianVariety_eq_zero_iff`: an abelian scheme over `Spec K` has dimension
   zero as an abelian variety exactly when its relative dimension vanishes.
+* `AbelianVariety.relativeDimension_ofAbelianVariety`: the relative dimension of the abelian scheme
+  associated with an abelian variety `A` is the dimension of `A`.
+* `AbelianScheme.relativeDimension_eq_dim_of_baseChange_iso`: an abelian scheme that becomes
+  isomorphic to the constant family of an abelian variety `B` after a surjective base change has
+  relative dimension `dim B` everywhere.
 
 ## References
 
@@ -169,11 +176,38 @@ lemma toAbelianVarietyFunctor_obj (A : AbelianScheme (Spec (.of K))) :
     toAbelianVarietyFunctor.obj A = A.toAbelianVariety :=
   (rfl)
 
-/-- `toAbelianVarietyFunctor` does not change the underlying morphism of a homomorphism. -/
+/-- **The homomorphism of abelian varieties** underlying a homomorphism `f` of abelian schemes over
+`Spec K`: the value of `toAbelianVarietyFunctor` on `f`, with its source and target written as
+`A.toAbelianVariety` and `B.toAbelianVariety`. This is the simp normal form of
+`toAbelianVarietyFunctor.map f`, whose source `toAbelianVarietyFunctor.obj A` is
+`A.toAbelianVariety` only after unfolding the functor, which `rw` does not do. -/
+def toAbelianVarietyHom {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
+    A.toAbelianVariety ⟶ B.toAbelianVariety :=
+  toAbelianVarietyFunctor.map f
+
+/-- `toAbelianVarietyHom` is the action of `toAbelianVarietyFunctor` on homomorphisms. -/
 @[simp]
-lemma toOverHom_toAbelianVarietyFunctor_map {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
-    AbelianVariety.Hom.toOverHom (toAbelianVarietyFunctor.map f) = toOverHom f :=
+lemma toAbelianVarietyFunctor_map {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
+    toAbelianVarietyFunctor.map f = toAbelianVarietyHom f :=
+  (rfl)
+
+/-- `toAbelianVarietyHom` does not change the underlying morphism of a homomorphism. -/
+@[simp]
+lemma toOverHom_toAbelianVarietyHom {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
+    AbelianVariety.Hom.toOverHom (toAbelianVarietyHom f) = toOverHom f :=
   AbelianVariety.Hom.toOverHom_mk' _ _ _
+
+/-- `toAbelianVarietyHom` sends identities to identities. -/
+@[simp]
+lemma toAbelianVarietyHom_id (A : AbelianScheme (Spec (.of K))) :
+    toAbelianVarietyHom (𝟙 A) = 𝟙 A.toAbelianVariety :=
+  toAbelianVarietyFunctor.map_id A
+
+/-- `toAbelianVarietyHom` sends composites to composites. -/
+@[simp]
+lemma toAbelianVarietyHom_comp {A B C : AbelianScheme (Spec (.of K))} (f : A ⟶ B) (g : B ⟶ C) :
+    toAbelianVarietyHom (f ≫ g) = toAbelianVarietyHom f ≫ toAbelianVarietyHom g :=
+  toAbelianVarietyFunctor.map_comp f g
 
 /-- The functor from abelian varieties over `K` to abelian schemes over `Spec K`, the identity on
 underlying group-scheme homomorphisms. -/
@@ -207,13 +241,13 @@ private lemma ofAbelianVarietyFunctor_map_toAbelianVarietyFunctor_map
     {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
     ofAbelianVarietyFunctor.map (toAbelianVarietyFunctor.map f) = f :=
   toOverHom_injective <| (toOverHom_ofAbelianVarietyFunctor_map _).trans
-    (toOverHom_toAbelianVarietyFunctor_map f)
+    (toOverHom_toAbelianVarietyHom f)
 
 /-- `toAbelianVarietyFunctor` undoes `ofAbelianVarietyFunctor` on homomorphisms: both keep the
 underlying morphism, and the source and target objects agree by definition. -/
 private lemma toAbelianVarietyFunctor_map_ofAbelianVarietyFunctor_map {A B : AbelianVariety K}
     (g : A ⟶ B) : toAbelianVarietyFunctor.map (ofAbelianVarietyFunctor.map g) = g :=
-  AbelianVariety.Hom.toOverHom_injective <| (toOverHom_toAbelianVarietyFunctor_map _).trans
+  AbelianVariety.Hom.toOverHom_injective <| (toOverHom_toAbelianVarietyHom _).trans
     (toOverHom_ofAbelianVarietyFunctor_map g)
 
 /-- **Field boundary of abelian schemes.** Over `Spec K` the adapters `toAbelianVariety` and
@@ -227,10 +261,8 @@ def fieldEquivalence : AbelianScheme (Spec (.of K)) ≌ AbelianVariety K where
     ((Category.id_comp _).trans (ofAbelianVarietyFunctor_map_toAbelianVarietyFunctor_map f)).symm
   counitIso := NatIso.ofComponents (fun A ↦ Iso.refl A) fun f ↦ (Category.comp_id _).trans <|
     (toAbelianVarietyFunctor_map_ofAbelianVarietyFunctor_map f).trans (Category.id_comp f).symm
-  functor_unitIso_comp A := AbelianVariety.Hom.toOverHom_injective <| by
-    rw [AbelianVariety.Hom.toOverHom_comp, toOverHom_toAbelianVarietyFunctor_map]
-    -- Unit and counit components are identities of the same underlying group scheme.
-    exact Category.comp_id _
+  -- Unit and counit components are identities of the same underlying group scheme.
+  functor_unitIso_comp A := (Category.comp_id _).trans (toAbelianVarietyFunctor.map_id A)
 
 @[simp]
 lemma fieldEquivalence_functor : fieldEquivalence.functor = toAbelianVarietyFunctor (K := K) :=
@@ -239,6 +271,23 @@ lemma fieldEquivalence_functor : fieldEquivalence.functor = toAbelianVarietyFunc
 @[simp]
 lemma fieldEquivalence_inverse : fieldEquivalence.inverse = ofAbelianVarietyFunctor (K := K) :=
   (rfl)
+
+/-- The functor from abelian varieties over `K` to abelian schemes over `Spec K` is an equivalence.
+In particular it is fully faithful. -/
+instance isEquivalence_ofAbelianVarietyFunctor :
+    (ofAbelianVarietyFunctor (K := K)).IsEquivalence :=
+  fieldEquivalence_inverse (K := K) ▸ inferInstance
+
+/-- The functor from abelian schemes over `Spec K` to abelian varieties over `K` is an equivalence.
+In particular it is fully faithful. -/
+instance isEquivalence_toAbelianVarietyFunctor :
+    (toAbelianVarietyFunctor (K := K)).IsEquivalence :=
+  fieldEquivalence_functor (K := K) ▸ inferInstance
+
+/-- `toAbelianVarietyHom` does not change the underlying morphism of schemes of a homomorphism. -/
+lemma toSchemeHom_toAbelianVarietyHom {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
+    AbelianVariety.Hom.toSchemeHom (toAbelianVarietyHom f) = (toOverHom f).left :=
+  congrArg Over.Hom.left (toOverHom_toAbelianVarietyHom f)
 
 end
 
@@ -265,6 +314,14 @@ lemma isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero (A : AbelianVar
   exact ⟨fun h ↦ h (IsLocalRing.closedPoint K), fun h s ↦
     (Subsingleton.elim (IsLocalRing.closedPoint K) s) ▸ h⟩
 
+/-- The relative dimension at the point of `Spec K` of the abelian scheme associated with an
+abelian variety `A` is the dimension of `A`. -/
+@[simp]
+theorem relativeDimension_ofAbelianVariety (A : AbelianVariety K) (x : Spec (.of K)) :
+    ((AbelianScheme.ofAbelianVariety A).relativeDimension x : WithBot ℕ∞) = A.dim := by
+  rw [← AbelianScheme.topologicalKrullDim_fiber, dim_def]
+  exact TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_subsingleton _ x
+
 end AbelianVariety
 
 namespace AbelianScheme
@@ -278,6 +335,17 @@ theorem dim_toAbelianVariety_eq_zero_iff (A : AbelianScheme (Spec (.of K))) (x :
   rw [← AbelianVariety.isIso_toOver_hom_iff,
     AbelianVariety.isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero,
     ofAbelianVariety_toAbelianVariety, Subsingleton.elim x (IsLocalRing.closedPoint K)]
+
+/-- If the base change of `A` along a surjective morphism `q : S' ⟶ S` is isomorphic to the base
+change of an abelian variety `B` over `K` along some `g : S' ⟶ Spec K`, then `A` has relative
+dimension `dim B` at every point of `S`. -/
+theorem relativeDimension_eq_dim_of_baseChange_iso {S S' : Scheme.{u}} {A : AbelianScheme S}
+    (q : S' ⟶ S) [Surjective q] (B : AbelianVariety K) {g : S' ⟶ Spec (.of K)}
+    (e : A.baseChange q ≅ (ofAbelianVariety B).baseChange g) (s : S) :
+    (A.relativeDimension s : WithBot ℕ∞) = B.dim := by
+  obtain ⟨s', rfl⟩ := q.surjective s
+  rw [← relativeDimension_baseChange, relativeDimension_eq_of_iso (toOverFunctor.mapIso e),
+    relativeDimension_baseChange, AbelianVariety.relativeDimension_ofAbelianVariety]
 
 end AbelianScheme
 

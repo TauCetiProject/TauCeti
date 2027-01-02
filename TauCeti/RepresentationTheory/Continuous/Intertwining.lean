@@ -25,6 +25,8 @@ one.
   continuous one has the same values.
 * `ContIntertwiningMap.comp_apply`: a composite of continuous intertwiners is evaluated
   pointwise.
+* `ContRepresentation.Equiv.toRepresentationEquiv`: the equivalence of algebraic representations
+  underlying a continuous one.
 * `ContRepresentation.intertwiningMapEquiv`: continuous intertwiners are linearly equivalent to
   algebraic intertwiners.
 * `ContRepresentation.equivOfEquiv`: an equivalence of the underlying algebraic representations of
@@ -41,7 +43,9 @@ one.
 The file also records that continuous intertwiners from a finitely generated representation to a
 Noetherian one form a finitely generated module, over any commutative ring and without
 completeness; over a field, intertwiners between finite-dimensional representations thus form a
-finite-dimensional space.
+finite-dimensional space. Over a Noetherian ring, finite generation also passes from the
+intertwiners into a representation `τ` to those into a representation that embeds in `τ`
+(`ContIntertwiningMap.moduleFinite_of_injective`).
 -/
 
 public section
@@ -93,9 +97,51 @@ instance instModuleFinite [Module.Finite R V] [IsNoetherian R W] :
       map_smul' _ _ := rfl }
     fun _ _ h ↦ ContIntertwiningMap.ext (ContinuousLinearMap.coe_injective h)
 
+/-- Let `ι : ρ →ⁱL τ` be an injective continuous intertwiner. If the continuous intertwiners from
+`π` to `τ` form a Noetherian module, for instance a finitely generated one over a Noetherian ring,
+then those from `π` to `ρ` form a finitely generated module. -/
+theorem moduleFinite_of_injective {U : Type*} [AddCommGroup U] [Module R U] [TopologicalSpace U]
+    [IsTopologicalAddGroup U] [ContinuousConstSMul R U] {τ : ContRepresentation R G U}
+    [IsNoetherian R (ContIntertwiningMap π τ)] (ι : ContIntertwiningMap ρ τ)
+    (hι : Function.Injective ι) : Module.Finite R (ContIntertwiningMap π ρ) :=
+  .of_injective (σ := RingHom.id R)
+    { toFun f := ι.comp f
+      map_add' f g := comp_add ι f g
+      map_smul' c f := comp_smul c ι f }
+    fun f g h ↦ DFunLike.ext f g fun v ↦ hι <| by
+      simpa only [LinearMap.coe_mk, AddHom.coe_mk, comp_apply] using DFunLike.congr_fun h v
+
 end ContIntertwiningMap
 
 namespace ContRepresentation
+
+section Forget
+
+variable {R G V W : Type*} [Ring R] [Monoid G]
+  [AddCommGroup V] [Module R V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopologicalAddGroup W]
+  {π : ContRepresentation R G V} {ρ : ContRepresentation R G W}
+
+/-- The equivalence of algebraic representations underlying an equivalence of continuous
+representations. -/
+def Equiv.toRepresentationEquiv (φ : π.Equiv ρ) :
+    Representation.Equiv π.toRepresentation ρ.toRepresentation :=
+  .mk φ.toContinuousLinearEquiv.toLinearEquiv fun g ↦
+    LinearMap.ext (φ.toContIntertwiningMap.isIntertwining g)
+
+/-- Forgetting continuity does not change the values of an equivalence of representations. -/
+@[simp]
+theorem Equiv.toRepresentationEquiv_apply (φ : π.Equiv ρ) (v : V) :
+    φ.toRepresentationEquiv v = φ v :=
+  (rfl)
+
+/-- Forgetting continuity commutes with inverting an equivalence of representations. -/
+@[simp]
+theorem Equiv.toRepresentationEquiv_symm (φ : π.Equiv ρ) :
+    φ.toRepresentationEquiv.symm = φ.symm.toRepresentationEquiv :=
+  (rfl)
+
+end Forget
 
 section Intertwiners
 
@@ -202,9 +248,7 @@ continuously equivalent exactly when their underlying algebraic representations 
 theorem nonempty_equiv_iff :
     Nonempty (_root_.ContRepresentation.Equiv π ρ) ↔
       Nonempty (Representation.Equiv π.toRepresentation ρ.toRepresentation) :=
-  ⟨fun ⟨φ⟩ ↦ ⟨.mk φ.toContinuousLinearEquiv.toLinearEquiv fun g ↦
-      LinearMap.ext (φ.toContIntertwiningMap.isIntertwining g)⟩,
-    fun ⟨φ⟩ ↦ ⟨equivOfEquiv φ⟩⟩
+  ⟨fun ⟨φ⟩ ↦ ⟨φ.toRepresentationEquiv⟩, fun ⟨φ⟩ ↦ ⟨equivOfEquiv φ⟩⟩
 
 end Equivalence
 

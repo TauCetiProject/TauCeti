@@ -8,14 +8,16 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FaithfullyFlatPoints
+import TauCeti.Algebra.AlgebraicGroup.FaithfullyFlatDescent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Central points and faithfully flat homomorphisms
 
-Points of the target of a faithfully flat homomorphism of affine groups lift after an injective
+Points of the target of a faithfully flat homomorphism of affine groups lift after a faithfully flat
 extension of the value algebra. Since commutation of two points can be tested after such an
-extension, centrality can be tested on lifts. We record two consequences for a homomorphism
+extension, centrality can be tested on lifts. We record three consequences for a homomorphism
 `p : G → Q`.
 
 * If `p` has central kernel and a homomorphism `q : D → G` composes with `p` to a faithfully flat
@@ -23,16 +25,23 @@ extension, centrality can be tested on lifts. We record two consequences for a h
   carries central points of `D` to central points of `G`.
 * If `π : G → P` is faithfully flat and kills the kernel of `p`, then `π` carries every point of
   `G` with central image in `Q` to a central point of `P`.
+* If `p` is faithfully flat with central kernel, then the commutator of two points of `Q` over any
+  value algebra `B` lifts to `G(B)`, although the two points need not: over a faithfully flat
+  extension where they lift, the commutator of the lifts does not depend on the choice of the
+  lifts, so it descends. Hence the image of `G(B) → Q(B)` is normal, with commutative quotient.
 
 The first statement compares the center of a reductive group with that of its derived subgroup.
 The second one compares the adjoint groups of the source and target of a surjective homomorphism
-with central kernel, for instance a central isogeny.
+with central kernel, for instance a central isogeny. For such an isogeny the quotient in the third
+statement measures the points of `Q` that do not lift.
 
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.isCentralPoint_mapDomain_of_faithfullyFlat_comp`: the first statement.
 * `TauCeti.CommHopfAlgCat.isCentralPoint_mapDomain_of_isCentralPoint_mapDomain`: the second
   statement.
+* `TauCeti.CommHopfAlgCat.commutator_le_range_mapDomain`: the third statement, with
+  `TauCeti.CommHopfAlgCat.normal_range_mapDomain` for normality.
 
 ## References
 
@@ -42,6 +51,7 @@ with central kernel, for instance a central isogeny.
 public section
 
 open CategoryTheory WithConv
+open scoped commutatorElement
 
 namespace TauCeti.CommHopfAlgCat
 
@@ -60,8 +70,8 @@ theorem isCentralPoint_mapDomain_of_faithfullyFlat_comp {f : H ⟶ K} {g : K ⟶
   rw [HopfAlgebra.isCentralPoint_def]
   intro B _ _ φ h
   obtain ⟨C, _, _, i, l, hi, hl⟩ :=
-    exists_injective_mapDomain_eq_mapValue (f ≫ g) hfg (BialgHom.mapDomain f.hom h)
-  apply Commute.of_map (AlgHom.mapValue_injective hi)
+    exists_faithfullyFlat_mapDomain_eq_mapValue (f ≫ g) hfg (BialgHom.mapDomain f.hom h)
+  apply Commute.of_map (AlgHom.mapValue_injective hi.injective)
   -- Over `C` the point `h` is the product of a point of `D` and a point of the central kernel.
   let c := (BialgHom.mapDomain g.hom l)⁻¹ * AlgHom.mapValue i h
   have hc : HopfAlgebra.IsCentralPoint c := by
@@ -86,8 +96,8 @@ theorem isCentralPoint_mapDomain_of_isCentralPoint_mapDomain {f : H ⟶ K} {g : 
     HopfAlgebra.IsCentralPoint (BialgHom.mapDomain g.hom x) := by
   rw [HopfAlgebra.isCentralPoint_def]
   intro B _ _ φ h
-  obtain ⟨C, _, _, i, l, hi, hl⟩ := exists_injective_mapDomain_eq_mapValue g hg h
-  apply Commute.of_map (AlgHom.mapValue_injective hi)
+  obtain ⟨C, _, _, i, l, hi, hl⟩ := exists_faithfullyFlat_mapDomain_eq_mapValue g hg h
+  apply Commute.of_map (AlgHom.mapValue_injective hi.injective)
   let y := AlgHom.mapValue (i.comp φ) x
   have hy (M : _root_.CommHopfAlgCat.{v} R) (m : M ⟶ K) : BialgHom.mapDomain m.hom y =
       AlgHom.mapValue (i.comp φ) (BialgHom.mapDomain m.hom x) :=
@@ -104,5 +114,49 @@ theorem isCentralPoint_mapDomain_of_isCentralPoint_mapDomain {f : H ⟶ K} {g : 
       ((mapPointsFunctor_app_eq_one_iff f (CommAlgCat.of R C) _).mp hf)
   rw [map_mul, map_inv, mul_inv_eq_one, map_mul, map_mul, hl, hy L g] at hg'
   rwa [AlgHom.mapValue_mapValue]
+
+section Commutator
+
+universe w
+
+variable {f : H ⟶ K} (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat)
+  (hker : (kernelHopfIdeal f).IsCentral) (B : Type w) [CommRing B] [Algebra R B]
+include hf hker
+
+/-- **Commutators lift along a central extension.** Let `G → Q` be a faithfully flat homomorphism
+of affine groups with central kernel, with coordinate map `f : H ⟶ K`. Then every commutator in
+`Q(B)` is the image of a point of `G(B)`, for every value algebra `B`. -/
+theorem commutator_le_range_mapDomain :
+    commutator (WithConv (H →ₐ[R] B)) ≤ (BialgHom.mapDomain (A := B) f.hom).range := by
+  rw [commutator_def, Subgroup.commutator_le]
+  intro x _ y _
+  -- Lift `x` and `y` over a common faithfully flat extension `C` of `B`.
+  obtain ⟨C, _, _, i, a, b, hi, ha, hb⟩ :=
+    exists_faithfullyFlat_mapDomain_eq_mapValue_and f hf x y
+  have hcenter (D : Type _) [CommRing D] [Algebra R D] :
+      (BialgHom.mapDomain (A := D) f.hom).ker ≤ Subgroup.center _ :=
+    fun g hg ↦ Subgroup.mem_center_iff.mpr fun h ↦
+      ((isCentralPoint_of_mapDomain_eq_one hker hg).commute h).symm
+  -- Two base changes of the commutator that agree on `B` are equal, because the base changes of a
+  -- lift differ by a point of the central kernel.
+  obtain ⟨z, hz⟩ := AlgHom.exists_mapValue_eq_of_forall_comp_eq hi (f := ⁅a, b⁆)
+    fun D _ _ l r hlr ↦ by
+      have hlift {c : WithConv (K →ₐ[R] C)} {z : WithConv (H →ₐ[R] B)}
+          (hc : BialgHom.mapDomain f.hom c = AlgHom.mapValue i z) :
+          BialgHom.mapDomain f.hom (AlgHom.mapValue l c) =
+            BialgHom.mapDomain f.hom (AlgHom.mapValue r c) := by
+        simp only [BialgHom.mapDomain_mapValue_apply, hc, AlgHom.mapValue_mapValue, hlr]
+      rw [map_commutatorElement, map_commutatorElement]
+      exact MonoidHom.commutatorElement_eq_of_ker_le_center (hcenter D) (hlift ha) (hlift hb)
+  refine ⟨z, AlgHom.mapValue_injective hi.injective ?_⟩
+  rw [← BialgHom.mapDomain_mapValue_apply, hz, map_commutatorElement, map_commutatorElement, ha, hb]
+
+/-- The image of `G(B) → Q(B)` is a normal subgroup when `G → Q` is a faithfully flat homomorphism
+of affine groups with central kernel. By `TauCeti.CommHopfAlgCat.commutator_le_range_mapDomain` and
+`Subgroup.Normal.quotient_commutative_iff_commutator_le`, the quotient group is commutative. -/
+theorem normal_range_mapDomain : (BialgHom.mapDomain (A := B) f.hom).range.Normal :=
+  .of_commutator_le _ (commutator_le_range_mapDomain hf hker B)
+
+end Commutator
 
 end TauCeti.CommHopfAlgCat

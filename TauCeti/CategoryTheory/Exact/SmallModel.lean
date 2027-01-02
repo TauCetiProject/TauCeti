@@ -24,19 +24,20 @@ transported along it.
 
 Constructions on models are compared through the exact equivalences of the models. For the
 Q-construction, this is done for arbitrary exact equivalences in
-`TauCeti/CategoryTheory/Exact/QConstruction/Equivalence.lean`.
+`TauCeti/CategoryTheory/Exact/QConstruction/Equivalence.lean`, and for the K-groups in
+`TauCeti/CategoryTheory/Exact/QConstruction/KGroup/Equivalence.lean`.
 
 ## Main definitions
 
 * `TauCeti.SmallExactModel`: a small exact model of an exact category.
+* `TauCeti.SmallExactModel.self`: a small exact category as a model of itself.
 * `TauCeti.SmallExactModel.ofEssentiallySmall`: the model of an essentially small exact category
   on Mathlib's small model.
 
 ## References
 
 * D. Quillen, *Higher algebraic K-theory: I*, Lecture Notes in Math. 341 (1973), §2.
-* C. A. Weibel, *The K-book*, Grad. Stud. Math. 145 (2013), Chapter IV, Definition 6.3.1 and the
-  surrounding remark, p. IV.55.
+* C. A. Weibel, *The K-book*, Grad. Stud. Math. 145 (2013), Chapter IV, Remark 6.3.1, p. IV.55.
 -/
 
 public section
@@ -72,6 +73,14 @@ structure SmallExactModel (E : ExactStructure C) where
 namespace SmallExactModel
 
 attribute [instance] category preadditive hasZeroObject hasBinaryBiproducts
+
+/-- A small exact category is a small exact model of itself, through the identity. -/
+@[expose, simps carrier exactStructure exactEquiv]
+def self {C : Type w} [SmallCategory C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
+    (E : ExactStructure C) : SmallExactModel.{w} E where
+  carrier := C
+  exactStructure := E
+  exactEquiv := ExactEquiv.refl E
 
 open scoped CategoryTheory.SmallModel in
 /-- **The small exact model of an essentially small exact category**: Mathlib's small model

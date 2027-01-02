@@ -125,7 +125,7 @@ sum over the primes `a ≤ n` of `g a`, taken `π a - 1` times. -/
 theorem sum_sum_primesLE_filter_ne_max_eq {M : Type*} [AddCommMonoid M] (n : ℕ) (g : ℕ → M) :
     ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁, g (max a₁ a₂) =
       2 • ∑ a ∈ primesLE n, (primeCounting a - 1) • g a := by
-  rw [TauCeti.sum_sum_filter_ne_max_eq]
+  rw [sum_sum_filter_ne_max_eq]
   refine congr_arg _ (sum_congr rfl fun a ha ↦ ?_)
   rw [(prime_of_mem_primesLE ha).card_primesLE_filter_lt (le_of_mem_primesLE ha)]
 
@@ -291,8 +291,9 @@ theorem tendsto_prod_primesLE_iff :
     Tendsto (fun n ↦ ∏ p ∈ primesLE n, f p) atTop l ↔
       Tendsto (fun k ↦ ∏ i ∈ range k, f (nth Nat.Prime i)) atTop l := by
   simp_rw [prod_primesLE_eq_prod_range_nth]
-  exact TauCeti.tendsto_comp_iff_of_le_add_one (u := fun k ↦ ∏ i ∈ range k, f (nth Nat.Prime i))
-    tendsto_primeCounting (.of_forall primeCounting_add_one_le)
+  exact tendsto_primeCounting.tendsto_comp_iff_of_le_succ
+    (u := fun k ↦ ∏ i ∈ range k, f (nth Nat.Prime i))
+    (.of_forall fun n ↦ by simpa only [Order.succ_eq_add_one] using primeCounting_add_one_le n)
 
 /-- Let the cutoffs `B k` tend to infinity, and eventually let each interval `(B k, B (k + 1)]`
 contain at most one prime. Then the products over the primes `p ≤ B k` converge exactly when the
@@ -306,8 +307,9 @@ theorem tendsto_prod_primesLE_comp_iff {B : ℕ → ℕ} (hB : Tendsto B atTop a
       Tendsto (fun n ↦ ∏ p ∈ primesLE n, f p) atTop l := by
   rw [tendsto_prod_primesLE_iff]
   simp_rw [prod_primesLE_eq_prod_range_nth]
-  exact TauCeti.tendsto_comp_iff_of_le_add_one (g := fun k ↦ primeCounting (B k))
-    (u := fun k ↦ ∏ i ∈ range k, f (nth Nat.Prime i)) (tendsto_primeCounting.comp hB) hgap
+  exact (tendsto_primeCounting.comp hB).tendsto_comp_iff_of_le_succ
+    (u := fun k ↦ ∏ i ∈ range k, f (nth Nat.Prime i))
+    (by simpa only [Order.succ_eq_add_one, Function.comp_apply] using hgap)
 
 /-- The products over the primes up to the `k`-th prime converge exactly when the ordered
 products over the primes `p ≤ n` do. -/

@@ -10,6 +10,9 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.CategoryTheory.Thin
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 
@@ -27,7 +30,17 @@ Likewise, for opens `V ≤ U`, restricting functions from `U` makes `Γ(M, V)` a
 For a scheme over a commutative ring, this action is compatible with that of the base ring
 (`AlgebraicGeometry.Scheme.Modules.isScalarTower_sections`). Along a morphism over the base,
 `pushforwardSectionsBaseLinearEquiv` identifies sections of a pushforward with those on the
-preimage as modules over the base ring.
+preimage as modules over the base ring. For global sections, where the base ring acts through
+`Scheme.Modules.baseRingToGlobalSections`, this is
+`Scheme.Modules.pushforwardGlobalSectionsBaseLinearEquiv`.
+
+Let `f` be a function and `η` a section over `N`, and `ω` a section over `W`. An equation `f ω = η`
+on an open subset of `N` and of `W` restricts to smaller opens
+(`Scheme.Modules.smul_map_eq_map_restrict`). So the equation on `N ∩ W` restricts to `N' ∩ W'` for
+`N' ⊆ N` and `W' ⊆ W` (`Scheme.Modules.smul_map_eq_map_of_le`), and can be checked after restricting
+`ω` to an open subset of `W` containing `N ∩ W` (`Scheme.Modules.smul_map_eq_map_of_inf_le`).
+If `f ω = a e` on `N ∩ W`, and `η` is a section over an open containing `N` and `W` with `η = b e`
+on `N`, then `f (ω + η) = (a + f b) e` on `N ∩ W` (`Scheme.Modules.smul_map_add_eq_map`).
 
 The sections of a sheaf of modules on a scheme over `R` are thus `R`-modules, and the restriction
 maps are `R`-linear: this is the presheaf of `R`-modules
@@ -51,14 +64,27 @@ the affine opens contained in a member of a given open cover
 (`Scheme.Modules.sections_ext_of_iSup_eq_top`).
 
 Compatible families of sections of `M` are its global sections (`Scheme.Modules.sectionsEquivTop`),
-and so are the morphisms `𝒪_X ⟶ M` out of the structure sheaf (`Scheme.Modules.unitHomEquivTop`).
+and so are the morphisms `𝒪_X ⟶ M` out of the structure sheaf (`Scheme.Modules.unitHomEquivTop`),
+additively (`Scheme.Modules.unitHomAddEquivTop`).
+A global section whose morphism `𝒪_X ⟶ M` is an isomorphism is a *free generator* of `M`.
+Morphisms out of `M` are determined by their value on it
+(`Scheme.Modules.hom_ext_of_epi_unitHomEquivTop_symm`), and isomorphisms preserve free generators
+(`Scheme.Modules.isIso_unitHomEquivTop_symm_app`).
 The morphism out of a free module defined by a family of global sections sends the generators to
 these sections (`Scheme.Modules.app_freeHomEquiv_symm_freeSection`).
 Over an open `V`, the image of a morphism `φ : F ⟶ M` is closed under taking spans
-(`Scheme.Modules.Hom.exists_app_eq_of_mem_span`). On an irreducible scheme, a morphism which is
-injective on sections near the generic point, out of a module whose restriction maps to opens
-containing the generic point are injective, is a monomorphism
-(`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`).
+(`Scheme.Modules.Hom.exists_app_eq_of_mem_span`), and a morphism killing a set of sections kills
+its span (`Scheme.Modules.Hom.app_eq_zero_of_mem_span`). A morphism that is an isomorphism on
+sections over `V` carries generating sets of sections over `V` to generating sets
+(`Scheme.Modules.Hom.span_image_app_eq_top_iff`).
+On an irreducible scheme, a morphism
+which is injective on sections near the generic point, out of a module whose restriction maps to
+opens containing the generic point are injective, is a monomorphism
+(`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`). Conversely, on every scheme a
+monomorphism is injective on sections (`Scheme.Modules.Hom.app_injective_of_mono`), and sections
+over every open are left exact (`Scheme.Modules.exact_app_of_mono`). The sections killed by
+`f - 𝟙 M`, for an endomorphism `f` of `M`, are the sections fixed by `f`
+(`Scheme.Modules.Hom.sub_id_app_apply_eq_zero_iff`).
 -/
 
 public section
@@ -181,6 +207,74 @@ theorem isScalarTower_restriction :
     rw [smul_restrictionModule, Scheme.algebraMap_restrictionAlgebra]
 
 end RestrictionScalars
+
+section RestrictionEquation
+
+variable (M : X.Modules) {N W : X.Opens}
+
+/-- Let `f` be a function on `N`, let `η` and `ω` be sections of `M` over `N` and `W`, and let `V`
+be an open subset of `N` and of `W`. If `f ω = η` on `V`, then `f ω = η` on every open `V' ⊆ V`. -/
+lemma smul_map_eq_map_restrict {V V' : X.Opens} (hV : V' ≤ V) (hN : V ≤ N) (hW : V ≤ W)
+    {f : Γ(X, N)} {ω : Γ(M, W)} {η : Γ(M, N)}
+    (h : X.presheaf.map (homOfLE hN).op f • M.presheaf.map (homOfLE hW).op ω =
+      M.presheaf.map (homOfLE hN).op η) :
+    X.presheaf.map (homOfLE (hV.trans hN)).op f • M.presheaf.map (homOfLE (hV.trans hW)).op ω =
+      M.presheaf.map (homOfLE (hV.trans hN)).op η := by
+  have h' := congrArg (M.presheaf.map (homOfLE hV).op) h
+  rwa [map_smul, Functor.map_map_apply X.presheaf _ _ (homOfLE (hV.trans hN)).op,
+    Functor.map_map_apply M.presheaf _ _ (homOfLE (hV.trans hW)).op,
+    Functor.map_map_apply M.presheaf _ _ (homOfLE (hV.trans hN)).op] at h'
+
+/-- Let `f` be a function on `N`, and let `η` and `ω` be sections of `M` over `N` and `W`. If
+`f ω = η` on `N ∩ W`, then for `N' ⊆ N` and `W' ⊆ W` the restrictions of `f` and `η` to `N'` and of
+`ω` to `W'` satisfy the same equation on `N' ∩ W'`. -/
+lemma smul_map_eq_map_of_le {N' W' : X.Opens} (hN : N' ≤ N) (hW : W' ≤ W) {f : Γ(X, N)}
+    {ω : Γ(M, W)} {η : Γ(M, N)}
+    (h : X.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op f •
+        M.presheaf.map (homOfLE inf_le_right : N ⊓ W ⟶ W).op ω =
+      M.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op η) :
+    X.presheaf.map (homOfLE inf_le_left : N' ⊓ W' ⟶ N').op (X.presheaf.map (homOfLE hN).op f) •
+        M.presheaf.map (homOfLE inf_le_right : N' ⊓ W' ⟶ W').op
+          (M.presheaf.map (homOfLE hW).op ω) =
+      M.presheaf.map (homOfLE inf_le_left : N' ⊓ W' ⟶ N').op
+        (M.presheaf.map (homOfLE hN).op η) := by
+  rw [Functor.map_map_apply X.presheaf _ _ (homOfLE (inf_le_left.trans hN)).op,
+    Functor.map_map_apply M.presheaf _ _ (homOfLE (inf_le_right.trans hW)).op,
+    Functor.map_map_apply M.presheaf _ _ (homOfLE (inf_le_left.trans hN)).op]
+  exact M.smul_map_eq_map_restrict (inf_le_inf hN hW) inf_le_left inf_le_right h
+
+/-- Let `f` be a function on `N`, and let `η` and `ω` be sections of `M` over `N` and `W`. If
+`N ∩ W ⊆ W' ⊆ W` and `f ω = η` holds on `N ∩ W'` for the restriction of `ω` to `W'`, then `f ω = η`
+holds on `N ∩ W`. -/
+lemma smul_map_eq_map_of_inf_le {W' : X.Opens} (hW : W' ≤ W) (hN : N ⊓ W ≤ W') {f : Γ(X, N)}
+    {ω : Γ(M, W)} {η : Γ(M, N)}
+    (h : X.presheaf.map (homOfLE inf_le_left : N ⊓ W' ⟶ N).op f •
+        M.presheaf.map (homOfLE inf_le_right : N ⊓ W' ⟶ W').op
+          (M.presheaf.map (homOfLE hW).op ω) =
+      M.presheaf.map (homOfLE inf_le_left : N ⊓ W' ⟶ N).op η) :
+    X.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op f •
+        M.presheaf.map (homOfLE inf_le_right : N ⊓ W ⟶ W).op ω =
+      M.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op η := by
+  rw [Functor.map_map_apply M.presheaf _ _ (homOfLE (inf_le_right.trans hW)).op] at h
+  exact M.smul_map_eq_map_restrict (le_inf inf_le_left hN) inf_le_left (inf_le_right.trans hW) h
+
+/-- Let `f`, `a`, `b` be functions and `e` a section of `M` on `N`, and let `ω` and `η` be sections
+of `M` over `W` and over an open `N₀` containing `N` and `W`. If `f ω = a e` on `N ∩ W` and
+`η = b e` on `N`, then `f (ω + η) = (a + f b) e` on `N ∩ W`. -/
+lemma smul_map_add_eq_map {N₀ : X.Opens} (hN : N ≤ N₀) (hW : W ≤ N₀) {f a b : Γ(X, N)}
+    {e : Γ(M, N)} {ω : Γ(M, W)} {η : Γ(M, N₀)}
+    (h : X.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op f •
+        M.presheaf.map (homOfLE inf_le_right : N ⊓ W ⟶ W).op ω =
+      M.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op (a • e))
+    (hη : M.presheaf.map (homOfLE hN).op η = b • e) :
+    X.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op f •
+        M.presheaf.map (homOfLE inf_le_right : N ⊓ W ⟶ W).op
+          (ω + M.presheaf.map (homOfLE hW).op η) =
+      M.presheaf.map (homOfLE inf_le_left : N ⊓ W ⟶ N).op ((a + f * b) • e) := by
+  rw [map_add, smul_add, h, add_smul, map_add, mul_smul, ← hη, map_smul _ _ f]
+  exact congrArg _ (congrArg _ (Functor.map_map_apply_eq_map_map_apply M.presheaf _ _ _ _ η))
+
+end RestrictionEquation
 
 variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
 
@@ -520,6 +614,30 @@ lemma pushforwardSectionsBaseLinearEquiv_symm_apply (M : X.Modules) (U : Y.Opens
       s := by
   rfl
 
+/-- The global sections of a pushforward are the global sections of the module, as modules over the
+base ring. The base ring acts on both through `Scheme.Modules.baseRingToGlobalSections`. -/
+def pushforwardGlobalSectionsBaseLinearEquiv (M : X.Modules) :
+    Γ((pushforward f).obj M, ⊤) ≃ₗ[R] Γ(M, ⊤) :=
+  globalSectionsLinearEquivSectionsBaseTop R ((pushforward f).obj M) ≪≫ₗ
+    pushforwardSectionsBaseLinearEquiv R f M ⊤ ≪≫ₗ
+      (globalSectionsLinearEquivSectionsBaseTop R M).symm
+
+/-- The identification of the global sections of a pushforward is the identity on sections. -/
+@[simp]
+lemma pushforwardGlobalSectionsBaseLinearEquiv_apply (M : X.Modules)
+    (s : Γ((pushforward f).obj M, ⊤)) :
+    dsimp% only [pushforward_obj_obj, Scheme.Hom.preimage_top]
+      (pushforwardGlobalSectionsBaseLinearEquiv R f M s) = s := by
+  rfl
+
+/-- The inverse identification of the global sections of a pushforward is the identity on
+sections. -/
+@[simp]
+lemma pushforwardGlobalSectionsBaseLinearEquiv_symm_apply (M : X.Modules) (s : Γ(M, ⊤)) :
+    dsimp% only [pushforward_obj_obj, Scheme.Hom.preimage_top]
+      ((pushforwardGlobalSectionsBaseLinearEquiv R f M).symm s) = s := by
+  rfl
+
 end
 
 section GlobalSectionsBase
@@ -535,6 +653,40 @@ noncomputable abbrev globalSectionsBaseFunctor : X.Modules ⥤ ModuleCat.{u} R :
 instance : (globalSectionsBaseFunctor R X).Additive where
   map_add := rfl
 
+variable {R X} in
+/-- **Global sections of a pushforward**: for a morphism `f : X ⟶ Y` over `R`, the global
+sections of `f_* M` are those of `M`, as `R`-modules, naturally in `M`. It is the identity on
+sections (`pushforwardSectionsBaseLinearEquiv` over the whole space). -/
+noncomputable def pushforwardCompGlobalSectionsBaseIso {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))] :
+    pushforward f ⋙ globalSectionsBaseFunctor R Y ≅ globalSectionsBaseFunctor R X :=
+  NatIso.ofComponents (fun M ↦ (pushforwardSectionsBaseLinearEquiv R f M ⊤).toModuleIso)
+    fun _ ↦ rfl
+
+variable {R X} in
+-- Normalize the section types before registering the simp rule, so that its left-hand side is in
+-- simp normal form.
+/-- The identification `Γ_R(Y, f_* M) ≅ Γ_R(X, M)` is the identity on sections. -/
+@[simp]
+lemma pushforwardCompGlobalSectionsBaseIso_hom_app_apply {Y : Scheme.{u}}
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (M : X.Modules)
+    (s : (globalSectionsBaseFunctor R Y).obj ((pushforward f).obj M)) :
+    dsimp% only [Functor.comp_obj, evaluation_obj_obj]
+      (((pushforwardCompGlobalSectionsBaseIso f).hom.app M).hom s) = s :=
+  (rfl)
+
+variable {R X} in
+-- Normalize the section types before registering the simp rule, so that its left-hand side is in
+-- simp normal form.
+/-- The inverse identification `Γ_R(X, M) ≅ Γ_R(Y, f_* M)` is the identity on sections. -/
+@[simp]
+lemma pushforwardCompGlobalSectionsBaseIso_inv_app_apply {Y : Scheme.{u}}
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (M : X.Modules)
+    (s : (globalSectionsBaseFunctor R X).obj M) :
+    dsimp% only [Functor.comp_obj, evaluation_obj_obj]
+      (((pushforwardCompGlobalSectionsBaseIso f).inv.app M).hom s) = s :=
+  (rfl)
+
 end GlobalSectionsBase
 
 section AffineExt
@@ -548,6 +700,11 @@ lemma section_ext_of_isEmpty {M : X.Modules} {U : X.Opens} [hU : IsEmpty U]
     (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
   intro x hx
   exact (hU.false ⟨x, hx⟩).elim
+
+/-- The sections of a sheaf of modules over an empty open form a trivial group. -/
+instance subsingleton_sections_of_isEmpty (M : X.Modules) (U : X.Opens) [IsEmpty U] :
+    Subsingleton Γ(M, U) :=
+  ⟨section_ext_of_isEmpty⟩
 
 /-- For an open cover `U` of `X`, sections of an `𝒪_X`-module over `W` agree if their
 restrictions agree on every affine open `V ≤ W` contained in a member of the cover. -/
@@ -604,6 +761,34 @@ theorem Hom.mono_of_injective_app_of_genericPoint_mem [IrreducibleSpace X] {M N 
   · have : IsEmpty W := ⟨fun x ↦ hη ((genericPoint_specializes x.val).mem_open W.isOpen x.property)⟩
     exact section_ext_of_isEmpty a 0
 
+/-- A monomorphism of `𝒪_X`-modules is injective on sections over every open. -/
+theorem Hom.app_injective_of_mono {M N : X.Modules} (φ : M ⟶ N) [Mono φ] (U : X.Opens) :
+    Function.Injective (φ.app U) := by
+  have : Mono φ.mapPresheaf := (toPresheaf X).map_mono φ
+  simpa only [mapPresheaf_app] using
+    ConcreteCategory.injective_of_mono_of_preservesPullback (φ.mapPresheaf.app (op U))
+
+/-- **Sections are left exact.** A complex `M₁ ⟶ M₂ ⟶ M₃` of module sheaves that is exact, with
+`M₁ ⟶ M₂` a monomorphism, gives an exact sequence of sections over every open. -/
+theorem exact_app_of_mono {S : ShortComplex X.Modules} (hS : S.Exact) [Mono S.f] (U : X.Opens) :
+    Function.Exact (S.f.app U) (S.g.app U) := by
+  let T : X.Modules ⥤ _ := SheafOfModules.evaluation X.ringCatSheaf (op U)
+  have : PreservesFiniteLimits T :=
+    inferInstanceAs (PreservesFiniteLimits (SheafOfModules.evaluation X.ringCatSheaf _))
+  have : T.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_preserves_terminal_object
+  -- `(S.map T).f` and `(S.map T).g` are the components of `S.f` and `S.g` at `U`, as maps of
+  -- modules.
+  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (hS.map_of_mono_of_preservesKernel T ‹_› inferInstance)
+
+/-- The sections killed by an endomorphism `f` minus the identity are the sections fixed by `f`. -/
+theorem Hom.sub_id_app_apply_eq_zero_iff {M : X.Modules} (f : M ⟶ M) (U : X.Opens) (s : Γ(M, U)) :
+    (f - 𝟙 M).app U s = 0 ↔ f.app U s = s := by
+  have h : (f - 𝟙 M).app U s = f.app U s - s := by
+    rw [Hom.sub_app, Hom.id_app]
+    exact congr($(AddCommGrpCat.hom_sub (f.app U) (𝟙 _)) s)
+  rw [h, sub_eq_zero]
+
 end AffineExt
 
 section Span
@@ -617,6 +802,40 @@ theorem Hom.exists_app_eq_of_mem_span {F M : X.Modules} (φ : F ⟶ M) {V : X.Op
     (hy : y ∈ Submodule.span Γ(X, V) s) : ∃ z, φ.app V z = y :=
   (Submodule.span_le (p := LinearMap.range (φ.val.app (op V)).hom)).mpr hs hy
 
+/-- A morphism of `𝒪_X`-modules which kills a set of sections over an open `V` kills its
+`Γ(V, 𝒪_X)`-span. -/
+theorem Hom.app_eq_zero_of_mem_span {F M : X.Modules} (φ : F ⟶ M) {V : X.Opens}
+    {s : Set Γ(F, V)} (hs : ∀ x ∈ s, φ.app V x = 0) {y : Γ(F, V)}
+    (hy : y ∈ Submodule.span Γ(X, V) s) : φ.app V y = 0 := by
+  have h := LinearMap.eqOn_span (f := φ.appₗ V) (g := 0)
+    (fun x hx ↦ by rw [Hom.appₗ_apply, hs x hx, LinearMap.zero_apply]) hy
+  rwa [Hom.appₗ_apply, LinearMap.zero_apply] at h
+
+/-- Let `K` act on the sections of `M` and `N` over an open `U` such that linear maps over the
+functions on `U` are `K`-linear. If `φ : M ⟶ N` is an isomorphism on sections over `U`, then a set
+generates the `K`-module of sections of `M` over `U` if and only if its image generates that of `N`.
+-/
+@[simp]
+theorem Hom.span_image_app_eq_top_iff (K : Type*) [Semiring K] {M N : X.Modules} (φ : M ⟶ N)
+    {U : X.Opens} [IsIso (φ.app U)] [Module K Γ(M, U)] [Module K Γ(N, U)]
+    [LinearMap.CompatibleSMul Γ(M, U) Γ(N, U) K Γ(X, U)] (s : Set Γ(M, U)) :
+    Submodule.span K (φ.app U '' s) = ⊤ ↔ Submodule.span K s = ⊤ := by
+  let e := (LinearEquiv.ofBijective (φ.appₗ U)
+    (ConcreteCategory.bijective_of_isIso (φ.app U))).restrictScalars K
+  have he (x) : e x = φ.app U x := φ.appₗ_apply U x
+  rw [← Set.image_congr fun x _ ↦ he x, Submodule.span_image_linearEquiv, Submodule.map_eq_top_iff]
+
+/-- For `X` over `Spec K` and `φ : M ⟶ N` that is an isomorphism on global sections, a set generates
+the `K`-module of global sections of `M` if and only if its image generates that of `N`. -/
+@[simp]
+theorem Hom.span_image_app_top_eq_top_iff {K : Type u} [CommRing K] [X.Over (Spec (.of K))]
+    {M N : X.Modules} (φ : M ⟶ N) [IsIso (φ.app ⊤)] (s : Set Γ(M, ⊤)) :
+    Submodule.span K (M := Γ(N, ⊤)) (φ.app ⊤ '' s) = ⊤ ↔ Submodule.span K s = ⊤ := by
+  have := LinearMap.CompatibleSMul.of_compHom (M := Γ(M, ⊤)) (N := Γ(N, ⊤))
+    (σ := baseRingToGlobalSections K X) (base_smul_globalSections K X _)
+    (base_smul_globalSections K X _)
+  exact φ.span_image_app_eq_top_iff K s
+
 end Span
 
 section EqToHom
@@ -629,6 +848,15 @@ lemma eqToHom_app_eqToHom_symm_app {M N : X.Modules} (h : M = N) (U : X.Opens) (
     (eqToHom h).app U ((eqToHom h.symm).app U y) = y := by
   subst h
   rfl
+
+/-- Applying `eqToHom h₁ ≫ k ≫ eqToHom h₂` to a section of `M` transported to `M'` along
+`h₁.symm` is applying `k` and then transporting along `h₂ : N = N'`. -/
+lemma eqToHom_comp_comp_eqToHom_app {M M' N N' : X.Modules} (h₁ : M' = M) (k : M ⟶ N)
+    (h₂ : N = N') (W : X.Opens) (y : Γ(M, W)) :
+    (eqToHom h₁ ≫ k ≫ eqToHom h₂).app W ((eqToHom h₁.symm).app W y) =
+      (eqToHom h₂).app W (k.app W y) := by
+  subst h₁ h₂
+  simp
 
 end EqToHom
 
@@ -699,16 +927,67 @@ lemma unitHomEquivTop_zero :
     M.unitHomEquivTop (0 : (show X.Modules from SheafOfModules.unit X.ringCatSheaf) ⟶ M) = 0 := by
   exact (unitHomEquivTop_apply M _).trans rfl
 
+/-- The sum of two morphisms out of the structure sheaf corresponds to the sum of their global
+sections. -/
+@[simp]
+lemma unitHomEquivTop_add (f g : (show X.Modules from SheafOfModules.unit X.ringCatSheaf) ⟶ M) :
+    M.unitHomEquivTop (f + g) = M.unitHomEquivTop f + M.unitHomEquivTop g :=
+  -- Addition of morphisms of `𝒪_X`-modules is defined sectionwise.
+  (rfl)
+
+/-- `unitHomEquivTop` as an additive equivalence between the morphisms `𝒪_X ⟶ M` and the global
+sections of `M`. -/
+noncomputable def unitHomAddEquivTop :
+    ((show X.Modules from SheafOfModules.unit X.ringCatSheaf) ⟶ M) ≃+ Γ(M, ⊤) :=
+  .mk' M.unitHomEquivTop M.unitHomEquivTop_add
+
+@[simp]
+lemma unitHomAddEquivTop_apply
+    (f : (show X.Modules from SheafOfModules.unit X.ringCatSheaf) ⟶ M) :
+    M.unitHomAddEquivTop f = M.unitHomEquivTop f :=
+  (rfl)
+
+@[simp]
+lemma unitHomAddEquivTop_symm_apply (s : Γ(M, ⊤)) :
+    M.unitHomAddEquivTop.symm s = M.unitHomEquivTop.symm s :=
+  (rfl)
+
 lemma unitHomEquivTop_symm_val_app (t : Γ(M, ⊤)) (U : X.Opens) (r : Γ(X, U)) :
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     ((M.unitHomEquivTop.symm t).val.app (op U) r = r • M.presheaf.map U.leTop.op t) :=
   (rfl)
+
+/-- The morphism from the structure sheaf defined by a global section is an isomorphism
+if scalar multiplication by its restriction is bijective on every open. -/
+theorem isIso_unitHomEquivTop_symm_of_bijective (s : Γ(M, ⊤))
+    (h : ∀ U : X.Opens, Function.Bijective fun r : Γ(X, U) ↦ r • M.presheaf.map U.leTop.op s) :
+    IsIso (M.unitHomEquivTop.symm s) := by
+  exact TauCeti.SheafOfModules.isIso_unitHomEquiv_symm (M.sectionsEquivTop.symm s) fun W ↦ by
+    rw [PresheafOfModules.sections.eval, sectionsEquivTop_symm_val]
+    exact h W.unop
 
 /-- Composing a morphism `𝒪_X ⟶ M` with `p : M ⟶ N` applies `p` to the corresponding global
 section. -/
 lemma unitHomEquivTop_comp {N : X.Modules} (f : SheafOfModules.unit X.ringCatSheaf ⟶ M)
     (p : M ⟶ N) : N.unitHomEquivTop (f ≫ p) = p.app ⊤ (M.unitHomEquivTop f) :=
   (rfl)
+
+variable {M} in
+/-- Composing the morphism `𝒪_X ⟶ M` of a global section `s` with `p : M ⟶ N` gives the morphism
+of the global section `p s`. This is Mathlib's `SheafOfModules.unitHomEquiv_symm_comp` for global
+sections in place of compatible families. -/
+lemma unitHomEquivTop_symm_comp {N : X.Modules} (s : Γ(M, ⊤)) (p : M ⟶ N) :
+    M.unitHomEquivTop.symm s ≫ p = N.unitHomEquivTop.symm (p.app ⊤ s) := by
+  rw [Equiv.eq_symm_apply, unitHomEquivTop_comp, Equiv.apply_symm_apply]
+
+/-- Multiplying the source of the morphism `𝒪_X ⟶ M` of a global section `s` by a global function
+`r` gives the morphism of `r • s`. -/
+@[reassoc]
+lemma globalSectionsSmul_comp_unitHomEquivTop_symm (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) :
+    globalSectionsSmul (show X.Modules from SheafOfModules.unit X.ringCatSheaf) r ≫
+        M.unitHomEquivTop.symm s = M.unitHomEquivTop.symm (r • s) := by
+  rw [← globalSectionsSmul_app_top_apply, ← unitHomEquivTop_symm_comp]
+  exact globalSectionsSmul_naturality _ r
 
 variable {M} in
 /-- If a map of module sheaves is surjective on global sections, every morphism from the
@@ -718,8 +997,38 @@ theorem exists_unitHom_comp_eq_of_surjective_app_top
     (h : Function.Surjective (p.app ⊤)) (u : SheafOfModules.unit X.ringCatSheaf ⟶ N) :
     ∃ t : SheafOfModules.unit X.ringCatSheaf ⟶ M, t ≫ p = u := by
   obtain ⟨s, hs⟩ := h (N.unitHomEquivTop u)
-  refine ⟨M.unitHomEquivTop.symm s, N.unitHomEquivTop.injective ?_⟩
-  rwa [unitHomEquivTop_comp, Equiv.apply_symm_apply]
+  exact ⟨M.unitHomEquivTop.symm s, by rw [unitHomEquivTop_symm_comp, hs, Equiv.symm_apply_apply]⟩
+
+variable {M} in
+/-- Morphisms out of a module are determined by their value on a global section `s` that generates
+it, in particular on a free generator. -/
+theorem hom_ext_of_epi_unitHomEquivTop_symm {N : X.Modules} (s : Γ(M, ⊤))
+    (hs : Epi (C := X.Modules) (M.unitHomEquivTop.symm s)) {φ ψ : M ⟶ N}
+    (h : φ.app ⊤ s = ψ.app ⊤ s) : φ = ψ := by
+  refine hs.left_cancellation _ _ ((unitHomEquivTop_symm_comp s φ).trans ?_)
+  rw [h]
+  exact (unitHomEquivTop_symm_comp s ψ).symm
+
+variable {M} in
+/-- An isomorphism carries free generators to free generators. -/
+theorem isIso_unitHomEquivTop_symm_app {N : X.Modules} (φ : M ⟶ N) [IsIso φ] (s : Γ(M, ⊤))
+    (hs : IsIso (C := X.Modules) (M.unitHomEquivTop.symm s)) :
+    IsIso (C := X.Modules) (N.unitHomEquivTop.symm (φ.app ⊤ s)) := by
+  rw [← unitHomEquivTop_symm_comp]
+  exact IsIso.comp_isIso (C := X.Modules)
+
+/-- The global section `1` generates the structure sheaf freely. -/
+instance isIso_unitHomEquivTop_symm_one :
+    IsIso (C := X.Modules)
+      ((unitHomEquivTop (SheafOfModules.unit X.ringCatSheaf)).symm (1 : Γ(X, ⊤))) := by
+  have h : (unitHomEquivTop (SheafOfModules.unit X.ringCatSheaf)).symm (1 : Γ(X, ⊤)) =
+      𝟙 (SheafOfModules.unit X.ringCatSheaf) := by
+    refine (Equiv.symm_apply_eq _).mpr ?_
+    -- The component of the identity morphism over `X` is by definition the identity on `Γ(X, ⊤)`,
+    -- so it sends `1` to `1`.
+    exact (unitHomEquivTop_apply (SheafOfModules.unit X.ringCatSheaf) (𝟙 _)).symm
+  rw [h]
+  exact IsIso.id (C := X.Modules) _
 
 end UnitHom
 

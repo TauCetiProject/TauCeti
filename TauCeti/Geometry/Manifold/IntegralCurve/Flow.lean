@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
+import TauCeti.Dynamics.Flow.Orbit.Type
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
 import Mathlib.Topology.Connected.Clopen
@@ -14,8 +15,9 @@ import Mathlib.Topology.Connected.Clopen
 /-!
 # The flow law for maximal integral curves
 
-The maximal integral curve of an autonomous vector field can be restarted at any time in its
-interval of existence. Its new maximal interval is the translate of the original interval, and
+On a Hausdorff manifold the maximal integral curve of an autonomous `C^1` field can be restarted
+at any time in its interval of existence. Its new maximal interval is the translate of the
+original interval, and
 the restarted curve is the corresponding translate of the original curve. These are the domain
 and value laws that turn the family `maximalIntegralCurve v` into a partial flow.
 
@@ -31,15 +33,19 @@ be false. The results below always carry the precise membership hypotheses.
   `φ x (t + s) = φ (φ x t) s`.
 * `maximalIntegralCurveFlowDomain`: the natural domain of the maximal flow, which is everything
   for a complete field (`maximalIntegralCurveFlowDomain_eq_univ`).
-* `isOpen_maximalIntegralCurveFlowDomain`: the natural domain is open.
-* `contMDiffOn_maximalIntegralCurve`: the maximal flow of a `C^n` vector field (`1 ≤ n ≤ ∞`) is
+* `isOpen_maximalIntegralCurveFlowDomain`: the natural domain of a `C^1` field on a
+  boundaryless manifold with complete model space is open.
+* `contMDiffOn_maximalIntegralCurve`: on such a manifold the maximal flow of a `C^n` vector field
+  (`1 ≤ n ≤ ∞`) is
   `C^n` on its natural domain, and `continuousAt_maximalIntegralCurve` records its joint
   continuity at each point of that domain.
 * `mapClusterPt_atTop_maximalIntegralCurve`: the ω-limit set of a maximal integral curve defined
   for all positive time is invariant under the maximal flow.
-* `Flow.apply_eq_maximalIntegralCurve`, `Flow.apply_eq_self_of_eq_zero`: the orbits of a flow `φ`
-  whose orbits are integral curves of a `C¹` field `v` are the maximal integral curves of `v`, and
-  the zeros of `v` are rest points of `φ`.
+* `Flow.apply_eq_maximalIntegralCurve`: an orbit of a flow that solves the equation of a field
+  `v` is the maximal integral curve if `v` is C¹ along that orbit. At a zero of `v`, regularity
+  there suffices to show that the orbit is constant (`Flow.apply_eq_self_of_eq_zero`).
+* `Flow.eq_zero_of_tendsto_of_tendsto_add`: the limit of a convergent orbit, for instance forward or
+  backward in time, is a zero of `v` if its own orbit is an integral curve of `v`.
 
 ## References
 
@@ -59,36 +65,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {v : (x : M) → TangentSpace I x} {s t : ℝ} {x : M}
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
-
-/-- Any two times in the maximal interval lie in a common open subinterval on which the maximal
-curve is an integral curve. -/
-private theorem exists_common_Ioo_maximalIntegralCurveInterval
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (ht : t ∈ maximalIntegralCurveInterval v x)
-    (hs : s ∈ maximalIntegralCurveInterval v x) :
-    ∃ a b : ℝ, (0 : ℝ) ∈ Ioo a b ∧ t ∈ Ioo a b ∧ s ∈ Ioo a b ∧
-      IsMIntegralCurveOn (maximalIntegralCurve v x) v (Ioo a b) := by
-  obtain ⟨γ, a₁, b₁, hγ, hγx, hγ0, ht, -⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-  obtain ⟨δ, a₂, b₂, hδ, hδx, hδ0, hs, -⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq hs
-  refine ⟨min a₁ a₂, max b₁ b₂,
-    ⟨(min_le_left _ _).trans_lt hγ0.1, hγ0.2.trans_le (le_max_left _ _)⟩,
-    ⟨lt_of_le_of_lt (min_le_left _ _) ht.1, ht.2.trans_le (le_max_left _ _)⟩,
-    ⟨lt_of_le_of_lt (min_le_right _ _) hs.1, hs.2.trans_le (le_max_right _ _)⟩, ?_⟩
-  refine (isMIntegralCurveOn_maximalIntegralCurve hv).mono fun r hr ↦ ?_
-  rcases lt_or_ge r 0 with hr0 | hr0
-  · rcases min_choice a₁ a₂ with hmin | hmin
-    · exact hγ.subset_maximalIntegralCurveInterval hγ0 hγx
-        ⟨hmin ▸ hr.1, hr0.trans hγ0.2⟩
-    · exact hδ.subset_maximalIntegralCurveInterval hδ0 hδx
-        ⟨hmin ▸ hr.1, hr0.trans hδ0.2⟩
-  · rcases max_choice b₁ b₂ with hmax | hmax
-    · exact hγ.subset_maximalIntegralCurveInterval hγ0 hγx
-        ⟨hγ0.1.trans_le hr0, hmax ▸ hr.2⟩
-    · exact hδ.subset_maximalIntegralCurveInterval hδ0 hδx
-        ⟨hδ0.1.trans_le hr0, hmax ▸ hr.2⟩
+variable [T2Space M] [IsManifold I 1 M]
 
 /-- If `s` and `t` belong to the maximal interval through `x`, then `s - t` belongs to the
 maximal interval through the point reached at time `t`. This is the domain half of restarting an
@@ -98,16 +75,9 @@ private theorem sub_mem_maximalIntegralCurveInterval
     (ht : t ∈ maximalIntegralCurveInterval v x)
     (hs : s ∈ maximalIntegralCurveInterval v x) :
     s - t ∈ maximalIntegralCurveInterval v (maximalIntegralCurve v x t) := by
-  obtain ⟨a, b, _, ht', hs', hγ⟩ :=
-    exists_common_Ioo_maximalIntegralCurveInterval hv ht hs
-  have hshift : IsMIntegralCurveOn (maximalIntegralCurve v x ∘ (· + t)) v
-      (Ioo (a - t) (b - t)) := by
-    convert hγ.comp_add t using 1
-    ext r
-    simp only [mem_Ioo, mem_ofPred_eq, sub_lt_iff_lt_add, lt_sub_iff_add_lt]
-  exact hshift.subset_maximalIntegralCurveInterval
-    ⟨by linarith [ht'.1], by linarith [ht'.2]⟩ (by simp)
-    ⟨by linarith [hs'.1], by linarith [hs'.2]⟩
+  apply (isMIntegralCurveOn_maximalIntegralCurve hv).sub_mem_maximalIntegralCurveInterval
+  rw [isOpen_maximalIntegralCurveInterval.interior_eq]
+  exact ordConnected_maximalIntegralCurveInterval.uIcc_subset ht hs
 
 /-- **The flow law for the maximal integral curve.** If both `t` and `t + s` lie in the maximal
 interval through `x`, restarting the curve at time `t` and running it for time `s` gives its value
@@ -118,20 +88,19 @@ theorem maximalIntegralCurve_add
     (hts : t + s ∈ maximalIntegralCurveInterval v x) :
     maximalIntegralCurve v x (t + s) =
       maximalIntegralCurve v (maximalIntegralCurve v x t) s := by
-  obtain ⟨a, b, _, ht', hst', hγ⟩ :=
-    exists_common_Ioo_maximalIntegralCurveInterval hv ht hts
-  have hshift : IsMIntegralCurveOn (maximalIntegralCurve v x ∘ (· + t)) v
-      (Ioo (a - t) (b - t)) := by
-    convert hγ.comp_add t using 1
-    ext r
-    simp only [mem_Ioo, mem_ofPred_eq, sub_lt_iff_lt_add, lt_sub_iff_add_lt]
-  have h0shift : (0 : ℝ) ∈ Ioo (a - t) (b - t) :=
-    ⟨by linarith [ht'.1], by linarith [ht'.2]⟩
-  have hsshift : s ∈ Ioo (a - t) (b - t) :=
-    ⟨by linarith [hst'.1], by linarith [hst'.2]⟩
-  symm
-  simpa only [comp_apply, add_comm] using
-    hshift.eqOn_maximalIntegralCurve hv h0shift (by simp) hsshift
+  have hs : s ∈ maximalIntegralCurveInterval v (maximalIntegralCurve v x t) := by
+    simpa only [add_sub_cancel_left] using sub_mem_maximalIntegralCurveInterval hv ht hts
+  -- Compare the translated and restarted solutions only on the segment from `0` to `s`.
+  have hseg : uIcc 0 s ⊆ (· + t) ⁻¹' maximalIntegralCurveInterval v x := by
+    rw [← image_subset_iff, image_add_const_uIcc, zero_add, add_comm s]
+    exact ordConnected_maximalIntegralCurveInterval.uIcc_subset ht hts
+  have hseg' := ordConnected_maximalIntegralCurveInterval.uIcc_subset
+    (zero_mem_maximalIntegralCurveInterval_of_mem hs) hs
+  have hshift := ((isMIntegralCurveOn_maximalIntegralCurve hv).comp_add t).mono hseg
+  have heq := hshift.eqOn_of_isPreconnected
+    ((isMIntegralCurveOn_maximalIntegralCurve hv).mono hseg') isPreconnected_uIcc left_mem_uIcc
+    (fun _ _ ↦ hv _) (by simp)
+  simpa only [comp_apply, add_comm s] using heq right_mem_uIcc
 
 /-- Following the maximal integral curve for time `t` and then for time `-t` returns to
 its starting point. -/
@@ -181,13 +150,13 @@ maximal integral curve through `x` is defined at time `t`. -/
 def maximalIntegralCurveFlowDomain (v : (x : M) → TangentSpace I x) : Set (M × ℝ) :=
   {p | p.2 ∈ maximalIntegralCurveInterval v p.1}
 
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
+omit [T2Space M] [IsManifold I 1 M] in
 /-- Membership in the natural domain of the maximal flow. -/
 @[simp] theorem mem_maximalIntegralCurveFlowDomain {p : M × ℝ} :
     p ∈ maximalIntegralCurveFlowDomain v ↔ p.2 ∈ maximalIntegralCurveInterval v p.1 :=
   Iff.rfl
 
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
+omit [T2Space M] [IsManifold I 1 M] in
 /-- For a complete vector field, whose maximal integral curves are all defined for all time, the
 natural domain of the maximal flow is everything. -/
 theorem maximalIntegralCurveFlowDomain_eq_univ
@@ -204,7 +173,7 @@ private def IsMaximalIntegralCurveFlowPoint (n : ℕ) (v : (x : M) → TangentSp
     ContMDiffAt (I.prod 𝓘(ℝ, ℝ)) I (n + 1 : ℕ)
       (fun q : M × ℝ ↦ maximalIntegralCurve v q.1 q.2) p
 
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
+omit [T2Space M] [IsManifold I 1 M] in
 /-- For finite differentiability order, being a regular point of the maximal flow is an open
 condition. -/
 private theorem isOpen_isMaximalIntegralCurveFlowPoint (n : ℕ)
@@ -222,6 +191,8 @@ private theorem isOpen_isMaximalIntegralCurveFlowPoint (n : ℕ)
   rintro q ⟨hqu, hq⟩
   refine ⟨Filter.mem_of_superset (hu.mem_nhds hqu) hup, hq⟩
 
+variable [BoundarylessManifold I M]
+
 /-- Every initial state at time zero is a regular point of the finite-order maximal flow. -/
 private theorem isMaximalIntegralCurveFlowPoint_zero [CompleteSpace E]
     (n : ℕ) (hv : CMDiff (n + 1 : ℕ) (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (x : M) :
@@ -232,6 +203,7 @@ private theorem isMaximalIntegralCurveFlowPoint_zero [CompleteSpace E]
   apply contMDiffAt_maximalIntegralCurve (n := (n : ℕ∞))
   simpa using hv.contMDiffAt
 
+omit [BoundarylessManifold I M] in
 /-- Regular points compose according to the flow law. -/
 private theorem IsMaximalIntegralCurveFlowPoint.add (n : ℕ)
     (hv : CMDiff (n + 1 : ℕ) (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
@@ -448,18 +420,19 @@ theorem mapClusterPt_atTop_maximalIntegralCurve [CompleteSpace E]
 
 /-! ### Flows whose orbits are integral curves -/
 
-/-- **The orbits of a flow of `v` are the maximal integral curves of `v`.** If the orbits
-`t ↦ φ t x` of a flow `φ` are integral curves of a `C¹` vector field `v`, then they are the maximal
-integral curves of `v`. -/
+omit [BoundarylessManifold I M]
+
+/-- An orbit of a flow is the maximal integral curve through its initial point if it solves
+the equation of `v` and `v` is C¹ at every point of that orbit. -/
 theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M}
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) (x : M) :
+    (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (φ u x))
+    (hφ : IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) :
     φ t x = maximalIntegralCurve v x t := by
-  have h := (hφ x).maximalIntegralCurve_eq hv t
+  have h := hφ.maximalIntegralCurve_eq hv t
   rw [Flow.map_zero_apply] at h
   exact h.symm
 
-omit [T2Space M] [BoundarylessManifold I M] in
+omit [T2Space M] in
 /-- A flow fixes a zero of a vector field if the field is C¹ there and the orbit of that
 point is an integral curve of the field. -/
 theorem _root_.Flow.apply_eq_self_of_eq_zero {φ : Flow ℝ M} {p : M}
@@ -469,5 +442,28 @@ theorem _root_.Flow.apply_eq_self_of_eq_zero {φ : Flow ℝ M} {p : M}
   have h := hφ.apply_eq_of_eq_zero (t₀ := 0) (by rw [Flow.map_zero_apply]; exact hv)
     (by rw [Flow.map_zero_apply]; exact hp) t
   rwa [Flow.map_zero_apply] at h
+
+omit [T2Space M] [IsManifold I 1 M] in
+/-- Let an orbit of a flow on a manifold converge to `p` along a filter which is invariant under
+translations, such as `atTop` and `atBot`. If the orbit of `p` is an integral curve of the vector
+field `v`, then `p` is a zero of `v`. The manifold need not be Hausdorff, and no regularity of `v`
+is needed. -/
+theorem _root_.Flow.eq_zero_of_tendsto_of_tendsto_add {φ : Flow ℝ M} {p : M} {l : Filter ℝ}
+    [l.NeBot] (hφ : IsMIntegralCurve (fun t ↦ φ t p) v) (hx : Tendsto (fun t ↦ φ t x) l (𝓝 p))
+    (hl : ∀ s, Tendsto (s + ·) l l) : v p = 0 := by
+  have : T2Space H := I.isClosedEmbedding.isEmbedding.t2Space
+  have hp := mem_chart_source H p
+  have h0 : Tendsto (fun s ↦ φ s p) (𝓝 0) (𝓝 p) := by
+    simpa only [φ.map_zero_apply] using
+      (φ.continuous continuous_id' (continuous_const (y := p))).tendsto 0
+  -- For small `s` the points `p` and `φ s p` lie in one chart, where limits are unique.
+  have hs : ∀ᶠ s in 𝓝 0, φ s p = p := by
+    filter_upwards [h0.eventually_mem ((chartAt H p).open_source.mem_nhds hp)] with s hs
+    refine (chartAt H p).injOn hs hp (tendsto_nhds_unique (f := fun t ↦ chartAt H p (φ (s + t) x))
+      (((chartAt H p).continuousAt hs).tendsto.comp ?_)
+      (((chartAt H p).continuousAt hp).tendsto.comp (hx.comp (hl s))))
+    simpa only [φ.map_add, comp_def] using ((φ.continuous_toFun s).tendsto p).comp hx
+  simpa only [φ.forall_apply_eq_self_iff_eventually_nhds_zero.2 hs, isMIntegralCurve_const_iff]
+    using hφ
 
 end TauCeti

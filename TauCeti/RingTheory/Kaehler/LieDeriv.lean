@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.Algebra.LieRinehartAlgebra.Defs
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.RingTheory.Derivation.PPow
 public import TauCeti.RingTheory.Kaehler.Basic
@@ -22,7 +24,9 @@ A `k`-linear endomorphism `L` of `Ω[S⁄R]` satisfying `L (D R S s) = D R S (δ
 only if** `∀ r : R, D R S (δ (algebraMap R S r)) = 0` (`Derivation.exists_apply_D_eq_iff`).
 This condition holds automatically for relative derivations `δ : Derivation R S S`
 (`Derivation.D_apply_algebraMap_eq_zero`), for compatible derivation pairs in
-`Derivation.couple k R S` (`Derivation.Compatible.D_apply_algebraMap_eq_zero`), and is closed under
+`Derivation.couple k R S` (`Derivation.Compatible.D_apply_algebraMap_eq_zero`), passes from `P` to
+`Q` when `P - Q` is an `R`-derivation (`Derivation.D_algebraMap_eq_zero_of_sub_eq`), and is closed
+under
 addition, negation, subtraction, finite sums, `k`-scalar multiplication in a tower `k → R → S`,
 `R`-scalar multiplication via `algebraMap R S`, Lie brackets
 (`Derivation.D_commutator_algebraMap_eq_zero`), and `p`-th powers in exponential characteristic `p`
@@ -36,10 +40,16 @@ linearity, commutators (`Derivation.kaehlerLieDeriv_commutator`), `p`-th powers 
 characteristic `p` (`Derivation.kaehlerLieDeriv_pPow`), and pullback along `R`-algebra
 homomorphisms (`Derivation.mapSemilinear_kaehlerLieDeriv`).
 
+A Lie–Rinehart algebra `L` over `(R, S)` acts on `S` by `R`-derivations, and hence on `Ω[S⁄R]` by
+Lie derivatives. This is a representation of the Lie algebra `L`
+(`TauCeti.LieRinehartAlgebra.kaehlerLieDeriv`); it is not `S`-linear in `L`.
+
 ## Main definitions
 
 * `Derivation.kaehlerLieDeriv`: Lie derivative on `Ω[S⁄R]` along `δ : Derivation k S S` satisfying
   `∀ r : R, D R S (δ (algebraMap R S r)) = 0`.
+* `TauCeti.LieRinehartAlgebra.kaehlerLieDeriv`: the representation of a Lie–Rinehart algebra on
+  `Ω[S⁄R]`.
 
 ## Main results
 
@@ -54,11 +64,16 @@ homomorphisms (`Derivation.mapSemilinear_kaehlerLieDeriv`).
   `Derivation.kaehlerLieDeriv_add`, `Derivation.kaehlerLieDeriv_neg`,
   `Derivation.kaehlerLieDeriv_sub`, `Derivation.kaehlerLieDeriv_sum`,
   `Derivation.smul_kaehlerLieDeriv`: congruence and linearity in the derivation.
+* `Derivation.kaehlerLieDeriv_smul_derivation_apply`: `L_{f δ} ω = f • L_δ ω + ω(δ) • df` for
+  `f : S` and an `R`-derivation `δ`.
 * `Derivation.kaehlerLieDeriv_commutator`: `(⁅δ₁, δ₂⁆).kaehlerLieDeriv` is the commutator of
   `δ₁.kaehlerLieDeriv` and `δ₂.kaehlerLieDeriv`.
 * `Derivation.kaehlerLieDeriv_pPow`: in exponential characteristic `p`, the Lie derivative along
   `δ.pPow p` is the `p`-th power of the Lie derivative along `δ`.
 * `Derivation.mapSemilinear_kaehlerLieDeriv`: naturality with `KaehlerDifferential.mapSemilinear`.
+
+The evaluation criterion `Derivation.liftKaehlerDifferential_kaehlerLieDeriv_iff`
+allows a covariant operator on arbitrary module coefficients.
 
 ## References
 
@@ -226,6 +241,15 @@ theorem D_sub_algebraMap_eq_zero {δ₁ δ₂ : Derivation k S S}
     KaehlerDifferential.D R S ((δ₁ - δ₂) (algebraMap R S r)) = 0 := by
   simp [h₁ r, h₂ r]
 
+/-- If `P : Derivation k S S` satisfies the lift condition for `Ω[S⁄R]` and `P - Q` agrees
+pointwise with an `R`-derivation `ε`, then `Q` satisfies the lift condition too. -/
+theorem D_algebraMap_eq_zero_of_sub_eq {P Q : Derivation k S S} {ε : Derivation R S S}
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hε : ∀ s, P s - Q s = ε s) (r : R) :
+    KaehlerDifferential.D R S (Q (algebraMap R S r)) = 0 := by
+  rw [← sub_sub_cancel (P _) (Q _), hε, ε.map_algebraMap, sub_zero]
+  exact hP r
+
 /-- If each `δ i : Derivation k S S` for `i ∈ t` satisfies the lift condition for `Ω[S⁄R]`, so
 does `∑ i ∈ t, δ i`. -/
 theorem D_sum_algebraMap_eq_zero {ι : Type*} (t : Finset ι) (δ : ι → Derivation k S S)
@@ -325,6 +349,22 @@ theorem smul_kaehlerLieDeriv [Algebra k R] [IsScalarTower k R S] (c : k) {δ : D
       ← IsScalarTower.algebraMap_smul R c (δ s), map_smul, IsScalarTower.algebraMap_smul]
   · simp [smul_add, smul_comm c s]
 
+/-- **The Lie derivative along a multiple of a derivation**: for an `R`-derivation `δ` of `S` and
+`f : S`, `L_{f δ} ω = f • L_δ ω + ω(δ) • df`, where `ω(δ) = δ.liftKaehlerDifferential ω` is the
+contraction of `ω` with `δ`. -/
+theorem kaehlerLieDeriv_smul_derivation_apply (f : S) (δ : Derivation R S S) (ω : Ω[S⁄R]) :
+    (f • δ).kaehlerLieDeriv (f • δ).D_apply_algebraMap_eq_zero ω =
+      f • δ.kaehlerLieDeriv δ.D_apply_algebraMap_eq_zero ω +
+        δ.liftKaehlerDifferential ω • KaehlerDifferential.D R S f := by
+  induction ω using KaehlerDifferential.inductionOn with
+  | D s => simp
+  | smul s ω ih =>
+    simp only [kaehlerLieDeriv_smul, ih, _root_.smul_apply, LinearMap.map_smul, smul_add, smul_smul,
+      smul_eq_mul, mul_comm f s, add_assoc]
+  | add _ _ ih₁ ih₂ =>
+    simp only [map_add, ih₁, ih₂, smul_add, add_smul]
+    abel
+
 /-- On `Ω[S⁄R]`, the Lie derivative of `⁅δ₁, δ₂⁆` is the commutator of the degree-one Lie
 derivatives. -/
 theorem kaehlerLieDeriv_commutator {δ₁ δ₂ : Derivation k S S}
@@ -379,4 +419,89 @@ theorem Compatible.D_apply_algebraMap_eq_zero [Algebra k R] [IsScalarTower k R S
   have hc : c.val.1 (algebraMap R S r) = algebraMap R S (c.val.2 r) := Compatible.apply c r
   rw [hc, Derivation.map_algebraMap]
 
+/-- The covariant commutator with evaluation on a module-valued vector field
+is evaluation on a second field exactly when this holds on functions. -/
+theorem liftKaehlerDifferential_kaehlerLieDeriv_iff {N : Type*} [AddCommGroup N] [Module S N]
+    [Module R N] [IsScalarTower R S N] (P : Derivation k S S)
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (c : N →+ N) (hc : ∀ s n, c (s • n) = P s • n + s • c n)
+    (ε η : Derivation R S N) :
+    (∀ ω, c (ε.liftKaehlerDifferential ω) =
+      ε.liftKaehlerDifferential (P.kaehlerLieDeriv hP ω) + η.liftKaehlerDifferential ω) ↔
+      ∀ s, c (ε s) = ε (P s) + η s := by
+  refine ⟨fun h s ↦ ?_, fun h ω ↦ ?_⟩
+  · simpa only [kaehlerLieDeriv_D, liftKaehlerDifferential_comp_D] using
+      h (KaehlerDifferential.D R S s)
+  · induction ω using KaehlerDifferential.inductionOn with
+    | D s => rw [kaehlerLieDeriv_D, liftKaehlerDifferential_comp_D,
+        liftKaehlerDifferential_comp_D, liftKaehlerDifferential_comp_D, h]
+    | add x y hx hy =>
+      simp only [map_add, hx, hy]
+      exact add_add_add_comm _ _ _ _
+    | smul s x hx =>
+      simp only [kaehlerLieDeriv_smul, _root_.map_smul, hc, hx, smul_add, map_add, add_assoc]
+
+/-- The contraction of a Lie derivative: `ι_E (L_D ω) = D (ι_E ω) - ι_[D, E] ω`. -/
+theorem liftKaehlerDifferential_kaehlerLieDeriv (D E : Derivation R S S) (ω : Ω[S⁄R]) :
+    E.liftKaehlerDifferential (D.kaehlerLieDeriv D.D_apply_algebraMap_eq_zero ω) =
+      D (E.liftKaehlerDifferential ω) - ⁅D, E⁆.liftKaehlerDifferential ω :=
+  eq_sub_of_add_eq <| Eq.symm <|
+    (D.liftKaehlerDifferential_kaehlerLieDeriv_iff D.D_apply_algebraMap_eq_zero (D : S →+ S)
+      (fun s n ↦ by simp [add_comm, mul_comm]) E ⁅D, E⁆).mpr
+        (fun s ↦ by simp [commutator_apply]) ω
+
 end Derivation
+
+namespace TauCeti.LieRinehartAlgebra
+
+open _root_.LieRinehartAlgebra (anchor)
+
+variable (R S L : Type*) [CommRing R] [CommRing S] [Algebra R S] [LieRing L] [Module S L]
+  [LieRingModule L S] [LieRinehartRing S L] [LieAlgebra R L] [LieRinehartAlgebra R S L]
+
+-- the commutator bracket on `Module.End R Ω[S⁄R]`
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- **The Lie derivatives of a Lie–Rinehart algebra on differentials**: `L` acts on `Ω[S⁄R]` by the
+Lie derivatives along its anchor, so that `x` sends `ds` to `d⁅x, s⁆`. -/
+noncomputable def kaehlerLieDeriv : L →ₗ⁅R⁆ Module.End R Ω[S⁄R] where
+  toFun x := (anchor R S L x).kaehlerLieDeriv (anchor R S L x).D_apply_algebraMap_eq_zero
+  map_add' x y := by
+    simp only [map_add]
+    exact Derivation.kaehlerLieDeriv_add _ _
+  map_smul' r x := by
+    simp only [map_smul]
+    exact Derivation.smul_kaehlerLieDeriv r _
+  map_lie' {x y} := by
+    simp only [LieHom.map_lie, LieRing.of_associative_ring_bracket, Module.End.mul_eq_comp]
+    exact Derivation.kaehlerLieDeriv_commutator _ _
+
+variable {R S L}
+
+/-- The action on differentials is the Lie derivative along the anchor. -/
+theorem kaehlerLieDeriv_apply (x : L) :
+    kaehlerLieDeriv R S L x =
+      (anchor R S L x).kaehlerLieDeriv (anchor R S L x).D_apply_algebraMap_eq_zero := (rfl)
+
+/-- The action on exact differentials. -/
+@[simp]
+theorem kaehlerLieDeriv_D (x : L) (s : S) :
+    kaehlerLieDeriv R S L x (KaehlerDifferential.D R S s) = KaehlerDifferential.D R S ⁅x, s⁆ := by
+  simp [kaehlerLieDeriv_apply]
+
+/-- The Leibniz rule for the action on differentials. -/
+@[simp]
+theorem kaehlerLieDeriv_smul (x : L) (s : S) (ω : Ω[S⁄R]) :
+    kaehlerLieDeriv R S L x (s • ω) = ⁅x, s⁆ • ω + s • kaehlerLieDeriv R S L x ω := by
+  simp [kaehlerLieDeriv_apply]
+
+/-- The action on differentials of a multiple of an element: it differs from the multiple of the
+action by the contraction with the anchor. -/
+theorem kaehlerLieDeriv_smul_left (s : S) (x : L) (ω : Ω[S⁄R]) :
+    kaehlerLieDeriv R S L (s • x) ω = s • kaehlerLieDeriv R S L x ω +
+      (anchor R S L x).liftKaehlerDifferential ω • KaehlerDifferential.D R S s := by
+  rw [kaehlerLieDeriv_apply, Derivation.kaehlerLieDeriv_congr _
+    (s • anchor R S L x).D_apply_algebraMap_eq_zero ((anchor R S L).map_smul_apply s x),
+    Derivation.kaehlerLieDeriv_smul_derivation_apply, kaehlerLieDeriv_apply]
+
+end TauCeti.LieRinehartAlgebra

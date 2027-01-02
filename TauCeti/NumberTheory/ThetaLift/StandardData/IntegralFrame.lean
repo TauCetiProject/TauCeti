@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IntegralFrame
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Frame
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Standard row data in two integral frames
@@ -60,31 +61,29 @@ variable {b m n p : Type*}
 /-- The reindexing `b ⊕ (p ⊕ (m ⊕ p)) ≃ p ⊕ (n ⊕ p)` that moves `b` next to `m` and applies the
 coordinates `σ : b ⊕ m ≃ n`, fixing both copies of `p`. -/
 def frameCore (σ : b ⊕ m ≃ n) : b ⊕ (p ⊕ (m ⊕ p)) ≃ p ⊕ (n ⊕ p) :=
-  (Equiv.sumAssoc b p (m ⊕ p)).symm.trans <|
-    ((Equiv.sumComm b p).sumCongr (Equiv.refl _)).trans <|
-      (Equiv.sumAssoc p b (m ⊕ p)).trans <|
-        (Equiv.refl p).sumCongr ((Equiv.sumAssoc b m p).symm.trans
-          (σ.sumCongr (Equiv.refl p)))
+  (Equiv.sumLeftComm b p (m ⊕ p)).trans <|
+    (Equiv.refl p).sumCongr ((Equiv.sumAssoc b m p).symm.trans
+      (σ.sumCongr (Equiv.refl p)))
 
 @[simp]
 theorem frameCore_apply_inl (σ : b ⊕ m ≃ n) (j : b) :
-    frameCore (p := p) σ (.inl j) = .inr (.inl (σ (.inl j))) :=
-  (rfl)
+    frameCore (p := p) σ (.inl j) = .inr (.inl (σ (.inl j))) := by
+  simp [frameCore]
 
 @[simp]
 theorem frameCore_apply_inr_inl (σ : b ⊕ m ≃ n) (k : p) :
-    frameCore σ (.inr (.inl k)) = .inl k :=
-  (rfl)
+    frameCore σ (.inr (.inl k)) = .inl k := by
+  simp [frameCore]
 
 @[simp]
 theorem frameCore_apply_inr_inr_inl (σ : b ⊕ m ≃ n) (i : m) :
-    frameCore (p := p) σ (.inr (.inr (.inl i))) = .inr (.inl (σ (.inr i))) :=
-  (rfl)
+    frameCore (p := p) σ (.inr (.inr (.inl i))) = .inr (.inl (σ (.inr i))) := by
+  simp [frameCore]
 
 @[simp]
 theorem frameCore_apply_inr_inr_inr (σ : b ⊕ m ≃ n) (l : p) :
-    frameCore σ (.inr (.inr (.inr l))) = .inr (.inr l) :=
-  (rfl)
+    frameCore σ (.inr (.inr (.inr l))) = .inr (.inr l) := by
+  simp [frameCore]
 
 end Equiv
 

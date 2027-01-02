@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.DifferentialForm.Nijenhuis
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.Topology.Algebra.Module.Alternating.AlmostComplexType
 
 /-!
 # The operators `∂` and `∂bar` on an almost complex manifold
@@ -56,11 +61,20 @@ smooth forms.
 * `TauCeti.SmoothAlmostComplexStructure.del_apply_apply`,
   `TauCeti.SmoothAlmostComplexStructure.delBar_apply_apply`: on functions,
   `∂f(v) = (df(v) - i df(J v)) / 2` and `∂bar f(v) = (df(v) + i df(J v)) / 2`.
+* `TauCeti.SmoothAlmostComplexStructure.delBar_ofFunction_ofReal_val_apply`: for a real function
+  `f`, the form `∂bar f` at `x` is the `(0,1)`-part of the covector `df_x`.
 * `TauCeti.SmoothAlmostComplexStructure.delBar_apply_eq_zero_iff`,
   `TauCeti.SmoothAlmostComplexStructure.del_apply_eq_zero_iff`: `∂bar f` (respectively `∂f`)
   vanishes at a point exactly when `df ∘ J = i df` (respectively `-i df`).
 * `TauCeti.SmoothAlmostComplexStructure.mextDerivₗ_eq_del_add_delBar_of_nijenhuis_eq_zero`:
   `d = ∂ + ∂bar` when `N_J = 0`.
+* `TauCeti.SmoothForm.IsOfType.exists_delBar_eq_of_leftInverse`: exactness for `∂bar` transfers to
+  pseudoholomorphic retracts.
+* `TauCeti.SmoothAlmostComplexStructure.delBarType_mpullbackTypeEquiv`,
+  `TauCeti.SmoothAlmostComplexStructure.kerDelBarTypeQuotientRangePullbackEquiv`: pullback along
+  a pseudoholomorphic diffeomorphism commutes with `∂bar` on type forms and identifies the
+  subquotients `ker ∂bar / (ker ∂bar ∩ range ∂bar)` in each bidegree; when `∂bar² = 0`, for
+  instance when `N_J = 0`, these are the cohomology groups of `∂bar`.
 * `TauCeti.SmoothAlmostComplexStructure.del_del_eq_zero_of_nijenhuis_eq_zero`,
   `TauCeti.SmoothAlmostComplexStructure.delBar_delBar_eq_zero_of_nijenhuis_eq_zero`,
   `TauCeti.SmoothAlmostComplexStructure.del_delBar_add_delBar_del_of_nijenhuis_eq_zero`:
@@ -300,6 +314,27 @@ theorem mpullback_delBar (hu : ContMDiff I I' ∞ u) (hJ : IsPseudoholomorphic J
   simp only [delBar_apply, map_sum, mpullback_typeProjection hu hJ,
     ← SmoothForm.mextDerivₗ_mpullback]
 
+variable {J} in
+/-- **Exactness for `∂bar` transfers to pseudoholomorphic retracts.** Let `f : M → M'` and
+`g : M' → M` be smooth pseudoholomorphic maps with `g ∘ f = id`, for instance the two directions of
+a pseudoholomorphic diffeomorphism. If every smooth `∂bar`-closed form of type `(p,q+1)` on `M'` is
+`∂bar` of a smooth form of type `(p,q)`, then so is every such form on `M`. -/
+theorem _root_.TauCeti.SmoothForm.IsOfType.exists_delBar_eq_of_leftInverse {f : M → M'} {g : M' → M}
+    (hf : ContMDiff I I' ∞ f) (hfJ : IsPseudoholomorphic J J' f)
+    (hg : ContMDiff I' I ∞ g) (hgJ : IsPseudoholomorphic J' J g)
+    (hgf : Function.LeftInverse g f) {p q : ℕ}
+    (h : ∀ η : SmoothForm I' M' F (k + 1), η.IsOfType J' p (q + 1) → J'.delBar η = 0 →
+      ∃ ξ : SmoothForm I' M' F k, ξ.IsOfType J' p q ∧ J'.delBar ξ = η)
+    {η : SmoothForm I M F (k + 1)} (hη : η.IsOfType J p (q + 1)) (hclosed : J.delBar η = 0) :
+    ∃ ξ : SmoothForm I M F k, ξ.IsOfType J p q ∧ J.delBar ξ = η := by
+  -- pull the form back along `g`, and a primitive back along `f`
+  obtain ⟨ξ, hξ, hξη⟩ := h _ (hη.mpullback hg hgJ) (by
+    rw [← mpullback_delBar _ hg hgJ, hclosed, map_zero])
+  refine ⟨SmoothForm.mpullback f hf ξ, hξ.mpullback hf hfJ, ?_⟩
+  rw [← mpullback_delBar _ hf hfJ, hξη, SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_congr _ contMDiff_id hgf.comp_eq_id, SmoothForm.mpullback_id,
+    LinearMap.id_apply]
+
 /-- Pullback of type forms along a smooth pseudoholomorphic map commutes with `∂bar`. -/
 theorem delBarType_mpullbackType (hu : ContMDiff I I' ∞ u) (hJ : IsPseudoholomorphic J J' u)
     (p q : ℕ) (φ : J'.typeForms (F := F) p q) :
@@ -307,6 +342,64 @@ theorem delBarType_mpullbackType (hu : ContMDiff I I' ∞ u) (hJ : IsPseudoholom
       mpullbackType hu hJ p (q + 1) (J'.delBarType p q φ) :=
   Subtype.ext <| by
     simp only [coe_delBarType, coe_mpullbackType, mpullback_delBar _ hu hJ]
+
+variable (Φ : M ≃ₘ⟮I, I'⟯ M') (hJ : IsPseudoholomorphic J J' Φ)
+
+/-- Pullback of type forms along a pseudoholomorphic diffeomorphism commutes with `∂bar`. -/
+theorem delBarType_mpullbackTypeEquiv (p q : ℕ) (φ : J'.typeForms (F := F) p q) :
+    J.delBarType p q (mpullbackTypeEquiv Φ hJ p q φ) =
+      mpullbackTypeEquiv Φ hJ p (q + 1) (J'.delBarType p q φ) := by
+  simpa only [mpullbackTypeEquiv_apply] using J.delBarType_mpullbackType Φ.contMDiff hJ p q φ
+
+/-- Pullback along a pseudoholomorphic diffeomorphism carries the `∂bar`-closed forms of type
+`(p,q)` onto the `∂bar`-closed forms of type `(p,q)`. -/
+theorem map_ker_delBarType_mpullbackTypeEquiv (p q : ℕ) :
+    (LinearMap.ker (J'.delBarType (F := F) p q)).map
+        (mpullbackTypeEquiv (F := F) Φ hJ p q).toLinearMap =
+      LinearMap.ker (J.delBarType (F := F) p q) :=
+  LinearMap.map_ker_eq_ker_of_comp_eq _ (mpullbackTypeEquiv Φ hJ p q).surjective
+    (mpullbackTypeEquiv Φ hJ p (q + 1)).injective
+    (LinearMap.ext (J.delBarType_mpullbackTypeEquiv Φ hJ p q))
+
+/-- Pullback along a pseudoholomorphic diffeomorphism carries the `∂bar`-exact forms of type
+`(p, q + 1)` onto the `∂bar`-exact forms of type `(p, q + 1)`. -/
+theorem map_range_delBarType_mpullbackTypeEquiv (p q : ℕ) :
+    (LinearMap.range (J'.delBarType (F := F) p q)).map
+        (mpullbackTypeEquiv (F := F) Φ hJ p (q + 1)).toLinearMap =
+      LinearMap.range (J.delBarType (F := F) p q) :=
+  LinearMap.map_range_eq_range_of_comp_eq _ (mpullbackTypeEquiv Φ hJ p q).surjective
+    (LinearMap.ext (J.delBarType_mpullbackTypeEquiv Φ hJ p q))
+
+/-- Pullback along a pseudoholomorphic diffeomorphism identifies the subquotients
+`ker ∂bar / (ker ∂bar ∩ range ∂bar)` in bidegree `(p, q + 1)`. When `∂bar² = 0`, for instance
+when `N_J = 0`, the range lies in the kernel and these are the cohomology groups of `∂bar`. -/
+noncomputable def kerDelBarTypeQuotientRangePullbackEquiv (p q : ℕ) :
+    (LinearMap.ker (J'.delBarType (F := F) p (q + 1))).Subquotient
+        (LinearMap.range (J'.delBarType (F := F) p q)) ≃ₗ[ℂ]
+      (LinearMap.ker (J.delBarType (F := F) p (q + 1))).Subquotient
+        (LinearMap.range (J.delBarType (F := F) p q)) :=
+  Submodule.Subquotient.congr (mpullbackTypeEquiv Φ hJ p (q + 1))
+    (J.map_ker_delBarType_mpullbackTypeEquiv Φ hJ p (q + 1))
+    (J.map_range_delBarType_mpullbackTypeEquiv Φ hJ p q)
+
+-- Fix the scalar ring before searching for the group structure on the kernel; otherwise synthesis
+-- for the quotient exceeds the default instance budget.
+/-- The additive group of `∂bar`-closed forms of type `(p,q)`, with complex scalars fixed. -/
+local instance kerDelBarTypeAddCommGroup (p q : ℕ) :
+    AddCommGroup (LinearMap.ker (J.delBarType (F := F) p q)) :=
+  Submodule.addCommGroup (R := ℂ) _
+
+/-- The identification of the subquotients `ker ∂bar / (ker ∂bar ∩ range ∂bar)` along a
+pseudoholomorphic diffeomorphism sends the class of a closed form to the class of its
+pullback. -/
+@[simp]
+theorem kerDelBarTypeQuotientRangePullbackEquiv_mk (p q : ℕ)
+    (φ : LinearMap.ker (J'.delBarType (F := F) p (q + 1))) :
+    J.kerDelBarTypeQuotientRangePullbackEquiv Φ hJ p q (Submodule.Quotient.mk φ) =
+      Submodule.Quotient.mk ⟨mpullbackTypeEquiv Φ hJ p (q + 1) φ,
+        J.map_ker_delBarType_mpullbackTypeEquiv (F := F) Φ hJ p (q + 1) ▸
+          Submodule.mem_map_of_mem φ.property⟩ :=
+  Submodule.Subquotient.congr_mk ..
 
 end Pullback
 
@@ -434,6 +527,23 @@ theorem delBar_apply_apply (f : SmoothForm I M F 0) (x : M) (v : TangentSpace I 
       Complex.I • mvfderiv I (fun y ↦ f.val y 0) x (J x v)) := by
   rw [delBar_apply_apply_eq_dbarFunction, dbarFunction_apply, ← Complex.coe_smul,
     Complex.ofReal_inv, Complex.ofReal_ofNat]
+
+/-- At a point `x`, `∂bar` of a real-valued smooth function `f` is the `(0,1)`-part of the covector
+`df_x`. -/
+theorem delBar_ofFunction_ofReal_val_apply (f : C^∞⟮I, M; ℝ⟯) (x : M) :
+    (J.delBar (SmoothForm.ofFunction (ContMDiffMap.ofReal f))).val x =
+      (J.toEndomorphism x).typeProjection 0 1
+        (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℂ (0 : Fin 1)
+          (Complex.ofRealCLM ∘L mvfderiv I f x)) := by
+  ext v
+  obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, funext (Fin.forall_fin_one.2 rfl)⟩
+  rw [ContinuousLinearMap.typeProjection_zero_one_ofRealCLM_comp_apply, delBar_apply_apply,
+    SmoothForm.ofFunction_apply_zero, smul_eq_mul, smul_eq_mul]
+  have h : ⇑(ContMDiffMap.ofReal f) = Complex.ofRealCLM ∘ f :=
+    funext (ContMDiffMap.ofReal_apply _)
+  have hf := (f.contMDiff.mdifferentiable (by simp)).mdifferentiableAt (x := x)
+  rw [h, Complex.ofRealCLM.mvfderiv_comp_apply hf, Complex.ofRealCLM.mvfderiv_comp_apply hf,
+    Complex.ofRealCLM_apply, Complex.ofRealCLM_apply]
 
 /-- `∂bar f` vanishes at a point exactly when `∂bar` of the function `y ↦ f y` does. -/
 theorem delBar_apply_eq_zero_iff_dbarFunction_eq_zero (f : SmoothForm I M F 0) (x : M) :

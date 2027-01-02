@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Semireal.Defs
+public import Mathlib.Analysis.Asymptotics.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
+import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -22,14 +26,25 @@ domains for reflection across the real axis, for instance the even reflection
 exactly when `r < ρ` (`TauCeti.ofReal_mem_eball_zero_iff`). A disc centred in the closed upper
 half-plane is not invariant, but its mirror image meets the closed upper half-plane inside the disc
 itself, since a point of the closed upper half-plane is at least as close to such a centre as to its
-mirror image
-(`TauCeti.dist_le_dist_conj_of_im_nonneg`, `TauCeti.mem_ball_of_conj_mem_ball_of_im_nonneg`).
+mirror image: the squared distances differ by `4 Im z Im w` (`TauCeti.norm_sub_conj_sq`,
+`TauCeti.dist_le_dist_conj_of_im_nonneg`, `TauCeti.mem_ball_of_conj_mem_ball_of_im_nonneg`).
 Consequently, for `a` in the closed upper half-plane, the Möbius map `w ↦ (w - a) / (w - conj a)`
 sends the closed upper half-plane into the closed unit disc
 (`TauCeti.norm_sub_div_sub_conj_le_one`); for nonreal `a` it sends the real axis into the unit
 circle (`TauCeti.norm_sub_div_sub_conj_of_im_eq_zero`), and for `a` in the open upper half-plane
 its denominator does not vanish on the closed upper half-plane
-(`TauCeti.sub_conj_ne_zero_of_im_nonneg`).
+(`TauCeti.sub_conj_ne_zero_of_im_nonneg`). Likewise, the closure of the mirror images of any
+family in the closed upper half-plane misses the open upper half-plane
+(`TauCeti.notMem_closure_range_conj_of_im_nonneg`). The mirror images of points that tend to
+infinity form a closed set (`Filter.Tendsto.isClosed_range_conj_of_cofinite_cocompact`), which
+misses the real axis if the points are nonreal
+(`TauCeti.ofReal_notMem_closure_range_conj_of_tendsto_cofinite_cocompact`).
+For the right half-plane the corresponding Möbius map is `w ↦ (w - a) / (w + conj a)`: for `a` in
+the open right half-plane its denominator does not vanish on the closed right half-plane
+(`TauCeti.add_conj_ne_zero_of_re_nonneg`), and it sends the open right half-plane into the open
+unit disc (`TauCeti.norm_sub_div_add_conj_lt_one`). Its value `ω` at `w` satisfies
+`‖1 - ω‖ ^ 2 * re w = re a * (1 - ‖ω‖ ^ 2)`
+(`TauCeti.sq_norm_one_sub_sub_div_add_conj_mul_re`).
 Any set becomes invariant under conjugation once its mirror image is added
 (`TauCeti.conj_mem_union_preimage_conj`).
 Conjugation maps the real axis into itself
@@ -94,7 +109,9 @@ by itself; at `z = r`, Lean's totalized inverse gives value one.
 
 Two integers whose images in `ℂ` are at distance less than `1` are equal
 (`TauCeti.eq_of_dist_intCast_lt_one`), so the unit ball around an integer `n` contains no other
-integer (`TauCeti.ne_intCast_of_mem_ball`). On any compact subset of `ℂ` avoiding the nonpositive
+integer (`TauCeti.ne_intCast_of_mem_ball`). If `‖z - n‖ ≤ 1/2`, then `n` is a nearest integer
+to `z` (`TauCeti.norm_sub_intCast_le_of_norm_sub_le_half`).
+On any compact subset of `ℂ` avoiding the nonpositive
 integers `-ℕ`, the shifted norms `‖(n : ℂ) + c‖` have a positive uniform lower bound
 (`IsCompact.exists_pos_le_norm_natCast_add`). Moreover, the natural
 numbers embedded in `ℂ` form a closed set (`Complex.isClosed_range_natCast`), and negating
@@ -110,9 +127,7 @@ The canonical embedding of an `RCLike` field into `ℂ` is bundled as
 `TauCeti.toComplexStarAlgHom`, so real star-algebra constructions can be transported to `ℂ`.
 
 Dividing by a natural number does not increase the norm, so `‖(a z + b) / M‖ ≤ ‖a‖ C + ‖b‖`
-whenever `‖z‖ ≤ C` (`Complex.norm_mul_add_div_natCast_le`). If `s + β` vanishes for no natural
-number `s ≥ 1`, then `‖s + β‖ ≥ c s` for some `c > 0` and all `s ≥ 1`
-(`Complex.exists_pos_mul_le_norm_natCast_add`).
+whenever `‖z‖ ≤ C` (`Complex.norm_mul_add_div_natCast_le`).
 
 The imaginary parts of a point in a ball of radius `r` around `z` have absolute value greater
 than `|z.im| - r` (`Complex.abs_im_sub_lt_abs_im_of_mem_ball`).
@@ -135,7 +150,9 @@ same absolute value compare in norm as their imaginary parts compare in absolute
 point `z` of the closed upper half-plane does not decrease the norm
 (`Complex.norm_le_norm_add_ofReal_mul_I`), and every point `z + s * I` of the vertical line
 through such a `z` has norm at least `(‖z‖ + s) / 2`
-(`Complex.norm_add_div_two_le_norm_add_ofReal_mul_I`).
+(`Complex.norm_add_div_two_le_norm_add_ofReal_mul_I`). For any `z` and a vertical shift leading away
+from the real axis, `0 ≤ s * z.im`, one has `s ^ 2 + ‖z‖ ^ 2 ≤ ‖z + s * I‖ ^ 2`
+(`Complex.sq_add_sq_norm_le_sq_norm_add_ofReal_mul_I`).
 
 The difference of the real parts of two points is at most their distance
 (`Complex.re_sub_re_le_dist`), their squared distance is the sum of the squares of the differences
@@ -145,9 +162,20 @@ difference of the real parts then the imaginary parts agree
 and an open disc `ball c R` with `θ + R ≤ c.re`, lie in the open half-plane `{z | θ < z.re}`
 (`Complex.closedBall_subset_setOfPred_lt_re`, `Complex.ball_subset_setOfPred_lt_re`).
 
+For `0 ≤ r`, the circle of centre `c` and radius `r` has the equation
+`(z.re - c.re) ^ 2 + (z.im - c.im) ^ 2 = r ^ 2` in real coordinates
+(`Complex.mem_sphere_iff_re_im`) and the equation `(z - c) * conj (z - c) = r ^ 2` in terms of `z`
+and its conjugate (`Complex.mem_sphere_iff_mul_conj`). The points of the line through `a` and `b`
+are the `a + r * (b - a)` with `r` real (`Complex.mem_affineSpan_pair_iff`).
+
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
 (`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`). More generally, on the closed
 half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η` (`Complex.one_sub_le_norm_one_add`).
+Since `v ^ 2 - 1 = (v - 1) (1 + v)`, a bound `v ^ 2 - 1 = O(r)` for a function `v` with values in
+the closed right half-plane gives `v - 1 = O(r)`
+(`Complex.isBigO_sub_one_of_isBigO_sq_sub_one`).
+For real `t ≥ 0` and `β ≠ 0` with `0 ≤ β.re`, shifting both terms of a quotient gives
+`‖(α + t) / (β + t)‖ ≤ ‖α / β‖ + 1` (`Complex.norm_add_ofReal_div_add_ofReal_le`).
 
 For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖` (`Complex.norm_ofReal_mul_le`); hence for real `x` with
 `‖y‖ < x` the segment `x + t y`, `t ∈ [0, 1]`, from `x` to `x + y` lies in the open right
@@ -156,8 +184,9 @@ half-plane and in the slit plane (`Complex.re_ofReal_add_mul_pos`,
 
 At height `1 ≤ |Im s|`, a point `s` is at distance at least `1` from `1`
 (`Complex.one_le_norm_sub_one`), so `s ≠ 1` (`Complex.ne_one_of_one_le_abs_im`) and
-`‖(s - 1)⁻¹‖ ≤ 1` (`Complex.norm_inv_sub_one_le_one`). For real `1 ≤ r`,
-`‖(r : ℂ) - 1‖ = r - 1` (`Complex.norm_ofReal_sub_one`). For real `0 ≤ c ≤ 2`, the point `c` lies
+`‖(s - 1)⁻¹‖ ≤ 1` (`Complex.norm_inv_sub_one_le_one`). For real `x`,
+`‖(x : ℂ) - 1‖ = |x - 1|` (`Complex.norm_ofReal_sub_one_eq_abs`), which is `x - 1` for `1 ≤ x`
+(`Complex.norm_ofReal_sub_one`). For real `0 ≤ c ≤ 2`, the point `c` lies
 in the closed unit disc about `1` (`Complex.norm_one_sub_ofReal_le_one`), so every point is at most
 `1` farther from `c` than from `1` (`Complex.norm_sub_ofReal_le_norm_sub_one_add_one`).
 For real `η > 0`, the point `1 - η μ` lies in the open unit disc exactly when
@@ -193,6 +222,12 @@ point is one.
 -/
 
 public section
+
+/-- The complex denominator `x² - 1` does not vanish on the real ray `x > 1`. -/
+theorem Complex.ofReal_sq_sub_one_ne_zero_of_one_lt {x : ℝ} (hx : 1 < x) :
+    (x : ℂ) ^ 2 - 1 ≠ 0 := by
+  have h : 1 < x ^ 2 := by nlinarith
+  exact_mod_cast sub_ne_zero.mpr h.ne'
 
 open scoped ComplexConjugate
 
@@ -365,14 +400,19 @@ theorem conj_mem_closedBall_of_im_eq_zero (hx₀ : x₀.im = 0) (hz : z ∈ clos
     conj z ∈ closedBall x₀ r := by
   rwa [mem_closedBall, ← Complex.conj_eq_iff_im.2 hx₀, Complex.dist_conj_conj]
 
+/-- The squared distances from `z` to the mirror image `conj w` of a point `w` and to `w` itself
+differ by `4 Im z Im w`. -/
+theorem norm_sub_conj_sq (z w : ℂ) : ‖z - conj w‖ ^ 2 = ‖z - w‖ ^ 2 + 4 * z.im * w.im := by
+  simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
+    Complex.conj_re, Complex.conj_im]
+  ring
+
 /-- A point `w` of the closed upper half-plane is at least as close to a point `z` of the closed
 upper half-plane as to its mirror image `conj z`. -/
 theorem dist_le_dist_conj_of_im_nonneg {w : ℂ} (hw : 0 ≤ w.im) (hz : 0 ≤ z.im) :
     dist w z ≤ dist w (conj z) := by
-  rw [Complex.dist_eq_re_im, Complex.dist_eq_re_im]
-  refine Real.sqrt_le_sqrt ?_
-  simp only [Complex.conj_re, Complex.conj_im]
-  nlinarith [mul_nonneg hw hz]
+  rw [dist_eq_norm, dist_eq_norm, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_conj_sq]
+  linarith [mul_nonneg hw hz]
 
 /-- If the mirror image of a point `z` of the closed upper half-plane lies in an open disc centred
 in the closed upper half-plane, then so does `z`. -/
@@ -394,6 +434,34 @@ theorem sub_conj_ne_zero_of_im_nonneg {w a : ℂ} (hw : 0 ≤ w.im) (ha : 0 < a.
   simp only [Complex.sub_im, Complex.conj_im, sub_neg_eq_add, Complex.zero_im] at this
   linarith
 
+/-- The closure of the conjugates of points of the closed upper half-plane does not meet the open
+upper half-plane. -/
+theorem notMem_closure_range_conj_of_im_nonneg {ι : Sort*} {a : ι → ℂ} (ha : ∀ i, 0 ≤ (a i).im)
+    (hz : 0 < z.im) : z ∉ closure (Set.range fun i ↦ conj (a i)) := by
+  intro h
+  have hc : IsClosed {w : ℂ | w.im ≤ 0} := isClosed_le Complex.continuous_im continuous_const
+  have hsub : (Set.range fun i ↦ conj (a i)) ⊆ {w : ℂ | w.im ≤ 0} :=
+    Set.range_subset_iff.2 fun i ↦ by simpa using ha i
+  have hz' : z.im ≤ 0 := by simpa only [Set.mem_ofPred_eq] using closure_minimal hsub hc h
+  exact hz.not_ge hz'
+
+open Filter in
+/-- The conjugates of points that tend to infinity form a closed set. -/
+theorem _root_.Filter.Tendsto.isClosed_range_conj_of_cofinite_cocompact {ι : Type*} {a : ι → ℂ}
+    (htop : Tendsto a cofinite (cocompact ℂ)) : IsClosed (Set.range fun i ↦ conj (a i)) :=
+  (Complex.conjCLE.toHomeomorph.isClosedEmbedding.tendsto_cocompact.comp
+    htop).isClosed_range_of_cofinite_cocompact
+
+open Filter in
+/-- If the nonreal points `aᵢ` tend to infinity, no real point is in the closure of their
+conjugates. -/
+theorem ofReal_notMem_closure_range_conj_of_tendsto_cofinite_cocompact {ι : Type*} {a : ι → ℂ}
+    (ha : ∀ i, (a i).im ≠ 0) (htop : Tendsto a cofinite (cocompact ℂ)) (x : ℝ) :
+    (x : ℂ) ∉ closure (Set.range fun i ↦ conj (a i)) := by
+  rw [htop.isClosed_range_conj_of_cofinite_cocompact.closure_eq]
+  rintro ⟨i, hi⟩
+  exact ha i (by simpa using congrArg Complex.im hi)
+
 /-- The Möbius map `w ↦ (w - a) / (w - conj a)` centred at a point `a` of the closed upper
 half-plane sends the closed upper half-plane into the closed unit disc. -/
 theorem norm_sub_div_sub_conj_le_one {w a : ℂ} (hw : 0 ≤ w.im) (ha : 0 ≤ a.im) :
@@ -409,6 +477,43 @@ theorem norm_sub_div_sub_conj_of_im_eq_zero {w a : ℂ} (hw : w.im = 0) (ha : a.
     rw [← Complex.norm_conj, map_sub, Complex.conj_conj, Complex.conj_eq_iff_im.2 hw]
   have hne : w - a ≠ 0 := fun h ↦ ha (by simpa [hw] using (congrArg Complex.im h).symm)
   rw [norm_div, hconj, div_self (norm_ne_zero_iff.2 hne)]
+
+/-- The mirror image `-conj a` of a point `a` of the open right half-plane across the imaginary axis
+differs from every point `w` of the closed right half-plane. -/
+theorem add_conj_ne_zero_of_re_nonneg {w a : ℂ} (hw : 0 ≤ w.re) (ha : 0 < a.re) :
+    w + conj a ≠ 0 := fun h ↦ by
+  have := congrArg Complex.re h
+  simp only [Complex.add_re, Complex.conj_re, Complex.zero_re] at this
+  linarith
+
+/-- The squared distances from `w` to `a` and to its mirror image `-conj a` across the imaginary
+axis differ by `4 * re w * re a`. -/
+theorem _root_.Complex.sq_norm_add_conj (w a : ℂ) :
+    ‖w + conj a‖ ^ 2 = ‖w - a‖ ^ 2 + 4 * w.re * a.re := by
+  simp only [Complex.sq_norm, Complex.normSq_apply, Complex.add_re, Complex.add_im,
+    Complex.conj_re, Complex.conj_im, Complex.sub_re, Complex.sub_im]
+  ring
+
+/-- The Möbius map `w ↦ (w - a) / (w + conj a)` centred at a point `a` of the open right half-plane
+sends the open right half-plane into the open unit disc. -/
+theorem norm_sub_div_add_conj_lt_one {w a : ℂ} (hw : 0 < w.re) (ha : 0 < a.re) :
+    ‖(w - a) / (w + conj a)‖ < 1 := by
+  rw [norm_div, div_lt_one (norm_pos_iff.2 (add_conj_ne_zero_of_re_nonneg hw.le ha))]
+  refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
+  rw [Complex.sq_norm_add_conj]
+  exact lt_add_of_pos_right _ (by positivity)
+
+/-- The value `ω = (w - a) / (w + conj a)` of the Möbius map centred at `a` satisfies
+`‖1 - ω‖ ^ 2 * re w = re a * (1 - ‖ω‖ ^ 2)`. -/
+theorem sq_norm_one_sub_sub_div_add_conj_mul_re {w a : ℂ} (hne : w + conj a ≠ 0) :
+    ‖1 - (w - a) / (w + conj a)‖ ^ 2 * w.re = a.re * (1 - ‖(w - a) / (w + conj a)‖ ^ 2) := by
+  have hone : 1 - (w - a) / (w + conj a) = (2 * a.re : ℝ) / (w + conj a) := by
+    rw [eq_div_iff hne, sub_mul, one_mul, div_mul_cancel₀ _ hne, ← Complex.add_conj]
+    ring
+  rw [hone, norm_div, norm_div, Complex.norm_real, Real.norm_eq_abs, div_pow, div_pow, sq_abs,
+    eq_sub_of_add_eq (Complex.sq_norm_add_conj w a).symm]
+  field_simp
+  ring
 
 /-- The union of a set `s` with its preimage under conjugation is invariant under conjugation. -/
 theorem conj_mem_union_preimage_conj {s : Set ℂ} (hz : z ∈ s ∪ conj ⁻¹' s) :
@@ -488,6 +593,17 @@ theorem ne_intCast_of_mem_ball {z : ℂ} {n : ℤ} (hz : z ∈ Metric.ball (n : 
   rintro rfl
   exact hne (congrArg _ (eq_of_dist_intCast_lt_one hz))
 
+/-- An integer within distance `1/2` of `z` is a nearest integer to `z`. -/
+theorem norm_sub_intCast_le_of_norm_sub_le_half {z : ℂ} {n : ℤ}
+    (h : ‖z - n‖ ≤ 1 / 2) (m : ℤ) : ‖z - n‖ ≤ ‖z - m‖ := by
+  rcases eq_or_ne m n with rfl | hm
+  · exact le_rfl
+  have h₁ : 1 ≤ dist (n : ℂ) (m : ℂ) :=
+    le_of_not_gt fun hlt => hm (eq_of_dist_intCast_lt_one hlt).symm
+  have ht := dist_triangle (n : ℂ) z (m : ℂ)
+  rw [dist_comm (n : ℂ) z, dist_eq_norm z, dist_eq_norm z (m : ℂ)] at ht
+  linarith
+
 open Complex in
 /-- `2 i Im (conj ω₁ ω₂) = ω₂ conj ω₁ - ω₁ conj ω₂`. -/
 theorem two_mul_I_mul_im_conj_mul {ω₁ ω₂ : ℂ} :
@@ -559,6 +675,22 @@ end Multiset
 
 namespace Complex
 
+/-- Membership in both open disks of radius `r` with conjugate centres `a ± b i` is
+determined by the larger vertical distance `|Im z| + |b|`. -/
+theorem norm_sub_add_mul_I_lt_and_norm_sub_sub_mul_I_lt_iff {z : ℂ} {a b r : ℝ} (hr : 0 ≤ r) :
+    (‖z - (a + b * I)‖ < r ∧ ‖z - (a - b * I)‖ < r) ↔
+      (z.re - a) ^ 2 + (|z.im| + |b|) ^ 2 < r ^ 2 := by
+  simp only [← sq_lt_sq₀ (norm_nonneg _) hr, Complex.sq_norm, normSq_apply, sub_re, add_re,
+    sub_im, add_im, ofReal_re, ofReal_im, mul_re, mul_im, I_re, I_im, mul_zero,
+    mul_one, add_zero, sub_zero, zero_add, zero_sub, sub_neg_eq_add, ← sq]
+  rw [add_sq |z.im|, sq_abs, sq_abs, mul_assoc, ← abs_mul]
+  rcases abs_cases (z.im * b) with ⟨h, hs⟩ | ⟨h, hs⟩ <;> rw [h] <;>
+    constructor <;> intro H
+  · linarith [H.2]
+  · constructor <;> linarith
+  · linarith [H.1]
+  · constructor <;> linarith
+
 /-- Real arguments approaching `a` from above approach its complex image through a punctured
 neighborhood. -/
 theorem tendsto_ofReal_nhdsGT_nhdsNE (a : ℝ) :
@@ -570,6 +702,12 @@ theorem tendsto_ofReal_nhdsGT_nhdsNE (a : ℝ) :
 /-- The square of `1 + i`. -/
 theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by
   linear_combination I_sq
+
+/-- The modulus of `1 + i`. -/
+@[simp]
+theorem norm_one_add_I : ‖1 + I‖ = √2 := by
+  rw [norm_def, normSq_apply]
+  norm_num
 
 /-- The square of `1 - i`. -/
 theorem one_sub_I_sq : (1 - I) ^ 2 = -(2 * I) := by
@@ -857,32 +995,6 @@ theorem neg_ofReal_add_mul_I (x y : ℝ) :
     -((x : ℂ) + (y : ℂ) * I) = ((-x : ℝ) : ℂ) + ((-y : ℝ) : ℂ) * I := by
   rw [ofReal_neg, ofReal_neg, neg_add, neg_mul]
 
-/-- If `s + β` never vanishes for natural numbers `s ≥ 1`, then `‖s + β‖` is bounded below by a
-positive multiple of `s` for all `s ≥ 1`. -/
-theorem exists_pos_mul_le_norm_natCast_add {β : ℂ} (hβ : ∀ s : ℕ, 1 ≤ s → (s : ℂ) + β ≠ 0) :
-    ∃ c > 0, ∀ s : ℕ, 1 ≤ s → c * s ≤ ‖(s : ℂ) + β‖ := by
-  -- beyond `N` the bound `c = 1/2` holds; below it, take the least ratio `‖s + β‖ / s`
-  set N := ⌈2 * ‖β‖⌉₊ + 1
-  obtain ⟨s₀, hs₀, hmin⟩ := (Finset.Icc 1 N).exists_min_image (fun s : ℕ ↦ ‖(s : ℂ) + β‖ / s)
-    ⟨1, Finset.mem_Icc.2 ⟨le_rfl, by omega⟩⟩
-  have hs₀1 : (0 : ℝ) < s₀ := by exact_mod_cast (Finset.mem_Icc.1 hs₀).1
-  have hpos : 0 < ‖(s₀ : ℂ) + β‖ / s₀ :=
-    div_pos (norm_pos_iff.2 (hβ s₀ (Finset.mem_Icc.1 hs₀).1)) hs₀1
-  refine ⟨min (1 / 2) (‖(s₀ : ℂ) + β‖ / s₀), lt_min (by norm_num) hpos, fun s hs ↦ ?_⟩
-  have hs' : (0 : ℝ) < s := by exact_mod_cast hs
-  by_cases hsN : s ≤ N
-  · calc min (1 / 2) (‖(s₀ : ℂ) + β‖ / s₀) * s ≤ (‖(s : ℂ) + β‖ / s) * s := by
-          gcongr
-          exact (min_le_right _ _).trans (hmin s (Finset.mem_Icc.2 ⟨hs, hsN⟩))
-      _ = ‖(s : ℂ) + β‖ := div_mul_cancel₀ _ hs'.ne'
-  · have hceil : 2 * ‖β‖ ≤ s := (Nat.le_ceil _).trans (by exact_mod_cast (by omega : _ ≤ s))
-    have htri : (s : ℝ) ≤ ‖(s : ℂ) + β‖ + ‖β‖ := by
-      simpa using norm_sub_le ((s : ℂ) + β) β
-    calc min (1 / 2) (‖(s₀ : ℂ) + β‖ / s₀) * s ≤ 1 / 2 * s := by
-          gcongr
-          exact min_le_left _ _
-      _ ≤ ‖(s : ℂ) + β‖ := by linarith
-
 /-- The real coordinates `equivRealProdCLM` do not increase distances, so they map the disc of
 radius `r` about `equivRealProdCLM.symm z₀` into the square `B_r(z₀)` of `ℝ × ℝ`. -/
 theorem dist_equivRealProdCLM_le (y : ℂ) (z₀ : ℝ × ℝ) :
@@ -917,6 +1029,24 @@ theorem re_sub_re_le_dist (z w : ℂ) : z.re - w.re ≤ dist z w := by
 differences of their real and imaginary parts. -/
 theorem sq_dist_eq_re_im (z w : ℂ) : dist z w ^ 2 = (z.re - w.re) ^ 2 + (z.im - w.im) ^ 2 := by
   rw [dist_eq_re_im, Real.sq_sqrt (by positivity)]
+
+/-- The equation of a circle in the complex plane, in real coordinates. -/
+theorem mem_sphere_iff_re_im {c z : ℂ} {r : ℝ} (hr : 0 ≤ r) :
+    z ∈ Metric.sphere c r ↔ (z.re - c.re) ^ 2 + (z.im - c.im) ^ 2 = r ^ 2 := by
+  rw [Metric.mem_sphere, ← sq_dist_eq_re_im, sq_eq_sq₀ dist_nonneg hr]
+
+/-- The equation of a circle in the complex plane, in terms of `z` and its conjugate. -/
+theorem mem_sphere_iff_mul_conj {c z : ℂ} {r : ℝ} (hr : 0 ≤ r) :
+    z ∈ Metric.sphere c r ↔ (z - c) * conj (z - c) = r ^ 2 := by
+  rw [mem_sphere_iff_norm, mul_conj', ← sq_eq_sq₀ (norm_nonneg _) hr]
+  norm_cast
+
+/-- The points of the line through `a` and `b` in the complex plane are the points
+`a + r * (b - a)` for real `r`. -/
+theorem mem_affineSpan_pair_iff {a b z : ℂ} :
+    z ∈ line[ℝ, a, b] ↔ ∃ r : ℝ, z = a + r * (b - a) := by
+  simp only [mem_affineSpan_pair_iff_exists_lineMap_eq, AffineMap.lineMap_apply, vsub_eq_sub,
+    vadd_eq_add, real_smul, add_comm _ a, eq_comm]
 
 /-- If the distance between two complex numbers is at most the difference of their real parts,
 then they have the same imaginary part. -/
@@ -954,6 +1084,22 @@ theorem norm_le_norm_iff_abs_im_le_abs_im_of_abs_re_eq (z : ℂ) {w : ℂ} (h : 
   rw [← sq_abs z.re, h, sq_abs] at hz
   constructor <;> intro <;> linarith
 
+/-- Shifting both terms of a quotient by a nonnegative real increases its norm by at most
+one when the denominator is nonzero and lies in the closed right half-plane. -/
+theorem norm_add_ofReal_div_add_ofReal_le (α : ℂ) {β : ℂ} (hβ : β ≠ 0)
+    (hre : 0 ≤ β.re) {t : ℝ} (ht : 0 ≤ t) : ‖(α + t) / (β + t)‖ ≤ ‖α / β‖ + 1 := by
+  have h₁ : ‖β‖ ≤ ‖β + t‖ := by
+    apply norm_le_norm_of_im_eq_of_abs_re_le β (by simp)
+    rw [add_re, ofReal_re, abs_of_nonneg hre]
+    exact (le_add_of_nonneg_right ht).trans (le_abs_self _)
+  have h₂ : t ≤ ‖β + t‖ := le_trans (by simpa using hre) (re_le_norm _)
+  have h₀ : 0 < ‖β‖ := norm_pos_iff.2 hβ
+  rw [norm_div, div_le_iff₀ (h₀.trans_le h₁)]
+  calc ‖α + t‖ ≤ ‖α / β‖ * ‖β‖ + t := by
+        rw [← norm_mul, div_mul_cancel₀ _ hβ]
+        exact (norm_add_le _ _).trans_eq (by rw [norm_real, Real.norm_of_nonneg ht])
+    _ ≤ (‖α / β‖ + 1) * ‖β + t‖ := by rw [add_one_mul]; gcongr
+
 /-- For `z` in the closed upper half-plane, every point `z + s * I` (`s ≥ 0`) of the vertical ray
 going upward from `z` is at least as far from the origin as `z`. -/
 theorem norm_le_norm_add_ofReal_mul_I (z : ℂ) (hz : 0 ≤ z.im) {s : ℝ} (hs : 0 ≤ s) :
@@ -961,6 +1107,15 @@ theorem norm_le_norm_add_ofReal_mul_I (z : ℂ) (hz : 0 ≤ z.im) {s : ℝ} (hs 
   have him : (z + (s : ℂ) * I).im = z.im + s := by simp
   exact (norm_le_norm_iff_abs_im_le_abs_im_of_abs_re_eq z (by simp)).2
     (abs_le_abs (by linarith) (by linarith))
+
+/-- For a vertical shift `s * I` leading away from the real axis, `0 ≤ s * z.im`, the squared
+distance of `z + s * I` from the origin is at least `s ^ 2 + ‖z‖ ^ 2`. -/
+theorem sq_add_sq_norm_le_sq_norm_add_ofReal_mul_I (z : ℂ) {s : ℝ} (hs : 0 ≤ s * z.im) :
+    s ^ 2 + ‖z‖ ^ 2 ≤ ‖z + (s : ℂ) * I‖ ^ 2 := by
+  have hre : (z + (s : ℂ) * I).re = z.re := by simp
+  have him : (z + (s : ℂ) * I).im = z.im + s := by simp
+  rw [Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply, hre, him]
+  linarith
 
 /-- For `z` in the closed upper half-plane and every real `s`, the point `z + s * I` of the
 vertical line through `z` is at distance at least `(‖z‖ + s) / 2` from the origin. -/
@@ -983,6 +1138,15 @@ theorem one_le_re_one_add {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ (1 + z).re := by
 theorem one_le_norm_one_add {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ ‖1 + z‖ :=
   (one_le_re_one_add hz).trans (re_le_norm _)
 
+open Filter Asymptotics in
+/-- In the closed right half-plane, a bound for `v ^ 2 - 1` is a bound for `v - 1`. -/
+theorem isBigO_sub_one_of_isBigO_sq_sub_one {α F : Type*} [Norm F] {l : Filter α} {v : α → ℂ}
+    {r : α → F} (hre : ∀ᶠ x in l, 0 ≤ (v x).re) (hv : (fun x ↦ v x ^ 2 - 1) =O[l] r) :
+    (fun x ↦ v x - 1) =O[l] r := by
+  refine (IsBigO.of_bound' (hre.mono fun x hx ↦ ?_)).trans hv
+  rw [show v x ^ 2 - 1 = (v x - 1) * (1 + v x) by ring, norm_mul]
+  exact le_mul_of_one_le_right (norm_nonneg _) (one_le_norm_one_add hx)
+
 /-- On the closed half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η`. -/
 theorem one_sub_le_norm_one_add {η : ℝ} {z : ℂ} (hz : -η ≤ z.re) : 1 - η ≤ ‖1 + z‖ :=
   (by simp only [add_re, one_re]; linarith : 1 - η ≤ (1 + z).re).trans (re_le_norm _)
@@ -1003,9 +1167,13 @@ theorem norm_inv_sub_one_le_one {s : ℂ} (ht : 1 ≤ |s.im|) : ‖(s - 1)⁻¹�
   rw [norm_inv]
   exact inv_le_one_of_one_le₀ (one_le_norm_sub_one ht)
 
+/-- The distance from a real number to `1`, computed in `ℂ`, is `|x - 1|`. -/
+theorem norm_ofReal_sub_one_eq_abs (x : ℝ) : ‖(x : ℂ) - 1‖ = |x - 1| := by
+  rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs]
+
 /-- For real `1 ≤ r`, the norm of `(r : ℂ) - 1` is `r - 1`. -/
 theorem norm_ofReal_sub_one {r : ℝ} (h : 1 ≤ r) : ‖(r : ℂ) - 1‖ = r - 1 := by
-  rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_of_nonneg (sub_nonneg.mpr h)]
+  rw [norm_ofReal_sub_one_eq_abs, abs_of_nonneg (sub_nonneg.2 h)]
 
 /-- For `0 ≤ c ≤ 2`, the real point `c` lies in the closed unit disc about `1`. -/
 theorem norm_one_sub_ofReal_le_one {c : ℝ} (hc₀ : 0 ≤ c) (hc₂ : c ≤ 2) : ‖(1 : ℂ) - c‖ ≤ 1 := by

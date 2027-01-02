@@ -32,13 +32,13 @@ for every vertex `y` the map to the point from the fibre `{x} ×_L L_{y/}`, the 
 from `y` to `x`, is a trivial fibration (`SSet.IsTerminalVertex.rlp_monomorphisms_comma_const`),
 so that this fibre is a contractible Kan complex. Indeed, a map from `∂Δ[n]` to the fibre is a map
 `Δ[0] ⋆ ∂Δ[n] ⟶ L` sending the cone point to `y` and `∂Δ[n]` to `x`. It glues with the constant
-map at `x` on `Δ[n]` to a map from `(∂Δ[0] ⋆ Δ[n]) ∪ (Δ[0] ⋆ ∂Δ[n]) ≅ ∂Δ[n + 1]`
-(`SSet.join.preimage_unionJoin_boundary_boundary`) whose last vertex is `x`, and terminality
-extends it to `Δ[n + 1] ≅ Δ[0] ⋆ Δ[n]`. Hence the inclusion of a terminal vertex is final
-(`SSet.IsTerminalVertex.isFinal_const`); for instance the inclusion of the vertex `n` into `Δ[n]`
-is final (`SSet.stdSimplex.isFinal_const_last`). The inclusion of the vertex `0` into `Δ[1]` is not
-(`SSet.stdSimplex.not_isFinal_const_zero`): there is no edge from `1` to `0`, so the fibre over
-the vertex `1` is empty.
+map at `x` on `Δ[n]` to a map from `(∂Δ[0] ⋆ Δ[n]) ∪ (Δ[0] ⋆ ∂Δ[n])` sending the vertices of
+`Δ[n]` to `x`, and terminality extends it to `Δ[0] ⋆ Δ[n]`
+(`SSet.exists_extension_unionJoin_of_isTerminalVertex`). Hence the inclusion of a terminal vertex
+is final (`SSet.IsTerminalVertex.isFinal_const`); for instance the inclusion of the vertex `n`
+into `Δ[n]` is final (`SSet.stdSimplex.isFinal_const_last`). The inclusion of the vertex `0` into
+`Δ[1]` is not (`SSet.stdSimplex.not_isFinal_const_zero`): there is no edge from `1` to `0`, so the
+fibre over the vertex `1` is empty.
 
 ## Main declarations
 
@@ -70,7 +70,14 @@ variable {K L : SSet.{u}}
 
 /-- A map `f : K ⟶ L` of simplicial sets is *final* if, for every vertex `y` of `L`, the fibre
 product `K ×_L L_{y/}` of `f` with the projection from the coslice under `y` is weakly
-contractible. -/
+contractible.
+
+This is a characterization used as the definition. Lurie calls `f` cofinal when, for every right
+fibration `X ⟶ L`, restriction along `f` is a homotopy equivalence `Map_L(L, X) ⟶ Map_L(K, X)`
+(HTT Definition 4.1.1.1). When `L` is a quasicategory the two notions agree (HTT Theorem 4.1.3.1),
+which is not proved here. For other targets they can differ: the inclusion of the vertex `2` into
+the horn `Λ[2, 1]` is cofinal in the sense of Lurie, but it is not final in the present sense, since
+the horn has no edge from `0` to `2`. -/
 def IsFinal (f : K ⟶ L) : Prop :=
   ∀ y : L _⦋0⦌, IsWeaklyContractible (comma f y)
 
@@ -86,17 +93,7 @@ lemma isFinal_iff (f : K ⟶ L) :
 lemma IsFinal.exists_edge {f : K ⟶ L} (hf : IsFinal f) (y : L _⦋0⦌) :
     ∃ k : K _⦋0⦌, Nonempty (L.Edge y (f.app _ k)) := by
   have := hf y
-  obtain ⟨v⟩ := IsWeaklyContractible.nonempty (K := comma f y)
-  -- The vertex `v` of the fibre is a vertex `k` of `K` and a cocone `Δ[0] ⋆ Δ[0] ⟶ L` under `y`
-  -- whose cone point is `f k`.
-  let s : (coslice (const y : Δ[0] ⟶ L)) _⦋0⦌ :=
-    (comma.toCoslice f y).app _ v
-  have hs : f.app _ ((comma.π f y).app _ v) = (coslice.π (const y : Δ[0] ⟶ L)).app _ s :=
-    ConcreteCategory.congr_hom (congr_app (comma.isPullback f y).w _) v
-  refine ⟨(comma.π f y).app _ v, ⟨(join.coneEdgeEquiv _ y ⟨(coslice.objEquiv s).val,
-    (coslice.objEquiv s).property, ?_⟩).ofEq rfl hs.symm⟩⟩
-  rw [coslice.π_app (p := const y) s]
-  exact (yonedaEquiv.symm_apply_apply _).symm.trans (yonedaEquiv_symm_zero _)
+  exact comma.nonempty_iff.1 IsWeaklyContractible.nonempty
 
 namespace IsTerminalVertex
 
@@ -119,18 +116,10 @@ private lemma exists_extension (hx : L.IsTerminalVertex x) {n : ℕ} (τ : join 
     (Subcomplex.unionJoin.isPushout _ _).inl_desc _ _ _
   have hg₂ : Subcomplex.unionJoin.ι₂ _ _ ≫ g = τ :=
     (Subcomplex.unionJoin.isPushout _ _).inr_desc _ _ _
-  -- Under `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`, the union `U` is the boundary `∂Δ[n + 1]`.
-  let e := join.stdSimplexIso.{u} 0 n
-  have hU : U.preimage e.inv = ∂Δ[0 + n + 1] := join.preimage_unionJoin_boundary_boundary 0 n
-  let i := Subcomplex.isoOfPreimageEq e hU
-  -- The last vertex of `∂Δ[0 + n + 1]` is the last vertex `n` of `∂Δ[0] ⋆ Δ[n] ≅ Δ[n]`.
-  obtain ⟨σ', hσ'⟩ := (isTerminalVertex_iff x).1 hx (i.inv ≫ g) (by
-    rw [yonedaEquiv_naturality,
-      reassoc_of% join.const_last_comp_boundary_ι_comp_isoOfPreimageEq_inv 0 n, hg₁,
-      comp_const, comp_const, yonedaEquiv_const])
-  have key : U.ι ≫ e.hom ≫ σ' = g := by
-    rw [← Subcomplex.isoOfPreimageEq_hom_ι_assoc e hU, ← hσ', i.hom_inv_id_assoc]
-  refine ⟨e.hom ≫ σ', ?_, ?_⟩
+  obtain ⟨σ, key⟩ := exists_extension_unionJoin_of_isTerminalVertex _ _ g fun w ↦ by
+    rw [← NatTrans.comp_app_apply, hg₁]
+    simpa [SimplexCategory.const_eq_id] using hx
+  refine ⟨σ, ?_, ?_⟩
   · rw [← Subcomplex.unionJoin.ι₂_ι, Category.assoc, key, hg₂]
   · have hinr : join.inr Δ[0] Δ[n] = join.inr ∂Δ[0] Δ[n] ≫ Subcomplex.unionJoin.ι₁ _ _ ≫ U.ι := by
       rw [Subcomplex.unionJoin.ι₁_ι, join.inr_map, Category.id_comp]

@@ -11,7 +11,7 @@ public import TauCeti.Combinatorics.Tiling.Lozenge.Region.Height.FlipConnected
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 public import Mathlib.LinearAlgebra.Matrix.Permanent
 import Mathlib.GroupTheory.Perm.Cycle.Type
-import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
+import TauCeti.LinearAlgebra.Matrix.Determinant.RestrictedLeibniz
 
 /-!
 # Kasteleyn matrices of finite regions
@@ -48,11 +48,15 @@ matrix with rows `m` and columns `n`.
 The inverse Kasteleyn matrix gives the local statistics of the Boltzmann measure. The tilings in
 which given white faces `f i` are matched to given black faces `g i` are those of the bijections
 `ρ` with `ρ (f i) = g i`, so their weight is a part of the Leibniz expansion of `K_R`. On a simply
-connected region all its nonzero terms again carry the sign `ε`, and Jacobi's identity for
-restricted Leibniz sums (`Matrix.sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv`)
-evaluates the signed sum as `det K_R` times a minor of `K_R⁻¹`. Dividing by `Z_R(w) = ε det K_R`,
-the probability that every `f i` is matched to `g i` is `∏ᵢ K_R(f i, g i)` times the determinant
-of `[K_R⁻¹(g i, f j)]ᵢⱼ`.
+connected region all its nonzero terms again carry the sign `ε`. Suppose that `Z_R(w) ≠ 0` and
+that the pairs `(f i, g i)` are pairwise distinct. Then the signed sum over these `ρ` is
+`∏ᵢ K_R(f i, g i)` times a restricted Leibniz sum, which Jacobi's identity
+(`Matrix.restrictedLeibnizSum_eq_det_mul_det_submatrix_nonsing_inv`) evaluates as `det K_R` times
+the determinant of `[K_R⁻¹(g i, f j)]ᵢⱼ`. Dividing by `Z_R(w) = ε det K_R` shows that the weight
+of these tilings divided by `Z_R(w)` is `∏ᵢ K_R(f i, g i)` times the determinant of
+`[K_R⁻¹(g i, f j)]ᵢⱼ`.
+For a positive weight on a tileable region that quotient is the probability
+that every `f i` is matched to `g i`.
 
 ## Main definitions
 
@@ -81,11 +85,14 @@ of `[K_R⁻¹(g i, f j)]ᵢⱼ`.
 * `TauCeti.IsSimplyConnectedRegion.sign_trans_symm_eq_one`: on a finite simply connected region,
   two bijections joining every white face to an adjacent black face differ by an even permutation.
 * `TauCeti.IsSimplyConnectedRegion.exists_det_kasteleynMatrix_eq_mul_partitionFunction`: on such a
-  region the determinant is `ε Z_R(w)` for a sign `ε` independent of `w`.
-* `TauCeti.IsSimplyConnectedRegion.partitionFunction_eq_abs_det`: **Kasteleyn's theorem**, for a
-  nonnegative weight `Z_R(w) = |det K_R|`.
-* `TauCeti.IsSimplyConnectedRegion.lozenge_correlation_eq_det`: **local statistics**, the
-  probability that every `f i` is matched to `g i` is `∏ᵢ K_R(f i, g i) · det [K_R⁻¹(g i, f j)]`.
+  region the determinant of `K_R`, squared along a bijection from the black onto the white faces,
+  is `ε Z_R(w)` for a sign `ε` independent of `w`.
+* `TauCeti.IsSimplyConnectedRegion.partitionFunction_eq_abs_det`: **Kasteleyn's theorem**, on such a
+  region `Z_R(w) = |det K_R|` for a nonnegative weight and such a bijection.
+* `TauCeti.IsSimplyConnectedRegion.lozenge_correlation_eq_det`: **local statistics**, on such a
+  region with `Z_R(w) ≠ 0` and such a bijection, for pairwise distinct pairs `(f i, g i)`, the
+  weight of the tilings matching every `f i` to `g i` divided by `Z_R(w)` is
+  `∏ᵢ K_R(f i, g i) · det [K_R⁻¹(g i, f j)]`.
 
 ## References
 
@@ -375,9 +382,9 @@ private theorem exists_edgesOfEquiv_eq {M : Set TriEdge} (hM : IsTiling (R : Set
 
 open Classical in
 /-- The weight of the tilings of `R` with a property `P` is the sum, over the bijections `σ` whose
-tilings have it, of `∏_f K_R(f, σ f)`: the nonzero terms are those of the bijections joining every
-white face to an adjacent black face, and the edges they join form the tilings of the region, each
-exactly once. -/
+tilings have it, of `∏_f K_R(f, σ f)`: the term of a bijection is `0` unless it joins every white
+face to an adjacent black face, and the edges joined by these bijections form the tilings of the
+region, each exactly once. -/
 private theorem finsum_isTiling_and_eq_sum_prod_kasteleynMatrix (R : Finset TriFace)
     (w : TriEdge → ℝ) (P : Set TriEdge → Prop) :
     ∑ᶠ M ∈ {M | IsTiling (R : Set TriFace) M ∧ P M}, ∏ᶠ e ∈ M, w e =
@@ -399,9 +406,9 @@ private theorem finsum_isTiling_and_eq_sum_prod_kasteleynMatrix (R : Finset TriF
     exact fun h => hσ' h hσ
 
 /-- **The partition function as a permanent.** The partition function of a finite region is the
-sum, over the bijections `σ` from its white onto its black faces, of `∏_f K_R(f, σ f)`: the
-nonzero terms are those of the bijections joining every white face to an adjacent black face, and
-the edges they join form the tilings of the region, each exactly once. -/
+sum, over the bijections `σ` from its white onto its black faces, of `∏_f K_R(f, σ f)`: the term
+of a bijection is `0` unless it joins every white face to an adjacent black face, and the edges
+joined by these bijections form the tilings of the region, each exactly once. -/
 theorem partitionFunction_eq_sum_prod_kasteleynMatrix (R : Finset TriFace) (w : TriEdge → ℝ) :
     partitionFunction R w =
       ∑ σ : whiteFaces R ≃ blackFaces R, ∏ f, kasteleynMatrix R w f (σ f) := by
@@ -616,15 +623,13 @@ theorem IsSimplyConnectedRegion.lozenge_correlation_eq_det
   -- times the prescribed entries `K_R(f i, g i)`, and the sign `ε` of every nonzero term.
   have hsum : ∑ ρ : whiteFaces R ≃ blackFaces R with ∀ i, ρ (f i) = g i,
       (Equiv.Perm.sign (ρ.trans σ) : ℝ) * ∏ x, kasteleynMatrix R w x (ρ x) =
-        (∏ i, kasteleynMatrix R w (f i) (g i)) *
-          ∑ π : Equiv.Perm (whiteFaces R) with ∀ i, π (f i) = (σ ∘ g) i,
-            (Equiv.Perm.sign π : ℝ) * ∏ x ∈ (Finset.univ.image f)ᶜ, A x (π x) := by
-    rw [Finset.mul_sum]
+        (∏ i, kasteleynMatrix R w (f i) (g i)) * A.restrictedLeibnizSum f (σ ∘ g) := by
+    rw [Matrix.restrictedLeibnizSum_of_injective A hf, Finset.mul_sum]
     refine Finset.sum_equiv (Equiv.equivCongr (Equiv.refl _) σ) (fun ρ => by simp) fun ρ hρ => ?_
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hρ
     rw [← Finset.prod_mul_prod_compl (Finset.univ.image f), Finset.prod_image hf.injOn]
     simp [hA, hρ, mul_left_comm]
-  rw [Matrix.sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv A hunit f (σ ∘ g) hf,
+  rw [Matrix.restrictedLeibnizSum_eq_det_mul_det_submatrix_nonsing_inv A hunit f (σ ∘ g),
     sum_sign_mul_prod_kasteleynMatrix_eq_mul_sum hε] at hsum
   rw [hdet] at hsum
   -- Both sides of `hsum` carry the sign `ε`, which cancels since `ε * ε = 1`.

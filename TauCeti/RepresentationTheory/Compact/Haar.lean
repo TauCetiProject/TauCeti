@@ -18,11 +18,16 @@ invariances come from
 `MeasureTheory.Measure.isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure`, which hold for every
 finite Haar measure on a locally compact group.
 
-Since `haarProb` is a Haar measure and a probability measure, Mathlib's generic API applies to
-it directly: `MeasureTheory.Measure.isHaarMeasure_eq_of_isProbabilityMeasure` identifies it with
-any other Haar probability measure, and `MeasureTheory.integral_mul_left_eq_self`,
+Every left-invariant probability measure equals `haarProb`
+(`TauCeti.eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure`). This follows from
+`MeasureTheory.Measure.isMulLeftInvariant_eq_of_measure_univ_eq` since both measures have mass
+one. Mathlib's `MeasureTheory.integral_mul_left_eq_self`,
 `MeasureTheory.integral_mul_right_eq_self` and `MeasureTheory.integral_inv_eq_self` give the
 translation and inversion identities used for averaging representations.
+
+So a finite left-invariant measure is its total mass times `haarProb`
+(`TauCeti.eq_measure_univ_smul_haarProb`), and dividing it by its total mass, if this is not zero,
+gives `haarProb` (`TauCeti.inv_measure_univ_smul_eq_haarProb`).
 
 Normalized Haar measure is also compatible with passing to a closed subgroup of finite index.
 A measurable subgroup of finite index `n` has mass `n⁻¹` for every left-invariant probability
@@ -76,6 +81,30 @@ instance isMulRightInvariant_haarProb : (haarProb G).IsMulRightInvariant :=
 /-- Normalized Haar measure is invariant under inversion. -/
 instance isInvInvariant_haarProb : (haarProb G).IsInvInvariant :=
   Measure.isInvInvariant_of_isHaarMeasure_of_isFiniteMeasure _
+
+/-- Every left-invariant probability measure on a compact group equals `haarProb G`.
+Left invariance is essential. On the discrete group `ZMod 2`, translation by `1`
+sends the Dirac probability measure at `0` to the Dirac measure at `1`. -/
+theorem eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure (μ : Measure G)
+    [μ.IsMulLeftInvariant] [IsProbabilityMeasure μ] : μ = haarProb G :=
+  Measure.isMulLeftInvariant_eq_of_measure_univ_eq μ (haarProb G) (by simp)
+
+variable {G}
+
+/-- A nonzero finite left-invariant measure on a compact group, divided by its total mass, is
+normalized Haar measure. -/
+theorem inv_measure_univ_smul_eq_haarProb (μ : Measure G) [μ.IsMulLeftInvariant]
+    [IsFiniteMeasure μ] [NeZero μ] : (μ univ)⁻¹ • μ = haarProb G :=
+  eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure G _
+
+/-- A finite left-invariant measure on a compact group is its total mass times normalized Haar
+measure. -/
+theorem eq_measure_univ_smul_haarProb (μ : Measure G) [μ.IsMulLeftInvariant] [IsFiniteMeasure μ] :
+    μ = μ univ • haarProb G := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp
+  · rw [← inv_measure_univ_smul_eq_haarProb μ, smul_smul,
+      ENNReal.mul_inv_cancel (NeZero.ne _) (measure_ne_top μ univ), one_smul]
 
 end CompactGroup
 

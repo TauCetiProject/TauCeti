@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Stabilizer
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -21,6 +23,10 @@ For a subgroup `U` of a group `G`, the permutation representation `A[G ⧸ U]` i
 basis vector of the coset `U`, which is fixed by `U`. This file proves the universal property: for
 a vector `v` of a representation `ρ` fixed by `U`, there is a unique intertwining map
 `A[G ⧸ U] → V` sending the coset `U` to `v`, namely `g U ↦ ρ g v`.
+
+For a normal subgroup `U`, the module `A[G ⧸ U]` is the group algebra of the quotient group, on
+which `G` acts by left multiplication. Its intertwining endomorphisms are the right
+multiplications.
 
 ## Main definitions
 
@@ -41,8 +47,20 @@ a vector `v` of a representation `ρ` fixed by `U`, there is a unique intertwini
   vector of the coset `U` in `A[G ⧸ U]` lies in the `U`-fixed vectors.
 * `MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one`: `a ∈ A[G]` sends the basis vector of
   the coset `U` in `A[G ⧸ U]` to the coset function `∑_g a(g) [g U]` of `a`.
+* `Representation.cosetLift_apply`: the coset lift as a sum over the chosen representatives of the
+  cosets.
 * `Representation.IntertwiningMap.eq_cosetLift`: every intertwining map out of `A[G ⧸ U]` is a
   `cosetLift`.
+* `Representation.cosetLift_mapDomain_quotientMapₑ`: the coset lift is compatible with restriction
+  along a group homomorphism.
+* `Representation.cosetLift_mapDomain_quotientMapOfLE`: the coset lifts of a vector from
+  `A[G ⧸ U]` and `A[G ⧸ U']`, `U ≤ U'`, agree along the quotient map.
+* `Representation.ofMulAction_quotient_apply_eq_single_mul`: for `U` normal, `g` acts on
+  `A[G ⧸ U]` as the left multiplication by its class.
+* `Representation.IntertwiningMap.apply_eq_mul_apply_single_mk_one`: for `U` normal, an
+  intertwining endomorphism of `A[G ⧸ U]` is a right multiplication.
+* `Representation.coe_asAlgebraHom_quotientToInvariants_apply`: for `U` normal, the group algebra
+  of `G ⧸ U` acts on a `U`-invariant vector through its coset lift.
 -/
 
 public section
@@ -113,6 +131,47 @@ theorem cosetLift_single (U : Subgroup G) (v : V) (hU : U ≤ ρ.stabilizer v) (
     ρ.cosetLift U v hU (MonoidAlgebra.single (g : G ⧸ U) c) = c • ρ g v := by
   simp [cosetLift]
 
+/-- The coset lift sends `∑_q c_q [q]` to `∑_q c_q ρ(q.out) v`, where `q.out` is the chosen
+representative of the coset `q`. -/
+theorem cosetLift_apply (U : Subgroup G) (v : V) (hU : U ≤ ρ.stabilizer v)
+    (x : MonoidAlgebra A (G ⧸ U)) :
+    ρ.cosetLift U v hU x = x.coeff.sum fun q c ↦ c • ρ q.out v := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy, Finsupp.sum_add_index', add_smul]
+  | single q c => simpa using cosetLift_single U v hU q.out c
+
+/-- **The coset lift is compatible with restriction along a homomorphism** `φ : Γ → G`: for
+`N ≤ φ⁻¹(U)`, the lift of `v` from `A[G ⧸ U]` after the induced map `Γ ⧸ N → G ⧸ U` is the lift of
+`v` from `A[Γ ⧸ N]` for the restriction of `ρ` along `φ`. -/
+theorem cosetLift_mapDomain_quotientMapₑ {Γ : Type*} [Group Γ] (φ : Γ →* G) {N : Subgroup Γ}
+    (h : N ≤ U.comap φ) {v : V} (hv : U ≤ ρ.stabilizer v) (x : MonoidAlgebra A (Γ ⧸ N)) :
+    ρ.cosetLift U v hv (MonoidAlgebra.mapDomain (U.quotientMapₑ φ h) x) =
+      cosetLift (ρ.comp φ) N v (h.trans (Subgroup.comap_mono hv)) x := by
+  have hN : N ≤ stabilizer (ρ.comp φ) v := h.trans (Subgroup.comap_mono hv)
+  have hcomp : (ρ.orbitMap v ∘ Subgroup.quotientMapOfLE hv) ∘ U.quotientMapₑ φ h =
+      orbitMap (ρ.comp φ) v ∘ Subgroup.quotientMapOfLE hN := by
+    funext q
+    induction q using QuotientGroup.induction_on with | H γ =>
+    simp only [Function.comp_apply, Subgroup.quotientMapₑ_mk, Subgroup.quotientMapOfLE_apply_mk,
+      orbitMap_mk, MonoidHom.comp_apply]
+  simp [cosetLift, Finsupp.linearCombination_mapDomain, hcomp]
+
+/-- **The coset lift does not depend on the subgroup fixing the vector**: for `U ≤ U'` with `U'`
+fixing `v`, the lift from `A[G ⧸ U]` is the lift from `A[G ⧸ U']` after the quotient map. -/
+@[simp]
+theorem cosetLift_mapDomain_quotientMapOfLE {U' : Subgroup G} (h : U ≤ U') {v : V}
+    (hv : U' ≤ ρ.stabilizer v) (x : MonoidAlgebra A (G ⧸ U)) :
+    ρ.cosetLift U' v hv (MonoidAlgebra.mapDomain (Subgroup.quotientMapOfLE h) x) =
+      ρ.cosetLift U v (h.trans hv) x := by
+  have h' : U ≤ U'.comap (.id G) := h
+  have hid : Subgroup.quotientMapOfLE h = U'.quotientMapₑ (.id G) h' := by
+    funext q
+    induction q using QuotientGroup.induction_on with | H g =>
+    rw [Subgroup.quotientMapOfLE_apply_mk, Subgroup.quotientMapₑ_mk, MonoidHom.id_apply]
+  rw [hid]
+  exact cosetLift_mapDomain_quotientMapₑ (.id G) h' hv x
+
 /-- **Uniqueness of the coset lift**: every intertwining map out of `A[G ⧸ U]` is the coset lift
 of its value on the basis vector of the coset `U`. -/
 theorem IntertwiningMap.eq_cosetLift
@@ -120,6 +179,13 @@ theorem IntertwiningMap.eq_cosetLift
     f = ρ.cosetLift U _ f.le_stabilizer_apply_single_one := by
   ext
   simp
+
+/-- The coset lift of the basis vector of the coset `U` in `A[G ⧸ U]` is the identity. -/
+@[simp]
+theorem cosetLift_single_one_apply (x : MonoidAlgebra A (G ⧸ U)) :
+    (ofMulAction A G (G ⧸ U)).cosetLift U (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1)
+      (le_stabilizer_ofMulAction_single_one A U) x = x :=
+  congr($((IntertwiningMap.id _).eq_cosetLift.symm) x)
 
 end Semiring
 
@@ -174,5 +240,49 @@ theorem ofMulActionQuotientMapEquiv_symm_apply_single (v : invariants (ρ.comp U
   cosetLift_single ..
 
 end CommRing
+
+section Normal
+
+variable {A G : Type*} [Semiring A] [Group G] {U : Subgroup G} [U.Normal]
+
+/-- For a normal subgroup `U`, an element `g` acts on the permutation representation `A[G ⧸ U]` as
+the left multiplication by the class of `g` in the group algebra of `G ⧸ U`. -/
+theorem ofMulAction_quotient_apply_eq_single_mul (g : G) (x : MonoidAlgebra A (G ⧸ U)) :
+    ofMulAction A G (G ⧸ U) g x = MonoidAlgebra.single (g : G ⧸ U) 1 * x := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, mul_add, hx, hy]
+  | single q c =>
+    rw [ofMulAction_single, QuotientGroup.smul_eq_mk_mul, MonoidAlgebra.single_mul_single, one_mul]
+
+/-- **An endomorphism of `A[G ⧸ U]` for a normal subgroup `U` is right multiplication** by its value
+at the unit coset, in the group algebra of `G ⧸ U`. -/
+theorem IntertwiningMap.apply_eq_mul_apply_single_mk_one
+    (f : IntertwiningMap (ofMulAction A G (G ⧸ U)) (ofMulAction A G (G ⧸ U)))
+    (x : MonoidAlgebra A (G ⧸ U)) :
+    f x = x * f (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1) :=
+  -- `f` also commutes with the left translations by the quotient group.
+  (f.toLinearMap.intertwiningMap_of_isIntertwiningMap (leftRegular A (G ⧸ U))
+    (leftRegular A (G ⧸ U)) fun q y ↦ by
+      induction q using QuotientGroup.induction_on with | H g =>
+      have h := IntertwiningMap.isIntertwining _ _ f g y
+      rw [ofMulAction_quotient_apply_eq_single_mul, ofMulAction_quotient_apply_eq_single_mul] at h
+      rw [leftRegular_apply_eq_single_mul, leftRegular_apply_eq_single_mul]
+      exact h).apply_eq_mul_apply_single_one x
+
+/-- For a normal subgroup `U`, an element `x` of the group algebra of `G ⧸ U` acts on a
+`U`-invariant vector `v` as the value at `x` of the coset lift `g U ↦ ρ g v`. -/
+theorem coe_asAlgebraHom_quotientToInvariants_apply {A V : Type*} [CommRing A] [AddCommGroup V]
+    [Module A V] (ρ : Representation A G V) (x : MonoidAlgebra A (G ⧸ U))
+    (v : invariants (ρ.comp U.subtype)) (hU : U ≤ ρ.stabilizer (v : V)) :
+    (asAlgebraHom (quotientToInvariants ρ U) x v : V) = ρ.cosetLift U v hU x := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single q c =>
+    induction q using QuotientGroup.induction_on with | H g =>
+    simp [asAlgebraHom_single]
+
+end Normal
 
 end Representation

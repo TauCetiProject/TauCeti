@@ -57,7 +57,7 @@ the coordinate map of `σ` composed with the antipode.
 public section
 
 open CategoryTheory WithConv
-open scoped Matrix
+open scoped Matrix TensorProduct
 
 namespace TauCeti.GeneralLinear
 
@@ -148,6 +148,30 @@ theorem transposeCoordinateAlgEquiv_X (i j : Fin n) :
   rw [← genericMatrix_apply, ← genericMatrix_apply]
   exact congrFun (congrFun (map_transposeCoordinateAlgEquiv_genericMatrix R n) i) j
 
+/-- Extending coefficients in a general linear coordinate function commutes with transposition. -/
+@[simp]
+theorem coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_transposeCoordinateAlgEquiv
+    (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] (n : ℕ)
+    (F : coordinateHopfAlgebra R n) :
+    coordinateHopfAlgebraBaseChangeBialgEquiv R S n
+        (1 ⊗ₜ[R] transposeCoordinateAlgEquiv R n F) =
+      transposeCoordinateAlgEquiv S n
+        (coordinateHopfAlgebraBaseChangeBialgEquiv R S n (1 ⊗ₜ[R] F)) := by
+  let e := coordinateHopfAlgebraBaseChangeBialgEquiv R S n
+  have h : e.toAlgEquiv.toAlgHom.comp
+      (Algebra.TensorProduct.map (AlgHom.id S S) (transposeCoordinateAlgEquiv R n).toAlgHom) =
+      (transposeCoordinateAlgEquiv S n).toAlgHom.comp e.toAlgEquiv.toAlgHom := by
+    apply coordinateHopfAlgebra_baseChange_algHom_ext R S n
+    intro i j
+    simp only [e, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+      AlgEquiv.coe_toAlgHom, BialgEquiv.coe_toAlgEquiv, transposeCoordinateAlgEquiv_X]
+    rw [coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X R S n j i,
+      coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X R S n i j,
+      transposeCoordinateAlgEquiv_X]
+  simpa only [e, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+    AlgEquiv.coe_toAlgHom, BialgEquiv.coe_toAlgEquiv] using
+    DFunLike.congr_fun h ((1 : S) ⊗ₜ[R] F)
+
 /-- The coordinate map of transposition is an involution. -/
 @[simp]
 theorem transposeCoordinateAlgEquiv_apply_apply (a : coordinateHopfAlgebra R n) :
@@ -155,6 +179,15 @@ theorem transposeCoordinateAlgEquiv_apply_apply (a : coordinateHopfAlgebra R n) 
   rw [transposeCoordinateAlgEquiv_apply, transposeCoordinateAlgEquiv_apply,
     BialgHomClass.map_antipode, inverseTransposeCoordinateIso_hom_hom_apply_apply,
     TauCeti.HopfAlgebra.antipode_antipode]
+
+/-- The coordinate map of transposition preserves the counit: the transpose of the identity
+matrix is the identity matrix. -/
+@[simp]
+theorem counit_transposeCoordinateAlgEquiv (a : coordinateHopfAlgebra R n) :
+    Coalgebra.counit (R := R) (transposeCoordinateAlgEquiv R n a) =
+      Coalgebra.counit (R := R) a := by
+  rw [transposeCoordinateAlgEquiv_apply, CoalgHomClass.counit_comp_apply,
+    HopfAlgebra.counit_antipode]
 
 variable (R n) in
 /-- **Transposition is an involution of `GLₙ`**, in coordinates. -/
@@ -253,5 +286,36 @@ theorem toConv_rootSubgroupPoints_comp_transposeCoordinateAlgEquiv {A : Type v} 
     pointsMulEquiv_rootSubgroupPoints,
     Matrix.GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv,
     transvectionUnit_inv, inverseTranspose_transvectionUnit, neg_neg]
+
+/-- The point `a ∘ τ` obtained by precomposing a point `a` of `GLₙ` with transposition has the
+transposed matrix. -/
+@[simp]
+theorem pointToGeneralLinear_toConv_comp_transposeCoordinateAlgEquiv {A : Type v} [CommRing A]
+    [Algebra R A] (a : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    (pointToGeneralLinear n (toConv (a.ofConv.comp
+        (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _)))).val =
+      (pointToGeneralLinear n a).valᵀ := by
+  simpa only [pointsMulEquiv_apply, Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv]
+    using congrArg Units.val (pointsMulEquiv_toConv_comp_transposeCoordinateAlgEquiv A a)
+
+/-- **Transposition fixes the powers of the determinant.** The coordinate map of transposition
+fixes `det ^ k` for every integer `k`: `det(gᵀ) = det(g)`. -/
+@[simp]
+theorem transposeCoordinateAlgEquiv_determinantGroupLike_zpow (k : ℤ) :
+    transposeCoordinateAlgEquiv R n
+        ((determinantGroupLike R n ^ k : GroupLike R (coordinateHopfAlgebra R n)) :
+          coordinateHopfAlgebra R n) =
+      ((determinantGroupLike R n ^ k : GroupLike R (coordinateHopfAlgebra R n)) :
+        coordinateHopfAlgebra R n) := by
+  -- Read the powers in the group of units, where transposition fixes the determinant.
+  have h : Units.map (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →* _)
+      (GroupLike.toUnits R (determinantGroupLike R n)) =
+        GroupLike.toUnits R (determinantGroupLike R n) := by
+    refine Units.ext ?_
+    rw [Units.coe_map, GroupLike.val_toUnits_apply, MonoidHom.coe_ofClass, ← det_genericMatrix,
+      AlgEquiv.map_det, AlgEquiv.mapMatrix_apply, map_transposeCoordinateAlgEquiv_genericMatrix,
+      Matrix.det_transpose]
+  rw [← GroupLike.val_toUnits_apply R, map_zpow, ← MonoidHom.coe_ofClass, ← Units.coe_map,
+    map_zpow, h]
 
 end TauCeti.GeneralLinear

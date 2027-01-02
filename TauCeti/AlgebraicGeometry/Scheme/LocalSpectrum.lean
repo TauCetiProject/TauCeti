@@ -10,9 +10,11 @@ public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
+import Mathlib.AlgebraicGeometry.Limits
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
@@ -20,19 +22,31 @@ import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 # Local rings on the spectrum of a stalk
 
 The canonical map `Spec 𝒪_{X,x} ⟶ X` identifies local rings at corresponding points.
-Consequently the height of a prime of `𝒪_{X,x}` is the local dimension at its image in `X`.
-Together with `Scheme.range_fromSpecStalk`, this identifies height-one primes of a stalk
-with codimension-one generizations of its point, as needed to pass between local algebra
-and pointwise ramification conditions. Since its stalk maps are isomorphisms, the canonical map
-is flat (`Scheme.flat_fromSpecStalk`).
+Consequently the height of a prime of `𝒪_{X,x}` is the local dimension at its image in `X`, and
+so the codimension of that image (`Scheme.coheight_fromSpecStalk`).
+Together with `Scheme.range_fromSpecStalk`, this identifies the primes of height `c` of a stalk
+with the generizations of codimension `c` of its point (`Scheme.bijOn_fromSpecStalk`). The case
+`c = 1` is needed to pass between local algebra and pointwise ramification conditions. Since its
+stalk maps are isomorphisms, the canonical map is flat (`Scheme.flat_fromSpecStalk`), so the base
+change of a reduced scheme along it is reduced (`Scheme.isReduced_pullback_fromSpecStalk`). A point
+of `X` with values in a local ring whose closed point specialises to `x` factors through
+`Spec 𝒪_{X,x}` (`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`). If a map
+from `𝒪_{X,x}` to a commutative ring `K` corestricts to a local homomorphism to a local subring `V`
+of `K`, the `K`-point it defines extends to a `V`-point whose closed point maps to `x`
+(`Scheme.exists_specMap_subtype_comp_eq`). A point of `X` with values in a local ring also factors
+through every open immersion whose image contains the image of its closed point
+(`Scheme.range_subset_range_of_closedPoint_mem`), hence through one of any two open immersions which
+cover `X` (`Scheme.exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top`).
 
 The local-ring comparison uses Mathlib's
 `isIso_specMap_stalkMap_localization` on an affine neighbourhood.
 
-Pulling sections back along `Spec 𝒪_{Y,y} ⟶ Y` takes germs at `y`
-(`Scheme.Hom.fromSpecStalk_comp_appLE`). Hence if a morphism `f` is constant on the generizations
-of `y`, the germ at `y` of the pullback of a section vanishing at `f y` is nilpotent
-(`Scheme.Hom.isNilpotent_germ_app`).
+Pulling sections back along `Spec 𝒪_{Y,y} ⟶ Y` takes germs at `y` (`Scheme.fromSpecStalk_appLE`),
+and likewise along its composite with any `f : Y ⟶ X` (`Scheme.Hom.fromSpecStalk_comp_appLE`).
+Hence if a morphism `f` is constant on the generizations of `y`, the germ at `y` of the pullback of
+a section vanishing at `f y` is nilpotent (`Scheme.Hom.isNilpotent_germ_app`). Over an affine open
+`U ∋ y`, the map `Γ(Y, U) ⟶ Γ(Spec 𝒪_{Y,y}, ⊤)` is the localization at the prime of `y`
+(`IsAffineOpen.isLocalization_appLE_fromSpecStalk`).
 
 For an affine chart `Spec B ⟶ Z` over `Spec 𝒪_{Y,y}`, the stalk algebra map through `Z`
 agrees with the base map into `B` followed by localization at the chart point
@@ -44,6 +58,12 @@ that point isomorphic to the original scheme. This uses the localization compari
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 A morphism closed on underlying spaces is an isomorphism if its base change to the spectrum of every
 stalk of its target is an isomorphism.
+
+If the set of generizations of `x` is open, `Spec 𝒪_{X,x} ⟶ X` is an open immersion
+(`Scheme.isOpenImmersion_fromSpecStalk`). In particular a scheme with the discrete topology is the
+disjoint union of the spectra of its local rings
+(`Scheme.nonempty_isColimit_cofanMk_fromSpecStalk`). These have Krull dimension zero, as do the
+local rings of every scheme all of whose points are closed (`Scheme.krullDimLE_zero_stalk`).
 
 When `X` is irreducible, the spectrum `Spec 𝒪_{X,x}` of every stalk is irreducible
 (`AlgebraicGeometry.Scheme.irreducibleSpace_spec_stalk`), and `Spec 𝒪_{X,x} ⟶ X` is dominant
@@ -99,10 +119,113 @@ theorem height_eq_ringKrullDim_fromSpecStalk (X : Scheme.{u}) (x : X)
   exact (ringKrullDim_eq_of_ringEquiv
     (asIso ((X.fromSpecStalk x).stalkMap q)).commRingCatIsoToRingEquiv).symm
 
+/-- If the generizations of `x` form an open set, then `Spec 𝒪_{X,x} ⟶ X` is an open immersion,
+with image that set (`Scheme.range_fromSpecStalk`). -/
+theorem isOpenImmersion_fromSpecStalk {X : Scheme.{u}} {x : X} (hx : IsOpen {y | y ⤳ x}) :
+    IsOpenImmersion (X.fromSpecStalk x) :=
+  .of_isIso_stalkMap _ ⟨(X.fromSpecStalk x).isEmbedding, by rwa [range_fromSpecStalk]⟩
+
+/-- A scheme with the discrete topology is the disjoint union of the spectra of its local rings. -/
+theorem nonempty_isColimit_cofanMk_fromSpecStalk (X : Scheme.{u}) [DiscreteTopology X] :
+    Nonempty (IsColimit (Cofan.mk X X.fromSpecStalk)) := by
+  have (x : X) : IsOpenImmersion (X.fromSpecStalk x) :=
+    isOpenImmersion_fromSpecStalk (isOpen_discrete _)
+  have hr (x : X) : ((X.fromSpecStalk x).opensRange : Set X) = {x} := by
+    simp [range_fromSpecStalk]
+  refine nonempty_isColimit_cofanMk_of _ (eq_top_iff.2 fun x _ ↦ ?_) fun x y hxy ↦ ?_
+  · exact Opens.mem_iSup.2 ⟨x, by simp [← SetLike.mem_coe, hr]⟩
+  · simpa [Function.onFun, ← Opens.coe_disjoint, hr] using hxy
+
+/-- The local rings of a scheme all of whose points are closed, for instance of a scheme with the
+discrete topology, have Krull dimension zero. -/
+instance krullDimLE_zero_stalk (X : Scheme.{u}) [T1Space X] (x : X) :
+    Ring.KrullDimLE 0 (X.presheaf.stalk x) :=
+  krullDimLE_of_coheight_le
+    (Order.coheight_eq_zero.2 fun _ hy ↦ (le_iff_specializes.1 hy).eq.le).le
+
+/-- The codimension in `X` of the image of a point of `Spec 𝒪_{X,x}` is the height of the
+corresponding prime. -/
+theorem coheight_fromSpecStalk (X : Scheme.{u}) (x : X) (q : Spec (X.presheaf.stalk x)) :
+    Order.coheight (X.fromSpecStalk x q) = q.asIdeal.height := by
+  have h := X.height_eq_ringKrullDim_fromSpecStalk x q
+  rw [ringKrullDim_stalk_eq_coheight] at h
+  exact_mod_cast h.symm
+
+/-- The primes of height `c` of `𝒪_{X,x}` are the points of codimension `c` of `X` specializing
+to `x`. -/
+theorem bijOn_fromSpecStalk (X : Scheme.{u}) (x : X) (c : ℕ∞) :
+    Set.BijOn (X.fromSpecStalk x) {q | q.asIdeal.height = c}
+      {y | Order.coheight y = c ∧ y ⤳ x} := by
+  refine ⟨fun q hq ↦ ⟨(X.coheight_fromSpecStalk x q).trans hq, range_fromSpecStalk.subset ⟨q, rfl⟩⟩,
+    (X.fromSpecStalk x).isEmbedding.injective.injOn, fun y ⟨hy, hyx⟩ ↦ ?_⟩
+  obtain ⟨q, rfl⟩ := range_fromSpecStalk.superset hyx
+  exact ⟨q, (X.coheight_fromSpecStalk x q).symm.trans hy, rfl⟩
+
 /-- The canonical morphism from the spectrum of a stalk is flat. -/
 instance flat_fromSpecStalk (X : Scheme.{u}) (x : X) : Flat (X.fromSpecStalk x) :=
   Flat.of_stalkMap _ fun q ↦
     RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso ((X.fromSpecStalk x).stalkMap q))
+
+/-- The base change of a reduced scheme to the spectrum of a stalk of the base is reduced. -/
+theorem isReduced_pullback_fromSpecStalk {A S : Scheme.{u}} [IsReduced A] (z : A ⟶ S) (s : S) :
+    IsReduced (pullback z (S.fromSpecStalk s)) :=
+  (pullback.fst z (S.fromSpecStalk s)).isReduced_of_flat_of_surjectiveOnStalks
+
+/-- A point `f` of `S` with values in a local ring whose closed point specialises to `x` factors
+through the spectrum of the stalk at `x`. -/
+theorem SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk {S : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (f : Spec R ⟶ S) {x : S}
+    (h : f (IsLocalRing.closedPoint R) ⤳ x) :
+    Spec.map (S.presheaf.stalkSpecializes h ≫ stalkClosedPointTo f) ≫ S.fromSpecStalk x = f := by
+  rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk,
+    Spec_stalkClosedPointTo_fromSpecStalk]
+
+/-- Let `V` be a local subring of a commutative ring `K`, for instance a valuation subring of a
+field. A map `ψ` from the local ring of `X` at `x` to `K` that corestricts to a local homomorphism
+to `V` gives a morphism `Spec V ⟶ X` which extends the `K`-point of `X` defined by `ψ` and sends the
+closed point to `x`. -/
+theorem exists_specMap_subtype_comp_eq (X : Scheme.{u}) {K : Type u} [CommRing K] {x : X}
+    (ψ : X.presheaf.stalk x ⟶ .of K) {V : Subring K} [IsLocalRing V] (hV : ∀ a, ψ.hom a ∈ V)
+    (hlocal : IsLocalHom (ψ.hom.codRestrict V hV)) :
+    ∃ g : Spec (.of V) ⟶ X,
+      Spec.map (CommRingCat.ofHom V.subtype) ≫ g = Spec.map ψ ≫ X.fromSpecStalk x ∧
+        g (IsLocalRing.closedPoint (CommRingCat.of V)) = x := by
+  let φ : X.presheaf.stalk x →+* V := ψ.hom.codRestrict V hV
+  have hφ : IsLocalHom (CommRingCat.ofHom φ).hom := by
+    rw [CommRingCat.hom_ofHom]
+    exact hlocal
+  have hcomp : CommRingCat.ofHom φ ≫ CommRingCat.ofHom V.subtype = ψ := by
+    refine CommRingCat.hom_ext (RingHom.ext fun a ↦ ?_)
+    rw [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
+      CommRingCat.hom_ofHom, Subring.subtype_apply]
+    exact RingHom.codRestrict_apply ψ.hom V hV a
+  refine ⟨Spec.map (CommRingCat.ofHom φ) ≫ X.fromSpecStalk x, ?_, ?_⟩
+  · rw [← Spec.map_comp_assoc, hcomp]
+  · rw [Hom.comp_apply (Spec.map (CommRingCat.ofHom φ)) (X.fromSpecStalk x)
+        (IsLocalRing.closedPoint (CommRingCat.of V)),
+      Spec_closedPoint (f := CommRingCat.ofHom φ), fromSpecStalk_closedPoint]
+
+/-- A point `f` of `S` with values in a local ring lands in the image of an open immersion `i` as
+soon as its closed point does, so that `f` factors through `i` by `IsOpenImmersion.lift`. -/
+theorem range_subset_range_of_closedPoint_mem {S U : Scheme.{u}} {R : CommRingCat.{u}}
+    [IsLocalRing R] (f : Spec R ⟶ S) (i : U ⟶ S) [IsOpenImmersion i]
+    (h : f (IsLocalRing.closedPoint R) ∈ Set.range i) : Set.range f ⊆ Set.range i := by
+  rw [← i.coe_opensRange] at h ⊢
+  rintro _ ⟨s, rfl⟩
+  exact f.mem_preimage.mp ((preimage_eq_top_of_closedPoint_mem f h).ge trivial)
+
+/-- If two open immersions `i` and `j` cover `S`, then every point `f` of `S` with values in a local
+ring, for instance in a field, factors through `i` or through `j`. -/
+theorem exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top {S U V : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (f : Spec R ⟶ S) (i : U ⟶ S) (j : V ⟶ S)
+    [IsOpenImmersion i] [IsOpenImmersion j] (h : i.opensRange ⊔ j.opensRange = ⊤) :
+    (∃ f' : Spec R ⟶ U, f' ≫ i = f) ∨ ∃ f' : Spec R ⟶ V, f' ≫ j = f := by
+  have hf : f (IsLocalRing.closedPoint R) ∈ i.opensRange ⊔ j.opensRange := h ▸ Opens.mem_top _
+  exact hf.imp
+    (fun hi ↦ ⟨IsOpenImmersion.lift i f (range_subset_range_of_closedPoint_mem f i hi),
+      IsOpenImmersion.lift_fac _ _ _⟩)
+    fun hj ↦ ⟨IsOpenImmersion.lift j f (range_subset_range_of_closedPoint_mem f j hj),
+      IsOpenImmersion.lift_fac _ _ _⟩
 
 /-- If the image of `f` consists of generizations of `y`, its base change to `Spec 𝒪_{Y,y}`
 projects isomorphically to the source of `f`. The condition only concerns the image of `f`,
@@ -155,8 +278,7 @@ theorem Hom.isIso_of_isIso_pullback_fromSpecStalk {X Y : Scheme.{u}} (p : X ⟶ 
     let a := pullback.fst p (Y.fromSpecStalk (p x))
     let b := pullback.snd p (Y.fromSpecStalk (p x))
     have : IsIso b := h _
-    have : IsIso (a.stalkMap z) := (ConcreteCategory.isIso_iff_bijective _).mpr
-      ⟨(a.faithfullyFlat_stalkMap z (Flat.stalkMap a z)).injective, a.stalkMap_surjective z⟩
+    have := a.isIso_stalkMap_of_flat_of_surjectiveOnStalks z
     have hc : IsIso ((a ≫ p).stalkMap z) := by
       rw [show a ≫ p = b ≫ Y.fromSpecStalk (p x) from pullback.condition, Hom.stalkMap_comp]
       have hb : IsIso (b.stalkMap z) := (isIso_iff_isIso_stalkMap b).mp inferInstance |>.2 z
@@ -193,6 +315,15 @@ instance isDominant_fromSpecStalk (X : Scheme.{u}) [IrreducibleSpace X] (x : X) 
   ⟨(dense_iff_closure_eq.mpr (genericPoint_closure X)).mono
     (Set.singleton_subset_iff.mpr (by rw [range_fromSpecStalk]; exact genericPoint_specializes x))⟩
 
+/-- On an irreducible scheme, the spectrum of the stalk at a point maps dominantly
+to every open neighbourhood of that point. -/
+instance Opens.isDominant_fromSpecStalkOfMem {X : Scheme.{u}} [IrreducibleSpace X]
+    (U : X.Opens) (x : X) (hx : x ∈ U) : IsDominant (U.fromSpecStalkOfMem x hx) := by
+  have : IsDominant (U.fromSpecStalkOfMem x hx ≫ U.ι) := by
+    rw [Opens.fromSpecStalkOfMem_ι]
+    infer_instance
+  exact IsDominant.of_comp_of_isOpenImmersion _ U.ι
+
 /-- On an irreducible scheme, the canonical morphism `Spec 𝒪_{X,x} ⟶ X` induces an isomorphism
 on generic stalks (function fields when `X` is integral). -/
 instance isIso_functionFieldMap_fromSpecStalk (X : Scheme.{u}) [IrreducibleSpace X] (x : X) :
@@ -228,7 +359,8 @@ theorem isNilpotent_germ_app {y : Y} (hgen : ∀ y', y' ⤳ y → f y' = f y) {U
     rwa [range_fromSpecStalk] at this
   have e := top_le_preimage _ hg (f.mem_preimage.mp hy)
   -- Hence the pullback of `s` to `Spec 𝒪_{Y,y}` has empty basic open.
-  have h0 := basicOpen_appLE_eq_bot _ hg e hs
+  have h0 := (Scheme.basicOpen_appLE (Y.fromSpecStalk y ≫ f) ⊤ U e s).trans <|
+    eq_bot_iff.mpr fun z ⟨_, hz⟩ ↦ hs (hg z ▸ hz)
   rw [fromSpecStalk_comp_appLE f hy, CommRingCat.comp_apply, CommRingCat.comp_apply,
     basicOpen_eq_of_affine] at h0
   exact (PrimeSpectrum.basicOpen_eq_bot_iff _).mp h0
@@ -282,4 +414,33 @@ theorem algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap {B : T
 
 end Hom
 
+/-- Pulling a section over an open `U ∋ x` back along `Spec 𝒪_{X,x} ⟶ X` is its germ at `x`
+followed by the identification `𝒪_{X,x} ≅ Γ(Spec 𝒪_{X,x}, ⊤)`. -/
+theorem fromSpecStalk_appLE {X : Scheme.{u}} {x : X} {U : X.Opens} (hx : x ∈ U) :
+    (X.fromSpecStalk x).appLE U ⊤
+        (TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top hx).ge =
+      X.presheaf.germ U x hx ≫ (Scheme.ΓSpecIso (X.presheaf.stalk x)).inv := by
+  have h := Hom.fromSpecStalk_comp_appLE (𝟙 X) (U := U) hx (by
+    rw [Category.comp_id]
+    exact (TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top hx).ge)
+  simp only [Category.comp_id, Scheme.Hom.id_app] at h
+  exact h.trans (Category.id_comp _)
+
 end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry
+
+/-- Over an affine open `U` containing `s`, the map `Γ(S, U) ⟶ Γ(Spec 𝒪_{S,s}, ⊤)` induced by
+`Spec 𝒪_{S,s} ⟶ S` is the localization at the prime ideal of `s`. -/
+theorem IsAffineOpen.isLocalization_appLE_fromSpecStalk {S : Scheme.{u}} {U : S.Opens}
+    (hU : IsAffineOpen U) {s : S} (hs : s ∈ U) :
+    letI := ((S.fromSpecStalk s).appLE U ⊤
+      (TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top hs).ge).hom.toAlgebra
+    IsLocalization.AtPrime Γ(Spec (S.presheaf.stalk s), ⊤) (hU.primeIdealOf ⟨s, hs⟩).asIdeal := by
+  rw [Scheme.fromSpecStalk_appLE hs]
+  let := TopCat.Presheaf.algebra_section_stalk S.presheaf ⟨s, hs⟩
+  exact (IsLocalization.isLocalization_iff_of_ringEquiv _
+    (Scheme.ΓSpecIso (S.presheaf.stalk s)).symm.commRingCatIsoToRingEquiv).mp
+    (hU.isLocalization_stalk ⟨s, hs⟩)
+
+end AlgebraicGeometry

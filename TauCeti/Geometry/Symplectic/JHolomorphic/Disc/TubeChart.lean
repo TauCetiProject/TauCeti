@@ -11,8 +11,8 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
+import TauCeti.Analysis.Complex.CauchyRiemann.Derivative
 import TauCeti.Topology.Algebra.Module.FiniteDimension
-import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # The chart of a tube foliated by pseudoholomorphic normal discs
@@ -23,7 +23,9 @@ fields in coordinates `(z, w)` from a disc bundle over `C`, given by a map `F(z,
 through `z`. The tube map of `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Foliation`,
 `Φ(p, w) = ι p + u_{p, ξ₀}(w)`, built from the `J`-holomorphic discs `u_{p, ξ₀}` through the
 points `ι p` of a piece of the curve with first jet `ξ₀`, is such a map: it is an antilipschitz
-`C¹` embedding of a tube `‖p - p₀‖ < δ`, `|w| < ε` onto an open set. This file inverts it, and
+embedding of a tube `‖p - p₀‖ < δ`, `|w| < ε` onto an open set. It is of class `C^n` for structures
+of class `C^(n+2)`, `n ≥ 1`, when `E` is finite dimensional and `‖ξ₀‖ < 1`; here it is used as a
+`C¹` embedding. This file inverts it, and
 reads the almost complex structure in the resulting coordinates.
 
 When `E × ℂ` and the ambient space `F` have the same real dimension, the tube map is a chart on
@@ -52,9 +54,11 @@ a chart with `C¹` inverse by the inverse function theorem
   base coordinate is holomorphic along the curve.
 
 The same block form for a chart whose first factor is the disc variable, built from discs with
-varying centres, is `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.FamilyChart`. The chart here is
-only `C¹`, so the structure read in it is only continuous; estimates that differentiate the
-structure need more regularity of the tube map in the base point.
+varying centres, is `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.FamilyChart`. The chart is
+stated here for `C³` structures and so only as a `C¹` chart, in which the structure read is
+continuous. The tube map of `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Foliation` is `C^n` for
+structures of class `C^(n+2)`, `n ≥ 1` (for finite-dimensional `E` and `‖ξ₀‖ < 1`), which is the
+regularity that estimates differentiating the structure read in the chart call for.
 
 ## References
 
@@ -114,38 +118,22 @@ end OpenPartialHomeomorph
 namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℂ F]
+  [NormedSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- The derivative at `(p, 0)` of a map `Φ` on `E × ℂ` that agrees with `ι` along `E × {0}` near
-`p`, and whose slice `w ↦ Φ (p, w)` solves the Cauchy–Riemann equation at `0` for the standard
-structure with first jet `ξ₀`, is the linear model `(v, ζ) ↦ ι v + ζ ξ₀`. -/
-private theorem hasFDerivAt_mk_zero_of_cauchyRiemann {Φ : E × ℂ → F} {ι : E →L[ℝ] F} {ξ₀ : F}
-    {p : E} (hΦ : DifferentiableAt ℝ Φ (p, 0)) (hι : (fun x ↦ Φ (x, 0)) =ᶠ[𝓝 p] ι)
-    (hξ : fderiv ℝ (fun w ↦ Φ (p, w)) 0 1 = ξ₀)
-    (hCR : fderiv ℝ (fun w ↦ Φ (p, w)) 0 1 + I • fderiv ℝ (fun w ↦ Φ (p, w)) 0 I = 0) :
-    HasFDerivAt Φ (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀)) (p, 0) := by
-  set D := fderiv ℝ (fun w ↦ Φ (p, w)) 0
-  -- The slice derivative commutes with `i`, so it is `ζ ↦ ζ ξ₀`.
-  have hD : ∀ z, D (I * z) = I • D z :=
-    (LinearMap.forall_apply_I_mul_eq_iff (D : ℂ →ₗ[ℝ] F)
-      (A := ((I • ContinuousLinearMap.id ℝ F : F →L[ℝ] F) : F →ₗ[ℝ] F))
-      (fun v ↦ by simp [smul_smul])).2 (by simpa using hCR)
-  have hDz (z : ℂ) : D z = z • ξ₀ := by
-    simpa [hξ] using (D : ℂ →ₗ[ℝ] F).map_smul_of_map_I_smul (fun z ↦ by simpa using hD z) z 1
-  have hfst : fderiv ℝ (fun x ↦ Φ (x, 0)) p = ι := hι.fderiv_eq.trans ι.fderiv
-  convert hΦ.hasFDerivAt using 1
-  refine ContinuousLinearMap.ext fun q ↦ ?_
-  rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hΦ, hfst, hDz]
-  simp
-
-variable [FiniteDimensional ℂ F]
+/-- The parameter space `E` of an antilipschitz linear model `(v, ζ) ↦ ι v + ζ ξ₀` embeds by `ι` in
+the finite-dimensional space `F`. -/
+private theorem finiteDimensional_of_antilipschitzWith_coprod {ι : E →L[ℝ] F} {ξ₀ : F} {K : ℝ≥0}
+    (hK : AntilipschitzWith K (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀))) :
+    FiniteDimensional ℝ E :=
+  .of_injective ι.toLinearMap fun x y h ↦
+    congrArg Prod.fst (hK.injective (a₁ := (x, 0)) (a₂ := (y, 0)) (by simpa using h))
 
 /-- The tube map of
 `TauCeti.exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_isOpen_image` on a tube
 `ball p₀ r ×ˢ ball 0 r` small enough that `J² = -1` on its image and `J` is standard along its
 zero section. -/
-private theorem exists_pos_tubeMap [FiniteDimensional ℝ E] {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F}
-    {p₀ : E} (hJ : ContDiffAt ℝ 3 J (ι p₀)) (hJι : ∀ᶠ p in 𝓝 p₀, ∀ v, J (ι p) v = I • v)
+private theorem exists_pos_tubeMap {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F} {p₀ : E}
+    (hJ : ContDiffAt ℝ 3 J (ι p₀)) (hJι : ∀ᶠ p in 𝓝 p₀, ∀ v, J (ι p) v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 (ι p₀), ∀ v, J x (J x v) = -v) {ξ₀ : F} (hξ₀ : ‖ξ₀‖ < 1) {K : ℝ≥0}
     (hK : AntilipschitzWith K (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀))) :
     ∃ r > 0, ∃ Φ : E → ℂ → F,
@@ -157,7 +145,7 @@ private theorem exists_pos_tubeMap [FiniteDimensional ℝ E] {J : F → F →L[�
   obtain ⟨δ, hδ, ε, hε, Φ, hΦ, hanti, -, -, hC1⟩ :=
     exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_isOpen_image (n := 1)
       (hJ.of_le (by norm_num)) hJι hJJ hξ₀.le hK
-  replace hC1 := hC1 one_ne_zero ‹_› hξ₀
+  replace hC1 := hC1 one_ne_zero (finiteDimensional_of_antilipschitzWith_coprod hK) hξ₀
   set T := ball p₀ δ ×ˢ ball (0 : ℂ) ε
   have hT : IsOpen T := isOpen_ball.prod isOpen_ball
   have hq₀ : (p₀, (0 : ℂ)) ∈ T := ⟨mem_ball_self hδ, mem_ball_self hε⟩
@@ -183,9 +171,9 @@ private theorem exists_pos_tubeMap [FiniteDimensional ℝ E] {J : F → F →L[�
 /-- **The chart of a tube foliated by `J`-holomorphic normal discs.** Let `J : F → (F →L[ℝ] F)`
 be a field of real endomorphisms of a finite-dimensional complex normed space, of class `C³` near
 `ι p₀`, with `J(x)² = -1` near `ι p₀`, and standard along the image of the real-linear map
-`ι : E →L[ℝ] F` from a finite-dimensional space: `J (ι p) v = i v` for `p` near `p₀`. Let
-`ξ₀ ∈ F` with `‖ξ₀‖ < 1` be such that the linear model `L (p, w) = ι p + w ξ₀` is antilipschitz,
-and let `E × ℂ` and `F` have the same real dimension. Then there are `δ, ε > 0` and an open
+`ι : E →L[ℝ] F`: `J (ι p) v = i v` for `p` near `p₀`. Let `ξ₀ ∈ F` with `‖ξ₀‖ < 1` be such that the
+linear model `L (p, w) = ι p + w ξ₀` is antilipschitz, so that `E` is finite-dimensional, and let
+`E × ℂ` and `F` have the same real dimension. Then there are `δ, ε > 0` and an open
 partial homeomorphism `e` from the tube `‖p - p₀‖ < δ`, `|w| < ε` onto an open subset of `F`,
 `C¹` with `C¹` inverse, such that
 
@@ -197,7 +185,7 @@ partial homeomorphism `e` from the tube `‖p - p₀‖ < δ`, `|w| < ε` onto a
 * the structure `e.pullbackEnd J q` read in the chart sends each vertical vector `(0, ζ)` to
   `(0, i ζ)`. -/
 theorem exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq
-    [FiniteDimensional ℝ E] {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F} {p₀ : E}
+    {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F} {p₀ : E}
     (hJ : ContDiffAt ℝ 3 J (ι p₀)) (hJι : ∀ᶠ p in 𝓝 p₀, ∀ v, J (ι p) v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 (ι p₀), ∀ v, J x (J x v) = -v) {ξ₀ : F} (hξ₀ : ‖ξ₀‖ < 1) {K : ℝ≥0}
     (hK : AntilipschitzWith K (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀)))
@@ -210,6 +198,7 @@ theorem exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq
       (∀ q ∈ e.source, (∀ v, J (e q) (J (e q) v) = -v) ∧
         fderiv ℝ (fun w ↦ e (q.1, w)) q.2 1 + J (e q) (fderiv ℝ (fun w ↦ e (q.1, w)) q.2 I) = 0) ∧
       ∀ q ∈ e.source, ∀ ζ : ℂ, e.pullbackEnd J q (0, ζ) = (0, I * ζ) := by
+  have := finiteDimensional_of_antilipschitzWith_coprod hK
   obtain ⟨r, hr, Φ, hC1, hanti, hzero, hdisc⟩ := exists_pos_tubeMap hJ hJι hJJ hξ₀ hK
   set S := ball p₀ r ×ˢ ball (0 : ℂ) r
   have hS : IsOpen S := isOpen_ball.prod isOpen_ball
@@ -228,7 +217,8 @@ theorem exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq
     have hp0 : (p, (0 : ℂ)) ∈ S := ⟨hp, mem_ball_self hr⟩
     obtain ⟨hι, hξ, hJp⟩ := hzero p hp
     rw [hecoe]
-    refine ⟨hι, hJp, hasFDerivAt_mk_zero_of_cauchyRiemann (hd _ hp0) ?_ hξ ?_⟩
+    refine ⟨hι, hJp, (hd _ hp0).hasFDerivAt_coprod_smulRight_of_cauchyRiemann
+      (ι.hasFDerivAt.congr_of_eventuallyEq ?_) hξ ?_⟩
     · filter_upwards [isOpen_ball.mem_nhds hp] with x hx using (hzero x hx).1
     · simpa [hι, hJp] using (hdisc _ hp0).2
   · -- The vertical discs.

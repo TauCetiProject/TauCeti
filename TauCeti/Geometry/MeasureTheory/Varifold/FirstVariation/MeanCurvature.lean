@@ -7,15 +7,14 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.InnerSection
+import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
-import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
 # The generalized mean curvature and boundary measure of a varifold
@@ -59,7 +58,7 @@ outward unit co-normal of a smooth submanifold with boundary.
 * `isStationary_iff_generalizedMeanCurvature_ae_eq_zero_and_generalizedBoundaryMeasure_eq_zero`
   (in the namespace `Euclidean`): `V` is stationary if and only if `H_V = 0` almost everywhere
   and `σ_V = 0`.
-* `Euclidean.forall_enorm_firstVariation_le_iff`: `|H_V| ≤ Λ` almost everywhere and `σ_V = 0` if
+* `Euclidean.forall_eNorm_firstVariation_le_iff`: `|H_V| ≤ Λ` almost everywhere and `σ_V = 0` if
   and only if `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every `X`.
 
 ## References
@@ -150,7 +149,7 @@ theorem stronglyMeasurable_generalizedMeanCurvature :
 
 /-- **The norm of the generalized mean curvature is the density of `‖δV‖`.** At `‖V‖`-almost every
 point, `|H_V| = D_{‖V‖}‖δV‖`. -/
-theorem ae_enorm_generalizedMeanCurvature_eq_rnDeriv :
+theorem ae_eNorm_generalizedMeanCurvature_eq_rnDeriv :
     ∀ᵐ x ∂(weight V).comap (↑), ‖generalizedMeanCurvature V x‖ₑ =
       (firstVariationMeasure V).rnDeriv ((weight V).comap (↑)) x := by
   filter_upwards [Measure.ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv
@@ -190,6 +189,28 @@ theorem firstVariationMass_eq_setLIntegral_add (hV : HasLocallyBoundedFirstVaria
   rw [← firstVariationMeasure_preimage_coe hV hU, firstVariationMeasure_eq_withDensity_add,
     add_apply, withDensity_apply _ (hU.preimage continuous_subtypeVal).measurableSet]
 
+/-- **Bounded mean curvature and no boundary control the first variation on open sets.** Let `V`
+have locally bounded first variation and `U` be open. If `|H_V| ≤ Λ` at `‖V‖`-almost every point of
+`U` and `σ_V(U) = 0`, then `‖δV‖(U) ≤ Λ ‖V‖(U)`. With `U` the balls about a point this is the
+hypothesis of the monotonicity inequality. -/
+theorem firstVariationMass_le_mul_weight (hV : HasLocallyBoundedFirstVariation V)
+    (hU : IsOpen U) {Λ : ℝ≥0}
+    (hH : ∀ᵐ y : W ∂(weight V).comap (↑), (y : E) ∈ U → ‖generalizedMeanCurvature V y‖ ≤ Λ)
+    (hσ : generalizedBoundaryMeasure V ((↑) ⁻¹' U) = 0) :
+    firstVariationMass V U ≤ Λ * weight V U := by
+  have hUm : MeasurableSet ((↑) ⁻¹' U : Set W) := measurable_subtypeVal hU.measurableSet
+  rw [firstVariationMass_eq_setLIntegral_add hV hU, hσ, add_zero]
+  calc ∫⁻ y in (↑) ⁻¹' U, ‖generalizedMeanCurvature V y‖ₑ ∂(weight V).comap (↑)
+      ≤ ∫⁻ _ in ((↑) ⁻¹' U : Set W), (Λ : ℝ≥0∞) ∂(weight V).comap (↑) := by
+        refine setLIntegral_mono_ae' hUm ?_
+        filter_upwards [hH] with y hy hyU
+        exact eNorm_le_coe.2 (by exact_mod_cast hy hyU)
+    _ = Λ * (weight V).comap (↑) ((↑) ⁻¹' U : Set W) := setLIntegral_const _ _
+    _ ≤ Λ * weight V U := by
+        gcongr
+        exact ((MeasurableEmbedding.subtypeVal W.isOpen.measurableSet).comap_apply _ _).trans_le
+          (measure_mono (image_preimage_subset _ _))
+
 /-! ### The Riesz decomposition -/
 
 /-- The integral of `⟪η, f⟫` against `‖δV‖` splits along the Lebesgue decomposition. -/
@@ -198,16 +219,8 @@ private theorem integral_inner_firstVariationVector_eq {f : W → E}
     ∫ x, ⟪firstVariationVector V x, f x⟫ ∂firstVariationMeasure V =
       -∫ x, ⟪generalizedMeanCurvature V x, f x⟫ ∂(weight V).comap (↑) +
         ∫ x, ⟪firstVariationVector V x, f x⟫ ∂generalizedBoundaryMeasure V := by
-  set μ := (weight V).comap ((↑) : W → E)
-  set ν := firstVariationMeasure V
-  have hdec : ν = μ.withDensity (ν.rnDeriv μ) + generalizedBoundaryMeasure V :=
-    (Measure.rnDeriv_add_singularPart _ _).symm
-  rw [hdec] at hf
-  rw [hdec, TauCeti.MeasureTheory.integral_withDensity_add
-    (Measure.measurable_rnDeriv _ _).aemeasurable (Measure.rnDeriv_lt_top ν μ) hf, ← integral_neg]
-  congr 1
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp [ν, μ, generalizedMeanCurvature_apply, inner_smul_left]
+  rw [hf.integral_inner_eq_neg_integral_add_integral_singularPart (μ := (weight V).comap (↑))]
+  simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
 
 /-- **The Riesz decomposition of the extended first variation.** For every compactly supported
 continuous vector field `X` on `W`, `δV(X) = -∫ ⟪H_V, X⟫ d‖V‖ + ∫ ⟪η, X⟫ dσ_V`. -/
@@ -278,7 +291,7 @@ theorem isStationary_iff_generalizedMeanCurvature_ae_eq_zero_and_generalizedBoun
 /-- **Bounded generalized mean curvature.** Let `V` have locally bounded first variation and
 `Λ ≥ 0`. Then `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every `C¹` vector field `X` with compact support in `W`
 if and only if `|H_V| ≤ Λ` at `‖V‖`-almost every point and `σ_V = 0`. -/
-theorem forall_enorm_firstVariation_le_iff (hV : HasLocallyBoundedFirstVariation V) (Λ : ℝ≥0) :
+theorem forall_eNorm_firstVariation_le_iff (hV : HasLocallyBoundedFirstVariation V) (Λ : ℝ≥0) :
     (∀ X : 𝓓^{1}(W, E), ‖firstVariation V X‖ₑ ≤ Λ * ∫⁻ x : W, ‖X x‖ₑ ∂(weight V).comap (↑)) ↔
       (∀ᵐ x ∂(weight V).comap (↑), ‖generalizedMeanCurvature V x‖ ≤ Λ) ∧
         generalizedBoundaryMeasure V = 0 := by
@@ -292,19 +305,13 @@ theorem forall_enorm_firstVariation_le_iff (hV : HasLocallyBoundedFirstVariation
     simp [hx]
   refine ⟨fun h ↦ ?_, fun ⟨hH, hσ⟩ X ↦ ?_⟩
   · have hle := firstVariationMeasure_le_smul h
-    refine ⟨?_, Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular ?_
-      mutuallySingular_generalizedBoundaryMeasure⟩
-    · filter_upwards [Measure.rnDeriv_le_of_le_smul (μ := firstVariationMeasure V) (c := Λ)
-        (by rwa [ENNReal.smul_def] at hle), ae_enorm_generalizedMeanCurvature_eq_rnDeriv]
-        with x hx hH
-      rwa [← hH, eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm] at hx
-    · exact (Measure.absolutelyContinuous_of_le (generalizedBoundaryMeasure_le.trans hle)).trans
-        (Measure.AbsolutelyContinuous.rfl.smul_left _)
+    simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
+    exact ⟨TauCeti.MeasureTheory.ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul hle
+        (ae_norm_firstVariationVector_eq_one.mono fun _ hx ↦ hx.le),
+      Measure.singularPart_eq_zero_of_ac (Measure.absolutelyContinuous_of_le_smul hle)⟩
   · rw [firstVariation_eq_neg_integral_add_integral hV, hσ, integral_zero_measure, add_zero,
-      eNorm_neg, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-    refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae ?_)
-    filter_upwards [hH] with x hx
-    grw [eNorm_inner_le_eNorm, eNorm_le_coe.2 (by exact_mod_cast hx)]
+      eNorm_neg]
+    exact TauCeti.eNorm_integral_inner_le_mul_lintegral_eNorm hH _
 
 /-! ### Uniqueness of the decomposition -/
 
@@ -328,12 +335,6 @@ private theorem firstVariationMeasure_eq_and_ae_eq_of_eq [IsFiniteMeasureOnCompa
   set μ := (weight V).comap ((↑) : W → E)
   set ζ := Z.piecewise (fun x ↦ -(‖H x‖⁻¹ • H x)) η'
   set ρ := μ.withDensity (fun x ↦ ‖H x‖ₑ) + σ
-  have hζσ : ζ =ᵐ[σ] η' := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hσZ] with x hx
-    exact piecewise_eq_of_notMem _ _ _ hx
-  have hζμ : ∀ᵐ x ∂μ, ζ x = -(‖H x‖⁻¹ • H x) := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hμZ] with x hx
-    exact piecewise_eq_of_mem _ _ _ (not_not.1 hx)
   have hf : AEMeasurable (fun x ↦ ‖H x‖ₑ) μ := hH.aestronglyMeasurable.eNorm
   have : IsFiniteMeasureOnCompacts (μ.withDensity fun x ↦ ‖H x‖ₑ) := ⟨fun K hK ↦ by
     rw [withDensity_apply _ hK.measurableSet]
@@ -341,29 +342,16 @@ private theorem firstVariationMeasure_eq_and_ae_eq_of_eq [IsFiniteMeasureOnCompa
   have hζm : AEStronglyMeasurable ζ ρ :=
     (((hH.aestronglyMeasurable.norm.aemeasurable.inv.aestronglyMeasurable.smul
       hH.aestronglyMeasurable).neg.congr
-      (hζμ.mono fun x hx ↦ hx.symm)).mono_ac (withDensity_absolutelyContinuous _ _)).add_measure
-      (hηm.congr hζσ.symm)
-  have hζ1 : ∀ᵐ x ∂ρ, ‖ζ x‖ = 1 := by
-    rw [ae_add_measure_iff]
-    refine ⟨(ae_withDensity_iff' hf).2 ?_, ?_⟩
-    · filter_upwards [hζμ] with x hx hx0
-      rw [hx, norm_neg, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (by simpa using hx0)]
-    · filter_upwards [hζσ, hη1] with x hx hx1
-      rw [hx, hx1]
+      ((TauCeti.ae_piecewise_eq_of_measure_compl_eq_zero hμZ).mono fun x hx ↦ hx.symm)).mono_ac
+        (withDensity_absolutelyContinuous _ _)).add_measure
+      (hηm.congr ((TauCeti.ae_piecewise_eq_of_measure_eq_zero hσZ).mono fun x hx ↦ hx.symm))
+  have hζ1 : ∀ᵐ x ∂ρ, ‖ζ x‖ = 1 :=
+    TauCeti.MeasureTheory.ae_norm_piecewise_withDensity_add_eq_one hσZ hμZ hf hη1
   have hζi : LocallyIntegrable ζ ρ :=
     (memLp_top_of_bound hζm 1 (hζ1.mono fun x hx ↦ hx.le)).locallyIntegrable le_top
   have hrep (X : 𝓓^{1}(W, E)) : firstVariation V X = ∫ x, ⟪ζ x, X x⟫ ∂ρ := by
-    have hi : Integrable (fun x ↦ ⟪ζ x, X x⟫) ρ := by
-      simpa only [real_inner_comm] using X.integrable_inner_subtype hζi
-    rw [h X, TauCeti.MeasureTheory.integral_withDensity_add hf
-      (ae_of_all _ fun _ ↦ eNorm_lt_top) hi, ← integral_neg]
-    congr 1
-    · refine integral_congr_ae ?_
-      filter_upwards [hζμ] with x hx
-      rcases eq_or_ne (H x) 0 with h0 | h0
-      · simp [hx, h0]
-      · simp [hx, inner_smul_left, h0]
-    · exact integral_congr_ae (hζσ.mono fun x hx ↦ by simp only [hx])
+    rw [h X, TauCeti.MeasureTheory.integral_inner_piecewise_withDensity_add hσZ hμZ hf]
+    simpa only [real_inner_comm] using X.integrable_inner_subtype hζi
   have hνρ : firstVariationMeasure V = ρ :=
     (firstVariationMeasure_def V).trans (massMeasure_eq_of_apply_eq_integral_inner hζm hζ1 hrep)
   exact ⟨hνρ, ae_eq_firstVariationVector (hνρ ▸ hζi) fun X ↦ hνρ ▸ hrep X⟩
@@ -395,23 +383,10 @@ theorem ae_eq_generalizedMeanCurvature :
   classical
   obtain ⟨hν, hζ⟩ := firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet
     hσ.measure_compl_nullSet hH hηm hη1 h
-  have hf : AEMeasurable (fun x ↦ ‖H x‖ₑ) ((weight V).comap (↑)) :=
-    hH.aestronglyMeasurable.eNorm
-  -- `|H|` is the density of `‖δV‖`, and the unit field `-H/|H|` is `η` where `H ≠ 0`.
   have : SigmaFinite (((weight V).comap (↑)).withDensity fun x ↦ ‖H x‖ₑ) :=
     Measure.sigmaFinite_of_le _ ((Measure.le_add_right le_rfl).trans_eq hν.symm)
-  have hr := (withDensity_eq_iff_of_sigmaFinite_withDensity hf
-    (Measure.measurable_rnDeriv _ _).aemeasurable).1
-      (Measure.eq_withDensity_rnDeriv₀ hf hσ (hν.trans (add_comm _ _)))
-  have hζ' := (ae_withDensity_iff' hf).1
-    (Measure.absolutelyContinuous_of_le (hν ▸ Measure.le_add_right le_rfl) hζ)
-  filter_upwards [hr, hζ', measure_eq_zero_iff_ae_notMem.1 hσ.measure_compl_nullSet]
-    with x hr hζ hZ
-  rw [generalizedMeanCurvature_apply, ← hr, toReal_eNorm]
-  rcases eq_or_ne (H x) 0 with h0 | h0
-  · simp [h0]
-  · rw [← hζ (by simpa using h0), piecewise_eq_of_mem _ _ _ (not_not.1 hZ)]
-    simp [smul_smul, h0]
+  exact hσ.ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add hσ.measure_compl_nullSet
+    hH.aestronglyMeasurable.eNorm hν (hζ.mono fun x hx ↦ hx.symm)
 
 /-- **Uniqueness of the generalized co-normal.** Under the hypotheses of
 `Euclidean.eq_generalizedBoundaryMeasure`, `η'` is the polar vector field of `δV` at `σ`-almost
@@ -421,9 +396,9 @@ theorem ae_eq_firstVariationVector_of_eq_neg_integral_add_integral :
   classical
   obtain ⟨hν, hζ⟩ := firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet
     hσ.measure_compl_nullSet hH hηm hη1 h
-  filter_upwards [Measure.absolutelyContinuous_of_le (hν ▸ Measure.le_add_left le_rfl) hζ,
-    measure_eq_zero_iff_ae_notMem.1 hσ.measure_nullSet] with x hζ hZ
-  rwa [piecewise_eq_of_notMem _ _ _ hZ] at hζ
+  exact (Measure.absolutelyContinuous_of_le
+    (hν ▸ Measure.le_add_left le_rfl)).ae_eq_of_ae_eq_piecewise hσ.measure_nullSet
+      (hζ.mono fun x hx ↦ hx.symm)
 
 end Uniqueness
 

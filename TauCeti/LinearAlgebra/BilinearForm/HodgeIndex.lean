@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
@@ -35,9 +36,16 @@ theorem:
   inequality (`LinearMap.BilinForm.apply_mul_apply_le_sq`), and its converse: for `B a a > 0`,
   negativity on `a^⊥` is equivalent to the Hodge inequality for all pairs
   (`LinearMap.BilinForm.forall_apply_self_nonpos_iff`);
-* when `B h h > 0`, two vectors of nonnegative square that pair nonnegatively with `h` pair
+* when `B h h > 0` and `x`, `y` have nonnegative square, `B h h * B x y` lies between `0` and
+  `2 * (B x h * B y h)` (`LinearMap.BilinForm.abs_apply_mul_apply_sub_le`). So
+  `B h h * |B x y| ≤ 2 * |B x h * B y h|` (`LinearMap.BilinForm.apply_mul_abs_apply_le`), and a
+  nonzero `B x y` has the sign of `B x h * B y h`
+  (`LinearMap.BilinForm.sign_apply_eq_sign_apply_mul_apply`);
+* in particular, two vectors of nonnegative square that pair nonnegatively with `h` pair
   nonnegatively with each other (`LinearMap.BilinForm.apply_nonneg_of_apply_self_nonneg`): the
   closure of the component of the positive cone containing `h` pairs nonnegatively with itself.
+  If one pairs positively with `h` and the other has positive square, their pairing is positive
+  even without assuming `B h h > 0` (`LinearMap.BilinForm.apply_pos_of_apply_self_pos`).
 
 Nothing here assumes that `B` is nondegenerate or that `M` is finite free: the intersection form on
 a Picard group is degenerate in general and the Picard group may have torsion. For a nondegenerate
@@ -147,19 +155,16 @@ theorem forall_apply_self_nonpos_iff (hB : B.IsSymm) {a : M} (ha : 0 < B a a) :
     rw [hB.eq a d, hd, sq, zero_mul] at h
     exact nonpos_of_mul_nonpos_right h ha
 
-/-- **The closed positive cone pairs nonnegatively.** Let `B` be symmetric and negative
-semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`. If `x` and `y` both have nonnegative
-square and pair nonnegatively with `h`, then `B x y ≥ 0`.
-
-For the intersection form of a surface and an ample class `h`, the vectors in question form the
-closure of the component of the positive cone containing `h`. It contains the classes of the curves
-of nonnegative square, since such a curve meets `h` positively. -/
-theorem apply_nonneg_of_apply_self_nonneg (hB : B.IsSymm) {h : M} (hh : 0 < B h h)
-    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 ≤ B y y)
-    (hxh : 0 ≤ B x h) (hyh : 0 ≤ B y h) : 0 ≤ B x y := by
+/-- **Two vectors of nonnegative square and a vector of positive square.** Let `B` be symmetric and
+negative semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`. If `x` and `y` have nonnegative
+square, then `|B h h * B x y - B x h * B y h| ≤ |B x h * B y h|`. In other words `B h h * B x y`
+lies between `0` and `2 * (B x h * B y h)`. -/
+theorem abs_apply_mul_apply_sub_le (hB : B.IsSymm) {h : M} (hh : 0 < B h h)
+    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 ≤ B y y) :
+    |B h h * B x y - B x h * B y h| ≤ |B x h * B y h| := by
   -- Project `x` and `y` to `h^⊥` and apply Cauchy–Schwarz there. The squares of the projections
   -- are bounded below by `-B h h * B x h ^ 2` and `-B h h * B y h ^ 2`, which bounds their pairing
-  -- `B h h * (B h h * B x y - B x h * B y h)` below by `-B h h * B x h * B y h`.
+  -- `B h h * (B h h * B x y - B x h * B y h)`.
   have hperp (z : M) : B (B h z • h - B h h • z) h = 0 := by
     simp [hB.eq h z, mul_comm]
   have hcs := apply_sq_le_of_apply_eq_zero hB hneg (hperp x) (hperp y)
@@ -179,15 +184,68 @@ theorem apply_nonneg_of_apply_self_nonneg (hB : B.IsSymm) {h : M} (hh : 0 < B h 
   -- Cancel the positive factor `B h h ^ 2` and bound the product of the two nonpositive factors.
   have ha : B h h * B x x - B x h ^ 2 ≤ 0 := nonpos_of_mul_nonpos_right hnx hh
   have hb : B h h * B y y - B y h ^ 2 ≤ 0 := nonpos_of_mul_nonpos_right hny hh
-  have hsq : (B h h * B x y - B x h * B y h) ^ 2 ≤ (B x h * B y h) ^ 2 := by
-    have hcs' : (B h h * B x y - B x h * B y h) ^ 2 ≤
-        (B h h * B x x - B x h ^ 2) * (B h h * B y y - B y h ^ 2) := by
-      have h2 : 0 < B h h ^ 2 := by positivity
-      nlinarith
-    nlinarith [mul_nonneg (mul_nonneg hh.le hx) (mul_nonneg hh.le hy),
-      mul_nonneg (neg_nonneg.mpr ha) (mul_nonneg hh.le hy),
-      mul_nonneg (neg_nonneg.mpr hb) (mul_nonneg hh.le hx)]
-  have hlow := (abs_le_of_sq_le_sq' hsq (mul_nonneg hxh hyh)).1
+  rw [← sq_le_sq]
+  have hcs' : (B h h * B x y - B x h * B y h) ^ 2 ≤
+      (B h h * B x x - B x h ^ 2) * (B h h * B y y - B y h ^ 2) := by
+    have h2 : 0 < B h h ^ 2 := by positivity
+    nlinarith
+  nlinarith [mul_nonneg (mul_nonneg hh.le hx) (mul_nonneg hh.le hy),
+    mul_nonneg (neg_nonneg.mpr ha) (mul_nonneg hh.le hy),
+    mul_nonneg (neg_nonneg.mpr hb) (mul_nonneg hh.le hx)]
+
+/-- **The size of a pairing in terms of a vector of positive square.** Let `B` be symmetric and
+negative semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`. If `x` and `y` have nonnegative
+square, then `B h h * |B x y| ≤ 2 * |B x h * B y h|`. -/
+theorem apply_mul_abs_apply_le (hB : B.IsSymm) {h : M} (hh : 0 < B h h)
+    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 ≤ B y y) :
+    B h h * |B x y| ≤ 2 * |B x h * B y h| := by
+  have h₁ := abs_apply_mul_apply_sub_le hB hh hneg hx hy
+  have h₂ := abs_sub_abs_le_abs_sub (B h h * B x y) (B x h * B y h)
+  rw [abs_mul (B h h), abs_of_pos hh] at h₂
+  linarith
+
+/-- **The sign of a pairing in terms of a vector of positive square.** Let `B` be symmetric and
+negative semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`. If `x` and `y` have nonnegative
+square and `B x y ≠ 0`, then `B x y` has the sign of `B x h * B y h`. -/
+theorem sign_apply_eq_sign_apply_mul_apply (hB : B.IsSymm) {h : M} (hh : 0 < B h h)
+    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 ≤ B y y)
+    (hxy : B x y ≠ 0) : SignType.sign (B x y) = SignType.sign (B x h * B y h) := by
+  have hle := abs_apply_mul_apply_sub_le hB hh hneg hx hy
+  rcases lt_trichotomy (B x h * B y h) 0 with h0 | h0 | h0
+  · rw [abs_of_neg h0] at hle
+    rw [sign_neg h0, sign_neg (hxy.lt_of_le
+      (nonpos_of_mul_nonpos_right (by linarith [abs_le.1 hle]) hh))]
+  · rw [h0, sub_zero, abs_zero, abs_nonpos_iff] at hle
+    exact absurd ((mul_eq_zero.1 hle).resolve_left hh.ne') hxy
+  · rw [abs_of_pos h0] at hle
+    rw [sign_pos h0, sign_pos (hxy.lt_of_le'
+      (nonneg_of_mul_nonneg_right (by linarith [abs_le.1 hle]) hh))]
+
+/-- **The closed positive cone pairs nonnegatively.** Let `B` be symmetric and negative
+semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`. If `x` and `y` both have nonnegative
+square and pair nonnegatively with `h`, then `B x y ≥ 0`.
+
+For the intersection form of a surface and an ample class `h`, the vectors in question form the
+closure of the component of the positive cone containing `h`. It contains the classes of the curves
+of nonnegative square, since such a curve meets `h` positively. -/
+theorem apply_nonneg_of_apply_self_nonneg (hB : B.IsSymm) {h : M} (hh : 0 < B h h)
+    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 ≤ B y y)
+    (hxh : 0 ≤ B x h) (hyh : 0 ≤ B y h) : 0 ≤ B x y := by
+  have hlow := neg_le_of_abs_le (abs_apply_mul_apply_sub_le hB hh hneg hx hy)
+  rw [abs_of_nonneg (mul_nonneg hxh hyh)] at hlow
   exact nonneg_of_mul_nonneg_right (by linarith) hh
+
+/-- A vector of nonnegative square and positive height pairs strictly positively
+with every vector of positive square and nonnegative height. -/
+theorem apply_pos_of_apply_self_pos {h : M} (hB : B.IsSymm)
+    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 < B y y)
+    (hxh : 0 < B x h) (hyh : 0 ≤ B y h) : 0 < B x y := by
+  -- If the pairing were nonpositive, this vector in the hyperplane would have positive square.
+  by_contra! hxy
+  have hd := hneg (B x h • y - B y h • x) (by simp [mul_comm])
+  simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
+    hB.eq y x] at hd
+  linarith only [hd, mul_pos (mul_pos hxh hxh) hy, mul_nonneg (mul_self_nonneg (B y h)) hx,
+    mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hxh.le hyh) hxy]
 
 end LinearMap.BilinForm

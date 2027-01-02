@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Dimension.Localization
 public import TauCeti.AlgebraicGeometry.Morphisms.Affine.Degree
+public import TauCeti.AlgebraicGeometry.RationalPoint.Count
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+import TauCeti.RingTheory.Etale.Reduced
+import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # The rank of a finite flat morphism is the degree of its function-field extension
@@ -27,9 +32,9 @@ integral curve smooth over a field is flat
 the degree of its function-field extension.
 
 The local rank is Mathlib's `Scheme.Hom.finrank`. Over an affine open `U` of `Y`, whose preimage
-is affine because `f` is finite, Mathlib's fibre-rank calculation for finite flat modules over a
-domain identifies it with the rank of `Γ(X, f⁻¹ U)` over `Γ(Y, U)`. For any dominant affine
-morphism of integral schemes, flat or not, that rank is `[K(X) : f^* K(Y)]`
+is affine because `f` is finite, it is the rank of `Γ(X, f⁻¹ U)` at a prime of the domain
+`Γ(Y, U)`, which is its rank over `Γ(Y, U)` (`Module.rankAtStalk_eq_finrank_of_isDomain`). For any
+dominant affine morphism of integral schemes, flat or not, that rank is `[K(X) : f^* K(Y)]`
 (`AlgebraicGeometry.Scheme.Hom.finrank_appLE_eq_finrank_fieldRange_functionFieldMap`): both
 coordinate rings are domains whose fraction fields are the function fields, and `f^*` extends the
 map of coordinate rings.
@@ -38,6 +43,10 @@ The degree is stated as the dimension of `K(X)` over the subfield `f^* K(Y)`, as
 of an isogeny of Weierstrass curves (`TauCeti.Isogeny.degree`). This avoids putting an algebra
 structure on `K(X)` over `K(Y)`, which would clash with `Algebra.id` for an endomorphism.
 
+If the source is only reduced, and the target is the spectrum of a domain whose fraction field is
+perfect, then the generic fibre is étale and the rank is the number of its geometric points
+(`AlgebraicGeometry.Scheme.Hom.numberOfRationalPoints_eq_finrank`).
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.finrank_SpecMap_eq_finrank_fractionRing`: the affine statement, for
@@ -45,6 +54,9 @@ structure on `K(X)` over `K(Y)`, which would clash with `Algebra.id` for an endo
 * `AlgebraicGeometry.Scheme.Hom.finrank_eq_finrank_fieldRange_functionFieldMap`: the rank of a
   finite flat dominant morphism of integral schemes is the degree `[K(X) : f^* K(Y)]` at every
   point.
+* `AlgebraicGeometry.Scheme.Hom.numberOfRationalPoints_eq_finrank`: the rank of a finite flat
+  morphism from a reduced scheme to the spectrum of a domain `D` with perfect fraction field is the
+  number of points with values in a separably closed field containing `D`.
 
 ## References
 
@@ -72,7 +84,7 @@ theorem finrank_SpecMap_eq_finrank_fractionRing
     (p : PrimeSpectrum R) :
     (Spec.map (CommRingCat.ofHom (algebraMap R S))).finrank p = Module.finrank K L := by
   rw [Scheme.Hom.finrank_SpecMap_algebraMap]
-  exact ((Module.rankAtStalk_eq p).trans p.asIdeal.finrank_fiber_eq_finrank).trans
+  exact (Module.rankAtStalk_eq_finrank_of_isDomain S p).trans
     (IsFractionRing.finrank_eq R K S L).symm
 
 end TauCeti.AlgebraicGeometry
@@ -104,9 +116,36 @@ theorem Scheme.Hom.finrank_eq_finrank_fieldRange_functionFieldMap (f : X ⟶ Y) 
   algebraize [φ.hom]
   have : p.asIdeal.IsPrime := p.isPrime
   -- `φ` is the `algebraMap` of the algebra structure it defines, so `Spec.map φ` is the morphism
-  -- whose rank at `p` is the rank of the fibre of `Γ(X, f⁻¹ U)`, constant over the domain
-  -- `Γ(Y, U)`.
+  -- whose rank at `p` is the rank of `Γ(X, f⁻¹ U)` over the domain `Γ(Y, U)`.
   exact (Scheme.Hom.finrank_SpecMap_algebraMap _ _ p).trans
-    ((Module.rankAtStalk_eq p).trans (Ideal.finrank_fiber_eq_finrank p.asIdeal))
+    (Module.rankAtStalk_eq_finrank_of_isDomain _ p)
+
+/-- **The rank of a finite flat morphism is the number of its geometric generic points.** Let `D` be
+a domain with perfect fraction field, and `f : X ⟶ Spec D` a finite flat morphism with `X` reduced.
+Then the rank of `f` at every point of `Spec D` is the number of points of `X` with values in a
+separably closed field `L` containing `D` which lie over `Spec L ⟶ Spec D`. -/
+theorem Scheme.Hom.numberOfRationalPoints_eq_finrank {D : Type u} [CommRing D] [IsDomain D]
+    [PerfectField (FractionRing D)] {X : Scheme.{u}} [IsReduced X] (f : X ⟶ Spec (.of D))
+    [IsFinite f] [Flat f] (L : Type u) [Field L] [IsSepClosed L] [Algebra D L] [FaithfulSMul D L]
+    (y : Spec (.of D)) :
+    f.numberOfRationalPoints L = f.finrank y := by
+  rw [Scheme.Hom.numberOfRationalPoints_def]
+  have : IsAffine X := isAffine_of_isAffineHom f
+  wlog hX : ∃ A : CommRingCat.{u}, X = Spec A generalizing X
+  · rw [← Scheme.Hom.finrank_comp_left_of_isIso X.isoSpec.inv f,
+      ← this (X.isoSpec.inv ≫ f) inferInstance ⟨_, rfl⟩]
+    exact Nat.card_congr (X.isoSpec.homToEquiv.subtypeEquiv fun x ↦ by simp)
+  obtain ⟨A, rfl⟩ := hX
+  obtain ⟨φ, rfl⟩ := Spec.map_surjective f
+  let _ : Algebra D A := φ.hom.toAlgebra
+  have : Module.Finite D A := (IsFinite.SpecMap_iff φ).mp ‹_›
+  have : Module.Flat D A :=
+    RingHom.flat_algebraMap_iff.mp (Flat.SpecMap_iff.mp ‹Flat (Spec.map φ)›)
+  have : _root_.IsReduced A := (affine_isReduced_iff A).mp ‹_›
+  refine (Nat.card_congr (Spec.homEquivAlgHom (R := D) (A := A) (B := L))).trans ?_
+  rw [TauCeti.card_algHom_eq_finrank_of_isReduced]
+  -- `φ` is the algebra map of `A`, by definition of the algebra structure
+  exact ((Scheme.Hom.finrank_SpecMap_algebraMap D A y).trans
+    (Module.rankAtStalk_eq_finrank_of_isDomain ..)).symm
 
 end AlgebraicGeometry

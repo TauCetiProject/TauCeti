@@ -5,9 +5,10 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase
+public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase.Basic
 public import TauCeti.Geometry.RicciFlow.ReducedGeometry.Distance
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
+import TauCeti.Geometry.RicciFlow.ReducedAction.Chart.Density
 
 /-!
 # Short-time action of the local reduced Euler family
@@ -36,44 +37,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
   (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
   (T : ℝ) (x : M)
-
-private theorem contDiffOn_reducedEulerFamily_density
-    {Γ : E → ℝ → M} {β : E → ℝ → E × E} {W : Set E} {a b : ℝ} {U : Set (ℝ × E)}
-    (hchart : ∀ z ∈ U, z.2 ∈ (extChartAt I x).target)
-    (hG : ContDiffOn ℝ ∞ (squareTimeChartMetric g T x) U)
-    (hR : ContDiffOn ℝ ∞ (squareTimeChartScalar g T x) U)
-    (hβ : ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ β z.1 z.2) (W ×ˢ Ioo a b))
-    (hΓβ : ∀ Z t, Γ Z t = (extChartAt I x).symm (β Z t).1)
-    (hphase : ∀ Z ∈ W, ∀ s ∈ Ioo a b, (s, (β Z s).1) ∈ U ∧
-      HasDerivAt (β Z) (reducedPhase (squareTimeChartMetric g T x)
-        (squareTimeChartScalar g T x) (s, β Z s)) s) :
-    ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ regularizedReducedActionDensity g T (Γ z.1) z.2)
-      (W ×ˢ Ioo a b) := by
-  let P (z : E × ℝ) : ℝ × E := (z.2, (β z.1 z.2).1)
-  let V (z : E × ℝ) : E := (β z.1 z.2).2
-  have hP : MapsTo P (W ×ˢ Ioo a b) U := fun z hz ↦ (hphase _ hz.1 _ hz.2).1
-  have hcP : ContDiffOn ℝ ∞ P (W ×ˢ Ioo a b) := contDiffOn_snd.prodMk hβ.fst
-  have hcV : ContDiffOn ℝ ∞ V (W ×ˢ Ioo a b) := hβ.snd
-  have hp : ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ 2 * z.2 ^ 2) (W ×ˢ Ioo a b) :=
-    contDiffOn_const.mul (contDiffOn_snd.pow 2)
-  refine (((((hG.comp hcP hP).clm_apply hcV).clm_apply hcV).div_const 2).add
-    (hp.mul (hR.comp hcP hP))).congr ?_
-  intro z hz
-  have hcoord : HasDerivAt (fun r ↦ (β z.1 r).1) (β z.1 z.2).2 z.2 := by
-    simpa only [Function.comp_def, ContinuousLinearMap.coe_fst', reducedPhase_fst] using
-      (ContinuousLinearMap.fst ℝ E E).hasFDerivAt.comp_hasDerivAt z.2 (hphase _ hz.1 _ hz.2).2
-  have hrange : ∀ᶠ r in 𝓝 z.2, (β z.1 r).1 ∈ range I :=
-    mem_of_superset (Ioo_mem_nhds hz.2.1 hz.2.2) fun r hr ↦
-      extChartAt_target_subset_range x (hchart _ (hphase _ hz.1 r hr).1)
-  have hv := hcoord.curveVelocity_extChartAt_symm_comp (hchart _ (hP hz)) hrange
-  have heq : Γ z.1 = (extChartAt I x).symm ∘ fun r ↦ (β z.1 r).1 := funext (hΓβ z.1)
-  dsimp only [P, V, Function.comp_apply]
-  simp only [heq, regularizedReducedActionDensity_def]
-  rw [hv, squareTimeChartMetric_apply, squareTimeChartScalar_apply,
-    (g (T - z.2 ^ 2)).toNondegenerateMetric.chartMetric_apply (hchart _ (hP hz)),
-    ContMDiffRiemannianMetric.toNondegenerateMetric_apply]
-  -- The remaining equality is the definition of applying the metric pairing twice.
-  rfl
 
 /-- The actual local reduced Euler family has a smooth action normalized by twice the signed
 square time. At zero the normalization gives the kinetic form on the initial parameter. The
@@ -112,13 +75,16 @@ theorem exists_reducedEulerFamily_normalizedAction
       (hG.mono hVsub) (hR.mono hVsub)
   let D (z : E × ℝ) : ℝ := regularizedReducedActionDensity g T (Γ z.1) z.2
   have hD : ContDiffOn ℝ ∞ D (W ×ˢ Ioo a b) :=
-    contDiffOn_reducedEulerFamily_density g T x (U := V) hVchart (hG.mono hVsub)
-      (hR.mono hVsub) hβ hΓβ (fun Z hZ ↦ (hphase Z hZ).2.1)
+    contDiffOn_regularizedReducedActionDensity_of_chart g T x isOpen_Ioo (U := V) (hG.mono hVsub)
+      (hR.mono hVsub) hβ fun Z hZ s hs ↦ by
+        obtain ⟨hmem, hode⟩ := (hphase Z hZ).2.1 s hs
+        refine ⟨hΓβ Z s, hVchart _ hmem, hmem, ?_⟩
+        simpa only [Function.comp_def, ContinuousLinearMap.coe_fst', reducedPhase_fst] using
+          (ContinuousLinearMap.fst ℝ E E).hasFDerivAt.comp_hasDerivAt s hode
   let A (Z : E) (s : ℝ) : ℝ := (∫ t in (0 : ℝ)..1, D (Z, t * s)) / 2
   have hA : ContDiffOn ℝ ∞ (fun z : E × ℝ ↦ A z.1 z.2) (W ×ˢ Ioo a b) :=
     (hD.parametric_intervalIntegral_comp_mul_right hWo isOpen_Ioo (convex_Ioo a b) hab).div_const 2
-  have hzero (Z : E) (hZ : Z ∈ W) :
-      A Z 0 = (g T).inner x Z Z := by
+  have hzero (Z : E) (hZ : Z ∈ W) : A Z 0 = (g T).inner x Z Z := by
     have hA0 : A Z 0 = D (Z, 0) / 2 := by simp [A]
     let v : TangentSpace I (Γ Z 0) := Z
     have hv : curveVelocity I (Γ Z) 0 = (2 : ℝ) • v := (hphase Z hZ).1
@@ -147,11 +113,8 @@ theorem exists_reducedEulerFamily_normalizedAction
     fun Z hZ s hs ↦ let h := (hphase Z hZ).2.1 s hs
       ⟨hΓβ Z s, hVchart _ h.1, hVsub h.1, h.2⟩, fun Z _ s _ ↦ hact Z s, hadm, ?_⟩
   intro Z hZ s hs hpos S hS
-  have heq : Real.sqrt (s ^ 2) = s := Real.sqrt_sq hpos.le
-  have hc : IsReducedActionPath I g T (Real.sqrt (s ^ 2)) x (Γ Z s) (Γ Z) := by
-    simpa only [heq] using hadm Z hZ s hs hpos.le
-  refine (hc.reducedDistance_le (pow_pos hpos _) hS).trans_eq ?_
-  rw [heq, hact, mul_div_cancel_left₀ _ (mul_ne_zero two_ne_zero hpos.ne')]
+  refine ((hadm Z hZ s hs hpos.le).reducedDistance_sq_le hpos hS).trans_eq ?_
+  rw [hact, mul_div_cancel_left₀ _ (mul_ne_zero two_ne_zero hpos.ne')]
 
 /-- On a small closed ball of initial parameters, the smooth local Euler family and its
 normalized action have a common signed square-time interval. The normalized action is

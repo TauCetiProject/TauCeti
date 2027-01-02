@@ -13,10 +13,13 @@ public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import Mathlib.Data.EReal.BigOperators
 import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.Matrix.Trace.Gram
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Data.EReal.BigOperators
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
-import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Entropy and relative entropy of finite matrices
@@ -43,14 +46,10 @@ Equality holds only for `ρ = σ`: every nonnegative weighted gap summand must v
 overlaps between the chosen eigenbasis vectors force equal eigenvalues, and two Hermitian matrices
 with this property are equal.
 
-Klein's inequality against a product state gives the **subadditivity** of the von Neumann entropy:
-for a density matrix `ρ` of a bipartite system, indexed by `m × n`, with reduced density matrices
-`ρ_A = Tr₂ ρ` and `ρ_B = Tr₁ ρ`, `S(ρ) ≤ S(ρ_A) + S(ρ_B)`. Since
-`log (σ_A ⊗ₖ σ_B) = log σ_A ⊗ₖ 1 + 1 ⊗ₖ log σ_B` for positive definite `σ_A` and `σ_B`, the partial
-traces turn `Tr (ρ log (σ_A ⊗ₖ σ_B))` into `Tr (ρ_A log σ_A) + Tr (ρ_B log σ_B)`. The reduced
-density matrices may be singular, so we compare `ρ` with `σ_A ⊗ₖ σ_B`, where `σ_A` and `σ_B`
-replace the zero eigenvalues of `ρ_A` and `ρ_B` by `t > 0`. This leaves `Tr (ρ_A log σ_A) = -S(ρ_A)`
-unchanged, and the error in the traces vanishes as `t → 0`.
+Klein's inequality against the product `ρ_A ⊗ₖ ρ_B` of the reduced density matrices of a bipartite
+`ρ` gives the **subadditivity** of the von Neumann entropy, `S(ρ) ≤ S(ρ_A) + S(ρ_B)`; it is proved
+in `TauCeti.Analysis.Matrix.Entropy.MutualInformation` as the nonnegativity of the mutual
+information.
 
 If `0 ≤ A ≤ B`, that is `A` and `B - A` are positive semidefinite, then
 `Tr (A log A) ≤ Tr (A log B)`, or equivalently `D(A ‖ B) ≤ 0`; this trace inequality is a
@@ -64,12 +63,19 @@ spin systems.
 
 ## Main results
 
+* `Matrix.vonNeumannEntropy_transpose`, `Matrix.vonNeumannEntropy_reindex` — invariance under
+  transposition and under reindexing along an equivalence;
+* `Matrix.vonNeumannEntropy_conjTranspose_mul_self` — the two Gram matrices `Aᴴ * A` and `A * Aᴴ`
+  of a rectangular matrix have the same entropy;
 * `Matrix.continuousOn_vonNeumannEntropy` — the entropy is continuous on the Hermitian matrices;
 * `Matrix.PosSemidef.tendsto_vonNeumannEntropy_add_smul_one` — the entropy is continuous along
   the regularization `ρ + t • 1`, `t → 0⁺`, after any continuous positivity-preserving map;
+* `Matrix.vonNeumannEntropy_diagonal_ofReal` — for real `d`, `S(diagonal d) = ∑ i, -dᵢ log dᵢ`;
+* `Matrix.relativeEntropy_diagonal_ofReal` — for real `p` and `q` with `p i = 0` whenever
+  `q i = 0`, `D(diagonal p ‖ diagonal q) = ∑ i, p i log (p i / q i)`;
 * `Matrix.relativeEntropy_blockDiagonal` and `Matrix.IsHermitian.relativeEntropy_smul_smul` —
-  the relative entropy is additive over the blocks of block-diagonal matrices, and
-  `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for `c > 0`, when the references are positive definite;
+  for Hermitian matrices, the relative entropy is additive over the blocks of block-diagonal
+  matrices, and `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for `c ≥ 0`, including the value `⊤`;
 * `Matrix.PosSemidef.re_trace_sub_trace_le_relativeEntropy` — Klein's inequality: for positive
   semidefinite `ρ` and `σ`, `Tr ρ - Tr σ ≤ D(ρ ‖ σ)`;
 * `Matrix.IsHermitian.re_trace_mul_cfc_log_sub_sub_re_trace_sub_eq_sum` — for Hermitian `ρ` and `σ`,
@@ -85,8 +91,6 @@ spin systems.
 * `Matrix.PosSemidef.vonNeumannEntropy_nonneg` and
   `Matrix.PosSemidef.vonNeumannEntropy_le_log_card` — `0 ≤ S(ρ) ≤ log (card n)` for a density
   matrix `ρ`;
-* `Matrix.PosSemidef.vonNeumannEntropy_le_partialTraceRight_add_partialTraceLeft` —
-  subadditivity, `S(ρ) ≤ S(Tr₂ ρ) + S(Tr₁ ρ)` for a density matrix `ρ` of a bipartite system;
 * `Matrix.IsHermitian.relativeEntropy_one_kronecker_partialTraceLeft` —
   `D(ρ ‖ 1 ⊗ₖ Tr₁ ρ) = -S(ρ) + S(Tr₁ ρ)` when `Tr₁ ρ` is positive definite;
 * `Matrix.PosSemidef.re_trace_mul_cfc_log_le` and `Matrix.PosSemidef.relativeEntropy_nonpos` —
@@ -100,7 +104,7 @@ spin systems.
 
 * M. A. Nielsen, I. L. Chuang, *Quantum Computation and Quantum Information*, Cambridge
   University Press (2000), Section 11.3 (von Neumann entropy, quantum relative entropy, Klein's
-  inequality, subadditivity, concavity and the upper mixture bound).
+  inequality, concavity and the upper mixture bound).
 * E. A. Carlen, *Trace inequalities and quantum entropy: an introductory course*, Contemporary
   Mathematics 529 (2010), Section 2 (Klein's inequality).
 * O. Bratteli, D. W. Robinson, *Operator Algebras and Quantum Statistical Mechanics 2*, second
@@ -140,6 +144,25 @@ theorem vonNeumannEntropy_zero : (0 : Matrix n n 𝕜).vonNeumannEntropy = 0 := 
 theorem vonNeumannEntropy_one : (1 : Matrix n n 𝕜).vonNeumannEntropy = 0 := by
   simp [vonNeumannEntropy_def, cfc_apply_one]
 
+/-- The von Neumann entropy is invariant under transposition. -/
+@[simp]
+theorem vonNeumannEntropy_transpose (ρ : Matrix n n 𝕜) :
+    ρᵀ.vonNeumannEntropy = ρ.vonNeumannEntropy := by
+  simp [vonNeumannEntropy_def]
+
+/-- The von Neumann entropy is invariant under reindexing rows and columns along one
+equivalence. -/
+theorem vonNeumannEntropy_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
+    (ρ : Matrix n n 𝕜) : (reindex e e ρ).vonNeumannEntropy = ρ.vonNeumannEntropy := by
+  rw [vonNeumannEntropy_def, cfc_reindex, trace_reindex_self, vonNeumannEntropy_def]
+
+/-- The Gram matrices `Aᴴ * A` and `A * Aᴴ` of a rectangular matrix have the same von Neumann
+entropy. -/
+theorem vonNeumannEntropy_conjTranspose_mul_self {m : Type*} [Fintype m] [DecidableEq m]
+    (A : Matrix m n 𝕜) : (Aᴴ * A).vonNeumannEntropy = (A * Aᴴ).vonNeumannEntropy := by
+  rw [vonNeumannEntropy_def, trace_cfc_conjTranspose_mul_self A Real.negMulLog_zero,
+    vonNeumannEntropy_def]
+
 /-- The von Neumann entropy is continuous on the Hermitian matrices. -/
 theorem continuousOn_vonNeumannEntropy :
     ContinuousOn (vonNeumannEntropy : Matrix n n 𝕜 → ℝ) {A | A.IsHermitian} := by
@@ -168,10 +191,36 @@ theorem IsHermitian.vonNeumannEntropy_eq_sum_negMulLog (hρ : ρ.IsHermitian) :
     ρ.vonNeumannEntropy = ∑ i, Real.negMulLog (hρ.eigenvalues i) := by
   simp only [vonNeumannEntropy, hρ.trace_cfc, map_sum, RCLike.ofReal_re]
 
+/-- The von Neumann entropy of a Hermitian matrix is `∑ᵢ -λᵢ log λᵢ` over its eigenvalues in
+decreasing order. -/
+theorem IsHermitian.vonNeumannEntropy_eq_sum_negMulLog_eigenvalues₀ (hρ : ρ.IsHermitian) :
+    ρ.vonNeumannEntropy = ∑ i, Real.negMulLog (hρ.eigenvalues₀ i) := by
+  simp only [vonNeumannEntropy, hρ.trace_cfc_eq_sum_eigenvalues₀, map_sum, RCLike.ofReal_re]
+
 /-- The von Neumann entropy of a Hermitian matrix is `-Tr (ρ log ρ)`. -/
 theorem IsHermitian.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log (hρ : ρ.IsHermitian) :
     ρ.vonNeumannEntropy = -RCLike.re (ρ * cfc Real.log ρ).trace := by
   rw [vonNeumannEntropy, Real.negMulLog_eq_neg, cfc_neg, trace_neg, map_neg, ← hρ.mul_cfc]
+
+/-- The von Neumann entropy of a real diagonal matrix `diagonal d` is `∑ i, -dᵢ log dᵢ`. -/
+@[simp]
+theorem vonNeumannEntropy_diagonal_ofReal (d : n → ℝ) :
+    (diagonal fun i ↦ (d i : 𝕜)).vonNeumannEntropy = ∑ i, Real.negMulLog (d i) := by
+  simp [vonNeumannEntropy_def, cfc_diagonal_ofReal, trace_diagonal]
+
+/-- Scaling a Hermitian matrix by a real number `c` scales its entropy and adds `-c log c` times its
+trace: `S(c ρ) = c S(ρ) - c log c · Tr ρ`. -/
+theorem IsHermitian.vonNeumannEntropy_smul (hρ : ρ.IsHermitian) (c : ℝ) :
+    (c • ρ).vonNeumannEntropy =
+      c * ρ.vonNeumannEntropy + Real.negMulLog c * RCLike.re ρ.trace := by
+  rw [vonNeumannEntropy_def, ← cfc_comp_smul c Real.negMulLog ρ
+    Real.continuous_negMulLog.continuousOn hρ.isSelfAdjoint, hρ.trace_cfc,
+    hρ.vonNeumannEntropy_eq_sum_negMulLog, hρ.trace_eq_sum_eigenvalues]
+  simp only [map_sum, RCLike.ofReal_re, smul_eq_mul, Real.negMulLog_mul, Finset.sum_add_distrib,
+    Finset.mul_sum]
+  rw [add_comm]
+  congr 1
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 /-- The von Neumann entropy of a positive semidefinite matrix of trace at most one is
 nonnegative. -/
@@ -267,41 +316,76 @@ theorem IsHermitian.relativeEntropy_smul_one (hρ : ρ.IsHermitian) {c : ℝ} (h
     cfc_algebraMap, Algebra.algebraMap_eq_smul_one]
   simp [RCLike.smul_re]
 
-/-- The relative entropy is **additive over blocks**: for Hermitian `ρ k` and positive definite
-`σ k`, `D(blockDiagonal ρ ‖ blockDiagonal σ) = ∑ k, D(ρ k ‖ σ k)`. -/
+/-- The relative entropy of real diagonal matrices `diagonal p` and `diagonal q`, where `p i = 0`
+whenever `q i = 0`, is `∑ i, p i log (p i / q i)`. The entries may be negative; `Real.log` is then
+the logarithm of the absolute value. -/
+theorem relativeEntropy_diagonal_ofReal {p q : n → ℝ} (h : ∀ i, q i = 0 → p i = 0) :
+    relativeEntropy (diagonal fun i ↦ (p i : 𝕜)) (diagonal fun i ↦ (q i : 𝕜)) =
+      ((∑ i, p i * Real.log (p i / q i) : ℝ) : EReal) := by
+  have hker (i : n) (hi : (q i : 𝕜) = 0) (k : n) : diagonal (fun j ↦ (p j : 𝕜)) k i = 0 := by
+    obtain rfl | hk := eq_or_ne k i
+    · simp [h k (by simpa using hi)]
+    · exact diagonal_apply_ne _ hk
+  rw [relativeEntropy_of_ker_le (ker_mulVecLin_diagonal_le_iff.2 hker)]
+  simp only [cfc_diagonal_ofReal, diagonal_sub, diagonal_mul_diagonal, trace_diagonal,
+    ← RCLike.ofReal_sub, ← RCLike.ofReal_mul, ← RCLike.ofReal_sum, RCLike.ofReal_re, mul_sub,
+    Real.mul_log_div_of_zero_imp _ _ (h _)]
+
+/-- The relative entropy is **additive over blocks**: for Hermitian `ρ k` and `σ k`,
+`D(blockDiagonal ρ ‖ blockDiagonal σ) = ∑ k, D(ρ k ‖ σ k)`, including the value `⊤`. -/
 theorem relativeEntropy_blockDiagonal {o : Type*} [Fintype o] [DecidableEq o]
-    {ρ σ : o → Matrix n n 𝕜} (hρ : ∀ k, (ρ k).IsHermitian) (hσ : ∀ k, (σ k).PosDef) :
+    {ρ σ : o → Matrix n n 𝕜} (hρ : ∀ k, (ρ k).IsHermitian) (hσ : ∀ k, (σ k).IsHermitian) :
     relativeEntropy (blockDiagonal ρ) (blockDiagonal σ) = ∑ k, relativeEntropy (ρ k) (σ k) := by
-  simp only [relativeEntropy_of_posDef (posDef_blockDiagonal_iff.2 hσ),
-    relativeEntropy_of_posDef (hσ _), cfc_blockDiagonal hρ, cfc_blockDiagonal fun k ↦ (hσ k).1,
-    ← blockDiagonal_sub, ← blockDiagonal_mul, trace_blockDiagonal, map_sum, EReal.coe_finsetSum,
-    Pi.sub_apply]
+  by_cases h : ∀ k, LinearMap.ker (σ k).mulVecLin ≤ LinearMap.ker (ρ k).mulVecLin
+  · simp only [relativeEntropy_of_ker_le (ker_mulVecLin_blockDiagonal_le_iff.2 h),
+      relativeEntropy_of_ker_le (h _), cfc_blockDiagonal hρ, cfc_blockDiagonal hσ,
+      ← blockDiagonal_sub, ← blockDiagonal_mul, trace_blockDiagonal, map_sum,
+      EReal.coe_finsetSum, Pi.sub_apply]
+  · rw [relativeEntropy_of_not_ker_le (mt ker_mulVecLin_blockDiagonal_le_iff.1 h)]
+    push Not at h
+    obtain ⟨k, hk⟩ := h
+    symm
+    exact EReal.sum_eq_top_of_eq_top (fun i _ ↦ relativeEntropy_ne_bot _ _) (Finset.mem_univ k)
+      (relativeEntropy_of_not_ker_le hk)
 
 /-- The relative entropy is **positively homogeneous**: `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for
-Hermitian `ρ`, positive definite `σ` and `c > 0`. -/
-theorem IsHermitian.relativeEntropy_smul_smul (hρ : ρ.IsHermitian) (hσ : σ.PosDef) {c : ℝ}
-    (hc : 0 < c) : relativeEntropy (c • ρ) (c • σ) = c * relativeEntropy ρ σ := by
-  rw [relativeEntropy_of_posDef (hσ.smul hc), relativeEntropy_of_posDef hσ, hσ.cfc_log_smul hc,
-    ← EReal.coe_mul, EReal.coe_eq_coe_iff]
-  -- `ρ log (c ρ) = log c • ρ + ρ log ρ`, since `x log (c x) = x log c + x log x` for all real `x`.
-  have hlog : ρ * cfc Real.log (c • ρ) = Real.log c • ρ + ρ * cfc Real.log ρ := by
-    rw [← cfc_comp_smul c Real.log ρ ((ρ.finite_real_spectrum.image _).continuousOn _)
-      hρ.isSelfAdjoint, hρ.mul_cfc, hρ.mul_cfc,
-      ← cfc_const_mul_id (R := ℝ) (Real.log c) ρ hρ.isSelfAdjoint,
-      ← cfc_add (hf := ρ.finite_real_spectrum.continuousOn _)
-        (hg := ρ.finite_real_spectrum.continuousOn _)]
-    refine cfc_congr fun x _ ↦ ?_
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    · rw [smul_eq_mul, Real.log_mul hc.ne' hx]
+Hermitian `ρ` and `σ` and `c ≥ 0`, including the value `⊤` (with `0 · ⊤ = 0`). -/
+theorem IsHermitian.relativeEntropy_smul_smul (hρ : ρ.IsHermitian) (hσ : σ.IsHermitian) {c : ℝ}
+    (hc : 0 ≤ c) : relativeEntropy (c • ρ) (c • σ) = c * relativeEntropy ρ σ := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp
+  have hker : LinearMap.ker (c • σ).mulVecLin ≤ LinearMap.ker (c • ρ).mulVecLin ↔
+      LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin := by
+    simp [IsMemLE.le_iff_mem_imp_mem, hc.ne']
+  by_cases h : LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin
+  swap
+  · rw [relativeEntropy_of_not_ker_le h, relativeEntropy_of_not_ker_le (mt hker.1 h),
+      EReal.coe_mul_top_of_pos hc]
+  -- `Tr (ρ log (c σ)) = log c · Tr ρ + Tr (ρ log σ)`: where the overlap of an eigenvector of `ρ`
+  -- with one of `σ` is nonzero, a zero eigenvalue of `σ` forces a zero eigenvalue of `ρ`.
+  have hlog : RCLike.re (ρ * cfc Real.log (c • σ)).trace =
+      Real.log c * RCLike.re ρ.trace + RCLike.re (ρ * cfc Real.log σ).trace := by
+    have h₁ := hρ.re_trace_cfc_mul_cfc hσ (fun x ↦ x) fun x ↦ Real.log (c • x)
+    have h₂ := hρ.re_trace_cfc_mul_cfc hσ (fun x ↦ x) fun _ ↦ 1
+    have h₃ := hρ.re_trace_cfc_mul_cfc hσ (fun x ↦ x) Real.log
+    rw [cfc_id' ℝ ρ hρ.isSelfAdjoint] at h₁ h₂ h₃
+    rw [cfc_const_one ℝ σ hσ.isSelfAdjoint, mul_one] at h₂
+    rw [← cfc_comp_smul c Real.log σ ((σ.finite_real_spectrum.image _).continuousOn _)
+      hσ.isSelfAdjoint, h₁, h₂, h₃, Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    by_cases hij : ⟪hρ.eigenvectorBasis i, hσ.eigenvectorBasis j⟫_𝕜 = 0
+    · simp [hij]
+    rcases eq_or_ne (hσ.eigenvalues j) 0 with hj | hj
+    · simp [hρ.eigenvalues_eq_zero_of_inner_ne_zero hσ h hij hj]
+    · rw [smul_eq_mul, Real.log_mul hc.ne' hj]
       ring
-  have h : c • ρ * (cfc Real.log (c • ρ) - (Real.log c • 1 + cfc Real.log σ)) =
-      c • (ρ * (cfc Real.log ρ - cfc Real.log σ)) := by
-    rw [smul_mul_assoc, mul_sub, hlog]
-    congr 1
-    simp only [mul_add, mul_sub, mul_smul_comm, mul_one]
-    abel
-  rw [h, trace_smul, RCLike.smul_re]
+  rw [(hρ.smul (.all c)).relativeEntropy_eq_neg_vonNeumannEntropy_sub (hker.2 h),
+    hρ.relativeEntropy_eq_neg_vonNeumannEntropy_sub h, hρ.vonNeumannEntropy_smul,
+    smul_mul_assoc, trace_smul, RCLike.smul_re, hlog, ← EReal.coe_mul, EReal.coe_eq_coe_iff,
+    Real.negMulLog]
+  ring
 
 /-- The logarithmic trace difference, with matrix logarithms defined by `cfc Real.log`, as a
 double sum over the chosen eigenpairs of two Hermitian matrices, weighted by the squared
@@ -442,84 +526,9 @@ theorem PosSemidef.vonNeumannEntropy_le_log_card (hρ : ρ.PosSemidef) (htr : ρ
     Real.log_inv, ← EReal.coe_zero, EReal.coe_le_coe_iff] at hnonneg
   linarith
 
-/-! ### Subadditivity -/
-
-/-- Replacing the zero eigenvalues of a positive semidefinite `P` by `t > 0` gives a positive
-definite `σ` with `Tr (P log σ) = -S(P)` and `Tr σ ≤ Tr P + t · card n`. -/
-private theorem PosSemidef.exists_posDef_regularization {P : Matrix n n 𝕜} (hP : P.PosSemidef)
-    {t : ℝ} (ht : 0 < t) :
-    ∃ σ : Matrix n n 𝕜, σ.PosDef ∧ RCLike.re (P * cfc Real.log σ).trace = -P.vonNeumannEntropy ∧
-      ∃ r : ℝ, σ.trace = r ∧ 0 ≤ r ∧ r ≤ RCLike.re P.trace + t * Fintype.card n := by
-  set g : ℝ → ℝ := fun x ↦ if x = 0 then t else x
-  have hgc : ContinuousOn g (spectrum ℝ P) := P.finite_real_spectrum.continuousOn _
-  have hg : ∀ x ∈ spectrum ℝ P, 0 < g x := by
-    intro x hx
-    rw [hP.1.spectrum_real_eq_range_eigenvalues] at hx
-    obtain ⟨i, rfl⟩ := hx
-    by_cases h0 : hP.1.eigenvalues i = 0
-    · simp [g, h0, ht]
-    · simpa [g, h0] using lt_of_le_of_ne (hP.eigenvalues_nonneg i) (Ne.symm h0)
-  have hgle (i : n) : g (hP.1.eigenvalues i) ≤ hP.1.eigenvalues i + t := by
-    by_cases h0 : hP.1.eigenvalues i = 0 <;> simp [g, h0, ht.le]
-  refine ⟨cfc g P, ?_, ?_, ∑ i, g (hP.1.eigenvalues i), by simp [hP.1.trace_cfc], ?_, ?_⟩
-  · open scoped MatrixOrder in
-    exact isStrictlyPositive_iff_posDef.1
-      ((cfc_isStrictlyPositive_iff g P hgc hP.1.isSelfAdjoint).2 hg)
-  · -- `x * log (g x) = x * log x` for every `x`, since `g` only changes the value at `0`.
-    rw [← cfc_comp' Real.log g P ((P.finite_real_spectrum.image g).continuousOn _) hgc
-      hP.1.isSelfAdjoint, hP.1.mul_cfc, hP.1.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log,
-      hP.1.mul_cfc, neg_neg]
-    congr 3
-    funext x
-    by_cases hx : x = 0 <;> simp [g, hx]
-  · exact Finset.sum_nonneg fun i _ ↦ (hg _ (hP.1.eigenvalues_mem_spectrum_real i)).le
-  · calc ∑ i, g (hP.1.eigenvalues i) ≤ ∑ i, (hP.1.eigenvalues i + t) :=
-          Finset.sum_le_sum fun i _ ↦ hgle i
-      _ = RCLike.re P.trace + t * Fintype.card n := by
-        simp [Finset.sum_add_distrib, hP.1.trace_eq_sum_eigenvalues, mul_comm]
+/-! ### Bipartite systems -/
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
-
-/-- **Subadditivity of the von Neumann entropy.** For a density matrix `ρ` of a bipartite system,
-indexed by `m × n`, the entropy is at most the sum of the entropies of its reduced density
-matrices: `S(ρ) ≤ S(Tr₂ ρ) + S(Tr₁ ρ)`. -/
-theorem PosSemidef.vonNeumannEntropy_le_partialTraceRight_add_partialTraceLeft
-    {ρ : Matrix (m × n) (m × n) 𝕜} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :
-    ρ.vonNeumannEntropy ≤
-      ρ.partialTraceRight.vonNeumannEntropy + ρ.partialTraceLeft.vonNeumannEntropy := by
-  set SA := ρ.partialTraceRight.vonNeumannEntropy
-  set SB := ρ.partialTraceLeft.vonNeumannEntropy
-  set a : ℝ := (Fintype.card m : ℝ)
-  set b : ℝ := (Fintype.card n : ℝ)
-  -- Klein's inequality against the regularized product state `σ_A ⊗ₖ σ_B` at level `t`.
-  have key (t : ℝ) (ht : 0 < t) :
-      ρ.vonNeumannEntropy ≤ SA + SB + ((1 + t * a) * (1 + t * b) - 1) := by
-    obtain ⟨σA, hσA, hlogA, rA, htrA, -, hrA⟩ :=
-      hρ.partialTraceRight.exists_posDef_regularization ht
-    obtain ⟨σB, hσB, hlogB, rB, htrB, hrB0, hrB⟩ :=
-      hρ.partialTraceLeft.exists_posDef_regularization ht
-    have hσ := hσA.kronecker hσB
-    -- The partial traces split `Tr (ρ log (σ_A ⊗ₖ σ_B))` into the two reduced terms.
-    have hlog : RCLike.re (ρ * cfc Real.log (σA ⊗ₖ σB)).trace = -SA - SB := by
-      rw [hσA.cfc_log_kronecker hσB, mul_add, trace_add, map_add,
-        ← trace_partialTraceRight (ρ * _), partialTraceRight_mul_kronecker_one,
-        ← trace_partialTraceLeft (ρ * _), partialTraceLeft_mul_one_kronecker, hlogA, hlogB]
-      ring
-    have htrace : RCLike.re (ρ.trace - (σA ⊗ₖ σB).trace) = 1 - rA * rB := by
-      simp [trace_kronecker, htrA, htrB, htr]
-    have hklein := hρ.re_trace_sub_trace_le_relativeEntropy hσ.posSemidef
-    rw [hρ.1.relativeEntropy_eq_neg_vonNeumannEntropy_sub (hσ.ker_mulVecLin_le ρ),
-      EReal.coe_le_coe_iff, hlog, htrace] at hklein
-    simp only [trace_partialTraceRight, trace_partialTraceLeft, htr, RCLike.one_re] at hrA hrB
-    have hprod : rA * rB ≤ (1 + t * a) * (1 + t * b) :=
-      mul_le_mul (by linarith) (by linarith) hrB0 (by positivity)
-    linarith
-  -- The error term `(1 + t a)(1 + t b) - 1` vanishes as `t → 0⁺`.
-  have hlim : Tendsto (fun t : ℝ ↦ SA + SB + ((1 + t * a) * (1 + t * b) - 1)) (𝓝[>] 0)
-      (𝓝 (SA + SB)) := by
-    have : Continuous fun t : ℝ ↦ SA + SB + ((1 + t * a) * (1 + t * b) - 1) := by fun_prop
-    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-  exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall key)
 
 /-- The relative entropy of a Hermitian `ρ` on a bipartite system with respect to `1 ⊗ₖ ρ_B`, where
 `ρ_B = Tr₁ ρ` is positive definite, is `D(ρ ‖ 1 ⊗ₖ ρ_B) = -S(ρ) + S(ρ_B)`. -/
@@ -585,20 +594,6 @@ theorem PosSemidef.relativeEntropy_nonpos {A B : Matrix n n 𝕜} (hA : A.PosSem
   exact hA.re_trace_mul_cfc_log_le hBA
 
 /-! ### Concavity and mixture bounds -/
-
-/-- Scaling a Hermitian matrix by a real number `c` scales its entropy and adds `-c log c` times its
-trace: `S(c ρ) = c S(ρ) - c log c · Tr ρ`. -/
-theorem IsHermitian.vonNeumannEntropy_smul (hρ : ρ.IsHermitian) (c : ℝ) :
-    (c • ρ).vonNeumannEntropy =
-      c * ρ.vonNeumannEntropy + Real.negMulLog c * RCLike.re ρ.trace := by
-  rw [vonNeumannEntropy_def, ← cfc_comp_smul c Real.negMulLog ρ
-    Real.continuous_negMulLog.continuousOn hρ.isSelfAdjoint, hρ.trace_cfc,
-    hρ.vonNeumannEntropy_eq_sum_negMulLog, hρ.trace_eq_sum_eigenvalues]
-  simp only [map_sum, RCLike.ofReal_re, smul_eq_mul, Real.negMulLog_mul, Finset.sum_add_distrib,
-    Finset.mul_sum]
-  rw [add_comm]
-  congr 1
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 /-- The von Neumann entropy is subadditive on positive semidefinite summands:
 `S(A + B) ≤ S(A) + S(B)`. -/

@@ -10,7 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Connected
 
 /-!
 # Base change of adjoint weight spaces and roots
@@ -30,7 +32,10 @@ This file deduces that **the adjoint weight spaces and the roots commute with ba
   root space keeps its rank;
 * when `R → S` is injective, for instance faithfully flat, `G_S` and `G` have the same nontrivial
   adjoint weights: the Lie algebra is projective, so its scalar extension along `R → S` is
-  injective.
+  injective;
+* the same holds when the spectrum of `R` is connected and `S` is any nonzero `R`-algebra, for
+  instance along `ℤ → 𝔽_p`: each weight space is finite projective, so over a connected base it
+  vanishes as soon as one of its fibres does.
 
 For a chosen split maximal torus `T` (`TauCeti.SplitMaximalTorus`) and its base change
 `T.baseChange S` these specialize to the root spaces and the roots of the split pair `(G, T)`:
@@ -39,16 +44,30 @@ For a chosen split maximal torus `T` (`TauCeti.SplitMaximalTorus`) and its base 
 
 ## Main results
 
+* `Derivation.adjointWeightSpace_eq_map_weightSpace`: for every homomorphism `D(M) → G_S`, the
+  weight spaces of the Lie algebra of `G_S` are those of the scalar extension of `𝔤`.
 * `Derivation.adjointWeightSpace_baseChange`: `𝔤_{S,α}` is the image of `(𝔤_α).baseChange S`.
+* `Derivation.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace`: scalar extension carries
+  vectors of weight `α` to vectors of weight `α`.
 * `Derivation.adjointWeightSpaceBaseChangeEquiv`: the linear equivalence
   `S ⊗[R] 𝔤_α ≃ₗ[S] 𝔤_{S,α}`.
 * `Derivation.finrank_adjointWeightSpace_baseChange`: a free weight space keeps its rank.
+* `Derivation.nontrivialAdjointWeights_baseChange_subset`: every nontrivial adjoint weight of `G_S`
+  is one of `G`, for every `R → S`.
 * `Derivation.nontrivialAdjointWeights_baseChange`: along an injective map `R → S`, the nontrivial
   adjoint weights are unchanged.
+* `BialgHom.nontrivialAdjointWeights_baseChange_of_preconnectedSpace`: over a base with connected
+  spectrum, the nontrivial adjoint weights are unchanged by base change to any nonzero ring.
+* `Derivation.apply_mem_nontrivialAdjointWeights_iff_of_baseChange`: the invariance along an
+  injective map when the characters are relabelled along an isomorphism `M ≃* N`.
 * `TauCeti.SplitMaximalTorus.adjointWeightSpace_baseChange`,
-  `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_baseChange` and
-  `TauCeti.SplitMaximalTorus.nontrivialAdjointWeights_baseChange`: the root spaces, their
-  dimensions and the roots of a chosen split maximal torus commute with base change.
+  `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_baseChange`,
+  `TauCeti.SplitMaximalTorus.nontrivialAdjointWeights_baseChange` and
+  `TauCeti.SplitMaximalTorus.nontrivialAdjointWeights_baseChange_of_preconnectedSpace`: the
+  root spaces, their dimensions and the roots of a chosen split maximal torus commute with base
+  change.
+* `TauCeti.SplitMaximalTorus.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace`: scalar
+  extension carries root vectors to root vectors of the base-changed torus.
 
 ## References
 
@@ -63,15 +82,31 @@ namespace Derivation
 
 open TauCeti
 
-universe u v
-
-variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
+variable {R S H : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
   [HopfAlgebra R H]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
-  [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
 variable {M : Type*} [CommGroup M]
+
+/-- **Weight spaces of the Lie algebra of a base change.** For a homomorphism `D(M) → G_S` that
+need not be defined over `R`, with coordinate map `πS`, the `α`-weight space of the Lie algebra of
+`G_S` is the image of the `α`-weight space of the scalar extension `S ⊗[R] Lie G` of the adjoint
+representation. -/
+theorem adjointWeightSpace_eq_map_weightSpace (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M) (α : M) :
+    letI := adjointComodule (R := R) (H := H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    adjointWeightSpace πS α =
+      (DiagonalizableGroup.weightSpace (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H))
+        πS.toCoalgHom α).map (cotangentDualBaseChangeEquiv R S H).toLinearMap := by
+  let _ := adjointComodule (R := R) (H := H)
+  let _ := adjointComodule (R := S) (H := S ⊗[R] H)
+  let _ := Comodule.baseChange (R := R) (H := H)
+    (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+  -- The comparison of Lie algebras is a surjective comodule morphism.
+  rw [adjointWeightSpace_eq_weightSpace, ← cotangentDualBaseChangeHom_toLinearMap]
+  exact DiagonalizableGroup.weightSpace_eq_map_of_surjective πS.toCoalgHom
+    (cotangentDualBaseChangeHom R S H) cotangentDualBaseChangeHom_bijective.surjective α
 
 /-- **Adjoint weight spaces commute with base change.** If `πS : S ⊗[R] H → S[M]` agrees with
 `π : H → R[M]` on `1 ⊗ h`, then the `α`-weight space of the Lie algebra of `Spec (S ⊗[R] H)` is
@@ -85,21 +120,19 @@ theorem adjointWeightSpace_baseChange (π : H →ₐc[R] MonoidAlgebra R M)
       ((adjointWeightSpace π α).baseChange S).map
         (cotangentDualBaseChangeEquiv R S H).toLinearMap := by
   let _ := adjointComodule (R := R) (H := H)
-  let _ := adjointComodule (R := S) (H := S ⊗[R] H)
-  let _ := Comodule.baseChange (R := R) (H := H)
-    (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
-  -- The comparison of Lie algebras is a comodule morphism, so it pulls weight spaces back.
-  let e : Comodule.Hom S (S ⊗[R] H) (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H))
-      (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) :=
-    { toLinearMap := (cotangentDualBaseChangeEquiv R S H).toLinearMap
-      map_coact := map_coact_cotangentDualBaseChangeEquiv }
-  have hcomap := DiagonalizableGroup.weightSpace_eq_comap_of_injective πS.toCoalgHom e
-    (cotangentDualBaseChangeEquiv R S H).injective α
-  rw [DiagonalizableGroup.weightSpace_baseChange (Module.Dual R (Bialgebra.CotangentSpace R H))
-    π.toCoalgHom πS.toCoalgHom hπ α] at hcomap
-  rw [adjointWeightSpace_eq_weightSpace, adjointWeightSpace_eq_weightSpace, hcomap]
-  exact (Submodule.map_comap_eq_of_surjective (cotangentDualBaseChangeEquiv R S H).surjective
-    _).symm
+  rw [adjointWeightSpace_eq_map_weightSpace, adjointWeightSpace_eq_weightSpace,
+    DiagonalizableGroup.weightSpace_baseChange (Module.Dual R (Bialgebra.CotangentSpace R H))
+      π.toCoalgHom πS.toCoalgHom (by simp [hπ, Algebra.ofId_apply]) α]
+
+/-- The multiples `s ⊗ x` of the scalar extension of a vector `x` of weight `α` have weight `α`
+after base change. -/
+theorem cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace {π : H →ₐc[R] MonoidAlgebra R M}
+    {πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M}
+    (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) {α : M}
+    {x : Module.Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α) (s : S) :
+    cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x) ∈ adjointWeightSpace πS α := by
+  rw [adjointWeightSpace_baseChange π πS hπ]
+  exact Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem s hx)
 
 /-- The scalar extension of the adjoint weight space `𝔤_α` is the adjoint weight space of the
 base change, through the comparison of Lie algebras. No flatness is needed, since `𝔤_α` is a
@@ -107,12 +140,10 @@ direct summand of the Lie algebra. -/
 noncomputable def adjointWeightSpaceBaseChangeEquiv (π : H →ₐc[R] MonoidAlgebra R M)
     (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
     (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) (α : M) :
-    S ⊗[R] adjointWeightSpace π α ≃ₗ[S] adjointWeightSpace πS α :=
-  (LinearEquiv.ofBijective ((adjointWeightSpace π α).toBaseChange S) <| by
-    classical
-    exact DirectSum.IsInternal.toBaseChange_bijective _ (isInternal_adjointWeightSpace π) α).trans
-    (((cotangentDualBaseChangeEquiv R S H).submoduleMap _).trans
-      (LinearEquiv.ofEq _ _ (adjointWeightSpace_baseChange π πS hπ α).symm))
+    S ⊗[R] adjointWeightSpace π α ≃ₗ[S] adjointWeightSpace πS α := by
+  classical
+  exact (isInternal_adjointWeightSpace π).summandBaseChangeEquiv
+    (cotangentDualBaseChangeEquiv R S H) (adjointWeightSpace_baseChange π πS hπ α).symm
 
 /-- The equivalence `S ⊗[R] 𝔤_α ≃ₗ[S] 𝔤_{S,α}` is the comparison of Lie algebras. -/
 @[simp]
@@ -124,9 +155,8 @@ theorem coe_adjointWeightSpaceBaseChangeEquiv_tmul (π : H →ₐc[R] MonoidAlge
         Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) =
       cotangentDualBaseChangeEquiv R S H (s ⊗ₜ (x : Module.Dual R
         (Bialgebra.CotangentSpace R H))) := by
-  simp only [adjointWeightSpaceBaseChangeEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.coe_ofEq_apply, LinearEquiv.submoduleMap_apply]
-  rw [LinearEquiv.ofBijective_apply, Submodule.coe_toBaseChange_tmul]
+  simp only [adjointWeightSpaceBaseChangeEquiv,
+    DirectSum.IsInternal.coe_summandBaseChangeEquiv_tmul]
 
 /-- **A free adjoint weight space keeps its rank under base change** to a nontrivial ring. In
 particular the dimension of a root space does not change under extension of the base field. -/
@@ -138,6 +168,44 @@ theorem finrank_adjointWeightSpace_baseChange [Nontrivial S]
   have : Nontrivial R := (algebraMap R S).domain_nontrivial
   rw [← (adjointWeightSpaceBaseChangeEquiv π πS hπ α).finrank_eq, Module.finrank_baseChange]
 
+/-- **Base change creates no nontrivial adjoint weights**: along every map `R → S`, the nontrivial
+adjoint weights after base change are nontrivial adjoint weights before it. Some can disappear if
+`R → S` is not injective; see `Derivation.nontrivialAdjointWeights_baseChange`. -/
+theorem nontrivialAdjointWeights_baseChange_subset (π : H →ₐc[R] MonoidAlgebra R M)
+    (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
+    (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) :
+    nontrivialAdjointWeights πS ⊆ nontrivialAdjointWeights π := fun α hα ↦ by
+  rw [mem_nontrivialAdjointWeights] at hα ⊢
+  refine hα.imp_right fun hne h ↦ hne ?_
+  rw [adjointWeightSpace_baseChange π πS hπ, h, Submodule.baseChange_bot, Submodule.map_bot]
+
+section PreconnectedSpace
+
+variable [PreconnectedSpace (PrimeSpectrum R)] [Nontrivial S]
+
+/-- Over a base `R` with connected spectrum, an adjoint weight space vanishes after base change to
+one nonzero ring exactly when it vanishes. The map `R → S` need not be injective. -/
+theorem _root_.BialgHom.adjointWeightSpace_baseChange_eq_bot_iff_of_preconnectedSpace
+    (π : H →ₐc[R] MonoidAlgebra R M) (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
+    (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) (α : M) :
+    adjointWeightSpace πS α = ⊥ ↔ adjointWeightSpace π α = ⊥ := by
+  have := Module.finitePresentation_of_projective R (adjointWeightSpace π α)
+  rw [← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
+    ← (adjointWeightSpaceBaseChangeEquiv π πS hπ α).toEquiv.subsingleton_congr,
+    Module.subsingleton_tensorProduct_iff_of_preconnectedSpace]
+
+/-- **Over a base with connected spectrum, the nontrivial adjoint weights are invariant under base
+change to every nonzero ring**, for instance along `ℤ → 𝔽_p`. Connectedness cannot be dropped: over
+`k × k` a weight space can be supported on one of the two factors. -/
+theorem _root_.BialgHom.nontrivialAdjointWeights_baseChange_of_preconnectedSpace
+    (π : H →ₐc[R] MonoidAlgebra R M) (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
+    (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) :
+    nontrivialAdjointWeights πS = nontrivialAdjointWeights π := by
+  ext α
+  simp only [mem_nontrivialAdjointWeights, ne_eq,
+    π.adjointWeightSpace_baseChange_eq_bot_iff_of_preconnectedSpace πS hπ α]
+
+end PreconnectedSpace
 
 section FaithfulSMul
 
@@ -168,6 +236,31 @@ theorem nontrivialAdjointWeights_baseChange (π : H →ₐc[R] MonoidAlgebra R M
   simp only [mem_nontrivialAdjointWeights, ne_eq,
     adjointWeightSpace_baseChange_eq_bot_iff π πS hπ α]
 
+/-- **The nontrivial adjoint weights under base change along an injective map and relabelling of
+the characters.** If `πS` is the base change of `π` with its characters relabelled along `e`, then
+`e α` is a nontrivial adjoint weight of `πS` exactly when `α` is one of `π`. The relabelling is
+needed for a diagonalizable subgroup whose characters over `S` are taken to be the group-like
+elements of its coordinate ring, not literally the elements of `M`. -/
+theorem apply_mem_nontrivialAdjointWeights_iff_of_baseChange {N : Type*} [CommGroup N]
+    (π : H →ₐc[R] MonoidAlgebra R M) (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S N) (e : M ≃* N)
+    (hπ : ∀ h, πS (1 ⊗ₜ h) =
+      MonoidAlgebra.domCongr S S e (MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)))
+    {α : M} : e α ∈ nontrivialAdjointWeights πS ↔ α ∈ nontrivialAdjointWeights π := by
+  let π' := (MonoidAlgebra.domCongrBialgEquiv S S e.symm).toBialgHom.comp πS
+  -- Relabelling the characters along `e` and back is the identity.
+  have he (y : MonoidAlgebra S M) :
+      MonoidAlgebra.domCongrBialgEquiv S S e.symm (MonoidAlgebra.domCongr S S e y) = y := by
+    rw [← BialgEquiv.coe_toBialgHom, ← BialgHom.coe_toAlgHom,
+      MonoidAlgebra.domCongrBialgEquiv_toAlgHom, AlgEquiv.coe_toAlgHom]
+    rw [← MonoidAlgebra.domCongr_symm, AlgEquiv.symm_apply_apply]
+  have hπ' (h : H) : π' (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h) := by
+    simp only [π', BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, hπ, he]
+  -- Transport weights as in `AbsoluteRootData/Comparison.lean`,
+  -- `nontrivialAdjointWeights_taggedTorusRestriction`.
+  rw [← nontrivialAdjointWeights_baseChange π π' hπ']
+  simpa only [MulEquiv.symm_apply_apply] using
+    (e.symm.mem_nontrivialAdjointWeights_domCongr_iff πS (e α)).symm
+
 end FaithfulSMul
 
 end Derivation
@@ -179,10 +272,7 @@ universe u
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
 variable (S : Type u) [CommRing S] [Algebra R S]
 
-variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
-  [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
+variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 /-- **The root spaces of a chosen split maximal torus commute with base change**: each weight space
 of the base-changed torus on the Lie algebra of the base-changed group is the image of the base
@@ -194,6 +284,17 @@ theorem adjointWeightSpace_baseChange (T : SplitMaximalTorus R H r)
         (Derivation.cotangentDualBaseChangeEquiv R S H).toLinearMap :=
   Derivation.adjointWeightSpace_baseChange _ _ (baseChange_coordinateMap_hom_one_tmul S T) α
 
+/-- The multiples `s ⊗ x` of the scalar extension of a vector `x` of weight `α` have weight `α` for
+the base-changed torus. -/
+theorem cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace (T : SplitMaximalTorus R H r)
+    {α : SplitTorus.characterGroup (ULift.{u} (Fin r))}
+    {x : Module.Dual R (Bialgebra.CotangentSpace R H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom α) (s : S) :
+    Derivation.cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x) ∈
+      Derivation.adjointWeightSpace (T.baseChange S).coordinateMap.hom α :=
+  Derivation.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace
+    (baseChange_coordinateMap_hom_one_tmul S T) hx s
+
 /-- **The roots of a chosen split maximal torus are invariant under base change along an injective
 scalar map**, in particular under every faithfully flat base change, every field extension and the
 map from `ℤ` to a ring of characteristic zero. -/
@@ -202,6 +303,15 @@ theorem nontrivialAdjointWeights_baseChange [FaithfulSMul R S]
     Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom =
       Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
   Derivation.nontrivialAdjointWeights_baseChange _ _ (baseChange_coordinateMap_hom_one_tmul S T)
+
+/-- **Over a base with connected spectrum, the roots of a chosen split maximal torus are invariant
+under base change to every nonzero ring**, for instance along `ℤ → 𝔽_p`. -/
+theorem nontrivialAdjointWeights_baseChange_of_preconnectedSpace
+    [PreconnectedSpace (PrimeSpectrum R)] [Nontrivial S] (T : SplitMaximalTorus R H r) :
+    Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom =
+      Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
+  BialgHom.nontrivialAdjointWeights_baseChange_of_preconnectedSpace _ _
+    (baseChange_coordinateMap_hom_one_tmul S T)
 
 /-- **The dimension of a free root space of a chosen split maximal torus is unchanged by base
 change** to a nontrivial ring, in particular by every field extension. -/

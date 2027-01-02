@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Topology.JacobsonSpace
+public import Mathlib.Topology.KrullDimension
 public import TauCeti.Topology.Closure
 
 /-!
@@ -19,7 +20,8 @@ closed-point lifting along morphisms locally of finite type into Jacobson scheme
 A locally closed subset of a Jacobson space with only finitely many closed points is finite, since
 it lies in the closure of its closed points. For a scheme locally of finite type over a field,
 this reduces the finiteness of a closed subset, such as a fibre of a morphism, to counting its
-closed points.
+closed points. In particular, a finite locally closed subset is closed
+(`IsLocallyClosed.isClosed_of_finite`).
 
 Since the closed points of a Jacobson space are dense, the image of the closed points under a
 continuous map has the same closure as the whole image: `Continuous.closure_image_closedPoints`,
@@ -30,6 +32,16 @@ A locally closed subset of a Jacobson space lies in an open set as soon as its c
 sheaves that hold on open sets, such as the vanishing of a germ, propagate from the closed points.
 In particular, the closed points in each open of a Jacobson space determine inclusion and equality
 of opens.
+
+A dense set of closed points in a space of positive Krull dimension is infinite
+(`Dense.infinite_of_subset_closedPoints`), since a finite set of closed points is closed and
+discrete. This is how the density of the rational points of a scheme shows that there are infinitely
+many of them.
+
+A space is Jacobson as soon as each of its points lies in a closed subspace which is Jacobson
+(`JacobsonSpace.of_forall_exists_isClosed`). In particular a space is Jacobson if its connected
+components are (`jacobsonSpace_iff_forall_connectedComponent`). The components need not be open, so
+this is not a case of locality for open covers.
 -/
 
 public section
@@ -56,16 +68,39 @@ theorem closure_image_closedPoints (hf : Continuous f) :
 
 end Continuous
 
+/-- A finite set of closed points is closed. -/
+theorem Set.Finite.isClosed_of_subset_closedPoints {X : Type*} [TopologicalSpace X] {S : Set X}
+    (h : S.Finite) (hS : S ⊆ closedPoints X) : IsClosed S := by
+  rw [← S.biUnion_of_singleton]
+  exact h.isClosed_biUnion fun _ hx ↦ hS hx
+
+/-- **A dense set of closed points in a space of positive Krull dimension is infinite.** -/
+theorem Dense.infinite_of_subset_closedPoints {X : Type*} [TopologicalSpace X] {S : Set X}
+    (hd : Dense S) (hS : S ⊆ closedPoints X) (hdim : 0 < topologicalKrullDim X) : S.Infinite := by
+  intro hfin
+  -- A finite set of closed points is closed and discrete, and `S` is dense, so `X` is discrete.
+  have huniv : S = Set.univ :=
+    (hfin.isClosed_of_subset_closedPoints hS).closure_eq.symm.trans hd.closure_eq
+  have hdisc := hfin.isDiscrete_of_subset_closedPoints hS
+  rw [huniv, isDiscrete_univ_iff] at hdisc
+  exact hdim.not_ge (topologicalKrullDim_zero_of_discreteTopology X)
+
 /-- **A locally closed subset of a Jacobson space with finitely many closed points is finite**: it
 lies in the closure of its closed points, and a finite set of closed points is closed. -/
 theorem IsLocallyClosed.finite_of_finite_inter_closedPoints {X : Type*} [TopologicalSpace X]
     [JacobsonSpace X] {Z : Set X} (hZ : IsLocallyClosed Z) (h : (Z ∩ closedPoints X).Finite) :
     Z.Finite := by
-  have hc : IsClosed (Z ∩ closedPoints X) := by
-    rw [← (Z ∩ closedPoints X).biUnion_of_singleton]
-    exact h.isClosed_biUnion fun _ hx ↦ hx.2
   refine h.subset (subset_closure.trans ?_)
-  rw [← JacobsonSpace.closure_inter_closedPoints_eq_closure hZ, hc.closure_eq]
+  rw [← JacobsonSpace.closure_inter_closedPoints_eq_closure hZ,
+    (h.isClosed_of_subset_closedPoints Set.inter_subset_right).closure_eq]
+
+/-- **A finite locally closed subset of a Jacobson space is closed.** -/
+theorem IsLocallyClosed.isClosed_of_finite {X : Type*} [TopologicalSpace X] [JacobsonSpace X]
+    {Z : Set X} (hZ : IsLocallyClosed Z) (h : Z.Finite) : IsClosed Z := by
+  refine isClosed_of_closure_subset ?_
+  rw [← JacobsonSpace.closure_inter_closedPoints_eq_closure hZ,
+    ((h.inter_of_left _).isClosed_of_subset_closedPoints Set.inter_subset_right).closure_eq]
+  exact Set.inter_subset_left
 
 /-- **A locally closed subset of a Jacobson space lies in an open set if its closed points do.** -/
 theorem IsLocallyClosed.subset_iff_inter_closedPoints_subset {X : Type*} [TopologicalSpace X]
@@ -91,3 +126,22 @@ theorem TopologicalSpace.Opens.ext_of_forall_closedPoints {X : Type*} [Topologic
   le_antisymm
     (le_of_forall_closedPoints fun x hx ↦ (h x hx).mp)
     (le_of_forall_closedPoints fun x hx ↦ (h x hx).mpr)
+
+/-- **A space covered by closed Jacobson subspaces is Jacobson.** The closed subspaces may be
+infinite in number and need not be open. -/
+theorem JacobsonSpace.of_forall_exists_isClosed {X : Type*} [TopologicalSpace X]
+    (h : ∀ x : X, ∃ C : Set X, IsClosed C ∧ x ∈ C ∧ JacobsonSpace C) : JacobsonSpace X := by
+  refine jacobsonSpace_iff_locallyClosed.mpr fun Z ⟨x, hx⟩ hZ ↦ ?_
+  obtain ⟨C, hC, hxC, _⟩ := h x
+  -- a closed point of `C` in the trace of `Z` is closed in the whole space
+  obtain ⟨y, hyZ, hy⟩ := nonempty_inter_closedPoints (Z := ((↑) : C → X) ⁻¹' Z) ⟨⟨x, hxC⟩, hx⟩
+    (hZ.preimage continuous_subtypeVal)
+  refine ⟨y, hyZ, mem_closedPoints_iff.mpr ?_⟩
+  simpa using hC.isClosedEmbedding_subtypeVal.isClosedMap _ (mem_closedPoints_iff.mp hy)
+
+/-- **A space is Jacobson if and only if all its connected components are.** -/
+theorem jacobsonSpace_iff_forall_connectedComponent {X : Type*} [TopologicalSpace X] :
+    JacobsonSpace X ↔ ∀ x : X, JacobsonSpace (connectedComponent x) :=
+  ⟨fun _ _ ↦ .of_isClosedEmbedding isClosed_connectedComponent.isClosedEmbedding_subtypeVal,
+    fun h ↦ .of_forall_exists_isClosed fun x ↦
+      ⟨_, isClosed_connectedComponent, mem_connectedComponent, h x⟩⟩

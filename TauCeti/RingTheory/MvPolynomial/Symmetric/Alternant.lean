@@ -8,11 +8,15 @@ module
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 public import TauCeti.LinearAlgebra.Determinant.Basic
+public import TauCeti.RingTheory.MvPolynomial.Rescale
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Fin.SplitAt
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.GroupTheory.Perm.FiberSubgroup
+import TauCeti.LinearAlgebra.Matrix.CornerMinor
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
 /-!
@@ -57,6 +61,8 @@ sign appears: that is the dual Pieri rule.
 * `TauCeti.eval_alternant`: the value of `a_α` at `x` is `det (x_i ^ α_j)`.
 * `TauCeti.alternant_eq_sum`: the Leibniz expansion of the alternant as a signed sum of monomials,
   and `TauCeti.coeff_alternant` with `TauCeti.coeff_alternant_of_injective` its coefficients.
+* `TauCeti.sum_X_pow_mul_hasseDeriv_single_alternant`: the operator `∑ⱼ xⱼᵏ ∂ⱼ^(k)` of Hasse
+  derivatives multiplies `a_β` by `∑ⱼ (βⱼ choose k)`.
 * `TauCeti.alternant_ne_zero_of_injective`: an alternant of pairwise distinct exponents is
   nonzero.
 * `TauCeti.det_X_pow_ne_zero`: the determinant of powers of variables is nonzero when the
@@ -72,6 +78,12 @@ sign appears: that is the dual Pieri rule.
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
 * `TauCeti.aeval_snoc_zero_alternant_fin_val`: setting the last of `n + 1` variables to `0` turns
   the alternant of `0, 1, …, n` into `(-1) ^ n ∏ i, X i` times the alternant of `0, 1, …, n - 1`.
+* `TauCeti.aeval_snoc_zero_alternant_add_rev`: restricting a staircase-shifted alternant
+  removes the last exponent and contributes a product of variables if that exponent is zero,
+  and gives zero otherwise.
+* `TauCeti.rescale_last_alternant_rev_fin_val`: rescaling the last of `n + 1` variables by `t` turns
+  the alternant of `n, …, 1, 0` into the one of `n - 1, …, 1, 0` in the first `n` variables times
+  `∏_{i < n} (X_i - t X_n)`.
 * `TauCeti.rename_equiv_alternant` and `TauCeti.alternant_card_lt_eq_prod`: renaming along a
   bijection of alphabets, and the Vandermonde product for an arbitrary injective order `l`: the
   alternant of the exponents `#{b | l b < l a}` is `∏ (X a - X b)` over the pairs `l b < l a`.
@@ -152,6 +164,28 @@ of the alphabet, of the monomials `∏ᵢ X_{τ i} ^ α_i`. -/
 theorem alternant_eq_sum (α : σ → ℕ) :
     alternant σ R α = ∑ τ : Perm σ, Perm.sign τ • ∏ i, (X (τ i) : MvPolynomial σ R) ^ α i := by
   simp only [alternant_def, Matrix.det_apply, Matrix.of_apply]
+
+/-- The operator `∑ⱼ xⱼᵏ ∂ⱼ^(k)`, where `∂ⱼ^(k)` is the `k`-th Hasse derivative in `xⱼ`, multiplies
+the alternant `a_β` by `∑ⱼ (βⱼ choose k)`. It multiplies each monomial `xᵃ` by `∑ⱼ (aⱼ choose k)`,
+which does not change when the exponents are permuted. -/
+theorem sum_X_pow_mul_hasseDeriv_single_alternant (k : ℕ) (β : σ → ℕ) :
+    ∑ j, X j ^ k * hasseDeriv (Finsupp.single j k) (alternant σ R β) =
+      (∑ j, (β j).choose k) • alternant σ R β := by
+  have hm (τ : Perm σ) : ∏ i, (X (τ i) : MvPolynomial σ R) ^ β i =
+      monomial (Finsupp.equivFunOnFinite.symm (β ∘ τ.symm)) 1 := by
+    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
+      ← Equiv.prod_comp τ (fun j ↦ X j ^ _)]
+    simp
+  have hc (τ : Perm σ) : ∑ j, (β (τ.symm j)).choose k = ∑ j, (β j).choose k :=
+    Equiv.sum_comp τ.symm fun j ↦ (β j).choose k
+  simp only [alternant_eq_sum, hm, map_sum, mul_sum, smul_sum, Units.smul_def,
+    LinearMap.map_smul_of_tower, mul_smul_comm]
+  rw [sum_comm]
+  refine sum_congr rfl fun τ _ ↦ ?_
+  simp only [X_pow_mul_hasseDeriv_single_monomial, Finsupp.equivFunOnFinite_symm_apply_apply,
+    Function.comp_apply]
+  rw [← hc τ, sum_smul]
+  exact sum_congr rfl fun _ _ ↦ smul_comm _ _ _
 
 /-- The coefficient of the monomial `x^d` in the alternant `a_α` is the signed count of the
 permutations `τ` that carry `d` to `α`, in the sense that `d (τ i) = α i` for every `i`. -/
@@ -279,6 +313,28 @@ theorem aeval_snoc_zero_alternant_fin_val (n : ℕ) :
   simp only [alternant_fin_val_eq_vandermonde, map_prod, map_sub, aeval_X]
   rw [prod_prod_Ioi_snoc fun a b => b - a]
   simp [prod_neg, mul_comm]
+
+/-- Restricting the alternant with exponents `a + δ` to the first `N` variables.
+The surviving staircase exceeds the smaller staircase by one in each position. -/
+theorem aeval_snoc_zero_alternant_add_rev {R : Type*} [CommRing R] {N : ℕ}
+    (a : Fin (N + 1) → ℕ) :
+    aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0)
+        (alternant (Fin (N + 1)) R fun i ↦ a i + i.rev.val) =
+      (0 : MvPolynomial (Fin N) R) ^ a (Fin.last N) * ((∏ i, X i) *
+        alternant (Fin N) R fun i ↦ a i.castSucc + i.rev.val) := by
+  rw [← aeval_map_algebraMap (MvPolynomial (Fin N) R), map_alternant, aeval_eq_eval,
+    eval_alternant, Matrix.det_eq_mul_det_submatrix_castSucc_of_row]
+  · simp only [Matrix.of_apply, Fin.snoc_last, Fin.rev_last, Fin.val_zero, add_zero]
+    congr 1
+    rw [← pow_one (∏ i : Fin N, (X i : MvPolynomial (Fin N) R)), ← alternant_add_const,
+      alternant_def]
+    exact congrArg Matrix.det (Matrix.ext fun i j ↦ by
+      simp only [Matrix.submatrix_apply, Matrix.of_apply, Fin.snoc_castSucc, Fin.rev_castSucc,
+        Fin.val_succ, add_assoc])
+  · intro j hj
+    obtain ⟨i, rfl⟩ := Fin.eq_castSucc_of_ne_last hj
+    simp only [Matrix.of_apply, Fin.snoc_last, Fin.rev_castSucc, Fin.val_succ, ← add_assoc,
+      pow_succ, mul_zero]
 
 /-- Renaming the variables along a bijection `e` of alphabets turns the alternant of `α` into
 the alternant of `α ∘ e.symm`. -/
@@ -462,6 +518,18 @@ theorem alternant_rev_fin_val_eq_vandermonde (n : ℕ) :
     exact ⟨(x.2.rev, x.1.rev), by simpa using hx, by simp⟩
   · intro x _
     rfl
+
+/-- **Rescaling the last variable of the Vandermonde alternant**: rescaling the last of `n + 1`
+variables by `t` turns the alternant of the descending staircase `n, …, 1, 0` into the alternant of
+`n - 1, …, 1, 0` in the first `n` variables times `∏_{i < n} (X_i - t X_n)`. -/
+theorem rescale_last_alternant_rev_fin_val (t : R) (n : ℕ) :
+    rescale (fun k ↦ if k = Fin.last n then t else 1)
+        (alternant (Fin (n + 1)) R fun i ↦ (Fin.rev i).val) =
+      rename Fin.castSucc (alternant (Fin n) R fun i ↦ (Fin.rev i).val) *
+        ∏ i : Fin n, (X i.castSucc - C t * X (Fin.last n)) := by
+  simp only [alternant_rev_fin_val_eq_vandermonde, Fin.prod_univ_castSucc, Fin.prod_Ioi_castSucc,
+    ← Fin.top_eq_last, Ioi_top, prod_empty]
+  simp [Fin.top_eq_last, prod_mul_distrib, mul_comm]
 
 /-- **An alternant at a geometric progression.** Evaluating `a_α` at `1, q, …, q ^ (n - 1)`, in any
 `R`-algebra, gives the determinant `det ((q ^ α_j) ^ i)`, the transposed Vandermonde determinant of

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTwo.Transversal
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 import all TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTwo.Order.Graph
 import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask
 
@@ -64,16 +65,9 @@ namespace Fi22
 /-- The permutation model of `Fi₂₂` consists of even permutations: both generators have order
 `13`. -/
 theorem le_alternatingGroup : Fi22 ≤ alternatingGroup (Fin 3510) := by
-  rw [Fi22_def, Subgroup.closure_le]
-  intro g hg
-  have h13 : g ^ 13 = 1 := by
-    obtain rfl | rfl := hg
-    · rw [← orderOf_a, pow_orderOf_eq_one]
-    · rw [← orderOf_b, pow_orderOf_eq_one]
-  -- The sign of `g` is its own thirteenth power.
-  have h := Int.units_pow_eq_pow_mod_two (Equiv.Perm.sign g) 13
-  rw [← map_pow, h13, map_one] at h
-  simpa using h.symm
+  rw [Fi22_def, Subgroup.closure_le, Set.pair_subset_iff]
+  exact ⟨Equiv.Perm.mem_alternatingGroup_of_odd_orderOf (by rw [orderOf_a]; decide),
+    Equiv.Perm.mem_alternatingGroup_of_odd_orderOf (by rw [orderOf_b]; decide)⟩
 
 /-! ### An odd permutation that preserves the graph -/
 

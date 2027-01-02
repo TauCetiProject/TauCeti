@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Filtered.Final
+public import Mathlib.GroupTheory.Index
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
@@ -36,11 +37,21 @@ indexed by the opposite of the inclusion order. This file sets up that index.
   `TauCeti.CompactOpenAddSubgroup G`.
 * `TauCeti.CompactOpenSubgroup.mapOpenSubgroup`: an open subgroup of a compact open subgroup, as a
   compact open subgroup of the ambient group.
+* `TauCeti.CompactOpenSubgroup.comap`: the preimage of a compact open subgroup under a proper
+  homomorphism.
+* `TauCeti.CompactOpenSubgroup.infTrace`: the trace on `H ⊓ N` of a compact open subgroup of `N`,
+  for `H ⊓ N` closed in `N`.
 * `ContinuousMulEquiv.compactOpenSubgroupOrderIso`: transport of compact open subgroups along an
   isomorphism of topological groups.
 
 ## Main results
 
+* `TauCeti.CompactOpenSubgroup.finite_quotient_subgroupOf`: the index of one compact open subgroup
+  in another is finite.
+* `TauCeti.CompactOpenSubgroup.relIndex_infTrace`: the relative index of two traces on `H ⊓ N`,
+  computed in `N`.
+* `ContinuousMonoidHom.exists_compactOpenSubgroup_eq_map_ker`: a compact kernel of a homomorphism
+  from an open subgroup to a discrete group is a compact open subgroup of the ambient group.
 * `TauCeti.CompactOpenSubgroup.nhds_one_hasBasis`: in a locally profinite group the compact open
   subgroups form a basis of neighbourhoods of the identity.
 * `TauCeti.CompactOpenSubgroup.initial_functor_iff`: a monotone codirected family of compact
@@ -110,6 +121,11 @@ equal. -/]
 theorem ext {U V : CompactOpenSubgroup G} (h : ∀ x, x ∈ U ↔ x ∈ V) : U = V :=
   SetLike.ext h
 
+/-- The trivial group has at most one compact open subgroup. -/
+@[to_additive /-- The trivial additive group has at most one compact open additive subgroup. -/]
+instance [Subsingleton G] : Subsingleton (CompactOpenSubgroup G) :=
+  ⟨fun U V ↦ ext fun x ↦ by simp [Subsingleton.elim x 1, one_mem]⟩
+
 variable (U V : CompactOpenSubgroup G)
 
 @[to_additive (attr := simp)]
@@ -168,6 +184,94 @@ protected theorem isClosed [SeparatelyContinuousMul G] : IsClosed (U : Set G) :=
 @[to_additive /-- A compact open additive subgroup is a compact space. -/]
 instance compactSpace_toSubgroup : CompactSpace U.toSubgroup :=
   isCompact_iff_compactSpace.mp U.isCompact
+
+/-- A compact open subgroup meets every other one in a subgroup of finite index, so the covering
+from one level to a coarser one is finite. No containment is assumed. -/
+@[to_additive /-- A compact open additive subgroup meets every other one in an additive subgroup of
+finite index. No containment is assumed. -/]
+instance finite_quotient_subgroupOf [SeparatelyContinuousMul G] :
+    Finite (U.toSubgroup ⧸ V.toSubgroup.subgroupOf U.toSubgroup) :=
+  have := U.toSubgroup.toSubmonoid.separatelyContinuousMul
+  Subgroup.quotient_finite_of_isOpen _ (Subgroup.subgroupOf_isOpen _ _ V.isOpen)
+
+/-! ### Preimages under proper homomorphisms -/
+
+section Comap
+
+variable {G' : Type*} [Group G'] [TopologicalSpace G']
+
+/-- The preimage of a compact open subgroup under a proper homomorphism, for instance a closed
+embedding, is a compact open subgroup. -/
+@[to_additive /-- The preimage of a compact open additive subgroup under a proper homomorphism, for
+instance a closed embedding, is a compact open additive subgroup. -/]
+def comap (f : G' →* G) (hf : IsProperMap f) : CompactOpenSubgroup G' :=
+  ⟨U.toOpenSubgroup.comap f hf.continuous, hf.isCompact_preimage U.isCompact⟩
+
+@[to_additive (attr := simp)]
+theorem mem_comap {f : G' →* G} {hf : IsProperMap f} {x : G'} :
+    x ∈ U.comap f hf ↔ f x ∈ U :=
+  Iff.rfl
+
+@[to_additive (attr := simp, norm_cast)]
+theorem coe_comap (f : G' →* G) (hf : IsProperMap f) : (U.comap f hf : Set G') = f ⁻¹' U :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem toOpenSubgroup_comap (f : G' →* G) (hf : IsProperMap f) :
+    (U.comap f hf).toOpenSubgroup = U.toOpenSubgroup.comap f hf.continuous :=
+  (rfl)
+
+/-- Taking preimages of compact open subgroups is monotone. -/
+@[to_additive /-- Taking preimages of compact open additive subgroups is monotone. -/]
+theorem comap_mono {U V : CompactOpenSubgroup G} (h : U ≤ V) (f : G' →* G)
+    (hf : IsProperMap f) : U.comap f hf ≤ V.comap f hf :=
+  fun _ hx ↦ h hx
+
+/-- The trace on `H ⊓ N` of a compact open subgroup of `N`, for `H ⊓ N` closed in `N`. This holds
+in particular if `H` is closed. -/
+@[to_additive /-- The trace on `H ⊓ N` of a compact open additive subgroup of `N`, for `H ⊓ N`
+closed in `N`. This holds in particular if `H` is closed. -/]
+def infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N)
+    (hH : IsClosed (H.subgroupOf N : Set N)) :
+    CompactOpenSubgroup (H ⊓ N : Subgroup G) :=
+  have h : IsClosedEmbedding (Subgroup.inclusion (inf_le_right : H ⊓ N ≤ N)) :=
+    .inclusion inf_le_right (by rwa [← Subgroup.inf_subgroupOf_right] at hH)
+  U.comap (Subgroup.inclusion inf_le_right) h.isProperMap
+
+@[to_additive (attr := simp)]
+theorem mem_infTrace {N H : Subgroup G} {U : CompactOpenSubgroup N}
+    {hH : IsClosed (H.subgroupOf N : Set N)} {x : (H ⊓ N : Subgroup G)} :
+    x ∈ U.infTrace hH ↔ Subgroup.inclusion inf_le_right x ∈ U :=
+  Iff.rfl
+
+@[to_additive (attr := simp)]
+theorem toSubgroup_infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N)
+    (hH : IsClosed (H.subgroupOf N : Set N)) :
+    (U.infTrace hH).toSubgroup = U.toSubgroup.comap (Subgroup.inclusion inf_le_right) :=
+  (rfl)
+
+@[to_additive (attr := simp, norm_cast)]
+theorem coe_infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N)
+    (hH : IsClosed (H.subgroupOf N : Set N)) :
+    (U.infTrace hH : Set (H ⊓ N : Subgroup G)) = Subgroup.inclusion inf_le_right ⁻¹' U :=
+  (rfl)
+
+/-- Taking traces of compact open subgroups is monotone. -/
+@[to_additive /-- Taking traces of compact open additive subgroups is monotone. -/]
+theorem infTrace_mono {N H : Subgroup G} {U V : CompactOpenSubgroup N} (h : U ≤ V)
+    (hH : IsClosed (H.subgroupOf N : Set N)) : U.infTrace hH ≤ V.infTrace hH :=
+  fun _ hx ↦ h hx
+
+/-- The relative index of the traces of `U` and `V` on `H ⊓ N`, computed in `N`. -/
+@[to_additive /-- The relative index of the traces of `U` and `V` on `H ⊓ N`, computed in `N`. -/]
+theorem relIndex_infTrace {N H : Subgroup G} (U V : CompactOpenSubgroup N)
+    (hH : IsClosed (H.subgroupOf N : Set N)) :
+    (U.infTrace hH).toSubgroup.relIndex (V.infTrace hH).toSubgroup =
+      U.toSubgroup.relIndex (H.subgroupOf N ⊓ V.toSubgroup) := by
+  rw [toSubgroup_infTrace, toSubgroup_infTrace, Subgroup.relIndex_comap, Subgroup.map_comap_eq,
+    Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
+
+end Comap
 
 /-! ### Common refinements -/
 
@@ -345,6 +449,23 @@ end Initial
 end CompactOpenSubgroup
 
 end TauCeti
+
+/-! ### Kernels of discrete quotients of open subgroups -/
+
+/-- Let `φ : U → Q` be a continuous homomorphism from an open subgroup `U` of `G` to a discrete
+group. If the kernel of `φ` is compact, it is a compact open subgroup of `G`. -/
+@[to_additive /-- Let `φ : U → Q` be a continuous homomorphism from an open additive subgroup `U` of
+`G` to a discrete additive group. If the kernel of `φ` is compact, it is a compact open additive
+subgroup of `G`. -/]
+theorem ContinuousMonoidHom.exists_compactOpenSubgroup_eq_map_ker {G Q : Type*} [Group G]
+    [TopologicalSpace G] [Group Q] [TopologicalSpace Q] [DiscreteTopology Q] {U : OpenSubgroup G}
+    (φ : U.toSubgroup →ₜ* Q) [CompactSpace (φ : U.toSubgroup →* Q).ker] :
+    ∃ K : TauCeti.CompactOpenSubgroup G,
+      K.toSubgroup = (φ : U.toSubgroup →* Q).ker.map U.toSubgroup.subtype :=
+  ⟨⟨⟨(φ : U.toSubgroup →* Q).ker.map U.toSubgroup.subtype,
+      U.isOpen.isOpenMap_subtypeVal _ ((isOpen_discrete {(1 : Q)}).preimage φ.continuous)⟩,
+    (isCompact_iff_compactSpace.2 ‹CompactSpace (φ : U.toSubgroup →* Q).ker›).image
+      continuous_subtypeVal⟩, rfl⟩
 
 /-! ### Transport along isomorphisms and conjugation -/
 

@@ -11,8 +11,10 @@ public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.NegSemidef
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Positive-semidefinite matrix algebra
@@ -31,6 +33,8 @@ Over any partially ordered star ring in which addition is monotone (`AddLeftMono
 diagonal matrix `fromBlocks A 0 0 D` is positive semidefinite exactly when both of its diagonal
 blocks are; hence, in the Loewner order, two block matrices with the same off-diagonal blocks
 compare exactly when their diagonal blocks do. Neither statement needs finite index types.
+Over the same rings, the parallelogram bound `(A - B)ᴴ G (A - B) ≤ 2 (Aᴴ G A + Bᴴ G B)` holds in
+the Loewner order for every positive-semidefinite `G`.
 
 The results apply in particular to positive-definite kernels, represented directly as matrices,
 but do not depend on Tau Ceti's positive-definite-function theory.
@@ -99,6 +103,10 @@ in this way is how the McKay graph with its affine node removed is shown to be o
   when the lower-right diagonal block is zero.
 * `Matrix.PosSemidef.dotProduct_mulVec_le_of_sub`: a positive-semidefinite difference
   orders the two quadratic forms.
+* `Matrix.PosSemidef.dotProduct_mulVec_pos_iff`: the form `star x ⬝ᵥ A *ᵥ x` is positive exactly
+  where `A *ᵥ x ≠ 0`.
+* `Matrix.PosSemidef.neg_two_mul_dotProduct_mulVec_le`: Young's inequality
+  `-2 s t xᵀ A y ≤ s² xᵀ A x + t² yᵀ A y`.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
@@ -108,11 +116,18 @@ in this way is how the McKay graph with its affine node removed is shown to be o
   trivial star, a positive semidefinite matrix with nonzero determinant is positive definite.
 * `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
   matrix makes it positive definite.
+* `Matrix.posSemidef_blockDiagonal'_iff`, `Matrix.posSemidef_blockDiagonal_iff`: a block-diagonal
+  matrix with varying or uniform block sizes is positive semidefinite exactly when each block is.
 * `Matrix.posSemidef_fromBlocks_zero₁₂_zero₂₁_iff`: positivity of a block diagonal matrix.
 * `Matrix.PosSemidef.blockDiagonalPart`, `Matrix.PosDef.blockDiagonalPart`: positivity of the
   block diagonal part for a labelling of the indices.
+* `Matrix.PosSemidef.posDef_blockDiagonalPart`: the block diagonal part of a positive-semidefinite
+  matrix that kills no nonzero vector supported in a block is positive definite.
 * `Matrix.fromBlocks_le_fromBlocks_iff`: the Loewner order between block matrices with equal
   off-diagonal blocks.
+* `Matrix.PosSemidef.conjTranspose_sub_mul_mul_sub_le`: the parallelogram bound
+  `(A - B)ᴴ G (A - B) ≤ 2 (Aᴴ G A + Bᴴ G B)` in the Loewner order.
+* `Matrix.posSemidef_conjTranspose_mul_inv_mul`: `Aᴴ (A Aᴴ)⁻¹ A` is positive semidefinite.
 
 ## References
 
@@ -488,6 +503,23 @@ theorem dotProduct_mulVec_le_of_sub {n R : Type*} [Fintype n] [Ring R] [PartialO
     star x ⬝ᵥ A *ᵥ x ≤ star x ⬝ᵥ B *ᵥ x := by
   simpa only [sub_mulVec, dotProduct_sub, sub_nonneg] using h.dotProduct_mulVec_nonneg x
 
+/-- The form of a positive-semidefinite matrix `A` is positive exactly at the vectors that `A` does
+not annihilate. -/
+theorem dotProduct_mulVec_pos_iff [Fintype ι] {A : Matrix ι ι R} (hA : A.PosSemidef) {x : ι → R} :
+    0 < star x ⬝ᵥ A *ᵥ x ↔ A *ᵥ x ≠ 0 := by
+  rw [(hA.dotProduct_mulVec_nonneg x).lt_iff_ne', ne_eq, hA.dotProduct_mulVec_zero_iff]
+
+/-- **Young's inequality** for the bilinear form of a positive semidefinite matrix over an ordered
+commutative ring with trivial star. -/
+theorem neg_two_mul_dotProduct_mulVec_le {n R : Type*} [Fintype n] [CommRing R] [PartialOrder R]
+    [IsOrderedRing R] [StarRing R] [TrivialStar R] {A : Matrix n n R} (hA : A.PosSemidef)
+    (x y : n → R) (s t : R) :
+    -(2 * s * t * (x ⬝ᵥ A *ᵥ y)) ≤ s ^ 2 * (x ⬝ᵥ A *ᵥ x) + t ^ 2 * (y ⬝ᵥ A *ᵥ y) := by
+  have h := hA.dotProduct_mulVec_nonneg (s • x + t • y)
+  rw [star_trivial, hA.isHermitian.isSymm.add_dotProduct_mulVec_add] at h
+  simp only [mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul] at h
+  linear_combination h
+
 /-- If `A` and `B - A` are positive semidefinite, that is `0 ≤ A ≤ B` in the Loewner order, then
 every null vector of `B` is a null vector of `A`. -/
 theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA : A.PosSemidef)
@@ -579,7 +611,62 @@ theorem fromBlocks_le_fromBlocks_iff {𝕜 : Type*} [RCLike 𝕜] {A A' : Matrix
     simp [sub_eq_add_neg, fromBlocks_neg, fromBlocks_add]
   rw [le_iff, le_iff, le_iff, h, posSemidef_fromBlocks_zero₁₂_zero₂₁_iff]
 
+/-- **A block-diagonal matrix with varying block sizes is positive semidefinite exactly when each
+of its blocks is.** There may be infinitely many blocks, each of any size: positive semidefiniteness
+is checked on the finitely many blocks met by each finite principal submatrix. -/
+@[simp]
+theorem posSemidef_blockDiagonal'_iff {o : Type*} {m : o → Type*} [DecidableEq o]
+    {M : ∀ k, Matrix (m k) (m k) R} :
+    (blockDiagonal' M).PosSemidef ↔ ∀ k, (M k).PosSemidef := by
+  refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
+  · rw [← congrFun (blockDiag'_blockDiagonal' M) k]
+    -- The extracted block is the principal submatrix along Sigma.mk k.
+    exact h.submatrix (Sigma.mk k)
+  refine (posSemidef_iff_submatrix_of_forall_finset (fun s ↦ Finset.sigmaPreimageEmbedding s)
+    (fun s ↦ ⟨s, s.range_sigmaPreimageEmbedding.ge⟩)).2 fun s ↦ ?_
+  rw [submatrix_blockDiagonal'_sigmaPreimageEmbedding]
+  have := IsOrderedAddMonoid.of_addLeftMono (α := R)
+  refine .of_dotProduct_mulVec_nonneg
+    (isHermitian_blockDiagonal'_iff.2 fun k ↦ ((hM k.val).submatrix _).1) fun x ↦ ?_
+  rw [star_dotProduct_blockDiagonal'_mulVec]
+  exact Finset.sum_nonneg fun k _ ↦
+    ((hM k.val).submatrix _).dotProduct_mulVec_nonneg (fun i ↦ x ⟨k, i⟩)
+
+/-- **A block-diagonal matrix is positive semidefinite exactly when each of its blocks is.** -/
+@[simp]
+theorem posSemidef_blockDiagonal_iff {m o : Type*} [DecidableEq o] {M : o → Matrix m m R} :
+    (blockDiagonal M).PosSemidef ↔ ∀ k, (M k).PosSemidef := by
+  rw [← blockDiagonal'_submatrix_eq_blockDiagonal, ← posSemidef_blockDiagonal'_iff]
+  -- The equivalence acts by Prod.toSigma ∘ Prod.swap.
+  exact posSemidef_submatrix_equiv ((Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm)
+
 end BlockDiagonal
+
+section Parallelogram
+
+variable {R m n : Type*} [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R] [Fintype m]
+
+open scoped MatrixOrder in
+/-- **Parallelogram bound for Gram matrices.** For a positive-semidefinite `G` and matrices `A`,
+`B` of the same shape, `(A - B)ᴴ G (A - B) ≤ 2 (Aᴴ G A + Bᴴ G B)` in the Loewner order. -/
+theorem PosSemidef.conjTranspose_sub_mul_mul_sub_le {G : Matrix m m R} (hG : G.PosSemidef)
+    (A B : Matrix m n R) :
+    (A - B)ᴴ * G * (A - B) ≤ (2 : R) • (Aᴴ * G * A + Bᴴ * G * B) := by
+  rw [le_iff]
+  convert hG.conjTranspose_mul_mul_same (A + B) using 1
+  simp only [two_smul, conjTranspose_sub, conjTranspose_add, Matrix.sub_mul, Matrix.mul_sub,
+    Matrix.add_mul, Matrix.mul_add]
+  abel
+
+end Parallelogram
+
+/-- The matrix `Aᴴ (A Aᴴ)⁻¹ A`, the orthogonal projection onto the column space of `Aᴴ` when `A Aᴴ`
+is invertible, is positive semidefinite. No hypothesis on `A` is needed: when `A Aᴴ` is singular
+its inverse is `0`. -/
+theorem posSemidef_conjTranspose_mul_inv_mul {R m n : Type*} [CommRing R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix m n R) :
+    (Aᴴ * (A * Aᴴ)⁻¹ * A).PosSemidef :=
+  (posSemidef_self_mul_conjTranspose A).inv.conjTranspose_mul_mul_same A
 
 end Matrix
 
@@ -781,5 +868,22 @@ theorem PosDef.blockDiagonalPart [Finite n] [IsOrderedCancelAddMonoid R] {A : Ma
   refine Finset.sum_pos' (fun a _ ↦ hA.posSemidef.dotProduct_mulVec_nonneg _)
     ⟨b i, Finset.mem_image_of_mem b (Finset.mem_univ i), hA.dotProduct_mulVec_pos ?_⟩
   exact Function.ne_iff.2 ⟨i, by simpa using hi⟩
+
+/-- The block diagonal part of a positive semidefinite matrix `A` for a labelling `b` of the indices
+is positive definite if `A` kills no nonzero vector supported in a block. -/
+theorem PosSemidef.posDef_blockDiagonalPart {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
+    [StarOrderedRing R] [IsProperStar R] [Fintype n] {A : Matrix n n R} (hA : A.PosSemidef)
+    {b : n → α}
+    (h : ∀ a : α, ∀ x : n → R, x ≠ 0 → (∀ i, b i ≠ a → x i = 0) → A *ᵥ x ≠ 0) :
+    (A.blockDiagonalPart b).PosDef := by
+  have hA' := hA.blockDiagonalPart b
+  refine .of_dotProduct_mulVec_pos hA'.isHermitian fun x hx ↦
+    (hA'.dotProduct_mulVec_nonneg x).lt_of_ne' fun h0 ↦ ?_
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
+  rw [star_dotProduct_blockDiagonalPart_mulVec,
+    Finset.sum_eq_zero_iff_of_nonneg fun a _ ↦ hA.dotProduct_mulVec_nonneg _] at h0
+  -- The restriction of `x` to the block of an index `i` with `x i ≠ 0` is a null vector of `A`.
+  exact h (b i) _ (Function.ne_iff.2 ⟨i, by simpa using hi⟩) (fun j hj ↦ ite_eq_right hj)
+    (hA.dotProduct_mulVec_zero_iff.1 (h0 _ (Finset.mem_image_of_mem b (Finset.mem_univ i))))
 
 end Matrix

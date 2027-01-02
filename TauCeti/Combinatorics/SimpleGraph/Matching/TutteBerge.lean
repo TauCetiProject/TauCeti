@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 
 import Mathlib.Basic.Finite.Sum
 import Mathlib.Data.Fintype.Lattice
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Finite
 import TauCeti.Combinatorics.SimpleGraph.Join
@@ -43,6 +44,8 @@ leaves `G − U`.
 
 ## Main results
 
+* `SimpleGraph.IsVertexCover.numOddComponents_eq_ncard_compl`: if `U` is a vertex cover, then
+  `o(G − U)` is the number of vertices outside `U`.
 * `SimpleGraph.even_card_add_ncard_add_numOddComponents`: `n + |U| + o(G − U)` is even.
 * `SimpleGraph.exists_finset_oddComponents`: the vertex sets of the odd components of `G − U`
   are `o(G − U)` pairwise disjoint finsets of odd size, and an edge leaving one of them ends in
@@ -99,6 +102,23 @@ theorem numOddComponents_empty : G.numOddComponents ∅ = G.oddComponents.ncard 
 theorem numOddComponents_univ : G.numOddComponents univ = 0 := by
   have : IsEmpty ((⊤ : G.Subgraph).deleteVerts univ).verts := by simp
   simp [numOddComponents_def, Set.eq_empty_of_isEmpty]
+
+/-- Deleting the complement of `W` leaves the odd components of the graph induced on `W`. -/
+@[simp]
+theorem numOddComponents_compl (W : Set V) :
+    G.numOddComponents Wᶜ = (G.induce W).oddComponents.ncard := by
+  simp only [numOddComponents_def, Subgraph.deleteVerts, Subgraph.verts_top]
+  rw [← compl_eq_univ_sdiff, compl_compl, induce_eq_coe_induce_top]
+  -- The vertex type of the induced subgraph on W reduces to W itself.
+  rfl
+
+/-- Deleting a vertex cover `U` leaves an edgeless graph, so every remaining vertex is an odd
+component. -/
+theorem IsVertexCover.numOddComponents_eq_ncard_compl {U : Set V} (hU : G.IsVertexCover U) :
+    G.numOddComponents U = Uᶜ.ncard := by
+  rw [← compl_compl U, numOddComponents_compl,
+    induce_eq_bot_iff.mpr (isIndepSet_compl_iff_isVertexCover.mpr hU), ncard_oddComponents_bot,
+    Nat.card_coe_set_eq, compl_compl]
 
 /-- The number of odd components of `G − U` has the parity of `n + |U|`. -/
 theorem even_card_add_ncard_add_numOddComponents [Finite V] (U : Set V) :

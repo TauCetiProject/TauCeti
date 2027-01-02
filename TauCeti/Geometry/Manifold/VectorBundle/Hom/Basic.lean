@@ -19,6 +19,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -39,22 +40,26 @@ parameter sets (`MDifferentiableWithinAt.clm_bundle_comp`).
 
 The file also records that pulling back a fixed continuous bilinear form on the model fibre
 along a trivialization gives a `C^n` field of bilinear forms over its base set
-(`TauCeti.Manifold.contMDiffOn_trivializationAt_pullbackForm`), conversely that a field of
-bilinear forms which is `C^n` at a point reads in the trivialization at that point as a family of
-bilinear forms on the model fibre which is `C^n` there
-(`TauCeti.Manifold.exists_contMDiffAt_apply_eq_apply_symm`). Over the whole base set of an atlas
+(`TauCeti.Manifold.contMDiffOn_trivializationAt_pullbackForm`), conversely that a family of
+bilinear forms on the fibres along a map into the base, which is `C^n` at a point, reads in the
+trivialization at the image of that point as a family of bilinear forms on the model fibre
+which is `C^n` there (`TauCeti.Manifold.exists_contMDiffAt_apply_eq_apply_symm`). Over the
+whole base set of an atlas
 trivialization of a `C^n` vector bundle, a `C^n` field of bilinear forms reads as a `C^n` family of
 bilinear forms on the model fibre (`Bundle.Trivialization.contMDiffOn_compl₁₂_symmₗ`). Fibrewise
 inversion preserves smoothness of a hom-bundle section at every point where the section is
 invertible (`ContMDiffWithinAt.clm_bundle_inverse` and its variants). The latter is the bundle
 form of the smoothness of inversion of continuous linear maps between Banach spaces; in
 particular the inverses of a `C^n` family of equivalences are `C^n`
-(`ContMDiff.clm_bundle_equiv_symm`). A constant
+(`ContMDiff.clm_bundle_equiv_symm`, with the versions `ContMDiffAt.clm_bundle_equiv_symm`,
+`ContMDiffOn.clm_bundle_equiv_symm` and `ContMDiffWithinAt.clm_bundle_equiv_symm`). A constant
 bilinear pairing between trivial bundles is a smooth hom-bundle section
 (`TauCeti.contMDiff_const_bundlePairing`). A hom-bundle section whose coordinate expressions are
 constant on the common frame domains is smooth
 (`TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const`); in particular so is a constant linear
-map between trivial bundles (`TauCeti.contMDiff_const_trivialHom`), and a constant linear map
+map between trivial bundles (`TauCeti.contMDiff_const_trivialHom`), the bundle map
+`(x, c) ↦ ∑ j, c j • t j x` from a trivial bundle defined by finitely many `C^n` sections `t j`
+(`TauCeti.contMDiff_hom_sum_smulRight`), and a constant linear map
 between the model fibres of two vector bundle cores over `M` with the same chart domains and
 preferred charts which intertwines their coordinate changes
 (`VectorBundleCore.contMDiff_hom_const_of_coordChange`). A fibrewise map whose
@@ -230,20 +235,24 @@ theorem contMDiffOn_trivializationAt_pullbackForm [ContMDiffVectorBundle n F E I
   ext v w
   simp [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, hb]
 
-/-- Conversely, a field `β` of bilinear forms which is `C^n` at `x`, read in the preferred
-trivialization `e` at `x` as `b ↦ β b (e.symm b ·) (e.symm b ·)`, is a family of bilinear forms on
-the model fibre which is `C^n` at `x`. -/
-theorem exists_contMDiffAt_apply_eq_apply_symm {β : (b : B) → E b →L[ℝ] E b →L[ℝ] ℝ} {x : B}
-    (hβ : ContMDiffAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) b (β b))
-      x) :
-    ∃ φ : B → F →L[ℝ] F →L[ℝ] ℝ, ContMDiffAt IB 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ) n φ x ∧
-      ∀ b ∈ (trivializationAt F E x).baseSet, ∀ u v,
-        φ b u v = β b ((trivializationAt F E x).symm b u) ((trivializationAt F E x).symm b v) := by
-  refine ⟨fun b ↦ ContinuousLinearMap.inCoordinates F E (F →L[ℝ] ℝ)
-    (fun b ↦ E b →L[ℝ] Trivial B ℝ b) x b x b (β b),
-    ((contMDiffAt_hom_bundle _).1 hβ).2, fun b hb u v ↦ ?_⟩
-  rw [inCoordinates_apply_eq₂ (𝕜 := ℝ) (F₃ := ℝ) (E₃ := Trivial B ℝ) hb hb (Set.mem_univ _)]
+/-- Conversely, a family `β m` of bilinear forms on the fibres `E (b m)` along a map `b : M → B`,
+which is `C^n` at `x` as a map into the bundle of bilinear forms, read in the preferred
+trivialization `e` at `b x` as `m ↦ β m (e.symm (b m) ·) (e.symm (b m) ·)`, is a family of bilinear
+forms on the model fibre which is `C^n` at `x`. For `b = id` this reads a field of bilinear forms
+over the base. -/
+theorem exists_contMDiffAt_apply_eq_apply_symm {EM : Type*} [NormedAddCommGroup EM]
+    [NormedSpace ℝ EM] {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] {b : M → B}
+    {β : ∀ m, E (b m) →L[ℝ] E (b m) →L[ℝ] ℝ} {x : M}
+    (hβ : ContMDiffAt IM (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun m ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) (b m)
+        (β m)) x) :
+    ∃ φ : M → F →L[ℝ] F →L[ℝ] ℝ, ContMDiffAt IM 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ) n φ x ∧
+      ∀ m, b m ∈ (trivializationAt F E (b x)).baseSet → ∀ u v,
+        φ m u v = β m ((trivializationAt F E (b x)).symm (b m) u)
+          ((trivializationAt F E (b x)).symm (b m) v) := by
+  refine ⟨_, ((contMDiffAt_hom_bundle _).1 hβ).2, fun m hm u v ↦ ?_⟩
+  rw [inCoordinates_apply_eq₂ (𝕜 := ℝ) (F₃ := ℝ) (E₃ := Trivial B ℝ) hm hm (Set.mem_univ _)]
   simp only [Trivial.fiberBundle_trivializationAt', Trivial.linearMapAt_trivialization,
     LinearMap.id_coe, id_eq]
 
@@ -530,6 +539,18 @@ theorem clmApply_zero (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x �
   ext x
   simp
 
+@[simp]
+theorem clmApply_const_smul (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) (c : 𝕜)
+    (s : Cₛ^n⟮I; F₁, V₁⟯) :
+    φ.clmApply (c • s) = c • φ.clmApply s := by
+  ext x
+  simp
+
+/-- A bundle map that is injective on the fibres is injective on sections. -/
+theorem clmApply_injective (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯)
+    (hφ : ∀ x, Function.Injective (φ x)) : Function.Injective φ.clmApply :=
+  fun _ _ h ↦ ext fun x ↦ hφ x congr($h x)
+
 /-- The identity bundle map fixes every section. -/
 @[simp]
 theorem clmId_clmApply [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)]
@@ -621,6 +642,33 @@ end Neg
 
 section Inverse
 
+/-- For linear maps between fibres over two possibly different base maps, taking inverses
+preserves `C^n` regularity in bundle coordinates at a point of invertibility. -/
+theorem ContMDiffWithinAt.inCoordinates_clm_inverse
+    {𝕜 B₁ B₂ F₁ F₂ M EM HM : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [TopologicalSpace HM]
+    {IM : ModelWithCorners 𝕜 EM HM} [TopologicalSpace M] [ChartedSpace HM M]
+    [TopologicalSpace B₁] [TopologicalSpace B₂] {E₁ : B₁ → Type*} {E₂ : B₂ → Type*}
+    [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [CompleteSpace F₁]
+    [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+    [∀ x, AddCommMonoid (E₁ x)] [∀ x, Module 𝕜 (E₁ x)] [∀ x, TopologicalSpace (E₁ x)]
+    [∀ x, AddCommMonoid (E₂ x)] [∀ x, Module 𝕜 (E₂ x)] [∀ x, TopologicalSpace (E₂ x)]
+    [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁]
+    [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂] [VectorBundle 𝕜 F₂ E₂]
+    {n : ℕ∞ω} {b₁ : M → B₁} {b₂ : M → B₂} {s : Set M} {x : M}
+    {ϕ : ∀ m, E₁ (b₁ m) →L[𝕜] E₂ (b₂ m)}
+    (hϕ : ContMDiffWithinAt IM 𝓘(𝕜, F₁ →L[𝕜] F₂) n (fun m ↦
+      ContinuousLinearMap.inCoordinates F₁ E₁ F₂ E₂ (b₁ x) (b₁ m) (b₂ x) (b₂ m) (ϕ m)) s x)
+    (hx : (ϕ x).IsInvertible) :
+    ContMDiffWithinAt IM 𝓘(𝕜, F₂ →L[𝕜] F₁) n (fun m ↦
+      ContinuousLinearMap.inCoordinates F₂ E₂ F₁ E₁ (b₂ x) (b₂ m) (b₁ x) (b₁ m)
+        (ϕ m).inverse) s x := by
+  have hinv := (ContinuousLinearMap.isInvertible_inCoordinates_iff
+    (mem_baseSet_trivializationAt F₁ E₁ (b₁ x))
+    (mem_baseSet_trivializationAt F₂ E₂ (b₂ x))).2 hx
+  simp only [ContinuousLinearMap.inCoordinates_inverse]
+  exact (hinv.contDiffAt_map_inverse (n := n)).contMDiffAt.comp_contMDiffWithinAt x hϕ
+
 variable {𝕜 B F₁ F₂ M : Type*} {n : WithTop ℕ∞}
   {E₁ : B → Type*} {E₂ : B → Type*} [NontriviallyNormedField 𝕜]
   [∀ x, AddCommGroup (E₁ x)] [∀ x, Module 𝕜 (E₁ x)] [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
@@ -651,21 +699,8 @@ theorem ContMDiffWithinAt.clm_bundle_inverse
       (fun m ↦ TotalSpace.mk' (F₂ →L[𝕜] F₁) (E := fun (x : B) ↦ (E₂ x →L[𝕜] E₁ x)) (b m)
         (ϕ m).inverse) x := by
   simp only [contMDiffWithinAt_hom_bundle] at hϕ ⊢
-  refine ⟨hϕ.1, ?_⟩
-  have h₁ := mem_baseSet_trivializationAt F₁ E₁ (b x)
-  have h₂ := mem_baseSet_trivializationAt F₂ E₂ (b x)
-  -- In coordinates centred at `b x`, the coordinate expression of `ϕ x` is invertible.
-  have hinv : (ContinuousLinearMap.inCoordinates F₁ E₁ F₂ E₂ (b x) (b x) (b x) (b x)
-      (ϕ x)).IsInvertible := by
-    rw [ContinuousLinearMap.inCoordinates_eq h₁ h₂]
-    exact ContinuousLinearMap.isInvertible_equiv.comp
-      (hx.comp ContinuousLinearMap.isInvertible_equiv)
-  -- The inverse in coordinates is the inverse of the coordinate expression, and
-  -- inversion is smooth at an invertible map.
-  have hcomp := (hinv.contDiffAt_map_inverse (n := n)).contMDiffAt.comp_contMDiffWithinAt x hϕ.2
-  exact hcomp.congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun m ↦ ContinuousLinearMap.inCoordinates_inverse (ϕ m))
-    (ContinuousLinearMap.inCoordinates_inverse (ϕ x))
+  exact ⟨hϕ.1, ContMDiffWithinAt.inCoordinates_clm_inverse
+    (b₁ := b) (b₂ := b) (ϕ := ϕ) hϕ.2 hx⟩
 
 /-- Consider linear maps `ϕ m : E₁ (b m) → E₂ (b m)` depending `C^n` on `m`, over a base map
 `b : M → B`, with `ϕ x` invertible. Then the fibrewise inverses `(ϕ m).inverse` depend `C^n` on
@@ -706,14 +741,47 @@ theorem ContMDiff.clm_bundle_inverse
   fun x ↦ (hϕ x).clm_bundle_inverse (hinv x)
 
 /-- Consider continuous linear equivalences `Φ m : E₁ (b m) ≃L[𝕜] E₂ (b m)` depending `C^n` on
+`m`, over a base map `b : M → B`. Then their inverses depend `C^n` on `m`.
+
+We give here a version of this statement within a set at a point. -/
+theorem ContMDiffWithinAt.clm_bundle_equiv_symm {Φ : ∀ m, E₁ (b m) ≃L[𝕜] E₂ (b m)}
+    (hΦ : CMDiffAt[s] n (fun m ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun (x : B) ↦ (E₁ x →L[𝕜] E₂ x))
+      (b m) (Φ m : E₁ (b m) →L[𝕜] E₂ (b m))) x) :
+    CMDiffAt[s] n (fun m ↦ TotalSpace.mk' (F₂ →L[𝕜] F₁) (E := fun (x : B) ↦ (E₂ x →L[𝕜] E₁ x))
+      (b m) ((Φ m).symm : E₂ (b m) →L[𝕜] E₁ (b m))) x := by
+  simpa only [ContinuousLinearMap.inverse_equiv] using
+    hΦ.clm_bundle_inverse ContinuousLinearMap.isInvertible_equiv
+
+/-- Consider continuous linear equivalences `Φ m : E₁ (b m) ≃L[𝕜] E₂ (b m)` depending `C^n` on
+`m`, over a base map `b : M → B`. Then their inverses depend `C^n` on `m`.
+
+We give here a version of this statement at a point. -/
+theorem ContMDiffAt.clm_bundle_equiv_symm {Φ : ∀ m, E₁ (b m) ≃L[𝕜] E₂ (b m)}
+    (hΦ : CMDiffAt n (fun m ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun (x : B) ↦ (E₁ x →L[𝕜] E₂ x))
+      (b m) (Φ m : E₁ (b m) →L[𝕜] E₂ (b m))) x) :
+    CMDiffAt n (fun m ↦ TotalSpace.mk' (F₂ →L[𝕜] F₁) (E := fun (x : B) ↦ (E₂ x →L[𝕜] E₁ x))
+      (b m) ((Φ m).symm : E₂ (b m) →L[𝕜] E₁ (b m))) x :=
+  ContMDiffWithinAt.clm_bundle_equiv_symm hΦ
+
+/-- Consider continuous linear equivalences `Φ m : E₁ (b m) ≃L[𝕜] E₂ (b m)` depending `C^n` on
+`m`, over a base map `b : M → B`. Then their inverses depend `C^n` on `m`.
+
+We give here a version of this statement on a set. -/
+theorem ContMDiffOn.clm_bundle_equiv_symm {Φ : ∀ m, E₁ (b m) ≃L[𝕜] E₂ (b m)}
+    (hΦ : CMDiff[s] n (fun m ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun (x : B) ↦ (E₁ x →L[𝕜] E₂ x))
+      (b m) (Φ m : E₁ (b m) →L[𝕜] E₂ (b m)))) :
+    CMDiff[s] n (fun m ↦ TotalSpace.mk' (F₂ →L[𝕜] F₁) (E := fun (x : B) ↦ (E₂ x →L[𝕜] E₁ x))
+      (b m) ((Φ m).symm : E₂ (b m) →L[𝕜] E₁ (b m))) :=
+  fun x hx ↦ (hΦ x hx).clm_bundle_equiv_symm
+
+/-- Consider continuous linear equivalences `Φ m : E₁ (b m) ≃L[𝕜] E₂ (b m)` depending `C^n` on
 `m`, over a base map `b : M → B`. Then their inverses depend `C^n` on `m`. -/
 theorem ContMDiff.clm_bundle_equiv_symm {Φ : ∀ m, E₁ (b m) ≃L[𝕜] E₂ (b m)}
     (hΦ : CMDiff n (fun m ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun (x : B) ↦ (E₁ x →L[𝕜] E₂ x))
       (b m) (Φ m : E₁ (b m) →L[𝕜] E₂ (b m)))) :
     CMDiff n (fun m ↦ TotalSpace.mk' (F₂ →L[𝕜] F₁) (E := fun (x : B) ↦ (E₂ x →L[𝕜] E₁ x))
-      (b m) ((Φ m).symm : E₂ (b m) →L[𝕜] E₁ (b m))) := by
-  simpa only [ContinuousLinearMap.inverse_equiv] using
-    hΦ.clm_bundle_inverse fun _ ↦ ContinuousLinearMap.isInvertible_equiv
+      (b m) ((Φ m).symm : E₂ (b m) →L[𝕜] E₁ (b m))) :=
+  fun x ↦ (hΦ x).clm_bundle_equiv_symm
 
 end Inverse
 
@@ -1154,6 +1222,31 @@ theorem contMDiff_bundleMap_of_contMDiffOn_symm [∀ x, Zero (E₁ x)] [∀ x, Z
   rw [← hv, Trivialization.apply_mk_symm _ hx.2]
 
 end ConstantCoordinates
+
+/-- **The bundle map defined by finitely many sections.** `C^n` sections `t j` of a vector bundle
+`W` over a complete field `𝕜` define a `C^n` bundle map `(x, c) ↦ ∑ j, c j • t j x` from the trivial
+bundle with fibre `𝕜ᵐ` to `W`. For `𝕜 = ℂ` the bundle map of finitely many holomorphic sections is
+holomorphic. -/
+theorem contMDiff_hom_sum_smulRight {𝕜 Y K N G : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [TopologicalSpace K]
+    {J : ModelWithCorners 𝕜 Y K} [TopologicalSpace N] [ChartedSpace K N] {n : ℕ∞ω}
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {W : N → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+    [∀ x, Module 𝕜 (W x)] [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
+    [∀ x, ContinuousSMul 𝕜 (W x)] [FiberBundle G W] [VectorBundle 𝕜 G W] {m : ℕ}
+    {t : Fin m → ∀ x, W x}
+    (ht : ∀ j, ContMDiff J (J.prod 𝓘(𝕜, G)) n fun x ↦ TotalSpace.mk' G x (t j x)) :
+    ContMDiff J (J.prod 𝓘(𝕜, (Fin m → 𝕜) →L[𝕜] G)) n fun x ↦
+      TotalSpace.mk' ((Fin m → 𝕜) →L[𝕜] G) (E := fun x ↦ Trivial N (Fin m → 𝕜) x →L[𝕜] W x) x
+        (∑ j,
+          (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : Fin m ↦ 𝕜) j).smulRight (t j x)) := by
+  refine ContMDiff.sum_section
+    (V := fun x ↦ Trivial N (Fin m → 𝕜) x →L[𝕜] W x) fun j _ ↦ (contMDiff_hom_bundle_iff _).2 ?_
+  have hj : ContMDiff (J.prod 𝓘(𝕜, Fin m → 𝕜)) 𝓘(𝕜, 𝕜) n
+      fun p : TotalSpace (Fin m → 𝕜) (Trivial N (Fin m → 𝕜)) ↦ p.snd j :=
+    (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : Fin m ↦ 𝕜) j).contMDiff.comp
+      Bundle.Trivial.contMDiff_snd
+  exact ContMDiff.smul_totalSpace hj ((ht j).comp (contMDiff_proj _))
 
 end TauCeti
 

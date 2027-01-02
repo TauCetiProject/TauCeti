@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -16,19 +18,28 @@ import Mathlib.Tactic.Ring
 # Odd double factorials
 
 The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` is the `2n`-th moment of a standard
-Gaussian. This file records five elementary facts about it:
+Gaussian. This file records ten elementary facts about it:
 
+* `Nat.odd_doubleFactorial_two_mul_sub_one`: `(2n - 1)‼` is odd;
 * `Nat.factorial_two_mul_eq_mul_doubleFactorial`: `(2n)! = 2 ^ n n! (2n - 1)‼`;
+* `Nat.factorial_two_mul_add_one_eq_mul_doubleFactorial`: `(2n + 1)! = 2 ^ n n! (2n + 1)‼`;
+* `Nat.doubleFactorial_two_mul_add_sub_one`: `(2(n + m) - 1)‼` is `(2n - 1)‼` times the `m` odd
+  numbers `2n + 1, …, 2(n + m) - 1`;
 * `Nat.choose_two_mul_mul_doubleFactorial_le`: `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)`;
 * `Nat.doubleFactorial_two_mul_sub_one_le_pow`: `(2n - 1)‼ ≤ n ^ n`;
 * `Nat.factorial_le_doubleFactorial_two_mul_sub_one`: `n! ≤ (2n - 1)‼`;
 * `Nat.three_pow_mul_factorial_le_two_pow_mul_doubleFactorial`: `3 ^ n n! ≤ 2 ^ n (2n - 1)‼` for
-  `n ≥ 5`.
+  `n ≥ 5`;
+* `Nat.doubleFactorial_two_mul_sub_one_mul_prod` splits off the largest `m` odd factors of
+  `(2n - 1)‼` for `m ≤ n`;
+* `Nat.choose_mul_doubleFactorial_succ` is the recurrence for the numbers `C(n, 2j) (2j - 1)‼` of
+  involutions of `n` letters with `j` transpositions.
 
-The second compares the binomial expansion of `(x + y) ^ (2m)` with that of
-`(x ^ 2 + y ^ 2) ^ m` when `y` is replaced by a variable with Gaussian even moments; it is the
-inductive step of Khintchine's inequality with Gaussian constants. The third converts those
-constants into the bound `m ^ m`.
+The bound on `C(2m, 2l) (2(m - l) - 1)‼` compares the binomial expansion of `(x + y) ^ (2m)` with
+that of `(x ^ 2 + y ^ 2) ^ m` when `y` is replaced by a variable with Gaussian even moments; it is
+the inductive step of Khintchine's inequality with Gaussian constants. The bound `(2n - 1)‼ ≤ n ^ n`
+converts those constants into the bound `m ^ m`. The splitting of `(2(n + m) - 1)‼` into
+`(2n - 1)‼` and a product of consecutive odd numbers controls ratios of factorials `2`-adically.
 -/
 
 public section
@@ -45,6 +56,20 @@ theorem factorial_two_mul_eq_mul_doubleFactorial (n : ℕ) :
   rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, factorial_eq_mul_doubleFactorial,
     show 2 * n + 1 + 1 = 2 * (n + 1) by ring, doubleFactorial_two_mul,
     show 2 * (n + 1) - 1 = 2 * n + 1 by omega]
+
+/-- The odd double factorial `(2n - 1)‼` is odd. -/
+theorem odd_doubleFactorial_two_mul_sub_one (n : ℕ) : Odd (2 * n - 1)‼ := by
+  induction n with
+  | zero => exact odd_one
+  | succ n ih =>
+    rw [show 2 * (n + 1) - 1 = 2 * n + 1 by omega, doubleFactorial_add_one]
+    exact (odd_two_mul_add_one n).mul ih
+
+/-- `(2n + 1)! = 2 ^ n n! (2n + 1)‼`: the even and odd factors of `(2n + 1)!` separate. -/
+theorem factorial_two_mul_add_one_eq_mul_doubleFactorial (n : ℕ) :
+    (2 * n + 1)! = 2 ^ n * n ! * (2 * n + 1)‼ := by
+  rw [factorial_eq_mul_doubleFactorial, doubleFactorial_two_mul]
+  ring
 
 /-- `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)`. For `l ≤ m`, multiplying out the factorials
 turns this into `2 ^ l l! ≤ (2l)!`; for `m < l` the left side vanishes. -/
@@ -101,7 +126,7 @@ theorem factorial_le_doubleFactorial_two_mul_sub_one (n : ℕ) : n ! ≤ (2 * n 
     rw [show 2 * (n + 1) - 1 = 2 * n + 1 by omega, doubleFactorial_add_one, factorial_succ]
     exact Nat.mul_le_mul (by omega) ih
 
-/-- `3 ^ n n! ≤ 2 ^ n (2n - 1)‼` for `n ≥ 5`: the factor `2n + 1` of `(2n + 1)‼` exceeds
+/-- `3 ^ n n! ≤ 2 ^ n (2n - 1)‼` for `n ≥ 5`: the factor `2n + 1` of `(2n + 1)‼` is at least
 `(3 / 2) (n + 1)` once `n ≥ 1`, and the inequality holds at `n = 5`. It fails at `n = 4`. -/
 theorem three_pow_mul_factorial_le_two_pow_mul_doubleFactorial {n : ℕ} (hn : 5 ≤ n) :
     3 ^ n * n ! ≤ 2 ^ n * (2 * n - 1)‼ := by
@@ -112,5 +137,39 @@ theorem three_pow_mul_factorial_le_two_pow_mul_doubleFactorial {n : ℕ} (hn : 5
     calc 3 ^ (n + 1) * ((n + 1) * n !) = 3 * (n + 1) * (3 ^ n * n !) := by ring
       _ ≤ 2 * (2 * n + 1) * (2 ^ n * (2 * n - 1)‼) := Nat.mul_le_mul (by omega) ih
       _ = 2 ^ (n + 1) * ((2 * n + 1) * (2 * n - 1)‼) := by ring
+
+/-- For `m ≤ n`, split the largest `m` odd factors from `(2n - 1)‼` in descending order. -/
+theorem doubleFactorial_two_mul_sub_one_mul_prod {m n : ℕ} (hmn : m ≤ n) :
+    (2 * (n - m) - 1)‼ * (∏ i ∈ Finset.range m, (2 * n - 2 * i - 1)) = (2 * n - 1)‼ := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have step : (2 * (n - m) - 1)‼ =
+        (2 * n - 2 * m - 1) * (2 * (n - (m + 1)) - 1)‼ := by
+      rw [show 2 * (n - m) - 1 = 2 * (n - (m + 1)) + 1 by omega,
+        Nat.doubleFactorial_add_one, show 2 * (n - (m + 1)) + 1 = 2 * n - 2 * m - 1 by omega]
+    rw [Finset.prod_range_succ, ← ih (by omega), step]
+    ac_rfl
+
+/-- `(2(n + m) - 1)‼` is `(2n - 1)‼` times the next `m` odd numbers `2n + 1, …, 2(n + m) - 1`:
+the ascending form of `Nat.doubleFactorial_two_mul_sub_one_mul_prod`. -/
+theorem doubleFactorial_two_mul_add_sub_one (n m : ℕ) :
+    (2 * (n + m) - 1)‼ = (2 * n - 1)‼ * ∏ k ∈ Finset.range m, (2 * (n + k) + 1) := by
+  rw [← doubleFactorial_two_mul_sub_one_mul_prod (m := m) (n := n + m) (by omega),
+    Nat.add_sub_cancel, ← Finset.prod_range_reflect]
+  exact congrArg _ (Finset.prod_congr rfl fun k hk ↦ by have := Finset.mem_range.1 hk; omega)
+
+/-- The numbers `C(n, 2j) (2j - 1)‼` of involutions of `n` letters with `j` transpositions satisfy
+the recurrence obtained by removing the last letter, together with its partner if it has one. -/
+theorem choose_mul_doubleFactorial_succ (n j : ℕ) :
+    (n + 2).choose (2 * (j + 1)) * (2 * (j + 1) - 1)‼ =
+      (n + 1).choose (2 * (j + 1)) * (2 * (j + 1) - 1)‼ +
+        (n + 1) * (n.choose (2 * j) * (2 * j - 1)‼) := by
+  have h₁ : (n + 1).choose (2 * j + 1) * (2 * j + 1) = (n + 1) * n.choose (2 * j) :=
+    (add_one_mul_choose_eq n (2 * j)).symm
+  have h₂ : (2 * j + 1)‼ = (2 * j + 1) * (2 * j - 1)‼ := doubleFactorial_add_one _
+  rw [show 2 * (j + 1) - 1 = 2 * j + 1 by omega, show 2 * (j + 1) = 2 * j + 1 + 1 by ring,
+    choose_succ_succ' (n + 1), h₂]
+  linear_combination (2 * j - 1)‼ * h₁
 
 end Nat

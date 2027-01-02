@@ -8,8 +8,11 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.PicardGroup
+public import TauCeti.Algebra.Module.Generator
 public import TauCeti.RingTheory.Antistructure
 public import TauCeti.RingTheory.RingInvo
+import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Modules with involution and their invertibility
@@ -37,6 +40,11 @@ and that the second action is a bijection `R → End_R(M)`
 * `TauCeti.ModuleWithInvolution R M`: a module with involution over `R` on the `R`-module `M`.
 * `TauCeti.ModuleWithInvolution.secondAction`: the second action, as a ring homomorphism
   `R →+* Module.End R M`.
+* `TauCeti.ModuleWithInvolution.diagonalAction`: the action `r ↦ (r ⊗ r) • -` of the
+  multiplicative monoid of `R`.
+* `TauCeti.ModuleWithInvolution.norm`: the norm `m ↦ m + J m`.
+* `TauCeti.ModuleWithInvolution.invariants`, `TauCeti.ModuleWithInvolution.Coinvariants`: the
+  elements fixed by `J`, and the quotient of `M` by the elements `m - J m`.
 * `TauCeti.ModuleWithInvolution.IsInvertible`: invertibility.
 * The sign twist `-J`, with the same actions and the negated involution; `-(-J) = J`.
 * `TauCeti.ModuleWithInvolution.Equiv`: `R`-linear equivalences commuting with the involutions.
@@ -48,6 +56,9 @@ and that the second action is a bijection `R → End_R(M)`
   `σ ε = ε⁻¹`. It is `R` with `(r ⊗ s) • x = r x (σ s)` and `J x = ε⁻¹ (σ x)`.
 * `TauCeti.ModuleWithInvolution.trivial`: a module over a commutative ring with the identity
   involution.
+* `TauCeti.ModuleWithInvolution.ofSqEqOne`: if `ε ^ 2 = 1` in a commutative ring `R`, the module
+  with involution `x ↦ ε * x` on `R`, whose coinvariants are `R ⧸ (1 - ε)`
+  (`TauCeti.ModuleWithInvolution.coinvariantsEquivOfSqEqOne`).
 
 ## Main results
 
@@ -57,6 +68,8 @@ and that the second action is a bijection `R → End_R(M)`
   identity involution `R(1)` is `R` with the identity involution and `R(-1)` is its sign twist.
 * `TauCeti.ModuleWithInvolution.isInvertible_trivial`: an invertible module (a line) over a
   commutative ring is invertible with the identity involution.
+* `TauCeti.ModuleWithInvolution.IsInvertible.isGenerator`: an invertible module with involution is
+  a generator of the category of `R`-modules.
 * `TauCeti.ModuleWithInvolution.not_isInvertible_of_subsingleton`: over a nontrivial ring the zero
   module is never invertible.
 * `TauCeti.ModuleWithInvolution.neg_eq_self_of_two_eq_zero`: over a ring in which `2 = 0` the sign
@@ -180,6 +193,74 @@ theorem apply_smul_secondAction (r s : R) (m : M) :
     J (r • J.secondAction s m) = s • J.secondAction r (J m) := by
   rw [apply_smul, apply_secondAction, map_smul]
 
+/-! ### The diagonal action and the norm -/
+
+/-- The diagonal action of one scalar, as an endomorphism of the additive monoid `M`. -/
+private def diagonalMap (r : R) : AddMonoid.End M :=
+  (DistribSMul.toAddMonoidHom M r).comp (J.secondAction r).toAddMonoidHom
+
+@[simp]
+private theorem diagonalMap_apply (r : R) (m : M) :
+    J.diagonalMap r m = r • J.secondAction r m :=
+  rfl
+
+/-- The diagonal action `r ↦ (r ⊗ r) • -` of the multiplicative monoid of `R` on a module with
+involution. It is not additive in `r`: see
+`TauCeti.ModuleWithInvolution.diagonalAction_add_apply`. -/
+def diagonalAction : R →*₀ AddMonoid.End M where
+  toFun := J.diagonalMap
+  map_zero' := by ext; simp
+  map_one' := by ext; simp
+  map_mul' r s := by ext; simp [mul_smul]
+
+theorem diagonalAction_apply (r : R) (m : M) :
+    J.diagonalAction r m = r • J.secondAction r m :=
+  J.diagonalMap_apply r m
+
+/-- The involution commutes with the diagonal action. -/
+@[simp]
+theorem apply_diagonalAction (r : R) (m : M) :
+    J (J.diagonalAction r m) = J.diagonalAction r (J m) := by
+  rw [diagonalAction_apply, apply_smul_secondAction, diagonalAction_apply]
+
+/-- The norm `m ↦ m + J m` of a module with involution. -/
+def norm : M →+ M :=
+  AddMonoidHom.id M + J.toAddMonoidHom
+
+theorem norm_apply (m : M) : J.norm m = m + J m :=
+  (rfl)
+
+@[simp]
+theorem norm_involution (m : M) : J.norm (J m) = J.norm m := by
+  simp [norm_apply, add_comm]
+
+@[simp]
+theorem apply_norm (m : M) : J (J.norm m) = J.norm m := by
+  simp [norm_apply, add_comm]
+
+@[simp]
+theorem norm_diagonalAction (r : R) (m : M) :
+    J.norm (J.diagonalAction r m) = J.diagonalAction r (J.norm m) := by
+  simp [norm_apply]
+
+/-- The diagonal action is quadratic in the scalar, with cross-effect the sum of the actions of
+`r ⊗ s` and `s ⊗ r`. -/
+theorem diagonalAction_add_apply (r s : R) (m : M) :
+    J.diagonalAction (r + s) m =
+      J.diagonalAction r m + J.diagonalAction s m +
+        (r • J.secondAction s m + s • J.secondAction r m) := by
+  simp only [diagonalAction_apply, map_add, LinearMap.add_apply, smul_add, add_smul]
+  abel
+
+/-- The operation `r ⊗ r` preserves symmetric elements. -/
+theorem apply_smul_secondAction_self {m : M} (hm : J m = m) (r : R) :
+    J (r • J.secondAction r m) = r • J.secondAction r m := by
+  rw [apply_smul_secondAction, hm]
+
+/-- A norm `m + J m` is symmetric. -/
+theorem apply_add_apply (m : M) : J (m + J m) = m + J m := by
+  rw [map_add, apply_apply, add_comm]
+
 /-- A module with involution over `R` is *invertible* if it is finitely generated projective and
 the second action is a bijection from `R` onto the `R`-linear endomorphisms of `M`. Composing
 with the involution, the second condition says that the map `R → Hom_R(M₁, M₂)` sending `1`
@@ -197,6 +278,25 @@ theorem isInvertible_iff : J.IsInvertible ↔
 does not embed in `End_R(0) = 0`. -/
 theorem not_isInvertible_of_subsingleton [Nontrivial R] [Subsingleton M] : ¬J.IsInvertible :=
   fun h ↦ zero_ne_one <| h.bijective_secondAction.injective <| Subsingleton.elim _ _
+
+variable {J} in
+/-- **An invertible module with involution is a generator** of the category of `R`-modules: `M` is
+a generator over `End_R(M)`, which the second action identifies with `R`, and `J` exchanges the two
+actions. So `R` is a direct summand of a finite power of `M`. -/
+theorem IsInvertible.isGenerator (hJ : J.IsInvertible) : Module.IsGenerator R M := by
+  have := hJ.finite
+  have := hJ.projective
+  obtain ⟨n, φ, m, hφ⟩ := Module.IsGenerator.exists_sum_eq_one (R := Module.End R M) (M := M)
+  let e : R ≃+* Module.End R M := .ofBijective J.secondAction hJ.bijective_secondAction
+  have he (r : R) : e.symm (J.secondAction r) = r :=
+    e.symm_apply_eq.2 (RingEquiv.ofBijective_apply _ _ r).symm
+  let ψ (i : Fin n) : M →ₗ[R] R :=
+    { toFun x := e.symm (φ i (J x))
+      map_add' _ _ := by simp
+      map_smul' r x := by
+        rw [J.apply_smul, ← Module.End.smul_def, map_smul, smul_eq_mul, map_mul, he,
+          RingHom.id_apply, smul_eq_mul] }
+  exact ⟨n, ψ, fun i ↦ J (m i), by simp [ψ, ← map_sum, hφ]⟩
 
 /-! ### Equivalences -/
 
@@ -378,6 +478,74 @@ theorem Equiv.neg_trans {J : ModuleWithInvolution R M} {K : ModuleWithInvolution
   ext m
   simp only [Equiv.neg_apply, Equiv.trans_apply]
 
+/-! ### Invariants and coinvariants -/
+
+/-- The subgroup of elements fixed by the involution. -/
+def invariants : AddSubgroup M :=
+  J.toAddMonoidHom.eqLocus (AddMonoidHom.id M)
+
+@[simp]
+theorem mem_invariants {m : M} : m ∈ J.invariants ↔ J m = m :=
+  Iff.rfl
+
+@[simp]
+theorem apply_coe_invariants (m : J.invariants) : J (m : M) = m :=
+  J.mem_invariants.1 m.property
+
+theorem range_norm_le_invariants : J.norm.range ≤ J.invariants := by
+  rintro _ ⟨m, rfl⟩
+  simp
+
+@[simp]
+theorem apply_coe_range_norm (m : J.norm.range) : J (m : M) = m :=
+  J.mem_invariants.1 (J.range_norm_le_invariants m.property)
+
+/-- The coinvariants of the involution: the quotient of `M` by the elements `m - J m`. -/
+abbrev Coinvariants : Type _ :=
+  M ⧸ (AddMonoidHom.id M - J.toAddMonoidHom).range
+
+namespace Coinvariants
+
+/-- The projection onto the coinvariants. -/
+def mk : M →+ J.Coinvariants :=
+  QuotientAddGroup.mk' _
+
+theorem mk_surjective : Function.Surjective (mk J) :=
+  QuotientAddGroup.mk'_surjective _
+
+theorem mk_eq_zero_iff {m : M} : mk J m = 0 ↔ ∃ n, n - J n = m :=
+  QuotientAddGroup.eq_zero_iff m
+
+@[simp]
+theorem mk_involution (m : M) : mk J (J m) = mk J m := by
+  rw [eq_comm, ← sub_eq_zero, ← map_sub, mk_eq_zero_iff]
+  exact ⟨m, rfl⟩
+
+variable {J} in
+/-- Additive maps out of the coinvariants agree when they agree on classes of elements. The priority
+is above that of `QuotientAddGroup.addMonoidHom_ext`, so that `ext` gives goals about `mk`. -/
+@[ext 1200]
+theorem hom_ext {A : Type*} [AddMonoid A] {f g : J.Coinvariants →+ A}
+    (h : f.comp (mk J) = g.comp (mk J)) : f = g :=
+  QuotientAddGroup.addMonoidHom_ext _ h
+
+/-- The map out of the coinvariants induced by an additive map which is constant on orbits of the
+involution. -/
+def lift {A : Type*} [AddMonoid A] (f : M →+ A) (hf : ∀ m, f (J m) = f m) :
+    J.Coinvariants →+ A :=
+  QuotientAddGroup.lift _ f <| by
+    rintro _ ⟨m, rfl⟩
+    have h : f (m - J m) = f (J m - J m) := by
+      rw [sub_eq_add_neg, map_add, ← hf m, ← map_add, ← sub_eq_add_neg]
+    simpa using h
+
+@[simp]
+theorem lift_mk {A : Type*} [AddMonoid A] (f : M →+ A)
+    (hf : ∀ m, f (J m) = f m) (m : M) : lift J f hf (mk J m) = f m :=
+  (rfl)
+
+end Coinvariants
+
 /-- Over a ring in which `2 = 0`, such as an `𝔽₂`-algebra, the sign twist of a module with
 involution is itself. -/
 theorem neg_eq_self_of_two_eq_zero (h : (2 : R) = 0) : -J = J := by
@@ -500,5 +668,76 @@ theorem toModuleWithInvolution_ofRingInvo_id :
 end CommRing
 
 end Antistructure
+
+namespace ModuleWithInvolution
+
+variable {R : Type*} [CommRing R] {ε : R} (hε : ε ^ 2 = 1)
+
+/-- If `ε ^ 2 = 1`, multiplication by `ε` is an involution of `R`, as a module over itself: the
+module with involution `R(ε)` of the antistructure on `R` with the identity conjugation and the
+unit `ε`. -/
+def ofSqEqOne : ModuleWithInvolution R R :=
+  Antistructure.toModuleWithInvolution
+    { toRingEquiv := RingEquiv.toOpposite R
+      unit := ⟨ε, ε, by rw [← sq, hε], by rw [← sq, hε]⟩
+      conj_conj' r := by
+        simp only [RingEquiv.toOpposite_apply, MulOpposite.unop_op, Units.inv_mk]
+        linear_combination (-r) * hε
+      conj_unit' := rfl }
+
+@[simp]
+theorem ofSqEqOne_apply (x : R) : ofSqEqOne hε x = ε * x := by
+  rw [ofSqEqOne, Antistructure.toModuleWithInvolution_apply, ← Antistructure.unop_toRingEquiv]
+  simp
+
+/-- The second action of `R` for the involution `x ↦ ε * x` is multiplication. -/
+theorem secondAction_ofSqEqOne : (ofSqEqOne hε).secondAction = Module.toModuleEnd R R :=
+  RingHom.ext fun s ↦ LinearMap.ext fun x ↦ by
+    rw [ofSqEqOne, Antistructure.secondAction_toModuleWithInvolution_apply,
+      ← Antistructure.unop_toRingEquiv]
+    simp [mul_comm]
+
+@[simp]
+theorem secondAction_ofSqEqOne_apply (s x : R) : (ofSqEqOne hε).secondAction s x = s * x := by
+  simp [secondAction_ofSqEqOne]
+
+/-- The class in `R ⧸ (1 - ε)` of a coinvariant of `x ↦ ε * x`. -/
+private def toQuotient : (ofSqEqOne hε).Coinvariants →+ R ⧸ Ideal.span {1 - ε} :=
+  Coinvariants.lift _ (Ideal.Quotient.mk (Ideal.span {1 - ε})).toAddMonoidHom fun m ↦ by
+    simp [TauCeti.Ideal.Quotient.mk_span_singleton_one_sub_self ε]
+
+private theorem toQuotient_mk (a : R) :
+    toQuotient hε (Coinvariants.mk _ a) = Ideal.Quotient.mk (Ideal.span {1 - ε}) a := by
+  simp [toQuotient]
+
+private theorem bijective_toQuotient : Function.Bijective (toQuotient hε) := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun q ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := Coinvariants.mk_surjective _ x
+    rw [toQuotient_mk, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton'] at hx
+    obtain ⟨c, rfl⟩ := hx
+    refine (Coinvariants.mk_eq_zero_iff _).2 ⟨c, ?_⟩
+    rw [ofSqEqOne_apply]
+    ring
+  · obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
+    exact ⟨Coinvariants.mk _ a, toQuotient_mk hε a⟩
+
+/-- The coinvariants of the involution `x ↦ ε * x` of `R` are `R ⧸ (1 - ε)`. -/
+noncomputable def coinvariantsEquivOfSqEqOne :
+    R ⧸ Ideal.span {1 - ε} ≃+ (ofSqEqOne hε).Coinvariants :=
+  (AddEquiv.ofBijective (toQuotient hε) (bijective_toQuotient hε)).symm
+
+@[simp]
+theorem coinvariantsEquivOfSqEqOne_mk (a : R) :
+    coinvariantsEquivOfSqEqOne hε (Ideal.Quotient.mk (Ideal.span {1 - ε}) a) =
+      Coinvariants.mk _ a :=
+  (AddEquiv.symm_apply_eq _).2 (toQuotient_mk hε a).symm
+
+@[simp]
+theorem coinvariantsEquivOfSqEqOne_symm_mk (a : R) :
+    (coinvariantsEquivOfSqEqOne hε).symm (Coinvariants.mk _ a) =
+      Ideal.Quotient.mk (Ideal.span {1 - ε}) a :=
+  (AddEquiv.symm_apply_eq _).2 (coinvariantsEquivOfSqEqOne_mk hε a).symm
+
+end ModuleWithInvolution
 
 end TauCeti

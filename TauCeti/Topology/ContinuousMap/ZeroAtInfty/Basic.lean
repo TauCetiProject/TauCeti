@@ -30,7 +30,8 @@ equivalences:
   scalar function `f : C₀(α, 𝕜)` and a fixed vector `b`;
 * `ZeroAtInftyContinuousMap.norm_le` and `ZeroAtInftyContinuousMap.norm_eq_iSup_norm`: the norm
   on `C₀(α, β)` is the supremum of the pointwise norms, so a uniformly `r`-close function stays
-  pointwise `r`-close (`ZeroAtInftyContinuousMap.add_apply_mem_ball_add_apply`);
+  pointwise `r`-close (`ZeroAtInftyContinuousMap.add_apply_mem_ball_add_apply`), and on a nonempty
+  space this supremum is attained (`ZeroAtInftyContinuousMap.exists_norm_coe_eq_norm`);
 * `ZeroAtInftyContinuousMap.evalCLM`: evaluation at a point as a continuous linear map over an
   arbitrary semiring of scalars;
 * `ZeroAtInftyContinuousMap.toBCFₗᵢ`: the inclusion into bounded continuous functions as a linear
@@ -44,7 +45,11 @@ equivalences:
   homeomorphism `α ≃ₜ β` induces a linear isometry equivalence `C₀(α, E) ≃ₗᵢ[R] C₀(β, E)` and a
   norm-preserving star-algebra equivalence `C₀(α, δ) ≃⋆ₐ[R] C₀(β, δ)`;
 * `ContinuousMap.isometry_liftZeroAtInfty` and `ContinuousMap.liftZeroAtInftyStarAlgEquiv`: on a
-  compact space `α`, lifting `C(α, A)` to `C₀(α, A)` is an isometric star-algebra equivalence.
+  compact space `α`, lifting `C(α, A)` to `C₀(α, A)` is an isometric star-algebra equivalence;
+* `ZeroAtInftyContinuousMap.exists_isCompact_mem_nhds_of_apply_ne_zero`: a function vanishing at
+  infinity, with values in a Hausdorff space, is nonzero only at points that have a compact
+  neighbourhood. If all compact sets have empty interior, such a function is zero
+  (`ZeroAtInftyContinuousMap.eq_zero_of_forall_interior_eq_empty`).
 
 With `α` discrete these are the basic structures of the model space `C₀(I, R)` of
 nonarchimedean functional analysis over normed rings; its coordinate structure is developed in
@@ -53,11 +58,29 @@ nonarchimedean functional analysis over normed rings; its coordinate structure i
 
 public section
 
-open scoped ZeroAtInfty BoundedContinuousFunction
+open Filter
+open scoped ZeroAtInfty BoundedContinuousFunction Topology
 
 namespace ZeroAtInftyContinuousMap
 
 variable {α β : Type*} [TopologicalSpace α]
+
+/-- A point at which a function vanishing at infinity, with values in a Hausdorff space, is nonzero
+has a compact neighbourhood. -/
+theorem exists_isCompact_mem_nhds_of_apply_ne_zero [TopologicalSpace β] [T2Space β] [Zero β]
+    {f : C₀(α, β)} {x : α} (hx : f x ≠ 0) : ∃ K, IsCompact K ∧ K ∈ 𝓝 x := by
+  obtain ⟨K, hKx, hK⟩ := (disjoint_cocompact_right _).1 <|
+    ((map_continuous f).tendsto x).disjoint (disjoint_nhds_nhds.2 hx) (zero_at_infty f)
+  exact ⟨K, hK, hKx⟩
+
+/-- If every compact set of `α` has empty interior, as in the rational numbers, then the only
+continuous function on `α` that vanishes at infinity, with values in a Hausdorff space, is zero. -/
+theorem eq_zero_of_forall_interior_eq_empty [TopologicalSpace β] [T2Space β] [Zero β]
+    (f : C₀(α, β)) (h : ∀ K : Set α, IsCompact K → interior K = ∅) : f = 0 := by
+  ext x
+  by_contra hx
+  obtain ⟨K, hK, hxK⟩ := exists_isCompact_mem_nhds_of_apply_ne_zero hx
+  simpa [h K hK] using mem_interior_iff_mem_nhds.2 hxK
 
 section PseudoMetric
 
@@ -133,6 +156,20 @@ theorem norm_le {f : C₀(α, β)} {C : ℝ} (hC : 0 ≤ C) : ‖f‖ ≤ C ↔ 
 /-- The norm of a function vanishing at infinity is the supremum of the norms of its values. -/
 theorem norm_eq_iSup_norm (f : C₀(α, β)) : ‖f‖ = ⨆ x, ‖f x‖ :=
   f.toBCF.norm_eq_iSup_norm
+
+/-- **The sup norm is attained**: a function vanishing at infinity on a nonempty space has norm
+`‖f‖` at some point. This covers every nonzero `f`, whose domain is necessarily nonempty. -/
+theorem exists_norm_coe_eq_norm [Nonempty α] (f : C₀(α, β)) : ∃ x, ‖f x‖ = ‖f‖ := by
+  by_cases h : ∃ x₀, 0 < ‖f x₀‖
+  · obtain ⟨x₀, hx₀⟩ := h
+    have hlim : Tendsto (fun x ↦ ‖f x‖) (cocompact α) (𝓝 0) := by
+      simpa using (zero_at_infty f).norm
+    obtain ⟨x, hx⟩ := (map_continuous f).norm.exists_forall_ge' x₀
+      ((hlim.eventually_lt_const hx₀).mono fun _ ↦ le_of_lt)
+    exact ⟨x, (norm_coe_le_norm f x).antisymm ((norm_le (norm_nonneg _)).2 hx)⟩
+  · push Not at h
+    exact ⟨Classical.arbitrary α, (norm_coe_le_norm f _).antisymm
+      ((norm_le (norm_nonneg _)).2 fun x ↦ (h x).trans (norm_nonneg _))⟩
 
 /-- If `a` is uniformly `r`-close to `a₀`, then, for any function `γ`, `γ x + a x` is `r`-close to
 `γ x + a₀ x`. -/

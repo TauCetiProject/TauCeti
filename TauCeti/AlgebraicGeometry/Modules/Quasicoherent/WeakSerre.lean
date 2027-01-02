@@ -27,7 +27,8 @@ a property of objects of `X.Modules`; Mathlib's `SheafOfModules.isQuasicoherent`
 property for the underlying category of sheaves of modules, whose category structure typeclass
 search does not identify with that of `X.Modules`. They show that the complexes with
 quasi-coherent cohomology sheaves form a triangulated subcategory of the derived category of
-`𝒪_X`-modules, closed under coproducts.
+`𝒪_X`-modules, closed under coproducts. In particular a fibre product of quasi-coherent sheaves is
+quasi-coherent (`AlgebraicGeometry.Scheme.Modules.isQuasicoherent_limitsPullback`).
 
 ## Implementation notes
 
@@ -61,8 +62,8 @@ private theorem isQuasicoherent_X₂_of_shortExact_spec {R : CommRingCat.{u}}
   have : (moduleSpecΓFunctor (R := R)).IsRightAdjoint := tilde.adjunction.isRightAdjoint
   -- global sections of `S` form a short exact sequence, since `H¹(Spec R, S.X₁) = 0`
   have hΓ : (S.map moduleSpecΓFunctor).ShortExact :=
-    ModuleCat.shortComplex_shortExact _ (Scheme.Modules.exact_sections hS)
-      (Scheme.Modules.sections_injective S.f)
+    ModuleCat.shortComplex_shortExact _ (exact_app_of_mono hS.exact ⊤)
+      (Scheme.Modules.Hom.app_injective_of_mono S.f ⊤)
       (Scheme.Modules.sections_surjective hS (subsingleton_cohomology_succ_of_isAffine S.X₁ 0))
   -- compare `S` with the sheaf associated with its global sections through the counit
   have : IsIso ((S.mapNatTrans (tilde.adjunction (R := R)).counit).τ₁) :=
@@ -144,5 +145,15 @@ quasi-coherent; in particular so are coproducts of `u`-small families. -/
 instance (J : Type w) [Category.{w'} J] [EssentiallySmall.{u} J] :
     (isQuasicoherent X).IsClosedUnderColimitsOfShape J :=
   inferInstanceAs ((SheafOfModules.isQuasicoherent X.ringCatSheaf).IsClosedUnderColimitsOfShape J)
+
+variable {X}
+
+/-- Fibre products of quasi-coherent `𝒪_X`-modules are quasi-coherent. -/
+instance isQuasicoherent_limitsPullback {M N P : X.Modules} [hM : M.IsQuasicoherent]
+    [hN : N.IsQuasicoherent] [hP : P.IsQuasicoherent] (f : M ⟶ P) (g : N ⟶ P) :
+    (Limits.pullback f g : X.Modules).IsQuasicoherent :=
+  (isQuasicoherent X).prop_of_isLimit_kernelFork
+    (Abelian.PullbackToBiproductIsKernel.isLimitPullbackToBiproduct f g)
+    ((isQuasicoherent X).prop_biprod hM hN) hP
 
 end AlgebraicGeometry.Scheme.Modules

@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 import TauCeti.Geometry.Manifold.Riemannian.CriticalHessian
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.ComplexManifold
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
@@ -46,18 +46,6 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
 
 local notation "cov" => CovariantDerivative.leviCivitaConnection 𝓘(ℝ, E) M
 
-private theorem leviCivita_extend_I_smul (x : M)
-    (hJ : (cov).hom cov (J).toEndomorphism x = 0) (v w : TangentSpace 𝓘(ℝ, E) x) :
-    cov (chartExtend x (J x v)) x w = J x (cov (chartExtend x v) x w) := by
-  have hd := mdifferentiableAt_extend 𝓘(ℝ, E) E (x := x) v
-  have h := (cov).covariantDerivative_clm_apply cov
-    ((J).toEndomorphism.contMDiff.mdifferentiableAt (by simp)) hd w
-  have hc := (cov).isCovariantDerivativeOnUniv.congr_of_eventuallyEq
-    ((J).mdifferentiableAt_apply hd) (mdifferentiableAt_extend 𝓘(ℝ, E) E (x := x) (J x v))
-    Filter.univ_mem (SmoothAlmostComplexStructure.extend_I_smul_eventuallyEq x v)
-  rw [hc, hJ, zero_apply, zero_apply, zero_add] at h
-  exact h
-
 /-- For a parallel complex structure, four times the real Levi diagonal is the sum of the
 Riemannian Hessian on the two real directions of a complex line. -/
 theorem four_mul_re_manifoldLeviForm_eq_hessian_add_of_leviCivita_hom_eq_zero
@@ -65,10 +53,17 @@ theorem four_mul_re_manifoldLeviForm_eq_hessian_add_of_leviCivita_hom_eq_zero
     (hJ : (cov).hom cov (J).toEndomorphism x = 0) (v : TangentSpace 𝓘(ℝ, E) x) :
     4 * (manifoldLeviForm E f x v v).re =
       Manifold.hessian 𝓘(ℝ, E) f x v v + Manifold.hessian 𝓘(ℝ, E) f x (J x v) (J x v) := by
+  have : IsManifold 𝓘(ℝ, E) (minSmoothness ℝ 2) M := by
+    rw [minSmoothness_of_isRCLikeNormedField]
+    infer_instance
+  have ht : (cov).IsTorsionFree := (CovariantDerivative.isTorsionFree_iff_torsion_eq_zero _).2
+    (CovariantDerivative.torsion_leviCivitaConnection_eq_zero 𝓘(ℝ, E))
   have hc : cov (chartExtend x (J x v)) x (J x v) =
       -cov (chartExtend x v) x v := by
-    rw [leviCivita_extend_I_smul x hJ, CovariantDerivative.leviCivita_extend_swap x (J x v) v,
-      leviCivita_extend_I_smul x hJ, SmoothAlmostComplexStructure.apply_apply]
+    rw [CovariantDerivative.apply_extend_ofComplexManifold hJ,
+      ht.apply_extend_swap (J x v) v,
+      CovariantDerivative.apply_extend_ofComplexManifold hJ,
+      SmoothAlmostComplexStructure.apply_apply]
   have hlev : (manifoldLeviForm E f x (v : E) (v : E)).re =
       (criticalHessian 𝓘(ℝ, E) f x v v + criticalHessian 𝓘(ℝ, E) f x (J x v) (J x v)) / 4 := by
     refine (re_manifoldLeviForm_apply (E := E) (v : E) (v : E)).trans ?_
@@ -79,17 +74,6 @@ theorem four_mul_re_manifoldLeviForm_eq_hessian_add_of_leviCivita_hom_eq_zero
     Manifold.hessian_eq_criticalHessian_sub hf BoundarylessManifold.isInteriorPoint (J x v) (J x v),
     hc, map_neg]
   ring
-
-omit [FiniteDimensional ℂ E] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)] in
-open Module in
-private theorem exists_compatible_basis {κ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hκ : κ.Compatible J) (x : M) :
-    ∃ b : Fin (finrank ℂ E) → E,
-      ∀ i j, twoFormHermitianForm E κ.val x (b i) (b j) = if i = j then 1 else 0 := by
-  obtain ⟨b, hb⟩ :=
-    (isRelEigenvalueVector_def _ _ _).1 ((hκ.isRelEigenvalueVector_self_iff x).2 rfl)
-  exact ⟨b, fun i j ↦ (hb i j).1⟩
 
 open Module in
 private def compatibleRealFamily (x : M) (b : Fin (finrank ℂ E) → E)
@@ -130,7 +114,7 @@ theorem SmoothTwoForm.Compatible.two_mul_complexLaplacian_eq_laplaceBeltrami
     (hmetric : ∀ v w : TangentSpace 𝓘(ℝ, E) x, inner ℝ v w = κ.eval₂ x v (J x w))
     (hJ : (cov).hom cov (J).toEndomorphism x = 0) :
     2 * complexLaplacian E κ f x = Manifold.laplaceBeltrami 𝓘(ℝ, E) f x := by
-  obtain ⟨b, hb⟩ := exists_compatible_basis hκ x
+  obtain ⟨b, hb⟩ := hκ.exists_orthonormal_family x
   have hon := compatible_basis_real hκ x hmetric b hb
   have hcard : Module.finrank ℝ (TangentSpace 𝓘(ℝ, E) x) =
       Fintype.card (Fin (Module.finrank ℂ E) × Fin 2) := by

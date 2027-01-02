@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.FixedPoints.Basic
+public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import Mathlib.Topology.Algebra.ConstMulAction
@@ -20,6 +22,8 @@ homeomorphisms of their complement.
 * `TauCeti.homeomorphPreservingSet`: the subgroup of homeomorphisms preserving a marked set.
 * `TauCeti.restrictComplHomeomorph`: the restriction to the complement of the marked set.
 * `TauCeti.markedSetPerm`: the induced permutation of the marked set.
+* `Homeomorph.restrictComplFixedPoints`: the restriction of a homeomorphism to the complement of its
+  own fixed locus.
 
 ## Main results
 
@@ -73,6 +77,45 @@ theorem coe_restrictComplHomeomorph_apply (f : homeomorphPreservingSet P) (x : (
   unfold restrictComplHomeomorph
   rfl
 
+/-- Homeomorphisms preserving the marks and fixing a specified subset of the complement. -/
+def markedHomeomorphFixingSubgroup (P : Set X) (C : Set (Pᶜ : Set X)) :
+    Subgroup (homeomorphPreservingSet P) :=
+  (fixingSubgroup ((Pᶜ : Set X) ≃ₜ (Pᶜ : Set X)) C).comap (restrictComplHomeomorph P)
+
+/-- Fixing a subset of the complement is equivalent to fixing its image in the ambient space. -/
+theorem mem_markedHomeomorphFixingSubgroup_iff {C : Set (Pᶜ : Set X)}
+    {f : homeomorphPreservingSet P} :
+    f ∈ markedHomeomorphFixingSubgroup P C ↔ EqOn f.val id (Subtype.val '' C) := by
+  rw [markedHomeomorphFixingSubgroup, Subgroup.mem_comap, mem_fixingSubgroup_iff]
+  constructor
+  · rintro hf _ ⟨x, hx, rfl⟩
+    simpa only [Homeomorph.smul_def, coe_restrictComplHomeomorph_apply, id_eq] using
+      congrArg Subtype.val (hf x hx)
+  · intro hf x hx
+    apply Subtype.ext
+    rw [Homeomorph.smul_def, coe_restrictComplHomeomorph_apply]
+    exact hf (mem_image_of_mem _ hx)
+
+/-- Restrict a marked homeomorphism fixing the specified subset to the punctured space. -/
+def restrictComplHomeomorphFixing (P : Set X) (C : Set (Pᶜ : Set X)) :
+    markedHomeomorphFixingSubgroup P C →*
+      fixingSubgroup ((Pᶜ : Set X) ≃ₜ (Pᶜ : Set X)) C :=
+  (restrictComplHomeomorph P).subgroupComap _
+
+/-- Restriction relative to a fixed subset acts by the usual puncture restriction. -/
+@[simp]
+theorem restrictComplHomeomorphFixing_val {C : Set (Pᶜ : Set X)}
+    (f : markedHomeomorphFixingSubgroup P C) :
+    (restrictComplHomeomorphFixing P C f).val = restrictComplHomeomorph P f.val :=
+  (rfl)
+
+/-- Bijective puncture restriction stays bijective when both groups fix the same subset. -/
+theorem restrictComplHomeomorphFixing_bijective (C : Set (Pᶜ : Set X))
+    (h : Function.Bijective (restrictComplHomeomorph P)) :
+    Function.Bijective (restrictComplHomeomorphFixing P C) :=
+  ⟨MonoidHom.subgroupComap_injective _ _ h.injective,
+    MonoidHom.subgroupComap_surjective _ _ h.surjective⟩
+
 /-- Restrict the marked-set stabilizer to its action on the marked set. -/
 def markedSetPerm (P : Set X) : homeomorphPreservingSet P →* Equiv.Perm P :=
   MulAction.toPermHom (MulAction.stabilizer (X ≃ₜ X) P) P
@@ -111,3 +154,41 @@ theorem markedSetPerm_eq_one_iff (f : homeomorphPreservingSet P) :
     Subtype.forall]
 
 end TauCeti
+
+namespace Homeomorph
+
+open Function TauCeti
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- The restriction of a self-homeomorphism to the complement of its fixed locus. -/
+def restrictComplFixedPoints (f : X ≃ₜ X) :
+    ((fixedPoints f)ᶜ : Set X) ≃ₜ ((fixedPoints f)ᶜ : Set X) :=
+  restrictComplHomeomorph (fixedPoints f)
+    ⟨f, mem_homeomorphPreservingSet_of_apply_eq (σ := 1) fun x ↦ by
+      rw [Equiv.Perm.one_apply, mem_fixedPoints_iff.1 x.property]⟩
+
+@[simp]
+theorem coe_restrictComplFixedPoints_apply (f : X ≃ₜ X) (x : ((fixedPoints f)ᶜ : Set X)) :
+    (f.restrictComplFixedPoints x : X) = f x := by
+  rw [restrictComplFixedPoints, coe_restrictComplHomeomorph_apply]
+
+@[simp]
+theorem coe_restrictComplFixedPoints_symm_apply (f : X ≃ₜ X) (x : ((fixedPoints f)ᶜ : Set X)) :
+    (f.restrictComplFixedPoints.symm x : X) = f.symm x := by
+  rw [eq_comm, symm_apply_eq, ← coe_restrictComplFixedPoints_apply, apply_symm_apply]
+
+@[simp]
+theorem coe_restrictComplFixedPoints_iterate_apply (f : X ≃ₜ X) (n : ℕ)
+    (x : ((fixedPoints f)ᶜ : Set X)) :
+    (f.restrictComplFixedPoints^[n] x : X) = f^[n] x :=
+  Semiconj.iterate_right (f := Subtype.val) (coe_restrictComplFixedPoints_apply f) n x
+
+@[simp]
+theorem coe_restrictComplFixedPoints_zpow_apply (f : X ≃ₜ X) (n : ℤ)
+    (x : ((fixedPoints f)ᶜ : Set X)) :
+    ((f.restrictComplFixedPoints ^ n) x : X) = (f ^ n) x := by
+  rw [restrictComplFixedPoints, ← map_zpow, coe_restrictComplHomeomorph_apply,
+    SubgroupClass.coe_zpow]
+
+end Homeomorph

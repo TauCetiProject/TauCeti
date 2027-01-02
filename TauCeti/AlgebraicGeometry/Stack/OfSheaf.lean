@@ -8,7 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Sites.Subcanonical
 public import TauCeti.AlgebraicGeometry.Stack.StackInGroupoids
+public import TauCeti.CategoryTheory.Bicategory.Functor.ModuliFunctor
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.TwoFiberProduct
+import TauCeti.CategoryTheory.Sites.Descent.Discrete.Moduli
 
 /-!
 # The stack in setoids of an fppf sheaf
@@ -39,10 +41,13 @@ a product of schemes is the product of the stacks
   `T` of the stack in setoids of an fppf sheaf `F` are the elements of `F(T)`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMap`: the morphism of stacks induced by a
   morphism of fppf sheaves, with `ofSheafMapId` and `ofSheafMapComp` comparing it with identities
-  and composites.
+  and composites, and `ofSheafMapCompWhiskerRightIso` for a composite followed by any further
+  morphism.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_ofSheafMap_eq`,
   `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMap_injective`: every morphism between stacks
   in setoids of fppf sheaves is induced by a unique morphism of sheaves.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_ofSheaf_of_isThin`: a stack in groupoids with
+  thin fibres and small sets of isomorphism classes is the stack in setoids of an fppf sheaf.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isIso_iff_isEquivalence_ofSheafMap_app`: a morphism
   of fppf sheaves is an isomorphism exactly when the morphism of stacks it induces has equivalence
   components.
@@ -50,11 +55,18 @@ a product of schemes is the product of the stacks
   between represented stacks is induced by a morphism of schemes.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofScheme`: the stack represented by a scheme, with
   `ofScheme.objEquiv` identifying the objects of its fibre over `T` with the morphisms `T ⟶ X`.
+  Its pseudofunctor is the discrete pseudofunctor of the presheaf represented by `X`
+  (`ofScheme_toSchPseudofunctor`).
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMap_yoneda_map_app_toFunctor_obj_id`: the
+  morphism of stacks induced by a morphism of schemes `g` sends the identity to `g`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofSheafMapCompIsoOfEq`: the invertible modification
   between composites of induced morphisms attached to a commutative square of fppf sheaves.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isPullback_iff_isEquivalence_lift_ofSheafMap_app`:
   a commutative square of fppf sheaves is a pullback exactly when the comparison from the stack
   of its corner to the 2-fibre product of stacks is an equivalence on every fibre.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_isEquivalence_twoFiberProduct_ofSheafMap`:
+  the stack of a fibre product of fppf sheaves presents the 2-fibre product of their stacks,
+  compatibly with both projections.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isEquivalence_lift_ofSheafMap_yoneda_map_app`:
   for a pullback square of schemes, the stack represented by the corner is the 2-fibre product of
   the represented stacks.
@@ -83,6 +95,13 @@ universe u
 def ofSheaf.objEquiv (F : Sheaf Scheme.fppfTopology (Type u)) (T : Scheme.{u}) :
     (ofSheaf F).toSchPseudofunctor.obj (.mk (op T)) ≃ F.obj.obj (op T) :=
   Pseudofunctor.ofPresheaf.objEquiv (op T)
+
+/-- The identification of the objects of the fibre with sections is the one for the underlying
+presheaf. -/
+lemma ofSheaf.objEquiv_def (F : Sheaf Scheme.fppfTopology (Type u)) (T : Scheme.{u}) :
+    ofSheaf.objEquiv F T = Pseudofunctor.ofPresheaf.objEquiv (op T) := by
+  unfold ofSheaf.objEquiv
+  rfl
 
 /-- Pulling back an object of the stack in setoids of `F` along `f` applies the restriction map
 `F.map f.op`. -/
@@ -129,6 +148,22 @@ theorem exists_ofSheafMap_eq {F G : Sheaf Scheme.fppfTopology (Type u)}
   exact ⟨⟨α⟩, hα.trans (ofSheafMap_def _).symm⟩
 
 open scoped Pseudofunctor.StrongTrans in
+/-- **Stacks in setoids are sheaves.** A stack in groupoids over schemes whose fibres are thin, and
+have `u`-small sets of isomorphism classes, is equivalent to the stack in setoids of an fppf
+sheaf. -/
+theorem exists_ofSheaf_of_isThin (X : StackInGroupoids.{u})
+    [∀ a, Quiver.IsThin (X.toSchPseudofunctor.obj a)]
+    [FunctorToTypes.Small.{u} X.toSchPseudofunctor.moduliFunctor] :
+    ∃ (F : Sheaf Scheme.fppfTopology.{u} (Type u))
+      (φ : (ofSheaf F).toSchPseudofunctor ⟶ X.toSchPseudofunctor),
+      ∀ S, (φ.app S).toFunctor.IsEquivalence := by
+  let ψ := Pseudofunctor.toModuliPresheaf.{u + 1} X.toSchPseudofunctor
+  have hF := (Pseudofunctor.isStack_ofPresheaf_iff.{u + 1} _ Scheme.fppfTopology).1
+    ((Pseudofunctor.isStack_iff_of_isEquivalence ψ fun _ ↦ inferInstance).1 X.isStack)
+  let E := ψ.equivalenceOfIsEquivalence
+  exact ⟨⟨_, (isSheaf_iff_isSheaf_of_type _ _).2 hF⟩, E.inv, fun S ↦ E.isEquivalence_inv_app S⟩
+
+open scoped Pseudofunctor.StrongTrans in
 /-- The morphism of stacks induced by the identity of an fppf sheaf is isomorphic to the
 identity. -/
 def ofSheafMapId (F : Sheaf Scheme.fppfTopology (Type u)) :
@@ -144,19 +179,62 @@ def ofSheafMapComp {F G H : Sheaf Scheme.fppfTopology (Type u)} (α : F ⟶ G) (
       (ofSheafMap (α ≫ β)) ((ofSheafMap α).vcomp (ofSheafMap β)) :=
   Pseudofunctor.ofPresheafMapComp α.hom β.hom
 
+section ofSheafMapCompWhiskerRightIso
+
+open Bicategory
+open scoped Pseudofunctor.StrongTrans
+
+variable {F G H : Sheaf Scheme.fppfTopology.{u} (Type u)} {α : F ⟶ G} {β : G ⟶ H} {γ : F ⟶ H}
+  (w : α ≫ β = γ) {Y : SchPseudofunctor.{u}} (z : (ofSheaf H).toSchPseudofunctor ⟶ Y)
+
+/-- For morphisms of fppf sheaves with `α ≫ β = γ` and any morphism `z` from the stack of the target
+of `β` to a pseudofunctor, the composite of `α`, `β` and `z` is isomorphic to that of `γ` and
+`z`. -/
+def ofSheafMapCompWhiskerRightIso :
+    (ofSheafMap α : (ofSheaf F).toSchPseudofunctor ⟶ (ofSheaf G).toSchPseudofunctor) ≫
+      (ofSheafMap β : (ofSheaf G).toSchPseudofunctor ⟶ (ofSheaf H).toSchPseudofunctor) ≫ z ≅
+    (ofSheafMap γ : (ofSheaf F).toSchPseudofunctor ⟶ (ofSheaf H).toSchPseudofunctor) ≫ z :=
+  -- `vcomp` is the composition `≫` of strong transformations by definition.
+  (α_ _ _ _).symm ≪≫
+    whiskerRightIso ((ofSheafMapComp α β).symm ≪≫ eqToIso (congrArg ofSheafMap w)) z
+
+/-- The components of `ofSheafMapCompWhiskerRightIso w z` are the images under `z` of the morphisms
+between the images of a section under `β ∘ α` and `γ`, which are unique since the fibres are
+discrete. -/
+lemma ofSheafMapCompWhiskerRightIso_hom_as_app_toNatTrans_app (S : LocallyDiscrete Scheme.{u}ᵒᵖ)
+    (x : (ofSheaf F).toSchPseudofunctor.obj S)
+    (m : ((ofSheafMap β).app S).toFunctor.obj (((ofSheafMap α).app S).toFunctor.obj x) ⟶
+      ((ofSheafMap γ).app S).toFunctor.obj x) :
+    ((ofSheafMapCompWhiskerRightIso w z).hom.as.app S).toNatTrans.app x =
+      (z.app S).toFunctor.map m := by
+  -- The associator has identity components, and whiskering with `z` applies `z` to the components.
+  change 𝟙 _ ≫ (z.app S).toFunctor.map _ = _
+  rw [Category.id_comp]
+  exact congrArg _ (Subsingleton.elim _ _)
+
+/-- The inverse components of `ofSheafMapCompWhiskerRightIso w z`, described as for
+`ofSheafMapCompWhiskerRightIso_hom_as_app_toNatTrans_app`. -/
+lemma ofSheafMapCompWhiskerRightIso_inv_as_app_toNatTrans_app (S : LocallyDiscrete Scheme.{u}ᵒᵖ)
+    (x : (ofSheaf F).toSchPseudofunctor.obj S)
+    (m : ((ofSheafMap γ).app S).toFunctor.obj x ⟶
+      ((ofSheafMap β).app S).toFunctor.obj (((ofSheafMap α).app S).toFunctor.obj x)) :
+    ((ofSheafMapCompWhiskerRightIso w z).inv.as.app S).toNatTrans.app x =
+      (z.app S).toFunctor.map m := by
+  -- As for `ofSheafMapCompWhiskerRightIso_hom_as_app_toNatTrans_app`.
+  change (z.app S).toFunctor.map _ ≫ 𝟙 _ = _
+  rw [Category.comp_id]
+  exact congrArg _ (Subsingleton.elim _ _)
+
+end ofSheafMapCompWhiskerRightIso
+
 /-- A morphism of fppf sheaves is an isomorphism exactly when the components of the morphism of
 stacks in setoids it induces are equivalences: both say that the components of the morphism of
 sheaves are bijections. -/
 theorem isIso_iff_isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (Type u)}
     (β : F ⟶ G) : IsIso β ↔ ∀ S, ((ofSheafMap β).app S).toFunctor.IsEquivalence := by
-  -- `(sheafToPresheaf _ _).map β` is `β.hom` by definition, so the components below are those
-  -- of `β.hom`.
-  rw [← isIso_iff_of_reflects_iso β (sheafToPresheaf _ _), NatTrans.isIso_iff_isIso_app,
-    ofSheafMap_def]
-  exact ⟨fun h S ↦ (Pseudofunctor.isEquivalence_ofPresheafMap_app_iff β.hom S).2
-      ((isIso_iff_bijective _).1 (h S.as)),
-    fun h T ↦ (isIso_iff_bijective _).2
-      ((Pseudofunctor.isEquivalence_ofPresheafMap_app_iff β.hom (.mk T)).1 (h _))⟩
+  -- `(sheafToPresheaf _ _).map β` is `β.hom` by definition.
+  rw [← isIso_iff_of_reflects_iso β (sheafToPresheaf _ _), ofSheafMap_def]
+  exact Pseudofunctor.isIso_iff_isEquivalence_ofPresheafMap_app β.hom
 
 /-- The morphism of stacks in setoids induced by an isomorphism of fppf sheaves has equivalence
 components. -/
@@ -182,6 +260,30 @@ def ofScheme.objEquiv (X T : Scheme.{u}) :
     (ofScheme X).toSchPseudofunctor.obj (.mk (op T)) ≃ (T ⟶ X) :=
   ofSheaf.objEquiv _ T
 
+/-- The morphism `T ⟶ X` of an object of the stack represented by `X` is its section of the sheaf
+represented by `X`. The sections over `T` of this sheaf are by definition the morphisms `T ⟶ X`. -/
+lemma ofScheme.objEquiv_def (X T : Scheme.{u}) :
+    ofScheme.objEquiv X T = ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj X) T :=
+  (rfl)
+
+/-- The section of the sheaf `h_X` given by the object of the stack of `X` attached to a morphism
+`p : T ⟶ X` is `p`. It is not a `simp` lemma because `simp` rewrites the type of sections of `h_X`
+on the left-hand side; use it with `rw`. -/
+lemma ofSheaf.objEquiv_ofScheme_objEquiv_symm {X T : Scheme.{u}} (p : T ⟶ X) :
+    ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj X) T ((ofScheme.objEquiv X T).symm p) = p := by
+  rw [ofScheme.objEquiv_def]
+  exact Equiv.apply_symm_apply _ p
+
+/-- `ofScheme.objEquiv` is the description of the fibres of the discrete pseudofunctor of the
+presheaf represented by `X`. -/
+lemma ofScheme.objEquiv_eq_ofPresheaf_objEquiv (X T : Scheme.{u}) :
+    ofScheme.objEquiv X T =
+      Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := CategoryTheory.yoneda.obj X) (op T) :=
+  -- The two sides are about the same pseudofunctor by `ofScheme_toSchPseudofunctor`, which holds by
+  -- definition: the presheaf underlying the sheaf `Scheme.fppfTopology.yoneda.obj X` is
+  -- `yoneda.obj X` by definition of Mathlib's `GrothendieckTopology.yoneda`.
+  (rfl)
+
 /-- Pulling back an object `T ⟶ X` of the stack represented by `X` along `f` is composition with
 `f`. -/
 @[simp]
@@ -190,6 +292,30 @@ lemma ofScheme.objEquiv_map_toFunctor_obj (X : Scheme.{u}) {T T' : Scheme.{u}} (
     ofScheme.objEquiv X T' (((ofScheme X).toSchPseudofunctor.map f.op.toLoc).toFunctor.obj M) =
       f ≫ ofScheme.objEquiv X T M :=
   ofSheaf.objEquiv_map_toFunctor_obj _ f M
+
+/-- The morphism of stacks induced by a morphism of schemes `f : X ⟶ Y` sends an object `T ⟶ X` to
+its composition with `f`. -/
+@[simp]
+lemma ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (T : Scheme.{u}) (M : (ofScheme X).toSchPseudofunctor.obj (.mk (op T))) :
+    ofScheme.objEquiv Y T
+      (((ofSheafMap (Scheme.fppfTopology.yoneda.map f)).app (.mk (op T))).toFunctor.obj M) =
+        ofScheme.objEquiv X T M ≫ f :=
+  -- `ofScheme.objEquiv` is `ofSheaf.objEquiv` for the sheaf represented by the scheme, and the map
+  -- of represented sheaves given by `f` is by definition composition with `f` on sections.
+  ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj (Scheme.fppfTopology.yoneda.map f) T M
+
+/-- The morphism of stacks induced by a morphism of schemes `g : X ⟶ Y` sends the identity of `X` to
+`g`, the restriction along `g` of the identity of `Y`. -/
+lemma ofSheafMap_yoneda_map_app_toFunctor_obj_id {X Y : Scheme.{u}} (g : X ⟶ Y) :
+    ((ofSheafMap (Scheme.fppfTopology.yoneda.map g) : (ofScheme X).Hom (ofScheme Y)).app
+        (.mk (op X))).toFunctor.obj ((ofScheme.objEquiv X X).symm (𝟙 X)) =
+      ((ofScheme Y).toSchPseudofunctor.map g.op.toLoc).toFunctor.obj
+        ((ofScheme.objEquiv Y Y).symm (𝟙 Y)) :=
+  (ofScheme.objEquiv Y X).injective <| by
+    rw [ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj,
+      ofScheme.objEquiv_map_toFunctor_obj, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+      Category.id_comp, Category.comp_id]
 
 /-- A morphism of fppf sheaves is determined by the morphism of stacks in setoids it induces. -/
 lemma ofSheafMap_injective {F G : Sheaf Scheme.fppfTopology (Type u)} :
@@ -234,6 +360,25 @@ theorem isPullback_iff_isEquivalence_lift_ofSheafMap_app
       fun X ↦ h X.as.unop).of_map_of_faithful (sheafToPresheaf _ _)
 
 open scoped Pseudofunctor.StrongTrans in
+/-- For a fibre product `P` of fppf sheaves `F` and `G` over `H`, the 2-fibre product of the stacks
+of `F` and `G` over that of `H` is presented by the stack of `P`, compatibly with both
+projections. -/
+theorem exists_isEquivalence_twoFiberProduct_ofSheafMap
+    {P F G H : Sheaf Scheme.fppfTopology.{u} (Type u)} {p : P ⟶ F} {q : P ⟶ G} {α : F ⟶ H}
+    {β : G ⟶ H} (h : IsPullback p q α β) :
+    ∃ φ : (ofSheaf P).toSchPseudofunctor ⟶
+        Stack.twoFiberProduct.{u + 1, u} (ofSheafMap α) (ofSheafMap β),
+      (∀ S, (φ.app S).toFunctor.IsEquivalence) ∧
+        φ ≫ Stack.twoFiberProduct.fst.{u + 1, u} (ofSheafMap α) (ofSheafMap β) = ofSheafMap p ∧
+        φ ≫ Stack.twoFiberProduct.snd.{u + 1, u} (ofSheafMap α) (ofSheafMap β) = ofSheafMap q :=
+  ⟨Stack.twoFiberProduct.lift.{u + 1, u} _ _ _ _ (ofSheafMapCompIsoOfEq h.w),
+    fun S ↦ (isPullback_iff_isEquivalence_lift_ofSheafMap_app _).1 h S.as.unop,
+    Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+      (Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _),
+    Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+      (Stack.twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _)⟩
+
+open scoped Pseudofunctor.StrongTrans in
 /-- For a pullback square of schemes, the 2-fibre product of the represented stacks is the
 stack represented by the fibre product: the comparison from `ofScheme P` to the 2-fibre product
 of the induced morphisms of represented stacks is an equivalence on the fibre over every
@@ -265,30 +410,22 @@ instance isEquivalence_prod'_ofSheafMap_yoneda_map_app (T T' : Scheme.{u})
   obtain ⟨⟨U⟩⟩ := S
   -- An object of a fibre of the stack of a scheme is the morphism it corresponds to, and the
   -- projections compose it with the projections of the product.
-  have hfst (M : (ofSheaf (Scheme.fppfTopology.yoneda.obj (T ⨯ T'))).toSchPseudofunctor.obj
-      (.mk (op U))) :
-      ofSheaf.objEquiv _ U (((ofSheafMap (Scheme.fppfTopology.yoneda.map
-        (prod.fst : T ⨯ T' ⟶ T))).app _).toFunctor.obj M) =
-          ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj (T ⨯ T')) U M ≫ prod.fst :=
-    ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ M
-  have hsnd (M : (ofSheaf (Scheme.fppfTopology.yoneda.obj (T ⨯ T'))).toSchPseudofunctor.obj
-      (.mk (op U))) :
-      ofSheaf.objEquiv _ U (((ofSheafMap (Scheme.fppfTopology.yoneda.map
-        (prod.snd : T ⨯ T' ⟶ T'))).app _).toFunctor.obj M) =
-          ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj (T ⨯ T')) U M ≫ prod.snd :=
-    ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ M
+  have hfst := ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj
+    (prod.fst : T ⨯ T' ⟶ T) U
+  have hsnd := ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj
+    (prod.snd : T ⨯ T' ⟶ T') U
   exact
     { faithful := ⟨fun {_ _} _ _ _ ↦ Subsingleton.elim _ _⟩
       full := ⟨fun {M N} φ ↦ by
-        have h : M = N := (ofSheaf.objEquiv _ U).injective <| prod.hom_ext
-          (by rw [← hfst, ← hfst]; exact congrArg _ (IsDiscrete.eq_of_hom φ.1))
-          (by rw [← hsnd, ← hsnd]; exact congrArg _ (IsDiscrete.eq_of_hom φ.2))
+        have h : M = N := (ofScheme.objEquiv _ U).injective <| prod.hom_ext
+          ((hfst M).symm.trans ((congrArg _ (IsDiscrete.eq_of_hom φ.1)).trans (hfst N)))
+          ((hsnd M).symm.trans ((congrArg _ (IsDiscrete.eq_of_hom φ.2)).trans (hsnd N)))
         exact ⟨eqToHom h, Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)⟩⟩
       essSurj := ⟨fun ⟨x, y⟩ ↦ by
-        let M := (ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj (T ⨯ T')) U).symm
-          (prod.lift (ofSheaf.objEquiv _ U x) (ofSheaf.objEquiv _ U y))
-        refine ⟨M, ⟨Iso.prod (eqToIso ((ofSheaf.objEquiv _ U).injective ?_))
-          (eqToIso ((ofSheaf.objEquiv _ U).injective ?_))⟩⟩
+        let M := (ofScheme.objEquiv (T ⨯ T') U).symm
+          (prod.lift (ofScheme.objEquiv _ U x) (ofScheme.objEquiv _ U y))
+        refine ⟨M, ⟨Iso.prod (eqToIso ((ofScheme.objEquiv _ U).injective ?_))
+          (eqToIso ((ofScheme.objEquiv _ U).injective ?_))⟩⟩
         · exact (hfst M).trans (by simp [M])
         · exact (hsnd M).trans (by simp [M])⟩ }
 

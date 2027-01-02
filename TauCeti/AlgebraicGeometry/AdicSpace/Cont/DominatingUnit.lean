@@ -7,30 +7,36 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Cont.Basic
 public import TauCeti.RingTheory.Huber.Basic
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Perturbation
+import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 /-!
 # Wedhorn Lemma 7.31 and Corollary 7.32: dominating a nonvanishing element by a unit
 
-Let `A` be a Tate ring, `X` a quasi-compact set of continuous points of `Spv A`, and `f : A` an
-element that vanishes at no point of `X`. Wedhorn Corollary 7.32 produces a **unit** of `A` whose
-valuation is everywhere on `X` strictly below that of `f`; Lemma 7.31 is the neighbourhood-of-zero
-form it is drawn from.
+Let `A` be a Huber ring, `X` a quasi-compact set of continuous points of `Spv A`, and `f : A` an
+element that vanishes at no point of `X`. Wedhorn Lemma 7.31 gives a neighbourhood of zero in `A`
+whose elements all have valuation strictly below that of `f`, everywhere on `X`. If `A` is a Tate
+ring, such a neighbourhood contains a **unit** of `A`, which is Corollary 7.32.
 
-## The cover both rest on
+## The argument
 
-Fix a topologically nilpotent `t : A`. A continuous point `v` with `v f ≠ 0` opens the ball
-`{a | v a < v f}` around `0`, so the powers of `t` eventually enter it — that is
-`Valuation.exists_pow_lt_of_isTopologicallyNilpotent`, and it places `v` in the basic open set
-`Spv(A)(tⁿ/f)` for some `n`. These basic opens increase in `n` on `X`, because `v t < 1` there,
-so quasi-compactness collapses the cover to a single exponent: `X ⊆ Spv(A)(tᵐ/f)`.
+Let `I` be an ideal of definition of a ring of definition of `A`. At a continuous point `v` with
+`v f ≠ 0` the ball `{a | v a < v f}` is an open neighbourhood of `0`, so it contains a finite set
+`T` that generates an open ideal of `A`. The points `w` with `w t ≤ w f ≠ 0` for every `t ∈ T` form
+a finite intersection of basic open sets `Spv(A)(t/f)`, which contains `v`. Since `T` generates an
+open ideal, some power `Iⁿ` consists of combinations of elements of `T` with coefficients in `I`.
+These coefficients are topologically nilpotent, so at each point `w` of `X` in that open set every
+element of `Iⁿ` has valuation strictly below `w f`
+(`TauCeti.ValuationSpectrum.valuation_lt_of_mem_idealImage`). Finitely many of the open sets cover
+`X`, and the intersection of the corresponding neighbourhoods `Iⁿ` works on all of `X`. This is
+Wedhorn's proof, except that the finite set `T` depends on the point, where Wedhorn uses the sets
+of products `Tⁿ` for one finite set `T`.
 
-Lemma 7.31 spends that exponent at a pseudouniformiser `ϖ`. The set `ϖᵐ · I` is then a
-neighbourhood of zero — multiplication by the unit `ϖᵐ` is an open map, and the image of an ideal
-of definition is an open neighbourhood of zero — and every `a = ϖᵐ y` in it satisfies
-`v a = v ϖᵐ · v y < v ϖᵐ ≤ v f`, strictly because `y` is topologically nilpotent. Corollary 7.32
-then reads off a unit inside that neighbourhood, which is what the Tate hypothesis is for.
+For a single topologically nilpotent `t`, the basic open sets `Spv(A)(tⁿ/f)` also cover `X` and
+increase with `n` on `X`, so that `X ⊆ Spv(A)(tᵐ/f)` for some `m`
+(`TauCeti.ValuationSpectrum.exists_subset_basicOpen_pow`).
 
 ## The hypothesis is continuity, not the plus ring
 
@@ -41,15 +47,18 @@ over `TauCeti.ValuationSpectrum.cont A`. They apply verbatim in Wedhorn's settin
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.IsContinuous.valuation_pos_and_lt_one_of_isTopologicallyNilpotent`: at
+  a continuous point, a topologically nilpotent element outside the support has valuation strictly
+  between `0` and `1`.
 * `TauCeti.ValuationSpectrum.IsContinuous.exists_pow_vlt_of_isTopologicallyNilpotent`: the
   pointwise step — at a continuous point some power of a topologically nilpotent element is
   strictly dominated by any element outside the support.
 * `TauCeti.ValuationSpectrum.exists_subset_basicOpen_pow`: the collapsed cover — some power of a
   topologically nilpotent element is dominated by `f` throughout `X`.
-* `TauCeti.ValuationSpectrum.exists_mem_nhds_zero_forall_vlt`: **Lemma 7.31** — a neighbourhood of
-  zero all of whose elements are strictly dominated by `f` throughout `X`.
-* `TauCeti.ValuationSpectrum.exists_unit_forall_vlt`: **Corollary 7.32** — a unit strictly
-  dominated by `f` throughout `X`.
+* `TauCeti.ValuationSpectrum.exists_mem_nhds_zero_forall_vlt`: **Lemma 7.31**, for Huber rings — a
+  neighbourhood of zero all of whose elements are strictly dominated by `f` throughout `X`.
+* `TauCeti.ValuationSpectrum.exists_unit_forall_vlt`: **Corollary 7.32**, for Tate rings — a unit
+  strictly dominated by `f` throughout `X`.
 
 The Tate-ring input, that a neighbourhood of zero contains a unit, is
 `TauCeti.HasZeroSequenceOfUnits.exists_unit_smul_mem` at `x = 1`, available for a Tate ring
@@ -57,9 +66,11 @@ through the instance `TauCeti.Huber.IsTateRing.hasZeroSequenceOfUnits`.
 
 ## Provenance
 
-Adapted from AINTLIB (see References), file `Cor732.lean`: the cover-and-collapse argument, the
-construction of the neighbourhood as `ϖᵐ · I`, and the assembly of the corollary are that file's
-`exists_pow_dominated_finset`, `exists_zero_nbhd_lt_on_qc` and `exists_dominating_unit_noHArch`.
+Adapted from AINTLIB (see References), file `Cor732.lean`: the cover-and-collapse argument for the
+powers of one element and the assembly of the corollary are that file's
+`exists_pow_dominated_finset` and `exists_dominating_unit_noHArch`. Its version of Lemma 7.31,
+`exists_zero_nbhd_lt_on_qc`, takes `ϖᵐ · I` for a pseudouniformiser `ϖ` as the neighbourhood; the
+proof here follows Wedhorn instead.
 The vocabulary is adapted to this repository's interfaces throughout: `cont`/`Spv.valuation` in
 place of that file's `Spa`/`ValuativeRel.valuation` pairing, `basicOpen` in place of its bespoke
 `dominatedBy`, and the per-point step delegated to
@@ -81,6 +92,14 @@ public section
 open Topology TauCeti.Huber
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A]
+
+/-- At a continuous point, a topologically nilpotent element outside the support has valuation
+strictly between `0` and `1`. -/
+theorem IsContinuous.valuation_pos_and_lt_one_of_isTopologicallyNilpotent {v : Spv A}
+    (hv : v.IsContinuous) {t : A} (ht : IsTopologicallyNilpotent t) (hsupp : t ∉ v.supp) :
+    0 < v.valuation t ∧ v.valuation t < 1 :=
+  ⟨pos_iff_ne_zero.mpr ((mem_supp_iff_valuation_eq_zero v t).not.mp hsupp),
+    ((isContinuous_def v).mp hv).lt_one_of_isTopologicallyNilpotent ht⟩
 
 /-- **Topologically nilpotent elements are eventually dominated at a continuous point.** If `v`
 is continuous, `t` is topologically nilpotent and `v f ≠ 0`, then `v (tⁿ) < v f` for some `n`. -/
@@ -110,7 +129,7 @@ private theorem mem_basicOpen_pow_of_le {v : Spv A} (hv : v ∈ cont A) {f t : A
   exact (mem_basicOpen_iff (t ^ m) f v).mpr ⟨(valuation_le_iff v (t ^ m) f).mp
     (hle.trans ((valuation_le_iff v (t ^ n) f).mpr hvn)), hvf⟩
 
-/-- **The cover behind Wedhorn Lemma 7.31, collapsed to one exponent.** For `X` a quasi-compact
+/-- **The cover by the powers of one element, collapsed to one exponent.** For `X` a quasi-compact
 set of continuous points at which `f` does not vanish and `t` topologically nilpotent, some power
 `tᵐ` is dominated by `f` at every point of `X`: `X ⊆ Spv(A)(tᵐ/f)`.
 
@@ -133,49 +152,46 @@ theorem exists_subset_basicOpen_pow {X : Set (Spv A)} (hXcont : X ⊆ cont A) (h
   obtain ⟨n, hnF, hvn⟩ := Set.mem_iUnion₂.mp (hF hv)
   exact mem_basicOpen_pow_of_le (hXcont hv) ht (Finset.le_sup (f := id) hnF) hvn
 
-variable [IsTopologicalRing A] [IsTateRing A]
+variable [IsTopologicalRing A]
 
-/-- **Wedhorn Lemma 7.31.** For `X` a quasi-compact set of continuous points of a Tate ring at
+/-- **Wedhorn Lemma 7.31.** For `X` a quasi-compact set of continuous points of a Huber ring at
 which `f` does not vanish, some neighbourhood of zero is strictly dominated by `f` throughout `X`.
 
-The neighbourhood is `ϖᵐ · I` for a pseudouniformiser `ϖ`, the exponent `m` supplied by
-`exists_subset_basicOpen_pow`, and `I` the image of an ideal of definition. Its elements
-`a = ϖᵐ y` have `v a = v ϖᵐ · v y < v ϖᵐ ≤ v f`, the strict step because `y` is topologically
-nilpotent and `v ϖᵐ ≠ 0`. -/
-theorem exists_mem_nhds_zero_forall_vlt {X : Set (Spv A)} (hXcont : X ⊆ cont A) (hX : IsCompact X)
-    {f : A} (hf : ∀ v ∈ X, ¬ v.toValuativeRel.vle f 0) :
+Near a point `v` of `X` the neighbourhood is a power `Iⁿ` of an ideal of definition whose elements
+are combinations, with coefficients in `I`, of finitely many elements `t` with `v t < v f`.
+Quasi-compactness of `X` leaves finitely many such neighbourhoods to intersect. -/
+theorem exists_mem_nhds_zero_forall_vlt [IsHuberRing A] {X : Set (Spv A)} (hXcont : X ⊆ cont A)
+    (hX : IsCompact X) {f : A} (hf : ∀ v ∈ X, ¬ v.toValuativeRel.vle f 0) :
     ∃ I ∈ 𝓝 (0 : A), ∀ a ∈ I, ∀ v ∈ X, v.toValuativeRel.vlt a f := by
-  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  obtain ⟨m, hm⟩ := exists_subset_basicOpen_pow hXcont hX hf hϖ.isTopologicallyNilpotent
   obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := A)
-  refine ⟨(fun y ↦ ϖ ^ m * y) '' (P.idealImage 1 : Set A),
-    ((hϖ.isUnit.pow m).isOpenMap_smul _ (P.isOpen_idealImage 1)).mem_nhds
-      ⟨0, (P.idealImage 1).zero_mem, mul_zero _⟩, ?_⟩
-  rintro _ ⟨y, hy, rfl⟩ v hv
-  have hcont : v.valuation.IsContinuous :=
-    (isContinuous_def v).mp ((mem_cont_iff v).mp (hXcont hv))
-  -- `ϖ ^ m` is a unit, so its valuation is invertible, in particular nonzero
-  have hne : v.valuation (ϖ ^ m) ≠ 0 := by
-    obtain ⟨z, hz⟩ := (hϖ.isUnit.pow m).exists_right_inv
-    intro h
-    have h1 : v.valuation (1 : A) = 0 := by rw [← hz, map_mul, h, zero_mul]
-    simp at h1
-  refine (valuation_lt_iff v _ f).mp ?_
-  calc v.valuation (ϖ ^ m * y) = v.valuation (ϖ ^ m) * v.valuation y := map_mul _ _ _
-    _ < v.valuation (ϖ ^ m) * 1 :=
-        mul_lt_mul_of_pos_left (hcont.lt_one_of_isTopologicallyNilpotent
-          (P.isTopologicallyNilpotent_of_mem_idealImage one_ne_zero hy)) (pos_iff_ne_zero.mpr hne)
-    _ = v.valuation (ϖ ^ m) := mul_one _
-    _ ≤ v.valuation f := (valuation_le_iff v (ϖ ^ m) f).mpr
-        ((mem_basicOpen_iff (ϖ ^ m) f v).mp (hm hv)).1
+  have hfne {v : Spv A} (hv : v ∈ X) : v.valuation f ≠ 0 := by
+    rw [Ne, ← mem_supp_iff_valuation_eq_zero]
+    simpa using hf v hv
+  have htube : ∀ᶠ a in 𝓝 (0 : A), ∀ v ∈ X, v ∈ X → v.toValuativeRel.vlt a f := by
+    refine hX.eventually_forall_of_forall_eventually fun v hv ↦ ?_
+    -- finitely many elements of the ball `{a | v a < v f}` generate an open ideal
+    obtain ⟨T, hTball, hTopen⟩ := exists_finset_subset_isOpen_span
+      (V := {a | v.valuation a < v.valuation f}) (by simpa only [sub_zero] using
+        ((isContinuous_def v).mp ((mem_cont_iff v).mp (hXcont hv))).sub_lt_mem_nhds 0 (hfne hv))
+    obtain ⟨n, hn⟩ := P.exists_forall_mem_idealImage_exists_sum_eq T
+      (hTopen.mem_nhds (Ideal.span _).zero_mem) 1
+    have hvT : ⋂ t ∈ T, basicOpen t f ∈ 𝓝 v :=
+      (isOpen_biInter_finset fun t _ ↦ isOpen_basicOpen t f).mem_nhds <| Set.mem_iInter₂.mpr
+        fun t ht ↦ (mem_basicOpen_iff_valuation _ _ _).mpr ⟨(hTball ht).le, hfne hv⟩
+    filter_upwards [prod_mem_nhds (P.hasBasis_nhds_zero.mem_of_mem (i := n) trivial) hvT]
+      with ⟨a, w⟩ ⟨ha, hwT⟩ hwX
+    exact (valuation_lt_iff w a f).mp <| valuation_lt_of_mem_idealImage P hn
+      ((mem_cont_iff w).mp (hXcont hwX)) (hfne hwX)
+      (fun t ht ↦ ((mem_basicOpen_iff_valuation _ _ _).mp (Set.mem_iInter₂.mp hwT t ht)).1) ha
+  exact ⟨_, htube, fun a ha v hv ↦ ha v hv hv⟩
 
 /-- **Wedhorn Corollary 7.32.** For `X` a quasi-compact set of continuous points of a Tate ring at
 which `f` does not vanish, there is a unit of `A` strictly dominated by `f` throughout `X`.
 
 Lemma 7.31 supplies a neighbourhood of zero dominated by `f`, and the Tate hypothesis puts a unit
 inside it (`TauCeti.HasZeroSequenceOfUnits.exists_unit_smul_mem` at `x = 1`). -/
-theorem exists_unit_forall_vlt {X : Set (Spv A)} (hXcont : X ⊆ cont A) (hX : IsCompact X) {f : A}
-    (hf : ∀ v ∈ X, ¬ v.toValuativeRel.vle f 0) :
+theorem exists_unit_forall_vlt [IsTateRing A] {X : Set (Spv A)} (hXcont : X ⊆ cont A)
+    (hX : IsCompact X) {f : A} (hf : ∀ v ∈ X, ¬ v.toValuativeRel.vle f 0) :
     ∃ ϖ : Aˣ, ∀ v ∈ X, v.toValuativeRel.vlt (ϖ : A) f := by
   obtain ⟨I, hI, hIf⟩ := exists_mem_nhds_zero_forall_vlt hXcont hX hf
   have hc : ContinuousAt (fun a : A ↦ a • (1 : A)) 0 := by fun_prop

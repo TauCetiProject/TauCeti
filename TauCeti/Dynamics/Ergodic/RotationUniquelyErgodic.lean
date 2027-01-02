@@ -7,18 +7,19 @@ module
 
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.MeasureTheory.Group.TranslationStabilizer
+import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 import Mathlib.Topology.Metrizable.Basic
 
 /-!
 # Rotations with dense powers are uniquely ergodic
 
-Let `G` be a compact metrizable topological group, not necessarily commutative, and `a : G` an
-element whose integer powers are dense. A Borel probability measure invariant under the rotation
-`x ↦ a * x` is invariant under every left translation
-(`MeasureTheory.Measure.isMulLeftInvariant_of_denseRange_zpow`: the translations preserving it
-form a closed subgroup containing the dense set of powers of `a`). By uniqueness of Haar measure
-the rotation has exactly one invariant probability.
+Let `G` be a compact metrizable topological group and `a : G` an element whose integer powers are
+dense. Commutativity of `G` is not a hypothesis, but it follows: powers of `a` commute, and two
+continuous maps into a Hausdorff space that agree on a dense set are equal. A Borel probability
+measure invariant under the rotation `x ↦ a * x` is invariant under every left translation
+(`MeasureTheory.Measure.isMulLeftInvariant_of_denseRange_zpow`: the translations preserving it form
+a closed subgroup containing the dense set of powers of `a`). By uniqueness of Haar measure the
+rotation has exactly one invariant probability.
 
 ## Main results
 
@@ -30,8 +31,8 @@ the rotation has exactly one invariant probability.
 
 * P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer
   (1982), Theorem 6.20. There `G` is commutative and invariance under all powers of `a` extends to
-  all translations by continuity; here the closedness of the set of measure-preserving
-  translations extends the argument to noncommutative groups.
+  all translations by continuity; here the same step uses that the set of measure-preserving
+  translations is closed, and commutativity of `G` is not used.
 -/
 
 public section

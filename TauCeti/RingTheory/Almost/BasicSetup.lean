@@ -14,6 +14,8 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.LinearAlgebra.Isomorphisms
 public import TauCeti.RingTheory.Ideal.TensorProduct
+import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -65,8 +67,12 @@ pseudouniformiser.
   zero and an almost isomorphism is a bijective linear map.
 * `TauCeti.Almost.BasicSetup.tildeToIdeal_bijective_of_flat`: if `m` is flat, the multiplication
   map `m~ → m` is bijective.
+* `TauCeti.Almost.BasicSetup.isAlmostIso_piMap`: a dependent product of linear almost
+  isomorphisms is an almost isomorphism.
 * `TauCeti.Almost.BasicSetup.isAlmostIso_subtype`: the inclusion `m → V` is an almost
   isomorphism.
+* `TauCeti.Almost.BasicSetup.isAlmostZero_ker_iff_injective_lTensor_tilde`: the maps with almost
+  zero kernel are exactly those that become injective after tensoring with `m~`.
 * `TauCeti.Almost.BasicSetup.isAlmostIso_iff_lTensor_bijective`: almost isomorphisms are exactly
   the maps that become bijective after tensoring with `m~`.
 * `TauCeti.Almost.BasicSetup.IsAlmostIso.lTensor` and
@@ -79,6 +85,10 @@ pseudouniformiser.
   ideal); `TauCeti.Almost.BasicSetup.eq_classical_of_isUnit_mem` and
   `TauCeti.Almost.BasicSetup.baseChange_away_eq_classical`: a setup whose ideal contains a unit, in
   particular after inverting an element of `m`, is the classical setup.
+* `TauCeti.Almost.BasicSetup.isAlmostZero_baseChange_iff`: a `W`-module is almost zero for
+  `(W, mW)` iff it is killed by the image of `m`.
+* `TauCeti.Almost.BasicSetup.isAlmostIso_baseChange_iff`: a map of `W`-modules is an almost
+  isomorphism for `(W, mW)` iff it is one of `V`-modules for `(V, m)`.
 * `TauCeti.Almost.BasicSetup.IsAlmostZero.subsingleton_tensorProduct` and
   `TauCeti.Almost.BasicSetup.IsAlmostIso.bijective_lTensor`: base-changing along an algebra `W`
   with `mW = W` kills almost zero modules and turns almost isomorphisms into bijections.
@@ -426,6 +436,12 @@ def almostZero : CategoryTheory.ObjectProperty (ModuleCat.{v} V) := fun M ↦ S.
 theorem almostZero_iff (M : ModuleCat.{v} V) : S.almostZero M ↔ S.IsAlmostZero M :=
   Iff.rfl
 
+/-- The almost zero modules are precisely the modules annihilated by `S.ideal`. -/
+theorem almostZero_eq_isTorsionBySet :
+    (S.almostZero : CategoryTheory.ObjectProperty (ModuleCat.{v} V)) =
+      fun M : ModuleCat.{v} V ↦ Module.IsTorsionBySet V M (S.ideal : Set V) :=
+  funext fun M ↦ propext ((S.almostZero_iff M).trans isAlmostZero_iff_isTorsionBySet)
+
 instance : S.almostZero.IsClosedUnderIsomorphisms :=
   ⟨fun e h ↦ (e.toLinearEquiv.isAlmostZero_iff S).mp h⟩
 
@@ -446,6 +462,22 @@ theorem isAlmostIso_iff {f : M →ₗ[V] N} :
     S.IsAlmostIso f ↔ S.IsAlmostZero (LinearMap.ker f) ∧ S.IsAlmostZero (N ⧸ LinearMap.range f) :=
   Iff.rfl
 
+variable {S} in
+/-- The product of a family of linear almost isomorphisms is an almost isomorphism.
+Its kernel and cokernel are products of the corresponding almost zero modules. -/
+theorem isAlmostIso_piMap {ι : Type*} {M N : ι → Type*}
+    [∀ i, AddCommGroup (M i)] [∀ i, _root_.Module V (M i)]
+    [∀ i, AddCommGroup (N i)] [∀ i, _root_.Module V (N i)]
+    {f : ∀ i, M i →ₗ[V] N i} (hf : ∀ i, S.IsAlmostIso (f i)) :
+    S.IsAlmostIso (LinearMap.piMap f) := by
+  rw [isAlmostIso_iff, (LinearMap.kerPiMapEquiv f).isAlmostZero_iff S,
+    (LinearMap.cokerPiMapEquiv f).isAlmostZero_iff S]
+  constructor
+  · exact isAlmostZero_iff.mpr fun _ hε x ↦
+      funext fun i ↦ (isAlmostIso_iff.mp (hf i)).1.smul_eq_zero hε (x i)
+  · exact isAlmostZero_iff.mpr fun _ hε x ↦
+      funext fun i ↦ (isAlmostIso_iff.mp (hf i)).2.smul_eq_zero hε (x i)
+
 /-- A bijective linear map is an almost isomorphism for every basic setup. -/
 theorem isAlmostIso_of_bijective {f : M →ₗ[V] N} (hf : Function.Bijective f) : S.IsAlmostIso f := by
   have : Subsingleton (LinearMap.ker f) := by
@@ -464,49 +496,44 @@ theorem isAlmostIso_subtype : S.IsAlmostIso S.ideal.subtype := by
   exact ⟨S.isAlmostZero_of_subsingleton, S.isAlmostZero_quotient⟩
 
 variable {S} in
-/-- Tensoring with `m~` turns an almost isomorphism into a bijection: `m~` is flat and
-`m~ ⊗[V] −` kills almost zero modules. -/
-theorem IsAlmostIso.lTensor_bijective {f : M →ₗ[V] N} (hf : S.IsAlmostIso f) :
-    Function.Bijective (f.lTensor S.tilde) := by
-  have h₁ := (S.isAlmostZero_iff_subsingleton_tilde_tensor _).mp (isAlmostIso_iff.mp hf).1
-  have h₂ := (S.isAlmostZero_iff_subsingleton_tilde_tensor _).mp (isAlmostIso_iff.mp hf).2
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨z, rfl⟩ :=
-      (Module.Flat.lTensor_exact S.tilde (LinearMap.exact_subtype_ker_map f) x).mp hx
-    rw [Subsingleton.elim z 0, map_zero]
-  · exact (lTensor_exact S.tilde f.exact_map_mkQ_range (Submodule.mkQ_surjective _) y).mp
-      (Subsingleton.elim _ _)
+/-- The kernel of a linear map is almost zero iff the map becomes injective after tensoring with
+the flat module `m~`. -/
+theorem isAlmostZero_ker_iff_injective_lTensor_tilde {f : M →ₗ[V] N} :
+    S.IsAlmostZero (LinearMap.ker f) ↔ Function.Injective (f.lTensor S.tilde) := by
+  rw [isAlmostZero_iff_subsingleton_tilde_tensor,
+    (LinearMap.tensorKerEquiv V S.tilde f).toEquiv.subsingleton_congr,
+    Submodule.subsingleton_iff_eq_bot]
+  exact LinearMap.ker_eq_bot (M := S.tilde ⊗[V] M) (M₂ := S.tilde ⊗[V] N)
 
+variable {S} in
+/-- The cokernel of a linear map is almost zero iff the map becomes surjective after tensoring with
+`m~`. -/
+theorem isAlmostZero_quotient_range_iff_surjective_lTensor_tilde {f : M →ₗ[V] N} :
+    S.IsAlmostZero (N ⧸ LinearMap.range f) ↔ Function.Surjective (f.lTensor S.tilde) := by
+  rw [isAlmostZero_iff_subsingleton_tilde_tensor,
+    ← (lTensor.equiv S.tilde f.exact_map_mkQ_range
+      (Submodule.mkQ_surjective _)).toEquiv.subsingleton_congr]
+  exact Submodule.Quotient.subsingleton_iff.trans LinearMap.range_eq_top
+
+variable {S} in
 /-- **A linear map is an almost isomorphism iff it becomes bijective after tensoring with `m~`.** -/
 theorem isAlmostIso_iff_lTensor_bijective {f : M →ₗ[V] N} :
     S.IsAlmostIso f ↔ Function.Bijective (f.lTensor S.tilde) := by
-  refine ⟨IsAlmostIso.lTensor_bijective, fun hf ↦ ?_⟩
-  -- `m~ ⊗[V] −` preserves injective maps (as `m~` is flat) and surjective maps, and it kills
-  -- only almost zero modules.
-  rw [isAlmostIso_iff, S.isAlmostZero_iff_subsingleton_tilde_tensor,
-    S.isAlmostZero_iff_subsingleton_tilde_tensor]
-  refine ⟨⟨fun x y ↦ ?_⟩, ⟨fun x y ↦ ?_⟩⟩
-  · have hinj := hf.1.comp (Module.Flat.lTensor_preserves_injective_linearMap
-      (M := S.tilde) _ (LinearMap.ker f).injective_subtype)
-    rw [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, LinearMap.comp_ker_subtype,
-      LinearMap.lTensor_zero] at hinj
-    exact hinj rfl
-  · have hsurj := (LinearMap.lTensor_surjective S.tilde
-      (LinearMap.range f).mkQ_surjective).comp hf.2
-    rw [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, LinearMap.range_mkQ_comp,
-      LinearMap.lTensor_zero] at hsurj
-    obtain ⟨x, rfl⟩ := hsurj x
-    obtain ⟨y, rfl⟩ := hsurj y
-    rfl
+  rw [isAlmostIso_iff, isAlmostZero_ker_iff_injective_lTensor_tilde,
+    isAlmostZero_quotient_range_iff_surjective_lTensor_tilde, Function.Bijective]
+
+variable {S} in
+/-- Tensoring with `m~` turns an almost isomorphism into a bijection. -/
+theorem IsAlmostIso.lTensor_bijective {f : M →ₗ[V] N} (hf : S.IsAlmostIso f) :
+    Function.Bijective (f.lTensor S.tilde) :=
+  isAlmostIso_iff_lTensor_bijective.mp hf
 
 variable {S} in
 /-- **Almost isomorphisms are stable under `P ⊗[V] −`** (Gabber–Ramero (2.2.5)). -/
 theorem IsAlmostIso.lTensor {f : M →ₗ[V] N} (hf : S.IsAlmostIso f) (P : Type*) [AddCommGroup P]
     [Module V P] : S.IsAlmostIso (f.lTensor P) := by
-  have : (f.lTensor P).lTensor S.tilde = (TensorProduct.leftComm V P S.tilde N).toLinearMap ∘ₗ
-      (f.lTensor S.tilde).lTensor P ∘ₗ (TensorProduct.leftComm V S.tilde P M).toLinearMap := by
-    ext; simp
-  rw [isAlmostIso_iff_lTensor_bijective, this, LinearMap.coe_comp, LinearMap.coe_comp]
+  rw [isAlmostIso_iff_lTensor_bijective, f.lTensor_lTensor_comm P S.tilde,
+    LinearMap.coe_comp, LinearMap.coe_comp]
   refine (LinearEquiv.bijective _).comp (Function.Bijective.comp ?_ (LinearEquiv.bijective _))
   exact ((LinearEquiv.ofBijective _ hf.lTensor_bijective).lTensor P).bijective
 
@@ -652,6 +679,27 @@ def baseChange : BasicSetup W where
 @[simp]
 theorem baseChange_ideal : (S.baseChange W).ideal = S.ideal.map (algebraMap V W) :=
   (rfl)
+
+variable {S W} in
+/-- A module over a `V`-algebra `W` is almost zero for the setup `(W, mW)` iff it is killed by the
+image of `m`. -/
+theorem isAlmostZero_baseChange_iff {X : Type*} [AddCommGroup X] [Module W X] :
+    (S.baseChange W).IsAlmostZero X ↔ ∀ ε ∈ S.ideal, ∀ x : X, algebraMap V W ε • x = 0 := by
+  rw [isAlmostZero_iff_le_annihilator, baseChange_ideal, Ideal.map_le_iff_le_comap]
+  simp [IsMemLE.le_iff_mem_imp_mem, Module.mem_annihilator]
+
+variable {S W} in
+/-- A linear map of modules over a `V`-algebra `W` is an almost isomorphism for the setup `(W, mW)`
+iff it is an almost isomorphism of `V`-modules. -/
+theorem isAlmostIso_baseChange_iff {X Y : Type*} [AddCommGroup X] [Module W X] [Module V X]
+    [IsScalarTower V W X] [AddCommGroup Y] [Module W Y] [Module V Y] [IsScalarTower V W Y]
+    {f : X →ₗ[W] Y} : (S.baseChange W).IsAlmostIso f ↔ S.IsAlmostIso (f.restrictScalars V) := by
+  rw [isAlmostIso_iff, isAlmostIso_iff, LinearMap.ker_restrictScalars,
+    LinearMap.range_restrictScalars,
+    (((LinearMap.ker f).restrictScalarsEquiv V W X).restrictScalars V).isAlmostZero_iff S,
+    (Submodule.Quotient.restrictScalarsEquiv V (LinearMap.range f)).isAlmostZero_iff S,
+    isAlmostZero_baseChange_iff, isAlmostZero_baseChange_iff]
+  simp only [algebraMap_smul, isAlmostZero_iff]
 
 /-- Base change preserves the classical setup. -/
 @[simp]

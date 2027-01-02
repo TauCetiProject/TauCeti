@@ -9,9 +9,13 @@ module
 -- below, and this module re-exports the `GL` notation and the coercion of an element of `GL n R`
 -- to a function on indices.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
+-- `TauCeti.transvectionUnit` represents the classes modulo the Borel subgroup.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 -- `DoubleCoset.doubleCoset`, `DoubleCoset.mk` and `DoubleCoset.Quotient` occur in the statements
 -- below.
 public import Mathlib.GroupTheory.DoubleCoset
+-- `unitriangularSubgroup`, for the unique factorization on the big cell.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 -- `Group.IsSolvable` occurs in the maximality statements below.
 public import Mathlib.GroupTheory.Solvable
 -- Non-public: the general double-coset identities — when two classes agree, and that the identity
@@ -61,8 +65,24 @@ the Weyl element.
 * `TauCeti.GL2WeylElement`: the Weyl element `!![0, 1; 1, 0]` of `GL₂`, the nontrivial permutation
   matrix.
 
+* `TauCeti.gl2BigCellEquiv`: the unique factorization `g = p * w * n` on the big cell, with `p`
+  upper triangular and `n` upper unitriangular.
+
 ## Main results
 
+* `TauCeti.GL2Borel.inv_weyl_mul_torusHom_mul_weyl`: conjugating a diagonal matrix by the Weyl
+  element swaps its two entries.
+* `TauCeti.GL2Borel.torusHom_mul_weyl`: the same fact, without the inverse of the Weyl element.
+* `TauCeti.GL2Borel.weyl_mul_upperRightHom`: the factorization of `w !![1, x; 0, 1]`, for a unit
+  `x`, as an upper triangular matrix times a lower unipotent one.
+* `TauCeti.GL2Borel.weyl_mul_upperRightHom_mul_mk`: moving an upper triangular matrix past
+  `w !![1, x; 0, 1]`.
+* `TauCeti.GL2Borel.isUnit_apply_one_zero_of_apply_zero_zero_eq_zero`: if the upper-left entry of an
+  element of `GL₂` vanishes, then its lower-left entry is a unit.
+* `TauCeti.GL2Borel.quotientMk_eq_quotientMk_transvectionUnit`: a matrix whose upper-left entry
+  is a unit has the class of a lower unitriangular matrix in `GL₂ ⧸ B`, and
+  `TauCeti.GL2Borel.quotientMk_eq_quotientMk_transvectionUnit_mul_weyl`: one whose
+  lower-left entry is a unit has the class of `n w`, for an upper unitriangular `n`.
 * `TauCeti.GL2Borel.mem_doubleCoset_weyl_iff`: an element of `GL₂` lies in the big cell `B w B`
   exactly when its lower-left entry is a unit, and `TauCeti.GL2Borel.doubleCoset_one_eq`: the
   other cell, the identity double coset, is `B` itself.
@@ -167,6 +187,54 @@ theorem coe_mk_mul_weyl_mul_mk (a₁ d₁ a₂ d₂ : Rˣ) (c₁ c₂ : R) :
   fin_cases i <;> fin_cases j <;>
     simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
 
+/-- **Conjugating a diagonal matrix by the Weyl element swaps its two entries.** This is the whole
+geometric content of the Mackey condition for the principal series: the `w`-conjugate of the
+character `α ⊗ β` is `β ⊗ α`. -/
+theorem inv_weyl_mul_torusHom_mul_weyl (p : Rˣ × Rˣ) :
+    (GL2WeylElement R)⁻¹ * ((torusHom p : GL2Borel R) : GL (Fin 2) R) * GL2WeylElement R
+      = ((torusHom (p.2, p.1) : GL2Borel R) : GL (Fin 2) R) := by
+  rw [gl2WeylElement_inv, coe_torusHom, coe_torusHom]
+  refine Matrix.GeneralLinearGroup.ext fun i j => ?_
+  fin_cases i <;> fin_cases j <;>
+    simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- Moving a diagonal matrix past the Weyl element swaps its two entries. -/
+theorem torusHom_mul_weyl (p : Rˣ × Rˣ) :
+    ((torusHom p : GL2Borel R) : GL (Fin 2) R) * GL2WeylElement R =
+      GL2WeylElement R * ((torusHom (p.2, p.1) : GL2Borel R) : GL (Fin 2) R) := by
+  rw [← inv_weyl_mul_torusHom_mul_weyl, mul_assoc, mul_inv_cancel_left]
+
+/-- For a unit `x`, the element `w n(x)` of the big cell, where `n(x) = !![1, x; 0, 1]`, is the
+product of the upper triangular matrix `!![-x⁻¹, 1; 0, x]` and the lower unipotent matrix
+`w n(x⁻¹) w = !![1, 0; x⁻¹, 1]`. -/
+theorem weyl_mul_upperRightHom (x : Rˣ) :
+    GL2WeylElement R * Matrix.GeneralLinearGroup.upperRightHom (x : R) =
+      mk (-x⁻¹) x 1 * (GL2WeylElement R *
+        Matrix.GeneralLinearGroup.upperRightHom ((x⁻¹ : Rˣ) : R) * GL2WeylElement R) := by
+  refine Matrix.GeneralLinearGroup.ext fun i j => ?_
+  fin_cases i <;> fin_cases j <;>
+    simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.GeneralLinearGroup.upperRightHom]
+
+/-- Moving an upper triangular matrix from the right of `w n(x)` to the left swaps its diagonal
+entries and changes `x` by an affine map:
+`w n(x) !![a, b; 0, d] = !![d, 0; 0, a] w n(a⁻¹ (b + x d))`, where `n(x) = !![1, x; 0, 1]`. -/
+theorem weyl_mul_upperRightHom_mul_mk (a d : Rˣ) (b x : R) :
+    GL2WeylElement R * Matrix.GeneralLinearGroup.upperRightHom x * mk a d b =
+      mk d a 0 * (GL2WeylElement R *
+        Matrix.GeneralLinearGroup.upperRightHom ((a⁻¹ : Rˣ) * (b + x * d))) := by
+  refine Matrix.GeneralLinearGroup.ext fun i j => ?_
+  fin_cases i <;> fin_cases j <;>
+    simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.GeneralLinearGroup.upperRightHom]
+
+/-- The lower-left entry of an invertible matrix whose upper-left entry vanishes is a unit. -/
+theorem isUnit_apply_one_zero_of_apply_zero_zero_eq_zero {g : GL (Fin 2) R} (h : g 0 0 = 0) :
+    IsUnit (g 1 0) := by
+  have hg := (Matrix.isUnit_iff_isUnit_det _).1 g.isUnit
+  rw [Matrix.det_fin_two, h, zero_mul, zero_sub, IsUnit.neg_iff] at hg
+  exact isUnit_of_mul_isUnit_right hg
+
 /-- **The lower-left entry detects the big cell, one direction**: every element of `B w B` has an
 invertible lower-left entry.  The public interface is the two-way
 `TauCeti.GL2Borel.mem_doubleCoset_weyl_iff`. -/
@@ -242,7 +310,115 @@ theorem doubleCosetMk_weyl_ne_one [Nontrivial R] :
   rw [Ne, doubleCosetMk_eq_mk_one_iff_mem]
   exact gl2WeylElement_notMem_gl2Borel
 
+/-- A matrix `g` whose upper-left entry is a unit `u` has the class of the lower unitriangular
+matrix `!![1, 0; g 1 0 * u⁻¹, 1]` in `GL₂ ⧸ B`. -/
+theorem quotientMk_eq_quotientMk_transvectionUnit {g : GL (Fin 2) R} {u : Rˣ} (hu : g 0 0 = u) :
+    (g : GL (Fin 2) R ⧸ GL2Borel R) =
+      (transvectionUnit Fin.zero_ne_one.symm (g 1 0 * ↑u⁻¹) : GL (Fin 2) R) := by
+  refine (QuotientGroup.eq.2 (mem_iff.2 ?_)).symm
+  rw [transvectionUnit_inv]
+  simp [Matrix.mul_apply, transvection, hu]
+
+/-- A matrix `g` whose lower-left entry is a unit `u` has the class of the product of the upper
+unitriangular matrix `!![1, g 0 0 * u⁻¹; 0, 1]` and the Weyl element in `GL₂ ⧸ B`. -/
+theorem quotientMk_eq_quotientMk_transvectionUnit_mul_weyl {g : GL (Fin 2) R} {u : Rˣ}
+    (hu : g 1 0 = u) :
+    (g : GL (Fin 2) R ⧸ GL2Borel R) =
+      (transvectionUnit Fin.zero_ne_one (g 0 0 * ↑u⁻¹) * GL2WeylElement R : GL (Fin 2) R) := by
+  refine (QuotientGroup.eq.2 (mem_iff.2 ?_)).symm
+  rw [_root_.mul_inv_rev, transvectionUnit_inv, gl2WeylElement_inv, mul_assoc]
+  simp [Matrix.mul_apply, transvection, hu]
+
 end GL2Borel
+
+/-! ### The unique factorization on the big cell -/
+
+/-- The lower left entry of `p * w * n` is the lower right entry of `p`. -/
+private theorem mul_weyl_mul_apply_one_zero (p : blockTriangularGroup R (id : Fin 2 → Fin 2))
+    (n : unitriangularSubgroup (id : Fin 2 → Fin 2) R) :
+    (p * GL2WeylElement R * n : GL (Fin 2) R) 1 0 = (p : GL (Fin 2) R) 1 1 := by
+  simp [Matrix.mul_apply, Fin.sum_univ_two,
+    blockTriangular_id_iff.1 (mem_blockTriangularGroup_iff.1 p.property),
+    mem_unitriangularSubgroup_fin_two_iff.1 n.property]
+
+/-- The lower right entry of `p * w * n`. -/
+private theorem mul_weyl_mul_apply_one_one (p : blockTriangularGroup R (id : Fin 2 → Fin 2))
+    (n : unitriangularSubgroup (id : Fin 2 → Fin 2) R) :
+    (p * GL2WeylElement R * n : GL (Fin 2) R) 1 1 =
+      (p : GL (Fin 2) R) 1 1 * (n : GL (Fin 2) R) 0 1 := by
+  simp [Matrix.mul_apply, Fin.sum_univ_two,
+    blockTriangular_id_iff.1 (mem_blockTriangularGroup_iff.1 p.property),
+    mem_unitriangularSubgroup_fin_two_iff.1 n.property]
+
+/-- The lower left entry of `p * w * n` is a unit, since the diagonal entries of `p` are. -/
+private theorem isUnit_mul_weyl_mul_apply_one_zero
+    (p : blockTriangularGroup R (id : Fin 2 → Fin 2))
+    (n : unitriangularSubgroup (id : Fin 2 → Fin 2) R) :
+    IsUnit ((p * GL2WeylElement R * n : GL (Fin 2) R) 1 0) := by
+  have hp : (p : GL (Fin 2) R) ∈ GL2Borel R :=
+    GL2Borel.mem_iff.2 (blockTriangular_id_iff.1 (mem_blockTriangularGroup_iff.1 p.property))
+  rw [mul_weyl_mul_apply_one_zero]
+  exact (GL2Borel.diag_snd_val ⟨_, hp⟩).symm ▸ (GL2Borel.diag ⟨_, hp⟩).2.isUnit
+
+private theorem upperRightHom_eq (p : blockTriangularGroup R (id : Fin 2 → Fin 2))
+    (n : unitriangularSubgroup (id : Fin 2 → Fin 2) R) :
+    GeneralLinearGroup.upperRightHom
+      (Ring.inverse ((p * GL2WeylElement R * n : GL (Fin 2) R) 1 0) *
+        (p * GL2WeylElement R * n : GL (Fin 2) R) 1 1) = (n : GL (Fin 2) R) := by
+  have hn := mem_unitriangularSubgroup_fin_two_iff.1 n.property
+  have hu := isUnit_mul_weyl_mul_apply_one_zero p n
+  rw [mul_weyl_mul_apply_one_zero] at hu
+  rw [mul_weyl_mul_apply_one_zero, mul_weyl_mul_apply_one_one,
+    Ring.inverse_mul_cancel_left _ _ hu]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [hn]
+
+private theorem mul_inv_weyl_mul_upperRightHom_mem {g : GL (Fin 2) R} (hg : IsUnit (g 1 0)) :
+    g * (GL2WeylElement R *
+        (GeneralLinearGroup.upperRightHom (Ring.inverse (g 1 0) * g 1 1) : GL (Fin 2) R))⁻¹ ∈
+      blockTriangularGroup R (id : Fin 2 → Fin 2) := by
+  rw [_root_.mul_inv_rev, gl2WeylElement_inv, ← AddChar.map_neg_eq_inv,
+    mem_blockTriangularGroup_iff, blockTriangular_id_iff]
+  simp [Matrix.mul_apply, Fin.sum_univ_two, Ring.mul_inverse_cancel_left _ _ hg]
+
+variable (R) in
+/-- **The unique factorization on the big cell of `GL₂`**: `(p, n) ↦ p * w * n` is a bijection from
+the product of the upper triangular and of the upper unitriangular matrices onto the matrices whose
+lower left entry is a unit. The factor `n` of a matrix with second row `(c, d)` is
+`!![1, c⁻¹ * d; 0, 1]`. -/
+noncomputable def gl2BigCellEquiv :
+    blockTriangularGroup R (id : Fin 2 → Fin 2) × unitriangularSubgroup (id : Fin 2 → Fin 2) R ≃
+      {g : GL (Fin 2) R // IsUnit (g 1 0)} where
+  toFun x := ⟨x.1 * GL2WeylElement R * x.2, isUnit_mul_weyl_mul_apply_one_zero x.1 x.2⟩
+  invFun g := (⟨_, mul_inv_weyl_mul_upperRightHom_mem g.property⟩,
+    ⟨GeneralLinearGroup.upperRightHom (Ring.inverse (g.val 1 0) * g.val 1 1),
+      mem_unitriangularSubgroup_fin_two_iff.2 (by simp)⟩)
+  left_inv x := Prod.ext
+    (Subtype.ext <| by
+      simp only [upperRightHom_eq]
+      rw [mul_inv_eq_iff_eq_mul, mul_assoc])
+    (Subtype.ext <| upperRightHom_eq x.1 x.2)
+  right_inv g := Subtype.ext <| by simp only [mul_assoc, inv_mul_cancel, mul_one]
+
+/-- The bijection `gl2BigCellEquiv` sends `(p, n)` to `p * w * n`. -/
+@[simp]
+theorem coe_gl2BigCellEquiv_apply (x : blockTriangularGroup R (id : Fin 2 → Fin 2) ×
+      unitriangularSubgroup (id : Fin 2 → Fin 2) R) :
+    (gl2BigCellEquiv R x : GL (Fin 2) R) = x.1 * GL2WeylElement R * x.2 :=
+  (rfl)
+
+/-- The unipotent factor of a matrix `g` in the big cell. -/
+@[simp]
+theorem coe_gl2BigCellEquiv_symm_apply_snd (g : {g : GL (Fin 2) R // IsUnit (g 1 0)}) :
+    (((gl2BigCellEquiv R).symm g).2 : GL (Fin 2) R) =
+      GeneralLinearGroup.upperRightHom (Ring.inverse (g.val 1 0) * g.val 1 1) :=
+  (rfl)
+
+/-- The upper triangular factor of a matrix `g` in the big cell, in terms of the unipotent one. -/
+theorem coe_gl2BigCellEquiv_symm_apply_fst (g : {g : GL (Fin 2) R // IsUnit (g 1 0)}) :
+    (((gl2BigCellEquiv R).symm g).1 : GL (Fin 2) R) =
+      g * (GL2WeylElement R * ((gl2BigCellEquiv R).symm g).2)⁻¹ :=
+  (rfl)
 
 end CommRing
 

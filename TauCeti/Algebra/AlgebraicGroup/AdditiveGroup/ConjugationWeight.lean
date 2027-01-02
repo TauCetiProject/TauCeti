@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.DividedPower
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # The divided-power operators of a homomorphism from the additive group shift weights
@@ -60,6 +64,14 @@ picking out the coefficient of a character, this says how the weight projections
 * `BialgHom.HasConjugationWeight.mapDomain_mul_mapDomain` and
   `BialgHom.hasConjugationWeight_iff_forall`: normalization through `α` holds for the points
   with values in every commutative algebra, and can be checked on them.
+* `BialgHom.hasConjugationWeight_mapDomainBialgHom_comp_iff`: conjugation weights can be computed
+  after composition with a homomorphism `D(X) → D(Y)` given by an injective map `Y → X`.
+* `BialgHom.HasConjugationWeight.pointsHom_mul_mapDomain`: if `X` is a group, then a cocharacter `ψ`
+  of `D(X)` acts on `x` through its pairing with `α`, by `ψ(u) x(a) = x(u ^ ⟨α, ψ⟩ a) ψ(u)`.
+* `BialgHom.HasConjugationWeight.conjugate_mapDomain`: conjugation by the generic point of the
+  cocharacter `λ` of `ψ` is `λ(t) x(a) λ(t)⁻¹ = x(t ^ ⟨α, ψ⟩ a)` over Laurent polynomials.
+* `BialgHom.HasConjugationWeight.comp_pointConjugationBialgEquiv`: if `n⁻¹` acts on `D(X)` through
+  `w`, then the conjugate of `x` by `n` is normalized through `w α`.
 * `BialgHom.HasConjugationWeight.convPrecomp_mul_convPrecomp_coeff`: the commutation relation
   `φ * γₙ = γₙ * (αⁿ · φ)` in the convolution algebra.
 * `BialgHom.HasConjugationWeight.dividedPower_mem_weightSpace`: **the operator `E⁽ⁿ⁾` maps the
@@ -185,6 +197,120 @@ theorem HasConjugationWeight.comp {H' : Type*} [Semiring H'] [Bialgebra R H']
   rw [hasConjugationWeight_iff, mapDomain_comp, mapDomain_comp, MonoidHom.comp_apply,
     MonoidHom.comp_apply, MonoidHom.comp_apply, ← map_mul, ← map_mul,
     hasConjugationWeight_iff.mp h]
+
+/-- Normalization through a character can be checked after a closed immersion `G → G'`: if `D(X)`
+normalizes the composite `𝔾ₐ → G → G'` through `α`, then it normalizes `𝔾ₐ → G` through `α`. This is
+the converse of `BialgHom.HasConjugationWeight.comp` for a surjective coordinate morphism `f`. -/
+theorem HasConjugationWeight.of_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
+    {f : H' →ₐc[R] H} (hf : Function.Surjective f)
+    (h : (x.comp f).HasConjugationWeight (π.comp f) α) : x.HasConjugationWeight π α := by
+  rw [hasConjugationWeight_iff] at h ⊢
+  apply mapDomain_injective_of_surjective f hf
+  simpa only [mapDomain_comp, MonoidHom.comp_apply, ← map_mul] using h
+
+/-- Normalization through a character is preserved by a homomorphism `D(Y) → D(X)`: if `D(X)`
+normalizes `x : 𝔾ₐ → G` through `α`, then `D(Y)` normalizes `x` through the pullback of `α`.
+Here `f : X → Y` is the homomorphism of character monoids. -/
+theorem HasConjugationWeight.mapDomainBialgHom_comp {Y : Type*} [CommMonoid Y]
+    (h : x.HasConjugationWeight π α) (f : X →* Y) :
+    x.HasConjugationWeight ((MonoidAlgebra.mapDomainBialgHom R f).comp π) (f α) := by
+  refine hasConjugationWeight_iff_forall.mpr fun A _ _ t a ↦ ?_
+  rw [mapDomain_comp, MonoidHom.comp_apply, h.mapDomain_mul_mapDomain]
+  simp
+
+/-- **Conjugation weights under a homomorphism of diagonalizable monoid schemes with injective
+character map.** Let `D(X) → D(Y) → G` be given by an injective `p : Y →* X` and by `ρ`. Then `D(X)`
+normalizes `x : 𝔾ₐ → G` through `p β` exactly when `D(Y)` normalizes it through `β`. Points of
+`D(Y)` need not lift to `D(X)`, but the coordinate map `R[Y] → R[X]` is injective, so
+`D(X) → D(Y)` is an epimorphism in the category of affine schemes over `R`. -/
+theorem hasConjugationWeight_mapDomainBialgHom_comp_iff {R H X Y : Type*} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] [CommMonoid X] [CommMonoid Y] {x : H →ₐc[R] SymmetricAlgebra R R}
+    {ρ : H →ₐc[R] MonoidAlgebra R Y} {p : Y →* X} (hp : Function.Injective p) {β : Y} :
+    x.HasConjugationWeight ((MonoidAlgebra.mapDomainBialgHom R p).comp ρ) (p β) ↔
+      x.HasConjugationWeight ρ β := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.mapDomainBialgHom_comp p⟩
+  -- Compare the universal points after the injection `R[Y] ⊗ R[s] → R[X] ⊗ R[s]`.
+  let j : MonoidAlgebra R Y ⊗[R] SymmetricAlgebra R R →ₐ[R]
+      MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R :=
+    Algebra.TensorProduct.map (MonoidAlgebra.mapDomainBialgHom R p).toAlgHom (.id R _)
+  have hj : Function.Injective j := Algebra.TensorProduct.map_id_injective _
+    (MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hp)
+  have hl : AlgHom.mapValue j (toConv Algebra.TensorProduct.includeLeft) =
+      (MonoidAlgebra.mapDomainBialgHom R p).mapDomain
+        (toConv Algebra.TensorProduct.includeLeft) := by
+    ext; simp [j]
+  have hr : AlgHom.mapValue j (toConv Algebra.TensorProduct.includeRight) =
+      toConv Algebra.TensorProduct.includeRight := by
+    ext; simp [j]
+  have hβ : j (MonoidAlgebra.single β 1 ⊗ₜ[R] SymmetricAlgebra.ι R R 1) =
+      MonoidAlgebra.single (p β) 1 ⊗ₜ[R] SymmetricAlgebra.ι R R 1 := by simp [j]
+  refine hasConjugationWeight_iff.mpr (AlgHom.mapValue_injective hj ?_)
+  simp only [map_mul, ← mapDomain_mapValue_apply, hl, hr,
+    mapValue_gaPointsMulEquiv_symm_apply, toAdd_ofAdd, hβ]
+  simpa only [mapDomain_comp, MonoidHom.comp_apply] using hasConjugationWeight_iff.mp h
+
+/-- **A cocharacter acts through its pairing with the character.** If the diagonalizable group
+`D(X)` normalizes `x : 𝔾ₐ → G` through `α`, then `ψ(u) x(a) = x(u ^ ⟨α, ψ⟩ a) ψ(u)` for every
+cocharacter `ψ` of `D(X)` and every unit `u`. -/
+theorem HasConjugationWeight.pointsHom_mul_mapDomain {R H X A : Type*} [CommRing R] [CommRing H]
+    [Bialgebra R H] [CommGroup X] [CommRing A] [Algebra R A] {x : H →ₐc[R] SymmetricAlgebra R R}
+    {π : H →ₐc[R] MonoidAlgebra R X} {α : X} (h : x.HasConjugationWeight π α)
+    (ψ : X →* Multiplicative ℤ) (u : Aˣ) (a : A) :
+    Cocharacter.pointsHom A (π.cocharacter ψ) u * x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) =
+      x.mapDomain (gaPointsMulEquiv.symm
+          (.ofAdd (↑(u ^ DiagonalizableGroup.pairing α ψ) * a))) *
+        Cocharacter.pointsHom A (π.cocharacter ψ) u := by
+  rw [pointsHom_cocharacter, h.mapDomain_mul_mapDomain, ← DiagonalizableGroup.charOfPoint_apply_coe,
+    ← DiagonalizableGroup.pointsMulEquiv_apply,
+    DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom]
+
+open Cocharacter LaurentPolynomial in
+/-- The point `x(a)` of a homomorphism `x` from `𝔾ₐ`, as a constant point over Laurent polynomials,
+is `x` of the constant `a`. -/
+theorem constPoint_mapDomain_gaPointsMulEquiv_symm {A : Type*} [CommSemiring A] [Algebra R A]
+    (x : H →ₐc[R] SymmetricAlgebra R R) (a : A) :
+    constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
+      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
+  rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
+    IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
+
+open Cocharacter LaurentPolynomial in
+/-- **Conjugation of a subgroup `𝔾ₐ` by a cocharacter.** Let `x : 𝔾ₐ → G` be a homomorphism that
+`D(X)` normalizes through the character `α`, and let `λ` be the cocharacter of `G` given by a
+cocharacter `ψ` of `D(X)`. Then `λ(t) x(a) λ(t)⁻¹ = x(t ^ ⟨α, ψ⟩ a)` over Laurent polynomials. -/
+theorem HasConjugationWeight.conjugate_mapDomain {R H X A : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A] [Algebra R A]
+    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+    (h : x.HasConjugationWeight π α) (ψ : X →* Multiplicative ℤ) (a : A) :
+    conjugate A (π.cocharacter ψ) (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
+      x.mapDomain (gaPointsMulEquiv.symm
+        (.ofAdd (T (DiagonalizableGroup.pairing α ψ) * C a))) := by
+  rw [conjugate_apply, constPoint_mapDomain_gaPointsMulEquiv_symm, genericPoint_eq_pointsHom,
+    h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a), mul_inv_cancel_right]
+  simp
+
+/-- **Conjugation of a homomorphism of weight `α`.** Suppose that `D(X)` normalizes `x : 𝔾ₐ → G`
+through `α`, and let `n` be a rational point of `G` such that `n⁻¹` acts on `D(X)` through `w`. Then
+`D(X)` normalizes `a ↦ n x(a) n⁻¹` through `w α`. For a root group `x` and a representative `n` of a
+Weyl group element this is a root group of the conjugate root. -/
+theorem HasConjugationWeight.comp_pointConjugationBialgEquiv {R H X : Type*} [CommSemiring R]
+    [CommSemiring H] [HopfAlgebra R H] [CommGroup X] {x : H →ₐc[R] SymmetricAlgebra R R}
+    {π : H →ₐc[R] MonoidAlgebra R X} {α : X} (hx : x.HasConjugationWeight π α)
+    {n : WithConv (H →ₐ[R] R)} {w : X →* X} (hn : π.ConjugatesBy n⁻¹ w) :
+    (x.comp (HopfAlgebra.pointConjugationBialgEquiv n).toBialgHom).HasConjugationWeight π
+      (w α) := by
+  -- Conjugation by `n` carries the pullback of `π` along `w` back to `π`.
+  have hπ : ((MonoidAlgebra.mapDomainBialgHom R w).comp π).comp
+      (HopfAlgebra.pointConjugationBialgEquiv n).toBialgHom = π := by
+    have h := congrArg (·.comp (HopfAlgebra.pointConjugationAlgHom n))
+      (conjugatesBy_iff_comp_pointConjugationAlgHom.mp hn)
+    simp only [AlgHom.comp_assoc,
+      HopfAlgebra.pointConjugationAlgHom_inv_comp_pointConjugationAlgHom, AlgHom.comp_id] at h
+    refine BialgHom.ext fun a ↦ ?_
+    simpa [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
+      MonoidAlgebra.coe_mapDomainBialgHom] using (AlgHom.congr_fun h a).symm
+  simpa only [hπ] using
+    (hx.mapDomainBialgHom_comp w).comp (HopfAlgebra.pointConjugationBialgEquiv n).toBialgHom
 
 section Distribution
 

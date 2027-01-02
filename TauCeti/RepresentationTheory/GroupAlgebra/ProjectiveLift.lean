@@ -12,12 +12,18 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Jacobson.Radical
+public import TauCeti.Algebra.Module.ProjectiveCover.Basic
+public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
+import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Module.Projective.Reduction.Lift
+import TauCeti.Algebra.Module.ProjectiveCover.Existence
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Jacobson
+import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.RingTheory.Ideal.Operations
@@ -56,6 +62,16 @@ reduction `𝔽₂[C₂]`, the projective cover of the trivial module.
   with kernel `ϖ X` has base change `k ⊗_O X` equivalent to `T` as a representation, and
   `TauCeti.baseChangeEquivOfReduction_tmul`: the equivalence sends `a ⊗ x` to `a • f x`.
   The underlying bijectivity is `TauCeti.liftBaseChange_reductionLinearMap_bijective`.
+* `TauCeti.exists_projective_reduction_residue_span_irreducible_of_projective`:
+  `TauCeti.exists_projective_reduction_residue_of_projective` with the kernel of the reduction map
+  written as `ϖ X` for a uniformizer `ϖ`.
+* `TauCeti.exists_representation_projective_nonempty_equiv_baseChange_ofModule'`: every finitely
+  generated projective `k[G]`-module is the reduction of a projective representation of `G` on an
+  `O`-lattice.
+* `TauCeti.exists_representation_projective_isProjectiveCover`: every finitely generated
+  `k[G]`-module has a projective cover that is the reduction of such a representation.
+* `Representation.nonempty_equiv_baseChange_residueField_iff_of_projective`: over any local ring,
+  projective representations are equivalent if and only if their reductions are.
 
 ## References
 
@@ -278,4 +294,130 @@ theorem le_or_sup_eq_top_of_reduction [IsSimpleModule (IsLocalRing.ResidueField 
 
 end Reduction
 
+section Lattice
+
+open scoped _root_.MonoidAlgebra
+
+variable {O G : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+  [IsAdicComplete (IsLocalRing.maximalIdeal O) O] [Monoid G] [Finite G]
+
+/-- **A projective `k[G]`-module is the reduction of a projective lattice.** For a complete
+discrete valuation ring `O` with residue field `k` and a finite group `G`, every finitely generated
+projective `k[G]`-module `Y` is `X ⧸ ϖ X` for a uniformizer `ϖ` and an `O[G]`-submodule `X` of
+`O[G]ⁿ` that is projective over `O[G]` and finite over `O`: there is a surjective semilinear map
+`f : X → Y` whose kernel is `ϖ X`. This is
+`TauCeti.exists_projective_reduction_residue_of_projective` with the kernel written through a
+uniformizer, the form taken by `TauCeti.baseChangeEquivOfReduction`. -/
+theorem exists_projective_reduction_residue_span_irreducible_of_projective
+    (Y : Type*) [AddCommGroup Y] [Module (IsLocalRing.ResidueField O)[G] Y]
+    [Module.Finite (IsLocalRing.ResidueField O)[G] Y]
+    [Module.Projective (IsLocalRing.ResidueField O)[G] Y] :
+    ∃ ϖ : O, Irreducible ϖ ∧ ∃ (n : ℕ) (X : Submodule O[G] (Fin n → O[G])),
+      Module.Finite O X ∧ Module.Projective O[G] X ∧
+      ∃ f : X →ₛₗ[MonoidAlgebra.mapRingHom G (IsLocalRing.residue O)] Y,
+        Function.Surjective f ∧ ∀ x, f x = 0 ↔ x ∈ Ideal.span {ϖ} • (⊤ : Submodule O X) := by
+  obtain ⟨n, X, _, hXp, f, hf, hfker⟩ :=
+    exists_projective_reduction_residue_of_projective (O := O) (G := G) (Y := Y)
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  refine ⟨ϖ, hϖ, n, X, .trans O[G] X, hXp, f, hf, fun x ↦ ?_⟩
+  rw [hfker, MonoidAlgebra.ker_mapRingHom_eq_span_algebraMap
+      (by rw [IsLocalRing.ker_residue, hϖ.maximalIdeal_eq]),
+    Submodule.mem_span_algebraMap_smul_iff, Submodule.mem_span_singleton_smul_top_iff]
+  simp
+
+/-- **Projective `k[G]`-modules lift to `O`-lattices.** For a complete discrete valuation ring `O`
+with residue field `k` and a finite group `G`, every finitely generated projective `k[G]`-module
+`Y` is the reduction `k ⊗_O W` of a representation `ρ` of `G` on a free `O`-module `W` of finite
+rank whose `O[G]`-module is projective. This is the representation form of
+`TauCeti.exists_projective_reduction_residue_of_projective`. -/
+theorem exists_representation_projective_nonempty_equiv_baseChange_ofModule'
+    (Y : Type*) [AddCommGroup Y] [Module (IsLocalRing.ResidueField O) Y]
+    [Module (IsLocalRing.ResidueField O)[G] Y]
+    [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[G] Y]
+    [Module.Finite (IsLocalRing.ResidueField O)[G] Y]
+    [Module.Projective (IsLocalRing.ResidueField O)[G] Y] :
+    ∃ (n : ℕ) (W : Submodule O[G] (Fin n → O[G])) (ρ : _root_.Representation O G W),
+      Module.Free O W ∧ Module.Finite O W ∧ Module.Projective O[G] ρ.asModule ∧
+      Nonempty ((_root_.Representation.baseChange (IsLocalRing.ResidueField O) ρ).Equiv
+        (_root_.Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := G) Y)) := by
+  obtain ⟨ϖ, hϖ, n, X, _, hXp, f, hf, hfker⟩ :=
+    exists_projective_reduction_residue_span_irreducible_of_projective (O := O) (G := G) Y
+  let _ : Module O Y := Module.compHom Y (algebraMap O (IsLocalRing.ResidueField O))
+  have : IsScalarTower O (IsLocalRing.ResidueField O) Y := IsScalarTower.of_compHom _ _ _
+  exact ⟨n, X, _root_.Representation.ofModule' (k := O) (G := G) X, inferInstance, inferInstance,
+    .of_equiv (Representation.ofModule'AsModuleEquiv X).symm,
+    ⟨baseChangeEquivOfReduction hf hfker ((IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit)⟩⟩
+
+/-- **Projective covers lift to `O`-lattices.** For a complete discrete valuation ring `O` with
+residue field `k` and a finite group `G`, every finitely generated `k[G]`-module `M` has a
+projective cover by the reduction `k ⊗_O W` of a representation `ρ` of `G` on a free `O`-module `W`
+of finite rank whose `O[G]`-module is projective. -/
+theorem exists_representation_projective_isProjectiveCover (M : Type*) [AddCommGroup M]
+    [Module (IsLocalRing.ResidueField O)[G] M] [Module.Finite (IsLocalRing.ResidueField O)[G] M] :
+    ∃ (n : ℕ) (W : Submodule O[G] (Fin n → O[G])) (ρ : _root_.Representation O G W),
+      Module.Free O W ∧ Module.Finite O W ∧ Module.Projective O[G] ρ.asModule ∧
+      ∃ q : (_root_.Representation.baseChange (IsLocalRing.ResidueField O) ρ).asModule
+        →ₗ[(IsLocalRing.ResidueField O)[G]] M, IsProjectiveCover q := by
+  obtain ⟨P, hP⟩ := exists_isProjectiveCover_of_finite (IsLocalRing.ResidueField O)
+    (IsLocalRing.ResidueField O)[G] M
+  have := hP.projective
+  have : Module.Finite (IsLocalRing.ResidueField O)[G] P := IsProjectiveCover.finite (P := P) hP
+  obtain ⟨n, W, ρ, hfree, hfin, hproj, ⟨e⟩⟩ :=
+    exists_representation_projective_nonempty_equiv_baseChange_ofModule' (O := O) (G := G) P
+  exact ⟨n, W, ρ, hfree, hfin, hproj, _, hP.comp_linearEquiv
+    ((Representation.asModuleLinearEquivOfEquiv e).trans
+      (Representation.ofModule'AsModuleEquiv (k := IsLocalRing.ResidueField O) (G := G) P))⟩
+
+end Lattice
+
 end TauCeti
+
+namespace Representation
+
+open scoped _root_.MonoidAlgebra
+open IsLocalRing (ResidueField)
+
+section Reduction
+
+variable {O G V W : Type*} [CommRing O] [IsLocalRing O] [Monoid G]
+  [AddCommGroup V] [Module O V] [Module.Finite O V] [AddCommGroup W] [Module O W]
+  [Module.Finite O W] (ρ : Representation O G V) (σ : Representation O G W)
+  [Module.Projective O[G] ρ.asModule] [Module.Projective O[G] σ.asModule]
+
+omit [Module.Projective O[G] σ.asModule] in
+/-- A surjective intertwining map from a projective reduction lifts to a surjective intertwining
+map. -/
+private theorem exists_surjective_of_surjective_residueField
+    (F : IntertwiningMap (baseChange (ResidueField O) ρ) (baseChange (ResidueField O) σ))
+    (hF : Function.Surjective F) : ∃ f : IntertwiningMap ρ σ, Function.Surjective f := by
+  have : Module.Finite O[G] ρ.asModule := .of_restrictScalars_finite O _ _
+  obtain ⟨t, rfl⟩ := (intertwiningMapBaseChangeEquivOfProjective ρ σ).surjective F
+  obtain ⟨f, rfl⟩ := TensorProduct.mk_surjective O _ _ IsLocalRing.residue_surjective t
+  refine ⟨f, ?_⟩
+  rw [TensorProduct.mk_apply, intertwiningMapBaseChangeEquivOfProjective_tmul, one_smul] at hF
+  have hrange : (LinearMap.range f.toLinearMap).map
+      (TensorProduct.mk O (ResidueField O) W 1) = ⊤ := by
+    refine Submodule.eq_top_iff'.mpr fun y ↦ ?_
+    obtain ⟨x, rfl⟩ := hF y
+    obtain ⟨v, rfl⟩ := TensorProduct.mk_surjective O _ _ IsLocalRing.residue_surjective x
+    exact ⟨f v, ⟨v, rfl⟩, by simp⟩
+  exact LinearMap.range_eq_top.mp (IsLocalRing.map_tensorProduct_mk_eq_top.mp hrange)
+
+/-- **Projective representations are determined by their reductions.** Over a local ring `O`, two
+representations on finitely generated modules that are projective over `O[G]` are equivalent if and
+only if their reductions to the residue field are. -/
+theorem nonempty_equiv_baseChange_residueField_iff_of_projective :
+    Nonempty ((baseChange (ResidueField O) ρ).Equiv (baseChange (ResidueField O) σ)) ↔
+      Nonempty (ρ.Equiv σ) := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨e⟩ ↦ ⟨e.baseChange (ResidueField O)⟩⟩
+  obtain ⟨f, hf⟩ := exists_surjective_of_surjective_residueField ρ σ e.toIntertwiningMap
+    e.surjective
+  obtain ⟨g, hg⟩ := exists_surjective_of_surjective_residueField σ ρ e.symm.toIntertwiningMap
+    e.symm.surjective
+  have hgf : Function.Injective (g.toLinearMap ∘ₗ f.toLinearMap) :=
+    OrzechProperty.injective_of_surjective_endomorphism _ (hg.comp hf)
+  exact ⟨f.ofBijective ⟨Function.Injective.of_comp hgf, hf⟩⟩
+
+end Reduction
+
+end Representation

@@ -6,8 +6,8 @@ Authors: weiwensangsang
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
-public import Mathlib.Algebra.Module.LinearMap.Defs
-import Mathlib.Algebra.Module.LinearMap.Basic
+public import Mathlib.Algebra.Module.Equiv.Basic
+import Mathlib.Algebra.Module.Submodule.Equiv
 
 /-!
 # Semilinear conjugation of linear maps and normalizer stability
@@ -23,9 +23,16 @@ For `f : M →ₗ[R] N` and `g : G`, `f.semilinearConj g` remains `R`-linear. Wh
 subset `H ⊆ G` and preserves `S ⊆ M`, conjugation preserves `H`-equivariance on `S`, yielding
 normalizer stability of equivariant-functional filtration conditions.
 
+The same conjugation of linear equivalences, `LinearEquiv.semilinearConj`, gives an action of `G`
+on `M ≃ₗ[R] M` by group automorphisms. It is a scoped instance in the namespace `LinearEquiv`:
+Mathlib already lets the units of a ring of scalars act on linear equivalences by
+`(a • e) x = a • e x`, so a global instance could give two different actions of one group.
+
 ## Main definitions
 
 * `LinearMap.semilinearConj`: the `R`-linear conjugate `x ↦ g • f (g⁻¹ • x)` of `f : M →ₗ[R] N`.
+* `LinearEquiv.semilinearConj`: the conjugate `x ↦ g • e (g⁻¹ • x)` of `e : M ≃ₗ[R] N`.
+* `LinearEquiv.conjMulDistribMulAction`: the action of `G` on `M ≃ₗ[R] M` by conjugation.
 
 ## Main results
 
@@ -42,6 +49,8 @@ normalizer stability of equivariant-functional filtration conditions.
 * `LinearMap.apply_smul_mem_of_semilinearConj_inv_mem`,
   `LinearMap.apply_smul_mem_of_conj_mem`: normalizer stability of functional-cut filtration
   conditions under a commuting operator `T`.
+* `LinearMap.exists_forall_add_one_apply_eq_and_comp_eq_id`: the conjugates of a linear
+  retraction by the integer powers of semilinear automorphisms are linear retractions.
 
 ## Provenance
 
@@ -184,3 +193,89 @@ theorem semilinearConj_smul (r : R) (f : M →ₗ[R] N) (g : G) :
 end CommSemiring
 
 end LinearMap
+
+namespace LinearEquiv
+
+variable {G R M N : Type*} [Group G] [Semiring R] [AddCommMonoid M] [AddCommMonoid N]
+  [Module R M] [Module R N] [MulAction G R] [DistribMulAction G M] [DistribMulAction G N]
+  [SMulDistribClass G R M] [SMulDistribClass G R N]
+
+/-- The conjugate `x ↦ g • e (g⁻¹ • x)` of an `R`-linear equivalence `e : M ≃ₗ[R] N` by an
+element `g : G` acting semilinearly on `M` and `N`. Its inverse is the conjugate of `e.symm`. -/
+def semilinearConj (e : M ≃ₗ[R] N) (g : G) : M ≃ₗ[R] N where
+  __ := (e : M →ₗ[R] N).semilinearConj g
+  invFun := (e.symm : N →ₗ[R] M).semilinearConj g
+  left_inv x := by simp
+  right_inv x := by simp
+
+/-- The conjugate `e.semilinearConj g` sends `x` to `g • e (g⁻¹ • x)`. -/
+@[simp]
+theorem semilinearConj_apply (e : M ≃ₗ[R] N) (g : G) (x : M) :
+    e.semilinearConj g x = g • e (g⁻¹ • x) :=
+  (e : M →ₗ[R] N).semilinearConj_apply g x
+
+/-- The conjugate of `e` as a linear map is the conjugate of the linear map of `e`. -/
+@[simp]
+theorem toLinearMap_semilinearConj (e : M ≃ₗ[R] N) (g : G) :
+    (e.semilinearConj g : M →ₗ[R] N) = (e : M →ₗ[R] N).semilinearConj g := by
+  ext x; simp
+
+/-- The inverse of the conjugate of `e` is the conjugate of the inverse of `e`. -/
+@[simp]
+theorem symm_semilinearConj (e : M ≃ₗ[R] N) (g : G) :
+    (e.semilinearConj g).symm = e.symm.semilinearConj g := by
+  ext x; rw [symm_apply_eq]; simp
+
+/-- A group that acts semilinearly on `M` acts on the `R`-linear automorphisms of `M` by
+conjugation, `g • e = e.semilinearConj g`. -/
+scoped instance conjSMul : SMul G (M ≃ₗ[R] M) where
+  smul g e := e.semilinearConj g
+
+/-- The conjugation action of `g` on `e` is the conjugate `e.semilinearConj g`. -/
+theorem conj_smul_def (g : G) (e : M ≃ₗ[R] M) : g • e = e.semilinearConj g := (rfl)
+
+/-- The conjugation action: `g • e` sends `x` to `g • e (g⁻¹ • x)`. -/
+@[simp]
+theorem conj_smul_apply (g : G) (e : M ≃ₗ[R] M) (x : M) : (g • e) x = g • e (g⁻¹ • x) :=
+  e.semilinearConj_apply g x
+
+/-- The action of `G` on `M ≃ₗ[R] M` by conjugation is an action by group automorphisms. -/
+scoped instance conjMulDistribMulAction : MulDistribMulAction G (M ≃ₗ[R] M) where
+  one_smul e := ext fun x ↦ by simp
+  mul_smul g h e := ext fun x ↦ by simp [mul_smul]
+  smul_mul g e e' := ext fun x ↦ by simp
+  smul_one g := ext fun x ↦ by simp
+
+end LinearEquiv
+
+/-! ### The powers of a semilinear automorphism -/
+
+/-- Let `F` and `F'` be bijective endomorphisms of `M` and `M'`, semilinear for the same
+automorphism of `R`, and let `f : M' → M` be a linear map that intertwines them. If `r` is a linear
+retraction of `f`, then so are its conjugates `ρ k = F'ᵏ ∘ r ∘ F⁻ᵏ` for all integers `k`. They
+satisfy `ρ (k + 1) ∘ F = F' ∘ ρ k`. -/
+theorem LinearMap.exists_forall_add_one_apply_eq_and_comp_eq_id {R M M' : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] {σ σ' : R →+* R}
+    [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] {F : M →ₛₗ[σ] M} {F' : M' →ₛₗ[σ] M'}
+    (hF : Function.Bijective F) (hF' : Function.Bijective F') {f : M' →ₗ[R] M}
+    (hf : ∀ m, f (F' m) = F (f m)) {r : M →ₗ[R] M'} (hr : r.comp f = .id) :
+    ∃ ρ : ℤ → M →ₗ[R] M', ρ 0 = r ∧ (∀ k m, ρ (k + 1) (F m) = F' (ρ k m)) ∧
+      ∀ k, (ρ k).comp f = .id := by
+  let T : Equiv.Perm (M →ₗ[R] M') :=
+    ((LinearEquiv.ofBijective F hF).arrowCongrAddEquiv (LinearEquiv.ofBijective F' hF')).toEquiv
+  have hT (g : M →ₗ[R] M') (m : M) : T g (F m) = F' (g m) := by
+    have h : (LinearEquiv.ofBijective F hF).symm (F m) = m :=
+      (LinearEquiv.ofBijective F hF).symm_apply_apply m
+    simp [T, h]
+  have hTf (g : M →ₗ[R] M') : (T g).comp f = .id ↔ g.comp f = .id := by
+    simp only [LinearMap.ext_iff, LinearMap.comp_apply, LinearMap.id_apply]
+    rw [hF'.surjective.forall]
+    simp only [hf, hT, hF'.injective.eq_iff]
+  have hstep (k : ℤ) : (T ^ (k + 1)) r = T ((T ^ k) r) := by
+    rw [add_comm, zpow_one_add, Equiv.Perm.mul_apply]
+  refine ⟨fun k ↦ (T ^ k) r, by simp, fun k m ↦ by simp only [hstep, hT], fun k ↦ ?_⟩
+  beta_reduce
+  induction k using Int.induction_on with
+  | zero => simpa using hr
+  | succ k ih => rwa [hstep, hTf]
+  | pred k ih => rwa [← hTf, ← hstep, sub_add_cancel]

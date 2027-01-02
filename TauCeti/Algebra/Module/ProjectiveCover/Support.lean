@@ -10,8 +10,10 @@ public import TauCeti.Algebra.Module.ProjectiveCover.CompositionFactor
 public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
 public import TauCeti.CategoryTheory.Abelian.SerreClass.Orthogonal
 public import TauCeti.CategoryTheory.Injective.Envelope
+public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 import Mathlib.Algebra.Category.ModuleCat.Images
 import Mathlib.Order.Preorder.Finite
+import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
 import TauCeti.CategoryTheory.Abelian.Injective.Envelope
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
@@ -21,6 +23,8 @@ import TauCeti.CategoryTheory.Abelian.SimpleDetection
 For a family of labelled projective covers, the modules supported on a set of labels form
 a Serre class. Membership excludes simple subquotients with labels outside the set. On modules
 of finite length this says exactly that the Jordan–Hölder multiplicities outside the set vanish.
+The support condition also allows induction on the permitted simple factors
+for extension-closed properties containing zero.
 -/
 
 public section
@@ -70,6 +74,29 @@ theorem mem_of_supportedOn_of_ne_zero {s : Set I} {M : ModuleCat.{v} R} {k : I}
     (hM : D.supportedOn s M) (f : D.P k ⟶ M) (hf : f ≠ 0) : k ∈ s := by
   by_contra hk
   exact hf ((D.supportedOn_iff s M).mp hM k hk f)
+
+/-- The projected support edges of two module families generate a relation bounded by
+a reflexive transitive relation `r` exactly when both families are supported on the preimages
+of its principal lower sets. The labels need no order and `ρ` need not be injective. -/
+theorem reflTransGen_map_le_iff_supportedOn {Λ : Type*} (F G : I → ModuleCat.{v} R)
+    (ρ : I → Λ) (r : Λ → Λ → Prop) [Std.Refl r] [IsTrans Λ r] :
+    Relation.ReflTransGen (Relation.Map (fun i j ↦
+      (∃ f : D.P i ⟶ F j, f ≠ 0) ∨ ∃ f : D.P i ⟶ G j, f ≠ 0) ρ ρ) ≤ r ↔
+      (∀ j, D.supportedOn {i | r (ρ i) (ρ j)} (F j)) ∧
+      ∀ j, D.supportedOn {i | r (ρ i) (ρ j)} (G j) := by
+  constructor
+  · intro h
+    constructor
+    · exact fun j ↦ (D.supportedOn_iff _ _).mpr fun i hi f ↦
+        Classical.byContradiction fun hf ↦ hi (h _ _ (.single ⟨i, j, .inl ⟨f, hf⟩, rfl, rfl⟩))
+    · exact fun j ↦ (D.supportedOn_iff _ _).mpr fun i hi f ↦
+        Classical.byContradiction fun hf ↦ hi (h _ _ (.single ⟨i, j, .inr ⟨f, hf⟩, rfl, rfl⟩))
+  · rintro ⟨hF, hG⟩
+    refine Relation.reflTransGen_le_of_le ?_
+    rintro _ _ ⟨i, j, h, rfl, rfl⟩
+    rcases h with ⟨f, hf⟩ | ⟨f, hf⟩
+    · exact D.mem_of_supportedOn_of_ne_zero (hF j) f hf
+    · exact D.mem_of_supportedOn_of_ne_zero (hG j) f hf
 
 /-- A module supported on `s` has no nonzero map to an essential extension of
 a simple object with label outside `s`. -/
@@ -196,6 +223,33 @@ theorem supportedOn_inter (s t : Set I) :
   ext M
   simp only [ObjectProperty.prop_inf_iff, D.supportedOn_iff_forall_simple_subquotient,
     Set.mem_inter_iff, forall_and]
+
+section
+
+variable {s : Set I} {M : ModuleCat.{v} R} [IsNoetherian R M] [IsArtinian R M]
+
+/-- An extension-closed property containing zero can be checked on the allowed
+simple labels of a finite-length module. -/
+theorem prop_of_supportedOn (hM : D.supportedOn s M) (P : ObjectProperty (ModuleCat.{v} R))
+    [P.ContainsZero] [P.IsClosedUnderExtensions]
+    (h : ∀ i ∈ s, P (D.L i)) : P M := by
+  have := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+  have hfin : IsFiniteLength R M :=
+    isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
+  refine M.prop_of_isFiniteLength hfin (fun X ↦ D.supportedOn s X → P X)
+    (fun _ hX _ ↦ P.prop_of_isZero hX) ?_ ?_ hM
+  · intro X hX hs
+    have : Simple X := (simple_iff_isSimpleModule' X).mpr hX
+    obtain ⟨i, ⟨e⟩⟩ := D.complete X
+    exact P.prop_of_iso e.symm (h i ((D.supportedOn_simple_iff s i).mp
+      ((D.supportedOn s).prop_of_iso e hs)))
+  · intro S hS h₁ h₃ hs
+    have := hS.mono_f
+    have := hS.epi_g
+    exact P.prop_X₂_of_shortExact hS (h₁ ((D.supportedOn s).prop_of_mono S.f hs))
+      (h₃ ((D.supportedOn s).prop_of_epi S.g hs))
+
+end
 
 end LabelledCovers
 

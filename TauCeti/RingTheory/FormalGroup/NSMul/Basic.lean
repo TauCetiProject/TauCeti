@@ -289,26 +289,13 @@ theorem subst_nsmulSeries_invariantDifferential_mul_derivative [F.IsComm] (n : �
   induction n with
   | zero => simp
   | succ n ih =>
-    have hF := PowerSeries.HasSubst.of_constantCoeff_zero F.zero_constantCoeff
-    set a : Fin 2 → PowerSeries R := ![F.nsmulSeries n, PowerSeries.X]
-    have ha : HasSubst a := F.hasSubst_nsmulSeries_X n
-    have hP (i : Fin 2) : subst a (PowerSeries.subst (X (R := R) i) F.invariantDifferential) =
-        PowerSeries.subst (a i) F.invariantDifferential := by
-      rw [subst_powerSeriesSubst ha (PowerSeries.HasSubst.X i), subst_X ha]
-    rw [derivative_nsmulSeries_succ, nsmulSeries_succ, ← subst_powerSeriesSubst ha hF, mul_add,
-      ← mul_assoc, ← subst_mul ha, ← subst_mul ha, subst_invariantDifferential_mul_pderiv,
-      subst_invariantDifferential_mul_pderiv_one, hP, hP]
-    simp only [a, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    rw [ih, PowerSeries.X_subst]
+    have hn := PowerSeries.HasSubst.of_constantCoeff_zero (F.constantCoeff_nsmulSeries n)
+    rw [derivative_nsmulSeries_succ, nsmulSeries_succ, mul_add, ← mul_assoc,
+      F.subst_invariantDifferential_mul_subst_pderiv_zero hn PowerSeries.HasSubst.X',
+      F.subst_invariantDifferential_mul_subst_pderiv_one hn PowerSeries.HasSubst.X', ih,
+      PowerSeries.X_subst]
     push_cast
     ring
-
-/-- `P([n]_F(T))` is a unit, its constant coefficient being `1`. -/
-theorem isUnit_subst_nsmulSeries_invariantDifferential (n : ℕ) :
-    IsUnit (PowerSeries.subst (F.nsmulSeries n) F.invariantDifferential) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, PowerSeries.constantCoeff_eq,
-    PowerSeries.constantCoeff_subst_of_constantCoeff_zero (F.constantCoeff_nsmulSeries n)]
-  simp
 
 /-- **`[n]_F(T)` has linear coefficient `n`**: `[n]_F(T) = n T + ⋯`. -/
 @[simp]
@@ -349,7 +336,8 @@ theorem natCast_eq_zero_of_two_le_order_nsmulSeries {n : ℕ}
 /-- **The derivative of `[n]_F` is divisible by `n`**, for a commutative formal group law `F`. -/
 theorem natCast_dvd_derivative_nsmulSeries [F.IsComm] (n : ℕ) :
     (n : PowerSeries R) ∣ PowerSeries.derivative (F.nsmulSeries n) := by
-  rw [← (F.isUnit_subst_nsmulSeries_invariantDifferential n).dvd_mul_left,
+  rw [← (F.isUnit_subst_invariantDifferential
+      (PowerSeries.HasSubst.of_constantCoeff_zero (F.constantCoeff_nsmulSeries n))).dvd_mul_left,
     F.subst_nsmulSeries_invariantDifferential_mul_derivative]
   exact dvd_mul_right _ _
 

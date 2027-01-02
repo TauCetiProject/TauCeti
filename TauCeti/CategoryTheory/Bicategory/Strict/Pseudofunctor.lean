@@ -26,6 +26,7 @@ those strong transformations to depend functorially on `α`
 
 ## Main results
 
+* `CategoryTheory.Pseudofunctor.isoMapOfCommSq_flip`: flipping a square inverts its isomorphism;
 * `CategoryTheory.Pseudofunctor.isoMapOfCommSq_hom_whiskerLeft_mapId'` and
   `CategoryTheory.Pseudofunctor.isoMapOfCommSq_hom_whiskerLeft_mapComp'`: the square
   isomorphisms are compatible with identity and composite top and bottom edges;
@@ -41,6 +42,35 @@ namespace CategoryTheory.Pseudofunctor
 open Bicategory
 
 variable {B₀ : Type*} [Bicategory B₀] [Strict B₀] {C : Type*} [Bicategory C] (F : B₀ ⥤ᵖ C)
+
+/-- The left unit law of the comparisons of a pseudofunctor from a strict bicategory, at a
+`1`-morphism `e` equal to an identity. -/
+@[reassoc]
+lemma mapComp'_hom_comp_mapId'_hom_whiskerRight {X Y : B₀} (e : X ⟶ X) (he : e = 𝟙 X)
+    (f : X ⟶ Y) :
+    (F.mapComp' e f f (by rw [he, Strict.id_comp])).hom ≫ (F.mapId' e he).hom ▷ F.map f =
+      (λ_ _).inv := by
+  subst he
+  simp [mapId'_eq_mapId, mapComp'_id_comp_hom]
+
+/-- The right unit law of the comparisons of a pseudofunctor from a strict bicategory, at a
+`1`-morphism `e` equal to an identity. -/
+@[reassoc]
+lemma mapComp'_hom_comp_whiskerLeft_mapId'_hom {X Y : B₀} (e : Y ⟶ Y) (he : e = 𝟙 Y)
+    (f : X ⟶ Y) :
+    (F.mapComp' f e f (by rw [he, Strict.comp_id])).hom ≫ F.map f ◁ (F.mapId' e he).hom =
+      (ρ_ _).inv := by
+  subst he
+  simp [mapId'_eq_mapId, mapComp'_comp_id_hom]
+
+-- This is not a `simp` lemma: `sq` occurs only in a proof on the left side, so by proof irrelevance
+-- unification does not find it, and `simp` never applies the lemma.
+/-- The square isomorphism of the flipped square is the inverse of the square isomorphism. -/
+lemma isoMapOfCommSq_flip {X₁ X₂ Y₁ Y₂ : B₀} {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₂} {r : Y₁ ⟶ Y₂}
+    {b : X₂ ⟶ Y₂} (sq : CommSq t l r b) :
+    F.isoMapOfCommSq sq.flip = (F.isoMapOfCommSq sq).symm := by
+  ext
+  simp [isoMapOfCommSq_eq _ sq _ rfl, isoMapOfCommSq_eq _ sq.flip _ sq.w.symm]
 
 /-- For a commutative square whose top and bottom edges are identities, the square isomorphism
 `F t ≫ F u ≅ F u ≫ F b` is the composite of the unit comparisons of the top and bottom edges with

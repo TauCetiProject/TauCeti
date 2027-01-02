@@ -28,6 +28,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   `fderiv` applied to it.
 * `TauCeti.mvfderiv_apply_one_eq_deriv`: on the scalar field, `mvfderiv` applied to `1` is
   `deriv`.
+* `TauCeti.injective_mfderiv_iff_injective_fderiv`, `TauCeti.range_mfderiv_eq_range_fderiv`: on
+  normed spaces, `mfderiv` and `fderiv` are injective at the same points and have the same range.
 * `HasFDerivAt.mfderiv_apply`: on normed spaces, the manifold derivative of a map with Fréchet
   derivative `f'` applies `f'` through the tangent-space identifications.
 * `TauCeti.mvfderiv_apply_eval`: the derivative of evaluation `a ↦ a u` of continuous linear maps
@@ -69,9 +71,13 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   of a component of a map into a product of normed spaces is that component of the derivative.
 * `TauCeti.mvfderiv_apply`: the derivative of a component of a function into a finite product is
   the component of its derivative, and `TauCeti.mvfderiv_apply_apply` is its evaluated form.
+* `TauCeti.mvfderiv_of_notMem_tsupport`: the derivative of a function vanishes off its topological
+  support.
 * `mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply`,
   `mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply`: evaluating `mvfderiv` is evaluating
   `mfderiv` and applying the canonical tangent-space identification, with both sides of one type.
+* `mfderiv_comp_eq_mvfderiv_comp`: composing a continuous linear map with `mfderiv` is composing it
+  with `mvfderiv`.
 * `Submodule.map_mvfderiv`: the image of a tangent submodule under `mvfderiv` is the image under
   the canonical tangent-space identification of its image under `mfderiv`.
 * `TauCeti.mvfderiv_const_smul`: `mvfderiv` commutes with multiplication by a constant scalar.
@@ -85,11 +91,13 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   a normed algebra acting on the target.
 * `TauCeti.mvfderiv_apply_eq_neg_mul_mul_of_mul_eq_one`: the derivative of a pointwise inverse in a
   normed algebra is `dg = -g (df) g`.
+* `TauCeti.mvfderiv_fun_div_apply`: the quotient rule `d(u / f)(v) = du(v) / f - u df(v) / f²`.
 * `TauCeti.mvfderiv_smul_left`: for a group acting on a normed space by continuous linear maps,
   the derivative of `k • ·` is `k • ·`.
 * `TauCeti.mvfderiv_add_const`: adding a constant does not change `mvfderiv`, without a
   differentiability hypothesis, and neither does adding one on the left
-  (`TauCeti.mvfderiv_const_add`) or subtracting one (`TauCeti.mvfderiv_sub_const`).
+  (`TauCeti.mvfderiv_const_add`) or subtracting one (`TauCeti.mvfderiv_sub_const`); subtracting
+  from a constant changes its sign (`TauCeti.mvfderiv_const_sub`).
 * `TauCeti.mvfderiv_fun_sum`: `mvfderiv` of a finite sum of differentiable functions is the sum of
   their `mvfderiv`s.
 * `Filter.EventuallyEq.mvfderiv_eq`: `mvfderiv` depends only on the germ of the function.
@@ -114,6 +122,9 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `TauCeti.exists_contMDiffAt_mvfderiv_eq_one`, `TauCeti.exists_contMDiffAt_mvfderiv_ne_zero`: any
   nonzero tangent vector admits a scalar function `C^n` at the point whose differential sends it to
   `1`.
+* `TauCeti.exists_contMDiffAt_bijective_mfderiv_comp`: at a point where the differential of `f` is
+  injective, there is a map `ρ` to the model space of the source, `C^n` at the image point, with the
+  differential of `ρ ∘ f` bijective.
 -/
 
 public section
@@ -134,6 +145,17 @@ Use this equation explicitly: automatic simplification can change an equality's 
 from the tangent fibre to the model, whose normed-space instances are distinct. -/
 theorem _root_.NormedSpace.fromTangentSpace_apply (x : E) (v : TangentSpace 𝓘(𝕜, E) x) :
     NormedSpace.fromTangentSpace (𝕜 := 𝕜) x v = v := rfl
+
+/-- On normed spaces, `mfderiv` is injective exactly when `fderiv` is. The tangent spaces are the
+spaces themselves, but not reducibly, so that `mfderiv_eq_fderiv` does not rewrite this. -/
+theorem injective_mfderiv_iff_injective_fderiv {f : E → F} {x : E} :
+    Function.Injective (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x) ↔ Function.Injective (fderiv 𝕜 f x) :=
+  (congrArg (fun A : E →L[𝕜] F ↦ Function.Injective A) mfderiv_eq_fderiv).to_iff
+
+/-- On normed spaces, `mfderiv` and `fderiv` have the same range, as subspaces of the target. -/
+theorem range_mfderiv_eq_range_fderiv (f : E → F) (x : E) :
+    ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x).range : Submodule 𝕜 F) = (fderiv 𝕜 f x).range :=
+  congrArg (fun A : E →L[𝕜] F ↦ A.range) mfderiv_eq_fderiv
 
 /-- The inverse model-space tangent identification preserves the underlying vector.
 As with `fromTangentSpace_apply`, this equation is for explicit tangent/model conversions. -/
@@ -187,6 +209,16 @@ theorem _root_.mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply
     (f : M → F) (x : M) (v : TangentSpace I x) :
     mfderiv I 𝓘(𝕜, F) f x v = (NormedSpace.fromTangentSpace (f x)).symm (mvfderiv I f x v) := rfl
 
+/-- For a normed vector-space target, composing a continuous linear map `A` into the tangent space
+at `x` with `mfderiv` is composing it with `mvfderiv`, the tangent space of `F` at `f x` being
+identified with `F`. -/
+theorem _root_.mfderiv_comp_eq_mvfderiv_comp {V : Type*} [TopologicalSpace V] [AddCommMonoid V]
+    [Module 𝕜 V] (f : M → F) {x : M} (A : V →L[𝕜] TangentSpace I x) :
+    (mfderiv I 𝓘(𝕜, F) f x).comp A = (mvfderiv I f x).comp A :=
+  ContinuousLinearMap.ext fun v ↦
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x (A v)).trans
+      (NormedSpace.fromTangentSpace_apply (f x) _)).symm
+
 /-- The image of a tangent submodule under the vector-valued derivative is the image of its image
 under the manifold derivative, under the canonical identification of the target tangent space with
 its model. -/
@@ -209,14 +241,19 @@ theorem _root_.Filter.EventuallyEq.mvfderiv_eq {f₁ f : M → F} {x : M} (hf : 
   -- `tangentSpaceCast` identifies two tangent spaces of `F`, both of which are `F` itself.
   rfl
 
+/-- The derivative of a vector-valued function vanishes off its topological support: the manifold
+version of `fderiv_of_notMem_tsupport`. -/
+theorem mvfderiv_of_notMem_tsupport {f : M → F} {x : M} (hx : x ∉ tsupport f) :
+    mvfderiv I f x = 0 :=
+  (notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq.trans mvfderiv_zero
+
 /-- The support of the derivative of a vector-valued function along a vector field lies in the
 support of the function: the manifold version of `tsupport_fderiv_apply_subset`. -/
 theorem tsupport_mvfderiv_apply_subset (f : M → F) (V : ∀ x, TangentSpace I x) :
     tsupport (fun x ↦ mvfderiv I f x (V x)) ⊆ tsupport f := by
   refine closure_minimal (fun x hx ↦ ?_) (isClosed_tsupport _)
   by_contra h
-  have hf : f =ᶠ[𝓝 x] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 h
-  rw [Function.mem_support, hf.mvfderiv_eq, mvfderiv_const, zero_apply] at hx
+  rw [Function.mem_support, mvfderiv_of_notMem_tsupport h, zero_apply] at hx
   exact hx rfl
 
 /-- A map into the model space with the germ of the extended chart at `x` has the identity as
@@ -645,6 +682,22 @@ theorem mvfderiv_apply_eq_neg_mul_mul_of_mul_eq_one {A : Type*} [NormedRing A]
         rw [← mul_assoc, hgf, one_mul]
     _ = _ := by rw [eq_neg_of_add_eq_zero_left h']; noncomm_ring
 
+/-- **The quotient rule** on a manifold: `d(u / f)(v) = du(v) / f - u df(v) / f²` at a point where
+`u` and `f` are differentiable and `f` does not vanish. -/
+theorem mvfderiv_fun_div_apply {u f : M → 𝕜} {x : M} (hu : MDiffAt u x) (hf : MDiffAt f x)
+    (hx : f x ≠ 0) (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ u y / f y) x v =
+      mvfderiv I u x v / f x - u x * mvfderiv I f x v / f x ^ 2 := by
+  have hinv := mvfderiv_apply_eq_neg_mul_mul_of_mul_eq_one hf (hf.inv hx)
+    ((hf.continuousAt.eventually_ne hx).mono fun _ hy ↦ mul_inv_cancel₀ hy)
+    (inv_mul_cancel₀ hx) v
+  have hdiv : (fun y ↦ u y / f y) = u * f⁻¹ := by
+    ext y
+    rw [Pi.mul_apply, Pi.inv_apply, div_eq_mul_inv]
+  rw [hdiv, mvfderiv_mul hu (hf.inv hx)]
+  simp only [add_apply, smul_apply, smul_eq_mul, hinv, Pi.inv_apply]
+  ring
+
 /-- For a group acting on a normed space by continuous linear maps, the derivative of `k • ·`, read
 in the space, is `k • ·` at every point. -/
 theorem mvfderiv_smul_left {K : Type*} [Group K] [DistribMulAction K F] [SMulCommClass K 𝕜 F]
@@ -688,6 +741,15 @@ theorem mvfderiv_sub_const (g : M → F) (c : F) (x : M) :
     mvfderiv I (fun y ↦ g y - c) x = mvfderiv I g x := by
   simp_rw [sub_eq_add_neg]
   exact mvfderiv_add_const g (-c) x
+
+/-- Subtracting a vector-valued function from a constant changes the sign of its derivative, read
+in the target space, without a differentiability hypothesis. This is the manifold version of
+`fderiv_const_sub`. -/
+@[simp]
+theorem mvfderiv_const_sub (c : F) (g : M → F) (x : M) :
+    mvfderiv I (fun y ↦ c - g y) x = -mvfderiv I g x := by
+  simp_rw [sub_eq_add_neg]
+  rw [mvfderiv_const_add, mvfderiv_fun_neg]
 
 /-- The derivative of a finite sum of vector-valued functions, read in the target space, is the
 sum of their derivatives at a point where each summand is differentiable. This is the manifold
@@ -818,6 +880,32 @@ theorem exists_contMDiffAt_mvfderiv_ne_zero [SeparatingDual 𝕜 E] {x : M} {v :
     ∃ g : M → 𝕜, ContMDiffAt I 𝓘(𝕜) n g x ∧ mvfderiv I g x v ≠ 0 := by
   obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_eq_one (I := I) hv n
   exact ⟨g, hg, hgv.symm ▸ one_ne_zero⟩
+
+/-- **A map transverse to an immersed point.** If the differential at `x` of a map `f` into a
+manifold with finite-dimensional model is injective, there is a map `ρ` from the target to the model
+space of the source, `C^n` at `f x`, such that the differential of `ρ ∘ f` at `x` is bijective: the
+preferred chart at `f x` followed by a linear left inverse of the differential. So the level set of
+`ρ` through `f x` is transverse to `f` at `x`. -/
+theorem exists_contMDiffAt_bijective_mfderiv_comp [CompleteSpace 𝕜]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+    (n : WithTop ℕ∞) {f : M → M'} {x : M} (hf : MDifferentiableAt I I' f x)
+    (hx : Function.Injective (mfderiv I I' f x)) :
+    ∃ ρ : M' → E, ContMDiffAt I' 𝓘(𝕜, E) n ρ (f x) ∧
+      Function.Bijective (mfderiv I 𝓘(𝕜, E) (ρ ∘ f) x) := by
+  let D : E →L[𝕜] E' := mfderiv I I' f x
+  obtain ⟨P, hP⟩ := D.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hx)
+  refine ⟨P.toContinuousLinearMap ∘ extChartAt I' (f x),
+    P.toContinuousLinearMap.contMDiff.contMDiffAt.comp (f x) contMDiffAt_extChartAt, ?_⟩
+  -- The chart has the identity as differential at its centre, so the composite has `P ∘ D = id`.
+  have hid : HasMFDerivAt I 𝓘(𝕜, E) ((P.toContinuousLinearMap ∘ extChartAt I' (f x)) ∘ f) x
+      (ContinuousLinearMap.id 𝕜 E) :=
+    ((P.toContinuousLinearMap.hasMFDerivAt.comp (f x)
+      (hasMFDerivAt_extChartAt_self (f x))).comp x hf.hasMFDerivAt).congr_mfderiv
+        (ContinuousLinearMap.ext fun w ↦ DFunLike.congr_fun hP w)
+  rw [hid.mfderiv]
+  exact Function.bijective_id
 
 /-- If `dg_x(v) ≠ 0`, the hyperplane `ker dg_x` is complementary to the line `𝕜 ∙ v`. -/
 theorem isCompl_ker_mvfderiv_span_singleton {g : M → 𝕜} {x : M} {v : TangentSpace I x}

@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.End
+public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.Submonoid.Membership
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.GroupTheory.Perm.Sign
 public import Mathlib.SetTheory.Cardinal.Finite
 
-import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
+import TauCeti.Algebra.Group.Action.End
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # Orbits of cyclic and prime-order group actions
@@ -35,6 +39,11 @@ group `G` the exponent can be taken below `Nat.card G`. When `Nat.card G` is pri
 * `MulAction.natCard_orbit_eq_card_of_prime_card_of_smul_ne`,
   `MulAction.natCard_orbit_eq_one_or_eq_card_of_prime_card`: orbits of a prime-order group have
   `1` or `Nat.card G` elements.
+* `MulAction.stabilizer_arrowAction_eq_bot_of_prime_card`: if `G` has prime order and
+  permutes the letters of words transitively, then every nonconstant word has trivial stabilizer:
+  its orbit is free.
+* `MulAction.intCast_sign_toPerm_zpow_eq_one_of_prime_card`: a group of prime order `p` acts by
+  permutations whose signs are trivial in every ring in which `p = 0`.
 
 ## Attribution
 
@@ -111,5 +120,44 @@ theorem natCard_orbit_eq_one_or_eq_card_of_prime_card (hprime : (Nat.card G).Pri
     Nat.card (orbit G x) = 1 ∨ Nat.card (orbit G x) = Nat.card G := by
   rw [Nat.card_coe_set_eq, ← index_stabilizer]
   exact hprime.eq_one_or_self_of_dvd _ (stabilizer G x).index_dvd_card
+
+section Words
+
+variable {A B : Type*} [MulAction G A] [IsPretransitive G A] [Nonempty A]
+
+/-- If a group of prime order permutes the letters of words transitively, then every nonconstant
+word has trivial stabilizer: its orbit is free. -/
+theorem stabilizer_arrowAction_eq_bot_of_prime_card (hprime : (Nat.card G).Prime) {w : A → B}
+    (hw : w ∉ Set.range (Function.const A)) :
+    letI := arrowAction (G := G) (A := A) (B := B)
+    stabilizer G w = ⊥ := by
+  let := arrowAction (G := G) (A := A) (B := B)
+  obtain ⟨g, hg⟩ := not_forall.1 (mt (TauCeti.forall_arrowAction_smul_eq_iff (G := G)).1 hw)
+  exact stabilizer_eq_bot_of_prime_card_of_smul_ne hprime hg
+
+end Words
+
+section Sign
+
+variable {k A : Type*} [AddGroupWithOne k] [MulAction G A] [Fintype A] [DecidableEq A]
+
+/-- If `G` has prime order `p` and `p = 0` in `k`, then `G` acts on a finite set by permutations
+whose signs, and their powers, are trivial in `k`: the permutations are even for odd `p`, and
+`-1 = 1` in `k` for `p = 2`. -/
+theorem intCast_sign_toPerm_zpow_eq_one_of_prime_card (hprime : (Nat.card G).Prime)
+    (hk : (Nat.card G : k) = 0) (s : ℤ) (g : G) :
+    (((Equiv.Perm.sign (toPerm g : Equiv.Perm A) ^ s : ℤˣ) : ℤ) : k) = 1 := by
+  rcases hprime.eq_two_or_odd' with h2 | hodd
+  · have h : (-1 : k) = 1 := by
+      rw [h2, Nat.cast_two] at hk
+      rw [neg_eq_iff_add_eq_zero, one_add_one_eq_two, hk]
+    rcases Int.units_eq_one_or (Equiv.Perm.sign (toPerm g : Equiv.Perm A) ^ s) with hs | hs <;>
+      simp [hs, h]
+  · have heven : (toPerm g : Equiv.Perm A) ∈ alternatingGroup A :=
+      Equiv.Perm.mem_alternatingGroup_of_odd_orderOf <|
+        hodd.of_dvd_nat ((orderOf_map_dvd (toPermHom G A) g).trans (orderOf_dvd_natCard g))
+    simp [Equiv.Perm.mem_alternatingGroup.mp heven]
+
+end Sign
 
 end MulAction

@@ -7,14 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 import TauCeti.Analysis.Normed.Operator.BoundedOrbit
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus.Lift
 
 /-!
-# Topological conjugacies of hyperbolic toral automorphisms are affine
+# Topological conjugacies of hyperbolic toral endomorphisms are affine
 
 Let `A` and `B` be square integer matrices and `f_A = TauCeti.toralEndomorphism A`, `f_B` the
 endomorphisms of the torus `UnitAddTorus ι = (ℝ / ℤ)^ι` that they induce. Suppose that `B` is
@@ -24,6 +23,8 @@ affine: there is an integer matrix `C` with `C A = B C` and `h x = f_C x + h 0`
 (`TauCeti.exists_eq_toralEndomorphism_add_of_semiconj`). If `h` is a homeomorphism and
 `det B ≠ 0`, then `f_A = h⁻¹ ∘ f_B ∘ h` is surjective and `det C = ±1`
 (`TauCeti.exists_eq_toralEndomorphism_add_of_comp_eq`); this is the theorem of Adler and Palais.
+Their paper is about automorphisms, while here `f_A` and `f_B` need not be invertible: `A = B = (2)`
+gives the doubling map of the circle.
 
 The proof lifts `h` to a continuous map `H` of `ι → ℝ` with `H (y + v) = H y + C v` for integer
 vectors `v` (`TauCeti.UnitAddTorus.exists_continuous_lift_add_mulVec`). The conjugacy relation
@@ -90,7 +91,7 @@ private theorem mul_eq_mul_of_lift {A B C : Matrix ι ι ℤ} {H : (ι → ℝ) 
 `H y - C y - H 0` descends to a bounded map of the torus intertwining `f_A` with `B`. -/
 private theorem lift_eq_mulVec_add {A B C : Matrix ι ι ℤ}
     (hA : Surjective (toralEndomorphism A))
-    (hBh : ∀ z ∈ B.charpoly.aroots ℂ, ‖z‖ ≠ 1) (hCAB : C * A = B * C) {H : (ι → ℝ) → ι → ℝ}
+    (hBh : B.IsSpectrallyHyperbolic) (hCAB : C * A = B * C) {H : (ι → ℝ) → ι → ℝ}
     (hH : Continuous H) {w : ι → ℤ}
     (hC : ∀ (y : ι → ℝ) (v : ι → ℤ),
       H (y + fun j ↦ (v j : ℝ)) = H y + fun i ↦ ((C *ᵥ v) i : ℝ))
@@ -120,8 +121,9 @@ private theorem lift_eq_mulVec_add {A B C : Matrix ι ι ℤ}
   have hsemi : Semiconj ψ (toralEndomorphism A) (B.map ((↑) : ℤ → ℝ)).mulVecLin := fun x ↦ by
     obtain ⟨t, rfl⟩ := UnitAddTorus.surjective_coe x
     rw [toralEndomorphism_coe_pi, hψ, hψ, mulVecLin_apply, hΨA]
-  have hψ0 := LinearMap.eq_zero_of_semiconj_of_hyperbolic hA
-    (by rwa [charpoly_mulVecLin, aroots_charpoly_map_intCast]) hsemi (fun x ↦ hM x trivial)
+  have hψ0 := LinearMap.eq_zero_of_semiconj_of_hyperbolic (f := (B.map ((↑) : ℤ → ℝ)).mulVecLin) hA
+    (isSpectrallyHyperbolic_iff_mulVecLin.1 (isSpectrallyHyperbolic_map_intCast.2 hBh)) hsemi
+    fun x ↦ hM x trivial
   have hy : Ψ y = 0 := by rw [← hψ, hψ0, Pi.zero_apply]
   exact sub_eq_iff_eq_add'.1 (sub_eq_zero.1 hy)
 
@@ -132,7 +134,7 @@ eigenvalue of `B` of modulus `1`. If a continuous map `h` of the torus satisfies
 `h x = f_C x + h 0` for every `x`. -/
 theorem exists_eq_toralEndomorphism_add_of_semiconj {A B : Matrix ι ι ℤ}
     (hA : Surjective (toralEndomorphism A))
-    (hBh : ∀ z ∈ B.charpoly.aroots ℂ, ‖z‖ ≠ 1) {h : UnitAddTorus ι → UnitAddTorus ι}
+    (hBh : B.IsSpectrallyHyperbolic) {h : UnitAddTorus ι → UnitAddTorus ι}
     (hh : Continuous h) (hconj : Semiconj h (toralEndomorphism A) (toralEndomorphism B)) :
     ∃ C : Matrix ι ι ℤ, C * A = B * C ∧ ∀ x, h x = toralEndomorphism C x + h 0 := by
   obtain ⟨H, C, hHc, hH, hC⟩ := UnitAddTorus.exists_continuous_lift_add_mulVec hh
@@ -152,12 +154,13 @@ theorem exists_eq_toralEndomorphism_add_of_semiconj {A B : Matrix ι ι ℤ}
   ext i
   simp
 
-/-- **Topological conjugacies of hyperbolic toral automorphisms are affine** (Adler–Palais). Let
+/-- **Topological conjugacies of hyperbolic toral endomorphisms are affine** (Adler–Palais, whose
+paper is about automorphisms; here `f_A` and `f_B` need not be invertible). Let
 `A` and `B` be square integer matrices with `det B ≠ 0` and no complex eigenvalue of `B` of modulus
 `1`. If a homeomorphism `h` of the torus satisfies `h ∘ f_A = f_B ∘ h`, then there is an integer
 matrix `C` with `det C = ±1` and `C A = B C` such that `h x = f_C x + h 0` for every `x`. -/
 theorem exists_eq_toralEndomorphism_add_of_comp_eq {A B : Matrix ι ι ℤ} (hB : B.det ≠ 0)
-    (hBh : ∀ z ∈ B.charpoly.aroots ℂ, ‖z‖ ≠ 1) (h : UnitAddTorus ι ≃ₜ UnitAddTorus ι)
+    (hBh : B.IsSpectrallyHyperbolic) (h : UnitAddTorus ι ≃ₜ UnitAddTorus ι)
     (hconj : h ∘ toralEndomorphism A = toralEndomorphism B ∘ h) :
     ∃ C : Matrix ι ι ℤ, IsUnit C.det ∧ C * A = B * C ∧
       ∀ x, h x = toralEndomorphism C x + h 0 := by

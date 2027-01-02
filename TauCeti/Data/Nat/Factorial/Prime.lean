@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Multiplicity
+import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import TauCeti.Data.Nat.Digits
 
 /-!
 # Prime divisibility and multiplicities of factorials
@@ -14,28 +16,39 @@ public import Mathlib.Data.Nat.Multiplicity
 
 * `Nat.Prime.sq_dvd_factorial_iff`: the square of a prime `p` divides `n!` if and only if
   `2 * p ≤ n`.
-* `Nat.Prime.factorial_mul_eq_pow_of_ordCompl_mul_eq_pow`: in a semiring,
-  `n! * y = p ^ n` as soon as `ordCompl[p] n! * y = p ^ (n - (n!).factorization p)`; so the
-  prime-to-`p` part of `n!` determines `pⁿ / n!`.
+* `Nat.Prime.factorial_mul_eq_pow_of_ordCompl_mul_eq_pow`: for `p` prime, in a semiring,
+  `n! * y = p ^ n` as soon as `ordCompl[p] n! * y = p ^ (n - (n!).factorization p)`. So any solution
+  `y` of the second equation, whose coefficient of `y` is the prime-to-`p` part of `n!`, can
+  serve as `pⁿ / n!`. The second equation has exactly one solution when that part is invertible
+  in the semiring; in general it can have several.
 
-This is the square analogue of Mathlib's `Nat.Prime.dvd_factorial`. In particular `p ^ 2` does
-not divide `p!`, the order of the permutation group on `p` points, so it does not divide the
-order of any of its subgroups.
+The first result is the square analogue of Mathlib's `Nat.Prime.dvd_factorial`. In particular
+`p ^ 2` does not divide `p!`, the order of the permutation group on `p` points, so it does not
+divide the order of any of its subgroups.
 
 ## Factorial multiplicity bounds
 
 * `TauCeti.div_le_multiplicity_factorial`: `n / p ≤ multiplicity p n!` for `p ≠ 1`.
 * `Nat.multiplicity_factorial_le_ascFactorial`: the multiplicity in a positive rising factorial
   is at least that in the factorial of its length.
-* `Nat.multiplicity_factorial_le_add_ascFactorial`: the bound for the multiplicity lost when
-  truncating a factorial by a fixed length.
+* `Nat.multiplicity_factorial_le_add_ascFactorial`: the bound for the multiplicity of a prime lost
+  when truncating a factorial by a fixed length.
 * `Nat.multiplicity_factorial_add_le` and `Nat.multiplicity_factorial_add_add_le`: the prime
   multiplicity lost when splitting a factorial into two or three factorials is bounded by
   one or two copies, respectively, of the base-prime logarithm of the total.
+* `Nat.Prime.sub_one_mul_multiplicity_factorial_natCast`: Legendre's formula
+  `(p - 1) v_p(n!) = n - s_p(n)` in `ℤ`, with `s_p` the base-`p` digit sum.
+* `Nat.Prime.sub_one_mul_pow_mul_multiplicity_factorial_sub_le` and
+  `Nat.Prime.sub_one_mul_pow_mul_multiplicity_factorial_sub_eq`: the points `(j, -v_p(j!))` with
+  `⌊j / pᵗ⌋ ≤ Q` lie on or above the line of slope `-(pᵗ - 1) / ((p - 1) pᵗ)` through
+  `(pᵗ Q, -v_p((pᵗ Q)!))`, and the point `(p^(t+1) ⌊Q / p⌋, -v_p((p^(t+1) ⌊Q / p⌋)!))` lies on it.
+  These give the `p`-adic Newton polygon of the truncated exponential series.
 
 The three-summand bound follows `New.Data.padicValNat_factorial_add_add_le` in
 `grh/src/New/Derivatives/Sharpness/NearPairs.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
+The two line lemmas are adapted from `POLY/Irreducibility/Coleman.lean` of B. Braams, `lean-POLY`
+(<https://github.com/bjbraams/lean-POLY>).
 -/
 
 public section
@@ -50,7 +63,7 @@ theorem sq_dvd_factorial_iff {p n : ℕ} (hp : p.Prime) : p ^ 2 ∣ n ! ↔ 2 * 
     simp [Nat.le_div_iff_mul_le hp.pos]
   · exact iff_of_true (Nat.dvd_factorial (pow_pos hp.pos 2) hn) (h2p.trans hn)
 
-/-- In a semiring, `n ! * y = p ^ n` as soon as `ordCompl[p] n ! * y` is
+/-- For `p` prime, in a semiring, `n ! * y = p ^ n` as soon as `ordCompl[p] n ! * y` is
 `p ^ (n - (n !).factorization p)`, since `n ! = p ^ (n !).factorization p * ordCompl[p] n !` and
 `(n !).factorization p ≤ n`. -/
 theorem factorial_mul_eq_pow_of_ordCompl_mul_eq_pow {R : Type*} [Semiring R] {p n : ℕ}
@@ -133,5 +146,77 @@ theorem multiplicity_factorial_add_add_le {p : ℕ} [Fact p.Prime] (u v w : ℕ)
   have huv := multiplicity_factorial_add_le (p := p) u v
   have huvw := multiplicity_factorial_add_le (p := p) (u + v) w
   omega
+
+/-- **Legendre's formula in `ℤ`**: `(p - 1) v_p(n!) = n - s_p(n)`, where `s_p(n)` is the
+base-`p` digit sum of `n`. -/
+theorem Prime.sub_one_mul_multiplicity_factorial_natCast {p : ℕ} (hp : p.Prime) (n : ℕ) :
+    ((p : ℤ) - 1) * multiplicity p n ! = n - (p.digits n).sum := by
+  have h := congrArg (Nat.cast : ℕ → ℤ) (hp.sub_one_mul_multiplicity_factorial (n := n))
+  rwa [Nat.cast_mul, Nat.cast_sub hp.one_le, Nat.cast_sub (digit_sum_le p n), Nat.cast_one] at h
+
+/-- **The line through `(pᵗ Q, -v_p((pᵗ Q)!))` of slope `-(pᵗ - 1) / ((p - 1) pᵗ)`.** If
+`⌊j / pᵗ⌋ ≤ Q`, then `(p - 1) pᵗ (v_p(j!) - v_p((pᵗ Q)!)) ≤ (pᵗ - 1) (j - pᵗ Q)`: the point
+`(j, -v_p(j!))` lies on or above that line. -/
+theorem Prime.sub_one_mul_pow_mul_multiplicity_factorial_sub_le {p t j Q : ℕ} (hp : p.Prime)
+    (hj : j / p ^ t ≤ Q) :
+    ((p : ℤ) - 1) * p ^ t * ((multiplicity p j ! : ℤ) - multiplicity p (p ^ t * Q)!) ≤
+      ((p : ℤ) ^ t - 1) * ((j : ℤ) - p ^ t * Q) := by
+  have hpt : 0 < p ^ t := pow_pos hp.pos t
+  have hr : j % p ^ t < p ^ t := mod_lt j hpt
+  have hsj := sum_digits_add_pow_mul hr (j / p ^ t)
+  rw [mod_add_div] at hsj
+  have hsN : (p.digits (p ^ t * Q)).sum = (p.digits Q).sum := by
+    simpa using sum_digits_add_pow_mul hpt Q
+  -- The last `t` digits `r = j % pᵗ` of `j` satisfy `r ≤ pᵗ s_p(r)`, as `s_p(r) ≥ 1` for `r ≠ 0`.
+  have hsr : j % p ^ t ≤ p ^ t * (p.digits (j % p ^ t)).sum := by
+    rcases eq_or_ne (j % p ^ t) 0 with h0 | h0
+    · rw [h0]; exact zero_le _
+    · have := sub_one_mul_multiplicity_factorial_lt_of_ne_zero p (hp := ⟨hp⟩) h0
+      rw [hp.sub_one_mul_multiplicity_factorial] at this
+      exact hr.le.trans (Nat.le_mul_of_pos_right _ (by omega))
+  have hmono := monotone_sub_sum_digits p hj
+  have hq := digit_sum_le p (j / p ^ t)
+  have hQ := digit_sum_le p Q
+  have h1 := hp.sub_one_mul_multiplicity_factorial_natCast j
+  have h2 := hp.sub_one_mul_multiplicity_factorial_natCast (p ^ t * Q)
+  rw [hsj, Nat.cast_add] at h1
+  rw [hsN, Nat.cast_mul, Nat.cast_pow] at h2
+  have hj' : (j : ℤ) = (j % p ^ t : ℕ) + (p : ℤ) ^ t * (j / p ^ t : ℕ) := by
+    exact_mod_cast (mod_add_div j (p ^ t)).symm
+  have hsr' : ((j % p ^ t : ℕ) : ℤ) ≤ (p : ℤ) ^ t * (p.digits (j % p ^ t)).sum := by
+    exact_mod_cast hsr
+  have hmono' : ((j / p ^ t : ℕ) : ℤ) - (p.digits (j / p ^ t)).sum ≤ Q - (p.digits Q).sum := by
+    simp only at hmono
+    omega
+  have hP : (0 : ℤ) ≤ (p : ℤ) ^ t := by positivity
+  rw [show ((p : ℤ) - 1) * p ^ t * ((multiplicity p j ! : ℤ) - multiplicity p (p ^ t * Q)!) =
+    (p : ℤ) ^ t * (((p : ℤ) - 1) * multiplicity p j !) -
+      (p : ℤ) ^ t * (((p : ℤ) - 1) * multiplicity p (p ^ t * Q)!) by ring, h1, h2, hj']
+  nlinarith [mul_le_mul_of_nonneg_left hmono' hP]
+
+/-- For `N_t = pᵗ Q` and `N_{t+1} = p^(t+1) ⌊Q / p⌋`, the two possibly coincident points
+`(N, -v_p(N!))` at these indices lie on the same line of slope `-(pᵗ - 1) / ((p - 1) pᵗ)`.
+Equivalently,
+`(p - 1) pᵗ (v_p(N_t!) - v_p(N_{t+1}!)) = (pᵗ - 1) (N_t - N_{t+1})`. -/
+theorem Prime.sub_one_mul_pow_mul_multiplicity_factorial_sub_eq {p : ℕ} (hp : p.Prime)
+    (t Q : ℕ) :
+    ((p : ℤ) - 1) * p ^ t *
+        ((multiplicity p (p ^ t * Q)! : ℤ) - multiplicity p (p ^ (t + 1) * (Q / p))!) =
+      ((p : ℤ) ^ t - 1) * ((p : ℤ) ^ t * Q - p ^ (t + 1) * (Q / p : ℕ)) := by
+  have hpt (k q : ℕ) : (p.digits (p ^ k * q)).sum = (p.digits q).sum := by
+    simpa using sum_digits_add_pow_mul (pow_pos hp.pos k) q
+  have hQ := sum_digits_add_mul (mod_lt Q hp.pos) (Q / p)
+  rw [mod_add_div] at hQ
+  have h1 := hp.sub_one_mul_multiplicity_factorial_natCast (p ^ t * Q)
+  have h2 := hp.sub_one_mul_multiplicity_factorial_natCast (p ^ (t + 1) * (Q / p))
+  rw [hpt, hQ] at h1
+  rw [hpt] at h2
+  simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow] at h1 h2
+  have hQ' : (Q : ℤ) = (Q % p : ℕ) + p * (Q / p : ℕ) := by exact_mod_cast (mod_add_div Q p).symm
+  rw [show ((p : ℤ) - 1) * p ^ t *
+      ((multiplicity p (p ^ t * Q)! : ℤ) - multiplicity p (p ^ (t + 1) * (Q / p))!) =
+    (p : ℤ) ^ t * (((p : ℤ) - 1) * multiplicity p (p ^ t * Q)!) -
+      (p : ℤ) ^ t * (((p : ℤ) - 1) * multiplicity p (p ^ (t + 1) * (Q / p))!) by ring, h1, h2, hQ']
+  ring
 
 end Nat

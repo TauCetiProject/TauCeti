@@ -9,14 +9,19 @@ public import Mathlib.Data.Set.Image
 import Mathlib.Data.Quot
 
 /-!
-# Images of sets under compositions
+# Set images and preimages
 
 This file contains elementary lemmas about images of sets under composed functions and preimages
 under an injective function. A function whose range is contained in the range of an injection
 factors uniquely through it (`Function.Injective.existsUnique_comp_eq_of_range_subset`).
+In a commutative square, taking the image along an injective side commutes with taking the preimage
+along the other sides (`Function.Injective.preimage_image_eq_image_preimage`), and surjectivity
+passes to the parallel side (`Function.Injective.surjective_of_preimage_range_subset`).
 The complement of the range of the inclusion `Subtype.val : sᶜ → α` is `s`
 (`Set.compl_range_subtypeVal_compl`): this is how a closed boundary `s` of a space is recovered
 from the inclusion of the open part `sᶜ`.
+The image of `W \ B` is `f '' W \ A` when `f z ∈ A ↔ z ∈ B` holds for each `z ∈ W`
+(`TauCeti.image_sdiff_of_mem_iff`).
 The file also describes the smallest set stable under an involution containing a given set.
 A set disjoint from its
 preimage under an involution extends to a set that meets every two-element orbit exactly once
@@ -44,6 +49,17 @@ lemma image_image_inter_eq_inter_image {α β γ δ : Type*} {A s : Set α} {B :
     (hAB : MapsTo f (s ∩ A) B) (hU : ∀ z ∈ s, f z ∈ B → (g' (f z) ∈ U ↔ z ∈ A)) :
     ι '' (g '' (s ∩ A)) = U ∩ g' '' (f '' s ∩ B) := by
   grind [MapsTo]
+
+/-- A function maps a set difference to the difference of its image and an excluded set
+if membership in the excluded sets agrees along the original set. -/
+theorem image_sdiff_of_mem_iff {α β : Type*} {f : α → β} {W B : Set α} {A : Set β}
+    (h : ∀ z ∈ W, f z ∈ A ↔ z ∈ B) : f '' (W \ B) = f '' W \ A := by
+  rw [← image_sdiff_preimage]
+  congr 1
+  ext z
+  by_cases hz : z ∈ W
+  · simp only [mem_sdiff, mem_preimage, hz, true_and, h z hz]
+  · simp [hz]
 
 end TauCeti
 
@@ -75,6 +91,30 @@ theorem preimage_range_comp (hf : Injective f) (g : α → β) : f ⁻¹' range 
 theorem preimage_singleton (hf : Injective f) (a : β) : f ⁻¹' {f a} = {a} := by
   rw [← image_singleton, hf.preimage_image]
 
+/-- In a commutative square `f ∘ p' = p ∘ i` with `f` injective, for which the range of `i` contains
+the preimage under `p` of the range of `f`, the preimage of the image of `s` is the image of the
+preimage of `s`. -/
+theorem preimage_image_eq_image_preimage {δ : Type*} {p : δ → γ} {p' : α → β} {i : α → δ}
+    (hf : Injective f) (hsq : ∀ x, f (p' x) = p (i x)) (hrange : p ⁻¹' range f ⊆ range i)
+    (s : Set β) : p ⁻¹' (f '' s) = i '' (p' ⁻¹' s) := by
+  ext x
+  refine ⟨?_, ?_⟩
+  · rintro ⟨y, hy, hyx⟩
+    obtain ⟨x, rfl⟩ := hrange ⟨y, hyx⟩
+    exact ⟨x, (hf (hyx.trans (hsq x).symm) ▸ hy : p' x ∈ s), rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨p' x, hx, hsq x⟩
+
+/-- In a commutative square `f ∘ p' = p ∘ i` with `f` injective, for which the range of `i` contains
+the preimage under `p` of the range of `f`, the map `p'` is surjective if `p` is. -/
+theorem surjective_of_preimage_range_subset {δ : Type*} {p : δ → γ} {p' : α → β} {i : α → δ}
+    (hf : Injective f) (hsq : ∀ x, f (p' x) = p (i x)) (hrange : p ⁻¹' range f ⊆ range i)
+    (hp : Surjective p) : Surjective p' := by
+  intro y
+  obtain ⟨x, hx⟩ := hp (f y)
+  obtain ⟨x, rfl⟩ := hrange ⟨y, hx.symm⟩
+  exact ⟨x, hf ((hsq x).trans hx)⟩
+
 end Function.Injective
 
 namespace Function.Involutive
@@ -93,6 +133,11 @@ theorem disjoint_union_preimage (hf : Involutive f) {s t : Set α}
     (h : Disjoint (s ∪ f ⁻¹' s) t) : Disjoint s (t ∪ f ⁻¹' t) :=
   disjoint_union_right.2 ⟨disjoint_of_subset_left subset_union_left h,
     disjoint_left.2 fun x hx hfx ↦ disjoint_left.1 h (Or.inr (by rwa [mem_preimage, hf x])) hfx⟩
+
+/-- For an involution `f`, if `t` is disjoint from `s ∪ f ⁻¹' s`, then so is `t ∪ f ⁻¹' t`. -/
+theorem disjoint_union_preimage_union_preimage (hf : Involutive f) {s t : Set α}
+    (h : Disjoint (s ∪ f ⁻¹' s) t) : Disjoint (s ∪ f ⁻¹' s) (t ∪ f ⁻¹' t) :=
+  hf.disjoint_union_preimage (by rwa [hf.preimage_union_preimage, union_self])
 
 /-- **Extending a partial transversal of an involution.** If `S` is disjoint from `f ⁻¹' S`, it
 lies in a set `T` disjoint from `f ⁻¹' T` such that every point outside `T ∪ f ⁻¹' T` is fixed

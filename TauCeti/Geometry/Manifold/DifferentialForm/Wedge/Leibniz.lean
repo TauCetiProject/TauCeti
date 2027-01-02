@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 
 /-!
@@ -25,6 +26,9 @@ The within-set statement only needs differentiability of both forms at the point
 derivatives there, so it applies at boundary and corner points. The degrees `k + 1 + l` and
 `k + (l + 1)` of the two terms are identified with `k + l + 1` by `Fin.cast`. The real wedge
 `TauCeti.RoughForm.wedge` is the specialization to multiplication.
+
+The coordinate expression of a pointwise wedge power of a real form is likewise the wedge power of
+its coordinate expression (`TauCeti.RoughForm.inChartAt_wedgePow`).
 
 With this rule the wedge product descends to closed and exact forms, which is what makes de Rham
 cohomology a ring.
@@ -70,6 +74,27 @@ theorem inChartAt_wedgeWith (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : Roug
   ext w
   simp only [inChartAt_apply, wedgeWith_apply, pairedWedge_apply]
 
+/-- The coefficients of a paired wedge, extended by zero outside the chart target, are obtained by
+extending the coordinate expression of the second factor by zero. -/
+theorem indicator_inChartAt_wedgeWith_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : RoughForm I M F₁ k)
+    (ψ : RoughForm I M F₂ l) (x₀ : M) (v : Fin (k + l) → E) :
+    ((extChartAt I x₀).target.indicator fun z ↦ (φ.wedgeWith μ ψ).inChartAt x₀ z v) = fun z ↦
+      pairedWedge μ μ.continuous₂ (φ.inChartAt x₀ z)
+        ((extChartAt I x₀).target.indicator (ψ.inChartAt x₀) z) v := by
+  funext z
+  by_cases hz : z ∈ (extChartAt I x₀).target
+  · rw [indicator_of_mem hz, indicator_of_mem hz, inChartAt_wedgeWith]
+  · rw [indicator_of_notMem hz, indicator_of_notMem hz, pairedWedge_zero_right, zero_apply]
+
+/-- The coefficients of a real wedge product, extended by zero outside the chart target, are
+obtained by extending the coordinate expression of the second factor by zero. -/
+theorem indicator_inChartAt_wedge_apply (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) (x₀ : M)
+    (v : Fin (k + l) → E) :
+    ((extChartAt I x₀).target.indicator fun z ↦ (φ.wedge ψ).inChartAt x₀ z v) = fun z ↦
+      (φ.inChartAt x₀ z).wedge ((extChartAt I x₀).target.indicator (ψ.inChartAt x₀) z) v := by
+  simpa only [RoughForm.wedge_def, ContinuousAlternatingMap.wedge_def] using
+    indicator_inChartAt_wedgeWith_apply (ContinuousLinearMap.mul ℝ ℝ) φ ψ x₀ v
+
 /-- The coordinate expression of a paired wedge is differentiable within a subset `s` at `z`
 whenever the coordinate expressions of both factors are. -/
 theorem differentiableWithinAt_inChartAt_wedgeWith (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
@@ -79,6 +104,25 @@ theorem differentiableWithinAt_inChartAt_wedgeWith (μ : F₁ →L[ℝ] F₂ →
     DifferentiableWithinAt ℝ ((φ.wedgeWith μ ψ).inChartAt x₀) s z :=
   ((differentiableWithinAt_const _).pairedWedge hφ hψ).congr
     (fun w _ ↦ inChartAt_wedgeWith μ φ ψ x₀ w) (inChartAt_wedgeWith μ φ ψ x₀ z)
+
+/-- The coordinate expression of a pointwise wedge power of a real form is the wedge power of its
+coordinate expression. -/
+@[simp]
+theorem inChartAt_wedgePow (ψ : RoughForm I M ℝ k) (m : ℕ) (x₀ : M) (z : E) :
+    inChartAt (fun x ↦ (ψ x).wedgePow m) x₀ z = (ψ.inChartAt x₀ z).wedgePow m := by
+  induction m with
+  | zero =>
+    ext v
+    refine (inChartAt_apply _ _ _ _).trans ?_
+    exact (ContinuousAlternatingMap.wedgePow_zero_apply _ _).trans
+      (ContinuousAlternatingMap.wedgePow_zero_apply _ _).symm
+  | succ m ih =>
+    have h : (fun x ↦ (ψ x).wedgePow (m + 1)) =
+        wedgeWith (ContinuousLinearMap.mul ℝ ℝ) (fun x ↦ (ψ x).wedgePow m) ψ := by
+      funext x
+      rw [wedgeWith_apply', ContinuousAlternatingMap.wedgePow_succ]
+    refine (congrArg (fun φ : RoughForm I M ℝ (k * (m + 1)) ↦ φ.inChartAt x₀ z) h).trans ?_
+    rw [inChartAt_wedgeWith, ih, ContinuousAlternatingMap.wedgePow_succ]
 
 end RoughForm
 

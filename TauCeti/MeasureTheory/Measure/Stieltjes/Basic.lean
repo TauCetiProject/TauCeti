@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.MeasureTheory.Measure.Interval
-public import TauCeti.MeasureTheory.Measure.Measurability
+public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 
 /-!
@@ -32,9 +33,20 @@ tails is bounded by it on every measurable set
 For a family of Stieltjes functions, measurability of evaluations implies measurability of the
 associated measures, without normalization or a uniform bound on their masses. On a bounded
 interval only evaluations within that interval need be measurable; this is useful for random
-Stieltjes measures adapted to a filtration. These results extend the probability-CDF
-measurability criterion of Rémy Degenne in
-`Mathlib.Probability.Kernel.Disintegration.MeasurableStieltjes` by restricting to finite intervals.
+Stieltjes measures adapted to a filtration. These are the densely ordered cases of
+`StieltjesFunction.measurable_toMeasure` and `StieltjesFunction.measurable_restrict_toMeasure_Ioc`,
+stated for Mathlib's `StieltjesFunction.measure`.
+
+A monotone function agrees with its right-continuous version off the countable set of its
+discontinuities, hence almost everywhere for every measure that gives zero mass to singletons
+(`Monotone.stieltjesFunction_ae_eq`).
+
+The increments of a function that is monotone on `[a, b]`, and not necessarily continuous, are
+bounded by a Stieltjes measure of total mass `f b - f a`
+(`MonotoneOn.exists_measure_forall_sub_le_measure_Icc`).
+
+A Stieltjes function is continuous exactly at the points its measure does not charge
+(`StieltjesFunction.continuousAt_iff_measure_singleton_eq_zero`).
 -/
 
 public section
@@ -43,6 +55,48 @@ noncomputable section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal
+
+/-- The right-continuous version of a monotone function `f` agrees with `f` almost everywhere, for
+every measure that gives zero mass to singletons. -/
+theorem Monotone.stieltjesFunction_ae_eq {R : Type*} [LinearOrder R] [TopologicalSpace R]
+    [OrderTopology R] [MeasurableSpace R] {f : R → ℝ} (hf : Monotone f) (μ : Measure R)
+    [NullSingletonClass μ] :
+    hf.stieltjesFunction =ᵐ[μ] f := by
+  filter_upwards [hf.countable_not_continuousAt.ae_notMem μ] with x hx
+  rw [hf.stieltjesFunction_eq]
+  exact hf.continuousWithinAt_Ioi_iff_rightLim_eq.1 (not_not.1 hx).continuousWithinAt
+
+/-- The increments of a monotone function on `[a, b]`, which need not be continuous, are bounded by
+a measure on `ℝ` of total mass `f b - f a`. -/
+theorem MonotoneOn.exists_measure_forall_sub_le_measure_Icc {f : ℝ → ℝ} {a b : ℝ}
+    (hf : MonotoneOn f (Icc a b)) (hab : a ≤ b) :
+    ∃ ν : Measure ℝ, ν univ = ENNReal.ofReal (f b - f a) ∧
+      ∀ u ∈ Icc a b, ∀ v ∈ Icc a b, ENNReal.ofReal (f v - f u) ≤ ν (Icc u v) := by
+  -- Extend `f` by constants, and let `g` be the Stieltjes function of the extension.
+  let F : ℝ → ℝ := IccExtend hab ((Icc a b).domRestrict f)
+  have hFf {x : ℝ} (hx : x ∈ Icc a b) : F x = f x :=
+    (IccExtend_of_mem hab _ hx).trans (domRestrict_apply ..)
+  have hFa {x : ℝ} (hx : x ≤ a) : F x = f a :=
+    (IccExtend_of_le_left hab _ hx).trans (domRestrict_apply ..)
+  have hFb {x : ℝ} (hx : b ≤ x) : F x = f b :=
+    (IccExtend_of_right_le hab _ hx).trans (domRestrict_apply ..)
+  have hF : Monotone F := (monotoneOn_iff_monotone.1 hf).IccExtend hab
+  let g := hF.stieltjesFunction
+  have hFg (x : ℝ) : F x ≤ g x :=
+    (hF.le_rightLim le_rfl).trans_eq (hF.stieltjesFunction_eq x).symm
+  have hgF {x y : ℝ} (hxy : x < y) : g x ≤ F y :=
+    (hF.stieltjesFunction_eq x).trans_le (hF.rightLim_le hxy)
+  refine ⟨g.measure, ?_, fun u hu v hv ↦ ?_⟩
+  · refine g.measure_univ (tendsto_const_nhds.congr' ?_) (tendsto_const_nhds.congr' ?_)
+    · filter_upwards [Iio_mem_atBot a] with x hx
+      exact le_antisymm (hFa (le_of_lt hx) ▸ hFg x) (hFa le_rfl ▸ hgF hx)
+    · filter_upwards [Ici_mem_atTop b] with x hx
+      exact le_antisymm (hFb hx ▸ hFg x)
+        (hFb (le_add_of_le_of_nonneg hx zero_le_one) ▸ hgF (lt_add_one x))
+  · rw [g.measure_Icc]
+    have hlim : Function.leftLim g u ≤ F u :=
+      le_of_tendsto (g.mono.tendsto_leftLim u) (eventually_mem_nhdsWithin.mono fun _ ↦ hgF)
+    exact ENNReal.ofReal_le_ofReal (sub_le_sub (hFf hv ▸ hFg v) (hlim.trans_eq (hFf hu)))
 
 namespace StieltjesFunction
 
@@ -66,9 +120,8 @@ def cumulativeStieltjes : StieltjesFunction ℝ where
   toFun t := μ.real (Iic t)
   mono' _ _ hab := measureReal_mono (Iic_subset_Iic.mpr hab) (hμ _)
   right_continuous' t := by
-    have hlim := tendsto_measure_Iic_nhdsGT (μ := μ) ⟨t + 1, lt_add_one t, hμ _⟩
     rw [← continuousWithinAt_Ioi_iff_Ici]
-    exact (ENNReal.tendsto_toReal (hμ t)).comp hlim
+    exact tendsto_measureReal_Iic_nhdsGT ⟨t + 1, lt_add_one t, hμ _⟩
 
 @[simp]
 theorem cumulativeStieltjes_apply (t : ℝ) : μ.cumulativeStieltjes hμ t = μ.real (Iic t) :=
@@ -80,11 +133,9 @@ theorem measure_cumulativeStieltjes : (μ.cumulativeStieltjes hμ).measure = μ 
   refine (μ.cumulativeStieltjes hμ).measure.ext_of_Ioc' μ
     (fun _ _ _ ↦ by simp) ?_
   intro a b hab
-  have hdiff : μ.real (Ioc a b) = μ.real (Iic b) - μ.real (Iic a) := by
-    rw [← Iic_sdiff_Iic,
-      measureReal_sdiff (Iic_subset_Iic.mpr hab.le) measurableSet_Iic (hμ b)]
   rw [StieltjesFunction.measure_Ioc, cumulativeStieltjes_apply, cumulativeStieltjes_apply,
-    ← hdiff, ofReal_measureReal (measure_ne_top_of_subset Ioc_subset_Iic_self (hμ b))]
+    ← measureReal_Ioc_eq_sub hab.le (hμ b),
+    ofReal_measureReal (measure_ne_top_of_subset Ioc_subset_Iic_self (hμ b))]
 
 end MeasureTheory.Measure
 
@@ -125,14 +176,21 @@ variable {Ω R : Type*} {mΩ : MeasurableSpace Ω}
   [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [CompactIccSpace R]
   [MeasurableSpace R] [BorelSpace R] [SecondCountableTopology R] [DenselyOrdered R]
 
+/-- A Stieltjes function is continuous at `x` if and only if its measure does not charge `x`. -/
+theorem continuousAt_iff_measure_singleton_eq_zero (f : StieltjesFunction R) (x : R) :
+    ContinuousAt f x ↔ f.measure {x} = 0 := by
+  rw [f.measure_singleton, ENNReal.ofReal_eq_zero, sub_nonpos,
+    f.mono.continuousAt_iff_leftLim_eq_rightLim, (f.right_continuous x).rightLim_eq]
+  exact ⟨fun h ↦ h.ge, (f.mono.leftLim_le le_rfl).antisymm⟩
+
 /-- A Stieltjes measure restricted to a set of continuity points vanishes on singletons. -/
 theorem nullSingletonClass_restrict_measure (f : StieltjesFunction R) {s : Set R}
     (hf : ∀ t ∈ s, ContinuousAt f t) : NullSingletonClass (f.measure.restrict s) :=
   ⟨fun t ↦ by
     rw [Measure.restrict_apply (measurableSet_singleton t)]
     by_cases ht : t ∈ s
-    · rw [singleton_inter_of_mem ht, f.measure_singleton,
-        (hf t ht).continuousWithinAt.leftLim_eq, sub_self, ENNReal.ofReal_zero]
+    · rw [singleton_inter_of_mem ht]
+      exact (f.continuousAt_iff_measure_singleton_eq_zero t).1 (hf t ht)
     · rw [singleton_inter_of_notMem ht, measure_empty]⟩
 
 /-- The Stieltjes measure of a continuous Stieltjes function vanishes on singletons. -/
@@ -161,45 +219,13 @@ theorem continuous_setIntegral_Ioc {E : Type*} [NormedAddCommGroup E] [NormedSpa
 theorem measurable_restrict_measure_Ioc {f : Ω → StieltjesFunction R} {a b : R}
     (hf : ∀ t ∈ Icc a b, Measurable fun ω ↦ f ω t) :
     Measurable fun ω ↦ (f ω).measure.restrict (Ioc a b) := by
-  by_cases hab : a ≤ b
-  · let μ : Ω → Measure R := fun ω ↦ (f ω).measure.restrict (Ioc a b)
-    have : ∀ ω, IsFiniteMeasure (μ ω) := fun ω ↦ by
-      constructor
-      simp [μ, measure_Ioc]
-    refine Measurable.measure_of_isPiSystem
-      (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic R)) isPiSystem_Iic ?_ ?_
-    · rintro _ ⟨c, rfl⟩
-      simp only [Measure.restrict_apply measurableSet_Iic, inter_comm (Iic c),
-        Ioc_inter_Iic]
-      by_cases hac : a ≤ min b c
-      · simp only [measure_Ioc]
-        simpa only [Pi.sub_apply] using
-          ((hf _ ⟨hac, min_le_left _ _⟩).sub (hf a ⟨le_rfl, hab⟩)).ennreal_ofReal
-      · simp only [Ioc_eq_empty (not_lt.mpr (le_of_not_ge hac)), measure_empty]
-        exact measurable_const
-    · simpa only [μ, Measure.restrict_apply_univ, measure_Ioc, Pi.sub_apply] using
-        ((hf b ⟨hab, le_rfl⟩).sub (hf a ⟨le_rfl, hab⟩)).ennreal_ofReal
-  · simp only [Ioc_eq_empty (not_lt.mpr (le_of_not_ge hab)), Measure.restrict_empty]
-    exact measurable_const
+  simpa only [toMeasure_eq_measure] using measurable_restrict_toMeasure_Ioc hf
 
 /-- Measurable evaluations give a measurable family of locally finite Stieltjes measures.
 Unlike the probability-CDF criterion, this requires neither limits at infinity nor finite
 total mass. -/
-theorem measurable_measure_of_measurable_eval {f : Ω → StieltjesFunction ℝ}
+theorem measurable_measure_of_measurable_eval {f : Ω → StieltjesFunction R}
     (hf : ∀ t, Measurable fun ω ↦ f ω t) : Measurable fun ω ↦ (f ω).measure := by
-  refine Measurable.measure_of_isPiSystem_of_iUnion
-    (B := fun n : ℕ ↦ Ioc (-(n + 1 : ℝ)) (n + 1))
-    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Ioc ℝ))
-    (isPiSystem_Ioc id id) ?_ ?_ ?_ ?_
-  · intro n
-    exact ⟨_, _, by have := Nat.cast_nonneg (α := ℝ) n; linarith, rfl⟩
-  · ext x
-    simp only [mem_iUnion, mem_Ioc, mem_univ, iff_true]
-    obtain ⟨n, hn⟩ := exists_nat_gt |x|
-    exact ⟨n, by have := neg_abs_le x; linarith, by have := le_abs_self x; linarith⟩
-  · intro ω n
-    simp only [measure_Ioc, ENNReal.ofReal_ne_top, ne_eq, not_false_eq_true]
-  · rintro _ ⟨a, b, _, rfl⟩
-    simpa only [measure_Ioc, Pi.sub_apply] using ((hf b).sub (hf a)).ennreal_ofReal
+  simpa only [toMeasure_eq_measure] using measurable_toMeasure hf
 
 end StieltjesFunction

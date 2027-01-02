@@ -25,19 +25,18 @@ Their order reversal, Galois connection and sum formulas are supplied by the gen
 
 This file proves norm closedness for annihilators and preannihilators. The closure invariance
 of continuous annihilators comes from `TauCeti.Topology.Algebra.Module.Orthogonal`, and the
-polynormable double-annihilator identity comes from `TauCeti.Analysis.LocallyConvex.Bipolar`.
-Over real or complex scalars, continuous annihilators distinguish norm closures, and a subspace
-is dense exactly when its annihilator is zero. The dual distance formula
+polynormable double-annihilator identity and the resulting density criterion
+`Submodule.dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot` come from
+`TauCeti.Analysis.LocallyConvex.Bipolar`. Over real or complex scalars, continuous annihilators
+distinguish norm closures. The dual distance formula
 `Submodule.exists_dual_eq_infDist` applies without assuming the subspace is closed. A closed
 subspace whose annihilator is finite-dimensional has finite codimension
-(`Submodule.finiteDimensional_quotient_of_finiteDimensional_orthogonalBilin`). Dually, a
-finite-dimensional subspace of the strong dual is the continuous annihilator of its
-preannihilator. In finite dimension, a functional vanishing on an intersection splits into
-functionals vanishing on the two subspaces (`Submodule.exists_add_eq_of_forall_mem_inf`).
-As an application, `ContinuousLinearMap.surjective_smul_add_apply_iff`
-characterizes surjectivity of `(τ, ξ) ↦ τ • w + H ξ` onto the dual of a finite-dimensional
-space for symmetric `H`. Over the real or complex field, a weak sum of a subfamily lies in
-the closed linear span of the family
+(`Submodule.finiteDimensional_quotient_of_finiteDimensional_orthogonalBilin`). In finite dimension,
+a functional vanishing on an intersection splits into functionals vanishing on the two subspaces
+(`Submodule.exists_add_eq_of_forall_mem_inf`). As an application,
+`ContinuousLinearMap.surjective_smul_add_apply_iff` characterizes surjectivity of
+`(τ, ξ) ↦ τ • w + H ξ` onto the dual of a finite-dimensional space for symmetric `H`. Over the real
+or complex field, a weak sum of a subfamily lies in the closed linear span of the family
 (`TauCeti.mem_topologicalClosure_span_range_of_forall_hasSum_indicator`).
 
 ## References
@@ -63,23 +62,6 @@ theorem isClosed_orthogonalBilin_topDualPairing (G : Submodule 𝕜 (StrongDual 
 theorem isClosed_orthogonalBilin_topDualPairing_flip (S : Submodule 𝕜 E) :
     IsClosed (S.orthogonalBilin (topDualPairing 𝕜 E).flip : Set (StrongDual 𝕜 E)) :=
   S.isClosed_orthogonalBilin _ fun x _ ↦ (ContinuousLinearMap.apply 𝕜 𝕜 x).continuous
-
-/-- A finite-dimensional subspace of the strong dual is the continuous annihilator of its
-preannihilator: the continuous form of `Subspace.dualCoannihilator_dualAnnihilator_eq`. -/
-@[simp]
-theorem orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensional
-    (G : Submodule 𝕜 (StrongDual 𝕜 E)) [FiniteDimensional 𝕜 G] :
-    (G.orthogonalBilin (topDualPairing 𝕜 E)).orthogonalBilin (topDualPairing 𝕜 E).flip = G := by
-  refine le_antisymm (fun ψ hψ ↦ ?_) le_orthogonalBilin_flip_orthogonalBilin
-  let W : Submodule 𝕜 (Module.Dual 𝕜 E) := G.map (ContinuousLinearMap.coeLM 𝕜)
-  have hW : (ψ : Module.Dual 𝕜 E) ∈ W.dualCoannihilator.dualAnnihilator := by
-    simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply] at hψ
-    simp only [mem_dualAnnihilator, mem_dualCoannihilator]
-    intro e he
-    exact hψ e fun g hg ↦ he g (mem_map_of_mem hg)
-  rw [Subspace.dualCoannihilator_dualAnnihilator_eq] at hW
-  obtain ⟨g, hg, hgψ⟩ := hW
-  rwa [← ContinuousLinearMap.coe_injective hgψ]
 
 section RCLike
 
@@ -126,27 +108,6 @@ theorem orthogonalBilin_topDualPairing_flip_eq_iff_topologicalClosure_eq
   · intro h
     rw [← orthogonalBilin_topologicalClosure_topDualPairing_flip S,
       ← orthogonalBilin_topologicalClosure_topDualPairing_flip T, h]
-
-/-- A subspace is norm dense exactly when its continuous annihilator is zero. -/
-theorem dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot (S : Submodule 𝕜 E) :
-    Dense (S : Set E) ↔ S.orthogonalBilin (topDualPairing 𝕜 E).flip = ⊥ := by
-  rw [Submodule.dense_iff_topologicalClosure_eq_top]
-  constructor
-  · intro h
-    rw [← orthogonalBilin_topologicalClosure_topDualPairing_flip S, h]
-    ext f
-    simp only [Submodule.mem_bot, Submodule.mem_orthogonalBilin, LinearMap.flip_apply,
-      topDualPairing_apply]
-    constructor
-    · intro hf
-      apply ContinuousLinearMap.ext
-      intro x
-      simpa only [zero_apply] using hf x (Submodule.mem_top)
-    · rintro rfl
-      simp
-  · intro h
-    rw [← orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure S, h,
-      Submodule.orthogonalBilin_bot]
 
 /-- **Finite codimension from a finite-dimensional annihilator.** A closed subspace whose
 continuous annihilator is finite-dimensional has finite codimension: by the double-annihilator

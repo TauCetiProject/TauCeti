@@ -33,10 +33,15 @@ the ring isomorphism `Rᵐᵒᵖ ≃+* R`, restricted to finitely generated proj
 
 ## Main results
 
+* `TauCeti.KZero.finiteProjectiveRightEquivalence_functor_map_hom`,
+  `TauCeti.KZero.finiteProjectiveRightEquivalence_inverse_map_hom`: on morphisms the equivalence
+  and its inverse are restriction of scalars.
 * `TauCeti.KZero.splitK0Equiv_of`: the class of a right module `X` goes to the class of `X`
   regarded as a left module.
 * `TauCeti.KZero.splitK0Equiv_symm_of`: the class of a left module `P` goes to the class of `P`
   regarded as a right module.
+* `TauCeti.KZero.splitK0Equiv_symm_toAddMonoidHom`: the inverse identification is extension
+  of scalars along `RingEquiv.toOpposite`.
 * `TauCeti.KZero.splitK0Equiv_symm_of_finiteProjectiveModulesRegular`: the class of the free left
   module of rank one goes to the class of the free right module of rank one;
   `TauCeti.KZero.splitK0Equiv_of_finiteProjectiveModulesRegular` is the converse.
@@ -73,6 +78,17 @@ theorem finiteProjectiveRightEquivalence_functor_obj_obj
       (ModuleCat.restrictScalars (RingEquiv.toOpposite R).symm.toRingHom).obj P.obj :=
   Equivalence.finiteProjectiveModulesEquivalence_functor_obj_obj _ P
 
+/-- On morphisms, `TauCeti.KZero.finiteProjectiveRightEquivalence` is restriction of scalars along
+`Rᵐᵒᵖ ≃+* R`. -/
+@[simp]
+theorem finiteProjectiveRightEquivalence_functor_map_hom
+    {P Q : (finiteProjectiveModules R).FullSubcategory} (f : P ⟶ Q) :
+    ((finiteProjectiveRightEquivalence R).functor.map f).hom =
+      eqToHom (finiteProjectiveRightEquivalence_functor_obj_obj R P) ≫
+        (ModuleCat.restrictScalars (RingEquiv.toOpposite R).symm.toRingHom).map f.hom ≫
+          eqToHom (finiteProjectiveRightEquivalence_functor_obj_obj R Q).symm :=
+  Equivalence.finiteProjectiveModulesEquivalence_functor_map_hom _ f
+
 /-- The left module attached to a right module by
 `TauCeti.KZero.finiteProjectiveRightEquivalence` is its restriction of scalars along
 `R ≃+* Rᵐᵒᵖ`. -/
@@ -81,6 +97,17 @@ theorem finiteProjectiveRightEquivalence_inverse_obj_obj (X : FiniteProjectiveRi
     ((finiteProjectiveRightEquivalence R).inverse.obj X).obj =
       (ModuleCat.restrictScalars (RingEquiv.toOpposite R).toRingHom).obj X.obj :=
   Equivalence.finiteProjectiveModulesEquivalence_inverse_obj_obj _ X
+
+/-- On morphisms, the inverse of `TauCeti.KZero.finiteProjectiveRightEquivalence` is restriction
+of scalars along `R ≃+* Rᵐᵒᵖ`. -/
+@[simp]
+theorem finiteProjectiveRightEquivalence_inverse_map_hom
+    {X Y : FiniteProjectiveRight R} (f : X ⟶ Y) :
+    ((finiteProjectiveRightEquivalence R).inverse.map f).hom =
+      eqToHom (finiteProjectiveRightEquivalence_inverse_obj_obj R X) ≫
+        (ModuleCat.restrictScalars (RingEquiv.toOpposite R).toRingHom).map f.hom ≫
+          eqToHom (finiteProjectiveRightEquivalence_inverse_obj_obj R Y).symm :=
+  Equivalence.finiteProjectiveModulesEquivalence_inverse_map_hom _ f
 
 /-- For a commutative ring `R`, `KZero R`, the split `K₀` of finitely generated projective right
 `R`-modules, is the split `K₀` of finitely generated projective left `R`-modules: a left
@@ -106,6 +133,21 @@ theorem splitK0Equiv_symm_of (P : (finiteProjectiveModules R).FullSubcategory) :
     (splitK0Equiv R).symm (SplitK0.of.{u} P) =
       SplitK0.of.{u} ((finiteProjectiveRightEquivalence R).functor.obj P) := by
   rw [splitK0Equiv, AddEquiv.symm_symm, SplitK0.mapEquiv_of]
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- Viewing left modules as right modules on projective K₀ amounts to extending scalars
+along the canonical isomorphism from a commutative ring to its opposite. -/
+theorem splitK0Equiv_symm_toAddMonoidHom (R : Type u) [CommRing R] :
+    (splitK0Equiv R).symm.toAddMonoidHom =
+      SplitK0.map.{u, u}
+        (RingEquiv.toOpposite R).toRingHom.finiteProjectiveModulesExtendScalars := by
+  refine SplitK0.hom_ext fun P ↦ ?_
+  rw [AddEquiv.coe_toAddMonoidHom, splitK0Equiv_symm_of, SplitK0.map_of]
+  let e := RingEquiv.toOpposite R
+  refine (SplitK0.of_extendScalars_obj ?_).symm
+  exact (BalancedExtension.equivOfSemilinearEquiv
+    (e.symm.restrictScalarsSemilinearEquiv P.obj).symm).trans
+      (eqToIso (finiteProjectiveRightEquivalence_functor_obj_obj R P)).symm.toLinearEquiv
 
 /-- The class of the free left module of rank one corresponds to the class of the free right
 module of rank one. -/

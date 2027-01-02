@@ -333,7 +333,7 @@ theorem IsMicrolocallySobolevAt.of_forall_mem_differentialOperators {ι : Type*}
       IsMicrolocallySobolevAt.of_mem_differentialOperators hG hP (hσ ξ rfl) hT) hD hR
     (fun _ h ↦ h ▸ hξ) (fun i ↦ ?_) h i
   · -- Differential operators of order at most `M` cost `M` orders of microlocal regularity.
-    obtain ⟨P', hP', hP'reg, -⟩ :=
+    obtain ⟨P', hP', hP'reg⟩ :=
       exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators hG T
     exact eq_of_forall_apply_eq_of_mem_differentialOperators hG hP' hP ▸ hP'reg _ x ξ hT
   · -- Every distribution is `H^t` near `x` for some `t`.

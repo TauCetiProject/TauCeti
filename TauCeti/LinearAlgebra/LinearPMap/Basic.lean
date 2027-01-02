@@ -43,6 +43,8 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   is zero on its domain.
 * `LinearPMap.exists_apply_eq_iff_mem_graph`: `x` lies in the domain with value `y` exactly when
   `(x, y)` lies in the graph.
+* `LinearPMap.coe_graph_eq_range`: the graph, as a set, is the range of `x ↦ (x, f x)` on the
+  domain.
 * `LinearPMap.exists_apply_eq_of_sub_mem_ker`: a vector differing from a vector of the domain by an
   element of the kernel lies in the domain, with the same value.
 * `LinearPMap.mem_graph_add_iff`: the graph of a sum `f + g`, defined on the intersection of the
@@ -52,6 +54,8 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   domain and kernel, and `D (Γ x) = -Γ (D x)`.
 * `LinearPMap.map_mem_ker_of_intertwines`: a zero-preserving map `J`, possibly between modules
   over different rings, with `A (J v) = J (T v)` on the domain of `T` sends `ker T` into `ker A`.
+* `LinearPMap.range_eq_range_toFun_of_comp`: if `B` maps onto the domain of `f`, then `f ∘ B` has
+  the range of `f`.
 -/
 
 public section
@@ -224,6 +228,12 @@ theorem exists_apply_eq_iff_mem_graph {M : Type*} [AddCommGroup M] [Module R M] 
     {x : E} {y : M} : (∃ hx : x ∈ f.domain, f ⟨x, hx⟩ = y) ↔ (x, y) ∈ f.graph := by
   simp only [mem_graph_iff, Subtype.exists, exists_and_left, exists_eq_left]
 
+/-- The graph of a partial linear map consists of its input-output pairs. -/
+theorem coe_graph_eq_range {M : Type*} [AddCommGroup M] [Module R M] (f : E →ₗ.[R] M) :
+    (f.graph : Set (E × M)) = Set.range (fun x : f.domain ↦ ((x : E), f x)) := by
+  ext p
+  exact f.mem_graph_iff'
+
 /-- A vector `q` differing from a vector `p` of the domain of a partial linear map `f` by an element
 of `ker f` lies in the domain, with the same value. -/
 theorem exists_apply_eq_of_sub_mem_ker {M : Type*} [AddCommGroup M] [Module R M]
@@ -275,6 +285,22 @@ theorem map_mem_ker_of_intertwines {G : Type*} [FunLike G E F] [ZeroHomClass G E
   obtain ⟨v, rfl, hv⟩ := mem_ker_iff.1 hu
   obtain ⟨h, hAv⟩ := hJ v
   exact mem_ker_iff.2 ⟨⟨J v, h⟩, rfl, by rw [hAv, hv, _root_.map_zero]⟩
+
+/-- If a linear map `B` maps onto the domain of a partial linear map `f`, then `T = f ∘ B` has the
+range of `f`. -/
+theorem range_eq_range_toFun_of_comp {R X E F : Type*} [Ring R] [AddCommGroup X] [Module R X]
+    [AddCommGroup E] [Module R E] [AddCommGroup F] [Module R F] {f : E →ₗ.[R] F}
+    {B : X →ₗ[R] E} {T : X →ₗ[R] F} (hrange : LinearMap.range B = f.domain)
+    (hT : ∀ x, ∃ hx : B x ∈ f.domain, T x = f ⟨B x, hx⟩) :
+    LinearMap.range T = LinearMap.range f.toFun := by
+  ext y
+  refine ⟨?_, ?_⟩
+  · rintro ⟨x, rfl⟩
+    obtain ⟨hx, hTx⟩ := hT x
+    exact ⟨⟨B x, hx⟩, hTx.symm⟩
+  · rintro ⟨⟨u, hu⟩, rfl⟩
+    obtain ⟨x, rfl⟩ : u ∈ LinearMap.range B := hrange ▸ hu
+    exact ⟨x, (hT x).choose_spec⟩
 
 section FullDomain
 

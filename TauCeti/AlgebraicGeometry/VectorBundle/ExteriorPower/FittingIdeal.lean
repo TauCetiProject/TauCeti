@@ -7,10 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
+import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.FiniteType
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Cokernel
 import TauCeti.RingTheory.FittingIdeal.ExteriorPower
 import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.Epimorphism
 
 /-!
 # The Fitting ideal of the determinant of a bundle map
@@ -19,6 +21,8 @@ For a map of finite locally free sheaves of equal constant rank, the cokernel of
 top exterior power map has the same zeroth Fitting ideal sheaf as the original
 cokernel. The comparison uses the affine exterior power isomorphism and the Fitting ideal base
 change formula. It applies over the spectrum of each local ring, where the bundles become free.
+Consequently, a map of such sheaves is an isomorphism if and only if its top exterior power is
+(`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isIso_exteriorPower_map_top_iff`).
 
 ## References
 
@@ -48,12 +52,12 @@ local notation "fit₀(" M ")" =>
 
 variable {X : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X} {n : ℕ}
 
-local instance {M N : X.Modules} [M.IsLocallyFree] [M.IsFinitePresentation]
-    [N.IsLocallyFree] [N.IsFinitePresentation] (f : M ⟶ N) :
+local instance {M N : X.Modules} [M.IsFinitePresentation] [N.IsFinitePresentation]
+    (f : M ⟶ N) :
     (cokernel (C := X.Modules) (extPower(X, n).map f)).IsQuasicoherent :=
   isQuasicoherent_cokernel (X := X) (extPower(X, n).map f)
 
-local instance {M N : X.Modules} [N.IsLocallyFree] [N.IsFinitePresentation] (f : M ⟶ N) :
+local instance {M N : X.Modules} [N.IsFinitePresentation] (f : M ⟶ N) :
     (cokernel (C := X.Modules) (extPower(X, n).map f)).IsFiniteType :=
   isFiniteType_cokernel (X := X) (extPower(X, n).map f)
 
@@ -142,6 +146,30 @@ theorem fittingIdeal_zero_cokernel_exteriorPower_top (f : E.obj ⟶ F.obj)
     ((FiniteLocallyFreeSheaf.rank_pullback_apply p E _).trans (hE _))
     ((FiniteLocallyFreeSheaf.rank_pullback_apply p F _).trans (hF _))
   exact hcokerΛ.trans (hlocal.trans hcoker.symm)
+
+/-- **A morphism of vector bundles with invertible determinant is invertible.** A morphism of finite
+locally free sheaves of the same constant rank `n` is an isomorphism if and only if its `n`-th
+exterior power is. -/
+theorem _root_.TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isIso_exteriorPower_map_top_iff
+    (f : E ⟶ F) (hE : ∀ x, E.rank x = n) (hF : ∀ x, F.rank x = n) :
+    IsIso ((FiniteLocallyFreeSheaf.exteriorPower X n).map f) ↔ IsIso f := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
+  let Λ : X.Modules ⥤ X.Modules := extPower(X, n)
+  -- On underlying modules `⋀ⁿ f` is `Λ.map f.hom`, up to transports in `X.Modules`.
+  let u (G : FiniteLocallyFreeSheaf X) :
+      ((FiniteLocallyFreeSheaf.exteriorPower X n).obj G).obj ≅ Λ.obj G.obj :=
+    eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj n G)
+  have hu : (u E).hom ≫ Λ.map f.hom ≫ (u F).inv =
+      ((FiniteLocallyFreeSheaf.exteriorPower X n).map f).hom :=
+    (FiniteLocallyFreeSheaf.exteriorPower_map_hom n f).symm
+  have : IsIso (Λ.map f.hom) := by
+    rwa [← ObjectProperty.isIso_hom_iff, ← hu, isIso_comp_left_iff, isIso_comp_right_iff] at h
+  have h : fit₀(cokernel (Λ.map f.hom)) = ⊤ :=
+    (fittingIdeal_zero_eq_top_iff _ _).mpr (isZero_cokernel_of_epi _)
+  rw [fittingIdeal_zero_cokernel_exteriorPower_top f.hom hE hF, fittingIdeal_zero_eq_top_iff] at h
+  have : Epi f.hom := Preadditive.epi_of_isZero_cokernel f.hom h
+  exact (ObjectProperty.isIso_hom_iff f).mp
+    (Hom.isIso_of_epi_of_rank_le f.hom fun x ↦ ((hE x).trans (hF x).symm).le)
 
 end
 

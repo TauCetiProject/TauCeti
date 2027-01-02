@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.LubinTate.PrimitiveDivisionPolynomial
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.RingTheory.Polynomial.Distinguished
+import TauCeti.Topology.Algebra.LinearTopology
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # Iterates of Lubin–Tate polynomials
@@ -36,6 +40,8 @@ is one for `p ^ k` when the prime `p` lies in the maximal ideal.
   `f^{∘n}` for `k ≤ n`.
 * `TauCeti.IsLubinTatePolynomial.isDistinguishedAt_iterate`: `f^{∘m}` is distinguished at the
   maximal ideal.
+* `TauCeti.IsLubinTatePolynomial.isTopologicallyNilpotent_of_aeval_iterate_eq_zero`: the roots of
+  `f^{∘m}` are topologically nilpotent if `π` is, for `π ≠ 0` and `O` of dimension at most one.
 
 ## References
 
@@ -122,6 +128,29 @@ theorem isDistinguishedAt_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) 
   ker_residue (R := O) ▸ isDistinguishedAt_ker_iff_monic_and_map_eq_X_pow.2
     ⟨(hf.isMonicOfDegree_iterate m).monic,
       by rw [hf.map_residue_iterate, (hf.isMonicOfDegree_iterate m).natDegree_eq]⟩
+
+/-- Let `f` be a Lubin–Tate polynomial for `π ≠ 0` over a local ring in which every nonzero prime
+ideal is maximal, such as a discrete valuation ring. The roots of the iterates of `f` are
+topologically nilpotent, in every linearly topologised algebra, commutative or not, in which `π`
+is. -/
+theorem isTopologicallyNilpotent_of_aeval_iterate_eq_zero [Ring.DimensionLEOne O] {B : Type*}
+    [Ring B] [Algebra O B] [TopologicalSpace B] [IsLinearTopology B B] (hπ : π ≠ 0)
+    (hf : IsLubinTatePolynomial π q f) (hB : IsTopologicallyNilpotent (algebraMap O B π)) {m : ℕ}
+    {t : B} (ht : aeval t (f.comp^[m] X) = 0) : IsTopologicallyNilpotent t := by
+  -- In the topology induced from `B`, the topological nilradical of `O` is a radical ideal
+  -- containing `π`. The primes above it are maximal, so it contains the maximal ideal.
+  let : TopologicalSpace O := .induced (algebraMap O B) ‹_›
+  have : IsLinearTopology O O := .induced (algebraMap O B)
+  have hiff (a : O) :=
+    (Topology.IsInducing.induced (algebraMap O B)).isTopologicallyNilpotent_map_iff
+      (φ := algebraMap O B) (a := a)
+  have hle : maximalIdeal O ≤ topologicalNilradical O := by
+    rw [← (isRadical_topologicalNilradical O).radical, Ideal.radical_eq_sInf]
+    refine le_sInf fun P ⟨hP, hprime⟩ ↦ (eq_maximalIdeal (hprime.isMaximal ?_)).ge
+    exact (Submodule.ne_bot_iff _).2
+      ⟨π, hP (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.2 ((hiff π).1 hB)), hπ⟩
+  exact (hf.isDistinguishedAt_iterate m).isTopologicallyNilpotent_of_aeval_eq_zero
+    (fun a ha ↦ (hiff a).2 (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.1 (hle ha))) ht
 
 end IsLubinTatePolynomial
 

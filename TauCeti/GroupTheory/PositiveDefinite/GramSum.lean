@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
+import TauCeti.GroupTheory.PositiveDefinite.Basic
 
 /-!
 # Gram sums over a finite group
@@ -26,6 +28,8 @@ the vectors directly.
   `⟪v a, w b⟫ = f (a⁻¹ * b)`.
 * `TauCeti.norm_sq_sum_tmul_eq_card_mul_sum`: for `Θ` of positive type, an orthonormal family `c`
   and indices `y` with `y a = y b ↔ P (a⁻¹ * b)`, `‖∑ a, c (y a) ⊗ u a‖² = #G ∑_{P s} Θ s`.
+* `TauCeti.norm_apply_le_re_apply_one_of_inner_eq`: `‖φ s‖ ≤ re (φ 1)` for `φ` of positive type.
+* `TauCeti.le_apply_one_of_inner_eq`: a real function of positive type is largest at `1`.
 
 ## Provenance
 
@@ -35,6 +39,14 @@ declarations `New.inner_sum_sum_eq_card_mul` and `New.norm_sq_sum_tmul_eq_card_m
 results are stated over any `RCLike` field, and the tensor-norm identity is stated for any index
 family `y` whose fibres are the cosets of `P`, rather than for the orbit map of a matrix
 representation.
+
+`TauCeti.le_apply_one_of_inner_eq` is adapted from `New.le_apply_one_of_inner_eq` in
+`src/New/Spanning/Unfolding/SquareExpansion.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean. There the
+inner product space is complex and the function is real; here it is derived from the bound
+`TauCeti.norm_apply_le_re_apply_one_of_inner_eq` for the norm of a function with values in any
+`RCLike` field, itself a case of `Matrix.PosSemidef.norm_apply_le_re_apply_one`.
 -/
 
 public section
@@ -77,5 +89,28 @@ theorem norm_sq_sum_tmul_eq_card_mul_sum {𝕜 X E H : Type*} [RCLike 𝕜] [Nor
   rw [norm_sq_eq_re_inner (𝕜 := 𝕜), inner_sum_sum_eq_card_mul_sum
     (fun s ↦ ((if P s then Θ s else 0 : ℝ) : 𝕜)) h_inner, sum_filter]
   rw [← RCLike.ofReal_sum, ← RCLike.ofReal_natCast, ← RCLike.ofReal_mul, RCLike.ofReal_re]
+
+omit [Fintype G] in
+/-- **Functions of positive type are bounded by their value at `1`.** If `φ (a⁻¹ * b) = ⟪u a, u b⟫`
+for vectors `u a` of an inner product space, then `‖φ s‖ ≤ re (φ 1)` for all `s`. -/
+theorem norm_apply_le_re_apply_one_of_inner_eq {𝕜 V : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] {φ : G → 𝕜} {u : G → V}
+    (h : ∀ a b, ⟪u a, u b⟫_𝕜 = φ (a⁻¹ * b)) (s : G) : ‖φ s‖ ≤ RCLike.re (φ 1) := by
+  -- The kernel `φ (a⁻¹ * b)` is the Gram matrix of `u`.
+  open scoped ComplexOrder in
+  exact (show (Matrix.of fun a b : G ↦ φ (a⁻¹ * b)).PosSemidef by
+    convert Matrix.posSemidef_gram 𝕜 u using 1
+    ext a b
+    simp [Matrix.gram, h]).norm_apply_le_re_apply_one s
+
+omit [Fintype G] in
+/-- **Real functions of positive type are largest at `1`.** If `β (a⁻¹ * b) = ⟪u a, u b⟫` for
+vectors `u a` of an inner product space, then `β s ≤ β 1` for all `s`. -/
+theorem le_apply_one_of_inner_eq {𝕜 V : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] {β : G → ℝ} {u : G → V}
+    (h : ∀ a b, ⟪u a, u b⟫_𝕜 = β (a⁻¹ * b)) (s : G) : β s ≤ β 1 := by
+  have h_bound := norm_apply_le_re_apply_one_of_inner_eq (φ := fun s ↦ (β s : 𝕜)) h s
+  rw [RCLike.norm_ofReal, RCLike.ofReal_re] at h_bound
+  exact (le_abs_self _).trans h_bound
 
 end TauCeti

@@ -63,12 +63,17 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
 * `ModelWithCorners.instIsManifoldInterior`: the interior of a `C^n` manifold with corners is a
   `C^n` manifold modelled on `E`.
 * `ModelWithCorners.contMDiff_subtypeVal_interior`: its inclusion into `M` is `C^n`.
+* `ModelWithCorners.contMDiffAt_comp_subtypeVal_interior_iff` and
+  `ModelWithCorners.contMDiff_comp_subtypeVal_interior_iff`: a function has the same `C^n`
+  regularity at and on the interior as its restriction to the interior.
 * `ModelWithCorners.range_subtypeVal_interior`, `ModelWithCorners.compl_range_subtypeVal_interior`:
   the interior is the complement of the boundary.
 * `ModelWithCorners.isPreconnected_interior_of_finiteDimensional`: the interior of a preconnected
   `M` is preconnected, with no smoothness assumption, by the topological invariance of the
   boundary.
 * `ModelWithCorners.connectedSpace_interior`: the interior of a connected `M` is connected.
+* `ModelWithCorners.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq`: near an interior point, a
+  function on `M` and its restriction to the interior have the same coordinate expression.
 * `ModelWithCorners.hasMFDerivWithinAt_subtypeVal_comp_iff`,
   `ModelWithCorners.hasMFDerivAt_subtypeVal_comp_iff`: a map into the interior has the same
   derivatives as a map into `M`, since the charts of the interior are those of `M`.
@@ -76,6 +81,15 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
   of `E`.
 * `ModelWithCorners.isLocalDiffeomorph_subtypeVal_interior`: the inclusion of the interior is a
   `C^n` local diffeomorphism.
+* `ModelWithCorners.hasMFDerivAt_comp_subtypeVal_interior_iff` and
+  `ModelWithCorners.mfderiv_comp_subtypeVal_interior`: a map out of `M` and its restriction to the
+  interior have the same differential at every interior point.
+* `ContMDiffOn.isLocalDiffeomorph_comp_subtypeVal_interior`: a map that is `C^n` on the interior,
+  `1 ≤ n`, with invertible differential at every interior point is a local diffeomorphism on the
+  interior.
+* `ContMDiff.extend_one_of_mulTSupport_subset_interior`: extension by one of a map that is `C^n`
+  on the interior is `C^n` when its multiplicative topological support stays in the interior, with
+  additive version `ContMDiff.extend_zero_of_tsupport_subset_interior`.
 
 ## References
 
@@ -310,6 +324,50 @@ theorem extChartAt_interior_apply (x y : I.interior M) :
   simp only [extChartAt_coe, modelWithCornersSelf_coe, Function.comp_apply, id_eq,
     chartAt_interior_apply]
 
+/-- Near the chart image of an interior point `x`, the coordinate expression of the restriction
+`f ∘ (↑)` of a function `f` on `M` in the preferred chart of the interior is that of `f` in the
+preferred extended chart of `M`. -/
+theorem comp_subtypeVal_comp_extChartAt_symm_eventuallyEq {α : Type*} (f : M → α)
+    (x : I.interior M) :
+    (f ∘ Subtype.val) ∘ (extChartAt 𝓘(𝕜, E) x).symm =ᶠ[𝓝 (extChartAt 𝓘(𝕜, E) x x)]
+      f ∘ (extChartAt I (x : M)).symm := by
+  have hx : extChartAt 𝓘(𝕜, E) x x ∈ (chartAt E x).target := by
+    simpa using (chartAt E x).map_source (mem_chart_source E x)
+  filter_upwards [(chartAt E x).open_target.mem_nhds hx] with v hv
+  simp only [Function.comp_apply, extChartAt_coe_symm, modelWithCornersSelf_coe_symm, id_eq]
+  rw [I.coe_chartAt_interior_symm_apply x hv]
+
+/-- A function on `M` is `C^n` at an interior point exactly when its restriction to the interior
+is `C^n` there. No manifold regularity is needed. -/
+theorem contMDiffAt_comp_subtypeVal_interior_iff {n : WithTop ℕ∞} {f : M → N}
+    {x : I.interior M} :
+    ContMDiffAt 𝓘(𝕜, E) J n (f ∘ Subtype.val) x ↔ ContMDiffAt I J n f x := by
+  rw [contMDiffAt_iff_source, contMDiffAt_iff_source, ModelWithCorners.range_eq_univ,
+    contMDiffWithinAt_univ, I.extChartAt_interior_apply]
+  have hr : range I ∈ 𝓝 (extChartAt I (x : M) x) :=
+    range_mem_nhds_isInteriorPoint x.property
+  have heq := I.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f x
+  rw [I.extChartAt_interior_apply] at heq
+  constructor
+  · intro h
+    exact (h.congr_of_eventuallyEq heq.symm).contMDiffWithinAt
+  · intro h
+    exact (h.contMDiffAt hr).congr_of_eventuallyEq heq
+
+/-- A function on `M` is `C^n` on the interior exactly when its restriction to the interior is
+`C^n`. No manifold regularity is needed. -/
+theorem contMDiff_comp_subtypeVal_interior_iff {n : WithTop ℕ∞} {f : M → N} :
+    ContMDiff 𝓘(𝕜, E) J n (f ∘ (Subtype.val : I.interior M → M)) ↔
+      ContMDiffOn I J n f (I.interior M) := by
+  constructor
+  · intro hf x hx
+    exact ((I.contMDiffAt_comp_subtypeVal_interior_iff (J := J) (n := n)
+      (f := f) (x := ⟨x, hx⟩)).1 (hf ⟨x, hx⟩)).contMDiffWithinAt
+  · intro hf x
+    apply (I.contMDiffAt_comp_subtypeVal_interior_iff (J := J) (n := n) (f := f)).2
+    exact (hf x x.property).contMDiffAt
+      ((I.isOpen_interior_of_finiteDimensional M).mem_nhds x.property)
+
 /-- A map into the interior and its composite with the inclusion into `M` are written alike in
 the extended preferred charts. -/
 theorem writtenInExtChartAt_subtypeVal_comp (f : N → I.interior M) (x : N) :
@@ -365,7 +423,79 @@ theorem isLocalDiffeomorph_subtypeVal_interior {n : WithTop ℕ∞} [IsManifold 
   filter_upwards [(isOpen_extChartAt_target (I := 𝓘(𝕜, E)) x).mem_nhds hx] with v hv
   exact (extChartAt 𝓘(𝕜, E) x).right_inv hv
 
+/-- Extension by one of a function `g` that is `C^n` on the interior is `C^n` when its
+multiplicative topological support stays in the interior. -/
+@[to_additive /-- Extension by zero of a function `g` that is `C^n` on the interior is `C^n` when
+its topological support stays in the interior. -/]
+theorem _root_.ContMDiff.extend_one_of_mulTSupport_subset_interior {n : WithTop ℕ∞}
+    [One N] {g : I.interior M → N}
+    (hg : ContMDiff 𝓘(𝕜, E) J n g) (hs : mulTSupport (Subtype.val.extend g 1) ⊆ I.interior M) :
+    ContMDiff I J n (Subtype.val.extend g 1) := by
+  apply contMDiff_of_mulTSupport
+  intro x hxT
+  let xi : I.interior M := ⟨x, hs hxT⟩
+  apply (I.contMDiffAt_comp_subtypeVal_interior_iff (J := J) (n := n)
+    (f := Subtype.val.extend g 1) (x := xi)).1
+  rw [Function.extend_comp Subtype.val_injective]
+  exact hg.contMDiffAt
+
+/-- **Derivatives of maps out of the interior.** The restriction of a map `f` out of `M` to the
+interior of `M` has derivative `f'` at `x` if and only if `f` does. The charts of `M` need not be
+differentiably compatible. -/
+theorem hasMFDerivAt_comp_subtypeVal_interior_iff {f : M → N} {x : I.interior M}
+    {f' : E →L[𝕜] TangentSpace J (f x)} :
+    HasMFDerivAt 𝓘(𝕜, E) J (f ∘ (Subtype.val : I.interior M → M)) x f' ↔
+      HasMFDerivAt I J f x f' := by
+  have hx : extChartAt 𝓘(𝕜, E) x x = extChartAt I (x : M) x := I.extChartAt_interior_apply x x
+  have hrange : range I ∈ 𝓝 (extChartAt I (x : M) x) := range_mem_nhds_isInteriorPoint x.property
+  have hwritten : writtenInExtChartAt 𝓘(𝕜, E) J x (f ∘ (Subtype.val : I.interior M → M))
+      =ᶠ[𝓝 (extChartAt I (x : M) x)] writtenInExtChartAt I J (x : M) f :=
+    hx ▸ I.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq (extChartAt J (f x) ∘ f) x
+  refine and_congr
+    (I.isOpen_interior_of_finiteDimensional M).isOpenEmbedding_subtypeVal.continuousAt_iff ?_
+  rw [hx, modelWithCornersSelf_coe, range_id, hasFDerivWithinAt_univ,
+    hwritten.hasFDerivAt_iff]
+  -- The two sides differ only in the casts `tangentSpaceCastModel`, all the identity.
+  exact ⟨HasFDerivAt.hasFDerivWithinAt, fun h ↦ h.hasFDerivAt hrange⟩
+
+/-- The restriction of a map `f` out of `M` to the interior of `M` has the same differential as `f`.
+No differentiability of `f` is assumed. -/
+@[simp]
+theorem mfderiv_comp_subtypeVal_interior (f : M → N) (x : I.interior M) :
+    mfderiv 𝓘(𝕜, E) J (f ∘ (Subtype.val : I.interior M → M)) x = mfderiv I J f x := by
+  by_cases h : MDifferentiableAt I J f x
+  · exact (I.hasMFDerivAt_comp_subtypeVal_interior_iff.2 h.hasMFDerivAt).mfderiv
+  · have h0 : ¬ MDifferentiableAt 𝓘(𝕜, E) J (f ∘ (Subtype.val : I.interior M → M)) x := fun h' ↦
+      h (I.hasMFDerivAt_comp_subtypeVal_interior_iff.1 h'.hasMFDerivAt).mdifferentiableAt
+    exact (mfderiv_zero_of_not_mdifferentiableAt h0).trans
+      (mfderiv_zero_of_not_mdifferentiableAt h).symm
+
 end Derivative
+
+section InverseFunction
+
+variable {𝕂 : Type*} [RCLike 𝕂] {E₁ H₁ M₁ F₁ G₁ N₁ : Type*} [NormedAddCommGroup E₁]
+  [NormedSpace 𝕂 E₁] [FiniteDimensional 𝕂 E₁] [TopologicalSpace H₁] {I₁ : ModelWithCorners 𝕂 E₁ H₁}
+  [TopologicalSpace M₁] [ChartedSpace H₁ M₁] [NormedAddCommGroup F₁] [NormedSpace 𝕂 F₁]
+  [TopologicalSpace G₁] {J₁ : ModelWithCorners 𝕂 F₁ G₁} [TopologicalSpace N₁] [ChartedSpace G₁ N₁]
+  {n : WithTop ℕ∞}
+
+/-- **The inverse function theorem on the interior.** A map `f` out of a manifold with corners `M`
+that is `C^n`, `1 ≤ n`, on the interior of `M` and whose differential is invertible at every
+interior point restricts to a `C^n` local diffeomorphism on the interior of `M`, with its charts in
+the model vector space. -/
+theorem _root_.ContMDiffOn.isLocalDiffeomorph_comp_subtypeVal_interior
+    [IsManifold I₁ n M₁] [IsManifold J₁ n N₁]
+    {f : M₁ → N₁} (hf : ContMDiffOn I₁ J₁ n f (I₁.interior M₁)) (hn : 1 ≤ n)
+    (hd : ∀ x ∈ I₁.interior M₁, (mfderiv I₁ J₁ f x).IsInvertible) :
+    IsLocalDiffeomorph 𝓘(𝕂, E₁) J₁ n (f ∘ (Subtype.val : I₁.interior M₁ → M₁)) := fun x ↦ by
+  have : CompleteSpace E₁ := FiniteDimensional.completeSpace 𝕂 E₁
+  obtain ⟨e, he⟩ := hd x.val x.property
+  exact (I₁.isLocalDiffeomorph_subtypeVal_interior x).comp _ _
+    (TauCeti.isLocalDiffeomorphAt_of_mfderiv_eq hf (I₁.isOpen_interior_of_finiteDimensional M₁)
+      x.property x.property hn he)
+
+end InverseFunction
 
 /-! ### Interiors of open subsets -/
 

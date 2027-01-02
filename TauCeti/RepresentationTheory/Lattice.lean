@@ -13,6 +13,8 @@ public import TauCeti.Algebra.Module.LocalizedModule.Lift
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Intertwining.Transport
+import TauCeti.RepresentationTheory.Subrepresentation.Core
 
 /-!
 # Lattices with equivalent localizations
@@ -40,7 +42,9 @@ finite-dimensional representation `ρ` of a finite group `G` over the fraction f
 contains a `G`-stable full `O`-lattice: the `O`-span of the translates of a `K`-basis
 (`TauCeti.exists_isFullLattice_subrepresentation`). A `G`-stable free full lattice `L` recovers
 `ρ` by scalar extension, `K ⊗_O L ≃ ρ` (`Subrepresentation.rationalizationEquiv`, the equivariant
-form of `Submodule.rationalizationEquiv`).
+form of `Submodule.rationalizationEquiv`). If `O` is noetherian, a representation of an arbitrary
+monoid contains a stable full lattice as soon as the translates of one full lattice lie in a
+finitely generated submodule (`Representation.exists_le_isFullLattice_of_forall_mem`).
 
 ## Main results
 
@@ -53,6 +57,11 @@ form of `Submodule.rationalizationEquiv`).
   `K ⊗_O L ≃ ρ` as representations.
 * `TauCeti.exists_isFullLattice_subrepresentation`: a finite-dimensional representation of a
   finite group over the fraction field contains a `G`-stable full lattice.
+* `Representation.exists_le_isFullLattice_of_forall_mem`: a bounded representation of a monoid over
+  the fraction field of a noetherian domain contains a stable full lattice.
+* `Representation.exists_nonempty_equiv_baseChange`: over a principal ideal domain `O`, a
+  finite-dimensional representation of a finite group is the base change of a representation on some
+  `O ^ n`.
 
 ## References
 
@@ -219,6 +228,39 @@ theorem TauCeti.exists_isFullLattice_subrepresentation (K : Type*) [Field K] [Al
   rintro _ ⟨i, rfl⟩
   exact ⟨(1, i), by simp⟩
 
+/-- **Bounded representations have stable lattices.** Let `ρ` be a representation of a monoid over
+the fraction field `K` of a noetherian domain `O`. If all translates of a full `O`-lattice `P` lie
+in a finitely generated `O`-submodule `W`, then `P` is contained in a stable full `O`-lattice. -/
+theorem Representation.exists_le_isFullLattice_of_forall_mem [IsNoetherianRing O] {K : Type*}
+    [Field K] [Algebra O K] [IsFractionRing O K] {V : Type*} [AddCommGroup V] [Module K V]
+    [Module O V] [IsScalarTower O K V] (ρ : Representation K G V) {P W : Submodule O V}
+    [P.IsFullLattice K] (hW : W.FG) (h : ∀ g, ∀ v ∈ P, ρ g v ∈ W) :
+    ∃ L : Subrepresentation (ρ.restrictScalars O),
+      P ≤ L.toSubmodule ∧ L.toSubmodule.IsFullLattice K := by
+  have hP : P ≤ (Subrepresentation.core (ρ.restrictScalars O) W).toSubmodule := fun v hv ↦
+    Subrepresentation.mem_core.mpr fun g ↦ by
+      rw [Representation.restrictScalars_apply]
+      exact h g v hv
+  have := isNoetherian_of_fg_of_noetherian W hW
+  exact ⟨_, hP, .of_le_of_fg K hP
+    (.of_le_of_isNoetherian Subrepresentation.toSubmodule_core_le)⟩
+
+variable (O) in
+/-- **Representations over a fraction field are defined over a principal ideal domain.** A
+finite-dimensional representation `ρ` of a finite group (or monoid) over the fraction field `K` of
+the principal ideal domain `O` is equivalent to the base change of a representation on a finite free
+`O`-module, given by a basis of a stable lattice. -/
+theorem Representation.exists_nonempty_equiv_baseChange [IsDomain O] [IsPrincipalIdealRing O]
+    {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K] [Finite G] {V : Type*}
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (ρ : Representation K G V) :
+    ∃ (n : ℕ) (τ : Representation O G (Fin n → O)), Nonempty ((τ.baseChange K).Equiv ρ) := by
+  let _ : Module O V := Module.compHom V (algebraMap O K)
+  have : IsScalarTower O K V := .of_algebraMap_smul fun _ _ ↦ rfl
+  obtain ⟨L, hL⟩ := TauCeti.exists_isFullLattice_subrepresentation (O := O) K ρ
+  have : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K _
+  have : Module.Free O L.toSubmodule := Submodule.IsLattice.free K _
+  let E := L.toRepresentation.transportEquiv (Module.finBasis O L.toSubmodule).equivFun
+  exact ⟨_, _, ⟨(E.symm.baseChange K).trans L.rationalizationEquiv⟩⟩
 
 section StableLatticeChoice
 

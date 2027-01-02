@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.RingHom.PurelyInseparable
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Instances
@@ -19,6 +20,13 @@ residue field. Conversely, these data determine the algebra map. For a map to th
 (`AlgHom.residueFieldMap_bijective`). In particular the residue field at a `k`-point of a
 `k`-algebra is `k` (`AlgHom.algebraMap_residueField_bijective`).
 The forward map from residue-field data is defined for any commutative target algebra.
+A ring homomorphism to a field factors through a residue field
+(`RingHom.exists_comp_algebraMap_residueField_eq`), and one to an algebraically closed field
+extends to any product of algebraic extensions of all residue fields
+(`RingHom.exists_comp_pi_algebraMap_residueField_eq`).
+
+Surjectivity of the spectrum map and residue-field maps gives lifts of field-valued points.
+Injectivity on spectra and purely inseparable residue extensions give uniqueness over reduced rings.
 
 Over an algebraically closed field `k`, every residue field of an integral `k`-algebra is `k`
 (`Ideal.algebraMap_residueField_bijective_of_isIntegral`), so the points of such an algebra with
@@ -35,6 +43,13 @@ Artinian, a finite product of its primes is zero, and each prime is the kernel o
 * Taylor Dupuy, Thomas Tucker, and Zhuoran Wang, pcfawd-formalization at `9a20b3f`,
   `lean/Pcf/Stacks/Abhyankar/StrictHenselizationConstruction.lean`,
   `PointedEtaleNeighborhood`.
+* `grh-lean` (https://github.com/lsernau/grh-lean, commit
+  `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
+  `src/Lib/Cohomology/ProperBaseChange/PlaceSpace.lean` (`exists_algebraMap_residueField_comp_eq`)
+  and `src/Lib/Cohomology/Etale/ProperFunctors.lean` (`exists_comp_algClosureResidueProd_eq`),
+  for `RingHom.exists_comp_algebraMap_residueField_eq` and
+  `RingHom.exists_comp_pi_algebraMap_residueField_eq`; the second is stated here for any algebraic
+  extensions of the residue fields.
 -/
 
 public section
@@ -111,6 +126,127 @@ theorem exists_algebra_residueField_isScalarTower {R F : Type*} [CommRing R] [Fi
   let : Algebra p.ResidueField F := (Ideal.ResidueField.lift p (algebraMap R F) hp.ge
     fun r hr ↦ isUnit_iff_ne_zero.mpr fun h ↦ hr (hp ▸ h)).toAlgebra
   exact ⟨_, .of_algebraMap_eq fun r ↦ (Ideal.ResidueField.lift_algebraMap _ _ _ _ r).symm⟩
+
+end Ideal
+
+namespace RingHom
+
+/-- A ring homomorphism to a field factors through the residue field at a prime. -/
+theorem exists_comp_algebraMap_residueField_eq {R F : Type*} [CommRing R] [Field F]
+    (g : R →+* F) : ∃ (q : PrimeSpectrum R) (l : q.asIdeal.ResidueField →+* F),
+      l.comp (algebraMap R q.asIdeal.ResidueField) = g := by
+  let := g.toAlgebra
+  have := RingHom.ker_isPrime g
+  obtain ⟨_, _⟩ := Ideal.exists_algebra_residueField_isScalarTower (F := F) (RingHom.ker g) rfl
+  exact ⟨⟨RingHom.ker g, this⟩, algebraMap _ F, (IsScalarTower.algebraMap_eq R _ F).symm⟩
+
+/-- A ring homomorphism from `T` to an algebraically closed field extends to any product of
+algebraic extensions `K q` of the residue fields of `T`, for instance of their algebraic
+closures. -/
+theorem exists_comp_pi_algebraMap_residueField_eq {T L : Type*} [CommRing T] [Field L]
+    [IsAlgClosed L] {K : PrimeSpectrum T → Type*} [∀ q, Field (K q)]
+    [∀ q, Algebra q.asIdeal.ResidueField (K q)]
+    [∀ q, Algebra.IsAlgebraic q.asIdeal.ResidueField (K q)] (v : T →+* L) :
+    ∃ g : (∀ q, K q) →+* L, g.comp (RingHom.pi fun q ↦ (algebraMap q.asIdeal.ResidueField
+      (K q)).comp (algebraMap T q.asIdeal.ResidueField)) = v := by
+  obtain ⟨q₀, l₀, hl₀⟩ := exists_comp_algebraMap_residueField_eq v
+  let := l₀.toAlgebra
+  let k : K q₀ →ₐ[q₀.asIdeal.ResidueField] L := IsAlgClosed.lift
+  refine ⟨k.toRingHom.comp (Pi.evalRingHom _ q₀), RingHom.ext fun t ↦ ?_⟩
+  exact (k.commutes _).trans (RingHom.congr_fun hl₀ t)
+
+end RingHom
+
+namespace RingHom
+
+variable {R S T K : Type*} [CommRing R] [CommRing S] [CommRing T] [Field K]
+
+variable {f : R →+* S}
+
+section Existence
+
+variable (hr : ∀ q : PrimeSpectrum S, Function.Surjective
+    (Ideal.ResidueField.map (q.asIdeal.comap f) q.asIdeal f rfl))
+
+include hr
+
+/-- A point lifts when the spectrum map and all residue-field maps are surjective. -/
+theorem comp_left_surjective_of_comap_surjective
+    (hs : Function.Surjective (PrimeSpectrum.comap f)) :
+    Function.Surjective (fun l : S →+* K ↦ l.comp f) := by
+  intro g
+  obtain ⟨p, k, hk⟩ := g.exists_comp_algebraMap_residueField_eq
+  obtain ⟨q, rfl⟩ := hs p
+  let r := Ideal.ResidueField.map (q.asIdeal.comap f) q.asIdeal f rfl
+  let e := RingEquiv.ofBijective r ⟨r.injective, hr q⟩
+  refine ⟨k.comp (e.symm.toRingHom.comp (algebraMap S q.asIdeal.ResidueField)), ?_⟩
+  apply RingHom.ext
+  intro x
+  have he : e (algebraMap R (q.asIdeal.comap f).ResidueField x) =
+      algebraMap S q.asIdeal.ResidueField (f x) :=
+    Ideal.ResidueField.map_algebraMap _ _ f rfl x
+  exact (congrArg k (e.symm_apply_eq.mpr he.symm)).trans (RingHom.congr_fun hk x)
+
+end Existence
+
+variable (hr : ∀ q : PrimeSpectrum S,
+  (Ideal.ResidueField.map (q.asIdeal.comap f) q.asIdeal f rfl).IsPurelyInseparable)
+
+include hr
+
+/-- Two lifts to a field agree when contraction is injective and the induced
+residue-field extensions are purely inseparable. -/
+private theorem comp_left_injective_of_field (hi : Function.Injective (PrimeSpectrum.comap f)) :
+    Function.Injective (fun l : S →+* K ↦ l.comp f) := by
+  intro l m h
+  obtain ⟨q, a, rfl⟩ := l.exists_comp_algebraMap_residueField_eq
+  obtain ⟨p, b, rfl⟩ := m.exists_comp_algebraMap_residueField_eq
+  have hp : q = p := by
+    apply hi
+    apply PrimeSpectrum.ext
+    have hk := congrArg RingHom.ker h
+    rw [← RingHom.comap_ker (a.comp _) f, ← RingHom.comap_ker (b.comp _) f,
+      RingHom.ker_comp_of_injective _ a.injective, RingHom.ker_comp_of_injective _ b.injective,
+      Ideal.ker_algebraMap_residueField, Ideal.ker_algebraMap_residueField] at hk
+    exact hk
+  subst p
+  have hab : a = b := by
+    let r := Ideal.ResidueField.map (q.asIdeal.comap f) q.asIdeal f rfl
+    let := r.toAlgebra
+    have : _root_.IsPurelyInseparable (q.asIdeal.comap f).ResidueField q.asIdeal.ResidueField :=
+      hr q
+    apply _root_.IsPurelyInseparable.injective_comp_algebraMap
+      (q.asIdeal.comap f).ResidueField q.asIdeal.ResidueField K
+    rw [RingHom.algebraMap_toAlgebra r]
+    dsimp only [r]
+    refine Ideal.ResidueField.ringHom_ext (RingHom.ext fun x ↦ ?_)
+    simp only [RingHom.comp_apply, Ideal.ResidueField.map_algebraMap]
+    exact RingHom.congr_fun h x
+  exact congrArg (·.comp (algebraMap S q.asIdeal.ResidueField)) hab
+
+/-- Two lifts to a reduced ring agree when contraction is injective and the induced
+residue-field extensions are purely inseparable. -/
+theorem comp_left_injective_of_comap_injective (hi : Function.Injective (PrimeSpectrum.comap f))
+    [IsReduced T] :
+    Function.Injective (fun l : S →+* T ↦ l.comp f) := by
+  intro l m h
+  apply RingHom.ext
+  intro x
+  apply sub_eq_zero.mp
+  apply IsNilpotent.eq_zero
+  refine nilpotent_iff_mem_prime.mpr fun p hp ↦ ?_
+  have : p.IsPrime := hp
+  let k := algebraMap T p.ResidueField
+  have he : k.comp l = k.comp m := comp_left_injective_of_field hr hi
+    (by simpa only [RingHom.comp_assoc] using congrArg (k.comp ·) h)
+  exact Ideal.algebraMap_residueField_eq_zero.mp
+    ((map_sub k _ _).trans (sub_eq_zero.mpr (RingHom.congr_fun he x)))
+
+omit hr
+
+end RingHom
+
+namespace Ideal
 
 variable {R S Ω : Type*} [CommRing R] [CommRing S] [CommRing Ω]
   [Algebra R S] [Algebra R Ω]

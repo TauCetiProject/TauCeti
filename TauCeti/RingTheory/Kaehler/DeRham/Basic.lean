@@ -12,7 +12,10 @@ public import TauCeti.RingTheory.Kaehler.MapSemilinear
 public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
+import TauCeti.Algebra.Homology.DG.Module.Right.Defs
+import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -48,6 +51,8 @@ arbitrary `R`-algebra homomorphisms, acting on `1`-forms through
   out of `ExteriorAlgebra S Ω[S⁄R]`.
 * `TauCeti.KaehlerDeRham.map`: functoriality of the algebraic de Rham DG algebra along an
   `R`-algebra homomorphism `A →ₐ[R] B`.
+* `TauCeti.KaehlerDeRham.linearMap R A B`: for a tower `R → A → B`, the pullback of forms from `A`
+  to `B` as an `A`-linear map.
 
 ## Main results
 
@@ -61,6 +66,10 @@ arbitrary `R`-algebra homomorphisms, acting on `1`-forms through
   unit is closed.
 * `TauCeti.KaehlerDeRham.isDGAlgebra`: `ExteriorAlgebra S Ω[S⁄R]` is a differential graded
   `R`-algebra under the restricted integer grading and `extDeriv R S`.
+* `TauCeti.KaehlerDeRham.algebraMapInv_extDeriv`: exact forms have zero degree-zero component.
+* `TauCeti.KaehlerDeRham.algebraMap_mem_range_extDeriv_iff`,
+  `TauCeti.KaehlerDeRham.ι_mem_range_extDeriv_iff`: the exact forms of degree zero and one are `0`
+  and the differentials `ds`.
 * `TauCeti.KaehlerDeRham.extDeriv_unique`, `extDeriv_unique_of_isDGAlgebra`: uniqueness of the
   algebraic exterior derivative.
 * `TauCeti.KaehlerDeRham.ringHom_ext`: two ring homomorphisms out of `ExteriorAlgebra S Ω[S⁄R]`
@@ -109,20 +118,9 @@ theorem inductionOn {motive : ExteriorAlgebra S Ω[S⁄R] → Prop} (x : Exterio
     (ι_D : ∀ s : S, motive (ExteriorAlgebra.ι S (KaehlerDifferential.D R S s)))
     (mul : ∀ x y : ExteriorAlgebra S Ω[S⁄R], motive x → motive y → motive (x * y))
     (add : ∀ x y : ExteriorAlgebra S Ω[S⁄R], motive x → motive y → motive (x + y)) :
-    motive x := by
-  induction x using CliffordAlgebra.induction with
-  | algebraMap s => exact algebraMap s
-  | ι ω =>
-    induction ω using KaehlerDifferential.inductionOn with
-    | D s => exact ι_D s
-    | smul s ω ih =>
-      rw [LinearMap.map_smul, Algebra.smul_def]
-      exact mul _ _ (algebraMap s) ih
-    | add _ _ ih₁ ih₂ =>
-      rw [map_add]
-      exact add _ _ ih₁ ih₂
-  | mul x y ihx ihy => exact mul x y ihx ihy
-  | add x y ihx ihy => exact add x y ihx ihy
+    motive x :=
+  ExteriorAlgebra.induction_of_span_eq_top (KaehlerDifferential.span_range_derivation R S)
+    algebraMap ι_D mul add x
 
 /-- **Extensionality of ring homomorphisms out of the algebraic de Rham complex**: two ring
 homomorphisms out of `ExteriorAlgebra S Ω[S⁄R]` agree as soon as they agree on functions
@@ -132,13 +130,9 @@ theorem ringHom_ext {A : Type*} [Semiring A] {f g : ExteriorAlgebra S Ω[S⁄R] 
       g (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) a))
     (h_ι_D : ∀ b : S, f (ExteriorAlgebra.ι S (KaehlerDifferential.D R S b)) =
       g (ExteriorAlgebra.ι S (KaehlerDifferential.D R S b))) :
-    f = g := by
-  ext x
-  induction x using inductionOn with
-  | algebraMap a => exact h_algebraMap a
-  | ι_D b => exact h_ι_D b
-  | mul x y ihx ihy => rw [map_mul, map_mul, ihx, ihy]
-  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
+    f = g :=
+  ExteriorAlgebra.ringHom_ext_of_span_eq_top (KaehlerDifferential.span_range_derivation R S)
+    h_algebraMap h_ι_D
 
 end Induction
 
@@ -282,6 +276,12 @@ theorem extDeriv_smul (s : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
       ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) * x + s • extDeriv R S x := by
   simp [extDeriv]
 
+/-- The exterior derivative commutes with multiplication by a scalar whose Kähler differential
+vanishes. -/
+theorem extDeriv_smul_of_D_eq_zero {s : S} (hs : KaehlerDifferential.D R S s = 0)
+    (x : ExteriorAlgebra S Ω[S⁄R]) : extDeriv R S (s • x) = s • extDeriv R S x := by
+  rw [extDeriv_smul, hs, map_zero, zero_mul, zero_add]
+
 /-- The logarithmic differential `u⁻¹ du` of a unit `u` is closed: its exterior derivative is
 `du⁻¹ ∧ du = -u⁻² du ∧ du = 0`. -/
 theorem extDeriv_units_inv_smul_ι_D (u : Sˣ) :
@@ -313,22 +313,16 @@ theorem extDeriv_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
 theorem extDeriv_involute (x : ExteriorAlgebra S Ω[S⁄R]) :
     extDeriv R S (involute (Q := (0 : QuadraticForm S Ω[S⁄R])) x) =
       -involute (Q := (0 : QuadraticForm S Ω[S⁄R])) (extDeriv R S x) := by
-  simpa using ExteriorAlgebra.map_involute_of_map_mem_integerGrading (extDeriv R S) 1
-    (fun hx ↦ ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mp <|
-      extDeriv_mem_grading (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mpr hx)) x
+  simpa using ExteriorAlgebra.map_involute_of_map_mem_exteriorPower (extDeriv R S) 1
+    extDeriv_mem_exteriorPower x
 
 /-- **The exterior derivative squares to zero** in arbitrary characteristic. -/
 @[simp]
 theorem extDeriv_extDeriv (x : ExteriorAlgebra S Ω[S⁄R]) :
-    extDeriv R S (extDeriv R S x) = 0 := by
-  induction x using inductionOn with
-  | algebraMap s => rw [extDeriv_algebraMap, extDeriv_ι_D]
-  | ι_D s => rw [extDeriv_ι_D, map_zero]
-  | mul x y ihx ihy =>
-    simp only [extDeriv_mul, map_add, extDeriv_involute, involute_involute, ihx, ihy, zero_mul,
-      mul_zero, neg_mul]
-    abel
-  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy, add_zero]
+    extDeriv R S (extDeriv R S x) = 0 :=
+  ExteriorAlgebra.map_map_eq_zero_of_span_eq_top (KaehlerDifferential.span_range_derivation R S)
+    extDeriv_mem_exteriorPower extDeriv_mul (fun s ↦ by rw [extDeriv_algebraMap, extDeriv_ι_D])
+    (fun s ↦ by rw [extDeriv_ι_D, map_zero]) x
 
 /-- As an `R`-linear endomorphism, `extDeriv R S` composes with itself to zero. -/
 @[simp]
@@ -341,6 +335,39 @@ theorem isDGAlgebra :
     TauCeti.IsDGAlgebra (restrictScalarsIntegerGrading R S Ω[S⁄R]) (extDeriv R S) :=
   ExteriorAlgebra.isDGAlgebra_restrictScalarsIntegerGrading extDeriv_mem_exteriorPower
     extDeriv_extDeriv extDeriv_mul
+
+/-- The degree-zero component of an exact de Rham form is zero. -/
+@[simp]
+theorem algebraMapInv_extDeriv (x : ExteriorAlgebra S Ω[S⁄R]) :
+    ExteriorAlgebra.algebraMapInv (extDeriv R S x) = 0 := by
+  induction x using inductionOn with
+  | algebraMap s => simp [extDeriv_algebraMap]
+  | ι_D s => simp
+  | mul x y ihx ihy => simp [extDeriv_mul, ihx, ihy]
+  | add x y ihx ihy => simp [ihx, ihy]
+
+/-- A function is an exact form only if it is zero, as there are no forms of degree `-1`. -/
+theorem algebraMap_mem_range_extDeriv_iff {s : S} :
+    algebraMap S (ExteriorAlgebra S Ω[S⁄R]) s ∈ LinearMap.range (extDeriv R S) ↔ s = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ by simp⟩
+  obtain ⟨x, hx, hxs⟩ := (isDGAlgebra R S).isDGRightModule.exists_mem_and_map_eq_of_mem_range
+    (ExteriorAlgebra.algebraMap_mem_restrictScalarsIntegerGrading_zero s) h
+  rw [ExteriorAlgebra.restrictScalarsIntegerGrading_of_neg (by norm_num), Submodule.mem_bot] at hx
+  rw [hx, map_zero] at hxs
+  exact (_root_.ExteriorAlgebra.algebraMap_eq_zero_iff _ _).mp hxs.symm
+
+/-- A `1`-form is exact, as an element of the de Rham algebra, exactly when it is the differential
+of a function. -/
+theorem ι_mem_range_extDeriv_iff {ω : Ω[S⁄R]} :
+    ExteriorAlgebra.ι S ω ∈ LinearMap.range (extDeriv R S) ↔
+      ∃ s : S, KaehlerDifferential.D R S s = ω := by
+  refine ⟨fun h ↦ ?_, fun ⟨s, hs⟩ ↦ ⟨algebraMap S _ s, by rw [extDeriv_algebraMap, hs]⟩⟩
+  obtain ⟨x, hx, hxω⟩ := (isDGAlgebra R S).isDGRightModule.exists_mem_and_map_eq_of_mem_range
+    (ExteriorAlgebra.ι_mem_restrictScalarsIntegerGrading_one ω) h
+  rw [sub_self, ← Nat.cast_zero,
+    ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast] at hx
+  refine ⟨exteriorPower.zeroEquiv S Ω[S⁄R] ⟨x, hx⟩, (_root_.ExteriorAlgebra.ι_inj S _ _).mp ?_⟩
+  rw [← extDeriv_algebraMap, ← exteriorPower.coe_eq_algebraMap_zeroEquiv, hxω]
 
 /-- The exterior product of closed one-forms is closed. -/
 theorem extDeriv_ιMulti_eq_zero {n : ℕ} (v : Fin n → Ω[S⁄R])
@@ -692,6 +719,70 @@ theorem map_id : map (AlgHom.id R A) = TauCeti.DGAlgHom.id (isDGAlgebra R A) :=
 theorem map_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) :
     map (g.comp f) = (map g).comp (map f) :=
   dgAlgHom_ext fun a ↦ by simp
+
+/-- An `A`-algebra homomorphism `g : B →ₐ[A] C` carries the pullback to `B` of a form of `A` to its
+pullback to `C`. -/
+@[simp]
+theorem map_restrictScalars_map_toAlgHom [Algebra A B] [Algebra A C] [IsScalarTower R A B]
+    [IsScalarTower R A C] (g : B →ₐ[A] C) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map (g.restrictScalars R) (map (IsScalarTower.toAlgHom R A B) x) =
+      map (IsScalarTower.toAlgHom R A C) x := by
+  have h : (g.restrictScalars R).comp (IsScalarTower.toAlgHom R A B) =
+      IsScalarTower.toAlgHom R A C := by ext; simp
+  rw [← h, map_comp, DGAlgHom.comp_apply]
+
+/-- `TauCeti.KaehlerDeRham.map f` agrees pointwise with
+`ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f)`. -/
+theorem map_eq_semilinearMap (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map f x = ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f) x := by
+  have h : (RingHomClass.toRingHom (map f) :
+      ExteriorAlgebra A Ω[A⁄R] →+* ExteriorAlgebra B Ω[B⁄R]) =
+      ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f) :=
+    ExteriorAlgebra.ringHom_ext
+      (fun a ↦ by
+        rw [RingHom.coe_coe, map_algebraMap, ExteriorAlgebra.semilinearMap_algebraMap,
+          AlgHom.toRingHom_eq_coe, RingHom.coe_coe])
+      (fun ω ↦ by
+        rw [RingHom.coe_coe, map_ι, ExteriorAlgebra.semilinearMap_ι])
+  simpa only [RingHom.coe_coe] using RingHom.congr_fun h x
+
+/-- `TauCeti.KaehlerDeRham.map f` commutes with the grade involution `CliffordAlgebra.involute`. -/
+@[simp]
+theorem map_involute (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map f (CliffordAlgebra.involute (Q := (0 : QuadraticForm A Ω[A⁄R])) x) =
+      CliffordAlgebra.involute (Q := (0 : QuadraticForm B Ω[B⁄R])) (map f x) := by
+  rw [map_eq_semilinearMap, map_eq_semilinearMap, ExteriorAlgebra.semilinearMap_involute]
+
+variable (R A B) in
+/-- The pullback of forms `⋀_A Ω[A⁄R] → ⋀_B Ω[B⁄R]` along the structure map of an `A`-algebra `B`,
+as an `A`-linear map. -/
+noncomputable def linearMap [Algebra A B] [IsScalarTower R A B] :
+    ExteriorAlgebra A Ω[A⁄R] →ₗ[A] ExteriorAlgebra B Ω[B⁄R] where
+  toFun := map (IsScalarTower.toAlgHom R A B)
+  map_add' := map_add _
+  map_smul' a x := by
+    rw [map_smul, IsScalarTower.toAlgHom_apply, algebraMap_smul, RingHom.id_apply]
+
+/-- `TauCeti.KaehlerDeRham.linearMap R A B` agrees pointwise with `TauCeti.KaehlerDeRham.map`. -/
+@[simp]
+theorem linearMap_apply [Algebra A B] [IsScalarTower R A B] (x : ExteriorAlgebra A Ω[A⁄R]) :
+    linearMap R A B x = map (IsScalarTower.toAlgHom R A B) x :=
+  (rfl)
+
+/-- Let `f : A → B` be a homomorphism of `R`-algebras with `f t = 0`, and suppose that some linear
+form `φ` on `Ω[A⁄R]` takes at `dt` a value that is a unit in `B`. If `t α + β ∧ dt = 0`, then the
+pullback of `β` along `f` vanishes. -/
+theorem map_eq_zero_of_smul_add_mul_ι_D_eq_zero (f : A →ₐ[R] B) {t : A} (ht : f t = 0)
+    {φ : Ω[A⁄R] →ₗ[A] A} (hφ : IsUnit (f (φ (KaehlerDifferential.D R A t))))
+    {α β : ExteriorAlgebra A Ω[A⁄R]}
+    (h : t • α + β * ExteriorAlgebra.ι A (KaehlerDifferential.D R A t) = 0) : map f β = 0 := by
+  -- Contract the relation with `φ`, then reduce along `f`, which kills `t` and `dt`.
+  have h' := congrArg (fun x : ExteriorAlgebra A Ω[A⁄R] ↦
+    map f (CliffordAlgebra.contractRight x φ)) h
+  simp only [_root_.map_add, _root_.map_smul, map_zero, LinearMap.add_apply, LinearMap.smul_apply,
+    LinearMap.zero_apply, CliffordAlgebra.contractRight_mul_ι, map_smul, ht, zero_smul, zero_add,
+    map_sub, map_mul, map_ι, KaehlerDifferential.mapSemilinear_D, mul_zero, sub_zero] at h'
+  exact hφ.smul_eq_zero.1 h'
 
 end Functoriality
 

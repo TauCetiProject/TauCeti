@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.EquivComp
+import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 
 /-!
 # Flipping root pairings, their Cartan matrices and their morphisms
@@ -42,12 +43,18 @@ construction of the Langlands dual group with its Galois action.
 
 ## Main results
 
-* `RootPairing.flip_root'`: the root functionals of the coroot flip are the coroot functionals.
+* `RootPairing.flip_root'` and `RootPairing.flip_coroot'`: the root functionals of the coroot flip
+  are the coroot functionals, and conversely.
 * `RootPairing.pairingIn_flip`: flipping transposes the *chosen* preimage of a pairing in
   the coefficient ring `S`, not only the pairing itself.
 * `RootPairing.Base.cartanMatrixIn_flip`: the Cartan matrix of the flipped base is the
   transpose of the Cartan matrix of the base, with entries in any `S` injecting into `R`;
   `RootPairing.Base.cartanMatrix_flip` is the case of integer entries.
+* `RootPairing.Base.map_flip_eq_of_map_eq`: if an equivalence carries a base `b` to a base `c`, then
+  its flip carries the flip of `c` to the flip of `b`.
+* `RootPairing.Base.flip_map`: transporting a base along an equivalence commutes with flipping.
+* `RootPairing.Base.map_flip_map_flip`: the flip of an equivalence `e` carries the dual of the base
+  `b.map e` back to the dual of `b`.
 * `RootPairing.Equiv.flip_mul`: flipping reverses products of automorphisms, and
   `RootPairing.Equiv.flip_mul_eq_flip_mul_flip_iff` shows that it preserves the product of two
   automorphisms only when they commute; so the inversion in `autFlip` cannot be omitted.
@@ -55,15 +62,22 @@ construction of the Langlands dual group with its Galois action.
   `RootPairing.Equiv.coweightEquiv_autFlip`: `autFlip P f` has the index permutation of `f`, and
   its maps of weights and coweights are the inverses of the maps of coweights and weights of `f`.
 * `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`: `f` and `autFlip P f` preserve the
-  pairing of weights with coweights.
+  pairing of weights with coweights, and `RootPairing.toLinearMap_smul_weylGroupFlipEquiv_smul` is
+  the case of the Weyl group.
 * `RootPairing.Equiv.fixedSubmodule_weightMap_autFlip`: `autFlip P f` fixes exactly the coweights
   fixed by the coweight-space map of `f`.
+* `RootPairing.Equiv.coweightEquiv_symm_mem_fixedSubmodule_of_commute`: an automorphism commuting
+  with `σ` preserves the coweights fixed by `σ`.
 * `RootPairing.Equiv.autFlip_reflection` and `RootPairing.Equiv.autFlip_mem_weylGroup_iff`:
   `autFlip` sends reflections to reflections of the flipped pairing and identifies the Weyl groups
   of `P` and `P.flip`.
 * `RootPairing.Equiv.autFlip_mem_stabilizer_iff`: `autFlip P f` stabilizes a set of root indices,
   such as the support of a base and hence of its flip, exactly when `f` does.
 * `RootPairing.Equiv.autFlip_autCongr`: `autFlip` is natural for equivalences of root pairings.
+* `RootPairing.Equiv.autFlip_toHom_comp_flip`: `autFlip` turns automorphisms intertwined by a
+  morphism into automorphisms intertwined by its flip.
+* `RootPairing.Equiv.autFlip_mul_inv_mem_weylGroup`: `autFlip` preserves correspondence of
+  automorphisms up to the Weyl group.
 
 ## References
 
@@ -94,6 +108,12 @@ variable (P : RootPairing ι R M N) in
 theorem flip_root' (i : ι) : P.flip.root' i = P.coroot' i := by
   ext x
   simp only [root', coroot', flip_toLinearMap, flip_root, LinearMap.flip_apply]
+
+variable (P : RootPairing ι R M N) in
+/-- The coroot functionals of the coroot flip are the root functionals. -/
+@[simp]
+theorem flip_coroot' (i : ι) : P.flip.coroot' i = P.root' i := by
+  rw [← flip_root', flip_flip]
 
 namespace Base
 
@@ -224,6 +244,16 @@ theorem weightEquiv_flip (e : P.Equiv Q) : e.flip.weightEquiv = e.coweightEquiv 
 theorem coweightEquiv_flip (e : P.Equiv Q) : e.flip.coweightEquiv = e.weightEquiv :=
   (rfl)
 
+/-- **The transport of the dual base along the flip of an equivalence.** The flip of `e : P ≃ Q`
+goes from `Q.flip` to `P.flip`, and it carries the dual of the base `b.map e` of `Q` to the dual of
+the base `b` of `P`. -/
+@[simp]
+theorem _root_.RootPairing.Base.map_flip_map_flip (b : P.Base) (e : P.Equiv Q) :
+    (b.map e).flip.map e.flip = b.flip := by
+  classical
+  refine Base.ext (Finset.ext fun i ↦ ?_)
+  simp [Base.support_map_eq]
+
 /-- The flip of the identity equivalence is the identity equivalence of the flipped pairing. -/
 @[simp]
 theorem flip_id : (Equiv.id P).flip = Equiv.id P.flip :=
@@ -238,6 +268,12 @@ theorem flip_comp (g : Q.Equiv S) (f : P.Equiv Q) : (g.comp f).flip = f.flip.com
 @[simp]
 theorem flip_symm (e : P.Equiv Q) : (symm P Q e).flip = symm Q.flip P.flip e.flip :=
   (rfl)
+
+/-- The inverse `P.flip ≃ Q.flip` of the flip of `e : P ≃ Q` acts on the coweight space by the
+inverse of the contravariant coweight map of `e`. -/
+theorem weightEquiv_symm_flip (e : P.Equiv Q) :
+    (symm Q.flip P.flip e.flip).weightEquiv = e.coweightEquiv.symm := by
+  rw [weightEquiv_symm, weightEquiv_flip]
 
 /-- Flipping reverses products of automorphisms of a root pairing.
 
@@ -349,6 +385,16 @@ theorem fixedSubmodule_weightMap_autFlip (f : P.Aut) :
   rw [LinearMap.mem_fixedSubmodule_iff, LinearMap.mem_fixedSubmodule_iff, ← weightEquiv_apply,
     weightEquiv_autFlip, LinearEquiv.symm_apply_eq, coweightEquiv_apply, eq_comm]
 
+/-- **An automorphism `g` commuting with `σ` preserves the coweights fixed by `σ`.** It acts on
+coweights by the inverse of `g.coweightEquiv`. -/
+theorem coweightEquiv_symm_mem_fixedSubmodule_of_commute {g σ : P.Aut} (hg : Commute g σ) {y : N}
+    (hy : y ∈ LinearMap.fixedSubmodule σ.coweightMap) :
+    g.coweightEquiv.symm y ∈ LinearMap.fixedSubmodule σ.coweightMap := by
+  have h := weightEquiv_comp_weightMap_of_commute (hg.map (autFlip P))
+  rw [← fixedSubmodule_weightMap_autFlip, LinearMap.mem_fixedSubmodule_iff] at hy ⊢
+  rw [← weightEquiv_autFlip]
+  simpa [hy] using (LinearMap.congr_fun h y).symm
+
 /-- `autFlip` sends the reflection in the root `αᵢ` to the reflection of the flipped pairing in
 its root `αᵢ^∨`. -/
 @[simp]
@@ -382,7 +428,42 @@ theorem autFlip_autCongr (e : P.Equiv Q) (f : P.Aut) :
   rw [autFlip_apply, autFlip_apply, ← map_inv, autCongr_apply, autCongr_apply, flip_comp,
     flip_comp, flip_symm, comp_assoc, symm_symm]
 
+/-- **`RootPairing.Equiv.autFlip` is natural in morphisms**: if a morphism `f : P → Q` intertwines
+the automorphisms `e` and `e'`, then `f.flip : Q.flip → P.flip` intertwines their duals. -/
+theorem autFlip_toHom_comp_flip {e : P.Aut} {e' : Q.Aut} {f : P.Hom Q}
+    (h : e'.toHom.comp f = f.comp e.toHom) :
+    (autFlip P e).toHom.comp f.flip = f.flip.comp (autFlip Q e').toHom := by
+  rw [autFlip_apply, autFlip_apply, toHom_flip, toHom_flip, ← Hom.flip_comp, ← Hom.flip_comp,
+    inv_eq_symm, inv_eq_symm, comp_symm_toHom_of_toHom_comp h]
+
+/-- **Dualizing preserves correspondence up to the Weyl group**: if `g'` and the conjugate `e g e⁻¹`
+differ by the Weyl group of `Q`, then their duals `autFlip Q g'` and `autFlip P g` correspond under
+the inverse of `e.flip` up to the Weyl group. -/
+theorem autFlip_mul_inv_mem_weylGroup (e : P.Equiv Q) {g : P.Aut} {g' : Q.Aut}
+    (h : g' * (e.autCongr g)⁻¹ ∈ Q.weylGroup) :
+    autFlip Q g' * ((Equiv.symm Q.flip P.flip e.flip).autCongr (autFlip P g))⁻¹ ∈
+      Q.flip.weylGroup := by
+  rw [← autFlip_autCongr, ← map_inv, ← map_mul]
+  exact autFlip_mem_weylGroup h
+
 end Equiv
+
+/-- **Flipping an equivalence of based root pairings**: if `e : P ≃ Q` carries the base `b` to the
+base `c`, then `e.flip : Q.flip ≃ P.flip` carries the flip of `c` to the flip of `b`. -/
+theorem Base.map_flip_eq_of_map_eq {b : P.Base} {c : Q.Base} {e : P.Equiv Q} (h : b.map e = c) :
+    c.flip.map e.flip = b.flip := by
+  classical
+  subst h
+  ext i
+  simp
+
+/-- **Transporting a base commutes with passing to the dual base**: the dual of the base `b.map e`
+is the transport of the dual base `b.flip` along the inverse of the flip of `e`. -/
+theorem Base.flip_map (b : P.Base) (e : P.Equiv Q) :
+    (b.map e).flip = b.flip.map (Equiv.symm Q.flip P.flip e.flip) := by
+  classical
+  ext i
+  simp
 
 /-- **The Weyl groups of a root pairing and of its flip are isomorphic**, by the restriction of
 `RootPairing.Equiv.autFlip`. An element `w` of the Weyl group of `P` corresponds to the element of
@@ -418,5 +499,14 @@ by the inverse of the coweight action of `w`. -/
 theorem weylGroupFlipEquiv_smul (P : RootPairing ι R M N) (w : P.weylGroup) (y : N) :
     weylGroupFlipEquiv P w • y = (w : P.Aut).coweightEquiv.symm y :=
   Equiv.autFlip_smul_coweight (w : P.Aut) y
+
+/-- **The pairing of weights and coweights is Weyl-invariant**, for the two actions identified by
+`RootPairing.weylGroupFlipEquiv`. -/
+theorem toLinearMap_smul_weylGroupFlipEquiv_smul (P : RootPairing ι R M N) (w : P.weylGroup) (x : M)
+    (y : N) : P.toLinearMap (w • x) (weylGroupFlipEquiv P w • y) = P.toLinearMap x y := by
+  -- `P.Aut` acts on the weight space via `weightHom P`, so this holds by definition of the action.
+  have hx : w • x = (w : P.Aut).weightEquiv x := rfl
+  rw [hx, weylGroupFlipEquiv_smul, ← Equiv.weightEquiv_autFlip,
+    Equiv.toLinearMap_weightEquiv_autFlip]
 
 end RootPairing

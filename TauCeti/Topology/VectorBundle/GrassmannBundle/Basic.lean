@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Hom
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Topology.FiberBundle.Proper
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # The Grassmann bundle of a Riemannian vector bundle in projection form
@@ -58,6 +60,8 @@ base is compact, `G_k(E)` is weakly locally compact over a weakly locally compac
 
 * `TauCeti.grassmannBundle.exists_trivialization`: `G_k(E) → B` is locally trivial with fibre
   `G(V, k)` for every model `V` of the rank of `E`.
+* `TauCeti.grassmannBundle.eq_fiberIncl_iff_range_eq`: a point of `G_k(E)` is determined by its base
+  point and its plane.
 * `TauCeti.grassmannBundle.isProperMap_proj`: the projection `G_k(E) → B` is proper.
 * `TauCeti.grassmannBundle.isOpenMap_proj`: the projection `G_k(E) → B` is open.
 * `TauCeti.isClosed_grassmannBundle`: `G_k(E)` is closed in the total space of `Hom(E, E)`.
@@ -166,6 +170,22 @@ theorem proj_fiberIncl (b : B) (P : Euclidean.grassmannian ℝ (E b) k) :
     proj (fiberIncl F E k b P) = b :=
   (rfl)
 
+/-- **Points of the Grassmann bundle are determined by their planes.** A point `p` of `G_k(E)` is
+the value at its base point of a field `P` of planes exactly when the range of `p` is that of `P`
+there. -/
+theorem eq_fiberIncl_iff_range_eq {p : grassmannBundle F E k}
+    {P : ∀ b, Euclidean.grassmannian ℝ (E b) k} :
+    p = fiberIncl F E k (proj p) (P (proj p)) ↔
+      p.val.snd.range = (P p.val.proj : E p.val.proj →L[ℝ] E p.val.proj).range := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · generalize proj p = b at h
+    subst h
+    rw [coe_fiberIncl_apply]
+  · obtain ⟨⟨b, Q⟩, hQ⟩ := p
+    have hQP : (⟨Q, hQ⟩ : Euclidean.grassmannian ℝ (E b) k) = P b :=
+      Euclidean.grassmannian.ext_range h
+    exact congrArg (fiberIncl F E k b) hQP
+
 variable (F E k)
 
 /-- The projections of the fibre over `b` are exactly the fibre over `b` of the projection to the
@@ -272,6 +292,18 @@ theorem coe_grassmannBundle_apply_snd (p : TauCeti.grassmannBundle F E k) :
       (e.orthonormalFrameAt c b p.val.proj).symm.conjStarAlgEquiv p.val.snd :=
   (rfl)
 
+/-- The frame `e.orthonormalFrameAt c b` carries the plane read in the Grassmann bundle chart back
+to the plane. -/
+theorem map_orthonormalFrameAt_range_grassmannBundle (p : TauCeti.grassmannBundle F E k) :
+    ((e.grassmannBundle c b k p).2 : V →L[ℝ] V).range.map
+      ((e.orthonormalFrameAt c b p.val.proj).toLinearEquiv : V →ₗ[ℝ] E p.val.proj) =
+        p.val.snd.range := by
+  rw [coe_grassmannBundle_apply_snd, LinearIsometryEquiv.range_conjStarAlgEquiv,
+    ← Submodule.map_comp]
+  convert Submodule.map_id _
+  ext v
+  simp
+
 /-- The inverse Grassmann bundle chart conjugates a model projection by the frame
 `e.orthonormalFrameAt c b`. -/
 @[simp]
@@ -327,14 +359,10 @@ instance compactSpace [CompactSpace B] (k : ℕ) : CompactSpace (grassmannBundle
   ⟨by simpa using (isProperMap_proj F E k).isCompact_preimage isCompact_univ⟩
 
 /-- Over a weakly locally compact base, the Grassmann bundle of a finite-rank real vector bundle
-with continuous fibre norm is weakly locally compact: the preimage of a compact neighbourhood of
-the base point is a compact neighbourhood. -/
+with continuous fibre norm is weakly locally compact, since its projection is proper. -/
 instance weaklyLocallyCompactSpace [WeaklyLocallyCompactSpace B] (k : ℕ) :
-    WeaklyLocallyCompactSpace (grassmannBundle F E k) where
-  exists_compact_mem_nhds p := by
-    obtain ⟨K, hK, hKp⟩ := exists_compact_mem_nhds (proj p)
-    exact ⟨proj ⁻¹' K, (isProperMap_proj F E k).isCompact_preimage hK,
-      continuous_proj.continuousAt.preimage_mem_nhds hKp⟩
+    WeaklyLocallyCompactSpace (grassmannBundle F E k) :=
+  (isProperMap_proj F E k).weaklyLocallyCompactSpace
 
 end grassmannBundle
 

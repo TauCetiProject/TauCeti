@@ -20,7 +20,10 @@ Without weights, `Matrix.trace_mul_conjTranspose_self_pos` gives `0 < tr(A Aᴴ)
 trace form `tr (X Y)` is positive definite on symmetric matrices
 (`Matrix.IsSymm.trace_mul_self_pos`) and negative definite on skew-symmetric ones
 (`Matrix.trace_mul_self_neg_of_transpose_eq_neg`); the two are orthogonal for it by
-`Matrix.IsSymm.trace_transpose_mul_eq_zero`.
+`Matrix.IsSymm.trace_transpose_mul_eq_zero`. Positivity on symmetric matrices gives the sign of an
+eigenvalue: if a nonzero `X` is an eigenvector of the commutator with some matrix, for a nonzero
+eigenvalue, then an eigenvalue of `X` for the commutator with `X * Xᵀ - Xᵀ * X` is positive
+(`Matrix.pos_of_commutator_mul_transpose_sub_eq_smul`).
 
 Over a possibly noncommutative ring `D` with involution, an additive functional `τ` with
 `τ (a * star a) > 0` for every nonzero `a` makes `τ ∘ trace` positive on `x * xᴴ` for every nonzero
@@ -96,6 +99,25 @@ theorem IsSymm.trace_mul_self_pos {K m : Type*} [Ring K] [LinearOrder K] [IsStri
   have h := trace_mul_transpose_pos h0
   rwa [hX.eq] at h
 
+/-- Let `X` be a nonzero eigenvector of the commutator with some matrix `H`, for an eigenvalue
+`d ≠ 0`. If `X` is also an eigenvector of the commutator with `X * Xᵀ - Xᵀ * X`, for an eigenvalue
+`c`, then `c > 0`. So a nonzero linear form `μ` on a space of matrices, with a nonzero `X`
+satisfying `H * X - X * H = μ H • X` for all `H` in the space, is positive at `X * Xᵀ - Xᵀ * X`
+when this matrix lies in the space. -/
+theorem pos_of_commutator_mul_transpose_sub_eq_smul {K m : Type*} [CommRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] [Fintype m] {H X : Matrix m m K} {c d : K} (hX : X ≠ 0) (hd : d ≠ 0)
+    (hH : H * X - X * H = d • X)
+    (hc : (X * Xᵀ - Xᵀ * X) * X - X * (X * Xᵀ - Xᵀ * X) = c • X) : 0 < c := by
+  have hpos := trace_mul_transpose_pos hX
+  have hT : X * Xᵀ - Xᵀ * X ≠ 0 := by
+    intro h0
+    have h := trace_commutator_mul_of_commutator_eq_smul hH Xᵀ
+    rw [h0, Matrix.zero_mul, trace_zero] at h
+    exact mul_ne_zero hd hpos.ne' h.symm
+  have h := ((isSymm_mul_transpose_self X).sub (isSymm_transpose_mul_self X)).trace_mul_self_pos hT
+  rw [trace_commutator_mul_of_commutator_eq_smul hc] at h
+  exact pos_of_mul_pos_left h hpos.le
+
 /-- The trace form `tr (X Y)` is negative definite on skew-symmetric matrices over a strictly
 ordered ring. -/
 theorem trace_mul_self_neg_of_transpose_eq_neg {K m : Type*} [Ring K] [LinearOrder K]
@@ -111,7 +133,7 @@ variable {m n D S F : Type*} [Fintype m] [Fintype n] [NonUnitalNonAssocSemiring 
 
 /-- An additive functional `τ` on `D` with `τ (a * star a) > 0` for every nonzero `a` is positive
 on `trace (x * xᴴ)` for every nonzero matrix `x`. -/
-theorem map_trace_mul_conjTranspose_self_pos [PartialOrder S] [IsOrderedCancelAddMonoid S]
+theorem map_trace_mul_conjTranspose_self_pos [PartialOrder S] [IsOrderedAddMonoid S]
     (τ : F) (hτ : ∀ a : D, a ≠ 0 → 0 < τ (a * star a)) {x : Matrix m n D} (hx : x ≠ 0) :
     0 < τ (trace (x * xᴴ)) := by
   have hnonneg (a : D) : 0 ≤ τ (a * star a) := by
@@ -122,9 +144,9 @@ theorem map_trace_mul_conjTranspose_self_pos [PartialOrder S] [IsOrderedCancelAd
     by_contra! h
     exact hx (ext h)
   simp only [trace, diag, Matrix.mul_apply, conjTranspose_apply, map_sum]
-  exact Finset.sum_pos' (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ hnonneg _)
-    ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ hnonneg _)
-      ⟨j, Finset.mem_univ _, hτ _ hij⟩⟩
+  exact (Finset.sum_pos_iff_of_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ hnonneg _).2
+    ⟨i, Finset.mem_univ _,
+      (Finset.sum_pos_iff_of_nonneg fun _ _ ↦ hnonneg _).2 ⟨j, Finset.mem_univ _, hτ _ hij⟩⟩
 
 /-- For a cyclic additive functional `τ` on `D`, the value of `τ ∘ trace` at `g * x * xᴴ` is the
 sum over the columns `v` of `x` of the Hermitian form `τ (vᴴ g v)`. -/

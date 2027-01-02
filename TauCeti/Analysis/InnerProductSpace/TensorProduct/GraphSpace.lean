@@ -299,8 +299,9 @@ private theorem inner_tensorProduct_rTensorCompletion_of_inner
   have h : (innerSL 𝕜 (b.tensorProduct c p)).comp (Q.rTensorCompletion F) =
       d p.1 • (innerSL 𝕜 (b.tensorProduct c p)).comp (P.rTensorCompletion F) :=
     completion_ext fun g y ↦ by
-      simp only [comp_apply, _root_.smul_apply, innerSL_apply_apply, rTensorCompletion_tmul,
-        tensorProduct_apply', Completion.inner_coe, inner_tmul, smul_eq_mul, hQ g p.1]
+      simp only [ContinuousLinearMap.comp_apply, _root_.smul_apply, innerSL_apply_apply,
+        rTensorCompletion_tmul, tensorProduct_apply', Completion.inner_coe, inner_tmul,
+        smul_eq_mul, hQ g p.1]
       ring
   simpa using congr($h w)
 
@@ -393,8 +394,9 @@ private theorem inner_tensorProduct_lTensorCompletion_of_inner
   have h : (innerSL 𝕜 (b.tensorProduct c p)).comp (Q.lTensorCompletion E) =
       e p.2 • (innerSL 𝕜 (b.tensorProduct c p)).comp (P.lTensorCompletion E) :=
     completion_ext fun x g ↦ by
-      simp only [comp_apply, _root_.smul_apply, innerSL_apply_apply, lTensorCompletion_tmul,
-        tensorProduct_apply', Completion.inner_coe, inner_tmul, smul_eq_mul, hQ g p.2]
+      simp only [ContinuousLinearMap.comp_apply, _root_.smul_apply, innerSL_apply_apply,
+        lTensorCompletion_tmul, tensorProduct_apply', Completion.inner_coe, inner_tmul,
+        smul_eq_mul, hQ g p.2]
       ring
   simpa using congr($h w)
 

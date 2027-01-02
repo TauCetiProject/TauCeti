@@ -123,19 +123,6 @@ lemma imageIdealSheaf_le_of_factor (I : X.IdealSheafData) (ψ : M ⟶ I.sheaf)
   rw [← hψ]
   exact (I.sections_eq_ideal U) ▸ I.sheafι_app_mem U (ψ.app U t)
 
-/-- Precomposing a functional with an isomorphism preserves its image ideal sheaf. -/
-lemma imageIdealSheaf_comp_iso {N : X.Modules} [N.IsQuasicoherent]
-    (φ : N ⟶ SheafOfModules.unit X.ringCatSheaf) (e : M ≅ N) :
-    (e.hom ≫ φ).imageIdealSheaf = φ.imageIdealSheaf := by
-  ext U s
-  simp only [imageIdealSheaf_ideal, mem_imageIdeal]
-  constructor
-  · rintro ⟨t, rfl⟩
-    exact ⟨e.hom.app U t, rfl⟩
-  · rintro ⟨t, rfl⟩
-    obtain ⟨t', ht'⟩ := (ConcreteCategory.bijective_of_isIso (e.hom.app U)).2 t
-    exact ⟨t', congrArg (φ.app U) ht'⟩
-
 /-- A nonzero functional on a quasicoherent sheaf over a reduced scheme has a nonempty
 complement of the support of its image ideal. -/
 -- `show` selects scheme-module morphisms; a unit type ascription infers the generic sheaf Hom.
@@ -194,6 +181,31 @@ instance epi_toImageIdealSheaf : Epi φ.toImageIdealSheaf :=
     obtain ⟨t, ht⟩ := hs
     refine ⟨t, φ.imageIdealSheaf.sheafι_app_injective U ?_⟩
     exact (φ.toImageIdealSheaf_app_sheafι U t).trans ht
+
+/-- Precomposing a functional with an epimorphism of quasicoherent modules preserves its image
+ideal sheaf. -/
+-- The `show` ascription selects morphisms in `X.Modules`, so that `q ≫ ψ` is composed there.
+lemma imageIdealSheaf_comp_of_epi {N : X.Modules} [N.IsQuasicoherent]
+    (ψ : N ⟶ (show X.Modules from SheafOfModules.unit X.ringCatSheaf)) (q : M ⟶ N) [Epi q] :
+    (q ≫ ψ).imageIdealSheaf = ψ.imageIdealSheaf := by
+  -- The unit is presented both in `X.Modules` and in `SheafOfModules`, so `rw` cannot reassociate
+  -- these composites; the steps are applied as terms.
+  refine le_antisymm ((q ≫ ψ).imageIdealSheaf_le_of_factor _ (q ≫ ψ.toImageIdealSheaf)
+    ((Category.assoc _ _ _).trans (congrArg (q ≫ ·) ψ.toImageIdealSheaf_ι))) ?_
+  -- The factorization of `q ≫ ψ` through its image ideal descends along the epimorphism `q`.
+  have hk : Limits.kernel.ι q ≫ (q ≫ ψ).toImageIdealSheaf = 0 :=
+    (cancel_mono (q ≫ ψ).imageIdealSheaf.sheafι).mp <| ((Category.assoc _ _ _).trans
+      (congrArg (_ ≫ ·) (q ≫ ψ).toImageIdealSheaf_ι)).trans <|
+        ((Limits.kernel.condition_assoc q ψ).trans Limits.zero_comp).trans Limits.zero_comp.symm
+  refine ψ.imageIdealSheaf_le_of_factor _ (Abelian.epiDesc q _ hk) ((cancel_epi q).mp ?_)
+  exact (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ _) (Abelian.comp_epiDesc q _ hk)).trans (q ≫ ψ).toImageIdealSheaf_ι
+
+/-- Precomposing a functional with an isomorphism preserves its image ideal sheaf. -/
+lemma imageIdealSheaf_comp_iso {N : X.Modules} [N.IsQuasicoherent]
+    (φ : N ⟶ SheafOfModules.unit X.ringCatSheaf) (e : M ≅ N) :
+    (e.hom ≫ φ).imageIdealSheaf = φ.imageIdealSheaf :=
+  imageIdealSheaf_comp_of_epi φ e.hom
 
 /-- A quasicoherent module embedded in the structure sheaf is its image ideal sheaf. -/
 instance isIso_toImageIdealSheaf [Mono φ] : IsIso φ.toImageIdealSheaf := by
@@ -298,6 +310,21 @@ theorem imageIdealSheaf_eq_top_iff
     refine eq_top_iff.mpr fun U s _ ↦ ?_
     rw [← IdealSheafData.sections_eq_ideal, ← SetLike.mem_coe, ← IdealSheafData.range_sheafι_app]
     exact (ConcreteCategory.bijective_of_isIso (ι.app U)).2 s
+
+/-- A nonzero map of quasi-coherent modules to the structure sheaf over a field is epi. -/
+theorem epi_to_unit_of_ne_zero_of_isField {R : CommRingCat.{u}} (hR : IsField R)
+    {M : (Spec R).Modules} [M.IsQuasicoherent]
+    (a : M ⟶ (show (Spec R).Modules from SheafOfModules.unit (Spec R).ringCatSheaf))
+    (ha : a ≠ 0) : Epi a := by
+  let e := (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv
+  let E : (Spec R).IdealSheafData ≃o Ideal R :=
+    (Scheme.IdealSheafData.equivOfIsAffine (X := Spec R)).toOrderIso.trans e.symm.idealComapOrderIso
+  apply a.imageIdealSheaf_eq_top_iff.mp
+  apply E.injective
+  rw [E.map_top]
+  have := (Ring.isField_iff_isSimpleOrder_ideal (R := R)).mp hR
+  exact (IsSimpleOrder.eq_bot_or_eq_top (E a.imageIdealSheaf)).resolve_left fun h ↦
+    ha (a.imageIdealSheaf_eq_bot_iff.mp (E.injective (h.trans E.map_bot.symm)))
 
 /-- Two monomorphisms into the structure sheaf have the same image ideal exactly when they differ
 by an isomorphism of their sources. -/

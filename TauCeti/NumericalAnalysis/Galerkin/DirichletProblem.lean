@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SolutionMap
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import TauCeti.Analysis.PDE.EnergyForm.Poincare
-import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Analysis.Normed.Operator.Coercive
 import TauCeti.Analysis.PDE.EnergyForm.Garding
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 
 /-!
 # Galerkin approximation of the Dirichlet problem
@@ -53,6 +54,8 @@ the gradient seminorm, and that its error in `L²(Ω)` is controlled by duality:
 * `TauCeti.isGalerkinSolution_top_iff`: in `V_h = H¹₀(Ω)` it is the weak Dirichlet problem.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.isGalerkinSolution`: a weak solution lying in `V_h` solves
   the Galerkin problem in `V_h`.
+* `TauCeti.CompactFormPair.IsSolutionMap.isGalerkinSolution`: a solution map on `V_h` of a compact
+  form pair with the energy form gives the Galerkin solutions in `V_h`.
 * `TauCeti.IsGalerkinSolution.energyFormH1_sub_eq_zero`: Galerkin orthogonality,
   `a(u - u_h, v) = 0` for `v ∈ V_h`.
 * `TauCeti.existsUnique_isGalerkinSolution_of_separatingLeft`: unique solvability in a
@@ -77,8 +80,9 @@ the gradient seminorm, and that its error in `L²(Ω)` is controlled by duality:
 * `TauCeti.IsGalerkinSolution.norm_value_sub_le_of_dualApproximation`: the Aubin–Nitsche estimate
   `‖u - u_h‖_{L²} ≤ Λ δ ‖∇(u - u_h)‖`.
 * `TauCeti.HasAdjointH2Regularity`: `H²` regularity of the adjoint Dirichlet problem, with
-  `TauCeti.hasAdjointH2Regularity_iff` and monotonicity in the constant
-  (`TauCeti.HasAdjointH2Regularity.mono`).
+  `TauCeti.hasAdjointH2Regularity_iff`, monotonicity in the constant
+  (`TauCeti.HasAdjointH2Regularity.mono`) and invariance under changes of the coefficient on a
+  null set (`TauCeti.HasAdjointH2Regularity.congr_ae`).
 * `TauCeti.HasAdjointH2Regularity.norm_value_le`: the estimate for such an `e` under `H²`
   regularity of the adjoint problem.
 * `TauCeti.IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity`: the Aubin–Nitsche
@@ -152,6 +156,19 @@ theorem PDE.IsWeakSolutionDirichlet.isGalerkinSolution
     (hu : IsWeakSolutionDirichlet a b c f u) (hmem : u ∈ Vh) : IsGalerkinSolution a b c f Vh u :=
   ⟨hmem, fun v _ => hu.energyFormH1_eq_dirichletForcing v⟩
 
+attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace in
+/-- **Solution maps give Galerkin solutions.** Let the compact form pair `P` consist of the value
+map `H¹₀(Ω) → L²(Ω)` and the energy form of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`. A solution map of `P` on
+the trial space `V_h` sends `f` to a Galerkin solution in `V_h` with right-hand side `f`. -/
+theorem CompactFormPair.IsSolutionMap.isGalerkinSolution
+    {P : CompactFormPair ℝ (W1p0 mu Omega 2) (Lp ℝ 2 (mu.restrict Omega))}
+    {S : Lp ℝ 2 (mu.restrict Omega) →L[ℝ] W1p0 mu Omega 2} (hS : P.IsSolutionMap Vh S)
+    (hval : P.inclusion = W1p0.valueL)
+    (hform : ∀ u v, P.form u v = energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2))
+    (f : Lp ℝ 2 (mu.restrict Omega)) : IsGalerkinSolution a b c f Vh (S f) :=
+  isGalerkinSolution_iff.2 ⟨hS.apply_mem f, fun v hv ↦ by
+    rw [← hform, hS.form_apply f hv, hval, W1p0.valueL_apply, dirichletForcing_apply]⟩
+
 /-- **Galerkin orthogonality.** If `u` is the weak solution and `u_h` the Galerkin solution in
 `V_h`, the error `u - u_h` is `a`-orthogonal to `V_h`: `a(u - u_h, v) = 0` for every `v ∈ V_h`. -/
 theorem IsGalerkinSolution.energyFormH1_sub_eq_zero
@@ -185,28 +202,14 @@ theorem existsUnique_isGalerkinSolution_of_separatingLeft [FiniteDimensional ℝ
       energyFormH1 a b c (w : W1p mu Omega 2) (v : W1p mu Omega 2) = 0) → w = 0)
     (f : Lp ℝ 2 (mu.restrict Omega)) :
     ∃! uh : W1p0 mu Omega 2, IsGalerkinSolution a b c f Vh uh := by
-  -- The energy form restricted to `V_h × V_h` is left-separating, hence nondegenerate in finite
-  -- dimension, and so identifies `V_h` with its dual.
-  let B : LinearMap.BilinForm ℝ Vh := LinearMap.domRestrict₁₂
-    (ContinuousLinearMap.toLinearMap₁₂ (energyFormH1L0 (mu := mu) (Omega := Omega) hcoeff)) Vh Vh
-  have hB (w : Vh) {v : W1p0 mu Omega 2} (hv : v ∈ Vh) :
-      B w ⟨v, hv⟩ = energyFormH1 a b c ((w : W1p0 mu Omega 2) : W1p mu Omega 2)
-        (v : W1p mu Omega 2) := by
-    rw [LinearMap.domRestrict₁₂_apply, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
-      energyFormH1L0_apply]
-  have hsep : B.SeparatingLeft := fun w hw =>
-    Subtype.ext (hVh w w.property fun v hv => (hB w hv).symm.trans (hw ⟨v, hv⟩))
-  -- Instance search and unification do not see through the `AddCommGroup` and `AddCommMonoid`
-  -- structures of `V_h`, which come from the non-exposed `W1p0`, so the instance and the
-  -- carrier `V_h` are supplied by hand.
-  have : Module.Free ℝ Vh := Module.Free.of_divisionRing ℝ Vh
-  have hnd := LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft (R₂ := ℝ) (M₂ := Vh) hsep
-  obtain ⟨w, hw⟩ := (LinearMap.BilinForm.toDual (V := Vh) B hnd).surjective
-    ((dirichletForcing f).toLinearMap.domRestrict Vh)
-  have hsol : IsGalerkinSolution a b c f Vh w := ⟨w.property, fun v hv => by
-    have hwv := (LinearMap.BilinForm.toDual_def hnd).symm.trans (LinearMap.congr_fun hw ⟨v, hv⟩)
-    rwa [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe, hB w hv] at hwv⟩
-  exact ⟨w, hsol, fun uh huh => huh.unique hcoeff hVh hsol⟩
+  -- The energy form is bilinear on `H¹₀(Ω)` and separates `V_h` on the left.
+  let B : LinearMap.BilinForm ℝ (W1p0 mu Omega 2) :=
+    ContinuousLinearMap.toLinearMap₁₂ (energyFormH1L0 (mu := mu) (Omega := Omega) hcoeff)
+  have hB (w v : W1p0 mu Omega 2) :
+      B w v = energyFormH1 a b c (w : W1p mu Omega 2) (v : W1p mu Omega 2) := by
+    rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, energyFormH1L0_apply]
+  simp only [isGalerkinSolution_iff, ← hB] at hVh ⊢
+  exact B.existsUnique_mem_forall_apply_eq Vh hVh (dirichletForcing f).toLinearMap
 
 section Elliptic
 
@@ -339,7 +342,8 @@ theorem IsGalerkinSolution.energyFormH1_coe_sub_eq_zero
     ∀ w ∈ Vh, energyFormH1 a 0 0 ((u - uh : W1p0 mu Omega 2) : W1p mu Omega 2)
       (w : W1p mu Omega 2) = 0 := fun _ hw ↦ by
   rw [Submodule.coe_sub]
-  exact huh.energyFormH1_sub_eq_zero (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) hu hw
+  exact huh.energyFormH1_sub_eq_zero (memLp_energyIntegrand_zero_zero_of_abs_le ha
+    (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound)) hu hw
 
 /-- **The duality bound behind the Aubin–Nitsche estimate.** Let the principal coefficient `a` be
 measurable on `Ω` with `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` there, let `u ∈ H¹₀(Ω)` be a weak solution of
@@ -363,7 +367,8 @@ theorem IsGalerkinSolution.norm_value_sub_sq_le (hLam : 0 ≤ Lam)
         ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖) := by
   rw [← Submodule.coe_sub _ u uh] at hz ⊢
   exact hz.norm_value_sq_le_of_energyFormH1_eq_zero hLam
-    (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) ha_bound
+    (memLp_energyIntegrand_zero_zero_of_abs_le ha
+      (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound)) ha_bound
     (huh.energyFormH1_coe_sub_eq_zero ha ha_bound hu w hw)
 
 /-- **The Aubin–Nitsche estimate for an energy-orthogonal error.** Let the principal coefficient
@@ -428,7 +433,8 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_dualApproximation (hLam : 0 ≤ 
       Lam * delta * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ := by
   rw [← Submodule.coe_sub _ u uh]
   exact norm_value_le_of_dualApproximation hLam
-    (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) ha_bound
+    (memLp_energyIntegrand_zero_zero_of_abs_le ha
+      (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound)) ha_bound
     (huh.energyFormH1_coe_sub_eq_zero ha ha_bound hu) (hdual _)
 
 variable (mu Omega a) in
@@ -462,6 +468,18 @@ theorem HasAdjointH2Regularity.mono {Creg Creg' : ℝ} (h : HasAdjointH2Regulari
   hasAdjointH2Regularity_iff.2 fun g => by
     obtain ⟨z, hz, w, hwz, hw⟩ := hasAdjointH2Regularity_iff.1 h g
     exact ⟨z, hz, w, hwz, hw.trans (mul_le_mul_of_nonneg_right hle (norm_nonneg g))⟩
+
+/-- `H²` regularity of the adjoint problem depends only on the almost everywhere class of the
+coefficient. -/
+theorem HasAdjointH2Regularity.congr_ae {a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {Creg : ℝ}
+    (h : HasAdjointH2Regularity mu Omega a Creg) (haa' : a =ᵐ[mu.restrict Omega] a') :
+    HasAdjointH2Regularity mu Omega a' Creg :=
+  hasAdjointH2Regularity_iff.2 fun g ↦ by
+    obtain ⟨z, hz, w, hw⟩ := hasAdjointH2Regularity_iff.1 h g
+    refine ⟨z, (isWeakSolutionDirichlet_iff_inner _ _).2 fun v ↦ ?_, w, hw⟩
+    rw [← (isWeakSolutionDirichlet_iff_inner _ _).1 hz v]
+    exact energyFormH1_congr_ae (haa'.symm.mono fun x hx ↦ congrArg Matrix.transpose hx) .rfl .rfl
+      _ _
 
 /-- **The Aubin–Nitsche estimate for an energy-orthogonal error under `H²` regularity of the adjoint
 problem.** Let the principal coefficient `a` satisfy `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on `Ω`, let the
@@ -516,7 +534,8 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity (hLam : 0
     ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ≤
       Lam * (eps * Creg) * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ := by
   rw [← Submodule.coe_sub _ u uh]
-  exact hreg.norm_value_le hLam (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) ha_bound
+  exact hreg.norm_value_le hLam (memLp_energyIntegrand_zero_zero_of_abs_le ha
+    (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound)) ha_bound
     (huh.energyFormH1_coe_sub_eq_zero ha ha_bound hu) heps happrox
 
 end Duality

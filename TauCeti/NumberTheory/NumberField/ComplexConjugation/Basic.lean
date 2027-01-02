@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Tower
 
 /-!
@@ -53,13 +54,33 @@ there is no residue field, and no congruence `σ x ≡ x ^ q`.
   `TauCeti.NumberField.complexConjugationAt_restrictNormal_eq_one_of_isReal`: restriction to an
   intermediate field, in both branches. The restriction is the conjugation at the induced place
   when that place stays complex, and is trivial when the induced place is real.
+* `NumberField.ComplexEmbedding.IsConj.zpowers_eq_stabilizer_mk`: the complex conjugation of an
+  embedding generates the stabilizer of its place.
+* `NumberField.ComplexEmbedding.isConj_restrictScalars_iff`: being a complex conjugation does not
+  depend on the base field.
+* `NumberField.ComplexEmbedding.IsConj.restrictNormalHom`: restricting a complex conjugation along
+  an embedding of a normal extension gives the complex conjugation of the restricted embedding.
 * `TauCeti.NumberField.isTotallyComplex_fixedField_of_complexConjugationAt_notMem`: the fixed field
   of a subgroup of the Galois group of a totally complex field, containing no complex
   conjugation, is totally complex.
+* `NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom`: conversely, in a tower
+  `F ⊆ K ⊆ Ω` with `K` totally complex, no complex conjugation in `Gal(Ω/F)` comes from
+  `Gal(Ω/K)`.
+* `NumberField.ComplexEmbedding.IsConj.exists_apply_algebraMap_ne`: conjugation moves
+  some element of any totally complex subfield.
+* `NumberField.ComplexEmbedding.IsConj.apply_mul_apply`: if `σ` conjugates the embedding `φ`, then
+  `φ (x * σ x) = ‖φ x‖ ^ 2`, so that a rational number of the form `x * σ x` is nonnegative
+  (`NumberField.ComplexEmbedding.IsConj.nonneg_of_mul_apply_eq_ratCast`).
 
 The general tower facts these rest on — equivariance of the action along the tower, and the
 ramification of a complex induced place — are in
 `TauCeti/NumberTheory/NumberField/InfinitePlace/Tower.lean`.
+
+`NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom` is adapted from
+`New.Selmer.notMem_range_toGalPlus` in `src/New/Congruences/FirstOrder/KummerMaps.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), where `K` is a CM field, `F` its maximal real
+subfield and `Ω` the algebraic closure of `ℚ`.
 
 ## References
 
@@ -238,4 +259,76 @@ theorem isTotallyComplex_fixedField_of_complexConjugationAt_notMem [NumberField 
 
 end Tower
 
+/-- In a tower `F ⊆ K ⊆ Ω`, an automorphism of `Ω/K` is the complex conjugation of an embedding
+exactly when it is so as an automorphism of `Ω/F`. -/
+@[simp]
+theorem _root_.NumberField.ComplexEmbedding.isConj_restrictScalars_iff
+    {F K Ω : Type*} [Field F] [Field K] [Field Ω] [Algebra F K] [Algebra K Ω] [Algebra F Ω]
+    [IsScalarTower F K Ω] {ι : Ω →+* ℂ} {τ : Gal(Ω/K)} :
+    ComplexEmbedding.IsConj ι (τ.restrictScalars F) ↔ ComplexEmbedding.IsConj ι τ := by
+  simp [ComplexEmbedding.IsConj, RingHom.ext_iff]
+
+/-- **A complex conjugation does not fix a totally complex subfield.** In a tower `F ⊆ K ⊆ Ω` with
+`K` totally complex, a complex conjugation in `Gal(Ω/F)` does not come from `Gal(Ω/K)`. -/
+theorem _root_.NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom
+    {F K Ω : Type*} [Field F] [Field K] [Field Ω] [Algebra F K] [Algebra K Ω] [Algebra F Ω]
+    [IsScalarTower F K Ω] [IsTotallyComplex K] {ι : Ω →+* ℂ} {c : Gal(Ω/F)}
+    (hc : ComplexEmbedding.IsConj ι c) :
+    c ∉ (AlgEquiv.restrictScalarsHom F : Gal(Ω/K) →* Gal(Ω/F)).range := by
+  rintro ⟨τ, rfl⟩
+  rw [AlgEquiv.restrictScalarsHom_apply, ComplexEmbedding.isConj_restrictScalars_iff] at hc
+  exact not_isReal_iff_isComplex.2 (IsTotallyComplex.isComplex _) (isReal_mk_iff.2 hc.isReal_comp)
+
 end TauCeti.NumberField
+
+namespace NumberField.ComplexEmbedding
+
+/-- Complex conjugation moves some element of every totally complex subfield of `Ω`. -/
+theorem IsConj.exists_apply_algebraMap_ne {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω]
+    (K : Type*) [Field K] [Algebra K Ω] [IsTotallyComplex K] {φ : Ω →+* ℂ} {τ : Gal(Ω/F)}
+    (hφ : IsConj φ τ) :
+    ∃ x : K, τ (algebraMap K Ω x) ≠ algebraMap K Ω x := by
+  by_contra! h
+  apply IsTotallyComplex.complexEmbedding_not_isReal (φ.comp (algebraMap K Ω))
+  rw [isReal_iff]
+  ext x
+  simpa [h] using (hφ.eq (algebraMap K Ω x)).symm
+
+/-- The complex conjugation of an embedding `φ` generates the stabilizer of the place of `φ`. -/
+theorem IsConj.zpowers_eq_stabilizer_mk {k K : Type*} [Field k] [Field K] [Algebra k K]
+    {φ : K →+* ℂ} {σ : Gal(K/k)} (h : IsConj φ σ) :
+    Subgroup.zpowers σ = MulAction.stabilizer Gal(K/k) (InfinitePlace.mk φ) := by
+  refine le_antisymm (Subgroup.zpowers_le.2 ?_) fun g hg ↦ ?_
+  · rw [← SetLike.mem_coe, h.coe_stabilizer_mk]
+    simp
+  · rw [← SetLike.mem_coe, h.coe_stabilizer_mk] at hg
+    obtain rfl | rfl := hg
+    · exact one_mem _
+    · exact Subgroup.mem_zpowers _
+
+/-- If `σ` is the conjugation under the complex embedding `φ`, then `φ` sends `x * σ x` to the
+squared absolute value `‖φ x‖ ^ 2`. -/
+theorem IsConj.apply_mul_apply {k K : Type*} [Field k] [Field K] [Algebra k K] {φ : K →+* ℂ}
+    {σ : Gal(K/k)} (hσ : IsConj φ σ) (x : K) : φ (x * σ x) = (‖φ x‖ : ℂ) ^ 2 := by
+  rw [map_mul, hσ.eq, Complex.star_def, Complex.mul_conj']
+
+/-- If `σ` is the conjugation under the complex embedding `φ` and `x * σ x` is a rational number
+`s`, then `s` is nonnegative, being `‖φ x‖ ^ 2`. -/
+theorem IsConj.nonneg_of_mul_apply_eq_ratCast {k K : Type*} [Field k] [Field K] [Algebra k K]
+    {φ : K →+* ℂ} {σ : Gal(K/k)} (hσ : IsConj φ σ) {x : K} {s : ℚ} (hs : x * σ x = s) :
+    0 ≤ s := by
+  have h : ((s : ℝ) : ℂ) = ((‖φ x‖ ^ 2 : ℝ) : ℂ) := by
+    rw [Complex.ofReal_ratCast, ← map_ratCast φ, ← hs, hσ.apply_mul_apply, Complex.ofReal_pow]
+  exact_mod_cast (Complex.ofReal_injective h).symm ▸ sq_nonneg _
+
+/-- **Complex conjugation restricts to complex conjugation.** Let `f : M →ₐ[k] K` embed a normal
+extension `M/k` into `K`. If `σ ∈ Gal(K/k)` is the complex conjugation of the embedding
+`φ : K →+* ℂ`, then its restriction `f.restrictNormalHom σ ∈ Gal(M/k)` along `f` is the complex
+conjugation of the embedding `φ ∘ f` of `M`. -/
+theorem IsConj.restrictNormalHom {k K M : Type*} [Field k] [Field K] [Field M] [Algebra k K]
+    [Algebra k M] [Normal k M] {φ : K →+* ℂ} {σ : Gal(K/k)} (hσ : IsConj φ σ) (f : M →ₐ[k] K) :
+    IsConj (φ.comp (f : M →+* K)) (f.restrictNormalHom σ) := by
+  ext x
+  simp [hσ.eq]
+
+end NumberField.ComplexEmbedding

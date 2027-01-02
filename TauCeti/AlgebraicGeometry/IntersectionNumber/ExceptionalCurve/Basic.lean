@@ -23,8 +23,9 @@ An **exceptional curve of the first kind** on a scheme `X` is a closed subscheme
 
 These are the curves that Castelnuovo's criterion contracts to a regular point, and a regular
 model of a curve over a discrete valuation ring is relatively minimal when its special fibre
-contains none of them. The field `κ` is not part of the data: it is recovered as the field
-`Γ(E, 𝒪_E)` of global functions on `E`
+contains none of them. The field `κ` is not part of the data: up to isomorphism it is recovered as
+the ring `Γ(E, 𝒪_E)` of global functions on `E`
+(`CategoryTheory.Iso.bijective_baseRingToGlobalSections_of_projectiveLine`), which is a field
 (`AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind.isField_globalSections`).
 The normal bundle condition is stated with the conormal bundle, the pullback of the invertible
 sheaf `I` itself, because that is how Tau Ceti represents an effective Cartier divisor
@@ -121,7 +122,8 @@ private lemma nonempty_iso_twistingSheaf_iff_intersectionNumber {I : X.IdealShea
       LineBundleClass.intersectionNumber κ (e.hom ≫ I.subschemeι)
         (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = -1 := by
   rw [projectiveLine.nonempty_iso_twistingSheaf_iff, LineBundleClass.intersectionNumber_def,
-    LineBundleClass.pullback_inv, LineBundleClass.pullback_mk, projectiveLine.eulerDegree_inv,
+    LineBundleClass.pullback_inv, LineBundleClass.pullback_mk,
+    LineBundleClass.eulerDegree_inv_of_isIntegral κ,
     LineBundleClass.eulerDegree_mk, neg_inj]
 
 /-- **Exceptional curves of the first kind by their self-intersection.** The closed subscheme `E`
@@ -167,11 +169,12 @@ theorem isIntegral_subscheme : IsIntegral I.subscheme := by
   exact .of_isIso e.hom
 
 /-- **The constant field of an exceptional curve.** The global functions on an exceptional curve
-of the first kind `E ≅ ℙ¹_κ` form a field, isomorphic to `κ`. -/
+of the first kind `E` form a field. For every isomorphism `ℙ¹_κ ≅ E` this field is isomorphic to
+`κ`, by `CategoryTheory.Iso.bijective_baseRingToGlobalSections_of_projectiveLine`. -/
 theorem isField_globalSections : IsField Γ(I.subscheme, ⊤) := by
   obtain ⟨κ, _, e, -⟩ := hE.exists_iso
-  have := hE.isIntegral_subscheme
-  exact isField_of_universallyClosed κ (e.inv ≫ (projectiveLine κ ↘ Spec (.of κ)))
+  exact (RingEquiv.ofBijective _
+    e.bijective_baseRingToGlobalSections_of_projectiveLine).symm.isField (Field.toIsField κ)
 
 /-- An exceptional curve of the first kind is one-dimensional, as the projective line is. -/
 theorem topologicalKrullDim_subscheme : topologicalKrullDim I.subscheme = 1 := by

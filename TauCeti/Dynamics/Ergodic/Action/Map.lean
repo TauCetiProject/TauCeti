@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Factor
+public import Mathlib.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
 # Ergodic actions along equivariant maps
 
 Let a group act on two measurable spaces `α` and `β`, and let `f : α → β` be equivariant. Then
-ergodicity passes to factors: if the action on `(α, μ)` is ergodic, so is the action on
-`(β, μ.map f)` (`ErgodicSMul.map`, a special case of `TauCeti.IsFactorMapSMul.ergodicSMul`).
+ergodicity passes to factors: if `f` is measurable, every translation of `β` is measurable and the
+action on `(α, μ)` is ergodic, so is the action on `(β, μ.map f)` (`ErgodicSMul.map`, a special case
+of `TauCeti.IsFactorMapSMul.ergodicSMul`).
 When `f` is a measurable embedding the converse holds as well: the pushforward is invariant,
 respectively ergodic, exactly when `μ` is
 (`MeasurableEmbedding.smulInvariantMeasure_map_iff`, `MeasurableEmbedding.ergodicSMul_map_iff`).
@@ -23,7 +25,7 @@ more convenient, for instance a structure and its coordinate array.
 ## Main results
 
 * `ErgodicSMul.map` — the pushforward of an ergodic measure along a measurable equivariant map is
-  ergodic;
+  ergodic, if the translations of the target are measurable;
 * `MeasurableEmbedding.smulInvariantMeasure_map_iff` — along an equivariant measurable embedding,
   the pushforward is invariant exactly when the measure is (additive version
   `MeasurableEmbedding.vaddInvariantMeasure_map_iff`);
@@ -63,7 +65,8 @@ private theorem preimage_smul_preimage (hfg : ∀ (g : G) x, f (g • x) = g •
   simp [hfg]
 
 /-- **Ergodicity passes to factors**: the pushforward of an ergodic measure along a measurable
-equivariant map is ergodic. -/
+equivariant map is ergodic, provided that every translation `(g • ·)` of the target is
+measurable. -/
 theorem ErgodicSMul.map [MeasurableConstSMul G β] [ErgodicSMul G α μ] (hf : Measurable f)
     (hfg : ∀ (g : G) x, f (g • x) = g • f x) : ErgodicSMul G β (μ.map f) :=
   (TauCeti.IsFactorMapSMul.of_map_smul (hf.measurePreserving μ) hfg).ergodicSMul
@@ -157,3 +160,21 @@ theorem ergodicSMul_map_iff_of_surjective (he : MeasurableEmbedding e)
 end Surjective
 
 end MeasurableEmbedding
+
+namespace Subgroup
+
+variable {K X : Type*} [Group K] [MulAction K X] {H : Subgroup K} [MeasurableSpace X]
+  {μ : Measure X}
+
+/-- Let `K` act on `X` by measurable translations. If the subgroup `H` of `K` preserves `μ`, the
+conjugate subgroup `g H g⁻¹` preserves the image of `μ` under translation by `g`. -/
+theorem smulInvariantMeasure_map_conj [MeasurableConstSMul K X] (g : K)
+    [SMulInvariantMeasure H X μ] :
+    SMulInvariantMeasure (H.map (MulAut.conj g).toMonoidHom) X (μ.map (g • ·)) := by
+  refine ((measurableEmbedding_const_smul g).smulInvariantMeasure_map_iff_of_surjective
+    ((MulAut.conj g).toMonoidHom.subgroupMap_surjective H) ?_).mpr inferInstance
+  intro a y
+  simp only [Subgroup.smul_def, MonoidHom.subgroupMap_apply_coe, MulEquiv.coe_toMonoidHom,
+    MulAut.conj_apply, mul_smul, inv_smul_smul]
+
+end Subgroup

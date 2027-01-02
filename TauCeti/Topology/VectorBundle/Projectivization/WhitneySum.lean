@@ -43,6 +43,8 @@ only one (`TauCeti.eq_stiefelWhitneyClass_of_sum_eq_zero`).
 
 * `TauCeti.stiefelWhitneyClass_hermitianSum`: the Whitney sum formula
   `wₖ(E₁ ⊕ E₂) = ∑_{i = 0}^{k} wᵢ(E₁) ⌣ wₖ₋ᵢ(E₂)`.
+* `TauCeti.stiefelWhitneyClass_hermitianSum_of_finrank_eq`: the top class of a Whitney sum,
+  `w_{n₁ + n₂}(E₁ ⊕ E₂) = w_{n₁}(E₁) ⌣ w_{n₂}(E₂)`.
 
 ## References
 
@@ -62,10 +64,6 @@ open scoped LinearAlgebra.Projectivization
 namespace TauCeti
 
 open ProjectiveBundle
-
-/-- The mod `2` cohomology `Hⁿ(X; 𝔽₂)`, as a type. -/
-private abbrev ModTwoCohomology (X : TopCat.{0}) (n : ℕ) : Type :=
-  X.singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) n
 
 variable {B : Type} [TopologicalSpace B]
 
@@ -192,6 +190,23 @@ theorem stiefelWhitneyClass_hermitianSum (k : ℕ) :
     rcases le_or_gt i (finrank ℝ F₁) with hi | hi
     · rw [stiefelWhitneyClass_eq_zero_of_finrank_lt (F := F₂) (by omega), map_zero, mul_zero]
     · rw [stiefelWhitneyClass_eq_zero_of_finrank_lt hi, map_zero, zero_mul]
+
+/-- **The top Stiefel–Whitney class of a Whitney sum.** If `E₁` and `E₂` have ranks `p` and `q`,
+then `w_{p + q}(E₁ ⊕ E₂) = w_p(E₁) ⌣ w_q(E₂)`: in the Whitney sum formula every other term has a
+factor `wᵢ(E₁)` with `i > p` or `wⱼ(E₂)` with `j > q`, which vanishes. -/
+theorem stiefelWhitneyClass_hermitianSum_of_finrank_eq {p q n : ℕ} (hp : finrank ℝ F₁ = p)
+    (hq : finrank ℝ F₂ = q) (h : p + q = n) :
+    stiefelWhitneyClass (F₁ × F₂) (HermitianSum ℝ E₁ E₂) V n =
+      (TopCat.of B).singularCup (ZMod 2) (λ_ _).inv (λ_ _).hom p q n h
+        (stiefelWhitneyClass F₁ E₁ V₁ p) (stiefelWhitneyClass F₂ E₂ V₂ q) := by
+  obtain rfl : q = n - p := by omega
+  rw [stiefelWhitneyClass_hermitianSum (V₁ := V₁) (V₂ := V₂),
+    Fintype.sum_eq_single ⟨p, by omega⟩]
+  intro i hi
+  have hi : (i : ℕ) ≠ p := Fin.val_ne_of_ne hi
+  rcases Nat.lt_or_gt_of_ne hi with hi | hi
+  · rw [stiefelWhitneyClass_eq_zero_of_finrank_lt (F := F₂) (by omega), map_zero]
+  · rw [stiefelWhitneyClass_eq_zero_of_finrank_lt (F := F₁) (by omega), LinearMap.map_zero₂]
 
 end WhitneySum
 

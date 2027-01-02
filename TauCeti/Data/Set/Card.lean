@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.Set.Card
 import TauCeti.Data.Nat.Set
 import TauCeti.Data.Set.Function
@@ -39,10 +40,18 @@ A pair `(m, n)` in `ℕ∞` is the pair of cardinalities of a set and of its com
 `m + n = ENat.card α` (`Set.exists_encard_eq_and_encard_compl_eq_iff`).
 
 Adding a fresh element to a set removes one element from its complement
-(`Set.encard_compl_insert_add_one`), and removing two distinct elements of a finite set lowers its
-`Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of naturals containing `0` has one more
-element, in `ℕ∞`, than the set of indices whose successor lies in it
+(`Set.encard_compl_insert_add_one`, `Set.ncard_compl_insert_add_one`), and removing two distinct
+elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`); without
+assuming that they lie in the set, each lowers it by one or zero according to membership
+(`Set.ncard_eq_ncard_sdiff_pair_add`). A set containing the only point outside the range of an
+injective map has one more element than its preimage
+(`Function.Injective.encard_eq_encard_preimage_add_one`,
+`Function.Injective.ncard_eq_ncard_preimage_add_one`). In particular, a set of naturals containing
+`0` has one more element, in `ℕ∞`, than the set of indices whose successor lies in it
 (`Set.encard_preimage_succ_add_one`).
+
+A subset of a partial order with finitely many elements in every `[c, ∞)` is determined by the
+numbers of its elements in these sets (`Set.eq_of_forall_encard_inter_Ici_eq`).
 
 The points of the range of a map `φ` into a sigma type that lie in the fibre over `i` are counted
 by the arguments that `φ` maps into that fibre, provided `φ` is injective on those arguments
@@ -56,11 +65,15 @@ elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`
 a set covered by pairwise disjoint nonempty subsets with at most one element each has as many
 elements as there are subsets (`Set.encard_eq_of_pairwiseDisjoint_subsingleton_cover`).
 
+A subset of a linear order has at least `k + 1` elements exactly when it has at least `k` elements
+above one of its own (`Set.natCast_add_one_le_encard_iff_exists_mem`).
+
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
 on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`). In preimage form,
 the preimage of `s : Set α` under `Prod.fst` has `Nat.card β * s.ncard` elements
-(`Set.ncard_preimage_fst`).
+(`Set.ncard_preimage_fst`). Pairing a function with a constant second coordinate does not
+change the number of values it takes (`Set.ncard_image_prodMk_const`).
 
 Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other than
 `k` (`Set.ncard_preimage_succAbove`).
@@ -82,8 +95,10 @@ a strictly increasing tail `z : ℕ → ι` above `a`, the rank of `z n` is `a.n
 indexed by `ℕ`, such as the zeros of an analytic function ordered by modulus.
 
 A set contained in a finset `F` is finite, with at most `#F` elements
-(`Set.finite_and_ncard_le_of_subset_finset`). A set covered by finitely many finite sets `C i` is
-finite, with at most `∑ i, |C i|` elements (`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
+(`Set.finite_and_ncard_le_of_subset_finset`), and the number of its elements is the sum over `F` of
+the indicator of membership (`Set.ncard_eq_sum_ite_of_subset`). A set covered by finitely many
+finite sets `C i` is finite, with at most `∑ i, |C i|` elements
+(`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
 Over a finite index type, the triples `(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted
 fibrewise by `∑ i, |A i| * |B i|`
 (`Set.ncard_setOf_and_and_mem_and_mem`); this is the count behind the coefficients of a composite
@@ -105,6 +120,10 @@ A set of naturals with at most `n` elements up to `2n`, for arbitrarily large `n
 `n + 1` numbers up to `2n` outside it for each such `n`, so its complement is infinite
 (`Set.infinite_compl_of_ncard_inter_Iic_le`). Constructions of simple sets obtain
 coinfiniteness from this counting invariant.
+
+If a set has finitely many points up to each `t`, their number is nondecreasing in `t`
+(`Set.monotone_ncard_inter_Iic`). A point `t` of the set adds one to the number of points strictly
+before `t` (`Set.Finite.ncard_inter_Iic_of_mem`).
 
 The statement `Set.ncard_preimage_div` needs no hypotheses: `Set.ncard` is `0` on infinite sets,
 and `i / 0 = 0` makes the preimage under division by zero either `∅` or all of `ℕ`, so both
@@ -132,7 +151,11 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 (`Set.ncard_nil_union_biUnion_cons`).
 
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
-`∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
+`∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`), and
+so are the points of a set `s` over `S`
+(`Set.ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton`). When
+the points of a set `s` over each point of a set `t` number `k`, those over `t` number
+`k * #t` (`Set.ncard_inter_preimage_eq_mul_ncard`).
 
 The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
 `Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
@@ -155,11 +178,44 @@ A union of at most `a` sets indexed by a finset, each with at most `b` elements,
 
 For a list of pairwise disjoint finite sets, the `Set.ncard` of the union is the sum of the
 `Set.ncard`s of the sets (`List.set_ncard_biUnion`).
+
+An infimum of `Set.encard` over sets satisfying a predicate is at most `k : ℕ` exactly when a
+`Finset` of cardinality at most `k` satisfies the predicate (`Set.iInf_encard_le_natCast_iff`).
 -/
 
 public section
 
+namespace Function.Injective
+
+open Set
+
+variable {α β : Type*} {f : α → β} {t : β} {D : Set β}
+
+/-- If the range of an injective map `f` omits only the point `t`, then a set that contains `t` has
+one more element than its preimage under `f`. -/
+theorem encard_eq_encard_preimage_add_one (hf : f.Injective) (hrange : range f = {t}ᶜ)
+    (ht : t ∈ D) : D.encard = (f ⁻¹' D).encard + 1 := by
+  rw [← hf.encard_image, image_preimage_eq_inter_range, hrange, ← sdiff_eq,
+    encard_sdiff_singleton_add_one ht]
+
+/-- If the range of an injective map `f` omits only the point `t`, then a set that contains `t` has
+one more element than its preimage under `f`, if that preimage is finite. -/
+theorem ncard_eq_ncard_preimage_add_one (hf : f.Injective) (hrange : range f = {t}ᶜ)
+    (ht : t ∈ D) (hfin : (f ⁻¹' D).Finite) : D.ncard = (f ⁻¹' D).ncard + 1 := by
+  rw [ncard_def, hf.encard_eq_encard_preimage_add_one hrange ht, ← hfin.cast_ncard_eq]
+  exact_mod_cast ENat.toNat_natCast (_ + 1)
+
+end Function.Injective
+
 namespace Set
+
+/-- A set with at least `n` elements contains a finset of exactly `n` elements. -/
+theorem exists_finset_subset_card_eq_of_le_encard {α : Type*} {s : Set α} {n : ℕ}
+    (h : n ≤ s.encard) : ∃ t : Finset α, ↑t ⊆ s ∧ t.card = n := by
+  obtain ⟨u, hus, hu⟩ := exists_subset_encard_eq h
+  obtain ⟨t, rfl⟩ := (finite_of_encard_eq_coe hu).exists_finset_coe
+  rw [encard_coe_eq_coe_finsetCard] at hu
+  exact ⟨t, hus, by exact_mod_cast hu⟩
 
 /-- Two maps that identify the same pairs of indices in `I` take equally many values on `I`. -/
 theorem encard_image_eq_encard_image_of_eq_iff {ι α β : Type*} {f : ι → α} {g : ι → β}
@@ -185,6 +241,13 @@ theorem encard_range_le {ι α : Type*} (f : ι → α) : (range f).encard ≤ E
 theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x ∉ s) :
     (insert x s)ᶜ.encard + 1 = sᶜ.encard := by
   rw [← encard_sdiff_singleton_add_one (mem_compl hx), insert_eq, compl_union, sdiff_eq,
+    inter_comm]
+
+/-- Adding a fresh element to a set with finite complement removes one element from the complement:
+the `Set.ncard` form of `Set.encard_compl_insert_add_one`. -/
+theorem ncard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x ∉ s)
+    (hs : sᶜ.Finite := by toFinite_tac) : (insert x s)ᶜ.ncard + 1 = sᶜ.ncard := by
+  rw [← ncard_sdiff_singleton_add_one (mem_compl hx) hs, insert_eq, compl_union, sdiff_eq,
     inter_comm]
 
 /-- **Cardinalities of a set and of its complement.** A pair `(m, n)` of extended natural numbers
@@ -225,12 +288,21 @@ theorem ncard_sdiff_pair_add_two {α : Type*} {s : Set α} {x y : α} (hxy : x �
   have h := ncard_sdiff_add_ncard_of_subset (insert_subset hx (singleton_subset_iff.mpr hy)) hs
   rwa [ncard_pair hxy] at h
 
+/-- Splitting two distinct points `x` and `y` off a finite set: each of them contributes one to the
+cardinality when it lies in the set and nothing otherwise. -/
+theorem ncard_eq_ncard_sdiff_pair_add {α : Type*} {s : Set α} {x y : α} [Decidable (x ∈ s)]
+    [Decidable (y ∈ s)] (hxy : x ≠ y) (hs : s.Finite := by toFinite_tac) :
+    s.ncard = (s \ {x, y}).ncard + (if x ∈ s then 1 else 0) + (if y ∈ s then 1 else 0) := by
+  rw [← ncard_inter_add_ncard_sdiff_eq_ncard s {x, y} hs, add_comm, add_assoc]
+  congr 1
+  split_ifs <;> simp [*, inter_insert_of_mem, inter_insert_of_notMem]
+
 /-- A set of natural numbers containing `0` has one more element than the set of indices `n` with
 `n + 1 ∈ s`; both sides are `⊤` when `s` is infinite. -/
 theorem encard_preimage_succ_add_one {s : Set ℕ} (hs : 0 ∈ s) :
     (Nat.succ ⁻¹' s).encard + 1 = s.encard := by
-  rw [← Nat.succ_injective.encard_image, image_preimage_eq_inter_range, ← compl_compl (range _),
-    Nat.compl_range_succ, ← sdiff_eq, encard_sdiff_singleton_add_one hs]
+  have hrange : range Nat.succ = {0}ᶜ := by rw [← Nat.compl_range_succ, compl_compl]
+  exact (Nat.succ_injective.encard_eq_encard_preimage_add_one hrange hs).symm
 
 /-- The points of the range of a map into a sigma type lying over the index `i` are counted by the
 arguments mapped over `i`, provided the map is injective on those arguments. -/
@@ -440,6 +512,17 @@ theorem ncard_sep_eq_add {Y α β γ : Type*} {ι : Y → γ} (hι : Function.In
       ((hs.subset (sep_subset _ _)).image _) ((ht.subset (sep_subset _ _)).image _),
     (hR.mono (sep_subset _ _)).ncard_image, (hR'.mono (sep_subset _ _)).ncard_image]
 
+/-- If `t` belongs to `A`, the number of points of `A` up to `t` is one more than the number of
+points of `A` strictly before `t`, if the latter are finitely many. -/
+theorem Finite.ncard_inter_Iic_of_mem {α : Type*} [PartialOrder α] {A : Set α} {t : α}
+    (hA : (A ∩ Iio t).Finite) (ht : t ∈ A) : (A ∩ Iic t).ncard = (A ∩ Iio t).ncard + 1 := by
+  rw [← insert_Iio, inter_insert_of_mem ht, ncard_insert_of_notMem (by simp) hA]
+
+/-- If `A` has finitely many points up to each `t`, their number is nondecreasing in `t`. -/
+theorem monotone_ncard_inter_Iic {α : Type*} [Preorder α] {A : Set α}
+    (hA : ∀ t, (A ∩ Iic t).Finite) : Monotone fun t ↦ (A ∩ Iic t).ncard := fun _ t hst ↦
+  ncard_le_ncard (inter_subset_inter_right A (Iic_subset_Iic.2 hst)) (hA t)
+
 /-- **The counting invariant gives coinfiniteness.** A set of naturals with at most `n` elements
 up to `2 * n`, for arbitrarily large `n`, has an infinite complement. -/
 theorem infinite_compl_of_ncard_inter_Iic_le {A : Set ℕ}
@@ -639,6 +722,14 @@ theorem ncard_preimage_fst {α β : Type*} (s : Set α) :
     (Prod.fst ⁻¹' s : Set (α × β)).ncard = Nat.card β * s.ncard :=
   ncard_setOf_fst (· ∈ s)
 
+/-- Pairing `f` with a constant second coordinate `c` does not change the number of values it
+takes on `A`. -/
+@[simp]
+theorem ncard_image_prodMk_const {ι α β : Type*} (A : Set ι) (f : ι → α) (c : β) :
+    ((fun s ↦ (f s, c)) '' A).ncard = (f '' A).ncard := by
+  rw [← image_image (fun x ↦ (x, c)) f]
+  exact ncard_image_of_injective _ fun x y h ↦ congrArg Prod.fst h
+
 /-- Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other
 than `k`. -/
 theorem ncard_preimage_succAbove {n : ℕ} (k : Fin (n + 1)) (s : Set (Fin (n + 1))) :
@@ -653,6 +744,30 @@ theorem encard_setOf_natCast_lt (m : ℕ∞) : {k : ℕ | (k : ℕ∞) < m}.enca
   | top => simp
   | coe n => simpa using Nat.encard_range n
 
+/-- A subset of a linear order has at least `k + 1` elements exactly when it has at least `k`
+elements above one of its own. -/
+theorem natCast_add_one_le_encard_iff_exists_mem {α : Type*} [LinearOrder α] {A : Set α} {k : ℕ} :
+    ((k + 1 : ℕ) : ℕ∞) ≤ A.encard ↔ ∃ t ∈ A, (k : ℕ∞) ≤ (A ∩ Ioi t).encard := by
+  constructor
+  · intro h
+    obtain ⟨B, hBA, hB⟩ := exists_subset_encard_eq h
+    have hfin : B.Finite := finite_of_encard_eq_coe hB
+    have hne : B.Nonempty := by
+      rw [← encard_pos, hB]
+      exact_mod_cast k.succ_pos
+    obtain ⟨t, ht, hmin⟩ := hfin.exists_minimalFor id B hne
+    refine ⟨t, hBA ht, ?_⟩
+    have hsub : B \ {t} ⊆ A ∩ Ioi t := fun s hs =>
+      ⟨hBA hs.1, lt_of_le_of_ne ((le_total t s).elim id fun h => hmin hs.1 h) (Ne.symm hs.2)⟩
+    refine le_trans ?_ (encard_le_encard hsub)
+    rw [encard_sdiff_singleton_of_mem ht, hB]
+    norm_cast
+  · rintro ⟨t, ht, h⟩
+    have hsub : insert t (A ∩ Ioi t) ⊆ A := insert_subset ht inter_subset_left
+    refine le_trans ?_ (encard_le_encard hsub)
+    rw [encard_insert_of_notMem (by simp), Nat.cast_add, Nat.cast_one]
+    gcongr
+
 /-- For finite sets, equality of `Set.encard` is equivalent to equality of `Set.ncard`. -/
 theorem encard_eq_encard_iff_ncard_eq_ncard {α β : Type*} {s : Set α} {t : Set β}
     (hs : s.Finite) (ht : t.Finite) :
@@ -664,6 +779,12 @@ theorem encard_le_encard_iff_ncard_le_ncard {α β : Type*} {s : Set α} {t : Se
     (hs : s.Finite) (ht : t.Finite) :
     s.encard ≤ t.encard ↔ s.ncard ≤ t.ncard := by
   rw [← hs.cast_ncard_eq, ← ht.cast_ncard_eq, Nat.cast_le]
+
+/-- A finite set has extended cardinality below a finite bound exactly when its natural
+cardinality is below the corresponding natural bound. -/
+theorem Finite.encard_lt_iff_ncard_lt_toNat {α : Type*} {s : Set α} (hs : s.Finite)
+    {r : ℕ∞} (hr : r ≠ ⊤) : s.encard < r ↔ s.ncard < r.toNat := by
+  rw [← Nat.cast_lt (α := ℕ∞), ENat.natCast_toNat hr, hs.cast_ncard_eq]
 
 /-- Cardinality of the disjoint union of an optional empty list `[]` (present when `P` holds) and
 cons-images `List.cons a '' S a` over `a ∈ T`. -/
@@ -730,15 +851,58 @@ theorem encard_eq_of_pairwiseDisjoint_subsingleton_cover {ι α : Type*} {s : Se
     (fun x hx ↦ (hsub x hx).injOn _) hU (fun x hx ↦ let ⟨t, ht⟩ := hne x hx; ⟨t, ht, rfl⟩)
     fun t ht _ ↦ hcov t ht
 
+/-- The number of points of `s` over a finite set `S`, with finitely many over each point of `S`,
+is the sum over `S` of the numbers of points of `s` over each point. -/
+theorem ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton {α β : Type*} (f : α → β)
+    (s : Set α) {S : Set β} (hS : S.Finite) (hf : ∀ y ∈ S, (s ∩ f ⁻¹' {y}).Finite) :
+    (s ∩ f ⁻¹' S).ncard = ∑ y ∈ hS.toFinset, (s ∩ f ⁻¹' {y}).ncard := by
+  have hpair : S.PairwiseDisjoint fun y ↦ s ∩ f ⁻¹' {y} := fun y _ z _ hyz ↦
+    (Disjoint.preimage f (disjoint_singleton.2 hyz)).mono inter_subset_right inter_subset_right
+  rw [← Set.biUnion_preimage_singleton f S, inter_iUnion₂, hS.ncard_biUnion hf hpair,
+    finsum_mem_eq_finite_toFinset_sum _ hS]
+
 /-- The cardinality of the preimage of a finite set `S` with finite fibres is the sum of the
 cardinalities of the fibres over `S`. -/
 theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α → β)
     {S : Set β} (hS : S.Finite) (hf : ∀ y ∈ S, (f ⁻¹' {y}).Finite) :
     (f ⁻¹' S).ncard = ∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard := by
-  have hpair : S.PairwiseDisjoint fun y => f ⁻¹' {y} := fun y _ z _ hyz =>
-    Disjoint.preimage f (disjoint_singleton.2 hyz)
-  rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
-    finsum_mem_eq_finite_toFinset_sum _ hS]
+  simpa only [univ_inter] using
+    ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton f univ hS (by simpa using hf)
+
+/-- If the points of `s` over each point of a set `t` number `k`, then the points of `s` over `t`
+number `k * #t`. Both sides are zero when `t` is infinite. -/
+theorem ncard_inter_preimage_eq_mul_ncard {α β : Type*} (f : α → β) (s : Set α) {t : Set β}
+    {k : ℕ} (h : ∀ y ∈ t, (s ∩ f ⁻¹' {y}).ncard = k) :
+    (s ∩ f ⁻¹' t).ncard = k * t.ncard := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · -- A point of `s` over `t` would lie in a finite nonempty fibre, of `ncard` zero.
+    rw [zero_mul]
+    by_contra hne
+    obtain ⟨x, hxs, hxt⟩ := nonempty_of_ncard_ne_zero hne
+    have hfin := (finite_of_ncard_ne_zero hne).subset
+      (inter_subset_inter_right s (preimage_mono (singleton_subset_iff.mpr hxt)))
+    exact ((ncard_pos hfin).mpr ⟨x, hxs, rfl⟩).ne' (h _ hxt)
+  have hne (y : β) (hy : y ∈ t) : (s ∩ f ⁻¹' {y}).ncard ≠ 0 := (h y hy).trans_ne hk
+  by_cases ht : t.Finite
+  swap
+  · -- Every point of `t` has a point of `s` over it, so there are infinitely many of these.
+    rw [Infinite.ncard ht, mul_zero]
+    refine Infinite.ncard fun hfin ↦ ht ((hfin.image f).subset fun y hy ↦ ?_)
+    obtain ⟨x, hxs, hxy⟩ := nonempty_of_ncard_ne_zero (hne y hy)
+    rw [mem_preimage, mem_singleton_iff] at hxy
+    exact ⟨x, ⟨hxs, mem_preimage.mpr (hxy ▸ hy)⟩, hxy⟩
+  · rw [ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton f s ht
+        fun y hy ↦ finite_of_ncard_ne_zero (hne y hy),
+      Finset.sum_congr rfl fun y hy ↦ h y ((Finite.mem_toFinset ht).mp hy), Finset.sum_const,
+      smul_eq_mul, ncard_eq_toFinset_card t ht, mul_comm]
+
+/-- The number of elements of a set contained in a finset `t`, as a sum over `t`. -/
+theorem ncard_eq_sum_ite_of_subset {α : Type*} {s : Set α} {t : Finset α} (hs : s ⊆ t)
+    [DecidablePred (· ∈ s)] : s.ncard = ∑ a ∈ t, if a ∈ s then 1 else 0 := by
+  rw [← Finset.card_filter, ← ncard_coe_finset]
+  congr 1
+  ext a
+  simpa using @hs a
 
 end Set
 
@@ -835,3 +999,51 @@ theorem Set.sum_natCard_notMem {ι β : Type*} [Finite ι] [Fintype β] (T : ι 
     ∑ b, Nat.card {i // b ∉ T i} = (Fintype.card β - k) * Nat.card ι := by
   rw [← Finset.card_univ]
   exact Finset.sum_natCard_notMem_of_subset _ T (fun _ => by simp) hT
+
+/-- A subset of a partial order with finitely many elements in every `[c, ∞)` is determined by the
+numbers of its elements in these sets. -/
+theorem Set.eq_of_forall_encard_inter_Ici_eq {α : Type*} [PartialOrder α] {S T : Set α}
+    (hS : ∀ c, (S ∩ Set.Ici c).Finite)
+    (h : ∀ c, (S ∩ Set.Ici c).encard = (T ∩ Set.Ici c).encard) : S = T := by
+  have hT (c : α) : (T ∩ Set.Ici c).Finite :=
+    Set.encard_ne_top_iff.mp ((h c).symm.trans_ne (Set.encard_ne_top_iff.mpr (hS c)))
+  -- If `S` and `T` agree above `b`, then `b ∈ S` implies `b ∈ T`.
+  have key {S T : Set α} {b : α} (hS : (S ∩ Set.Ici b).Finite)
+      (h : (S ∩ Set.Ici b).encard = (T ∩ Set.Ici b).encard) (hb : ∀ c, b < c → (c ∈ S ↔ c ∈ T))
+      (hbS : b ∈ S) : b ∈ T := by
+    by_contra hbT
+    have hsub : T ∩ Set.Ici b ⊆ S ∩ Set.Ici b := fun c hc ↦
+      ⟨(hb c (hc.2.lt_of_ne fun hbc ↦ hbT (hbc ▸ hc.1))).mpr hc.1, hc.2⟩
+    have hbT' : b ∈ T ∩ Set.Ici b := by
+      rw [(hS.subset hsub).eq_of_subset_of_encard_le hsub h.le]
+      exact ⟨hbS, Set.self_mem_Ici⟩
+    exact hbT hbT'.1
+  ext a
+  by_contra ha
+  -- Take a maximal `b ≥ a` which lies in only one of the two sets.
+  have hfin : ({c | ¬ (c ∈ S ↔ c ∈ T)} ∩ Set.Ici a).Finite := by
+    refine ((hS a).union (hT a)).subset fun c ⟨hc, hac⟩ ↦ ?_
+    by_cases hcS : c ∈ S
+    · exact .inl ⟨hcS, hac⟩
+    · exact .inr ⟨by_contra fun hcT ↦ hc (iff_of_false hcS hcT), hac⟩
+  obtain ⟨b, hb⟩ := hfin.exists_maximal ⟨a, ha, Set.self_mem_Ici⟩
+  have hagree (c : α) (hbc : b < c) : c ∈ S ↔ c ∈ T :=
+    by_contra fun hc ↦ hb.not_gt ⟨hc, hb.prop.2.trans hbc.le⟩ hbc
+  exact hb.prop.1 ⟨key (hS b) (h b) hagree, key (hT b) (h b).symm fun c hc ↦ (hagree c hc).symm⟩
+
+/-- An infimum of `Set.encard` over sets satisfying `P` is at most a natural number `k` if and
+only if there is a `Finset` of cardinality at most `k` satisfying `P`. -/
+theorem Set.iInf_encard_le_natCast_iff {α : Type*} {P : Set α → Prop} {k : ℕ} :
+    (⨅ (S : Set α) (_ : P S), S.encard) ≤ k ↔ ∃ S : Finset α, S.card ≤ k ∧ P S := by
+  constructor
+  · intro h
+    have hlt : (⨅ (S : Set α) (_ : P S), S.encard) < (k : ℕ∞) + 1 :=
+      (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).2 h
+    simp only [iInf_lt_iff] at hlt
+    obtain ⟨S, hS, hcard⟩ := hlt
+    rw [ENat.lt_add_one_iff (ENat.natCast_ne_top k), Set.encard_le_coe_iff_finite_ncard_le] at hcard
+    obtain ⟨hfin, hle⟩ := hcard
+    refine ⟨hfin.toFinset, ?_, by simpa using hS⟩
+    rwa [← Set.ncard_coe_finset, hfin.coe_toFinset]
+  · rintro ⟨S, hcard, hS⟩
+    exact (iInf₂_le (S : Set α) hS).trans (by simpa using hcard)

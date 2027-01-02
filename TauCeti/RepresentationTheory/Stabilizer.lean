@@ -17,6 +17,7 @@ import Mathlib.Data.Set.Pointwise.Support
 import Mathlib.LinearAlgebra.FixedSubmodule
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.RepresentationTheory.Rep.Basic
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Quotient
 
 /-!
@@ -82,6 +83,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
   invariant exactly when it is invariant in the ambient representation.
 * `Representation.IntertwiningMap.stabilizer_apply_of_injective`
 * `Representation.Equiv.stabilizer_apply`
+* `Representation.IntertwiningMap.bijOn_invariants`: an injective intertwining map whose image
+  contains the invariants of a subgroup restricts to a bijection between these invariants.
 * `Representation.stabilizer_eq_top_iff_mem_invariants`: the vectors with stabilizer `⊤` are the
   invariants.
 * `Representation.stabilizer_ofDistribMulAction`,
@@ -101,6 +104,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.mem_invariants_comp_subtype_iff`,
   `Representation.invariants_comp_subtype_antitone`, `Representation.map_invariants_comp_subtype`:
   invariants of subgroups, their monotonicity, and their transport under conjugation.
+* `Representation.conj_apply_mem_invariants_comp_subtype`: conjugating an operator with image in the
+  invariants of `H` by `ρ g` gives one with image in the invariants of `g H g⁻¹`.
 * `Representation.invariantsConjLinearEquiv` restricts the action of `g` to an equivalence
   from the `U`-invariants to the `gUg⁻¹`-invariants. The forward and inverse actions on
   vectors are `ρ g` and `ρ g⁻¹`, as given by `Representation.invariantsConjLinearEquiv_apply`
@@ -108,7 +113,9 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.invariantsTrivialEquiv`: the invariants of a trivial representation, restricted
   to any subgroup, are the whole module.
 * `Representation.le_stabilizer_ofMulAction`
-* `Representation.le_stabilizer_dual`
+* `Representation.mem_stabilizer_dual_iff`, `Representation.le_stabilizer_dual`
+* `Representation.apply_out_mk_of_le_stabilizer`: for a subgroup `H` fixing `v`, the vector `ρ g v`
+  is the value at the chosen representative of `g H`.
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
   `Representation.range_orbitMap`, `Representation.range_orbitMap_eq_of_mem_range`,
   `Representation.range_orbitMap_eq_singleton_of_forall`,
@@ -365,6 +372,13 @@ section CommSemiring
 variable {A G V : Type*} [CommSemiring A] [Group G] [AddCommMonoid V] [Module A V]
   {ρ : Representation A G V}
 
+/-- An element of the group fixes a linear form in the dual representation if and only if the linear
+form is invariant under that element. -/
+theorem mem_stabilizer_dual_iff {f : Module.Dual A V} {g : G} :
+    g ∈ ρ.dual.stabilizer f ↔ ∀ v, f (ρ g v) = f v := by
+  rw [← inv_mem_iff, mem_stabilizer, LinearMap.ext_iff]
+  simp only [dual_apply, inv_inv, Module.Dual.transpose_apply, LinearMap.comp_apply]
+
 /-- A subgroup fixing every vector fixes every linear form in the dual representation. -/
 theorem le_stabilizer_dual {U : Subgroup G} (h : ∀ v, U ≤ ρ.stabilizer v)
     (f : Module.Dual A V) : U ≤ ρ.dual.stabilizer f := fun g hg ↦
@@ -403,6 +417,20 @@ theorem stabilizer_eq_top_iff_mem_invariants {v : V} :
   rw [eq_top_iff, mem_invariants]
   exact ⟨fun h g ↦ mem_stabilizer.1 (h (Subgroup.mem_top g)), fun h g _ ↦ mem_stabilizer.2 (h g)⟩
 
+/-- An injective `G`-map whose image contains the `K`-invariants restricts to a bijection between
+the `K`-invariants. -/
+theorem IntertwiningMap.bijOn_invariants {W : Type*} [AddCommGroup W] [Module A W]
+    {τ : Representation A G W} {Φ : IntertwiningMap ρ τ}
+    (hΦ : Function.Injective Φ) {K : Subgroup G}
+    (h : ∀ w ∈ invariants (τ.comp K.subtype), ∃ v, Φ v = w) :
+    Set.BijOn Φ (invariants (ρ.comp K.subtype)) (invariants (τ.comp K.subtype)) := by
+  have hK (v : V) : Φ v ∈ invariants (τ.comp K.subtype) ↔ v ∈ invariants (ρ.comp K.subtype) := by
+    rw [mem_invariants_comp_subtype_iff, mem_invariants_comp_subtype_iff,
+      Φ.stabilizer_apply_of_injective hΦ]
+  refine ⟨fun v hv ↦ (hK v).2 hv, hΦ.injOn, fun w hw ↦ ?_⟩
+  obtain ⟨v, rfl⟩ := h w hw
+  exact ⟨v, (hK v).1 hw, rfl⟩
+
 /-- A vector is invariant under `Representation.ofDistribMulAction A G V` exactly when every
 element of `G` fixes it. -/
 theorem mem_invariants_ofDistribMulAction_iff [DistribMulAction G V] [SMulCommClass G A V]
@@ -439,6 +467,14 @@ theorem map_invariants_comp_subtype (g : G) (H : Subgroup G) :
     intro h hh
     exact Subgroup.mem_map.2 ⟨g * h * g⁻¹, hw (Subgroup.mem_map.2 ⟨h, hh, rfl⟩), by
       simp [mul_assoc]⟩
+
+/-- If an operator `T` has image in the invariants of a subgroup `H`, then its conjugate
+`ρ g ∘ T ∘ ρ g⁻¹` has image in the invariants of `g H g⁻¹`. -/
+theorem conj_apply_mem_invariants_comp_subtype {H : Subgroup G} {T : Module.End A V}
+    (hT : ∀ v, T v ∈ invariants (ρ.comp H.subtype)) (g : G) (v : V) :
+    (ρ g ∘ₗ T ∘ₗ ρ g⁻¹) v ∈ invariants (ρ.comp (H.map (MulAut.conj g)).subtype) := by
+  rw [← map_invariants_comp_subtype]
+  exact Submodule.mem_map_of_mem (hT (ρ g⁻¹ v))
 
 /-- The action of `g` on a representation `ρ` identifies the `U`-invariants with the
 `gUg⁻¹`-invariants, with inverse induced by the action of `g⁻¹`. -/
@@ -578,6 +614,14 @@ theorem range_orbitMap_eq_of_mem_range {w : V} (hw : w ∈ Set.range (ρ.orbitMa
   -- `ρ h (ρ g v) = ρ (h g) v`, and `ρ h v = ρ (h g⁻¹) (ρ g v)`.
   refine Set.ext fun u ↦ ⟨fun ⟨h, hh⟩ ↦ ⟨h * g, ?_⟩, fun ⟨h, hh⟩ ↦ ⟨h * g⁻¹, ?_⟩⟩ <;>
     rw [← hh] <;> simp [← mul_apply_eq_comp, ← map_mul]
+
+variable {v} in
+/-- For a subgroup `H` fixing `v`, the vector `ρ g v` can be computed at the chosen representative
+of the coset `g H`. -/
+theorem apply_out_mk_of_le_stabilizer {H : Subgroup G} (hv : H ≤ ρ.stabilizer v) (g : G) :
+    ρ (g : G ⧸ H).out v = ρ g v :=
+  QuotientGroup.apply_out_mk (f := fun x ↦ ρ x v) (fun x k hk ↦ by
+    rw [map_mul, mul_apply_eq_comp, mem_stabilizer.1 (hv hk)]) g
 
 /-- The sum over the orbit of `v` is the sum over the cosets of its stabilizer. -/
 theorem finsum_mem_range_eq_finsum_out :

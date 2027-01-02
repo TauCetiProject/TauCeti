@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import TauCeti.Analysis.PositiveDefinite.CircleMoment
+import TauCeti.MeasureTheory.Measure.Real
 
 /-!
 # Monic orthogonal polynomials on the unit circle
@@ -33,10 +34,22 @@ product is definite on polynomials, since a nonzero polynomial has finitely many
 * `TauCeti.polyInner_self_eq_integral_norm_sq`: `polyInner μ p p = ∫ ‖p z‖² dμ(z)`.
 * `TauCeti.IsNontrivial.polyInner_self_eq_zero_iff`: for a finite nontrivial measure, only the
   zero polynomial has norm `0`.
+* `TauCeti.polyInner_X_pow_left`: `polyInner μ (Xᵐ) p = ∫ z⁻ᵐ p(z) dμ(z)`.
 * `TauCeti.polyInner_X_pow_X_pow`: `polyInner μ (Xʲ) (Xᵏ)` is the moment `circleMoment μ (k - j)`.
 * `TauCeti.polyInner_eq_sum_sum_coeff`: `⟨p, q⟩ = ∑_{j,k} conj pⱼ qₖ circleMoment μ (k - j)`.
+* `TauCeti.polyInner_eq_of_circleMoment_eq`: for finite measures, the moments up to order `n`
+  determine the inner product of the polynomials of degree at most `n`.
+* `TauCeti.monicOP_eq_of_circleMoment_eq`: the moments up to order `n` determine `monicOP μ n`.
+* `TauCeti.monicOP_eq_X_pow_of_measureReal_univ_eq_zero`: `monicOP μ n = Xⁿ` when the real total
+  mass of `μ` is `0`.
 * `TauCeti.monicOP_monic_and_orthogonal`: `monicOP μ n` is monic of degree `n` and orthogonal
   to `1, X, ..., Xⁿ⁻¹`.
+* `TauCeti.monicOP_eq_of_forall_polyInner_X_pow_eq_zero`: if no nonzero polynomial `p` of degree
+  less than `n` has `⟨p, p⟩ = 0`, then `monicOP μ n` is the only monic polynomial of degree `n`
+  orthogonal to `1, X, ..., Xⁿ⁻¹`.
+* `TauCeti.polyInner_X_pow_monicOP_self`: `⟨Xⁿ, Φₙ⟩ = ⟨Φₙ, Φₙ⟩` for `Φₙ = monicOP μ n`.
+* `TauCeti.polyInner_monicOP_of_natDegree_le`: for a finite measure `μ` and a polynomial `q` of
+  degree at most `n`, `⟨q, Φₙ⟩ = conj qₙ ⟨Φₙ, Φₙ⟩` with `qₙ` the coefficient of `Xⁿ` in `q`.
 * `TauCeti.polyInner_monicOP_le`: the extremal property, `monicOP μ n` has the least norm in
   `L²(μ)` among the monic polynomials of degree `n`.
 
@@ -126,19 +139,30 @@ theorem polyInner_self_nonneg (μ : Measure Circle) (p : ℂ[X]) : 0 ≤ (polyIn
   rw [polyInner_self_eq_integral_norm_sq, Complex.ofReal_re]
   exact integral_nonneg fun _ ↦ by positivity
 
+/-- The squared norm `⟨p, p⟩` in `L²(μ)` has positive real part exactly when it is nonzero. This
+holds for every measure; if finitely many points carry `μ`, then `p ≠ 0` does not suffice. -/
+theorem re_polyInner_self_pos_iff {μ : Measure Circle} {p : ℂ[X]} :
+    0 < (polyInner μ p p).re ↔ polyInner μ p p ≠ 0 := by
+  rw [(polyInner_self_nonneg μ p).lt_iff_ne', polyInner_self_eq_integral_norm_sq,
+    Complex.ofReal_re, Complex.ofReal_ne_zero]
+
 @[simp]
 theorem polyInner_one_one (μ : Measure Circle) : polyInner μ 1 1 = μ.real Set.univ := by
   simp [polyInner_def]
 
-/-- The inner product of two monomials is a moment of `μ`: `⟨Xʲ, Xᵏ⟩ = ∫ zᵏ⁻ʲ dμ(z)`, since
+/-- The inner product with a monomial in the first argument: `⟨Xᵐ, p⟩ = ∫ z⁻ᵐ p(z) dμ(z)`, since
 `conj z = z⁻¹` on the circle. -/
+theorem polyInner_X_pow_left (μ : Measure Circle) (m : ℕ) (p : ℂ[X]) :
+    polyInner μ (X ^ m) p = ∫ z : Circle, (z : ℂ)⁻¹ ^ m * p.eval (z : ℂ) ∂μ := by
+  simp [polyInner_def, ← Circle.coe_inv_eq_conj]
+
+/-- The inner product of two monomials is a moment of `μ`: `⟨Xʲ, Xᵏ⟩ = ∫ zᵏ⁻ʲ dμ(z)`. -/
 theorem polyInner_X_pow_X_pow (μ : Measure Circle) (j k : ℕ) :
     polyInner μ (X ^ j) (X ^ k) = μ.circleMoment ((k : ℤ) - j) := by
-  rw [polyInner_def, Measure.circleMoment_def]
+  rw [polyInner_X_pow_left, Measure.circleMoment_def]
   congr 1 with z
-  have hz : conj (z : ℂ) = (z : ℂ)⁻¹ := by rw [← Circle.coe_inv_eq_conj, Circle.coe_inv]
-  rw [eval_pow, eval_pow, eval_X, map_pow, hz, zpow_sub₀ (Circle.coe_ne_zero z),
-    zpow_natCast, zpow_natCast, inv_pow, div_eq_mul_inv, mul_comm]
+  rw [eval_pow, eval_X, zpow_sub₀ (Circle.coe_ne_zero z), zpow_natCast, zpow_natCast, inv_pow,
+    div_eq_mul_inv, mul_comm]
 
 variable [IsFiniteMeasure μ]
 
@@ -220,6 +244,23 @@ theorem polyInner_eq_sum_sum_coeff {p q : ℂ[X]} {n : ℕ} (hp : p.natDegree < 
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [polyInner_C_mul_right, polyInner_X_pow_X_pow]
 
+/-- Two finite measures whose moments agree up to order `n` have the same inner product on the
+polynomials of degree at most `n`. -/
+theorem polyInner_eq_of_circleMoment_eq {ν : Measure Circle} [IsFiniteMeasure ν] {n : ℕ}
+    (h : ∀ k ≤ n, μ.circleMoment k = ν.circleMoment k) {p q : ℂ[X]} (hp : p.natDegree ≤ n)
+    (hq : q.natDegree ≤ n) : polyInner μ p q = polyInner ν p q := by
+  have hmoment : ∀ j ≤ n, ∀ k ≤ n,
+      μ.circleMoment ((k : ℤ) - j) = ν.circleMoment ((k : ℤ) - j) := by
+    intro j hj k hk
+    rcases le_total j k with hjk | hjk
+    · rw [← Nat.cast_sub hjk, h _ ((k.sub_le j).trans hk)]
+    · rw [← neg_sub, ← Nat.cast_sub hjk, Measure.circleMoment_neg, Measure.circleMoment_neg,
+        h _ ((j.sub_le k).trans hj)]
+  rw [polyInner_eq_sum_sum_coeff (Nat.lt_succ_of_le hp) (Nat.lt_succ_of_le hq),
+    polyInner_eq_sum_sum_coeff (Nat.lt_succ_of_le hp) (Nat.lt_succ_of_le hq)]
+  refine Finset.sum_congr rfl fun j hj ↦ Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [hmoment j (Finset.mem_range_succ_iff.1 hj) k (Finset.mem_range_succ_iff.1 hk)]
+
 end PolyInner
 
 /-! ## Nontrivial measures -/
@@ -256,10 +297,8 @@ theorem IsNontrivial.polyInner_self_eq_zero_iff (hμ : IsNontrivial μ) {p : ℂ
 
 /-- For a nontrivial finite measure, a nonzero polynomial has positive norm. -/
 theorem IsNontrivial.re_polyInner_self_pos (hμ : IsNontrivial μ) {p : ℂ[X]} (hp : p ≠ 0) :
-    0 < (polyInner μ p p).re := by
-  refine (polyInner_self_nonneg μ p).lt_of_ne fun h ↦ hp (hμ.polyInner_self_eq_zero_iff.1 ?_)
-  rw [polyInner_self_eq_integral_norm_sq, Complex.ofReal_re] at h
-  rw [polyInner_self_eq_integral_norm_sq, ← h, Complex.ofReal_zero]
+    0 < (polyInner μ p p).re :=
+  re_polyInner_self_pos_iff.2 (mt hμ.polyInner_self_eq_zero_iff.1 hp)
 
 end IsNontrivial
 
@@ -320,6 +359,14 @@ theorem degree_monicOP (μ : Measure Circle) (n : ℕ) : (monicOP μ n).degree =
 theorem coeff_monicOP_self (μ : Measure Circle) (n : ℕ) : (monicOP μ n).coeff n = 1 := by
   simpa using (monicOP_monic μ n).coeff_natDegree
 
+/-- If no nonzero polynomial of degree at most `n` has norm `0` in `L²(μ)`, then
+`monicOP μ n` has positive norm. -/
+theorem re_polyInner_monicOP_self_pos {n : ℕ}
+    (h : ∀ p : ℂ[X], p.degree < (n + 1 : ℕ) → polyInner μ p p = 0 → p = 0) :
+    0 < (polyInner μ (monicOP μ n) (monicOP μ n)).re :=
+  re_polyInner_self_pos_iff.2 fun h0 ↦ (monicOP_monic μ n).ne_zero <|
+    h _ (by rw [degree_monicOP]; exact_mod_cast n.lt_succ_self) h0
+
 /-! ## Measures of infinite mass -/
 
 /-- For a measure of infinite mass, the inner product of two monomials is `0`: the integrand has
@@ -338,6 +385,35 @@ theorem monicOP_eq_X_pow_of_not_isFiniteMeasure (h : ¬IsFiniteMeasure μ) (n : 
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     rw [ih k k.isLt, polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure h, zero_div, C_0,
       zero_mul]
+
+/-- If the total mass of `μ` is `0` as a real number, so that `μ` is `0` or infinite, then
+`monicOP μ n` is the monomial `Xⁿ`. -/
+theorem monicOP_eq_X_pow_of_measureReal_univ_eq_zero (hμ : μ.real Set.univ = 0) (n : ℕ) :
+    monicOP μ n = X ^ n := by
+  rcases eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero hμ with rfl | hfin
+  · rw [monicOP_def]
+    simp [polyInner_def]
+  · exact monicOP_eq_X_pow_of_not_isFiniteMeasure hfin n
+
+/-- Two measures whose moments agree up to order `n` have the same monic orthogonal polynomial of
+degree `n`. -/
+theorem monicOP_eq_of_circleMoment_eq {ν : Measure Circle} {n : ℕ}
+    (h : ∀ k ≤ n, μ.circleMoment k = ν.circleMoment k) : monicOP μ n = monicOP ν n := by
+  have hmass : μ.real Set.univ = ν.real Set.univ := by simpa using h 0 n.zero_le
+  by_cases h0 : μ.real Set.univ = 0
+  · rw [monicOP_eq_X_pow_of_measureReal_univ_eq_zero h0,
+      monicOP_eq_X_pow_of_measureReal_univ_eq_zero (hmass ▸ h0)]
+  have := isFiniteMeasure_of_measureReal_univ_ne_zero h0
+  have := isFiniteMeasure_of_measureReal_univ_ne_zero (hmass ▸ h0)
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rw [monicOP_def μ, monicOP_def ν]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have hk : (monicOP ν k).natDegree ≤ n := (natDegree_monicOP ν k).trans_le k.isLt.le
+    rw [ih k k.isLt fun j hj ↦ h j (hj.trans k.isLt.le),
+      polyInner_eq_of_circleMoment_eq h hk (natDegree_X_pow_le n),
+      polyInner_eq_of_circleMoment_eq h hk hk]
 
 /-! ## Orthogonality -/
 
@@ -379,6 +455,43 @@ theorem polyInner_monicOP_eq_zero_of_degree_lt {q : ℂ[X]} {n : ℕ} (hq : q.de
   exact Finset.sum_eq_zero fun k _ ↦ by
     rw [polyInner_C_mul_left, polyInner_monicOP_monicOP_eq_zero (k.isLt.trans hjn), mul_zero]
 
+/-- For a finite measure and a polynomial `q` of degree at most `n`, the inner product `⟨q, Φₙ⟩`
+with `Φₙ = monicOP μ n` only depends on the coefficient of `Xⁿ` in `q`:
+`⟨q, Φₙ⟩ = conj qₙ ‖Φₙ‖²`. -/
+theorem polyInner_monicOP_of_natDegree_le {q : ℂ[X]} {n : ℕ} (hq : q.natDegree ≤ n) :
+    polyInner μ q (monicOP μ n) =
+      conj (q.coeff n) * polyInner μ (monicOP μ n) (monicOP μ n) := by
+  have hlt : (q - C (q.coeff n) * monicOP μ n).degree < n := by
+    refine (degree_lt_iff_coeff_zero _ _).2 fun m hm ↦ ?_
+    rcases hm.eq_or_lt with rfl | hm
+    · simp
+    · rw [coeff_sub, coeff_C_mul, coeff_eq_zero_of_natDegree_lt (hq.trans_lt hm),
+        coeff_eq_zero_of_natDegree_lt ((natDegree_monicOP μ n).trans_lt hm), mul_zero, sub_zero]
+  have h := polyInner_monicOP_eq_zero_of_degree_lt (μ := μ) hlt
+  rwa [polyInner_sub_left, polyInner_C_mul_left, sub_eq_zero] at h
+
+omit [IsFiniteMeasure μ] in
+/-- **Uniqueness of the monic orthogonal polynomials.** If no nonzero polynomial `p` of degree less
+than `n` has `⟨p, p⟩ = 0`, then `monicOP μ n` is the only monic polynomial of degree `n` orthogonal
+to `1, X, ..., Xⁿ⁻¹`. For `n > 0` the condition implies that `μ` is finite. -/
+theorem monicOP_eq_of_forall_polyInner_X_pow_eq_zero {n : ℕ}
+    (hμ : ∀ p : ℂ[X], p.degree < n → polyInner μ p p = 0 → p = 0) {P : ℂ[X]} (hP : P.Monic)
+    (hn : P.natDegree = n) (h : ∀ k < n, polyInner μ (X ^ k) P = 0) : monicOP μ n = P := by
+  rcases n.eq_zero_or_pos with rfl | hn0
+  · rw [hP.natDegree_eq_zero.1 hn, (monicOP_monic μ 0).natDegree_eq_zero.1 (natDegree_monicOP μ 0)]
+  -- In a measure of infinite mass the constant `1` has `⟨1, 1⟩ = 0`.
+  have : IsFiniteMeasure μ := by
+    by_contra hfin
+    refine one_ne_zero (hμ 1 (by simpa using hn0) ?_)
+    simpa using polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure hfin 0 0
+  have hlt : (monicOP μ n - P).degree < n := by
+    have hdeg : P.degree = n := by rw [degree_eq_natDegree hP.ne_zero, hn]
+    simpa using degree_sub_lt_left (p := monicOP μ n) (q := P) (by simp [hdeg])
+      (monicOP_monic μ n).ne_zero (by simp [hP.leadingCoeff])
+  refine sub_eq_zero.1 (hμ _ hlt ?_)
+  rw [polyInner_sub_right, polyInner_monicOP_eq_zero_of_degree_lt hlt,
+    polyInner_eq_zero_of_degree_lt h hlt, sub_zero]
+
 end Orthogonality
 
 /-- **Orthogonality.** `monicOP μ n` is monic of degree `n` and orthogonal to the monomials `Xᵏ`
@@ -391,6 +504,13 @@ theorem monicOP_monic_and_orthogonal (μ : Measure Circle) (n : ℕ) :
   · exact polyInner_monicOP_eq_zero_of_degree_lt (by rw [degree_X_pow]; exact_mod_cast hk)
   · rw [monicOP_eq_X_pow_of_not_isFiniteMeasure hμ,
       polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure hμ]
+
+/-- `⟨Xⁿ, Φₙ⟩ = ⟨Φₙ, Φₙ⟩` for `Φₙ = monicOP μ n`, since `Φₙ` is monic. -/
+theorem polyInner_X_pow_monicOP_self (μ : Measure Circle) (n : ℕ) :
+    polyInner μ (X ^ n) (monicOP μ n) = polyInner μ (monicOP μ n) (monicOP μ n) := by
+  by_cases hμ : IsFiniteMeasure μ
+  · simpa using polyInner_monicOP_of_natDegree_le (μ := μ) (natDegree_X_pow_le n)
+  · rw [monicOP_eq_X_pow_of_not_isFiniteMeasure hμ]
 
 /-- **The extremal property.** Among the monic polynomials of degree `n`, `monicOP μ n` has the
 least norm in `L²(μ)`. -/

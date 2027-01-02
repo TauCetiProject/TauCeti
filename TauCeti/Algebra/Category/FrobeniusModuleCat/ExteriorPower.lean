@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.ModuleCat.ExteriorPower.BaseChange
-
 public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
+public import TauCeti.LinearAlgebra.ExteriorPower.Semilinear
 
 /-!
 # Exterior powers of linearized Frobenius modules
@@ -18,7 +18,8 @@ Let `R` be a commutative ring with an endomorphism `σ : R →+* R`. For every `
 exterior power `⋀ⁿ M` of a linearized Frobenius module `M` over `(R, σ)` inherits a linearization
 from `TauCeti.extendScalarsExteriorPowerIso σ n M.carrier` composed with `⋀ⁿ M.linearization`.
 Its Frobenius sends `m₁ ∧ ⋯ ∧ mₙ` to `F m₁ ∧ ⋯ ∧ F mₙ`
-(`TauCeti.FrobeniusModuleCat.exteriorPower_frobenius_mk`).
+(`TauCeti.FrobeniusModuleCat.exteriorPower_frobenius_mk`), so it is the semilinear map
+`exteriorPower.semilinearMap n F` (`TauCeti.FrobeniusModuleCat.exteriorPower_obj_frobenius`).
 
 This yields the functor `TauCeti.FrobeniusModuleCat.exteriorPower σ n`, which lifts
 `ModuleCat.exteriorPower.functor R n`, identifies degree `0` with the tensor unit and degree `1`
@@ -128,6 +129,14 @@ theorem exteriorPower_frobenius_mk (M : FrobeniusModuleCat σ) (n : ℕ)
     ((exteriorPower σ n).obj M).frobenius (ModuleCat.exteriorPower.mk m) =
       ModuleCat.exteriorPower.mk (fun i ↦ M.frobenius (m i)) :=
   exteriorPowerFrob_mk M n m
+
+/-- The Frobenius of `⋀ⁿ M` is the semilinear map induced by the Frobenius of `M`. This is not a
+simp lemma, because it would rewrite the left side of `exteriorPower_frobenius_mk`. -/
+theorem exteriorPower_obj_frobenius (M : FrobeniusModuleCat σ) (n : ℕ) :
+    ((exteriorPower σ n).obj M).frobenius = _root_.exteriorPower.semilinearMap n M.frobenius :=
+  LinearMap.ext_on_range (_root_.exteriorPower.ιMulti_span R n M.carrier) fun m ↦
+    (exteriorPower_frobenius_mk M n m).trans
+      (_root_.exteriorPower.semilinearMap_ιMulti n M.frobenius m).symm
 
 /-- For a ring automorphism `σ`, the inverse Frobenius of `⋀ⁿ M` sends `m₁ ∧ ⋯ ∧ mₙ` to
 `F⁻¹ m₁ ∧ ⋯ ∧ F⁻¹ mₙ`. -/

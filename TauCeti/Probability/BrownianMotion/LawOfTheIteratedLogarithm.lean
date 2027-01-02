@@ -9,11 +9,13 @@ public import Mathlib.Probability.BrownianMotion.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.Probability.BorelCantelli
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
+import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.TimeInversion
 import TauCeti.Probability.BrownianMotion.Version
-import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Distributions.Gaussian.MillsRatio
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.BorelCantelli
 
 /-!
 # The law of the iterated logarithm for Brownian motion
@@ -62,18 +64,12 @@ namespace ProbabilityTheory.IsBrownianReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
 
-/-- The scale `√(2 t log (log t))` is positive for `t > exp 1`. -/
-private theorem sqrt_two_mul_log_log_pos {t : ℝ} (ht : exp 1 < t) :
-    0 < √(2 * t * log (log t)) := by
-  have ht0 : 0 < t := (exp_pos 1).trans ht
-  have hl : 1 < log t := by rwa [lt_log_iff_exp_lt ht0]
-  exact sqrt_pos.2 (mul_pos (by positivity) (log_pos hl))
-
 /-- Eventually in `t : ℝ≥0`, the scale `√(2 t log (log t))` is positive. -/
 private theorem eventually_sqrt_two_mul_log_log_pos :
     ∀ᶠ t : ℝ≥0 in atTop, 0 < √(2 * t * log (log t)) := by
   filter_upwards [eventually_gt_atTop (Real.toNNReal (exp 1))] with t ht
-  exact sqrt_two_mul_log_log_pos ((Real.toNNReal_lt_iff_lt_coe (exp_pos 1).le).1 ht)
+  simpa only [TauCeti.iteratedLogScale_def] using
+    TauCeti.iteratedLogScale_pos ((Real.toNNReal_lt_iff_lt_coe (exp_pos 1).le).1 ht)
 
 /-- At a geometric time `T = θ ^ m` beyond `exp 1`, the exponent of the Gaussian tail of the
 running maximum up to `θ T` at level `c √(2 T log (log T))` is `(c² / θ) log (m log θ)`. -/
@@ -92,7 +88,8 @@ private theorem measure_exists_le_ge_le_rpow (hB : IsBrownianReal B P) {θ : ℝ
     P {ω | ∃ s ≤ θ ^ (m + 1), c * √(2 * (θ : ℝ) ^ m * log (log ((θ : ℝ) ^ m))) ≤ B s ω} ≤
       ENNReal.ofReal (((m : ℝ) * log θ) ^ (-(c ^ 2 / θ))) := by
   have hθ' : (1 : ℝ) < θ := by exact_mod_cast hθ
-  have hpos := mul_pos hc (sqrt_two_mul_log_log_pos hm)
+  have hpos := mul_pos hc (TauCeti.iteratedLogScale_pos hm)
+  rw [TauCeti.iteratedLogScale_def] at hpos
   refine (hB.measure_exists_le_ge_le_ofReal_exp _ hpos).trans_eq ?_
   have hy : 0 < (m : ℝ) * log θ := by
     refine mul_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero fun h0 ↦ ?_)) (log_pos hθ')
@@ -136,31 +133,25 @@ private theorem ae_eventually_le_mul_of_lt_sq (hB : IsBrownianReal B P) {θ : �
   obtain ⟨n, rfl⟩ : ∃ n, m = n + N := ⟨m - N, by omega⟩
   have hnA := hK n (by omega)
   simp only [not_exists, not_and, not_le] at hnA
-  refine (hnA t htm.le).le.trans (mul_le_mul_of_nonneg_left (sqrt_le_sqrt ?_) hc.le)
-  -- The scale is monotone on `(1, ∞)`.
-  have h1 : 1 < (θ : ℝ) ^ (n + N) := (one_lt_exp_iff.2 one_pos).trans (hNm (Nat.le_add_left N n))
+  refine (hnA t htm.le).le.trans (mul_le_mul_of_nonneg_left ?_ hc.le)
+  -- The scale is monotone on `[exp (-1), ∞)`.
+  have h1 : exp (-1) ≤ (θ : ℝ) ^ (n + N) :=
+    (exp_le_exp.2 (by norm_num)).trans (hNm (Nat.le_add_left N n)).le
   have hmt' : (θ : ℝ) ^ (n + N) ≤ t := by exact_mod_cast hmt
-  have := TauCeti.strictMonoOn_mul_log_log.monotoneOn h1 (mem_Ioi.2 (h1.trans_le hmt')) hmt'
-  linarith
+  simpa only [TauCeti.iteratedLogScale_def] using
+    TauCeti.monotoneOn_iteratedLogScale h1 (mem_Ici.2 (h1.trans hmt')) hmt'
 
 /-- **Upper half of the law of the iterated logarithm.** Almost surely, for every `c > 1`,
 `B t ≤ c √(2 t log (log t))` for all large `t`. -/
 theorem ae_eventually_le_mul_sqrt_mul_log_log (hB : IsBrownianReal B P) :
     ∀ᵐ ω ∂P, ∀ c > 1, ∀ᶠ t : ℝ≥0 in atTop, B t ω ≤ c * √(2 * t * log (log t)) := by
-  -- Take `θ = c = 1 + 1 / (k + 1)` for each `k`.
-  have hk (k : ℕ) : ∀ᵐ ω ∂P, ∀ᶠ t : ℝ≥0 in atTop,
-      B t ω ≤ (1 + 1 / ((k : ℝ) + 1)) * √(2 * t * log (log t)) := by
-    have hx : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
-    refine hB.ae_eventually_le_mul_of_lt_sq (θ := 1 + 1 / ((k : ℝ≥0) + 1)) ?_ (by positivity) ?_
-    · rw [← NNReal.coe_lt_coe]
-      push_cast
-      linarith
-    · push_cast
-      nlinarith
-  filter_upwards [ae_all_iff.2 hk] with ω hω c hc
-  obtain ⟨k, hkc⟩ := exists_nat_one_div_lt (sub_pos.2 hc)
-  filter_upwards [hω k] with t ht
-  exact ht.trans (mul_le_mul_of_nonneg_right (by linarith) (sqrt_nonneg _))
+  refine TauCeti.ae_forall_gt_of_frequently_nhdsGT
+    (fun ω _ _ hle hω ↦ hω.mono fun _ ht ↦ ht.trans (by gcongr))
+    (eventually_mem_nhdsWithin.mono fun c (hc : 1 < c) ↦ ?_).frequently
+  -- Take `θ = c`.
+  have hc0 : 0 < c := one_pos.trans hc
+  lift c to ℝ≥0 using hc0.le
+  exact hB.ae_eventually_le_mul_of_lt_sq (θ := c) (by exact_mod_cast hc) hc0 (by nlinarith)
 
 /-- The increment of a Brownian motion from `θ ^ n` to `θ ^ (n + 1)`, of variance
 `θ ^ (n + 1) (1 - θ⁻¹)`, exceeds `x` with probability `1 - Φ(x / √(θ ^ (n + 1) (1 - θ⁻¹)))`. -/
@@ -182,33 +173,6 @@ private theorem measure_le_sub_eq (hB : IsBrownianReal B P) {θ : ℝ≥0} (hθ 
   rw [hlaw, ← ofReal_measureReal (measure_ne_top _ _), Ici_def,
     TauCeti.Probability.measureReal_Ici_gaussianReal_eq_one_sub_cdf 0 hv0, sub_zero, hv]
 
-/-- For `0 < q < 1` and `r ≥ max 1 (4q / (1 - q))`, `e^{−r²/(2q)}/√(2π) ≤ 1 − Φ(r)`: the factor
-`2r` in `TauCeti.Probability.gaussianPDFReal_div_two_mul_le_one_sub_cdf` is absorbed into
-`e^{δ r²}` with `δ = (1 - q) / (2q)`. -/
-private theorem exp_div_sqrt_le_one_sub_cdf {q r : ℝ} (hq0 : 0 < q) (hq : q < 1)
-    (hr1 : 1 ≤ r) (hr : 4 * q / (1 - q) ≤ r) :
-    exp (-r ^ 2 / (2 * q)) / √(2 * π) ≤ 1 - cdf (gaussianReal 0 1) r := by
-  refine le_trans ?_ (TauCeti.Probability.gaussianPDFReal_div_two_mul_le_one_sub_cdf hr1)
-  set δ := (1 - q) / (2 * q)
-  have hδr : 2 ≤ δ * r := by
-    have h := (div_le_iff₀ (by linarith : (0 : ℝ) < 1 - q)).1 hr
-    rw [show δ * r = (1 - q) * r / (2 * q) by ring, le_div_iff₀ (by positivity)]
-    linarith
-  -- `2 r ≤ exp (δ r²)`, and `exp (-r² / 2) = exp (δ r²) * exp (-r² / (2q))`.
-  have h2r : 2 * r ≤ exp (δ * r ^ 2) := by
-    nlinarith [add_one_le_exp (δ * r ^ 2)]
-  have hsplit : exp (-(r ^ 2 / 2)) = exp (δ * r ^ 2) * exp (-r ^ 2 / (2 * q)) := by
-    rw [← exp_add]
-    congr 1
-    simp only [δ]
-    field_simp
-    ring
-  have hr0 : 0 < r := by linarith
-  rw [TauCeti.Probability.gaussianPDFReal_zero_one, hsplit]
-  calc exp (-r ^ 2 / (2 * q)) / √(2 * π)
-      = (√(2 * π))⁻¹ * (2 * r * exp (-r ^ 2 / (2 * q))) / (2 * r) := by field_simp [hr0.ne']
-    _ ≤ (√(2 * π))⁻¹ * (exp (δ * r ^ 2) * exp (-r ^ 2 / (2 * q))) / (2 * r) := by gcongr
-
 /-- For `θ > 1` and `0 < a` with `a² < 1 - θ⁻¹`, the increment of a Brownian motion from `θ ^ n`
 to `θ ^ (n + 1)` eventually exceeds `a √(2 θ ^ (n + 1) log (log θ ^ (n + 1)))` with probability
 at least `1 / (√(2π) (n + 1) log θ)`. -/
@@ -228,7 +192,7 @@ private theorem eventually_ofReal_le_measure_le_sub (hB : IsBrownianReal B P) {�
     tendsto_log_atTop.comp <| (tendsto_atTop_add_const_right _ 1
       tendsto_natCast_atTop_atTop).atTop_mul_const hlogθ
   filter_upwards [hL.eventually_ge_atTop 0,
-    hL.eventually_ge_atTop ((max 1 (4 * q / (1 - q))) ^ 2 / (2 * q))] with n hL0 hLR
+    hL.eventually_ge_atTop ((2 * q / (1 - q)) ^ 2 / (2 * q))] with n hL0 hLR
   set L := log (((n : ℝ) + 1) * log θ)
   set T : ℝ := (θ : ℝ) ^ (n + 1)
   have hT : 0 < T := by positivity
@@ -242,13 +206,13 @@ private theorem eventually_ofReal_le_measure_le_sub (hB : IsBrownianReal B P) {�
     rw [div_pow, mul_pow, sq_sqrt (by positivity), sq_sqrt (by positivity)]
     simp only [q]
     field_simp
-  have hrR : max 1 (4 * q / (1 - q)) ≤ r := by
+  have hrR : 2 * q / (1 - q) ≤ r := by
     refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
     rw [hr2]
     rw [div_le_iff₀ (by positivity)] at hLR
     linarith
-  refine le_trans (le_of_eq ?_) (exp_div_sqrt_le_one_sub_cdf hq0 hq
-    ((le_max_left _ _).trans hrR) ((le_max_right _ _).trans hrR))
+  refine le_trans (le_of_eq ?_)
+    (TauCeti.Probability.exp_div_sqrt_two_mul_pi_le_one_sub_cdf hq0 hq hrR)
   rw [hr2, show -(2 * q * L) / (2 * q) = -L by field_simp, exp_neg,
     exp_log (mul_pos (by positivity) hlogθ)]
   field_simp
@@ -264,46 +228,22 @@ private theorem ae_frequently_mul_le_sub (hB : IsBrownianReal B P) (hBm : ∀ t,
   have hθ' : (1 : ℝ) < θ := by exact_mod_cast hθ
   have hlogθ : 0 < log (θ : ℝ) := log_pos hθ'
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  let E (n : ℕ) : Set Ω := (fun ω ↦ B (θ ^ (n + 1)) ω - B (θ ^ n) ω) ⁻¹'
-    Ici (a * √(2 * (θ : ℝ) ^ (n + 1) * log (log ((θ : ℝ) ^ (n + 1)))))
-  have hEm (n : ℕ) : MeasurableSet (E n) := ((hBm _).sub (hBm _)) measurableSet_Ici
   have hind : iIndepFun (fun n ω ↦ B (θ ^ (n + 1)) ω - B (θ ^ n) ω) P :=
     hB.hasIndepIncrements.nat (pow_right_mono₀ hθ.le)
   have hprob := hB.eventually_ofReal_le_measure_le_sub hθ ha haθ
+  refine hind.ae_frequently_mem_of_not_summable (fun n ↦ ((hBm _).sub (hBm _)).aemeasurable)
+    (s := fun n ↦ Ici (a * √(2 * (θ : ℝ) ^ (n + 1) * log (log ((θ : ℝ) ^ (n + 1))))))
+    (fun _ ↦ measurableSet_Ici) fun h ↦ ?_
   -- These probabilities are not summable, since `∑ 1 / (n + 1)` diverges.
-  have hdiv : ∑' n, P (E n) = ∞ := by
-    by_contra h
-    have hg : Summable fun n : ℕ ↦ 1 / (√(2 * π) * (((n : ℝ) + 1) * log θ)) := by
-      refine (ENNReal.summable_toReal h).of_norm_bounded_eventually_nat ?_
-      filter_upwards [hprob] with n hn
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).1 hn
-    refine not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
-    refine (hg.mul_left (√(2 * π) * log θ)).congr fun n ↦ ?_
-    push_cast
-    field_simp
-  filter_upwards [(prob_compl_eq_zero_iff (MeasurableSet.measurableSet_limsup hEm)).2
-    (measure_limsup_eq_one hEm (hind.iIndepSet_preimage fun _ ↦ measurableSet_Ici) hdiv)
-    |> mem_ae_iff.2] with ω hω
-  exact mem_limsup_iff_frequently_mem.1 hω
-
-/-- At geometric times beyond `exp 1`, the scale grows by at least the factor `√θ` from one time
-to the next. -/
-private theorem sqrt_mul_sqrt_two_mul_log_log_le {θ : ℝ} (hθ : 1 < θ) {n : ℕ}
-    (hn : exp 1 ≤ θ ^ n) :
-    √θ * √(2 * θ ^ n * log (log (θ ^ n))) ≤ √(2 * θ ^ (n + 1) * log (log (θ ^ (n + 1)))) := by
-  have hθ0 : 0 < θ := one_pos.trans hθ
-  have hpos : 0 < θ ^ n := pow_pos hθ0 n
-  have hl : 1 ≤ log (θ ^ n) := by rwa [le_log_iff_exp_le hpos]
-  have hLL : log (log (θ ^ n)) ≤ log (log (θ ^ (n + 1))) :=
-    log_le_log (one_pos.trans_le hl) (log_le_log hpos (pow_le_pow_right₀ hθ.le n.le_succ))
-  rw [← sqrt_mul hθ0.le]
-  refine sqrt_le_sqrt ?_
-  calc θ * (2 * θ ^ n * log (log (θ ^ n))) = 2 * θ ^ (n + 1) * log (log (θ ^ n)) := by
-        rw [pow_succ]
-        ring
-    _ ≤ 2 * θ ^ (n + 1) * log (log (θ ^ (n + 1))) :=
-        mul_le_mul_of_nonneg_left hLL (by positivity)
+  have hg : Summable fun n : ℕ ↦ 1 / (√(2 * π) * (((n : ℝ) + 1) * log θ)) := by
+    refine h.of_norm_bounded_eventually_nat ?_
+    filter_upwards [hprob] with n hn
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).1 hn
+  refine not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
+  refine (hg.mul_left (√(2 * π) * log θ)).congr fun n ↦ ?_
+  push_cast
+  field_simp
 
 /-- **Lower half at a geometric scale.** For a Brownian motion with measurable coordinates,
 `θ > 1` and `0 < a` with `a² < 1 - θ⁻¹`, almost surely
@@ -320,16 +260,18 @@ private theorem ae_frequently_sub_mul_le (hB : IsBrownianReal B P) (hBm : ∀ t,
   have hev : ∀ᶠ n : ℕ in atTop,
       -B (θ ^ n) ω ≤ 2 * √(2 * (θ : ℝ) ^ n * log (log ((θ : ℝ) ^ n))) := by
     simpa using hpow.eventually (hneg 2 one_lt_two)
-  have hge : ∀ᶠ n : ℕ in atTop, exp 1 ≤ (θ : ℝ) ^ n :=
-    (tendsto_pow_atTop_atTop_of_one_lt hθ').eventually_ge_atTop _
   refine ((tendsto_add_atTop_iff_nat 1).2 hpow).frequently ?_
-  refine (hfreq.and_eventually (hev.and hge)).mono fun n ⟨h1, h2, h3⟩ ↦ ?_
-  have hsθ : 0 < √(θ : ℝ) := sqrt_pos.2 (one_pos.trans hθ')
-  have h4 := sqrt_mul_sqrt_two_mul_log_log_le hθ' h3
+  refine (hfreq.and_eventually hev).mono fun n ⟨h1, h2⟩ ↦ ?_
+  -- From `θ ^ n` to `θ ^ (n + 1)` the scale grows by at least the factor `√θ`.
+  have hθ0 : (0 : ℝ) < θ := one_pos.trans hθ'
+  have h4 := TauCeti.iteratedLogScale_le_mul_of_le (p := (√(θ : ℝ))⁻¹)
+    (x := (θ : ℝ) ^ n) (y := (θ : ℝ) ^ (n + 1)) (by positivity)
+    (inv_le_one_of_one_le₀ (one_le_sqrt.2 hθ'.le)) (one_le_pow₀ hθ'.le)
+    (le_of_eq (by rw [inv_pow, sq_sqrt hθ0.le, pow_succ]; field_simp))
+  rw [TauCeti.iteratedLogScale_def, TauCeti.iteratedLogScale_def] at h4
   have h5 : 2 * √(2 * (θ : ℝ) ^ n * log (log ((θ : ℝ) ^ n))) ≤
       2 / √(θ : ℝ) * √(2 * (θ : ℝ) ^ (n + 1) * log (log ((θ : ℝ) ^ (n + 1)))) := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ hsθ]
-    linarith
+    simpa only [div_eq_mul_inv, mul_assoc] using mul_le_mul_of_nonneg_left h4 zero_le_two
   push_cast
   linarith [h1, h2]
 

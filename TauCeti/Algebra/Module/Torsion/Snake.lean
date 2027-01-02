@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 public import TauCeti.Algebra.Module.Torsion.Map
 public import TauCeti.LinearAlgebra.Exact
+public import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RingTheory.Length
 
 /-!
@@ -51,6 +52,8 @@ class of `l` in `Λ ⧸ rΛ`, so this class does not depend on the representativ
   bijective on `M₂`.
 * `LinearMap.orbitRelQuotientTorsionByδ`: the connecting map `(E / f(Λ))[r] → Λ ⧸ rΛ` of the orbit
   space of an injective map `f : Λ → E`.
+* `LinearMap.orbitRelQuotientTorsionByδEquiv`: the connecting map of an orbit space as an
+  isomorphism, when multiplication by `r` is bijective on `E`.
 
 ## Main results
 
@@ -64,12 +67,18 @@ class of `l` in `Λ ⧸ rΛ`, so this class does not depend on the representativ
 * `TauCeti.torsionByδ_comp_torsionByMap`: naturality of the connecting map.
 * `TauCeti.length_torsionBy_add_length_torsionBy_add_length_quotSMulTop_eq`: the sums of the
   lengths of alternate terms of the six-term sequence are equal (both possibly infinite).
+* `TauCeti.rank_torsionBy_add_rank_torsionBy_add_rank_quotSMulTop_eq`: the same for the ranks over a
+  ring of scalars with the rank–nullity property, such as a commutative domain.
 * `TauCeti.finite_quotSMulTop_of_exact`: `M₁ ⧸ rM₁` is finite when `M₃[r]` and `M₂ ⧸ rM₂` are.
 * `LinearMap.orbitRelQuotientTorsionByδ_eq`, `LinearMap.quotSMulTop_mk_eq_mk_of_smul_eq`: the
   connecting map of an orbit space sends `[β]` to the class of `l` when `r • β = f l`, and this
   class is independent of the representative `β`.
 * `LinearMap.injective_orbitRelQuotientTorsionByδ`: the connecting map of an orbit space is
   injective when multiplication by `r` is injective on `E`.
+* `LinearMap.orbitRelQuotientTorsionByδEquiv_symm_mk`: the inverse of the connecting isomorphism
+  of an orbit space sends the class of `l` to the class of `β` when `r • β = f l`.
+* `LinearMap.orbitRelQuotientTorsionByδ_torsionByMap`: naturality of the connecting map of orbit
+  spaces in maps of the lattices and of the ambient groups.
 -/
 
 public section
@@ -81,6 +90,8 @@ open scoped Pointwise
 namespace TauCeti
 
 section Snake
+
+universe u
 
 variable {R : Type*} [CommRing R] (r : R) {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [Module R M₁]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃]
@@ -191,9 +202,45 @@ theorem length_torsionBy_add_length_torsionBy_add_length_quotSMulTop_eq (hfg : E
         Module.length R (QuotSMulTop r M₂) =
       Module.length R (torsionBy R M₂ r) + Module.length R (QuotSMulTop r M₁) +
         Module.length R (QuotSMulTop r M₃) :=
-  length_add_length_add_length_eq_of_exact (injective_torsionByMap hf) (exact_torsionByMap hfg hf)
+  length_add_length_add_length_eq_of_cyclic_exact (δ₁ := 0) (exact_torsionByMap hfg hf)
     (exact_torsionByMap_torsionByδ hfg hf hg) (exact_torsionByδ_quotSMulTop_map hfg hf hg)
-    (QuotSMulTop.map_exact r hfg hg) (QuotSMulTop.map_surjective r hg)
+    (QuotSMulTop.map_exact r hfg hg)
+    ((LinearMap.exact_zero_iff_surjective _ _).2 (QuotSMulTop.map_surjective r hg))
+    ((LinearMap.exact_zero_iff_injective _ _).2 (injective_torsionByMap hf))
+
+/-- **Ranks along the six-term sequence**: for a short exact sequence `0 → M₁ → M₂ → M₃ → 0`,
+`rank(M₁[r]) + rank(M₃[r]) + rank(M₂ ⧸ rM₂) = rank(M₂[r]) + rank(M₁ ⧸ rM₁) + rank(M₃ ⧸ rM₃)`. The
+ranks are taken over any ring `A` of scalars with the rank–nullity property, for instance a
+commutative domain `A` with an `A`-algebra `R`, and may be infinite. When they are finite, this says
+that `rank(M ⧸ rM) - rank(M[r])` is additive in short exact sequences. -/
+theorem rank_torsionBy_add_rank_torsionBy_add_rank_quotSMulTop_eq (A : Type*) [Ring A] [SMul A R]
+    [HasRankNullity.{u} A] {M₁ M₂ M₃ : Type u} [AddCommGroup M₁] [Module R M₁] [Module A M₁]
+    [IsScalarTower A R M₁] [AddCommGroup M₂] [Module R M₂] [Module A M₂] [IsScalarTower A R M₂]
+    [AddCommGroup M₃] [Module R M₃] [Module A M₃] [IsScalarTower A R M₃] {f : M₁ →ₗ[R] M₂}
+    {g : M₂ →ₗ[R] M₃} (hfg : Exact f g) (hf : Injective f) (hg : Surjective g) :
+    Module.rank A (torsionBy R M₁ r) + Module.rank A (torsionBy R M₃ r) +
+        Module.rank A (QuotSMulTop r M₂) =
+      Module.rank A (torsionBy R M₂ r) + Module.rank A (QuotSMulTop r M₁) +
+        Module.rank A (QuotSMulTop r M₃) := by
+  -- At each middle term, the rank is the sum of the ranks of the images of the two adjacent maps.
+  have key {P Q T : Type u} [AddCommGroup P] [Module A P] [AddCommGroup Q] [Module A Q]
+      [AddCommGroup T] [Module A T] {a : P →ₗ[A] Q} {b : Q →ₗ[A] T} (h : Exact a b) :
+      Module.rank A Q = Module.rank A (LinearMap.range b) + Module.rank A (LinearMap.range a) := by
+    rw [← h.linearMap_ker_eq, b.rank_range_add_rank_ker]
+  have h₂ := key (a := (torsionByMap r f).restrictScalars A)
+    (b := (torsionByMap r g).restrictScalars A) (exact_torsionByMap hfg hf)
+  have h₃ := key (a := (torsionByMap r g).restrictScalars A)
+    (b := (torsionByδ r hfg hf hg).restrictScalars A) (exact_torsionByMap_torsionByδ hfg hf hg)
+  have h₄ := key (a := (torsionByδ r hfg hf hg).restrictScalars A)
+    (b := (QuotSMulTop.map r f).restrictScalars A) (exact_torsionByδ_quotSMulTop_map hfg hf hg)
+  have h₅ := key (a := (QuotSMulTop.map r f).restrictScalars A)
+    (b := (QuotSMulTop.map r g).restrictScalars A) (QuotSMulTop.map_exact r hfg hg)
+  rw [rank_range_of_injective ((torsionByMap r f).restrictScalars A)
+    (injective_torsionByMap hf)] at h₂
+  rw [rank_range_of_surjective ((QuotSMulTop.map r g).restrictScalars A)
+    (QuotSMulTop.map_surjective r hg)] at h₅
+  rw [h₂, h₃, h₄, h₅]
+  ac_rfl
 
 variable (r) in
 /-- **The connecting isomorphism `M₃[r] ≃ M₁ ⧸ rM₁`.** When multiplication by `r` is bijective on
@@ -299,6 +346,49 @@ theorem mk_mem_torsionBy_orbitRelQuotient_iff {β : E} :
 theorem injective_orbitRelQuotientTorsionByδ (hr : Injective fun v : E ↦ r • v) :
     Injective (f.orbitRelQuotientTorsionByδ hf r) :=
   injective_torsionByδ _ hf _ hr
+
+/-- **The connecting isomorphism of an orbit space** `(E / f(Λ))[r] ≃ Λ ⧸ rΛ`, when
+multiplication by `r` is bijective on `E`: for a lattice `Λ` in a real vector space `E` and
+`r ≠ 0`, the `r`-torsion points of the torus `E / Λ` are the lattice modulo `r`. -/
+noncomputable def orbitRelQuotientTorsionByδEquiv (hr : Bijective fun v : E ↦ r • v) :
+    torsionBy ℤ (AddAction.orbitRel.Quotient (range f) E) r ≃ₗ[ℤ] QuotSMulTop r Λ :=
+  torsionByδEquiv r (g := (range f).orbitRelQuotientMkHom.toIntLinearMap)
+    (exact_orbitRelQuotientMkHom_range f) hf (range f).orbitRelQuotientMkHom_surjective hr
+
+/-- The connecting isomorphism of an orbit space is the connecting map. -/
+@[simp]
+theorem orbitRelQuotientTorsionByδEquiv_apply (hr : Bijective fun v : E ↦ r • v)
+    (x : torsionBy ℤ (AddAction.orbitRel.Quotient (range f) E) r) :
+    f.orbitRelQuotientTorsionByδEquiv hf r hr x = f.orbitRelQuotientTorsionByδ hf r x :=
+  (rfl)
+
+/-- The inverse of the connecting isomorphism of an orbit space sends the class of `l` to the
+class of any `β` with `r • β = f l`. -/
+theorem orbitRelQuotientTorsionByδEquiv_symm_mk (hr : Bijective fun v : E ↦ r • v) {l : Λ}
+    {β : E} (hl : f l = r • β) :
+    ((f.orbitRelQuotientTorsionByδEquiv hf r hr).symm (Submodule.Quotient.mk l) :
+        AddAction.orbitRel.Quotient (range f) E) = Quotient.mk _ β := by
+  have hx := (f.mk_mem_torsionBy_orbitRelQuotient_iff r).2 ⟨l, hl⟩
+  have h : (f.orbitRelQuotientTorsionByδEquiv hf r hr).symm (Submodule.Quotient.mk l) =
+      ⟨_, hx⟩ := by
+    rw [LinearEquiv.symm_apply_eq, orbitRelQuotientTorsionByδEquiv_apply,
+      f.orbitRelQuotientTorsionByδ_eq hf r ⟨_, hx⟩ rfl hl]
+  rw [h]
+
+/-- **Naturality of the connecting map of orbit spaces.** Let `f : Λ → E` and `f' : Λ' → E'` be
+injective, and let `φ : E → E'` and `ψ : Λ → Λ'` be additive with `φ ∘ f = f' ∘ ψ`, so that `φ`
+induces an additive map `E / f(Λ) → E' / f'(Λ')` of orbit spaces. On `r`-torsion, this map
+corresponds to `ψ` modulo `r`. -/
+theorem orbitRelQuotientTorsionByδ_torsionByMap {Λ' E' : Type*} [AddCommGroup Λ'] [AddCommGroup E']
+    {f' : Λ' →ₗ[ℤ] E'} (hf' : Injective f') {φ : E →ₗ[ℤ] E'} {ψ : Λ →ₗ[ℤ] Λ'}
+    (h : ∀ l, φ (f l) = f' (ψ l)) (x : torsionBy ℤ (AddAction.orbitRel.Quotient (range f) E) r) :
+    f'.orbitRelQuotientTorsionByδ hf' r (torsionByMap r ((range f).orbitRelQuotientMap (range f') φ
+        (range_le_comap_range_of_comp_eq (LinearMap.ext h))).toIntLinearMap x) =
+      QuotSMulTop.map r ψ (f.orbitRelQuotientTorsionByδ hf r x) :=
+  LinearMap.congr_fun (torsionByδ_comp_torsionByMap (r := r) (exact_orbitRelQuotientMkHom_range f)
+    hf (range f).orbitRelQuotientMkHom_surjective (exact_orbitRelQuotientMkHom_range f') hf'
+    (range f').orbitRelQuotientMkHom_surjective (α := ψ) (β := φ) (LinearMap.ext h)
+    (LinearMap.ext fun e ↦ by simp)) x
 
 include hf in
 /-- **Independence of the lift.** If `β₁` and `β₂` represent the same point of the orbit space

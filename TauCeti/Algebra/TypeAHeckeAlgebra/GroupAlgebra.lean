@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Complement
+public import TauCeti.GroupTheory.Coxeter.Hecke.GroupAlgebra
+public import TauCeti.GroupTheory.Perm.Finitary
 public import TauCeti.RepresentationTheory.Character.Basic
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 
@@ -31,9 +33,16 @@ For the symmetric-group Coxeter system, complementation becomes the sign automor
 The direct comparisons at `q` and `-q`, transported through the parameter sign twist,
 also differ by this sign automorphism.
 
-The construction uses the universal property of the Hecke presentation and the basis theorem.
+The comparison uses `algEquivHeckeAlgebra` and the zero-parameter equivalence
+`CoxeterSystem.groupAlgebraEquiv`.
 No finiteness, semisimplicity, or invertibility of the order of `W` is required. The Coxeter
 system parameter allows a concrete group model to be used without changing the comparison.
+
+The infinite Hecke algebra has the analogous specialization
+`TauCeti.InfiniteTypeAHeckeAlgebra.finitaryGroupAlgebraEquiv`: for `q = q⁻¹` it is the group algebra
+of the finitely supported permutations of `ℕ`, with `T i` corresponding to the transposition
+`(i i+1)`. On each finite stage it restricts to `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv`
+(`TauCeti.InfiniteTypeAHeckeAlgebra.finitaryGroupAlgebraEquiv_toInfinite`).
 
 ## References
 
@@ -57,65 +66,33 @@ theorem val_inv_unitT_of_eq_inv (hq : q = q⁻¹) (i : Fin (n - 1)) :
 
 variable {W : Type*} [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
 
-private noncomputable def toGroupAlgebra (hq : q = q⁻¹) :
-    TypeAHeckeAlgebra R q n →ₐ[R] MonoidAlgebra R W :=
-  lift (fun i ↦ MonoidAlgebra.single (cs.simple i) 1)
-    (fun i ↦ by simp [← hq, MonoidAlgebra.one_def])
-    (fun {i j} h ↦ by
-      have hb := mul_mul_eq_of_prod_map_braidWord (f := cs.simple) (cs.wordProd_braidWord_eq i j)
-        (coxeterMatrixA_eq_three (.inl h))
-      simp only [MonoidAlgebra.single_mul_single, one_mul, hb])
-    (fun {i j} h ↦ by
-      have hb := (commute_of_prod_map_braidWord (f := cs.simple) (cs.wordProd_braidWord_eq i j)
-        (coxeterMatrixA_eq_two (.inl h))).eq
-      simp only [MonoidAlgebra.single_mul_single, one_mul, hb])
-
-private theorem toGroupAlgebra_T (hq : q = q⁻¹) (i : Fin (n - 1)) :
-    toGroupAlgebra cs hq (T q i) = MonoidAlgebra.single (cs.simple i) 1 :=
-  lift_T _ _ _ _ i
-
-private theorem toGroupAlgebra_Tw (hq : q = q⁻¹) (w : W) :
-    toGroupAlgebra cs hq (Tw q cs w) = MonoidAlgebra.single w 1 := by
-  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
-  rw [Tw_wordProd cs hω, map_list_prod, List.map_map]
-  simp only [Function.comp_def, toGroupAlgebra_T]
-  simpa only [List.map_map, Function.comp_def, MonoidAlgebra.of_apply, wordProd] using
-    ((MonoidAlgebra.of R W).map_list_prod (ω.map cs.simple)).symm
-
-private theorem toGroupAlgebra_bijective (hq : q = q⁻¹) :
-    Function.Bijective (toGroupAlgebra cs hq) := by
-  let e := (basisTw q cs).equiv (MonoidAlgebra.basis W R) (Equiv.refl W)
-  have he : (toGroupAlgebra cs hq).toLinearMap = e.toLinearMap := by
-    apply (basisTw q cs).ext
-    intro w
-    calc
-      _ = MonoidAlgebra.single w 1 := by simp [toGroupAlgebra_Tw]
-      _ = e ((basisTw q cs) w) := by
-        simpa only [MonoidAlgebra.basis_apply, Equiv.refl_apply] using
-          (Module.Basis.equiv_apply (basisTw q cs) w (MonoidAlgebra.basis W R)
-            (Equiv.refl W)).symm
-  have hf : ⇑(toGroupAlgebra cs hq) = ⇑e := congrArg DFunLike.coe he
-  rw [hf]
-  exact e.bijective
-
 /-- At any unit parameter with `q = q⁻¹`, in particular at both `1` and `-1`, the type-A
 Hecke algebra is the group algebra of any Coxeter system of the corresponding type.
 The generator `T i` maps to `single (cs.simple i) 1` without a sign change. -/
 noncomputable def groupAlgebraEquiv (hq : q = q⁻¹) :
     TypeAHeckeAlgebra R q n ≃ₐ[R] MonoidAlgebra R W :=
-  AlgEquiv.ofBijective (toGroupAlgebra cs hq) (toGroupAlgebra_bijective cs hq)
+  (algEquivHeckeAlgebra R q n).trans
+    (CoxeterSystem.groupAlgebraEquiv cs (by rw [← hq, sub_self]))
 
 /-- The group-algebra comparison sends a Hecke generator to its simple reflection. -/
 @[simp]
 theorem groupAlgebraEquiv_T (hq : q = q⁻¹) (i : Fin (n - 1)) :
-    groupAlgebraEquiv cs hq (T q i) = MonoidAlgebra.single (cs.simple i) 1 :=
-  toGroupAlgebra_T cs hq i
+    groupAlgebraEquiv cs hq (T q i) = MonoidAlgebra.single (cs.simple i) 1 := by
+  rw [groupAlgebraEquiv, AlgEquiv.trans_apply, algEquivHeckeAlgebra_T,
+    CoxeterSystem.groupAlgebraEquiv_T]
 
 /-- The group-algebra comparison sends `T_w` to the standard basis vector at `w`. -/
 @[simp]
 theorem groupAlgebraEquiv_Tw (hq : q = q⁻¹) (w : W) :
-    groupAlgebraEquiv cs hq (Tw q cs w) = MonoidAlgebra.single w 1 :=
-  toGroupAlgebra_Tw cs hq w
+    groupAlgebraEquiv cs hq (Tw q cs w) = MonoidAlgebra.single w 1 := by
+  rw [groupAlgebraEquiv, AlgEquiv.trans_apply, algEquivHeckeAlgebra_Tw,
+    CoxeterSystem.groupAlgebraEquiv_Tw]
+
+-- The two unit parameters give the same coefficient on a reduced-word element.
+example (w : W) :
+    groupAlgebraEquiv cs (by simp : (1 : ℤˣ) = 1⁻¹) (Tw 1 cs w) =
+      groupAlgebraEquiv cs (by simp : (-1 : ℤˣ) = (-1)⁻¹) (Tw (-1) cs w) := by
+  rw [groupAlgebraEquiv_Tw, groupAlgebraEquiv_Tw]
 
 /-- At a group-algebra parameter, PBW coordinates are the coefficients under the
 canonical group-algebra comparison. -/
@@ -317,4 +294,117 @@ theorem groupAlgebraEquiv_negEquiv (hq : q = q⁻¹)
       Equiv.Perm.sign_swap (BraidGroup.strand_ne_strandSucc i)]
   exact DFunLike.congr_fun h x
 
+/-- The comparison with the symmetric-group algebra commutes with the transport `AlgEquiv.cast`
+along an equality of strand counts, which on the group-algebra side relabels the permuted
+points along `finCongr`. -/
+theorem groupAlgebraEquiv_cast {m : ℕ} (h : m = n) (hq : q = q⁻¹)
+    (x : TypeAHeckeAlgebra R q m) :
+    groupAlgebraEquiv (permCoxeterSystem n) hq
+        (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h x) =
+      MonoidAlgebra.domCongr R R (finCongr h).permCongrHom
+        (groupAlgebraEquiv (permCoxeterSystem m) hq x) := by
+  subst h
+  ext w
+  simp [← Equiv.Perm.one_def, ← Equiv.Perm.inv_def]
+
 end TauCeti.TypeAHeckeAlgebra
+
+namespace TauCeti.InfiniteTypeAHeckeAlgebra
+
+open Equiv.Perm TypeAHeckeAlgebra
+
+variable {R : Type*} [CommRing R] {q : Rˣ} {n : ℕ} (hq : q = q⁻¹)
+
+/-- The algebra map underlying `finitaryGroupAlgebraEquiv`. -/
+private noncomputable def finitaryGroupAlgebraHom :
+    InfiniteTypeAHeckeAlgebra R q →ₐ[R] MonoidAlgebra R (finitary ℕ) :=
+  lift (fun i ↦ MonoidAlgebra.single (finitarySwap i (i + 1)) 1)
+    (fun i ↦ by
+      rw [← congrArg Units.val hq, sub_self, zero_smul, zero_add, MonoidAlgebra.single_mul_single,
+        finitarySwap_mul_self, mul_one, MonoidAlgebra.one_def])
+    (fun i ↦ by
+      simp only [MonoidAlgebra.single_mul_single, mul_one]
+      rw [finitarySwap_braid (by omega) (by omega)])
+    (fun {i j} hij ↦ by
+      simp only [MonoidAlgebra.single_mul_single, mul_one]
+      rw [finitarySwap_mul_comm (by simp; omega)])
+
+private theorem finitaryGroupAlgebraHom_toInfinite (x : TypeAHeckeAlgebra R q n) :
+    finitaryGroupAlgebraHom hq (toInfinite R q n x) =
+      MonoidAlgebra.mapDomainAlgHom R R (finitaryViaEmbeddingHom Fin.valEmbedding)
+        (groupAlgebraEquiv (permCoxeterSystem n) hq x) := by
+  have h : (finitaryGroupAlgebraHom hq).comp (toInfinite R q n) =
+      (MonoidAlgebra.mapDomainAlgHom R R (finitaryViaEmbeddingHom Fin.valEmbedding)).comp
+        (groupAlgebraEquiv (permCoxeterSystem n) hq).toAlgHom := by
+    apply TypeAHeckeAlgebra.hom_ext
+    intro i
+    simp [finitaryGroupAlgebraHom, permCoxeterSystem_simple, BraidGroup.transposition_eq_swap]
+  simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] using DFunLike.congr_fun h x
+
+private theorem finitaryGroupAlgebraHom_bijective :
+    Function.Bijective (finitaryGroupAlgebraHom hq) := by
+  constructor
+  · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+    obtain ⟨n, hn⟩ := exists_mem_stage x
+    obtain ⟨y, rfl⟩ := (AlgHom.mem_range _).1 (range_toInfinite.ge hn)
+    have hinj : Function.Injective (MonoidAlgebra.mapDomainAlgHom R R
+        (finitaryViaEmbeddingHom (Fin.valEmbedding (n := n)))) :=
+      fun x y h ↦ MonoidAlgebra.mapDomain_injective (finitaryViaEmbeddingHom_injective _) <| by
+        simpa only [MonoidAlgebra.mapDomainAlgHom_apply] using h
+    rw [finitaryGroupAlgebraHom_toInfinite, map_eq_zero_iff _ hinj, EmbeddingLike.map_eq_zero_iff]
+      at hx
+    rw [hx, map_zero]
+  · intro f
+    induction f using MonoidAlgebra.induction_linear with
+    | zero => exact ⟨0, map_zero _⟩
+    | add f g hf hg =>
+      obtain ⟨x, rfl⟩ := hf
+      obtain ⟨y, rfl⟩ := hg
+      exact ⟨x + y, map_add _ _ _⟩
+    | single g r =>
+      obtain ⟨n, w, rfl⟩ := exists_finitaryViaEmbeddingHom_valEmbedding_eq g
+      exact ⟨toInfinite R q n ((groupAlgebraEquiv (permCoxeterSystem n) hq).symm (.single w r)),
+        by simp [finitaryGroupAlgebraHom_toInfinite]⟩
+
+/-- For `q = q⁻¹`, the infinite type-A Hecke algebra is the group algebra of the finitary symmetric
+group of `ℕ`. The generator `T i` maps to the transposition `(i i+1)`. -/
+noncomputable def finitaryGroupAlgebraEquiv :
+    InfiniteTypeAHeckeAlgebra R q ≃ₐ[R] MonoidAlgebra R (finitary ℕ) :=
+  AlgEquiv.ofBijective (finitaryGroupAlgebraHom hq) (finitaryGroupAlgebraHom_bijective hq)
+
+/-- The comparison sends the generator `T i` to the transposition `(i i+1)`. -/
+@[simp]
+theorem finitaryGroupAlgebraEquiv_T (i : ℕ) :
+    finitaryGroupAlgebraEquiv hq (T q i) = MonoidAlgebra.single (finitarySwap i (i + 1)) 1 := by
+  rw [finitaryGroupAlgebraEquiv, AlgEquiv.ofBijective_apply, finitaryGroupAlgebraHom, lift_T]
+
+/-- On the image of the Hecke algebra on `n` strands, the comparison with the group algebra of the
+finitary symmetric group is the finite comparison `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv`,
+followed by extending the permutations of `Fin n` to `ℕ` by the identity. -/
+theorem finitaryGroupAlgebraEquiv_toInfinite (x : TypeAHeckeAlgebra R q n) :
+    finitaryGroupAlgebraEquiv hq (toInfinite R q n x) =
+      MonoidAlgebra.mapDomainAlgHom R R (finitaryViaEmbeddingHom Fin.valEmbedding)
+        (groupAlgebraEquiv (permCoxeterSystem n) hq x) := by
+  rw [finitaryGroupAlgebraEquiv, AlgEquiv.ofBijective_apply, finitaryGroupAlgebraHom_toInfinite]
+
+/-- The inverse comparison sends a multiple of the transposition `(i i+1)` to the same multiple of
+the generator `T i`. -/
+@[simp]
+theorem finitaryGroupAlgebraEquiv_symm_single_finitarySwap (i : ℕ) (r : R) :
+    (finitaryGroupAlgebraEquiv hq).symm (.single (finitarySwap i (i + 1)) r) = r • T q i := by
+  rw [AlgEquiv.symm_apply_eq]
+  simp
+
+/-- The inverse comparison sends a multiple of the extension to `ℕ` of a permutation `w` of `Fin n`
+to the same multiple of the image of `T_w`. Every finitely supported permutation of `ℕ` is such an
+extension, by `Equiv.Perm.exists_finitaryViaEmbeddingHom_valEmbedding_eq`. -/
+@[simp]
+theorem finitaryGroupAlgebraEquiv_symm_single_finitaryViaEmbeddingHom (w : Equiv.Perm (Fin n))
+    (r : R) :
+    (finitaryGroupAlgebraEquiv hq).symm
+        (.single (finitaryViaEmbeddingHom Fin.valEmbedding w) r) =
+      r • toInfinite R q n (Tw q (permCoxeterSystem n) w) := by
+  rw [AlgEquiv.symm_apply_eq]
+  simp [finitaryGroupAlgebraEquiv_toInfinite]
+
+end TauCeti.InfiniteTypeAHeckeAlgebra

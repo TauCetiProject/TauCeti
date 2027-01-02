@@ -20,7 +20,7 @@ inverse-transpose coordinate automorphism maps `I` onto itself. Its real points
 `G(ℝ) = TauCeti.GeneralLinear.hopfIdealPointsSubgroup n I ℝ` form a closed subgroup of `GLₙ(ℝ)`
 (`TauCeti.GeneralLinear.isClosed_hopfIdealPointsSubgroup`) with finitely many connected components
 (`TauCeti.GeneralLinear.instFiniteConnectedComponentsHopfIdealPointsSubgroup` together with
-`TauCeti.PointTopology.instFiniteConnectedComponentsRealPoints`), stable under the transpose
+`TauCeti.PointTopology.instFiniteConnectedComponentsPoints`), stable under the transpose
 (`TauCeti.GeneralLinear.star_mem_hopfIdealPointsSubgroup`). So `G(ℝ)` is a global matrix-cover
 model of itself (`TauCeti.FiniteCartanMatrixModel.hopfIdealPoints`), and the whole Cartan theory
 of such models applies to it:
@@ -78,9 +78,8 @@ theorem hermitianLieSubmodule_hopfIdealPointsSubgroup :
         ((I.lieSubalgebra (B := ℝ)).map
           (tangentLieEquivMatrix (R := ℝ) n).toLieHom).toSubmodule := by
   ext X
-  have hH := isClosed_hopfIdealPointsSubgroup n I (R := ℝ)
-  rw [Subgroup.mem_hermitianLieSubmodule_iff hH, Submodule.mem_inf, LieSubalgebra.mem_toSubmodule,
-    ← linearLieSubalgebra_hopfIdealPointsSubgroup, Subgroup.mem_linearLieSubalgebra_iff hH,
+  rw [Subgroup.mem_hermitianLieSubmodule_iff, Submodule.mem_inf, LieSubalgebra.mem_toSubmodule,
+    ← linearLieSubalgebra_hopfIdealPointsSubgroup, Subgroup.mem_linearLieSubalgebra_iff,
     Subgroup.mem_linearLieAlgebra_iff_forall_exp, Matrix.isHermitian_iff_isSelfAdjoint]
   -- membership in `selfAdjoint.submodule` is `IsSelfAdjoint` by definition, and Mathlib has no
   -- lemma stating it

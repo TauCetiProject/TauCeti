@@ -98,15 +98,8 @@ theorem isIntegrallyClosed_of_directed (f : ∀ i j, i ≤ j → G i →+* G j)
     IsIntegrallyClosed R := by
   classical
   have := isDomain_of_directed f φ hf hsurj hker
-  refine (isIntegrallyClosed_iff (FractionRing R)).mpr fun {z} ⟨p, hpm, hp⟩ ↦ ?_
-  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective R z
-  have hb' : algebraMap R (FractionRing R) b ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb
-  -- The cleared equation `(p.scaleRoots b).eval a = 0` holds in `R`.
-  have hrel : (p.scaleRoots b).eval a = 0 := by
-    apply IsFractionRing.injective R (FractionRing R)
-    rw [← eval₂_at_apply, map_zero]
-    exact scaleRoots_eval₂_eq_zero_of_eval₂_div_eq_zero (IsFractionRing.injective R _) hp hb
+  refine isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero.mpr
+    fun {p} hpm {a b} _ hrel ↦ ?_
   -- Lift `a`, `b` and the coefficients of `p` to a common stage `i`.
   obtain ⟨i, g, hg⟩ := DirectLimit.exists_lift (t := fun i j h ↦ f i j h) (φ := fun i ↦ φ i)
     hf hsurj (insert a (insert b p.coeffs))
@@ -124,6 +117,6 @@ theorem isIntegrallyClosed_of_directed (f : ∀ i j, i ≤ j → G i →+* G j)
   -- So `f a'` is divisible by `f b'` in the integrally closed domain `G j`.
   obtain ⟨c, hc⟩ := IsIntegrallyClosed.dvd_of_eval_scaleRoots_eq_zero (hp'.map _) hj
   refine ⟨φ j c, ?_⟩
-  rw [eq_div_iff hb', ← map_mul, ← hf i j hij b', ← map_mul, mul_comm, ← hc, hf]
+  rw [← hf i j hij b', ← map_mul, ← hc, hf]
 
 end TauCeti

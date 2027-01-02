@@ -24,6 +24,7 @@ Vendored from mathlib4 PR
 ## Main results
 
 * `HeckeCosetModule.one_def`: `(1 : 𝕋 Δ H R) = single R 1 1`.
+* `HeckeCosetModule.one_apply_mk`: as a function, the identity is the indicator function of `H`.
 * `HeckeCosetModule.one_mul`, `HeckeCosetModule.mul_one`: the identities of the diagonal
   Hecke rings are one-sided units for the convolution product of Hecke coset modules.
 * the `NonAssocSemiring (𝕋 Δ H R)` instance.
@@ -62,6 +63,13 @@ noncomputable instance instOneHeckeRing {H : Subgroup G} : One (𝕋 Δ H R) := 
 
 /-- The unit of the Hecke ring is the basis element of the identity double coset. -/
 theorem one_def {H : Subgroup G} : (1 : 𝕋 Δ H R) = single R 1 1 := (rfl)
+
+/-- As a function, the unit of the Hecke ring is the indicator function of the subgroup. -/
+@[simp]
+theorem one_apply_mk {H : Subgroup G} (g : Δ) :
+    (1 : 𝕋 Δ H R) (HeckeCoset.mk H H g) = (H : Set G).indicator 1 (g : G) := by
+  classical
+  simp [one_def, single_apply, Set.indicator_apply, eq_comm (a := (1 : HeckeCoset Δ H H))]
 
 /-- The identity of the Hecke ring at the left level is a left unit for the convolution
 product of Hecke coset modules. -/

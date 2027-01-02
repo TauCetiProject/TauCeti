@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.PiTensorProduct.SlotSum
+public import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Sum
 public import TauCeti.RepresentationTheory.Tensor.Pi.Discrete
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Graded.Contraction
 import TauCeti.Algebra.Ring.Commute

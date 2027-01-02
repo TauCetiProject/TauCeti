@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -38,9 +41,19 @@ For the split torus `D(Multiplicative (σ →₀ ℤ))`, whose cocharacters are 
 * `RootPairing.twoWeylCocharacter`: the cocharacter `2ρ^∨` of `D(M)`.
 * `RootPairing.pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum`: `⟨m, 2ρ^∨⟩` is the sum of the
   pairings of `m` with the positive coroots.
+* `RootPairing.pairing_ofAdd_twoWeylCocharacter_nonneg`: `0 ≤ ⟨m, 2ρ^∨⟩` for a dominant `m`.
 * `RootPairing.pairing_ofAdd_root_twoWeylCocharacter`: `⟨α, 2ρ^∨⟩ = 2 ht(α)`.
+* `RootPairing.pairing_ofAdd_neg_root_twoWeylCocharacter_of_mem_support`: `⟨-α, 2ρ^∨⟩ = -2` for a
+  simple root `α`.
+* `RootPairing.even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan`: the characters in the root
+  lattice pair evenly with `2ρ^∨`.
 * `RootPairing.pairing_ofAdd_root_twoWeylCocharacter_pos_iff`: a root pairs positively with `2ρ^∨`
-  exactly when it is positive.
+  exactly when it is positive, and negatively exactly when it is negative
+  (`RootPairing.pairing_ofAdd_root_twoWeylCocharacter_neg_iff`).
+* `RootPairing.pairing_ofAdd_smul_twoWeylCocharacter_le`: a dominant character has the largest
+  pairing with `2ρ^∨` in its Weyl orbit.
+* `RootPairing.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut`: `2ρ^∨` is fixed by the
+  automorphisms of `P` preserving the base.
 * `RootPairing.charPoints_comp_cocharPoints_twoWeylCocharacter`: on points, `α ∘ 2ρ^∨` is the
   power endomorphism of `𝔾ₘ` with exponent `2 ht(α)`.
 * `RootPairing.cocharEquiv_twoWeylCocharacter_eq_sum`: for a root datum on the split-torus lattices,
@@ -69,7 +82,13 @@ of the diagonalizable group `D(M)` through the perfect pairing of `P`. It sends 
 its pairing with the sum of the positive roots of the dual root datum, written multiplicatively.
 It is the cocharacter counterpart of `TauCeti.twoWeylVector`. -/
 noncomputable def twoWeylCocharacter : Multiplicative M →* Multiplicative ℤ :=
-  (P.toLinearMap.flip (twoWeylVector P.flip b.flip)).toAddMonoidHom.toMultiplicative
+  P.coweightCocharacter (twoWeylVector P.flip b.flip)
+
+/-- The cocharacter `2ρ^∨` is the cocharacter of the sum of the positive roots of the dual root
+datum. -/
+theorem twoWeylCocharacter_eq_coweightCocharacter :
+    P.twoWeylCocharacter b = P.coweightCocharacter (twoWeylVector P.flip b.flip) := by
+  rw [twoWeylCocharacter]
 
 /-- The pairing of a character with `2ρ^∨` is its pairing in `P` with the sum of the positive roots
 of the dual root datum. -/
@@ -77,27 +96,60 @@ of the dual root datum. -/
 theorem pairing_ofAdd_twoWeylCocharacter (m : M) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) =
       P.toLinearMap m (twoWeylVector P.flip b.flip) := by
-  simp [DiagonalizableGroup.pairing_def, twoWeylCocharacter]
-
-variable [P.IsReduced]
+  rw [twoWeylCocharacter_eq_coweightCocharacter, pairing_ofAdd_coweightCocharacter]
 
 /-- **The pairing of a character with `2ρ^∨` is the sum of its pairings with the positive
 coroots.** -/
 theorem pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum (m : M) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) =
       posCorootSum P b m := by
+  have := b.isReduced
   simp only [pairing_ofAdd_twoWeylCocharacter, twoWeylVector_flip, map_sum, posCorootSum_def,
     coroot', LinearMap.flip_apply]
+
+/-- **A dominant character pairs nonnegatively with `2ρ^∨`.** -/
+theorem pairing_ofAdd_twoWeylCocharacter_nonneg {m : M} (hm : m ∈ dominantChamber P b) :
+    0 ≤ DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) := by
+  have := b.isReduced
+  have := P.flip_isReduced
+  rw [pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, posCorootSum_def]
+  exact Finset.sum_nonneg fun i hi ↦ coroot'_nonneg_of_mem_posRoots P b hm (by simpa using hi)
 
 /-- **A root pairs with `2ρ^∨` to twice its height**, `⟨α, 2ρ^∨⟩ = 2 ht(α)`, the height being
 taken relative to `b`. -/
 theorem pairing_ofAdd_root_twoWeylCocharacter (i : ι) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd (P.root i)) (P.twoWeylCocharacter b) =
       2 * b.height i := by
+  have := b.isReduced
   have := P.flip_isReduced
   rw [pairing_ofAdd_twoWeylCocharacter]
   -- The pairing of `P.root i` in `P` is the coroot functional of the index `i` in `P.flip`.
   exact coroot'_twoWeylVector_eq_two_mul_height_flip P.flip b.flip i
+
+/-- **The negative of a simple root pairs with `2ρ^∨` to `-2`.** -/
+theorem pairing_ofAdd_neg_root_twoWeylCocharacter_of_mem_support {i : ι} (hi : i ∈ b.support) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd (-(P.root i))) (P.twoWeylCocharacter b) =
+      -2 := by
+  rw [ofAdd_neg, ← zpow_neg_one, DiagonalizableGroup.pairing_zpow_left,
+    pairing_ofAdd_root_twoWeylCocharacter, Base.height_one_of_mem_support hi, mul_one, neg_one_mul]
+
+/-- **Every character in the root lattice pairs evenly with `2ρ^∨`**, since every root does. A
+character outside the root lattice can pair to an odd integer, as the fundamental weight of `SL₂`
+does. -/
+theorem even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan {m : M} (hm : m ∈ P.rootSpan ℤ) :
+    Even (DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b)) := by
+  induction hm using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨i, rfl⟩ := h
+    rw [pairing_ofAdd_root_twoWeylCocharacter]
+    exact even_two_mul _
+  | zero => simp
+  | add _ _ _ _ hx hy =>
+    rw [ofAdd_add, DiagonalizableGroup.pairing_mul_left]
+    exact hx.add hy
+  | smul n _ _ hx =>
+    rw [ofAdd_zsmul, DiagonalizableGroup.pairing_zpow_left]
+    exact hx.mul_left n
 
 /-- **Every positive root pairs positively with `2ρ^∨`.** -/
 theorem pairing_ofAdd_root_twoWeylCocharacter_pos {i : ι} (hi : i ∈ posRoots P b) :
@@ -129,12 +181,43 @@ theorem pairing_ofAdd_root_twoWeylCocharacter_ne_zero (i : ι) :
   have := b.height_ne_zero i
   omega
 
+/-- **A root pairs negatively with `2ρ^∨` exactly when it is negative.** -/
+theorem pairing_ofAdd_root_twoWeylCocharacter_neg_iff (i : ι) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd (P.root i)) (P.twoWeylCocharacter b) < 0 ↔
+      i ∈ negRoots P b := by
+  rw [← not_mem_posRoots_iff_mem_negRoots, ← pairing_ofAdd_root_twoWeylCocharacter_pos_iff, not_lt,
+    (P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i).le_iff_lt]
+
 /-- **A root pairs nonnegatively with `2ρ^∨` exactly when it is positive.** -/
 theorem pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff (i : ι) :
     0 ≤ DiagonalizableGroup.pairing (Multiplicative.ofAdd (P.root i)) (P.twoWeylCocharacter b) ↔
       i ∈ posRoots P b := by
   rw [← pairing_ofAdd_root_twoWeylCocharacter_pos_iff, le_iff_lt_or_eq,
     or_iff_left (P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i).symm]
+
+/-- **A dominant character has the largest pairing with `2ρ^∨` in its Weyl orbit.** -/
+theorem pairing_ofAdd_smul_twoWeylCocharacter_le {x : M} (hx : x ∈ dominantChamber P b)
+    (w : P.weylGroup) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd (w • x)) (P.twoWeylCocharacter b) ≤
+      DiagonalizableGroup.pairing (Multiplicative.ofAdd x) (P.twoWeylCocharacter b) := by
+  have := b.isReduced
+  by_cases hw : w • x = x
+  · rw [hw]
+  rw [pairing_ofAdd_twoWeylCocharacter, pairing_ofAdd_twoWeylCocharacter]
+  refine (P.toLinearMap_smul_apply_lt_of_mem_dominantChamber b hx hw fun i hi ↦ ?_).le
+  have h := P.pairing_ofAdd_root_twoWeylCocharacter b i
+  rw [pairing_ofAdd_twoWeylCocharacter, Base.height_one_of_mem_support hi, mul_one] at h
+  rw [root', h]
+  exact two_pos
+
+/-- **The cocharacter `2ρ^∨` is fixed by the automorphisms preserving the base**: these permute the
+positive coroots. -/
+theorem pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut)
+    (m : M) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd (g • m)) (P.twoWeylCocharacter b) =
+      DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) := by
+  rw [pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum,
+    pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, Base.posCorootSum_smul_of_mem_basedAut hg]
 
 /-- **On points, a root composed with `2ρ^∨` is the power map with exponent `2 ht(α)`.** For every
 `R`-algebra `A`, the cocharacter `2ρ^∨` sends a unit `u` to a point of `D(M)` on which the root
@@ -156,17 +239,15 @@ variable {ι σ : Type*} [Finite ι] {P : RootDatum ι (σ →₀ ℤ) (σ → �
 coordinates of `2ρ^∨` are the sum of the positive roots of the dual root datum. -/
 theorem cocharEquiv_twoWeylCocharacter (hP : P.toLinearMap = SplitTorus.dotPairing) :
     SplitTorus.cocharEquiv (P.twoWeylCocharacter b) = twoWeylVector P.flip b.flip := by
-  classical
-  ext i
-  rw [SplitTorus.cocharEquiv_apply, ← DiagonalizableGroup.pairing_def,
-    pairing_ofAdd_twoWeylCocharacter, hP, SplitTorus.dotPairing_apply,
-    Finsupp.sum_single_index (zero_mul _), one_mul]
+  rw [twoWeylCocharacter_eq_coweightCocharacter, coweightCocharacter_eq_toLinearMap, hP,
+    SplitTorus.cocharEquiv_coweightCocharacter_dotPairing]
 
 /-- **The coordinates of `2ρ^∨` are the sum of the positive coroots**, for a root datum on the
 split-torus lattices whose pairing is the split-torus pairing. -/
-theorem cocharEquiv_twoWeylCocharacter_eq_sum [P.IsReduced]
+theorem cocharEquiv_twoWeylCocharacter_eq_sum
     (hP : P.toLinearMap = SplitTorus.dotPairing) :
     SplitTorus.cocharEquiv (P.twoWeylCocharacter b) = ∑ i ∈ posRootsFinset P b, P.coroot i := by
+  have := b.isReduced
   rw [cocharEquiv_twoWeylCocharacter b hP, twoWeylVector_flip]
 
 end SplitTorus

@@ -5,14 +5,22 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Topology.MetricSpace.Isometry
+import Mathlib.Topology.EMetricSpace.Weak
+import Mathlib.Topology.MetricSpace.Pseudo.Real
+import TauCeti.GroupTheory.Divisible.Units
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Topology and continuous homomorphisms in `ℝ≥0`
 
 The real half-line `[0, ∞)` is isometric to `ℝ≥0`
 (`NNReal.isometryEquivFromIciZero`).
+Multiplication by `t` on `ℝ≥0` multiplies distances by `t` (`NNReal.edist_mul_left`).
+Two points of the interval between `p` and `q` are at most `dist p q` apart
+(`NNReal.dist_le_of_mem_uIcc`, `NNReal.nnDist_le_of_mem_uIcc`).
 
 For `0 < c`, the maps `t ↦ (c + t)⁻¹` and `t ↦ t * (c + t)⁻¹` are continuous on `ℝ≥0`
 (`NNReal.continuous_inv_add`, `NNReal.continuous_mul_inv_add`).
@@ -20,6 +28,9 @@ For `0 < c`, the maps `t ↦ (c + t)⁻¹` and `t ↦ t * (c + t)⁻¹` are cont
 The truncation `Real.toNNReal` maps `𝓝[>] 0` into `𝓝[≠] 0`
 (`Real.tendsto_toNNReal_nhdsGT_zero_nhdsNE`), so a limit as a nonnegative scale `γ → 0` with
 `γ ≠ 0` can be read off along a real parameter `y → 0⁺`.
+
+The group `ℝ≥0ˣ` of positive real numbers has `n`-th roots for every `n ≠ 0`
+(`NNReal.instIsRootableByUnitsNat`), and it is connected (`NNReal.instConnectedSpaceUnits`).
 
 A homomorphism from a group to `ℝ≥0` that is bounded on a subgroup is trivial there
 (`MonoidHom.eq_one_of_mem_of_forall_le`); in particular a continuous homomorphism from a
@@ -58,6 +69,26 @@ def isometryEquivFromIciZero : Set.Ici (0 : ℝ) ≃ᵢ ℝ≥0 where
     (isometryEquivFromIciZero.symm t : ℝ) = (t : ℝ) :=
   (rfl)
 
+/-- Two points of the interval between `p` and `q` are at most `dist p q` apart. -/
+theorem dist_le_of_mem_uIcc {x y p q : ℝ≥0} (hx : x ∈ Set.uIcc p q) (hy : y ∈ Set.uIcc p q) :
+    dist x y ≤ dist p q := by
+  rw [Set.mem_uIcc] at hx hy
+  rw [NNReal.dist_eq, NNReal.dist_eq, ← Real.dist_eq, ← Real.dist_eq]
+  exact Real.dist_le_of_mem_uIcc (Set.mem_uIcc.2 (by exact_mod_cast hx))
+    (Set.mem_uIcc.2 (by exact_mod_cast hy))
+
+/-- Two points of the interval between `p` and `q` are at most `nnDist p q` apart. -/
+theorem nnDist_le_of_mem_uIcc {x y p q : ℝ≥0} (hx : x ∈ Set.uIcc p q) (hy : y ∈ Set.uIcc p q) :
+    nnDist x y ≤ nnDist p q := by
+  rw [← NNReal.coe_le_coe, coe_nnDist, coe_nnDist]
+  exact dist_le_of_mem_uIcc hx hy
+
+/-- Multiplication by `t` on `ℝ≥0` multiplies distances by `t`. -/
+protected theorem edist_mul_left (t a b : ℝ≥0) :
+    edist (t * a) (t * b) = t * edist a b := by
+  rw [← ENNReal.edist_coe, ENNReal.coe_mul, ENNReal.coe_mul,
+    ENNReal.edist_mul_left _ _ ENNReal.coe_ne_top, ENNReal.edist_coe]
+
 /-- For a positive `c : ℝ≥0`, the shifted reciprocal `t ↦ (c + t)⁻¹` is continuous on `ℝ≥0`. -/
 @[fun_prop]
 theorem continuous_inv_add {c : ℝ≥0} (hc : 0 < c) :
@@ -70,6 +101,17 @@ theorem continuous_inv_add {c : ℝ≥0} (hc : 0 < c) :
 theorem continuous_mul_inv_add {c : ℝ≥0} (hc : 0 < c) :
     Continuous (fun t : ℝ≥0 ↦ t * (c + t)⁻¹) :=
   continuous_id.mul (continuous_inv_add hc)
+
+/-- Every positive real number has a positive `n`-th root, for `n ≠ 0`. -/
+instance instIsRootableByUnitsNat : IsRootableBy ℝ≥0ˣ ℕ :=
+  TauCeti.isRootableBy_units_nat_of_exists_pow fun n hn u ↦ (powOrderIso n hn).surjective u
+
+/-- The group of positive real numbers is connected. -/
+instance instConnectedSpaceUnits : ConnectedSpace ℝ≥0ˣ := by
+  have h := (isPreconnected_Ioi (a := (0 : ℝ≥0))).preimage_units_val (by simp)
+  rw [Set.eq_univ_of_forall fun u : ℝ≥0ˣ ↦ show u ∈ Units.val ⁻¹' Set.Ioi 0 from u.ne_zero.bot_lt]
+    at h
+  exact { isPreconnected_univ := h, toNonempty := inferInstance }
 
 end NNReal
 

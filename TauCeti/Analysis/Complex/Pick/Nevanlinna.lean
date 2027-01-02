@@ -32,6 +32,10 @@ Nevanlinna kernel `(1 + x * z) / (x - z)`.
 ## Main declarations
 
 * `TauCeti.boundaryCayleyHomeomorph`: the homeomorphism from `ℝ` to `Circle \ {1}`.
+* `TauCeti.isOpenEmbedding_boundaryCayley`, `TauCeti.range_boundaryCayley`: the boundary Cayley map
+  is an open embedding with range `Circle \ {1}`.
+* `TauCeti.measurableEmbedding_boundaryCayley`: the boundary Cayley map is a measurable
+  embedding.
 * `MeasureTheory.Measure.cayleyPushforward`: the finite real-line measure obtained from the
   non-atomic-at-`1` part of a circle measure.
 * `TauCeti.integral_circle_eq_atom_add_integral_cayleyPushforward`: decomposition of an integral
@@ -146,6 +150,26 @@ theorem boundaryCayleyHomeomorph_apply (x : ℝ) :
 theorem boundaryCayleyHomeomorph_symm_apply (z : {z : Circle // z ≠ 1}) :
     boundaryCayleyHomeomorph.symm z = inverseCayleyCoord (z : Circle) :=
   by simp [boundaryCayleyHomeomorph]
+
+/-- The boundary Cayley map is injective. -/
+theorem boundaryCayley_injective : Function.Injective boundaryCayley := fun _ _ h ↦
+  boundaryCayleyHomeomorph.injective (Subtype.ext h)
+
+/-- The range of the boundary Cayley map is the circle without the point `1`. -/
+@[simp]
+theorem range_boundaryCayley : range boundaryCayley = {1}ᶜ :=
+  Subset.antisymm (range_subset_iff.2 boundaryCayley_ne_one) fun _ hz ↦
+    ⟨_, boundaryCayley_inverseCayleyCoord hz⟩
+
+/-- The boundary Cayley map is an open embedding of the real line into the circle. -/
+theorem isOpenEmbedding_boundaryCayley : Topology.IsOpenEmbedding boundaryCayley := by
+  rw [← funext boundaryCayleyHomeomorph_apply]
+  exact isOpen_compl_singleton.isOpenEmbedding_subtypeVal.comp
+    boundaryCayleyHomeomorph.isOpenEmbedding
+
+/-- The boundary Cayley map is a measurable embedding of the real line into the circle. -/
+theorem measurableEmbedding_boundaryCayley : MeasurableEmbedding boundaryCayley :=
+  continuous_boundaryCayley.measurableEmbedding boundaryCayley_injective
 
 /-- The real-line measure obtained by deleting the atom at `1` from a circle measure and pushing
 the remainder forward through the inverse boundary Cayley coordinate. -/

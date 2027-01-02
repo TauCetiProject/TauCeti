@@ -80,6 +80,10 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
 * `Subgroup.isCosetSystem_out_mul`, `Subgroup.isCosetSystem_mul_of_section`: coset systems
   indexed by `H ⧸ (H ∩ gKg⁻¹)`, using the canonical or an arbitrary choice of representatives.
 * `Subgroup.IsCosetSystem.natCard_eq_relIndex`: a coset system has `[H : H ∩ gKg⁻¹]` members.
+* `Subgroup.IsCosetSystem.of_le`: a coset system of `HgK` is one of `PgQ` for `H ≤ P` and `K ≤ Q`
+  with `PgQ = HgQ` and `H ∩ gQg⁻¹ ⊆ gKg⁻¹`.
+* `Subgroup.IsCosetSystem.mul`: products of coset systems of `NgN` and `Ng'N` form one of
+  `N(gg')N` when `g` and `g'` conjugate `N` into itself.
 * `Subgroup.IsCosetSystem.natCard_setOf_mem`: the members of a coset system lying in a union `S`
   of left cosets of `K` are counted by the left cosets of `K` in `HgK ∩ S`.
 * `Subgroup.isCosetSystem_inv_of_rightCosets`: inverting representatives of a decomposition of
@@ -87,6 +91,8 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
 * `Subgroup.IsCosetSystem.doubleCoset_inv_eq_iUnion_op_inv_smul`,
   `Subgroup.IsCosetSystem.injective_op_inv_smul`: conversely, inverting a coset system of `HgK`
   decomposes `K g⁻¹ H` into the distinct right cosets `K (reps i)⁻¹`.
+* `Subgroup.exists_isCosetSystem_subtype_iff`, `Subgroup.exists_isCosetSystem_fin_subtype_iff`:
+  coset systems with representatives in a prescribed set and a given index type.
 * `Subgroup.exists_isCosetSystem_fin_of_finite`, `HeckeCoset.exists_isCosetSystem_fin_degree`:
   existence of finite coset systems, in particular for a Hecke triple, where
   `Subgroup.IsCosetSystem.natCard_eq_degree` counts the members by the degree.
@@ -94,6 +100,9 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
   homomorphism with a retraction.
 * `Subgroup.IsCosetSystem.mul_left_of_mem_normalizer`: left translation of a coset system by an
   element normalizing the left subgroup.
+* `Subgroup.IsCosetSystem.mul_left_of_mem`, `Subgroup.IsCosetSystem.sum_mul_left`: left translation
+  by an element of `H` carries a coset system of `HgK` to another one, so sums over a coset system
+  are invariant under it.
 * `Subgroup.IsCosetSystem.coe_mapDomain_sum_single`: the coset function of a finite coset system
   of `HgK` is the indicator of the image of `HgK` in `G ⧸ K`.
 
@@ -270,10 +279,17 @@ theorem isCosetSystem_congr_of_mem {g' : G} (hg' : g' ∈ doubleCoset g H K) :
     IsCosetSystem H K g' reps ↔ IsCosetSystem H K g reps := by
   simp only [isCosetSystem_iff, doubleCoset_eq_of_mem hg']
 
+/-- For `H ≤ K` the double coset `H1K = K` has the singleton coset system `{1}`. -/
+theorem isCosetSystem_one_of_le (hHK : H ≤ K) : IsCosetSystem H K 1 fun _ : Unit ↦ (1 : G) where
+  mem_doubleCoset _ := mem_doubleCoset_self H K 1
+  doubleCoset_subset_iUnion x hx := by
+    obtain ⟨h, hh, k, hk, rfl⟩ := mem_doubleCoset.mp hx
+    simpa using K.mul_mem (hHK hh) hk
+  injective := injective_of_subsingleton _
+
 /-- The identity double coset `H1H = H` has the singleton coset system `{1}`. -/
-theorem isCosetSystem_one (H : Subgroup G) : IsCosetSystem H H 1 fun _ : Unit ↦ (1 : G) := by
-  rw [isCosetSystem_iff, TauCeti.doubleCoset_one_self]
-  exact ⟨by simp only [one_smul, Set.iUnion_const], Subsingleton.pairwise⟩
+theorem isCosetSystem_one (H : Subgroup G) : IsCosetSystem H H 1 fun _ : Unit ↦ (1 : G) :=
+  isCosetSystem_one_of_le le_rfl
 
 /-- **The canonical coset system.** For representatives `σᵢ` of `H ⧸ (H ∩ gKg⁻¹)`, the elements
 `σᵢ g` form a coset system for `HgK`. -/
@@ -293,6 +309,94 @@ theorem isCosetSystem_mul_of_section {s : DecompQuotient H K g → H}
   -- Equal decomposition classes give equal left cosets after right multiplication by `g`.
   simpa only [_root_.mul_inv_rev, mul_assoc] using
     conj_mem_of_mk_eq g ((hs _).trans (QuotientGroup.out_eq' _).symm)
+
+/-- **Coset systems at a larger level.** Let `H ≤ P` and `K ≤ Q` with `PgQ ⊆ HgQ`, and suppose
+that every `h ∈ H` with `g⁻¹ h g ∈ Q` has `g⁻¹ h g ∈ K`. Then a coset system for `HgK` is one for
+`PgQ`: the left cosets of `Q` in `PgQ` are the `x Q` for the left cosets `x K` of `K` in `HgK`, and
+distinct cosets of `K` give distinct cosets of `Q`. -/
+theorem IsCosetSystem.of_le {P Q : Subgroup G} (hHP : H ≤ P) (hKQ : K ≤ Q)
+    (hcover : doubleCoset g P Q ⊆ doubleCoset g H Q)
+    (hconj : ∀ x ∈ H, g⁻¹ * x * g ∈ Q → g⁻¹ * x * g ∈ K) (h : IsCosetSystem H K g reps) :
+    IsCosetSystem P Q g reps where
+  mem_doubleCoset i := by
+    obtain ⟨x, hx, y, hy, hxy⟩ := DoubleCoset.mem_doubleCoset.mp (h.mem_doubleCoset i)
+    exact DoubleCoset.mem_doubleCoset.mpr ⟨x, hHP hx, y, hKQ hy, hxy⟩
+  doubleCoset_subset_iUnion x hx := by
+    -- `x = n g q`, and `n g` lies in some `reps i • K`
+    obtain ⟨n, hn, q, hq, rfl⟩ := DoubleCoset.mem_doubleCoset.mp (hcover hx)
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (h.doubleCoset_subset_iUnion
+      (DoubleCoset.mem_doubleCoset.mpr ⟨n, hn, 1, K.one_mem, (mul_one _).symm⟩))
+    rw [mem_leftCoset_iff] at hi
+    refine Set.mem_iUnion.mpr ⟨i, (mem_leftCoset_iff _).mpr ?_⟩
+    simpa only [mul_assoc, SetLike.mem_coe] using Q.mul_mem (hKQ hi) hq
+  injective i j hij := h.injective <| QuotientGroup.eq.mpr <| by
+    -- with `reps i = x g y` and `reps j = x' g y'`, conjugating `x⁻¹ x'` by `g` lands in `Q`
+    obtain ⟨x, hx, y, hy, hxy⟩ := DoubleCoset.mem_doubleCoset.mp (h.mem_doubleCoset i)
+    obtain ⟨x', hx', y', hy', hxy'⟩ := DoubleCoset.mem_doubleCoset.mp (h.mem_doubleCoset j)
+    have hc : g⁻¹ * (x⁻¹ * x') * g = y * ((reps i)⁻¹ * reps j) * y'⁻¹ := by
+      rw [hxy, hxy']
+      group
+    have hK := hconj _ (H.mul_mem (H.inv_mem hx) hx') (hc ▸ Q.mul_mem
+      (Q.mul_mem (hKQ hy) (QuotientGroup.eq.mp hij)) (Q.inv_mem (hKQ hy')))
+    rw [hc] at hK
+    simpa only [mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one] using
+      K.mul_mem (K.mul_mem (K.inv_mem hy) hK) hy'
+
+/-- **Products of coset systems.** If conjugation by `g` and by `g'` maps `N` into itself, then
+for coset systems `reps` of `NgN` and `reps'` of `Ng'N`, the products `reps i * reps' j` form a
+coset system of `N(gg')N`. The hypothesis on `g'` is needed for distinct pairs to give distinct
+cosets. -/
+theorem IsCosetSystem.mul {N : Subgroup G} {g' : G} {κ : Type*} {reps' : κ → G}
+    (hg : ∀ n ∈ N, g * n * g⁻¹ ∈ N) (hg' : ∀ n ∈ N, g' * n * g'⁻¹ ∈ N)
+    (h : IsCosetSystem N N g reps) (h' : IsCosetSystem N N g' reps') :
+    IsCosetSystem N N (g * g') fun p : ι × κ ↦ reps p.1 * reps' p.2 := by
+  -- every member of a coset system of `N x N`, for `x` conjugating `N` into itself, is `n x`
+  have hrep {x : G} (hx : ∀ n ∈ N, x * n * x⁻¹ ∈ N) {y : G} (hy : y ∈ doubleCoset x N N) :
+      ∃ n ∈ N, y = n * x := by
+    obtain ⟨m, hm, k, hk, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hy
+    exact ⟨m * (x * k * x⁻¹), N.mul_mem hm (hx k hk), by group⟩
+  refine ⟨fun p ↦ ?_, fun x hx ↦ ?_, fun p q hpq ↦ ?_⟩
+  · obtain ⟨n, hn, hn'⟩ := hrep hg (h.mem_doubleCoset p.1)
+    obtain ⟨m, hm, hm'⟩ := hrep hg' (h'.mem_doubleCoset p.2)
+    refine DoubleCoset.mem_doubleCoset.mpr ⟨n * (g * m * g⁻¹), N.mul_mem hn (hg m hm), 1,
+      N.one_mem, ?_⟩
+    simp only [hn', hm']
+    group
+  · -- `x = m g g' k`: first `m g ∈ reps i • N`, then the remaining factor times `g'`
+    obtain ⟨m, hm, k, hk, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hx
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (h.doubleCoset_subset_iUnion
+      (DoubleCoset.mem_doubleCoset.mpr ⟨m, hm, 1, N.one_mem, (mul_one _).symm⟩))
+    rw [mem_leftCoset_iff] at hi
+    obtain ⟨j, hj⟩ := Set.mem_iUnion.mp (h'.doubleCoset_subset_iUnion
+      (DoubleCoset.mem_doubleCoset.mpr ⟨_, hi, 1, N.one_mem, (mul_one _).symm⟩))
+    rw [mem_leftCoset_iff] at hj
+    refine Set.mem_iUnion.mpr ⟨(i, j), (mem_leftCoset_iff _).mpr ?_⟩
+    rw [SetLike.mem_coe]
+    convert N.mul_mem hj hk using 1
+    group
+  · -- write `reps = n g` and `reps' = n' g'`; equal cosets force equal first factors
+    obtain ⟨n₁, -, e₁⟩ := hrep hg (h.mem_doubleCoset p.1)
+    obtain ⟨n₂, -, e₂⟩ := hrep hg (h.mem_doubleCoset q.1)
+    obtain ⟨m₁, hm₁, f₁⟩ := hrep hg' (h'.mem_doubleCoset p.2)
+    obtain ⟨m₂, hm₂, f₂⟩ := hrep hg' (h'.mem_doubleCoset q.2)
+    have hpq' := QuotientGroup.eq.mp hpq
+    have hN := hpq'
+    simp only [e₁, e₂, f₁, f₂] at hN
+    -- `c = g⁻¹ n₁⁻¹ n₂ g` satisfies `m₁⁻¹ c m₂ ∈ g' N g'⁻¹ ⊆ N`, hence `c ∈ N`
+    have hc : m₁⁻¹ * (g⁻¹ * (n₁⁻¹ * n₂) * g) * m₂ ∈ N := by
+      convert hg' _ hN using 1
+      group
+    have hc' : g⁻¹ * (n₁⁻¹ * n₂) * g ∈ N := by
+      convert N.mul_mem (N.mul_mem hm₁ hc) (N.inv_mem hm₂) using 1
+      group
+    have h₁ : p.1 = q.1 := h.injective <| QuotientGroup.eq.mpr <| by
+      rw [e₁, e₂]
+      convert hc' using 1
+      group
+    have h₂ : p.2 = q.2 := h'.injective <| QuotientGroup.eq.mpr <| by
+      rw [h₁] at hpq'
+      simpa only [mul_inv_rev, mul_assoc, inv_mul_cancel_left] using hpq'
+    exact Prod.ext h₁ h₂
 
 /-- **A right-coset decomposition inverts to a coset system.** If the right cosets `H aᵢ` are
 pairwise distinct and cover `HgK`, then the inverses `aᵢ⁻¹` form a coset system for
@@ -365,6 +469,13 @@ theorem finite_of_isFiniteRelIndex [(ConjAct.toConjAct g • K).IsFiniteRelIndex
     (h : IsCosetSystem H K g reps) : Finite ι :=
   Nat.finite_of_card_ne_zero (h.natCard_eq_relIndex ▸ relIndex_ne_zero)
 
+/-- A finite coset system in `HgK` gives finite index of `H ∩ gKg⁻¹` in `H`. -/
+theorem isFiniteRelIndex [Finite ι] (h : IsCosetSystem H K g reps) :
+    (ConjAct.toConjAct g • K).IsFiniteRelIndex H := by
+  obtain ⟨e, _⟩ := h.exists_equiv (isCosetSystem_out_mul H K g)
+  rw [isFiniteRelIndex_iff_finiteIndex, finiteIndex_iff_finite_quotient]
+  exact e.finite_iff.mp inferInstance
+
 /-- A coset system is finite exactly when `HgK` contains finitely many left cosets of `K`. -/
 theorem finite_iff (h : IsCosetSystem H K g reps) :
     Finite ι ↔ (QuotientGroup.mk '' doubleCoset g H K : Set (G ⧸ K)).Finite := by
@@ -410,6 +521,34 @@ theorem exists_isCosetSystem_fin_of_finite
   have h := isCosetSystem_out_mul H K g
   have : Finite (QuotientGroup.mk '' doubleCoset g H K : Set (G ⧸ K)) := hfin.to_subtype
   exact ⟨_, h.comp_equiv (h.equivCosets.trans (Finite.equivFin _)).symm⟩
+
+/-- Representatives of the left cosets of `K` in `HgK` can be chosen in `s` with index
+type `ι` exactly when the index type has the right cardinality and `s` meets each coset.
+For instance, an Iwasawa decomposition `G = B K` allows representatives in `B`. -/
+theorem exists_isCosetSystem_subtype_iff (H K : Subgroup G) (g : G) (ι : Type*) (s : Set G) :
+    (∃ b : ι → s, H.IsCosetSystem K g fun i ↦ (b i).val) ↔
+      Nonempty (ι ≃ DecompQuotient H K g) ∧ doubleCoset g H K ⊆ s * (K : Set G) := by
+  have h := isCosetSystem_out_mul H K g
+  constructor
+  · rintro ⟨b, hb⟩
+    obtain ⟨e, _⟩ := hb.exists_equiv h
+    exact ⟨⟨e⟩, hb.doubleCoset_subset_iUnion.trans
+      (Set.iUnion_subset fun i ↦ Set.smul_set_subset_mul (b i).property)⟩
+  · rintro ⟨⟨e⟩, hs⟩
+    rw [← QuotientGroup.preimage_image_mk_eq_mul] at hs
+    choose b hb he using fun i ↦ hs (h.mem_doubleCoset (e i))
+    exact ⟨fun i ↦ ⟨b i, hb i⟩, (isCosetSystem_congr he).mpr (h.comp_equiv e)⟩
+
+/-- In the finite case the relative index gives the size of a system with
+representatives in `s`. No finiteness assumption on the ambient group is needed. -/
+theorem exists_isCosetSystem_fin_subtype_iff (H K : Subgroup G) (g : G) (s : Set G) :
+    (∃ b : Fin ((ConjAct.toConjAct g • K).relIndex H) → s,
+      H.IsCosetSystem K g fun i ↦ (b i).val) ↔
+      Finite (DecompQuotient H K g) ∧ doubleCoset g H K ⊆ s * (K : Set G) := by
+  rw [exists_isCosetSystem_subtype_iff]
+  refine and_congr ⟨fun ⟨e⟩ ↦ e.finite_iff.mp inferInstance, fun h ↦ ?_⟩ Iff.rfl
+  rw [← (isCosetSystem_out_mul H K g).natCard_eq_relIndex]
+  exact ⟨(Finite.equivFin _).symm⟩
 
 end Subgroup
 
@@ -505,6 +644,21 @@ theorem mul_left_of_mem_normalizer {K L : Subgroup G} {g c : G}
   refine ⟨by simp only [mul_smul], fun i j hij ↦ ?_⟩
   simpa only [Function.onFun, mul_smul] using
     (Set.disjoint_smul_set (a := c)).mpr (h.pairwise_disjoint hij)
+
+/-- **Left translation of a coset system by an element of `H`.** If `κ ∈ H`, then left
+multiplication by `κ` carries a coset system of `HgK` to another coset system of `HgK`. -/
+theorem mul_left_of_mem {H K : Subgroup G} {g κ : G} (hκ : κ ∈ H) {reps : ι → G}
+    (h : IsCosetSystem H K g reps) : IsCosetSystem H K g fun i ↦ κ * reps i :=
+  (isCosetSystem_congr_of_mem (DoubleCoset.mem_doubleCoset.mpr ⟨κ, hκ, 1, K.one_mem, by simp⟩)).mp
+    (h.mul_left_of_mem_normalizer (le_normalizer hκ))
+
+/-- **Sums over a coset system are invariant under left translation by `H`.** For `κ ∈ H` and a
+finite coset system `reps` of `HgK`, `∑ᵢ φ(κ reps i K) = ∑ᵢ φ(reps i K)`. -/
+theorem sum_mul_left {M : Type*} [AddCommMonoid M] [Fintype ι] {H K : Subgroup G} {g κ : G}
+    (hκ : κ ∈ H) {reps : ι → G} (h : IsCosetSystem H K g reps) (φ : G ⧸ K → M) :
+    ∑ i, φ ((κ * reps i : G) : G ⧸ K) = ∑ i, φ (reps i : G ⧸ K) := by
+  obtain ⟨e, he⟩ := (h.mul_left_of_mem hκ).exists_equiv h
+  exact Fintype.sum_equiv e _ _ fun i ↦ congrArg φ (he i).symm
 
 /-- **The coset function of a coset system.** For a finite coset system `reps` of `KgL`, the image
 of `∑ᵢ [reps i]` under `G → G ⧸ L` is the indicator of the image of `KgL` in `G ⧸ L`. -/

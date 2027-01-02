@@ -59,6 +59,8 @@ conjugating the coordinates exchanges them.
   `Im (conj u v)`.
 * `TauCeti.stdComplexSymplecticForm_mul_right`: the area spanned by `u w` and `v w` is
   `‖w‖² Im (conj u v)`.
+* `TauCeti.norm_add_I_mul_lt_norm_sub_I_mul` and `TauCeti.norm_sub_I_mul_pos`: for a pair `(g, h)`
+  of positive area, `g + i h` is shorter than `g - i h`, and so `g - i h` is nonzero.
 * `TauCeti.stdComplexSymplecticForm_tames_iff_im_pos` and
   `TauCeti.stdComplexSymplecticForm_tames_or_tames_transport_conj`: the orientation criterion
   and coverage of both components by the usual and conjugate real coordinates.
@@ -227,6 +229,21 @@ theorem stdComplexSymplecticForm_mul_right (u v w : ℂ) :
   rw [mul_comm u, mul_comm v, stdComplexSymplecticForm_mul_mul,
     stdComplexSymplecticForm_eq_im_conj_mul]
 
+/-- For a positive pair `(g, h)`, the number `g + i h` is shorter than `g - i h`: the difference of
+the squares of their norms is four times the area. -/
+theorem norm_add_I_mul_lt_norm_sub_I_mul {g h : ℂ} (hgh : 0 < stdComplexSymplecticForm g h) :
+    ‖g + I * h‖ < ‖g - I * h‖ := by
+  have h1 : ‖g - I * h‖ ^ 2 - ‖g + I * h‖ ^ 2 = 4 * stdComplexSymplecticForm g h := by
+    simp only [Complex.sq_norm, normSq_apply, stdComplexSymplecticForm_apply, sub_re, sub_im,
+      add_re, add_im, mul_re, mul_im, I_re, I_im]
+    ring
+  exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith)
+
+/-- For a positive pair `(g, h)`, the number `g - i h` is nonzero. -/
+theorem norm_sub_I_mul_pos {g h : ℂ} (hgh : 0 < stdComplexSymplecticForm g h) :
+    0 < ‖g - I * h‖ :=
+  (norm_nonneg _).trans_lt (norm_add_I_mul_lt_norm_sub_I_mul hgh)
+
 private noncomputable def planeBasis (J : AlmostComplexStructure ℂ) : Basis (Fin 2) ℝ ℂ :=
   basisOfLinearIndependentOfCardEqFinrank' ![1, J 1]
     (J.linearIndependent_pair one_ne_zero) (by simp)
@@ -270,12 +287,6 @@ theorem stdComplexSymplecticForm_tames_iff_im_pos (J : AlmostComplexStructure �
       ring
     rw [ha]
     exact mul_pos hsq h
-
-/-- The opposite standard structure lies outside the positive component. -/
-theorem stdComplexSymplecticForm_not_tames_neg :
-    ¬ stdComplexSymplecticForm.Tames (-(AlmostComplexStructure.ofComplexModule ℂ)) := by
-  rw [stdComplexSymplecticForm_tames_iff_im_pos]
-  simp [AlmostComplexStructure.ofComplexModule_apply]
 
 /-- Conjugating the real chart puts exactly the negative component in the positive chart.
 Thus the scalar unit-disc chart is used only after choosing the complex orientation. -/

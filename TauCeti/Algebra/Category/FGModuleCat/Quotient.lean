@@ -48,6 +48,20 @@ theorem shortExact_quotientShortComplex (N : Submodule A M) [Module.Finite A N] 
   have := h.hasHomology
   exact h.shortExact
 
+section Of
+
+-- Stated for `of A X`, these instances apply to every bundled module. Stated for a bundled module,
+-- they would not be found for `of A X`: instance search reduces its underlying type to `X`.
+variable {X : Type v} [AddCommGroup X] [Module A X] [Module.Finite A X]
+
+instance (N : Submodule A X) [Module.Finite A N] : Mono (quotientShortComplex (of A X) N).f :=
+  (shortExact_quotientShortComplex (of A X) N).mono_f
+
+instance (N : Submodule A X) [Module.Finite A N] : Epi (quotientShortComplex (of A X) N).g :=
+  (shortExact_quotientShortComplex (of A X) N).epi_g
+
+end Of
+
 variable {M} {T : FGModuleCat.{v} A}
 
 /-- Every map from the trace source is killed by the projection modulo its trace. -/

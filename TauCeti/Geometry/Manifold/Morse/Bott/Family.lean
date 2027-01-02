@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Manifold.Morse.Bott.Basic
-public import TauCeti.Topology.Connected.ComponentFamily
+public import TauCeti.Topology.Connected.Component.Family
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.GroupTheory.GroupAction.Blocks
 import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
@@ -56,9 +56,11 @@ finitely many (`TauCeti.IsMorseBottFamily.finite`). Each piece is closed
 (`TauCeti.IsMorseBottFamily.compactSpace_of_forall_apply_eq`), on a manifold which need not be
 compact; this is what lets a band of a Morse–Bott function be crossed with finitely many
 attachments. The function takes a single value on
-each piece (`TauCeti.IsMorseBottFamily.subsingleton_image_range`), so a critical point on a level
-lies on a piece on that level (`TauCeti.IsMorseBottFamily.mem_iUnion_range_of_apply_eq`), it takes
-finitely many critical values on a compact set
+each piece (`TauCeti.IsMorseBottFamily.subsingleton_image_range`), so each piece lies wholly on
+one side of every level (`TauCeti.IsMorseBottFamily.forall_le_or_forall_lt`), a critical point on a
+level lies on a piece on that level
+(`TauCeti.IsMorseBottFamily.mem_iUnion_range_of_apply_eq`), it takes finitely many critical values
+on a compact set
 (`TauCeti.IsMorseBottFamily.finite_image_criticalPoints_inter`), and on a compact manifold it has
 finitely many critical values
 (`TauCeti.IsMorseBottFamily.finite_image_criticalPoints`). The same family
@@ -270,6 +272,17 @@ theorem subsingleton_image_range [∀ a, IsManifold (J a) 1 (S a)] (hn : n ≠ 0
     (h.isNondegenerateCriticalSubmanifold a).toIsCriticalSubmanifold.isLocallyConstant_comp hn
   rintro _ ⟨_, ⟨s, rfl⟩, rfl⟩ _ ⟨_, ⟨s', rfl⟩, rfl⟩
   exact hloc.apply_eq_of_preconnectedSpace s s'
+
+/-- A piece lies wholly on one side of every level `c`: either `f ≤ c` or `c < f` on all of it,
+since a Morse–Bott function takes a single value on each piece. -/
+theorem forall_le_or_forall_lt [∀ a, IsManifold (J a) 1 (S a)] (hn : n ≠ 0) (a : ι) (c : ℝ) :
+    (∀ s, f (i a s) ≤ c) ∨ ∀ s, c < f (i a s) := by
+  obtain ⟨s₀⟩ := h.nonempty a
+  have hconst (s : S a) : f (i a s) = f (i a s₀) := h.subsingleton_image_range hn a
+    (mem_image_of_mem f (mem_range_self s)) (mem_image_of_mem f (mem_range_self s₀))
+  rcases le_or_gt (f (i a s₀)) c with hc | hc
+  · exact Or.inl fun s ↦ (hconst s).trans_le hc
+  · exact Or.inr fun s ↦ hc.trans_eq (hconst s).symm
 
 /-- A critical point on the level `f = c` lies on a piece on that level, since a Morse–Bott
 function takes a single value on each piece. -/

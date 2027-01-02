@@ -8,8 +8,9 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.Basic
 public import TauCeti.Combinatorics.PermutationTriple.EulerCharacteristic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
-import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
-import TauCeti.Combinatorics.PermutationTriple.Decidable
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Closure
+import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
@@ -47,18 +48,30 @@ a ribbon graph to the cartographic group of a map.
 * `TauCeti.CombinatorialMap.eulerChar`, `TauCeti.CombinatorialMap.genus`: the Euler
   characteristic and the genus of a map on finitely many darts.
 * `TauCeti.CombinatorialMap.IsPlanar`: connected with Euler characteristic `2`.
+* `TauCeti.CombinatorialMap.totalGenus`: the genus counting all connected components.
 
 ## Main statements
+
+* `TauCeti.CombinatorialMap.two_mul_totalGenus`: twice the total genus is `2 c − χ`.
+* `TauCeti.CombinatorialMap.IsConnected.totalGenus_eq_genus`: on a connected map this is
+  the usual genus.
 
 * `TauCeti.CombinatorialMap.isConnected_toPermutationTriple_iff`,
   `TauCeti.CombinatorialMap.eulerChar_toPermutationTriple`,
   `TauCeti.CombinatorialMap.genus_toPermutationTriple`: for every numbering of the darts, the
   triple of a map has its connectedness, Euler characteristic and genus.
 * `TauCeti.CombinatorialMap.eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount`: `χ = V − E + F`.
+* `TauCeti.CombinatorialMap.edgeCount_add_faceDegree_add_three`: if `χ = 2` and every face
+  except a designated one is a triangle, then `E + p + 3 = 3V` for its degree `p`.
 * `TauCeti.CombinatorialMap.IsConnected.vertexCount_sub_edgeCount_add_faceCount`: **Euler's
   formula**, `V − E + F = 2 − 2 g` for a connected map, together with
   `TauCeti.CombinatorialMap.IsConnected.eulerChar_le_two` and
   `TauCeti.CombinatorialMap.eulerChar_le_two_mul_card_connectedComponent`.
+* `TauCeti.CombinatorialMap.isConnected_iff_forall_invariant`: connectedness in terms of the
+  properties of the darts that are invariant under the rotation and the edge involution.
+* `TauCeti.CombinatorialMap.isConnected_of_faceCount_eq_one`: a map with one face is connected.
+* `TauCeti.CombinatorialMap.IsConnected.vertexCount_le_edgeCount_add_one`: a connected map on
+  finitely many darts has `V ≤ E + 1`.
 * `TauCeti.CombinatorialMap.isPlanar_iff_genus_eq_zero`: a map is planar iff it is connected of
   genus `0`.
 
@@ -90,6 +103,13 @@ def cartographicGroup : Subgroup (Perm D) :=
 theorem closure_pair_eq_cartographicGroup :
     Subgroup.closure {M.σ, M.α} = M.cartographicGroup := (rfl)
 
+/-- The cartographic group is contained in a subgroup iff the rotation and the edge involution
+lie in it. -/
+theorem cartographicGroup_le_iff {H : Subgroup (Perm D)} :
+    M.cartographicGroup ≤ H ↔ M.σ ∈ H ∧ M.α ∈ H := by
+  rw [← closure_pair_eq_cartographicGroup, Subgroup.closure_le, Set.pair_subset_iff,
+    SetLike.mem_coe, SetLike.mem_coe]
+
 /-- The rotation lies in the cartographic group. -/
 @[simp]
 theorem σ_mem_cartographicGroup : M.σ ∈ M.cartographicGroup :=
@@ -105,6 +125,18 @@ theorem α_mem_cartographicGroup : M.α ∈ M.cartographicGroup :=
 theorem facePerm_mem_cartographicGroup : M.facePerm ∈ M.cartographicGroup := by
   rw [facePerm_def]
   exact mul_mem M.σ_mem_cartographicGroup M.α_mem_cartographicGroup
+
+/-- Two darts at the same vertex lie in one orbit of the cartographic group. -/
+theorem mem_orbit_cartographicGroup_of_vertexOf_eq {d d' : D} (h : M.vertexOf d = M.vertexOf d') :
+    d' ∈ MulAction.orbit M.cartographicGroup d :=
+  MulAction.orbit_subgroup_mono (Subgroup.zpowers_le.2 M.σ_mem_cartographicGroup) d
+    (M.σ.sameCycle_iff_mem_orbit_zpowers.1 (M.vertexOf_eq_vertexOf_iff.1 h))
+
+/-- Two darts in the same face lie in one orbit of the cartographic group. -/
+theorem mem_orbit_cartographicGroup_of_faceOf_eq {d d' : D} (h : M.faceOf d = M.faceOf d') :
+    d' ∈ MulAction.orbit M.cartographicGroup d :=
+  MulAction.orbit_subgroup_mono (Subgroup.zpowers_le.2 M.facePerm_mem_cartographicGroup) d
+    (M.facePerm.sameCycle_iff_mem_orbit_zpowers.1 (M.faceOf_eq_faceOf_iff.1 h))
 
 /-- A connected component of a map: an orbit of its cartographic group on the darts. -/
 abbrev ConnectedComponent : Type _ :=
@@ -127,6 +159,23 @@ variable {M} in
 /-- The cartographic group of a connected map is transitive on the darts. -/
 theorem IsConnected.isPretransitive (hM : M.IsConnected) :
     MulAction.IsPretransitive M.cartographicGroup D := hM.2
+
+variable {M} in
+/-- A map with one face is connected. -/
+theorem isConnected_of_faceCount_eq_one (h : M.faceCount = 1) : M.IsConnected := by
+  rw [faceCount_def, orbitCount_eq_natCard_orbitRelQuotient_zpowers,
+    MulAction.card_orbitRelQuotient_eq_one_iff] at h
+  have := h.2
+  exact ⟨h.1, .of_le (Subgroup.zpowers_le.2 M.facePerm_mem_cartographicGroup)⟩
+
+/-- A map is connected iff it has a dart and every property of the darts that is invariant under the
+rotation and the edge involution holds for all darts as soon as it holds for one. -/
+theorem isConnected_iff_forall_invariant :
+    M.IsConnected ↔ Nonempty D ∧ ∀ p : D → Prop, (∀ d, p (M.σ d) ↔ p d) →
+      (∀ d, p (M.α d) ↔ p d) → ∀ d d', p d → p d' := by
+  rw [isConnected_iff, ← closure_pair_eq_cartographicGroup,
+    MulAction.isPretransitive_closure_iff_forall_invariant]
+  simp
 
 /-- A map is connected exactly when it has one connected component. -/
 theorem isConnected_iff_card_connectedComponent_eq_one :
@@ -160,6 +209,14 @@ theorem card_monodromyOrbits_toPermutationTriple :
   rw [M.monodromyGroup_toPermutationTriple e, ← MulEquiv.toMonoidHom_eq_coe]
   exact e.card_orbitRelQuotient_map_permCongrHom M.cartographicGroup
 
+/-- The cycle counts of the triple of a map are its numbers of vertices, edges and faces. -/
+@[simp]
+theorem cycleCounts_toPermutationTriple :
+    (M.toPermutationTriple e).cycleCounts = (M.vertexCount, M.edgeCount, M.faceCount) := by
+  ext <;> simp only [PermutationTriple.cycleCounts_σ0, PermutationTriple.cycleCounts_σ1,
+    PermutationTriple.cycleCounts_σinf, orbitCount_toPermutationTriple_σ0,
+    orbitCount_toPermutationTriple_σ1, orbitCount_toPermutationTriple_σinf]
+
 /-- For every numbering, the Euler characteristic of the triple of a map is `V − E + F`. -/
 private theorem eulerChar_toPermutationTriple_eq :
     (M.toPermutationTriple e).eulerChar =
@@ -192,6 +249,16 @@ plus the number of faces. -/
 theorem eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount :
     M.eulerChar = (M.vertexCount : ℤ) - M.edgeCount + M.faceCount :=
   M.eulerChar_toPermutationTriple_eq _
+
+/-- On a finite map of Euler characteristic two with triangular faces away from the face of
+`r`, the edge count plus the degree of the face of `r` plus three equals three times the
+vertex count. -/
+theorem edgeCount_add_faceDegree_add_three {r : D} (hχ : M.eulerChar = 2)
+    (h : ∀ d, M.faceOf d ≠ M.faceOf r → M.faceDegree d = 3) :
+    M.edgeCount + M.faceDegree r + 3 = 3 * M.vertexCount := by
+  have hF := faceDegree_add_mul_faceCount h
+  rw [M.eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at hχ
+  omega
 
 /-- For every numbering of the darts, the triple of a map has the Euler characteristic of the map.
 -/
@@ -233,6 +300,15 @@ variable {M}
 /-- **Euler's inequality.** A connected map has Euler characteristic at most `2`. -/
 theorem IsConnected.eulerChar_le_two (hM : M.IsConnected) : M.eulerChar ≤ 2 :=
   ((M.isConnected_toPermutationTriple_iff _).2 hM).eulerChar_le_two
+
+/-- A connected map on finitely many darts has at most one vertex more than edges. -/
+theorem IsConnected.vertexCount_le_edgeCount_add_one (hM : M.IsConnected) :
+    M.vertexCount ≤ M.edgeCount + 1 := by
+  have hχ := hM.eulerChar_le_two
+  have := hM.nonempty
+  have hF := M.faceCount_pos
+  rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at hχ
+  omega
 
 /-- The genus of a connected map is the integer `(2 − χ) / 2`. -/
 theorem IsConnected.natCast_genus (hM : M.IsConnected) :
@@ -284,76 +360,36 @@ theorem IsPlanar.vertexCount_sub_edgeCount_add_faceCount (hM : M.IsPlanar) :
     (M.vertexCount : ℤ) - M.edgeCount + M.faceCount = 2 := by
   rw [← eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount, hM.eulerChar_eq_two]
 
+variable (M)
+
+/-- The total genus of a finite map with `c` components and Euler characteristic `χ`
+is `c - χ / 2`. -/
+noncomputable def totalGenus : ℕ :=
+  ((Nat.card M.ConnectedComponent : ℤ) - M.eulerChar / 2).toNat
+
+/-- Total genus in terms of the component count and Euler characteristic. -/
+theorem totalGenus_def :
+    M.totalGenus = ((Nat.card M.ConnectedComponent : ℤ) - M.eulerChar / 2).toNat := by
+  unfold totalGenus
+  rfl
+
+/-- Euler's formula for a possibly disconnected map. -/
+theorem two_mul_totalGenus :
+    2 * (M.totalGenus : ℤ) = 2 * Nat.card M.ConnectedComponent - M.eulerChar := by
+  obtain ⟨k, hk⟩ := M.even_eulerChar
+  have := M.eulerChar_le_two_mul_card_connectedComponent
+  rw [totalGenus_def]
+  omega
+
+/-- On a connected map the total genus agrees with the genus. -/
+theorem IsConnected.totalGenus_eq_genus {M : CombinatorialMap D} (hM : M.IsConnected) :
+    M.totalGenus = M.genus := by
+  have h := M.two_mul_totalGenus
+  rw [M.isConnected_iff_card_connectedComponent_eq_one.mp hM] at h
+  have := hM.two_sub_two_mul_genus
+  omega
+
 end Finite
-
-/-! ### Worked examples
-
-Maps on `Fin n` are read through the identity numbering, whose triple is computed by kernel
-evaluation: the single edge and the loop on two darts, two loops side by side (the figure eight),
-the map on the torus with one vertex and one face, and a single edge beside that torus map, which
-has Euler characteristic `2` without being planar. -/
-
-section Examples
-
-/-- Planarity of a map on `Fin n`, read off its triple through the identity numbering. -/
-private theorem isPlanar_iff_ofTwo {n : ℕ} (M : CombinatorialMap (Fin n)) :
-    M.IsPlanar ↔ (PermutationTriple.ofTwo M.σ M.α).IsConnected ∧
-      (PermutationTriple.ofTwo M.σ M.α).computedEulerChar = 2 := by
-  rw [isPlanar_iff, ← isConnected_toPermutationTriple_iff M (Equiv.refl _),
-    ← eulerChar_toPermutationTriple M (Equiv.refl _), toPermutationTriple_refl,
-    PermutationTriple.computedEulerChar_eq]
-
-/-- The map on two darts with rotation `σ` and the swap as edge involution. -/
-private def ofFinTwo (σ : Perm (Fin 2)) : CombinatorialMap (Fin 2) where
-  σ := σ
-  α := swap 0 1
-  α_involutive := by unfold Involutive; decide
-  α_free := by decide
-
--- The single edge (`σ = 1`) and the loop (`σ = α`) are planar.
-example : (ofFinTwo 1).IsPlanar := by
-  rw [isPlanar_iff_ofTwo]
-  decide +kernel
-
-example : (ofFinTwo (swap 0 1)).IsPlanar := by
-  rw [isPlanar_iff_ofTwo]
-  decide +kernel
-
-/-- The map on four darts with rotation `σ` and edge involution `(0 1)(2 3)`. -/
-private def ofFinFour (σ : Perm (Fin 4)) : CombinatorialMap (Fin 4) where
-  σ := σ
-  α := swap 0 1 * swap 2 3
-  α_involutive := by unfold Involutive; decide
-  α_free := by decide
-
--- The figure eight, with rotation `(0 1 2 3)`: one vertex, two edges, three faces.
-example : (ofFinFour (finRotate 4)).IsPlanar := by
-  rw [isPlanar_iff_ofTwo]
-  decide +kernel
-
--- With rotation `(0 2 1 3)` there is a single face: the map is connected of genus `1`.
-example : (ofFinFour (swap 0 2 * swap 2 1 * swap 1 3)).IsConnected ∧
-    (ofFinFour (swap 0 2 * swap 2 1 * swap 1 3)).genus = 1 := by
-  rw [← isConnected_toPermutationTriple_iff _ (Equiv.refl _),
-    ← genus_toPermutationTriple _ (Equiv.refl _), toPermutationTriple_refl,
-    ← PermutationTriple.computedGenus_eq]
-  decide +kernel
-
-/-- A single edge on the darts `0`, `1` beside the torus map with rotation `(2 4 3 5)` on the darts
-`2`, `3`, `4`, `5`. -/
-private def edgeAndTorus : CombinatorialMap (Fin 6) where
-  σ := swap 2 4 * swap 4 3 * swap 3 5
-  α := swap 0 1 * swap 2 3 * swap 4 5
-  α_involutive := by unfold Involutive; decide
-  α_free := by decide
-
--- The single edge beside the torus map has `χ = 2 + 0` but is not planar.
-example : edgeAndTorus.eulerChar = 2 ∧ ¬ edgeAndTorus.IsPlanar := by
-  rw [isPlanar_iff_ofTwo, ← eulerChar_toPermutationTriple _ (Equiv.refl _),
-    toPermutationTriple_refl, ← PermutationTriple.computedEulerChar_eq]
-  decide +kernel
-
-end Examples
 
 end CombinatorialMap
 

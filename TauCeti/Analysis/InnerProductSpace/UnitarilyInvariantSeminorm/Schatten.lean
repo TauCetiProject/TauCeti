@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frob
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Gauge
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
@@ -33,6 +34,7 @@ rectangular factors `C`. Its endpoints are the nuclear seminorm (`p = 1`), the F
 * `TauCeti.UnitarilyInvariantSeminorm.schatten`: the Schatten `p`-seminorm.
 * `TauCeti.UnitarilyInvariantSeminorm.schatten_apply_of_ne_top`: `‖A‖_p = (∑ᵢ σᵢ(A)ᵖ)^(1/p)` for
   finite `p`.
+* `TauCeti.UnitarilyInvariantSeminorm.schatten_apply_rpow`: `‖A‖_p ^ p = ∑ᵢ σᵢ(A)ᵖ` for finite `p`.
 * `TauCeti.UnitarilyInvariantSeminorm.schatten_apply_eq_zero_iff`: `‖A‖_p = 0 ↔ A = 0`.
 * `TauCeti.UnitarilyInvariantSeminorm.opNorm_apply_le_schatten_apply`: `‖A‖ ≤ ‖A‖_p`.
 * `TauCeti.UnitarilyInvariantSeminorm.schatten_apply_adjoint`: `‖A†‖_p = ‖A‖_p`.
@@ -43,6 +45,9 @@ rectangular factors `C`. Its endpoints are the nuclear seminorm (`p = 1`), the F
   nuclear, Frobenius and operator-norm endpoints.
 * `TauCeti.UnitarilyInvariantSeminorm.schatten_eq_opNorm_of_finrank_eq_one`: on a
   one-dimensional domain every Schatten seminorm is the operator norm.
+* `Matrix.norm_apply_le_schatten`: the entries of a matrix are bounded by its Schatten seminorms.
+* `Matrix.schatten_hadamard_le`: Hadamard multiplication `A ↦ M ⊙ A` is bounded for the
+  Schatten seminorms.
 * `LinearMap.norm_toContinuousLinearMap_le_frobenius`,
   `LinearMap.frobenius_le_sqrt_finrank_mul_norm_toContinuousLinearMap`:
   `‖A‖ ≤ ‖A‖_F ≤ √(dim E) ‖A‖`, with `LinearMap.norm_toContinuousLinearMap_lt_frobenius`:
@@ -92,6 +97,16 @@ theorem schatten_apply_of_ne_top (hp : p ≠ ∞) (A : E →ₗ[𝕜] F) :
   congr 1
   simp only [Real.norm_of_nonneg (A.singularValues_nonneg _)]
   exact A.sum_fin_singularValues (· ^ p.toReal) (by simp [hp0.ne'])
+
+variable {p} in
+/-- For finite `p`, `‖A‖_p ^ p` is the sum of the `p`-th powers of the singular values. -/
+theorem schatten_apply_rpow
+    (hp : p ≠ ∞) (A : E →ₗ[𝕜] F) {n : ℕ} (hn : finrank 𝕜 E = n) :
+    schatten 𝕜 E F p A ^ p.toReal = ∑ i : Fin n, A.singularValues i ^ p.toReal := by
+  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' hp
+  subst hn
+  rw [schatten_apply, PiLp.norm_rpow_eq_sum hp0]
+  simp only [Real.norm_of_nonneg (A.singularValues_nonneg _)]
 
 /-- The Schatten seminorms dominate the operator norm: `‖A‖ ≤ ‖A‖_p`. -/
 theorem opNorm_apply_le_schatten_apply (A : E →ₗ[𝕜] F) :
@@ -265,5 +280,40 @@ theorem schatten_comp_comp_le {G H : Type*} [NormedAddCommGroup G] [InnerProduct
     _ ≤ d * (c * schatten 𝕜 E F p A) :=
         mul_le_mul_of_nonneg_left (schatten_comp_le_left p C A hC) hd
     _ = c * d * schatten 𝕜 E F p A := by ring
+
+section Matrix
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+
+/-- The entries of a matrix are bounded by its Schatten seminorms. -/
+theorem _root_.Matrix.norm_apply_le_schatten (A : Matrix ι κ 𝕜) (i : ι) (j : κ) :
+    ‖A i j‖ ≤ schatten 𝕜 _ _ p (Matrix.toEuclideanLin A) := by
+  refine le_trans ?_ (opNorm_apply_le_schatten_apply p _)
+  rw [Matrix.opNorm_toEuclideanLin]
+  exact A.norm_apply_le_l2_opNorm i j
+
+open Matrix in
+/-- **Hadamard multiplication is bounded for the Schatten seminorms**: multiplication
+`A ↦ M ⊙ A` by a fixed matrix `M` has norm at most `∑ᵢⱼ ‖M i j‖ ‖E i j‖_p`, where `E i j` are
+the matrix units. -/
+theorem _root_.Matrix.schatten_hadamard_le [DecidableEq ι] (M A : Matrix ι κ 𝕜) :
+    schatten 𝕜 _ _ p (toEuclideanLin (M ⊙ A)) ≤
+      (∑ i, ∑ j, ‖M i j‖ * schatten 𝕜 _ _ p (toEuclideanLin (single i j (1 : 𝕜)))) *
+        schatten 𝕜 _ _ p (toEuclideanLin A) := by
+  have hsum : toEuclideanLin (M ⊙ A) =
+      ∑ i, ∑ j, (M i j * A i j) • toEuclideanLin (single i j (1 : 𝕜)) := by
+    conv_lhs => rw [matrix_eq_sum_single (M ⊙ A)]
+    simp only [map_sum, ← map_smul, smul_single, smul_eq_mul, mul_one, hadamard_apply]
+  rw [hsum, Finset.sum_mul]
+  refine (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _).trans
+    (Finset.sum_le_sum fun i _ ↦ ?_)
+  rw [Finset.sum_mul]
+  refine (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _).trans
+    (Finset.sum_le_sum fun j _ ↦ ?_)
+  rw [map_smul_eq_mul, norm_mul, mul_right_comm]
+  gcongr
+  exact A.norm_apply_le_schatten p i j
+
+end Matrix
 
 end TauCeti.UnitarilyInvariantSeminorm

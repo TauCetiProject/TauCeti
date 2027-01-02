@@ -53,8 +53,8 @@ for a `C¹` function, and needs no integrability of the function itself.
 * `MeasureTheory.Measure.coeFn_translateLp_ae_eq`: translates of almost everywhere equal
   functions are almost everywhere equal, also between different exponents.
 * `MeasureTheory.MemLp.restrict_Ici_indicator_comp_sub`: the translate
-  `u ↦ f(u - t₀) 1_{u ≥ t₀}`, for `t₀ ≥ 0`, of a function in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on
-  `[0, ∞)`.
+  `u ↦ f(u - t₀) 1_{u ≥ t₀}`, for any real `t₀`, of a function in `Lᵖ` on `[0, ∞)` is again in
+  `Lᵖ` on `[0, ∞)`.
 * `ContinuousLinearMap.compLpL_translateLp`: translation commutes with postcomposition by a
   continuous linear map.
 * `MeasureTheory.Measure.translateLp_zero`, `MeasureTheory.Measure.translateLp_symm`,
@@ -95,6 +95,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   `x`.
 * `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
   invariance of the `Lᵖ` seminorm.
+* `MeasureTheory.eLpNorm_comp_add_right_restrict_preimage`: translation invariance of the `Lᵖ`
+  seminorm on a set.
 * `MeasureTheory.Measure.eLpNorm_translateLp`: translation of an `Lᵖ` class preserves its
   `Lᵠ` seminorm for every exponent `q`.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
@@ -370,22 +372,16 @@ theorem _root_.Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo {Omega V : 
 
 end
 
-/-- If `f` is in `Lᵖ` on `[0, ∞)` and `t₀ ≥ 0`, then so is its translate
-`u ↦ f(u - t₀) 1_{u ≥ t₀}`. -/
-theorem restrict_Ici_indicator_comp_sub {F : Type*} [NormedAddCommGroup F] {p : ℝ≥0∞}
-    {f : ℝ → F} (hf : MemLp f p (volume.restrict (Ici 0))) {t₀ : ℝ} (ht₀ : 0 ≤ t₀) :
+/-- If `f` is in `Lᵖ` on `[0, ∞)`, then so is its translate `u ↦ f(u - t₀) 1_{u ≥ t₀}`, for any
+real `t₀`. -/
+theorem restrict_Ici_indicator_comp_sub {F : Type*} [TopologicalSpace F]
+    [ESeminormedAddMonoid F] {p : ℝ≥0∞} {f : ℝ → F}
+    (hf : MemLp f p (volume.restrict (Ici 0))) (t₀ : ℝ) :
     MemLp ((Ici t₀).indicator fun u ↦ f (u - t₀)) p (volume.restrict (Ici 0)) := by
-  have hmp : MeasurePreserving (fun u : ℝ ↦ u - t₀) (volume.restrict (Ici t₀))
-      (volume.restrict (Ici 0)) := by
-    have h := (measurePreserving_sub_right (volume : Measure ℝ) t₀).restrict_preimage
-      (measurableSet_Ici (a := (0 : ℝ)))
-    have hpre : (fun u : ℝ ↦ u - t₀) ⁻¹' Ici 0 = Ici t₀ := by
-      ext u
-      simp
-    rwa [hpre] at h
   rw [memLp_indicator_iff_restrict measurableSet_Ici.nullMeasurableSet,
-    Measure.restrict_restrict measurableSet_Ici, Ici_inter_Ici, max_eq_left ht₀]
-  exact hf.comp_measurePreserving hmp
+    Measure.restrict_restrict measurableSet_Ici]
+  simp only [sub_eq_add_neg]
+  exact hf.comp_add_right_restrict_of_mapsTo fun u hu ↦ by simpa using hu.1
 
 variable {E F : Type*} [AddZeroClass E] [MeasurableSpace E] {mu : Measure E}
   [mu.IsAddRightInvariant] {p : ℝ≥0∞}
@@ -554,6 +550,18 @@ theorem eLpNorm_comp_add_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [
     eLpNorm (fun x ↦ f (x + h)) p mu = eLpNorm f p mu := by
   have hmap := (measurableEmbedding_addRight h).eLpNorm_map_measure (g := f) (p := p) (μ := mu)
   rw [(measurePreserving_add_right mu h).map_eq] at hmap
+  exact hmap.symm
+
+/-- For a right-invariant measure, translation preserves the `Lᵖ` seminorm on a set: the seminorm
+of `f (· + h)` on the preimage of `t` is that of `f` on `t`. -/
+theorem eLpNorm_comp_add_right_restrict_preimage {E ε : Type*} [AddGroup E] [MeasurableSpace E]
+    [MeasurableAdd E] {mu : Measure E} [mu.IsAddRightInvariant] [TopologicalSpace ε]
+    [ContinuousENorm ε] {p : ℝ≥0∞} (f : E → ε) (h : E) (t : Set E) :
+    eLpNorm (fun x ↦ f (x + h)) p (mu.restrict ((· + h) ⁻¹' t)) = eLpNorm f p (mu.restrict t) := by
+  have hmap := (measurableEmbedding_addRight h).eLpNorm_map_measure (g := f) (p := p)
+    (μ := mu.restrict ((· + h) ⁻¹' t))
+  rw [((measurePreserving_add_right mu h).restrict_preimage_emb
+    (measurableEmbedding_addRight h) t).map_eq] at hmap
   exact hmap.symm
 
 /-- The `Lᵖ` seminorm is invariant under translation for a right-invariant measure:
@@ -772,6 +780,34 @@ theorem eLpNorm_sum_comp_add_le {G F : Type*} [AddGroup G] [MeasurableSpace G] [
         rw [← sum_mul]
         gcongr
     _ = _ := (ENNReal.mul_rpow_of_nonneg _ _ hρ.le).symm
+
+open Finset in
+/-- For a right-translation-invariant measure, the sum over `i : Fin r → Fin m` satisfies
+`‖∑ᵢ g(· + (∑ⱼ iⱼ) • h)‖_p ≤ (r (m - 1) + 1)^e m^r ‖g‖_p`,
+where `e = (p⁻¹ - 1).toReal` equals `(1/p - 1)₊` for `p > 0`. The `m ^ r` terms use at most
+`r * (m - 1) + 1` distinct shifts. This also applies to differences extended by zero. -/
+theorem eLpNorm_sum_comp_add_sum_nsmul_le {F : Type*} [NormedAddCommGroup F] {p : ℝ≥0∞}
+    {G : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd G]
+    {μ : Measure G} [μ.IsAddRightInvariant] (g : G → F) (h : G) (m r : ℕ) :
+    eLpNorm (∑ i : Fin r → Fin m, fun x ↦ g (x + (∑ j, (i j : ℕ)) • h)) p μ ≤
+      ((r * (m - 1) + 1 : ℕ) : ℝ≥0∞) ^ (p⁻¹ - 1).toReal * m ^ r * eLpNorm g p μ := by
+  classical
+  -- The shifts are the multiples `k • h` with `k ≤ r (m - 1)`.
+  have hcard : #((univ : Finset (Fin r → Fin m)).image
+      fun i ↦ (∑ j, (i j : ℕ)) • h) ≤ r * (m - 1) + 1 := by
+    have hsub : (univ : Finset (Fin r → Fin m)).image (fun i ↦ (∑ j, (i j : ℕ)) • h) ⊆
+        (Finset.range (r * (m - 1) + 1)).image fun k ↦ k • h := by
+      intro w hw
+      obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hw
+      refine Finset.mem_image_of_mem (· • h) (Finset.mem_range.2 (Nat.lt_succ_of_le ?_))
+      calc ∑ j, (i j : ℕ) ≤ ∑ _j : Fin r, (m - 1) :=
+            sum_le_sum fun j _ ↦ Nat.le_sub_one_of_lt (i j).isLt
+        _ = r * (m - 1) := by simp
+    exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans (Finset.card_range _).le)
+  refine (eLpNorm_sum_comp_add_le _ _ _).trans ?_
+  rw [card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, Nat.cast_pow]
+  -- the number of distinct shifts is compared by `hcard`, which `gcongr` uses as an assumption
+  gcongr
 
 end TauCeti
 

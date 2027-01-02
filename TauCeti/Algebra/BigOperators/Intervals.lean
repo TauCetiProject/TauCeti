@@ -16,6 +16,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Order.SuccPred.Int
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -42,8 +43,11 @@ form of Gauss's sum; more generally, the signed partial sums of a sequence index
 discrete primitive vanishing at `0`. Likewise, the signed sums of `k - j`, `j ^ 2`, and
 `j (k - j)` between `0` and `k` equal `k (k + 1) / 2`, `k (k - 1) (2 k - 1) / 6`, and
 `(k ^ 3 - k) / 6`. Grouping `i < n` into blocks of length `H`, the quotients `i / H` sum to
-`H (q choose 2) + ρ q` for `n = H q + ρ` with `ρ < H`.
+`H (q choose 2) + ρ q` for `n = H q + ρ` with `ρ < H`, so that `n (n - H) ≤ 2 H ∑_{i < n} i / H`
+for `0 < H`.
 A sum over `Icc 0 N` of a sequence vanishing at `0` is its sum over `Icc 1 N`.
+A property of the tail sums `∑_{j ≤ i < L} fᵢ` follows by descending induction on `j`
+(`Finset.sum_Ico_decreasingInduction`).
 For a sequence `N` symmetric on `0, …, R` and `k ≤ R + 1`,
 `Finset.sum_range_center_eq_sum_Icc_of_symmetric` identifies the sum of the `k` consecutive terms
 starting at `(R + 1 - k) / 2` with `∑ j ∈ Icc 1 k, N ((R + 1 - j) / 2)`.
@@ -73,7 +77,11 @@ monoid.
 
 * `Finset.sum_Ioc_two_pow_mul_eq_sum_range`: the dyadic decomposition of a sum over
   `U < m ≤ 2 ^ J U`.
-* `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements.
+* `Finset.prod_Ioo_eq_prod_Ioc_of_forall_eq_one`, `Finset.sum_Ioo_eq_sum_Ioc_of_forall_eq_zero`: for
+  `m < n`, the product (sum) over `(p, n)` is the one over `(p, m]` if the factors (terms) at
+  `m < i < n` are trivial.
+* `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements, as does its
+  shift `[2^k - 1, 2^{k+1} - 1)` (`Nat.card_Ico_two_pow_sub_one`).
 * `Finset.prod_Ioc_eq_prod_range`, `Finset.sum_Ioc_eq_sum_range`: a product or sum over a natural
   interval `(m, n]` as one over `range (n - m)` shifted by `m + 1`.
 
@@ -107,7 +115,10 @@ monoid.
   `Finset.sum_range_natCast_sq_mul_six`: Gauss's sum in a ring and the sum of squares below `n`.
 * `Finset.sum_range_natCast_add_one_sq_mul_six`: the sum of the squares of `1, …, n` in a
   semiring.
+* `Nat.sum_Icc_two_two_mul_sub_two`: `∑ k ∈ Icc 2 m, (2 * k - 2) = m * (m - 1)`.
 * `Finset.sum_range_div`: `∑ i < n, i / H = H (q choose 2) + ρ q` with `q = n / H`, `ρ = n % H`.
+* `Finset.mul_sub_le_two_mul_mul_sum_range_div`: `L (L - h) ≤ 2 h ∑ i ∈ range L, i / h` for
+  `0 < h`.
 * `Finset.sum_range_sub_mul_two`: twice the sum of `r + 1 - j` over `j < e` is `e (2 r + 3 - e)`.
 * `Finset.sum_range_sub_id`: the sum of `n - j` over `j < n` is `n (n + 1) / 2`.
 * `Finset.sum_Icc_neg_one_pow_add_one`: `∑ k ∈ Icc 1 n, (-1) ^ (k + 1)` is `0` for even `n` and
@@ -124,6 +135,8 @@ monoid.
   `Finset.six_mul_sum_Ico_zero_sq_sub_sum_Ico_zero_sq`,
   `Finset.six_mul_sum_Ico_zero_mul_sub_sub_sum_Ico_zero_mul_sub`: signed cardinality and signed
   sums of `k - j`, `j ^ 2`, and `j (k - j)` between `0` and `k : ℤ`, with denominators cleared.
+* `Finset.prod_range_pow_eq_mul_prod_inv`, `Finset.sum_range_pow_eq_add_sum_inv`: pair powers
+  with their inverses in a product or sum over an odd cycle.
 * `Finset.prod_Icc_one_eq_prod_range`, `Finset.sum_Icc_one_eq_sum_range`: a product or sum over
   `Icc 1 k` as one over `range k` of the shifted factors.
 * `Finset.sum_Icc_zero_eq_sum_Icc_one`: a sum over `Icc 0 N` of a sequence vanishing at `0` is
@@ -146,6 +159,8 @@ monoid.
 * `Finset.sum_Ioc_sub_sub_one`: the backward differences `x j - x (j - 1)` of `x : ℤ → G` over
   `a < j ≤ b` telescope to `x b - x a`, the integer-indexed counterpart of Mathlib's
   `Finset.sum_Ico_sub`.
+* `Finset.sum_Ico_zsmul_sub_add_one`: summation by parts against the identity of `ℤ`,
+  `∑_{a ≤ i < b} i • (f i - f (i + 1)) = a • f a + ∑_{a < i ≤ b} f i - b • f b`.
 * `Finset.sum_Ioc_ite_forall_Ico_eq_sub`: summing the increments `x j - x (j - 1)` over `(k, n]`
   for as long as a predicate has held since `k` telescopes to `x m - x k`, where `m` is the first
   index at which it fails, or `n`.
@@ -160,6 +175,8 @@ monoid.
   product over `k < N` of the pairs `f (-k) * f (k + 1)`.
 * `Finset.prod_Icc_neg_natCast_eq_mul_prod_Icc_one_sub`: the product over `Icc (-(N : ℤ)) N` is
   `f (-N)` times the product over `Icc (1 - (N : ℤ)) N`.
+* `Finset.sum_Ioo_sub_add_sum_Ioo`: reflecting the upper tail `(i, n)` of `(0, n)` complements the
+  reflected upper tail `(n - 1 - i, n)`.
 -/
 
 public section
@@ -180,6 +197,27 @@ theorem prod_Icc_one_eq_prod_range {M : Type*} [CommMonoid M] (g : ℕ → M) (k
     ∏ j ∈ Icc 1 k, g j = ∏ j ∈ range k, g (j + 1) := by
   simpa only [← Icc_add_one_left_eq_Ioc, zero_add, Nat.sub_zero, Nat.add_comm 1] using
     prod_Ioc_eq_prod_range 0 k g
+
+/-- Multiply over an odd cycle of powers by pairing opposite exponents. -/
+@[to_additive (dont_translate := G) sum_range_pow_eq_add_sum_inv
+  /-- Sum over an odd cycle of powers by pairing opposite exponents. -/]
+theorem prod_range_pow_eq_mul_prod_inv {G M : Type*} [DivisionMonoid G] [CommMonoid M]
+    {ζ : G} {m : ℕ} (hζ : ζ ^ (2 * m + 1) = 1) (f : G → M) :
+    ∏ j ∈ range (2 * m + 1), f (ζ ^ j) =
+      f 1 * ∏ k ∈ Icc 1 m, f (ζ ^ k) * f (ζ ^ k)⁻¹ := by
+  calc
+    _ = f 1 * ∏ i ∈ range (m + m), f (ζ ^ (i + 1)) := by
+      rw [prod_range_succ', pow_zero, mul_comm, two_mul]
+    _ = f 1 * ∏ i ∈ range m, f (ζ ^ (i + 1)) * f (ζ ^ (m + m - i)) := by
+      rw [prod_range_add, prod_mul_distrib,
+        prod_range_add_sub_eq (fun j ↦ f (ζ ^ j))]
+    _ = _ := by
+      rw [prod_Icc_one_eq_prod_range]
+      refine congrArg (f 1 * ·) (prod_congr rfl fun i hi ↦ ?_)
+      have hinv : (ζ ^ (i + 1))⁻¹ = ζ ^ (m + m - i) := by
+        apply inv_eq_of_mul_eq_one_right
+        rw [← pow_add, show i + 1 + (m + m - i) = 2 * m + 1 by simp at hi; omega, hζ]
+      rw [hinv]
 
 /-- For a sequence symmetric on `0, …, R`, the sum of its central `k` terms equals
 the sum obtained by reading from the middle outwards, using the lower index of each
@@ -313,6 +351,23 @@ theorem sum_Ico_eq_sum_Ico_add {M : Type*} [AddCommMonoid M] {f β γ : ℕ → 
     rw [sum_Ico_add' γ, sum_Ico_succ_top (by omega : m + 1 ≤ n)]
   simp only [hf, sum_congr rfl hmid, sum_add_distrib, hβ, hγ, hfirst, hlast]
   abel
+
+/-- **Descending induction on tail sums.** A property `P j rⱼ` of the tail sums
+`rⱼ = ∑_{j ≤ i < L} fᵢ` holds for every `j` if it holds from `L` on, where `rⱼ = 0`, and passes
+from `j + 1` to `j` below `L`, where `rⱼ = fⱼ + rⱼ₊₁`. -/
+theorem sum_Ico_decreasingInduction {M : Type*} [AddCommMonoid M] {f : ℕ → M} {L : ℕ}
+    {P : ℕ → M → Prop} (hzero : ∀ j, L ≤ j → P j 0)
+    (hstep : ∀ j < L, ∀ r, P (j + 1) r → P j (f j + r)) (j : ℕ) :
+    P j (∑ i ∈ Ico j L, f i) := by
+  rcases le_or_gt L j with hj | hj
+  · rw [Ico_eq_empty_of_le hj, sum_empty]
+    exact hzero j hj
+  · refine Nat.decreasingInduction (motive := fun j _ ↦ P j (∑ i ∈ Ico j L, f i))
+      (fun k hk ih ↦ ?_) ?_ hj.le
+    · rw [sum_eq_sum_Ico_succ_bot hk]
+      exact hstep k hk _ ih
+    · rw [Ico_self, sum_empty]
+      exact hzero L le_rfl
 
 /-- A constant summed over the `n - 2` indices `1 ≤ k < n - 1` is `(n - 2)` times it. -/
 theorem sum_Ico_one_sub_one_const {R : Type*} [NonAssocRing R] {n : ℕ} (hn : 2 ≤ n) (c : R) :
@@ -486,6 +541,28 @@ theorem sum_range_div (n H : ℕ) :
   · simp
   conv_lhs => rw [← Nat.div_add_mod n H]
   exact sum_range_mul_add_div (Nat.mod_lt n hH).le _
+
+/-- **The filling sum is at least quadratic.** For `0 < h`,
+`L (L - h) ≤ 2 h ∑ i ∈ range L, i / h`; for `h = 1` this is `L (L - 1) ≤ 2 ∑ i ∈ range L, i`. -/
+theorem mul_sub_le_two_mul_mul_sum_range_div {h : ℕ} (hh : 0 < h) (L : ℕ) :
+    L * (L - h) ≤ 2 * h * ∑ i ∈ range L, i / h := by
+  rcases le_or_gt L h with hL | hL
+  · simp [Nat.sub_eq_zero_of_le hL]
+  -- Write `L = h (q + 1) + ρ` with `ρ < h`; the sum is `h (q + 1 choose 2) + ρ (q + 1)` and
+  -- `L - h = h q + ρ`, so the difference of the two sides is `ρ (h - ρ) ≥ 0`.
+  rw [sum_range_div]
+  obtain ⟨q, hq⟩ : ∃ q, L / h = q + 1 :=
+    Nat.exists_eq_add_one.2 ((Nat.le_div_iff_mul_le hh).2 (by omega))
+  have hL' := Nat.div_add_mod L h
+  have hρ : L % h < h := Nat.mod_lt L hh
+  generalize L % h = ρ at hL' hρ ⊢
+  rw [hq, mul_add_one] at hL'
+  subst hL'
+  have hc : (q + 1).choose 2 * 2 = (q + 1) * q := by
+    rw [Nat.choose_two_right, Nat.div_two_mul_two_of_even (Nat.even_mul_pred_self _),
+      Nat.add_sub_cancel]
+  rw [hq, show h * q + h + ρ - h = h * q + ρ by omega]
+  linarith [Nat.mul_le_mul_right ρ hρ.le, congrArg (· * (h * h)) hc]
 
 /-- The sum of the squares of the natural numbers below `n`, cast into a ring, is
 `n (n - 1) (2 n - 1)` after multiplying by `6`. -/
@@ -724,17 +801,6 @@ theorem sum_Ioc_ite_le_eq_sub {R : Type*} [AddCommGroupWithOne R] {a b c : ℤ}
   rw [Finset.sum_boole, Finset.Ioc_filter_le_of_le_right hb, ← Int.cast_natCast,
     Int.card_Ioc, Int.toNat_of_nonneg (sub_nonneg.2 ha), Int.cast_sub]
 
-/-- For `a ≤ b ≤ c` in a locally finite linear order, the product over `Ioc a b` times the product
-over `Ioc b c` is the product over `Ioc a c`. This is `Finset.prod_Ioc_consecutive` with any such
-order, for instance `ℤ`, in place of `ℕ`. -/
-@[to_additive /-- For `a ≤ b ≤ c` in a locally finite linear order, the sum over `Ioc a b` plus the
-sum over `Ioc b c` is the sum over `Ioc a c`. This is `Finset.sum_Ioc_consecutive` with any such
-order, for instance `ℤ`, in place of `ℕ`. -/]
-theorem prod_Ioc_consecutive' {ι M : Type*} [LinearOrder ι] [LocallyFiniteOrder ι] [CommMonoid M]
-    (f : ι → M) {a b c : ι} (hab : a ≤ b) (hbc : b ≤ c) :
-    (∏ i ∈ Ioc a b, f i) * ∏ i ∈ Ioc b c, f i = ∏ i ∈ Ioc a c, f i := by
-  rw [← Ioc_union_Ioc_eq_Ioc hab hbc, prod_union (Ioc_disjoint_Ioc_of_le le_rfl)]
-
 /-- Splitting off the bottom factor of a product over `Icc a (b + 1)` in `ℕ` and shifting the
 rest: `∏_{a ≤ k ≤ b + 1} f k = f a * ∏_{a ≤ k ≤ b} f (k + 1)`. -/
 @[to_additive /-- Splitting off the bottom term of a sum over `Icc a (b + 1)` in `ℕ` and shifting
@@ -753,6 +819,17 @@ theorem prod_Ioc_mul_prod_Ioc {α M : Type*} [LinearOrder α] [LocallyFiniteOrde
     (∏ k ∈ Ioc a b, f k) * ∏ k ∈ Ioc b c, f k = ∏ k ∈ Ioc a c, f k := by
   rw [← prod_union (Ioc_disjoint_Ioc_of_le le_rfl), Ioc_union_Ioc_eq_Ioc hab hbc]
 
+/-- If `m < n` and `f i = 1` for `m < i < n`, the product of `f` over `(p, n)` is its product over
+`(p, m]`. -/
+@[to_additive /-- If `m < n` and `f i = 0` for `m < i < n`, the sum of `f` over `(p, n)` is its
+sum over `(p, m]`. -/]
+theorem prod_Ioo_eq_prod_Ioc_of_forall_eq_one {α M : Type*} [LinearOrder α] [LocallyFiniteOrder α]
+    [CommMonoid M] {f : α → M} {m n : α} (hmn : m < n) (hf : ∀ i, m < i → i < n → f i = 1) (p : α) :
+    ∏ i ∈ Ioo p n, f i = ∏ i ∈ Ioc p m, f i := by
+  refine (prod_subset (Ioc_subset_Ioo_right hmn) fun i hi hi' ↦ ?_).symm
+  simp only [mem_Ioo, mem_Ioc, not_and, not_le] at hi hi'
+  exact hf i (hi' hi.1) hi.2
+
 /-- **Telescoping over an integer interval.** For `a ≤ b`, the backward differences
 `x j - x (j - 1)` over `a < j ≤ b` add up to `x b - x a`. -/
 theorem sum_Ioc_sub_sub_one {G : Type*} [AddCommGroup G] (x : ℤ → G) {a b : ℤ} (h : a ≤ b) :
@@ -762,6 +839,18 @@ theorem sum_Ioc_sub_sub_one {G : Type*} [AddCommGroup G] (x : ℤ → G) {a b : 
   | succ b hab ih =>
     rw [← insert_Ioc_right_eq_Ioc_add_one hab, sum_insert (by simp), ih, add_sub_cancel_right,
       sub_add_sub_cancel]
+
+/-- **Summation by parts** against the identity function of `ℤ`: for `a ≤ b`,
+`∑_{a ≤ i < b} i • (f i - f (i + 1)) = a • f a + ∑_{a < i ≤ b} f i - b • f b`. -/
+theorem sum_Ico_zsmul_sub_add_one {G : Type*} [AddCommGroup G] (f : ℤ → G) {a b : ℤ}
+    (h : a ≤ b) :
+    ∑ i ∈ Ico a b, i • (f i - f (i + 1)) = a • f a + ∑ i ∈ Ioc a b, f i - b • f b := by
+  induction b, h using Int.leInduction with
+  | base => simp
+  | succ b hb ih =>
+    rw [← insert_Ico_right_eq_Ico_add_one hb, sum_insert (by simp), ih,
+      ← insert_Ioc_right_eq_Ioc_add_one hb, sum_insert (by simp), smul_sub, add_smul, one_smul]
+    abel
 
 /-- Summing the increments of `x` over `(k, n]` for as long as `P` has held at every index from
 `k` on telescopes to `x m - x k`, where `m` is the first index from `k` on at which `P` fails, or
@@ -850,6 +939,18 @@ theorem prod_Icc_neg_natCast_eq_mul_prod_Icc_one_sub {M : Type*} [CommMonoid M] 
     omega
   rw [h, prod_insert (by simp only [mem_Icc]; omega)]
 
+/-- Reflecting the upper tail `(i, n)` of `(0, n)` complements the reflected upper tail
+`(n - 1 - i, n)`:
+`∑ h ∈ Ioo i n, f (n - h) + ∑ h ∈ Ioo (n - 1 - i) n, f h = ∑ h ∈ Ioo 0 n, f h`. -/
+theorem sum_Ioo_sub_add_sum_Ioo {M : Type*} [AddCommMonoid M] (f : ℕ → M) (i n : ℕ) :
+    ∑ h ∈ Ioo i n, f (n - h) + ∑ h ∈ Ioo (n - 1 - i) n, f h = ∑ h ∈ Ioo 0 n, f h := by
+  rcases lt_or_ge i n with hi | hi
+  · rw [← Ico_add_one_left_eq_Ioo i, sum_Ico_reflect f (i + 1) (Nat.le_succ n),
+      Nat.add_sub_cancel_left, Nat.add_sub_add_right, ← Ico_add_one_left_eq_Ioo (n - 1 - i),
+      show n - 1 - i + 1 = n - i by omega, ← Ico_add_one_left_eq_Ioo 0, zero_add]
+    exact sum_Ico_consecutive f (by omega) (Nat.sub_le n i)
+  · rw [Ioo_eq_empty_of_le hi, sum_empty, zero_add, Nat.sub_eq_zero_of_le (by omega)]
+
 end Finset
 
 namespace Nat
@@ -867,5 +968,22 @@ theorem sum_Icc_one_two_mul_sub_one (z : ℕ) :
 theorem card_Ico_two_pow (k : ℕ) : (Finset.Ico (2 ^ k) (2 ^ (k + 1))).card = 2 ^ k := by
   rw [Nat.card_Ico, pow_succ]
   omega
+
+/-- The shifted dyadic block `[2^k - 1, 2^{k+1} - 1)` has `2^k` elements. -/
+theorem card_Ico_two_pow_sub_one (k : ℕ) :
+    (Finset.Ico (2 ^ k - 1) (2 ^ (k + 1) - 1)).card = 2 ^ k := by
+  rw [Nat.card_Ico, pow_succ]
+  have := Nat.one_le_two_pow (n := k)
+  omega
+
+/-- The even numbers `2 k - 2` over `2 ≤ k ≤ m` sum to `m (m - 1)`. -/
+theorem sum_Icc_two_two_mul_sub_two (m : ℕ) :
+    ∑ k ∈ Finset.Icc 2 m, (2 * k - 2) = m * (m - 1) := by
+  cases m with
+  | zero => rfl
+  | succ n =>
+    rw [← Finset.sum_range_id_mul_two, Finset.sum_range_succ', add_zero, Finset.sum_mul,
+      ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
+    exact Finset.sum_congr (by congr 1) fun i _ ↦ by omega
 
 end Nat

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
@@ -13,6 +14,7 @@ import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Finiteness
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.RingTheory.Flat.Descent
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -37,7 +39,8 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
   `p` together with the quotient map by `kernelHopfIdeal p` is short exact, and every short exact
   sequence is isomorphic to this one (`isShortExact_iff_exists_iso`).
 * The quotient is recovered from the subgroup: the functions on `G` invariant under `N` are
-  exactly the functions pulled back from `Q` (`IsShortExact.coinvariants_eq_range`).
+  exactly the functions pulled back from `Q` (`IsShortExact.coinvariants_eq_range`). The group `G`
+  is faithfully flat over their spectrum `G/N`, and `G × N → G ×_{G/N} G` is an isomorphism.
 * On `A`-points, for every commutative `R`-algebra `A`, the sequence
   `N(A) → G(A) → Q(A)` is exact at `G(A)` (`IsShortExact.ker_mapPointsFunctor_app_eq_range`),
   so the points of `N` map to the identity of `Q(A)`
@@ -48,6 +51,7 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
   (`mapPointsFunctor_app_surjective_of_faithfullyFlat`).
 * The quotient map is an isogeny exactly when the subgroup is finite
   (`IsShortExact.isIsogeny_iff_moduleFinite`).
+* On group schemes, the quotient map is surjective (`IsShortExact.surjective_hopfSpec_map`).
 * When `G` is finite projective over the base and `Q` is of finite type, the quotient map
   `G → Q` is finite locally free (`IsShortExact.moduleProjective`).
 * Short exact sequences are stable under arbitrary base change (`IsShortExact.baseChange`), and
@@ -70,8 +74,13 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
 * `TauCeti.CommHopfAlgCat.isShortExact_iff_exists_iso`: short exact sequences are, up to
   isomorphism, the canonical ones.
 * `TauCeti.CommHopfAlgCat.IsShortExact.coinvariants_eq_range`: `O(Q) = O(G)^N`.
+* `TauCeti.CommHopfAlgCat.IsShortExact.faithfullyFlat_val_coinvariants` and
+  `TauCeti.CommHopfAlgCat.IsShortExact.canonicalMap_injective`: faithful flatness over the invariant
+  functions, and injectivity of the canonical map.
 * `TauCeti.CommHopfAlgCat.IsShortExact.ker_mapPointsFunctor_app_eq_range`: exactness on points.
 * `TauCeti.CommHopfAlgCat.IsShortExact.isIsogeny_iff_moduleFinite`: finite kernels and isogenies.
+* `TauCeti.CommHopfAlgCat.IsShortExact.surjective_hopfSpec_map`: the quotient map is a surjective
+  morphism of schemes.
 * `TauCeti.CommHopfAlgCat.IsShortExact.moduleProjective`: the quotient map of finite projective
   groups is finite locally free.
 * `TauCeti.CommHopfAlgCat.IsShortExact.baseChange`: base change of short exact sequences.
@@ -92,6 +101,7 @@ public section
 open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
 
 open CategoryTheory WithConv
+open scoped TensorProduct
 
 namespace TauCeti.CommHopfAlgCat
 
@@ -156,6 +166,42 @@ theorem coinvariants_eq_range (h : IsShortExact p i) :
   rw [h.kerOfSurjective_eq_kernelHopfIdeal]
   exact coinvariants_kernelHopfIdeal_eq_range p h.faithfullyFlat
 
+/-- In a short exact sequence, `G` is faithfully flat over the spectrum of the functions on `G`
+invariant under the subgroup `N`. -/
+theorem faithfullyFlat_val_coinvariants (h : IsShortExact p i) :
+    (HopfIdeal.kerOfSurjective i.hom h.surjective).coinvariants.val.toRingHom.FaithfullyFlat := by
+  rw [h.coinvariants_eq_range]
+  exact RingHom.faithfullyFlat_algebraMap_iff.mpr <|
+    RingHom.FaithfullyFlat.range (f := p.hom.toAlgHom) h.faithfullyFlat
+
+/-- In a short exact sequence, the canonical map `G × N → G ×_{Spec B} G` of the subgroup `N`, where
+`B` is the algebra of functions on `G` invariant under `N`, is injective on coordinate algebras. It
+is always surjective there (`TauCeti.HopfIdeal.canonicalMap_surjective`). -/
+theorem canonicalMap_injective (h : IsShortExact p i) :
+    Function.Injective (HopfIdeal.kerOfSurjective i.hom h.surjective).canonicalMap := by
+  have hB := h.coinvariants_eq_range
+  rw [h.kerOfSurjective_eq_kernelHopfIdeal] at hB ⊢
+  let := p.hom.toAlgHom.toAlgebra
+  have hmem (q : Q) : p.hom q ∈ (kernelHopfIdeal p).coinvariants := hB ▸ ⟨q, rfl⟩
+  have hsmul (q : Q) (x : G) :
+      q • x = (⟨p.hom q, hmem q⟩ : (kernelHopfIdeal p).coinvariants) • x := by
+    rw [Algebra.smul_def, Subalgebra.smul_def, smul_eq_mul, RingHom.algebraMap_toAlgebra]
+    simp
+  have : TensorProduct.CompatibleSMul (kernelHopfIdeal p).coinvariants Q G G :=
+    ⟨fun q x y ↦ by rw [hsmul, hsmul, TensorProduct.smul_tmul]⟩
+  -- The canonical map of `N` after the projection is the kernel-pair equivalence of `G → Q`.
+  have hcomp (s : G ⊗[Q] G) : (kernelHopfIdeal p).canonicalMap
+      (TensorProduct.mapOfCompatibleSMul (kernelHopfIdeal p).coinvariants Q Q G G s) =
+        kernelPairTensorEquiv p s := by
+    induction s with
+    | tmul x y => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+  refine (injective_iff_map_eq_zero _).mpr fun t ht ↦ ?_
+  obtain ⟨s, rfl⟩ :=
+    TensorProduct.mapOfCompatibleSMul_surjective (kernelHopfIdeal p).coinvariants Q Q G G t
+  rw [hcomp, map_eq_zero_iff _ (kernelPairTensorEquiv p).injective] at ht
+  rw [ht, map_zero]
+
 /-- Exactness on points: for every commutative `R`-algebra `A`, an `A`-point of `G` maps to the
 identity of `Q(A)` exactly when it comes from an `A`-point of `N`. -/
 theorem ker_mapPointsFunctor_app_eq_range (h : IsShortExact p i) (A : CommAlgCat.{w} R) :
@@ -213,6 +259,19 @@ theorem baseChange (h : IsShortExact p i) (T : Type w) [CommRing T] [Algebra R T
     exact Algebra.TensorProduct.lTensor_ker (A := T) i.hom.toAlgHom h.surjective
   exact ⟨hp, hi, hker⟩
 
+section Scheme
+
+variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{u} R} {p : Q ⟶ G} {i : G ⟶ N}
+
+/-- The quotient map `G ⟶ Q` of a short exact sequence is a surjective morphism of schemes. -/
+theorem surjective_hopfSpec_map (h : IsShortExact p i) :
+    AlgebraicGeometry.Surjective
+      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map p.op).hom.hom.left := by
+  rw [hopfSpec_map_hom_hom_left]
+  exact ((AlgebraicGeometry.flat_and_surjective_SpecMap_iff _).mpr h.faithfullyFlat).2
+
+end Scheme
+
 end IsShortExact
 
 /-- Faithfully flat scalar extension preserves and reflects short exact sequences of affine
@@ -229,19 +288,17 @@ theorem isShortExact_baseChangeMap_iff {S : Type w} [CommRing S] [Algebra R S]
   have hmap : (i.hom : G →ₗ[R] N).lTensor S =
       ((baseChangeMap (K := S) i).hom :
         baseChange (K := S) G →ₗ[S] baseChange (K := S) N).restrictScalars R :=
-    TensorProduct.ext' fun s g ↦ by simp
+    LinearMap.ext fun y ↦ (hom_baseChangeMap_apply i y).symm
   have hi : Function.Surjective i.hom := by
     rw [← BialgHom.coe_toLinearMap, ← Module.FaithfullyFlat.lTensor_surjective_iff_surjective R S,
       hmap, LinearMap.coe_restrictScalars, BialgHom.coe_toLinearMap]
     exact h.surjective
-  -- Kernel: both Hopf ideals have the same base change, the kernel of `baseChangeMap i`. The
-  -- identity isomorphisms specialize `map_baseChangeHopfIdeal_kerOfSurjective` to `S ⊗[R] G`
-  -- itself, where the bialgebra map of the identity morphism is `BialgHom.id` by definition.
-  have heq : HopfIdeal.kerOfSurjective i.hom hi = kernelHopfIdeal p :=
-    baseChangeHopfIdeal_injective (K := S) <| (HopfIdeal.map_id _).symm.trans <|
-      (map_baseChangeHopfIdeal_kerOfSurjective (Iso.refl _) (Iso.refl _) hi h.surjective
-        (by simp)).trans <|
-      h.kerOfSurjective_eq_kernelHopfIdeal.trans (baseChangeHopfIdeal_kernelHopfIdeal p).symm
+  -- Kernel: both Hopf ideals have the same base change, the kernel of `baseChangeMap i`.
+  have heq : HopfIdeal.kerOfSurjective i.hom hi = kernelHopfIdeal p := by
+    refine baseChangeHopfIdeal_injective (K := S) ?_
+    rw [baseChangeHopfIdeal_kernelHopfIdeal, ← h.kerOfSurjective_eq_kernelHopfIdeal]
+    simp only [hom_baseChangeMap]
+    exact baseChangeHopfIdeal_kerOfSurjective i.hom hi
   refine ⟨.of_lTensor S hp, hi, ?_⟩
   simp [← heq]
 

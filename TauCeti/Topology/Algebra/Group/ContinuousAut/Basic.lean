@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 public import TauCeti.Topology.Algebra.Group.Basic
+public import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
@@ -33,7 +34,9 @@ automorphism by the same element, so its class in `ContinuousOut G` is trivial.
 
 More generally, conjugation by `g` restricts to a continuous automorphism of every normal subgroup
 `N`, which gives `ContinuousAut.conjNormal : G →* ContinuousAut N`, lifting `MulAut.conjNormal`,
-with kernel the centralizer of `N`.
+with kernel the centralizer of `N`. For an arbitrary subgroup `H` the elements of the normalizer of
+`H` act in the same way, which gives `Subgroup.normalizerConjHom H`, a homomorphism from the
+normalizer of `H` to `ContinuousAut H`.
 
 For a profinite group an abstract automorphism need not be continuous, so `ContinuousAut G` can be
 a proper subgroup of `MulAut G`. It is the group on which the congruence topology of a
@@ -48,6 +51,7 @@ outer Galois action on a profinite fundamental group.
 * `TauCeti.ContinuousAut.conj`: the inner automorphisms, `conj g x = g * x * g⁻¹`.
 * `TauCeti.ContinuousAut.conjNormal`: conjugation on a normal subgroup,
   `conjNormal g n = g * n * g⁻¹`.
+* `Subgroup.normalizerConjHom`: conjugation on a subgroup by the elements of its normalizer.
 * `TauCeti.ContinuousOut G`: the quotient of `ContinuousAut G` by the inner automorphisms, with
   quotient map `TauCeti.ContinuousOut.mk`.
 * `TauCeti.ContinuousOut.mulEquivOfIsMulCommutative`: for commutative `G`, the outer automorphism
@@ -62,8 +66,12 @@ outer Galois action on a profinite fundamental group.
   is commutative (`range_conj_eq_bot_iff`).
 * `TauCeti.ContinuousAut.ker_conjNormal`: the kernel of conjugation on a normal subgroup `N` is
   the centralizer of `N`.
+* `TauCeti.ContinuousAut.continuous_mulAut_conjNormal`: the abstract automorphism
+  `MulAut.conjNormal g` of a normal subgroup is continuous.
 * `TauCeti.ContinuousAut.conjNormal_coe`: conjugation by an element of `N` is the inner
   automorphism of `N` by that element.
+* `Subgroup.normalizerConj_eq_conj`: an element of the normalizer of `H` that lies in `H` acts on
+  `H` by the inner automorphism of `H` by that element.
 * `TauCeti.ContinuousAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`, so the range of
   `conj` is normal.
 * `TauCeti.ContinuousAut.eq_conj_of_toMulAut_eq_conj`: an automorphism that is inner as an abstract
@@ -294,6 +302,12 @@ theorem toMulAut_conjNormal (g : G) :
     toMulAut (conjNormal g : ContinuousAut N) = MulAut.conjNormal g :=
   (rfl)
 
+/-- Conjugation by `g` on a normal subgroup is continuous, as the abstract automorphism
+`MulAut.conjNormal g`. -/
+theorem continuous_mulAut_conjNormal (g : G) : Continuous (MulAut.conjNormal g : MulAut N) := by
+  rw [← toMulAut_conjNormal, coe_toMulAut]
+  exact map_continuous _
+
 /-- Conjugation by an element of `N` is the inner automorphism of `N` by that element. -/
 @[simp]
 theorem conjNormal_coe (n : N) : conjNormal (n : G) = conj n :=
@@ -307,6 +321,47 @@ theorem ker_conjNormal :
     MulAut.ker_conjNormal]
 
 end Normal
+
+section Normalizer
+
+variable (H : Subgroup G)
+
+/-- Conjugation on a subgroup `H` by the elements of its normalizer, as a homomorphism to the
+continuous automorphisms of `H`. It sends `g` to `H.normalizerConj g`, and lifts
+`Subgroup.normalizerMonoidHom` along `ContinuousAut.toMulAut`
+(`Subgroup.toMulAut_normalizerConjHom`). -/
+def _root_.Subgroup.normalizerConjHom : Subgroup.normalizer (H : Set G) →* ContinuousAut H where
+  toFun := H.normalizerConj
+  map_one' := by rw [Subgroup.normalizerConj_one, one_def]
+  map_mul' a b := by rw [Subgroup.normalizerConj_mul, mul_def]
+
+@[simp]
+theorem _root_.Subgroup.normalizerConjHom_apply (g : Subgroup.normalizer (H : Set G)) :
+    H.normalizerConjHom g = H.normalizerConj g :=
+  (rfl)
+
+theorem _root_.Subgroup.toMulAut_normalizerConjHom (g : Subgroup.normalizer (H : Set G)) :
+    toMulAut (H.normalizerConjHom g) = H.normalizerMonoidHom g :=
+  H.toMulEquiv_normalizerConj g
+
+/-- Conjugation on `H` by an element of its normalizer that lies in `H` is the inner automorphism of
+`H` by that element. -/
+theorem _root_.Subgroup.normalizerConj_eq_conj {g : Subgroup.normalizer (H : Set G)}
+    (hg : (g : G) ∈ H) : H.normalizerConj g = conj ⟨g, hg⟩ :=
+  ContinuousMulEquiv.ext fun x ↦ Subtype.ext (by simp)
+
+/-- Under the inclusion of a subgroup, iterates of conjugation by a normalizer element
+agree with the iterates in the ambient group. -/
+@[simp] theorem _root_.Subgroup.coe_iterate_normalizerConj_apply {H : Subgroup G}
+    (s : Subgroup.normalizer (H : Set G))
+    (n : ℕ) (v : H) : ((H.normalizerConj s)^[n] v : G) =
+      (conj (s : G))^[n] v := by
+  have h : Function.Semiconj (Subtype.val : H → G) (H.normalizerConj s)
+      (conj (s : G)) := fun x ↦ by
+    rw [Subgroup.coe_normalizerConj_apply, conj_apply, Subgroup.coe_inv]
+  exact h.iterate_right n v
+
+end Normalizer
 
 end Group
 

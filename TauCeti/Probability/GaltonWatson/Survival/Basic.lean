@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Probability.GaltonWatson.CriticalPGF
 public import TauCeti.Probability.GaltonWatson.Extinction
+public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Analysis.SpecificLimits.Cesaro.ENNReal
 import TauCeti.Topology.Instances.ENNReal
 
@@ -30,7 +33,12 @@ gives the estimate.
 * `TauCeti.Probability.tendsto_natCast_mul_one_sub_iterate_pgf_zero`: for a mean-one offspring
   law, `n (1 - f^[n] 0) → 2 / σ²` in `[0, ∞]`.
 * `MeasureTheory.Measure.IsGaltonWatson.tendsto_mul_measure_pos`: Kolmogorov's estimate
-  `n P(Z n > 0) → 2 / σ²` for a critical Galton–Watson process.
+  `n P(Z n > 0) → 2 / σ²` for a critical Galton–Watson process;
+  `MeasureTheory.Measure.IsGaltonWatson.tendsto_mul_measureReal_pos` is its real-valued form.
+* `MeasureTheory.Measure.exists_mul_bgwLaw_real_generationSize_ne_zero_le`: a BGW tree of critical
+  offspring law, other than the point mass at one, reaches generation `h` with probability
+  `O(1 / h)`. In particular `√n` times the probability that it reaches generation `⌈δ √n⌉` stays
+  bounded (`MeasureTheory.Measure.isBoundedUnder_sqrt_mul_bgwLaw`).
 
 ## References
 
@@ -121,5 +129,58 @@ theorem IsGaltonWatson.tendsto_mul_measure_pos (h : IsGaltonWatson ν Z μ)
     Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞) * μ {ω | 0 < Z n ω}) atTop
       (𝓝 (2 / eVar[(fun k : ℕ ↦ (k : ℝ)); ν])) := by
   simpa only [h.measure_pos] using tendsto_natCast_mul_one_sub_iterate_pgf_zero hmean
+
+/-- **Kolmogorov's estimate**, real-valued form. For a critical Galton–Watson process `Z` whose
+offspring law `ν` is not the point mass at one, `n P(Z n > 0)` tends to `2 / σ²`, where `σ²` is the
+variance of `ν`. When `ν` has infinite variance, `Var` takes the value `0` and the limit is
+`2 / 0 = 0`. -/
+theorem IsGaltonWatson.tendsto_mul_measureReal_pos (h : IsGaltonWatson ν Z μ)
+    (hmean : ν.offspringMean = 1) (h1 : ν {1} ≠ 1) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) * μ.real {ω | 0 < Z n ω}) atTop
+      (𝓝 (2 / Var[(fun k : ℕ ↦ (k : ℝ)); ν])) := by
+  have h0 : eVar[(fun k : ℕ ↦ (k : ℝ)); ν] ≠ 0 :=
+    (evariance_eq_zero_iff_of_offspringMean_eq_one hmean).not.mpr h1
+  simpa [Function.comp_def, measureReal_def, variance, ENNReal.toReal_div] using
+    (ENNReal.tendsto_toReal (ENNReal.div_ne_top ENNReal.ofNat_ne_top h0)).comp
+      (h.tendsto_mul_measure_pos hmean)
+
+omit [IsProbabilityMeasure ν] in
+/-- **Kolmogorov's bound for the BGW tree.** For a critical offspring law `ν` other than the point
+mass at one, a BGW tree reaches generation `h` with probability at most `C / h`, for some `C > 0`
+and all `h ≥ 1`. No moment beyond the mean is assumed. The bound is stated after multiplication by
+`h`, and is trivial for `h = 0`. If `ν` is not a probability measure, then `bgwLaw ν = 0` by
+convention. -/
+theorem exists_mul_bgwLaw_real_generationSize_ne_zero_le (hmean : ν.offspringMean = 1)
+    (h1 : ν {1} ≠ 1) :
+    ∃ C > (0 : ℝ), ∀ h : ℕ, h * (bgwLaw ν).real {T | T.generationSize h ≠ 0} ≤ C := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · exact ⟨1, one_pos, fun h ↦ by simp [bgwLaw_of_not_isProbabilityMeasure hν]⟩
+  obtain ⟨C, hC⟩ :=
+    ((isGaltonWatson_generationSize ν).tendsto_mul_measureReal_pos hmean h1).bddAbove_range
+  refine ⟨|C| + 1, by positivity, fun h ↦ ?_⟩
+  have hCh := hC (Set.mem_range_self h)
+  simp only [Nat.pos_iff_ne_zero] at hCh
+  linarith [le_abs_self C]
+
+omit [IsProbabilityMeasure ν] in
+/-- For a critical offspring law other than the point mass at one, `√n` times the probability that
+a tree reaches generation `⌈δ (n / √n)⌉ = ⌈δ √n⌉` stays bounded, for every `δ > 0`. This is the
+bound on the survival probabilities at the scale `B n = √n`, written with `n / B n` as the scale of
+the height. -/
+theorem isBoundedUnder_sqrt_mul_bgwLaw (hcrit : ν.offspringMean = 1)
+    (h1 : ν {1} ≠ 1) {δ : ℝ} (hδ : 0 < δ) :
+    atTop.IsBoundedUnder (· ≤ ·) fun n : ℕ ↦
+      √n * (bgwLaw ν).real {T | T.generationSize ⌈δ * (n / √n)⌉₊ ≠ 0} := by
+  obtain ⟨C, -, hC⟩ := exists_mul_bgwLaw_real_generationSize_ne_zero_le hcrit h1
+  refine isBoundedUnder_of ⟨C / δ, fun n ↦ ?_⟩
+  set h := ⌈δ * (n / √n)⌉₊
+  have h2 : δ * √n ≤ h := by
+    rw [← Real.div_sqrt (x := (n : ℝ))]
+    exact Nat.le_ceil _
+  rw [le_div_iff₀ hδ]
+  calc _ = δ * √n * (bgwLaw ν).real {T | T.generationSize h ≠ 0} := by ring
+    _ ≤ h * (bgwLaw ν).real {T | T.generationSize h ≠ 0} := by gcongr
+    _ ≤ C := hC h
 
 end MeasureTheory.Measure

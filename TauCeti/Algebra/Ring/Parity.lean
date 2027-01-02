@@ -14,9 +14,10 @@ public import Mathlib.Data.Nat.Choose.Basic
 This file records the identity `a - (-x)^{2n+1} = a + x^{2n+1}` in a ring, which turns a product
 of factors `1 - (-q)^{2n+1}` into a product of factors `1 + q^{2n+1}`, and sign cancellations for
 powers of `-1` in a monoid with a distributive negation: an even summand of the exponent can be
-dropped, two equal powers of `-1` cancel (also against a further factor, and, in a division
-monoid, for integer exponents), a power of `-1` in a division monoid is its own inverse,
-`((-1)^n)⁻¹ = (-1)^n`, `(-1)^{m + i} (-1)^m = (-1)^i`, and
+dropped (for integer exponents in a division monoid, two exponents with even difference give the
+same power, and `(-1)^{a - b} = (-1)^a (-1)^b`), two equal powers of `-1` cancel (also against a
+further factor, and, in a division monoid, for integer exponents), a power of `-1` in a division
+monoid is its own inverse, `((-1)^n)⁻¹ = (-1)^n`, `(-1)^{m + i} (-1)^m = (-1)^i`, and
 `(-1)^{m + h} = (-1)^{h - m}` for `m ≤ h`, `(-1)^{k l} = (-1)^k` when `k + l` is even, and the
 recursion `(-1)^{C(n + 1, 2)} = (-1)^n (-1)^{C(n, 2)}` of the sign `(-1)^{C(n, 2)}`. It also
 records that a power of `-1` moves to the front of a product, that multiplying by a power of
@@ -24,7 +25,9 @@ records that a power of `-1` moves to the front of a product, that multiplying b
 `(-1)^{n - 1}` combine to `-1` for `n ≠ 0`: `(-a)^n (-1)^{n - 1} = -a^n`. Two parity identities
 record the signs relating the Hodge star to the exterior derivative and the codifferential:
 `(-1)^{m (k + 2) + 1} (-1)^{(l + 1) k} = (-1)^{k + 1}` for `k + 1 + l = m`, and
-`(-1)^{k + 1} (-1)^{m (l + 2) + 1} (-1)^{k (l + 1)} = 1` for `k + (l + 1) = m`.
+`(-1)^{k + 1} (-1)^{m (l + 2) + 1} (-1)^{k (l + 1)} = 1` for `k + (l + 1) = m`. For
+`n + 1 = s i`, the sign `(-1)^{n s}` has `i`-th power `1`; it is `1` when `s` is even or `i` is odd,
+and `-1` when `s` is odd and `i` is even.
 
 Finally, it records that a nonzero even element keeps `2` nonzero: `Even.two_ne_zero_of_ne_zero`.
 Combined with `Even.intCast`, a hypothesis `(n : R) ≠ 0` on an even integer `n` yields
@@ -70,6 +73,18 @@ theorem inv_neg_one_pow {α : Type*} [DivisionMonoid α] [HasDistribNeg α] (n :
 theorem neg_one_zpow_mul_neg_one_zpow {β : Type*} [DivisionMonoid β] [HasDistribNeg β] (k : ℤ) :
     (-1 : β) ^ k * (-1) ^ k = 1 := by
   rw [← (Commute.refl (-1 : β)).mul_zpow, neg_one_mul, neg_neg, one_zpow]
+
+/-- Integer powers of `-1` agree when the difference of the exponents is even. -/
+theorem neg_one_zpow_eq_of_even_sub {β : Type*} [DivisionMonoid β] [HasDistribNeg β] {a b : ℤ}
+    (h : Even (a - b)) : (-1 : β) ^ a = (-1) ^ b := by
+  simp only [neg_one_zpow_eq_ite, Int.even_sub.mp h]
+
+/-- The sign of a difference of integer exponents is the product of the signs:
+`(-1)^{a - b} = (-1)^a * (-1)^b`. -/
+theorem neg_one_zpow_sub {β : Type*} [DivisionMonoid β] [HasDistribNeg β] (a b : ℤ) :
+    (-1 : β) ^ (a - b) = (-1) ^ a * (-1) ^ b := by
+  simp only [neg_one_zpow_eq_ite, Int.even_sub]
+  by_cases ha : Even a <;> by_cases hb : Even b <;> simp [ha, hb]
 
 /-- Multiplying `(-1)^{m + i}` by `(-1)^m` leaves `(-1)^i`. -/
 theorem neg_one_pow_add_mul_neg_one_pow (m i : ℕ) : (-1 : α) ^ (m + i) * (-1) ^ m = (-1) ^ i := by
@@ -137,6 +152,29 @@ theorem neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one {k l m : ℕ} (hkl : 
   refine Even.neg_one_pow ?_
   simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
   tauto
+
+variable (α) in
+/-- If `n + 1 = s i`, then the sign `(-1)^{n s}` has `i`-th power `1`, since `n (n + 1)` is even. -/
+theorem neg_one_pow_mul_pow_eq_one {n s i : ℕ} (h : n + 1 = s * i) :
+    ((-1 : α) ^ (n * s)) ^ i = 1 := by
+  rw [← pow_mul, mul_assoc, ← h, (Nat.even_mul_succ_self n).neg_one_pow]
+
+variable (α) in
+/-- If `n + 1 = s i` with `s` even or `i` odd, then `(-1)^{n s} = 1`. -/
+theorem neg_one_pow_mul_eq_one_of_even_or_odd {n s i : ℕ} (h : n + 1 = s * i)
+    (hsi : Even s ∨ Odd i) : (-1 : α) ^ (n * s) = 1 := by
+  refine Even.neg_one_pow ?_
+  rcases Nat.even_or_odd s with hs | hs
+  · exact hs.mul_left n
+  · have : Odd (n + 1) := h ▸ hs.mul (hsi.resolve_left (Nat.not_even_iff_odd.2 hs))
+    exact Even.mul_right (by simpa [parity_simps] using this) s
+
+variable (α) in
+/-- If `n + 1 = s i` with `s` odd and `i` even, then `(-1)^{n s} = -1`. -/
+theorem neg_one_pow_mul_eq_neg_one_of_odd_of_even {n s i : ℕ} (h : n + 1 = s * i) (hs : Odd s)
+    (hi : Even i) : (-1 : α) ^ (n * s) = -1 := by
+  have : Even (n + 1) := h ▸ hi.mul_left s
+  exact Odd.neg_one_pow (Odd.mul (by simpa [parity_simps] using this) hs)
 
 end NegOnePow
 

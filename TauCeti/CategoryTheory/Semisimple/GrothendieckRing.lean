@@ -64,6 +64,8 @@ two-dimensional rotation representation `V` has `End V ≅ ℂ`, so `finrank ℝ
   by the fusion coefficients.
 * `TauCeti.SplitK0.simpleBasis_repr_simpleBasis_mul_simpleBasis_nonneg`: the structure constants
   are nonnegative, so the Grothendieck ring is a ℤ₊-ring.
+* `TauCeti.SplitK0.simpleBasis_repr_simpleBasis_mul_simpleBasis_ne_zero_iff`: a structure constant
+  is nonzero exactly when there is a nonzero morphism `U ⟶ S ⊗ T`.
 * `TauCeti.fusionMatrix_classOf_unit`: the fusion matrix of a simple tensor unit is the identity.
 * `TauCeti.SplitK0.fusionMatrix_map_mulVec_ringHom`: the values of a ring homomorphism on the
   simple classes form a common eigenvector of the fusion matrices.
@@ -107,7 +109,8 @@ private def simpleMultiplicitiesInvariant : AdditiveInvariant C (SimpleClasses C
 with its multiplicity in the object. -/
 theorem of_eq_sum (X : C) :
     (of X : SplitK0 C) = (simpleMultiplicities X).sum fun S n ↦ n • of S.repr := by
-  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
+  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
   let := hι
   let := hf
   let := hbf
@@ -211,6 +214,14 @@ theorem simpleBasis_repr_simpleBasis_mul_simpleBasis_nonneg (S T U : SimpleClass
     0 ≤ (simpleBasis C).repr (simpleBasis C S * simpleBasis C T) U := by
   rw [simpleBasis_repr_simpleBasis_mul_simpleBasis]
   positivity
+
+/-- The simple class `U` occurs in the product of the simple classes `S` and `T` in the Grothendieck
+ring if and only if there is a nonzero morphism from `U` to `S ⊗ T`. -/
+theorem simpleBasis_repr_simpleBasis_mul_simpleBasis_ne_zero_iff (S T U : SimpleClasses C) :
+    (simpleBasis C).repr (simpleBasis C S * simpleBasis C T) U ≠ 0 ↔
+      ∃ f : U.repr ⟶ S.repr ⊗ T.repr, f ≠ 0 := by
+  rw [simpleBasis_repr_simpleBasis_mul_simpleBasis, Nat.cast_ne_zero,
+    ← simpleMultiplicities_apply_classOf_ne_zero_iff, SimpleClasses.classOf_repr]
 
 /-- The product of two basis elements of the Grothendieck ring of a finite semisimple category
 with finitely many simple classes is the sum of the basis elements weighted by the multiplicities

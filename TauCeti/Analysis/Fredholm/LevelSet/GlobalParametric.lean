@@ -5,19 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
+public import TauCeti.Analysis.Fredholm.LevelSet.Parametric.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Global parametric transversality for Fredholm equations
 
-Let `f : E × Λ → F` be a parametrized equation. A parameter `l` is regular at the level
-`c` when the fixed-parameter linearization of `x ↦ f (x, l)` is surjective at every solution.
-This file proves that the regular parameters form a residual, and hence dense, subset of `Λ`
-provided the universal linearization is surjective and the fixed-parameter linearization is
-Fredholm at every solution, and `f` is smooth enough there: of class `C^k` for Smale's
-threshold `k > max (i, 0)`, where `i` is the index of the fixed-parameter linearization.
+Let `f : E × Λ → F` be a parametrized equation. A parameter `l` is regular at the level `c` when the
+fixed-parameter linearization, the restriction to `E` of the derivative of `f` at `(x, l)`, is
+surjective at every solution. This file proves that the regular parameters form a residual, and
+hence dense, subset of `Λ` provided the universal linearization is surjective and the
+fixed-parameter linearization is Fredholm at every solution, and `f` is smooth enough there: of
+class `C^k` for Smale's threshold `k > max (i, 0)`, where `i` is the index of the fixed-parameter
+linearization.
 
 The file also introduces regularity on a subset `U ⊆ E × Λ`, which asks for surjectivity only at
 the solutions lying in `U`. It reduces to regularity for `U = univ` and is monotone in `U`. The
@@ -28,8 +29,8 @@ finite-dimensional measure-zero form of the theorem in
 `TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional` is stated for the same variant.
 
 The proof globalizes the local statement in
-`TauCeti.Analysis.Fredholm.LevelSet.Parametric`. Around each solution, a level-set chart turns the
-projection to `Λ` into `TauCeti.levelSetParameterMap`; local Sard--Smale puts its non-regular
+`TauCeti.Analysis.Fredholm.LevelSet.Parametric.Basic`. Around each solution, a level-set chart turns
+the projection to `Λ` into `TauCeti.levelSetParameterMap`; local Sard--Smale puts its non-regular
 values in a nowhere dense set. Second countability of the universal level set supplies a
 countable subcover of its part in `U`, so all parameters of non-regular solutions in `U` form a
 meagre set. Completeness of `Λ` then makes the residual set of regular parameters dense by the
@@ -80,7 +81,9 @@ variable [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [CompleteSpace Λ]
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
 /-- A parameter `l` is regular for the level equation `f (x, l) = c` when its fixed-parameter
-linearization is surjective at every solution `x`.
+linearization, the restriction to `E` of the derivative of `f` at `(x, l)`, is surjective at every
+solution `x`. If `f` is differentiable at `(x, l)`, this restriction is the derivative of `f (·, l)`
+at `x`; if it is not, the restriction is `0`, even where `f (·, l)` is differentiable.
 
 This is deliberately a condition only on the `E` direction. Surjectivity of the total derivative
 on `E × Λ`, used by the parametric transversality theorem, is a separate hypothesis. -/
@@ -89,15 +92,16 @@ def IsRegularParameter (f : E × Λ → F) (c : F) (l : Λ) : Prop :=
     Surjective ((fderiv ℝ f (x, l)).comp (ContinuousLinearMap.inl ℝ E Λ))
 
 omit [CompleteSpace E] [CompleteSpace Λ] [CompleteSpace F] in
-/-- A parameter is regular exactly when the fixed-parameter derivatives are surjective
-at all solutions of the level equation. -/
+/-- A parameter is regular exactly when the fixed-parameter linearizations are surjective at all
+solutions of the level equation. -/
 theorem isRegularParameter_iff {f : E × Λ → F} {c : F} {l : Λ} :
     IsRegularParameter f c l ↔ ∀ x, f (x, l) = c →
       Surjective ((fderiv ℝ f (x, l)).comp (ContinuousLinearMap.inl ℝ E Λ)) :=
   (Iff.rfl)
 
 /-- A parameter `l` is regular on the set `U` for the level equation `f (x, l) = c` when its
-fixed-parameter linearization is surjective at every solution `x` with `(x, l) ∈ U`.
+fixed-parameter linearization, the restriction to `E` of the derivative of `f` at `(x, l)`, is
+surjective at every solution `x` with `(x, l) ∈ U`.
 
 This is `TauCeti.IsRegularParameter` with the solutions restricted to `U`; the two agree for
 `U = univ` (`TauCeti.isRegularParameterOn_univ`). It is the form in which the finite-dimensional
@@ -108,7 +112,7 @@ def IsRegularParameterOn (f : E × Λ → F) (U : Set (E × Λ)) (c : F) (l : Λ
     Surjective ((fderiv ℝ f (x, l)).comp (ContinuousLinearMap.inl ℝ E Λ))
 
 omit [CompleteSpace E] [CompleteSpace Λ] [CompleteSpace F] in
-/-- A parameter is regular on `U` exactly when the fixed-parameter derivatives are surjective at
+/-- A parameter is regular on `U` exactly when the fixed-parameter linearizations are surjective at
 all solutions of the level equation in `U`. -/
 theorem isRegularParameterOn_iff {f : E × Λ → F} {U : Set (E × Λ)} {c : F} {l : Λ} :
     IsRegularParameterOn f U c l ↔ ∀ x, (x, l) ∈ U → f (x, l) = c →

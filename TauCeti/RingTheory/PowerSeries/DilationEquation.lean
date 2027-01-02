@@ -7,20 +7,55 @@ module
 
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.RingTheory.PowerSeries.Order
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.PowerSeries.Dvd
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
-# Integrality from a dilation equation
+# Dilation equations for formal power series
 
-For `π` in the maximal ideal, `π ^ k • F - F(πX) = π ^ k • G` determines the
-coefficients of `F` above degree `k` by division by units congruent to `1` modulo `π`.
-This gives an integral lift of `F` when `G` is integral and the low coefficients vanish.
+A dilation equation relates `F(X)` and `F(a X)`.
+
+* `PowerSeries.eq_of_mul_rescale_eq_mul`: the equation `A(X) F(a X) = B(X) F(X)` has at most one
+  solution with a given constant coefficient, when no `B(0) - A(0) a ^ n` with `n > 0` is a zero
+  divisor.
+* `PowerSeries.exists_map_eq_and_C_dvd_sub_of_smul_sub_rescale`: integrality. For `π` in the
+  maximal ideal, `π ^ k • F - F(πX) = π ^ k • G` determines the coefficients of `F` above degree
+  `k` by division by units congruent to `1` modulo `π`. This gives an integral lift of `F` when `G`
+  is integral and the low coefficients vanish.
 -/
 
 public section
 
 namespace PowerSeries
+
+/-- **Uniqueness for a homogeneous dilation equation.** Suppose that no `B(0) - A(0) a ^ n` with
+`n > 0` is a zero divisor; when `A(0) = B(0) = 1` these are the `1 - a ^ n`. Then two solutions `F`
+of `A(X) F(a X) = B(X) F(X)` with the same constant coefficient are equal. -/
+theorem eq_of_mul_rescale_eq_mul {R : Type*} [CommRing R] {a : R} {A B F G : R⟦X⟧}
+    (ha : ∀ n, IsLeftRegular (constantCoeff B - constantCoeff A * a ^ (n + 1)))
+    (hF : A * rescale a F = B * F) (hG : A * rescale a G = B * G)
+    (h : constantCoeff F = constantCoeff G) : F = G := by
+  rw [← sub_eq_zero]
+  have hE : A * rescale a (F - G) = B * (F - G) := by rw [map_sub, mul_sub, hF, hG, mul_sub]
+  ext n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    cases n with
+    | zero => simp [h]
+    | succ n =>
+      -- In degree `n + 1` only the constant coefficients of `A` and `B` meet a nonzero coefficient.
+      have hcoeff (D E : R⟦X⟧) (hE : ∀ j < n + 1, coeff j E = 0) :
+          coeff (n + 1) (D * E) = constantCoeff D * coeff (n + 1) E :=
+        coeff_mul_eq_constantCoeff_mul_coeff_of_le_order (nat_le_order E _ hE) D
+      have hn := congrArg (coeff (n + 1)) hE
+      rw [hcoeff B _ fun j hj ↦ by rw [ih j hj, map_zero],
+        hcoeff A _ fun j hj ↦ by rw [coeff_rescale, ih j hj, map_zero, mul_zero],
+        coeff_rescale] at hn
+      refine ha n ?_
+      rw [map_zero]
+      linear_combination -hn
 
 /-- Suppose the integral right-hand series `G` vanishes through degree `k`, and the degree `k`
 coefficient of a solution `F` of `π ^ k • F - F(πX) = π ^ k • G` vanishes. Then `F` is the

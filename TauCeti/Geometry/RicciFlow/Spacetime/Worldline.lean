@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.DefiningFunction.Basic
 public import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import TauCeti.Geometry.Manifold.Boundary.InwardFlow
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
 /-!
 # Worldlines in a spacetime with initial boundary
@@ -82,6 +85,37 @@ theorem mvfderiv_time_ne_zero (x : M) : mvfderiv (𝓡∂ (n + 1)) C.time x ≠ 
   intro h
   have hunit := C.mvfderiv_time_timeVector x
   simp [h] at hunit
+
+/-- **The spatial splitting of the tangent space.** At every point `x` of a spacetime, including on
+the initial slice, the tangent space is the direct sum of the spatial tangent space `ker dt` and the
+line spanned by the time vector `∂ₜ`. -/
+theorem isCompl_ker_mvfderiv_time_span_timeVector (x : M) :
+    IsCompl (mvfderiv (𝓡∂ (n + 1)) C.time x).ker (Submodule.span ℝ {C.timeVector x}) :=
+  isCompl_ker_mvfderiv_span_singleton (by simp)
+
+/-- The spatial component `v - dt(v) ∂ₜ` of a tangent vector, its projection to `ker dt` along
+`∂ₜ`, lies in `ker dt`. -/
+theorem mvfderiv_time_sub_smul_timeVector (v : TangentSpace (𝓡∂ (n + 1)) x) :
+    mvfderiv (𝓡∂ (n + 1)) C.time x (v - mvfderiv (𝓡∂ (n + 1)) C.time x v • C.timeVector x) =
+      0 := by
+  simp
+
+/-- The time vector field is differentiable. -/
+theorem mdifferentiableAt_timeVector (x : M) : MDiffAt (T% C.timeVector) x :=
+  C.contMDiff_timeVector.contMDiffAt.mdifferentiableAt (by simp)
+
+/-- **The time component of a Lie bracket with `∂ₜ`.** Since `dt (∂ₜ) = 1` is constant, the time
+component of `[∂ₜ, Y]` is the derivative along `∂ₜ` of the time component of `Y`; this is
+`L_{∂ₜ} dt = 0`. -/
+theorem mvfderiv_time_mlieBracket_timeVector {Y : Π x : M, TangentSpace (𝓡∂ (n + 1)) x}
+    (hY : MDiffAt (T% Y) x) :
+    mvfderiv (𝓡∂ (n + 1)) C.time x (VectorField.mlieBracket (𝓡∂ (n + 1)) C.timeVector Y x) =
+      mvfderiv (𝓡∂ (n + 1)) (fun y ↦ mvfderiv (𝓡∂ (n + 1)) C.time y (Y y)) x
+        (C.timeVector x) := by
+  have : IsManifold (𝓡∂ (n + 1)) (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
+  rw [mvfderiv_mlieBracket C.contMDiff_time.contMDiffAt (by simp)
+    (C.mdifferentiableAt_timeVector x) hY]
+  simp [mvfderiv_const]
 
 /-- Time defines the initial boundary globally. -/
 theorem isBoundaryDefiningFunctionOn_time : IsBoundaryDefiningFunctionOn n C.time univ where

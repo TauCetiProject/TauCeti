@@ -48,12 +48,10 @@ theorem exists_ncard_inter_setOf_padicPrime_eq_iff {F : Type*} [NormedDivisionRi
     (∃ Φ : CMType E, ∀ v,
         ((Φ : Set (E →+* ℂ)) ∩ {φ | (ι.comp φ).padicPrime p = v}).ncard = n v) ↔
       ∀ v, n v + n v.conjPlace = {φ : E →+* ℂ | (ι.comp φ).padicPrime p = v}.ncard := by
-  have hstar (φ : E →+* ℂ) : star φ = φ.comp (complexConj E : E →+* E) :=
-    isConj_complexConj E φ
   simp only [← Set.preimage_singleton (fun φ : E →+* ℂ => (ι.comp φ).padicPrime p)]
-  refine exists_ncard_inter_preimage_eq_iff (nonempty_iff.1 inferInstance)
+  exact exists_ncard_inter_preimage_eq_iff (nonempty_iff.1 inferInstance)
     (π := fun φ => (ι.comp φ).padicPrime p)
-    (g := HeightOneSpectrum.conjPlace) HeightOneSpectrum.conjPlace_conjPlace (fun φ => ?_) n
-  rw [hstar, ← RingHom.comp_assoc, RingHom.padicPrime_comp_complexConj]
+    (g := HeightOneSpectrum.conjPlace) HeightOneSpectrum.conjPlace_conjPlace
+    (RingHom.padicPrime_comp_star p ι) n
 
 end TauCeti.CMType

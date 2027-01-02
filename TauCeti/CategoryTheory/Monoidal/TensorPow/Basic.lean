@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
+public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+import TauCeti.CategoryTheory.Monoidal.Epi
 
 /-!
 # Tensor powers of an object of a monoidal category
@@ -31,12 +33,22 @@ identity.
 * `TauCeti.tensorPow`: the tensor powers of an object;
 * `TauCeti.tensorPowUnitTensorIso`: removing a tensor power of the unit on the left;
 * `TauCeti.tensorPowUnitIso`: tensor powers of the monoidal unit are isomorphic to the unit;
+* `TauCeti.tensorRightPowUnitIso`: tensoring on the right with a tensor power of the unit is
+  isomorphic to the identity functor;
 * `TauCeti.tensorPowAddIso` and `TauCeti.tensorPowAddIso_assoc`: the block decomposition
   isomorphisms and their associativity;
-* `TauCeti.tensorPowMulIso`: iterated tensor powers `(X^{⊗m})^{⊗n} ≅ X^{⊗(m * n)}`;
+* `TauCeti.tensorPowMulIso`: iterated tensor powers `(X^{⊗m})^{⊗n} ≅ X^{⊗(m * n)}`, computed by
+  `tensorPowMulIso_zero` and `tensorPowMulIso_succ_hom`;
 * `TauCeti.tensorPowSuccIso`: appending a factor on the right, with its compatibilities
   `TauCeti.tensorPowSuccIso_hom_whiskerRight_tensorPowAddIso_hom` and
-  `TauCeti.tensorPowAddIso_hom_whiskerRight_tensorPowSuccIso_hom`.
+  `TauCeti.tensorPowAddIso_hom_whiskerRight_tensorPowSuccIso_hom`;
+* `TauCeti.tensorPowFunctor`: the `n`-th tensor power as an endofunctor of `C`;
+* `TauCeti.tensorPowAddCommIso`: the re-bracketing
+  `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X n ⊗ tensorPow X m`, which does not permute factors;
+* `Quiver.Hom.tensorPowQuotient`: the iterated product `tensorPow X n ⟶ Q n` of morphisms
+  `X ⊗ Q n ⟶ Q (n + 1)`, starting from a morphism `𝟙_ C ⟶ Q 0`. It is an epimorphism if these
+  morphisms are and tensoring with `X` preserves epimorphisms
+  (`Quiver.Hom.epi_tensorPowQuotient`).
 -/
 
 public section
@@ -107,6 +119,23 @@ theorem tensorPowUnitTensorIso_hom (n : ℕ) (X : C) :
 @[simp]
 theorem tensorPowUnitTensorIso_inv (n : ℕ) (X : C) :
     (tensorPowUnitTensorIso n X).inv = (λ_ X).inv ≫ (tensorPowUnitIso n).inv ▷ X :=
+  (rfl)
+
+variable (C) in
+/-- Tensoring on the right with a tensor power of the unit is isomorphic to the identity functor. -/
+def tensorRightPowUnitIso (n : ℕ) : tensorRight (tensorPow (𝟙_ C) n) ≅ 𝟭 C :=
+  (tensoringRight C).mapIso (tensorPowUnitIso n) ≪≫ rightUnitorNatIso C
+
+/-- Collapse the unit factors and then apply the right unitor. -/
+@[simp]
+theorem tensorRightPowUnitIso_hom_app (n : ℕ) (X : C) :
+    (tensorRightPowUnitIso C n).hom.app X = X ◁ (tensorPowUnitIso n).hom ≫ (ρ_ X).hom :=
+  (rfl)
+
+/-- Insert the unit factors after applying the inverse right unitor. -/
+@[simp]
+theorem tensorRightPowUnitIso_inv_app (n : ℕ) (X : C) :
+    (tensorRightPowUnitIso C n).inv.app X = (ρ_ X).inv ≫ X ◁ (tensorPowUnitIso n).inv :=
   (rfl)
 
 /-- The block decomposition `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X (n + m)` of a tensor
@@ -221,6 +250,19 @@ def tensorPowMulIso (X : C) (m : ℕ) :
       tensorPowAddIso X m (m * n) ≪≫
       eqToIso (congrArg (tensorPow X) (by rw [Nat.mul_succ, Nat.add_comm]))
 
+/-- Iterated tensor powers with no outer factor: `(X^{⊗m})^{⊗0} ≅ X^{⊗(m * 0)}` is the identity. -/
+@[simp]
+theorem tensorPowMulIso_zero (X : C) (m : ℕ) : tensorPowMulIso X m 0 = Iso.refl _ :=
+  (rfl)
+
+/-- The recursive step of iterated tensor powers, on morphisms: `(X^{⊗m})^{⊗(n + 1)}` is first
+taken to `X^{⊗m} ⊗ X^{⊗(m * n)}` and then joined into `X^{⊗(m * n + m)} = X^{⊗(m * (n + 1))}`. -/
+theorem tensorPowMulIso_succ_hom (X : C) (m n : ℕ) :
+    (tensorPowMulIso X m (n + 1)).hom =
+      tensorPow X m ◁ (tensorPowMulIso X m n).hom ≫ (tensorPowAddIso X m (m * n)).hom ≫
+        eqToHom (congrArg (tensorPow X) (Nat.mul_succ m n).symm) :=
+  (rfl)
+
 /-- Appending a factor on the right: `tensorPow X n ⊗ X ≅ tensorPow X (n + 1)`, the block
 decomposition with a second block of length one. -/
 def tensorPowSuccIso (X : C) (n : ℕ) : tensorPow X n ⊗ X ≅ tensorPow X (n + 1) :=
@@ -256,6 +298,12 @@ theorem tensorPowSuccIso_succ_hom (X : C) (n : ℕ) :
   rw [tensorPowSuccIso_hom, tensorPowSuccIso_hom, tensorPowAddIso_succ_hom, h]
   monoidal
 
+/-- Recursive step for splitting off the last factor of a tensor power. -/
+theorem tensorPowSuccIso_succ_inv (X : C) (n : ℕ) :
+    (tensorPowSuccIso X (n + 1)).inv =
+      X ◁ (tensorPowSuccIso X n).inv ≫ (α_ X (tensorPow X n) X).inv :=
+  Iso.inv_ext (by simp [tensorPowSuccIso_succ_hom])
+
 /-- Appending a factor to the first of two blocks and then joining them is joining the factor to
 the second block. -/
 @[reassoc]
@@ -286,6 +334,137 @@ theorem tensorPowAddIso_hom_whiskerRight_tensorPowSuccIso_hom (X : C) (m n : ℕ
   rw [← cancel_mono (eqToHom (congrArg (tensorPow X) (by omega : n + m + 1 = 1 + n + m)))]
   simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
   monoidal
+
+section AddComm
+
+/-- The coherence isomorphism `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X n ⊗ tensorPow X m`
+which re-brackets the `m + n` factors, without permuting them. -/
+def tensorPowAddCommIso (X : C) (m n : ℕ) :
+    tensorPow X m ⊗ tensorPow X n ≅ tensorPow X n ⊗ tensorPow X m :=
+  tensorPowAddIso X m n ≪≫ eqToIso (congrArg (tensorPow X) (Nat.add_comm n m)) ≪≫
+    (tensorPowAddIso X n m).symm
+
+/-- The defining formula of `tensorPowAddCommIso`, on morphisms. -/
+theorem tensorPowAddCommIso_hom (X : C) (m n : ℕ) :
+    (tensorPowAddCommIso X m n).hom = (tensorPowAddIso X m n).hom ≫
+      eqToHom (congrArg (tensorPow X) (Nat.add_comm n m)) ≫ (tensorPowAddIso X n m).inv :=
+  (rfl)
+
+/-- Joining the two blocks after re-bracketing is joining them before. -/
+@[reassoc (attr := simp)]
+theorem tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom (X : C) (m n : ℕ) :
+    (tensorPowAddCommIso X m n).hom ≫ (tensorPowAddIso X n m).hom =
+      (tensorPowAddIso X m n).hom ≫ eqToHom (congrArg (tensorPow X) (Nat.add_comm n m)) := by
+  simp [tensorPowAddCommIso_hom]
+
+/-- Splitting into two blocks and then re-bracketing is splitting into the other two blocks. -/
+@[reassoc (attr := simp)]
+theorem tensorPowAddIso_inv_comp_tensorPowAddCommIso_hom (X : C) (m n : ℕ) :
+    (tensorPowAddIso X m n).inv ≫ (tensorPowAddCommIso X m n).hom =
+      eqToHom (congrArg (tensorPow X) (Nat.add_comm n m)) ≫ (tensorPowAddIso X n m).inv := by
+  simp [tensorPowAddCommIso_hom]
+
+/-- Re-bracketing in one direction and then in the other is the identity. -/
+@[reassoc (attr := simp)]
+theorem tensorPowAddCommIso_hom_comp_tensorPowAddCommIso_hom (X : C) (m n : ℕ) :
+    (tensorPowAddCommIso X m n).hom ≫ (tensorPowAddCommIso X n m).hom =
+      𝟙 (tensorPow X m ⊗ tensorPow X n) := by
+  simp [tensorPowAddCommIso_hom]
+
+/-- Re-bracketing in the other direction is the inverse. -/
+@[simp]
+theorem tensorPowAddCommIso_inv (X : C) (m n : ℕ) :
+    (tensorPowAddCommIso X m n).inv = (tensorPowAddCommIso X n m).hom := by
+  simp [tensorPowAddCommIso]
+
+/-- Re-bracketing two blocks of the same length is the identity. -/
+@[simp]
+theorem tensorPowAddCommIso_self (X : C) (n : ℕ) :
+    tensorPowAddCommIso X n n = Iso.refl (tensorPow X n ⊗ tensorPow X n) := by
+  ext
+  simp [tensorPowAddCommIso_hom]
+
+/-- Re-bracketing with an empty second block changes only unitors. -/
+theorem tensorPowAddCommIso_zero_right_hom (X : C) (m : ℕ) :
+    (tensorPowAddCommIso X m 0).hom = (ρ_ (tensorPow X m)).hom ≫ (λ_ (tensorPow X m)).inv := by
+  simp [tensorPowAddCommIso_hom, tensorPowAddIso_zero_right_hom]
+
+/-- Re-bracketing with an empty first block changes only unitors. -/
+theorem tensorPowAddCommIso_zero_left_hom (X : C) (n : ℕ) :
+    (tensorPowAddCommIso X 0 n).hom = (λ_ (tensorPow X n)).hom ≫ (ρ_ (tensorPow X n)).inv := by
+  simp [tensorPowAddCommIso_hom, tensorPowAddIso_zero_right_inv]
+
+/-- Re-bracketing a block with a joined pair of blocks on its right is re-bracketing it with the two
+blocks one after the other. -/
+@[reassoc]
+theorem whiskerLeft_tensorPowAddIso_hom_comp_tensorPowAddCommIso_hom (X : C) (m a b : ℕ) :
+    tensorPow X m ◁ (tensorPowAddIso X a b).hom ≫ (tensorPowAddCommIso X m (b + a)).hom =
+      (α_ _ _ _).inv ≫ (tensorPowAddCommIso X m a).hom ▷ tensorPow X b ≫ (α_ _ _ _).hom ≫
+        tensorPow X a ◁ (tensorPowAddCommIso X m b).hom ≫ (α_ _ _ _).inv ≫
+          (tensorPowAddIso X a b).hom ▷ tensorPow X m := by
+  have h₁ := tensorPowAddIso_assoc X m a b
+  have h₂ := tensorPowAddIso_assoc X a b m
+  have h₃ := tensorPowAddIso_assoc X a m b
+  -- Join all three blocks, and compare in the single tensor power `tensorPow X (m + (b + a))`.
+  rw [← cancel_mono (tensorPowAddIso X (b + a) m).hom, ← cancel_epi (α_ _ _ _).hom]
+  simp only [Category.assoc, tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom, Iso.hom_inv_id_assoc,
+    h₂, Iso.inv_hom_id_assoc]
+  rw [← whiskerLeft_comp_assoc, tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom,
+    MonoidalCategory.whiskerLeft_comp, Category.assoc,
+    whiskerLeft_eqToHom_tensorPowAddIso_hom_assoc X a (Nat.add_comm b m)]
+  have h₁' : (α_ _ _ _).hom ≫ tensorPow X m ◁ (tensorPowAddIso X a b).hom ≫
+      (tensorPowAddIso X m (b + a)).hom =
+      (tensorPowAddIso X m a).hom ▷ tensorPow X b ≫ (tensorPowAddIso X (a + m) b).hom ≫
+        eqToHom (congrArg (tensorPow X) (Nat.add_assoc b a m).symm) := by
+    rw [reassoc_of% h₁]; simp
+  have h₃' : (α_ _ _ _).hom ≫ tensorPow X a ◁ (tensorPowAddIso X m b).hom ≫
+      (tensorPowAddIso X a (b + m)).hom =
+      (tensorPowAddIso X a m).hom ▷ tensorPow X b ≫ (tensorPowAddIso X (m + a) b).hom ≫
+        eqToHom (congrArg (tensorPow X) (Nat.add_assoc b m a).symm) := by
+    rw [reassoc_of% h₃]; simp
+  rw [reassoc_of% h₁', reassoc_of% h₃', ← comp_whiskerRight_assoc,
+    tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom, comp_whiskerRight_assoc,
+    eqToHom_whiskerRight_tensorPowAddIso_hom_assoc X (Nat.add_comm a m)]
+  simp
+
+/-- Re-bracketing a block with a joined pair of blocks on its left is re-bracketing it with the two
+blocks one after the other. -/
+@[reassoc]
+theorem tensorPowAddIso_hom_whiskerRight_comp_tensorPowAddCommIso_hom (X : C) (m a b : ℕ) :
+    (tensorPowAddIso X a b).hom ▷ tensorPow X m ≫ (tensorPowAddCommIso X (b + a) m).hom =
+      (α_ _ _ _).hom ≫ tensorPow X a ◁ (tensorPowAddCommIso X b m).hom ≫ (α_ _ _ _).inv ≫
+        (tensorPowAddCommIso X a m).hom ▷ tensorPow X b ≫ (α_ _ _ _).hom ≫
+          tensorPow X m ◁ (tensorPowAddIso X a b).hom := by
+  let e : (tensorPow X a ⊗ tensorPow X b) ⊗ tensorPow X m ≅
+      tensorPow X m ⊗ (tensorPow X a ⊗ tensorPow X b) :=
+    α_ _ _ _ ≪≫ whiskerLeftIso _ (tensorPowAddCommIso X b m) ≪≫ (α_ _ _ _).symm ≪≫
+      whiskerRightIso (tensorPowAddCommIso X a m) _ ≪≫ α_ _ _ _
+  have h : tensorPow X m ◁ (tensorPowAddIso X a b).hom ≫ (tensorPowAddCommIso X m (b + a)).hom =
+      e.inv ≫ (tensorPowAddIso X a b).hom ▷ tensorPow X m := by
+    rw [whiskerLeft_tensorPowAddIso_hom_comp_tensorPowAddCommIso_hom]
+    simp [e]
+  rw [← Iso.eq_comp_inv, tensorPowAddCommIso_inv]
+  calc _ = e.hom ≫ e.inv ≫ (tensorPowAddIso X a b).hom ▷ tensorPow X m := by simp
+    _ = _ := by rw [← h]; simp [e]
+
+/-- Re-bracketing `X^⊗n ⊗ X^⊗1` as `X^⊗1 ⊗ X^⊗n`, with the trailing unit of `X^⊗1` removed, is
+appending a factor on the right. -/
+theorem whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_hom (X : C) (n : ℕ) :
+    tensorPow X n ◁ (ρ_ X).inv ≫ (tensorPowAddCommIso X n 1).hom ≫ (ρ_ X).hom ▷ tensorPow X n =
+      (tensorPowSuccIso X n).hom := by
+  rw [tensorPowSuccIso_hom, ← tensorPowAddIso_one_hom,
+    tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom]
+
+/-- Re-bracketing `X^⊗1 ⊗ X^⊗n` as `X^⊗n ⊗ X^⊗1`, with the trailing unit of `X^⊗1` removed, is
+splitting off the last factor. -/
+theorem rightUnitor_inv_whiskerRight_comp_tensorPowAddCommIso_hom (X : C) (n : ℕ) :
+    (ρ_ X).inv ▷ tensorPow X n ≫ (tensorPowAddCommIso X 1 n).hom ≫ tensorPow X n ◁ (ρ_ X).hom =
+      (tensorPowSuccIso X n).inv := by
+  rw [← tensorPowAddCommIso_inv, ← cancel_mono (tensorPowSuccIso X n).hom, Iso.inv_hom_id,
+    ← whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_hom]
+  simp
+
+end AddComm
 
 section Map
 
@@ -319,12 +498,18 @@ theorem tensorPowMap_comp {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) (n : ℕ) :
   | zero => exact (Category.comp_id _).symm
   | succ n ih => simp only [tensorPowMap_succ, ih, tensorHom_comp_tensorHom]
 
+-- Exposed, so that results on the values of a functor apply to `tensorPow` and `tensorPowMap`.
+variable (C) in
+/-- The `n`-th tensor power, as an endofunctor. It is the functor
+`CategoryTheory.Functor.tensorPow` of the identity functor, evaluated on constant tuples. -/
+@[expose, simps]
+def tensorPowFunctor (n : ℕ) : C ⥤ C where
+  obj X := tensorPow X n
+  map f := tensorPowMap f n
+
 /-- The tensor powers of an isomorphism, as an isomorphism. -/
-def tensorPowMapIso {X Y : C} (e : X ≅ Y) (n : ℕ) : tensorPow X n ≅ tensorPow Y n where
-  hom := tensorPowMap e.hom n
-  inv := tensorPowMap e.inv n
-  hom_inv_id := by rw [← tensorPowMap_comp, e.hom_inv_id, tensorPowMap_id]
-  inv_hom_id := by rw [← tensorPowMap_comp, e.inv_hom_id, tensorPowMap_id]
+def tensorPowMapIso {X Y : C} (e : X ≅ Y) (n : ℕ) : tensorPow X n ≅ tensorPow Y n :=
+  (tensorPowFunctor C n).mapIso e
 
 /-- The tensor powers of an isomorphism, on morphisms. -/
 @[simp]
@@ -371,6 +556,16 @@ theorem tensorPowMap_eqToHom {X Y : C} (f : X ⟶ Y) {m n : ℕ} (h : m = n) :
       eqToHom (congrArg (tensorPow X) h) ≫ tensorPowMap f n := by
   subst h; simp
 
+/-- Re-bracketing two blocks is natural. -/
+@[reassoc]
+theorem tensorPowAddCommIso_hom_naturality {X Y : C} (f : X ⟶ Y) (m n : ℕ) :
+    (tensorPowMap f m ⊗ₘ tensorPowMap f n) ≫ (tensorPowAddCommIso Y m n).hom =
+      (tensorPowAddCommIso X m n).hom ≫ (tensorPowMap f n ⊗ₘ tensorPowMap f m) := by
+  rw [← cancel_mono (tensorPowAddIso Y n m).hom, Category.assoc, Category.assoc,
+    tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom, tensorPowAddIso_hom_naturality_assoc,
+    tensorPowAddIso_hom_naturality, tensorPowAddCommIso_hom_comp_tensorPowAddIso_hom_assoc,
+    tensorPowMap_eqToHom f (Nat.add_comm n m)]
+
 /-- Appending a factor on the right is natural. -/
 @[reassoc]
 theorem tensorPowSuccIso_hom_naturality {X Y : C} (f : X ⟶ Y) (n : ℕ) :
@@ -385,5 +580,37 @@ theorem tensorPowSuccIso_hom_naturality {X Y : C} (f : X ⟶ Y) (n : ℕ) :
     Category.assoc, Category.assoc]
 
 end Map
+
+section Quotient
+
+variable {X : C} {Q : ℕ → C} (r₀ : 𝟙_ C ⟶ Q 0) (m : ∀ n, X ⊗ Q n ⟶ Q (n + 1))
+
+/-- The iterated product `tensorPow X n ⟶ Q n` of morphisms `m n : X ⊗ Q n ⟶ Q (n + 1)`, starting
+from `r₀ : 𝟙_ C ⟶ Q 0`. -/
+def _root_.Quiver.Hom.tensorPowQuotient : (n : ℕ) → (tensorPow X n ⟶ Q n)
+  | 0 => r₀
+  | n + 1 => X ◁ tensorPowQuotient n ≫ m n
+
+/-- The iterated product with no factors is the first morphism. -/
+@[simp]
+theorem _root_.Quiver.Hom.tensorPowQuotient_zero : r₀.tensorPowQuotient m 0 = r₀ :=
+  (rfl)
+
+/-- The recursive step of the iterated product. -/
+theorem _root_.Quiver.Hom.tensorPowQuotient_succ (n : ℕ) :
+    r₀.tensorPowQuotient m (n + 1) = X ◁ r₀.tensorPowQuotient m n ≫ m n :=
+  (rfl)
+
+/-- The iterated product is an epimorphism if `r₀` and all `m n` are epimorphisms and tensoring with
+`X` on the left preserves epimorphisms. -/
+theorem _root_.Quiver.Hom.epi_tensorPowQuotient [(tensorLeft X).PreservesEpimorphisms] [Epi r₀]
+    [∀ n, Epi (m n)] (n : ℕ) : Epi (r₀.tensorPowQuotient m n) := by
+  induction n with
+  | zero => rwa [Quiver.Hom.tensorPowQuotient_zero]
+  | succ n ih =>
+    rw [Quiver.Hom.tensorPowQuotient_succ]
+    exact epi_comp _ _
+
+end Quotient
 
 end TauCeti

@@ -15,6 +15,7 @@ import TauCeti.GroupTheory.FiniteAbelian.SubgroupAverage
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # The relative norm and the relative transfer of a subgroup
@@ -54,12 +55,22 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
   vectors, over any semiring.
 * `Representation.relNorm_apply_eq_sum_of_bijective`: on `H`-fixed vectors the relative norm is
   the sum over any transversal of `H`.
+* `Representation.map_relNorm_of_mulEquiv`: on `H`-fixed vectors the relative norm commutes with a
+  map of representations along a group isomorphism carrying `H` to `H'`.
+* `Representation.relNorm_apply_conj`: on fixed vectors the relative norm commutes with conjugation
+  of the subgroups by an element of the group.
+* `Representation.relNorm_relNorm_apply`: on fixed vectors the relative norm is transitive along a
+  tower `U'' ≤ U' ≤ U` of subgroups.
 * `Representation.relNorm_apply_of_forall_apply_eq`: on `G`-fixed vectors the relative norm is
   `[G : H] • ·`, over any semiring.
+* `Representation.map_relNorm_of_forall_apply_eq`: a linear map that is constant on the orbit of `x`
+  takes the value `[G : H] • φ x` at the relative norm of `x`.
 * `Representation.relNorm_apply_eq_relIndex_nsmul_relNorm_apply`,
   `Representation.inverse_index_smul_relNorm_apply_of_le`: along a tower `H' ≤ H`, on `H`-fixed
   vectors the relative norm of `H'` is `[H : H']` times the relative norm of `H`, so the relative
   norm normalized by the index does not depend on the subgroup.
+* `Representation.relNorm_self_apply`: on `H`-fixed vectors in the same orbit the relative norm
+  takes the same value.
 * `Representation.relNorm_sub_index_nsmul_mem`: modulo the augmentation submodule of `G` the
   relative norm is `[G : H] • ·`.
 * `Representation.relNorm_linHom_apply`, `Representation.relNorm_linHom_apply_comm`,
@@ -232,12 +243,75 @@ theorem relNorm_apply_eq_sum_of_bijective {ι : Type*} [Fintype ι] (f : ι → 
   exact (Fintype.sum_equiv (Equiv.ofBijective _ hf) _ _ fun i ↦
     ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.out_eq' _).symm).symm
 
-/-- On `G`-fixed vectors the relative norm is multiplication by the index. -/
-theorem relNorm_apply_of_forall_apply_eq {x : V} (hx : ∀ g : G, ρ g x = x) :
-    relNorm ρ H x = H.index • x := by
-  rw [relNorm_apply, Finset.sum_congr rfl fun q _ => hx q.out,
+variable {ρ} in
+/-- **The relative norm commutes with a map of representations along a group isomorphism**, on
+`H`-fixed vectors. Here `e : G ≃* G'` carries `H` onto `H'` and `φ` intertwines `ρ` with `ρ'` along
+`e`. -/
+theorem map_relNorm_of_mulEquiv {G' V' : Type*} [Group G'] [AddCommMonoid V'] [Module R V']
+    {ρ' : Representation R G' V'} (e : G ≃* G') (φ : V →ₗ[R] V')
+    (hφ : ∀ g x, φ (ρ g x) = ρ' (e g) (φ x)) {H' : Subgroup G'} (he : ∀ g, e g ∈ H' ↔ g ∈ H)
+    [Fintype (G' ⧸ H')] {x : V} (hx : ∀ h : H, ρ h x = x) :
+    φ (relNorm ρ H x) = relNorm ρ' H' (φ x) := by
+  have hx' (h' : H') : ρ' h' (φ x) = φ x := by
+    have hh' : e.symm h' ∈ H := (he _).1 (by simp)
+    simpa [hx ⟨_, hh'⟩] using (hφ (e.symm h') x).symm
+  rw [relNorm_apply_eq_sum_of_bijective ρ' _ (Subgroup.mk_mulEquiv_out_bijective e he) hx',
+    relNorm_apply, map_sum]
+  simp only [hφ]
+
+open scoped Pointwise in
+/-- **The relative norm commutes with conjugation.** For the conjugates `W' = g U' g⁻¹` and
+`W = g U g⁻¹` and a vector `x` fixed by `U'`, the relative norm of `W'` in `W` at `g x` is `g`
+applied to the relative norm of `U'` in `U` at `x`. -/
+theorem relNorm_apply_conj {U' U W' W : Subgroup G} [Fintype (U ⧸ U'.subgroupOf U)]
+    [Fintype (W ⧸ W'.subgroupOf W)] {g : G} (h' : MulAut.conj g • U' = W')
+    (h : MulAut.conj g • U = W) {x : V} (hx : ∀ u : U', ρ u x = x) :
+    relNorm (ρ.comp W.subtype) (W'.subgroupOf W) (ρ g x) =
+      ρ g (relNorm (ρ.comp U.subtype) (U'.subgroupOf U) x) := by
+  subst h' h
+  refine (map_relNorm_of_mulEquiv (Subgroup.equivSMul (MulAut.conj g) U) (ρ g) (fun u y ↦ ?_)
+    (fun u ↦ ?_) fun u ↦ hx ⟨_, Subgroup.mem_subgroupOf.1 u.property⟩).symm
+  · simp [← _root_.mul_apply_eq_comp, ← map_mul]
+  · rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, Subgroup.equivSMul_apply_coe,
+      Subgroup.smul_mem_pointwise_smul_iff]
+
+/-- **The relative norm is transitive along a tower.** For subgroups `U'' ≤ U' ≤ U` and a vector `x`
+fixed by `U''`, the relative norm of `U'` in `U` at the relative norm of `U''` in `U'` at `x` is the
+relative norm of `U''` in `U` at `x`. -/
+theorem relNorm_relNorm_apply {U'' U' U : Subgroup G} [Fintype (U' ⧸ U''.subgroupOf U')]
+    [Fintype (U ⧸ U'.subgroupOf U)] [Fintype (U ⧸ U''.subgroupOf U)] (h' : U'' ≤ U') (h : U' ≤ U)
+    {x : V} (hx : ∀ u : U'', ρ u x = x) :
+    relNorm (ρ.comp U.subtype) (U'.subgroupOf U)
+        (relNorm (ρ.comp U'.subtype) (U''.subgroupOf U') x) =
+      relNorm (ρ.comp U.subtype) (U''.subgroupOf U) x := by
+  have hfix (W : Subgroup G) (u : U''.subgroupOf W) : (ρ.comp W.subtype) u x = x := by
+    simpa using hx ⟨_, Subgroup.mem_subgroupOf.1 u.property⟩
+  have hle : U''.subgroupOf U ≤ U'.subgroupOf U := Subgroup.subgroupOf_mono U h'
+  have : (U''.subgroupOf U).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have := Fintype.ofFinite (U'.subgroupOf U ⧸ (U''.subgroupOf U).subgroupOf (U'.subgroupOf U))
+  -- Read the inner relative norm inside `U`, through `U'.subgroupOf U ≃* U'`.
+  have key := map_relNorm_of_mulEquiv (ρ := (ρ.comp U.subtype).comp (U'.subgroupOf U).subtype)
+    (ρ' := ρ.comp U'.subtype) (H := (U''.subgroupOf U).subgroupOf (U'.subgroupOf U))
+    (H' := U''.subgroupOf U') (Subgroup.subgroupOfEquivOfLe h) LinearMap.id (fun _ _ ↦ by simp)
+    (fun _ ↦ by simp [Subgroup.mem_subgroupOf])
+    fun u ↦ hfix U ⟨_, Subgroup.mem_subgroupOf.1 u.property⟩
+  rw [LinearMap.id_apply, LinearMap.id_apply] at key
+  rw [← key, relNorm_apply_eq_sum_of_bijective _ _ (Subgroup.mk_out_mul_out_bijective hle) (hfix U),
+    relNorm_apply, relNorm_apply, Fintype.sum_prod_type]
+  simp
+
+/-- A linear map `φ` that is constant on the orbit of `x` takes the value `[G : H] • φ x` at the
+relative norm of `x`. -/
+theorem map_relNorm_of_forall_apply_eq {W : Type*} [AddCommMonoid W] [Module R W] (φ : V →ₗ[R] W)
+    {x : V} (hφ : ∀ g : G, φ (ρ g x) = φ x) : φ (relNorm ρ H x) = H.index • φ x := by
+  rw [relNorm_apply, map_sum, Finset.sum_congr rfl fun q _ => hφ q.out,
     Finset.sum_const, Finset.card_univ]
   simp [Subgroup.index, Nat.card_eq_fintype_card]
+
+/-- On `G`-fixed vectors the relative norm is multiplication by the index. -/
+theorem relNorm_apply_of_forall_apply_eq {x : V} (hx : ∀ g : G, ρ g x = x) :
+    relNorm ρ H x = H.index • x :=
+  map_relNorm_of_forall_apply_eq ρ LinearMap.id hx
 
 /-- **The relative norm along a tower.** For subgroups `H' ≤ H` of finite index and an `H`-fixed
 vector `x`, the relative norm of `H'` is `[H : H']` times the relative norm of `H`: each coset of
@@ -263,6 +337,32 @@ theorem inverse_index_smul_relNorm_apply_of_le {H' : Subgroup G} [Fintype (G ⧸
   have hr := ((Nat.cast_commute _ _).isUnit_mul_iff.1 hu).1
   rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply ρ hle hx, ← Subgroup.relIndex_mul_index hle,
     Nat.cast_mul, Ring.inverse_mul (Or.inl hr), mul_smul, Ring.inverse_natCast_smul_nsmul hr]
+
+/-- **The relative norm is constant on the `H`-fixed vectors of an orbit.** If `H` fixes both `x`
+and `ρ g x`, their relative norms agree. The element `g` need not normalize `H`. -/
+theorem relNorm_self_apply {x : V} {g : G} (hx : ∀ h : H, ρ h x = x)
+    (hgx : ∀ h : H, ρ h (ρ g x) = ρ g x) : relNorm ρ H (ρ g x) = relNorm ρ H x := by
+  have hS : H ≤ ρ.stabilizer x := fun h hh ↦ mem_stabilizer.2 (hx ⟨h, hh⟩)
+  have hS' : H ≤ ρ.stabilizer (ρ g x) := fun h hh ↦ mem_stabilizer.2 (hgx ⟨h, hh⟩)
+  have : H.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have := Subgroup.finiteIndex_of_le hS
+  have := Subgroup.finiteIndex_of_le hS'
+  have := Fintype.ofFinite (G ⧸ ρ.stabilizer x)
+  have := Fintype.ofFinite (G ⧸ ρ.stabilizer (ρ g x))
+  -- Conjugation by `g` carries the stabilizer of `x` onto that of `ρ g x`, so they have the same
+  -- index.
+  have hindex : H.relIndex (ρ.stabilizer (ρ g x)) = H.relIndex (ρ.stabilizer x) := by
+    refine Nat.eq_of_mul_eq_mul_right
+      (Nat.pos_of_ne_zero (Subgroup.FiniteIndex.index_ne_zero (H := ρ.stabilizer x))) ?_
+    rw [Subgroup.relIndex_mul_index hS, ← Subgroup.relIndex_mul_index hS', stabilizer_conj]
+    simp
+  have hfix (h : ρ.stabilizer x) : ρ h x = x := mem_stabilizer.1 h.property
+  rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply ρ hS hfix, ← hindex,
+    relNorm_apply_eq_relIndex_nsmul_relNorm_apply ρ hS' fun h ↦ mem_stabilizer.1 h.property,
+    ← map_relNorm_of_mulEquiv (MulAut.conj g) (ρ g) (fun u y ↦ ?_) (fun u ↦ ?_) hfix,
+    relNorm_apply_eq_self ρ hfix]
+  · simp [← _root_.mul_apply_eq_comp, ← map_mul]
+  · simp [stabilizer_conj]
 
 end FixedVectors
 

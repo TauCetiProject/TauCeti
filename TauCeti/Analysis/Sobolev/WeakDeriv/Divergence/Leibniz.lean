@@ -46,6 +46,9 @@ and `TauCeti.hasWeakLineDerivOn_iff_contDiff_one`.
 * `TauCeti.HasWeakDivergenceOn.contDiffOn_smul`: the product rule
   `div (χ u) = χ div u + ⟪∇χ, u⟫` for `χ` of class `C¹` on `Ω`.
 * `TauCeti.IsSolenoidalOn.hasWeakDivergenceOn_contDiffOn_smul`: its solenoidal case.
+* `TauCeti.IsSolenoidalOn.integral_mul_inner_gradient_eq_neg`: integration by parts against a
+  solenoidal field, `∫ φ ⟪u, ∇χ⟫ = -∫ (χ - c) ⟪u, ∇φ⟫` for `χ` of class `C¹` on `Ω`, a `C¹`
+  function `φ` compactly supported in `Ω` and a constant `c`.
 
 ## References
 
@@ -210,5 +213,25 @@ theorem IsSolenoidalOn.hasWeakDivergenceOn_contDiffOn_smul (hu : IsSolenoidalOn 
     HasWeakDivergenceOn μ Ω (fun x ↦ χ x • u x) (fun x ↦ ⟪∇ χ x, u x⟫_ℝ) := by
   simpa only [Pi.zero_apply, mul_zero, zero_add] using
     (isSolenoidalOn_iff_hasWeakDivergenceOn.mp hu).contDiffOn_smul hχ
+
+omit [FiniteDimensional ℝ E] in
+/-- **Integration by parts against a solenoidal field.** If `u` is solenoidal on `Ω`, `χ` is `C¹`
+on `Ω` and `φ` is a `C¹` function compactly supported in `Ω`, then
+`∫ φ ⟪u, ∇χ⟫ = -∫ (χ - c) ⟪u, ∇φ⟫` for every constant `c`. -/
+theorem IsSolenoidalOn.integral_mul_inner_gradient_eq_neg (hu : IsSolenoidalOn μ Ω u)
+    {χ φ : E → ℝ} (hχ : ContDiffOn ℝ 1 χ Ω) (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ)
+    (hφs : tsupport φ ⊆ Ω) (c : ℝ) :
+    ∫ x, φ x * ⟪u x, ∇ χ x⟫_ℝ ∂μ = -∫ x, (χ x - c) * ⟪u x, ∇ φ x⟫_ℝ ∂μ := by
+  by_cases hfd : FiniteDimensional ℝ E
+  · have h := (hu.hasWeakDivergenceOn_contDiffOn_smul
+      (hχ.sub (contDiffOn_const (c := c)))).integral_inner_gradient_eq_neg_integral_mul_of_contDiff
+      hφ hφc hφs
+    have hgrad : ∀ x, ∇ (fun z ↦ χ z - c) x = ∇ χ x := fun x ↦ by
+      simpa only [sub_eq_add_neg] using gradient_add_const (-c) (f := χ) (x := x)
+    simp only [hgrad, real_inner_smul_left] at h
+    simp_rw [real_inner_comm (u _)] at h
+    linarith
+  · obtain rfl := (hφc.eq_zero_or_finiteDimensional ℝ hφ.continuous).resolve_right hfd
+    simp [gradient]
 
 end TauCeti

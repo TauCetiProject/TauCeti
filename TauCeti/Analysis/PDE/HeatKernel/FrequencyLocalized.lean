@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+public import TauCeti.Analysis.Distribution.TemperedDistribution.RieszDerivBlock
+public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.HeatKernel.TemperedDistribution
-import Mathlib.Analysis.Fourier.Convolution
-import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
@@ -19,9 +19,11 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.Data.Int.Interval
 
 /-!
 # The heat flow of frequency-localized functions
@@ -33,14 +35,17 @@ transform lives in the annulus `ν r ≤ ‖ξ‖ ≤ ν R`, `r > 0`, this symbo
 
 `‖e^{tΔ} f‖_p ≤ C exp(-π² r² ν² t / 4) ‖f‖_p`,
 
-with `C` depending only on `r`, `R` and `E`. This is the heat estimate for the dyadic blocks of
-the Littlewood–Paley decomposition: for `j ≥ 1` the block `Δⱼ f` has frequencies of size `2^j`,
-so `‖e^{tΔ} Δⱼ f‖_p ≤ C exp(-c 4^j t) ‖Δⱼ f‖_p`. It is how the heat semigroup gains regularity
-on Besov and Hölder–Zygmund spaces, `‖e^{tΔ} f‖_{𝒞^{s + 2σ}} ≤ C t^{-σ} ‖f‖_{𝒞^s}` for
-`σ ≥ 0` and `0 < t ≤ 1`.
+for every `1 ≤ p ≤ ∞`, with `C` depending only on `r`, `R` and `E`. This is the heat estimate
+for the dyadic blocks of a frequency decomposition: for `j ≥ 1` the block `Δⱼ f` has frequencies of
+size `2^j`, so `‖e^{tΔ} Δⱼ f‖_p ≤ C exp(-c 4^j t) ‖Δⱼ f‖_p`. Only the support of the symbol of the
+block matters, so the estimate holds for the blocks of every smooth cutoff function `χ` equal to
+`1` near the origin and to `0` far away, with a constant depending on `χ` only through the two
+radii, and for the high-frequency blocks of every smooth dyadic family. It is how the heat semigroup
+gains regularity on Besov and Hölder–Zygmund spaces,
+`‖e^{tΔ} f‖_{𝒞^{s + 2σ}} ≤ C t^{-σ} ‖f‖_{𝒞^s}` for `σ ≥ 0` and `0 < t ≤ 1`.
 
 The proof writes `e^{tΔ} f` as the convolution of `f` with the kernel `𝓕⁻ σ`, where
-`σ ξ = χ (ν⁻¹ ξ) exp(-4π² t ‖ξ‖²)` and `χ` is a smooth cutoff equal to `1` on the annulus
+`σ ξ = χ (ν⁻¹ ξ) exp(-4π² t ‖ξ‖²)` and `χ` is a smooth cutoff equal to `1` near the annulus
 `r ≤ ‖ξ‖ ≤ R` and vanishing near the origin. The derivatives of `σ` of every order are
 `O(ν^{-k} exp(-π² r² ν² t / 4))`: on the support of `χ (ν⁻¹ ·)`, each derivative of the Gaussian
 costs a factor `√t (1 + √t ‖ξ‖)`, which the remaining Gaussian factor absorbs. The weighted
@@ -62,23 +67,37 @@ Littlewood–Paley block, from which it follows on the Besov spaces `B^s_{p,q}`,
 * `TauCeti.exists_integral_norm_fourierInv_mul_exp_le`: the `L¹` norm of the kernel of the
   frequency-localized heat multiplier `χ (ν⁻¹ ξ) exp(-4π² t ‖ξ‖²)` is
   `O(exp(-π² r² ν² t))` when `χ` vanishes on the ball of radius `r`.
-* `TauCeti.exists_norm_heatSemigroup_toLp_le_of_support_fourier_subset`: the heat semigroup on
-  a Schwartz function with Fourier transform in the annulus `ν r ≤ ‖ξ‖ ≤ ν R` decays like
+* `TauCeti.exists_heatSemigroup_eq_and_norm_le_of_isVanishingOn_fourier`: the heat flow of
+  `f ∈ Lᵖ`, `1 ≤ p ≤ ∞`, with Fourier transform in the annulus `ν r ≤ ‖ξ‖ ≤ ν R` decays like
   `exp(-π² r² ν² t / 4)` in `Lᵖ`.
-* `TauCeti.exists_norm_heatSemigroup_toLp_fourierMultiplierCLM_inhomogeneousLittlewoodPaley_le`:
-  the heat estimate for the Littlewood–Paley blocks `Δⱼ`, `j ≥ 1`.
+* `TauCeti.exists_norm_heatSemigroup_le_of_isVanishingOn_fourier`: the same for the heat semigroup
+  `TauCeti.heatSemigroup` on `Lᵖ`, `p < ∞`.
+* `TauCeti.exists_heatSemigroup_fourierMultiplierCLM_eq_and_norm_le`: the decay of `e^{tΔ} m(D) u`
+  for every symbol `m` of temperate growth supported in the annulus.
+* `TauCeti.exists_heatSemigroup_fourierMultiplierCLM_comp_inv_smul_sub_comp_inv_smul_eq_and_norm_le`
+  and `TauCeti.exists_heatSemigroup_fourierMultiplierCLM_telescope_succ_eq_and_norm_le`: the heat
+  estimate for the homogeneous and the inhomogeneous dyadic blocks of an arbitrary smooth cutoff
+  function.
+* `TauCeti.IsDyadicFamily.exists_heatSemigroup_fourierMultiplierCLM_eq_and_norm_le`: the heat
+  estimate `‖e^{tΔ} ψⱼ(D) u‖_p ≤ C exp(-c (4^j - K) t) ‖ψⱼ(D) u‖_p` for the blocks of any smooth
+  dyadic family.
 * `TauCeti.exists_heatSemigroup_littlewoodPaleyBlock_succ_eq_and_norm_le`: the same estimate for
-  the heat semigroup on tempered distributions (`TemperedDistribution.heatSemigroup`), applied to
-  a block `Δⱼ u`, `j ≥ 1`, of a tempered distribution that is an `Lᵖ` function, for every
-  `1 ≤ p ≤ ∞`, including `p = ∞`.
+  the Littlewood–Paley blocks `Δⱼ u`, `j ≥ 1`, of a bump function.
 * `TauCeti.exists_heatSemigroup_homogeneousLittlewoodPaleyBlock_eq_and_norm_le`: the same
-  estimate `‖e^{tΔ} Pⱼ u‖_p ≤ C exp(-c 4^j t) ‖Pⱼ u‖_p` for every homogeneous block `Pⱼ`,
+  estimate `‖e^{tΔ} Pⱼ u‖_p ≤ C exp(-c 4^j t) ‖Pⱼ u‖_p` for its homogeneous blocks `Pⱼ`,
   `j ∈ ℤ`, with constants independent of `j`.
 * `TemperedDistribution.littlewoodPaleyBlock_heatSemigroup_comm`: `Δⱼ e^{tΔ} = e^{tΔ} Δⱼ`.
 * `TauCeti.exists_heatSemigroup_sub_eq_and_norm_le_of_isVanishingOn_fourier`: the heat flow of a
   function band-limited to a ball tends to the function in `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_heatSemigroup_eq_and_norm_le`: the heat
   estimate `‖Δⱼ e^{tΔ} u‖_p ≤ C exp(-c (4^j - 1) t) ‖Δⱼ u‖_p` for every block, `j = 0` included.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_heatSemigroup_comm`,
+  `TemperedDistribution.rieszDerivBlock_heatSemigroup_comm`: the homogeneous blocks `Pⱼ` and their
+  Riesz derivatives `|D|^s Pⱼ` commute with `e^{tΔ}`, which therefore preserves the distributions
+  vanishing at low frequencies
+  (`TemperedDistribution.heatSemigroup_mem_vanishingAtLowFrequencies`).
+* `TemperedDistribution.exists_rieszDerivBlock_heatSemigroup_eq_and_norm_le`: the smoothing estimate
+  `‖|D|^r Pⱼ e^{tΔ} f‖_p ≤ C 2^{rj} exp (-c 4^j t) ‖f‖_p` for every `j ∈ ℤ` and `1 ≤ p ≤ ∞`.
 * `TauCeti.exists_four_pow_rpow_mul_exp_neg_le`: `(4^j)^σ exp (-c (4^j - 1) t)` is at most a
   constant times `max 1 (t^{-σ})`, uniformly in `j` and `t > 0`, and
   `TauCeti.exists_two_rpow_mul_exp_neg_le`, its form `2^{js'} exp (-c (4^j - 1) t) ≤
@@ -97,7 +116,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Metric Module Real Set Function FourierTransform SchwartzMap ContinuousLinearMap
-open scoped ContDiff Convolution SchwartzMap LineDeriv NNReal ENNReal ComplexConjugate Topology
+open scoped ContDiff SchwartzMap LineDeriv NNReal ENNReal Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -294,241 +313,281 @@ end Kernel
 
 section HeatFlow
 
+open Distribution
+
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-/-- If the symbol `σ` agrees with the heat multiplier `exp(-4π² t ‖ξ‖²)` wherever `𝓕 f ≠ 0`, then
-the heat flow of `f` is the convolution of `f` with the kernel `𝓕⁻ σ`. -/
-private theorem heatKernel_convolution_eq_fourierInv_convolution {σ : 𝓢(E, ℂ)} {t : ℝ}
-    (ht : 0 < t) {f : 𝓢(E, F)}
-    (hσ : ∀ ξ, 𝓕 (f : E → F) ξ ≠ 0 → σ ξ = rexp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2))) :
-    heatKernel t ⋆ (f : E → F) = ⇑(𝓕⁻ σ : 𝓢(E, ℂ)) ⋆[lsmul ℂ ℂ] (f : E → F) := by
-  set w : 𝓢(E, F) := SchwartzMap.convolution (lsmul ℂ ℂ) (𝓕⁻ σ) f
-  have hw : (w : E → F) = ⇑(𝓕⁻ σ : 𝓢(E, ℂ)) ⋆[lsmul ℂ ℂ] (f : E → F) :=
-    funext (convolution_apply _ _ f)
-  have hFw : 𝓕 (w : E → F) = fun ξ ↦ σ ξ • 𝓕 (f : E → F) ξ := by
-    funext ξ
-    rw [hw, Real.fourier_smul_convolution_eq (𝓕⁻ σ).integrable f.integrable, ← fourier_coe,
-      FourierTransform.fourier_fourierInv_eq]
-  have hFu : 𝓕 (heatKernel t ⋆ (f : E → F)) = 𝓕 (w : E → F) := by
-    rw [hFw]
-    funext ξ
-    rw [fourier_heatKernel_convolution ht f.integrable]
-    by_cases h : 𝓕 (f : E → F) ξ = 0
-    · simp [h]
-    · rw [hσ ξ h, Complex.coe_smul]
-  have hcont : Continuous (heatKernel t ⋆ (f : E → F)) :=
-    BddAbove.continuous_convolution_right_of_integrable (lsmul ℝ ℝ)
-      ⟨SchwartzMap.seminorm ℝ 0 0 f, fun _ ⟨y, hy⟩ ↦ hy ▸ norm_le_seminorm ℝ f y⟩
-      (integrable_heatKernel ht) f.continuous
-  have hint : Integrable (heatKernel t ⋆ (f : E → F)) :=
-    (integrable_heatKernel ht).integrable_convolution (lsmul ℝ ℝ) f.integrable
-  have hFint : Integrable (𝓕 (w : E → F)) := by
-    rw [← fourier_coe]
-    exact (𝓕 w).integrable
-  calc heatKernel t ⋆ (f : E → F) = 𝓕⁻ (𝓕 (heatKernel t ⋆ (f : E → F))) :=
-        (hcont.fourierInv_fourier_eq hint (hFu ▸ hFint)).symm
-    _ = 𝓕⁻ (𝓕 (w : E → F)) := by rw [hFu]
-    _ = w := w.continuous.fourierInv_fourier_eq w.integrable hFint
-    _ = _ := hw
-
-/-- For an even cutoff `χ`, the kernel `𝓕⁻ σ` of the frequency-localized heat multiplier is
-real-valued. -/
-private theorem fourierInv_cutoffHeatSymbol_eq_re {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
-    (hχc : HasCompactSupport χ) (hχe : ∀ ξ, χ (-ξ) = χ ξ) {ν : ℝ} (hν : ν ≠ 0) (t : ℝ) (x : E) :
-    (𝓕⁻ (cutoffHeatSymbol hχ hχc hν t) : 𝓢(E, ℂ)) x =
-      (((𝓕⁻ (cutoffHeatSymbol hχ hχc hν t) : 𝓢(E, ℂ)) x).re : ℂ) := by
-  rw [fourierInv_coe, fourierInv_eq_fourier_neg]
-  refine fourier_eq_re_of_map_neg_eq_conj _ (fun v ↦ ?_) (-x)
-  simp only [cutoffHeatSymbol_apply, smul_neg, hχe, norm_neg, Complex.conj_ofReal]
-
-/-- For an even cutoff `χ` equal to `1` on the frequencies of `f`, the heat semigroup acts on `f`
-as convolution with the real kernel `𝓕⁻ σ` of the frequency-localized heat multiplier. -/
-private theorem heatSemigroup_toLp_eq_convolutionLp {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
-    (hχc : HasCompactSupport χ) (hχe : ∀ ξ, χ (-ξ) = χ ξ) {ν : ℝ} (hν : ν ≠ 0) {t : ℝ≥0}
-    (ht : t ≠ 0) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ (∞ : ℝ≥0∞)) {f : 𝓢(E, F)}
-    (hσ : ∀ ξ, 𝓕 (f : E → F) ξ ≠ 0 →
-      cutoffHeatSymbol hχ hχc hν t ξ = rexp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2))) :
-    heatSemigroup hp t (f.toLp p) = convolutionLp hp
-      (fun x ↦ ((𝓕⁻ (cutoffHeatSymbol hχ hχc hν t) : 𝓢(E, ℂ)) x).re) volume (f.toLp p) := by
-  set k : E → ℝ := fun x ↦ ((𝓕⁻ (cutoffHeatSymbol hχ hχc hν t) : 𝓢(E, ℂ)) x).re
-  have hconv : heatKernel t ⋆ (f : E → F) = k ⋆ (f : E → F) := by
-    rw [heatKernel_convolution_eq_fourierInv_convolution (by positivity) hσ]
-    funext x
-    simp only [convolution_def, lsmul_apply, k]
-    congr 1
-    funext y
-    rw [fourierInv_cutoffHeatSymbol_eq_re hχ hχc hχe hν t y, Complex.coe_smul,
-      Complex.ofReal_re]
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have h₁ := heatSemigroup_ae_eq_convolution hp ht (f.memLp p hp0)
-  rw [hconv] at h₁
-  rw [f.toLp_of_ne_zero hp0]
-  exact Lp.ext (h₁.trans (convolutionLp_ae_eq_convolution hp
-    (𝓕⁻ (cutoffHeatSymbol hχ hχc hν t)).integrable.re (f.memLp p hp0)).symm)
+/-- If `χ = 1` near the annulus `r ≤ ‖ξ‖ ≤ R`, then on a tempered distribution `u` with Fourier
+transform in the annulus `ν r ≤ ‖ξ‖ ≤ ν R` the heat semigroup is the Fourier multiplier with the
+Schwartz symbol `χ (ν⁻¹ ξ) exp(-4π² t ‖ξ‖²)`. -/
+private theorem heatSemigroup_eq_fourierMultiplierCLM_cutoffHeatSymbol {χ : E → ℝ}
+    (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) {r R : ℝ}
+    (hχ1 : ∀ ξ ∈ closedBall (0 : E) R \ ball 0 r, ∀ᶠ η in 𝓝 ξ, χ η = 1) {ν : ℝ} (hν : 0 < ν)
+    (t : ℝ≥0) {u : 𝓢'(E, F)}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) (closedBall 0 (ν * R) \ ball 0 (ν * r))ᶜ) :
+    TemperedDistribution.heatSemigroup E F t u =
+      TemperedDistribution.fourierMultiplierCLM F (cutoffHeatSymbol hχ hχc hν.ne' t) u := by
+  -- At time `0` the symbol is the cutoff `χ (ν⁻¹ ·)`, whose multiplier fixes `u`.
+  set σ₀ : 𝓢(E, ℂ) := cutoffHeatSymbol hχ hχc hν.ne' 0
+  have hσ₀ (ξ : E) : σ₀ ξ = (χ (ν⁻¹ • ξ) : ℂ) := by simp [σ₀]
+  have hfix : TemperedDistribution.fourierMultiplierCLM F σ₀ u = u := by
+    refine TemperedDistribution.fourierMultiplierCLM_eq_self_of_isVanishingOn hu
+      σ₀.hasTemperateGrowth fun ξ hξ hξA ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hξ
+    have hmem : ν⁻¹ • ξ ∈ closedBall (0 : E) R \ ball 0 r := by
+      simpa [norm_inv_smul_le_iff hν, le_norm_inv_smul_iff hν] using hξA
+    filter_upwards [(continuous_const_smul ν⁻¹).continuousAt.eventually (hχ1 _ hmem)] with η hη
+    simp [hσ₀, hη]
+  conv_lhs => rw [← hfix]
+  rw [TemperedDistribution.heatSemigroup_eq_fourierMultiplierCLM,
+    TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_apply σ₀.hasTemperateGrowth
+      (TemperedDistribution.hasTemperateGrowth_heatSymbol t)]
+  congr 2
+  funext ξ
+  simp [hσ₀]
 
 /-- **The heat flow of a function with frequencies in an annulus.** Let `0 < r` and `R` be real.
-There is a constant `C`, depending only on `r`, `R` and `E`, such that for every `1 ≤ p < ∞`,
-every frequency scale `ν > 0`, every time `t ≥ 0` and every Schwartz function `f` whose Fourier
-transform vanishes outside the annulus `ν r ≤ ‖ξ‖ ≤ ν R`,
+There is a constant `C`, depending only on `r`, `R` and `E`, such that for every complex Banach
+space `F`, every `1 ≤ p ≤ ∞`, every frequency scale `ν > 0`, every time `t ≥ 0` and every `f ∈ Lᵖ`
+whose Fourier transform vanishes outside the annulus `ν r ≤ ‖ξ‖ ≤ ν R`, the heat flow `e^{tΔ} f` is
+an `Lᵖ` function `g` with
 
-`‖e^{tΔ} f‖_p ≤ C exp(-π² r² ν² t / 4) ‖f‖_p`. -/
-theorem exists_norm_heatSemigroup_toLp_le_of_support_fourier_subset {r : ℝ} (hr : 0 < r)
+`‖g‖_p ≤ C exp(-π² r² ν² t / 4) ‖f‖_p`. -/
+theorem exists_heatSemigroup_eq_and_norm_le_of_isVanishingOn_fourier {r : ℝ} (hr : 0 < r)
     (R : ℝ) :
-    ∃ C, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ (∞ : ℝ≥0∞)) {ν : ℝ}, 0 < ν →
-      ∀ (t : ℝ≥0) (f : 𝓢(E, F)),
-      support (𝓕 (f : E → F)) ⊆ closedBall 0 (ν * R) \ ball 0 (ν * r) →
-        ‖heatSemigroup hp t (f.toLp p)‖ ≤
-          C * rexp (-(π ^ 2 * r ^ 2 / 4 * (ν ^ 2 * t))) * ‖f.toLp p‖ := by
-  obtain ⟨χ, hχ, hχc, hχ0, hχe, hχ1⟩ := exists_contDiff_cutoff_annulus (E := E) hr R
-  obtain ⟨C₀, hC₀⟩ := exists_integral_norm_fourierInv_mul_exp_le hχ hχc (half_pos hr) hχ0
-  refine ⟨max C₀ 1, fun {p} _ hp ν hν t f hf ↦ ?_⟩
-  rcases eq_or_ne t 0 with rfl | ht
-  · simpa using le_mul_of_one_le_left (norm_nonneg _) (le_max_right _ _)
-  have ht' : (0 : ℝ) < t := by positivity
-  set σ := cutoffHeatSymbol hχ hχc hν.ne' t
-  set k : E → ℝ := fun x ↦ ((𝓕⁻ σ : 𝓢(E, ℂ)) x).re
-  -- `σ` is the heat multiplier on the frequencies of `f`.
-  have hσ : ∀ ξ, 𝓕 (f : E → F) ξ ≠ 0 → σ ξ = rexp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2)) := by
-    intro ξ hξ
-    obtain ⟨h₁, h₂⟩ := hf hξ
-    rw [mem_closedBall_zero_iff] at h₁
-    rw [mem_ball_zero_iff, not_lt] at h₂
-    have hn : ‖ν⁻¹ • ξ‖ = ν⁻¹ * ‖ξ‖ := by rw [norm_smul, norm_inv, norm_of_nonneg hν.le]
-    rw [cutoffHeatSymbol_apply, hχ1 _ (by rw [hn]; exact (le_inv_mul_iff₀ hν).2 h₂)
-      (by rw [hn]; exact (inv_mul_le_iff₀ hν).2 h₁), one_mul]
-  have heq := heatSemigroup_toLp_eq_convolutionLp hχ hχc hχe hν.ne' ht hp hσ
-  have hkn : ∫ y, ‖k y‖ ≤ C₀ * rexp (-(π ^ 2 * (r / 2) ^ 2 * (ν ^ 2 * t))) := by
-    have h := hC₀ ν hν t ht'.le
-    rw [← funext (cutoffHeatSymbol_apply hχ hχc hν.ne' t), ← fourierInv_coe] at h
-    refine le_of_eq_of_le (integral_congr_ae (.of_forall fun y ↦ ?_)) h
-    simp only [k]
-    rw [fourierInv_cutoffHeatSymbol_eq_re hχ hχc hχe hν.ne' t y, Complex.ofReal_re,
-      Complex.norm_real]
-  rw [heq]
-  have h₁ : ‖convolutionLp hp k volume (f.toLp p)‖ ≤
-      ‖convolutionLp (F := F) hp k volume‖ * ‖f.toLp p‖ :=
-    le_opNorm _ _
-  have h₂ : ‖convolutionLp (F := F) hp k volume‖ * ‖f.toLp p‖ ≤
-      (C₀ * rexp (-(π ^ 2 * (r / 2) ^ 2 * (ν ^ 2 * t)))) * ‖f.toLp p‖ :=
-    mul_le_mul_of_nonneg_right ((norm_convolutionLp_le hp k).trans hkn) (norm_nonneg _)
-  have h₃ : C₀ * rexp (-(π ^ 2 * (r / 2) ^ 2 * (ν ^ 2 * t))) ≤
-      max C₀ 1 * rexp (-(π ^ 2 * r ^ 2 / 4 * (ν ^ 2 * t))) := by
-    rw [show π ^ 2 * (r / 2) ^ 2 = π ^ 2 * r ^ 2 / 4 by ring]
-    gcongr
-    exact le_max_left _ _
-  exact h₁.trans (h₂.trans (mul_le_mul_of_nonneg_right h₃ (norm_nonneg _)))
+    ∃ C, ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] {ν : ℝ}, 0 < ν → ∀ (t : ℝ≥0) (f : Lp F p (volume : Measure E)),
+      IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (ν * R) \ ball 0 (ν * r))ᶜ →
+      ∃ g : Lp F p (volume : Measure E),
+        TemperedDistribution.heatSemigroup E F t (f : 𝓢'(E, F)) = g ∧
+          ‖g‖ ≤ C * rexp (-(π ^ 2 * r ^ 2 / 4 * (ν ^ 2 * t))) * ‖f‖ := by
+  obtain ⟨χ, hχ, -, hχ1, hχc, hχ0⟩ :=
+    ((isCompact_closedBall (0 : E) R).diff isOpen_ball).exists_contDiff_cutoff_eventuallyEq_one
+      (K := closedBall 0 R \ ball 0 r) (U := (closedBall 0 (r / 2))ᶜ)
+      isClosed_closedBall.isOpen_compl
+      fun ξ hξ hξr ↦ hξ.2 (closedBall_subset_ball (half_lt_self hr) hξr)
+  obtain ⟨C, hC⟩ := exists_integral_norm_fourierInv_mul_exp_le hχ hχc (half_pos hr)
+    fun ξ hξ ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hχ0 h (mem_closedBall_zero_iff.2 hξ.le)
+  refine ⟨C, fun {F} _ _ _ {p} _ ν hν t f hf ↦ ?_⟩
+  obtain ⟨g, hg, hgn⟩ := TemperedDistribution.exists_fourierMultiplierCLM_eq_and_norm_le
+    (cutoffHeatSymbol hχ hχc hν.ne' t) f
+  refine ⟨g, (heatSemigroup_eq_fourierMultiplierCLM_cutoffHeatSymbol hχ hχc hχ1 hν t hf).trans hg,
+    hgn.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))⟩
+  rw [funext (cutoffHeatSymbol_apply hχ hχc hν.ne' t)]
+  refine (hC ν hν t t.coe_nonneg).trans_eq ?_
+  ring_nf
 
-/-- **The heat flow of a Littlewood–Paley block.** Let `ψⱼ` be the inhomogeneous Littlewood–Paley
-partition built from the bump function `φ`. There is a constant `C`, depending only on `φ` and
-`E`, such that for every `1 ≤ p < ∞`, every `j`, every time `t ≥ 0` and every Schwartz function
-`f`, the block `Δ_{j+1} f = 𝓕⁻ (ψ_{j+1} 𝓕 f)`, whose frequencies have size `2^j`, satisfies
+/-- **The heat flow of a function with frequencies in an annulus**, for the heat semigroup
+`TauCeti.heatSemigroup` on `Lᵖ`, `1 ≤ p < ∞`: if the Fourier transform of `f ∈ Lᵖ` vanishes outside
+the annulus `ν r ≤ ‖ξ‖ ≤ ν R`, then `‖e^{tΔ} f‖_p ≤ C exp(-π² r² ν² t / 4) ‖f‖_p`. -/
+theorem exists_norm_heatSemigroup_le_of_isVanishingOn_fourier {r : ℝ} (hr : 0 < r) (R : ℝ) :
+    ∃ C, ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ (∞ : ℝ≥0∞)) {ν : ℝ}, 0 < ν → ∀ (t : ℝ≥0)
+      (f : Lp F p (volume : Measure E)),
+      IsVanishingOn (𝓕 (f : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (ν * R) \ ball 0 (ν * r))ᶜ →
+        ‖heatSemigroup hp t f‖ ≤ C * rexp (-(π ^ 2 * r ^ 2 / 4 * (ν ^ 2 * t))) * ‖f‖ := by
+  obtain ⟨C, hC⟩ := exists_heatSemigroup_eq_and_norm_le_of_isVanishingOn_fourier (E := E) hr R
+  refine ⟨C, fun {F} _ _ _ {p} _ hp ν hν t f hf ↦ ?_⟩
+  obtain ⟨g, hg, hgn⟩ := hC hν t f hf
+  rw [TemperedDistribution.heatSemigroup_toTemperedDistribution hp] at hg
+  rwa [Lp.toTemperedDistribution_injective hg]
 
-`‖e^{tΔ} Δ_{j+1} f‖_p ≤ C exp(-π² φ.rIn² 4^j t / 4) ‖Δ_{j+1} f‖_p`. -/
-theorem exists_norm_heatSemigroup_toLp_fourierMultiplierCLM_inhomogeneousLittlewoodPaley_le
-    (φ : ContDiffBump (0 : E)) :
-    ∃ C, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ (∞ : ℝ≥0∞)) (j : ℕ) (t : ℝ≥0) (f : 𝓢(E, F)),
-      ‖heatSemigroup hp t ((fourierMultiplierCLM F
-          (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley (j + 1) ξ : ℂ)) f).toLp p)‖ ≤
-        C * rexp (-(π ^ 2 * φ.rIn ^ 2 / 4 * (4 ^ j * t))) *
-          ‖(fourierMultiplierCLM F
-            (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley (j + 1) ξ : ℂ)) f).toLp p‖ := by
-  obtain ⟨C, hC⟩ := exists_norm_heatSemigroup_toLp_le_of_support_fourier_subset (E := E)
-    (F := F) φ.rIn_pos (2 * φ.rOut)
-  refine ⟨C, fun {p} _ hp j t f ↦ ?_⟩
+/-- **The heat flow of a frequency block.** Let `0 < r` and `R` be real. There is a constant `C`,
+depending only on `r`, `R` and `E`, such that for every complex Banach space `F`, every
+`1 ≤ p ≤ ∞`, every scale `ν > 0`, every time `t ≥ 0`, every symbol `m` that vanishes outside the
+annulus `ν r ≤ ‖ξ‖ ≤ ν R` and every tempered distribution `u` for which `m(D) u` is an `Lᵖ` function
+`f`, the heat flow `e^{tΔ} m(D) u` is an `Lᵖ` function `g` with
+
+`‖g‖_p ≤ C exp(-π² r² ν² t / 4) ‖f‖_p`.
+
+No bound on `m` is needed, since the right-hand side is the norm of `m(D) u`. Temperate growth of
+`m` is not assumed either, but without it `m(D)` is the junk value `0`
+(`TemperedDistribution.fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth`) and the statement
+reads `0 = 0`, so it has content only for symbols of temperate growth. -/
+theorem exists_heatSemigroup_fourierMultiplierCLM_eq_and_norm_le {r : ℝ} (hr : 0 < r) (R : ℝ) :
+    ∃ C, ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] {ν : ℝ}, 0 < ν → ∀ (t : ℝ≥0) {m : E → ℂ},
+      (∀ ξ, m ξ ≠ 0 → ν * r ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ ν * R) →
+      ∀ (u : 𝓢'(E, F)) (f : Lp F p (volume : Measure E)),
+      TemperedDistribution.fourierMultiplierCLM F m u = f →
+      ∃ g : Lp F p (volume : Measure E), TemperedDistribution.heatSemigroup E F t
+          (TemperedDistribution.fourierMultiplierCLM F m u) = g ∧
+          ‖g‖ ≤ C * rexp (-(π ^ 2 * r ^ 2 / 4 * (ν ^ 2 * t))) * ‖f‖ := by
+  obtain ⟨C, hC⟩ := exists_heatSemigroup_eq_and_norm_le_of_isVanishingOn_fourier (E := E) hr R
+  refine ⟨C, fun {F} _ _ _ {p} _ ν hν t m hm u f hf ↦ ?_⟩
+  rw [hf]
+  refine hC hν t f (hf ▸ TemperedDistribution.isVanishingOn_fourier_fourierMultiplierCLM
+    (fun ξ hξ ↦ ?_) u)
+  by_contra h
+  exact hξ ⟨mem_closedBall_zero_iff.2 (hm ξ h).2, fun h' ↦
+    (mem_ball_zero_iff.1 h').not_ge (hm ξ h).1⟩
+
+/-- **The heat flow of a homogeneous block of an arbitrary cutoff.** Let `0 < r` and `R` be real.
+There is a constant `C`, depending only on `r`, `R` and `E`, with the following property. Let
+`χ` be equal to `1` on the closed ball of radius `r` and to `0` outside the closed ball of radius
+`R`. For every `1 ≤ p ≤ ∞`, every `j ∈ ℤ`, every time `t ≥ 0` and every tempered distribution `u`
+whose block `Pⱼ u = (χ (2^{-(j+1)} D) - χ (2^{-j} D)) u` is an `Lᵖ` function `f`, the heat flow
+`e^{tΔ} Pⱼ u` is an `Lᵖ` function `g` with
+
+`‖g‖_p ≤ C exp(-π² r² 4^j t / 4) ‖f‖_p`.
+
+Smoothness of `χ` is not assumed, but without temperate growth of its symbol the block `Pⱼ` is the
+junk value `0` (`TemperedDistribution.fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth`), so
+the statement has content only for smooth cutoffs `χ`. -/
+theorem exists_heatSemigroup_fourierMultiplierCLM_comp_inv_smul_sub_comp_inv_smul_eq_and_norm_le
+    {r : ℝ} (hr : 0 < r) (R : ℝ) :
+    ∃ C, ∀ {χ : E → ℝ}, (∀ ξ, ‖ξ‖ ≤ r → χ ξ = 1) → (∀ ξ, R < ‖ξ‖ → χ ξ = 0) →
+      ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℤ) (t : ℝ≥0) (u : 𝓢'(E, F))
+      (f : Lp F p (volume : Measure E)),
+      TemperedDistribution.fourierMultiplierCLM F
+        (fun ξ ↦ ((χ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) - χ (((2 : ℝ) ^ j)⁻¹ • ξ) : ℝ) : ℂ)) u = f →
+      ∃ g : Lp F p (volume : Measure E), TemperedDistribution.heatSemigroup E F t
+          (TemperedDistribution.fourierMultiplierCLM F
+            (fun ξ ↦ ((χ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) - χ (((2 : ℝ) ^ j)⁻¹ • ξ) : ℝ) : ℂ)) u) = g ∧
+          ‖g‖ ≤ C * rexp (-(π ^ 2 * r ^ 2 / 4 * (4 ^ j * t))) * ‖f‖ := by
+  obtain ⟨C, hC⟩ := exists_heatSemigroup_fourierMultiplierCLM_eq_and_norm_le (E := E) hr (2 * R)
+  refine ⟨C, fun {χ} h1 h0 {F} _ _ _ {p} _ j t u f hf ↦ ?_⟩
   have h4 : ((2 : ℝ) ^ j) ^ 2 = 4 ^ j := by
-    rw [← pow_mul, mul_comm, pow_mul]
+    rw [← zpow_natCast, zpow_comm, zpow_natCast]
     norm_num
-  refine h4 ▸ hC hp (ν := 2 ^ j) (by positivity) t _ fun ξ hξ ↦ ?_
-  -- The Fourier transform of the block is `ψ_{j+1} 𝓕 f`, supported in the annulus of `ψ_{j+1}`.
-  rw [← fourier_coe, fourierMultiplierCLM_apply, FourierTransform.fourier_fourierInv_eq,
-    smulLeftCLM_apply (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley _),
-    mem_support] at hξ
-  have hψ : φ.inhomogeneousLittlewoodPaley (j + 1) ξ ≠ 0 := fun h ↦ hξ (by simp [h])
-  obtain ⟨h₁, h₂⟩ :=
-    φ.tsupport_inhomogeneousLittlewoodPaley_succ_subset j (subset_tsupport _ hψ)
-  refine ⟨mem_closedBall_zero_iff.2 (h₂.trans_eq (by ring)), ?_⟩
-  rw [mem_ball_zero_iff, not_lt]
-  exact h₁
+  refine h4 ▸ hC (zpow_pos two_pos j) t (fun ξ hξ ↦ ?_) u f hf
+  rw [zpow_add_one₀ two_ne_zero, mul_comm _ (2 : ℝ)] at hξ
+  exact mul_le_norm_and_norm_le_of_comp_inv_smul_sub_comp_inv_smul_ne_zero hr h1 h0
+    (zpow_pos two_pos j) (Complex.ofReal_ne_zero.1 hξ)
+
+/-- **The heat flow of an inhomogeneous block of an arbitrary cutoff.** Let `0 < r` and `R` be real.
+There is a constant `C`, depending only on `r`, `R` and `E`, with the following property. Let
+`ψ₀ = χ`, `ψⱼ = χ (2^{-j} ·) - χ (2^{1-j} ·)` be the dyadic partition
+(`TauCeti.IsDyadicTelescope.isDyadicPartition`) of a cutoff function `χ` equal to `1` on the closed
+ball of radius `r` and to `0` outside the closed ball of radius `R`. For every `1 ≤ p ≤ ∞`, every
+`j`, every time `t ≥ 0` and every tempered distribution `u` whose block `ψ_{j+1}(D) u` is an `Lᵖ`
+function `f`, the heat flow `e^{tΔ} ψ_{j+1}(D) u` is an `Lᵖ` function `g` with
+
+`‖g‖_p ≤ C exp(-π² r² 4^j t / 4) ‖f‖_p`.
+
+Smoothness of `χ` is not assumed, but without temperate growth of the symbol `ψ_{j+1}(D)` is the
+junk value `0` (`TemperedDistribution.fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth`), so
+the statement has content only for smooth cutoffs `χ`. The block `ψ₀(D)` has no such decay: for
+smooth `χ` it fixes the constant functions, and so does the heat flow. -/
+theorem exists_heatSemigroup_fourierMultiplierCLM_telescope_succ_eq_and_norm_le {r : ℝ}
+    (hr : 0 < r) (R : ℝ) :
+    ∃ C, ∀ {χ : E → ℝ} {ψ : ℕ → E → ℝ}, (∀ ξ, ‖ξ‖ ≤ r → χ ξ = 1) → (∀ ξ, R < ‖ξ‖ → χ ξ = 0) →
+      (∀ j ξ, ψ (j + 1) ξ = χ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) - χ (((2 : ℝ) ^ j)⁻¹ • ξ)) →
+      ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (t : ℝ≥0) (u : 𝓢'(E, F))
+      (f : Lp F p (volume : Measure E)),
+      TemperedDistribution.fourierMultiplierCLM F (fun ξ ↦ (ψ (j + 1) ξ : ℂ)) u = f →
+      ∃ g : Lp F p (volume : Measure E), TemperedDistribution.heatSemigroup E F t
+          (TemperedDistribution.fourierMultiplierCLM F (fun ξ ↦ (ψ (j + 1) ξ : ℂ)) u) = g ∧
+          ‖g‖ ≤ C * rexp (-(π ^ 2 * r ^ 2 / 4 * (4 ^ j * t))) * ‖f‖ := by
+  obtain ⟨C, hC⟩ :=
+    exists_heatSemigroup_fourierMultiplierCLM_comp_inv_smul_sub_comp_inv_smul_eq_and_norm_le
+      (E := E) hr R
+  refine ⟨C, fun {χ ψ} h1 h0 hψ {F} _ _ _ {p} _ j t u f hf ↦ ?_⟩
+  simp only [hψ] at hf ⊢
+  exact_mod_cast hC h1 h0 (j : ℤ) t u f (by exact_mod_cast hf)
+
+/-- **The heat flow of the blocks of a smooth dyadic family.** Let `ψ₀, ψ₁, …` be a smooth dyadic
+family (`TauCeti.IsDyadicFamily`), for instance a dyadic partition. There are constants `C ≥ 1`,
+`c > 0` and `K` such that for every `1 ≤ p ≤ ∞`, every `j`, every time `t ≥ 0` and every tempered
+distribution `u` whose block `ψⱼ(D) u` is an `Lᵖ` function `f`, the heat flow `e^{tΔ} ψⱼ(D) u` is an
+`Lᵖ` function `g` with
+
+`‖g‖_p ≤ C exp(-c (4^j - K) t) ‖f‖_p`.
+
+The finitely many blocks with `4^j ≤ K`, on which the estimate gives no decay, are those whose
+symbols may be supported near the origin. -/
+theorem IsDyadicFamily.exists_heatSemigroup_fourierMultiplierCLM_eq_and_norm_le
+    {ψ : ℕ → E → ℝ} (hψ : IsDyadicFamily ψ) :
+    ∃ C c K : ℝ, 1 ≤ C ∧ 0 < c ∧
+      ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (t : ℝ≥0) (u : 𝓢'(E, F)) (f : Lp F p (volume : Measure E)),
+      TemperedDistribution.fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = f →
+      ∃ g : Lp F p (volume : Measure E), TemperedDistribution.heatSemigroup E F t
+          (TemperedDistribution.fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u) = g ∧
+          ‖g‖ ≤ C * rexp (-(c * ((4 ^ j - K) * t))) * ‖f‖ := by
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
+  obtain ⟨C, hC⟩ := TauCeti.exists_heatSemigroup_fourierMultiplierCLM_eq_and_norm_le (E := E)
+    (half_pos ha) b
+  set c : ℝ := π ^ 2 * (a / 2) ^ 2 / 4
+  have hc : 0 < c := by positivity
+  have h4 (j : ℕ) : ((2 : ℝ) ^ j) ^ 2 = 4 ^ j := by
+    rw [pow_right_comm]
+    norm_num
+  refine ⟨max C 1, c, (2 / a) ^ 2, le_max_right _ _, hc, fun {F} _ _ _ {p} _ j t u f hf ↦ ?_⟩
+  rcases le_total (2 / a) (2 ^ j) with hj | hj
+  · -- Here `2 ≤ 2^j a`, so `ψⱼ` is supported where `2^j a / 2 ≤ ‖ξ‖`.
+    rw [div_le_iff₀ ha] at hj
+    obtain ⟨g, hg, hgn⟩ := hC (pow_pos two_pos j) t (fun ξ hξ ↦ by
+      obtain ⟨h₁, h₂⟩ := hab j ξ (Complex.ofReal_ne_zero.1 hξ)
+      exact ⟨by linarith, h₁⟩) u f hf
+    refine ⟨g, hg, hgn.trans ?_⟩
+    rw [h4]
+    gcongr
+    · exact le_max_left _ _
+    · exact sub_le_self _ (by positivity)
+  · -- On the remaining blocks the heat semigroup is a contraction.
+    obtain ⟨g, hg, hgn⟩ := TemperedDistribution.exists_heatSemigroup_eq_and_norm_le t f
+    refine ⟨g, hf ▸ hg, hgn.trans (le_mul_of_one_le_left (norm_nonneg _)
+      (one_le_mul_of_one_le_of_one_le (le_max_right _ _) (one_le_exp ?_)))⟩
+    have hK : (4 : ℝ) ^ j - (2 / a) ^ 2 ≤ 0 :=
+      sub_nonpos.2 (h4 j ▸ pow_le_pow_left₀ (by positivity) hj 2)
+    exact neg_nonneg.2 (mul_nonpos_of_nonneg_of_nonpos hc.le
+      (mul_nonpos_of_nonpos_of_nonneg hK t.coe_nonneg))
 
 /-- **The heat flow of a homogeneous Littlewood–Paley block.** Let `Pⱼ`, `j ∈ ℤ`, be the
 homogeneous Littlewood–Paley blocks built from the bump function `φ`. There is a constant `C`,
-depending only on `φ`, `E` and `F`, such that for every `1 ≤ p ≤ ∞`, every `j ∈ ℤ`, every time
-`t ≥ 0` and every tempered distribution `u` whose block `Pⱼ u`, with frequencies of size `2^j`,
-is an `Lᵖ` function `f`, the heat flow `e^{tΔ} Pⱼ u` is an `Lᵖ` function `g` with
+depending only on `φ` and `E`, such that for every complex Banach space `F`, every `1 ≤ p ≤ ∞`,
+every `j ∈ ℤ`, every time `t ≥ 0` and every tempered distribution `u` whose block `Pⱼ u`, with
+frequencies of size `2^j`, is an `Lᵖ` function `f`, the heat flow `e^{tΔ} Pⱼ u` is an `Lᵖ` function
+`g` with
 
 `‖g‖_p ≤ C exp(-π² φ.rIn² 4^j t / 16) ‖f‖_p`.
 
 The constant does not depend on `j`, also for the low frequencies `j ≤ 0`. -/
 theorem exists_heatSemigroup_homogeneousLittlewoodPaleyBlock_eq_and_norm_le
     (φ : ContDiffBump (0 : E)) :
-    ∃ C, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℤ) (t : ℝ≥0) (u : 𝓢'(E, F))
+    ∃ C, ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℤ) (t : ℝ≥0) (u : 𝓢'(E, F))
       (f : Lp F p (volume : Measure E)),
       TemperedDistribution.homogeneousLittlewoodPaleyBlock F φ j u = f →
       ∃ g : Lp F p (volume : Measure E), TemperedDistribution.heatSemigroup E F t
           (TemperedDistribution.homogeneousLittlewoodPaleyBlock F φ j u) = g ∧
           ‖g‖ ≤ C * rexp (-(π ^ 2 * φ.rIn ^ 2 / 16 * (4 ^ j * t))) * ‖f‖ := by
-  have hr : 0 < φ.rIn / 2 := half_pos φ.rIn_pos
-  obtain ⟨χ, hχ, hχc, hχ0, -, hχ1⟩ := exists_contDiff_cutoff_annulus (E := E) hr φ.rOut
-  obtain ⟨C, hC⟩ := exists_integral_norm_fourierInv_mul_exp_le hχ hχc (half_pos hr) hχ0
-  refine ⟨C, fun {p} _ j t u f hf ↦ ?_⟩
-  have hν : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
-  set σ : 𝓢(E, ℂ) := cutoffHeatSymbol hχ hχc hν.ne' t
-  set ψ : E → ℂ := fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)
-  have hψ : ψ.HasTemperateGrowth := φ.hasTemperateGrowth_ofReal_littlewoodPaley j
-  -- On the support of `ψⱼ` the cutoff `χ (2^{-j} ·)` is one, so `σ` is the heat symbol there.
-  have hσψ : ψ * ⇑σ = ψ * fun ξ ↦ ((rexp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2)) : ℝ) : ℂ) := by
-    funext ξ
-    simp only [Pi.mul_apply, σ, cutoffHeatSymbol_apply]
-    by_cases h : φ.littlewoodPaley j ξ = 0
-    · simp only [ψ, h, Complex.ofReal_zero, zero_mul]
-    obtain ⟨h₁, h₂⟩ := φ.tsupport_littlewoodPaley_subset j (subset_tsupport _ h)
-    have hn : ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ = ((2 : ℝ) ^ j)⁻¹ * ‖ξ‖ := by
-      rw [norm_smul, norm_inv, norm_of_nonneg hν.le]
-    have h₁' : 2 ^ j * (φ.rIn / 2) ≤ ‖ξ‖ := by
-      rw [zpow_sub_one₀ two_ne_zero] at h₁
-      exact h₁.trans_eq' (by ring)
-    rw [hχ1 _ (by rw [hn]; exact (le_inv_mul_iff₀ hν).2 h₁')
-      (by rw [hn, inv_mul_le_iff₀ hν]; exact h₂), one_mul]
-  -- So on the block `Pⱼ u = ψⱼ(D) u` the heat semigroup is the multiplier by `σ`.
-  have heq : TemperedDistribution.heatSemigroup E F t
-      (TemperedDistribution.homogeneousLittlewoodPaleyBlock F φ j u) =
-      TemperedDistribution.fourierMultiplierCLM F ⇑σ
-        (TemperedDistribution.homogeneousLittlewoodPaleyBlock F φ j u) := by
-    rw [TemperedDistribution.heatSemigroup_eq_fourierMultiplierCLM,
-      TemperedDistribution.homogeneousLittlewoodPaleyBlock_apply,
-      TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_apply hψ
-        (TemperedDistribution.hasTemperateGrowth_heatSymbol t),
-      TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_apply hψ
-        σ.hasTemperateGrowth, hσψ]
-  obtain ⟨g, hg, hgn⟩ := TemperedDistribution.exists_fourierMultiplierCLM_eq_and_norm_le σ f
-  refine ⟨g, by rw [heq, hf, hg], hgn.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))⟩
-  have hσ : ⇑σ = fun ξ : E ↦ ((χ (((2 : ℝ) ^ j)⁻¹ • ξ) *
-      rexp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2)) : ℝ) : ℂ) :=
-    funext (cutoffHeatSymbol_apply hχ hχc hν.ne' t)
+  obtain ⟨C, hC⟩ := exists_heatSemigroup_fourierMultiplierCLM_eq_and_norm_le (E := E)
+    (half_pos φ.rIn_pos) φ.rOut
+  refine ⟨C, fun {F} _ _ _ {p} _ j t u f hf ↦ ?_⟩
+  rw [TemperedDistribution.homogeneousLittlewoodPaleyBlock_apply] at hf ⊢
+  obtain ⟨g, hg, hgn⟩ := hC (zpow_pos two_pos j) t (fun ξ hξ ↦ by
+    obtain ⟨h₁, h₂⟩ := φ.tsupport_littlewoodPaley_subset j
+      (subset_tsupport _ (Complex.ofReal_ne_zero.1 hξ))
+    rw [zpow_sub_one₀ two_ne_zero] at h₁
+    exact ⟨h₁.trans_eq' (by ring), h₂⟩) u f hf
+  refine ⟨g, hg, hgn.trans_eq ?_⟩
   have h4 : ((2 : ℝ) ^ j) ^ 2 = 4 ^ j := by
-    rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul]
+    rw [← zpow_natCast, zpow_comm, zpow_natCast]
     norm_num
-  refine (hσ ▸ hC _ hν t t.val_nonneg).trans_eq ?_
   rw [h4]
   ring_nf
 
-/-- **The heat flow of a Littlewood–Paley block.** There is a constant `C`, depending only on `φ`,
-`E` and `F`, such that for every `1 ≤ p ≤ ∞`, every `j`, every time `t ≥ 0` and every tempered
-distribution `u` whose block `Δ_{j+1} u`, with frequencies of size `2^j`, is an `Lᵖ` function `f`,
-the heat flow `e^{tΔ} Δ_{j+1} u` is an `Lᵖ` function `g` with
+/-- **The heat flow of a Littlewood–Paley block.** There is a constant `C`, depending only on `φ`
+and `E`, such that for every complex Banach space `F`, every `1 ≤ p ≤ ∞`, every `j`, every time
+`t ≥ 0` and every tempered distribution `u` whose block `Δ_{j+1} u`, with frequencies of size `2^j`,
+is an `Lᵖ` function `f`, the heat flow `e^{tΔ} Δ_{j+1} u` is an `Lᵖ` function `g` with
 
 `‖g‖_p ≤ C exp(-π² φ.rIn² 4^j t / 4) ‖f‖_p`. -/
 theorem exists_heatSemigroup_littlewoodPaleyBlock_succ_eq_and_norm_le
     (φ : ContDiffBump (0 : E)) :
-    ∃ C, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (t : ℝ≥0) (u : 𝓢'(E, F))
+    ∃ C, ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (t : ℝ≥0) (u : 𝓢'(E, F))
       (f : Lp F p (volume : Measure E)),
       TemperedDistribution.littlewoodPaleyBlock F φ (j + 1) u = f →
       ∃ g : Lp F p (volume : Measure E), TemperedDistribution.heatSemigroup E F t
           (TemperedDistribution.littlewoodPaleyBlock F φ (j + 1) u) = g ∧
           ‖g‖ ≤ C * rexp (-(π ^ 2 * φ.rIn ^ 2 / 4 * (4 ^ j * t))) * ‖f‖ := by
-  obtain ⟨C, hC⟩ := exists_heatSemigroup_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  refine ⟨C, fun {p} _ j t u f hf ↦ ?_⟩
+  obtain ⟨C, hC⟩ := exists_heatSemigroup_homogeneousLittlewoodPaleyBlock_eq_and_norm_le φ
+  refine ⟨C, fun {F} _ _ _ {p} _ j t u f hf ↦ ?_⟩
   rw [← TemperedDistribution.homogeneousLittlewoodPaleyBlock_natCast φ j.succ_ne_zero] at hf ⊢
   obtain ⟨g, hg, hgn⟩ := hC ((j + 1 : ℕ) : ℤ) t u f hf
   refine ⟨g, hg, hgn.trans_eq ?_⟩
@@ -555,7 +614,28 @@ theorem littlewoodPaleyBlock_heatSemigroup_comm (j : ℕ) (t : ℝ≥0) (u : �
     littlewoodPaleyBlock F φ j (heatSemigroup E F t u) =
       heatSemigroup E F t (littlewoodPaleyBlock F φ j u) := by
   rw [heatSemigroup_eq_fourierMultiplierCLM]
-  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ (hasTemperateGrowth_heatSymbol t) j u
+  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ _ j u
+
+/-- The Riesz derivatives of the homogeneous blocks commute with the heat semigroup:
+`|D|^s Pⱼ e^{tΔ} u = e^{tΔ} |D|^s Pⱼ u`. -/
+theorem rieszDerivBlock_heatSemigroup_comm (s : ℝ) (j : ℤ) (t : ℝ≥0) (u : 𝓢'(E, F)) :
+    rieszDerivBlock F φ s j (heatSemigroup E F t u) =
+      heatSemigroup E F t (rieszDerivBlock F φ s j u) := by
+  rw [heatSemigroup_eq_fourierMultiplierCLM]
+  exact rieszDerivBlock_fourierMultiplierCLM_comm φ _ s j u
+
+/-- The homogeneous blocks commute with the heat semigroup: `Pⱼ e^{tΔ} u = e^{tΔ} Pⱼ u`. -/
+theorem homogeneousLittlewoodPaleyBlock_heatSemigroup_comm (j : ℤ) (t : ℝ≥0) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ j (heatSemigroup E F t u) =
+      heatSemigroup E F t (homogeneousLittlewoodPaleyBlock F φ j u) := by
+  simpa only [rieszDerivBlock_zero_left] using rieszDerivBlock_heatSemigroup_comm φ 0 j t u
+
+/-- The heat semigroup preserves the space `𝓢'_h` of distributions vanishing at low frequencies. -/
+theorem heatSemigroup_mem_vanishingAtLowFrequencies {u : 𝓢'(E, F)}
+    (hu : u ∈ vanishingAtLowFrequencies F φ) (t : ℝ≥0) :
+    heatSemigroup E F t u ∈ vanishingAtLowFrequencies F φ := by
+  rw [heatSemigroup_eq_fourierMultiplierCLM]
+  exact fourierMultiplierCLM_mem_vanishingAtLowFrequencies φ _ hu
 
 variable [CompleteSpace F]
 
@@ -570,7 +650,7 @@ theorem exists_littlewoodPaleyBlock_heatSemigroup_eq_and_norm_le :
       ∃ g : Lp F p (volume : Measure E),
         littlewoodPaleyBlock F φ j (heatSemigroup E F t u) = g ∧
           ‖g‖ ≤ C * rexp (-(c * ((4 ^ j - 1) * t))) * ‖f‖ := by
-  obtain ⟨C, hC⟩ := TauCeti.exists_heatSemigroup_littlewoodPaleyBlock_succ_eq_and_norm_le (F := F) φ
+  obtain ⟨C, hC⟩ := TauCeti.exists_heatSemigroup_littlewoodPaleyBlock_succ_eq_and_norm_le φ
   have hc : 0 < π ^ 2 * φ.rIn ^ 2 / 16 := by have := φ.rIn_pos; positivity
   refine ⟨max C 1, π ^ 2 * φ.rIn ^ 2 / 16, le_max_right _ _, hc,
     fun {p} _ j t u f hf ↦ ?_⟩
@@ -591,6 +671,57 @@ theorem exists_littlewoodPaleyBlock_heatSemigroup_eq_and_norm_le :
         π ^ 2 * φ.rIn ^ 2 / 16 * ((4 ^ (j + 1) - 1) * t) + π ^ 2 * φ.rIn ^ 2 / 16 * t := by
       ring
     linarith [mul_nonneg hc.le t.coe_nonneg]
+
+/-- **Frequency-localised smoothing.** There are `C` and `c > 0`, depending only on `φ`, `r`, `E`
+and `F`, such that for every `1 ≤ p ≤ ∞`, `j ∈ ℤ`, `t ≥ 0` and `f ∈ Lᵖ`, `|D|^r Pⱼ e^{tΔ} f` is an
+`Lᵖ` function with norm at most `C 2^{rj} exp (-c 4^j t) ‖f‖_p`. -/
+theorem exists_rieszDerivBlock_heatSemigroup_eq_and_norm_le (r : ℝ) :
+    ∃ C c : ℝ, 0 ≤ C ∧ 0 < c ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℤ) (t : ℝ≥0)
+      (f : Lp F p (volume : Measure E)), ∃ g : Lp F p (volume : Measure E),
+        rieszDerivBlock F φ r j (heatSemigroup E F t (f : 𝓢'(E, F))) = g ∧
+          ‖g‖ ≤ C * 2 ^ (r * j) * exp (-(c * (4 ^ j * t))) * ‖f‖ := by
+  obtain ⟨L, hL⟩ := exists_rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq_zero (F := F) φ
+  obtain ⟨C₀, h₀⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
+  obtain ⟨C₁, h₁⟩ :=
+    TauCeti.exists_heatSemigroup_homogeneousLittlewoodPaleyBlock_eq_and_norm_le φ
+  obtain ⟨C₂, h₂⟩ := exists_rieszDerivBlock_eq_and_norm_le (F := F) φ r
+  have hrIn := φ.rIn_pos
+  set c₁ : ℝ := π ^ 2 * φ.rIn ^ 2 / 16
+  refine ⟨2 * L * (max C₂ 0 * (max C₁ 0 * max C₀ 0)), c₁ * 4 ^ (-L : ℤ), by positivity,
+    by positivity, fun {p} _ j t f ↦ ?_⟩
+  choose f₀ hf₀ hf₀n using fun k : ℤ ↦ h₀ k f
+  choose f₁ hf₁ hf₁n using fun k : ℤ ↦ h₁ k t f (f₀ k) (hf₀ k)
+  choose f₂ hf₂ hf₂n using fun k : ℤ ↦ h₂ j (f₁ k)
+  refine ⟨∑ k ∈ Finset.Ico (j - L) (j + L), f₂ k, ?_, ?_⟩
+  · rw [Lp.toTemperedDistribution_sum]
+    -- `|D|^r Pⱼ` only sees the blocks `Pₖ` with `|k - j| < L`.
+    refine ((hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ r j _).unique
+      (hasSum_sum_of_ne_finset_zero fun k hk ↦
+        hL r j k (fun hk' ↦ hk (Finset.Ioo_subset_Ico_self hk')) _)).trans ?_
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [homogeneousLittlewoodPaleyBlock_heatSemigroup_comm, hf₁, hf₂]
+  · calc ‖∑ k ∈ Finset.Ico (j - L) (j + L), f₂ k‖
+        ≤ ∑ _k ∈ Finset.Ico (j - L) (j + L), max C₂ 0 * 2 ^ (r * j) *
+            (max C₁ 0 * exp (-(c₁ * 4 ^ (-L : ℤ) * (4 ^ j * t))) * (max C₀ 0 * ‖f‖)) := by
+          refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k hk ↦ ?_)
+          have h4 : (4 : ℝ) ^ (-L : ℤ) * 4 ^ j ≤ 4 ^ k := by
+            rw [← zpow_add₀ (by norm_num)]
+            exact zpow_le_zpow_right₀ (by norm_num) (by linarith [(Finset.mem_Ico.1 hk).1])
+          have hexp : exp (-(c₁ * (4 ^ k * t))) ≤ exp (-(c₁ * 4 ^ (-L : ℤ) * (4 ^ j * t))) := by
+            rw [exp_le_exp, neg_le_neg_iff, mul_assoc, ← mul_assoc _ _ (t : ℝ)]
+            gcongr
+          calc ‖f₂ k‖ ≤ C₂ * 2 ^ (r * j) * ‖f₁ k‖ := hf₂n k
+            _ ≤ max C₂ 0 * 2 ^ (r * j) * ‖f₁ k‖ := by gcongr; exact le_max_left _ _
+            _ ≤ _ := by
+              gcongr
+              refine (hf₁n k).trans ?_
+              gcongr
+              · exact le_max_left _ _
+              · exact (hf₀n k).trans (by gcongr; exact le_max_left _ _)
+      _ = _ := by
+          rw [Finset.sum_const, nsmul_eq_mul, Int.card_Ico_sub_add]
+          push_cast
+          ring
 
 end TemperedDistribution
 

@@ -32,14 +32,20 @@ extended to its sheafification.
 
 The file also records that sections of a sheaf of sets are determined by their restrictions
 along the sieve on which a given section lifts through a locally surjective morphism
-(`CategoryTheory.Presheaf.ext_of_isLocallySurjective`), and that at an object whose only
+(`CategoryTheory.Presheaf.ext_of_isLocallySurjective`), that morphisms to a separated presheaf
+agree if they agree after composition with a locally surjective morphism
+(`CategoryTheory.Presheaf.hom_ext_of_isLocallySurjective`), and that at an object whose only
 covering sieve is the maximal one, such as the terminal object of a local site, a locally
 injective (resp. locally surjective) morphism is injective (resp. surjective) on sections.
+Under a locally injective map into a separated presheaf, sections have equal images exactly
+when their equalizer sieve is covering (`CategoryTheory.Presheaf.app_eq_iff_equalizerSieve_mem`).
 On a one-point space, a locally bijective morphism of presheaves with concrete coefficients
 induces a bijection on global sections (`CategoryTheory.Presheaf.bijective_app_top_of_unique`).
 A locally injective morphism out of a constant presheaf is injective on sections over every
 object that the empty sieve does not cover
 (`CategoryTheory.Presheaf.injective_app_of_isLocallyInjective_const`).
+Forgetting structure along a forgetful functor between concrete categories also preserves and
+reflects local injectivity and local surjectivity.
 Lifting the universe of presheaves of types does not change whether a morphism is locally injective
 or locally surjective (`CategoryTheory.Presheaf.isLocallyInjective_whiskerRight_uliftFunctor_iff`,
 `CategoryTheory.Presheaf.isLocallySurjective_whiskerRight_uliftFunctor_iff`).
@@ -67,8 +73,61 @@ universe w w' v u
 
 namespace CategoryTheory.Presheaf
 
+section Forget₂
+
+variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
+  {D E : Type*} [Category* D] [Category* E]
+  {FD : D → D → Type*} {CD : D → Type w} [∀ X Y, FunLike (FD X Y) (CD X) (CD Y)]
+  [ConcreteCategory D FD]
+  {FE : E → E → Type*} {CE : E → Type w} [∀ X Y, FunLike (FE X Y) (CE X) (CE Y)]
+  [ConcreteCategory E FE] [HasForget₂ D E]
+  {P Q : Cᵒᵖ ⥤ D} (φ : P ⟶ Q)
+
+/-- A forgetful functor between concrete categories preserves and reflects local injectivity. -/
+@[simp]
+theorem isLocallyInjective_whiskerRight_forget₂_iff :
+    IsLocallyInjective J (Functor.whiskerRight φ (forget₂ D E)) ↔ IsLocallyInjective J φ := by
+  rw [← isLocallyInjective_forget_iff J (Functor.whiskerRight φ (forget₂ D E))]
+  -- The iterated whiskering is whiskering by the composite forgetful functor.
+  change IsLocallyInjective J (Functor.whiskerRight φ (forget₂ D E ⋙ forget E)) ↔ _
+  rw [HasForget₂.forget_comp, isLocallyInjective_forget_iff]
+
+/-- A forgetful functor between concrete categories preserves local injectivity. -/
+instance isLocallyInjective_whiskerRight_forget₂ [IsLocallyInjective J φ] :
+    IsLocallyInjective J (Functor.whiskerRight φ (forget₂ D E)) :=
+  (isLocallyInjective_whiskerRight_forget₂_iff J φ).2 inferInstance
+
+/-- A forgetful functor between concrete categories preserves and reflects local surjectivity. -/
+@[simp]
+theorem isLocallySurjective_whiskerRight_forget₂_iff :
+    IsLocallySurjective J (Functor.whiskerRight φ (forget₂ D E)) ↔ IsLocallySurjective J φ := by
+  rw [isLocallySurjective_iff_whisker_forget J (Functor.whiskerRight φ (forget₂ D E))]
+  -- The iterated whiskering is whiskering by the composite forgetful functor.
+  change IsLocallySurjective J (Functor.whiskerRight φ (forget₂ D E ⋙ forget E)) ↔ _
+  rw [HasForget₂.forget_comp, ← isLocallySurjective_iff_whisker_forget]
+
+/-- A forgetful functor between concrete categories preserves local surjectivity. -/
+instance isLocallySurjective_whiskerRight_forget₂ [IsLocallySurjective J φ] :
+    IsLocallySurjective J (Functor.whiskerRight φ (forget₂ D E)) :=
+  (isLocallySurjective_whiskerRight_forget₂_iff J φ).2 inferInstance
+
+end Forget₂
+
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
   {F₁ F₂ G₁ G₂ : Cᵒᵖ ⥤ Type w} (f : F₁ ⟶ F₂) (g : G₁ ⟶ G₂)
+
+/-- Two sections have the same image under a locally injective map into a separated presheaf
+exactly when they agree on a covering sieve. -/
+lemma app_eq_iff_equalizerSieve_mem {D : Type*} [Category* D] {FD : D → D → Type*}
+    {CD : D → Type*} [∀ A B, FunLike (FD A B) (CD A) (CD B)] [ConcreteCategory D FD]
+    {P Q : Cᵒᵖ ⥤ D} (φ : P ⟶ Q) [IsLocallyInjective J φ]
+    (h : Presieve.IsSeparated J (Q ⋙ forget D)) {U : Cᵒᵖ} (x y : ToType (P.obj U)) :
+    φ.app U x = φ.app U y ↔ equalizerSieve x y ∈ J U.unop := by
+  refine ⟨equalizerSieve_mem J φ x y, fun hR ↦ (h _ hR).ext fun V i hi ↦ ?_⟩
+  -- Express the underlying restrictions as applications of the concrete morphisms.
+  change Q.map i.op (φ.app U x) = Q.map i.op (φ.app U y)
+  rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply]
+  exact congrArg (φ.app (op V)) hi
 
 /-- The product of two locally injective morphisms of presheaves of types is locally
 injective. -/
@@ -103,6 +162,17 @@ lemma ext_of_isLocallySurjective {F Q : Cᵒᵖ ⥤ Type w} (η : F ⟶ Q)
     a = b :=
   (((isSheaf_iff_isSheaf_of_type J _).1 Z.property).isSeparated _
     (imageSieve_mem J η q)).ext fun _ f ⟨x, hx⟩ ↦ h f x hx
+
+/-- Two morphisms from `Q` to a separated presheaf of sets agree if they agree after composition
+with a locally surjective morphism `η : F ⟶ Q`. -/
+lemma hom_ext_of_isLocallySurjective {F Q G : Cᵒᵖ ⥤ Type w} (η : F ⟶ Q)
+    [IsLocallySurjective J η] (hG : Presieve.IsSeparated J G) {f g : Q ⟶ G}
+    (h : η ≫ f = η ≫ g) : f = g := by
+  ext U q
+  refine (hG _ (imageSieve_mem J η q)).ext fun V i ⟨x, hx⟩ ↦ ?_
+  have key (k : Q ⟶ G) : G.map i.op (k.app U q) = (η ≫ k).app (op V) x := by
+    rw [NatTrans.comp_app_apply, hx, NatTrans.naturality_apply]
+  exact (key f).trans (h ▸ (key g).symm)
 
 /-- At an object whose only covering sieve is the maximal sieve, a locally surjective morphism
 of presheaves of types is surjective on sections. -/

@@ -8,12 +8,9 @@ module
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Normal
-import TauCeti.Geometry.Manifold.Immersion.Basic
-import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.RegularValue
+import TauCeti.Geometry.Manifold.Immersion.Interior
+import TauCeti.Geometry.Manifold.RegularValue.Rank
 import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
 # Null hypersurfaces
@@ -30,12 +27,13 @@ A *normal* of `F` (`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn`) i
 nowhere vanishing section `L` of the ambient tangent bundle along `F` that is orthogonal to the
 tangent image. The gradient of a function that is locally constant along `F`, with nonzero
 differential, is a normal (`TauCeti.Manifold.ContMDiffNondegenerateMetric.isNormalOn_gradient`).
-When `F` is a null hypersurface a normal is a *null normal*: it is null and tangent to `F`, spans
-the radical of the induced form, and is unique up to a continuous nowhere vanishing factor. The
-gradient of a local defining function of `F` is a normal, so null normals exist locally; a global
-one exists only when the normal line is trivial.
-The form induced on the tangent image has inertia indices `(p - 1, q - 1)`, and so has the
-nondegenerate form induced on its quotient by the null line.
+When `F` is a null hypersurface a normal is a *null normal*: it is null and tangent to `F`, and is
+unique up to a continuous nowhere vanishing factor. The gradient of a local defining function of `F`
+is a normal, so null normals exist locally; a global one exists only when the normal line is
+trivial.
+The form induced on the tangent image has inertia indices `(p - 1, q - 1)`. Its radical, the line of
+a null normal, and the nondegenerate form on the quotient by it are in
+`TauCeti.Geometry.Manifold.Lorentzian.Null.Screen`.
 
 For a Lorentzian metric with a time orientation, a causal vector is orthogonal to no timelike
 vector, so each normal line has a unique vector `L` with `g(L, T) = -1`, for a timelike vector
@@ -43,7 +41,8 @@ field `T` representing the time orientation. These vectors form a *global* futur
 normal. As it is unique, it is continuous because null normals exist locally; no paracompactness
 of `S` is needed. Any two future-directed null normals differ by a positive continuous factor.
 
-The manifolds `M` and `S` may have boundary and corners.
+The manifolds `M` and `S` may have boundary and corners. A null hypersurface restricts to one on
+the interior of `S`, which has no boundary.
 
 ## Main definitions
 
@@ -55,13 +54,15 @@ The manifolds `M` and `S` may have boundary and corners.
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNullHypersurface_iff_exists_orthogonal_eq_span`
   and `TauCeti.Manifold.ContMDiffNondegenerateMetric.not_restrict_range_mfderiv_nondegenerate_iff`:
   the equivalent forms of the definition.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_restrict` and
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_lift_radical`:
-  the indices `(p - 1, q - 1)` of the induced form and of its nondegenerate quotient.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.isNull`,
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.mem_range_mfderiv` and
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.map_subtype_ker_restrict_eq_span`:
-  a null normal is null, tangent, and spans the radical of the induced form.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_restrict`:
+  the indices `(p - 1, q - 1)` of the induced form.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.comp_subtypeVal_interior`:
+  restriction to the interior.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.isNull` and
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.mem_range_mfderiv`: a null normal is
+  null and tangent.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.exists_mfderiv_eq`: a null normal is
+  the image of a tangent field of the hypersurface.
 * `TauCeti.Manifold.LorentzianMetric.existsUnique_isNormalOn_apply_eq_neg_one` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_isNormalOn_isFutureCausal`: the
   global future-directed null normal in a time-oriented Lorentzian manifold.
@@ -110,16 +111,21 @@ structure IsNullHypersurface (F : S → M) : Prop where
 
 variable {g} {F : S → M}
 
+/-- **Null hypersurfaces restrict to the interior.** The restriction of a null hypersurface with
+boundary or corners to its interior is a null hypersurface without boundary. -/
+theorem IsNullHypersurface.comp_subtypeVal_interior [FiniteDimensional ℝ E']
+    (hF : g.IsNullHypersurface J F) :
+    g.IsNullHypersurface 𝓘(ℝ, E') (F ∘ (Subtype.val : J.interior S → S)) where
+  isImmersion := hF.isImmersion.comp_subtypeVal_interior
+  finrank_add_one := hF.finrank_add_one
+  not_nondegenerate y := by
+    rw [J.mfderiv_comp_subtypeVal_interior]
+    -- The tangent spaces of the interior and of `S` at `y` are both `E'` by definition.
+    exact hF.not_nondegenerate y
+
 section FiniteDimensional
 
 variable [FiniteDimensional ℝ E]
-
-omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
-/-- The tangent image of a codimension-one immersion is a hyperplane. -/
-private theorem finrank_range_mfderiv_add_one {y : S} (hinj : Injective (mfderiv J I F y))
-    (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
-    finrank ℝ (mfderiv J I F y).range + 1 = finrank ℝ (TangentSpace I (F y)) := by
-  rw [LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace, hdim]
 
 /-- A codimension-one immersion is a null hypersurface exactly when each normal line is contained
 in the tangent image. -/
@@ -190,15 +196,6 @@ theorem sigPos_sigNeg_restrict (y : S) :
     (g.symm _) (finrank_range_mfderiv_add_one (hF.isImmersion.mfderiv_injective one_ne_zero y)
       hF.finrank_add_one) (hF.not_nondegenerate y)
 
-/-- **The screen form of a null hypersurface.** In signature `(p, q)`, the quotient of the induced
-form by its radical, the null normal line, has inertia indices `(p - 1, q - 1)`. -/
-theorem sigPos_sigNeg_lift_radical (y : S) :
-    letI Q := ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range).toQuadraticMap
-    sigPos (Q.lift Q.radical le_rfl) = (g.signature (F y)).1 - 1 ∧
-      sigNeg (Q.lift Q.radical le_rfl) = (g.signature (F y)).2 - 1 := by
-  rw [QuadraticForm.sigPos_lift_radical, QuadraticForm.sigNeg_lift_radical]
-  exact hF.sigPos_sigNeg_restrict y
-
 omit [FiniteDimensional ℝ E] in
 /-- A null hypersurface is continuous. -/
 theorem continuous : Continuous F :=
@@ -215,6 +212,13 @@ theorem mem_range_mfderiv (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface
     (hy : y ∈ s) : L y ∈ (mfderiv J I F y).range :=
   hF.orthogonal_le y (hL.mem_orthogonal hy)
 
+/-- A null normal of a null hypersurface is the image of a tangent field of the hypersurface. -/
+theorem exists_mfderiv_eq (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F) :
+    ∃ X : Π y : S, TangentSpace J y, ∀ y ∈ s, mfderiv J I F y (X y) = L y := by
+  have h (y : S) (hy : y ∈ s) : ∃ v, mfderiv J I F y v = L y := hL.mem_range_mfderiv hF hy
+  choose! X hX using h
+  exact ⟨X, hX⟩
+
 /-- A null normal of a null hypersurface is a null vector. -/
 theorem isNull (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F) (hy : y ∈ s) :
     (g (F y)).toBilinForm.IsNull (L y) := by
@@ -223,15 +227,6 @@ theorem isNull (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F) (hy :
   rw [ContinuousLinearMap.toBilinForm_apply]
   nth_rewrite 2 [← hv]
   exact hL.apply_mfderiv y hy v
-
-/-- **The radical of the induced form** of a null hypersurface is the line of the null normal. -/
-theorem map_subtype_ker_restrict_eq_span (hL : g.IsNormalOn J F L s)
-    (hF : g.IsNullHypersurface J F) (hy : y ∈ s) :
-    (LinearMap.ker ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range)).map
-      (mfderiv J I F y).range.subtype = Submodule.span ℝ {L y} := by
-  rw [LinearMap.BilinForm.map_subtype_ker_restrict_eq_inf_orthogonal (g.symm (F y)).isRefl,
-    inf_eq_right.mpr (hF.orthogonal_le y),
-    hL.orthogonal_eq_span (hF.isImmersion.mfderiv_injective one_ne_zero y) hF.finrank_add_one hy]
 
 end IsNormalOn
 

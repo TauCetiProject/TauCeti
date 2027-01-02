@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Syntax.Semantics
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 import TauCeti.ModelTheory.Semantics
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.Data.Fin.Tuple.Basic
+import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
 # The language `L₂` of second-order arithmetic
@@ -24,9 +27,15 @@ linking `L2.Structure` to standard arithmetic operations (paralleling Mathlib's
   `TauCeti.SecondOrderArithmetic.L2`: the signature `{0, 1, +, ·, <}` of arithmetic.
 * `TauCeti.SecondOrderArithmetic.L2.ltFormula`, `L2.leFormula`, `L2.allLtN`, `L2.exLtN`: order
   formulas and bounded number quantifiers in second-order `L₂`-formulas.
-* `TauCeti.SecondOrderArithmetic.L2.CompatibleArith` and
-  `TauCeti.SecondOrderArithmetic.L2.instCompatibleArithNat`: compatibility between `L2.Structure`
-  and standard algebraic/order typeclasses, with the `ℕ`-instance scoped to `L2`.
+* `TauCeti.SecondOrder.BoundedFormula.leastWitness`: least-witness formula combinator on the last
+  bound number variable of an `L₂`-formula.
+* `TauCeti.SecondOrderArithmetic.L2.CompatibleArith`,
+  `TauCeti.SecondOrderArithmetic.L2.compatibleArithOfArith`,
+  `TauCeti.SecondOrderArithmetic.L2.compatibleArithOfStructure` (with
+  `L2.compatibleArithOfStructure_toStructure`),
+  and `TauCeti.SecondOrderArithmetic.L2.instCompatibleArithNat`: compatibility between
+  `L2.Structure` and standard algebraic/order typeclasses in both directions, with the
+  `ℕ`-instance scoped to `L2`.
 
 ## References
 
@@ -319,6 +328,38 @@ lifting `σ` via `Term.liftSubst` into the body and substituting `σ` into the b
     (exLtN t φ).renameS τ = exLtN t (φ.renameS τ) := by
   simp [exLtN_def]
 
+/-- Binding free variables commutes with `ltFormula`. -/
+@[simp] theorem bindFree_ltFormula {p q n s : ℕ} (t₁ t₂ : L2.Term (Fin p ⊕ Fin n)) :
+    (ltFormula t₁ t₂ : SecondOrder.BoundedFormula L2 (Fin p) (Fin q) n s).bindFree =
+      ltFormula (t₁.relabel (Sum.inr ∘ finSumFinEquiv))
+        (t₂.relabel (Sum.inr ∘ finSumFinEquiv)) := by
+  simp only [ltFormula_def, SecondOrder.BoundedFormula.bindFree_rel]
+  exact congrArg _ (Matrix.comp_vec2
+    (fun t : L2.Term (Fin p ⊕ Fin n) => t.relabel (Sum.inr ∘ finSumFinEquiv)) t₁ t₂)
+
+/-- Binding free variables commutes with `leFormula`. -/
+@[simp] theorem bindFree_leFormula {p q n s : ℕ} (t₁ t₂ : L2.Term (Fin p ⊕ Fin n)) :
+    (leFormula t₁ t₂ : SecondOrder.BoundedFormula L2 (Fin p) (Fin q) n s).bindFree =
+      leFormula (t₁.relabel (Sum.inr ∘ finSumFinEquiv))
+        (t₂.relabel (Sum.inr ∘ finSumFinEquiv)) := by
+  simp [leFormula_def]
+
+/-- Binding free variables commutes with `allLtN`. -/
+@[simp] theorem bindFree_allLtN {p q n s : ℕ} (t : L2.Term (Fin p ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 (Fin p) (Fin q) (n + 1) s) :
+    (allLtN t φ).bindFree =
+      allLtN (t.relabel (Sum.inr ∘ finSumFinEquiv)) φ.bindFree := by
+  have hlast : finSumFinEquiv (Sum.inr (Fin.last n) : Fin p ⊕ Fin (n + 1)) =
+      Fin.last (p + n) := Fin.ext (by simp [finSumFinEquiv_apply_right])
+  simp [allLtN_def, hlast, Term.relabel_sumInr_finSumFinEquiv_liftAt_one]
+
+/-- Binding free variables commutes with `exLtN`. -/
+@[simp] theorem bindFree_exLtN {p q n s : ℕ} (t : L2.Term (Fin p ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 (Fin p) (Fin q) (n + 1) s) :
+    (exLtN t φ).bindFree =
+      exLtN (t.relabel (Sum.inr ∘ finSumFinEquiv)) φ.bindFree := by
+  simp [exLtN_def]
+
 /-- Zero element `0` interpreted by an `L2.Structure`. -/
 def zero {N : Type w} [L2.Structure N] : N :=
   Structure.funMap (L := L2) zeroFunc Fin.elim0
@@ -367,6 +408,14 @@ theorem le_def {N : Type w} [L2.Structure N] (x y : N) :
     le x y ↔ lt x y ∨ x = y :=
   (Iff.rfl)
 
+/-- `L2.le` is reflexive in every `L2.Structure`. -/
+theorem le_refl {N : Type w} [L2.Structure N] (x : N) : le x x :=
+  (le_def x x).mpr (.inr rfl)
+
+/-- `L2.lt x y` implies `L2.le x y` in every `L2.Structure`. -/
+theorem le_of_lt {N : Type w} [L2.Structure N] {x y : N} (h : lt x y) : le x y :=
+  (le_def x y).mpr (.inl h)
+
 /-- Standard numeral `n : ℕ` interpreted by an `L2.Structure`. -/
 def numOfNat {N : Type w} [L2.Structure N] : ℕ → N
   | 0 => zero
@@ -414,6 +463,39 @@ def compatibleArithOfArith (M : Type w) [Zero M] [One M] [Add M] [Mul M] [LT M] 
   funMap_add _ := rfl
   funMap_mul _ := rfl
   relMap_lt _ := Iff.rfl
+
+/-- Compatibility between an `L2.Structure N` and its induced `Zero`, `One`, `Add`, `Mul`, and `LT`
+operations (`L2.zero`, `L2.one`, `L2.add`, `L2.mul`, `L2.lt`). Not registered as a global instance
+so it cannot create diamonds on `ℕ`; marked `@[expose, instance_reducible]` so downstream modules
+can install it locally and unify it with algebraic/order structures and the ambient
+`L2.Structure N`. -/
+@[expose, instance_reducible]
+def compatibleArithOfStructure {N : Type w} [L2.Structure N] :
+    letI : Zero N := ⟨L2.zero⟩
+    letI : One N := ⟨L2.one⟩
+    letI : Add N := ⟨L2.add⟩
+    letI : Mul N := ⟨L2.mul⟩
+    letI : LT N := ⟨L2.lt⟩
+    CompatibleArith N :=
+  letI : Zero N := ⟨L2.zero⟩
+  letI : One N := ⟨L2.one⟩
+  letI : Add N := ⟨L2.add⟩
+  letI : Mul N := ⟨L2.mul⟩
+  letI : LT N := ⟨L2.lt⟩
+  have eta (x : Fin 2 → N) : x = ![x 0, x 1] := by exact (FinVec.etaExpand_eq x).symm
+  -- The fields hold by definition of the five local `L2` operation instances above.
+  { toStructure := inferInstance
+    funMap_zero := fun x => by rw [Subsingleton.elim x Fin.elim0]; exact L2.zero_def.symm
+    funMap_one := fun x => by rw [Subsingleton.elim x Fin.elim0]; exact L2.one_def.symm
+    funMap_add := fun x => by rw [eta x]; exact (L2.add_def (x 0) (x 1)).symm
+    funMap_mul := fun x => by rw [eta x]; exact (L2.mul_def (x 0) (x 1)).symm
+    relMap_lt := fun x => by rw [eta x]; exact (L2.lt_def (x 0) (x 1)).symm }
+
+/-- The underlying `L2.Structure` of `compatibleArithOfStructure` is the ambient
+`L2.Structure N`. -/
+@[simp] theorem compatibleArithOfStructure_toStructure {N : Type w} [inst : L2.Structure N] :
+    (compatibleArithOfStructure (N := N)).toStructure = inst :=
+  rfl
 
 /-- Canonical `L2.CompatibleArith ℕ` (and `L2.Structure ℕ`) for standard arithmetic on `ℕ`, scoped
 to `L2` so downstream models can attach nonstandard structures on `ℕ` without diamonds. -/
@@ -532,3 +614,127 @@ end RealizeSimp
 end L2
 
 end TauCeti.SecondOrderArithmetic
+
+namespace TauCeti.SecondOrder.BoundedFormula
+
+open TauCeti.SecondOrderArithmetic FirstOrder.Language
+open scoped FirstOrder TauCeti.SecondOrder
+
+section LeastWitness
+
+variable {α : Type u'} {β : Type v'}
+
+/-- Formula stating that the last bound number variable is the least witness to `φ` (holding all
+other variables fixed). -/
+def leastWitness {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
+    BoundedFormula L2 α β (n + 1) s :=
+  φ ⊓ L2.allLtN (&(Fin.last n)) (∼(φ.insertN (Fin.last n).castSucc))
+
+/-- Defining equation for `leastWitness`. -/
+theorem leastWitness_def {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
+    φ.leastWitness = φ ⊓ L2.allLtN (&(Fin.last n)) (∼(φ.insertN (Fin.last n).castSucc)) :=
+  (rfl)
+
+/-- Free number-variable substitution commutes with `leastWitness`. -/
+@[simp] theorem subst_leastWitness {α' : Type u''} {n s : ℕ} (σ : α → L2.Term α')
+    (φ : BoundedFormula L2 α β (n + 1) s) :
+    φ.leastWitness.subst σ = (φ.subst σ).leastWitness := by
+  simp [leastWitness_def, insertN_def, subst_substBoundN]
+
+/-- Bound number-variable substitution lifted via `Term.liftSubst` commutes with `leastWitness`,
+preserving the final witness slot. -/
+@[simp] theorem substBoundN_leastWitness {m n s : ℕ} (σ : Fin m → L2.Term (α ⊕ Fin n))
+    (φ : BoundedFormula L2 α β (m + 1) s) :
+    φ.leastWitness.substBoundN (Term.liftSubst σ) =
+      (φ.substBoundN (Term.liftSubst σ)).leastWitness := by
+  have hsub :
+      (fun i : Fin (m + 1) =>
+        Term.liftSubst (Term.liftSubst σ) ((Fin.last m).castSucc.succAbove i)) =
+      fun i =>
+        (Term.liftSubst σ i).subst
+          (Sum.elim (Term.var ∘ Sum.inl) fun k => &((Fin.last n).castSucc.succAbove k)) := by
+    funext i
+    induction i using Fin.lastCases with
+    | last =>
+      rw [Fin.succAbove_castSucc_self, Fin.succ_last, Term.liftSubst_last, Term.liftSubst_last]
+      simp
+    | cast j =>
+      rw [Fin.castSucc_succAbove_castSucc, Fin.succAbove_last, Term.liftSubst_castSucc,
+        Term.liftSubst_castSucc, Term.subst_relabel,
+        Term.relabel_relabel, Term.relabel_eq_subst]
+      congr 1
+      funext x
+      rcases x with a | k
+      · rfl
+      · simp [Fin.castSucc_succAbove_castSucc, Fin.succAbove_last]
+  simp only [leastWitness_def, substBoundN_inf, L2.substBoundN_allLtN, substBoundN_not,
+    insertN_def, substBoundN_substBoundN, Function.comp_apply, Term.subst, Sum.elim_inr,
+    Term.liftSubst_last, hsub]
+
+/-- Free-variable relabelling commutes with `leastWitness`. -/
+@[simp] theorem relabel_leastWitness {α' : Type u''} {β' : Type v''} {n s : ℕ}
+    (f : α → α') (g : β → β') (φ : BoundedFormula L2 α β (n + 1) s) :
+    φ.leastWitness.relabel f g = (φ.relabel f g).leastWitness := by
+  simp [leastWitness_def, insertN_def, relabel_substBoundN]
+
+/-- Bound set-variable renaming commutes with `leastWitness`. -/
+@[simp] theorem renameS_leastWitness {n s s' : ℕ} (τ : Fin s → Fin s')
+    (φ : BoundedFormula L2 α β (n + 1) s) :
+    φ.leastWitness.renameS τ = (φ.renameS τ).leastWitness := by
+  simp [leastWitness_def, insertN_def, renameS_substBoundN]
+
+/-- Binding free variables commutes with `leastWitness`. -/
+@[simp] theorem bindFree_leastWitness {p q n s : ℕ}
+    (φ : BoundedFormula L2 (Fin p) (Fin q) (n + 1) s) :
+    φ.leastWitness.bindFree = φ.bindFree.leastWitness := by
+  have hlast : finSumFinEquiv (Sum.inr (Fin.last n) : Fin p ⊕ Fin (n + 1)) =
+      Fin.last (p + n) := Fin.ext (by simp [finSumFinEquiv_apply_right])
+  have hnat : Fin.natAdd (m := n + 2) p (Fin.last n).castSucc = (Fin.last (p + n)).castSucc :=
+    Fin.ext (by simp)
+  rw [leastWitness_def, leastWitness_def, bindFree_inf, L2.bindFree_allLtN, bindFree_not,
+    bindFree_insertN, hnat]
+  simp only [Term.relabel, Function.comp_apply, hlast]
+  -- Align `p + n` (from `hlast`/`hnat`) with `Nat.add p n` (from `bindFree`'s index).
+  simp only [Nat.add_eq]
+
+/-- `φ.leastWitness` holds at `xs` iff `φ` holds at `xs` and fails at every smaller value in the
+last bound number slot. -/
+@[simp] theorem realize_leastWitness {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) {v : α → N} {xs : Fin (n + 1) → N}
+    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
+    φ.leastWitness.Realize M v xs V Xs ↔
+      φ.Realize M v xs V Xs ∧
+        ∀ y : N, L2.lt y (xs (Fin.last n)) → ¬ φ.Realize M v (Fin.snoc (Fin.init xs) y) V Xs := by
+  simp only [leastWitness_def, realize_inf, L2.realize_allLtN, realize_not, realize_insertN,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+    Fin.removeNth_castSucc_snoc, Fin.removeNth_last]
+
+end LeastWitness
+
+end TauCeti.SecondOrder.BoundedFormula
+
+namespace FirstOrder.Language.Term
+
+open TauCeti.SecondOrderArithmetic
+
+/-- In an ordered arithmetic structure with monotone addition and multiplication, increasing
+the values of the variables can only increase the value of an `L₂` term. -/
+theorem monotone_realize_l2 {α N : Type*} [Preorder N] [Zero N] [One N] [Add N] [Mul N]
+    [AddLeftMono N] [AddRightMono N] [MulLeftMono N] [MulRightMono N] [L2.CompatibleArith N]
+    (t : L2.Term α) : Monotone (fun v : α → N => t.realize v) := by
+  intro v w hv
+  induction t with
+  | var x => exact hv x
+  | func f ts ih =>
+    simp only [realize_func]
+    cases f with
+    | zero => simp only [L2.CompatibleArith.funMap_zero, le_refl]
+    | one => simp only [L2.CompatibleArith.funMap_one, le_refl]
+    | add =>
+      rw [L2.CompatibleArith.funMap_add, L2.CompatibleArith.funMap_add]
+      exact add_le_add (ih 0) (ih 1)
+    | mul =>
+      rw [L2.CompatibleArith.funMap_mul, L2.CompatibleArith.funMap_mul]
+      exact mul_le_mul' (ih 0) (ih 1)
+
+end FirstOrder.Language.Term

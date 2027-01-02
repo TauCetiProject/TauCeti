@@ -15,8 +15,11 @@ For a monoid scheme `G` over `S` and a morphism `g : S₁ ⟶ S`, the base chang
 `G_{S₁} = S₁ ×_S G` carries the monoid structure `baseChangeMonObj`. This file records how the
 Mumford class of `G_{S₁}` behaves under the comparison morphisms between base changes: it
 commutes with the restriction `G_{S₂} ⟶ G_{S₁}` along `b : S₂ ⟶ S₁`, and its triviality is
-preserved by the identification of the base changes along equal morphisms and by the iterated
-base change `S₂ ×_{S₁} G_{S₁} ≅ S₂ ×_S G`.
+preserved by the identification of the base changes along equal morphisms, by the iterated
+base change `S₂ ×_{S₁} G_{S₁} ≅ S₂ ×_S G`
+(`mumfordClass_pullback_fiberToBaseChange_eq_one_iff_pullback_snd` for the restriction of a class on
+`G_{S₁}`), and by the pullback symmetry
+`S₁ ×_S G ≅ G ×_S S₁` to the base change `(Over.pullback g).obj G`.
 -/
 
 public section
@@ -79,5 +82,40 @@ theorem mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff
     (baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom g t)
     (LineBundleClass.pullback (pullbackRightPullbackFstIso g G.hom t).inv x)
   rwa [LineBundleClass.pullback_comp, Iso.hom_inv_id, LineBundleClass.pullback_id, Iff.comm] at h
+
+/-- The restriction to the base change along `b ≫ g` of a line-bundle class on the base change of
+`G` along `g` has trivial Mumford class exactly when its pullback to the base change along `b` of
+that base change does. -/
+theorem mumfordClass_pullback_fiberToBaseChange_eq_one_iff_pullback_snd
+    {S₁ S₂ : Scheme.{u}} (g : S₁ ⟶ S) (b : S₂ ⟶ S₁) (c : LineBundleClass (pullback g G.hom)) :
+    mumfordClass (Over.mk (pullback.fst (b ≫ g) G.hom))
+        (LineBundleClass.pullback (fiberToBaseChange (T := Over.mk g) G.hom b) c) = 1 ↔
+      mumfordClass (Over.mk (pullback.fst b (Over.mk (pullback.fst g G.hom)).hom))
+        (LineBundleClass.pullback (pullback.snd b (Over.mk (pullback.fst g G.hom)).hom) c) = 1 := by
+  have h : fiberToBaseChange (T := Over.mk g) G.hom b =
+      (pullbackRightPullbackFstIso g G.hom b).inv ≫
+        pullback.snd b (Over.mk (pullback.fst g G.hom)).hom := by
+    apply pullback.hom_ext <;> simp [fiberToBaseChange]
+  rw [h, ← LineBundleClass.pullback_comp,
+    mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff]
+
+section PullbackFunctor
+
+open scoped CategoryTheory.Obj
+
+/-- The pullback symmetry identifies the base change `Over.mk (pullback.fst s G.hom)`, with
+`baseChangeMonObj`, and the base change `(Over.pullback s).obj G` of a monoid scheme, compatibly
+with the units and multiplications, so it preserves triviality of Mumford classes. -/
+theorem mumfordClass_pullback_pullbackSymmetry_hom_eq_one_iff {S' : Scheme.{u}} (s : S' ⟶ S)
+    (x : LineBundleClass (pullback G.hom s)) :
+    mumfordClass (Over.mk (pullback.fst s G.hom))
+        (LineBundleClass.pullback (pullbackSymmetry s G.hom).hom x) = 1 ↔
+      mumfordClass ((Over.pullback s).obj G) x = 1 :=
+  mumfordClass_pullback_eq_one_iff_of_isIso (G := (Over.pullback s).obj G)
+    (H := Over.mk (pullback.fst s G.hom)) (pullbackSymmetry s G.hom).hom (by simp)
+    ((baseChangeMonObj_one_left_comp_pullbackSymmetry_hom s).trans (Category.id_comp _).symm)
+    (baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom s) x
+
+end PullbackFunctor
 
 end TauCeti.GroupScheme

@@ -15,6 +15,7 @@ public import Mathlib.GroupTheory.Perm.List
 public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic
 import Mathlib.Data.Fintype.Fin
+import TauCeti.Data.Fin.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
 -- Non-public: a cycle and an adjacent transposition generate the permutation group.
 import Mathlib.GroupTheory.Perm.Closure
@@ -51,14 +52,17 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
 * `Equiv.Perm.eq_one_of_rows`: a permutation of `Fin (m * n)` that fixes every point of each
   row `finProdFinEquiv (i, ·)` is the identity. Checking one row at a time keeps each
   `decide +kernel` certificate small.
+* `Equiv.Perm.prod_univ_fin_two`, `Equiv.Perm.sum_univ_fin_two`: a product or sum over the
+  permutations of `Fin 2` is that of the values at the identity and at the transposition.
 * `Equiv.Perm.sum_comp_symm_apply_zero`: summing a function of `σ⁻¹ 0` over all permutations of
   `Fin (n + 1)` counts each value `n!` times.
 * `Equiv.Perm.consFin`, `Equiv.Perm.snocFin`: ordered insertion and its sign in every
   dimension, including the empty tail missing from the primed Mathlib decomposition.
 * `Equiv.Perm.insertLastEquiv`: order-preserving insertion of `Fin.last n` at a prescribed
   position, obtained by conjugating `snocFinEquiv n` with permutation inversion.
-* `TauCeti.sum_sign_smul_eq_sum_consFin`: reindex a signed permutation sum through ordered
-  first-coordinate insertion, including dimension zero.
+* `TauCeti.sum_sign_smul_eq_sum_consFin`, `TauCeti.sum_sign_smul_eq_sum_snocFin`: reindex a signed
+  permutation sum through ordered first-coordinate or last-coordinate insertion, including dimension
+  zero.
 * `Equiv.Perm.card_filter_val_lt`: a permutation of `Fin n` maps `min n m` indices below `m`.
 * `Equiv.Perm.IsSwap.two_le`: if `Fin n` admits a transposition, then `2 ≤ n`.
 * `Equiv.Perm.finRotatePowEquiv`: every permutation of `Fin (n + 1)` is uniquely an inverse power
@@ -267,6 +271,14 @@ theorem eq_one_of_rows {m n : ℕ} (p : Equiv.Perm (Fin (m * n)))
   refine Equiv.ext fun k ↦ ?_
   obtain ⟨⟨i, j⟩, rfl⟩ := finProdFinEquiv.surjective k
   exact h i j
+
+/-- A product over the permutations of `Fin 2` is the product of the values at the identity and at
+the transposition. -/
+@[to_additive /-- A sum over the permutations of `Fin 2` is the sum of the values at the identity
+and at the transposition. -/]
+theorem prod_univ_fin_two {M : Type*} [CommMonoid M] (f : Perm (Fin 2) → M) :
+    ∏ σ, f σ = f 1 * f (swap 0 1) := by
+  rw [univ_fin_two, Finset.prod_pair (by decide)]
 
 /-- A product over all permutations of `Fin (n + 1)` of a function of `σ⁻¹ 0` takes each value
 `n!` times. -/
@@ -610,6 +622,16 @@ theorem sum_sign_smul_eq_sum_consFin {A : Type*} [AddCommGroup A] (n : ℕ)
         ∑ π : Perm (Fin n), π.sign • F (Perm.consFin j π) := by
   rw [← (Perm.consFinEquiv n).sum_comp, Fintype.sum_prod_type]
   simp only [Perm.consFinEquiv_apply, Perm.sign_consFin, mul_smul, Finset.smul_sum,
+    Units.smul_def, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
+
+/-- Reindex a signed permutation sum by the last coordinate and the remaining ordering. -/
+theorem sum_sign_smul_eq_sum_snocFin {A : Type*} [AddCommGroup A] (n : ℕ)
+    (F : Perm (Fin (n + 1)) → A) :
+    ∑ π : Perm (Fin (n + 1)), π.sign • F π =
+      ∑ j : Fin (n + 1), ((-1 : ℤ) ^ ((j : ℕ) + n)) •
+        ∑ π : Perm (Fin n), π.sign • F (Perm.snocFin j π) := by
+  rw [← (Perm.snocFinEquiv n).sum_comp, Fintype.sum_prod_type]
+  simp only [Perm.snocFinEquiv_apply, Perm.sign_snocFin, mul_smul, Finset.smul_sum,
     Units.smul_def, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
 
 end TauCeti

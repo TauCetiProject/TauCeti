@@ -22,15 +22,17 @@ products use the polynomial API, for example when substituting polynomials into 
 using Mathlib's `MvPolynomial.coeff_coe`, and `MvPolynomial.isUnit_coe_prod_X_pow_iff` shows that
 a monomial `∏ X_i ^ e_i` is a unit in `R⟦X_σ⟧` only when all its exponents vanish.
 `MvPolynomial.coe_map` moves a change of coefficients along a ring homomorphism through the
-coercion. `MvPolynomial.coe_sum_smul_X` writes a finite linear
+coercion, and `MvPolynomial.coe_neg` and `MvPolynomial.coe_sub` do the same for negation and
+subtraction over a commutative ring. `MvPolynomial.coe_sum_smul_X` writes a finite linear
 combination of polynomial variables as a sum of constant multiples of power-series variables, and
 `MvPolynomial.coe_finsupp_single` reads a basis vector `single x p` of polynomial chains
 coordinatewise as the basis vector `Pi.single x p` of functions to power series.
-The coefficient semiring need only be commutative; no norm or topology is required.
+Otherwise the coefficient semiring need only be commutative; no norm or topology is required.
 
 `MvPowerSeries.isScalarTower_right` records that coefficientwise left scalar multiplication on
 `MvPowerSeries σ A` forms a scalar tower with power-series multiplication, `MvPowerSeries.X_ne_zero`
-records that every coordinate variable `X s` is nonzero over a nontrivial semiring,
+records that every coordinate variable `X s` is nonzero over a nontrivial semiring, and
+`MvPowerSeries.C_add_X_ne_zero` that so is every `C r + X i`,
 `MvPowerSeries.coeff_X_add_X_pow` is the binomial formula for the coefficients of `(X + Y) ^ n` in
 `R⟦X, Y⟧` (the power-series counterpart of `MvPolynomial.coeff_add_pow`, over any semiring), and
 `MvPowerSeries.mem_support` bridges `Function.support` with `MvPowerSeries.coeff`, while
@@ -41,7 +43,18 @@ any scalar semiring;
 and `MvPowerSeries.constantCoeffAlgHom A` is the constant coefficient as an `A`-algebra
 homomorphism.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
-multiplication by a scalar power series preserves membership of coefficients in a submodule.
+multiplication by a scalar power series preserves membership of coefficients in a submodule, and
+`MvPowerSeries.coeff_mul_mem_of_lt` that the coefficient of `f * g` at `n` lies in a non-unital
+subsemiring if `f` has no constant term and the coefficients of `f` at all `m ≤ n` and those of `g`
+at all `m < n` do.
+`MvPowerSeries.map_injective` and `MvPowerSeries.mem_range_map_iff` say that a change of
+coefficients along an injective homomorphism is injective, and that its range consists of the power
+series whose coefficients all come from the smaller semiring.
+More generally, `MvPowerSeries.eq_of_forall_map_eq` says that series are determined by their
+coefficient extensions along a jointly injective family of homomorphisms.
+`MvPowerSeries.zero_apply`, `MvPowerSeries.add_apply` and `MvPowerSeries.map_apply` compute
+coefficients written as function values, the form shared with series whose coefficients lie in a
+module.
 The instances `MvPowerSeries.instCharP` and `MvPowerSeries.instExpChar` give `R⟦X_σ⟧` the
 characteristic and the exponential characteristic of `R`, since the constants embed.
 -/
@@ -102,6 +115,24 @@ theorem coe_finsupp_single {ι : Type*} [DecidableEq ι] (x : ι) (p : MvPolynom
   funext y
   rw [Finsupp.apply_single' _ coe_zero, Finsupp.coe_single]
 
+section CommRing
+
+variable {σ R : Type*} [CommRing R]
+
+/-- The coercion of polynomials to power series commutes with negation. -/
+@[simp, norm_cast]
+theorem coe_neg (p : MvPolynomial σ R) :
+    ((-p : MvPolynomial σ R) : MvPowerSeries σ R) = -(p : MvPowerSeries σ R) :=
+  map_neg (coeToMvPowerSeries.ringHom (σ := σ) (R := R)) p
+
+/-- The coercion of polynomials to power series commutes with subtraction. -/
+@[simp, norm_cast]
+theorem coe_sub (p q : MvPolynomial σ R) :
+    ((p - q : MvPolynomial σ R) : MvPowerSeries σ R) = (p : MvPowerSeries σ R) - q :=
+  map_sub (coeToMvPowerSeries.ringHom (σ := σ) (R := R)) p q
+
+end CommRing
+
 end MvPolynomial
 
 namespace MvPowerSeries
@@ -135,6 +166,13 @@ theorem X_ne_zero {σ : Type*} [Nontrivial R] (s : σ) : (X s : MvPowerSeries σ
   rw [coeff_X, ite_eq_left rfl, map_zero] at h1
   exact one_ne_zero h1
 
+/-- Over a nontrivial semiring, the power series `C r + X i` is nonzero: its coefficient of `X i`
+is `1`. -/
+theorem C_add_X_ne_zero {σ : Type*} [Nontrivial R] (r : R) (i : σ) :
+    (C r + X i : MvPowerSeries σ R) ≠ 0 := fun h ↦ by
+  classical
+  simpa [coeff_C] using congrArg (coeff (Finsupp.single i 1)) h
+
 /-- The coefficient of `X^(d 0) Y^(d 1)` in `(X + Y) ^ n` is `n.choose (d 0)` if
 `d 0 + d 1 = n`, and `0` otherwise. -/
 theorem coeff_X_add_X_pow (d : Fin 2 →₀ ℕ) (n : ℕ) :
@@ -146,6 +184,25 @@ theorem coeff_X_add_X_pow (d : Fin 2 →₀ ℕ) (n : ℕ) :
     simpa [← MvPolynomial.coeff_coe] using MvPolynomial.coeff_add_pow (R := ℕ) d n
   simpa only [← coeff_map, map_pow, map_add, map_X, Nat.coe_castRingHom, apply_ite,
     Nat.cast_zero] using congrArg (Nat.castRingHom R) hnat
+
+/-- Every coefficient of the zero series is zero, stated with function application, as for series
+whose coefficients lie in a module. -/
+@[simp]
+protected theorem zero_apply {σ A : Type*} [Zero A] (n : σ →₀ ℕ) : (0 : MvPowerSeries σ A) n = 0 :=
+  (rfl)
+
+/-- The coefficients of a sum of series are the sums of the coefficients, stated with function
+application, as for series whose coefficients lie in a module. -/
+@[simp]
+protected theorem add_apply {σ A : Type*} [AddMonoid A] (P Q : MvPowerSeries σ A) (n : σ →₀ ℕ) :
+    (P + Q) n = P n + Q n :=
+  (rfl)
+
+/-- `MvPowerSeries.coeff_map` stated with function application, the coefficient access shared
+with series whose coefficients lie in a module. -/
+protected theorem map_apply {σ A B : Type*} [Semiring A] [Semiring B] (f : A →+* B)
+    (P : MvPowerSeries σ A) (n : σ →₀ ℕ) : map f P n = f (P n) :=
+  coeff_map f n P
 
 /-- An exponent `α` belongs to `f.support` if and only if `coeff α f ≠ 0`. -/
 theorem mem_support {σ : Type*} {f : MvPowerSeries σ R} {α : σ →₀ ℕ} :
@@ -185,6 +242,32 @@ theorem support_sub {σ M : Type*} [AddGroup M] (f g : MvPowerSeries σ M) :
     (f - g).support ⊆ f.support ∪ g.support :=
   Function.support_sub f g
 
+/-- A change of coefficients along an injective ring homomorphism is injective. This is the
+multivariate analogue of `PowerSeries.map_injective`. -/
+theorem map_injective {σ S : Type*} [Semiring S] (φ : R →+* S) (hφ : Function.Injective φ) :
+    Function.Injective (map (σ := σ) φ) := fun f g h ↦
+  MvPowerSeries.ext fun n ↦ hφ (by simpa only [coeff_map] using congrArg (coeff n) h)
+
+/-- Series over `A` are determined by their coefficient extensions along a jointly injective
+family of maps. -/
+theorem eq_of_forall_map_eq {σ ι A : Type*} [Semiring A] {B : ι → Type*} [∀ i, Semiring (B i)]
+    {f : ∀ i, A →+* B i} (hf : Function.Injective (RingHom.pi f)) {P Q : MvPowerSeries σ A}
+    (h : ∀ i, P.map (f i) = Q.map (f i)) : P = Q := by
+  ext d
+  exact hf (funext fun i ↦ by simpa using congrArg (coeff d) (h i))
+
+/-- A power series arises by a change of coefficients along `φ` exactly when all its coefficients
+are values of `φ`. -/
+theorem mem_range_map_iff {σ S : Type*} [Semiring S] {φ : R →+* S} {f : MvPowerSeries σ S} :
+    f ∈ Set.range (map (σ := σ) φ) ↔ ∀ n, coeff n f ∈ Set.range φ := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨g, rfl⟩ n
+    exact ⟨coeff n g, (coeff_map φ n g).symm⟩
+  · choose u hu using h
+    let g : MvPowerSeries σ R := u
+    have hg (n : σ →₀ ℕ) : coeff n g = u n := coeff_apply g n
+    exact ⟨g, MvPowerSeries.ext fun n ↦ by rw [coeff_map, hg, hu]⟩
+
 /-- Left multiplication by a scalar power series `MvPowerSeries.map (algebraMap R A) D` preserves
 membership of all coefficients in an `R`-submodule `E` of `A`. -/
 theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
@@ -196,6 +279,22 @@ theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebr
   refine E.sum_mem fun uv _ ↦ ?_
   rw [coeff_map, ← Algebra.smul_def]
   exact E.smul_mem _ (hU uv.2)
+
+/-- If `f` has no constant term, and the coefficients of `f` at all `m ≤ n` and those of `g` at all
+`m < n` lie in a non-unital subsemiring `s`, then so does the coefficient of `f * g` at `n`.
+This is the step of an induction on `n` for an equation `g = c + f * g`. -/
+theorem coeff_mul_mem_of_lt {σ S : Type*} [SetLike S R] [NonUnitalSubsemiringClass S R] {s : S}
+    {f g : MvPowerSeries σ R} {n : σ →₀ ℕ} (hf0 : constantCoeff f = 0)
+    (hf : ∀ m ≤ n, coeff m f ∈ s) (hg : ∀ m < n, coeff m g ∈ s) :
+    coeff n (f * g) ∈ s := by
+  classical
+  rw [coeff_mul]
+  refine sum_mem fun p hp ↦ ?_
+  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+  by_cases h0 : p.1 = 0
+  · simp [h0, hf0]
+  · exact mul_mem (hf _ (hp ▸ le_self_add))
+      (hg _ (hp ▸ lt_add_of_pos_left _ (pos_iff_ne_zero.2 h0)))
 
 section ConstantCoeff
 

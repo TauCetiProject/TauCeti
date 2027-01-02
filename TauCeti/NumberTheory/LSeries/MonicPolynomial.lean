@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.FieldDivision
+public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.RingTheory.PowerSeries.Derivative
@@ -15,6 +18,9 @@ public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecificLimits.PowerSum
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.RingTheory.Polynomial.Monic.Factorization
@@ -76,6 +82,12 @@ on the values of `λ` on monic polynomials. The Euler product and the logarithmi
 
 ## Main results
 
+* `TauCeti.Polynomial.exists_lSeries_eq_prod_of_degree_lt`: an `L`-series that is a polynomial of
+  degree `< d` over an algebraically closed field is `∏_{i < k} (1 - ω_i T)` with `k < d`.
+* `TauCeti.Polynomial.norm_extensionSum_le`: if `L(λ, T) = ∏ i, (1 - ω_i T)` with every
+  `‖ω_i‖ ≤ √q`, the lifted sum over an extension `E` is at most `k √#E` in norm.
+* `TauCeti.norm_le_sqrt_of_forall_extension`: power sums bounded by `C √q ^ [E : F]` over all
+  finite extensions `E` of a field with `q` elements force `‖ω_i‖ ≤ √q`.
 * `TauCeti.Polynomial.isMonicMultiplicative_congr`, `TauCeti.Polynomial.lSeries_congr`,
   `TauCeti.Polynomial.lSeriesPowerSum_congr`, `TauCeti.Polynomial.extensionSum_congr`: functions
   that agree on monic polynomials have the same multiplicativity, `L`-series, power sums and
@@ -168,6 +180,16 @@ theorem IsMonicMultiplicative.map_prod_pow {F R : Type*} [CommSemiring F] [CommM
       hlam.map_mul ((hP i (mem_insert_self i s)).pow _)
         (monic_prod_of_monic _ _ fun j hj ↦ (hP j (mem_insert_of_mem hj)).pow _),
       hlam.map_pow (hP i (mem_insert_self i s)), ih fun j hj ↦ hP j (mem_insert_of_mem hj)]
+
+/-- Extend weights on monic irreducibles multiplicatively by unique factorization.
+The values of `w` on other polynomials are immaterial. -/
+theorem isMonicMultiplicative_prod_normalizedFactors {F : Type*} [CommRing F] [IsDomain F]
+    [NormalizationMonoid F] [UniqueFactorizationMonoid F[X]]
+    {R : Type*} [CommMonoid R] (w : F[X] → R) :
+    IsMonicMultiplicative (fun g ↦ ((normalizedFactors g).map w).prod) := by
+  rw [isMonicMultiplicative_iff]
+  refine ⟨by simp, fun g h hg hh ↦ ?_⟩
+  rw [normalizedFactors_mul hg.ne_zero hh.ne_zero, Multiset.map_add, Multiset.prod_add]
 
 /-! ### Euler factors -/
 
@@ -730,6 +752,64 @@ theorem extensionSum_eq_neg_sum_pow [Finite F] (E : Type*) [Field E] [Finite E] 
   rw [← lSeriesPowerSum_eq_extensionSum,
     lSeriesPowerSum_eq_neg_sum_pow hlam ω hL Module.finrank_pos.ne']
 
+/-- **The lifted sum from the reciprocal roots.** If `λ` is multiplicative on monic polynomials
+and `L(λ, T) = ∏ i, (1 - ω_i T)` over a normed field with every `‖ω_i‖ ≤ √q`, `q` the size of
+`F`, then `‖extensionSum E lam‖ ≤ k √#E` for every finite extension `E / F`, `k` being the
+number of factors. -/
+theorem norm_extensionSum_le [Finite F] (E : Type*) [Field E] [Finite E] [Algebra F E]
+    {𝕜 : Type*} [NormedField 𝕜] {lam : F[X] → 𝕜} (hlam : IsMonicMultiplicative lam)
+    {ι : Type*} [Fintype ι] (ω : ι → 𝕜)
+    (hL : lSeries lam = ∏ i : ι, (1 - PowerSeries.C (ω i) * PowerSeries.X))
+    (hω : ∀ i, ‖ω i‖ ≤ √(Nat.card F)) :
+    ‖extensionSum E lam‖ ≤ Fintype.card ι * √(Nat.card E) := by
+  have : Module.Finite F E := .of_finite
+  rw [extensionSum_eq_neg_sum_pow E hlam ω hL, norm_neg, Module.natCard_eq_pow_finrank (K := F),
+    Nat.cast_pow, Real.sqrt_pow (Nat.cast_nonneg _)]
+  exact TauCeti.norm_sum_pow_le hω
+
+/-- **Reciprocal roots from bounds over all extensions.** Let `F` be a finite field with `q`
+elements and `ω_i` elements of a normed field of characteristic zero. If the `[E : F]`-th power
+sum of the `ω_i` is at most `C √q ^ [E : F]` in norm for every finite extension `E : Type` of
+`F`, then every `ω_i` has norm at most `√q`. -/
+theorem _root_.TauCeti.norm_le_sqrt_of_forall_extension {𝕜 : Type*} [NormedField 𝕜] [CharZero 𝕜]
+    [Finite F] {ι : Type*} [Fintype ι] {ω : ι → 𝕜} {C : ℝ}
+    (h : ∀ (E : Type) [Field E] [Fintype E] [Algebra F E],
+      ‖∑ i, ω i ^ Module.finrank F E‖ ≤ C * √(Nat.card F) ^ Module.finrank F E) (i : ι) :
+    ‖ω i‖ ≤ √(Nat.card F) := by
+  refine norm_le_of_norm_sum_pow_le (C := C) (Real.sqrt_nonneg _) (n₀ := 1) (fun n hn ↦ ?_) i
+  have : Fact (ringChar F).Prime := ⟨CharP.char_is_prime F _⟩
+  have : NeZero n := ⟨by omega⟩
+  let _ : Fintype (FiniteField.Extension F (ringChar F) n) := Fintype.ofFinite _
+  simpa only [FiniteField.finrank_extension] using h (FiniteField.Extension F (ringChar F) n)
+
 end ExtensionSum
+
+section Splitting
+
+/-- **Splitting an `L`-polynomial.** If `λ` is multiplicative on monic polynomials and its
+`L`-series over an algebraically closed field `K` is a polynomial of degree less than `d`, then
+`L(λ, T) = ∏_{i < k} (1 - ω_i T)` with `k < d`. -/
+theorem exists_lSeries_eq_prod_of_degree_lt {F K : Type*} [CommSemiring F] [Finite F] [Field K]
+    [IsAlgClosed K] {lam : F[X] → K} (hlam : IsMonicMultiplicative lam) {P : K[X]} {d : ℕ}
+    (hP : P.degree < d) (hPL : (P : PowerSeries K) = lSeries lam) :
+    ∃ (k : ℕ) (ω : Fin k → K), k < d ∧
+      lSeries lam = ∏ i, (1 - PowerSeries.C (ω i) * PowerSeries.X) := by
+  have h0 : P.coeff 0 = 1 := by
+    have h := congrArg PowerSeries.constantCoeff hPL
+    rwa [_root_.Polynomial.constantCoeff_coe, constantCoeff_lSeries_of_isMonicMultiplicative hlam]
+      at h
+  have hp0 : P ≠ 0 := by rintro rfl; simp at h0
+  let l := P.roots.toList
+  refine ⟨l.length, fun i ↦ l[i.val]⁻¹, ?_, ?_⟩
+  · rw [Multiset.length_toList]
+    exact (card_roots' P).trans_lt ((natDegree_lt_iff_degree_lt hp0).2 hP)
+  · dsimp only
+    rw [← hPL, Fin.prod_univ_fun_getElem l fun α ↦ 1 - PowerSeries.C α⁻¹ * PowerSeries.X,
+      Multiset.prod_map_toList]
+    conv_lhs => rw [(IsAlgClosed.splits P).eq_prod_roots_of_coeff_zero_eq_one h0]
+    rw [← _root_.Polynomial.coeToPowerSeries.ringHom_apply, map_multiset_prod, Multiset.map_map]
+    simp [Function.comp_def, _root_.Polynomial.coeToPowerSeries.ringHom_apply]
+
+end Splitting
 
 end TauCeti.Polynomial

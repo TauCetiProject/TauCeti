@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Character
+public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Simple.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
@@ -40,6 +41,7 @@ representation, and its irreducibility is what the Mackey criterion decides.
 ## Main results
 
 * `Representation.ofLinearCharacter_apply`: the action is multiplication by the character value.
+* `Representation.ofLinearCharacter_eq_smul_one`: as an endomorphism, the action is `χ g • 1`.
 * `Representation.asAlgebraHom_ofLinearCharacter_apply`: the group algebra acts on the line by the
   scalars of the algebra map `k[G] → k` extending the character.
 * `Representation.ofLinearCharacter_comp`: restriction of the representation is precomposition of
@@ -59,6 +61,8 @@ representation, and its irreducibility is what the Mackey criterion decides.
   subrepresentation.
 * `Representation.nonempty_equiv_ofLinearCharacter_iff`: the lines of two linear characters are
   equivalent exactly when the characters are equal.
+* `Representation.exists_equiv_ofLinearCharacter_of_finrank_eq_one`: a representation on a free
+  module of rank one is the line of a linear character.
 * `Representation.algebraMap_intertwiningMap_ofLinearCharacter_bijective`: the endomorphisms of
   the line of a linear character are the scalars.
 * `Representation.IsIrreducible.exists_linearCharacter_of_commute`: over an algebraically closed
@@ -112,6 +116,12 @@ def ofLinearCharacter [CommSemiring k] [Monoid G] (χ : G →* kˣ) : Representa
 theorem ofLinearCharacter_apply [CommSemiring k] [Monoid G] (χ : G →* kˣ) (g : G) (x : k) :
     ofLinearCharacter χ g x = (χ g : k) * x :=
   (rfl)
+
+/-- The representation associated to `χ` acts by the scalar endomorphisms `χ g • 1`. -/
+theorem ofLinearCharacter_eq_smul_one [CommSemiring k] [Monoid G] (χ : G →* kˣ) (g : G) :
+    ofLinearCharacter χ g = (χ g : k) • 1 := by
+  ext
+  simp
 
 /-- **The group algebra acts on the line of `χ` by scalars.** An element `x` of `k[G]` acts on
 the line `k` by multiplication by its image under the algebra map `k[G] → k` extending `χ`. -/
@@ -249,6 +259,22 @@ theorem nonempty_equiv_ofLinearCharacter_iff [CommSemiring k] [Monoid G] (χ ψ 
   apply EquivLike.injective f
   rw [hlin (χ g : k), hlin (ψ g : k)]
   simpa [hlin (χ g : k)] using IntertwiningMap.isIntertwining _ _ f.toIntertwiningMap g 1
+
+/-- **A representation of a group on a free module of rank one is the line of a linear
+character.** -/
+theorem exists_equiv_ofLinearCharacter_of_finrank_eq_one [CommSemiring k]
+    [StrongRankCondition k] [Group G] {V : Type*} [AddCommMonoid V] [Module k V] [Module.Free k V]
+    (ρ : Representation k G V) (h : Module.finrank k V = 1) :
+    ∃ χ : G →* kˣ, Nonempty (ρ.Equiv (ofLinearCharacter χ)) := by
+  obtain ⟨e⟩ := Module.nonempty_linearEquiv_of_finrank_eq_one h
+  choose c hc using fun g ↦ (LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one h (ρ g)).exists
+  have hc1 (g : G) : e.symm (ρ g (e 1)) = c g := by simp [hc g]
+  let χ : G →* k :=
+    { toFun := c
+      map_one' := by simp [← hc1]
+      map_mul' g g' := by rw [← hc1, map_mul, hc g, hc g']; simp [mul_comm] }
+  exact ⟨χ.toHomUnits, ⟨.mk e.symm fun g ↦ LinearMap.ext fun a ↦ by
+    simp [hc g, χ]⟩⟩
 
 /-- The line of a character has scalar endomorphisms. -/
 theorem algebraMap_intertwiningMap_ofLinearCharacter_bijective [CommSemiring k] [Monoid G]

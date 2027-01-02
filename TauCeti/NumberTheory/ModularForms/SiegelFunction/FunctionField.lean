@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Diagonal
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.ModularUnit
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Data.Int.MulPred
 import TauCeti.Data.Nat.GCD
@@ -82,6 +83,8 @@ With `g = gcd(6, N)`, the power `12N / g` turns the leading exponential into the
   function `g_{a/N}^{12N / gcd(6, N)}` is meromorphic at `∞`, and its Laurent expansion in
   `x = exp (2πiτ / N)` has its coefficients in every subring of `ℂ` containing the `N`-th roots
   of unity, such as `ℚ(ζ_N)` or the ring of algebraic integers.
+* `TauCeti.ModularForm.isWeakForm_siegelFunction_div_pow`: `g_{a/N}^{12N / gcd(6, N)}` is a weak
+  form of weight `0` on `Γ(N)`.
 * `TauCeti.ModularForm.siegelMeromorphicFunction_mem_coeffSubfield_of_pow_two_mul`: under the
   Kubert–Lang conditions, the Siegel modular unit `∏ g_{aᵢ/N}^{mᵢ}` has its coefficients in every
   subfield of `ℂ` containing the `2N`-th roots of unity.
@@ -119,7 +122,7 @@ With `g = gcd(6, N)`, the power `12N / g` turns the leading exponential into the
 public noncomputable section
 
 open Complex UpperHalfPlane Subgroup.CompactifiedQuotient
-open scoped Real
+open scoped Real MatrixGroups ModularForm
 
 namespace TauCeti.ModularForm
 
@@ -229,7 +232,7 @@ private theorem analyticAt_cuspFunction_tprod_and_mem [NeZero N] {S : Subring �
   have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
   have hc (_ : ℕ) : ‖cexp (2 * π * I / N) ^ m‖ ≤ 1 := by
     simp [norm_zpow, Complex.norm_exp]
-  exact ⟨UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow hN hc he,
+  exact ⟨UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow N hc he,
     TauCeti.LaurentSeries.coe_mem_coeffSubring.mpr <|
       UpperHalfPlane.qExpansion_tprod_one_sub_mul_qParam_pow_coeff_mem (K := S) hN
         (fun _ ↦ exp_zpow_mem hS m) hc he⟩
@@ -254,10 +257,10 @@ private theorem laurentQExpansion_siegelFunction_div_pow_eq [NeZero N]
   have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
   -- Each infinite product has an analytic cusp function.
   have hP₁ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow
-    (c := fun _ ↦ ζ ^ β) (B := 1) hN (fun _ ↦ by simp [ζ, norm_zpow, Complex.norm_exp])
+    (c := fun _ ↦ ζ ^ β) (B := 1) N (fun _ ↦ by simp [ζ, norm_zpow, Complex.norm_exp])
     (e := fun n ↦ N * n + α) (fun n ↦ by nlinarith [NeZero.pos N])
   have hP₂ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow
-    (c := fun _ ↦ ζ ^ (-β)) (B := 1) hN (fun _ ↦ by simp [ζ, norm_zpow, Complex.norm_exp])
+    (c := fun _ ↦ ζ ^ (-β)) (B := 1) N (fun _ ↦ by simp [ζ, norm_zpow, Complex.norm_exp])
     (e := fun n ↦ N * (n + 1) - α) (fun n ↦ Nat.le_sub_of_add_le (by nlinarith))
   set P₁ : ℍ → ℂ := fun τ ↦ ∏' n : ℕ, (1 - ζ ^ β * 𝕢 N τ ^ (N * n + α))
   set P₂ : ℍ → ℂ := fun τ ↦ ∏' n : ℕ, (1 - ζ ^ (-β) * 𝕢 N τ ^ (N * (n + 1) - α))
@@ -392,6 +395,28 @@ theorem meromorphicAt_cuspFunction_siegelFunction_pow [NeZero N] (a : Fin 2 → 
     MeromorphicAt (cuspFunction N fun τ : ℍ ↦
       siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) 0 :=
   (laurentQExpansion_siegelFunction_pow_mem (S := ⊤) (fun _ _ ↦ Subring.mem_top _) a).1
+
+/-- `g_{a/N}^{12N / gcd(6, N)}` is a weak form of weight `0` on `Γ(N)`: it is holomorphic,
+invariant under `Γ(N)`, and at every cusp it is again a power of a Siegel function, which is
+meromorphic at `∞`. For the junk level `N = 0` it is the constant `1`. -/
+theorem isWeakForm_siegelFunction_div_pow (a : Fin 2 → ℤ) :
+    IsWeakForm (CongruenceSubgroup.Gamma N) 0
+      fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simpa using isWeakForm_const (Γ := CongruenceSubgroup.Gamma 0) 1
+  have : NeZero N := ⟨hN⟩
+  have hinv (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N) :
+      (fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) ∣[(0 : ℤ)]
+        γ = fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
+    rw [SL_slash_zero]
+    exact funext (siegelFunction_div_pow_smul_of_mem_Gamma a hγ)
+  refine isWeakForm_iff_meromorphicAt_cuspFunction.mpr
+    ⟨fun τ ↦ ((mdifferentiable_siegelFunction _).pow _) τ, hinv, fun γ ↦
+      ⟨N, NeZero.pos N, ?_, ?_⟩⟩
+  · simpa only [CongruenceSubgroup.strictLevel_Gamma] using
+      TauCeti.periodic_slash_comp_ofComplex hinv γ
+  · rw [siegelFunction_div_pow_slash]
+    exact meromorphicAt_cuspFunction_siegelFunction_pow _
 
 /-- **The Fourier coefficients of `g_{a/N}^{12N / gcd(6, N)}` lie in `ℤ[ζ_N]`** (Shin,
 Remark 2.2): for every `a ∈ ℤ²`, the Laurent expansion at `∞` in `x = exp (2πiτ / N)` has its
@@ -595,12 +620,11 @@ private theorem laurentQExpansion_siegelTail_eq [NeZero N] (a : Fin 2 → ℤ) :
             (1 - cexp (2 * π * I / N) ^ (-a 1) * 𝕢 N τ ^ (N * (n + 1) - (a 0 % N).toNat))) :
               LaurentSeries ℂ) := by
   have hlt : (a 0 % N).toNat < N := Int.natMod_lt (NeZero.ne N)
-  have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
   have hc (j : ℤ) (_ : ℕ) : ‖cexp (2 * π * I / N) ^ j‖ ≤ 1 := by
     simp [norm_zpow, Complex.norm_exp]
-  have hP₁ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow hN (hc (a 1))
+  have hP₁ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow N (hc (a 1))
     (e := fun n ↦ N * n + (a 0 % N).toNat) (fun n ↦ by nlinarith [NeZero.pos N])
-  have hP₂ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow hN (hc (-a 1))
+  have hP₂ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow N (hc (-a 1))
     (e := fun n ↦ N * (n + 1) - (a 0 % N).toNat) (fun n ↦ Nat.le_sub_of_add_le (by nlinarith))
   have hfun : siegelTail N a = (fun τ : ℍ ↦ ∏' n : ℕ,
       (1 - cexp (2 * π * I / N) ^ a 1 * 𝕢 N τ ^ (N * n + (a 0 % N).toNat))) *
@@ -737,14 +761,9 @@ of unity. When the Kubert–Lang conditions fail, the unit is `0` by definition.
 theorem siegelMeromorphicFunction_mem_coeffSubfield [NeZero N] {K : Subfield ℂ}
     (hK : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ K)
     (hm : ∀ i ∈ s, ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) ∣ m i) :
-    siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K := by
-  -- `2N` divides `12N / gcd(6, N) = 2N (6 / gcd(6, N))`.
-  have h2N : (2 * N : ℤ) ∣ ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) := by
-    have hfactor : 12 * N = 2 * N * 6 := by ring
-    rw [hfactor, Nat.mul_div_assoc _ (Nat.gcd_dvd_left 6 N)]
-    exact_mod_cast Nat.dvd_mul_right _ _
-  exact siegelMeromorphicFunction_mem_coeffSubfield_of_two_mul_dvd hK
-    (Finset.dvd_sum fun i hi ↦ (h2N.trans (hm i hi)).mul_right _)
+    siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K :=
+  siegelMeromorphicFunction_mem_coeffSubfield_of_two_mul_dvd hK
+    (two_mul_dvd_sum_mul_of_forall_dvd hm _)
 
 /-- **For odd `N`, Siegel modular units lie in `F_N`** (Shin, Proposition 2.1, for odd `N`):
 under the Kubert–Lang conditions, `∏ g_{aᵢ/N}^{mᵢ}` is a modular function of level `N` whose

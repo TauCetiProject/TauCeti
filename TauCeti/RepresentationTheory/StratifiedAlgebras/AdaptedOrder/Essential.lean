@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Comparison
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Minimal
+import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Pseudocostandard
 
 /-!
 # The essential order of an adapted order
@@ -56,18 +57,8 @@ theorem essentialLE_le_iff (s : Preorder I) :
     essentialLE D E ≤ s.le ↔
       (∀ i, D.supportedOn {j | s.le j i} (standardQuotient D.P i)) ∧
       ∀ i, D.supportedOn {j | s.le j i} (costandard E i) := by
-  constructor
-  · intro h
-    constructor
-    · exact fun i ↦ (D.supportedOn_iff _ _).mpr fun j hj f ↦
-        Classical.byContradiction fun hf ↦ hj (h j i (.single (.inl ⟨f, hf⟩)))
-    · exact fun i ↦ (D.supportedOn_iff _ _).mpr fun j hj f ↦
-        Classical.byContradiction fun hf ↦ hj (h j i (.single (.inr ⟨f, hf⟩)))
-  · rintro ⟨h, h'⟩
-    refine Relation.reflTransGen_le_of_le (r := s.le) ?_
-    rintro j i (⟨f, hf⟩ | ⟨f, hf⟩)
-    · exact D.mem_of_supportedOn_of_ne_zero (h i) f hf
-    · exact D.mem_of_supportedOn_of_ne_zero (h' i) f hf
+  simpa only [essentialLE, Relation.map_id_id, id_eq] using
+    D.reflTransGen_map_le_iff_supportedOn (standardQuotient D.P) (costandard E) id s.le
 
 end Relation
 
@@ -94,28 +85,31 @@ theorem essentialOrder_le [r : PartialOrder I] :
 include hι
 
 -- In comparisons, r presents the original families and s is the proposed new order.
--- The local `let := r` restores the original instance inside proofs with both orders in scope.
--- We select s explicitly at the uses of the second family.
+-- Local instances select which order supplies the families in each comparison.
 
 /-- Any preorder bounding the two supports of an adapted presentation is adapted. -/
 theorem IsAdapted.of_essentialLE_le [r : Preorder I] (h : IsAdapted D)
     (s : Preorder I) (hle : essentialLE (r := r.toLE) D E ≤ s.le) : (letI := s; IsAdapted D) := by
-  let := r
-  apply (letI := s; isAdapted_def D).mpr
-  intro i j _ hji M p t hp ht
-  have := hp.epi
-  have := ht.mono
-  have := (hι j).mono
-  obtain ⟨a, ha⟩ := Projective.factors (D.projection i) p
-  obtain ⟨b, hb⟩ := Injective.factors (ι j) t
-  have : Mono b := ht.mono_of_mono_comp b (by rw [hb]; infer_instance)
-  have hab : a ≫ b ≠ 0 := fun e ↦ D.projection_ne_zero i (by
-    rw [← ha, zero_of_comp_mono _ e, zero_comp])
-  obtain ⟨k, hk, hv, hw⟩ := h.exists_support_pair hι a b hab
-  have hik := hle i k (.single (.inr hv))
-  have hjk := hle j k (.single (.inl hw))
-  exact ⟨k, hk, .inl ((s.lt_iff_le_not_ge i k).mpr
-    ⟨hik, fun e ↦ hji (s.le_trans _ _ _ hjk e)⟩)⟩
+  let := s
+  apply (isAdapted_iff_isIso_pseudocostandardComparison hι).mpr
+  intro i
+  have hs : D.supportedOn {j | j ≤ i} (pseudocostandard E i) := by
+    refine (D.supportedOn_iff _ _).mpr fun j hj a ↦ ?_
+    by_contra ha
+    let b := pseudocostandardι E i
+    obtain ⟨k, ⟨u, hu⟩, hv, hw⟩ :=
+      letI := r
+      h.exists_support_pair hι a b (fun e ↦ ha (zero_of_comp_mono _ e))
+    -- The old supports force a label strictly above i in the new pseudocostandard.
+    have hjk := hle j k (.single (.inr hv))
+    have hik := hle i k (.single (.inl hw))
+    have hk : ¬ i < k := D.mem_of_supportedOn_of_ne_zero
+      (supportedOn_pseudocostandard (E := E) i (fun l _ ↦ ⟨ι l, (hι l).mono⟩)
+        (fun _ _ ↦ inferInstance)) u hu
+    exact hk (lt_of_le_not_ge hik (fun hki ↦ hj (s.le_trans _ _ _ hjk hki)))
+  refine (isIso_pseudocostandardComparison_iff E i).mpr
+    ⟨costandardLift E i (pseudocostandardι E i) ?_, costandardLift_ι ..⟩
+  exact fun j hj f ↦ D.hom_eq_zero_of_supportedOn (hι j) hs hj (_ ≫ f)
 
 namespace IsAdapted
 
@@ -238,6 +232,14 @@ theorem essentialOrder_eq_iff_nonempty_iso_standardQuotient (s : PartialOrder I)
     have h₁ := (same (essentialOrder (r := s) hι)).mpr le_rfl
     have h₂ := (same (essentialOrder hι)).mp le_rfl
     exact PartialOrder.ext fun i j ↦ ⟨h₁ i j, h₂ i j⟩
+
+/-- Taking the essential order of an adapted partial order is idempotent. -/
+theorem essentialOrder_essentialOrder :
+    essentialOrder (r := essentialOrder hι) hι = essentialOrder hι := by
+  obtain ⟨hs, he⟩ := (h.essentialLE_le_iff_isAdapted_and_nonempty_iso_standardQuotient
+    hι (essentialOrder hι)).mp (essentialOrder_le hι).ge
+  exact ((h.essentialOrder_eq_iff_nonempty_iso_standardQuotient hι
+    (essentialOrder hι) hs).mpr he).symm
 
 /-- Among adapted orders, labelled costandards determine and are determined
 by the essential order. -/

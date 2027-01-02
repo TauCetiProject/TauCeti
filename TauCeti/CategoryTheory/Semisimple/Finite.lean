@@ -28,6 +28,9 @@ rings is needed.
 
 * `TauCeti.finite_simpleClasses_of_forall_simple_exists_hom_ne_zero`: a finite family receiving
   a nonzero morphism from every simple object forces finiteness of simple classes.
+* `CategoryTheory.ObjectProperty.finite_simpleClasses_inverseImage`: if a property holds for only
+  finitely many simple classes, so does its inverse image under a fully faithful functor which sends
+  simple objects to simple objects.
 * `CategoryTheory.Functor.finite_simpleClasses_of_faithful_leftAdjoint`: finiteness transfers
   along a faithful left adjoint between finite semisimple categories.
 
@@ -66,6 +69,22 @@ theorem finite_simpleClasses_of_forall_simple_exists_hom_ne_zero {ι : Type*} [F
 
 end TauCeti
 
+/-- Let `F` be a fully faithful functor which sends simple objects to simple objects. If a property
+`P` holds for only finitely many simple objects of the target up to isomorphism, then `P (F.obj S)`
+holds for only finitely many simple objects `S` of the source. -/
+theorem CategoryTheory.ObjectProperty.finite_simpleClasses_inverseImage {C D : Type*} [Category* C]
+    [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D] {P : ObjectProperty D}
+    [P.IsClosedUnderIsomorphisms] (hP : {S : TauCeti.SimpleClasses D | P S.repr}.Finite)
+    (F : C ⥤ D) [F.Full] [F.Faithful] (hF : ∀ (X : C) [Simple X], Simple (F.obj X)) :
+    {S : TauCeti.SimpleClasses C | P.inverseImage F S.repr}.Finite := by
+  have (S : TauCeti.SimpleClasses C) : Simple (F.obj S.repr) := hF S.repr
+  refine Set.Finite.of_injOn (f := fun S ↦ TauCeti.SimpleClasses.classOf (F.obj S.repr))
+    (fun S hS ↦ ?_) (fun S _ T _ h ↦ ?_) hP
+  · exact P.prop_of_iso (TauCeti.SimpleClasses.classOfReprIso (F.obj S.repr)).symm
+      ((P.prop_inverseImage_iff F _).1 hS)
+  · obtain ⟨e⟩ := (TauCeti.SimpleClasses.classOf_eq_iff_nonempty_iso _ _).1 h
+    exact (TauCeti.SimpleClasses.eq_iff_nonempty_iso S T).2 ⟨F.preimageIso e⟩
+
 namespace CategoryTheory.Functor
 
 open TauCeti
@@ -89,8 +108,10 @@ theorem finite_simpleClasses_of_faithful_leftAdjoint (F : C ⥤ D) [F.Faithful]
     intro h
     apply CategoryTheory.id_ne_zero S
     exact F.map_injective (h.eq_of_src (F.map (𝟙 S)) (F.map (0 : S ⟶ S)))
-  obtain ⟨T, hT, f, hf⟩ := exists_simple_hom_ne_zero hS
-  obtain ⟨g, hg⟩ := exists_nonzero_from_simple_iff_exists_nonzero_to_simple.mp ⟨f, hf⟩
+  obtain ⟨T, hT, f, hf⟩ := exists_simple_hom_ne_zero
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hS
+  obtain ⟨g, hg⟩ := (exists_nonzero_from_simple_iff_exists_nonzero_to_simple
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _)).mp ⟨f, hf⟩
   let e := SimpleClasses.classOfReprIso T
   have hg' : g ≫ e.inv ≠ 0 := by simpa using hg
   refine ⟨SimpleClasses.classOf T, adj.homEquiv S _ (g ≫ e.inv), ?_⟩

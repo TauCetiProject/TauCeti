@@ -8,13 +8,14 @@ module
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
-public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
+import TauCeti.Algebra.Prime.Basic
 import TauCeti.RingTheory.Support.Basic
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.MvPolynomial.Localization
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.Algebra.Module.Submodule.Saturation
 
 /-!
 # Ideals and localizations
@@ -53,10 +54,13 @@ effective Cartier divisor.
 
 The contraction of an extended ideal from a localization away from `r` is described by
 `IsLocalization.Away.algebraMap_mem_map_algebraMap_iff`: it consists of the elements which some
-power of `r` multiplies into the ideal, that is, the saturation of the ideal by `r`.
+power of `r` multiplies into the ideal, that is, the saturation of the ideal by `r`. For a regular
+prime element `r` not dividing `g`, the saturation of `(r ^ a * g)` is `(g)`
+(`IsLocalization.Away.comap_span_singleton_pow_mul`).
 
-An element which is a nonzerodivisor modulo an ideal stays a nonzerodivisor modulo the extension of
-that ideal to any localization (`Ideal.mem_map_of_algebraMap_mul_mem`).
+An element which is a nonzerodivisor modulo an ideal, up to multiplying by elements of a submonoid,
+is a nonzerodivisor modulo the extension of that ideal to the localization at that submonoid
+(`Ideal.mem_map_of_algebraMap_mul_mem`).
 
 A maximal ideal of the localization `M⁻¹R` contracts to a prime of `R` maximal among those
 disjoint from `M`: every prime strictly containing the contraction meets `M`
@@ -70,12 +74,16 @@ When `R` is localized at a submonoid containing every positive integer, for inst
 ring of fractions of `R` when every positive integer is a non-zero-divisor of `R`, every quotient
 of the localization by a proper ideal has characteristic zero (`IsLocalization.charZero_quotient`).
 
-Denominators clear from ideal membership over a fraction ring: a polynomial over `R` in the
-extension of an ideal `I` of `R[x₁, …, xₙ]` to `K[x₁, …, xₙ]`, for `K` the fraction ring of `R`,
-has a multiple by a nonzerodivisor of `R` in `I` (`MvPolynomial.exists_C_mul_mem_of_map_mem`).
+Denominators clear from ideal membership over a localization `S` of `R` at `M`: finitely many
+elements of the extension of an ideal to `S` are multiplied into the image of the ideal by a single
+element of `M` (`IsLocalization.exists_algebraMap_mul_mem_image`), also for polynomial ideals
+(`MvPolynomial.exists_map_eq_C_mul_of_subset_map`).
 
 Localizing at a submonoid of elements which are units modulo an ideal `I` does not change the
 quotient by `I`: `R ⧸ I → M⁻¹R ⧸ I M⁻¹R` is bijective (`IsLocalization.quotientMap_bijective`).
+
+Ring homomorphisms out of a quotient of `M⁻¹R` are determined by their restriction to `R`
+(`IsLocalization.ringHom_ext_quotient`).
 -/
 
 public section
@@ -117,17 +125,19 @@ theorem exists_mem_map_eq_span_singleton {B S : Type*} [CommSemiring B] [CommSem
     rw [map_mul, mul_assoc, mul_comm (algebraMap B S s), IsLocalization.mk'_spec]
   rw [hmul, span_singleton_mul_left_unit hu]
 
-/-- If `x` is a nonzerodivisor modulo `L`, that is, `x * a ∈ L` implies `a ∈ L`, then the image of
-`x` is a nonzerodivisor modulo the extension of `L` to a localization. -/
+/-- If `x` is a nonzerodivisor modulo `L` up to `M`, that is, every `a` with `x * a ∈ L` is
+multiplied into `L` by some element of `M` (for instance, if `x * a ∈ L` implies `a ∈ L`), then the
+image of `x` is a nonzerodivisor modulo the extension of `L` to the localization at `M`. -/
 theorem mem_map_of_algebraMap_mul_mem {B S : Type*} [CommSemiring B] [CommSemiring S]
     [Algebra B S] (M : Submonoid B) [IsLocalization M S] {L : Ideal B} {x : B}
-    (hL : ∀ a, x * a ∈ L → a ∈ L) {z : S} (hz : algebraMap B S x * z ∈ L.map (algebraMap B S)) :
-    z ∈ L.map (algebraMap B S) := by
+    (hL : ∀ a, x * a ∈ L → ∃ m ∈ M, m * a ∈ L) {z : S}
+    (hz : algebraMap B S x * z ∈ L.map (algebraMap B S)) : z ∈ L.map (algebraMap B S) := by
   obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective M z
   rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.mk'_mem_map_algebraMap_iff] at hz
   obtain ⟨t, ht, hta⟩ := hz
-  refine (IsLocalization.mk'_mem_map_algebraMap_iff M S L a s).mpr ⟨t, ht, hL _ ?_⟩
-  rwa [mul_left_comm]
+  obtain ⟨m, hm, hma⟩ := hL (t * a) (by rwa [mul_left_comm])
+  exact (IsLocalization.mk'_mem_map_algebraMap_iff M S L a s).mpr
+    ⟨m * t, M.mul_mem hm ht, by rwa [mul_assoc]⟩
 
 variable {A : Type*} [CommRing A]
 
@@ -143,32 +153,19 @@ theorem exists_mem_mul_mem_of_map_le_algebra (M : Submonoid R)
     [IsLocalization (Algebra.algebraMapSubmonoid A M) B]
     {I J : Ideal A} (hI : I.FG) (h : I.map (algebraMap A B) ≤ J.map (algebraMap A B)) :
     ∃ r ∈ M, ∀ b ∈ I, algebraMap R A r * b ∈ J := by
-  induction I, hI using Submodule.fg_induction with
-  | singleton x =>
-    obtain ⟨_, ⟨r, hr, rfl⟩, hrx⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff
-      (Algebra.algebraMapSubmonoid A M) B J x).mp
-      (h (mem_map_of_mem _ (mem_span_singleton_self x)))
-    refine ⟨r, hr, fun b hb ↦ ?_⟩
-    obtain ⟨c, rfl⟩ := mem_span_singleton'.mp hb
-    rw [mul_left_comm]
-    exact J.mul_mem_left c hrx
-  | sup I₁ I₂ _ _ h₁ h₂ =>
-    rw [map_sup, sup_le_iff] at h
-    obtain ⟨r₁, hr₁, hk₁⟩ := h₁ h.1
-    obtain ⟨r₂, hr₂, hk₂⟩ := h₂ h.2
-    refine ⟨r₁ * r₂, M.mul_mem hr₁ hr₂, fun b hb ↦ ?_⟩
-    obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hb
-    rw [map_mul, mul_add, mul_right_comm _ _ y, mul_assoc (algebraMap R A r₁) _ z]
-    exact J.add_mem (J.mul_mem_right _ (hk₁ y hy)) (J.mul_mem_left _ (hk₂ z hz))
+  obtain ⟨_, ⟨r, hr, rfl⟩, hrJ⟩ := Submodule.FG.exists_smul_mem_of_le_saturation
+    (M := Algebra.algebraMapSubmonoid A M) hI fun x hx ↦ Submodule.mem_saturation_iff.2 <|
+      (IsLocalization.algebraMap_mem_map_algebraMap_iff _ B J x).1 (h (mem_map_of_mem _ hx))
+  exact ⟨r, hr, by simpa only [smul_eq_mul] using hrJ⟩
 
 end Algebra
 
 /-- An inclusion of ideals after localization at a submonoid holds after inverting a single
-element of the submonoid, provided the smaller ideal is finitely generated. -/
+element of the submonoid in any semiring, provided the smaller ideal is finitely generated. -/
 theorem exists_mem_map_le_of_map_le {A : Type*} [CommSemiring A] {M : Submonoid A}
     {I J : Ideal A} (hI : I.FG) (S : Type*) [CommSemiring S] [Algebra A S] [IsLocalization M S]
     (h : I.map (algebraMap A S) ≤ J.map (algebraMap A S)) :
-    ∃ r ∈ M, ∀ {B : Type*} [CommSemiring B] (f : A →+* B), IsUnit (f r) → I.map f ≤ J.map f := by
+    ∃ r ∈ M, ∀ {B : Type*} [Semiring B] (f : A →+* B), IsUnit (f r) → I.map f ≤ J.map f := by
   let _ : IsLocalization (Algebra.algebraMapSubmonoid A M) S := by
     rwa [Algebra.algebraMapSubmonoid_self]
   obtain ⟨r, hr, hkill⟩ := exists_mem_mul_mem_of_map_le_algebra (R := A) M hI h
@@ -177,17 +174,17 @@ theorem exists_mem_map_le_of_map_le {A : Type*} [CommSemiring A] {M : Submonoid 
   exact (unit_mul_mem_iff_mem _ hu).mp (map_mul f r x ▸ mem_map_of_mem f hx')
 
 /-- An equality of two finitely generated ideals after localization at a submonoid holds
-after inverting a single element of that submonoid. -/
+after inverting a single element of that submonoid in any semiring. -/
 theorem exists_mem_map_eq_of_map_eq {A : Type*} [CommSemiring A] {M : Submonoid A}
     {I J : Ideal A} (hI : I.FG) (hJ : J.FG) (S : Type*)
     [CommSemiring S] [Algebra A S] [IsLocalization M S]
     (h : I.map (algebraMap A S) = J.map (algebraMap A S)) :
-    ∃ r ∈ M, ∀ {B : Type*} [CommSemiring B] (f : A →+* B), IsUnit (f r) → I.map f = J.map f := by
+    ∃ r ∈ M, ∀ {B : Type*} [Semiring B] (f : A →+* B), IsUnit (f r) → I.map f = J.map f := by
   obtain ⟨r, hr, hIJ⟩ := exists_mem_map_le_of_map_le (M := M) hI S h.le
   obtain ⟨s, hs, hJI⟩ := exists_mem_map_le_of_map_le (M := M) hJ S h.ge
-  refine ⟨r * s, M.mul_mem hr hs, fun f hu ↦ le_antisymm (hIJ f ?_) (hJI f ?_)⟩
-  · exact isUnit_of_dvd_unit (map_dvd f (dvd_mul_right r s)) hu
-  · exact isUnit_of_dvd_unit (map_dvd f (dvd_mul_left s r)) hu
+  refine ⟨r * s, M.mul_mem hr hs, fun f hu ↦ ?_⟩
+  rw [map_mul, ((Commute.all r s).map f).isUnit_mul_iff] at hu
+  exact le_antisymm (hIJ f hu.1) (hJI f hu.2)
 
 /-- **Spreading out generators.** Let `P` be a prime of `A` and `S` the localization of `A` at
 `P`. If a finitely generated ideal `q` generates in `S` an ideal contained in the principal ideal
@@ -262,6 +259,25 @@ theorem algebraMap_dvd_algebraMap_iff {a b : R} :
     algebraMap_mem_map_algebraMap_iff M]
   simp_rw [Ideal.mem_span_singleton]
 
+/-- **Common denominators in an extended ideal.** For finitely many elements of the extension of
+an ideal `I` to the localization at `M`, a single element of `M` multiplies each of them into the
+image of `I`. -/
+theorem exists_algebraMap_mul_mem_image {I : Ideal R} {F : Set S} (hF : F.Finite)
+    (hFI : F ⊆ I.map (algebraMap R S)) :
+    ∃ m ∈ M, ∀ x ∈ F, algebraMap R S m * x ∈ algebraMap R S '' I := by
+  induction F, hF using Set.Finite.induction_on with
+  | empty => exact ⟨1, M.one_mem, by simp⟩
+  | @insert x F _ _ ih =>
+    obtain ⟨m, hm, h⟩ := ih ((Set.subset_insert x F).trans hFI)
+    obtain ⟨⟨⟨a, ha⟩, ⟨t, ht⟩⟩, hx⟩ := (mem_map_algebraMap_iff M S).1 (hFI (Set.mem_insert x F))
+    refine ⟨t * m, M.mul_mem ht hm, ?_⟩
+    rintro y (rfl | hy)
+    · refine ⟨m * a, I.mul_mem_left m ha, ?_⟩
+      rw [map_mul, map_mul, ← hx]
+      ring
+    · obtain ⟨b, hb, hby⟩ := h y hy
+      exact ⟨t * b, I.mul_mem_left _ hb, by rw [map_mul, map_mul, hby, mul_assoc]⟩
+
 end IsLocalization
 
 namespace IsLocalization.Away
@@ -281,6 +297,26 @@ divides `r ^ n * b` for some `n`. -/
 theorem algebraMap_dvd_algebraMap_iff {a b : R} :
     algebraMap R S a ∣ algebraMap R S b ↔ ∃ n : ℕ, a ∣ r ^ n * b := by
   simp [IsLocalization.algebraMap_dvd_algebraMap_iff (Submonoid.powers r), Submonoid.mem_powers_iff]
+
+/-- **Saturation of a principal ideal**: for a regular prime element `r` not dividing `g`, the ideal
+of `R` cut out by `r ^ a * g` in the localization away from `r` is generated by `g`. -/
+theorem comap_span_singleton_pow_mul {g : R} (hr : Prime r) (hreg : IsLeftRegular r)
+    (hg : ¬r ∣ g) (a : ℕ) :
+    (Ideal.span {algebraMap R S (r ^ a * g)}).comap (algebraMap R S) = Ideal.span {g} := by
+  have hu : IsUnit (algebraMap R S (r ^ a)) := by
+    rw [map_pow]
+    exact (IsLocalization.Away.algebraMap_isUnit r).pow a
+  ext x
+  rw [Ideal.mem_comap, map_mul, Ideal.span_singleton_mul_left_unit hu, Ideal.mem_span_singleton,
+    Ideal.mem_span_singleton, algebraMap_dvd_algebraMap_iff r]
+  exact ⟨fun ⟨_, h⟩ ↦ hr.dvd_of_dvd_pow_mul_of_not_dvd hreg hg h, fun h ↦ ⟨0, by simpa using h⟩⟩
+
+/-- Inverting a factor not divisible by a prime reflects divisibility by each prime power. -/
+theorem algebraMap_pow_dvd_algebraMap_iff_of_prime [IsDomain R] {p : R}
+    (hp : Prime p) (hr : ¬ p ∣ r) (m : ℕ) {y : R} :
+    algebraMap R S p ^ m ∣ algebraMap R S y ↔ p ^ m ∣ y := by
+  rw [← map_pow, algebraMap_dvd_algebraMap_iff r]
+  simp [hp.pow_dvd_pow_mul_iff_of_not_dvd hr]
 
 /-- A prime of `R` strictly containing the contraction of a maximal ideal of the localization away
 from `r` contains `r`: the contraction is maximal among the primes not containing `r`. -/
@@ -305,6 +341,13 @@ theorem ker_algebraMap_le {R : Type*} [CommSemiring R] {Q 𝔮 : Ideal R} [Q.IsP
 end IsLocalization.AtPrime
 
 namespace IsLocalization
+
+/-- Two ring homomorphisms out of a quotient of the localization `S` of `R` at `M` are equal if they
+agree on the image of `R`. -/
+theorem ringHom_ext_quotient {R S P : Type*} [CommSemiring R] [CommRing S] [Algebra R S]
+    (M : Submonoid R) [IsLocalization M S] [Semiring P] {I : Ideal S} {φ ψ : S ⧸ I →+* P}
+    (h : φ.comp (algebraMap R (S ⧸ I)) = ψ.comp (algebraMap R (S ⧸ I))) : φ = ψ :=
+  Ideal.Quotient.ringHom_ext <| ringHom_ext M h
 
 variable (A K : Type*) [CommSemiring A] [CommRing K] [Algebra A K] {M : Submonoid A}
   [IsLocalization M K]
@@ -352,21 +395,20 @@ end IsLocalization
 
 namespace MvPolynomial
 
-variable {σ R K : Type*} [CommRing R] [CommRing K] [Algebra R K] [IsFractionRing R K]
-
 attribute [local instance] algebraMvPolynomial
 
-/-- **Clearing denominators in an ideal.** Let `K` be the fraction ring of `R`. If a polynomial
-over `R` lies in the ideal of `K[σ]` generated by an ideal `I` of `R[σ]`, then its multiple by a
-nonzerodivisor of `R` lies in `I`. -/
-theorem exists_C_mul_mem_of_map_mem (I : Ideal (MvPolynomial σ R)) {g : MvPolynomial σ R}
-    (hg : map (algebraMap R K) g ∈ I.map (map (algebraMap R K))) :
-    ∃ r ∈ nonZeroDivisors R, C r * g ∈ I := by
-  rw [← algebraMap_def] at hg
-  obtain ⟨⟨⟨i, hi⟩, ⟨_, r, hr, rfl⟩⟩, h⟩ := (IsLocalization.mem_map_algebraMap_iff
-    ((nonZeroDivisors R).map (C : R →+* MvPolynomial σ R)) (MvPolynomial σ K)).mp hg
-  refine ⟨r, hr, ?_⟩
-  rw [← map_mul, algebraMap_def] at h
-  rwa [mul_comm, map_injective _ (IsFractionRing.injective R K) h]
+/-- **Common denominators in an extended polynomial ideal.** Let `S` be the localization of `R` at
+`M`. For finitely many polynomials in the ideal of `S[σ]` generated by an ideal `I` of `R[σ]`, a
+single `r ∈ M` multiplies each of them into the image of `I`. -/
+theorem exists_map_eq_C_mul_of_subset_map {σ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {M : Submonoid R} [IsLocalization M S] {I : Ideal (MvPolynomial σ R)}
+    {G : Set (MvPolynomial σ S)} (hG : G.Finite) (hGI : G ⊆ I.map (map (algebraMap R S))) :
+    ∃ r ∈ M, ∀ g ∈ G, ∃ f ∈ I, map (algebraMap R S) f = C (algebraMap R S r) * g := by
+  rw [← algebraMap_def] at hGI
+  obtain ⟨_, ⟨r, hr, rfl⟩, h⟩ := IsLocalization.exists_algebraMap_mul_mem_image
+    (M.map (C : R →+* MvPolynomial σ R)) hG hGI
+  refine ⟨r, hr, fun g hg ↦ ?_⟩
+  obtain ⟨f, hf, hfg⟩ := h g hg
+  exact ⟨f, hf, by rw [← algebraMap_def, hfg, algebraMap_def, map_C]⟩
 
 end MvPolynomial

@@ -254,7 +254,7 @@ theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_one_add_norm_sq_rpow_mul_
     (hcomp : ∀ r : ℝ, ∃ c, 0 ≤ c ∧ ∀ j, ∀ ξ ∈ tsupport (χ j),
       (1 + ‖ξ‖ ^ 2) ^ (r / 2) ≤ c * ((2 : ℝ) ^ j) ^ r)
     (hderiv : ∀ k : ℕ, ∃ B, 0 ≤ B ∧ ∀ j ξ, ‖iteratedFDeriv ℝ k (χ j) ξ‖ ≤ B / (2 ^ j) ^ k)
-    (hsum : ∃ L : ℕ, ∀ (s : Finset ℕ) (ξ : V), ∑ j ∈ s, χ j ξ ^ 2 ≤ L) (t : ℝ)
+    (hsum : ∃ L : ℝ, ∀ (s : Finset ℕ) (ξ : V), ∑ j ∈ s, χ j ξ ^ 2 ≤ L) (t : ℝ)
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     ∃ C : ℝ≥0, ∀ m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
       (∀ j, m j =ᵐ[volume]
@@ -280,7 +280,7 @@ theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_one_add_norm_sq_rpow_mul_
   refine exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic (a := Nat.cast)
     Nat.cast_injective
     (fun j ↦ (contDiff_const.mul (contDiff_one_add_norm_sq_rpow _)).mul (hχ j))
-    (R := c₁ + 1) (fun j ξ hξ ↦ ?_) (fun k ↦ ?_) ?_ hp hp_top
+    (R := c₁) (fun j ξ hξ ↦ ?_) (fun k ↦ ?_) ?_ hp hp_top
   · -- The weighted cutoff vanishes off the support of `χⱼ`, where `‖ξ‖ ≤ ⟨ξ⟩ ≤ c₁ 2^j`.
     have hξ' : ξ ∈ tsupport (χ j) := subset_tsupport _ fun h ↦ hξ (by rw [h, mul_zero])
     have h1 := hc₁ j ξ hξ'
@@ -288,20 +288,19 @@ theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_one_add_norm_sq_rpow_mul_
     rw [zpow_natCast]
     calc ‖ξ‖ ≤ √(1 + ‖ξ‖ ^ 2) := Real.le_sqrt_of_sq_le (by linarith)
       _ ≤ c₁ * 2 ^ j := h1
-      _ < 2 ^ j * (c₁ + 1) := by nlinarith [pow_pos (two_pos (α := ℝ)) j]
+      _ = 2 ^ j * c₁ := mul_comm _ _
   · obtain ⟨B, hB0, hB⟩ :=
       exists_norm_iteratedFDeriv_one_add_norm_sq_rpow_mul_le_of_dyadic hχ hcomp hderiv t k
     exact ⟨B, hB0, fun j ξ ↦ by simpa only [zpow_natCast] using hB j ξ⟩
   · -- The sums of squares are bounded by `c²` times those of the `χⱼ`.
     obtain ⟨L, hL⟩ := hsum
-    refine ⟨⌈c ^ 2 * L⌉₊, fun s ξ ↦ ?_⟩
+    refine ⟨c ^ 2 * L, fun s ξ ↦ ?_⟩
     calc ∑ j ∈ s, (((2 : ℝ) ^ j) ^ t * (1 + ‖ξ‖ ^ 2) ^ (-t / 2) * χ j ξ) ^ 2
         ≤ ∑ j ∈ s, (c * |χ j ξ|) ^ 2 := Finset.sum_le_sum fun j _ ↦ by
           rw [← sq_abs]
           exact pow_le_pow_left₀ (abs_nonneg _) (hc j ξ) 2
       _ = c ^ 2 * ∑ j ∈ s, χ j ξ ^ 2 := by simp only [Finset.mul_sum, mul_pow, sq_abs]
       _ ≤ c ^ 2 * L := by gcongr; exact hL s ξ
-      _ ≤ ⌈c ^ 2 * L⌉₊ := Nat.le_ceil _
 
 end TauCeti
 
@@ -336,7 +335,7 @@ theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_besselLittlewoodPaley_sq_
     (fun j ↦ φ.contDiff_inhomogeneousLittlewoodPaley j)
     φ.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_inhomogeneousLittlewoodPaley
     φ.exists_norm_iteratedFDeriv_inhomogeneousLittlewoodPaley_le
-    φ.exists_sum_sq_inhomogeneousLittlewoodPaley_le s hp hp_top
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.exists_sum_sq_le s hp hp_top
 
 open TauCeti in
 /-- **The dual weighted family.** For the enlarged cutoffs `Ψⱼ`, equal to `1` on the support of
@@ -365,8 +364,8 @@ private theorem exists_dual_besselLittlewoodPaley (φ : ContDiffBump (0 : V)) (s
       (F := F) (χ := Ψ)
     (fun j ↦ φ.contDiff_enlargedLittlewoodPaley L j)
     (φ.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_enlargedLittlewoodPaley L)
-    (φ.exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le L)
-    (φ.exists_sum_sq_enlargedLittlewoodPaley_le L) (-s) hq hq_top
+    (φ.isDyadicFamily_enlargedLittlewoodPaley L).exists_nonneg_and_norm_iteratedFDeriv_le
+    (φ.isDyadicFamily_enlargedLittlewoodPaley L).exists_sum_sq_le (-s) hq hq_top
   simp only [neg_neg] at hC
   refine ⟨fun j ↦ (hw j).toLp _, C, hC _ fun j ↦ (hw j).coeFn_toLp, fun m hm j ↦ ?_⟩
   filter_upwards [Lp.coeFn_lpSMul (r := ∞) (m j) ((hw j).toLp _), hm j, (hw j).coeFn_toLp]

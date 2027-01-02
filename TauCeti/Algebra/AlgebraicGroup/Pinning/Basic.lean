@@ -5,12 +5,15 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # Pinnings with a chosen split maximal torus over a connected base
@@ -23,6 +26,10 @@ Thus the indexing of the generators is determined by the group, torus, and Borel
 not an independently supplied root system. The base spectrum is required to be connected:
 on a disconnected base different components can select opposite positive systems, so global
 characters alone need not index all fiberwise simple roots.
+
+If the positive roots are those of a base of a root datum on the characters of the torus, then the
+simple roots are the members of the base
+(`TauCeti.SplitMaximalTorus.isSimpleRoot_root_iff_mem_support`).
 
 `Pinning` records generators as linear equivalences from the base ring onto the simple
 root spaces. This expresses generation and freeness, rather than merely choosing nonzero
@@ -69,6 +76,19 @@ theorem isPositiveRoot_iff (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
         ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α),
           Derivation.cotangentLinearEquiv (B := R) x ∈ B.lieSubalgebra := Iff.rfl
 
+/-- A positive root is nonzero. -/
+theorem IsPositiveRoot.ne_zero {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
+    {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) : α ≠ 0 := fun h ↦
+  (Derivation.mem_nontrivialAdjointWeights.mp ((T.isPositiveRoot_iff B α).mp hα).1).1
+    (ofAdd_eq_one.mpr h)
+
+/-- The root space of a positive root contains a nonzero vector. -/
+theorem IsPositiveRoot.exists_mem_ne_zero {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
+    {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) :
+    ∃ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α), x ≠ 0 :=
+  Submodule.exists_mem_ne_zero_of_ne_bot
+    (Derivation.mem_nontrivialAdjointWeights.mp ((T.isPositiveRoot_iff B α).mp hα).1).2
+
 /-- A simple root is a positive root which is not the sum of two positive roots. -/
 def IsSimpleRoot (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
     (α : ULift.{u} (Fin r) →₀ ℤ) : Prop :=
@@ -79,6 +99,47 @@ theorem isSimpleRoot_iff (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
     (α : ULift.{u} (Fin r) →₀ ℤ) :
     T.IsSimpleRoot B α ↔ T.IsPositiveRoot B α ∧
       ∀ β γ, T.IsPositiveRoot B β → T.IsPositiveRoot B γ → α ≠ β + γ := Iff.rfl
+
+/-- If the positive roots of `T` relative to `B` are the positive roots of a base `b` of `P`, then a
+root of `P` is simple relative to `B` exactly when it belongs to `b`. -/
+theorem isSimpleRoot_root_iff_mem_support {ι Y : Type*} [AddCommGroup Y]
+    {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {b : P.Base}
+    {B : HopfIdeal R H}
+    (h : ∀ α, T.IsPositiveRoot B α ↔ ∃ i, b.IsPos i ∧ P.root i = α) (i : ι) :
+    T.IsSimpleRoot B (P.root i) ↔ i ∈ b.support := by
+  have h' (i : ι) : T.IsPositiveRoot B (P.root i) ↔ b.IsPos i := by simp [h]
+  -- There are finitely many positive roots, so there are finitely many roots.
+  have hfin : {i | b.IsPos i}.Finite :=
+    ((Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom).preimage
+      (Multiplicative.ofAdd.injective.comp P.root.injective).injOn).subset fun i hi ↦
+        ((T.isPositiveRoot_iff B _).mp ((h' i).mpr hi)).1
+  let := P.indexNeg
+  have : Finite ι := Set.finite_univ_iff.mp <|
+    (hfin.union (hfin.preimage neg_injective.injOn)).subset fun i _ ↦
+      RootPairing.Base.IsPos.or_neg b i
+  rw [isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add, h']
+  refine and_congr_right fun _ ↦ ⟨fun hi j k hj hk ↦ hi _ _ ((h' j).mpr hj) ((h' k).mpr hk),
+    fun hi β γ hβ hγ ↦ ?_⟩
+  obtain ⟨j, hj, rfl⟩ := (h β).mp hβ
+  obtain ⟨k, hk, rfl⟩ := (h γ).mp hγ
+  exact hi j k hj hk
+
+/-- A simple root is positive. -/
+theorem IsSimpleRoot.isPositiveRoot {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
+    {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsSimpleRoot B α) : T.IsPositiveRoot B α :=
+  ((T.isSimpleRoot_iff B α).mp hα).1
+
+/-- A commutative group, for example a torus, has no positive roots. -/
+@[simp]
+theorem not_isPositiveRoot_of_isCocomm [Coalgebra.IsCocomm R H] (T : SplitMaximalTorus R H r)
+    (B : HopfIdeal R H) (α : ULift.{u} (Fin r) →₀ ℤ) : ¬ T.IsPositiveRoot B α := fun h ↦ by
+  simpa using ((T.isPositiveRoot_iff B α).mp h).1
+
+/-- A commutative group, for example a torus, has no simple roots. -/
+@[simp]
+theorem not_isSimpleRoot_of_isCocomm [Coalgebra.IsCocomm R H] (T : SplitMaximalTorus R H r)
+    (B : HopfIdeal R H) (α : ULift.{u} (Fin r) →₀ ℤ) : ¬ T.IsSimpleRoot B α := fun h ↦
+  T.not_isPositiveRoot_of_isCocomm B α h.isPositiveRoot
 
 end SplitMaximalTorus
 
@@ -106,6 +167,11 @@ structure Pinning (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R)
 namespace Pinning
 
 variable [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)]
+
+/-- A pinned group over a field is connected, because it is reductive. -/
+theorem connectedSpace {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    [Algebra.Smooth k H] (P : Pinning k H r) : ConnectedSpace (PrimeSpectrum H) :=
+  P.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace
 
 /-- The chosen root vector is the image of `1` in the trivialized simple root space. -/
 noncomputable def rootVector (P : Pinning R H r)
@@ -143,6 +209,14 @@ theorem smul_rootVector_injective (P : Pinning R H r)
   (P.rootSpaceEquiv α).injective <| Subtype.ext <| by
     rw [coe_rootSpaceEquiv_apply, coe_rootSpaceEquiv_apply]
     exact h
+
+/-- The chosen root vectors are nonzero, because a connected spectrum is nonempty, so the base ring
+is nontrivial. -/
+@[simp↓]
+theorem rootVector_ne_zero (P : Pinning R H r)
+    (α : {α // P.torus.IsSimpleRoot P.borel α}) : P.rootVector α ≠ 0 := fun h ↦ by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  exact one_ne_zero (α := R) (P.smul_rootVector_injective α (by simp only [h, smul_zero]))
 
 /-- Equal pinnings have the same root vector at every simple root. The index types of the two
 families of root vectors depend on the pinnings, so the root vectors are compared at a character

@@ -11,15 +11,16 @@ public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Coordinate
+import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Points
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.FiniteIndex
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.FiniteSubgroup
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
-import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
+import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Embedding
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.NormalSubgroup
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -42,6 +43,9 @@ Several ingredients hold in arbitrary characteristic over an algebraically close
 * If `G` is reduced and linearly reductive, its unipotent radical is trivial without any
   connectedness assumption, and hence its normal identity component `G⁰` is reductive.
 
+Over an arbitrary field, the identity component of a smooth linearly reductive finite-type group
+is reductive.
+
 In characteristic zero, Cartier's theorem supplies reducedness, the finite component count is
 automatically nonzero in `k`, and reductivity of the connected group `G⁰` coincides with its linear
 reductivity. Combining both directions over `AlgebraicClosure k` and descending linear reductivity
@@ -58,6 +62,9 @@ along `k ↪ AlgebraicClosure k` yields the full characteristic-zero equivalence
 * `TauCeti.linearlyReductiveCommHopfAlgProperty.unipotentRadicalDefiningIdeal_eq_augmentation`:
   over an algebraically closed field, a reduced linearly reductive finite-type group has trivial
   unipotent radical.
+* `TauCeti.linearlyReductiveCommHopfAlgProperty.reductive_identityComponent_of_smooth`:
+  over any field, the identity component of a smooth linearly reductive finite-type affine
+  group is reductive.
 * `TauCeti.linearlyReductiveCommHopfAlgProperty.reductive_identityComponent`: over an algebraically
   closed field, the identity component of a reduced linearly reductive finite-type group is
   reductive.
@@ -158,16 +165,30 @@ theorem linearlyReductiveCommHopfAlgProperty.unipotentRadicalDefiningIdeal_eq_au
 finite-type affine group is reductive, in every characteristic. -/
 theorem linearlyReductiveCommHopfAlgProperty.reductive_identityComponent
     [IsReduced H] (hH : linearlyReductiveCommHopfAlgProperty k H.obj) :
-    reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H) := by
-  rw [reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_eq_augmentation]
-  refine ⟨(smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _),
-    FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponent H, ?_⟩
-  exact FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_quotient_eq_augmentation_of_isNormal
-    H _ (FiniteTypeCommHopfAlgCat.isNormal_identityComponentHopfIdeal H)
+    reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H) :=
+  H.reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation
     hH.unipotentRadicalDefiningIdeal_eq_augmentation
 
 end AlgClosed
+
+/-- Over any field, the identity component of a smooth linearly reductive finite-type
+affine group is reductive. The group need not be connected. -/
+theorem linearlyReductiveCommHopfAlgProperty.reductive_identityComponent_of_smooth
+    {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hG : linearlyReductiveCommHopfAlgProperty k G.obj) (hs : smoothCommHopfAlgProperty k G.obj) :
+    reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent G) := by
+  let K := AlgebraicClosure k
+  let GK := FiniteTypeCommHopfAlgCat.baseChange (K := K) G
+  have : Algebra.Smooth K GK :=
+    (FiniteTypeCommHopfAlgCat.smooth_baseChange_iff (H := G) (K := K)).mpr
+      ((smoothCommHopfAlgProperty_iff G.obj).mp hs)
+  have : IsReduced GK := isReduced_of_smooth K GK
+  have hred := linearlyReductiveCommHopfAlgProperty.reductive_identityComponent
+    (H := GK) (hG.baseChange K)
+  let e := FiniteTypeCommHopfAlgCat.quotientBaseChangeIsoOfEq (K := K) (H := G) _ _
+    (CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal (K := K) (A := G.obj))
+  exact reductiveCommHopfAlgProperty.of_baseChange (K := K)
+    ((reductiveCommHopfAlgProperty K).prop_of_iso e.symm hred)
 
 section CharZeroAlgClosed
 

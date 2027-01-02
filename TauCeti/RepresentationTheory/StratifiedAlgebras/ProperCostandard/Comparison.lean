@@ -10,9 +10,9 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.S
 /-!
 # Comparing proper and ordinary costandards
 
-The comparison is an isomorphism precisely when every map from the ordinary
-costandard to an excluded envelope that kills the marked image is zero. It suffices to
-test maps to ordinary costandards within the stratum.
+The inclusion into the ordinary costandard is an isomorphism precisely when every
+map from the ordinary costandard to an excluded envelope that kills the marked image
+is zero. It suffices to test maps to ordinary costandards within the stratum.
 
 This dualizes the comparison of ordinary and proper standards
 from [Tau Ceti #62448](https://github.com/TauCetiProject/TauCeti/pull/62448).
@@ -25,6 +25,8 @@ open CategoryTheory
 namespace TauCeti.StratifiedAlgebras
 
 universe u v w
+
+section Comparison
 
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
   {ι : ∀ j, L j ⟶ E j} {i : I}
@@ -49,6 +51,12 @@ theorem properCostandardSocle_toCostandard :
       costandardLift E i (ι i) h := by
   apply (cancel_mono (costandardι E i)).mp
   simp
+
+end Comparison
+
+variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
+  {ι : ∀ j, L j ⟶ E j} {i : I}
+  (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
 
 /-- The comparison is invertible if every ambient test for the proper costandard
 vanishes on the ordinary costandard. This direction needs no injectivity. -/

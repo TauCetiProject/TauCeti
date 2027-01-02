@@ -9,7 +9,6 @@ public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
-import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # The Koszul formula for Levi-Civita connections
@@ -38,8 +37,18 @@ value of `∇ σ` for a nowhere differentiable section `σ`. Mathlib's uniquenes
 stated for `Y` differentiable at `x`; `IsLeviCivitaConnection.difference_eq_zero` repackages it as
 the vanishing of the endomorphism-valued one-form `CovariantDerivative.difference ∇ ∇'`.
 
+The connection of a bundled metric allows constructions such as the DeTurck connection
+difference and parameter-dependent Hessians to name each metric's connection without installing
+local metric instances at each call site.
+
 ## Main definitions and results
 
+* `Bundle.ContMDiffRiemannianMetric.leviCivitaConnection` and
+  `Bundle.ContMDiffRiemannianMetric.isLeviCivitaConnection_leviCivitaConnection`:
+  the bundled connection and its Levi-Civita characterization for the installed metric.
+* `Bundle.ContMDiffRiemannianMetric.isTorsionFree_leviCivitaConnection` and
+  `Bundle.ContMDiffRiemannianMetric.isMetricCompatible_leviCivitaConnection`: the two halves of
+  that characterization.
 * `Bundle.ContMDiffRiemannianMetric.leviCivitaConnection_ofIsContMDiffRiemannianBundle`:
   reinstalling the packaged tangent-bundle metric preserves its Levi-Civita connection.
 * `TauCeti.Manifold.koszul` and `TauCeti.Manifold.koszul_apply`: the right-hand side of the Koszul
@@ -638,23 +647,6 @@ variable
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- Levi-Civita derivatives of two constant-coordinate extensions are symmetric at
-their common chart center. -/
-theorem leviCivita_extend_swap [IsManifold I 2 M] [FiniteDimensional ℝ E]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-    (x : M) (v w : TangentSpace I x) :
-    leviCivitaConnection I M (extend E w) x v =
-      leviCivitaConnection I M (extend E v) x w := by
-  let cov := leviCivitaConnection I M
-  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := 2) (by simp)
-  have ht := (CovariantDerivative.torsion_eq_zero_iff cov).1
-    (CovariantDerivative.torsion_leviCivitaConnection_eq_zero I)
-    (mdifferentiableAt_extend I E (x := x) v)
-    (mdifferentiableAt_extend I E (x := x) w)
-  rw [TauCeti.Manifold.mlieBracket_extend_extend_self, extend_apply_self, extend_apply_self] at ht
-  exact sub_eq_zero.mp ht
-
 variable
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
@@ -750,3 +742,73 @@ theorem two_inner_leviCivitaConnection_eq_koszul (hX : MDiffAt (T% X) x)
   (isLeviCivitaConnection_leviCivitaConnection (I := I) (M := M)).two_inner_eq_koszul hX hY hZ
 
 end CovariantDerivative
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+
+section
+
+variable [IsManifold I 2 M] {n : ℕ∞ω}
+
+/-- The canonical Levi-Civita connection of a bundled metric of class at least `C¹`. -/
+def leviCivitaConnection (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (hn : 1 ≤ n := by simp) : CovariantDerivative I E (TangentSpace I : M → Type _) :=
+  letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+    IsContMDiffRiemannianBundle.of_le hn
+  CovariantDerivative.leviCivitaConnection I M
+
+/-- The bundled connection is the native Levi-Civita connection for the installed metric. -/
+theorem leviCivitaConnection_def (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (hn : 1 ≤ n := by simp) :
+    g.leviCivitaConnection hn =
+      (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+       letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+         IsContMDiffRiemannianBundle.of_le hn
+       CovariantDerivative.leviCivitaConnection I M) := (rfl)
+
+/-- On a `C²` manifold, the bundled connection is torsion free and compatible with the
+metric installed from `g`. -/
+theorem isLeviCivitaConnection_leviCivitaConnection
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _)) (hn : 1 ≤ n) :
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+    letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+      IsContMDiffRiemannianBundle.of_le hn
+    (g.leviCivitaConnection hn).IsLeviCivitaConnection := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+    IsContMDiffRiemannianBundle.of_le hn
+  -- Expose the statement's metric instances so the defining equation can rewrite the connection.
+  change (g.leviCivitaConnection hn).IsLeviCivitaConnection
+  rw [g.leviCivitaConnection_def hn]
+  exact CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I
+
+/-- The Levi-Civita connection of a bundled metric is torsion-free. -/
+protected theorem isTorsionFree_leviCivitaConnection
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _)) (hn : 1 ≤ n) :
+    (g.leviCivitaConnection hn).IsTorsionFree := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+    IsContMDiffRiemannianBundle.of_le hn
+  exact (CovariantDerivative.isTorsionFree_iff_torsion_eq_zero _).2
+    (g.isLeviCivitaConnection_leviCivitaConnection hn).torsion
+
+/-- The Levi-Civita connection of a bundled metric preserves the metric. -/
+protected theorem isMetricCompatible_leviCivitaConnection
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _)) (hn : 1 ≤ n) :
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+    letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+      IsContMDiffRiemannianBundle.of_le hn
+    (g.leviCivitaConnection hn).IsMetricCompatible (M := M) (V := TangentSpace I) := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+    IsContMDiffRiemannianBundle.of_le hn
+  exact (g.isLeviCivitaConnection_leviCivitaConnection hn).isMetricCompatible
+
+end
+
+end Bundle.ContMDiffRiemannianMetric

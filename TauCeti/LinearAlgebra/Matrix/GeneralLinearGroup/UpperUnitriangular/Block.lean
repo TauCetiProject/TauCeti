@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Subgroup.Centralizer
-public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
@@ -47,6 +46,8 @@ the character in the Levi subgroup is the diagonal copy of `GL_c`.
 ## Main declarations
 
 * `Matrix.adjacentBlockTrace`: the sum of the traces of the blocks just above the diagonal.
+* `TauCeti.upperUnitriangularGroup_eq_unitriangularSubgroup_id`: for blocks of size one the group is
+  the upper-unitriangular group.
 * `TauCeti.BlockUpperUnitriangularGroup.submatrix_coe_mul_of_covBy`: adjacent blocks of a product
   are the sums of the adjacent blocks of the factors.
 * `TauCeti.BlockUpperUnitriangularGroup.adjacentTraceChar`: the character `ψ_(k,c)`.
@@ -146,20 +147,19 @@ end Matrix
 
 namespace TauCeti
 
-variable {n ι R : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [LinearOrder ι] [CommRing R]
+/-- The upper-unitriangular matrices are the block upper-unitriangular matrices for the blocks of
+size one. -/
+theorem upperUnitriangularGroup_eq_unitriangularSubgroup_id (m R : Type*) [Fintype m]
+    [LinearOrder m] [CommRing R] :
+    upperUnitriangularGroup m R = unitriangularSubgroup (id : m → m) R := by
+  ext g
+  rw [UpperUnitriangularGroup.mem_iff, mem_unitriangularSubgroup, isUpperUnitriangular_def,
+    blockUnitriangular_iff]
+  refine and_congr Iff.rfl ⟨fun h i j hij ↦ ?_, fun h i ↦ by simpa using h (i := i) rfl⟩
+  obtain rfl : i = j := hij
+  simpa using h i
 
-/-- A transvection whose off-diagonal entry lies in a strictly later block column than its row
-belongs to the block upper-unitriangular group. -/
-theorem transvection_mem_blockUpperUnitriangularGroup {p q : n × ι} (hpq : p.2 < q.2)
-    (h : p ≠ q) (t : R) :
-    GeneralLinearGroup.transvection p q h t ∈ unitriangularSubgroup (Prod.snd : n × ι → ι) R := by
-  rw [mem_unitriangularSubgroup, blockUnitriangular_iff]
-  refine ⟨by simpa using blockTriangular_transvection (b := Prod.snd) hpq.le t,
-    fun x y hxy => ?_⟩
-  have hxy' : ¬(p = x ∧ q = y) := by
-    rintro ⟨rfl, rfl⟩
-    exact hpq.ne hxy
-  simp [transvection, hxy']
+variable {n ι R : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [LinearOrder ι] [CommRing R]
 
 namespace BlockUpperUnitriangularGroup
 
@@ -239,12 +239,8 @@ theorem blockDiagonalGL_mul_mul_inv_mem (g : ι → GL n R) {u : GL (n × ι) R}
 theorem blockDiagonalGL_mem_normalizer (g : ι → GL n R) :
     blockDiagonalGL n ι R g ∈
       Subgroup.normalizer (unitriangularSubgroup (Prod.snd : n × ι → ι) R : Set (GL (n × ι) R)) :=
-  by
-  refine Subgroup.mem_normalizer_iff.mpr fun u =>
-    ⟨blockDiagonalGL_mul_mul_inv_mem g, fun hu => ?_⟩
-  have := blockDiagonalGL_mul_mul_inv_mem g⁻¹ hu
-  simpa only [map_inv, inv_inv, mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one] using
-    this
+  blockTriangularGroup_le_normalizer_unitriangularSubgroup R Prod.snd <| by
+    simpa [mem_blockTriangularGroup_iff] using blockTriangular_blockDiagonal _
 
 namespace BlockUpperUnitriangularGroup
 
@@ -350,7 +346,7 @@ private theorem eq_of_covBy_of_adjacentTraceChar_comp_eq {ψ : AddChar R M} (hψ
   have hpq : ((b, i) : n × ι) ≠ (a, j) := fun hpq => hij.ne (Prod.ext_iff.mp hpq).2
   refine AddChar.to_mulShift_inj_of_isPrimitive hψ (DFunLike.ext _ _ fun t => ?_)
   have hchar := DFunLike.congr_fun h
-    ⟨_, transvection_mem_blockUpperUnitriangularGroup (p := (b, i)) (q := (a, j)) hij.lt hpq t⟩
+    ⟨_, transvection_mem_unitriangularSubgroup_iff (h := hpq) (t := t).2 (.inl hij.lt)⟩
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, adjacentTraceChar_apply,
     adjacentBlockTrace_blockDiagonalConj] at hchar
   simp only [adjacentBlockTrace_def, GeneralLinearGroup.val_transvection] at hchar

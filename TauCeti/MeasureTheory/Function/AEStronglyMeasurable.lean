@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
@@ -56,11 +57,17 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.aestronglyMeasurable_uncurry_sum_indicator`: a function of two variables that is
   piecewise in the first variable on a finite measurable family, with a.e. strongly measurable
   slices, is a.e. strongly measurable for the product measure.
+- `TauCeti.aestronglyMeasurable_finsetSum_snd_smul_fst`: a finite sum of scalar products, with
+  a.e. strongly measurable scalars on the second factor and vectors on the first, is a.e. strongly
+  measurable for the product of arbitrary measures.
 - `TauCeti.aestronglyMeasurable_uncurry_of_countable`: a countable family of a.e. strongly
   measurable functions is jointly a.e. strongly measurable for the product of arbitrary measures.
 - `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le`: an a.e. strongly
   measurable function with `‖f‖ ≤ C` almost everywhere agrees almost everywhere with a strongly
   measurable function bounded everywhere by `max C 0`.
+- `MeasureTheory.AEStronglyMeasurable.exists_eq_sum_four_mul_nonneg`: an a.e. strongly measurable
+  complex function `f` is a combination, with coefficients of absolute value `1`, of four
+  nonnegative a.e. strongly measurable functions bounded by `‖f‖`.
 - `MeasureTheory.AEStronglyMeasurable.comap_self`: an a.e. strongly measurable function is a.e.
   strongly measurable for the σ-algebra it generates.
 - `MeasureTheory.AEStronglyMeasurable.of_smul_restrict_norm_ne_zero`: over a seminormed ring `𝕜`
@@ -304,6 +311,22 @@ theorem AEStronglyMeasurable.of_restrict_of_ae_compl_eq {u v : α → F} {s : Se
     by_contra h
     exact hxM' (subset_toMeasurable _ _ h)
 
+/-- Replacing a function by constants on a countable family of null-measurable sets preserves
+almost everywhere strong measurability, provided the prescribed values agree on overlaps. -/
+theorem AEStronglyMeasurable.of_eq_const_on [TopologicalSpace.PseudoMetrizableSpace F] {ι : Type*}
+    {u : Set ι} {s : ι → Set α} {c : ι → F} {f g : α → F} (hf : AEStronglyMeasurable f μ)
+    (hu : u.Countable) (hm : ∀ i ∈ u, NullMeasurableSet (s i) μ)
+    (hin : ∀ i ∈ u, ∀ x ∈ s i, g x = c i)
+    (hout : ∀ x, (∀ i ∈ u, x ∉ s i) → g x = f x) : AEStronglyMeasurable g μ := by
+  have := hu.to_subtype
+  refine AEStronglyMeasurable.of_restrict_of_ae_compl_eq (s := ⋃ i ∈ u, s i) ?_ hf
+    (.of_forall fun x hx ↦ hout x fun i hi hxi ↦ hx (Set.mem_biUnion hi hxi))
+  rw [Set.biUnion_eq_iUnion, aestronglyMeasurable_iUnion_iff]
+  intro i
+  refine (aestronglyMeasurable_const (b := c i)).congr ?_
+  filter_upwards [ae_restrict_mem₀ (hm i i.property)] with x hx
+  exact (hin i i.property x hx).symm
+
 /-- A measurable family of translations preserves a.e. strong measurability for the product
 measure when the measure on the translated variable is right invariant. -/
 theorem AEStronglyMeasurable.comp_prod_sub
@@ -360,6 +383,39 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le {E : Type*}
       exact hx.trans (le_max_left _ _)
     · rw [Set.indicator_of_notMem hx g, norm_zero]
       exact le_max_right _ _
+
+/-- An a.e. strongly measurable complex function `f` is a combination, with coefficients of absolute
+value `1`, of four nonnegative a.e. strongly measurable functions bounded by `‖f‖`: the positive and
+negative parts of its real and imaginary parts. -/
+theorem AEStronglyMeasurable.exists_eq_sum_four_mul_nonneg {X : Type*} {m m₀ : MeasurableSpace X}
+    {ν : Measure[m₀] X} {f : X → ℂ} (hf : AEStronglyMeasurable[m] f ν) :
+    ∃ (c : Fin 4 → ℂ) (h : Fin 4 → X → ℝ), (∀ j, ‖c j‖ = 1) ∧
+      (∀ j, AEStronglyMeasurable[m] (h j) ν) ∧ (∀ j x, 0 ≤ h j x) ∧ (∀ j x, h j x ≤ ‖f x‖) ∧
+      ∀ x, f x = ∑ j, c j * h j x := by
+  have hre := Complex.continuous_re.comp_aestronglyMeasurable hf
+  have him := Complex.continuous_im.comp_aestronglyMeasurable hf
+  have hle {a b : ℝ} (h : |a| ≤ b) : a⁺ ≤ b ∧ a⁻ ≤ b := by
+    rw [posPart_def, negPart_def]
+    have := abs_le.1 h
+    constructor <;> refine sup_le ?_ ?_ <;> linarith
+  refine ⟨![1, -1, Complex.I, -Complex.I], ![fun x ↦ (f x).re⁺, fun x ↦ (f x).re⁻,
+    fun x ↦ (f x).im⁺, fun x ↦ (f x).im⁻], ?_, ?_, ?_, ?_, fun x ↦ ?_⟩
+  · simp [Fin.forall_fin_succ]
+  · simp only [Fin.forall_fin_succ]
+    exact ⟨continuous_posPart.comp_aestronglyMeasurable hre,
+      continuous_negPart.comp_aestronglyMeasurable hre,
+      continuous_posPart.comp_aestronglyMeasurable him,
+      continuous_negPart.comp_aestronglyMeasurable him, fun j ↦ j.elim0⟩
+  · simp [Fin.forall_fin_succ, posPart_nonneg, negPart_nonneg]
+  · simp only [Fin.forall_fin_succ]
+    exact ⟨fun x ↦ (hle (Complex.abs_re_le_norm (f x))).1,
+      fun x ↦ (hle (Complex.abs_re_le_norm (f x))).2,
+      fun x ↦ (hle (Complex.abs_im_le_norm (f x))).1,
+      fun x ↦ (hle (Complex.abs_im_le_norm (f x))).2, fun j ↦ j.elim0⟩
+  · have h1 := posPart_sub_negPart (f x).re
+    have h2 := posPart_sub_negPart (f x).im
+    simp only [Fin.sum_univ_four, Matrix.cons_val]
+    apply Complex.ext <;> simp <;> linarith
 
 /-- An almost everywhere strongly measurable function is almost everywhere strongly measurable for
 the σ-algebra it generates. -/
@@ -599,6 +655,20 @@ theorem aestronglyMeasurable_sum_smul_prod
     (hv : ∀ i, AEStronglyMeasurable (v i) ν) :
     AEStronglyMeasurable (fun z : α × β ↦ ∑ i, k i z.1 • v i z.2) (μ.prod ν) := by
   exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hk i).comp_fst.smul (hv i).comp_snd
+
+/-- A finite sum with scalars from the second factor and vectors from the first is a.e. strongly
+measurable on the product, for arbitrary measures. Measurability is needed only for indices in the
+summation set. Swapping the factors in `aestronglyMeasurable_sum_smul_prod` would instead require
+the measure on the vector variable to be s-finite. -/
+theorem aestronglyMeasurable_finsetSum_snd_smul_fst
+    {α β ι 𝕜 X : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β}
+    [TopologicalSpace 𝕜] [TopologicalSpace X] [AddCommMonoid X] [ContinuousAdd X]
+    [SMul 𝕜 X] [ContinuousSMul 𝕜 X] (s : Finset ι) {k : ι → β → 𝕜} {v : ι → α → X}
+    (hk : ∀ i ∈ s, AEStronglyMeasurable (k i) ν)
+    (hv : ∀ i ∈ s, AEStronglyMeasurable (v i) μ) :
+    AEStronglyMeasurable (fun z : α × β ↦ ∑ i ∈ s, k i z.2 • v i z.1) (μ.prod ν) :=
+  Finset.aestronglyMeasurable_fun_sum _ fun i hi ↦ (hk i hi).comp_snd.smul (hv i hi).comp_fst
 
 /-- A countable family of a.e. strongly measurable functions is jointly a.e. strongly
 measurable on a product whose first factor is the index space, for arbitrary measures. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Dual
-public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Square
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import TauCeti.Algebra.Ring.Hom
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
@@ -42,6 +42,10 @@ module, with its evaluation, to the dual of the base change.
 * `TauCeti.FrobeniusModuleCat.extendScalarsCompForgetIso`: base change lifts extension of scalars.
 * `TauCeti.FrobeniusModuleCat.extendScalarsId` and `TauCeti.FrobeniusModuleCat.extendScalarsComp`:
   base change along the identity and along a composite.
+* `TauCeti.FrobeniusModuleCat.extendScalarsBasis`: the basis `1 ⊗ bᵢ` of the base change of a module
+  with basis `(bᵢ)`.
+* `TauCeti.FrobeniusModuleCat.extendScalarsSquareIso`: the comparison of the two iterated base
+  changes along a commutative square.
 * `TauCeti.FrobeniusModuleCat.extendScalarsεIso` and `TauCeti.FrobeniusModuleCat.extendScalarsμIso`:
   the unit and tensor comparisons of base change.
 * `TauCeti.FrobeniusModuleCat.extendScalarsEquivalence`: base change along an intertwining ring
@@ -53,6 +57,9 @@ module, with its evaluation, to the dual of the base change.
   `s ⊗ m` to `σ' s ⊗ F m`. In particular `1 ⊗ m` is fixed when `m` is.
 * `TauCeti.FrobeniusModuleCat.map_extendScalars_frobenius`: a module map out of a base change
   commutes with the Frobenii as soon as it does on the elements `1 ⊗ m`.
+* `TauCeti.FrobeniusModuleCat.map_comp_eq_extendScalarsSquareIso_hom_app_comp_map_iff`: a square of
+  horizontal maps over the square comparison commutes exactly when it does on the elements
+  `1 ⊗ (1 ⊗ dₖ)`, for a basis `(dₖ)`.
 * `TauCeti.FrobeniusModuleCat.extendScalars_μ_hom_f` and
   `TauCeti.FrobeniusModuleCat.extendScalars_ε_hom_f`: the monoidal comparisons of base change are
   those of extension of scalars.
@@ -125,6 +132,16 @@ theorem extendScalars_map_hom_f {M N : FrobeniusModuleCat σ} (φ : M ⟶ N) :
     ((extendScalars f h).map φ).hom.f = (ModuleCat.extendScalars f).map φ.hom.f :=
   homMk_hom_f _ _
 
+-- `simp↓`: `extendScalars_map_hom_f` would otherwise rewrite the underlying module map first.
+/-- The scalar extension of a horizontal map sends `1 ⊗ x` to `1 ⊗ φ x`. -/
+@[simp↓]
+theorem extendScalars_map_hom_f_oneTmul {X Y : FrobeniusModuleCat σ} (φ : X ⟶ Y)
+    (x : X.carrier) :
+    ((extendScalars f h).map φ).hom.f.hom (ModuleCat.ExtendScalars.oneTmul f X.carrier x) =
+      ModuleCat.ExtendScalars.oneTmul f Y.carrier (φ.hom.f.hom x) := by
+  rw [extendScalars_map_hom_f]
+  exact ModuleCat.ExtendScalars.map_oneTmul f φ.hom.f x
+
 /-- The Frobenius of the base change sends `1 ⊗ m` to `1 ⊗ F m`. -/
 theorem extendScalars_frobenius_one_tmul (M : FrobeniusModuleCat σ) (m : M.carrier) :
     ((extendScalars f h).obj M).frobenius ((1 : S') ⊗ₜ[S,f] m) =
@@ -140,6 +157,14 @@ theorem extendScalars_frobenius_one_tmul (M : FrobeniusModuleCat σ) (m : M.carr
     ((congrArg ((ModuleCat.extendScalarsComp σ f).hom.app M.carrier) h1).trans h2)) ?_
   exact (ModuleCat.ExtendScalars.map_tmul f M.linearization.hom 1 _).trans
     (congrArg _ (frobenius_apply M m).symm)
+
+/-- The canonical semilinear map to a scalar extension commutes with Frobenius. -/
+@[simp] theorem extendScalars_frobenius_oneTmul (M : FrobeniusModuleCat σ) (m : M.carrier) :
+    ((extendScalars f h).obj M).frobenius (ModuleCat.ExtendScalars.oneTmul f M.carrier m) =
+      ModuleCat.ExtendScalars.oneTmul f M.carrier (M.frobenius m) := by
+  -- The scalar extension and the carrier of its Frobenius module share the tensor product.
+  erw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
+  exact extendScalars_frobenius_one_tmul f h M m
 
 /-- The Frobenius of the base change sends `s ⊗ m` to `σ' s ⊗ F m`. -/
 @[simp]
@@ -167,6 +192,17 @@ theorem extendScalars_frobenius_iterate_tmul_one (M : FrobeniusModuleCat σ)
     rw [map_one σ'] at hstep
     exact hstep.symm
   exact (hs.iterate_right j x).symm
+
+/-- On the scalar extension, the operator `f a F ^ n` sends `1 ⊗ m` to `1 ⊗ a F ^ n m`. -/
+theorem smul_extendScalars_frobenius_iterate_tmul_one (M : FrobeniusModuleCat σ) (a : S) (n : ℕ)
+    (m : M.carrier) :
+    f a • ((extendScalars f h).obj M).frobenius^[n] ((1 : S') ⊗ₜ[S,f] m) =
+      (1 : S') ⊗ₜ[S,f] (a • M.frobenius^[n] m) := by
+  -- The scalar `f a` moves across the tensor sign. As in `extendScalars_frobenius_tmul`, the goal
+  -- is not type-correct at reducible transparency, so the steps are chained with `Eq.trans`.
+  refine (congrArg (f a • ·) (extendScalars_frobenius_iterate_tmul_one f h M n m)).trans ?_
+  exact (ModuleCat.ExtendScalars.smul_one_tmul f _ _).trans
+    (ModuleCat.ExtendScalars.one_tmul_smul f _ a _).symm
 
 /-- A module map out of a base change commutes with the Frobenii as soon as it does on the
 elements `1 ⊗ m`, which span the base change. -/
@@ -213,6 +249,30 @@ theorem extendScalarsCompForgetIso_hom_app (M : FrobeniusModuleCat σ) :
 theorem extendScalarsCompForgetIso_inv_app (M : FrobeniusModuleCat σ) :
     (extendScalarsCompForgetIso f h).inv.app M = 𝟙 ((ModuleCat.extendScalars f).obj M.carrier) :=
   (rfl)
+
+section Basis
+
+variable {M : FrobeniusModuleCat σ} {ι : Type*} (b : Module.Basis ι S M.carrier)
+
+/-- The basis `1 ⊗ bᵢ` of the base change along `f` of a linearized Frobenius module with basis
+`(bᵢ)`. -/
+noncomputable def extendScalarsBasis : Module.Basis ι S' ((extendScalars f h).obj M).carrier :=
+  ModuleCat.ExtendScalars.basis f b
+
+@[simp]
+theorem extendScalarsBasis_apply (i : ι) :
+    extendScalarsBasis f h b i = ModuleCat.ExtendScalars.oneTmul f M.carrier (b i) :=
+  ModuleCat.ExtendScalars.basis_apply f b i
+
+/-- With `S'` an `S`-algebra through `f`, the basis `1 ⊗ bᵢ` is the base change of `b`. -/
+theorem extendScalarsBasis_eq_baseChange :
+    letI := f.toAlgebra
+    extendScalarsBasis f h b = b.baseChange S' := by
+  let := f.toAlgebra
+  exact Module.Basis.eq_of_apply_eq fun i ↦ (extendScalarsBasis_apply f h b i).trans
+    ((ModuleCat.ExtendScalars.oneTmul_apply f _ _).trans (b.baseChange_apply S' i).symm)
+
+end Basis
 
 section Functoriality
 
@@ -326,6 +386,8 @@ end NamedComposite
 
 section Square
 
+open ModuleCat.ExtendScalars (oneTmul)
+
 variable {T T' : Type u} [CommRing T] [CommRing T']
   {τ : T →+* T} {τ' : T' →+* T'}
   {f : S →+* T} {hf : f.comp σ = τ.comp f}
@@ -365,6 +427,66 @@ theorem extendScalarsSquareIso_hom_app (hsq : f'.comp i = j.comp f) (M : Frobeni
   simp only [extendScalarsSquareIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
     eqToIso.hom, eqToHom_app]
 
+-- `simp↓`: `extendScalarsSquareIso_hom_app` would otherwise expand the comparison first.
+/-- The underlying module map of the square comparison is that of
+`ModuleCat.extendScalarsSquareIso`. -/
+@[simp↓]
+theorem extendScalarsSquareIso_hom_app_hom_f (hsq : f'.comp i = j.comp f)
+    (M : FrobeniusModuleCat σ) :
+    ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M).hom.f =
+      (ModuleCat.extendScalarsSquareIso i f' f j hsq).hom.app M.carrier := by
+  -- Name the composite `f' ∘ i`, so that the transport along `hsq` can be eliminated.
+  have key (k : S →+* T') (hk : k = j.comp f) (hkσ : k.comp σ = τ'.comp k) :
+      (eqToHom (congrArg (fun F : FrobeniusModuleCat σ ⥤ FrobeniusModuleCat τ' ↦ F.obj M)
+          (extendScalars_congr (hf := hkσ) (hg := RingHom.comp_intertwines hf hj) hk)) ≫
+        (extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)).hom.app M).hom.f =
+      (ModuleCat.extendScalarsComp' f j k hk).hom.app M.carrier := by
+    subst hk
+    rw [eqToHom_refl, Category.id_comp, ModuleCat.extendScalarsComp'_rfl]
+    exact extendScalarsComp_hom_app_hom_f _ _ _ _ _ _
+  rw [extendScalarsSquareIso_hom_app, comp_hom_f, key _ hsq,
+    ModuleCat.extendScalarsSquareIso_hom_app]
+  -- The two composites are taken in `ModuleCat` through definitionally equal carriers.
+  exact congrArg (· ≫ (ModuleCat.extendScalarsComp' f j (f'.comp i) hsq).hom.app M.carrier)
+    (extendScalarsComp_inv_app_hom_f _ _ _ _ _ _)
+
+-- `simp↓`: `extendScalarsSquareIso_inv_app` would otherwise expand the comparison first.
+/-- The underlying module map of the inverse square comparison is that of
+`ModuleCat.extendScalarsSquareIso`. -/
+@[simp↓]
+theorem extendScalarsSquareIso_inv_app_hom_f (hsq : f'.comp i = j.comp f)
+    (M : FrobeniusModuleCat σ) :
+    ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).inv.app M).hom.f =
+      (ModuleCat.extendScalarsSquareIso i f' f j hsq).inv.app M.carrier :=
+  -- The two isomorphisms of underlying modules have the same forward map.
+  congrArg Iso.inv (Iso.ext (extendScalarsSquareIso_hom_app_hom_f hsq M) :
+    (forget τ').mapIso ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj)
+      hsq).app M) = (ModuleCat.extendScalarsSquareIso i f' f j hsq).app M.carrier)
+
+-- `simp↓`: `extendScalarsSquareIso_hom_app` would otherwise expand the comparison first.
+/-- The square comparison sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ (1 ⊗ m)`. -/
+@[simp↓]
+theorem extendScalarsSquareIso_hom_app_oneTmul_oneTmul (hsq : f'.comp i = j.comp f)
+    (M : FrobeniusModuleCat σ) (m : M.carrier) :
+    ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app
+        M).hom.f.hom (ModuleCat.ExtendScalars.oneTmul f' _
+          (ModuleCat.ExtendScalars.oneTmul i M.carrier m)) =
+      ModuleCat.ExtendScalars.oneTmul j _ (ModuleCat.ExtendScalars.oneTmul f M.carrier m) := by
+  rw [extendScalarsSquareIso_hom_app_hom_f]
+  exact ModuleCat.extendScalarsSquareIso_hom_app_oneTmul_oneTmul _ _ _ _ hsq M.carrier m
+
+-- `simp↓`: `extendScalarsSquareIso_inv_app` would otherwise expand the comparison first.
+/-- The inverse square comparison sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ (1 ⊗ m)`. -/
+@[simp↓]
+theorem extendScalarsSquareIso_inv_app_oneTmul_oneTmul (hsq : f'.comp i = j.comp f)
+    (M : FrobeniusModuleCat σ) (m : M.carrier) :
+    ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).inv.app
+        M).hom.f.hom (ModuleCat.ExtendScalars.oneTmul j _
+          (ModuleCat.ExtendScalars.oneTmul f M.carrier m)) =
+      ModuleCat.ExtendScalars.oneTmul f' _ (ModuleCat.ExtendScalars.oneTmul i M.carrier m) := by
+  rw [extendScalarsSquareIso_inv_app_hom_f]
+  exact ModuleCat.extendScalarsSquareIso_inv_app_oneTmul_oneTmul _ _ _ _ hsq M.carrier m
+
 /-- The inverse square comparison uses transport along the reversed square equality. -/
 @[simp]
 theorem extendScalarsSquareIso_inv_app (hsq : f'.comp i = j.comp f) (M : FrobeniusModuleCat σ) :
@@ -376,6 +498,39 @@ theorem extendScalarsSquareIso_inv_app (hsq : f'.comp i = j.comp f) (M : Frobeni
         (extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')).hom.app M := by
   simp only [extendScalarsSquareIso, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
     eqToIso.inv, eqToHom_app, Category.assoc]
+
+/-- A square of horizontal maps over the square comparison of `M` commutes exactly when the basis
+vectors `1 ⊗ dₖ` of the two scalar extensions of `M` have the same images over `T'`. -/
+theorem map_comp_eq_extendScalarsSquareIso_hom_app_comp_map_iff {ι : Type*}
+    {M : FrobeniusModuleCat σ} (d : Module.Basis ι S M.carrier) (hsq : f'.comp i = j.comp f)
+    {N₂ : FrobeniusModuleCat σ'} {N₃ : FrobeniusModuleCat τ}
+    (θ : (extendScalars f' hf').obj N₂ ⟶ (extendScalars j hj).obj N₃)
+    (u : (extendScalars i hi).obj M ⟶ N₂) (v : (extendScalars f hf).obj M ⟶ N₃) :
+    (extendScalars f' hf').map u ≫ θ =
+        (extendScalarsSquareIso (hf := hf) (hi := hi) hsq).hom.app M ≫ (extendScalars j hj).map v ↔
+      ∀ k, θ.hom.f.hom (oneTmul f' _ (u.hom.f.hom (oneTmul i M.carrier (d k)))) =
+        oneTmul j _ (v.hom.f.hom (oneTmul f M.carrier (d k))) := by
+  let B := extendScalarsBasis f' hf' (extendScalarsBasis i hi d)
+  have hB (k : ι) : B k = oneTmul f' _ (oneTmul i M.carrier (d k)) :=
+    (extendScalarsBasis_apply f' hf' _ k).trans
+      (congrArg (oneTmul f' _) (extendScalarsBasis_apply i hi d k))
+  have hcomp {X Y Z : FrobeniusModuleCat τ'} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (x : X.carrier) :
+      (φ ≫ ψ).hom.f.hom x = ψ.hom.f.hom (φ.hom.f.hom x) := by
+    rw [comp_hom_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+  -- The values of the two composites on the basis `1 ⊗ (1 ⊗ dₖ)`.
+  have hl (k : ι) : ((extendScalars f' hf').map u ≫ θ).hom.f.hom (B k) =
+      θ.hom.f.hom (oneTmul f' _ (u.hom.f.hom (oneTmul i M.carrier (d k)))) := by
+    refine (congrArg _ (hB k)).trans ((hcomp _ _ _).trans ?_)
+    exact congrArg θ.hom.f.hom (extendScalars_map_hom_f_oneTmul f' hf' u _)
+  have hr (k : ι) : ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) hsq).hom.app M ≫
+      (extendScalars j hj).map v).hom.f.hom (B k) =
+        oneTmul j _ (v.hom.f.hom (oneTmul f M.carrier (d k))) := by
+    refine (congrArg _ (hB k)).trans ((hcomp _ _ _).trans ?_)
+    exact (congrArg ((extendScalars j hj).map v).hom.f.hom
+      (extendScalarsSquareIso_hom_app_oneTmul_oneTmul hsq M (d k))).trans
+        (extendScalars_map_hom_f_oneTmul j hj v _)
+  refine ⟨fun h k ↦ (hl k).symm.trans (h ▸ hr k), fun h ↦ ?_⟩
+  exact hom_ext (ModuleCat.hom_ext (B.ext fun k ↦ (hl k).trans ((h k).trans (hr k).symm)))
 
 end Square
 
@@ -594,6 +749,20 @@ theorem extendScalars_map_hom_f_tmul {X Y : FrobeniusModuleCat σ}
       a ⊗ₜ[S, f] φ.hom.f x := by
   rw [extendScalars_map_hom_f]
   exact ModuleCat.ExtendScalars.map_tmul f φ.hom.f a x
+
+/-- If the scalar extension of a module map `g` is horizontal, then `g` commutes with the Frobenii
+after passing to the elements `1 ⊗ n`. -/
+theorem oneTmul_map_frobenius {M N : FrobeniusModuleCat σ} (g : M.carrier ⟶ N.carrier)
+    (w : (extendScalars f h).obj M ⟶ (extendScalars f h).obj N)
+    (hw : (ModuleCat.extendScalars f).map g = w.hom.f) (m : M.carrier) :
+    ModuleCat.ExtendScalars.oneTmul f N.carrier (g (M.frobenius m)) =
+      ModuleCat.ExtendScalars.oneTmul f N.carrier (N.frobenius (g m)) := by
+  have hg (x : M.carrier) : ModuleCat.ExtendScalars.oneTmul f N.carrier (g x) =
+      w.hom.f (ModuleCat.ExtendScalars.oneTmul f M.carrier x) :=
+    (ModuleCat.ExtendScalars.map_oneTmul f g x).symm.trans
+      congr(($hw).hom (ModuleCat.ExtendScalars.oneTmul f _ x))
+  rw [hg, ← extendScalars_frobenius_oneTmul f h N, hg]
+  exact (congrArg _ (extendScalars_frobenius_oneTmul f h M m).symm).trans (map_frobenius w _)
 
 /-- The unit comparison of scalar extension sends `a` to `a ⊗ 1`. -/
 theorem extendScalarsεIso_hom_hom_f_apply

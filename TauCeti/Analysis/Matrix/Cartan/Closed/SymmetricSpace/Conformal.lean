@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Cartan.Closed.GeneralLinear
 public import TauCeti.Analysis.Matrix.Cartan.Closed.SymmetricSpace
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude
+import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
@@ -64,6 +65,8 @@ of traceless symmetric matrices. For `N = 2` the quotient is the upper half-plan
   scalars in `H`, `K A = K`.
 * `TauCeti.FiniteCartanMatrixModel.contractibleSpace_quotient_similitudeSubgroup`: the
   quotient `G ⧸ K A` is contractible.
+* `TauCeti.FiniteCartanMatrixModel.mem_generalLinear_similitudeSubgroup_iff_exists_orthogonalGroup`:
+  for `GL(N, ℝ)` the elements of `K A` are the nonzero real multiples of the elements of `O(N)`.
 
 ## References
 
@@ -131,7 +134,7 @@ theorem similitudeSubgroup_eq_compactSubgroup
       Matrix (Fin M.N) (Fin M.N) ℝ) = NormedSpace.exp (Real.log c • 1) := by
     refine Eq.trans ?_ (NormedSpace.exp_real_smul_one _).symm
     simp [Matrix.star_eq_conjTranspose, hc, Real.exp_log hc0]
-  rw [Subgroup.mem_hermitianLieSubmodule_iff M.isClosed]
+  rw [Subgroup.mem_hermitianLieSubmodule_iff]
   refine ⟨isHermitian_one, fun t ↦ ?_⟩
   have hlog : Real.log c ≠ 0 := fun h ↦ hne (Real.eq_one_of_pos_of_log_eq_zero hc0 h)
   have := Subgroup.exists_mem_coe_eq_exp_smul_of_isClosed M.isClosed M.star_mem
@@ -359,6 +362,28 @@ theorem mem_generalLinear_similitudeSubgroup_iff {g : GL (Fin N) ℝ} :
     g ∈ (generalLinear N).similitudeSubgroup ↔
       ∃ c : ℝˣ, (g : Matrix (Fin N) (Fin N) ℝ)ᵀ * g = (c : ℝ) • 1 := by
   rw [mem_similitudeSubgroup_iff, val_generalLinear_π]
+
+/-- In `GL(N, ℝ)`, the elements of the subgroup `K A` are the nonzero real multiples of the elements
+of `O(N)`, with `O(N)` Mathlib's `Matrix.orthogonalGroup (Fin N) ℝ`. -/
+theorem mem_generalLinear_similitudeSubgroup_iff_exists_orthogonalGroup {g : GL (Fin N) ℝ} :
+    g ∈ (generalLinear N).similitudeSubgroup ↔
+      ∃ r : ℝˣ, ∃ k ∈ orthogonalGroup (Fin N) ℝ,
+        (g : Matrix (Fin N) (Fin N) ℝ) = (r : ℝ) • k := by
+  rw [mem_generalLinear_similitudeSubgroup_iff]
+  constructor
+  · rintro ⟨c, hc⟩
+    rcases isEmpty_or_nonempty (Fin N) with _ | _
+    · exact ⟨1, 1, one_mem _, Subsingleton.elim _ _⟩
+    have h0 : (0 : ℝ) < c := pos_of_transpose_mul_self_eq_smul_one hc c.ne_zero
+    have hs : √(c : ℝ) ≠ 0 := (Real.sqrt_pos.2 h0).ne'
+    refine ⟨Units.mk0 _ hs, (√(c : ℝ))⁻¹ • g, transpose_mem_unitaryGroup_iff.1 ?_, by
+      rw [Units.val_mk0, smul_inv_smul₀ hs]⟩
+    rw [transpose_smul]
+    exact inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq h0 <| by
+      rwa [conjTranspose_eq_transpose_of_trivial, transpose_transpose]
+  · rintro ⟨r, k, hk, hg⟩
+    exact ⟨r * r, by rw [hg, transpose_smul, smul_mul_smul_comm,
+      (mem_orthogonalGroup_iff' _ _).1 hk, Units.val_mul]⟩
 
 /-- In `GL(N, ℝ)`, the subgroup `K A` is the group of orthogonal similitudes. -/
 @[simp]

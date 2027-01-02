@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Tangent.Differential
+public import TauCeti.Geometry.Lie.Tangent.Hom
 public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Manifold.Algebra.Monoid
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Monoid
-import TauCeti.Geometry.Manifold.VectorField.Related
 import TauCeti.Algebra.Lie.Basic
 
 /-!
@@ -45,14 +44,19 @@ Lie-group exponential.
   `G × G'` is componentwise.
 * `leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap`: `lieMap` is the
   differential at the identity, read through the canonical equivalences.
+* `ContMDiffMonoidMorphism.range_groupLieAlgebraMap`: the range of the differential at the identity
+  is the image of the range of `lieMap` under the canonical equivalence.
 * `ContMDiffMonoidMorphism.surjective_mfderiv_of_surjective_lieMap`: a homomorphism with surjective
   Lie map has surjective differential at every point.
+* `ContMDiffMonoidMorphism.surjective_lieMap_of_surjective_groupLieAlgebraMap`: conversely, a
+  homomorphism with surjective differential at the identity has surjective Lie map.
 * `leftInvariantDerivationLinearIsometryEquivModelVectorSpace_lieMap`: the differential formula
   in the model vector space.
 * `lieMap_id`, `lieMap_comp`: the identity and composition laws.
 * `lieMap_one`: the Lie map of the trivial homomorphism is zero.
 * `ContMDiffMonoidMorphism.map_mulInvariantExp`, `map_lieExp`: naturality with respect to the
   Lie-group exponential.
+* `MonoidHom.map_mulInvariantExp`: the same for a homomorphism `φ : G →* G'` that is smooth.
 * `continuous_lieMap`: the Lie map is continuous.
 * `ContMDiffMonoidMorphism.isLocalDiffeomorph_iff_lieMap_bijective` and
   `ContMDiffMonoidMorphism.isLocalDiffeomorph_of_lieMap_bijective`: the local-diffeomorphism
@@ -95,26 +99,8 @@ theorem ContMDiffMonoidMorphism.mfderiv_mulInvariantVectorField
     (φ : ContMDiffMonoidMorphism I I' ∞ G G') (g : G)
     (X : GroupLieAlgebra I G) :
     mfderiv I I' φ g (mulInvariantVectorField X g) =
-      mulInvariantVectorField (φ.toMonoidHom.groupLieAlgebraMap I I' X) (φ g) := by
-  simp only [mulInvariantVectorField]
-  have hfun : (φ : G → G') ∘ (fun y : G ↦ g * y) =
-      (fun z : G' ↦ φ g * z) ∘ φ := by
-    funext y
-    simp
-  have h := congrArg (fun L : E →L[ℝ] E' ↦ L X)
-    (mfderiv_congr (I := I) (I' := I') (x := (1 : G)) hfun)
-  have hleft := mfderiv_comp (I := I) (I' := I) (I'' := I') (x := (1 : G))
-    (g := (φ : G → G')) (f := fun y : G ↦ g * y)
-    (φ.contMDiff_toFun.mdifferentiable (by simp)).mdifferentiableAt
-    (mdifferentiableAt_mul_left (a := g))
-  have hright := mfderiv_comp (I := I) (I' := I') (I'' := I') (x := (1 : G))
-    (g := fun z : G' ↦ φ g * z) (f := (φ : G → G'))
-    (mdifferentiableAt_mul_left (a := φ g))
-    (φ.contMDiff_toFun.mdifferentiable (by simp)).mdifferentiableAt
-  rw [hleft, hright] at h
-  rw [mul_one, map_one] at h
-  rw [φ.toMonoidHom.groupLieAlgebraMap_apply I X]
-  exact h
+      mulInvariantVectorField (φ.toMonoidHom.groupLieAlgebraMap I I' X) (φ g) :=
+  φ.toMonoidHom.mfderiv_mulInvariantVectorField_eq_mulInvariantVectorField g X
 
 /-- A smooth homomorphism whose differential at the identity is surjective has surjective
 differential at every point: `dφ_g` carries `X^L g` to `(dφ X)^L (φ g)`, and every tangent vector
@@ -134,18 +120,8 @@ theorem ContMDiffMonoidMorphism.groupLieAlgebraMap_lie
     (φ : ContMDiffMonoidMorphism I I' ∞ G G')
     (X Y : GroupLieAlgebra I G) :
     φ.toMonoidHom.groupLieAlgebraMap I I' ⁅X, Y⁆ =
-      ⁅φ.toMonoidHom.groupLieAlgebraMap I I' X, φ.toMonoidHom.groupLieAlgebraMap I I' Y⁆ := by
-  have h := TauCeti.mfderiv_mlieBracket_of_eventually_related (I := I') (J := I) (n := ∞)
-    (f := ⇑φ) (y := (1 : G)) φ.contMDiff_toFun.contMDiffAt (by simp)
-    (mdifferentiableAt_mulInvariantVectorField X) (mdifferentiableAt_mulInvariantVectorField Y)
-    (mdifferentiableAt_mulInvariantVectorField (φ.toMonoidHom.groupLieAlgebraMap I I' X))
-    (mdifferentiableAt_mulInvariantVectorField (φ.toMonoidHom.groupLieAlgebraMap I I' Y))
-    (Filter.Eventually.of_forall fun g => φ.mfderiv_mulInvariantVectorField g X)
-    (Filter.Eventually.of_forall fun g => φ.mfderiv_mulInvariantVectorField g Y)
-  rw [φ.toMonoidHom.groupLieAlgebraMap_apply I, GroupLieAlgebra.bracket_def X Y,
-    GroupLieAlgebra.bracket_def]
-  rw [map_one] at h
-  exact h
+      ⁅φ.toMonoidHom.groupLieAlgebraMap I I' X, φ.toMonoidHom.groupLieAlgebraMap I I' Y⁆ :=
+  φ.toMonoidHom.groupLieAlgebraMap_lie (φ.contMDiff_toFun.of_le (by simp)).contMDiffAt X Y
 
 /-- The differential at the identity of a smooth homomorphism, as a homomorphism of the tangent
 Lie algebras. -/
@@ -268,6 +244,43 @@ theorem leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap
   rw [LieEquiv.symm_apply_eq, leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap,
     MonoidHom.groupLieAlgebraMap_apply, ContMDiffMonoidMorphism.coe_toMonoidHom]
 
+/-- The range of the differential at the identity of a smooth homomorphism is the range of its Lie
+map, read through the canonical equivalence between left-invariant derivations and the tangent space
+at the identity. -/
+theorem ContMDiffMonoidMorphism.range_groupLieAlgebraMap
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] (φ : ContMDiffMonoidMorphism I I' ∞ G G') :
+    (φ.toMonoidHom.groupLieAlgebraMap I I').range =
+      ((lieMap φ).range.map (leftInvariantDerivationLieEquivGroupLieAlgebra
+        (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : G'))).toLieHom).toSubmodule
+    := by
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
+  let e' := leftInvariantDerivationLieEquivGroupLieAlgebra
+    (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : G'))
+  have h (D) : φ.toMonoidHom.groupLieAlgebraMap I I' (e D) = e' (lieMap φ D) := by
+    rw [← LieEquiv.symm_apply_eq]
+    exact leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap φ D
+  ext ξ
+  simp only [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map, LieHom.mem_range,
+    exists_exists_eq_and, LinearMap.mem_range, e.surjective.exists, ContinuousLinearMap.coe_coe, h,
+    LieEquiv.coe_toLieHom, e']
+
+/-- **A smooth homomorphism with surjective differential at the identity has surjective Lie map.**
+The Lie map is that differential, read on left-invariant derivations. -/
+theorem ContMDiffMonoidMorphism.surjective_lieMap_of_surjective_groupLieAlgebraMap
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G')
+    (hφ : Surjective (φ.toMonoidHom.groupLieAlgebraMap I I')) : Surjective (lieMap φ) := by
+  intro D
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
+  let e' := leftInvariantDerivationLieEquivGroupLieAlgebra
+    (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : G'))
+  obtain ⟨ξ, hξ⟩ := hφ (e' D)
+  refine ⟨e.symm ξ, ?_⟩
+  rw [← leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap, e.apply_symm_apply,
+    hξ, e'.symm_apply_apply]
+
 /-- In model-vector-space coordinates, the Lie map is the differential at the identity. -/
 @[simp high]
 theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_lieMap
@@ -387,6 +400,16 @@ theorem ContMDiffMonoidMorphism.map_mulInvariantExp
   rw [mulInvariantExp_eq_mulInvariantIntegralCurve]
   rw [mulInvariantExp_eq_mulInvariantIntegralCurve]
   exact congrFun heq 1
+
+/-- A group homomorphism that is smooth intertwines the exponentials `mulInvariantExp` through its
+differential at the identity: `φ (exp X) = exp (dφ X)`. This is
+`ContMDiffMonoidMorphism.map_mulInvariantExp` for an unbundled smooth homomorphism. -/
+theorem MonoidHom.map_mulInvariantExp [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    [T2Space G] [T2Space G'] (φ : G →* G') (hφ : ContMDiff I I' ∞ φ) (X : GroupLieAlgebra I G) :
+    φ (mulInvariantExp (I := I) X) =
+      mulInvariantExp (I := I') (φ.groupLieAlgebraMap I I' X) :=
+  -- The bundled morphism `⟨φ, hφ⟩` has underlying homomorphism `φ` by definition.
+  ContMDiffMonoidMorphism.map_mulInvariantExp ⟨φ, hφ⟩ X
 
 /-- A left inverse pair of smooth homomorphisms induces a left inverse pair of Lie maps. -/
 theorem ContMDiffMonoidMorphism.leftInverse_lieMap

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Map
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
-public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient
+public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
@@ -63,10 +63,14 @@ the orthogonal splitting `(v, ν) ↦ df_x v + r(ν)` of `T_{f x} N` intertwine 
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt`: the complex structure of a normal space.
 * `TauCeti.SmoothEmbedding.normalComplexStructure`: the normal complex structures as a continuous
   complex structure on the normal bundle.
+* `TauCeti.SmoothEmbedding.toNormalFiber`: the projection of `f^*TN` to the complex normal bundle.
 
 ## Main results
 
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt_normalClass`: `J_N [v] = [J v]`.
+* `TauCeti.SmoothEmbedding.normalComplexStructureAt_congr`: `J_N` depends only on `J` at `f x`.
+* `TauCeti.SmoothEmbedding.normalComplexStructure_congr`: the complex structure of the normal bundle
+  depends only on `J` along the submanifold.
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt_toLinearMap`: `J_N` is the quotient almost
   complex structure.
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt_normalComplexStructureAt`: `J_N (J_N ν) = -ν`.
@@ -79,6 +83,11 @@ the orthogonal splitting `(v, ν) ↦ df_x v + r(ν)` of `T_{f x} N` intertwine 
   endomorphism bundle of the normal bundle.
 * `TauCeti.SmoothEmbedding.contMDiffVectorBundle_normalComplexStructure`: the complex normal bundle
   is a `C^m` vector bundle.
+* `TauCeti.SmoothEmbedding.toNormalFiber_eq_zero_iff`,
+  `TauCeti.SmoothEmbedding.contMDiff_toNormalFiber`: the projection to the complex normal bundle is
+  a `C^m` bundle map whose kernel is the tangent spaces of `f`.
+* `TauCeti.SmoothEmbedding.toNormalFiber_normalRepresentative`: the orthogonal representatives, for
+  a Riemannian metric on `N`, are a right inverse of this projection.
 * `TauCeti.SmoothEmbedding.tangentProdNormalEquiv_apply_commute`: for an orthogonal `J` and a
   pseudoholomorphic embedding, the orthogonal splitting `(v, ν) ↦ df_x v + r(ν)` intertwines
   `j × J_N` with `J`.
@@ -145,6 +154,19 @@ theorem normalComplexStructureAt_normalClass {x : M}
           ContinuousLinearMap.comp_apply,
     Manifold.IsImmersion.normalClassL_apply]
 
+/-- The normal complex structure at `x` depends only on the values of the almost complex structure
+at `f x`. -/
+theorem normalComplexStructureAt_congr {J' : SmoothAlmostComplexStructure I' N} {x : M}
+    (h : J'.toEndomorphism (f x) = J.toEndomorphism (f x))
+    (hJ' : MapsTo (J' (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
+    (hJ : MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn)) :
+    f.normalComplexStructureAt hn J' x hJ' = f.normalComplexStructureAt hn J x hJ := by
+  ext ν
+  obtain ⟨v, rfl⟩ := f.isImmersion.normalClass_surjective x hn ν
+  rw [normalComplexStructureAt_normalClass, normalComplexStructureAt_normalClass]
+  exact congrArg (fun L : TangentSpace I' (f x) →L[ℝ] TangentSpace I' (f x) ↦
+    f.isImmersion.normalClass x hn (L v)) h
+
 /-- The normal complex structure is the almost complex structure that `J` induces on the
 quotient `N_x = T_{f x} N ⧸ range (df_x)`. -/
 theorem normalComplexStructureAt_toLinearMap {x : M}
@@ -192,10 +214,8 @@ variable [IsManifold I ∞ M] {f : SmoothEmbedding I I' n M N} (hn : n ≠ 0)
 
 /-- The tangent space at `x` of a pseudoholomorphic embedding is `J`-invariant. -/
 theorem mapsTo_tangentRange_of_isPseudoholomorphicAt (hf : IsPseudoholomorphicAt j J f x) :
-    MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn) := by
-  -- By the Cauchy–Riemann equation `df ∘ j = J ∘ df`, `J (df w)` is the tangent vector `df (j w)`.
-  rintro _ ⟨w, rfl⟩
-  exact ⟨j x w, hf.mfderiv_apply_commute w⟩
+    MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn) :=
+  hf.mapsTo_range_mfderiv
 
 end Pseudoholomorphic
 
@@ -311,6 +331,25 @@ theorem normalComplexStructure_apply [IsManifold I 1 M]
     f.normalComplexStructure hn J hdim hJ x ν = f.normalComplexStructureAt hn J x (hJ x) ν :=
   (rfl)
 
+variable {f hn J} in
+/-- **The complex normal bundle depends only on `J` along the submanifold.** If `J'` agrees with `J`
+at the points of `f`, the two structures induce the same complex structure on the normal bundle. -/
+theorem normalComplexStructure_congr [IsManifold I 1 M] {J' : SmoothAlmostComplexStructure I' N}
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+    (h : ∀ x, J'.toEndomorphism (f x) = J.toEndomorphism (f x))
+    (hJ' : ∀ x, MapsTo (J' (f x)) (f.isImmersion.tangentRange x hn)
+      (f.isImmersion.tangentRange x hn))
+    (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
+      (f.isImmersion.tangentRange x hn)) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    f.normalComplexStructure hn J' hdim hJ' = f.normalComplexStructure hn J hdim hJ := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  exact Bundle.ContinuousComplexStructure.ext fun x v ↦ by
+    rw [normalComplexStructure_apply, normalComplexStructure_apply,
+      normalComplexStructureAt_congr (h x) (hJ' x) (hJ x)]
+
 /-- The continuous complex structure on the normal bundle of an embedding whose tangent spaces are
 `J`-invariant is a `C^m` section of the endomorphism bundle of the normal bundle when the embedding
 is `C^n` with `m + 1 ≤ n`. -/
@@ -357,6 +396,110 @@ theorem contMDiffVectorBundle_normalComplexStructure (F : Type*) [NormedAddCommG
     (f.contMDiff_normalComplexStructure hn J hm hdim hJ)
 
 end Smooth
+
+/-! ### The projection to the complex normal bundle -/
+
+section Projection
+
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [FiniteDimensional ℝ P]
+  (f : SmoothEmbedding I I' n M N) (J : SmoothAlmostComplexStructure I' N) (hn : n ≠ 0)
+
+section Fiber
+
+variable [IsManifold I 1 M] (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+  (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
+
+/-- The projection of the pullback `f^*TN` of the tangent bundle of `N` to the complex normal
+bundle of `f`: the normal class of a vector, as an element of the complex normal bundle. -/
+def toNormalFiber (x : M) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ((f : M → N) *ᵖ (TangentSpace I')) x →L[ℝ] (f.normalComplexStructure hn J hdim hJ).Fiber x :=
+  letI := f.normalSpaceFiberBundle hn hdim
+  letI := f.normalSpaceVectorBundle hn hdim
+  (((f.normalComplexStructure hn J hdim hJ).fiberEquiv x).symm :
+    f.isImmersion.NormalSpace x hn →L[ℝ] (f.normalComplexStructure hn J hdim hJ).Fiber x).comp
+      (f.isImmersion.normalClassL x hn)
+
+/-- Read in the normal space, the projection to the complex normal bundle is the normal class. -/
+@[simp]
+theorem fiberEquiv_toNormalFiber (x : M) (e : ((f : M → N) *ᵖ (TangentSpace I')) x) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    (f.normalComplexStructure hn J hdim hJ).fiberEquiv x (f.toNormalFiber J hn hdim hJ x e) =
+      f.isImmersion.normalClass x hn e := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  exact (((f.normalComplexStructure hn J hdim hJ).fiberEquiv x).apply_symm_apply _).trans
+    (Manifold.IsImmersion.normalClassL_apply _ _ _ _)
+
+/-- The kernel of the projection to the complex normal bundle is the tangent space of `f`. -/
+@[simp]
+theorem toNormalFiber_eq_zero_iff (x : M) (e : ((f : M → N) *ᵖ (TangentSpace I')) x) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    f.toNormalFiber J hn hdim hJ x e = 0 ↔ e ∈ f.isImmersion.tangentRange x hn := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  rw [← ((f.normalComplexStructure hn J hdim hJ).fiberEquiv x).map_eq_zero_iff,
+    f.fiberEquiv_toNormalFiber J hn hdim hJ]
+  exact f.isImmersion.normalClass_eq_zero_iff x hn e
+
+/-- The projection to the complex normal bundle vanishes on the differential of `f`. -/
+@[simp]
+theorem toNormalFiber_mfderiv (x : M) (v : TangentSpace I x) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    f.toNormalFiber J hn hdim hJ x (mfderiv I I' f x v) = 0 :=
+  (f.toNormalFiber_eq_zero_iff J hn hdim hJ x _).2 ⟨v, rfl⟩
+
+/-- The orthogonal representative of an element of the complex normal bundle projects to that
+element. -/
+@[simp]
+theorem toNormalFiber_normalRepresentative [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
+    (x : M) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ∀ ν : (f.normalComplexStructure hn J hdim hJ).Fiber x,
+      f.toNormalFiber J hn hdim hJ x (f.normalRepresentative x hn
+        ((f.normalComplexStructure hn J hdim hJ).fiberEquiv x ν)) = ν := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  exact fun ν ↦ ((f.normalComplexStructure hn J hdim hJ).fiberEquiv x).injective <|
+    (f.fiberEquiv_toNormalFiber J hn hdim hJ x _).trans (normalClass_normalRepresentative f x hn _)
+
+end Fiber
+
+/-- The projection to the complex normal bundle is a `C^m` field of linear maps when the embedding
+is `C^n` with `m + 1 ≤ n`. -/
+theorem contMDiff_toNormalFiber {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [FiniteDimensional ℂ F] [Fact (Module.finrank ℝ P = 2 * Module.finrank ℂ F)] {m : ℕ∞ω}
+    [ENat.LEInfty m] [IsManifold I (m + 1) M] (hm : m + 1 ≤ n)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+    (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
+      (f.isImmersion.tangentRange x hn)) :
+    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ F (f.normalComplexStructure hn J hdim hJ).Fiber
+    ContMDiff I (I.prod 𝓘(ℝ, V →L[ℝ] F)) m fun x ↦
+      TotalSpace.mk' (V →L[ℝ] F) (E := fun x ↦ ((f.toContMDiffMap : M → N) *ᵖ (TangentSpace I')) x
+        →L[ℝ] (f.normalComplexStructure hn J hdim hJ).Fiber x) x
+        (f.toNormalFiber J hn hdim hJ x) := by
+  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  -- `N` is `C^∞` and `m ≤ ∞`, so `N` is `C^(m + 1)`, as the normal bundle API requires.
+  have : IsManifold I' (m + 1) N :=
+    .of_le ((add_le_add (ENat.LEInfty.out (m := m)) le_rfl).trans (by simp : (∞ : ℕ∞ω) + 1 ≤ ∞))
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ F (f.normalComplexStructure hn J hdim hJ).Fiber
+  let := f.normalSpaceContMDiffVectorBundle hn hm hdim
+  have hI := (f.normalComplexStructure hn J hdim hJ).contMDiff_hom_fiberEquiv_symm F
+    (f.contMDiff_normalComplexStructure hn J hm hdim hJ)
+  exact fun x ↦ (hI x).clm_bundle_comp
+    (V₁ := (f.toContMDiffMap : M → N) *ᵖ (TangentSpace I')) (f.contMDiff_normalClassL hn hm hdim x)
+
+end Projection
 
 /-! ### Orthogonal almost complex structures -/
 

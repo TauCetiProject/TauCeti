@@ -36,6 +36,29 @@ open _root_.ContinuousCohomology (homogeneousCochainsFunctor)
 
 universe u v
 
+section Monoid
+
+variable {R : Type u} [Ring R] [TopologicalSpace R] {G : Type v} [Monoid G]
+
+/-- Surjective coefficient transitions remain surjective after monotone reindexing. -/
+theorem subsequence_transition_surjective (X : ℕᵒᵖ ⥤ TopRep.{v} R G) (φ : ℕ →o ℕ)
+    (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom) (i : ℕ) :
+    Function.Surjective ((φ.monotone.functor.op ⋙ X).map (homOfLE (Nat.le_succ i)).op).hom := by
+  let T : ModuleTower R := X ⋙ toActionTopModFunc ⋙ Action.forget _ G ⋙
+    forget₂ (TopModuleCat R) (ModuleCat R)
+  -- Forgetting the action and topology preserves the underlying function.
+  have hmap {a b : ℕᵒᵖ} (f : a ⟶ b) :
+      Function.Surjective (T.map f).hom ↔ Function.Surjective (X.map f).hom := Iff.rfl
+  have h : ∀ n, Function.Surjective (T.transition n) := by
+    intro n
+    rw [ModuleTower.transition_def, hmap]
+    exact hπ n
+  rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, Monotone.functor_map_homOfLE,
+    ← hmap, ← ModuleTower.transitionOfLE_def]
+  exact T.transitionOfLE_surjective (fun n _ _ ↦ h n) _
+
+end Monoid
+
 variable {R : Type u} [Ring R] [TopologicalSpace R]
   {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (X : ℕᵒᵖ ⥤ TopRep.{v} R G) (φ : ℕ →o ℕ) (hφ : ∀ n, ∃ m, n ≤ φ m)
@@ -99,23 +122,6 @@ theorem limitCohomologyEquiv_subsequence (n : ℕ) (x : continuousCohomology n (
   exact congrArg (fun g ↦ g.hom x) sq.w
 
 variable (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
-
-omit [TopologicalSpace G] [IsTopologicalGroup G] in
-include hπ in
-/-- Surjective coefficient transitions remain surjective after monotone reindexing. -/
-theorem subsequence_transition_surjective (i : ℕ) :
-    Function.Surjective ((P ⋙ X).map (homOfLE (Nat.le_succ i)).op).hom := by
-  let T : ModuleTower R := X ⋙ toActionTopModFunc ⋙ Action.forget _ G ⋙ U
-  -- Forgetting the action and topology preserves the underlying function.
-  have hmap {a b : ℕᵒᵖ} (f : a ⟶ b) :
-      Function.Surjective (T.map f).hom ↔ Function.Surjective (X.map f).hom := Iff.rfl
-  have h : ∀ n, Function.Surjective (T.transition n) := by
-    intro n
-    rw [ModuleTower.transition_def, hmap]
-    exact hπ n
-  rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, Monotone.functor_map_homOfLE,
-    ← hmap, ← ModuleTower.transitionOfLE_def]
-  exact T.transitionOfLE_surjective (fun n _ ↦ h n) _
 
 variable [∀ i, DiscreteTopology (X.obj i).V]
   (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)

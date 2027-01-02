@@ -9,22 +9,24 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.Adjoint
 public import TauCeti.Analysis.Matrix.Cartan.Closed.GeneralLinear
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Symplectic
 public import TauCeti.Geometry.Lie.RealReductive.Basic
+import TauCeti.Geometry.Lie.RealReductive.SelfAdjoint
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Real reductive matrix groups
 
-A closed subgroup `H ≤ GL(N, ℝ)`, stable under the transpose and with finitely many connected
+A closed subgroup `H ≤ GL(m, ℝ)`, stable under the transpose and with finitely many connected
 components, is a real reductive Lie group, for any Lie group structure on the topological group `H`
-(`TauCeti.Lie.isRealReductive_of_star_mem`), such as the one of the closed-subgroup theorem. Two
-cases are written out:
+(`TauCeti.Lie.isRealReductive_of_star_mem`), such as the one of the closed-subgroup theorem. The
+groups `GL(n, ℝ)` and, through its realification, `GL(n, ℂ)` are real reductive for any real Lie
+group structure (`TauCeti.Lie.isRealReductive_generalLinearGroup`). Two cases are written out:
 
-* **`GL(n, ℝ)`**, with its Lie group structure as the group of units of the matrix algebra
-  (`TauCeti.Lie.isRealReductive_generalLinearGroup`). For the datum
-  `TauCeti.Lie.CartanInvolution.generalLinear n`, the Cartan involution is `θ g = (gᵀ)⁻¹`, its
+* **`GL(n, ℝ)`**, with its Lie group structure as the group of units of the matrix algebra. For the
+  datum `TauCeti.Lie.CartanInvolution.generalLinear n`, the Cartan involution is `θ g = (gᵀ)⁻¹`, its
   fixed subgroup `K` is `O(n)`, and `𝔭 = ker (dθ + 1)` consists of the symmetric matrices, so the
   global Cartan decomposition is the polar decomposition.
-* **`Sp(2n, ℝ)`** (`TauCeti.Lie.isRealReductive_GLSymplecticFin`). For the datum
+* **`Sp(2n, ℝ)`**, which is self-adjoint (`Subgroup.isSelfAdjointLinearGroup_GLSymplecticFin`), so
+  it is real reductive by `Subgroup.IsSelfAdjointLinearGroup.isRealReductive`. For the datum
   `TauCeti.Lie.CartanInvolution.symplectic`, the Cartan involution is `θ g = (gᵀ)⁻¹` and its fixed
   subgroup is the realification of `U(n)`. The same group also has the datum
   `TauCeti.Lie.CartanInvolution.symplecticAdjoint` of its adjoint model, a double cover
@@ -57,18 +59,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {HE : Type*} [TopologicalSpace HE] {I : ModelWithCorners ℝ E HE}
 
 /-- **A transpose-stable matrix Lie group with finitely many components is real reductive**: let
-`H ≤ GL(N, ℝ)` be a subgroup which is a Lie group for its subspace topology, or equivalently is
+`H ≤ GL(m, ℝ)` be a subgroup which is a Lie group for its subspace topology, or equivalently is
 closed. If `H` is stable under the transpose and has finitely many components, it is real
 reductive. -/
-theorem isRealReductive_of_star_mem [FiniteDimensional ℝ E] {N : ℕ}
-    {H : Subgroup (GL (Fin N) ℝ)} [ChartedSpace HE H] [LieGroup I ∞ H]
+theorem isRealReductive_of_star_mem [FiniteDimensional ℝ E] {m : Type*} [Fintype m] [DecidableEq m]
+    {H : Subgroup (GL m ℝ)} [ChartedSpace HE H] [LieGroup I ∞ H]
     (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H)) :
-    IsRealReductive I H := by
+    IsRealReductive I H :=
   -- a Lie group is locally compact, so `H` is closed
   have := I.locallyCompactSpace
-  have : LocallyCompactSpace H := ChartedSpace.locallyCompactSpace HE H
-  exact isRealReductive_iff_nonempty_finiteCartanMatrixModel.2
-    ⟨.ofSubgroup H (Subgroup.isClosed_of_weaklyLocallyCompactSpace H) hstar hfin⟩
+  have := ChartedSpace.locallyCompactSpace HE H
+  Subgroup.IsSelfAdjointLinearGroup.isRealReductive I
+    ⟨H.isClosed_of_weaklyLocallyCompactSpace, hstar, hfin⟩
 
 namespace CartanInvolution
 
@@ -168,15 +170,11 @@ end SymplecticAdjoint
 
 end CartanInvolution
 
-/-- **`GL(n, ℝ)` is real reductive.** -/
-theorem isRealReductive_generalLinearGroup (n : ℕ) :
-    IsRealReductive 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) :=
-  isRealReductive_iff_nonempty_cartanInvolution.2 ⟨.generalLinear n⟩
-
-/-- **`Sp(2n, ℝ)` is real reductive**, for any Lie group structure on it. -/
-theorem isRealReductive_GLSymplecticFin (n : ℕ) [ChartedSpace HE (GLSymplecticFin n ℝ)]
-    [LieGroup I ∞ (GLSymplecticFin n ℝ)] :
-    IsRealReductive I (GLSymplecticFin n ℝ) :=
-  isRealReductive_iff_nonempty_cartanInvolution.2 ⟨.symplectic I n⟩
+/-- **`GL(n, ℝ)` and `GL(n, ℂ)` are real reductive**, for any real Lie group structure on them. -/
+theorem isRealReductive_generalLinearGroup (𝕜 : Type*) [RCLike 𝕜] (n : Type*) [Fintype n]
+    [DecidableEq n] [ChartedSpace HE (GL n 𝕜)] [LieGroup I ∞ (GL n 𝕜)] :
+    IsRealReductive I (GL n 𝕜) :=
+  isRealReductive_iff_nonempty_finiteCartanMatrixModel.2
+    ⟨FiniteCartanMatrixModel.generalLinearRealify n 𝕜⟩
 
 end TauCeti.Lie

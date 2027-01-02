@@ -11,7 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.Normed.Field.Basic
-import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.DiscSeries
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
@@ -45,6 +45,7 @@ logarithmic singularity of `Liₙ`.
   form.
 * `TauCeti.Polylog.polylog_ofReal_re_nonneg`: `0 ≤ Re Liₙ(r)` for real `0 ≤ r ≤ 1` and every
   weight `n`, through the totalised value `0` at the pole `r = 1` of the weights `n ≤ 1`.
+* `TauCeti.Polylog.norm_polylog_le_mul`: `‖Liₙ(z)‖ ≤ ‖z‖ Liₙ(1)` for `‖z‖ ≤ 1`.
 * `TauCeti.Polylog.tendstoUniformlyOn_polylog_closedBall_one`: its partial sums converge
   uniformly on `Metric.closedBall 0 1`.
 * `TauCeti.Polylog.polylog_one_eq_riemannZeta` and `TauCeti.Polylog.polylog_two_one`:
@@ -73,7 +74,7 @@ in the closed unit disc `‖z‖ ≤ 1`, the series `∑_{k ≥ 0} z ^ (k + 1) /
 `polylog n z`. -/
 theorem hasSum_polylog_of_norm_le_one {n : ℤ} (hn : 2 ≤ n) {z : ℂ} (hz : ‖z‖ ≤ 1) :
     HasSum (fun k : ℕ ↦ z ^ (k + 1) / (k + 1 : ℂ) ^ n) (polylog n z) := by
-  have hsum := summable_norm_inv_natCast_add_one_zpow ℂ hn
+  have hsum := (summable_norm_inv_natCast_add_one_zpow_iff ℂ).mpr hn
   have heq : EqOn (polylog n) (fun w ↦ ∑' k : ℕ, w ^ (k + 1) / (k + 1 : ℂ) ^ n)
       (closedBall 0 1) :=
     EqOn.of_subset_closure (fun w hw ↦ polylog_eq_tsum n (mem_ball_zero_iff.mp hw))
@@ -121,13 +122,25 @@ theorem polylog_ofReal_re_nonneg (n : ℤ) {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 
   · obtain ⟨k, rfl⟩ := Int.exists_eq_neg_ofNat hn1
     simp [polylog_neg_nat_eq_div]
 
+/-- For every integer weight `n ≥ 2`, on the closed unit disc `‖z‖ ≤ 1`, the norm of `polylog n z`
+is at most `‖z‖` times the value of `polylog n` at `1`. -/
+theorem norm_polylog_le_mul {n : ℤ} (hn : 2 ≤ n) {z : ℂ} (hz : ‖z‖ ≤ 1) :
+    ‖polylog n z‖ ≤ ‖z‖ * (polylog n 1).re := by
+  have h := (hasSum_norm_polylog_of_norm_le_one hn (norm_one (α := ℂ)).le).mul_left ‖z‖
+  rw [norm_one, Complex.ofReal_one] at h
+  -- The inequality holds for each term `z ^ (k + 1) / (k + 1) ^ n` of the series.
+  refine (hasSum_polylog_of_norm_le_one hn hz).norm_le_of_bounded h fun k ↦ ?_
+  rw [norm_div, norm_div, norm_pow, one_pow, norm_one, mul_one_div]
+  gcongr
+  exact pow_le_of_le_one (norm_nonneg z) hz k.succ_ne_zero
+
 /-- For every integer weight `n ≥ 2`, the partial sums of the polylogarithm power series converge
 uniformly to `polylog n` on the closed unit disc `Metric.closedBall 0 1`. -/
 theorem tendstoUniformlyOn_polylog_closedBall_one {n : ℤ} (hn : 2 ≤ n) :
     TendstoUniformlyOn
       (fun N (z : ℂ) ↦ ∑ k ∈ Finset.range N, z ^ (k + 1) / (k + 1 : ℂ) ^ n)
       (polylog n) atTop (closedBall 0 1) :=
-  (tendstoUniformlyOn_tsum_nat (summable_norm_inv_natCast_add_one_zpow ℂ hn)
+  (tendstoUniformlyOn_tsum_nat ((summable_norm_inv_natCast_add_one_zpow_iff ℂ).mpr hn)
     fun _ _ hz ↦ norm_pow_div_le_norm_inv (mem_closedBall_zero_iff.mp hz) _ _).congr_right
       fun _ hz ↦ (hasSum_polylog_of_norm_le_one hn (mem_closedBall_zero_iff.mp hz)).tsum_eq
 

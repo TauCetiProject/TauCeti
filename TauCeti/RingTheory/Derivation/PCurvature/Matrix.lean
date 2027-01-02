@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.Matrix
+public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 public import TauCeti.RingTheory.Derivation.PCurvature.RankOne
 
@@ -35,13 +35,21 @@ In rank one, the connection on `A` acts along `D` as `D + ω(D)` with `ω(D) = �
   `ψ(D) = Γ_p(D) - Γ(D^[p])`.
 * `TauCeti.ModuleConnection.pCurvature_eq_zero_iff_iteratedConnectionMatrix_eq`: `ψ(D) = 0` if
   and only if `Γ_p(D) = Γ(D^[p])`.
+* `TauCeti.ModuleConnection.prod_pCurvature_eq_toLin'`,
+  `TauCeti.ModuleConnection.prod_pCurvature_eq_zero_iff`: matrix formula and vanishing criterion
+  for finite products of `p`-curvatures.
 * `TauCeti.ModuleConnection.pCurvature_eq_mulLeft`: the `p`-curvature of a connection on `A`
-  is multiplication by `ω(D) ^ p + D^[p - 1] (ω(D)) - ω(D^[p])`.
+  is multiplication by `ω(D) ^ p + D^[p - 1] (ω(D)) - ω(D^[p])` (Jacobson's identity,
+  Katz 1972, (7.1.2.3)).
+* `TauCeti.ModuleConnection.pCurvature_rankOneConnection_apply`: the specialization to
+  `Derivation.rankOneConnection`.
 
 ## References
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem: applications of a result of
   Turrittin*, Publ. Math. IHÉS **39** (1970), 175--232, §5.
+* N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
+  filtration)*, Invent. Math. **18** (1972), 1--118, §7.1.
 -/
 
 public section
@@ -115,6 +123,31 @@ theorem pCurvature_eq_zero_iff_iteratedConnectionMatrix_eq (p : ℕ) [ExpChar A 
       D.iteratedConnectionMatrix (c.connectionMatrix D) p = c.connectionMatrix (D.pPow p) := by
   rw [pCurvature_eq_toLin', LinearEquiv.map_eq_zero_iff, sub_eq_zero]
 
+/-- On the free module `ι → A`, a finite product of `p`-curvatures is the linear map of the
+product of the matrices `Γ_p(D) - Γ(D^[p])`. -/
+theorem prod_pCurvature_eq_toLin' (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) :
+    (L.map (c.pCurvature p)).prod = Matrix.toLin'
+      (L.map fun D ↦ D.iteratedConnectionMatrix (c.connectionMatrix D) p -
+        c.connectionMatrix (D.pPow p)).prod := by
+  have h : c.pCurvature p = (Matrix.toLinAlgEquiv' (R := A) (n := ι)) ∘
+      fun D ↦ D.iteratedConnectionMatrix (c.connectionMatrix D) p -
+        c.connectionMatrix (D.pPow p) :=
+    funext (c.pCurvature_eq_toLin' p)
+  -- `Matrix.toLinAlgEquiv'` agrees definitionally with `Matrix.toLin'`.
+  rw [h]
+  exact List.prod_map_hom L
+    (fun D ↦ D.iteratedConnectionMatrix (c.connectionMatrix D) p -
+      c.connectionMatrix (D.pPow p))
+    (Matrix.toLinAlgEquiv' (R := A) (n := ι))
+
+/-- On the free module `ι → A`, a finite product of `p`-curvatures vanishes iff the product of the
+corresponding `p`-curvature matrices vanishes. -/
+theorem prod_pCurvature_eq_zero_iff (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) :
+    (L.map (c.pCurvature p)).prod = 0 ↔
+      (L.map fun D ↦ D.iteratedConnectionMatrix (c.connectionMatrix D) p -
+        c.connectionMatrix (D.pPow p)).prod = 0 := by
+  rw [prod_pCurvature_eq_toLin', LinearEquiv.map_eq_zero_iff]
+
 end Matrix
 
 section RankOne
@@ -141,6 +174,19 @@ theorem pCurvature_eq_mulLeft (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivati
     Derivation.rankOne_pCurvature_eq]
   ext b
   simp
+
+/-- In prime characteristic `p`, the `p`-curvature of
+`(KaehlerDifferential.D R A).rankOneConnection ω` along `D` is multiplication by
+`(ω D) ^ p + D^[p - 1] (ω D) - ω (D^[p])`, specializing `ModuleConnection.pCurvature_eq_mulLeft`
+(the Jacobson-type explicit formula, Katz 1972, (7.1.2.3)). -/
+theorem pCurvature_rankOneConnection_apply (p : ℕ) [Fact p.Prime] [CharP A p]
+    (ω : Ω[A⁄R]) (D : Derivation R A A) (a : A) :
+    ((KaehlerDifferential.D R A).rankOneConnection ω).pCurvature p D a =
+      (D.liftKaehlerDifferential ω ^ p + D^[p - 1] (D.liftKaehlerDifferential ω) -
+        (D.pPow p).liftKaehlerDifferential ω) * a := by
+  rw [pCurvature_eq_mulLeft]
+  simp only [evalDerivation_rankOneConnection, LinearMap.mulLeft_apply, LinearMap.add_apply,
+    Derivation.coeFn_coe, Derivation.map_one_eq_zero, zero_add, mul_one]
 
 end RankOne
 

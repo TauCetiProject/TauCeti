@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.UpperTriangular.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+import TauCeti.Algebra.Lie.Sl2.Gauss
 
 /-!
 # Root subgroups of `SO_l^J`
@@ -41,9 +42,16 @@ subgroup follows `TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.RootSu
 
 ## Main declarations
 
-* `TauCeti.AntidiagonalSpecialOrthogonal.RootSubgroupIndex`: an index pair `(i, j)` as above.
+* `TauCeti.AntidiagonalSpecialOrthogonal.RootSubgroupIndex`: an index pair `(i, j)` as above, with
+  `RootSubgroupIndex.opposite` the pair `(j, i)` of the opposite root.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix`: the matrix `x_ij(a)`, with
   `rootMatrix_mul_formMatrix_mul_transpose` and `det_rootMatrix`.
+* `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_of_j_eq_i`,
+  `TauCeti.AntidiagonalSpecialOrthogonal.commute_rootMatrix_rootMatrix` and
+  `TauCeti.AntidiagonalSpecialOrthogonal.commute_rootMatrix_rootMatrix_of_j_eq_rev_i`: the
+  commutator relations.
+* `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_opposite`: the relation between
+  `x_ij` and `x_ji`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootSubgroupCoordinateMap` and
   `TauCeti.AntidiagonalSpecialOrthogonal.rootSubgroup`: the coordinate morphism and the
   group-scheme morphism `𝔾ₐ → SO_l^J`, a closed immersion, with
@@ -71,6 +79,7 @@ universe u v w
 /-- **An index pair for a root subgroup of `SO_l^J`**: two distinct indices `i ≠ j`, neither of
 which is the middle index `i = l - 1 - i` of odd `l`, with `j ≠ l - 1 - i`, so that
 `E_ij ≠ E_{j' i'}`. -/
+@[ext]
 structure RootSubgroupIndex (l : ℕ) where
   /-- The row index of the elementary matrix `E_ij`. -/
   i : Fin l
@@ -80,6 +89,34 @@ structure RootSubgroupIndex (l : ℕ) where
   i_ne_rev : i ≠ Fin.rev i
   j_ne_rev : j ≠ Fin.rev j
   j_ne_rev_i : j ≠ Fin.rev i
+
+namespace RootSubgroupIndex
+
+variable {l : ℕ} (r : RootSubgroupIndex l)
+
+/-- The index `(j, i)` of the root opposite to that of `(i, j)`. -/
+def opposite : RootSubgroupIndex l :=
+  ⟨r.j, r.i, r.ne.symm, r.j_ne_rev, r.i_ne_rev,
+    fun h ↦ r.j_ne_rev_i (by rw [h, Fin.rev_rev])⟩
+
+@[simp]
+theorem i_opposite : r.opposite.i = r.j :=
+  (rfl)
+
+@[simp]
+theorem j_opposite : r.opposite.j = r.i :=
+  (rfl)
+
+/-- Taking the opposite index twice gives the index back. -/
+@[simp]
+theorem opposite_opposite : r.opposite.opposite = r :=
+  (rfl)
+
+/-- The row index `i` of a root index `(i, j)` is not the mirror image of `j`. -/
+theorem i_ne_rev_j : r.i ≠ r.j.rev := by
+  simpa only [i_opposite, j_opposite] using r.opposite.j_ne_rev_i
+
+end RootSubgroupIndex
 
 section Matrices
 
@@ -192,9 +229,17 @@ theorem isUpperTriangular_rootMatrix (h : r.i < r.j) (a : A) :
 /-- The entry of `x_ij(a)` at `(i, j)` is `a`. -/
 @[simp]
 theorem rootMatrix_apply_i_j (a : A) : rootMatrix r a r.i r.j = a := by
-  have h : ¬(Fin.rev r.j = r.i ∧ Fin.rev r.i = r.j) := fun h =>
-    r.j_ne_rev_i (by rw [← h.1, Fin.rev_rev])
+  have h : ¬(Fin.rev r.j = r.i ∧ Fin.rev r.i = r.j) := fun h ↦
+    r.i_ne_rev_j h.1.symm
   simp [rootMatrix, rootNilpotent, Matrix.one_apply_ne r.ne, h]
+
+/-- The entry of `x_ij(a)` at `(j', i')` is `-a`. -/
+@[simp]
+theorem rootMatrix_apply_rev_rev (a : A) :
+    rootMatrix r a (Fin.rev r.j) (Fin.rev r.i) = -a := by
+  have h : ¬(r.i = Fin.rev r.j ∧ r.j = Fin.rev r.i) := fun h => r.j_ne_rev_i h.2
+  have h' : Fin.rev r.j ≠ Fin.rev r.i := fun h => r.ne (Fin.rev_injective h).symm
+  simp [rootMatrix, rootNilpotent, Matrix.one_apply_ne h', h]
 
 /-- Mapping a root matrix entrywise along a ring homomorphism gives the root matrix of the image
 parameter. -/
@@ -202,6 +247,126 @@ theorem map_rootMatrix {B : Type v} [CommRing B] (f : A →+* B) (a : A) :
     (rootMatrix r a).map f = rootMatrix r (f a) := by
   ext p q
   simp [rootMatrix, rootNilpotent, Matrix.one_apply, Matrix.single_apply, apply_ite f]
+
+/-- The root matrix acts by `x ↦ x + a x_j e_i - a x_{i'} e_{j'}`. -/
+theorem rootMatrix_mulVec (a : A) (x : Fin l → A) :
+    rootMatrix r a *ᵥ x = x + Pi.single r.i (a * x r.j) + Pi.single r.j.rev (-(a * x r.i.rev)) := by
+  ext p
+  simp only [rootMatrix_def, rootNilpotent_def, add_mulVec, one_mulVec, smul_mulVec, sub_mulVec,
+    single_mulVec_eq, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul]
+  split_ifs <;> ring
+
+/-! ### The commutator relations -/
+
+/-- **The commutator of two root matrices whose roots add to a root**:
+`x_ij(a) x_jk(b) = x_ik(ab) x_jk(b) x_ij(a)`. -/
+theorem rootMatrix_mul_rootMatrix_of_j_eq_i (r s t : RootSubgroupIndex l) (hrs : r.j = s.i)
+    (hi : t.i = r.i) (hj : t.j = s.j) (a b : A) :
+    rootMatrix r a * rootMatrix s b =
+      rootMatrix t (a * b) * (rootMatrix s b * rootMatrix r a) := by
+  have h1 := r.ne
+  have h2 : r.j ≠ s.j := hrs ▸ s.ne
+  have h3 : r.i ≠ s.j := hi ▸ hj ▸ t.ne
+  have h4 := r.j_ne_rev_i
+  have h5 : s.j ≠ r.j.rev := hrs ▸ s.j_ne_rev_i
+  refine mulVec_injective (funext fun x ↦ ?_)
+  rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
+  ext p
+  simp only [rootMatrix_mulVec, hi, hj, ← hrs, Pi.add_apply, Pi.single_apply, Fin.rev_rev,
+    Fin.rev_eq_iff, h1, h2.symm, h3, h3.symm, h4, Fin.rev_ne_iff.mp h4.symm, h5,
+    Fin.rev_ne_iff.mp h5.symm, r.i_ne_rev, s.j_ne_rev, ite_true, ite_false]
+  split_ifs <;> ring
+
+/-- **Two root matrices commute** when the products of their nilpotent parts vanish: `x_ij(a)` and
+`x_pq(b)` commute if `j ≠ p`, `q ≠ i`, `j ≠ q'` and `p ≠ i'`. The row indices `i`, `p` may agree,
+and so may the column indices `j`, `q`. -/
+theorem commute_rootMatrix_rootMatrix (r s : RootSubgroupIndex l) (h1 : r.j ≠ s.i)
+    (h2 : s.j ≠ r.i) (h3 : r.j ≠ s.j.rev) (h4 : s.i ≠ r.i.rev) (a b : A) :
+    Commute (rootMatrix r a) (rootMatrix s b) := by
+  refine mulVec_injective (funext fun x ↦ ?_)
+  rw [← mulVec_mulVec, ← mulVec_mulVec]
+  ext p
+  simp only [rootMatrix_mulVec, Pi.add_apply, Pi.single_apply, Fin.rev_rev,
+    Fin.rev_eq_iff, h1, h1.symm, h2, h2.symm, h3, Fin.rev_ne_iff.mp h3.symm, h4,
+    Fin.rev_ne_iff.mp h4.symm, ite_false]
+  split_ifs <;> ring
+
+/-- The root matrices `x_ij(a)` and `x_{k i'}(b)` commute for every `k`. For `k = j` the sum of
+their roots is twice the weight of `i`, which is not a root. -/
+theorem commute_rootMatrix_rootMatrix_of_j_eq_rev_i (r s : RootSubgroupIndex l)
+    (hj : s.j = r.i.rev) (a b : A) : Commute (rootMatrix r a) (rootMatrix s b) := by
+  have h1 := r.ne
+  have h2 := r.j_ne_rev_i
+  by_cases hi : s.i = r.j
+  swap
+  · exact commute_rootMatrix_rootMatrix r s (Ne.symm hi) (hj ▸ r.i_ne_rev.symm)
+      (by rw [hj, Fin.rev_rev]; exact h1.symm) (hj ▸ s.ne) a b
+  refine mulVec_injective (funext fun x ↦ ?_)
+  rw [← mulVec_mulVec, ← mulVec_mulVec]
+  ext p
+  simp only [rootMatrix_mulVec, hi, hj, Pi.add_apply, Pi.single_apply, Fin.rev_rev,
+    Fin.rev_eq_iff, h1, h1.symm, h2, Fin.rev_ne_iff.mp h2.symm, r.i_ne_rev, ite_true,
+    ite_false]
+  split_ifs <;> ring
+
+/-! ### The relation between opposite root matrices -/
+
+/-- `N_ij N_ji = E_ii + E_{j' j'}`. -/
+private theorem rootNilpotent_mul_rootNilpotent_opposite :
+    rootNilpotent (A := A) r.i r.j * rootNilpotent r.j r.i =
+      single r.i r.i 1 + single r.j.rev r.j.rev 1 := by
+  simp [rootNilpotent_def, sub_mul, mul_sub, single_mul_single_of_ne _ _ _ _ r.j_ne_rev_i,
+    single_mul_single_of_ne _ _ _ _ r.j_ne_rev_i.symm]
+
+/-- `N_ij N_ji N_ij = N_ij`. -/
+private theorem rootNilpotent_mul_rootNilpotent_mul_rootNilpotent :
+    rootNilpotent (A := A) r.i r.j * rootNilpotent r.j r.i * rootNilpotent r.i r.j =
+      rootNilpotent r.i r.j := by
+  rw [rootNilpotent_mul_rootNilpotent_opposite]
+  simp [rootNilpotent_def, add_mul, mul_sub, single_mul_single_of_ne _ _ _ _ r.i_ne_rev_j,
+    single_mul_single_of_ne _ _ _ _ r.i_ne_rev_j.symm]
+
+/-- **The relation between opposite long root matrices**: if `c = 1 + ab` is invertible with inverse
+`c'`, then `x_ij(a) x_ji(b) = x_ji(c' b) h x_ij(c' a)`, where `h` is the diagonal matrix with `c` at
+`i` and `j'`, `c'` at `j` and `i'`, and `1` elsewhere. -/
+theorem rootMatrix_mul_rootMatrix_opposite (r : RootSubgroupIndex l) {a b c c' : A}
+    (hc : c = 1 + a * b) (hcc : c * c' = 1) {d : Fin l → A} (hi : d r.i = c) (hj : d r.j = c')
+    (hi' : d r.i.rev = c') (hj' : d r.j.rev = c)
+    (hd : ∀ k, k ≠ r.i → k ≠ r.j → k ≠ r.i.rev → k ≠ r.j.rev → d k = 1) :
+    rootMatrix r a * rootMatrix r.opposite b =
+      rootMatrix r.opposite (c' * b) * diagonal d * rootMatrix r (c' * a) := by
+  have hdiag : diagonal d =
+      1 + (c - 1) • (rootNilpotent r.i r.j * rootNilpotent r.j r.i) +
+        (c' - 1) • (rootNilpotent r.j r.i * rootNilpotent r.i r.j) := by
+    have hopp := rootNilpotent_mul_rootNilpotent_opposite (A := A) r.opposite
+    simp only [RootSubgroupIndex.i_opposite, RootSubgroupIndex.j_opposite] at hopp
+    rw [rootNilpotent_mul_rootNilpotent_opposite, hopp]
+    simp only [← diagonal_one, ← diagonal_single, ← diagonal_smul, diagonal_add]
+    congr 1
+    funext k
+    have h1 := r.ne
+    have h2 := r.i_ne_rev
+    have h3 := r.j_ne_rev
+    have h4 := r.j_ne_rev_i
+    have h5 := r.i_ne_rev_j
+    obtain rfl | k1 := eq_or_ne k r.i
+    · simp [hi, h1, h2, h5]
+    obtain rfl | k2 := eq_or_ne k r.j
+    · simp [hj, h1.symm, h3, h4]
+    obtain rfl | k3 := eq_or_ne k r.i.rev
+    · simp [hi', h1, h2.symm, h4.symm]
+    obtain rfl | k4 := eq_or_ne k r.j.rev
+    · simp [hj', h1.symm, h3.symm, h5.symm]
+    · simp [hd k k1 k2 k3 k4, k1, k2, k3, k4]
+  have hFF := rootNilpotent_mul_self (A := A) r.opposite
+  have hFEF := rootNilpotent_mul_rootNilpotent_mul_rootNilpotent (A := A) r.opposite
+  simp only [RootSubgroupIndex.i_opposite, RootSubgroupIndex.j_opposite] at hFF hFEF
+  have h := Sl2.gauss_of_mul_self_eq_zero (rootNilpotent_mul_self r) hFF
+    (rootNilpotent_mul_rootNilpotent_mul_rootNilpotent r) hFEF a b
+    ⟨c, c', hcc, (mul_comm c' c).trans hcc⟩ hc
+  rw [Units.inv_mk, Units.val_mk, Units.val_mk, ← hdiag] at h
+  simpa only [rootMatrix_def, RootSubgroupIndex.i_opposite, RootSubgroupIndex.j_opposite,
+    mul_comm c'] using h
 
 end Matrices
 

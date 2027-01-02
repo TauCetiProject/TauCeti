@@ -19,10 +19,12 @@ import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.LatticeCube
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
+import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -39,8 +41,13 @@ For `q = p'` the conjugate exponent, these are the Fourier type bounds of `X` on
 `𝕋ᵈ` and on its dual group `ℤᵈ`. For the scalar field the constant `1` is both a torus and a
 lattice bound when `1 ≤ p ≤ 2`, by the Hausdorff–Young inequality on the torus
 (`TauCeti.torusBound_complex`, `TauCeti.latticeBound_complex`). Every complex normed space has the
-constant `1` as a torus and a lattice bound at `(1, ∞)` (`TauCeti.torusBound_one_top`,
-`TauCeti.latticeBound_one_top`).
+constant `1` as a torus bound at `(p, ∞)` for every `p ≥ 1` (`TauCeti.torusBound_top`) and as a
+lattice bound at `(1, ∞)` (`TauCeti.latticeBound_one_top`).
+
+For `p < ∞` a torus bound for a Banach space can be tested on trigonometric polynomials, because
+these are dense in `Lᵖ(𝕋ᵈ; X)`. There it is the inequality
+`‖c‖_{ℓ^q(ℤᵈ; X)} ≤ A ‖∑ₙ eₙ • c n‖_{Lᵖ(𝕋ᵈ; X)}`, a lattice bound in the reverse direction
+(`TauCeti.torusBound_iff_forall_finsupp`).
 
 This file compares these bounds with the Fourier bounds `TauCeti.FourierBound X (ℝᵈ) p q A` of the
 Euclidean Fourier transform.
@@ -78,10 +85,12 @@ Euclidean Fourier transform.
 * `TauCeti.exists_fourierBound_iff_exists_torusBound`,
   `TauCeti.exists_fourierBound_iff_exists_latticeBound`: for conjugate exponents `1 < p < ∞` and
   `q`, a Fourier bound on `ℝᵈ`, a torus bound and a lattice bound exist together.
+* `TauCeti.torusBound_two_two_iff_fourierBound`, `TauCeti.latticeBound_two_two_iff_fourierBound`:
+  at `p = q = 2` the factor `C_2` is one, so the three kinds of bounds hold with the same constants.
 
-With `F_d`, `F_{𝕋ᵈ}` and `F_{ℤᵈ}` the optimal constants, these give
-`F_d(X) ≤ F_{𝕋ᵈ}(X) ≤ C_q^(-d/q) F_d(X)`, `F_d(X) ≤ F_{ℤᵈ}(X) ≤ C_q^(-d/q) F_d(X)`,
-`F_{ℤᵈ}(X) = F_{𝕋ᵈ}(X⋆)` and `F_{𝕋ᵈ}(X) = F_{ℤᵈ}(X⋆)`.
+The resulting comparison of the optimal constants, such as
+`F_d(X) ≤ F_{𝕋ᵈ}(X) ≤ C_q^(-d/q) F_d(X)` and `F_{ℤᵈ}(X) = F_{𝕋ᵈ}(X⋆)`, is in
+`TauCeti.Analysis.Fourier.FourierType.Norm`.
 
 The same comparison determines the torus and lattice bounds of `ℓʳ`. At `p = 1` every space has
 them, so for conjugate exponents `p < ∞` and `q` they transfer the Euclidean characterisation
@@ -106,7 +115,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set UnitAddTorus
+open MeasureTheory Filter Topology Set UnitAddTorus
 open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
@@ -154,6 +163,13 @@ theorem torusBound_iff : TorusBound X d p q A ↔ ∀ f : UnitAddTorus d → X, 
 theorem TorusBound.eLpNorm_mFourierCoeff_le (h : TorusBound X d p q A) {f : UnitAddTorus d → X}
     (hf : MemLp f p) : eLpNorm (mFourierCoeff f) q Measure.count ≤ A * eLpNorm f p volume :=
   h f hf
+
+/-- Under a torus bound at `(p, q)`, the Fourier coefficients of `f ∈ Lᵖ(𝕋ᵈ; X)` form an element of
+`ℓ^q(ℤᵈ; X)`. -/
+theorem TorusBound.memℓp_mFourierCoeff (h : TorusBound X d p q A) (hq : q ≠ 0)
+    {f : UnitAddTorus d → X} (hf : MemLp f p) : Memℓp (mFourierCoeff f) q :=
+  (memℓp_iff_eLpNorm_count_lt_top hq).2 <| (h.eLpNorm_mFourierCoeff_le hf).trans_lt <|
+    ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top
 
 /-- A larger constant is again a torus bound. -/
 theorem TorusBound.mono (h : TorusBound X d p q A) (hAB : A ≤ B) : TorusBound X d p q B :=
@@ -206,15 +222,67 @@ theorem latticeBound_complex [p.HolderConjugate q] (hp : p ≤ 2) : LatticeBound
   exact UnitAddTorus.eLpNorm_sum_mFourier_smul_le c.support c
     (ENNReal.HolderConjugate.one_le p q) hp
 
-/-- Every complex normed space has the torus bound `1` at `(1, ∞)`: each Fourier coefficient is
-bounded by the `L¹` norm, `‖f̂ n‖ ≤ ‖f‖₁`. -/
-theorem torusBound_one_top : TorusBound X d 1 ∞ 1 := fun f _ ↦ by
-  simpa using UnitAddTorus.eLpNorm_mFourierCoeff_top_le f
+/-- Every complex normed space has the torus bound `1` at `(p, ∞)` for `1 ≤ p ≤ ∞`: each Fourier
+coefficient is bounded by the `L¹` norm, hence by the `Lᵖ` norm for the probability measure of the
+torus, `‖f̂ n‖ ≤ ‖f‖₁ ≤ ‖f‖ₚ`. -/
+theorem torusBound_top (hp : 1 ≤ p) : TorusBound X d p ∞ 1 := fun f _ ↦ by
+  simpa using (UnitAddTorus.eLpNorm_mFourierCoeff_top_le f).trans
+    (eLpNorm_le_eLpNorm_of_exponent_le hp)
 
 /-- Every complex normed space has the lattice bound `1` at `(1, ∞)`: a trigonometric polynomial
 is bounded by the `ℓ¹` norm of its coefficients, `‖∑ₙ eₙ • c n‖_∞ ≤ ‖c‖₁`. -/
 theorem latticeBound_one_top : LatticeBound X d 1 ∞ 1 := fun c ↦ by
   simpa [Finsupp.sum] using UnitAddTorus.eLpNorm_sum_mFourier_smul_top_le c.support c
+
+/-! ### Testing torus bounds on trigonometric polynomials -/
+
+/-- **Torus bounds are tested on trigonometric polynomials.** For `1 ≤ p < ∞`, `A` is a torus bound
+for a complex Banach space `X` at `(p, q)` exactly when `‖c‖_{ℓ^q(ℤᵈ; X)} ≤ A ‖∑ₙ eₙ • c n‖_p` for
+every finitely supported `c : ℤᵈ →₀ X`. Trigonometric polynomials are dense in `Lᵖ(𝕋ᵈ; X)`, and
+the bound passes to the limit by Fatou's lemma on `ℤᵈ`. -/
+theorem torusBound_iff_forall_finsupp [CompleteSpace X] [Fact (1 ≤ p)] (hp : p ≠ ∞) :
+    TorusBound X d p q A ↔ ∀ c : (d → ℤ) →₀ X, eLpNorm c q Measure.count ≤
+      A * eLpNorm (fun t : UnitAddTorus d ↦ c.sum fun n x ↦ mFourier n t • x) p volume := by
+  have hcoeff (c : (d → ℤ) →₀ X) :
+      mFourierCoeff (fun t ↦ c.sum fun n x ↦ mFourier n t • x) = c := by
+    ext m
+    simp [Finsupp.sum, eq_comm]
+  have hmem (c : (d → ℤ) →₀ X) :
+      MemLp (fun t : UnitAddTorus d ↦ c.sum fun n x ↦ mFourier n t • x) p :=
+    (by unfold Finsupp.sum; fun_prop : Continuous fun t : UnitAddTorus d ↦
+      c.sum fun n x ↦ mFourier n t • x).memLp_of_hasCompactSupport (.of_compactSpace _)
+  refine ⟨fun h c ↦ hcoeff c ▸ h.eLpNorm_mFourierCoeff_le (hmem c), fun h f hf ↦ ?_⟩
+  -- Approximate `f` in `Lᵖ` by trigonometric polynomials.
+  obtain ⟨c, hc⟩ : ∃ c : ℕ → (d → ℤ) →₀ X, Tendsto (fun k ↦
+      eLpNorm ((fun t ↦ (c k).sum fun n x ↦ mFourier n t • x) - f) p volume) atTop (𝓝 0) := by
+    rw [UnitAddTorus.volume_eq_pi_haarAddCircle] at hf ⊢
+    obtain ⟨g, hg, hlim⟩ := mem_closure_iff_seq_limit.1 <|
+      Submodule.dense_iff_topologicalClosure_eq_top.2
+        (Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_closure_eq_top hp
+          (span_mFourierLp_closure_eq_top hp)) (hf.toLp f)
+    choose c hc using fun k ↦
+      UnitAddTorus.exists_ae_eq_finsupp_sum_mFourier_smul_of_mem_span (hg k)
+    exact ⟨c, ((Lp.tendsto_Lp_iff_tendsto_eLpNorm g f hf).1 hlim).congr fun k ↦
+      eLpNorm_congr_ae ((hc k).sub .rfl)⟩
+  -- Their coefficients converge at every frequency, by the `ℓ^∞` bound.
+  have hlim (n : d → ℤ) : Tendsto (fun k ↦ c k n) atTop (𝓝 (mFourierCoeff f n)) := by
+    refine tendsto_iff_edist_tendsto_0.2 <| tendsto_of_tendsto_of_tendsto_of_le_of_le
+      tendsto_const_nhds hc (fun _ ↦ zero_le) fun k ↦ ?_
+    rw [← hcoeff (c k), eDist_eq_eNorm_sub, ← mFourierCoeff_sub ((hmem (c k)).integrable Fact.out)
+      (hf.integrable Fact.out)]
+    exact (UnitAddTorus.eNorm_mFourierCoeff_le_eLpNorm_one _ n).trans
+      (eLpNorm_le_eLpNorm_of_exponent_le Fact.out)
+  have hnorm := tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := (0 : UnitAddTorus d → X))
+    (by simpa only [eLpNorm_sub_comm] using hc)
+  simp only [sub_zero] at hnorm
+  calc eLpNorm (mFourierCoeff f) q Measure.count
+      ≤ atTop.liminf fun k ↦ eLpNorm (c k) q Measure.count :=
+        Lp.eLpNorm_lim_le_liminf_eLpNorm (fun _ ↦ .of_discrete) _ .of_discrete (ae_of_all _ hlim)
+    _ ≤ atTop.liminf fun k ↦
+          A * eLpNorm (fun t ↦ (c k).sum fun n x ↦ mFourier n t • x) p volume :=
+        liminf_le_liminf (.of_forall fun k ↦ h (c k))
+    _ = A * eLpNorm f p volume :=
+        (ENNReal.Tendsto.const_mul hnorm (.inr ENNReal.coe_ne_top)).liminf_eq
 
 /-! ### From Euclidean space to the lattice -/
 
@@ -585,6 +653,22 @@ theorem exists_fourierBound_iff_exists_latticeBound [Fact (1 ≤ p)] [Fact (1 �
     (∃ A, FourierBound X (EuclideanSpace ℝ d) p q A) ↔ ∃ A, LatticeBound X d p q A :=
   ⟨fun ⟨_, h⟩ ↦ ⟨_, h.latticeBound hp hp_top⟩, fun ⟨_, h⟩ ↦ ⟨_, h.fourierBound hp_top⟩⟩
 
+/-! ### The exponent two -/
+
+/-- At `p = q = 2` the torus bounds of a complex Banach space are its Fourier bounds on `ℝᵈ`, with
+the same constants. -/
+theorem torusBound_two_two_iff_fourierBound :
+    TorusBound X d 2 2 A ↔ FourierBound X (EuclideanSpace ℝ d) 2 2 A :=
+  ⟨fun h ↦ h.fourierBound ENNReal.ofNat_ne_top, fun h ↦ by
+    simpa using h.torusBound ENNReal.one_lt_two ENNReal.ofNat_ne_top⟩
+
+/-- At `p = q = 2` the lattice bounds of a complex Banach space are its Fourier bounds on `ℝᵈ`, with
+the same constants. -/
+theorem latticeBound_two_two_iff_fourierBound :
+    LatticeBound X d 2 2 A ↔ FourierBound X (EuclideanSpace ℝ d) 2 2 A :=
+  ⟨fun h ↦ h.fourierBound ENNReal.ofNat_ne_top, fun h ↦ by
+    simpa using h.latticeBound ENNReal.one_lt_two ENNReal.ofNat_ne_top⟩
+
 /-! ### Torus and lattice bounds of `ℓʳ` -/
 
 section LpSpace
@@ -600,7 +684,7 @@ theorem TorusBound.exists_torusBound_lp_iff [Nontrivial X] [Countable ι] [Infin
   rcases (ENNReal.HolderConjugate.one_le p q).eq_or_lt with rfl | hp1
   · -- At `p = 1` the exponent `q` is `∞`, where every space has the torus bound `1`.
     obtain rfl : q = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
-    exact iff_of_true ⟨1, torusBound_one_top⟩ ⟨Fact.out, le_top⟩
+    exact iff_of_true ⟨1, torusBound_top le_rfl⟩ ⟨Fact.out, le_top⟩
   · have : Fact (1 ≤ p) := ⟨hp1.le⟩
     have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
     rw [← exists_fourierBound_iff_exists_torusBound hp1 hp]

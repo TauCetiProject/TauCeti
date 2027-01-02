@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import Mathlib.Topology.Algebra.Valued.WithVal
 public import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.Topology.Algebra.Valued.Nonarchimedean
 
 /-!
 # Completion at a place
@@ -124,14 +125,23 @@ theorem completionEmbedding_mem_filtration_iff {a : ℤ} {x : F} :
     P.completionEmbedding x ∈ P.completionPlace.filtration a ↔ x ∈ P.filtration a := by
   simp only [mem_filtration_iff, completionPlace_valuation, valuation_completionEmbedding]
 
-/-- The valuation ring of the completed field is complete for the induced uniform structure. -/
-instance completeSpace_completionIntegers : CompleteSpace P.completionPlace.integers := by
-  have h : (P.completionPlace.integers : Set P.Completion) =
+/-- The valuation ring of the completed field is the valuation subring of its valuation. -/
+theorem coe_completionPlace_integers :
+    (P.completionPlace.integers : Set P.Completion) =
       ((Valued.v (R := P.Completion)).valuationSubring : Set P.Completion) := by
-    ext x
-    simp only [SetLike.mem_coe, mem_integers_iff, completionPlace_valuation,
-      Valuation.mem_valuationSubring_iff]
-  exact (h.symm ▸ Valued.isClosed_valuationSubring P.Completion).completeSpace_coe
+  ext x
+  simp only [SetLike.mem_coe, mem_integers_iff, completionPlace_valuation,
+    Valuation.mem_valuationSubring_iff]
+
+/-- The valuation ring of the completed field is complete for the induced uniform structure. -/
+instance completeSpace_completionIntegers : CompleteSpace P.completionPlace.integers :=
+  ((coe_completionPlace_integers P).symm ▸
+    Valued.isClosed_valuationSubring P.Completion).completeSpace_coe
+
+/-- The valuation ring of the completed field is open. -/
+theorem isOpen_completionPlace_integers :
+    IsOpen (P.completionPlace.integers : Set P.Completion) :=
+  (coe_completionPlace_integers P).symm ▸ Valued.isOpen_valuationSubring P.Completion
 
 /-- Each step of the order filtration of the completed field is closed. -/
 theorem isClosed_completionPlace_filtration (a : ℤ) :
@@ -142,6 +152,13 @@ theorem isClosed_completionPlace_filtration (a : ℤ) :
   ext x
   simp only [SetLike.mem_coe, mem_filtration_iff, completionPlace_valuation, Set.mem_ofPred_eq,
     Valuation.restrict_le_iff, valuation_completionEmbedding, P.valuation_eq_exp_neg_ord hs0, hs]
+
+/-- Each step of the order filtration of the completed field is open. -/
+theorem isOpen_completionPlace_filtration (a : ℤ) :
+    IsOpen (P.completionPlace.filtration a : Set P.Completion) := by
+  obtain ⟨s, -, hs⟩ := P.completionPlace.exists_ne_zero_coe_filtration_eq_preimage a
+  rw [hs]
+  exact P.isOpen_completionPlace_integers.preimage (continuous_const_mul s)
 
 /-- Completeness of the completed field, read through the order filtration: if the terms of a
 sequence agree to increasing order, `g n ≡ g m` to order `m` whenever `m ≤ n`, then some completed
@@ -204,10 +221,7 @@ of the filtration around `x`. -/
 theorem exists_forall_sub_mem_completionPlace_filtration_mem {x : P.Completion}
     {U : Set P.Completion} (hU : U ∈ 𝓝 x) :
     ∃ b : ℤ, ∀ y, y - x ∈ P.completionPlace.filtration b → y ∈ U := by
-  obtain ⟨γ, hγ⟩ := Valued.mem_nhds.1 hU
-  obtain ⟨c, hc0, hc⟩ : ∃ c : ℤᵐ⁰, c ≠ 0 ∧ ∀ y, Valued.v (y - x) < c → y ∈ U :=
-    ⟨MonoidWithZeroHom.ValueGroup₀.embedding γ.val, by simp,
-      fun y hy ↦ hγ ((Valuation.restrict_lt_iff_lt_embedding _).2 hy)⟩
+  obtain ⟨c, hc0, hc⟩ := Valued.exists_forall_valued_sub_lt_mem hU
   refine ⟨1 - WithZero.log c, fun y hy ↦ hc y ?_⟩
   rw [mem_filtration_iff, completionPlace_valuation] at hy
   refine hy.trans_lt ?_
@@ -389,6 +403,11 @@ theorem algebraMap_completion (x : F) :
     algebraMap F P.Completion x = P.completionEmbedding x := by
   rw [UniformSpace.Completion.algebraMap_def, WithVal.algebraMap_right_apply,
     Algebra.algebraMap_self_apply, P.completionEmbedding_apply]
+
+/-- The function field is dense in its completion at `P`, for the algebra structure
+`TauCeti.Place.completionAlgebra`. -/
+theorem denseRange_algebraMap_completion : DenseRange (algebraMap F P.Completion) := by
+  simpa only [funext P.algebraMap_completion] using P.denseRange_completionEmbedding
 
 /-- The scoped `𝒪_P`-algebra structure on `F̂_P` acts via `TauCeti.Place.completionEmbedding`. -/
 @[simp]

@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Rat
+public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.Derivation.MapCoeffs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Expand
-import Mathlib.Algebra.CharP.Invertible
+public import TauCeti.Algebra.Module.Submodule.Saturation
 import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Tactic.FieldSimp
+import TauCeti.RingTheory.Derivation.Adjoin
 
 /-!
 # Derivative identities for power series
@@ -48,8 +52,15 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.iterate_derivative_subst`,
   `PowerSeries.constantCoeff_iterate_of_derivative_subst`: iteration and coefficient extraction
   for an operator intertwined with the derivative by substitution.
-* `PowerSeries.derivative_map`: the derivative commutes with change of coefficients.
+* `PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq`: over a `ℚ`-algebra, the coefficients
+  of a family of power series on which an operator acts as the derivative.
+* `PowerSeries.derivative_map`: the derivative commutes with change of coefficients;
+  `PowerSeries.derivative_restrictScalars_mapAlgHom` is the form for the derivative as a
+  `k`-derivation and a `k`-algebra homomorphism, and `PowerSeries.iterate_derivative_map` the one
+  for iterated derivatives.
 * `PowerSeries.derivative_rescale`: the chain rule `(f(a X))' = a f'(a X)` for rescaling.
+* `PowerSeries.derivative_mk_inv_factorial_smul`: the derivative of an exponential generating
+  series `∑ₙ (cₙ / n!) Xⁿ` shifts the sequence `c`.
 * `PowerSeries.rescale_X_mul_derivative`, `PowerSeries.evalNegHom_X_mul_derivative`: rescaling
   and negating the variable commute with the Euler operator `X * d⁄dX`.
 * `PowerSeries.X_mul_derivative_mul`: the product rule for the Euler operator `X * d⁄dX`.
@@ -57,8 +68,15 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   derivative of `∏_{x ∈ s} Q(x t)` is `∑ₘ gₘ pₘ(s) tᵐ`, with `pₘ(s)` the power sums of `s`.
 * `PowerSeries.X_mul_derivative_expand`: the Euler operator `X * d⁄dX` commutes with `X ↦ Xᵖ` up to
   the factor `p`.
+* `PowerSeries.derivative_eq_zero_iff`, `PowerSeries.derivative_eq_zero_iff_eq_C`: a series has
+  derivative zero exactly when `n` times its `n`-th coefficient vanishes for every `n`, and, with
+  unique division by positive integers, exactly when it is constant.
 * `PowerSeries.derivative_pow_char`: in characteristic `p` the derivative of a `p`-th power
   vanishes.
+* `PowerSeries.constantCoeff_eq_zero_of_pow_eq_X_pow_mul`: an `n`-th root of `X ^ n F` has no
+  constant term if neither `n` nor the constant coefficient of `F` is a zero divisor.
+* `PowerSeries.exists_C_add_X_pow_sub_one_eq_X_mul`: if `ζ ^ a = 1` and `a` is a unit, then
+  `(ζ + X) ^ a - 1` is `X` times a unit.
 * `PowerSeries.iterate_derivative_coe`: iterated derivatives of a polynomial are computed as
   polynomials.
 * `PowerSeries.coeff_iterate_derivative_eq_descFactorial`: the `M`-th coefficient of `f⁽ⁱ⁾` is
@@ -75,12 +93,22 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   differentiates the coefficients of `P`.
 * `PowerSeries.polynomial_map_algebraMap_smul`: the actions of `R[X]` and `S[X]` on `A⟦X⟧` agree
   along a scalar tower `R → S → A`.
+* `PowerSeries.algebraMap_polynomial_mem_nonZeroDivisors`: over a field, the image of a nonzero
+  polynomial in `A⟦X⟧` is not a zero divisor.
+* `PowerSeries.map_polynomial_smul`: a change of coefficients of `A⟦X⟧` that is compatible with the
+  maps from `R` commutes with the action of `R[X]`.
+* `PowerSeries.coeff_addMonoidAlgebraMap_smul`: applying an `R`-linear functional on `A` to the
+  coefficients of a polynomial over `A` commutes with the action on series over `R`.
 * `PowerSeries.polynomial_C_smul`, `PowerSeries.polynomial_X_smul`,
   `PowerSeries.polynomial_X_pow_smul`, `PowerSeries.polynomial_monomial_smul`: under the action
   of `R[X]` on `A⟦X⟧`, constants act as scalars, `Xʲ` as multiplication by `Xʲ`, and `a Xʲ` as
   `a` times multiplication by `Xʲ`.
 * `PowerSeries.smul_derivative_mem`: a submodule over `R[X]` stable under `p • d⁄dX` contains
   `(p * r ^ 2) • x'` whenever it contains `r • x`.
+* `PowerSeries.iterate_derivative_mem_saturation`: if differentiation maps an `R[X]`-submodule `N`
+  into its saturation, then it maps the saturation of `N` into itself.
+* `PowerSeries.derivative_mem_saturation_span_adjoin`: a criterion on generators for
+  differentiation to map a submodule over a subalgebra `R[X][s]` of `A⟦X⟧` into its saturation.
 * `PowerSeries.coeff_eq_zero_of_derivative_eq_zero`: in prime characteristic `p`, a series
   with zero derivative is supported on degrees divisible by `p`.
 * `PowerSeries.nsmul_coeff_mul_succ_pow_succ_eq_coeff_X_mul_pow_mul_derivative`,
@@ -133,6 +161,20 @@ theorem derivative_map (φ : R⟦X⟧) (f : R →+* S) : d⁄dX (map f φ) = map
   ext n
   simp [coeff_derivative]
 
+/-- Iterated derivatives of power series commute with change of coefficients. -/
+@[simp]
+theorem iterate_derivative_map (φ : R⟦X⟧) (f : R →+* S) (m : ℕ) :
+    (d⁄dX)^[m] (map f φ) = map f ((d⁄dX)^[m] φ) :=
+  (Function.Semiconj.iterate_right (f := map f) (ga := d⁄dX) (gb := d⁄dX)
+    (fun g ↦ (derivative_map g f).symm) m φ).symm
+
+/-- The derivative, as a `k`-derivation of power series over a `k`-algebra, commutes with change of
+coefficients along a `k`-algebra homomorphism. -/
+theorem derivative_restrictScalars_mapAlgHom {k : Type*} [CommSemiring k] [Algebra k R]
+    [Algebra k S] (φ : R →ₐ[k] S) (f : R⟦X⟧) :
+    d⁄dX.restrictScalars k (mapAlgHom φ f) = mapAlgHom φ (d⁄dX.restrictScalars k f) := by
+  simp only [Derivation.restrictScalars_apply, mapAlgHom_apply, derivative_map]
+
 /-- **The chain rule for rescaling**: the derivative of `f(a X)` is `a f'(a X)`. -/
 theorem derivative_rescale (φ : R⟦X⟧) (a : R) : d⁄dX (rescale a φ) = C a * rescale a (d⁄dX φ) := by
   ext n
@@ -168,6 +210,32 @@ theorem coeff_X_mul_derivative (f : R⟦X⟧) (n : ℕ) :
     coeff n (X * d⁄dX f) = n * coeff n f := by
   have h := coeff_X_pow_mul_iterate_derivative f 1 n
   rwa [pow_one, Function.iterate_one, Nat.descFactorial_one] at h
+
+/-- A power series has derivative zero exactly when `n • coeff n f = 0` for every `n`. -/
+theorem derivative_eq_zero_iff {f : R⟦X⟧} : d⁄dX f = 0 ↔ ∀ n, n • coeff n f = 0 := by
+  refine ⟨fun h n ↦ ?_, fun h ↦ ?_⟩
+  · rw [nsmul_eq_mul, ← coeff_X_mul_derivative, h, mul_zero, map_zero]
+  · ext n
+    simpa [coeff_derivative, mul_comm] using h (n + 1)
+
+/-- **The kernel of the derivative.** Over a commutative semiring with unique division by positive
+integers, for instance a `ℚ`-algebra, the power series with derivative zero are exactly the
+constants. In characteristic `p`, the nonconstant series `X ^ p` has derivative zero. -/
+theorem derivative_eq_zero_iff_eq_C [HasUniqueDiv R] {f : R⟦X⟧} :
+    d⁄dX f = 0 ↔ f = C (constantCoeff f) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, derivative_C]⟩
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · simpa only [coeff_C, hn, ite_false] using
+      (nsmul_eq_zero_iff_right hn).mp (derivative_eq_zero_iff.mp h n)
+
+/-- In prime characteristic, a series with zero derivative has no coefficients outside the
+multiples of the characteristic. -/
+theorem coeff_eq_zero_of_derivative_eq_zero {p : ℕ} [Fact p.Prime] [CharP R p] {f : R⟦X⟧}
+    (hf : d⁄dX f = 0) {n : ℕ} (hn : ¬ p ∣ n) : coeff n f = 0 :=
+  (nsmul_eq_zero_iff_of_coprime ((Nat.Prime.coprime_iff_not_dvd Fact.out).mpr hn)).mp
+    ⟨by rw [nsmul_eq_mul, CharP.cast_eq_zero, zero_mul], derivative_eq_zero_iff.mp hf n⟩
 
 /-- In characteristic `p`, the derivative of a `p`-th power vanishes. In particular the Euler
 operator `X * d⁄dX` kills every `p`-th power, although `f ^ p` itself may be nonzero. -/
@@ -287,6 +355,19 @@ theorem X_mul_derivative_mk_eq_mul_C_mul_X_iff {γ : ℕ → R} {u : R} :
     · simp
     · rw [hc, ← h, coeff_X_mul_derivative, coeff_mk, nsmul_eq_mul]
 
+open scoped Nat in
+/-- The derivative of an exponential generating series `∑ₙ (cₙ / n!) Xⁿ` shifts its sequence:
+it is `∑ₙ (cₙ₊₁ / n!) Xⁿ`. -/
+@[simp]
+theorem derivative_mk_inv_factorial_smul [Module ℚ R] (c : ℕ → R) :
+    d⁄dX (mk fun n ↦ (n ! : ℚ)⁻¹ • c n) = mk fun n ↦ (n ! : ℚ)⁻¹ • c (n + 1) := by
+  ext n
+  rw [coeff_derivative, coeff_mk, coeff_mk, mul_comm, ← Nat.cast_succ, ← nsmul_eq_mul,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, Nat.factorial_succ]
+  congr 1
+  push_cast
+  field_simp
+
 end CommSemiring
 
 section CommRing
@@ -329,6 +410,17 @@ theorem constantCoeff_iterate_of_derivative_subst {a : R⟦X⟧} {D : R⟦X⟧ �
     rw [constantCoeff_eq, constantCoeff_subst_of_constantCoeff_zero ha,
       Algebra.algebraMap_self, RingHom.id_apply]
   rw [← hconst, ← iterate_derivative_subst hD, constantCoeff_iterate_derivative]
+
+/-- **Taylor's formula for a family of power series** `G c` over a `ℚ`-algebra on which an operator
+`T` acts as the derivative, `(G c)' = G (T c)`: the `n`-th coefficient of `G c` is the constant
+coefficient of `G (Tⁿ c)` divided by `n !`. -/
+theorem coeff_eq_smul_constantCoeff_of_derivative_eq [Algebra ℚ R] {C : Type*} {T : C → C}
+    {G : C → R⟦X⟧} (hG : ∀ c, d⁄dX (G c) = G (T c)) (c : C) (n : ℕ) :
+    coeff n (G c) = (n.factorial : ℚ)⁻¹ • constantCoeff (G (T^[n] c)) := by
+  have h : Function.Semiconj G T derivative := fun c ↦ (hG c).symm
+  rw [(h.iterate_right n).eq, constantCoeff_iterate_derivative, ← nsmul_eq_mul,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, inv_mul_cancel₀ (mod_cast n.factorial_ne_zero),
+    one_smul]
 
 /-- If `a' = w(a)`, substitution by `a` intertwines the weighted derivative `w d/dX` with the
 ordinary derivative. -/
@@ -519,6 +611,38 @@ theorem eq_of_mul_derivative_eq_mul [HasUniqueDiv R] {u P Q w : R⟦X⟧}
       exact (mul_left_mem_nonZeroDivisors_eq_zero_iff hu).mp
         (nsmul_right_injective m.succ_ne_zero (hm.trans (smul_zero _).symm))
 
+/-- **An `n`-th root of `X ^ n F` has no constant term** if neither `n` nor the constant
+coefficient of `F` is a zero divisor. The coefficient ring need not be reduced: the derivative of
+`y ^ n = X ^ n F` gives `X (n F y') = (n F + X F') y`. -/
+theorem constantCoeff_eq_zero_of_pow_eq_X_pow_mul {n : ℕ} (hn : (n : R) ∈ nonZeroDivisors R)
+    {y F : R⟦X⟧} (hF : constantCoeff F ∈ nonZeroDivisors R) (h : y ^ n = X ^ n * F) :
+    constantCoeff y = 0 := by
+  obtain _ | m := n
+  · exact mem_nonZeroDivisors_iff_right.mp hn _ (by simp)
+  have h' := congrArg (d⁄dX ·) h
+  simp only [Derivation.leibniz, Derivation.leibniz_pow, derivative_X, smul_eq_mul,
+    nsmul_eq_mul, Nat.add_sub_cancel, mul_one] at h'
+  have hy : X * (((m + 1 : ℕ) : R⟦X⟧) * F * d⁄dX y) =
+      (((m + 1 : ℕ) : R⟦X⟧) * F + X * d⁄dX F) * y :=
+    X_pow_mul_cancel (k := m) (by
+      linear_combination y * h' - ((m + 1 : ℕ) : R⟦X⟧) * d⁄dX y * h)
+  refine mem_nonZeroDivisors_iff_right.mp (mul_mem hn hF) _ ?_
+  simpa [mul_comm] using (congrArg constantCoeff hy).symm
+
+/-- If `ζ ^ a = 1` and `a` is a unit, then `(ζ + X) ^ a - 1` is `X` times a unit power series with
+constant coefficient `a ζ ^ (a - 1)`. -/
+theorem exists_C_add_X_pow_sub_one_eq_X_mul {ζ : R} {a : ℕ}
+    (ha : IsUnit (a : R)) (hζ : ζ ^ a = 1) : ∃ v : R⟦X⟧,
+      IsUnit v ∧ constantCoeff v = a * ζ ^ (a - 1) ∧ (C ζ + X) ^ a - 1 = X * v := by
+  obtain ⟨v, hv⟩ : X ∣ (C ζ + X) ^ a - 1 := X_dvd_iff.2 (by simp [hζ])
+  have hvc : constantCoeff v = a * ζ ^ (a - 1) := by
+    -- Both sides are the constant coefficient of the derivative of `(ζ + X) ^ a - 1`.
+    simpa [eq_comm] using congrArg (fun f ↦ constantCoeff (d⁄dX f)) hv
+  refine ⟨v, isUnit_iff_constantCoeff.2 ?_, hvc, hv⟩
+  rcases eq_or_ne a 0 with rfl | ha0
+  · simpa [hvc] using ha
+  · exact hvc ▸ ha.mul ((IsUnit.of_pow_eq_one hζ ha0).pow _)
+
 end CommRing
 
 /-- The `n`-th coefficient of `f - c • (X * d⁄dX f)` is `(1 - c * n) • coeff n f`. -/
@@ -601,6 +725,29 @@ theorem polynomial_map_algebraMap_smul {S : Type*} [CommSemiring S] [Algebra R S
     ← Polynomial.polynomial_map_coe, ← Polynomial.polynomial_map_coe, Polynomial.map_map,
     ← IsScalarTower.algebraMap_eq]
 
+/-- A change of coefficients `σ : A → B` that is compatible with the maps from `R` commutes with the
+action of `R[X]` on power series. -/
+theorem map_polynomial_smul {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R B] (σ : A →+* B)
+    (hσ : ∀ r, σ (algebraMap R A r) = algebraMap R B r) (P : Polynomial R) (f : A⟦X⟧) :
+    map σ (P • f) = P • map σ f := by
+  rw [Algebra.smul_def, Algebra.smul_def, _root_.map_mul, algebraMap_apply', algebraMap_apply']
+  congr 1
+  ext n
+  simp [hσ]
+
+/-- Applying an `R`-linear functional on `A` to the coefficients of a polynomial over `A` commutes
+with the action on power series over `R`. -/
+theorem coeff_addMonoidAlgebraMap_smul {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] (l : A →ₗ[R] R) (P : Polynomial A) (f : R⟦X⟧) (n : ℕ) :
+    coeff n ((AddMonoidAlgebra.map (l : A →+ R) P : Polynomial R) • f) =
+      l (coeff n (P • map (algebraMap R A) f)) := by
+  simp only [Algebra.smul_def, algebraMap_apply', coeff_mul, map_sum]
+  refine Finset.sum_congr rfl fun ij _ ↦ ?_
+  simp only [coeff_map, Polynomial.coeff_coe, AddMonoidAlgebra.coeff_map, Finsupp.mapRange_apply,
+    AddMonoidHom.coe_ofClass, Algebra.algebraMap_self_apply]
+  rw [mul_comm (P.coeff _), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm (coeff _ f)]
+
 /-- Nonzero polynomials over the base field act injectively on power series over any
 commutative algebra. -/
 instance {k K : Type*} [Field k] [CommRing K] [Algebra k K] :
@@ -613,6 +760,51 @@ instance {k K : Type*} [Field k] [CommRing K] [Algebra k K] :
     rw [← X_pow_order_mul_divXPowOrder (f := (p : k⟦X⟧))] at hfg
     simp only [map_mul, map_pow, map_X, mul_assoc] at hfg
     exact hu.mul_right_injective (X_pow_mul_injective hfg)
+
+/-- The image of a nonzero polynomial over a field `k` is not a zero divisor among the power series
+over any commutative `k`-algebra. -/
+theorem algebraMap_polynomial_mem_nonZeroDivisors {k K : Type*} [Field k] [CommRing K] [Algebra k K]
+    {p : Polynomial k} (hp : p ≠ 0) :
+    algebraMap (Polynomial k) K⟦X⟧ p ∈ nonZeroDivisors K⟦X⟧ :=
+  mem_nonZeroDivisors_iff_right.2 fun x hx ↦ by
+    rwa [mul_comm x, ← Algebra.smul_def, smul_eq_zero_iff_right hp] at hx
+
+/-- Let `B = R[X][s]` be the subalgebra of `A⟦X⟧` generated by a set `s`, let `N` be the `B`-span of
+a set `t`, and let `M` be a submonoid of `R[X]`. If some `c ∈ M` satisfies `c • g' ∈ B` for all
+`g ∈ s`, and the derivative of every element of `t` has a multiple by an element of `M` in `N`, then
+so does the derivative of every element of `N`. -/
+theorem derivative_mem_saturation_span_adjoin {M : Submonoid (Polynomial R)} {s t : Set A⟦X⟧}
+    {c : Polynomial R} (hc : c ∈ M)
+    (hs : ∀ g ∈ s, c • d⁄dX g ∈ Algebra.adjoin (Polynomial R) s)
+    (ht : ∀ v ∈ t, d⁄dX v ∈ Submodule.saturation M
+      ((Submodule.span (Algebra.adjoin (Polynomial R) s) t).restrictScalars (Polynomial R)))
+    {y : A⟦X⟧} (hy : y ∈ Submodule.span (Algebra.adjoin (Polynomial R) s) t) :
+    d⁄dX y ∈ Submodule.saturation M
+      ((Submodule.span (Algebra.adjoin (Polynomial R) s) t).restrictScalars (Polynomial R)) := by
+  set B := Algebra.adjoin (Polynomial R) s
+  set N := Submodule.span B t
+  -- `B` is stable under `c • d⁄dX`, which can be checked on generators over `R`.
+  have hB : Set.MapsTo (c • (d⁄dX : Derivation A A⟦X⟧ A⟦X⟧).restrictScalars R) B B := by
+    have hBR := Algebra.adjoin_eq_adjoin_union R Set.univ s
+      (Algebra.adjoin_univ R (Polynomial R))
+    rw [← Subalgebra.coe_restrictScalars R, hBR, Derivation.mapsTo_adjoin_iff, ← hBR]
+    rintro _ (⟨q, -, rfl⟩ | hg)
+    · simp only [smul_apply, Derivation.restrictScalars_apply, SetLike.mem_coe,
+        Subalgebra.mem_restrictScalars, derivative_algebraMap_polynomial]
+      exact B.smul_mem (B.algebraMap_mem _) c
+    · simp only [smul_apply, Derivation.restrictScalars_apply, SetLike.mem_coe,
+        Subalgebra.mem_restrictScalars]
+      exact hs _ hg
+  induction hy using Submodule.span_induction with
+  | mem y hy => exact ht y hy
+  | zero => rw [map_zero]; exact Submodule.zero_mem _
+  | add y z _ _ hy hz => rw [map_add]; exact Submodule.add_mem _ hy hz
+  | smul a y hy hy' =>
+    rw [Subalgebra.smul_def, smul_eq_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, mul_comm y]
+    refine Submodule.add_mem _ (Submodule.smul_mem_saturation_restrictScalars a hy')
+      (Submodule.mem_saturation_iff.mpr ⟨c, hc, ?_⟩)
+    rw [← smul_mul_assoc]
+    exact N.smul_mem ⟨_, hB a.property⟩ hy
 
 end Algebra
 
@@ -632,6 +824,24 @@ theorem smul_derivative_mem {S : Submodule (Polynomial R) A⟦X⟧} {p : Polynom
     module
   rw [key]
   exact S.sub_mem (S.smul_mem _ (hS _ hx)) (S.smul_mem _ hx)
+
+/-- Let `N` be a submodule of `A⟦X⟧` over `R[X]` and `M` a submonoid of `R[X]`. If the derivative
+of every element of `N` has a multiple by an element of `M` in `N`, then so do all derivatives of
+every series that itself has such a multiple. -/
+theorem iterate_derivative_mem_saturation {M : Submonoid (Polynomial R)}
+    {N : Submodule (Polynomial R) A⟦X⟧} (hN : ∀ y ∈ N, d⁄dX y ∈ Submodule.saturation M N)
+    {y : A⟦X⟧} (hy : y ∈ Submodule.saturation M N) (m : ℕ) :
+    (d⁄dX)^[m] y ∈ Submodule.saturation M N := by
+  induction m with
+  | zero => exact hy
+  | succ m ih =>
+    rw [Function.iterate_succ_apply']
+    obtain ⟨r, hr, hry⟩ := Submodule.mem_saturation_iff.mp ih
+    refine Submodule.mem_saturation_of_smul_mem dvd_rfl hr ?_
+    -- `r y' = (r y)' - r' y`, and both terms lie in the saturation.
+    rw [← add_sub_cancel_left (Polynomial.derivative r • (d⁄dX)^[m] y) (r • d⁄dX _),
+      ← derivative_polynomial_smul]
+    exact Submodule.sub_mem _ (hN _ hry) (Submodule.smul_mem _ _ ih)
 
 /-- **Logarithmic derivative of `∏ Q(x t)`**: if `Q G = X Q'`, then for a multiset `s` of roots,
 `t F' = F · ∑ₘ gₘ pₘ(s) tᵐ` for `F = ∏_{x ∈ s} Q(x t)`, where `pₘ(s)` is the `m`-th power sum. -/
@@ -673,17 +883,5 @@ theorem derivative_aeval_polynomial {R : Type*} [CommRing R] (g : R⟦X⟧)
   rw [PolynomialModule.aeval_equivPolynomial, ← smul_eq_mul]
   exact Polynomial.derivative'.apply_aeval_eq' (derivative (R := R)) (Algebra.linearMap _ _)
     (fun p ↦ (derivative_algebraMap_polynomial (A := R) p).symm) g P
-
-/-- In prime characteristic, a series with zero derivative has no coefficients outside the
-multiples of the characteristic. -/
-theorem coeff_eq_zero_of_derivative_eq_zero {R : Type*} [CommRing R] {p : ℕ}
-    [Fact p.Prime] [CharP R p] {f : PowerSeries R}
-    (hf : derivative f = 0) {n : ℕ} (hn : ¬ p ∣ n) : coeff n f = 0 := by
-  have hn0 : n ≠ 0 := fun h ↦ hn (h ▸ dvd_zero p)
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn0
-  have h := congrArg (coeff m) hf
-  simp only [coeff_derivative, map_zero] at h
-  exact (CharP.isUnit_natCast_iff (R := R) (Fact.out : p.Prime)).mpr hn |>.mul_right_eq_zero.mp
-    (by simpa [Nat.cast_add, Nat.cast_one, mul_comm] using h)
 
 end PowerSeries

@@ -13,9 +13,9 @@ import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Tensor.AffineSections
 
 /-!
-# Morphisms out of tensor products of exterior powers of finite locally free sheaves
+# Morphisms out of tensor products of exterior powers of finitely presented sheaves
 
-A morphism of `𝒪_X`-modules out of `⋀ᵃ A ⊗ ⋀ᵇ B`, for finite locally free `A` and `B`, is
+A morphism of `𝒪_X`-modules out of `⋀ᵃ A ⊗ ⋀ᵇ B`, for finitely presented `A` and `B`, is
 determined by its values on the sections `(v₁ ∧ ⋯ ∧ vₐ) ⊗ (w₁ ∧ ⋯ ∧ w_b)` over the affine opens of
 `X`, and likewise for three tensor factors. Over an affine open `U`, the sections of `⋀ᵃ A ⊗ ⋀ᵇ B`
 are the image of `⋀ᵃ Γ(A, U) ⊗ ⋀ᵇ Γ(B, U)`, because the sections functor is compatible with
@@ -51,8 +51,8 @@ local notation "D[" d "," A "]" =>
 
 /-- Over an affine open `U`, the sections of `⋀ᵃ A ⊗ ⋀ᵇ B` are the image of
 `⋀ᵃ Γ(A, U) ⊗ ⋀ᵇ Γ(B, U)`. -/
-private lemma epi_exteriorPowerSections_tensorHom_μ {A B : X.Modules} [A.IsLocallyFree]
-    [A.IsFinitePresentation] [B.IsLocallyFree] [B.IsFinitePresentation] {U : X.Opens}
+private lemma epi_exteriorPowerSections_tensorHom_μ {A B : X.Modules}
+    [A.IsFinitePresentation] [B.IsFinitePresentation] {U : X.Opens}
     (hU : IsAffineOpen U) (a b : ℕ) :
     Epi ((A.exteriorPowerSections U a ⊗ₘ B.exteriorPowerSections U b) ≫
       Functor.LaxMonoidal.μ (sectionsFunctor U) D[a,A] D[b,B]) :=
@@ -60,10 +60,10 @@ private lemma epi_exteriorPowerSections_tensorHom_μ {A B : X.Modules} [A.IsLoca
     (TensorProduct.map_surjective (A.bijective_exteriorPowerSections hU a).2
       (B.bijective_exteriorPowerSections hU b).2))
 
-/-- A morphism out of `⋀ᵃ A ⊗ ⋀ᵇ B`, for finite locally free `A` and `B`, is determined by its
+/-- A morphism out of `⋀ᵃ A ⊗ ⋀ᵇ B`, for finitely presented `A` and `B`, is determined by its
 values on the sections `(v₁ ∧ ⋯ ∧ vₐ) ⊗ (w₁ ∧ ⋯ ∧ w_b)` over the affine opens. -/
-theorem exteriorPower_tensor_hom_ext {A B : X.Modules} [A.IsLocallyFree]
-    [A.IsFinitePresentation] [B.IsLocallyFree] [B.IsFinitePresentation] {a b : ℕ}
+theorem exteriorPower_tensor_hom_ext {A B : X.Modules}
+    [A.IsFinitePresentation] [B.IsFinitePresentation] {a b : ℕ}
     {T : X.Modules} {φ ψ : D[a,A] ⊗ D[b,B] ⟶ T}
     (h : ∀ U : X.Opens, IsAffineOpen U → ∀ (v : Fin a → Γ(A, U)) (w : Fin b → Γ(B, U)),
       φ.app U (tmulRight D[a,A] (L := D[b,B])
@@ -82,12 +82,12 @@ theorem exteriorPower_tensor_hom_ext {A B : X.Modules} [A.IsLocallyFree]
     exact (congrArg (Hom.app φ U) (tmulRight_apply _ _ _)).symm.trans
       ((h U hU v w).trans (congrArg (Hom.app ψ U) (tmulRight_apply _ _ _)))
 
-/-- A morphism out of `(⋀ᵃ A ⊗ ⋀ᵖ P) ⊗ ⋀^q Q`, for finite locally free `A`, `P` and `Q`, is
+/-- A morphism out of `(⋀ᵃ A ⊗ ⋀ᵖ P) ⊗ ⋀^q Q`, for finitely presented `A`, `P` and `Q`, is
 determined by its values on the sections `((v₁ ∧ ⋯ ∧ vₐ) ⊗ (w₁ ∧ ⋯ ∧ wₚ)) ⊗ (w'₁ ∧ ⋯ ∧ w'_q)`
 over the affine opens. -/
-theorem exteriorPower_tensor_tensor_hom_ext {A P Q : X.Modules} [A.IsLocallyFree]
-    [A.IsFinitePresentation] [P.IsLocallyFree] [P.IsFinitePresentation] [Q.IsLocallyFree]
-    [Q.IsFinitePresentation] {a p q : ℕ} {T : X.Modules}
+theorem exteriorPower_tensor_tensor_hom_ext {A P Q : X.Modules}
+    [A.IsFinitePresentation] [P.IsFinitePresentation] [Q.IsFinitePresentation] {a p q : ℕ}
+    {T : X.Modules}
     {φ ψ : (D[a,A] ⊗ D[p,P]) ⊗ D[q,Q] ⟶ T}
     (h : ∀ U : X.Opens, IsAffineOpen U → ∀ (v : Fin a → Γ(A, U)) (w : Fin p → Γ(P, U))
       (w' : Fin q → Γ(Q, U)),

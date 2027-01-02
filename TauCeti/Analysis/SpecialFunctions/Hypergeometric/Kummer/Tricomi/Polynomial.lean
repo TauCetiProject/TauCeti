@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
+public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -42,17 +43,24 @@ branch for `z ≠ 0`.
 ## Main results
 
 * `Complex.kummerULog_neg_natCast_left`, `Complex.kummerU_neg_nat` — DLMF 13.2.7.
+* `Complex.kummerULog_neg_natCast_left_congr` — `kummerULog (-m) b w` depends only on `e^w`.
 * `Complex.kummerULog_neg_one_left`, `Complex.kummerU_neg_one_left` — `U(-1, b, z) = z - b`.
 * `Complex.kummerULog_add_natCast_add_one`, `Complex.kummerU_add_natCast_add_one` — DLMF 13.2.8.
+* `Complex.kummerULog_eq_exp_mul_sum`, `Complex.kummerU_eq_cpow_mul_sum` — DLMF 13.6.21: when `a` or
+  `a - b + 1` is a nonpositive integer, `U(a, b, z) = z^{-a} ₂F₀(a, a - b + 1; ; -1/z)` with a
+  terminating series.
+* `Complex.kummerULog_neg_natCast_add_one_eq_laguerre`,
+  `Complex.kummerU_neg_natCast_add_one_eq_laguerre` — DLMF 13.6.19: the Laguerre polynomials,
+  `U(-n, α + 1, z) = (-1)ⁿ n! Lₙ^{(α)}(z)`.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, 13.2.7 and 13.2.8,
-  <https://dlmf.nist.gov/13.2>.
+* NIST Digital Library of Mathematical Functions, 13.2.7, 13.2.8, 13.6.19 and
+  13.6.21, <https://dlmf.nist.gov/13.2>, <https://dlmf.nist.gov/13.6>.
 * N. N. Lebedev, *Special Functions and Their Applications*, Dover, 1972, (9.10.7), p. 264.
 
-The proofs follow `neg_nat_sum_eq`, `kummerU_neg_nat_sum`, `kummerU_neg_nat` and
-`kummerU_shift_nat_sum` in
+The proofs of 13.2.7 and 13.2.8 follow `neg_nat_sum_eq`, `kummerU_neg_nat_sum`,
+`kummerU_neg_nat` and `kummerU_shift_nat_sum` in
 `DLMF/Confluent/BasicProperties/Continuity.lean` of B. Braams, `lean-DLMF`
 (<https://github.com/bjbraams/lean-DLMF>), adapted to the logarithmic-plane definition of
 `Complex.kummerULog`.
@@ -63,7 +71,7 @@ public section
 noncomputable section
 
 open Finset Set
-open scoped Real
+open scoped Nat Real
 
 namespace Complex
 
@@ -98,6 +106,12 @@ theorem kummerULog_neg_natCast_left (m : ℕ) (b w : ℂ) :
     field_simp
   rw [hM, ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast
     fun k hk => hc' (-k) (by simpa using hk)]
+
+/-- At a nonpositive integer `a = -m`, `kummerULog (-m) b w` depends only on `e^w`, since
+`U(-m, b, ·)` is a polynomial (DLMF 13.2.7). -/
+theorem kummerULog_neg_natCast_left_congr (m : ℕ) (b : ℂ) {w w' : ℂ} (h : exp w = exp w') :
+    kummerULog (-m) b w = kummerULog (-m) b w' := by
+  rw [kummerULog_neg_natCast_left, kummerULog_neg_natCast_left, h]
 
 /-- **DLMF 13.2.7**: for every natural `m`, every complex `b` and `z ≠ 0`,
 `U(-m, b, z) = (-1)ᵐ ∑_{s ≤ m} C(m, s) (b + s)_{m - s} (-z)^s`, and for `b` outside the
@@ -181,5 +195,59 @@ theorem kummerU_add_natCast_add_one (n : ℕ) (a : ℂ) {z : ℂ} (hz : z ≠ 0)
       -- match the exponent `log z * (-a - n)` of `cpow_def_of_ne_zero` with `-(a + n) * log z`
       show log z * (-a - n) = -(a + n) * log z by ring]
     ring
+
+/-- **Terminating forms of `U`** (DLMF 13.6.21) on the logarithmic plane: if `a` or `a - b + 1` is
+`-n` for a natural number `n`, then
+`U(a, b, e^w) = e^{-a w} ∑_{k ≤ n} (a)ₖ (a - b + 1)ₖ / k! (-e^w)^{-k}`, which is
+`e^{-a w} ₂F₀(a, a - b + 1; ; -e^{-w})` with a terminating series. -/
+theorem kummerULog_eq_exp_mul_sum {a b : ℂ} {n : ℕ} (h : a = -n ∨ a - b + 1 = -n) (w : ℂ) :
+    kummerULog a b w = exp (-a * w) * ∑ k ∈ range (n + 1),
+      (ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (a - b + 1) / k ! *
+        ((-exp w) ^ k)⁻¹ := by
+  -- the case `a - b + 1 = -n` is DLMF 13.2.8
+  have key (a : ℂ) : kummerULog a (a + n + 1) w = exp (-a * w) * ∑ k ∈ range (n + 1),
+      (ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (-(n : ℂ)) / k ! *
+        ((-exp w) ^ k)⁻¹ := by
+    rw [kummerULog_add_natCast_add_one]
+    congr 1
+    refine sum_congr rfl fun k _ => ?_
+    have hs : ((-1 : ℂ) ^ k) * ((-1) ^ k)⁻¹ = 1 := mul_inv_cancel₀ (by simp)
+    have hk : (k ! : ℂ) ≠ 0 := mod_cast k.factorial_ne_zero
+    rw [TauCeti.ascPochhammer_eval_neg_natCast, neg_pow (exp w), mul_inv,
+      div_eq_mul_inv _ (k ! : ℂ)]
+    linear_combination (-(ascPochhammer ℂ k).eval a * n.choose k * (exp w ^ k)⁻¹) * hs -
+      (ascPochhammer ℂ k).eval a * ((-1) ^ k * ((-1) ^ k)⁻¹) * n.choose k * (exp w ^ k)⁻¹ *
+        mul_inv_cancel₀ hk
+  rcases h with rfl | h
+  · -- Kummer's second transformation exchanges the two upper parameters
+    have hb : 2 - b = -(n : ℂ) - b + 1 + n + 1 := by ring
+    rw [kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub, hb, key, ← mul_assoc, ← exp_add]
+    congr 1
+    · ring_nf
+    · exact sum_congr rfl fun k _ => by ring
+  · rw [h, ← key, show a + n + 1 = b by linear_combination h]
+
+/-- **Terminating forms of `U`** (DLMF 13.6.21): if `a` or `a - b + 1` is `-n` for a natural
+number `n`, then for `z ≠ 0`, `U(a, b, z) = z^{-a} ∑_{k ≤ n} (a)ₖ (a - b + 1)ₖ / k! (-z)^{-k}`,
+which is `z^{-a} ₂F₀(a, a - b + 1; ; -1/z)` with a terminating series. -/
+theorem kummerU_eq_cpow_mul_sum {a b : ℂ} {n : ℕ} (h : a = -n ∨ a - b + 1 = -n) {z : ℂ}
+    (hz : z ≠ 0) :
+    kummerU a b z = z ^ (-a) * ∑ k ∈ range (n + 1),
+      (ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (a - b + 1) / k ! *
+        ((-z) ^ k)⁻¹ := by
+  rw [kummerU_def, kummerULog_eq_exp_mul_sum h, exp_log hz, cpow_def_of_ne_zero hz,
+    mul_comm (log z)]
+
+/-- **The Laguerre polynomials as Tricomi functions** (DLMF 13.6.19) on the logarithmic plane:
+`U(-n, α + 1, e^w) = (-1)ⁿ n! Lₙ^{(α)}(e^w)` for all complex `α` and `w`. -/
+theorem kummerULog_neg_natCast_add_one_eq_laguerre (n : ℕ) (α w : ℂ) :
+    kummerULog (-n) (α + 1) w = (-1) ^ n * n ! * (Polynomial.laguerre α n).eval (exp w) := by
+  rw [kummerULog_neg_natCast_left, mul_assoc, Polynomial.factorial_mul_eval_laguerre]
+
+/-- **The Laguerre polynomials as Tricomi functions** (DLMF 13.6.19):
+`U(-n, α + 1, z) = (-1)ⁿ n! Lₙ^{(α)}(z)` for every complex `α` and `z ≠ 0`. -/
+theorem kummerU_neg_natCast_add_one_eq_laguerre (n : ℕ) (α : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    kummerU (-n) (α + 1) z = (-1) ^ n * n ! * (Polynomial.laguerre α n).eval z := by
+  rw [kummerU_def, kummerULog_neg_natCast_add_one_eq_laguerre, exp_log hz]
 
 end Complex

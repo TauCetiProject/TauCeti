@@ -64,6 +64,14 @@ not be finitely generated, used by Pilloni for complete flat complexes.
 
 ## Main results
 
+* `HomologicalComplex.isLocallyFinite_homologyMap`: over a noetherian ring, the homology of a chain
+  endomorphism is locally finite for `I` in each degree where the endomorphism is and the term is
+  killed by a power of `I`.
+* `HomologicalComplex.isLocallyFinite_f_iff_isLocallyFinite_homologyMap`: in a degree where the
+  differentials vanish, a chain endomorphism is locally finite exactly when its homology is.
+* `HomologicalComplex.isLocallyFinite_homologyMap_iff_of_quasiIsoAt`: chain endomorphisms which
+  correspond, up to homotopy, under a chain map that is a quasi-isomorphism in degree `i` have
+  locally finite homology in degree `i` together.
 * `HomologicalComplex.Hom.IsLocallyFinite.ordinaryProjection_comp_ordinaryProjection`: `e_T` is
   idempotent.
 * `HomologicalComplex.Hom.IsLocallyFinite.ordinaryProjection_comp_eq_comp_ordinaryProjection`:
@@ -91,10 +99,56 @@ public section
 open CategoryTheory Filter Limits
 open scoped Nat
 
+universe v
+
 namespace HomologicalComplex
 
 variable {R : Type*} [CommRing R] {ι : Type*} {c : ComplexShape ι}
-  {C D : HomologicalComplex (ModuleCat R) c} {I : Ideal R}
+  {C D : HomologicalComplex (ModuleCat.{v} R) c} {I : Ideal R}
+
+/-! ### Local finiteness on homology -/
+
+/-- **Homology of a locally finite endomorphism.** Over a noetherian ring, let `T` be a chain
+endomorphism of a complex `C` whose degree-`i` term is killed by a power of `I`. If `T` is locally
+finite for `I` in degree `i`, then so is the endomorphism it induces on `Hᵢ(C)`. -/
+theorem isLocallyFinite_homologyMap [IsNoetherianRing R] {T : C ⟶ C} {i : ι}
+    (hT : Module.End.IsLocallyFinite (T.f i).hom I) {m : ℕ}
+    (hm : I ^ m • (⊤ : Submodule R (C.X i)) = ⊥) :
+    Module.End.IsLocallyFinite (homologyMap T i).hom I := by
+  -- The cycles are a submodule of `Cᵢ` and the homology a quotient of the cycles.
+  have hcycles : Module.End.IsLocallyFinite (cyclesMap T i).hom I :=
+    hT.of_injective ((ModuleCat.mono_iff_injective (C.iCycles i)).1 inferInstance)
+      (by rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, cyclesMap_i]) hm
+  exact hcycles.of_surjective ((ModuleCat.epi_iff_surjective (C.homologyπ i)).1 inferInstance)
+    (by rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, homologyπ_naturality])
+
+/-- In a degree `j` where all differentials into and out of `j` vanish, a chain endomorphism is
+locally finite exactly when the endomorphism it induces on `Hⱼ(C)` is. -/
+theorem isLocallyFinite_f_iff_isLocallyFinite_homologyMap (T : C ⟶ C) {j : ι}
+    (hin : ∀ i, C.d i j = 0) (hout : ∀ k, C.d j k = 0) :
+    Module.End.IsLocallyFinite (T.f j).hom I ↔
+      Module.End.IsLocallyFinite (homologyMap T j).hom I := by
+  have := C.isIso_iCycles j (c.next j) rfl (hout _)
+  have := C.isIso_homologyπ (c.prev j) j rfl (hin _)
+  rw [← Module.End.isLocallyFinite_iff_of_bijective
+      (ConcreteCategory.bijective_of_isIso (C.iCycles j))
+      (by rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, cyclesMap_i]),
+    Module.End.isLocallyFinite_iff_of_bijective
+      (ConcreteCategory.bijective_of_isIso (C.homologyπ j))
+      (by rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, homologyπ_naturality])]
+
+/-- **Local finiteness of homology is invariant under quasi-isomorphisms.** Let `f : C ⟶ D` be a
+chain map which is a quasi-isomorphism in degree `i`, and `T : C ⟶ C`, `T' : D ⟶ D` chain
+endomorphisms with `T' ∘ f` homotopic to `f ∘ T`. Then `Hᵢ(T)` is locally finite exactly when
+`Hᵢ(T')` is. -/
+theorem isLocallyFinite_homologyMap_iff_of_quasiIsoAt (f : C ⟶ D) (i : ι) [QuasiIsoAt f i]
+    {T : C ⟶ C} {T' : D ⟶ D} (h : Homotopy (f ≫ T') (T ≫ f)) :
+    Module.End.IsLocallyFinite (homologyMap T i).hom I ↔
+      Module.End.IsLocallyFinite (homologyMap T' i).hom I :=
+  Module.End.isLocallyFinite_iff_of_bijective
+    (ConcreteCategory.bijective_of_isIso (homologyMap f i)) (by
+      rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, ← homologyMap_comp, ← homologyMap_comp,
+        h.homologyMap_eq])
 
 namespace Hom
 
@@ -266,12 +320,12 @@ variable (hT)
 /-- The ordinary summand `C_ord` of a complex of complete modules for the locally finite chain
 endomorphism `T`: the kernel of `𝟙 - e_T`, the subcomplex on which the ordinary projector acts as
 the identity. -/
-noncomputable abbrev ordinaryPart : HomologicalComplex (ModuleCat R) c :=
+noncomputable abbrev ordinaryPart : HomologicalComplex (ModuleCat.{v} R) c :=
   kernel (𝟙 C - hT.ordinaryProjection)
 
 /-- The non-ordinary summand `C_nord` of a complex of complete modules for the locally finite
 chain endomorphism `T`: the kernel of the ordinary projector `e_T`. -/
-noncomputable abbrev nonOrdinaryPart : HomologicalComplex (ModuleCat R) c :=
+noncomputable abbrev nonOrdinaryPart : HomologicalComplex (ModuleCat.{v} R) c :=
   kernel hT.ordinaryProjection
 
 /-- The ordinary summand is a retract of `C` cut out by `e_T`: the inclusion is the kernel

@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Analysis.Convex.Measure
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import TauCeti.Analysis.Normed.Affine.Simplex
 
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Convex
@@ -29,7 +33,8 @@ interior (`Convex.ae_mem_interior`), so a subset of the convex set agrees almost
 its intersection with the interior (`Convex.inter_interior_ae_eq`), and the interior meets every
 set that the convex set meets in positive measure
 (`Convex.interior_inter_nonempty_of_addHaar_inter_ne_zero`). Restricting Haar measure to a convex
-set agrees with restricting to its interior (`Convex.restrict_eq_restrict_interior`), so weighting
+set agrees with restricting to its interior (`Convex.restrict_eq_restrict_interior`), hence is
+carried by the interior (`Convex.ae_restrict_mem_interior`), so weighting
 `μ.restrict s` by `g` agrees with weighting `μ` by `(interior s).indicator g`
 (`Convex.withDensity_restrict_eq_withDensity_indicator_interior`), is carried by `interior s`
 (`Convex.ae_withDensity_restrict_mem_interior`), and has `(interior s).indicator g` nonzero almost
@@ -37,6 +42,9 @@ everywhere on `closure s` exactly when `g` is nonzero almost everywhere for `μ.
 (`Convex.ae_mem_closure_imp_indicator_interior_ne_zero_iff`). A convex set has positive Haar
 measure exactly when its interior is nonempty, equivalently when its affine span is the whole space
 (`Convex.addHaar_pos_iff_interior_nonempty`, `Convex.addHaar_pos_iff_affineSpan_eq_top`).
+
+In dimension `d`, the convex hull of at most `d` points lies in a proper affine subspace, so it is a
+null set (`Finset.addHaar_convexHull_eq_zero_of_card_le`).
 
 For the same reason, convex sets with disjoint interiors are almost everywhere disjoint
 (`Convex.aedisjoint_of_disjoint_interior`), and so are unions of countably many of them
@@ -53,13 +61,13 @@ closed facets, each contained in a proper affine subspace, so it is null for eve
 measure (`Affine.Simplex.addHaar_closedInterior_sdiff_interior`). Hence the open and closed
 simplices agree almost everywhere (`Affine.Simplex.interior_ae_eq_closedInterior`).
 
-A convex set containing a ball of radius `r > 0` and a point at distance `L` from its centre has
-measure at least `2 ^ (-(n + 1)) * μ (ball 0 1) * L * r ^ (n - 1)`, which is the order of the
-volume of the cone spanned by the ball and the point
+A convex set containing a ball of radius `r > 0`, with a point of its closure at distance `L` from
+the centre, has measure at least `2 ^ (-(n + 1)) * μ (ball 0 1) * L * r ^ (n - 1)`, which is the
+order of the volume of the cone spanned by the ball and the point
 (`Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`). This is the volume estimate behind the
 Aleksandrov maximum principle for the Monge–Ampère equation.
 
-A convex set containing a ball of radius `ρ > 0` has the **measure density property**: it fills at
+A convex set containing a ball of radius `ρ ≥ 0` has the **measure density property**: it fills at
 least the fraction `(ρ / R) ^ n` of every closed ball centred in its closure of radius at most `R`,
 for `R` at least the distance from the centre to the far side of the ball
 (`Convex.ofReal_div_pow_mul_addHaar_closedBall_le_addHaar_closedBall_inter`). This is the geometric
@@ -74,6 +82,11 @@ This permits geometric arguments on compact convex sets to apply to essentially 
 The boundedness argument uses `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`, the
 ball-and-point volume estimate. The representative is the closure of the convex set;
 Mathlib's `Convex.addHaar_frontier` ensures that taking this closure changes only a null set.
+
+Two consequences reduce statements about the measure of convex sets to compact convex sets: in a
+Minkowski sum of convex sets a summand may be replaced by its closure
+(`Convex.addHaar_closure_add`), and an unbounded convex set has measure `0` or `∞`, hence
+real-valued measure `0` (`Convex.addHaar_real_eq_zero_of_not_isBounded`).
 -/
 
 public section
@@ -100,6 +113,13 @@ theorem Convex.restrict_eq_restrict_interior (hs : Convex ℝ s) (μ : Measure E
     [IsAddHaarMeasure μ] : μ.restrict s = μ.restrict (interior s) :=
   Measure.restrict_congr_set (interior_ae_eq_of_null_frontier (hs.addHaar_frontier μ)).symm
 
+/-- The restriction of an additive Haar measure on a finite-dimensional real normed space to a
+convex set `s` is carried by `interior s`. The set `s` need not be Borel measurable. -/
+theorem Convex.ae_restrict_mem_interior (hs : Convex ℝ s) (μ : Measure E) [IsAddHaarMeasure μ] :
+    ∀ᵐ x ∂μ.restrict s, x ∈ interior s := by
+  rw [hs.restrict_eq_restrict_interior μ]
+  exact ae_restrict_mem isOpen_interior.measurableSet
+
 /-- Weighting the restriction of an additive Haar measure on a finite-dimensional real normed space
 to a convex set `s` by `g` agrees with weighting the ambient measure by `(interior s).indicator g`.
 Neither `s` nor `g` need be measurable. -/
@@ -116,6 +136,12 @@ theorem Convex.ae_withDensity_restrict_mem_interior (hs : Convex ℝ s) (μ : Me
     ∀ᵐ x ∂(μ.restrict s).withDensity g, x ∈ interior s := by
   rw [hs.restrict_eq_restrict_interior μ]
   exact (withDensity_absolutelyContinuous _ g).ae_le (ae_restrict_mem isOpen_interior.measurableSet)
+
+/-- In a real space of dimension `d`, the convex hull of at most `d` points is a null set. -/
+theorem Finset.addHaar_convexHull_eq_zero_of_card_le {s : Finset E} (hs : s.card ≤ finrank ℝ E)
+    (μ : Measure E) [IsAddHaarMeasure μ] : μ (convexHull ℝ (s : Set E)) = 0 :=
+  measure_mono_null (convexHull_subset_affineSpan _) <| μ.addHaar_affineSubspace _ <| by
+    simpa using affineSpan_image_ne_top_of_encard_le_finrank ℝ (s := (s : Set E)) (by simpa) id
 
 variable {μ : Measure E} [IsAddHaarMeasure μ]
 
@@ -180,18 +206,17 @@ theorem Convex.addHaar_pos_iff_affineSpan_eq_top (hs : Convex ℝ s) :
 
 /-- **A convex set containing a ball and a point is large.** In a finite-dimensional real normed
 space `E` of dimension `n`, if a convex set `s` contains the ball of radius `r > 0` about `x` and
-the point `y`, then `dist y x * r ^ (n - 1) * μ (ball 0 1) ≤ 2 ^ (n + 1) * μ s` for every
-additive Haar measure `μ`. -/
-theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le [Nontrivial E] (hs : Convex ℝ s) {x y : E}
-    {r : ℝ} (hr : 0 < r) (hball : ball x r ⊆ s) (hy : y ∈ s) :
+`y` lies in the closure of `s`, then `dist y x * r ^ (n - 1) * μ (ball 0 1) ≤ 2 ^ (n + 1) * μ s` for
+every additive Haar measure `μ`. -/
+theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le (hs : Convex ℝ s) {x y : E}
+    {r : ℝ} (hr : 0 < r) (hball : ball x r ⊆ s) (hy : y ∈ closure s) :
     ENNReal.ofReal (dist y x * r ^ (finrank ℝ E - 1)) * μ (ball 0 1) ≤
       2 ^ (finrank ℝ E + 1) * μ s := by
   set n := finrank ℝ E
   set L := dist y x
-  have hL₀ : 0 ≤ L := dist_nonneg
-  rcases hL₀.eq_or_lt with hL | hL
-  · rw [← hL, zero_mul, ENNReal.ofReal_zero, zero_mul]
-    exact bot_le
+  rcases (dist_nonneg : 0 ≤ L).eq_or_lt with hL | hL
+  · simp [L, dist_eq_zero.1 hL.symm]
+  have : Nontrivial E := ⟨y, x, dist_pos.1 hL⟩
   -- The set `s` contains the balls of radius `r / 2` about the points of the segment from `x` to
   -- the midpoint of `x` and `y`. The centres `c j = x + (j * r / L) • (y - x)` for
   -- `j ≤ m = ⌊L / (2 * r)⌋` lie on that half-segment at mutual distance at least `r`, so the
@@ -208,8 +233,9 @@ theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le [Nontrivial E] (hs : Conv
       rw [div_le_iff₀ hL]
       rw [le_div_iff₀ (by positivity)] at hj
       linarith
-    exact (ball_subset_ball (by nlinarith)).trans
-      (hs.ball_add_smul_sub_subset hball hy ht₀ (by linarith))
+    exact (ball_subset_ball (by nlinarith)).trans <|
+      (TauCeti.ball_add_smul_sub_subset_interior_of_forall_starConvex
+        (fun _ hz => hs.starConvex (hball hz)) hy ht₀ (by linarith)).trans interior_subset
   -- The centres are `x + j • v` with `v = (r / L) • (y - x)` of norm `r`.
   have hv : ‖(r / L) • (y - x)‖ = r := by
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity), ← dist_eq_norm]
@@ -219,11 +245,10 @@ theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le [Nontrivial E] (hs : Conv
       (Finset.range (m + 1) : Set ℕ)
     intro i hi j hj hij
     simpa only [hv, c, smul_smul, mul_div_assoc] using h hi hj hij
-  have hm : L / (2 * r) < m + 1 := Nat.lt_floor_add_one _
   calc ENNReal.ofReal (L * r ^ (n - 1)) * μ (ball 0 1)
       ≤ ENNReal.ofReal (2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)) * μ (ball 0 1) := by
         gcongr ENNReal.ofReal ?_ * _
-        exact TauCeti.mul_pow_le_two_pow_mul_succ_mul_pow hr finrank_pos hm
+        exact TauCeti.mul_pow_le_two_pow_mul_succ_mul_pow hr finrank_pos (Nat.lt_floor_add_one _)
     _ = 2 ^ (n + 1) * ∑ j ∈ Finset.range (m + 1), μ (ball (c j) (r / 2)) := by
         simp only [addHaar_ball μ _ (by positivity : 0 ≤ r / 2), Finset.sum_const,
           Finset.card_range, nsmul_eq_mul]
@@ -239,14 +264,23 @@ theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le [Nontrivial E] (hs : Conv
         exact iUnion₂_subset hsub
 
 /-- **The measure density property of a convex set.** In a finite-dimensional real normed space
-`E` of dimension `n`, let the convex set `s` contain the ball of radius `ρ > 0` about `z`, and let
-`x` lie in the closure of `s`. If `0 < r ≤ R` and `dist x z + ρ ≤ R`, then `s` fills at least the
-fraction `(ρ / R) ^ n` of `closedBall x r`, for every additive Haar measure `μ`: the closed ball
-contains the ball of radius `(r / R) ρ` about `x + (r / R) • (z - x)`, which lies in `s`. -/
+`E` of dimension `n`, let the convex set `s` contain the ball of radius `ρ ≥ 0` about `z`, and let
+`x` lie in the closure of `s`. If `r ≤ R` and `dist x z + ρ ≤ R`, then `s` fills at least the
+fraction `(ρ / R) ^ n` of `closedBall x r`, for every additive Haar measure `μ`: for
+`0 < r` the closed ball contains the ball of radius `(r / R) ρ` about `x + (r / R) • (z - x)`, which
+lies in `s`, and for `r ≤ 0` both sides are zero in positive dimension. -/
 theorem Convex.ofReal_div_pow_mul_addHaar_closedBall_le_addHaar_closedBall_inter
-    (hs : Convex ℝ s) {x z : E} {ρ r R : ℝ} (hρ : 0 < ρ) (hball : ball z ρ ⊆ s)
-    (hx : x ∈ closure s) (hr : 0 < r) (hrR : r ≤ R) (hR : dist x z + ρ ≤ R) :
+    (hs : Convex ℝ s) {x z : E} {ρ r R : ℝ} (hρ : 0 ≤ ρ) (hball : ball z ρ ⊆ s)
+    (hx : x ∈ closure s) (hrR : r ≤ R) (hR : dist x z + ρ ≤ R) :
     ENNReal.ofReal ((ρ / R) ^ finrank ℝ E) * μ (closedBall x r) ≤ μ (closedBall x r ∩ s) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have hs' : s = univ :=
+      Subsingleton.eq_univ_of_nonempty (closure_nonempty_iff.1 ⟨x, hx⟩)
+    simp [hs', Module.finrank_zero_of_subsingleton]
+  rcases le_or_gt r 0 with hr | hr
+  · have h0 : μ (closedBall x r) = 0 :=
+      measure_mono_null (closedBall_subset_closedBall hr) (by simp)
+    simp [h0]
   have hR₀ : 0 < R := hr.trans_le hrR
   set t := r / R
   have ht₀ : 0 < t := div_pos hr hR₀
@@ -258,7 +292,7 @@ theorem Convex.ofReal_div_pow_mul_addHaar_closedBall_le_addHaar_closedBall_inter
   calc ENNReal.ofReal ((ρ / R) ^ finrank ℝ E) * μ (closedBall x r)
       = μ (ball (x + t • (z - x)) (t * ρ)) := by
         rw [Measure.addHaar_closedBall μ x hr.le,
-          Measure.addHaar_ball_of_pos μ _ (mul_pos ht₀ hρ), ← mul_assoc,
+          Measure.addHaar_ball μ _ (mul_nonneg ht₀.le hρ), ← mul_assoc,
           ← ENNReal.ofReal_mul (by positivity), ← mul_pow, hscale]
     _ ≤ μ (closedBall x r ∩ s) := measure_mono hsub
 
@@ -322,6 +356,16 @@ theorem interior_ae_eq_closedInterior [NeZero n] (s : Simplex ℝ E n) :
   exact ⟨by simp [sdiff_eq_empty.mpr s.interior_subset_closedInterior],
     s.addHaar_closedInterior_sdiff_interior μ⟩
 
+/-- A function in Lᵖ of the open cell is integrable on the closed simplex for `p ≥ 1`. -/
+theorem integrableOn_closedInterior_of_memLp {F : Type*} [NormedAddCommGroup F]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (K : Simplex ℝ E n) {f : E → F} (hf : MemLp f p (μ.restrict (K.cellOpen : Set E))) :
+    IntegrableOn f K.closedInterior μ := by
+  have : IsFiniteMeasure (μ.restrict K.closedInterior) :=
+    isFiniteMeasure_restrict.mpr K.isCompact_closedInterior.measure_lt_top.ne
+  rw [coe_cellOpen, ← K.convex_closedInterior.restrict_eq_restrict_interior μ] at hf
+  exact hf.integrable Fact.out
+
 end Affine.Simplex
 
 /-- **Volume of interior-disjoint translates.** If the translates `v i +ᵥ interior K` of the
@@ -347,8 +391,6 @@ The interior hypothesis is essential: an unbounded proper subspace has zero ambi
 theorem isBounded_iff_measure_ne_top_of_convex (hs : Convex ℝ s)
     (hi : (interior s).Nonempty) : IsBounded s ↔ μ s ≠ ∞ := by
   refine ⟨fun hb ↦ hb.measure_lt_top.ne, fun hfin ↦ ?_⟩
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact (Set.toFinite s).isBounded
   obtain ⟨x, hx⟩ := hi
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx)
   have hunit : 0 < (μ (ball (0 : E) 1)).toReal :=
@@ -361,7 +403,7 @@ theorem isBounded_iff_measure_ne_top_of_convex (hs : Convex ℝ s)
   rw [mem_closedBall, le_div_iff₀ hcoeff]
   have h := ENNReal.toReal_mono (by finiteness :
       (2 : ℝ≥0∞) ^ (finrank ℝ E + 1) * μ s ≠ ∞)
-    (hs.ofReal_dist_mul_pow_mul_addHaar_ball_le hr hball hy)
+    (hs.ofReal_dist_mul_pow_mul_addHaar_ball_le hr hball (subset_closure hy))
   simpa [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal,
     dist_nonneg, le_of_lt hr, mul_assoc] using h
 
@@ -385,3 +427,27 @@ theorem exists_isCompact_convex_ae_eq (hpos : 0 < μ s) (hfin : μ s ≠ ∞)
     heq.trans (closure_ae_eq_of_null_frontier (hC.addHaar_frontier μ)).symm⟩
 
 end MeasureTheory.Measure
+
+namespace Convex
+
+variable (μ)
+
+/-- Replacing a convex set `s` by its closure does not change the Haar measure of its Minkowski
+sum with a convex set `t`. -/
+theorem addHaar_closure_add (hs : Convex ℝ s) (ht : Convex ℝ t) :
+    μ (closure s + t) = μ (s + t) := by
+  refine le_antisymm ?_ (measure_mono (add_subset_add_right subset_closure))
+  rw [← measure_closure_of_null_frontier ((hs.add ht).addHaar_frontier μ)]
+  refine measure_mono ?_
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  exact map_mem_closure₂ continuous_add hx (subset_closure hy) fun _ ha _ hb ↦ add_mem_add ha hb
+
+/-- An unbounded convex set has Haar measure `0` or `∞`, so its real-valued measure is `0`. -/
+theorem addHaar_real_eq_zero_of_not_isBounded (hs : Convex ℝ s) (hb : ¬ IsBounded s) :
+    μ.real s = 0 := by
+  rw [measureReal_def, ENNReal.toReal_eq_zero_iff, hs.addHaar_eq_zero_iff_interior_eq_empty]
+  refine (interior s).eq_empty_or_nonempty.imp_right fun hi ↦ ?_
+  by_contra hfin
+  exact hb ((μ.isBounded_iff_measure_ne_top_of_convex hs hi).2 hfin)
+
+end Convex

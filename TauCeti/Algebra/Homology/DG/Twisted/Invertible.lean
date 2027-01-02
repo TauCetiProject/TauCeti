@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Equivalence
 public import Mathlib.Data.Matrix.PEquiv
-import Mathlib.RingTheory.Nilpotent.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -29,15 +28,16 @@ complexes of every differential graded right module
 (`TauCeti.ContinuationCocycle.continuationIso`): the twisted complexes are isomorphic, not merely
 homotopy equivalent.
 
-The main source of invertible continuation cocycles is unitriangularity. If `mP` and `mQ` live on
-the same generators `(P, ind)` and `ν x y` is the Kronecker symbol whenever `ind x ≤ ind y`, then
-`ν - 1` is strictly block triangular for the ranking by `ind`, hence nilpotent, and `ν` is a unit
-(`TauCeti.ContinuationCocycle.isUnit_of_eq_one_of_le`). Over an algebra concentrated in
-cohomological degrees `≤ 0`, such as the chains on a based loop space, the entries with
-`ind x < ind y` vanish for degree reasons, so it suffices that `ν` is the Kronecker symbol on
-pairs of equal index (`TauCeti.ContinuationCocycle.isUnit_of_nonpos`). This is the case of the
-continuation cocycle `1 + q_* h` comparing two representing chain systems through a homotopy `h`
-whose chains vanish on pairs of equal index.
+The main source of invertible continuation cocycles is unitriangularity. Let `mP` and `mQ` live on
+the same generators, and let `b` be a ranking of the generators in a linear order, for instance
+their index, or their action in Floer theory. If `ν x y` is the Kronecker symbol whenever
+`b x ≤ b y`, then `ν - 1` is strictly block triangular for `b`, hence nilpotent, and `ν` is a unit
+(`Matrix.isUnit_of_apply_eq_one_of_le`). For the ranking by the index `ind`, over an
+algebra concentrated in cohomological degrees `≤ 0`, such as the chains on a based loop space, the
+entries with `ind x < ind y` vanish for degree reasons, so it suffices that `ν` is the Kronecker
+symbol on pairs of equal index (`TauCeti.ContinuationCocycle.isUnit_of_nonpos`). This is the case
+of the continuation cocycle `1 + q_* h` comparing two representing chain systems through a homotopy
+`h` whose chains vanish on pairs of equal index.
 
 Another source is a bijection of the generators. If `e : P ≃ Q` preserves the grading and carries
 the entries of `mP` to those of `mQ`, its permutation matrix is a continuation cocycle from `mP` to
@@ -74,11 +74,14 @@ continuation cocycle between two twisting cocycles that are equal, possibly only
   continuation cocycle has homogeneous entries of degrees `ind x - indQ y`.
 * `TauCeti.ContinuationCocycle.comp_inverse`, `TauCeti.ContinuationCocycle.inverse_comp`: the
   composites with the inverse are the Kronecker cocycles.
+* `TauCeti.ContinuationCocycle.continuationIsoOfIsUnit_refl`,
+  `TauCeti.ContinuationCocycle.continuationIsoOfIsUnit_comp`: the continuation isomorphisms are
+  compatible with the Kronecker cocycle and with composites.
 * `TauCeti.ContinuationCocycle.ofEquiv_comp_ofEquiv_symm`,
   `TauCeti.ContinuationCocycle.ofEquiv_symm_comp_ofEquiv`: the permutation-matrix cocycles of a
   bijection and of its inverse compose to the Kronecker cocycles.
-* `TauCeti.ContinuationCocycle.isUnit_of_eq_one_of_le`: a unitriangular continuation cocycle is
-  invertible.
+* `TauCeti.ContinuationCocycle.isIso_continuationHom_ofEq`: the Kronecker cocycle between equal
+  twisting cocycles induces an isomorphism of twisted complexes.
 * `TauCeti.ContinuationCocycle.isUnit_of_nonpos`: over a nonpositively graded algebra, it suffices
   that the cocycle is the Kronecker symbol on pairs of equal index.
 
@@ -251,20 +254,6 @@ theorem continuationIso_inv (ν : ContinuationCocycle mP mQ) (μ : Matrix Q P A)
 /-! ### Unitriangular continuation cocycles -/
 
 omit [GradedAlgebra 𝒜] in
-/-- **A unitriangular continuation cocycle is invertible.** If `ν` is a continuation cocycle
-between twisting cocycles on the same generators `(P, ind)` which is the Kronecker symbol on the
-pairs `ind x ≤ ind y`, then `ν - 1` is strictly block triangular for the ranking by `ind`, hence
-nilpotent, and `ν` is a unit. -/
-theorem isUnit_of_eq_one_of_le {m₁ m₂ : TwistingCocycle 𝒜 d P ind}
-    (ν : ContinuationCocycle m₁ m₂)
-    (hν : ∀ x y, ind x ≤ ind y → ν.ν x y = (1 : Matrix P P A) x y) :
-    IsUnit (Matrix.of ν.ν) := by
-  have hN : IsNilpotent (Matrix.of ν.ν - 1) :=
-    Matrix.isNilpotent_of_apply_eq_zero_of_le (b := fun x ↦ -ind x) fun x y hxy ↦ by
-      rw [Matrix.sub_apply, Matrix.of_apply, hν x y (neg_le_neg_iff.1 hxy), sub_self]
-  simpa using hN.isUnit_add_one
-
-omit [GradedAlgebra 𝒜] in
 /-- **A continuation cocycle over a nonpositively graded algebra is invertible when it is the
 Kronecker symbol on the pairs of equal index.** Over an algebra concentrated in cohomological
 degrees `≤ 0`, the entries `ν x y` with `ind x < ind y` vanish for degree reasons, so `ν` is
@@ -273,8 +262,10 @@ theorem isUnit_of_nonpos {m₁ m₂ : TwistingCocycle 𝒜 d P ind} (ν : Contin
     (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
     (hν : ∀ x y, ind x = ind y → ν.ν x y = (1 : Matrix P P A) x y) :
     IsUnit (Matrix.of ν.ν) := by
-  refine ν.isUnit_of_eq_one_of_le fun x y hxy ↦ hxy.lt_or_eq.elim (fun hlt ↦ ?_) (hν x y)
-  rw [ν.ν_eq_zero_of_lt_of_nonpos h𝒜 hlt, Matrix.one_apply_ne fun hxy' ↦ (hxy' ▸ hlt).false]
+  refine Matrix.isUnit_of_apply_eq_one_of_le ind fun x y hxy ↦
+    hxy.lt_or_eq.elim (fun hlt ↦ ?_) (hν x y)
+  rw [Matrix.of_apply, ν.ν_eq_zero_of_lt_of_nonpos h𝒜 hlt,
+    Matrix.one_apply_ne fun hxy' ↦ (hxy' ▸ hlt).false]
 
 /-- **The continuation isomorphism of a continuation cocycle whose matrix is a unit**, for
 twisting cocycles on the same generators: the continuation maps of `ν` and of its inverse
@@ -296,6 +287,26 @@ theorem continuationIsoOfIsUnit_inv {m₁ m₂ : TwistingCocycle 𝒜 d P ind}
     (ν.continuationIsoOfIsUnit hν hM).inv =
       (ν.inverse h ↑hν.unit⁻¹ hν.mul_val_inv hν.val_inv_mul).continuationHom hM :=
   (rfl)
+
+/-- The continuation isomorphism of the Kronecker continuation cocycle is the identity. -/
+@[simp]
+theorem continuationIsoOfIsUnit_refl {m : TwistingCocycle 𝒜 d P ind}
+    (hν : IsUnit (Matrix.of (refl h.map_one_eq_zero m).ν)) (hM : IsDGRightModule h ℳ dM) :
+    (refl h.map_one_eq_zero m).continuationIsoOfIsUnit hν hM = Iso.refl _ := by
+  ext : 1
+  rw [continuationIsoOfIsUnit_hom, continuationHom_refl, Iso.refl_hom]
+
+/-- The continuation isomorphism of a composite of invertible continuation cocycles is the composite
+of their continuation isomorphisms. -/
+theorem continuationIsoOfIsUnit_comp {m₁ m₂ m₃ : TwistingCocycle 𝒜 d P ind}
+    (ν₁ : ContinuationCocycle m₁ m₂) (ν₂ : ContinuationCocycle m₂ m₃)
+    (hν : IsUnit (Matrix.of (ν₁.comp h ν₂).ν)) (hν₁ : IsUnit (Matrix.of ν₁.ν))
+    (hν₂ : IsUnit (Matrix.of ν₂.ν)) (hM : IsDGRightModule h ℳ dM) :
+    (ν₁.comp h ν₂).continuationIsoOfIsUnit hν hM =
+      ν₁.continuationIsoOfIsUnit hν₁ hM ≪≫ ν₂.continuationIsoOfIsUnit hν₂ hM := by
+  ext : 1
+  rw [continuationIsoOfIsUnit_hom, continuationHom_comp, Iso.trans_hom, continuationIsoOfIsUnit_hom,
+    continuationIsoOfIsUnit_hom]
 
 end ContinuationCocycle
 
@@ -407,6 +418,15 @@ theorem ofEq_ν [DecidableEq P] (hd : d 1 = 0) {m : TwistingCocycle 𝒜 d P ind
 theorem ofEq_rfl [DecidableEq P] (hd : d 1 = 0) (m : TwistingCocycle 𝒜 d P ind) :
     ofEq hd (rfl : m = m) = refl hd m :=
   ext fun x y ↦ by rw [ofEq_ν, refl_ν]
+
+/-- The continuation map of the Kronecker continuation cocycle between equal twisting cocycles is an
+isomorphism of twisted complexes. -/
+instance isIso_continuationHom_ofEq [DecidableEq P] {m : TwistingCocycle 𝒜 d P ind} (hm : mP = m)
+    (hM : IsDGRightModule h ℳ dM) :
+    IsIso ((ofEq h.map_one_eq_zero hm).continuationHom hM) := by
+  subst hm
+  rw [ofEq_rfl, continuationHom_refl]
+  infer_instance
 
 end ContinuationCocycle
 

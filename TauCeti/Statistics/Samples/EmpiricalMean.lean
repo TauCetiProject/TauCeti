@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Moments.Sample.Mean
 
@@ -39,11 +40,22 @@ sample, and for `n ≠ 0` and a `P`-integrable `g` the empirical mean is unbiase
 
 ## Main results
 
-* `TauCeti.empiricalMean_eq_expect`, `TauCeti.empiricalMean_def`: the empirical mean as the finite
-  average `𝔼 i, g (z i)` and as `(∑ i, g (z i)) / n`.
+* `TauCeti.empiricalMean_eq_expect`, `TauCeti.empiricalMean_def`,
+  `TauCeti.empiricalMean_fin_eq_inv_mul_sum_range`: the empirical mean as the finite average
+  `𝔼 i, g (z i)`, as `(∑ i, g (z i)) / n`, and over the first `n` terms of a sequence as
+  `n⁻¹ * ∑ i ∈ range n, g (ω i)`.
 * `TauCeti.empiricalMean_eq_integral`: the empirical mean of a strongly measurable function as
   an integral against `TauCeti.Probability.empiricalFiniteMeasure z`.
 * `TauCeti.empiricalMean_update_sub`: the effect of replacing one sample point.
+* `TauCeti.abs_empiricalMean_le_of_abs_le`, `TauCeti.abs_empiricalMean_sub_empiricalMean_le`: on a
+  nonempty sample the empirical mean of a function bounded by `M` at the sample points is bounded
+  by `M`, and for a function with values in `[a, b]` changing one sample point moves it by at most
+  `(b - a) / n`.
+* `TauCeti.abs_empiricalMean_sub_integral_le`: the empirical mean of a function bounded by `M`
+  differs from its mean under a probability measure by at most `2 M`.
+* `TauCeti.abs_empiricalMean_sub_integral_le_of_le_of_le`: for `lo ≤ g ≤ up` all `P`-integrable,
+  the deviation of the empirical mean of `g` from `∫ g ∂P` is bounded by the maximum of the
+  endpoint deviations plus `∫ up ∂P - ∫ lo ∂P`.
 * `TauCeti.measurable_empiricalMean`: measurability in the sample for a measurable `g`.
 * `TauCeti.integrable_empiricalMean`, `TauCeti.integral_empiricalMean`: for a `P`-integrable `g`,
   integrability under `Measure.pi fun _ ↦ P` for a finite measure `P`, and, for `n ≠ 0`, the
@@ -89,15 +101,36 @@ theorem empiricalMean_eq_expect (g : Z → ℝ) (z : Fin n → Z) :
 theorem empiricalMean_fin_zero (g : Z → ℝ) (z : Fin 0 → Z) : empiricalMean g z = 0 :=
   finiteMean_of_isEmpty _
 
+/-- The empirical mean of `g` over the first `n` terms of a sequence `ω : ℕ → Z` is
+`n⁻¹ * ∑ i ∈ range n, g (ω i)`. -/
+theorem empiricalMean_fin_eq_inv_mul_sum_range (g : Z → ℝ) (ω : ℕ → Z) (n : ℕ) :
+    empiricalMean g (fun i : Fin n ↦ ω i) = (n : ℝ)⁻¹ * ∑ i ∈ range n, g (ω i) := by
+  rw [empiricalMean_def, Fin.sum_univ_eq_sum_range (f := fun i ↦ g (ω i)), div_eq_inv_mul]
+
 /-- Replacing the `i`-th sample point by `w` changes the empirical mean by
 `(g w - g (z i)) / n`. -/
 theorem empiricalMean_update_sub (g : Z → ℝ) (z : Fin n → Z) (i : Fin n) (w : Z) :
     empiricalMean g (Function.update z i w) - empiricalMean g z = (g w - g (z i)) / n := by
-  rw [empiricalMean_def, empiricalMean_def, ← sub_div]
-  have hu : (fun j ↦ g (Function.update z i w j)) = Function.update (g ∘ z) i (g w) :=
-    Function.comp_update g z i w
-  rw [hu, sum_update_of_mem (mem_univ i), sum_eq_add_sum_sdiff_singleton_of_mem (mem_univ i)]
-  exact congrArg (· / (n : ℝ)) (add_sub_add_right_eq_sub _ _ _)
+  rw [empiricalMean_eq_finiteMean, empiricalMean_eq_finiteMean, Function.comp_update,
+    finiteMean_update_sub, Fintype.card_fin, smul_eq_mul, inv_mul_eq_div, Function.comp_apply]
+
+/-- On a nonempty sample, the empirical mean of a function bounded by `M` at the sample points is
+bounded by `M`. -/
+theorem abs_empiricalMean_le_of_abs_le [NeZero n] {g : Z → ℝ} {M : ℝ} (z : Fin n → Z)
+    (hg : ∀ i, |g (z i)| ≤ M) : |empiricalMean g z| ≤ M := by
+  rw [empiricalMean_eq_expect]
+  exact (abs_expect_le _ _).trans (expect_le univ_nonempty fun i _ ↦ hg i)
+
+/-- Changing the coordinate `i` of the sample changes the empirical mean of a function with values
+in `[a, b]` by at most `(b - a) / n`. -/
+theorem abs_empiricalMean_sub_empiricalMean_le {g : Z → ℝ} {a b : ℝ}
+    (hg : ∀ w, g w ∈ Set.Icc a b) {i : Fin n} {x x' : Fin n → Z}
+    (hx : ∀ l, l ≠ i → x l = x' l) :
+    |empiricalMean g x - empiricalMean g x'| ≤ (b - a) / n := by
+  have hu : x = Function.update x' i (x i) := Function.eq_update_iff.2 ⟨rfl, hx⟩
+  rw [hu, empiricalMean_update_sub, abs_div, Nat.abs_cast]
+  gcongr
+  exact abs_sub_le_of_le_of_le (hg (x i)).1 (hg (x i)).2 (hg (x' i)).1 (hg (x' i)).2
 
 variable [MeasurableSpace Z]
 
@@ -114,6 +147,43 @@ theorem measurable_empiricalMean {g : Z → ℝ} (hg : Measurable g) :
     Measurable fun z : Fin n → Z ↦ empiricalMean g z := by
   simp only [empiricalMean_def]
   fun_prop
+
+/-- The empirical mean of a function bounded by `M` differs from its mean under a probability
+measure by at most `2 M`. -/
+theorem abs_empiricalMean_sub_integral_le {g : Z → ℝ} {M : ℝ} (hg : ∀ w, |g w| ≤ M)
+    (P : Measure Z) [IsProbabilityMeasure P] (z : Fin n → Z) :
+    |empiricalMean g z - ∫ w, g w ∂P| ≤ 2 * M := by
+  have hP : |∫ w, g w ∂P| ≤ M := by
+    simpa using norm_integral_le_of_norm_le_const (μ := P)
+      (ae_of_all _ fun w ↦ (Real.norm_eq_abs _).trans_le (hg w))
+  have hz : |empiricalMean g z| ≤ M := by
+    rcases n with _ | n
+    · simpa using (abs_nonneg _).trans hP
+    · exact abs_empiricalMean_le_of_abs_le z fun i ↦ hg (z i)
+  linarith [abs_sub (empiricalMean g z) (∫ w, g w ∂P)]
+
+/-- If `lo ≤ g ≤ up` pointwise and all three functions are `P`-integrable, then the deviation
+of the empirical mean of `g` from `∫ g ∂P` is bounded by the larger of the endpoint deviations
+plus the integral gap `∫ up ∂P - ∫ lo ∂P`. -/
+theorem abs_empiricalMean_sub_integral_le_of_le_of_le {P : Measure Z} {lo up g : Z → ℝ}
+    (hlg : lo ≤ g) (hgu : g ≤ up) (hlo : Integrable lo P) (hup : Integrable up P)
+    (hg : Integrable g P) (z : Fin n → Z) :
+    |empiricalMean g z - ∫ w, g w ∂P| ≤
+      max |empiricalMean up z - ∫ w, up w ∂P| |empiricalMean lo z - ∫ w, lo w ∂P| +
+        (∫ w, up w ∂P - ∫ w, lo w ∂P) := by
+  have hmean_lo : empiricalMean lo z ≤ empiricalMean g z := by
+    rw [empiricalMean_eq_finiteMean, empiricalMean_eq_finiteMean]
+    exact finiteMean_mono fun i ↦ hlg (z i)
+  have hmean_up : empiricalMean g z ≤ empiricalMean up z := by
+    rw [empiricalMean_eq_finiteMean, empiricalMean_eq_finiteMean]
+    exact finiteMean_mono fun i ↦ hgu (z i)
+  have hint_lo : ∫ w, lo w ∂P ≤ ∫ w, g w ∂P := integral_mono hlo hg hlg
+  have hint_up : ∫ w, g w ∂P ≤ ∫ w, up w ∂P := integral_mono hg hup hgu
+  refine abs_le.2 ⟨?_, ?_⟩
+  · linarith [neg_abs_le (empiricalMean lo z - ∫ w, lo w ∂P),
+      le_max_right |empiricalMean up z - ∫ w, up w ∂P| |empiricalMean lo z - ∫ w, lo w ∂P|]
+  · linarith [le_abs_self (empiricalMean up z - ∫ w, up w ∂P),
+      le_max_left |empiricalMean up z - ∫ w, up w ∂P| |empiricalMean lo z - ∫ w, lo w ∂P|]
 
 /-- For a finite measure `P`, the empirical mean of a `P`-integrable function is integrable
 under the product measure `Measure.pi fun _ ↦ P`. -/

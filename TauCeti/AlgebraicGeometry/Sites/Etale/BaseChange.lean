@@ -25,7 +25,9 @@ Base change of a morphism of `Y.Etale` is a pullback square of schemes, so its s
 is the preimage of the original range and jointly surjective étale families stay jointly
 surjective. When `f` is surjective, `f.smallEtaleBaseChange` is faithful.
 For `V : Y.Etale`, if the projection `V ×_Y X ⟶ V` is surjective, a sieve on `V` covers
-exactly when its pushforward along `f.smallEtaleBaseChange` covers.
+exactly when its pushforward along `f.smallEtaleBaseChange` covers. So when `f` is surjective and
+`f.smallEtaleBaseChange` is an equivalence of categories, it is a dense subsite, and identifies the
+categories of sheaves on the two small étale sites.
 
 When `f : X ⟶ Y` is étale, `f.smallEtaleMap` is faithful and preserves compatible families for any
 Grothendieck topology on `Y.Etale`; if `f` is also a monomorphism (for instance an open immersion),
@@ -56,10 +58,19 @@ commutative-square comparisons, and `smallEtalePseudofunctor` are proved in
   `AlgebraicGeometry.Scheme.Hom.range_smallEtaleBaseChange_map_left`: base change of a `Y.Etale`
   morphism is a scheme pullback square, so its set-theoretic range is the preimage of the original
   range; in particular jointly surjective étale families remain jointly surjective.
+* `AlgebraicGeometry.Scheme.Hom.mem_essImage_smallEtaleBaseChange_iff`: an étale `X`-scheme is in
+  the essential image of `f.smallEtaleBaseChange` iff it is the left side of a cartesian square over
+  `f` whose right side is étale.
+* `AlgebraicGeometry.Scheme.Hom.isBasis_essImage_smallEtaleBaseChange_of_isAffineOpen`: for an
+  affine morphism `f`, if affine étale schemes lift along `f` over each affine open of `Y`, then
+  every étale `X`-scheme has a basis of opens in the essential image of `f.smallEtaleBaseChange`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChange_functorPushforward_mem_iff`:
   base change preserves and reflects covering sieves on `V` when `V ×_Y X ⟶ V` is surjective.
 * `AlgebraicGeometry.Scheme.Hom.faithful_smallEtaleBaseChange`: `f.smallEtaleBaseChange` is
   faithful when `f` is surjective.
+* `AlgebraicGeometry.Scheme.Hom.isDenseSubsite_smallEtaleBaseChange`: when `f` is surjective and
+  `f.smallEtaleBaseChange` is an equivalence of categories, it is an equivalence of small étale
+  sites.
 * `AlgebraicGeometry.Scheme.Hom.faithful_smallEtaleMap` and
   `AlgebraicGeometry.Scheme.Hom.full_smallEtaleMap`: `f.smallEtaleMap` is faithful for étale `f`,
   and full when `f` is moreover a monomorphism.
@@ -74,7 +85,7 @@ commutative-square comparisons, and `smallEtalePseudofunctor` are proved in
 
 public section
 
-open CategoryTheory Limits MorphismProperty
+open CategoryTheory Limits MorphismProperty TopologicalSpace
 
 universe u
 
@@ -135,23 +146,71 @@ theorem isPullback_smallEtaleBaseChange_obj (V : Y.Etale) :
     IsPullback (pullback.fst V.hom f) (f.smallEtaleBaseChange.obj V).hom V.hom f :=
   IsPullback.of_hasPullback V.hom f
 
+/-- An étale `X`-scheme `V` is a base change along `f` of an étale `Y`-scheme iff there is a
+cartesian square over `f` with left side `V ⟶ X` and right side étale. -/
+theorem mem_essImage_smallEtaleBaseChange_iff (V : X.Etale) :
+    f.smallEtaleBaseChange.essImage V ↔
+      ∃ (U : Scheme.{u}) (u : U ⟶ Y) (g : V.left ⟶ U),
+        AlgebraicGeometry.Etale u ∧ IsPullback g V.hom u f := by
+  refine ⟨fun ⟨U, ⟨e⟩⟩ ↦ ?_, fun ⟨U, u, g, hu, h⟩ ↦
+    ⟨Etale.mk u, ⟨MorphismProperty.Over.isoMk h.isoPullback.symm h.isoPullback_inv_snd⟩⟩⟩
+  let i : V.left ≅ pullback U.hom f :=
+    (Etale.forget X ⋙ CategoryTheory.Over.forget X).mapIso e.symm
+  have hi : i.hom ≫ pullback.snd U.hom f = V.hom := MorphismProperty.Over.w e.inv
+  exact ⟨U.left, U.hom, i.hom ≫ pullback.fst U.hom f, U.prop, .of_iso_pullback
+    ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hi]⟩ i rfl hi⟩
+
+/-- **Étale schemes lift locally if affine ones do.** Let `f : X ⟶ Y` be an affine morphism. If for
+every affine open `U` of `Y` each affine étale scheme over `Spec Γ(X, f⁻¹ U)` is the base change of
+an étale scheme over `Spec Γ(Y, U)`, then every étale `X`-scheme `V` has a basis of opens which are
+base changes along `f` of étale `Y`-schemes. -/
+theorem isBasis_essImage_smallEtaleBaseChange_of_isAffineOpen [IsAffineHom f]
+    (H : ∀ U : Y.Opens, IsAffineOpen U → ∀ (V : Scheme.{u}) [IsAffine V]
+      (v : V ⟶ Spec Γ(f ⁻¹ᵁ U, ⊤)) [AlgebraicGeometry.Etale v],
+      ∃ (W : Scheme.{u}) (w : W ⟶ Spec Γ(U, ⊤)) (g : V ⟶ W),
+        AlgebraicGeometry.Etale w ∧ IsPullback g v w (Spec.map (f ∣_ U).appTop)) (V : X.Etale) :
+    Opens.IsBasis {W : V.left.Opens |
+      f.smallEtaleBaseChange.essImage (Etale.mk (W.ι ≫ V.hom))} := by
+  refine Opens.isBasis_iff_nbhd.mpr ?_
+  intro O x hx
+  let q : V.left ⟶ Y := V.hom ≫ f
+  obtain ⟨(Y' : Y.Opens), (hY' : IsAffineOpen Y'), hxY', -⟩ :=
+    Opens.isBasis_iff_nbhd.mp Y.isBasis_affineOpens (Opens.mem_top (q x))
+  obtain ⟨(W : V.left.Opens), (hW : IsAffineOpen W), hxW, hle⟩ :=
+    Opens.isBasis_iff_nbhd.mp V.left.isBasis_affineOpens
+      (show x ∈ O ⊓ q ⁻¹ᵁ Y' from ⟨hx, hxY'⟩)
+  refine ⟨W, (f.mem_essImage_smallEtaleBaseChange_iff _).mpr ?_, hxW, hle.trans inf_le_left⟩
+  have : IsAffine Y' := hY'
+  have : IsAffine (f ⁻¹ᵁ Y') := hY'.preimage f
+  have : IsAffine W := hW
+  have : AlgebraicGeometry.Etale (V.hom : V.left ⟶ X) := V.prop
+  let v : W.toScheme ⟶ f ⁻¹ᵁ Y' := IsOpenImmersion.lift (f ⁻¹ᵁ Y').ι (W.ι ≫ V.hom) (by
+    rintro _ ⟨w, rfl⟩
+    have h : (W.ι ≫ V.hom) w ∈ f ⁻¹ᵁ Y' := (hle w.property).2
+    exact (Scheme.Opens.range_ι (f ⁻¹ᵁ Y')).ge h)
+  have hv : v ≫ (f ⁻¹ᵁ Y').ι = W.ι ≫ V.hom := IsOpenImmersion.lift_fac _ _ _
+  have : AlgebraicGeometry.Etale v :=
+    have : AlgebraicGeometry.Etale (v ≫ (f ⁻¹ᵁ Y').ι) := hv ▸ inferInstance
+    .of_comp v (f ⁻¹ᵁ Y').ι
+  obtain ⟨U, u, g, hu, h⟩ := H Y' hY' W (v ≫ (f ⁻¹ᵁ Y').toScheme.isoSpec.hom)
+  have h' : IsPullback (Spec.map (f ∣_ Y').appTop) (f ⁻¹ᵁ Y').toScheme.isoSpec.inv
+      Y'.toScheme.isoSpec.inv (f ∣_ Y') :=
+    .of_vert_isIso ⟨Scheme.isoSpec_inv_naturality (f ∣_ Y')⟩
+  have h'' := (h.paste_vert h').paste_vert (isPullback_morphismRestrict f Y')
+  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id, hv] at h''
+  exact ⟨U, u ≫ Y'.toScheme.isoSpec.inv ≫ Y'.ι, g, inferInstance, h''⟩
+
 /-- Base change identifies the identity neighbourhood at the target with the
 identity neighbourhood at the source. -/
 noncomputable def smallEtaleBaseChangeObjIdIso (f : X ⟶ Y) :
-    f.smallEtaleBaseChange.obj (Etale.mk (𝟙 Y)) ≅ Etale.mk (𝟙 X) := by
-  let V := Etale.mk (𝟙 Y)
-  have : IsIso V.hom := (inferInstance : IsIso (𝟙 Y))
-  have hIso : IsIso (f.smallEtaleBaseChange.obj V).hom :=
-    (f.isPullback_smallEtaleBaseChange_obj V).isIso_snd_of_isIso
-  let e : (f.smallEtaleBaseChange.obj V).left ≅ X :=
-    @asIso _ _ _ _ (f.smallEtaleBaseChange.obj V).hom hIso
-  exact MorphismProperty.Over.isoMk e (Category.comp_id _)
+    f.smallEtaleBaseChange.obj (Etale.mk (𝟙 Y)) ≅ Etale.mk (𝟙 X) :=
+  MorphismProperty.Over.pullbackObjMkIdIso f
 
 /-- The forward identity-neighbourhood comparison is the second pullback projection. -/
 @[simp]
 theorem smallEtaleBaseChangeObjIdIso_hom_left (f : X ⟶ Y) :
     (f.smallEtaleBaseChangeObjIdIso.hom).left = pullback.snd (𝟙 Y) f :=
-  (rfl)
+  MorphismProperty.Over.pullbackObjMkIdIso_hom_left f
 
 /-- For any morphism `φ : W ⟶ V` in `Y.Etale`, `(f.smallEtaleBaseChange.map φ).left` fits into a
 pullback square with `φ.left` along the first projections to `W.left` and `V.left`. -/
@@ -218,6 +277,16 @@ instance faithful_smallEtaleBaseChange [Surjective f] : f.smallEtaleBaseChange.F
     have h₂ : (f.smallEtaleBaseChange.map g₂).left ≫ pullback.fst B.hom f =
         pullback.fst A.hom f ≫ g₂.left := f.smallEtaleBaseChange_map_left_fst g₂
     exact h₁.symm.trans ((congrArg (· ≫ pullback.fst B.hom f) hleft).trans h₂)
+
+/-- When base change along a surjective morphism `f : X ⟶ Y` is an equivalence of categories, it is
+an equivalence of sites: it preserves and reflects covering sieves of the small étale topologies,
+so Mathlib's `CategoryTheory.Functor.IsDenseSubsite.sheafEquiv` applies. -/
+instance isDenseSubsite_smallEtaleBaseChange [Surjective f] [f.smallEtaleBaseChange.IsEquivalence] :
+    f.smallEtaleBaseChange.IsDenseSubsite Y.smallEtaleTopology X.smallEtaleTopology where
+  functorPushforward_mem_iff {V R} :=
+    have : Surjective (pullback.fst V.hom f) :=
+      MorphismProperty.of_isPullback (IsPullback.of_hasPullback V.hom f).flip ‹Surjective f›
+    f.smallEtaleBaseChange_functorPushforward_mem_iff R
 
 end Basic
 
@@ -401,12 +470,8 @@ theorem smallEtaleBaseChangeCongr_refl {X Y : Scheme.{u}} (f : X ⟶ Y) :
 theorem smallEtaleBaseChangeCongr_inv_app_left_fst {X Y : Scheme.{u}} {f f' : X ⟶ Y}
     (h : f = f') (V : Y.Etale) :
     dsimp% ((smallEtaleBaseChangeCongr h).inv.app V).left ≫ pullback.fst V.hom f =
-      pullback.fst V.hom f' := by
-  have hi := congrArg (·.left ≫ pullback.fst V.hom f')
-    ((smallEtaleBaseChangeCongr h).inv_hom_id_app V)
-  exact (congrArg (((smallEtaleBaseChangeCongr h).inv.app V).left ≫ ·)
-    (smallEtaleBaseChangeCongr_hom_app_left_fst h V).symm).trans
-      (((Category.assoc _ _ _).symm.trans hi).trans (Category.id_comp _))
+      pullback.fst V.hom f' :=
+  MorphismProperty.Over.pullbackCongr_inv_app_left_fst h V
 
 /-- Composing the inverse component of `smallEtaleBaseChangeCongr h` with `pullback.snd` recovers
 `pullback.snd`. -/
@@ -482,15 +547,8 @@ theorem smallEtaleBaseChangeComp_inv_app_left_fst {X Y Z : Scheme.{u}} (f : X �
     (g : Y ⟶ Z) (fg : X ⟶ Z) (hfg : fg = f ≫ g) (V : Z.Etale) :
     dsimp% ((f.smallEtaleBaseChangeComp g fg hfg).inv.app V).left ≫ pullback.fst V.hom fg =
       pullback.fst (pullback.snd V.hom g) f ≫ pullback.fst V.hom g := by
-  have h : ((f.smallEtaleBaseChangeComp g fg hfg).inv.app V).left ≫
-      (((f.smallEtaleBaseChangeComp g fg hfg).hom.app V).left ≫
-        pullback.fst (pullback.snd V.hom g) f ≫ pullback.fst V.hom g) =
-      pullback.fst (pullback.snd V.hom g) f ≫ pullback.fst V.hom g := by
-    have hi := congrArg (·.left ≫ pullback.fst (pullback.snd V.hom g) f ≫ pullback.fst V.hom g)
-      ((f.smallEtaleBaseChangeComp g fg hfg).inv_hom_id_app V)
-    exact ((Category.assoc _ _ _).symm.trans hi).trans (Category.id_comp _)
-  exact (congrArg (((f.smallEtaleBaseChangeComp g fg hfg).inv.app V).left ≫ ·)
-    (f.smallEtaleBaseChangeComp_hom_app_left_fst_fst g fg hfg V).symm).trans h
+  subst hfg
+  exact MorphismProperty.Over.pullbackComp_inv_app_left_fst f g V
 
 /-- Composing the inverse component of `f.smallEtaleBaseChangeComp g fg hfg` at `V : Z.Etale` with
 `pullback.snd V.hom fg` gives `pullback.snd (pullback.snd V.hom g) f`. -/

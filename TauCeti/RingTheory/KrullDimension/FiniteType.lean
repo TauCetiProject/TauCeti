@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.NoetherNormalization
 public import Mathlib.RingTheory.Polynomial.RationalRoot
 public import TauCeti.RingTheory.KrullDimension.Integral
 public import TauCeti.RingTheory.KrullDimension.Quotient
+import Mathlib.FieldTheory.FinTrdeg
 import Mathlib.RingTheory.Ideal.UFD
 import Mathlib.RingTheory.KrullDimension.Regular
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
@@ -103,6 +104,10 @@ irreducible components `V(q)` through `p`, and each of these satisfies the dimen
   `A[1/f]` with `f ≠ 0`.
 * `MvPolynomial.height_eq_natCard_of_isMaximal`: every maximal ideal of `k[Xᵢ | i ∈ ι]`, for `ι`
   finite, has height the number of variables.
+* `MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot`: the quotient of `k[Xᵢ | i ∈ σ]`, for
+  `σ` finite, by a nonzero ideal has dimension less than the number of variables.
+* `MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C`: the quotient of `k[Xᵢ | i ∈ σ][Y]`
+  by `Y^N - a^N` has dimension `|σ|`, or `|σ| + 1` if `N = 0`.
 * `Ideal.height_eq_height_under_of_isIntegral_of_finiteType`: an integral faithful extension of
   domains preserves ideal heights when the base is a finitely generated algebra over a field.
 * `TauCeti.topologicalKrullDim_inter_eq_of_finiteType`: in `Spec A`, a nonempty open part of an
@@ -112,6 +117,8 @@ irreducible components `V(q)` through `p`, and each of these satisfies the dimen
 * `TauCeti.height_eq_ringKrullDim_of_isMaximal`: every maximal ideal of a finitely generated
   algebra `A` with irreducible spectrum over `k` has height `dim A`.
 * `Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField`: `dim (A ⧸ p) = trdeg_k κ(p)`.
+* `TauCeti.ringKrullDim_eq_iSup_toENat_trdeg_residueField`: `dim A` is the supremum of the
+  transcendence degrees `trdeg_k κ(p)`.
 * `PrimeSpectrum.topologicalKrullDimAt_eq_height_add_ringKrullDim_quotient`,
   `PrimeSpectrum.topologicalKrullDimAt_eq_ringKrullDim_localization_add_toNat_trdeg_residueField`:
   the local Krull dimension of `Spec A` at `p` is `ht p + dim (A ⧸ p) = dim A_p + trdeg_k κ(p)`.
@@ -306,6 +313,14 @@ theorem ringKrullDim_le_toENat_trdeg (A : Type*) [CommRing A] [Algebra k A] :
   simp only [Cardinal.mk_fin, Cardinal.lift_natCast, Cardinal.lift_uzero] at this
   exact WithBot.coe_le_coe.mpr (Cardinal.natCast_le_toENat.mpr this)
 
+/-- Any algebra over a field of transcendence degree at most `n`, finitely generated or not, has
+Krull dimension at most `n`. -/
+theorem krullDimLE_of_trdeg_le {n : ℕ} {B : Type*} [CommRing B] [Algebra k B]
+    (hB : Algebra.trdeg k B ≤ n) : Ring.KrullDimLE n B :=
+  Ring.krullDimLE_iff.mpr
+    ((ringKrullDim_le_toENat_trdeg k B).trans
+      (WithBot.coe_le_coe.2 (Cardinal.toENat_le_natCast.2 hB)))
+
 /-- A finitely generated algebra over a field which contains a family of elements algebraically
 independent over the field has Krull dimension at least the number of members of the family. -/
 theorem _root_.AlgebraicIndependent.natCard_le_ringKrullDim {ι A : Type*} [CommRing A]
@@ -417,6 +432,52 @@ theorem _root_.MvPolynomial.height_eq_natCard_of_isMaximal {ι : Type*} [Finite 
       Polynomial.isMaximal_comap_C_of_isJacobsonRing P
     rw [← e.height_map M, Polynomial.height_eq_height_add_one (P.under (MvPolynomial α k)) P,
       IH, Finite.card_option, Nat.cast_add, Nat.cast_one]
+
+/-- In the polynomial ring `k[Xᵢ | i ∈ σ]` over a field `k` in finitely many variables, the quotient
+by a nonzero ideal has dimension less than the number of variables. -/
+theorem _root_.MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot {σ : Type*} [Finite σ]
+    {q : Ideal (MvPolynomial σ k)} (hq : q ≠ ⊥) :
+    ringKrullDim (MvPolynomial σ k ⧸ q) < Nat.card σ := by
+  have h := ringKrullDim_quotient_add_one_le_of_ne_bot hq
+  rwa [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
+    zero_add, ENat.WithBot.add_one_le_natCast_iff] at h
+
+open MvPolynomial in
+/-- In `k[Xᵢ | i ∈ σ][Y]`, for `σ` finite, quotienting by `Y^N - a^N` gives dimension `|σ| + 1`
+if `N = 0`, where the polynomial is zero, and `|σ|` otherwise. -/
+theorem _root_.MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C {σ : Type*} [Finite σ]
+    (N : ℕ) (a : k) :
+    ringKrullDim (MvPolynomial (Option σ) k ⧸ Ideal.span {X none ^ N - C (a ^ N)}) =
+      ((Nat.card σ + if N = 0 then 1 else 0 : ℕ) : WithBot ℕ∞) := by
+  split_ifs with hN
+  · -- For `N = 0` the polynomial `Y^0 - a^0` is zero.
+    -- `simp` cannot rewrite the ideal here, as the quotient's instances depend on it.
+    have h0 : (X none ^ N - C (a ^ N) : MvPolynomial (Option σ) k) = 0 := by simp [hN]
+    rw [h0, Ideal.span_singleton_zero, ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot _),
+      MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
+      zero_add, Finite.card_option]
+  -- For `N ≥ 1` the polynomial `Y^N - a^N` is nonzero, as setting `Xᵢ = 0` gives `Y^N - a^N`
+  -- in `k[Y]`, so it lowers the dimension.
+  have hne : (X none ^ N - C (a ^ N) : MvPolynomial (Option σ) k) ≠ 0 := fun h ↦
+    Polynomial.X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hN) (a ^ N) <| by
+      simpa using congrArg (aeval fun i : Option σ ↦ i.elim (Polynomial.X : Polynomial k) 0) h
+  have hlt := MvPolynomial.ringKrullDim_quotient_lt_natCard_of_ne_bot
+    (mt Ideal.span_singleton_eq_bot.mp hne)
+  rw [Finite.card_option, Nat.cast_add_one, ENat.WithBot.lt_add_one_iff] at hlt
+  rw [add_zero]
+  refine le_antisymm hlt ?_
+  -- Setting `Y = a` kills `Y^N - a^N`, so it maps the quotient onto `k[Xᵢ | i ∈ σ]`.
+  let φ : MvPolynomial (Option σ) k →ₐ[k] MvPolynomial σ k := aeval fun i ↦ i.elim (C a) X
+  have hφ : Function.Surjective φ := fun f ↦
+    ⟨rename some f, by simp [φ, aeval_rename, Function.comp_def, aeval_X_left_apply]⟩
+  have hφI (P : MvPolynomial (Option σ) k) (hP : P ∈ Ideal.span {X none ^ N - C (a ^ N)}) :
+      φ P = 0 := by
+    obtain ⟨Q, rfl⟩ := Ideal.mem_span_singleton'.mp hP
+    simp [φ]
+  have hdim := ringKrullDim_le_of_surjective _
+    (Ideal.Quotient.lift_surjective_of_surjective _ hφI hφ)
+  rwa [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
+    zero_add] at hdim
 
 variable (k) in
 /-- In the spectrum of a finitely generated algebra over a field, a nonempty open part `Z ∩ U` of
@@ -558,6 +619,25 @@ theorem _root_.Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField {A : Type
     [Algebra k A] [Algebra.FiniteType k A] (p : Ideal A) [p.IsPrime] :
     ringKrullDim (A ⧸ p) = (Algebra.trdeg k p.ResidueField).toNat :=
   ringKrullDim_eq_toNat_trdeg_of_isFractionRing k (A ⧸ p) p.ResidueField
+
+variable (k) in
+/-- **Dimension and residue fields.** The Krull dimension of a finitely generated algebra `A` over a
+field `k` is the supremum over the primes `P` of `A` of the transcendence degrees over `k` of the
+residue fields `κ(P)`. In particular it is `⊥` for the zero ring. -/
+theorem ringKrullDim_eq_iSup_toENat_trdeg_residueField (A : Type*) [CommRing A] [Algebra k A]
+    [Algebra.FiniteType k A] :
+    ringKrullDim A =
+      ⨆ P : PrimeSpectrum A, ((Algebra.trdeg k P.asIdeal.ResidueField).toENat : WithBot ℕ∞) := by
+  have h (P : PrimeSpectrum A) : ringKrullDim (A ⧸ P.asIdeal) =
+      ((Algebra.trdeg k P.asIdeal.ResidueField).toENat : WithBot ℕ∞) := by
+    have : Algebra.EssFiniteType k P.asIdeal.ResidueField := .comp k A _
+    rw [Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField k]
+    exact congrArg _ (ENat.natCast_toNat_eq_self.2
+      (Cardinal.toENat_ne_top.2 (trdeg_lt_aleph0 k P.asIdeal.ResidueField)))
+  simp only [← h]
+  exact le_antisymm (ringKrullDim_le_of_forall_ringKrullDim_quotient_le fun P hP ↦
+    le_iSup_of_le (⟨P, hP⟩ : PrimeSpectrum A) le_rfl)
+      (iSup_le fun P ↦ ringKrullDim_quotient_le P.asIdeal)
 
 variable (k) in
 /-- **Local dimension of an affine scheme of finite type over a field.** For a finitely generated

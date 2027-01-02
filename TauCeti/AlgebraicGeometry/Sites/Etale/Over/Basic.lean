@@ -13,10 +13,13 @@ public import TauCeti.CategoryTheory.Sites.Equivalence
 /-!
 # Functoriality and localization of the small étale site
 
+The inclusion `AlgebraicGeometry.Scheme.Etale.forget X` is representably flat.
 For a morphism of schemes `f : X ⟶ Y`, base change defines `f.smallEtaleBaseChange : Y.Etale ⥤
 X.Etale` (`smallEtaleBaseChangeId`, `smallEtaleBaseChangeComp`). For étale `j : X ⟶ Y`,
 postcomposition `j.smallEtaleMap : X.Etale ⥤ Y.Etale` is left adjoint to `j.smallEtaleBaseChange`
-(`j.smallEtaleMapBaseChangeAdj`) and is both continuous and cocontinuous.
+(`j.smallEtaleMapBaseChangeAdj`) and is both continuous and cocontinuous. The structure morphisms
+`W ⟶ X` of étale `X`-schemes form a natural transformation `j.smallEtaleMapToConst` from
+`j.smallEtaleMap` to the constant functor at `Etale.mk j`.
 
 For `U : S.Etale`, `AlgebraicGeometry.Scheme.Etale.iteratedSliceEquiv : Over U ≌ U.left.Etale`
 identifies `(smallEtaleTopology S).over U` with `smallEtaleTopology U.left`, inducing
@@ -26,7 +29,8 @@ identifies `(smallEtaleTopology S).over U` with `smallEtaleTopology U.left`, ind
 
 ## References
 
-* M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé VII, §1.5.
+* M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé VII, §1.4 for base change and §1.6 for
+  the localization at an étale scheme.
 -/
 
 public section
@@ -36,6 +40,10 @@ universe u
 open CategoryTheory Limits MorphismProperty
 
 namespace AlgebraicGeometry.Scheme
+
+/-- The inclusion of small étale objects preserves finite limits, hence is flat. -/
+instance (X : Scheme.{u}) : RepresentablyFlat (Etale.forget X) :=
+  flat_of_preservesFiniteLimits _
 
 namespace Hom
 
@@ -81,6 +89,29 @@ theorem smallEtaleMapObjIdIso_inv_left : j.smallEtaleMapObjIdIso.inv.left = 𝟙
 @[simp]
 lemma smallEtaleMap_map_left {V W : X.Etale} (g : V ⟶ W) :
     (j.smallEtaleMap.map g).left = g.left := (rfl)
+
+/-- The structure morphisms `W ⟶ X` of étale `X`-schemes, seen as morphisms of étale `Y`-schemes
+`j.smallEtaleMap.obj W ⟶ Etale.mk j`, form a natural transformation from postcomposition along `j`
+to the constant functor at `Etale.mk j`. -/
+noncomputable def smallEtaleMapToConst : j.smallEtaleMap ⟶ (Functor.const X.Etale).obj (Etale.mk j)
+    where
+  app W := MorphismProperty.Over.homMk W.hom
+  naturality V W g := by
+    -- On underlying schemes both sides are `V.hom`: the left side is `g.left ≫ W.hom` and the
+    -- right side `V.hom ≫ 𝟙 X`.
+    ext
+    exact (MorphismProperty.Over.w g).trans (Category.comp_id _).symm
+
+@[simp]
+lemma smallEtaleMapToConst_app_left (W : X.Etale) :
+    (j.smallEtaleMapToConst.app W).left = W.hom := (rfl)
+
+/-- Restricting the structure morphism of `W` along `g : V ⟶ W` gives that of `V`. Not `@[simp]`:
+`NatTrans.naturality` and `Functor.const_obj_map` already prove it. -/
+@[reassoc]
+lemma smallEtaleMapToConst_naturality {V W : X.Etale} (g : V ⟶ W) :
+    j.smallEtaleMap.map g ≫ j.smallEtaleMapToConst.app W = j.smallEtaleMapToConst.app V :=
+  (j.smallEtaleMapToConst.naturality g).trans (Category.comp_id _)
 
 end Map
 
@@ -199,24 +230,19 @@ end Adj
 /-- Base change along `𝟙 X` on small étale sites is naturally isomorphic to `𝟭 X.Etale`. -/
 noncomputable def smallEtaleBaseChangeId (X : Scheme.{u}) :
     smallEtaleBaseChange (𝟙 X) ≅ 𝟭 X.Etale :=
-  conjugateIsoEquiv (smallEtaleMapBaseChangeAdj (𝟙 X)) .id (smallEtaleMapId X).symm
+  MorphismProperty.Over.pullbackId _ ⊤ X
 
 @[simp]
 lemma smallEtaleBaseChangeId_hom_app_left (X : Scheme.{u}) (V : X.Etale) :
-    ((smallEtaleBaseChangeId X).hom.app V).left = pullback.fst V.hom (𝟙 X) := by
-  rw [smallEtaleBaseChangeId, conjugateIsoEquiv_apply_hom, conjugateEquiv_adjunction_id]
-  exact (MorphismProperty.Comma.comp_left _ _).trans (by
-    simp only [Iso.symm_hom, smallEtaleMapId_inv_app_left,
-      smallEtaleMapBaseChangeAdj_counit_app_left]; exact Category.id_comp _)
+    ((smallEtaleBaseChangeId X).hom.app V).left = pullback.fst V.hom (𝟙 X) :=
+  MorphismProperty.Over.pullbackId_hom_app_left V
 
 @[simp]
 lemma smallEtaleBaseChangeId_inv_app_left (X : Scheme.{u}) (V : X.Etale) :
     ((smallEtaleBaseChangeId X).inv.app V).left =
       pullback.lift (𝟙 V.left) V.hom (Category.comp_id V.hom) :=
-  have h₁ : ((smallEtaleBaseChangeId X).inv.app V).left ≫ pullback.fst V.hom (𝟙 X) = 𝟙 V.left :=
-    smallEtaleBaseChangeId_hom_app_left X V ▸
-      congrArg (·.left) ((smallEtaleBaseChangeId X).inv_hom_id_app V)
-  pullback.hom_ext (h₁.trans (pullback.lift_fst _ _ _).symm)
+  pullback.hom_ext
+    ((MorphismProperty.Over.pullbackId_inv_app_left_fst V).trans (pullback.lift_fst _ _ _).symm)
     ((MorphismProperty.Over.w ((smallEtaleBaseChangeId X).inv.app V)).trans
       (pullback.lift_snd _ _ _).symm)
 

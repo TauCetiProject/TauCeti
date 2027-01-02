@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
+public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 public import TauCeti.RingTheory.GradedAlgebra.Rescale
 
@@ -30,6 +31,11 @@ Lusztig's form is homogeneous (`TauCeti.map_eq_zero_of_mem_halfRadical`), yieldi
 `(ι →₀ ℤ)`-grading `instGradedAlgebra`, componentwise membership (`mem_gradedPiece_iff`), and
 compatibility of `DirectSum.decompose` with `map`, `rescale`, and `chevalleyInvolution`.
 
+If `w` is homogeneous, then so are the terms of its `q`-commutator strings under `Eᵢ` and `Fᵢ`
+(`qCommString_e_mem_gradedPiece`, `qCommString_f_mem_gradedPiece`).
+
+The maps from Lusztig's half algebra to `U` that send `θᵢ` to `Eᵢ`, respectively to `Fᵢ`, are
+compatible with homogeneous components (`coe_decompose_positiveHalf`, `coe_decompose_negativeHalf`).
 The maps from Lusztig's half algebra to the positive and negative parts of `U` identify their
 homogeneous pieces as images of the corresponding half-algebra pieces
 (`range_positiveHalf_inf_gradedPiece`, `range_negativeHalf_inf_gradedPiece`). These pieces are
@@ -131,6 +137,16 @@ theorem simpleK_mem_gradedPiece (i : ι) : simpleK D q i ∈ gradedPiece D q 0 :
 theorem simpleKInv_mem_gradedPiece (i : ι) : simpleKInv D q i ∈ gradedPiece D q 0 :=
   simpleKInv_def D q i ▸ k_mem_gradedPiece (-D.simpleTorus i)
 
+/-- The torus map `K[Y] → U` takes values in degree `0`. -/
+theorem torusAlgHom_mem_gradedPiece (x : AddMonoidAlgebra K Y) :
+    torusAlgHom D q x ∈ gradedPiece D q 0 := by
+  induction x using AddMonoidAlgebra.induction_linear with
+  | zero => rw [map_zero]; exact zero_mem _
+  | add x y hx hy => rw [map_add]; exact add_mem hx hy
+  | single y c =>
+    rw [torusAlgHom_single]
+    exact Submodule.smul_mem _ _ (k_mem_gradedPiece y)
+
 /-- Multiplication respects `gradedPiece D q`, giving a graded monoid structure for all `q : K`. -/
 instance instGradedMonoid (D : CartanDatum ι X Y) (q : K) :
     SetLike.GradedMonoid (gradedPiece D q) :=
@@ -181,6 +197,21 @@ theorem quantumDividedPower_f_mem_gradedPiece (i : ι) (n : ℕ) :
     quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n ∈
       gradedPiece D q (-(n • Finsupp.single i 1)) := by
   rw [← smul_neg]; exact quantumDividedPower_mem_graded _ (f_mem_gradedPiece i) n
+
+/-- If `w` has degree `c`, then the term of length `r` of its string under `Eᵢ` has degree
+`c + r αᵢ`. -/
+theorem qCommString_e_mem_gradedPiece {c : ι →₀ ℤ} {w : QuantizedEnvelopingAlgebra D q}
+    (hw : w ∈ gradedPiece D q c) (p : K) (a : ℤ) (i : ι) (r : ℕ) :
+    qCommString p a (e D q i) w r ∈ gradedPiece D q (c + r • Finsupp.single i 1) :=
+  qCommString_mem_graded (e_mem_gradedPiece i) hw p a r
+
+/-- If `w` has degree `c`, then the term of length `r` of its string under `Fᵢ` has degree
+`c - r αᵢ`. -/
+theorem qCommString_f_mem_gradedPiece {c : ι →₀ ℤ} {w : QuantizedEnvelopingAlgebra D q}
+    (hw : w ∈ gradedPiece D q c) (p : K) (a : ℤ) (i : ι) (r : ℕ) :
+    qCommString p a (f D q i) w r ∈ gradedPiece D q (c - r • Finsupp.single i 1) := by
+  rw [sub_eq_add_neg, ← smul_neg]
+  exact qCommString_mem_graded (f_mem_gradedPiece i) hw p a r
 
 /-- A Cartan-datum morphism `φ : CartanDatum.Hom D D'` carries `gradedPiece D q c` into
 `gradedPiece D' q c`. -/
@@ -425,6 +456,31 @@ theorem negativeHalf_mem_gradedPiece (hx : x ∈ halfGradedPiece _ (cartanBraidi
     (fun i => by simpa using f_mem_gradedPiece (D := D) (q := q) i)
     (halfGradedPiece_eq_wordSpan _ (cartanBraiding_symm D q) ν ▸ hx)
 
+/-- The map `f → U`, `θᵢ ↦ Eᵢ`, sends the component of degree `ν` of `x` to the component of degree
+`ν` of the image of `x`. -/
+theorem coe_decompose_positiveHalf (x : Half (cartanBraiding D q) (cartanBraiding_symm D q))
+    (ν : ι →₀ ℕ) :
+    (decompose (gradedPiece D q) (positiveHalf D q x)
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) :
+        QuantizedEnvelopingAlgebra D q) =
+      positiveHalf D q (decompose (halfGradedPiece _ (cartanBraiding_symm D q)) x ν) :=
+  (DirectSum.map_decompose_shift _ (gradedPiece D q) (positiveHalf D q).toAddMonoidHom _
+    (Finsupp.mapRange_injective Int.ofNat rfl Int.ofNat_injective)
+    (fun _ _ h ↦ positiveHalf_mem_gradedPiece h) ν x).symm
+
+/-- The map `f → U`, `θᵢ ↦ Fᵢ`, sends the component of degree `ν` of `x` to the component of degree
+`-ν` of the image of `x`. -/
+theorem coe_decompose_negativeHalf (x : Half (cartanBraiding D q) (cartanBraiding_symm D q))
+    (ν : ι →₀ ℕ) :
+    (decompose (gradedPiece D q) (negativeHalf D q x)
+      (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) :
+        QuantizedEnvelopingAlgebra D q) =
+      negativeHalf D q (decompose (halfGradedPiece _ (cartanBraiding_symm D q)) x ν) :=
+  (DirectSum.map_decompose_shift _ (gradedPiece D q) (negativeHalf D q).toAddMonoidHom
+    (fun ν ↦ -Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
+    (neg_injective.comp (Finsupp.mapRange_injective Int.ofNat rfl Int.ofNat_injective))
+    (fun _ _ h ↦ negativeHalf_mem_gradedPiece h) ν x).symm
+
 private theorem range_half_inf_gradedPiece_eq_map
     (φ : Half (cartanBraiding D q) (cartanBraiding_symm D q) →ₐ[K] QuantizedEnvelopingAlgebra D q)
     {degree : (ι →₀ ℕ) → (ι →₀ ℤ)} (hinj : Function.Injective degree)
@@ -630,14 +686,27 @@ theorem coe_decompose_chevalleyInvolution (x : QuantizedEnvelopingAlgebra D q) (
   simpa only [AddMonoidHom.coe_ofClass] using h.symm
 
 /-- On any homogeneous element `x ∈ gradedPiece D q c`, diagonal rescaling `rescale D q s` acts
+by multiplication by the scalar `TauCeti.GradedAlgebra.rescaleChar s c`. -/
+theorem rescale_eq_rescaleChar_smul (s : ι → Kˣ) {c : ι →₀ ℤ}
+    {x : QuantizedEnvelopingAlgebra D q} (hx : x ∈ gradedPiece D q c) :
+    rescale D q s x = TauCeti.GradedAlgebra.rescaleChar s c • x := by
+  rw [← gradedAlgebraRescale_apply, TauCeti.GradedAlgebra.rescale_of_mem _ _ hx]
+
+/-- On any homogeneous element `x ∈ gradedPiece D q c`, diagonal rescaling `rescale D q s` acts
 by multiplication by `∏ i ∈ c.support, (s i : K) ^ c i`. -/
 theorem rescale_of_mem_gradedPiece (s : ι → Kˣ) {c : ι →₀ ℤ}
     {x : QuantizedEnvelopingAlgebra D q} (hx : x ∈ gradedPiece D q c) :
     rescale D q s x = (∏ i ∈ c.support, (s i : K) ^ c i) • x := by
-  simp only [← gradedAlgebraRescale_apply,
-    TauCeti.GradedAlgebra.rescale_of_mem (gradedPiece D q)
-      (TauCeti.GradedAlgebra.rescaleChar s) hx,
-    TauCeti.GradedAlgebra.rescaleChar_apply, Units.val_zpow_eq_zpow_val]
+  simp only [rescale_eq_rescaleChar_smul s hx, TauCeti.GradedAlgebra.rescaleChar_apply,
+    Units.val_zpow_eq_zpow_val]
+
+/-- Two algebra homomorphisms out of `QuantizedEnvelopingAlgebra D q` which agree on every
+homogeneous piece are equal. -/
+theorem algHom_ext_of_gradedPiece {A : Type*} [Semiring A] [Algebra K A]
+    {φ ψ : QuantizedEnvelopingAlgebra D q →ₐ[K] A}
+    (h : ∀ c, ∀ x ∈ gradedPiece D q c, φ x = ψ x) : φ = ψ :=
+  hom_ext (fun i => h _ _ (e_mem_gradedPiece i)) (fun i => h _ _ (f_mem_gradedPiece i))
+    fun y => h _ _ (k_mem_gradedPiece y)
 
 end GradedAlgebra
 

@@ -173,7 +173,7 @@ theorem IsMorse.projective_singularHomology_sublevel_of_manifoldMorseIndex_le
     Projective (((singularHomologyFunctor A d).obj R).obj (TopCat.of {x | f x ≤ b})) := by
   obtain ⟨a, hab, _, hband, ha⟩ :=
     exists_isEmpty_sublevelPair_of_isCompact_sublevel (I := I) hf.contMDiff.continuous hcompact
-  exact Projective.of_iso (asIso ((sublevelPair f hab).singularHomologyπ R d)).symm
+  exact Projective.of_iso ((sublevelPair f hab).singularHomologyIsoOfIsEmpty R d).symm
     (hf.projective_singularHomology_sublevelPair_of_manifoldMorseIndex_le hab hband ha hb
       (fun p hp ↦ hd p hp.1 hp.2.2) R)
 
@@ -258,7 +258,7 @@ theorem IsMorse.free_singularHomology_sublevel_of_manifoldMorseIndex_le (hf : Is
   have := hf.free_singularHomology_sublevelPair_of_manifoldMorseIndex_le hab hband ha hb
     (fun p hp ↦ hd p hp.1 hp.2.2) V
   -- Relative homology modulo the empty sublevel is the homology of `{f ≤ b}`.
-  exact .of_equiv (asIso ((sublevelPair f hab).singularHomologyπ V d)).toLinearEquiv.symm
+  exact .of_equiv ((sublevelPair f hab).singularHomologyIsoOfIsEmpty V d).toLinearEquiv.symm
 
 /-- **Homology of a compact manifold is free in the degree of the largest index.** If every
 critical point of a Morse function on a compact boundaryless manifold `M` has index at most `d`,

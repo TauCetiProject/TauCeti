@@ -72,7 +72,9 @@ Postcomposition with a continuous linear map `a` has norm at most `‖a‖`
 `h` gives a bilinear map of norm at most `‖f‖ ‖g‖ ‖h‖` (`ContinuousLinearMap.norm_bilinearComp_le`),
 and the bilinear map
 `(h, k) ↦ B h k • c` has norm at most `‖c‖ ‖B‖`
-(`ContinuousLinearMap.norm_smulRightL_flip_comp_le`).
+(`ContinuousLinearMap.norm_smulRightL_flip_comp_le`). The antisymmetric part of `a ∘ B` has norm at
+most `‖a‖` times the norm of the antisymmetric part of `B`
+(`ContinuousLinearMap.norm_compL_comp_sub_flip_le`).
 
 Pulling back along continuous linear equivalences keeps a bilinear map `B₀ : V →L V' →L G`
 invertible as a map to the dual (`ContinuousLinearMap.IsInvertible.bilinearComp`), and
@@ -552,6 +554,15 @@ theorem norm_bilinearComp_le (f : E →L[𝕜] F →L[𝕜] G) (g : E' →L[𝕜
         exacts [g.le_opNorm x, h.le_opNorm y]
       _ = ‖f‖ * ‖g‖ * ‖h‖ * ‖x‖ * ‖y‖ := by ring
 
+/-- Precomposing a continuous bilinear map with linear isometries does not increase its norm. -/
+theorem norm_bilinearComp_linearIsometry_le (f : E →L[𝕜] F →L[𝕜] G)
+    (e : E' →ₗᵢ[𝕜] E) (e' : F' →ₗᵢ[𝕜] F) :
+    ‖f.bilinearComp e.toContinuousLinearMap e'.toContinuousLinearMap‖ ≤ ‖f‖ := by
+  refine (f.norm_bilinearComp_le _ _).trans ?_
+  simpa only [mul_one] using
+    mul_le_mul (mul_le_mul_of_nonneg_left e.norm_toContinuousLinearMap_le (norm_nonneg f))
+      e'.norm_toContinuousLinearMap_le (norm_nonneg _) (mul_nonneg (norm_nonneg f) zero_le_one)
+
 /-- The bilinear map `(h, k) ↦ B h k • c` has norm at most `‖c‖ ‖B‖`. -/
 theorem norm_smulRightL_flip_comp_le (c : H) (B : E →L[𝕜] StrongDual 𝕜 E'') :
     ‖((StrongDual.smulRightL 𝕜 E'' H).flip c).comp B‖ ≤ ‖c‖ * ‖B‖ := by
@@ -559,6 +570,18 @@ theorem norm_smulRightL_flip_comp_le (c : H) (B : E →L[𝕜] StrongDual 𝕜 E
   refine (le_opNorm _ c).trans (mul_le_of_le_one_left (norm_nonneg _) ?_)
   rw [opNorm_flip]
   exact norm_smulRightL_le
+
+/-- For a bilinear map `B` and a linear map `a` on its values, the antisymmetric part of `a ∘ B` has
+norm at most `‖a‖` times that of the antisymmetric part of `B`. -/
+theorem norm_compL_comp_sub_flip_le (a : G →L[𝕜] H) (B : E →L[𝕜] E →L[𝕜] G) :
+    ‖(compL 𝕜 E G H a).comp B - ((compL 𝕜 E G H a).comp B).flip‖ ≤ ‖a‖ * ‖B - B.flip‖ := by
+  have h : (compL 𝕜 E G H a).comp B - ((compL 𝕜 E G H a).comp B).flip =
+      (compL 𝕜 E G H a).comp (B - B.flip) := by
+    ext v w
+    simp
+  rw [h]
+  exact (opNorm_comp_le _ _).trans
+    (mul_le_mul_of_nonneg_right (norm_compL_apply_le a) (norm_nonneg _))
 
 end Comp
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Ball
 import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+public import TauCeti.Analysis.Convex.StdSimplex.EuclideanLipschitz
 public import TauCeti.Geometry.Convex.ConvexSpace.Topology
 public import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 public import Mathlib.Analysis.Calculus.TangentCone.Real
@@ -52,7 +53,7 @@ Chapter 18. The barycentric simplex, its topology, and its maps are those of Mat
 
 public section
 
-open scoped BigOperators
+open scoped BigOperators NNReal
 open WithLp
 open Convexity
 
@@ -206,6 +207,23 @@ theorem fullSimplexEquivStdSimplex_symm_apply {p : ℕ}
     ((fullSimplexEquivStdSimplex p).symm w).val i = w.weights i.succ := by
   rw [← fullSimplexEquivStdSimplex_weights_succ]
   simp
+
+/-- A map on a standard simplex which is Lipschitz when read on the full coordinate simplex is
+Lipschitz in Euclidean barycentric coordinates. -/
+theorem Convexity.StdSimplex.lipschitzWeights_of_lipschitzWith_comp_fullSimplexEquivStdSimplex
+    {Y : Type*} [PseudoEMetricSpace Y] {n : ℕ} {f : StdSimplex ℝ (Fin (n + 1)) → Y} {K : ℝ≥0}
+    (hf : LipschitzWith K (f ∘ fullSimplexEquivStdSimplex n)) : LipschitzWeights f := by
+  refine lipschitzWeights_iff.2 ⟨K, lipschitzWithWeights_iff.2 fun x y ↦ ?_⟩
+  have h := hf ((fullSimplexEquivStdSimplex n).symm x) ((fullSimplexEquivStdSimplex n).symm y)
+  simp only [Function.comp_apply, Homeomorph.apply_symm_apply] at h
+  refine h.trans ?_
+  -- The coordinates on the full simplex are all barycentric weights but the first.
+  gcongr
+  rw [Subtype.edist_eq, EuclideanSpace.edist_eq, EuclideanSpace.edist_eq]
+  gcongr
+  rw [Fin.sum_univ_succ]
+  simp only [fullSimplexEquivStdSimplex_symm_apply]
+  exact le_add_self
 
 /-- The `i`-th face inclusion, obtained by inserting a zero barycentric weight at `i`. -/
 noncomputable def simplexFace (p : ℕ) (i : Fin (p + 2)) :

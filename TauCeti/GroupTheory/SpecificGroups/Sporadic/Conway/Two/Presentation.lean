@@ -606,20 +606,33 @@ the table `imageBInvTable`. -/
     left_inv := by decide +kernel
     right_inv := by decide +kernel }
 
+/- The kernel evaluates words in these permutations through their tables, written in `50` rows of
+`46` points, as are those of the generators of the model. -/
+private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageA := .ofPerm imageA (by decide)
+
+private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageB := .ofPerm imageB (by decide)
+
+private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageA⁻¹ :=
+  -- `imageA` is defined as an involution, so its inverse is the same function
+  .copy (σ := imageA) inferInstance (Equiv.ext fun _ ↦ rfl)
+
+private noncomputable instance : Equiv.Perm.HasTable 12 46 50 imageB⁻¹ := .ofPerm _ (by decide)
+
 /-! ### Orders -/
 
 /-- The first image is an involution. -/
 theorem orderOf_imageA : orderOf imageA = 2 :=
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  -- `imageA` is defined as an involution, so its inverse is the same function
+  orderOf_eq_prime (isSelfInv_iff_sq_eq_one.mp rfl) (by decide +kernel)
 
 /-- The second image has order five. -/
 theorem orderOf_imageB : orderOf imageB = 5 :=
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The product of the two images has order twenty-eight. -/
 theorem orderOf_imageA_mul_imageB : orderOf (imageA * imageB) = 28 := by
-  apply orderOf_eq_of_pow_and_pow_div_prime (by decide +kernel)
+  apply orderOf_eq_of_pow_and_pow_div_prime (Equiv.Perm.eq_one_of_table (by decide +kernel))
   intro p hp hdiv
   have h : p = 2 ∨ p = 7 := by
     have hpd : p ∣ 2 ^ 2 ∨ p ∣ 7 := hp.dvd_mul.mp hdiv
@@ -633,14 +646,14 @@ theorem orderOf_imageA_mul_imageB : orderOf (imageA * imageB) = 28 := by
 /-- The first image as a word in the generators of the model. -/
 theorem imageA_eq :
     imageA = a * a * b⁻¹ * a * a * a * b⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ * b * b * a * b * b * b * b * a *
-      b * a⁻¹ * b⁻¹ * b⁻¹ * a * b * a⁻¹ * a⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ := by
-  decide +kernel
+      b * a⁻¹ * b⁻¹ * b⁻¹ * a * b * a⁻¹ * a⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The second image as a word in the generators of the model. -/
 theorem imageB_eq :
     imageB = b * a * b * a⁻¹ * b * b * a * b⁻¹ * a⁻¹ * a⁻¹ * b * a * a * b⁻¹ * a⁻¹ * b⁻¹ * b⁻¹ *
-      b⁻¹ * a * b⁻¹ * b⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ * b⁻¹ * b⁻¹ * a⁻¹ := by
-  decide +kernel
+      b⁻¹ * a * b⁻¹ * b⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ * b⁻¹ * b⁻¹ * a⁻¹ :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The first generator of the model as a word in the two images. -/
 theorem a_eq :
@@ -649,8 +662,8 @@ theorem a_eq :
       imageB⁻¹ * imageA * imageB * imageB * imageA * imageB * imageA * imageB⁻¹ * imageA *
       imageB⁻¹ * imageA * imageB⁻¹ * imageA * imageB * imageB * imageA * imageB * imageA * imageB *
       imageA * imageB * imageB * imageA * imageB * imageA * imageB * imageB * imageA * imageB *
-      imageA * imageB * imageA * imageB * imageA * imageB⁻¹ * imageB⁻¹ * imageA := by
-  decide +kernel
+      imageA * imageB * imageA * imageB * imageA * imageB⁻¹ * imageB⁻¹ * imageA :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The second generator of the model as a word in the two images. -/
 theorem b_eq :
@@ -659,8 +672,8 @@ theorem b_eq :
       imageA * imageB * imageA * imageB * imageA * imageB * imageA * imageB * imageB * imageA *
       imageB⁻¹ * imageB⁻¹ * imageA * imageB * imageA * imageB * imageA * imageB⁻¹ * imageA *
       imageB * imageA * imageB * imageA * imageB * imageA * imageB⁻¹ * imageB⁻¹ * imageA *
-      imageB⁻¹ * imageA * imageB⁻¹ * imageB⁻¹ * imageA * imageB * imageA := by
-  decide +kernel
+      imageB⁻¹ * imageA * imageB⁻¹ * imageB⁻¹ * imageA * imageB * imageA :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-! ### The assignment and the relators -/
 
@@ -707,7 +720,10 @@ theorem lift_presentationImage_toFreeGroup_eq_one :
   simp only [co2Presentation_transcribed, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, Relator.lift_toFreeGroup, Relator.eval_mul, Relator.eval_pow,
     Relator.eval_inv, Relator.eval_comm, Relator.eval_gen, one_ne_zero, ↓reduceIte]
-  decide +kernel
+  -- the first two relators are the orders of the images
+  refine ⟨orderOf_imageA ▸ pow_orderOf_eq_one imageA,
+    orderOf_imageB ▸ pow_orderOf_eq_one imageB, ?_⟩
+  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-! ### Generation and the surjection -/
 

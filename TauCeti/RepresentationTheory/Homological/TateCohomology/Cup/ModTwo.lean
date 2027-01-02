@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.LaurentExterior
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.OneCocycles
-public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.ZModCoefficients
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Data.ZMod.Four
 import TauCeti.Data.ZMod.Two
@@ -27,7 +27,8 @@ class and `t` its inverse. Then `b² = βb = u`, so `s = b t` in degree `-1` is 
 `b` and satisfies `s² = t`. This is the class `zmodNormKernelClass` of `1` in the norm kernel.
 Multiplication by either generator shifts Tate cohomology bijectively by one degree.
 `modTwoCoeff` and `modTwoCoeff_cupMul` identify the homogeneous groups and products with
-those of `𝔽₂[s, s⁻¹]` in all integer degrees. A class of degree `r` has exponent `-r`.
+those of `𝔽₂[s, s⁻¹]` in all integer degrees. A class of degree `r` has exponent `-r`. In these
+coordinates the Bockstein is `s ^ m ↦ m s ^ (m - 1)` (`modTwoCoeff_bockstein`).
 
 ## References
 
@@ -92,7 +93,7 @@ theorem cupMul_zmodCharacterClass_self_of_card_eq_two :
 theorem cupMul_zmodCharacterClass_zmodNormKernelClass :
     cupMul (ZMod 2) 1 (-1) 0 (by decide) (zmodCharacterClass hg hG.symm.dvd)
       (zmodNormKernelClass hG.symm.dvd) = trivialOne (ZMod 2) := by
-  rw [← cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG,
+  rw [← cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG.symm.dvd,
     ← cupMul_assoc (r₁ := 2) (by decide) (by decide) (by decide),
     cupMul_zmodCharacterClass_self_of_card_eq_two hg hG,
     cupMul_zmodPeriodicityClass_zmodPeriodicityClassInv]
@@ -102,10 +103,10 @@ theorem cupMul_zmodNormKernelClass_zmodCharacterClass :
     cupMul (ZMod 2) (-1) 1 0 (by decide) (zmodNormKernelClass hG.symm.dvd)
       (zmodCharacterClass hg hG.symm.dvd) = trivialOne (ZMod 2) := by
   -- Commute the even class t past b in (b t) b.
-  rw [← cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG,
+  rw [← cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG.symm.dvd,
     cupMul_assoc (r₂ := -1) (by decide) (by decide),
     cupMul_comm (p := -2) (q := 1), Int.negOnePow_even _ ⟨-1, by decide⟩, one_smul,
-    cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG,
+    cupMul_zmodCharacterClass_zmodPeriodicityClassInv hg hG.symm.dvd,
     cupMul_zmodCharacterClass_zmodNormKernelClass hg hG]
 
 /-- The degree-minus-one generator squares to the inverse periodicity class: `s² = t`. -/
@@ -114,7 +115,7 @@ theorem cupMul_zmodNormKernelClass_self_of_card_eq_two :
       (zmodNormKernelClass hG.symm.dvd) = zmodPeriodicityClassInv hg := by
   apply (cupMul_zmodPeriodicityClass_eq_trivialOne_iff hg _).1
   rw [cupMul_assoc (r₂ := 1) (by decide) (by decide),
-    cupMul_zmodNormKernelClass_zmodPeriodicityClass hg hG,
+    cupMul_zmodNormKernelClass_zmodPeriodicityClass hg hG.symm.dvd,
     cupMul_zmodNormKernelClass_zmodCharacterClass hg hG]
 
 /-- **One-periodicity.** Right multiplication by the degree-one character of a group of
@@ -247,5 +248,29 @@ theorem modTwoCoeff_zmodPeriodicityClassInv :
     modTwoCoeff hG (-2) (zmodPeriodicityClassInv hg) = 1 := by
   rw [← cupMul_zmodNormKernelClass_self_of_card_eq_two hg hG]
   simp
+
+/-- The coordinate of a mod-two class is its coefficient with respect to the monomials of
+`TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.LaurentExterior`, for every
+generator. -/
+theorem modTwoCoeff_eq_zmodCoeff (r : ℤ) :
+    modTwoCoeff hG r = zmodCoeff hg hG.symm.dvd r := by
+  refine LinearEquiv.ext fun x ↦ ?_
+  obtain rfl | hx := eq_or_ne x 0
+  · simp
+  · rw [(modTwoCoeff_eq_one_iff hG x).2 hx, eq_comm, ← ZMod.ne_zero_iff_eq_one, ne_eq,
+      LinearEquiv.map_eq_zero_iff]
+    exact hx
+
+/-- **The Bockstein of `𝔽₂` coefficients in coordinates**: it preserves the coordinate of a class of
+odd degree, and it vanishes on classes of even degree. -/
+@[simp]
+theorem modTwoCoeff_bockstein {G : Type} [Group G] [Fintype G] (hG : Nat.card G = 2) {r : ℤ}
+    (x : tateCohomology (Rep.trivial ℤ G (ZMod 2)) r) :
+    modTwoCoeff hG (r + 1) (bockstein G 2 r x) = if Odd r then modTwoCoeff hG r x else 0 := by
+  have := isCyclic_of_prime_card hG
+  let : CommGroup G := IsCyclic.commGroup
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
+  rw [modTwoCoeff_eq_zmodCoeff hg hG, modTwoCoeff_eq_zmodCoeff hg hG]
+  exact zmodCoeff_bockstein hg hG x
 
 end TauCeti.TateCohomology

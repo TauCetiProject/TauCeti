@@ -90,6 +90,24 @@ theorem mul_coe_mem_ball {w : ℂ} {R : ℝ} (hw : ‖w‖ < R) (z : 𝔻) : w *
   rw [mem_ball_zero_iff, norm_mul]
   exact (mul_le_of_le_one_right (norm_nonneg w) z.norm_lt_one.le).trans_lt hw
 
+/-- Multiplying a unit-disc point by `w` with `‖w‖ ≤ R` lands in the closed ball of radius `R`
+about `0`. -/
+theorem mul_coe_mem_closedBall {w : ℂ} {R : ℝ} (hw : ‖w‖ ≤ R) (z : 𝔻) :
+    w * z ∈ closedBall (0 : ℂ) R := by
+  rw [mem_closedBall_zero_iff, norm_mul]
+  exact (mul_le_of_le_one_right (norm_nonneg w) z.norm_lt_one.le).trans hw
+
+/-- Scaling the open unit disc by a real `ε > 0` lands in the open ball of radius `ε` itself. -/
+theorem ofReal_mul_coe_mem_ball {ε : ℝ} (hε : 0 < ε) (w : 𝔻) :
+    (ε * w : ℂ) ∈ ball (0 : ℂ) ε := by
+  rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε.le]
+  exact mul_lt_of_lt_one_right hε w.norm_lt_one
+
+/-- The vertical disc `w ↦ (p, ε w)` lies in the product of balls `B(p, δ) × B(0, ε)`. -/
+theorem mk_mul_coe_mem_ball_prod_ball {P : Type*} [PseudoMetricSpace P] (p : P) {δ ε : ℝ}
+    (hδ : 0 < δ) (hε : 0 < ε) (w : 𝔻) : (p, (ε * w : ℂ)) ∈ ball p δ ×ˢ ball (0 : ℂ) ε :=
+  ⟨mem_ball_self hδ, ofReal_mul_coe_mem_ball hε w⟩
+
 /-- A compact subset of `𝔻` lies in the open disc of some radius `0 ≤ ρ₀ < 1` about `0`. The
 statement also provides a radius `ρ` strictly between `ρ₀` and `1`, at which to cut off. -/
 theorem exists_forall_norm_lt_of_isCompact {K : Set 𝔻} (hK : IsCompact K) :

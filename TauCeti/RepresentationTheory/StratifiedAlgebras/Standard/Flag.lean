@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Basic
+import TauCeti.Algebra.Category.FGModuleCat.Exact
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 
@@ -31,55 +33,58 @@ variable {R : Type u} [Ring R] {I : Type w} [LE I] (P : I → ModuleCat.{v} R)
 
 /-- Standard quotients with labels in `s`, up to isomorphism. -/
 abbrev standardObjects (s : Set I) : ObjectProperty (ModuleCat.{v} R) :=
-  (ObjectProperty.ofObj fun j : s ↦ standardQuotient P j).isoClosure
+  ObjectProperty.ofObjOn (standardQuotient P) s
 
 /-- Membership means that some allowed label presents the module as a standard. -/
 theorem standardObjects_iff {s : Set I} {M : ModuleCat.{v} R} :
-    standardObjects P s M ↔ ∃ j ∈ s, Nonempty (M ≅ standardQuotient P j) := by
-  simp only [standardObjects, ObjectProperty.prop_isoClosure_iff, ObjectProperty.ofObj_iff]
-  exact ⟨fun ⟨_, ⟨j, rfl⟩, e⟩ ↦ ⟨j, j.property, e⟩,
-    fun ⟨j, hj, e⟩ ↦ ⟨_, ⟨⟨j, hj⟩, rfl⟩, e⟩⟩
+    standardObjects P s M ↔ ∃ j ∈ s, Nonempty (M ≅ standardQuotient P j) :=
+  ObjectProperty.ofObjOn_iff (standardQuotient P)
+
+/-- A finite flag by standards with labels in `s` gives a finitely generated module
+when the generating modules at those labels are finitely generated. -/
+theorem finite_of_hasFiniteFlag_standardObjects {s : Set I}
+    (hP : ∀ i ∈ s, Module.Finite R (P i)) {M : ModuleCat.{v} R}
+    (h : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M) :
+    Module.Finite R M := by
+  refine ExactStructure.hasFiniteFlag_le (isExtensionClosed_finiteModules R) ?_ _ h
+  intro X hX
+  obtain ⟨j, hj, ⟨e⟩⟩ := (standardObjects_iff P).mp hX
+  have := hP j hj
+  exact Module.Finite.equiv e.symm.toLinearEquiv
 
 /-- Each allowed standard belongs to the family. -/
 theorem standardObjects_standardQuotient {s : Set I} {j : I} (hj : j ∈ s) :
     standardObjects P s (standardQuotient P j) :=
-  (standardObjects_iff P).mpr ⟨j, hj, ⟨Iso.refl _⟩⟩
-
-/-- Standards over a union are exactly those in either family. -/
-theorem standardObjects_union (s t : Set I) :
-    standardObjects P (s ∪ t) = standardObjects P s ⊔ standardObjects P t := by
-  unfold standardObjects
-  rw [← ObjectProperty.isoClosure_sup]
-  apply congrArg ObjectProperty.isoClosure
-  funext M
-  simp only [ObjectProperty.prop_sup_iff, ObjectProperty.ofObj_iff, Subtype.exists,
-    exists_prop, Set.mem_union, or_and_right, exists_or]
-
-/-- Split the standard family into the labels in a set and those outside it. -/
-theorem standardObjects_univ_eq_sup_compl (s : Set I) :
-    standardObjects P Set.univ = standardObjects P s ⊔ standardObjects P sᶜ := by
-  rw [← standardObjects_union, Set.union_compl_self]
+  ObjectProperty.ofObjOn_apply (standardQuotient P) hj
 
 /-- Enlarging the allowed label set preserves membership in the standard family. -/
-theorem standardObjects_monotone : Monotone (standardObjects P) := by
-  intro s t h
-  apply ObjectProperty.monotone_isoClosure
-  rw [ObjectProperty.ofObj_le_iff]
-  exact fun j ↦ ObjectProperty.ofObj_apply (fun i : t ↦ standardQuotient P i) ⟨j, h j.property⟩
+theorem standardObjects_monotone : Monotone (standardObjects P) :=
+  ObjectProperty.ofObjOn_monotone (standardQuotient P)
 
-/-- A flag by standards from `s` has no maps to a standard whose label lies
-above none of the labels in `s`. -/
+/-- If every nonzero candidate indexed by `s` is a quotient of a projective at
+an excluded label, every map from a module filtered by these candidates to the
+standard quotient at `i` vanishes. -/
+theorem hom_eq_zero_of_hasFiniteFlag_quotients (i : I) {V : I → ModuleCat.{v} R}
+    {s : Set I} {M : ModuleCat.{v} R} {E : ExactStructure (ModuleCat.{v} R)}
+    (hM : E.hasFiniteFlag (ObjectProperty.ofObjOn V s) M)
+    (hs : ∀ j ∈ s, ¬ IsZero (V j) → ¬ j ≤ i)
+    (hp : ∀ j ∈ s, ¬ IsZero (V j) → Projective (P j))
+    (hq : ∀ j ∈ s, ¬ IsZero (V j) → ∃ q : P j ⟶ V j, Epi q)
+    (f : M ⟶ standardQuotient P i) : f = 0 := by
+  refine hM.hom_eq_zero_of_quotients hq ?_ f
+  intro j hj hz
+  have := hp j hj hz
+  exact hom_standardQuotient_eq_zero P i j (hs j hj hz)
+
+/-- Suppose each nonzero standard in `s` has a projective presenter. A flag by these
+standards has no nonzero maps to a standard whose label lies above none of their labels. -/
 theorem hom_eq_zero_of_hasFiniteFlag_standardObjects {s : Set I} {M : ModuleCat.{v} R}
-    (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M)
-    (hp : ∀ i ∈ s, Projective (P i)) {j : I} (hj : ∀ i ∈ s, ¬ i ≤ j)
+    {E : ExactStructure (ModuleCat.{v} R)} (hM : E.hasFiniteFlag (standardObjects P s) M)
+    (hp : ∀ i ∈ s, ¬ IsZero (standardQuotient P i) → Projective (P i)) {j : I}
+    (hj : ∀ i ∈ s, ¬ IsZero (standardQuotient P i) → ¬ i ≤ j)
     (f : M ⟶ standardQuotient P j) : f = 0 := by
-  refine hM.hom_eq_zero ?_ f
-  intro Z hZ g
-  obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff P).mp hZ
-  have := hp i hi
-  apply (comp_eq_zero_iff_of_epi e.inv).mp
-  by_contra h
-  exact hj i hi (le_of_standardQuotient_hom_ne_zero P h)
+  exact hom_eq_zero_of_hasFiniteFlag_quotients P j hM hj hp
+    (fun i _ _ ↦ ⟨standardQuotientπ P i, inferInstance⟩) f
 
 /-- Adjoining the standard quotient to a flag of the kernel gives a flag of the
 generating module. -/

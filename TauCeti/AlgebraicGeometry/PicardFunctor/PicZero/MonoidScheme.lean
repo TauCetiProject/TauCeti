@@ -48,6 +48,8 @@ arbitrary base change `S' ⟶ S` (`rigidifiedPicardZeroFunctorBaseChangeIso`).
   lifts `TauCeti.GroupScheme.rigidifiedPicardZeroFunctor.lift`;
 * `TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_mk_iff`: over a geometric point of the
   base, membership is triviality of the Mumford class;
+* `TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mem`: membership over
+  `T` can be checked after pullback to the geometric points of `T`;
 * `TauCeti.GroupScheme.rigidifiedPicardZeroFunctorBaseChangeIso`: base change of `Pic⁰`, the
   restriction of `TauCeti.AlgebraicGeometry.rigidifiedPicardFunctorBaseChangeIso`.
 
@@ -135,19 +137,57 @@ theorem mem_rigidifiedPicardZeroSubgroup_mk_iff {Ω : Type u} [Field Ω] [IsAlgC
   · have h := ha Ω (𝟙 (Over.mk g).left)
     rwa [fiberToBaseChange_id, mumfordClass_pullback_congrHom_eq_one_iff] at h
 
+/-- **Fibres of a pulled-back class.** Let `φ : T' ⟶ T` be a morphism of test schemes and
+`t : P ⟶ T'` a point with values in a scheme `P`. The fibre of `G_{T'}` over `t` is the fibre of
+`G_T` over `φ(t)`, and the restriction to it of the pullback along `φ` of a rigidified class `a` on
+`G_T` has trivial Mumford class exactly when the restriction of `a` does. -/
+lemma mumfordClass_fiber_pullback_eq_one_iff {T T' : Over S} (φ : T' ⟶ T) {P : Scheme.{u}}
+    (t : P ⟶ T'.left)
+    (a : RigidifiedLineBundleClass
+      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)) :
+    mumfordClass (Over.mk (pullback.fst (t ≫ T'.hom) G.hom))
+        (LineBundleClass.pullback (fiberToBaseChange G.hom t)
+          (RigidifiedLineBundleClass.toLineBundleClass (RigidifiedLineBundleClass.pullback
+            (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ φ) a))) = 1 ↔
+      mumfordClass (Over.mk (pullback.fst ((t ≫ φ.left) ≫ T.hom) G.hom))
+        (LineBundleClass.pullback (fiberToBaseChange G.hom (t ≫ φ.left))
+          (RigidifiedLineBundleClass.toLineBundleClass a)) = 1 := by
+  rw [RigidifiedLineBundleClass.toLineBundleClass_pullback, LineBundleClass.pullback_comp,
+    fiberToBaseChange_comp_baseChangeMap, ← LineBundleClass.pullback_comp,
+    mumfordClass_pullback_congrHom_eq_one_iff]
+
 /-- Pullback along a morphism of test schemes preserves `Pic⁰`. -/
 lemma pullback_mem_rigidifiedPicardZeroSubgroup {T T' : Over S} (φ : T' ⟶ T)
     {a : RigidifiedLineBundleClass
       (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)}
     (ha : a ∈ rigidifiedPicardZeroSubgroup G T) :
     RigidifiedLineBundleClass.pullback
-        (baseChangeSection_comp_pullback_map G.hom η[G].left _ φ) a ∈
-      rigidifiedPicardZeroSubgroup G T' := by
-  intro Ω _ _ t'
-  rw [RigidifiedLineBundleClass.toLineBundleClass_pullback, LineBundleClass.pullback_comp,
-    fiberToBaseChange_comp_pullback_map, ← LineBundleClass.pullback_comp,
-    mumfordClass_pullback_congrHom_eq_one_iff]
-  exact ha Ω (t' ≫ φ.left)
+        (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ φ) a ∈
+      rigidifiedPicardZeroSubgroup G T' :=
+  (mem_rigidifiedPicardZeroSubgroup_iff G).mpr fun Ω _ _ t' ↦
+    (mumfordClass_fiber_pullback_eq_one_iff G φ t' a).mpr <|
+      (mem_rigidifiedPicardZeroSubgroup_iff G).mp ha Ω (t' ≫ φ.left)
+
+/-- **`Pic⁰` is determined at geometric points.** A rigidified class on `G_T` lies in `Pic⁰(T)`
+exactly when its pullback along every geometric point `t : Spec Ω ⟶ T`, seen as a morphism of test
+schemes, lies in `Pic⁰(Spec Ω)`. -/
+theorem mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mem {T : Over S}
+    {a : RigidifiedLineBundleClass
+      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)} :
+    a ∈ rigidifiedPicardZeroSubgroup G T ↔
+      ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (t : Spec (.of Ω) ⟶ T.left),
+        RigidifiedLineBundleClass.pullback
+            (baseChangeSection_comp_baseChangeMap G.hom η[G].left _
+              (Over.homMk t : Over.mk (t ≫ T.hom) ⟶ T)) a ∈
+          rigidifiedPicardZeroSubgroup G (Over.mk (t ≫ T.hom)) := by
+  refine ⟨fun ha Ω _ _ t ↦ pullback_mem_rigidifiedPicardZeroSubgroup G _ ha, fun ha ↦
+    (mem_rigidifiedPicardZeroSubgroup_iff G).mpr fun Ω _ _ t ↦ ?_⟩
+  -- the inclusion of the fibre over `t` is the base change to `G` of `t` as a morphism over `S`
+  have ht : baseChangeMap G.hom (Over.homMk t : Over.mk (t ≫ T.hom) ⟶ T) =
+      fiberToBaseChange G.hom t := by
+    apply pullback.hom_ext <;> simp
+  have h := (mem_rigidifiedPicardZeroSubgroup_mk_iff G (t ≫ T.hom) _).mp (ha Ω t)
+  rwa [RigidifiedLineBundleClass.toLineBundleClass_pullback, ht] at h
 
 /-- **The translation-invariant rigidified Picard functor** `Pic⁰` of a monoid scheme. It sends a
 scheme `T` over `S` to the group of rigidified line-bundle classes on `G_T` whose restrictions to
@@ -156,7 +196,7 @@ def rigidifiedPicardZeroFunctor : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1} where
   obj T := CommGrpCat.of (rigidifiedPicardZeroSubgroup G T.unop)
   map φ := CommGrpCat.ofHom <|
     ((RigidifiedLineBundleClass.pullbackHom
-      (baseChangeSection_comp_pullback_map G.hom η[G].left _ φ.unop)).comp
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ φ.unop)).comp
         (rigidifiedPicardZeroSubgroup G _).subtype).codRestrict _ fun a ↦ by
           simpa only [MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
             RigidifiedLineBundleClass.pullbackHom_apply] using
@@ -170,7 +210,7 @@ def rigidifiedPicardZeroFunctor : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1} where
       Function.comp_apply, MonoidHom.codRestrict_apply, Subgroup.coe_subtype,
       RigidifiedLineBundleClass.pullbackHom_apply]
     refine (RigidifiedLineBundleClass.pullback_comp ?_ (by simp) _ _ _ a.val).symm
-    rw [← Over.comp_left, ← Functor.map_comp, ← unop_comp]
+    rw [unop_comp, baseChangeMap_comp]
 
 /-- The value of `Pic⁰` at `T` is the subgroup of translation-invariant rigidified classes. -/
 lemma rigidifiedPicardZeroFunctor_obj (T : (Over S)ᵒᵖ) :
@@ -195,7 +235,7 @@ lemma rigidifiedPicardZeroFunctor_map_mk {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
     (rigidifiedPicardZeroFunctor G).map φ (rigidifiedPicardZeroFunctor.mk G a ha) =
       rigidifiedPicardZeroFunctor.mk G
         (RigidifiedLineBundleClass.pullback
-          (baseChangeSection_comp_pullback_map G.hom η[G].left _ φ.unop) a)
+          (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ φ.unop) a)
         (pullback_mem_rigidifiedPicardZeroSubgroup G φ.unop ha) :=
   Subtype.ext (RigidifiedLineBundleClass.pullbackHom_apply _ a)
 
@@ -376,6 +416,23 @@ lemma rigidifiedPicardZeroFunctorBaseChangeIso_hom_comp_ι :
         (rigidifiedPicardFunctorBaseChangeIso G.hom g η[G].left
           (η[G].w.trans Over.tensorUnit_hom)).hom :=
   rigidifiedPicardZeroFunctor.lift_comp_ι G _ _
+
+/-- After inclusion in the full rigidified Picard functor, the forward base-change comparison
+acts on classes by pullback along the iterated pullback isomorphism. -/
+theorem rigidifiedPicardZeroFunctorι_app_rigidifiedPicardZeroFunctorBaseChangeIso_hom_app_apply
+    {T : Over S'} (c : (rigidifiedPicardZeroFunctor (Over.mk (pullback.fst g G.hom))).obj (op T)) :
+    (rigidifiedPicardZeroFunctorι G).app (op ((Over.map g).obj T))
+      ((rigidifiedPicardZeroFunctorBaseChangeIso G g).hom.app (op T) c) =
+      RigidifiedLineBundleClass.pullback
+        (baseChangeSection_comp_pullbackRightPullbackFstIso_inv G.hom η[G].left
+          (η[G].w.trans Over.tensorUnit_hom) g T)
+        ((rigidifiedPicardZeroFunctorι (Over.mk (pullback.fst g G.hom))).app (op T) c) := by
+  have hincl := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (rigidifiedPicardZeroFunctorBaseChangeIso_hom_comp_ι G g) (op T)) c
+  rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app,
+    CommGrpCat.comp_apply, CommGrpCat.comp_apply] at hincl
+  exact hincl.trans (rigidifiedPicardFunctorBaseChangeIso_hom_app_apply G.hom g η[G].left
+    (η[G].w.trans Over.tensorUnit_hom) (op T) _)
 
 /-- The inverse of `rigidifiedPicardZeroFunctorBaseChangeIso` is the restriction of the inverse of
 the base-change comparison `rigidifiedPicardFunctorBaseChangeIso`. -/

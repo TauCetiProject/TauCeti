@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
 import TauCeti.Analysis.Sobolev.Wkp.InfinityMultiplication
-import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AEZeroOff
 
 /-!
@@ -27,6 +26,12 @@ line bundles, identifying `ℝ →L[ℝ] ℝ` with `ℝ`, it is multiplication o
 says that coefficients with `k` bounded weak derivatives act on `W^{k,p}` sections, in every
 dimension and without the condition `k p > n` on the section
 (`TauCeti.SobolevSection.homMulOfFinrankLtL` needs it for coefficients in `W^{k,p}`).
+
+In the other direction, for a finite index type `ι`, `W^{k,p}` sections of the bundle
+`x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` send `W^{k,∞}` sections of `V₁` to a
+`W^{k,p}` section of `V₂` (`TauCeti.SobolevSection.exists_represents_multilinear_apply_top`), from
+the product of finitely many `W^{k,∞}` factors (`TauCeti.Wkp.exists_value_ae_eq_mul_prod_top`). The
+corresponding continuous multilinear maps are in `HomMultiplication/Multilinear.lean`.
 
 ## The argument
 
@@ -49,9 +54,13 @@ follows from the closed graph theorem (`TauCeti.SectionChartData.bilinOfAeEq`).
 ## Main results
 
 * `TauCeti.SobolevSection.hasAeProducts_hom_top`: the products lie in `W^{k,p}(V₂)`.
+* `TauCeti.SobolevSection.exists_represents_multilinear_apply_top`: `W^{k,p}` multilinear
+  coefficients send `W^{k,∞}` sections to `W^{k,p}` sections.
 * `TauCeti.SobolevSection.chartValueL_homMulTopL_ae`,
   `TauCeti.SobolevSection.chartValueL_homMulTopL_ae_coord`: in every chart the product is the
   pointwise application of the chart data, and of section representatives.
+* `TauCeti.SobolevSection.represents_homMulTopL`: if `φ` represents `α` and `s` represents `ξ`, then
+  `x ↦ φ x (s x)` represents the product.
 * `TauCeti.SobolevSection.lowerOrderL_homMulTopL`: the products at consecutive orders commute
   with forgetting the highest weak derivative.
 
@@ -116,13 +125,11 @@ private theorem exists_value_ae_eq_repr_coord_hom_apply_top
   have ha (l : Fin (finrank ℝ (F₁ →L[ℝ] F₂))) : (Wkp.value k (a l) : E → ℝ)
       =ᵐ[μ.restrict ((A.ofBaseSet h).image j)]
         fun y ↦ (finBasis ℝ (F₁ →L[ℝ] F₂)).repr ((A.hom (𝕜 := ℝ) h).coord j φ y) l :=
-    (Wkp.value_restrictL_ae _ k _).trans
-      (ae_restrict_of_ae_restrict_of_subset hsub' (value_ae_eq_repr_coord (hφ j) l))
+    value_restrictL_ae_eq_repr_coord (hφ j) _ l
   have hb (l : Fin (finrank ℝ F₁)) : (Wkp.value k (b l) : E → ℝ)
       =ᵐ[μ.restrict ((A.ofBaseSet h).image j)]
         fun y ↦ (finBasis ℝ F₁).repr (A.coord j s y) l :=
-    (Wkp.value_restrictL_ae _ k _).trans
-      (ae_restrict_of_ae_restrict_of_subset hsub (value_ae_eq_repr_coord (hs j) l))
+    value_restrictL_ae_eq_repr_coord (hs j) _ l
   -- Each product of a coordinate of `φ` with a coordinate of `s` lies in `W^{k,p}`.
   refine exists_value_ae_eq_repr_coord_hom_apply_of_forall_mul A h hsub (fun al ↦ ?_) m
   obtain ⟨w, hw⟩ := Wkp.exists_value_ae_eq_mul_top k (b al.2) (a al.1)
@@ -137,20 +144,51 @@ theorem hasAeProducts_hom_top :
     (A.ofBaseSet h).sectionChartData.HasAeProducts (A.hom (𝕜 := ℝ) h).sectionChartData
       A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
       μ ∞ p p k k k :=
-  hasAeProducts_hom_of_represents A h fun _ _ φ s hφ hs ↦ by
-    -- The coordinates of the readings of the product section in the charts are the chart data
-    -- of an element of `W^{k,p}(V₂)`.
-    choose v hv using exists_value_ae_eq_repr_coord_hom_apply_top A h hφ hs
-    have hcoord (j : Fin A.n) : (A.ofBaseSet h).sectionChartData.chartValueL μ p k j v
-        =ᵐ[μ.restrict ((A.ofBaseSet h).image j)]
-          (A.ofBaseSet h).sectionChartData.coord j fun x ↦ φ x (s x) := by
-      refine (A.ofBaseSet h).sectionChartData.chartValueL_ae_eq_coord μ p k fun m ↦
-        (hv j m).trans ?_
-      filter_upwards [(A.ofBaseSet h).sectionChartData_coord_ae_eq μ j fun x ↦ φ x (s x)]
-        with y hy
-      rw [hy, Basis.coord_apply]
-    exact ⟨⟨v, ((A.ofBaseSet h).sectionChartData.mem_sobolevSections_iff μ p k).2 ⟨_, hcoord⟩⟩,
-      fun j ↦ (hcoord j).trans ((A.ofBaseSet h).sectionChartData_coord_ae_eq μ j _)⟩
+  hasAeProducts_hom_of_represents A h fun _ _ _ _ hφ hs ↦
+    exists_represents_iff_forall_exists_value_ae_eq.2
+      (exists_value_ae_eq_repr_coord_hom_apply_top A h hφ hs)
+
+variable {A h} {ι : Type*} [Fintype ι] in
+/-- **Multilinear coefficients on `W^{k,∞}` sections.** For every order `k` and every `1 ≤ p ≤ ∞`,
+if `φ` represents a `W^{k,p}` section of the bundle
+`x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` and each `s l` represents a `W^{k,∞}`
+section of `V₁`, then `x ↦ φ x (fun l ↦ s l x)` represents a `W^{k,p}` section of `V₂`. -/
+theorem exists_represents_multilinear_apply_top
+    {α : SobolevSection (A.continuousMultilinearMap ℝ ι h) μ p k} {ξ : ι → SobolevSection A μ ∞ k}
+    {φ : ∀ x, ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)} {s : ι → ∀ x, V₁ x}
+    (hφ : α.Represents φ) (hs : ∀ l, (ξ l).Represents (s l)) :
+    ∃ w : SobolevSection (A.ofBaseSet h) μ p k, w.Represents fun x ↦ φ x fun l ↦ s l x := by
+  classical
+  refine exists_represents_iff_forall_exists_value_ae_eq.2 fun j m ↦ ?_
+  have hsub := image_ofBaseSet_subset A h j
+  have hsub' := hsub.trans <| SetLike.coe_subset_coe.2
+    (image_continuousMultilinearMap (𝕜 := ℝ) (ι := ι) (h := h) j).ge
+  -- The coordinates of the readings of `φ` and the `s l`, restricted to the chart image of `V₂`.
+  let a (o : Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂))) :
+      Wkp μ ((A.ofBaseSet h).image j) p k :=
+    Wkp.restrictL (SetLike.coe_subset_coe.1 hsub') k
+      ((α : (A.continuousMultilinearMap ℝ ι h).sectionChartData.SobolevData μ p k) j o)
+  let b (l : ι) (o : Fin (finrank ℝ F₁)) : Wkp μ ((A.ofBaseSet h).image j) ∞ k :=
+    Wkp.restrictL (SetLike.coe_subset_coe.1 hsub) k
+      ((ξ l : A.sectionChartData.SobolevData μ ∞ k) j o)
+  have ha (o : Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂))) :
+      (Wkp.value k (a o) : E → ℝ) =ᵐ[μ.restrict ((A.ofBaseSet h).image j)] fun y ↦
+        (finBasis ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)).repr
+          ((A.continuousMultilinearMap ℝ ι h).coord j φ y) o :=
+    value_restrictL_ae_eq_repr_coord (hφ j) _ o
+  have hb (l : ι) (o : Fin (finrank ℝ F₁)) : (Wkp.value k (b l o) : E → ℝ)
+      =ᵐ[μ.restrict ((A.ofBaseSet h).image j)]
+        fun y ↦ (finBasis ℝ F₁).repr (A.coord j (s l) y) o :=
+    value_restrictL_ae_eq_repr_coord (hs l j) _ o
+  -- Each product of a coordinate of `φ` with one coordinate of each `s l` lies in `W^{k,p}`.
+  obtain ⟨K, -, hK⟩ :=
+    exists_forall_value_ae_eq_repr_coord_multilinear_apply_and_norm_le A h μ (ι := ι) p k
+  choose w hw using fun al : Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)) ×
+    (ι → Fin (finrank ℝ F₁)) ↦ Wkp.exists_value_ae_eq_mul_prod_top Finset.univ k (a al.1)
+      fun l ↦ b l (al.2 l)
+  refine (hK hsub w (fun al ↦ (hw al).trans ?_) m).imp fun _ ↦ And.left
+  filter_upwards [ha al.1, ae_all_iff.2 fun l ↦ hb l (al.2 l)] with y h₁ h₂
+  simp only [h₁, h₂]
 
 variable [IsManifold 𝓘(ℝ, E) 1 M]
 
@@ -184,6 +222,16 @@ theorem chartValueL_homMulTopL_ae_coord {α : SobolevSection (A.hom (𝕜 := ℝ
     (A.ofBaseSet h).sectionChartData.chartValueL μ p k j (homMulTopL A h α ξ)
       =ᵐ[μ.restrict (A.image j)] (A.ofBaseSet h).coord j (fun x ↦ φ x (s x)) :=
   chartValueL_bilinOfAeEq_hom_ae_coord (hasAeProducts_hom_top A h) hφ hs
+
+/-- **Representatives.** If `φ` represents the `W^{k,∞}` section `α` of the hom bundle and `s`
+represents the `W^{k,p}` section `ξ` of `V₁`, then `x ↦ φ x (s x)` represents `homMulTopL α ξ`. -/
+theorem represents_homMulTopL {α : SobolevSection (A.hom (𝕜 := ℝ) h) μ ∞ k}
+    {ξ : SobolevSection A μ p k} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {s : ∀ x, V₁ x}
+    (hφ : α.Represents φ) (hs : ξ.Represents s) :
+    (homMulTopL A h α ξ).Represents fun x ↦ φ x (s x) := fun i ↦
+  ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h i)
+    (chartValueL_homMulTopL_ae_coord A h (ae_restrict_of_ae_restrict_of_subset
+      (SetLike.coe_subset_coe.2 (image_hom (𝕜 := ℝ) (h := h) i).ge) (hφ i)) (hs i))
 
 /-- **Compatibility with the order.** Forgetting the highest weak derivative of the product of a
 `W^{k+1,∞}` coefficient and a `W^{k+1,p}` section gives the product at order `k` of the

@@ -61,6 +61,8 @@ characteristic-two counterpart of the signed tensor differential of
 
 ## Main results
 
+* `TauCeti.IsUngradedDGAlgebra.op`: the opposite of an ungraded differential algebra is an ungraded
+  differential algebra.
 * `TauCeti.IsUngradedDGAlgebra.isUngradedDGRightModule`: an ungraded differential algebra is an
   ungraded differential right module over itself.
 * `TauCeti.IsNonUnitalDGAlgebra.isUngradedDGAlgebra`: in characteristic two, the differential of a
@@ -103,6 +105,14 @@ structure IsUngradedDGAlgebra (d : A →ₗ[R] A) : Prop where
   map_mul (a b : A) : d (a * b) = d a * b + a * d b
   /-- The differential squares to zero. -/
   map_map (a : A) : d (d a) = 0
+
+/-- **The opposite of an ungraded differential algebra**: if `d` is an ungraded differential on `A`,
+then `op ∘ d ∘ unop` is one on `Aᵐᵒᵖ`. -/
+theorem IsUngradedDGAlgebra.op {d : A →ₗ[R] A} (hd : IsUngradedDGAlgebra d) :
+    IsUngradedDGAlgebra ((opLinearEquiv R).conj d) where
+  map_mul a b := by
+    simp [LinearEquiv.conj_apply_apply, hd.map_mul, add_comm]
+  map_map a := by simp [LinearEquiv.conj_apply_apply, hd.map_map]
 
 /-- `dM` is an **ungraded differential** on the right `A`-module `M` over the ungraded
 differential `d` of `A`: it squares to zero and satisfies `dM (m * a) = dM m * a + m * d a`, the

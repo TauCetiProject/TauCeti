@@ -53,8 +53,15 @@ that it is fully faithful on complete Hausdorff sheafy Huber pairs
 
 ## Main results
 
+* `TauCeti.AdicSpace.ofPair_comp_right_inj` gives cancellation for injective ring maps.
 * `TauCeti.AdicSpace.exists_restrict_iso_ofPair`: a complete affinoid open of an adic space is an
   `ofPair` chart on its image.
+* `TauCeti.AdicSpace.inv_ofRestrict_comp_eq_comapOfPair` expresses a square of complete
+  affinoid opens in these charts.
+* `TauCeti.AdicSpace.IsLocallyStablySheafy.exists_ofPair_isOpenImmersion`: every neighbourhood of a
+  point of a locally stably sheafy adic space contains a stably sheafy `ofPair` chart around it.
+* `TauCeti.AdicSpace.exists_mem_spaBasicOpen_subset_opens`: rational subsets form a basis of the
+  topology of `ofPair S hS`.
 * `TauCeti.AdicSpace.isAnalytic_ofPair_iff` and `TauCeti.AdicSpace.IsAnalytic.ofPair`: analyticity
   criterion for `ofPair` and automatic analyticity over Tate rings.
 * `TauCeti.AdicSpace.isOpenImmersion_comapOfPair_toCompletionLocHom` and
@@ -69,7 +76,7 @@ that it is fully faithful on complete Hausdorff sheafy Huber pairs
 
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Math. Z. 217
   (1994), §2, Proposition 2.1(i).
-* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1–§8.2, Theorem 8.12 and
+* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1–§8.2, Proposition 8.19 and
   Definition 8.22.
 -/
 
@@ -463,6 +470,20 @@ theorem comapOfPair_base_preimage_spaBasicOpen {S : Pair A} {T : Pair B}
         (Set.ext_iff.mp (φ.spaComap_preimage_rationalSubset T' s) w).trans mem_spaBasicOpen.symm
   rw [← Set.preimage_comp, hcomp, Set.preimage_comp, hpre]
 
+/-- Every neighbourhood of a point of an affinoid contains a rational subset around the point. -/
+theorem exists_mem_spaBasicOpen_subset_opens {S : Pair A} (hS : IsSheafyForEveryPresentation S.plus)
+    {O : Opens (ofPair S hS).obj} {x : (ofPair S hS).obj} (hx : x ∈ O) :
+    ∃ (F : Finset A) (s : A), IsOpen (Ideal.span (F : Set A) : Set A) ∧
+      ofPairHomeomorph S hS x ∈ spaBasicOpen S.plus F s ∧
+        ofPairHomeomorph S hS ⁻¹' (spaBasicOpen S.plus F s : Set (spa S.plus)) ⊆ O := by
+  obtain ⟨P, -⟩ := hS.exists_compatible_isSheaf
+  obtain ⟨⟨F, s, _⟩, hF, hxF, hFO⟩ := exists_presentation_mem_spaBasicOpen_le P
+    (U := (Opens.map (TopCat.ofHom ⟨_, (ofPairHomeomorph S hS).symm.continuous⟩)).obj O)
+    (x := ofPairHomeomorph S hS x) (Opens.mem_map.mpr (by simpa using hx))
+  refine ⟨F, s, hF, hxF, fun y hy ↦ ?_⟩
+  have hy' : ofPairHomeomorph S hS y ∈ spaBasicOpen S.plus F s := hy
+  simpa using Opens.mem_map.mp (hFO hy')
+
 /-- Canonical isomorphism comparing `ofPair S hS` with `ofPresentation S P hP (hS.isSheaf P hP)`
 for any compatible pair of definition `P`. -/
 noncomputable def ofPairIsoOfPresentation (S : Pair A) (hS : IsSheafyForEveryPresentation S.plus)
@@ -533,6 +554,32 @@ theorem exists_restrict_iso_ofPair {X : AdicSpace.{u}} (C : CompleteAffinoidOpen
     ObjectProperty.homMk_hom]
   exact IsOpenImmersion.isoRestrictOfRangeEq_hom_ofRestrict C.hom rfl
 
+/-- A commuting square of complete affinoid opens over `f` gives the corresponding
+`comapOfPair` square for any chart isomorphisms as in `exists_restrict_iso_ofPair`. -/
+theorem inv_ofRestrict_comp_eq_comapOfPair {X Y : AdicSpace.{u}} {f : X ⟶ Y}
+    (CX : CompleteAffinoidOpen X.obj) (CY : CompleteAffinoidOpen Y.obj)
+    (φ : Pair.Hom CY.pair CX.pair) (h : CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom)
+    {eX : X.restrict ⟨Set.range CX.hom.base, CX.hom.isOpenEmbedding.isOpen_range⟩ ≅
+      ofPair CX.pair CX.isSheafyForEveryPresentation}
+    {eY : Y.restrict ⟨Set.range CY.hom.base, CY.hom.isOpenEmbedding.isOpen_range⟩ ≅
+      ofPair CY.pair CY.isSheafyForEveryPresentation}
+    (hx : eX.inv ≫ X.ofRestrict _ =
+      (ofPairIsoOfPresentation CX.pair CX.isSheafyForEveryPresentation CX.pairOfDefinition
+        CX.le_plus).hom ≫ ObjectProperty.homMk CX.hom)
+    (hy : eY.inv ≫ Y.ofRestrict _ =
+      (ofPairIsoOfPresentation CY.pair CY.isSheafyForEveryPresentation CY.pairOfDefinition
+        CY.le_plus).hom ≫ ObjectProperty.homMk CY.hom) :
+    eX.inv ≫ X.ofRestrict _ ≫ f =
+      comapOfPair CY.isSheafyForEveryPresentation CX.isSheafyForEveryPresentation φ ≫
+        eY.inv ≫ Y.ofRestrict _ := by
+  rw [reassoc_of% hx, hy, ← ofPairIsoOfPresentation_hom_comapOfPresentation_assoc
+    CY.isSheafyForEveryPresentation CX.isSheafyForEveryPresentation
+    CY.pairOfDefinition CY.le_plus CX.pairOfDefinition CX.le_plus φ]
+  congr 1
+  ext1
+  simpa only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
+    comapOfPresentation_hom] using h.symm
+
 /-- For complete Hausdorff `B`, `comapOfPair` is adic if and only if the underlying ring
 homomorphism is adic. -/
 theorem isAdic_comapOfPair_iff {B : Type u} [CommRing B] [UniformSpace B]
@@ -562,6 +609,27 @@ theorem isLocallyStablySheafy_ofPair {B : Type u} [CommRing B] [UniformSpace B]
     (hT : IsSheafyForEveryPresentation T.plus) (hB : IsStablySheafyRing.{u, u} B) :
     (ofPair T hT).IsLocallyStablySheafy :=
   IsLocallyStablySheafy.spa hB T _ hT.exists_compatible_isSheaf.choose_spec.1
+
+/-- **Stably sheafy affinoid neighbourhoods as open immersions.** Every neighbourhood `U` of a point
+`y` of a locally stably sheafy adic space contains the image of an open immersion from `Spa(C, C⁺)`
+through `y`, for a complete Hausdorff Huber pair `(C, C⁺)` with `C` stably sheafy. -/
+theorem IsLocallyStablySheafy.exists_ofPair_isOpenImmersion {Y : AdicSpace.{u}}
+    (hY : Y.IsLocallyStablySheafy) {y : Y.obj} {U : Opens Y.obj} (hy : y ∈ U) :
+    ∃ (C : Type u) (_ : CommRing C) (_ : UniformSpace C) (_ : IsUniformAddGroup C)
+      (_ : IsTopologicalRing C) (_ : CompleteSpace C) (_ : T2Space C) (_ : IsHuberRing C)
+      (_ : IsStablySheafyRing.{u, u} C) (R : Pair C) (hR : IsSheafyForEveryPresentation R.plus)
+      (i : ofPair R hR ⟶ Y), PreAdicSpace.IsOpenImmersion i.hom ∧
+        y ∈ Set.range i.hom.base ∧ Set.range i.hom.base ⊆ U := by
+  obtain ⟨W, hW, hyW, hWU⟩ := Opens.isBasis_iff_nbhd.mp hY.isBasis_stablySheafyAffinoidOpens hy
+  obtain ⟨C, _, _, _, _, _, _, _, hC, R, P, hP, ⟨e₀⟩⟩ :=
+    (isStablySheafyAffinoid_iff _).mp ((mem_propOpens_iff _).mp hW)
+  have hR := hC.isSheafyRing.isSheafyForEveryPresentation R.isRingOfIntegralElements
+  let e : ofPair R hR ≅ Y.restrict W :=
+    ofPairIsoOfPresentation R hR P hP ≪≫ (ObjectProperty.isoMk PreAdicSpace.isAdic e₀).symm
+  have hrange : Set.range (e.hom ≫ Y.ofRestrict W).hom.base = W :=
+    range_comp_ofRestrict_of_isIso e.hom
+  exact ⟨C, _, _, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, hC, R, hR, e.hom ≫ Y.ofRestrict W, inferInstance,
+    hrange.symm.subset hyW, hrange.trans_subset hWU⟩
 
 /-- **`AdicSpace.ofPair S hS` is analytic if and only if `spaAnalytic S.plus = spa S.plus`.** -/
 theorem isAnalytic_ofPair_iff (S : Pair A) (hS : IsSheafyForEveryPresentation S.plus) :
@@ -732,6 +800,21 @@ theorem ofPairHomEquiv_comp {S : Pair A} {T : Pair B} {U : Pair C}
   refine (ofPairHomEquiv hS hU).symm.injective ?_
   rw [Equiv.symm_apply_apply, ofPairHomEquiv_symm_apply, comapOfPair_comp hS hT hU,
     comapOfPair_ofPairHomEquiv, comapOfPair_ofPairHomEquiv]
+
+/-- A morphism of complete affinoids whose ring map is injective detects equality of
+morphisms to a complete affinoid. -/
+theorem ofPair_comp_right_inj {S : Pair A} {T : Pair B} {U : Pair C}
+    {hS : IsSheafyForEveryPresentation S.plus}
+    {hT : IsSheafyForEveryPresentation T.plus}
+    {hU : IsSheafyForEveryPresentation U.plus}
+    (v : ofPair U hU ⟶ ofPair T hT) (hv : Function.Injective (ofPairHomEquiv hT hU v).toRingHom)
+    {f g : ofPair T hT ⟶ ofPair S hS} : v ≫ f = v ≫ g ↔ f = g := by
+  refine ⟨fun h ↦ ?_, congrArg (v ≫ ·)⟩
+  apply (ofPairHomEquiv _ _).injective
+  apply Pair.Hom.ext
+  apply (RingHom.cancel_left hv).mp
+  simpa only [ofPairHomEquiv_comp, Pair.Hom.toRingHom_comp] using
+    congrArg (fun m ↦ (ofPairHomEquiv hS hU m).toRingHom) h
 
 end OfPairComplete
 

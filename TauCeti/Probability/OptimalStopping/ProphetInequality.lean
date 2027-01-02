@@ -8,11 +8,11 @@ module
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Probability.Distributions.Bernoulli
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.StopLoss
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Process.Stopping
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The prophet inequality
@@ -31,9 +31,9 @@ before it gives the lower bound `t + q * (∑ cᵢ - t)` for the expected reward
 (`ProbabilityTheory.iIndepFun.add_measureReal_mul_le_integral_stoppedValue_hittingBtwn`). Since
 `∑ cᵢ ≥ μ[(M - t)⁺] ≥ μ[M] - t`, the choice `t = μ[M] / 2` makes the bound at least `t`.
 
-The constant `2` cannot be lowered: with `X 0 = 1` and `X 1` equal to `B` with probability `1/B`
-and to `0` otherwise, every stopping rule earns `1` in expectation, while the expected maximum is
-`2 - 1/B`.
+The constant `2` cannot be lowered: for `p ≠ 0`, with `X 0 = 1` and `X 1` equal to `1/p` with
+probability `p` and to `0` otherwise (`TauCeti.prophetSharpReward`), every stopping time bounded by
+`1` earns `1` in expectation, while the expected maximum is `2 - p`.
 
 ## Main results
 
@@ -43,6 +43,9 @@ and to `0` otherwise, every stopping rule earns `1` in expectation, while the ex
   least half the expected maximum.
 * `TauCeti.exists_isStoppingTime_prophet_inequality`: for measurable rewards, some stopping time
   of the natural filtration bounded by `n` earns at least half the expected maximum.
+* `TauCeti.integral_stoppedValue_prophetSharpReward` and
+  `TauCeti.integral_max_prophetSharpReward`: for the two rewards above and `p ≠ 0`, the expected
+  reward `1` of every stopping time bounded by `1` and the expected maximum `2 - p`.
 * `TauCeti.prophet_inequality_sharp`: for every `c < 2` there are two independent nonnegative
   rewards whose expected maximum exceeds `c` times the expected reward of every stopping time
   bounded by `1` of their natural filtration.
@@ -215,27 +218,11 @@ theorem prophet_inequality (hindep : iIndepFun (fun i : Fin (n + 1) ↦ X i) μ)
   set M := (Finset.range (n + 1)).sup' Finset.nonempty_range_add_one X
   have hprob : IsProbabilityMeasure μ := hindep.isProbabilityMeasure
   set t := μ[M] / 2 with ht
-  have hM : Integrable M μ := by
-    simpa only [← Finset.sup'_apply] using integrable_finset_sup' Finset.nonempty_range_add_one
-      fun i hi ↦ hint i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
-  have hg (i : ℕ) (hi : i ∈ Finset.range (n + 1)) :
-      Integrable (fun ω ↦ max (X i ω - t) 0) μ :=
-    ((hint i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).sub (integrable_const t)).pos_part
   -- The expected maximum exceeds `t` by at most the sum of the expected excesses over `t`.
   have hsum : μ[M] - t ≤ ∑ i ∈ Finset.range (n + 1), ∫ ω, max (X i ω - t) 0 ∂μ := by
-    have hsub : μ[M] - t = ∫ ω, M ω - t ∂μ := by
-      rw [integral_sub hM (integrable_const t)]
-      simp
-    rw [hsub, ← integral_finsetSum _ hg]
-    refine integral_mono (hM.sub (integrable_const t)) (integrable_finsetSum _ hg) fun ω ↦ ?_
-    have hle (i : ℕ) (hi : i ∈ Finset.range (n + 1)) :
-        X i ω ≤ t + ∑ j ∈ Finset.range (n + 1), max (X j ω - t) 0 := by
-      have h1 := Finset.single_le_sum (f := fun j ↦ max (X j ω - t) 0)
-        (fun j _ ↦ le_max_right _ _) hi
-      have h2 := le_max_left (X i ω - t) 0
-      linarith
-    have hMω : M ω ≤ t + ∑ j ∈ Finset.range (n + 1), max (X j ω - t) 0 := by
-      simpa only [M, Finset.sup'_apply] using Finset.sup'_le _ _ hle
+    have h := TauCeti.integral_sup'_le_add_sum_integral_max_sub_zero Finset.nonempty_range_add_one
+      (fun i hi ↦ hint i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))) t
+    simp only [M, Finset.sup'_apply]
     linarith
   have hbound := hindep.add_measureReal_mul_le_integral_stoppedValue_hittingBtwn hint hnonneg t
   have hS : t ≤ ∑ i ∈ Finset.range (n + 1), ∫ ω, max (X i ω - t) 0 ∂μ := by linarith
@@ -263,65 +250,111 @@ theorem exists_isStoppingTime_prophet_inequality (hmeas : ∀ i, StronglyMeasura
     measurableSet_Ioi, fun _ ↦ WithTop.coe_le_coe.2 (Function.hittingBtwn_le _ _ _ _),
     hindep.prophet_inequality hint hnonneg⟩
 
+/-- The two rewards showing that the constant `2` in the prophet inequality is sharp. The first
+reward is `1`, and the second is `1 / p` when the coin in `Bool` shows `true` and `0` otherwise.
+Later rewards are `0`. The coin is meant to show `true` with probability `p`, so that both rewards
+have mean `1` for `p ≠ 0`. -/
+noncomputable def prophetSharpReward (p : unitInterval) (i : ℕ) (ω : Bool) : ℝ :=
+  if i = 0 then 1 else if i = 1 ∧ ω = true then (p : ℝ)⁻¹ else 0
+
+section ProphetSharpReward
+
+variable (p : unitInterval)
+
+/-- The first reward is the constant `1`. -/
+@[simp]
+theorem prophetSharpReward_zero : prophetSharpReward p 0 = 1 := by
+  ext ω
+  simp [prophetSharpReward]
+
+/-- The second reward is `1 / p` on `true` and `0` on `false`. -/
+@[simp]
+theorem prophetSharpReward_one (ω : Bool) :
+    prophetSharpReward p 1 ω = if ω = true then (p : ℝ)⁻¹ else 0 := by
+  simp [prophetSharpReward]
+
+/-- The rewards after the first two vanish. -/
+@[simp]
+theorem prophetSharpReward_add_two (i : ℕ) : prophetSharpReward p (i + 2) = 0 := by
+  ext ω
+  simp [prophetSharpReward]
+
+/-- The rewards are nonnegative. -/
+theorem prophetSharpReward_nonneg (i : ℕ) : 0 ≤ prophetSharpReward p i := by
+  intro ω
+  have := unitInterval.nonneg p
+  simp only [prophetSharpReward, Pi.zero_apply]
+  split_ifs <;> positivity
+
+/-- The rewards are independent under every probability measure on `Bool`. -/
+theorem iIndepFun_prophetSharpReward (μ : Measure Bool) [IsProbabilityMeasure μ] :
+    iIndepFun (prophetSharpReward p) μ := by
+  refine Probability.iIndepFun_of_ae_eq_const_outside_subsingleton (s := {1})
+    Set.subsingleton_singleton fun i hi ↦ ?_
+  match i, hi with
+  | 0, _ => exact ⟨1, ae_of_all _ fun ω ↦ by simp⟩
+  | i + 2, _ => exact ⟨0, ae_of_all _ fun ω ↦ by simp⟩
+
+variable {p}
+
+/-- For `p ≠ 0` the expected maximum of the two rewards is `2 - p`, which approaches `2` as `p`
+tends to `0`. For `p = 0` the second reward is `0` and the expected maximum is `1`. -/
+theorem integral_max_prophetSharpReward (hp : p ≠ 0) :
+    ∫ ω, max (prophetSharpReward p 0 ω) (prophetSharpReward p 1 ω) ∂bernoulliMeasure true false p =
+      2 - p := by
+  have hp0 : (0 : ℝ) < p := unitInterval.pos_iff_ne_zero.2 hp
+  have h1 : 1 ≤ (p : ℝ)⁻¹ := (one_le_inv₀ hp0).2 (unitInterval.le_one p)
+  rw [integral_bernoulliMeasure]
+  simp only [prophetSharpReward_zero, prophetSharpReward_one, Pi.one_apply, ↓reduceIte,
+    Bool.false_eq_true, max_eq_right h1, max_eq_left zero_le_one, smul_eq_mul,
+    mul_inv_cancel₀ hp0.ne']
+  ring
+
+/-- For `p ≠ 0`, every stopping time of the natural filtration of the rewards that is bounded by `1`
+earns `1` in expectation. For `p = 0` the second reward is `0`, so the constant time `1` earns
+`0`. -/
+theorem integral_stoppedValue_prophetSharpReward (hp : p ≠ 0)
+    {hX : ∀ i, StronglyMeasurable (prophetSharpReward p i)} {τ : Bool → WithTop ℕ}
+    (hτ : IsStoppingTime (Filtration.natural (prophetSharpReward p) hX) τ) (hτ1 : ∀ ω, τ ω ≤ 1) :
+    ∫ ω, stoppedValue (prophetSharpReward p) τ ω ∂bernoulliMeasure true false p = 1 := by
+  have hp0 : (p : ℝ) ≠ 0 := unitInterval.coe_ne_zero.2 hp
+  have h0 : Filtration.natural (prophetSharpReward p) hX 0 = ⊥ := by
+    have hconst : (fun ω (j : Set.Iic (0 : ℕ)) ↦ prophetSharpReward p j ω) = fun _ _ ↦ 1 := by
+      ext ω j
+      simp [Nat.le_zero.1 j.property]
+    rw [Filtration.natural_eq_comap, hconst, MeasurableSpace.comap_const]
+  -- Nothing is known at time `0`, so the stopping time is constant.
+  rcases hτ.forall_le_or_forall_not_le_of_eq_bot h0 with hτ' | hτ'
+  · have hτ0 (ω : Bool) : τ ω = (0 : ℕ) := le_antisymm (hτ' ω) bot_le
+    simp [funext fun ω ↦ stoppedValue_of_eq (u := prophetSharpReward p) (hτ0 ω)]
+  · have hτ1' (ω : Bool) : τ ω = (1 : ℕ) :=
+      le_antisymm (hτ1 ω)
+        ((WithTop.coe_covBy_coe.2 (Order.covBy_succ (0 : ℕ))).ge_of_gt (not_le.1 (hτ' ω)))
+    simp_rw [funext fun ω ↦ stoppedValue_of_eq (u := prophetSharpReward p) (hτ1' ω)]
+    simp [integral_bernoulliMeasure, hp0]
+
+end ProphetSharpReward
+
 /-- **The constant `2` in the prophet inequality cannot be lowered.** For every `c < 2` there are
-a probability measure on `Bool` and two independent nonnegative rewards `X 0` and `X 1` (with
-`X i = 0` for `i ≥ 2`) such that, for every stopping time of their natural filtration bounded by
-`1`, `c` times its expected reward is less than the expected maximum of `X 0` and `X 1`. Here
-`X 0 = 1`, and `X 1` is `B` with probability `1 / B` and `0` otherwise, for `B = 1 + 1 / (2 - c)`:
-every such stopping time earns `1` in expectation, while the expected maximum is `2 - 1 / B`. -/
+a probability measure on `Bool` and independent nonnegative rewards `X 0` and `X 1` such that,
+for every stopping time of their natural filtration bounded by `1`, `c` times its expected reward
+is less than the expected maximum of `X 0` and `X 1`. The rewards can be taken to be
+`TauCeti.prophetSharpReward p` for a small `p ≠ 0`. -/
 theorem prophet_inequality_sharp {c : ℝ} (hc : c < 2) :
     ∃ (μ : Measure Bool) (_ : IsProbabilityMeasure μ) (X : ℕ → Bool → ℝ)
       (hX : ∀ i, StronglyMeasurable (X i)),
       iIndepFun (fun i : Fin 2 ↦ X i) μ ∧ (∀ i, 0 ≤ X i) ∧
       ∀ τ : Bool → WithTop ℕ, IsStoppingTime (Filtration.natural X hX) τ → (∀ ω, τ ω ≤ 1) →
         c * μ[stoppedValue X τ] < μ[fun ω ↦ max (X 0 ω) (X 1 ω)] := by
-  have hc' : 0 < 2 - c := sub_pos.2 hc
-  set B : ℝ := 1 + (2 - c)⁻¹
-  have hB1 : 1 < B := lt_add_of_pos_right 1 (inv_pos.2 hc')
-  have hB0 : 0 < B := zero_lt_one.trans hB1
-  let p : unitInterval := ⟨B⁻¹, inv_nonneg.2 hB0.le, inv_le_one_of_one_le₀ hB1.le⟩
-  let μ : Measure Bool := bernoulliMeasure true false p
-  have hμ (f : Bool → ℝ) : ∫ ω, f ω ∂μ = B⁻¹ * f true + (1 - B⁻¹) * f false := by
-    simp [μ, integral_bernoulliMeasure, p]
-  let X : ℕ → Bool → ℝ := fun i ω ↦ if i = 0 then 1 else if i = 1 ∧ ω = true then B else 0
-  have hXm (i : ℕ) : StronglyMeasurable (X i) := Measurable.of_discrete.stronglyMeasurable
-  refine ⟨μ, inferInstance, X, hXm, ?_, fun i ω ↦ ?_, fun τ hτ hτ1 ↦ ?_⟩
-  · -- Only `X 1` is nonconstant.
-    refine Probability.iIndepFun_of_ae_eq_const_outside_subsingleton (s := {1})
-      Set.subsingleton_singleton fun i hi ↦ ⟨1, ae_of_all _ fun ω ↦ ?_⟩
-    fin_cases i <;> simp_all [X]
-  · simp only [X, Pi.zero_apply]
-    split_ifs <;> linarith
-  -- The σ-algebra at time `0` is trivial, so every admissible stopping time is constant.
-  have h0 : Filtration.natural X hXm 0 = ⊥ := by
-    have hconst : (fun ω (j : Set.Iic (0 : ℕ)) ↦ X j ω) = fun _ _ ↦ 1 := by
-      ext ω j
-      simp [X, Nat.le_zero.1 j.property]
-    rw [Filtration.natural_eq_comap, hconst, MeasurableSpace.comap_const]
-  have hreward : ∫ ω, stoppedValue X τ ω ∂μ = 1 := by
-    rcases hτ.forall_le_or_forall_not_le_of_eq_bot h0 with hτ' | hτ'
-    · have hτ0 (ω : Bool) : τ ω = (0 : ℕ) := le_antisymm (hτ' ω) bot_le
-      rw [hμ, stoppedValue_of_eq (i := 0) (hτ0 true), stoppedValue_of_eq (i := 0) (hτ0 false)]
-      simp [X]
-    · have hτ1' (ω : Bool) : τ ω = (1 : ℕ) := by
-        have hω := hτ' ω
-        have hω1 := hτ1 ω
-        generalize τ ω = x at hω hω1 ⊢
-        induction x using WithTop.recTopCoe with
-        | top => simp at hω1
-        | coe k => simp at hω hω1 ⊢; omega
-      rw [hμ, stoppedValue_of_eq (i := 1) (hτ1' true), stoppedValue_of_eq (i := 1) (hτ1' false)]
-      simp [X, hB0.ne']
-  have hmax : ∫ ω, max (X 0 ω) (X 1 ω) ∂μ = 2 - B⁻¹ := by
-    rw [hμ]
-    simp only [X, ↓reduceIte, one_ne_zero, and_self, hB1.le, sup_of_le_right, ne_eq, hB0.ne',
-      not_false_eq_true, inv_mul_cancel₀, Bool.false_eq_true, and_false, zero_le_one,
-      sup_of_le_left, mul_one]
-    ring
-  have hBinv : B⁻¹ < 2 - c := by
-    rw [inv_lt_comm₀ hB0 hc']
-    linarith
-  rw [hreward, hmax]
-  linarith
+  obtain ⟨p, hp0, hpc⟩ : ∃ p : ℝ, 0 < p ∧ p < min 1 (2 - c) :=
+    exists_between (lt_min one_pos (sub_pos.2 hc))
+  rw [lt_min_iff] at hpc
+  let q : unitInterval := ⟨p, hp0.le, hpc.1.le⟩
+  have hq : q ≠ 0 := unitInterval.pos_iff_ne_zero.1 hp0
+  refine ⟨bernoulliMeasure true false q, inferInstance, prophetSharpReward q,
+    fun _ ↦ .of_discrete, (iIndepFun_prophetSharpReward q _).precomp Fin.val_injective,
+    prophetSharpReward_nonneg q, fun τ hτ hτ1 ↦ ?_⟩
+  rw [integral_stoppedValue_prophetSharpReward hq hτ hτ1, integral_max_prophetSharpReward hq]
+  linarith [hpc.2]
 
 end TauCeti

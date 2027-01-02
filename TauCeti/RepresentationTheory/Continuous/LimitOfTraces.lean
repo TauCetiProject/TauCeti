@@ -91,8 +91,7 @@ theorem exists_continuous_isSemisimpleRepresentation_of_tendsto_character
         MvPolynomial.eval (fun g ↦ (x g).val.trace) B = 0) :
       MvPolynomial.eval T B = 0 :=
     hN.eval_eq_zero_of_forall_eval_eq_zero hmem B fun x ↦ by
-      simpa only [Representation.trace_toLin_symm_asGroupHom] using
-        hB (Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp (r x).asGroupHom)
+      simpa only [Representation.trace_matrixHom] using hB ((r x).matrixHom (Pi.basisFun K n))
   obtain ⟨ρ, hρ_ss, hρ_char⟩ :=
     exists_isSemisimpleRepresentation_character_eq_of_trace_identities hT_id
   refine ⟨ρ, hρ_ss, ?_, fun g ↦ by simpa only [hρ_char] using hmem g⟩
@@ -120,17 +119,16 @@ theorem exists_continuous_gl_of_tendsto_trace
     hN F hFN hL hFL (r := fun x ↦ Representation.ofGL (r x))
     (fun x ↦ (hr_cont x).congr fun g ↦ (Representation.character_ofGL_apply (r x) g).symm)
     (fun g x ↦ by simpa only [Representation.character_ofGL_apply] using h_tendsto g x)
-  let R : G →* Matrix.GeneralLinearGroup n K :=
-    Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp ρ.asGroupHom
+  let R : G →* Matrix.GeneralLinearGroup n K := ρ.matrixHom (Pi.basisFun K n)
+  have hR : Representation.ofGL R = ρ := ρ.ofGL_matrixHom_basisFun
   -- Instance needed by `MonoidHom.continuous_of_continuous_trace`.
   have : Representation.IsSemisimpleRepresentation
       ((Units.coeHom _).comp (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp R) :
         Representation K G (n → K)) :=
-    (Representation.coeHom_comp_toLin_eq_ofGL R).trans ρ.ofGL_mapEquiv_toMatrix_asGroupHom ▸ hρ_ss
+    (Representation.coeHom_comp_toLin_eq_ofGL R).trans hR ▸ hρ_ss
   have hR_mem (g : G) : ((R g).val.trace, fun x ↦ (r x g).val.trace) ∈ N := by
-    simpa only [R, Representation.trace_toLin_symm_asGroupHom,
-      Representation.character_ofGL_apply] using hmem g
+    simpa only [R, Representation.trace_matrixHom, Representation.character_ofGL_apply] using hmem g
   exact ⟨R, R.continuous_of_continuous_trace (hN.continuous_fst_comp hR_mem hr_cont),
-    ρ.ofGL_mapEquiv_toMatrix_asGroupHom ▸ hρ_ss, hR_mem⟩
+    hR ▸ hρ_ss, hR_mem⟩
 
 end TauCeti

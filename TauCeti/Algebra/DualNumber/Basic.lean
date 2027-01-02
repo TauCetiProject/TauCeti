@@ -10,8 +10,8 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.DualNumber
+public import TauCeti.Algebra.TrivSqZeroExt.Finite
 import Mathlib.LinearAlgebra.Basis.Prod
-import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
 # Basic properties of dual numbers
@@ -24,11 +24,13 @@ the action on the coefficients does, and it commutes with multiplication wheneve
 the coefficients does; the two laws lift separately. When the coordinatewise action is a module
 structure over a commutative semiring, together they make multiplication bilinear, which makes
 bilinear multiplication and convolution available with that module structure.
-The dual numbers are a finite module over their coefficient ring, so dual numbers over an
-Artinian ring are also Artinian, and dual numbers over a finite or free module are again finite
-or free.
+The general instance in `TauCeti.Algebra.TrivSqZeroExt.Finite` gives finiteness of the dual
+numbers over any base over which the coefficients form a finite module. Here we show that
+dual numbers over an Artinian ring are Artinian and that freeness of the coefficient module
+also passes to the dual numbers.
 Multiplication by `ε` is exact over any semiring, and the `ε`-part of `ε x` is the scalar part
-of `x` (`DualNumber.snd_eps_mul`). Over any ring, each element
+of `x` (`DualNumber.snd_eps_mul`), so `ε x = 0` exactly when `ε` divides `x`
+(`DualNumber.eps_mul_eq_zero_iff`). Over any ring, each element
 `1 + inr c` is a unit with inverse `1 - inr c`; these units multiply by adding the
 infinitesimal parts, so the `n`th power of `1 + inr c` is `1 + inr (n • c)`, and `1 + inr c`
 determines `c`.
@@ -37,8 +39,9 @@ their value on `ε`. In particular an `R`-algebra endomorphism `f` of `R[ε]` mu
 `ε`-coefficients by that of `f ε`, and over a reduced semiring `f ε` has zero `R`-component, so
 `f ε = (f ε).snd • ε`. Over a nontrivial semiring `ε` is a nonzero nilpotent, so the dual numbers
 are neither reduced nor a field; over a field, the maximal ideal `(ε)` squares to zero. The dual
-numbers are free of rank two on the basis `1, ε`, so linear maps out of them are determined by
-their values on `1` and `ε`, while linear maps into them are determined by their two coefficients
+numbers are generated as an algebra by `ε` (`DualNumber.adjoin_eps`). They are free of rank two on
+the basis `1, ε`, so linear maps out of them are determined by their values on `1` and `ε`, while
+linear maps into them are determined by their two coefficients
 (`DualNumber.linearMap_ext_fstHom_sndHom`).
 -/
 
@@ -51,6 +54,12 @@ for instance when `AlgHom.convGroupOfSemiring` is matched against the points of 
 with values in Laurent series over `R[ε]`. -/
 instance DualNumber.instCommSemiring {R : Type*} [CommSemiring R] : CommSemiring (DualNumber R) :=
   TrivSqZeroExt.commSemiring
+
+/-- A dual number is killed by `ε` exactly when it is a multiple of `ε`. -/
+theorem DualNumber.eps_mul_eq_zero_iff {R : Type*} [Semiring R] {x : DualNumber R} :
+    DualNumber.eps * x = 0 ↔ DualNumber.eps ∣ x := by
+  rw [← DualNumber.fst_eq_zero_iff_eps_dvd]
+  simp [TrivSqZeroExt.ext_iff]
 
 namespace TauCeti
 
@@ -144,11 +153,10 @@ theorem dualNumber_mul_eps_exact {R : Type*} [Semiring R] :
       (LinearMap.toSpanSingleton (DualNumber R) (DualNumber R) DualNumber.eps)
       (LinearMap.toSpanSingleton (DualNumber R) (DualNumber R) DualNumber.eps) := by
   intro x
-  -- `x * ε = inr x.fst`, so both sides say that `ε` divides `x`.
-  have h : x * DualNumber.eps = 0 ↔ x.fst = 0 := by simp [TrivSqZeroExt.ext_iff]
-  simp only [LinearMap.toSpanSingleton_apply, smul_eq_mul, Set.mem_range, h,
-    DualNumber.fst_eq_zero_iff_eps_dvd, dvd_def]
-  exact exists_congr fun y ↦ by rw [(DualNumber.commute_eps_left y).eq, eq_comm]
+  -- `ε` is central, so both sides say that `ε` divides `x`.
+  simp only [LinearMap.toSpanSingleton_apply, smul_eq_mul, Set.mem_range,
+    ← (DualNumber.commute_eps_left _).eq, DualNumber.eps_mul_eq_zero_iff, dvd_def]
+  exact exists_congr fun _ ↦ eq_comm
 
 end TauCeti
 
@@ -195,6 +203,15 @@ theorem eq_snd_smul_eps_iff (x : R[ε]) : x = x.snd • ε ↔ x.fst = 0 := by
   refine ⟨fun h ↦ by rw [h, fst_smul, fst_eps, smul_zero], fun h ↦ ?_⟩
   conv_lhs => rw [← inl_fst_add_inr_snd_eq x]
   rw [h, inl_zero, zero_add, inr_eq_smul_eps]
+
+variable (R) in
+/-- The dual numbers are generated as an algebra by `ε`. -/
+@[simp]
+theorem adjoin_eps : Algebra.adjoin R {(ε : R[ε])} = ⊤ := by
+  have h := range_inlAlgHom_sup_adjoin_eps (R := R) (A := R)
+  rwa [sup_eq_right.mpr] at h
+  rintro _ ⟨c, rfl⟩
+  exact Subalgebra.algebraMap_mem _ c
 
 end DualNumber
 
@@ -278,11 +295,6 @@ theorem dualNumber_linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M]
   (dualNumberBasis R).ext fun i => by fin_cases i <;> simpa
 
 end DualNumberBasis
-
-/-- Dual numbers over a finite `R`-module form a finite `R`-module. -/
-instance dualNumberModuleFinite {R B : Type*} [Semiring R] [AddCommMonoid B] [Module R B]
-    [Module.Finite R B] : Module.Finite R (DualNumber B) :=
-  inferInstanceAs (Module.Finite R (B × B))
 
 /-- Dual numbers over a free `R`-module form a free `R`-module. -/
 instance dualNumberModuleFree {R B : Type*} [Semiring R] [AddCommMonoid B] [Module R B]

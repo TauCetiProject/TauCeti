@@ -7,13 +7,16 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
@@ -41,11 +44,25 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 ## Main definitions
 
 * `HeckeRing.GLn.integralGL R K ι`: the subgroup `GL_ι(R)` of `GL_ι(K)`.
+* `HeckeRing.GLn.integralGLResidue R K ι`: for a local ring `R` with residue field `k` and
+  injective `algebraMap R K`, the reduction `GL_ι(R) → GL_ι(k)` on `integralGL R K ι`, which is
+  surjective (`HeckeRing.GLn.integralGLResidue_surjective`) and natural in `R ⊆ K`
+  (`HeckeRing.GLn.integralGLResidue_map_of_comp`).
 
 ## Main results
 
 * `HeckeRing.GLn.mem_integralGL_iff`: `g ∈ GL_ι(R)` exactly when `g` is the image of an integral
   matrix with unit determinant.
+* `HeckeRing.GLn.permutationGL_mem_integralGL`, `HeckeRing.GLn.diagonal_unitsMap_mem_integralGL`
+  and `HeckeRing.GLn.transvectionUnit_algebraMap_mem_integralGL`: the permutation matrices, the
+  diagonal matrices with entries in `Rˣ` and the transvections over `R` lie in `GL_ι(R)`.
+* `HeckeRing.GLn.diag_mem_range_unitsMap_of_mem_integralGL`: the diagonal entries of an upper
+  triangular matrix in `GL_ι(R)` are units of `R`, if `R → K` is injective.
+* `HeckeRing.GLn.map_det_integralGL`: `det GL_ι(R) = Rˣ` for nonempty `ι`, so that a character
+  `μ ∘ det` is trivial on `GL_ι(R)` exactly when `μ` is trivial on `Rˣ`
+  (`HeckeRing.GLn.integralGL_le_ker_comp_det_iff`).
+* `HeckeRing.GLn.mk_diagonal_comp_perm`: the double coset of a diagonal matrix does not depend on
+  the order of its entries.
 * `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
   right cosets of `GL_ι(R)`, `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly when `GL_ι(R) g = GL_ι(R) h`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
@@ -95,6 +112,30 @@ theorem mem_integralGL_iff {g : GL ι K} :
     exact ⟨k, isUnits_det_units k, rfl⟩
   · rintro ⟨A, hA, hAg⟩
     exact ⟨GeneralLinearGroup.mk'' A hA, Units.ext hAg⟩
+
+/-- The permutation matrices lie in `GL_ι(R)`. -/
+theorem permutationGL_mem_integralGL (σ : Equiv.Perm ι) :
+    TauCeti.permutationGL (k := K) σ ∈ integralGL R K ι :=
+  ⟨TauCeti.permutationGL σ, TauCeti.map_permutationGL _ σ⟩
+
+/-- **The double coset of a diagonal matrix does not depend on the order of its entries.** -/
+theorem mk_diagonal_comp_perm {Δ : Submonoid (GL ι K)} {t : ι → Kˣ} {σ : Equiv.Perm ι}
+    (hσ : GeneralLinearGroup.diagonal (t ∘ σ) ∈ Δ) (ht : GeneralLinearGroup.diagonal t ∈ Δ) :
+    HeckeCoset.mk (integralGL R K ι) (integralGL R K ι) ⟨GeneralLinearGroup.diagonal (t ∘ σ), hσ⟩ =
+      HeckeCoset.mk (integralGL R K ι) (integralGL R K ι) ⟨GeneralLinearGroup.diagonal t, ht⟩ :=
+  HeckeCoset.mk_eq_mk_of_mem <| TauCeti.doubleCoset_diagGL_comp_perm (algebraMap R K) t σ ▸
+    DoubleCoset.mem_doubleCoset_self _ _ _
+
+/-- The diagonal matrices with entries in `Rˣ` lie in `GL_ι(R)`. -/
+theorem diagonal_unitsMap_mem_integralGL (u : ι → Rˣ) :
+    GeneralLinearGroup.diagonal (fun i ↦ Units.map (algebraMap R K : R →* K) (u i)) ∈
+      integralGL R K ι :=
+  ⟨GeneralLinearGroup.diagonal u, TauCeti.map_diagGL _ u⟩
+
+/-- The transvections `x_{ij}(c)` with `c ∈ R` lie in `GL_ι(R)`. -/
+theorem transvectionUnit_algebraMap_mem_integralGL {i j : ι} (hij : i ≠ j) (c : R) :
+    TauCeti.transvectionUnit hij (algebraMap R K c) ∈ integralGL R K ι :=
+  ⟨TauCeti.transvectionUnit hij c, TauCeti.map_transvectionUnit _ hij c⟩
 
 /-- Inverse transpose preserves `GL_ι(R)`. Not tagged `@[simp]` because `integralGL` is an `abbrev`
 for `MonoidHom.range`, so `MonoidHom.mem_range` already simplifies the left-hand side (`simpNF`). -/
@@ -157,6 +198,24 @@ theorem mem_integralGL_of_map_eq (hinj : Function.Injective (algebraMap R K)) {g
   rw [hinj h]
   exact u.isUnit
 
+/-- **`det GL_ι(R) = Rˣ`** for nonempty `ι`: the determinants of the integral points are the images
+of the units of `R`. -/
+theorem map_det_integralGL [Nonempty ι] :
+    (integralGL R K ι).map GeneralLinearGroup.det =
+      (Units.map (algebraMap R K : R →* K)).range := by
+  have h : (GeneralLinearGroup.det (n := ι)).comp (GeneralLinearGroup.map (algebraMap R K)) =
+      (Units.map (algebraMap R K : R →* K)).comp GeneralLinearGroup.det :=
+    MonoidHom.ext fun g ↦ GeneralLinearGroup.map_det _ g
+  rw [integralGL, ← MonoidHom.range_comp, h, MonoidHom.range_comp,
+    MonoidHom.range_eq_top.2 GeneralLinearGroup.det_surjective, ← MonoidHom.range_eq_map]
+
+/-- For nonempty `ι`, a homomorphism `μ` on `Kˣ` composed with the determinant is trivial on
+`GL_ι(R)` exactly when `μ` is trivial on the units of `R`. -/
+theorem integralGL_le_ker_comp_det_iff [Nonempty ι] {M : Type*} [MulOneClass M] {μ : Kˣ →* M} :
+    integralGL R K ι ≤ (μ.comp GeneralLinearGroup.det).ker ↔
+      (Units.map (algebraMap R K : R →* K)).range ≤ μ.ker := by
+  rw [← map_det_integralGL (ι := ι), Subgroup.map_le_iff_le_comap, MonoidHom.comap_ker]
+
 /-- The determinant of an element of `GL_ι(R)` is the image of a unit of `R`. -/
 theorem exists_det_eq_algebraMap_of_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R K ι) :
     ∃ u : Rˣ, (g : Matrix ι ι K).det = algebraMap R K u := by
@@ -164,6 +223,20 @@ theorem exists_det_eq_algebraMap_of_mem_integralGL {g : GL ι K} (hg : g ∈ int
   refine ⟨GeneralLinearGroup.det k, ?_⟩
   rw [GeneralLinearGroup.val_det_apply, RingHom.map_det, GeneralLinearGroup.val_map_apply,
     RingHom.mapMatrix_apply]
+
+/-- When `R → K` is injective, the diagonal entries of an upper triangular matrix in `GL_m(R)` are
+units of `R`. -/
+theorem diag_mem_range_unitsMap_of_mem_integralGL [FaithfulSMul R K] {m : Type*} [Fintype m]
+    [LinearOrder m] {b : TauCeti.upperTriangularGroup m K} (hb : (b : GL m K) ∈ integralGL R K m)
+    (i : m) :
+    TauCeti.UpperTriangularGroup.diag b i ∈ (Units.map (algebraMap R K : R →* K)).range := by
+  obtain ⟨a, ha⟩ := hb
+  have hij (i j : m) : algebraMap R K (a i j) = (b : GL m K) i j := by
+    rw [← ha, GeneralLinearGroup.map_apply]
+  have hau : a ∈ TauCeti.upperTriangularGroup m R :=
+    TauCeti.UpperTriangularGroup.mem_iff.2 fun i j h ↦ FaithfulSMul.algebraMap_injective R K <| by
+      rw [hij, map_zero, TauCeti.UpperTriangularGroup.isUpperTriangular b h]
+  exact ⟨TauCeti.UpperTriangularGroup.diag ⟨a, hau⟩ i, Units.ext <| by simp [hij]⟩
 
 /-- The determinant of a conjugate `g⁻¹ γ g` of an element `γ` of `GL_ι(R)` by `g ∈ GL_ι(K)` is
 the image of the determinant of `γ`. -/
@@ -192,16 +265,75 @@ theorem inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul
     (hγ : (γ : Matrix ι ι R) = 1 + (b * c) • C) :
     g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι := by
   refine inv_mul_map_mul_mem_integralGL_of_map_eq hinj (A := 1 + B * C * A) ?_
-  -- `g⁻¹ γ g = g⁻¹ (1 + b c C) g = 1 + (c g⁻¹) C (b g) = 1 + B C A`
-  have hg : (↑g⁻¹ : Matrix ι ι K) * g = 1 := by
-    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  rw [← RingHom.mapMatrix_apply, map_add, map_one, map_mul, map_mul]
-  simp only [RingHom.mapMatrix_apply]
-  rw [hA, hB, Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply, hγ,
-    Matrix.map_add _ (map_add _), Matrix.map_one _ (map_zero _) (map_one _),
-    Matrix.map_smul _ _ fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def], mul_add, add_mul,
-    Matrix.mul_one, hg]
-  simp only [smul_mul_assoc, mul_smul_comm, smul_smul, Matrix.mul_assoc]
+  rw [Matrix.map_one_add_mul_mul_eq hA hB g.inv_mul, Units.val_mul, Units.val_mul,
+    GeneralLinearGroup.val_map_apply, hγ]
+
+section Residue
+
+variable [IsLocalRing R] [FaithfulSMul R K]
+
+variable (R K ι) in
+/-- The **reduction** `GL_ι(R) → GL_ι(k)` on the integral points `GL_ι(R)` of `GL_ι(K)`, for a
+local ring `R` with residue field `k` and injective `algebraMap R K`. -/
+noncomputable def integralGLResidue : integralGL R K ι →* GL ι (IsLocalRing.ResidueField R) :=
+  (GeneralLinearGroup.map (IsLocalRing.residue R)).comp
+    (MonoidHom.ofInjective (GeneralLinearGroup.map_injective (n := ι)
+      (FaithfulSMul.algebraMap_injective R K))).symm.toMonoidHom
+
+/-- The reduction of the image of `k ∈ GL_ι(R)` in `GL_ι(K)` is the reduction of `k`. -/
+@[simp]
+theorem integralGLResidue_map (k : GL ι R) :
+    integralGLResidue R K ι ⟨GeneralLinearGroup.map (algebraMap R K) k, k, rfl⟩ =
+      GeneralLinearGroup.map (IsLocalRing.residue R) k := by
+  rw [integralGLResidue, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    (MulEquiv.symm_apply_eq _).2 (Subtype.ext (MonoidHom.ofInjective_apply _).symm)]
+
+variable (R K ι) in
+/-- The reduction `GL_ι(R) → GL_ι(k)` is surjective. -/
+theorem integralGLResidue_surjective : Function.Surjective (integralGLResidue R K ι) :=
+  (GeneralLinearGroup.map_surjective _ IsLocalRing.residue_surjective).comp
+    (MulEquiv.surjective _)
+
+end Residue
+
+section Map
+
+variable {R' K' : Type*} [CommRing R'] [CommRing K'] [Algebra R' K'] {φ : R →+* R'}
+  {ψ : K →+* K'} (h : ψ.comp (algebraMap R K) = (algebraMap R' K').comp φ)
+include h
+
+/-- For a ring homomorphism `ψ : K →+* K'` restricting to `φ : R →+* R'`, the image under `ψ` of
+the image of `k ∈ GL_ι(R)` in `GL_ι(K)` is the image in `GL_ι(K')` of `φ(k) ∈ GL_ι(R')`. -/
+theorem map_map_algebraMap_of_comp (k : GL ι R) :
+    GeneralLinearGroup.map ψ (GeneralLinearGroup.map (algebraMap R K) k) =
+      GeneralLinearGroup.map (algebraMap R' K') (GeneralLinearGroup.map φ k) := by
+  rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp, h,
+    GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply]
+
+/-- A ring homomorphism `ψ : K →+* K'` restricting to `φ : R →+* R'` maps `GL_ι(R)` into
+`GL_ι(R')`. -/
+theorem map_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R K ι) :
+    GeneralLinearGroup.map ψ g ∈ integralGL R' K' ι := by
+  obtain ⟨k, rfl⟩ := hg
+  exact ⟨GeneralLinearGroup.map φ k, (map_map_algebraMap_of_comp h k).symm⟩
+
+/-- **Naturality of the reduction.** For a local homomorphism `φ : R →+* R'` of local rings and
+`ψ : K →+* K'` restricting to it, the reduction in `GL_ι(k')` of the image under `ψ` of
+`g ∈ GL_ι(R)` is the image of the reduction of `g` under the residue map `k → k'`. -/
+theorem integralGLResidue_map_of_comp [IsLocalRing R] [FaithfulSMul R K] [IsLocalRing R']
+    [FaithfulSMul R' K'] [IsLocalHom φ] (g : integralGL R K ι) :
+    integralGLResidue R' K' ι ⟨GeneralLinearGroup.map ψ g, map_mem_integralGL h g.property⟩ =
+      GeneralLinearGroup.map (IsLocalRing.ResidueField.map φ) (integralGLResidue R K ι g) := by
+  obtain ⟨_, k, rfl⟩ := g
+  have hk : (⟨GeneralLinearGroup.map ψ (GeneralLinearGroup.map (algebraMap R K) k),
+      map_mem_integralGL h ⟨k, rfl⟩⟩ : integralGL R' K' ι) =
+      ⟨GeneralLinearGroup.map (algebraMap R' K') (GeneralLinearGroup.map φ k), _, rfl⟩ :=
+    Subtype.ext (map_map_algebraMap_of_comp h k)
+  rw [hk, integralGLResidue_map, integralGLResidue_map, ← GeneralLinearGroup.map_comp_apply,
+    ← GeneralLinearGroup.map_comp, ← IsLocalRing.ResidueField.map_comp_residue φ,
+    GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply]
+
+end Map
 
 section Commensurator
 

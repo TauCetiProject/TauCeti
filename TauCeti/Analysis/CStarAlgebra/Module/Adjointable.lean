@@ -23,7 +23,7 @@ operators into the normed space `TauCeti.AdjointableMap A E F` and equips the en
 order, continuous functional calculus, and orthogonal projections. Adjointable isometries and module
 unitaries are developed in `TauCeti.Analysis.CStarAlgebra.Module.Unitary`, the operator modulus in
 `TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Order`, and the case `A = ℂ` in
-`TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex`.
+`TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Complex.Basic`.
 
 The algebraic and normed-space API (adjoints, composition, the star algebra `AdjointableMap A E E`,
 its natural action on `E`, self-adjointness, and idempotents) only assumes that `A` is a
@@ -53,6 +53,8 @@ generation, nor nontriviality of the modules is assumed; in particular the zero 
   conjugate-linear equivalence and as a conjugate-linear isometric equivalence
   `AdjointableMap A E F ≃ₗᵢ⋆[ℂ] AdjointableMap A F E`.
 * `TauCeti.AdjointableMap.compL`: composition as a continuous bilinear map.
+* `TauCeti.AdjointableMap.toCoeffLinearMap`: over a unital coefficient ring, an adjointable map as
+  an `A`-linear map.
 
 ## Main results
 
@@ -60,6 +62,8 @@ generation, nor nontriviality of the modules is assumed; in particular the zero 
   `AdjointableMap A E F` is complete when `E` and `F` are complete, and `AdjointableMap A E E` is a
   unital C⋆-algebra with its spectral `PartialOrder`, `StarOrderedRing`, and continuous functional
   calculus.
+* `TauCeti.AdjointableMap.norm_inner_starHom_apply_le`: `‖⟪x, φ b y⟫_A‖ ≤ ‖x‖ ‖b‖ ‖y‖` for a
+  `*`-homomorphism `φ` from a C⋆-algebra into `AdjointableMap A E E`.
 * `TauCeti.AdjointableMap.exists_coe_eq_iff` and
   `TauCeti.AdjointableMap.mem_range_toContinuousLinearMap_iff`: a plain function (respectively a
   bounded complex-linear map) is adjointable if and only if it admits a plain adjoint function.
@@ -557,6 +561,13 @@ instance applySMulCommClassCoeffRight : SMulCommClass (AdjointableMap A E E) A E
 instance applyIsScalarTowerComplex : IsScalarTower ℂ (AdjointableMap A E E) E :=
   ⟨fun _ _ _ ↦ rfl⟩
 
+/-- The algebra action of an adjointable endomorphism is its underlying linear map. -/
+theorem lsmul_eq_toLinearMap (T : AdjointableMap A E E) :
+    Algebra.lsmul ℂ ℂ E T = T.toContinuousLinearMap.toLinearMap := by
+  exact LinearMap.ext fun x => by
+    rw [Algebra.lsmul_apply, AdjointableMap.smul_def, ContinuousLinearMap.coe_coe,
+      toContinuousLinearMap_apply]
+
 @[simp] theorem algebraMap_apply {R : Type*} [CommSemiring R] [SMul R E]
     [Algebra R (AdjointableMap A E E)] [IsScalarTower R (AdjointableMap A E E) E]
     (r : R) (x : E) :
@@ -565,6 +576,89 @@ instance applyIsScalarTowerComplex : IsScalarTower ℂ (AdjointableMap A E E) E 
     smul_one_smul (AdjointableMap A E E)]
 
 end Basic
+
+/-! ### Adjointable operators as linear maps over a unital coefficient ring -/
+
+section CoeffLinearMap
+
+variable {A E F G : Type*} [Ring A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+  [PartialOrder A] [Norm A]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E] [CStarModule A E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F] [CStarModule A F]
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [Module A G] [CStarModule A G]
+
+/-- Over a unital coefficient ring, an adjointable operator is a linear map of `A`-modules. -/
+def toCoeffLinearMap (T : AdjointableMap A E F) : E →ₗ[A] F :=
+  { T.toContinuousLinearMap.toAddMonoidHom with map_smul' := T.map_smul_coeff }
+
+@[simp]
+theorem coe_toCoeffLinearMap (T : AdjointableMap A E F) : ⇑T.toCoeffLinearMap = T := (rfl)
+
+theorem toCoeffLinearMap_injective :
+    Function.Injective (toCoeffLinearMap : AdjointableMap A E F → E →ₗ[A] F) :=
+  fun _ _ h ↦ ext fun x ↦ by simpa using LinearMap.congr_fun h x
+
+@[simp]
+theorem toCoeffLinearMap_inj {S T : AdjointableMap A E F} :
+    S.toCoeffLinearMap = T.toCoeffLinearMap ↔ S = T :=
+  toCoeffLinearMap_injective.eq_iff
+
+@[simp]
+theorem toCoeffLinearMap_zero : (0 : AdjointableMap A E F).toCoeffLinearMap = 0 :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_add (S T : AdjointableMap A E F) :
+    (S + T).toCoeffLinearMap = S.toCoeffLinearMap + T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_neg (T : AdjointableMap A E F) :
+    (-T).toCoeffLinearMap = -T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_sub (S T : AdjointableMap A E F) :
+    (S - T).toCoeffLinearMap = S.toCoeffLinearMap - T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_smul {R : Type*} [DistribSMul R F] [SMulCommClass A R F]
+    [SMul R (AdjointableMap A E F)] [IsSMulApply R (AdjointableMap A E F)] (r : R)
+    (T : AdjointableMap A E F) : (r • T).toCoeffLinearMap = r • T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_sum {ι : Type*} (s : Finset ι) (T : ι → AdjointableMap A E F) :
+    (∑ i ∈ s, T i).toCoeffLinearMap = ∑ i ∈ s, (T i).toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_one : (1 : AdjointableMap A E E).toCoeffLinearMap = 1 :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_mul (S T : AdjointableMap A E E) :
+    (S * T).toCoeffLinearMap = S.toCoeffLinearMap * T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_pow (T : AdjointableMap A E E) (n : ℕ) :
+    (T ^ n).toCoeffLinearMap = T.toCoeffLinearMap ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ, ih]
+
+@[simp]
+theorem toCoeffLinearMap_id : (AdjointableMap.id A E).toCoeffLinearMap = LinearMap.id :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_comp (S : AdjointableMap A F G) (T : AdjointableMap A E F) :
+    (S.comp T).toCoeffLinearMap = S.toCoeffLinearMap.comp T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+end CoeffLinearMap
 
 /-! ### Right-module inner-product convenience lemmas -/
 
@@ -639,6 +733,14 @@ theorem continuous_comp :
   (isometry_toContinuousLinearMap (A := A) (E := E) (F := G)).comp_continuous_iff.mp <|
     (isometry_toContinuousLinearMap.continuous.comp continuous_fst).clm_comp
       (isometry_toContinuousLinearMap.continuous.comp continuous_snd)
+
+/-- The composition of two continuous families of adjointable operators is continuous for the
+operator norm. -/
+@[fun_prop]
+theorem _root_.Continuous.adjointableMap_comp {X : Type*} [TopologicalSpace X]
+    {S : X → AdjointableMap A F G} {T : X → AdjointableMap A E F} (hS : Continuous S)
+    (hT : Continuous T) : Continuous fun x ↦ (S x).comp (T x) :=
+  continuous_comp.comp (hS.prodMk hT)
 
 /-- Evaluation at a vector is continuous for the operator norm on `AdjointableMap A E F`. -/
 instance instContinuousEvalConst : ContinuousEvalConst (AdjointableMap A E F) E F :=
@@ -785,21 +887,11 @@ theorem mem_range_toContinuousLinearMap_iff {T : E →L[ℂ] F} :
     fun ⟨S, hS⟩ ↦ ?_⟩
   let Sₗ : F →ₗ[ℂ] E :=
     (CStarModule.isAdjointPair_inner_iff.mpr hS).symm_cstarModule.toLinearMapCStarModule
-  have hbound (y : F) : ‖Sₗ y‖ ≤ ‖T‖ * ‖y‖ := by
-    have hsq : ‖S y‖ ^ 2 ≤ (‖T‖ * ‖y‖) * ‖S y‖ := by
-      calc ‖S y‖ ^ 2 = ‖inner A (S y) (S y)‖ := CStarModule.norm_sq_eq A
-        _ = ‖inner A (T (S y)) y‖ := by rw [hS (S y) y]
-        _ ≤ ‖T (S y)‖ * ‖y‖ := CStarModule.norm_inner_le F
-        _ ≤ (‖T‖ * ‖S y‖) * ‖y‖ := by gcongr; exact T.le_opNorm (S y)
-        _ = (‖T‖ * ‖y‖) * ‖S y‖ := by ring
-    have hSy : ‖S y‖ ≤ ‖T‖ * ‖y‖ := by
-      rcases eq_or_lt_of_le (norm_nonneg (S y)) with h0 | hpos
-      · rw [← h0]; positivity
-      · exact le_of_mul_le_mul_right (by simpa only [sq] using hsq) hpos
-    simpa only [Sₗ, LinearMap.IsAdjointPair.toLinearMapCStarModule_apply] using hSy
-  refine ⟨⟨T, Sₗ.mkContinuous ‖T‖ hbound, fun x y ↦ ?_⟩, rfl⟩
-  simpa only [LinearMap.mkContinuous_apply, Sₗ,
-    LinearMap.IsAdjointPair.toLinearMapCStarModule_apply] using hS x y
+  refine ⟨⟨T, Sₗ.mkContinuousOfExistsBound ?_, fun x y ↦ ?_⟩, rfl⟩
+  · simpa only [Sₗ, LinearMap.IsAdjointPair.toLinearMapCStarModule_apply, id_eq] using
+      exists_bound_of_inner_eq (ι := id) (κ := id) (f := T) (g := S) hS ⟨‖T‖, T.le_opNorm⟩
+  · simpa only [LinearMap.mkContinuousOfExistsBound_apply, Sₗ,
+      LinearMap.IsAdjointPair.toLinearMapCStarModule_apply] using hS x y
 
 section Complete
 
@@ -865,6 +957,17 @@ end Complete
 a complete Hilbert C⋆-module `E` (including the zero module). -/
 noncomputable instance instCStarAlgebra [CompleteSpace E] :
     CStarAlgebra (AdjointableMap A E E) where
+
+/-- The estimate `‖⟪x, φ b y⟫_A‖ ≤ ‖x‖ ‖b‖ ‖y‖` for a `*`-homomorphism `φ` from a C⋆-algebra into
+the adjointable operators on a complete Hilbert C⋆-module. -/
+theorem norm_inner_starHom_apply_le [CompleteSpace E] {B : Type*} [NonUnitalCStarAlgebra B]
+    (φ : B →⋆ₙₐ[ℂ] AdjointableMap A E E) (b : B) (x y : E) :
+    ‖inner A x (φ b y)‖ ≤ ‖x‖ * (‖b‖ * ‖y‖) :=
+  (CStarModule.norm_inner_le E).trans <| by
+    gcongr
+    exact (le_opNorm _ _).trans <| by
+      gcongr
+      exact NonUnitalStarAlgHom.norm_apply_le φ b
 
 /-- The spectral partial order on `AdjointableMap A E E` for a complete Hilbert C⋆-module `E`. -/
 noncomputable instance instPartialOrder [CompleteSpace E] : PartialOrder (AdjointableMap A E E) :=

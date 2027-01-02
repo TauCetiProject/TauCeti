@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Homotopy.Homotopic.Homotopy
 public import TauCeti.Topology.Homotopy.MappingPath.Fiber
+import TauCeti.Topology.Homotopy.Contractible
 
 /-!
 # Lifts through a mapping-path fibre
@@ -30,6 +31,12 @@ the inverse appends a family of loops to `l₀`. Up to homotopy, appending loops
 associative, and differences vanish on the diagonal and satisfy the cocycle law
 (`TauCeti.MappingPathFiber.Lift.homotopic_difference_pathTrans_difference`). Differences are
 natural under restriction along maps `X' → X` (`TauCeti.MappingPathFiber.Lift.difference_comp`).
+Given a reference lift, a lift over the restriction extends up to homotopy exactly when its
+difference does (`TauCeti.MappingPathFiber.Lift.exists_homotopic_comp_iff_difference`).
+
+If `K` is contractible, then any two lifts are homotopic over `c`, so the source projection
+`MappingPathFiber f k → B` is a homotopy equivalence
+(`TauCeti.MappingPathFiber.projHomotopyEquiv`).
 
 This is the classification of lifts through a homotopy fibre. When `K` is an Eilenberg–MacLane
 space `K(A, n)`, maps from a CW complex `X` to its loop space `K(A, n - 1)` represent
@@ -345,6 +352,19 @@ theorem Homotopic.comp {l₀ l₁ : Lift f k c} (h : l₀.Homotopic l₁) (g : C
   ext x
   simpa using DFunLike.congr_fun (L.prop s) (g x)
 
+/-- A homotopy over `B` between maps `g₀` and `g₁` of mapping-path fibres gives a homotopy over `c`
+between the composites of a lift `l` of `c` with `g₀` and `g₁`. -/
+theorem Homotopic.of_homotopicWith {K' : Type*} [TopologicalSpace K'] {f' : C(B, K')} {k' : K'}
+    {l : Lift f k c} {l₀ l₁ : Lift f' k' c}
+    {g₀ g₁ : C(MappingPathFiber f k, MappingPathFiber f' k')}
+    (h : g₀.HomotopicWith g₁ fun g ↦ (proj f' k').comp g = proj f k) (h₀ : g₀.comp l.val = l₀.val)
+    (h₁ : g₁.comp l.val = l₁.val) : l₀.Homotopic l₁ := by
+  obtain ⟨L⟩ := h
+  rw [homotopic_def, ← h₀, ← h₁]
+  refine ⟨{ toHomotopy := L.toHomotopy.compContinuousMap l.val, prop' := fun s ↦ ?_ }⟩
+  ext x
+  simpa using DFunLike.congr_fun (L.prop s) (l.val x)
+
 /-- Appending loops commutes with restriction along `g`. -/
 @[simp]
 theorem appendLoops_comp (l : Lift f k c) (α : C(X, Ω K k)) (g : C(X', X)) :
@@ -358,6 +378,76 @@ theorem difference_comp (l₀ l₁ : Lift f k c) (g : C(X', X)) :
   ext x : 1
   simp
 
+/-- Once a global reference lift exists, extending a boundary lift up to homotopy is
+equivalent to extending its difference from the restricted reference up to homotopy.
+In particular the test is independent of the reference. -/
+theorem exists_homotopic_comp_iff_difference (L : Lift f k c) {i : C(X', X)}
+    (l : Lift f k (c.comp i)) :
+    (∃ L' : Lift f k c, (L'.comp i).Homotopic l) ↔
+      ∃ α : C(X, Ω K k), (α.comp i).Homotopic ((L.comp i).difference l) := by
+  constructor
+  · rintro ⟨L', h⟩
+    exact ⟨L.difference L', by simpa using (Homotopic.refl (L.comp i)).difference h⟩
+  · rintro ⟨α, h⟩
+    refine ⟨L.appendLoops α, ?_⟩
+    rw [appendLoops_comp]
+    exact ((Homotopic.refl (L.comp i)).appendLoops h).trans
+      (homotopic_appendLoops_difference _ _)
+
 end Lift
+
+/-! ### Maps into a contractible space -/
+
+section ContractibleSpace
+
+variable [ContractibleSpace K]
+
+/-- If `K` is contractible, then any two lifts of `c` are homotopic over `c`. -/
+theorem Lift.homotopic_of_contractibleSpace (l₀ l₁ : Lift f k c) : l₀.Homotopic l₁ :=
+  Lift.homotopic_iff.2 (Homotopy.homotopic_of_contractibleSpace _ _)
+
+variable (f k)
+
+/-- If `K` is contractible, then the source projection of the mapping-path fibre of `f : B → K` is
+a homotopy equivalence. Its inverse is given by a nullhomotopy of `f`. -/
+noncomputable def projHomotopyEquiv : MappingPathFiber f k ≃ₕ B :=
+  let l : Lift f k (.id B) :=
+    (liftEquivHomotopy f k (.id B)).symm (ContinuousMap.homotopic_of_contractibleSpace _ _).some
+  { toFun := proj f k
+    invFun := l.val
+    left_inv := by
+      let l' : Lift f k (proj f k) := ⟨.id _, ContinuousMap.comp_id _⟩
+      obtain ⟨L⟩ := Lift.homotopic_def.1
+        (Lift.homotopic_of_contractibleSpace (l.comp (proj f k)) l')
+      -- The maps underlying `l.comp (proj f k)` and `l'` are by definition `l.val ∘ proj f k` and
+      -- the identity.
+      exact ⟨L.toHomotopy⟩
+    right_inv := by rw [l.property] }
+
+theorem projHomotopyEquiv_toFun : (projHomotopyEquiv f k).toFun = proj f k :=
+  (rfl)
+
+@[simp]
+theorem projHomotopyEquiv_apply (p : MappingPathFiber f k) :
+    projHomotopyEquiv f k p = proj f k p :=
+  (rfl)
+
+/-- The homotopy inverse of the source projection is a section of it. -/
+@[simp]
+theorem projHomotopyEquiv_symm_apply_val_fst (b : B) :
+    ((projHomotopyEquiv f k).symm b).val.1 = b :=
+  Lift.apply_val_fst (c := .id B) _ b
+
+/-- The homotopy inverse of the source projection is a section of it. -/
+theorem proj_comp_projHomotopyEquiv_symm :
+    (proj f k).comp (projHomotopyEquiv f k).symm.toFun = .id B :=
+  ContinuousMap.ext fun b ↦
+    (proj_apply f k _).trans (projHomotopyEquiv_symm_apply_val_fst f k b)
+
+/-- The mapping-path fibres of a map between contractible spaces are contractible. -/
+instance [ContractibleSpace B] : ContractibleSpace (MappingPathFiber f k) :=
+  (projHomotopyEquiv f k).contractibleSpace
+
+end ContractibleSpace
 
 end TauCeti.MappingPathFiber

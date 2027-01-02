@@ -8,13 +8,14 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import Mathlib.GroupTheory.Torsion
-public import TauCeti.GroupTheory.NoncommPiCoprod
+public import TauCeti.GroupTheory.NoncommPiCoprod.Basic
 public import Mathlib.GroupTheory.FiniteAbelian.Basic
 
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.PrincipalIdealDomain
+import TauCeti.Algebra.Group.Subsemigroup.Basic
 
 /-!
 # Closure properties of finitely generated groups
@@ -239,23 +240,9 @@ countable. -/
 generated additive group is countable. -/]
 theorem IsMulFG.countable (M : Type*) [Mul M] [IsMulFG M] : Countable M := by
   obtain ⟨S, hS⟩ := IsMulFG.out M
-  -- `C n` is the set of products of at most `2 ^ n` elements of `S`, bracketed in any way.
-  let C : ℕ → Set M := fun n => Nat.rec (S : Set M) (fun _ C => C ∪ Set.image2 (· * ·) C C) n
-  have hC (n : ℕ) : (C n).Countable := by
-    induction n with
-    | zero => exact S.countable_toSet
-    | succ n ih => exact ih.union (ih.image2 ih _)
-  have hmono : Monotone C := monotone_nat_of_le_succ fun n => Set.subset_union_left
-  have hmem (x : M) : x ∈ ⋃ n, C n := by
-    have hx : x ∈ Subsemigroup.closure (S : Set M) := hS ▸ Subsemigroup.mem_top x
-    induction hx using Subsemigroup.closure_induction with
-    | mem x hx => exact Set.mem_iUnion.mpr ⟨0, hx⟩
-    | mul x y _ _ hx hy =>
-      obtain ⟨m, hm⟩ := Set.mem_iUnion.mp hx
-      obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hy
-      exact Set.mem_iUnion.mpr ⟨max m n + 1, Or.inr (Set.mem_image2_of_mem
-        (hmono (le_max_left m n) hm) (hmono (le_max_right m n) hn))⟩
-  exact Set.countable_univ_iff.mp ((Set.countable_iUnion hC).mono fun x _ => hmem x)
+  have h := S.countable_toSet.subsemigroupClosure
+  rw [hS, Subsemigroup.coe_top] at h
+  exact Set.countable_univ_iff.mp h
 
 namespace TauCeti
 

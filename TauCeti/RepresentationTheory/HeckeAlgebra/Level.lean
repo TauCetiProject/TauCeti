@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Transpose
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 
 /-!
@@ -34,7 +35,13 @@ Under this finiteness, the Hecke functions are exactly
 the `K`-bi-invariant functions supported on finitely many double cosets
 (`Subgroup.isHeckeFunction_iff_finite_doubleCoset`), and `x ↦ f x⁻¹` is a Hecke function for every
 Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-linear involution
-`f ↦ f^ι` of `𝓗(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.compInv`).
+`f ↦ f^ι` of `𝓗(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.compInv`). It sends the indicator of
+`K g K` to the indicator of `K g⁻¹ K`
+(`Subgroup.HeckeFunctionAlgebra.compInv_indicatorDoubleCoset`) and reverses products
+(`Subgroup.HeckeFunctionAlgebra.compInv_mul`), so a character `χ` of the algebra has a dual
+character `f ↦ χ (f^ι)` (`Subgroup.HeckeFunctionAlgebra.dualCharacter`). Every Hecke function is the
+finite sum of its values times the indicators of the double cosets
+(`Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`).
 
 The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-algebras
 `𝓗(G, K; A) ≃ₐ[A] H(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv`), with inverse
@@ -158,6 +165,97 @@ theorem Subgroup.HeckeFunctionAlgebra.compInv_compInv (f : K.HeckeFunctionAlgebr
 theorem Subgroup.HeckeFunctionAlgebra.compInv_symm : (compInv K A).symm = compInv K A :=
   (rfl)
 
+/-- The involution `f ↦ f^ι`, `f^ι x = f x⁻¹`, sends the indicator of `K g K` to the indicator of
+`K g⁻¹ K`. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.compInv_indicatorDoubleCoset (g : G) :
+    compInv K A (indicatorDoubleCoset K A g) = indicatorDoubleCoset K A g⁻¹ := by
+  ext x
+  rw [compInv_apply, coe_indicatorDoubleCoset, coe_indicatorDoubleCoset]
+  exact congrFun (DoubleCoset.indicator_doubleCoset_inv_map K K g id rfl rfl) x
+
+/-- The involution `f ↦ f^ι`, `f^ι x = f x⁻¹`, reverses products: `(f * f')^ι = f'^ι * f^ι`. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.compInv_mul (f f' : K.HeckeFunctionAlgebra A) :
+    compInv K A (f * f') = compInv K A f' * compInv K A f := by
+  ext x
+  -- Reindex the convolution at `x⁻¹` along the cosets `x⁻¹ • q`.
+  rw [compInv_apply, mul_apply, mul_apply,
+    ← finsum_comp_equiv (MulAction.toPerm x⁻¹ : Equiv.Perm (G ⧸ K))]
+  refine finsum_congr fun q ↦ ?_
+  induction q using QuotientGroup.induction_on with | H w => ?_
+  rw [MulAction.toPerm_apply, MulAction.Quotient.smul_mk, smul_eq_mul, apply_out, apply_out,
+    f'.isHeckeFunction.apply_out_inv_mul, (compInv K A f).isHeckeFunction.apply_out_inv_mul]
+  simp [mul_comm]
+
+/-- The involution `f ↦ f^ι`, `f^ι x = f x⁻¹`, fixes the unit, the indicator function of `K`. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.compInv_one : compInv K A 1 = 1 := by
+  rw [← indicatorDoubleCoset_one, compInv_indicatorDoubleCoset, inv_one]
+
+/-- **The dual character** `f ↦ χ (f^ι)`, `f^ι x = f x⁻¹`, of a character `χ` of the algebra of
+Hecke functions. -/
+def Subgroup.HeckeFunctionAlgebra.dualCharacter (χ : K.HeckeFunctionAlgebra A →ₐ[A] A) :
+    K.HeckeFunctionAlgebra A →ₐ[A] A :=
+  .ofLinearMap (χ.toLinearMap ∘ₗ (compInv K A).toLinearMap) (by simp) (by simp [mul_comm])
+
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.dualCharacter_apply (χ : K.HeckeFunctionAlgebra A →ₐ[A] A)
+    (f : K.HeckeFunctionAlgebra A) : dualCharacter χ f = χ (compInv K A f) :=
+  (rfl)
+
+/-- Every character is the dual of its dual character. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.dualCharacter_dualCharacter
+    (χ : K.HeckeFunctionAlgebra A →ₐ[A] A) : dualCharacter (dualCharacter χ) = χ := by
+  ext f
+  simp
+
+/-- **A Hecke function is a combination of double-coset indicators**: the indicator of a double
+coset `d` has as coefficient the value on `d`. The sum is finite by
+`Subgroup.isHeckeFunction_iff_finite_doubleCoset`. -/
+theorem Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset
+    (f : K.HeckeFunctionAlgebra A) :
+    f = ∑ᶠ d : DoubleCoset.Quotient (K : Set G) K, f d.out • indicatorDoubleCoset K A d.out := by
+  classical
+  obtain ⟨hinv, hfin⟩ := isHeckeFunction_iff_finite_doubleCoset.1 f.isHeckeFunction
+  ext x
+  have hsum : (∑ᶠ d : DoubleCoset.Quotient (K : Set G) K,
+      f d.out • indicatorDoubleCoset K A d.out) x =
+        ∑ᶠ d : DoubleCoset.Quotient (K : Set G) K, (f d.out • indicatorDoubleCoset K A d.out) x :=
+    map_finsum (FunLike.evalAddMonoidHom (K.HeckeFunctionAlgebra A) x)
+      (hfin.subset fun d hd h ↦ hd (by simp [h]))
+  -- `DoubleCoset.quotToDoubleCoset K K d` is `doubleCoset d.out K K` by definition.
+  have hmem (d : DoubleCoset.Quotient (K : Set G) K) :
+      x ∈ doubleCoset d.out (K : Set G) K ↔ DoubleCoset.mk K K x = d :=
+    DoubleCoset.mem_quotToDoubleCoset_iff d x
+  rw [hsum, finsum_eq_single _ (DoubleCoset.mk K K x) fun d hd ↦ by
+    simp [coe_indicatorDoubleCoset, hmem, Ne.symm hd]]
+  simp [coe_indicatorDoubleCoset, hmem, apply_doubleCoset_out hinv]
+
+open Subgroup.HeckeFunctionAlgebra in
+/-- A submodule of the Hecke functions contains `f` if it contains the indicators of the double
+cosets on which `f` does not vanish. -/
+theorem Subgroup.HeckeFunctionAlgebra.mem_of_forall_indicatorDoubleCoset_mem
+    {N : Submodule A (K.HeckeFunctionAlgebra A)} {f : K.HeckeFunctionAlgebra A}
+    (h : ∀ g, f g ≠ 0 → indicatorDoubleCoset K A g ∈ N) : f ∈ N := by
+  rw [eq_finsum_smul_indicatorDoubleCoset f]
+  refine finsum_induction (· ∈ N) N.zero_mem (fun _ _ ↦ N.add_mem) fun d ↦ ?_
+  by_cases hd : f d.out = 0
+  · simp [hd]
+  · exact N.smul_mem _ (h _ hd)
+
+open Subgroup.HeckeFunctionAlgebra in
+/-- Linear maps on Hecke functions agree if they agree on double coset indicators. -/
+@[ext]
+theorem Subgroup.HeckeFunctionAlgebra.linearMap_ext
+    {V : Type*} [AddCommMonoid V] [Module A V]
+    {p q : K.HeckeFunctionAlgebra A →ₗ[A] V}
+    (h : ∀ g : G, p (indicatorDoubleCoset K A g) = q (indicatorDoubleCoset K A g)) :
+    p = q :=
+  LinearMap.ext fun _ ↦ LinearMap.mem_eqLocus.1 <|
+    mem_of_forall_indicatorDoubleCoset_mem fun g _ ↦ LinearMap.mem_eqLocus.2 (h g)
+
 end Semiring
 
 /-! ### The isomorphism with the Hecke algebra of level `K` -/
@@ -179,9 +277,7 @@ lies in the orbits of the pairs `(K, q)` with `q` in the support of `f`. -/
 private theorem levelFun_mem (f : K.HeckeFunctionAlgebra A) :
     levelFun f ∈ permutationHeckeModule G (G ⧸ K) A := by
   refine PermutationHecke.mem_iff.2 ⟨fun g ⟨x, y⟩ ↦ ?_, ?_⟩
-  · induction x using QuotientGroup.induction_on with | H x => ?_
-    induction y using QuotientGroup.induction_on with | H y => ?_
-    simp [Prod.smul_mk, MulAction.Quotient.smul_mk, levelFun_mk, mul_assoc]
+  · rw [Prod.smul_mk, levelFun, levelFun, f.isHeckeFunction.apply_smul_out_inv_mul_smul_out]
   · refine (f.isHeckeFunction.finite_support.image fun q ↦
       Quotient.mk (orbitRel G ((G ⧸ K) × (G ⧸ K))) (((1 : G) : G ⧸ K), q)).subset ?_
     rintro _ ⟨⟨x, y⟩, hxy, rfl⟩

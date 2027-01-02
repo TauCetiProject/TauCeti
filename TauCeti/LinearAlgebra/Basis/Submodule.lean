@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import TauCeti.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -20,6 +21,11 @@ a basis indexed by any finite type of size `finrank k V`. The cardinality of tha
 dimension of the subspace. This is useful when constructions on coordinate summands must be applied
 to arbitrary subspaces. The basis is assembled from bases of the subspace and of a complement.
 Equivalently, in that basis the subspace is cut out by the vanishing of the remaining coordinates.
+Over a commutative ring, a finite free submodule with free quotient is likewise spanned by a subset
+of a basis (`Submodule.exists_basis_span_image_eq_of_free`).
+
+Any finite-dimensional subspace of dimension `e` is also the range of a linear map from `kᵉ` with a
+linear left inverse, which gives linear coordinates on it.
 
 Two finite-dimensional subspaces admit bases sharing an initial basis of their intersection, whose
 combined complementary parts complete a basis of their sum. This gives compatible
@@ -73,6 +79,36 @@ theorem exists_basis_mem_iff_forall_repr_eq_zero (W : Submodule k V) {ι : Type*
   simp only [← hspan, b.mem_span_image_iff_repr_eq_zero, Finset.mem_coe]
 
 end Finite
+
+universe u in
+/-- A finite free submodule `M` of `V` with free quotient is a coordinate summand for a basis of
+`V`, indexed by a linearly ordered type; the number of basis vectors that span it is its rank. -/
+theorem exists_basis_span_image_eq_of_free {R : Type*} {V : Type u} [CommRing R]
+    [AddCommGroup V] [Module R V] (M : Submodule R V) [Module.Free R M] [Module.Finite R M]
+    [Module.Free R (V ⧸ M)] :
+    ∃ (ι : Type u) (_ : LinearOrder ι) (b : Module.Basis ι R V) (s : Finset ι),
+      span R (b '' (s : Set ι)) = M ∧ s.card = Module.finrank R M := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · have := Module.subsingleton R V
+    exact ⟨PUnit, inferInstance, .ofRepr default, Finset.univ, Subsingleton.elim _ _, by simp⟩
+  classical
+  let bM := Module.finBasis R M
+  refine ⟨_, linearOrderOfSTO WellOrderingRel, bM.sumQuot (Module.Free.chooseBasis R (V ⧸ M)),
+    Finset.univ.map .inl, ?_, by simp⟩
+  rw [Finset.coe_map, Set.image_image, Finset.coe_univ, Set.image_univ]
+  simp only [Function.Embedding.inl_apply, Module.Basis.sumQuot_inl, Module.Basis.span_range_coe]
+
+/-- **Coordinates on a finite-dimensional subspace.** A subspace `W` of dimension `e` is the range
+of a linear map `g : kᵉ → V` that has a linear left inverse `π : V → kᵉ`. -/
+theorem exists_range_eq_and_comp_eq_id (W : Submodule k V) [Module.Finite k W] :
+    ∃ (g : (Fin (Module.finrank k W) → k) →ₗ[k] V) (π : V →ₗ[k] Fin (Module.finrank k W) → k),
+      LinearMap.range g = W ∧ π ∘ₗ g = LinearMap.id := by
+  let _ := Module.addCommMonoidToAddCommGroup k (M := V)
+  let g := W.subtype ∘ₗ (Module.finBasis k W).equivFun.symm.toLinearMap
+  obtain ⟨π, hπ⟩ := g.exists_leftInverse_of_injective <| LinearMap.ker_eq_bot.2 <|
+    Subtype.val_injective.comp (Module.finBasis k W).equivFun.symm.injective
+  refine ⟨g, π, ?_, hπ⟩
+  rw [LinearMap.range_comp, LinearEquiv.range, Submodule.map_top, Submodule.range_subtype]
 
 /-- Two finite-dimensional subspaces admit bases with a common initial basis for their intersection.
 The concatenation of the common part and the two complementary parts is a basis

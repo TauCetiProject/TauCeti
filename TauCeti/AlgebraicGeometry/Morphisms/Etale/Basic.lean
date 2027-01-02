@@ -16,6 +16,8 @@ import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Terminal
+import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.Etale.Field
@@ -30,7 +32,10 @@ universally injective morphism is a monomorphism, and a flat monomorphism locall
 presentation is an open immersion (Mathlib's `AlgebraicGeometry.IsOpenImmersion.of_flat_of_mono`).
 In particular an étale morphism that is universally injective and surjective, for instance an
 étale universal homeomorphism, is an isomorphism
-(`AlgebraicGeometry.isIso_of_etale_of_universallyInjective_of_surjective`).
+(`AlgebraicGeometry.isIso_of_etale_of_universallyInjective_of_surjective`). Hence a commutative
+square with étale vertical sides and universally injective horizontal sides, the one with étale
+target surjective, is cartesian
+(`AlgebraicGeometry.Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective`).
 
 Let `f : X ⟶ Spec R` be a morphism from an affine scheme to the spectrum of a commutative ring.
 Then `f` is étale exactly when `Γ(X, ⊤)` is an étale `R`-algebra. In particular, for any étale
@@ -75,8 +80,13 @@ restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`)
   the étale universally injective morphisms.
 * `AlgebraicGeometry.isIso_of_etale_of_universallyInjective_of_surjective`: an étale universally
   injective surjective morphism is an isomorphism.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective`: a
+  commutative square of two étale morphisms over two universally injective morphisms, the one with
+  étale target surjective, is cartesian. This applies to two universal homeomorphisms.
 * `AlgebraicGeometry.Scheme.Hom.etale_iff_algebraEtale`: for affine `X`, `f : X ⟶ Spec R` is
   étale exactly when `Γ(X, ⊤)` is an étale `R`-algebra.
+* `AlgebraicGeometry.etale_terminal_from_Spec_iff`: `Spec R` is étale over the terminal scheme
+  exactly when `R` is étale over `ℤ`.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap`: for any étale `R`-algebra `A`,
   `Spec.algebraMap R A` is étale.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap_of_isSeparable`: for a separable `K`-algebra
@@ -90,6 +100,8 @@ restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`)
   with at least `f.finrank s` points of `X` over `Spec K` is étale.
 * `AlgebraicGeometry.Scheme.Hom.natCard_eq_finrank_of_etale`: over a separably closed field `K`,
   a finite étale morphism `f : X ⟶ Spec K` has exactly `f.finrank s` points of `X` over `Spec K`.
+* `AlgebraicGeometry.Scheme.Hom.natCard_overHom_eq_finrank`: a finite flat morphism has as many
+  geometric points above a geometric point with étale fibre as its rank there.
 * `AlgebraicGeometry.Scheme.Hom.natCard_source_eq_finrank_of_etale` and
   `AlgebraicGeometry.Scheme.Hom.natCard_preimage_singleton_eq_finrank`: the underlying set of such
   an `X` has `f.finrank s` elements, and a finite étale morphism has `f.finrank y` points over
@@ -128,6 +140,34 @@ theorem isIso_of_etale_of_universallyInjective_of_surjective {Y : Scheme.{u}} (f
   (isIso_iff_isOpenImmersion_and_surjective f).2
     ⟨.of_etale_of_universallyInjective f, ‹_›⟩
 
+open Limits in
+/-- Let `g ≫ u = v ≫ f` be a commutative square with `u` and `v` étale, `f` universally injective
+and `g : V ⟶ U` universally injective and surjective, for instance with `f` and `g` universal
+homeomorphisms. Then the square is cartesian. -/
+theorem Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective {X Y V U : Scheme.{u}}
+    (f : X ⟶ Y) [UniversallyInjective f] (v : V ⟶ X) (u : U ⟶ Y) (g : V ⟶ U)
+    (h : g ≫ u = v ≫ f) [Etale v] [Etale u] [UniversallyInjective g] [Surjective g] :
+    IsPullback g v u f := by
+  -- `V ⟶ U ×_Y X` is étale, universally injective and surjective, as `V ⟶ U` is and
+  -- `U ×_Y X ⟶ U` is injective
+  let k : V ⟶ pullback u f := pullback.lift g v h
+  have hk₁ : k ≫ pullback.fst u f = g := pullback.lift_fst _ _ _
+  have hk₂ : k ≫ pullback.snd u f = v := pullback.lift_snd _ _ _
+  have : Etale k :=
+    have : Etale (k ≫ pullback.snd u f) := hk₂ ▸ inferInstance
+    .of_comp k (pullback.snd u f)
+  have : UniversallyInjective k :=
+    have : UniversallyInjective (k ≫ pullback.fst u f) := hk₁ ▸ inferInstance
+    .of_comp k (pullback.fst u f)
+  have : UniversallyInjective (pullback.fst u f) :=
+    MorphismProperty.of_isPullback (IsPullback.of_hasPullback u f).flip ‹_›
+  have : Surjective k := ⟨fun z ↦ by
+    obtain ⟨v, hv⟩ := g.surjective (pullback.fst u f z)
+    refine ⟨v, (pullback.fst u f).injective ?_⟩
+    rw [← Scheme.Hom.comp_apply, hk₁, hv]⟩
+  have : IsIso k := isIso_of_etale_of_universallyInjective_of_surjective k
+  exact .of_iso_pullback ⟨h⟩ (asIso k) hk₁ hk₂
+
 /-- A morphism `f : X ⟶ Spec R` from an affine scheme is étale exactly when its coordinate ring
 `Γ(X, ⊤)` is an étale `R`-algebra, for the `R`-algebra structure given by the map of global
 sections of `f`. -/
@@ -140,6 +180,21 @@ theorem Scheme.Hom.etale_iff_algebraEtale (f : X ⟶ Spec (.of R)) [IsAffine X] 
     simp [hf]
   rw [HasRingHomProperty.iff_of_isAffine (P := @Etale), hf', CommRingCat.hom_comp,
     RingHom.Etale.respectsIso.cancel_left_isIso, CommRingCat.hom_ofHom, RingHom.etale_algebraMap]
+
+open Limits in
+/-- The spectrum of a ring `R` is étale over the terminal scheme `Spec ℤ` if and only if `R` is
+étale over `ℤ`. -/
+@[simp]
+theorem etale_terminal_from_Spec_iff (R : CommRingCat.{u}) :
+    Etale (terminal.from (Spec R)) ↔ Algebra.Etale ℤ R := by
+  let : Algebra (ULift.{u} ℤ) R := ULift.algebra' ℤ R
+  have : Algebra.Etale ℤ (ULift.{u} ℤ) := .of_equiv ULift.algEquiv.symm
+  have : MorphismProperty.RespectsIso @Etale.{u} :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  let g : CommRingCat.of (ULift.{u} ℤ) ⟶ R := CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) R)
+  rw [MorphismProperty.terminal_from_Spec_iff @Etale g,
+    HasRingHomProperty.Spec_iff (P := @Etale), CommRingCat.hom_ofHom, RingHom.etale_algebraMap]
+  exact ⟨fun _ ↦ .comp ℤ (ULift.{u} ℤ) R, fun _ ↦ .of_restrictScalars ℤ (ULift.{u} ℤ) R⟩
 
 variable {K : Type u} [Field K]
 
@@ -181,6 +236,22 @@ theorem Scheme.Hom.natCard_eq_finrank_of_etale [IsSepClosed K] (f : X ⟶ Spec (
   have := congr($hij (e.symm (Pi.single i 1)))
   by_contra hne
   simp [hne] at this
+
+/-- **The number of geometric points in an étale geometric fibre.** Let `f : X ⟶ Y` be finite and
+flat, and let `y : Spec Ω ⟶ Y` be a point with values in a separably closed field. If the fibre of
+`f` over `y` is étale, then the number of `Ω`-valued points of `X` above `y` is the rank of `f` at
+the image of `y`. -/
+theorem Scheme.Hom.natCard_overHom_eq_finrank {X Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite f] [Flat f]
+    {Ω : Type u} [Field Ω] [IsSepClosed Ω] (y : Spec (.of Ω) ⟶ Y) [Etale (Limits.pullback.snd f y)]
+    (s : Spec (.of Ω)) : Nat.card (Over.mk y ⟶ Over.mk f) = f.finrank (y s) := by
+  rw [← Scheme.Hom.finrank_pullback_snd f y s,
+    ← (Limits.pullback.snd f y).natCard_eq_finrank_of_etale s]
+  let e : (Over.map y).obj (𝟙_ (Over (Spec (.of Ω)))) ≅ Over.mk y :=
+    Over.isoMk (Iso.refl _) (by simp [Over.tensorUnit_hom])
+  let e' : (Over.pullback y).obj (Over.mk f) ≅ Over.mk (Limits.pullback.snd f y) :=
+    Over.isoMk (Iso.refl _) (by simp)
+  exact Nat.card_congr <| ((e.homCongr (Iso.refl (Over.mk f))).symm.trans
+    ((Over.mapPullbackAdj y).homEquiv (𝟙_ _) (Over.mk f))).trans ((Iso.refl _).homCongr e')
 
 /-- **A finite étale scheme over a separably closed field has as many points as its degree.** Let
 `K` be separably closed and `f : X ⟶ Spec K` finite étale. Then the underlying set of `X` has
@@ -229,6 +300,15 @@ instance etale_containsIdentities :
 instance etale_isStableUnderComposition :
     CategoryTheory.MorphismProperty.IsStableUnderComposition @AlgebraicGeometry.Etale :=
   CategoryTheory.MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+
+/-- Étale surjections are stable under composition. -/
+instance isStableUnderComposition_surjective_inf_etale :
+    (@AlgebraicGeometry.Surjective ⊓ @AlgebraicGeometry.Etale :
+      CategoryTheory.MorphismProperty AlgebraicGeometry.Scheme.{u}).IsStableUnderComposition :=
+  have : CategoryTheory.MorphismProperty.IsStableUnderComposition
+      @AlgebraicGeometry.Surjective.{u} :=
+    CategoryTheory.MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  CategoryTheory.MorphismProperty.IsStableUnderComposition.inf
 
 /-- Being étale is invariant under isomorphisms of source and target. -/
 instance etale_respectsIso :

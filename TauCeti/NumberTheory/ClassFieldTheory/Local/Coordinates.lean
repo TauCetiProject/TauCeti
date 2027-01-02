@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
-import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.ArtinMap
-import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
+import TauCeti.NumberTheory.ClassFieldTheory.Local.LubinTate
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 
@@ -22,11 +21,11 @@ property of the profinite integers give a continuous homomorphism
 `TauCeti.ClassFieldTheory.artinCoordinateHom`. Its unramified coordinate is `a ^ v_K(ϖ)`, so it
 reads off the second component when `ϖ` is a uniformizer. In that case the map is surjective:
 dividing `g ∈ G_K^ab` by the matching power of `Art_K(ϖ)` leaves a class with trivial unramified
-coordinate, that is, the image of inertia, which is `Art_K(𝒪_K^×)`. In
-characteristic zero, where the Artin map is injective, it is injective as soon as `ϖ` is not a
-unit. For a uniformizer it is therefore an isomorphism of topological groups
-`TauCeti.ClassFieldTheory.artinCoordinateEquiv`: the profinite completion `(Kˣ)^ ≅ G_K^ab` of
-local class field theory, read in the coordinates `Kˣ = 𝒪_K^× × ϖ^ℤ`. The second coordinate of
+coordinate, that is, the image of inertia, which is `Art_K(𝒪_K^×)`. As the Artin map is
+injective, it is injective as soon as `ϖ` is not a unit. For a uniformizer it is therefore an
+isomorphism of topological groups `TauCeti.ClassFieldTheory.artinCoordinateEquiv`. In
+characteristic zero, where `G_K^ab` is the profinite completion of `Kˣ`, this is the isomorphism
+`(Kˣ)^ ≅ G_K^ab` read in the coordinates `Kˣ = 𝒪_K^× × ϖ^ℤ`. The second coordinate of
 its inverse is the unramified coordinate, and the first one is the unit whose Artin symbol is
 what remains after dividing by the matching power of `Art_K(ϖ)`.
 
@@ -38,16 +37,16 @@ description `G_K^ab ≅ μ_{q-1} × U_K^(1) × ℤ̂` on which the comparison of
 
 * `TauCeti.ClassFieldTheory.artinCoordinateHom`: the continuous homomorphism
   `𝒪_K^× × ℤ̂ → G_K^ab` attached to `ϖ ∈ Kˣ`.
-* `TauCeti.ClassFieldTheory.artinCoordinateEquiv`: for a uniformizer, in characteristic zero,
-  the resulting isomorphism of topological groups.
+* `TauCeti.ClassFieldTheory.artinCoordinateEquiv`: for a uniformizer, the resulting
+  isomorphism of topological groups.
 
 ## Main results
 
 * `TauCeti.ClassFieldTheory.unramifiedCoordinate_artinCoordinateHom`: the unramified coordinate
   of `Art_K(u) · Art_K(ϖ)^a` is `a ^ v_K(ϖ)`.
 * `TauCeti.ClassFieldTheory.artinCoordinateHom_surjective`: surjectivity for a uniformizer.
-* `TauCeti.ClassFieldTheory.artinCoordinateHom_injective`: injectivity in characteristic zero
-  for `ϖ` of nonzero valuation.
+* `TauCeti.ClassFieldTheory.artinCoordinateHom_injective`: injectivity for `ϖ` of nonzero
+  valuation.
 
 ## References
 
@@ -68,7 +67,7 @@ namespace TauCeti.ClassFieldTheory
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
 /-- The **Artin coordinates** `𝒪_K^× × ℤ̂ → G_K^ab`, `(u, a) ↦ Art_K(u) · Art_K(ϖ)^a`, attached
-to `ϖ ∈ Kˣ`. For a uniformizer this is an isomorphism in characteristic zero
+to `ϖ ∈ Kˣ`. For a uniformizer this is an isomorphism
 (`TauCeti.ClassFieldTheory.artinCoordinateEquiv`). -/
 def artinCoordinateHom (ϖ : Kˣ) :
     𝒪[K]ˣ × zHat.{0} →ₜ* Field.absoluteGaloisGroupAbelianization K :=
@@ -121,9 +120,8 @@ theorem artinCoordinateHom_surjective {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
   rw [artinCoordinateHom_apply, show Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u = x from
     Units.ext hu, hxg, inv_mul_cancel_right]
 
-/-- In characteristic zero the Artin coordinates attached to any `ϖ` of nonzero valuation are
-injective. -/
-theorem artinCoordinateHom_injective [CharZero K] {ϖ : Kˣ} (hϖ : normalizedValuation K ϖ ≠ 1) :
+/-- The Artin coordinates attached to any `ϖ` of nonzero valuation are injective. -/
+theorem artinCoordinateHom_injective {ϖ : Kˣ} (hϖ : normalizedValuation K ϖ ≠ 1) :
     Function.Injective (artinCoordinateHom K ϖ) := by
   rw [injective_iff_map_eq_one]
   rintro ⟨u, a⟩ h
@@ -138,9 +136,9 @@ theorem artinCoordinateHom_injective [CharZero K] {ϖ : Kˣ} (hϖ : normalizedVa
   exact Units.map_injective (f := (Subring.subtype 𝒪[K] : 𝒪[K] →* K)) Subtype.val_injective
     (hu.trans (map_one _).symm)
 
-/-- The Artin coordinates attached to a uniformizer, in characteristic zero, as an isomorphism
+/-- The Artin coordinates attached to a uniformizer, as an isomorphism
 of topological groups `𝒪_K^× × ℤ̂ ≃ₜ* G_K^ab`, `(u, a) ↦ Art_K(u) · Art_K(ϖ)^a`. -/
-def artinCoordinateEquiv [CharZero K] {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
+def artinCoordinateEquiv {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
     𝒪[K]ˣ × zHat.{0} ≃ₜ* Field.absoluteGaloisGroupAbelianization K :=
   ContinuousMulEquiv.ofBijectiveOfCompact (artinCoordinateHom K ϖ)
     (artinCoordinateHom K ϖ).continuous
@@ -149,13 +147,13 @@ def artinCoordinateEquiv [CharZero K] {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
 
 /-- The isomorphism `artinCoordinateEquiv` is the map `artinCoordinateHom`. -/
 @[simp]
-theorem coe_artinCoordinateEquiv [CharZero K] {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
+theorem coe_artinCoordinateEquiv {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
     ⇑(artinCoordinateEquiv hϖ) = artinCoordinateHom K ϖ :=
   ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _
 
 /-- The `ℤ̂`-coordinate of an element of `G_K^ab` is its unramified coordinate. -/
 @[simp]
-theorem artinCoordinateEquiv_symm_apply_snd [CharZero K] {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ)
+theorem artinCoordinateEquiv_symm_apply_snd {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ)
     (g : Field.absoluteGaloisGroupAbelianization K) :
     ((artinCoordinateEquiv hϖ).symm g).2 = unramifiedCoordinate K g := by
   obtain ⟨y, rfl⟩ := (artinCoordinateEquiv hϖ).surjective g
@@ -164,7 +162,7 @@ theorem artinCoordinateEquiv_symm_apply_snd [CharZero K] {ϖ : Kˣ} (hϖ : IsUni
 
 /-- The unit coordinate of `g ∈ G_K^ab` is the unit whose Artin symbol is `g` divided by
 `Art_K(ϖ)` raised to the unramified coordinate of `g`. -/
-theorem artinMap_unitsMap_artinCoordinateEquiv_symm_apply_fst [CharZero K] {ϖ : Kˣ}
+theorem artinMap_unitsMap_artinCoordinateEquiv_symm_apply_fst {ϖ : Kˣ}
     (hϖ : IsUniformizer K ϖ) (g : Field.absoluteGaloisGroupAbelianization K) :
     artinMap K (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K)
       ((artinCoordinateEquiv hϖ).symm g).1) =

@@ -9,8 +9,10 @@ public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.RingHom.Flat
+import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.CharP.Frobenius.Flat
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 import TauCeti.RingTheory.RingHom.Flat
 
 /-!
@@ -33,8 +35,6 @@ the perfection of a regular ring of characteristic `p` is flat over it, by Kunz'
 
 ## Main results
 
-* `IsPRadical.pow_mem_of_finite`: finitely many elements of a `p`-radical extension have
-  `p ^ n`-th powers in the base for a common exponent `n`.
 * `PerfectRing.lift_surjective`: the lift of `j : K →+* M` along a `p`-radical map to a perfect
   ring is surjective when every element of `M` has a `p ^ n`-th power in the image of `j`; for
   instance, the perfection of a surjective ring map is surjective.
@@ -51,6 +51,20 @@ the perfection of a regular ring of characteristic `p` is flat over it, by Kunz'
 * `TauCeti.exists_surjective_perfectClosure_mvPolynomial`: every map of perfect rings
   `A → B` factors through a perfect polynomial algebra over `A`, followed by a surjection with
   radical kernel.
+* `TauCeti.exists_ringHom_perfectClosure_polynomial`: evaluation on the perfection of a polynomial
+  ring `S[X]`, with values in a perfect ring.
+* `Ideal.exists_ringHom_perfectField_ker_eq`: every prime ideal of a ring with `p = 0` is the
+  kernel of a map to a perfect field of characteristic `p`.
+* `TauCeti.exists_ringHom_perfectField`: every nonzero ring with `p = 0` has a map to such a field.
+* `PrimeSpectrum.exists_ringHom_perfectField_comap_bot_eq`: every point of the spectrum of such a
+  ring comes from a perfect field of characteristic `p`.
+* `PrimeSpectrum.funext_of_forall_perfectField`: so functions on this spectrum are equal if they
+  agree at the points defined by maps to perfect fields.
+* `TauCeti.eq_zero_of_forall_map_perfectField_eq_zero`: an element of a reduced ring of
+  characteristic `p` is zero if it vanishes in every perfect field.
+* `RingHom.le_ker_iff_forall_perfectField`, `Ideal.eq_top_iff_forall_perfectField`: maps to such
+  fields detect whether an ideal lies in the kernel of a map to a reduced ring, and whether it is
+  the unit ideal.
 
 ## References
 
@@ -64,21 +78,7 @@ public section
 
 open Module
 
-section IsPRadical
-
-variable {K L : Type*} [CommSemiring K] [CommSemiring L] (i : K →+* L) (p : ℕ) [IsPRadical i p]
-
-/-- In a `p`-radical extension `i : K →+* L`, every finite family of elements of `L` has
-`p ^ n`-th powers in the image of `K` for a common exponent `n`. -/
-theorem IsPRadical.pow_mem_of_finite {ι : Type*} [Finite ι] (z : ι → L) :
-    ∃ (n : ℕ) (y : ι → K), ∀ j, i (y j) = z j ^ p ^ n := by
-  cases nonempty_fintype ι
-  choose n y hy using fun j ↦ IsPRadical.pow_mem i p (z j)
-  refine ⟨Finset.univ.sup n, fun j ↦ y j ^ p ^ (Finset.univ.sup n - n j), fun j ↦ ?_⟩
-  rw [map_pow, hy, ← pow_mul, ← pow_add,
-    Nat.add_sub_cancel' (Finset.le_sup (Finset.mem_univ j))]
-
-end IsPRadical
+universe u
 
 section Lift
 
@@ -254,5 +254,98 @@ theorem exists_surjective_perfectClosure_mvPolynomial {A B : Type*} [CommRing A]
   have := isReduced_of_perfectRing B p
   exact ⟨g, hsurj, RingHom.ext fun a ↦ by simp [hg],
     (RingHom.ker_isRadical_iff_reduced_of_surjective hsurj).2 this⟩
+
+/-- **Evaluation on the perfection of `S[X]`.** Let `φ : S →+* K` be a map to a perfect ring, where
+`S` and `K` have characteristic `p`. For every `c : K` there is a map from the perfection of
+`S[X]` to `K` which restricts to `φ` on `S` and sends `X` to `c`. -/
+theorem exists_ringHom_perfectClosure_polynomial {S K : Type*} [CommRing S] [CommRing K] (p : ℕ)
+    [Fact p.Prime] [CharP S p] [CharP K p] [PerfectRing K p] (φ : S →+* K) (c : K) :
+    ∃ ψ : PerfectClosure (Polynomial S) p →+* K,
+      ψ.comp ((PerfectClosure.of (Polynomial S) p).comp Polynomial.C) = φ ∧
+        ψ (PerfectClosure.of (Polynomial S) p Polynomial.X) = c := by
+  let ψ : PerfectClosure (Polynomial S) p →+* K :=
+    PerfectRing.lift (PerfectClosure.of (Polynomial S) p) (Polynomial.eval₂RingHom φ c) p
+  have h (q : Polynomial S) : ψ (PerfectClosure.of _ p q) = q.eval₂ φ c :=
+    PerfectRing.lift_comp_apply _ _ p q
+  exact ⟨ψ, RingHom.ext fun s ↦ by simp [h], by simp [h]⟩
+
+/-- Every prime ideal `P` of a ring `A` with `p = 0` is the kernel of a ring map from `A` to a
+perfect field of characteristic `p` in the universe of `A`, namely the perfection of the residue
+field of `P`. -/
+theorem _root_.Ideal.exists_ringHom_perfectField_ker_eq {A : Type u} [CommRing A] (P : Ideal A)
+    [P.IsPrime] {p : ℕ} [Fact p.Prime] (hp : (p : A) = 0) :
+    ∃ (K : Type u) (_ : Field K) (_ : CharP K p) (_ : PerfectRing K p) (φ : A →+* K),
+      RingHom.ker φ = P := by
+  have : CharP P.ResidueField p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
+    rw [← map_natCast (algebraMap A P.ResidueField), hp, map_zero]
+  refine ⟨PerfectClosure P.ResidueField p, inferInstance, inferInstance, inferInstance,
+    (PerfectClosure.of P.ResidueField p).comp (algebraMap A P.ResidueField), ?_⟩
+  rw [RingHom.ker_comp_of_injective _ (RingHom.injective _), Ideal.ker_algebraMap_residueField]
+
+/-- Every nonzero ring with `p = 0` has a map to a perfect field of characteristic `p`. -/
+theorem exists_ringHom_perfectField {A : Type u} [CommRing A] [Nontrivial A] {p : ℕ}
+    [Fact p.Prime] (hp : (p : A) = 0) :
+    ∃ (K : Type u) (_ : Field K) (_ : CharP K p) (_ : PerfectRing K p), Nonempty (A →+* K) :=
+  let ⟨𝔪, _⟩ := Ideal.exists_maximal A
+  let ⟨K, i₁, i₂, i₃, φ, _⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hp
+  ⟨K, i₁, i₂, i₃, ⟨φ⟩⟩
+
+/-- Every point of the spectrum of a ring `A` with `p = 0` is the image of the point of `Spec K`
+under a map from `A` to a perfect field `K` of characteristic `p`. -/
+theorem _root_.PrimeSpectrum.exists_ringHom_perfectField_comap_bot_eq {A : Type u} [CommRing A]
+    (x : PrimeSpectrum A) {p : ℕ} [Fact p.Prime] (hp : (p : A) = 0) :
+    ∃ (K : Type u) (_ : Field K) (_ : CharP K p) (_ : PerfectRing K p) (φ : A →+* K),
+      PrimeSpectrum.comap φ ⊥ = x :=
+  let ⟨K, i₁, i₂, i₃, φ, hφ⟩ := x.asIdeal.exists_ringHom_perfectField_ker_eq hp
+  ⟨K, i₁, i₂, i₃, φ, PrimeSpectrum.ext hφ⟩
+
+/-- **Perfect fields detect equality of functions on the spectrum.** Two functions on the spectrum
+of a ring `A` with `p = 0` are equal as soon as they agree at the points defined by maps from `A` to
+perfect fields of characteristic `p`. The perfect fields may be taken in the universe of `A`. -/
+theorem _root_.PrimeSpectrum.funext_of_forall_perfectField {A : Type u} [CommRing A] {p : ℕ}
+    [Fact p.Prime] (hp : (p : A) = 0) {X : Sort*} {f g : PrimeSpectrum A → X}
+    (h : ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
+      f (PrimeSpectrum.comap φ ⊥) = g (PrimeSpectrum.comap φ ⊥)) : f = g := by
+  ext x
+  obtain ⟨K, _, _, _, φ, rfl⟩ := x.exists_ringHom_perfectField_comap_bot_eq hp
+  exact h φ
+
+/-- **Perfect fields detect elements of a reduced ring.** In a reduced ring `A` with `p = 0`, an
+element which vanishes under every ring map from `A` to a perfect field of characteristic `p` is
+zero. The perfect fields may be taken in the universe of `A`: the perfections of the residue fields
+of `A` suffice. -/
+theorem eq_zero_of_forall_map_perfectField_eq_zero {A : Type u} [CommRing A] [IsReduced A] (p : ℕ)
+    [Fact p.Prime] (hp : (p : A) = 0) {a : A}
+    (h : ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K), φ a = 0) :
+    a = 0 := by
+  refine (nilpotent_iff_mem_prime.mpr fun P hP ↦ ?_).eq_zero
+  obtain ⟨K, _, _, _, φ, rfl⟩ := P.exists_ringHom_perfectField_ker_eq hp
+  exact h φ
+
+/-- **Perfect fields detect the kernel of a map to a reduced ring.** For a ring map `f : A → B` to a
+reduced ring with `p = 0`, an ideal of `A` is contained in the kernel of `f` exactly when it is
+contained in the kernels of the composites of `f` with the maps from `B` to perfect fields of
+characteristic `p`. -/
+theorem _root_.RingHom.le_ker_iff_forall_perfectField {A : Type*} {B : Type u} [Semiring A]
+    [CommRing B] [IsReduced B] {p : ℕ} [Fact p.Prime] (hp : (p : B) = 0) (f : A →+* B)
+    {I : Ideal A} :
+    I ≤ RingHom.ker f ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : B →+* K),
+      I ≤ RingHom.ker (φ.comp f) := by
+  refine ⟨fun h K _ _ _ φ a ha ↦ ?_, fun h a ha ↦
+    eq_zero_of_forall_map_perfectField_eq_zero p hp fun K _ _ _ φ ↦ h φ ha⟩
+  rw [RingHom.mem_ker, RingHom.comp_apply, RingHom.mem_ker.mp (h ha), map_zero]
+
+/-- **Perfect fields detect proper ideals.** An ideal of a ring `A` with `p = 0` is the unit ideal
+exactly when it is not contained in the kernel of any map from `A` to a perfect field of
+characteristic `p`. -/
+theorem _root_.Ideal.eq_top_iff_forall_perfectField {A : Type u} [CommRing A] {p : ℕ}
+    [Fact p.Prime] (hp : (p : A) = 0) {J : Ideal A} :
+    J = ⊤ ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
+      ¬ J ≤ RingHom.ker φ := by
+  refine ⟨fun h K _ _ _ φ hle ↦ RingHom.ker_ne_top φ (top_le_iff.mp (h.ge.trans hle)), fun h ↦ ?_⟩
+  by_contra hJ
+  obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hJ
+  obtain ⟨K, _, _, _, φ, hφ⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hp
+  exact h φ (hle.trans hφ.ge)
 
 end TauCeti

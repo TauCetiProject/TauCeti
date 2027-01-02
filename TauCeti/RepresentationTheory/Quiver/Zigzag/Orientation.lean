@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Quiver.Zigzag.Basic
 public import TauCeti.RepresentationTheory.Quiver.Acyclic.Basic
 public import TauCeti.RepresentationTheory.Quiver.Symmetrify
 import Mathlib.Combinatorics.Quiver.Cast
+import TauCeti.Order.Extension.Linear
 
 /-!
 # Orienting a simple graph and recovering its doubled quiver
@@ -43,6 +44,8 @@ one convenient witness that every graph admits an orientation.
 * `SimpleGraph.Coloring.sourceSink`: direct every edge toward the `true` endpoint of a
   two-colouring.
 * `TauCeti.DoubledQuiver.OrientedQuiver`: the quiver of the chosen darts.
+* `TauCeti.DoubledQuiver.Orientation.vertices_length_le_card_of_nodup`: a path without repeated
+  vertices visits at most as many vertices as the graph has.
 * `TauCeti.DoubledQuiver.OrientedQuiver.homEquiv`: its arrows over a pair of graph vertices are
   exactly the adjacency proofs whose dart the orientation selects.
 * `TauCeti.DoubledQuiver.OrientedQuiver.underlyingGraphIso`: the graph underlying the oriented
@@ -55,6 +58,8 @@ one convenient witness that every graph admits an orientation.
   `TauCeti.DoubledQuiver.OrientedQuiver.le_of_path_ofLinearOrder`, and
   `TauCeti.DoubledQuiver.OrientedQuiver.isAcyclic_ofLinearOrder`: arrow counts, path monotonicity,
   and acyclicity for the linear-order orientation.
+* `TauCeti.DoubledQuiver.OrientedQuiver.isAcyclic_iff_exists_ofLinearOrder_eq`: the acyclic
+  orientations are exactly those of the linear orders on the vertices.
 * `TauCeti.DoubledQuiver.OrientedQuiver.card_symmetrify_hom`: symmetrifying an orientation
   recovers the adjacency counts of the graph.
 * `TauCeti.DoubledQuiver.OrientedQuiver.sum_card_hom_add_card_hom_mul`: a vertex weight summed
@@ -414,6 +419,36 @@ theorem isAcyclic_ofLinearOrder [LinearOrder V] :
     (f := fun a ↦ OrderDual.toDual ((vertexEquiv G (Orientation.ofLinearOrder G)).symm a))
     fun _ _ e ↦ OrderDual.toDual_lt_toDual.2 (lt_of_hom_ofLinearOrder G e)
 
+/-- **Linear extensions of an acyclic orientation.** An orientation of a graph, finite or infinite,
+is acyclic exactly when it directs every edge from the smaller to the larger end for some linear
+order on the vertices. -/
+theorem isAcyclic_iff_exists_ofLinearOrder_eq :
+    TauCeti.Quiver.IsAcyclic (OrientedQuiver G o) ↔
+      ∃ _ : LinearOrder V, Orientation.ofLinearOrder G = o := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · -- Extend the reachability order of the oriented quiver to a linear order.
+    let _ : PartialOrder V :=
+      { le a b := Reachable (vertex G o a) (vertex G o b)
+        le_refl _ := .refl _
+        le_trans _ _ _ := .trans
+        le_antisymm _ _ := fun ⟨p⟩ ⟨q⟩ ↦ (vertexEquiv G o).injective (h.eq_of_paths p q) }
+    -- By definition of this order, `a ≤ b` means that `b` is reachable from `a`.
+    have hle (d : G.Dart) (hd : d ∈ o) : d.fst ≤ d.snd := (arrow G o d.adj hd).reachable
+    have hinj : Function.Injective (toLinearExtension (α := V)) := by
+      simpa only [coe_linearExtensionEquiv] using (linearExtensionEquiv (S := V)).injective
+    have hlt (d : G.Dart) (hd : d ∈ o) : toLinearExtension d.fst < toLinearExtension d.snd :=
+      strictMono_toLinearExtension ((hle d hd).lt_of_ne d.fst_ne_snd)
+    -- The order lifted along `toLinearExtension` compares images, by definition.
+    have hmem (d : G.Dart) :
+        d ∈ @Orientation.ofLinearOrder V G (LinearOrder.lift' toLinearExtension hinj) ↔
+          toLinearExtension d.fst < toLinearExtension d.snd :=
+      @Orientation.mem_ofLinearOrder_iff V G (LinearOrder.lift' toLinearExtension hinj) d
+    refine ⟨LinearOrder.lift' toLinearExtension hinj, Orientation.ext fun d ↦ (hmem d).trans ?_⟩
+    refine ⟨fun hd ↦ by_contra fun hdo ↦ ?_, hlt d⟩
+    exact lt_asymm hd (hlt d.symm ((o.symm_mem_iff_notMem d).2 hdo))
+  · rintro ⟨_, rfl⟩
+    exact isAcyclic_ofLinearOrder G
+
 /-- An orientation has one arrow, in total across the two directions, over each edge. -/
 theorem card_hom_add_card_hom [DecidableRel G.Adj] (i j : V) :
     Nat.card (vertex G o i ⟶ vertex G o j) +
@@ -757,6 +792,15 @@ end DoubledQuiver
 open DoubledQuiver
 
 variable {V : Type u} {G : SimpleGraph V}
+
+namespace DoubledQuiver.Orientation
+
+/-- A directed path without repeated vertices visits at most `Fintype.card V` vertices. -/
+theorem vertices_length_le_card_of_nodup [Fintype V] (o : Orientation G) {a b : OrientedQuiver G o}
+    {p : Quiver.Path a b} (hp : p.vertices.Nodup) : p.vertices.length ≤ Fintype.card V :=
+  hp.length_le_card.trans_eq (Fintype.card_congr (OrientedQuiver.vertexEquiv G o).symm)
+
+end DoubledQuiver.Orientation
 
 /-- If `f` chooses a neighbour at every vertex of `G` with no two vertices choosing each other, then
 some reorientation of any orientation of `G` has no sinks: turning around the arrows `j ⟶ i` with

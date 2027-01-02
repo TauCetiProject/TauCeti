@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
-public import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import Mathlib.CategoryTheory.Abelian.Refinements
 
@@ -79,11 +79,7 @@ private abbrev tensorMul : J.sheaf ⊗ 𝟙_ X.Modules ⟶ 𝟙_ X.Modules :=
 private lemma braiding_sheafMul_sheafιUnit :
     (β_ J.sheaf I.sheaf).hom ≫ sheafMul I J ≫ (I * J).sheafιUnit =
       (tensorIdealSequence I J).f ≫ tensorMul J := by
-  have h : sheafMul I J ≫ (I * J).sheafιUnit =
-      (I.sheafιUnit ⊗ₘ J.sheafιUnit) ≫ (λ_ (𝟙_ X.Modules)).hom := by
-    rw [sheafιUnit_def, sheafιUnit_def, sheafιUnit_def]
-    exact sheafMul_sheafι I J
-  rw [h, ← BraidedCategory.braiding_naturality_assoc, braiding_leftUnitor,
+  rw [sheafMul_sheafιUnit, ← BraidedCategory.braiding_naturality_assoc, braiding_leftUnitor,
     tensorHom_def', Category.assoc, rightUnitor_naturality, tensorIdealSequence_f]
 
 private lemma tensorIdealSequence_f_tensorMul_toPushforwardSubscheme :

@@ -55,12 +55,16 @@ coning a triangulation of its boundary, and the pieces are glued.
 * `Geometry.SimplicialComplex.space_ofSimplices`, `Geometry.SimplicialComplex.vertices_ofSimplices`:
   the underlying space and the vertices of `ofSimplices σ indep inter` are the unions of the convex
   hulls and of the vertex sets of the simplices `σ k`.
+* `Geometry.SimplicialComplex.finite_faces_ofSimplices`: a finite family of simplices generates
+  finitely many faces.
 * `Geometry.SimplicialComplex.glue_le_iff`: the glued complex is the least complex containing
   every `K i`.
 * `Geometry.SimplicialComplex.ofSimplices_le_iff`: `ofSimplices σ indep inter` is the least
   complex containing every nonempty simplex `σ k`.
 * `Geometry.SimplicialComplex.locallyFinite_convexHull_glue`: gluing a locally finite family of
   finite complexes gives a locally finite complex.
+* `Geometry.SimplicialComplex.restrict_space_glue_of_pairwise_disjoint`: complexes with pairwise
+  disjoint underlying spaces glue, and the glued complex retains each of them.
 * `Geometry.SimplicialComplex.locallyFinite_convexHull_of_finite_restrict`: a complex whose
   simplices lie in a locally finite complex or in the cells of a locally finite family of convex
   sets, finitely many in each cell, is locally finite.
@@ -298,6 +302,27 @@ theorem inter_subset_convexHull_of_isExtreme
   · exact (K i).inter_subset_convexHull hs ht
   · exact convexHull_inter_convexHull_subset_of_isExtreme (hK hij) hs ht
 
+/-- Complexes with pairwise disjoint underlying spaces can be glued: a face of `K i` and a face of
+`K j` meet only when `i = j`. -/
+theorem inter_subset_convexHull_of_pairwise_disjoint
+    (hK : Pairwise fun i j => Disjoint (K i).space (K j).space) :
+    ∀ i j, ∀ ⦃s t : Finset E⦄, s ∈ (K i).faces → t ∈ (K j).faces →
+      convexHull 𝕜 ↑s ∩ convexHull 𝕜 ↑t ⊆ convexHull 𝕜 (s ∩ t : Set E) :=
+  inter_subset_convexHull_of_isExtreme fun _ _ hij _ hx => ((hK hij).ne_of_mem hx.1 hx.2 rfl).elim
+
+/-- Gluing complexes with pairwise disjoint underlying spaces retains each of them: its
+restriction to the underlying space of `K i` is `K i`. -/
+theorem restrict_space_glue_of_pairwise_disjoint
+    (hK : Pairwise fun i j => Disjoint (K i).space (K j).space) (i : ι) :
+    (glue K (inter_subset_convexHull_of_pairwise_disjoint hK)).restrict (K i).space = K i := by
+  ext s
+  simp only [mem_restrict_faces, mem_glue_faces]
+  refine ⟨fun ⟨⟨j, hs⟩, hsi⟩ => ?_, fun hs => ⟨⟨i, hs⟩, (K i).subset_space hs⟩⟩
+  rcases eq_or_ne j i with rfl | hji
+  · exact hs
+  obtain ⟨v, hv⟩ := (K j).nonempty_of_mem_faces hs
+  exact ((hK hji).ne_of_mem ((K j).subset_space hs hv) (hsi hv) rfl).elim
+
 end Extreme
 
 section LinearOrderedField
@@ -403,6 +428,14 @@ theorem space_ofSimplices {σ : ι → Finset E} {indep} {inter} :
     exact ⟨k, convexHull_mono (coe_subset.2 hsk) hx⟩
   · rintro ⟨k, hx⟩
     exact ⟨σ k, ⟨by simpa using Set.nonempty_of_mem hx, k, subset_rfl⟩, hx⟩
+
+/-- The complex `ofSimplices σ indep inter` of a finite family of simplices has finitely many
+faces. -/
+theorem finite_faces_ofSimplices [Finite ι] {σ : ι → Finset E} {indep} {inter} :
+    (ofSimplices (𝕜 := 𝕜) σ indep inter).faces.Finite := by
+  refine (Set.finite_iUnion fun k ↦ (σ k).powerset.finite_toSet).subset fun s hs ↦ ?_
+  obtain ⟨-, k, hsk⟩ := mem_ofSimplices_faces.1 hs
+  exact Set.mem_iUnion.2 ⟨k, Finset.mem_powerset.2 hsk⟩
 
 /-- The vertices of `ofSimplices σ indep inter` are the vertices of the simplices `σ k`. -/
 @[simp]

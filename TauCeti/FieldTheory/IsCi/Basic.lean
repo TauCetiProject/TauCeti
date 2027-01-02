@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Anisotropic
 import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
 import TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial
@@ -27,7 +28,10 @@ of Pfister forms over henselian valued fields with residue field of finite trans
 * `TauCeti.IsCi i F`: the field `F` is `C_i`.
 * `TauCeti.IsCi.exists_ne_zero_eval_eq_zero`: the defining property for polynomials in any finite
   family of variables.
+* `TauCeti.IsCi.card_le_pow_of_anisotropic`: over a `C_i` field, an anisotropic form of degree
+  `d ≥ 1` has at most `dⁱ` variables.
 * `TauCeti.IsCi.mono`: a `C_i` field is `C_j` for every `j ≥ i`.
+* `TauCeti.IsCi.of_ringEquiv`: a field isomorphic to a `C_i` field is `C_i`.
 * `TauCeti.isCi_zero_iff`: a field is `C₀` exactly when it is algebraically closed.
 * `TauCeti.IsCi.not_anisotropic`: over a `C_i` field, every quadratic form on a space of
   dimension greater than `2ⁱ` is isotropic.
@@ -71,9 +75,26 @@ theorem IsCi.exists_ne_zero_eval_eq_zero (hF : IsCi i F) {σ : Type*} [Fintype �
   ext k
   simpa using congr_fun h0 (e.symm k)
 
+/-- Over a `C_i` field, an anisotropic form of degree `d ≥ 1` has at most `dⁱ` variables. -/
+theorem IsCi.card_le_pow_of_anisotropic (hF : IsCi i F) {σ : Type*} [Fintype σ] {d : ℕ}
+    (hd : 0 < d) {φ : MvPolynomial σ F} (hφ : φ.IsHomogeneous d) (ha : φ.Anisotropic) :
+    Fintype.card σ ≤ d ^ i := by
+  by_contra h
+  obtain ⟨x, hx0, hx⟩ := hF.exists_ne_zero_eval_eq_zero hd hφ (not_le.mp h)
+  exact hx0 (ha.eq_zero hx)
+
 /-- A `C_i` field is `C_j` for every `j ≥ i`. -/
 theorem IsCi.mono (hF : IsCi i F) (hij : i ≤ j) : IsCi j F :=
   fun _ _ _ hd hf hN ↦ hF _ _ _ hd hf ((Nat.pow_le_pow_right hd hij).trans_lt hN)
+
+/-- A field isomorphic to a `C_i` field is `C_i`. -/
+theorem IsCi.of_ringEquiv (hF : IsCi i F) {E : Type*} [Field E] (e : F ≃+* E) : IsCi i E := by
+  intro N d f hd hf hN
+  obtain ⟨x, hx0, hx⟩ := hF N d (map (e.symm : E →+* F) f) hd (hf.map _) hN
+  refine ⟨e ∘ x, fun h ↦ hx0 (funext fun k ↦ by simpa using congrFun h k), ?_⟩
+  have h := congrArg (e : F →+* E) hx
+  rw [map_zero, eval₂_comp, ← eval_map, map_map] at h
+  simpa using h
 
 /-- An algebraically closed field is `C₀`. -/
 theorem isCi_zero_of_isAlgClosed [IsAlgClosed F] : IsCi 0 F := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Isomorphism
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
 
@@ -113,11 +114,9 @@ theorem solvableRadicalDefiningIdeal_quotient_eq_augmentation_of_moduleFinite
   let P := (solvableRadicalDefiningIdeal (quotient H I)).comapOfSurjective q.hom hq
   have hP := isSolvableRadicalCandidate_comap_solvableRadicalDefiningIdeal_quotient H hI
   -- The radical of the normal subgroup lies in the intersection of `R(H)` with that subgroup.
-  have hle : solvableRadicalDefiningIdeal H ⊔ I ≤ P := by
-    refine sup_le (solvableRadicalDefiningIdeal_le_comap_solvableRadicalDefiningIdeal_quotient
-      H hI) fun x hx ↦ HopfIdeal.mem_comapOfSurjective.mpr ?_
-    rw [(CommHopfAlgCat.mkQuotient_eq_zero_iff H.obj I x).mpr hx]
-    exact zero_mem _
+  have hle : solvableRadicalDefiningIdeal H ⊔ I ≤ P :=
+    sup_le (solvableRadicalDefiningIdeal_le_comap_solvableRadicalDefiningIdeal_quotient H hI)
+      (CommHopfAlgCat.le_comapOfSurjective_mkQuotient _)
   let _ : Module.Finite k (quotient H P) := Module.Finite.of_surjective
     (CommHopfAlgCat.quotientMapOfLe H.obj hle).hom.toLinearMap
     (CommHopfAlgCat.quotientMapOfLe_surjective H.obj hle)
@@ -126,7 +125,7 @@ theorem solvableRadicalDefiningIdeal_quotient_eq_augmentation_of_moduleFinite
   let _ : ConnectedSpace (PrimeSpectrum (quotient H P)) :=
     geometricallyConnectedCommHopfAlgProperty.connectedSpace hP.geometricallyConnected
   -- A finite connected reduced group is trivial, so `P` is the augmentation ideal.
-  have hbot := HopfIdeal.augmentation_eq_bot_of_moduleFinite (k := k) (H := quotient H P)
+  have hbot := HopfIdeal.augmentation_eq_bot_of_isIntegral (k := k) (H := quotient H P)
   have hPaug : P = HopfIdeal.augmentation k H := by
     apply le_antisymm (HopfIdeal.le_augmentation k H P)
     intro x hx

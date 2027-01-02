@@ -13,13 +13,13 @@ import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
 /-!
 # First extensions between standard quotients
 
-For a family of projectives `P i`, the trace presentation computes the first extensions
-from a standard quotient. Unless `i < j`, every map from `P i` to the standard at `j`
+When `P i` is projective, its trace presentation computes the first extensions
+from the standard at `i`. Unless `i < j`, every map from `P i` to the standard at `j`
 kills the trace kernel. Hence vanishing of the first extension group is equivalent
 to vanishing of all maps from that kernel to the standard at `j`.
 
-The order is a preorder. Distinct but equivalent labels therefore give vanishing
-in both directions when the kernels have strictly higher flags.
+For a family of projectives over a preorder, distinct but equivalent labels give
+vanishing in both directions when the kernels have strictly higher flags.
 -/
 
 public section
@@ -28,7 +28,7 @@ open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits
 
 namespace TauCeti.StratifiedAlgebras
 
-universe t u v w
+universe t u v w w'
 
 section
 
@@ -56,24 +56,26 @@ theorem exists_standardQuotient_ext_ne_zero [LE I] {P : I → ModuleCat.{v} R} {
   by_contra! h
   exact hy (ext_eq_zero_of_iso e h y)
 
+/-- To test vanishing from standard flags to flags by a family, test just
+the pairs of generators. The family on the right can use any index type. -/
+theorem ext_eq_zero_of_hasFiniteFlag_standardObjects [LE I]
+    {P : I → ModuleCat.{v} R} {s : Set I} {J : Type w'}
+    {Y : J → ModuleCat.{v} R}
+    (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M)
+    (hN : (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj Y).isoClosure N)
+    (h : ∀ i ∈ s, ∀ j, ∀ x : Ext.{t} (standardQuotient P i) (Y j) n, x = 0)
+    (x : Ext.{t} M N n) : x = 0 := by
+  refine hM.ext_eq_zero hN ?_ x
+  intro X Z hX hZ y
+  obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff _).mp hX
+  simp only [ObjectProperty.prop_isoClosure_iff, ObjectProperty.ofObj_iff] at hZ
+  obtain ⟨_, ⟨j, rfl⟩, ⟨f⟩⟩ := hZ
+  exact (extAddEquivOfIso e f n).map_eq_zero_iff.mp (h i hi j _)
+
 end
 
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] (P : I → ModuleCat.{v} R)
-  [∀ i, Projective (P i)] {i j : I}
-
-/-- Outside the strict upper set of `i`, every map to the standard at `j` kills the
-standard kernel at `i`. For incomparable labels the map itself vanishes. -/
-theorem standardKernel_le_ker_of_not_lt (hij : ¬ i < j)
-    (g : P i ⟶ standardQuotient P j) :
-    standardKernel P i ≤ LinearMap.ker g.hom := by
-  rw [standardKernel_le_ker_iff]
-  intro k hk f
-  by_cases h : i ≤ j
-  · have hji : j ≤ i := of_not_not fun hn ↦ hij (lt_of_le_not_ge h hn)
-    exact hom_standardQuotient_eq_zero P j k (fun hkj ↦ hk (hkj.trans hji)) _
-  · rw [hom_standardQuotient_eq_zero P j i h g, comp_zero]
-
-variable [HasExt.{t} (ModuleCat.{v} R)]
+  {i j : I} [Projective (P i)] [HasExt.{t} (ModuleCat.{v} R)]
 
 /-- When `¬ i < j`, first extensions from the standard at `i` to the standard at `j`
 vanish iff every map from the standard kernel at `i` to the standard at `j` vanishes. -/
@@ -93,13 +95,14 @@ theorem ext_standardQuotient_eq_zero_iff (hij : ¬ i < j) :
     exact hS.ext_eq_zero_of_exists_f_comp_eq (fun f ↦ ⟨0, (comp_zero).trans (h f).symm⟩) x
 
 /-- A strictly higher standard flag on the kernel forces the first extensions
-out of the corresponding standard to be strictly directed. -/
-theorem ext_eq_zero_of_hasFiniteFlag
-    (hi : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P (Set.Ioi i))
-      (ModuleCat.of R (standardKernel P i))) (hij : ¬ i < j)
+out of the corresponding standard to be strictly directed. Only `P i` and the
+presenters of nonzero higher standards need to be projective. -/
+theorem ext_eq_zero_of_hasFiniteFlag {E : ExactStructure (ModuleCat.{v} R)}
+    (hi : E.hasFiniteFlag (standardObjects P (Set.Ioi i)) (ModuleCat.of R (standardKernel P i)))
+    (hp : ∀ k ∈ Set.Ioi i, ¬ IsZero (standardQuotient P k) → Projective (P k)) (hij : ¬ i < j)
     (x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1) : x = 0 :=
   (ext_standardQuotient_eq_zero_iff P hij).mpr
-    (hom_eq_zero_of_hasFiniteFlag_standardObjects P hi (fun _ _ ↦ inferInstance)
-      (fun _ hik hkj ↦ hij (lt_of_lt_of_le hik hkj))) x
+    (hom_eq_zero_of_hasFiniteFlag_standardObjects P hi hp
+      (fun _ hik _ hkj ↦ hij (lt_of_lt_of_le hik hkj))) x
 
 end TauCeti.StratifiedAlgebras

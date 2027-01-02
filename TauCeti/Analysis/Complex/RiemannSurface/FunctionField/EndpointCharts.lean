@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.RationalEndpoint
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Rescale
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.InvChart
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
 
 /-!
 # Meromorphic functions on the two standard charts of the Riemann sphere
@@ -24,7 +26,9 @@ automorphisms `z ↦ q z` (`rescalePlane` and `rescaleComplZero`), the rational 
 (via `toChartGerm`), and restrictions to the punctured plane `ℂˣ`.
 
 Two meromorphic functions on `ℂ` and `ℙ¹ \ {0}` that agree on `ℂˣ` glue to a unique rational
-function (`existsUnique_ratFunc_of_restrict_eq`).
+function (`existsUnique_ratFunc_of_restrict_eq`), and likewise for matrices
+(`existsUnique_matrix_ratFunc_of_restrict_eq`) and invertible matrices
+(`existsUnique_GL_ratFunc_of_restrict_eq`).
 -/
 
 public noncomputable section
@@ -292,6 +296,56 @@ theorem germAtInfty_comp_restrictRatFuncComplZero :
     germAtInfty.comp restrictRatFuncComplZero = meromorphicGerms.ofRatFuncAtInfty :=
   AlgHom.ext germAtInfty_restrictRatFuncComplZero
 
+/-! ### The endpoint charts as a square of equivariant ring maps
+
+The relations above, as equations of ring homomorphisms. This is the form used for scalar extension
+of difference modules. -/
+
+/-- Restriction of rational functions to `ℂ` intertwines the rescalings. -/
+theorem restrictRatFuncPlane_comp_rescale (q : ℂˣ) :
+    restrictRatFuncPlane.toRingHom.comp (TauCeti.RatFunc.rescale q).toRingHom =
+      (rescalePlane q).toRingHom.comp restrictRatFuncPlane.toRingHom :=
+  RingHom.ext fun r ↦ (rescalePlane_restrictRatFuncPlane q r).symm
+
+/-- Restriction of rational functions to `ℙ¹ \ {0}` intertwines the rescalings. -/
+theorem restrictRatFuncComplZero_comp_rescale (q : ℂˣ) :
+    restrictRatFuncComplZero.toRingHom.comp (TauCeti.RatFunc.rescale q).toRingHom =
+      (rescaleComplZero q).toRingHom.comp restrictRatFuncComplZero.toRingHom :=
+  RingHom.ext fun r ↦ (rescaleComplZero_restrictRatFuncComplZero q r).symm
+
+/-- Restriction from `ℂ` to `ℂˣ` intertwines the rescalings. -/
+theorem restrictPlaneToUnits_comp_rescalePlane (q : ℂˣ) :
+    restrictPlaneToUnits.toRingHom.comp (rescalePlane q).toRingHom =
+      (rescale q).toRingHom.comp restrictPlaneToUnits.toRingHom :=
+  RingHom.ext (restrictPlaneToUnits_rescalePlane q)
+
+/-- Restriction from `ℙ¹ \ {0}` to `ℂˣ` intertwines the rescalings. -/
+theorem restrictComplZeroToUnits_comp_rescaleComplZero (q : ℂˣ) :
+    restrictComplZeroToUnits.toRingHom.comp (rescaleComplZero q).toRingHom =
+      (rescale q).toRingHom.comp restrictComplZeroToUnits.toRingHom :=
+  RingHom.ext (restrictComplZeroToUnits_rescaleComplZero q)
+
+/-- The germ at `0` intertwines the rescalings. -/
+theorem germAtZero_comp_rescalePlane (q : ℂˣ) :
+    germAtZero.toRingHom.comp (rescalePlane q).toRingHom =
+      (meromorphicGerms.rescale q).toRingHom.comp germAtZero.toRingHom :=
+  RingHom.ext (germAtZero_rescalePlane q)
+
+/-- The germ at `∞` intertwines rescaling by `q` with rescaling by `q⁻¹` in the coordinate
+`w = z⁻¹`. -/
+theorem germAtInfty_comp_rescaleComplZero (q : ℂˣ) :
+    germAtInfty.toRingHom.comp (rescaleComplZero q).toRingHom =
+      (meromorphicGerms.rescale q⁻¹).toRingHom.comp germAtInfty.toRingHom :=
+  RingHom.ext (germAtInfty_rescaleComplZero q)
+
+/-- The two restrictions of a rational function to `ℂˣ`, through `ℂ` and through `ℙ¹ \ {0}`,
+agree. -/
+theorem restrictPlaneToUnits_comp_restrictRatFuncPlane :
+    restrictPlaneToUnits.toRingHom.comp restrictRatFuncPlane.toRingHom =
+      restrictComplZeroToUnits.toRingHom.comp restrictRatFuncComplZero.toRingHom :=
+  RingHom.ext fun r ↦ (restrictPlaneToUnits_restrictRatFuncPlane r).trans
+    (restrictComplZeroToUnits_restrictRatFuncComplZero r).symm
+
 /-! ### Gluing over `ℂˣ` into `RatFunc ℂ` -/
 
 private theorem gluePlaneComplZero_compl
@@ -343,6 +397,54 @@ theorem existsUnique_ratFunc_of_restrict_eq
   refine ⟨ratFuncEquiv.symm G, ⟨ext fun z ↦ by simp [G, g], ext fun x ↦ ?_⟩, fun r' ⟨hr₀, _⟩ ↦ ?_⟩
   · simpa [G, g] using gluePlaneComplZero_compl h x
   · exact restrictRatFuncPlane.toRingHom.injective (hr₀.trans (ext fun z ↦ by simp [G, g]).symm)
+
+/-- Matrices of meromorphic functions on `ℂ` and on `ℙ¹ \ {0}` whose restrictions to `ℂˣ`
+coincide entrywise glue to a unique matrix of rational functions. -/
+theorem existsUnique_matrix_ratFunc_of_restrict_eq {κ ι : Type*}
+    {G₀ : Matrix κ ι (MeromorphicFunction ℂ)}
+    {GInfty : Matrix κ ι (MeromorphicFunction (complZero ℂ))}
+    (h : G₀.map restrictPlaneToUnits = GInfty.map restrictComplZeroToUnits) :
+    ∃! H : Matrix κ ι (RatFunc ℂ),
+      H.map restrictRatFuncPlane = G₀ ∧ H.map restrictRatFuncComplZero = GInfty :=
+  Matrix.existsUnique_map_eq_and_map_eq (fun _ _ ↦ existsUnique_ratFunc_of_restrict_eq) h
+
+section InvertibleMatrix
+
+open Matrix (GeneralLinearGroup)
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Restricting a rational matrix to `ℂ` and then to `ℂˣ` restricts it to `ℂˣ`. -/
+@[simp]
+theorem map_restrictPlaneToUnits_map_restrictRatFuncPlane (B : GL n (RatFunc ℂ)) :
+    GeneralLinearGroup.map (restrictPlaneToUnits : MeromorphicFunction ℂ →+* _)
+        (GeneralLinearGroup.map (restrictRatFuncPlane : RatFunc ℂ →+* _) B) =
+      GeneralLinearGroup.map (restrictRatFunc : RatFunc ℂ →+* MeromorphicFunction ℂˣ) B := by
+  ext i j
+  simp
+
+/-- Restricting a rational matrix to `ℙ¹ \ {0}` and then to `ℂˣ` restricts it to `ℂˣ`. -/
+@[simp]
+theorem map_restrictComplZeroToUnits_map_restrictRatFuncComplZero
+    (B : GL n (RatFunc ℂ)) :
+    GeneralLinearGroup.map (restrictComplZeroToUnits : MeromorphicFunction (complZero ℂ) →+* _)
+        (GeneralLinearGroup.map (restrictRatFuncComplZero : RatFunc ℂ →+* _) B) =
+      GeneralLinearGroup.map (restrictRatFunc : RatFunc ℂ →+* MeromorphicFunction ℂˣ) B := by
+  ext i j
+  simp
+
+/-- Invertible matrices of meromorphic functions on `ℂ` and on `ℙ¹ \ {0}` whose restrictions to
+`ℂˣ` coincide glue to a unique invertible matrix of rational functions. -/
+theorem existsUnique_GL_ratFunc_of_restrict_eq {G₀ : GL n (MeromorphicFunction ℂ)}
+    {GInfty : GL n (MeromorphicFunction (complZero ℂ))}
+    (h : GeneralLinearGroup.map restrictPlaneToUnits.toRingHom G₀ =
+      GeneralLinearGroup.map restrictComplZeroToUnits.toRingHom GInfty) :
+    ∃! B : GL n (RatFunc ℂ), GeneralLinearGroup.map restrictRatFuncPlane.toRingHom B = G₀ ∧
+      GeneralLinearGroup.map restrictRatFuncComplZero.toRingHom B = GInfty :=
+  GeneralLinearGroup.existsUnique_map_eq_and_map_eq
+    (fun _ _ ↦ existsUnique_ratFunc_of_restrict_eq) h
+
+end InvertibleMatrix
 
 theorem restrictRatFuncPlane_X_ne_zero : restrictRatFuncPlane RatFunc.X ≠ 0 :=
   (map_ne_zero _).mpr RatFunc.X_ne_zero

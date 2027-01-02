@@ -5,12 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Module.FunLike
 import Mathlib.Algebra.Star.StarProjection
+import Mathlib.Analysis.InnerProductSpace.Completion
+public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
-import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
+public import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.Analysis.InnerProductSpace.Projection.Scalar
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
-import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
+import TauCeti.RepresentationTheory.Continuous.InvariantComplement
+import TauCeti.RepresentationTheory.Continuous.Invariants
+import TauCeti.RepresentationTheory.Continuous.LinHom
 
 /-!
 # Schur's lemma for irreducible unitary representations on Hilbert spaces
@@ -25,49 +33,331 @@ consists of the operators commuting with every `π g`, because that range is clo
 projections of the commutant are `0` or `1`
 (`ContRepresentation.IsTopologicallyIrreducible.eq_zero_or_eq_one_of_isIdempotentElem` in
 `TauCeti/RepresentationTheory/Continuous/Irreducible.lean`).
-A von Neumann algebra is the norm closure of the span of its star projections
-(`VonNeumannAlgebra.closure_span_isStarProjection`), so the commutant lies in the closed line
-spanned by `1`.
+A von Neumann algebra whose only star projections are `0` and `1` consists of the scalars
+(`VonNeumannAlgebra.eq_bot_iff_forall_isStarProjection`), so the commutant is `ℂ • 1`.
+
+Conversely, a unitary representation on a nonzero real or complex Hilbert space whose commutant
+consists of scalars is topologically irreducible, because the orthogonal projection onto a closed
+invariant subspace lies in the commutant.
 
 ## Main statements
 
 * `ContRepresentation.IsTopologicallyIrreducible.exists_eq_smul_one`: **Schur's lemma**, an
   operator commuting with an irreducible unitary representation is a scalar.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_adjoint_comp_self_eq_smul_one`: a Gram
+  operator `S† S ≠ 0` commuting with an irreducible representation is a positive scalar.
+* `ContRepresentation.IsUnitary.isTopologicallyIrreducible_iff_adjoin_range_eq_top`: a unitary
+  representation on a nonzero Hilbert space is irreducible exactly when it generates the von Neumann
+  algebra of all bounded operators.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_inner_apply_apply_eq_mul`: for bounded
+  intertwining maps `A`, `B` from an irreducible unitary representation to a unitary one,
+  `⟪A v, B w⟫` is a constant multiple of `⟪v, w⟫`.
+* `ContRepresentation.IsTopologicallyIrreducible.isClosed_range_evalLinearMap`: the values `A u` of
+  such maps `A` at a fixed vector `u` form a closed subspace.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_apply_adjoint_eq_smul`: a nonzero bounded
+  intertwining map `T` from a unitary representation on a Hilbert space to an irreducible unitary
+  representation satisfies `T T† = c` for a constant `c > 0`.
+* `ContRepresentation.IsTopologicallyIrreducible.surjective_of_ne_zero`,
+  `ContRepresentation.IsTopologicallyIrreducible.exists_norm_apply_sq_eq`: such a `T` is surjective,
+  and if it is injective then `‖T w‖² = c ‖w‖²`.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_norm_apply_sq_eq_of_ne_zero`: a nonzero
+  bounded intertwining map from an irreducible unitary representation on a Hilbert space to a
+  unitary representation satisfies `‖T v‖² = c ‖v‖²` for a constant `c > 0`.
+* `ContRepresentation.IsTopologicallyIrreducible.isClosed_range_and_unitarilyEquivalent`: a nonzero
+  bounded intertwining map `T` from an irreducible unitary representation to a unitary
+  representation has closed range, and its source is unitarily equivalent to that range.
+* `ContRepresentation.IsTopologicallyIrreducible.unitarilyEquivalent_of_ne_zero`: irreducible
+  unitary representations with a nonzero bounded intertwining map between them are unitarily
+  equivalent.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_unitarilyEquivalent_subrepresentation`: an
+  irreducible unitary representation with a nonzero bounded intertwining map to a unitary
+  representation `σ` is unitarily equivalent to a closed subrepresentation of `σ`.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_unitarilyEquivalent_le_of_ne_zero`: the same
+  for a map to a subrepresentation `M` of `σ`, with the closed subrepresentation contained in `M`.
+* `ContRepresentation.IsUnitary.isTopologicallyIrreducible_of_forall_exists_eq_smul_one`: the
+  converse of Schur's lemma, over `ℝ` or `ℂ`.
 -/
 
 public section
+
+open scoped InnerProductSpace
 
 namespace ContRepresentation
 
 namespace IsTopologicallyIrreducible
 
+section Monoid
+
+variable {G H W : Type*} [Monoid G] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+  [CompleteSpace H] [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
+  {π : ContRepresentation ℂ G H}
+
+/-- **Schur's lemma for Gram operators**: if `π` is a topologically irreducible representation on a
+Hilbert space and the Gram operator `S† S` of a nonzero bounded operator `S` into a Hilbert space
+commutes with `π`, then `S† S = c` for some `c > 0`. As `S† S` is self-adjoint, `π` need not be
+unitary. -/
+theorem exists_adjoint_comp_self_eq_smul_one (hirr : π.IsTopologicallyIrreducible)
+    {S : H →L[ℂ] W} (hS : S ≠ 0)
+    (hcomm : ∀ g, π g * (ContinuousLinearMap.adjoint S ∘L S) =
+      (ContinuousLinearMap.adjoint S ∘L S) * π g) :
+    ∃ c : ℝ, 0 < c ∧ ContinuousLinearMap.adjoint S ∘L S = (c : ℂ) • 1 := by
+  -- The von Neumann algebra generated by `S† S` commutes with `π`, so its projections are trivial.
+  have hstar : star (ContinuousLinearMap.adjoint S ∘L S) = ContinuousLinearMap.adjoint S ∘L S :=
+    (ContinuousLinearMap.isPositive_adjoint_comp_self S).isSelfAdjoint
+  have hbot : VonNeumannAlgebra.adjoin {ContinuousLinearMap.adjoint S ∘L S} = ⊥ :=
+    VonNeumannAlgebra.eq_bot_iff_forall_isStarProjection.2 fun p hpM hp ↦
+      hirr.eq_zero_or_eq_one_of_isIdempotentElem hp.isIdempotentElem fun g ↦
+        (VonNeumannAlgebra.mem_commutant_iff.1
+          ((VonNeumannAlgebra.mem_commutant_adjoin_iff_of_star_subset 
+            (by rw [Set.star_singleton, hstar])).2 (by simpa using (hcomm g).symm)) p hpM).symm
+  obtain ⟨c, hc⟩ := VonNeumannAlgebra.mem_bot.1
+    (hbot ▸ VonNeumannAlgebra.subset_adjoin _ (Set.mem_singleton _))
+  rw [Algebra.algebraMap_eq_smul_one, eq_comm] at hc
+  have hnorm (v : H) : ((‖S v‖ ^ 2 : ℝ) : ℂ) = c * ((‖v‖ ^ 2 : ℝ) : ℂ) := by
+    have h := ContinuousLinearMap.adjoint_inner_right S v (S v)
+    rw [← ContinuousLinearMap.comp_apply, hc] at h
+    simpa [inner_smul_right, inner_self_eq_norm_sq_to_K] using h.symm
+  -- A vector that `S` does not kill shows that `c` is a positive real number.
+  obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 hS
+  have hv0 : v ≠ 0 := fun h ↦ hv (by simp [h])
+  have hreal : c = ((‖S v‖ ^ 2 / ‖v‖ ^ 2 : ℝ) : ℂ) := by
+    rw [Complex.ofReal_div, hnorm, mul_div_cancel_right₀ _ (by simpa using hv0)]
+  exact ⟨_, div_pos (pow_pos (norm_pos_iff.2 hv) 2) (pow_pos (norm_pos_iff.2 hv0) 2), hreal ▸ hc⟩
+
+end Monoid
+
 variable {G H : Type*} [Group G] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {π : ContRepresentation ℂ G H}
+
+/-- The operators of a topologically irreducible unitary representation generate the von Neumann
+algebra of all bounded operators. -/
+theorem adjoin_range_eq_top (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary) :
+    VonNeumannAlgebra.adjoin (Set.range π) = ⊤ :=
+  VonNeumannAlgebra.commutant_eq_bot_iff.1 <|
+    VonNeumannAlgebra.eq_bot_iff_forall_isStarProjection.2 fun _ hpM hp ↦
+      hirr.eq_zero_or_eq_one_of_isIdempotentElem hp.isIdempotentElem
+        (hπ.mem_commutant_adjoin_range_iff.1 hpM)
 
 /-- **Schur's lemma** for unitary representations on Hilbert spaces: a bounded operator commuting
 with every operator of a topologically irreducible unitary representation is a scalar multiple of
 the identity. -/
 theorem exists_eq_smul_one (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
     {T : H →L[ℂ] H} (hT : ∀ g, π g * T = T * π g) : ∃ c : ℂ, T = c • 1 := by
-  set M := VonNeumannAlgebra.adjoin (Set.range π)
-  have hTM : T ∈ M.commutant := hπ.mem_commutant_adjoin_range_iff.2 hT
-  have hsub : (Submodule.span ℂ {p : H →L[ℂ] H | p ∈ M.commutant ∧ IsStarProjection p} :
-      Set (H →L[ℂ] H)) ⊆ (ℂ ∙ (1 : H →L[ℂ] H) : Set (H →L[ℂ] H)) := by
-    refine Submodule.span_le.2 fun p ⟨hpM, hp⟩ ↦ ?_
-    rcases hirr.eq_zero_or_eq_one_of_isIdempotentElem hp.isIdempotentElem
-        (hπ.mem_commutant_adjoin_range_iff.1 hpM) with rfl | rfl
-    · exact Submodule.zero_mem _
-    · exact Submodule.mem_span_singleton_self _
-  have hclosed : IsClosed (ℂ ∙ (1 : H →L[ℂ] H) : Set (H →L[ℂ] H)) :=
-    Submodule.isClosed_of_finiteDimensional _
-  have hT' : T ∈ (ℂ ∙ (1 : H →L[ℂ] H)) := by
-    rw [← SetLike.mem_coe]
-    refine closure_minimal hsub hclosed ?_
-    rw [M.commutant.closure_span_isStarProjection]
-    exact hTM
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hT'
-  exact ⟨c, hc.symm⟩
+  have hbot := VonNeumannAlgebra.commutant_eq_bot_iff.2 (hirr.adjoin_range_eq_top hπ)
+  obtain ⟨c, hc⟩ := VonNeumannAlgebra.mem_bot.1 (hbot ▸ hπ.mem_commutant_adjoin_range_iff.2 hT)
+  exact ⟨c, by rw [← hc, Algebra.algebraMap_eq_smul_one]⟩
+
+section Intertwining
+
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
+  {σ : ContRepresentation ℂ G W}
+
+/-- **Schur's lemma for intertwining maps**: a nonzero bounded intertwining map `T` from a unitary
+representation to a topologically irreducible unitary representation satisfies `T T† = c` for some
+`c > 0`. -/
+theorem exists_apply_adjoint_eq_smul (hirr : π.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
+    (hπ : π.IsUnitary) {T : ContIntertwiningMap σ π} (hT : T ≠ 0) :
+    ∃ c : ℝ, 0 < c ∧ ∀ v, T (T.adjoint hσ hπ v) = c • v := by
+  obtain ⟨w, hw⟩ := ContIntertwiningMap.exists_adjoint_apply_ne_zero hσ hπ hT
+  obtain ⟨c, hc, h⟩ := hirr.exists_adjoint_comp_self_eq_smul_one
+    (S := ContinuousLinearMap.adjoint T.toContinuousLinearMap)
+    (DFunLike.ne_iff.2 ⟨w, by simpa using hw⟩) fun g ↦ by
+      simpa [ContinuousLinearMap.mul_def] using
+        ((T.comp (T.adjoint hσ hπ)).isIntertwining' g).symm
+  exact ⟨c, hc, fun v ↦ by simpa using congr($h v)⟩
+
+/-- **Intertwining maps out of an irreducible representation have proportional inner products.** For
+bounded intertwining maps `A`, `B` from a topologically irreducible unitary representation `π` to a
+unitary representation, `⟪A v, B w⟫ = c ⟪v, w⟫` with a constant `c` that does not depend on `v` and
+`w`. -/
+theorem exists_inner_apply_apply_eq_mul (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
+    (hσ : σ.IsUnitary) (A B : ContIntertwiningMap π σ) :
+    ∃ c : ℂ, ∀ v w, ⟪A v, B w⟫_ℂ = c * ⟪v, w⟫_ℂ := by
+  obtain ⟨c, hc⟩ := hirr.exists_eq_smul_one hπ
+    (T := ((A.adjoint hπ hσ).comp B).toContinuousLinearMap)
+    fun g ↦ (((A.adjoint hπ hσ).comp B).isIntertwining' g).symm
+  refine ⟨c, fun v w ↦ ?_⟩
+  have hw : A.adjoint hπ hσ (B w) = c • w := by simpa using congr($hc w)
+  rw [← inner_smul_right, ← hw, ContIntertwiningMap.adjoint_apply,
+    ContinuousLinearMap.adjoint_inner_right, ContIntertwiningMap.toContinuousLinearMap_apply]
+
+/-- For `π` an irreducible unitary representation and `u` a vector of `π`, the values `A u` of the
+bounded intertwining maps `A` from `π` to a unitary representation `σ` form a closed subspace. -/
+theorem isClosed_range_evalLinearMap (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
+    (hσ : σ.IsUnitary) (u : H) :
+    IsClosed ((FunLike.evalLinearMap ℂ (ContIntertwiningMap π σ) u).range : Set W) := by
+  obtain rfl | hu := eq_or_ne u 0
+  · convert isClosed_singleton (x := (0 : W))
+    ext v
+    simp [eq_comm]
+  -- The operators intertwining `π` and `σ` form the closed subspace `S` of invariants of `H →L W`,
+  -- on which evaluation at `u` multiplies the norm by `‖u‖`.
+  let S := (π.linHom σ).invariants
+  let e : S ≃ₗ[ℂ] ContIntertwiningMap π σ := invariantsEquivContIntertwiningMap π σ
+  have he (A : S) (w : H) : e A w = A.val w := by
+    rw [← ContIntertwiningMap.toContinuousLinearMap_apply, invariantsEquivContIntertwiningMap_apply]
+  let ev : S →L[ℂ] W := ContinuousLinearMap.apply ℂ W u ∘L S.subtypeL
+  have hev (A : S) : ev A = A.val u := by simp [ev]
+  have hbound (A : S) : ‖A‖ ≤ ‖u‖₊⁻¹ * ‖ev A‖ := by
+    rw [← Submodule.norm_coe]
+    refine ContinuousLinearMap.opNorm_le_bound A.val (by positivity) fun w ↦ ?_
+    obtain ⟨c, hc⟩ := hirr.exists_inner_apply_apply_eq_mul hπ hσ (e A) (e A)
+    have hn (w : H) : ‖A.val w‖ ^ 2 = ‖c‖ * ‖w‖ ^ 2 := by
+      simpa [he, inner_self_eq_norm_sq_to_K] using congrArg (‖·‖) (hc w w)
+    have h : ‖A.val w‖ * ‖u‖ = ‖A.val u‖ * ‖w‖ := by
+      refine (pow_left_inj₀ (by positivity) (by positivity) two_ne_zero).1 ?_
+      rw [mul_pow, mul_pow, hn, hn]
+      ring
+    have hu' : 0 < ‖u‖ := norm_pos_iff.2 hu
+    simp only [hev, NNReal.coe_inv, coe_nnNorm]
+    field_simp
+    linarith
+  convert (ev.antilipschitz_of_bound hbound).isClosed_range ev.uniformContinuous
+  rw [LinearMap.coe_range, ← e.surjective.range_comp]
+  exact congrArg Set.range (funext fun A ↦ by simp [hev, he])
+
+/-- A nonzero bounded intertwining map from a unitary representation to a topologically irreducible
+unitary representation is surjective. -/
+theorem surjective_of_ne_zero (hirr : π.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
+    (hπ : π.IsUnitary) {T : ContIntertwiningMap σ π} (hT : T ≠ 0) : Function.Surjective T := by
+  obtain ⟨c, hc, h⟩ := hirr.exists_apply_adjoint_eq_smul hσ hπ hT
+  exact fun v ↦ ⟨T.adjoint hσ hπ (c⁻¹ • v), by rw [h, smul_smul, mul_inv_cancel₀ hc.ne', one_smul]⟩
+
+/-- A nonzero injective bounded intertwining map from a unitary representation to a topologically
+irreducible unitary representation multiplies norms by a constant. -/
+theorem exists_norm_apply_sq_eq (hirr : π.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
+    (hπ : π.IsUnitary) {T : ContIntertwiningMap σ π} (hT : T ≠ 0) (hinj : Function.Injective T) :
+    ∃ c : ℝ, 0 < c ∧ ∀ w, ‖T w‖ ^ 2 = c * ‖w‖ ^ 2 := by
+  obtain ⟨c, hc, h⟩ := hirr.exists_apply_adjoint_eq_smul hσ hπ hT
+  have hw (w : W) : T.adjoint hσ hπ (T w) = (c : ℂ) • w :=
+    hinj (by rw [h, map_smul, Complex.coe_smul])
+  exact ⟨c, hc, ContinuousLinearMap.norm_apply_sq_of_adjoint_comp_eq_smul
+    (T := T.toContinuousLinearMap) (ContinuousLinearMap.ext fun w ↦ by simpa using hw w)⟩
+
+omit [CompleteSpace W] in
+/-- A nonzero bounded intertwining map from a topologically irreducible unitary representation on a
+Hilbert space to a unitary representation multiplies norms by a constant. The target need not be
+complete. -/
+theorem exists_norm_apply_sq_eq_of_ne_zero (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ} (hT : T ≠ 0) :
+    ∃ c : ℝ, 0 < c ∧ ∀ v, ‖T v‖ ^ 2 = c * ‖v‖ ^ 2 := by
+  -- The Gram operator of `T`, formed in the completion of `W`, commutes with `π`.
+  let S : H →L[ℂ] UniformSpace.Completion W :=
+    UniformSpace.Completion.toComplL ∘L T.toContinuousLinearMap
+  have hS (v : H) : S v = T v := by simp [S]
+  obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 hT
+  obtain ⟨c, hc, h⟩ := hirr.exists_adjoint_comp_self_eq_smul_one (S := S)
+    (DFunLike.ne_iff.2 ⟨w, by simpa [hS] using hw⟩) fun g ↦
+      ContinuousLinearMap.ext fun w ↦ ext_inner_left ℂ fun v ↦ by
+        simp [ContinuousLinearMap.adjoint_inner_right, hS, hπ.inner_map_right, hσ.inner_map_right,
+          T.isIntertwining]
+  exact ⟨c, hc, fun v ↦ by
+    simpa [hS] using ContinuousLinearMap.norm_apply_sq_of_adjoint_comp_eq_smul h v⟩
+
+omit [CompleteSpace W] in
+/-- A nonzero bounded intertwining map `T` from a topologically irreducible unitary representation
+`π` on a Hilbert space to a unitary representation `σ` has closed range, and `π` is unitarily
+equivalent to the restriction of `σ` to the range of `T`. -/
+theorem isClosed_range_and_unitarilyEquivalent (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ} (hT : T ≠ 0) :
+    IsClosed (T.toIntertwiningMap.range : Set W) ∧
+      π.UnitarilyEquivalent (subrepresentation σ T.toIntertwiningMap.range.toSubmodule
+        T.toIntertwiningMap.range.contRepresentation_apply_mem_toSubmodule) := by
+  obtain ⟨c, hc, hnorm⟩ := hirr.exists_norm_apply_sq_eq_of_ne_zero hπ hσ hT
+  have hc' : √c ≠ 0 := (Real.sqrt_pos.2 hc).ne'
+  -- `c ^ (-1 / 2) • T` is an isometric intertwining map with the same range as `T`
+  let J : H →ₗᵢ[ℂ] W :=
+    { toLinearMap := (((√c)⁻¹ : ℝ) : ℂ) • T.toContinuousLinearMap.toLinearMap
+      norm_map' v := by
+        have : ‖T v‖ = √c * ‖v‖ := by
+          rw [← Real.sqrt_sq (norm_nonneg (T v)), hnorm, Real.sqrt_mul hc.le,
+            Real.sqrt_sq (norm_nonneg v)]
+        simp [norm_smul, this, abs_of_nonneg, hc'] }
+  have hJ (g : G) (v : H) : J (π g v) = σ g (J v) := by
+    simp [J, T.isIntertwining g v]
+  have hJT : J.toLinearMap = (((√c)⁻¹ : ℝ) : ℂ) • T.toIntertwiningMap.toLinearMap := by
+    ext v
+    simp [J]
+  have hrange : J.toLinearMap.range = T.toIntertwiningMap.range.toSubmodule := by
+    rw [hJT, LinearMap.range_smul _ _ (by simpa using hc'),
+      Representation.IntertwiningMap.range_toSubmodule]
+  have hclosed : IsClosed (J.toLinearMap.range : Set W) :=
+    J.isometry.isClosedEmbedding.isClosed_range
+  refine ⟨by rwa [hrange] at hclosed, unitarilyEquivalent_iff.2
+    ⟨J.equivRange.trans (LinearIsometryEquiv.ofEq _ _ hrange), fun g v ↦ Subtype.ext ?_⟩⟩
+  simpa using hJ g v
+
+omit [CompleteSpace W] in
+/-- Two topologically irreducible unitary representations with a nonzero bounded intertwining map
+from one to the other are unitarily equivalent. Only the source is assumed to be complete. -/
+theorem unitarilyEquivalent_of_ne_zero (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
+    (hσirr : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ}
+    (hT : T ≠ 0) : π.UnitarilyEquivalent σ := by
+  obtain ⟨hclosed, hequiv⟩ := hirr.isClosed_range_and_unitarilyEquivalent hπ hσ hT
+  have htop : T.toIntertwiningMap.range = ⊤ :=
+    (hσirr.eq_bot_or_eq_top _ hclosed).resolve_left fun hbot ↦ hT <|
+      DFunLike.ext _ _ fun v ↦ by
+        have hv : T v ∈ T.toIntertwiningMap.range := ⟨v, rfl⟩
+        simpa [hbot] using hv
+  exact hequiv.trans (unitarilyEquivalent_iff.2
+    ⟨LinearIsometryEquiv.ofTop W _ (by simp [htop]), by simp⟩)
+
+omit [CompleteSpace W] in
+/-- A topologically irreducible unitary representation on a Hilbert space with a nonzero bounded
+intertwining map to a unitary representation `σ` is unitarily equivalent to the restriction of `σ`
+to a closed invariant subspace. -/
+theorem exists_unitarilyEquivalent_subrepresentation (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ} (hT : T ≠ 0) :
+    ∃ (S : Submodule ℂ W) (hS : ∀ g, ∀ w ∈ S, σ g w ∈ S), IsClosed (S : Set W) ∧
+      π.UnitarilyEquivalent (subrepresentation σ S hS) :=
+  ⟨_, _, hirr.isClosed_range_and_unitarilyEquivalent hπ hσ hT⟩
+
+omit [CompleteSpace W] in
+/-- If a topologically irreducible unitary representation `π` on a Hilbert space has a nonzero
+bounded intertwining map to a subrepresentation `M` of a unitary representation, then `M` contains a
+closed subrepresentation unitarily equivalent to `π`. -/
+theorem exists_unitarilyEquivalent_le_of_ne_zero (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {M : Subrepresentation σ.toRepresentation}
+    {T : ContIntertwiningMap π
+      (subrepresentation σ M.toSubmodule M.contRepresentation_apply_mem_toSubmodule)} (hT : T ≠ 0) :
+    ∃ V ≤ M, IsClosed (V : Set W) ∧ π.UnitarilyEquivalent (subrepresentation σ V.toSubmodule
+      V.contRepresentation_apply_mem_toSubmodule) := by
+  let T' : ContIntertwiningMap π σ := (σ.subrepresentationInclusion M).comp T
+  have hT' (v : H) : T' v = T v := subrepresentationInclusion_apply σ M (T v)
+  have h0 : T' ≠ 0 := fun h ↦ hT <| DFunLike.ext _ _ fun v ↦ Subtype.ext <| by simp [← hT', h]
+  refine ⟨T'.toIntertwiningMap.range, ?_, hirr.isClosed_range_and_unitarilyEquivalent hπ hσ h0⟩
+  rintro _ ⟨v, rfl⟩
+  exact (hT' v).symm ▸ (T v).property
+
+end Intertwining
 
 end IsTopologicallyIrreducible
+
+/-- **Converse of Schur's lemma**: a unitary representation on a nonzero real or complex Hilbert
+space is topologically irreducible if every bounded operator commuting with it is a scalar multiple
+of the identity. -/
+theorem IsUnitary.isTopologicallyIrreducible_of_forall_exists_eq_smul_one {𝕜 G H : Type*}
+    [RCLike 𝕜] [Group G] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+    [Nontrivial H] {π : ContRepresentation 𝕜 G H} (hπ : π.IsUnitary)
+    (h : ∀ T : H →L[𝕜] H, (∀ g, π g * T = T * π g) → ∃ c : 𝕜, T = c • 1) :
+    π.IsTopologicallyIrreducible := by
+  refine π.isTopologicallyIrreducible_iff_forall_closed_invariant.2 ⟨inferInstance,
+    fun W hW hinv ↦ ?_⟩
+  have : CompleteSpace W := hW.completeSpace_coe
+  obtain ⟨c, hc⟩ := h W.starProjection fun g ↦
+    ContinuousLinearMap.ext fun v ↦ (hπ.starProjection_apply_comm hinv g v).symm
+  exact Submodule.eq_bot_or_eq_top_of_starProjection_eq_smul (DFunLike.congr_fun hc)
+
+/-- A unitary representation on a Hilbert space is topologically irreducible exactly when the space
+is nonzero and its operators generate the von Neumann algebra of all bounded operators. -/
+theorem IsUnitary.isTopologicallyIrreducible_iff_adjoin_range_eq_top {G H : Type*} [Group G]
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {π : ContRepresentation ℂ G H}
+    (hπ : π.IsUnitary) : π.IsTopologicallyIrreducible ↔
+      Nontrivial H ∧ VonNeumannAlgebra.adjoin (Set.range π) = ⊤ := by
+  refine ⟨fun h ↦ ⟨h.nontrivial, h.adjoin_range_eq_top hπ⟩, fun ⟨_, h⟩ ↦
+    hπ.isTopologicallyIrreducible_of_forall_exists_eq_smul_one fun T hT ↦ ?_⟩
+  obtain ⟨c, hc⟩ := VonNeumannAlgebra.mem_bot.1
+    (VonNeumannAlgebra.commutant_eq_bot_iff.2 h ▸ hπ.mem_commutant_adjoin_range_iff.2 hT)
+  exact ⟨c, by rw [← hc, Algebra.algebraMap_eq_smul_one]⟩
 
 end ContRepresentation

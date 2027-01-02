@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.AlgebraicTopology.SimplexCategory.MorphismProperty
 public import TauCeti.Algebra.Algebra.NonUnitalHom
+public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.LinearAlgebra.Multilinear.Comp.Basic
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 -- The cochain complex and the identification of its terms with the cochains are not exposed; the
@@ -47,7 +48,10 @@ codegeneracies only through `φ 1 = 1`. This is the cochain counterpart of the f
 Hochschild chains in `TauCeti.RingTheory.HochschildHomology.Functoriality`.
 
 Every declaration is named for the homomorphism it acts on, so that dot notation reaches it: the
-nonunital constructions live in `NonUnitalAlgHom` and the ones that need the unit in `AlgHom`.
+nonunital constructions live in `NonUnitalAlgHom`, the ones that need the unit in `AlgHom`, and the
+map induced by a homomorphism of bimodules, given as an `A ⊗[k] Aᵐᵒᵖ`-linear map, in `LinearMap`.
+Isomorphisms of algebras and bimodules transport Hochschild cohomology covariantly; this is in
+`AlgEquiv`.
 
 ## Main definitions
 
@@ -55,8 +59,15 @@ nonunital constructions live in `NonUnitalAlgHom` and the ones that need the uni
   cosimplicial modules.
 * `NonUnitalAlgHom.hochschildBimoduleCochainComplexMap`: the ordinary nonunital cochain map
   `C^•(B, N) ⟶ C^•(A, M)`.
+* `LinearMap.hochschildBimoduleCochainComplexMap`: the cochain map `C^•(A, M) ⟶ C^•(A, N)` of a
+  homomorphism `M → N` of `A`-bimodules, given as a linear map over the enveloping algebra
+  `A ⊗[k] Aᵐᵒᵖ`.
 * `NonUnitalAlgHom.hochschildBimoduleCohomologyMap`: the induced map
   `HHⁿ(B, N) → HHⁿ(A, M)`.
+* `LinearMap.hochschildBimoduleCohomologyMap`: the map `HHⁿ(A, M) → HHⁿ(A, N)` of a homomorphism
+  `M → N` of `A`-bimodules.
+* `AlgEquiv.hochschildBimoduleCohomologyCongr`: the isomorphism `HHⁿ(A, M) ≃ HHⁿ(B, N)` of an
+  isomorphism `A ≃ B` and a compatible isomorphism `M ≃ N`.
 
 ## Main results
 
@@ -65,12 +76,28 @@ nonunital constructions live in `NonUnitalAlgHom` and the ones that need the uni
   with the cofaces and codegeneracies.
 * `NonUnitalAlgHom.hochschildBimoduleCoboundary_comp_mapLinearMap`: the maps commute with
   the Hochschild coboundary and hence preserve cocycles and coboundaries.
+* `TauCeti.hochschildBimoduleCoboundary_smul_of_mem_center`: the Hochschild coboundary commutes
+  with the action of central elements of the algebra on values.
 * `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk`: the cohomology map sends the class
   of a cocycle to the class of its image.
 * `NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_id`,
   `NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_comp`,
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_id`,
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_comp`: functoriality.
+* `LinearMap.hochschildBimoduleCochainComplexMap_id`,
+  `LinearMap.hochschildBimoduleCochainComplexMap_comp`,
+  `LinearMap.hochschildBimoduleCohomologyMap_id`,
+  `LinearMap.hochschildBimoduleCohomologyMap_comp`: functoriality in the bimodule.
+* `LinearMap.hochschildBimoduleCohomologyMap_mk`: the map induced by a homomorphism `f` of bimodules
+  sends the class of `ψ` to the class of `f ∘ ψ`.
+* `LinearMap.hochschildBimoduleCohomologyMap_eq_nonUnitalAlgHom`: this map is
+  `NonUnitalAlgHom.hochschildBimoduleCohomologyMap` for the identity of `A`.
+* `AlgEquiv.hochschildBimoduleCohomologyCongr_mk`: the transport along `e` and `f` sends the class
+  of `ψ` to the class of `f ∘ ψ ∘ (e⁻¹ × ⋯ × e⁻¹)`.
+* `AlgEquiv.hochschildBimoduleCohomologyCongr_refl`,
+  `AlgEquiv.hochschildBimoduleCohomologyCongr_trans`,
+  `AlgEquiv.hochschildBimoduleCohomologyCongr_symm`: the transport is compatible with identities,
+  composition and inverses.
 * `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_add`,
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_smul`:
   additivity and `R`-linearity in the coefficient map.
@@ -188,6 +215,25 @@ theorem hochschildBimoduleCoboundary_comp_mapLinearMap (φ : A →ₙₐ[R] B)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← LinearMap.comp_apply (hochschildBimoduleCoface R A M i),
     hochschildBimoduleCoface_comp_mapLinearMap φ f hl hr, LinearMap.comp_apply]
+
+/-- **The Hochschild coboundary commutes with the action of central elements** on the values of
+cochains. -/
+theorem _root_.TauCeti.hochschildBimoduleCoboundary_smul_of_mem_center [SMulCommClass A Aᵐᵒᵖ M]
+    {z : A} (hz : z ∈ Subalgebra.center R A) {n : ℕ} (ψ : (Fin n → A) →ₘₗ[R] M) :
+    hochschildBimoduleCoboundary R A M n (z • ψ) = z • hochschildBimoduleCoboundary R A M n ψ := by
+  -- Acting by `z` on values is the map of cochains induced by the identity of `A` and by `z • ·`
+  -- on `M`. The latter commutes with the left action of `A` on `M`, used by the zeroth coface,
+  -- because `z` is central, and with the right action, used by the last coface, because the two
+  -- actions commute.
+  have h (m : ℕ) (χ : (Fin m → A) →ₘₗ[R] M) :
+      MultilinearMap.mapLinearMap (fun _ ↦ (NonUnitalAlgHom.id R A).toLinearMap)
+        (DistribSMul.toLinearMap R M z) χ = z • χ :=
+    MultilinearMap.ext fun _ ↦ by simp
+  simpa only [LinearMap.comp_apply, h] using LinearMap.congr_fun
+    (hochschildBimoduleCoboundary_comp_mapLinearMap (NonUnitalAlgHom.id R A)
+      (DistribSMul.toLinearMap R M z)
+      (fun a x ↦ by simp [smul_smul, Subalgebra.mem_center_iff.1 hz a])
+      (fun a x ↦ by simp [smul_comm z]) n) ψ
 
 /-- The maps of cochains send cocycles to cocycles. -/
 theorem mapLinearMap_mem_hochschildBimoduleCocycles (φ : A →ₙₐ[R] B)
@@ -584,6 +630,71 @@ end Complex
 
 end NonUnitalAlgHom
 
+/-! ### Coefficient maps over the enveloping algebra -/
+
+namespace LinearMap
+
+open TauCeti
+
+section Enveloping
+
+open scoped TensorProduct
+
+universe u v w
+
+-- The action `(a ⊗ op b) • m = a • op b • m` of the enveloping algebra on a bimodule.
+attribute [local instance 10] TensorProduct.Algebra.module
+attribute [local instance] Algebra.TensorProduct.isScalarTower_module
+
+variable {k : Type u} {A : Type v} {M N : Type w} [CommRing k] [Semiring A] [Algebra k A]
+  [AddCommGroup M] [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M]
+  [IsScalarTower k Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M] [AddCommGroup N] [Module k N] [Module A N]
+  [Module Aᵐᵒᵖ N] [IsScalarTower k A N] [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]
+
+/-- The map of Hochschild cochain complexes induced by a homomorphism of `A`-bimodules, given as a
+linear map over the enveloping algebra. -/
+def hochschildBimoduleCochainComplexMap (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
+    hochschildBimoduleCochainComplex k A M ⟶ hochschildBimoduleCochainComplex k A N :=
+  (NonUnitalAlgHom.id k A).hochschildBimoduleCochainComplexMap (f.restrictScalars k)
+    f.map_smul_left_of_tensorProductAlgebraModule
+    fun a ↦ f.map_smul_right_of_tensorProductAlgebraModule (op a)
+
+/-- In each degree, the map of cochain complexes induced by a homomorphism `f` of bimodules is
+postcomposition with `f`. -/
+@[reassoc, elementwise]
+theorem hochschildBimoduleCochainComplexMap_f (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
+    (hochschildBimoduleCochainComplexMap f).f n ≫
+        (hochschildBimoduleCochainComplexXIso k A N n).hom =
+      (hochschildBimoduleCochainComplexXIso k A M n).hom ≫
+        ModuleCat.ofHom ((f.restrictScalars k).compMultilinearMapₗ k) :=
+  NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_id_f _ _ _ n
+
+/-- The identity of a bimodule induces the identity cochain map. -/
+@[simp]
+theorem hochschildBimoduleCochainComplexMap_id :
+    hochschildBimoduleCochainComplexMap (LinearMap.id : M →ₗ[A ⊗[k] Aᵐᵒᵖ] M) =
+      𝟙 (hochschildBimoduleCochainComplex k A M) := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
+  rw [← cancel_mono (hochschildBimoduleCochainComplexXIso k A M n).hom]
+  ext x v
+  simp [hochschildBimoduleCochainComplexMap_f_apply]
+
+/-- The cochain map induced by a composite of homomorphisms of bimodules is the composite of the
+induced cochain maps. -/
+theorem hochschildBimoduleCochainComplexMap_comp {P : Type w} [AddCommGroup P] [Module k P]
+    [Module A P] [Module Aᵐᵒᵖ P] [IsScalarTower k A P] [IsScalarTower k Aᵐᵒᵖ P]
+    [SMulCommClass A Aᵐᵒᵖ P] (g : N →ₗ[A ⊗[k] Aᵐᵒᵖ] P) (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
+    hochschildBimoduleCochainComplexMap (g ∘ₗ f) =
+      hochschildBimoduleCochainComplexMap f ≫ hochschildBimoduleCochainComplexMap g := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
+  rw [← cancel_mono (hochschildBimoduleCochainComplexXIso k A P n).hom]
+  ext x v
+  simp [hochschildBimoduleCochainComplexMap_f_apply]
+
+end Enveloping
+
+end LinearMap
+
 /-! ### The map on Hochschild cohomology -/
 
 namespace NonUnitalAlgHom
@@ -697,3 +808,230 @@ theorem hochschildBimoduleCohomologyMap_smul (φ : A →ₙₐ[R] B) (c : R) (f 
 end Cohomology
 
 end NonUnitalAlgHom
+
+namespace LinearMap
+
+open TauCeti
+
+section Cocycles
+
+open scoped TensorProduct
+
+-- The action `(a ⊗ op b) • m = a • op b • m` of the enveloping algebra on a bimodule.
+attribute [local instance 10] TensorProduct.Algebra.module
+attribute [local instance] Algebra.TensorProduct.isScalarTower_module
+
+variable {k A M N : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+  [AddCommGroup M] [Module k M] [AddCommGroup N] [Module k N]
+
+/-- The cochain attached to `ψ`, a linear map `f` and the identity of `A` is `f ∘ ψ`. -/
+private theorem mapLinearMap_nonUnitalAlgHom_id_apply (f : M →ₗ[k] N) {n : ℕ}
+    (ψ : (Fin n → A) →ₘₗ[k] M) :
+    MultilinearMap.mapLinearMap (fun _ ↦ (NonUnitalAlgHom.id k A).toLinearMap) f ψ =
+      f.compMultilinearMap ψ := by
+  rw [NonUnitalAlgHom.toLinearMap_id, MultilinearMap.mapLinearMap_id_eq_compMultilinearMapₗ,
+    compMultilinearMapₗ_apply]
+
+variable [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
+  [SMulCommClass A Aᵐᵒᵖ M] [Module A N] [Module Aᵐᵒᵖ N] [IsScalarTower k A N]
+  [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]
+
+/-- Postcomposition with a homomorphism of bimodules preserves Hochschild cocycles. -/
+theorem compMultilinearMap_mem_hochschildBimoduleCocycles (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) {n : ℕ}
+    {ψ : (Fin n → A) →ₘₗ[k] M} (hψ : ψ ∈ hochschildBimoduleCocycles k A M n) :
+    (f.restrictScalars k).compMultilinearMap ψ ∈ hochschildBimoduleCocycles k A N n := by
+  rw [← mapLinearMap_nonUnitalAlgHom_id_apply]
+  exact NonUnitalAlgHom.mapLinearMap_mem_hochschildBimoduleCocycles (NonUnitalAlgHom.id k A)
+    (f.restrictScalars k) f.map_smul_left_of_tensorProductAlgebraModule
+    (fun a ↦ f.map_smul_right_of_tensorProductAlgebraModule (op a)) hψ
+
+end Cocycles
+
+section Cohomology
+
+open scoped TensorProduct
+
+universe u v w
+
+-- The action `(a ⊗ op b) • m = a • op b • m` of the enveloping algebra on a bimodule.
+attribute [local instance 10] TensorProduct.Algebra.module
+attribute [local instance] Algebra.TensorProduct.isScalarTower_module
+
+variable {k : Type u} {A : Type v} {M N P : Type w} [CommRing k] [Semiring A] [Algebra k A]
+  [AddCommGroup M] [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M]
+  [IsScalarTower k Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M] [AddCommGroup N] [Module k N] [Module A N]
+  [Module Aᵐᵒᵖ N] [IsScalarTower k A N] [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]
+  [AddCommGroup P] [Module k P] [Module A P] [Module Aᵐᵒᵖ P] [IsScalarTower k A P]
+  [IsScalarTower k Aᵐᵒᵖ P] [SMulCommClass A Aᵐᵒᵖ P]
+
+/-- The map `HHⁿ(A, M) → HHⁿ(A, N)` on Hochschild cohomology induced by a homomorphism of
+`A`-bimodules, given as a linear map over the enveloping algebra. -/
+def hochschildBimoduleCohomologyMap (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
+    hochschildBimoduleCohomology k A M n →ₗ[k] hochschildBimoduleCohomology k A N n :=
+  (HomologicalComplex.homologyMap (hochschildBimoduleCochainComplexMap f) n).hom
+
+/-- The map on Hochschild cohomology is the underlying linear map of the homology map of the
+cochain map. -/
+theorem hochschildBimoduleCohomologyMap_def (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
+    hochschildBimoduleCohomologyMap f n =
+      (HomologicalComplex.homologyMap (hochschildBimoduleCochainComplexMap f) n).hom :=
+  (rfl)
+
+/-- The map on Hochschild cohomology induced by a homomorphism `f` of bimodules is the one induced
+by the identity of `A` and the `k`-linear map underlying `f`. -/
+theorem hochschildBimoduleCohomologyMap_eq_nonUnitalAlgHom (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
+    hochschildBimoduleCohomologyMap f n =
+      (NonUnitalAlgHom.id k A).hochschildBimoduleCohomologyMap (f.restrictScalars k)
+        f.map_smul_left_of_tensorProductAlgebraModule
+        (fun a ↦ f.map_smul_right_of_tensorProductAlgebraModule (op a)) n :=
+  (rfl)
+
+/-- The map on Hochschild cohomology induced by a homomorphism `f` of bimodules sends the class of
+a cocycle `ψ` to the class of `f ∘ ψ`. -/
+@[simp]
+theorem hochschildBimoduleCohomologyMap_mk (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) {n : ℕ}
+    (ψ : hochschildBimoduleCocycles k A M n) :
+    hochschildBimoduleCohomologyMap f n (hochschildBimoduleCohomology.mk k A M n ψ) =
+      hochschildBimoduleCohomology.mk k A N n ⟨(f.restrictScalars k).compMultilinearMap ψ.val,
+        compMultilinearMap_mem_hochschildBimoduleCocycles f ψ.property⟩ :=
+  (LinearMap.congr_fun (hochschildBimoduleCohomologyMap_eq_nonUnitalAlgHom f n) _).trans <|
+    (NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk ..).trans <| congrArg _ <| Subtype.ext <|
+      mapLinearMap_nonUnitalAlgHom_id_apply (f.restrictScalars k) ψ.val
+
+/-- The identity of a bimodule induces the identity on Hochschild cohomology. -/
+@[simp]
+theorem hochschildBimoduleCohomologyMap_id (n : ℕ) :
+    hochschildBimoduleCohomologyMap (LinearMap.id : M →ₗ[A ⊗[k] Aᵐᵒᵖ] M) n = LinearMap.id := by
+  rw [hochschildBimoduleCohomologyMap_def, hochschildBimoduleCochainComplexMap_id,
+    HomologicalComplex.homologyMap_id, ModuleCat.hom_id]
+
+/-- The maps on Hochschild cohomology induced by homomorphisms of bimodules compose. -/
+theorem hochschildBimoduleCohomologyMap_comp (g : N →ₗ[A ⊗[k] Aᵐᵒᵖ] P)
+    (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
+    hochschildBimoduleCohomologyMap (g ∘ₗ f) n =
+      hochschildBimoduleCohomologyMap g n ∘ₗ hochschildBimoduleCohomologyMap f n := by
+  rw [hochschildBimoduleCohomologyMap_def, hochschildBimoduleCochainComplexMap_comp,
+    HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp, hochschildBimoduleCohomologyMap_def,
+    hochschildBimoduleCohomologyMap_def]
+
+end Cohomology
+
+end LinearMap
+
+namespace AlgEquiv
+
+open TauCeti
+
+/-! ### Isomorphisms of algebras and bimodules -/
+
+section Equiv
+
+universe u v w
+
+variable {R : Type u} {A B : Type v} {M N : Type w} [CommRing R] [Semiring A] [Algebra R A]
+  [Semiring B] [Algebra R B] [AddCommGroup M] [Module R M] [Module A M]
+  [Module Aᵐᵒᵖ M] [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M] [SMulCommClass A Aᵐᵒᵖ M]
+  [AddCommGroup N] [Module R N] [Module B N] [Module Bᵐᵒᵖ N] [IsScalarTower R B N]
+  [IsScalarTower R Bᵐᵒᵖ N] [SMulCommClass B Bᵐᵒᵖ N]
+
+/-- **Transport of Hochschild cohomology along isomorphisms.** An isomorphism `e : A ≃ₐ[R] B` and a
+linear isomorphism `f : M ≃ₗ[R] N` of the coefficients which intertwines the left actions (`hl`) and
+the right actions (`hr`) through `e` induce `HHⁿ(A, M) ≃ HHⁿ(B, N)`, which sends the class of `ψ` to
+the class of `f ∘ ψ ∘ (e⁻¹ × ⋯ × e⁻¹)`. -/
+def hochschildBimoduleCohomologyCongr (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hl : ∀ (a : A) (x : M), f (a • x) = e a • f x)
+    (hr : ∀ (a : A) (x : M), f (MulOpposite.op a • x) = MulOpposite.op (e a) • f x) (n : ℕ) :
+    hochschildBimoduleCohomology R A M n ≃ₗ[R] hochschildBimoduleCohomology R B N n :=
+  LinearEquiv.ofLinearMap
+    (e.symm.toAlgHom.toNonUnitalAlgHom.hochschildBimoduleCohomologyMap f.toLinearMap
+      (fun b x ↦ by rw [LinearEquiv.coe_toLinearMap, hl]; simp)
+      (fun b x ↦ by rw [LinearEquiv.coe_toLinearMap, hr]; simp) n)
+    (e.symm.symm.toAlgHom.toNonUnitalAlgHom.hochschildBimoduleCohomologyMap f.symm.toLinearMap
+      (fun a y ↦ by rw [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq, hl]; simp)
+      (fun a y ↦ by rw [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq, hr]; simp) n)
+    (hochschildBimoduleCohomology.linearMap_ext <| LinearMap.ext fun ψ ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.id_apply,
+        NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk,
+        NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk]
+      exact congrArg _ (Subtype.ext (MultilinearMap.ext fun b ↦ by simp)))
+    (hochschildBimoduleCohomology.linearMap_ext <| LinearMap.ext fun ψ ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.id_apply,
+        NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk,
+        NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk]
+      exact congrArg _ (Subtype.ext (MultilinearMap.ext fun a ↦ by simp)))
+
+/-- The linear map underlying the transport along `e` and `f` is the map on Hochschild cohomology
+induced by `e⁻¹` and `f`. -/
+theorem toLinearMap_hochschildBimoduleCohomologyCongr (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hl : ∀ (a : A) (x : M), f (a • x) = e a • f x)
+    (hr : ∀ (a : A) (x : M), f (MulOpposite.op a • x) = MulOpposite.op (e a) • f x) (n : ℕ) :
+    (e.hochschildBimoduleCohomologyCongr f hl hr n).toLinearMap =
+      e.symm.toAlgHom.toNonUnitalAlgHom.hochschildBimoduleCohomologyMap f.toLinearMap
+        (fun b x ↦ by simp [hl]) (fun b x ↦ by simp [hr]) n := by
+  rw [hochschildBimoduleCohomologyCongr, LinearEquiv.toLinearMap_ofLinearMap]
+
+/-- The transport of Hochschild cohomology along `e` and `f` sends the class of a cocycle `ψ` to the
+class of `f ∘ ψ ∘ (e⁻¹ × ⋯ × e⁻¹)`. -/
+@[simp]
+theorem hochschildBimoduleCohomologyCongr_mk (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hl : ∀ (a : A) (x : M), f (a • x) = e a • f x)
+    (hr : ∀ (a : A) (x : M), f (MulOpposite.op a • x) = MulOpposite.op (e a) • f x) {n : ℕ}
+    (ψ : hochschildBimoduleCocycles R A M n) :
+    e.hochschildBimoduleCohomologyCongr f hl hr n (hochschildBimoduleCohomology.mk R A M n ψ) =
+      hochschildBimoduleCohomology.mk R B N n
+        ⟨MultilinearMap.mapLinearMap (fun _ ↦ e.symm.toLinearMap) f.toLinearMap ψ,
+          e.symm.toAlgHom.toNonUnitalAlgHom.mapLinearMap_mem_hochschildBimoduleCocycles
+            f.toLinearMap (fun b x ↦ by simp [hl]) (fun b x ↦ by simp [hr]) ψ.property⟩ := by
+  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_hochschildBimoduleCohomologyCongr,
+    NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk]
+  exact congrArg _ (Subtype.ext (MultilinearMap.ext fun b ↦ by simp))
+
+/-- The inverse of the transport along `e` and `f` is the transport along their inverses. -/
+@[simp]
+theorem hochschildBimoduleCohomologyCongr_symm (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hl : ∀ (a : A) (x : M), f (a • x) = e a • f x)
+    (hr : ∀ (a : A) (x : M), f (MulOpposite.op a • x) = MulOpposite.op (e a) • f x) (n : ℕ) :
+    (e.hochschildBimoduleCohomologyCongr f hl hr n).symm =
+      e.symm.hochschildBimoduleCohomologyCongr f.symm
+        (fun b y ↦ by simp [LinearEquiv.symm_apply_eq, hl])
+        (fun b y ↦ by simp [LinearEquiv.symm_apply_eq, hr]) n :=
+  -- The inverse in `hochschildBimoduleCohomologyCongr` is written with `e.symm.symm`, so it is
+  -- literally the map that defines the right-hand side.
+  LinearEquiv.toLinearMap_injective <| by
+    rw [toLinearMap_hochschildBimoduleCohomologyCongr, hochschildBimoduleCohomologyCongr,
+      LinearEquiv.symm_ofLinearMap, LinearEquiv.toLinearMap_ofLinearMap]
+
+/-- The transport along the identities of `A` and `M` is the identity. -/
+@[simp]
+theorem hochschildBimoduleCohomologyCongr_refl (n : ℕ) :
+    (AlgEquiv.refl : A ≃ₐ[R] A).hochschildBimoduleCohomologyCongr (LinearEquiv.refl R M)
+      (fun _ _ ↦ by simp) (fun _ _ ↦ by simp) n = LinearEquiv.refl R _ :=
+  LinearEquiv.toLinearMap_injective <| hochschildBimoduleCohomology.linearMap_ext <|
+    LinearMap.ext fun ψ ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap, hochschildBimoduleCohomologyCongr_mk, LinearEquiv.refl_apply]
+      exact congrArg _ (Subtype.ext (MultilinearMap.ext fun a ↦ by simp))
+
+/-- The transport along composites is the composite of the transports. -/
+theorem hochschildBimoduleCohomologyCongr_trans {C : Type v} {P : Type w} [Semiring C] [Algebra R C]
+    [AddCommGroup P] [Module R P] [Module C P] [Module Cᵐᵒᵖ P] [IsScalarTower R C P]
+    [IsScalarTower R Cᵐᵒᵖ P] [SMulCommClass C Cᵐᵒᵖ P] (e : A ≃ₐ[R] B) (f : M ≃ₗ[R] N)
+    (hl : ∀ (a : A) (x : M), f (a • x) = e a • f x)
+    (hr : ∀ (a : A) (x : M), f (MulOpposite.op a • x) = MulOpposite.op (e a) • f x)
+    (e' : B ≃ₐ[R] C) (f' : N ≃ₗ[R] P)
+    (hl' : ∀ (b : B) (y : N), f' (b • y) = e' b • f' y)
+    (hr' : ∀ (b : B) (y : N), f' (MulOpposite.op b • y) = MulOpposite.op (e' b) • f' y) (n : ℕ) :
+    (e.trans e').hochschildBimoduleCohomologyCongr (f.trans f') (fun _ _ ↦ by simp [hl, hl'])
+        (fun _ _ ↦ by simp [hr, hr']) n =
+      (e.hochschildBimoduleCohomologyCongr f hl hr n).trans
+        (e'.hochschildBimoduleCohomologyCongr f' hl' hr' n) :=
+  LinearEquiv.toLinearMap_injective <| hochschildBimoduleCohomology.linearMap_ext <|
+    LinearMap.ext fun ψ ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, hochschildBimoduleCohomologyCongr_mk,
+        hochschildBimoduleCohomologyCongr_mk, hochschildBimoduleCohomologyCongr_mk]
+      exact congrArg _ (Subtype.ext (MultilinearMap.ext fun a ↦ by simp))
+
+end Equiv
+
+end AlgEquiv

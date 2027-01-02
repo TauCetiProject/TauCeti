@@ -40,6 +40,8 @@ every `a`.
 
 ## Main results
 
+* `Complex.exp_two_mul_sub_log_two`: `e^{2w − log 2} = (e^w)²/2`, the argument `z²/2` on the
+  logarithmic plane.
 * `Complex.kummerULog_one_half_eq_parabolicCylinderU`,
   `Complex.kummerULog_three_halves_eq_parabolicCylinderU`: DLMF 13.6.12–13.6.13 on the
   logarithmic plane, for all `a` and `w`.
@@ -76,7 +78,7 @@ namespace Complex
 /-! ### Tricomi's function on the logarithmic plane -/
 
 /-- The argument `z²/2` at `z = e^w`: `e^{2w − log 2} = (e^w)²/2`. -/
-private theorem exp_two_mul_sub_log_two (w : ℂ) : exp (2 * w - log 2) = exp w ^ 2 / 2 := by
+theorem exp_two_mul_sub_log_two (w : ℂ) : exp (2 * w - log 2) = exp w ^ 2 / 2 := by
   rw [exp_sub, exp_log two_ne_zero, ← exp_natCast_mul, Nat.cast_ofNat]
 
 /-- **Weber's function as Tricomi's function at `b = ½`** (DLMF 13.6.12), on the logarithmic plane:
@@ -136,13 +138,6 @@ theorem kummerULog_three_halves_eq_parabolicCylinderU (a w : ℂ) :
   ring
 
 /-! ### Tricomi's function on the principal branch -/
-
-/-- For `z ≠ 0` with `−π/2 < arg z ≤ π/2`, the principal logarithm of `z²/2` is
-`2 log z − log 2`. -/
-private theorem log_sq_div_two {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z) (h₂ : arg z ≤ π / 2) :
-    log (z ^ 2 / 2) = 2 * log z - log 2 := by
-  have h := log_div_ofReal two_pos (pow_ne_zero 2 hz)
-  rwa [ofReal_log zero_le_two, ofReal_ofNat, log_sq h₁ h₂] at h
 
 /-- **Weber's function as Tricomi's function at `b = ½`** (DLMF 13.6.12):
 `U(a/2 + ¼, ½, z²/2) = 2^{a/2+¼} e^{z²/4} U(a, z)` for every `a` and for `z ≠ 0` with

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ArtinMap
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteOpenSubgroup
 import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
@@ -43,7 +44,11 @@ absolute global Artin map on `C_K` (`range_finiteIdeleArtinMap`), hence has dens
 `G_K^ab` (`denseRange_finiteIdeleArtinMap`). Moreover, since `Ô^× · K_+^×` has finite index in
 `𝔸_{K,f}^×` and `Art_K` kills `K_+^×`, `Art_K` already maps a compact subset of `𝔸_{K,f}^×` onto
 `G_K^ab` (`exists_isCompact_surjOn_finiteIdeleArtinMap`) and is in particular surjective
-(`surjective_finiteIdeleArtinMap`). Its restriction to a finite normal extension `L/K` is onto
+(`surjective_finiteIdeleArtinMap`), and so is the absolute global Artin map on `C_K`
+(`surjective_absoluteGlobalArtinMap`). Hence, for an algebraic closure `Ω` of `K`, every value
+`χ(g)` of a continuous character `χ` of `Gal(Ω/K)` is the value at `Art_K(b)`, for some finite
+idele `b`, of the character of `G_K^ab` induced by `χ` (`exists_eq_lift_finiteIdeleArtinMap`).
+The restriction of `Art_K` to a finite normal extension `L/K` is onto
 `Gal(L/K)^ab` (`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`) and continuous for any
 topology on `Gal(L/K)^ab` (`continuous_decompositionRestrict_comp_finiteIdeleArtinMap`).
 
@@ -173,6 +178,25 @@ theorem map_finiteIdeleArtinMap_unitEmbedding_eq_one_iff {M : Type*} [CommMonoid
     rw [← orderOf_dvd_iff_pow_eq_one, orderOf_eq_prime hε2 hε, even_iff_two_dvd]
   · simp [h0]
 
+/-- **The Artin symbol of a full idele through finite ideles.** The finite part of an idele `y` is
+the product of a principal finite idele and a finite idele `a` such that the absolute global Artin
+symbol of `y` is the inverse of the global Artin symbol of `a`. The inverse appears because
+`finiteIdeleArtinMap` is in the geometric normalization. -/
+theorem exists_toFiniteIdele_eq_and_absoluteGlobalArtinMap_eq (y : IdeleGroup (𝓞 K) K) :
+    ∃ (z : Kˣ) (a : (FiniteAdeleRing (𝓞 K) K)ˣ),
+      IdeleGroup.toFiniteIdele (𝓞 K) K y = FiniteAdeleRing.unitEmbedding (𝓞 K) K z * a ∧
+        absoluteGlobalArtinMap K y = (finiteIdeleArtinMap K a)⁻¹ := by
+  obtain ⟨z, d, a, hd, hdf, rfl⟩ :=
+    IdeleGroup.exists_mem_connectedComponentOfOne_and_unitEmbedding_mul_mul_ofFiniteIdele_eq y
+  -- The principal factor and the identity-component factor have trivial Artin symbol.
+  have hd' : absoluteGlobalArtinMap K (d : IdeleClassGroup (𝓞 K) K) = 1 :=
+    absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
+      Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _)
+        QuotientGroup.continuous_mk ⟨d, hd, rfl⟩
+  have hz : (IdeleGroup.unitEmbedding (𝓞 K) K z : IdeleClassGroup (𝓞 K) K) = 1 :=
+    (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
+  exact ⟨z, a, by simp [hdf], by simp [finiteIdeleArtinMap_apply, hz, hd']⟩
+
 variable (K) in
 /-- **The global Artin map has the same image on finite ideles as on `C_K`.** Modulo `Kˣ` and
 the identity component of the ideles, which the absolute global Artin map does not see, every
@@ -185,16 +209,8 @@ theorem range_finiteIdeleArtinMap :
     exact ⟨_, (map_inv _ _).trans (finiteIdeleArtinMap_apply K a).symm⟩
   · rintro _ ⟨c, rfl⟩
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective c
-    obtain ⟨z, d, a, hd, -, rfl⟩ :=
-      IdeleGroup.exists_mem_connectedComponentOfOne_and_unitEmbedding_mul_mul_ofFiniteIdele_eq y
-    -- The principal factor and the identity-component factor have trivial Artin symbol.
-    have hd' : absoluteGlobalArtinMap K (d : IdeleClassGroup (𝓞 K) K) = 1 :=
-      absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
-        Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _)
-          QuotientGroup.continuous_mk ⟨d, hd, rfl⟩
-    have hz : (IdeleGroup.unitEmbedding (𝓞 K) K z : IdeleClassGroup (𝓞 K) K) = 1 :=
-      (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
-    exact ⟨a⁻¹, by simp [finiteIdeleArtinMap_apply, hz, hd']⟩
+    obtain ⟨-, a, -, ha⟩ := exists_toFiniteIdele_eq_and_absoluteGlobalArtinMap_eq y
+    exact ⟨a⁻¹, (map_inv _ a).trans ha.symm⟩
 
 variable (K) in
 /-- **The finite-idele Artin map has dense image in `G_K^ab`.** -/
@@ -249,20 +265,40 @@ theorem surjective_finiteIdeleArtinMap : Function.Surjective (finiteIdeleArtinMa
   exact hS_surj.surjective
 
 variable (K) in
+/-- **Characters of `Gal(Ω/K)` are read on the finite ideles.** Let `ψ : Ω ≃ₐ[K] Kᵃˡᵍ` and let
+`χ` be a continuous character of `Gal(Ω/K)`. Every value `χ(g)` is the value at `Art_K(b)`, for
+some finite idele `b`, of the character of `G_K^ab` induced by `χ` through `ψ`. -/
+theorem exists_eq_lift_finiteIdeleArtinMap {Ω : Type*} [Field Ω] [Algebra K Ω] {G : Type*}
+    [CommGroup G] [TopologicalSpace G] [T1Space G] (χ : (Ω ≃ₐ[K] Ω) →ₜ* G)
+    (ψ : Ω ≃ₐ[K] AlgebraicClosure K) (g : Ω ≃ₐ[K] Ω) :
+    ∃ b : (FiniteAdeleRing (𝓞 K) K)ˣ, χ g = TopologicalAbelianization.lift
+      (χ.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom :
+        Field.absoluteGaloisGroup K →ₜ* G) (finiteIdeleArtinMap K b) := by
+  let g' : Field.absoluteGaloisGroup K := ψ.symm.autCongrContinuousMulEquiv.symm g
+  obtain ⟨b, hb⟩ :=
+    surjective_finiteIdeleArtinMap K (g' : Field.absoluteGaloisGroupAbelianization K)
+  refine ⟨b, ?_⟩
+  rw [hb, TopologicalAbelianization.lift_mk,
+    ← ψ.symm.autCongrContinuousMulEquiv.apply_symm_apply g]
+  -- closes up to unfolding the `let` `g'`
+  exact (ContinuousMonoidHom.comp_toFun χ
+    ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom g').symm
+
+variable (K) in
+/-- **Surjectivity of the absolute global Artin map.** For any number field `K`, the global Artin
+map `absoluteGlobalArtinMap K : C_K → G_K^ab` is surjective. -/
+theorem surjective_absoluteGlobalArtinMap : Function.Surjective (absoluteGlobalArtinMap K) := by
+  rw [← MonoidHom.range_eq_top, ← range_finiteIdeleArtinMap, MonoidHom.range_eq_top]
+  exact surjective_finiteIdeleArtinMap K
+
+variable (K) in
 /-- **The Artin symbol of `L/K` on finite ideles is surjective.** For a finite normal extension
-`L/K` of number fields, every element of `Gal(L/K)^ab` is the restriction to `L` of the global
+`L/K` of a number field `K`, every element of `Gal(L/K)^ab` is the restriction to `L` of the global
 Artin symbol of a finite idele. -/
 theorem surjective_decompositionRestrict_comp_finiteIdeleArtinMap (L : Type*) [Field L]
-    [NumberField L] [Algebra K L] [Normal K L] :
-    Function.Surjective ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)) := by
-  -- In characteristic zero a normal extension is separable.
-  have : IsGalois K L := ⟨⟩
-  intro σ
-  obtain ⟨c, hc⟩ := surjective_globalArtinMap K L IsSepClosed.lift (.ofMul σ)
-  obtain ⟨a, ha⟩ := (range_finiteIdeleArtinMap K).ge ⟨c.toMul, rfl⟩
-  refine ⟨a, ?_⟩
-  rw [MonoidHom.comp_apply, ha, decompositionRestrict_absoluteGlobalArtinMap_apply, ofMul_toMul,
-    hc, toMul_ofMul]
+    [Algebra K L] [FiniteDimensional K L] [Normal K L] :
+    Function.Surjective ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)) :=
+  (decompositionRestrict_surjective K L).comp (surjective_finiteIdeleArtinMap K)
 
 variable (K) in
 /-- **Continuity of the Artin symbol of `L/K` on finite ideles.** For any finite normal extension

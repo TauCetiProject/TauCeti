@@ -28,8 +28,8 @@ odd prime order `p` and coefficients `𝔽_p` this is the coefficient ring `𝔽
 Tate construction on `H𝔽_p` with the trivial action, in which components of Tate-valued classes
 are read off as coefficients of the monomials `t ^ m` and `t ^ m e`.
 
-The monomials of degrees `0`, `-1`, `2` and `-2` are `1`, `e`, `u` and `t`, and when `G` has order
-`n` the monomial of degree `1` is the class `b` of the homomorphism `g ↦ 1`, since `e u = b`.
+The monomials of degrees `0`, `-1`, `2` and `-2` are `1`, `e`, `u` and `t`, and the monomial of
+degree `1` is the class `b` of the homomorphism `g ↦ 1`, since `e u = b`.
 
 For even `n` the product of two classes of odd degree is not computed here; for a group of order
 two it is computed in `TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.ModTwo`, where
@@ -49,6 +49,11 @@ two it is computed in `TauCeti.RepresentationTheory.Homological.TateCohomology.C
   and has order `n`.
 * `TauCeti.TateCohomology.zmodCoeff_cupMul`: in coordinates, cup product with a class of even
   degree multiplies coefficients.
+* `TauCeti.TateCohomology.bockstein_zmodMonomial_of_even`: the Bockstein vanishes on `t ^ m`.
+* `TauCeti.TateCohomology.exists_bockstein_zmodMonomial_eq_zsmul`: the Bockstein is
+  `t ^ m e ↦ c t ^ m` in odd degrees, for an integer `c` which does not depend on `m`.
+* `TauCeti.TateCohomology.zmodCoeff_bockstein`: if `G` has order `n`, the Bockstein is
+  `t ^ m e ↦ t ^ m`, `t ^ m ↦ 0`.
 * `TauCeti.TateCohomology.cupMul_eq_zero_of_odd`: for odd `n`, the product of two classes of odd
   degree is zero.
 
@@ -155,12 +160,11 @@ theorem zmodMonomial_negTwo : zmodMonomial hg hn (-2) = zmodPeriodicityClassInv 
   rw [← cupMul_zmodMonomial_zmodPeriodicityClassInv hg hn (by norm_num : (0 : ℤ) + -2 = -2),
     zmodMonomial_zero, trivialOne_cupMul]
 
-/-- When `G` has order `n`, the monomial of degree `1` is the class `b` of the homomorphism
-`g ↦ 1`, because `e u = b`. -/
-theorem zmodMonomial_one (hG : Nat.card G = n) :
-    zmodMonomial hg hn 1 = zmodCharacterClass hg hn := by
+/-- The monomial of degree `1` is the class `b` of the homomorphism `g ↦ 1`, because `e u = b`. -/
+@[simp]
+theorem zmodMonomial_one : zmodMonomial hg hn 1 = zmodCharacterClass hg hn := by
   rw [← cupMul_zmodMonomial_zmodPeriodicityClass hg hn (by norm_num : (-1 : ℤ) + 2 = 1),
-    zmodMonomial_negOne, cupMul_zmodNormKernelClass_zmodPeriodicityClass hg hG]
+    zmodMonomial_negOne, cupMul_zmodNormKernelClass_zmodPeriodicityClass hg hn]
 
 /-- Multiplication by the monomial of an even degree `q` on the right, by induction on `q / 2`. -/
 private theorem cupMul_zmodMonomial_of_even_right {q : ℤ} (hq : Even q) {p r : ℤ}
@@ -301,10 +305,10 @@ theorem zmodCoeff_zmodPeriodicityClassInv :
     zmodCoeff hg hn (-2) (zmodPeriodicityClassInv hg) = 1 := by
   rw [← zmodMonomial_negTwo hg hn, zmodCoeff_zmodMonomial]
 
-/-- When `G` has order `n`, the class `b` is the monomial `t⁻¹ e` of degree `1`. -/
-theorem zmodCoeff_zmodCharacterClass (hG : Nat.card G = n) :
-    zmodCoeff hg hn 1 (zmodCharacterClass hg hn) = 1 := by
-  rw [← zmodMonomial_one hg hn hG, zmodCoeff_zmodMonomial]
+/-- The class `b` is the monomial `t⁻¹ e` of degree `1`. -/
+@[simp]
+theorem zmodCoeff_zmodCharacterClass : zmodCoeff hg hn 1 (zmodCharacterClass hg hn) = 1 := by
+  rw [← zmodMonomial_one hg hn, zmodCoeff_zmodMonomial]
 
 /-- **Cup product with a class of even degree multiplies coefficients**: for classes `x`, `y` of
 degrees `p`, `q`, one of them even, the coefficient of `x y` is the product of the coefficients of
@@ -328,6 +332,73 @@ theorem cupMul_zmodCoeff_symm {p q r : ℤ} (hpq : Even p ∨ Even q) (h : p + q
       (zmodCoeff hg hn r).symm (a * b) := by
   rw [LinearEquiv.eq_symm_apply, zmodCoeff_cupMul hg hn hpq, LinearEquiv.apply_symm_apply,
     LinearEquiv.apply_symm_apply]
+
+/-! ### The Bockstein -/
+
+/-- The Bockstein of a monomial is the multiple `c` of the next one in degree `r` if and only if it
+is so in degree `r + 2`, since it commutes with multiplication by `u`. -/
+private theorem bockstein_zmodMonomial_add_two_iff [NeZero n] {r r' : ℤ} (h : r + 2 = r') (c : ℤ) :
+    bockstein G n r' (zmodMonomial hg hn r') = c • zmodMonomial hg hn (r' + 1) ↔
+      bockstein G n r (zmodMonomial hg hn r) = c • zmodMonomial hg hn (r + 1) := by
+  rw [← cupMul_zmodMonomial_zmodPeriodicityClass hg hn h,
+    bockstein_cupMul_zmodPeriodicityClass hg h,
+    ← cupMul_zmodMonomial_zmodPeriodicityClass hg hn (by omega : r + 1 + 2 = r' + 1),
+    ← cupMul_zsmul_left]
+  exact (cupMul_zmodPeriodicityClass_bijective hg (by omega : r + 1 + 2 = r' + 1)).1.eq_iff
+
+/-- If the Bockstein of the monomial of degree `r₀` is the multiple `c` of the next one, then so it
+is in every degree of the same parity. -/
+private theorem bockstein_zmodMonomial_of_even_sub [NeZero n] {r₀ r : ℤ} (h : Even (r - r₀)) {c : ℤ}
+    (h₀ : bockstein G n r₀ (zmodMonomial hg hn r₀) = c • zmodMonomial hg hn (r₀ + 1)) :
+    bockstein G n r (zmodMonomial hg hn r) = c • zmodMonomial hg hn (r + 1) := by
+  obtain ⟨k, hk⟩ := h
+  induction k using Int.induction_on generalizing r with
+  | zero =>
+    obtain rfl : r = r₀ := by omega
+    exact h₀
+  | succ k ih =>
+    exact (bockstein_zmodMonomial_add_two_iff hg hn (by omega : r - 2 + 2 = r) c).2
+      (ih (by omega))
+  | pred k ih => exact (bockstein_zmodMonomial_add_two_iff hg hn rfl c).1 (ih (by omega))
+
+/-- **The Bockstein vanishes on the monomials of even degree**: `β(t ^ m) = 0`. -/
+theorem bockstein_zmodMonomial_of_even [NeZero n] {r : ℤ} (hr : Even r) :
+    bockstein G n r (zmodMonomial hg hn r) = 0 := by
+  refine (bockstein_zmodMonomial_of_even_sub hg hn (r₀ := 0) (c := 0) (by simpa using hr) ?_).trans
+    (zero_smul ℤ _)
+  rw [zmodMonomial_zero, zero_smul]
+  exact bockstein_trivialOne
+
+/-- The Bockstein of the monomials of odd degree is the multiple `c` of the next monomial, with the
+same `c` in all odd degrees. If `G` has order `n`, then `c = 1`, see
+`TauCeti.TateCohomology.bockstein_zmodMonomial_of_odd`. -/
+theorem exists_bockstein_zmodMonomial_eq_zsmul [NeZero n] : ∃ c : ℤ, ∀ r, Odd r →
+    bockstein G n r (zmodMonomial hg hn r) = c • zmodMonomial hg hn (r + 1) := by
+  obtain ⟨c, hc⟩ := exists_zsmul_zmodMonomial_eq hg hn (bockstein G n 1 (zmodMonomial hg hn 1))
+  exact ⟨c, fun r hr ↦ bockstein_zmodMonomial_of_even_sub hg hn (hr.sub_odd odd_one) hc.symm⟩
+
+/-- **The Bockstein sends a monomial of odd degree to the next one**, for a group of order `n`:
+`β(t ^ m e) = t ^ m`. -/
+theorem bockstein_zmodMonomial_of_odd [NeZero n] (hn : Nat.card G = n) {r : ℤ} (hr : Odd r) :
+    bockstein G n r (zmodMonomial hg hn.symm.dvd r) = zmodMonomial hg hn.symm.dvd (r + 1) := by
+  refine (bockstein_zmodMonomial_of_even_sub hg hn.symm.dvd (r₀ := -1) (c := 1)
+    (by simpa using hr.add_one) ?_).trans (one_smul ℤ _)
+  rw [zmodMonomial_negOne, bockstein_zmodNormKernelClass hn, one_smul]
+  -- The degree `-1 + 1` is `0` by definition.
+  exact (zmodMonomial_zero hg hn.symm.dvd).symm
+
+/-- **The Bockstein in coordinates**, for a group of order `n`: it preserves the coefficient of a
+class of odd degree, and it vanishes on classes of even degree. -/
+theorem zmodCoeff_bockstein [NeZero n] (hn : Nat.card G = n) {r : ℤ}
+    (x : tateCohomology (Rep.trivial ℤ G (ZMod n)) r) :
+    zmodCoeff hg hn.symm.dvd (r + 1) (bockstein G n r x) =
+      if Odd r then zmodCoeff hg hn.symm.dvd r x else 0 := by
+  obtain ⟨m, rfl⟩ := exists_zsmul_zmodMonomial_eq hg hn.symm.dvd x
+  rw [map_zsmul, zmodCoeff_zsmul_zmodMonomial]
+  split_ifs with hr
+  · rw [bockstein_zmodMonomial_of_odd hg hn hr, zmodCoeff_zsmul_zmodMonomial]
+  · rw [bockstein_zmodMonomial_of_even hg hn.symm.dvd (Int.not_odd_iff_even.1 hr)]
+    simp
 
 end Generator
 

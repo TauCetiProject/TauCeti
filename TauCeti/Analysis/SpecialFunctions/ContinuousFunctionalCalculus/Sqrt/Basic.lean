@@ -25,10 +25,16 @@ C⋆-structure, so they apply, for instance, to real matrices with the Loewner o
 complex C⋆-algebra. They are the estimates that keep a map built from square roots of congruences
 inside an order interval `[α, β]` of scalars.
 
+For self-adjoint `R`, any positive `T` satisfying `T² = R (c - R)` is the real continuous
+functional calculus of `x ↦ √(x (c - x))` at `R`. When `R` is the sum of two orthogonal
+projections, taking `c = 2` gives the modulus of their difference as a function of `R`.
+See Rieffel and van Daele, *A bounded operator approach to Tomita–Takesaki theory*, §3.
+
 The square root is positively homogeneous, `√(c • a) = √c • √a` for real `c ≥ 0`
 (`CFC.sqrt_smul`); here nonnegative elements are closed under nonnegative real scalars because
 `c • a` is computed by the functional calculus of `a` (`CFC.smul_nonneg`), with no `StarModule`
-hypothesis.
+hypothesis. The same homogeneity holds for the real functional calculus `cfc Real.sqrt`, in an
+algebra with no order (`cfc_sqrt_smul`).
 
 In a non-unital algebra with a continuous functional calculus, the square root is self-adjoint
 (`CFC.star_sqrt`) and is preserved, on nonnegative elements, by homomorphisms of star rings
@@ -47,8 +53,11 @@ bounds on `CFC.conjSqrt c⁻¹ʳ a` are equivalent to `a ≤ r • c` and `r •
   `CFC.sqrt a ≤ algebraMap ℝ A √r`.
 * `CFC.algebraMap_le_sqrt`: if `algebraMap ℝ A r ≤ a`, then
   `algebraMap ℝ A √r ≤ CFC.sqrt a`.
+* `IsSelfAdjoint.eq_cfc_sqrt_of_sq_eq_mul_algebraMap_sub`: if `R` is self-adjoint and
+  `T ≥ 0` satisfies `T² = R (c - R)`, then `T = cfc (fun x ↦ √(x * (c - x))) R`.
 * `CFC.smul_nonneg`: `0 ≤ c • a` for real `c ≥ 0` and `0 ≤ a`.
 * `CFC.sqrt_smul`: `√(c • a) = √c • √a` for real `c ≥ 0`.
+* `cfc_sqrt_smul`: `cfc Real.sqrt (c • a) = √c • cfc Real.sqrt a` for real `c ≥ 0`.
 * `CFC.star_sqrt`: the square root is self-adjoint.
 * `CFC.map_sqrt`: homomorphisms of star rings preserve square roots of nonnegative elements.
 * `CFC.unop_sqrt`, `CFC.op_sqrt`: the square root may be computed in `A` or in `Aᵐᵒᵖ`.
@@ -70,6 +79,20 @@ bounds on `CFC.conjSqrt c⁻¹ʳ a` are equivalent to `a ≤ r • c` and `r •
 public section
 
 open MulOpposite
+
+/-- If `R` is self-adjoint and `T ≥ 0` satisfies `T² = R (c - R)`, then `T` equals
+the real continuous functional calculus of `x ↦ √(x (c - x))` at `R`. -/
+theorem IsSelfAdjoint.eq_cfc_sqrt_of_sq_eq_mul_algebraMap_sub {A : Type*} [Ring A]
+    [PartialOrder A] [StarRing A] [StarOrderedRing A] [TopologicalSpace A] [Algebra ℝ A]
+    [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint] [IsSemitopologicalRing A] [T2Space A]
+    {R T : A} {c : ℝ} (hR : IsSelfAdjoint R) (hT : 0 ≤ T)
+    (hsq : T ^ 2 = R * (algebraMap ℝ A c - R)) :
+    T = cfc (fun x : ℝ ↦ √(x * (c - x))) R := by
+  have h : cfc (fun x : ℝ ↦ x * (c - x)) R = T ^ 2 := by
+    rw [cfc_mul .., cfc_sub .., cfc_const c R hR, cfc_id' ℝ R hR, hsq]
+  refine (CFC.sqrt_sq T hT).symm.trans ?_
+  rw [CFC.sqrt_eq_real_sqrt _ hT.isSelfAdjoint.sq_nonneg, cfcₙ_eq_cfc, ← h]
+  exact (cfc_comp Real.sqrt (fun x ↦ x * (c - x)) R hR).symm
 
 section Commute
 
@@ -95,6 +118,22 @@ theorem Commute.cfcSqrt_one_sub_mul_self {x b : A} (h : Commute x b) :
   (h.mul_left h).cfcSqrt_one_sub
 
 end Commute
+
+/-- The real continuous functional calculus of the square root is positively homogeneous:
+`cfc Real.sqrt (c • a) = √c • cfc Real.sqrt a` for every real `c ≥ 0`. No hypothesis on `a` is
+needed: for `c > 0`, the element `c • a` is self-adjoint exactly when `a` is, and otherwise both
+sides are `0`. Unlike `CFC.sqrt_smul`, this needs no order on `A`. -/
+theorem cfc_sqrt_smul {A : Type*} [Ring A] [StarRing A] [TopologicalSpace A] [T2Space A]
+    [Algebra ℝ A] [StarModule ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint] {c : ℝ}
+    (hc : 0 ≤ c) (a : A) : cfc Real.sqrt (c • a) = √c • cfc Real.sqrt a := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp
+  by_cases ha : IsSelfAdjoint a
+  · rw [← cfc_comp_const_mul c Real.sqrt a, ← cfc_const_mul √c Real.sqrt a]
+    exact cfc_congr fun x _ ↦ Real.sqrt_mul hc.le x
+  · have hca : ¬ IsSelfAdjoint (c • a) := fun h ↦ ha <| by
+      simpa [inv_smul_smul₀ hc.ne'] using (IsSelfAdjoint.all c⁻¹).smul h
+    rw [cfc_apply_of_not_predicate a ha, cfc_apply_of_not_predicate _ hca, smul_zero]
 
 namespace CFC
 

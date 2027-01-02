@@ -34,6 +34,7 @@ at `b` of level `s² c`.
 
 ## Main results
 
+* `TauCeti.SiegelParabolic.toProjective_smul_siegelPole`: the image of `P` fixes the pole.
 * `TauCeti.SiegelParabolic.range_toProjective`: the stabilizer of the pole is the image of `P`.
 * `TauCeti.SiegelParabolic.image_ballMap_horoball`: the action of the stabilizer on horoballs.
 
@@ -84,6 +85,14 @@ theorem mk_eq_toProjective_iff (g : indefiniteUnitaryGroup (Fin 1) q ℂ) (p : S
         p • siegelCayley (e w) :=
   mk_eq_projectiveOfSiegelAction_iff e _ _ g p
 
+/-- The Cayley transform intertwines the action of the parabolic group on the ball, through
+`TauCeti.SiegelParabolic.toProjective`, with its action on the Siegel domain. -/
+theorem siegelCayley_toProjective_smul (p : SiegelParabolic E)
+    (w : ball (0 : EuclideanSpace ℂ q) 1) :
+    siegelCayley (e (toProjective e p • w : ball (0 : EuclideanSpace ℂ q) 1)) =
+      p • siegelCayley (e w) :=
+  siegelCayley_projectiveOfSiegelAction_smul e _ _ p w
+
 /-- On the Heisenberg subgroup, the representation is `TauCeti.SiegelHeisenberg.toProjective`. -/
 @[simp]
 theorem toProjective_inl (n : SiegelHeisenberg E) :
@@ -106,18 +115,10 @@ theorem ballMap_zero_eq_zero_iff {g : indefiniteUnitaryGroup (Fin 1) q ℂ} {p :
   exact ((injOn_siegelCayley_comp e).eq_iff (mapsTo_ballMap_ball g.property h0) h0).symm
 
 /-- The image of the parabolic group fixes the pole. -/
-private theorem toProjective_mem (p : SiegelParabolic E) :
-    toProjective e p ∈
-      MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) (siegelPole e) := by
-  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (toProjective e p)
-  have hb := sphere_subset_closedBall (siegelPole e).property
-  have h := siegelCayleyOnePoint_ballMap_eq e (Homeomorph.smul p)
-    ((mk_eq_toProjective_iff e g p).1 hg) hb
-  rw [← hg, mk_mem_stabilizer_iff]
-  rw [apply_siegelPole, siegelCayleyOnePoint_toLp_zero_one, OnePoint.map_infty] at h
-  by_contra hne
-  rw [siegelCayleyOnePoint_of_ne fun h' ↦ hne (e.injective (by rw [h', apply_siegelPole]))] at h
-  exact OnePoint.coe_ne_infty _ h
+@[simp]
+theorem toProjective_smul_siegelPole (p : SiegelParabolic E) :
+    toProjective e p • siegelPole e = siegelPole e :=
+  projectiveOfSiegelAction_smul_siegelPole e _ _ p
 
 /-- An element of `U(1, q)` fixing the origin and the pole is a rotation. -/
 private theorem exists_mk_eq_toProjective_inr {g : indefiniteUnitaryGroup (Fin 1) q ℂ}
@@ -147,7 +148,7 @@ theorem range_toProjective : (toProjective e).range =
     MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) (siegelPole e) := by
   refine le_antisymm ?_ fun γ hγ ↦ ?_
   · rintro _ ⟨p, rfl⟩
-    exact toProjective_mem e p
+    exact toProjective_smul_siegelPole e p
   induction γ using QuotientGroup.induction_on with
   | H g =>
   -- Move the image of the origin back by a translation and a dilation.
@@ -163,11 +164,11 @@ theorem range_toProjective : (toProjective e).range =
         rw [(mk_eq_toProjective_iff e k _).1 hk 0 h0, map_zero, siegelCayley_zero, hns])
   have hkb : (k : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) ∈
       MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) (siegelPole e) :=
-    hk ▸ toProjective_mem e _
+    hk ▸ toProjective_smul_siegelPole e _
   obtain ⟨U, hU⟩ := exists_mk_eq_toProjective_inr e (g := k⁻¹ * g)
     (by rw [Subgroup.coe_mul, ballMap_mul_of_mem g.property (by simp), ← hk0, Subgroup.coe_inv,
       ballMap_inv_ballMap_of_mem k.property (by simp)])
-    (mk_mem_stabilizer_iff.1 (mul_mem (inv_mem hkb) hγ))
+    (mk_mem_stabilizer_sphere_iff.1 (mul_mem (inv_mem hkb) hγ))
   refine ⟨.inl n * .inr (1, s) * .inr (U, 1), ?_⟩
   rw [map_mul, ← hk, ← hU, ← QuotientGroup.mk_mul, mul_inv_cancel_left]
 
@@ -194,7 +195,7 @@ theorem image_ballMap_horoball {g : indefiniteUnitaryGroup (Fin 1) q ℂ} {p : S
     ballMap (g : GL (Fin 1 ⊕ q) ℂ) '' horoball ℂ (siegelPole e : EuclideanSpace ℂ q) c =
       horoball ℂ (siegelPole e : EuclideanSpace ℂ q) (p.scale ^ 2 * c) := by
   have hb : ‖(siegelPole e : EuclideanSpace ℂ q)‖ ≤ 1 := by simp
-  have hgb := mk_mem_stabilizer_iff.1 (hg ▸ toProjective_mem e p)
+  have hgb := mk_mem_stabilizer_sphere_iff.1 (hg ▸ toProjective_smul_siegelPole e p)
   have h0 : (0 : EuclideanSpace ℂ q) ∈ ball 0 1 := mem_ball_self one_pos
   -- The factor is the height of the image of the origin, which has height `1`.
   have h1 := horosphericalHeight_ballMap g.property hb (w := 0) (by simp)

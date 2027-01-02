@@ -13,6 +13,7 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RepresentationTheory.Basic
 import TauCeti.Algebra.Module.Projective.Quotient
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RingTheory.Ideal.Operations
@@ -25,15 +26,14 @@ Reduction of coefficients gives a surjective ring homomorphism
 `ℤ_p[G] / (p)` with `𝔽_p[G]`.  Transporting scalars across this equivalence gives the quotient
 `M / pM` of any `ℤ_p[G]`-module its canonical `𝔽_p[G]`-module structure.
 
-This is the coefficient-reduction bridge needed to compare projective integral lattices with
-modular representations in Swan's rational detection theorem.  The quotient map is packaged as a
-semilinear map, and its scalar action and kernel are recorded explicitly.  Projectivity of the
-reduction is the special case of `RingHom.projective_quotient_smul_top` for coefficient reduction.
+This is the coefficient-reduction bridge between integral lattices and modular representations.
+The quotient map is packaged as a semilinear map, and its scalar action and kernel are recorded
+explicitly.  Projectivity of the reduction is the special case of
+`RingHom.projective_quotient_smul_top` for coefficient reduction.
 
 Reduction is functorial for isomorphisms, and it commutes with restriction along a monoid
 homomorphism `f : G →* H`: the reduction of a `ℤ_p[H]`-module over `G` is its reduction over `H`,
-with `𝔽_p[G]` acting through `f`. Restriction to a cyclic subgroup is how Swan's theorem reaches
-its prime-to-`p` case.
+with `𝔽_p[G]` acting through `f`.
 
 ## Main results
 
@@ -193,13 +193,12 @@ noncomputable def padicReductionCongr (e : M ≃ₗ[A] N) :
     (M ⧸ I • (⊤ : Submodule A M)) ≃ₗ[kG] (N ⧸ I • (⊤ : Submodule A N)) :=
   have := padicReduction_compatibleSMul_zmod p G (padicReduction_smul p G M)
     (padicReduction_smul p G N)
-  (Submodule.Quotient.equiv _ _ e (by
-    rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])).restrictScalars kG
+  (e.quotientSMulTopCongr I).restrictScalars kG
 
 @[simp]
 theorem padicReductionCongr_mk (e : M ≃ₗ[A] N) (x : M) :
     padicReductionCongr p G e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) :=
-  (rfl)
+  e.quotientSMulTopCongr_mk I x
 
 /-- A bijective map out of the reduction `M / pM`, semilinear along coefficient reduction, is an
 `𝔽_p[G]`-linear equivalence. -/

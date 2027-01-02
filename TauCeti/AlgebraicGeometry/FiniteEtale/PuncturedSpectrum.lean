@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Depth.Basic
 public import Mathlib.AlgebraicGeometry.Restrict
 public import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.Algebra.Pi
-import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback.Basic
 import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
 import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Connected
 
@@ -107,7 +107,7 @@ theorem purityHolds_iff :
 has positive Krull dimension: the punctured spectrum is then dense. -/
 theorem restrictPunctured_faithful (h : 0 < ringKrullDim R) : (restrictPunctured R).Faithful := by
   have := Opens.isDominant_ι (U := puncturedSpectrum R)
-    ((coe_puncturedSpectrum R).symm ▸ dense_compl_singleton_closedPoint_iff.mpr h)
+    ((dense_puncturedSpectrum_iff R).mpr h)
   infer_instance
 
 /-- Restriction of finite étale schemes to the punctured spectrum is faithful exactly when the

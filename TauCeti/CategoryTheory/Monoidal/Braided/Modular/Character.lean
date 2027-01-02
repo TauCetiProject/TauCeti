@@ -39,8 +39,13 @@ the dimension `d_j = simpleDim k C j` is nonzero (`TauCeti.simpleDim_ne_zero`), 
 In particular, each column (and row) of the S-matrix is a common eigenvector of the fusion
 matrices `TauCeti.fusionMatrix k i`, with eigenvalue `S_il / d_l`. Neither modularity
 (invertibility of `S`), nor sphericality, nor characteristic zero is required for these
-identities. Over `ℂ`, under a spherical structure, the characters are `⋆`-characters and simple
-dimensions are real, giving `S_{i* j} = conj S_ij`.
+identities. In a spherical category the dimension character gives `dim C = ∑ i, d_i ^ 2` and
+`∑ i, N_{ji}^c * d_i = d_j * d_c`. The twist of a tensor product is the tensor product of the
+twists followed by the double braiding; taking traces, and decomposing `Sᵢ ⊗ Sⱼ` into simple
+objects, gives the *balancing equation* `θ_i * θ_j * S_ij = ∑ m, N_{ij}^m * θ_m * d_m`
+(Etingof–Gelaki–Nikshych–Ostrik, §8.13), which needs neither sphericality nor invertibility of
+`S`. Over `ℂ`, under a spherical structure, the characters are
+`⋆`-characters and simple dimensions are real, giving `S_{i* j} = conj S_ij`.
 
 ## Main declarations
 
@@ -53,8 +58,14 @@ dimensions are real, giving `S_{i* j} = conj S_ij`.
 * `TauCeti.sMatrix_mul_sMatrix_eq_simpleDim_mul_sum_fusionCoeff`,
   `TauCeti.sum_fusionCoeff_mul_sMatrix`, `TauCeti.sum_finrank_hom_mul_sMatrix`: the
   fusion-character identity in division-free, fusion-coefficient, and Hom-dimension forms;
-* `TauCeti.fusionMatrix_map_mulVec_sMatrix_col`, `TauCeti.fusionMatrix_map_mulVec_sMatrix_row`:
-  the columns and rows of the S-matrix are eigenvectors of the fusion matrices;
+* `TauCeti.fusionMatrix_map_mulVec_sMatrix_col`, `TauCeti.fusionMatrix_map_mulVec_sMatrix_row`,
+  `TauCeti.fusionMatrix_map_mul_sMatrix`: the columns and rows of the S-matrix are eigenvectors of
+  the fusion matrices;
+* `TauCeti.endAlgEquivOfSimple_globalDim_eq_sum_simpleDim_sq`,
+  `TauCeti.sum_fusionCoeff_mul_simpleDim`: in a spherical category, `dim C = ∑ i, d_i ^ 2` and
+  `∑ i, N_{ji}^c * d_i = d_j * d_c`;
+* `TauCeti.thetaMatrix_apply_mul_thetaMatrix_apply_mul_sMatrix`: the balancing equation
+  `θ_i * θ_j * S_ij = ∑ m, N_{ij}^m * θ_m * d_m`;
 * `TauCeti.conj_simpleDim`, `TauCeti.sMatrix_dual_left`, `TauCeti.sMatrix_dual_right`: reality of
   simple dimensions and complex conjugation of S-matrix entries under duality over `ℂ`.
 
@@ -275,6 +286,50 @@ end SplitK0
 private local instance {C : Type u} [Category.{v} C] : EssentiallySmall.{max u v} C :=
   essentiallySmall_of_small_of_locallySmall C
 
+section GlobalDim
+
+variable {k : Type w'} [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [RigidCategory C] [PivotalCategory C] [SphericalCategory C] [Linear k C] [MonoidalLinear k C]
+  [HasKernels C] [HasBinaryBiproducts C] [Simple (𝟙_ C)]
+  [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)] [Fintype (SimpleClasses C)]
+
+/-- In a spherical category, the global dimension, read in `k`, is the sum of the squares of the
+dimensions of the simple classes. -/
+theorem endAlgEquivOfSimple_globalDim_eq_sum_simpleDim_sq :
+    endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) = ∑ i, simpleDim k C i ^ 2 := by
+  rw [globalDim_eq_sum_leftDimChar_smul k, End.of_smul, End.of_id, map_smul, map_one, smul_eq_mul,
+    mul_one]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [SplitK0.leftDimChar_of, SplitK0.leftDimChar_of, leftDim_rightDual, ← leftDim_eq_rightDim,
+    ← simpleDim_def, sq]
+
+end GlobalDim
+
+section SphericalFusion
+
+variable {k : Type w'} [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [RigidCategory C] [PivotalCategory C] [SphericalCategory C] [Linear k C] [MonoidalLinear k C]
+  [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [Simple (𝟙_ C)]
+  [Fintype (SimpleClasses C)]
+
+/-- In a spherical fusion category, the dimensions are multiplicative over the fusion
+coefficients: `∑ i, N_{ji}^c * d_i = d_j * d_c`. -/
+theorem sum_fusionCoeff_mul_simpleDim (j c : SimpleClasses C) :
+    ∑ i, (fusionCoeff k j i c : k) * simpleDim k C i = simpleDim k C j * simpleDim k C c := by
+  -- By Frobenius reciprocity `N_{ji}^c = N_{j* c}^i`, so this is the dimension character
+  -- evaluated on `[S_{j*}] * [S_c]`, and `d_{j*} = d_j`.
+  have h := congrFun (SplitK0.fusionMatrix_map_mulVec_ringHom k (SplitK0.leftDimChar k C) j.dual) c
+  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, fusionMatrix_apply, Pi.smul_apply,
+    smul_eq_mul, SplitK0.simpleBasis_apply, SplitK0.leftDimChar_of, ← simpleDim_def,
+    simpleDim_dual] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [fusionCoeff_dual_left]
+
+end SphericalFusion
+
 section FusionIdentities
 
 variable {k : Type w'} [Field k] [IsAlgClosed k]
@@ -305,6 +360,16 @@ theorem fusionMatrix_map_mulVec_sMatrix_row (i l : SimpleClasses C) :
   rw [hcol]
   exact fusionMatrix_map_mulVec_sMatrix_col i l
 
+/-- The columns of the S-matrix are common eigenvectors of the fusion matrices, in matrix form:
+`N_i * S = S * diag (S_il / d_l)`. -/
+theorem fusionMatrix_map_mul_sMatrix [DecidableEq (SimpleClasses C)] (i : SimpleClasses C) :
+    (fusionMatrix k i).map (Nat.cast : ℕ → k) * sMatrix k C =
+      sMatrix k C * Matrix.diagonal fun l ↦ sMatrix k C i l / simpleDim k C l := by
+  ext j l
+  have h := congrFun (fusionMatrix_map_mulVec_sMatrix_col (k := k) i l) j
+  simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at h
+  rw [Matrix.mul_apply, h, Matrix.mul_diagonal, mul_comm]
+
 /-- **Fusion-character identity** (Etingof–Gelaki–Nikshych–Ostrik, (8.49) and
 Proposition 8.13.11(i)): in a braided pivotal fusion category over an algebraically closed field
 `k`, `∑ a, N_{ij}^a * S_al = S_il * S_jl / d_l`. -/
@@ -331,6 +396,76 @@ theorem sum_finrank_hom_mul_sMatrix (i j l : SimpleClasses C) :
   exact sum_fusionCoeff_mul_sMatrix i j l
 
 end FusionIdentities
+
+section TwistTrace
+
+variable {k : Type w'} [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [RigidCategory C] [HasKernels C] [Linear k C] [MonoidalLinear k C] [PivotalCategory C]
+  [BraidedCategory C] [∀ i : SimpleClasses C, FiniteDimensional k (i.repr ⟶ i.repr)]
+  [Simple (𝟙_ C)] [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)]
+
+/-- The twist of `Sᵢ ⊗ Sⱼ` has trace `θ_i * θ_j * S_ij`. -/
+private theorem endAlgEquivOfSimple_leftTrace_twist_tensor (i j : SimpleClasses C) :
+    endAlgEquivOfSimple k (𝟙_ C)
+        (End.of (leftTrace ((balancedOfBraidedPivotal C).twist.hom.app (i.repr ⊗ j.repr)))) =
+      thetaMatrix k C i i * thetaMatrix k C j j * sMatrix k C i j := by
+  let := balancedOfBraidedPivotal C
+  have h : (BalancedCategory.twist.hom.app i.repr ⊗ₘ BalancedCategory.twist.hom.app j.repr) ≫
+      (β_ i.repr j.repr).hom ≫ (β_ j.repr i.repr).hom =
+        (thetaMatrix k C i i * thetaMatrix k C j j) •
+          ((β_ i.repr j.repr).hom ≫ (β_ j.repr i.repr).hom) := by
+    simp only [Functor.id_obj, balancedOfBraidedPivotal_twist_hom_app_repr (k := k),
+      tensorHom_def, MonoidalLinear.smul_whiskerRight, MonoidalLinear.whiskerLeft_smul,
+      id_whiskerRight, whiskerLeft_id, Linear.smul_comp, Linear.comp_smul, Category.id_comp,
+      smul_smul, mul_comm]
+  rw [BalancedCategory.twist_tensor, h, leftTrace_smul, End.of_smul, map_smul, smul_eq_mul,
+    ← sMatrix_apply]
+
+end TwistTrace
+
+section Balancing
+
+variable {k : Type w'} [Field k] [IsAlgClosed k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [BraidedCategory C] [RigidCategory C] [PivotalCategory C] [Linear k C] [MonoidalLinear k C]
+  [IsFiniteSemisimpleCategory C] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [Simple (𝟙_ C)]
+  [Fintype (SimpleClasses C)]
+
+variable (k C) in
+/-- The trace of the twist, read in `k`, as a biproduct-additive invariant. -/
+private noncomputable def twistTraceInvariant : SplitK0.AdditiveInvariant C k where
+  obj X := endAlgEquivOfSimple k (𝟙_ C)
+    (End.of (leftTrace ((balancedOfBraidedPivotal C).twist.hom.app X)))
+  map_iso X Y e := by
+    let := balancedOfBraidedPivotal C
+    have h : e.inv ≫ BalancedCategory.twist.hom.app X ≫ e.hom =
+        BalancedCategory.twist.hom.app Y := by
+      rw [BalancedCategory.twist_hom_app_comp, e.inv_hom_id_assoc]
+    rw [← h, leftTrace_conj]
+  map_biprod X Y := by
+    let := balancedOfBraidedPivotal C
+    have h : (BalancedCategory.twist.hom.app (X ⊞ Y) : X ⊞ Y ⟶ X ⊞ Y) =
+        biprod.map (BalancedCategory.twist.hom.app X) (BalancedCategory.twist.hom.app Y) := by
+      apply biprod.hom_ext
+      · exact (BalancedCategory.twist_hom_app_comp _).trans (biprod.map_fst _ _).symm
+      · exact (BalancedCategory.twist_hom_app_comp _).trans (biprod.map_snd _ _).symm
+    rw [h, leftTrace_biprod_map, End.of_add, map_add]
+
+/-- **The balancing equation** (Etingof–Gelaki–Nikshych–Ostrik, §8.13): in a braided pivotal
+fusion category over an algebraically closed field, `θ_i * θ_j * S_ij = ∑ m, N_{ij}^m * θ_m * d_m`.
+-/
+theorem thetaMatrix_apply_mul_thetaMatrix_apply_mul_sMatrix (i j : SimpleClasses C) :
+    thetaMatrix k C i i * thetaMatrix k C j j * sMatrix k C i j =
+      ∑ m, (fusionCoeff k i j m : k) * (thetaMatrix k C m m * simpleDim k C m) := by
+  have h := congrArg (SplitK0.lift.{max u v} (twistTraceInvariant k C))
+    (SplitK0.simpleBasis_mul_simpleBasis_eq_sum_fusionCoeff k i j)
+  simp_rw [map_sum, map_zsmul, SplitK0.simpleBasis_apply, SplitK0.of_mul_of, SplitK0.lift_of,
+    twistTraceInvariant, endAlgEquivOfSimple_leftTrace_twist,
+    endAlgEquivOfSimple_leftTrace_twist_tensor, zsmul_eq_mul, Int.cast_natCast] at h
+  exact h
+
+end Balancing
 
 section ComplexSpherical
 

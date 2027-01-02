@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyFullyFaithful
 
 /-!
-# Precomposition with a locally essentially surjective strong transformation
+# Locally essentially surjective strong transformations into and out of a prestack
 
 Let `η : F ⟶ P` be a strong transformation of pseudofunctors `LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat` which is
 locally essentially surjective for a Grothendieck topology `J` (`StrongTrans.IsLocallyEssSurj`):
@@ -32,6 +32,10 @@ Applied to the unit of the stackification of a prestack, which has fully faithfu
 is locally essentially surjective, this gives the full faithfulness part of the universal property
 of the stackification (`TauCeti.Stack.stackificationUniversal`).
 
+The file also shows that thinness of fibres passes along `η` when `P` is a prestack and `η` is
+locally full: if parallel morphisms in the fibres of `F` are equal, the same holds in the fibres of
+`P` (`StrongTrans.isThin_obj_of_isLocallyEssSurj`).
+
 ## Main declarations
 
 * `CategoryTheory.Pseudofunctor.StrongTrans.IsLocallyEssSurj`: local essential surjectivity
@@ -45,6 +49,9 @@ of the stackification (`TauCeti.Stack.stackificationUniversal`).
   object of `G` lifts along `η` up to isomorphism; `η` is locally essentially surjective exactly
   when these sieves are covering (`isLocallyEssSurj_iff_localImageSieve_mem`).
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_comp`: closure under composition.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_whiskerLeft`: the restriction along a
+  cocontinuous functor of a locally essentially surjective strong transformation is locally
+  essentially surjective.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_of_isLocallyEssSurj_fac`: if `α ≫ β`
   is isomorphic to a locally essentially surjective strong transformation, then `β` is locally
   essentially surjective.
@@ -52,6 +59,9 @@ of the stackification (`TauCeti.Stack.stackificationUniversal`).
   `CategoryTheory.Pseudofunctor.StrongTrans.full_precomp`: precomposition with a locally
   essentially surjective strong transformation, respectively one which is also locally full,
   is faithful, respectively full, on strong transformations into a prestack.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isThin_obj_of_isLocallyEssSurj`: a prestack that
+  receives a locally full and locally essentially surjective strong transformation, from a
+  pseudofunctor with thin fibres, has thin fibres.
 
 ## References
 
@@ -62,7 +72,7 @@ public section
 
 noncomputable section
 
-universe v' u' v u
+universe v' u' v₁ v u₁ u
 
 open CategoryTheory Opposite Bicategory
 
@@ -205,6 +215,15 @@ instance isLocallyEssSurj_comp {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
     exact ⟨x, ⟨(β.app (.mk (op W))).toFunctor.mapIso a ≪≫
       β.restrictImageIso g ((H.map g.op.toLoc).toFunctor.mapIso b)⟩⟩
 
+/-- The restriction of a locally essentially surjective strong transformation along a cocontinuous
+functor is locally essentially surjective. -/
+theorem isLocallyEssSurj_whiskerLeft {D : Type u₁} [Category.{v₁} D] {J : GrothendieckTopology C}
+    (K : GrothendieckTopology D) (P : D ⥤ C) [P.IsCocontinuous K J] (η : F ⟶ G)
+    [η.IsLocallyEssSurj J] : (P.op.toPseudofunctor.whiskerLeft η).IsLocallyEssSurj K where
+  exists_covering_lift {U} y := by
+    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) (U := P.obj U) y
+    exact ⟨R.functorPullback P, P.cover_lift K J hR, fun V f hf ↦ h (P.map f) hf⟩
+
 /-- If a composite `α ≫ β` is isomorphic to a locally essentially surjective strong
 transformation `γ`, then `β` is locally essentially surjective: a local lift `x` along `γ` gives
 the local lift `α x` along `β`. -/
@@ -217,6 +236,11 @@ theorem isLocallyEssSurj_of_isLocallyEssSurj_fac {H : LocallyDiscrete Cᵒᵖ �
     obtain ⟨x, ⟨a⟩⟩ := h f hf
     exact ⟨(α.app (.mk (op V))).toFunctor.obj x,
       ⟨(Cat.Hom.toNatIso (isoApp e (.mk (op V)))).app x ≪≫ a⟩⟩
+
+/-- Local essential surjectivity is invariant under invertible modifications. -/
+theorem isLocallyEssSurj_of_iso {J : GrothendieckTopology C} {η η' : F ⟶ G} (e : η ≅ η')
+    [η.IsLocallyEssSurj J] : η'.IsLocallyEssSurj J :=
+  isLocallyEssSurj_of_isLocallyEssSurj_fac (α := 𝟙 F) (λ_ η' ≪≫ e.symm)
 
 variable {P : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
   {η : F ⟶ P} {Φ Φ' : P ⟶ G} (Γ : η ≫ Φ ⟶ η ≫ Φ')
@@ -492,5 +516,35 @@ theorem full_precomp (J : GrothendieckTopology C) [η.IsLocallyFull J]
   map_surjective Γ := ⟨glue Γ J, whiskerLeft_glue Γ J⟩
 
 end Prestack
+
+/-- Two morphisms between images under a locally full strong transformation `η : F ⟶ G` into a
+prestack are equal if `F` has thin fibres. -/
+private lemma subsingleton_hom_obj (η : StrongTrans F G) [η.IsLocallyFull J] [G.IsPrestack J]
+    (hF : ∀ V : C, Quiver.IsThin (F.obj (.mk (op V)))) {V : C} (x y : F.obj (.mk (op V))) :
+    Subsingleton ((η.app (.mk (op V))).toFunctor.obj x ⟶ (η.app (.mk (op V))).toFunctor.obj y) := by
+  refine ⟨fun φ ψ ↦ ?_⟩
+  obtain ⟨R, hR, hφ⟩ := IsLocallyFull.exists_covering_lift (η := η) (J := J) φ
+  obtain ⟨S, hS, hψ⟩ := IsLocallyFull.exists_covering_lift (η := η) (J := J) ψ
+  refine IsPrestack.hom_ext (J.intersection_covering hR hS) fun W f hf ↦ ?_
+  obtain ⟨a, ha⟩ := hφ f hf.1
+  obtain ⟨b, hb⟩ := hψ f hf.2
+  rw [← ha, ← hb, (hF W _ _).elim a b]
+
+variable (J) in
+/-- A prestack that receives a strong transformation which is locally full and locally essentially
+surjective, from a pseudofunctor with thin fibres, has thin fibres. -/
+theorem isThin_obj_of_isLocallyEssSurj (η : StrongTrans F G) [η.IsLocallyEssSurj J]
+    [η.IsLocallyFull J] [G.IsPrestack J]
+    (hF : ∀ V : C, Quiver.IsThin (F.obj (.mk (op V)))) (U : C) :
+    Quiver.IsThin (G.obj (.mk (op U))) := by
+  intro M N
+  refine ⟨fun φ ψ ↦ ?_⟩
+  obtain ⟨R, hR, hM⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) M
+  obtain ⟨S, hS, hN⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) N
+  refine IsPrestack.hom_ext (J.intersection_covering hR hS) fun V f hf ↦ ?_
+  obtain ⟨x, ⟨ex⟩⟩ := hM f hf.1
+  obtain ⟨y, ⟨ey⟩⟩ := hN f hf.2
+  have := subsingleton_hom_obj (J := J) η hF x y
+  exact (ex.homCongr ey).symm.subsingleton.elim _ _
 
 end CategoryTheory.Pseudofunctor.StrongTrans

@@ -38,6 +38,8 @@ scheme covering it, which is how polarised descent over an arbitrary base reduce
   modules along a morphism of descent data.
 * `TauCeti.DescentDatum.ModuleDatum.refine` and `TauCeti.DescentDatum.ModuleDatum.pullbackAlong`:
   its instances for the refinement and the base change of a descent datum.
+* `TauCeti.DescentDatum.ModuleDatum.comapHom`: its instance for a morphism of descent data
+  relative to the same cover.
 
 ## References
 
@@ -246,5 +248,51 @@ lemma pullbackAlong_iso_hom (q : T ⟶ S) (φ : D.ModuleDatum M) :
         (D.pullbackAlong_act_fst q).symm (pullbackAlongActionComparison_snd q X) :=
   (rfl)
 
+/-- The base change `φ.pullbackAlong q` of a module datum is its pullback `comap` along the
+morphism of action spaces from `D.pullbackAlong q` to `D`. -/
+lemma pullbackAlong_eq_comap (q : T ⟶ S) (φ : D.ModuleDatum M) :
+    φ.pullbackAlong q =
+      comap (D₁ := D.pullbackAlong q) (pullback.snd q p) q pullback.condition.symm
+        (pullback.fst X.hom (pullback.snd q p)) pullback.condition
+        (pullbackAlongActionComparison q X) (pullbackAlongActionComparison_fst q X)
+        (pullbackAlongActionComparison_snd q X) (D.pullbackAlong_act_fst q) φ :=
+  (rfl)
+
+section Hom
+
+variable {Z : Over S'} {F : DescentDatum p Z} (h : DescentDatum.Hom F D)
+
+/-- **Pulling back a descent datum on a sheaf of modules along a morphism of descent data.** A
+morphism `h : F ⟶ D` of descent data relative to the same `p : S' ⟶ S` intertwines the actions, so
+a descent datum `φ` on `M`, compatible with `D`, pulls back to a descent datum on `h^* M`,
+compatible with `F`. It is `comap` for the identity square of `p` and the map of action spaces
+`(s, z) ↦ (s, h z)` (`comapHom_eq_comap`). -/
+def comapHom (φ : D.ModuleDatum M) :
+    F.ModuleDatum ((Scheme.Modules.pullback h.hom.left).obj M) :=
+  comap (𝟙 S') (𝟙 S) (by simp) h.hom.left (by simp)
+    (pullback.map p (Z.hom ≫ p) p (X.hom ≫ p) (𝟙 S') h.hom.left (𝟙 S) (by simp) (by simp))
+    (by simp) (by simp) h.map_act.symm φ
+
+/-- The isomorphism of `comapHom h φ` is the restriction of that of `φ` along the map of action
+spaces `(s, z) ↦ (s, h z)`, read on the pullbacks along `h`. -/
+@[simp]
+lemma comapHom_iso_hom (φ : D.ModuleDatum M) :
+    (φ.comapHom h).iso.hom =
+      Pseudofunctor.pullHomMapObj (F := modulesPseudofunctor) (M := M) (N := M)
+        (f₁ := D.act) (f₂ := pr₂) h.hom.left φ.iso.hom
+        (pullback.map p (Z.hom ≫ p) p (X.hom ≫ p) (𝟙 S') h.hom.left (𝟙 S) (by simp) (by simp))
+        F.act (pullback.snd p (Z.hom ≫ p)) h.map_act (by simp) :=
+  (rfl)
+
+/-- The pullback `φ.comapHom h` of a module datum along a morphism of descent data is its pullback
+`comap` along the map of action spaces `(s, z) ↦ (s, h z)`. -/
+lemma comapHom_eq_comap (φ : D.ModuleDatum M) :
+    φ.comapHom h =
+      comap (𝟙 S') (𝟙 S) (by simp) h.hom.left (by simp)
+        (pullback.map p (Z.hom ≫ p) p (X.hom ≫ p) (𝟙 S') h.hom.left (𝟙 S) (by simp) (by simp))
+        (by simp) (by simp) h.map_act.symm φ :=
+  (rfl)
+
+end Hom
 
 end TauCeti.DescentDatum.ModuleDatum

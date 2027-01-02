@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.CatCommSq
 public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
--- `whiskerLeftAut` and `whiskerLeftAutEquiv` retype the automorphism maps of
--- `Functor.precomposeLaxMonoidal`, whose objects are `LaxMonoidalFunctor.of (F ⋙ G)` only by
--- unfolding its definition.
-import all TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
 # Whiskering monoidal natural automorphisms
@@ -26,19 +23,25 @@ lax monoidal functors.
   `Aut (LaxMonoidalFunctor.of G) →* Aut (LaxMonoidalFunctor.of (F ⋙ G))`
   (`CategoryTheory.LaxMonoidalFunctor.whiskerLeftAut`), the automorphism-group map of
   `CategoryTheory.Functor.precomposeLaxMonoidal F`.
-* Whiskering on the left with the functor of an equivalence `e` whose functor is strong monoidal
-  is an isomorphism of groups (`CategoryTheory.LaxMonoidalFunctor.whiskerLeftAutEquiv`), with
-  the inverse of `e` monoidal by `Equivalence.inverseMonoidal`. This is the automorphism-group
-  equivalence of the fully faithful functor of
-  `CategoryTheory.Equivalence.precomposeLaxMonoidalEquivalence`, stated for the bundled functor
-  `LaxMonoidalFunctor.of (e.functor ⋙ G)` so that its components are those of the composite.
+* Whiskering on the left with a lax monoidal functor `F` such that `F.precomposeLaxMonoidal` is
+  fully faithful is an isomorphism of groups
+  (`CategoryTheory.LaxMonoidalFunctor.whiskerLeftAutEquiv`), stated for the bundled functor
+  `LaxMonoidalFunctor.of (F ⋙ G)` so that its components are those of the composite. This applies
+  to strong monoidal equivalences (`CategoryTheory.Functor.isEquivalence_precomposeLaxMonoidal`),
+  and to full functors `F` whose tensorators are split monomorphisms such that every object of the
+  target is a retract of an object `F.obj X`
+  (`CategoryTheory.Functor.full_precomposeLaxMonoidal_of_retractClosure_eq_top`).
 * Whiskering on the right with a fully faithful lax monoidal functor whose tensorators are
   epimorphisms, for instance a fully faithful strong monoidal functor, is an isomorphism of groups
   (`CategoryTheory.LaxMonoidalFunctor.whiskerRightAutEquiv`).
 
 A monoidal natural isomorphism `e : F ≅ G` between lax monoidal functors is an isomorphism
 `LaxMonoidalFunctor.isoMk e` of the bundled functors, so conjugation by it identifies their
-monoidal automorphism groups (Mathlib's `CategoryTheory.Aut.autMulEquivOfIso`).
+monoidal automorphism groups (Mathlib's `CategoryTheory.Aut.autMulEquivOfIso`). Whiskerings of
+monoidal natural isomorphisms, and their transports `CategoryTheory.Iso.inverseCompIso` along the
+inverse of a monoidal equivalence, are monoidal, as instances. Hence squares of lax monoidal
+functors which commute up to monoidal isomorphisms can be pasted
+(`CategoryTheory.CatCommSq.isMonoidal_vComp_iso_hom`).
 
 These operations transport tensor automorphisms of fibre functors: base change of the value
 algebra of a fibre functor is right whiskering, and changing the source category along a monoidal
@@ -68,6 +71,32 @@ instance {G H : D ⥤ E} [G.LaxMonoidal] [H.LaxMonoidal] (F : C ⥤ D) [F.LaxMon
     [NatTrans.IsMonoidal u.hom] :
     NatTrans.IsMonoidal (Functor.isoWhiskerLeft F u).hom :=
   inferInstanceAs (NatTrans.IsMonoidal (Functor.whiskerLeft F u.hom))
+
+/-- The vertical composite of two squares of lax monoidal functors which commute up to monoidal
+isomorphisms commutes up to a monoidal isomorphism. -/
+theorem _root_.CategoryTheory.CatCommSq.isMonoidal_vComp_iso_hom {A₁ A₂ A₃ D₁ D₂ D₃ : Type*}
+    [Category* A₁] [Category* A₂] [Category* A₃] [Category* D₁] [Category* D₂] [Category* D₃]
+    [MonoidalCategory A₁] [MonoidalCategory A₂] [MonoidalCategory A₃]
+    [MonoidalCategory D₁] [MonoidalCategory D₂] [MonoidalCategory D₃]
+    {Q₁ : A₁ ⥤ D₁} {Q₂ : A₂ ⥤ D₂} {Q₃ : A₃ ⥤ D₃}
+    [Q₁.LaxMonoidal] [Q₂.LaxMonoidal] [Q₃.LaxMonoidal]
+    {F₁ : A₁ ⥤ A₂} {F₂ : A₂ ⥤ A₃} {L₁ : D₁ ⥤ D₂} {L₂ : D₂ ⥤ D₃}
+    [F₁.LaxMonoidal] [F₂.LaxMonoidal] [L₁.LaxMonoidal] [L₂.LaxMonoidal]
+    (h₁ : Q₁ ⋙ L₁ ≅ F₁ ⋙ Q₂) [NatTrans.IsMonoidal h₁.hom]
+    (h₂ : Q₂ ⋙ L₂ ≅ F₂ ⋙ Q₃) [NatTrans.IsMonoidal h₂.hom] :
+    NatTrans.IsMonoidal (CatCommSq.vComp' ⟨h₁⟩ ⟨h₂⟩).iso.hom :=
+  -- This is the definition of the vertical composite of squares.
+  inferInstanceAs (NatTrans.IsMonoidal ((Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight h₁ L₂ ≪≫ Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft F₁ h₂ ≪≫
+      (Functor.associator _ _ _).symm).hom)
+
+/-- Transporting a monoidal natural isomorphism `F ≅ e.functor ⋙ H` along the inverse of a monoidal
+equivalence `e` gives a monoidal natural isomorphism `e.inverse ⋙ F ≅ H`. -/
+instance {e : C ≌ D} [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal] {F : C ⥤ E}
+    {H : D ⥤ E} [F.LaxMonoidal] [H.LaxMonoidal] (u : F ≅ e.functor ⋙ H)
+    [NatTrans.IsMonoidal u.hom] : NatTrans.IsMonoidal (Iso.inverseCompIso u).hom := by
+  unfold Iso.inverseCompIso
+  infer_instance
 
 /-- Whiskering monoidal natural automorphisms of `F` on the right with a lax monoidal functor
 `G`. -/
@@ -159,27 +188,27 @@ theorem whiskerLeftAut_apply_asIso_hom_hom_app (F : C ⥤ D) [F.LaxMonoidal] (G 
     (whiskerLeftAut F G u).asIso.hom.hom.app X = u.asIso.hom.hom.app (F.obj X) :=
   (rfl)
 
-section Equivalence
+section FullyFaithful
 
-variable (e : C ≌ D) [e.functor.Monoidal]
+variable (F : C ⥤ D) [F.LaxMonoidal]
+  [(F.precomposeLaxMonoidal (E := E)).Full] [(F.precomposeLaxMonoidal (E := E)).Faithful]
 
-/-- Whiskering on the left with an equivalence `e` whose functor is strong monoidal identifies
-the monoidal natural automorphisms of `G` with those of `e.functor ⋙ G`. The inverse of `e`
-carries the monoidal structure `Equivalence.inverseMonoidal`. This is the automorphism-group
-equivalence of the fully faithful functor of `Equivalence.precomposeLaxMonoidalEquivalence`. -/
+/-- Whiskering on the left with a lax monoidal functor `F` identifies the monoidal natural
+automorphisms of `G` with those of `F ⋙ G`, provided that precomposition by `F` is fully faithful on
+lax monoidal functors. This holds in particular when `F` is a strong monoidal equivalence of
+categories (`Functor.isEquivalence_precomposeLaxMonoidal`). -/
 noncomputable def whiskerLeftAutEquiv (G : D ⥤ E) [G.LaxMonoidal] :
-    Aut (LaxMonoidalFunctor.of G) ≃* Aut (LaxMonoidalFunctor.of (e.functor ⋙ G)) :=
-  letI := e.inverseMonoidal
-  (e.precomposeLaxMonoidalEquivalence (E := E)).fullyFaithfulFunctor.autMulEquivOfFullyFaithful
-    (LaxMonoidalFunctor.of G)
+    Aut (LaxMonoidalFunctor.of G) ≃* Aut (LaxMonoidalFunctor.of (F ⋙ G)) :=
+  (Functor.FullyFaithful.ofFullyFaithful
+    (F.precomposeLaxMonoidal (E := E))).autMulEquivOfFullyFaithful (LaxMonoidalFunctor.of G)
 
-/-- `whiskerLeftAutEquiv e G` is left whiskering with `e.functor`. -/
+/-- `whiskerLeftAutEquiv F G` is left whiskering with `F`. -/
 @[simp]
 theorem whiskerLeftAutEquiv_apply (G : D ⥤ E) [G.LaxMonoidal]
     (u : Aut (LaxMonoidalFunctor.of G)) :
-    whiskerLeftAutEquiv e G u = whiskerLeftAut e.functor G u :=
+    whiskerLeftAutEquiv F G u = whiskerLeftAut F G u :=
   (rfl)
 
-end Equivalence
+end FullyFaithful
 
 end CategoryTheory.LaxMonoidalFunctor

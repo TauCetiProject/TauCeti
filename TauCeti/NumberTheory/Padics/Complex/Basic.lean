@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.Topology.Algebra.Valued.Integer
 
@@ -17,6 +19,7 @@ import Mathlib.RingTheory.Adjoin.Field
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Analysis.Normed.Field.Approximation
 import TauCeti.Analysis.Normed.Field.Basic
+import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.Topology.Algebra.Valued.NormedValued
 
@@ -45,6 +48,8 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicComplexInt.mem_iff_norm_le_one`: `𝓞_ℂ_[p]` is the closed unit ball of the norm.
 * `PadicComplexInt.integers_normedFieldValuation`: `𝓞_ℂ_[p]` is the ring of integers of `ℂ_[p]`
   for the norm-induced valuation `NormedField.valuation`.
+* `PadicComplexInt.isUnit_iff_norm_coe_eq_one`, `PadicComplexInt.dvd_iff_norm_coe_le`: units and
+  divisibility in `𝓞_ℂ_[p]` read off from the norm.
 * `PadicComplexInt.integerEquiv`: hence the identity ring isomorphism from `𝓞_ℂ_[p]` to the
   valuation ring `𝒪[ℂ_[p]]` of `NormedField.valuation`.
 * `PadicComplexInt.isAdicComplete_span_p`, `PadicComplexInt.instIsIntegrallyClosed`,
@@ -62,12 +67,18 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicComplex.mem_range_coe_of_isIntegral`, `PadicComplex.mem_range_coe_algHom`: every element
   of `ℂ_[p]` integral over `ℚ_[p]` (and in particular the image of any element algebraic over
   `ℚ_[p]` under a `ℚ_[p]`-algebra map into `ℂ_[p]`) lies in the image of `PadicAlgCl p`.
+* `PadicComplex.existsUnique_algHom_algebraMap_comp_eq`: a ring homomorphism into `ℂ_[p]` from an
+  algebraic `ℤ_[p]`-algebra, compatible with `ℤ_[p] → ℂ_[p]`, factors uniquely through
+  `PadicAlgCl p`.
 * `PadicComplex.dense_setOf_isAlgebraic`: the algebraic numbers are dense in `ℂ_[p]`.
 * `PadicComplex.separableSpace`: `ℂ_[p]` is a separable space.
 * `PadicComplex.denselyNormedField`: the completed field `ℂ_[p]` is densely normed.
 * `PadicAlgCl.integerValuationSubring`: the ring of integers of `PadicAlgCl p` as a valuation
   subring, characterised by `PadicAlgCl.mem_integerValuationSubring` (norm at most `1`) and
   `PadicAlgCl.mem_nonunits_integerValuationSubring` (nonunits: norm less than `1`).
+* `AbsoluteValue.valuationSubring_eq_comap_integerValuationSubring`: the valuation subring of an
+  absolute value `x ↦ ‖e x‖`, for an embedding `e` in `PadicAlgCl p`, is the preimage of the ring
+  of integers.
 
 ## References
 
@@ -104,6 +115,21 @@ theorem _root_.PadicComplexInt.integers_normedFieldValuation :
   { hom_inj := Subtype.val_injective
     map_le_one x := (hmem x).1 x.property
     exists_of_le_one {x} hx := ⟨⟨x, (hmem x).2 hx⟩, rfl⟩ }
+
+variable {p} in
+/-- An element of `𝓞_ℂ_[p]` is a unit exactly when its norm is `1`. -/
+theorem _root_.PadicComplexInt.isUnit_iff_norm_coe_eq_one {x : 𝓞_ℂ_[p]} :
+    IsUnit x ↔ ‖(x : ℂ_[p])‖ = 1 := by
+  rw [(PadicComplexInt.integers_normedFieldValuation p).isUnit_iff_valuation_eq_one,
+    ValuationSubring.algebraMap_apply, NormedField.valuation_apply, ← NNReal.coe_eq_one,
+    coe_nnNorm]
+
+variable {p} in
+/-- In `𝓞_ℂ_[p]`, `x` divides `y` exactly when `‖y‖ ≤ ‖x‖`. -/
+theorem _root_.PadicComplexInt.dvd_iff_norm_coe_le {x y : 𝓞_ℂ_[p]} :
+    x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ := by
+  rw [(PadicComplexInt.integers_normedFieldValuation p).dvd_iff_le, ← NNReal.coe_le_coe]
+  simp only [ValuationSubring.algebraMap_apply, NormedField.valuation_apply, coe_nnNorm]
 
 section NormValuation
 
@@ -221,6 +247,31 @@ theorem mem_range_coe_algHom {R : Type*} [Ring R] [Algebra ℚ_[p] R]
   mem_range_coe_of_isIntegral (hr.isIntegral.map γ)
 
 variable {p} in
+/-- A ring homomorphism `γ : R →+* ℂ_[p]` from an algebraic `ℤ_[p]`-algebra `R` that extends the
+canonical map `ℤ_[p] → ℂ_[p]` factors uniquely through a `ℤ_[p]`-algebra homomorphism
+`δ : R →ₐ[ℤ_[p]] PadicAlgCl p`. -/
+theorem existsUnique_algHom_algebraMap_comp_eq {R : Type*} [Ring R] [Algebra ℤ_[p] R]
+    [Algebra.IsAlgebraic ℤ_[p] R] (γ : R →+* ℂ_[p])
+    (hγ : ∀ c : ℤ_[p],
+      γ (algebraMap ℤ_[p] R c) = algebraMap ℚ_[p] ℂ_[p] (algebraMap ℤ_[p] ℚ_[p] c)) :
+    ∃! δ : R →ₐ[ℤ_[p]] PadicAlgCl p,
+      (algebraMap (PadicAlgCl p) ℂ_[p]).comp (δ : R →+* PadicAlgCl p) = γ := by
+  have : UniformContinuousConstSMul ℤ_[p] (PadicAlgCl p) := ⟨fun c ↦ by
+    simpa only [algebraMap_smul] using
+      uniformContinuous_const_smul (M := ℚ_[p]) (X := PadicAlgCl p) (algebraMap ℤ_[p] ℚ_[p] c)⟩
+  have : IsScalarTower ℤ_[p] (PadicAlgCl p) ℂ_[p] :=
+    UniformSpace.Completion.instIsScalarTower ℤ_[p] (PadicAlgCl p) (PadicAlgCl p)
+  have : FaithfulSMul ℤ_[p] (PadicAlgCl p) := .trans ℤ_[p] ℚ_[p] (PadicAlgCl p)
+  let γ' : R →ₐ[ℤ_[p]] ℂ_[p] := { γ with
+    commutes' c := (hγ c).trans <| by
+      rw [IsScalarTower.algebraMap_apply ℤ_[p] (PadicAlgCl p) ℂ_[p],
+        IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p),
+        ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]] }
+  refine (existsUnique_congr fun δ ↦ ?_).mp
+    (TauCeti.IsAlgClosed.existsUnique_algHom_comp_eq ℤ_[p] R (PadicAlgCl p) ℂ_[p] γ')
+  exact AlgHom.ext_iff.trans RingHom.ext_iff.symm
+
+variable {p} in
 /-- Any `k`-th root (`k ≠ 0`) in `ℂ_[p]` of an element of `PadicAlgCl p` already lies in
 `PadicAlgCl p`. -/
 theorem exists_coe_eq_of_pow_eq_coe {k : ℕ} (hk : k ≠ 0) {a : PadicAlgCl p} {y : ℂ_[p]}
@@ -268,6 +319,14 @@ example :
   with_reducible_and_instances rfl
 
 end PadicComplex
+
+/-- The elements of `ℂ_[p]` algebraic over any embedded field are dense. -/
+theorem TauCeti.PadicComplex.denseRange_algebraicClosure {p : ℕ} [Fact p.Prime]
+    (K : Type*) [Field K] [Algebra K ℂ_[p]] :
+    DenseRange (algebraicClosure K ℂ_[p]).val := by
+  let := (algebraMap K ℂ_[p]).charZero
+  refine (PadicComplex.dense_setOf_isAlgebraic p).mono fun x hx ↦ ?_
+  exact ⟨⟨x, mem_algebraicClosure_iff.mpr ((Set.mem_ofPred.mp hx).tower_top K)⟩, rfl⟩
 
 namespace PadicAlgCl
 
@@ -320,3 +379,13 @@ theorem integerValuationSubring_eq_normedField_valuationSubring :
   exact ⟨fun h ↦ by exact_mod_cast h, fun h ↦ by exact_mod_cast h⟩
 
 end PadicAlgCl
+
+/-- The valuation subring of a nonarchimedean absolute value `x ↦ ‖e x‖`, for an embedding `e` in
+`ℚ_pᵃˡᵍ`, is the preimage under `e` of the ring of integers of `ℚ_pᵃˡᵍ`. -/
+theorem AbsoluteValue.valuationSubring_eq_comap_integerValuationSubring {L : Type*} [Field L]
+    {p : ℕ} [Fact p.Prime] {w : AbsoluteValue L ℝ} (hw : IsNonarchimedean w)
+    {e : L →+* PadicAlgCl p} (he : ∀ x, w x = ‖e x‖) :
+    w.valuationSubring hw = (PadicAlgCl.integerValuationSubring p).comap e := by
+  ext x
+  rw [ValuationSubring.mem_comap, PadicAlgCl.mem_integerValuationSubring,
+    AbsoluteValue.mem_valuationSubring_iff, he]

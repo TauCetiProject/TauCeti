@@ -14,7 +14,8 @@ public import Mathlib.Data.Finset.Lattice.Fold
 This file collects elementary set-theoretic countability results (with no topology or cardinal
 machinery):
 
-* closure of countable-range functions under pointwise binary operations and finite folds/suprema;
+* functions with values in the image of a countable set, and closure of countable-range functions
+  under pointwise binary operations and finite folds/suprema;
 * extending a partially injective map to a left inverse into `α ⊕ ℕ` that stays injective on an
   extra countable set;
 * the uncountable pigeonhole principle for sets and countable witness selection for relations on a
@@ -28,6 +29,8 @@ machinery):
 
 ## Main results
 
+* `Set.Countable.range_of_forall_mem_image`: a function with values in the image of a countable set
+  has countable range.
 * `Set.Countable.range_comp₂`: combining two countable-range functions with any binary operation
   yields a countable-range function.
 * `Finset.countable_range_fold`: the pointwise fold over a finset of countable-range functions has
@@ -66,7 +69,12 @@ machinery):
 
 public section
 
-/-! ### Countable ranges of pointwise operations -/
+/-! ### Countable ranges of functions and of pointwise operations -/
+
+/-- A function `f` whose values all lie in the image of a countable set has countable range. -/
+theorem Set.Countable.range_of_forall_mem_image {α : Sort*} {β γ : Type*} {s : Set β}
+    (hs : s.Countable) {g : β → γ} {f : α → γ} (h : ∀ x, f x ∈ g '' s) : (Set.range f).Countable :=
+  (hs.image g).mono (Set.range_subset_iff.2 h)
 
 /-- If `f` and `g` have countable ranges, then so does `fun x ↦ op (f x) (g x)` for any binary
 operation `op`. -/
@@ -97,8 +105,9 @@ theorem Finset.countable_range_sup {κ α : Type*} {Ω : Sort*} [SemilatticeSup 
 
 /-! ### Extending injective maps over a countable set -/
 
-/-- A map `g : α → β` injective on `T` has a left inverse `p : β → α ⊕ ℕ` on `T`, through
-`Sum.inl`, that is injective on `g '' T ∪ S` for any countable set `S`. -/
+/-- Given a countable set `S`, a map `g : α → β` injective on `T` has a left inverse
+`p : β → α ⊕ ℕ` on `T`, through `Sum.inl`, that is injective on `g '' T ∪ S`. The map `p` may
+depend on `S`. -/
 theorem Set.InjOn.exists_injOn_eq_inl {α β : Type*} {g : α → β} {T : Set α}
     (hg : T.InjOn g) {S : Set β} (hS : S.Countable) :
     ∃ p : β → α ⊕ ℕ, (g '' T ∪ S).InjOn p ∧ ∀ x ∈ T, p (g x) = Sum.inl x := by

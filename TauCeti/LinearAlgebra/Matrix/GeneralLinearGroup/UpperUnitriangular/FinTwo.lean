@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
 
 /-!
 # The upper-unitriangular subgroup of `GL₂`
@@ -23,10 +25,15 @@ the Whittaker characters of `GL₂` are built.
 ## Main definitions
 
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord`: the coordinate `!![1, b; 0, 1] ↦ b`.
+* `TauCeti.UpperUnitriangularGroup.finTwoMulEquiv`: the isomorphism `b ↦ !![1, b; 0, 1]` from the
+  additive group of `R` to `U₂(R)`.
 
 ## Main results
 
+* `Matrix.upperUnitriangular_sub_one_sq_eq_zero_fin_two`: `(!![1, b; 0, 1] - 1) ^ 2 = 0`.
 * `TauCeti.upperRightHom_eq_transvectionUnit`: `!![1, b; 0, 1]` is the transvection `1 + b E₀₁`.
+* `TauCeti.upperRightHom_inv_mul_diagonal_mul`: the conjugate of `γ = diag(t₀, t₁)` by
+  `!![1, x; 0, 1]` is `γ * !![1, (1 - t₁ / t₀) x; 0, 1]`.
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord_injective`: the coordinate is injective.
 * `TauCeti.UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup`: `!![1, b; 0, 1]`
   lies in `U₂(R)`.
@@ -36,13 +43,43 @@ the Whittaker characters of `GL₂` are built.
   `!![1, b; 0, 1]` for its coordinate `b`.
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord_surjective`: the coordinate is surjective.
 * `TauCeti.UpperUnitriangularGroup.instIsMulCommutativeFinTwo`: `U₂(R)` is commutative.
+* `TauCeti.UpperUnitriangularGroup.isSemisimple_upperRightHom_iff`: over a field, `!![1, b; 0, 1]`
+  is semisimple exactly when `b = 0`.
 -/
 
 public section
 
 open Matrix
 
+namespace Matrix
+
+/-- An upper unitriangular `2 × 2` matrix minus the identity has square zero. -/
+theorem upperUnitriangular_sub_one_sq_eq_zero_fin_two {R : Type*} [Ring R] (b : R) :
+    (!![1, b; 0, 1] - 1) ^ 2 = 0 := by
+  rw [one_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [pow_two]
+
+end Matrix
+
 namespace TauCeti
+
+/-- Conjugating the diagonal matrix `γ = diag(t₀, t₁)` by `!![1, x; 0, 1]` multiplies it on the
+right by `!![1, (1 - t₁ / t₀) x; 0, 1]`. -/
+theorem upperRightHom_inv_mul_diagonal_mul {R : Type*} [CommRing R] (t : Fin 2 → Rˣ) (x : R) :
+    (GeneralLinearGroup.upperRightHom x)⁻¹ * GeneralLinearGroup.diagonal t *
+        GeneralLinearGroup.upperRightHom x =
+      GeneralLinearGroup.diagonal t *
+        GeneralLinearGroup.upperRightHom ((1 - ((t 1 / t 0 : Rˣ) : R)) * x) := by
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul]
+  ext i j
+  fin_cases i <;> fin_cases j
+  · simp [Matrix.mul_apply]
+  · suffices (t 0 : R) * x = t 0 * ((1 - t 1 * ((t 0)⁻¹ : Rˣ)) * x) + x * t 1 by
+      simpa [Matrix.mul_apply, div_eq_mul_inv] using this
+    linear_combination (x * (t 1 : R)) * (t 0).mul_inv
+  · simp [Matrix.mul_apply]
+  · simp [Matrix.mul_apply]
 
 variable {R : Type*} [Ring R]
 
@@ -99,6 +136,41 @@ theorem upperRightHom_toAdd_finTwoCoord (u : upperUnitriangularGroup (Fin 2) R) 
 `GL₂`. -/
 theorem finTwoCoord_surjective : Function.Surjective (finTwoCoord (R := R)) := fun b ↦
   ⟨⟨_, upperRightHom_mem_upperUnitriangularGroup b.toAdd⟩, finTwoCoord_upperRightHom _⟩
+
+/-- Over a field, the unipotent matrix `!![1, b; 0, 1]` is semisimple exactly when `b = 0`. -/
+theorem isSemisimple_upperRightHom_iff {K : Type*} [Field K] {b : K} :
+    Module.End.IsSemisimple
+      (GeneralLinearGroup.upperRightHom b : Matrix (Fin 2) (Fin 2) K).mulVecLin ↔ b = 0 := by
+  rw [← GeneralLinearGroup.isSemisimple_toLin_iff]
+  refine ⟨fun h ↦ GeneralLinearGroup.injective_upperRightHom ?_, fun h ↦ ?_⟩
+  · refine GeneralLinearGroup.toLin.injective ?_
+    rw [h.eq_one_of_isUnipotent
+      (isUnipotent_toLin ⟨_, upperRightHom_mem_upperUnitriangularGroup b⟩),
+      AddChar.map_zero_eq_one, map_one]
+  · rw [h, AddChar.map_zero_eq_one, map_one]
+    exact LinearMap.GeneralLinearGroup.isSemisimple_one
+
+/-- The isomorphism `b ↦ !![1, b; 0, 1]` from the additive group of `R` to the upper-unitriangular
+subgroup of `GL₂`, inverse to `TauCeti.UpperUnitriangularGroup.finTwoCoord`. -/
+noncomputable def finTwoMulEquiv : Multiplicative R ≃* upperUnitriangularGroup (Fin 2) R :=
+  (MulEquiv.ofBijective finTwoCoord ⟨finTwoCoord_injective, finTwoCoord_surjective⟩).symm
+
+@[simp]
+theorem finTwoMulEquiv_symm_apply (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoMulEquiv.symm u = finTwoCoord u :=
+  (rfl)
+
+@[simp]
+theorem coe_finTwoMulEquiv_apply (b : Multiplicative R) :
+    (finTwoMulEquiv b : GL (Fin 2) R) = GeneralLinearGroup.upperRightHom b.toAdd := by
+  rw [← upperRightHom_toAdd_finTwoCoord, ← finTwoMulEquiv_symm_apply, MulEquiv.symm_apply_apply]
+
+/-- An element of `U₂(R)` is recovered from its upper right entry. -/
+@[simp]
+theorem finTwoMulEquiv_ofAdd_apply_zero_one (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoMulEquiv (Multiplicative.ofAdd
+      (((u : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) 0 1)) = u := by
+  rw [← finTwoCoord_apply, ← finTwoMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
 
 end UpperUnitriangularGroup
 

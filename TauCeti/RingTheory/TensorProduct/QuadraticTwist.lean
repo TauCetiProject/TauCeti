@@ -36,14 +36,24 @@ cocycle `g ↦ w ^ e`, where `δ g = (-1) ^ e`.
 * `AlgEquiv.quadraticTwistInvolution`: the involution of the twist induced by `w`.
 * `AlgEquiv.quadraticTwistMap`: an algebra map intertwining two involutions induces a map of
   twists.
+* `AlgEquiv.quadraticTwistCongr`: an isomorphism intertwining two involutions induces an
+  isomorphism of twists.
 * `AlgEquiv.quadraticTwistBaseChangeEquiv`: the twist becomes isomorphic to `A` over `M`, as an
   `M`-algebra.
+* `AlgEquiv.equivQuadraticTwist`: an algebra that becomes isomorphic to `A ⊗[F] M` over `M`,
+  compatibly with the twisted action, is isomorphic to the twist.
+* `AlgEquiv.quadraticTwistInvariantsEquiv`: the invariants of `w` in `A` are the invariants of the
+  induced involution in the twist.
 
 ## Main results
 
 * `AlgEquiv.quadraticTwistBaseChangeEquiv_tensorProductCongr`: the coefficient action on the scalar
   extension of the twist is the twisted action on `A ⊗[F] M`.
 * `AlgEquiv.quadraticTwist_one`: the twist along the trivial character is `A`.
+* `AlgEquiv.existsUnique_equiv_quadraticTwist`: the twist is unique up to a unique isomorphism
+  compatible with the identification with `A` over `M`.
+* `AlgEquiv.quadraticTwistInvolution_eq_self_iff`: the involution of the twist has the same
+  invariants as `w`.
 * `AlgEquiv.isField_quadraticTwist`: the twist is a field if `A ⊗[F] M` is.
 * `AlgEquiv.toSubalgebra_fixedField_quadraticTwistAction`: the twist is then the fixed field of the
   twisted action.
@@ -236,6 +246,36 @@ theorem quadraticTwistMap_comp_quadraticTwistMap {C : Type*} [Semiring C] [Algeb
   simp only [AlgHom.comp_apply, coe_quadraticTwistMap_apply]
   rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
 
+/-- An isomorphism of algebras intertwining two involutions induces an isomorphism of their
+twists along the same character. -/
+noncomputable def quadraticTwistCongr (f : A ≃ₐ[F] B) (hf : ∀ x, f (w x) = v (f x)) :
+    w.quadraticTwist hw δ ≃ₐ[F] v.quadraticTwist hv δ :=
+  have hf₁ (x : A) : (f : A →ₐ[F] B) (w x) = v ((f : A →ₐ[F] B) x) := hf x
+  have hf₂ (x : B) : (f.symm : B →ₐ[F] A) (v x) = w ((f.symm : B →ₐ[F] A) x) := by
+    simp [symm_apply_eq, hf]
+  .ofAlgHom (w.quadraticTwistMap hw δ v hv f hf₁) (v.quadraticTwistMap hv δ w hw f.symm hf₂)
+    (by simp [quadraticTwistMap_comp_quadraticTwistMap])
+    (by simp [quadraticTwistMap_comp_quadraticTwistMap])
+
+/-- The isomorphism of twists is the restriction of the scalar extension of the original
+isomorphism. -/
+@[simp]
+theorem coe_quadraticTwistCongr_apply (f : A ≃ₐ[F] B) (hf : ∀ x, f (w x) = v (f x))
+    (x : w.quadraticTwist hw δ) :
+    (w.quadraticTwistCongr hw δ v hv f hf x : B ⊗[F] M) =
+      Algebra.TensorProduct.map (f : A →ₐ[F] B) (AlgHom.id F M) x :=
+  (rfl)
+
+/-- The inverse of the isomorphism of twists induced by `f` is induced by `f.symm`. -/
+@[simp]
+theorem quadraticTwistCongr_symm (f : A ≃ₐ[F] B) (hf : ∀ x, f (w x) = v (f x)) :
+    (w.quadraticTwistCongr hw δ v hv f hf).symm =
+      v.quadraticTwistCongr hv δ w hw f.symm fun x ↦ by simp [symm_apply_eq, hf] :=
+  AlgEquiv.ext fun x ↦ (symm_apply_eq _).2 <| Subtype.ext <| by
+    rw [coe_quadraticTwistCongr_apply, coe_quadraticTwistCongr_apply, ← AlgHom.comp_apply,
+      ← Algebra.TensorProduct.map_comp]
+    simp
+
 /-- A map of twists commutes with the induced involutions. -/
 theorem quadraticTwistInvolution_comp_quadraticTwistMap (f : A →ₐ[F] B)
     (hf : ∀ x, f (w x) = v (f x)) :
@@ -248,6 +288,16 @@ theorem quadraticTwistInvolution_comp_quadraticTwistMap (f : A →ₐ[F] B)
     Algebra.TensorProduct.ext' fun x c ↦ by simp [hf]
   ext x
   simpa using DFunLike.congr_fun h (x : A ⊗[F] M)
+
+/-- The isomorphism of twists commutes with the induced involutions. -/
+theorem quadraticTwistCongr_quadraticTwistInvolution (f : A ≃ₐ[F] B)
+    (hf : ∀ x, f (w x) = v (f x)) (x : w.quadraticTwist hw δ) :
+    w.quadraticTwistCongr hw δ v hv f hf (w.quadraticTwistInvolution hw δ x) =
+      v.quadraticTwistInvolution hv δ (w.quadraticTwistCongr hw δ v hv f hf x) :=
+  Subtype.ext <| by
+    have hf' (x : A) : (f : A →ₐ[F] B) (w x) = v ((f : A →ₐ[F] B) x) := hf x
+    simpa using congrArg Subtype.val (DFunLike.congr_fun
+      (w.quadraticTwistInvolution_comp_quadraticTwistMap hw δ v hv f hf') x).symm
 
 /-- An element of the twist of `B` comes from the twist of `A` as soon as it comes from the scalar
 extension of `A`. -/
@@ -386,6 +436,125 @@ theorem quadraticTwist_one :
   refine sum_mem fun i _ ↦ ?_
   obtain ⟨c, hc⟩ := hrange i
   exact ⟨c • Module.Basis.ofVectorSpace F A i, by simp [← hc, Algebra.algebraMap_eq_smul_one]⟩
+
+section Unique
+
+variable {B : Type*} [Ring B] [Algebra F B]
+
+/-- **Recognition of the quadratic twist.** If `B ⊗[F] M` is isomorphic to `A ⊗[F] M` by a map
+carrying the coefficient action to the twisted action, then `B` is isomorphic to the quadratic
+twist of `A`, by `b ↦ ψ (b ⊗ 1)`. -/
+noncomputable def equivQuadraticTwist (ψ : B ⊗[F] M ≃ₐ[F] A ⊗[F] M)
+    (hψ : ∀ (g : M ≃ₐ[F] M) (z : B ⊗[F] M),
+      ψ (Algebra.TensorProduct.congr (1 : B ≃ₐ[F] B) g z) = w.quadraticTwistAction hw δ g (ψ z)) :
+    B ≃ₐ[F] w.quadraticTwist hw δ :=
+  .ofBijective
+    ((ψ.toAlgHom.comp (includeLeft : B →ₐ[F] B ⊗[F] M)).codRestrict (w.quadraticTwist hw δ)
+      fun b ↦ (w.mem_quadraticTwist_iff hw δ).2 fun g ↦ by simp [← hψ, congr_apply]) <| by
+    refine ⟨fun b c h ↦ ?_, fun z ↦ ?_⟩
+    · exact includeLeft_injective (S := F) (algebraMap F M).injective
+        (ψ.injective (congrArg Subtype.val h))
+    · -- The preimage of `z` in `B ⊗[F] M` is fixed by the coefficient action, so it lies in `B`.
+      have hz : ψ.symm z ∈ (1 : B ≃ₐ[F] B).quadraticTwist (one_mul 1) (1 : (M ≃ₐ[F] M) →* ℤˣ) :=
+        (mem_quadraticTwist_iff _ _ _).2 fun g ↦ ψ.injective <| by
+          rw [quadraticTwistAction_apply, ite_self, hψ, ψ.apply_symm_apply,
+            quadraticTwistAction_coe]
+      rw [quadraticTwist_one] at hz
+      obtain ⟨b, hb⟩ := hz
+      exact ⟨b, Subtype.ext (ψ.symm_apply_eq.1 hb.symm).symm⟩
+
+/-- The isomorphism with the quadratic twist sends `b` to `ψ (b ⊗ 1)`. -/
+@[simp]
+theorem coe_equivQuadraticTwist_apply (ψ : B ⊗[F] M ≃ₐ[F] A ⊗[F] M)
+    (hψ : ∀ (g : M ≃ₐ[F] M) (z : B ⊗[F] M),
+      ψ (Algebra.TensorProduct.congr (1 : B ≃ₐ[F] B) g z) = w.quadraticTwistAction hw δ g (ψ z))
+    (b : B) : (w.equivQuadraticTwist hw δ ψ hψ b : A ⊗[F] M) = ψ (b ⊗ₜ[F] 1) :=
+  (rfl)
+
+/-- **Uniqueness of the quadratic twist.** Let `ψ` be an isomorphism of `M`-algebras from
+`B ⊗[F] M` to `A ⊗[F] M` carrying the coefficient action to the twisted action. Then there is
+exactly one isomorphism of `B` with the quadratic twist that induces `ψ` over `M`. -/
+theorem existsUnique_equiv_quadraticTwist [FiniteDimensional F M] (ψ : B ⊗[F] M ≃ₐ[M] A ⊗[F] M)
+    (hψ : ∀ (g : M ≃ₐ[F] M) (z : B ⊗[F] M),
+      ψ (Algebra.TensorProduct.congr (1 : B ≃ₐ[F] B) g z) = w.quadraticTwistAction hw δ g (ψ z)) :
+    ∃! e : B ≃ₐ[F] w.quadraticTwist hw δ, ∀ z,
+      w.quadraticTwistBaseChangeEquiv hw δ
+        (Algebra.TensorProduct.congr e (1 : M ≃ₐ[F] M) z) = ψ z := by
+  have hcoe (b : B) :
+      (w.equivQuadraticTwist hw δ (ψ.restrictScalars F) hψ b : A ⊗[F] M) = ψ (b ⊗ₜ[F] 1) :=
+    w.coe_equivQuadraticTwist_apply hw δ (ψ.restrictScalars F) hψ b
+  refine ⟨w.equivQuadraticTwist hw δ (ψ.restrictScalars F) hψ, fun z ↦ ?_, fun e he ↦ ?_⟩
+  · induction z with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul b c =>
+      have hc : ψ ((1 : B) ⊗ₜ[F] c) = (1 : A) ⊗ₜ[F] c := ψ.commutes c
+      calc w.quadraticTwistBaseChangeEquiv hw δ (Algebra.TensorProduct.congr
+            (w.equivQuadraticTwist hw δ (ψ.restrictScalars F) hψ) (1 : M ≃ₐ[F] M) (b ⊗ₜ[F] c))
+        _ = ψ (b ⊗ₜ[F] 1) * (1 : A) ⊗ₜ[F] c := by
+          simp only [congr_apply, Algebra.TensorProduct.map_tmul, AlgEquiv.coe_toAlgHom,
+            AlgEquiv.one_apply, quadraticTwistBaseChangeEquiv_tmul, hcoe]
+        _ = ψ (b ⊗ₜ[F] 1) * ψ (1 ⊗ₜ[F] c) := by rw [hc]
+        _ = ψ (b ⊗ₜ[F] c) := by rw [← map_mul, tmul_mul_tmul, mul_one, one_mul]
+  · refine AlgEquiv.ext fun b ↦ Subtype.ext ?_
+    rw [hcoe, ← he]
+    simp [congr_apply, ← one_def]
+
+end Unique
+
+section Invariants
+
+/-- **The invariants of the involution of the twist** are the invariants of `w` in `A`, embedded
+by `a ↦ a ⊗ 1`: twisting by `w` does not change the quotient by `w`. -/
+theorem quadraticTwistInvolution_eq_self_iff (x : w.quadraticTwist hw δ) :
+    w.quadraticTwistInvolution hw δ x = x ↔ ∃ a : A, w a = a ∧ a ⊗ₜ[F] (1 : M) = x := by
+  rw [Subtype.ext_iff, coe_quadraticTwistInvolution_apply]
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · -- An element fixed by `w` and by the twisted action is fixed by the coefficient action.
+    have hx1 : (x : A ⊗[F] M) ∈ w.quadraticTwist hw 1 :=
+      (w.mem_quadraticTwist_iff hw 1).2 fun g ↦ by
+        have hg := w.quadraticTwistAction_coe hw δ g x
+        rcases Int.units_eq_one_or (δ g) with h | h
+        · simpa [quadraticTwistAction_apply, h] using hg
+        · have hcomp : Algebra.TensorProduct.congr w g (x : A ⊗[F] M) =
+              Algebra.TensorProduct.congr (1 : A ≃ₐ[F] A) g
+                (Algebra.TensorProduct.congr w (1 : M ≃ₐ[F] M) x) := by
+            -- `w.trans 1` is `w` and `(1 : M ≃ₐ[F] M).trans g` is `g` by definition.
+            rw [← AlgEquiv.trans_apply, ← Algebra.TensorProduct.congr_trans]
+            rfl
+          simpa [quadraticTwistAction_apply, h, hcomp, hx] using hg
+    rw [quadraticTwist_one] at hx1
+    obtain ⟨a, ha⟩ := hx1
+    refine ⟨a, includeLeft_injective (S := F) (B := M) (algebraMap F M).injective ?_, ha⟩
+    simpa [← ha, congr_apply] using hx
+  · rintro ⟨a, ha, h⟩
+    simp [← h, congr_apply, ha]
+
+/-- **Twisting by `w` does not change the quotient by `w`.** The algebra of invariants of `w` in
+`A` is isomorphic to the algebra of invariants of the induced involution in the quadratic twist, by
+`a ↦ a ⊗ 1`. -/
+noncomputable def quadraticTwistInvariantsEquiv :
+    AlgHom.equalizer (w : A →ₐ[F] A) (AlgHom.id F A) ≃ₐ[F]
+      AlgHom.equalizer (w.quadraticTwistInvolution hw δ : _ →ₐ[F] w.quadraticTwist hw δ)
+        (AlgHom.id F _) :=
+  .ofBijective
+    ((((includeLeft : A →ₐ[F] A ⊗[F] M).comp (Subalgebra.val _)).codRestrict
+      (w.quadraticTwist hw δ) fun a ↦ w.tmul_one_mem_quadraticTwist hw δ a.property).codRestrict _
+        fun a ↦ (w.quadraticTwistInvolution_eq_self_iff hw δ _).2 ⟨a, a.property, rfl⟩) <| by
+    refine ⟨fun a b h ↦ Subtype.ext ?_, fun x ↦ ?_⟩
+    · exact includeLeft_injective (S := F) (B := M) (algebraMap F M).injective
+        congr((($h : w.quadraticTwist hw δ) : A ⊗[F] M))
+    · obtain ⟨a, ha, hx⟩ := (w.quadraticTwistInvolution_eq_self_iff hw δ x).1 x.property
+      exact ⟨⟨a, ha⟩, Subtype.ext (Subtype.ext hx)⟩
+
+/-- The identification of invariants is `a ↦ a ⊗ 1`. -/
+@[simp]
+theorem coe_quadraticTwistInvariantsEquiv_apply
+    (a : AlgHom.equalizer (w : A →ₐ[F] A) (AlgHom.id F A)) :
+    ((w.quadraticTwistInvariantsEquiv hw δ a : w.quadraticTwist hw δ) : A ⊗[F] M) =
+      (a : A) ⊗ₜ[F] (1 : M) :=
+  (rfl)
+
+end Invariants
 
 end Descent
 

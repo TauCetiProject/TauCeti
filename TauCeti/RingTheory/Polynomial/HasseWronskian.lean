@@ -66,6 +66,7 @@ polynomials the degree estimate is Mathlib's `Polynomial.natDegree_wronskian_lt_
   dependent families have vanishing Hasse Wronskian.
 * `Polynomial.linearIndependent_iff_hasseWronskian_ne_zero`: over a field of characteristic
   zero, a family is linearly independent if and only if its Hasse Wronskian is nonzero.
+  For two polynomials this is `Polynomial.linearIndependent_pair_iff_wronskian_ne_zero`.
 * `Polynomial.hasseWronskian_sum_smul`: changing the family by a matrix `A` multiplies `W(g)` by
   `det A`; `Polynomial.hasseWronskian_basis_eq_C_det_mul` compares two bases of a space `V`.
 * `Polynomial.natDegree_hasseWronskian_add_sum_le`: if `W(g) ≠ 0`, then
@@ -227,16 +228,10 @@ theorem hasseWronskian_ne_zero_of_injective_natDegree [IsDomain R] [CharZero R]
     hasseWronskian g ≠ 0 := by
   -- Shift the `k`-th row of the classical Wronskian matrix by `X ^ k`: its `l`-th column then has
   -- degree at most `deg gₗ`, with coefficient `(deg gₗ).descFactorial k * lc gₗ` in that degree.
-  have hcoeff (k : ℕ) (p : R[X]) (n : ℕ) :
-      (X ^ k * derivative^[k] p).coeff n = (n.descFactorial k : R) * p.coeff n := by
-    rw [coeff_X_pow_mul']
-    split_ifs with h
-    · rw [coeff_iterate_derivative, Nat.sub_add_cancel h, nsmul_eq_mul]
-    · rw [Nat.descFactorial_eq_zero_iff_lt.mpr (by omega), Nat.cast_zero, zero_mul]
   let A : Matrix (Fin m) (Fin m) R[X] := of fun k l ↦ X ^ (k : ℕ) * derivative^[k] (g l)
   have hdeg (k l : Fin m) : (A k l).natDegree ≤ (g l).natDegree :=
     natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ by
-      simp [A, hcoeff, coeff_eq_zero_of_natDegree_lt hn]
+      simp [A, coeff_X_pow_mul_iterate_derivative, coeff_eq_zero_of_natDegree_lt hn]
   -- The matrix of top coefficients is a Vandermonde matrix in the degrees, up to scaling the
   -- columns by the leading coefficients.
   have hV : (of fun k l : Fin m ↦ (descPochhammer R k).eval ((g l).natDegree : R)).det ≠ 0 :=
@@ -247,7 +242,8 @@ theorem hasseWronskian_ne_zero_of_injective_natDegree [IsDomain R] [CharZero R]
     rw [← det_mul_row]
     congr 1
     ext1 k l
-    simp [A, hcoeff, descPochhammer_eval_eq_descFactorial, mul_comm]
+    simp [A, coeff_X_pow_mul_iterate_derivative,
+      descPochhammer_eval_eq_descFactorial, mul_comm]
   have hA : A.det = (∏ k : Fin m, X ^ (k : ℕ)) *
       ((∏ k : Fin m, ((k : ℕ).factorial : R[X])) * hasseWronskian g) := by
     rw [prod_factorial_mul_hasseWronskian, Derivation.wronskian_def, ← det_mul_column]
@@ -300,6 +296,14 @@ theorem linearIndependent_iff_hasseWronskian_ne_zero {K : Type*} [Field K] [Char
     {g : Fin m → K[X]} : LinearIndependent K g ↔ hasseWronskian g ≠ 0 :=
   ⟨hasseWronskian_ne_zero_of_linearIndependent,
     fun h ↦ by_contra fun h' ↦ h (hasseWronskian_eq_zero_of_not_linearIndependent h')⟩
+
+/-- **The Wronskian criterion for two polynomials.** Over a field of characteristic zero, two
+polynomials `a` and `b` are linearly independent if and only if their Wronskian `a b' - a' b` is
+nonzero. -/
+theorem linearIndependent_pair_iff_wronskian_ne_zero {K : Type*} [Field K] [CharZero K]
+    {a b : K[X]} : LinearIndependent K ![a, b] ↔ wronskian a b ≠ 0 := by
+  rw [linearIndependent_iff_hasseWronskian_ne_zero, hasseWronskian_fin_two]
+  rfl
 
 /-! ### Degree and multiplicity estimates -/
 

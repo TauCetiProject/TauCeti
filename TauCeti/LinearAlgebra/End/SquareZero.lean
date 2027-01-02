@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.Algebra.Module.Torsion.Field
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
+import TauCeti.RingTheory.Nilpotent.GeomSum
 
 /-!
-# Finite-order endomorphisms with square-zero displacement
+# Square-zero endomorphisms and square-zero displacements
+
+An endomorphism `ψ` of a module with `ψ ∘ ψ = 0` defines the automorphism `1 + ψ`, with inverse
+`1 - ψ` (`LinearMap.idAddEquiv`).
 
 A linear endomorphism which is the identity on a submodule and on the quotient can still
 be a nontrivial shear. If its order is invertible in the coefficient division ring, however, it
@@ -29,6 +33,28 @@ On a two-dimensional space, a square-zero endomorphism `f` has a basis `v, u` wi
 
 public section
 
+namespace LinearMap
+
+variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] (ψ : M →ₗ[R] M)
+  (hψ : ψ ∘ₗ ψ = 0)
+
+/-- For an endomorphism `ψ` with `ψ ∘ ψ = 0`, the automorphism `1 + ψ`, with inverse `1 - ψ`. -/
+def idAddEquiv : M ≃ₗ[R] M :=
+  .ofLinearMap (.id + ψ) (.id - ψ) (by simp [add_comp, comp_sub, hψ])
+    (by simp [sub_comp, comp_add, hψ])
+
+/-- The automorphism `ψ.idAddEquiv hψ` sends `x` to `x + ψ x`. -/
+@[simp]
+theorem idAddEquiv_apply (x : M) : ψ.idAddEquiv hψ x = x + ψ x :=
+  (rfl)
+
+/-- The inverse of `ψ.idAddEquiv hψ` sends `x` to `x - ψ x`. -/
+@[simp]
+theorem idAddEquiv_symm_apply (x : M) : (ψ.idAddEquiv hψ).symm x = x - ψ x :=
+  (rfl)
+
+end LinearMap
+
 namespace Module.End
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
@@ -38,20 +64,12 @@ the identity, provided the order is nonzero in the coefficient division ring.
 No finite-dimensionality hypothesis is needed. -/
 theorem eq_one_of_pow_eq_one_of_sub_one_sq_eq_zero (f : Module.End K V) {n : ℕ}
     (hn : (n : K) ≠ 0) (hpow : f ^ n = 1) (hsq : (f - 1) ^ 2 = 0) : f = 1 := by
-  have hfix (v : V) : f (f v - v) = f v - v := by
-    have h := LinearMap.congr_fun hsq v
-    simpa [pow_two, mul_apply_eq_comp, sub_eq_zero] using h
-  have hiter (m : ℕ) (v : V) : (f ^ m) v = v + (m : K) • (f v - v) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [pow_succ', mul_apply_eq_comp, ih, map_add, map_smul, hfix, Nat.cast_succ,
-        add_smul, one_smul]
-      abel
-  ext v
-  have h : (n : K) • (f v - v) = 0 := by
-    simpa [hpow] using (hiter n v).symm
-  exact sub_eq_zero.mp ((smul_eq_zero.mp h).resolve_left hn)
+  have hunit : IsUnit (n : Module.End K V) := (Module.End.isUnit_iff _).mpr <| by
+    have h : ⇑(n : Module.End K V) = ((n : K) • ·) := by
+      ext v
+      rw [natCast_apply_eq_smul, Nat.cast_smul_eq_nsmul]
+    exact h ▸ MulAction.bijective₀ hn
+  exact IsNilpotent.eq_one_of_pow_eq_one ⟨2, hsq⟩ hunit hpow
 
 /-- A finite-order endomorphism acting trivially on both a submodule and the quotient is
 the identity, when its order is nonzero in the coefficient division ring. The quotient condition

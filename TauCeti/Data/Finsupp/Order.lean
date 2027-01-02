@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Finsupp.Lex
 public import Mathlib.Data.Finsupp.Order
 public import Mathlib.Data.Finsupp.SMul
 
@@ -17,9 +18,13 @@ A nonnegative finitely supported function into an ordered additive monoid has to
 exactly when it vanishes (`Finsupp.sum_eq_zero_iff_of_nonneg`). If the monoid is moreover
 cancellative, its total sum equals its value at a single index exactly when all off-index values
 vanish (`Finsupp.sum_eq_apply_iff_of_nonneg`). Reindexing along a bijection of indices preserves
-and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`). A sum of single-coordinate
+and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`), and pushing a nonnegative
+function forward along any map does not decrease its value at the image of a point
+(`Finsupp.apply_le_mapDomain_apply`). A sum of single-coordinate
 functions at distinct indices is bounded by a nonnegative finitely supported function exactly when
-each summand fits at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`).
+each summand fits at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`). When `0` is the
+least value, a function below a single-coordinate function is itself supported at that coordinate
+(`Finsupp.eq_single_of_le_single`).
 
 On a linearly ordered index type, a finitely supported function splits into its coordinates below a
 chosen index, its value at that index, and its coordinates above it. A natural-valued finitely
@@ -28,11 +33,17 @@ and every index in the support of `g` is at least `i`. This decomposition suppor
 ordered monomials by removing one occurrence of their least variable.
 
 It also contains the residual step of the staircase argument: two nonnegative finitely supported
-functions of equal mass lose their smaller matched weight, leaving smaller supports; the
+functions of equal mass lose their smaller matched weight, after which neither support has grown and
+the sum of the two support sizes has dropped (`Finsupp.exists_residual_marginals`); the
 support characterization `Finsupp.single_one_add_single_one_le_iff` of division by a squarefree
 quadratic monomial `single u 1 + single v 1` (`u ≠ v`); and subadditive/scaling `Finsupp.sum`
 estimates (`Finsupp.sum_add_index_le`, `Finsupp.sum_finset_sum_index_le`,
 `Finsupp.sum_smul_index_le`).
+
+Scaling by a positive scalar is strictly monotone for the lexicographic order
+(`Finsupp.Lex.posSMulStrictMono`). So for finitely supported functions on a linearly ordered index
+type, the open segment between two functions lies in the open lexicographic interval between them
+(via `openSegment_subset_Ioo`).
 -/
 
 public section
@@ -44,6 +55,16 @@ namespace Finsupp
 theorem single_one_le_iff {σ : Type*} {f : σ →₀ ℕ} {u : σ} :
     single u 1 ≤ f ↔ u ∈ f.support := by
   rw [single_le_iff, Nat.one_le_iff_ne_zero, mem_support_iff]
+
+/-- With values in a partial order whose least element is `0`, a finitely supported function below
+`single i a` is itself concentrated at `i`. -/
+theorem eq_single_of_le_single {ι M : Type*} [Zero M] [PartialOrder M] [IsBotZeroClass M]
+    {f : ι →₀ M} {i : ι} {a : M} (h : f ≤ single i a) : f = single i (f i) := by
+  ext j
+  obtain rfl | hj := eq_or_ne j i
+  · rw [single_eq_same]
+  · rw [single_eq_of_ne hj]
+    exact le_antisymm ((h j).trans_eq (single_eq_of_ne hj)) zero_le
 
 /-- For distinct indices `u ≠ v`, a natural-valued finitely supported function `f` bounds
 `single u 1 + single v 1` if and only if both `u` and `v` lie in `f.support`. -/
@@ -81,8 +102,8 @@ theorem mapRange_le_mapRange_iff {ι α β : Type*} [Zero α] [Zero β] [LinearO
     g₁.mapRange f hf₀ ≤ g₂.mapRange f hf₀ ↔ g₁ ≤ g₂ := by
   simp [Finsupp.le_def, hf.le_iff_le]
 
-/-- Mapping values along a strictly monotone zero-preserving map reflects and preserves the
-pointwise `<` order on finitely supported functions. -/
+/-- Mapping values along a strictly monotone zero-preserving map reflects and preserves the strict
+order `<` on finitely supported functions: pointwise `≤`, with strict inequality at some index. -/
 theorem mapRange_lt_mapRange_iff {ι α β : Type*} [Zero α] [Zero β] [LinearOrder α] [Preorder β]
     {f : α → β} (hf : StrictMono f) (hf₀ : f 0 = 0) {g₁ g₂ : ι →₀ α} :
     g₁.mapRange f hf₀ < g₂.mapRange f hf₀ ↔ g₁ < g₂ := by
@@ -95,6 +116,18 @@ theorem equivMapDomain_nonneg_iff {ι κ M : Type*} [Zero M] [LE M] (e : ι ≃ 
     0 ≤ equivMapDomain e f ↔ 0 ≤ f := by
   simp only [le_def, FunLike.coe_zero, Pi.zero_apply, equivMapDomain_apply]
   exact (e.forall_congr_left (p := fun i ↦ 0 ≤ f i)).symm
+
+/-- Pushing a nonnegative finitely supported function forward along `f` does not decrease its
+value at any point: the value of `mapDomain f x` at `f a` is the sum of the values of `x` on the
+fibre of `f` through `a`, one of which is `x a`. -/
+theorem apply_le_mapDomain_apply {α β M : Type*} [AddCommMonoid M] [Preorder M]
+    [IsOrderedAddMonoid M] {x : α →₀ M} (hx : 0 ≤ x) (f : α → β) (a : α) :
+    x a ≤ mapDomain f x (f a) := by
+  classical
+  by_cases ha : x a = 0
+  · exact ha ▸ mapDomain_nonneg hx (f a)
+  rw [mapDomain_apply_eq_sum]
+  exact Finset.single_le_sum (fun i _ ↦ hx i) (Finset.mem_filter.2 ⟨mem_support_iff.2 ha, rfl⟩)
 
 /-- A nonnegative finitely supported function has total mass zero if and only if it vanishes. -/
 theorem sum_eq_zero_iff_of_nonneg {ι M : Type*} [AddCommMonoid M] [PartialOrder M]
@@ -183,8 +216,10 @@ open Finset
 variable {α β R : Type*} [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R]
   [ExistsAddOfLE R]
 
-/-- Removing the smaller of the weights at `a` and `b` from both marginals leaves nonnegative
-residuals with smaller supports, and equal masses. -/
+/-- Let `f` and `g` be nonnegative of equal mass, with `a` in the support of `f` and `b` in the
+support of `g`. Some weight `c ≥ 0` (in the proof, the smaller of `f a` and `g b`) can be removed
+from `f` at `a` and from `g` at `b`, leaving nonnegative residuals of equal mass. Their supports are
+contained in those of `f` and `g`, and the sum of the two support sizes strictly decreases. -/
 theorem exists_residual_marginals (f : α →₀ R) (g : β →₀ R) (hf : 0 ≤ f) (hg : 0 ≤ g)
     (hmass : f.sum (fun _ r => r) = g.sum (fun _ r => r)) {a : α} {b : β}
     (ha : a ∈ f.support) (hb : b ∈ g.support) :
@@ -242,5 +277,21 @@ theorem exists_residual_marginals (f : α →₀ R) (g : β →₀ R) (hf : 0 �
   simpa [sum_add_index] using hmass
 
 end Residual
+
+section Lex
+
+variable {R N : Type*} [Zero R] [Preorder R] [Zero N] [PartialOrder N]
+  [SMulZeroClass R N]
+
+/-- **Positive scaling is strictly monotone for the lexicographic order**, as it is coordinatewise:
+the first coordinate where two functions differ is unchanged by a positive scalar. -/
+instance Lex.posSMulStrictMono [PosSMulStrictMono R N] : PosSMulStrictMono R (Lex (ι →₀ N)) where
+  smul_lt_smul_of_pos_left a ha x y h := by
+    obtain ⟨i, hj, hi⟩ := Finsupp.Lex.lt_iff.1 h
+    refine Finsupp.Lex.lt_iff.2 ⟨i, fun j hji ↦ ?_, ?_⟩
+    · simp only [ofLex_smul, smul_apply, hj j hji]
+    · simpa only [ofLex_smul, smul_apply] using smul_lt_smul_of_pos_left hi ha
+
+end Lex
 
 end Finsupp

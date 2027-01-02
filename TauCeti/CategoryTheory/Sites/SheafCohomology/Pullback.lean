@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.ExactSequences
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.MayerVietoris
+public import TauCeti.Algebra.Homology.Ext.Map.Precomp
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Sites.Pullback
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
@@ -20,16 +20,19 @@ sheaves on sites `(C, J)` and `(D, K)`, together with a map `c : ℤ_K ⟶ pb �
 sheaf `ℤ` on `(D, K)` to the image of the constant sheaf `ℤ` on `(C, J)`. Since Mathlib's sheaf
 cohomology `Sheaf.H G n` is `Ext^n(ℤ_J, G)`, the pair `(pb, c)` induces
 `Sheaf.H.pullback pb c G n : Hⁿ(C, G) →+ Hⁿ(D, pb G)`, the image of a class under `pb`
-precomposed with `c`. Without `c` an exact functor does not specify a map on cohomology.
+precomposed with `c`. This is the map `CategoryTheory.Functor.mapExtPrecomp` on `Ext` groups.
+Without `c` an exact functor does not specify a map on cohomology.
 
-The main case is a morphism of sites: a continuous functor `u : C ⥤ D` that is final (for
+The main case is a morphism of sites given by a continuous functor `u : C ⥤ D` that is final (for
 instance representably flat) and whose sheaf pullback `u^* = u.sheafPullback` is exact. Then `c`
 is the inverse of the canonical isomorphism `u^* ℤ_J ≅ ℤ_K`
 (`CategoryTheory.Functor.sheafPullbackConstantSheafIso`), and `Sheaf.H.pullback` is the
-pullback `Hⁿ(C, G) → Hⁿ(D, u^* G)` along the morphism of sites. (The Stacks Project, Tag 08J6,
-constructs this pullback through the derived pushforward instead; that description is not
-formalised here.) In degree zero it is restriction of global sections:
-`Sheaf.H.equiv₀_pullback_sheafPullback`.
+pullback `Hⁿ(C, G) → Hⁿ(D, u^* G)` along the morphism of sites. It can also be described by the
+derived pushforward, as the map induced by `G ⟶ u_* u^* G ⟶ Ru_* u^* G` followed by the
+identification `Hⁿ(C, Ru_* u^* G) = Hⁿ(D, u^* G)` of the Stacks Project, Remark 21.14.4 (08J6);
+see `CategoryTheory.Sheaf.H.pullback_eq_unit_comp` in
+`TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.Derived`. In degree zero it is restriction
+of global sections: `Sheaf.H.equiv₀_pullback_sheafPullback`.
 
 ## Main declarations
 
@@ -41,9 +44,17 @@ formalised here.) In degree zero it is restriction of global sections:
   naturality in the coefficient sheaf, the identity, composition, and compatibility with the
   connecting homomorphisms of a short exact sequence and its image under `pb`, also followed by
   a morphism of short exact sequences.
+* `CategoryTheory.Sheaf.H.map_pullback_map`: naturality of the pullback followed by coefficient
+  maps, for a commuting square `pb α ≫ φ₂ = φ₁ ≫ β`.
 * `CategoryTheory.Sheaf.H.map_app_pullback`: a natural transformation `τ : pb ⟶ pb'` applied
   after the pullback along `pb` gives the pullback along `pb'`.
-* `CategoryTheory.Sheaf.H.equiv₀_pullback_sheafPullback`: for a morphism of sites, the pullback
+* `CategoryTheory.Sheaf.H.map_sheafPullbackId'_hom_app_pullback`: pullback along a continuous final
+  endofunctor isomorphic to the identity is the identity, up to the identification `u₀^* G ≅ G`.
+* `CategoryTheory.Sheaf.H.map_sheafPullbackComp'_inv_app_pullback`: pullback along `uv` is
+  pullback along `u` and then `v`, for `u ⋙ v ≅ uv`, up to the identification
+  `uv^* G ≅ v^* u^* G`.
+* `CategoryTheory.Sheaf.H.equiv₀_pullback_sheafPullback`: for a morphism of sites as above and a
+  terminal object `T` of `C` with `u(T)` terminal, the pullback
   in degree zero is restriction of global sections along the unit of `u^* ⊣ u_*`; before
   evaluation, `CategoryTheory.Sheaf.H.whiskerLeft_toSheafify_comp_sheafPullback_map` describes
   the pulled-back morphism from the constant sheaf by the unit.
@@ -77,7 +88,8 @@ statement about the cohomology of quasi-coherent sheaves from affine opens to th
   of sites, the pullback in degree zero is the unit of `u^* ⊣ u_*` on sections over `U`,
   followed by restriction along `ψ`.
 * `CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_pullback_sheafPullback`: for a morphism of
-  sites and a terminal object `T` of `C` with `u(T)` terminal, the pullback over `T` agrees with
+  sites with `u` final and a terminal object `T` of `C` with `u(T)` terminal, the pullback over `T`
+  agrees with
   `Sheaf.H.pullback` under the terminal-object comparisons `Sheaf.cohomologyPresheafObjIsoH`. For
   the inverse image along a continuous map `f`, with `T = ⊤`, this compares pullback on the
   cohomology over the top open with pullback on the cohomology of the whole space.
@@ -109,25 +121,43 @@ noncomputable section
 `pb` between categories of abelian sheaves, given a map `c : ℤ_K ⟶ pb ℤ_J` between constant
 sheaves: a class in `Ext^n(ℤ_J, G)` is sent to its image under `pb`, precomposed with `c`. -/
 def pullback (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) : H G n →+ H (pb.obj G) n :=
-  ((Ext.mk₀ c).precomp _ (zero_add n)).comp (pb.mapExtAddHom _ G n)
+  pb.mapExtPrecomp c G n
+
+/-- The pullback of sheaf cohomology is the map on `Ext` groups induced by `pb` and `c`. -/
+lemma pullback_eq_mapExtPrecomp (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
+    pullback.{w, w₁, w₂} pb c G n = pb.mapExtPrecomp c G n :=
+  (rfl)
+
+/-! By definition `H G n` is `Ext ℤ_J G n` and `pullback` is `mapExtPrecomp`
+(`CategoryTheory.Sheaf.H.pullback_eq_mapExtPrecomp`). The lemmas on `mapExtPrecomp` therefore apply
+to classes in `H G n`, and the proofs below use them as terms. -/
 
 lemma pullback_apply {G : Sheaf J AddCommGrpCat.{w}} {n : ℕ} (x : H G n) :
-    pullback pb c G n x = (Ext.mk₀ c).comp (x.mapExactFunctor pb) (zero_add n) := (rfl)
+    pullback pb c G n x = (Ext.mk₀ c).comp (x.mapExactFunctor pb) (zero_add n) :=
+  pb.mapExtPrecomp_apply c x
 
 /-- In degree zero, the pullback sends the class of a map `f : ℤ_J ⟶ G` to `c ≫ pb.map f`. -/
 @[simp]
 lemma addEquiv₀_pullback {G : Sheaf J AddCommGrpCat.{w}} (x : H G 0) :
-    Ext.addEquiv₀ (pullback pb c G 0 x) = c ≫ pb.map (Ext.addEquiv₀ x) := by
-  obtain ⟨f, rfl⟩ := Ext.addEquiv₀.symm.surjective x
-  rw [AddEquiv.apply_symm_apply, Ext.addEquiv₀_symm_apply, pullback_apply,
-    Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀, ← Ext.addEquiv₀_symm_apply,
-    AddEquiv.apply_symm_apply]
+    Ext.addEquiv₀ (pullback pb c G 0 x) = c ≫ pb.map (Ext.addEquiv₀ x) :=
+  pb.addEquiv₀_mapExtPrecomp c x
 
 /-- The pullback is natural in the coefficient sheaf. -/
 lemma pullback_naturality {G₁ G₂ : Sheaf J AddCommGrpCat.{w}} (f : G₁ ⟶ G₂) {n : ℕ}
     (x : H G₁ n) :
     pullback pb c G₂ n (H.map f n x) = H.map (pb.map f) n (pullback pb c G₁ n x) := by
-  simp [pullback_apply, H.map_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀]
+  rw [H.map_apply, H.map_apply]
+  exact pb.mapExtPrecomp_comp_mk₀ c x f
+
+/-- The pullback followed by coefficient maps is natural in commuting squares: for
+`pb α ≫ φ₂ = φ₁ ≫ β`, pulling back along `pb` and applying `φ₂` after `α` is pulling back and
+applying `φ₁` and then `β`. -/
+lemma map_pullback_map {G₁ G₂ : Sheaf J AddCommGrpCat.{w}} {F₁ F₂ : Sheaf K AddCommGrpCat.{w}}
+    (α : G₁ ⟶ G₂) (β : F₁ ⟶ F₂) (φ₁ : pb.obj G₁ ⟶ F₁) (φ₂ : pb.obj G₂ ⟶ F₂)
+    (h : pb.map α ≫ φ₂ = φ₁ ≫ β) {n : ℕ} (x : H G₁ n) :
+    H.map φ₂ n (pullback pb c G₂ n (H.map α n x)) =
+      H.map β n (H.map φ₁ n (pullback pb c G₁ n x)) := by
+  rw [pullback_naturality, ← H.map_comp_apply, ← H.map_comp_apply, h]
 
 /-- The map on coefficients induced by a natural transformation `τ : pb ⟶ pb'`, applied after the
 pullback along `pb`, is the pullback along `pb'` for the comparison `c ≫ τ.app ℤ_J`. -/
@@ -135,22 +165,40 @@ lemma map_app_pullback {pb' : Sheaf J AddCommGrpCat.{w} ⥤ Sheaf K AddCommGrpCa
     [pb'.Additive] [PreservesFiniteLimits pb'] [PreservesFiniteColimits pb'] (τ : pb ⟶ pb')
     {G : Sheaf J AddCommGrpCat.{w}} {n : ℕ} (x : H G n) :
     H.map (τ.app G) n (pullback pb c G n x) = pullback pb' (c ≫ τ.app _) G n x := by
-  rw [pullback_apply, pullback_apply, H.map_apply, Ext.comp_assoc_of_third_deg_zero,
-    Ext.mapExactFunctor_comp_mk₀_natTransApp, ← Ext.comp_assoc_of_second_deg_zero,
-    Ext.mk₀_comp_mk₀]
+  rw [H.map_apply]
+  exact pb.mapExtPrecomp_comp_mk₀_natTransApp c τ x
 
 /-- The pullback along the identity functor with the identity comparison is the identity. -/
 @[simp]
 lemma pullback_id (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
-    pullback (𝟭 _) (𝟙 _) G n = AddMonoidHom.id _ := by
-  ext x
-  rw [pullback_apply]
-  simp
+    pullback (𝟭 _) (𝟙 _) G n = AddMonoidHom.id _ :=
+  Functor.mapExtPrecomp_id G n
 
 /-- Elementwise form of `pullback_id`. -/
 lemma pullback_id_apply (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) (x : H G n) :
     pullback (𝟭 _) (𝟙 _) G n x = x := by
   simp
+
+/-- Pullback along a continuous final endofunctor `u₀` isomorphic to the identity, followed by the
+identification `u₀^* G ≅ G`, is the identity on cohomology. -/
+lemma map_sheafPullbackId'_hom_app_pullback {u₀ : C ⥤ C} (e : u₀ ≅ 𝟭 C) [u₀.IsContinuous J J]
+    [(u₀.sheafPushforwardContinuous AddCommGrpCat.{w} J J).IsRightAdjoint] [u₀.Final]
+    [PreservesFiniteLimits (u₀.sheafPullback AddCommGrpCat.{w} J J)]
+    (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) (x : H G n) :
+    H.map ((Functor.sheafPullbackId' e AddCommGrpCat.{w} J).hom.app G) n
+      (pullback (u₀.sheafPullback AddCommGrpCat.{w} J J)
+        (u₀.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J J (of (ULift ℤ))).inv G n x) =
+      x := by
+  -- On the constant sheaf `ℤ`, the identification inverts the comparison used by the pullback.
+  have hc : (u₀.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J J (of (ULift ℤ))).inv ≫
+      (Functor.sheafPullbackId' e AddCommGrpCat.{w} J).hom.app _ = 𝟙 _ := by
+    have he := Functor.sheafPullbackId'_hom_app_constantSheaf e AddCommGrpCat.{w} J
+      (of (ULift ℤ))
+    -- `constantSheaf` is by definition the sheafification of the constant presheaf.
+    change (Functor.sheafPullbackId' e AddCommGrpCat.{w} J).hom.app
+      ((constantSheaf J AddCommGrpCat.{w}).obj _) = _ at he
+    rw [he, ← Functor.sheafPullbackConstantSheafIso_hom, Iso.inv_hom_id]
+  rw [map_app_pullback, hc, pullback_id_apply]
 
 /-- The pullback along a composite of exact functors is the composite of the pullbacks, for the
 composite comparison `ℤ ⟶ pb₂ ℤ ⟶ pb₂ (pb₁ ℤ)`. -/
@@ -162,9 +210,50 @@ lemma pullback_comp_apply {E : Type*} [Category* E] {L : GrothendieckTopology E}
       pb₂.obj ((constantSheaf K AddCommGrpCat.{w}).obj (of (ULift ℤ))))
     (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) (x : H G n) :
     pullback (pb ⋙ pb₂) (c₂ ≫ pb₂.map c) G n x =
-      pullback pb₂ c₂ (pb.obj G) n (pullback pb c G n x) := by
-  simp [pullback_apply, Ext.comp_mapExactFunctor, Ext.mapExactFunctor_comp,
-    Ext.mapExactFunctor_mk₀]
+      pullback pb₂ c₂ (pb.obj G) n (pullback pb c G n x) :=
+  (pb.mapExtPrecomp_mapExtPrecomp c pb₂ c₂ x).symm
+
+/-- Pullback along continuous final functors `u` and then `v` is pullback along `uv`, for
+`e : u ⋙ v ≅ uv`, up to the identification `uv^* G ≅ v^* u^* G` of `sheafPullbackComp'`. -/
+lemma map_sheafPullbackComp'_inv_app_pullback {E : Type*} [Category* E]
+    {L : GrothendieckTopology E} [HasSheafify L AddCommGrpCat.{w}]
+    [HasExt.{w₃} (Sheaf L AddCommGrpCat.{w})] {u : C ⥤ D} {v : D ⥤ E} {uv : C ⥤ E}
+    (e : u ⋙ v ≅ uv) [u.IsContinuous J K] [v.IsContinuous K L] [uv.IsContinuous J L]
+    [(u.sheafPushforwardContinuous AddCommGrpCat.{w} J K).IsRightAdjoint]
+    [(v.sheafPushforwardContinuous AddCommGrpCat.{w} K L).IsRightAdjoint]
+    [(uv.sheafPushforwardContinuous AddCommGrpCat.{w} J L).IsRightAdjoint]
+    [u.Final] [v.Final] [uv.Final]
+    [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{w} J K)]
+    [PreservesFiniteLimits (v.sheafPullback AddCommGrpCat.{w} K L)]
+    [PreservesFiniteLimits (uv.sheafPullback AddCommGrpCat.{w} J L)]
+    (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) (x : H G n) :
+    H.map ((Functor.sheafPullbackComp' e AddCommGrpCat.{w} J K L).inv.app G) n
+        (pullback (uv.sheafPullback AddCommGrpCat.{w} J L)
+          (uv.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J L (of (ULift ℤ))).inv G n x) =
+      pullback (v.sheafPullback AddCommGrpCat.{w} K L)
+        (v.sheafPullbackConstantSheafIso AddCommGrpCat.{w} K L (of (ULift ℤ))).inv _ n
+        (pullback (u.sheafPullback AddCommGrpCat.{w} J K)
+          (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (of (ULift ℤ))).inv G n x) := by
+  -- On the constant sheaf `ℤ`, the comparison along `uv` followed by the identification is the
+  -- composite of the comparisons along `v` and `u`.
+  have hc : (uv.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J L (of (ULift ℤ))).inv ≫
+      (Functor.sheafPullbackComp' e AddCommGrpCat.{w} J K L).inv.app _ =
+      (v.sheafPullbackConstantSheafIso AddCommGrpCat.{w} K L (of (ULift ℤ))).inv ≫
+        (v.sheafPullback AddCommGrpCat.{w} K L).map
+          (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (of (ULift ℤ))).inv := by
+    have he := Functor.sheafPullbackComp'_hom_app_constantSheaf e AddCommGrpCat.{w} J K L
+      (of (ULift ℤ))
+    -- `constantSheaf` is by definition the sheafification of the constant presheaf.
+    change (Functor.sheafPullbackComp' e AddCommGrpCat.{w} J K L).hom.app
+      ((constantSheaf J AddCommGrpCat.{w}).obj _) ≫ _ = _ at he
+    simp only [← Functor.sheafPullbackConstantSheafIso_hom] at he
+    simpa using congrArg Iso.inv
+      (Iso.ext he : (Functor.sheafPullbackComp' e AddCommGrpCat.{w} J K L).app _ ≪≫
+        uv.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J L (of (ULift ℤ)) =
+        (v.sheafPullback AddCommGrpCat.{w} K L).mapIso
+          (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (of (ULift ℤ))) ≪≫
+          v.sheafPullbackConstantSheafIso AddCommGrpCat.{w} K L (of (ULift ℤ)))
+  rw [map_app_pullback, hc, pullback_comp_apply]
 
 /-- The pullback commutes with the connecting homomorphisms of a short exact sequence of
 abelian sheaves and of its image under `pb`. -/
@@ -172,9 +261,9 @@ lemma pullback_δ {S : ShortComplex (Sheaf J AddCommGrpCat.{w})} (hS : S.ShortEx
     (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (x : H S.X₃ n₀) :
     pullback pb c S.X₁ n₁ (H.δ hS n₀ n₁ h x) =
       H.δ (hS.map_of_exact pb) n₀ n₁ h (pullback pb c S.X₃ n₀ x) := by
-  simp only [pullback_apply, H.δ, AddMonoidHom.flip_apply, Ext.bilinearComp_apply_apply,
-    Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass]
-  exact (Ext.comp_assoc _ _ _ (zero_add n₀) h (by lia)).symm
+  simp only [H.δ, AddMonoidHom.flip_apply, Ext.bilinearComp_apply_apply,
+    ← Ext.mapExactFunctor_extClass pb hS]
+  exact pb.mapExtPrecomp_comp c x hS.extClass h
 
 /-- Pullback followed by a morphism of short exact sequences commutes with the connecting
 homomorphisms. -/
@@ -221,7 +310,8 @@ lemma whiskerLeft_toSheafify_comp_sheafPullback_map (G : Sheaf J AddCommGrpCat.{
     u.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv]
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) nat)
 
-/-- For a morphism of sites `u`, the pullback in degree zero is restriction of global sections:
+/-- For a morphism of sites `u` with `u` final, the pullback in degree zero is restriction of global
+sections:
 under `Sheaf.H.equiv₀` at a terminal object `T` of `C` whose image `u(T)` is terminal in `D`, it
 is the unit `G(T) ⟶ (u^* G)(u(T))` of the adjunction `u^* ⊣ u_*`. -/
 lemma equiv₀_pullback_sheafPullback {T : C} (hT : IsTerminal T) (huT : IsTerminal (u.obj T))
@@ -304,15 +394,26 @@ for a morphism `ψ : V ⟶ u(U)` in `D`: a class in `Ext^n(ℤ[U], G)` is sent t
 `pb`, precomposed with `ℤ[V] ⟶ ℤ[u(U)] ⟶ pb ℤ[U]`. -/
 def pullback (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C} {V : D} (ψ : V ⟶ u.obj U) :
     G.H' n U ⟶ (pb.obj G).H' n V :=
-  AddCommGrpCat.ofHom (((Ext.mk₀ ((freeYonedaSheafFunctor K).map ψ ≫ c.app U)).precomp _
-    (zero_add n)).comp (pb.mapExtAddHom _ G n))
+  AddCommGrpCat.ofHom (pb.mapExtPrecomp ((freeYonedaSheafFunctor K).map ψ ≫ c.app U) G n)
+
+/-- The pullback of cohomology over an object is the map on `Ext` groups induced by `pb` and the
+composite `ℤ[V] ⟶ ℤ[u(U)] ⟶ pb ℤ[U]`. -/
+lemma pullback_eq_mapExtPrecomp (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C} {V : D}
+    (ψ : V ⟶ u.obj U) :
+    pullback pb c G n ψ = AddCommGrpCat.ofHom
+      (pb.mapExtPrecomp ((freeYonedaSheafFunctor K).map ψ ≫ c.app U) G n) :=
+  (rfl)
+
+/-! By definition `G.H' n U` is `Ext ℤ[U] G n` and `pullback` evaluates to `mapExtPrecomp`
+(`CategoryTheory.Sheaf.H'.pullback_eq_mapExtPrecomp`). The lemmas on `mapExtPrecomp` therefore apply
+to classes in `G.H' n U`, and the proofs below use them as terms. -/
 
 /-- The defining formula of `pullback`. -/
 lemma pullback_apply (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C} {V : D}
     (ψ : V ⟶ u.obj U) (x : G.H' n U) :
     pullback pb c G n ψ x = (Ext.mk₀ ((freeYonedaSheafFunctor K).map ψ ≫ c.app U)).comp
       (Ext.mapExactFunctor pb x) (zero_add n) :=
-  (rfl)
+  pb.mapExtPrecomp_apply _ x
 
 /-- Pullback of cohomology over an object is natural in the coefficient sheaf. -/
 @[reassoc]
@@ -323,12 +424,8 @@ lemma pullback_naturality {G₁ G₂ : Sheaf J AddCommGrpCat.{v}} (f : G₁ ⟶ 
         ((Sheaf.cohomologyPresheafFunctor K n).map (pb.map f)).app (op V) := by
   refine AddCommGrpCat.ext fun (x : Ext ((freeYonedaSheafFunctor J).obj U) G₁ n) ↦ ?_
   -- `H'` and the evaluated cohomology-presheaf maps use the unfolded free-sheaf functor.
-  -- Read both as extensions to apply functoriality of `Ext` without mixed source typings.
-  change (Ext.mk₀ ((freeYonedaSheafFunctor K).map ψ ≫ c.app U)).comp
-      ((x.comp (Ext.mk₀ f) (add_zero n)).mapExactFunctor pb) (zero_add n) =
-    ((Ext.mk₀ ((freeYonedaSheafFunctor K).map ψ ≫ c.app U)).comp
-      (x.mapExactFunctor pb) (zero_add n)).comp (Ext.mk₀ (pb.map f)) (add_zero n)
-  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀, Ext.comp_assoc_of_third_deg_zero]
+  -- Read both as extensions to apply the naturality of `mapExtPrecomp`.
+  exact pb.mapExtPrecomp_comp_mk₀ _ x f
 
 /-- Restricting the pullback along `j : V' ⟶ V` is pulling back along `j ≫ ψ`. -/
 @[reassoc]
@@ -336,9 +433,12 @@ lemma pullback_comp_map (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C} {V V' 
     (ψ : V ⟶ u.obj U) (j : V' ⟶ V) :
     pullback pb c G n ψ ≫ ((pb.obj G).cohomologyPresheaf n).map j.op =
       pullback pb c G n (j ≫ ψ) := by
-  refine AddCommGrpCat.ext fun x ↦ ?_
-  rw [ConcreteCategory.comp_apply, pullback_apply, pullback_apply,
-    Sheaf.cohomologyPresheaf_map_apply, Ext.mk₀_comp_mk₀_assoc, Functor.map_comp, Category.assoc]
+  rw [pullback_eq_mapExtPrecomp, pullback_eq_mapExtPrecomp]
+  -- `Hⁿ(U, G)` is `Ext ℤ[U] G n` up to unfolding `H'`. Read `x` as an extension.
+  refine AddCommGrpCat.ext fun (x : Ext ((freeYonedaSheafFunctor J).obj U) G n) ↦ ?_
+  refine (Sheaf.cohomologyPresheaf_map_apply _ j n _).trans
+    ((pb.mk₀_comp_mapExtPrecomp _ _ x).trans (congrArg (fun c ↦ pb.mapExtPrecomp c G n x) ?_))
+  rw [← Category.assoc, ← Functor.map_comp]
 
 /-- Pulling back after restricting along `i : U₁ ⟶ U₂` is pulling back along `ψ ≫ u(i)`. -/
 @[reassoc]
@@ -346,13 +446,14 @@ lemma map_comp_pullback (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U₁ U₂ : C
     (i : U₁ ⟶ U₂) (ψ : V ⟶ u.obj U₁) :
     (G.cohomologyPresheaf n).map i.op ≫ pullback pb c G n ψ =
       pullback pb c G n (ψ ≫ u.map i) := by
-  refine AddCommGrpCat.ext fun x ↦ ?_
-  rw [ConcreteCategory.comp_apply, pullback_apply, pullback_apply,
-    Sheaf.cohomologyPresheaf_map_apply G i n x]
-  -- The class `x` lies in `Hⁿ(U₂, G)`, which is `Ext` from the free sheaf only up to unfolding, so
-  -- `Ext.mapExactFunctor_comp` is applied through `congrArg` rather than by rewriting.
-  refine (congrArg (Ext.comp _ · (zero_add n)) (Ext.mapExactFunctor_comp pb _ _ _)).trans ?_
-  rw [Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀_assoc, Category.assoc, map_comp_app_comp_map]
+  rw [pullback_eq_mapExtPrecomp, pullback_eq_mapExtPrecomp]
+  -- As in `pullback_comp_map`, read `x` as an extension.
+  refine AddCommGrpCat.ext fun (x : Ext ((freeYonedaSheafFunctor J).obj U₂) G n) ↦ ?_
+  refine (congrArg (pb.mapExtPrecomp ((freeYonedaSheafFunctor K).map ψ ≫ c.app U₁) G n)
+    (Sheaf.cohomologyPresheaf_map_apply G i n x)).trans
+      ((pb.mapExtPrecomp_mk₀_comp _ ((freeYonedaSheafFunctor J).map i) x).trans
+        (congrArg (fun c ↦ pb.mapExtPrecomp c G n x) ?_))
+  rw [Category.assoc, map_comp_app_comp_map]
 
 /-- In degree zero, the pullback sends the class of a map `g : ℤ[U] ⟶ G` to the composite
 `ℤ[V] ⟶ ℤ[u(U)] ⟶ pb ℤ[U] ⟶ pb G`. -/
@@ -361,12 +462,8 @@ lemma addEquiv₀_pullback (G : Sheaf J AddCommGrpCat.{v}) {U : C} {V : D} (ψ :
     (x : G.H' 0 U) :
     Ext.addEquiv₀ (X := (freeYonedaSheafFunctor K).obj V) (pullback pb c G 0 ψ x) =
       (freeYonedaSheafFunctor K).map ψ ≫ c.app U ≫
-        pb.map (Ext.addEquiv₀ (X := (freeYonedaSheafFunctor J).obj U) x) := by
-  obtain ⟨g, rfl⟩ :=
-    (Ext.addEquiv₀ (X := (freeYonedaSheafFunctor J).obj U) (Y := G)).symm.surjective x
-  refine (ext_addEquiv₀_mk₀_comp _ ((Ext.addEquiv₀.symm g).mapExactFunctor pb)).trans ?_
-  rw [AddEquiv.apply_symm_apply, Ext.addEquiv₀_symm_apply, Ext.mapExactFunctor_mk₀,
-    ← Ext.addEquiv₀_symm_apply, AddEquiv.apply_symm_apply, Category.assoc]
+        pb.map (Ext.addEquiv₀ (X := (freeYonedaSheafFunctor J).obj U) x) :=
+  (pb.addEquiv₀_mapExtPrecomp _ x).trans (Category.assoc _ _ _)
 
 section MayerVietoris
 
@@ -429,21 +526,9 @@ lemma δ_comp_pullback (G : Sheaf J AddCommGrpCat.{v}) (n₀ n₁ : ℕ) (h : n�
   have hS := S.shortComplex_shortExact
   have hS' := S'.shortComplex_shortExact
   refine AddCommGrpCat.ext fun (x : Ext S.shortComplex.X₁ G n₀) ↦ ?_
-  -- The connecting maps are precomposition with the extension classes of the short exact
-  -- sequences of free sheaves, and `pullback` is precomposition after applying `pb`; the
-  -- extension classes are compatible along the morphism `φ` of short exact sequences.
-  -- The `change` unfolds `MayerVietorisSquare.δ` (`ofHom` of `hS.extClass.precomp`), `pullback`
-  -- (`pullback_apply`), and the fields `φ.τ₁`, `φ.τ₃`. It also reads `Hⁿ(S.X₁, G)` as `Ext` out of
-  -- `S.shortComplex.X₁`, which is `ℤ[S.X₁]` only after unfolding `Sheaf.H'` and
-  -- `MayerVietorisSquare.shortComplex`. Rewriting with `(rfl)` lemmas for these steps does not
-  -- work: after each one the goal mixes the two typings of `x`, so it is not type-correct at
-  -- instance transparency and `rw` and `simp` reject it.
-  change (Ext.mk₀ φ.τ₃).comp ((hS.extClass.comp x (by lia)).mapExactFunctor pb) (zero_add n₁) =
-    hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp (x.mapExactFunctor pb) (zero_add n₀)) (by lia)
-  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass,
-    ← Ext.comp_assoc _ _ _ (zero_add 1) (show 1 + n₀ = n₁ by lia) (show 0 + 1 + n₀ = n₁ by lia),
-    ← hS'.extClass_naturality (hS.map_of_exact pb) φ,
-    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (show 1 + 0 + n₀ = n₁ by lia)]
+  -- The connecting maps are precomposition with the extension classes of the short exact sequences
+  -- of free sheaves, and `pullback` is `mapExtPrecomp` for `φ.τ₁` and `φ.τ₃`, all by definition.
+  exact pb.mapExtPrecomp_extClass_comp hS hS' φ (by lia) x
 
 /-- The pullback as a morphism from the Mayer-Vietoris sequence of `G` for `S` to the
 Mayer-Vietoris sequence of `pb G` for `S'`. -/
@@ -582,8 +667,9 @@ private lemma freeYonedaSheafIsoConstant_inv_comp_freeYonedaSheafToSheafPullback
 variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] [HasExt.{w} (Sheaf K AddCommGrpCat.{v})]
   [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{v} J K)]
 
-/-- For a morphism of sites `u` and a terminal object `T` of `C` whose image `u(T)` is terminal,
-pullback on the cohomology over `T` (`Sheaf.H'.pullback` along the identity of `u(T)`) agrees with
+/-- For a morphism of sites `u` with `u` final and a terminal object `T` of `C` whose image `u(T)`
+is terminal, pullback on the cohomology over `T` (`Sheaf.H'.pullback` along the identity of `u(T)`)
+agrees with
 pullback on the cohomology of the site (`Sheaf.H.pullback` along the inverse of
 `Functor.sheafPullbackConstantSheafIso`), under the terminal-object comparisons
 `Sheaf.cohomologyPresheafObjIsoH`. -/
@@ -603,25 +689,16 @@ lemma cohomologyPresheafObjIsoH_hom_pullback_sheafPullback {T : C} (hT : IsTermi
   let d := (u.sheafPullbackConstantSheafIso AddCommGrpCat.{v} J K
     (AddCommGrpCat.of (ULift.{v} ℤ))).inv
   let eT := hT.freeYonedaSheafIsoConstant (J := J)
-  let y := x.mapExactFunctor pb
-  -- Unfold both comparisons and both pullbacks to compositions of `Ext` classes. These steps
-  -- are applied as terms: rewriting would retype the class `x` between `H'` and `Ext`.
-  refine (cohomologyPresheafObjIsoH_hom_apply _ n huT _).trans ?_
-  refine (congrArg (fun z ↦ (Ext.mk₀ huT.freeYonedaSheafIsoConstant.inv).comp z (zero_add n))
-    (H'.pullback_apply pb c G n (𝟙 _) x)).trans ?_
-  refine Eq.trans ?_ (congrArg (H.pullback pb d G n)
-    (cohomologyPresheafObjIsoH_hom_apply G n hT x)).symm
   have hs : huT.freeYonedaSheafIsoConstant.inv ≫
       (freeYonedaSheafFunctor K).map (𝟙 (u.obj T)) ≫ c.app T = d ≫ pb.map eT.inv := by
     rw [Functor.map_id, Category.id_comp]
     exact freeYonedaSheafIsoConstant_inv_comp_freeYonedaSheafToSheafPullback_app u hT huT
-  refine (Ext.mk₀_comp_mk₀_assoc _ _ y).trans ?_
-  refine (congrArg (fun a ↦ (Ext.mk₀ a).comp y (zero_add n)) hs).trans ?_
-  have hr := congrArg ((Ext.mk₀ d).comp · (zero_add n))
-    (Ext.mapExactFunctor_comp pb (Ext.mk₀ eT.inv) x (zero_add n))
-  have hm := congrArg (fun a ↦ (Ext.mk₀ d).comp (a.comp y (zero_add n)) (zero_add n))
-    (Ext.mapExactFunctor_mk₀ pb eT.inv)
-  exact (hr.trans (hm.trans (Ext.mk₀_comp_mk₀_assoc d (pb.map eT.inv) y))).symm.trans
-    (H.pullback_apply pb d _).symm
+  -- Both sides are the map `pb.mapExtPrecomp` at `x`, for the two sides of `hs`. The steps are
+  -- applied as terms: rewriting would retype the class `x` between `H'` and `Ext`.
+  refine (cohomologyPresheafObjIsoH_hom_apply _ n huT _).trans
+    ((pb.mk₀_comp_mapExtPrecomp _ _ x).trans (Eq.trans ?_
+      ((congrArg (H.pullback pb d G n) (cohomologyPresheafObjIsoH_hom_apply G n hT x)).trans
+        (pb.mapExtPrecomp_mk₀_comp d eT.inv x)).symm))
+  exact congrArg (fun f ↦ pb.mapExtPrecomp f G n x) hs
 
 end CategoryTheory.Sheaf

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Convex polyhedra
@@ -40,6 +41,11 @@ polyhedron is assembled.
 
 * `TauCeti.isConvexPolyhedron_setOf_forall`: the defining form, with the inequalities indexed by
   an arbitrary finite type rather than by `Fin n`.
+* `TauCeti.convex_setOf_mem_and_forall_le` and `TauCeti.convex_setOf_forall_le`: the points of an
+  affine subspace, or of the whole space, that satisfy a family of affine inequalities form a
+  convex set, also for an infinite family.
+* `TauCeti.isConvexPolyhedron_setOf_apply_eq`: the level set of a continuous affine functional
+  is a convex polyhedron.
 * `TauCeti.IsConvexPolyhedron.isClosed` and `TauCeti.IsConvexPolyhedron.convex`: a convex
   polyhedron is closed and convex, which is what its name claims.
 * `TauCeti.IsConvexPolyhedron.inter`: an intersection of two convex polyhedra is one.
@@ -97,12 +103,24 @@ theorem IsConvexPolyhedron.isClosed (h : IsConvexPolyhedron s) : IsClosed s := b
   rw [ofPred_forall]
   exact isClosed_iInter fun i => isClosed_le (g i).continuous continuous_const
 
-/-- A convex polyhedron is convex, being an intersection of preimages of `Set.Iic 0` under
-affine maps. -/
+/-- The points of an affine subspace `A` that satisfy a family of affine inequalities `g j x ≤ 0`
+form a convex set. -/
+theorem convex_setOf_mem_and_forall_le {V ι : Type*} [AddCommGroup V] [Module ℝ V]
+    (A : AffineSubspace ℝ V) (g : ι → (V →ᵃ[ℝ] ℝ)) :
+    Convex ℝ {x | x ∈ A ∧ ∀ j, g j x ≤ 0} := by
+  rw [ofPred_and, SetLike.setOfPred_mem_eq, ofPred_forall]
+  exact A.convex.inter (convex_iInter fun j => (convex_Iic (0 : ℝ)).affine_preimage (g j))
+
+/-- The solution set of a family of affine inequalities `g j x ≤ 0` is convex. -/
+theorem convex_setOf_forall_le {V ι : Type*} [AddCommGroup V] [Module ℝ V]
+    (g : ι → (V →ᵃ[ℝ] ℝ)) :
+    Convex ℝ {x | ∀ j, g j x ≤ 0} := by
+  simpa using convex_setOf_mem_and_forall_le ⊤ g
+
+/-- A convex polyhedron is convex, being the solution set of a family of affine inequalities. -/
 theorem IsConvexPolyhedron.convex (h : IsConvexPolyhedron s) : Convex ℝ s := by
   obtain ⟨n, g, rfl⟩ := h
-  rw [ofPred_forall]
-  exact convex_iInter fun i => (convex_Iic 0).affine_preimage (g i).toAffineMap
+  exact convex_setOf_forall_le fun i => (g i).toAffineMap
 
 /-- An intersection of two convex polyhedra is a convex polyhedron: concatenate the two families
 of defining inequalities. -/
@@ -111,6 +129,54 @@ theorem IsConvexPolyhedron.inter (hs : IsConvexPolyhedron s) (ht : IsConvexPolyh
   obtain ⟨n, g, rfl⟩ := hs
   obtain ⟨m, h, rfl⟩ := ht
   simpa [Sum.forall, ofPred_and] using isConvexPolyhedron_setOf_forall (Sum.elim g h)
+
+/-- A level set `{x | g x = c}` of a continuous affine functional is a convex polyhedron. -/
+theorem isConvexPolyhedron_setOf_apply_eq (g : E →ᴬ[ℝ] ℝ) (c : ℝ) :
+    IsConvexPolyhedron {x : E | g x = c} := by
+  have h₁ : IsConvexPolyhedron {x : E | g x ≤ c} := by
+    convert isConvexPolyhedron_setOf_apply_le_apply g (ContinuousAffineMap.const ℝ E c) using 1
+    ext x
+    simp
+  have h₂ : IsConvexPolyhedron {x : E | c ≤ g x} := by
+    convert isConvexPolyhedron_setOf_apply_le_apply (ContinuousAffineMap.const ℝ E c) g using 1
+    ext x
+    simp
+  have heq : {x : E | g x = c} = {x | g x ≤ c} ∩ {x | c ≤ g x} := by
+    ext x
+    simp [le_antisymm_iff]
+  rw [heq]
+  exact h₁.inter h₂
+
+/-- A closed lower half-line in `ℝ` is a convex polyhedron. -/
+theorem isConvexPolyhedron_Iic (a : ℝ) : IsConvexPolyhedron (Iic a) := by
+  simpa [Iic_def] using
+    isConvexPolyhedron_setOf_apply_le_apply (.id ℝ ℝ) (.const ℝ ℝ a)
+
+/-- A closed upper half-line in `ℝ` is a convex polyhedron. -/
+theorem isConvexPolyhedron_Ici (a : ℝ) : IsConvexPolyhedron (Ici a) := by
+  simpa [Ici_def] using
+    isConvexPolyhedron_setOf_apply_le_apply (.const ℝ ℝ a) (.id ℝ ℝ)
+
+/-- A closed bounded interval in `ℝ` is a convex polyhedron. -/
+theorem isConvexPolyhedron_Icc (a b : ℝ) : IsConvexPolyhedron (Icc a b) :=
+  (isConvexPolyhedron_Ici a).inter (isConvexPolyhedron_Iic b)
+
+/-- A subset of the real line is a convex polyhedron exactly when it is closed and
+order-connected. -/
+theorem isConvexPolyhedron_real_iff {s : Set ℝ} :
+    IsConvexPolyhedron s ↔ IsClosed s ∧ s.OrdConnected := by
+  refine ⟨fun h ↦ ⟨h.isClosed, convex_iff_ordConnected.mp h.convex⟩, ?_⟩
+  rintro ⟨hs, hconn⟩
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · rw [← Icc_eq_empty_of_lt (by norm_num : (0 : ℝ) < 1)]
+    exact isConvexPolyhedron_Icc 1 0
+  by_cases hb : BddBelow s ∧ BddAbove s
+  · rw [eq_Icc_csInf_csSup_of_connected_bdd_closed ⟨hne, hconn.isPreconnected⟩ hb.1 hb.2 hs]
+    exact isConvexPolyhedron_Icc _ _
+  · rcases hconn.eq_Ici_or_eq_Iic_or_eq_univ hs hb with ⟨a, rfl⟩ | ⟨b, rfl⟩ | rfl
+    · exact isConvexPolyhedron_Ici a
+    · exact isConvexPolyhedron_Iic b
+    · exact isConvexPolyhedron_univ
 
 /-- The preimage of a convex polyhedron under a continuous affine map is a convex polyhedron:
 precompose each defining inequality with the map. -/

@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
@@ -35,6 +36,7 @@ integrates term by term against an `L¹` function.
 * `TauCeti.norm_fourier_apply`: every Fourier monomial on `AddCircle T` has pointwise modulus `1`.
 * `TauCeti.fourier_pow`, `TauCeti.fourier_one_pow`: `fourier k ^ m = fourier (m * k)` and
   `fourier 1 ^ m = fourier m` in `C(AddCircle T, ℂ)`.
+* `TauCeti.exists_fourier_one_apply_eq`: `fourier 1` takes every value of modulus `1`.
 * `TauCeti.fourier_add_eq_mul`, `TauCeti.star_fourier`: `fourier (m + n) = fourier m * fourier n`
   and `(fourier n)⋆ = fourier (-n)` in `C(AddCircle T, ℂ)`.
 * `TauCeti.fourier_apply_add`, `TauCeti.fourier_apply_sub`: `fourier n` turns sums and differences
@@ -66,6 +68,8 @@ integrates term by term against an `L¹` function.
 * `TauCeti.UnitAddTorus.contDiff_mFourier_coe` and
   `TauCeti.UnitAddTorus.norm_iteratedFDeriv_mFourier_coe_le`: this lift of `mFourier n` is smooth,
   and its `k`-th derivative is bounded by `(2π ∑ i, |n i|) ^ k`.
+* `TauCeti.UnitAddTorus.hasDerivAt_sum_mFourier_line`: the derivative of a trigonometric
+  polynomial along a line.
 * `Matrix.mFourier_smulVecHom`, `Matrix.mFourier_comp_smulVecHom`: pulling `mFourier n` back
   along the map of tori induced by an integer matrix `A` gives `mFourier (Aᵀ *ᵥ n)`.
 -/
@@ -139,6 +143,28 @@ theorem fourier_one_pow_apply (m : ℕ) (x : AddCircle T) :
     AddCircle.fourier 1 x ^ m = AddCircle.fourier (m : ℤ) x := by
   simpa only [pow_apply] using
     congrArg (fun f : C(AddCircle T, ℂ) ↦ f x) (fourier_one_pow m)
+
+/-- Multiplication by the Fourier mode of frequency `k` raises the exponent by `k`. -/
+theorem fourier_mul_toCircle_pow (k n : ℕ) (x : AddCircle T) :
+    AddCircle.fourier (k : ℤ) x * (AddCircle.toCircle x : ℂ) ^ n =
+      (AddCircle.toCircle x : ℂ) ^ (n + k) := by
+  simp only [← AddCircle.fourier_one, fourier_one_pow_apply, Nat.cast_add, AddCircle.fourier_add]
+  exact mul_comm _ _
+
+open scoped ComplexConjugate in
+/-- Multiplication by the conjugate Fourier mode lowers the exponent by `k` when `k ≤ n`. -/
+theorem conj_fourier_mul_toCircle_pow {k n : ℕ} (hk : k ≤ n) (x : AddCircle T) :
+    conj (AddCircle.fourier (k : ℤ) x) * (AddCircle.toCircle x : ℂ) ^ n =
+      (AddCircle.toCircle x : ℂ) ^ (n - k) := by
+  simp only [← AddCircle.fourier_one, fourier_one_pow_apply, Nat.cast_sub hk, AddCircle.fourier_sub]
+  exact mul_comm _ _
+
+/-- For a nonzero period, every complex number of modulus `1` is a value of the fundamental Fourier
+monomial. -/
+theorem exists_fourier_one_apply_eq (hT : T ≠ 0) {z : ℂ} (hz : ‖z‖ = 1) :
+    ∃ x : AddCircle T, AddCircle.fourier 1 x = z := by
+  obtain ⟨x, hx⟩ := AddCircle.surjective_toCircle hT ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
+  exact ⟨x, by rw [AddCircle.fourier_one, hx]⟩
 
 /-- A Fourier monomial turns a sum of points into a product:
 `fourier n (x + y) = fourier n x * fourier n y`. -/
@@ -385,6 +411,21 @@ theorem mFourier_apply_sub (n : d → ℤ) (x y : UnitAddTorus d) :
   simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_apply, smul_neg,
       neg_smul]
 
+/-- A multivariate Fourier monomial on the integer line `t ↦ (m i • t)ᵢ` through the origin is
+the circle character of the pairing of the two integer vectors:
+`mFourier n (fun i ↦ m i • t) = fourier (∑ i, n i * m i) t`. -/
+theorem mFourier_apply_zsmul (n m : d → ℤ) (t : UnitAddCircle) :
+    mFourier n (fun i ↦ m i • t) = AddCircle.fourier (∑ i, n i * m i) t := by
+  classical
+  simp only [mFourier, ContinuousMap.coe_mk]
+  have he (a b : ℤ) : AddCircle.fourier a (b • t) = AddCircle.fourier (a * b) t := by
+    simp only [AddCircle.fourier_apply, mul_smul]
+  simp_rw [he]
+  induction Finset.univ (α := d) using Finset.induction_on with
+  | empty => simp
+  | @insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, AddCircle.fourier_add, ih]
+
 /-- Multivariate Fourier monomials take values in the unit circle. -/
 @[simp]
 theorem norm_mFourier_apply (n : d → ℤ) (z : UnitAddTorus d) : ‖mFourier n z‖ = 1 := by
@@ -464,6 +505,28 @@ theorem norm_iteratedFDeriv_mFourier_coe_le (n : d → ℤ) (k : ℕ) (x : d →
     simp [L', ContinuousLinearMap.smulRight_apply]
   rw [norm_iteratedFDeriv_real_cexp, Complex.norm_exp, hre, Real.exp_zero, one_mul]
   exact pow_le_pow_left₀ (norm_nonneg _) hnorm k
+
+/-- Along the line `s ↦ a + s w`, the trigonometric polynomial
+`∑ n ∈ S, mFourier n x • c n` has derivative
+`∑ n ∈ S, mFourier n x • ((2πi ∑ j, n j * w j) • c n)`. -/
+theorem hasDerivAt_sum_mFourier_line {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (S : Finset (d → ℤ)) (c : (d → ℤ) → E) (a w : d → ℝ) (t : ℝ) :
+    HasDerivAt
+      (fun s : ℝ ↦ ∑ n ∈ S,
+        mFourier n (fun i ↦ ((a i + s * w i : ℝ) : UnitAddCircle)) • c n)
+      (∑ n ∈ S, mFourier n (fun i ↦ ((a i + t * w i : ℝ) : UnitAddCircle)) •
+        ((2 * Real.pi * Complex.I * ∑ i, (n i : ℂ) * w i) • c n)) t := by
+  simp_rw [mFourier_coe_apply]
+  refine HasDerivAt.fun_sum fun n _ ↦ ?_
+  have hlin : HasDerivAt
+      (fun s : ℝ ↦ 2 * Real.pi * Complex.I * ∑ i, (n i : ℂ) * ((a i + s * w i : ℝ) : ℂ))
+      (2 * Real.pi * Complex.I * ∑ i, (n i : ℂ) * w i) t := by
+    apply HasDerivAt.const_mul
+    refine HasDerivAt.fun_sum fun i _ ↦ ?_
+    apply HasDerivAt.const_mul
+    simpa using (((hasDerivAt_id t).mul_const (w i)).const_add (a i)).ofReal_comp
+  refine (hlin.cexp.smul_const (c n)).congr_deriv ?_
+  rw [mul_smul]
 
 end TauCeti.UnitAddTorus
 

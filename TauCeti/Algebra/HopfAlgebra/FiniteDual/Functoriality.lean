@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Equiv
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -39,6 +40,10 @@ scheme-level duality remains a separate step.
 * `TauCeti.ConvolutionDual.evalBialgEquiv`: evaluation as a bialgebra equivalence with the double
   convolution dual.
 * `TauCeti.ConvolutionDual.evalBialgEquiv_naturality`: naturality of evaluation.
+* `TauCeti.ConvolutionDual.map_bijective_iff`: a bialgebra morphism is bijective if and only if its
+  finite dual is.
+* `TauCeti.ConvolutionDual.toConv_map_eq_one_iff`: a bialgebra morphism is trivial if and only if
+  its finite dual is.
 
 ## References
 
@@ -230,18 +235,6 @@ variable (k : Type u) [CommSemiring k]
 variable (H : Type v) [Semiring H] [Bialgebra k H] [Module.Finite k H]
   [Module.Projective k H]
 
-private theorem convMul_apply_eq_dualDistribEquiv
-    (phi psi : ConvolutionDual k H) (x : H) :
-    (phi * psi).ofConv x =
-      dualDistribEquiv k H (phi ⊗ₜ[k] psi) (Coalgebra.comul x) := by
-  rw [LinearMap.convMul_apply]
-  generalize Coalgebra.comul (R := k) x = z
-  induction z using TensorProduct.inductionOn with
-  | add z₁ z₂ hz₁ hz₂ =>
-      simpa only [map_add, LinearMap.add_apply] using
-        congrArg₂ (fun a b => a + b) hz₁ hz₂
-  | tmul a b => simp
-
 private theorem dualDistribEquiv_tensor_eval_apply
     (z : H ⊗[k] H) (phi psi : ConvolutionDual k H) :
     dualDistribEquiv k (ConvolutionDual k H)
@@ -261,7 +254,7 @@ private noncomputable def evalCoalgHom :
   __ := (evalAlgEquiv k H).toLinearMap
   counit_comp := by
     ext x
-    simp [counit_apply, LinearMap.convOne_apply]
+    simp [counit_apply]
   map_comp_comul := by
     ext x
     apply (dualDistribEquiv k (ConvolutionDual k H)).injective
@@ -334,6 +327,58 @@ theorem evalBialgEquiv_naturality {K : Type w} [Semiring K] [Bialgebra k K]
   ext x phi
   simp
 
+private theorem map_bijective {H K : Type*} [Semiring H] [Bialgebra k H] [Semiring K]
+    [Bialgebra k K] [Module.Finite k H] [Module.Projective k H] [Module.Finite k K]
+    [Module.Projective k K] {f : H →ₐc[k] K} (hf : Function.Bijective f) :
+    Function.Bijective (map k f) := by
+  have h : ⇑(mapEquiv k (BialgEquiv.ofBijective f hf)) = map k f := by
+    ext φ x
+    simp
+  exact h ▸ EquivLike.bijective _
+
+/-- The finite dual of a bialgebra morphism `f` is bijective if and only if `f` is. -/
+@[simp]
+theorem map_bijective_iff {K : Type w} [Semiring K] [Bialgebra k K]
+    [Module.Finite k K] [Module.Projective k K] {f : H →ₐc[k] K} :
+    Function.Bijective (map k f) ↔ Function.Bijective f := by
+  refine ⟨fun h ↦ ?_, map_bijective k⟩
+  have h' : Function.Bijective ((evalBialgEquiv k K).toBialgHom.comp f) := by
+    rw [evalBialgEquiv_naturality, BialgHom.coe_comp, BialgEquiv.coe_toBialgHom]
+    exact (map_bijective k h).comp (EquivLike.bijective _)
+  rwa [BialgHom.coe_comp, BialgEquiv.coe_toBialgHom, EquivLike.comp_bijective] at h'
+
 end Evaluation
+
+section Trivial
+
+open WithConv
+
+variable (k : Type u) [CommSemiring k]
+
+private theorem toConv_map_eq_one {H K : Type*} [Semiring H] [Bialgebra k H]
+    [Coalgebra.IsCocomm k H] [Module.Finite k H] [Module.Projective k H] [CommSemiring K]
+    [Bialgebra k K] [Module.Finite k K] [Module.Projective k K]
+    {f : H →ₐc[k] K} (h : toConv f = 1) : toConv (map k f) = 1 := by
+  rw [BialgHom.toConv_eq_one_iff] at h ⊢
+  intro φ
+  ext x
+  simp [h, Algebra.algebraMap_eq_smul_one, mul_comm]
+
+/-- **The finite dual of a bialgebra morphism `f` is trivial if and only if `f` is**, where the
+trivial morphism is the unit of the convolution monoid. -/
+@[simp]
+theorem toConv_map_eq_one_iff {H : Type v} {K : Type w} [Semiring H] [Bialgebra k H]
+    [Coalgebra.IsCocomm k H] [Module.Finite k H] [Module.Projective k H] [CommSemiring K]
+    [Bialgebra k K] [Module.Finite k K] [Module.Projective k K]
+    {f : H →ₐc[k] K} : toConv (map k f) = 1 ↔ toConv f = 1 := by
+  refine ⟨fun h ↦ ?_, toConv_map_eq_one k⟩
+  have h2 := BialgHom.toConv_eq_one_iff.1 (toConv_map_eq_one k h)
+  refine BialgHom.toConv_eq_one_iff.2 fun x ↦ EquivLike.injective (evalBialgEquiv k K) ?_
+  have hx := congr($(evalBialgEquiv_naturality k H f) x)
+  simp only [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, h2,
+    CoalgHomClass.counit_comp_apply] at hx
+  exact hx.trans (AlgHomClass.commutes (evalBialgEquiv k K) _).symm
+
+end Trivial
 
 end TauCeti.ConvolutionDual

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
@@ -114,3 +115,17 @@ theorem inverseImage_isKilledBy [F.Faithful] (e : ℕ) :
 end Functor
 
 end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Preadditive
+
+open Limits
+
+variable {C : Type*} [Category* C] [Preadditive C] (X : C)
+
+/-- The kernel of multiplication by a natural number is killed by that number. -/
+lemma isKilledBy_kernel_nsmul_id (n : ℕ) [HasKernel (n • 𝟙 X)] :
+    ObjectProperty.isKilledBy C n (kernel (n • 𝟙 X)) := by
+  rw [ObjectProperty.prop_isKilledBy_iff, ← cancel_mono (kernel.ι (n • 𝟙 X))]
+  simpa [nsmul_comp, comp_nsmul] using kernel.condition (n • 𝟙 X)
+
+end CategoryTheory.Preadditive

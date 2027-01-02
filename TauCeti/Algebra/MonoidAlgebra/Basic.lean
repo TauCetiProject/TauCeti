@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
+public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.GroupTheory.Torsion
@@ -47,6 +49,8 @@ none of the further theory built on it.
 * `MonoidAlgebra.coeff_one_mul_of_coeff_mem`: the coefficient at the identity is multiplicative
   on elements whose other coefficients lie in a square-zero ideal, with additive version
   `AddMonoidAlgebra.coeff_zero_mul_of_coeff_mem`.
+* `MonoidAlgebra.algebraMap_dvd_iff`: over a commutative semiring, a constant divides an element of
+  `R[M]` exactly when it divides every coefficient.
 * The `IsMulCommutative (MonoidAlgebra R M)` instance: the monoid algebra of a commutative
   magma over a commutative semiring is commutative, as a mixin on the existing ring structure.
 * `TauCeti.MonoidAlgebra.mem_ideal_smul_top_iff`: an element of `R[M]` lies in `I • R[M]` exactly
@@ -58,6 +62,12 @@ none of the further theory built on it.
   a coefficient homomorphism by the image membership of every coefficient.
 * `MonoidAlgebra.mapRingHom_injective` and `MonoidAlgebra.ker_mapRingHom` (with their additive
   forms): injectivity and extended-ideal kernel characterization for coefficientwise `mapRingHom`.
+  `MonoidAlgebra.mapAlgHom_injective` is the injectivity for `mapAlgHom`.
+* `MonoidAlgebra.mapAlgHom_ofId_apply` and its additive form: applying the structure map of an
+  algebra to the coefficients, as `mapAlgHom` along `Algebra.ofId R A` or as `mapRingHom` along
+  `algebraMap R A`.
+* `MonoidAlgebra.mapAlgHom_comp_toAlgHom` and its additive form: the structure map `A → A[M]` is
+  natural in the coefficient algebra `A`.
 * The `IsAddTorsionFree (MonoidAlgebra R M)` and `HasUniqueDiv (MonoidAlgebra R M)` instances:
   `R[M]` inherits the absence of additive torsion from its coefficients, as `M →₀ R` does in
   Mathlib.
@@ -78,6 +88,9 @@ none of the further theory built on it.
   monomial `a · m` to `e a · m`.
 * `MonoidAlgebra.mapRingHom_smul` and its additive form `AddMonoidAlgebra.mapRingHom_smul`: the
   coefficient map along `ψ : R →+* S` is semilinear along `ψ`.
+* `MonoidAlgebra.isScalarTower_coefficients` and its additive form
+  `AddMonoidAlgebra.isScalarTower_coefficients`: for a commutative monoid `M` and a tower
+  `R → S → T` of coefficient semirings, the coefficient maps `R[M] → S[M] → T[M]` form a tower.
 * `TauCeti.MonoidAlgebra.isRegular_single_one_iff` and
   `TauCeti.MonoidAlgebra.isRegular_natCast_iff`: for an arbitrary monoid `M`, an element of `R`
   placed at the identity, for instance a natural number, is regular in `R[M]` exactly when it is
@@ -116,6 +129,9 @@ none of the further theory built on it.
   (`MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one`).
 * `MonoidAlgebra.prod_single_piMulSingle` and `AddMonoidAlgebra.prod_single_piSingle`: over a finite
   product of commutative monoids, a monomial is the product of the monomials at its coordinates.
+* `MonoidAlgebra.support_coeff_pow_subset` and `AddMonoidAlgebra.support_coeff_pow_subset`: the
+  support of the `m`-th power of an element supported on `S` lies in the `m`-fold product `S ^ m`
+  (resp. the `m`-fold sum `m • S`).
 
 ## References
 
@@ -147,6 +163,9 @@ variable {R : Type*} [Semiring R] {M : Type*}
 
 /-- An element of `R[M]` is `r` times an element exactly when `r` (left) divides each of its
 coefficients. -/
+@[to_additive (dont_translate := R) _root_.AddMonoidAlgebra.exists_eq_smul_iff_dvd_coeff
+/-- An element of the additive monoid algebra `R[M]` is `r` times an element exactly when `r` (left)
+divides each of its coefficients. -/]
 theorem _root_.MonoidAlgebra.exists_eq_smul_iff_dvd_coeff (x : MonoidAlgebra R M) {r : R} :
     (∃ y, x = r • y) ↔ ∀ m, r ∣ x.coeff m := by
   -- Scaling by `r` is the coefficientwise map `r * ·`, whose range Mathlib describes.
@@ -157,6 +176,17 @@ theorem _root_.MonoidAlgebra.exists_eq_smul_iff_dvd_coeff (x : MonoidAlgebra R M
   simp only [hmap, Set.mem_range, Set.mem_ofPred_eq, AddMonoidHom.coe_mulLeft] at h
   exact (exists_congr fun _ ↦ eq_comm).trans
     (h.trans (forall_congr' fun _ ↦ exists_congr fun _ ↦ eq_comm))
+
+/-- The image of `r` in the monoid algebra `R[M]` divides `x` exactly when `r` divides every
+coefficient of `x`. -/
+@[to_additive (dont_translate := R)
+/-- The image of `r` in the additive monoid algebra `R[M]` divides `x` exactly when `r` divides
+every coefficient of `x`. -/]
+theorem _root_.MonoidAlgebra.algebraMap_dvd_iff {R M : Type*} [CommSemiring R] [Monoid M] {r : R}
+    {x : MonoidAlgebra R M} :
+    algebraMap R (MonoidAlgebra R M) r ∣ x ↔ ∀ m, r ∣ x.coeff m := by
+  rw [dvd_def, ← MonoidAlgebra.exists_eq_smul_iff_dvd_coeff]
+  simp only [Algebra.smul_def]
 
 -- Mathlib states that a natural-number constant scales every coefficient of a monoid algebra and
 -- an additive monoid algebra, but does not tag either lemma `simp`. Tag both so that `simp`
@@ -316,6 +346,37 @@ theorem _root_.MonoidAlgebra.mapRingHom_injective {R : Type*} [Semiring R] {M S 
     Function.Injective (MonoidAlgebra.mapRingHom M f) := by
   rw [MonoidAlgebra.coe_mapRingHom]
   exact MonoidAlgebra.map_injective _ hf
+
+/-- Applying the structure map of an algebra `A` to the coefficients is the same through
+`MonoidAlgebra.mapAlgHom` and through `MonoidAlgebra.mapRingHom`. -/
+@[to_additive (dont_translate := R A)
+/-- Applying the structure map of an algebra `A` to the coefficients is the same through
+`AddMonoidAlgebra.mapAlgHom` and through `AddMonoidAlgebra.mapRingHom`. -/]
+theorem _root_.MonoidAlgebra.mapAlgHom_ofId_apply {R A M : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Monoid M] (x : MonoidAlgebra R M) :
+    MonoidAlgebra.mapAlgHom M (Algebra.ofId R A) x =
+      MonoidAlgebra.mapRingHom M (algebraMap R A) x := by
+  ext m
+  simp [Algebra.ofId_apply]
+
+/-- Mapping the coefficients along an injective algebra homomorphism is injective. -/
+@[to_additive (dont_translate := R A B)
+/-- Mapping the coefficients along an injective algebra homomorphism is injective. -/]
+theorem _root_.MonoidAlgebra.mapAlgHom_injective {R A B M : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Semiring B] [Algebra R B] [Monoid M] {f : A →ₐ[R] B}
+    (hf : Function.Injective f) : Function.Injective (MonoidAlgebra.mapAlgHom M f) := by
+  rw [← AlgHom.coe_toRingHom, MonoidAlgebra.toRingHom_mapAlgHom]
+  exact MonoidAlgebra.mapRingHom_injective hf
+
+/-- The structure map `A → A[M]` is natural in the coefficient algebra `A`. -/
+@[to_additive (attr := simp) (dont_translate := R A B)
+/-- The structure map `A → A[M]` is natural in the coefficient algebra `A`. -/]
+theorem _root_.MonoidAlgebra.mapAlgHom_comp_toAlgHom {R A B M : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B] [Monoid M] (f : A →ₐ[R] B) :
+    (MonoidAlgebra.mapAlgHom M f).comp (IsScalarTower.toAlgHom R A (MonoidAlgebra A M)) =
+      (IsScalarTower.toAlgHom R B (MonoidAlgebra B M)).comp f := by
+  ext a : 1
+  simp
 
 /-- The kernel of the coefficient map `R[M] →+* S[M]` along `f : R →+* S` is the extension of
 `ker f` to `R[M]`. -/
@@ -767,6 +828,29 @@ theorem mapRingHom_smul {R S M : Type*} [Semiring R] [Semiring S] [Monoid M]
   rw [coe_mapRingHom, coeff_smul, coeff_map, coeff_smul, coeff_map]
   exact Finsupp.mapRange_smul' r (ψ r) p.coeff (map_mul ψ r)
 
+section CoefficientTower
+
+open scoped AlgebraMonoidAlgebra
+
+variable {R S T M : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T] [Algebra R S]
+  [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+
+/-- For a tower `R → S → T` of coefficient semirings, the monoid algebras `R[M] → S[M] → T[M]`,
+with the algebra structures given by the coefficient maps, form a tower. -/
+@[to_additive (dont_translate := R S T) _root_.AddMonoidAlgebra.isScalarTower_coefficients
+/-- For a tower `R → S → T` of coefficient semirings, the additive monoid algebras
+`R[M] → S[M] → T[M]`, with the algebra structures given by the coefficient maps, form a tower. -/]
+theorem isScalarTower_coefficients [CommMonoid M] :
+    IsScalarTower (MonoidAlgebra R M) (MonoidAlgebra S M) (MonoidAlgebra T M) :=
+  .of_algebraMap_eq' <| by
+    simp only [MonoidAlgebra.algebraMap_def, ← MonoidAlgebra.mapRingHom_comp,
+      IsScalarTower.algebraMap_eq R S T]
+
+scoped[AlgebraMonoidAlgebra] attribute [instance] MonoidAlgebra.isScalarTower_coefficients
+  AddMonoidAlgebra.isScalarTower_coefficients
+
+end CoefficientTower
+
 section CoeffFun
 
 variable (R : Type*) {S M : Type*} [Semiring R] [Semiring S] [Module R S] [Finite M]
@@ -828,6 +912,26 @@ theorem prod_single_piMulSingle {R ι : Type*} {M : ι → Type*} [CommSemiring 
   rw [prod_single, Finset.prod_const_one, Finset.univ_prod_mulSingle]
 
 end MonoidAlgebra
+
+open scoped Pointwise in
+/-- If `x ∈ R[M]` is supported on a set `S`, then `x ^ m` is supported on the `m`-fold product
+`S ^ m`. -/
+@[to_additive (dont_translate := R) _root_.AddMonoidAlgebra.support_coeff_pow_subset
+/-- If `x ∈ R[M]` is supported on a set `S` of an additive monoid, then `x ^ m` is supported on the
+`m`-fold sum `m • S`. -/]
+theorem _root_.MonoidAlgebra.support_coeff_pow_subset {R M : Type*} [Semiring R] [Monoid M]
+    {x : MonoidAlgebra R M} {S : Set M} (hx : (x.coeff.support : Set M) ⊆ S) (m : ℕ) :
+    ((x ^ m).coeff.support : Set M) ⊆ S ^ m := by
+  classical
+  induction m with
+  | zero =>
+    rw [pow_zero, pow_zero]
+    exact (Finset.coe_subset.2 MonoidAlgebra.support_coeff_one_subset).trans (by simp)
+  | succ m ih =>
+    rw [pow_succ, pow_succ]
+    refine (Finset.coe_subset.2 (MonoidAlgebra.support_coeff_mul_subset _ _)).trans ?_
+    rw [Finset.coe_mul]
+    exact Set.mul_subset_mul ih hx
 
 /-- The images of coefficient-one monomials multiply by adding the corresponding exponents. -/
 theorem _root_.AddMonoidAlgebra.map_single_one_mul_map_single_one_pow {R A B F : Type*}

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Operator
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Sections
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 
 /-!
@@ -45,10 +46,16 @@ and `p` (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_eq`).
 
 ## Main results
 
+* `TauCeti.SmoothEmbedding.normalCauchyRiemannOperator_toNormalFiber`: `D_N (R ξ) = R ∘ D_f ξ` for
+  the projection `R` of `f^*TX` to the complex normal bundle
+  (`TauCeti.SmoothEmbedding.toNormalFiber`).
 * `TauCeti.SmoothEmbedding.normalClass_fiberEquiv_linearizedCauchyRiemannOperator`: the normal
   class of `D_f ξ` is `D_N` of the normal class of `ξ`.
 * `TauCeti.SmoothEmbedding.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator`: the normal
   Cauchy–Riemann operator of a smooth pseudoholomorphic embedding is smooth.
+* `TauCeti.SmoothEmbedding.normalCauchyRiemannSmoothL`: the normal operator on smooth sections,
+  which does not depend on the metric
+  (`TauCeti.SmoothEmbedding.normalCauchyRiemannSmoothL_congr_riemannianBundle`).
 
 ## References
 
@@ -73,7 +80,6 @@ variable {V P H' S X : Type*}
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ V H'} [I'.Boundaryless]
   [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I' ∞ X]
-  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ P = 2 * finrank ℂ G)]
   (f : SmoothEmbedding 𝓘(ℝ, ℂ) I' ∞ S X) (J : SmoothAlmostComplexStructure I' X)
@@ -89,6 +95,8 @@ variable (hn : (∞ : ℕ∞ω) ≠ 0) (hdim : finrank ℝ P = finrank ℝ V - f
 
 /-- The complex structure `J_N` on the normal bundle of `f`. -/
 local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
+
+variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
 
 section Quotient
 
@@ -238,9 +246,30 @@ theorem normalClass_fiberEquiv_linearizedCauchyRiemannOperator
     (fiberEquiv_linearizedCauchyRiemannOperator_apply _ _ _ _ _)).trans
     (normalClass_normalizedManifoldCauchyRiemannLinearization f J hn hdim hJ hf hξ hξν v)
 
-/-- The normal operator, written through the orthogonal lift: `D_N ν` is the normal class of the
-linearization of `f` in the direction of the orthogonal lift of `ν`, read in the complex normal
-bundle. -/
+/-- **The normal operator on the projection of an ambient section.** Let `f` be pseudoholomorphic
+near `y`, and let `R` be the projection of `f^*TX` to the complex normal bundle. Then
+`D_N (R ξ) = R ∘ D_f ξ` at `y` for every section `ξ` of `f^*TX` differentiable at `y`. -/
+theorem normalCauchyRiemannOperator_toNormalFiber
+    {y : S} (hf : ∀ᶠ z in 𝓝 y, IsPseudoholomorphicAt j J f z)
+    {ξ : Π y, ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) y}
+    (hξ : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V))
+      (fun y ↦ TotalSpace.mk' V (E := (f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) y (ξ y))
+        y) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    f.normalCauchyRiemannOperator P hn j J hdim hJ
+        (fun y ↦ f.toNormalFiber J hn hdim hJ y (ξ y)) y =
+      (f.toNormalFiber J hn hdim hJ y).comp
+        (normalizedManifoldCauchyRiemannLinearization f.toContMDiffMap J ξ y) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  refine ContinuousLinearMap.ext fun v ↦ ((JN).fiberEquiv y).injective ?_
+  refine (normalClass_normalizedManifoldCauchyRiemannLinearization f J hn hdim hJ hf hξ
+    (Eventually.of_forall fun z ↦ f.fiberEquiv_toNormalFiber J hn hdim hJ z _) v).symm.trans ?_
+  exact (f.fiberEquiv_toNormalFiber J hn hdim hJ y _).symm
+
+/-- The normal operator, written through the orthogonal lift: `D_N ν` is the projection to the
+complex normal bundle of the linearization of `f` in the direction of the orthogonal lift of `ν`. -/
 private theorem normalCauchyRiemannOperator_eq_comp (hf : IsPseudoholomorphic j J f)
     {ν : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
@@ -253,19 +282,17 @@ private theorem normalCauchyRiemannOperator_eq_comp (hf : IsPseudoholomorphic j 
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     f.normalCauchyRiemannOperator P hn j J hdim hJ ν y =
-      (((JN).fiberEquiv y).symm : f.isImmersion.NormalSpace y hn →L[ℝ] (JN).Fiber y).comp
-        ((f.isImmersion.normalClassL y hn).comp
-          (normalizedManifoldCauchyRiemannLinearization f.toContMDiffMap J
-            (fun z ↦ f.normalRepresentative z hn ((JN).fiberEquiv z (ν z))) y)) := by
+      (f.toNormalFiber J hn hdim hJ y).comp
+        (normalizedManifoldCauchyRiemannLinearization f.toContMDiffMap J
+          (fun z ↦ f.normalRepresentative z hn ((JN).fiberEquiv z (ν z))) y) := by
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
-  refine ContinuousLinearMap.ext fun v ↦ ((JN).fiberEquiv y).injective ?_
-  refine (normalClass_normalizedManifoldCauchyRiemannLinearization f J hn hdim hJ
-    (Eventually.of_forall hf.isPseudoholomorphicAt) hξ
-    (Eventually.of_forall fun z ↦ (normalClass_normalRepresentative f z hn _).symm)
-    v).symm.trans ?_
-  exact (Manifold.IsImmersion.normalClassL_apply _ _ _ _).symm.trans
-    (((JN).fiberEquiv y).apply_symm_apply _).symm
+  have hν : (fun z ↦ f.toNormalFiber J hn hdim hJ z
+      (f.normalRepresentative z hn ((JN).fiberEquiv z (ν z)))) = ν :=
+    funext fun z ↦ f.toNormalFiber_normalRepresentative J hn hdim hJ z (ν z)
+  exact (congrArg (fun ν ↦ f.normalCauchyRiemannOperator P hn j J hdim hJ ν y) hν).symm.trans
+    (f.normalCauchyRiemannOperator_toNormalFiber J hn hdim hJ
+      (Eventually.of_forall hf.isPseudoholomorphicAt) hξ)
 
 end Quotient
 
@@ -306,17 +333,110 @@ theorem contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator
       ⟨contMDiff_id, (f.contMDiff_normalRepresentative hn hm hdim).comp hν'⟩
   -- The linearization of `f` in the direction of the lift is smooth.
   have hL := contMDiff_normalizedManifoldCauchyRiemannLinearization f.toContMDiffMap J hf hξ
-  -- Taking normal classes and passing to the complex normal bundle are smooth bundle maps.
-  have hQ := f.contMDiff_normalClassL hn hm hdim
-  have hI := (JN).contMDiff_hom_fiberEquiv_symm G hJN
-  -- By the quotient identity, `D_N ν` is the composite of these maps with the linearization.
+  -- By the quotient identity, `D_N ν` is the composite of the linearization with the projection to
+  -- the complex normal bundle, a smooth bundle map.
   have heq (y : S) := normalCauchyRiemannOperator_eq_comp f J hn hdim hJ hf
     ((hξ y).mdifferentiableAt (by simp))
   refine fun x _ ↦ ContMDiffAt.contMDiffWithinAt ?_
   simp only [heq]
-  exact (hI x).clm_bundle_comp (V₁ := TangentSpace 𝓘(ℝ, ℂ))
-    ((hQ x).clm_bundle_comp (V₁ := TangentSpace 𝓘(ℝ, ℂ))
-      (V₂ := (f : S → X) *ᵖ (TangentSpace I')) (hL x))
+  exact (f.contMDiff_toNormalFiber J hn hm hdim hJ x).clm_bundle_comp (V₁ := TangentSpace 𝓘(ℝ, ℂ))
+    (V₂ := (f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) (hL x)
+
+variable (G) {J}
+
+/-- The normal Cauchy–Riemann operator `D_N` of a pseudoholomorphic embedding on smooth sections:
+the real linear map `ν ↦ D_N ν` from the smooth sections of the complex normal bundle to the smooth
+`(0,1)`-forms with values in it. It does not depend on the metric
+(`TauCeti.SmoothEmbedding.normalCauchyRiemannSmoothL_congr_riemannianBundle`). -/
+def normalCauchyRiemannSmoothL (hf : IsPseudoholomorphic j J f) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    Cₛ^∞⟮𝓘(ℝ, ℂ); G, (JN).Fiber⟯ →ₗ[ℝ] smoothZeroOneSections G (JN).Fiber :=
+  letI := f.normalSpaceFiberBundle hn hdim
+  letI := f.normalSpaceVectorBundle hn hdim
+  letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  IsRealCauchyRiemannOperator.smoothL
+    (D := f.normalCauchyRiemannOperator P hn j J hdim hJ)
+    (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P G
+      (by simp) hdim hf)
+    (f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator J hn hdim hJ hf)
+
+/-- `TauCeti.SmoothEmbedding.normalCauchyRiemannSmoothL` is the action of the real Cauchy–Riemann
+operator `TauCeti.SmoothEmbedding.normalCauchyRiemannOperator` on smooth sections. -/
+theorem normalCauchyRiemannSmoothL_def (hf : IsPseudoholomorphic j J f) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    f.normalCauchyRiemannSmoothL G hn hdim hJ hf =
+      IsRealCauchyRiemannOperator.smoothL
+        (D := f.normalCauchyRiemannOperator P hn j J hdim hJ)
+        (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P G
+          (by simp) hdim hf)
+        (f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator J hn hdim hJ hf) :=
+  (rfl)
+
+@[simp]
+theorem normalCauchyRiemannSmoothL_apply (hf : IsPseudoholomorphic j J f) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    ∀ (ν : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (JN).Fiber⟯) (x : S),
+      (f.normalCauchyRiemannSmoothL G hn hdim hJ hf ν).val x =
+        f.normalCauchyRiemannOperator P hn j J hdim hJ ν x := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  intro ν x
+  rw [normalCauchyRiemannSmoothL_def]
+  exact IsRealCauchyRiemannOperator.smoothL_apply _ _ ν x
+
+/-- A smooth section `ν` of the normal bundle solves `D_N ν = 0` as an equation of smooth
+`(0,1)`-forms if and only if it does so pointwise. -/
+@[simp]
+theorem normalCauchyRiemannSmoothL_eq_zero_iff (hf : IsPseudoholomorphic j J f) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    ∀ ν : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (JN).Fiber⟯,
+      f.normalCauchyRiemannSmoothL G hn hdim hJ hf ν = 0 ↔
+        f.normalCauchyRiemannOperator P hn j J hdim hJ ν = 0 := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  intro ν
+  rw [normalCauchyRiemannSmoothL_def]
+  exact IsRealCauchyRiemannOperator.smoothL_eq_zero_iff _ _ ν
+
+omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)] in
+/-- **The normal operator on smooth sections does not depend on the metric.** For any two smooth
+metrics `g` and `g'` on `X`, the normal Cauchy–Riemann operators on smooth sections built from
+them are equal, since the operators agree on sections differentiable at a point
+(`TauCeti.SmoothEmbedding.normalCauchyRiemannOperator_congr_riemannianBundle`). -/
+theorem normalCauchyRiemannSmoothL_congr_riemannianBundle
+    (g g' : RiemannianBundle (fun y : X ↦ TangentSpace I' y))
+    (hg : letI := g; IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y))
+    (hg' : letI := g'; IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y))
+    (hf : IsPseudoholomorphic j J f) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    (letI := g; letI := hg; f.normalCauchyRiemannSmoothL G hn hdim hJ hf) =
+      (letI := g'; letI := hg'; f.normalCauchyRiemannSmoothL G hn hdim hJ hf) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  have hg₁ : letI := g; IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y) :=
+    letI := g; letI := hg; inferInstance
+  have hg'₁ : letI := g'; IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y) :=
+    letI := g'; letI := hg'; inferInstance
+  refine LinearMap.ext fun ν ↦ Subtype.ext (ContMDiffSection.ext fun x ↦ ?_)
+  rw [(letI := g; letI := hg; normalCauchyRiemannSmoothL_apply G f hn hdim hJ hf ν x),
+    (letI := g'; letI := hg'; normalCauchyRiemannSmoothL_apply G f hn hdim hJ hf ν x)]
+  exact normalCauchyRiemannOperator_congr_riemannianBundle (by simp) hdim
+    (.of_forall hf.isPseudoholomorphicAt) hJ g g' hg₁ hg'₁
+    ((ν.contMDiff x).mdifferentiableAt (by simp))
 
 end Smooth
 

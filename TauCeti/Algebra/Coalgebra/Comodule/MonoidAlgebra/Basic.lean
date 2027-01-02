@@ -18,8 +18,10 @@ public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 public import TauCeti.Algebra.Module.Filtration.Basic
+import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
@@ -43,9 +45,10 @@ says that the `h`-coefficient of `v g` is `v g` when `h = g` and `0` otherwise. 
 maps are therefore orthogonal idempotents with images the weight submodules, which gives both the
 spanning and the independence half of the decomposition.
 
-The file also shows that every finite-dimensional comodule over a field has a basis of weight
-vectors, whose vectors of a given weight span that weight space, and that a tensor product of
-weight vectors is a weight vector whose weight is the product of their weights.
+The file also shows that every finite torsion-free comodule over a principal ideal domain, for
+instance a finite-dimensional one over a field, has a basis of weight vectors, whose vectors of a
+given weight span that weight space, and that a tensor product of weight vectors is a weight vector
+whose weight is the product of their weights.
 
 ## Main definitions
 
@@ -95,12 +98,15 @@ weight vectors is a weight vector whose weight is the product of their weights.
   projection.
 * `TauCeti.Comodule.finite_setOf_weightSpace_ne_bot`: **a comodule finitely generated as a module
   has only finitely many weights.**
-* `TauCeti.Comodule.exists_basis_mem_weightSpace`: **every finite-dimensional comodule over
-  `k[G]` has a basis of weight vectors.**
+* `TauCeti.Comodule.exists_basis_mem_weightSpace`: **every finite torsion-free comodule over
+  `R[G]`, for a principal ideal domain `R`, has a basis of weight vectors.**
+  `TauCeti.Comodule.exists_basis_fin_mem_weightSpace` indexes one by `Fin (finrank R V)`.
 * `Module.Basis.comoduleWeightSpace_eq_span`: in a basis of weight vectors, the basis vectors of
   weight `g` span the `g`-weight submodule.
 * `Module.Basis.finrank_comoduleWeightSpace_eq_card`: the dimension of a weight space is the
   number of basis vectors of that weight.
+* `Module.Basis.exists_equiv_comoduleWeight_eq`: the weights of a basis of weight vectors do not
+  depend on the basis, up to order.
 
 ## Implementation notes
 
@@ -804,30 +810,68 @@ theorem _root_.Module.Basis.comoduleWeightSpace_eq_span (g : G) :
     rw [Set.mem_ofPred_eq] at hi
     exact hi ▸ hb i
 
-end Semiring
-
-variable {k : Type u} {G : Type v} [Field k]
-variable {V : Type w} [AddCommGroup V] [Module k V] [Comodule k (MonoidAlgebra k G) V]
-
-variable (k G V) in
-/-- **Every finite-dimensional comodule over `k[G]` has a basis of weight vectors.** -/
-theorem exists_basis_mem_weightSpace [FiniteDimensional k V] :
-    ∃ (ι : Type (max v w)) (_ : Fintype ι) (b : Basis ι k V) (wt : ι → G),
-      ∀ i, b i ∈ weightSpace k G V (wt i) := by
-  classical
-  let b := (isInternal_weightSpace k G V).collectedBasis fun g ↦
-    Module.Free.chooseBasis k (weightSpace k G V g)
-  exact ⟨_, FiniteDimensional.fintypeBasisIndex b, b, Sigma.fst,
-    (isInternal_weightSpace k G V).collectedBasis_mem _⟩
-
 /-- **Weight multiplicities count weight basis vectors.** In a basis of weight vectors, the
 dimension of the `g`-weight space is the number of basis vectors of weight `g`. -/
-theorem _root_.Module.Basis.finrank_comoduleWeightSpace_eq_card {ι : Type*}
-    (b : Basis ι k V) (wt : ι → G) (hb : ∀ i, b i ∈ weightSpace k G V (wt i)) (g : G) :
-    finrank k (weightSpace k G V g) = Nat.card {i // wt i = g} := by
+theorem _root_.Module.Basis.finrank_comoduleWeightSpace_eq_card [StrongRankCondition R] (g : G) :
+    finrank R (weightSpace R G V g) = Nat.card {i // wt i = g} := by
   rw [b.comoduleWeightSpace_eq_span wt hb g, b.linearIndependent.finrank_span_image,
     ← Nat.card_coe_set_eq]
   rfl
+
+end Semiring
+
+section Comparison
+
+variable {R : Type u} {G : Type v} [CommSemiring R] [StrongRankCondition R]
+variable {V : Type w} [AddCommMonoid V] [Module R V] [Module.Finite R V]
+  [Comodule R (MonoidAlgebra R G) V]
+
+/-- **Weight bases and symmetries of the weight multiplicities.** Let `σ` be a permutation of `G`
+that keeps the dimensions of the weight spaces of `V`. For two bases of weight vectors, with
+weights `wt` and `wt'`, the tuple `σ ∘ wt` is a rearrangement of `wt'`. For `σ = 1` this says that
+the weights of a basis of weight vectors do not depend on the basis, up to order. -/
+theorem _root_.Module.Basis.exists_equiv_comoduleWeight_eq {ι κ : Type*}
+    (b : Basis ι R V) {wt : ι → G} (hb : ∀ i, b i ∈ weightSpace R G V (wt i))
+    (b' : Basis κ R V) {wt' : κ → G} (hb' : ∀ j, b' j ∈ weightSpace R G V (wt' j))
+    (σ : Equiv.Perm G)
+    (hσ : ∀ g, finrank R (weightSpace R G V (σ g)) = finrank R (weightSpace R G V g)) :
+    ∃ e : ι ≃ κ, ∀ i, wt' (e i) = σ (wt i) := by
+  have := Module.Finite.finite_basis b
+  have := Module.Finite.finite_basis b'
+  have hcard (g : G) : Function.occCount (σ ∘ wt) g = Function.occCount wt' g := by
+    rw [Function.occCount_def, Function.occCount_def,
+      ← b'.finrank_comoduleWeightSpace_eq_card wt' hb', ← σ.apply_symm_apply g, hσ,
+      b.finrank_comoduleWeightSpace_eq_card wt hb]
+    exact Nat.card_congr (Equiv.subtypeEquivRight fun i ↦ σ.injective.eq_iff)
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_occCount_eq hcard
+  exact ⟨e, congrFun he⟩
+
+end Comparison
+
+variable (R : Type u) (G : Type v) (V : Type w) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [AddCommGroup V] [Module R V] [Comodule R (MonoidAlgebra R G) V] [Module.Finite R V]
+  [Module.IsTorsionFree R V]
+
+/-- **Every finite torsion-free comodule over `R[G]` has a basis of weight vectors**, for a
+principal ideal domain `R`. In particular every finite-dimensional comodule over a field has one. -/
+theorem exists_basis_mem_weightSpace :
+    ∃ (ι : Type (max v w)) (_ : Fintype ι) (b : Basis ι R V) (wt : ι → G),
+      ∀ i, b i ∈ weightSpace R G V (wt i) := by
+  classical
+  let b := (isInternal_weightSpace R G V).collectedBasis fun g ↦
+    Module.Free.chooseBasis R (weightSpace R G V g)
+  have := Module.Finite.finite_basis b
+  exact ⟨_, Fintype.ofFinite _, b, Sigma.fst, (isInternal_weightSpace R G V).collectedBasis_mem _⟩
+
+/-- A finite torsion-free comodule over `R[G]`, for a principal ideal domain `R`, has a basis of
+weight vectors that is indexed by `Fin (finrank R V)`. -/
+theorem exists_basis_fin_mem_weightSpace :
+    ∃ (b : Basis (Fin (finrank R V)) R V) (wt : Fin (finrank R V) → G),
+      ∀ i, b i ∈ weightSpace R G V (wt i) := by
+  obtain ⟨ι, _, b, wt, hb⟩ := exists_basis_mem_weightSpace R G V
+  let e := Fintype.equivFinOfCardEq (finrank_eq_card_basis b).symm
+  exact ⟨b.reindex e, wt ∘ e.symm, fun i ↦ by
+    simpa only [Basis.reindex_apply, Function.comp_apply] using hb (e.symm i)⟩
 
 end WeightBasis
 

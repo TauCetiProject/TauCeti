@@ -84,6 +84,16 @@ theorem character_eq_zero_of_notMem_or_degree_eq_zero {n : Γ} (hn : n ∉ d.mon
   apply Subtype.ext
   simpa only [characters_eq_bot d ρ hn, Submodule.mem_bot, ZeroMemClass.coe_zero] using m.property
 
+/-- Composing a character with an additive map of coefficient rings keeps it tangent. -/
+theorem comp_mem_characters {R' : Type*} [CommSemiring R'] (f : R →+ R') {n : Γ} {m : Λ →+ R}
+    (hm : m ∈ characters d ρ R n) : f.comp m ∈ characters d ρ R' n := by
+  by_cases hn : n ∈ d.monoid ∧ n ≠ 0
+  · rw [mem_characters_of_mem d ρ hn.1 hn.2] at hm ⊢
+    simp [hm]
+  · rw [characters_eq_bot d ρ (by simpa only [not_not] using not_and_or.mp hn),
+      Submodule.mem_bot] at hm
+    simp [hm]
+
 end Characters
 
 variable [CommRing R]

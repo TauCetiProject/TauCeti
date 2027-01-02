@@ -47,6 +47,8 @@ critical arcs with the same ends have the same weight.
   critical nodes.
 * `Matrix.isEigenpair_kleenePlus_col`: if the maximum cycle mean is `0`, the column of the
   Kleene plus at a critical node is an eigenvector for the eigenvalue `0`.
+* `Matrix.mpMul_spectralProjector`: if the maximum cycle mean is `0`, left multiplication by the
+  matrix fixes its spectral projector.
 * `Matrix.kleenePlus_col_eq_of_reflTransGen`: if the maximum cycle mean is `0`, the columns of the
   Kleene plus at two nodes joined by a walk of critical arcs are proportional.
 
@@ -213,6 +215,17 @@ theorem kleenePlus_add_kleenePlus_le_spectralProjector {s : n}
   exact le_sup (f := fun s ↦ A.kleenePlus i s + A.kleenePlus s j)
     (mem_filter.mpr ⟨mem_univ _, hs⟩)
 
+/-- If `s` is the only critical node, the spectral projector is the sum of the column and the
+row of the Kleene plus at `s`. -/
+theorem spectralProjector_apply_of_isCriticalNode_iff {s : n}
+    (h : ∀ i, A.IsCriticalNode i ↔ i = s) (j l : n) :
+    A.spectralProjector j l = A.kleenePlus j s + A.kleenePlus s l := by
+  classical
+  have hfilter : univ.filter A.IsCriticalNode = {s} := by
+    ext i
+    simp [h]
+  rw [spectralProjector_apply, hfilter, sup_singleton]
+
 /-- A value bounds a spectral-projector entry if and only if it bounds the sum of the two
 Kleene-plus entries through each critical node. -/
 @[simp]
@@ -297,6 +310,15 @@ theorem isCriticalCycle_of_cycleWeight_eq_nsmul {μ : R} {k : ℕ} {c : Fin (k +
   rw [hc, WithBot.coe_nsmul, smul_comm (l + 1) (k + 1)]
   exact nsmul_le_nsmul_right ((A.mem_upperBounds_cycleMeans_iff μ).mp hμ l d) _
 
+/-- A max-plus matrix has a critical node exactly when it has a cycle mean. -/
+theorem exists_isCriticalNode_iff_cycleMeans_nonempty [Finite n] :
+    (∃ i, A.IsCriticalNode i) ↔ A.cycleMeans.Nonempty := by
+  have := Fintype.ofFinite n
+  refine ⟨fun ⟨_, _, h⟩ ↦ h.cycleMeans_nonempty, fun h ↦ ?_⟩
+  obtain ⟨μ, hμ, k, c, -, -, hc⟩ := A.exists_isGreatest_cycleMeans h
+  exact ⟨c 0, isCriticalNode_iff_exists_isCriticalCycle.mpr
+    ⟨k, c, isCriticalCycle_of_cycleWeight_eq_nsmul hμ.2 hc, 0, rfl⟩⟩
+
 /-- Every spectral-projector entry of a matrix with irreducible finite-entry pattern is finite. -/
 @[simp]
 theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq n]
@@ -304,15 +326,12 @@ theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq
     A.spectralProjector i j ≠ ⊥ := by
   classical
   have : Nonempty n := ⟨i⟩
-  obtain ⟨μ, hμ, k, c, -, -, hc⟩ := A.exists_isGreatest_cycleMeans
-    (cycleMeans_nonempty_of_isIrreducible hA)
-  have hcrit : A.IsCriticalNode (c 0) :=
-    isCriticalNode_iff_exists_isCriticalCycle.mpr
-      ⟨k, c, isCriticalCycle_of_cycleWeight_eq_nsmul hμ.2 hc, 0, rfl⟩
+  obtain ⟨s, hs⟩ :=
+    exists_isCriticalNode_iff_cycleMeans_nonempty.mpr (cycleMeans_nonempty_of_isIrreducible hA)
   exact ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr
-    ⟨A.kleenePlus_apply_ne_bot_of_isIrreducible hA i (c 0),
-      A.kleenePlus_apply_ne_bot_of_isIrreducible hA (c 0) j⟩)
-    (kleenePlus_add_kleenePlus_le_spectralProjector hcrit i j)
+    ⟨A.kleenePlus_apply_ne_bot_of_isIrreducible hA i s,
+      A.kleenePlus_apply_ne_bot_of_isIrreducible hA s j⟩)
+    (kleenePlus_add_kleenePlus_le_spectralProjector hs i j)
 
 section Normalized
 
@@ -474,6 +493,20 @@ theorem isEigenpair_kleenePlus_col (h0 : IsGreatest A.cycleMeans 0) {i : n}
     (hi : A.IsCriticalNode i) : A.IsEigenpair 0 fun l ↦ kleenePlus A l i :=
   A.isEigenpair_kleenePlus_col_of_apply_self_eq_zero (mpPow_succ_apply_self_nonpos h0.2)
     ((kleenePlus_apply_self_eq_zero_iff h0 i).mpr hi)
+
+/-- If the maximum cycle mean is `0`, left multiplication by `A` fixes the spectral projector: its
+columns are max-plus combinations of the critical columns of the Kleene plus, which are
+eigenvectors for the eigenvalue `0`. -/
+theorem mpMul_spectralProjector (h0 : IsGreatest A.cycleMeans 0) :
+    mpMul A A.spectralProjector = A.spectralProjector := by
+  classical
+  ext i l
+  simp only [mpMul_apply, spectralProjector_apply, WithBot.add_finset_sup]
+  rw [Finset.sup_comm]
+  refine Finset.sup_congr rfl fun s hs ↦ ?_
+  have h := (isEigenpair_kleenePlus_col h0 (mem_filter.mp hs).2).apply_eq i
+  rw [mpMulVec_apply, WithBot.coe_zero, zero_add] at h
+  simp only [← add_assoc, ← WithBot.finset_sup_add, h]
 
 /-- **Critical columns are proportional.** If the maximum cycle mean is `0` and the node `j` is
 reached from the critical node `i` by a walk of critical arcs, the column of the Kleene plus at

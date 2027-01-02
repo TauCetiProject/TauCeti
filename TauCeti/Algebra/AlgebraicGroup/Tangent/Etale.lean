@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.TrivialIdentity
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import Mathlib.Algebra.Field.ULift
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Ideal.Pure
@@ -28,6 +29,9 @@ A zero Lie algebra forces the identity component to be trivial. Over an algebrai
 field, the component-group classification then identifies the group with a finite constant
 group. The general criterion descends from the algebraic closure: vanishing of the augmentation
 cotangent space is idempotence of the augmentation ideal, which is preserved by base change.
+
+Consequently finite reduced affine groups over a field are étale. In particular the reduction of an
+affine group is étale if it is a subgroup and is finite.
 
 ## References
 
@@ -145,5 +149,13 @@ theorem algebraEtale_iff_finite_and_isReduced (k H : Type*) [Field k] [CommRing 
   exact algebraEtale_of_finite_of_isReduced k H
 
 end HopfAlgebra
+
+/-- If the reduction of an affine group over a field is a subgroup and is finite, then it is étale,
+being finite and reduced. The group itself need not be finite. -/
+instance HopfIdeal.etale_quotient_reduction {k : Type u} [Field k] (H : Type v) [CommRing H]
+    [_root_.HopfAlgebra k H] [IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))]
+    [Module.Finite k (H ⧸ (HopfIdeal.reduction k H).toIdeal)] :
+    Algebra.Etale k (H ⧸ (HopfIdeal.reduction k H).toIdeal) :=
+  HopfAlgebra.algebraEtale_of_finite_of_isReduced k _
 
 end TauCeti

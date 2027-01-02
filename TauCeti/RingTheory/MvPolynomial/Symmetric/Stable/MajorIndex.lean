@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Div
 public import TauCeti.Algebra.Ring.QInteger
 public import TauCeti.Combinatorics.Enumerative.PPartition.GeneratingFunction
 public import TauCeti.Combinatorics.Young.StandardTableau.Descent
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PrincipalSpecialization
+import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.Combinatorics.Young.CellPoset
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.PPartition
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.MajorIndex
 
 /-!
 # The major index of standard Young tableaux
@@ -32,11 +34,9 @@ of `μ` for a suitable labelling
 (`TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableSchur_eq_pPartitionGenFun`). The
 linear extensions of this poset are the standard tableaux, so Stanley's theorem on P-partitions
 expresses `s_μ(1, q, q², …)` through the comajor indices of the standard tableaux, and the value of
-`s_μ(1, q, q², …)` gives the formula for `comaj`. Since `s_μ` is symmetric, reversing the variables
-shows that the dual poset has the same generating function of P-partitions, and Stanley's theorem
-for the dual poset involves the major indices instead. So `maj` and `comaj` have the same
-distribution on the standard tableaux of shape `μ`
-(`YoungDiagram.sum_pow_majorIndex_eq_sum_pow_comajorIndex`).
+`s_μ(1, q, q², …)` gives the formula for `comaj`. The major and comajor indices have the same
+distribution on the standard tableaux of every skew shape, so in particular on those of shape `μ`
+(`YoungDiagram.sum_pow_majorIndex_eq_sum_pow_comajorIndex`), and this gives the formula for `maj`.
 
 ## Main results
 
@@ -47,6 +47,10 @@ distribution on the standard tableaux of shape `μ`
 * `YoungDiagram.sum_pow_majorIndex_mul_prod_hookLength`,
   `YoungDiagram.sum_pow_comajorIndex_mul_prod_hookLength`: the major-index formula and its form for
   the comajor index.
+* `YoungDiagram.sum_X_pow_majorIndex_eq_divByMonic`: the major-index formula as an exact quotient of
+  polynomials.
+* `TauCeti.SymmetricFunction.stablePrincipalSpecialization_of_stableSchur_mul_qPochhammer`:
+  `s_μ(1, q, q², …) · (q; q)_n = ∑_T q^(maj T)`.
 
 ## References
 
@@ -61,12 +65,12 @@ public section
 namespace TauCeti.SymmetricFunction
 
 /-- **The stable principal specialization of a Schur function is a generating function of
-P-partitions**: for a labelling `γ` of the cells of `μ` that increases from left to right along each
-row and decreases from top to bottom down each column, `s_μ(1, q, q², …)` is the generating function
-`∑_f q^|f|` of the `(P, γ)`-partitions `f : P → ℕ` of the poset `P` of cells of `μ`. -/
+P-partitions**: for a labelling `γ` of the cells of `μ` that never decreases from left to right
+along a row and decreases from top to bottom down each column, `s_μ(1, q, q², …)` is the generating
+function `∑_f q^|f|` of the `(P, γ)`-partitions `f : P → ℕ` of the poset `P` of cells of `μ`. -/
 theorem stablePrincipalSpecialization_of_stableSchur_eq_pPartitionGenFun {R : Type*}
-    [CommSemiring R] {μ : YoungDiagram} {L : Type*} [Preorder L] {γ : ↥μ.cells → L}
-    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d)
+    [CommSemiring R] {μ : YoungDiagram} {L : Type*} [LT L] {γ : ↥μ.cells → L}
+    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → ¬ γ d < γ c)
     (hcol : ∀ c d : ↥μ.cells, c.val.2 = d.val.2 → c.val.1 < d.val.1 → γ d < γ c) :
     stablePrincipalSpecialization R (DirectSum.of _ μ.card (stableSchur R (shapePartition μ))) =
       pPartitionGenFun R γ := by
@@ -88,40 +92,18 @@ section PowerSeries
 
 open PowerSeries
 
-/- The `Fintype` instance is an implicit argument, so that rewriting takes it from the goal.
-Stanley's theorem supplies the one built from a classical `DecidableEq` on an arbitrary poset `P`;
-instance search at the cells of `μ` would instead use their own `DecidableEq`, and the rewrite
-would fail. -/
-/-- A sum over the linear extensions of the poset of cells of `μ` that only involves the descent
-sets of their words of labels is a sum over the standard Young tableaux. -/
-private theorem sum_descentSet_bottomUpLabel_comp {M : Type*} [AddCommMonoid M]
-    {_ : Fintype {w : Fin μ.card ≃ ↥μ.cells // StrictMono w.symm}} (G : Finset ℕ → M) :
-    ∑ w : {w : Fin μ.card ≃ ↥μ.cells // StrictMono w.symm},
-        G (descentSet (bottomUpLabel ∘ w.val)) =
-      ∑ T : StandardYoungTableau μ, G T.descents :=
-  (Finset.sum_equiv StandardYoungTableau.linearExtensionEquiv (by simp) fun T _ => by simp).symm
-
 /-- Stanley's theorem for the poset of cells of `μ`, with its linear extensions written as standard
 Young tableaux. -/
-private theorem sum_X_pow_comajorIndex :
-    ∑ T : StandardYoungTableau μ, (X : ℤ⟦X⟧) ^ T.comajorIndex =
-      pPartitionGenFun ℤ (bottomUpLabel (μ := μ)) * ∏ i ∈ range μ.card, (1 - X ^ (i + 1)) := by
-  simp only [StandardYoungTableau.comajorIndex_eq_comaj]
-  rw [pPartitionGenFun_mul_prod_one_sub_X_pow bottomUpLabel_injective (n := μ.card)
-      (Fintype.card_coe μ.cells),
-    sum_descentSet_bottomUpLabel_comp μ fun D => (X : ℤ⟦X⟧) ^ comaj D μ.card]
-
-/-- Stanley's theorem for the dual of the poset of cells of `μ`, with the linear extensions of the
-poset of cells written as standard Young tableaux. -/
-private theorem sum_X_pow_majorIndex :
-    ∑ T : StandardYoungTableau μ, (X : ℤ⟦X⟧) ^ T.majorIndex =
-      pPartitionGenFun ℤ
-          (OrderDual.toDual ∘ bottomUpLabel (μ := μ) ∘ OrderDual.ofDual : (↥μ.cells)ᵒᵈ → _) *
+private theorem sum_X_pow_comajorIndex {R : Type*} [CommRing R] :
+    ∑ T : StandardYoungTableau μ, (X : R⟦X⟧) ^ T.comajorIndex =
+      pPartitionGenFun R (fun c : ↥μ.cells => (c : ℕ × ℕ).bottomUpLabel) *
         ∏ i ∈ range μ.card, (1 - X ^ (i + 1)) := by
-  simp only [StandardYoungTableau.majorIndex_eq_maj]
-  rw [pPartitionGenFun_orderDual_mul_prod_one_sub_X_pow bottomUpLabel_injective (n := μ.card)
-      (Fintype.card_coe μ.cells),
-    sum_descentSet_bottomUpLabel_comp μ fun D => (X : ℤ⟦X⟧) ^ maj D]
+  simp only [StandardYoungTableau.comajorIndex_eq_comaj]
+  rw [pPartitionGenFun_mul_prod_one_sub_X_pow (γ := fun c : ↥μ.cells => (c : ℕ × ℕ).bottomUpLabel)
+      (Prod.bottomUpLabel.injective.comp Subtype.val_injective) (n := μ.card)
+      (Fintype.card_coe μ.cells)]
+  simp only [Function.comp_def,
+    sum_descentSet_bottomUpLabel_comp μ fun D => (X : R⟦X⟧) ^ comaj D μ.card]
 
 /-- The comajor-index formula in `ℤ⟦q⟧`. -/
 private theorem sum_X_pow_comajorIndex_mul_prod_hookLength :
@@ -132,7 +114,8 @@ private theorem sum_X_pow_comajorIndex_mul_prod_hookLength :
     linear_combination qInteger_mul_sub_one (X : ℤ⟦X⟧) k
   have hps := stablePrincipalSpecialization_of_stableSchur_mul_prod (R := ℤ) μ
   rw [stablePrincipalSpecialization_of_stableSchur_eq_pPartitionGenFun
-    (fun _ _ => bottomUpLabel_lt_of_row) fun _ _ _ => bottomUpLabel_lt_of_lt] at hps
+    (fun _ _ h h' => (Prod.bottomUpLabel_lt_of_row h h').not_gt)
+    fun _ _ _ => Prod.bottomUpLabel_lt_of_lt] at hps
   simp only [hq, prod_mul_distrib, prod_const] at hps
   have hX : (1 - X : ℤ⟦X⟧) ^ #μ.cells ≠ 0 := pow_ne_zero _ fun h => by
     simpa using congrArg constantCoeff h
@@ -160,17 +143,12 @@ variable {A : Type*} [CommSemiring A] (q : A)
 theorem sum_pow_majorIndex_eq_sum_pow_comajorIndex :
     ∑ T : StandardYoungTableau μ, q ^ T.majorIndex =
       ∑ T : StandardYoungTableau μ, q ^ T.comajorIndex := by
-  -- the identity holds in `ℤ⟦q⟧`, hence in `ℕ[q]`, hence at every `q`
-  have h : ∑ T : StandardYoungTableau μ, (Polynomial.X : Polynomial ℕ) ^ T.majorIndex =
-      ∑ T : StandardYoungTableau μ, Polynomial.X ^ T.comajorIndex := by
-    refine toIntPowerSeries_injective ?_
-    simp only [map_sum, map_pow, toIntPowerSeries_X]
-    rw [sum_X_pow_majorIndex, sum_X_pow_comajorIndex,
-      pPartitionGenFun_orderDual_of_isSymmetric fun d => ?_]
-    rw [← diagramSchurPoly_eq_pPartitionEnumerator d ℤ (fun _ _ => bottomUpLabel_lt_of_row)
-      fun _ _ _ => bottomUpLabel_lt_of_lt]
-    exact isSymmetric_diagramSchurPoly d ℤ μ
-  simpa only [map_sum, map_pow, Polynomial.aeval_X] using congrArg (Polynomial.aeval q) h
+  -- reindex both sums along the bijection with the standard skew tableaux of shape `μ / ⊥`
+  rw [← (SkewStandardYoungTableau.botEquiv μ).sum_comp,
+    ← (SkewStandardYoungTableau.botEquiv μ).sum_comp]
+  simpa only [SkewStandardYoungTableau.majorIndex_botEquiv,
+    SkewStandardYoungTableau.comajorIndex_botEquiv] using
+    SkewStandardYoungTableau.sum_pow_majorIndex_eq_sum_pow_comajorIndex ⊥ μ q
 
 /-- **The comajor-index formula** for the standard Young tableaux of shape `μ`, with `n` cells:
 `(∑_T q^(comaj T)) · ∏_(u ∈ μ) [h(u)]_q = q^(n(μ)) · [n]_q!`, where `h(u)` is the hook length of the
@@ -200,4 +178,40 @@ theorem sum_pow_majorIndex_mul_prod_hookLength :
       q ^ (∑ c ∈ μ.cells, c.1) * qFactorial q μ.card := by
   rw [sum_pow_majorIndex_eq_sum_pow_comajorIndex, sum_pow_comajorIndex_mul_prod_hookLength]
 
+/-- **The major-index formula as a quotient of polynomials**: over every commutative ring, the
+generating polynomial `∑_T X^(maj T)` of the major index over the standard Young tableaux of shape
+`μ`, with `n` cells, is the quotient of `X^(n(μ)) [n]_X!` by the monic polynomial
+`∏_(u ∈ μ) [h(u)]_X`. The division is exact, by
+`YoungDiagram.sum_pow_majorIndex_mul_prod_hookLength`. -/
+theorem sum_X_pow_majorIndex_eq_divByMonic {R : Type*} [CommRing R] :
+    ∑ T : StandardYoungTableau μ, (Polynomial.X : Polynomial R) ^ T.majorIndex =
+      (Polynomial.X ^ (∑ c ∈ μ.cells, c.1) * qFactorial Polynomial.X μ.card) /ₘ
+        ∏ c ∈ μ.cells, qInteger Polynomial.X (μ.hookLength c) := by
+  have hmonic : (∏ c ∈ μ.cells, qInteger (Polynomial.X : Polynomial R) (μ.hookLength c)).Monic :=
+    Polynomial.monic_prod_of_monic _ _ fun c _ => by
+      rw [qInteger_eq_sum]
+      exact Polynomial.monic_geom_sum_X (μ.hookLength_pos c).ne'
+  rw [← sum_pow_majorIndex_mul_prod_hookLength, mul_comm,
+    Polynomial.mul_divByMonic_cancel_left _ hmonic]
+
 end YoungDiagram
+
+namespace TauCeti.SymmetricFunction
+
+open Finset TauCeti.QCrys
+
+/-- **The stable principal specialization of a Schur function through the major index**:
+`s_μ(1, q, q², …) · (1 - q)(1 - q²) ⋯ (1 - qⁿ) = ∑_T q^(maj T)`, the sum over the standard Young
+tableaux of shape `μ`, with `n` cells, over every commutative ring. -/
+theorem stablePrincipalSpecialization_of_stableSchur_mul_qPochhammer {R : Type*} [CommRing R]
+    (μ : YoungDiagram) :
+    stablePrincipalSpecialization R (DirectSum.of _ μ.card (stableSchur R (shapePartition μ))) *
+        qPochhammer PowerSeries.X PowerSeries.X μ.card =
+      ∑ T : StandardYoungTableau μ, PowerSeries.X ^ T.majorIndex := by
+  have hbot : (⊥ : YoungDiagram).card = 0 := by simp [YoungDiagram.card]
+  have h := stablePrincipalSpecialization_skewSchur_mul_qPochhammer (R := R) ⊥ μ
+  rw [skewSchur_bot, hbot, Nat.sub_zero] at h
+  rw [h, ← (SkewStandardYoungTableau.botEquiv μ).sum_comp]
+  simp only [SkewStandardYoungTableau.majorIndex_botEquiv]
+
+end TauCeti.SymmetricFunction

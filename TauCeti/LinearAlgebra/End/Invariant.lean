@@ -11,9 +11,11 @@ public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.LinearAlgebra.Prod.Shear
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.Module.Projective.Schanuel
@@ -37,6 +39,8 @@ The block upper triangular endomorphism `Module.End.blockTriangular a b x` of `V
 
 * `Module.End.invtRestrict g hW`, `Module.End.invtQuot g hW`: the endomorphisms that `g` induces on
   a `g`-invariant submodule `W` and on `M ⧸ W`.
+* `AlgHom.invtQuot ρ hW`: the action of an algebra on `M ⧸ W` induced by an action `ρ` on `M` which
+  leaves `W` invariant.
 * `Module.End.invtSubmoduleEquiv e he`: bijection between `g₁.invtSubmodule` and
   `g₂.invtSubmodule` induced by an intertwining semilinear equivalence `e`.
 
@@ -48,6 +52,8 @@ The block upper triangular endomorphism `Module.End.blockTriangular a b x` of `V
   `g`-invariant exactly when `g ∘ j = j ∘ a` for some endomorphism `a` of the source;
   `LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp_of_projective` is the same for any `j`
   with projective source.
+* `Module.End.mem_invtSubmodule_of_mul_eq_one`: an Artinian submodule invariant under `f` is
+  invariant under every left inverse of `f`.
 * `LinearMap.sum_invtSubmodule_comap`: preimage under an intertwining map is a bijection from the
   invariant submodules in its range to those containing its kernel.
 * `Submodule.dualAnnihilator_mem_invtSubmodule`,
@@ -157,6 +163,45 @@ theorem Module.End.invtQuot_def {W : Submodule R M} (hW : W ∈ g.invtSubmodule)
 theorem Module.End.invtQuot_mk {W : Submodule R M} (hW : W ∈ g.invtSubmodule) (x : M) :
     g.invtQuot hW (Submodule.Quotient.mk x) = Submodule.Quotient.mk (g x) :=
   (rfl)
+
+/-- The endomorphism of `M ⧸ W` induced by `g` is zero if and only if `g` maps into `W`. -/
+theorem Module.End.invtQuot_eq_zero_iff {W : Submodule R M} (hW : W ∈ g.invtSubmodule) :
+    g.invtQuot hW = 0 ↔ LinearMap.range g ≤ W := by
+  rw [LinearMap.range_le_iff_comap, LinearMap.ext_iff, Submodule.eq_top_iff',
+    (Submodule.Quotient.mk_surjective W).forall]
+  simp
+
+/-- The action on `M ⧸ W` induced by an action `ρ` of an algebra `D` on `M`, for a submodule `W`
+which is invariant under `ρ`. -/
+def AlgHom.invtQuot {S D : Type*} [CommSemiring S] [Semiring D] [Algebra S D] [SMul S R]
+    [Module S M] [SMulCommClass R S M] [IsScalarTower S R M] (ρ : D →ₐ[S] Module.End R M)
+    {W : Submodule R M} (hW : ∀ d, W ∈ (ρ d).invtSubmodule) : D →ₐ[S] Module.End R (M ⧸ W) :=
+  .ofLinearMap
+    { toFun d := (ρ d).invtQuot (hW d)
+      map_add' x y := by ext; simp
+      map_smul' r x := by ext; simp }
+    (by ext; simp) (fun x y ↦ by ext; simp)
+
+/-- An element `d` acts on `M ⧸ W` through the endomorphism induced by `ρ d`. -/
+@[simp]
+theorem AlgHom.invtQuot_apply {S D : Type*} [CommSemiring S] [Semiring D] [Algebra S D] [SMul S R]
+    [Module S M] [SMulCommClass R S M] [IsScalarTower S R M] (ρ : D →ₐ[S] Module.End R M)
+    {W : Submodule R M} (hW : ∀ d, W ∈ (ρ d).invtSubmodule) (d : D) :
+    ρ.invtQuot hW d = (ρ d).invtQuot (hW d) :=
+  (rfl)
+
+/-- An Artinian submodule invariant under `f`, such as a finite-dimensional subspace, is invariant
+under every left inverse `g` of `f`, because `f` maps it onto itself. -/
+theorem Module.End.mem_invtSubmodule_of_mul_eq_one {f : Module.End R M} (h : g * f = 1)
+    {W : Submodule R M} [IsArtinian R W] (hW : W ∈ f.invtSubmodule) : W ∈ g.invtSubmodule := by
+  have hgf : Function.LeftInverse g f := fun x ↦ by
+    rw [← mul_apply_eq_comp, h, one_apply_eq_self]
+  refine (mem_invtSubmodule_iff_forall_mem_of_mem g).2 fun y hy ↦ ?_
+  obtain ⟨x, hx⟩ := IsArtinian.surjective_of_injective_endomorphism (f.invtRestrict hW)
+    (fun a b hab ↦ Subtype.ext (hgf.injective (by simpa using congrArg Subtype.val hab))) ⟨y, hy⟩
+  have hxy : f x = y := by simpa using congrArg Subtype.val hx
+  rw [← hxy, hgf]
+  exact x.property
 
 open scoped Classical in
 /-- For a map `p` intertwining `g` with `g'`, preimage under `p` is a bijection from the

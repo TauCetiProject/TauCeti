@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import Mathlib.CategoryTheory.Yoneda
 import TauCeti.CategoryTheory.Category.Basic
 
 /-!
@@ -35,8 +36,12 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
 
 * `CategoryTheory.Over.isIso_left`: the underlying morphism of an isomorphism over a base is
   an isomorphism.
+* `CategoryTheory.Over.hom_commSq`: a morphism in a slice category commutes with the structure
+  morphisms and the identity of the base.
 * `CategoryTheory.Over.isIso_of_isIso_left`: a morphism over a base whose underlying morphism is
   an isomorphism is an isomorphism.
+* `CategoryTheory.Over.yoneda_map_app_left`: the underlying morphism of a point after applying
+  a Yoneda map in the slice category is the composite of the underlying morphisms.
 * `CategoryTheory.Over.mapMkIso`: an object `Z` over `S` is the image under `Over.map p` of
   `Over.mk a`, for a lift `a` of its structure morphism through `p : S' ⟶ S`, with its forward
   morphism `Over.homMk (𝟙 Z.left)` (`CategoryTheory.Over.mapMkIso_hom`), and
@@ -45,6 +50,9 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
   `Over.map Z'.hom` with `Over.map p.left ⋙ Over.map Z.hom`.
 * `CategoryTheory.Over.map_obj_hom_of_comp`: a lift of a structure map remains a lift
   after composing to the base.
+* `CategoryTheory.Over.preservesLimitsOfShape_map`: `Over.map y` preserves connected limits.
+* `CategoryTheory.Over.Hom.exists_comp_eq_iff`: a morphism over `S` factors through another one
+  exactly when the underlying morphisms do.
 * `CategoryTheory.Over.isPullback_pullback_map_left`: base change of a morphism over `S` is a
   pullback of it.
 * `CategoryTheory.Over.exists_comp_pullback_map_eq_iff`: factorization through a morphism `i`
@@ -62,17 +70,26 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
   underlying square in `D` is.
 * `CategoryTheory.Over.postHomMk`: for `F` full, a morphism `F.obj a ⟶ B.left` regarded as a
   morphism of `Over (F.obj X)` out of the image under `Over.post F` of an object over `X`.
+* `CategoryTheory.Over.baseChangeSliceFunctor`: for `p : S' ⟶ S` admitting pullbacks and
+  `U` over `S`, a map to the pullback of `U` along `p` goes to its composite with the
+  projection to `U`.
 -/
 
 public section
 
 open CategoryTheory.Limits
 
-universe w v u
+universe w' w v u
 
 namespace CategoryTheory
 
 namespace Over
+
+/-- Evaluating a Yoneda map in a slice category composes the underlying morphisms. -/
+theorem yoneda_map_app_left {C : Type u} [Category.{v} C] {S : C}
+    {T : (Over S)ᵒᵖ} {A B : Over S} (g : A ⟶ B) (x : T.unop ⟶ A) :
+    ((yoneda.map g).app T x).left = x.left ≫ g.left := by
+  simp only [yoneda_map_app, ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk, Over.comp_left]
 
 /-- A lift of a structure map remains a lift after composing the base maps. -/
 theorem map_obj_hom_of_comp {C : Type u} [Category.{v} C] {S S' T : C}
@@ -80,6 +97,15 @@ theorem map_obj_hom_of_comp {C : Type u} [Category.{v} C] {S S' T : C}
     {Z : Over T} {a : Z.left ⟶ S'} (ha : a ≫ r = Z.hom) :
     a ≫ p = ((Over.map q).obj Z).hom :=
   Category.comp_eq_of_comp_eq ha hq (Over.map_obj_hom (f := q) (U := Z)).symm
+
+/-- Composition with a morphism `y : Y ⟶ X`, as a functor from `Over Y` to `Over X`, preserves
+connected limits, for instance pullbacks. -/
+instance preservesLimitsOfShape_map {C : Type u} [Category.{v} C] {J : Type w} [Category.{w'} J]
+    [IsConnected J] {X Y : C} (y : Y ⟶ X) : PreservesLimitsOfShape J (Over.map y) := by
+  have : PreservesLimitsOfShape J (Over.map y ⋙ Over.forget X) := by
+    rw [Over.mapForget_eq]
+    infer_instance
+  exact preservesLimitsOfShape_of_reflects_of_preserves (Over.map y) (Over.forget X)
 
 /-- A commutative square with a side over `S` remains commutative after composing to `S`. -/
 theorem Hom.comp_hom_eq_of_comm {C : Type u} [Category.{v} C] {S A B : C}
@@ -95,6 +121,21 @@ theorem Hom.comp_hom_eq_of_comp_left_eq {C : Type u} [Category.{v} C] {S A : C}
     (w : x ≫ f.left = y) : x ≫ X.hom = y ≫ Y.hom := by
   exact (f.comp_hom_eq_of_comm (i := 𝟙 A) (w.trans (Category.id_comp y).symm)).trans
     (Category.id_comp _)
+
+/-- **Factorization over a base.** A morphism `y : Z ⟶ Y` over `S` factors through `f : X ⟶ Y` over
+`S` exactly when its underlying morphism factors through that of `f`. -/
+theorem Hom.exists_comp_eq_iff {C : Type u} [Category.{v} C] {S : C} {X Y Z : Over S}
+    (f : X ⟶ Y) (y : Z ⟶ Y) :
+    (∃ g : Z ⟶ X, g ≫ f = y) ↔ ∃ g : Z.left ⟶ X.left, g ≫ f.left = y.left :=
+  ⟨fun ⟨g, hg⟩ ↦ ⟨g.left, (Over.comp_left ..).symm.trans (congrArg _ hg)⟩,
+    fun ⟨g, hg⟩ ↦ ⟨Over.homMk g ((f.comp_hom_eq_of_comp_left_eq hg).trans (Over.w y)),
+      Over.OverMorphism.ext hg⟩⟩
+
+/-- A morphism in a slice category forms a commutative square with the structure morphisms and the
+identity of the base. -/
+theorem hom_commSq {C : Type u} [Category.{v} C] {S : C} (G H : Over S) (f : G ⟶ H) :
+    CommSq f.left G.hom H.hom (𝟙 S) :=
+  CommSq.mk (by rw [Over.w f, Category.comp_id])
 
 /-- The underlying morphism of an isomorphism in `Over X` is an isomorphism. -/
 instance isIso_left {T : Type u} [Category.{v} T] {X : T} {f g : Over X} (φ : f ⟶ g)
@@ -261,5 +302,15 @@ noncomputable abbrev Over.postHomMk {B : Over (F.obj X)} {a : C} (g : F.obj a �
   Over.homMk g (by simp)
 
 end OverPost
+
+variable {C : Type u} [Category.{v} C] {S S' : C} (p : S' ⟶ S)
+  [HasPullbacksAlong p] (U : Over S)
+
+/-- The functor from the slice of `Over S'` over the base change `U ×_S S'` to the slice of
+`Over S` over `U`: a morphism `V ⟶ U ×_S S'` goes to its composite with the projection to `U`,
+with `V` regarded over `S` through `S'`. It is left adjoint to `Over.post (Over.pullback p)`
+(`Over.postAdjunctionRight`). -/
+noncomputable abbrev Over.baseChangeSliceFunctor : Over ((Over.pullback p).obj U) ⥤ Over U :=
+  Over.post (Over.map p) ⋙ Over.map ((Over.mapPullbackAdj p).counit.app U)
 
 end CategoryTheory

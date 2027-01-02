@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
+public import TauCeti.AlgebraicTopology.SimplicialSet.ULift
+import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 
 /-!
 # Terminal vertices of simplicial sets
@@ -21,22 +23,29 @@ a terminal object of a quasicategory. By the universal property of the join, it 
 projection `X_{/x} ⟶ X` from the slice over `x` is a trivial fibration
 (`SSet.isTerminalVertex_iff_rlp_monomorphisms_π`): under `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, the boundary
 `∂Δ[n + 1]` is the union of `∂Δ[n] ⋆ Δ[0]` and `Δ[n]`. For a quasicategory this is equivalent to
-the contractibility of the mapping spaces into `x` (HTT Proposition 1.2.12.4). Limits of diagrams
+the contractibility of the mapping spaces into `x` (HTT Proposition 1.2.12.4). More generally, if
+all vertices of a diagram `p : K ⟶ X` are terminal, the projection `X_{/p} ⟶ X` is a trivial
+fibration (`SSet.slice.rlp_monomorphisms_π_of_forall_isTerminalVertex`). Limits of diagrams
 in a quasicategory are the terminal vertices of its slices.
 
 In dimension one the condition provides an edge from every vertex to `x`
-(`SSet.IsTerminalVertex.nonempty_edge`), and in dimension two a `2`-simplex filling every
-triangle ending at `x` (`SSet.IsTerminalVertex.nonempty_compStruct`), so that any two edges to
-`x` with the same source are homotopic. Consequently every edge between terminal vertices is
-invertible (`SSet.IsTerminalVertex.nonempty_invStruct`), and terminal vertices are unique up to
-equivalence. A terminal vertex is a terminal object of the homotopy category
+(`SSet.IsTerminalVertex.nonempty_edge`), and in dimension two a `2`-simplex filling every triangle
+ending at `x` (`SSet.IsTerminalVertex.nonempty_compStruct`), so that any two edges to `x` with the
+same source are homotopic. Consequently every edge between terminal vertices is invertible
+(`SSet.IsTerminalVertex.nonempty_invStruct`), and terminal vertices are unique up to equivalence. A
+terminal vertex is a terminal object of the homotopy category
 (`SSet.IsTerminalVertex.isTerminalMk`). For a strict Segal simplicial set only the conditions in
 dimensions one and two matter (`SSet.isTerminalVertex_iff_of_isStrictSegal`). In particular, a
 vertex of the nerve of a category is terminal exactly when it is a terminal object of the category
 (`CategoryTheory.nerve.isTerminalVertex_iff`), and the last vertex of `Δ[n]` is terminal
-(`SSet.stdSimplex.isTerminalVertex_last`). Every vertex of a terminal simplicial set, such as
-`Δ[0]`, is terminal (`SSet.isTerminalVertex_of_isTerminal`). Trivial fibrations preserve and
-reflect terminal vertices (`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`).
+(`SSet.stdSimplex.isTerminalVertex_last`). Terminality is invariant under universe lifts
+(`SSet.isTerminalVertex_uliftFunctorObjEquiv_iff`), in particular for nerves
+(`CategoryTheory.nerve.isTerminalVertex_uliftFunctorObjEquiv_iff`). Every vertex of a terminal
+simplicial set, such as `Δ[0]`, is terminal (`SSet.isTerminalVertex_of_isTerminal`). Trivial
+fibrations preserve and reflect terminal vertices
+(`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`). For subcomplexes `A` of `S`
+and `B` of `T`, a map on `A ⋆ T ∪ S ⋆ B` with terminal values at the
+vertices of `T` extends to `S ⋆ T` (`SSet.exists_extension_unionJoin_of_isTerminalVertex`).
 
 ## References
 
@@ -46,7 +55,7 @@ reflect terminal vertices (`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`).
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory Limits Simplicial
 
@@ -79,6 +88,61 @@ lemma isTerminalVertex_iff_last_vertex (x : X _⦋0⦌) :
   simp only [yonedaEquiv_comp, ← NatTrans.naturality_apply,
     boundary.map_const_yonedaEquiv_ι, Fin.succAbove_zero, Fin.succ_last]
 
+open MonoidalCategory Subcomplex in
+/-- A map from the boundary `∂Δ[n] × Δ[m] ∪ Δ[n] × ∂Δ[m]` of `Δ[n] × Δ[m]` that sends the corner
+`(n, m)` to a terminal vertex extends to `Δ[n] × Δ[m]`: every simplex outside the boundary
+projects onto both factors, so its last vertex is the corner. The argument applies the one for a
+single factor in `SSet.exists_lift_pre_boundary_of_isTerminalVertex` to both coordinates. -/
+lemma exists_extension_unionProd_of_isTerminalVertex {D : SSet.{u}} {n m : ℕ}
+    (F : (unionProd ∂Δ[n] ∂Δ[m] : SSet) ⟶ D) {x : (unionProd ∂Δ[n] ∂Δ[m] : SSet) _⦋0⦌}
+    (hx : x.val = (stdSimplex.obj₀Equiv.symm (Fin.last n), stdSimplex.obj₀Equiv.symm (Fin.last m)))
+    (hF : D.IsTerminalVertex (F.app _ x)) :
+    ∃ G : Δ[n] ⊗ Δ[m] ⟶ D, (unionProd ∂Δ[n] ∂Δ[m]).ι ≫ G = F := by
+  refine exists_extension_of_boundary_at_vertex _ F (fun d ↦ Fin.last d) D.IsTerminalVertex
+    (fun _ σ₀ h ↦ (isTerminalVertex_iff_last_vertex _).1 h σ₀ rfl) fun d e ↦ ⟨x, ?_, hF⟩
+  have hz : e.simplex ∉ (unionProd ∂Δ[n] ∂Δ[m]).obj _ := fun h ↦ e.notMem ⟨⟨_, h⟩, rfl⟩
+  rw [mem_unionProd_iff, not_or, mem_boundary_iff_notMem_range,
+    mem_boundary_iff_notMem_range] at hz
+  push Not at hz
+  have hlast {k : ℕ} (s : (Δ[k] : SSet.{u}) _⦋d⦌) (hs : ∀ i, ∃ j, s j = i) :
+      s (Fin.last d) = Fin.last k := by
+    obtain ⟨j, hj⟩ := hs (Fin.last k)
+    exact Fin.last_le_iff.mp (hj.symm.le.trans (stdSimplex.monotone_apply s (Fin.le_last j)))
+  -- The inclusion of a subcomplex acts on each simplex by the subtype projection.
+  change x.val = _
+  rw [hx, ← hlast _ hz.2, ← hlast _ hz.1]
+  apply Prod.ext <;> ext a <;> simp
+
+/-- A map on `A ⋆ T ∪ S ⋆ B` extends to `S ⋆ T` if it takes a terminal vertex at each vertex of
+the right factor `T` of `A ⋆ T`. -/
+lemma exists_extension_unionJoin_of_isTerminalVertex {S T X : SSet.{u}} (A : S.Subcomplex)
+    (B : T.Subcomplex)
+    (f : (Subcomplex.unionJoin A B : SSet.{u}) ⟶ X)
+    (hf : ∀ w : T _⦋0⦌, X.IsTerminalVertex
+      (f.app _ ((Subcomplex.unionJoin.ι₁ A B).app _ ((join.inr (A : SSet.{u}) T).app _ w)))) :
+    ∃ g : join S T ⟶ X, (Subcomplex.unionJoin A B).ι ≫ g = f := by
+  refine exists_extension_of_boundary_at_vertex (Subcomplex.unionJoin A B).ι f Fin.last
+    X.IsTerminalVertex (fun _ σ h ↦ (isTerminalVertex_iff_last_vertex _).1 h σ rfl) fun d z ↦ ?_
+  have hz : z.simplex ∉ (Subcomplex.unionJoin A B).obj _ := by
+    simpa only [← Subfunctor.range_obj, Subfunctor.range_ι] using z.notMem
+  -- A simplex outside the union does not lie in `S`, so its last vertex lies in `T`.
+  have hy : (join.π S T).app _ z.simplex (Fin.last d) = 1 := by
+    refine Fin.eq_one_of_ne_zero _ fun h ↦ hz ?_
+    have hl : z.simplex ∈ (Subcomplex.range (join.inl S T)).obj _ := by
+      rw [join.range_inl, mem_joinFiber_iff]
+      exact fun l ↦ Fin.le_zero_iff.1 (h ▸ stdSimplex.monotone_apply _ (Fin.le_last l))
+    obtain ⟨w, hw⟩ := hl
+    refine Subcomplex.range_join_map_id_ι_le_unionJoin A B _ ⟨(join.inl S B).app _ w, ?_⟩
+    rw [← NatTrans.comp_app_apply, join.inl_map, Category.id_comp, hw]
+  have hv : (join S T).map (SimplexCategory.const ⦋0⦌ ⦋d⦌ (Fin.last d)).op z.simplex ∈
+      (Subcomplex.range (join.inr S T)).obj _ := by
+    rw [join.range_inr, ← join.univ_p]
+    exact vertex_mem_joinFiber _ 1 _ _ (by rwa [join.univ_p])
+  obtain ⟨w, hw⟩ := hv
+  refine ⟨(Subcomplex.unionJoin.ι₁ A B).app _ ((join.inr A T).app _ w), ?_, hf w⟩
+  rw [← hw, ← NatTrans.comp_app_apply, Subcomplex.unionJoin.ι₁_ι]
+  rw [← NatTrans.comp_app_apply, join.inr_map, Category.id_comp]
+
 namespace IsTerminalVertex
 
 variable {x : X _⦋0⦌}
@@ -101,15 +165,8 @@ two edges from a vertex to a terminal vertex are homotopic. -/
 lemma nonempty_compStruct (hx : X.IsTerminalVertex x) {x₀ x₁ : X _⦋0⦌} (e₀₁ : X.Edge x₀ x₁)
     (e₁₂ : X.Edge x₁ x) (e₀₂ : X.Edge x₀ x) : Nonempty (Edge.CompStruct e₀₁ e₁₂ e₀₂) := by
   let v : Fin 3 → X _⦋1⦌ := ![e₁₂.edge, e₀₂.edge, e₀₁.edge]
-  have hf : boundary.IsCompatible (fun j ↦ yonedaEquiv.symm (v j)) := by
-    rw [boundary.isCompatible_iff]
-    intro j k hjk
-    apply yonedaEquiv.injective
-    simp only [stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply]
-    fin_cases j <;> fin_cases k <;> simp at hjk
-    · exact e₁₂.tgt_eq.trans e₀₂.tgt_eq.symm
-    · exact e₁₂.src_eq.trans e₀₁.tgt_eq.symm
-    · exact e₀₂.src_eq.trans e₀₁.src_eq.symm
+  have hf : boundary.IsCompatible (fun j ↦ yonedaEquiv.symm (v j)) :=
+    boundary.isCompatible_edges e₀₁ e₁₂ e₀₂
   obtain ⟨σ, hσ⟩ := hx hf.desc (by
     rw [hf.ι_desc, Equiv.apply_symm_apply, show (Fin.last 1 : Fin 2) = 1 by simp,
       ← SimplexCategory.δ_zero_eq_const]
@@ -144,34 +201,70 @@ lemma isTerminalVertex_iff_of_iso (e : X ≅ Y) (x : X _⦋0⦌) :
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_iso e⟩
   simpa using h.map_iso e.symm
 
-/-- A lift of a boundary square for the slice projection is precisely an extension of the
-glued map from the union-join. The two restriction equations identify its cone and base parts. -/
-private lemma hasLift_iff_extension_unionJoin {x : X _⦋0⦌} (n : ℕ)
-    (g : (Subcomplex.unionJoin ∂Δ[n] ∂Δ[0] : SSet.{u}) ⟶ X)
-    (a : (∂Δ[n] : SSet.{u}) ⟶ slice (yonedaEquiv.symm x)) (b : Δ[n] ⟶ X)
-    (hg₁ : Subcomplex.unionJoin.ι₁ _ _ ≫ g = (slice.homEquiv a).val)
-    (hg₂ : join.inl _ _ ≫ Subcomplex.unionJoin.ι₂ _ _ ≫ g = b)
-    (sq : CommSq a ∂Δ[n].ι (slice.π (yonedaEquiv.symm x)) b) :
-    sq.HasLift ↔ ∃ f : join Δ[n] Δ[0] ⟶ X, (Subcomplex.unionJoin ∂Δ[n] ∂Δ[0]).ι ≫ f = g := by
-  have := join.isIso_inl (K := Δ[n]) not_nonempty_boundary_zero
-  constructor
-  · rintro ⟨⟨l, hl, hr⟩⟩
-    refine ⟨(slice.homEquiv l).val, (Subcomplex.unionJoin.isPushout _ _).hom_ext ?_ ?_⟩
-    · rw [Subcomplex.unionJoin.ι₁_ι_assoc, hg₁, ← slice.homEquiv_comp_coe, hl]
-    · rw [Subcomplex.unionJoin.ι₂_ι_assoc, ← cancel_epi (join.inl Δ[n] ∂Δ[0]),
-        join.inl_map_assoc, Category.id_comp, hg₂, ← slice.comp_π, hr]
-  · rintro ⟨f, hf⟩
-    have hinr : join.inr _ _ ≫ f = yonedaEquiv.symm x := by
-      rw [← Category.id_comp (join.inr Δ[n] Δ[0]), ← join.inr_map ∂Δ[n].ι, Category.assoc,
-        ← Subcomplex.unionJoin.ι₁_ι, Category.assoc, hf, hg₁]
-      exact (slice.homEquiv a).property
-    let l := slice.homEquiv.symm ⟨f, hinr⟩
-    have hl : (slice.homEquiv l).val = f := by rw [Equiv.apply_symm_apply]
-    refine ⟨⟨⟨l, slice.hom_ext ?_, ?_⟩⟩⟩
-    · rw [slice.homEquiv_comp_coe, hl, ← Subcomplex.unionJoin.ι₁_ι, Category.assoc, hf, hg₁]
-    · rw [slice.comp_π, hl, ← Category.id_comp (join.inl Δ[n] Δ[0]),
-        ← join.inl_map (𝟙 _) (boundary.{u} 0).ι, Category.assoc, ← Subcomplex.unionJoin.ι₂_ι,
-        Category.assoc, hf, hg₂]
+/-- Terminality of a vertex is invariant under universe lifts: a vertex of the universe lift of a
+simplicial set `X` is terminal exactly when the corresponding vertex of `X` is. -/
+theorem isTerminalVertex_uliftFunctorObjEquiv_iff (x : X _⦋0⦌) :
+    (uliftFunctor.{w}.obj X).IsTerminalVertex (X.uliftFunctorObjEquiv _ x) ↔
+      X.IsTerminalVertex x := by
+  -- Boundaries are glued from their faces, and simplices of the lift are simplices of `X`.
+  constructor <;> intro hx n σ₀ hσ₀
+  · have hf : boundary.IsCompatible
+        (fun j ↦ (uliftFunctorHomEquiv.{u, w} X ⦋n⦌).symm (boundary.ι j ≫ σ₀)) :=
+      (boundary.isCompatible_uliftFunctorHomEquiv_iff _).1 (by simpa using .of_hom σ₀)
+    obtain ⟨σ, hσ⟩ := hx hf.desc (by
+      rw [hf.ι_desc, uliftFunctorHomEquiv_symm_apply, Equiv.apply_symm_apply,
+        uliftFunctor_obj_map_uliftFunctorObjEquiv, hσ₀])
+    refine ⟨uliftFunctorHomEquiv X _ σ, boundary.hom_ext fun j ↦ ?_⟩
+    rw [boundary.ι_ι_assoc, ← uliftFunctorHomEquiv_δ_comp, ← boundary.ι_ι_assoc, ← hσ, hf.ι_desc,
+      Equiv.apply_symm_apply]
+  · have hf : boundary.IsCompatible
+        (fun j ↦ uliftFunctorHomEquiv.{u, w} X ⦋n⦌ (boundary.ι j ≫ σ₀)) :=
+      (boundary.isCompatible_uliftFunctorHomEquiv_iff _).2 (.of_hom σ₀)
+    obtain ⟨σ, hσ⟩ := hx hf.desc (by
+      rw [hf.ι_desc, yonedaEquiv_uliftFunctorHomEquiv, ← uliftFunctorObjEquiv_symm_eq_down,
+        ← uliftFunctorObjEquiv_symm_map, hσ₀, Equiv.symm_apply_apply])
+    refine ⟨(uliftFunctorHomEquiv X _).symm σ, boundary.hom_ext fun j ↦
+      (uliftFunctorHomEquiv X _).injective ?_⟩
+    rw [boundary.ι_ι_assoc, uliftFunctorHomEquiv_δ_comp, Equiv.apply_symm_apply,
+      ← boundary.ι_ι_assoc, ← hσ, hf.ι_desc]
+
+namespace slice
+
+/-- If every vertex of the diagram is terminal, then the projection `X_{/p} ⟶ X` is a trivial
+fibration. -/
+lemma rlp_monomorphisms_π_of_forall_isTerminalVertex
+    {K : SSet.{u}} {p : K ⟶ X} (hp : ∀ k : K _⦋0⦌, X.IsTerminalVertex (p.app _ k)) :
+    (MorphismProperty.monomorphisms SSet.{u}).rlp (π p) := by
+  rw [rlp_monomorphisms]
+  refine fun _ _ _ ⟨n⟩ ↦ ⟨fun {a b} sq ↦ ?_⟩
+  -- Glue the map on `∂Δ[n] ⋆ K` given by `a` and the map `b` on `Δ[n] ≅ Δ[n] ⋆ ∅`.
+  let E : K.Subcomplex := ⊥
+  have := join.isIso_inl (K := Δ[n]) (Subcomplex.not_nonempty_bot (X := K))
+  have := join.isIso_inl (K := (∂Δ[n] : SSet.{u})) (Subcomplex.not_nonempty_bot (X := K))
+  have hab : join.map (𝟙 _) E.ι ≫ (homEquiv a).val =
+      join.map ∂Δ[n].ι (𝟙 _) ≫ inv (join.inl Δ[n] E) ≫ b := by
+    rw [← cancel_epi (join.inl (∂Δ[n] : SSet.{u}) E), join.inl_map_assoc, join.inl_map_assoc,
+      Category.id_comp, IsIso.hom_inv_id_assoc, ← comp_π, sq.w]
+  let po := Subcomplex.unionJoin.isPushout ∂Δ[n] E
+  obtain ⟨g, hg⟩ := exists_extension_unionJoin_of_isTerminalVertex ∂Δ[n] E (po.desc _ _ hab)
+    fun k ↦ by
+    rw [← NatTrans.comp_app_apply, po.inl_desc, ← NatTrans.comp_app_apply,
+      (homEquiv a).property]
+    exact hp k
+  have h₁ : join.map ∂Δ[n].ι (𝟙 _) ≫ g = (homEquiv a).val := by
+    rw [← Subcomplex.unionJoin.ι₁_ι ∂Δ[n] E, Category.assoc, hg, po.inl_desc]
+  have h₂ : join.inl Δ[n] K ≫ g = b := by
+    have h : join.map (𝟙 _) E.ι ≫ g = inv (join.inl Δ[n] E) ≫ b := by
+      rw [← Subcomplex.unionJoin.ι₂_ι ∂Δ[n] E, Category.assoc, hg, po.inr_desc]
+    simpa only [join.inl_map_assoc, Category.id_comp, IsIso.hom_inv_id_assoc] using
+      congrArg (join.inl Δ[n] E ≫ ·) h
+  -- The glued map corresponds to the lift, and its two restrictions are the two triangles.
+  refine ⟨⟨homEquiv.symm ⟨g, (join.inr_comp_eq_of_map_id_comp_eq h₁).trans
+    (homEquiv a).property⟩, hom_ext ?_, ?_⟩⟩
+  · rw [homEquiv_comp_coe, Equiv.apply_symm_apply, h₁]
+  · rw [comp_π, Equiv.apply_symm_apply, h₂]
+
+end slice
 
 /-- The last vertex of the boundary join with `Δ[0]` is its cone point. -/
 private lemma const_last_comp_boundary_ι_comp_unionJoinIso_inv (n : ℕ) :
@@ -182,41 +275,6 @@ private lemma const_last_comp_boundary_ι_comp_unionJoinIso_inv (n : ℕ) :
   simpa only [Nat.add_zero, Fin.last_zero, SimplexCategory.const_eq_id,
     CategoryTheory.Functor.map_id, Category.id_comp] using
     join.const_last_comp_boundary_ι_comp_isoOfPreimageEq_inv.{u} n 0
-
-/-- If `x` is terminal, the projection `X_{/x} ⟶ X` lifts against `∂Δ[n] ⟶ Δ[n]`: a lifting
-problem glues, on `(∂Δ[n] ⋆ Δ[0]) ∪ (Δ[n] ⋆ ∂Δ[0]) ≅ ∂Δ[n + 1]`, to a map with last vertex `x`. -/
-private lemma hasLiftingProperty_π_of_isTerminalVertex {x : X _⦋0⦌} (hx : X.IsTerminalVertex x)
-    (n : ℕ) : HasLiftingProperty ∂Δ[n].ι (slice.π (yonedaEquiv.symm x)) := by
-  -- The boundary-gluing argument follows `SSet.IsTerminalVertex.rlp_monomorphisms_comma_const`.
-  have := join.isIso_inl (K := Δ[n]) not_nonempty_boundary_zero
-  have := join.isIso_inl (K := ∂Δ[n]) not_nonempty_boundary_zero
-  refine ⟨fun {a b} sq ↦ ?_⟩
-  -- Glue the cone `∂Δ[n] ⋆ Δ[0] ⟶ X` of `a` with `b` on `Δ[n] ≅ Δ[n] ⋆ ∂Δ[0]`.
-  have hc : join.map (𝟙 _) (boundary.{u} 0).ι ≫ (slice.homEquiv a).val =
-      join.map ∂Δ[n].ι (𝟙 _) ≫ inv (join.inl Δ[n] (boundary.{u} 0 : SSet.{u})) ≫ b := by
-    rw [← cancel_epi (join.inl _ _), join.inl_map_assoc, Category.id_comp, join.inl_map_assoc,
-      IsIso.hom_inv_id_assoc, ← slice.comp_π, sq.w]
-  let U := Subcomplex.unionJoin ∂Δ[n] (boundary.{u} 0)
-  let g := (Subcomplex.unionJoin.isPushout ∂Δ[n] (boundary.{u} 0)).desc
-    (slice.homEquiv a).val (inv (join.inl Δ[n] (boundary.{u} 0 : SSet.{u})) ≫ b) hc
-  have hg₁ : Subcomplex.unionJoin.ι₁ _ _ ≫ g = (slice.homEquiv a).val :=
-    (Subcomplex.unionJoin.isPushout _ _).inl_desc _ _ _
-  have hg₂ : Subcomplex.unionJoin.ι₂ _ _ ≫ g =
-      inv (join.inl Δ[n] (boundary.{u} 0 : SSet.{u})) ≫ b :=
-    (Subcomplex.unionJoin.isPushout _ _).inr_desc _ _ _
-  let e := join.stdSimplexIso.{u} n 0
-  have key : U.preimage e.inv = ∂Δ[n + 1] := join.preimage_unionJoin_boundary_boundary n 0
-  let i := Subcomplex.isoOfPreimageEq e key
-  have hlast := const_last_comp_boundary_ι_comp_unionJoinIso_inv.{u} n
-  -- Extend the glued map, whose last vertex is `x`, to `Δ[n + 1] ≅ Δ[n] ⋆ Δ[0]`.
-  obtain ⟨σ, hσ⟩ := hx (i.inv ≫ g) (by
-    rw [yonedaEquiv_naturality,
-      reassoc_of% hlast, hg₁,
-      (slice.homEquiv a).property, Equiv.apply_symm_apply])
-  have hσU : U.ι ≫ e.hom ≫ σ = g := by
-    rw [← Subcomplex.isoOfPreimageEq_hom_ι_assoc e key, ← hσ, i.hom_inv_id_assoc]
-  exact (hasLift_iff_extension_unionJoin n g a b hg₁
-    (by rw [hg₂, IsIso.hom_inv_id_assoc]) sq).2 ⟨e.hom ≫ σ, hσU⟩
 
 /-- If the projection `X_{/x} ⟶ X` lifts against all boundary inclusions, then `x` is terminal: a
 map `∂Δ[n + 1] ≅ (∂Δ[n] ⋆ Δ[0]) ∪ (Δ[n] ⋆ ∂Δ[0]) ⟶ X` with last vertex `x` is a lifting problem
@@ -242,10 +300,16 @@ private lemma isTerminalVertex_of_hasLiftingProperty_π {x : X _⦋0⦌}
   have sq : CommSq a ∂Δ[n].ι (slice.π (yonedaEquiv.symm x)) b := ⟨by
     rw [slice.comp_π, Equiv.apply_symm_apply, ← join.inl_map_assoc ∂Δ[n].ι (𝟙 _),
       ← (Subcomplex.unionJoin.isPushout _ _).w_assoc, join.inl_map_assoc, Category.id_comp]⟩
-  have hg₁ : Subcomplex.unionJoin.ι₁ _ _ ≫ g = (slice.homEquiv a).val := by
-    rw [Equiv.apply_symm_apply]
-  have hg₂ : join.inl _ _ ≫ Subcomplex.unionJoin.ι₂ _ _ ≫ g = b := rfl
-  obtain ⟨f, hf⟩ := (hasLift_iff_extension_unionJoin n g a b hg₁ hg₂ sq).1 inferInstance
+  have := h n
+  -- The cone underlying a lift extends `g`.
+  let f := (slice.homEquiv sq.lift).val
+  have hf : (Subcomplex.unionJoin ∂Δ[n] ∂Δ[0]).ι ≫ f = g := by
+    have := join.isIso_inl (K := Δ[n]) not_nonempty_boundary_zero
+    refine (Subcomplex.unionJoin.isPushout _ _).hom_ext ?_ ?_
+    · rw [Subcomplex.unionJoin.ι₁_ι_assoc, ← slice.homEquiv_comp_coe, sq.fac_left,
+        Equiv.apply_symm_apply]
+    · rw [Subcomplex.unionJoin.ι₂_ι_assoc, ← cancel_epi (join.inl Δ[n] ∂Δ[0]),
+        join.inl_map_assoc, Category.id_comp, ← slice.comp_π, sq.fac_right]
   refine ⟨e.inv ≫ f, ?_⟩
   rw [← cancel_epi i.hom, Subcomplex.isoOfPreimageEq_hom_ι_assoc e key,
     Iso.hom_inv_id_assoc, hf]
@@ -258,10 +322,10 @@ a trivial fibration**: it has the right lifting property with respect to all mon
 theorem isTerminalVertex_iff_rlp_monomorphisms_π (x : X _⦋0⦌) :
     X.IsTerminalVertex x ↔
       (MorphismProperty.monomorphisms SSet.{u}).rlp (slice.π (yonedaEquiv.symm x)) := by
-  rw [rlp_monomorphisms]
-  exact ⟨fun hx _ _ _ ⟨n⟩ ↦ hasLiftingProperty_π_of_isTerminalVertex hx n,
+  refine ⟨fun hx ↦ slice.rlp_monomorphisms_π_of_forall_isTerminalVertex fun _ ↦ ?_,
     fun h ↦ isTerminalVertex_of_hasLiftingProperty_π fun n ↦
-      h _ (modelCategoryQuillen.boundary_ι_mem_I n)⟩
+      h _ (MorphismProperty.monomorphisms.infer_property ∂Δ[n].ι)⟩
+  simpa [yonedaEquiv_symm_zero, SimplexCategory.const_eq_id] using hx
 
 /-- **Trivial fibrations preserve and reflect terminal vertices.** -/
 theorem isTerminalVertex_iff_of_rlp_monomorphisms {p : X ⟶ Y}
@@ -412,6 +476,13 @@ theorem isTerminalVertex_iff {C : Type u} [Category.{v} C] (x : C) :
       obtain ⟨f₁₂, rfl⟩ := edgeMk_surjective e₁₂
       obtain ⟨f₀₂, rfl⟩ := edgeMk_surjective e₀₂
       exact (nonempty_compStruct_iff _ _ _).2 (h.hom_ext _ _)
+
+/-- A vertex of the universe lift of the nerve of a category is terminal exactly when it is a
+terminal object of the category. -/
+theorem isTerminalVertex_uliftFunctorObjEquiv_iff {C : Type u} [Category.{v} C] (x : C) :
+    (SSet.uliftFunctor.{w}.obj (nerve C)).IsTerminalVertex
+      ((nerve C).uliftFunctorObjEquiv _ (nerveEquiv.symm x)) ↔ Nonempty (IsTerminal x) :=
+  (SSet.isTerminalVertex_uliftFunctorObjEquiv_iff _).trans (isTerminalVertex_iff x)
 
 end CategoryTheory.nerve
 

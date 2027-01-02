@@ -24,7 +24,12 @@ formula works over any commutative ring and even for a commutative monoid `X`, w
 antipode. In positive characteristic distinct characters can have the same differential;
 the weight-space inclusion in an eigenspace need not be an equality. On a torsion-free comodule
 over a domain, equality holds whenever the tangent vector separates characters
-(`weightSpace_eq_eigenspace_differential_of_injective`).
+(`weightSpace_eq_eigenspace_differential_of_injective`); it is enough that it separates a set of
+characters containing all the weights (`weightSpace_eq_eigenspace_differential_of_injOn`).
+
+The differential of characters is additive: `Derivation.algEquivSelf_apply_single_mul`,
+`Derivation.algEquivSelf_apply_single_inv` and `Derivation.algEquivSelf_apply_single_prod` give the
+values of a tangent vector at products and inverses.
 
 ## References
 
@@ -83,6 +88,96 @@ theorem iSup_eigenspace_differential_eq_top (π : H →ₐc[R] MonoidAlgebra R X
   refine iSup_le fun x ↦ (weightSpace_le_eigenspace_differential V π d x).trans ?_
   exact le_iSup _ _
 
+/-- The eigenspaces of any tangent vector from a group isomorphic to a diagonalizable group span the
+representation. -/
+theorem iSup_eigenspace_differential_eq_top_of_equiv {B : Type*} [CommRing B] [Bialgebra R B]
+    (e : MonoidAlgebra R X ≃ₐc[R] B) (f : H →ₐc[R] B)
+    (d : Derivation R B (Bialgebra.CounitAlgebra R B R)) :
+    ⨆ μ : R, Module.End.eigenspace
+      (Comodule.differential (R := R) (H := H) (M := V) (derivationComp f d)) μ = ⊤ := by
+  have hd := derivationComp_derivationComp_eq_self_of_comp_eq_id
+    e.toBialgHom e.symm.toBialgHom e.comp_symm d
+  have h := iSup_eigenspace_differential_eq_top V
+    (e.symm.toBialgHom.comp f) (derivationComp e.toBialgHom d)
+  simpa only [derivationComp_comp, LinearMap.comp_apply, hd] using h
+
+/-- The differential of the trivial character is zero. -/
+@[simp↓]
+theorem _root_.Derivation.algEquivSelf_apply_single_one {R B X : Type*} [CommSemiring R]
+    [Semiring B] [Algebra R B] [CommMonoid X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B)) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+      (d (MonoidAlgebra.single 1 1)) = 0 := by
+  rw [← MonoidAlgebra.one_def, d.map_one_eq_zero, map_zero]
+
+/-- The differential of a product of characters is the sum of their differentials. -/
+theorem _root_.Derivation.algEquivSelf_apply_single_mul {R B X : Type*} [CommSemiring R]
+    [Semiring B] [Algebra R B] [CommMonoid X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B))
+    (x y : X) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single (x * y) 1)) =
+      Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+          (d (MonoidAlgebra.single x 1)) +
+        Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+          (d (MonoidAlgebra.single y 1)) := by
+  have h : MonoidAlgebra.single (x * y) (1 : R) =
+      MonoidAlgebra.single x 1 * MonoidAlgebra.single y 1 := by
+    rw [MonoidAlgebra.single_mul_single, mul_one]
+  rw [h, Bialgebra.CounitAlgebra.algEquivSelf_apply_mul, add_comm]
+  simp only [MonoidAlgebra.counit_single, CommSemiring.counit_apply, map_one, one_mul]
+
+/-- The differential of an inverse character is the negative of its differential. -/
+theorem _root_.Derivation.algEquivSelf_apply_single_inv {R B X : Type*} [CommSemiring R]
+    [Ring B] [Algebra R B] [CommGroup X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B))
+    (x : X) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single x⁻¹ 1)) =
+      -Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single x 1)) := by
+  rw [eq_neg_iff_add_eq_zero, ← d.algEquivSelf_apply_single_mul, inv_mul_cancel,
+    d.algEquivSelf_apply_single_one]
+
+/-- The differential of a finite product of characters is the sum of their differentials. -/
+theorem _root_.Derivation.algEquivSelf_apply_single_prod {R B X ι : Type*} [CommSemiring R]
+    [Semiring B] [Algebra R B] [CommMonoid X]
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) B))
+    (s : Finset ι) (x : ι → X) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single (∏ i ∈ s, x i) 1)) =
+      ∑ i ∈ s, Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
+        (d (MonoidAlgebra.single (x i) 1)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.prod_empty, Finset.sum_empty, d.algEquivSelf_apply_single_one]
+  | insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, d.algEquivSelf_apply_single_mul, ih]
+
+/-- When a tangent vector of `D(X)` separates the characters of a set `s` in a domain `R`, `V` is
+torsion-free, and every character outside `s` has zero character space in `V`, the character space
+of each character in `s` equals the corresponding eigenspace of the differentiated action. -/
+theorem weightSpace_eq_eigenspace_differential_of_injOn [IsDomain R] [Module.IsTorsionFree R V]
+    (π : H →ₐc[R] MonoidAlgebra R X)
+    (d : Derivation R (MonoidAlgebra R X) (Bialgebra.CounitAlgebra R (MonoidAlgebra R X) R))
+    {s : Set X} (hs : ∀ x ∉ s, weightSpace V π.toCoalgHom x = ⊥)
+    (hd : s.InjOn fun x : X ↦ Bialgebra.CounitAlgebra.algEquivSelf R
+      (MonoidAlgebra R X) R (d (MonoidAlgebra.single x 1))) {x : X} (hx : x ∈ s) :
+    weightSpace V π.toCoalgHom x =
+      Module.End.eigenspace (Comodule.differential (R := R) (H := H) (M := V) (derivationComp π d))
+        (Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) R
+          (d (MonoidAlgebra.single x 1))) := by
+  classical
+  have htop : ⨆ y : s, weightSpace V π.toCoalgHom y = ⊤ := by
+    rw [← (isInternal_weightSpace V π.toCoalgHom).submodule_iSup_eq_top]
+    refine le_antisymm (iSup_le fun y ↦ le_iSup _ _) (iSup_le fun y ↦ ?_)
+    by_cases hy : y ∈ s
+    · exact le_iSup (fun y : s ↦ weightSpace V π.toCoalgHom y) ⟨y, hy⟩
+    · exact (hs y hy).trans_le bot_le
+  exact congrFun ((((Comodule.differential (R := R) (H := H) (M := V)
+    (derivationComp π d)).eigenspaces_iSupIndep.comp hd.injective).le_iff_eq_of_iSup_eq_top
+    htop).mp fun y ↦ weightSpace_le_eigenspace_differential V π d y) ⟨x, hx⟩
+
 /-- When a tangent vector of `D(X)` separates characters in a domain `R` and `V` is torsion-free,
 each character space equals the corresponding eigenspace of the differentiated action. -/
 theorem weightSpace_eq_eigenspace_differential_of_injective [IsDomain R] [Module.IsTorsionFree R V]
@@ -93,12 +188,9 @@ theorem weightSpace_eq_eigenspace_differential_of_injective [IsDomain R] [Module
     weightSpace V π.toCoalgHom x =
       Module.End.eigenspace (Comodule.differential (R := R) (H := H) (M := V) (derivationComp π d))
         (Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) R
-          (d (MonoidAlgebra.single x 1))) := by
-  classical
-  exact congrFun ((((Comodule.differential (R := R) (H := H) (M := V)
-    (derivationComp π d)).eigenspaces_iSupIndep.comp hd).le_iff_eq_of_iSup_eq_top
-    (isInternal_weightSpace V π.toCoalgHom).submodule_iSup_eq_top).mp
-    (weightSpace_le_eigenspace_differential V π d)) x
+          (d (MonoidAlgebra.single x 1))) :=
+  weightSpace_eq_eigenspace_differential_of_injOn V π d (s := Set.univ)
+    (fun x hx ↦ (hx (Set.mem_univ x)).elim) hd.injOn (Set.mem_univ x)
 
 variable {k : Type*} [Field k] {A : Type*} [CommRing A] [Bialgebra k A]
 variable [Module k V] [Comodule k A V]

@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Probability.BrownianMotion.Integral.Ito.RiemannSum
+import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.BrownianMotion.Taylor.Basic
 import TauCeti.Probability.BrownianMotion.WeightedQuadraticVariation.Limit
 import TauCeti.Probability.Process.ContinuousAE
@@ -26,6 +29,12 @@ exists, is strongly progressive and is a local martingale on the raw filtration
 (`TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_ito_formula`). No growth
 bound or moment assumption on `f` or its derivatives, and no usual conditions on the filtration,
 are needed. For `f x = x²` this reads `W t ^ 2 = 2 ∫_0^t W dW + t`.
+
+For a second primitive the formula expresses the time integral `∫_(0,t] f (W s) ds` of a continuous
+function `f` through the stochastic integral of a primitive of `f`
+(`TauCeti.Probability.IsItoIntegral.ae_integral_comp_eq`). If this primitive is bounded, it follows
+that the time integral has a second moment of order `t`
+(`TauCeti.Probability.IsFilteredPreBrownianReal.lintegral_eNorm_integral_comp_sq_le`).
 
 At a fixed time the proof splits the increment of `f (W)` over the uniform grids of `[0, t]` by
 second-order Taylor expansion. The Taylor remainder vanishes in probability
@@ -124,17 +133,86 @@ theorem ito_formula (hW : IsFilteredPreBrownianReal ℱ W P)
     simpa only [h0] using hω t
   -- The time integral is continuous in its horizon along every continuous path.
   filter_upwards [hcont, hI.ae_continuous] with ω hω hIω
-  have hprim : (fun t : ℝ≥0 ↦ ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t) =
-      fun t : ℝ≥0 ↦ ∫ r in (0 : ℝ)..t, iteratedDeriv 2 f (W r.toNNReal ω) :=
-    funext fun t ↦ integral_timeMeasure t _
-  have hc : Continuous fun t : ℝ≥0 ↦ ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t := by
-    rw [hprim]
-    exact (intervalIntegral.continuous_primitive (fun a b ↦
-      (hf''.comp (hω.comp continuous_real_toNNReal)).intervalIntegrable a b) 0).comp
-        NNReal.continuous_coe
+  have hc : Continuous fun t : ℝ≥0 ↦ ∫ s, iteratedDeriv 2 f (W s ω) ∂timeMeasure t :=
+    continuous_integral_timeMeasure fun T ↦
+      memLp_one_iff_integrable.1 ((hf''.comp hω).memLp_timeMeasure 1 T)
   exact (continuous_const.add hIω).add (continuous_const.mul hc)
 
+/-- **Itô's formula for a second primitive.** Along a pre-Brownian motion `W` with almost surely
+continuous paths, the time integral of `f (W)` for a continuous `f` is expressed by an Itô integral
+of a primitive of `f`. -/
+theorem ae_integral_comp_eq (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hcont : ∀ᵐ ω ∂P, Continuous (W · ω)) (hf : Continuous f) (c : ℝ)
+    (hI : IsItoIntegral ℱ P W (fun s ω ↦ ∫ y in c..W s ω, f y) I) :
+    ∀ᵐ ω ∂P, ∀ t, ∫ s, f (W s ω) ∂timeMeasure t =
+      2 * ((∫ x in (0 : ℝ)..W t ω, ∫ y in c..x, f y) - I t ω) := by
+  let G : ℝ → ℝ := fun x ↦ ∫ y in c..x, f y
+  let F : ℝ → ℝ := fun x ↦ ∫ z in (0 : ℝ)..x, G z
+  have hG : Continuous G := intervalIntegral.continuous_primitive hf.intervalIntegrable c
+  have hG' : deriv G = f := funext fun x ↦ hf.deriv_integral f c x
+  have hF' : deriv F = G := funext fun x ↦ hG.deriv_integral G 0 x
+  have hF : ContDiff ℝ 2 F := by
+    simpa [one_add_one_eq_two] using
+      (hf.contDiff_one_primitive c).contDiff_add_one_integral (k := 1) 0
+  have hF2 : iteratedDeriv 2 F = f := by rw [iteratedDeriv_succ, iteratedDeriv_one, hF', hG']
+  have hF0 : F 0 = 0 := intervalIntegral.integral_same
+  filter_upwards [ito_formula hW hcont hF (I := I) (by simpa only [hF'] using hI)] with ω hω t
+  have h := hω t
+  rw [hF2, hF0] at h
+  linarith
+
 end IsItoIntegral
+
+/-- The elementary bound `(2 (F - y)) ^ 2 ≤ 8 K ^ 2 w ^ 2 + 8 y ^ 2` for `|F| ≤ K |w|`, in extended
+nonnegative reals. -/
+private theorem eNorm_two_mul_sub_sq_le {F K w : ℝ} (hF : |F| ≤ K * |w|) (y : ℝ) :
+    ‖2 * (F - y)‖ₑ ^ 2 ≤ ENNReal.ofReal (8 * K ^ 2) * ‖w‖ₑ ^ 2 + ENNReal.ofReal 8 * ‖y‖ₑ ^ 2 := by
+  have hF2 : F ^ 2 ≤ K ^ 2 * w ^ 2 := by
+    simpa only [mul_pow, sq_abs] using sq_le_sq' (abs_le.1 hF).1 (abs_le.1 hF).2
+  simp only [Real.enorm_sq_eq_ofReal_sq]
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_add (by positivity) (by positivity)]
+  exact ENNReal.ofReal_le_ofReal (by nlinarith [sq_nonneg (F + y)])
+
+/-- **Second moment of a time integral.** Let `W` be a pre-Brownian motion relative to the
+filtration, with almost surely continuous paths, and let `f` be continuous with a primitive bounded
+by `K`. Then the second moment of `∫_(0,T] f (W s) ds` is at most `16 K ^ 2 T`. -/
+theorem IsFilteredPreBrownianReal.lintegral_eNorm_integral_comp_sq_le
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hcont : ∀ᵐ ω ∂P, Continuous (W · ω))
+    (hf : Continuous f) (c : ℝ) {K : ℝ} (hK : ∀ x, |∫ y in c..x, f y| ≤ K) (T : ℝ≥0) :
+    ∫⁻ ω, ‖∫ s, f (W s ω) ∂timeMeasure T‖ₑ ^ 2 ∂P ≤ ENNReal.ofReal (16 * K ^ 2 * T) := by
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  -- The time integral depends only on the path, so `W` may be taken predictable.
+  obtain ⟨V, hp, hVB, hV, hVW⟩ := hW.exists_isStronglyPredictable_isBrownianReal_indist hcont
+  obtain ⟨I, hI, -⟩ := (hp.brownianIntegrable_comp (P := P)
+    (intervalIntegral.continuous_primitive hf.intervalIntegrable c).measurable
+    hK).exists_isItoIntegral hV
+  have hVV := (IsItoIntegral.one hVB.cont hV.eval_zero_ae_eq_zero).lintegral_eNorm_sq_le_of_bound hV
+    (t := T) (C := 1) (ae_of_all _ fun _ ↦ by simp)
+  have hII := hI.lintegral_eNorm_sq_le_of_bound hV (t := T) (ae_of_all _ fun _ ↦ hK _)
+  have hpt : ∀ᵐ ω ∂P, ‖∫ s, f (W s ω) ∂timeMeasure T‖ₑ ^ 2 ≤
+      ENNReal.ofReal (8 * K ^ 2) * ‖V T ω‖ₑ ^ 2 + ENNReal.ofReal 8 * ‖I T ω‖ₑ ^ 2 := by
+    filter_upwards [hI.ae_integral_comp_eq hV hVB.cont hf c, hVW] with ω hω hωW
+    simp only [← hωW]
+    rw [hω T]
+    refine eNorm_two_mul_sub_sq_le ?_ _
+    simpa using intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := V T ω)
+      (fun x _ ↦ (Real.norm_eq_abs _).trans_le (hK x))
+  calc ∫⁻ ω, ‖∫ s, f (W s ω) ∂timeMeasure T‖ₑ ^ 2 ∂P
+      ≤ ∫⁻ ω, (ENNReal.ofReal (8 * K ^ 2) * ‖V T ω‖ₑ ^ 2 +
+          ENNReal.ofReal 8 * ‖I T ω‖ₑ ^ 2) ∂P := lintegral_mono_ae hpt
+    _ = ENNReal.ofReal (8 * K ^ 2) * ∫⁻ ω, ‖V T ω‖ₑ ^ 2 ∂P +
+          ENNReal.ofReal 8 * ∫⁻ ω, ‖I T ω‖ₑ ^ 2 ∂P := by
+        rw [lintegral_add_left' (((hV.adapted.measurable (i := T)).eNorm.pow_const 2).const_mul
+          _).aemeasurable, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    _ ≤ ENNReal.ofReal (8 * K ^ 2) * ENNReal.ofReal (1 ^ 2 * T) +
+          ENNReal.ofReal 8 * ENNReal.ofReal (K ^ 2 * T) := by gcongr
+    _ = ENNReal.ofReal (16 * K ^ 2 * T) := by
+        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1
+        ring
 
 /-- **Existence form of Itô's formula for Brownian motion.** Let `W` be a pre-Brownian motion
 relative to the filtration with almost surely continuous paths, and let `f` be `C²` with
@@ -153,7 +231,7 @@ theorem IsFilteredPreBrownianReal.exists_isItoIntegral_ito_formula
       simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, timeMeasure_def] using
         Continuous.memLp_timeMeasure (f := fun t ↦ deriv f (W t ω))
           ((hf.continuous_deriv one_le_two).comp hω) 2 T⟩
-  obtain ⟨I, hI, hprog, hmart⟩ := hloc.exists_isItoIntegral hW hcont
+  obtain ⟨I, hI, hprog, hmart⟩ := hloc.exists_isItoIntegral hW
   exact ⟨I, hI, hprog, hmart, hI.ito_formula hW hcont hf⟩
 
 end TauCeti.Probability

@@ -80,7 +80,10 @@ rank.
 * `TopCat.isSplitMono_singularHomologyKunneth`: the Künneth map is a split monomorphism when the
   cycles split off, for instance over a principal ideal domain.
 * `TopCat.singularHomologyKunnethUnitIso`: its form `⨁ Hₚ(X; k) ⊗ H_q(Y; k) ≅ Hₙ(X × Y; k)`
-  with coefficients in the ring itself.
+  with coefficients in the ring itself, natural in both spaces
+  (`TopCat.singularHomologyKunnethUnitIso_hom_naturality`).
+* `TopCat.range_singularHomologyKunneth_le_of_forall_singularHomologyCross_mem`: a submodule of
+  `Hₙ(X × Y; M ⊗ N)` containing every cross product contains the image of the Künneth map.
 * `TopCat.eq_top_of_forall_singularHomologyCross_mem`: when the Künneth map is onto, a submodule
   of `Hₙ(X × Y; k)` containing every cross product is everything.
 * `TopCat.isZero_singularHomology_tensor`: over a commutative semisimple ring, a product of spaces
@@ -324,24 +327,25 @@ theorem isIso_singularHomologyKunneth_of_projective_homology (X Y : TopCat.{w})
   have := ChainComplex.isSplitMono_iCycles_of_projective_homology ((toSSet.obj Y).chainComplex N)
   isIso_singularHomologyKunneth_of_projective X Y M N n
 
-variable [IsSemisimpleRing k]
-
 /-- **The Künneth isomorphism with coefficients in the ring**:
-`⨁_{p + q = n} Hₚ(X; k) ⊗ H_q(Y; k) ≅ Hₙ(X × Y; k)` over a commutative semisimple ring `k`, for
-instance a field.  It is the Künneth isomorphism for `M = N = k` followed by the map induced by
-the unitor `k ⊗ k ≅ k`. -/
-def singularHomologyKunnethUnitIso (X Y : TopCat.{w}) (n : ℕ) :
+`⨁_{p + q = n} Hₚ(X; k) ⊗ H_q(Y; k) ≅ Hₙ(X × Y; k)` over a commutative ring `k` for which the
+Künneth map of `X` and `Y` is an isomorphism in degree `n`, for instance a semisimple one such as a
+field.  It is the Künneth map for `M = N = k` followed by the map induced by the unitor
+`k ⊗ k ≅ k`. -/
+def singularHomologyKunnethUnitIso (X Y : TopCat.{w}) (n : ℕ)
+    [IsIso (singularHomologyKunneth X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n)] :
     GradedObject.Monoidal.tensorObj
         (fun p ↦ ((singularHomologyFunctor _ p).obj (𝟙_ (ModuleCat.{w} k))).obj X)
         (fun q ↦ ((singularHomologyFunctor _ q).obj (𝟙_ (ModuleCat.{w} k))).obj Y) n ≅
       ((singularHomologyFunctor _ n).obj (𝟙_ (ModuleCat.{w} k))).obj (X ⊗ Y) :=
-  singularHomologyKunnethIso X Y _ _ n ≪≫
+  asIso (singularHomologyKunneth X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n) ≪≫
     ((singularHomologyFunctor _ n).mapIso (λ_ (𝟙_ (ModuleCat.{w} k)))).app (X ⊗ Y)
 
 /-- On the summand `Hₚ(X; k) ⊗ H_q(Y; k)`, the Künneth isomorphism with coefficients in the ring
 is the homology cross product followed by the map induced by the unitor `k ⊗ k ≅ k`. -/
 @[reassoc (attr := simp)]
-lemma ι_singularHomologyKunnethUnitIso_hom (X Y : TopCat.{w}) (p q n : ℕ) (h : p + q = n) :
+lemma ι_singularHomologyKunnethUnitIso_hom (X Y : TopCat.{w}) (p q n : ℕ) (h : p + q = n)
+    [IsIso (singularHomologyKunneth X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n)] :
     GradedObject.Monoidal.ιTensorObj
         (fun p ↦ ((singularHomologyFunctor _ p).obj (𝟙_ (ModuleCat.{w} k))).obj X)
         (fun q ↦ ((singularHomologyFunctor _ q).obj (𝟙_ (ModuleCat.{w} k))).obj Y) p q n h ≫
@@ -349,6 +353,22 @@ lemma ι_singularHomologyKunnethUnitIso_hom (X Y : TopCat.{w}) (p q n : ℕ) (h 
     singularHomologyCross X Y _ _ p q n h ≫
       ((singularHomologyFunctor _ n).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (X ⊗ Y) := by
   simp [singularHomologyKunnethUnitIso]
+
+/-- **Naturality of the Künneth isomorphism with coefficients in the ring** in both spaces. -/
+@[reassoc]
+lemma singularHomologyKunnethUnitIso_hom_naturality {X Y X' Y' : TopCat.{w}} (f : X ⟶ X')
+    (g : Y ⟶ Y') (n : ℕ) [IsIso (singularHomologyKunneth X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n)]
+    [IsIso (singularHomologyKunneth X' Y' (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n)] :
+    GradedObject.Monoidal.tensorHom
+          (fun p ↦ ((singularHomologyFunctor _ p).obj (𝟙_ (ModuleCat.{w} k))).map f)
+          (fun q ↦ ((singularHomologyFunctor _ q).obj (𝟙_ (ModuleCat.{w} k))).map g) n ≫
+        (singularHomologyKunnethUnitIso X' Y' n).hom =
+      (singularHomologyKunnethUnitIso X Y n).hom ≫
+        ((singularHomologyFunctor _ n).obj (𝟙_ (ModuleCat.{w} k))).map (f ⊗ₘ g) := by
+  refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
+  simp [singularHomologyCross_naturality_assoc]
+
+variable [IsSemisimpleRing k]
 
 /-- **A product of acyclic spaces is acyclic.** Over a commutative semisimple ring `k`, for
 instance a field, if `X` and `Y` have vanishing singular homology with coefficients in `k` in every
@@ -464,6 +484,30 @@ open TensorProduct
 
 variable {k : Type w} [CommRing k]
 
+/-- **The image of the Künneth map is spanned by cross products**: for modules `M` and `N` over a
+commutative ring, a submodule of `Hₙ(X × Y; M ⊗ N)` containing every cross product `a × b` contains
+the image of the Künneth map `⨁_{p + q = n} Hₚ(X; M) ⊗ H_q(Y; N) ⟶ Hₙ(X × Y; M ⊗ N)`. -/
+theorem range_singularHomologyKunneth_le_of_forall_singularHomologyCross_mem {X Y : TopCat.{w}}
+    {M N : ModuleCat.{w} k} {n : ℕ}
+    {S : Submodule k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (M ⊗ N)).obj (X ⊗ Y))}
+    (hS : ∀ p q (h : p + q = n)
+      (a : ((singularHomologyFunctor (ModuleCat.{w} k) p).obj M).obj X)
+      (b : ((singularHomologyFunctor (ModuleCat.{w} k) q).obj N).obj Y),
+      singularHomologyCross X Y M N p q n h (a ⊗ₜ b) ∈ S) :
+    LinearMap.range (singularHomologyKunneth X Y M N n).hom ≤ S := by
+  -- the quotient by `S` kills every cross product, hence the image of the Künneth map
+  let Q : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (M ⊗ N)).obj (X ⊗ Y) ⟶
+      ModuleCat.of k (_ ⧸ S) := ModuleCat.ofHom S.mkQ
+  have hQ : singularHomologyKunneth X Y M N n ≫ Q = 0 := by
+    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
+    rw [ι_singularHomologyKunneth_assoc, comp_zero]
+    refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
+    simp only [ModuleCat.hom_zero, LinearMap.zero_apply, Q]
+    exact (Submodule.Quotient.mk_eq_zero _).2 (hS p q h a b)
+  rintro _ ⟨x, rfl⟩
+  -- the value of `Q` at `y` is by definition the class of `y` in the quotient by `S`
+  exact (Submodule.Quotient.mk_eq_zero _).1 (ConcreteCategory.congr_hom hQ x)
+
 /-- **Cross products span the homology of a product when the Künneth map is onto**: with
 coefficients in a commutative ring `k`, if the Künneth map
 `⨁_{p + q = n} Hₚ(X; k) ⊗ H_q(Y; k) ⟶ Hₙ(X × Y; k ⊗ k)` is an epimorphism, a submodule of
@@ -486,21 +530,9 @@ theorem eq_top_of_forall_singularHomologyCross_mem (X Y : TopCat.{w}) (n : ℕ)
     ((singularHomologyFunctor (ModuleCat.{w} k) n).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app
       (X ⊗ Y)
   have : Epi K := inferInstance
-  -- the quotient by `S` kills every cross product, hence the image of `K`, which is everything
-  let Q : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj
-      (X ⊗ Y) ⟶ ModuleCat.of k (_ ⧸ S) := ModuleCat.ofHom S.mkQ
-  have hQ : K ≫ Q = 0 := by
-    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
-    simp only [K, Category.assoc]
-    rw [ι_singularHomologyKunneth_assoc, comp_zero]
-    refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply,
-      Q]
-    exact (Submodule.Quotient.mk_eq_zero _).2 (hS p q h a b)
-  have hQ0 : Q = 0 := (cancel_epi K).1 (hQ.trans comp_zero.symm)
-  refine eq_top_iff.2 fun y _ ↦ ?_
-  rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply]
-  exact congrArg (fun φ ↦ φ.hom y) hQ0
+  refine top_le_iff.1 <| ((ModuleCat.epi_iff_range_eq_top K).1 this).ge.trans ?_
+  rw [ModuleCat.hom_comp, LinearMap.range_comp, Submodule.map_le_iff_le_comap]
+  exact range_singularHomologyKunneth_le_of_forall_singularHomologyCross_mem hS
 
 end Span
 

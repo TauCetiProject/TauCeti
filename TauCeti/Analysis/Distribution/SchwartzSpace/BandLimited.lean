@@ -5,12 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 public import TauCeti.Analysis.Distribution.SchwartzSpace.WeightedPlancherel
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecificLimits.DyadicSum
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.TranslationTail
 
@@ -31,6 +37,8 @@ The estimates of `SchwartzMap.exists_setIntegral_norm_fourierInv_le` and
 
 * the tail bound `∫_{‖x‖ > R} ‖𝓕⁻ σ x‖ dx ≤ C A (t R) ^ (n/2 - N)`;
 * the `L¹` bound `∫ ‖𝓕⁻ σ x‖ dx ≤ C A`, which only needs the derivatives of orders `0` and `N`;
+* the weighted `L²` bound `‖(1 + t ‖x‖) ^ N 𝓕⁻ σ‖₂ ≤ C A t ^ (n/2)`, which needs the same
+  derivatives and holds for every `N`, by the weighted Plancherel inequality;
 * the smoothness bound `∫ ‖𝓕⁻ σ (x + h) - 𝓕⁻ σ x‖ dx ≤ C A t ‖h‖`. Translating the kernel by
   `h` is controlled by the symbol `⟪h, ξ⟫ σ ξ`, whose derivatives the Leibniz rule
   `SchwartzMap.iterate_lineDerivOp_smulLeftCLM_clm` bounds.
@@ -45,18 +53,32 @@ with `C` independent of the finite set `s` and of `h`. This is the kernel estima
 of the Mihlin–Hörmander multiplier theorem: the finite partial sums of the Littlewood–Paley pieces
 of a Mihlin symbol have kernels satisfying Hörmander's condition uniformly in the partial sum.
 
+The `L¹` norm of the kernel of a symbol is also bounded by finitely many Schwartz seminorms of the
+symbol. Hence the decomposition `SchwartzMap.exists_eq_add_seminorm_le_of_support_subset` of a
+symbol supported in the ball of radius `R`, whose remainder is an iterated difference of dilates,
+shrinks its support to the ball of radius `R / (1 + t)` up to a symbol whose kernel has `L¹` norm
+`O(t ^ M)`.
+
 ## Main declarations
 
 * `SchwartzMap.norm_toLp_two_le_of_support_subset_closedBall`: the `L²` norm of a bounded
   Schwartz function vanishing outside a ball.
 * `SchwartzMap.exists_setIntegral_norm_fourierInv_le_of_support_subset`: the tail bound.
 * `SchwartzMap.exists_integral_norm_fourierInv_le_of_support_subset`: the `L¹` bound.
+* `SchwartzMap.exists_eLpNorm_two_pow_smul_fourierInv_le_of_support_subset`: the weighted `L²`
+  bound.
 * `SchwartzMap.exists_integral_norm_fourierInv_add_sub_le_of_support_subset`: the smoothness
   bound.
 * `SchwartzMap.exists_setIntegral_norm_fourierInv_sub_sub_le_of_support_subset`: Hörmander's
   condition for one band-limited piece, the better of the smoothness and tail bounds.
 * `SchwartzMap.exists_setIntegral_norm_fourierInv_sum_sub_sub_le`: Hörmander's condition for
   dyadic sums.
+* `SchwartzMap.exists_norm_toLp_fourier_smulLeftCLM_lowPassSchwartz_le`: if `f` is flat to a high
+  enough order at the origin, the Fourier transform of its truncation `φ (ε⁻¹ ·) • f`, `ε ≤ 1`, by
+  the low-pass symbol `ContDiffBump.lowPassSchwartz` has `L¹` norm `O(ε ^ m)`, with a constant that
+  is a multiple of one Schwartz seminorm of `f`; this is the `L¹` bound applied to the truncation.
+* `SchwartzMap.exists_eq_add_integral_norm_fourierInv_le_of_support_subset`: shrinking the support
+  of a symbol up to a kernel of small `L¹` norm.
 
 ## References
 
@@ -69,7 +91,7 @@ of a Mihlin symbol have kernels satisfying Hörmander's condition uniformly in t
 
 public section
 
-open scoped FourierTransform SchwartzMap RealInnerProductSpace Real LineDeriv ENNReal
+open scoped FourierTransform SchwartzMap RealInnerProductSpace Real LineDeriv ENNReal NNReal
 open FourierTransform MeasureTheory Metric Module Function LineDeriv
 
 namespace SchwartzMap
@@ -237,6 +259,103 @@ theorem exists_integral_norm_fourierInv_le_of_support_subset {ι : Type*} [Finty
   refine le_of_eq ?_
   field_simp
 
+/-- The integral of `(t ‖x‖) ^ (2N) ‖𝓕⁻ σ x‖ ^ 2` for a Schwartz function `σ` supported in
+`closedBall 0 t` whose `N`-th derivatives along an orthonormal basis are bounded by `A / t ^ N`. The
+case `N = 0` is the hypothesis `hP`. -/
+private theorem pow_mul_integral_norm_pow_mul_norm_fourierInv_sq_le {ι : Type*} [Fintype ι]
+    [CompleteSpace H] (b : OrthonormalBasis ι ℝ V) {N : ℕ} (σ : 𝓢(V, H)) {t A : ℝ}
+    (ht : 0 < t) (hσ : support σ ⊆ closedBall 0 t)
+    (hP : ∫ x, ‖𝓕⁻ σ x‖ ^ 2 ≤
+      (A * √(volume.real (ball (0 : V) 1)) * t ^ ((finrank ℝ V : ℝ) / 2)) ^ 2)
+    (hσN : ∀ j ξ, ‖(∂_{b j})^[N] σ ξ‖ ≤ A / t ^ N) :
+    t ^ (2 * N) * ∫ x, ‖x‖ ^ (2 * N) * ‖𝓕⁻ σ x‖ ^ 2 ≤ (Fintype.card ι : ℝ) ^ N *
+      (A * √(volume.real (ball (0 : V) 1)) * t ^ ((finrank ℝ V : ℝ) / 2)) ^ 2 := by
+  set v : ℝ := √(volume.real (ball (0 : V) 1))
+  set s : ℝ := t ^ ((finrank ℝ V : ℝ) / 2)
+  rcases eq_or_ne N 0 with rfl | hN
+  · simpa using hP
+  have h := integral_norm_pow_mul_norm_fourierInv_sq_le σ b hN
+  have hj (j) : ‖((∂_{b j})^[N] σ).toLp 2‖ ^ 2 ≤ (A / t ^ N * v * s) ^ 2 := by
+    gcongr
+    refine norm_toLp_two_le_of_support_subset_closedBall _ ht.le ((subset_tsupport _).trans ?_)
+      (hσN j)
+    rw [← iteratedLineDerivOp_const_eq_iter_lineDerivOp]
+    exact (tsupport_iteratedLineDerivOp_subset _ σ).trans (closure_minimal hσ isClosed_closedBall)
+  have hI : 0 ≤ ∫ x, ‖x‖ ^ (2 * N) * ‖𝓕⁻ σ x‖ ^ 2 := by positivity
+  have h1 : (1 : ℝ) ≤ (2 * π) ^ (2 * N) := one_le_pow₀ (by linarith [Real.two_le_pi])
+  calc t ^ (2 * N) * ∫ x, ‖x‖ ^ (2 * N) * ‖𝓕⁻ σ x‖ ^ 2
+      ≤ t ^ (2 * N) * ((Fintype.card ι : ℝ) ^ (N - 1) *
+          ∑ _j : ι, (A / t ^ N * v * s) ^ 2) := by
+        gcongr
+        refine ((le_mul_of_one_le_left hI h1).trans h).trans ?_
+        exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ ↦ hj j) (by positivity)
+    _ = (Fintype.card ι : ℝ) ^ N * (A * v * s) ^ 2 := by
+        obtain ⟨M, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hN
+        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Nat.add_sub_cancel]
+        field_simp
+        ring
+
+/-- **The kernel of a band-limited symbol in weighted `L²`.** Let `b` be an orthonormal basis of the
+`n`-dimensional space `V` and `N : ℕ`. There is a constant `C` such that, whenever a Schwartz
+function `σ` vanishes outside `closedBall 0 t`, is bounded by `A` and its `N`-th derivatives along
+`b` are bounded by `A t ^ (-N)`,
+
+`(∫ ‖(1 + t ‖x‖) ^ N 𝓕⁻ σ x‖² dx) ^ (1 / 2) ≤ C A t ^ (n / 2)`. -/
+theorem exists_eLpNorm_two_pow_smul_fourierInv_le_of_support_subset {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ V) (N : ℕ) :
+    ∃ C : ℝ≥0, ∀ (σ : 𝓢(V, H)) {t A : ℝ}, 0 < t → support σ ⊆ closedBall 0 t →
+      (∀ ξ, ‖σ ξ‖ ≤ A) → (∀ j ξ, ‖(∂_{b j})^[N] σ ξ‖ ≤ A / t ^ N) →
+        eLpNorm (fun x ↦ (1 + t * ‖x‖) ^ N • 𝓕⁻ σ x) 2 volume ≤
+          C * ENNReal.ofReal (A * t ^ ((finrank ℝ V : ℝ) / 2)) := by
+  by_cases hH : CompleteSpace H
+  swap
+  · exact ⟨0, fun σ _ _ _ _ _ _ ↦ by simp [fourierInv_eq_zero_of_not_completeSpace hH]⟩
+  set v : ℝ := √(volume.real (ball (0 : V) 1))
+  set c : ℝ := (Fintype.card ι : ℝ) ^ N
+  refine ⟨(2 ^ N * v * √(1 + c)).toNNReal, fun σ {t A} ht hσ hσA hσN ↦ ?_⟩
+  have hA : 0 ≤ A := (norm_nonneg _).trans (hσA 0)
+  set s : ℝ := t ^ ((finrank ℝ V : ℝ) / 2)
+  have h₀ := norm_toLp_two_le_of_support_subset_closedBall σ ht.le hσ hσA
+  -- The unweighted integral, by Plancherel.
+  have hP : ∫ x, ‖𝓕⁻ σ x‖ ^ 2 ≤ (A * v * s) ^ 2 := by
+    have := integral_inner_pow_mul_norm_fourierInv_sq σ (0 : V) 0
+    simp only [mul_zero, pow_zero, one_mul, iterate_zero, id] at this
+    rw [this]
+    gcongr
+  -- The weighted integral, by the weighted Plancherel bound.
+  have hW : t ^ (2 * N) * ∫ x, ‖x‖ ^ (2 * N) * ‖𝓕⁻ σ x‖ ^ 2 ≤ c * (A * v * s) ^ 2 :=
+    pow_mul_integral_norm_pow_mul_norm_fourierInv_sq_le b σ ht hσ hP hσN
+  -- The weight `(1 + t ‖x‖) ^ (2N)` is at most a multiple of `1 + (t ‖x‖) ^ (2N)`.
+  have hint (k : ℕ) : Integrable fun x ↦ ‖x‖ ^ (2 * k) * ‖𝓕⁻ σ x‖ ^ 2 :=
+    integrable_norm_pow_mul_norm_sq _ _
+  have hpt (x : V) : ‖(1 + t * ‖x‖) ^ N • 𝓕⁻ σ x‖ ^ 2 ≤ 2 ^ (2 * N) *
+      (‖x‖ ^ (2 * 0) * ‖𝓕⁻ σ x‖ ^ 2 + t ^ (2 * N) * (‖x‖ ^ (2 * N) * ‖𝓕⁻ σ x‖ ^ 2)) := by
+    rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow, ← pow_mul, mul_comm N 2]
+    calc (1 + t * ‖x‖) ^ (2 * N) * ‖𝓕⁻ σ x‖ ^ 2
+        ≤ 2 ^ (2 * N) * (1 ^ (2 * N) + (t * ‖x‖) ^ (2 * N)) * ‖𝓕⁻ σ x‖ ^ 2 := by
+          gcongr
+          refine (add_pow_le zero_le_one (by positivity) _).trans ?_
+          gcongr
+          · exact one_le_two
+          · omega
+      _ = _ := by ring
+  have hmem : MemLp (fun x ↦ (1 + t * ‖x‖) ^ N • 𝓕⁻ σ x) 2 volume := by
+    rw [memLp_two_iff_integrable_sq_norm (by fun_prop)]
+    refine (((hint 0).add ((hint N).const_mul (t ^ (2 * N)))).const_mul (2 ^ (2 * N))).mono'
+      (by fun_prop) (.of_forall fun x ↦ ?_)
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact hpt x
+  refine (hmem.eLpNorm_two_le_ofReal_mul_sqrt (M := 2 ^ N * (A * v * s)) (c := 1 + c)
+    (by positivity) ?_).trans ?_
+  · refine (integral_mono_of_nonneg (.of_forall fun x ↦ by positivity)
+      (((hint 0).add ((hint N).const_mul _)).const_mul _) (.of_forall hpt)).trans ?_
+    rw [integral_const_mul, integral_add' (hint 0) ((hint N).const_mul _), integral_const_mul]
+    simp only [mul_zero, pow_zero, one_mul]
+    calc _ ≤ 2 ^ (2 * N) * ((A * v * s) ^ 2 + c * (A * v * s) ^ 2) := by gcongr
+      _ = _ := by ring
+  · rw [ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul (by positivity)]
+    exact ENNReal.ofReal_le_ofReal (le_of_eq (by ring))
+
 /-- **The smoothness of the kernel of a band-limited symbol.** Let `b` be an orthonormal basis of
 the `n`-dimensional space `V` and `2N > n`. There is a constant `C ≥ 0` such that, whenever a
 Schwartz function `σ` vanishes outside `closedBall 0 t` and its derivatives of order `k ≤ N` along
@@ -396,5 +515,99 @@ theorem exists_setIntegral_norm_fourierInv_sum_sub_sub_le {ι : Type*} [Fintype 
     _ = D * (2 + (1 - (2 : ℝ) ^ (-δ))⁻¹) * A := by ring
 
 end Hilbert
+
+section FourierTruncation
+
+open FourierTransform MeasureTheory Module LineDeriv
+
+variable {E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+
+/-- **Fourier transforms of truncations of flat functions.** Let `φ` be a bump function supported in
+the closed unit ball. For every `m` there are `N` and `C` such that, if `h` is flat to order `N` at
+the origin, its truncation `φ (ε⁻¹ ·) h` to the ball of radius `ε ≤ 1` has a Fourier transform of
+`L¹` norm at most `C ε ^ m` times a seminorm of `h`. -/
+theorem exists_norm_toLp_fourier_smulLeftCLM_lowPassSchwartz_le (φ : ContDiffBump (0 : E))
+    (hφ : φ.rOut ≤ 1) (m : ℕ) :
+    ∃ N : ℕ, ∃ C : ℝ, 0 ≤ C ∧ ∀ h : 𝓢(E, G), (∀ i ≤ N, iteratedFDeriv ℝ i h 0 = 0) →
+      ∀ (ε : ℝ) (hε : 0 < ε), ε ≤ 1 →
+        ‖(𝓕 (smulLeftCLM G (φ.lowPassSchwartz hε.ne') h)).toLp 1 volume‖ ≤
+          C * SchwartzMap.seminorm ℝ 0 (N + 1) h * ε ^ m := by
+  set N := finrank ℝ E + m + 1
+  set b := stdOrthonormalBasis ℝ E
+  obtain ⟨C₁, hC₁, hker⟩ := exists_integral_norm_fourierInv_le_of_support_subset
+    (H := G) b (N := N) (by omega)
+  have hsupp : tsupport φ ⊆ closedBall 0 1 :=
+    φ.tsupport_eq.subset.trans (closedBall_subset_closedBall hφ)
+  obtain ⟨C₂, hC₂, hcut⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (F := G) (r := N)
+    φ.contDiff hsupp
+  refine ⟨N, C₁ * C₂, by positivity, fun h hh ε hε hε1 ↦ ?_⟩
+  set M := SchwartzMap.seminorm ℝ 0 (N + 1) h
+  have hM : 0 ≤ M := apply_nonneg _ _
+  set σ := smulLeftCLM G (φ.lowPassSchwartz hε.ne') h
+  have hσ : ⇑σ = fun ξ ↦ φ (ε⁻¹ • (ξ - 0)) • h ξ := by
+    ext ξ
+    simp [σ, smulLeftCLM_apply_apply
+      (φ.lowPassSchwartz hε.ne').hasTemperateGrowth]
+  have hσs : Function.support σ ⊆ closedBall 0 ε := by
+    rw [hσ]
+    refine (Function.support_smul_subset_left (fun ξ ↦ φ (ε⁻¹ • (ξ - 0))) h).trans
+      ((subset_tsupport _).trans ?_)
+    simpa only [mul_one] using TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hsupp hε 0
+  -- The rescaled derivatives of the truncation are `O(ε ^ (N + 1))`.
+  have hder (i : ℕ) (hi : i ≤ N) (ξ : E) :
+      ‖iteratedFDeriv ℝ i σ ξ‖ ≤ C₂ * M * ε ^ (N + 1) / ε ^ i := by
+    rw [hσ, mul_div_assoc, div_eq_mul_inv, ← pow_sub₀ _ hε.ne' (by omega)]
+    exact hcut (h.smooth _) hh (fun z _ ↦ h.norm_iteratedFDeriv_le_seminorm ℝ (N + 1) z) ε hε hε1
+      i hi ξ
+  have hint : ∫ x, ‖𝓕 σ x‖ = ∫ x, ‖𝓕⁻ σ x‖ := by
+    simp_rw [fourierInv_apply_eq_fourier_neg]
+    exact (integral_neg_eq_self (fun x ↦ ‖𝓕 σ x‖) volume).symm
+  rw [norm_toLp_one, hint]
+  calc ∫ x, ‖𝓕⁻ σ x‖ ≤ C₁ * (C₂ * M * ε ^ (N + 1)) := by
+        refine hker σ hε hσs (fun ξ ↦ by simpa using hder 0 (Nat.zero_le _) ξ) fun j ξ ↦ ?_
+        rw [← iteratedLineDerivOp_const_eq_iter_lineDerivOp,
+          iteratedLineDerivOp_eq_iteratedFDeriv]
+        refine ((iteratedFDeriv ℝ N σ ξ).le_opNorm _).trans ?_
+        simpa using hder N le_rfl ξ
+    _ ≤ C₁ * (C₂ * M * ε ^ m) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+          (pow_le_pow_of_le_one hε.le hε1 (by omega)) (mul_nonneg hC₂ hM)) hC₁
+    _ = C₁ * C₂ * M * ε ^ m := by ring
+
+end FourierTruncation
+
+/-- **Shrinking the support of a symbol up to a kernel of small `L¹` norm.** Let `σ` be a Schwartz
+function supported in the closed ball of radius `R`, and let `M` be a natural number. For
+`0 < t ≤ 1 / 2` there is a decomposition `σ = g + h` in which `h` is supported in the ball of radius
+`R / (1 + t)` and the kernel `𝓕⁻ g` has `L¹` norm at most `C t ^ M`, with `C` independent of `t`. -/
+theorem exists_eq_add_integral_norm_fourierInv_le_of_support_subset
+    [NormedAddCommGroup H] [NormedSpace ℂ H] (σ : 𝓢(V, H)) {R : ℝ}
+    (hσ : support σ ⊆ closedBall 0 R) (M : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 < t → t ≤ 1 / 2 → ∃ g h : 𝓢(V, H), σ = g + h ∧
+      ∫ x, ‖𝓕⁻ (g : V → H) x‖ ≤ C * t ^ M ∧ support h ⊆ closedBall 0 (R / (1 + t)) := by
+  -- The `L¹` norm of the kernel is a continuous seminorm on Schwartz space.
+  let T : 𝓢(V, H) →L[ℝ] Lp H 1 (volume : Measure V) :=
+    (toLpCLM ℝ H 1 volume).comp (fourierInvCLM ℝ 𝓢(V, H))
+  let q : Seminorm ℝ 𝓢(V, H) := (normSeminorm ℝ (Lp H 1 (volume : Measure V))).comp T.toLinearMap
+  have hqT (g : 𝓢(V, H)) : q g = ‖T g‖ := by
+    simp only [q, Seminorm.comp_apply, coe_normSeminorm, ContinuousLinearMap.coe_coe]
+  have hq : Continuous q := by simpa only [← hqT] using T.continuous.norm
+  have hqv (g : 𝓢(V, H)) : q g = ∫ x, ‖𝓕⁻ (g : V → H) x‖ := by
+    rw [hqT, ContinuousLinearMap.comp_apply, fourierInvCLM_apply, toLpCLM_apply, norm_toLp_one,
+      fourierInv_coe]
+  obtain ⟨s, K, -, hK⟩ := Seminorm.bound_of_continuous (schwartz_withSeminorms ℝ V H) q hq
+  obtain ⟨C, hC, h⟩ := σ.exists_eq_add_seminorm_le_of_support_subset hσ M
+  refine ⟨K * ∑ i ∈ s, C i.1 i.2, mul_nonneg K.coe_nonneg (Finset.sum_nonneg fun i _ ↦ hC _ _),
+    fun t ht ht' ↦ ?_⟩
+  obtain ⟨g, h, hgh, hg, hh⟩ := h t ht ht'
+  refine ⟨g, h, hgh, ?_, hh⟩
+  rw [← hqv, mul_assoc]
+  refine (hK g).trans ?_
+  rw [_root_.smul_apply, NNReal.smul_def, smul_eq_mul]
+  refine mul_le_mul_of_nonneg_left (Seminorm.finset_sup_apply_le
+    (mul_nonneg (Finset.sum_nonneg fun i _ ↦ hC _ _) (by positivity)) fun i hi ↦ ?_) K.coe_nonneg
+  exact (hg i.1 i.2).trans (mul_le_mul_of_nonneg_right
+    (Finset.single_le_sum (f := fun i ↦ C i.1 i.2) (fun i _ ↦ hC _ _) hi) (by positivity))
 
 end SchwartzMap

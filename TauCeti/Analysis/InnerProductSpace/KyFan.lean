@@ -15,6 +15,7 @@ public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Ky Fan sums of singular values
@@ -45,6 +46,8 @@ of singular values give at most the sum of its first `k` terms
 ## Main declarations
 
 * `LinearMap.kyFanSum`: the Ky Fan `k`-sum of singular values.
+* `LinearMap.sum_singularValues_mul_singularValues_mul_le`: doubly substochastic weights of total
+  mass at most `k` on the products `σᵢ(A) σⱼ(B)` give at most `∑_{i < k} σᵢ(A) σᵢ(B)`.
 * `LinearMap.norm_sum_inner_le_kyFanSum`: Ky Fan's maximum principle, the upper bound.
 * `LinearMap.sum_re_inner_apply_le_kyFanSum`: the corresponding upper bound for the real parts
   of the diagonal pairings.
@@ -79,6 +82,12 @@ of singular values give at most the sum of its first `k` terms
 * `LinearMap.IsSymmetric.prefixSum_eigenvalues_smul_add_smul_le`,
   `LinearMap.IsSymmetric.prefixSum_eigenvalues_add_le`: the sum of the `k` largest eigenvalues is
   a convex and subadditive function of a symmetric operator.
+* `LinearMap.IsSymmetric.prefixSum_eigenvalues_add_smul_id`: the effect of a scalar shift.
+* `LinearMap.IsSymmetric.abs_prefixSum_eigenvalues_sub_le_min_mul_opNorm`: Weyl's bound
+  gives a Lipschitz constant of `min k n` for this sum in dimension `n`.
+* `LinearMap.IsSymmetric.lipschitzWith_prefixSum_eigenvalues`,
+  `LinearMap.IsSymmetric.lipschitzWith_prefixSum_eigenvalues_iff`: the Lipschitz estimate
+  in operator norm and its optimality.
 
 ## Provenance
 
@@ -181,6 +190,55 @@ theorem sum_singularValues_mul_le_kyFanSum (A : E →ₗ[𝕜] F) {k : ℕ} {c :
     simp only [one_mul] at h1
     rw [← h1, Nat.cast_min]
     exact le_min hck hcard
+
+/-- Nonnegative weights `W i j` with row and column sums at most `1` and total mass at most `k`,
+placed on the products of the singular values of `A` and `B`, give at most the sum of the first `k`
+products with equal indices: `∑ᵢ ∑ⱼ σᵢ(A) σⱼ(B) W i j ≤ ∑_{i < k} σᵢ(A) σᵢ(B)`. -/
+theorem sum_singularValues_mul_singularValues_mul_le (A : E →ₗ[𝕜] F) (B : E' →ₗ[𝕜] F') {k : ℕ}
+    {W : Fin (finrank 𝕜 E) → Fin (finrank 𝕜 E') → ℝ} (hW : ∀ i j, 0 ≤ W i j)
+    (hrow : ∀ i, ∑ j, W i j ≤ 1) (hcol : ∀ j, ∑ i, W i j ≤ 1) (hk : ∑ i, ∑ j, W i j ≤ k) :
+    ∑ i : Fin (finrank 𝕜 E), ∑ j : Fin (finrank 𝕜 E'),
+        A.singularValues i * B.singularValues j * W i j ≤
+      ∑ i ∈ Finset.range k, A.singularValues i * B.singularValues i := by
+  let c : ℕ → ℝ := fun i ↦
+    if h : i < finrank 𝕜 E then ∑ j : Fin (finrank 𝕜 E'), B.singularValues j * W ⟨i, h⟩ j else 0
+  have hfilter (p : ℕ) : {i ∈ Finset.range p | i < k} = Finset.range (min p k) := by ext; simp
+  -- The partial sums of `c` are weighted sums of the singular values of `B`.
+  have hc (p : ℕ) (hp : p ≤ finrank 𝕜 E) :
+      ∑ i ∈ Finset.range p, c i ≤
+        ∑ i ∈ Finset.range p, if i < k then B.singularValues i else 0 := by
+    rw [← sum_filter, hfilter, ← kyFanSum_def]
+    calc ∑ i ∈ Finset.range p, c i
+        = ∑ j : Fin (finrank 𝕜 E'), B.singularValues j * ∑ i : Fin p, W (Fin.castLE hp i) j := by
+          rw [← Fin.sum_univ_eq_sum_range]
+          simp_rw [mul_sum]
+          rw [sum_comm]
+          refine sum_congr rfl fun i _ ↦ ?_
+          simp [c, i.isLt.trans_le hp, Fin.castLE]
+      _ ≤ B.kyFanSum (min p k) := by
+          have hsub (f : Fin (finrank 𝕜 E) → ℝ) (hf : ∀ i, 0 ≤ f i) :
+              ∑ i : Fin p, f (Fin.castLE hp i) ≤ ∑ i, f i :=
+            (sum_map univ (Fin.castLEEmb hp) f).symm.trans_le
+              (sum_le_univ_sum_of_nonneg hf)
+          refine B.sum_singularValues_mul_le_kyFanSum (fun j ↦ sum_nonneg fun i _ ↦ hW _ _)
+            (fun j ↦ (hsub _ fun i ↦ hW i j).trans (hcol j)) ?_
+          rw [sum_comm, Nat.cast_min, le_min_iff]
+          exact ⟨(sum_le_sum fun i _ ↦ hrow _).trans (by simp),
+            (hsub _ fun i ↦ sum_nonneg fun j _ ↦ hW i j).trans hk⟩
+  calc ∑ i : Fin (finrank 𝕜 E), ∑ j : Fin (finrank 𝕜 E'),
+        A.singularValues i * B.singularValues j * W i j
+      = ∑ i ∈ Finset.range (finrank 𝕜 E), A.singularValues i • c i := by
+        rw [← Fin.sum_univ_eq_sum_range fun i ↦ A.singularValues i • c i]
+        simp [c, mul_sum, mul_assoc]
+    _ ≤ ∑ i ∈ Finset.range (finrank 𝕜 E),
+          A.singularValues i • if i < k then B.singularValues i else 0 :=
+        TauCeti.sum_range_smul_le_sum_range_smul hc
+          (fun i _ ↦ A.singularValues_antitone i.le_succ) (A.singularValues_nonneg _)
+    _ = ∑ i ∈ Finset.range (min (finrank 𝕜 E) k), A.singularValues i * B.singularValues i := by
+        simp only [smul_eq_mul, mul_ite, mul_zero, ← sum_filter, hfilter]
+    _ ≤ ∑ i ∈ Finset.range k, A.singularValues i * B.singularValues i :=
+        sum_le_sum_of_subset_of_nonneg (Finset.range_subset_range.2 (min_le_right _ _))
+          fun i _ _ ↦ mul_nonneg (A.singularValues_nonneg i) (B.singularValues_nonneg i)
 
 /-- The expansion step of `LinearMap.norm_sum_inner_add_inner_le_kyFanSum`: writing `A` in its
 singular system and bounding each coefficient by the arithmetic-geometric mean inequality, the sum
@@ -381,6 +439,12 @@ theorem norm_trace_comp_linearIsometryEquiv_le_kyFanSum (A : E →ₗ[𝕜] E) (
   let b := stdOrthonormalBasis 𝕜 E
   rw [trace_eq_sum_inner _ b]
   simpa using A.norm_sum_inner_le_kyFanSum b.orthonormal (b.orthonormal.comp_linearIsometryEquiv Q)
+
+/-- The trace of an endomorphism `A` of an `n`-dimensional inner product space is at most the sum
+`σ₀(A) + ⋯ + σₙ₋₁(A)` of all its singular values, in absolute value. -/
+theorem norm_trace_le_kyFanSum (A : E →ₗ[𝕜] E) : ‖trace 𝕜 E A‖ ≤ A.kyFanSum (finrank 𝕜 E) := by
+  have h : A ∘ₗ ((LinearIsometryEquiv.refl 𝕜 E : E ≃ₗᵢ[𝕜] E) : E →ₗ[𝕜] E) = A := by ext; simp
+  simpa only [h] using A.norm_trace_comp_linearIsometryEquiv_le_kyFanSum (.refl 𝕜 E)
 
 /-- For an endomorphism `A` of an `n`-dimensional inner product space, some isometric automorphism
 `Q` has `tr (A Q) = σ₀(A) + ⋯ + σₙ₋₁(A)`, the sum of all singular values of `A`. By
@@ -667,6 +731,62 @@ theorem prefixSum_eigenvalues_add_le {S : E →ₗ[𝕜] E} (hS : S.IsSymmetric)
   have h := hS.prefixSum_eigenvalues_smul_add_smul_le hT hn zero_le_one zero_le_one k
   rwa [eigenvalues_congr (S₁ := ((1 : ℝ) : 𝕜) • S + ((1 : ℝ) : 𝕜) • T) (by simp) _ (hS.add hT),
     one_mul, one_mul] at h
+
+section Lipschitz
+
+open TauCeti
+open scoped NNReal
+
+/-- Translating a symmetric operator by a scalar shifts its Ky Fan sum by that scalar
+times the number of summands. -/
+theorem prefixSum_eigenvalues_add_smul_id (hT : T.IsSymmetric) (hn : finrank 𝕜 E = n)
+    (t : ℝ) (k : ℕ) :
+    prefixSum k ((hT.add (IsSymmetric.id.smul (RCLike.conj_ofReal t))).eigenvalues hn) =
+      prefixSum k (hT.eigenvalues hn) + (min k n : ℕ) * t := by
+  rw [hT.eigenvalues_add_smul_id hn t, prefixSum_add]
+  congr 1
+  rw [← prefixSum_min, prefixSum_eq_sum_castLE (min_le_right _ _)]
+  simp
+
+/-- Summing Weyl's bound gives a perturbation estimate for the largest `k` eigenvalues
+of a symmetric operator, counting the entire spectrum when `k ≥ n`. -/
+theorem abs_prefixSum_eigenvalues_sub_le_min_mul_opNorm {S : E →ₗ[𝕜] E}
+    (hT : T.IsSymmetric) (hS : S.IsSymmetric) (hn : finrank 𝕜 E = n) (k : ℕ) :
+    |prefixSum k (hT.eigenvalues hn) - prefixSum k (hS.eigenvalues hn)| ≤
+      (min k n : ℕ) * ‖LinearMap.toContinuousLinearMap (T - S)‖ := by
+  rw [← prefixSum_sub, ← prefixSum_min, prefixSum_eq_sum_castLE (min_le_right _ _)]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  simpa only [Pi.sub_apply, Finset.sum_const, Finset.card_fin, nsmul_eq_mul] using
+    Finset.sum_le_sum (s := Finset.univ) fun i _ ↦
+      hT.abs_eigenvalues_sub_le_opNorm hS hn (Fin.castLE (min_le_right k n) i)
+
+/-- The Ky Fan sum of eigenvalues is Lipschitz in operator norm on symmetric operators. -/
+theorem lipschitzWith_prefixSum_eigenvalues (hn : finrank 𝕜 E = n) (k : ℕ) :
+    LipschitzWith (min k n : ℕ) (fun T : {T : E →L[𝕜] E // T.toLinearMap.IsSymmetric} ↦
+      prefixSum k (T.property.eigenvalues hn)) := by
+  refine LipschitzWith.of_dist_le_mul fun T S ↦ ?_
+  rw [Real.dist_eq, Subtype.dist_eq, dist_eq_norm, NNReal.coe_natCast]
+  simpa only [map_sub, LinearMap.toContinuousLinearMap_coe] using
+    T.property.abs_prefixSum_eigenvalues_sub_le_min_mul_opNorm S.property hn k
+
+/-- The optimal Lipschitz constant of the Ky Fan sum is the number of summands,
+including on the zero space. -/
+theorem lipschitzWith_prefixSum_eigenvalues_iff (hn : finrank 𝕜 E = n) (k : ℕ) {K : ℝ≥0} :
+    LipschitzWith K (fun T : {T : E →L[𝕜] E // T.toLinearMap.IsSymmetric} ↦
+      prefixSum k (T.property.eigenvalues hn)) ↔ (min k n : ℕ) ≤ K := by
+  refine ⟨fun h ↦ ?_, (lipschitzWith_prefixSum_eigenvalues hn k).weaken⟩
+  have h₀ : (0 : E →ₗ[𝕜] E).IsSymmetric := IsSymmetric.zero
+  have shift := h₀.prefixSum_eigenvalues_add_smul_id hn 1 k
+  rw [eigenvalues_congr (S₁ := 0 + ((1 : ℝ) : 𝕜) • LinearMap.id) (by simp) _ IsSymmetric.id,
+    mul_one] at shift
+  have bound : dist (prefixSum k (IsSymmetric.id.eigenvalues hn))
+      (prefixSum k (h₀.eigenvalues hn)) ≤ K * dist (ContinuousLinearMap.id 𝕜 E) 0 :=
+    h.dist_le_mul ⟨ContinuousLinearMap.id 𝕜 E, IsSymmetric.id⟩ ⟨0, h₀⟩
+  rw [Real.dist_eq, dist_zero_right, shift, add_sub_cancel_left, Nat.abs_cast] at bound
+  rw [← NNReal.coe_le_coe, NNReal.coe_natCast]
+  exact bound.trans (mul_le_of_le_one_right K.coe_nonneg ContinuousLinearMap.norm_id_le)
+
+end Lipschitz
 
 /-- The eigenvalues of a sum add up: `∑ᵢ λᵢ(T + S) = ∑ᵢ λᵢ(T) + ∑ᵢ λᵢ(S)`. -/
 theorem sum_eigenvalues_add {S : E →ₗ[𝕜] E} (hT : T.IsSymmetric) (hS : S.IsSymmetric)

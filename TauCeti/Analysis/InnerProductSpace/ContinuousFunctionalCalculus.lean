@@ -14,8 +14,10 @@ public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Subalge
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RealImaginaryPart
 
 /-!
@@ -25,7 +27,7 @@ Mathlib's continuous functional calculus for bounded self-adjoint operators come
 complex `C⋆`-algebra structure of `E →L[ℂ] E`, so it is available only on complex Hilbert spaces.
 This file supplies the instance
 
-`ContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint`
+`IsometricContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint`
 
 for every Hilbert space `E` over `RCLike 𝕜`, in any dimension, for every real algebra structure on
 `E →L[𝕜] E` compatible with the `𝕜`-action (`IsScalarTower ℝ 𝕜 (E →L[𝕜] E)`), and with it
@@ -39,11 +41,11 @@ two compatible real algebra structures coincide by `Algebra.restrictScalars_eq`.
 The real calculus is pulled back from the complexification. Complexification
 `T ↦ T_ℂ` (`ContinuousLinearMap.complexifyL2StarAlgHom`) is an isometric unital `⋆`-homomorphism
 from `X →L[ℝ] X` into the complex `C⋆`-algebra `X_ℂ →L[ℂ] X_ℂ`, so it is a closed embedding,
-and `StarAlgHom.continuousFunctionalCalculus_of_isClosedEmbedding` applies. Consequently
-complexification preserves the spectrum of a self-adjoint operator
-(`ContinuousLinearMap.spectrum_complexifyL2`) and intertwines the two calculi
-(`ContinuousLinearMap.complexifyL2_cfc`): `(f(T))_ℂ = f(T_ℂ)`. Since the calculus of the complex
-`C⋆`-algebra is isometric, so is the real one.
+and `StarAlgHom.continuousFunctionalCalculus_of_isClosedEmbedding` applies. Complexification
+preserves and reflects invertibility (`ContinuousLinearMap.isUnit_complexifyL2_iff`), hence the
+real spectrum of every bounded operator (`ContinuousLinearMap.spectrum_complexifyL2`), and
+intertwines the two calculi (`ContinuousLinearMap.complexifyL2_cfc`): `(f(T))_ℂ = f(T_ℂ)`.
+Since the calculus of the complex `C⋆`-algebra is isometric, so is the real one.
 
 The calculus over `RCLike 𝕜` is in turn pulled back from the real one along realification. A
 Hilbert space `E` over `𝕜` is a real Hilbert space for the inner product `re ⟪x, y⟫`
@@ -65,16 +67,33 @@ so it intertwines the two calculi (`ContinuousLinearMap.restrictScalars_cfc`).
   registered here as an instance.
 * `ContinuousLinearMap.instIsometricContinuousFunctionalCalculusRealIsSelfAdjoint`: the real
   calculus is isometric, hence continuous in the operator.
-* `ContinuousLinearMap.spectrum_complexifyL2`: complexification preserves the spectrum of a
-  self-adjoint operator.
+* `ContinuousLinearMap.instIsometricContinuousFunctionalCalculusRCLikeIsSelfAdjoint`:
+  the same isometry holds over any `RCLike 𝕜`.
 * `ContinuousLinearMap.complexifyL2_cfc`: complexification commutes with the continuous
   functional calculus.
 * `ContinuousLinearMap.restrictScalarsStarAlgHom`: realification of the bounded operators on a
   Hilbert space over `RCLike 𝕜`, as a `⋆`-algebra homomorphism over `ℝ`.
+* `IsSelfAdjoint.cfc_apply_of_apply_eq_smul`: if `a x = μ x` for a self-adjoint operator `a`, then
+  `cfc f a` multiplies `x` by `f μ`, for `f` continuous on the spectrum of `a`.
+* `ContinuousLinearMap.cfc_apply_congr_of_mem`: on a finite-dimensional subspace invariant under
+  a self-adjoint operator `T`, `cfc f T` depends only on the values of `f` at the eigenvalues of
+  `T` with eigenvectors in the subspace, since the subspace has an orthonormal basis of
+  eigenvectors.
+* `IsSelfAdjoint.inner_cfc_apply_of_apply_eq_smul`: the corresponding eigenvector coordinate
+  is multiplied by the value of the function at the eigenvalue.
+* `ContinuousLinearMap.cfc_adjoint_comp_self_sub_mem_orthogonal_ker`: subtracting the action
+  at zero from `f(K* K)` gives vectors orthogonal to the kernel of `K`.
+* `ContinuousLinearMap.comp_cfc_eq_cfc_comp_of_isSelfAdjoint`: an operator intertwining
+  self-adjoint operators also intertwines their real functional calculi.
 * `ContinuousLinearMap.restrictScalars_cfc`: realification commutes with the continuous functional
   calculus.
 * `ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`: `(C^{1/2})† C^{1/2} = C` for a positive
   operator `C`.
+* `ContinuousLinearMap.IsPositive.inner_cfc_sqrt_apply_cfc_sqrt_apply`,
+  `ContinuousLinearMap.IsPositive.sq_norm_cfc_sqrt_apply`: `⟪C^{1/2} x, C^{1/2} y⟫ = ⟪C x, y⟫` and
+  `‖C^{1/2} x‖² = ⟪C x, x⟫` for a positive operator `C`.
+* `ContinuousLinearMap.IsPositive.ker_cfc_sqrt`: `C^{1/2}` and `C` have the same kernel for a
+  positive operator `C`.
 * `LinearIsometryEquiv.cfcₙ_conjStarAlgEquiv`, `LinearIsometryEquiv.posPart_conjStarAlgEquiv`,
   `LinearIsometryEquiv.negPart_conjStarAlgEquiv`: isometric conjugation commutes with the
   non-unital continuous functional calculus and with positive and negative parts.
@@ -113,19 +132,6 @@ instance instContinuousFunctionalCalculusRealIsSelfAdjoint :
   (complexifyL2StarAlgHom X).continuousFunctionalCalculus_of_isClosedEmbedding
     (isClosedEmbedding_complexifyL2StarAlgHom X) fun _ ↦ by simp
 
-/-- Complexification preserves the spectrum of a self-adjoint operator on a real Hilbert space. -/
-theorem spectrum_complexifyL2 {T : X →L[ℝ] X} (hT : IsSelfAdjoint T) :
-    spectrum ℝ T.complexifyL2 = spectrum ℝ T := by
-  -- Instance search finds `StarModule ℝ` on the complex operators only for the real scalar
-  -- action restricted from `ℂ`, not for the action of `ContinuousLinearMap.algebra`.
-  have : StarModule ℝ (WithLp 2 (TauCeti.Complexification X) →L[ℂ]
-      WithLp 2 (TauCeti.Complexification X)) :=
-    StarModule.complexToReal (E := WithLp 2 (TauCeti.Complexification X) →L[ℂ]
-      WithLp 2 (TauCeti.Complexification X))
-  have hφ := isClosedEmbedding_complexifyL2StarAlgHom X
-  simpa using (complexifyL2StarAlgHom X).spectrum_apply_eq_of_injective_of_isClosed_range
-    hφ.injective hφ.isClosed_range (q := IsSelfAdjoint) (by simpa using hT)
-
 /-- Complexification commutes with the continuous functional calculus: for a bounded
 operator `T` on a real Hilbert space, `(f(T))_ℂ = f(T_ℂ)`. -/
 theorem complexifyL2_cfc (f : ℝ → ℝ) (T : X →L[ℝ] X) :
@@ -136,7 +142,7 @@ theorem complexifyL2_cfc (f : ℝ → ℝ) (T : X →L[ℝ] X) :
         (isClosedEmbedding_complexifyL2StarAlgHom X).continuous hT (by simpa using hT)
     · rw [cfc_apply_of_not_continuousOn _ hf, cfc_apply_of_not_continuousOn,
         complexifyL2_zero]
-      rwa [spectrum_complexifyL2 hT]
+      rwa [spectrum_complexifyL2]
   · rw [cfc_apply_of_not_predicate _ hT, cfc_apply_of_not_predicate, complexifyL2_zero]
     simpa using hT
 
@@ -144,30 +150,9 @@ theorem complexifyL2_cfc (f : ℝ → ℝ) (T : X →L[ℝ] X) :
 is isometric: `‖f(T)‖` is the supremum of `|f|` on the spectrum of `T`. This is what makes the
 calculus continuous in the operator, as in `CFC.continuousOn_rpow` and `CFC.continuousOn_sqrt`. -/
 instance instIsometricContinuousFunctionalCalculusRealIsSelfAdjoint :
-    IsometricContinuousFunctionalCalculus ℝ (X →L[ℝ] X) IsSelfAdjoint where
-  isometric T hT := by
-    refine AddMonoidHomClass.isometry_of_norm (cfcHom hT (R := ℝ)) fun f ↦ ?_
-    -- See `spectrum_complexifyL2` for this instance.
-    have : StarModule ℝ (WithLp 2 (TauCeti.Complexification X) →L[ℂ]
-        WithLp 2 (TauCeti.Complexification X)) :=
-      StarModule.complexToReal (E := WithLp 2 (TauCeti.Complexification X) →L[ℂ]
-        WithLp 2 (TauCeti.Complexification X))
-    -- Complexification is isometric and intertwines the two calculi, and the calculus of the
-    -- complex `C⋆`-algebra is isometric, on the same spectrum.
-    set g : ℝ → ℝ := Function.extend Subtype.val f 0
-    have hgf (x : spectrum ℝ T) : g x = f x := Subtype.val_injective.extend_apply f 0 x
-    have hg : ContinuousOn g (spectrum ℝ T) := by
-      rw [continuousOn_iff_continuous_domRestrict]
-      exact f.continuous.congr fun x ↦ (hgf x).symm
-    have hsp := spectrum_complexifyL2 hT
-    rw [cfcHom_eq_cfc_extend 0 hT, ← norm_complexifyL2, complexifyL2_cfc g T]
-    refine le_antisymm (norm_cfc_le (norm_nonneg f) fun x hx ↦ ?_)
-      ((ContinuousMap.norm_le f (norm_nonneg _)).2 fun x ↦ ?_)
-    · rw [hsp] at hx
-      simpa [hgf ⟨x, hx⟩] using f.norm_coe_le_norm ⟨x, hx⟩
-    · rw [← hgf x]
-      exact norm_apply_le_norm_cfc g T.complexifyL2 (by rw [hsp]; exact x.property) (hsp ▸ hg)
-        (by simpa using hT)
+    IsometricContinuousFunctionalCalculus ℝ (X →L[ℝ] X) IsSelfAdjoint :=
+  (complexifyL2StarAlgHom X).isometricContinuousFunctionalCalculus_of_isometry
+    (isometry_complexifyL2StarAlgHom X) fun _ h ↦ h.map _
 
 section RCLike
 
@@ -252,6 +237,14 @@ instance instContinuousFunctionalCalculusRCLikeIsSelfAdjoint :
     (isClosedEmbedding_restrictScalarsStarAlgHom 𝕜 E) fun _ ↦
       isSelfAdjoint_restrictScalars_iff.symm
 
+/-- The real calculus on a Hilbert space over `RCLike 𝕜` is isometric, since restriction of
+scalars preserves operator norms. -/
+instance (priority := low) instIsometricContinuousFunctionalCalculusRCLikeIsSelfAdjoint :
+    IsometricContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint :=
+  letI := InnerProductSpace.rclikeToReal 𝕜 E
+  (restrictScalarsStarAlgHom 𝕜 E).isometricContinuousFunctionalCalculus_of_isometry
+    (isometry_restrictScalarsStarAlgHom 𝕜 E) fun _ h ↦ h.map _
+
 /-- Realification commutes with the continuous functional calculus: for an operator `T` on a
 Hilbert space over `RCLike 𝕜`, `(f(T)).restrictScalars ℝ = f(T.restrictScalars ℝ)`. -/
 theorem restrictScalars_cfc (f : ℝ → ℝ) (T : E →L[𝕜] E) :
@@ -273,10 +266,132 @@ theorem restrictScalars_cfc (f : ℝ → ℝ) (T : E →L[𝕜] E) :
     · rfl
     · exact fun h ↦ hT (isSelfAdjoint_restrictScalars_iff.1 h)
 
+/-- An operator intertwining self-adjoint operators on real or complex Hilbert spaces also
+intertwines their real functional calculi. Continuity is only required on the two spectra. -/
+theorem comp_cfc_eq_cfc_comp_of_isSelfAdjoint {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+    [Algebra ℝ (F →L[𝕜] F)] [IsScalarTower ℝ 𝕜 (F →L[𝕜] F)]
+    (X : E →L[𝕜] F) {a : E →L[𝕜] E} {b : F →L[𝕜] F}
+    (h : X ∘L a = b ∘L X) (f : ℝ → ℝ)
+    (hfa : ContinuousOn f (spectrum ℝ a) := by cfc_cont_tac)
+    (hfb : ContinuousOn f (spectrum ℝ b) := by cfc_cont_tac)
+    (ha : IsSelfAdjoint a := by cfc_tac) (hb : IsSelfAdjoint b := by cfc_tac) :
+    X ∘L cfc f a = cfc f b ∘L X := by
+  -- Fix the scalar actions before introducing the two real inner products.
+  have : IsScalarTower ℝ ℝ (E →L[𝕜] E) := inferInstance
+  have : IsScalarTower ℝ ℝ (F →L[𝕜] F) := inferInstance
+  have hA := restrictScalars_cfc f a
+  have hB := restrictScalars_cfc f b
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  let := InnerProductSpace.rclikeToReal 𝕜 F
+  have ha' := isSelfAdjoint_restrictScalars_iff.2 ha
+  have hb' := isSelfAdjoint_restrictScalars_iff.2 hb
+  have hr : X.restrictScalars ℝ ∘L a.restrictScalars ℝ =
+      b.restrictScalars ℝ ∘L X.restrictScalars ℝ := by
+    ext x
+    simpa only [comp_apply, coe_restrictScalars'] using DFunLike.congr_fun h x
+  have hc := (X.restrictScalars ℝ).comp_cfc_eq_cfc_comp hr
+    (by rwa [ha'.star_eq, hb'.star_eq]) f (by rwa [spectrum_restrictScalars])
+    (by rwa [spectrum_restrictScalars]) ha' hb'
+  rw [← hA, ← hB] at hc
+  ext x
+  simpa only [comp_apply, coe_restrictScalars'] using DFunLike.congr_fun hc x
+
+/-- The eigenvector action on a real Hilbert space, the case `𝕜 = ℝ` of
+`IsSelfAdjoint.cfc_apply_of_apply_eq_smul`. -/
+private theorem cfc_apply_of_apply_eq_smul_real {X : Type*} [NormedAddCommGroup X]
+    [InnerProductSpace ℝ X] [CompleteSpace X] {a : X →L[ℝ] X} (ha : IsSelfAdjoint a) {x : X}
+    {μ : ℝ} (f : ℝ → ℝ) (hx : a x = μ • x) (hf : ContinuousOn f (spectrum ℝ a)) :
+    cfc f a x = f μ • x := by
+  obtain rfl | hx0 := eq_or_ne x 0
+  · simp
+  have : Nontrivial X := ⟨x, 0, hx0⟩
+  set b := algebraMap ℝ (X →L[ℝ] X) μ with hb
+  have hbs : IsSelfAdjoint b := .algebraMap _ (.all μ)
+  -- The rank-one operator onto the line of `x` intertwines the scalar `μ` with `a`.
+  set P := InnerProductSpace.rankOne ℝ x x
+  have hP : P ∘L b = a ∘L P := by
+    ext; simp [P, hb, Algebra.algebraMap_eq_smul_one, hx, smul_smul, mul_comm]
+  have h := P.comp_cfc_eq_cfc_comp (a := b) (b := a) hP (by rwa [hbs.star_eq, ha.star_eq]) f
+    (by rw [spectrum.scalar_eq]; exact continuousOn_singleton _ _) hf hbs ha
+  rw [cfc_algebraMap μ f] at h
+  have key : inner ℝ x x • f μ • x = inner ℝ x x • cfc f a x := by
+    simpa [P, Algebra.algebraMap_eq_smul_one, inner_smul_right, smul_smul, mul_comm] using
+      DFunLike.congr_fun h x
+  exact (smul_right_injective X (inner_self_ne_zero.2 hx0) key).symm
+
+/-- If `a x = μ x` for a self-adjoint operator `a` on a Hilbert space over `RCLike 𝕜`, then
+`cfc f a` multiplies `x` by `f μ`, for every real function `f` continuous on the spectrum of
+`a`. -/
+theorem _root_.IsSelfAdjoint.cfc_apply_of_apply_eq_smul {a : E →L[𝕜] E} (ha : IsSelfAdjoint a)
+    {x : E} {μ : ℝ} (f : ℝ → ℝ) (hx : a x = (μ : 𝕜) • x)
+    (hf : ContinuousOn f (spectrum ℝ a) := by cfc_cont_tac) :
+    cfc f a x = (f μ : 𝕜) • x := by
+  -- Synthesized before the real inner product is introduced, as in `restrictScalars_cfc`.
+  have : IsScalarTower ℝ ℝ (E →L[𝕜] E) := inferInstance
+  have h := restrictScalars_cfc f a
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  have hreal := cfc_apply_of_apply_eq_smul_real (isSelfAdjoint_restrictScalars_iff.2 ha) f
+    (x := x) (μ := μ) (hx.trans (RCLike.real_smul_eq_coe_smul (K := 𝕜) μ x).symm)
+    (by rwa [spectrum_restrictScalars])
+  rw [← h] at hreal
+  exact hreal.trans (RCLike.real_smul_eq_coe_smul (K := 𝕜) (f μ) x)
+
+/-- **The functional calculus on a finite-dimensional invariant subspace.** Let `K` be a
+finite-dimensional subspace invariant under an operator `T` on a Hilbert space. If two real
+functions, continuous on the spectrum of `T`, agree at every eigenvalue of `T` with an eigenvector
+in `K`, then `cfc f T` and `cfc g T` agree on `K`. This is only of interest for self-adjoint `T`;
+otherwise both sides are `0`. -/
+theorem cfc_apply_congr_of_mem {T : E →L[𝕜] E} {K : Submodule 𝕜 E} [FiniteDimensional 𝕜 K]
+    (hK : ∀ x ∈ K, T x ∈ K) {f g : ℝ → ℝ}
+    (hfg : ∀ μ : ℝ, ∀ x ∈ K, x ≠ 0 → T x = (μ : 𝕜) • x → f μ = g μ)
+    (hf : ContinuousOn f (spectrum ℝ T) := by cfc_cont_tac)
+    (hg : ContinuousOn g (spectrum ℝ T) := by cfc_cont_tac) {x : E} (hx : x ∈ K) :
+    cfc f T x = cfc g T x := by
+  by_cases hT : ¬IsSelfAdjoint T
+  · rw [cfc_apply_of_not_predicate T hT, cfc_apply_of_not_predicate T hT]
+  rw [not_not] at hT
+  -- Expand `x` in an orthonormal basis of `K` of eigenvectors of the restriction of `T`.
+  have hs : ((T : E →ₗ[𝕜] E).restrict hK).IsSymmetric := hT.isSymmetric.restrict_invariant hK
+  set b := hs.eigenvectorBasis rfl
+  have hb (i) : T (b i : E) = ((hs.eigenvalues rfl i : ℝ) : 𝕜) • (b i : E) :=
+    congrArg Subtype.val (hs.apply_eigenvectorBasis rfl i)
+  have hx' : x = ∑ i, inner 𝕜 (b i : E) x • (b i : E) := by
+    simpa using (congrArg Subtype.val (b.sum_repr' ⟨x, hx⟩)).symm
+  rw [hx', map_sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_smul, map_smul, hT.cfc_apply_of_apply_eq_smul f (hb i) hf,
+    hT.cfc_apply_of_apply_eq_smul g (hb i) hg,
+    hfg _ _ (b i).property (fun h ↦ b.orthonormal.ne_zero i (Subtype.ext h)) (hb i)]
+
 -- The bounded operators on a Hilbert space over `RCLike 𝕜` form a star-ordered ring for the
 -- Loewner order: the positive operators are exactly the sums of operators `S† S`. Mathlib proves
 -- this from the real continuous functional calculus, which is now available for every `𝕜`.
 attribute [instance] instStarOrderedRingRCLike
+
+/-- The real functional calculus multiplies the coordinate along an eigenvector of a
+self-adjoint operator by the value of the function at the eigenvalue. -/
+theorem _root_.IsSelfAdjoint.inner_cfc_apply_of_apply_eq_smul {A : E →L[𝕜] E}
+    (hA : IsSelfAdjoint A)
+    {x : E} {μ : ℝ} (hx : A x = (μ : 𝕜) • x) (f : ℝ → ℝ) (w : E)
+    (hf : ContinuousOn f (spectrum ℝ A) := by cfc_cont_tac) :
+    ⟪x, cfc f A w⟫_𝕜 = (f μ : 𝕜) * ⟪x, w⟫_𝕜 := by
+  rw [← adjoint_inner_left, IsSelfAdjoint.cfc.adjoint_eq,
+    hA.cfc_apply_of_apply_eq_smul f hx hf, inner_smul_left, RCLike.conj_ofReal]
+
+/-- Subtracting the action at zero removes the kernel component of `f(K* K) w`.
+No singular system is needed. -/
+theorem cfc_adjoint_comp_self_sub_mem_orthogonal_ker {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F] (K : E →L[𝕜] F)
+    (f : ℝ → ℝ) (w : E) (hf : ContinuousOn f (spectrum ℝ (adjoint K ∘L K)) := by cfc_cont_tac) :
+    cfc f (adjoint K ∘L K) w - (f 0 : 𝕜) • w ∈ (LinearMap.ker (K : E →ₗ[𝕜] F))ᗮ := by
+  rw [Submodule.mem_orthogonal]
+  intro x hx
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hx
+  have h0 : (adjoint K ∘L K) x = ((0 : ℝ) : 𝕜) • x := by simp [hx]
+  rw [inner_sub_right, inner_smul_right,
+    K.isPositive_adjoint_comp_self.isSelfAdjoint.inner_cfc_apply_of_apply_eq_smul h0 f w hf,
+    sub_self]
 
 /-- **A positive operator is the Gram operator of its square root**: `(C^{1/2})† C^{1/2} = C`,
 where `C^{1/2} = cfc Real.sqrt C`. -/
@@ -287,6 +402,23 @@ theorem IsPositive.adjoint_comp_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive
   rw [IsSelfAdjoint.cfc.adjoint_eq, ← mul_def, ← cfc_mul Real.sqrt Real.sqrt C]
   exact cfc_congr fun x hx ↦
     Real.mul_self_sqrt (spectrum_nonneg_of_nonneg (nonneg_iff_isPositive.2 hC) hx)
+
+/-- `⟪C^{1/2} x, C^{1/2} y⟫ = ⟪C x, y⟫` for a positive operator `C`, where
+`C^{1/2} = cfc Real.sqrt C`. -/
+theorem IsPositive.inner_cfc_sqrt_apply_cfc_sqrt_apply {C : E →L[𝕜] E} (hC : C.IsPositive)
+    (x y : E) : ⟪cfc Real.sqrt C x, cfc Real.sqrt C y⟫_𝕜 = ⟪C x, y⟫_𝕜 := by
+  conv_rhs => rw [← hC.adjoint_comp_cfc_sqrt]
+  rw [comp_apply, adjoint_inner_left]
+
+/-- `‖C^{1/2} x‖² = ⟪C x, x⟫` for a positive operator `C`, where `C^{1/2} = cfc Real.sqrt C`. -/
+theorem IsPositive.sq_norm_cfc_sqrt_apply {C : E →L[𝕜] E} (hC : C.IsPositive) (x : E) :
+    ‖cfc Real.sqrt C x‖ ^ 2 = RCLike.re ⟪C x, x⟫_𝕜 := by
+  rw [← hC.inner_cfc_sqrt_apply_cfc_sqrt_apply, inner_self_eq_norm_sq]
+
+/-- A positive operator `C` and its square root `C^{1/2} = cfc Real.sqrt C` have the same kernel. -/
+theorem IsPositive.ker_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive) :
+    (cfc Real.sqrt C).ker = C.ker := by
+  rw [← ker_adjoint_comp_self, hC.adjoint_comp_cfc_sqrt]
 
 end RCLike
 
@@ -352,32 +484,18 @@ theorem eq_of_mul_self_eq_mul_self_of_inner_nonneg {S B : X →L[ℝ] X} (hB : 0
   rw [div_mul_cancel₀ _ hpos.ne'] at this
   linarith
 
-/-- Negative real powers of a positive real Hilbert space operator above the identity are
-contractions in operator norm. -/
-theorem norm_rpow_le_one_of_one_le_of_nonpos (P : X →L[ℝ] X) (hP : 1 ≤ P)
-    {s : ℝ} (hs : s ≤ 0) : ‖P ^ s‖ ≤ 1 := by
-  have hP₀ : 0 ≤ P := zero_le_one.trans hP
-  rw [CFC.rpow_eq_cfc_real hP₀]
-  -- Complexification is isometric and intertwines the calculi. Mathlib supplies the
-  -- isometric calculus on complex operators, whereas the real calculus is only bundled
-  -- as a continuous calculus.
-  have hself := (nonneg_iff_isPositive.mp hP₀).isSelfAdjoint
-  have _ : ContinuousOn (fun r : ℝ ↦ r ^ s) (spectrum ℝ P) :=
-    continuousOn_id.rpow_const fun r hr ↦ Or.inl
-      (ne_of_gt (zero_lt_one.trans_le ((CFC.one_le_iff (R := ℝ) P).mp hP r hr)))
-  rw [← norm_complexifyL2, complexifyL2_cfc (fun r : ℝ ↦ r ^ s) P]
-  apply norm_cfc_le zero_le_one
-  intro r hr
-  rw [spectrum_complexifyL2 (nonneg_iff_isPositive.mp hP₀).isSelfAdjoint] at hr
-  have hr₁ : 1 ≤ r := (CFC.one_le_iff (R := ℝ) P).mp hP r hr
-  simpa only [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (by linarith) s)] using
-    Real.rpow_le_one_of_one_le_of_nonpos hr₁ hs
-
-/-- Nonpositive real powers of an operator above the identity do not increase vector norms. -/
-theorem norm_rpow_apply_le_of_one_le_of_nonpos (P : X →L[ℝ] X) (hP : 1 ≤ P)
-    {s : ℝ} (hs : s ≤ 0) (y : X) : ‖(P ^ s) y‖ ≤ ‖y‖ := by
+/-- Nonpositive real powers of an operator above the identity do not increase vector norms, on
+a real or complex Hilbert space. -/
+theorem norm_rpow_apply_le_of_one_le_of_nonpos {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] [Algebra ℝ (E →L[𝕜] E)]
+    [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] (P : E →L[𝕜] E) (hP : 1 ≤ P)
+    {s : ℝ} (hs : s ≤ 0) (y : E) : ‖(P ^ s) y‖ ≤ ‖y‖ := by
+  -- The scalar tower makes `r • T = (r : 𝕜) • T`, so the real action is bounded.
+  let : NormedAlgebra ℝ (E →L[𝕜] E) :=
+    { ‹Algebra ℝ (E →L[𝕜] E)› with
+      norm_smul_le r T := by rw [← algebraMap_smul 𝕜 r T, norm_smul, norm_algebraMap'] }
   simpa only [one_mul] using (P ^ s).le_of_opNorm_le
-    (P.norm_rpow_le_one_of_one_le_of_nonpos hP hs) y
+    (CFC.norm_rpow_le_one_of_one_le_of_nonpos hP hs) y
 
 open scoped ComplexOrder ComplexStarModule
 

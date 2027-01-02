@@ -21,11 +21,14 @@ import Mathlib.Tactic.Zify
 
 Stepping from `k : ZMod N` to `k + 1` (`N ≠ 0`) either increments the canonical representative
 `ZMod.val` by `1` or wraps around from `N - 1` to `0` (`ZMod.val_add_one_eq_or`). Consequently, for
-equally spaced points `k.val * (L / N)` of step `L / N` in any division semiring, advancing `k` to
-`k + 1` either adds `L / N` or shifts by `L / N - L` (`ZMod.val_add_one_mul_div_eq_or`), and an
-`L`-periodic function evaluated at `s₀ + k.val * (L / N)` advances by `±L / N` when `k` steps to
-`k ± 1` (`Function.Periodic.apply_add_val_add_one_mul_div`,
-`Function.Periodic.apply_add_val_sub_one_mul_div`).
+equally spaced points `k.val * (L / N)` of step `L / N` in any division semiring, when `k` advances
+to `k + 1`, the new point, or the new point plus `L`, is the old point plus `L / N`
+(`ZMod.val_add_one_mul_div_eq_or`). In a division ring the second case is a shift by `L / N - L`.
+So an `L`-periodic function `f` evaluated at `s₀ + k.val * (L / N)` takes, after `k` steps to
+`k + 1`, the value of `f` at the old argument plus `L / N`
+(`Function.Periodic.apply_add_val_add_one_mul_div`), and in a division ring, after `k` steps to
+`k - 1`, the value of `f` at the old argument minus `L / N`
+(`Function.Periodic.apply_add_val_sub_one_mul_div`).
 
 Stepping back by a natural number `a` lowers `ZMod.val` by `a` and adds `N` once for each wrap
 around, that is, for each `i < a` with `i ≡ k` (`ZMod.val_sub_natCast`).
@@ -41,18 +44,24 @@ map `g` advances a family `u` indexed by `ZMod p` by one step, a single coincide
 A function on `ZMod N` (`N ≠ 0`) with values in a torsion-free additive group is determined by its
 differences along a unit and its total sum (`ZMod.eq_of_apply_add_sub_eq_of_sum_eq`).
 
+The functions on `ℤ` of period `N : ℕ` are those that factor through `ZMod N`
+(`Function.periodic_natCast_iff_exists_zmod`); for `N = 0` both conditions hold for every function.
+
 ## Main results
 
 * `ZMod.val_add_one_eq_or`: `(k + 1).val = k.val + 1 ∨ (k + 1).val + N = k.val + 1` for `N ≠ 0`.
 * `ZMod.one_add_val_sub_one`: `1 + (k - 1).val` is `N` if `k = 0` and `k.val` otherwise.
 * `ZMod.val_sub_natCast`: `(k - a).val = k.val - a + N * #{i < a | i ≡ k}` for `N ≠ 0`.
-* `ZMod.val_add_one_mul_div_eq_or`: advancing `k : ZMod N` to `k + 1` in `k.val * (L / N)` either
-  adds `L / N` or adds `L / N - L`.
+* `ZMod.val_add_one_mul_div_eq_or`: when `k : ZMod N` advances to `k + 1`, the new value of
+  `k.val * (L / N)`, or the new value plus `L`, is the old value plus `L / N`.
 * `Set.Finite.eventually_forall_grid_notMem_of_prime`: in a characteristic-zero division semiring,
   grids of sufficiently large prime size avoid any finite set missing zero.
 * `Function.Periodic.apply_add_val_add_one_mul_div`,
-  `Function.Periodic.apply_add_val_sub_one_mul_div`: stepping `k : ZMod N` by `±1` inside an
-  `L`-periodic function evaluated at `s₀ + k.val * (L / N)` shifts the argument by `±L / N`.
+  `Function.Periodic.apply_add_val_sub_one_mul_div`: for an `L`-periodic function `f`, stepping
+  `k : ZMod N` by `±1` in `f (s₀ + k.val * (L / N))` gives the value of `f` at the old argument
+  `±L / N`, in a division semiring for the step `+1` and in a division ring for the step `-1`.
+* `Function.periodic_natCast_iff_exists_zmod`: a function on `ℤ` has period `N : ℕ` if and only if
+  it is `n ↦ g (n mod N)` for some `g` on `ZMod N`.
 * `Function.Periodic.apply_eq_apply_zmod_of_isUnit`: a function on `ZMod N` with a unit period is
   constant.
 * `Function.Periodic.apply_eq_apply_zmod`: a function on `ZMod p`, `p` prime, with a nonzero
@@ -113,7 +122,9 @@ theorem val_sub_natCast {N : ℕ} [NeZero N] (k : ZMod N) (a : ℕ) :
       omega
 
 /-- For equally spaced points `k.val * (L / N)` of step `L / N` in a division semiring (such as
-`ℝ`), advancing `k : ZMod N` to `k + 1` either adds `L / N` or adds `L / N - L`. -/
+`ℝ`), when `k : ZMod N` advances to `k + 1`, the new point, or the new point plus `L`, is the old
+point plus `L / N`. In a division ring the second case is a shift by `L / N - L`. If `N` vanishes
+in `𝕜`, the step `L / N` is `0` by the convention `x / 0 = 0`. -/
 theorem val_add_one_mul_div_eq_or {𝕜 : Type*} [DivisionSemiring 𝕜] {N : ℕ}
     (k : ZMod N) (L : 𝕜) :
     ((k + 1).val : 𝕜) * (L / N) = (k.val : 𝕜) * (L / N) + L / N ∨
@@ -136,7 +147,8 @@ theorem val_add_one_mul_div_eq_or {𝕜 : Type*} [DivisionSemiring 𝕜] {N : �
 end ZMod
 
 open Filter Set in
-/-- All sufficiently large prime grids avoid any given finite set missing zero.
+/-- In a division semiring of characteristic zero, all sufficiently large prime grids avoid any
+given finite set missing zero.
 A nonzero point of a grid of size `N` cannot occur on a prime grid of size greater
 than `N`, since its reduced denominator as a fraction of the period divides `N`. -/
 theorem Set.Finite.eventually_forall_grid_notMem_of_prime {K : Type*} [DivisionSemiring K]
@@ -167,8 +179,9 @@ theorem Set.Finite.eventually_forall_grid_notMem_of_prime {K : Type*} [DivisionS
 
 namespace Function
 
-/-- Evaluating an `L`-periodic function at equally spaced points `s₀ + k.val * (L / N)` indexed by
-`k : ZMod N` advances the argument by `L / N` when `k` steps to `k + 1`. -/
+/-- For an `L`-periodic function `f` on a division semiring and equally spaced points
+`s₀ + k.val * (L / N)` indexed by `k : ZMod N`, the value of `f` at the point of index `k + 1` is
+the value of `f` at the point of index `k` plus `L / N`. -/
 theorem Periodic.apply_add_val_add_one_mul_div {α β : Type*} [DivisionSemiring α] {f : α → β}
     {L : α} (hf : Periodic f L) {N : ℕ} (s₀ : α) (k : ZMod N) :
     f (s₀ + ((k + 1).val : α) * (L / N)) = f (s₀ + (k.val : α) * (L / N) + L / N) := by
@@ -176,8 +189,9 @@ theorem Periodic.apply_add_val_add_one_mul_div {α β : Type*} [DivisionSemiring
   · rw [h, add_assoc]
   · rw [← hf (s₀ + ((k + 1).val : α) * (L / N)), add_assoc s₀, h, ← add_assoc]
 
-/-- Evaluating an `L`-periodic function at equally spaced points `s₀ + k.val * (L / N)` indexed by
-`k : ZMod N` shifts the argument by `-L / N` when `k` steps to `k - 1`. -/
+/-- For an `L`-periodic function `f` on a division ring and equally spaced points
+`s₀ + k.val * (L / N)` indexed by `k : ZMod N`, the value of `f` at the point of index `k - 1` is
+the value of `f` at the point of index `k` minus `L / N`. -/
 theorem Periodic.apply_add_val_sub_one_mul_div {α β : Type*} [DivisionRing α] {f : α → β}
     {L : α} (hf : Periodic f L) {N : ℕ} (s₀ : α) (k : ZMod N) :
     f (s₀ + ((k - 1).val : α) * (L / N)) = f (s₀ + (k.val : α) * (L / N) - L / N) := by
@@ -189,6 +203,13 @@ theorem Periodic.apply_add_val_sub_one_mul_div {α β : Type*} [DivisionRing α]
         s₀ + ((k - 1).val : α) * (L / N) := by
       rw [sub_add_eq_add_sub, add_assoc s₀, h, ← add_assoc, add_sub_cancel_right]
     rw [← hsub, hf]
+
+/-- A function on `ℤ` has period `N : ℕ` if and only if it factors through `ZMod N`. -/
+theorem periodic_natCast_iff_exists_zmod {α : Type*} {f : ℤ → α} {N : ℕ} :
+    Periodic f (N : ℤ) ↔ ∃ g : ZMod N → α, ∀ n : ℤ, f n = g n := by
+  refine ⟨fun h ↦ ⟨fun r ↦ f r.cast, fun n ↦ ?_⟩, fun ⟨g, hg⟩ n ↦ by simp [hg]⟩
+  simp only [ZMod.coe_intCast, Int.emod_def, mul_comm (N : ℤ), ← smul_eq_mul,
+    h.sub_zsmul_eq]
 
 /-- A function on `ZMod N` with a period `d` that is a unit is constant: the multiples of `d`
 exhaust `ZMod N`. -/

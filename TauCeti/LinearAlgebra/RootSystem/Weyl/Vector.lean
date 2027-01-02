@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -34,7 +36,7 @@ Those values on the simple coroots determine the values on all of them, and the 
 **height** of the coroot: expanding `α^∨` in the simple coroots and pairing termwise gives
 `⟨ρ, α^∨⟩ = ht(α^∨)`, the sum of the coefficients. Two consequences of that identity are recorded
 below. First, `⟨ρ, α^∨⟩` is never zero, because no root has height zero — so `ρ` is a **regular**
-weight, with no order on the coefficient ring needed. Over a linearly ordered ring that already
+weight, with no order on the coefficient ring needed. Over a partially ordered domain that already
 follows from strict dominance, but a root system attached to a Lie algebra over an algebraically
 closed field carries no order, and it is there that the Weyl dimension formula needs its
 denominators `⟨ρ, α^∨⟩` to be invertible. Second, where there *is* an order, the pairing with a
@@ -55,9 +57,18 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.sum_root_negRootsFinset`: the sum of the negative roots is `-2ρ`.
 * `TauCeti.twoWeylVector_flip`: for the dual pairing, `2ρ` is the sum of the positive coroots
   `2ρ^∨ = ∑_{α > 0} α^∨`.
+* `RootPairing.toLinearMap_root_twoWeylVector_flip`: `⟨αᵢ, 2ρ^∨⟩ = 2` for every simple root `αᵢ`.
+* `RootPairing.Base.toLinearMap_twoWeylVector_flip_eq_two_mul_heightLinearMap`: in a root system
+  every weight `x` takes the value `2 ht(x)` at `2ρ^∨`, where `ht` is the height functional.
 * `TauCeti.smul_twoWeylVector_sub_twoWeylVector` and `TauCeti.smul_weylVector_sub_weylVector`:
   a Weyl-group element `w` moves `2ρ` and `ρ` by a sum of roots,
   `w (2ρ) - 2ρ = -2 ∑_{α > 0, w⁻¹ α < 0} α` and `w ρ - ρ = -∑_{α > 0, w⁻¹ α < 0} α`.
+* `TauCeti.twoWeylVector_sub_twoWeylVector` and `TauCeti.weylVector_sub_weylVector`: changing
+  the base moves `2ρ` and `ρ` by a sum of roots, `ρ_{b'} - ρ_b = -∑_{α >_b 0, α ≯_{b'} 0} α`, so the
+  class of `ρ` modulo the root lattice does not depend on the base.
+* `TauCeti.twoWeylVector_map` and `TauCeti.weylVector_map`: an equivalence of root pairings
+  carries the Weyl vector of a base to the Weyl vector of the transported base.
+* `TauCeti.twoWeylVector_of_isEmpty` and `TauCeti.weylVector_of_isEmpty`: without roots, `ρ = 0`.
 * `TauCeti.sum_root_filter_of_neg_iff` and `TauCeti.smul_sum_root_filter`: a set `T` of roots
   containing exactly one of `±β` for every root `β` sums to `2ρ - 2 ∑_{β > 0, β ∉ T} β`, and a
   Weyl-group element `w` carries the roots satisfying any predicate `p` onto the roots `j` with
@@ -71,23 +82,30 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.coroot'_twoWeylVector_eq_two_mul_height_flip` and
   `TauCeti.coroot'_weylVector_eq_height_flip`: `⟨2ρ, α^∨⟩ = 2 ht(α^∨)` and `⟨ρ, α^∨⟩ = ht(α^∨)` for
   an arbitrary root `α`, the general form of the two preceding identities.
+  `TauCeti.coroot'_two_smul_add_twoWeylVector` is the pairing of `α^∨` with `2x + 2ρ`.
 * `TauCeti.isRegularWeight_twoWeylVector` and `TauCeti.isRegularWeight_weylVector`: `2ρ` and `ρ`
   are regular weights, needing no order on the coefficient ring, with
   `TauCeti.coroot'_twoWeylVector_ne_zero` and `TauCeti.coroot'_weylVector_ne_zero` the pairings
   that witness it and `TauCeti.twoWeylVector_ne_zero`, `TauCeti.weylVector_ne_zero` the resulting
   nonvanishing.
+* `RootPairing.exists_intCast_eq_coroot'_of_sub_weylVector` and
+  `RootPairing.coroot'_sub_weylVector_nonneg`: if `y - ρ` is an integral weight, then every coroot
+  is an integer at `y`, and a simple coroot that is positive at `y` is nonnegative at `y - ρ`.
 * `TauCeti.reflection_add_weylVector_sub_weylVector`: the dot action of a simple reflection,
   `sᵢ ⬝ λ = λ - (⟨λ, αᵢ^∨⟩ + 1) αᵢ`.
 * `TauCeti.twoWeylVector_mem_openDominantChamber`: over a linearly ordered coefficient ring `2ρ`
   is strictly dominant, with no inverse of `2` needed; hence `TauCeti.openDominantChamber_nonempty`:
   the open dominant chamber has a point, the witness being `2ρ`.
+* `TauCeti.toLinearMap_twoWeylVector_nonneg`: `0 ≤ ⟨2ρ, x⟩` for every dominant coweight `x`.
 * `TauCeti.eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone`: a dominant weight `y` with `-y`
   in the positive root cone is `0`, for a reduced root pairing that need not be a root system.
 * `TauCeti.add_weylVector_mem_openDominantChamber` and
-  `TauCeti.weylVector_mem_openDominantChamber`: over a linearly ordered coefficient ring the
-  `ρ`-shift of a dominant weight is strictly dominant, and `ρ` itself is a regular weight.
+  `TauCeti.weylVector_mem_openDominantChamber`: over a partially ordered domain the `ρ`-shift of a
+  dominant weight is strictly dominant, and `ρ` itself is a regular weight. So
+  `TauCeti.coroot'_add_weylVector_pos`: the coroot of every positive root, not only of a simple one,
+  is positive on such a shift.
 * `TauCeti.one_le_coroot'_weylVector_of_mem_posRoots` and
-  `TauCeti.coroot'_weylVector_le_neg_one_of_mem_negRoots`: over a linearly ordered coefficient ring
+  `TauCeti.coroot'_weylVector_le_neg_one_of_mem_negRoots`: over a partially ordered domain
   `⟨ρ, α^∨⟩ ≥ 1` for a positive root and `≤ -1` for a negative one.
 
 ## References
@@ -128,6 +146,11 @@ noncomputable def twoWeylVector : M := ∑ i ∈ posRootsFinset P b, P.root i
 /-- `2ρ` is the sum of the positive roots, by definition. -/
 lemma twoWeylVector_def : twoWeylVector P b = ∑ i ∈ posRootsFinset P b, P.root i := by
   rw [twoWeylVector]
+
+/-- A root pairing without roots, such as the root datum of a torus, has `2ρ = 0`. -/
+@[simp]
+theorem twoWeylVector_of_isEmpty [IsEmpty ι] : twoWeylVector P b = 0 := by
+  rw [twoWeylVector_def, Finset.eq_empty_of_isEmpty (posRootsFinset P b), Finset.sum_empty]
 
 section Reduced
 
@@ -192,6 +215,16 @@ theorem coroot'_twoWeylVector_eq_two_mul_height_flip (i : ι) :
   have hval := b.flip.apply_root_eq_height_zsmul (P.toLinearMap (twoWeylVector P b)) hg i
   rwa [zsmul_eq_mul, mul_comm] at hval
 
+omit [P.IsReduced] in
+/-- For a weight `x`, the coroot of `α` pairs with `2x + 2ρ` to `2 (⟨x, α^∨⟩ + ht(α^∨))`, the height
+being taken relative to the flipped base. When `ρ` exists, `⟨x, α^∨⟩ + ht(α^∨)` is
+`⟨x + ρ, α^∨⟩`. -/
+theorem coroot'_two_smul_add_twoWeylVector (i : ι) (x : M) :
+    P.coroot' i ((2 : R) • x + twoWeylVector P b) =
+      2 * (P.coroot' i x + (b.flip.height i : R)) := by
+  have := b.isReduced
+  rw [map_add, map_smul, coroot'_twoWeylVector_eq_two_mul_height_flip, smul_eq_mul, mul_add]
+
 /-- **The sum of the positive roots pairs to a nonzero scalar with every coroot.** No order on the
 coefficient ring is involved: the pairing is twice the height of the coroot, and no root has height
 zero. -/
@@ -226,6 +259,33 @@ theorem twoWeylVector_flip :
     rw [mem_posRootsFinset, mem_posRootsFinset, posRoots_flip]
   rw [twoWeylVector_def, h]
   simp only [RootPairing.flip_root]
+
+omit [P.IsReduced] [P.IsCrystallographic] in
+/-- **Every simple root pairs to `2` with the sum `2ρ^∨` of the positive coroots.** This is
+`TauCeti.coroot'_twoWeylVector` for the dual pairing. -/
+@[simp]
+theorem _root_.RootPairing.toLinearMap_root_twoWeylVector_flip {i : ι} (hi : i ∈ b.support) :
+    P.toLinearMap (P.root i) (twoWeylVector P.flip b.flip) = 2 :=
+  have := b.flip.isCrystallographic
+  have := b.flip.isReduced
+  -- The pairing of `P.root i` in `P` is the coroot functional of the index `i` in `P.flip`.
+  coroot'_twoWeylVector P.flip b.flip hi
+
+omit [P.IsCrystallographic] [P.IsReduced] in
+variable {P} in
+/-- **The value of a weight at the sum `2ρ^∨` of the positive coroots is twice its height.** Both
+sides are linear in the weight, and every simple root has height `1` and takes the value `2` at
+`2ρ^∨`. -/
+theorem _root_.RootPairing.Base.toLinearMap_twoWeylVector_flip_eq_two_mul_heightLinearMap
+    [P.IsRootSystem] (x : M) :
+    P.toLinearMap x (twoWeylVector P.flip b.flip) = 2 * heightLinearMap P b x := by
+  have := b.isCrystallographic
+  have := b.isReduced
+  have := P.flip_isReduced
+  have h : P.flip.toLinearMap (twoWeylVector P.flip b.flip) = (2 : R) • heightLinearMap P b :=
+    b.toWeightBasis.ext fun i ↦ by
+      simp [b.height_one_of_mem_support i.property]
+  simpa using LinearMap.congr_fun h x
 
 end Coroots
 
@@ -313,6 +373,32 @@ theorem smul_sum_root_filter [Fintype ι] (w : P.weylGroup) (p : ι → Prop)
   refine Finset.sum_equiv (P.weylGroupToPerm w) (fun j ↦ ?_) fun j _ ↦ rfl
   simp [map_inv, Equiv.Perm.inv_def]
 
+open scoped Classical in
+/-- **Changing the base moves `2ρ` by twice a sum of roots**: for two bases `b` and `b'`,
+`2ρ_{b'} - 2ρ_b = -2 ∑ α`, the sum over the roots positive for `b` but not for `b'`. So the two
+Weyl vectors are congruent modulo the root lattice, whichever base is chosen. -/
+theorem twoWeylVector_sub_twoWeylVector (b' : P.Base) :
+    twoWeylVector P b' - twoWeylVector P b =
+      -(2 : R) • ∑ j ∈ (posRootsFinset P b).filter (fun j ↦ ¬ b'.IsPos j), P.root j := by
+  have := Fintype.ofFinite ι
+  rw [twoWeylVector_def P b', posRootsFinset_eq_filter,
+    sum_root_filter_of_neg_iff P b b'.IsPos (RootPairing.Base.IsPos.neg_iff_not b')]
+  module
+
+/-- **An equivalence of root pairings carries `2ρ` to `2ρ`**: the sum of the positive roots of the
+transported base `b.map e` is the image of the sum of the positive roots of `b`. -/
+@[simp]
+theorem twoWeylVector_map {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} (e : P.Equiv P₂) :
+    twoWeylVector P₂ (b.map e) = e.weightEquiv (twoWeylVector P b) := by
+  have h : posRootsFinset P₂ (b.map e) = (posRootsFinset P b).map e.indexEquiv.toEmbedding := by
+    ext j
+    simp only [mem_posRootsFinset, posRoots_map, Finset.mem_map_equiv, Set.mem_image_equiv]
+  rw [twoWeylVector_def, twoWeylVector_def, h, Finset.sum_map, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Equiv.toEmbedding_apply, RootPairing.Equiv.weightEquiv_apply,
+    RootPairing.Hom.root_weightMap_apply]
+
 section Substitute
 
 /-! ### Integral substitutes for the Weyl vector
@@ -369,6 +455,11 @@ noncomputable def weylVector : M := ⅟(2 : R) • twoWeylVector P b
 lemma weylVector_def : weylVector P b = ⅟(2 : R) • twoWeylVector P b := by
   rw [weylVector]
 
+/-- A root pairing without roots, such as the root datum of a torus, has `ρ = 0`. -/
+@[simp]
+theorem weylVector_of_isEmpty [IsEmpty ι] : weylVector P b = 0 := by
+  rw [weylVector_def, twoWeylVector_of_isEmpty, smul_zero]
+
 /-- Doubling the Weyl vector recovers the sum of the positive roots. -/
 @[simp]
 lemma two_smul_weylVector : (2 : R) • weylVector P b = twoWeylVector P b := by
@@ -385,6 +476,24 @@ theorem smul_weylVector_sub_weylVector (w : P.weylGroup) :
     w • weylVector P b - weylVector P b = -∑ i ∈ inversionsFinset P b w⁻¹, P.root i := by
   rw [weylVector_def, smul_comm, ← smul_sub, smul_twoWeylVector_sub_twoWeylVector, smul_smul,
     mul_neg, invOf_mul_self, neg_one_smul]
+
+open scoped Classical in
+/-- **Changing the base moves `ρ` by a sum of roots**: for two bases `b` and `b'`,
+`ρ_{b'} - ρ_b = -∑ α`, the sum over the roots positive for `b` but not for `b'`. In particular
+`ρ_{b'} - ρ_b` lies in the root lattice, whether or not `ρ` does. -/
+theorem weylVector_sub_weylVector (b' : P.Base) :
+    weylVector P b' - weylVector P b =
+      -∑ j ∈ (posRootsFinset P b).filter (fun j ↦ ¬ b'.IsPos j), P.root j := by
+  rw [weylVector_def, weylVector_def, ← smul_sub, twoWeylVector_sub_twoWeylVector, smul_smul,
+    mul_neg, invOf_mul_self, neg_one_smul]
+
+/-- **An equivalence of root pairings carries `ρ` to `ρ`**: the Weyl vector of the transported
+base `b.map e` is the image of the Weyl vector of `b`. -/
+@[simp]
+theorem weylVector_map {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} (e : P.Equiv P₂) :
+    weylVector P₂ (b.map e) = e.weightEquiv (weylVector P b) := by
+  rw [weylVector_def, weylVector_def, twoWeylVector_map, map_smul]
 
 variable [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
@@ -410,6 +519,15 @@ theorem coroot'_add_weylVector {i : ι} (hi : i ∈ b.support) (x : M) :
     P.coroot' i (x + weylVector P b) = P.coroot' i x + 1 := by
   rw [map_add, coroot'_weylVector P b hi]
 
+/-- If the value of a simple coroot at `y` is a positive integer, then its value at `y - ρ` is a
+natural number. -/
+theorem _root_.RootPairing.exists_natCast_eq_coroot'_sub_weylVector {i : ι} (hi : i ∈ b.support)
+    {y : M} {m : ℤ} (h : P.coroot' i y = m) (hm : 0 < m) :
+    ∃ n : ℕ, P.coroot' i (y - weylVector P b) = n :=
+  ⟨(m - 1).toNat, by
+    rw [map_sub, h, coroot'_weylVector P b hi, ← Int.cast_natCast,
+      Int.toNat_of_nonneg (by omega : (0 : ℤ) ≤ m - 1), Int.cast_sub, Int.cast_one]⟩
+
 /-- **The dot action of a simple reflection.** Conjugating the reflection `sᵢ` by the translation
 by `ρ` gives `sᵢ ⬝ λ = λ - (⟨λ, αᵢ^∨⟩ + 1) αᵢ`. Only this formula on weights is proved here; it is
 the shifted Weyl group action that the highest-weight theory uses in place of the linear one, but
@@ -431,6 +549,15 @@ theorem coroot'_weylVector_eq_height_flip (i : ι) :
   rw [weylVector_def, map_smul, coroot'_twoWeylVector_eq_two_mul_height_flip, smul_eq_mul,
     ← mul_assoc, invOf_mul_self, one_mul]
 
+/-- If every simple coroot takes an integer value at `y - ρ`, then every coroot takes an integer
+value at `y`. -/
+theorem _root_.RootPairing.exists_intCast_eq_coroot'_of_sub_weylVector {y : M}
+    (hy : ∀ i ∈ b.support, ∃ n : ℤ, P.coroot' i (y - weylVector P b) = n) (j : ι) :
+    ∃ n : ℤ, P.coroot' j y = n := by
+  obtain ⟨m, hm⟩ := P.exists_intCast_eq_coroot'_of_forall_mem_support b hy j
+  rw [map_sub, coroot'_weylVector_eq_height_flip, sub_eq_iff_eq_add] at hm
+  exact ⟨m + b.flip.height j, by rw [hm, Int.cast_add]⟩
+
 /-- **The Weyl vector pairs to a nonzero scalar with every coroot.** This is the nonvanishing of
 the denominators `⟨ρ, α^∨⟩` of the Weyl dimension formula, and it needs no order on the coefficient
 ring: the pairing is the height of the coroot, and no root has height zero. -/
@@ -438,8 +565,8 @@ theorem coroot'_weylVector_ne_zero (i : ι) : P.coroot' i (weylVector P b) ≠ 0
   rw [coroot'_weylVector_eq_height_flip]
   exact_mod_cast b.flip.height_ne_zero i
 
-/-- **The Weyl vector is a regular weight**, lying on no wall. Over a linearly ordered coefficient
-ring this also follows from `TauCeti.weylVector_mem_openDominantChamber`; the point of the present
+/-- **The Weyl vector is a regular weight**, lying on no wall. Over a partially ordered domain
+this also follows from `TauCeti.weylVector_mem_openDominantChamber`; the point of the present
 form is that it holds with no order at all, which is the situation of a root system attached to a
 Lie algebra over an algebraically closed field. -/
 theorem isRegularWeight_weylVector : IsRegularWeight P (weylVector P b) :=
@@ -450,6 +577,13 @@ theorem weylVector_ne_zero [Nonempty ι] : weylVector P b ≠ 0 :=
   (isRegularWeight_weylVector P b).ne_zero
 
 end Weyl
+
+/-- **The sum of the positive roots is nonnegative on dominant coweights**, `0 ≤ ⟨2ρ, x⟩`. -/
+theorem toLinearMap_twoWeylVector_nonneg [Preorder R] [IsOrderedAddMonoid R] {x : N}
+    (hx : x ∈ dominantChamber P.flip b.flip) : 0 ≤ P.toLinearMap (twoWeylVector P b) x := by
+  rw [twoWeylVector_def]
+  exact toLinearMap_apply_nonneg_of_mem_posRootCone ((mem_dominantChamber_flip_iff P b x).mp hx)
+    (sum_root_mem_posRootCone_of_subset P b subset_rfl)
 
 section OrderedTwoWeylVector
 
@@ -477,14 +611,11 @@ so it pairs to `0` with `-y` only when every coefficient of `-y` vanishes.
 
 This is the counterpart of `TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for a
 reduced root pairing that need not be a root system, such as a root datum whose roots do not span.
-The hypotheses are incomparable: that lemma needs `[P.IsRootSystem]` but not reducedness, while
-the pairing with `2ρ^∨` needs `P` and `P.flip` reduced but not `[P.IsRootSystem]`. -/
+That lemma needs `[P.IsRootSystem]`, and this one does not. The two reducedness hypotheses follow
+from the base and the other hypotheses (`RootPairing.Base.isReduced`). -/
 theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced] {y : M}
     (hy : y ∈ dominantChamber P b) (hcone : -y ∈ posRootCone P b) : y = 0 := by
   obtain ⟨c, hc⟩ := (mem_posRootCone P b).mp hcone
-  have hsimple (j : ι) (hj : j ∈ b.support) :
-      P.toLinearMap (P.root j) (twoWeylVector P.flip b.flip) = 2 :=
-    coroot'_twoWeylVector P.flip b.flip hj
   have hnonneg : 0 ≤ P.toLinearMap y (twoWeylVector P.flip b.flip) := by
     rw [twoWeylVector_def, map_sum]
     refine Finset.sum_nonneg fun β hβ ↦ coroot'_nonneg_of_mem_posRoots P b hy ?_
@@ -494,7 +625,8 @@ theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced]
       2 * ∑ j ∈ b.support, (c j : R) := by
     rw [hc, map_sum, LinearMap.sum_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [map_nsmul, LinearMap.smul_apply, hsimple j hj, nsmul_eq_mul, mul_comm]
+    rw [map_nsmul, LinearMap.smul_apply, P.toLinearMap_root_twoWeylVector_flip b hj, nsmul_eq_mul,
+      mul_comm]
   have hsum : ∑ j ∈ b.support, (c j : R) = 0 := by
     rw [map_neg, LinearMap.neg_apply] at hval
     have : 0 ≤ ∑ j ∈ b.support, (c j : R) := Finset.sum_nonneg fun _ _ ↦ by positivity
@@ -507,7 +639,8 @@ end OrderedTwoWeylVector
 
 section Ordered
 
-variable [LinearOrder R] [IsStrictOrderedRing R] [Invertible (2 : R)]
+variable [IsDomain R] [PartialOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R]
+  [Invertible (2 : R)]
   [P.IsCrystallographic] [P.IsReduced]
 
 /-- **Shifting a dominant weight by `ρ` makes it strictly dominant.** -/
@@ -518,11 +651,31 @@ theorem add_weylVector_mem_openDominantChamber {x : M} (hx : x ∈ dominantChamb
   rw [coroot'_add_weylVector P b hi]
   exact lt_of_le_of_lt ((mem_dominantChamber P b x).mp hx i hi) (lt_add_one _)
 
+variable {P b} in
+/-- **The coroot of every positive root is positive on a dominant weight shifted by `ρ`.** For the
+simple coroots this is `TauCeti.add_weylVector_mem_openDominantChamber`. -/
+theorem coroot'_add_weylVector_pos {x : M} (hx : x ∈ dominantChamber P b) {j : ι}
+    (hj : b.IsPos j) : 0 < P.coroot' j (x + weylVector P b) :=
+  have := P.flip_isReduced
+  coroot'_pos_of_mem_posRoots P b (add_weylVector_mem_openDominantChamber P b hx)
+    ((mem_posRoots P b j).mpr hj)
+
 /-- **The Weyl vector is strictly dominant**, hence a regular weight: it lies on no wall of the
 dominant chamber. -/
 theorem weylVector_mem_openDominantChamber :
     weylVector P b ∈ openDominantChamber P b := by
   simpa using add_weylVector_mem_openDominantChamber P b (zero_mem_dominantChamber P b)
+
+/-- If a simple coroot takes an integer value at `y - ρ` and is positive at `y`, then it is
+nonnegative at `y - ρ`. -/
+theorem _root_.RootPairing.coroot'_sub_weylVector_nonneg {i : ι} (hi : i ∈ b.support) {y : M}
+    (hy : ∃ n : ℤ, P.coroot' i (y - weylVector P b) = n) (h : 0 < P.coroot' i y) :
+    0 ≤ P.coroot' i (y - weylVector P b) := by
+  obtain ⟨n, hn⟩ := hy
+  rw [← sub_add_cancel y (weylVector P b), coroot'_add_weylVector P b hi, hn] at h
+  rw [hn]
+  have : 0 < n + 1 := by exact_mod_cast h
+  exact_mod_cast (by omega : 0 ≤ n)
 
 /-- **The Weyl vector pairs to at least `1` with the coroot of every positive root.** This sharpens
 `RootPairing.coroot'_pos_of_mem_posRoots` at `ρ` from a strict inequality to an integral one: the

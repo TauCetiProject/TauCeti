@@ -7,9 +7,15 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
+public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
 # Zero loci as level sets and roots in one variable
@@ -29,6 +35,8 @@ the univariate polynomial `uniqueAlgEquiv K σ f`.
 Over an infinite field `K`, the affine line through `p` in the direction `v` lies in the zero set
 of a polynomial `P` exactly when the restriction `P(p + t v)` is the zero polynomial; so it lies in
 the zero set of a product `P Q` exactly when it lies in the zero set of `P` or in that of `Q`.
+Likewise a polynomial `L` of total degree one divides `P` exactly when `P` vanishes on the
+hyperplane `L = 0`.
 
 ## Main definitions
 
@@ -43,7 +51,13 @@ the zero set of a product `P Q` exactly when it lies in the zero set of `P` or i
   descriptions of the level-set zero locus.
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
+* `TauCeti.zeroLocus_subset_singleton_zero_of_pow_idealOfVars_le`: if an ideal contains a power
+  of the ideal of the variables, every common zero over any field extension is zero.
+* `Ideal.card_algHom_quotient_eq_ncard_zeroLocus`: the algebra maps from the quotient by `I` with a
+  property of their values are counted by the points of `I` whose evaluation has it.
 * `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
+* `Ideal.finite_zeroLocus_of_algHom`: if there are finitely many points over `K`, there are
+  finitely many over any field admitting a `k`-algebra embedding into `K`.
 * `MvPolynomial.zeroLocus_span_singleton`: in one variable, the points of `(f)` over an
   extension `L` are the roots of `uniqueAlgEquiv K σ f`.
 * `Ideal.zeroLocus_comap_linearSubst`, `Ideal.card_zeroLocus_comap_linearSubst`: after an
@@ -52,6 +66,8 @@ the zero set of a product `P Q` exactly when it lies in the zero set of `P` or i
 * `MvPolynomial.line_subset_zeroLocus_iff`, `MvPolynomial.line_subset_zeroLocus_mul_iff`: an
   affine line lies in a zero set exactly when the restriction to it vanishes, and it lies in the
   zero set of a product exactly when it lies in the zero set of a factor.
+* `MvPolynomial.zeroLocus_span_singleton_subset_iff_dvd`: over an infinite field, a polynomial of
+  total degree at most one divides `P` exactly when its zero set lies in that of `P`.
 -/
 
 public section
@@ -124,6 +140,20 @@ theorem affineZeroLocus_map_eq_zeroLocus {k K σ ι : Type*} [Field k] [Field K]
   ext x
   simp [aeval_def, eval_map]
 
+/-- If an ideal contains a power of the ideal of the variables, every common zero over
+any field extension is zero. -/
+theorem zeroLocus_subset_singleton_zero_of_pow_idealOfVars_le
+    {k σ K : Type*} [Field k] [Field K] [Algebra k K]
+    {I : Ideal (MvPolynomial σ k)} {r : ℕ} (hr : idealOfVars σ k ^ r ≤ I) :
+    zeroLocus K I ⊆ {0} := by
+  intro v hv
+  refine Set.mem_singleton_iff.mpr (funext fun i ↦ ?_)
+  have hX : (X i : MvPolynomial σ k) ^ r ∈ I :=
+    hr (X_pow_mem_pow_idealOfVars_iff.mpr le_rfl)
+  have hrad : X i ∈ I.radical := ⟨r, hX⟩
+  simpa only [Pi.zero_apply, aeval_X] using
+    radical_le_vanishingIdeal_zeroLocus (K := K) I hrad v hv
+
 end TauCeti
 
 namespace Ideal
@@ -162,6 +192,18 @@ theorem coe_zeroLocusEquivAlgHom_symm_apply (I : Ideal (MvPolynomial σ k))
     ((zeroLocusEquivAlgHom I).symm φ : σ → K) i = φ (Ideal.Quotient.mk I (X i)) :=
   (rfl)
 
+/-- The `k`-algebra maps `φ` from the quotient by `I` to `K` with a property of the values
+`p ↦ φ (mk p)` are as many as the points `a` of `I` over `K` whose evaluation `p ↦ aeval a p` has
+this property. -/
+theorem card_algHom_quotient_eq_ncard_zeroLocus (I : Ideal (MvPolynomial σ k))
+    (P : (MvPolynomial σ k → K) → Prop) :
+    Nat.card {φ : MvPolynomial σ k ⧸ I →ₐ[k] K // P fun p ↦ φ (Ideal.Quotient.mk I p)} =
+      {a ∈ zeroLocus K I | P fun p ↦ aeval a p}.ncard := by
+  rw [← Nat.card_coe_set_eq]
+  refine Nat.card_congr ((Equiv.Set.sep _ _).trans ?_).symm
+  refine (zeroLocusEquivAlgHom I).subtypeEquiv fun a ↦ ?_
+  simp only [Set.mem_ofPred_eq, zeroLocusEquivAlgHom_apply_mk]
+
 variable (K) in
 /-- An ideal of `MvPolynomial σ k` with finite-dimensional quotient has finitely many points over
 `K`, since its points are the `k`-algebra maps from the quotient to `K`, of which there are
@@ -169,6 +211,15 @@ finitely many (`Finite.algHom`). -/
 theorem finite_zeroLocus (I : Ideal (MvPolynomial σ k))
     [Module.Finite k (MvPolynomial σ k ⧸ I)] : (zeroLocus K I).Finite :=
   Set.finite_coe_iff.mp (Finite.of_equiv _ (zeroLocusEquivAlgHom I).symm)
+
+/-- If `L` embeds into `K` over `k` and `I` has finitely many points over `K`, then it has
+finitely many points over `L`. -/
+theorem finite_zeroLocus_of_algHom (I : Ideal (MvPolynomial σ k)) {L : Type*} [Field L]
+    [Algebra k L] (φ : L →ₐ[k] K) (h : (zeroLocus K I).Finite) : (zeroLocus L I).Finite := by
+  have := (I.zeroLocusEquivAlgHom (K := K)).finite_iff.mp h.to_subtype
+  apply Set.finite_coe_iff.mp
+  apply I.zeroLocusEquivAlgHom.finite_iff.mpr
+  exact Finite.of_injective (fun ψ ↦ φ.comp ψ) fun _ _ ↦ (AlgHom.cancel_left φ.injective).mp
 
 section LinearSubst
 
@@ -234,5 +285,46 @@ theorem line_subset_zeroLocus_mul_iff (P Q : MvPolynomial σ K) (p v : σ → K)
       (AffineSubspace.mk' p (K ∙ v) : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {P}) ∨
         (AffineSubspace.mk' p (K ∙ v) : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {Q}) := by
   simp only [line_subset_zeroLocus_iff, map_mul, mul_eq_zero]
+
+/-- The case of finitely many variables of the forward direction of
+`MvPolynomial.zeroLocus_span_singleton_subset_iff_dvd`, for `L` written as an affine functional. -/
+private theorem toMvPolynomial_dvd_of_forall_eval_eq_zero [Fintype σ] [DecidableEq σ]
+    (ℓ : (σ → K) →ᵃ[K] K) {P : MvPolynomial σ K} (h : ∀ x, ℓ x = 0 → eval x P = 0) :
+    ℓ.toMvPolynomial ∣ P := by
+  by_cases hlin : ℓ.linear = 0
+  · -- If `ℓ` is constant, then its polynomial is a unit or `0`.
+    obtain ⟨c, rfl⟩ := ℓ.linear_eq_zero_iff_exists_const.1 hlin
+    rw [AffineMap.toMvPolynomial_const]
+    rcases eq_or_ne c 0 with rfl | hc
+    · rw [C_0, zero_dvd_iff]
+      exact MvPolynomial.funext fun x ↦ by simpa using h x rfl
+    · exact (hc.isUnit.map C).dvd
+  · obtain ⟨v, hv⟩ := LinearMap.surjective hlin 1
+    -- The projection `g x = x - ℓ x • v` onto the hyperplane `ℓ = 0` along `v` kills `P`.
+    let g : (σ → K) →ᵃ[K] (σ → K) :=
+      AffineMap.id K (σ → K) - (LinearMap.toSpanSingleton K (σ → K) v).toAffineMap.comp ℓ
+    have hg (x : σ → K) : g x = x - ℓ x • v := by simp [g]
+    have hP : g.compMvPolynomial P = 0 := MvPolynomial.funext fun x ↦ by
+      have hgx : ℓ (g x) = 0 := by
+        rw [hg, sub_eq_add_neg, ← neg_smul, ℓ.map_add_smul, hv, smul_eq_mul, mul_one,
+          add_neg_cancel]
+      simpa using h (g x) hgx
+    simpa [hP] using AffineMap.toMvPolynomial_dvd_sub_compMvPolynomial ℓ v hg P
+
+/-- Over an infinite field, a polynomial `L` of total degree at most one divides `P` exactly when
+`P` vanishes on the zero set of `L`. For `L` of total degree one this zero set is a hyperplane. -/
+theorem zeroLocus_span_singleton_subset_iff_dvd {L : MvPolynomial σ K}
+    (hL : L.totalDegree ≤ 1) (P : MvPolynomial σ K) :
+    zeroLocus K (Ideal.span {L}) ⊆ zeroLocus K (Ideal.span {P}) ↔ L ∣ P := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ zeroLocus_anti_mono (Ideal.span_singleton_le_span_singleton.2 h)⟩
+  -- Only finitely many variables occur in `L` and `P`; extend points by `0` in the others.
+  obtain ⟨s, L, P, rfl, rfl⟩ := exists_finset_rename₂ L P
+  rw [totalDegree_rename_of_injective Subtype.val_injective] at hL
+  obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hL
+  have key : ℓ.toMvPolynomial ∣ P := toMvPolynomial_dvd_of_forall_eval_eq_zero ℓ fun x hx ↦ by
+    simpa [zeroLocus_span, eval_rename, Subtype.val_injective.extend_comp, hx] using
+      @h (Function.extend (↑) x 0)
+  exact map_dvd (rename (R := K) ((↑) : s → σ)) key
 
 end MvPolynomial

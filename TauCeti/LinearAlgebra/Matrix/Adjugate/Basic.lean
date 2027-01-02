@@ -7,9 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.RingTheory.Coprime.Basic
+public import TauCeti.Data.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.Module
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Module.Torsion.Coprime
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
@@ -21,6 +24,8 @@ The adjugate identity `adj A * A = det A • 1` also acts on vectors with entrie
 family `v` of elements of an `R`-module satisfies the linear relations `∑ⱼ A i j • v j = 0`, then
 `det A` kills every `v k` (`Matrix.det_smul_eq_zero_of_sum_smul_eq_zero`). This is the
 determinant trick behind the Cayley–Hamilton and Nakayama arguments for finitely generated modules.
+Consequently a vector in the kernel of `A` that is killed by a scalar prime to `det A` is zero
+(`Matrix.eq_zero_of_mulVec_eq_zero_of_smul_eq_zero`).
 
 It also identifies the adjugate of a matrix `A` with a right inverse `B` as `det A • B`
 (`Matrix.adjugate_eq_det_smul_of_mul_eq_one`); for a unitary matrix, `B` is the conjugate
@@ -44,7 +49,10 @@ inverse `P'`, and `B₁ * D₁ = B₂ * D₂ = c • 1`, then `D₁ = P' * D₂ 
 (`Matrix.map_mul_eq_smul_one`, `Matrix.map_mul_eq_smul_one_iff`).
 
 Cramer's rule expresses the determinant of `A` with one row replaced by `x` as the dot product of
-the corresponding column of `adj A` with `x` (`Matrix.det_updateRow_eq_dotProduct_adjugate`).
+the corresponding column of `adj A` with `x` (`Matrix.det_updateRow_eq_dotProduct_adjugate`). In
+particular, if `A *ᵥ y` is the `i`-th basis vector, replacing row `i` by `r` multiplies the
+determinant by `r ⬝ᵥ y`
+(`Matrix.det_updateRow_eq_dotProduct_mul_det_of_mulVec_eq_single`).
 Summing over the replaced row, or over the replaced column, gives in both cases
 `trace (adj A * B)` (`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
 `Matrix.sum_det_updateCol_eq_trace_adjugate_mul`): Jacobi's formula for the derivative of `det` at
@@ -105,6 +113,12 @@ For an `A`-algebra homomorphism `O : S →ₐ[A] B`, if `U * U' = e • 1` and
 - `Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul` is adapted from `grh-lean`
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`.
+- `Matrix.det_updateRow_eq_dotProduct_mul_det_of_mulVec_eq_single` is adapted from
+  `New.det_updateRow_of_mulVec_eq_single` in
+  `src/New/Spanning/RemainingTerms/BorderedDeterminant.lean` of
+  leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+  (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright 2026 Anthropic,
+  PBC, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -166,6 +180,18 @@ theorem det_smul_eq_zero_of_sum_smul_eq_zero {ι M : Type*} [Fintype ι] [Decida
         simp [adjugate_mul, Matrix.smul_apply, Matrix.one_apply, ite_smul]
     _ = ∑ i, A.adjugate k i • ∑ j, A i j • v j := Matrix.sum_mul_apply_smul A.adjugate A v k
     _ = 0 := by simp [hv]
+
+/-- **Cancelling a matrix with determinant prime to `q`.** Over a commutative ring, if `det B` is
+coprime to `q`, then a vector `y` with `q • y = 0` and `B y = 0` is zero. -/
+theorem eq_zero_of_mulVec_eq_zero_of_smul_eq_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {B : Matrix ι ι R} {q : R} (hdet : IsCoprime B.det q) {y : ι → R} (hq : q • y = 0)
+    (h : B *ᵥ y = 0) : y = 0 := by
+  -- Both `det B` and `q` kill `y`, and they are coprime.
+  have hsum (i : ι) : ∑ j, B i j • y j = 0 := by
+    simpa only [mulVec_apply_eq_sum, Pi.zero_apply, smul_eq_mul] using congrFun h i
+  have hd : B.det • y = 0 := funext (det_smul_eq_zero_of_sum_smul_eq_zero B hsum)
+  exact (Submodule.mem_bot R).1 <|
+    hdet.mem_of_smul_mem ((Submodule.mem_bot R).2 hd) ((Submodule.mem_bot R).2 hq)
 
 /-- If `A * B = c • M` over a commutative ring with `c` and `det M` left-regular, then `det A`
 is left-regular. -/
@@ -257,6 +283,21 @@ theorem det_updateRow_eq_dotProduct_adjugate {n : Type*} [Fintype n] [DecidableE
     (A.updateRow k x).det = (A.adjugate · k) ⬝ᵥ x := by
   rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose,
     mulVec_transpose, vecMul, dotProduct_comm]
+
+/-- If `A *ᵥ y` is the `i`-th basis vector, then replacing row `i` of `A` by `r` multiplies the
+determinant by `r ⬝ᵥ y`. -/
+theorem det_updateRow_eq_dotProduct_mul_det_of_mulVec_eq_single {n : Type*} [Fintype n]
+    [DecidableEq n] {A : Matrix n n R} {i : n} {y : n → R} (hy : A *ᵥ y = Pi.single i 1)
+    (r : n → R) :
+    (A.updateRow i r).det = r ⬝ᵥ y * A.det := by
+  have h_mul : A.adjugate *ᵥ Pi.single i 1 = A.det • y := by
+    rw [← hy, mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec]
+  have h_col : (A.adjugate · i) = A.det • y := by
+    rw [← h_mul, mulVec_single_one]
+    ext k
+    rw [col_apply]
+  rw [det_updateRow_eq_dotProduct_adjugate, h_col, smul_dotProduct, smul_eq_mul, dotProduct_comm,
+    mul_comm]
 
 /-- **Jacobi's formula, by rows.** Replacing the `i`-th row of `A` by the `i`-th row of `B` and
 summing the determinants over `i` gives `trace (adj A * B)`, the derivative of `det` at `A` in the
@@ -426,13 +467,6 @@ theorem range_adjugate_mulVecLin_le_ker {n : Type*} [Fintype n] [DecidableEq n]
 end Matrix
 
 namespace Matrix
-
-/-- Mapping a scalar multiple of the identity matrix along a ring homomorphism `f : R →+* S`
-gives `(f a) • 1`. -/
-theorem map_smul_one {n R S : Type*} [DecidableEq n]
-    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) (a : R) :
-    (a • (1 : Matrix n n R)).map f = f a • (1 : Matrix n n S) := by
-  rw [Matrix.map_smul' _ _ _ (map_mul f), Matrix.map_one _ (map_zero f) (map_one f)]
 
 /-- Mapping both factors of `M * J = a • 1` along a ring homomorphism `f : R →+* S` gives
 `M.map f * J.map f = f a • 1`, including for rectangular factors. -/

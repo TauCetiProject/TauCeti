@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
@@ -71,12 +72,24 @@ theorem mem_identityComponent (I : HopfIdeal k H) (x : H) :
           (k := k) (H := FiniteTypeCommHopfAlgCat.quotient H I) :=
   by rw [identityComponent, mem_comapOfSurjective]
 
+/-- An `A`-point of the closed subgroup `N` cut out by `I` lies in `N°`, viewed in the ambient
+group, exactly when it lies in the identity component of `N`. -/
+theorem quotientPointsHom_mem_quotientPointsSubgroup_identityComponent_iff (I : HopfIdeal k H)
+    {A : CommAlgCat k}
+    (q : HopfAlgebra.points (R := k) (H := FiniteTypeCommHopfAlgCat.quotient H I) A) :
+    CommHopfAlgCat.quotientPointsHom H.obj I A q ∈
+        CommHopfAlgCat.quotientPointsSubgroup H.obj I.identityComponent A ↔
+      q ∈ CommHopfAlgCat.quotientPointsSubgroup (FiniteTypeCommHopfAlgCat.quotient H I).obj
+        (HopfAlgebra.identityComponentHopfIdeal
+          (k := k) (H := FiniteTypeCommHopfAlgCat.quotient H I)) A := by
+  rw [CommHopfAlgCat.coe_quotientPointsHom, identityComponent]
+  exact BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff _ _ _ _ q
+
 /-- The identity component of a closed subgroup is contained in that subgroup.
 The inequality is reversed on defining ideals. -/
 theorem le_identityComponent (I : HopfIdeal k H) : I ≤ I.identityComponent := by
-  intro x hx
-  rw [mem_identityComponent, (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hx]
-  exact zero_mem _
+  rw [identityComponent]
+  exact CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
 
 /-- A connected closed subgroup of a closed subgroup `N` is contained in the identity
 component of `N`. The inequalities are reversed because they compare defining ideals. -/
@@ -90,7 +103,7 @@ theorem identityComponent_le_of_le {I J : HopfIdeal k H} (hIJ : I ≤ J)
   intro x hx
   apply (CommHopfAlgCat.mkQuotient_eq_zero_iff H.obj J x).mp
   rw [← CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe H.obj hIJ]
-  exact CommHopfAlgCat.identityComponentHopfIdeal_toIdeal_le_ker_of_connected f
+  exact HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker f.hom
     (HopfIdeal.mem_toIdeal.mpr ((mem_identityComponent I x).mp hx))
 
 /-- Computing the coordinate algebra of `N°` inside `G` or inside `N` gives isomorphic
@@ -185,6 +198,23 @@ theorem lieSubalgebra_identityComponent (I : HopfIdeal k H) :
     apply (derivationComp_mem_lieSubalgebra_comapOfSurjective_iff _ _ _ _).mpr
     rw [lieSubalgebra_identityComponentHopfIdeal_eq_top]
     exact LieSubalgebra.mem_top _
+
+/-- **The Lie algebra detects the identity component if the intersection is smooth.** Let `I` and
+`J` cut out closed subgroups `N` and `M` with `Lie N ⊆ Lie M`, and suppose that `N ∩ M`, which is
+cut out by `I ⊔ J`, is smooth. Then `M` contains the identity component of `N`. The inequalities are
+reversed on defining ideals. -/
+theorem le_identityComponent_of_lieSubalgebra_le {I J : HopfIdeal k H}
+    [Algebra.Smooth k (H ⧸ (I ⊔ J).toIdeal)]
+    (hLie : I.lieSubalgebra (B := k) ≤ J.lieSubalgebra (B := k)) : J ≤ I.identityComponent := by
+  have := (I ⊔ J).smooth_identityComponent
+  have hle := (I ⊔ J).le_identityComponent
+  -- `N ∩ M` has the Lie algebra of `N`, so it has the same identity component.
+  refine (le_sup_right.trans hle).trans_eq
+    (eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
+      I.geometricallyConnected_identityComponent (identityComponent_le_of_le
+        (le_sup_left.trans hle) (I ⊔ J).geometricallyConnected_identityComponent) ?_).symm
+  rw [lieSubalgebra_identityComponent, lieSubalgebra_identityComponent]
+  exact fun d hd ↦ (mem_lieSubalgebra_sup_iff I J d).mpr ⟨hd, hLie hd⟩
 
 /-- A smooth closed subgroup and its identity component have the same Krull dimension. -/
 @[simp]

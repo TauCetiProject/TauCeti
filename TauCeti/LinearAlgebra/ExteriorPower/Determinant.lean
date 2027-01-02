@@ -15,6 +15,9 @@ import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.LinearAlgebra.ExteriorPower.Invertible
+import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
+import TauCeti.RingTheory.PicardGroup.IndexIdeal.Basic
 
 /-!
 # Determinants of exterior-power actions
@@ -42,13 +45,27 @@ of `exteriorPower.map r f` is `det f ^ (n - 1).choose (r - 1)`, and the same hol
 maximal ideals. Over a commutative ring, the determinant of the exterior-power action is therefore
 a power of the original determinant, compatibly with base change.
 
+For a finite projective module `M` of constant rank `p`, the determinants of the endomorphisms of
+`Rᵖ` that factor through `M` generate the unit ideal
+(`LinearMap.span_projectiveDet_comp_eq_top`). They are the values of the pairing between `⋀ᵖ M*`
+and `⋀ᵖ M` on decomposable elements `φ₁ ∧ … ∧ φₚ` and `v₁ ∧ … ∧ vₚ`. Such elements span, and the
+contraction `(⋀ᵖ M)* ⊗ ⋀ᵖ M → R` is onto because `⋀ᵖ M` is invertible.
+
 ## Main results
 
 * `Matrix.det_compound`: the Sylvester–Franke theorem
   `det (A.compound r) = det A ^ (n - 1).choose (r - 1)` for `0 < r`.
+* `Matrix.det_exteriorSquareFinThree`: the case `n = 3`, `r = 2`, for the exterior square
+  `Matrix.exteriorSquareFinThree` of a `3 × 3` matrix: its determinant is `(det A)²`.
 * `LinearMap.det_exteriorPower_map`: the same for an endomorphism of a free module.
+* `LinearMap.det_exteriorPower_map_of_nonempty_linearEquiv` and
+  `LinearEquiv.det_exteriorPower_of_nonempty_linearEquiv`: for `0 < r`, an endomorphism of a free
+  module whose `r`-th exterior power is free of rank one, that is, of rank `r`, acts on it with
+  its determinant.
 * `LinearMap.projectiveDet_exteriorPower_map`: the same for an endomorphism of a finite projective
   module of constant rank.
+* `LinearMap.span_projectiveDet_comp_eq_top`: the determinants of the endomorphisms of `Rᵖ`
+  factoring through a finite projective module of constant rank `p` generate the unit ideal.
 
 ## References
 
@@ -65,14 +82,12 @@ variable {R : Type*} [CommRing R] {ι : Type*} [LinearOrder ι] [Fintype ι]
 
 /-- The determinant of the `r`-th compound matrix, as a multiplicative map of square matrices. -/
 private noncomputable def detCompoundHom (R : Type*) [CommRing R] (r : ℕ) :
-    Matrix ι ι R →* R where
-  toFun A := (A.compound r).det
-  map_one' := by simp
-  map_mul' A B := by simp [compound_mul]
+    Matrix ι ι R →* R :=
+  detMonoidHom.comp (compoundMonoidHom R ι r)
 
 private theorem detCompoundHom_apply (r : ℕ) (A : Matrix ι ι R) :
-    detCompoundHom R r A = (A.compound r).det :=
-  rfl
+    detCompoundHom R r A = (A.compound r).det := by
+  simp [detCompoundHom]
 
 /-- When `2` is a unit, transvections have compound matrices of determinant one: the
 multiplicative map `A ↦ det (A.compound r)` takes the same value on `t(c)` and on its conjugate
@@ -123,7 +138,7 @@ private theorem det_compound_of_two_ne_zero {K : Type*} [Field K] (h2 : (2 : K) 
     rw [map_list_prod, List.map_map]
     exact List.prod_eq_one fun x hx ↦ by
       obtain ⟨t, -, rfl⟩ := List.mem_map.mp hx
-      exact det_compound_transvection (Ne.isUnit h2) t.hij t.c r
+      exact (detCompoundHom_apply r _).trans (det_compound_transvection (Ne.isUnit h2) t.hij t.c r)
   have h := hcomp L
   have h' := hcomp L'
   rw [detCompoundHom_apply] at h h'
@@ -153,6 +168,15 @@ theorem det_compound (A : Matrix ι ι R) {r : ℕ} (hr : 0 < r) :
   have h := congrArg ψ hX
   rwa [map_pow, RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply,
     RingHom.mapMatrix_apply, ← compound_map, hA] at h
+
+/-- **The determinant of the exterior square** of a `3 × 3` matrix is the square of its
+determinant: the case `n = 3`, `r = 2` of `Matrix.det_compound`. -/
+@[simp]
+theorem det_exteriorSquareFinThree (A : Matrix (Fin 3) (Fin 3) R) :
+    (exteriorSquareFinThree R A).det = A.det ^ 2 := by
+  rw [exteriorSquareFinThree_eq_submatrix_compound, det_submatrix_equiv_self,
+    det_compound _ two_pos, Fintype.card_fin]
+  rfl
 
 end Matrix
 
@@ -185,6 +209,21 @@ theorem det_exteriorPower_map [Module.Free R M] (f : M →ₗ[R] M) {r : ℕ} (h
     have := Module.Finite.finite_basis (b.exteriorPower r)
     exact not_finite (Set.powersetCard (Module.Free.ChooseBasisIndex R M) r)
 
+/-- An endomorphism `f` of a free module `M` whose `r`-th exterior power `⋀ʳM` is free of rank one,
+for `0 < r`, that is, of a free module of rank `r`, acts on `⋀ʳM` with determinant `det f`. -/
+theorem det_exteriorPower_map_of_nonempty_linearEquiv [Module.Free R M] {r : ℕ}
+    [Nonempty (R ≃ₗ[R] ⋀[R]^r M)] (f : M →ₗ[R] M) (hr : 0 < r) :
+    LinearMap.det (exteriorPower.map r f) = LinearMap.det f := by
+  nontriviality R
+  rw [det_exteriorPower_map f hr]
+  by_cases hM : Module.Finite R M
+  · obtain ⟨e⟩ := ‹Nonempty (R ≃ₗ[R] ⋀[R]^r M)›
+    -- `⋀ʳM` has rank `(finrank R M).choose r = 1`, so `M` has rank `r`
+    have h1 : (finrank R M).choose r = 1 := by
+      rw [← exteriorPower.finrank_eq, ← e.finrank_eq, Module.finrank_self]
+    rw [(Nat.choose_eq_one_iff.1 h1).resolve_left hr.ne', Nat.choose_self, pow_one]
+  · rw [det_eq_one_of_not_module_finite hM, one_pow]
+
 /-- **The Sylvester–Franke theorem** for finite projective modules: for `0 < r`, an endomorphism
 `f` of a finite projective module of constant rank `d` acts on its `r`-th exterior power with
 determinant `projectiveDet f ^ (d - 1).choose (r - 1)`. -/
@@ -210,4 +249,54 @@ theorem projectiveDet_exteriorPower_map [Module.Finite R M] [Module.Projective R
   rw [hconj, projectiveDet_conj, projectiveDet_eq_det, projectiveDet_eq_det,
     det_exteriorPower_map _ hr, hfin]
 
+/-- **Endomorphisms of `Rᵖ` factoring through a module of rank `p`**: if `M` is a finite projective
+module of constant rank `p`, the determinants of the composites `Rᵖ → M → Rᵖ` generate the unit
+ideal. -/
+theorem span_projectiveDet_comp_eq_top [Module.Finite R M] [Module.Projective R M] {p : ℕ}
+    (hM : ∀ q, rankAtStalk (R := R) M q = p) :
+    Ideal.span (Set.range fun z : (M →ₗ[R] Fin p → R) × ((Fin p → R) →ₗ[R] M) ↦
+      projectiveDet (z.1 ∘ₗ z.2)) = ⊤ := by
+  have := exteriorPower.invertible_of_rankAtStalk_eq hM
+  set I := Ideal.span (Set.range fun z : (M →ₗ[R] Fin p → R) × ((Fin p → R) →ₗ[R] M) ↦
+    projectiveDet (z.1 ∘ₗ z.2))
+  -- the evaluation pairing of `⋀ᵖ M` with its dual takes values in `I`
+  have hpure (φ : Fin p → Dual R M) (v : Fin p → M) :
+      exteriorPower.pairingDual R M p (exteriorPower.ιMulti R p φ) (exteriorPower.ιMulti R p v)
+        ∈ I := by
+    refine Ideal.subset_span ⟨(pi φ, Fintype.linearCombination R v), ?_⟩
+    dsimp only
+    rw [projectiveDet_eq_det, ← det_toMatrix', ← Matrix.det_transpose,
+      exteriorPower.pairingDual_ιMulti_ιMulti]
+    congr 1
+    ext i j
+    simp [toMatrix'_apply, Fintype.linearCombination_apply, Pi.single_apply]
+  have hpair (θ : ⋀[R]^p (Dual R M)) (m : ⋀[R]^p M) :
+      exteriorPower.pairingDual R M p θ m ∈ I := by
+    have hθ : θ ∈ Submodule.span R (Set.range (exteriorPower.ιMulti R p (M := Dual R M))) := by
+      rw [exteriorPower.ιMulti_span]; trivial
+    have hm : m ∈ Submodule.span R (Set.range (exteriorPower.ιMulti R p (M := M))) := by
+      rw [exteriorPower.ιMulti_span]; trivial
+    exact LinearMap.BilinMap.apply_apply_mem_of_mem_span I _ _ (exteriorPower.pairingDual R M p)
+      (by rintro _ ⟨φ, rfl⟩ _ ⟨v, rfl⟩; exact hpure φ v) θ m hθ hm
+  -- the values of all functionals on the line `⋀ᵖ M` generate the unit ideal
+  rw [← top_le_iff, ← indexIdeal_id (R := R) (L := ⋀[R]^p M)]
+  refine (indexIdeal_le_iff _).2 fun f m ↦ ?_
+  obtain ⟨θ, rfl⟩ := (exteriorPower.bijective_pairingDual_of_projective (M := M) p).surjective f
+  exact hpair θ m
+
 end LinearMap
+
+namespace LinearEquiv
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- An automorphism `g` of a free module `M` whose `r`-th exterior power `⋀ʳM` is free of rank one,
+for `0 < r`, acts on `⋀ʳM` with determinant `det g`, as a unit. -/
+theorem det_exteriorPower_of_nonempty_linearEquiv [Module.Free R M] {r : ℕ}
+    [Nonempty (R ≃ₗ[R] ⋀[R]^r M)] (g : M ≃ₗ[R] M) (hr : 0 < r) :
+    LinearEquiv.det (g.exteriorPower r) = LinearEquiv.det g :=
+  Units.ext <| by
+    rw [coe_det, coe_det, exteriorPower_toLinearMap,
+      LinearMap.det_exteriorPower_map_of_nonempty_linearEquiv _ hr]
+
+end LinearEquiv

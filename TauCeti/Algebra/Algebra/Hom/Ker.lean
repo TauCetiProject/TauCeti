@@ -9,7 +9,11 @@ public import Mathlib.RingTheory.Ideal.Maps
 import TauCeti.Algebra.Algebra.Hom
 
 /-!
-# Kernels of algebra homomorphisms to the base ring
+# Kernels of algebra homomorphisms and of structure maps
+
+An ideal `I` of `R` vanishes in an `R`-algebra `A` if it is contained in the kernel of the structure
+map `R → A`. An algebra homomorphism `A →ₐ[R] B` shows that the kernel of `R → A` is contained in
+the kernel of `R → B`, so that an ideal which vanishes in `A` also vanishes in `B`.
 
 Let `B` be an `R`-algebra whose structure map `R → B` is surjective, for instance `R` itself. An
 algebra homomorphism `f : A →ₐ[R] B` is then determined by its kernel: if `f a` is the image of
@@ -18,8 +22,11 @@ algebra homomorphism `f : A →ₐ[R] B` is then determined by its kernel: if `f
 
 ## Main results
 
-* `AlgHom.ker_injective_of_surjective`: algebra homomorphisms to an algebra onto which the base ring
-  surjects are determined by their kernels.
+* `AlgHom.ker_algebraMap_le_ker_algebraMap`: the inclusion between the kernels of the structure maps
+  of the source and the target of an algebra homomorphism.
+* `AlgHom.ker_le_ker_iff_of_surjective` and `AlgHom.ker_injective_of_surjective`: an inclusion
+  between kernels of algebra homomorphisms to an algebra onto which the base ring surjects
+  forces equality of the homomorphisms.
 * `AlgHom.isCoprime_ker`: distinct algebra homomorphisms to the base field have coprime kernels.
 -/
 
@@ -27,20 +34,36 @@ public section
 
 namespace AlgHom
 
-/-- Algebra homomorphisms to an algebra onto which the base ring surjects are determined by their
-kernels. -/
-theorem ker_injective_of_surjective {R A B : Type*} [CommSemiring R] [Ring A] [Semiring B]
-    [Algebra R A] [Algebra R B] (hB : Function.Surjective (algebraMap R B)) :
-    Function.Injective fun f : A →ₐ[R] B ↦ RingHom.ker (f : A →+* B) := by
-  intro f g (h : RingHom.ker (f : A →+* B) = RingHom.ker (g : A →+* B))
+/-- The kernel of the structure map of an `R`-algebra `A` is contained in that of every `R`-algebra
+which receives a map of `R`-algebras from `A`. So an ideal of `R` that vanishes in `A` also vanishes
+in `B`. -/
+theorem ker_algebraMap_le_ker_algebraMap {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [Algebra R A] [Algebra R B] (g : A →ₐ[R] B) :
+    RingHom.ker (algebraMap R A) ≤ RingHom.ker (algebraMap R B) := fun x hx ↦ by
+  rw [RingHom.mem_ker, ← g.commutes, RingHom.mem_ker.1 hx, map_zero]
+
+/-- If the base ring surjects onto the target algebra, inclusion between the kernels of two
+algebra homomorphisms is equivalent to equality of the homomorphisms. -/
+theorem ker_le_ker_iff_of_surjective {R A B : Type*} [CommSemiring R] [Ring A] [Semiring B]
+    [Algebra R A] [Algebra R B] (hB : Function.Surjective (algebraMap R B))
+    {f g : A →ₐ[R] B} :
+    RingHom.ker (f : A →+* B) ≤ RingHom.ker (g : A →+* B) ↔ f = g := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ le_rfl⟩
   ext a
   obtain ⟨r, hr⟩ := hB (f a)
   have hf : f (a - algebraMap R A r) = 0 := by
     rw [sub_eq_add_neg, map_add, ← hr, ← f.commutes, map_add_eq_zero f (add_neg_cancel _)]
-  have hg : g (a - algebraMap R A r) = 0 := RingHom.mem_ker.mp (h ▸ RingHom.mem_ker.mpr hf)
+  have hg : g (a - algebraMap R A r) = 0 := RingHom.mem_ker.mp (h (RingHom.mem_ker.mpr hf))
   calc f a
     _ = g (a - algebraMap R A r) + g (algebraMap R A r) := by rw [hg, zero_add, g.commutes, hr]
     _ = g a := by rw [← map_add, sub_add_cancel]
+
+/-- Algebra homomorphisms to an algebra onto which the base ring surjects are determined by their
+kernels. -/
+theorem ker_injective_of_surjective {R A B : Type*} [CommSemiring R] [Ring A] [Semiring B]
+    [Algebra R A] [Algebra R B] (hB : Function.Surjective (algebraMap R B)) :
+    Function.Injective fun f : A →ₐ[R] B ↦ RingHom.ker (f : A →+* B) :=
+  fun _ _ h ↦ (ker_le_ker_iff_of_surjective hB).mp h.le
 
 /-- Distinct algebra homomorphisms to the base field have coprime kernels. -/
 theorem isCoprime_ker {k A : Type*} [Field k] [CommRing A] [Algebra k A] {f g : A →ₐ[k] k}

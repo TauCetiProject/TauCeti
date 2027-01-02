@@ -8,8 +8,12 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import TauCeti.MeasureTheory.Group.Convolution.Power
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Topology.Algebra.AddChar
 
 /-!
 # Integrals and Fourier coefficients of additive characters
@@ -22,12 +26,16 @@ measure or integrability of `χ` is needed, because the Bochner integral is tota
 Testing an absolutely summable character series against the inverse of a character selects all
 terms with that character, including when the coefficients are themselves integrals.
 
+Characters are multiplicative, so the integral of a character against a convolution of measures is
+the product of its integrals.
+
 ## Main results
 
 * `AddChar.setIntegral_vadd_addSubgroup_eq_zero`: integrals of a character over cosets of a
   subgroup on which it is nontrivial vanish.
 * `AddChar.integral_eq_ite`: orthogonality of a `Circle`-valued additive character against any
   right-invariant probability measure.
+* `AddChar.integral_norm_sq_sum_mul`: Parseval's identity for a finite sum of characters.
 * `AddChar.tsum_eq_integral_tsum_smul`: term-by-term extraction of the trivial-character sub-sum
   of an absolutely summable Banach-space series.
 * `AddChar.integral_inv_smul_tsum_coe_circle_smul`: extraction at a tested character.
@@ -35,6 +43,10 @@ terms with that character, including when the coefficients are themselves integr
   are integrals over another measure space.
 * `AddChar.integral_smul_eq_zero_of_smul_comp_add`: vanishing of `∫ y, (ψ y : ℂ) • f y ∂μ` when
   `f` has a quasi-period `c • f (x + a) = f x` with `(ψ a : ℂ) ≠ c`.
+* `AddChar.prod_setIntegral_mul_eq_single`: a product of integrals of `ψ(t_j w) f_j(w)` over a set
+  of mass one in which all but one factor are trivial.
+* `AddChar.integral_conv`, `AddChar.integral_convolutionPower`: the integral of a character against
+  a convolution and against a convolution power.
 
 ## References
 
@@ -53,7 +65,7 @@ This is a step of the Weyl differencing bound for class Gauss sums, whose plan f
 public section
 
 open MeasureTheory
-open scoped Pointwise
+open scoped ComplexConjugate Pointwise
 
 namespace AddChar
 
@@ -130,6 +142,29 @@ theorem tsum_eq_integral_tsum_smul [IsProbabilityMeasure μ] {ι E : Type*}
         funext x
         exact tsum_subtype_eq_of_support_subset (hsupp_f x)
 
+/-- **Parseval's identity for finite sums of characters.** Let `μ` be a right-invariant probability
+measure on a commutative group. For finitely many distinct characters `ψ`, almost everywhere
+strongly measurable, `∫ ‖∑ ψ, c ψ * ψ x‖² dμ = ∑ ψ, ‖c ψ‖²`. -/
+theorem integral_norm_sq_sum_mul {G : Type*} [AddCommGroup G] [MeasurableSpace G]
+    [MeasurableAdd G] {μ : Measure G} [μ.IsAddRightInvariant] [IsProbabilityMeasure μ]
+    {s : Finset (AddChar G Circle)}
+    (hs : ∀ ψ ∈ s, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ) (c : AddChar G Circle → ℂ) :
+    ∫ x, ‖∑ ψ ∈ s, c ψ * ψ x‖ ^ 2 ∂μ = ∑ ψ ∈ s, ‖c ψ‖ ^ 2 := by
+  have hmem (ψ) (hψ : ψ ∈ s) : MemLp (fun x ↦ c ψ * ψ x) 2 μ :=
+    .of_bound ((hs ψ hψ).const_mul _) ‖c ψ‖ (.of_forall fun x ↦ by simp)
+  have hint (ψ) (hψ : ψ ∈ s) (φ) (hφ : φ ∈ s) := (hmem ψ hψ).integrable_inner (𝕜 := ℂ) (hmem φ hφ)
+  rw [TauCeti.integral_norm_sum_sq_of_pairwise_integral_inner_eq_zero
+    (fun ψ hψ φ hφ ↦ (hint ψ hψ φ hφ).re) fun ψ hψ φ hφ hne ↦ ?_]
+  · simp
+  have hinner (x : G) : inner ℂ (c ψ * ψ x) (c φ * φ x) =
+      conj (c ψ) * c φ * ((φ / ψ : AddChar G Circle) x : ℂ) := by
+    rw [RCLike.inner_apply, map_mul, coe_div_apply_eq_mul_conj]
+    ring
+  simp_rw [real_inner_eq_re_inner ℂ]
+  rw [integral_re (hint ψ hψ φ hφ)]
+  simp_rw [hinner]
+  simp [integral_const_mul, integral_eq_ite, div_eq_one, hne.symm]
+
 section FourierCoefficients
 
 variable {G E ι : Type*} [AddCommGroup G] [MeasurableSpace G] [MeasurableAdd G]
@@ -201,5 +236,38 @@ theorem integral_smul_eq_zero_of_smul_comp_add {E : Type*} [NormedAddCommGroup E
   have hsub : ((ψ a : ℂ) - c) • ∫ y, (ψ y : ℂ) • f y ∂μ = 0 := by
     rw [sub_smul, hcmul, sub_self]
   exact (smul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr hψ)
+
+/-- **A product of integrals with one nontrivial factor.** Let `μ` give a set `s` of a ring `F`
+mass one and let `ψ` be an additive character of `F`. For finitely many `t_j ∈ F` and functions
+`f_j` on `F` with `t_j = 0` and `f_j = 1` for `j ≠ j₀`, the product over `j` of
+`∫_s ψ(t_j w) f_j(w) dμ(w)` is `∫_s f_{j₀}(w) ψ(t_{j₀} w) dμ(w)`. -/
+theorem prod_setIntegral_mul_eq_single {F : Type*} [Ring F] [MeasurableSpace F] {μ : Measure F}
+    {s : Set F} (hμ : μ s = 1) (ψ : AddChar F Circle) {ι : Type*} [Fintype ι] (j₀ : ι)
+    {t : ι → F} {f : ι → F → ℂ} (ht : ∀ j ≠ j₀, t j = 0) (hf : ∀ j ≠ j₀, f j = 1) :
+    ∏ j, ∫ w in s, (ψ (t j * w) : ℂ) * f j w ∂μ = ∫ w in s, f j₀ w * (ψ (t j₀ * w) : ℂ) ∂μ := by
+  rw [Fintype.prod_eq_single j₀ fun j hj ↦ by simp [ht j hj, hf j hj, measureReal_def, hμ]]
+  exact integral_congr_ae (Filter.Eventually.of_forall fun w ↦ mul_comm _ _)
+
+section Convolution
+
+variable {M 𝕜 : Type*} [AddMonoid M] [MeasurableSpace M] [MeasurableAdd₂ M] [RCLike 𝕜]
+  {ψ : AddChar M 𝕜}
+
+/-- The integral of a measurable additive character against a convolution of measures is the product
+of its integrals. The character need not be integrable. -/
+protected theorem integral_conv (hψ : Measurable ψ) (μ ν : Measure M) [SFinite μ] [SFinite ν] :
+    ∫ x, ψ x ∂(μ ∗ ν) = (∫ x, ψ x ∂μ) * ∫ x, ψ x ∂ν := by
+  rw [Measure.conv, integral_map measurable_add.aemeasurable hψ.aestronglyMeasurable]
+  simp only [map_add_eq_mul, integral_prod_mul]
+
+/-- The integral of a measurable additive character against a convolution power of a measure is the
+power of its integral. -/
+theorem integral_convolutionPower (hψ : Measurable ψ) (μ : Measure M) [SFinite μ] (t : ℕ) :
+    ∫ x, ψ x ∂(μ.convolutionPower t) = (∫ x, ψ x ∂μ) ^ t := by
+  induction t with
+  | zero => simp [integral_dirac' _ _ hψ.stronglyMeasurable]
+  | succ t ih => rw [Measure.convolutionPower_succ, AddChar.integral_conv hψ, ih, pow_succ]
+
+end Convolution
 
 end AddChar

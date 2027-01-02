@@ -9,13 +9,14 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 
 /-!
-# Measure theory on the multiplicative type tag
+# Measure theory on the multiplicative and additive type tags
 
 `Multiplicative α` is the type `α` with its addition renamed to multiplication. Mathlib transports
 the algebraic and topological structure of `α` along that renaming, but not the measurable
 structure, so an additive group carrying a Haar measure is not usable as a *multiplicative* group
 with a Haar measure. This file supplies the missing transport: the measurable space, the Borel
-property, measurability of multiplication, measure-theoretic size conditions, and left invariance.
+property, measurability of multiplication and inversion, measure-theoretic size conditions, compact
+inner regularity, left invariance and inversion invariance.
 These transports give the `IsHaarMeasure` instance.
 
 Everything here is definitional — `Multiplicative α` and `α` are the same type, with the same
@@ -29,16 +30,19 @@ class whose only argument is the measure (`IsProbabilityMeasure`,
 measure's spelling, so it must be restated once the measure is read as a measure on
 `Multiplicative α`.
 
-Only the `Multiplicative` direction is built, because that is the direction a consumer needs: the
-representation theory of a group is stated for a multiplicative group, while Mathlib's circle,
-`AddCircle T`, is additive. The `Additive` analogues are the same one-line transports and are
-omitted until something asks for them.
+The `Multiplicative` direction is the one most consumers need: the representation theory of a group
+is stated for a multiplicative group, while Mathlib's circle, `AddCircle T`, is additive. For
+`Additive α` only the joint measurability of addition is built, which carries theorems on sums of
+independent variables over to products. The other `Additive` analogues are the same one-line
+transports and are omitted until something asks for them.
 
 ## Main definitions
 
 * `TauCeti.instMeasurableSpaceMultiplicative`: the σ-algebra of `Multiplicative α` is that of `α`.
 * `TauCeti.instIsMulLeftInvariantMultiplicative`: a left-invariant measure for the addition of `α`
   is left invariant for the multiplication of `Multiplicative α`.
+* `TauCeti.instIsInvInvariantMultiplicative`: a negation-invariant measure on `α` is
+  inversion invariant on `Multiplicative α`.
 * `TauCeti.instIsHaarMeasureMultiplicative`: an additive Haar measure on `α` is a Haar measure on
   `Multiplicative α`.
 * `TauCeti.instMeasurableSMul₂Multiplicative`: a jointly measurable additive action of `α` is a
@@ -85,9 +89,22 @@ instance [Add α] [MeasurableSpace α] [MeasurableAdd α] : MeasurableMul (Multi
 instance [Add α] [MeasurableSpace α] [MeasurableAdd₂ α] : MeasurableMul₂ (Multiplicative α) :=
   ⟨measurable_add (M := α)⟩
 
+/-- Negation on `α` is measurable, so inversion on `Multiplicative α` is measurable. -/
+instance instMeasurableInvMultiplicative [Neg α] [MeasurableSpace α] [h : MeasurableNeg α] :
+    MeasurableInv (Multiplicative α) :=
+  ⟨h.measurable_neg⟩
+
+/-- Jointly measurable multiplication on `α` gives jointly measurable addition on `Additive α`. -/
+instance [Mul α] [MeasurableSpace α] [MeasurableMul₂ α] : MeasurableAdd₂ (Additive α) :=
+  ⟨measurable_mul (M := α)⟩
+
 /-- An s-finite measure on `α` remains s-finite on `Multiplicative α`. -/
 instance [MeasurableSpace α] (μ : Measure α) [h : SFinite μ] :
     SFinite (α := Multiplicative α) μ := h
+
+/-- A σ-finite measure on `α` remains σ-finite on `Multiplicative α`. -/
+instance instSigmaFiniteMultiplicative [MeasurableSpace α] (μ : Measure α) [h : SigmaFinite μ] :
+    SigmaFinite (α := Multiplicative α) μ := h
 
 /-- A probability measure on `α` is a probability measure on `Multiplicative α`. -/
 instance instIsProbabilityMeasureMultiplicative [MeasurableSpace α] (μ : Measure α)
@@ -98,6 +115,12 @@ instance instIsProbabilityMeasureMultiplicative [MeasurableSpace α] (μ : Measu
 instance instIsFiniteMeasureOnCompactsMultiplicative [TopologicalSpace α] [MeasurableSpace α]
     (μ : Measure α) [h : IsFiniteMeasureOnCompacts μ] :
     IsFiniteMeasureOnCompacts (α := Multiplicative α) μ := h
+
+/-- A measure on `α` that is inner regular for compact sets on sets of finite measure has the same
+property on `Multiplicative α`. -/
+instance instInnerRegularCompactLTTopMultiplicative [TopologicalSpace α] [MeasurableSpace α]
+    (μ : Measure α) [h : μ.InnerRegularCompactLTTop] :
+    Measure.InnerRegularCompactLTTop (X := Multiplicative α) μ := h
 
 /-- A measure positive on the nonempty open sets of `α` is positive on the nonempty open sets of
 `Multiplicative α`. -/
@@ -110,6 +133,12 @@ instance instIsOpenPosMeasureMultiplicative [TopologicalSpace α] [MeasurableSpa
 instance instIsMulLeftInvariantMultiplicative [Add α] [MeasurableSpace α] (μ : Measure α)
     [h : μ.IsAddLeftInvariant] : Measure.IsMulLeftInvariant (G := Multiplicative α) μ :=
   ⟨h.map_add_left_eq_self⟩
+
+/-- A measure on `α` invariant under negation is invariant under inversion on
+`Multiplicative α`. -/
+instance instIsInvInvariantMultiplicative [Neg α] [MeasurableSpace α] (μ : Measure α)
+    [h : μ.IsNegInvariant] : Measure.IsInvInvariant (G := Multiplicative α) μ :=
+  ⟨h.neg_eq_self⟩
 
 /-- **An additive Haar measure is a Haar measure on the multiplicative type tag.** The three
 constituents — finiteness on compacts, left invariance, positivity on nonempty opens — are the
@@ -145,6 +174,13 @@ theorem vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative {β : Type*
     VAddInvariantMeasure α β μ ↔ SMulInvariantMeasure (Multiplicative α) β μ :=
   ⟨fun h => ⟨fun c _ hs => h.measure_preimage_vadd c.toAdd hs⟩,
     fun h => ⟨fun c _ hs => h.measure_preimage_smul (.ofAdd c) hs⟩⟩
+
+/-- A measure invariant under the additive action of `α` is invariant under the action of
+`Multiplicative α`, `ofAdd a • x = a +ᵥ x`. -/
+instance instSMulInvariantMeasureMultiplicative {β : Type*} [VAdd α β] [MeasurableSpace β]
+    {μ : Measure β} [h : VAddInvariantMeasure α β μ] :
+    SMulInvariantMeasure (Multiplicative α) β μ :=
+  vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative.1 h
 
 /-- A measure is ergodic under the additive action of `α` exactly when it is ergodic under the
 action of `Multiplicative α`, `ofAdd a • x = a +ᵥ x`. -/

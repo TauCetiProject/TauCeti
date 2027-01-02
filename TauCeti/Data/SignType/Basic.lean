@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Basic.Sign.Basic
+public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Group.Int.Units
 
 /-!
@@ -23,11 +24,13 @@ In a linearly ordered ring, not necessarily strictly ordered, the sign of a nonz
 read off from where `x` lies relative to `± 1`: it is negative for `x > 1`, negative for `x < -1`
 and `k` even, and positive otherwise.
 
-In a linearly ordered ring, prescribing the signs of finitely many elements amounts to a single
-equation, the vanishing of a sum of squares, together with finitely many strict inequalities.
+In a strictly ordered linear ring (`IsStrictOrderedRing`), prescribing the signs of finitely many
+elements amounts to a single equation, the vanishing of a sum of squares, together with finitely
+many strict inequalities.
 
-Multiplying `lc ^ a` and `lc ^ b` by a common nonzero factor `u` does not change the sign of the
-product, so when `a + b` is odd the two signs multiply to the sign of `lc`.
+In a strictly ordered linear ring, multiplying `lc ^ a` and `lc ^ b` by a common nonzero factor `u`
+does not change the sign of the product, so when `a + b` is odd the two signs multiply to the sign
+of `lc`.
 
 The nonzero values `1` and `-1` of `SignType.cast` are units in any monoid with zero and a
 distributive negation.
@@ -39,19 +42,29 @@ distributive negation.
 * `TauCeti.sign_inv`, `TauCeti.sign_div`: inverses keep the sign, and the sign of a quotient is
   the product of the signs.
 * `TauCeti.sign_one_sub_pow`: the sign of a nonzero `1 - x ^ k`.
-* `TauCeti.forall_sign_eq_iff_sum_sq_eq_zero_and_pos`: prescribed signs of the entries of a finite
-  family as one sum-of-squares equation and positivity conditions.
+* `TauCeti.forall_sign_eq_iff_sum_sq_eq_zero_and_pos`: in a strictly ordered linear ring,
+  prescribed signs of the entries of a finite family as one sum-of-squares equation and positivity
+  conditions.
 * `TauCeti.coe_sign_mul_coe_sign_of_ne_zero`: the sign of a nonzero element squares to `1`.
 * `TauCeti.sign_eq_neg_one_or_eq_one`: the sign of a nonzero element is `-1` or `1`.
 * `TauCeti.sign_eq_and_eq_of_sign_mul_eq`: `sign a * d = sign a' * d'` with `a` nonzero and
   `d, d'` negative forces `sign a = sign a'` and `d = d'`.
 * `TauCeti.sign_mul_pow_mul_sign_mul_pow_of_ne_zero`: the product of the signs of `u * lc ^ a`
-  and `u * lc ^ b` is the sign of `lc` when `u ≠ 0` and `a + b` is odd.
+  and `u * lc ^ b` is the sign of `lc` when `u ≠ 0` and `a + b` is odd, in a strictly ordered
+  linear ring.
 * `TauCeti.coe_units_eq_sign_iff`: a unit of `ℤ` is the sign of a nonzero `x` exactly when it is
   `1` exactly when `x` is positive.
+* `TauCeti.sum_sign_eq_ncard_pos_sub_ncard_neg`: for a finite family in a preorder, `∑ sign wᵢ`,
+  cast into an additive commutative group with one, is the number of positive `wᵢ` minus the
+  number of negative ones.
 * `SignType.isUnit_of_mem_range_cast`: a nonzero element of the range of `SignType.cast`, that is
   `1` or `-1`, is a unit.
 * `SignType.sign_eq_self`: a sign is its own sign.
+* `SignType.coe_injective`, `SignType.coe_inj`: in characteristic zero the cast of signs is
+  injective.
+* `SignType.abs_coe_of_ne_zero`, `SignType.abs_coe_eq_one_iff`, `SignType.coe_mul_le_abs`: the
+  image of a nonzero sign has absolute value `1`, in a nontrivial ring only the image of a nonzero
+  sign does, and multiplying by the image of a sign does not exceed the absolute value.
 * `SignType.coe_eq_neg_one_or_eq_zero_or_eq_one`: the image of a sign is `-1`, `0` or `1`.
 * `SignType.coe_update_of_eq_zero`: updating a vanishing coordinate of a sign vector to `a` adds
   `a` at that coordinate to its image.
@@ -117,9 +130,9 @@ theorem sign_one_sub_pow {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] 
       rw [abs_pow]; exact pow_le_one₀ (abs_nonneg x) (abs_le.2 ⟨hx', hx⟩)
     simp [not_lt.2 hx, not_lt.2 hx', sign_pos (lt_of_le_of_ne (sub_nonneg.2 this) (Ne.symm h))]
 
-/-- Prescribed signs `ε` of the entries of `a` amount to a single equation, the vanishing of the sum
-of the squares of the `a i` with `ε i = 0`, together with the positivity of `ε i * a i` for the
-other `i`. -/
+/-- In a strictly ordered linear ring, prescribed signs `ε` of the entries of a finite family `a`
+amount to a single equation, the vanishing of the sum of the squares of the `a i` with `ε i = 0`,
+together with the positivity of `ε i * a i` for the other `i`. -/
 theorem forall_sign_eq_iff_sum_sq_eq_zero_and_pos {ι R : Type*} [Fintype ι] [Ring R]
     [LinearOrder R] [IsStrictOrderedRing R] (a : ι → R) (ε : ι → SignType) :
     (∀ i, SignType.sign (a i) = ε i) ↔
@@ -161,8 +174,9 @@ theorem sign_eq_and_eq_of_sign_mul_eq {R : Type*} [Ring R] [LinearOrder R] [IsOr
   · exact (lt_asymm hd (h ▸ neg_pos.2 hd')).elim
   · exact ⟨rfl, h⟩
 
-/-- If `u ≠ 0` and `a + b` is odd, the signs of `u * lc ^ a` and `u * lc ^ b` multiply to the sign
-of `lc`, cast into any `MulZeroOneClass` with distributive negation. -/
+/-- In a strictly ordered linear ring, if `u ≠ 0` and `a + b` is odd, the signs of `u * lc ^ a` and
+`u * lc ^ b` multiply to the sign of `lc`, cast into any `MulZeroOneClass` with distributive
+negation. -/
 theorem sign_mul_pow_mul_sign_mul_pow_of_ne_zero {K α : Type*} [Ring K] [LinearOrder K]
     [IsStrictOrderedRing K] [MulZeroOneClass α] [HasDistribNeg α] {u : K} (hu : u ≠ 0) (lc : K)
     {a b : ℕ} (hab : Odd (a + b)) :
@@ -177,6 +191,22 @@ theorem coe_units_eq_sign_iff {R : Type*} [Zero R] [LinearOrder R] {u : ℤˣ} {
   have : (-1 : ℤˣ) ≠ 1 := by decide
   rcases Int.units_eq_one_or u with rfl | rfl <;> rcases lt_or_gt_of_ne hx with hx | hx <;>
     simp [sign_neg, sign_pos, hx, lt_asymm hx, this]
+
+/-- For a finite family `w` in a preorder with zero, `∑ sign wᵢ`, cast into an additive
+commutative group with one, is the number of positive `wᵢ` minus the number of negative ones. -/
+theorem sum_sign_eq_ncard_pos_sub_ncard_neg {ι α R : Type*} [Fintype ι] [Zero α] [Preorder α]
+    [DecidableLT α] [AddCommGroupWithOne R] (w : ι → α) :
+    ∑ i, (SignType.sign (w i) : R) = ({i | 0 < w i}.ncard : R) - {i | w i < 0}.ncard := by
+  classical
+  have h (i : ι) : (SignType.sign (w i) : R) =
+      (if 0 < w i then 1 else 0) - (if w i < 0 then 1 else 0) := by
+    by_cases hp : 0 < w i
+    · simp [sign_pos hp, hp, hp.not_gt]
+    · by_cases hn : w i < 0
+      · simp [sign_neg hn, hp, hn]
+      · simp [sign_apply, hp, hn]
+  simp only [h, Finset.sum_sub_distrib, Finset.sum_boole, Set.ncard_eq_toFinset_card',
+    Set.toFinset_ofPred]
 
 end TauCeti
 
@@ -195,6 +225,40 @@ theorem isUnit_of_mem_range_cast {R : Type*} [MonoidWithZero R] [HasDistribNeg R
 @[simp]
 theorem sign_eq_self (s : SignType) : sign s = s := by
   cases s <;> rfl
+
+/-- The cast of signs into an additive group with one of characteristic zero is injective. -/
+theorem coe_injective {R : Type*} [AddGroupWithOne R] [CharZero R] :
+    Function.Injective ((↑) : SignType → R) := fun a b h ↦
+  (by decide : Function.Injective ((↑) : SignType → ℤ))
+    (Int.cast_injective (α := R) (by rw [intCast_cast, intCast_cast, h]))
+
+/-- Two signs have the same image in an additive group with one of characteristic zero exactly when
+they are equal. -/
+@[simp, norm_cast]
+theorem coe_inj {R : Type*} [AddGroupWithOne R] [CharZero R] {a b : SignType} :
+    (a : R) = b ↔ a = b :=
+  coe_injective.eq_iff
+
+/-- The image of a nonzero sign in a linearly ordered ring has absolute value `1`. -/
+@[simp]
+theorem abs_coe_of_ne_zero {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] {s : SignType}
+    (h : s ≠ 0) : |(s : R)| = 1 := by
+  cases s <;> simp_all
+
+/-- The image of a sign in a nontrivial linearly ordered ring has absolute value `1` exactly when
+the sign is nonzero. -/
+@[simp]
+theorem abs_coe_eq_one_iff {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] [Nontrivial R]
+    {s : SignType} : |(s : R)| = 1 ↔ s ≠ 0 := by
+  cases s <;> simp
+
+/-- Multiplying by the image of a sign does not exceed the absolute value. -/
+theorem coe_mul_le_abs {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (s : SignType)
+    (a : R) : (s : R) * a ≤ |a| := by
+  cases s
+  · simp
+  · simpa using neg_le_abs a
+  · simpa using le_abs_self a
 
 /-- The image of a sign in a type with zero, one and negation is `-1`, `0` or `1`. -/
 theorem coe_eq_neg_one_or_eq_zero_or_eq_one {R : Type*} [Zero R] [One R] [Neg R] (s : SignType) :

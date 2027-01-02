@@ -16,7 +16,10 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Algebra.Group.Units.Conjugation
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Algebra.Group.Action.MulDistribMulAction
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.UnitaryGroup
@@ -59,15 +62,30 @@ is `TauCeti.unitaryNormalizerPosDiagonal`.
 
 * `Subgroup.orthogonalCentralizer`, `Subgroup.orthogonalNormalizer`: `M = Z_K(s)` and `N_K(𝔞)`.
 * `Subgroup.orthogonalNormalizerRepresentation`: the action of `N_K(𝔞)` on `𝔞`.
+* `Subgroup.orthogonalNormalizerToLinearEquiv`: the same action, as a homomorphism to the group of
+  linear automorphisms of `𝔞`.
 * `Subgroup.orthogonalWeylRepresentation`: the induced faithful action of `N_K(𝔞) / M` on `𝔞`.
 
 ## Main results
 
 * `Subgroup.mem_orthogonalCentralizer`, `Subgroup.mem_orthogonalNormalizer`: membership in terms of
   commuting matrices and of `k * H * kᵀ ∈ 𝔞`.
+* `Subgroup.orthogonalCentralizer_smul`, `Subgroup.orthogonalNormalizer_smul`: conjugation by an
+  orthogonal `k` normalizing `G` carries `Z_K(s)` to `Z_K(k * s * k⁻¹)` and `N_K(𝔞)` to
+  `N_K(k * 𝔞 * k⁻¹)`.
 * `Subgroup.smul_eq_of_mem_orthogonalNormalizer`: an element of `N_K(𝔞)` carries `𝔞` onto itself.
+* `Subgroup.inv_mul_mul_mem_of_mem_orthogonalNormalizer`: `k⁻¹ * H * k ∈ 𝔞` for `k ∈ N_K(𝔞)` and
+  `H ∈ 𝔞`.
 * `Subgroup.orthogonalCentralizer_le_orthogonalNormalizer`: `M ≤ N_K(𝔞)`.
-* `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`.
+* `Subgroup.orthogonalNormalizer_eq_inf_conjStabilizer`,
+  `Subgroup.orthogonalNormalizer_le_inf_conjStabilizer`: `N_K(𝔞)` is the orthogonal part of the
+  conjugation stabilizer `G ⊓ 𝔞.conjStabilizer` of `𝔞` in `G`.
+* `Subgroup.orthogonalNormalizerToLinearEquiv_apply_eq_self_iff`: an element of `N_K(𝔞)` fixes
+  `H ∈ 𝔞` if and only if it commutes with `H`.
+* `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`;
+  `Subgroup.ker_orthogonalNormalizerToLinearEquiv` is the same for the homomorphism to the linear
+  automorphisms.
+* `Subgroup.semiconjBy_orthogonalNormalizerToLinearEquiv`: `k ∈ N_K(𝔞)` acts on `𝔞` by conjugation.
 * `Subgroup.orthogonalWeylRepresentation_injective`: `N_K(𝔞) / M` acts faithfully on `𝔞`.
 * `Subgroup.isClosed_orthogonalCentralizer`, `Subgroup.isClosed_orthogonalNormalizer`,
   `Subgroup.isCompact_orthogonalCentralizer`, `Subgroup.isCompact_orthogonalNormalizer`:
@@ -133,6 +151,13 @@ theorem smul_eq_of_mem_orthogonalNormalizer (hk : k ∈ G.orthogonalNormalizer �
     ConjAct.toConjAct k • 𝔞 = 𝔞 :=
   MulAction.mem_stabilizer_iff.1 (mem_comap.1 (mem_inf.1 hk).2)
 
+/-- An element `k` of `N_K(𝔞)` also satisfies `k⁻¹ * H * k ∈ 𝔞` for every `H ∈ 𝔞`. -/
+theorem inv_mul_mul_mem_of_mem_orthogonalNormalizer (hk : k ∈ G.orthogonalNormalizer 𝔞)
+    {H : Matrix m m ℝ} (hH : H ∈ 𝔞) : ((k⁻¹ : GL m ℝ) : Matrix m m ℝ) * H * k ∈ 𝔞 := by
+  have h := Submodule.smul_mem_pointwise_smul H (ConjAct.toConjAct k⁻¹) 𝔞 hH
+  rw [smul_eq_of_mem_orthogonalNormalizer (inv_mem hk)] at h
+  simpa [ConjAct.units_smul_def] using h
+
 /-- `M = Z_K(s)` lies in the orthogonal part `K = G ⊓ unitarySubgroup (GL m ℝ)` of `G`. -/
 theorem orthogonalCentralizer_le (G : Subgroup (GL m ℝ)) (s : Set (Matrix m m ℝ)) :
     G.orthogonalCentralizer s ≤ G ⊓ unitarySubgroup (GL m ℝ) :=
@@ -142,6 +167,20 @@ theorem orthogonalCentralizer_le (G : Subgroup (GL m ℝ)) (s : Set (Matrix m m 
 theorem orthogonalNormalizer_le (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
     G.orthogonalNormalizer 𝔞 ≤ G ⊓ unitarySubgroup (GL m ℝ) :=
   inf_le_left
+
+/-- `N_K(𝔞)` is the orthogonal part of the conjugation stabilizer `G ⊓ 𝔞.conjStabilizer` of `𝔞`
+in `G`. -/
+theorem orthogonalNormalizer_eq_inf_conjStabilizer (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    G.orthogonalNormalizer 𝔞 = G ⊓ unitarySubgroup (GL m ℝ) ⊓ 𝔞.conjStabilizer := by
+  rw [Submodule.conjStabilizer_eq_comap]
+  rfl
+
+/-- `N_K(𝔞)` lies in the conjugation stabilizer `G ⊓ 𝔞.conjStabilizer` of `𝔞` in `G`. -/
+theorem orthogonalNormalizer_le_inf_conjStabilizer (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    G.orthogonalNormalizer 𝔞 ≤ G ⊓ 𝔞.conjStabilizer :=
+  (orthogonalNormalizer_eq_inf_conjStabilizer G 𝔞).trans_le (inf_le_inf_right _ inf_le_left)
 
 /-- `M = Z_K(𝔞)` lies in `N_K(𝔞)`. -/
 theorem orthogonalCentralizer_le_orthogonalNormalizer (G : Subgroup (GL m ℝ))
@@ -157,6 +196,35 @@ theorem orthogonalCentralizer_singleton_zero (G : Subgroup (GL m ℝ)) :
     G.orthogonalCentralizer {0} = G ⊓ unitarySubgroup (GL m ℝ) := by
   ext k
   simp [mem_orthogonalCentralizer]
+
+/-- **Transport of `M = Z_K(s)`**: for an orthogonal `k` in the normalizer of `G`, the group
+`Z_K(k * s * k⁻¹)` is the conjugate of `Z_K(s)` by `k`. -/
+theorem orthogonalCentralizer_smul (hk : k ∈ normalizer (G : Set (GL m ℝ)))
+    (hu : k ∈ unitarySubgroup (GL m ℝ)) :
+    G.orthogonalCentralizer (ConjAct.toConjAct k • s) =
+      ConjAct.toConjAct k • G.orthogonalCentralizer s := by
+  ext g
+  rw [mem_conjAct_smul_iff, mem_orthogonalCentralizer, mem_orthogonalCentralizer,
+    ← mem_normalizer_iff''.1 hk, mul_mem_cancel_right hu, mul_mem_cancel_left (inv_mem hu)]
+  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
+  rw [← Set.image_smul, Set.forall_mem_image]
+  refine forall₂_congr fun H _ ↦ ?_
+  have h : (g : Matrix m m ℝ) =
+      ConjAct.toConjAct k • ((k⁻¹ * g * k : GL m ℝ) : Matrix m m ℝ) := by
+    simp [ConjAct.units_smul_def, mul_assoc]
+  rw [h, TauCeti.commute_smul_smul_iff]
+
+/-- **Transport of `N_K(𝔞)`**: for an orthogonal `k` in the normalizer of `G`, the group
+`N_K(k * 𝔞 * k⁻¹)` is the conjugate of `N_K(𝔞)` by `k`. -/
+theorem orthogonalNormalizer_smul (hk : k ∈ normalizer (G : Set (GL m ℝ)))
+    (hu : k ∈ unitarySubgroup (GL m ℝ)) :
+    G.orthogonalNormalizer (ConjAct.toConjAct k • 𝔞) =
+      ConjAct.toConjAct k • G.orthogonalNormalizer 𝔞 := by
+  ext g
+  simp only [mem_conjAct_smul_iff, orthogonalNormalizer, mem_inf, mem_comap,
+    MulEquiv.coe_toMonoidHom, MulAction.mem_stabilizer_iff, ← mem_normalizer_iff''.1 hk,
+    mul_mem_cancel_right hu, mul_mem_cancel_left (inv_mem hu), map_mul, map_inv, mul_smul,
+    inv_smul_eq_iff]
 
 /-- For `𝔞 = 0`, `N_K(𝔞)` is the whole orthogonal part `K` of `G`. -/
 @[simp]
@@ -189,6 +257,14 @@ theorem coe_orthogonalNormalizerRepresentation_apply (k : G.orthogonalNormalizer
     (mem_orthogonalNormalizer.1 k.property).2.1]
   simp [orthogonalNormalizerRepresentation, Subrepresentation.toRepresentation]
 
+/-- The action of `k ∈ N_K(𝔞)` on `𝔞` is the conjugation action of `GL m ℝ` on matrices. -/
+theorem coe_orthogonalNormalizerRepresentation_eq_smul (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
+    (G.orthogonalNormalizerRepresentation 𝔞 k H : Matrix m m ℝ) =
+      ConjAct.toConjAct (k : GL m ℝ) • (H : Matrix m m ℝ) := by
+  rw [coe_orthogonalNormalizerRepresentation_apply,
+    TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup
+      (mem_orthogonalNormalizer.1 k.property).2.1]
+
 /-- The kernel of the action of `N_K(𝔞)` on `𝔞` is `M = Z_K(𝔞)`. -/
 theorem ker_orthogonalNormalizerRepresentation (G : Subgroup (GL m ℝ))
     (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
@@ -206,6 +282,54 @@ theorem ker_orthogonalNormalizerRepresentation (G : Subgroup (GL m ℝ))
     exact (TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hu H).2
       (h H H.property)
 
+variable (G 𝔞) in
+/-- The action `H ↦ k * H * kᵀ` of `N_K(𝔞)` on `𝔞`, as a homomorphism to the group of linear
+automorphisms of `𝔞`. As a representation it is `Subgroup.orthogonalNormalizerRepresentation`. -/
+def orthogonalNormalizerToLinearEquiv : G.orthogonalNormalizer 𝔞 →* 𝔞 ≃ₗ[ℝ] 𝔞 :=
+  (LinearMap.GeneralLinearGroup.generalLinearEquiv ℝ 𝔞).toMonoidHom.comp
+    (G.orthogonalNormalizerRepresentation 𝔞).asGroupHom
+
+@[simp]
+theorem coe_orthogonalNormalizerToLinearEquiv (k : G.orthogonalNormalizer 𝔞) :
+    (G.orthogonalNormalizerToLinearEquiv 𝔞 k : 𝔞 →ₗ[ℝ] 𝔞) =
+      G.orthogonalNormalizerRepresentation 𝔞 k := by
+  simp [orthogonalNormalizerToLinearEquiv, Representation.asGroupHom_apply]
+
+@[simp]
+theorem orthogonalNormalizerToLinearEquiv_apply (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
+    G.orthogonalNormalizerToLinearEquiv 𝔞 k H = G.orthogonalNormalizerRepresentation 𝔞 k H :=
+  LinearMap.congr_fun (coe_orthogonalNormalizerToLinearEquiv k) H
+
+/-- The action of `k ∈ N_K(𝔞)` on `𝔞` is conjugation by `k`, stated without an inverse or a
+transpose: `k * H = H' * k` for the image `H'` of `H`. -/
+theorem semiconjBy_orthogonalNormalizerToLinearEquiv (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
+    SemiconjBy ((k : GL m ℝ) : Matrix m m ℝ) H (G.orthogonalNormalizerToLinearEquiv 𝔞 k H) := by
+  rw [orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_apply,
+    ← TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup
+      (mem_orthogonalNormalizer.1 k.property).2.1]
+  exact Units.mk_semiconjBy _ _
+
+/-- An element `k` of `N_K(𝔞)` fixes `H ∈ 𝔞` if and only if it commutes with `H`. -/
+theorem orthogonalNormalizerToLinearEquiv_apply_eq_self_iff {k : G.orthogonalNormalizer 𝔞} {H : 𝔞} :
+    G.orthogonalNormalizerToLinearEquiv 𝔞 k H = H ↔ Commute ((k : GL m ℝ) : Matrix m m ℝ) H := by
+  rw [← TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup
+    (mem_orthogonalNormalizer.1 k.property).2.1, Subtype.ext_iff,
+    orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_apply]
+
+/-- The elements of `N_K(𝔞)` acting trivially on `𝔞` are those of `M = Z_K(𝔞)`. -/
+theorem ker_orthogonalNormalizerToLinearEquiv (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) : (G.orthogonalNormalizerToLinearEquiv 𝔞).ker =
+      (G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞) := by
+  rw [← ker_orthogonalNormalizerRepresentation]
+  ext k
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← coe_orthogonalNormalizerToLinearEquiv,
+    ← LinearEquiv.toLinearMap_inj, LinearEquiv.coe_toLinearMap_one, Module.End.one_eq_id]
+
+/-- An element of `N_K(𝔞)` acts trivially on `𝔞` if and only if it lies in `M = Z_K(𝔞)`. -/
+theorem orthogonalNormalizerToLinearEquiv_eq_one_iff {k : G.orthogonalNormalizer 𝔞} :
+    G.orthogonalNormalizerToLinearEquiv 𝔞 k = 1 ↔ (k : GL m ℝ) ∈ G.orthogonalCentralizer 𝔞 := by
+  rw [← MonoidHom.mem_ker, ker_orthogonalNormalizerToLinearEquiv, mem_subgroupOf]
+
 /-- `M = Z_K(𝔞)` is a normal subgroup of `N_K(𝔞)`. -/
 instance normal_orthogonalCentralizer_subgroupOf (G : Subgroup (GL m ℝ))
     (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
@@ -213,11 +337,17 @@ instance normal_orthogonalCentralizer_subgroupOf (G : Subgroup (GL m ℝ))
   ker_orthogonalNormalizerRepresentation G 𝔞 ▸ MonoidHom.normal_ker _
 
 variable (G 𝔞) in
-/-- **The action of the quotient `N_K(𝔞) / M` on `𝔞`** (the restricted Weyl group when `G` is a
-closed self-adjoint linear group with finitely many components and `𝔞` is maximal abelian in the
-symmetric part of its Lie algebra), induced by
+/-- **The action of the quotient `N_K(𝔞) / M` on `𝔞`**, induced by
 `Subgroup.orthogonalNormalizerRepresentation`; it is faithful
-(`Subgroup.orthogonalWeylRepresentation_injective`). -/
+(`Subgroup.orthogonalWeylRepresentation_injective`).
+
+Let `G` be a closed self-adjoint linear group with finitely many components and `𝔞` maximal abelian
+in the symmetric part of its Lie algebra. Then the image of this action contains the Weyl group
+`W(Σ)` of the restricted roots (`Subgroup.restrictedWeylGroup`), and is equal to it if and only if
+`G` satisfies the component condition `Subgroup.LinearComponentCondition`
+(`Subgroup.IsMaximalAbelianSymmetric.linearComponentCondition_iff_range_eq`). The image of the
+elements of the identity component of `K` is always `W(Σ)`
+(`Subgroup.IsMaximalAbelianSymmetric.restrictedWeylGroupEquiv`). -/
 def orthogonalWeylRepresentation :
     Representation ℝ
       (G.orthogonalNormalizer 𝔞 ⧸ (G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞))

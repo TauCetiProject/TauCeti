@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Data.Nat.ModEq
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Duals and tensor products of the standard blocks
@@ -34,12 +35,16 @@ dualizing negates slopes and tensoring adds them.
 
 The summands `D(t, m)` need not have coprime parameters: if `s / r + s' / r'` has reduced
 denominator `h`, the Dieudonné–Manin classification over an algebraically closed residue field
-splits `D(t, m)` further into `m / h` copies of the simple block of that slope. Over `k((X))`,
-with `k` algebraically closed and `σ` raising each coefficient to the power `p ^ f` for some
-`f > 0` and fixing `π`, that splitting is `TauCeti.FiniteIsocrystal.standardBlockReducedPiIso`,
-and the resulting tensor product formula is
+splits `D(t, m)` further into `m / h` copies of the simple block of that slope. If `σ` fixes `π` and
+some element of `L` has minimal period `m` under `σ`, that splitting is
+`TauCeti.FiniteIsocrystal.standardBlockReducedPiIso`, and the resulting tensor product formula is
 `TauCeti.FiniteIsocrystal.standardBlockTensorReducedIso`, both in
-`TauCeti.Algebra.Category.FiniteIsocrystal.EqualCharacteristic`.
+`TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced`. Elements of every period
+`n ≠ 0` exist over the completed maximal unramified extension `Breve E` of a nonarchimedean local
+field with its Frobenius (`TauCeti.MaxUnramifiedCompletion.exists_minimalPeriod_frobenius_eq`), and
+over `k((X))` with `k` algebraically closed of characteristic `p` and `σ` raising each coefficient
+to the power `p ^ f` for some `f > 0`
+(`TauCeti.LaurentSeries.exists_minimalPeriod_coefficientFrobenius_eq`).
 
 ## Main definitions
 
@@ -53,6 +58,8 @@ and the resulting tensor product formula is
 
 * `TauCeti.FiniteIsocrystal.standardBlockNegIsoDual_hom_hom_apply`: the isomorphism
   `D(-s, r) ≅ D(s, r)^∨` sends `x` to the linear form `y ↦ x ⬝ᵥ y`.
+* `TauCeti.FiniteIsocrystal.dualFrobenius_standardBlock_dualBasis`: the Frobenius of the dual of
+  `D(s, r)` on the coordinate functions.
 * `TauCeti.FiniteIsocrystal.standardBlockTensorIso_hom_hom_single`: the `k`-th basis vector of
   the `j`-th summand goes to
   `π ^ (s * (k / r)) e_(k mod r) ⊗ π ^ (s' * ((k + j) / r')) e_((k + j) mod r')`.
@@ -61,7 +68,7 @@ and the resulting tensor product formula is
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, Proposition 8.2.6.
-* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), Lemma 4.1.2.
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), Lemma 4.1.2.
 -/
 
 public section
@@ -99,6 +106,20 @@ theorem standardBlockNegIsoDual_hom_hom_apply (x y : Fin r → L) :
   rw [standardBlockNegIsoDual, isoMk_hom_hom, LinearEquiv.coe_toLinearMap,
     dotProductEquiv_apply_apply]
 
+/-- The Frobenius of the dual of `D(s, r)` moves the `i`-th coordinate function to its cyclic
+successor, times `π ^ (-s)` at the wraparound `i = r - 1`. -/
+theorem dualFrobenius_standardBlock_dualBasis (i : Fin r) :
+    (standardBlock σ hπ s r).dualFrobenius ((Pi.basisFun L (Fin r)).dualBasis i) =
+      (if (i : ℕ) + 1 = r then π ^ (-s) else 1) •
+        (Pi.basisFun L (Fin r)).dualBasis (finRotate r i) := by
+  refine (((standardBlock σ hπ s r).eq_dualFrobenius_iff _ _).mpr fun x ↦ ?_).symm
+  have hcoord (j : Fin r) (y : Fin r → L) : (Pi.basisFun L (Fin r)).dualBasis j y = y j := by simp
+  rw [LinearMap.smul_apply, smul_eq_mul, hcoord, hcoord, standardBlock_frobenius,
+    standardBlockFrobenius_apply_finRotate, ← mul_assoc, AlgEquiv.coe_toRingEquiv]
+  split_ifs
+  · rw [zpow_neg, inv_mul_cancel₀ (zpow_ne_zero s hπ), one_mul]
+  · rw [one_mul, one_mul]
+
 end Dual
 
 /-! ### Tensor products of standard blocks -/
@@ -120,8 +141,8 @@ private theorem frobenius_iterate_lcm_tmul (j : ℕ) :
         (Pi.single 0 1 ⊗ₜ[L] (standardBlock σ hπ s' r').frobenius^[j] (Pi.single 0 1)) := by
   have hfix : σ (π ^ (s' * (r.lcm r' / r' : ℕ))) = π ^ (s' * (r.lcm r' / r' : ℕ)) := by
     rw [map_zpow₀, hσπ]
-  rw [tensorObj_frobenius_iterate_tmul, ← iterate_add_apply, add_comm, iterate_add_apply,
-    standardBlock_frobenius, standardBlock_frobenius,
+  rw [tensorObj_frobenius, TensorProduct.iterate_map_tmul, ← iterate_add_apply, add_comm,
+    iterate_add_apply, standardBlock_frobenius, standardBlock_frobenius,
     standardBlockFrobenius_iterate_single_of_dvd (σ := σ.toRingEquiv) hσπ
       (Nat.dvd_lcm_left r r'),
     standardBlockFrobenius_iterate_single_of_dvd (σ := σ.toRingEquiv) hσπ
@@ -146,7 +167,8 @@ private theorem tensorHom_hom_single (j : Fin (r.gcd r')) (k : Fin (r.lcm r')) :
   simp only [tensorHom, hom_sum, hom_comp, LinearMap.sum_apply, LinearMap.comp_apply, piπ_hom,
     LinearMap.proj_apply]
   rw [Finset.sum_eq_single j (fun i _ hi => by simp [hi]) (by simp),
-    Pi.single_eq_same, standardBlockLift_hom_single, tensorObj_frobenius_iterate_tmul,
+    Pi.single_eq_same, standardBlockLift_hom_single, tensorObj_frobenius,
+    TensorProduct.iterate_map_tmul,
     ← iterate_add_apply, standardBlock_frobenius, standardBlock_frobenius,
     standardBlockFrobenius_iterate_single_zero_eq_single_natCast (σ := σ.toRingEquiv) hσπ,
     standardBlockFrobenius_iterate_single_zero_eq_single_natCast (σ := σ.toRingEquiv) hσπ]

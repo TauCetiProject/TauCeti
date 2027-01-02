@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Algebra.Module.Submodule.EqLocus
 import Mathlib.RingTheory.Noetherian.Basic
@@ -53,6 +54,8 @@ provided each element of its image lifts through `red`. The resulting representa
   (`Representation.weightSpace_comp_subtype_eq_weightSpace_comp_subgroupComap`).
 * `Representation.quotientToKerInvariants`: the quotient representation on kernel invariants induced
   by a surjective homomorphism from a subgroup.
+* `Representation.kerInvariantsInf`: the kernel invariants in a subrepresentation, as a
+  subrepresentation of `Representation.quotientToKerInvariants`.
 
 ## Main results
 
@@ -63,10 +66,17 @@ provided each element of its image lifts through `red`. The resulting representa
 * `Representation.weightSpace_le_comap`: `ρ.weightSpace c` is `G`-stable.
 * `Representation.weightSpace_prod`, `Representation.mem_weightSpace_directSum`: the weight space
   of a product or a direct sum is computed componentwise.
+* `Representation.IntertwiningMap.apply_mem_weightSpace_iff`,
+  `Representation.IntertwiningMap.map_weightSpace`: an injective intertwining map preserves and
+  reflects weight vectors, so the image of a weight space consists of the weight vectors in the
+  range.
 * `Representation.Equiv.apply_mem_weightSpace_iff`: an equivalence of representations preserves
-  and reflects weight vectors.
+  and reflects weight vectors; `Representation.weightSpace_eq_bot_iff_of_equiv`: equivalent
+  representations have nonzero weight vectors of the same weights.
 * `Representation.map_mem_weightSpace_of_commute`: a linear map commuting with every `ρ g`
   preserves `ρ.weightSpace c`.
+* `Representation.linearCharacter_eq_one_of_apply_eq_self`: an element fixing a nonzero vector on
+  which it acts through a linear character lies in the kernel of that character.
 * `Representation.weightSpace_comp_map_subtype`: the weight space of `ρ` restricted to `K.map f`
   equals the weight space of `ρ.comp f` restricted to `K`.
 * `Representation.mem_weightSpace_comp_subtype_one_iff`: a vector is fixed by a submonoid `K`
@@ -173,22 +183,54 @@ theorem mem_weightSpace_directSum {ι : Type*} {W : ι → Type*} [∀ i, AddCom
     DirectSum.smul_apply]
   exact forall_comm
 
+/-- An injective intertwining map carries a vector on which `G` acts through `c` to a vector on
+which `G` acts through `c`, and only such vectors. -/
+theorem IntertwiningMap.apply_mem_weightSpace_iff {W : Type*} [AddCommMonoid W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (f : IntertwiningMap ρ σ)
+    (hf : Function.Injective f) {c : G →* k} {v : V} :
+    f v ∈ σ.weightSpace c ↔ v ∈ ρ.weightSpace c := by
+  simp only [mem_weightSpace]
+  exact forall_congr' fun g ↦ by rw [← f.isIntertwining, ← map_smul, hf.eq_iff]
+
+/-- The image under an injective intertwining map of the subspace on which `G` acts through `c`
+consists of the vectors in the range on which `G` acts through `c`. -/
+theorem IntertwiningMap.map_weightSpace {W : Type*} [AddCommMonoid W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (f : IntertwiningMap ρ σ)
+    (hf : Function.Injective f) (c : G →* k) :
+    (ρ.weightSpace c).map f.toLinearMap = LinearMap.range f.toLinearMap ⊓ σ.weightSpace c := by
+  rw [← Submodule.map_comap_eq]
+  exact congrArg _ (Submodule.ext fun _ ↦ (f.apply_mem_weightSpace_iff hf).symm)
+
 /-- An equivalence of representations carries a vector on which `G` acts through `c` to a vector
 on which `G` acts through `c`, and only such vectors. -/
 theorem Equiv.apply_mem_weightSpace_iff {W : Type*} [AddCommMonoid W] [Module k W]
     {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ) {c : G →* k} {v : V} :
-    e v ∈ σ.weightSpace c ↔ v ∈ ρ.weightSpace c := by
-  simp only [mem_weightSpace]
-  refine forall_congr' fun g ↦ ?_
-  have h : σ g (e v) = e (ρ g v) :=
-    (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap g v).symm
-  rw [h, ← map_smul, (EquivLike.injective e).eq_iff]
+    e v ∈ σ.weightSpace c ↔ v ∈ ρ.weightSpace c :=
+  e.toIntertwiningMap.apply_mem_weightSpace_iff (EquivLike.injective e)
+
+/-- Equivalent representations have a nonzero vector on which `G` acts through `c` together. -/
+theorem weightSpace_eq_bot_iff_of_equiv {W : Type*} [AddCommMonoid W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ) {c : G →* k} :
+    ρ.weightSpace c = ⊥ ↔ σ.weightSpace c = ⊥ := by
+  simp only [Submodule.eq_bot_iff]
+  refine ⟨fun h w hw ↦ ?_, fun h v hv ↦ ?_⟩
+  · rw [← e.apply_symm_apply w] at hw ⊢
+    rw [h _ (e.apply_mem_weightSpace_iff.mp hw), map_zero]
+  · exact (map_eq_zero_iff e (EquivLike.injective e)).mp (h _ (e.apply_mem_weightSpace_iff.mpr hv))
 
 /-- A linear map commuting with every `ρ g` preserves the subspace on which `ρ` acts through `c`. -/
 theorem map_mem_weightSpace_of_commute {ρ : Representation k G V} {c : G →* k} {v : V}
     {a : Module.End k V} (hv : v ∈ ρ.weightSpace c) (h_comm : ∀ g, Commute (ρ g) a) :
     a v ∈ ρ.weightSpace c := mem_weightSpace.mpr fun g ↦ by
   rw [(h_comm g).apply_apply, mem_weightSpace.mp hv g, map_smul]
+
+/-- An element fixing a nonzero vector on which it acts by the value of a character lies in the
+kernel of the character. -/
+theorem linearCharacter_eq_one_of_apply_eq_self {B M : Type*} [CommRing B] [IsDomain B]
+    [AddCommGroup M] [Module B M] [Module.IsTorsionFree B M] {τ : Representation B G M}
+    {χ : G →* Bˣ} {m : M} (hm : m ≠ 0) {g : G} (hχ : τ g m = (χ g : B) • m) (hg : τ g m = m) :
+    χ g = 1 :=
+  Units.ext (smul_left_injective B hm ((hχ.symm.trans hg).trans (one_smul B m).symm))
 
 /-- The trace of `ρ g` splits along the vectors on which `G` acts through `c`. -/
 theorem trace_eq_finrank_weightSpace_mul_add {F V : Type*} [Field F] [AddCommGroup V]
@@ -571,6 +613,34 @@ theorem quotientToKerInvariants_apply_red (ρ : Representation k G V) {H : Subgr
     (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :
     (ρ.quotientToKerInvariants red hred (red h) v : V) = ρ h v :=
   ρ.quotientToKerInvariants_apply red hred (red h) v rfl
+
+/-- The fixed vectors of the kernel of `red : H →* Q` that lie in a subrepresentation `W` of `ρ`,
+as a subrepresentation of `ρ.quotientToKerInvariants red hred`. -/
+noncomputable def kerInvariantsInf (ρ : Representation k G V) {H : Subgroup G} (red : H →* Q)
+    (hred : Function.Surjective red) (W : Subrepresentation ρ) :
+    Subrepresentation (ρ.quotientToKerInvariants red hred) where
+  toSubmodule := W.toSubmodule.submoduleOf (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1)
+  apply_mem_toSubmodule q x hx := by
+    obtain ⟨h, rfl⟩ := hred q
+    rw [Submodule.mem_submoduleOf, quotientToKerInvariants_apply_red]
+    exact W.apply_mem_toSubmodule _ (Submodule.mem_submoduleOf.1 hx)
+
+/-- The underlying submodule of `ρ.kerInvariantsInf red hred W`: the kernel-fixed vectors in `W`,
+inside all kernel-fixed vectors. -/
+@[simp]
+theorem kerInvariantsInf_toSubmodule (ρ : Representation k G V) {H : Subgroup G} (red : H →* Q)
+    (hred : Function.Surjective red) (W : Subrepresentation ρ) :
+    (ρ.kerInvariantsInf red hred W).toSubmodule =
+      W.toSubmodule.submoduleOf (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :=
+  (rfl)
+
+/-- A kernel-fixed vector lies in `ρ.kerInvariantsInf red hred W` exactly when it lies in `W`. -/
+@[simp]
+theorem mem_kerInvariantsInf_iff {ρ : Representation k G V} {H : Subgroup G} {red : H →* Q}
+    {hred : Function.Surjective red} {W : Subrepresentation ρ}
+    {x : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1} :
+    x ∈ ρ.kerInvariantsInf red hred W ↔ (x : V) ∈ W :=
+  Submodule.mem_submoduleOf
 
 end Quotient
 

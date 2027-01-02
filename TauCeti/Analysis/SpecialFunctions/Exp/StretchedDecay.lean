@@ -17,7 +17,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 # Stretched exponential decay implies rapid power decay
 
 For positive `c` and `α`, the stretched exponential `exp (-c * t ^ α)` decays faster
-than every real power of `t` at infinity. Consequently an error bounded by this
+than every real power of `t` at infinity; for instance `exp (-(a √t)) ≤ 1 / t` eventually when
+`a > 0` (`TauCeti.eventually_exp_neg_mul_sqrt_le`). Consequently an error bounded by this
 exponential satisfies the power-decay hypotheses in `WeakFEPair` and hence in the
 Mellin-transform construction of completed zeta and L-functions.
 
@@ -37,8 +38,10 @@ On the complex side, for `c ≥ 0` and `|α| ≤ 1` the principal power satisfie
 `c cos (α π) ‖z‖ ^ α ≤ Re (c z ^ α)` on the whole plane, which gives the pointwise bound
 `TauCeti.norm_cexp_neg_mul_cpow_le`. In any closed sector `|α * arg z| ≤ θ` with `θ < π / 2`,
 `exp (-c z ^ α)` is little-o of every real power of `‖z‖` for any `α > 0`:
-`TauCeti.isLittleO_cexp_neg_mul_cpow_sector`. Specializing to `θ = α π` for `0 < α < 1/2`
-yields decay along `cobounded ℂ`: `TauCeti.isLittleO_cexp_neg_mul_cpow_cobounded`. At `α = 1/2`
+`TauCeti.isLittleO_cexp_neg_mul_cpow_sector`. The same holds after multiplication by a complex
+power of `z`: `TauCeti.isLittleO_cpow_mul_cexp_neg_mul_cpow_sector`. Specializing to `θ = α π` for
+`0 < α < 1/2` yields decay along `cobounded ℂ`:
+`TauCeti.isLittleO_cexp_neg_mul_cpow_cobounded`. At `α = 1/2`
 this whole-plane decay fails along `cobounded ℂ`, because `exp (-c z ^ (1/2))` has norm one on the
 negative real axis. The function `exp (-c z ^ α)` is holomorphic on the slit plane:
 `TauCeti.differentiableAt_cexp_neg_mul_cpow`. These estimates generalize the
@@ -61,6 +64,15 @@ theorem isLittleO_exp_neg_mul_rpow_rpow_atTop {c α : ℝ} (hc : 0 < c) (hα : 0
   refine h.congr' .rfl ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   simp only [Function.comp_apply, ← Real.rpow_mul ht, mul_div_cancel₀ r hα.ne']
+
+/-- The stretched exponential `exp (-(a √r))` with `a > 0` is eventually at most `1 / r`. -/
+theorem eventually_exp_neg_mul_sqrt_le {a : ℝ} (ha : 0 < a) :
+    ∀ᶠ r in atTop, exp (-(a * √r)) ≤ 1 / r := by
+  filter_upwards [(isLittleO_exp_neg_mul_rpow_rpow_atTop ha one_half_pos (-1)).bound one_pos,
+    eventually_gt_atTop 0] with r h hr
+  rw [Real.rpow_neg_one, one_mul, Real.norm_of_nonneg (exp_pos _).le,
+    Real.norm_of_nonneg (inv_pos.2 hr).le, ← Real.sqrt_eq_rpow, neg_mul] at h
+  rwa [one_div]
 
 /-- Exponential decay supplies the rapid power bounds required by the Mellin principle:
 `f = O(exp (-c t^α))` implies `f = O(t^r)` for every real `r`, when `c, α > 0`. -/
@@ -167,6 +179,21 @@ theorem isLittleO_cexp_neg_mul_cpow_sector {c α θ : ℝ} (hc : 0 < c) (hα : 0
       exact lt_of_lt_of_le (not_le.mp hθ0) (abs_nonneg _)
     rw [hemp, principal_empty, inf_bot_eq]
     exact isLittleO_bot _ _
+
+/-- For `c > 0`, `α > 0`, `θ < π / 2` and any complex `b`, the function `z ^ b * exp (-c z ^ α)` is
+little-o of every real power of `‖z‖` along `cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}`. -/
+theorem isLittleO_cpow_mul_cexp_neg_mul_cpow_sector {c α θ : ℝ} (hc : 0 < c) (hα : 0 < α)
+    (hθ : θ < π / 2) (b : ℂ) (r : ℝ) :
+    (fun z : ℂ => z ^ b * cexp (-(c * z ^ (α : ℂ)))) =o[
+      cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}] fun z => ‖z‖ ^ r := by
+  have h0 : ∀ᶠ z in cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}, z ≠ 0 :=
+    mem_inf_of_left (eventually_ne_cobounded 0)
+  have hpow : (fun z : ℂ => z ^ b) =O[cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}]
+      fun z => ‖z‖ ^ b.re := (isTheta_cpow_const_rpow fun _ _ => h0).isBigO
+  refine (hpow.mul_isLittleO (isLittleO_cexp_neg_mul_cpow_sector hc hα hθ (r - b.re))).congr' .rfl
+    (h0.mono fun z hz => ?_)
+  dsimp only
+  rw [← Real.rpow_add (norm_pos_iff.2 hz), add_sub_cancel]
 
 /-- For `c > 0` and `0 < α < 1/2`, the function `exp (-c z ^ α)` is little-o of every real power
 of `‖z‖` along `cobounded ℂ`. -/

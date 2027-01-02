@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Sheaf.Smooth.GroupCocycle
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.Exponential
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.SingularCohomology
 public import TauCeti.Topology.Sheaves.Cech.Pullback
+import TauCeti.Geometry.Manifold.SmoothGoodCover.Trivialization
 import TauCeti.Topology.FiberBundle.Countable
 import TauCeti.Topology.FiberBundle.Pullback.Atlas
 
@@ -159,8 +160,10 @@ the associated line, defined as the Euler class of its underlying oriented plane
 (`TauCeti.lineFirstChernClass`), in
 `TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.FirstChernClass`: over a compact manifold
 the transition class vanishes exactly when that first Chern class does
-(`TauCeti.circleBundleTransitionClass_eq_zero_iff_lineFirstChernClass_eq_zero`), again without
-fixing a sign relating the two classes.
+(`TauCeti.circleBundleTransitionClass_eq_zero_iff_lineFirstChernClass_eq_zero`). In
+`TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.TransitionSign` the two classes are shown to
+agree, over compact manifolds, up to one universal sign
+(`TauCeti.uliftIntCohomologyIso_inv_circleBundleTransitionClass`).
 
 ## Main definitions
 
@@ -491,18 +494,7 @@ theorem exists_transitionClass_mk_coordChange_eq_iff_exists_equivariant :
             (fiberwiseMap (F := Circle) (F' := Circle) fun x ↦ φ x) := by
   have : LocallyCompactSpace HM := IM.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace HM M
-  -- A good cover refining the cover by the intersections of the base sets at each point.
-  obtain ⟨C, hC⟩ := exists_smoothGoodCover_refining (I := IM)
-    (fun x : M ↦ (⟨(trivializationAt Circle P x).baseSet ∩ (trivializationAt Circle Q x).baseSet,
-      (trivializationAt Circle P x).open_baseSet.inter
-        (trivializationAt Circle Q x).open_baseSet⟩ : Opens M))
-    fun x ↦ ⟨x, mem_baseSet_trivializationAt Circle P x,
-      mem_baseSet_trivializationAt Circle Q x⟩
-  choose u hu using hC
-  have hP (a : C.Index) : (C.openSet a : Set M) ⊆ (trivializationAt Circle P (u a)).baseSet :=
-    fun _ hx ↦ (hu a hx).1
-  have hQ (a : C.Index) : (C.openSet a : Set M) ⊆ (trivializationAt Circle Q (u a)).baseSet :=
-    fun _ hx ↦ (hu a hx).2
+  obtain ⟨C, u, hP, hQ⟩ := exists_smoothGoodCover_subset_baseSet IM Circle P Circle Q
   exact ⟨C, u, hP, hQ, C.transitionClass_mk_coordChange_eq_iff_exists_equivariant _ hP _ hQ⟩
 
 end Bundle
@@ -830,12 +822,8 @@ omit [∀ x, MulAction Circleᵐᵒᵖ (P x)] [PrincipalBundle Circle P]
 private theorem exists_smoothGoodCover_subset_baseSet_trivializationAt :
     ∃ (C : SmoothGoodCover IM (M := M)) (u : C.Index → M),
       ∀ a, (C.openSet a : Set M) ⊆ (trivializationAt Circle P (u a)).baseSet := by
-  obtain ⟨C, hC⟩ := exists_smoothGoodCover_refining (I := IM)
-    (fun x : M ↦ (⟨(trivializationAt Circle P x).baseSet,
-      (trivializationAt Circle P x).open_baseSet⟩ : Opens M))
-    fun x ↦ ⟨x, mem_baseSet_trivializationAt Circle P x⟩
-  choose u hu using hC
-  exact ⟨C, u, fun a ↦ hu a⟩
+  obtain ⟨C, u, hu, -⟩ := exists_smoothGoodCover_subset_baseSet IM Circle P Circle P
+  exact ⟨C, u, hu⟩
 
 /-- **The transition class of a principal circle bundle in `H²(M; ℤ)`.** For a smooth principal
 `Circle`-bundle `P` over a Hausdorff, second countable, finite-dimensional manifold without
@@ -1041,9 +1029,7 @@ theorem circleBundleTransitionClass_mem_range_iff_exists_equivariant_pullback
         𝟙 (TopCat.of N) := by
       ext y
       exact hfg y
-    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp,
-      ← TopCat.singularCohomologyMap_comp, h, TopCat.singularCohomologyMap_id,
-      CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+    exact TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id h c
   rw [← circleBundleTransitionClass_eq_iff_exists_equivariant,
     circleBundleTransitionClass_pullback f, circleBundleTransitionClass_pullback g]
   refine ⟨?_, fun h ↦ ⟨_, h.symm⟩⟩

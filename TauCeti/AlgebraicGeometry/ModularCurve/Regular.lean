@@ -32,7 +32,7 @@ choice of rigidifier. For the formulation adopted here this is a theorem: regula
 rigidifiers `δ₁`, `δ₂`, represented by `U₁` and `U₂`, the scheme `𝕄(𝒫, δ₁, δ₂)` maps to both
 `𝕄(𝒫, δ₁)` and `𝕄(𝒫, δ₂)` by base changes of the forgetful projections `𝕄(δ₁, δ₂) ⟶ 𝕄(δᵢ)`.
 These projections are étale and surjective, being base changes of the representing morphisms of
-`δ₂` and of `δ₁` (`ModuliProblem.RelRepData.mem_base_of_forget_snd`), and regularity of dimension
+`δ₂` and of `δ₁` (`ModuliProblem.exists_span_of_representableBy`), and regularity of dimension
 `d` is invariant under étale surjective morphisms
 (`AlgebraicGeometry.Scheme.Hom.isRegularOfDim_iff_of_etale_of_surjective`).
 
@@ -75,12 +75,11 @@ theorem isRegularOfDim_rep_iff_of_hom {U V : EllObj B} (a : V ⟶ U) [Etale a.ba
     [Surjective a.base] :
     IsRegularOfDim (D.rep V).left d ↔ IsRegularOfDim (D.rep U).left d := by
   have h := D.isPullback a
-  have : Etale ((D.repIsoPullback a).hom.left ≫ pullback.fst (D.rep U).hom a.base) :=
+  have : Etale (D.repBaseChange a) :=
     MorphismProperty.of_isPullback (P := @Etale) h.flip ‹_›
-  have : Surjective ((D.repIsoPullback a).hom.left ≫ pullback.fst (D.rep U).hom a.base) :=
+  have : Surjective (D.repBaseChange a) :=
     MorphismProperty.of_isPullback (P := @Surjective) h.flip ‹_›
-  exact Scheme.Hom.isRegularOfDim_iff_of_etale_of_surjective
-    ((D.repIsoPullback a).hom.left ≫ pullback.fst (D.rep U).hom a.base)
+  exact Scheme.Hom.isRegularOfDim_iff_of_etale_of_surjective (D.repBaseChange a)
 
 /-- **Independence of the rigidifier.** Let `δ₁` and `δ₂` be moduli problems which are
 represented by objects `U₁` and `U₂` of `Ell/B` and are relatively representable, étale and
@@ -91,23 +90,15 @@ theorem isRegularOfDim_rep_iff_of_representableBy {Q₁ Q₂ : ModuliProblem B} 
     (D₂ : Q₂.RelRepData) (he₁ : D₁.HasProperty @Etale) (hs₁ : D₁.HasProperty @Surjective)
     (he₂ : D₂.HasProperty @Etale) (hs₂ : D₂.HasProperty @Surjective) :
     IsRegularOfDim (D.rep U₁).left d ↔ IsRegularOfDim (D.rep U₂).left d := by
-  -- `V = U₁` base changed to `δ₂_{U₁}` represents `(δ₂, δ₁)`, and projects to `U₁` and to `U₂`
-  let S := D₂.tensorRepresentableBy R₁
-  let a₁ := U₁.baseChangeFunctorHom (D₂.rep U₁)
-  let a₂ := R₂.homEquiv.symm (S.homEquiv (𝟙 _)).1
-  have : Etale a₁.base := by
-    rw [EllObj.baseChangeFunctorHom_base]
-    exact D₂.hasProperty_iff.mp he₂ U₁
-  have : Surjective a₁.base := by
-    rw [EllObj.baseChangeFunctorHom_base]
-    exact D₂.hasProperty_iff.mp hs₂ U₁
-  have ha₂ : R₂.homEquiv a₂ = (S.homEquiv (𝟙 _)).1 := R₂.homEquiv.apply_symm_apply _
-  -- Fixing the universe lets instance search find isomorphism invariance.
+  -- the object representing `(δ₂, δ₁)` projects to `U₁` and to `U₂`
+  obtain ⟨V, a₁, a₂, h⟩ := exists_span_of_representableBy R₁ R₂ D₁ D₂
+  -- Instance search does not find isomorphism invariance of étale morphisms by itself.
   have : MorphismProperty.RespectsIso @Etale.{u} :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
-  have : Etale a₂.base := D₁.mem_base_of_forget_snd R₂ S a₂ ha₂ (D₁.hasProperty_iff.mp he₁ U₂)
-  have : Surjective a₂.base :=
-    D₁.mem_base_of_forget_snd R₂ S a₂ ha₂ (D₁.hasProperty_iff.mp hs₁ U₂)
+  have : Etale a₁.base := (h @Etale).1 he₂
+  have : Surjective a₁.base := (h @Surjective).1 hs₂
+  have : Etale a₂.base := (h @Etale).2 he₁
+  have : Surjective a₂.base := (h @Surjective).2 hs₁
   exact (D.isRegularOfDim_rep_iff_of_hom a₁).symm.trans (D.isRegularOfDim_rep_iff_of_hom a₂)
 
 /-- A relatively representable moduli problem `𝒫` over `Ell/B` is **regular of dimension `d`**

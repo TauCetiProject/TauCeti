@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import TauCeti.Geometry.Euclidean.Volume.Polar
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.Real.Sum.Squares
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -54,10 +55,10 @@ variables, which preserves the junk value `0` of a non-integrable Bochner integr
 ## Main statements
 
 * `TauCeti.abelTransform_neg`: `𝒜F(-s) = 𝒜F(s)`.
-* `TauCeti.abelTransform_zero`: on `ℍ¹`, `𝒜F(s) = F(|s|)`.
+* `TauCeti.abelTransform_zero`: on `ℍ¹`, `𝒜F(s) = F(|s|)` for complete `E`.
 * `TauCeti.abelTransform_const_smul`, `TauCeti.abelTransform_zero_fun`: `𝒜` is homogeneous.
-* `TauCeti.abelTransform_eq_integral_Ioi_cosh`: the closed form in `u = cosh t`.
-* `TauCeti.abelTransform_eq_integral_Ioi_abs`: the closed form in the radius `t`.
+* `TauCeti.abelTransform_eq_integral_Ioi_cosh`: for `m ≥ 1`, the closed form in `u = cosh t`.
+* `TauCeti.abelTransform_eq_integral_Ioi_abs`: for `m ≥ 1`, the closed form in the radius `t`.
 * `TauCeti.abelTransform_eq_zero_of_lt_abs`, `TauCeti.support_abelTransform_subset`: support.
 * `TauCeti.abelTransform_one`, `TauCeti.abelTransform_two`: the cases `ℍ²` and `ℍ³`.
 
@@ -90,7 +91,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The **Abel transform** of real hyperbolic space `ℍ^{m+1}`: the integral of the radial function
 `F` over the horocycle at height `s`, normalized by `e^{-ms/2}`,
-`𝒜F(s) = e^{-ms/2} ∫_{ℝ^m} F(arcosh(cosh s + |v|² e^{-s} / 2)) dv`. -/
+`𝒜F(s) = e^{-ms/2} ∫_{ℝ^m} F(arcosh(cosh s + |v|² e^{-s} / 2)) dv`. If `E` is not complete, the
+value is `0` by convention. -/
 def abelTransform (m : ℕ) (F : ℝ → E) (s : ℝ) : E :=
   exp (-(m * s / 2)) • ∫ v : Fin m → ℝ, F (arcosh (cosh s + (∑ i, v i ^ 2) * exp (-s) / 2))
 
@@ -99,7 +101,8 @@ theorem abelTransform_def (m : ℕ) (F : ℝ → E) (s : ℝ) :
       exp (-(m * s / 2)) • ∫ v : Fin m → ℝ, F (arcosh (cosh s + (∑ i, v i ^ 2) * exp (-s) / 2)) :=
   (rfl)
 
-/-- **The Abel transform of `ℍ¹`**: with no horocyclic variable, `𝒜F(s) = F(|s|)`. -/
+/-- **The Abel transform of `ℍ¹`**: with no horocyclic variable, `𝒜F(s) = F(|s|)`, for complete `E`.
+-/
 @[simp]
 theorem abelTransform_zero [CompleteSpace E] (F : ℝ → E) (s : ℝ) :
     abelTransform 0 F s = F |s| := by
@@ -130,15 +133,10 @@ theorem abelTransform_zero_fun (m : ℕ) : abelTransform m (0 : ℝ → E) = 0 :
 theorem abelTransform_neg (m : ℕ) (F : ℝ → E) (s : ℝ) :
     abelTransform m F (-s) = abelTransform m F s := by
   set g : (Fin m → ℝ) → E := fun v ↦ F (arcosh (cosh s + (∑ i, v i ^ 2) * exp s / 2))
-  have hsq : exp (-s) ^ 2 * exp s = exp (-s) := by
-    rw [sq, mul_assoc, ← exp_add]
-    simp
   have hscale : (∫ v : Fin m → ℝ, F (arcosh (cosh s + (∑ i, v i ^ 2) * exp (-s) / 2))) =
       ∫ v : Fin m → ℝ, g (exp (-s) • v) := by
     refine integral_congr_ae (Filter.Eventually.of_forall fun v ↦ ?_)
-    simp only [g, Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum]
-    rw [show (exp (-s) ^ 2 * ∑ i, v i ^ 2) * exp s = (∑ i, v i ^ 2) * exp (-s) by
-      linear_combination (∑ i, v i ^ 2) * hsq]
+    simp only [g, sum_exp_smul_sq_mul_exp]
   have hexp : |((exp (-s)) ^ m)⁻¹| = exp (m * s) := by
     rw [← exp_natCast_mul, ← exp_neg, abs_of_pos (exp_pos _)]
     ring_nf

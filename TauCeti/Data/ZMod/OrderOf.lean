@@ -61,6 +61,8 @@ decides which `q ^ k + 1` are divisible by `p`.
 * `ZMod.orderOf_natCast_two_pow_of_mod_four_eq_three`: for `q ≡ 3 mod 4` and `m ≥ 2`, the order
   of `q` modulo `2 ^ m` is `2 ^ max 1 (m - v₂(q + 1))`.
 * `ZMod.two_dvd_exponent_units`: for `n ≠ 1, 2`, `2` divides the exponent of `(ℤ/n)ˣ`.
+* `ZMod.exponent_units`: for a prime `p`, the exponent of `(ℤ/p)ˣ` is `p - 1`.
+* `ZMod.orderOf_unitOfCoprime_two_five`: the unit `2` has order `4` modulo `5`.
 * `ZMod.isUnit_of_orderOf_eq_totient`, `ZMod.zpowers_eq_top_of_orderOf_eq_totient`: a residue of
   order `φ(n)` is a unit, and generates `(ℤ/n)ˣ`.
 * `TauCeti.sum_eq_add_sum_units_pow_val`: a sum over `ZMod p` is the term at zero plus a sum
@@ -309,7 +311,16 @@ theorem two_dvd_exponent_units {n : ℕ} (h1 : n ≠ 1) (h2 : n ≠ 2) :
   have : Nontrivial (ZMod n) := nontrivial_iff.2 h1
   simpa [ringChar_zmod_n, h2] using Monoid.order_dvd_exponent (-1 : (ZMod n)ˣ)
 
+/-- For a prime `p`, the unit group `(ℤ/p)ˣ` is cyclic of order `p - 1`, so its exponent is
+`p - 1`. -/
+theorem exponent_units (p : ℕ) [Fact p.Prime] : Monoid.exponent (ZMod p)ˣ = p - 1 := by
+  rw [IsCyclic.exponent_eq_card, Nat.card_eq_fintype_card, card_units]
+
 /-! ### Primitive roots -/
+
+/-- The unit `2` has order `4` modulo `5`, so it is a primitive root modulo `5`. -/
+theorem orderOf_unitOfCoprime_two_five (h : Nat.Coprime 2 5) : orderOf (unitOfCoprime 2 h) = 4 :=
+  (orderOf_eq_iff (by norm_num)).mpr ⟨by decide +revert, by decide +revert⟩
 
 /-- A residue modulo `n` whose order is `φ(n)` is a unit. -/
 theorem isUnit_of_orderOf_eq_totient {n : ℕ} [NeZero n] {x : ZMod n}

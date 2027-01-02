@@ -15,8 +15,9 @@ public import Mathlib.Geometry.Manifold.Instances.Sphere
 
 Equip the actual quotient `(Spin(n) × U(1)) / {1, (-1, -1)}` with the smooth quotient charts.
 The diagonal kernel is discrete, so the quotient inherits the Lie-group structure and the
-quotient map is a local diffeomorphism. The central circle `z ↦ [1, z]`, the determinant character
-`[s,z] ↦ z²` and charge conjugation `[s, z] ↦ [s, z⁻¹]` are smooth.
+quotient map is a local diffeomorphism. The central circle `z ↦ [1, z]`, multiplication by it
+`(a, w) ↦ a [1, w]`, the determinant character `[s,z] ↦ z²`, its inverse and charge conjugation
+`[s, z] ↦ [s, z⁻¹]` are smooth.
 These are the native quotient group and topology, not a replacement matrix carrier.
 
 The line `ℂ` with `Spinᶜ(n)` acting smoothly through the determinant character is
@@ -70,12 +71,26 @@ theorem contMDiff_realDet :
   apply (contMDiff_iff_contMDiff_comp_mk n hQ _).mpr
   simpa only [Function.comp_def, det_mk] using contMDiff_snd.pow 2
 
+/-- The inverse determinant character `g ↦ (det g)⁻¹` is smooth on the actual Spinᶜ quotient. -/
+theorem contMDiff_realDet_inv :
+    ContMDiff (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) (𝓡 1) ∞
+      ⇑(det (realCliffordForm n 0) hQ)⁻¹ :=
+  (contMDiff_realDet n hQ).inv
+
 /-- The weight-one central circle `z ↦ [1, z]` is smooth into the actual Spinᶜ quotient. -/
 theorem contMDiff_realOfCircle :
     ContMDiff (𝓡 1) (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) ∞
       (ofCircle (realCliffordForm n 0) hQ) :=
   ((isLocalDiffeomorph_realMk n hQ).contMDiff.comp (contMDiff_const.prodMk contMDiff_id)).congr
     fun z ↦ ofCircle_apply _ hQ z
+
+/-- Multiplication by the central circle, `(a, w) ↦ a [1, w]`, is a smooth homomorphism
+`Spinᶜ(n) × U(1) → Spinᶜ(n)`. -/
+theorem contMDiff_realMulCircle :
+    ContMDiff ((𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)).prod (𝓡 1))
+      (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) ∞ (mulCircle (realCliffordForm n 0) hQ) :=
+  (contMDiff_fst.mul ((contMDiff_realOfCircle n hQ).comp contMDiff_snd)).congr
+    fun x ↦ mulCircle_apply _ hQ x.1 x.2
 
 /-- The determinant character, bundled as a continuous homomorphism, is smooth. -/
 theorem contMDiff_detContinuousMonoidHom :

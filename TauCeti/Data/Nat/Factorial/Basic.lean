@@ -18,12 +18,15 @@ import Mathlib.Tactic.Zify
 
 The factorial of a natural number is nonzero. Registering this fact as an instance
 also lets `NeZero.charZero` infer nonvanishing of factorials cast to characteristic-zero
-scalars, so constructions requiring an invertible factorial apply automatically there.
+scalars. In a division ring of characteristic zero these casts are therefore invertible. In a ring
+that is not a division ring they need not be: `2!` is not invertible in `ℤ`.
 
 The file also records `Nat.sq_eq_descFactorial_two_add`, the expansion `n ^ 2 = (n)₂ + n` of a
 square into falling factorials, which converts second factorial moments into second moments;
 `Nat.pow_succ_le_descFactorial_succ_add`, `n ^ (k + 1) ≤ (n)_{k + 1} + ((k + 1).choose 2) * n ^ k`,
-the pairwise-collision upper bound on `n ^ (k + 1) - (n)_{k + 1}`;
+the pairwise-collision upper bound on `n ^ (k + 1) - (n)_{k + 1}`, and its consequence
+`Nat.pow_div_choose_eq_factorial`, `r ^ n / r.choose n = n !` when
+`n.choose 2 * (n ! + 1) < r`, which recovers factorials from large binomial coefficients;
 `Nat.six_pow_mul_factorial_le_factorial_two_mul_add_one`, `6 ^ n * n ! ≤ (2 * n + 1)!`, the
 termwise comparison of the power series of `x * exp (x ^ 2 / 6)` and `sinh x`;
 `Nat.factorial_succ_sq_le_four_pow_mul_factorial_two_mul`, `((n + 1)!)² ≤ 4 ^ n * (2 * n)!`, the
@@ -39,13 +42,24 @@ and `0 < p`;
 products of factorials in double hypergeometric series;
 `Nat.factorial_add_le_two_pow_mul_factorial_mul_factorial`, `(k + n)! ≤ 2 ^ (k + n) * k ! * n !`,
 which splits the factorial of a sum at the cost of a geometric factor;
+`Nat.factorial_mul_le_two_pow_mul_factorial_pow`, `(r * n)! ≤ 2 ^ (r * r * n) * n ! ^ r`, the
+analogous bound for the factorial of a multiple;
 `Nat.ascFactorial_two_mul_le_pow_add`, `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, the inequality
 of arithmetic and geometric means for a rising factorial of even length;
 `Nat.factorial_div_mul_factorial_div_dvd`, `(i / d)! * (j / d)! ∣ ((i + j) / d)!`;
 `Nat.dvd_factorial_sub_one_add_one`, `n ∣ (n - 1 + 1)!` for `n ≠ 0`, which exhibits `n!` as a
-factorial of the form `(i + 1)!` divisible by `n`; and
+factorial of the form `(i + 1)!` divisible by `n`;
 `Nat.succ_dvd_factorial_succ_div_factorial`, `N + 1 ∣ (N + 1)! / n !` for `n ≤ N`, used to clear
-denominators in linear combinations of `ξ ^ n / n!`.
+denominators in linear combinations of `ξ ^ n / n!`;
+`Nat.pow_mul_factorial_le_pow_mul_factorial`, `m ^ l * m ! ≤ m ^ m * l !`; and
+`Nat.le_three_of_factorial_le_mul_sub_one`, `n! ≤ n (n - 1) → n ≤ 3`, so that a ring of order `n`,
+which has at most `n (n - 1)` invertible affine maps when `n ≥ 2`, can realize all `n!` permutations
+only for `n ≤ 3`.
+
+## References
+
+* M. Davis, *Hilbert's tenth problem is unsolvable*, Amer. Math. Monthly 80 (1973), §4, for
+  `Nat.pow_div_choose_eq_factorial`.
 -/
 
 public section
@@ -84,6 +98,26 @@ theorem pow_succ_le_descFactorial_succ_add (n k : ℕ) :
             (Nat.add_le_add_left (Nat.mul_le_mul_left _ (descFactorial_le_pow n (k + 1))) _) _
       _ = n.descFactorial (k + 1 + 1) + (k + 1 + 1).choose 2 * n ^ (k + 1) := by
           rw [choose_succ_succ (k + 1) 1, choose_one_right, Nat.add_mul (k + 1), ← Nat.add_assoc]
+
+/-- **Factorials from binomial coefficients.** If `r` exceeds `n.choose 2 * (n ! + 1)`, then
+`n !` is the integer part of `r ^ n / r.choose n`. -/
+theorem pow_div_choose_eq_factorial {n r : ℕ} (h : n.choose 2 * (n ! + 1) < r) :
+    r ^ n / r.choose n = n ! := by
+  rcases n with _ | k
+  · simp
+  set c := (k + 1).choose 2
+  set F := (k + 1)!
+  have hd : r.descFactorial (k + 1) = F * r.choose (k + 1) :=
+    descFactorial_eq_factorial_mul_choose r (k + 1)
+  -- `r ^ (k + 1)` exceeds the falling factorial `F * C`, `C = r.choose (k + 1)`, by at most
+  -- `c * r ^ k`, while `c * (F + 1) * r ^ k < r ^ (k + 1)`; so `F * r ^ (k + 1) < F * (F + 1) * C`.
+  have hK := pow_succ_le_descFactorial_succ_add r k
+  have hr : c * (F + 1) * r ^ k < r ^ k * r :=
+    (Nat.mul_lt_mul_of_pos_right h (pow_pos (by omega) k)).trans_eq (Nat.mul_comm _ _)
+  rw [hd] at hK
+  rw [← pow_succ] at hr
+  have key : F * r ^ (k + 1) < F * ((F + 1) * r.choose (k + 1)) := by nlinarith
+  exact Nat.div_eq_of_lt_le (hd ▸ descFactorial_le_pow r (k + 1)) (Nat.lt_of_mul_lt_mul_left key)
 
 /-- `6 ^ n * n ! ≤ (2 * n + 1)!`, with equality at `n = 0` and `n = 1`. -/
 theorem six_pow_mul_factorial_le_factorial_two_mul_add_one (n : ℕ) :
@@ -135,6 +169,22 @@ theorem factorial_add_le_two_pow_mul_factorial_mul_factorial (k n : ℕ) :
     (k + n)! ≤ 2 ^ (k + n) * k ! * n ! := by
   rw [← add_choose_mul_factorial_mul_factorial k n]
   exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (choose_le_two_pow _ _))
+
+/-- `(r n)! ≤ 2 ^ (r r n) (n!) ^ r`: the multinomial coefficient `(r n)! / (n!) ^ r` is at most
+`2 ^ (r r n)`. -/
+theorem factorial_mul_le_two_pow_mul_factorial_pow (r n : ℕ) :
+    (r * n)! ≤ 2 ^ (r * r * n) * n ! ^ r := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    rw [Nat.add_one_mul]
+    calc (r * n + n)! ≤ 2 ^ (r * n + n) * (r * n)! * n ! :=
+          factorial_add_le_two_pow_mul_factorial_mul_factorial (r * n) n
+      _ ≤ 2 ^ (r * n + n) * (2 ^ (r * r * n) * n ! ^ r) * n ! := by gcongr
+      _ = 2 ^ (r * n + n + r * r * n) * n ! ^ (r + 1) := by ring
+      _ ≤ 2 ^ ((r + 1) * (r + 1) * n) * n ! ^ (r + 1) := by
+          gcongr
+          nlinarith [Nat.zero_le (r * n)]
 
 /-- A rising factorial of even length is at most the power of its middle:
 `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, an instance of the inequality of arithmetic and
@@ -195,7 +245,8 @@ theorem pow_dvd_factorial_of_mul_le {p m j : ℕ} (hp : 0 < p) (h : p * m ≤ j)
     simpa using Nat.prod_factorial_dvd_factorial_sum (Finset.range m) (fun _ ↦ p)
   exact h1.trans (h2.trans (Nat.factorial_dvd_factorial (by rwa [Nat.mul_comm] at h)))
 
-/-- Factorial divisibility under Euclidean division: `(i / d)! * (j / d)! ∣ ((i + j) / d)!`. -/
+/-- Factorial divisibility under Euclidean division: `(i / d)! * (j / d)! ∣ ((i + j) / d)!`. For
+`d = 0` all three quotients are `0` by convention, and this says `1 ∣ 1`. -/
 theorem factorial_div_mul_factorial_div_dvd (d i j : ℕ) :
     (i / d)! * (j / d)! ∣ ((i + j) / d)! :=
   Nat.dvd_trans (factorial_mul_factorial_dvd_factorial_add (i / d) (j / d))
@@ -212,5 +263,31 @@ theorem succ_dvd_factorial_succ_div_factorial {N n : ℕ} (hn : n ≤ N) :
   refine Nat.dvd_div_of_mul_dvd ?_
   rw [Nat.factorial_succ, mul_comm]
   exact mul_dvd_mul_left _ (Nat.factorial_dvd_factorial hn)
+
+/-- For fixed `m`, the ratio `m ^ l / l !` is maximal at `l = m`, expressed here without
+division. This coordinatewise inequality compares count vectors of the same positive total
+under the empirical law of the maximizing vector. -/
+theorem pow_mul_factorial_le_pow_mul_factorial (m l : ℕ) : m ^ l * m ! ≤ m ^ m * l ! := by
+  rcases le_total m l with h | h
+  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+    rw [pow_add, mul_assoc]
+    refine Nat.mul_le_mul_left _ ?_
+    simpa [mul_comm] using Nat.factorial_mul_pow_sub_le_factorial (Nat.le_add_right m d)
+  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+    have hm := factorial_mul_descFactorial (Nat.le_add_left d l)
+    rw [Nat.add_sub_cancel] at hm
+    rw [← hm, pow_add, mul_comm (l !), mul_assoc]
+    exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (descFactorial_le_pow _ _))
+
+/-- If `n! ≤ n (n - 1)` then `n ≤ 3`: from `n = 4` on, the factorial outgrows the product of its
+two largest factors. -/
+theorem le_three_of_factorial_le_mul_sub_one {n : ℕ} (h : n ! ≤ n * (n - 1)) : n ≤ 3 := by
+  by_contra! hn
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+  -- `(m + 2)! = (m + 2) (m + 1) m!` with `m! > 1`.
+  have hm : 1 < m ! := Nat.one_lt_factorial.2 (by omega)
+  rw [Nat.factorial_succ, Nat.factorial_succ, Nat.add_succ_sub_one] at h
+  refine hm.not_ge (Nat.le_of_mul_le_mul_left ?_ (show 0 < (m + 2) * (m + 1) by positivity))
+  linarith
 
 end Nat

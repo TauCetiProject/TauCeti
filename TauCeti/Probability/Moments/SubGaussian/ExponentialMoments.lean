@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
 import TauCeti.Probability.Distributions.Gaussian.Transforms
+import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.Moments.SubExponential
 import TauCeti.Probability.Moments.SubGaussian.Vector
 
@@ -22,8 +23,7 @@ import TauCeti.Probability.Moments.SubGaussian.Vector
 
 We develop squared-variable exponential moment bounds for
 `ProbabilityTheory.HasSubgaussianMGF` (`integrable_exp_mul_sq`, `integral_exp_mul_sq_le`,
-`mgf_sq_sub_integral_le`), the fourth-moment bound `E X⁴ ≤ 32 √2 c²` they imply
-(`integral_pow_four_le`), complex directional sub-Gaussianity, and
+`integrable_exp_mul_add_sq`, `mgf_sq_sub_integral_le`), complex directional sub-Gaussianity, and
 Gaussianization and decoupled bilinear MGF bounds for jointly sub-Gaussian vectors
 (`TauCeti.integral_exp_half_mul_sum_mulVec_sq_le`,
 `TauCeti.mgf_dotProduct_mulVec_prod_le`; Vershynin 2018, §2.5–2.7, §6.2; Rudelson–Vershynin 2013).
@@ -111,36 +111,20 @@ theorem integral_exp_mul_sq_le (h : HasSubgaussianMGF X c μ) {s : ℝ}
       (.of_forall fun _ ↦ (exp_pos _).le)]
   exact h.lintegral_ofReal_exp_mul_sq_le hs0 hs
 
-/-- **Fourth moment of a sub-Gaussian variable.** For `c`-sub-Gaussian `X`,
-`E X⁴ ≤ 32 √2 c²`. -/
-theorem integral_pow_four_le (h : HasSubgaussianMGF X c μ) :
-    ∫ ω, X ω ^ 4 ∂μ ≤ 32 * √2 * (c : ℝ) ^ 2 := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · have h0 : (fun ω ↦ X ω ^ 4) =ᵐ[μ] fun _ ↦ (0 : ℝ) :=
-      h.ae_eq_zero_of_hasSubgaussianMGF_zero.mono fun ω hω ↦ by simp [hω]
-    simp [integral_congr_ae h0]
-  have hc' : (0 : ℝ) < c := by positivity
-  -- At `s = 1 / (4c)`, the exponential moment `E exp (s X²)` is at most `√2`.
-  have hs0 : 0 < (4 * (c : ℝ))⁻¹ := inv_pos.2 (mul_pos four_pos hc')
-  have hs : 2 * (c : ℝ) * (4 * (c : ℝ))⁻¹ = 1 / 2 := by field_simp; norm_num
-  have hexp := h.integral_exp_mul_sq_le hs0.le (by rw [hs]; norm_num)
-  have hsqrt : (1 - 2 * (c : ℝ) * (4 * (c : ℝ))⁻¹) ^ (-1 / 2 : ℝ) = √2 := by
-    rw [hs]; norm_num [Real.sqrt_eq_rpow, Real.rpow_neg, Real.div_rpow]
-  rw [hsqrt] at hexp
-  set s := (4 * (c : ℝ))⁻¹
-  -- Pointwise, `X⁴ ≤ (2 / s²) exp (s X²)`, since `(s X²)² / 2 ≤ exp (s X²)`.
-  have hpt (ω : Ω) : X ω ^ 4 ≤ 2 / s ^ 2 * exp (s * X ω ^ 2) := by
-    have := Real.pow_div_factorial_le_exp (x := s * X ω ^ 2) (by positivity) 2
-    rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-    norm_num [Nat.factorial] at this
-    nlinarith
-  -- Only the dominating side needs to be integrable, since `X⁴ ≥ 0`.
-  calc ∫ ω, X ω ^ 4 ∂μ ≤ ∫ ω, 2 / s ^ 2 * exp (s * X ω ^ 2) ∂μ :=
-        integral_mono_of_nonneg (.of_forall fun ω ↦ by positivity)
-          ((h.integrable_exp_mul_sq (by rw [hs]; norm_num)).const_mul _) (.of_forall hpt)
-    _ = 2 / s ^ 2 * ∫ ω, exp (s * X ω ^ 2) ∂μ := integral_const_mul _ _
-    _ ≤ 2 / s ^ 2 * √2 := mul_le_mul_of_nonneg_left hexp (by positivity)
-    _ = 32 * √2 * (c : ℝ) ^ 2 := by simp only [s]; field_simp; ring
+/-- For `c`-sub-Gaussian `X` and every shift `m`, `exp (s * (X + m) ^ 2)` is integrable whenever
+`2 * c * s < 1`, as for `X` itself (`ProbabilityTheory.HasSubgaussianMGF.integrable_exp_mul_sq`):
+for `ε > 0`, `s (x + m)² ≤ (s + ε) x² + s m² + ε⁻¹ (s m)²`, so the shift costs a constant factor
+and a slightly larger exponent. -/
+theorem integrable_exp_mul_add_sq (h : HasSubgaussianMGF X c μ) (m : ℝ) {s : ℝ}
+    (hs : 2 * (c : ℝ) * s < 1) :
+    Integrable (fun ω ↦ exp (s * (X ω + m) ^ 2)) μ := by
+  -- A slightly larger exponent `s + ε` with `2 c (s + ε) < 1` absorbs the cross term.
+  obtain ⟨ε, hε, hεs⟩ := exists_pos_mul_lt (sub_pos.mpr hs) (2 * (c : ℝ))
+  have hs' : 2 * (c : ℝ) * (s + ε) < 1 := by linarith
+  refine TauCeti.integrable_exp_of_ae_le_add
+    (((h.aemeasurable.add_const m).pow_const 2).const_mul s) (h.integrable_exp_mul_sq hs')
+    (s * m ^ 2 + ε⁻¹ * (s * m) ^ 2) (.of_forall fun ω ↦ ?_)
+  nlinarith [two_mul_le_add_mul_sq (a := X ω) (b := s * m) hε]
 
 /-- **Sub-exponential MGF bound for a centred squared sub-Gaussian variable.** -/
 theorem mgf_sq_sub_integral_le [IsZeroOrProbabilityMeasure μ] (h : HasSubgaussianMGF X c μ)

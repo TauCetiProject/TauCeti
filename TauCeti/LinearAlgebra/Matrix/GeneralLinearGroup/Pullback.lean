@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Matrix.Pullback
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 public import TauCeti.RingTheory.LocalRing.Pullback
+public import TauCeti.RingTheory.Pullback
+public import TauCeti.RingTheory.TwoSidedIdeal.Double
 
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.RingTheory.Pullback
 
 /-!
 # Invertible matrices and algebraic `K₁` of a fibre product of rings
@@ -51,6 +53,12 @@ is not claimed, and is false in general.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.existsUnique_unitsMap_eq_and_unitsMap_eq`: invertible matrices glue
+  uniquely over a commutative square of semirings which is a fibre product;
+  `Matrix.GeneralLinearGroup.existsUnique_map_eq_and_map_eq` is the case of commutative rings.
+* `TauCeti.exists_unitsMap_doubleFst_eq_and_unitsMap_doubleSnd_eq_one`: a matrix in the congruence
+  subgroup `GLₙ(R, I)` lifts to an invertible matrix over the double `R ×_{R/I} R` whose second
+  projection is the identity.
 * `TauCeti.AlgebraicK1.map_pullback_comm_sq`: the square of algebraic `K₁` groups induced by the
   fibre product square commutes.
 * `TauCeti.AlgebraicK1.mayerVietoris_exact`: exactness of
@@ -136,7 +144,88 @@ theorem unitsMap_pullbackSnd_pullbackGLEquiv_symm
 
 end RingHom
 
+namespace Matrix.GeneralLinearGroup
+
+variable {R₁ R₂ R₃ R₄ n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **Gluing invertible matrices over a fibre-product square of semirings.** If every pair `(a, b)`
+with `f' a = j b` is `(i r, f r)` for exactly one `r`, then invertible matrices over `R₂` and `R₃`
+with the same image over `R₄` come from exactly one invertible matrix over `R₁`. For the fibre
+product ring itself see `RingHom.pullbackGLEquiv`. -/
+theorem existsUnique_unitsMap_eq_and_unitsMap_eq [Semiring R₁] [Semiring R₂] [Semiring R₃]
+    [Semiring R₄] {i : R₁ →+* R₂} {f' : R₂ →+* R₄} {f : R₁ →+* R₃} {j : R₃ →+* R₄}
+    (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
+    {B : GL n R₂} {C : GL n R₃}
+    (hBC : Units.map (f'.mapMatrix (m := n) : Matrix n n R₂ →* Matrix n n R₄) B =
+      Units.map (j.mapMatrix (m := n) : Matrix n n R₃ →* Matrix n n R₄) C) :
+    ∃! A : GL n R₁, Units.map (i.mapMatrix (m := n) : Matrix n n R₁ →* Matrix n n R₂) A = B ∧
+      Units.map (f.mapMatrix (m := n) : Matrix n n R₁ →* Matrix n n R₃) A = C := by
+  have hB : B.val.map f' = C.val.map j := by simpa using congrArg Units.val hBC
+  have hB' : (B⁻¹).val.map f' = (C⁻¹).val.map j := by
+    simpa using congrArg (fun U ↦ (U⁻¹).val) hBC
+  obtain ⟨A, hA, huniq⟩ := Matrix.existsUnique_map_eq_and_map_eq hcart hB
+  obtain ⟨A', hA', -⟩ := Matrix.existsUnique_map_eq_and_map_eq hcart hB'
+  have hone := Matrix.existsUnique_map_eq_and_map_eq (X := (1 : Matrix n n R₂)) (Y := 1) hcart
+    (by simp)
+  have h₁ : A * A' = 1 := hone.unique
+    ⟨by rw [Matrix.map_mul, hA.1, hA'.1, Units.mul_inv],
+      by rw [Matrix.map_mul, hA.2, hA'.2, Units.mul_inv]⟩ ⟨by simp, by simp⟩
+  have h₂ : A' * A = 1 := hone.unique
+    ⟨by rw [Matrix.map_mul, hA.1, hA'.1, Units.inv_mul],
+      by rw [Matrix.map_mul, hA.2, hA'.2, Units.inv_mul]⟩ ⟨by simp, by simp⟩
+  refine ⟨⟨A, A', h₁, h₂⟩, ⟨Units.ext (by simpa using hA.1), Units.ext (by simpa using hA.2)⟩,
+    fun D hD ↦ Units.ext (huniq D ⟨?_, ?_⟩)⟩
+  · simpa using congrArg Units.val hD.1
+  · simpa using congrArg Units.val hD.2
+
+/-- **Gluing invertible matrices over a fibre-product square of commutative rings**, in terms of
+`Matrix.GeneralLinearGroup.map`. -/
+theorem existsUnique_map_eq_and_map_eq [CommRing R₁] [CommRing R₂] [CommRing R₃] [CommRing R₄]
+    {i : R₁ →+* R₂} {f' : R₂ →+* R₄} {f : R₁ →+* R₃} {j : R₃ →+* R₄}
+    (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
+    {B : GL n R₂} {C : GL n R₃} (hBC : map f' B = map j C) :
+    ∃! A : GL n R₁, map i A = B ∧ map f A = C := by
+  simp only [map_eq_unitsMap] at hBC ⊢
+  exact existsUnique_unitsMap_eq_and_unitsMap_eq hcart hBC
+
+end Matrix.GeneralLinearGroup
+
 namespace AlgHom
+
+section Glue
+
+variable {R A B C n : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+  [Semiring C] [Algebra R C] [Fintype n] [DecidableEq n] (f : A →ₐ[R] C) (g : B →ₐ[R] C)
+
+/-- The invertible matrix over the algebra pullback glued from a compatible pair `(u₁, u₂)`, by
+`RingHom.pullbackGLEquiv` followed by `AlgHom.pullbackRingEquiv`, projects to `u₁`. -/
+theorem map_pullbackFst_map_pullbackRingEquiv_pullbackGLEquiv_symm
+    (v : ((Units.map ((f : A →+* C).mapMatrix (m := n) : Matrix n n A →* Matrix n n C)).comp
+          (MonoidHom.fst (GL n A) (GL n B))).eqLocus
+        ((Units.map ((g : B →+* C).mapMatrix (m := n) : Matrix n n B →* Matrix n n C)).comp
+          (MonoidHom.snd (GL n A) (GL n B)))) :
+    GeneralLinearGroup.map (f.pullbackFst g : f.pullback g →+* A)
+        (GeneralLinearGroup.map (f.pullbackRingEquiv g : _ →+* f.pullback g)
+          (((f : A →+* C).pullbackGLEquiv (g : B →+* C) n).symm v)) = v.val.1 := by
+  rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    pullbackFst_comp_pullbackRingEquiv, GeneralLinearGroup.map_eq_unitsMap,
+    RingHom.unitsMap_pullbackFst_pullbackGLEquiv_symm]
+
+/-- The invertible matrix over the algebra pullback glued from a compatible pair `(u₁, u₂)`, by
+`RingHom.pullbackGLEquiv` followed by `AlgHom.pullbackRingEquiv`, projects to `u₂`. -/
+theorem map_pullbackSnd_map_pullbackRingEquiv_pullbackGLEquiv_symm
+    (v : ((Units.map ((f : A →+* C).mapMatrix (m := n) : Matrix n n A →* Matrix n n C)).comp
+          (MonoidHom.fst (GL n A) (GL n B))).eqLocus
+        ((Units.map ((g : B →+* C).mapMatrix (m := n) : Matrix n n B →* Matrix n n C)).comp
+          (MonoidHom.snd (GL n A) (GL n B)))) :
+    GeneralLinearGroup.map (f.pullbackSnd g : f.pullback g →+* B)
+        (GeneralLinearGroup.map (f.pullbackRingEquiv g : _ →+* f.pullback g)
+          (((f : A →+* C).pullbackGLEquiv (g : B →+* C) n).symm v)) = v.val.2 := by
+  rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+    pullbackSnd_comp_pullbackRingEquiv, GeneralLinearGroup.map_eq_unitsMap,
+    RingHom.unitsMap_pullbackSnd_pullbackGLEquiv_symm]
+
+end Glue
 
 /-- Compatible invertible matrices glue over an algebra pullback. Neither algebra map needs
 to be surjective. -/
@@ -147,26 +236,43 @@ theorem exists_generalLinearGroup_map_pullback_eq {R A B C n : Type*} [CommRing 
     ∃ c : GL n (f.pullback g),
       GeneralLinearGroup.map (f.pullbackFst g : f.pullback g →+* A) c = a ∧
       GeneralLinearGroup.map (f.pullbackSnd g : f.pullback g →+* B) c = b := by
-  let p := (f : A →+* C)
-  let q := (g : B →+* C)
-  let e := p.pullbackGLEquiv q n
-  let c := e.symm ⟨(a, b), by
+  let v : ((Units.map ((f : A →+* C).mapMatrix (m := n) : Matrix n n A →* Matrix n n C)).comp
+        (MonoidHom.fst (GL n A) (GL n B))).eqLocus
+      ((Units.map ((g : B →+* C).mapMatrix (m := n) : Matrix n n B →* Matrix n n C)).comp
+        (MonoidHom.snd (GL n A) (GL n B))) := ⟨(a, b), by
     rw [MonoidHom.mem_eqLocus]
     simpa only [MonoidHom.comp_apply, MonoidHom.fst_apply, MonoidHom.snd_apply,
       GeneralLinearGroup.map_eq_unitsMap] using hab⟩
-  have h₁ : GeneralLinearGroup.map (p.pullbackFst q) c = a := by
-    rw [GeneralLinearGroup.map_eq_unitsMap]
-    exact RingHom.unitsMap_pullbackFst_pullbackGLEquiv_symm _ _ _
-  have h₂ : GeneralLinearGroup.map (p.pullbackSnd q) c = b := by
-    rw [GeneralLinearGroup.map_eq_unitsMap]
-    exact RingHom.unitsMap_pullbackSnd_pullbackGLEquiv_symm _ _ _
-  refine ⟨GeneralLinearGroup.map (f.pullbackRingEquiv g) c, ?_, ?_⟩
-  · rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
-      pullbackFst_comp_pullbackRingEquiv, h₁]
-  · rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
-      pullbackSnd_comp_pullbackRingEquiv, h₂]
+  exact ⟨_, map_pullbackFst_map_pullbackRingEquiv_pullbackGLEquiv_symm f g v,
+    map_pullbackSnd_map_pullbackRingEquiv_pullbackGLEquiv_symm f g v⟩
 
 end AlgHom
+
+/-! ## Invertible matrices over the double of a ring -/
+
+/-- An invertible matrix congruent to the identity modulo `I` lifts to an invertible matrix over
+the double of `R` along `I` whose two projections are the matrix and the identity, over any ring. -/
+theorem TauCeti.exists_unitsMap_doubleFst_eq_and_unitsMap_doubleSnd_eq_one {n R : Type*}
+    [Fintype n] [DecidableEq n] [Ring R] {I : TwoSidedIdeal R} {g : GL n R}
+    (hg : g ∈ congruenceSubgroupGL n I) :
+    ∃ G : GL n I.double, Units.map I.doubleFst.mapMatrix.toMonoidHom G = g ∧
+      Units.map I.doubleSnd.mapMatrix.toMonoidHom G = 1 := by
+  let q := TwoSidedIdeal.Quotient.mkRingHom I
+  have hq : Units.map (q.mapMatrix (m := n)).toMonoidHom g = 1 :=
+    MonoidHom.mem_ker.1 <| q.mem_ker_unitsMap_mapMatrix_iff.2 fun i j ↦ by
+      simpa [q, TwoSidedIdeal.mem_ker, TwoSidedIdeal.Quotient.eq_zero_iff_mem, -map_sub] using
+        mem_congruenceSubgroupGL_iff.1 hg i j
+  -- The double is the fibre product of two copies of `q`, over which `g` and `1` glue.
+  have hD : q.pullback q = I.double := by
+    ext p
+    simp [q, TwoSidedIdeal.Quotient.eq]
+  obtain ⟨G, hG⟩ := (q.pullbackGLEquiv q n).surjective ⟨(g, 1), by simpa using hq⟩
+  have h₁ := q.coe_pullbackGLEquiv_apply_fst q G
+  have h₂ := q.coe_pullbackGLEquiv_apply_snd q G
+  rw [hG] at h₁ h₂
+  refine ⟨Units.map ((RingEquiv.subringCongr hD).toRingHom.mapMatrix (m := n)).toMonoidHom G,
+    .trans ?_ h₁.symm, .trans ?_ h₂.symm⟩ <;>
+    ext <;> simp
 
 /-! ## The Mayer–Vietoris sequence of algebraic `K₁` -/
 

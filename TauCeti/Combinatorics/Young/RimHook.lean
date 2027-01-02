@@ -11,8 +11,8 @@ public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Combinatorics.Young.BetaNumbers
 public import TauCeti.Combinatorics.Young.Corner
-import TauCeti.Combinatorics.Young.OfRowLens
-import TauCeti.Combinatorics.Young.Partitions
+import TauCeti.Combinatorics.Young.Covers
+import TauCeti.Combinatorics.Young.OfColCounts
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Image
 
@@ -71,9 +71,23 @@ counts the beads the moving bead jumps over.  Both statements are proved here:
   the erasures of corners, of height `0` (`YoungDiagram.IsCorner.rimHookHeight_erase`), and
   `YoungDiagram.sum_isRimHook_ofPartition_eq_sum_corners` turns a sum over them into a sum over
   the corners.
+* `YoungDiagram.removesHook_one_iff_covBy`: removing a rim hook with one cell is stepping down one
+  cover in Young's lattice.
 * `YoungDiagram.IsRimHook.mem_succ_succ_of_notMem`, `YoungDiagram.IsRimHook.mem_succ_rowLen` and
   `YoungDiagram.isRimHook_of_forall`: the geometric reading of the definition.
 * `YoungDiagram.IsRimHook.exists_rimHookRows_eq_Icc`: a rim hook meets a contiguous block of rows.
+* `YoungDiagram.isRimHook_of_rimHookRows_eq_Icc`: conversely, a skew shape that meets a contiguous
+  block of rows, each but the last beginning in the column in which the next one ends, is a rim
+  hook.
+* `YoungDiagram.exists_isRimHook_rowLen_eq`: a rim hook can be added to `ν` in any block of rows,
+  the new length of its top row being any number greater than the old one and at most the length of
+  each row above.
+* `YoungDiagram.exists_isRimHook_rowLen_eq_add` and
+  `YoungDiagram.IsRimHook.image_eq_image_add`: there is a rim hook with any prescribed
+  positive numbers of cells in the rows of a given nonempty block, and these numbers determine its
+  set of cells up to translation.
+* `YoungDiagram.IsRimHook.rowLen_inner_add_sum`: the row lengths of the inner diagram in the rows
+  of a rim hook are determined by the first one and the numbers of cells in the rows.
 * `YoungDiagram.IsRimHook.card_add_rowLen`: the number of cells of a rim hook is
   `μ.rowLen a - ν.rowLen b` plus its height, stated without truncated subtraction.
 * `YoungDiagram.IsRimHook.card_add_betaNumber`: removing a rim hook lowers one beta-number by the
@@ -99,6 +113,15 @@ counts the beads the moving bead jumps over.  Both statements are proved here:
   1, Example 8, for border strips and their description by beta-numbers.
 * [B. E. Sagan, *The Symmetric Group*][sagan2001], Section 4.10, for rim hooks, their heights and
   the Murnaghan--Nakayama rule.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
+  Section 7.17, p. 345, for border strips with given row lengths.
+* `YoungDiagram.exists_isRimHook_rowLen_eq_add` and
+  `YoungDiagram.IsRimHook.image_eq_image_add` adapt `exists_isBorderStrip_rowLen` and
+  `isBorderStrip_rowLen_unique` of
+  `EnumerativeCombinatorics/SymmetricGroupCharacter/BorderStrip.lean` in
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics) by
+  Colin Defant, commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0). There the numbers
+  of cells in the rows are given by a list, here by a function on the rows.
 -/
 
 public section
@@ -243,6 +266,34 @@ theorem rowLen_lt_of_rimHookRows_eq_Icc (hab : μ.rimHookRows ν = Finset.Icc a 
     (hai : a ≤ i) (hib : i ≤ b) : ν.rowLen i < μ.rowLen i :=
   mem_rimHookRows.mp (by rw [hab]; exact Finset.mem_Icc.mpr ⟨hai, hib⟩)
 
+/-- In a rim hook meeting the rows `a ≤ i ≤ b`, each row but the bottom one begins in the column in
+which the next row ends. -/
+theorem IsRimHook.rowLen_succ_of_rimHookRows_eq_Icc (h : IsRimHook μ ν)
+    (hab : μ.rimHookRows ν = Finset.Icc a b) (hai : a ≤ i) (hib : i < b) :
+    μ.rowLen (i + 1) = ν.rowLen i + 1 :=
+  h.rowLen_succ i (rowLen_lt_of_rimHookRows_eq_Icc hab hai hib.le)
+    (rowLen_lt_of_rimHookRows_eq_Icc hab (by omega) hib)
+
+/-- A skew shape `μ / ν` meeting exactly the rows `a ≤ i ≤ b`, in which each row but the bottom one
+begins in the column in which the next row ends, is a rim hook. -/
+theorem isRimHook_of_rimHookRows_eq_Icc (hνμ : ν ≤ μ) (hle : a ≤ b)
+    (hab : μ.rimHookRows ν = Finset.Icc a b)
+    (hstep : ∀ i, a ≤ i → i < b → μ.rowLen (i + 1) = ν.rowLen i + 1) : IsRimHook μ ν where
+  le := hνμ
+  ne := by
+    rintro rfl
+    exact (rowLen_lt_of_rimHookRows_eq_Icc hab le_rfl hle).false
+  ordConnected := by
+    have hset : {i | ν.rowLen i < μ.rowLen i} = Set.Icc a b := by
+      rw [← Finset.coe_Icc, ← hab]
+      ext i
+      simp
+    rw [hset]
+    exact Set.ordConnected_Icc
+  rowLen_succ := fun i hi hi' => by
+    rw [← mem_rimHookRows, hab, Finset.mem_Icc] at hi hi'
+    exact hstep i hi.1 hi'.2
+
 /-! ### The number of cells of a rim hook -/
 
 /-- The telescoping computation behind `YoungDiagram.IsRimHook.card_add_rowLen`, isolated from
@@ -295,9 +346,8 @@ theorem card_add_rowLen (h : IsRimHook μ ν) (hab : μ.rimHookRows ν = Finset.
       = ∑ i ∈ Finset.range N \ Finset.Icc a b, ν.rowLen i :=
     Finset.sum_congr rfl fun i hi =>
       (rowLen_eq_of_notMem_rimHookRows h.le (by rw [hab]; exact (Finset.mem_sdiff.mp hi).2)).symm
-  have hkey := sum_Icc_add_eq μ.rowLen ν.rowLen hle fun i hai hib =>
-    h.rowLen_succ i (rowLen_lt_of_rimHookRows_eq_Icc hab hai (by omega))
-      (rowLen_lt_of_rimHookRows_eq_Icc hab (by omega) (by omega))
+  have hkey := sum_Icc_add_eq μ.rowLen ν.rowLen hle fun i =>
+    h.rowLen_succ_of_rimHookRows_eq_Icc hab
   omega
 
 /-- The height of a rim hook is smaller than its number of cells: a rim hook with `s` cells meets
@@ -318,32 +368,13 @@ end IsRimHook
 `YoungDiagram.IsRimHook` is satisfiable, and the size-one case of the Murnaghan--Nakayama
 recursion. -/
 theorem IsCorner.isRimHook_erase (hc : IsCorner μ c) : IsRimHook μ (erase μ c) := by
-  have hpos : 0 < μ.rowLen c.1 := by rw [hc.rowLen_eq_snd_add_one]; omega
-  -- Erasing a corner shortens its own row and no other, so the skew shape is the single cell `c`.
-  have hmem : ∀ k, (erase μ c).rowLen k < μ.rowLen k → k = c.1 := fun k hk => by
-    rw [hc.rowLen_erase] at hk
-    split at hk
-    · next hck => exact hck.symm
-    · omega
-  have hc1 : (erase μ c).rowLen c.1 < μ.rowLen c.1 := by
-    rw [hc.rowLen_erase]
-    split
-    · omega
-    · next hck => exact absurd rfl hck
-  refine ⟨erase_le μ c, fun heq => ?_, ⟨fun x hx y hy z hz => ?_⟩, fun i hi hi' => ?_⟩
-  · have hcard := hc.card_erase
-    rw [heq] at hcard
-    omega
-  · have hxc := hmem x hx
-    have hyc := hmem y hy
-    obtain ⟨hxz, hzy⟩ := Set.mem_Icc.mp hz
-    -- Both endpoints are the corner's row, so the row `z` between them is that row too.
-    have hzc : z = c.1 := by omega
-    subst hzc
-    exact hc1
-  · have h1 := hmem i hi
-    have h2 := hmem (i + 1) hi'
-    omega
+  have hpos := hc.rowLen_eq_snd_add_one
+  -- Erasing a corner shortens its own row and no other.
+  have hrows : μ.rimHookRows (erase μ c) = Finset.Icc c.1 c.1 := by
+    ext i
+    rw [mem_rimHookRows, hc.rowLen_erase, Finset.mem_Icc]
+    grind
+  exact isRimHook_of_rimHookRows_eq_Icc (erase_le μ c) le_rfl hrows fun i _ _ => by omega
 
 /-- Conversely, a rim hook with a single cell is the erasure of a corner. -/
 theorem IsRimHook.exists_isCorner_of_card_succ (h : IsRimHook μ ν) (hcard : ν.card + 1 = μ.card) :
@@ -418,9 +449,7 @@ it passes keep their values. -/
 theorem betaNumber_eq_betaNumber_succ (h : IsRimHook μ ν)
     (hab : μ.rimHookRows ν = Finset.Icc a b) (hai : a ≤ i) (hib : i < b) (hbr : b < r) :
     ν.betaNumber r i = μ.betaNumber r (i + 1) := by
-  have hstep := h.rowLen_succ i (rowLen_lt_of_rimHookRows_eq_Icc hab hai (by omega))
-    (rowLen_lt_of_rimHookRows_eq_Icc hab (by omega) (by omega))
-  rw [betaNumber_def, betaNumber_def, hstep]
+  rw [betaNumber_def, betaNumber_def, h.rowLen_succ_of_rimHookRows_eq_Icc hab hai hib]
   omega
 
 /-- **Removing a rim hook lowers one beta-number by the number of cells removed.**  The bead at
@@ -567,61 +596,38 @@ theorem betaNumber_ne_betaNumber_add (h : IsRimHook μ ν)
 
 end IsRimHook
 
-/-- The row lengths of the diagram obtained by moving the bead at row `j` up to the first row `a`
-whose beta-number is below the new value `v`: the rows `a < i ≤ j` are shifted down by one, the row
-`a` receives the new bead, and the rows `i < a` and `j < i` are unchanged.  This sequence is
-antitone, and it exceeds the old row lengths exactly on `[a, j]`. -/
-private theorem exists_antitone_rowLen_moveBead {v : ℕ} (haj : a ≤ j)
-    (hav : ν.rowLen a + (r - 1 - a) < v) (hbefore : ∀ i < a, v < ν.rowLen i + (r - 1 - i)) :
-    ∃ g : ℕ → ℕ, Antitone g ∧ g a = v - (r - 1 - a) ∧
-      (∀ i, a < i → i ≤ j → g i = ν.rowLen (i - 1) + 1) ∧ (∀ i, j < i → g i = ν.rowLen i) ∧
-      ∀ i, (ν.rowLen i < g i ↔ a ≤ i ∧ i ≤ j) ∧ ν.rowLen i ≤ g i := by
-  set g : ℕ → ℕ := fun i => if i < a then ν.rowLen i else if i = a then v - (r - 1 - a)
-    else if i ≤ j then ν.rowLen (i - 1) + 1 else ν.rowLen i with hg
-  have hg_lt : ∀ i < a, g i = ν.rowLen i := fun i hi => by simp [hg, hi]
-  have hg_a : g a = v - (r - 1 - a) := by simp [hg]
-  have hg_mid : ∀ i, a < i → i ≤ j → g i = ν.rowLen (i - 1) + 1 := fun i hai hij => by
-    have hnotlt : ¬ i < a := by omega
-    have hne : i ≠ a := by omega
-    simp [hg, hij, hnotlt, hne]
-  have hg_gt : ∀ i, j < i → g i = ν.rowLen i := fun i hji => by
-    have hnotlt : ¬ i < a := by omega
-    have hne : i ≠ a := by omega
-    have hnotle : ¬ i ≤ j := by omega
-    simp [hg, hnotlt, hne, hnotle]
-  have hanti : ∀ {i i'}, i ≤ i' → ν.rowLen i' ≤ ν.rowLen i := fun h => ν.rowLen_anti _ _ h
-  -- Row by row, `g` agrees with `ν` outside `[a, j]` and exceeds it inside.
-  have hrows : ∀ i, (ν.rowLen i < g i ↔ a ≤ i ∧ i ≤ j) ∧ ν.rowLen i ≤ g i := fun i => by
-    rcases lt_trichotomy i a with hia | rfl | hai
-    · rw [hg_lt i hia]
-      omega
-    · rw [hg_a]
-      omega
-    rcases le_or_gt i j with hij | hji
-    · have := hanti (Nat.sub_le i 1)
-      rw [hg_mid i hai hij]
-      omega
-    · rw [hg_gt i hji]
-      omega
-  have hgmono : Antitone g := antitone_nat_of_succ_le fun i => by
-    have h1 := hanti (Nat.le_succ i)
-    rcases lt_trichotomy (i + 1) a with hia | hia | hia
-    · rw [hg_lt _ hia, hg_lt i (by omega)]
-      exact h1
-    · have := hbefore i (by omega)
-      rw [hia, hg_a, hg_lt i (by omega)]
-      omega
-    rcases le_or_gt (i + 1) j with hij | hji
-    · rw [hg_mid _ hia hij, Nat.add_sub_cancel]
-      rcases eq_or_lt_of_le (Nat.le_of_lt_succ hia) with rfl | hai
-      · rw [hg_a]
-        omega
-      · rw [hg_mid i hai (by omega)]
-        have := hanti (Nat.sub_le i 1)
-        omega
-    · rw [hg_gt _ hji]
-      exact h1.trans (hrows i).2
-  exact ⟨g, hgmono, hg_a, hg_mid, hg_gt, hrows⟩
+/-! ### Adding a rim hook -/
+
+/-- **Adding a rim hook in given rows.** Let `a ≤ b` be indices of rows of `ν`, which may be
+empty, and let `s` be greater than the length of row `a` and at most the length of each row above
+it. Then there is a rim hook `μ / ν` that meets exactly the rows `a ≤ i ≤ b` and for which row `a`
+of `μ` has length `s`. -/
+theorem exists_isRimHook_rowLen_eq {s : ℕ} (hle : a ≤ b) (ha : ν.rowLen a < s)
+    (hs : ∀ i < a, s ≤ ν.rowLen i) :
+    ∃ μ, IsRimHook μ ν ∧ μ.rimHookRows ν = Finset.Icc a b ∧ μ.rowLen a = s := by
+  -- Row `a` is lengthened to `s`, and each later row up to `b` to one more than the row of `ν`
+  -- above it.
+  set g : ℕ → ℕ := fun i =>
+    if i = a then s else if a < i ∧ i ≤ b then ν.rowLen (i - 1) + 1 else ν.rowLen i with hg
+  have hanti : ∀ i, ν.rowLen (i + 1) ≤ ν.rowLen i := fun i => ν.rowLen_anti _ _ i.le_succ
+  have hrows : ∀ i, ν.rowLen i ≤ g i ∧ (ν.rowLen i < g i ↔ a ≤ i ∧ i ≤ b) := fun i => by
+    have := hanti (i - 1)
+    grind
+  have hg_anti : Antitone g := antitone_nat_of_succ_le fun i => by
+    have := hanti i
+    have := hanti (i - 1)
+    grind
+  obtain ⟨μ, hμ⟩ := exists_rowLen_eq (n := max (b + 1) (ν.colLen 0)) hg_anti (by
+    have : ν.rowLen (max (b + 1) (ν.colLen 0)) = 0 := rowLen_eq_zero_iff.mpr (le_max_right _ _)
+    grind)
+  have hμrows : μ.rimHookRows ν = Finset.Icc a b := by
+    ext i
+    rw [mem_rimHookRows, hμ, (hrows i).2, Finset.mem_Icc]
+  refine ⟨μ, isRimHook_of_rimHookRows_eq_Icc
+    (le_of_forall_rowLen_le fun i => (hrows i).1.trans_eq (hμ i).symm) hle hμrows
+    fun i hai hib => ?_, hμrows, by simp [hμ, hg]⟩
+  rw [hμ]
+  grind
 
 /-- **Adding a rim hook moves one bead up.**  Let `ν` have at most `r` rows, and suppose that
 raising its beta-number at the row `j < r` by `s` produces a value that is not already a
@@ -645,38 +651,151 @@ theorem exists_isRimHook_rimHookRows_eq_Icc {s : ℕ} (hν : ν.colLen 0 ≤ r) 
   have hbefore : ∀ i < a, v < ν.betaNumber r i := fun i hi =>
     lt_of_le_of_ne (Nat.not_lt.mp (Nat.find_min hex hi)) fun hi' => hfree i (by omega) hi'.symm
   simp only [betaNumber_def] at hav hbefore
-  obtain ⟨g, hgmono, hg_a, hg_mid, hg_gt, hrows⟩ :=
-    exists_antitone_rowLen_moveBead (ν := ν) haj hav hbefore
-  set μ := ofRowLensFin (fun i : Fin r => g i) fun _ _ h => hgmono h
-  have hμ : ∀ i, μ.rowLen i = g i := fun i => by
-    by_cases hi : i < r
-    · exact rowLen_ofRowLensFin _ _ ⟨i, hi⟩
-    · have hzero : μ.rowLen i = 0 :=
-        rowLen_ofRowLensFin_eq_zero_of_le _ _ (Nat.not_lt.mp hi)
-      rw [hzero, hg_gt i (by omega)]
-      exact (rowLen_eq_zero_iff.mpr (hν.trans (Nat.not_lt.mp hi))).symm
-  have hμrows : μ.rimHookRows ν = Finset.Icc a j := by
-    ext i
-    rw [mem_rimHookRows, hμ, (hrows i).1, Finset.mem_Icc]
-  have hrim : IsRimHook μ ν :=
-    { le := le_of_forall_rowLen_le fun i => (hμ i).symm ▸ (hrows i).2
-      ne := fun h => by
-        have := (hrows a).1.mpr ⟨le_rfl, haj⟩
-        rw [← hμ, ← h] at this
-        exact lt_irrefl _ this
-      ordConnected := by
-        have hset : {i | ν.rowLen i < μ.rowLen i} = Set.Icc a j := by
-          ext i
-          simp only [Set.mem_ofPred_eq, hμ, (hrows _).1, Set.mem_Icc]
-        rw [hset]
-        exact Set.ordConnected_Icc
-      rowLen_succ := fun i hi hi' => by
-        rw [hμ, (hrows _).1] at hi hi'
-        rw [hμ, hg_mid _ (by omega) hi'.2, Nat.add_sub_cancel] }
-  refine ⟨μ, hrim, colLen_zero_ofRowLensFin_le _ _, ?_, a, hμrows⟩
+  obtain ⟨μ, hrim, hμrows, hμa⟩ := exists_isRimHook_rowLen_eq (ν := ν) (s := v - (r - 1 - a)) haj
+    (by omega) fun i hi => by
+      have := hbefore (a - 1) (by omega)
+      have := ν.rowLen_anti i (a - 1) (by omega)
+      omega
+  have hμr : μ.rowLen r = 0 := by
+    rw [← rowLen_eq_of_notMem_rimHookRows hrim.le (by rw [hμrows, Finset.mem_Icc]; omega)]
+    exact rowLen_eq_zero_iff.mpr hν
+  refine ⟨μ, hrim, rowLen_eq_zero_iff.mp hμr, ?_, a, hμrows⟩
   have hcard := hrim.card_add_betaNumber hμrows hjr
-  rw [betaNumber_def, hμ, hg_a] at hcard
+  rw [betaNumber_def, hμa] at hcard
   omega
+
+/-! ### Rim hooks with given row lengths -/
+
+/-- **Rim hooks with given row lengths exist.** For rows `a ≤ b` and positive numbers `f i`, there
+is a rim hook `μ / ν` that meets exactly the rows `a ≤ i ≤ b` and has `f i` cells in each such row
+`i`. By `YoungDiagram.IsRimHook.image_eq_image_add` it is unique up to translation. -/
+theorem exists_isRimHook_rowLen_eq_add {f : ℕ → ℕ} (hle : a ≤ b)
+    (hf : ∀ i, a ≤ i → i ≤ b → 0 < f i) :
+    ∃ μ ν, IsRimHook μ ν ∧ μ.rimHookRows ν = Finset.Icc a b ∧
+      ∀ i, a ≤ i → i ≤ b → μ.rowLen i = ν.rowLen i + f i := by
+  -- Row `i` of `ν` is longer than row `i + 1` by `w (i + 1)`, and `ν` is empty from row `b` on.
+  -- The rows of `ν` above `a` are at least `f a` longer than row `a`, to leave space for the hook.
+  set w : ℕ → ℕ := fun i => if i ≤ a then f i else f i - 1
+  set ν := ofColCounts (b + 1) w
+  have hν : ∀ i < b, ν.rowLen i = w (i + 1) + ν.rowLen (i + 1) := fun i hi => by
+    have : ν.columnMultiplicity (i + 1) = w (i + 1) :=
+      columnMultiplicity_ofColCounts w i.succ_pos (by omega)
+    rw [columnMultiplicity_def, Nat.add_sub_cancel] at this
+    have := ν.rowLen_anti i (i + 1) i.le_succ
+    omega
+  obtain ⟨μ, hμ, hrows, hμa⟩ := exists_isRimHook_rowLen_eq (ν := ν) (s := ν.rowLen a + f a) hle
+    (by have := hf a le_rfl hle; omega) fun i hi => by
+      have := hν (a - 1) (by omega)
+      have := ν.rowLen_anti i (a - 1) (by omega)
+      grind
+  refine ⟨μ, ν, hμ, hrows, fun i hai hib => ?_⟩
+  obtain rfl | hai := hai.eq_or_lt
+  · exact hμa
+  · obtain ⟨i, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩
+    have := hf (i + 1) (by omega) hib
+    have := hν i hib
+    rw [hμ.rowLen_succ_of_rimHookRows_eq_Icc hrows (by omega) hib]
+    grind
+
+/-- The inner row lengths of a rim hook `μ / ν` occupying the rows from `a` to `b` inclusive are
+determined by the first inner row length `ν.rowLen a` and the successive numbers of cells. For
+`t ≤ b - a`, each step from row `a + s - 1` to row `a + s`, `1 ≤ s ≤ t`, lowers the inner row
+length by one less than the number of cells of `μ / ν` in row `a + s`, because the two rows
+overlap in exactly one column. -/
+theorem IsRimHook.rowLen_inner_add_sum (h : IsRimHook μ ν)
+    (hab : μ.rimHookRows ν = Finset.Icc a b) {t : ℕ} (ht : t ≤ b - a) :
+    ν.rowLen (a + t) + ∑ s ∈ Finset.Icc 1 t, (μ.rowLen (a + s) - ν.rowLen (a + s) - 1) =
+      ν.rowLen a := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    have ht' : t ≤ b - a := Nat.le_of_succ_le ht
+    have hle : a ≤ b := h.le_of_rimHookRows_eq_Icc hab
+    have hib : a + t < b := by omega
+    have hstep := h.rowLen_succ_of_rimHookRows_eq_Icc hab (Nat.le_add_right a t) hib
+    have hpos : 1 ≤ μ.rowLen (a + t + 1) - ν.rowLen (a + t + 1) :=
+      Nat.succ_le_of_lt (Nat.sub_pos_of_lt
+        (rowLen_lt_of_rimHookRows_eq_Icc hab (by omega) (by omega)))
+    have hsum :
+        ∑ s ∈ Finset.Icc 1 (t + 1), (μ.rowLen (a + s) - ν.rowLen (a + s) - 1) =
+          ∑ s ∈ Finset.Icc 1 t, (μ.rowLen (a + s) - ν.rowLen (a + s) - 1) +
+            (μ.rowLen (a + (t + 1)) - ν.rowLen (a + (t + 1)) - 1) :=
+      Finset.sum_Icc_succ_top (Nat.succ_le_succ (Nat.zero_le t)) _
+    have hidx : a + (t + 1) = a + t + 1 := by omega
+    rw [hsum, hidx, ← Nat.add_assoc, ← ih ht']
+    omega
+
+/-- If two rim hooks have the same numbers of cells in consecutive rows, the inner row lengths
+drop by the same amount from the first occupied row. -/
+theorem IsRimHook.rowLen_inner_sub_eq_of_rowLen_sub_eq {μ' ν' : YoungDiagram}
+    (h : IsRimHook μ ν) (h' : IsRimHook μ' ν') {a' b' : ℕ}
+    (hab : μ.rimHookRows ν = Finset.Icc a b) (hab' : μ'.rimHookRows ν' = Finset.Icc a' b')
+    (hrow : ∀ t ≤ b - a, μ.rowLen (a + t) - ν.rowLen (a + t) =
+      μ'.rowLen (a' + t) - ν'.rowLen (a' + t))
+    {t : ℕ} (ht : t ≤ b - a) :
+    (ν.rowLen (a + t) : ℤ) - ν.rowLen a = (ν'.rowLen (a' + t) : ℤ) - ν'.rowLen a' := by
+  have hsum := h.rowLen_inner_add_sum hab ht
+  have hpos := rowLen_lt_of_rimHookRows_eq_Icc hab (i := a + t)
+    (Nat.le_add_right a t) (by have := h.le_of_rimHookRows_eq_Icc hab; omega)
+  have ht' : t ≤ b' - a' := by
+    have hmem : a' + t ∈ Finset.Icc a' b' := by
+      rw [← hab', mem_rimHookRows]
+      have := hrow t ht
+      omega
+    rw [Finset.mem_Icc] at hmem
+    omega
+  have hsum' := h'.rowLen_inner_add_sum hab' ht'
+  have hsums :
+      ∑ s ∈ Finset.Icc 1 t, (μ.rowLen (a + s) - ν.rowLen (a + s) - 1) =
+        ∑ s ∈ Finset.Icc 1 t, (μ'.rowLen (a' + s) - ν'.rowLen (a' + s) - 1) :=
+    Finset.sum_congr rfl fun s hs => by
+      have hs' : s ≤ b - a := (Finset.mem_Icc.mp hs).2.trans ht
+      rw [hrow s hs']
+  omega
+
+/-- A cell of a rim hook determines a cell of another rim hook with the same successive numbers of
+cells, at the same row and column offsets from the first occupied row. -/
+theorem IsRimHook.exists_cell_of_rowLen_sub_eq {μ' ν' : YoungDiagram}
+    (h : IsRimHook μ ν) (h' : IsRimHook μ' ν') {a' b' : ℕ}
+    (hab : μ.rimHookRows ν = Finset.Icc a b) (hab' : μ'.rimHookRows ν' = Finset.Icc a' b')
+    (hrow : ∀ t ≤ b - a, μ.rowLen (a + t) - ν.rowLen (a + t) =
+      μ'.rowLen (a' + t) - ν'.rowLen (a' + t))
+    (hij : (i, j) ∈ μ.cells \ ν.cells) :
+    ∃ i' j', (i', j') ∈ μ'.cells \ ν'.cells ∧
+      (i' : ℤ) - a' = i - a ∧ (j' : ℤ) - ν'.rowLen a' = j - ν.rowLen a := by
+  obtain ⟨hiν, hiμ⟩ := mem_cells_sdiff.mp hij
+  have hi : i ∈ Finset.Icc a b := hab ▸ mem_rimHookRows.mpr (hiν.trans_lt hiμ)
+  rw [Finset.mem_Icc] at hi
+  obtain ⟨t, ht, rfl⟩ : ∃ t, t ≤ b - a ∧ i = a + t := ⟨i - a, by omega, by omega⟩
+  refine ⟨a' + t, ν'.rowLen (a' + t) + (j - ν.rowLen (a + t)),
+    mem_cells_sdiff_of_rowLen_sub_eq (hrow t ht) hij, by omega, ?_⟩
+  have hstart := h.rowLen_inner_sub_eq_of_rowLen_sub_eq h' hab hab' hrow ht
+  omega
+
+/-- **A rim hook is determined up to translation by its row lengths.** If two rim hooks `μ / ν` and
+`μ' / ν'` with top rows `a` and `a'` have the same number of cells in the rows `a + t` and `a' + t`
+for every `t`, then their sets of cells, placed in `ℤ × ℤ`, are translates of each other, by the
+vector between the first cells of their top rows. -/
+theorem IsRimHook.image_eq_image_add {μ' ν' : YoungDiagram} {a' b' : ℕ}
+    (h : IsRimHook μ ν) (h' : IsRimHook μ' ν') (hab : μ.rimHookRows ν = Finset.Icc a b)
+    (hab' : μ'.rimHookRows ν' = Finset.Icc a' b')
+    (hrow : ∀ t, μ'.rowLen (a' + t) - ν'.rowLen (a' + t) = μ.rowLen (a + t) - ν.rowLen (a + t)) :
+    (μ'.cells \ ν'.cells).image (fun c => ((c.1 : ℤ), (c.2 : ℤ))) =
+      (μ.cells \ ν.cells).image fun c =>
+        ((c.1 : ℤ) + (a' - a), (c.2 : ℤ) + (ν'.rowLen a' - ν.rowLen a)) := by
+  ext c
+  simp only [Finset.mem_image]
+  constructor
+  · rintro ⟨⟨i, j⟩, hij, rfl⟩
+    obtain ⟨i', j', hcell, hi, hj⟩ := h'.exists_cell_of_rowLen_sub_eq h hab' hab
+      (fun t _ => hrow t) hij
+    refine ⟨(i', j'), hcell, ?_⟩
+    ext <;> dsimp <;> omega
+  · rintro ⟨⟨i, j⟩, hij, rfl⟩
+    obtain ⟨i', j', hcell, hi, hj⟩ := h.exists_cell_of_rowLen_sub_eq h' hab hab'
+      (fun t _ => (hrow t).symm) hij
+    refine ⟨(i', j'), hcell, ?_⟩
+    ext <;> dsimp <;> omega
 
 /-! ## Moving one bead -/
 
@@ -694,6 +813,13 @@ structure RemovesHook (p : ℕ) (μ ν : YoungDiagram) : Prop where
 /-- A rim hook is nonempty, so there is no removal of size zero. -/
 @[simp] theorem not_removesHook_zero : ¬ RemovesHook 0 μ ν := fun h ↦
   h.isRimHook.card_lt.ne' (h.card_eq.trans (Nat.add_zero _))
+
+/-- **Removals of rim hooks with one cell are the covers in Young's lattice.** -/
+theorem removesHook_one_iff_covBy : RemovesHook 1 μ ν ↔ ν ⋖ μ := by
+  rw [covBy_iff_exists_isCorner]
+  refine ⟨fun h ↦ h.isRimHook.exists_isCorner_of_card_succ h.card_eq.symm, ?_⟩
+  rintro ⟨c, hc, rfl⟩
+  exact ⟨hc.isRimHook_erase, hc.card_erase.symm⟩
 
 /-- Adding the rim hook with bottom row `b < r` raises the bead of that row by the hook size. -/
 theorem IsRimHook.betaSet_eq_insert_erase (h : μ.IsRimHook ν)

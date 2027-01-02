@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Content.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
+import TauCeti.RingTheory.TwoSidedIdeal.KernelQuotient
 
 /-!
 # Fixed-content cyclotomic quiver Hecke algebras
@@ -149,6 +150,28 @@ theorem val_compress_mkAlgHom_e {ν : I →₀ ℕ} {i : Fin n → I} (hi : cont
     ((isMulCentral_mkAlgHom_contentIdempotent ν).comm _), ← map_mul, contentIdempotent_mul_e]
   simp only [hi, ite_true]
 
+/-- Sequence idempotents of other contents vanish when compressed to the content corner. -/
+@[simp]
+theorem compress_mkAlgHom_e_eq_zero_of_content_ne {ν : I →₀ ℕ} (i : Fin n → I)
+    (hi : content i ≠ ν) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) ν).compress
+      (mkAlgHom (e i)) = 0 := by
+  apply Subtype.ext
+  rw [IsIdempotentElem.val_compress_of_commute _
+    ((isMulCentral_mkAlgHom_contentIdempotent _).comm _), ← map_mul,
+    contentIdempotent_mul_e, ite_eq_right hi, map_zero, IsIdempotentElem.Corner.val_zero]
+
+/-- The compressed generators satisfy the cyclotomic relation on the first strand. -/
+@[simp]
+theorem compress_mkAlgHom_y_pow_mul_compress_mkAlgHom_e (ν : I →₀ ℕ)
+    (r : Fin n) (hr : (r : ℕ) = 0) (i : Fin n → I) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) ν).compress
+        (mkAlgHom (y r)) ^ Λ (i r) *
+      (isIdempotentElem_mkAlgHom_contentIdempotent ν).compress (mkAlgHom (e i)) = 0 := by
+  simp only [← IsIdempotentElem.compressAlgHom_apply _ k
+    (isMulCentral_mkAlgHom_contentIdempotent ν)]
+  rw [← map_pow, ← map_mul, mkAlgHom_y_pow_mul_mkAlgHom_e r hr, map_zero]
+
 /-- The images of the content idempotents of the sequences of length `n` form a complete
 family of orthogonal idempotents of the cyclotomic quotient. -/
 theorem completeOrthogonalIdempotents_mkAlgHom_contentIdempotent :
@@ -230,20 +253,14 @@ the elements `y₁ ^ Λ(i₁) * e(i)` over the sequences `i` of content `ν`. -/
 def contentQuotientAlgEquiv (ν : I →₀ ℕ) :
     (contentCyclotomicIdeal (P := P) (n := n) ν Λ).ringCon.Quotient ≃ₐ[k]
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner :=
-  -- The congruence of the kernel ideal relates `a` and `b` exactly when their images agree.
-  have hker : (contentCyclotomicIdeal ν Λ).ringCon = RingCon.ker (contentMkAlgHom ν).toRingHom :=
-    RingCon.ext fun a b ↦ by
-      rw [← ker_contentMkAlgHom, TwoSidedIdeal.ker_ringCon, RingCon.ker_apply,
-        AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-  AlgEquiv.ofBijective ((contentCyclotomicIdeal ν Λ).ringCon.liftₐ _ hker.le)
-    (RingCon.lift_bijective_iff.mpr ⟨hker, contentMkAlgHom_surjective ν⟩)
+  TwoSidedIdeal.quotientAlgEquivOfKerEq (ker_contentMkAlgHom ν) (contentMkAlgHom_surjective ν)
 
 @[simp]
 theorem contentQuotientAlgEquiv_mk (ν : I →₀ ℕ)
     (x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
     contentQuotientAlgEquiv (Λ := Λ) ν (x : (contentCyclotomicIdeal ν Λ).ringCon.Quotient) =
-      contentMkAlgHom ν x :=
-  (rfl)
+      contentMkAlgHom ν x := by
+  rw [contentQuotientAlgEquiv, TwoSidedIdeal.quotientAlgEquivOfKerEq_mk]
 
 /-- **The fixed-content cyclotomic quotient depends only on the weight on the support.** If two
 weights agree on the colours occurring in `ν`, then `R^Λ(ν) ≃ₐ[k] R^Λ'(ν)`, compatibly with the

@@ -38,10 +38,21 @@ particular, a map on a convex set whose derivative stays within `c < 1` of the i
 injective there, with invertible differential
 (`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`).
 
-Combining the last two facts, a zero at which a continuous field of operators `D` is invertible
-persists: every map whose derivative stays close to `D` on a small ball around `x`, and which
-nearly vanishes at `x`, has a unique zero in the ball, with invertible derivative and at distance
-linear in its value at `x` (`ContinuousLinearMap.IsInvertible.exists_eq_zero_perturbation`).
+By the mean value inequality and the location of a unique zero
+(`ApproximatesLinearOn.exists_eq_zero_of_two_mul_norm_le`), a zero at which a continuous field of
+operators `D` is invertible persists: every map whose derivative stays close to `D` on a small
+ball around `x`, and which nearly vanishes at `x`, has a unique zero in the ball, with invertible
+derivative and at distance linear in its value at `x`
+(`ContinuousLinearMap.IsInvertible.exists_eq_zero_perturbation`).
+
+For a map approximating the identity, every constant `c < 1` satisfies the smallness condition of
+the inverse function theorem (`TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm`).
+So a map approximating the identity with a constant `c < 1` on an open set is a local homeomorphism
+there, with `(1 - c)⁻¹`-Lipschitz inverse
+(`ApproximatesLinearOn.exists_openPartialHomeomorph_norm_symm_sub_le`). A map approximating a
+homothety `z • id` with a constant `c ‖z‖`, `c < 1`, maps a closed ball of radius `r` onto a set
+containing the closed ball of radius `(1 - c) ‖z‖ r` about the image of its centre
+(`ApproximatesLinearOn.surjOn_closedBall_of_smul_id`).
 
 Maps approximating a linear equivalence `L` on one ball with one constant below `‖L⁻¹‖⁻¹` have
 targets containing one common ball around any point near their values at the centre
@@ -330,6 +341,65 @@ end Straightening
 
 end ApproximatesLinearOn
 
+namespace TauCeti
+
+/-- Any constant below `1` is admissible in the inverse function theorem
+(`ApproximatesLinearOn.injOn`, `ApproximatesLinearOn.surjective`) for a map approximating the
+identity. -/
+theorem subsingleton_or_lt_inv_nnNorm_refl_symm {𝕜 E : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {c : ℝ≥0} (hc : c < 1) :
+    Subsingleton E ∨ c < ‖((ContinuousLinearEquiv.refl 𝕜 E).symm : E →L[𝕜] E)‖₊⁻¹ :=
+  (subsingleton_or_nontrivial E).imp id fun (_ : Nontrivial E) ↦ by
+    rwa [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl,
+      ContinuousLinearMap.nnNorm_id, inv_one]
+
+end TauCeti
+
+namespace ApproximatesLinearOn
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [CompleteSpace E] {f : E → E} {s : Set E} {c : ℝ≥0}
+
+/-- **Perturbations of the identity are local homeomorphisms.** A map `f` which approximates the
+identity with a constant `c < 1` on an open set `s` is a local homeomorphism with source `s`, whose
+inverse is `(1 - c)⁻¹`-Lipschitz. -/
+theorem exists_openPartialHomeomorph_norm_symm_sub_le
+    (hf : ApproximatesLinearOn f (ContinuousLinearMap.id 𝕜 E) s c) (hc : c < 1) (hs : IsOpen s) :
+    ∃ H : OpenPartialHomeomorph E E, ⇑H = f ∧ H.source = s ∧
+      ∀ x ∈ H.target, ∀ y ∈ H.target, ‖H.symm x - H.symm y‖ ≤ (1 - (c : ℝ))⁻¹ * ‖x - y‖ := by
+  have hf' : ApproximatesLinearOn f (ContinuousLinearEquiv.refl 𝕜 E : E →L[𝕜] E) s c := by
+    rwa [ContinuousLinearEquiv.coe_refl]
+  set H := hf'.toOpenPartialHomeomorph f s (TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm hc) hs
+  have hH : ⇑H = f := hf'.toOpenPartialHomeomorph_coe ..
+  have hHs : H.source = s := hf'.toOpenPartialHomeomorph_source ..
+  refine ⟨H, hH, hHs, fun x hx y hy ↦ ?_⟩
+  have h₁ := hf _ (hHs ▸ H.map_target hx) _ (hHs ▸ H.map_target hy)
+  rw [← hH, H.right_inv hx, H.right_inv hy, ContinuousLinearMap.id_apply] at h₁
+  have hc' : (0 : ℝ) < 1 - c := sub_pos.2 (mod_cast hc)
+  rw [le_inv_mul_iff₀ hc']
+  linarith [norm_le_norm_add_norm_sub (x - y) (H.symm x - H.symm y)]
+
+/-- **Perturbations of homotheties are onto balls.** If `f` approximates the homothety `z • id`
+with constant `c ‖z‖` on the closed ball `B(b, r)`, then the image of this ball under `f` contains
+the closed ball `B(f b, (1 - c) ‖z‖ r)`. -/
+theorem surjOn_closedBall_of_smul_id {z : 𝕜} {b : E} {r : ℝ} (hr : 0 ≤ r)
+    (hf : ApproximatesLinearOn f (z • ContinuousLinearMap.id 𝕜 E) (Metric.closedBall b r)
+      (c * ‖z‖₊)) :
+    SurjOn f (Metric.closedBall b r) (Metric.closedBall (f b) ((1 - c) * ‖z‖ * r)) := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · intro y hy
+    rw [norm_zero, mul_zero, zero_mul, Metric.closedBall_zero, mem_singleton_iff] at hy
+    exact ⟨b, Metric.mem_closedBall_self hr, hy.symm⟩
+  have h := hf.surjOn_closedBall_of_nonlinearRightInverse
+    ⟨fun y ↦ z⁻¹ • y, ‖z‖₊⁻¹, fun y ↦ by simp [norm_smul],
+      fun y ↦ by simp [smul_smul, inv_mul_cancel₀ hz]⟩ hr subset_rfl
+  convert h using 2
+  push_cast
+  rw [inv_inv]
+  ring
+
+end ApproximatesLinearOn
+
 /-- **A map with a derivative within a convex set close to a linear map admitting a continuous
 linear left inverse is injective there.**
 If `P` is a continuous linear left inverse of `A` and a derivative `h'` of `h` within a convex set
@@ -356,9 +426,8 @@ theorem Convex.injOn_and_injective_of_norm_hasFDerivWithin_sub_le {𝕜 E F : Ty
       simpa using hS.norm_image_sub_le_of_norm_hasFDerivWithin_le' (f := fun v => P (h v))
         (fun v hv => P.hasFDerivAt.comp_hasFDerivWithinAt v (hh v hv))
         (fun v hv => (hclose v hv).trans_eq (by simp)) hy hx
-    refine InjOn.of_comp (g := ⇑P) <| happ.injOn <|
-      (subsingleton_or_nontrivial E).imp id fun (_ : Nontrivial E) ↦ ?_
-    simpa [ContinuousLinearMap.nnNorm_id] using NNReal.half_lt_self one_ne_zero
+    exact InjOn.of_comp (g := ⇑P) <| happ.injOn <|
+      TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm (NNReal.half_lt_self one_ne_zero)
   · -- `P ∘ h' u - id` sends `w` to `-w` and has norm at most `1 / 2`, so `w = 0`.
     have h1 := (P.comp (h' u) - ContinuousLinearMap.id 𝕜 E).le_of_opNorm_le (hclose u hu) w
     have hw' : (P.comp (h' u) - ContinuousLinearMap.id 𝕜 E) w = -w := by simp [hw]
@@ -396,7 +465,8 @@ theorem Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le {E : Type*}
     hS.approximatesLinearOn_of_nnnorm_fderiv_sub_le hd fun p hp ↦ by
       rw [← NNReal.coe_le_coe, coe_nnNorm]
       exact (hb p hp).trans (Real.le_coe_toNNReal c)
-  refine ⟨happ.injOn (Or.inr (by simpa using hc1)), fun p hp ↦ ?_⟩
+  refine ⟨happ.injOn (TauCeti.subsingleton_or_lt_inv_nnNorm_refl_symm hc1),
+    fun p hp ↦ ?_⟩
   refine ContinuousLinearMap.isInvertible_of_norm_sub_lt (ContinuousLinearEquiv.refl ℝ E) ?_
   rw [← NNReal.coe_lt_coe]
   simpa [ContinuousLinearMap.norm_id] using (hb p hp).trans_lt hc

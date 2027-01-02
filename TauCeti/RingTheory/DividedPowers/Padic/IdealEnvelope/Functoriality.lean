@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Map
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
-import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Functoriality of completed Fontaine envelopes
@@ -113,6 +112,25 @@ theorem isDPMorphism_mapOfMem (f : A →+* B)
 def map (f : A →+* B) (hf : I ≤ J.comap f) : Dhat →+* Ehat :=
   mapOfMem p f fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx)
 
+/-- The map induced by a map of pairs is the case of `mapOfMem` in which `f` sends `I` into `J`. -/
+theorem mapOfMem_eq_map (f : A →+* B) (hf : I ≤ J.comap f) :
+    mapOfMem p f (fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx)) =
+      map p f hf := by
+  rw [map]
+
+/-- Completing a map into the target divided-power ideal gives a continuous map. -/
+@[fun_prop]
+theorem continuous_mapOfMem (f : A →+* B)
+    (h : ∀ x ∈ I, algebraMap B E (f x) ∈ periodPDEnvelopeOfIdeal.pdIdeal p J) :
+    Continuous (mapOfMem p f h) :=
+  (isAdic p I).continuous_of_map_le (isAdic p J) (by simp)
+
+/-- Maps of pairs induce continuous maps on completions. -/
+@[fun_prop]
+theorem continuous_map (f : A →+* B) (hf : I ≤ J.comap f) : Continuous (map p f hf) :=
+  continuous_mapOfMem p f (I := I)
+    (fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx))
+
 @[simp]
 theorem map_of (f : A →+* B) (hf : I ≤ J.comap f) (x : D) :
     map p f hf (algebraMap D Dhat x) = algebraMap E Ehat (f.mapPeriodPDEnvelopeOfIdeal hf x) := by
@@ -125,6 +143,12 @@ theorem map_of (f : A →+* B) (hf : I ≤ J.comap f) (x : D) :
 theorem map_algebraMap (f : A →+* B) (hf : I ≤ J.comap f) (a : A) :
     map p f hf (algebraMap A Dhat a) = algebraMap B Ehat (f a) := by
   rw [map, mapOfMem_algebraMap]
+
+/-- The map induced by a map of pairs is the only ring homomorphism extending the map on the
+base. -/
+theorem eq_map (f : A →+* B) (hf : I ≤ J.comap f) {g : Dhat →+* Ehat}
+    (hg : ∀ a, g (algebraMap A Dhat a) = algebraMap B Ehat (f a)) : g = map p f hf :=
+  ringHom_ext p (isSMulRegular_natCast p J) fun a ↦ (hg a).trans (map_algebraMap p f hf a).symm
 
 /-- The map induced by a map of pairs preserves the completed divided powers. -/
 theorem isDPMorphism_map (f : A →+* B) (hf : I ≤ J.comap f) :
@@ -216,6 +240,11 @@ ideal itself is not stable under the lift. -/
 def frobeniusLift : Dhat →+* Dhat :=
   mapOfMem p φ (algebraMap_frobeniusLift_mem_pdIdeal p I φ hφ)
 
+/-- The completed Frobenius lift is continuous for the `p`-adic topology. -/
+@[fun_prop]
+theorem continuous_frobeniusLift : Continuous (frobeniusLift p I φ hφ) :=
+  continuous_mapOfMem p φ (algebraMap_frobeniusLift_mem_pdIdeal p I φ hφ)
+
 /-- The completed lift agrees with the induced map on the algebraic envelope. -/
 @[simp]
 theorem frobeniusLift_of (x : D) :
@@ -228,6 +257,12 @@ theorem frobeniusLift_of (x : D) :
 theorem frobeniusLift_algebraMap (a : A) :
     frobeniusLift p I φ hφ (algebraMap A Dhat a) = algebraMap A Dhat (φ a) := by
   rw [frobeniusLift, mapOfMem_algebraMap]
+
+/-- The completed Frobenius lift is the only ring endomorphism extending the lift on the base. -/
+theorem eq_frobeniusLift {g : Dhat →+* Dhat}
+    (hg : ∀ a, g (algebraMap A Dhat a) = algebraMap A Dhat (φ a)) : g = frobeniusLift p I φ hφ :=
+  ringHom_ext p (isSMulRegular_natCast p I) fun a ↦
+    (hg a).trans (frobeniusLift_algebraMap p I φ hφ a).symm
 
 /-- The completed Frobenius lift preserves divided powers. -/
 theorem isDPMorphism_frobeniusLift :
@@ -271,7 +306,7 @@ end Frobenius
 
 /-- For a principal ideal of a Witt ring, the extension of Witt Frobenius is the
 existing Frobenius on every completed principal presentation. -/
-theorem presentation_wittFrobenius {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
+theorem presentation_wittFrobenius {S : Type*} [CommRing S]
     [Algebra ℤ_[p] (_root_.WittVector p S)] {L : Ideal (_root_.WittVector p S)}
     {ξ : _root_.WittVector p S} (hL : L = span {ξ}) :
     (presentation p hL).toRingHom.comp (frobeniusLift p L _root_.WittVector.frobenius

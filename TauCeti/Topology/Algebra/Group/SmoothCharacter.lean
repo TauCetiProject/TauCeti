@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Topology.Algebra.OpenSubgroup
-public import Mathlib.Topology.LocallyConstant.Basic
+public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Smooth characters
@@ -29,6 +31,10 @@ by smooth characters, is in `TauCeti.RepresentationTheory.Smooth.Character`.
 ## Main definitions
 
 * `TauCeti.IsSmoothCharacter χ`: the kernel of `χ : G →* Aˣ` is open.
+* `TauCeti.IsSmoothCharacter.toLocallyConstant`: the values of a smooth character, as a locally
+  constant function `G → A`.
+* `TauCeti.IsSmoothCharacter.toLocallyConstantUnit`: for commutative `A`, the same values as a
+  unit of `LocallyConstant G A`, with inverse the values of `χ⁻¹`.
 
 ## Main results
 
@@ -50,6 +56,8 @@ The results below other than `TauCeti.IsSmoothCharacter.comp`, `TauCeti.IsSmooth
   (`TauCeti.isSmoothCharacter_of_discreteTopology`).
 * `TauCeti.IsSmoothCharacter.comp`, `TauCeti.IsSmoothCharacter.unitsMap`: smooth characters pull
   back along continuous homomorphisms and push forward along maps of coefficients.
+* `TauCeti.IsSmoothCharacter.isOfFinOrder_of_mem_of_isCompact`: the values of a smooth character on
+  a compact subgroup have finite order.
 * `TauCeti.IsSmoothCharacter.isOpen_singleton_one_of_injective`: an injective smooth character
   forces `{1}` to be open.
 
@@ -128,6 +136,25 @@ theorem isSmoothCharacter_iff_isLocallyConstant {χ : G →* Aˣ} :
   ⟨fun h ↦ χ.isLocallyConstant_of_isOpen_ker (isSmoothCharacter_iff.1 h), fun h ↦
     isSmoothCharacter_iff.2 (by rw [MonoidHom.coe_ker]; exact h.isOpen_fiber 1)⟩
 
+/-- The values of a smooth character `χ : G →* Aˣ`, read in `A`, as a locally constant function
+`G → A`. -/
+def IsSmoothCharacter.toLocallyConstant {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) :
+    LocallyConstant G A :=
+  ⟨fun g ↦ χ g, (isSmoothCharacter_iff_isLocallyConstant.1 hχ).comp Units.val⟩
+
+@[simp]
+theorem IsSmoothCharacter.coe_toLocallyConstant {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) :
+    ⇑hχ.toLocallyConstant = fun g ↦ (χ g : A) :=
+  (rfl)
+
+/-- **The values of a smooth character on a compact subgroup have finite order.** -/
+theorem IsSmoothCharacter.isOfFinOrder_of_mem_of_isCompact {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
+    {K : Subgroup G} (hK : IsCompact (K : Set G)) {x : G} (hx : x ∈ K) : IsOfFinOrder (χ x) := by
+  -- The kernel is open, so it has finite index in the compact subgroup.
+  obtain ⟨j, hj, -, h⟩ := Subgroup.exists_pow_mem_of_relIndex_ne_zero
+    (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (isSmoothCharacter_iff.1 hχ) hK) hx
+  exact isOfFinOrder_iff_pow_eq_one.2 ⟨j, hj, by simpa using h.1⟩
+
 /-- The pushforward of a smooth character along a homomorphism of coefficient monoids is smooth. -/
 theorem IsSmoothCharacter.unitsMap {B : Type*} [Monoid B] {χ : G →* Aˣ}
     (hχ : IsSmoothCharacter χ) (φ : A →* B) : IsSmoothCharacter ((Units.map φ).comp χ) :=
@@ -153,6 +180,26 @@ theorem IsSmoothCharacter.inv {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) :
   isSmoothCharacter_inv_iff.2 hχ
 
 variable [SeparatelyContinuousMul G]
+
+/-- The values of a smooth character `χ : G →* Aˣ`, as a unit of the locally constant functions
+`G → A`, with inverse the values of `χ⁻¹`. -/
+def IsSmoothCharacter.toLocallyConstantUnit {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) :
+    (LocallyConstant G A)ˣ where
+  val := hχ.toLocallyConstant
+  inv := hχ.inv.toLocallyConstant
+  val_inv := LocallyConstant.ext fun g ↦ by simp
+  inv_val := LocallyConstant.ext fun g ↦ by simp
+
+@[simp]
+theorem IsSmoothCharacter.val_toLocallyConstantUnit {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) :
+    (hχ.toLocallyConstantUnit : LocallyConstant G A) = hχ.toLocallyConstant :=
+  (rfl)
+
+@[simp]
+theorem IsSmoothCharacter.val_inv_toLocallyConstantUnit {χ : G →* Aˣ}
+    (hχ : IsSmoothCharacter χ) :
+    (↑hχ.toLocallyConstantUnit⁻¹ : LocallyConstant G A) = hχ.inv.toLocallyConstant :=
+  (rfl)
 
 /-- The product of two smooth characters is smooth. -/
 theorem IsSmoothCharacter.mul {χ ψ : G →* Aˣ} (hχ : IsSmoothCharacter χ)

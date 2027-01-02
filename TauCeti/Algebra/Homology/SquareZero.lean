@@ -17,9 +17,9 @@ public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.Quotient.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.DirectSum.Component
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
+import TauCeti.RingTheory.Idempotents.Module
 
 import TauCeti.LinearAlgebra.Prod
 
@@ -378,6 +378,28 @@ theorem homologyMap_bijective_of_bijective (f : M →ₛₗ[σ] N) (hd : d ∘�
   · obtain ⟨m, rfl⟩ := hb.2 n
     exact ⟨m, hb.1 (by rw [hfd, mem_ker.mp hn, map_zero]), by simp⟩
 
+/-- Between zero endomorphisms, the map induced on homology is `f` itself, transported along the
+identifications `LinearMap.homologyEquivOfEqZero` of the homology with the module. -/
+theorem homologyEquivOfEqZero_homologyMap (f : M →ₛₗ[σ] N) (hd : d ∘ₗ d = 0)
+    (he : e ∘ₗ e = 0) (hf : f ∘ₛₗ d = e ∘ₛₗ f) (hd0 : d = 0) (he0 : e = 0) (c : d.homology hd) :
+    e.homologyEquivOfEqZero he he0 (homologyMap f hd he hf c) =
+      f (d.homologyEquivOfEqZero hd hd0 c) :=
+  Submodule.Quotient.induction_on _ c fun z ↦ by
+    rw [homologyMap_mk, homologyEquivOfEqZero_mk, homologyEquivOfEqZero_mk]
+
+/-- Between zero endomorphisms, the map induced by `f` on homology is bijective exactly when `f`
+is. -/
+theorem homologyMap_bijective_iff_of_eq_zero (f : M →ₛₗ[σ] N) (hd : d ∘ₗ d = 0)
+    (he : e ∘ₗ e = 0) (hf : f ∘ₛₗ d = e ∘ₛₗ f) (hd0 : d = 0) (he0 : e = 0) :
+    Function.Bijective (homologyMap f hd he hf) ↔ Function.Bijective f := by
+  set eM := d.homologyEquivOfEqZero hd hd0
+  set eN := e.homologyEquivOfEqZero he he0
+  have h : ⇑(homologyMap f hd he hf) = eN.symm ∘ f ∘ eM := funext fun c ↦ by
+    rw [Function.comp_apply, Function.comp_apply,
+      ← homologyEquivOfEqZero_homologyMap f hd he hf hd0 he0, LinearEquiv.symm_apply_apply]
+  rw [h, ← LinearEquiv.coe_toEquiv, ← LinearEquiv.coe_toEquiv eM, Equiv.comp_bijective,
+    Equiv.bijective_comp]
+
 variable (d) in
 /-- The identity chain map induces the identity map on homology. -/
 @[simp]
@@ -507,15 +529,14 @@ theorem sum_homologyMap_apply_of_sum_eq_id (s : Finset ι)
   exact congrArg _ (Subtype.ext (by simpa using congr($hsum z)))
 
 /-- **Orthogonal idempotent chain maps adding up to the identity split the homology.** If the
-chain maps `p i` are idempotent, `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s`
-add up to the identity, then the homology is the internal direct sum of the images of the maps
-induced by the `p i`. -/
+chain maps `p i` satisfy `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s` add up
+to the identity (so that each `p i` is idempotent), then the homology is the internal direct sum
+of the images of the maps induced by the `p i`. -/
 theorem isInternal_range_homologyMap [DecidableEq ι] (s : Finset ι)
-    (hpp : ∀ i, p i ∘ₗ p i = p i) (hpq : ∀ i j, i ≠ j → p i ∘ₗ p j = 0)
+    (hpq : ∀ i j, i ≠ j → p i ∘ₗ p j = 0)
     (hsum : ∑ i ∈ s, p i = LinearMap.id) :
     DirectSum.IsInternal fun i => range (homologyMap (p i) hd hd (hp i)) :=
-  TauCeti.DirectSum.isInternal_range_of_sum_eq s
-    (fun i => homologyMap_homologyMap_of_comp_eq (hpp i))
+  TauCeti.isInternal_range_of_sum_eq s
     (fun i j hij => homologyMap_homologyMap_of_comp_eq_zero (hpq i j hij))
     (sum_homologyMap_apply_of_sum_eq_id s hsum)
 
@@ -523,29 +544,7 @@ end Idempotent
 
 section Homotopy
 
-variable {N P : Type*} [AddCommGroup N] [Module S N] [AddCommGroup P] [Module S P] {d}
-  {e : N →ₗ[S] N}
-
-/-- **Composites of chain homotopy equivalences.** If `g ∘ f - 1 = d ∘ h + h ∘ d` and
-`g' ∘ f' - 1 = e ∘ k + k ∘ e` for chain maps `f` and `g`, then
-`(g ∘ g') ∘ (f' ∘ f) - 1 = d ∘ l + l ∘ d` for `l = h + g ∘ k ∘ f`. Neither `d` nor `e` needs to
-square to zero. -/
-theorem comp_comp_sub_id_eq_of_sub_id_eq {f : M →ₗ[S] N} {g : N →ₗ[S] M} {f' : N →ₗ[S] P}
-    {g' : P →ₗ[S] N} {h : M →ₗ[S] M} {k : N →ₗ[S] N} (hf : f ∘ₗ d = e ∘ₗ f)
-    (hg : g ∘ₗ e = d ∘ₗ g) (hgf : g ∘ₗ f - LinearMap.id = d ∘ₗ h + h ∘ₗ d)
-    (hgf' : g' ∘ₗ f' - LinearMap.id = e ∘ₗ k + k ∘ₗ e) :
-    (g ∘ₗ g') ∘ₗ (f' ∘ₗ f) - LinearMap.id =
-      d ∘ₗ (h + g ∘ₗ k ∘ₗ f) + (h + g ∘ₗ k ∘ₗ f) ∘ₗ d := by
-  ext x
-  have h₃ (y : N) : g (e y) = d (g y) := congr($hg y)
-  have h₄ : e (f x) = f (d x) := congr($hf x).symm
-  have h₁ : g (g' (f' (f x))) - g (f x) = d (g (k (f x))) + g (k (f (d x))) := by
-    simpa [h₃, h₄] using congr(g ($hgf' (f x)))
-  have h₂ : g (f x) - x = d (h x) + h (d x) := by simpa using congr($hgf x)
-  simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply,
-    map_add]
-  rw [← sub_add_sub_cancel _ (g (f x)), h₁, h₂]
-  abel
+variable {N : Type*} [AddCommGroup N] [Module S N] {d} {e : N →ₗ[S] N}
 
 /-- **A chain homotopy equivalence induces an isomorphism on homology.** If chain maps
 `f : (M, d) → (N, e)` and `g : (N, e) → (M, d)` between square-zero endomorphisms have
@@ -715,6 +714,34 @@ end Pi
 end Product
 
 end Ring
+
+section CompositeHomotopy
+
+variable {S M N P : Type*} [Semiring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
+  [AddCommGroup P] [Module S P] {d : M →ₗ[S] M} {e : N →ₗ[S] N}
+
+/-- **Composites of chain homotopy equivalences.** If `g ∘ f - 1 = d ∘ h + h ∘ d` and
+`g' ∘ f' - 1 = e ∘ k + k ∘ e` for chain maps `f` and `g`, then
+`(g ∘ g') ∘ (f' ∘ f) - 1 = d ∘ l + l ∘ d` for `l = h + g ∘ k ∘ f`. Neither `d` nor `e` needs to
+square to zero. -/
+theorem comp_comp_sub_id_eq_of_sub_id_eq {f : M →ₗ[S] N} {g : N →ₗ[S] M} {f' : N →ₗ[S] P}
+    {g' : P →ₗ[S] N} {h : M →ₗ[S] M} {k : N →ₗ[S] N} (hf : f ∘ₗ d = e ∘ₗ f)
+    (hg : g ∘ₗ e = d ∘ₗ g) (hgf : g ∘ₗ f - LinearMap.id = d ∘ₗ h + h ∘ₗ d)
+    (hgf' : g' ∘ₗ f' - LinearMap.id = e ∘ₗ k + k ∘ₗ e) :
+    (g ∘ₗ g') ∘ₗ (f' ∘ₗ f) - LinearMap.id =
+      d ∘ₗ (h + g ∘ₗ k ∘ₗ f) + (h + g ∘ₗ k ∘ₗ f) ∘ₗ d := by
+  ext x
+  have h₃ (y : N) : g (e y) = d (g y) := congr($hg y)
+  have h₄ : e (f x) = f (d x) := congr($hf x).symm
+  have h₁ : g (g' (f' (f x))) - g (f x) = d (g (k (f x))) + g (k (f (d x))) := by
+    simpa [h₃, h₄] using congr(g ($hgf' (f x)))
+  have h₂ : g (f x) - x = d (h x) + h (d x) := by simpa using congr($hgf x)
+  simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply,
+    map_add]
+  rw [← sub_add_sub_cancel _ (g (f x)), h₁, h₂]
+  abel
+
+end CompositeHomotopy
 
 section MappingCone
 

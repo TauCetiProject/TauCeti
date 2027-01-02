@@ -52,6 +52,8 @@ from `GL₂(ℤ/m)` to `GL₂(ℤ/n)` for `n ∣ m` and `m ≠ 0`.
 * `Subgroup.projectiveIndex_eq_index_map_mk'`: for `H ≤ SL(2, R)`, the projective index is the
   index of the image of `H` in `PSL(2, R)`.
 * `Subgroup.map_mapGL_adjoinNegOne`: adjoining `-I` commutes with `SL(n, R) → GL(n, S)`.
+* `Subgroup.index_subgroupOf_adjoinNegOne_dvd_two`: `[±H : H]` divides `2`, so the sign indicator
+  of `H` is a character of `±H`.
 
 ## References
 
@@ -75,6 +77,12 @@ theorem projectiveIndex_def (H : Subgroup G) : H.projectiveIndex = H.adjoinNegOn
 /-- `±H` has finite index whenever `H` does. -/
 instance finiteIndex_adjoinNegOne (H : Subgroup G) [H.FiniteIndex] : H.adjoinNegOne.FiniteIndex :=
   finiteIndex_of_le H.le_adjoinNegOne
+
+/-- Adjoining `-1` preserves and reflects finiteness of the index. -/
+@[simp]
+theorem finiteIndex_adjoinNegOne_iff (H : Subgroup G) :
+    H.adjoinNegOne.FiniteIndex ↔ H.FiniteIndex :=
+  ⟨fun _ ↦ finiteIndex_of_finiteIndex_subgroupOf H H.adjoinNegOne, fun _ ↦ inferInstance⟩
 
 /-- The projective index divides the index. -/
 theorem projectiveIndex_dvd_index (H : Subgroup G) : H.projectiveIndex ∣ H.index :=
@@ -140,6 +148,17 @@ open scoped Pointwise in
 theorem projectiveIndex_pointwise_smul (H : Subgroup G) (g : ConjAct G) :
     (g • H).projectiveIndex = H.projectiveIndex := by
   rw [projectiveIndex_def, adjoinNegOne_conj, index_smul, projectiveIndex_def]
+
+/-- `H` has index `1` or `2` in `±H`: index `1` when `-1 ∈ H` and `2` otherwise. So the sign
+indicator of `H` restricted to `±H`, which is `1` on `H` and `-1` off `H`, is a character of
+`±H` (`Subgroup.signIndicatorHom`) with kernel `H`; by `Subgroup.signIndicator_subgroupOf` it
+evaluates at `x : ±H` to `H.signIndicator x`. -/
+theorem index_subgroupOf_adjoinNegOne_dvd_two (H : Subgroup G) :
+    (H.subgroupOf H.adjoinNegOne).index ∣ 2 := by
+  rw [← relIndex]
+  by_cases h : -1 ∈ H
+  · simp [adjoinNegOne_eq_self_iff.mpr h]
+  · simp [relIndex_adjoinNegOne_eq_two h]
 
 section SpecialLinearGroup
 

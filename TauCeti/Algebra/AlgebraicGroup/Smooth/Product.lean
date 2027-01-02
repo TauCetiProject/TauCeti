@@ -105,9 +105,9 @@ theorem productOfNormal (H : CommHopfAlgCat.{u} k) [Algebra.FiniteType k H]
 end smoothCommHopfAlgProperty
 
 /-- A finite product of smooth affine groups is smooth, including the empty product. -/
-theorem _root_.CommHopfAlgCat.smooth_iteratedTensorProduct (R : Type u) [CommRing R]
-    {ι : Type*} [Finite ι] (H : ι → CommHopfAlgCat.{max u v} R)
-    (h : ∀ i, Algebra.Smooth R (H i)) :
+instance _root_.CommHopfAlgCat.smooth_iteratedTensorProduct {R : Type u} [CommRing R]
+    {ι : Type*} [Finite ι] {H : ι → CommHopfAlgCat.{max u v} R}
+    [h : ∀ i, Algebra.Smooth R (H i)] :
     Algebra.Smooth R (CommHopfAlgCat.iteratedTensorProduct R H) := by
   refine CommHopfAlgCat.iteratedTensorProduct_induction R H
     (P := fun X => Algebra.Smooth R X) ?_ ?_ h
@@ -138,7 +138,7 @@ theorem smooth_iteratedTensorProduct (R : Type u) [CommRing R] {ι : Type*} [Fin
     (h : ∀ i, Algebra.Smooth R (H i)) : Algebra.Smooth R (iteratedTensorProduct R H) := by
   apply (smoothCommHopfAlgProperty_iff (iteratedTensorProduct R H).obj).mp
   rw [iteratedTensorProduct_obj, smoothCommHopfAlgProperty_iff]
-  exact _root_.CommHopfAlgCat.smooth_iteratedTensorProduct R (fun i => (H i).obj) h
+  exact _root_.CommHopfAlgCat.smooth_iteratedTensorProduct (H := fun i => (H i).obj) (h := h)
 
 end FiniteTypeCommHopfAlgCat
 

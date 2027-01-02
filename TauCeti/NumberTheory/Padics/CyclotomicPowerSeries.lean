@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.NumberTheory.Padics.BinomialSeries
+public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.OneAddXPow
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # The cyclotomic operators `φ` and `γ_a` on `𝒪⟦π⟧`
@@ -49,6 +52,12 @@ of `𝒪`.
 * `TauCeti.exists_cyclotomicSubst_X_eq`: for a unit `a`, `γ_a(X) = a X (1 + h_a)` with
   `h_a ∈ X ℤ_p⟦X⟧`.
 * `TauCeti.one_add_X_mul_cyclotomicSubst_neg_one_X`: `γ_(-1)(X) = -X / (1 + X)`.
+* `TauCeti.order_prod_cyclotomicSubst_X`: if the product of the `a i` is nonzero in `𝒪`, then
+  `∏ i ∈ s, γ_(a i)(X)` has order `|s|`.
+* `Subgroup.order_prod_cyclotomicGamma_X`: for a finite subgroup `Δ` of `ℤ_pˣ` and `𝒪 ≠ 0`, the norm
+  `∏ δ : Δ, γ_δ(X)` of `X` has order `|Δ|`.
+* `Subgroup.cyclotomicGamma_prod_cyclotomicGamma`: the norm `∏ δ : Δ, γ_δ(f)` of a series `f` is
+  fixed by `γ_a` for every `a ∈ Δ`.
 * `TauCeti.coeff_one_cyclotomicSubst`: the linear coefficient of `γ_a(f)` is `a` times that of
   `f`.
 * `TauCeti.X_notMem_range_cyclotomicSubst`: if `a` is not a unit of `𝒪`, then `X` is not in the
@@ -57,6 +66,8 @@ of `𝒪`.
   no zero divisors.
 * `TauCeti.continuous_cyclotomicSubst`: `(a, f) ↦ γ_a(f)` is jointly continuous.
 * `TauCeti.map_cyclotomicSubst`: `γ_a` commutes with `ℤ_p`-algebra maps on coefficients.
+* `TauCeti.cyclotomicFrobenius_eq_frobeniusSubst_comp_map`: `φ` applies `σ` to the coefficients and
+  then `PowerSeries.frobeniusSubst`.
 * `TauCeti.cyclotomicFrobenius_X`, `TauCeti.cyclotomicFrobenius_C`,
   `TauCeti.cyclotomicFrobenius_X_eq_X_mul`: the values of `φ` on `X` and on constants, and the
   factorization `φ(X) = X q`.
@@ -74,6 +85,8 @@ of `𝒪`.
   `φ` and `γ` on `A⁺`, (4.10)).
 * L. Berger, *Équations différentielles p-adiques et (φ, N)-modules filtrés*, Astérisque 319
   (2008), §I.2.
+* P. Scholze, *Étale cohomology of diamonds*, proof of Proposition 24.5 (the quotient of the
+  cyclotomic extension by the torsion subgroup `Δ` of `ℤ_pˣ`).
 -/
 
 public section
@@ -167,6 +180,18 @@ theorem one_add_X_mul_cyclotomicSubst_neg_one_X :
   rw [cyclotomicSubst_X, mul_sub, h]
   ring
 
+/-- If the product of the `a i`, `i ∈ s`, is nonzero in `O`, then `∏ i ∈ s, γ_(a i)(X)` has order
+`|s|`. -/
+-- Not `@[simp]`: `cyclotomicSubst_X` rewrites the factors on the left side.
+theorem order_prod_cyclotomicSubst_X {ι : Type*} {s : Finset ι} {a : ι → ℤ_[p]}
+    (ha : algebraMap ℤ_[p] O (∏ i ∈ s, a i) ≠ 0) :
+    (∏ i ∈ s, cyclotomicSubst O (a i) X).order = s.card := by
+  have h := order_prod_of_prod_coeff_ne_zero (s := s) (n := fun _ ↦ 1)
+    (f := fun i ↦ cyclotomicSubst O (a i) X)
+    (fun i _ ↦ by simp [one_le_order_iff_constCoeff_eq_zero])
+    (by simpa only [coeff_one_cyclotomicSubst_X, ← map_prod] using ha)
+  simpa only [Finset.sum_const, smul_eq_mul, mul_one] using h
+
 /-- If `a` is not a unit of `O`, then `γ_a` is not surjective: `X` is not in its image, since the
 linear coefficient of `γ_a(f)` is `a` times that of `f`. -/
 theorem X_notMem_range_cyclotomicSubst {a : ℤ_[p]} (ha : ¬IsUnit (algebraMap ℤ_[p] O a)) :
@@ -196,6 +221,29 @@ theorem cyclotomicGamma_apply (a : ℤ_[p]ˣ) (f : O⟦X⟧) :
 theorem cyclotomicGamma_symm_apply (a : ℤ_[p]ˣ) (f : O⟦X⟧) :
     (cyclotomicGamma O a).symm f = cyclotomicSubst O (↑a⁻¹ : ℤ_[p]) f := by
   rw [← cyclotomicGamma_apply, map_inv, AlgEquiv.aut_inv]
+
+/-- **The norm of the cyclotomic parameter.** For a finite subgroup `Δ` of `ℤ_pˣ` and a nonzero
+`ℤ_p`-algebra `O`, the product `∏ δ : Δ, γ_δ(X)` in `O⟦X⟧` has order `|Δ|`. -/
+-- Not `@[simp]`: `cyclotomicGamma_apply` rewrites the factors on the left side.
+theorem _root_.Subgroup.order_prod_cyclotomicGamma_X [Nontrivial O] (Δ : Subgroup ℤ_[p]ˣ)
+    [Fintype Δ] :
+    (∏ δ : Δ, TauCeti.cyclotomicGamma O (δ : ℤ_[p]ˣ) X).order = Fintype.card Δ := by
+  simp only [cyclotomicGamma_apply]
+  refine order_prod_cyclotomicSubst_X ?_
+  rw [← Units.coe_prod]
+  exact ((Units.isUnit _).map (algebraMap ℤ_[p] O)).ne_zero
+
+/-- For a finite subgroup `Δ` of `ℤ_pˣ`, the norm `∏ δ : Δ, γ_δ(f)` of a series `f` is fixed by
+`γ_a` for every `a ∈ Δ`. -/
+-- Not `@[simp]`: `cyclotomicGamma_apply` rewrites the factors on the left side.
+theorem _root_.Subgroup.cyclotomicGamma_prod_cyclotomicGamma (Δ : Subgroup ℤ_[p]ˣ) [Fintype Δ]
+    (a : Δ) (f : O⟦X⟧) :
+    TauCeti.cyclotomicGamma O (a : ℤ_[p]ˣ)
+        (∏ δ : Δ, TauCeti.cyclotomicGamma O (δ : ℤ_[p]ˣ) f) =
+      ∏ δ : Δ, TauCeti.cyclotomicGamma O (δ : ℤ_[p]ˣ) f := by
+  rw [map_prod]
+  exact Fintype.prod_equiv (Equiv.mulLeft a) _ _ fun δ ↦ by
+    rw [Equiv.coe_mulLeft, Subgroup.coe_mul, map_mul, AlgEquiv.mul_apply]
 
 /-- The cyclotomic substitution `(a, f) ↦ γ_a(f)` is jointly continuous in the exponent
 `a ∈ ℤ_p` and the series `f`, for the coefficientwise topology on `O⟦X⟧`. -/
@@ -235,6 +283,14 @@ theorem cyclotomicFrobenius_apply (f : O⟦X⟧) :
     cyclotomicFrobenius p σ f = (map (σ : O →+* O) f).subst ((1 + X) ^ p - 1 : O⟦X⟧) := by
   rw [cyclotomicFrobenius_eq_cyclotomicSubst, cyclotomicSubst_natCast_apply]
 
+/-- `φ_σ` applies `σ` to the coefficients, then the Frobenius substitution
+`f ↦ f ((1 + X) ^ p - 1)`. -/
+theorem cyclotomicFrobenius_eq_frobeniusSubst_comp_map :
+    cyclotomicFrobenius p σ =
+      (frobeniusSubst O p : O⟦X⟧ →+* O⟦X⟧).comp (map (σ : O →+* O)) := by
+  ext f : 1
+  simp [cyclotomicFrobenius_apply, frobeniusSubst_apply]
+
 @[simp]
 theorem cyclotomicFrobenius_X : cyclotomicFrobenius p σ X = (1 + X) ^ p - 1 := by
   simp [cyclotomicFrobenius_eq_cyclotomicSubst, binomialSeries_nat]
@@ -247,11 +303,7 @@ theorem cyclotomicFrobenius_C (c : O) : cyclotomicFrobenius p σ (C c) = C (σ c
 @[simp]
 theorem constantCoeff_cyclotomicFrobenius (f : O⟦X⟧) :
     constantCoeff (cyclotomicFrobenius p σ f) = σ (constantCoeff f) := by
-  rw [cyclotomicFrobenius_apply]
-  refine (constantCoeff_subst_of_constantCoeff_zero (S := O)
-    (show constantCoeff ((1 + X) ^ p - 1 : O⟦X⟧) = 0 by simp) _).trans ?_
-  rw [Algebra.algebraMap_self, RingHom.id_apply, ← coeff_zero_eq_constantCoeff_apply, coeff_map,
-    coeff_zero_eq_constantCoeff_apply, AlgHom.coe_toRingHom]
+  simp [cyclotomicFrobenius_eq_frobeniusSubst_comp_map]
 
 /-- `φ(X) = X q` with `q = ∑_{i < p} (1 + X) ^ i`, a series with constant coefficient `p`. -/
 theorem cyclotomicFrobenius_X_eq_X_mul :
@@ -284,15 +336,10 @@ theorem map_cyclotomicFrobenius {k : Type*} [CommRing k] [CharP k p] (π : O →
   have hπσ : map π (map (σ : O →+* O) f) = map (frobenius k p) (map π f) := by
     ext n
     simp [hσ, frobenius_def]
-  -- In characteristic `p`, the substituted series `(1 + X) ^ p - 1` reduces to `X ^ p`, so the
-  -- reduced substitution is `expand p`.
-  have hX : map π (binomialSeries O (p : ℤ_[p]) - 1) = X ^ p := by
-    simpa [binomialSeries_nat] using one_add_X_pow_sub_one_eq_X_pow p k 1
-  have hs : map π (cyclotomicFrobenius p σ f) =
-      (map π (map (σ : O →+* O) f)).subst (X ^ p : k⟦X⟧) := by
-    rw [← hX, cyclotomicFrobenius_eq_cyclotomicSubst, cyclotomicSubst_apply]
-    exact PowerSeries.map_subst (hasSubst_binomialSeries_sub_one _) _
-  rw [hs, hπσ, ← expand_apply p (Fact.out : p.Prime).ne_zero, ← map_expand, map_frobenius_expand]
+  -- In characteristic `p`, the Frobenius substitution is `expand p`.
+  rw [cyclotomicFrobenius_eq_frobeniusSubst_comp_map, RingHom.comp_apply, RingHom.coe_coe,
+    map_frobeniusSubst, frobeniusSubst_eq_expand p (CharP.cast_eq_zero k p), hπσ, ← map_expand,
+    map_frobenius_expand]
 
 /-- `X` is not in the image of the Frobenius when `p` is not a unit of `O`: the linear coefficient
 of `φ(f)` is `p σ(f₁)`. -/

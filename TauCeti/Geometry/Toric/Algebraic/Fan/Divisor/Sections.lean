@@ -308,6 +308,35 @@ theorem mapDomain_coneDivisorSectionsCartierEquiv_symm
         ((coneDivisorSectionsCartierEquiv hm).symm f) = f.val * single (-m) 1 :=
   AddSubmonoid.mapDomain_supportedAddSingletonEquiv_symm _ _ f
 
+/-- The inverse Cartier frame sends the monomial section `c χ^u` to the chart monomial
+`c χ^(u - m)`. -/
+@[simp]
+theorem coneDivisorSectionsCartierEquiv_symm_single
+    {sigma : Phi.cones} {a : Phi.Ray → ℤ} {m u : N →+ ℤ}
+    (hm : ∀ rho : Phi.Ray, rho.toCone ≤ sigma → m rho.primitiveGenerator = -a rho)
+    (hu : u ∈ Phi.coneDivisorWeights sigma a) (c : R) :
+    (coneDivisorSectionsCartierEquiv hm).symm ⟨single u c, single_mem_supported (R := R) c hu⟩ =
+      single ⟨u - m, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hm).1 hu⟩ c :=
+  AddSubmonoid.supportedAddSingletonEquiv_symm_single _ _ hu c
+
+/-- **The coordinate of a character section in a Cartier frame.** If `m` is a local Cartier
+character on `sigma`, the monomial section `c χ^u` of `O(D)`, for `u ∈ W_Φ(D)`, has the chart
+coordinate `c χ^(u - m)` in the frame `χ^m`. -/
+@[simp]
+theorem coneDivisorSectionsCartierEquiv_symm_divisorSectionsRestrict_single
+    {sigma : Phi.cones} {a : Phi.Ray → ℤ} {m u : N →+ ℤ}
+    (hu : u ∈ Phi.divisorWeights a)
+    (hm : ∀ rho : Phi.Ray, rho.toCone ≤ sigma → m rho.primitiveGenerator = -a rho) (c : R) :
+    (coneDivisorSectionsCartierEquiv hm).symm
+        (divisorSectionsRestrict sigma a ⟨single u c, single_mem_supported (R := R) c hu⟩) =
+      single ⟨u - m, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hm).1
+        (Phi.divisorWeights_subset_coneDivisorWeights sigma a hu)⟩ c := by
+  have hu' := Phi.divisorWeights_subset_coneDivisorWeights sigma a hu
+  rw [show divisorSectionsRestrict sigma a ⟨single u c, single_mem_supported (R := R) c hu⟩ =
+      ⟨single u c, single_mem_supported (R := R) c hu'⟩ from
+    Subtype.ext (coe_divisorSectionsRestrict sigma _),
+    coneDivisorSectionsCartierEquiv_symm_single hm hu' c]
+
 /-! ### Clearing denominators on a face -/
 
 /-- A section on a face becomes a section on the larger chart after multiplication by a
@@ -360,6 +389,15 @@ theorem coe_coneDivisorSectionsRestrictOverChart {sigma tau : Phi.cones} (h : ta
 end Chart
 
 variable [CommSemiring R]
+
+/-- The base ring acts on the local section module through the constants of the chart ring. -/
+instance instIsScalarTowerConeDivisorSections (sigma : Phi.cones) (a : Phi.Ray → ℤ) :
+    IsScalarTower R (AddMonoidAlgebra R (dualSemigroup Phi.lattice sigma.val))
+      (Phi.coneDivisorSections R sigma a) :=
+  .of_algebraMap_smul fun r x ↦ by
+    apply Subtype.ext
+    rw [AddSubmonoid.coe_smul_supportedModule]
+    simp [Algebra.smul_def]
 
 /-- Restriction to the face cut out by a character is localization of the section module at
 the corresponding monomial in the chart ring. -/

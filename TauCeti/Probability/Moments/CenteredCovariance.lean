@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Probability.Moments.CovarianceBilin
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
-import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
+public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.RankOne
+import TauCeti.Probability.Moments.Covariance.Operator
 
 /-!
 # The centered covariance operator of a random element of a Hilbert space
@@ -19,17 +17,18 @@ import TauCeti.MeasureTheory.Function.RankOne
 For a random element `X` of a real Hilbert space `H` with `m = E X`, the centered covariance
 operator `C = centeredCovariance μ X` is Mathlib's (uncentered)
 `ProbabilityTheory.covarianceOperator` of the law of `X - m`. The definition and the positivity of
-`C` need neither separability of `H` nor a moment assumption.
+`C` need neither separability of `H` nor a moment assumption. For `MemLp X 2 μ`, the covariance
+identity `⟪C x, y⟫ = E ⟪X - m, x⟫ ⟪X - m, y⟫` holds, also without separability of `H`.
 
-The other results assume that `H` is separable. If moreover `E ‖X‖² < ∞`, then `C` is
-characterised by the covariance identity `⟪C x, y⟫ = E ⟪X - m, x⟫ ⟪X - m, y⟫`. In every Hilbert
-basis `(bᵢ)` its diagonal `⟪C bᵢ, bᵢ⟫` sums to `E ‖X - m‖²` (Parseval under the integral), and it is
-compact, since a positive operator with finite positive trace has finite trace norm. Finally
-`X - m` lies almost surely in the closure of the range of `C`: a vector `v` orthogonal to the range
-has `E ⟪X - m, v⟫² = ⟪C v, v⟫ = 0`.
+For almost everywhere strongly measurable `X`, the diagonal `⟪C bᵢ, bᵢ⟫` in any Hilbert basis
+`(bᵢ)` sums to `E ‖X - m‖²`, which also equals the trace norm of `C`. When this second moment is
+infinite, both the diagonal sum and the trace norm are zero by convention.
 
-These results are stated for a finite measure `μ`, with `E` the integral against `μ`. Only
-translation invariance and the vanishing for constant `X` need a probability measure.
+Here `E` is the integral against `μ`. Compactness, positivity, vanishing outside L²
+(`TauCeti.centeredCovariance_of_not_memLp`), the diagonal sum and the trace norm hold for arbitrary
+measures. The covariance identity assumes a finite measure. For finite measures and separable `H`,
+if `MemLp X 2 μ`, then `X - m` lies almost surely in the closure of the range of `C`.
+Translation invariance and vanishing for constants assume a probability measure.
 
 ## Main definitions
 
@@ -37,21 +36,26 @@ translation invariance and the vanishing for constant `X` need a probability mea
 
 ## Main results
 
-All but `TauCeti.isPositive_centeredCovariance` are for a separable `H`.
+The covariance identity, positivity, compactness, diagonal sum and trace norm need no separability.
 
 * `TauCeti.inner_centeredCovariance`: the covariance identity, and positivity
   (`TauCeti.isPositive_centeredCovariance`).
 * `TauCeti.inner_centeredCovariance_eq_covarianceBilin`: the bilinear form of `C` is Mathlib's
-  centered covariance form `ProbabilityTheory.covarianceBilin` of the law of `X`.
+  centered covariance form `ProbabilityTheory.covarianceBilin` of the law of `X`;
+  `TauCeti.inner_centeredCovariance_id_eq_covarianceBilin` is the case of the identity on `H`.
 * `TauCeti.centeredCovariance_add_const`, `TauCeti.centeredCovariance_const_smul`: invariance under
   translation, and scaling by `a²`.
+* `TauCeti.centeredCovariance_map`: the covariance of `X` under the law of `Y` is that of `X ∘ Y`.
 * `TauCeti.centeredCovariance_apply`: `C x = E ⟪X - m, x⟫ (X - m)`.
 * `TauCeti.integral_rankOne_sub_integral`: `C = E (X - m) ⊗ (X - m)`.
 * `TauCeti.centeredCovariance_const`: a constant random element has covariance `0`.
 * `TauCeti.centeredCovariance_of_not_memLp`: an almost everywhere measurable random element
   with infinite second moment has centered covariance `0`.
-* `TauCeti.centeredCovariance_trace`: `C` is compact and `∑ᵢ ⟪C bᵢ, bᵢ⟫ = E ‖X - m‖²` for every
-  Hilbert basis `b`.
+* `TauCeti.centeredCovariance_trace`: for almost everywhere strongly measurable `X`, `C` is compact
+  and `∑ᵢ ⟪C bᵢ, bᵢ⟫ = E ‖X - m‖²` for every Hilbert basis `b`.
+* `TauCeti.isCompactOperator_centeredCovariance`: compactness without a measurability assumption.
+* `TauCeti.hasSum_inner_centeredCovariance`: the diagonal sum on its own.
+* `TauCeti.nuclearENorm_centeredCovariance`: the trace norm of `C` is `E ‖X - m‖²`.
 * `TauCeti.ae_mem_closure_range_centeredCovariance`: `X - m` lies almost surely in the closure of
   the range of `C`.
 
@@ -87,6 +91,16 @@ without any moment assumption. -/
 theorem isPositive_centeredCovariance (X : Ω → H) : (centeredCovariance μ X).IsPositive :=
   isPositive_covarianceOperator
 
+/-- The centered covariance operator of `X` under the law of `Y` is that of `X ∘ Y`. In particular
+the covariance of a random element is that of its law:
+`centeredCovariance (μ.map Y) id = centeredCovariance μ Y`. -/
+theorem centeredCovariance_map {Ω' : Type*} [MeasurableSpace Ω'] {Y : Ω → Ω'} {X : Ω' → H}
+    (hX : AEStronglyMeasurable X (μ.map Y)) (hY : AEMeasurable Y μ) :
+    centeredCovariance (μ.map Y) X = centeredCovariance μ (X ∘ Y) := by
+  rw [centeredCovariance_def, centeredCovariance_def, integral_map hY hX,
+    AEMeasurable.map_map_of_aemeasurable (hX.aemeasurable.sub_const _) hY, Function.comp_def]
+  simp only [Function.comp_apply]
+
 variable [TopologicalSpace.SeparableSpace H]
 
 /-- The centered covariance operator vanishes for an almost everywhere measurable random
@@ -101,6 +115,45 @@ theorem centeredCovariance_of_not_memLp {X : Ω → H}
   exact (memLp_map_measure_iff (by fun_prop) hm).2
     ((memLp_map_measure_iff aestronglyMeasurable_id (hm.sub_const _)).1 h)
 
+omit [TopologicalSpace.SeparableSpace H] in
+/-- The diagonal of the centered covariance operator sums to `E ‖X - m‖²` in every Hilbert
+basis. When the second moment of `X - m` is infinite, both sides are `0` by convention. -/
+theorem hasSum_inner_centeredCovariance {X : Ω → H} (hX : AEStronglyMeasurable X μ) {ι : Type*}
+    (b : HilbertBasis ι ℝ H) :
+    HasSum (fun i ↦ ⟪centeredCovariance μ X (b i), b i⟫)
+      (∫ ω, ‖X ω - ∫ ω', X ω' ∂μ‖ ^ 2 ∂μ) := by
+  rw [centeredCovariance_def]
+  exact (hX.sub aestronglyMeasurable_const).hasSum_inner_covarianceOperator_map b
+
+omit [TopologicalSpace.SeparableSpace H] in
+/-- **The trace norm of the covariance operator** is `E ‖X - m‖²`. When the second moment of
+`X - m` is infinite, both sides are `0` by convention. -/
+theorem nuclearENorm_centeredCovariance {X : Ω → H} (hX : AEStronglyMeasurable X μ) :
+    (centeredCovariance μ X).nuclearENorm =
+      ENNReal.ofReal (∫ ω, ‖X ω - ∫ ω', X ω' ∂μ‖ ^ 2 ∂μ) := by
+  rw [centeredCovariance_def]
+  exact (hX.sub aestronglyMeasurable_const).nuclearENorm_covarianceOperator_map
+
+omit [TopologicalSpace.SeparableSpace H] in
+/-- The centered covariance operator is compact, even without a measurability or moment
+assumption on `X`. -/
+theorem isCompactOperator_centeredCovariance (X : Ω → H) :
+    IsCompactOperator (centeredCovariance μ X) := by
+  rw [centeredCovariance_def]
+  exact Measure.isCompactOperator_covarianceOperator _
+
+omit [TopologicalSpace.SeparableSpace H] in
+/-- **Trace of the covariance operator.** The centered covariance operator of an almost
+everywhere strongly measurable random element is compact, and its diagonal sums to
+`E ‖X - m‖²` in every Hilbert basis. When the second moment of `X - m` is infinite, both the
+diagonal sum and the integral are `0` by convention. -/
+theorem centeredCovariance_trace (X : Ω → H) (hX : AEStronglyMeasurable X μ) {ι : Type*}
+    (b : HilbertBasis ι ℝ H) :
+    IsCompactOperator (centeredCovariance μ X) ∧
+      HasSum (fun i ↦ ⟪centeredCovariance μ X (b i), b i⟫)
+        (∫ ω, ‖X ω - ∫ ω', X ω' ∂μ‖ ^ 2 ∂μ) :=
+  ⟨isCompactOperator_centeredCovariance μ X, hasSum_inner_centeredCovariance μ hX b⟩
+
 variable [IsFiniteMeasure μ]
 
 /-- The law of the centered random element `X - E X` has a finite second moment. -/
@@ -109,16 +162,16 @@ theorem memLp_id_map_sub_integral {X : Ω → H} (hX : MemLp X 2 μ) :
   (memLp_map_measure_iff aestronglyMeasurable_id
     hX.sub_integral.aestronglyMeasurable.aemeasurable).2 hX.sub_integral
 
+omit [TopologicalSpace.SeparableSpace H] in
 /-- **The covariance identity**: `⟪C x, y⟫` is the mixed second moment
 `E ⟪X - m, x⟫ ⟪X - m, y⟫`. -/
 theorem inner_centeredCovariance_apply {X : Ω → H} (hX : MemLp X 2 μ) (x y : H) :
     ⟪centeredCovariance μ X x, y⟫ =
       ∫ ω, ⟪X ω - ∫ ω', X ω' ∂μ, x⟫ * ⟪X ω - ∫ ω', X ω' ∂μ, y⟫ ∂μ := by
-  have hY := hX.sub_integral.aestronglyMeasurable.aemeasurable
-  rw [centeredCovariance_def, covarianceOperator_inner (memLp_id_map_sub_integral μ hX),
-    integral_map hY (by fun_prop)]
+  rw [centeredCovariance_def, hX.sub_integral.covarianceOperator_map_inner]
   simp_rw [real_inner_comm x, real_inner_comm y]
 
+omit [TopologicalSpace.SeparableSpace H] in
 /-- **The covariance identity** `⟪C x, y⟫ = E ⟪X - m, x⟫ ⟪X - m, y⟫`; the centered covariance
 operator is positive, which in Mathlib includes symmetric. -/
 theorem inner_centeredCovariance (X : Ω → H) (hX : MemLp X 2 μ) :
@@ -141,6 +194,12 @@ theorem inner_centeredCovariance_eq_covarianceBilin {X : Ω → H} (hXm : AEMeas
     covarianceBilin_apply ((memLp_map_measure_iff aestronglyMeasurable_id hXm).2 hX),
     integral_map hXm (by fun_prop), integral_map hXm aestronglyMeasurable_id]
   simp_rw [id, real_inner_comm x, real_inner_comm y]
+
+/-- The bilinear form of the centered covariance operator of a finite measure `ν` on `H` is
+Mathlib's centered covariance form `ProbabilityTheory.covarianceBilin ν`. -/
+theorem inner_centeredCovariance_id_eq_covarianceBilin (ν : Measure H) [IsFiniteMeasure ν]
+    (x y : H) : ⟪centeredCovariance ν id x, y⟫ = covarianceBilin ν x y := by
+  rw [inner_centeredCovariance_eq_covarianceBilin ν aemeasurable_id, Measure.map_id]
 
 /-- The centered covariance operator maps `x` to `E ⟪X - m, x⟫ (X - m)`. -/
 theorem centeredCovariance_apply {X : Ω → H} (hX : MemLp X 2 μ) (x : H) :
@@ -183,45 +242,12 @@ theorem centeredCovariance_const_smul {X : Ω → H} (hm : AEMeasurable X μ) (a
   simp only [← smul_sub, real_inner_smul_left]
   ring
 
+omit [TopologicalSpace.SeparableSpace H] in
 /-- The diagonal of the centered covariance operator in direction `x` is the variance
 `E ⟪X - m, x⟫²`. -/
 theorem inner_centeredCovariance_self {X : Ω → H} (hX : MemLp X 2 μ) (x : H) :
     ⟪centeredCovariance μ X x, x⟫ = ∫ ω, ⟪X ω - ∫ ω', X ω' ∂μ, x⟫ ^ 2 ∂μ := by
   simp_rw [inner_centeredCovariance_apply μ hX, sq]
-
-/-- **Trace of the covariance operator.** The centered covariance operator is compact, and its
-diagonal sums to `E ‖X - m‖²` in every Hilbert basis. -/
-theorem centeredCovariance_trace (X : Ω → H) (hX : MemLp X 2 μ) {ι : Type*}
-    (b : HilbertBasis ι ℝ H) :
-    IsCompactOperator (centeredCovariance μ X) ∧
-      HasSum (fun i ↦ ⟪centeredCovariance μ X (b i), b i⟫)
-        (∫ ω, ‖X ω - ∫ ω', X ω' ∂μ‖ ^ 2 ∂μ) := by
-  have : Countable ι := b.orthonormal.countable_of_separableSpace
-  set C := centeredCovariance μ X
-  have hY := hX.sub_integral
-  -- Parseval inside the integral.
-  have hpars (ω : Ω) : HasSum (fun i ↦ ⟪X ω - ∫ ω', X ω' ∂μ, b i⟫ ^ 2)
-      (‖X ω - ∫ ω', X ω' ∂μ‖ ^ 2) := by
-    have := b.hasSum_inner_mul_inner (X ω - ∫ ω', X ω' ∂μ) (X ω - ∫ ω', X ω' ∂μ)
-    simp_rw [real_inner_comm (b _), ← sq, real_inner_self_eq_norm_sq] at this
-    simpa only [real_inner_comm (b _)] using this
-  have hsum : HasSum (fun i ↦ ⟪C (b i), b i⟫) (∫ ω, ‖X ω - ∫ ω', X ω' ∂μ‖ ^ 2 ∂μ) := by
-    simp_rw [C, inner_centeredCovariance_self μ hX]
-    refine hasSum_integral_of_dominated_convergence (fun i ω ↦ ⟪X ω - ∫ ω', X ω' ∂μ, b i⟫ ^ 2)
-      (fun i ↦ (hY.aestronglyMeasurable.inner aestronglyMeasurable_const).pow 2)
-      (fun i ↦ .of_forall fun ω ↦ ?_)
-      (.of_forall fun ω ↦ (hpars ω).summable) ?_ (.of_forall hpars)
-    · simp_rw [real_inner_comm (b i)]
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    · simp_rw [fun ω ↦ (hpars ω).tsum_eq]
-      exact hY.norm.integrable_sq
-  -- A positive operator with finite positive trace has finite trace norm, so it is compact.
-  have hC : C.IsPositive := isPositive_centeredCovariance μ X
-  refine ⟨ContinuousLinearMap.isCompactOperator_of_nuclearENorm_ne_top ?_, hsum⟩
-  rw [← hC.positiveTrace_eq_nuclearENorm, hC.positiveTrace_eq_tsum b]
-  simp_rw [RCLike.re_to_real, real_inner_comm _ (b _)]
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun i ↦ hC.inner_nonneg_left _) hsum.summable]
-  exact ENNReal.ofReal_ne_top
 
 /-- **Support of a random element.** `X - E X` lies almost surely in the closure of the range of
 the centered covariance operator. -/

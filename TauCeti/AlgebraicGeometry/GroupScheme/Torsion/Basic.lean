@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.CategoryTheory.Linear.CoprimeKernels
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.Zpow
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 import TauCeti.CategoryTheory.Preadditive.NSMul
 
 /-!
@@ -53,6 +55,8 @@ commutative group schemes.
   `G ⟶ H`.
 * `TauCeti.GroupScheme.torsionPointsMulEquiv`: the points of `G[n]` with values in `Z`, as a group,
   are the `n`-torsion of the points of `G` with values in `Z`.
+* `TauCeti.GroupScheme.torsionPointsCongr`: the isomorphism of torsion subgroups of points given by
+  an isomorphism of torsion group schemes.
 * `TauCeti.GroupScheme.torsionBaseChangeIso`: formation of `G[n]` commutes with base change.
 * `TauCeti.GroupScheme.torsionMulBy`: multiplication `G[mn] ⟶ G[n]` between torsion levels.
 * `TauCeti.GroupScheme.torsionInclusion`: the inclusion `G[m] ⟶ G[mn]`.
@@ -244,11 +248,9 @@ theorem torsionInclusion_zpow : torsionInclusion G m n ^ m = 1 := by
 /-- The torsion transition is the base change of multiplication by `m` on `G`. -/
 theorem isPullback_torsionMulBy :
     IsPullback (torsionι G (m * n)) (torsionMulBy G m n)
-      (𝟙 G.X ^ m) (torsionι G n) := by
-  refine (IsPullback.of_right ?_ ?_ (isPullback_torsionι G n).flip).flip
-  · simpa [GrpObj.comp_zpow, ← zpow_mul, mul_comm n m] using
-      (isPullback_torsionι G (m * n)).flip
-  · simp [GrpObj.comp_zpow]
+      (𝟙 G.X ^ m) (torsionι G n) :=
+  GrpObj.isPullback_id_zpow (torsionMulBy_torsionι G m n) (isPullback_torsionι G n)
+    (isPullback_torsionι G (m * n))
 
 /-- The scheme-theoretic kernel of `G[mn] ⟶ G[n]` is the included `G[m]`. -/
 theorem isPullback_torsionInclusion :
@@ -308,9 +310,7 @@ subgroup of the commutative group of points of `G` with values in `Z`. -/
 noncomputable def torsionPointsMulEquiv :
     (Z ⟶ (torsion G n).X) ≃* (zpowGroupHom n : (Z ⟶ G.X) →* (Z ⟶ G.X)).ker :=
   (kernelPointsMulEquiv _ Z).trans <| MulEquiv.subgroupCongr <|
-    congrArg MonoidHom.ker <| MonoidHom.ext fun (x : Z ⟶ G.X) ↦
-      (congrArg (x ≫ ·) (CommGrp.intCast_hom_hom_hom G n)).trans <|
-        (GrpObj.comp_zpow x (𝟙 G.X) n).trans (congrArg (· ^ n) (Category.comp_id x))
+    congrArg MonoidHom.ker <| CommGrp.monoidHom_intCast_hom_hom_hom G n Z
 
 /-- A point of the `n`-torsion corresponds to its image in `G`. -/
 @[simp]
@@ -325,6 +325,40 @@ theorem torsionPointsMulEquiv_symm_apply_torsionι
     (x : (zpowGroupHom n : (Z ⟶ G.X) →* (Z ⟶ G.X)).ker) :
     (torsionPointsMulEquiv G n Z).symm x ≫ torsionι G n = x :=
   kernelPointsMulEquiv_symm_apply_ι _ Z _
+
+variable {G n} in
+/-- An isomorphism `G[n] ≅ H[m]` of group schemes over `S` identifies the `n`-torsion of the points
+of `G` with values in `Z` with the `m`-torsion of the points of `H` with values in `Z`. -/
+noncomputable def torsionPointsCongr {H : CommGrp (Over S)} {m : ℤ}
+    (φ : torsion G n ≅ torsion H m) :
+    (zpowGroupHom n : (Z ⟶ G.X) →* (Z ⟶ G.X)).ker ≃*
+      (zpowGroupHom m : (Z ⟶ H.X) →* (Z ⟶ H.X)).ker :=
+  let e : (torsion G n).X ≅ (torsion H m).X := (Grp.forget _).mapIso φ
+  have : IsMonHom e.hom := φ.hom.hom.isMonHom_hom
+  (torsionPointsMulEquiv G n Z).symm.trans <|
+    (Hom.mulEquivCongrRight e Z).trans (torsionPointsMulEquiv H m Z)
+
+variable {G n} in
+/-- On points of the torsion group schemes, `torsionPointsCongr φ` is composition with `φ`. -/
+@[simp]
+theorem torsionPointsCongr_torsionPointsMulEquiv {H : CommGrp (Over S)} {m : ℤ}
+    (φ : torsion G n ≅ torsion H m) (y : Z ⟶ (torsion G n).X) :
+    torsionPointsCongr Z φ (torsionPointsMulEquiv G n Z y) =
+      torsionPointsMulEquiv H m Z (y ≫ φ.hom.hom.hom) := by
+  simp only [torsionPointsCongr, MulEquiv.trans_apply, MulEquiv.symm_apply_apply]
+  -- `Hom.mulEquivCongrRight` is defined through the Yoneda embedding, so it acts by composition.
+  rfl
+
+variable {G n} in
+/-- The inverse of `torsionPointsCongr φ` is the map given by the inverse isomorphism. -/
+@[simp]
+theorem torsionPointsCongr_symm {H : CommGrp (Over S)} {m : ℤ} (φ : torsion G n ≅ torsion H m) :
+    (torsionPointsCongr Z φ).symm = torsionPointsCongr Z φ.symm := by
+  refine MulEquiv.ext fun p ↦ (MulEquiv.symm_apply_eq _).mpr ?_
+  obtain ⟨y, rfl⟩ := (torsionPointsMulEquiv H m Z).surjective p
+  have hφ : φ.inv.hom.hom ≫ φ.hom.hom.hom = 𝟙 _ := by
+    rw [← Grp.comp_hom_hom, φ.inv_hom_id, Grp.id_hom_hom]
+  simp [hφ]
 
 variable {n Z}
 
@@ -417,12 +451,7 @@ theorem isPullback_pullback_map_zpow {T : Scheme.{u}} (f : T ⟶ S) {A B : Over 
     {i : A ⟶ B} {n : ℤ} (hi : IsPullback i (toUnit A) (𝟙 B ^ n) η[B]) :
     IsPullback ((Over.pullback f).map i) (toUnit ((Over.pullback f).obj A))
       (𝟙 ((Over.pullback f).obj B) ^ n) η[(Over.pullback f).obj B] := by
-  refine (hi.map (Over.pullback f)).of_iso (Iso.refl _) (Iso.refl _)
-    (Functor.Monoidal.εIso (Over.pullback f)).symm (Iso.refl _) ?_ ?_ ?_ ?_
-  · simp
-  · exact toUnit_unique _ _
-  · simp
-  · simp
+  simpa using Over.isPullback_pullback_map_one f hi
 
 /-- Base change along `s : T ⟶ S` takes multiplication by `n` on `G` to multiplication by `n` on
 the base change of `G`. -/

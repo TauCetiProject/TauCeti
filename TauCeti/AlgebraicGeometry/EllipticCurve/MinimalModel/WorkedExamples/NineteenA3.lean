@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GammaOneThreeForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Degree
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Kernel
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GoodPrimes
-public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.OrdinaryReduction
+public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Ordinary.Reduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 public import TauCeti.NumberTheory.Padics.RingHoms
 -- Proof-only: the division-polynomial criterion for `3`-torsion, the Vélu quotient, the trace of
@@ -21,7 +21,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 import TauCeti.AlgebraicGeometry.EllipticCurve.FrobeniusAngle
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Supersingular
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Isogeny
-import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
+import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
 
 /-!
 # Worked example: the curve `y² + y = x³ + x² + x`, Cremona's `19a3`

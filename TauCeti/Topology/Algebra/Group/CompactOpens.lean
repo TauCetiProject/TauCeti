@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Sets.Compacts
+public import TauCeti.Topology.ContinuousMap.CocompactMap
 public import TauCeti.Topology.Sets.CompactOpens
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
@@ -27,6 +28,8 @@ locally profinite group are computed.
 
 ## Main definitions
 
+* `TopologicalSpace.CompactOpens.subgroupInvTransporter`: for a closed subgroup `H`, the compact
+  open set of the `h ∈ H` with `h⁻¹ x ∈ S`.
 * `TopologicalSpace.CompactOpens.pointwiseMulAction`: the action `g • K` of `G` on compact open
   sets, an instance in the `Pointwise` scope.
 * `OpenSubgroup.toCompactOpens`: a compact open subgroup as a compact open set.
@@ -39,13 +42,17 @@ locally profinite group are computed.
   compact open set in a product group, `(x • K).swap = x.swap • K.swap`.
 * `TopologicalSpace.CompactOpens.exists_openSubgroup_le_forall_mul_mem`: a compact open set is a
   union of left cosets of an open subgroup contained in a given open subgroup.
+* `TopologicalSpace.CompactOpens.exists_isCompact_openSubgroup_forall_mul_mem`: a nonempty compact
+  open set is a union of left cosets of a compact open subgroup.
 * `OpenSubgroup.forall_mul_mem_toCompactOpens`: a compact open subgroup `U` is a union of left
   cosets of each open subgroup `W ≤ U`.
+* `OpenSubgroup.op_smul_toCompactOpens`, `OpenSubgroup.smul_toCompactOpens`: a compact open subgroup
+  is stable under right and left translation by its elements.
 * `OpenSubgroup.mem_out_smul_toCompactOpens_iff`,
   `OpenSubgroup.pairwiseDisjoint_out_smul_toCompactOpens`: the translates of `U` by coset
   representatives are the cosets, pairwise disjoint.
-* `OpenSubgroup.ncard_image_mk_toCompactOpens`: a compact open subgroup `U` meets `[U : W]` left
-  cosets of an open subgroup `W ≤ U`.
+* `OpenSubgroup.ncard_image_mk_toCompactOpens`: a compact open subgroup `U` meets `[U : W ⊓ U]`
+  left cosets of a subgroup `W`.
 -/
 
 public section
@@ -116,6 +123,17 @@ theorem exists_openSubgroup_le_forall_mul_mem {G : Type*} [Group G] [Topological
     exact Set.smul_mem_smul_set (by simpa using hk)
   simpa [mul_inv_rev] using this
 
+/-- In a topological group, every nonempty compact open set `K` is a union of left cosets of some
+compact open subgroup. -/
+theorem exists_isCompact_openSubgroup_forall_mul_mem {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {K : CompactOpens G} (hK : (K : Set G).Nonempty) :
+    ∃ W : OpenSubgroup G, IsCompact (W : Set G) ∧ ∀ k ∈ K, ∀ w ∈ W, k * w ∈ K := by
+  obtain ⟨W, -, hW⟩ := K.exists_openSubgroup_le_forall_mul_mem ⊤
+  obtain ⟨k, hk⟩ := hK
+  -- `W` is a closed subset of the compact set `k⁻¹ • K`
+  refine ⟨W, (K.isCompact.smul k⁻¹).of_isClosed_subset W.isClosed fun w hw ↦ ?_, hW⟩
+  simpa [Set.mem_smul_set_iff_inv_smul_mem] using hW k hk w hw
+
 end TopologicalSpace.CompactOpens
 
 namespace OpenSubgroup
@@ -137,17 +155,30 @@ theorem mem_toCompactOpens {U : OpenSubgroup G} {hU : IsCompact (U : Set G)} {g 
     g ∈ U.toCompactOpens hU ↔ g ∈ U :=
   Iff.rfl
 
+/-- A compact open subgroup is stable under right translation by its elements. -/
+@[simp]
+theorem op_smul_toCompactOpens [ContinuousConstSMul Gᵐᵒᵖ G] {U : OpenSubgroup G}
+    (hU : IsCompact (U : Set G)) {u : G} (hu : u ∈ U) :
+    MulOpposite.op u • U.toCompactOpens hU = U.toCompactOpens hU :=
+  TopologicalSpace.CompactOpens.ext <| by simpa using op_smul_coe_set (s := U) hu
+
+/-- A compact open subgroup is stable under left translation by its elements. -/
+@[simp]
+theorem smul_toCompactOpens [ContinuousConstSMul G G] {U : OpenSubgroup G}
+    (hU : IsCompact (U : Set G)) {u : G} (hu : u ∈ U) :
+    u • U.toCompactOpens hU = U.toCompactOpens hU :=
+  TopologicalSpace.CompactOpens.ext <| by simpa using smul_coe_set (s := U) hu
+
 /-- A compact open subgroup `U` is a union of left cosets of each open subgroup `W ≤ U`. -/
 theorem forall_mul_mem_toCompactOpens {U W : OpenSubgroup G} (hU : IsCompact (U : Set G))
     (h : W ≤ U) : ∀ k ∈ U.toCompactOpens hU, ∀ w ∈ W, k * w ∈ U.toCompactOpens hU :=
   fun _ hk _ hw ↦ mem_toCompactOpens.2 (U.mul_mem (mem_toCompactOpens.1 hk) (h hw))
 
-/-- A compact open subgroup `U` meets exactly `[U : W]` left cosets of an open subgroup `W ≤ U`. -/
-theorem ncard_image_mk_toCompactOpens {U W : OpenSubgroup G} (hU : IsCompact (U : Set G))
-    (h : W ≤ U) :
-    (((↑) : G → G ⧸ (W : Subgroup G)) '' (U.toCompactOpens hU)).ncard =
-      (W : Subgroup G).relIndex U :=
-  Subgroup.ncard_image_mk_eq_relIndex (U := (U : Subgroup G)) h
+/-- A compact open subgroup `U` meets exactly `[U : W ⊓ U]` left cosets of a subgroup `W`. -/
+theorem ncard_image_mk_toCompactOpens {U : OpenSubgroup G} (hU : IsCompact (U : Set G))
+    (W : Subgroup G) :
+    (((↑) : G → G ⧸ W) '' (U.toCompactOpens hU)).ncard = W.relIndex U :=
+  W.ncard_image_mk_eq_relIndex U
 
 /-- A point lies in the translate `q.out • U` of a compact open subgroup `U` exactly when it lies in
 the left coset `q`. -/
@@ -171,3 +202,45 @@ theorem pairwiseDisjoint_out_smul_toCompactOpens [ContinuousConstSMul G G] (U : 
       ((U.mem_out_smul_toCompactOpens_iff hU q' x).1 hx'))
 
 end OpenSubgroup
+
+namespace TopologicalSpace.CompactOpens
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
+  {H : Subgroup G} (hH : IsClosed (H : Set G))
+
+/-- The compact open set of the `h ∈ H` with `h⁻¹ x ∈ S`, for a closed subgroup `H`. -/
+def subgroupInvTransporter (S : CompactOpens G) (x : G) : CompactOpens H :=
+  comap ((H.mulRightCocompactMap hH x).comp (Homeomorph.inv H).toCocompactMap) S
+
+@[simp]
+theorem mem_subgroupInvTransporter {S : CompactOpens G} {x : G} {h : H} :
+    h ∈ subgroupInvTransporter hH S x ↔ (h : G)⁻¹ * x ∈ S := by
+  rw [subgroupInvTransporter, mem_comap]
+  simp
+
+/-- Left translation of the point `x` by `h ∈ H` translates the set of the `y ∈ H` with `y⁻¹ x ∈ S`
+by `h`. -/
+@[simp]
+theorem subgroupInvTransporter_mul_left (S : CompactOpens G) (h : H) (x : G) :
+    subgroupInvTransporter hH S (h * x) = h • subgroupInvTransporter hH S x :=
+  CompactOpens.ext <| Set.ext fun y ↦ by
+    simp only [SetLike.mem_coe, mem_smul_iff_inv_smul_mem, smul_eq_mul, mem_subgroupInvTransporter,
+      Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, inv_inv, mul_assoc]
+
+/-- Right translation of the point by `y` amounts to right translation of the set by `y⁻¹`. -/
+theorem subgroupInvTransporter_mul_right (S : CompactOpens G) (x y : G) :
+    subgroupInvTransporter hH S (x * y) = subgroupInvTransporter hH (MulOpposite.op y⁻¹ • S) x :=
+  CompactOpens.ext <| Set.ext fun h ↦ by
+    simp only [SetLike.mem_coe, mem_subgroupInvTransporter, mem_smul_iff_inv_smul_mem,
+      ← MulOpposite.op_inv, inv_inv, op_smul_eq_mul, mul_assoc]
+
+/-- For a compact open subgroup `K`, the `h ∈ H` with `h⁻¹ g ∈ g K` form the trace
+`H ∩ g K g⁻¹`. -/
+theorem mem_subgroupInvTransporter_smul_toCompactOpens {K : OpenSubgroup G}
+    (hK : IsCompact (K : Set G)) {g : G} {h : H} :
+    h ∈ subgroupInvTransporter hH (g • K.toCompactOpens hK) g ↔ g⁻¹ * h * g ∈ K := by
+  rw [mem_subgroupInvTransporter, mem_smul_iff_inv_smul_mem, OpenSubgroup.mem_toCompactOpens,
+    smul_eq_mul, ← inv_mem_iff]
+  simp [mul_assoc]
+
+end TopologicalSpace.CompactOpens

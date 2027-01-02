@@ -22,9 +22,12 @@ import Mathlib.Algebra.Lie.Normalizer
 import Mathlib.Algebra.Lie.Weights.Killing
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Perfect
 import TauCeti.Algebra.Lie.SemiDirect.Basic
+import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
+import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Reductive Lie algebras: the structure theorem
@@ -147,8 +150,12 @@ the derived ideal is isomorphic to `L ⧸ Z(L)`, hence Killing and semisimple.
   maps sending the centre into the centre (`TauCeti.centerDerivedEquiv_map`), and its second
   component, the projection `TauCeti.derivedSeriesProj : L → [L, L]` along the centre, with
   kernel the centre (`TauCeti.ker_derivedSeriesProj`).
-* `TauCeti.isCartanSubalgebra_comap_derivedSeriesProj`: for a Cartan subalgebra `H` of `[L, L]`,
-  its preimage `z(L) ⊕ H` under the projection is a Cartan subalgebra of `L`.
+* `TauCeti.isSemisimple_ad_derivedSeriesProj`: this projection preserves `ad`-semisimplicity.
+* `TauCeti.isLieAbelian_comap_derivedSeriesProj` and
+  `TauCeti.isCartanSubalgebra_comap_derivedSeriesProj`: the preimage `z(L) ⊕ H` under the
+  projection of a subalgebra `H` of `[L, L]` is abelian if `H` is, and is a Cartan subalgebra of
+  `L` if `H` is one of `[L, L]`. Conversely, the image in `[L, L]` of a Cartan subalgebra of `L` is
+  a Cartan subalgebra (`LieSubalgebra.isCartanSubalgebra_map_derivedSeriesProj`).
 
 ## References
 
@@ -461,7 +468,7 @@ theorem isCompl_center_derivedSeries_of_isKilling_derivedSeries
         rw [← lie_skew, hcomm u, neg_zero]
       have h2 : ⁅x - (d : L), ⁅(u : L), y⁆⁆ = 0 :=
         hcomm ⟨⁅(u : L), y⁆, LieAlgebra.lie_mem_derivedSeries_one (u : L) y⟩
-      rw [leibniz_lie, h1, zero_lie, zero_add, h2]
+      rw [lie_lie_comm_of_lie_eq_zero h1, h2]
     rw [hcenterD, LieSubmodule.mem_bot] at hmem
     have hzero : ⁅x - (d : L), y⁆ = 0 := congrArg Subtype.val hmem
     rw [← lie_skew, hzero, neg_zero]
@@ -628,21 +635,32 @@ theorem coe_mem_comap_derivedSeriesProj_iff {S : LieSubalgebra K (derivedSeries 
     {d : derivedSeries K L 1} : (d : L) ∈ S.comap (derivedSeriesProj K L) ↔ d ∈ S := by
   simp
 
+/-- The projection `L → [L, L]` along the centre preserves `ad`-semisimplicity. -/
+theorem isSemisimple_ad_derivedSeriesProj {t : L} (ht : (ad K L t).IsSemisimple) :
+    (ad K (derivedSeries K L 1) (derivedSeriesProj K L t)).IsSemisimple := by
+  refine ht.of_surjective (derivedSeriesProj K L).toLinearMap (derivedSeriesProj_surjective K L)
+    (LinearMap.ext fun x ↦ ?_)
+  simp [LieHom.map_lie]
+
+/-- **`z(L) ⊕ H` is abelian** for every abelian subalgebra `H` of the derived ideal `[L, L]`. -/
+instance isLieAbelian_comap_derivedSeriesProj (H : LieSubalgebra K (derivedSeries K L 1))
+    [IsLieAbelian H] : IsLieAbelian (H.comap (derivedSeriesProj K L)) where
+  trivial x y := by
+    -- A bracket lies in `[L, L]`, where the projection is the identity, so a bracket in
+    -- `z(L) ⊕ H` is the bracket of the projections, which vanishes since `H` is abelian.
+    have hH : ⁅derivedSeriesProj K L x, derivedSeriesProj K L y⁆ = 0 :=
+      LieSubalgebra.lie_eq_zero_of_mem (H := H) x.property y.property
+    have hxy := derivedSeriesProj_derivedSeries K L ⟨_, lie_mem_derivedSeries_one (x : L) y⟩
+    rw [LieHom.map_lie, hH] at hxy
+    ext
+    rw [LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero]
+    exact (congrArg Subtype.val hxy).symm
+
 /-- **`z(L) ⊕ H` is a Cartan subalgebra of `L`** for every Cartan subalgebra `H` of the derived
 ideal `[L, L]`. -/
 instance isCartanSubalgebra_comap_derivedSeriesProj (H : LieSubalgebra K (derivedSeries K L 1))
     [H.IsCartanSubalgebra] : (H.comap (derivedSeriesProj K L)).IsCartanSubalgebra where
-  nilpotent :=
-    -- A bracket lies in `[L, L]`, where the projection is the identity, so a bracket in
-    -- `z(L) ⊕ H` is the bracket of the projections, which vanishes since `H` is abelian.
-    have : IsLieAbelian (H.comap (derivedSeriesProj K L)) := ⟨fun x y ↦ by
-      have hH : ⁅derivedSeriesProj K L x, derivedSeriesProj K L y⁆ = 0 :=
-        congrArg Subtype.val (trivial_lie_zero H H ⟨_, x.property⟩ ⟨_, y.property⟩)
-      have hxy := derivedSeriesProj_derivedSeries K L ⟨_, lie_mem_derivedSeries_one (x : L) y⟩
-      rw [LieHom.map_lie, hH] at hxy
-      ext
-      exact (congrArg Subtype.val hxy).symm⟩
-    inferInstance
+  nilpotent := inferInstance
   self_normalizing := by
     refine le_antisymm (fun x hx ↦ ?_) (LieSubalgebra.le_normalizer _)
     rw [LieSubalgebra.mem_comap, ← LieSubalgebra.IsCartanSubalgebra.self_normalizing (H := H),
@@ -651,6 +669,14 @@ instance isCartanSubalgebra_comap_derivedSeriesProj (H : LieSubalgebra K (derive
     have := (LieSubalgebra.mem_normalizer_iff _ x).1 hx y
       (coe_mem_comap_derivedSeriesProj_iff.2 hy)
     rwa [LieSubalgebra.mem_comap, LieHom.map_lie, derivedSeriesProj_derivedSeries] at this
+
+/-- **The Cartan subalgebras of `L` come from those of `[L, L]`**: the image of a Cartan
+subalgebra `C` of `L` under the projection `L → [L, L]` along the centre is a Cartan subalgebra. By
+`LieSubalgebra.comap_map_eq_self_of_ker_le_center`, `C` is its preimage. -/
+instance _root_.LieSubalgebra.isCartanSubalgebra_map_derivedSeriesProj (C : LieSubalgebra K L)
+    [C.IsCartanSubalgebra] : (C.map (derivedSeriesProj K L)).IsCartanSubalgebra :=
+  C.isCartanSubalgebra_map_of_ker_le_center (ker_derivedSeriesProj K L).le
+    (derivedSeriesProj_surjective K L)
 
 variable {K L} {L' : Type w} [LieRing L'] [LieAlgebra K L'] [FiniteDimensional K L']
   [LieAlgebra.HasCentralRadical K L']

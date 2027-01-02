@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.EuclideanGeneration
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Generation
+public import TauCeti.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 import TauCeti.Data.Matrix.Basis
 
@@ -45,6 +46,10 @@ Iwasawa's simplicity criterion for the projective symplectic groups.
 * `TauCeti.GLSymplecticFin.symplecticTransvectionHom`: the one-parameter subgroup `c ↦ τ_{v,c}`.
 * `TauCeti.GLSymplecticFin.symplecticTransvection_smul`: rescaling the vector.
 * `TauCeti.GLSymplecticFin.mul_symplecticTransvection_mul_inv`: the conjugation law.
+* `TauCeti.GLSymplecticFin.mulEquivGLSymplectic_symplecticTransvection_of_inr_eq_zero`,
+  `TauCeti.GLSymplecticFin.mulEquivGLSymplectic_symplecticTransvection_of_inl_eq_zero`: in
+  `Fin m ⊕ Fin m` coordinates, a transvection along a vector of the upper Lagrangian is an upper
+  unipotent, and one along a vector of the lower Lagrangian is the conjugate of one by `J`.
 * `TauCeti.GLSymplecticFin.positiveLongRootTransvectionUnit_eq_symplecticTransvection`,
   `TauCeti.GLSymplecticFin.differenceShortRootUnit_eq_symplecticTransvection` and their siblings:
   every root element is a product of at most three symplectic transvections.
@@ -250,6 +255,51 @@ theorem mul_symplecticTransvection_mul_inv (g : GLSymplecticFin m R) (v : Fin (m
     coe_symplecticTransvection_eq_unitaryTransvection]
   rw [mul_unitaryTransvection hG, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel,
     Units.val_one, Matrix.mul_one]
+
+/-! ### Transvections along the standard Lagrangians -/
+
+/-- A symplectic transvection along a vector of the upper Lagrangian `x_{m+k} = 0` is the upper
+unipotent `n(-c u uᵀ) = (1, -c u uᵀ; 0, 1)` in `Fin m ⊕ Fin m` coordinates, where `u` is the
+vector of upper coordinates. -/
+theorem mulEquivGLSymplectic_symplecticTransvection_of_inr_eq_zero
+    (v : Fin (m + m) → R) (c : R) (hv : ∀ k, v (finSumFinEquiv (Sum.inr k)) = 0) :
+    mulEquivGLSymplectic m R (symplecticTransvection v c) =
+      GLSymplectic.upperUnipotent (-c • vecMulVec (fun k ↦ v (finSumFinEquiv (Sum.inl k)))
+        (fun k ↦ v (finSumFinEquiv (Sum.inl k)))) ((isSymm_vecMulVec_self _).smul _) := by
+  refine Subtype.ext (Units.ext ?_)
+  ext a b
+  rw [coe_mulEquivGLSymplectic, Equiv.coe_reindexGL, Equiv.symm_symm, submatrix_apply,
+    coe_symplecticTransvection, GLSymplectic.coe_upperUnipotent, Matrix.add_apply,
+    Matrix.smul_apply, vecMulVec_apply]
+  simp only [Matrix.one_apply, EmbeddingLike.apply_eq_iff_eq]
+  rcases a with a | a <;> rcases b with b | b <;>
+    simp only [vecMul_JFin_apply_inl, vecMul_JFin_apply_inr, hv] <;>
+    simp [vecMulVec_apply, Matrix.one_apply]
+
+/-- A symplectic transvection along a vector of the lower Lagrangian `x_k = 0` is the conjugate
+`J n(-c u uᵀ) J⁻¹` of an upper unipotent by the standard alternating form, in `Fin m ⊕ Fin m`
+coordinates, where `u` is the vector of lower coordinates. -/
+theorem mulEquivGLSymplectic_symplecticTransvection_of_inl_eq_zero
+    (v : Fin (m + m) → R) (c : R) (hv : ∀ k, v (finSumFinEquiv (Sum.inl k)) = 0) :
+    mulEquivGLSymplectic m R (symplecticTransvection v c) =
+      GLSymplectic.symJ (Fin m) R *
+        GLSymplectic.upperUnipotent (-c • vecMulVec (fun k ↦ v (finSumFinEquiv (Sum.inr k)))
+          (fun k ↦ v (finSumFinEquiv (Sum.inr k)))) ((isSymm_vecMulVec_self _).smul _) *
+        (GLSymplectic.symJ (Fin m) R)⁻¹ := by
+  -- `v` is the image under `J` of `w = vᵀ J`, a vector of the upper Lagrangian.
+  set g := (mulEquivGLSymplectic m R).symm (GLSymplectic.symJ (Fin m) R)
+  have hg : ((g : GL (Fin (m + m)) R) : Matrix (Fin (m + m)) (Fin (m + m)) R) = JFin m R := by
+    rw [coe_mulEquivGLSymplectic_symm_apply, Equiv.coe_reindexGL, GLSymplectic.coe_symJ,
+      JFin_eq_submatrix]
+  have hw : JFin m R *ᵥ (v ᵥ* JFin m R) = v := by
+    rw [← vecMul_transpose, JFin_transpose, vecMul_neg, vecMul_vecMul, JFin_mul_self, vecMul_neg,
+      vecMul_one, neg_neg]
+  have h := mul_symplecticTransvection_mul_inv g (v ᵥ* JFin m R) c
+  rw [hg, hw] at h
+  rw [← h, map_mul, map_mul, map_inv, MulEquiv.apply_symm_apply,
+    mulEquivGLSymplectic_symplecticTransvection_of_inr_eq_zero _ _ (fun k ↦ by
+      rw [vecMul_JFin_apply_inr, hv, neg_zero])]
+  simp only [vecMul_JFin_apply_inl]
 
 /-! ### Root elements as products of transvections -/
 

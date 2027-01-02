@@ -9,12 +9,12 @@ public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+public import TauCeti.AlgebraicGeometry.Noetherian
 import Mathlib.Algebra.Group.Subgroup.Finsupp
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.GenericPoint
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Open-immersion Picard excision on locally factorial schemes
@@ -24,6 +24,10 @@ proves open-immersion Picard excision for `LineBundleClass.pullback j : Pic(X) �
 `TauCeti.AlgebraicGeometry.CartierDivisor.Factorial`:
 
 * `LineBundleClass.primeDivisorClass`: `[𝒪_X(closure {η})] = [ℐ_{closure {η}}]⁻¹`.
+* `LineBundleClass.weightedDegree_primeDivisorClass`: the degree of a prime-divisor class
+  is its weight when principal divisors have degree zero.
+* `LineBundleClass.closure_range_primeDivisorClass`: the classes `primeDivisorClass η` generate
+  `Pic(X)`.
 * `LineBundleClass.pullback_weilToLineBundleClassHom`: `Pic(X) → Pic(U)` sends the class of a
   Weil divisor to the class of its restriction to `U`.
 * `LineBundleClass.pullback_surjective_of_isOpenImmersion`: `Pic(X) → Pic(U)` is surjective.
@@ -134,6 +138,16 @@ theorem toMul_weilToLineBundleClassHom (D : SchemeWeilDivisor X) :
     rw [Scheme.CartierDivisor.weilToLineBundleClassHom_single, toMul_zsmul, toMul_ofMul,
       Finsupp.prod_single_index (zpow_zero _), primeDivisorClass_def]
 
+/-- **Prime divisor classes generate the Picard group.** On a Noetherian integral scheme with
+factorial local rings, every line-bundle class is a product of powers of prime-divisor classes. -/
+theorem closure_range_primeDivisorClass :
+    Subgroup.closure (Set.range (primeDivisorClass (X := X))) = ⊤ := by
+  refine eq_top_iff.mpr fun a _ ↦ ?_
+  obtain ⟨D, hD⟩ := Scheme.CartierDivisor.weilToLineBundleClassHom_surjective
+    (X := X) (Additive.ofMul a)
+  rw [← toMul_ofMul a, ← hD, toMul_weilToLineBundleClassHom]
+  exact Subgroup.prod_mem _ fun η _ ↦ zpow_mem (Subgroup.subset_closure (Set.mem_range_self η)) _
+
 /-- `weilToLineBundleClassHom` sends the Weil divisor `[η]` of a prime divisor to its class
 `primeDivisorClass η`. -/
 @[simp]
@@ -142,6 +156,15 @@ theorem weilToLineBundleClassHom_ofPoint (η : CodimensionOnePoint X) :
       Additive.ofMul (primeDivisorClass η) := by
   rw [← one_zsmul (WeilDivisor.ofPoint η), ← WeilDivisor.single_eq_zsmul_ofPoint,
     Scheme.CartierDivisor.weilToLineBundleClassHom_single, one_smul, primeDivisorClass_def]
+
+/-- The weighted degree of a prime-divisor class is the weight of its point. -/
+@[simp]
+theorem weightedDegree_primeDivisorClass (w : CodimensionOnePoint X → ℤ)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w)
+    (η : CodimensionOnePoint X) :
+    weightedDegree w hw (Additive.ofMul (primeDivisorClass η)) = w η := by
+  rw [← weilToLineBundleClassHom_ofPoint, weightedDegree_weilToLineBundleClassHom,
+    WeilDivisor.weightedDegree_ofPoint]
 
 /-- The class of a Weil divisor is the sum of its prime-divisor classes weighted by their
 multiplicities. -/

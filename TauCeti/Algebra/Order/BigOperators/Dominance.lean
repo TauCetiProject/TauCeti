@@ -9,16 +9,20 @@ public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Order.Interval.Finset.Fin
+public import Mathlib.Order.UpperLower.Basic
 import Mathlib.Algebra.Group.Pi.Lemmas
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Order.Fin.Basic
 
 /-!
 # The dominance order on finite vectors
@@ -66,6 +70,13 @@ The pairing `⟨2ρ, ν⟩ = ∑_{i < j} (νᵢ - νⱼ)` of a vector with the s
 * `TauCeti.Dominates.add_right`, `TauCeti.Dominates.of_add_right`: dominance is compatible with
   adding a common vector.
 * `TauCeti.dominates_iff_forall_prefixSum_le`: dominance compares prefix sums of every length.
+* `TauCeti.dominates_iff_forall_isUpperSet_sum_le`: dominance compares the sums over upper sets of
+  indices.
+* `TauCeti.dominates_of_forall_prefixSum_le_of_lt`: for antitone vectors with the same total,
+  dominance need only be tested at the lengths at which the first vector drops strictly.
+* `TauCeti.dominates_intCast_iff`, `TauCeti.dominates_natCast_iff`: casting integer or natural
+  vectors to an ordered ring preserves and reflects dominance.
+* `TauCeti.Dominates.of_comp_perm`: a vector is dominated by `g` if its antitone rearrangement is.
 * `TauCeti.Dominates.neg_comp_rev`, `TauCeti.dominates_neg_comp_rev_iff`: dominance is preserved
   by reversing the coordinates and changing their signs, and this operation is an involution.
 * `TauCeti.dominates_iff_exists_nonneg_sub_eq_sum`, `TauCeti.dominates_iff_exists_nat_sub_eq_sum`:
@@ -75,12 +86,17 @@ The pairing `⟨2ρ, ν⟩ = ∑_{i < j} (νᵢ - νⱼ)` of a vector with the s
 * `TauCeti.Dominates.apply_le_apply_zero`, `TauCeti.Dominates.apply_last_le_apply`: the
   coordinates of an antitone vector dominated by `g` lie between the last and the first
   coordinate of `g`.
+* `Antitone.prefixSum_const_lt_prefixSum`: if an antitone vector `g` with the total `n • c` is not
+  constant, then its proper nonempty prefix sums are greater than those of `(c, …, c)`.
 * `TauCeti.dominates_const_iff_nsmul_eq_sum`: the constant vector `(c, …, c)` lies below an
   antitone vector `g`, that is `(c, …, c) ≼ g`, exactly when `n • c` is the total of `g`.
 * `TauCeti.Dominates.dominanceDefect_lt`: the defect strictly decreases down the order.
 * `TauCeti.twoRhoPairing_eq_sum_zsmul`: `⟨2ρ, ν⟩ = ∑ᵢ (n - 1 - 2i) νᵢ`.
 * `TauCeti.twoRhoPairing_ite_lt`: the vector with `a` entries `m` followed by `n - a` entries `0`
   pairs to `a (n - a) m`.
+* `TauCeti.twoRhoPairing_ite_mem`: the pairing of a vector with two values in any order. If its
+  values are `m` and `m + 1` and it is antitone, see
+  `TauCeti.twoRhoPairing_eq_card_mul_card_compl`.
 * `TauCeti.Dominates.twoRhoPairing_le`, `TauCeti.Dominates.twoRhoPairing_lt`,
   `TauCeti.Dominates.twoRhoPairing_eq_iff`: monotonicity of `⟨2ρ, ·⟩` along dominance, with
   equality only for equal vectors.
@@ -157,11 +173,111 @@ theorem dominates_iff_forall_prefixSum_le [AddCommMonoid M] [LE M] {a g : Fin n 
       simpa only [prefixSum_of_le hk.le, Fin.castLE_rfl, id] using h n le_rfl
   · simpa only [prefixSum_eq_sum_castLE hk] using h k
 
+/-- **Dominance through sums over upper sets.** In an ordered cancellative commutative monoid, `a`
+dominates `g` exactly when the two have the same total and the sum of `g` over every upper set of
+indices is at most that of `a`. These are the sums of the last coordinates. -/
+theorem dominates_iff_forall_isUpperSet_sum_le [AddCommMonoid M] [LE M] [AddRightMono M]
+    [AddRightReflectLE M] {a g : Fin n → M} :
+    Dominates a g ↔ ∑ i, g i = ∑ i, a i ∧
+      ∀ s : Finset (Fin n), IsUpperSet (s : Set (Fin n)) → ∑ i ∈ s, g i ≤ ∑ i ∈ s, a i := by
+  rw [dominates_iff_forall_prefixSum_le]
+  refine and_congr_right fun hsum ↦ ?_
+  -- Complementary sets have complementary sums, so compare the sums over lower sets.
+  have hcompl (s : Finset (Fin n)) :
+      ∑ i ∈ s, g i ≤ ∑ i ∈ s, a i ↔ ∑ i ∈ sᶜ, a i ≤ ∑ i ∈ sᶜ, g i := by
+    rw [← add_le_add_iff_right (∑ i ∈ sᶜ, a i), sum_add_sum_compl, ← hsum, ← sum_compl_add_sum s g,
+      add_comm, add_le_add_iff_right]
+  constructor
+  · intro h s hs
+    rw [hcompl]
+    obtain ⟨m, hm⟩ := Fin.isLowerSet_iff_exists_eq_setOf_val_lt.mp hs.compl
+    have hsm : sᶜ = univ.filter fun i : Fin n ↦ (i : ℕ) < m := by
+      rw [← coe_inj, coe_compl, hm, coe_filter_univ]
+    simpa only [hsm, prefixSum_def] using h m
+  · intro h k
+    have := (hcompl (univ.filter fun i : Fin n ↦ (i : ℕ) < k)ᶜ).mp (h _ ?_)
+    · simpa only [compl_compl, prefixSum_def] using this
+    · rw [coe_compl]
+      exact IsLowerSet.compl fun i j hij hi ↦ by
+        simpa using lt_of_le_of_lt (Fin.le_def.mp hij) (by simpa using hi)
+
+/-- Casting integer vectors, for instance to `ℚ`, preserves and reflects dominance. -/
+@[simp, norm_cast]
+theorem dominates_intCast_iff [AddCommGroupWithOne M] [PartialOrder M] [AddLeftMono M]
+    [ZeroLEOneClass M] [CharZero M] {a g : Fin n → ℤ} :
+    Dominates (fun i ↦ (a i : M)) (fun i ↦ (g i : M)) ↔ Dominates a g := by
+  simp only [dominates_def, ← Int.cast_sum, Int.cast_inj, Int.cast_le]
+
+/-- Casting vectors of natural numbers, for instance to `ℤ`, preserves and reflects dominance. -/
+@[simp, norm_cast]
+theorem dominates_natCast_iff [AddCommMonoidWithOne M] [PartialOrder M] [AddLeftMono M]
+    [ZeroLEOneClass M] [CharZero M] {a g : Fin n → ℕ} :
+    Dominates (fun i ↦ (a i : M)) (fun i ↦ (g i : M)) ↔ Dominates a g := by
+  simp only [dominates_def, ← Nat.cast_sum, Nat.cast_inj, Nat.cast_le]
+
+/-- **Dominance can be tested at break points.** Let `a` and `g` be antitone with the same total.
+Then `a ≼ g` as soon as the prefix sums of `a` are at most those of `g` at every length `m` at
+which `a` drops strictly, that is, `a j < a i` for all `i < m ≤ j`. -/
+theorem dominates_of_forall_prefixSum_le_of_lt [AddCommGroup M] [LinearOrder M]
+    [IsOrderedAddMonoid M] {a g : Fin n → M} (ha : Antitone a) (hg : Antitone g)
+    (hsum : ∑ i, g i = ∑ i, a i)
+    (h : ∀ m : ℕ, (∀ i j : Fin n, i.val < m → m ≤ j.val → a j < a i) →
+      prefixSum m a ≤ prefixSum m g) :
+    Dominates a g := by
+  refine dominates_iff_forall_prefixSum_le.2 ⟨hsum, ?_⟩
+  -- Take the least `m ≤ n` at which the difference `D` of the prefix sums is minimal.
+  let D : ℕ → M := fun k ↦ prefixSum k g - prefixSum k a
+  obtain ⟨m, hm, hmin⟩ := exists_min_image (range (n + 1)) (fun k ↦ toLex (D k, k))
+    nonempty_range_add_one
+  have hDn : D n = 0 := by simp [D, prefixSum_of_le, hsum]
+  suffices hDm : 0 ≤ D m by
+    intro k
+    rcases le_total n k with hk | hk
+    · rw [prefixSum_of_le hk, prefixSum_of_le hk, hsum]
+    · refine sub_nonneg.1 (hDm.trans ?_)
+      exact Prod.Lex.monotone_fst _ _ (hmin k (mem_range_succ_iff.2 hk))
+  rcases Nat.eq_zero_or_pos m with rfl | hm₀
+  · simp [D]
+  rcases (mem_range_succ_iff.1 hm).eq_or_lt with rfl | hmn
+  · exact hDn.ge
+  -- At this `m` the vector `a` drops strictly.
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one.2 hm₀
+  have hD (k : ℕ) (hk : k < n) : D (k + 1) = D k + (g ⟨k, hk⟩ - a ⟨k, hk⟩) := by
+    simp only [D, prefixSum_succ hk]
+    abel
+  have h₁ : g ⟨m, by omega⟩ < a ⟨m, by omega⟩ := by
+    have := hmin m (by simp; omega)
+    rw [Prod.Lex.toLex_le_toLex] at this
+    have : D (m + 1) < D m := this.resolve_right fun h ↦ by simp at h
+    rwa [hD m (by omega), add_lt_iff_neg_left, sub_neg] at this
+  have h₂ : a ⟨m + 1, hmn⟩ ≤ g ⟨m + 1, hmn⟩ := by
+    have : D (m + 1) ≤ D (m + 1 + 1) :=
+      Prod.Lex.monotone_fst _ _ (hmin (m + 1 + 1) (mem_range_succ_iff.2 hmn))
+    rwa [hD _ hmn, le_add_iff_nonneg_right, sub_nonneg] at this
+  refine sub_nonneg.2 (h _ fun i j hi hj ↦ ?_)
+  calc a j ≤ a ⟨m + 1, hmn⟩ := ha hj
+    _ ≤ g ⟨m + 1, hmn⟩ := h₂
+    _ ≤ g ⟨m, by omega⟩ := hg (Nat.le_succ m)
+    _ < a ⟨m, by omega⟩ := h₁
+    _ ≤ a i := ha (Nat.le_of_lt_succ hi)
+
 /-- On vectors of length one, dominance is equality: only the totals are compared. -/
 theorem dominates_iff_eq_fin_one [AddCommMonoid M] [Preorder M] {a g : Fin 1 → M} :
     Dominates a g ↔ a = g := by
   refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ h ▸ Dominates.refl a⟩
   simpa only [Fin.sum_univ_one, Fin.fin_one_eq_zero i] using h.1.symm
+
+/-- Rearranging a vector into decreasing order does not decrease its prefix sums. So a vector is
+dominated by `g` if its decreasing rearrangement is. The converse fails: `(0, 2)` is dominated by
+`(1, 1)`, but `(2, 0)` is not. -/
+theorem Dominates.of_comp_perm [AddCommMonoid M] [Preorder M] [IsOrderedAddMonoid M]
+    {a g : Fin n → M} {τ : Equiv.Perm (Fin n)} (hτ : Antitone (a ∘ τ)) (h : Dominates (a ∘ τ) g) :
+    Dominates a g := by
+  rw [dominates_iff_forall_prefixSum_le] at h ⊢
+  refine ⟨h.1.trans (Equiv.sum_comp τ a), fun k ↦ le_trans ?_ (h.2 k)⟩
+  have hk := hτ.sum_le_prefixSum ((univ.filter fun i : Fin n ↦ i.val < k).map τ.symm.toEmbedding)
+  rw [card_map, Fin.card_filter_val_lt, min_comm, prefixSum_min] at hk
+  simpa [sum_map, prefixSum_def] using hk
 
 /-- On vectors of length two, dominance compares the totals and the first coordinates. -/
 theorem dominates_iff_fin_two [AddCommMonoid M] [LE M] [@Std.Refl M (· ≤ ·)] {a g : Fin 2 → M} :
@@ -200,6 +316,42 @@ theorem Dominates.apply_last_le_apply [AddCommMonoid M] [Preorder M]
   have hle : prefixSum n a + a (Fin.last n) ≤ prefixSum n g + a (Fin.last n) := by gcongr
   exact (le_of_add_le_add_left (htot.trans_le hle)).trans (ha (Fin.le_last i))
 
+/-- **Strict dominance over the constant vector.** If an antitone vector `g` of length `n` is not
+constant and has the total `n • c`, then for `0 < k < n` the sum of its first `k` coordinates is
+greater than the share `k • c` of the total, the corresponding sum of the vector `(c, …, c)`. -/
+theorem _root_.Antitone.prefixSum_const_lt_prefixSum [AddCommMonoid M] [LinearOrder M]
+    [IsOrderedCancelAddMonoid M] {c : M} {g : Fin n → M} (hg : Antitone g)
+    (hc : n • c = ∑ i, g i) (hne : ∃ i j, g i ≠ g j) {k : ℕ} (hk₀ : 0 < k) (hk : k < n) :
+    prefixSum k (fun _ : Fin n ↦ c) < prefixSum k g := by
+  rw [prefixSum_def, prefixSum_def]
+  have hmem {i : Fin n} : i ∈ univ.filter (fun i : Fin n ↦ (i : ℕ) < k) ↔ (i : ℕ) < k := by simp
+  by_cases h : ∃ i : Fin n, k ≤ (i : ℕ) ∧ c < g i
+  · -- a later coordinate exceeds `c`, so every earlier coordinate does
+    obtain ⟨i, hki, hi⟩ := h
+    exact sum_lt_sum_of_nonempty ⟨⟨0, hk₀.trans hk⟩, hmem.2 hk₀⟩ fun j hj ↦
+      hi.trans_le (hg (Fin.le_def.2 ((hmem.1 hj).le.trans hki)))
+  push Not at h
+  by_cases h' : ∃ i : Fin n, k ≤ (i : ℕ) ∧ g i < c
+  · -- the later coordinates have a smaller sum than those of the constant vector
+    obtain ⟨i, hki, hi⟩ := h'
+    have hlt : ∑ i with ¬ (i : Fin n).val < k, g i < ∑ i with ¬ (i : Fin n).val < k, c :=
+      sum_lt_sum (fun j hj ↦ h j (by simpa using hj)) ⟨i, by simpa using hki, hi⟩
+    by_contra! hle
+    have hsum := add_lt_add_of_le_of_lt hle hlt
+    rw [sum_filter_add_sum_filter_not, sum_filter_add_sum_filter_not, ← hc] at hsum
+    simp at hsum
+  · -- the later coordinates are equal to `c`, so an earlier one is greater
+    push Not at h'
+    have hle (i : Fin n) (hi : (i : ℕ) < k) : c ≤ g i :=
+      (h' ⟨k, hk⟩ le_rfl).trans (hg (Fin.le_def.2 hi.le))
+    refine sum_lt_sum (fun i hi ↦ hle i (hmem.1 hi)) ?_
+    by_contra! hge
+    have hconst (i : Fin n) : g i = c := by
+      rcases lt_or_ge (i : ℕ) k with hi | hi
+      exacts [(hge i (hmem.2 hi)).antisymm (hle i hi), (h i hi).antisymm (h' i hi)]
+    obtain ⟨i, j, hij⟩ := hne
+    exact hij ((hconst i).trans (hconst j).symm)
+
 /-- **The constant vector below an antitone vector.** The constant vector `(c, …, c)` lies below
 an antitone vector `g` of the same length (`(c, …, c) ≼ g`) exactly when `n • c` is the total of
 `g`: every leading partial sum of `g` is at least the share `k • c` of the total. -/
@@ -209,15 +361,15 @@ theorem dominates_const_iff_nsmul_eq_sum [AddCommMonoid M] [LinearOrder M]
   refine ⟨fun h ↦ by simpa using h.1.symm, fun hc ↦ ?_⟩
   rw [dominates_iff_forall_prefixSum_le]
   refine ⟨by simpa using hc.symm, fun k ↦ ?_⟩
-  by_cases h : ∃ i : Fin n, k ≤ (i : ℕ) ∧ c < g i
-  · -- a later coordinate exceeds `c`, so every earlier coordinate does
-    obtain ⟨i, hki, hi⟩ := h
-    rw [prefixSum_def, prefixSum_def]
-    refine sum_le_sum fun j hj ↦ ?_
-    have hji : j ≤ i := Fin.le_iff_val_le_val.mpr ((mem_filter.mp hj).2.le.trans hki)
-    exact hi.le.trans (hg hji)
-  · push Not at h
-    exact prefixSum_le_of_sum_le (by simpa using hc.le) h
+  by_cases hne : ∃ i j, g i ≠ g j
+  · rcases k.eq_zero_or_pos with rfl | hk₀
+    · simp
+    rcases lt_or_ge k n with hk | hk
+    · exact (hg.prefixSum_const_lt_prefixSum hc hne hk₀ hk).le
+    · simp [prefixSum_of_le hk, hc]
+  · push Not at hne
+    refine (congrArg (prefixSum k) (funext fun i ↦ ?_)).le
+    exact (nsmul_right_strictMono i.pos.ne').injective (by simpa [hne _ i] using hc)
 
 /-- **Dominance is the order of nonnegative combinations of consecutive differences.** In an
 ordered additive commutative group, `a` dominates `g` exactly when `g - a` is a combination
@@ -340,6 +492,14 @@ theorem twoRhoPairing_sub (ν ν' : Fin n → M) :
     twoRhoPairing (ν - ν') = twoRhoPairing ν - twoRhoPairing ν' := by
   simp only [sub_eq_add_neg, twoRhoPairing_add, twoRhoPairing_neg]
 
+/-- The pairing with `2ρ` commutes with finite sums. -/
+@[simp]
+theorem twoRhoPairing_sum {ι : Type*} (s : Finset ι) (ν : ι → Fin n → M) :
+    twoRhoPairing (∑ i ∈ s, ν i) = ∑ i ∈ s, twoRhoPairing (ν i) := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih => rw [sum_cons, sum_cons, twoRhoPairing_add, ih]
+
 /-- The pairing with `2ρ` commutes with scalar multiplication. -/
 @[simp]
 theorem twoRhoPairing_smul {R : Type*} [Monoid R] [DistribMulAction R M] (c : R)
@@ -421,6 +581,52 @@ theorem twoRhoPairing_add_const (ν : Fin n → M) (c : M) :
 theorem twoRhoPairing_const (c : M) : twoRhoPairing (fun _ : Fin n ↦ c) = 0 := by
   simp [twoRhoPairing_def]
 
+/-- **Vectors with two values.** The vector with entries `x` on `J` and `y` outside `J` pairs with
+`2ρ` to `x - y` times twice the number of pairs `i < j` with `i ∈ J` and `j ∉ J`, less the number of
+all pairs of an element of `J` and one outside `J`. The pairs `i < j` correspond to the free entries
+of a matrix in reduced echelon form with the set `J` of pivot columns. -/
+theorem twoRhoPairing_ite_mem (J : Finset (Fin n)) (x y : M) :
+    twoRhoPairing (fun i ↦ if i ∈ J then x else y) =
+      (2 * (#{z : Fin n × Fin n | z.1 ∈ J ∧ z.2 ∉ J ∧ z.1 < z.2} : ℤ) - #J * #Jᶜ) • (x - y) := by
+  -- The pairs `(i, j) ∈ J × Jᶜ` with `i < j` contribute `x - y`, those with `j < i` its negative.
+  have h₁ : twoRhoPairing (fun i ↦ if i ∈ J then x else y) =
+      ((#{z : Fin n × Fin n | z.1 ∈ J ∧ z.2 ∉ J ∧ z.1 < z.2} : ℤ) -
+        #{z : Fin n × Fin n | z.1 ∉ J ∧ z.2 ∈ J ∧ z.1 < z.2}) • (x - y) := by
+    simp only [twoRhoPairing_def, card_filter, Nat.cast_sum, ← univ_product_univ, sum_product,
+      ← sum_sub_distrib, sum_smul, ← Finset.filter_lt_eq_Ioi, sum_filter]
+    refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+    split_ifs <;> simp_all
+  have h₂ : #{z : Fin n × Fin n | z.1 ∈ J ∧ z.2 ∉ J ∧ z.1 < z.2} +
+      #{z : Fin n × Fin n | z.1 ∉ J ∧ z.2 ∈ J ∧ z.1 < z.2} = #J * #Jᶜ := by
+    rw [← card_product, ← card_filter_add_card_filter_not (s := J ×ˢ Jᶜ) fun z ↦ z.1 < z.2]
+    congr 1
+    · congr 1
+      ext z
+      simp [and_assoc]
+    · refine card_equiv (Equiv.prodComm _ _) fun z ↦ ?_
+      have : z.1 ∉ J → z.2 ∈ J → z.1 ≠ z.2 := fun h h' e ↦ h (e ▸ h')
+      simp only [Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap, mem_filter, mem_product,
+        mem_compl, not_lt]
+      grind
+  rw [h₁, ← Nat.cast_mul, ← h₂]
+  congr 1
+  push_cast
+  ring
+
+/-- If the entries `x` of a vector with values `x` and `y` come before the entries `y`, then its
+pairing with `2ρ` is `x - y` times the number of pairs of an entry `x` and an entry `y`. -/
+theorem twoRhoPairing_ite_mem_of_forall_lt {J : Finset (Fin n)} (hJ : ∀ i ∈ J, ∀ j ∉ J, i < j)
+    (x y : M) :
+    twoRhoPairing (fun i ↦ if i ∈ J then x else y) = (#J * #Jᶜ) • (x - y) := by
+  have h : ({z : Fin n × Fin n | z.1 ∈ J ∧ z.2 ∉ J ∧ z.1 < z.2} : Finset (Fin n × Fin n)) =
+      J ×ˢ Jᶜ := by
+    ext z
+    simpa [and_assoc] using fun h h' ↦ hJ _ h _ h'
+  rw [twoRhoPairing_ite_mem, h, card_product, ← natCast_zsmul]
+  congr 1
+  push_cast
+  ring
+
 /-- **Minuscule vectors.** The vector with `a` leading entries `m` and the remaining entries `0`
 has `⟨2ρ, ν⟩ = a (n - a) m`. For `n = 2a` and `m = 1` this is `a²`, the dimension of a Shimura
 variety of a unitary group of signature `(a, a)` at one infinite place. -/
@@ -430,21 +636,31 @@ theorem twoRhoPairing_ite_lt (a : ℕ) (m : M) :
   swap
   · -- for `n < a` the vector is constant
     simp [show ∀ i : Fin n, (i : ℕ) < a from fun i ↦ i.isLt.trans ha, Nat.sub_eq_zero_of_le ha.le]
-  have hrange : ∑ i : Fin n with i.val < a, ((n : ℤ) - 1 - 2 * i) =
-      ∑ i ∈ range a, ((n : ℤ) - 1 - 2 * i) := by
-    rw [sum_filter, Fin.sum_univ_eq_sum_range (fun i ↦ if i < a then (n : ℤ) - 1 - 2 * i else 0),
-      ← sum_filter]
-    congr 1
-    ext i
-    simp only [mem_filter, mem_range]
+  have h := twoRhoPairing_ite_mem_of_forall_lt (J := {i : Fin n | (i : ℕ) < a})
+    (by simp only [mem_filter_univ]; omega) m 0
+  simpa only [mem_filter_univ, sub_zero, card_compl, Fintype.card_fin, Fin.card_filter_val_lt,
+    min_eq_right ha] using h
+
+/-- **Antitone vectors with values in `{m, m + 1}`** pair with `2ρ` to the number of entries `m`
+times the number of entries `m + 1`. -/
+theorem twoRhoPairing_eq_card_mul_card_compl {μ : Fin n → ℤ} (hμ : Antitone μ) {m : ℤ}
+    (hm : ∀ i, μ i = m ∨ μ i = m + 1) :
+    twoRhoPairing μ = #{i | μ i = m} * #({i | μ i = m} : Finset (Fin n))ᶜ := by
+  let J : Finset (Fin n) := {i | μ i = m}
+  have hJ : ∀ i ∈ Jᶜ, ∀ j ∉ Jᶜ, i < j := fun i hi j hj ↦ by
+    by_contra! h
+    have := hμ h
+    have := hm i
+    simp only [J, mem_compl, mem_filter_univ, not_not] at hi hj
     omega
-  have hsum (b : ℕ) : ∑ i ∈ range b, ((n : ℤ) - 1 - 2 * i) = b * ((n : ℤ) - b) := by
-    induction b with
-    | zero => simp
-    | succ b ih => rw [sum_range_succ, ih]; push_cast; ring
-  rw [twoRhoPairing_eq_sum_zsmul]
-  simp only [smul_ite, smul_zero]
-  rw [← sum_filter, ← sum_smul, hrange, hsum, ← natCast_zsmul, Nat.cast_mul, Nat.cast_sub ha]
+  have h : μ = fun i ↦ if i ∈ Jᶜ then m + 1 else m := by
+    ext i
+    have := hm i
+    simp only [J, mem_compl, mem_filter_univ]
+    split_ifs <;> omega
+  conv_lhs => rw [h]
+  rw [twoRhoPairing_ite_mem_of_forall_lt hJ, compl_compl, add_sub_cancel_left, nsmul_one, mul_comm,
+    Nat.cast_mul]
 
 end Pairing
 

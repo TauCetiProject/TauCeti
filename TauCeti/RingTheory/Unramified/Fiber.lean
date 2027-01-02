@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.RingHom.Unramified
 public import Mathlib.RingTheory.Kaehler.TensorProduct
 public import Mathlib.RingTheory.Unramified.Locus
-import Mathlib.RingTheory.LocalRing.Module
+import Mathlib.RingTheory.Smooth.Fiber
+import TauCeti.RingTheory.LocalProperties.Fiber
 
 /-!
 # Detecting formal unramifiedness on fibres
@@ -19,12 +21,13 @@ unramified. This criterion passes from fibre computations to relative unramified
 requiring flatness or finite presentation.
 
 The proof uses finite generation of Kähler differentials, their base-change equivalence
-`KaehlerDifferential.tensorKaehlerEquivBase`, and the residue-field description of module support
-`Module.mem_support_iff_nontrivial_residueField_tensorProduct`.
+`KaehlerDifferential.tensorKaehlerEquivBase`, and Nakayama's lemma on the fibres over the base,
+`Module.subsingleton_of_forall_subsingleton_residueField_tensorProduct`.
 
 `Algebra.IsUnramifiedIn.formallyUnramified_fiber` gives the converse comparison at one prime:
 unramifiedness at every prime over `p` implies formal unramifiedness of the fibre over `p`,
-without a finiteness assumption.
+without a finiteness assumption. For an algebra of finite type the fibre is then étale over the
+residue field (`Algebra.IsUnramifiedIn.etale_fiber`).
 
 ## References
 
@@ -58,32 +61,27 @@ theorem IsUnramifiedIn.formallyUnramified_fiber {p : Ideal R} [p.IsPrime]
   dsimp only [Q]
   rw [Ideal.under_def, TensorProduct.algebraMap_eq_includeRight]
 
+/-- If an algebra of finite type is unramified at every prime over `p`, its fibre over `p` is
+étale. -/
+theorem IsUnramifiedIn.etale_fiber [FiniteType R S] {p : Ideal R} [p.IsPrime]
+    (h : IsUnramifiedIn S p) : Etale p.ResidueField (p.Fiber S) := by
+  have := h.formallyUnramified_fiber
+  have := (FinitePresentation.of_finiteType (R := p.ResidueField) (A := p.Fiber S)).1
+    inferInstance
+  exact Etale.of_formallyUnramified_of_flat
+
 /-- An algebra with finitely generated Kähler differentials (for instance, one essentially of
 finite type) is formally unramified if its fibre over every prime is formally unramified. No
 flatness assumption is required. -/
 theorem FormallyUnramified.of_formallyUnramified_fiber [Module.Finite S Ω[S⁄R]]
     (h : ∀ (p : Ideal R) [p.IsPrime], FormallyUnramified p.ResidueField (p.Fiber S)) :
     FormallyUnramified R S := by
-  constructor
-  apply (Module.support_eq_empty_iff (R := S) (M := Ω[S⁄R])).mp
-  apply Set.eq_empty_iff_forall_notMem.mpr
-  intro q
-  let p := q.asIdeal.under R
-  let : Algebra S (p.Fiber S) := TensorProduct.rightAlgebra
+  refine ⟨Module.subsingleton_of_forall_subsingleton_residueField_tensorProduct (R := R) (A := S)
+    fun p ↦ ?_⟩
+  let : Algebra S (p.asIdeal.Fiber S) := TensorProduct.rightAlgebra
+  have := h p.asIdeal
   -- The fibre over `p` has no Kähler differentials, so neither has `κ(p) ⊗[R] Ω[S⁄R]`.
-  have : Subsingleton (p.ResidueField ⊗[R] Ω[S⁄R]) :=
-    (KaehlerDifferential.tensorKaehlerEquivBase R p.ResidueField S (p.Fiber S)).subsingleton
-  -- Hence neither has its base change `κ(q) ⊗[R] Ω[S⁄R]` along `κ(p) → κ(q)`.
-  let : Algebra p.ResidueField q.asIdeal.ResidueField :=
-    (Ideal.ResidueField.mapₐ p q.asIdeal (Algebra.ofId R S) rfl).toAlgebra
-  have : IsScalarTower R p.ResidueField q.asIdeal.ResidueField := .of_algHom _
-  have : Subsingleton (q.asIdeal.ResidueField ⊗[R] Ω[S⁄R]) :=
-    (TensorProduct.AlgebraTensorModule.cancelBaseChange R p.ResidueField q.asIdeal.ResidueField
-      q.asIdeal.ResidueField Ω[S⁄R]).symm.subsingleton
-  have : Subsingleton (q.asIdeal.ResidueField ⊗[S] Ω[S⁄R]) :=
-    (_root_.TensorProduct.mapOfCompatibleSMul_surjective S R q.asIdeal.ResidueField
-      q.asIdeal.ResidueField Ω[S⁄R]).subsingleton
-  rw [Module.mem_support_iff_nontrivial_residueField_tensorProduct]
-  exact not_nontrivial_iff_subsingleton.mpr this
+  exact (KaehlerDifferential.tensorKaehlerEquivBase R p.asIdeal.ResidueField S
+    (p.asIdeal.Fiber S)).subsingleton
 
 end Algebra

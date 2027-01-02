@@ -27,6 +27,8 @@ This file provides general-purpose utilities for `TwoSidedIdeal A` extending
   `R`-submodule of `A`, with coercion, membership, order, and injectivity lemmas
   `coe_toSubmoduleOfSMulMem`, `mem_toSubmoduleOfSMulMem`,
   `toSubmoduleOfSMulMem_le_toSubmoduleOfSMulMem`, and `toSubmoduleOfSMulMem_inj`.
+* `TwoSidedIdeal.coe_ringCon_quotient_eq_zero_iff`: the class of `x` in `I.ringCon.Quotient` is
+  zero exactly when `x ∈ I`.
 -/
 
 public section
@@ -91,5 +93,18 @@ theorem toSubmoduleOfSMulMem_inj {I J : TwoSidedIdeal A}
    fun h => Submodule.ext fun x => by simp [h]⟩
 
 end Submodule
+
+section RingCon
+
+variable {A : Type*} [NonUnitalNonAssocRing A]
+
+/-- The class of `x` in the quotient by the ring congruence of a two-sided ideal `I` is zero
+exactly when `x ∈ I`. -/
+@[simp]
+theorem coe_ringCon_quotient_eq_zero_iff {I : TwoSidedIdeal A} {x : A} :
+    (x : I.ringCon.Quotient) = 0 ↔ x ∈ I := by
+  rw [← RingCon.coe_zero, RingCon.eq, TwoSidedIdeal.rel_iff, sub_zero]
+
+end RingCon
 
 end TwoSidedIdeal

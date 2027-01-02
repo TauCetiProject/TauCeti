@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.RealBoundary.VariableStructure
+import TauCeti.LinearAlgebra.Complex.Module
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Convex
@@ -110,6 +111,10 @@ discs with totally real boundary conditions start from.
 ## Main results
 
 * `TauCeti.cauchyRiemann_fderiv_one`: `∂ₛu` solves the linearized Cauchy–Riemann equation.
+* `TauCeti.eqOn_const_of_cauchyRiemann_of_eqOn_zero`: a solution with `∂ₛu ≡ 0` on a connected
+  domain is constant on it.
+* `TauCeti.frequently_fderiv_one_ne_zero_of_cauchyRiemann`: a solution that is not constant near
+  a point has `∂ₛu ≠ 0` at points arbitrarily close to it.
 * `TauCeti.eqOn_const_of_cauchyRiemann_of_eventually_fderiv_eq_zero`: a solution whose
   differential vanishes near one point of a connected domain is constant on the domain.
 * `TauCeti.eqOn_const_of_cauchyRiemann_of_forall_fderiv_isBigO`: a solution whose differential
@@ -120,6 +125,8 @@ discs with totally real boundary conditions start from.
   connected domain has finitely many critical points in each compact subset.
 * `TauCeti.exists_isTheta_pow_fderiv_of_cauchyRiemann`: the differential vanishes to a finite
   positive order at each critical point of a nonconstant solution.
+* `TauCeti.injective_fderiv_of_cauchyRiemann`: a J-holomorphic curve is immersed wherever its
+  differential does not vanish.
 * `TauCeti.finite_inter_preimage_image_inter_setOf_fderiv_eq_zero_of_cauchyRiemann_comp`: for
   compact `K, K' ⊆ Ω`, a nonconstant J-holomorphic curve has finitely many points of `K` over the
   values of `u` at its critical points in `K'`.
@@ -185,8 +192,9 @@ theorem cauchyRiemann_fderiv_one (hΩ : IsOpen Ω) (hA : DifferentiableOn ℝ A 
 
 /-! ### The zero structure of `∂ₛu` -/
 
-/-- A solution with `∂ₛu ≡ 0` on a connected open set is constant there. -/
-private theorem eqOn_const_of_cauchyRiemann_of_eqOn_zero (hΩ : IsOpen Ω)
+/-- A solution with `∂ₛu ≡ 0` on a connected open set is constant there. Nothing is assumed about
+the field `A`. -/
+theorem eqOn_const_of_cauchyRiemann_of_eqOn_zero (hΩ : IsOpen Ω)
     (hΩc : IsPreconnected Ω) (hu : DifferentiableOn ℝ u Ω)
     (hCR : ∀ z ∈ Ω, fderiv ℝ u z I = A z (fderiv ℝ u z 1))
     (h₀ : EqOn (fun z ↦ fderiv ℝ u z 1) 0 Ω) (hz₀ : z₀ ∈ Ω) : EqOn u (fun _ ↦ u z₀) Ω :=
@@ -202,6 +210,18 @@ private theorem exists_fderiv_one_ne_zero_of_cauchyRiemann (hΩ : IsOpen Ω)
   obtain ⟨z, hz, w, hw, hzw⟩ := hne
   by_contra! h
   exact hzw (eqOn_const_of_cauchyRiemann_of_eqOn_zero hΩ hΩc hu hCR (fun y hy ↦ h y hy) hw hz)
+
+/-- A solution that is not constant near `z₀` has points with `∂ₛu ≠ 0` arbitrarily close to `z₀`.
+Nothing is assumed about the field `A`. -/
+theorem frequently_fderiv_one_ne_zero_of_cauchyRiemann (hΩ : IsOpen Ω)
+    (hu : DifferentiableOn ℝ u Ω) (hCR : ∀ z ∈ Ω, fderiv ℝ u z I = A z (fderiv ℝ u z 1))
+    (hz₀ : z₀ ∈ Ω) (hne : ¬ ∀ᶠ z in 𝓝 z₀, u z = u z₀) : ∃ᶠ z in 𝓝 z₀, fderiv ℝ u z 1 ≠ 0 := by
+  refine fun h ↦ hne ?_
+  simp only [not_not] at h
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (h.and (hΩ.mem_nhds hz₀))
+  exact Metric.eventually_nhds_iff_ball.2 ⟨δ, hδ, eqOn_const_of_cauchyRiemann_of_eqOn_zero
+    Metric.isOpen_ball (convex_ball z₀ δ).isPreconnected (hu.mono fun w hw ↦ (hball w hw).2)
+    (fun w hw ↦ hCR w (hball w hw).2) (fun w hw ↦ (hball w hw).1) (Metric.mem_ball_self hδ)⟩
 
 section FiniteDimensional
 
@@ -342,6 +362,19 @@ theorem exists_isTheta_pow_fderiv_of_cauchyRiemann (hΩ : IsOpen Ω) (hΩc : IsP
   exact ⟨m, hm, IsTheta.trans ⟨hO, (ContinuousLinearMap.apply ℝ E (1 : ℂ)).isBigO_comp _ _⟩ hθ⟩
 
 /-! ### J-holomorphic curves in local coordinates -/
+
+omit [FiniteDimensional ℝ E] in
+/-- The derivative of a pseudoholomorphic disc is injective at every point where it does not
+vanish. -/
+theorem injective_fderiv_of_cauchyRiemann {J : E → E →L[ℝ] E} {a : ℂ}
+    (hsq : ∀ v, J (u a) (J (u a) v) = -v)
+    (hCR : fderiv ℝ u a 1 + J (u a) (fderiv ℝ u a I) = 0) (hdu : fderiv ℝ u a ≠ 0) :
+    Function.Injective (fderiv ℝ u a) := by
+  have hI : fderiv ℝ u a I = J (u a) (fderiv ℝ u a 1) := by
+    rw [eq_neg_of_add_eq_zero_left hCR, map_neg, hsq, neg_neg]
+  refine (injective_iff_map_eq_zero _).2 fun z hz ↦ by_contra fun hz0 ↦ hdu ?_
+  exact ContinuousLinearMap.coe_injective (LinearMap.eq_zero_of_apply_I_eq_of_apply_eq_zero
+    (fderiv ℝ u a : ℂ →ₗ[ℝ] E) (A := (J (u a) : E →ₗ[ℝ] E)) hI hsq hz0 hz)
 
 /-- **Isolated critical points of J-holomorphic curves.** Let `u` be of class `C¹` on a connected
 open set `Ω` and solve the Cauchy–Riemann equation `∂ₜu = J(u) ∂ₛu` there, for a field `J` of

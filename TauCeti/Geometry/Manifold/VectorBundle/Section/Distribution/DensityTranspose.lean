@@ -51,17 +51,27 @@ support to distributional sections of compact support
 * `ContinuousLinearMap.densityTranspose`: the density transpose of a continuous linear map between
   bundle tests, when there is one, and `0` otherwise.
 * `ContinuousLinearMap.integralDensity_densityTranspose_apply`: its defining identity.
+* `ContinuousLinearMap.IsDensityTranspose.apply_congr`: the value of a density transpose at `φ`
+  only depends on the values of the operator where `φ ≠ 0`.
 * `ContinuousLinearMap.IsDensityTranspose.unique`: a density transpose is unique.
 * `ContinuousLinearMap.IsDensityTranspose.densityTranspose_eq_iff`: the defining identity
   characterizes the density transpose.
 * `ContinuousLinearMap.IsDensityTranspose.comp`, `ContinuousLinearMap.densityTranspose_comp`:
   density transposition reverses composition.
-* `ContinuousLinearMap.IsDensityTranspose.sub`, `ContinuousLinearMap.densityTranspose_sub`:
-  density transposition is compatible with differences.
+* `ContinuousLinearMap.IsDensityTranspose.add`, `ContinuousLinearMap.densityTranspose_add`,
+  `ContinuousLinearMap.IsDensityTranspose.sub`, `ContinuousLinearMap.densityTranspose_sub`,
+  `ContinuousLinearMap.IsDensityTranspose.smul`, `ContinuousLinearMap.densityTranspose_smul`:
+  density transposition is compatible with sums, differences and real multiples.
 * `ContinuousLinearMap.extendBundleDistributionCLM`: the action `T ↦ T ∘ Aᵗ` of `A` on
-  distributional sections, compatible with composition and differences
+  distributional sections, compatible with composition, sums, differences and real multiples
   (`ContinuousLinearMap.extendBundleDistributionCLM_comp`,
-  `ContinuousLinearMap.extendBundleDistributionCLM_sub`).
+  `ContinuousLinearMap.extendBundleDistributionCLM_add`,
+  `ContinuousLinearMap.extendBundleDistributionCLM_sub`,
+  `ContinuousLinearMap.extendBundleDistributionCLM_smul`).
+* `ContinuousLinearMap.densityTranspose_densityTranspose_of_comp_eq`,
+  `ContinuousLinearMap.extendBundleDistributionCLM_extendBundleDistributionCLM_of_comp_eq`: a
+  commuting square of operators gives commuting squares of density transposes and of actions on
+  distributional sections.
 * `ContinuousLinearMap.IsDensityTranspose.extendBundleDistributionCLM_ofSection`: when `A` has a
   density transpose, this action extends `A` from tests to distributional sections.
 * `ContinuousLinearMap.isCompact_dsupport_extendBundleDistributionCLM`: when `Aᵗ` has finite
@@ -291,6 +301,29 @@ theorem IsDensityTranspose.sub {A' : BundleTest J F' W →L[ℝ] BundleTest I F 
       ((A' t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ),
     hA φ t, hA' φ t]
 
+/-- **Density transposition is compatible with sums.** If `B` is a density transpose of `A` and
+`B'` one of `A'`, then `B + B'` is a density transpose of `A + A'`. -/
+theorem IsDensityTranspose.add {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
+    {B' : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
+    (hA : A.IsDensityTranspose B) (hA' : A'.IsDensityTranspose B') :
+    (A + A').IsDensityTranspose (B + B') := by
+  -- `A + A' = A - ((A' - A') - A')`, and likewise for the transposes.
+  simpa using hA.sub ((hA'.sub hA').sub hA')
+
+/-- **Density transposition is compatible with real multiples.** If `B` is a density transpose of
+`A`, then `c • B` is a density transpose of `c • A`. -/
+theorem IsDensityTranspose.smul (hA : A.IsDensityTranspose B) (c : ℝ) :
+    (c • A).IsDensityTranspose (c • B) := fun φ t ↦ by
+  have hl : (fun y ↦ (c • B) φ y (t y) : RoughDensity J N (Module.finrank ℝ E')) =
+      c • fun y ↦ B φ y (t y) := by
+    funext y
+    rw [_root_.smul_apply, BundleTest.smul_apply, _root_.smul_apply, Pi.smul_apply]
+  have hr : (fun x ↦ φ x ((c • A) t x) : RoughDensity I M (Module.finrank ℝ E)) =
+      c • fun x ↦ φ x (A t x) := by
+    funext x
+    rw [_root_.smul_apply, BundleTest.smul_apply, map_smul, Pi.smul_apply]
+  rw [hl, hr, integralDensity_smul, integralDensity_smul, hA φ t]
+
 end
 
 section Uniqueness
@@ -299,8 +332,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M]
   {E' H' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
-  [MeasurableSpace E'] [BorelSpace E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  [J.Boundaryless] {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] {N : Type*}
+  [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
   [T2Space N] [SigmaCompactSpace N]
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
   {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
@@ -313,16 +346,26 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {A : BundleTest J F' W →L[ℝ] BundleTest I F V}
   {B B₁ B₂ : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
 
+/-- **A density transpose at `φ` only depends on the values of the operator where `φ ≠ 0`.** If `B₁`
+and `B₂` are density transposes of `A₁` and `A₂`, and `A₁ t` and `A₂ t` agree at the points where
+the dual-density test `φ` does not vanish, for every test `t`, then `B₁ φ = B₂ φ`. -/
+theorem IsDensityTranspose.apply_congr {A₁ A₂ : BundleTest J F' W →L[ℝ] BundleTest I F V}
+    (h₁ : A₁.IsDensityTranspose B₁) (h₂ : A₂.IsDensityTranspose B₂) {φ : DualDensityTest I M F V}
+    (h : ∀ t x, φ x ≠ 0 → A₁ t x = A₂ t x) : B₁ φ = B₂ φ := by
+  refine BundleTest.ext_integralDensity fun t ↦ ?_
+  rw [h₁, h₂]
+  congr 1
+  funext x
+  by_cases hx : φ x = 0
+  · simp [hx]
+  · rw [h t x hx]
+
 /-- **Uniqueness of the density transpose**: a continuous linear map between bundle tests has at
 most one density transpose, since a dual-density test is determined by its pairings with the
 bundle tests (`TauCeti.BundleTest.ofSectionApplyCLM_injective`). -/
 theorem IsDensityTranspose.unique (h₁ : A.IsDensityTranspose B₁) (h₂ : A.IsDensityTranspose B₂) :
-    B₁ = B₂ := by
-  refine ext fun φ ↦ BundleTest.ofSectionApplyCLM_injective (ext fun t ↦ ?_)
-  rw [BundleTest.ofSectionApplyCLM_apply, BundleTest.ofSectionApplyCLM_apply,
-    BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection _),
-    BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection _),
-    h₁, h₂]
+    B₁ = B₂ :=
+  ext fun _ ↦ h₁.apply_congr h₂ fun _ _ _ ↦ rfl
 
 /-- A density transpose of `A` is `ContinuousLinearMap.densityTranspose A`. -/
 theorem IsDensityTranspose.densityTranspose_eq (h : A.IsDensityTranspose B) :
@@ -357,9 +400,7 @@ theorem extendBundleDistributionCLM_id :
   ext T φ
   simp
 
-section Sub
-
-omit [MeasurableSpace E'] [BorelSpace E']
+section AddSub
 
 variable {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
 
@@ -367,9 +408,8 @@ variable {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
 difference of their density transposes. -/
 theorem densityTranspose_sub (hA : ∃ B, A.IsDensityTranspose B)
     (hA' : ∃ B, A'.IsDensityTranspose B) :
-    (A - A').densityTranspose = A.densityTranspose - A'.densityTranspose := by
-  borelize E'
-  exact (hA.choose_spec.isDensityTranspose_densityTranspose.sub
+    (A - A').densityTranspose = A.densityTranspose - A'.densityTranspose :=
+  (hA.choose_spec.isDensityTranspose_densityTranspose.sub
     hA'.choose_spec.isDensityTranspose_densityTranspose).densityTranspose_eq
 
 /-- **The action on distributional sections of a difference** is the difference of the actions,
@@ -381,7 +421,45 @@ theorem extendBundleDistributionCLM_sub (hA : ∃ B, A.IsDensityTranspose B)
   ext T φ
   simp [densityTranspose_sub hA hA']
 
-end Sub
+/-- **The density transpose of a sum** of operators with density transposes is the sum of their
+density transposes. -/
+theorem densityTranspose_add (hA : ∃ B, A.IsDensityTranspose B)
+    (hA' : ∃ B, A'.IsDensityTranspose B) :
+    (A + A').densityTranspose = A.densityTranspose + A'.densityTranspose :=
+  (hA.choose_spec.isDensityTranspose_densityTranspose.add
+    hA'.choose_spec.isDensityTranspose_densityTranspose).densityTranspose_eq
+
+/-- **The action on distributional sections of a sum** is the sum of the actions, when both
+operators have density transposes. -/
+theorem extendBundleDistributionCLM_add (hA : ∃ B, A.IsDensityTranspose B)
+    (hA' : ∃ B, A'.IsDensityTranspose B) :
+    (A + A').extendBundleDistributionCLM =
+      A.extendBundleDistributionCLM + A'.extendBundleDistributionCLM := by
+  ext T φ
+  simp [densityTranspose_add hA hA']
+
+/-- **The density transpose of a real multiple** of an operator is the multiple of its density
+transpose. When `A` has no density transpose, neither does `c • A` for `c ≠ 0`, and both sides
+vanish. -/
+@[simp]
+theorem densityTranspose_smul (c : ℝ) : (c • A).densityTranspose = c • A.densityTranspose := by
+  by_cases hA : ∃ B, A.IsDensityTranspose B
+  · exact (hA.choose_spec.isDensityTranspose_densityTranspose.smul c).densityTranspose_eq
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [zero_smul, zero_smul]
+    exact IsDensityTranspose.densityTranspose_eq fun φ t ↦ by simp [← Pi.zero_def]
+  · rw [densityTranspose_eq_zero_of_not_exists hA, smul_zero]
+    refine densityTranspose_eq_zero_of_not_exists fun ⟨B, hB⟩ ↦ hA ⟨c⁻¹ • B, ?_⟩
+    simpa [smul_smul, inv_mul_cancel₀ hc] using hB.smul c⁻¹
+
+/-- **The action on distributional sections of a real multiple** is the multiple of the action. -/
+@[simp]
+theorem extendBundleDistributionCLM_smul (c : ℝ) :
+    (c • A).extendBundleDistributionCLM = c • A.extendBundleDistributionCLM := by
+  ext T φ
+  simp
+
+end AddSub
 
 variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
   [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} {L : Type*} [TopologicalSpace L]
@@ -409,6 +487,43 @@ theorem extendBundleDistributionCLM_comp (hR : ∃ S, R.IsDensityTranspose S)
       R.extendBundleDistributionCLM ∘L A.extendBundleDistributionCLM := by
   ext T φ
   simp [densityTranspose_comp hR hA]
+
+section CommSq
+
+variable {E₁ H₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
+  [TopologicalSpace H₁] {I₁ : ModelWithCorners ℝ E₁ H₁} {M₁ : Type*} [TopologicalSpace M₁]
+  [ChartedSpace H₁ M₁] [IsManifold I₁ ∞ M₁]
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+  {V₁ : M₁ → Type*} [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)]
+  [∀ x, TopologicalSpace (V₁ x)] [TopologicalSpace (TotalSpace F₁ V₁)]
+  [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁] [ContMDiffVectorBundle ∞ F₁ V₁ I₁]
+  {A' : BundleTest I₁ F₁ V₁ →L[ℝ] BundleTest K F'' U}
+  {R' : BundleTest J F' W →L[ℝ] BundleTest I₁ F₁ V₁}
+
+/-- **Density transposition reverses commuting squares.** If `R ∘ A = A' ∘ R'` for operators between
+bundle tests with density transposes, then `Aᵗ (Rᵗ φ) = R'ᵗ (A'ᵗ φ)`. -/
+theorem densityTranspose_densityTranspose_of_comp_eq (h : R ∘L A = A' ∘L R')
+    (hR : ∃ S, R.IsDensityTranspose S) (hA : ∃ B, A.IsDensityTranspose B)
+    (hA' : ∃ B, A'.IsDensityTranspose B) (hR' : ∃ S, R'.IsDensityTranspose S)
+    (φ : DualDensityTest K L F'' U) :
+    A.densityTranspose (R.densityTranspose φ) = R'.densityTranspose (A'.densityTranspose φ) := by
+  rw [← ContinuousLinearMap.comp_apply, ← densityTranspose_comp hR hA, h,
+    densityTranspose_comp hA' hR', ContinuousLinearMap.comp_apply]
+
+/-- **Commuting squares of operators act as commuting squares on distributional sections.** If
+`R ∘ A = A' ∘ R'` for operators between bundle tests with density transposes, then
+`R (A T) = A' (R' T)` for every distributional section `T`. -/
+theorem extendBundleDistributionCLM_extendBundleDistributionCLM_of_comp_eq
+    (h : R ∘L A = A' ∘L R')
+    (hR : ∃ S, R.IsDensityTranspose S) (hA : ∃ B, A.IsDensityTranspose B)
+    (hA' : ∃ B, A'.IsDensityTranspose B) (hR' : ∃ S, R'.IsDensityTranspose S)
+    (T : BundleDistribution J N F' W) :
+    R.extendBundleDistributionCLM (A.extendBundleDistributionCLM T) =
+      A'.extendBundleDistributionCLM (R'.extendBundleDistributionCLM T) := by
+  ext φ
+  simp [densityTranspose_densityTranspose_of_comp_eq h hR hA hA' hR']
+
+end CommSq
 
 end Uniqueness
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.Geometry.RingedSpace.PresheafedSpace
 import Mathlib.Topology.Category.TopCat.EpiMono
 import TauCeti.CategoryTheory.Thin
@@ -44,6 +45,15 @@ Mathlib's `AlgebraicGeometry.SheafedSpace.epi_of_base_surjective_of_stalk_mono`,
 * `AlgebraicGeometry.PresheafedSpace.id_c_comp_pushforwardEq_hom`,
   `AlgebraicGeometry.PresheafedSpace.comp_c_eq_comp_pushforwardComp_inv`: the coefficient
   morphisms of `𝟙 X` and of `α ≫ β` through Mathlib's identifications of direct images.
+* `AlgebraicGeometry.PresheafedSpace.comp_id_base`: composition with a first map over the
+  identity preserves the second base map and needs no transport on presheaves.
+* `AlgebraicGeometry.PresheafedSpace.appLE_comp_appLE_of_comp_eq`,
+  `AlgebraicGeometry.PresheafedSpace.appLE_comp_appLE_eq_of_comp_eq`: restricted section maps along
+  commutative triangles and squares.
+* `AlgebraicGeometry.PresheafedSpace.c_app_comp_appLE_eq_of_comp_eq`: if `f ≫ q = g ≫ q`, then `f`
+  and `g` agree on the sections pulled back along `q`.
+* `CategoryTheory.Aut.coe_base_zpow`: on points, the integer powers of an automorphism of a
+  presheafed space are those of its underlying homeomorphism.
 -/
 
 public section
@@ -99,6 +109,14 @@ theorem comp_c_eq_comp_pushforwardComp_inv {Z : PresheafedSpace.{_, _, w} C} (α
       (TopCat.Presheaf.Pushforward.comp α.base β.base X.presheaf).inv := by
   ext U
   simp
+
+/-- Composition over the identity leaves the second base map unchanged by definition,
+so its pushforward needs no transport in the presheaf component. -/
+theorem comp_id_base {T : TopCat.{w}} {F G : T.Presheaf C}
+    {Z : PresheafedSpace.{_, _, w} C} (φ : G ⟶ F)
+    (g : PresheafedSpace.Hom ⟨T, G⟩ Z) :
+    PresheafedSpace.comp (X := ⟨T, F⟩) ⟨𝟙 T, φ⟩ g =
+      ⟨g.base, g.c ≫ (TopCat.Presheaf.pushforward _ g.base).map φ⟩ := rfl
 
 end
 
@@ -188,4 +206,91 @@ theorem congr_appLE {X Y : PresheafedSpace.{v, u, w} C} {k₁ k₂ : X ⟶ Y} (h
 
 end Hom
 
+/-! ### Morphisms with equal composites -/
+
+section CompEq
+
+variable {C : Type u} [Category.{v} C] {X Y Z : PresheafedSpace.{v, u, w} C}
+
+/-- In a commutative triangle `f ≫ g = k`, the restricted section maps of `g` and `f` compose to
+that of `k`. For `f ≫ g = g`, this says that the sections pulled back along `g` are invariant under
+`f`. -/
+@[reassoc]
+theorem appLE_comp_appLE_of_comp_eq {f : X ⟶ Y} {g : Y ⟶ Z} {k : X ⟶ Z} (h : f ≫ g = k)
+    {U : Opens Z} {V : Opens Y} {W : Opens X} (e₁ : V ≤ (Opens.map g.base).obj U)
+    (e₂ : W ≤ (Opens.map f.base).obj V) (e₃ : W ≤ (Opens.map k.base).obj U) :
+    g.appLE U V e₁ ≫ f.appLE V W e₂ = k.appLE U W e₃ :=
+  (Hom.appLE_comp_appLE ..).trans (Hom.congr_appLE h _ _)
+
+/-- The two ways around a commutative square `f ≫ g = f' ≫ g'` agree on sections. -/
+@[reassoc]
+theorem appLE_comp_appLE_eq_of_comp_eq {Y' : PresheafedSpace.{v, u, w} C} {f : X ⟶ Y} {g : Y ⟶ Z}
+    {f' : X ⟶ Y'} {g' : Y' ⟶ Z} (h : f ≫ g = f' ≫ g') {U : Opens Z} {V : Opens Y} {V' : Opens Y'}
+    {W : Opens X} (e₁ : V ≤ (Opens.map g.base).obj U) (e₂ : W ≤ (Opens.map f.base).obj V)
+    (e₃ : V' ≤ (Opens.map g'.base).obj U) (e₄ : W ≤ (Opens.map f'.base).obj V') :
+    g.appLE U V e₁ ≫ f.appLE V W e₂ = g'.appLE U V' e₃ ≫ f'.appLE V' W e₄ :=
+  (appLE_comp_appLE_of_comp_eq h ..).trans (Hom.appLE_comp_appLE ..).symm
+
+section
+
+variable {f g : X ⟶ Y} {q : Y ⟶ Z}
+
+/-- If `f ≫ q = g ≫ q`, the preimage of an open under `f ≫ q` is contained in its preimage under
+`g ≫ q`. -/
+theorem map_base_obj_le_map_base_obj_of_comp_eq (h : f ≫ q = g ≫ q) (U : Opens Z) :
+    (Opens.map f.base).obj ((Opens.map q.base).obj U) ≤
+      (Opens.map g.base).obj ((Opens.map q.base).obj U) :=
+  fun x hx ↦ (congr($(congrArg Hom.base h) x) ▸ hx : q.base (g.base x) ∈ U)
+
+/-- If `f ≫ q = g ≫ q`, then `f` and `g` agree on the sections pulled back along `q`. -/
+theorem c_app_comp_appLE_eq_of_comp_eq (h : f ≫ q = g ≫ q) (U : Opens Z) :
+    q.c.app (op U) ≫ f.appLE _ _ le_rfl =
+      q.c.app (op U) ≫ g.appLE _ _ (map_base_obj_le_map_base_obj_of_comp_eq h U) := by
+  rw [Hom.app_eq_appLE]
+  exact appLE_comp_appLE_eq_of_comp_eq h ..
+
+end
+
+variable {φ : X ⟶ X} {q : X ⟶ Z}
+
+/-- The preimage in `X` of an open under a `φ`-invariant morphism `X ⟶ Z` is stable under `φ`. -/
+theorem map_base_obj_le_of_comp_eq (h : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) :
+    (Opens.map q.base).obj U ≤ (Opens.map φ.base).obj ((Opens.map q.base).obj U) :=
+  -- the preimage under the identity is the open itself by definition
+  map_base_obj_le_map_base_obj_of_comp_eq h U
+
+/-- The sections of a presheafed space `Z` pulled back along a `φ`-invariant morphism `X ⟶ Z` are
+`φ`-invariant. -/
+@[reassoc]
+theorem c_app_comp_appLE_of_comp_eq (h : 𝟙 X ≫ q = φ ≫ q) (U : Opens Z) :
+    q.c.app (op U) ≫ φ.appLE _ _ (map_base_obj_le_of_comp_eq h U) = q.c.app (op U) := by
+  refine (c_app_comp_appLE_eq_of_comp_eq h U).symm.trans ?_
+  rw [Hom.id_appLE]
+  exact (congrArg (_ ≫ ·) (X.presheaf.map_id _)).trans (Category.comp_id _)
+
+end CompEq
+
 end AlgebraicGeometry.PresheafedSpace
+
+namespace CategoryTheory.Aut
+
+open AlgebraicGeometry
+
+universe w v u
+
+variable {C : Type u} [Category.{v} C] {X : PresheafedSpace.{_, _, w} C}
+
+/-- On points, the integer powers of an automorphism of a presheafed space are those of its
+underlying homeomorphism. -/
+theorem coe_base_zpow (γ : Aut X) {e : X ≃ₜ X} (he : ⇑γ.asIso.hom.base = e) (n : ℤ) :
+    ⇑(γ ^ n).asIso.hom.base = ⇑(e ^ n) := by
+  let F : Aut X →* (X ≃ₜ X) :=
+    { toFun f := TopCat.homeoOfIso ((PresheafedSpace.forget C).mapIso f.asIso)
+      map_one' := rfl
+      map_mul' _ _ := rfl }
+  have hF : F γ = e := Homeomorph.ext (congrFun he)
+  rw [← hF, ← map_zpow]
+  -- both sides are the map underlying the morphism `γ ^ n`
+  rfl
+
+end CategoryTheory.Aut

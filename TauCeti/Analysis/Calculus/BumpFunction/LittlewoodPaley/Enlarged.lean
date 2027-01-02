@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
-import TauCeti.Data.Nat.Interval
 
 /-!
 # Enlarged Littlewood–Paley cutoffs
@@ -36,11 +35,11 @@ operators to the frequencies of a single block.
 * `ContDiffBump.exists_one_add_norm_sq_le_of_mem_tsupport_enlargedLittlewoodPaley` and
   `ContDiffBump.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_enlargedLittlewoodPaley`: on the
   support of `Ψⱼ`, `1 + ‖ξ‖ ^ 2` is comparable to `4^j` uniformly in `j`.
-* `ContDiffBump.abs_enlargedLittlewoodPaley_le_one` and
-  `ContDiffBump.exists_sum_sq_enlargedLittlewoodPaley_le`: the enlarged cutoffs take values in
-  `[-1, 1]` and have bounded sums of squares.
-* `ContDiffBump.exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le`: the uniform rescaled
-  derivative bounds for the enlarged cutoffs.
+* `ContDiffBump.abs_enlargedLittlewoodPaley_le_one`: the enlarged cutoffs take values in `[-1, 1]`.
+* `ContDiffBump.isDyadicFamily_enlargedLittlewoodPaley`: the enlarged cutoffs form a smooth dyadic
+  family (`TauCeti.IsDyadicFamily`), and in particular satisfy uniform rescaled derivative bounds
+  (`TauCeti.IsDyadicFamily.exists_nonneg_and_norm_iteratedFDeriv_le`) and have bounded sums of
+  squares (`TauCeti.IsDyadicFamily.exists_sum_sq_le`).
 
 ## References
 
@@ -293,21 +292,6 @@ theorem abs_enlargedLittlewoodPaley_le_one (L j : ℕ) (ξ : E) :
   · rw [Finset.Ico_eq_empty (by omega), Finset.sum_empty, abs_zero]
     exact zero_le_one
 
-/-- **Bounded sum of squares of the enlarged cutoffs.** For every width `L` there is `L'` with
-`∑ⱼ Ψⱼ ξ ² ≤ L'` for every `ξ`, over any finite set of indices: if the pieces whose indices differ
-by at least `L₀` have disjoint supports, then `Ψⱼ Ψₖ = 0` for `k ≥ j + 2L + L₀`, and every `Ψⱼ`
-lies in `[-1, 1]`. -/
-theorem exists_sum_sq_enlargedLittlewoodPaley_le (L : ℕ) :
-    ∃ L' : ℕ, ∀ (s : Finset ℕ) (ξ : E), ∑ j ∈ s, φ.enlargedLittlewoodPaley L j ξ ^ 2 ≤ L' := by
-  obtain ⟨L₀, hL₀⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
-  refine ⟨2 * L + L₀, fun s ξ ↦ sum_sq_le_of_mul_eq_zero (e := Nat.cast) Nat.cast_injective
-    (fun j k hjk ↦ ?_) (φ.abs_enlargedLittlewoodPaley_le_one L · ξ) s⟩
-  simp only [enlargedLittlewoodPaley_apply, Finset.sum_mul_sum]
-  refine Finset.sum_eq_zero fun a ha ↦ Finset.sum_eq_zero fun b hb ↦ hL₀ a b ?_ ξ
-  rw [Finset.mem_Ico] at ha hb
-  have : (j : ℤ) + (2 * L + L₀ : ℕ) ≤ k := hjk
-  omega
-
 end HasContDiffBump
 
 section FiniteDimensional
@@ -334,32 +318,14 @@ theorem hasTemperateGrowth_ofReal_enlargedLittlewoodPaley (L j : ℕ) :
     (fun ξ ↦ (φ.enlargedLittlewoodPaley L j ξ : ℂ)).HasTemperateGrowth := by
   fun_prop
 
-/-- **Derivative bounds for the enlarged cutoffs.** The `k`-th derivative of `Ψⱼ` is bounded by
-`B / 2^{jk}`, with `B` independent of `j`. -/
-theorem exists_norm_iteratedFDeriv_enlargedLittlewoodPaley_le (L k : ℕ) :
-    ∃ B, 0 ≤ B ∧ ∀ (j : ℕ) (ξ : E),
-      ‖iteratedFDeriv ℝ k (φ.enlargedLittlewoodPaley L j) ξ‖ ≤ B / (2 ^ j) ^ k := by
-  obtain ⟨B, hB0, hB⟩ := φ.exists_norm_iteratedFDeriv_inhomogeneousLittlewoodPaley_le k
-  refine ⟨2 * L * (B * (2 ^ L) ^ k), by positivity, fun j ξ ↦ ?_⟩
-  -- Each of the at most `2L` pieces `ψₘ` has index `m ≥ j + 1 - L`, so `2^{-mk} ≤ 2^{Lk} 2^{-jk}`.
-  have hterm : ∀ m ∈ Finset.Ico (j + 1 - L) (j + L),
-      ‖iteratedFDeriv ℝ k (φ.inhomogeneousLittlewoodPaley m) ξ‖ ≤
-        B * (2 ^ L) ^ k / (2 ^ j) ^ k := by
-    intro m hm
-    refine (hB m ξ).trans ?_
-    rw [div_le_div_iff₀ (by positivity) (by positivity), mul_assoc, ← mul_pow, ← pow_add]
-    gcongr
-    · exact one_le_two
-    · have := (Finset.mem_Ico.1 hm).1
+/-- The enlarged cutoffs of any width form a smooth dyadic family. -/
+theorem isDyadicFamily_enlargedLittlewoodPaley (L : ℕ) :
+    IsDyadicFamily (φ.enlargedLittlewoodPaley L) := by
+  have h := φ.isDyadicPartition_inhomogeneousLittlewoodPaley.sum_of_forall_mem
+    (S := fun j ↦ Finset.Ico (j + 1 - L) (j + L)) (L := L) fun j k hk ↦ by
+      rw [Finset.mem_Ico] at hk
       omega
-  have hcard : ((Finset.Ico (j + 1 - L) (j + L)).card : ℝ) ≤ 2 * L :=
-    mod_cast Nat.card_Ico_add_le_two_mul_of_sub_le j L
-      (Nat.sub_le_sub_right (Nat.le_add_right j 1) L)
-  rw [funext (φ.enlargedLittlewoodPaley_apply L j), iteratedFDeriv_fun_sum_apply fun m _ ↦
-    (φ.contDiff_inhomogeneousLittlewoodPaley m).contDiffAt]
-  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum hterm).trans ?_)
-  rw [Finset.sum_const, nsmul_eq_mul, mul_div_assoc', div_le_div_iff_of_pos_right (by positivity)]
-  exact mul_le_mul_of_nonneg_right hcard (by positivity)
+  simpa only [← enlargedLittlewoodPaley_apply] using h
 
 end FiniteDimensional
 

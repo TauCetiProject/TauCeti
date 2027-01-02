@@ -8,12 +8,14 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Transfer
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.DiagonalBlocks
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.LineShift
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Adelic frames of a rational isotropic splitting
@@ -50,12 +52,15 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.gramForm_k_col_k_col`: the columns of `k` are pairwise orthogonal.
 * `TauCeti.IsotropicSplitting.infiniteSplitting_kCoord` and its five companions: the coordinates
   of the adelic frames are the rational coordinates read through the frames, `kCoord x`,
   `lCoord x` and `x₀⁻¹ ιCoord x`.
 * `TauCeti.IsotropicSplitting.adelicLevi_eq_rationalEmbedding`: for rational `a` and a rational
   point `g₀ = x₀⁻¹ γ x₀`, the adelic Levi element is the rational point `x⁻¹ m(a, γ) x`, so it lies
   in `Γ_V` (`TauCeti.IsotropicSplitting.adelicLevi_mem_rationalPoints`).
+* `TauCeti.IsotropicSplitting.adelicLevi_dyadicDiagonal_neg`: `m(δ_{-e}, 1) = m(δ_e, 1)⁻¹` for the
+  dyadic diagonal `δ_e` (`TauCeti.dyadicDiagonal`).
 * `TauCeti.IsotropicSplitting.adelicUnipotent_eq_rationalEmbedding`: for rational `c` and `b`, the
   adelic unipotent element of `(x₀⁻¹ c, b)` is the rational point `x⁻¹ n(c, b) x`, so it lies in
   `Γ_V` (`TauCeti.IsotropicSplitting.adelicUnipotent_mem_rationalPoints`).
@@ -80,12 +85,19 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * For another splitting `D₁` of the space, `z_{D₁}(M)` fixes `k` if the frames are orthogonal
   (`TauCeti.IsotropicSplitting.adelicCenter_mem_frameStabilizer_of_lCoord_mul_k`), and `n_u(a)`
   fixes the frame of `D₁` if this is `ι u`
-  (`TauCeti.IsotropicSplitting.adelicLineShift_mem_frameStabilizer`).
+  (`TauCeti.IsotropicSplitting.adelicLineShift_mem_frameStabilizer`). If the frame of `C` is
+  `(k_A, k)`, so is its finite adelic frame
+  (`TauCeti.IsotropicSplitting.finiteSplitting_k_eq_fromCols`), and if moreover the frame of `A`
+  is `ι u` and `v* J₀ u = 1`, a point `n_v(a) Z` acts on it by a block lower triangular matrix
+  (`TauCeti.IsotropicSplitting.finitePart_adelicLineShift_mul_mul_k_eq_k_mul_fromBlocks`).
 * `TauCeti.IsotropicSplitting.adelicCenter_add`: `z_D(M + N) = z_D(M) z_D(N)`, and
   `TauCeti.IsotropicSplitting.adelicCenter_eq_one_of_isHermitian`: `z_D(M) = 1` for hermitian `M`.
 * `TauCeti.IsotropicSplitting.adelicCenter_eq_adelicUnipotent_smul`: `z_D(M) = n(0, -2 j M)`.
 * `TauCeti.IsotropicSplitting.adelicLineShift_mem_rationalPoints`: the line shift by a row over
   `E` lies in `Γ_V`.
+* `TauCeti.IsotropicSplitting.finitePart_adelicLineShift_mul_k`: the finite component of a line
+  shift fixes the finite adelic frame `x_f⁻¹ k`, so a line shift does not change how a point acts
+  on it (`TauCeti.IsotropicSplitting.finitePart_adelicLineShift_mul_mul_k`).
 * `TauCeti.IsotropicSplitting.adelicCenter_eq_adelicUnipotent`: `z_D(M) = n(0, -j (M - M*))`, so
   `z_D(M)` commutes with every `n(c, b)`
   (`TauCeti.IsotropicSplitting.commute_adelicCenter_adelicUnipotent`) and is a rational point for
@@ -153,6 +165,13 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
+
+/-- **The columns of the frame `k` are pairwise orthogonal** for the form of `V`, whatever the core
+form of the splitting. -/
+theorem gramForm_k_col_k_col {A₀ : Matrix n₀ n₀ E} (D : IsotropicSplitting V.gram A₀ p) (i j : p) :
+    V.gramForm (D.k.col i) (D.k.col j) = 0 := by
+  rw [FramedHermitianSpace.gramForm_apply, ← Matrix.conjTranspose_mul_mul_apply, D.gram_kk,
+    Matrix.zero_apply]
 
 /-! ### The adelic frames -/
 
@@ -279,6 +298,12 @@ theorem adelicLevi_snd (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × a
       D.finiteSplitting.levi (x.1.2, MulEquiv.subgroupCongr unitaryGroupOf_one.symm
         (adelicUnitaryGroup.finitePart E s₀ x.2)) :=
   (rfl)
+
+/-- The adelic Levi element of the dyadic diagonal `δ_{-e}` is the inverse of that of `δ_e`. -/
+theorem adelicLevi_dyadicDiagonal_neg (e : p → ℤ) :
+    D.adelicLevi (dyadicDiagonal E (-e), 1) = (D.adelicLevi (dyadicDiagonal E e, 1))⁻¹ := by
+  rw [dyadicDiagonal_neg, ← map_inv]
+  simp only [Prod.inv_mk, inv_one]
 
 /-- **Rational Levi elements are rational points.** For `a ∈ GL_p(E)` and `γ ∈ U(J₀)(E⁺)`, the
 adelic Levi element of `(a, x₀⁻¹ γ x₀)` is the image `x⁻¹ m(a, γ) x` of the Levi element of the
@@ -820,6 +845,26 @@ theorem adelicLineShift_mem_rationalPoints (u : Matrix n₀ Unit E) (r : Matrix 
   simp only [Matrix.map_mul, Matrix.map_zero _ (map_zero _), ← Matrix.mul_assoc] at h
   simpa [adelicLineShift_def, ← Prod.zero_eq_mk] using h
 
+/-- The finite component of a line shift fixes the finite adelic frame of `D`. -/
+theorem finitePart_adelicLineShift_mul_k (u : Matrix n₀ Unit E)
+    (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
+    ((adelicUnitaryGroup.finitePart E s (D.adelicLineShift hj u a) : GL n 𝔸ᶠ[E]) :
+      Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.k = D.finiteSplitting.k := by
+  rw [adelicUnitaryGroup.coe_finitePart, adelicLineShift_def, adelicUnipotent_snd,
+    unipotent_mul_k]
+
+/-- A line shift does not change how a point acts on the finite adelic frame of `D`: if
+`g_f k = k c`, then `(n_u(a) g)_f k = k c`. -/
+theorem finitePart_adelicLineShift_mul_mul_k (u : Matrix n₀ Unit E)
+    (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) {g : adelicUnitaryGroup E s}
+    {c : Matrix p p 𝔸ᶠ[E]}
+    (hg : ((adelicUnitaryGroup.finitePart E s g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      D.finiteSplitting.k = D.finiteSplitting.k * c) :
+    ((adelicUnitaryGroup.finitePart E s (D.adelicLineShift hj u a * g) : GL n 𝔸ᶠ[E]) :
+      Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.k = D.finiteSplitting.k * c := by
+  rw [map_mul, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, hg, ← Matrix.mul_assoc,
+    D.finitePart_adelicLineShift_mul_k hj u a]
+
 /-! ### The centre and the line shifts, together -/
 
 /-- `z_D(M)` is the adelic unipotent element `n(0, -j (M - M*))`. -/
@@ -990,6 +1035,54 @@ theorem rationalEmbedding_mul_adelicCenter {γ : unitaryGroupOf V.gram} {a : Mat
 
 variable {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
   {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} {V₁ : FramedHermitianSpace E s₁} {V₂ : FramedHermitianSpace E s₂}
+
+/-- If the frame of a splitting `C` of the same space is `(k_A, k)` for a splitting `A`, then so
+is its finite adelic frame. -/
+theorem finiteSplitting_k_eq_fromCols {A : IsotropicSplitting V.gram V₁.gram Unit}
+    {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)} (hC : C.k = fromCols A.k D.k) :
+    C.finiteSplitting.k = fromCols A.finiteSplitting.k D.finiteSplitting.k := by
+  rw [finiteSplitting_k C, finiteSplitting_k A, finiteSplitting_k D, hC, Matrix.fromCols_map,
+    Matrix.mul_fromCols]
+
+/-- If `ι u` is the frame of a splitting `A` of the same space and `v* J₀ u = 1`, then the finite
+component of the line shift `n_v(a)` sends the finite adelic frame `k_A` to `k_A + k a_f*`. -/
+theorem finitePart_adelicLineShift_mul_k_of_k_eq {u v : Matrix n₀ Unit E}
+    {A : IsotropicSplitting V.gram V₁.gram Unit} (hA : A.k = D.ι * u)
+    (hvu : vᴴ * V₀.gram * u = 1) (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
+    ((adelicUnitaryGroup.finitePart E s (D.adelicLineShift hj v a) : GL n 𝔸ᶠ[E]) :
+      Matrix n n 𝔸ᶠ[E]) * A.finiteSplitting.k =
+        A.finiteSplitting.k + D.finiteSplitting.k * a.2ᴴ := by
+  have hk : A.finiteSplitting.k = D.finiteSplitting.ι *
+      ((V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * u.map (algebraMap E _)) := by
+    simp [hA, Matrix.mul_assoc, Matrix.map_mul]
+  have h := V₀.conjTranspose_inv_mul_mul_of_star_mul V₀.star_mul_gram_mul_snd v u
+  rw [hvu, Matrix.map_one _ (map_zero _) (map_one _)] at h
+  rw [adelicUnitaryGroup.coe_finitePart, adelicLineShift_def, adelicUnipotent_snd, hk,
+    ← Matrix.mul_assoc, unipotent_mul_ι, Matrix.add_mul, conjTranspose_mul _ a.2]
+  simp only [Matrix.mul_assoc] at h ⊢
+  rw [h, Matrix.mul_one]
+
+/-- If `ι u` and `(k_A, k)` are the frames of splittings `A` and `C` of the same space,
+`v* J₀ u = 1`, and `Z` acts on the finite adelic frames `k_A` and `k` by `α` and `γ`, then
+`n_v(a) Z` acts on the finite adelic frame `(k_A, k)` of `C` by the block lower triangular matrix
+with diagonal blocks `α`, `γ` and lower block `a_f* α`. -/
+theorem finitePart_adelicLineShift_mul_mul_k_eq_k_mul_fromBlocks {u v : Matrix n₀ Unit E}
+    {A : IsotropicSplitting V.gram V₁.gram Unit} {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)}
+    (hA : A.k = D.ι * u) (hC : C.k = fromCols A.k D.k) (hvu : vᴴ * V₀.gram * u = 1)
+    {Z : adelicUnitaryGroup E s} {α : Matrix Unit Unit 𝔸ᶠ[E]} {γ : Matrix p p 𝔸ᶠ[E]}
+    (hα : ((adelicUnitaryGroup.finitePart E s Z : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      A.finiteSplitting.k = A.finiteSplitting.k * α)
+    (hγ : ((adelicUnitaryGroup.finitePart E s Z : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      D.finiteSplitting.k = D.finiteSplitting.k * γ)
+    (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
+    ((adelicUnitaryGroup.finitePart E s (D.adelicLineShift hj v a * Z) : GL n 𝔸ᶠ[E]) :
+      Matrix n n 𝔸ᶠ[E]) * C.finiteSplitting.k =
+        C.finiteSplitting.k * fromBlocks α 0 (a.2ᴴ * α) γ := by
+  rw [D.finiteSplitting_k_eq_fromCols hC, mul_fromCols, fromCols_mul_fromBlocks, map_mul,
+    Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, Matrix.mul_assoc, hα, hγ,
+    ← Matrix.mul_assoc, ← Matrix.mul_assoc, D.finitePart_adelicLineShift_mul_k_of_k_eq hj hA hvu,
+    D.finitePart_adelicLineShift_mul_k hj, Matrix.mul_zero, zero_add, Matrix.add_mul,
+    Matrix.mul_assoc]
 
 /-- If the frame of a splitting `D₁` of the same space is orthogonal to the frame `k` of `D`, then
 the elements `z_{D₁}(M)` fix `k`, so they fix `e k` for every adele `e`. -/

@@ -9,7 +9,11 @@ public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Algebra.Order.Pi
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
+import TauCeti.Order.Fin.InitialSegment
 
 /-!
 # Cells of the Kuhn subdivision
@@ -19,7 +23,14 @@ import Mathlib.Logic.Equiv.Fin.Basic
 `kuhnCellVertices` gives their finite vertex sets, so faces can be represented by subsets
 of those sets. The vertex set determines the base point and the order of the steps.
 The facets on the last-coordinate hyperplane of a positive-scale subdivision are the cells
-of the lower-dimensional subdivision with a zero appended.
+of the lower-dimensional subdivision with a zero appended. For `N > 0` the corner `N • e_n` of the
+simplex lies in a single cell (`single_last_mem_kuhnCellVertices_iff`), which is also the only cell
+with that base point (`single_last_mem_kuhnCells_iff`).
+
+`exists_subset_kuhnCellVertices_iff` recognizes the sets of vertices of a staircase chain by partial
+sums, without a chain at hand: the points have the same coordinate sum, and for any two of them all
+partial sums of one exceed those of the other by `0` or `1`. The vertex set of a chain is a maximal
+set with this property (`mem_kuhnCellVertices_iff_forall_prefixSum`).
 -/
 
 -- Cell and boundary-facet formalization adapted from TauCetiProject/TauCeti#58337.
@@ -66,6 +77,15 @@ def kuhnCellVertices {n : ℕ} (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n))
     (kuhnCellVertices c).card = n + 1 := by
   simp [kuhnCellVertices, card_image_of_injective _ (kuhnVertex_injective c.1 c.2)]
 
+/-- The image of the vertex set of a staircase chain, listed from its last vertex to its first. -/
+theorem image_kuhnCellVertices_eq_image_rev {n : ℕ} {β : Type*} [DecidableEq β]
+    (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)) (f : (Fin (n + 1) → ℤ) → β) :
+    (kuhnCellVertices c).image f =
+      univ.image fun t : Fin (n + 1) ↦ f (kuhnVertex c.1 c.2 t.rev) := by
+  ext x
+  simp only [mem_image, mem_kuhnCellVertices, exists_exists_eq_and, mem_univ, true_and]
+  exact Fin.rev_surjective.exists
+
 /-- The cells are exactly the pairs whose vertex sets are contained in the grid. -/
 theorem mem_kuhnCells_iff_kuhnCellVertices_subset {n N : ℕ}
     {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :
@@ -101,14 +121,6 @@ theorem mem_kuhnCells_iff_prefixSum {n N : ℕ} {v : Fin (n + 1) → ℤ}
   swap
   · simp [mem_kuhnCells, hv]
   simp only [hv, true_and]
-  have hvertex (t : Fin (n + 1)) (i : Fin n) :
-      prefixSum (i.val + 1) (kuhnVertex v σ t) =
-        prefixSum (i.val + 1) v + if (σ.symm i).castSucc < t then 1 else 0 := by
-    have hfilter : univ.filter (fun j : Fin (n + 1) => j.val < i.val + 1) =
-        Iic i.castSucc := by
-      simpa only [Nat.lt_succ_iff, Fin.le_iff_val_le_val, Fin.val_castSucc] using
-        (filter_ge_eq_Iic (a := i.castSucc))
-    simpa only [prefixSum_def, hfilter] using sum_Iic_kuhnVertex_castSucc v σ t i
   simp only [mem_kuhnCells_iff_kuhnCellVertices_subset, subset_iff, mem_kuhnCellVertices,
     forall_exists_index, forall_apply_eq_imp_iff, mem_simplexGrid_iff_prefixSum,
     sum_kuhnVertex, hv, true_and]
@@ -119,11 +131,11 @@ theorem mem_kuhnCells_iff_prefixSum {n N : ℕ} {v : Fin (n + 1) → ℤ}
     refine ⟨fun i ↦ ⟨(hbase.1 i).1, ?_⟩, hbase.2, ?_⟩
     · have hi := ((h (Fin.last n)).1 i).2
       have ht : (σ.symm i).castSucc < Fin.last n := Fin.castSucc_lt_last _
-      rw [hvertex, ite_eq_left ht] at hi
+      rw [prefixSum_kuhnVertex, ite_eq_left ht] at hi
       omega
     · intro i j hij heq
       have hle := (h (σ.symm i).succ).2 hij.le
-      simp only [hvertex, Fin.castSucc_lt_succ_iff, le_refl, ite_true, heq] at hle
+      simp only [prefixSum_kuhnVertex, Fin.castSucc_lt_succ_iff, le_refl, ite_true, heq] at hle
       have hj : σ.symm j ≤ σ.symm i := by
         by_contra hnot
         rw [ite_eq_right hnot] at hle
@@ -131,13 +143,13 @@ theorem mem_kuhnCells_iff_prefixSum {n N : ℕ} {v : Fin (n + 1) → ℤ}
       exact hj.lt_of_ne (σ.symm.injective.ne hij.ne')
   · rintro ⟨hb, hm, ht⟩ t
     refine ⟨fun i ↦ ?_, ?_⟩
-    · rw [hvertex]
+    · rw [prefixSum_kuhnVertex]
       have := hb i
       split_ifs <;> omega
     · intro i j hij
       obtain rfl | hij := hij.eq_or_lt
       · rfl
-      simp only [hvertex]
+      simp only [prefixSum_kuhnVertex]
       obtain heq | hlt := (hm hij.le).eq_or_lt
       · dsimp only at heq
         have horder := ht hij heq
@@ -159,13 +171,9 @@ private theorem kuhnVertex_eq_of_kuhnCellVertices_eq {n : ℕ}
     h.symm ▸ kuhnVertex_mem_kuhnCellVertices (w, τ) 0
   obtain ⟨q, hq⟩ := mem_kuhnCellVertices.1 hw
   obtain ⟨r, hr⟩ := hmatch t
-  have weighted {a b : Fin (n + 1)} (e : kuhnVertex w τ a = kuhnVertex v σ b) :
-      (∑ i, (i.val : ℤ) * w i) - a.val = (∑ i, (i.val : ℤ) * v i) - b.val := by
-    simpa only [weighted_sum_kuhnVertex] using
-      congrArg (fun x : Fin (n + 1) → ℤ => ∑ i, (i.val : ℤ) * x i) e
-  have hp' := weighted hp
-  have hq' := weighted hq.symm
-  have hr' := weighted hr
+  have hp' := weighted_sum_sub_val_eq_of_kuhnVertex_eq hp
+  have hq' := weighted_sum_sub_val_eq_of_kuhnVertex_eq hq.symm
+  have hr' := weighted_sum_sub_val_eq_of_kuhnVertex_eq hr
   simp only [Fin.val_zero, Nat.cast_zero, sub_zero] at hp' hq'
   have hrt : r = t := Fin.ext (by omega)
   simpa only [hrt] using hr.symm
@@ -197,6 +205,107 @@ theorem kuhnCellVertices_injective (n : ℕ) : Function.Injective (kuhnCellVerti
     {c d : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :
     kuhnCellVertices c = kuhnCellVertices d ↔ c = d :=
   (kuhnCellVertices_injective n).eq_iff
+
+/-- **Sets of vertices of a staircase chain by partial sums.** A finite set of integer points lies
+in the vertex set of a staircase chain exactly when all its points have the same coordinate sum and,
+for any two of them, all partial sums of one exceed those of the other by `0` or `1`. -/
+theorem exists_subset_kuhnCellVertices_iff {n : ℕ} {s : Finset (Fin (n + 1) → ℤ)} :
+    (∃ c, s ⊆ kuhnCellVertices c) ↔ ∀ x ∈ s, ∀ y ∈ s, ∑ i, x i = ∑ i, y i ∧
+      ((∀ k, prefixSum k y = prefixSum k x ∨ prefixSum k y = prefixSum k x + 1) ∨
+        ∀ k, prefixSum k x = prefixSum k y ∨ prefixSum k x = prefixSum k y + 1) := by
+  constructor
+  · rintro ⟨c, hc⟩ x hx y hy
+    obtain ⟨a, rfl⟩ := mem_kuhnCellVertices.1 (hc hx)
+    obtain ⟨b, rfl⟩ := mem_kuhnCellVertices.1 (hc hy)
+    refine ⟨by simp, (le_total a b).imp (fun hab ↦ ?_) fun hba ↦ ?_⟩
+    · exact prefixSum_kuhnVertex_eq_or_eq_add_one c.1 c.2 hab
+    · exact prefixSum_kuhnVertex_eq_or_eq_add_one c.1 c.2 hba
+  · intro h
+    obtain rfl | hne := s.eq_empty_or_nonempty
+    · exact ⟨(0, 1), empty_subset _⟩
+    obtain ⟨v, hv, hmin⟩ := s.exists_minimalFor (fun x k ↦ prefixSum k x) hne
+    have hstep {y : Fin (n + 1) → ℤ} (hy : y ∈ s) (k : ℕ) :
+        prefixSum k y = prefixSum k v ∨ prefixSum k y = prefixSum k v + 1 := by
+      refine (h v hv y hy).2.elim (fun hvy ↦ hvy k) fun hyv ↦ .inl ?_
+      have hle (k : ℕ) : prefixSum k y ≤ prefixSum k v := by have := hyv k; omega
+      exact (hle k).antisymm (hmin hy hle k)
+    -- The steps taken on the way from `v` to the points of `s` form comparable sets.
+    let U (x : Fin (n + 1) → ℤ) : Set (Fin n) :=
+      {j | prefixSum (j.val + 1) x = prefixSum (j.val + 1) v + 1}
+    have hU : IsChain (· ⊆ ·) (U '' s) := by
+      rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ -
+      refine (h x hx y hy).2.imp (fun hxy j (hj : _ = _) ↦ ?_) fun hyx j (hj : _ = _) ↦ ?_
+      · exact (hstep hy _).resolve_left (by have := hxy (j.val + 1); omega)
+      · exact (hstep hx _).resolve_left (by have := hyx (j.val + 1); omega)
+    obtain ⟨e, he⟩ := hU.exists_equiv_fin_forall_mem_iff_lt (Nat.card_fin n)
+    refine ⟨(v, e.symm), fun x hx ↦ mem_kuhnCellVertices.2 ?_⟩
+    obtain ⟨t, ht⟩ := he _ ⟨x, hx, rfl⟩
+    refine ⟨t, eq_of_sum_eq_of_forall_prefixSum_eq (by simpa using (h v hv x hx).1) fun j ↦ ?_⟩
+    have hj : prefixSum (j.val + 1) x = prefixSum (j.val + 1) v + 1 ↔ _ := ht j
+    have := hstep hx (j.val + 1)
+    rw [prefixSum_kuhnVertex, Equiv.symm_symm]
+    grind
+
+/-- **Cells are maximal.** A point with the coordinate sum of a cell is one of its vertices exactly
+when, for each of its vertices, all partial sums of one of the two points exceed those of the other
+by `0` or `1`. -/
+theorem mem_kuhnCellVertices_iff_forall_prefixSum {k : ℕ}
+    {c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)} {x : Fin (k + 1) → ℤ}
+    (hx : ∑ i, x i = ∑ i, c.1 i) : x ∈ kuhnCellVertices c ↔ ∀ y ∈ kuhnCellVertices c,
+      (∀ j, prefixSum j x = prefixSum j y ∨ prefixSum j x = prefixSum j y + 1) ∨
+        ∀ j, prefixSum j y = prefixSum j x ∨ prefixSum j y = prefixSum j x + 1 := by
+  have hc := exists_subset_kuhnCellVertices_iff.1 ⟨c, subset_rfl⟩
+  refine ⟨fun h y hy ↦ (hc y hy x h).2, fun h ↦ ?_⟩
+  have hsum (y) (hy : y ∈ kuhnCellVertices c) : ∑ i, x i = ∑ i, y i := by
+    obtain ⟨t, rfl⟩ := mem_kuhnCellVertices.1 hy
+    rw [hx, sum_kuhnVertex]
+  -- Adding `x` gives a subset of a cell, which has no more vertices than `c`.
+  obtain ⟨d, hd⟩ := exists_subset_kuhnCellVertices_iff (s := insert x (kuhnCellVertices c)).2 <| by
+    intro a ha b hb
+    obtain rfl | ha' := mem_insert.1 ha <;> obtain rfl | hb' := mem_insert.1 hb
+    · exact ⟨rfl, .inl fun _ ↦ .inl rfl⟩
+    · exact ⟨hsum b hb', (h b hb').symm⟩
+    · exact ⟨(hsum a ha').symm, h a ha'⟩
+    · exact hc a ha' b hb'
+  have := eq_of_subset_of_card_le ((subset_insert _ _).trans hd)
+    (by rw [card_kuhnCellVertices, card_kuhnCellVertices])
+  exact this ▸ hd (mem_insert_self _ _)
+
+/-- The only cell of the subdivision that can contain the corner `N • e_n` of the simplex is the
+staircase from it that takes its steps in decreasing order; for `N > 0` this is a cell, by
+`single_last_revPerm_mem_kuhnCells`. -/
+theorem single_last_mem_kuhnCellVertices_iff {n N : ℕ}
+    {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} (hc : c ∈ kuhnCells n N) :
+    Pi.single (Fin.last n) (N : ℤ) ∈ kuhnCellVertices c ↔
+      c = (Pi.single (Fin.last n) (N : ℤ), Fin.revPerm) := by
+  obtain ⟨v, σ⟩ := c
+  have hv : 0 ≤ v := fun i => by simpa using (mem_kuhnCells.1 hc).1 0 i
+  simp only [mem_kuhnCellVertices, kuhnVertex_eq_single_last_iff hv, exists_and_left, exists_eq,
+    and_true, Prod.mk.injEq, iff_self_and]
+  rintro rfl
+  -- the proper partial sums of the base point all vanish, so the steps are taken in decreasing
+  -- order
+  have hlt := (mem_kuhnCells_iff_prefixSum.1 hc).2.2.2
+  have hmono : Monotone (Fin.revPerm.trans σ.symm) := StrictMono.monotone fun i j hij =>
+    hlt (Fin.rev_lt_rev.2 hij) (by simp only [prefixSum_single, Fin.val_last]; grind)
+  simpa using (Equiv.trans_eq_refl_iff_eq_symm.1 ((Equiv.Perm.monotone_iff _).1 hmono)).symm
+
+/-- For `N > 0` the staircase from the corner `N • e_n` that takes its steps in decreasing order is
+a cell of the subdivision. -/
+theorem single_last_revPerm_mem_kuhnCells {n N : ℕ} (hN : 0 < N) :
+    (Pi.single (Fin.last n) (N : ℤ), Fin.revPerm) ∈ kuhnCells n N := by
+  refine mem_kuhnCells.2 ⟨fun t => Pi.le_def.1 (?_ : 0 ≤ kuhnVertex _ _ t), by simp⟩
+  rw [kuhnVertex_revPerm]
+  exact add_nonneg (sub_nonneg.2 (Pi.single_le_single.2 (by omega)))
+    (Pi.single_nonneg.2 zero_le_one)
+
+/-- For `N > 0`, the only cell with base point `(0, …, 0, N)` is the one whose steps are taken in
+decreasing order, from the last step `e_(n-1) - e_n` down to `e_0 - e_1`. -/
+theorem single_last_mem_kuhnCells_iff {n N : ℕ} (hN : 0 < N) {σ : Equiv.Perm (Fin n)} :
+    (Pi.single (Fin.last n) (N : ℤ), σ) ∈ kuhnCells n N ↔ σ = Fin.revPerm := by
+  refine ⟨fun h => ?_, fun h => h ▸ single_last_revPerm_mem_kuhnCells hN⟩
+  exact (Prod.ext_iff.1 ((single_last_mem_kuhnCellVertices_iff h).1
+    (mem_kuhnCellVertices.2 ⟨0, kuhnVertex_zero _ _⟩))).2
 
 -- Only the first step can make every vertex after the base lie on the last-coordinate hyperplane.
 private theorem forall_kuhnVertex_apply_last_eq_zero_except_iff {n : ℕ} {v : Fin (n + 2) → ℤ}
@@ -234,8 +343,8 @@ private theorem kuhnVertex_succ_eq_snoc {n : ℕ} {v : Fin (n + 1) → ℤ}
     rw [kuhnVertex_succ w τ j.succ, Fin.castSucc_succ, ih, hperm, kuhnVertex_succ v σ j]
     funext i
     refine Fin.lastCases ?_ (fun k => ?_) i
-    · simp [Ne.symm (Fin.castSucc_ne_last _), ← Fin.castSucc_succ]
-    · simp [Pi.single_apply, ← Fin.castSucc_succ]
+    · simp [kuhnStep_apply, Ne.symm (Fin.castSucc_ne_last _), ← Fin.castSucc_succ]
+    · simp [kuhnStep_apply, ← Fin.castSucc_succ]
 
 private theorem kuhnCellVertices_erase_base_eq_image_snoc {n : ℕ} {v : Fin (n + 1) → ℤ}
     {w : Fin (n + 2) → ℤ} {σ : Equiv.Perm (Fin n)} {τ : Equiv.Perm (Fin (n + 1))}
@@ -273,11 +382,11 @@ private theorem exists_kuhnCells_erase_base_eq_image_snoc {n N : ℕ} {v : Fin (
   let τ : Equiv.Perm (Fin (n + 1)) :=
     (finSuccEquiv n).trans (σ.optionCongr.trans (finSuccEquiv' (Fin.last n)).symm)
   let w : Fin (n + 2) → ℤ :=
-    Fin.snoc v 0 - (Pi.single (Fin.last n).castSucc 1 - Pi.single (Fin.last (n + 1)) 1)
+    Fin.snoc v 0 - kuhnStep (Fin.last n)
   have hfirst : τ 0 = Fin.last n := by simp [τ]
   have hperm (j : Fin n) : τ j.succ = (σ j).castSucc := by simp [τ]
   have hbase : kuhnVertex w τ (0 : Fin (n + 1)).succ = Fin.snoc v 0 := by
-    rw [kuhnVertex_succ, Fin.castSucc_zero, kuhnVertex_zero, hfirst, Fin.succ_last]
+    rw [kuhnVertex_succ, Fin.castSucc_zero, kuhnVertex_zero, hfirst]
     exact sub_add_cancel _ _
   obtain ⟨hpos, hsum⟩ := mem_kuhnCells.1 hc
   refine ⟨(w, τ), mem_kuhnCells.2 ⟨?_, ?_⟩, kuhnCellVertices_erase_base_eq_image_snoc hbase hperm⟩
@@ -285,11 +394,11 @@ private theorem exists_kuhnCells_erase_base_eq_image_snoc {n N : ℕ} {v : Fin (
     refine Fin.cases ?_ (fun j => ?_) t
     · rw [kuhnVertex_zero]
       refine Fin.lastCases ?_ (fun j => ?_) i
-      · simp [w, Ne.symm (Fin.castSucc_ne_last _)]
+      · simp [w, kuhnStep_apply, Ne.symm (Fin.castSucc_ne_last _)]
       · have hj : 0 ≤ v j := by simpa using hpos 0 j
         have hlast := one_le_base_last_of_mem_kuhnCells hN hc
-        simp only [w, Pi.sub_apply, Fin.snoc_castSucc, Pi.single_apply, Fin.castSucc_inj,
-          Fin.castSucc_ne_last, ite_false, sub_zero]
+        simp only [w, Pi.sub_apply, Fin.snoc_castSucc, kuhnStep_apply, Fin.castSucc_inj,
+          Fin.succ_last, Fin.castSucc_ne_last, ite_false, sub_zero]
         split_ifs with h
         · subst j
           omega

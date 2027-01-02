@@ -161,14 +161,25 @@ def centralEnd (z : LieAlgebra.center K L) : M →ₗ⁅K,L⁆ M where
   toFun m := ⁅(z : L), m⁆
   map_add' := lie_add (z : L)
   map_smul' t m := lie_smul t (z : L) m
-  map_lie' {x m} := by
-    have hz : ⁅x, (z : L)⁆ = 0 := (LieModule.mem_maxTrivSubmodule K L L (z : L)).1 z.property x
-    rw [leibniz_lie x (z : L) m, hz, zero_lie, zero_add]
+  map_lie' {x m} := (lie_lie_comm_of_lie_eq_zero
+    ((LieModule.mem_maxTrivSubmodule K L L (z : L)).1 z.property x) m).symm
 
 @[simp]
 theorem centralEnd_apply (z : LieAlgebra.center K L) (m : M) :
     centralEnd K L M z m = ⁅(z : L), m⁆ :=
   (rfl)
+
+variable {K L M}
+
+/-- A central element acting by a scalar on a cyclic generator acts by that scalar
+on the entire Lie module. -/
+theorem lie_center_eq_smul_of_lieSpan_eq_top {v : M}
+    (hv : LieSubmodule.lieSpan K L {v} = ⊤) (z : LieAlgebra.center K L)
+    {c : K} (h : ⁅(z : L), v⁆ = c • v) (m : M) : ⁅(z : L), m⁆ = c • m := by
+  have he := LieModuleHom.ext_of_lieSpan_eq_top hv
+    (f := centralEnd K L M z) (g := c • LieModuleHom.id)
+    (Set.eqOn_singleton.mpr (by simpa using h))
+  simpa using LieModuleHom.congr_fun he m
 
 end CentralEnd
 

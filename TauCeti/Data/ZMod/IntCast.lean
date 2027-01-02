@@ -7,15 +7,17 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Nat.PrimeFin
+public import Mathlib.Data.Rat.Lemmas
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.ZMod.ValMinAbs
 
 /-!
-# Integers read in `ZMod p`
+# Integer casts and Euclidean division of translated indices in `ZMod p`
 
-Five facts about the cast of integers into `ZMod p`. The least nonnegative residue of an integer
+Facts about the cast of integers into `ZMod p`. The least nonnegative residue of an integer
 modulo `p` reduces to that integer in `ZMod p` (`ZMod.natCast_toNat_emod`). Bézout's identity
 `c q + d p = 1`, read in `ZMod p`, says that `c` is an inverse of `q`
 (`ZMod.intCast_mul_intCast_eq_one`). Weighting each
@@ -26,11 +28,22 @@ integer of absolute value less than `p` stays nonzero in `ZMod p`
 all stay nonzero in `ZMod p` for every large enough `p` (`ZMod.exists_forall_intCast_ne_zero`).
 A prime `p` at which a nonzero integer vanishes in `ZMod p` is one of its prime factors
 (`ZMod.mem_primeFactors_natAbs_of_intCast_eq_zero`).
+`ZMod.val_add_intCast_add_mul_ediv` recovers the translated index from the integer
+quotient and the least nonnegative residue. A rational number whose denominator is prime to `m` has
+a residue modulo `m`, which can be computed from any multiple of the denominator that is prime to
+`m` (`ZMod.inv_mul_num_natCast_mul`).
 -/
 
 public section
 
 namespace ZMod
+
+/-- Euclidean division of a translated cyclic index gives its canonical residue. -/
+theorem val_add_intCast_add_mul_ediv {m : ℕ} [NeZero m] (a : ℤ) (i : ZMod m) :
+    ((i + a).val : ℤ) + m * ((a + i.val) / (m : ℤ)) = a + i.val := by
+  have h := ZMod.val_intCast (n := m) (a + i.val)
+  rw [Int.cast_add, Int.cast_natCast, ZMod.natCast_zmod_val, add_comm (a : ZMod m)] at h
+  rw [h, Int.emod_add_mul_ediv]
 
 variable {p : ℕ}
 
@@ -65,5 +78,24 @@ theorem mem_primeFactors_natAbs_of_intCast_eq_zero (hp : p.Prime) {n : ℤ} (hn 
     (h : (n : ZMod p) = 0) : p ∈ n.natAbs.primeFactors :=
   Nat.mem_primeFactors.mpr ⟨hp, Int.natCast_dvd.mp ((intCast_zmod_eq_zero_iff_dvd n p).mp h),
     Int.natAbs_ne_zero.mpr hn⟩
+
+/-- **Rational numbers modulo `m`.** Let `d` be prime to `m` and a multiple of the denominator of
+`x`. Then the residue `d⁻¹ (d x)` modulo `m` does not depend on `d`: it is the numerator of `x`
+times the inverse of its denominator. -/
+theorem inv_mul_num_natCast_mul {d m : ℕ} (hm : m.Coprime d) {x : ℚ} (hx : x.den ∣ d) :
+    (d : ZMod m)⁻¹ * ((d * x).num : ZMod m) = x.num * (x.den : ZMod m)⁻¹ := by
+  have hden : (x.den : ZMod m) * (x.den : ZMod m)⁻¹ = 1 :=
+    coe_mul_inv_eq_one _ (hm.coprime_dvd_right hx).symm
+  have hd : (d : ZMod m) * (d : ZMod m)⁻¹ = 1 := coe_mul_inv_eq_one _ hm.symm
+  obtain ⟨t, rfl⟩ := hx
+  have hnum : (((x.den * t : ℕ) : ℚ) * x).num = t * x.num := by
+    have h : ((x.den * t : ℕ) : ℚ) * x = ((t * x.num : ℤ) : ℚ) := by
+      push_cast
+      linear_combination (t : ℚ) * Rat.den_mul_eq_num x
+    rw [h, Rat.num_intCast]
+  rw [hnum]
+  push_cast at hd ⊢
+  linear_combination (x.num : ZMod m) * (x.den : ZMod m)⁻¹ * hd -
+    (t : ZMod m) * x.num * ((x.den : ZMod m) * t)⁻¹ * hden
 
 end ZMod

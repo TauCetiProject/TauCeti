@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -17,7 +18,9 @@ For `1 ≤ p`, the `Lᵖ` seminorm is subadditive in the measure:
 (`MeasureTheory.eLpNorm_add_measure_le`). For `p < ∞` this is the inequality
 `(a + b) ^ (1 / p) ≤ a ^ (1 / p) + b ^ (1 / p)`, and for `p = ∞` the essential supremum for
 `μ + ν` is the maximum of the two essential suprema. Mathlib has the equality for `p = 1`
-(`MeasureTheory.eLpNorm_one_add_measure`); for `p < 1` the inequality fails.
+(`MeasureTheory.eLpNorm_one_add_measure`); for `p < 1` the inequality fails. Convergence to `0` in
+`Lᵖ(μ)` and in `Lᵖ(ν)` still gives convergence to `0` in `Lᵖ(μ + ν)` for every exponent `p`
+(`MeasureTheory.tendsto_eLpNorm_add_measure_of_tendsto`).
 
 Restricting to a finite union of sets gives the form used to pass from local estimates to an
 estimate on a set covered by finitely many pieces
@@ -34,12 +37,16 @@ one estimate on `s` (`IsCompact.exists_forall_lpNorm_restrict_le_mul`), and like
 For a function in `Lᵖ` on each piece, the same subadditivity holds for the real-valued norm
 `lpNorm` (`MeasureTheory.lpNorm_restrict_le_sum_of_subset_biUnion`).
 On a countable union of sets the `L^∞` seminorm is the supremum of the `L^∞` seminorms on the
-pieces (`MeasureTheory.eLpNorm_exponent_top_restrict_iUnion`).
+pieces (`MeasureTheory.eLpNorm_exponent_top_restrict_iUnion`); for a directed union this holds for
+the `Lᵖ` seminorm at every exponent (`MeasureTheory.eLpNorm_restrict_iUnion_of_directed`).
 
 Comparisons between two functions on each summand also pass to a countable sum of measures
 (`MeasureTheory.eLpNorm_sum_measure_le_mul_of_forall_le`). Unlike subadditivity, this keeps the
 constant unchanged and works at every exponent, including `∞`; it therefore glues estimates
 on disjoint measurable pieces without a loss depending on the number of pieces.
+If the measure is σ-finite on a sub-σ-algebra, a comparison on every finite-measure set
+in that sub-σ-algebra holds globally with the same constant
+(`MeasureTheory.eLpNorm_le_mul_of_forall_restrict_le`).
 
 For the real-valued norm `lpNorm`, monotonicity in the measure needs `f ∈ Lᵖ(μ)`, since
 `lpNorm` is `0` off `Lᵖ` (`MeasureTheory.lpNorm_mono_measure`). In particular, on the subsets of
@@ -51,6 +58,8 @@ and if `ψ = 1` on `t`, the `Lᵖ` norm of `f` on `t` is at most that of `ψ •
 
 * `MeasureTheory.eLpNorm_sum_measure_le_mul_of_forall_le`: scaled comparisons pass to a countable
   sum of measures, with no loss in the constant.
+* `MeasureTheory.eLpNorm_le_mul_of_forall_restrict_le`: scaled comparisons on finite-measure
+  restrictions in a σ-finite sub-σ-algebra pass to the whole space.
 * `MeasureTheory.lpNorm_mono_measure`: monotonicity of `lpNorm` in the measure.
 * `MeasureTheory.lpNorm_restrict_mono_set`: monotonicity of `lpNorm` in the set.
 * `MeasureTheory.lpNorm_restrict_le_lpNorm_smul`: comparing `lpNorm` across a cutoff.
@@ -58,9 +67,13 @@ and if `ψ = 1` on `t`, the `Lᵖ` norm of `f` on `t` is at most that of `ψ •
 * `MeasureTheory.eLpNorm_add_measure_rpow_le`: the `p`-th power of the `Lᵖ` seminorm is
   subadditive in the measure, at every `p : ℝ≥0∞` (a pseudometrizable codomain with an extended
   norm suffices).
+* `MeasureTheory.tendsto_eLpNorm_add_measure_of_tendsto`: convergence to `0` in `Lᵖ` passes to the
+  sum of two measures, at every `p : ℝ≥0∞`.
 * `MeasureTheory.eLpNorm_restrict_biUnion_finset_le`: subadditivity over a finite union.
 * `MeasureTheory.eLpNorm_restrict_le_sum_of_subset_iUnion`: subadditivity over a finite cover.
 * `MeasureTheory.eLpNorm_exponent_top_restrict_iUnion`: the `L^∞` seminorm over a countable union.
+* `MeasureTheory.eLpNorm_restrict_iUnion_of_directed`: the `Lᵖ` seminorm over a directed countable
+  union.
 * `MeasureTheory.MemLp.restrict_of_subset_iUnion`: `Lᵖ` on each piece of a finite cover gives
   `Lᵖ` on the covered set.
 * `MeasureTheory.lpNorm_restrict_le_sum_of_subset_biUnion`: subadditivity of `lpNorm` over a
@@ -75,6 +88,7 @@ and if `ψ = 1` on `t`, the `Lᵖ` norm of `f` on `t` is at most that of `ψ •
 
 public section
 
+open Filter
 open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
@@ -197,6 +211,31 @@ theorem eLpNorm_add_measure_le (f : α → ε) (hp : 1 ≤ p) :
       simp [eLpNorm_of_not_aestronglyMeasurable, hadd, hfν]
     · simp [eLpNorm_of_not_aestronglyMeasurable, hadd, hfμ]
 
+/-- If a family `f i` tends to `0` in `Lᵖ(μ)` and in `Lᵖ(ν)`, then it tends to `0` in `Lᵖ(μ + ν)`,
+for every exponent `p`. For `p < 1` the `Lᵖ` seminorm is not subadditive in the measure, but its
+`p`-th power is. -/
+theorem tendsto_eLpNorm_add_measure_of_tendsto {ι : Type*} {l : Filter ι} {f : ι → α → ε}
+    (hμ : Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0))
+    (hν : Tendsto (fun i ↦ eLpNorm (f i) p ν) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (f i) p (μ + ν)) l (𝓝 0) := by
+  rcases le_total 1 p with hp | hp
+  · have h := hμ.add hν
+    rw [add_zero] at h
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+      fun i ↦ eLpNorm_add_measure_le (f i) hp
+  rcases eq_or_ne p 0 with rfl | hp0
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hμ.eventually_ne ENNReal.zero_ne_top, hν.eventually_ne ENNReal.zero_ne_top]
+      with i hi hi'
+    exact (eLpNorm_exponent_zero ((aestronglyMeasurable_of_eLpNorm_ne_top hi).add_measure
+      (aestronglyMeasurable_of_eLpNorm_ne_top hi'))).symm
+  have hr : 0 < p.toReal := ENNReal.toReal_pos hp0 (hp.trans_lt ENNReal.one_lt_top).ne
+  have h := (hμ.ennrpow_const p.toReal).add (hν.ennrpow_const p.toReal)
+  rw [ENNReal.zero_rpow_of_pos hr, add_zero] at h
+  have h' := (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun i ↦ eLpNorm_add_measure_rpow_le (f i) μ ν).ennrpow_const p.toReal⁻¹
+  simpa only [ENNReal.rpow_rpow_inv hr.ne', ENNReal.zero_rpow_of_pos (inv_pos.2 hr)] using h'
+
 /-- **Subadditivity of `eLpNorm` over a finite union.** For `1 ≤ p`, the `Lᵖ` seminorm of `f`
 on a finite union of sets is at most the sum of its `Lᵖ` seminorms on the pieces. The sets need
 not be measurable or disjoint. -/
@@ -226,8 +265,8 @@ theorem eLpNorm_restrict_le_sum_of_subset_iUnion {ι : Type*} [Fintype ι] (f : 
 
 /-- **The `L^∞` seminorm over a countable union.** The `L^∞` seminorm of `f` on a countable union
 of sets is the supremum of its `L^∞` seminorms on the pieces. The sets need not be measurable. -/
-theorem eLpNorm_exponent_top_restrict_iUnion {ι : Type*} [Countable ι] (f : α → ε)
-    (s : ι → Set α) :
+theorem eLpNorm_exponent_top_restrict_iUnion {ι ε' : Type*} [Countable ι] [TopologicalSpace ε']
+    [ENorm ε'] [TopologicalSpace.PseudoMetrizableSpace ε'] (f : α → ε') (s : ι → Set α) :
     eLpNorm f ∞ (μ.restrict (⋃ i, s i)) = ⨆ i, eLpNorm f ∞ (μ.restrict (s i)) := by
   refine le_antisymm ?_ (iSup_le fun i ↦ eLpNorm_mono_measure f
     (Measure.restrict_mono_set μ (Set.subset_iUnion s i)))
@@ -240,6 +279,49 @@ theorem eLpNorm_exponent_top_restrict_iUnion {ι : Type*} [Countable ι] (f : α
   · obtain ⟨i, hi⟩ := not_forall.1 (mt aestronglyMeasurable_iUnion_iff.2 hf)
     rw [eLpNorm_of_not_aestronglyMeasurable hf]
     exact le_iSup_of_le i (eLpNorm_of_not_aestronglyMeasurable hi).ge
+
+/-- **The `Lᵖ` seminorm over a directed countable union** of sets is the supremum of the `Lᵖ`
+seminorms over the pieces, for every exponent `p`. The sets need not be measurable. For `p = ∞` the
+union need not be directed (`MeasureTheory.eLpNorm_exponent_top_restrict_iUnion`). -/
+theorem eLpNorm_restrict_iUnion_of_directed {ι ε' : Type*} [Countable ι] [TopologicalSpace ε']
+    [ENorm ε'] [TopologicalSpace.PseudoMetrizableSpace ε'] (f : α → ε') {s : ι → Set α}
+    (hs : Directed (· ⊆ ·) s) :
+    eLpNorm f p (μ.restrict (⋃ i, s i)) = ⨆ i, eLpNorm f p (μ.restrict (s i)) := by
+  refine le_antisymm ?_ (iSup_le fun i ↦ eLpNorm_mono_measure f
+    (Measure.restrict_mono_set μ (Set.subset_iUnion s i)))
+  by_cases hf : AEStronglyMeasurable f (μ.restrict (⋃ i, s i))
+  swap
+  · obtain ⟨i, hi⟩ := not_forall.1 (mt aestronglyMeasurable_iUnion_iff.2 hf)
+    rw [eLpNorm_of_not_aestronglyMeasurable hf]
+    exact le_iSup_of_le i (eLpNorm_of_not_aestronglyMeasurable hi).ge
+  rcases eq_or_ne p 0 with rfl | hp0
+  · rw [eLpNorm_exponent_zero hf]
+    exact zero_le
+  rcases eq_or_ne p ∞ with rfl | hp
+  · exact (eLpNorm_exponent_top_restrict_iUnion f s).le
+  have hq : 0 < 1 / p.toReal := one_div_pos.2 (ENNReal.toReal_pos hp0 hp)
+  rw [eLpNorm_eq_eLpNorm' hp0 hp hf, eLpNorm'_eq_lintegral_eNorm,
+    setLIntegral_iUnion_of_directed _ hs, ENNReal.iSup_rpow_of_pos hq]
+  refine iSup_mono fun i ↦ ?_
+  rw [eLpNorm_eq_eLpNorm' hp0 hp (aestronglyMeasurable_iUnion_iff.1 hf i),
+    eLpNorm'_eq_lintegral_eNorm]
+
+/-- A scaled comparison of Lᵖ seminorms on every finite-measure set measurable in a
+sub-σ-algebra holds globally if the measure is σ-finite on that sub-σ-algebra. -/
+theorem eLpNorm_le_mul_of_forall_restrict_le {m' : MeasurableSpace α} (hm : m' ≤ m)
+    [SigmaFinite (μ.trim hm)] {E F : Type*} [TopologicalSpace E] [ENorm E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [TopologicalSpace F] [ENorm F]
+    {f : α → E} {g : α → F} {c : ℝ≥0∞}
+    (h : ∀ s, MeasurableSet[m'] s → μ s ≠ ∞ →
+      eLpNorm f p (μ.restrict s) ≤ c * eLpNorm g p (μ.restrict s)) :
+    eLpNorm f p μ ≤ c * eLpNorm g p μ := by
+  have he := eLpNorm_restrict_iUnion_of_directed (μ := μ) (p := p) f
+    (monotone_spanningSets (μ.trim hm)).directed_le
+  rw [iUnion_spanningSets, Measure.restrict_univ] at he
+  rw [he]
+  exact iSup_le fun i ↦ (h _ (measurableSet_spanningSets _ i)
+    (measure_spanningSets_trim_lt_top hm μ i).ne).trans
+      (mul_le_mul_right (eLpNorm_mono_measure g Measure.restrict_le_self) c)
 
 /-- **Subadditivity of `lpNorm` over a finite cover.** For `1 ≤ p`, the `Lᵖ` norm of `f` on a set
 covered by the sets `s i`, `i ∈ t`, is at most the sum of its `Lᵖ` norms on the pieces, provided

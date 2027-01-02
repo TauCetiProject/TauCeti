@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.PoincarePolynomial
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Polynomial.XPow.Regular
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
@@ -24,7 +24,8 @@ if and only if, for every `j ≥ 1`, the number of roots of height `j` is the nu
 `dᵢ > j` (`RootPairing.poincarePolynomial_weylCoxeterSystem_eq_prod_iff`).
 
 When the `dᵢ` are the degrees of a system of basic invariants of `W`, the factorization is a
-theorem of Chevalley and Solomon, not proved here. Given it, the forward direction
+theorem of Chevalley and Solomon, proved over a field of characteristic zero as
+`RootPairing.poincarePolynomial_weylCoxeterSystem_eq_prod`. Given it, the forward direction
 (`RootPairing.card_height_eq_card_of_poincarePolynomial_weylCoxeterSystem_eq_prod`) is Kostant's
 theorem that the partition of the positive roots by height is dual to the partition formed by the
 exponents `dᵢ - 1`: there are `#{i : dᵢ - 1 ≥ j}` positive roots of height `j`. In the other

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.Combinatorics.Young.OfRowLens
+import TauCeti.Data.Fin.Extend
 
 /-!
 # Dominant weights for the general linear group
@@ -72,7 +73,8 @@ for a nonempty weight (`TauCeti.DominantWeight.detShift_shift`).
   polynomial dominant weights of `GL n`.
 * `TauCeti.DominantWeight.shift_weightOfShape_detShiftShape`: the determinant twist
   `λ = μ + λₙ·(1, …, 1)` with `μ = detShiftShape λ`, together with
-  `TauCeti.DominantWeight.colLen_zero_detShiftShape_le_pred`, which bounds `μ` by `n - 1` rows.
+  `TauCeti.DominantWeight.colLen_zero_detShiftShape_le_pred`, which bounds `μ` by `n - 1` rows;
+  for `n = 1` the diagram `μ` is empty (`TauCeti.DominantWeight.card_detShiftShape_fin_one`).
 * `TauCeti.DominantWeight.eq_detShift_and_eq_detShiftShape`: that decomposition is the only one
   whose diagram has at most `n - 1` rows.
 * `TauCeti.DominantWeight.detShiftShape_eq_detShiftShape_iff`: the polynomial part is a complete
@@ -82,6 +84,8 @@ for a nonempty weight (`TauCeti.DominantWeight.detShift_shift`).
 * `TauCeti.DominantWeight.antitone_add_iff_of_zero_le_le_one`: adding a `0`/`1` vector to a
   dominant weight gives a dominant weight exactly when the vector decreases weakly along each
   block of equal coordinates.
+* `TauCeti.DominantWeight.shape_add_ite`: adding the indicator of a set `I` of coordinates to a
+  polynomial weight lengthens the rows of its Young diagram indexed by `I` by one cell.
 * `TauCeti.existsUnique_dominantWeight`: each orbit of the symmetric group permuting the
   coordinates of `ℤⁿ` contains exactly one dominant weight.
 
@@ -133,6 +137,12 @@ def shift (l : DominantWeight n) (m : ℤ) : DominantWeight n :=
 @[simp]
 theorem shift_apply (l : DominantWeight n) (m : ℤ) (i : Fin n) : (l.shift m).val i = l.val i + m :=
   rfl
+
+/-- Adding the indicator of the set of all coordinates is the shift by one. -/
+theorem add_ite_univ (l : DominantWeight n) :
+    (l.val + fun i ↦ if i ∈ (Finset.univ : Finset (Fin n)) then 1 else 0) = (l.shift 1).val := by
+  ext i
+  simp
 
 @[simp]
 theorem shift_zero (l : DominantWeight n) : l.shift 0 = l := by
@@ -401,6 +411,27 @@ theorem natCast_rowLen_shape {l : DominantWeight n} (hl : l.IsPolynomial) (i : F
     (l.shape.rowLen i : ℤ) = l.val i := by
   rw [rowLen_shape, Int.toNat_of_nonneg (hl i)]
 
+/-- Adding the indicator of a set of coordinates to a polynomial weight gives a dominant weight
+exactly when adding it to the row lengths of its Young diagram gives a weakly decreasing
+sequence. -/
+theorem antitone_add_ite_iff {l : DominantWeight n} (hl : l.IsPolynomial)
+    {I : Finset (Fin n)} : Antitone (l.val + fun i ↦ if i ∈ I then 1 else 0) ↔
+      Antitone fun i : Fin n ↦ l.shape.rowLen i + if i ∈ I then 1 else 0 := by
+  simp only [Antitone, Pi.add_apply, ← natCast_rowLen_shape hl]
+  norm_cast
+
+/-- Adding to a polynomial weight the indicator of a set `I` of coordinates lengthens by one cell
+the rows of its Young diagram indexed by `I`. -/
+theorem shape_add_ite {l : DominantWeight n} (hl : l.IsPolynomial) {I : Finset (Fin n)}
+    (h : Antitone (l.val + fun i ↦ if i ∈ I then 1 else 0)) :
+    shape ⟨_, h⟩ = YoungDiagram.ofRowLensFin _ ((antitone_add_ite_iff hl).1 h) := by
+  rw [← YoungDiagram.ofRowLensFin_rowLen (shape ⟨_, h⟩) (colLen_zero_shape_le _)]
+  congr 1 with i
+  have := l.isPolynomial_def.1 hl i
+  rw [rowLen_shape, rowLen_shape]
+  dsimp only [Pi.add_apply]
+  split_ifs <;> omega
+
 /-- The Young diagram of a polynomial weight has `∑ λᵢ` cells. -/
 theorem natCast_card_shape {l : DominantWeight n} (hl : l.IsPolynomial) :
     (l.shape.card : ℤ) = ∑ i, l.val i := by
@@ -475,6 +506,17 @@ theorem weightOfShape_shape {n : ℕ} {l : DominantWeight n} (hl : l.IsPolynomia
   ext i
   rw [weightOfShape_apply, DominantWeight.natCast_rowLen_shape hl]
 
+/-- For `m ≤ n`, the weight of `GL n` read off the diagram of a polynomial weight `λ` of `GL m` is
+`(λ₁, …, λₘ, 0, …, 0)`. -/
+theorem weightOfShape_shape_eq_extend {m n : ℕ} (h : m ≤ n) {l : DominantWeight m}
+    (hl : l.IsPolynomial) :
+    (weightOfShape n l.shape).val = Function.extend (Fin.castLE h) l.val 0 := by
+  ext i
+  rw [weightOfShape_apply, Fin.extend_castLE_apply]
+  split_ifs with hi
+  · exact DominantWeight.natCast_rowLen_shape hl ⟨i, hi⟩
+  · rw [l.rowLen_shape_eq_zero_of_le (not_lt.1 hi), Nat.cast_zero, Pi.zero_apply]
+
 /-- **The polynomial weights are the bounded shapes**: the Young diagrams with at most `n` rows
 are exactly the dominant weights of `GL n` with nonnegative entries. -/
 @[expose]
@@ -532,6 +574,14 @@ theorem weightOfShape_detShiftShape (l : DominantWeight n) :
     weightOfShape n l.detShiftShape = l.shift (-l.detShift) :=
   weightOfShape_shape (isPolynomial_shift_neg_detShift l)
 
+/-- Removing the determinant shift `λₙ` from a dominant weight `λ` leaves the weight of its
+polynomial part. -/
+theorem val_sub_detShift (l : DominantWeight n) :
+    l.val - (fun _ ↦ l.detShift) = (weightOfShape n l.detShiftShape).val := by
+  rw [weightOfShape_detShiftShape]
+  ext i
+  simp [shift_apply, sub_eq_add_neg]
+
 /-- **The determinant twist**: every dominant weight is the weight of a Young diagram, shifted by
 its last entry. -/
 theorem shift_weightOfShape_detShiftShape (l : DominantWeight n) :
@@ -556,6 +606,11 @@ theorem colLen_zero_detShiftShape_le_pred (l : DominantWeight n) :
 form consumed by the dictionary between weights and Young diagrams. -/
 theorem colLen_zero_detShiftShape_le (l : DominantWeight n) : l.detShiftShape.colLen 0 ≤ n :=
   (colLen_zero_detShiftShape_le_pred l).trans (Nat.sub_le n 1)
+
+/-- A dominant weight of rank one has no polynomial part. -/
+theorem card_detShiftShape_fin_one (l : DominantWeight 1) : l.detShiftShape.card = 0 := by
+  simpa using YoungDiagram.card_eq_sum_range_rowLen l.detShiftShape
+    l.colLen_zero_detShiftShape_le_pred
 
 /-- **Shifting does not move the polynomial part**: `λ` and `λ + m·(1, …, 1)` have the same Young
 diagram, because the shift moves the last entry by `m` as well and is then subtracted off again.
@@ -687,5 +742,14 @@ theorem existsUnique_dominantWeight (l : Fin n → ℤ) :
   refine ⟨dominantWeightOf l, ⟨dominantSort l, rfl⟩, ?_⟩
   rintro ⟨d, hd⟩ ⟨σ, rfl⟩
   exact (dominantWeightOf_coe ⟨_, hd⟩).symm.trans (dominantWeightOf_comp l σ)
+
+/-- For `n ≥ 1` every integer `m` is the sum of the entries of a dominant weight, namely of the
+dominant rearrangement of `(m, 0, …, 0)`: this is `(m, 0, …, 0)` if `m ≥ 0` and `(0, …, 0, m)`
+if `m < 0`. -/
+theorem DominantWeight.exists_sum_eq [NeZero n] (m : ℤ) :
+    ∃ l : DominantWeight n, ∑ i, l.val i = m := by
+  refine ⟨dominantWeightOf (Pi.single 0 m), ?_⟩
+  rw [coe_dominantWeightOf]
+  exact (Equiv.sum_comp (dominantSort _) (Pi.single 0 m)).trans (by simp)
 
 end TauCeti

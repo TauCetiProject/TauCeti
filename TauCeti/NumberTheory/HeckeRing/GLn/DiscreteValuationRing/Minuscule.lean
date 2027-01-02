@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
@@ -57,6 +58,7 @@ orbit-stabilizer theorem is the number of `(n - j)`-dimensional subspaces of `k�
   stabilizer of `S_j` in `GL_n(k)`.
 * `HeckeRing.GLn.exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag`: scaling the inverse
   of an element of `K η_j K` by `ϖ` yields an integral matrix.
+* `HeckeRing.GLn.cartanExponents_minusculeDiag`: the Cartan exponents of `η_j`.
 * `HeckeRing.GLn.transposeMulEquiv_minusculeDiag`: transposition fixes `η_j`;
   `HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`: transposition preserves `K η_j K`.
 * `HeckeRing.GLn.doubleCoset_minusculeDiag_eq`: `K η_j K` does not depend on the choice of the
@@ -131,6 +133,16 @@ theorem minusculeDiag_mul (π π' : Kˣ) (n j : ℕ) :
   congr 1
   funext i
   by_cases h : (i : ℕ) < j <;> simp [h]
+
+/-- A ring homomorphism `f` carries `diag(π^{(j)}, 1^{(n - j)})` to
+`diag(f(π)^{(j)}, 1^{(n - j)})`. -/
+theorem map_minusculeDiag {L : Type*} [Field L] (f : K →+* L) (π : Kˣ) (n j : ℕ) :
+    GeneralLinearGroup.map f (minusculeDiag π n j) =
+      minusculeDiag (Units.map (f : K →* L) π) n j := by
+  rw [minusculeDiag, minusculeDiag, map_diagGL]
+  congr 1
+  funext i
+  split_ifs <;> simp
 
 /-- `diag(π^{(j)}, 1^{(n - j)})⁻¹ = diag(π⁻¹^{(j)}, 1^{(n - j)})`. -/
 theorem minusculeDiag_inv (π : Kˣ) (n j : ℕ) :
@@ -227,6 +239,15 @@ theorem map_minusculeDiagLift (hπ : algebraMap R K ϖ = π) (n j : ℕ) :
   funext i
   split_ifs <;> simp [hπ]
 
+/-- `η_j` times the image of the complementary integral diagonal `diag(1^{(j)}, ϖ^{(n - j)})` is
+`π`. -/
+theorem minusculeDiag_mul_map_minusculeDiagLiftCompl (hπ : algebraMap R K ϖ = π) (n j : ℕ) :
+    (minusculeDiag π n j : Matrix (Fin n) (Fin n) K) *
+        (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) = (π : K) • 1 := by
+  rw [← map_minusculeDiagLift hπ, ← Matrix.map_mul, minusculeDiagLift_mul_minusculeDiagLiftCompl,
+    Matrix.map_smul _ _ (fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def]),
+    Matrix.map_one _ (map_zero _) (map_one _), ← hπ, algebraMap_smul]
+
 /-- For any element `x` of the minuscule double coset `GL_n(R) η_j GL_n(R)`, scaling `x⁻¹` by `ϖ`
 produces a matrix with entries in `R`. -/
 theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag (hπ : algebraMap R K ϖ = π)
@@ -241,10 +262,7 @@ theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag (hπ : algebraMa
   have hD' : (minusculeDiag π n j).val *
       (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
       ϖ • (1 : Matrix (Fin n) (Fin n) K) := by
-    rw [← map_minusculeDiagLift hπ, ← Matrix.map_mul,
-      minusculeDiagLift_mul_minusculeDiagLiftCompl,
-      Matrix.map_smul _ _ (fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def]),
-      Matrix.map_one _ (map_zero _) (map_one _)]
+    rw [minusculeDiag_mul_map_minusculeDiagLiftCompl hπ, ← hπ, algebraMap_smul]
   have hD : (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
       ϖ • (minusculeDiag π n j)⁻¹.val := by
     simpa [Matrix.mul_assoc] using congrArg ((minusculeDiag π n j)⁻¹.val * ·) hD'
@@ -284,6 +302,28 @@ section Cosets
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ} {n : ℕ}
+
+/-- **The Cartan exponents of `η_j`** are `0`, `n - j` times, and then `1`, `j` times. -/
+theorem cartanExponents_minusculeDiag [IsFractionRing R K] (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (j : ℕ) :
+    GeneralLinearGroup.cartanExponents (minusculeDiag π n j) R =
+      fun i : Fin n ↦ if n - j ≤ (i : ℕ) then 1 else 0 := by
+  have h : minusculeDiag π n j = GeneralLinearGroup.diagonal
+      ((fun i : Fin n ↦ π ^ (if n - j ≤ (i : ℕ) then (1 : ℤ) else 0)) ∘ Fin.revPerm) := by
+    rw [minusculeDiag_def]
+    congr 1
+    ext i
+    have : n - j ≤ ((Fin.revPerm i : Fin n) : ℕ) ↔ (i : ℕ) < j := by
+      simp only [Fin.revPerm_apply, Fin.val_rev]
+      omega
+    simp only [Function.comp_apply, this]
+    split_ifs <;> simp
+  rw [h, GeneralLinearGroup.cartanExponents_diagGL_comp_perm,
+    GeneralLinearGroup.cartanExponents_diagGL_zpow hϖ hπ]
+  intro i k hik
+  have : (i : ℕ) ≤ k := hik
+  dsimp only
+  split_ifs <;> omega
 
 /-- **The integral points of `η_j GL_n(R) η_j⁻¹`.** An element `γ` of `GL_n(R)` lies in
 `η_j GL_n(R) η_j⁻¹` exactly when its entries `γ_{ab}` with `a < j ≤ b` lie in the maximal

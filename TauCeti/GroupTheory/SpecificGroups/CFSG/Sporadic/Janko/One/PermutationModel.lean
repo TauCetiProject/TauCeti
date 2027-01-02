@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
-import TauCeti.GroupTheory.Perm.Fin
+public import TauCeti.GroupTheory.Perm.Table
 import Mathlib.Data.Fin.VecNotation
-import Mathlib.Algebra.Group.Subgroup.Pointwise
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.IntervalCases
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # The ATLAS permutation model of the first Janko group
@@ -23,12 +21,11 @@ The tables below subtract one from both the source points and their images, and 
 orders `2` and `3` and their product has order `7` (`J1.orderOf_a`, `J1.orderOf_b`,
 `J1.orderOf_a_mul_b`). Both generators are even permutations, so the model lies in the
 alternating group of degree `266` (`J1.le_alternatingGroup`).
-
-The existing presentation uses left-to-right products, whereas Mathlib composes permutations
-right to left. Assigning its generators to the inverses of the two ATLAS permutations satisfies
-all five transcribed relators and generates exactly this model. Consequently the presented group
-surjects onto the model, by the canonical homomorphism `TauCeti.Sporadic.J1.presentationHom`.
+The instances of `Equiv.Perm.HasTable` for the generators and their inverses let the kernel check
+equations between words by comparing tables of images.
 No assertion about the order or simplicity of the group is made here.
+
+`Janko.One.Presentation.Hom` shows that the presented first Janko group maps onto this model.
 
 ## References
 
@@ -42,8 +39,6 @@ No assertion about the order or simplicity of the group is made here.
 public section
 
 namespace TauCeti.Sporadic
-
-open scoped Pointwise
 
 namespace J1
 
@@ -147,150 +142,8 @@ theorem a_mem : a ∈ J1 := Subgroup.subset_closure (by simp)
 @[simp]
 theorem b_mem : b ∈ J1 := Subgroup.subset_closure (by simp)
 
-/- Each sign is a separate kernel evaluation over a few hundred points, kept in its own
-declaration so that the two evaluations do not share one heartbeat budget. -/
-private theorem sign_a : Equiv.Perm.sign a = 1 := by decide +kernel
-
-private theorem sign_b : Equiv.Perm.sign b = 1 := by decide +kernel
-
-/-- Both ATLAS generators of the model of `J₁` are even permutations, so every element of
-the model lies in the alternating group of degree `266`. -/
-theorem le_alternatingGroup : J1 ≤ alternatingGroup (Fin 266) :=
-  (J1_le_iff _).mpr
-    ⟨Equiv.Perm.mem_alternatingGroup.mpr sign_a, Equiv.Perm.mem_alternatingGroup.mpr sign_b⟩
-
 instance : Nontrivial J1 :=
   (Subgroup.nontrivial_iff_exists_ne_one J1).2 ⟨a, a_mem, by decide +kernel⟩
-
-/-- The presentation generators act by the inverses of the ATLAS generators, converting the
-source's left-to-right products to Mathlib's composition convention. -/
-def presentationImage : Fin Sporadic.j1Presentation.generatorCount → Equiv.Perm (Fin 266) :=
-  fun i => if i.val = 0 then a⁻¹ else b⁻¹
-
-@[simp]
-theorem presentationImage_zero : presentationImage ⟨0, by simp⟩ = a⁻¹ := (rfl)
-
-@[simp]
-theorem presentationImage_one : presentationImage ⟨1, by simp⟩ = b⁻¹ := (rfl)
-
--- Check the long relators one row at a time with `Equiv.Perm.eq_one_of_rows`. Each kernel
--- decision covers only fourteen points, avoiding the large intermediate terms from checking all
--- 266 points together.
-private theorem relator_zero :
-    Relator.eval presentationImage (Sporadic.j1Presentation.transcribed[0]'(by simp)) = 1 := by
-  simp only [Sporadic.j1Presentation_transcribed, List.getElem_cons_zero,
-    Relator.eval_pow, Relator.eval_gen, presentationImage_zero]
-  decide +kernel
-
-private theorem relator_one :
-    Relator.eval presentationImage (Sporadic.j1Presentation.transcribed[1]'(by simp)) = 1 := by
-  simp only [Sporadic.j1Presentation_transcribed, List.getElem_cons_succ, List.getElem_cons_zero,
-    Relator.eval_pow, Relator.eval_gen, presentationImage_one]
-  decide +kernel
-
-private theorem relator_two :
-    Relator.eval presentationImage (Sporadic.j1Presentation.transcribed[2]'(by simp)) = 1 := by
-  simp only [Sporadic.j1Presentation_transcribed, List.getElem_cons_succ, List.getElem_cons_zero,
-    Relator.eval_pow, Relator.eval_mul, Relator.eval_gen,
-    presentationImage_zero, presentationImage_one]
-  apply Equiv.Perm.eq_one_of_rows (m := 19) (n := 14)
-  intro i
-  fin_cases i <;> decide +kernel
-
-private theorem relator_three :
-    Relator.eval presentationImage (Sporadic.j1Presentation.transcribed[3]'(by simp)) = 1 := by
-  simp only [Sporadic.j1Presentation_transcribed, List.getElem_cons_succ, List.getElem_cons_zero,
-    Relator.eval_pow, Relator.eval_mul, Relator.eval_inv, Relator.eval_gen,
-    presentationImage_zero, presentationImage_one]
-  apply Equiv.Perm.eq_one_of_rows (m := 19) (n := 14)
-  intro i
-  fin_cases i <;> decide +kernel
-
-private theorem relator_four :
-    Relator.eval presentationImage (Sporadic.j1Presentation.transcribed[4]'(by simp)) = 1 := by
-  simp only [Sporadic.j1Presentation_transcribed, List.getElem_cons_succ, List.getElem_cons_zero,
-    Relator.eval_pow, Relator.eval_mul, Relator.eval_inv, Relator.eval_gen,
-    presentationImage_zero, presentationImage_one]
-  apply Equiv.Perm.eq_one_of_rows (m := 19) (n := 14)
-  intro i
-  fin_cases i <;> decide +kernel
-
-/-- All five transcribed relators hold on the inverse ATLAS pair. -/
-theorem lift_presentationImage_toFreeGroup_eq_one
-    (t : Relator (Fin Sporadic.j1Presentation.generatorCount))
-    (ht : t ∈ Sporadic.j1Presentation.transcribed) :
-    FreeGroup.lift presentationImage t.toFreeGroup = 1 := by
-  rw [Relator.lift_toFreeGroup]
-  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp ht
-  have hi5 : i < 5 := by simpa using hi
-  interval_cases i
-  · exact relator_zero
-  · exact relator_one
-  · exact relator_two
-  · exact relator_three
-  · exact relator_four
-
-/-- The satisfying assignment generates exactly the ATLAS model, not a proper subgroup. -/
-theorem closure_range_presentationImage :
-    Subgroup.closure (Set.range presentationImage) = J1 := by
-  have hrange : Set.range presentationImage = {a⁻¹, b⁻¹} := by
-    exact Set.range_ite_const ⟨⟨0, by simp⟩, rfl⟩ ⟨⟨1, by simp⟩, by decide⟩
-  rw [hrange, J1_def]
-  simpa only [Set.inv_insert, Set.inv_singleton] using
-    Subgroup.closure_inv ({a, b} : Set (Equiv.Perm (Fin 266)))
-
-/-- The presentation generators of `SporadicName.J1.Group` are those of `j1Presentation`. -/
-private theorem generatorCount_eq :
-    SporadicName.J1.presentation.generatorCount = Sporadic.j1Presentation.generatorCount :=
-  congrArg GroupPresentation.generatorCount SporadicName.presentation_J1
-
-/-- The assignment `presentationImage`, indexed by the generators of `SporadicName.J1.Group`. -/
-private def groupImage (i : Fin SporadicName.J1.presentation.generatorCount) :
-    Equiv.Perm (Fin 266) :=
-  presentationImage (Fin.cast generatorCount_eq i)
-
-/-- `groupImage` is `presentationImage` precomposed with the cast of generator indices. -/
-private theorem groupImage_eq : groupImage = presentationImage ∘ finCongr generatorCount_eq :=
-  funext fun i ↦ by simp only [groupImage, Function.comp_apply, finCongr_apply]
-
-/-- All five transcribed relators hold on `groupImage`. -/
-private theorem lift_groupImage_toFreeGroup_eq_one
-    (t : Relator (Fin SporadicName.J1.presentation.generatorCount))
-    (ht : t ∈ SporadicName.J1.presentation.transcribed) :
-    FreeGroup.lift groupImage t.toFreeGroup = 1 := by
-  -- The type of `groupImage` mentions `SporadicName.J1.presentation`, so the statement is first
-  -- abstracted over the presentation and then specialized along `presentation_J1`.
-  suffices key : ∀ (P : GroupPresentation)
-      (hP : P.generatorCount = j1Presentation.generatorCount), P = j1Presentation →
-      ∀ t ∈ P.transcribed,
-        FreeGroup.lift (fun i ↦ presentationImage (Fin.cast hP i)) t.toFreeGroup = 1 from
-    key _ generatorCount_eq SporadicName.presentation_J1 t ht
-  rintro P hP rfl
-  simpa only [Fin.cast_eq_self] using lift_presentationImage_toFreeGroup_eq_one
-
-/-- The homomorphism from the presented group of `J₁` to `Equiv.Perm (Fin 266)` sending the
-presentation generators to `presentationImage`. -/
-def presentationHom : SporadicName.J1.Group →* Equiv.Perm (Fin 266) :=
-  SporadicName.J1.presentation.homEquiv.symm ⟨groupImage, lift_groupImage_toFreeGroup_eq_one⟩
-
-/-- The canonical presentation homomorphism sends the first presentation generator to the inverse
-of the ATLAS generator `a`. -/
-@[simp]
-theorem presentationHom_of_zero :
-    presentationHom (PresentedGroup.of ⟨0, by simp⟩) = a⁻¹ :=
-  (GroupPresentation.homEquiv_symm_apply_of _ _ _).trans presentationImage_zero
-
-/-- The canonical presentation homomorphism sends the second presentation generator to the
-inverse of the ATLAS generator `b`. -/
-@[simp]
-theorem presentationHom_of_one :
-    presentationHom (PresentedGroup.of ⟨1, by simp⟩) = b⁻¹ :=
-  (GroupPresentation.homEquiv_symm_apply_of _ _ _).trans presentationImage_one
-
-/-- The range of `presentationHom` is the permutation model `J1`. -/
-theorem range_presentationHom : presentationHom.range = J1 := by
-  rw [← closure_range_presentationImage, presentationHom, GroupPresentation.range_homEquiv_symm,
-    Subtype.coe_mk, groupImage_eq, EquivLike.range_comp]
 
 -- Direction and product checks on the literal image data.
 example : b 0 = 145 := by decide +kernel
@@ -298,33 +151,48 @@ example : b⁻¹ 0 = 20 := by decide +kernel
 example : (a * b) 0 = 122 := by decide +kernel
 example : (b * a) 0 = 254 := by decide +kernel
 
+/-! ### Tables of the generators
+
+With these instances the kernel computes with words in the generators and their inverses through
+their tables, in `19` rows of `14` points. -/
+
+instance : Equiv.Perm.HasTable 9 14 19 a := .ofPerm a (by decide)
+
+instance : Equiv.Perm.HasTable 9 14 19 b := .ofPerm b (by decide)
+
+instance : Equiv.Perm.HasTable 9 14 19 a⁻¹ := .copy inferInstance a_inv
+
+instance : Equiv.Perm.HasTable 9 14 19 b⁻¹ :=
+  -- read from the table of `b`, which is faster than evaluating `b⁻¹` at each point
+  .copy (σ := b * b) inferInstance <| Equiv.ext fun i ↦ by
+    rw [b_inv_apply, Equiv.Perm.mul_apply, b_apply, b_apply]
+
+/-! ### Generator orders -/
+
 /-- The first file generator is an involution. -/
 theorem orderOf_a : orderOf a = 2 :=
   orderOf_eq_prime (by decide +kernel) (by decide +kernel)
 
 /-- The second file generator has order three. -/
 theorem orderOf_b : orderOf b = 3 :=
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The product of the file generators has order seven. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 7 :=
   have : Fact (Nat.Prime 7) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
+
+/-! ### Parity -/
+
+/-- Both ATLAS generators of the model of `J₁` are even permutations, so every element of
+the model lies in the alternating group of degree `266`. -/
+theorem le_alternatingGroup : J1 ≤ alternatingGroup (Fin 266) := by
+  have hb : b ∈ alternatingGroup (Fin 266) :=
+    Equiv.Perm.mem_alternatingGroup_of_odd_orderOf (by rw [orderOf_b]; decide)
+  have hab : a * b ∈ alternatingGroup (Fin 266) :=
+    Equiv.Perm.mem_alternatingGroup_of_odd_orderOf (by rw [orderOf_a_mul_b]; decide)
+  exact (J1_le_iff _).mpr ⟨(Subgroup.mul_mem_cancel_right _ hb).mp hab, hb⟩
 
 end J1
-
-/-- The existing presentation of `J₁` surjects onto its exact ATLAS permutation model. -/
-theorem exists_surjective_J1 :
-    ∃ f : SporadicName.J1.Group →* J1, Function.Surjective f := by
-  unfold SporadicName.Group
-  rw [SporadicName.presentation_J1]
-  exact Sporadic.j1Presentation.exists_surjective_of_closure_range_eq
-    ⟨J1.presentationImage, J1.lift_presentationImage_toFreeGroup_eq_one⟩
-    J1.closure_range_presentationImage
-
-/-- The transcribed presentation of `J₁` does not collapse to the trivial group. -/
-instance nontrivial_group_J1 : Nontrivial SporadicName.J1.Group := by
-  obtain ⟨f, hf⟩ := exists_surjective_J1
-  exact hf.nontrivial
 
 end TauCeti.Sporadic

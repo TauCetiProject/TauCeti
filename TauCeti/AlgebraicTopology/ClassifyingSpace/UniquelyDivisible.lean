@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.LocalizationAway
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Prod
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Basic
 public import TauCeti.RingTheory.Localization.PrincipalIdealRing
+import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectedUnion
 
 /-!
 # The classifying space of a uniquely divisible abelian group
@@ -29,8 +30,9 @@ The proof follows Serre. The group `A` is the directed union of its finitely gen
 ideal domain (`IsLocalization.isPrincipalIdealRing`), so a finitely generated `ℤ[1/m]`-module is
 the product of a free module `ℤ[1/m]ⁿ` and a torsion module. The torsion part is a finite group
 whose order is prime to `m`, hence a unit of `k`, so its homology vanishes
-(`groupHomology.subsingleton_of_isUnit_natCard`); the factor `ℤ[1/m]` is acyclic over `k`
-(`TauCeti.isZero_groupHomology_localizationAway`); and a product of acyclic groups is acyclic over
+(`groupHomology.subsingleton_of_isUnit_natCard`); the factor `ℤ[1/m]` is acyclic over `k` by
+`TauCeti.isZero_groupHomology_one_localizationAway` and the trivial-coefficient case of
+`TauCeti.isZero_groupHomology_localizationAway`; and a product of acyclic groups is acyclic over
 a semisimple ring, by the Künneth theorem (`TauCeti.subsingleton_groupHomology_prod`). The case
 `m = 0` is handled separately: multiplication by zero is bijective only on the trivial group.
 The group and the ring lie in an arbitrary universe: the factors `ℤ[1/m]` and the finite torsion
@@ -81,7 +83,7 @@ variable [IsSemisimpleRing k]
 finitely generated `ℤ[1/m]`-module killed by a nonzero element `q`. The free factor is a product of
 copies of the acyclic group `ℤ[1/m]`, and the torsion factor is a finite group whose order is a
 unit of `k`. Both factors are lifted to the universe of the group. -/
-private theorem subsingleton_groupHomology_of_addEquiv_pi_prod (hm : m ≠ 0) (hmk : (m : k) = 0)
+private theorem subsingleton_groupHomology_of_addEquiv_pi_prod (hmk : (m : k) = 0)
     {N : Type u} {T : Type} [AddCommGroup N] [AddCommGroup T] [Module (Localization.Away m) T]
     [Module.Finite (Localization.Away m) T] {r : ℕ} {q : Localization.Away m} (hq : q ≠ 0)
     (hqT : ∀ x : T, q • x = 0) (φ : N ≃+ (Fin r → Localization.Away m) × T) (n : ℕ) :
@@ -95,8 +97,10 @@ private theorem subsingleton_groupHomology_of_addEquiv_pi_prod (hm : m ≠ 0) (h
       Subsingleton (groupHomology (Rep.trivial k (Multiplicative L) k) (n + 1)) := by
     refine ModuleCat.subsingleton_of_isZero ?_
     rcases n with _ | n
-    · exact isZero_groupHomology_one_localizationAway k L hmk
-    · exact isZero_groupHomology_localizationAway k L hm (by omega)
+    · exact isZero_groupHomology_one_localizationAway (m := m)
+        (A := Rep.trivial k (Multiplicative L) k) fun c ↦ by rw [zsmul_eq_mul, hmk, zero_mul]
+    · exact isZero_groupHomology_localizationAway (A := Rep.trivial k (Multiplicative L) k) m
+        (Nat.le_add_left 2 n)
   have hfree : ∀ n, Subsingleton (groupHomology
       (Rep.trivial k (Multiplicative (Fin r → L)) k) (n + 1)) :=
     Module.pi_induction' (ι := Fin r) ℤ
@@ -133,7 +137,7 @@ private theorem subsingleton_groupHomology_of_moduleFinite_localizationAway (hm 
   -- `N ≅ ℤ[1/m]ʳ × ⨁ᵢ ℤ[1/m] ⧸ (pᵢ ^ eᵢ)`, and the second factor is killed by `∏ᵢ pᵢ ^ eᵢ`
   obtain ⟨r, ι, _, p, hp, e, ⟨φ⟩⟩ := Module.equiv_free_prod_directSum (Localization.Away m) N
   have hq : ∏ i, p i ^ e i ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ (hp i).ne_zero
-  refine subsingleton_groupHomology_of_addEquiv_pi_prod k hm hmk hq (fun x ↦ ?_)
+  refine subsingleton_groupHomology_of_addEquiv_pi_prod k hmk hq (fun x ↦ ?_)
     (φ.trans (LinearEquiv.prodCongr
       (Finsupp.linearEquivFunOnFinite (Localization.Away m) (Localization.Away m) (Fin r))
       (LinearEquiv.refl _ _))).toAddEquiv n
@@ -165,7 +169,7 @@ theorem subsingleton_groupHomology_of_bijective_zsmul (hmk : (m : k) = 0) {A : T
     have : Subsingleton (Multiplicative A) :=
       ⟨fun x y ↦ Multiplicative.toAdd.injective <| hA.1 <| by simp⟩
     exact ModuleCat.subsingleton_of_isZero (isZero_groupHomology_succ_of_subsingleton _ n)
-  let _ : Module (Localization.Away m) A := hA.localizationAwayModule
+  let _ : Module (Localization.Away m) A := hA.localizationAwayModule _
   exact subsingleton_groupHomology_of_localizationAway k hm hmk A n
 
 /-- **The classifying space of a uniquely `m`-divisible abelian group.** If multiplication by `m`

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.Complex
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.InvariantForm
+import TauCeti.Algebra.MonoidAlgebra.SesquilinearForm
 
 /-!
 # Invariant sesquilinear forms on a representation
@@ -64,6 +66,24 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
   complex representation of a finite group carries a positive definite invariant Hermitian
   form.**  This is the unitarian trick for a finite group, with the undivided sum in
   place of the average.
+* `Representation.IsInvariantSesqForm.nondegenerate`: a nonzero invariant sesquilinear form on an
+  irreducible representation is nondegenerate.
+* `Representation.isInvariantSesqForm_comp_iff_of_surjective`: invariance may be tested after
+  restriction along a surjective homomorphism.
+* `Representation.IsInvariantSesqForm.comp_compl₂`: an invariant sesquilinear form pulls back to
+  an invariant form along a pair of intertwining maps, and
+  `Representation.Equiv.isInvariantSesqForm_comp_compl₂_iff`: along an equivalence of
+  representations, invariance of the pullback is equivalent to invariance of the form. Together
+  with `LinearMap.IsPosSemidef.comp_compl₂` this transports an invariant positive semidefinite
+  Hermitian form to new coordinates.
+* `Representation.IsInvariantSesqForm.charTwist`: an invariant sesquilinear form stays invariant
+  under the twist by a character with `conj (χ g) * χ g = 1`.
+* `Representation.IsInvariantSesqForm.apply_left`: the adjoint of `ρ g` for an invariant
+  sesquilinear form is `ρ g⁻¹`.
+* `Representation.IsInvariantSesqForm.dual_apply`: the dual representation acts on the covectors
+  `H x` of an invariant sesquilinear form through `ρ`.
+* `Representation.IsInvariantSesqForm.apply_asAlgebraHom_left`: a group-algebra element `a` with
+  `a(g⁻¹) = conj (a(g))` is self-adjoint for an invariant sesquilinear form.
 * `Representation.IsInvariantSesqForm.surjective_of_apply_self_ne_zero`: **a definite invariant
   sesquilinear form on a finite-dimensional space makes every action map surjective**, so a
   representation carrying one needs no group inverses.
@@ -71,6 +91,13 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
 ## References
 
 * J.-P. Serre, *Linear Representations of Finite Groups*, GTM 42 (1977), §13.2.
+
+`Representation.IsInvariantSesqForm.apply_asAlgebraHom_left` is adapted from the group-algebra part
+of `New.DescentPair.innerAt_groupAlgAction` in `src/New/UpperBound/Objects/AuxiliaryPair.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), there for the
+class inner product of complex forms.
 -/
 
 public section
@@ -144,6 +171,50 @@ forms invariant. -/
 theorem IsInvariantSesqForm.comp {G' : Type*} [Monoid G'] (hH : IsInvariantSesqForm ρ H)
     (f : G' →* G) : IsInvariantSesqForm (ρ.comp f) H :=
   isInvariantSesqForm_iff.mpr fun g x y ↦ by simpa using hH.apply (f g) x y
+
+/-- An invariant sesquilinear form is invariant under the twist of the representation by a linear
+character whose values are unitary, `conj (χ g) * χ g = 1`. -/
+theorem IsInvariantSesqForm.charTwist (hH : IsInvariantSesqForm ρ H) {χ : G →* Rˣ}
+    (hχ : ∀ g, starRingEnd R (χ g : R) * χ g = 1) :
+    IsInvariantSesqForm (Representation.charTwist χ ρ) H :=
+  isInvariantSesqForm_iff.mpr fun g x y ↦ by
+    rw [charTwist_apply_apply, charTwist_apply_apply, LinearMap.map_smulₛₗ₂, map_smul, hH.apply,
+      smul_smul, hχ, one_smul]
+
+/-- Invariance of a sesquilinear form may be tested after restricting the representation along a
+surjective homomorphism. -/
+theorem isInvariantSesqForm_comp_iff_of_surjective {G' : Type*} [Monoid G'] {f : G' →* G}
+    (hf : Function.Surjective f) :
+    IsInvariantSesqForm (ρ.comp f) H ↔ IsInvariantSesqForm ρ H := by
+  simp [isInvariantSesqForm_iff, hf.forall]
+
+/-- **Invariant sesquilinear forms pull back along intertwining maps.** If `f` and `f'` intertwine
+`ρ` with `σ` and `H` is `σ`-invariant, then `(x, y) ↦ H (f x) (f' y)` is `ρ`-invariant. The maps
+need not be injective; if both are the inclusion of a subrepresentation, this is the restriction of
+`H`. -/
+theorem IsInvariantSesqForm.comp_compl₂ {W : Type*} [AddCommMonoid W] [Module R W]
+    {σ : Representation R G W} {H : W →ₗ⋆[R] W →ₗ[R] R} (hH : IsInvariantSesqForm σ H)
+    (f f' : ρ.IntertwiningMap σ) :
+    IsInvariantSesqForm ρ ((H.comp f.toLinearMap).compl₂ f'.toLinearMap) :=
+  isInvariantSesqForm_iff.mpr fun g x y ↦ by
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply,
+      f.isIntertwining, f'.isIntertwining, hH.apply]
+
+/-- **Invariant sesquilinear forms transport along equivalences of representations.** For an
+equivalence `φ` from `ρ` to `σ`, the pullback `(x, y) ↦ H (φ x) (φ y)` of a sesquilinear form `H`
+on the space of `σ` is `ρ`-invariant exactly when `H` is `σ`-invariant. Applied to `φ.symm`, this
+says that a `ρ`-invariant form `K` gives the `σ`-invariant form `(x, y) ↦ K (φ⁻¹ x) (φ⁻¹ y)`. -/
+theorem Equiv.isInvariantSesqForm_comp_compl₂_iff {W : Type*} [AddCommMonoid W] [Module R W]
+    {σ : Representation R G W} {H : W →ₗ⋆[R] W →ₗ[R] R} (φ : ρ.Equiv σ) :
+    IsInvariantSesqForm ρ ((H.comp φ.toLinearMap).compl₂ φ.toLinearMap) ↔
+      IsInvariantSesqForm σ H := by
+  refine ⟨fun hH ↦ isInvariantSesqForm_iff.mpr fun g x y ↦ ?_, fun hH ↦ hH.comp_compl₂ _ _⟩
+  obtain ⟨x, rfl⟩ := φ.surjective x
+  obtain ⟨y, rfl⟩ := φ.surjective y
+  have h := hH.apply g x y
+  simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply,
+    φ.toIntertwiningMap.isIntertwining, coe_toIntertwiningMap] at h
+  exact h
 
 variable [Fintype G]
 
@@ -228,6 +299,67 @@ theorem isInvariantSesqForm_sumOfConjugatesSesqForm (ρ : Representation R G V)
 
 end Group
 
+/-! ### Group-algebra elements -/
+
+section GroupAlgebra
+
+variable {R G V : Type*} [CommSemiring R] [StarRing R] [Group G] [AddCommMonoid V] [Module R V]
+  {ρ : Representation R G V} {H : V →ₗ⋆[R] V →ₗ[R] R}
+
+/-- The adjoint of `ρ g` for an invariant sesquilinear form is `ρ g⁻¹`. -/
+theorem IsInvariantSesqForm.apply_left (hH : IsInvariantSesqForm ρ H) (g : G) (x y : V) :
+    H (ρ g x) y = H x (ρ g⁻¹ y) := by
+  rw [← hH.apply g x (ρ g⁻¹ y), self_inv_apply]
+
+/-- For an invariant sesquilinear form `H`, the dual representation acts on the covector `H x`
+through `ρ`: `ρ.dual g (H x) = H (ρ g x)`. -/
+theorem IsInvariantSesqForm.dual_apply (hH : IsInvariantSesqForm ρ H) (g : G) (x : V) :
+    ρ.dual g (H x) = H (ρ g x) :=
+  LinearMap.ext fun y ↦ by
+    rw [Representation.dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply,
+      ← hH.apply_left]
+
+/-- **A nonzero invariant sesquilinear form on an irreducible representation is nondegenerate**: its
+left and right radicals are subrepresentations. The bilinear case is
+`TauCeti.Representation.IsInvariantForm.nondegenerate`. -/
+theorem IsInvariantSesqForm.nondegenerate {k V : Type*} [Field k] [StarRing k] [AddCommGroup V]
+    [Module k V] {ρ : Representation k G V} {H : V →ₗ⋆[k] V →ₗ[k] k} [ρ.IsIrreducible]
+    (hH : IsInvariantSesqForm ρ H) (hH0 : H ≠ 0) : H.Nondegenerate := by
+  let L : Subrepresentation ρ := ⟨LinearMap.ker H, fun g x hx ↦ LinearMap.ext fun y ↦ by
+    rw [hH.apply_left, LinearMap.mem_ker.1 hx]; simp⟩
+  let M : Subrepresentation ρ := ⟨LinearMap.ker H.flip, fun g y hy ↦ LinearMap.ext fun x ↦ by
+    have h := LinearMap.congr_fun (LinearMap.mem_ker.1 hy) (ρ g⁻¹ x)
+    rw [LinearMap.flip_apply] at h ⊢
+    rw [← hH.apply g⁻¹, inv_self_apply, h]; simp⟩
+  have hL : L = ⊥ := (eq_bot_or_eq_top L).resolve_right fun h ↦ hH0 <| LinearMap.ker_eq_top.1 <|
+    (congrArg (·.toSubmodule) h).trans Subrepresentation.toSubmodule_top
+  have hM : M = ⊥ := (eq_bot_or_eq_top M).resolve_right fun h ↦ by
+    have h0 : H.flip = 0 := LinearMap.ker_eq_top.1 <|
+      (congrArg (·.toSubmodule) h).trans Subrepresentation.toSubmodule_top
+    exact hH0 (LinearMap.ext₂ fun x y ↦ by simpa using LinearMap.congr_fun₂ h0 y x)
+  exact ⟨LinearMap.separatingLeft_iff_ker_eq_bot.2 <|
+      (congrArg (·.toSubmodule) hL).trans Subrepresentation.toSubmodule_bot,
+    LinearMap.separatingRight_iff_flip_ker_eq_bot.2 <|
+      (congrArg (·.toSubmodule) hM).trans Subrepresentation.toSubmodule_bot⟩
+
+/-- **A conjugate-symmetric group-algebra element is self-adjoint for an invariant sesquilinear
+form.** If `H` is invariant under `ρ` and `a(g⁻¹) = conj (a(g))` for every `g`, then
+`H (ρ(a) x) y = H x (ρ(a) y)`. -/
+theorem IsInvariantSesqForm.apply_asAlgebraHom_left (hH : IsInvariantSesqForm ρ H)
+    {a : MonoidAlgebra R G} (ha : ∀ g, a.coeff g⁻¹ = star (a.coeff g)) (x y : V) :
+    H (ρ.asAlgebraHom a x) y = H x (ρ.asAlgebraHom a y) := by
+  -- The support of `a` is closed under inversion, so inversion reindexes the two sums.
+  have hsupp : ∀ g ∈ a.coeff.support, g⁻¹ ∈ a.coeff.support := fun g hg ↦ by
+    rw [Finsupp.mem_support_iff, ha, star_ne_zero]
+    exact Finsupp.mem_support_iff.mp hg
+  simp only [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum, LinearMap.sum_apply,
+    LinearMap.smul_apply, map_sum, map_smulₛₗ, LinearMap.smul_apply]
+  refine Finset.sum_nbij' (·⁻¹) (·⁻¹) hsupp hsupp (by simp) (by simp) fun g _ ↦ ?_
+  simp [ha, hH.apply_left, starRingEnd_apply]
+
+end GroupAlgebra
+
+
 /-! ### Positivity of the conjugate sum -/
 
 section Positivity
@@ -283,40 +415,13 @@ theorem exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero (ρ : Represe
   -- Sum the coordinate Hermitian form `H₀ x y = ∑ i, conj (b.repr x i) * b.repr y i` of a basis
   -- over the conjugates; the sum stays nonnegative, and definite by its summand at `g = 1`.
   set b := Module.Free.chooseBasis ℂ V with _
-  set H₀ : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ := LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
-    (fun x y => (b.repr x).sum fun i a => (starRingEnd ℂ) a * b.repr y i)
-    (fun x x' y => by
-      rw [map_add, Finsupp.sum_add_index' (fun i => by simp) (fun i a a' => by simp [add_mul])])
-    (fun c x y => by
-      rw [map_smulₛₗ, Finsupp.sum_smul_index' (fun i => by simp), smul_eq_mul, Finsupp.mul_sum]
-      exact Finsupp.sum_congr fun i _ => by simp [mul_assoc])
-    (fun x y y' => by
-      simp only [map_add, add_apply, mul_add, Finsupp.sum, Finset.sum_add_distrib])
-    (fun c x y => by
-      simp only [map_smul, smul_apply, smul_eq_mul, Finsupp.mul_sum]
-      exact Finsupp.sum_congr fun i _ => by simp only [RingHom.id_apply]; ring)
-  have hH₀apply : ∀ x y : V, H₀ x y = (b.repr x).sum fun i a => (starRingEnd ℂ) a * b.repr y i :=
-    fun x y => by simp only [H₀, LinearMap.mk₂'ₛₗ_apply]
-  have hH₀nonneg : H₀.IsNonneg := by
-    refine ⟨fun x => ?_⟩
-    rw [hH₀apply, Finsupp.sum]
-    exact Finset.sum_nonneg fun i _ => by
-      rw [starRingEnd_apply]
-      exact star_mul_self_nonneg _
+  let e := b.repr ≪≫ₗ (MonoidAlgebra.coeffLinearEquiv ℂ).symm
+  set H₀ : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ :=
+    (MonoidAlgebra.sesqForm.compl₂ e.toLinearMap).comp e.toLinearMap
+  have hH₀nonneg : H₀.IsNonneg := ⟨fun x => MonoidAlgebra.sesqForm_self_nonneg (e x)⟩
   have hH₀symm : H₀.IsSymm := hH₀nonneg.isSymm
-  have hH₀def : ∀ x : V, H₀ x x = 0 → x = 0 := by
-    intro x hx
-    rw [hH₀apply, Finsupp.sum] at hx
-    have hzero : ∀ i, b.repr x i = 0 := by
-      intro i
-      by_contra hi
-      have := (Finset.sum_eq_zero_iff_of_nonneg
-        (fun j (_ : j ∈ (b.repr x).support) => by
-          rw [starRingEnd_apply]
-          exact star_mul_self_nonneg (b.repr x j))).mp hx i
-        (Finsupp.mem_support_iff.mpr hi)
-      exact hi (by simpa using this)
-    exact b.repr.map_eq_zero_iff.mp (Finsupp.ext hzero)
+  have hH₀def : ∀ x : V, H₀ x x = 0 → x = 0 := fun x hx =>
+    e.map_eq_zero_iff.mp (MonoidAlgebra.sesqForm_self_eq_zero.mp hx)
   refine ⟨sumOfConjugatesSesqForm ρ H₀, isInvariantSesqForm_sumOfConjugatesSesqForm ρ H₀,
     isPosSemidef_sumOfConjugatesSesqForm ⟨hH₀symm, hH₀nonneg⟩, fun x hx hzero => hx ?_⟩
   exact hH₀def x

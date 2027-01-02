@@ -40,10 +40,7 @@ theorem forall_orderOf_eq_exists_isConj_iff [Fact p.Prime] [Finite (Sylow p G)]
     (∀ g : G, orderOf g = p → ∃ x ∈ s, IsConj x g) ↔
       ∀ g : P, orderOf g = p → ∃ x ∈ s, IsConj x (g : G) := by
   refine ⟨fun h g hg ↦ h g ((Subgroup.orderOf_coe g).trans hg), fun h g hg ↦ ?_⟩
-  obtain ⟨y, hy⟩ := P.exists_isConj_of_orderOf_dvd_pow (g := g) (n := 1) (by simp [hg])
-  have hyorder : orderOf y = p := by
-    obtain ⟨c, hc⟩ := hy
-    exact (Subgroup.orderOf_coe y).symm.trans ((hc.orderOf_eq (c : G)).trans hg)
+  obtain ⟨y, hyorder, hy⟩ := P.exists_isConj_of_orderOf_eq hg
   obtain ⟨x, hx, hxy⟩ := h y hyorder
   exact ⟨x, hx, hxy.trans hy⟩
 

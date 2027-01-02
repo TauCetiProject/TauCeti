@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.BaseChange
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.PrModule.Spectrum
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Strassmann
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Diagonal
+import TauCeti.Analysis.Normed.Operator.RowCompact.Diagonal
 
 /-!
 # Invertibility and the nonzero spectrum of a row-compact operator
@@ -49,6 +51,14 @@ for the extension of `u` to `C₀(I, L)` along any complete normed field extensi
 as a complete field over which `H_u` splits: the spectrum of the extension is controlled by the
 zeros of `H_u` in `L`.
 
+For a diagonal operator `diag (d i)` with entries tending to zero, the criterion reads: the
+Fredholm series, the infinite product of the factors `1 - d i T`, takes a unit value at `a`
+exactly when every factor `1 - a * d i` is a unit
+(`ZeroAtInftyContinuousMap.isUnit_evalAt_charPowerSeries_diagonalCLM_iff`), since the
+corresponding statement for `1 - a • diag (d i)` holds directly. Over a field the zeros of the
+Fredholm series are thus the inverses of the nonzero entries
+(`ZeroAtInftyContinuousMap.evalAt_charPowerSeries_diagonalCLM_eq_zero_iff`).
+
 ## Main results
 
 * `ContinuousLinearMap.IsRowCompact.isUnit_one_sub_smul_iff`: `1 - a • u` is invertible if and
@@ -66,6 +76,9 @@ zeros of `H_u` in `L`.
 * `ContinuousLinearMap.IsRowCompact.eventually_notMem_spectrum_mapCoeffs` and
   `ContinuousLinearMap.IsRowCompact.eventually_notMem_spectrum`: every nonzero spectral value is
   isolated in the spectrum, after extension to `L` and over `K` itself.
+* `ZeroAtInftyContinuousMap.isUnit_evalAt_charPowerSeries_diagonalCLM_iff` and
+  `ZeroAtInftyContinuousMap.evalAt_charPowerSeries_diagonalCLM_eq_zero_iff`: the units and zeros
+  of the Fredholm series of a null diagonal operator.
 
 ## References
 
@@ -212,3 +225,32 @@ theorem IsRowCompact.eventually_notMem_spectrum (hu : u.IsRowCompact) {μ : K} (
 end Extension
 
 end ContinuousLinearMap
+
+namespace ZeroAtInftyContinuousMap
+
+open Filter
+open scoped BoundedContinuousFunction
+
+variable {I : Type*} [TopologicalSpace I] [DiscreteTopology I]
+
+/-- **Unit values of the Fredholm series of a diagonal operator.** Over a complete ultrametric
+commutative Tate ring, let `d` tend to zero. The Fredholm series of `diag (d i)`, the infinite
+product of the factors `1 - d i T`, takes a unit value at `a` exactly when every factor
+`1 - a * d i` is a unit. -/
+theorem isUnit_evalAt_charPowerSeries_diagonalCLM_iff {R : Type*} [NormedCommRing R]
+    [IsUltrametricDist R] [CompleteSpace R] [TauCeti.NormedRing.IsTate R] {d : I →ᵇ R}
+    (hd : Tendsto d cofinite (𝓝 0)) (a : R) :
+    IsUnit ((diagonalCLM d).charPowerSeries.evalAt a) ↔ ∀ i, IsUnit (1 - a * d i) := by
+  rw [← (isPrCompact_diagonalCLM hd).isUnit_one_sub_smul_iff,
+    isUnit_one_sub_smul_diagonalCLM_iff hd]
+
+/-- **Fredholm zeros of diagonal operators over a field.** Over a complete ultrametric
+nontrivially normed field, for a family `d` tending to zero, `a` is a zero of the Fredholm series
+of `diag (d i)` exactly when `a * d i = 1` for some `i`. -/
+theorem evalAt_charPowerSeries_diagonalCLM_eq_zero_iff {K : Type*} [NontriviallyNormedField K]
+    [IsUltrametricDist K] [CompleteSpace K] {d : I →ᵇ K} (hd : Tendsto d cofinite (𝓝 0)) (a : K) :
+    (diagonalCLM d).charPowerSeries.evalAt a = 0 ↔ ∃ i, a * d i = 1 := by
+  simpa [isUnit_iff_ne_zero, sub_eq_zero, eq_comm (a := (1 : K))] using
+    (isUnit_evalAt_charPowerSeries_diagonalCLM_iff hd a).not
+
+end ZeroAtInftyContinuousMap

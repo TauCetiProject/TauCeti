@@ -39,6 +39,10 @@ over the fibre product.
   entrywise projections.
 * `RingHom.pullbackMatrixEquiv_symm_apply_apply`: the entries of the inverse image of a pair of
   matrices are the pairs of their entries.
+* `Matrix.existsUnique_map_eq_and_map_eq`: matrices glue uniquely over any square of maps in which
+  every compatible pair of entries comes from exactly one entry.
+* `RingHom.matrix_pullback_ext`: a (rectangular) matrix over the fibre product is determined by its
+  two entrywise projections.
 
 ## References
 
@@ -48,6 +52,18 @@ over the fibre product.
 -/
 
 public section
+
+/-- **Gluing matrices entrywise.** If every pair `(a, b)` with `f' a = j b` is `(i r, f r)` for
+exactly one `r`, then a pair of matrices with the same image under `f'` and `j` comes from exactly
+one matrix. -/
+theorem Matrix.existsUnique_map_eq_and_map_eq {R₁ R₂ R₃ R₄ m n : Type*} {i : R₁ → R₂}
+    {f' : R₂ → R₄} {f : R₁ → R₃} {j : R₃ → R₄}
+    (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
+    {X : Matrix m n R₂} {Y : Matrix m n R₃} (h : X.map f' = Y.map j) :
+    ∃! Z : Matrix m n R₁, Z.map i = X ∧ Z.map f = Y := by
+  choose Z hZ huniq using fun k l ↦ hcart (X k l) (Y k l) congr($h k l)
+  exact ⟨.of Z, ⟨Matrix.ext fun k l ↦ (hZ k l).1, Matrix.ext fun k l ↦ (hZ k l).2⟩,
+    fun Z' hZ' ↦ Matrix.ext fun k l ↦ huniq k l _ ⟨congr($(hZ'.1) k l), congr($(hZ'.2) k l)⟩⟩
 
 namespace RingHom
 
@@ -87,5 +103,12 @@ theorem pullbackMatrixEquiv_symm_apply_apply
     ((pullbackMatrixEquiv f g).symm X i j : R × S) =
       ((X : Matrix n n R × Matrix n n S).1 i j, (X : Matrix n n R × Matrix n n S).2 i j) :=
   (rfl)
+
+omit [Fintype n] [DecidableEq n] in
+/-- A matrix over `R ×_T S` is determined by its entrywise projections to `R` and to `S`. -/
+theorem matrix_pullback_ext {m : Type*} {M N : Matrix m n (f.pullback g)}
+    (h₁ : M.map (f.pullbackFst g) = N.map (f.pullbackFst g))
+    (h₂ : M.map (f.pullbackSnd g) = N.map (f.pullbackSnd g)) : M = N :=
+  Matrix.ext fun i j ↦ Subtype.ext (Prod.ext (congrFun₂ h₁ i j) (congrFun₂ h₂ i j))
 
 end RingHom

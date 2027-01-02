@@ -9,10 +9,12 @@ public import TauCeti.Geometry.Lie.Subgroup.FiniteIndex
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Residual
-import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 
 /-!
 # Finiteness of the residual stabilizer of a connection
+
+Assume the base is Hausdorff and σ-compact, both models are boundaryless, and the group model
+is finite-dimensional.
 
 Let `P → B` be a smooth principal `K`-bundle over a connected finite-dimensional base of positive
 dimension, whose structure group `K` is a compact Lie group, possibly disconnected, with Lie
@@ -95,7 +97,7 @@ variable {B G : Type*} {P : B → Type*}
   [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
-  [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G] [ContinuousMul G]
+  [FiniteDimensional ℝ EG]
   [FiniteDimensional ℝ EB] [Nontrivial EB] [T2Space B] [SigmaCompactSpace B] [PreconnectedSpace B]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
@@ -110,16 +112,18 @@ ineffective kernel, which fixes `A`, and elements of the stabilizer of `A` are d
 value at `x₀` (`TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mem_gaugeStabilizer_of_apply_eq`). -/
 theorem mem_gaugeIneffectiveKernel_iff_apply_mem_centralizer (hA : IsConnectionForm A)
     {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer A) (x₀ : ManifoldTotalSpace G P) :
+    haveI : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
     u ∈ gaugeIneffectiveKernel G P IB IG ↔
       (u : ManifoldTotalSpace G P → G) x₀ ∈
         Subgroup.centralizer (componentStabilizer G x₀ : Set G) := by
+  have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
   refine ⟨fun h ↦ apply_mem_centralizer_componentStabilizer_of_mem_gaugeIneffectiveKernel h x₀,
     fun h ↦ ?_⟩
   obtain ⟨v, hv, hvu⟩ := (exists_mem_gaugeIneffectiveKernel_apply_eq_iff (IB := IB) (IG := IG)).2 h
   exact hA.eq_of_mem_gaugeStabilizer_of_apply_eq (gaugeIneffectiveKernel_le_gaugeStabilizer hA hv)
     hu hvu ▸ hv
 
-variable [IB.Boundaryless] [CompactSpace G]
+variable [IB.Boundaryless] [IG.Boundaryless] [CompactSpace G]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
 
 /-- **The Lie algebra of the centralizer of the holonomy lies in that of the centralizer of the
@@ -129,10 +133,14 @@ subgroups are the gauge transformations `exp(t ξ)` for the parallel sections `�
 bundle and for those in `H⁰(B; 𝔷_P)` respectively. -/
 theorem lieSubalgebraOfSubgroup_centralizer_holonomySet_le_iff (hA : IsConnectionForm A)
     (x₀ : ManifoldTotalSpace G P) :
+    haveI : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
     Lie.lieSubalgebraOfSubgroup (I := IG) (Subgroup.centralizer (holonomySet A x₀)) ≤
         Lie.lieSubalgebraOfSubgroup (I := IG)
           (Subgroup.centralizer (componentStabilizer G x₀ : Set G)) ↔
       adDerivedCohomologyZero hβ hA = ⊥ := by
+  have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   -- `e` identifies the left-invariant derivations with the tangent Lie algebra at `1`.
   set e := leftInvariantDerivationEquivGroupLieAlgebra (I := IG) (G := G)
     BoundarylessManifold.isInteriorPoint
@@ -166,11 +174,8 @@ theorem lieSubalgebraOfSubgroup_centralizer_holonomySet_le_iff (hA : IsConnectio
         Subgroup.centralizer (holonomySet A x₀) := hexp X t ▸ hX t
     -- `e X` is fixed by the adjoint action of the holonomy, so it is the value of a parallel
     -- section `ξ`, whose gauge transformations `exp(t ξ)` fix `A`.
-    have hinv : e X ∈ holonomyInvariants A x₀ := mem_holonomyInvariants.2 fun g hg ↦ by
-      rw [← Lie.adjointRepresentation_apply (𝕜 := ℝ), ← Representation.mem_stabilizer,
-        Lie.stabilizer_adjointRepresentation_eq_centralizer, Subgroup.mem_centralizer_iff]
-      rintro _ ⟨t, rfl⟩
-      exact (Subgroup.mem_centralizer_iff.1 (hX' t) g hg).symm
+    have hinv : e X ∈ holonomyInvariants A x₀ :=
+      mem_holonomyInvariants_iff_forall_mulInvariantExp_smul_mem_centralizer.2 hX'
     obtain ⟨ξ, hξ⟩ := LinearMap.mem_range.1 ((hA.range_evalKerAdCovariantDeriv hβ x₀).symm ▸ hinv)
     have hstab := (hA.forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv
       hβ ξ).2 ξ.property
@@ -190,6 +195,8 @@ theorem finite_quotient_gaugeIneffectiveKernel_iff (hA : IsConnectionForm A) :
     Finite (gaugeStabilizer A ⧸
         (gaugeIneffectiveKernel G P IB IG).subgroupOf (gaugeStabilizer A)) ↔
       adDerivedCohomologyZero hβ hA = ⊥ := by
+  have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   rcases isEmpty_or_nonempty (ManifoldTotalSpace G P) with hP | ⟨⟨x₀⟩⟩
   · -- Over an empty total space the gauge group is trivial and both sides hold.
     have : Subsingleton (gaugeGroup G P IB IG) := ⟨fun _ _ ↦ Subtype.ext (funext isEmptyElim)⟩

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
-import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
+public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.CategoryTheory.Thin
 
 /-!
@@ -21,7 +22,10 @@ the fibres of `c` factors uniquely through `c`.
 The underlying continuous map of the descended morphism `g : Y ⟶ Z` is the map induced by the
 quotient map `c`. On sections over an open `W ⊆ Z`, it is the composite
 `Γ(Z, W) ⟶ Γ(X, h⁻¹ W) ⟶ Γ(X, c⁻¹ g⁻¹ W) ≅ Γ(Y, g⁻¹ W)`, using `c⁻¹ g⁻¹ W ⊆ h⁻¹ W` and the
-inverse of `c` on sections. The composite `c ≫ g` is then `h` as a morphism of presheafed spaces.
+inverse of `c` on sections. The same construction works when `c` is only injective on sections, if
+the sections of `𝒪_Z` pull back along `h` to sections of `𝒪_X` which come from `𝒪_Y`
+(`descOfMemRange`); this applies to quotients by groups, where `𝒪_Y` is the sheaf of invariant
+sections. The composite `c ≫ g` is then `h` as a morphism of presheafed spaces.
 Every point of `Y` is `c x` for some `x`, and the stalk map of `h` at `x` is the stalk map of `g`
 at `c x` followed by that of `c` at `x`, so the stalk maps of `g` are local because those of `h`
 are. Uniqueness holds because `c` is surjective and injective on sections, hence an epimorphism.
@@ -29,15 +33,23 @@ are. Uniqueness holds because `c` is surjective and injective on sections, hence
 The construction is compatible with any commutative square, in particular with base change: if
 `c' : X' ⟶ Y'` has the same two properties and `u ≫ c = c' ≫ v`, then the descent of `u ≫ h`
 along `c'` is `v` followed by the descent of `h` along `c`. The scheme versions of these results,
-which apply to contractions of curves, are in `TauCeti.AlgebraicGeometry.Descent.Contraction`.
+which apply to contractions of curves, are in
+`TauCeti.AlgebraicGeometry.Descent.Contraction.Basic`.
 
 ## Main definitions
 
+* `AlgebraicGeometry.LocallyRingedSpace.Hom.descOfMemRange`: the morphism `Y ⟶ Z` induced by a
+  morphism `X ⟶ Z` which is constant on the fibres of `c` and pulls sections back to sections
+  coming from `𝒪_Y`, when `c` is injective on sections.
 * `AlgebraicGeometry.LocallyRingedSpace.Hom.descOfIsQuotientMap`: the morphism `Y ⟶ Z` of locally
   ringed spaces induced by a morphism `X ⟶ Z` which is constant on the fibres of `c`.
 
 ## Main results
 
+* `AlgebraicGeometry.LocallyRingedSpace.Hom.comp_descOfMemRange`,
+  `AlgebraicGeometry.LocallyRingedSpace.Hom.eq_descOfMemRange`,
+  `AlgebraicGeometry.LocallyRingedSpace.Hom.existsUnique_comp_eq_of_mem_range`: the universal
+  property when `c` is injective on sections, from which the results below are deduced.
 * `AlgebraicGeometry.LocallyRingedSpace.Hom.comp_descOfIsQuotientMap`: the descended morphism
   factors `h`.
 * `AlgebraicGeometry.LocallyRingedSpace.Hom.eq_descOfIsQuotientMap`: it is the only such
@@ -65,10 +77,14 @@ namespace AlgebraicGeometry.LocallyRingedSpace.Hom
 
 variable {X Y Z : LocallyRingedSpace.{u}}
 
-section Desc
+section DescOfMemRange
 
-variable (c : X ⟶ Y) (hq : IsQuotientMap c.base) (hc : ∀ U, IsIso (c.c.app U)) (h : X ⟶ Z)
+variable (c : X ⟶ Y) (hq : IsQuotientMap c.base)
+  (hc : ∀ U : Opens Y, Function.Injective (c.c.app (op U))) (h : X ⟶ Z)
   (hh : Function.FactorsThrough h.base c.base)
+  (hr : ∀ (W : Opens Z) (V : Opens Y)
+    (e : (Opens.map c.base).obj V ≤ (Opens.map h.base).obj W) (s : Z.presheaf.obj (op W)),
+    h.toHom.appLE W _ e s ∈ (c.c.app (op V)).hom.range)
 
 /-- The continuous map `Y → Z` induced by `h` along the quotient map `c`. -/
 private noncomputable def descBase : Y.toTopCat ⟶ Z.toTopCat :=
@@ -83,82 +99,155 @@ private theorem preimage_descBase_le (W : Opens Z) :
   intro x hx
   simpa [← comp_descBase c hq h hh] using hx
 
-/-- The descended morphism as a morphism of presheafed spaces: on sections over `W` it maps
-`Γ(Z, W)` to `Γ(X, c⁻¹ g⁻¹ W)` by `h`, and then back to `Γ(Y, g⁻¹ W)` by the inverse of `c`. -/
+/-- The descended morphism on sections over `W`: the map `Γ(Z, W) ⟶ Γ(X, c⁻¹ g⁻¹ W)` given by `h`
+has values in the image of the injective map `Γ(Y, g⁻¹ W) ⟶ Γ(X, c⁻¹ g⁻¹ W)`. -/
+private noncomputable def descApp (W : Opens Z) :
+    Z.presheaf.obj (op W) ⟶ Y.presheaf.obj (op ((Opens.map (descBase c hq h hh)).obj W)) :=
+  CommRingCat.ofHom <| (h.toHom.appLE W _ (preimage_descBase_le c hq h hh W)).hom
+    |>.codRestrictOfInjective (c.c.app _).hom (hc _) (hr W _ _)
+
+/-- On sections over `W`, the composite `c ≫ g` is the restriction of `h` from `h⁻¹ W` to
+`c⁻¹ g⁻¹ W`. -/
+private theorem descApp_comp (W : Opens Z) :
+    descApp c hq hc h hh hr W ≫ c.c.app (op ((Opens.map (descBase c hq h hh)).obj W)) =
+      h.toHom.appLE W _ (preimage_descBase_le c hq h hh W) := by
+  ext s
+  exact RingHom.codRestrictOfInjective_comp_apply ..
+
+/-- The descended morphism as a morphism of presheafed spaces. -/
 private noncomputable def descPsh : Y.toPresheafedSpace ⟶ Z.toPresheafedSpace where
   base := descBase c hq h hh
   c :=
-    { app W := (h.c.app W ≫ X.presheaf.map (homOfLE (preimage_descBase_le c hq h hh W.unop)).op) ≫
-        inv (c.c.app (op ((Opens.map (descBase c hq h hh)).obj W.unop)))
+    { app W := descApp c hq hc h hh hr W.unop
       naturality W W' i := by
-        rw [← cancel_mono (c.c.app _)]
-        simp [← Functor.map_comp]
-        congr 2 }
+        have : Mono (c.c.app (op ((Opens.map (descBase c hq h hh)).obj W'.unop))) :=
+          ConcreteCategory.mono_of_injective _ (hc _)
+        rw [← cancel_mono (c.c.app (op ((Opens.map (descBase c hq h hh)).obj W'.unop)))]
+        have hn := c.c.naturality ((Opens.map (descBase c hq h hh)).map i.unop).op
+        dsimp at hn ⊢
+        rw [Category.assoc, descApp_comp, Category.assoc, hn, reassoc_of% descApp_comp]
+        simp [PresheafedSpace.Hom.map_appLE, PresheafedSpace.Hom.appLE_map] }
 
-/-- On sections over `W`, the composite `c ≫ g` is the restriction of `h` from `h⁻¹ W` to
-`c⁻¹ g⁻¹ W`, since the inverse of `c` on sections cancels against `c`. -/
+/-- On sections over `W`, the composite `c ≫ g` is `descApp` followed by `c`, hence the restriction
+of `h` from `h⁻¹ W` to `c⁻¹ g⁻¹ W`. -/
 private theorem comp_descPsh_c_app (W : Opens Z) :
-    (c.toHom ≫ descPsh c hq hc h hh).c.app (op W) =
-      h.c.app (op W) ≫ X.presheaf.map (homOfLE (preimage_descBase_le c hq h hh W)).op := by
+    (c.toHom ≫ descPsh c hq hc h hh hr).c.app (op W) =
+      h.toHom.appLE W _ (preimage_descBase_le c hq h hh W) := by
   rw [PresheafedSpace.comp_c_app]
-  simp [descPsh]
+  exact descApp_comp c hq hc h hh hr W
 
-private theorem comp_descPsh : c.toHom ≫ descPsh c hq hc h hh = h.toHom := by
+private theorem comp_descPsh : c.toHom ≫ descPsh c hq hc h hh hr = h.toHom := by
   refine PresheafedSpace.ext_of_app (comp_descBase c hq h hh) fun W ↦ ?_
   rw [comp_descPsh_c_app]
-  exact Functor.comp_map_comp_map_eq_self _ _ _
+  exact (PresheafedSpace.Hom.appLE_map ..).trans (PresheafedSpace.Hom.appLE_eq_app ..)
 
-private theorem isLocalHom_stalkMap_descPsh (y : Y) :
-    IsLocalHom ((descPsh c hq hc h hh).stalkMap y).hom := by
-  obtain ⟨x, hx⟩ := hq.surjective y
-  exact LocallyRingedSpace.isLocalHom_stalkMap_of_comp_eq c (descPsh c hq hc h hh) h
-    (comp_descPsh c hq hc h hh) hx
+/-- **Descent of a morphism whose sections descend.** Let `c : X ⟶ Y` be a topological quotient map
+which is injective on sections. A morphism `h : X ⟶ Z` of locally ringed spaces which is constant
+on the fibres of `c`, and along which the sections of `𝒪_Z` pull back to sections of `𝒪_X` coming
+from `𝒪_Y`, induces the morphism `Y ⟶ Z` through which it factors
+(`AlgebraicGeometry.LocallyRingedSpace.Hom.comp_descOfMemRange`). -/
+noncomputable def descOfMemRange : Y ⟶ Z where
+  toHom := descPsh c hq hc h hh hr
+  prop y := by
+    obtain ⟨x, hx⟩ := hq.surjective y
+    exact LocallyRingedSpace.isLocalHom_stalkMap_of_comp_eq c (descPsh c hq hc h hh hr) h
+      (comp_descPsh c hq hc h hh hr) hx
+
+/-- The morphism descended along `c` factors the original morphism. -/
+@[reassoc (attr := simp)]
+theorem comp_descOfMemRange : c ≫ c.descOfMemRange hq hc h hh hr = h :=
+  LocallyRingedSpace.Hom.ext' (comp_descPsh c hq hc h hh hr)
+
+/-- On points, the morphism descended along `c` sends `c x` to `h x`. -/
+@[simp]
+theorem descOfMemRange_base_apply (x : X) :
+    (c.descOfMemRange hq hc h hh hr).base (c.base x) = h.base x := by
+  rw [← ConcreteCategory.comp_apply, ← LocallyRingedSpace.comp_base, comp_descOfMemRange]
+
+/-- The morphism descended along `c` is the only morphism through which `h` factors. -/
+theorem eq_descOfMemRange {g : Y ⟶ Z} (hg : c ≫ g = h) : g = c.descOfMemRange hq hc h hh hr := by
+  have := epi_of_base_surjective_of_c_app_mono c hq.surjective fun U ↦
+    ConcreteCategory.mono_of_injective _ (hc U.unop)
+  rw [← cancel_epi c, hg, comp_descOfMemRange]
+
+/-- Descending a morphism already expressed as a composite through `c` recovers that morphism. -/
+@[simp]
+theorem descOfMemRange_comp (g : Y ⟶ Z) (hh' : Function.FactorsThrough (c ≫ g).base c.base)
+    (hr' : ∀ (W : Opens Z) (V : Opens Y)
+      (e : (Opens.map c.base).obj V ≤ (Opens.map (c ≫ g).base).obj W) (s : Z.presheaf.obj (op W)),
+      (c ≫ g).toHom.appLE W _ e s ∈ (c.c.app (op V)).hom.range) :
+    c.descOfMemRange hq hc (c ≫ g) hh' hr' = g :=
+  (eq_descOfMemRange c hq hc (c ≫ g) hh' hr' rfl).symm
+
+/-- Descent along `c` preserves morphisms over a base: if `h` lies over `S` through `Z ⟶ S` and
+`c` lies over `S` through `Y ⟶ S`, then so does the descended morphism. -/
+@[reassoc]
+theorem descOfMemRange_comp_eq {S : LocallyRingedSpace.{u}} {p : Y ⟶ S} {q : Z ⟶ S}
+    (e : h ≫ q = c ≫ p) : c.descOfMemRange hq hc h hh hr ≫ q = p := by
+  have := epi_of_base_surjective_of_c_app_mono c hq.surjective fun U ↦
+    ConcreteCategory.mono_of_injective _ (hc U.unop)
+  rw [← cancel_epi c, comp_descOfMemRange_assoc, e]
+
+include hq hc hh hr in
+/-- If `c : X ⟶ Y` is a topological quotient map which is injective on sections, then a morphism
+`h : X ⟶ Z` which is constant on the fibres of `c`, and along which sections of `𝒪_Z` pull back to
+sections coming from `𝒪_Y`, factors uniquely through `c`. -/
+theorem existsUnique_comp_eq_of_mem_range : ∃! g : Y ⟶ Z, c ≫ g = h :=
+  ⟨c.descOfMemRange hq hc h hh hr, comp_descOfMemRange c hq hc h hh hr,
+    fun _ ↦ eq_descOfMemRange c hq hc h hh hr⟩
+
+end DescOfMemRange
+
+section Desc
+
+variable (c : X ⟶ Y) (hq : IsQuotientMap c.base) (hc : ∀ U, IsIso (c.c.app U)) (h : X ⟶ Z)
+  (hh : Function.FactorsThrough h.base c.base)
 
 /-- **Descent along a contraction.** Let `c : X ⟶ Y` be a topological quotient map for which
 `𝒪_Y → c_* 𝒪_X` is an isomorphism. A morphism `h : X ⟶ Z` of locally ringed spaces whose
 underlying map is constant on the fibres of `c` induces the morphism `Y ⟶ Z` through which it
 factors (`AlgebraicGeometry.LocallyRingedSpace.Hom.comp_descOfIsQuotientMap`). -/
 noncomputable def descOfIsQuotientMap : Y ⟶ Z :=
-  ⟨descPsh c hq hc h hh, isLocalHom_stalkMap_descPsh c hq hc h hh⟩
+  have hb (U : Opens Y) := (ConcreteCategory.isIso_iff_bijective (c.c.app (op U))).1 (hc _)
+  c.descOfMemRange hq (fun U ↦ (hb U).injective) h hh fun _ V _ _ ↦ (hb V).surjective _
 
 /-- The morphism descended along `c` factors the original morphism. -/
 @[reassoc (attr := simp)]
 theorem comp_descOfIsQuotientMap : c ≫ c.descOfIsQuotientMap hq hc h hh = h :=
-  LocallyRingedSpace.Hom.ext' (comp_descPsh c hq hc h hh)
+  comp_descOfMemRange ..
 
 /-- On points, the morphism descended along `c` sends `c x` to `h x`. -/
 @[simp]
 theorem descOfIsQuotientMap_base_apply (x : X) :
-    (c.descOfIsQuotientMap hq hc h hh).base (c.base x) = h.base x := by
-  rw [← ConcreteCategory.comp_apply, ← LocallyRingedSpace.comp_base, comp_descOfIsQuotientMap]
+    (c.descOfIsQuotientMap hq hc h hh).base (c.base x) = h.base x :=
+  descOfMemRange_base_apply ..
 
 /-- The morphism descended along `c` is the only morphism through which `h` factors. -/
 theorem eq_descOfIsQuotientMap {g : Y ⟶ Z} (hg : c ≫ g = h) :
-    g = c.descOfIsQuotientMap hq hc h hh := by
-  have := epi_of_base_surjective_of_c_app_mono c hq.surjective fun U ↦ (hc U).mono_of_iso
-  rw [← cancel_epi c, hg, comp_descOfIsQuotientMap]
+    g = c.descOfIsQuotientMap hq hc h hh :=
+  eq_descOfMemRange _ _ _ _ _ _ hg
 
 /-- Descending a morphism already expressed as a composite through `c` recovers that morphism. -/
 @[simp]
 theorem descOfIsQuotientMap_comp (g : Y ⟶ Z) (hh' : Function.FactorsThrough (c ≫ g).base c.base) :
     c.descOfIsQuotientMap hq hc (c ≫ g) hh' = g :=
-  (eq_descOfIsQuotientMap c hq hc (c ≫ g) hh' rfl).symm
+  descOfMemRange_comp ..
 
 include hq hc hh in
 /-- **The universal property of a contraction.** If `c : X ⟶ Y` is a topological quotient map for
 which `𝒪_Y → c_* 𝒪_X` is an isomorphism, then every morphism of locally ringed spaces
 `h : X ⟶ Z` whose underlying map is constant on the fibres of `c` factors uniquely through `c`. -/
 theorem existsUnique_comp_eq_of_isQuotientMap : ∃! g : Y ⟶ Z, c ≫ g = h :=
-  ⟨c.descOfIsQuotientMap hq hc h hh, comp_descOfIsQuotientMap c hq hc h hh,
-    fun _ ↦ eq_descOfIsQuotientMap c hq hc h hh⟩
+  have hb (U : Opens Y) := (ConcreteCategory.isIso_iff_bijective (c.c.app (op U))).1 (hc _)
+  existsUnique_comp_eq_of_mem_range c hq (fun U ↦ (hb U).injective) h hh
+    fun _ V _ _ ↦ (hb V).surjective _
 
 /-- Descent along `c` preserves morphisms over a base: if `h` lies over `S` through `Z ⟶ S` and
 `c` lies over `S` through `Y ⟶ S`, then so does the descended morphism. -/
 @[reassoc]
 theorem descOfIsQuotientMap_comp_eq {S : LocallyRingedSpace.{u}} {p : Y ⟶ S} {q : Z ⟶ S}
-    (e : h ≫ q = c ≫ p) : c.descOfIsQuotientMap hq hc h hh ≫ q = p := by
-  have := epi_of_base_surjective_of_c_app_mono c hq.surjective fun U ↦ (hc U).mono_of_iso
-  rw [← cancel_epi c, comp_descOfIsQuotientMap_assoc, e]
+    (e : h ≫ q = c ≫ p) : c.descOfIsQuotientMap hq hc h hh ≫ q = p :=
+  descOfMemRange_comp_eq _ _ _ _ _ _ e
 
 include hh in
 /-- Given a commutative square `u ≫ c = c' ≫ v`, if `h` is constant on the fibres of `c`, then

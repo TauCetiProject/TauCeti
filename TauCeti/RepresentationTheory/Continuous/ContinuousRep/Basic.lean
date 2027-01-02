@@ -17,8 +17,10 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 
 /-!
@@ -646,14 +648,20 @@ section Kernel
 variable {Γ A M : Type*} [Group Γ] [TopologicalSpace Γ] [Semiring A] [AddCommMonoid M]
   [Module A M] [TopologicalSpace M] [T2Space M]
 
-/-- **The kernel of a continuous representation on a Hausdorff module is closed**: it is the
-intersection over `x : M` of the closed sets `{g | ρ g x = x}`. -/
-theorem isClosed_ker (ρ : ContinuousRep Γ A M) : IsClosed (ρ.toRepresentation.ker : Set Γ) := by
-  have : (ρ.toRepresentation.ker : Set Γ) = ⋂ x : M, {g | ρ g x = x} := by
+/-- Two continuous representations on a Hausdorff module agree on a closed subgroup. -/
+theorem isClosed_eqLocus (σ ρ : ContinuousRep Γ A M) :
+    IsClosed (σ.toRepresentation.eqLocus ρ.toRepresentation : Set Γ) := by
+  have he : (σ.toRepresentation.eqLocus ρ.toRepresentation : Set Γ) =
+      ⋂ x : M, {g | σ g x = ρ g x} := by
     ext g
-    simp [MonoidHom.mem_ker, LinearMap.ext_iff]
-  rw [this]
-  exact isClosed_iInter fun x ↦ isClosed_eq (ρ.continuous_orbit x) continuous_const
+    simp [LinearMap.ext_iff]
+  rw [he]
+  exact isClosed_iInter fun x ↦ isClosed_eq (σ.continuous_orbit x) (ρ.continuous_orbit x)
+
+/-- The kernel of a continuous representation on a Hausdorff module is closed. -/
+theorem isClosed_ker (ρ : ContinuousRep Γ A M) : IsClosed (ρ.toRepresentation.ker : Set Γ) :=
+  -- Both sets are definitionally {g | ρ g = 1}, since the trivial action is the identity.
+  isClosed_eqLocus ρ (trivial Γ A M)
 
 end Kernel
 
@@ -789,9 +797,7 @@ theorem baseChange_apply (ρ : ContinuousRep Γ A M) (g : Γ) :
 theorem baseChange_apply_of_forall_apply_eq_smul (ρ : ContinuousRep Γ A M) {g : Γ} {c : A}
     (h : ∀ x, ρ g x = c • x) (y : B ⊗[A] M) : ρ.baseChange B g y = algebraMap A B c • y := by
   rw [baseChange_apply]
-  induction y using TensorProduct.inductionOn with
-  | add y z hy hz => rw [map_add, hy, hz, smul_add]
-  | tmul b x => rw [LinearMap.baseChange_tmul, h, TensorProduct.tmul_smul, algebraMap_smul]
+  exact Submodule.baseChange_apply_eq_smul (P := ⊤) c (fun x _ => h x) (by simp)
 
 section Iso
 
@@ -938,6 +944,24 @@ omit [IsTopologicalSemiring B] in
 theorem coe_unitsMapCharacter_apply (χ : Γ →ₜ* Aˣ) (g : Γ) :
     (unitsMapCharacter B χ g : B) = algebraMap A B (χ g) :=
   ContinuousMonoidHom.coe_unitsMap_apply _ _
+
+omit [IsTopologicalSemiring B] in
+/-- As a homomorphism, the extended character is the character followed by the map of unit groups
+induced by `A → B`. -/
+theorem toMonoidHom_unitsMapCharacter (χ : Γ →ₜ* Aˣ) :
+    (unitsMapCharacter B χ : Γ →* Bˣ) =
+      (Units.map (algebraMap A B : A →* B)).comp (χ : Γ →* Aˣ) :=
+  MonoidHom.ext fun g ↦ Units.ext <| by simp
+
+omit [IsTopologicalSemiring B] in
+/-- Extending the coefficients of a character of a group along an injective map `A → B` preserves
+its kernel. Injectivity is needed: along `ℤ → ZMod 2` every character becomes trivial, also the
+identity of `ℤˣ`. -/
+theorem ker_unitsMapCharacter {G : Type*} [Group G] [TopologicalSpace G]
+    (h : Function.Injective (algebraMap A B)) (χ : G →ₜ* Aˣ) :
+    (unitsMapCharacter B χ : G →* Bˣ).ker = (χ : G →* Aˣ).ker := by
+  rw [toMonoidHom_unitsMapCharacter]
+  exact MonoidHom.ker_comp_of_injective _ _ (Units.map_injective h)
 
 omit [IsTopologicalSemiring B] in
 /-- Extending the coefficients of a character commutes with precomposition. -/

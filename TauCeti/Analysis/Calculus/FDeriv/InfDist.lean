@@ -17,14 +17,20 @@ is exactly one (`TauCeti.norm_fderiv_infDist_eq_one`): moving from `x` straight 
 nearest point of `s` decreases the distance at almost unit speed. Combined with Rademacher's
 theorem, this says that in a finite-dimensional space the distance function solves the eikonal
 equation `‖D (infDist · s)‖ = 1` almost everywhere off the closure of `s`, while its derivative
-vanishes on the closure (`TauCeti.norm_fderiv_infDist_ae_eq_indicator`). This is the identity that
-turns the coarea formula for the distance function into a formula for the volume of parallel
-sets.
+vanishes almost everywhere on the closure (`TauCeti.norm_fderiv_infDist_ae_eq_indicator`). This is
+the identity that turns the coarea formula for the distance function into a formula for the volume
+of parallel sets.
+
+The vanishing of the derivative at almost every point `x` of `closure s`
+(`TauCeti.ae_hasFDerivAt_infDist_zero`) says that `infDist y s` is `o(‖y - x‖)` as `y → x`: the set
+`s`, which need not be measurable, has points much closer to `y` than `x` is
+(`TauCeti.eventually_exists_mem_norm_sub_le_of_hasFDerivAt_infDist`).
 -/
 
 public section
 
 open Metric Set MeasureTheory Filter
+open scoped Topology
 
 namespace TauCeti
 
@@ -84,24 +90,47 @@ theorem norm_fderiv_infDist_eq_one {s : Set E} (hs : s.Nonempty) {x : E} (hx : x
     exact (neg_le_abs _).trans h
   linarith
 
+/-- If the distance to `s` has derivative zero at a point `x ∈ s`, then for every `c > 0`, each
+point `y` near `x` lies within `c * ‖y - x‖` of a point of `s`. -/
+theorem eventually_exists_mem_norm_sub_le_of_hasFDerivAt_infDist {s : Set E} {x : E} (hx : x ∈ s)
+    (h₀ : HasFDerivAt (infDist · s) (0 : E →L[ℝ] ℝ) x) {c : ℝ} (hc : 0 < c) :
+    ∀ᶠ y in 𝓝 x, ∃ e ∈ s, ‖e - y‖ ≤ c * ‖y - x‖ := by
+  filter_upwards [(hasFDerivAt_iff_isLittleO.1 h₀).def (half_pos hc)] with y hy
+  simp only [infDist_zero_of_mem hx, sub_zero, zero_apply, Real.norm_eq_abs] at hy
+  rw [abs_of_nonneg infDist_nonneg] at hy
+  rcases eq_or_ne y x with rfl | hyx
+  · exact ⟨y, hx, by simp⟩
+  have hpos : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hyx)
+  obtain ⟨e, he, hye⟩ := (infDist_lt_iff ⟨x, hx⟩).1
+    (hy.trans_lt (by nlinarith : c / 2 * ‖y - x‖ < c * ‖y - x‖))
+  exact ⟨e, he, by rw [← dist_eq_norm, dist_comm]; exact hye.le⟩
+
 section Rademacher
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
 
+/-- For an arbitrary set `s`, the distance to `s` has derivative zero at almost every point of the
+closure of `s`. -/
+theorem ae_hasFDerivAt_infDist_zero (s : Set E) :
+    ∀ᵐ x ∂μ, x ∈ closure s → HasFDerivAt (infDist · s) (0 : E →L[ℝ] ℝ) x := by
+  filter_upwards [(lipschitz_infDist_pt (s := s)).ae_differentiableAt (μ := μ)] with x hx hcl
+  -- On the closure the distance attains its minimum.
+  have hmin : IsLocalMin (infDist · s) x := Eventually.of_forall fun y => by
+    simp only [(mem_closure_iff_infDist_zero (closure_nonempty_iff.1 ⟨x, hcl⟩)).1 hcl]
+    exact infDist_nonneg
+  exact hmin.fderiv_eq_zero ▸ hx.hasFDerivAt
+
 /-- **The distance to a set solves the eikonal equation almost everywhere.** Against an additive
 Haar measure on a finite-dimensional real normed space, the derivative of the distance to a
-nonempty set `s` has norm one at almost every point off the closure of `s`, and vanishes on the
-closure. -/
+nonempty set `s` has norm one at almost every point off the closure of `s`, and vanishes at almost
+every point of the closure. -/
 theorem norm_fderiv_infDist_ae_eq_indicator {s : Set E} (hs : s.Nonempty) :
     (fun x => ‖fderiv ℝ (infDist · s) x‖) =ᵐ[μ] (closure s)ᶜ.indicator 1 := by
-  filter_upwards [(lipschitz_infDist_pt (s := s)).ae_differentiableAt (μ := μ)] with x hx
+  filter_upwards [(lipschitz_infDist_pt (s := s)).ae_differentiableAt (μ := μ),
+    ae_hasFDerivAt_infDist_zero s] with x hx hx₀
   by_cases hcl : x ∈ closure s
-  · -- On the closure the distance attains its minimum.
-    have hmin : IsLocalMin (infDist · s) x := Eventually.of_forall fun y => by
-      simp only [(mem_closure_iff_infDist_zero hs).1 hcl]
-      exact infDist_nonneg
-    rw [hmin.fderiv_eq_zero, indicator_of_notMem (not_not.2 hcl), norm_zero]
+  · rw [(hx₀ hcl).fderiv, indicator_of_notMem (not_not.2 hcl), norm_zero]
   · rw [indicator_of_mem hcl, norm_fderiv_infDist_eq_one hs hcl hx, Pi.one_apply]
 
 end Rademacher

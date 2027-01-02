@@ -8,7 +8,11 @@ module
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.OrthogonalPolynomials.MonicRecurrence
 public import TauCeti.LinearAlgebra.Matrix.Hankel.ShiftedColumn
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
+import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Hankel determinants of the moments and the monic orthogonal polynomials
@@ -34,10 +38,15 @@ with finite moments. For an orthogonality measure we also have
 
 * `TauCeti.OrthogonalPolynomials.pairing_eq_rieszFunctional_moment`: with finite moments, the
   pairing `⟨p, q⟩` is the Riesz functional of the moments applied to `p * q`.
+  `TauCeti.OrthogonalPolynomials.integral_eval_eq_rieszFunctional_moment` is the same for the
+  integral `∫ p dμ`.
 * `TauCeti.OrthogonalPolynomials.hankelDet_moment_eq_prod`: `Δₙ = ∏_{k<n} h_k`, for every measure
   with finite moments.
-* `TauCeti.OrthogonalPolynomials.hankelDet_moment_pos_iff`: with finite moments, `Δₙ > 0` iff the
-  support of `μ` has at least `n` points.
+* `TauCeti.OrthogonalPolynomials.hankelDet_moment_pos_iff`: with moments through degree
+  `2n - 2`, `Δₙ > 0` iff the support of `μ` has at least `n` points.
+* `TauCeti.OrthogonalPolynomials.hankelDet_shifted_moment_pos_iff`: for nonnegative weight
+  `u^d` and finite shifted moments through degree `2n - 2`, the shifted determinant is positive
+  iff the weighted measure has at least `n` support points.
 * `TauCeti.OrthogonalPolynomials.hankelDet_pos`: the Hankel determinants of an orthogonality
   measure are positive.
 * `TauCeti.OrthogonalPolynomials.normSq_monic_eq`: `h_n = Δ_{n+1} / Δ_n`, for every measure with
@@ -96,6 +105,12 @@ theorem pairing_eq_rieszFunctional_moment (p q : ℝ[X]) :
   rw [pairing_def, h, rieszFunctional_apply, Polynomial.sum_def]
   simp [moment_def]
 
+/-- With finite moments, the integral `∫ p dμ` is the Riesz functional of the moment sequence
+`μₖ = ∫ xᵏ dμ` applied to `p`. -/
+theorem integral_eval_eq_rieszFunctional_moment (p : ℝ[X]) :
+    ∫ x, p.eval x ∂μ = rieszFunctional (moment id · μ) p := by
+  simpa [pairing_def] using pairing_eq_rieszFunctional_moment hint p 1
+
 /-- **The Hankel determinants as products of squared norms** (DLMF 18.2.27). For a measure with
 finite moments, the Hankel determinant `Δₙ = det (μ_{i+j})_{i,j<n}` of its moments is the product
 `h₀ h₁ ⋯ h_{n-1}` of the squared norms of the monic orthogonal polynomials. -/
@@ -111,21 +126,6 @@ theorem hankelDet_moment_eq_prod (n : ℕ) :
   rw [of_apply, ← pairing_eq_rieszFunctional_moment hint, (isOrthogonal_monic hint).pairing_eq,
     diagonal_apply]
   by_cases hij : i = j <;> simp [hij, Fin.val_inj]
-
-/-- **Positivity of the Hankel determinants.** For a measure with finite moments, `Δₙ > 0` iff the
-support of `μ` has at least `n` points. -/
-theorem hankelDet_moment_pos_iff {n : ℕ} :
-    0 < hankelDet (moment id · μ) n ↔ (n : ℕ∞) ≤ μ.support.encard := by
-  rw [hankelDet_moment_eq_prod hint]
-  refine ⟨fun h => ?_, fun h => Finset.prod_pos fun k hk => normSq_def μ (monic μ) k ▸
-    pairing_monic_self_pos hint ((Nat.cast_lt.2 (Finset.mem_range.1 hk)).trans_le h)⟩
-  by_contra! hlt
-  -- the support has `K < n` points, and then `monic μ K` vanishes on it
-  obtain ⟨K, hK⟩ := ENat.ne_top_iff_exists.1 hlt.ne_top
-  have hKn : K < n := by exact_mod_cast hK ▸ hlt
-  refine h.ne' (Finset.prod_eq_zero (Finset.mem_range.2 hKn) ?_)
-  exact (normSq_def μ (monic μ) K).trans <| pairing_eq_zero_of_forall_mem_support
-    (fun _ hx => eval_monic_eq_zero_of_mem_support hint hK.symm hx) _
 
 /-- **The squared norms as quotients of Hankel determinants.** For a measure with finite moments,
 `h_n = Δ_{n+1} / Δ_n`. When `Δ_n = 0`, that is when the support has fewer than `n` points, both
@@ -226,11 +226,41 @@ theorem nextCoeff_monic_eq (n : ℕ) :
 
 end FiniteMoments
 
+/-- **Positivity of the Hankel determinants.** If the moments appearing in the matrix are
+finite, `Δₙ > 0` iff the support of `μ` has at least `n` points. -/
+theorem hankelDet_moment_pos_iff {n : ℕ}
+    (hint : ∀ k, k + 2 ≤ 2 * n → Integrable (fun x : ℝ ↦ x ^ k) μ) :
+    0 < hankelDet (moment id · μ) n ↔ (n : ℕ∞) ≤ μ.support.encard := by
+  cases n with
+  | zero => simp [← det_hankelMatrix]
+  | succ n =>
+    have hrep : RepresentsUpTo μ (moment id · μ) (2 * n) :=
+      representsUpTo_iff.mpr fun k hk ↦
+        ⟨hint k (by omega), by simp [ProbabilityTheory.moment_def]⟩
+    rw [← det_hankelMatrix, Nat.cast_succ, ← hrep.posDef_hankelMatrix_iff_le_encard]
+    exact ⟨fun h ↦ hrep.posSemidef_hankelMatrix.posDef_iff_det_ne_zero.mpr h.ne',
+      fun h ↦ h.det_pos⟩
+
+/-- With nonnegative weight `u^d` and the moments needed for the size `n` section, the shifted
+Hankel determinant is positive iff the weighted measure has at least `n` support points. -/
+theorem hankelDet_shifted_moment_pos_iff {d n : ℕ} (hpos : ∀ᵐ u ∂μ, 0 ≤ u ^ d)
+    (hint : ∀ k, k + 2 ≤ 2 * n → Integrable (fun u : ℝ ↦ u ^ (d + k)) μ) :
+    0 < hankelDet (fun k ↦ ∫ u, u ^ (d + k) ∂μ) n ↔
+      (n : ℕ∞) ≤ (μ.withDensity fun u ↦ ENNReal.ofReal (u ^ d)).support.encard := by
+  have h := moment_withDensity_pow (μ := μ) (X := id) (d := d) aemeasurable_id hpos
+  simp only [id_eq] at h
+  rw [← funext h]
+  apply hankelDet_moment_pos_iff
+  intro k hk
+  rw [MeasureTheory.integrable_withDensity_ofReal_iff (ρ := fun u : ℝ ↦ u ^ d)
+    (by fun_prop) hpos]
+  simpa only [smul_eq_mul, pow_add] using hint k hk
+
 /-- The Hankel determinants of an orthogonality measure are positive (Chihara, Ch. I,
 Theorem 3.4). -/
 theorem hankelDet_pos (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
     0 < hankelDet (moment id · μ) n :=
-  (hankelDet_moment_pos_iff hμ.integrable_pow).2 (hμ.natCast_le_encard_support n)
+  (hankelDet_moment_pos_iff fun k _ ↦ hμ.integrable_pow k).2 (hμ.natCast_le_encard_support n)
 
 /-- **The determinant formula for the monic orthogonal polynomials** (DLMF 18.2.29). For an
 orthogonality measure, `p_{n+1}(x)` is the determinant of the bordered moment matrix, with rows
@@ -247,7 +277,8 @@ theorem eval_monic_eq_det (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (x : ℝ) 
 theorem alpha_eq_hankelDet (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
     alpha μ n = hankelDet' (moment id · μ) (n + 1) / hankelDet (moment id · μ) (n + 1) -
       hankelDet' (moment id · μ) n / hankelDet (moment id · μ) n := by
-  rw [← recB_monic, recB_eq_coeff hμ (isOrthogonal_monic hμ.integrable_pow),
+  rw [← recB_monic, recB_eq_coeff hμ.integrable_pow (isOrthogonal_monic hμ.integrable_pow)
+      (by simp [hμ.encard_support]),
     (monic_monic μ _).leadingCoeff, (monic_monic μ _).leadingCoeff, div_one, div_one,
     nextCoeff_monic_eq hμ.integrable_pow, nextCoeff_monic_eq hμ.integrable_pow]
   ring

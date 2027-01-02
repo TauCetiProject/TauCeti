@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.Trivial
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SplittingTorsor.FinitelyGenerated
 public import Mathlib.Topology.Instances.ZMod
 
@@ -58,12 +59,8 @@ instance : TopologicalSpace TrivialLine := ⊥
 instance : DiscreteTopology TrivialLine := ⟨rfl⟩
 
 /-- The trivial action of `ℤ/2`. -/
-instance : DistribMulAction (Multiplicative (ZMod 2)) TrivialLine where
-  smul _ c := c
-  one_smul _ := rfl
-  mul_smul _ _ _ := rfl
-  smul_zero _ := rfl
-  smul_add _ _ _ := rfl
+instance : DistribMulAction (Multiplicative (ZMod 2)) TrivialLine :=
+  trivialDistribMulAction _ _
 
 @[simp] theorem smul_eq_self (g : Multiplicative (ZMod 2)) (c : TrivialLine) : g • c = c := (rfl)
 

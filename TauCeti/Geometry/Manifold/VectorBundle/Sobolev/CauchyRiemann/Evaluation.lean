@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Regularity
 import Mathlib.SetTheory.Cardinal.Embedding
-import TauCeti.Geometry.Manifold.Connected
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
@@ -41,6 +41,9 @@ hypothesis `2 (d + 1) ≤ ind D_p`, for `1 < p < ∞` and `d ≥ -1`:
   (`TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEval_surjective_of_le_index`), and at exactly
   `d + 1` distinct points it is bijective
   (`TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEval_bijective_of_le_index`);
+* so the values at at most `d + 1` distinct points can be prescribed for a smooth section in the
+  kernel of `D`
+  (`TauCeti.IsRealCauchyRiemannOperator.exists_contMDiff_forall_apply_eq_of_le_index`);
 * in particular, if `d ≥ 0`, every value at every point is taken by a smooth section in the kernel
   of `D` (`TauCeti.IsRealCauchyRiemannOperator.exists_contMDiff_apply_eq_of_le_index`), so a
   smooth solution of `D ξ = η` can be corrected by an element of the kernel to vanish at a given
@@ -204,7 +207,7 @@ operator on a complex line bundle `L` of degree `d = c₁(L)[M]` has real dimens
 `2 (d + 1)`, and is zero if `d < 0`: evaluation at `d + 1` distinct points is injective. -/
 theorem finrank_ker_sobolevL_le (hp : 1 < p) :
     finrank ℝ (hD.sobolevL A hDs volume p).ker ≤ 2 * (d + 1).toNat := by
-  have : Infinite M := infinite_of_nontrivial_model (E := ℂ)
+  have : Infinite M := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := M)
   -- Any `d + 1` distinct points of the infinite surface `M`.
   let x : Fin (d + 1).toNat ↪ M := Fin.valEmbedding.trans (Infinite.natEmbedding M)
   have := VectorBundle.finiteDimensional_pi ℝ ℂ L x
@@ -238,12 +241,9 @@ theorem sobolevL_surjective_of_le_index (hp : 1 < p) (hp_top : p ≠ ⊤) (hd₁
   have hk := finrank_ker_sobolevL_le A hD hDs hd hp
   rw [ContinuousLinearMap.index_eq_finrank_sub] at hind
   -- The cokernel has dimension at most `dim ker - ind ≤ 0`.
-  have hc : Subsingleton (_ ⧸ LinearMap.range
-      (hD.sobolevL A hDs volume p :
-        SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0)) := by
-    rw [← Module.finrank_zero_iff (R := ℝ)]
-    omega
-  rwa [Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top] at hc
+  exact (LinearMap.surjective_iff_finrank_coker_eq_zero
+    (hD.sobolevL A hDs volume p :
+      SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0)).2 (by omega)
 
 include hD hDs hd in
 /-- Under the hypotheses of
@@ -264,7 +264,7 @@ theorem kerSobolevLEval_surjective_of_le_index (hp : 1 < p) {ι : Type*} [Finite
     (hx : Injective x) (hcard : Nat.card ι ≤ d + 1)
     (hind : 2 * (d + 1) ≤ (hD.sobolevL A hDs volume p).index) :
     Surjective (kerSobolevLEval A hD hDs hp x) := by
-  have : Infinite M := infinite_of_nontrivial_model (E := ℂ)
+  have : Infinite M := 𝓘(ℝ, ℂ).infinite_of_nontrivial (M := M)
   -- Complete `x` to a family `z` of `d + 1` distinct points.
   set m := (d + 1).toNat - Nat.card ι
   obtain ⟨y, hy⟩ := Fin.Embedding.exists_embedding_disjoint_range_of_add_le_ENat_card
@@ -308,6 +308,21 @@ theorem kerSobolevLEval_bijective_of_le_index (hp : 1 < p) {ι : Type*} [Finite 
     kerSobolevLEval_surjective_of_le_index A hD hDs hd hp hx hcard.le hind⟩
 
 include hD hDs hd in
+/-- **Prescribing the values at few points.** Under the hypotheses of
+`TauCeti.IsRealCauchyRiemannOperator.sobolevL_surjective_of_le_index` with `d = c₁(L)[M]`, vectors
+`v i` in the fibres over at most `d + 1` distinct points `x i` are the values at these points of a
+smooth section in the kernel of `D`. -/
+theorem exists_contMDiff_forall_apply_eq_of_le_index (hp : 1 < p) {ι : Type*} [Finite ι] {x : ι → M}
+    (hx : Injective x) (hcard : Nat.card ι ≤ d + 1)
+    (hind : 2 * (d + 1) ≤ (hD.sobolevL A hDs volume p).index) (v : Π i, L (x i)) :
+    ∃ s : Π x, L x, ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (T% s) ∧ (∀ x, D s x = 0) ∧
+      ∀ i, s (x i) = v i := by
+  obtain ⟨w, hw⟩ := kerSobolevLEval_surjective_of_le_index A hD hDs hd hp hx hcard hind v
+  obtain ⟨s, hs, hws, hDs0⟩ := exists_contMDiff_of_sobolevL_eq_zero A hD hDs hp w.property
+  exact ⟨s, hs, hDs0, fun i ↦
+    (kerSobolevLEval_apply_of_eq A hD hDs hp _ hws i).symm.trans (congrFun hw i)⟩
+
+include hD hDs hd in
 /-- **Prescribing the value at a point.** Under the hypotheses of
 `TauCeti.IsRealCauchyRiemannOperator.sobolevL_surjective_of_le_index` with `d = c₁(L)[M] ≥ 0`,
 every vector `v` in a fibre `L y` is the value at `y` of a smooth section in the kernel of `D`. So a
@@ -316,12 +331,10 @@ theorem exists_contMDiff_apply_eq_of_le_index (hp : 1 < p) (hd₀ : 0 ≤ d)
     (hind : 2 * (d + 1) ≤ (hD.sobolevL A hDs volume p).index) (y : M) (v : L y) :
     ∃ s : Π x, L x, ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (T% s) ∧ (∀ x, D s x = 0) ∧
       s y = v := by
-  obtain ⟨w, hw⟩ := kerSobolevLEval_surjective_of_le_index A hD hDs hd hp
+  obtain ⟨s, hs, hDs0, hv⟩ := exists_contMDiff_forall_apply_eq_of_le_index A hD hDs hd hp
     (x := fun _ : Unit ↦ y) (injective_of_subsingleton _) (by rw [Nat.card_unique]; omega) hind
     fun _ ↦ v
-  obtain ⟨s, hs, hws, hDs0⟩ := exists_contMDiff_of_sobolevL_eq_zero A hD hDs hp w.property
-  exact ⟨s, hs, hDs0,
-    (kerSobolevLEval_apply_of_eq A hD hDs hp _ hws ()).symm.trans (congrFun hw ())⟩
+  exact ⟨s, hs, hDs0, hv ()⟩
 
 end LineBundle
 

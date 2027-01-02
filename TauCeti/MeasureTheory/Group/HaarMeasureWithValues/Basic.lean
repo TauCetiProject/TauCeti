@@ -51,11 +51,15 @@ multiplied by its volume of `U₀`.
   compact open subgroup `W`, then `μ K` is the number of those cosets times `μ W`.
 * `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_eq_relIndex_smul`: `μ U = [U : W] • μ W` for
   compact open subgroups `W ≤ U`.
+* `TauCeti.HaarMeasureWithValues.ext_of_forall_exists_le`: Haar measures which agree on arbitrarily
+  small compact open subgroups are equal, with no condition on pro-orders.
 * `TauCeti.HaarMeasureWithValues.apply_toCompactOpens_eq_inverse_mul`: `μ W = [U₀ : W]⁻¹ * μ U₀`
   for an open subgroup `W ≤ U₀` when `U₀` has invertible pro-order.
 * `TauCeti.HaarMeasureWithValues.hasUnitProOrder_of_isUnit`: a compact open subgroup whose volume
   is a unit has invertible pro-order. In particular no `𝔽_p`-valued Haar measure gives volume `1`
   to a compact open subgroup having a finite continuous quotient of order divisible by `p`.
+* `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_comm`: two Haar measures are
+  proportional, `ν K * μ U₀ = ν U₀ * μ K`, with no condition on the pro-order of `U₀`.
 * `TauCeti.HaarMeasureWithValues.apply_eq_normalized_mul`,
   `TauCeti.HaarMeasureWithValues.ext_of_apply_toCompactOpens_eq`: uniqueness; a Haar measure is
   determined by its value on `U₀`.
@@ -286,11 +290,40 @@ theorem apply_toCompactOpens_eq_relIndex_smul {U W : OpenSubgroup G} (hU : IsCom
     (hW : IsCompact (W : Set G)) (h : W ≤ U) :
     μ (U.toCompactOpens hU) = (W : Subgroup G).relIndex U • μ (W.toCompactOpens hW) := by
   rw [μ.apply_eq_ncard_smul _ W hW (OpenSubgroup.forall_mul_mem_toCompactOpens hU h),
-    OpenSubgroup.ncard_image_mk_toCompactOpens hU h]
+    OpenSubgroup.ncard_image_mk_toCompactOpens hU W]
+
+/-- Two Haar measures are equal if they agree on arbitrarily small compact open subgroups. -/
+theorem ext_of_forall_exists_le {μ ν : HaarMeasureWithValues A G}
+    (h : ∀ W : OpenSubgroup G, IsCompact (W : Set G) → ∃ (U : OpenSubgroup G)
+      (hU : IsCompact (U : Set G)), U ≤ W ∧ μ (U.toCompactOpens hU) = ν (U.toCompactOpens hU)) :
+    μ = ν := by
+  ext K
+  rcases (K : Set G).eq_empty_or_nonempty with hK | hK
+  · simp [show K = ⊥ from CompactOpens.ext hK]
+  -- `K` is a union of left cosets of a compact open subgroup `W`, hence of `U`
+  obtain ⟨W, hW, hKW⟩ := CompactOpens.exists_isCompact_openSubgroup_forall_mul_mem hK
+  obtain ⟨U, hU, hUW, hμν⟩ := h W hW
+  have hKU : ∀ k ∈ K, ∀ u ∈ U, k * u ∈ K := fun k hk u hu ↦ hKW k hk u (hUW hu)
+  rw [μ.apply_eq_ncard_smul K U hU hKU, ν.apply_eq_ncard_smul K U hU hKU, hμν]
 
 end Cosets
 
 /-! ### Uniqueness and the unit criterion -/
+
+/-- **Haar measures are proportional.** The volumes of a compact open set `K` and of a compact open
+subgroup `U₀` for two Haar measures satisfy `ν(K) μ(U₀) = ν(U₀) μ(K)`. No condition on the pro-order
+of `U₀` is needed. -/
+theorem apply_mul_apply_toCompactOpens_comm [IsTopologicalGroup G] [Semiring A]
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (μ ν : HaarMeasureWithValues A G)
+    (K : CompactOpens G) :
+    ν K * μ (U₀.toCompactOpens hU₀) = ν (U₀.toCompactOpens hU₀) * μ K := by
+  -- Both `K` and `U₀` are finite unions of left cosets of a small subgroup `W`.
+  obtain ⟨W, hW, hKW⟩ := K.exists_openSubgroup_le_forall_mul_mem U₀
+  have hWc := hU₀.of_isClosed_subset W.isClosed hW
+  rw [μ.apply_eq_ncard_smul K W hWc hKW, ν.apply_eq_ncard_smul K W hWc hKW,
+    μ.apply_toCompactOpens_eq_relIndex_smul hU₀ hWc hW,
+    ν.apply_toCompactOpens_eq_relIndex_smul hU₀ hWc hW, smul_mul_smul_comm, smul_mul_smul_comm,
+    Nat.mul_comm]
 
 section Semiring
 
@@ -441,17 +474,14 @@ theorem normalized_apply (K : CompactOpens G) {W : OpenSubgroup G} (hW : W ≤ U
 @[simp]
 theorem normalized_apply_self : normalized A U₀ hU₀ h (U₀.toCompactOpens hU₀) = 1 := by
   rw [normalized_apply hU₀ h _ le_rfl (OpenSubgroup.forall_mul_mem_toCompactOpens hU₀ le_rfl),
-    OpenSubgroup.ncard_image_mk_toCompactOpens hU₀ le_rfl, Subgroup.relIndex_self, Nat.cast_one,
+    OpenSubgroup.ncard_image_mk_toCompactOpens hU₀ U₀, Subgroup.relIndex_self, Nat.cast_one,
     Ring.inverse_one, mul_one]
 
 /-- **Uniqueness of `A`-valued Haar measures.** Every `A`-valued Haar measure is the normalised
 measure multiplied on the right by its volume of `U₀`. -/
 theorem apply_eq_normalized_mul (μ : HaarMeasureWithValues A G) (K : CompactOpens G) :
     μ K = normalized A U₀ hU₀ h K * μ (U₀.toCompactOpens hU₀) := by
-  obtain ⟨W, hW, hKW⟩ := K.exists_openSubgroup_le_forall_mul_mem U₀
-  rw [μ.apply_eq_ncard_smul K W (hU₀.of_isClosed_subset W.isClosed hW) hKW,
-    μ.apply_toCompactOpens_eq_inverse_mul hU₀ h hW, normalized_apply hU₀ h K hW hKW, nsmul_eq_mul,
-    mul_assoc]
+  rw [apply_mul_apply_toCompactOpens_comm hU₀ μ, normalized_apply_self, one_mul]
 
 include h in
 /-- Two `A`-valued Haar measures that agree on a compact open subgroup `U₀` of invertible pro-order
@@ -481,7 +511,7 @@ theorem normalized_apply_toCompactOpens (U : OpenSubgroup G) (hU : IsCompact (U 
       ((U₀ : Subgroup G).relIndex U : A) * Ring.inverse ((U : Subgroup G).relIndex U₀ : A) := by
   rw [normalized_apply hU₀ h _ (W := U ⊓ U₀) inf_le_right
       (OpenSubgroup.forall_mul_mem_toCompactOpens hU inf_le_left),
-    OpenSubgroup.ncard_image_mk_toCompactOpens hU inf_le_left]
+    OpenSubgroup.ncard_image_mk_toCompactOpens hU ((U ⊓ U₀ : OpenSubgroup G) : Subgroup G)]
   simp [Subgroup.inf_relIndex_left, Subgroup.inf_relIndex_right]
 
 /-- **Unit criterion.** Under the measure normalised on `U₀`, a compact open subgroup `U` has unit

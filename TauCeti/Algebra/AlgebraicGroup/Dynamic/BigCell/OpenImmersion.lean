@@ -5,44 +5,47 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RingHom.Etale
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
-import Mathlib.AlgebraicGeometry.Morphisms.Etale
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FormallyEtale
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinate
-import TauCeti.Algebra.AlgebraicGroup.Smooth.Etale
-import TauCeti.Algebra.Category.Ring.Epi
-import TauCeti.Algebra.HopfAlgebra.Antipode
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.AlgebraicGeometry.AffineScheme.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
 /-!
 # The dynamic big cell is open
 
-Let `λ` be a cocharacter of a smooth affine group `G` over a field. Multiplication
+Let `λ` be a cocharacter of a smooth affine group `G` over a commutative ring. Multiplication
 `U_G(λ) × P_G(-λ) → G` is an open immersion. The Levi decomposition `P_G(-λ) = U_G(-λ) ⋊ Z_G(λ)`
 turns it, after inversion, into the open immersion `U_G(-λ) × Z_G(λ) × U_G(λ) → G`. Its image is
 the dynamic big cell. Replacing `λ` by `-λ` exchanges the roles of the two unipotent factors.
-Connectedness of `G` is not needed; for connected `G` the cell is dense.
+Connectedness of `G` is not needed; for connected `G` over a field the cell is dense.
 
 The factors of a product are unique over every value algebra, so multiplication is a monomorphism,
-over any base ring (`BialgHom.mono_specMap_bigCellCoordinateMap`). Over a field the differentials
-of the source and of `G` are free of the same rank, the dimension of `G`, and a monomorphism is
-unramified. Hence the map on differentials is an isomorphism and multiplication is étale; an étale
-monomorphism is an open immersion.
+over any base ring (`BialgHom.mono_specMap_bigCellCoordinateMap`). For a formally smooth group it is
+formally étale, also over any base ring (`BialgHom.formallyEtale_bigCellCoordinateMap`). If the
+group is smooth, then the dynamic subgroups are smooth and finitely
+presented, so multiplication is finitely presented. A finitely presented and formally étale morphism
+is étale, and an étale monomorphism is an open immersion.
 
 ## Main results
 
 * `BialgHom.isOpenImmersion_specMap_bigCellCoordinateMap`: multiplication `U_G(λ) × P_G(-λ) → G`
-  is an open immersion for a smooth affine group over a field.
+  is an open immersion for a smooth affine group over a commutative ring.
+* `BialgHom.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq`: the cell contains a principal
+  open neighbourhood of each of its points. A point of `G` with values in any algebra that lies in
+  this neighbourhood is a product of a point of `U_G(λ)` and a point of `P_G(-λ)`.
+  `BialgHom.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq_of_mem` is the version for a
+  point `u q` of the cell with values in a nontrivial ring.
 * `BialgHom.isOpenImmersion_specMap_parabolicBigCellCoordinateMap`: so is multiplication
   `P_G(-λ) × U_G(λ) → G`, whose coordinate morphism is defined in
   `TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell`.
-* `BialgHom.tripleBigCellCoordinateMap`: the coordinate morphism of the multiplication
-  `U_G(-λ) × Z_G(λ) × U_G(λ) → G`, with
-  `BialgHom.isOpenImmersion_specMap_tripleBigCellCoordinateMap` and
-  `BialgHom.isDominant_specMap_tripleBigCellCoordinateMap`.
+* `BialgHom.isOpenImmersion_specMap_tripleBigCellCoordinateMap`: so is multiplication
+  `U_G(-λ) × Z_G(λ) × U_G(λ) → G`, whose coordinate morphism is also defined there.
+* `BialgHom.isDominant_specMap_tripleBigCellCoordinateMap`: for a smooth connected affine group over
+  a field, the last map is dominant.
+* `BialgHom.eq_bot_of_le_leviDefiningHopfIdeal_of_le_unipotentDefiningHopfIdeal`: hence a closed
+  subgroup of such a group that contains `Z_G(λ)`, `U_G(λ)` and `U_G(-λ)` is the whole group.
 
 ## References
 
@@ -54,46 +57,91 @@ public section
 open scoped TensorProduct
 open AlgebraicGeometry CategoryTheory WithConv
 
-universe u
+universe u v w
 
 namespace BialgHom
 
 open TauCeti TauCeti.Cocharacter TauCeti.AlgebraicGeometry
 
-variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
-variable (l : H →ₐc[R] LaurentPolynomial R)
-
 /-! ### Multiplication is an open immersion -/
 
-section Field
+variable {R : Type v} {H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable (l : H →ₐc[R] LaurentPolynomial R)
 
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
-variable (l : H →ₐc[k] LaurentPolynomial k)
-
-/-- **Multiplication `U_G(λ) × P_G(-λ) → G` is étale** for a smooth affine group over a field. -/
-theorem etale_bigCellCoordinateMap [Algebra.Smooth k H] :
+/-- **Multiplication `U_G(λ) × P_G(-λ) → G` is étale** for a smooth affine group over a
+commutative ring. -/
+theorem etale_bigCellCoordinateMap [Algebra.Smooth R H] :
     l.bigCellCoordinateMap.toRingHom.Etale := by
-  have : Algebra.Smooth k ((H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[k]
-      (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) := .comp k
+  have : Algebra.Smooth R ((H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[R]
+      (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) := .comp R
     (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) _
-  have := l.bigCellCoordinateMap.epi_ofHom_of_comp_injective l.comp_bigCellCoordinateMap_injective
-  exact l.bigCellCoordinateMap.etale_of_epi_of_ringKrullDim_eq l.ringKrullDim_bigCell.symm
+  have hfp : l.bigCellCoordinateMap.toRingHom.FinitePresentation := by
+    refine RingHom.FinitePresentation.of_comp_finiteType (algebraMap R H) ?_ ?_
+    · rw [AlgHom.toRingHom_eq_coe, l.bigCellCoordinateMap.comp_algebraMap]
+      exact RingHom.finitePresentation_algebraMap.mpr inferInstance
+    · exact RingHom.finiteType_algebraMap.mpr inferInstance
+  -- The tensor product is also an `H`-algebra through its left factor, so the algebra structure
+  -- given by the coordinate map is passed explicitly.
+  exact @Algebra.Etale.mk _ _ _ _ l.bigCellCoordinateMap.toRingHom.toAlgebra
+    l.formallyEtale_bigCellCoordinateMap hfp
 
 /-- **The dynamic big cell is open.** For a cocharacter `λ` of a smooth affine group `G` over a
-field, multiplication `U_G(λ) × P_G(-λ) → G` is an open immersion. -/
-theorem isOpenImmersion_specMap_bigCellCoordinateMap [Algebra.Smooth k H] :
+commutative ring, multiplication `U_G(λ) × P_G(-λ) → G` is an open immersion. -/
+theorem isOpenImmersion_specMap_bigCellCoordinateMap [Algebra.Smooth R H] :
     IsOpenImmersion (Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom)) := by
   have : Etale (Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom)) :=
     HasRingHomProperty.Spec_iff.mpr l.etale_bigCellCoordinateMap
   have := l.mono_specMap_bigCellCoordinateMap
   exact .of_flat_of_mono _
 
+/-- **Principal open subsets of the big cell.** Let `P` be a prime of the coordinate ring of
+`U_G(λ) × P_G(-λ)`, for a smooth affine group `G`. There is a function `f` on `G` that does not
+vanish at the image of `P`, such that every point `x` of `G`, with values in any algebra, at which
+`f` is invertible is a product of a point of `U_G(λ)` and a point of `P_G(-λ)`. -/
+theorem exists_forall_isUnit_exists_unipotent_mul_parabolic_eq [Algebra.Smooth R H]
+    (P : Ideal ((H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[R]
+      (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal))) [P.IsPrime] :
+    ∃ f : H, l.bigCellCoordinateMap f ∉ P ∧ ∀ {A : Type w} [CommRing A] [Algebra R A]
+      (x : WithConv (H →ₐ[R] A)), IsUnit (x.ofConv f) →
+        ∃ u ∈ unipotent A l, ∃ q ∈ parabolic A l.oppositeCocharacter, u * q = x := by
+  have := l.isOpenImmersion_specMap_bigCellCoordinateMap
+  obtain ⟨f, hf, ψ, hψ⟩ :=
+    l.bigCellCoordinateMap.toRingHom.exists_comp_eq_algebraMap_away_of_isOpenImmersion P
+  refine ⟨f, by simpa using hf, fun {A} _ _ x hx ↦ ?_⟩
+  -- The point factors through the localization at `f`, and so through the cell.
+  let c : Localization.Away f →+* A :=
+    IsLocalization.Away.lift f (g := x.ofConv.toRingHom) (by simpa using hx)
+  have hc (h : H) : c (ψ (l.bigCellCoordinateMap h)) = x.ofConv h := by
+    simpa [c] using congrArg c (DFunLike.congr_fun hψ h)
+  let e : _ →ₐ[R] A := { c.comp ψ with
+    commutes' r := by simpa using hc (algebraMap R H r) }
+  exact l.exists_comp_bigCellCoordinateMap_eq_iff.mp ⟨e, AlgHom.ext hc⟩
+
+/-- **Principal open neighbourhoods in the big cell.** Let `u ∈ U_G(λ)(B)` and `q ∈ P_G(-λ)(B)` for
+a smooth affine group `G` and a nontrivial algebra `B`. There is a function `f` on `G` with
+`f(u q) ≠ 0`, such that every point `x` of `G`, with values in any algebra, at which `f` is
+invertible is a product of a point of `U_G(λ)` and a point of `P_G(-λ)`. -/
+theorem exists_forall_isUnit_exists_unipotent_mul_parabolic_eq_of_mem [Algebra.Smooth R H]
+    {B : Type*} [CommRing B] [Nontrivial B] [Algebra R B] {u q : WithConv (H →ₐ[R] B)}
+    (hu : u ∈ unipotent B l) (hq : q ∈ parabolic B l.oppositeCocharacter) :
+    ∃ f : H, (u * q).ofConv f ≠ 0 ∧ ∀ {A : Type w} [CommRing A] [Algebra R A]
+      (x : WithConv (H →ₐ[R] A)), IsUnit (x.ofConv f) →
+        ∃ u ∈ unipotent A l, ∃ q ∈ parabolic A l.oppositeCocharacter, u * q = x := by
+  obtain ⟨d, hd⟩ := (l.exists_comp_bigCellCoordinateMap_eq_iff (g := (u * q).ofConv)).mpr
+    ⟨u, hu, q, hq, toConv_ofConv _⟩
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal B
+  obtain ⟨f, hf, hcell⟩ :=
+    l.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq (m.comap d.toRingHom)
+  refine ⟨f, fun h0 ↦ hf ?_, hcell⟩
+  have h1 : d (l.bigCellCoordinateMap f) = 0 := by simpa [← hd] using h0
+  exact Ideal.mem_comap.mpr (h1 ▸ m.zero_mem)
+
 /-- **The dynamic big cell is open**, with the parabolic factor first: multiplication
-`P_G(-λ) × U_G(λ) → G` is an open immersion for a smooth affine group over a field. -/
-theorem isOpenImmersion_specMap_parabolicBigCellCoordinateMap [Algebra.Smooth k H] :
+`P_G(-λ) × U_G(λ) → G` is an open immersion for a smooth affine group over a commutative ring. -/
+theorem isOpenImmersion_specMap_parabolicBigCellCoordinateMap [Algebra.Smooth R H] :
     IsOpenImmersion (Spec.map (CommRingCat.ofHom l.parabolicBigCellCoordinateMap.toRingHom)) := by
   let s : CommRingCat.of H ≅ CommRingCat.of H :=
-    (HopfAlgebra.antipodeAlgEquiv (R := k) (A := H)).toRingEquiv.toCommRingCatIso
+    (HopfAlgebra.antipodeAlgEquiv (R := R) (A := H)).toRingEquiv.toCommRingCatIso
   have h : CommRingCat.ofHom l.parabolicBigCellCoordinateMap.toRingHom =
       s.hom ≫ CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom ≫
         l.bigCellInversionAlgEquiv.toRingEquiv.toCommRingCatIso.hom := by
@@ -106,99 +154,38 @@ theorem isOpenImmersion_specMap_parabolicBigCellCoordinateMap [Algebra.Smooth k 
   rw [h, Spec.map_comp, Spec.map_comp]
   infer_instance
 
-end Field
-
 /-! ### The three factors -/
 
-/-- The coordinate ring of the product `U_G(-λ) × Z_G(λ) × U_G(λ)` of the opposite dynamic unipotent
-subgroup, the dynamic Levi subgroup and the dynamic unipotent subgroup. -/
-abbrev TripleBigCellRing : Type u :=
-  ((H ⧸ l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal) ⊗[R]
-    (H ⧸ (leviDefiningHopfIdeal l).toIdeal)) ⊗[R] (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)
-
-/-- The coordinate morphism for multiplication `U_G(-λ) × Z_G(λ) × U_G(λ) → G` of the opposite
-dynamic unipotent subgroup, the dynamic Levi subgroup and the dynamic unipotent subgroup. -/
-noncomputable def tripleBigCellCoordinateMap : H →ₐ[R] l.TripleBigCellRing :=
-  (Algebra.TensorProduct.map
-    (Bialgebra.productCoordinateMap R l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal
-      (leviDefiningHopfIdeal l).toIdeal) (Ideal.Quotient.mkₐ R _)).comp (Bialgebra.comulAlgHom R H)
-
-/-- The coordinate morphism is comultiplication, then comultiplication on the left factor, followed
-by the three quotient maps. -/
-theorem tripleBigCellCoordinateMap_toLinearMap :
-    l.tripleBigCellCoordinateMap.toLinearMap =
-      TensorProduct.map (TensorProduct.map (Ideal.Quotient.mkₐ R _).toLinearMap
-          (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul)
-        (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul := by
-  rw [← Bialgebra.productCoordinateMap_toLinearMap]
-  rfl
-
-/-- Composing a point of the product with the coordinate morphism multiplies its three factors, in
-the point group of the ambient group. -/
-theorem toConv_comp_tripleBigCellCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
-    (f : l.TripleBigCellRing →ₐ[R] A) :
-    toConv (f.comp l.tripleBigCellCoordinateMap) =
-      toConv (((f.comp Algebra.TensorProduct.includeLeft).comp
-          Algebra.TensorProduct.includeLeft).comp (Ideal.Quotient.mkₐ R _)) *
-        toConv (((f.comp Algebra.TensorProduct.includeLeft).comp
-          Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) *
-        toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) := by
-  rw [tripleBigCellCoordinateMap, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
-  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
-    Algebra.TensorProduct.map_comp_includeRight]
-  rw [← AlgHom.comp_assoc, Bialgebra.toConv_comp_productCoordinateMap]
-  simp only [AlgHom.comp_assoc]
-
-/-- The Levi decomposition `U_G(-λ) × Z_G(λ) ≃ P_G(-λ)` turns multiplication of three factors into
-multiplication `P_G(-λ) × U_G(λ) → G`. -/
-private theorem exists_algEquiv_parabolicBigCellCoordinateMap :
-    ∃ e : (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) ⊗[R]
-        (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ≃ₐ[R] l.TripleBigCellRing,
-      ∀ x, e (l.parabolicBigCellCoordinateMap x) = l.tripleBigCellCoordinateMap x := by
-  let c : (H ⧸ (leviDefiningHopfIdeal l.oppositeCocharacter).toIdeal) ≃ₐ[R]
-      (H ⧸ (leviDefiningHopfIdeal l).toIdeal) :=
-    Ideal.quotientEquivAlgOfEq R (by rw [leviDefiningHopfIdeal_oppositeCocharacter])
-  let e₁ := l.oppositeCocharacter.parabolicCoordinateAlgEquiv.trans
-    (Algebra.TensorProduct.congr .refl c)
-  have he₁ (x : H) : e₁ (Ideal.Quotient.mk _ x) = TensorProduct.map
-      (Ideal.Quotient.mkₐ R l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal).toLinearMap
-      (Ideal.Quotient.mkₐ R (leviDefiningHopfIdeal l).toIdeal).toLinearMap
-      (Coalgebra.comul (R := R) x) := by
-    rw [AlgEquiv.trans_apply, parabolicCoordinateAlgEquiv_mk]
-    generalize Coalgebra.comul (R := R) x = z
-    induction z using TensorProduct.inductionOn with
-    | tmul x y => simp [c]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  refine ⟨Algebra.TensorProduct.congr e₁ .refl, fun x ↦ ?_⟩
-  rw [← AlgHom.toLinearMap_apply, ← AlgHom.toLinearMap_apply,
-    parabolicBigCellCoordinateMap_toLinearMap, tripleBigCellCoordinateMap_toLinearMap,
-    LinearMap.comp_apply, LinearMap.comp_apply]
-  generalize Coalgebra.comul (R := R) x = z
-  induction z using TensorProduct.inductionOn with
-  | tmul x y => simp [he₁]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-section Field
-
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
-variable (l : H →ₐc[k] LaurentPolynomial k)
-
 /-- **The open cell of a cocharacter.** For a cocharacter `λ` of a smooth affine group `G` over a
-field, multiplication `U_G(-λ) × Z_G(λ) × U_G(λ) → G` is an open immersion. -/
-theorem isOpenImmersion_specMap_tripleBigCellCoordinateMap [Algebra.Smooth k H] :
+commutative ring, multiplication `U_G(-λ) × Z_G(λ) × U_G(λ) → G` is an open immersion. -/
+theorem isOpenImmersion_specMap_tripleBigCellCoordinateMap [Algebra.Smooth R H] :
     IsOpenImmersion (Spec.map (CommRingCat.ofHom (S := l.TripleBigCellRing)
       l.tripleBigCellCoordinateMap.toRingHom)) := by
-  obtain ⟨e, he⟩ := l.exists_algEquiv_parabolicBigCellCoordinateMap
   have h : CommRingCat.ofHom (S := l.TripleBigCellRing) l.tripleBigCellCoordinateMap.toRingHom =
       CommRingCat.ofHom l.parabolicBigCellCoordinateMap.toRingHom ≫
-        e.toRingEquiv.toCommRingCatIso.hom := by
+        l.tripleBigCellAlgEquiv.toRingEquiv.toCommRingCatIso.hom := by
     ext x
     simp only [CommRingCat.hom_comp, RingEquiv.toCommRingCatIso_hom, CommRingCat.hom_ofHom,
       RingHom.comp_apply, AlgEquiv.toRingEquiv_toRingHom, RingHom.coe_coe, AlgHom.toRingHom_eq_coe]
-    exact (he x).symm
+    exact (l.tripleBigCellAlgEquiv_parabolicBigCellCoordinateMap x).symm
   have := l.isOpenImmersion_specMap_parabolicBigCellCoordinateMap
   rw [h, Spec.map_comp]
   infer_instance
+
+/-- For a cocharacter `λ` of a smooth affine group `G` over a commutative ring, multiplication
+`U_G(-λ) × Z_G(λ) × U_G(λ) → G` is étale. -/
+theorem etale_tripleBigCellCoordinateMap [Algebra.Smooth R H] :
+    @RingHom.Etale H l.TripleBigCellRing _ _ l.tripleBigCellCoordinateMap.toRingHom := by
+  have := l.isOpenImmersion_specMap_tripleBigCellCoordinateMap
+  have h : Etale (Spec.map (CommRingCat.ofHom (S := l.TripleBigCellRing)
+      l.tripleBigCellCoordinateMap.toRingHom)) :=
+    inferInstance
+  simpa only [CommRingCat.hom_ofHom] using (HasRingHomProperty.Spec_iff (P := @Etale)).mp h
+
+section Field
+
+variable {k : Type v} {H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+variable (l : H →ₐc[k] LaurentPolynomial k)
 
 /-- For a smooth connected affine group `G` over a field, the open cell
 `U_G(-λ) × Z_G(λ) × U_G(λ)` is dense in `G`. -/
@@ -217,6 +204,42 @@ theorem isDominant_specMap_tripleBigCellCoordinateMap [Algebra.Smooth k H]
     (geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k
       (_root_.CommHopfAlgCat.of k H)).irreducibleSpace k _
   infer_instance
+
+/-- For a smooth connected affine group `G` over a field, a function on `G` is determined by its
+pullback along multiplication `U_G(-λ) × Z_G(λ) × U_G(λ) → G`. -/
+theorem tripleBigCellCoordinateMap_injective [Algebra.Smooth k H]
+    [ConnectedSpace (PrimeSpectrum H)] : Function.Injective l.tripleBigCellCoordinateMap := by
+  have : IsReduced H := isReduced_of_smooth k H
+  exact (RingHom.denseRange_comap_iff_injective _).mp
+    l.isDominant_specMap_tripleBigCellCoordinateMap.denseRange
+
+/-- **The factors of the big cell generate the group.** A closed subgroup of a smooth connected
+affine group `G` over a field that contains `Z_G(λ)`, `U_G(λ)` and `U_G(-λ)` is equal to `G`. In
+the order on Hopf ideals, `I ≤ J` says that the subgroup cut out by `I` contains the one cut out
+by `J`. -/
+theorem eq_bot_of_le_leviDefiningHopfIdeal_of_le_unipotentDefiningHopfIdeal [Algebra.Smooth k H]
+    [ConnectedSpace (PrimeSpectrum H)] {I : HopfIdeal k H} (hz : I ≤ leviDefiningHopfIdeal l)
+    (hu : I ≤ l.unipotentDefiningHopfIdeal)
+    (hv : I ≤ l.oppositeCocharacter.unipotentDefiningHopfIdeal) : I = ⊥ := by
+  -- The multiplication map is a point of `G` over the coordinate ring of the big cell. It is the
+  -- product of three points of the subgroup cut out by `I`.
+  have key := l.toConv_comp_tripleBigCellCoordinateMap (A := l.TripleBigCellRing) (.id k _)
+  rw [AlgHom.id_comp] at key
+  have hmem {J : HopfIdeal k H} (hJ : I ≤ J) (f : H ⧸ J.toIdeal →ₐ[k] l.TripleBigCellRing) :
+      toConv (f.comp (Ideal.Quotient.mkₐ k J.toIdeal)) ∈
+        CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) I
+          (CommAlgCat.of k l.TripleBigCellRing) :=
+    CommHopfAlgCat.mem_quotientPointsSubgroup_of_le (.of k H) hJ (.of k l.TripleBigCellRing)
+      (CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup (.of k H) J
+        (.of k l.TripleBigCellRing) f)
+  have hprod : toConv l.tripleBigCellCoordinateMap ∈
+      CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H) I
+        (CommAlgCat.of k l.TripleBigCellRing) := by
+    rw [key]
+    exact mul_mem (mul_mem (hmem hv _) (hmem hz _)) (hmem hu _)
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hprod
+  exact eq_bot_iff.mpr fun x hx ↦ HopfIdeal.mem_bot.mpr <|
+    l.tripleBigCellCoordinateMap_injective ((hprod x hx).trans (map_zero _).symm)
 
 end Field
 

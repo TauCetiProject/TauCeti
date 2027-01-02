@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
-public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+public import TauCeti.GroupTheory.Perm.Table
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # The ATLAS permutation model of the McLaughlin group
@@ -19,29 +20,22 @@ generator is included so that both directions compute without a search. As check
 transcription, the generators have orders `2` and `5` and their product has order `11`
 (`McL.orderOf_a`, `McL.orderOf_b`, `McL.orderOf_a_mul_b`). Both generators are even permutations,
 so the model lies in the alternating group of degree `275` (`McL.le_alternatingGroup`).
+The instances of `Equiv.Perm.HasTable` for the generators and their inverses let the kernel check
+equations between words by comparing tables of images.
+No assertion about the order or simplicity of the model is made here.
 
-Sending the two generators of the transcribed presentation to `McL.a⁻¹` and `McL.b⁻¹`
-satisfies all fifteen relators. Inversion corrects the source's left-to-right composition
-to Mathlib's right-to-left composition. The assigned permutations generate exactly `McL`,
-so `exists_surjective_McL` gives a surjection from the presented group onto this model.
-In particular both groups are nontrivial. No assertion about the order or simplicity of
-either group is made here.
-
-The lift and range arguments use `GroupPresentation.homEquiv` and
-`GroupPresentation.exists_surjective_of_closure_range_eq`.
+`McLaughlin.Presentation` shows that the presented McLaughlin group maps onto this model.
 
 ## References
 
 * R. A. Wilson, R. A. Parker, J. N. Bray et al., *ATLAS of Finite Group Representations*,
-  version 3, representation `McLG1-p275B0` and Bray's presentation `McLG1-P1`,
+  version 3, representation `McLG1-p275B0`,
   <https://brauer.maths.qmul.ac.uk/Atlas/v3/>. The image data are from
   <https://brauer.maths.qmul.ac.uk/Atlas/spor/McL/mtx/McLG1-p275B0.m1> and
   <https://brauer.maths.qmul.ac.uk/Atlas/spor/McL/mtx/McLG1-p275B0.m2>.
 -/
 
 public section
-
-open scoped commutatorElement
 
 namespace TauCeti.Sporadic
 
@@ -157,23 +151,26 @@ theorem a_mem : a ∈ McL := McL_def ▸ Subgroup.subset_closure (by simp)
 
 theorem b_mem : b ∈ McL := McL_def ▸ Subgroup.subset_closure (by simp)
 
-/- Each sign is a separate kernel evaluation over a few hundred points, kept in its own
-declaration so that the two evaluations do not share one heartbeat budget. -/
-private theorem sign_a : Equiv.Perm.sign a = 1 := by decide +kernel
-
-private theorem sign_b : Equiv.Perm.sign b = 1 := by decide +kernel
-
-/-- Both ATLAS generators of the model of `McL` are even permutations, so every element of
-the model lies in the alternating group of degree `275`. -/
-theorem le_alternatingGroup : McL ≤ alternatingGroup (Fin 275) := by
-  rw [McL_def, Subgroup.closure_le, Set.pair_subset_iff]
-  exact ⟨Equiv.Perm.mem_alternatingGroup.mpr sign_a, Equiv.Perm.mem_alternatingGroup.mpr sign_b⟩
-
 /-! ### Direction and composition checks -/
 
 private theorem direction_checks : b 0 = 23 ∧ b⁻¹ 0 = 154 ∧
     (a * b) 0 = 81 ∧ (b * a) 0 = 24 := by
   decide +kernel
+
+/-! ### Tables of the generators
+
+With these instances the kernel computes with words in the generators and their inverses through
+their tables, in `11` rows of `25` points. -/
+
+instance : Equiv.Perm.HasTable 9 25 11 a := .ofPerm a (by decide)
+
+instance : Equiv.Perm.HasTable 9 25 11 b := .ofPerm b (by decide)
+
+instance : Equiv.Perm.HasTable 9 25 11 a⁻¹ := .ofPerm a⁻¹ (by decide)
+
+instance : Equiv.Perm.HasTable 9 25 11 b⁻¹ := .ofPerm b⁻¹ (by decide)
+
+/-! ### Generator orders -/
 
 /-- The first file generator is an involution. -/
 theorem orderOf_a : orderOf a = 2 :=
@@ -182,126 +179,29 @@ theorem orderOf_a : orderOf a = 2 :=
 /-- The second file generator has order five. -/
 theorem orderOf_b : orderOf b = 5 :=
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The product of the file generators has order eleven. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 11 :=
   have : Fact (Nat.Prime 11) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
-/-! ### The presentation holds and generates the model -/
+/-! ### Parity -/
 
-/-- The presentation generators go to the inverses of the file generators, correcting
-for the source's order of composition. -/
-def presentationImage (i : Fin SporadicName.McL.presentation.generatorCount) :
-    Equiv.Perm (Fin 275) :=
-  if (i : ℕ) = 0 then a⁻¹ else b⁻¹
-
-@[simp]
-theorem presentationImage_zero (h : 0 < SporadicName.McL.presentation.generatorCount) :
-    presentationImage ⟨0, h⟩ = a⁻¹ := by
-  simp [presentationImage]
-
-@[simp]
-theorem presentationImage_one (h : 1 < SporadicName.McL.presentation.generatorCount) :
-    presentationImage ⟨1, h⟩ = b⁻¹ := by
-  simp [presentationImage]
-
-/-- The assignment has precisely the two inverse file generators as its values. -/
-theorem range_presentationImage : Set.range presentationImage = {a⁻¹, b⁻¹} := by
-  have h : SporadicName.McL.presentation.generatorCount = 2 := by simp
-  ext σ
-  simp only [Set.mem_range, Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · rintro ⟨i, rfl⟩
-    by_cases hi : (i : ℕ) = 0 <;> simp [presentationImage, hi]
-  · rintro (rfl | rfl)
-    · exact ⟨⟨0, by omega⟩, presentationImage_zero _⟩
-    · exact ⟨⟨1, by omega⟩, presentationImage_one _⟩
-
-/- Split the closed permutation checks so elaboration stays within the default resource
-limits. All computations, including those in the generator definitions, are kernel-checked. -/
-private abbrev x := a⁻¹
-private abbrev y := b⁻¹
-private abbrev s₁ := x * y
-private abbrev s₂ := x * y ^ 2
-private abbrev t₁ := x * y⁻¹
-private abbrev t₂ := x * y⁻¹ ^ 2
-
-private theorem relator0 : x ^ 2 = 1 := by decide +kernel
-private theorem relator1 : y ^ 5 = 1 := by decide +kernel
-private theorem relator2 : ⁅x⁻¹, y⁻¹⁆ ^ 5 = 1 := by decide +kernel
-private theorem relator3 : s₁ ^ 11 = 1 := by decide +kernel
-private theorem relator4 : s₂ ^ 12 = 1 := by decide +kernel
-private theorem relator5 : ⁅x⁻¹, (y ^ 2)⁻¹⁆ ^ 6 = 1 := by decide +kernel
-private theorem relator6 : (s₁ * t₂) ^ 7 = 1 := by decide +kernel
-private theorem relator7 : ⁅x⁻¹, (y⁻¹ ^ 2 * s₁ * s₁ * s₂)⁻¹⁆ ^ 2 = 1 := by
-  decide +kernel
-private theorem relator8 :
-    ⁅x⁻¹, (y⁻¹ ^ 2 * s₂ * t₁ * s₁ * s₂ ^ 2 * s₁ * t₁)⁻¹⁆ = 1 := by
-  decide +kernel
-private theorem relator9 : ⁅x⁻¹, (y * s₂ ^ 3)⁻¹⁆ ^ 2 = 1 := by decide +kernel
-private theorem relator10 : ⁅x⁻¹, (y ^ 2 * s₁ * s₂ ^ 2)⁻¹⁆ ^ 2 = 1 := by decide +kernel
-private theorem relator11 :
-    s₁ * s₂ * t₂ * s₁ * t₁ * s₂ * (t₂ * s₁) ^ 2 * (s₂ * t₂ * s₂) ^ 2 = 1 := by
-  decide +kernel
-private theorem relator12 : ⁅x⁻¹, (y ^ 2 * s₂ * t₁ * s₂)⁻¹⁆ ^ 2 = 1 := by decide +kernel
-private theorem relator13 : ⁅x⁻¹, (y ^ 2 * s₁)⁻¹⁆ ^ 4 = 1 := by decide +kernel
-private theorem relator14 : ⁅x⁻¹, (y ^ 2 * s₂)⁻¹⁆ ^ 4 = 1 := by decide +kernel
-
-/-- All fifteen transcribed McLaughlin relators hold on the inverse file generators. -/
-theorem lift_presentationImage_toFreeGroup_eq_one :
-    ∀ t ∈ SporadicName.McL.presentation.transcribed,
-      FreeGroup.lift presentationImage t.toFreeGroup = 1 := by
-  -- Abstract the presentation first, because it occurs in the generator index type.
-  suffices key : ∀ P : GroupPresentation, P = mclPresentation → ∀ t ∈ P.transcribed,
-      FreeGroup.lift (fun i : Fin P.generatorCount ↦ if (i : ℕ) = 0 then a⁻¹ else b⁻¹)
-        t.toFreeGroup = 1 from
-    key _ SporadicName.presentation_McL
-  rintro P rfl
-  simp only [mclPresentation_transcribed, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq, Relator.lift_toFreeGroup, Relator.eval_mul, Relator.eval_pow,
-    Relator.eval_inv, Relator.eval_comm, Relator.eval_gen, one_ne_zero, ↓reduceIte]
-  exact ⟨relator0, relator1, relator2, relator3, relator4, relator5, relator6, relator7,
-    relator8, relator9, relator10, relator11, relator12, relator13, relator14⟩
-
-/-- The images of the presentation generators generate exactly the ATLAS model. -/
-theorem closure_range_presentationImage :
-    Subgroup.closure (Set.range presentationImage) = McL := by
-  rw [range_presentationImage, McL_def]
-  simpa only [Set.inv_insert, Set.inv_singleton] using
-    Subgroup.closure_inv ({a, b} : Set (Equiv.Perm (Fin 275)))
-
-/-- The homomorphism from the presented group sending its generators to the inverse
-file permutations. -/
-def presentationHom : SporadicName.McL.Group →* Equiv.Perm (Fin 275) :=
-  SporadicName.McL.presentation.homEquiv.symm
-    ⟨presentationImage, lift_presentationImage_toFreeGroup_eq_one⟩
-
-@[simp]
-theorem presentationHom_of (i : Fin SporadicName.McL.presentation.generatorCount) :
-    presentationHom (PresentedGroup.of i) = presentationImage i :=
-  GroupPresentation.homEquiv_symm_apply_of _ _ i
-
-/-- The permutation image of the presented group is exactly the model. -/
-theorem range_presentationHom : presentationHom.range = McL :=
-  (GroupPresentation.range_homEquiv_symm _ _).trans closure_range_presentationImage
+/-- Both ATLAS generators of the model of `McL` are even permutations, so every element of
+the model lies in the alternating group of degree `275`. -/
+theorem le_alternatingGroup : McL ≤ alternatingGroup (Fin 275) := by
+  have hb : b ∈ alternatingGroup (Fin 275) :=
+    Equiv.Perm.mem_alternatingGroup_of_odd_orderOf (by rw [orderOf_b]; decide)
+  have hab : a * b ∈ alternatingGroup (Fin 275) :=
+    Equiv.Perm.mem_alternatingGroup_of_odd_orderOf (by rw [orderOf_a_mul_b]; decide)
+  rw [McL_def, Subgroup.closure_le, Set.pair_subset_iff]
+  exact ⟨(Subgroup.mul_mem_cancel_right _ hb).mp hab, hb⟩
 
 end McL
-
-/-- The presented McLaughlin group maps onto its ATLAS degree-275 permutation model. -/
-theorem exists_surjective_McL :
-    ∃ f : SporadicName.McL.Group →* McL, Function.Surjective f :=
-  SporadicName.McL.presentation.exists_surjective_of_closure_range_eq
-    ⟨McL.presentationImage, McL.lift_presentationImage_toFreeGroup_eq_one⟩
-    McL.closure_range_presentationImage
 
 /-- The model contains the nonidentity first file generator. -/
 instance : Nontrivial McL :=
   McL.nontrivial_iff_exists_ne_one.2 ⟨McL.a, McL.a_mem, by decide +kernel⟩
-
-/-- The presented group is nontrivial because it surjects onto the model. -/
-instance : Nontrivial SporadicName.McL.Group :=
-  exists_surjective_McL.choose_spec.nontrivial
 
 end TauCeti.Sporadic

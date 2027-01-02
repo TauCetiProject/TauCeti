@@ -8,7 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Coefficients
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 
 /-!
@@ -25,6 +28,14 @@ action, for use in their dimension and smoothness comparisons. They hold over an
 base ring and with coefficients in any commutative base algebra; no smoothness, reducedness,
 finite-type or field assumption is needed. When the ambient augmentation cotangent module is
 finite projective, the image is also identified with the zero adjoint weight space for `λ`.
+
+On a representation of `G`, the tangent vectors to `P(λ)` preserve the weight filtration of `λ`
+(`BialgHom.differential_mem_weightFiltration`), and they act on its graded pieces through the
+differential of the limit (`BialgHom.cocharacterWeightProj_differential`).
+
+The differential of a homomorphism into `P(λ)` is congruent to the differential of its limit
+`BialgHom.limitBialgHom` modulo `Lie U(λ)`
+(`BialgHom.derivationComp_sub_derivationComp_limitBialgHom_mem`).
 
 The construction uses `BialgHom.parabolicLimitCoordinateMap` and
 `BialgHom.leviDecompositionTangentEquiv`. The kernel computation uses
@@ -97,8 +108,8 @@ theorem parabolicLimitLieHom_of_mem_levi (l : H →ₐc[R] LaurentPolynomial R)
     (hd : d.val ∈ (leviDefiningHopfIdeal l).lieSubalgebra) :
     parabolicLimitLieHom l d = d.val := by
   let e := (HopfIdeal.quotientLieEquiv (B := B) (leviDefiningHopfIdeal l)).symm ⟨d, hd⟩
-  have he : HopfIdeal.quotientLieHom (leviDefiningHopfIdeal l) e = d.val := by
-    rw [← HopfIdeal.quotientLieEquiv_apply_coe, LieEquiv.apply_symm_apply]
+  have he : HopfIdeal.quotientLieHom (leviDefiningHopfIdeal l) e = d.val :=
+    HopfIdeal.quotientLieHom_quotientLieEquiv_symm _ _
   ext h
   rw [parabolicLimitLieHom_apply_apply, ← he, HopfIdeal.quotientLieHom_apply_apply,
     HopfIdeal.quotientLieHom_apply_apply]
@@ -171,5 +182,68 @@ theorem range_parabolicLimitLieHom_toSubmodule
         (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap := by
   rw [range_parabolicLimitLieHom, leviDefiningHopfIdeal_eq_centralizerHopfIdeal]
   exact lieSubalgebra_centralizerHopfIdeal_toSubmodule _
+
+/-! ### The action on the weight filtration of a representation -/
+
+section WeightFiltration
+
+variable {V : Type*} [AddCommGroup V] [Module R V] [Comodule R H V]
+
+private theorem algEquivSelf_apply_eq_zero {l : H →ₐc[R] LaurentPolynomial R}
+    (d : (parabolicDefiningHopfIdeal l).lieSubalgebra (B := R)) :
+    ∀ h ∈ parabolicDefiningHopfIdeal l,
+      (WithConv.toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ
+        d.val.toLinearMap)).ofConv h = 0 :=
+  fun h hh ↦ by
+    rw [WithConv.ofConv_toConv, LinearMap.comp_apply, Derivation.coeFn_coe,
+      (HopfIdeal.mem_lieSubalgebra_iff _ _).1 d.property h (HopfIdeal.mem_toIdeal.2 hh), map_zero]
+
+/-- The tangent vectors to `P(λ)` preserve every step of the weight filtration of a
+representation. -/
+theorem differential_mem_weightFiltration (l : H →ₐc[R] LaurentPolynomial R)
+    (d : (parabolicDefiningHopfIdeal l).lieSubalgebra (B := R)) {a : ℤ} {v : V}
+    (hv : v ∈ l.weightFiltration V a) :
+    Comodule.differential (R := R) (H := H) (M := V) d.val v ∈ l.weightFiltration V a := by
+  rw [Comodule.differential_eq_convolutionAction]
+  exact l.convolutionAction_mem_weightFiltration (algEquivSelf_apply_eq_zero d) hv
+
+/-- **The Lie algebra of the dynamic parabolic acts on the graded pieces of the weight filtration
+through the limit.** For a tangent vector `d` to `P(λ)` and a vector `v` in the step `F^a V`, the
+component of weight `a` of `d · v` is `d₀ · vₐ`, where `d₀` is the image of `d` under the
+differential of the limit and `vₐ` is the component of weight `a` of `v`. -/
+theorem cocharacterWeightProj_differential (l : H →ₐc[R] LaurentPolynomial R)
+    (d : (parabolicDefiningHopfIdeal l).lieSubalgebra (B := R)) {a : ℤ} {v : V}
+    (hv : v ∈ l.weightFiltration V a) :
+    l.cocharacterWeightProj V a (Comodule.differential (R := R) (H := H) (M := V) d.val v) =
+      Comodule.differential (R := R) (H := H) (M := V) (parabolicLimitLieHom l d)
+        (l.cocharacterWeightProj V a v) := by
+  rw [Comodule.differential_eq_convolutionAction, Comodule.differential_eq_convolutionAction,
+    l.cocharacterWeightProj_convolutionAction (algEquivSelf_apply_eq_zero d) hv]
+  congr 2
+  refine WithConv.ext (LinearMap.ext fun h ↦ ?_)
+  simp only [LinearMap.comp_apply, Derivation.coeFn_coe, parabolicLimitLieHom_apply_apply,
+    conjugationCoeff_apply]
+
+end WeightFiltration
+
+/-- **The differential of the limit of a homomorphism.** Let `f` be a homomorphism with values in
+`P(l)` and let `f'` be its limit along `l`. Then the differentials of `f` and `f'` are congruent
+modulo the tangent space of `U(l)`. -/
+theorem derivationComp_sub_derivationComp_limitBialgHom_mem {K : Type*} [CommRing K]
+    [Bialgebra R K] (l : H →ₐc[R] LaurentPolynomial R) (f : H →ₐc[R] K)
+    (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom)
+    (d : Derivation R K (Bialgebra.CounitAlgebra R K B)) :
+    derivationComp (B := B) f d - derivationComp (B := B) (l.limitBialgHom f hf) d ∈
+      l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B) := by
+  rw [mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff]
+  intro h n hn
+  rw [_root_.sub_apply, sub_eq_zero, derivationComp_apply, derivationComp_apply,
+    BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, limitBialgHom_apply,
+    coeff_conjugationAlgHom_coeff]
+  obtain rfl | hn := hn.eq_or_lt
+  · rw [ite_eq_left rfl]
+  · have h0 : f ((conjugationAlgHom l h).coeff n) = 0 :=
+      hf (coeff_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l h hn)
+    rw [ite_eq_right hn.ne', h0, map_zero f]
 
 end BialgHom

@@ -15,7 +15,8 @@ public import Mathlib.Data.Nat.Factorization.Basic
 
 In a semiring `S` without additive torsion, multiplication by a positive integer `n` is `n • ·`,
 which is injective. Hence `n` is regular (`TauCeti.isRegular_natCast_of_ne_zero`), so a
-non-zero-divisor of `S` (`TauCeti.natCast_mem_nonZeroDivisors`). This combines Mathlib's
+non-zero-divisor of `S` (`TauCeti.natCast_mem_nonZeroDivisors`). If `S` is a ring, the same holds
+for nonzero integers (`TauCeti.isRegular_intCast_of_ne_zero`). This combines Mathlib's
 `isRegular_natCast` with `IsRegular.mem_nonZeroDivisors`. In any semiring, if the image of `b` is
 regular then so is the image of every divisor of `b` (`TauCeti.isRegular_natCast_of_dvd`); for
 instance `i!` is regular when `r!` is, for `i ≤ r`.
@@ -24,8 +25,8 @@ In any semiring, multiplication by a positive integer `n` is injective if and on
 multiplication by each prime factor of `n` is
 (`TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors`). So torsion-freeness at finitely many
 primes gives torsion-freeness at every integer built from them. In particular, if a natural number
-`p` is regular and every natural number coprime to `p` is a unit, then every nonzero natural number
-is regular (`IsSMulRegular.natCast_of_coprime_isUnit`).
+`p` acts regularly on a module and every natural number coprime to `p` is a unit, then every nonzero
+natural number acts regularly (`IsSMulRegular.natCast_of_coprime_isUnit`).
 
 On a module over a semiring `R`, multiplication by the image `(n : R)` of a natural number is
 multiplication by `n`, so the two are injective together (`TauCeti.isSMulRegular_natCast_iff`).
@@ -37,10 +38,18 @@ open scoped nonZeroDivisors
 
 namespace TauCeti
 
-/-- Positive integers are regular in a semiring without additive torsion. -/
-theorem isRegular_natCast_of_ne_zero {S : Type*} [Semiring S] [IsAddTorsionFree S] {n : ℕ}
+/-- Positive integers are regular in a nonassociative semiring without additive torsion. -/
+theorem isRegular_natCast_of_ne_zero {S : Type*} [NonAssocSemiring S] [IsAddTorsionFree S] {n : ℕ}
     (hn : n ≠ 0) : IsRegular (n : S) :=
   isRegular_natCast.mpr fun a b h ↦ eq_of_nsmul_eq_nsmul_of_addCommute hn (AddCommute.all a b) h
+
+/-- Nonzero integers are regular in a ring without additive torsion. -/
+theorem isRegular_intCast_of_ne_zero {S : Type*} [NonAssocRing S] [IsAddTorsionFree S] {n : ℤ}
+    (hn : n ≠ 0) : IsRegular (n : S) := by
+  have h := isRegular_natCast_of_ne_zero (S := S) (Int.natAbs_ne_zero.2 hn)
+  obtain hn | hn := n.natAbs_eq <;> rw [hn]
+  · simpa using h
+  · refine ⟨fun x y hxy ↦ h.left ?_, fun x y hxy ↦ h.right ?_⟩ <;> simpa using hxy
 
 /-- Positive integers are non-zero-divisors of a semiring without additive torsion. -/
 theorem natCast_mem_nonZeroDivisors {S : Type*} [Semiring S] [IsAddTorsionFree S] {n : ℕ}
@@ -81,13 +90,14 @@ end TauCeti
 
 namespace IsSMulRegular
 
-/-- If `p : ℕ` is regular in a semiring `S` and every natural number coprime to `p` is a unit in
-`S`, then every nonzero natural number `k` is regular in `S` (in particular, every factorial `n !`
-is regular in `S`). -/
+/-- If `p : ℕ` acts regularly on an `S`-module `M` and every natural number coprime to `p` is a unit
+in `S`, then every nonzero natural number `k` acts regularly on `M` (in particular, every factorial
+`n !` is regular in `S`, taking `M = S`). -/
 theorem natCast_of_coprime_isUnit
-    {S : Type*} [Semiring S] {p : ℕ} (hp : IsSMulRegular S (p : S))
+    {S M : Type*} [Semiring S] [AddCommMonoid M] [Module S M] {p : ℕ}
+    (hp : IsSMulRegular M (p : S))
     (hcop : ∀ m : ℕ, Nat.Coprime p m → IsUnit (m : S)) {k : ℕ} (hk : k ≠ 0) :
-    IsSMulRegular S (k : S) := by
+    IsSMulRegular M (k : S) := by
   rw [TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors hk]
   intro q hq
   by_cases hqp : q ∣ p
@@ -96,6 +106,6 @@ theorem natCast_of_coprime_isUnit
     exact hp.of_mul
   · have hcop' : Nat.Coprime p q :=
       ((Nat.prime_of_mem_primeFactors hq).coprime_iff_not_dvd.mpr hqp).symm
-    exact (hcop q hcop').isSMulRegular (M := S)
+    exact (hcop q hcop').isSMulRegular (M := M)
 
 end IsSMulRegular

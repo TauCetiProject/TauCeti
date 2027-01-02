@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Alternating.Basic
 import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Closure
 
 /-!
 # Coefficient extraction, cyclic invariance and adjacent exchanges for alternating maps
@@ -38,8 +39,15 @@ under each exchange of two adjacent arguments vanishes when two of its arguments
   `n + 1` arguments that changes sign under adjacent exchanges vanishes when two arguments agree.
 * `AlternatingMap.map_vecCons_self` and `AlternatingMap.map_vecCons_swap`: an alternating map of
   a pair vanishes on `![x, x]` and changes sign when the two vectors are exchanged.
+* `AlternatingMap.map_update_eq_smul_of_map_update_zero_eq_smul`: a rule for applying a self-map
+  to the first argument of an alternating map, multiplying its value by a scalar, holds for every
+  argument.
 * `AlternatingMap.constLinearEquivOfIsEmpty_symm_apply_nil`: the inverse constant-map equivalence
   evaluates an alternating map indexed by `Fin 0` on the empty tuple.
+* `AlternatingMap.domDomCongr_neg`, `AlternatingMap.domDomCongr_sub` and
+  `AlternatingMap.domDomCongr_finCongr_domDomCongr_finCongr`: reindexing the arguments commutes
+  with negation and subtraction, and successive identifications of `Fin n` with `Fin m` along
+  equalities compose.
 -/
 
 public section
@@ -120,35 +128,58 @@ theorem constLinearEquivOfIsEmpty_symm_apply_nil {R M N : Type*}
     (constLinearEquivOfIsEmpty (ι := Fin 0)).symm ω = ω ![] := by
   rw [constLinearEquivOfIsEmpty_symm_apply, Subsingleton.elim (0 : Fin 0 → M) ![]]
 
+/-- Reindexing the arguments commutes with negation. -/
+@[simp]
+theorem domDomCongr_neg {N ι' : Type*} [AddCommGroup N] [Module R N] (σ : ι ≃ ι')
+    (f : M [⋀^ι]→ₗ[R] N) : (-f).domDomCongr σ = -f.domDomCongr σ :=
+  map_neg (domDomCongrEquiv σ) f
+
+/-- Reindexing the arguments commutes with subtraction. -/
+@[simp]
+theorem domDomCongr_sub {N ι' : Type*} [AddCommGroup N] [Module R N] (σ : ι ≃ ι')
+    (f g : M [⋀^ι]→ₗ[R] N) : (f - g).domDomCongr σ = f.domDomCongr σ - g.domDomCongr σ :=
+  map_sub (domDomCongrEquiv σ) f g
+
+/-- Two successive identifications of `Fin n` with `Fin m` and of `Fin m` with `Fin p` along
+equalities of the numbers of arguments compose to the identification along `n = p`. -/
+@[simp]
+theorem domDomCongr_finCongr_domDomCongr_finCongr {n m p : ℕ} (h₁ : n = m) (h₂ : m = p)
+    (f : M [⋀^Fin n]→ₗ[R] N) :
+    (f.domDomCongr (finCongr h₁)).domDomCongr (finCongr h₂) =
+      f.domDomCongr (finCongr (h₁.trans h₂)) :=
+  (rfl)
+
+/-- A rule for applying a self-map `J` to the first argument of an alternating map, multiplying its
+value by a scalar `c`, holds for every argument: a transposition moves argument `i` to the first
+place and changes the sign on both sides. -/
+theorem map_update_eq_smul_of_map_update_zero_eq_smul {N S : Type*} [AddCommGroup N] [Module R N]
+    [Monoid S] [DistribMulAction S N] {k : ℕ} (f : M [⋀^Fin (k + 1)]→ₗ[R] N) {J : M → M} {c : S}
+    (h : ∀ v : Fin (k + 1) → M, f (Function.update v 0 (J (v 0))) = c • f v)
+    (v : Fin (k + 1) → M) (i : Fin (k + 1)) :
+    f (Function.update v i (J (v i))) = c • f v := by
+  rcases eq_or_ne i 0 with rfl | hi
+  · exact h v
+  · have := h (v ∘ Equiv.swap 0 i)
+    rw [f.map_swap v hi.symm, Function.comp_apply, Equiv.swap_apply_left, smul_neg] at this
+    rw [← neg_inj, ← this, ← f.map_swap _ hi.symm, Function.update_comp_equiv]
+    simp
+
 end AlternatingMap
 
 namespace TauCeti
 
 /-- A function of `n + 1` arguments that changes sign whenever two adjacent arguments are
 exchanged vanishes when two of its arguments agree, provided `2` is invertible in a ring acting
-on its values. Adjacent transpositions generate all permutations
-(`Equiv.Perm.mclosure_swap_castSucc_succ`), so the function changes sign under the
-transposition of the two equal arguments, which fixes `v`. This is how a multilinear map that is
-antisymmetric under adjacent exchanges is shown to be alternating. -/
+on its values. The function is multiplied by the sign of every permutation of its arguments
+(`TauCeti.apply_comp_eq_sign_smul_of_comp_swap`), so it changes sign under the transposition of the
+two equal arguments, which fixes `v`. This is how a multilinear map that is antisymmetric under
+adjacent exchanges is shown to be alternating. If `2` is not invertible, the vanishing for equal
+adjacent arguments suffices (`TauCeti.apply_eq_zero_of_not_injective_of_comp_swap`). -/
 theorem apply_eq_zero_of_comp_swap_castSucc_succ_eq_neg {n : ℕ} {α R N : Type*} [Semiring R]
     [Invertible (2 : R)] [AddCommGroup N] [Module R N] {f : (Fin (n + 1) → α) → N}
     (hf : ∀ (v : Fin (n + 1) → α) (i : Fin n), f (v ∘ Equiv.swap i.castSucc i.succ) = -f v)
     {v : Fin (n + 1) → α} {i j : Fin (n + 1)} (hv : v i = v j) (hij : i ≠ j) : f v = 0 := by
-  -- `f` transforms under every permutation by its sign.
-  have hperm (σ : Equiv.Perm (Fin (n + 1))) : ∀ w, f (w ∘ σ) = Equiv.Perm.sign σ • f w := by
-    have hσ : σ ∈ Submonoid.closure (Set.range fun i : Fin n ↦ Equiv.swap i.castSucc i.succ) := by
-      rw [Equiv.Perm.mclosure_swap_castSucc_succ]
-      exact Submonoid.mem_top σ
-    induction hσ using Submonoid.closure_induction with
-    | mem _ hτ =>
-      obtain ⟨i, rfl⟩ := hτ
-      intro w
-      rw [hf, Equiv.Perm.sign_swap (Fin.castSucc_lt_succ (i := i)).ne, Units.neg_smul, one_smul]
-    | one => simp
-    | mul σ τ _ _ hσ hτ =>
-      intro w
-      rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, hτ, hσ, smul_smul, map_mul, mul_comm]
-  have h := hperm (Equiv.swap i j) v
+  have h := apply_comp_eq_sign_smul_of_comp_swap hf (Equiv.swap i j) v
   rw [Equiv.comp_swap_eq_update, hv, Function.update_eq_self, ← hv, Function.update_eq_self,
     Equiv.Perm.sign_swap hij, Units.neg_smul, one_smul] at h
   -- Since `f v = -f v` and `2` is invertible, `f v = 0`.

@@ -16,8 +16,9 @@ Open balls in locally compact pseudometric spaces are locally compact. Every nei
 point contains a closed ball about it of arbitrarily small positive radius
 (`TauCeti.exists_pos_lt_closedBall_subset`); for a map continuous at a point, some such ball is
 mapped into a given neighbourhood of the image and meets the preimage of a given finite set only
-in points with the same image (`TauCeti.exists_pos_image_closedBall_subset`). Every punctured
-neighbourhood contains the spheres about it of all small enough positive radii
+in points with the same image (`TauCeti.exists_pos_image_closedBall_subset`). The open balls about
+a point shrink to it as the radius tends to zero (`TauCeti.tendsto_ball_smallSets`), and every
+punctured neighbourhood contains the spheres about it of all small enough positive radii
 (`TauCeti.eventually_sphere_subset`).
 
 Every positive-radius ball about a point in the closure of the interior of a set contains
@@ -70,6 +71,11 @@ theorem exists_pos_lt_closedBall_subset {U : Set X} {x : X} (hU : U ∈ 𝓝 x) 
   obtain ⟨δ, hδ, hδU⟩ := nhds_basis_closedBall.mem_iff.1 hU
   exact ⟨min δ (ε / 2), lt_min hδ (half_pos hε), (min_le_right _ _).trans_lt (half_lt_self hε),
     (closedBall_subset_closedBall (min_le_left _ _)).trans hδU⟩
+
+/-- The open balls about `x` shrink to `x` as the radius tends to zero. This is the open-ball
+counterpart of Mathlib's `tendsto_closedBall_smallSets`. -/
+theorem tendsto_ball_smallSets (x : X) : Tendsto (ball x) (𝓝 0) (𝓝 x).smallSets :=
+  (tendsto_closedBall_smallSets x).smallSets_mono (.of_forall fun _ ↦ ball_subset_closedBall)
 
 /-- If the radius tends to zero along a filter and the parameter frequently lies in `s`, some
 parameter in `s` gives closed balls that fit inside the prescribed neighbourhoods of all the

@@ -8,11 +8,11 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Product.NoOppositeCovectors
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import TauCeti.Algebra.Module.Conic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Convolution.ConeDecay
 import TauCeti.Analysis.Distribution.TestFunction.FourierAtom
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
-import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Analysis.Normed.Module.OppositeCones
 
 /-!
@@ -125,6 +125,8 @@ wherever both factors are (`Distribution.singularSupport_product_subset`).
   the product `φ² S T` does not depend on `φ`.
 * `Distribution.product S T h`: the product of `S` and `T` under Hörmander's condition at every
   point, with `product_apply_of_eventuallyEq_one` and the characterization `eq_product_iff`.
+* `Distribution.product_apply_eq_integral`, `Distribution.localFourier_product`: the product and
+  its localized Fourier transforms as integrals of those of `S` and `T`.
 * `Distribution.product_add_left`, `Distribution.product_smul_left`,
   `Distribution.product_add_right`, `Distribution.product_smul_right`: bilinearity.
 * `Distribution.cutoffProduct_comm`, `Distribution.product_comm`: commutativity.
@@ -132,7 +134,8 @@ wherever both factors are (`Distribution.singularSupport_product_subset`).
 * `Distribution.product_apply_of_apply_eq_integral_right`,
   `Distribution.product_apply_of_apply_eq_integral_left`, `Distribution.ofFun_product`,
   `Distribution.product_ofFun`: the product with a smooth function is multiplication by that
-  function.
+  function; `Distribution.ofFun_product_ofFun`: on a locally integrable function it is the
+  pointwise product.
 * `Distribution.smulLeftCLMOfContDiffOn_product`, `Distribution.product_smulLeftCLMOfContDiffOn`:
   multiplying either factor by a smooth function multiplies the product by it,
   `(g S) T = g (S T) = S (g T)`.
@@ -431,13 +434,13 @@ private theorem isMicrolocallySmoothAt_cutoffProduct_of_notMem_add {φ : 𝓓(Ω
     hp.2 (hsub₂ ⟨hT p.1 (hψ hp.1) p.2 hwf, (mem_waveFrontSet_iff.1 hwf).2.1⟩)
   refine isMicrolocallySmoothAt_iff.2 ⟨χ, by simp [hχx], Γ, hΓ, hζΓ, hΓc, fun M ↦ ?_⟩
   simp_rw [localFourier_cutoffProduct]
-  exact TauCeti.exists_one_add_norm_pow_mul_norm_integral_mul_le (k := max kS kT) hA0 hB0
+  exact TauCeti.exists_one_add_norm_pow_mul_norm_integral_mul_le (k := max kS kT)
     (fun η ↦ (hA η).trans (mul_le_mul_of_nonneg_left (hpow (le_max_left _ _) η) hA0))
     (fun θ ↦ (hB θ).trans (mul_le_mul_of_nonneg_left (hpow (le_max_right _ _) θ) hB0))
-    (fun N ↦ exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_disjoint
-      hU₁.isClosed_compl hcU₁ hdS N)
-    (fun N ↦ exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_disjoint
-      hU₂.isClosed_compl hcU₂ hdT N) hc hgeom M
+    (fun N ↦ (exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_disjoint
+      hU₁.isClosed_compl hcU₁ hdS N).imp fun _ h ↦ h.2)
+    (fun N ↦ (exists_forall_one_add_norm_pow_mul_norm_localFourier_le_of_disjoint
+      hU₂.isClosed_compl hcU₂ hdT N).imp fun _ h ↦ h.2) hc hgeom M
 
 /-- **The wave front set of a cut-off product, for closed cones.** Let `Γ₁` and `Γ₂` be closed
 sets of frequencies, closed under multiplication by positive reals and without opposite nonzero
@@ -461,7 +464,8 @@ theorem waveFrontSet_cutoffProduct_subset_of_cones {φ : 𝓓(Ω, ℂ)}
   exact isMicrolocallySmoothAt_cutoffProduct_of_notMem_add h
     (insert_eq (0 : E) Γ₁ ▸ isClosed_singleton.union h₁)
     (insert_eq (0 : E) Γ₂ ▸ isClosed_singleton.union h₂) (mem_insert _ _) (mem_insert _ _)
-    (TauCeti.forall_smul_mem_insert_zero hc₁) (TauCeti.forall_smul_mem_insert_zero hc₂)
+    (TauCeti.isConic_iff.1 (TauCeti.isConic_iff.2 hc₁).insert_zero)
+    (TauCeti.isConic_iff.1 (TauCeti.isConic_iff.2 hc₂).insert_zero)
     (TauCeti.forall_neg_mem_insert_zero_imp_eq_zero hopp)
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ (hS x hx ξ hwf))
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ (hT x hx ξ hwf)) hx hζ
@@ -492,7 +496,8 @@ theorem waveFrontSet_cutoffProduct_subset {φ : 𝓓(Ω, ℂ)}
   have hsub := waveFrontSet_cutoffProduct_subset_of_cones h
     (isClosed_insert_zero_image_snd_waveFrontSet_inter hK φ.tsupport_subset S)
     (isClosed_insert_zero_image_snd_waveFrontSet_inter hK φ.tsupport_subset T)
-    (TauCeti.forall_smul_mem_insert_zero (hcone S)) (TauCeti.forall_smul_mem_insert_zero (hcone T))
+    (TauCeti.isConic_iff.1 (TauCeti.isConic_iff.2 (hcone S)).insert_zero)
+    (TauCeti.isConic_iff.1 (TauCeti.isConic_iff.2 (hcone T)).insert_zero)
     (TauCeti.forall_neg_mem_insert_zero_imp_eq_zero hopp)
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ ⟨(x, ξ), ⟨hwf, hx, mem_univ _⟩, rfl⟩)
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ ⟨(x, ξ), ⟨hwf, hx, mem_univ _⟩, rfl⟩)
@@ -690,7 +695,7 @@ private theorem exists_forall_apply_eq_cutoffProduct (h : ∀ x, NoOppositeCovec
       (monoCLM ℝ : 𝓓(U x, ℝ) →L[ℝ] 𝓓(Ω, ℝ))) hcov fun x y ψ ↦ by
     have hmono (z : Ω) (hz : U x ⊓ U y ≤ U z) :
         (monoCLM ℝ (monoCLM ℝ ψ : 𝓓(U z, ℝ)) : 𝓓(Ω, ℝ)) = monoCLM ℝ ψ :=
-      TestFunction.ext fun t ↦ by simp [hz, hUΩ z, hz.trans (hUΩ z)]
+      DFunLike.congr_fun (monoCLM_comp_monoCLM le_rfl le_rfl hz (hUΩ z)) ψ
     have hsupp : tsupport (monoCLM ℝ ψ : 𝓓(Ω, ℝ)) ⊆ (U x : Set E) ∩ U y := by
       simpa [(inf_le_left : U x ⊓ U y ≤ U x).trans (hUΩ x)] using ψ.tsupport_subset
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
@@ -735,6 +740,46 @@ theorem product_apply_of_eventuallyEq_one (h : ∀ x, NoOppositeCovectorsOn S T 
     (hφψ : (φ : E → ℂ) =ᶠ[𝓝ˢ (tsupport ψ)] 1) :
     S.product T h ψ = S.cutoffProduct T φ hφ ψ :=
   (exists_forall_apply_eq_cutoffProduct h).choose_spec hφ hφψ
+
+/-- **The product as an integral.** If `S` and `T` have no opposite covectors over the support of
+`φ`, and `φ = 1` near the support of the test function `ψ`, then
+`(S T) ψ = ∫ S (φ e_η) T (ψ e_(-η)) dη`. -/
+theorem product_apply_eq_integral (h : ∀ x, NoOppositeCovectorsOn S T {x})
+    {φ : 𝓓(Ω, ℂ)} (hφ : NoOppositeCovectorsOn S T (tsupport φ)) {ψ : 𝓓(Ω, ℝ)}
+    (hφψ : (φ : E → ℂ) =ᶠ[𝓝ˢ (tsupport ψ)] 1) :
+    S.product T h ψ = ∫ η, S.localFourier φ η *
+      T.localFourier (postcompCLM (𝕜 := ℝ) ofRealCLM ψ) (-η) := by
+  rw [product_apply_of_eventuallyEq_one h hφ hφψ, cutoffProduct_apply]
+  congr! 4 with η
+  ext x
+  by_cases hx : x ∈ tsupport ψ
+  · simp [ψ.contDiff, show φ x = 1 from hφψ.self_of_nhdsSet hx]
+  · simp [ψ.contDiff, image_eq_zero_of_notMem_tsupport hx]
+
+/-- **The localized Fourier transform of the product is a convolution.** If `S` and `T` have no
+opposite covectors over the support of `φ`, and `φ = 1` near the support of the cutoff `χ`, then
+
+`(χ S T)^(ζ) = ∫ S (φ e_η) T (χ e_(ζ - η)) dη`. -/
+theorem localFourier_product (h : ∀ x, NoOppositeCovectorsOn S T {x})
+    {φ : 𝓓(Ω, ℂ)} (hφ : NoOppositeCovectorsOn S T (tsupport φ)) {χ : 𝓓(Ω, ℂ)}
+    (hφχ : (φ : E → ℂ) =ᶠ[𝓝ˢ (tsupport χ)] 1) (ζ : E) :
+    (S.product T h).localFourier χ ζ =
+      ∫ η, S.localFourier φ η * T.localFourier χ (ζ - η) := by
+  have hχ : bilinLeftCLM (ContinuousLinearMap.mul ℂ ℂ) φ.contDiff χ = χ := by
+    ext x
+    by_cases hx : x ∈ tsupport χ
+    · simp [show φ x = 1 from hφχ.self_of_nhdsSet hx]
+    · simp [image_eq_zero_of_notMem_tsupport hx]
+  -- The real and imaginary parts of `χ e_ζ` are supported where `φ = 1`.
+  have hsupp (L : ℂ →L[ℝ] ℝ) : (φ : E → ℂ) =ᶠ[𝓝ˢ (tsupport (postcompCLM (𝕜 := ℝ) L
+      (bilinLeftCLM (ContinuousLinearMap.mul ℝ ℂ) (TauCeti.contDiff_fourierAtom ζ) χ)))] 1 :=
+    hφχ.filter_mono <| nhdsSet_mono <| (tsupport_postcompCLM_subset _ _).trans
+      (tsupport_mul_subset_left (f := (χ : E → ℂ)))
+  calc (S.product T h).localFourier χ ζ = (S.cutoffProduct T φ hφ).localFourier χ ζ := by
+        rw [localFourier_def, localFourier_def, complexPairing_apply, complexPairing_apply,
+          product_apply_of_eventuallyEq_one h hφ (hsupp _),
+          product_apply_of_eventuallyEq_one h hφ (hsupp _)]
+    _ = _ := by rw [localFourier_cutoffProduct, hχ]
 
 /-- **Characterization of the product.** A distribution `P` is the product `S T` exactly when every
 point `x ∈ Ω` has an open neighbourhood `U` and a cutoff `φ` equal to one on `U`, over whose support
@@ -917,6 +962,28 @@ theorem product_ofFun {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
     T.product (ofFun Ω (fun y ↦ (g y : ℂ)) volume ⊤) h = smulLeftCLMOfContDiffOn hg T := by
   rw [← product_comm h, ofFun_product hg]
 
+/-- **The product of a smooth function and a locally integrable function.** If `u` is smooth on `Ω`
+and `v` is locally integrable on `Ω`, the product of their distributions is the distribution of
+their pointwise product. -/
+theorem ofFun_product_ofFun {u v : E → ℂ} (hu : ContDiffOn ℝ ∞ u Ω)
+    (hv : LocallyIntegrableOn v Ω)
+    (h : ∀ x, NoOppositeCovectorsOn (ofFun Ω u volume ⊤) (ofFun Ω v volume ⊤) {x}) :
+    (ofFun Ω u volume ⊤).product (ofFun Ω v volume ⊤) h =
+      ofFun Ω (fun x ↦ u x * v x) volume ⊤ := by
+  have huv : LocallyIntegrableOn (fun x ↦ u x * v x) Ω :=
+    hv.continuousOn_smul Ω.isOpen.isLocallyClosed hu.continuousOn
+  ext ψ
+  obtain ⟨χ, hχ⟩ := TestFunction.exists_coe_eq_smul_of_contDiffOn hu
+    (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ψ)
+  rw [product_apply_of_apply_eq_integral_left h Ω.isOpen hu
+      (fun _ _ ↦ ofFun_apply (hu.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet))
+      ψ.tsupport_subset (χ := χ) (fun x ↦ by simp [hχ, mul_comm]),
+    complexPairing_ofFun hv, ofFun_apply huv]
+  congr with x
+  simp only [hχ, TestFunction.postcompCLM_apply, Function.comp_apply, Complex.ofRealCLM_apply,
+    smul_eq_mul, Complex.real_smul]
+  ring
+
 /-- **The product with a multiple.** Multiplying the first factor by a function `g`, real and
 smooth on `Ω`, multiplies the product by `g`: `(g S) T = g (S T)`. -/
 theorem smulLeftCLMOfContDiffOn_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g Ω)
@@ -979,7 +1046,8 @@ private theorem exists_mem_nhds_notMem_add {x ζ : E} (hx : x ∈ Ω)
       (singleton_subset_iff.2 hx) R
   have hcone (R : 𝓓'(Ω, ℂ)) : ∀ t : ℝ, 0 < t → ∀ ξ ∈ insert 0 {ξ | (x, ξ) ∈ R.waveFrontSet},
       t • ξ ∈ insert 0 {ξ | (x, ξ) ∈ R.waveFrontSet} :=
-    TauCeti.forall_smul_mem_insert_zero fun t ht ξ hξ ↦ (smul_mem_waveFrontSet_iff ht).2 hξ
+    TauCeti.isConic_iff.1 (.insert_zero <| TauCeti.isConic_iff.2 fun t ht ξ hξ ↦
+      (smul_mem_waveFrontSet_iff ht).2 hξ)
   have hopp := TauCeti.forall_neg_mem_insert_zero_imp_eq_zero (Γ₁ := {ξ | (x, ξ) ∈ S.waveFrontSet})
     (Γ₂ := {ξ | (x, ξ) ∈ T.waveFrontSet})
     fun ξ hξ hξ' ↦ (noOppositeCovectorsOn_singleton_iff.1 h ξ hξ hξ').elim

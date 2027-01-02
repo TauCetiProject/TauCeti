@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.Set.Operations
+import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Factors
+import Mathlib.Tactic.Linarith
 
 /-!
 # Powers of natural numbers
@@ -27,6 +29,10 @@ below powers of two stay below the next power of two: `a < 2 ^ m` and `b < 2 ^ n
 `n ^ 2 ≤ 2 ^ (n + 1)`. The powers of `q` are `1` and the multiples of `q` whose quotient by `q` is
 again a power of `q`.
 
+For `b > 1` and `n ≠ 0` the number `b ^ n - 1` is not zero (an instance, so that `ZMod (b ^ n - 1)`
+is finite), and `(b ^ n - 1) (b ^ n + 1) = b ^ (2 n) - 1` relates these moduli for the exponents
+`n` and `2 n`.
+
 ## Main results
 
 * `Nat.forall_ne_pow_or_exists_pos_eq_pow`: the dichotomy above. Its consumer is the case split
@@ -39,15 +45,21 @@ again a power of `q`.
   prime divisor distinct from `p` if and only if it is a power of `p`.
 * `Nat.pow_sub_pow_eq_pow_mul_pow_sub_one`: `q ^ n - q ^ i = q ^ i * (q ^ (n - i) - 1)` for
   `i ≤ n`.
+* `Nat.neZero_pow_sub_one`: the instance `NeZero (b ^ n - 1)` for `1 < b` and `n ≠ 0`.
+* `Nat.pow_sub_one_mul_pow_add_one`: `(b ^ n - 1) (b ^ n + 1) = b ^ (2 n) - 1`.
 * `Nat.pow_add_lt_pow_add`: for `a < b` and `b > 1`, raising both bases to the same power
   `k > 1` strictly increases their difference.
 * `Nat.add_mul_pow_sub_two_lt_pow_sub_pow`: the strict lower bound above.
 * `Nat.le_of_forall_pow_mul_le_mul_pow`: if `p ^ (a * k) ≤ C * p ^ (b * k)` for every `k`, where
   `1 < p`, then `a ≤ b`; exponential growth rates are compared by their exponents.
+* `Nat.pow_add_pow_eq_two_mul_add_two_iff`: for `p` dividing `q ≠ 0`, two powers of
+  `p` have sum `2 * q + 2` if and only if `p = 2` and they are `2` and `2 * q`.
 * `Nat.mem_range_pow_iff`: a natural number is a power of `q` iff it is `1` or `q` times a power
   of `q`.
 * `Nat.add_add_one_lt_two_pow_max_add_one`: `a + b + 1 < 2 ^ (max m n + 1)` when `a < 2 ^ m` and
   `b < 2 ^ n`.
+* `Nat.add_le_pow_two_pow`: `a + k ≤ a ^ (2 ^ k)` for `2 ≤ a`.
+* `Nat.two_mul_add_add_one_le_add_mul_pow`: `2 * (i + j) + 1 ≤ i + (i + 1) * q ^ j` for `3 ≤ q`.
 * `Nat.sq_le_two_pow_add_one`: `n ^ 2 ≤ 2 ^ (n + 1)`.
 * `Nat.pow_dvd_iff_forall_dvd_div_pow`: `p ^ k ∣ n` iff `p ∣ n / p ^ j` for every `j < k`.
 -/
@@ -103,6 +115,24 @@ theorem pow_add_lt_pow_add {a b k : ℕ} (hab : a < b) (hb : 1 < b) (hk : 1 < k)
   have := Nat.mul_le_mul_right a (Nat.pow_le_pow_left hab.le m)
   rw [pow_succ, pow_succ]
   omega
+
+/-- For a base `b > 1` and a positive exponent `n`, the number `b ^ n - 1` is not zero. This is
+the modulus of `ZMod (b ^ n - 1)`, the exponents of a character of order `b ^ n - 1`. -/
+instance neZero_pow_sub_one {b n : ℕ} [Fact (1 < b)] [NeZero n] : NeZero (b ^ n - 1) :=
+  ⟨by have := Nat.one_lt_pow (NeZero.ne n) (Fact.out : 1 < b); omega⟩
+
+/-- A base `b` with `b ^ n - 1 ≠ 0` is positive. -/
+theorem pos_of_neZero_pow_sub_one (n : ℕ) {b : ℕ} [NeZero (b ^ n - 1)] : 0 < b := by
+  rcases Nat.eq_zero_or_pos b with rfl | hb
+  · have := NeZero.ne (0 ^ n - 1)
+    rcases n with _ | n <;> simp at this
+  · exact hb
+
+/-- `(b ^ n - 1) (b ^ n + 1) = b ^ (2 n) - 1`: multiplication by `b ^ n + 1` maps `ZMod (b ^ n - 1)`
+into `ZMod (b ^ (2 n) - 1)` (`ZMod.mulCastHom`). -/
+theorem pow_sub_one_mul_pow_add_one (b n : ℕ) :
+    (b ^ n - 1) * (b ^ n + 1) = b ^ (2 * n) - 1 := by
+  rw [mul_comm, ← mul_self_tsub_one, ← pow_add, two_mul]
 
 /-- For positive bases `b < a` and `n ≥ 3`, `a ^ n - b ^ n` strictly exceeds
 `(a + b) * a ^ (n - 2) = a ^ (n - 1) + b * a ^ (n - 2)`. -/
@@ -194,5 +224,59 @@ theorem pow_dvd_iff_forall_dvd_div_pow {p n k : ℕ} : p ^ k ∣ n ↔ ∀ j < k
     rw [pow_succ, forall_lt_succ_right, ← ih]
     exact ⟨fun h ↦ ⟨dvd_of_mul_right_dvd h, Nat.dvd_div_of_mul_dvd h⟩,
       fun ⟨h, h'⟩ ↦ Nat.mul_dvd_of_dvd_div h h'⟩
+
+/-- For a number `p` dividing a nonzero number `q`, the sum of two powers of `p` is `2 * q + 2`
+if and only if `p = 2` and the two powers are `2` and `2 * q`, in some order. -/
+theorem pow_add_pow_eq_two_mul_add_two_iff {p q i j : ℕ} (hpq : p ∣ q) (hq : q ≠ 0) :
+    p ^ i + p ^ j = 2 * q + 2 ↔
+      p = 2 ∧ (p ^ i = 2 ∧ p ^ j = 2 * q ∨ p ^ i = 2 * q ∧ p ^ j = 2) := by
+  refine ⟨fun h ↦ ?_, by omega⟩
+  wlog hij : i ≤ j generalizing i j
+  · obtain ⟨h2, h'⟩ := this (i := j) (j := i) (by omega) (le_of_not_ge hij)
+    exact ⟨h2, by omega⟩
+  have h2q : p ∣ 2 * q := dvd_mul_of_dvd_right hpq 2
+  rcases eq_or_ne i 0 with rfl | hi
+  · rw [pow_zero] at h
+    rcases eq_or_ne j 0 with rfl | hj
+    · rw [pow_zero] at h
+      omega
+    · have hpj : p ^ j = 2 * q + 1 := by omega
+      have h1 : p ∣ 2 * q + 1 := by
+        rw [← hpj]
+        exact dvd_pow_self p hj
+      obtain rfl := Nat.dvd_one.1 ((Nat.dvd_add_right h2q).1 h1)
+      rw [one_pow] at h
+      omega
+  have hpi : p ∣ p ^ i := dvd_pow_self p hi
+  have h2 : p ∣ 2 := (Nat.dvd_add_right h2q).1 (h ▸ dvd_add hpi (hpi.trans (pow_dvd_pow p hij)))
+  obtain rfl | rfl := (Nat.dvd_prime Nat.prime_two).1 h2
+  · rw [one_pow, one_pow] at h
+    omega
+  -- `2 ^ i` divides `2 * (q + 1)` with `q + 1` odd, so `i = 1`
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi
+  have hdvd : 2 ^ (k + 1) ∣ 2 * (q + 1) := by
+    rw [mul_add, mul_one, ← h]
+    exact dvd_add dvd_rfl (pow_dvd_pow 2 hij)
+  rw [pow_succ', Nat.mul_dvd_mul_iff_left Nat.two_pos] at hdvd
+  rcases eq_or_ne k 0 with rfl | hk
+  · exact ⟨rfl, Or.inl (by omega)⟩
+  · have := (dvd_pow_self 2 hk).trans hdvd
+    omega
+
+/-- Iterated squaring of a natural number at least two dominates repeated increment. -/
+theorem add_le_pow_two_pow {a : ℕ} (ha : 2 ≤ a) (k : ℕ) : a + k ≤ a ^ (2 ^ k) := by
+  have h : StrictMono (fun n : ℕ => a ^ n) := fun _ _ hmn => Nat.pow_lt_pow_right ha hmn
+  calc
+    a + k = k + a ^ 1 := by rw [Nat.pow_one, Nat.add_comm]
+    _ ≤ a ^ (k + 1) := h.add_le_nat k 1
+    _ ≤ a ^ (2 ^ k) := h.monotone k.lt_two_pow_self
+
+/-- For `3 ≤ q`, the exponent `i + (i + 1) * q ^ j` is at least `2 * (i + j) + 1`. For `q = 2` this
+fails, for instance at `i = 0`, `j = 1`. -/
+theorem two_mul_add_add_one_le_add_mul_pow {q : ℕ} (hq : 3 ≤ q) (i j : ℕ) :
+    2 * (i + j) + 1 ≤ i + (i + 1) * q ^ j := by
+  have h : 1 + j * 2 ≤ q ^ j :=
+    (one_add_le_pow_of_two_add_nonneg (Nat.zero_le _) j).trans (Nat.pow_le_pow_left hq j)
+  nlinarith
 
 end Nat

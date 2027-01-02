@@ -11,9 +11,12 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Algebra.Lie.Faithful
 
 /-!
 # Differentiating a comodule representation
@@ -25,6 +28,14 @@ morphisms intertwine the differentiated actions, and subcomodules are stable und
 Restriction along a group morphism commutes with differentiation.
 Pairing the differentiated action with a functional recovers the tangent vector applied to the
 corresponding matrix coefficient.
+Over a field, if the Lie algebra is finite-dimensional and the differentiated action is faithful, it
+is already faithful on a finite-dimensional subcomodule
+(`TauCeti.Subcomodule.exists_finite_subcomodule_differential_injective`).
+
+The differentiated action makes a comodule a Lie module over the tangent Lie algebra
+(`TauCeti.Comodule.differentialLieRingModule`, `TauCeti.Comodule.differentialLieModule`), so that
+results on Lie modules apply to it. This structure is not an instance, since a comodule can carry
+another Lie module structure; proofs introduce it locally.
 
 The construction works over any commutative ring, for comodules of arbitrary rank, without
 smoothness or an antipode. For coordinate Hopf algebras it differentiates rational group
@@ -66,17 +77,8 @@ noncomputable def differential :
     ext x
     exact algEquivSelf_derivation_smul_apply r d x
   map_lie' {d e} := by
-    let a := (Bialgebra.CounitAlgebra.algEquivSelf R H R).toAlgHom
-    have h : toConv (a.toLinearMap ∘ₗ (⁅d, e⁆).toLinearMap) =
-        toConv (a.toLinearMap ∘ₗ d.toLinearMap) *
-            toConv (a.toLinearMap ∘ₗ e.toLinearMap) -
-          toConv (a.toLinearMap ∘ₗ e.toLinearMap) *
-            toConv (a.toLinearMap ∘ₗ d.toLinearMap) := by
-      rw [Derivation.coe_bracket, LinearMap.comp_sub,
-        LinearMap.algHom_comp_convMul_distrib, LinearMap.algHom_comp_convMul_distrib,
-        toConv_sub, toConv_ofConv, toConv_ofConv]
-    simp only [a, AlgEquiv.toAlgHom_toLinearMap] at h
-    rw [h, map_sub, map_mul, map_mul, LieRing.of_associative_ring_bracket]
+    rw [Derivation.toConv_algEquivSelf_comp_lie, map_sub, map_mul, map_mul,
+      LieRing.of_associative_ring_bracket]
 
 end
 
@@ -114,6 +116,42 @@ theorem differential_corestrict {K : Type*} [CommRing K] [Bialgebra R K]
     exact (algEquivSelf_derivationComp_apply f d h).symm
   simp only [differential_apply, corestrict_coact_apply, LinearMap.tensorComponent_map,
     LinearMap.id_apply, hcomp]
+
+section LieModule
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable (R H M) in
+/-- The Lie ring module structure on a comodule given by its differentiated representation. -/
+noncomputable abbrev differentialLieRingModule :
+    LieRingModule (Derivation R H (Bialgebra.CounitAlgebra R H R)) M :=
+  .compLieHom M (differential (R := R) (H := H) (M := M))
+
+variable (R H M) in
+/-- The differentiated representation makes a comodule a Lie module over the tangent Lie algebra. -/
+theorem differentialLieModule :
+    letI := differentialLieRingModule R H M
+    LieModule R (Derivation R H (Bialgebra.CounitAlgebra R H R)) M :=
+  .compLieHom M (differential (R := R) (H := H) (M := M))
+
+/-- In the Lie module structure on a comodule, the bracket is the differentiated action. -/
+@[simp]
+theorem lie_eq_differential (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) (m : M) :
+    letI := differentialLieRingModule R H M
+    ⁅d, m⁆ = differential (R := R) (H := H) (M := M) d m := by
+  rw [LieRingModule.compLieHom_apply, Module.End.lie_apply]
+
+/-- The endomorphisms attached to the Lie module structure on a comodule are those of the
+differentiated representation. -/
+@[simp]
+theorem toEnd_eq_differential (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+    letI := differentialLieRingModule R H M
+    haveI := differentialLieModule R H M
+    LieModule.toEnd R (Derivation R H (Bialgebra.CounitAlgebra R H R)) M d =
+      differential (R := R) (H := H) (M := M) d :=
+  LieHom.congr_fun (LieModule.toEnd_compLieHom_moduleEnd _) d
+
+end LieModule
 
 /-- A rationally fixed vector is killed by the differentiated representation over any
 commutative base ring. -/
@@ -225,6 +263,44 @@ theorem differential_mem (N : Subcomodule R H M)
     Comodule.differential (R := R) (H := H) (M := M) d m ∈ N := by
   rw [Comodule.differential_apply, LinearMap.tensorComponent_def]
   exact N.rid_lTensor_coact_mem _ hm
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- Over a field, if the Lie algebra is finite-dimensional and the differential of a representation
+is injective, then the differential of some finite-dimensional subrepresentation is injective. The
+Lie algebra has to be finite-dimensional, because it embeds into the endomorphisms of the
+subrepresentation. -/
+theorem exists_finite_subcomodule_differential_injective {k H V : Type*} [Field k] [CommRing H]
+    [Bialgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
+    [FiniteDimensional k (Derivation k H (Bialgebra.CounitAlgebra k H k))]
+    (hV : Function.Injective (Comodule.differential (R := k) (H := H) (M := V))) :
+    ∃ N : Subcomodule k H V, Module.Finite k N.toSubmodule ∧
+      Function.Injective (Comodule.differential (R := k) (H := H) (M := N)) := by
+  -- Among the finite-dimensional subcomodules, take one with the smallest kernel.
+  let S : Set (Submodule k (Derivation k H (Bialgebra.CounitAlgebra k H k))) :=
+    {P | ∃ N : Subcomodule k H V, Module.Finite k N.toSubmodule ∧
+      (Comodule.differential (R := k) (H := H) (M := N)).toLinearMap.ker = P}
+  obtain ⟨_, ⟨N, hN, rfl⟩, hmin⟩ := IsArtinian.set_has_minimal S
+    (let ⟨N, hN, _⟩ := exists_finite_subcomodule_of_setFinite (R := k) (C := H)
+      (Set.finite_empty (α := V)); ⟨_, N, hN, rfl⟩)
+  -- A tangent vector acts by zero on a subcomodule exactly when it kills its elements in `V`.
+  have hker (P : Subcomodule k H V) (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) :
+      d ∈ (Comodule.differential (R := k) (H := H) (M := P)).toLinearMap.ker ↔
+        ∀ x ∈ P, Comodule.differential (R := k) (H := H) (M := V) d x = 0 := by
+    have happ (x : P) : (Comodule.differential (R := k) (H := H) (M := P) d x : V) =
+        Comodule.differential (R := k) (H := H) (M := V) d x := by
+      simpa only [subtype_apply] using P.subtype.map_differential d x
+    rw [LinearMap.mem_ker, LieHom.coe_toLinearMap, LinearMap.ext_iff, Subtype.forall]
+    refine forall₂_congr fun x hx ↦ ?_
+    rw [← happ ⟨x, hx⟩, LinearMap.zero_apply, ZeroMemClass.coe_eq_zero]
+  refine ⟨N, hN, (injective_iff_map_eq_zero _).2 fun d hd ↦ (injective_iff_map_eq_zero _).1 hV d <|
+    LinearMap.ext fun v ↦ ?_⟩
+  obtain ⟨N', hN', hle⟩ := exists_finite_subcomodule_of_fg (R := k) (C := H)
+    (N.toSubmodule ⊔ k ∙ v) ((Module.Finite.iff_fg.1 hN).sup (Submodule.fg_span_singleton v))
+  have heq := eq_of_le_of_not_lt (fun d hd ↦ (hker N d).2 fun x hx ↦
+    (hker N' d).1 hd x (hle (Submodule.mem_sup_left hx))) (hmin _ ⟨N', hN', rfl⟩)
+  rw [LinearMap.zero_apply]
+  exact (hker N' d).1 (heq ▸ LinearMap.mem_ker.2 hd) v
+    (hle (Submodule.mem_sup_right (Submodule.mem_span_singleton_self v)))
 
 end TauCeti.Subcomodule
 

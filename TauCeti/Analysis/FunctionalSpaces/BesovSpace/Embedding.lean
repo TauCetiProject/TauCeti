@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+import TauCeti.Analysis.Distribution.TemperedDistribution.HaarMeasure
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.DyadicWeight
@@ -30,7 +31,7 @@ embedding in the integrability exponent, and the comparisons with the Lebesgue s
   bounded uniformly in `s` and `q` (`TauCeti.BesovSpace.exists_norm_inclusionOfExponentLE_le`).
   The Fourier transform of each block `Δⱼ u` is carried by the ball of radius `2^j φ.rOut`, so
   Bernstein's inequality bounds its `Lʳ` norm by `C 2^{j n (1/p - 1/r)}` times its `Lᵖ` norm, with
-  `C` independent of `j` and `u`.
+  `C` independent of `j` and `u` (`TauCeti.BesovSpace.exists_eLpNorm_block_le`).
 * `MeasureTheory.Lp.memBesov` and `TauCeti.BesovSpace.ofLpCLM`: the continuous inclusion
   `Lᵖ ⊆ B^0_{p,∞}` for `1 ≤ p ≤ ∞`, bounded uniformly in `p`
   (`TauCeti.BesovSpace.exists_norm_ofLpCLM_le`).
@@ -52,7 +53,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal SchwartzMap
+open scoped ENNReal NNReal SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
@@ -82,7 +83,7 @@ to `r` costs `n (1/p - 1/r)` orders of smoothness. -/
 theorem MemBesov.mono_exponent {u : 𝓢'(E, F)} {r : ℝ≥0∞} [Fact (1 ≤ r)]
     (hu : u.MemBesov φ s p q) (hpr : p ≤ r) :
     u.MemBesov φ (s - Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) r q := by
-  obtain ⟨C, _, hB⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ hpr
+  obtain ⟨C, _, hB⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_le φ hpr
   set a : ℝ := Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)
   obtain ⟨f, hf, hmem⟩ := memBesov_iff.1 hu
   choose g hg hgf using fun j ↦ hB j u (f j) (hf j)
@@ -132,7 +133,7 @@ private theorem norm_le_of_toDistr_eq_of_lt (hs : s' < s) {u : BesovSpace F φ s
     {v : BesovSpace F φ s' p q'} (h : u.toDistr = v.toDistr) :
     ‖v‖ ≤ (1 - 2 ^ (s' - s))⁻¹ * ‖u‖ := by
   rw [← norm_weightedBlocks, mul_comm]
-  refine lp.norm_le_of_norm_le_geometric (by positivity)
+  refine lp.norm_le_of_norm_le_geometric
     (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (sub_neg.2 hs)) fun j ↦ ?_
   rw [norm_weightedBlocks_apply, ← block_eq_of_toDistr_eq h,
     ← Real.rpow_sub_pow_mul_rpow_mul_natCast two_pos s' s j, mul_assoc, mul_comm ‖u‖]
@@ -247,6 +248,15 @@ def toLpCLM (hs : 0 < s) : BesovSpace F φ s p q →L[ℂ] Lp F p (volume : Meas
     (toLpCLM F φ p q hs u : 𝓢'(E, F)) = u.toDistr :=
   (exists_hasSum_block_and_norm_le hs u).choose_spec.2.1
 
+/-- For any additive Haar measure `μ`, each element of `B^s_{p,q}` with `s > 0` is represented
+by a function in `Lᵖ(μ; F)`. -/
+theorem exists_toTemperedDistribution_eq_toDistr (μ : Measure E) [μ.IsAddHaarMeasure]
+    (hs : 0 < s) (w : BesovSpace F φ s p q) :
+    ∃ f : Lp F p μ, (f : 𝓢'(E, F)) = w.toDistr := by
+  obtain ⟨_, hC⟩ := Lp.exists_toTemperedDistribution_eq_and_norm_le (F := F) (p := p) volume μ
+  obtain ⟨f, hf, -⟩ := hC (toLpCLM F φ p q hs w)
+  exact ⟨f, hf.trans (coe_toLpCLM hs w)⟩
+
 /-- For `s > 0`, the blocks `Δⱼ u` sum in `Lᵖ` to `toLpCLM F φ p q hs u`. -/
 theorem hasSum_block (hs : 0 < s) (u : BesovSpace F φ s p q) :
     HasSum u.block (toLpCLM F φ p q hs u) :=
@@ -279,7 +289,7 @@ private theorem exists_norm_le_of_toDistr_eq_of_exponent_le (hpr : p ≤ r) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {s : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : BesovSpace F φ s p q}
       {v : BesovSpace F φ (s - Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) r q},
       u.toDistr = v.toDistr → ‖v‖ ≤ C * ‖u‖ := by
-  obtain ⟨C, hC, hB⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ hpr
+  obtain ⟨C, hC, hB⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_le φ hpr
   refine ⟨C, hC, ?_⟩
   intro s q _ u v h
   rw [← norm_weightedBlocks, ← norm_weightedBlocks]
@@ -295,6 +305,23 @@ private theorem exists_norm_le_of_toDistr_eq_of_exponent_le (hpr : p ≤ r) :
     Complex.norm_of_nonneg hC, norm_weightedBlocks_apply,
     ← Real.rpow_sub_mul_mul_rpow_mul two_pos s (Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) j]
   exact (mul_le_mul_of_nonneg_left hgf (by positivity)).trans_eq (by ring)
+
+variable (F φ) in
+/-- **Bernstein's inequality for the blocks.** For `p ≤ r` there is `C`, depending only on `E`, `F`,
+`p`, `r` and `φ`, such that the `Lʳ` norm of the block `Δⱼ u` of `u ∈ B^s_{p,q}` is at most
+`C 2^{j n (1/p - 1/r)}` times its `Lᵖ` norm, where `n` is the dimension of `E` and `1/∞ = 0`. -/
+theorem exists_eLpNorm_block_le (hpr : p ≤ r) :
+    ∃ C : ℝ≥0, ∀ {s : ℝ} {q : ℝ≥0∞} (u : BesovSpace F φ s p q) (j : ℕ),
+      eLpNorm (u.block j) r volume ≤ ENNReal.ofReal
+        (C * 2 ^ (Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹) * j) * ‖u.block j‖) := by
+  obtain ⟨C, hC, h⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le_of_le φ hpr
+  lift C to ℝ≥0 using hC
+  refine ⟨C, fun {s q} u j ↦ ?_⟩
+  obtain ⟨g, hg, hgn⟩ := h j u.toDistr (u.block j) (coe_block u j).symm
+  have hae : u.block j =ᵐ[volume] g :=
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ((coe_block u j).trans hg)
+  rw [eLpNorm_congr_ae hae, ← Lp.eNorm_def, ← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal hgn
 
 variable [Fact (1 ≤ q)]
 

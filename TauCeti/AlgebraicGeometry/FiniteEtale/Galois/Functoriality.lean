@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.CategoryTheory.Galois.Topology
+import TauCeti.CategoryTheory.Aut.Torsor
 
 /-!
 # Functoriality of étale paths and étale fundamental groups
@@ -31,8 +32,9 @@ To avoid identifying `x ≫ 𝟙 S` with `x` or `x ≫ (f ≫ g)` with `(x ≫ f
 image point is an arbitrary `y` with a proof of `x ≫ f = y`. The constructions satisfy the
 groupoid laws in the path (`mapFiberIso_refl`, `mapFiberIso_trans`, `mapFiberIso_symm`) and the
 functor laws in the morphism of schemes (`mapFiberIso_id`, `mapFiberIso_comp`, `mapAutFiber_id`,
-`mapAutFiber_comp`). The latter rest on the coherence of base change with identities and
-composites (`pullbackCompFiberIso_id_hom_app`, `pullbackCompFiberIso_comp_hom_app`).
+`mapAutFiber_comp`, and `mapFiberIso_mapFiberIso`, `mapAutFiber_mapAutFiber` for a morphism with a
+proof that it is the composite). The functor laws rest on the coherence of base change with
+identities and composites (`pullbackCompFiberIso_id_hom_app`, `pullbackCompFiberIso_comp_hom_app`).
 
 Changing the base point along a path `γ` identifies `π₁(T, x)` with `π₁(T, x')` by conjugation
 (`CategoryTheory.Iso.continuousConjAut`). The homomorphisms `mapAutFiber` are compatible with
@@ -67,9 +69,15 @@ a morphism of spectra of fields is identified with restriction of Galois automor
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_eq_conjAut`: `mapAutFiber f h` is precomposition with
   base change, conjugated by `pullbackCompFiberIso`.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_conjAut`: compatibility with change of base point.
+* `TauCeti.FiniteEtaleScheme.mapAutFiber_mapAutFiber_of_comp_eq_id`: a section `s` of `f` induces
+  a section of `mapAutFiber f`.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_mapAutFiberSection`: `mapAutFiberSection` is a section
   of `mapAutFiber f`, and `TauCeti.FiniteEtaleScheme.mapAutFiberSection_eq_conj`: changing the
   path within its image in `S` changes it by conjugation.
+* `TauCeti.FiniteEtaleScheme.mapAutFiberSection_eq_conj_conj`: changing the path to any other path
+  changes the section by conjugation on both sides, and
+  `TauCeti.FiniteEtaleScheme.mapAutFiberSection_trans`: moving the point of `S` along a path does
+  not change it.
 * `TauCeti.FiniteEtaleScheme.mapFiberIso_eq_of_fiberCompInclIso_left`,
   `TauCeti.FiniteEtaleScheme.mapAutFiber_eq_of_fiberCompInclIso_left`: étale paths (and loops)
   acting on lifts of geometric points by precomposition with the same morphism
@@ -187,6 +195,24 @@ theorem mapFiberIso_comp (f : T ⟶ S) (g : S ⟶ U) {x : Spec (.of Ω) ⟶ T}
   -- The two sides differ only in writing `(pullback g ⋙ pullback f).obj X` (`Functor.comp_obj`).
   rfl
 
+/-- Functoriality of `mapFiberIso`, for a morphism `h` with a proof that it is the composite
+`f ≫ g`. -/
+theorem mapFiberIso_mapFiberIso {f : T ⟶ S} {g : S ⟶ U} {h : T ⟶ U} (hfg : f ≫ g = h)
+    {x : Spec (.of Ω) ⟶ T} {x' : Spec (.of Ω') ⟶ T} {y : Spec (.of Ω) ⟶ S}
+    {y' : Spec (.of Ω') ⟶ S} {z : Spec (.of Ω) ⟶ U} {z' : Spec (.of Ω') ⟶ U} (hx : x ≫ f = y)
+    (hx' : x' ≫ f = y') (hy : y ≫ g = z) (hy' : y' ≫ g = z') (hxz : x ≫ h = z)
+    (hxz' : x' ≫ h = z') (γ : fiber x ≅ fiber x') :
+    mapFiberIso g hy hy' (mapFiberIso f hx hx' γ) = mapFiberIso h hxz hxz' γ := by
+  subst hfg
+  exact (mapFiberIso_comp f g hx hx' hy hy' hxz hxz' γ).symm
+
+/-- A morphism with a proof that it is the identity acts as the identity on étale paths. -/
+theorem mapFiberIso_of_eq_id {f : S ⟶ S} (hf : f = 𝟙 S) {x : Spec (.of Ω) ⟶ S}
+    {x' : Spec (.of Ω') ⟶ S} (hx : x ≫ f = x) (hx' : x' ≫ f = x') (γ : fiber x ≅ fiber x') :
+    mapFiberIso f hx hx' γ = γ := by
+  subst hf
+  exact mapFiberIso_id hx hx' γ
+
 /-- The image of a loop `σ` at `x` is `σ` precomposed with base change along `f`, conjugated by
 the identification of base change followed by the fibre at `x` with the fibre at `y`. -/
 private theorem mapFiberIso_asIso_eq_conjAut (f : T ⟶ S) {x : Spec (.of Ω) ⟶ T}
@@ -248,6 +274,15 @@ theorem mapAutFiber_comp (f : T ⟶ S) (g : S ⟶ U) {x : Spec (.of Ω) ⟶ T}
     mapAutFiber (f ≫ g) hxz = (mapAutFiber g hy).comp (mapAutFiber f hx) := by
   ext σ : 2
   simp [mapFiberIso_comp f g hx hx hy hy hxz hxz]
+
+/-- Functoriality of `mapAutFiber`, for a morphism `h` with a proof that it is the composite
+`f ≫ g`. -/
+theorem mapAutFiber_mapAutFiber {f : T ⟶ S} {g : S ⟶ U} {h : T ⟶ U} (hfg : f ≫ g = h)
+    {x : Spec (.of Ω) ⟶ T} {y : Spec (.of Ω) ⟶ S} {z : Spec (.of Ω) ⟶ U} (hx : x ≫ f = y)
+    (hy : y ≫ g = z) (hxz : x ≫ h = z) (σ : Aut (fiber x)) :
+    mapAutFiber g hy (mapAutFiber f hx σ) = mapAutFiber h hxz σ := by
+  subst hfg
+  rw [mapAutFiber_comp f g hx hy, ContinuousMonoidHom.coe_comp, Function.comp_apply]
 
 /-- Functoriality of fundamental groups is compatible with change of base point: conjugating by an
 étale path `γ` from `x` to `x'` and then mapping along `f` is mapping along `f` and then
@@ -311,6 +346,15 @@ theorem mapAutFiber_eq_of_fiberCompInclIso_left (f : T ⟶ S) {x : Spec (.of Ω)
 
 section Section
 
+/-- The homomorphism of fundamental groups induced by a section `s` of `f` is a section of the
+homomorphism induced by `f`. -/
+@[simp]
+theorem mapAutFiber_mapAutFiber_of_comp_eq_id {f : T ⟶ S} {s : S ⟶ T} (h : s ≫ f = 𝟙 S)
+    {x : Spec (.of Ω) ⟶ T} {y : Spec (.of Ω) ⟶ S} (hs : y ≫ s = x) (hf : x ≫ f = y)
+    (σ : Aut (fiber y)) : mapAutFiber f hf (mapAutFiber s hs σ) = σ := by
+  rw [mapAutFiber_mapAutFiber h hs hf (Category.comp_id y), mapAutFiber_id,
+    ContinuousMonoidHom.coe_id, id_eq]
+
 /-- Let `s` be a section of `f : T ⟶ S`. An étale path `γ` from the image `x₀` under `s` of a
 geometric point `y₀` of `S` to a geometric point `x` of `T` gives a homomorphism
 `π₁(S, y) →ₜ* π₁(T, x)`, where `y` is the image of `x`: it is the homomorphism
@@ -338,18 +382,33 @@ theorem mapAutFiberSection_apply (γ : fiber x₀ ≅ fiber x) (σ : Aut (fiber 
 theorem mapAutFiber_mapAutFiberSection (h : s ≫ f = 𝟙 S) (γ : fiber x₀ ≅ fiber x)
     (σ : Aut (fiber y)) :
     mapAutFiber f hx (mapAutFiberSection f s hs hf hx γ σ) = σ := by
-  -- `q` is generalised so that `h : s ≫ f = 𝟙 S` can be substituted into `mapAutFiber q`.
-  have key : ∀ {q : S ⟶ S} (_ : q = 𝟙 S) (hq : y₀ ≫ q = y₀) (τ : Aut (fiber y₀)),
-      mapAutFiber q hq τ = τ := by
-    rintro _ rfl hq τ
-    simp
-  have h' (τ : Aut (fiber y₀)) : mapAutFiber f hf (mapAutFiber s hs τ) = τ := by
-    refine Eq.trans ?_ (key h (by rw [h, Category.comp_id]) τ)
-    rw [mapAutFiber_comp s f hs hf, ContinuousMonoidHom.coe_comp, Function.comp_apply]
-  rw [mapAutFiberSection_apply, mapAutFiber_conjAut f hf hx, h', ← Iso.trans_conjAut,
+  rw [mapAutFiberSection_apply, mapAutFiber_conjAut f hf hx,
+    mapAutFiber_mapAutFiber_of_comp_eq_id h hs hf, ← Iso.trans_conjAut,
     Iso.symm_self_id]
   ext1
   simp [Iso.conjAut_apply]
+
+/-- **Dependence on the path**, for two paths from `x₀` to `x` whose images in `S` may differ: the
+sections differ by conjugation by the loop `γ⁻¹γ'` on the target and by its image on the source. -/
+theorem mapAutFiberSection_eq_conj_conj (γ γ' : fiber x₀ ≅ fiber x) (σ : Aut (fiber y)) :
+    mapAutFiberSection f s hs hf hx γ' σ =
+      .of (γ.symm ≪≫ γ') * mapAutFiberSection f s hs hf hx γ
+        ((mapAutFiber f hx (.of (γ.symm ≪≫ γ')))⁻¹ * σ * mapAutFiber f hx (.of (γ.symm ≪≫ γ'))) *
+          (.of (γ.symm ≪≫ γ'))⁻¹ := by
+  have h : mapAutFiber f hx (.of (γ.symm ≪≫ γ')) =
+      .of ((mapFiberIso f hf hx γ).symm ≪≫ mapFiberIso f hf hx γ') := by
+    ext1
+    rw [mapAutFiber_apply_asIso, ← mapFiberIso_symm]
+    exact mapFiberIso_trans f hx hf hx _ _
+  -- On the source, moving `σ` back along the image of `γ'` is conjugating it by the image of the
+  -- loop `γ⁻¹γ'` and then moving it back along the image of `γ`.
+  have hsource : (mapFiberIso f hf hx γ').symm.conjAut σ = (mapFiberIso f hf hx γ).symm.conjAut
+      ((mapAutFiber f hx (.of (γ.symm ≪≫ γ')))⁻¹ * σ * mapAutFiber f hx (.of (γ.symm ≪≫ γ'))) := by
+    rw [h]
+    ext1
+    simp [Iso.conjAut_apply]
+  rw [mapAutFiberSection_apply, mapAutFiberSection_apply, ← hsource, Iso.conjAut_eq_conj γ γ',
+    Iso.sdiv_def]
 
 /-- **Dependence on the path.** If two étale paths `γ` and `γ'` from `x₀` to `x` have the same
 image in `S`, the corresponding sections differ by conjugation by the loop `γ⁻¹γ'` at `x`. -/
@@ -357,9 +416,37 @@ theorem mapAutFiberSection_eq_conj {γ γ' : fiber x₀ ≅ fiber x}
     (h : mapFiberIso f hf hx γ = mapFiberIso f hf hx γ') (σ : Aut (fiber y)) :
     mapAutFiberSection f s hs hf hx γ' σ =
       .of (γ.symm ≪≫ γ') * mapAutFiberSection f s hs hf hx γ σ * (.of (γ.symm ≪≫ γ'))⁻¹ := by
-  simp only [mapAutFiberSection_apply, ← h]
-  ext1
-  simp [Iso.conjAut_apply]
+  have hγ : mapAutFiber f hx (.of (γ.symm ≪≫ γ')) = 1 := by
+    ext1
+    rw [mapAutFiber_apply_asIso]
+    exact (mapFiberIso_trans f hx hf hx _ _).trans (by rw [mapFiberIso_symm f hf hx, h]; simp)
+  rw [mapAutFiberSection_eq_conj_conj f s hs hf hx γ γ', hγ]
+  simp
+
+/-- **Dependence on the point of the base.** Let `β` be an étale path in `S` from `y₁` to `y₀`.
+Its image under `s`, followed by the path `γ` from `s(y₀)` to `x`, gives the same section as
+`γ`. -/
+theorem mapAutFiberSection_trans (h : s ≫ f = 𝟙 S) {y₁ : Spec (.of Ω'') ⟶ S}
+    {x₁ : Spec (.of Ω'') ⟶ T} (hs₁ : y₁ ≫ s = x₁) (hf₁ : x₁ ≫ f = y₁) (β : fiber y₁ ≅ fiber y₀)
+    (γ : fiber x₀ ≅ fiber x) :
+    mapAutFiberSection f s hs₁ hf₁ hx (mapFiberIso s hs₁ hs β ≪≫ γ) =
+      mapAutFiberSection f s hs hf hx γ := by
+  have hβ : mapFiberIso f hf₁ hf (mapFiberIso s hs₁ hs β) = β := by
+    rw [mapFiberIso_mapFiberIso rfl hs₁ hs hf₁ hf (by rw [h, Category.comp_id])
+      (by rw [h, Category.comp_id]), mapFiberIso_of_eq_id h]
+  -- In `S`, going back along the image of the path `s(β)γ` and then along `β` is going back
+  -- along the image of `γ`.
+  have hpath : (mapFiberIso f hf₁ hx (mapFiberIso s hs₁ hs β ≪≫ γ)).symm ≪≫ β =
+      (mapFiberIso f hf hx γ).symm := by
+    rw [mapFiberIso_trans f hf₁ hf hx, hβ]
+    simp
+  -- So the same holds for moving a loop at `y` back along these paths.
+  have hsource (σ : Aut (fiber y)) :
+      β.conjAut ((mapFiberIso f hf₁ hx (mapFiberIso s hs₁ hs β ≪≫ γ)).symm.conjAut σ) =
+        (mapFiberIso f hf hx γ).symm.conjAut σ := by
+    rw [← Iso.trans_conjAut, hpath]
+  ext σ : 2
+  simp only [mapAutFiberSection_apply, Iso.trans_conjAut, ← mapAutFiber_conjAut s hs₁ hs, hsource]
 
 end Section
 

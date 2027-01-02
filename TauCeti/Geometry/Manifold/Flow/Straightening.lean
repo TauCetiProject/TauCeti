@@ -10,6 +10,8 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Recenter
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -30,8 +32,8 @@ at every point. At a boundary point the statement fails: a chart preserves the b
 field tangent to the boundary at one boundary point and transverse to it at nearby ones cannot
 become constant.
 
-For a boundaryless model the chart, followed by the model and a translation, is a partial
-diffeomorphism onto an open subset of the model space sending `x` to `0`
+Restricting the chart to the interior, composing with the model map and translating gives
+a partial diffeomorphism onto an open subset of the model space sending `x` to `0`
 (`TauCeti.exists_partialDiffeomorph_mfderiv_eq_const`); in it the trajectory of `v` through `x` is
 the line `t ↦ t • u` for as long as it stays in the chart.
 
@@ -53,11 +55,14 @@ interior chart of the model, it is a chart of the manifold
 
 * `TauCeti.exists_chart_mfderiv_eq_const`: a nonvanishing `C^m` vector field is constant in a
   suitable chart of the `C^m` maximal atlas.
-* `TauCeti.exists_partialDiffeomorph_mfderiv_eq_const`: for a boundaryless model, the same chart
-  as a partial diffeomorphism onto an open subset of the model space, centred at the given point.
+* `TauCeti.exists_partialDiffeomorph_mfderiv_eq_const`: the resulting partial diffeomorphism
+  onto an open subset of the model space, centred at the given interior point.
 * `TauCeti.exists_chart_mfderiv_eq_const_of_eventually_mlieBracket_eq_zero`: finitely many
   pointwise independent `C^m` vector fields with vanishing brackets are simultaneously constant in a
   suitable chart of the `C^m` maximal atlas.
+* `TauCeti.exists_partialDiffeomorph_mfderiv_eq_const_of_eventually_mlieBracket_eq_zero`: the
+  resulting partial diffeomorphism onto an open subset of the model space, centred at the given
+  interior point.
 
 ## References
 
@@ -173,37 +178,55 @@ theorem exists_chart_mfderiv_eq_const {m : ℕ∞} {n : ℕ∞ω} (hm : 1 ≤ m)
       fun i j h ↦ (h (Subsingleton.elim i j)).elim
   exact ⟨e, u (), he, hxe, linearIndependent_unique_iff.1 hu, fun y hy ↦ heu y hy ()⟩
 
+/-- **The canonical form for commuting vector fields in a centred partial diffeomorphism.** Let
+`V i` be vector fields on a `C^n` manifold with finite-dimensional model, `C^m` near an interior
+point `x`, with `1 ≤ m` and `m + 1 ≤ n`, whose values at `x` are linearly independent and whose
+pairwise Lie brackets vanish near `x`. Then some `C^m` partial diffeomorphism `Φ` from `M` onto an
+open subset of the model space, with `x` in its source and `Φ x = 0`, carries all of them to
+constant vector fields: `dΦ_y (V i y) = u i` at every point `y` of its source, and the vectors `u i`
+are linearly independent. -/
+theorem exists_partialDiffeomorph_mfderiv_eq_const_of_eventually_mlieBracket_eq_zero {ι : Type*}
+    {m : ℕ∞} {n : ℕ∞ω} (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) + 1 ≤ n) [IsManifold I 1 M]
+    [IsManifold I n M] {V : ι → (y : M) → TangentSpace I y} {U : Set M} {x : M}
+    (hxI : I.IsInteriorPoint x) (hV : ∀ i, ContMDiffOn I I.tangent m (T% (V i)) U)
+    (hU : U ∈ 𝓝 x) (hli : LinearIndependent ℝ fun i ↦ V i x)
+    (hbr : Pairwise fun i j ↦ ∀ᶠ y in 𝓝 x, mlieBracket I (V i) (V j) y = 0) :
+    ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, E) M E m) (u : ι → E), x ∈ Φ.source ∧ Φ x = 0 ∧
+      LinearIndependent ℝ u ∧ ∀ y ∈ Φ.source, ∀ i, mfderiv I 𝓘(ℝ, E) Φ y (V i y) = u i := by
+  obtain ⟨e, u, he, hxe, hu, heu⟩ :=
+    exists_chart_mfderiv_eq_const_of_eventually_mlieBracket_eq_zero hm hmn hxI hV hU hli hbr
+  have hm0 : (m : ℕ∞ω) ≠ 0 := by simpa using (zero_lt_one.trans_le hm).ne'
+  obtain ⟨ψ, hxψ, hψe, hψ⟩ := e.exists_partialDiffeomorph_coe_eq_comp he hm0 hxe hxI
+  let Φ := ψ.recenter (I (e x)) (.refl ℝ E)
+  have hΦ : ⇑Φ = (fun z ↦ z - I (e x)) ∘ (I ∘ e) := by
+    ext z
+    simp only [Φ, PartialDiffeomorph.recenter_apply, hψ, ContinuousLinearEquiv.coe_refl', id_eq,
+      Function.comp_apply]
+  have hΦs : Φ.source = ψ.source := ψ.recenter_source _ _
+  refine ⟨Φ, u, hΦs.symm ▸ hxψ, by rw [hΦ]; simp, hu, fun y hy i ↦ ?_⟩
+  rw [hΦs] at hy
+  -- Read both derivatives in the model space to remove the constant translation.
+  rw [hΦ, Function.comp_def, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    mvfderiv_sub_const, NormedSpace.fromTangentSpace_symm_apply]
+  simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+  exact heu y (hψe hy) i
+
 /-- **The straightening theorem in a centred partial diffeomorphism.** Let `v` be a vector field on
-a `C^n` manifold with finite-dimensional boundaryless model, `C^m` on a neighbourhood of `x`, with
+a `C^n` manifold with finite-dimensional model, `C^m` near an interior point `x`, with
 `1 ≤ m`, `m + 1 ≤ n` and `v x ≠ 0`. Then some `C^m` partial diffeomorphism `Φ` from `M` onto an
 open subset of the model space, with `x` in its source and `Φ x = 0`, carries `v` to a constant
 nonzero vector field: `dΦ_y (v y) = u ≠ 0` at every point `y` of its source. -/
-theorem exists_partialDiffeomorph_mfderiv_eq_const [I.Boundaryless] {m : ℕ∞} {n : ℕ∞ω}
+theorem exists_partialDiffeomorph_mfderiv_eq_const {m : ℕ∞} {n : ℕ∞ω}
     (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) + 1 ≤ n) [IsManifold I 1 M] [IsManifold I n M]
     {v : (y : M) → TangentSpace I y} {U : Set M} {x : M}
-    (hv : ContMDiffOn I I.tangent m (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) U) (hU : U ∈ 𝓝 x)
+    (hxI : I.IsInteriorPoint x) (hv : ContMDiffOn I I.tangent m (T% v) U) (hU : U ∈ 𝓝 x)
     (hx : v x ≠ 0) :
     ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, E) M E m) (u : E), x ∈ Φ.source ∧ Φ x = 0 ∧ u ≠ 0 ∧
       ∀ y ∈ Φ.source, mfderiv I 𝓘(ℝ, E) Φ y (v y) = u := by
-  obtain ⟨e, u, he, hxe, hu, heu⟩ :=
-    exists_chart_mfderiv_eq_const hm hmn BoundarylessManifold.isInteriorPoint hv hU hx
-  -- Follow the extended chart by the translation sending the image of `x` to `0`.
-  refine ⟨e.centeredPartialDiffeomorph he x, u, by rwa [e.centeredPartialDiffeomorph_source],
-    e.centeredPartialDiffeomorph_self he x, hu, fun y hy ↦ ?_⟩
-  rw [e.centeredPartialDiffeomorph_source] at hy
-  have hcomp : ⇑(e.centeredPartialDiffeomorph he x) = (fun z ↦ z - e.extend I x) ∘ (I ∘ e) := by
-    ext z
-    simp only [OpenPartialHomeomorph.centeredPartialDiffeomorph_apply,
-      OpenPartialHomeomorph.extend_coe, Function.comp_apply]
-  have hd : MDifferentiableAt I 𝓘(ℝ, E) (I ∘ e) y := by
-    rw [← OpenPartialHomeomorph.coe_toPartialDiffeomorphOfMemMaximalAtlas e he]
-    exact (e.toPartialDiffeomorphOfMemMaximalAtlas he).mdifferentiableAt
-      (by simpa using (zero_lt_one.trans_le hm).ne') (by simpa using hy)
-  -- The translation has derivative the identity, so it does not change the image of `v y`.
-  have hsub : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (fun z : E ↦ z - e.extend I x) (I (e y))
-      (ContinuousLinearMap.id ℝ E) :=
-    ((hasFDerivAt_id _).sub_const _).hasMFDerivAt
-  rw [hcomp, (hsub.comp y hd.hasMFDerivAt).mfderiv]
-  exact heu y hy
+  obtain ⟨Φ, u, hxΦ, hΦx, hu, hΦu⟩ :=
+    exists_partialDiffeomorph_mfderiv_eq_const_of_eventually_mlieBracket_eq_zero hm hmn
+      (V := fun _ : Unit ↦ v) hxI (fun _ ↦ hv) hU (linearIndependent_unique_iff.2 hx)
+      fun i j h ↦ (h (Subsingleton.elim i j)).elim
+  exact ⟨Φ, u (), hxΦ, hΦx, linearIndependent_unique_iff.1 hu, fun y hy ↦ hΦu y hy ()⟩
 
 end TauCeti

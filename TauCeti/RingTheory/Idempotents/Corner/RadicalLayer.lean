@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.RingTheory.Ideal.Cotangent.Bimodule
 public import TauCeti.RingTheory.Ideal.LeftIdealSMul
 public import TauCeti.RingTheory.Idempotents.Module
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
@@ -22,6 +22,7 @@ the classes of the elements `f x g` with `x ∈ J`. For idempotents `f` and `g`,
 
 * `TauCeti.radicalLayerCorner k J f g`: the corner `f (J / J²) g` as a `k`-subspace of
   `A ⧸ J ^ 2`.
+* `TauCeti.radicalLayerCorner_eq_of_mk_eq`: the corner depends only on the two classes modulo `J`.
 * `IsIdempotentElem.smulTopRadicalLayerEquiv`: for idempotents `f` and `g`, the piece `f M` of
   the first radical layer `M` of `Ag` is the corner `f (J / J²) g`.
 
@@ -56,6 +57,29 @@ variable {k}
 theorem mem_radicalLayerCorner {J : Ideal A} [J.IsTwoSided] {f g : A} {z : A ⧸ J ^ 2} :
     z ∈ radicalLayerCorner k J f g ↔ ∃ x ∈ J, Ideal.Quotient.mk (J ^ 2) (f * x * g) = z := by
   simp [radicalLayerCorner]
+
+open MulOpposite
+
+/-- The corner consists of the images in `A/J²` of the first layer compressed by the
+classes of `f` on the left and `g` on the right. -/
+theorem mem_radicalLayerCorner_iff_exists_smul {J : Ideal A} [J.IsTwoSided] {f g : A}
+    {z : A ⧸ J ^ 2} :
+    z ∈ radicalLayerCorner k J f g ↔ ∃ x : J.CotangentBimodule,
+      J.cotangentBimoduleToQuotientSquare
+        (Ideal.Quotient.mk J f • op (Ideal.Quotient.mk J g) • x) = z := by
+  rw [mem_radicalLayerCorner, (Submodule.Quotient.mk_surjective (J • ⊤ : Submodule A J)).exists]
+  simp only [Subtype.exists, exists_prop, J.cotangentBimoduleToQuotientSquare_mk_smul,
+    J.cotangentBimoduleToQuotientSquare_op_mk_smul, J.cotangentBimoduleToQuotientSquare_mk,
+    Ideal.Quotient.mk_eq_mk, map_mul, mul_assoc]
+
+/-- Changing either lift by an element of `J` leaves the corner unchanged.
+Neither lift needs to be idempotent. -/
+theorem radicalLayerCorner_eq_of_mk_eq {J : Ideal A} [J.IsTwoSided] {f f' g g' : A}
+    (hf : Ideal.Quotient.mk J f = Ideal.Quotient.mk J f')
+    (hg : Ideal.Quotient.mk J g = Ideal.Quotient.mk J g') :
+    radicalLayerCorner k J f g = radicalLayerCorner k J f' g' := by
+  ext
+  simp only [mem_radicalLayerCorner_iff_exists_smul, hf, hg]
 
 end Corner
 

@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Max
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.Tactic.ByContra
+import Mathlib.Data.Fintype.EquivFin
 
 /-! # Summing finitely many jumps on an ordered interval
 
@@ -108,3 +109,22 @@ theorem sum_jumps {G : Type*} [AddCommGroup G] (S : Finset R) (V w : R → G)
   exact aux a₀ le_rfl hab ha
 
 end Finset
+
+namespace TauCeti
+
+variable {R κ : Type*} [LinearOrder R] [DenselyOrdered R] [Finite κ]
+
+/-- Choose a point between `r` and `b` strictly before every family member above `r`. -/
+theorem exists_right_gap_of_finite (x : κ → R) {r b : R} (h : r < b) :
+    ∃ c, r < c ∧ c < b ∧ ∀ i, r < x i → c < x i := by
+  let := Fintype.ofFinite κ
+  obtain ⟨c, hrc, hcb, hc⟩ := (Finset.univ.image x).exists_right_gap h
+  exact ⟨c, hrc, hcb, fun i ↦ hc _ (Finset.mem_image_of_mem x (Finset.mem_univ i))⟩
+
+/-- Choose a point between `a` and `r` strictly after every family member below `r`. -/
+theorem exists_left_gap_of_finite (x : κ → R) {a r : R} (h : a < r) :
+    ∃ c, a < c ∧ c < r ∧ ∀ i, x i < r → x i < c := by
+  obtain ⟨c, hcr, hac, hc⟩ := exists_right_gap_of_finite (R := OrderDual R) x (r := r) (b := a) h
+  exact ⟨c, hac, hcr, hc⟩
+
+end TauCeti

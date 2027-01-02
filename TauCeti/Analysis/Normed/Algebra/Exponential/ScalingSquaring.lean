@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
-public import TauCeti.Analysis.SpecialFunctions.Exp.Pade
+public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Basic
 
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Analysis.Normed.Algebra.Logarithm.SpectralRadius
 
@@ -33,6 +35,8 @@ This is the first half of the backward error analysis of the method, whose secon
 
 ## Main results
 
+* `TauCeti.isUnit_aeval_padeDen_of_lt_padeRadius`: the denominator is invertible when the
+  spectral radius is smaller than the distance to the nearest pole.
 * `TauCeti.aeval_padeDen_mul_padeApprox`: `q_mm(X) r_m(X) = p_mm(X)` when `q_mm(X)` is
   invertible.
 * `Commute.padeApprox_right`: an element commuting with `X` commutes with `r_m(X)`.
@@ -76,6 +80,15 @@ def padeApprox (m : ℕ) (X : 𝔸) : 𝔸 :=
 /-- The defining formula of `padeApprox`. -/
 theorem padeApprox_def (m : ℕ) (X : 𝔸) :
     padeApprox m X = Ring.inverse (aeval X (padeDen m m)) * aeval X (padeNum m m) := (rfl)
+
+/-- Inside the first pole the Padé denominator is invertible in any complex algebra. -/
+theorem isUnit_aeval_padeDen_of_lt_padeRadius
+    {m : ℕ} {x : 𝔸} (h : spectralRadius ℂ x < padeRadius m) :
+    IsUnit (aeval x (padeDen m m)) := by
+  apply (isUnit_aeval_iff_forall_mem_spectrum (padeDen_ne_zero m m)).mpr
+  intro z hz he
+  exact hz (spectrum.mem_resolventSet_of_spectralRadius_lt
+    (h.trans_le (padeRadius_le_eNorm_of_eval_padeDen_eq_zero he)))
 
 /-- When `q_mm(X)` is invertible, `q_mm(X) r_m(X) = p_mm(X)`. -/
 theorem aeval_padeDen_mul_padeApprox {m : ℕ} {X : 𝔸} (h : IsUnit (aeval X (padeDen m m))) :

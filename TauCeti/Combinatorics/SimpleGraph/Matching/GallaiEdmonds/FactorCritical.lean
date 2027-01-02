@@ -21,6 +21,10 @@ a matching covering exactly its other vertices. More generally, every set `S ⊆
 a connected subgraph and is joined by no edge to the rest of `D(G)` is factor-critical
 (`SimpleGraph.isFactorCriticalOn_of_subset_gallaiEdmondsD`).
 
+For a finite connected graph, Gallai's lemma says that `G` itself is factor-critical if and only if
+`D(G)` is the whole vertex set
+(`SimpleGraph.Connected.isFactorCriticalOn_univ_iff_gallaiEdmondsD_eq_univ`).
+
 ## References
 
 * T. Gallai, *Maximale Systeme unabhängiger Kanten*, Magyar Tud. Akad. Mat. Kutató Int. Közl. 9
@@ -41,6 +45,28 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V} {S : Set V}
 
+/-- In a factor-critical graph every vertex is missed by some maximum matching. -/
+theorem IsFactorCriticalOn.gallaiEdmondsD_eq_univ (h : G.IsFactorCriticalOn univ) :
+    G.gallaiEdmondsD = univ := by
+  cases finite_or_infinite V
+  · exact eq_univ_of_forall fun v ↦
+      mem_gallaiEdmondsD_iff.mpr ((isFactorCriticalOn_univ_iff.mp h).2 v)
+  · -- A matching that misses only one vertex is infinite.
+    obtain ⟨v, hv⟩ := h.nonempty
+    obtain ⟨M, hM, hMv⟩ := h.exists_isMatching hv
+    have hinf : M.edgeSet.Infinite := hM.finite_edgeSet_iff.not.mpr <|
+      hMv ▸ infinite_univ.sdiff (finite_singleton v)
+    exact gallaiEdmondsD_eq_univ_of_matchingNum_eq_top <|
+      top_unique (hinf.encard_eq ▸ hM.encard_edgeSet_le_matchingNum)
+
+/-- **Gallai's lemma** in terms of `D(G)`: a finite connected graph is factor-critical if and only
+if `D(G)` is the whole vertex set. -/
+theorem Connected.isFactorCriticalOn_univ_iff_gallaiEdmondsD_eq_univ [Finite V]
+    (hG : G.Connected) :
+    G.IsFactorCriticalOn univ ↔ G.gallaiEdmondsD = univ :=
+  ⟨fun h ↦ h.gallaiEdmondsD_eq_univ, fun h ↦ SimpleGraph.isFactorCriticalOn_univ_iff.mpr
+    ⟨hG, fun v ↦ mem_gallaiEdmondsD_iff.mp (h ▸ mem_univ v)⟩⟩
+
 /-- In a finite graph, a set `S ⊆ D(G)` inducing a connected subgraph is factor-critical if no
 edge joins it to the rest of `D(G)`. -/
 theorem isFactorCriticalOn_of_subset_gallaiEdmondsD [Finite V]
@@ -60,10 +86,8 @@ theorem isFactorCriticalOn_of_subset_gallaiEdmondsD [Finite V]
     have hclosedM (u : S) (w : V) (huw : M.Adj (f u) w) : w ∈ range f := by
       simp only [f, Embedding.coe_induce] at huw
       simp only [f, Embedding.range_induce]
-      refine hclosed u.property ?_ huw.adj_sub
-      by_contra hw
-      have hwA := mem_gallaiEdmondsA_iff.mpr ⟨hw, u, hS u.property, huw.adj_sub.symm⟩
-      simp [hA] at hwA
+      exact hclosed u.property
+        (mem_gallaiEdmondsD_of_adj (hS u.property) huw.adj_sub (by simp [hA])) huw.adj_sub
     exact ⟨M.comap f.toHom, hM.comap f hclosedM (toFinite _), by
       simpa only [Subgraph.comap_verts, mem_preimage, Embedding.coe_toHom, f,
         Embedding.coe_induce] using hv⟩

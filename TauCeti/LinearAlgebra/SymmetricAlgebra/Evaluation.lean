@@ -7,11 +7,16 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Algebra.Polynomial.Module.Basic
+public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Polynomial.Module.Basic
+import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 
 /-!
 # Evaluations of elements of a symmetric algebra
@@ -46,12 +51,17 @@ vanishing at every linear form of `Z` is prime: a product vanishing along such a
 of two polynomials in one variable, one of which must vanish identically. In geometric language,
 the Zariski closure of a set of points that is polynomially path-connected is irreducible.
 
+The elements of `S(M*)` are also evaluated at the vectors of a scalar extension `A ⊗[R] M`, with
+values in `A`. If `M` is projective, these evaluations determine the vector, and if `M` is moreover
+finite, every algebra homomorphism `S(M*) →ₐ[R] A` is such an evaluation.
+
 For a Cartan subalgebra `H` of a semisimple Lie algebra, `S(H)` is the algebra of polynomial
 functions on the weights `H*`, and this is how an identity in `S(H)` is checked one weight at a
 time.
 
 ## Main results
 
+* `Module.Basis.lift_apply_eq_aeval_equivMvPolynomial`: algebra-valued evaluation in coordinates.
 * `Module.Basis.lift_apply_eq_eval_equivMvPolynomial`: in the coordinates of a basis,
   the evaluation at a linear form is the evaluation of a polynomial at the values of the form on
   the basis.
@@ -68,9 +78,19 @@ time.
 * `Module.Basis.symmetricAlgebra_funext_set`: two elements of `S(M)` agreeing at every linear
   form whose values on a basis lie in given infinite sets are equal.
 * `TauCeti.SymmetricAlgebra.eq_of_forall_lift_apply_eq`: two elements of `S(M)` on which every
-  evaluation `SymmetricAlgebra.lift f` agrees are equal.
+  evaluation `SymmetricAlgebra.lift f` agrees are equal, and
+  `TauCeti.SymmetricAlgebra.matrix_eq_of_forall_map_lift_eq` is the same for matrices over `S(M)`.
+* `TauCeti.SymmetricAlgebra.map_eq_zero_of_forall_dual_comp_eq`: if every linear form on `N`,
+  pulled back along `g : M → N`, factors through one of the maps `f i : M → Q i`, then an element
+  of `S(M)` killed by every `S(f i)` is killed by `S(g)`.
+* `TauCeti.SymmetricAlgebra.eq_of_forall_lift_eval_eq`: over an infinite field, a polynomial
+  function on `M`, that is an element of `S(M*)`, is determined by its values at the points of `M`.
 * `TauCeti.SymmetricAlgebra.exists_eq_lift_eval`: for a finite-dimensional vector space `M`, every
   `K`-valued point of `S(M*)` is the evaluation at a point of `M`.
+* `SymmetricAlgebra.lift_flip_baseChange_injective`: polynomial functions separate the vectors of a
+  scalar extension of a projective module.
+* `SymmetricAlgebra.lift_flip_baseChange_tensorComponentEquiv_symm`: algebra maps out of the
+  polynomial functions on a finite projective module are evaluations at vectors.
 * `TauCeti.SymmetricAlgebra.isPrime_iInf_ker_lift`: the ideal of the elements of `S(M)` vanishing
   on a nonempty set of linear forms, any two of which are joined by a polynomial curve inside the
   set, is prime.
@@ -82,6 +102,18 @@ namespace Module.Basis
 
 variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
+/-- **Algebra-valued evaluation in coordinates.** Through the polynomial algebra structure
+induced by a basis `b`, evaluating at a linear map `f` into a commutative algebra is evaluating
+the corresponding polynomial at the values of `f` on `b`. -/
+theorem lift_apply_eq_aeval_equivMvPolynomial {A : Type*} [CommSemiring A] [Algebra R A]
+    (b : Module.Basis ι R M) (f : M →ₗ[R] A) (p : SymmetricAlgebra R M) :
+    SymmetricAlgebra.lift f p =
+      MvPolynomial.aeval (fun i ↦ f (b i)) (SymmetricAlgebra.equivMvPolynomial b p) := by
+  have h : SymmetricAlgebra.lift f = (MvPolynomial.aeval fun i ↦ f (b i)).comp
+      (SymmetricAlgebra.equivMvPolynomial b : SymmetricAlgebra R M →ₐ[R] MvPolynomial ι R) :=
+    SymmetricAlgebra.algHom_ext <| b.ext fun i ↦ by simp
+  exact AlgHom.congr_fun h p
+
 /-- **Evaluation in coordinates.** Through the polynomial algebra structure induced by a basis `b`,
 evaluating an element of the symmetric algebra at the linear form `f` is evaluating the
 corresponding polynomial at the values of `f` on `b`. -/
@@ -89,10 +121,7 @@ theorem lift_apply_eq_eval_equivMvPolynomial (b : Module.Basis ι R M) (f : M �
     (p : SymmetricAlgebra R M) :
     SymmetricAlgebra.lift f p =
       MvPolynomial.eval (fun i ↦ f (b i)) (SymmetricAlgebra.equivMvPolynomial b p) := by
-  have h : SymmetricAlgebra.lift f = (MvPolynomial.aeval fun i ↦ f (b i)).comp
-      (SymmetricAlgebra.equivMvPolynomial b : SymmetricAlgebra R M →ₐ[R] MvPolynomial ι R) :=
-    SymmetricAlgebra.algHom_ext <| b.ext fun i ↦ by simp
-  rw [h, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← MvPolynomial.aeval_eq_eval]
+  rw [b.lift_apply_eq_aeval_equivMvPolynomial, MvPolynomial.aeval_eq_eval]
 
 /-- **Polynomial functions in coordinates.** For a finite basis `b` of `M`, an element `p` of the
 algebra `S(M*)` of polynomial functions on `M` is a polynomial in the coordinate functions of `b`
@@ -139,6 +168,35 @@ theorem exists_polynomial_eval_eq_lift_add_smul (p : SymmetricAlgebra R M) (f g 
     ext x
     simp [φ, mul_comm]
   rw [← Polynomial.coe_aeval_eq_eval, ← hcomp, AlgHom.comp_apply]
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable (R)
+
+/-- If `M` is projective, a vector of the scalar extension `A ⊗[R] M` is determined by the values of
+the polynomial functions on `M` at it. -/
+theorem lift_flip_baseChange_injective (A : Type*) [CommSemiring A] [Algebra R A]
+    [Module.Projective R M] :
+    Function.Injective fun z : A ⊗[R] M ↦ lift ((Module.Dual.baseChange A).flip z) :=
+  fun _ _ h ↦ TauCeti.Module.Dual.eq_of_baseChange_eq fun φ ↦ by
+    simpa using LinearMap.congr_fun (lift.injective h) φ
+
+/-- If `M` is finite projective, every algebra map `f` out of the algebra of polynomial functions on
+`M` is evaluation at a vector of a scalar extension of `M`, the vector whose coordinates are the
+values of `f` on linear functions. -/
+@[simp]
+theorem lift_flip_baseChange_tensorComponentEquiv_symm {A : Type*} [CommSemiring A] [Algebra R A]
+    [Module.Finite R M] [Module.Projective R M]
+    (f : SymmetricAlgebra R (Module.Dual R M) →ₐ[R] A) :
+    lift ((Module.Dual.baseChange A).flip
+      (LinearMap.tensorComponentEquiv.symm (f.toLinearMap ∘ₗ ι R (Module.Dual R M)))) = f := by
+  rw [← LinearMap.tensorComponentEquiv_eq_flip_baseChange, LinearEquiv.apply_symm_apply]
+  ext φ
+  simp
+
+end BaseChange
 
 end SymmetricAlgebra
 
@@ -210,6 +268,36 @@ theorem eq_of_forall_lift_apply_eq [Infinite R] [Module.Free R M] {p q : Symmetr
   (Module.Free.chooseBasis R M).symmetricAlgebra_funext_set (s := fun _ ↦ Set.univ)
     (fun _ ↦ Set.infinite_univ) fun f _ ↦ h f
 
+/-- **Matrices over the symmetric algebra of a free module over an infinite domain are determined by
+their values at all linear forms**, where a matrix is evaluated entry by entry. -/
+theorem matrix_eq_of_forall_map_lift_eq [Infinite R] [Module.Free R M] {m n : Type*}
+    {P Q : Matrix m n (SymmetricAlgebra R M)}
+    (h : ∀ f : Module.Dual R M,
+      P.map (SymmetricAlgebra.lift f) = Q.map (SymmetricAlgebra.lift f)) : P = Q :=
+  Matrix.ext fun i j ↦ eq_of_forall_lift_apply_eq fun f ↦ congr_fun₂ (h f) i j
+
+/-- **A polynomial function on a vector space over an infinite field is determined by its values**:
+if `p, q ∈ S(M*)` take the same value at every point of `M`, then `p = q`. The space `M` may be
+infinite-dimensional. -/
+theorem eq_of_forall_lift_eval_eq {K M : Type*} [Field K] [Infinite K] [AddCommGroup M]
+    [Module K M] {p q : SymmetricAlgebra K (Module.Dual K M)}
+    (h : ∀ x : M, SymmetricAlgebra.lift (Module.Dual.eval K M x) p =
+      SymmetricAlgebra.lift (Module.Dual.eval K M x) q) : p = q := by
+  rw [← sub_eq_zero]
+  refine eq_of_forall_lift_apply_eq fun f ↦ ?_
+  -- Only a finite-dimensional space `N` of linear forms on `M` occurs in `p - q`, and on `N` the
+  -- functional `f` is the evaluation at a point of `M`.
+  obtain ⟨N, hN, hpq⟩ := SymmetricAlgebra.exists_fg_mem_adjoin_image_ι K (Module.Dual K M) (p - q)
+  have := Module.Finite.iff_fg.2 hN
+  obtain ⟨x, hx⟩ := (Subspace.quotDualCoannihilatorToDual_bijective N).surjective (f ∘ₗ N.subtype)
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  have hfx : Set.EqOn (SymmetricAlgebra.lift f) (SymmetricAlgebra.lift (Module.Dual.eval K M x))
+      (Algebra.adjoin K (SymmetricAlgebra.ι K (Module.Dual K M) '' N)) := by
+    refine AlgHom.eqOn_adjoin_iff.2 ?_
+    rintro _ ⟨φ, hφ, rfl⟩
+    simpa using (LinearMap.congr_fun hx ⟨φ, hφ⟩).symm
+  rw [hfx hpq, map_sub, h, sub_self, map_zero]
+
 /-- **The `K`-points of the algebra of polynomial functions are the points.** For a
 finite-dimensional vector space `M` over a field `K`, every `K`-algebra homomorphism
 `S(M*) →ₐ[K] K` is the evaluation `SymmetricAlgebra.lift (Module.Dual.eval K M x)` at some
@@ -251,5 +339,29 @@ theorem isPrime_iInf_ker_lift [Infinite R] {Z : Set (M →ₗ[R] R)} (hZ : Z.Non
   rcases mul_eq_zero.1 hPQ with hP0 | hQ0
   · exact hfp (by rw [← hγ0, ← hP, hP0, Polynomial.eval_zero])
   · exact hgq (by rw [← hγ1, ← hQ, hQ0, Polynomial.eval_zero])
+
+/-- **Vanishing on a union of subspaces.** Let `g : M → N` and `f i : M → Q i` be linear maps such
+that the pullback along `g` of every linear form on `N` is the pullback along some `f i` of a linear
+form on `Q i`. Then an element of `S(M)` killed by every `S(f i)` is killed by `S(g)`.
+
+In terms of polynomial functions on `M*`: if the images of the transposes of the `f i` cover the
+image of the transpose of `g`, then a function vanishing on all of the former vanishes on the
+latter. -/
+theorem map_eq_zero_of_forall_dual_comp_eq [Infinite R] {ι' N : Type*} {Q : ι' → Type*}
+    [AddCommMonoid N] [Module R N] [Module.Projective R N] [∀ i, AddCommMonoid (Q i)]
+    [∀ i, Module R (Q i)] (f : ∀ i, M →ₗ[R] Q i) (g : M →ₗ[R] N)
+    (h : ∀ φ : Module.Dual R N, ∃ i, ∃ ψ : Module.Dual R (Q i), φ ∘ₗ g = ψ ∘ₗ f i)
+    {p : SymmetricAlgebra R M} (hp : ∀ i, SymmetricAlgebra.map R (f i) p = 0) :
+    SymmetricAlgebra.map R g p = 0 := by
+  -- Embed `N` as a direct summand of a free module, where linear forms separate the elements of the
+  -- symmetric algebra.
+  obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective R N›
+  suffices hsg : SymmetricAlgebra.map R (s ∘ₗ g) p = 0 by
+    rw [← LinearMap.id_comp g, ← hs, LinearMap.comp_assoc, ← SymmetricAlgebra.map_comp_map,
+      AlgHom.comp_apply, hsg, map_zero]
+  refine eq_of_forall_lift_apply_eq fun φ ↦ ?_
+  obtain ⟨i, ψ, hψ⟩ := h (φ ∘ₗ s)
+  rw [SymmetricAlgebra.lift_map_apply, ← LinearMap.comp_assoc, hψ,
+    ← SymmetricAlgebra.lift_map_apply, hp, map_zero, map_zero]
 
 end TauCeti.SymmetricAlgebra

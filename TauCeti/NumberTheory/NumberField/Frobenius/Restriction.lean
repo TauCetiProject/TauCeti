@@ -5,15 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RamificationInertia.Basic
-public import TauCeti.NumberTheory.NumberField.AutomorphismAction
-public import TauCeti.NumberTheory.NumberField.Frobenius
+public import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
-import Mathlib.FieldTheory.Galois.IsGaloisGroup
-import Mathlib.RingTheory.Invariant.Basic
-import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.RingTheory.Ideal.Pointwise
 import TauCeti.RingTheory.RamificationInertia.Inertia
 
@@ -39,7 +33,7 @@ extension in which some automorphism acts by `x ↦ x ^ q` modulo `Q`, every aut
 normal intermediate field acting by `x ↦ x ^ q` modulo the contracted prime is the restriction of
 one acting by `x ↦ x ^ q` modulo `Q`: correct the restriction of the given automorphism by an
 element of the inertia group, which surjects onto the inertia group below
-(`Ideal.map_inertia_of_surjective`).
+(`Ideal.map_inertia_restrictNormalHom`).
 
 Restriction of finite places to a normal intermediate field `M` is equivariant too. So the
 ramification index and the residue degree over `M` are invariant under the automorphisms of `L`
@@ -60,12 +54,10 @@ places of `L` above a place of `M`.
 * `AlgEquiv.ramificationIdx_smul`, `AlgEquiv.inertiaDeg_smul`: the ramification index and the
   residue degree over a normal intermediate extension are invariant under the automorphisms of the
   top field.
-* `NumberField.map_inertia_restrictNormalHom`: over a Galois extension of number fields,
-  restriction to a normal intermediate extension maps the inertia group of a prime onto the
-  inertia group of the contracted prime.
 * `NumberField.image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow`: over a Galois
   extension, if some automorphism acts on residues by `x ↦ x ^ q`, the automorphisms doing so
-  restrict onto those of a normal intermediate field doing so at the contracted prime.
+  restrict onto those doing so at the contracted prime in a normal extension `E` of `K`
+  in a tower `K → E → L`.
 
 ## Restriction along a change of base field
 
@@ -143,25 +135,6 @@ theorem restrictNormal_mem_stabilizer_under {I : Ideal (𝓞 L)} {σ : L ≃ₐ[
     σ.restrictNormal M ∈ MulAction.stabilizer (M ≃ₐ[K] M) (I.under (𝓞 M)) := by
   rw [MulAction.mem_stabilizer_iff, restrictNormal_smul_under, MulAction.mem_stabilizer_iff.mp hσ]
 
-/-- **Inertia restricts onto inertia.** For a Galois extension `L/K` of number fields and a normal
-intermediate extension `M/K`, restriction to `M` maps the inertia group of a prime `Q` of `𝓞 L`
-in `Gal(L/K)` onto the inertia group of `Q ∩ 𝓞 M` in `Gal(M/K)`. -/
-theorem map_inertia_restrictNormalHom [NumberField M] [NumberField L] [IsGalois K L]
-    (Q : Ideal (𝓞 L)) [Q.IsPrime] :
-    (Q.inertia (L ≃ₐ[K] L)).map (AlgEquiv.restrictNormalHom M) =
-      (Q.under (𝓞 M)).inertia (M ≃ₐ[K] M) := by
-  have : CharZero K := (algebraMap K L).charZero
-  have : FiniteDimensional K L := Module.Finite.of_restrictScalars_finite ℚ K L
-  have : IsGalois M L := IsGalois.tower_top_of_isGalois K M L
-  let H := (AlgEquiv.restrictScalarsHom K : (L ≃ₐ[M] L) →* (L ≃ₐ[K] L)).range
-  have : IsGaloisGroup H M L := IsGaloisGroup.range_restrictScalarsHom K M L
-  have : IsGaloisGroup H (𝓞 M) (𝓞 L) := IsGaloisGroup.of_isFractionRing H (𝓞 M) (𝓞 L) M L
-  have : Q.LiesOver (Q.under (𝓞 M)) := ⟨rfl⟩
-  exact Ideal.map_inertia_of_surjective _ H (Q.under (𝓞 M)) Q
-    (AlgEquiv.restrictNormalHom_surjective L)
-    (AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K M L).le
-    algebraMap_restrictNormal_smul
-
 end Tower
 
 section Compositum
@@ -217,46 +190,34 @@ theorem restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg [NumberField F] [Number
   -- The residue field of `Q ∩ 𝓞 K` has `N𝔭 ^ f` elements, `𝔭 = Q ∩ 𝓞 F`.
   have hcard := Ideal.natCard_quotient_eq_pow_inertiaDeg (Q.under (𝓞 F)) (Q.under (𝓞 K))
   have hunder : (Q.under (𝓞 H)).under (𝓞 F) = Q.under (𝓞 F) := Ideal.under_under _
-  -- Both `σ|_H` and `τ ^ f` act on the residues modulo `Q ∩ 𝓞 H` by `x ↦ x ^ (N𝔭 ^ f)`.
-  have hres (x : 𝓞 H) : Ideal.Quotient.mk (Q.under (𝓞 H))
-      (restrictRestrictAlgEquivMapHom F H K L σ • x) =
-        Ideal.Quotient.mk (Q.under (𝓞 H)) x ^ Nat.card (𝓞 F ⧸ Q.under (𝓞 F)) ^
-          (Q.under (𝓞 K)).inertiaDeg (𝓞 F) := by
-    rw [restrictRestrictAlgEquivMapHom_eq_restrictNormal, ← hcard]
-    refine forall_quotient_mk_restrictNormal_smul_eq_pow (fun y ↦ ?_) x
-    rw [AlgEquiv.restrictScalars_smul_ringOfIntegers]
-    exact hσ.mk_apply y
-  have hpow (x : 𝓞 H) : Ideal.Quotient.mk (Q.under (𝓞 H))
-      ((τ ^ (Q.under (𝓞 K)).inertiaDeg (𝓞 F)) • x) =
-        Ideal.Quotient.mk (Q.under (𝓞 H)) x ^ Nat.card (𝓞 F ⧸ Q.under (𝓞 F)) ^
-          (Q.under (𝓞 K)).inertiaDeg (𝓞 F) := by
-    rw [hτ.mk_pow_smul, hunder]
-  -- Their quotient acts trivially on residues, so it is inertia, which is trivial.
+  -- So `σ|_H` is `τ ^ f` up to inertia, which is trivial.
   have hmem : restrictRestrictAlgEquivMapHom F H K L σ *
       (τ ^ (Q.under (𝓞 K)).inertiaDeg (𝓞 F))⁻¹ ∈ (Q.under (𝓞 H)).inertia (H ≃ₐ[F] H) := by
-    rw [Ideal.mem_inertia]
-    intro x
-    rw [← Ideal.Quotient.eq, mul_smul, hres, ← hpow, smul_inv_smul]
+    refine hτ.mul_inv_pow_mem_inertia_comap hσ (fun x ↦ ?_) (hcard.trans (by rw [← hunder]))
+    rw [restrictRestrictAlgEquivMapHom_eq_restrictNormal, algebraMap_restrictNormal_smul,
+      AlgEquiv.restrictScalars_smul_ringOfIntegers]
   rw [(Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := F) (Q.under (𝓞 H))).mp ‹_›,
     Subgroup.mem_bot, mul_inv_eq_one] at hmem
   exact hmem
 
 end Compositum
 
-variable {K L : Type*} [Field K] [Field L] [NumberField K] [NumberField L] [Algebra K L]
-  [IsGalois K L]
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [IsGalois K L]
 
-/-- **Residue powers lift along restriction.** Let `L/K` be a Galois extension of number fields,
-`E` a normal intermediate field, `Q` a prime of `𝓞 L` and `q` an exponent such that some
-automorphism of `L/K` acts on `𝓞 L ⧸ Q` by `x ↦ x ^ q`. Then the automorphisms of `E/K` acting on
-`𝓞 E ⧸ (Q ∩ 𝓞 E)` by `x ↦ x ^ q` are exactly the restrictions of the automorphisms of `L/K`
-acting on `𝓞 L ⧸ Q` by `x ↦ x ^ q`: any lift can be corrected by inertia.
+/-- **Residue powers lift along restriction.** Let `L/K` be a Galois extension,
+`E` a normal extension of `K` in a scalar tower `K → E → L`, `Q` a prime of `𝓞 L` and `q` an
+exponent such that some automorphism of `L/K` acts on `𝓞 L ⧸ Q` by `x ↦ x ^ q`. Then the
+automorphisms of `E/K` acting on `𝓞 E ⧸ (Q ∩ 𝓞 E)` by `x ↦ x ^ q` are exactly the restrictions of
+the automorphisms of `L/K` acting on `𝓞 L ⧸ Q` by `x ↦ x ^ q`: multiply a given upstairs
+residue-power witness by an inertia element to realize any prescribed downstairs residue-power
+automorphism.
 
-The existence hypothesis cannot be dropped: for `L = ℚ(i)` over `K = ℚ`, `E = ⊥` and `Q = (3)`,
+The existence hypothesis cannot be dropped: for `L = ℚ(i)` over `K = ℚ`, `E = ℚ` and `Q = (3)`,
 the identity of `E` acts by `x ↦ x ^ 5` on the residue field `𝔽₃`, but no automorphism of `L`
 acts by `x ↦ x ^ 5` on `𝓞 L ⧸ Q ≅ 𝔽₉`, where the automorphisms act by `x ↦ x` and `x ↦ x ^ 3`. -/
-theorem image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow (E : IntermediateField K L)
-    [Normal K E] (Q : Ideal (𝓞 L)) [Q.IsPrime] {q : ℕ}
+theorem image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow (E : Type*)
+    [Field E] [Algebra K E] [Algebra E L] [IsScalarTower K E L] [Normal K E]
+    (Q : Ideal (𝓞 L)) [Q.IsPrime] {q : ℕ}
     (hq : ∃ σ : L ≃ₐ[K] L, ∀ x : 𝓞 L, Ideal.Quotient.mk Q (σ • x) = Ideal.Quotient.mk Q x ^ q) :
     (fun σ : L ≃ₐ[K] L => σ.restrictNormal E) ''
         {σ | ∀ x : 𝓞 L, Ideal.Quotient.mk Q (σ • x) = Ideal.Quotient.mk Q x ^ q} =
@@ -265,9 +226,7 @@ theorem image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow (E : Intermedi
   let P := Q.under (𝓞 E)
   let r := AlgEquiv.restrictNormalHom (F := K) (K₁ := L) E
   have hr (σ : L ≃ₐ[K] L) : r σ = σ.restrictNormal E :=
-    AlgEquiv.ext fun x => Subtype.ext (by
-      rw [AlgEquiv.restrictNormalHom_apply, ← IntermediateField.algebraMap_apply,
-        ← AlgEquiv.restrictNormal_commutes, IntermediateField.algebraMap_apply])
+    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal K E L σ
   refine Set.Subset.antisymm ?_ fun τ hτ => ?_
   · rintro - ⟨σ, hσ, rfl⟩
     exact forall_quotient_mk_restrictNormal_smul_eq_pow hσ
@@ -282,7 +241,7 @@ theorem image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow (E : Intermedi
     simpa only [← hr, smul_inv_smul] using hx
   -- Inertia of `Q` surjects onto inertia of `P`, so `τ (σ|_E)⁻¹ = δ|_E` with `δ` inert at `Q`.
   have hmap : (Q.inertia (L ≃ₐ[K] L)).map r = P.inertia (E ≃ₐ[K] E) :=
-    map_inertia_restrictNormalHom Q
+    Ideal.map_inertia_restrictNormalHom Q
   rw [← hmap] at hδ
   obtain ⟨δ, hδ, hδeq⟩ := hδ
   -- Then `δ σ` acts by `x ↦ x ^ q` modulo `Q` and restricts to `τ`.

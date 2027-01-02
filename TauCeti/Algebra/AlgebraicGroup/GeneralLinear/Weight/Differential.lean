@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.DiagonalRepresentation
 
 /-!
 # Differentials of represented weight-torus cocharacters
@@ -30,10 +32,14 @@ weight vector of a rational representation is seen to be an eigenvector of `Eᵢ
 
 * `tangentMatrix_derivationComp_cocharacter_of_weightTorus`: the matrix of a represented
   weight-torus cocharacter differential over any coefficient algebra.
+* `tangentMatrix_derivationComp_of_weightTorus`: the matrix of the differential of the represented
+  weight torus itself, in the coordinates of the torus.
 * `weightCocharacter_apply_X`: the coordinate morphism of the weight cocharacter
   `t ↦ diag(t ^ w a)` of `GL_N` on the generic matrix entries.
 * `cocharacter_diagonalTorusCoordinateMap`: a cocharacter of the diagonal torus, composed with
   the inclusion of the torus in `GL_N`, is the weight cocharacter of its weights.
+* `weightSpace_diagonalTorus_le_cocharacterWeightSpace_weightCocharacter`: a weight cocharacter
+  acts on a vector of torus weight `x` through its pairing with `x`.
 * `tangentMatrix_derivationComp_weightCocharacter`: its differential, the diagonal matrix of the
   weights `w a` times the tangent parameter.
 -/
@@ -82,6 +88,37 @@ theorem cocharacter_diagonalTorusCoordinateMap
   rw [weightCocharacter_apply_X, ← BialgHom.cocharacter_id_comp, BialgHom.comp_apply,
     diagonalTorusCoordinateMap_X]
   split_ifs <;> simp only [BialgHom.cocharacter_id_single, LaurentPolynomial.T, map_zero]
+
+/-- The cocharacter of the diagonal torus of `GL_N` with coordinates `w` is the weight
+cocharacter `t ↦ diag(t ^ w a)`. -/
+theorem cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm (w : Fin N → ℤ) :
+    (diagonalTorusCoordinateMap (R := R) (N := N)).hom.cocharacter
+        (SplitTorus.cocharEquiv.symm fun a ↦ w a.down) =
+      weightCocharacter (R := R) w := by
+  rw [cocharacter_diagonalTorusCoordinateMap]
+  congr 1
+  funext a
+  rw [← SplitTorus.cocharEquiv_apply, Equiv.apply_symm_apply]
+
+/-- **A weight cocharacter acts on a torus weight vector through the pairing.** Over a
+commutative ring, a vector of weight `x = (x₀, …, x_{N-1})` for the diagonal torus of `GL_N` is
+multiplied by `t ^ (x₀ w₀ + ⋯ + x_{N-1} w_{N-1})` under `diag(t ^ w₀, …, t ^ w_{N-1})`. -/
+theorem weightSpace_diagonalTorus_le_cocharacterWeightSpace_weightCocharacter
+    (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R (coordinateHopfAlgebra R N) V]
+    (w : Fin N → ℤ) (x : Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) :
+    DiagonalizableGroup.weightSpace V (diagonalTorusCoordinateMap (R := R) (N := N)).hom.toCoalgHom
+        x ≤
+      (weightCocharacter (R := R) w).cocharacterWeightSpace V
+        (∑ a, Multiplicative.toAdd x (ULift.up a) * w a) := by
+  -- The pairing of `x` with the cocharacter of coordinates `w` is `∑ xₐ wₐ`.
+  have hx : DiagonalizableGroup.pairing x (SplitTorus.cocharEquiv.symm fun a ↦ w a.down) =
+      ∑ a, Multiplicative.toAdd x (ULift.up a) * w a := by
+    rw [← ofAdd_toAdd x, SplitTorus.pairing_ofAdd_cocharEquiv_symm, toAdd_ofAdd]
+    exact Equiv.sum_comp Equiv.ulift fun a ↦ x.toAdd (ULift.up a) * w a
+  simpa only [cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm, hx] using
+    BialgHom.weightSpace_le_cocharacterWeightSpace_cocharacter
+      (diagonalTorusCoordinateMap (R := R) (N := N)).hom V
+      (SplitTorus.cocharEquiv.symm fun a ↦ w a.down) x
 
 /-- **The differential of the weight cocharacter** `t ↦ diag(t ^ w a)` is the diagonal matrix of
 its weights, multiplied by the tangent parameter. -/
@@ -134,5 +171,27 @@ theorem tangentMatrix_derivationComp_cocharacter_of_weightTorus
   · simp only [map_zero]
 
 end
+
+/-- **The differential of a represented weight torus** is the diagonal matrix of the values of the
+weights on the tangent vector. The weight representation may factor through any commutative
+bialgebra, and coefficients may lie in any commutative algebra. -/
+theorem tangentMatrix_derivationComp_of_weightTorus {R B σ H : Type*} [CommRing R] [CommRing B]
+    [Algebra R B] [Fintype σ] [CommRing H] [Bialgebra R H] {N : ℕ}
+    (q : coordinateHopfAlgebra R N →ₐc[R] H)
+    (π : H →ₐc[R] MonoidAlgebra R (Multiplicative (σ →₀ ℤ))) (wt : Fin N → σ → ℤ)
+    (hπ : π.comp q = weightTorusCoordinateBialgHom wt)
+    (d : Derivation R (MonoidAlgebra R (Multiplicative (σ →₀ ℤ)))
+      (Bialgebra.CounitAlgebra R (MonoidAlgebra R (Multiplicative (σ →₀ ℤ))) B)) :
+    tangentMatrix N (derivationComp (B := B) q (derivationComp π d)) =
+      Matrix.diagonal fun a ↦ ∑ i, (wt a i : B) * SplitTorus.tangentLinearEquiv d i := by
+  obtain ⟨c, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv R (σ →₀ ℤ) B).symm.surjective d
+  rw [← LinearMap.comp_apply, ← derivationComp_comp, hπ, weightTorusCoordinateBialgHom_def]
+  simp only [SplitTorus.weightCharacter_def]
+  rw [DiagonalizableGroup.tangentMatrix_derivationComp_diagonalCoordinateMap]
+  congr 1
+  funext a
+  rw [← DiagonalizableGroup.algEquivSelf_tangentLinearEquiv_symm_single (R := R) c,
+    SplitTorus.algEquivSelf_apply_single]
+  simp
 
 end TauCeti.GeneralLinear

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.RingedSpace.OpenImmersion
+public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 public import TauCeti.Topology.Sheaves.Functors
 import Mathlib.Topology.Sheaves.SheafCondition.Sites
 
@@ -23,6 +24,8 @@ presheafed spaces of rings, whose stalk maps are isomorphisms
 
 * `AlgebraicGeometry.PresheafedSpace.IsOpenImmersion.mapPresheaf_map`: the image of an open
   immersion under `F.mapPresheaf` is an open immersion.
+* `AlgebraicGeometry.PresheafedSpace.IsOpenImmersion.isIso_appLE`: an open immersion identifies the
+  sections over an open subset of its source with those over the image.
 * `AlgebraicGeometry.PresheafedSpace.isIso_stalkMap_of_isOpenImmersion_comp`: if `f ≫ g` is an
   open immersion and the stalk map of `f` at `x` is invertible, so is the stalk map of `g` at
   `f x`.
@@ -42,13 +45,20 @@ presheafed spaces of rings, whose stalk maps are isomorphisms
   locally ringed spaces whose side `U ⟶ X` is an open immersion and whose side `V ⟶ Y` is a
   monomorphism is a pullback square once the image of `U` contains the preimage of the image of
   `V`.
+* `AlgebraicGeometry.LocallyRingedSpace.IsOpenImmersion.opensRange`: the image of an open immersion
+  of locally ringed spaces, as an open subset of the target, so that constructions on open
+  subspaces can be applied to it. It is the analogue of Mathlib's
+  `AlgebraicGeometry.Scheme.Hom.opensRange`.
+* `AlgebraicGeometry.LocallyRingedSpace.IsOpenImmersion.liftOver`: Mathlib's
+  `AlgebraicGeometry.LocallyRingedSpace.IsOpenImmersion.lift` for morphisms over a base, as a
+  morphism of the over category.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory TopologicalSpace
 
-universe u v
+universe u v w
 
 namespace AlgebraicGeometry.PresheafedSpace
 
@@ -65,6 +75,19 @@ theorem mapPresheaf_map (F : C ⥤ D) {X Y : PresheafedSpace C} (f : X ⟶ Y)
   c_iso U :=
     have := H.c_iso U
     Functor.map_isIso F (f.c.app (Opposite.op (H.base_open.functor.obj U)))
+
+/-- **An open immersion is an isomorphism on sections** from those over an open `U` of the target to
+those over an open `V` of the source, when `U` is the image of `V`. -/
+theorem isIso_appLE {C : Type u} [Category.{v} C] {X Y : PresheafedSpace.{v, u, w} C} (f : X ⟶ Y)
+    [H : IsOpenImmersion f] {U : Opens Y} {V : Opens X} (e : V ≤ (Opens.map f.base).obj U)
+    (hU : (U : Set Y) ⊆ f.base '' V) : IsIso (f.appLE U V e) := by
+  obtain rfl : U = (opensFunctor f).obj V :=
+    Opens.ext (hU.antisymm (Set.image_subset_iff.2 e))
+  have he : (Opens.map f.base).obj ((opensFunctor f).obj V) ≤ V :=
+    (H.base_open.injective.preimage_image (V : Set X)).le
+  have : IsIso (homOfLE e) := ⟨homOfLE he, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  rw [Hom.appLE_def]
+  infer_instance
 
 /-- **The sheaf condition depends only on the range of an open immersion.** If two open immersions
 `f : X ⟶ Z` and `g : Y ⟶ Z` have the same range, then the presheaf of `X` is a sheaf exactly when
@@ -158,5 +181,59 @@ theorem IsOpenImmersion.isPullback {U V X Y : LocallyRingedSpace.{u}} (g : U ⟶
   refine ⟨⟨H.symm⟩, ⟨Limits.PullbackCone.IsLimit.mk _ (fun s ↦ lift iU s.snd (hs s))
     (fun s ↦ ?_) (fun s ↦ lift_fac _ _ _) fun s m _ hm ↦ lift_uniq _ _ _ _ hm⟩⟩
   rw [← cancel_mono iV, Category.assoc, ← H, lift_fac_assoc, s.condition]
+
+
+namespace IsOpenImmersion
+
+section OpensRange
+
+variable {X Y : LocallyRingedSpace.{u}} (j : X ⟶ Y) [IsOpenImmersion j]
+
+/-- The image of an open immersion of locally ringed spaces, as an open subset of the target. -/
+def opensRange : TopologicalSpace.Opens Y :=
+  ⟨Set.range j.base, (PresheafedSpace.IsOpenImmersion.base_open (f := j.toHom)).isOpen_range⟩
+
+/-- The underlying set of `opensRange j` is the range of `j` on points. -/
+@[simp]
+theorem coe_opensRange : (opensRange j : Set Y) = Set.range j.base :=
+  (rfl)
+
+variable {j} in
+/-- A point lies in `opensRange j` exactly when it is the image under `j` of a point. -/
+@[simp]
+theorem mem_opensRange {y : Y} : y ∈ opensRange j ↔ ∃ x, j.base x = y :=
+  Iff.rfl
+
+end OpensRange
+
+section Over
+
+variable {B : LocallyRingedSpace.{u}} {X Y Z : Over B} (f : X ⟶ Z)
+  [IsOpenImmersion f.left] (g : Y ⟶ Z)
+  (H : Set.range g.left.base ⊆ Set.range f.left.base)
+
+/-- The factorization of a morphism `g` over `B` through an open immersion `f` over `B` whose image
+contains that of `g`, as a morphism over `B`. -/
+noncomputable def liftOver : Y ⟶ X :=
+  Over.homMk (lift f.left g.left H) (by rw [← Over.w f, lift_fac_assoc, Over.w])
+
+/-- The morphism of locally ringed spaces underlying `liftOver f g H` is the lift of `g` through
+`f`. -/
+@[simp]
+theorem liftOver_left : (liftOver f g H).left = lift f.left g.left H :=
+  (rfl)
+
+/-- The lift of `g` through `f`, followed by `f`, is `g`. -/
+@[reassoc (attr := simp)]
+theorem liftOver_fac : liftOver f g H ≫ f = g :=
+  Over.OverMorphism.ext (lift_fac f.left g.left H)
+
+/-- A factorization of `g` through `f` over `B` is the lift. -/
+theorem liftOver_uniq (l : Y ⟶ X) (hl : l ≫ f = g) : l = liftOver f g H :=
+  Over.OverMorphism.ext <| lift_uniq f.left g.left H l.left <| by rw [← Over.comp_left, hl]
+
+end Over
+
+end IsOpenImmersion
 
 end AlgebraicGeometry.LocallyRingedSpace

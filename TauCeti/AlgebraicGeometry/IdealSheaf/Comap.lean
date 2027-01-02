@@ -25,9 +25,9 @@ divisor sums with pullback.
 ## Main results
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_mul`: `(I * J).comap f = I.comap f * J.comap f`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_isOpenImmersion`,
-  `AlgebraicGeometry.Scheme.IdealSheafData.comap_iInf_of_isOpenImmersion`: inverse image along an
-  open immersion preserves finite meets.
+* `AlgebraicGeometry.Scheme.IdealSheafData.comap_iInf_of_isOpenImmersion`: inverse image along an
+  open immersion preserves finite meets. For binary meets this holds along every flat morphism
+  (`AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_flat`).
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_pow`: `(I ^ n).comap f = I.comap f ^ n`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.pow_le_map_pow`: if `J.comap f ≤ I`, then
   `J ^ n ≤ (I ^ n).map f`.
@@ -37,8 +37,13 @@ divisor sums with pullback.
   `I.comap f` is the inverse image of the complement of the support of `I`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.coe_support_comap_inv`: the support of `I.comap e.inv`
   along a scheme isomorphism `e : X ≅ Y` is the image of the support of `I` under `e.hom`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.map_hom_eq_comap_inv`,
+  `AlgebraicGeometry.Scheme.IdealSheafData.map_inv_eq_comap_hom`: the direct image along an
+  isomorphism is the inverse image along its inverse.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_eq_top_iff`: `I.comap f` is the unit ideal sheaf
   exactly when `f` maps into the complement of the support of `I`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.support_comap_mono`: inverse image preserves inclusions
+  between supports.
 * `AlgebraicGeometry.Scheme.IdealSheafData.compl_support_mul_comap_le_preimage_right` bounds the
   complement of the support of a product by the inverse image of the complement of one factor's
   support.
@@ -56,13 +61,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X Y : Scheme.{u}}
-
-/-- Pullback along an open immersion preserves intersections of ideal sheaves. -/
-@[simp]
-theorem comap_inf_of_isOpenImmersion (I J : Y.IdealSheafData) (f : X ⟶ Y)
-    [IsOpenImmersion f] : (I ⊓ J).comap f = I.comap f ⊓ J.comap f := by
-  ext U : 2
-  simp only [ideal_comap_of_isOpenImmersion, ideal_inf, Pi.inf_apply, Ideal.comap_inf]
 
 /-- Pullback along an open immersion preserves finite indexed intersections of ideal sheaves. -/
 @[simp]
@@ -185,6 +183,22 @@ theorem coe_support_comap_inv (I : X.IdealSheafData) (e : X ≅ Y) :
     (I.comap σ.inv).comap σ.hom = I := by
   rw [← comap_comp, σ.hom_inv_id, comap_id]
 
+/-- The direct image of an ideal sheaf along an isomorphism is its inverse image along the
+inverse. -/
+theorem map_hom_eq_comap_inv (I : X.IdealSheafData) (e : X ≅ Y) :
+    I.map e.hom = I.comap e.inv := by
+  apply le_antisymm
+  · have h : ((I.map e.hom).comap e.hom).comap e.inv ≤ I.comap e.inv :=
+      comap_mono e.inv (I.comap_map_le e.hom)
+    rwa [← comap_comp, e.inv_hom_id, comap_id] at h
+  · rw [le_map_iff_comap_le, ← comap_comp, e.hom_inv_id, comap_id]
+
+/-- The direct image of an ideal sheaf along the inverse of an isomorphism is its inverse image
+along the isomorphism. -/
+theorem map_inv_eq_comap_hom (I : Y.IdealSheafData) (e : X ≅ Y) :
+    I.map e.inv = I.comap e.hom :=
+  I.map_hom_eq_comap_inv e.symm
+
 section
 
 variable (σ : X ≅ Y) (I : X.IdealSheafData)
@@ -215,6 +229,12 @@ theorem comap_eq_top_iff (I : Y.IdealSheafData) (f : X ⟶ Y) :
   rw [← support_eq_bot_iff, ← compl_support_comap, ← TopologicalSpace.Closeds.coe_eq_empty,
     ← TopologicalSpace.Opens.coe_eq_univ]
   simp [TopologicalSpace.Closeds.compl]
+
+/-- Inverse image preserves inclusions between supports. -/
+theorem support_comap_mono {I J : Y.IdealSheafData} (hle : I.support ≤ J.support) (f : X ⟶ Y) :
+    (I.comap f).support ≤ (J.comap f).support := by
+  rw [support_comap, support_comap]
+  exact fun _ hx ↦ hle hx
 
 /-- Inverse image preserves inclusions between the open complements of supports. -/
 theorem compl_support_comap_mono {I J : Y.IdealSheafData}
@@ -257,3 +277,17 @@ theorem comap_subschemeι_comp_comp {X' S S' : Scheme.{u}} (I : X.IdealSheafData
   rw [subschemeMap_subschemeι_assoc, w, Category.assoc]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace CategoryTheory.CommSq
+
+open AlgebraicGeometry AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- In a commuting square of schemes, the inverse image along the bottom arrow of a power
+of the right kernel ideal is contained in the same power of the left kernel ideal. -/
+lemma comap_ker_pow_le_ker_pow {X X' P P' : Scheme.{u}} {δ : X ⟶ P} {δ' : X' ⟶ P'}
+    {a : X' ⟶ X} {b : P' ⟶ P} (w : CommSq a δ' δ b) (n : ℕ) :
+    (δ.ker ^ n).comap b ≤ δ'.ker ^ n := by
+  rw [comap_pow]
+  exact pow_le_pow_left₀ bot_le (comap_le_ker_of_le_ker w.w.symm le_rfl) n
+
+end CategoryTheory.CommSq

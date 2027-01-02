@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.DeltaRing.PadicInt
 public import TauCeti.RingTheory.DeltaRing.WittVector
 public import TauCeti.RingTheory.Prismatic.Prism
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
+import TauCeti.RingTheory.Prismatic.Bounded
 import TauCeti.RingTheory.Prismatic.Orientation
 
 /-!
@@ -41,8 +41,7 @@ the prisms `(ℤ_[p], (p))` and `(W(k), (p))` are perfect, and they are bounded.
   nonzerodivisor, `B` derived `p`-complete, and is the crystalline prism of `B`.
 * `TauCeti.Prism.isCrystalline_iff_exists_eq_crystalline`: the characterization.
 * `TauCeti.Prism.IsCrystalline.isAdicComplete`: the ring of a crystalline prism is classically
-  `p`-adically complete, since a derived `p`-complete module on which `p` is injective is
-  `p`-adically Hausdorff.
+  `p`-adically complete, by `TauCeti.Prism.isAdicComplete_ideal`.
 * `TauCeti.Prism.padicInt`: the prism `(ℤ_[p], (p))`, bounded and crystalline.
 * `TauCeti.Prism.wittVector`: the prism `(W(k), (p))`, bounded and crystalline.
 
@@ -106,12 +105,10 @@ theorem isDerivedComplete : IsDerivedComplete (Ideal.span {(p : B)}) B := by
   have hc := P.isDerivedComplete
   rwa [P.isCrystalline_iff.mp h, sup_idem] at hc
 
-/-- **The ring of a crystalline prism is classically `p`-adically complete**: it is derived
-`p`-complete and `p`-torsion-free, hence `p`-adically Hausdorff. -/
-theorem isAdicComplete : IsAdicComplete (Ideal.span {(p : B)}) B :=
-  (isAdicComplete_iff_isDerivedComplete_and_isHausdorff (Submodule.fg_span_singleton _)).2
-    ⟨h.isDerivedComplete, h.isDerivedComplete.isHausdorff_span_singleton_of_isSMulRegular
-      h.isRegular_natCast.left⟩
+/-- **The ring of a crystalline prism is classically `p`-adically complete**, as the ring of any
+prism is classically complete for the ideal of the prism. -/
+theorem isAdicComplete : IsAdicComplete (Ideal.span {(p : B)}) B := by
+  simpa only [P.isCrystalline_iff.mp h] using P.isAdicComplete_ideal
 
 /-- **A crystalline prism is the crystalline prism of its ring.** -/
 theorem eq_crystalline : P = crystalline h.isRegular_natCast h.isDerivedComplete :=

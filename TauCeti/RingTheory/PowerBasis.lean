@@ -26,6 +26,8 @@ along `x ^ 0 = 1` is an `R`-linear map `S → R` sending `1` to `1`. So `R · 1`
 * `PowerBasis.exists_linearMap_apply_one`: an algebra with a power basis retracts onto its scalars.
 * `PowerBasis.smul_mem_range_algebraMap_iff`: the scalars are saturated with respect to
   nonzerodivisors: for a nonzerodivisor `n`, `n • x` is a scalar if and only if `x` is.
+* `PowerBasis.minpoly_gen_eq_X_pow_sub_C` gives the minimal polynomial `X ^ d - C a` when
+  the dimension `d` is positive and the generator has `d`-th power equal to a scalar `a`.
 * `PowerBasis.charpoly_lmul_gen`: multiplication by the generator of a power basis has
   characteristic polynomial the minimal polynomial of the generator. This is the endomorphism form
   of Mathlib's `charpoly_leftMulMatrix`.
@@ -68,6 +70,17 @@ theorem PowerBasis.smul_mem_range_algebraMap_iff {R S : Type*} [CommRing R] [Rin
   dsimp only
   rw [Algebra.smul_def, ← map_mul, ← hc', hc]
 
+open Polynomial in
+/-- If the generator of a power basis of positive dimension `d` has `d`-th power
+equal to a scalar `a`, its minimal polynomial is `X ^ d - C a`. -/
+theorem PowerBasis.minpoly_gen_eq_X_pow_sub_C {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
+    (pb : PowerBasis R S) {a : R} (hd : pb.dim ≠ 0) (h : pb.gen ^ pb.dim = algebraMap R S a) :
+    minpoly R pb.gen = X ^ pb.dim - C a := by
+  nontriviality R
+  refine minpoly.eq_of_linearIndependent _ _ (monic_X_pow_sub_C _ hd) (by simp [h])
+    pb.dim (degree_X_pow_sub_C (Nat.pos_of_ne_zero hd) a) ?_
+  simpa only [pb.coe_basis] using pb.basis.linearIndependent
+
 /-- For a power basis of `S` over `R`, the characteristic polynomial of multiplication by the
 generator is the minimal polynomial of the generator. -/
 theorem PowerBasis.charpoly_lmul_gen {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
@@ -90,6 +103,28 @@ theorem PowerBasis.norm_gen_sub_algebraMap {R S : Type*} [CommRing R] [Ring S] [
     ext; simp [Algebra.algebraMap_eq_smul_one]
   rw [← pb.charpoly_lmul_gen, LinearMap.eval_charpoly, Algebra.norm_apply, h, LinearMap.det_smul,
     pb.finrank]
+
+namespace PowerBasis
+
+variable {R S : Type*} [CommRing R] [Ring S] [Algebra R S] (pb : PowerBasis R S)
+  (E : Type*) [CommRing E] [IsDomain E] [Algebra R E]
+
+/-- Evaluation at the generator identifies algebra maps into a domain with the distinct
+roots of its minimal polynomial, in the form used by polynomial Galois actions. -/
+noncomputable def liftEquivRootSet : (S →ₐ[R] E) ≃ (minpoly R pb.gen).rootSet E :=
+  pb.liftEquiv.trans
+    (Equiv.subtypeEquivRight fun _ ↦ (minpoly.monic pb.isIntegral_gen).mem_rootSet.symm)
+
+@[simp]
+theorem liftEquivRootSet_apply (φ : S →ₐ[R] E) :
+    (pb.liftEquivRootSet E φ : E) = φ pb.gen := (rfl)
+
+@[simp]
+theorem liftEquivRootSet_symm_apply_gen (x : (minpoly R pb.gen).rootSet E) :
+    (pb.liftEquivRootSet E).symm x pb.gen = x := by
+  rw [← liftEquivRootSet_apply, Equiv.apply_symm_apply]
+
+end PowerBasis
 
 open Polynomial in
 /-- The roots in a domain `E` of the minimal polynomial of the generator of a power basis are the

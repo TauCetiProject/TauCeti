@@ -28,9 +28,9 @@ and `CategoryTheory.Localization.Monoidal.functorBraidedOfComp`.
 * `SheafOfModules.overFunctorBraided`: restriction preserves the symmetric braiding;
 * `SheafOfModules.overTensorIso`: the resulting tensor comparison;
 * `SheafOfModules.overUnitIso`: the resulting unit comparison;
-* `SheafOfModules.overFunctor_comp_forget_μ`: restriction commutes with forgetting the sheaf
-  condition as a lax monoidal functor, where the forgetful functors carry the lax monoidal
-  structures of right adjoints of sheafification.
+* `SheafOfModules.overFunctor_comp_forget_μ` and `SheafOfModules.overFunctor_comp_forget_ε`:
+  restriction commutes with forgetting the sheaf condition as a lax monoidal functor, where the
+  forgetful functors carry the lax monoidal structures of right adjoints of sheafification.
 -/
 
 public section
@@ -533,10 +533,10 @@ private theorem sheafification_map_μ_forget_comp_pushforward_comp_counit
       (Over.forget X) (ringCatSheaf R) (Functor.LaxMonoidal.μ sourceForget M N))).trans ?_)
   rw [Adjunction.rightAdjointLaxMonoidal_μ, Equiv.symm_apply_apply]
 
-/-- The lax monoidal structure maps of restriction followed by forgetting the sheaf condition
-agree with those of forgetting the sheaf condition followed by restriction of presheaves. The
-forgetful functors carry the lax monoidal structures of right adjoints of the monoidal
-sheafification functors. -/
+/-- The tensorators of restriction followed by forgetting the sheaf condition agree with those of
+forgetting the sheaf condition followed by restriction of presheaves. The forgetful functors carry
+the lax monoidal structures of right adjoints of the monoidal sheafification functors. The units
+agree by `SheafOfModules.overFunctor_comp_forget_ε`. -/
 theorem _root_.SheafOfModules.overFunctor_comp_forget_μ
     (M N : SheafOfModules.{u} (ringCatSheaf R)) :
     letI := (sourceAdjunction).rightAdjointLaxMonoidal
@@ -560,6 +560,32 @@ theorem _root_.SheafOfModules.overFunctor_comp_forget_μ
     ((targetAdjunction).homEquiv A _).symm.injective h
   exact key _ _ ((sheafification_map_μ_overFunctor_comp_forget_comp_counit X M N).trans
     (sheafification_map_μ_forget_comp_pushforward_comp_counit X M N).symm)
+
+/-- The lax monoidal unit of restriction followed by forgetting the sheaf condition agrees with
+that of forgetting the sheaf condition followed by restriction of presheaves. The forgetful
+functors carry the lax monoidal structures of right adjoints of the monoidal sheafification
+functors. -/
+theorem _root_.SheafOfModules.overFunctor_comp_forget_ε :
+    letI := (sourceAdjunction).rightAdjointLaxMonoidal
+    letI := (targetAdjunction).rightAdjointLaxMonoidal
+    Functor.LaxMonoidal.ε (_root_.SheafOfModules.overFunctor (ringCatSheaf R) X ⋙ targetForget) =
+      Functor.LaxMonoidal.ε ((sourceForget) ⋙ presheafRestriction) := by
+  let := (sourceAdjunction).rightAdjointLaxMonoidal
+  let := (targetAdjunction).rightAdjointLaxMonoidal
+  -- The two composite functors are definitionally equal (unfold `overFunctor`, `pushforward` and
+  -- `forget`), so both structures can be regarded as lax monoidal structures on the first one.
+  -- Structures with the same tensorators have the same unit.
+  have h : (inferInstance : (_root_.SheafOfModules.overFunctor.{u} (ringCatSheaf R) X ⋙
+        targetForget).LaxMonoidal) =
+      (inferInstance : ((sourceForget) ⋙ presheafRestriction).LaxMonoidal) :=
+    Functor.LaxMonoidal.ext_of_retractClosure_eq_top (𝟭 _).retractClosure_essImage_eq_top
+      fun M N ↦
+      _root_.SheafOfModules.overFunctor_comp_forget_μ X M N
+  -- Reading the unit of the second structure as the unit of the second functor uses the same
+  -- definitional equality.
+  exact congrArg (fun L : (_root_.SheafOfModules.overFunctor.{u} (ringCatSheaf R) X ⋙
+      targetForget).LaxMonoidal ↦ (letI := L; Functor.LaxMonoidal.ε
+    (_root_.SheafOfModules.overFunctor.{u} (ringCatSheaf R) X ⋙ targetForget))) h
 
 end SheafOfModules
 

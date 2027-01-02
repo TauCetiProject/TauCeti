@@ -11,13 +11,17 @@ import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.AddCircle.Convolution
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Fourier multipliers of Poisson dilation
 
 The Poisson kernel on the circle has Fourier moments given by powers of its pole.
 Consequently, Poisson dilation multiplies the Fourier coefficient of frequency `n` by
-`ρ ^ n.natAbs` for integrable complex Banach-valued data. Integer characters are eigenfunctions.
+`ρ ^ n.natAbs` for integrable complex Banach-valued data. In particular the Fourier coefficients
+of an average at an interior radius are absolutely summable. Integer characters are eigenfunctions,
+and Poisson dilation acts termwise on absolutely convergent Fourier series.
 On finite trigonometric polynomials, time parametrization by `ρ = exp (-t)`
 therefore has pointwise time derivative with Fourier symbol `-|n|`. These identities connect
 the integral operator with its Fourier generator, as used in logarithmic Sobolev and
@@ -61,6 +65,26 @@ including for integrable complex Banach-valued functions with no pointwise Fouri
   have h := integral_poissonKernel_toCircle_smul_fourier (T := 1) hr (-n)
   simpa only [k, Complex.real_smul, smul_eq_mul, mul_comm, Complex.conj_ofReal,
     ite_self, Int.natAbs_neg] using h
+
+/-- At every interior radius, integrable data in a complex normed space have a Poisson average
+with absolutely summable Fourier coefficients. In an incomplete space the coefficients
+vanish by the convention for the Bochner integral. -/
+theorem summable_norm_fourierCoeff_poissonDilation {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
+    {f : UnitAddCircle → E} (hf : Integrable f AddCircle.haarAddCircle) :
+    Summable fun n ↦ ‖AddCircle.fourierCoeff (poissonDilation ρ f) n‖ := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [AddCircle.fourierCoeff, integral_of_not_completeSpace hE]
+  refine ((summable_pow_natAbs hρ0 hρ1).mul_right
+    (eLpNorm f 1 AddCircle.haarAddCircle).toReal).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
+      fun n ↦ ?_
+  rw [fourierCoeff_poissonDilation hρ0 hρ1.le hf, norm_smul, norm_pow,
+    Complex.norm_of_nonneg hρ0]
+  exact mul_le_mul_of_nonneg_left (by
+    simpa only [toReal_eNorm] using ENNReal.toReal_mono
+      (memLp_one_iff_integrable.mpr hf).eLpNorm_ne_top (eNorm_fourierCoeff_le_eLpNorm_one f n))
+    (pow_nonneg hρ0 _)
 
 /-- An integer character is an eigenfunction of Poisson dilation with eigenvalue
 `ρ ^ |n|`, including the identity endpoint `ρ = 1`. -/
@@ -130,6 +154,58 @@ theorem poissonDilation_sum_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 
   rw [ContinuousLinearMap.mul_apply', ← poissonDilation_apply hρ,
     poissonDilation_fourier hρ0 hρ1]
   exact (mul_assoc _ _ _).symm
+
+/-- Poisson dilation acts on the real part of a finite trigonometric polynomial by
+multiplying the real part of its frequency-`n` term by `ρ ^ |n|`. -/
+theorem poissonDilation_re_sum_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    (s : Finset ℤ) (a : ℤ → ℂ) :
+    poissonDilation ρ (fun x : UnitAddCircle ↦ (∑ n ∈ s, a n * AddCircle.fourier n x).re) =
+      fun x ↦ ∑ n ∈ s, ρ ^ n.natAbs * (a n * AddCircle.fourier n x).re := by
+  have hi : Integrable (fun y : UnitAddCircle ↦ ∑ n ∈ s, a n * AddCircle.fourier n y)
+      AddCircle.haarAddCircle := (by fun_prop : Continuous _).integrable_of_compactSpace
+  have hc := reCLM.poissonDilation_comp hρ0 hρ1 hi
+  simp only [Function.comp_def, reCLM_apply] at hc
+  ext x
+  rw [congrFun hc x, poissonDilation_sum_fourier hρ0 hρ1, re_sum]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [← ofReal_pow, mul_comm (a n), mul_assoc, re_ofReal_mul]
+
+/-- A Poisson-dilated trigonometric polynomial is smooth as a periodic function on the real
+line, including at the identity radius. -/
+theorem _root_.Finset.contDiff_poissonDilation_sum_fourier (s : Finset ℤ) (a : ℤ → ℂ)
+    {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {k : WithTop ℕ∞} :
+    ContDiff ℝ k (fun t : ℝ ↦ poissonDilation ρ
+      (fun x : UnitAddCircle ↦ ∑ n ∈ s, a n * AddCircle.fourier n x) t) := by
+  simp_rw [poissonDilation_sum_fourier hρ0 hρ1]
+  exact ContDiff.sum fun n _ ↦ contDiff_const.mul (contDiff_fourier_coe n)
+
+/-- Poisson dilation acts termwise on an absolutely convergent Fourier series,
+including at the identity radius. -/
+theorem _root_.Summable.poissonDilation_tsum_fourier {a : ℤ → ℂ} (ha : Summable (fun n ↦ ‖a n‖))
+    {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (x : UnitAddCircle) :
+    poissonDilation ρ (fun y ↦ ∑' n, a n * AddCircle.fourier n y) x =
+      ∑' n, a n * (ρ : ℂ) ^ n.natAbs * AddCircle.fourier n x := by
+  by_cases hρ : ρ = 1
+  · simp [hρ]
+  have hr : ‖(ρ : ℂ)‖ < 1 :=
+    (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
+  let k (t : UnitAddCircle) := poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t)
+  have hk : Continuous k := continuous_poissonKernel_toCircle hr
+  have hg : Continuous (fun y ↦ (k (x - y) : ℂ)) := hk.ofReal.comp (by fun_prop)
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeff (fun y ↦ (k (x - y) : ℂ)) (-n) =
+      (ρ : ℂ) ^ n.natAbs * AddCircle.fourier n x := by
+    rw [AddCircle.fourierCoeff, neg_neg]
+    simpa only [poissonDilation_eq_convolution hρ, convolution_lsmul_swap,
+      Complex.real_smul, smul_eq_mul, mul_comm, k] using
+      congrFun (poissonDilation_fourier hρ0 hρ1 n) x
+  calc
+    _ = ∫ y, (∑' n, a n * AddCircle.fourier n y) * (k (x - y) : ℂ)
+        ∂AddCircle.haarAddCircle := by
+      rw [poissonDilation_eq_convolution hρ, convolution_lsmul_swap]
+      simp only [k, Complex.real_smul, mul_comm]
+    _ = ∑' n, a n * AddCircle.fourierCoeff (fun y ↦ (k (x - y) : ℂ)) (-n) :=
+      ha.integral_tsum_fourier_mul hg.integrable_of_compactSpace
+    _ = _ := by simp only [hcoeff, mul_assoc]
 
 /-- In the time parametrization `ρ = exp (-t)`, the Poisson generator on a finite
 trigonometric polynomial multiplies its coefficient of frequency `n` by `-|n|`.

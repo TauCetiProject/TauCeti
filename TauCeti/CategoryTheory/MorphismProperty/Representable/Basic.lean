@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 public import TauCeti.CategoryTheory.EquivalenceRelation
 
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+
 /-!
-# Relatively representable morphisms: descent, monomorphisms and diagonals
+# Relatively representable morphisms: descent, monomorphisms, diagonals and fibers
 
 Let `F : C ⥤ D` be a functor and let `f : X ⟶ Y` in `D` be relatively representable with respect
 to `F`. Mathlib's `MorphismProperty.relative_of_snd` shows that, for `F` full and faithful, `f`
@@ -26,13 +29,31 @@ changes of a relatively representable diagonal `X ⟶ X ⨯ X`, deduces that the
 when the target is replaced through an equivalence `e : D ≌ D'` and `F` by a functor `F'` with
 `F ⋙ e.functor ≅ F'`.
 
+For a representable morphism `f : Z ⟶ B` of presheaves it also provides the fiber `T ×_B Z` over a
+point of `B(T)`, as an object of `C`, with its universal property in terms of points.
+
 ## Main results
 
 * `CategoryTheory.MorphismProperty.relative_of_descendsAlong`: if `P` descends along `Q`, and for
   every `g : F.obj a ⟶ Y` there is `p : a' ⟶ a` satisfying `Q` such that the base change of `f`
   along `F.map p ≫ g` satisfies `P`, then `f` satisfies `P.relative F`.
+* `CategoryTheory.MorphismProperty.of_isPullback_map`: if the base change of `f` along `l` is
+  `F.map k` with `P k`, then the base changes of `f` along the morphisms factoring through `l`
+  satisfy `P`.
+* `CategoryTheory.MorphismProperty.relative.exists_map_comp_eq`: two morphisms `F.obj T ⟶ X` lift
+  along `a : F.obj U ⟶ X` satisfying `Q.relative F` after base change along a morphism satisfying
+  `Q`.
 * `CategoryTheory.MorphismProperty.relative_monomorphisms_of_mono`: if `F` reflects monomorphisms,
   a relatively representable monomorphism satisfies `(monomorphisms C).relative F`.
+* `CategoryTheory.MorphismProperty.mono_of_relative_of_isSeparating`: conversely, if `F` is full and
+  faithful with separating image and every morphism satisfying `P` is a monomorphism, then so is a
+  morphism representable by morphisms satisfying `P`.
+* `CategoryTheory.MorphismProperty.presheaf.mono_of_le`: a morphism of presheaves representable by
+  morphisms satisfying `P` is a monomorphism if every morphism satisfying `P` is;
+  `CategoryTheory.MorphismProperty.mono_of_relative_uliftYoneda` is the version for presheaves with
+  values in a larger universe.
+* `CategoryTheory.Functor.relativelyRepresentable.isSplitEpi_snd`: the base changes of a relatively
+  representable split epimorphism are split epimorphisms.
 * `CategoryTheory.Functor.relativelyRepresentable.isPullback_diag_snd`: for `a : F.obj U ⟶ X`
   relatively representable, `b : F.obj V ⟶ X`, and `G : F.obj T ⟶ X ⨯ X` with components
   `F.map u ≫ a` and `F.map v ≫ b`, the base change of the diagonal of `X` along `G` is the base
@@ -50,6 +71,12 @@ when the target is replaced through an equivalence `e : D ≌ D'` and `F` by a f
 * `CategoryTheory.Functor.relativelyRepresentable_equivalence_map_iff` and
   `CategoryTheory.MorphismProperty.relative_equivalence_map_iff`: transport along an equivalence
   of target categories.
+* `CategoryTheory.Functor.relativelyRepresentable.exists_isPullback_of_natTrans_const`: for a system
+  of relatively representable morphisms to `Y`, the base changes along `F.obj a ⟶ Y` form a system
+  in the source category of `F`.
+* `CategoryTheory.Limits.IsColimit.exists_hom_app_eq_of_isPullback`: if the base changes of a system
+  `D j ⟶ Y` along `Hom(T, -) ⟶ Y` are the `Hom(B j, -)`, a point of a cone over `D` whose image in
+  `Y` lifts to `Hom(T, -)` comes from a map out of the colimit of the `B j`.
 * `CategoryTheory.Functor.relativelyRepresentable.yoneda_iff_isRepresentable`: when `C` has
   pullbacks, a morphism of presheaves into `yoneda.obj A` is relatively representable iff its source
   is representable; `isTerminal_from_iff_isRepresentable` is the case of a terminal target.
@@ -59,6 +86,11 @@ when the target is replaced through an equivalence `e : D ≌ D'` and `F` by a f
 * `CategoryTheory.Functor.relativelyRepresentable.of_isRepresentable`: when `C` has pullbacks,
   every morphism between representable presheaves is relatively representable. Hence a pullback
   of representable presheaves over a representable presheaf is representable.
+* `CategoryTheory.Functor.relativelyRepresentable.fiber`,
+  `CategoryTheory.Functor.relativelyRepresentable.fiberLift` and
+  `CategoryTheory.Functor.relativelyRepresentable.fiber_hom_ext`: the fiber of a representable
+  morphism `f : Z ⟶ B` of presheaves over a point of `B`, the morphism into it determined by a
+  point of `Z`, and extensionality for such morphisms.
 -/
 
 public section
@@ -93,7 +125,35 @@ theorem relative_of_descendsAlong [P.RespectsIso] [P.DescendsAlong Q]
       (by simp [k, ← Functor.map_comp]) (hf.isPullback g)
   exact of_isPullback_of_descendsAlong (sq.of_map_of_faithful F).flip hp hP
 
+/-- Let `P` be stable under base change. If the base change of `f` along `l : F.obj b ⟶ Y` is
+`F.map k` with `P k`, then the base change of `f` along any morphism `l' : F.obj b' ⟶ Y` that
+factors through `l` satisfies `P`. -/
+theorem of_isPullback_map [P.IsStableUnderBaseChange] {b b' c c' : C} {l : F.obj b ⟶ Y} {k : c ⟶ b}
+    {x : F.obj c ⟶ X} (sq : IsPullback x (F.map k) f l) {l' : F.obj b' ⟶ Y} {k' : c' ⟶ b'}
+    {y : F.obj c' ⟶ X} (sq' : IsPullback y (F.map k') f l') {s : b' ⟶ b} (hs : F.map s ≫ l = l')
+    (hk : P k) : P k' := by
+  subst hs
+  obtain ⟨m, hm⟩ := F.map_surjective (sq.lift y (F.map (k' ≫ s)) (by simp [sq'.w]))
+  have h : IsPullback (F.map m) (F.map k') (F.map k) (F.map s) :=
+    .of_right (by simpa [hm] using sq') (by simp [hm]) sq
+  exact P.of_isPullback (h.of_map_of_faithful F) hk
+
 end
+
+/-- Let `a : F.obj U ⟶ X` satisfy `Q.relative F`, for `Q` stable under composition. Every two
+morphisms `x, y : F.obj T ⟶ X` lift along `a` after base change along one morphism `p : T' ⟶ T`
+satisfying `Q`. -/
+theorem relative.exists_map_comp_eq {C : Type*} [Category* C] {D : Type*} [Category* D] {F : C ⥤ D}
+    [F.Full] {Q : MorphismProperty C} [Q.IsStableUnderComposition] {X : D} {U T : C}
+    {a : F.obj U ⟶ X} (ha : Q.relative F a) (x y : F.obj T ⟶ X) :
+    ∃ (T' : C) (p : T' ⟶ T) (u v : T' ⟶ U),
+      Q p ∧ F.map p ≫ x = F.map u ≫ a ∧ F.map p ≫ y = F.map v ≫ a := by
+  -- Base change to `a` along `x`, and then along `y`.
+  let p₁ := ha.rep.snd x
+  let p₂ := ha.rep.snd (F.map p₁ ≫ y)
+  exact ⟨_, p₂ ≫ p₁, p₂ ≫ ha.rep.fst' x, ha.rep.fst' (F.map p₁ ≫ y),
+    comp_mem _ _ _ (ha.property_snd _) (ha.property_snd _), by simp [ha.rep.w, p₁],
+    by simp [ha.rep.w, p₂]⟩
 
 /-- If `F` reflects monomorphisms, a relatively representable monomorphism `f` satisfies
 `(monomorphisms C).relative F`. -/
@@ -102,9 +162,52 @@ theorem relative_monomorphisms_of_mono {C : Type*} [Category* C] {D : Type*} [Ca
     (hf : F.relativelyRepresentable f) : (monomorphisms C).relative F f :=
   ⟨hf, fun _ _ _ _ _ h ↦ have := h.mono_snd_of_mono; F.mono_of_mono_map ‹_›⟩
 
+/-- A morphism of presheaves representable by morphisms satisfying `P` is a monomorphism if every
+morphism satisfying `P` is. Mathlib's `presheaf_mono_of_le` is the case of a representable
+source. -/
+theorem presheaf.mono_of_le {C : Type u₁} [Category.{v₁} C] {P : MorphismProperty C}
+    {F G : Cᵒᵖ ⥤ Type v₁} {f : F ⟶ G} (hf : P.presheaf f) (hP : P ≤ monomorphisms C) : Mono f :=
+  presheaf_monomorphisms_le_monomorphisms _ (relative_monotone hP _ hf)
+
+/-- Let `F` be full and faithful such that morphisms out of an object `X` are determined by their
+composites with all morphisms `F.obj c ⟶ X`. If `f` is relatively representable by morphisms
+satisfying `P`, and every morphism satisfying `P` is a monomorphism, then `f` is a monomorphism. -/
+theorem mono_of_relative_of_isSeparating {C : Type*} [Category* C] {D : Type*} [Category* D]
+    {F : C ⥤ D} [F.Full] [F.Faithful] (hF : (ObjectProperty.ofObj F.obj).IsSeparating)
+    {P : MorphismProperty C} (hP : P ≤ monomorphisms C) {X Y : D} {f : X ⟶ Y}
+    (hf : P.relative F f) : Mono f := by
+  -- Two morphisms `a, b : F.obj c ⟶ X` with `a ≫ f = b ≫ f` give two sections of the projection to
+  -- `c` from the object representing the pullback of `f` along `a ≫ f`.
+  have key {c : C} {a b : F.obj c ⟶ X} (h : a ≫ f = b ≫ f) : a = b := by
+    have : Mono (hf.rep.snd (a ≫ f)) := hP _ (hf.property_snd _)
+    have ha : a ≫ f = F.map (𝟙 c) ≫ a ≫ f := by simp
+    have hb : b ≫ f = F.map (𝟙 c) ≫ a ≫ f := by simp [h]
+    have hab : hf.rep.lift a (𝟙 c) ha = hf.rep.lift b (𝟙 c) hb := by
+      rw [← cancel_mono (hf.rep.snd (a ≫ f)), hf.rep.lift_snd, hf.rep.lift_snd]
+    rw [← hf.rep.lift_fst _ _ ha, hab, hf.rep.lift_fst]
+  refine ⟨fun a b h ↦ hF a b ?_⟩
+  rintro _ ⟨c⟩ x
+  exact key (by rw [Category.assoc, h, Category.assoc])
+
+/-- A morphism of presheaves which is relatively representable by monomorphisms is a monomorphism.
+This is the version of `MorphismProperty.presheaf_monomorphisms_le_monomorphisms` for presheaves
+with values in a larger universe. -/
+theorem mono_of_relative_uliftYoneda {C : Type u₁} [Category.{v₁} C] {P : MorphismProperty C}
+    {F G : Cᵒᵖ ⥤ Type (max v₂ v₁)} {f : G ⟶ F} (hP : P ≤ monomorphisms C)
+    (hf : P.relative uliftYoneda.{v₂} f) : Mono f :=
+  mono_of_relative_of_isSeparating
+    (fun _ _ _ _ h ↦ hom_ext_uliftYoneda fun c x ↦ h _ (ObjectProperty.ofObj_apply _ c) x) hP hf
+
 end MorphismProperty
 
 namespace Functor.relativelyRepresentable
+
+/-- If a relatively representable morphism `f` has a section, then so do its base changes
+`hf.snd g`. -/
+theorem isSplitEpi_snd {C : Type*} [Category* C] {D : Type*} [Category* D] {F : C ⥤ D} [F.Full]
+    [F.Faithful] {X Y : D} {f : X ⟶ Y} [IsSplitEpi f] (hf : F.relativelyRepresentable f) {T : C}
+    (g : F.obj T ⟶ Y) : IsSplitEpi (hf.snd g) :=
+  .mk' ⟨hf.lift (g ≫ section_ f) (𝟙 T) (by simp), hf.lift_snd _ _ _⟩
 
 variable {C : Type*} [Category* C] {D : Type*} [Category* D] {F : C ⥤ D}
   {X : D} [HasBinaryProduct X X] (hX : F.relativelyRepresentable (Limits.diag X))
@@ -164,6 +267,79 @@ theorem isPullback_diag_snd [F.Full] [F.Faithful] [HasBinaryProduct U V]
     · simp [hm₂]
 
 end Functor.relativelyRepresentable
+
+namespace Functor.relativelyRepresentable
+
+/-- Let `π : G ⟶ Y` be a system of relatively representable morphisms to `Y`, and
+`q : F.obj a ⟶ Y`. The base changes of the `π.app k` along `q` form a system `B` in the source
+category `C` of `F`, over `a`. -/
+theorem exists_isPullback_of_natTrans_const {C : Type*} [Category* C] {D : Type*} [Category* D]
+    {F : C ⥤ D} [F.Full] [F.Faithful] {K : Type*} [Category* K] {G : K ⥤ D} {Y : D}
+    (π : G ⟶ (Functor.const K).obj Y) (hπ : ∀ k, F.relativelyRepresentable (π.app k)) {a : C}
+    (q : F.obj a ⟶ Y) :
+    ∃ (B : K ⥤ C) (r : B ⟶ (Functor.const K).obj a) (s : B ⋙ F ⟶ G),
+      ∀ k, IsPullback (F.map (r.app k)) (s.app k) q (π.app k) := by
+  have w {k l : K} (f : k ⟶ l) :
+      ((hπ k).fst q ≫ G.map f) ≫ π.app l = F.map ((hπ k).snd q) ≫ q := by
+    rw [Category.assoc, π.naturality, Functor.const_obj_map]
+    exact (congrArg _ (Category.comp_id _)).trans ((hπ k).w q)
+  let B : K ⥤ C :=
+    { obj k := (hπ k).pullback q
+      map {k l} f := (hπ l).lift ((hπ k).fst q ≫ G.map f) ((hπ k).snd q) (w f)
+      map_id k := (hπ k).hom_ext (by simp) (by simp)
+      map_comp f g := (hπ _).hom_ext (by simp) (by simp) }
+  exact ⟨B, { app k := (hπ k).snd q, naturality _ l f := by simp [B] },
+    { app k := (hπ k).fst q, naturality _ l f := by simp [B] }, fun k ↦ ((hπ k).isPullback q).flip⟩
+
+end Functor.relativelyRepresentable
+
+section UliftCoyoneda
+
+universe w v u
+
+/-- Let `π : D ⟶ Y` be a system of maps to `Y` whose base changes along `q : Hom(T, -) ⟶ Y` are the
+`Hom(B j, -)`, for a system `B` with colimit `k`. If `d` is a point of the vertex of a cone over `D`
+and its image in `Y` lifts to a point `x` of `Hom(T, -)`, then the images of `d` in the `D j` come
+from one map out of `k.pt`. The base changes have this form by
+`CategoryTheory.Functor.relativelyRepresentable.exists_isPullback_of_natTrans_const`. -/
+theorem Limits.IsColimit.exists_hom_app_eq_of_isPullback {C : Type u} [Category.{v} C]
+    {J : Type*} [Category* J] {B : J ⥤ C} {k : Cocone B} (hk : IsColimit k)
+    {Y : C ⥤ Type (max w v)} {D : Jᵒᵖ ⥤ C ⥤ Type (max w v)} {π : D ⟶ (Functor.const _).obj Y}
+    {T : C} {q : uliftCoyoneda.{w}.obj (.op T) ⟶ Y}
+    {ρ : (Functor.const J).obj T ⟶ B} {s : B.op ⋙ uliftCoyoneda.{w} ⟶ D}
+    (hs : ∀ j, IsPullback (uliftCoyoneda.{w}.map (ρ.app j.unop).op) (s.app j) q (π.app j))
+    (c : Cone D) {A : C} (x : ULift.{w} (T ⟶ A)) (d : c.pt.obj A)
+    (h : ∀ j, q.app A x = (π.app j).app A ((c.π.app j).app A d)) :
+    ∃ φ : k.pt ⟶ A, ∀ j : J, (s.app (.op j)).app A (ULift.up (k.ι.app j ≫ φ)) =
+      (c.π.app (.op j)).app A d := by
+  -- the statements on maps of functors are used at the points of their values at `A`; there, by
+  -- definition, `uliftCoyoneda.map f.op` is precomposition with `f`
+  have hs' (j : Jᵒᵖ) := (hs j).map ((evaluation _ _).obj A)
+  choose g hg₁ hg₂ using fun j : Jᵒᵖ ↦ Types.exists_of_isPullback (hs' j) x _ (h j)
+  have hρ (j : J) : ρ.app j ≫ (g (.op j)).down = x.down := congrArg ULift.down (hg₁ (.op j))
+  have hs₂ {i j : J} (f : i ⟶ j) (y : B.obj j ⟶ A) :
+      (s.app (.op i)).app A (ULift.up (B.map f ≫ y)) =
+        (D.map f.op).app A ((s.app (.op j)).app A (ULift.up y)) :=
+    congr($(s.naturality f.op).app A (ULift.up y))
+  have hc {i j : J} (f : i ⟶ j) :
+      (D.map f.op).app A ((c.π.app (.op j)).app A d) = (c.π.app (.op i)).app A d :=
+    ConcreteCategory.congr_hom (congr_app (c.w f.op) A) d
+  have hg {i j : J} (f : i ⟶ j) : B.map f ≫ (g (.op j)).down = (g (.op i)).down := by
+    have hρf : ρ.app i ≫ B.map f = ρ.app j := (ρ.naturality f).symm.trans (Category.id_comp _)
+    refine congrArg ULift.down (Types.ext_of_isPullback (hs' (.op i))
+      (x₁ := ULift.up (B.map f ≫ (g (.op j)).down)) (y₁ := g (.op i)) (congrArg ULift.up ?_) ?_)
+    · -- on `Hom(B i, -)`, `uliftCoyoneda.map (ρ.app i).op` is precomposition with `ρ.app i`
+      change ρ.app i ≫ B.map f ≫ (g (.op j)).down = ρ.app i ≫ (g (.op i)).down
+      rw [reassoc_of% hρf, hρ, hρ]
+    · exact (hs₂ f _).trans ((congrArg _ (hg₂ (.op j))).trans ((hc f).trans (hg₂ (.op i)).symm))
+  let k' : Cocone B :=
+    { pt := A
+      ι := { app j := (g (.op j)).down, naturality i j f := by simp [hg f] } }
+  refine ⟨hk.desc k', fun j ↦ ?_⟩
+  rw [hk.fac]
+  exact hg₂ (.op j)
+
+end UliftCoyoneda
 
 namespace Functor.relativelyRepresentable
 
@@ -293,6 +469,93 @@ lemma isRepresentable_of_isPullback {P F G H : Cᵒᵖ ⥤ Type v₁} {fst : P �
     h.of_iso (Iso.refl _) (Iso.refl _) G.reprW.symm (Iso.refl _) (by simp) (by simp) (by simp)
       (by simp)
   exact .mk' (h'.isoIsPullback _ _ h₂)
+
+end Functor.relativelyRepresentable
+
+namespace Functor.relativelyRepresentable
+
+universe v u
+
+open Opposite
+
+variable {C : Type u} [Category.{v} C] {Z B : Cᵒᵖ ⥤ Type v} {f : Z ⟶ B}
+  (hf : yoneda.relativelyRepresentable f)
+
+section Fiber
+
+variable {T : C} (a : B.obj (op T))
+
+/-- The fiber `T ×_B Z` of a representable morphism `f : Z ⟶ B` over a point `a` of `B(T)`. -/
+noncomputable abbrev fiber : C := hf.pullback (yonedaEquiv.symm a)
+
+/-- The projection `T ×_B Z ⟶ T` of the fiber over a point of `B(T)`. -/
+noncomputable abbrev fiberSnd : hf.fiber a ⟶ T := hf.snd (yonedaEquiv.symm a)
+
+/-- The projection `T ×_B Z ⟶ Z` of the fiber over a point of `B(T)`, as a point of `Z`. -/
+noncomputable def fiberFst : Z.obj (op (hf.fiber a)) := yonedaEquiv (hf.fst (yonedaEquiv.symm a))
+
+/-- The Yoneda morphism of `fiberFst` is Mathlib's first projection. -/
+@[simp]
+theorem yonedaEquiv_symm_fiberFst :
+    yonedaEquiv.symm (hf.fiberFst a) = hf.fst (yonedaEquiv.symm a) :=
+  yonedaEquiv.symm_apply_apply _
+
+/-- The two projections of the fiber over `a` agree in `B`. -/
+@[simp]
+theorem app_fiberFst : f.app _ (hf.fiberFst a) = B.map (hf.fiberSnd a).op a := by
+  rw [fiberFst, ← yonedaEquiv_comp, hf.w, ← yonedaEquiv_naturality, Equiv.apply_symm_apply]
+
+variable {a} {S S' : C}
+
+/-- The morphism `S ⟶ T ×_B Z` determined by `g : S ⟶ T` and a point `z` of `Z(S)` with the same
+image in `B(S)`. -/
+noncomputable def fiberLift (g : S ⟶ T) (z : Z.obj (op S)) (h : f.app _ z = B.map g.op a) :
+    S ⟶ hf.fiber a :=
+  hf.lift (yonedaEquiv.symm z) g (by
+    rw [yonedaEquiv_symm_naturality_right, h, yonedaEquiv_symm_naturality_left])
+
+variable (g : S ⟶ T) (z : Z.obj (op S)) (h : f.app _ z = B.map g.op a)
+
+@[reassoc (attr := simp)]
+theorem fiberLift_snd : hf.fiberLift g z h ≫ hf.fiberSnd a = g :=
+  hf.lift_snd _ _ _
+
+/-- The lift composed with Mathlib's first projection is the Yoneda morphism of the point. -/
+@[reassoc (attr := simp)]
+theorem yoneda_map_fiberLift_fst :
+    yoneda.map (hf.fiberLift g z h) ≫ hf.fst (yonedaEquiv.symm a) = yonedaEquiv.symm z :=
+  hf.lift_fst _ _ _
+
+@[simp]
+theorem map_fiberLift_fiberFst : Z.map (hf.fiberLift g z h).op (hf.fiberFst a) = z := by
+  rw [fiberFst, yonedaEquiv_naturality, fiberLift, hf.lift_fst, Equiv.apply_symm_apply]
+
+/-- Morphisms into the fiber are determined by their two components. -/
+theorem fiber_hom_ext {k l : S ⟶ hf.fiber a} (h₁ : k ≫ hf.fiberSnd a = l ≫ hf.fiberSnd a)
+    (h₂ : Z.map k.op (hf.fiberFst a) = Z.map l.op (hf.fiberFst a)) : k = l := by
+  refine hf.hom_ext (yonedaEquiv.injective ?_) h₁
+  simpa only [fiberFst, yonedaEquiv_naturality] using h₂
+
+/-- Every morphism into the fiber is the lift of its components. -/
+@[simp]
+theorem fiberLift_eta (k : S ⟶ hf.fiber a) :
+    hf.fiberLift (k ≫ hf.fiberSnd a) (Z.map k.op (hf.fiberFst a))
+      (by simp [NatTrans.naturality_apply]) = k :=
+  hf.fiber_hom_ext (by simp) (by simp)
+
+/-- The two projections of the fiber lift to the identity. -/
+@[simp]
+theorem fiberLift_fiberSnd_fiberFst :
+    hf.fiberLift (hf.fiberSnd a) (hf.fiberFst a) (hf.app_fiberFst a) = 𝟙 _ :=
+  hf.fiber_hom_ext (by simp) (by simp)
+
+@[reassoc]
+theorem comp_fiberLift (k : S' ⟶ S) :
+    k ≫ hf.fiberLift g z h = hf.fiberLift (k ≫ g) (Z.map k.op z)
+      (by simp [NatTrans.naturality_apply, h]) :=
+  hf.fiber_hom_ext (by simp) (by simp)
+
+end Fiber
 
 end Functor.relativelyRepresentable
 

@@ -26,6 +26,11 @@ it is a nonzero subrepresentation. It suffices that the vector is an eigenvector
 generators: the elements of a monoid having a given vector as an eigenvector form a submonoid, and
 in a group they form the subgroup `Representation.eigenSubgroup`.
 
+An eigenvector of a single operator `ρ g` need not span a subrepresentation. If `ρ` is semisimple,
+however, some equivariant projection onto an irreducible subrepresentation does not vanish on it, so
+the eigenvalues of `ρ g` are those of `g` on the irreducible subrepresentations
+(`Representation.hasEigenvalue_iff_exists_isIrreducible`).
+
 ## Main definitions
 
 * `Representation.lineSubrepresentation`: the line through a common eigenvector, as a
@@ -35,9 +40,13 @@ in a group they form the subgroup `Representation.eigenSubgroup`.
 
 * `Representation.IsIrreducible.finrank_eq_one_of_forall_exists_apply_eq_smul`: an irreducible
   representation with a nonzero common eigenvector is one-dimensional.
+* `Representation.IsIrreducible.finrank_eq_one_of_subsingleton`: so is an irreducible
+  representation of a trivial monoid.
 * `Representation.IsIrreducible.finrank_eq_one_of_mclosure_eq_top`,
   `Representation.IsIrreducible.finrank_eq_one_of_closure_eq_top`: it suffices that the vector is
   an eigenvector of a set of generators of the monoid, or of the group.
+* `Representation.IsIrreducible.finrank_eq_one_of_sq_eq_one`: an irreducible representation of a
+  group of exponent dividing two is a line, over any field and with no finiteness hypothesis.
 * `Representation.isSemisimpleRepresentation_of_span_eq_top`: a representation spanned by common
   eigenvectors is semisimple.
 * `Representation.span_setOf_forall_apply_eq_smul_eq_top`: a finite-dimensional semisimple
@@ -45,6 +54,8 @@ in a group they form the subgroup `Representation.eigenSubgroup`.
   eigenvectors.
 * `Representation.exists_basis_forall_apply_eq_smul`: such a representation has a basis of
   common eigenvectors.
+* `Representation.hasEigenvalue_iff_exists_isIrreducible`: the eigenvalues of an operator of a
+  semisimple representation are those on the irreducible subrepresentations.
 -/
 
 public section
@@ -103,6 +114,15 @@ theorem IsIrreducible.finrank_eq_one_of_forall_exists_apply_eq_smul {ρ : Repres
   rw [← toSubmodule_lineSubrepresentation ρ v hv, hline, Subrepresentation.toSubmodule_top]
 
 omit ρ in
+/-- An irreducible representation of a trivial monoid is one-dimensional. -/
+theorem IsIrreducible.finrank_eq_one_of_subsingleton [Subsingleton G] {ρ : Representation k G V}
+    (h : ρ.IsIrreducible) : finrank k V = 1 := by
+  have := h.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  exact h.finrank_eq_one_of_forall_exists_apply_eq_smul hv
+    fun g ↦ ⟨1, by simp [Subsingleton.elim g 1]⟩
+
+omit ρ in
 /-- **An irreducible representation in which the generators have a common eigenvector is a
 line.** If a nonzero vector `v` is an eigenvector of `ρ s` for every `s` in a set generating the
 monoid `G`, it is an eigenvector of every `ρ g`, since the elements having `v` as an eigenvector
@@ -131,6 +151,20 @@ theorem IsIrreducible.finrank_eq_one_of_closure_eq_top {H : Type*} [Group H]
   exact h.finrank_eq_one_of_forall_exists_apply_eq_smul hv0 fun g ↦
     ρ.mem_eigenSubgroup_iff_exists_smul.1 (hle (hS ▸ Subgroup.mem_top g))
 
+/-- **Irreducible representations of groups of exponent two are lines**, over any field and with no
+finiteness hypothesis: every element acts as `1` or as `-1`. -/
+theorem IsIrreducible.finrank_eq_one_of_sq_eq_one {H : Type*} [Group H] {ρ : Representation k H V}
+    (h : ρ.IsIrreducible) (hH : ∀ g : H, g ^ 2 = 1) : finrank k V = 1 := by
+  have := h.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  refine h.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦ ?_
+  have hcomm (g' : H) : Commute g g' :=
+    .of_orderOf_dvd_two (fun g ↦ orderOf_dvd_of_pow_eq_one (hH g)) g g'
+  rcases h.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one (fun g' ↦ ((hcomm g').map ρ).eq)
+    (by rw [← map_mul, ← sq, hH, map_one]) with hg | hg
+  · exact ⟨1, by simp [hg]⟩
+  · exact ⟨-1, by simp [hg]⟩
+
 /-- **A representation spanned by common eigenvectors is semisimple**: it is the sum of the lines
 through them, which are irreducible subrepresentations. -/
 theorem isSemisimpleRepresentation_of_span_eq_top {S : Set V}
@@ -145,6 +179,32 @@ theorem isSemisimpleRepresentation_of_span_eq_top {S : Set V}
   refine Submodule.mem_iSup_of_mem ⟨_, isAtom_lineSubrepresentation ρ (hS v hv) hv0⟩ ?_
   rw [toSubmodule_lineSubrepresentation]
   exact Submodule.mem_span_singleton_self v
+
+/-! ### Eigenvalues of one operator -/
+
+omit ρ in
+/-- An operator `ρ g` of a semisimple representation, possibly of infinite dimension, has exactly
+the eigenvalues of `g` on the irreducible subrepresentations. -/
+theorem hasEigenvalue_iff_exists_isIrreducible {ρ : Representation k G V}
+    [ρ.IsSemisimpleRepresentation] {g : G} {α : k} :
+    End.HasEigenvalue (ρ g) α ↔ ∃ τ : Subrepresentation ρ,
+      τ.toRepresentation.IsIrreducible ∧ End.HasEigenvalue (τ.toRepresentation g) α := by
+  refine ⟨fun h ↦ ?_, fun ⟨τ, _, h⟩ ↦ ?_⟩
+  · obtain ⟨v, hv⟩ := h.exists_hasEigenvector
+    -- Project onto a complement of a maximal subrepresentation `C` that does not contain `v`.
+    obtain ⟨C, hC, hvC⟩ := Subrepresentation.exists_isCoatom_notMem (ρ := ρ) hv.2
+    obtain ⟨τ, hτ⟩ := exists_isCompl C
+    have hc := Subrepresentation.isCompl_toSubmodule.2 hτ.symm
+    refine ⟨τ, isIrreducible_toRepresentation_of_isAtom (hτ.symm.isAtom_iff_isCoatom.2 hC),
+      End.hasEigenvalue_of_hasEigenvector (x := τ.toSubmodule.projectionOnto C.toSubmodule hc v)
+        ⟨End.mem_eigenspace_iff.2 ?_, fun h0 ↦
+          hvC ((Submodule.projectionOnto_apply_eq_zero_iff hc).1 h0)⟩⟩
+    rw [← (Subrepresentation.isIntertwiningMap_projectionOnto hτ.symm).isIntertwining,
+      hv.apply_eq_smul, map_smul]
+  · obtain ⟨v, hv⟩ := h.exists_hasEigenvector
+    refine End.hasEigenvalue_of_hasEigenvector (x := (v : V))
+      ⟨End.mem_eigenspace_iff.2 ?_, fun h0 ↦ hv.2 (Subtype.ext h0)⟩
+    simpa using congrArg Subtype.val hv.apply_eq_smul
 
 /-! ### Eigenbases of semisimple representations of commutative monoids -/
 

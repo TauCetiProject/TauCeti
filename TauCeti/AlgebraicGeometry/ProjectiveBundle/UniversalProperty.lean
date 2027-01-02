@@ -56,28 +56,12 @@ private theorem chartTwistIso_app_pullbackSections (U : S.AffineZariskiSite)
         (chart_preimage E U).ge
         ((universalQuotient S E.obj).app _ ((projection S E.obj).pullbackSections E.obj _ s))) =
       Proj.toTwistingSheaf _ Nat.cast_one ⊤ (chartDegreeOne S E.obj U s) := by
-  let A := symAlg S E.obj
-  let i := chart S E.obj U
-  let W := projection S E.obj ⁻¹ᵁ U.toOpens
-  let htop : ⊤ ≤ i ⁻¹ᵁ W := (chart_preimage E U).ge
-  let e := A.pullbackRelativeProjTwistingSheafIso 1 U
-  let x := (universalQuotient S E.obj).app W ((projection S E.obj).pullbackSections E.obj _ s)
-  have h := π_app_universalQuotient_app_pullbackSectionsLE S E.obj U s (W := W) le_rfl
+  have h := π_app_universalQuotient_app_pullbackSectionsLE S E.obj U s le_rfl
   rw [Scheme.Hom.pullbackSectionsLE_self (projection S E.obj) E.obj U.toOpens s] at h
-  have he := pullbackPushforwardAdjunction_homEquiv_app_apply i e.hom W x
-  have hadj : (pullbackPushforwardAdjunction i).homEquiv _ _ e.hom =
-      (A.relativeProjTwistingSheafGlueData 1).π U := by
-    dsimp only [i, e]
-    rw [A.pullbackRelativeProjTwistingSheafIso_hom 1 U]
-    exact Equiv.apply_symm_apply _ _
-  rw [hadj] at he
-  have hn := Hom.naturality_apply e.hom (homOfLE htop)
-    (i.pullbackSections (twistingSheaf S E.obj 1).obj W x)
-  refine (congrArg (e.hom.app ⊤)
-    (Scheme.Hom.pullbackSectionsLE_apply i (twistingSheaf S E.obj 1).obj W ⊤ htop x)).trans
-    (hn.trans ?_)
-  exact (congrArg (fun y ↦ (Proj.twistingSheaf _ 1).presheaf.map (homOfLE htop).op y)
-    (he.symm.trans h)).trans (Proj.res_toTwistingSheaf Nat.cast_one _ _)
+  rw [(symAlg S E.obj).pullbackRelativeProjTwistingSheafIso_hom 1 U]
+  refine (pullbackPushforwardAdjunction_homEquiv_symm_app_pullbackSectionsLE _ _ _ _
+    (chart_preimage E U).ge _).trans ?_
+  exact (congrArg _ h).trans (Proj.res_toTwistingSheaf Nat.cast_one _ _)
 
 private def chartBaseMap (U : S.AffineZariskiSite) :
     (f ⁻¹ᵁ U.toOpens).toScheme ⟶ Spec Γ(S, U.toOpens) :=

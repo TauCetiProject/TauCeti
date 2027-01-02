@@ -155,11 +155,9 @@ theorem H1.linearCombination_comp_eq_zero_of_mem_cocyclesOf {N A : Type*} [AddCo
     [Semiring A] [Module A X] [Module A N] (q : X →+ N)
     (hqA : ∀ (e : A) (x : X), q (e • x) = e • q x) {f : G →₀ A}
     (hf : ∀ c ∈ H1.cocyclesOf L, Finsupp.linearCombination A c f = 0) {c : G → X}
-    (hc : c ∈ H1.cocyclesOf L) : Finsupp.linearCombination A (⇑q ∘ c) f = 0 := by
-  -- `q` is `A`-linear, so it commutes with linear combinations
-  have h := (Finsupp.apply_linearCombination A
-    { toFun := q, map_add' := map_add q, map_smul' := hqA } c f).symm
-  rwa [hf c hc, map_zero] at h
+    (hc : c ∈ H1.cocyclesOf L) : Finsupp.linearCombination A (⇑q ∘ c) f = 0 :=
+  linearCombination_comp_eq_zero_of_mem_relationsOn (Z := (H1.cocyclesOf L : Set (G → X)))
+    (mem_relationsOn_iff.mpr hf) { toFun := q, map_add' := map_add q, map_smul' := hqA } hc
 
 /-- **Relations holding on `Z_L` vanish on the coboundaries of `N`, for a family of maps.** Let
 `q_i : X → N` be equivariant additive maps, compatible with actions of a semiring `A` on `X` and
@@ -225,20 +223,9 @@ theorem H1.exists_mem_cocyclesOf_comp_eq_iff_mem_map_explicitCoeff1 (q : X →+[
         L.toAddSubgroup.map (explicitCoeff1 G X q hqc) := by
   refine ⟨fun ⟨z, hzZ, hzw⟩ ↦ hzw ▸ H1.exists_comp_mem_Z1_mem_map_explicitCoeff1 q hqc hzZ, ?_⟩
   simp only [AddSubgroup.mem_map, Submodule.mem_toAddSubgroup]
-  · rintro ⟨hw, y, hyL, hy⟩
-    induction y using QuotientAddGroup.induction_on with
-    | H z =>
-      rw [explicitCoeff1_mk, H1pi_eq_iff] at hy
-      obtain ⟨n, hn⟩ := mem_B1_iff.1 hy
-      obtain ⟨m, rfl⟩ := hq n
-      refine ⟨z - d0 G X m, sub_mem ((H1.coe_mem_cocyclesOf_iff z).2 hyL)
-        (H1.d0_mem_cocyclesOf L m), funext fun g ↦ ?_⟩
-      -- the value at `g` of the coboundary `q ∘ z - w` of `q m`
-      have hc : _ = ⇑q ∘ (z : G → X) :=
-        coe_cocyclesMap1_id_eq_comp G X N (q : X →+ N) hqc (fun g m ↦ map_smul q g m) z
-      have hg : g • q m - q m = q ((z : G → X) g) - w g :=
-        (hn g).trans (congrArg (· - w g) (congrFun hc g))
-      simp [d0_apply, hg]
+  rintro ⟨hw, y, hyL, hy⟩
+  obtain ⟨z, rfl, hz⟩ := exists_mk_eq_and_forall_apply_eq_of_explicitCoeff1_eq hq hy
+  exact ⟨z, (H1.coe_mem_cocyclesOf_iff z).2 hyL, funext hz⟩
 
 end Lifting
 

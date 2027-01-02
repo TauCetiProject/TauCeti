@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Drift
 public import TauCeti.Analysis.PDE.FredholmAlternative.Interval
+import TauCeti.Analysis.Calculus.Gradient.Exp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 
 /-!
@@ -93,7 +94,7 @@ private theorem exists_value_ae_eq_exp_inner_mul (hΩ : IsBounded (Omega : Set (
   have hρ : ContDiff ℝ ∞ fun y : EuclideanSpace ℝ ι ↦ Real.exp ⟪w, y⟫_ℝ := by
     simpa only [one_mul] using contDiff_exp_inner 1 w
   have hgrad : ∀ x, ∇ (fun y ↦ Real.exp ⟪w, y⟫_ℝ) x = Real.exp ⟪w, x⟫_ℝ • w := fun x ↦ by
-    simpa only [one_mul] using gradient_exp_inner 1 w x
+    rw [gradient_exp, gradient_inner_const_left]
   -- On `Ω ⊆ closedBall 0 R`, both `e^{⟪w, x⟫}` and its gradient are at most `M`.
   obtain ⟨R, hR⟩ := hΩ.subset_closedBall 0
   have hb : ∀ x ∈ Omega, Real.exp ⟪w, x⟫_ℝ ≤ Real.exp (‖w‖ * R) := fun x hx ↦
@@ -107,9 +108,9 @@ private theorem exists_value_ae_eq_exp_inner_mul (hΩ : IsBounded (Omega : Set (
       (1 + ‖w‖) * Real.exp (‖w‖ * R) := fun x hx ↦ by
     rw [hgrad, norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
     nlinarith [hb x hx, Real.exp_pos (‖w‖ * R), norm_nonneg w, Real.exp_pos ⟪w, x⟫_ℝ]
-  refine ⟨W1p.contDiffSMul _ hρ hM hρM hgradM u, W1p.contDiffSMul_mem_w1p0Submodule _ hM hρM hgradM,
-    (W1p.value_contDiffSMul_ae _ hM hρM hgradM u).mono fun x hx ↦ by rw [hx, smul_eq_mul], ?_⟩
-  filter_upwards [W1p.gradient_contDiffSMul_ae hρ hM hρM hgradM u] with x hx
+  refine ⟨W1p.contDiffSMul _ hρ hρM hgradM u, W1p.contDiffSMul_mem_w1p0Submodule _ hρM hgradM,
+    (W1p.value_contDiffSMul_ae _ hρM hgradM u).mono fun x hx ↦ by rw [hx, smul_eq_mul], ?_⟩
+  filter_upwards [W1p.gradient_contDiffSMul_ae hρ hρM hgradM u] with x hx
   rw [hx, hgrad, smul_add, smul_comm (W1p.value u x)]
 
 /-- The weights `e^{-⟪w, x⟫}` and `e^{⟪w, x⟫}` are reciprocal. -/

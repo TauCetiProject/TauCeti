@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Monoidal.Action.Opposites
+public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 
 /-!
 # Evaluation and units of represented internal Homs
@@ -14,7 +16,11 @@ public import Mathlib.CategoryTheory.Adjunction.Basic
 A supplied right adjoint to the fixed-object action functor represents internal Homs.
 Its counit is evaluation, natural in the target. Evaluation detects equality of
 morphisms into an internal Hom. The transpose of the action unitor is the internal
-endomorphism unit. No rigidity, braiding or semisimplicity is required.
+endomorphism unit, which detects equality of morphisms out of the representing object.
+No rigidity, braiding or semisimplicity is required.
+
+A closed object `A` of a monoidal category `C` gives such an adjunction for the action of `Cᴹᵒᵖ` on
+`C`: `CategoryTheory.MonoidalClosed.actionRightAdjunction`.
 
 ## References
 
@@ -73,4 +79,39 @@ noncomputable def internalEndOne : 𝟙_ C ⟶ R.obj m :=
     internalEndOne adj ⊵ₗ m ≫ internalHomEval adj m = (λₗ m).hom := by
   exact (adj.homEquiv _ _).symm_apply_apply _
 
+/-- Morphisms out of the representing object agree when they agree on the unit `𝟙_ C ⟶ R.obj m`. -/
+theorem _root_.CategoryTheory.Adjunction.hom_ext_of_internalEndOne_comp {n : M} {f g : m ⟶ n}
+    (h : internalEndOne adj ≫ R.map f = internalEndOne adj ≫ R.map g) : f = g := by
+  have key (f : m ⟶ n) : (λₗ[C] m).hom ≫ f =
+      (internalEndOne adj ≫ R.map f) ⊵ₗ m ≫ internalHomEval adj n := by
+    rw [comp_actionHomLeft, Category.assoc, internalHomEval_naturality,
+      reassoc_of% internalEndOne_eval adj]
+  rw [← cancel_epi (λₗ[C] m).hom, key, key, h]
+
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+namespace CategoryTheory.MonoidalClosed
+
+open MonoidalCategory MonoidalOpposite MonoidalCategory.MonoidalLeftAction
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] (A : C) [Closed A]
+
+/-- `[A, -]` is right adjoint to the action of `A` for the left action of `Cᴹᵒᵖ` on `C`, so the
+internal hom of a closed object is an internal hom for this action. -/
+def actionRightAdjunction :
+    letI := monoidalOppositeLeftAction C C
+    actionRight Cᴹᵒᵖ A ⊣ ihom A ⋙ mopFunctor C :=
+  (unmopEquiv C).toAdjunction.comp (ihom.adjunction A)
+
+/-- The evaluation of this internal hom is the evaluation of the closed structure. -/
+@[simp]
+theorem internalHomEval_actionRightAdjunction (X : C) :
+    letI := monoidalOppositeLeftAction C C
+    internalHomEval (actionRightAdjunction A) X = (ihom.ev A).app X := by
+  let := monoidalOppositeLeftAction C C
+  rw [internalHomEval_eq_counit_app, actionRightAdjunction, Adjunction.comp_counit_app]
+  -- The counit of `unmopEquiv` is the identity of `unmop (mop _)`.
+  change A ◁ 𝟙 ((ihom A).obj X) ≫ (ihom.ev A).app X = _
+  rw [MonoidalCategory.whiskerLeft_id, Category.id_comp]
+
+end CategoryTheory.MonoidalClosed

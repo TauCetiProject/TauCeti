@@ -19,6 +19,13 @@ problem gives finite étale projections from the scheme of two rigidifications t
 one rigidification. This conclusion does not require rigidity of `𝒫`; rigidity is used separately
 to make the pair of projections a monomorphism.
 
+Two representable, relatively representable problems `δ₁` and `δ₂`, represented by `U₁` and
+`U₂`, admit a span `U₁ ⟵ V ⟶ U₂` in `Ell/B` whose morphisms of bases have the isomorphism-invariant
+properties of the representing morphisms of `δ₂` and `δ₁` respectively
+(`TauCeti.AlgebraicGeometry.ModuliProblem.exists_span_of_representableBy`). The proof takes for `V`
+the object representing `(δ₂, δ₁)`, though the statement does not record this. This is how
+properties of simultaneous moduli schemes are shown not to depend on the choice of rigidifier.
+
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Chapter 4,
@@ -108,5 +115,29 @@ theorem mem_base_of_forget_middle (D₁ : Q₁.RelRepData)
 end Triple
 
 end RelRepData
+
+variable {B : Scheme.{u}}
+
+/-- **Two representable problems are dominated by a common object.** Let `δ₁` and `δ₂` be
+relatively representable moduli problems represented by `U₁` and `U₂`. There are an object `V` of
+`Ell/B` and arrows `a₁ : V ⟶ U₁` and `a₂ : V ⟶ U₂` such that the morphism of bases of `a₁` has
+every isomorphism-invariant property which the representing morphisms of `δ₂` have, and that of
+`a₂` every one which those of `δ₁` have. The proof takes for `V` the object representing
+`(δ₂, δ₁)`, with the arrows forgetting one of the two structures; the statement does not record
+this. -/
+theorem exists_span_of_representableBy {Q₁ Q₂ : ModuliProblem B} {U₁ U₂ : EllObj B}
+    (R₁ : Q₁.RepresentableBy U₁) (R₂ : Q₂.RepresentableBy U₂) (D₁ : Q₁.RelRepData)
+    (D₂ : Q₂.RelRepData) :
+    ∃ (V : EllObj B) (a₁ : V ⟶ U₁) (a₂ : V ⟶ U₂),
+      ∀ (W : MorphismProperty Scheme.{u}) [W.RespectsIso],
+        (D₂.HasProperty W → W a₁.base) ∧ (D₁.HasProperty W → W a₂.base) := by
+  -- `V = U₁` base changed to `δ₂_{U₁}` represents `(δ₂, δ₁)`
+  let S := D₂.tensorRepresentableBy R₁
+  refine ⟨_, U₁.baseChangeFunctorHom (D₂.rep U₁), R₂.homEquiv.symm (S.homEquiv (𝟙 _)).1,
+    fun W _ ↦ ⟨fun h ↦ ?_, fun h ↦
+      D₁.mem_base_of_forget_snd R₂ S _ (R₂.homEquiv.apply_symm_apply _)
+        (D₁.hasProperty_iff.mp h U₂)⟩⟩
+  rw [EllObj.baseChangeFunctorHom_base]
+  exact D₂.hasProperty_iff.mp h U₁
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

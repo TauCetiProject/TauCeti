@@ -126,7 +126,13 @@ moving points lie one on each curve through a side (`Sym.append_mem_pi_iff`). So
 has the boundary conditions `Sym.pi Tα` and `Sym.pi Tβ` of `v`, and by the uniqueness above two
 holomorphic discs in the class of the rectangle with constant coordinates differ by a real
 translation (`TauCeti.exists_eqOn_add_append_of_basepointIntersectionNumber_eq_indicator`). The
-surjectivity of the linearized operator at `v` is not addressed here.
+surjectivity of the linearized operator at `v` is not addressed here. For maps to `Sym² ℂ` which are
+holomorphic on a neighbourhood of the closed strip, meet the diagonal at a single interior
+parameter, are transverse to the divisors `V_x`, and have the asymptotics of convex corners at the
+ends (`TauCeti.StripSobolev.IsHolomorphicRectangle`), it is
+`TauCeti.StripSobolev.IsHolomorphicRectangle.surjective_movingCauchyRiemann`. For a rectangle with
+analytic sides and analytic corners of openings in `(0, π)` `v` extends to such a map, by
+`TauCeti.StripSobolev.exists_isHolomorphicRectangle_of_isJordanCurve_frontier`.
 
 ## References
 

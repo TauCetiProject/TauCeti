@@ -10,7 +10,7 @@ import Mathlib.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Function.L1Space.HasFiniteIntegral
 
 /-!
-# Integrals for a multiple of a measure
+# Integrals for multiples and sums of measures
 
 For `c ∈ (0, ∞]`, an integral formula for `c • q` gives one for `q`: there is a real `a ≠ 0`
 such that `∫ F ∂(c • q) = V • I` implies `∫ F ∂q = a • I`, together with integrability for `q`
@@ -20,6 +20,13 @@ and `V`. For `c = ∞` the function vanishes almost everywhere, by
 
 A finite constant pushforward density transfers integrability and the integral of a weight
 to the preimage of any measurable subset of the density domain.
+
+The integral against a finite weighted sum of image measures `∑ k, q k • μ.map (f k)` is the
+weighted sum of the integrals of the compositions `g ∘ f k` against `μ`
+(`TauCeti.integral_sum_smul_map`).
+
+Adding to `μ` a measure for which `f` vanishes almost everywhere does not change the integral of
+`f`, whether or not `f` is integrable (`TauCeti.integral_add_measure_of_ae_eq_zero`).
 
 ## References
 
@@ -88,3 +95,35 @@ theorem integrableOn_preimage_and_setIntegral_eq_smul_of_restrict_map_eq
 end Measure
 
 end MeasureTheory
+
+namespace TauCeti
+
+/-- Adding to `μ` a measure `ν` for which `f` vanishes almost everywhere does not change the
+integral of `f`: `∫ f d(μ + ν) = ∫ f dμ`. The function need not be integrable for `μ`. -/
+theorem integral_add_measure_of_ae_eq_zero {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ ν : Measure X} {f : X → E} (hf : f =ᵐ[ν] 0) :
+    ∫ x, f x ∂(μ + ν) = ∫ x, f x ∂μ := by
+  by_cases hμ : Integrable f μ
+  · rw [integral_add_measure hμ ((integrable_zero X E ν).congr hf.symm),
+      integral_eq_zero_of_ae hf, add_zero]
+  · rw [integral_undef hμ, integral_undef (mt Integrable.left_of_add_measure hμ)]
+
+/-- The integral against a finite weighted sum of image measures `∑ k, q k • μ.map (f k)` is the
+weighted sum of the integrals of the compositions `g ∘ f k` against `μ`. -/
+theorem integral_sum_smul_map {κ X Y E : Type*} [Fintype κ] [MeasurableSpace X]
+    [MeasurableSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} {q : κ → ℝ≥0∞}
+    {f : κ → X → Y} (hf : ∀ k, AEMeasurable (f k) μ) {g : Y → E}
+    (hg : Integrable g (∑ k, q k • μ.map (f k))) :
+    ∫ x, g x ∂(∑ k, q k • μ.map (f k)) = ∑ k, (q k).toReal • ∫ x, g (f k x) ∂μ := by
+  have hint := integrable_finsetSum_measure.1 hg
+  rw [integral_finsetSum_measure hint]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [integral_smul_measure]
+  -- A vanishing or infinite weight kills both sides; otherwise the image measure is integrable.
+  by_cases h0 : q k = 0
+  · simp [h0]
+  by_cases htop : q k = ⊤
+  · simp [htop]
+  rw [integral_map (hf k) ((integrable_smul_measure h0 htop).1 (hint k hk)).aestronglyMeasurable]
+
+end TauCeti

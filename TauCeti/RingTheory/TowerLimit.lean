@@ -21,10 +21,12 @@ receives a unique ring homomorphism from every ring with compatible homomorphism
 (`TauCeti.IsRingTowerLimit.liftRingHom`), so two limits of one tower are isomorphic
 (`TauCeti.IsRingTowerLimit.ringEquiv`).
 
-The main result is unit reflection. Suppose every transition reflects units (`IsLocalHom`). Then
-an element of the limit is a unit as soon as its image in some `Aₙ`, for instance in `A₀`, is one
-(`TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π`). Hence every projection `R → Aₙ` is a local
-homomorphism and its kernel lies in the Jacobson radical of `R`
+An element of a limit is a unit exactly when all its images in the `Aₙ` are
+(`TauCeti.IsRingTowerLimit.isUnit_iff_forall_isUnit_π`), since the inverses of the images are
+compatible. The main result is unit reflection from a single term. Suppose every transition
+reflects units (`IsLocalHom`). Then an element of the limit is a unit as soon as its image in some
+`Aₙ`, for instance in `A₀`, is one (`TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π`). Hence every
+projection `R → Aₙ` is a local homomorphism and its kernel lies in the Jacobson radical of `R`
 (`TauCeti.IsRingTowerLimit.ker_le_jacobson`). This applies when every transition is surjective and
 its kernel consists of nilpotent elements; the kernels need not be nilpotent ideals
 (`TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π_of_isNilpotent_ker`). In particular every maximal
@@ -50,6 +52,8 @@ the non-nilpotent `1`, and `t` maps to a unit of `A₀` without being a unit of 
 ## Main results
 
 * `TauCeti.isRingTowerLimit_ringTowerLimit`: the compatible sequences form a limit.
+* `TauCeti.IsRingTowerLimit.isUnit_iff_forall_isUnit_π`: an element of a limit is a unit exactly
+  when its image in every `Aₙ` is.
 * `TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π`: in a tower whose transitions reflect units, an
   element of the limit is a unit exactly when its image in `Aₙ` is.
 * `TauCeti.IsRingTowerLimit.isLocalHom`: the projections of such a limit are local homomorphisms.
@@ -195,6 +199,20 @@ theorem π_ringEquiv_symm {R' : Type*} [Ring R'] {π' : ∀ n, R' →+* A n}
     (h' : IsRingTowerLimit τ π') (n : ℕ) (r : R') : π n ((h.ringEquiv h').symm r) = π' n r :=
   h.π_liftRingHom π' h'.comp_eq n r
 
+/-- An element of a limit is a unit exactly when all its coordinates are units. The transitions
+need not reflect units. -/
+theorem isUnit_iff_forall_isUnit_π {r : R} : IsUnit r ↔ ∀ n, IsUnit (π n r) := by
+  refine ⟨fun hr n => hr.map (π n), fun hu => ?_⟩
+  -- The inverses of the coordinates `π m r` are compatible, so they are the coordinates of an
+  -- element `s`, which is then a two-sided inverse of `r`.
+  have hinv (m : ℕ) : τ m ↑(hu (m + 1)).unit⁻¹ = ↑(hu m).unit⁻¹ := by
+    refine (Units.inv_eq_of_mul_eq_one_left ?_).symm
+    rw [IsUnit.unit_spec, ← h.τ_π m r, ← map_mul, IsUnit.val_inv_mul, map_one]
+  let s := h.lift (fun m => ↑(hu m).unit⁻¹) hinv
+  refine isUnit_iff_exists_and_exists.2 ⟨⟨s, h.ext fun m => ?_⟩, ⟨s, h.ext fun m => ?_⟩⟩
+  · rw [map_mul, π_lift, IsUnit.mul_val_inv, map_one]
+  · rw [map_mul, π_lift, IsUnit.val_inv_mul, map_one]
+
 section Units
 
 variable (hloc : ∀ n, IsLocalHom (τ n))
@@ -210,19 +228,9 @@ theorem isUnit_π_iff_isUnit_π_zero (n : ℕ) (r : R) : IsUnit (π n r) ↔ IsU
 /-- **Unit reflection**: in a tower whose transitions reflect units, an element of the limit is a
 unit exactly when its image in `Aₙ` is a unit, for any single `n`. The transitions need not be
 surjective. -/
-theorem isUnit_iff_isUnit_π (n : ℕ) (r : R) : IsUnit r ↔ IsUnit (π n r) := by
-  refine ⟨fun hr => hr.map (π n), fun hr => ?_⟩
-  have hu (m : ℕ) : IsUnit (π m r) :=
-    (h.isUnit_π_iff_isUnit_π_zero hloc m r).2 ((h.isUnit_π_iff_isUnit_π_zero hloc n r).1 hr)
-  -- The inverses of the coordinates `π m r` are compatible, so they are the coordinates of an
-  -- element `s`, which is then a two-sided inverse of `r`.
-  have hinv (m : ℕ) : τ m ↑(hu (m + 1)).unit⁻¹ = ↑(hu m).unit⁻¹ := by
-    refine (Units.inv_eq_of_mul_eq_one_left ?_).symm
-    rw [IsUnit.unit_spec, ← h.τ_π m r, ← map_mul, IsUnit.val_inv_mul, map_one]
-  let s := h.lift (fun m => ↑(hu m).unit⁻¹) hinv
-  refine isUnit_iff_exists_and_exists.2 ⟨⟨s, h.ext fun m => ?_⟩, ⟨s, h.ext fun m => ?_⟩⟩
-  · rw [map_mul, π_lift, IsUnit.mul_val_inv, map_one]
-  · rw [map_mul, π_lift, IsUnit.val_inv_mul, map_one]
+theorem isUnit_iff_isUnit_π (n : ℕ) (r : R) : IsUnit r ↔ IsUnit (π n r) :=
+  ⟨fun hr => hr.map (π n), fun hr => h.isUnit_iff_forall_isUnit_π.2 fun m =>
+    (h.isUnit_π_iff_isUnit_π_zero hloc m r).2 ((h.isUnit_π_iff_isUnit_π_zero hloc n r).1 hr)⟩
 
 /-- The projections of the limit of a tower whose transitions reflect units are local
 homomorphisms. -/

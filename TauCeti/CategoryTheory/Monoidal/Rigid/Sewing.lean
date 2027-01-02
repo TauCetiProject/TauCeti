@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 
 /-!
 # Sewing of functionals along an exact pairing
@@ -27,7 +29,12 @@ Every functional on `A ⊗ Y` is the functional `T ▷ Y ≫ ε` of a morphism `
 functional on `X ⊗ Z` is `X ◁ U ≫ ε` for a morphism `U : Z ⟶ Y`
 (`TauCeti.ExactPairing.exists_eq_whiskerRight_comp_evaluation`,
 `TauCeti.ExactPairing.exists_eq_whiskerLeft_comp_evaluation`): these are the transposes of
-`CategoryTheory.tensorRightHomEquiv` and `CategoryTheory.tensorLeftHomEquiv`.
+`CategoryTheory.tensorRightHomEquiv` and `CategoryTheory.tensorLeftHomEquiv`. Dually, every
+morphism `𝟙 ⟶ A ⊗ X` is `η ≫ T ▷ X` for a morphism `T : Y ⟶ A`, and every morphism `𝟙 ⟶ Y ⊗ Z` is
+`η ≫ Y ◁ h` for a morphism `h : X ⟶ Z`
+(`TauCeti.ExactPairing.exists_eq_coevaluation_comp_whiskerRight`,
+`TauCeti.ExactPairing.exists_eq_coevaluation_comp_whiskerLeft`). In a category with zero morphisms,
+the transposes `T`, `U` and `h` of nonzero morphisms are nonzero.
 
 **Sewing into an input.** A functional `F` on `(X ⊗ W) ⊗ Z` records an operation with the two
 inputs `X` and `W` and with `Z` in the place of the dual of its output, as the count of a pair of
@@ -66,6 +73,15 @@ functional `sewing G' G` into an input is sewing `G` and then `G'` into that inp
 * `TauCeti.ExactPairing.exists_eq_whiskerRight_comp_evaluation` and
   `TauCeti.ExactPairing.exists_eq_whiskerLeft_comp_evaluation`: every functional is the functional
   of a morphism.
+* `TauCeti.ExactPairing.exists_eq_coevaluation_comp_whiskerRight` and
+  `TauCeti.ExactPairing.exists_eq_coevaluation_comp_whiskerLeft`: every morphism from the unit to
+  `A ⊗ X` or to `Y ⊗ Z` is the coevaluation followed by a morphism on its left or right factor.
+* `CategoryTheory.ExactPairing.exists_rightDual_hom_ne_zero` and
+  `CategoryTheory.ExactPairing.exists_leftDual_hom_ne_zero`: for a right dual `Y` of `X`, nonzero
+  morphisms `𝟙 ⟶ X ⊗ Z` and `𝟙 ⟶ Z ⊗ Y` give nonzero morphisms `Y ⟶ Z` and `X ⟶ Z`.
+* `CategoryTheory.ExactPairing.exists_hom_rightDual_ne_zero` and
+  `CategoryTheory.ExactPairing.exists_hom_leftDual_ne_zero`: nonzero morphisms `Z ⊗ X ⟶ 𝟙` and
+  `Y ⊗ Z ⟶ 𝟙` give nonzero morphisms `Z ⟶ Y` and `Z ⟶ X`.
 * `TauCeti.ExactPairing.sewingFst_whiskerRight_comp_evaluation` and
   `TauCeti.ExactPairing.sewingSnd_whiskerRight_comp_evaluation`: sewing the functional of a
   morphism into an input composes with that morphism on that input.
@@ -202,6 +218,68 @@ theorem exists_eq_whiskerLeft_comp_evaluation (H : X ⊗ Z ⟶ 𝟙_ C) :
   conv_lhs => rw [← (tensorLeftHomEquiv Z Y X (𝟙_ C)).symm_apply_apply H]
   dsimp only [tensorLeftHomEquiv, Equiv.coe_fn_symm_mk]
   monoidal
+
+/-- **Every morphism from the unit factors through the coevaluation.** A morphism
+`f : 𝟙 ⟶ A ⊗ X` is `η ≫ T ▷ X` for a morphism `T : Y ⟶ A`, the transpose of `f` along the
+pairing (`CategoryTheory.tensorRightHomEquiv`). -/
+theorem exists_eq_coevaluation_comp_whiskerRight (f : 𝟙_ C ⟶ A ⊗ X) :
+    ∃ T : Y ⟶ A, f = η_ Y X ≫ T ▷ X := by
+  refine ⟨(λ_ Y).inv ≫ (tensorRightHomEquiv (𝟙_ C) Y X A).symm f, ?_⟩
+  conv_lhs => rw [← (tensorRightHomEquiv (𝟙_ C) Y X A).apply_symm_apply f]
+  dsimp only [tensorRightHomEquiv, Equiv.coe_fn_mk]
+  monoidal
+
+/-- **Every morphism from the unit factors through the coevaluation, on the right.** A morphism
+`f : 𝟙 ⟶ Y ⊗ Z` is `η ≫ Y ◁ h` for a morphism `h : X ⟶ Z`, the transpose of `f` along the
+pairing (`CategoryTheory.tensorLeftHomEquiv`). -/
+theorem exists_eq_coevaluation_comp_whiskerLeft (f : 𝟙_ C ⟶ Y ⊗ Z) :
+    ∃ h : X ⟶ Z, f = η_ Y X ≫ Y ◁ h := by
+  refine ⟨(ρ_ X).inv ≫ (tensorLeftHomEquiv (𝟙_ C) Y X Z).symm f, ?_⟩
+  conv_lhs => rw [← (tensorLeftHomEquiv (𝟙_ C) Y X Z).apply_symm_apply f]
+  dsimp only [tensorLeftHomEquiv, Equiv.coe_fn_mk]
+  monoidal
+
+/-! ### Transposes of nonzero morphisms -/
+
+section NonzeroTranspose
+
+open Limits
+
+variable [HasZeroMorphisms C] {X Y Z : C}
+
+/-- Let `Y` be a right dual of `X` in a monoidal category with zero morphisms. If the unit has a
+nonzero morphism to `X ⊗ Z`, then `Y` has a nonzero morphism to `Z`. -/
+theorem _root_.CategoryTheory.ExactPairing.exists_rightDual_hom_ne_zero (p : ExactPairing X Y)
+    {f : 𝟙_ C ⟶ X ⊗ Z} (hf : f ≠ 0) : ∃ g : Y ⟶ Z, g ≠ 0 := by
+  obtain ⟨g, rfl⟩ := exists_eq_coevaluation_comp_whiskerLeft (X := Y) f
+  let : HasRightDual X := ⟨Y⟩
+  exact ⟨g, fun hg ↦ hf (by rw [hg, whiskerLeft_zero_of_hasRightDual, comp_zero])⟩
+
+/-- Let `X` be a left dual of `Y` in a monoidal category with zero morphisms. If the unit has a
+nonzero morphism to `Z ⊗ Y`, then `X` has a nonzero morphism to `Z`. -/
+theorem _root_.CategoryTheory.ExactPairing.exists_leftDual_hom_ne_zero (p : ExactPairing X Y)
+    {f : 𝟙_ C ⟶ Z ⊗ Y} (hf : f ≠ 0) : ∃ g : X ⟶ Z, g ≠ 0 := by
+  obtain ⟨g, rfl⟩ := exists_eq_coevaluation_comp_whiskerRight (Y := X) f
+  let : HasLeftDual Y := ⟨X⟩
+  exact ⟨g, fun hg ↦ hf (by rw [hg, zero_whiskerRight_of_hasLeftDual, comp_zero])⟩
+
+/-- Let `Y` be a right dual of `X` in a monoidal category with zero morphisms. If `Z ⊗ X` has a
+nonzero morphism to the unit, then `Z` has a nonzero morphism to `Y`. -/
+theorem _root_.CategoryTheory.ExactPairing.exists_hom_rightDual_ne_zero (p : ExactPairing X Y)
+    {f : Z ⊗ X ⟶ 𝟙_ C} (hf : f ≠ 0) : ∃ g : Z ⟶ Y, g ≠ 0 := by
+  obtain ⟨g, rfl⟩ := exists_eq_whiskerRight_comp_evaluation (X := Y) f
+  let : HasRightDual X := ⟨Y⟩
+  exact ⟨g, fun hg ↦ hf (by rw [hg, zero_whiskerRight_of_hasRightDual, zero_comp])⟩
+
+/-- Let `X` be a left dual of `Y` in a monoidal category with zero morphisms. If `Y ⊗ Z` has a
+nonzero morphism to the unit, then `Z` has a nonzero morphism to `X`. -/
+theorem _root_.CategoryTheory.ExactPairing.exists_hom_leftDual_ne_zero (p : ExactPairing X Y)
+    {f : Y ⊗ Z ⟶ 𝟙_ C} (hf : f ≠ 0) : ∃ g : Z ⟶ X, g ≠ 0 := by
+  obtain ⟨g, rfl⟩ := exists_eq_whiskerLeft_comp_evaluation (Y := X) f
+  let : HasLeftDual Y := ⟨X⟩
+  exact ⟨g, fun hg ↦ hf (by rw [hg, whiskerLeft_zero_of_hasLeftDual, zero_comp])⟩
+
+end NonzeroTranspose
 
 /-! ### Sewing into an input -/
 

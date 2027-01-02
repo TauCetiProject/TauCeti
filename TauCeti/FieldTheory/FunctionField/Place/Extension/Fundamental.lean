@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.AffineModel.Extension
 -- Proof-only: the affine model `R_t`, Dedekind integral closures, finiteness of normalization
 -- without separability, and localization of integral closures.
-import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
+import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure.Basic
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.IntegralClosure.MvPolynomial
 import TauCeti.RingTheory.Localization.Integral

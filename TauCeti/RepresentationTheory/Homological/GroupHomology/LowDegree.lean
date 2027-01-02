@@ -31,6 +31,9 @@ to the restricted sequence and retains the quotient-group action.
 * `TauCeti.groupHomology.H0IsoOfForallMemZpowers`: if `g` generates `G`, then `H₀(G, A)` is
   `A / (ρ(g) - 𝟙) A`. Unlike Mathlib's `Rep.FiniteCyclicGroup.groupHomologyIso₀`, `G` need not be
   finite.
+* `TauCeti.groupHomology.inhomogeneousChainsToCoinvariants`: the quotient map `A ⟶ A_G`, as a chain
+  map from the inhomogeneous chains of `A` to `A_G` placed in degree `0`.
+* `TauCeti.groupHomology.cycles₁Single`: the `1`-cycle `a [g]`, for `a` fixed by `g`.
 
 ## Main results
 
@@ -39,8 +42,18 @@ to the restricted sequence and retains the quotient-group action.
   `Representation.Coinvariants.ker A.ρ`.
 * `TauCeti.groupHomology.H0π_comp_H0IsoOfForallMemZpowers_hom`: `H0IsoOfForallMemZpowers` sends
   the class of `a` to the class of `a`.
+* `TauCeti.groupHomology.d_comp_chainsIso₀_hom_comp_coinvariantsMk`,
+  `TauCeti.groupHomology.exact_d_chainsIso₀_hom_comp_coinvariantsMk`,
+  `TauCeti.groupHomology.chainsIso₀_hom_comp_coinvariantsMk_surjective`: the sequence
+  `C₁(G, A) ⟶ C₀(G, A) ⟶ A_G ⟶ 0` of inhomogeneous chains and coinvariants is exact.
+* `TauCeti.groupHomology.homologyMap_inhomogeneousChainsToCoinvariants`: in degree `0`,
+  `inhomogeneousChainsToCoinvariants` induces Mathlib's isomorphism `groupHomology.H0Iso`.
 * `TauCeti.groupHomology.isZero_H1_of_forall_exists_zpow_eq`: if every element of `G` is an
   `m`-th power and `m` kills the trivial coefficients `A`, then `H₁(G, A) = 0`.
+* `TauCeti.groupHomology.H1π_single_inv`: for `a` fixed by `g`, the class of the `1`-cycle
+  `a [g⁻¹]` is minus the class of `a [g]`.
+* `TauCeti.groupHomology.cycles₁IsoOfIsTrivial_inv_single`: for trivial coefficients, the `1`-cycle
+  given by the chain `a [g]`.
 * `TauCeti.groupHomology.shortExact_map_coinvariantsFunctor`: taking `G`-coinvariants preserves
   a short exact sequence when `H₁(G, X₃) = 0`.
 * `TauCeti.groupHomology.shortExact_map_quotientToCoinvariantsFunctor`: taking `S`-coinvariants
@@ -51,6 +64,8 @@ to the restricted sequence and retains the quotient-group action.
   coefficients, exactly when `∑ nᵢ [gᵢ]` vanishes in `Gᵃᵇ`.
 * `TauCeti.groupHomology.mapDomain_one_prod_mem_boundaries₂_iff`: a `2`-chain supported on the
   pairs `(1, g)` is a boundary exactly when it is a cycle.
+* `TauCeti.groupHomology.π_eq_H2π`: the class in `H₂(G, A)` of a cycle of the complex of
+  inhomogeneous chains, in Mathlib's model by `2`-cycles on `G × G`.
 -/
 
 public section
@@ -97,6 +112,64 @@ theorem H0π_comp_H0IsoOfForallMemZpowers_hom {g : G} (hg : ∀ x, x ∈ Subgrou
       congr($(H0π_comp_H0Iso_hom A).hom x)).trans
     (Submodule.quotEquivOfEq_mk _ _ _ x)
 
+section ToCoinvariants
+
+open CategoryTheory HomologicalComplex Rep
+
+/-- The projection from the inhomogeneous `0`-chains of `A` to the coinvariants `A_G` vanishes on
+the image of the differential. -/
+@[reassoc (attr := simp)]
+theorem d_comp_chainsIso₀_hom_comp_coinvariantsMk :
+    (inhomogeneousChains A).d 1 0 ≫ (chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A = 0 := by
+  rw [← reassoc_of% comp_d₁₀_eq, d₁₀_comp_coinvariantsMk, Limits.comp_zero]
+
+/-- The kernel of the projection from the inhomogeneous `0`-chains of `A` to the coinvariants `A_G`
+is the image of the differential. -/
+theorem exact_d_chainsIso₀_hom_comp_coinvariantsMk :
+    Function.Exact ((inhomogeneousChains A).d 1 0).hom
+      ((chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A).hom := by
+  let e : ShortComplex.mk _ _ (d_comp_chainsIso₀_hom_comp_coinvariantsMk A) ≅ shortComplexH0 A :=
+    ShortComplex.isoMk (chainsIso₁ A) (chainsIso₀ A) (Iso.refl _) (comp_d₁₀_eq A)
+      (Category.comp_id _).symm
+  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (ShortComplex.exact_of_iso e.symm (shortComplexH0_exact A))
+
+/-- Every element of the coinvariants `A_G` is the class of an inhomogeneous `0`-chain. -/
+theorem chainsIso₀_hom_comp_coinvariantsMk_surjective :
+    Function.Surjective ((chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A).hom := by
+  rw [← ModuleCat.epi_iff_surjective]
+  infer_instance
+
+/-- The quotient map `A ⟶ A_G`, as a chain map from the inhomogeneous chains of `A` to `A_G` placed
+in degree `0`. -/
+noncomputable def inhomogeneousChainsToCoinvariants :
+    inhomogeneousChains A ⟶
+      (single _ (ComplexShape.down ℕ) 0).obj ((coinvariantsFunctor k G).obj A) :=
+  (ChainComplex.toSingle₀Equiv _ _).symm ⟨(chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A,
+    d_comp_chainsIso₀_hom_comp_coinvariantsMk A⟩
+
+/-- In degree `0`, the chain map `inhomogeneousChainsToCoinvariants` is the quotient map
+`A ⟶ A_G`. -/
+@[simp]
+theorem inhomogeneousChainsToCoinvariants_f_zero :
+    (inhomogeneousChainsToCoinvariants A).f 0 =
+      (chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A := by
+  rw [inhomogeneousChainsToCoinvariants, ChainComplex.toSingle₀Equiv_symm_apply_f_zero]
+
+/-- The map induced by `inhomogeneousChainsToCoinvariants` on homology in degree `0` is the
+canonical isomorphism `H₀(G, A) ≅ A_G`. -/
+@[reassoc (attr := simp)]
+theorem homologyMap_inhomogeneousChainsToCoinvariants :
+    homologyMap (inhomogeneousChainsToCoinvariants A) 0 ≫
+        (singleObjHomologySelfIso (ComplexShape.down ℕ) 0 _).hom = (H0Iso A).hom := by
+  rw [← cancel_epi (π A 0), π_comp_H0Iso_hom, homologyπ_naturality_assoc,
+    homologyπ_singleObjHomologySelfIso_hom, singleObjCyclesSelfIso_hom, cyclesMap_i_assoc,
+    ← cancel_epi (cyclesIso₀ A).inv, cyclesIso₀_inv_comp_iCycles_assoc, Iso.inv_hom_id_assoc,
+    inhomogeneousChainsToCoinvariants_f_zero]
+  simp
+
+end ToCoinvariants
+
 open TensorProduct in
 /-- **First homology of a divisible group.** If every element of `G` is an `m`-th power and
 multiplication by `m` is zero on the trivial representation `A`, then `H₁(G, A) = Gᵃᵇ ⊗ A`
@@ -122,6 +195,39 @@ section Chains
 open Finsupp
 
 variable {A}
+
+/-- The `1`-cycle `a [g]`, for an element `a` fixed by `g`. -/
+noncomputable def cycles₁Single {g : G} {a : A} (ha : A.ρ g a = a) : cycles₁ A :=
+  ⟨single g a, (single_mem_cycles₁_iff g a).2 ha⟩
+
+/-- The chain underlying the `1`-cycle `a [g]` is `a [g]`. -/
+@[simp]
+theorem coe_cycles₁Single {g : G} {a : A} (ha : A.ρ g a = a) :
+    (cycles₁Single ha : G →₀ A) = single g a :=
+  (rfl)
+
+/-- For an element `a` fixed by `g`, the class of the `1`-cycle `a [g⁻¹]` is minus the class of
+`a [g]`. -/
+theorem H1π_single_inv {g : G} {a : A} (ha : A.ρ g a = a) :
+    H1π A (cycles₁Single (A.ρ.inv_apply_eq_iff.2 ha.symm)) = -H1π A (cycles₁Single ha) := by
+  rw [eq_neg_iff_add_eq_zero, ← map_add, H1π_eq_zero_iff, Submodule.coe_add, add_comm,
+    coe_cycles₁Single, coe_cycles₁Single]
+  have := single_ρ_self_add_single_inv_mem_boundaries₁ g a
+  rwa [ha] at this
+
+/-- For trivial coefficients, `(cycles₁IsoOfIsTrivial A).inv` sends the chain `a [g]` to the
+`1`-cycle `a [g]`. -/
+theorem cycles₁IsoOfIsTrivial_inv_single [A.IsTrivial] (g : G) (a : A) :
+    (cycles₁IsoOfIsTrivial A).inv (single g a) = cycles₁Single (A.ρ.isTrivial_apply g a) :=
+  Subtype.ext ((cycles₁IsoOfIsTrivial_inv_apply _).trans (coe_cycles₁Single _).symm)
+
+/-- For trivial coefficients, the class of the `1`-cycle `a [g⁻¹]` is minus the class of
+`a [g]`. -/
+theorem H1π_cycles₁IsoOfIsTrivial_inv_single_inv [A.IsTrivial] (g : G) (a : A) :
+    H1π A ((cycles₁IsoOfIsTrivial A).inv (single g⁻¹ a)) =
+      -H1π A ((cycles₁IsoOfIsTrivial A).inv (single g a)) := by
+  rw [cycles₁IsoOfIsTrivial_inv_single, cycles₁IsoOfIsTrivial_inv_single]
+  exact H1π_single_inv (A.ρ.isTrivial_apply g a)
 
 open TensorProduct in
 /-- For trivial coefficients, a `1`-chain `x = ∑ aᵢ [gᵢ]` is a boundary exactly when
@@ -179,6 +285,15 @@ theorem mapDomain_one_prod_mem_boundaries₂_iff {y : G →₀ A} :
     rw [← single_eq_zero (a := (1 : G)), ← hd]
     exact LinearMap.mem_ker.1 hy
   simpa [hs] using hb y
+
+/-- The class of a cycle of the complex of inhomogeneous chains is the class of every `2`-cycle
+on `G × G` which differs from it by a boundary. -/
+theorem π_eq_H2π (z : cycles A 2) (x : cycles₂ A) (w : G × G × G →₀ A)
+    (h : (chainsIso₂ A).hom (iCycles A 2 z) = (x : G × G →₀ A) + d₃₂ A w) :
+    π A 2 z = H2π A x := by
+  have h₁ : π A 2 z = H2π A ((isoCycles₂ A).hom z) := by simp [H2π]
+  rw [h₁, H2π_eq_iff, isoCycles₂_hom_comp_i_apply, h, add_sub_cancel_left]
+  exact LinearMap.mem_range_self _ w
 
 end Chains
 

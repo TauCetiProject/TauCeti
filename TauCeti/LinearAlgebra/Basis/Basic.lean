@@ -20,11 +20,11 @@ through in the same direction, for the common situation where what one holds is 
 support rather than an explicit `Finsupp.single`.
 
 The coordinate and linear-map lemmas hold over a semiring of scalars. For a finite integer basis of
-an additive group, we also express an additive map in coordinates. An additive map preserving one
-cannot vanish on an integer basis if `1 ≠ 0` in the target. Over a ring in which `2 ≠ 0`, no basis
-vector is the negative of a basis vector. For a basis indexed by a sum `ι ⊕ κ`, the linear
-maps with prescribed values on the vectors indexed by `κ` are parametrized by their values on the
-vectors indexed by `ι`.
+an additive group, we also express an additive map in coordinates. An integer basis, finite or
+not, generates the additive group. So an additive map preserving one cannot vanish on an integer
+basis if `1 ≠ 0` in the target. Over a ring in which `2 ≠ 0`, no basis vector is the negative of a
+basis vector. For a basis indexed by a sum `ι ⊕ κ`, the linear maps with prescribed values on the
+vectors indexed by `κ` are parametrized by their values on the vectors indexed by `ι`.
 
 ## Main results
 
@@ -47,8 +47,14 @@ vectors indexed by `ι`.
   coordinate in a basis `b`, in the multiplication order valid over a noncommutative semiring.
 * `Module.Basis.repr_finsetSum_smul_self_apply`: the `i`-th coordinate of `∑ j ∈ S, f j • b j`
   is `f i` if `i ∈ S` or `f i = 0`.
+* `Module.Basis.repr_sum_nsmul_self_apply`: the coordinates of `∑ j, m j • b j` for natural `m j`
+  are the `m j`.
 * `Module.Basis.sum_smul_eq_sum_repr`: expanding a `Finset` linear combination `∑ j ∈ s, c j • u j`
   in a finite basis `b`.
+* `Module.Basis.repr_sum_smul_apply_of_injOn` and
+  `Module.Basis.repr_sum_smul_apply_eq_zero_of_notMem_image`: the coordinates of
+  `∑ j ∈ s, w j • b (f j)` are the `w j` at the indices `f j` with `j ∈ s` if `f` is injective on
+  `s`, and vanish outside the image of `s`.
 * `Module.Basis.map_sum_smul`: over a commutative semiring, expanding the image of a finite
   linear combination with the factors in matrix-vector product order.
 * `Module.Basis.comp_apply_eq_of_apply`: two compositions of linear maps agreeing on a basis agree
@@ -63,6 +69,7 @@ vectors indexed by `ι`.
   scalars is the identity.
 * `Module.Basis.reindex_reindex`: reindexing a basis twice is reindexing it along the composite
   bijection.
+* `Module.Basis.coord_reindex`: the coordinate functionals of a reindexed basis.
 * `Module.Basis.linearIndependent_of_repr_eq_single`: a family whose `k`-th member has the
   Kronecker-delta coordinates at indices `j l` is linearly independent.
 * `Module.Basis.sum_repr_smul_eq_of_forall_notMem`: let `b` be a basis indexed by `s` and `t` a
@@ -87,6 +94,10 @@ vectors indexed by `ι`.
   `Sum.inr j` vanish.
 * `Module.Basis.apply_eq_sum_repr_zsmul`: an additive map evaluated at a vector is the sum of its
   values on a finite integer basis, weighted by the coordinates.
+* `Module.Basis.addSubgroupClosure_range_eq_top`: a `ℤ`-basis of an abelian group generates it
+  as an additive group.
+* `Module.Basis.subgroupClosure_range_toMul_eq_top`: a `ℤ`-basis of `Additive G`, for a commutative
+  group `G`, generates `G`.
 * `Module.Basis.addMonoidHom_comp_ne_zero`: an additive map preserving one takes a nonzero value
   on some integer basis vector if `1 ≠ 0` in the target.
 * `Module.Basis.ne_neg`: over a ring in which `2 ≠ 0`, no basis vector is the negative of a basis
@@ -207,6 +218,12 @@ theorem repr_finsetSum_smul_self_apply (b : Basis ι R M) (S : Finset ι) (f : �
   · rfl
   · exact (hf hi).symm
 
+/-- The coordinates of a linear combination of the vectors of a finite basis with natural
+coefficients are these coefficients. -/
+theorem repr_sum_nsmul_self_apply [Fintype ι] (b : Basis ι R M) (m : ι → ℕ) (i : ι) :
+    b.repr (∑ j, m j • b j) i = m i := by
+  simpa only [Nat.cast_smul_eq_nsmul] using congrFun (b.repr_sum_self fun j ↦ (m j : R)) i
+
 /-- The coordinate of a finitely supported combination of scaled basis vectors is the
 corresponding coefficient times the scaling factor. -/
 theorem repr_finsuppSum_smul_apply (b : Basis ι R M) (c : ι →₀ R) (f : ι → R) (i : ι) :
@@ -215,6 +232,27 @@ theorem repr_finsuppSum_smul_apply (b : Basis ι R M) (c : ι →₀ R) (f : ι 
   simp only [smul_smul]
   exact b.repr_finsetSum_smul_self_apply c.support (fun j ↦ c j * f j) fun hi ↦ by
     rw [Finsupp.notMem_support_iff.mp hi, zero_mul]
+
+/-- The coordinates of a combination `∑ j ∈ s, w j • b (f j)` of distinct basis vectors at the
+indices `f j` are its coefficients. For `f` the identity and `s` the whole index type this is
+`Module.Basis.repr_sum_self`. -/
+theorem repr_sum_smul_apply_of_injOn {κ : Type*} (b : Basis ι R M) {s : Finset κ} {f : κ → ι}
+    (hf : Set.InjOn f s) (w : κ → R) {k : κ} (hk : k ∈ s) :
+    b.repr (∑ j ∈ s, w j • b (f j)) (f k) = w k := by
+  rw [← b.coord_apply, map_sum, Finset.sum_eq_single_of_mem k hk]
+  · simp
+  · intro j hj hjk
+    simp [hf.ne hj hk hjk]
+
+/-- The coordinates of a combination `∑ j ∈ s, w j • b (f j)` of basis vectors vanish outside the
+image of `s` under `f`. -/
+theorem repr_sum_smul_apply_eq_zero_of_notMem_image {κ : Type*} (b : Basis ι R M) {s : Finset κ}
+    {f : κ → ι} (w : κ → R) {i : ι} (hi : i ∉ f '' s) :
+    b.repr (∑ j ∈ s, w j • b (f j)) i = 0 := by
+  rw [← b.coord_apply, map_sum]
+  refine Finset.sum_eq_zero fun j hj ↦ ?_
+  have : f j ≠ i := fun h ↦ hi ⟨j, hj, h⟩
+  simp [this]
 
 /-- Expanding a finite linear combination `∑ j ∈ s, c j • u j` in a finite basis `b`.
 The multiplication order holds over any (possibly noncommutative) semiring. -/
@@ -273,6 +311,14 @@ theorem coord_singleton [Unique ι] (i : ι) : (Basis.singleton ι R).coord i = 
 theorem reindex_reindex {ι' ι'' : Type*} (b : Basis ι R M) (e : ι ≃ ι') (e' : ι' ≃ ι'') :
     (b.reindex e).reindex e' = b.reindex (e.trans e') :=
   Basis.eq_of_apply_eq fun _ ↦ by simp
+
+/-- The coordinate functional of a reindexed basis at `i` is the one of the basis at the preimage of
+`i`. -/
+@[simp]
+theorem coord_reindex {κ : Type*} (b : Basis ι R M) (e : ι ≃ κ) (i : κ) :
+    (b.reindex e).coord i = b.coord (e.symm i) := by
+  ext m
+  simp
 
 /-- A family `v : κ → M` whose `k`-th member has the Kronecker-delta coordinates
 `Finsupp.single k 1 l` at the indices `j l` is linearly independent. -/
@@ -399,6 +445,20 @@ theorem apply_eq_sum_repr_zsmul {M N F : Type*} [AddCommGroup M] [AddCommGroup N
   conv_lhs => rw [← b.sum_repr y]
   simp only [map_sum, map_zsmul]
 
+/-- A `ℤ`-basis of an abelian group generates it as an additive group. -/
+@[simp]
+theorem addSubgroupClosure_range_eq_top {M : Type*} [AddCommGroup M] (b : Basis ι ℤ M) :
+    AddSubgroup.closure (Set.range b) = ⊤ := by
+  rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
+
+/-- A `ℤ`-basis of the additive form of a commutative group generates the group. -/
+@[simp]
+theorem subgroupClosure_range_toMul_eq_top {G : Type*} [CommGroup G]
+    (b : Basis ι ℤ (Additive G)) : Subgroup.closure (Set.range fun i ↦ (b i).toMul) = ⊤ := by
+  apply Subgroup.toAddSubgroup.injective
+  rw [Subgroup.toAddSubgroup_closure, map_top, ← b.addSubgroupClosure_range_eq_top,
+    Set.range_comp', Additive.toMul.injective.preimage_image]
+
 /-- An additive map preserving one cannot vanish on an integer basis if `1 ≠ 0` in the target.
 The basis need not be finite. -/
 theorem addMonoidHom_comp_ne_zero {R S F : Type*} [AddCommGroup R] [One R]
@@ -406,10 +466,8 @@ theorem addMonoidHom_comp_ne_zero {R S F : Type*} [AddCommGroup R] [One R]
     [AddMonoidHomClass F R S] [OneHomClass F R S] (b : Basis ι ℤ R) (ψ : F) :
     ⇑ψ ∘ ⇑b ≠ 0 := by
   intro h
-  have hspan : AddSubgroup.closure (Set.range b) = ⊤ := by
-    rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
   have hψ : (ψ : R →+ S) = 0 := by
-    apply AddMonoidHom.eq_of_eqOn_dense hspan
+    apply AddMonoidHom.eq_of_eqOn_dense b.addSubgroupClosure_range_eq_top
     rintro _ ⟨i, rfl⟩
     exact congrFun h i
   exact NeZero.ne (1 : S) ((map_one ψ).symm.trans (DFunLike.congr_fun hψ 1))

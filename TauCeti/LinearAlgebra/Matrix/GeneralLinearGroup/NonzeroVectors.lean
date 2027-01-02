@@ -26,6 +26,8 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 -- Non-public: a right-linear automorphism of coordinate vectors is an invertible matrix, inside the
 -- transitivity proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin
+-- Non-public: transposition into the opposite ring, inside the row completion proof.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Opposite
 
 /-!
 # The general linear group permuting the nonzero vectors
@@ -56,6 +58,9 @@ two-dimensional worked case, `GL₂(𝔽₂) ≅ S₃`, is in
   `Units.natCard_nonZeroSubMul` and `Nat.card_fun`.
 * `TauCeti.exists_smul_eq_of_ne_zero` and `TauCeti.isPretransitive_nonZeroSubMul`: over a
   division ring the action on the nonzero vectors is transitive.
+* `TauCeti.exists_row_eq_of_ne_zero`: over a division ring, every nonzero vector is a prescribed
+  row of some invertible matrix; `TauCeti.exists_row_eq_of_ne_zero_fin_two` is the case of a pair
+  of coordinates.
 * `TauCeti.exists_specialLinearGroup_smul_eq_of_ne_zero`: over a field, when `Fintype.card n ≠ 1`,
   already the determinant-one matrices act transitively on the nonzero vectors.
 * `TauCeti.orbit_eq_compl_zero`: over a division ring, the `GL n D`-orbit of any nonzero vector is
@@ -124,6 +129,28 @@ theorem exists_smul_eq_of_ne_zero {v w : n → D} (hv : v ≠ 0) (hw : w ≠ 0) 
   refine ⟨matrixLinearEquivOp.symm f, ?_⟩
   rw [Units.smul_def, Matrix.smul_eq_mulVec, ← matrixLinearEquivOp_apply,
     MulEquiv.apply_symm_apply, hfv]
+
+/-- **Completing a nonzero row to an invertible matrix** over a division ring: any nonzero vector
+of `n → D` is the row `i` of some element of `GL n D`. -/
+theorem exists_row_eq_of_ne_zero {v : n → D} (hv : v ≠ 0) (i : n) :
+    ∃ g : GL n D, (g : Matrix n n D).row i = v := by
+  -- Over `Dᵐᵒᵖ` some `h` has `v` as its column `i`; transpose it back to `D`.
+  have hv' : MulOpposite.op ∘ v ≠ 0 := fun h ↦
+    hv (funext fun j ↦ MulOpposite.op_injective (congrFun h j))
+  obtain ⟨h, hh⟩ := exists_smul_eq_of_ne_zero
+    (Pi.single_ne_zero_iff.mpr one_ne_zero : (Pi.single i 1 : n → Dᵐᵒᵖ) ≠ 0) hv'
+  obtain ⟨g, hg⟩ := GeneralLinearGroup.transposeOpEquiv.surjective (MulOpposite.op h)
+  obtain rfl : (GeneralLinearGroup.transposeOpEquiv g).unop = h := congrArg MulOpposite.unop hg
+  refine ⟨g, funext fun j ↦ MulOpposite.op_injective ?_⟩
+  simpa [Units.smul_def] using congrFun hh j
+
+/-- **Completing a nonzero pair to an invertible `2 × 2` matrix** over a division ring: a pair
+`(x, y)` that is not `(0, 0)` is the row `i` of some element of `GL (Fin 2) D`. This is
+`exists_row_eq_of_ne_zero` in coordinates. -/
+theorem exists_row_eq_of_ne_zero_fin_two {x y : D} (hxy : x ≠ 0 ∨ y ≠ 0) (i : Fin 2) :
+    ∃ g : GL (Fin 2) D, g i 0 = x ∧ g i 1 = y := by
+  obtain ⟨g, hg⟩ := exists_row_eq_of_ne_zero (v := ![x, y]) (by simpa [← not_and_or] using hxy) i
+  exact ⟨g, congrFun hg 0, congrFun hg 1⟩
 
 /-- The action of `GL n D` on the nonzero vectors of `n → D` is transitive. -/
 instance isPretransitive_nonZeroSubMul :

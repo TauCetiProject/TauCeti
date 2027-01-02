@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Integral.Prod.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Duality.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.L1Convergence
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 
 /-!
 # Entropic optimal transport and the static Schrödinger problem
@@ -48,6 +49,8 @@ free energy `-ε log Z ≥ 0`, and the two problems have the same optimal coupli
 
 * `TauCeti.schroedingerValue_prod`: with the product of the marginals as reference, the
   Schrödinger value is `0`, attained by the product coupling.
+* `TauCeti.schroedingerValue_ne_top_of_smul_prod_le`: the Schrödinger value is finite when the
+  reference dominates a positive multiple of the product of the marginals.
 * `TauCeti.IsCoupling.eq_of_klDiv_eq_schroedingerValue`: a finite Schrödinger value has at most
   one minimizing coupling for a finite reference measure.
 * `TauCeti.exists_isCoupling_klDiv_eq_schroedingerValue` and
@@ -60,6 +63,8 @@ free energy `-ε log Z ≥ 0`, and the two problems have the same optimal coupli
   `TauCeti.schroedingerValue_eq_ofReal_of_eq_withDensity`: such a coupling is the Schrödinger
   minimizer, and the Schrödinger value is the dual value `∫ φ dμ + ∫ ψ dν` of its potentials,
   corrected by the masses of `R` and `μ`.
+* `TauCeti.IsCoupling.eq_of_klDiv_eq_schroedingerValue_of_eq_withDensity`: such a coupling is the
+  only one to attain the Schrödinger value.
 * `TauCeti.exists_ae_eq_add_const_of_withDensity_exp_eq`: when `R` dominates `μ.prod ν`, the
   potentials are unique up to one additive constant.
 * `TauCeti.entropicTransportCost_zero` and `TauCeti.transportCost_le_entropicTransportCost`: at
@@ -192,6 +197,24 @@ theorem schroedingerValue_prod [IsProbabilityMeasure μ] [IsProbabilityMeasure �
   nonpos_iff_eq_zero.1 <| (schroedingerValue_le_klDiv (isCoupling_prod μ ν) _).trans_eq
     (klDiv_self _)
 
+/-- **A finite Schrödinger value.** If the finite reference measure `R` dominates a positive
+multiple of the product of two marginals of the same finite mass, then the normalised product has
+finite relative entropy against `R`, so the Schrödinger value is finite. -/
+theorem schroedingerValue_ne_top_of_smul_prod_le [IsFiniteMeasure μ] [IsFiniteMeasure R]
+    (hμν : μ Set.univ = ν Set.univ) {c : ℝ≥0} (hc : c ≠ 0) (h : c • μ.prod ν ≤ R) :
+    schroedingerValue R μ ν ≠ ∞ := by
+  have hσ := isCoupling_inv_smul_prod hμν
+  have := hσ.isFiniteMeasure
+  refine ne_top_of_le_ne_top ?_ (schroedingerValue_le_klDiv hσ R)
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp
+  have hμ' : (μ Set.univ)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (Measure.measure_univ_ne_zero.2 hμ)
+  refine klDiv_ne_top_of_le_smul (c := (μ Set.univ)⁻¹.toNNReal * c⁻¹) ?_
+  calc (μ Set.univ)⁻¹ • μ.prod ν = ((μ Set.univ)⁻¹.toNNReal * c⁻¹) • c • μ.prod ν := by
+        rw [smul_smul, mul_assoc, inv_mul_cancel₀ hc, mul_one, ENNReal.smul_def,
+          ENNReal.coe_toNNReal hμ']
+    _ ≤ _ := by gcongr
+
 /-- **Uniqueness of a finite-entropy Schrödinger minimizer.** For a finite reference and finite
 source measure, any two couplings attaining a finite Schrödinger value agree. This applies on
 arbitrary measurable spaces; existence is
@@ -203,14 +226,9 @@ theorem IsCoupling.eq_of_klDiv_eq_schroedingerValue [IsFiniteMeasure μ] [IsFini
     (hfin : schroedingerValue R μ ν ≠ ∞) : π = σ := by
   let := hπ.isFiniteMeasure
   let := hσ.isFiniteMeasure
-  by_contra hne
-  have hmix := hπ.smul_add_smul hσ (a := (2⁻¹ : ℝ≥0)) (b := 2⁻¹) (by norm_num)
-  have hlt := klDiv_smul_add_smul_lt
-    (a := (2⁻¹ : ℝ≥0)) (b := (2⁻¹ : ℝ≥0)) (by norm_num) (by norm_num) (by norm_num)
-    (hπval ▸ hfin) (hσval ▸ hfin) hne
-  rw [hπval, hσval, ← add_mul, ← ENNReal.coe_add, (by norm_num : (2⁻¹ : ℝ≥0) + 2⁻¹ = 1),
-    ENNReal.coe_one, one_mul] at hlt
-  exact (not_lt_of_ge (schroedingerValue_le_klDiv hmix R)) hlt
+  have hhalf : (2⁻¹ : ℝ≥0) + 2⁻¹ = 1 := by norm_num
+  exact eq_of_klDiv_le_of_le_klDiv_smul_add_smul (by norm_num) (by norm_num) hhalf hfin hπval.le
+    hσval.le (schroedingerValue_le_klDiv (hπ.smul_add_smul hσ hhalf) R)
 
 /-- **Near-minimizers are close in total variation.** Two couplings whose relative entropies
 exceed a finite Schrödinger value by at most `t ^ 2` have densities with respect to the
@@ -224,30 +242,14 @@ private theorem eLpNorm_toReal_rnDeriv_sub_le [IsFiniteMeasure μ] [IsFiniteMeas
       t * (2 * μ Set.univ + 2) := by
   let := hπ.isFiniteMeasure
   let := hσ.isFiniteMeasure
-  set S := schroedingerValue R μ ν
-  rcases eq_or_ne t 0 with rfl | ht
-  · -- Both couplings are minimizers, hence equal by uniqueness.
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, ENNReal.coe_zero,
-      add_zero] at hπt hσt
-    obtain rfl := hπ.eq_of_klDiv_eq_schroedingerValue hσ
-      (le_antisymm hπt (schroedingerValue_le_klDiv hπ R))
-      (le_antisymm hσt (schroedingerValue_le_klDiv hσ R)) hS
-    simp
-  have hkey := mul_lintegral_enorm_sub_add_two_mul_klDiv_le (μ := π) (ν := σ) (ρ := R) t
-  rw [← hπ.measure_univ_left, ← hσ.measure_univ_left] at hkey
   rw [eLpNorm_one_eq_lintegral_eNorm (by fun_prop)]
-  set E := ∫⁻ z, ‖(π.rnDeriv R z).toReal - (σ.rnDeriv R z).toReal‖ₑ ∂R
-  -- The midpoint is a coupling, so its entropy is at least `S`; cancel `2 * S` and then `t`.
-  have h1 : (t : ℝ≥0∞) * E + 2 * S ≤ t * (t * (2 * μ Set.univ + 2)) + 2 * S :=
-    calc _ ≤ t * E + 2 * klDiv ((2⁻¹ : ℝ≥0) • π + (2⁻¹ : ℝ≥0) • σ) R := by
-          gcongr
-          exact schroedingerValue_le_klDiv (hπ.smul_add_smul hσ (by norm_num)) R
-      _ ≤ _ := hkey
-      _ ≤ t ^ 2 * (μ Set.univ + μ Set.univ) + (S + (t ^ 2 : ℝ≥0)) + (S + (t ^ 2 : ℝ≥0)) := by
-          gcongr
-      _ = _ := by push_cast; ring
-  exact (ENNReal.mul_le_mul_iff_right (by simpa using ht) (by simp)).1
-    (ENNReal.le_of_add_le_add_right (by finiteness) h1)
+  -- The midpoint is a coupling, so its entropy is at least the Schrödinger value.
+  have hmid := schroedingerValue_le_klDiv (hπ.smul_add_smul hσ (a := (2⁻¹ : ℝ≥0)) (b := 2⁻¹)
+    (by norm_num)) R
+  refine (lintegral_enorm_toReal_rnDeriv_sub_le_of_klDiv_le (c := 0) hS (by simpa using hπt)
+    (by simpa using hσt) (by simpa using hmid)).trans_eq ?_
+  rw [← hπ.measure_univ_left, ← hσ.measure_univ_left, ENNReal.coe_zero]
+  ring
 
 /-- **Existence of the Schrödinger minimizer.** For a finite reference measure and a finite
 source measure, a finite Schrödinger value is attained by a coupling. No topology, separability
@@ -259,7 +261,7 @@ theorem exists_isCoupling_klDiv_eq_schroedingerValue [IsFiniteMeasure μ] [IsFin
     ∃ π, IsCoupling π μ ν ∧ klDiv π R = schroedingerValue R μ ν := by
   -- The densities of a minimizing sequence form a Cauchy sequence in `L¹(R)`, by the
   -- quantitative strict convexity of relative entropy
-  -- `TauCeti.mul_lintegral_enorm_sub_add_two_mul_klDiv_le` applied to midpoints, which are again
+  -- `TauCeti.lintegral_enorm_toReal_rnDeriv_sub_le_of_klDiv_le`, since midpoints are again
   -- couplings. Their limit is the density of a coupling, and Fatou's lemma bounds its entropy.
   set S := schroedingerValue R μ ν
   -- A minimizing sequence whose entropy at step `n` exceeds `S` by less than `t n ^ 2`.
@@ -418,6 +420,19 @@ theorem schroedingerValue_eq_ofReal_of_eq_withDensity [IsFiniteMeasure μ] [IsFi
       ENNReal.ofReal (kantorovichDualValue μ ν φ ψ + R.real Set.univ - μ.real Set.univ) := by
   rw [← hπ.klDiv_eq_schroedingerValue_of_eq_withDensity hπR hφ hψ hφi hψi,
     hπ.klDiv_eq_ofReal_of_eq_withDensity hπR hφ hψ hφi hψi]
+
+/-- **Potentials identify the Schrödinger minimizer.** If some coupling `σ` of `μ` and `ν` has
+density `exp (φ(x) + ψ(y))` against the finite reference `R`, for measurable potentials
+`φ ∈ L¹(μ)` and `ψ ∈ L¹(ν)`, then every coupling attaining the Schrödinger value is `σ`. -/
+theorem IsCoupling.eq_of_klDiv_eq_schroedingerValue_of_eq_withDensity [IsFiniteMeasure μ]
+    [IsFiniteMeasure R] {σ : Measure (X × Y)} (hπ : IsCoupling π μ ν)
+    (hπR : klDiv π R = schroedingerValue R μ ν) (hσ : IsCoupling σ μ ν)
+    (hσR : σ = R.withDensity fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2)))
+    (hφ : Measurable φ) (hψ : Measurable ψ) (hφi : Integrable φ μ) (hψi : Integrable ψ ν) :
+    π = σ :=
+  hπ.eq_of_klDiv_eq_schroedingerValue hσ hπR
+    (hσ.klDiv_eq_schroedingerValue_of_eq_withDensity hσR hφ hψ hφi hψi)
+    (schroedingerValue_eq_ofReal_of_eq_withDensity hσ hσR hφ hψ hφi hψi ▸ ENNReal.ofReal_ne_top)
 
 /-- **Uniqueness of the Schrödinger potentials.** If a reference measure `R` dominates the
 product of the nonzero marginals, two pairs of potentials that give the same density

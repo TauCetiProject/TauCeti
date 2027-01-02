@@ -95,8 +95,7 @@ lemma weightedDegreeClass_classGroupCongr (c : S.ClassGroup) :
     weightedDegreeClass w hw (classGroupCongr e φ h c) = weightedDegreeClass v hv c := by
   obtain ⟨D, rfl⟩ := S.divisorClass_surjective c
   rw [classGroupCongr_divisorClass, weightedDegreeClass_divisorClass,
-    weightedDegreeClass_divisorClass, Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain,
-    ← pushforward_apply, weightedDegree_pushforward]
+    weightedDegreeClass_divisorClass, domCongr_eq_pushforward, weightedDegree_pushforward]
   exact congrArg (weightedDegree · D) (funext hvw)
 
 include hvw in

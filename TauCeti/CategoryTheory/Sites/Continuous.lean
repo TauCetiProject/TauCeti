@@ -16,14 +16,16 @@ public import Mathlib.CategoryTheory.Sites.EpiMono
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
 public import TauCeti.CategoryTheory.Sites.Abelian.LocallySurjective
+public import TauCeti.CategoryTheory.Sites.Linear
 
 /-!
 # Exactness properties of the pushforward along a continuous functor
 
 Let `u : C ⥤ D` be a continuous functor from a site `(C, J)` to a site `(D, K)`. The pushforward
-`u.sheafPushforwardContinuous A J K`, sending a sheaf `F` on `D` to `F ∘ u` on `C`, is additive
-when `A` is preadditive, and preserves limits of any shape `I` that `A` has (in particular finite
-limits and sequential limits), since limits of sheaves are computed on the underlying presheaves.
+`u.sheafPushforwardContinuous A J K`, sending a sheaf `F` on `D` to `F ∘ u` on `C`, preserves zero
+morphisms when `A` has them, is additive when `A` is preadditive, linear when `A` is linear, and
+preserves limits of any shape `I` that `A` has (in particular finite limits and sequential limits),
+since limits of sheaves are computed on the underlying presheaves.
 
 When `u` is moreover cocontinuous (`u.IsCocontinuous J K`), precomposition with `u.op` preserves
 locally surjective morphisms (`CategoryTheory.Presheaf.isLocallySurjective_whisker`), so
@@ -57,6 +59,24 @@ variable {C : Type*} [Category* C] {D : Type*} [Category* D] (u : C ⥤ D)
 /-- The pushforward of sheaves along a continuous functor is additive. -/
 instance [Preadditive A] : (u.sheafPushforwardContinuous A J K).Additive where
   map_add := rfl
+
+/-- The pushforward of sheaves along a continuous functor preserves zero morphisms. -/
+instance preservesZeroMorphisms_sheafPushforwardContinuous [HasZeroMorphisms A] :
+    (u.sheafPushforwardContinuous A J K).PreservesZeroMorphisms where
+  map_zero F G := by
+    ext X
+    rw [sheafPushforwardContinuous_map_hom_app, ObjectProperty.zero_hom, ObjectProperty.zero_hom]
+    -- The sections of the pushforward at `X` are the sections at `u.obj X`.
+    exact (zero_app _ _ _).trans (zero_app _ _ _).symm
+
+/-- The pushforward of sheaves along a continuous functor is linear. -/
+instance sheafPushforwardContinuous_linear (R : Type*) [Semiring R] [Preadditive A]
+    [CategoryTheory.Linear R A] : (u.sheafPushforwardContinuous A J K).Linear R where
+  map_smul f r := by
+    ext X
+    -- Both sides are computed sectionwise: at `X` they are the value of `r • f` at `u.obj X`.
+    rw [Sheaf.Hom.smul_hom, NatTrans.app_smul]
+    exact congrArg (NatTrans.app · (u.op.obj X)) (Sheaf.Hom.smul_hom r f)
 
 /-- The pushforward of sheaves along a continuous functor preserves limits of any shape that `A`
 has, since limits of sheaves are computed on the underlying presheaves. -/

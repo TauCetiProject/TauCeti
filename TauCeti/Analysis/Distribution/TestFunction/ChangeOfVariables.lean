@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Pullback
 public import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 public import Mathlib.MeasureTheory.Function.Jacobian
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
@@ -38,6 +39,10 @@ Continuity is proved by reducing to `TestFunction.cutoffCompCLM`: on test functi
 a fixed compact set `K ⊆ U`, the Jacobian may be replaced by a test function on the target that
 agrees with it on `e '' K`.
 
+A test one-form `φ` is instead pushed forward by pulling it back along `e⁻¹`. This only asks that
+`e⁻¹` is `C^(n + 1)`, and gives a compactly supported one-form of class `C^n`, whose pullback along
+`e` is `φ`.
+
 ## Main declarations
 
 * `TestFunction.pushforwardCLM`: the pushforward `φ ↦ e_* φ`, as a continuous linear map
@@ -61,6 +66,8 @@ agrees with it on `e '' K`.
 * `TestFunction.pushforwardCLM_eq_smul_transportTestFunction`: along a continuous linear
   automorphism `L`, the pushforward is `|det L|⁻¹` times
   `ContinuousLinearEquiv.transportTestFunction`.
+* `TestFunction.exists_contDiff_comp_fderiv_eq`: the push-forward of a test one-form along a change
+  of variables of finite smoothness.
 
 ## References
 
@@ -376,5 +383,38 @@ theorem pushforwardCLM_eq_smul_transportTestFunction (L : E ≃L[ℝ] E)
   -- is unfolded by unification rather than by rewriting.
   refine (pushforwardCLM_apply_of_mem φ (by simp)).trans ?_
   simp [ContinuousLinearEquiv.fderiv]
+
+/-- **Push-forward of a test one-form** along a differentiable chart `e` with inverse of class
+`C^(n + 1)`: there is a compactly supported one-form `ψ` of class `C^n`, with support in the image
+of the support of the given test one-form `φ`, whose pullback `x ↦ ψ (e x) ∘ De(x)` is `φ`. -/
+theorem exists_contDiff_comp_fderiv_eq {E E' G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {U : Opens E} {n : ℕ∞} (e : OpenPartialHomeomorph E E') (he : DifferentiableOn ℝ e e.source)
+    (he' : ContDiffOn ℝ (n + 1) e.symm e.target) (hU : (U : Set E) ⊆ e.source)
+    (φ : 𝓓(U, E →L[ℝ] G)) :
+    ∃ ψ : E' → E' →L[ℝ] G, ContDiff ℝ n ψ ∧ HasCompactSupport ψ ∧ tsupport ψ ⊆ e '' tsupport φ ∧
+      ∀ x ∈ e.source, φ x = ψ (e x) ∘L fderiv ℝ e x := by
+  have hKc : IsCompact (e '' tsupport φ) := φ.hasCompactSupport.isCompact.image_of_continuousOn
+    (e.continuousOn.mono (φ.tsupport_subset.trans hU))
+  let f : E' → E' →L[ℝ] G := fun y ↦ φ (e.symm y) ∘L fderiv ℝ e.symm y
+  have hKt : e '' tsupport φ ⊆ e.target := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact e.map_source (hU (φ.tsupport_subset hx))
+  have hsupp : e.target ∩ Function.support f ⊆ e '' tsupport φ := fun y ⟨hyt, hy⟩ ↦
+    ⟨e.symm y, subset_tsupport _ fun h0 ↦ hy (by simp only [f, h0, ContinuousLinearMap.zero_comp]),
+      e.right_inv hyt⟩
+  have hts : tsupport (e.target.indicator f) ⊆ e '' tsupport φ :=
+    closure_minimal (by rwa [Set.support_indicator]) hKc.isClosed
+  refine ⟨e.target.indicator f, ContDiffOn.contDiff_indicator_of_isClosed ?_ e.open_target
+      hKc.isClosed hKt hsupp, hKc.of_isClosed_subset (isClosed_tsupport _) hts, hts,
+    fun x hx ↦ ?_⟩
+  · exact ((φ.contDiff.of_le (mod_cast le_top)).comp_contDiffOn
+      (he'.of_le le_self_add)).clm_comp (he'.fderiv_of_isOpen e.open_target le_rfl)
+  · rw [indicator_of_mem (e.map_source hx)]
+    simp only [f, e.left_inv hx]
+    rw [ContinuousLinearMap.comp_assoc, e.fderiv_symm_comp_fderiv_of_mem_source hx
+      (he.differentiableAt (e.open_source.mem_nhds hx))
+      ((he'.differentiableOn (by simp)).differentiableAt (e.open_target.mem_nhds
+        (e.map_source hx))), ContinuousLinearMap.comp_id]
 
 end TestFunction

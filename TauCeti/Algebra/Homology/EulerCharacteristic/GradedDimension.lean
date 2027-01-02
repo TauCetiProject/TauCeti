@@ -272,12 +272,12 @@ theorem gradedDimension_eq_sum (h : HasFiniteLaurentSupport k V) (s : Finset ℤ
     simp [Finsupp.single_apply, hj,
       Module.finrank_zero_of_subsingleton (R := k) (M := V j)]
 
-/-- Pointwise equality of dimensions determines the graded dimension. -/
-theorem gradedDimension_congr
-    {W : ℤ → Type v'} [∀ j, AddCommGroup (W j)] [∀ j, Module k (W j)]
-    (hV : HasFiniteLaurentSupport k V) (hW : HasFiniteLaurentSupport k W)
-    (hdim : ∀ j, Module.finrank k (V j) = Module.finrank k (W j)) :
-    gradedDimension k V hV = gradedDimension k W hW := by
+/-- Pointwise equality of dimensions determines the graded dimension across division rings. -/
+theorem gradedDimension_congr {k' : Type*} [DivisionRing k']
+    {W : ℤ → Type v'} [∀ j, AddCommGroup (W j)] [∀ j, Module k' (W j)]
+    (hV : HasFiniteLaurentSupport k V) (hW : HasFiniteLaurentSupport k' W)
+    (hdim : ∀ j, Module.finrank k (V j) = Module.finrank k' (W j)) :
+    gradedDimension k V hV = gradedDimension k' W hW := by
   ext j
   simp [hdim]
 

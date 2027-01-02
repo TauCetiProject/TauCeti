@@ -25,6 +25,9 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 
 ## Main declarations
 
+* `ENNReal.div_le_mul_mul_of_le_mul`: a bound on a ratio transfers along multiplicative comparisons
+  of its numerator and denominator. It compares optimal constants defined as suprema of ratios, also
+  when a multiplier vanishes or the quantities being compared are infinite.
 * `ENNReal.toReal_one_sub_div`: `(1 - a / b).toReal = 1 - a.toReal / b.toReal` for `a ≤ b`.
 * `ENNReal.toReal_one_sub_descFactorial_div_pow`:
   `(1 - n.descFactorial m / n ^ m).toReal = 1 - (n.descFactorial m : ℝ) / n ^ m` for any `n m : ℕ`.
@@ -54,6 +57,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   for the dimension `d`, lies in `[0, 1]`.
 * `ENNReal.natCast_add_one_lt_of_le_one_sub_div`: if `0 < β ≤ 1 - (n + 1) / q` with `q ≠ 0`, then
   `n + 1 < q`. These are the exponent conditions of the `C^{1,β}` estimates with an `L^q` datum.
+* `ENNReal.exists_ne_top_le_and_lt_one_sub_div`: for `p ≠ ∞` and `β < 1`, some finite `q ≥ p`
+  has `β < 1 - n / q`, so a Hölder exponent below `1` is reached with a finite exponent.
 * `ENNReal.natCast_lt_natCast_mul_iff`: `(n : ℝ≥0∞) < k * p ↔ (n : ℝ) * p.toReal⁻¹ < k` for
   `p ≠ 0`.
 * `ENNReal.toNNReal_one_sub_div_pos`: `0 < (1 - a / b).toNNReal` for `a < b`.
@@ -70,8 +75,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.le_mul_two_of_le_add_div_two`: the absorption step `a ≤ b + a / 2 → a ≤ 2 b` for
   finite `a`, as used in elliptic estimates.
 * `ENNReal.ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul`: the cancellation
-  `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `m` finite and
-  nonzero.
+  `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `m` nonzero.
 * `ENNReal.inv_four_add_inv_four`: the Hölder exponent identity `1/4 + 1/4 = 1/2`.
 * `ENNReal.inv_four_div_natCast`, `ENNReal.inv_eight_div_natCast`: the reciprocals of the
   exponents `4 / d` and `8 / d` are `d / 4` and `(d / 4) / 2`.
@@ -88,6 +92,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `L^(p * c)` is `p`, for `c` finite and nonzero.
 * `ENNReal.le_of_forall_nnreal_gt`: `x ≤ y` follows from `x ≤ r` for every finite `r > y`, the
   dual of Mathlib's `ENNReal.le_of_forall_nnreal_lt`.
+* `ENNReal.le_mul_mul_of_forall_nnreal_ge`: a bound `T ≤ k * c * U` with nonzero `k` and `U` follows
+  from the bounds `T ≤ k * C * U` for the finite numbers `C ≥ c`.
 * `ENNReal.exists_pow_lt_le_pow_succ`: a finite `t > 1` lies between consecutive natural powers
   of `N > 1`, the natural-exponent form of Mathlib's `ENNReal.exists_mem_Ioc_zpow`.
 -/
@@ -104,6 +110,20 @@ theorem div_le_div_iff {a b c d : ℝ≥0∞} (hb : b ≠ 0) (hb' : b ≠ ∞)
     (hd : d ≠ 0) (hd' : d ≠ ∞) : a / b ≤ c / d ↔ a * d ≤ c * b := by
   rw [ENNReal.div_le_iff_le_mul (.inl hb) (.inl hb'), mul_comm (_ / _),
     ← mul_div_assoc, ENNReal.le_div_iff_mul_le (.inl hd) (.inl hd'), mul_comm b c]
+
+/-- Transport a ratio bound along comparisons of the numerator and denominator. The
+denominator multiplier must be finite. If it vanishes, the numerator `b` of the known ratio
+must vanish too. -/
+theorem div_le_mul_mul_of_le_mul {a b c d A B C : ℝ≥0∞}
+    (ha : a ≤ A * b) (hd : d ≤ B * c) (h : b / d ≤ C) (hB : B ≠ ∞)
+    (h₀ : B = 0 → b = 0) : a / c ≤ A * B * C := by
+  rcases eq_or_ne B 0 with hB₀ | hB₀
+  · have ha₀ : a = 0 := by simpa [h₀ hB₀] using ha
+    simp [ha₀]
+  calc a / c ≤ A * b / c := ENNReal.div_le_div_right ha _
+    _ = A * B * (b / (B * c)) := by
+      rw [mul_div_assoc, ← ENNReal.mul_div_mul_left _ _ hB₀ hB, mul_div_assoc, mul_assoc]
+    _ ≤ A * B * C := mul_le_mul_right ((ENNReal.div_le_div_left hd _).trans h) _
 
 /-- A positive finite denominator cancels from the ratio of two quotients. -/
 theorem div_div_div_cancel_right {u v t : ℝ≥0∞} (ht : t ≠ 0) (ht' : t ≠ ∞) :
@@ -303,6 +323,20 @@ theorem natCast_add_one_lt_of_le_one_sub_div (n : ℕ) {β : ℝ} (hβ : 0 < β)
     rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
     exact (div_lt_one hq0).1 (by linarith)
 
+/-- A finite exponent `q ≥ p` brings the Hölder exponent `1 - n / q` above any `β < 1`: if
+`p ≠ ∞` and `β < 1`, some finite `q ≥ p` has `β < 1 - n / q`. -/
+theorem exists_ne_top_le_and_lt_one_sub_div (n : ℕ) {p : ℝ≥0∞} (hp : p ≠ ∞) {β : ℝ≥0∞}
+    (hβ : β < 1) : ∃ q ≠ ∞, p ≤ q ∧ β < 1 - n / q := by
+  have h0 : 1 - β ≠ 0 := (tsub_pos_of_lt hβ).ne'
+  have hmax : max p (n / (1 - β)) < ∞ :=
+    max_lt hp.lt_top (ENNReal.div_lt_top (ENNReal.natCast_ne_top n) h0)
+  obtain ⟨q, hq, hq_top⟩ := exists_between hmax
+  have hnq : (n : ℝ≥0∞) / q < 1 - β :=
+    ENNReal.div_lt_of_lt_mul ((ENNReal.div_lt_iff (.inl h0)
+      (.inl (ENNReal.sub_ne_top ENNReal.one_ne_top))).1 ((le_max_right _ _).trans_lt hq)
+        |>.trans_eq (mul_comm _ _))
+  exact ⟨q, hq_top.ne, (le_max_left _ _).trans hq.le, lt_tsub_comm.1 hnq⟩
+
 /-- For `p ≠ 0` in `ℝ≥0∞` and natural numbers `n` and `k`, `(n : ℝ≥0∞) < k * p` holds if and only
 if `(n : ℝ) * p.toReal⁻¹ < k` (with `∞.toReal⁻¹ = 0`). -/
 theorem natCast_lt_natCast_mul_iff {n k : ℕ} {p : ℝ≥0∞} (hp : p ≠ 0) :
@@ -415,12 +449,15 @@ theorem inv_lt_inv_add_inv_of_le {a b c : ℝ≥0∞} (hab : a ≤ b) (ha : a �
   (ENNReal.inv_le_inv.2 hab).trans_lt
     (add_comm a⁻¹ c⁻¹ ▸ ENNReal.lt_add_right (ENNReal.inv_ne_top.2 ha) (ENNReal.inv_ne_zero.2 hc))
 
-/-- Cancelling a finite nonzero denominator `m` against the factor `n` of a product:
-`ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m)`. -/
+/-- Cancelling the factor `n` of a product against the denominator `n` over a nonzero `m`:
+`ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)`. For `m = ∞` both sides
+are `0`. -/
 theorem ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul {n : ℕ} {d a : ℝ} {m : ℝ≥0∞}
-    (hn : 0 < n) (hd : 0 ≤ d) (hm₀ : m ≠ 0) (hm_top : m ≠ ∞) :
+    (hn : 0 < n) (hd : 0 ≤ d) (hm₀ : m ≠ 0) :
     ENNReal.ofReal (d ^ n / n) / m * ENNReal.ofReal (n * a) =
       ENNReal.ofReal (a * d ^ n / m.toReal) := by
+  rcases eq_or_ne m ∞ with rfl | hm_top
+  · simp
   have hmpos : 0 < m.toReal := toReal_pos hm₀ hm_top
   conv_lhs => rw [← ofReal_toReal hm_top]
   rw [← ENNReal.ofReal_div_of_pos hmpos, ← ENNReal.ofReal_mul (by positivity)]
@@ -492,6 +529,16 @@ theorem le_of_forall_nnreal_gt {x y : ℝ≥0∞} (h : ∀ r : ℝ≥0, y < r �
   le_of_forall_gt_imp_ge_of_dense fun b hb ↦ by
     obtain ⟨r, hyr, hrb⟩ := lt_iff_exists_nnreal_btwn.1 hb
     exact (h r hyr).trans hrb.le
+
+/-- To bound `T` by a multiple of a constant `c` in `ℝ≥0∞`, it suffices to prove the bound with
+every finite number `C ≥ c` in place of `c`, if the other two factors are nonzero. The constant `c`
+may be infinite; then there is no such `C`, and the right-hand side is infinite. -/
+theorem le_mul_mul_of_forall_nnreal_ge {k c T U : ℝ≥0∞} (hk : k ≠ 0) (hU : U ≠ 0)
+    (h : ∀ C : ℝ≥0, c ≤ C → T ≤ k * C * U) : T ≤ k * c * U := by
+  rcases eq_or_ne c ∞ with rfl | hc
+  · rw [mul_top hk, top_mul hU]
+    exact le_top
+  · simpa only [coe_toNNReal hc] using h _ (coe_toNNReal hc).ge
 
 /-- A finite `t > 1` lies between consecutive natural powers of `N > 1`:
 `Nᵏ < t ≤ N^{k+1}` for some `k : ℕ`. This is the natural-exponent form of

@@ -34,6 +34,9 @@ cocycle with values in the dual group `H^∨`.
 * `TauCeti.CrossedCocycle.toSplitting`: the splitting `γ ↦ (c γ, γ)` of `H ⋊[α] Γ`, with inverse
   `GroupExtension.Splitting.toCrossedCocycle`, and `TauCeti.CrossedCocycle.splittingEquiv`, the
   equivalence they define.
+* `TauCeti.CrossedCocycle.kerHom`: the restriction of a crossed cocycle for `β ∘ η` to the kernel of
+  `η`, a homomorphism. It is equivariant for conjugation by `Γ`
+  (`TauCeti.CrossedCocycle.kerHom_conjNormal_mul`).
 * `TauCeti.CrossedCocycle.ofKer`: for a split surjection, the extension of an equivariant
   homomorphism from the kernel to the crossed cocycle that is trivial on the chosen section.
 * `TauCeti.CrossedCocycle.instMulActionSemidirectLift`: conjugation on lifts by elements of `H`.
@@ -43,13 +46,19 @@ cocycle with values in the dual group `H^∨`.
 * `TauCeti.CrossedCocycle.semidirectHomEquiv_smul` and
   `TauCeti.CrossedCocycle.semidirectHomEquiv_symm_smul`: equivariance in both directions.
 * `TauCeti.CrossedCocycle.semidirectLift_smul_apply`: conjugation evaluated at a group element.
-* `TauCeti.CrossedCocycle.toSemidirectHom_map`: the lift of a transformed cocycle.
+* `TauCeti.CrossedCocycle.toSemidirectHom_map` and `TauCeti.CrossedCocycle.toSplitting_map`: the
+  lift and the splitting of a transformed cocycle.
+* `TauCeti.CrossedCocycle.smul_eq_iff_of_closure_eq_top`: gauge equivalence can be checked on a
+  set that generates the acting group.
 * `TauCeti.CrossedCocycle.ext_of_closure_eq_top`: crossed cocycles are determined by their
   values on a generating set.
 * `TauCeti.CrossedCocycle.forall_mem_normalClosure_iff`: for a set that acts trivially, a crossed
   cocycle is trivial on its normal closure if and only if it is trivial on the set.
 * `TauCeti.CrossedCocycle.toSemidirectHom_smul` and `TauCeti.CrossedCocycle.toSplitting_smul`:
   gauge by `h` conjugates the lift by `SemidirectProduct.inl h`.
+* `TauCeti.CrossedCocycle.stabilizer_eq_comap_centralizer_range`: the stabilizer of a crossed
+  cocycle under gauge is the centralizer of its lift in `H`, where `H` is embedded in the semidirect
+  product by `SemidirectProduct.inl`.
 * `TauCeti.CrossedCocycle.isConj_toSplitting_iff`: two splittings are conjugate exactly when the
   crossed cocycles are gauge equivalent.
 * `TauCeti.CrossedCocycle.eq_ofKer`: uniqueness of the extension that is trivial on the chosen
@@ -83,6 +92,10 @@ def toSemidirectHom (c : CrossedCocycle (β.comp η)) : Γ →* H ⋊[β] Q wher
   toFun γ := ⟨c γ, η γ⟩
   map_one' := by ext <;> simp
   map_mul' γ δ := by ext <;> simp [c.apply_mul]
+
+theorem toSemidirectHom_apply (c : CrossedCocycle (β.comp η)) (γ : Γ) :
+    c.toSemidirectHom γ = ⟨c γ, η γ⟩ :=
+  (rfl)
 
 @[simp]
 theorem left_toSemidirectHom (c : CrossedCocycle (β.comp η)) (γ : Γ) :
@@ -163,6 +176,16 @@ theorem toSemidirectHom_smul (h : H) (c : CrossedCocycle (β.comp η)) (γ : Γ)
     (h • c).toSemidirectHom γ = inl h * c.toSemidirectHom γ * (inl h)⁻¹ := by
   ext <;> simp [mul_assoc]
 
+/-- The stabilizer of a crossed cocycle under gauge is the group of elements of `H` that commute
+with all values of the lift. -/
+theorem stabilizer_eq_comap_centralizer_range (c : CrossedCocycle (β.comp η)) :
+    MulAction.stabilizer H c =
+      (Subgroup.centralizer (Set.range c.toSemidirectHom)).comap (inl : H →* H ⋊[β] Q) := by
+  ext h
+  rw [MulAction.mem_stabilizer_iff, ← toSemidirectHom_inj, DFunLike.ext_iff, Subgroup.mem_comap,
+    Subgroup.mem_centralizer_iff, Set.forall_mem_range]
+  exact forall_congr' fun γ ↦ by rw [toSemidirectHom_smul, mul_inv_eq_iff_eq_mul, eq_comm]
+
 /-- The lift construction commutes with equivariant change of coefficient groups. In particular,
 this applies to a homomorphism of groups of points induced by a change of value algebra. -/
 theorem toSemidirectHom_map {H' Q' : Type*} [Group H'] [Group Q'] {β' : Q' →* MulAut H'}
@@ -205,6 +228,39 @@ theorem semidirectLift_smul_apply (h : H)
 
 end SemidirectHom
 
+/-! ### Restriction to the kernel of the projection -/
+
+section KerHom
+
+variable {Γ Q : Type*} [Group Γ] [MulOneClass Q] {β : Q →* MulAut H} {η : Γ →* Q}
+
+/-- The restriction of a crossed cocycle for an action through `η` to the kernel of `η`, which is a
+homomorphism. -/
+def kerHom (c : CrossedCocycle (β.comp η)) : η.ker →* H where
+  toFun n := c n
+  map_one' := c.apply_one
+  map_mul' m n := by simp [c.apply_mul, MonoidHom.mem_ker.mp m.property]
+
+@[simp]
+theorem kerHom_apply (c : CrossedCocycle (β.comp η)) (n : η.ker) : c.kerHom n = c n :=
+  (rfl)
+
+/-- Gauge by `h` conjugates the restriction to the kernel by `h`. -/
+theorem kerHom_smul_apply (h : H) (c : CrossedCocycle (β.comp η)) (n : η.ker) :
+    (h • c).kerHom n = h * c.kerHom n * h⁻¹ := by
+  simp [MonoidHom.mem_ker.mp n.property]
+
+/-- **Equivariance of the restriction to the kernel.** The restriction `r` of a crossed cocycle `c`
+satisfies `r(s n s⁻¹) c(s) = c(s) (β(η s) r(n))`. -/
+theorem kerHom_conjNormal_mul (c : CrossedCocycle (β.comp η)) (s : Γ) (n : η.ker) :
+    c.kerHom (MulAut.conjNormal s n) * c s = c s * β (η s) (c.kerHom n) := by
+  have h := c.apply_mul (MulAut.conjNormal s n : η.ker) s
+  rw [MonoidHom.comp_apply, MonoidHom.mem_ker.mp (MulAut.conjNormal s n).property, _root_.map_one,
+    MulAut.one_apply, MulAut.conjNormal_apply, inv_mul_cancel_right, c.apply_mul s n] at h
+  simpa using h.symm
+
+end KerHom
+
 /-- Two crossed cocycles are equal if they agree on a set that generates the acting group. -/
 theorem ext_of_closure_eq_top {Γ : Type*} [Group Γ] {α : Γ →* MulAut H}
     {S : Set Γ} (hS : Subgroup.closure S = ⊤) {c c' : CrossedCocycle α}
@@ -215,6 +271,14 @@ theorem ext_of_closure_eq_top {Γ : Type*} [Group Γ] {α : Γ →* MulAut H}
   apply SemidirectProduct.ext
   · simpa only [left_toSemidirectHom] using h s hs
   · simp only [right_toSemidirectHom]
+
+/-- A gauge transformation carries the crossed cocycle `c` to `c'` if and only if it does so for
+the values on a generating set. -/
+theorem smul_eq_iff_of_closure_eq_top {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} {S : Set Γ}
+    (hS : Subgroup.closure S = ⊤) (h : H) (c c' : CrossedCocycle α) :
+    h • c = c' ↔ ∀ γ ∈ S, h * c γ * (α γ h)⁻¹ = c' γ :=
+  ⟨fun hc γ _ ↦ by rw [← hc, smul_apply],
+    fun hc ↦ ext_of_closure_eq_top hS fun γ hγ ↦ (smul_apply h c γ).trans (hc γ hγ)⟩
 
 /-- **A crossed cocycle is trivial on a normal closure** if the generating set acts trivially and
 the cocycle has the value `1` at each element of the generating set. -/
@@ -259,6 +323,13 @@ theorem toSplitting_one : (1 : CrossedCocycle α).toSplitting = inr_splitting α
 theorem toSplitting_smul (h : H) (c : CrossedCocycle α) (γ : Γ) :
     (h • c).toSplitting γ = inl h * c.toSplitting γ * (inl h)⁻¹ :=
   toSemidirectHom_smul (β := α) (η := MonoidHom.id Γ) h c γ
+
+/-- The splitting construction commutes with equivariant change of coefficient groups. -/
+theorem toSplitting_map {H' : Type*} [Group H'] {α' : Γ →* MulAut H'} (f : H →* H')
+    (hf : ∀ γ h, f (α γ h) = α' γ (f h)) (c : CrossedCocycle α) (γ : Γ) :
+    (c.map f hf).toSplitting γ =
+      SemidirectProduct.map f (.id Γ) (fun γ ↦ MonoidHom.ext (hf γ)) (c.toSplitting γ) := by
+  ext <;> simp [toSplitting_apply]
 
 end Splitting
 

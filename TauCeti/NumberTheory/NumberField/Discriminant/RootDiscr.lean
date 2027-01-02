@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Algebra.Order.Field.OneAddInvPow
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Bounds on the root discriminant
@@ -40,7 +41,9 @@ stronger, but these follow from Minkowski's bound alone.
 The trivial lower bound `1 ≤ rd(K)` (`TauCeti.NumberField.one_le_rootDiscr`) holds because
 `d_K` is a nonzero integer. The upper bound `rd(K) ≤ √|d_K|`
 (`TauCeti.NumberField.rootDiscr_le_sqrt_abs_discr`) also holds in degree one, when `d_K = 1`,
-and is an equality in degree two (`TauCeti.NumberField.rootDiscr_eq_sqrt_natAbs_discr`).
+and is an equality in degree two (`TauCeti.NumberField.rootDiscr_eq_sqrt_natAbs_discr`). For
+a totally complex field with `f` infinite places, `√|d_K| = rd(K) ^ f`
+(`TauCeti.NumberField.sqrt_abs_discr_eq_rootDiscr_pow`).
 
 Minkowski's bound `NumberField.abs_discr_ge` also gives a lower bound for `log |d_K|` that is
 linear in the degree: `2(n - 1) ≤ 3 log |d_K|`
@@ -176,6 +179,17 @@ theorem rootDiscr_eq_sqrt_natAbs_discr (K : Type*) [Field K] [NumberField K]
     (hK : finrank ℚ K = 2) : rootDiscr K = √((discr K).natAbs : ℝ) := by
   rw [rootDiscr_def, hK, Real.sqrt_eq_rpow, Nat.cast_natAbs, Int.cast_abs]
   norm_num
+
+/-- In a totally complex field with `f` infinite places, `√|d_K| = rd_K ^ f`, as
+`rd_K ^ (2 f) = |d_K|`. -/
+theorem sqrt_abs_discr_eq_rootDiscr_pow (K : Type*) [Field K] [NumberField K]
+    [IsTotallyComplex K] : √|(discr K : ℝ)| = rootDiscr K ^ Fintype.card (InfinitePlace K) := by
+  have hr : 0 ≤ rootDiscr K := zero_le_one.trans (one_le_rootDiscr K)
+  have hdegree := IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace K
+  have hpow : rootDiscr K ^ (2 * Fintype.card (InfinitePlace K)) = |(discr K : ℝ)| := by
+    rw [rootDiscr_def, ← hdegree, Int.cast_abs]
+    exact rpow_inv_natCast_pow (abs_nonneg _) finrank_pos.ne'
+  rw [← hpow, pow_mul', sqrt_sq (pow_nonneg hr _)]
 
 /-- A number field of degree `n` whose Minkowski bound `B_n` exceeds `cⁿ` has root discriminant
 greater than `c`. -/

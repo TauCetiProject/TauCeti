@@ -10,8 +10,8 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.Analysis.Normed.Operator.SpectralPower
-import TauCeti.LinearAlgebra.Charpoly.SpectralSplit
+import TauCeti.Analysis.Normed.Operator.Spectral.Power
+import TauCeti.LinearAlgebra.Charpoly.Spectral.Split
 
 /-!
 # Bounded two-sided orbits of hyperbolic linear maps

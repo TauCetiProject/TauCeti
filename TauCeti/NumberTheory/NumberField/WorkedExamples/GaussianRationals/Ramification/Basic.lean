@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.
 import TauCeti.NumberTheory.NumberField.Quadratic.Different.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 import TauCeti.NumberTheory.NumberField.Quadratic.TotalRamification
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The dyadic ramification of `ℚ(i)`
@@ -28,7 +29,8 @@ strict here; it is attained in `ℚ(√2)`
 
 * `TauCeti.NumberField.GaussianRationals.two_mem_ramifiedPrimes`: `2` ramifies, and
   `ncard_primesOver_two_eq_one`: there is one prime above it.
-* `TauCeti.NumberField.GaussianRationals.eq_span_one_add`: the prime above `2` is `(1 + θ)`.
+* `TauCeti.NumberField.GaussianRationals.eq_span_one_add`: the prime above `2` is `(1 + θ)`, and
+  `eq_span_one_add_of_absNorm_eq_two`: it is the only ideal of norm `2`.
 * `TauCeti.NumberField.GaussianRationals.ramificationIdx_eq_two`, `ramificationIdxIn_two_eq_two`,
   `inertiaDeg_eq_one`, `map_span_two_eq_sq`: `e = 2`, `f = 1`, and `2 𝓞 K = 𝔭²`.
 * `TauCeti.NumberField.GaussianRationals.differentIdeal_eq_span_two`: `𝔡 = (2)`.
@@ -81,6 +83,19 @@ theorem differentIdeal_eq_span_two (hmin : minpoly ℤ θ = X ^ 2 + 1)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : differentIdeal ℤ (𝓞 K) = span {2} := by
   rw [differentIdeal_eq_span_two_mul_gen (minpoly_eq_X_sq_sub_C hmin) (adjoin_eq_top hmin hgen),
     span_singleton_mul_right_unit (isUnit hmin)]
+
+/-- **The ideal of norm `2` in `ℤ[i]` is `(1 + θ)`.** -/
+theorem eq_span_one_add_of_absNorm_eq_two (hmin : minpoly ℤ θ = X ^ 2 + 1)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) {I : Ideal (𝓞 K)} (hI : absNorm I = 2) :
+    I = span {1 + θ} := by
+  have hp : (absNorm (span {1 + θ})).Prime := by
+    rw [absNorm_span_one_add hmin hgen]
+    exact Nat.prime_two
+  have := (isMaximal_of_prime_absNorm hp).isPrime
+  have := liesOver_span_absNorm_of_prime hp
+  rw [absNorm_span_one_add hmin hgen] at this
+  exact eq_of_absNorm_eq_of_mem_ramifiedPrimes (p := 2) (finrank_eq_two hmin hgen)
+    (two_mem_ramifiedPrimes hmin hgen) _ I hI
 
 variable (hmin : minpoly ℤ θ = X ^ 2 + 1) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
   (𝔭 : Ideal (𝓞 K)) [𝔭.IsPrime] [𝔭.LiesOver (span {(2 : ℤ)})]

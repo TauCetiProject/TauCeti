@@ -9,16 +9,12 @@ public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Algebra.Group.Submonoid.Units
-import TauCeti.Algebra.Ring.Idempotent.Basic
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.Matrix.Frobenius
-import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Exponential.Mostow
+import TauCeti.Analysis.Matrix.Hermitian.SpectralCharacter
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Geometry.Lie.Exponential.Units.Basic
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Star.Unitary
@@ -46,11 +42,11 @@ subalgebra stable under `Y ↦ Yᴴ`.
   `X₁ ∈ 𝔥` and `Z ⊥ 𝔥` both Hermitian. The commutator of `Z` with `Y ∈ 𝔥` lies in `𝔥` and is
   orthogonal to `𝔥`, so `Z` commutes with `𝔥`; in particular `exp Z = exp (-X₁) * p ∈ H`.
 * Let `P_c = cfc ({c}.indicator 1) Z` be the spectral projections of `Z`. On the centralizer of
-  `Z` the function `Λ g = ∑ c, c * log ‖det (P_c * g + 1 - P_c)‖` is a continuous homomorphism to
-  `ℝ`, and
+  `Z` the function `Λ g = ∑ c, c * log ‖det (P_c * g + 1 - P_c)‖` is a homomorphism to `ℝ`
+  (`Matrix.IsHermitian.spectralCharacter`), and
   `Λ (exp (t Y)) = t * re (trace (Z * Y))` for `Y` commuting with `Z`. It vanishes on the
-  exponential lines of `𝔥`, so its kernel, a closed subgroup whose Lie algebra contains `𝔥`,
-  contains the connected group `H` (`TauCeti.Lie.le_of_lieSubalgebraOfSubgroup_le`). Hence
+  exponential lines of `𝔥`, so its kernel, a subgroup whose Lie algebra contains `𝔥`, contains the
+  closed connected group `H` (`Subgroup.le_of_linearLieSubalgebra_le`). Hence
   `0 = Λ (exp Z) = re (trace (Z * Z))`, so `Z = 0` and `X = X₁ ∈ 𝔥`.
 
 The finiteness of the component group is needed: the powers of `diag (2, 1/2)` form a closed
@@ -72,10 +68,12 @@ subgroup of `GL(2, ℝ)` stable under transpose, which contains no other point o
   whose exponential line lies in `H` are the Hermitian elements of the Lie algebra
   `Subgroup.linearLieSubalgebra H`.
 * `Subgroup.hermitianLieSubmodule`: the Hermitian part `𝔭_H` of the Lie algebra of `H`, a real
-  subspace of the matrices, with `Subgroup.mem_hermitianLieSubmodule_iff` describing it for closed
-  `H` as the Hermitian `X` with `exp (t X) ∈ H` for every real `t`.
-* `Subgroup.one_mem_hermitianLieSubmodule_iff`: the identity matrix lies in `𝔭_H` exactly when a
-  closed `H` contains the positive real scalar matrices.
+  subspace of the matrices, with `Subgroup.mem_hermitianLieSubmodule_iff` describing it
+  as the Hermitian `X` with `exp (t X) ∈ H` for every real `t`, and
+  `Subgroup.mem_hermitianLieSubmodule_iff_isSymm` over `ℝ` as the symmetric elements of the Lie
+  algebra.
+* `Subgroup.one_mem_hermitianLieSubmodule_iff`: the identity matrix lies in `𝔭_H` exactly when
+  `H` contains the positive real scalar matrices.
 * `Subgroup.cartanHomeomorphOfIsClosed`: the homeomorphism `K_H × 𝔭_H ≃ₜ H`,
   `(k, X) ↦ k * exp X`, with `val_cartanHomeomorphOfIsClosed_apply`.
 * `Subgroup.existsUnique_unitary_mul_exp_of_isClosed`: every `g ∈ H` is uniquely `k * exp X` with
@@ -120,102 +118,25 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRat
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-! ### A character of the centralizer of a Hermitian matrix -/
+/-! ### The kernel of the spectral character of a Hermitian matrix -/
 
 section Character
 
 variable {Z : Matrix n n 𝕜} (hZ : Z.IsHermitian)
 
-/-- A matrix commuting with `Z` commutes with its spectral projections. -/
-private theorem commute_cfc_indicator {g : Matrix n n 𝕜} (hg : Commute g Z) (c : ℝ) :
-    Commute g (cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z) :=
-  (Commute.cfc_real hg.symm _).symm
-
-omit hZ in
-private theorem isIdempotentElem_cfc_indicator (c : ℝ) :
-    IsIdempotentElem (cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z) :=
-  (TauCeti.isStarProjection_cfc_indicator Z {c}).isIdempotentElem
-
-omit hZ in
-/-- The character `Λ g = ∑ c, c * log ‖det (P_c * g + 1 - P_c)‖` of the centralizer of `Z`, where
-`P_c = cfc ({c}.indicator 1) Z` are the spectral projections of `Z`. -/
-private def charFun (g : Matrix n n 𝕜) : ℝ :=
-  ∑ c ∈ Finset.univ.image hZ.eigenvalues,
-    c * Real.log ‖(cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z * g + 1 -
-      cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z).det‖
-
-private theorem det_cfc_indicator_mul_ne_zero {g : GL n 𝕜} (hg : Commute (g : Matrix n n 𝕜) Z)
-    (c : ℝ) :
-    (cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z * g + 1 -
-      cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z).det ≠ 0 :=
-  (isUnit_det_mul_add_one_sub (isIdempotentElem_cfc_indicator (Z := Z) c) g.isUnit
-    (commute_cfc_indicator hg c).symm).ne_zero
-
-private theorem charFun_mul {g h : GL n 𝕜} (hg : Commute (g : Matrix n n 𝕜) Z)
-    (hh : Commute (h : Matrix n n 𝕜) Z) :
-    charFun hZ ((g : Matrix n n 𝕜) * h) = charFun hZ g + charFun hZ h := by
-  simp only [charFun, ← Finset.sum_add_distrib, ← mul_add]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [← (isIdempotentElem_cfc_indicator c).mul_add_one_sub_mul_mul_add_one_sub
-      (commute_cfc_indicator hg c).symm, det_mul, norm_mul,
-    Real.log_mul (norm_ne_zero_iff.2 (det_cfc_indicator_mul_ne_zero hg c))
-      (norm_ne_zero_iff.2 (det_cfc_indicator_mul_ne_zero hh c))]
-
-private theorem charFun_exp {M : Matrix n n 𝕜} (hM : Commute M Z) :
-    charFun hZ (NormedSpace.exp M) = RCLike.re (Z * M).trace := by
-  have h (c : ℝ) : cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z * NormedSpace.exp M + 1 -
-      cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z =
-      NormedSpace.exp (cfc (Set.indicator {c} (1 : ℝ → ℝ)) Z * M) :=
-    ((isIdempotentElem_cfc_indicator c).exp_mul (commute_cfc_indicator hM c).symm).symm
-  simp only [charFun, h, det_exp, RCLike.norm_exp, Real.log_exp]
-  conv_rhs => rw [← hZ.sum_smul_cfc_indicator]
-  simp only [Finset.sum_mul, trace_sum, map_sum, smul_mul_assoc, trace_smul, RCLike.smul_re]
-
-/-- The character `charFun` vanishes at the identity. -/
-private theorem charFun_one : charFun hZ 1 = 0 := by
-  simp only [charFun, Matrix.mul_one, add_sub_cancel_left, det_one, norm_one, Real.log_one,
-    mul_zero, Finset.sum_const_zero]
-
-/-- The character `charFun` on the units of the centralizer of `Z`, as a homomorphism to
-`Multiplicative ℝ`. -/
-private def charHom : (Submonoid.centralizer {Z}).units →* Multiplicative ℝ where
-  toFun g := Multiplicative.ofAdd (charFun hZ (g : GL n 𝕜))
-  map_one' := by rw [OneMemClass.coe_one, Units.val_one, charFun_one, ofAdd_zero]
-  map_mul' g h := by
-    rw [← ofAdd_add, ← charFun_mul hZ (Submonoid.mem_units_centralizer_singleton_iff.1 g.property)
-      (Submonoid.mem_units_centralizer_singleton_iff.1 h.property), Subgroup.coe_mul, Units.val_mul]
-
-/-- The kernel of the character `charFun` on the centralizer of `Z`, as a subgroup of
-`GL n 𝕜`. -/
+/-- The kernel of the spectral character `Matrix.IsHermitian.spectralCharacter` of the centralizer
+of `Z`, as a subgroup of `GL n 𝕜`. -/
 private def charSubgroup : Subgroup (GL n 𝕜) :=
-  (charHom hZ).ker.map (Submonoid.centralizer {Z}).units.subtype
+  (hZ.spectralCharacter : (Submonoid.centralizer {Z}).units →* Multiplicative ℝ).ker.map
+    (Submonoid.centralizer {Z}).units.subtype
 
 private theorem mem_charSubgroup {g : GL n 𝕜} :
-    g ∈ charSubgroup hZ ↔ Commute (g : Matrix n n 𝕜) Z ∧ charFun hZ g = 0 := by
-  simp only [charSubgroup, Subgroup.mem_map, MonoidHom.mem_ker, charHom, MonoidHom.coe_mk,
-    OneHom.coe_mk, ofAdd_eq_one, Subgroup.coe_subtype]
+    g ∈ charSubgroup hZ ↔ Commute (g : Matrix n n 𝕜) Z ∧ hZ.spectralLogDet g = 0 := by
+  simp only [charSubgroup, Subgroup.mem_map, MonoidHom.mem_ker, MonoidHom.coe_ofClass,
+    ← toAdd_eq_zero, IsHermitian.toAdd_spectralCharacter_apply, Subgroup.coe_subtype]
   refine ⟨?_, fun h ↦ ⟨⟨g, Submonoid.mem_units_centralizer_singleton_iff.2 h.1⟩, h.2, rfl⟩⟩
   rintro ⟨x, hx, rfl⟩
   exact ⟨Submonoid.mem_units_centralizer_singleton_iff.1 x.property, hx⟩
-
-private theorem isClosed_charSubgroup : IsClosed (charSubgroup hZ : Set (GL n 𝕜)) := by
-  have hC : IsClosed {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} := by
-    convert Submonoid.isClosed_units_centralizer {Z} using 1
-    ext g
-    exact Submonoid.mem_units_centralizer_singleton_iff.symm
-  have hcont : ContinuousOn (fun g : GL n 𝕜 ↦ charFun hZ g)
-      {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} := by
-    simp only [charFun]
-    refine continuousOn_finsetSum _ fun c _ ↦ ContinuousOn.mul continuousOn_const ?_
-    refine ContinuousOn.log ?_ fun g hg ↦
-      norm_ne_zero_iff.2 (det_cfc_indicator_mul_ne_zero hg c)
-    exact (((continuous_const.mul Units.continuous_val).add continuous_const).sub
-      continuous_const).matrix_det.norm.continuousOn
-  have hset : (charSubgroup hZ : Set (GL n 𝕜)) =
-      {g : GL n 𝕜 | Commute (g : Matrix n n 𝕜) Z} ∩ (fun g : GL n 𝕜 ↦ charFun hZ g) ⁻¹' {0} :=
-    Set.ext fun _ ↦ mem_charSubgroup hZ
-  rw [hset]
-  exact hcont.preimage_isClosed_of_isClosed hC isClosed_singleton
 
 end Character
 
@@ -247,15 +168,15 @@ private theorem eq_zero_of_expUnit_mem (hH : IsClosed (H : Set (GL n 𝕜)))
     (horth : ∀ Y ∈ H.linearLieSubalgebra, RCLike.re (Z * Y).trace = 0)
     (hZH : TauCeti.expUnit Z ∈ H) : Z = 0 := by
   have hle : H ≤ charSubgroup hZ :=
-    Subgroup.le_of_linearLieSubalgebra_le hH hconn (isClosed_charSubgroup hZ) fun Y hY ↦
-      (Subgroup.mem_linearLieSubalgebra_iff (isClosed_charSubgroup hZ)).2 <|
+    Subgroup.le_of_linearLieSubalgebra_le hH hconn fun Y hY ↦
+      Subgroup.mem_linearLieSubalgebra_iff.2 <|
         Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦
         (mem_charSubgroup hZ).2
           ⟨by rw [TauCeti.expUnit_coe]; exact ((hcomm Y hY).smul_left t).exp_left, by
-            rw [TauCeti.expUnit_coe, charFun_exp hZ ((hcomm Y hY).smul_left t), mul_smul_comm,
-              trace_smul, RCLike.smul_re, horth Y hY, mul_zero]⟩
+            rw [TauCeti.expUnit_coe, hZ.spectralLogDet_exp ((hcomm Y hY).smul_left t),
+              mul_smul_comm, trace_smul, RCLike.smul_re, horth Y hY, mul_zero]⟩
   have h := ((mem_charSubgroup hZ).1 (hle hZH)).2
-  rw [TauCeti.expUnit_coe, charFun_exp hZ (Commute.refl Z)] at h
+  rw [TauCeti.expUnit_coe, hZ.spectralLogDet_exp (Commute.refl Z)] at h
   refine re_trace_mul_conjTranspose_self_eq_zero_iff.1 ?_
   rwa [hZ.eq]
 
@@ -274,7 +195,7 @@ private theorem mem_lieAlg_of_isPreconnected (hH : IsClosed (H : Set (GL n 𝕜)
     rwa [← TauCeti.expUnit_neg, TauCeti.expUnit_coe, TauCeti.expUnit_coe] at this
   obtain ⟨X₁, hX₁, -, Z, hZ, rfl, horth⟩ :=
     hX.exists_add_orthogonal (V := H.linearLieSubalgebra.toSubmodule) fun _ ↦
-      Subgroup.star_mem_linearLieSubalgebra hH hstar
+      Subgroup.star_mem_linearLieSubalgebra hstar
   -- `Z` commutes with the Lie algebra: the commutator lies in it and is orthogonal to it.
   have hcomm (Y : Matrix n n 𝕜) (hY : Y ∈ H.linearLieSubalgebra) : Commute Y Z := by
     set A := Z * Y - Y * Z
@@ -293,7 +214,7 @@ private theorem mem_lieAlg_of_isPreconnected (hH : IsClosed (H : Set (GL n 𝕜)
       rw [htr]
       exact horth _ (commutator_mem_lieAlg hY hW)
     have h0 := re_trace_mul_conjTranspose_self_eq_zero_iff.1
-      (hAorth _ (Subgroup.star_mem_linearLieSubalgebra hH hstar hA))
+      (hAorth _ (Subgroup.star_mem_linearLieSubalgebra hstar hA))
     exact (sub_eq_zero.1 h0).symm
   -- Hence `exp Z = exp (-X₁) * exp X` lies in `H`, and the character argument gives `Z = 0`.
   have hZH : TauCeti.expUnit Z ∈ H := by
@@ -301,8 +222,8 @@ private theorem mem_lieAlg_of_isPreconnected (hH : IsClosed (H : Set (GL n 𝕜)
       rw [← TauCeti.expUnit_neg, ← TauCeti.expUnit_add_of_commute
         ((Commute.refl X₁).neg_left.add_right (hcomm X₁ hX₁).neg_left), neg_add_cancel_left]
     rw [this]
-    have hX₁H := Subgroup.mem_linearLieAlgebra_iff.1 ((H.mem_linearLieSubalgebra_iff hH).1 hX₁) 1
-    rw [one_smul] at hX₁H
+    have hX₁H := Subgroup.expUnit_mem_of_mem_linearLieAlgebra
+      (H.mem_linearLieSubalgebra_iff.1 hX₁)
     exact H.mul_mem (H.inv_mem hX₁H) hXH
   rw [eq_zero_of_expUnit_mem hH hconn hZ hcomm horth hZH, add_zero]
   exact hX₁
@@ -329,10 +250,10 @@ private theorem mem_lieAlg_of_pow_mem (hH : IsClosed (H : Set (GL n 𝕜)))
   have hmX : ((m : ℝ) • X).IsHermitian := by
     rw [IsHermitian, conjTranspose_smul, star_trivial, hX.eq]
   have h :=
-    (Subgroup.mem_linearLieSubalgebra_iff (H.isClosed_ambientConnectedComponentOfOne hH)).1
+    Subgroup.mem_linearLieSubalgebra_iff.1
     (mem_lieAlg_of_isPreconnected (H.isClosed_ambientConnectedComponentOfOne hH) hstar₀
       H.isPreconnected_ambientConnectedComponentOfOne hmX hpow)
-  refine (H.mem_linearLieSubalgebra_iff hH).2 <| Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦ ?_
+  refine H.mem_linearLieSubalgebra_iff.2 <| Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦ ?_
   have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
   have := H.ambientConnectedComponentOfOne_le (Subgroup.mem_linearLieAlgebra_iff.1 h (t / m))
   rwa [smul_smul, div_mul_cancel₀ t hm'] at this
@@ -371,7 +292,7 @@ theorem exists_mem_coe_eq_exp_smul_of_pow_mem_connectedComponentOfOne
     ∃ h ∈ H, (h : Matrix n n 𝕜) = NormedSpace.exp (t • X) := by
   obtain rfl := eq_expUnit_of_coe_eq hgX
   exact H.mem_linearLieAlgebra_iff_forall_exp.1
-    ((H.mem_linearLieSubalgebra_iff hH).1 (mem_lieAlg_of_pow_mem hH hstar hX hg hm)) t
+    (H.mem_linearLieSubalgebra_iff.1 (mem_lieAlg_of_pow_mem hH hstar hX hg hm)) t
 
 /-- **The line through a positive element.** Let `H` be a closed subgroup of `GL n 𝕜`, for
 `𝕜 = ℝ` or `ℂ`, stable under the conjugate transpose and with finitely many connected components.
@@ -387,17 +308,16 @@ theorem exists_mem_coe_eq_exp_smul_of_isClosed (hH : IsClosed (H : Set (GL n �
 
 /-- The exponential-line condition of the domain of `Subgroup.cartanHomeomorphOfIsClosed`, written
 through the matrix exponential, is membership in the Lie algebra
-`Subgroup.linearLieSubalgebra H` of a closed subgroup `H` of `GL n 𝕜`, for the
+`Subgroup.linearLieSubalgebra H` of a subgroup `H` of `GL n 𝕜`, for the
 `ℓ²` operator norm on matrices. -/
-theorem forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra
-    (hH : IsClosed (H : Set (GL n 𝕜))) (X : Matrix n n 𝕜) :
+theorem forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra (X : Matrix n n 𝕜) :
     (∀ t : ℝ, ∃ h ∈ H, (h : Matrix n n 𝕜) = NormedSpace.exp (t • X)) ↔
       X ∈ H.linearLieSubalgebra := by
-  rw [H.mem_linearLieSubalgebra_iff hH, mem_linearLieAlgebra_iff_forall_exp]
+  rw [H.mem_linearLieSubalgebra_iff, mem_linearLieAlgebra_iff_forall_exp]
 
 variable (H) in
 /-- The Hermitian part `𝔭_H` of the Lie algebra of a subgroup `H` of `GL n 𝕜`: the Hermitian
-matrices of `Subgroup.linearLieSubalgebra H`. For a closed `H` these are the Hermitian matrices
+matrices of `Subgroup.linearLieSubalgebra H`. These are the Hermitian matrices
 whose exponential line lies in `H` (`Subgroup.mem_hermitianLieSubmodule_iff`). -/
 def hermitianLieSubmodule : Submodule ℝ (Matrix n n 𝕜) :=
   selfAdjoint.submodule ℝ (Matrix n n 𝕜) ⊓ H.linearLieSubalgebra.toSubmodule
@@ -408,21 +328,21 @@ theorem mem_hermitianLieSubmodule {X : Matrix n n 𝕜} :
     X ∈ H.hermitianLieSubmodule ↔ IsSelfAdjoint X ∧ X ∈ H.linearLieSubalgebra :=
   Iff.rfl
 
-/-- For a closed subgroup `H` of `GL n 𝕜`, a matrix lies in the Hermitian part `𝔭_H` of the Lie
+/-- For a subgroup `H` of `GL n 𝕜`, a matrix lies in the Hermitian part `𝔭_H` of the Lie
 algebra of `H` exactly when it is Hermitian and its whole exponential line lies in `H`. -/
-theorem mem_hermitianLieSubmodule_iff (hH : IsClosed (H : Set (GL n 𝕜))) {X : Matrix n n 𝕜} :
+theorem mem_hermitianLieSubmodule_iff {X : Matrix n n 𝕜} :
     X ∈ H.hermitianLieSubmodule ↔
       X.IsHermitian ∧ ∀ t : ℝ, ∃ h ∈ H, (h : Matrix n n 𝕜) = NormedSpace.exp (t • X) := by
-  rw [mem_hermitianLieSubmodule, forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra hH,
+  rw [mem_hermitianLieSubmodule, forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra,
     ← Matrix.isHermitian_iff_isSelfAdjoint]
 
-/-- **The positive scalars and `𝔭_H`.** A closed subgroup `H` of `GL n 𝕜` contains the positive
+/-- **The positive scalars and `𝔭_H`.** A subgroup `H` of `GL n 𝕜` contains the positive
 real scalar matrices exactly when the identity matrix lies in the Hermitian part `𝔭_H` of its Lie
 algebra. -/
-theorem one_mem_hermitianLieSubmodule_iff (hH : IsClosed (H : Set (GL n 𝕜))) :
+theorem one_mem_hermitianLieSubmodule_iff :
     (1 : Matrix n n 𝕜) ∈ H.hermitianLieSubmodule ↔
       ∀ c : ℝ, 0 < c → ∃ h ∈ H, (h : Matrix n n 𝕜) = c • 1 := by
-  rw [mem_hermitianLieSubmodule_iff hH]
+  rw [mem_hermitianLieSubmodule_iff]
   refine ⟨fun h c hc ↦ ?_, fun h ↦ ⟨isHermitian_one, fun t ↦ ?_⟩⟩
   · obtain ⟨g, hg, he⟩ := h.2 (Real.log c)
     rw [← Real.exp_log hc]
@@ -430,14 +350,22 @@ theorem one_mem_hermitianLieSubmodule_iff (hH : IsClosed (H : Set (GL n 𝕜))) 
   · obtain ⟨g, hg, he⟩ := h (Real.exp t) (Real.exp_pos t)
     exact ⟨g, hg, he.trans (NormedSpace.exp_real_smul_one t).symm⟩
 
-/-- For a closed subgroup `H` of `GL n 𝕜`, a matrix lies in the Hermitian part `𝔭_H` of the Lie
+/-- For a subgroup `H` of `GL n 𝕜`, a matrix lies in the Hermitian part `𝔭_H` of the Lie
 algebra of `H` exactly when it is Hermitian and the unit exponentials of its real multiples lie in
 `H`. -/
-theorem mem_hermitianLieSubmodule_iff_forall_expUnit_mem (hH : IsClosed (H : Set (GL n 𝕜)))
+theorem mem_hermitianLieSubmodule_iff_forall_expUnit_mem
     {X : Matrix n n 𝕜} :
     X ∈ H.hermitianLieSubmodule ↔ X.IsHermitian ∧ ∀ t : ℝ, TauCeti.expUnit (t • X) ∈ H := by
-  rw [mem_hermitianLieSubmodule, H.mem_linearLieSubalgebra_iff hH, mem_linearLieAlgebra_iff,
+  rw [mem_hermitianLieSubmodule, H.mem_linearLieSubalgebra_iff, mem_linearLieAlgebra_iff,
     ← Matrix.isHermitian_iff_isSelfAdjoint]
+
+/-- For a subgroup `G` of `GL n ℝ`, the Hermitian part of its Lie algebra consists of the
+symmetric matrices in its Lie algebra. -/
+theorem mem_hermitianLieSubmodule_iff_isSymm {G : Subgroup (GL n ℝ)} {X : Matrix n n ℝ} :
+    X ∈ G.hermitianLieSubmodule ↔ X.IsSymm ∧ X ∈ G.linearLieAlgebra := by
+  rw [mem_hermitianLieSubmodule, mem_linearLieSubalgebra_iff,
+    ← Matrix.isHermitian_iff_isSelfAdjoint, IsHermitian, conjTranspose_eq_transpose_of_trivial,
+    IsSymm]
 
 /-- The Hermitian part of the Lie algebra of the whole group `GL n 𝕜` is the space of all
 Hermitian matrices. -/
@@ -445,7 +373,7 @@ Hermitian matrices. -/
 theorem hermitianLieSubmodule_top :
     (⊤ : Subgroup (GL n 𝕜)).hermitianLieSubmodule = selfAdjoint.submodule ℝ (Matrix n n 𝕜) :=
   le_antisymm (fun _ hX ↦ (mem_hermitianLieSubmodule.1 hX).1) fun X hX ↦
-    (mem_hermitianLieSubmodule_iff isClosed_univ).2 ⟨Matrix.isHermitian_iff_isSelfAdjoint.2 hX,
+    mem_hermitianLieSubmodule_iff.2 ⟨Matrix.isHermitian_iff_isSelfAdjoint.2 hX,
       fun t ↦ ⟨TauCeti.expUnit (t • X), mem_top _, TauCeti.expUnit_coe _⟩⟩
 
 /-- For a closed subgroup `H` of `GL n 𝕜` stable under the conjugate transpose and with finitely
@@ -463,16 +391,16 @@ theorem expUnit_smul_mem_of_isClosed (hH : IsClosed (H : Set (GL n 𝕜)))
 of `H` and `𝔭_H` the Hermitian part of its Lie algebra, is the domain of
 `Subgroup.cartanHomeomorph`, written through subtypes and the unit exponential. The identification
 keeps the values of both factors. -/
-private def cartanDomainHomeomorph (hH : IsClosed (H : Set (GL n 𝕜))) :
+private def cartanDomainHomeomorph :
     H.unitaryPart × H.hermitianLieSubmodule ≃ₜ
       {k : unitaryGroup n 𝕜 // Unitary.toUnits k ∈ H} ×
         {x : selfAdjoint (Matrix n n 𝕜) // ∀ t : ℝ, TauCeti.expUnit (t • (x : Matrix n n 𝕜)) ∈ H} :=
   ((Homeomorph.refl _).subtype fun _ ↦ by simp).prodCongr
     { toFun X := ⟨⟨X, (mem_hermitianLieSubmodule.1 X.property).1⟩,
         mem_linearLieAlgebra_iff.1
-          ((H.mem_linearLieSubalgebra_iff hH).1 (mem_hermitianLieSubmodule.1 X.property).2)⟩
+          (H.mem_linearLieSubalgebra_iff.1 (mem_hermitianLieSubmodule.1 X.property).2)⟩
       invFun x := ⟨x, mem_hermitianLieSubmodule.2 ⟨x.val.property,
-        (H.mem_linearLieSubalgebra_iff hH).2 (mem_linearLieAlgebra_iff.2 x.property)⟩⟩
+        H.mem_linearLieSubalgebra_iff.2 (mem_linearLieAlgebra_iff.2 x.property)⟩⟩
       left_inv _ := rfl
       right_inv _ := rfl
       continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
@@ -480,32 +408,32 @@ private def cartanDomainHomeomorph (hH : IsClosed (H : Set (GL n 𝕜))) :
 
 /-- `cartanDomainHomeomorph` keeps the value of the unitary factor. -/
 @[simp]
-private theorem coe_cartanDomainHomeomorph_apply_fst (hH : IsClosed (H : Set (GL n 𝕜)))
+private theorem coe_cartanDomainHomeomorph_apply_fst
     (p : H.unitaryPart × H.hermitianLieSubmodule) :
-    ((cartanDomainHomeomorph hH p).1 : unitaryGroup n 𝕜) = p.1 := by
+    ((cartanDomainHomeomorph p).1 : unitaryGroup n 𝕜) = p.1 := by
   simp [cartanDomainHomeomorph]
 
 /-- `cartanDomainHomeomorph` keeps the value of the Hermitian factor. -/
 @[simp]
-private theorem coe_cartanDomainHomeomorph_apply_snd (hH : IsClosed (H : Set (GL n 𝕜)))
+private theorem coe_cartanDomainHomeomorph_apply_snd
     (p : H.unitaryPart × H.hermitianLieSubmodule) :
-    (((cartanDomainHomeomorph hH p).2 : selfAdjoint (Matrix n n 𝕜)) : Matrix n n 𝕜) = p.2 :=
+    (((cartanDomainHomeomorph p).2 : selfAdjoint (Matrix n n 𝕜)) : Matrix n n 𝕜) = p.2 :=
   rfl
 
 /-- The inverse of `cartanDomainHomeomorph` keeps the value of the unitary factor. -/
 @[simp]
-private theorem coe_cartanDomainHomeomorph_symm_apply_fst (hH : IsClosed (H : Set (GL n 𝕜)))
+private theorem coe_cartanDomainHomeomorph_symm_apply_fst
     (q : {k : unitaryGroup n 𝕜 // Unitary.toUnits k ∈ H} ×
       {x : selfAdjoint (Matrix n n 𝕜) // ∀ t : ℝ, TauCeti.expUnit (t • (x : Matrix n n 𝕜)) ∈ H}) :
-    (((cartanDomainHomeomorph hH).symm q).1 : unitaryGroup n 𝕜) = q.1 := by
+    ((cartanDomainHomeomorph.symm q).1 : unitaryGroup n 𝕜) = q.1 := by
   simp [cartanDomainHomeomorph]
 
 /-- The inverse of `cartanDomainHomeomorph` keeps the value of the Hermitian factor. -/
 @[simp]
-private theorem coe_cartanDomainHomeomorph_symm_apply_snd (hH : IsClosed (H : Set (GL n 𝕜)))
+private theorem coe_cartanDomainHomeomorph_symm_apply_snd
     (q : {k : unitaryGroup n 𝕜 // Unitary.toUnits k ∈ H} ×
       {x : selfAdjoint (Matrix n n 𝕜) // ∀ t : ℝ, TauCeti.expUnit (t • (x : Matrix n n 𝕜)) ∈ H}) :
-    (((cartanDomainHomeomorph hH).symm q).2 : Matrix n n 𝕜) =
+    ((cartanDomainHomeomorph.symm q).2 : Matrix n n 𝕜) =
       ((q.2 : selfAdjoint (Matrix n n 𝕜)) : Matrix n n 𝕜) :=
   rfl
 
@@ -524,7 +452,7 @@ matrices: `𝔭_H` is the space of Hermitian `X` with `exp (t X) ∈ H` for all 
 def cartanHomeomorphOfIsClosed (hH : IsClosed (H : Set (GL n 𝕜)))
     (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H)) :
     H.unitaryPart × H.hermitianLieSubmodule ≃ₜ H :=
-  (cartanDomainHomeomorph hH).trans
+  cartanDomainHomeomorph.trans
     (H.cartanHomeomorph hstar (expUnit_smul_mem_of_isClosed hH hstar hfin))
 
 /-- The Cartan decomposition of `H` sends `(k, X)` to `k * exp X`. -/

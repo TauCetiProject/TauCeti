@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Current.TestForm
+public import TauCeti.Geometry.Manifold.DifferentialForm.Comass
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -51,12 +53,24 @@ theorem norm_formEquiv_eq_zero {s : TestForm I M k} {x : M} (hx : s x = 0) :
   (congrArg norm (formEquiv_apply_eq_zero_iff.2 hx)).trans
     (norm_zero (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ))
 
+/-- The comass of a test form has compact support. -/
+theorem hasCompactSupport_norm_formEquiv (s : TestForm I M k) :
+    HasCompactSupport fun x ↦ ‖formEquiv s x‖ :=
+  .intro' s.isCompact_tsupport isClosed_closure fun _ hx ↦
+    norm_formEquiv_eq_zero (Bundle.apply_eq_zero_of_notMem_closure hx)
+
+/-- The comass of a test form is a continuous function when the Riemannian metric is
+continuous. -/
+theorem continuous_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (s : TestForm I M k) : Continuous fun x ↦ ‖formEquiv s x‖ :=
+  (s.isSmoothForm_formEquiv.continuous_comass (isContinuousTangentNorm_norm I M)).congr
+    (RoughForm.comass_normSeminorm _)
+
 /-- The comass of a test form is uniformly bounded when the Riemannian metric is continuous. -/
 theorem exists_bound_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (s : TestForm I M k) : ∃ C : ℝ≥0, ∀ x, ‖formEquiv s x‖ ≤ C := by
-  have hα : IsSmoothForm I 0 (fun x ↦ formEquiv s x) :=
-    (isSmoothForm_def 0 _).2 ((formEquiv s).contMDiff.of_le bot_le)
-  obtain ⟨C, hC⟩ := hα.exists_bound_norm_of_isCompact (formEquiv s).isCompact_tsupport
+  obtain ⟨C, hC⟩ := (s.isSmoothForm_formEquiv.of_le bot_le).exists_bound_norm_of_isCompact
+    (formEquiv s).isCompact_tsupport
   refine ⟨C, fun x ↦ ?_⟩
   by_cases hx : formEquiv s x = 0
   · rw [norm_formEquiv_eq_zero (formEquiv_apply_eq_zero_iff.1 hx)]
@@ -261,7 +275,7 @@ private theorem eNorm_apply_add_le_localMass_union_of_disjoint (h : Disjoint U V
   have hsupport : closure {x | (s' + t') x ≠ 0} ⊆ U ∪ V :=
     (BundleTest.tsupport_add_subset s' t').trans (union_subset_union hs' ht')
   have hnorm (x : M) : ‖TestForm.formEquiv (s' + t') x‖ ≤ 1 := by
-    rw [TestForm.formEquiv.map_add, BundleTest.add_apply]
+    rw [TestForm.formEquiv_add_apply]
     by_cases hx : x ∈ U
     · have hz : t' x = 0 := by
         by_contra hn
@@ -318,6 +332,17 @@ theorem localMass_add_le : localMass (T + S) U ≤ localMass T U + localMass S U
 
 /-- The mass of a sum is bounded by the sum of the masses. -/
 theorem mass_add_le : mass (T + S) ≤ mass T + mass S := localMass_add_le
+
+/-- The local mass of a finite sum of currents is at most the sum of the local masses. -/
+theorem localMass_sum_le {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
+    localMass (∑ i ∈ s, T i) U ≤ ∑ i ∈ s, localMass (T i) U :=
+  Finset.le_sum_of_subadditive (localMass · U) (localMass_zero U).le
+    (fun _ _ ↦ localMass_add_le) s T
+
+/-- The mass of a finite sum of currents is at most the sum of the masses. -/
+theorem mass_sum_le {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
+    mass (∑ i ∈ s, T i) ≤ ∑ i ∈ s, mass (T i) :=
+  localMass_sum_le s T
 
 /-- The sum of two currents of finite mass has finite mass. -/
 theorem mass_add_ne_top (hT : mass T ≠ ⊤) (hS : mass S ≠ ⊤) : mass (T + S) ≠ ⊤ :=
@@ -433,6 +458,24 @@ theorem HasLocallyFiniteMass.exists_open_localMass_ne_top [T2Space M]
   obtain ⟨V, hV, hKV, hVU, hVc⟩ := exists_open_between_and_isCompact_closure hK hU hKU
   exact ⟨V, hV, hKV, hVU, hVc, ne_top_of_le_ne_top
     (hasLocallyFiniteMass_iff_localMass_ne_top.1 hT _ hVc) (localMass_mono subset_closure)⟩
+
+/-- A current on a Hausdorff manifold has locally finite mass exactly when every point has an open
+neighbourhood of finite local mass. -/
+theorem hasLocallyFiniteMass_iff_exists_open_localMass_ne_top [T2Space M] :
+    HasLocallyFiniteMass T ↔ ∀ p : M, ∃ U : Set M, IsOpen U ∧ p ∈ U ∧ localMass T U ≠ ⊤ := by
+  refine ⟨fun hT p ↦ ?_, fun h ↦ hasLocallyFiniteMass_iff_localMass_ne_top.2 fun K hK ↦ ?_⟩
+  · obtain ⟨V, hV, hpV, -, -, hTV⟩ :=
+      hT.exists_open_localMass_ne_top (isCompact_singleton (x := p)) isOpen_univ (subset_univ _)
+    exact ⟨V, hV, singleton_subset_iff.1 hpV, hTV⟩
+  obtain ⟨U, -, hKU, hU⟩ : ∃ U : Set M, IsOpen U ∧ K ⊆ U ∧ localMass T U ≠ ⊤ := by
+    refine hK.induction_on ⟨∅, isOpen_empty, Subset.rfl, by simp⟩ ?_ ?_ fun p _ ↦ ?_
+    · exact fun s t hst ⟨U, hUo, htU, hU⟩ ↦ ⟨U, hUo, hst.trans htU, hU⟩
+    · rintro s t ⟨U, hUo, hsU, hU⟩ ⟨V, hVo, htV, hV⟩
+      exact ⟨U ∪ V, hUo.union hVo, union_subset_union hsU htV,
+        ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hU, hV⟩) (localMass_union_le hUo hVo)⟩
+    · obtain ⟨U, hUo, hpU, hU⟩ := h p
+      exact ⟨U, mem_nhdsWithin_of_mem_nhds (hUo.mem_nhds hpU), U, hUo, Subset.rfl, hU⟩
+  exact ne_top_of_le_ne_top hU (localMass_mono hKU)
 
 /-- Globally finite mass implies locally finite mass. -/
 theorem hasLocallyFiniteMass_of_mass_ne_top (h : mass T ≠ ⊤) : HasLocallyFiniteMass T :=

@@ -36,7 +36,7 @@ For complex-valued coefficients `f : ℕ → ℂ`, these two roles separate:
 * **Interval and sharp cutoffs under a majorant (`wienerIkehara_interval`).** If `‖f n‖ ≤ g n` for
   all `n ≠ 0` and a sequence `g : ℕ → ℝ` whose Dirichlet series has its own summability on
   `Re s > 1` and continuous boundary data `(H, B)` on `Re s ≥ 1`, then
-  `(S_f (b x) - S_f (a x)) / x → A (b - a)` for all `0 ≤ a ≤ b`, where `S_f` is
+  `(S_f (b x) - S_f (a x)) / x → A (b - a)` for all `a, b ≥ 0`, where `S_f` is
   `TauCeti.summatory (fun n : ℕ ↦ n)` on the zero-adjusted sequence
   `n ↦ if n = 0 then 0 else f n`. In particular, sequences bounded on positive indices
   (`‖f n‖ ≤ M` for `n ≠ 0`) satisfy the interval and sharp-cutoff asymptotics via the constant
@@ -53,7 +53,7 @@ For complex-valued coefficients `f : ℕ → ℂ`, these two roles separate:
 * `TauCeti.LSeries.wienerIkehara_smoothed`: the smoothed Wiener--Ikehara asymptotic for complex
   coefficients under a Chebyshev bound and a continuous compactly supported test function `ψ`.
 * `TauCeti.LSeries.wienerIkehara_interval`: the interval asymptotic
-  `(S_f (b x) - S_f (a x)) / x → A (b - a)` for `0 ≤ a ≤ b` under a nonnegative majorant with
+  `(S_f (b x) - S_f (a x)) / x → A (b - a)` for `a, b ≥ 0` under a nonnegative majorant with
   continuous boundary data.
 * `TauCeti.LSeries.wienerIkehara_of_norm_le`: the sharp-cutoff specialization
   `(∑_{1 ≤ n ≤ x} f n) / x → A` under a nonnegative majorant.
@@ -425,10 +425,10 @@ private lemma tendsto_inv_mul_sum_Icc_re_of_nonneg {u : ℕ → ℂ} {U : ℂ �
   simp [a, Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hn).1]
 
 /-- If `(∑_{1 ≤ n ≤ x} f n) / x → A` as `x → ∞`, then
-`(S_f (b * x) - S_f (a * x)) / x → A * (b - a)` for all `0 ≤ a ≤ b`. -/
+`(S_f (b * x) - S_f (a * x)) / x → A * (b - a)` for all `0 ≤ a` and `0 ≤ b`. -/
 private lemma tendsto_summatory_sub_div_of_tendsto_sum_Icc_div {f : ℕ → ℂ} {A : ℂ} {a b : ℝ}
     (h : Tendsto (fun x : ℝ ↦ (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, f n) / x) atTop (𝓝 A))
-    (ha : 0 ≤ a) (hab : a ≤ b) :
+    (ha : 0 ≤ a) (hb : 0 ≤ b) :
     Tendsto (fun x : ℝ ↦
       (TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (b * x) -
         TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (a * x)) / x)
@@ -437,22 +437,16 @@ private lemma tendsto_summatory_sub_div_of_tendsto_sum_Icc_div {f : ℕ → ℂ}
       Tendsto (fun x : ℝ ↦
         TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (c * x) / x)
         atTop (𝓝 (A * (c : ℂ))) := by
-    have hsum {y : ℝ} :
-        TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) y =
-          ∑ n ∈ Finset.Icc 1 ⌊y⌋₊, f n := by
-      rw [TauCeti.summatory_id_eq_sum_Icc (by simp)]
-      exact Finset.sum_congr rfl fun n hn ↦ by
-        simp [Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hn).1]
     rcases eq_or_lt_of_le hc with rfl | hcpos
-    · simp [hsum]
+    · simp [TauCeti.summatory_id_ite_eq_sum_Icc]
     · have hc0 : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hcpos.ne'
       refine ((h.comp (tendsto_id.const_mul_atTop hcpos)).mul_const (c : ℂ)).congr fun x ↦ ?_
       dsimp only [Function.comp_def, id_eq]
-      rw [hsum, Complex.ofReal_mul, mul_comm (c : ℂ) (x : ℂ), div_mul_eq_mul_div,
-        mul_div_mul_right _ _ hc0]
+      rw [TauCeti.summatory_id_ite_eq_sum_Icc, Complex.ofReal_mul, mul_comm (c : ℂ) (x : ℂ),
+        div_mul_eq_mul_div, mul_div_mul_right _ _ hc0]
   have hsub : A * ((b - a : ℝ) : ℂ) = A * (b : ℂ) - A * (a : ℂ) := by push_cast; ring
   rw [hsub]
-  exact ((hscale (ha.trans hab)).sub (hscale ha)).congr fun x ↦ (sub_div _ _ _).symm
+  exact ((hscale hb).sub (hscale ha)).congr fun x ↦ (sub_div _ _ _).symm
 
 /-- **Sharp-cutoff Wiener--Ikehara theorem for complex coefficients under a majorant.** Let
 `‖f n‖ ≤ g n` for all `n ≠ 0` and a majorant `g : ℕ → ℝ` whose Dirichlet series is summable on
@@ -522,7 +516,7 @@ theorem wienerIkehara_of_norm_le {f : ℕ → ℂ} {g : ℕ → ℝ} {G H : ℂ 
 `n ≠ 0` and a majorant `g : ℕ → ℝ` whose Dirichlet series is summable on `Re s > 1` and has
 continuous boundary data `H s = LSeries g s - B / (s - 1)` on `Re s ≥ 1`, and let `f` have
 continuous boundary data `G s = LSeries f s - A / (s - 1)` on `Re s ≥ 1`. Then for all
-`0 ≤ a ≤ b`, `(S_f (b x) - S_f (a x)) / x → A (b - a)` as `x → ∞`. -/
+`0 ≤ a` and `0 ≤ b`, `(S_f (b x) - S_f (a x)) / x → A (b - a)` as `x → ∞`. -/
 theorem wienerIkehara_interval {f : ℕ → ℂ} {g : ℕ → ℝ} {G H : ℂ → ℂ} {A B : ℂ} {a b : ℝ}
     (hfg : ∀ n ≠ 0, ‖f n‖ ≤ g n)
     (hgsum : ∀ σ : ℝ, 1 < σ → LSeriesSummable (fun n ↦ (g n : ℂ)) σ)
@@ -530,13 +524,13 @@ theorem wienerIkehara_interval {f : ℕ → ℂ} {g : ℕ → ℝ} {G H : ℂ �
     (hH' : ∀ s : ℂ, 1 < s.re → H s = LSeries (fun n ↦ (g n : ℂ)) s - B / (s - 1))
     (hG : ContinuousOn G {s : ℂ | 1 ≤ s.re})
     (hG' : ∀ s : ℂ, 1 < s.re → G s = LSeries f s - A / (s - 1))
-    (ha : 0 ≤ a) (hab : a ≤ b) :
+    (ha : 0 ≤ a) (hb : 0 ≤ b) :
     Tendsto (fun x : ℝ ↦
       (TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (b * x) -
         TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (a * x)) / x)
       atTop (𝓝 (A * ((b - a : ℝ) : ℂ))) :=
   tendsto_summatory_sub_div_of_tendsto_sum_Icc_div
-    (wienerIkehara_of_norm_le hfg hgsum hH hH' hG hG') ha hab
+    (wienerIkehara_of_norm_le hfg hgsum hH hH' hG hG') ha hb
 
 /-- **Sharp-cutoff Wiener--Ikehara theorem for bounded complex coefficients.** If `‖f n‖ ≤ M` for
 all `n ≠ 0` and `G s = LSeries f s - A / (s - 1)` is continuous on `Re s ≥ 1`, then
@@ -558,18 +552,18 @@ theorem wienerIkehara_of_norm_le_const {f : ℕ → ℂ} {G : ℂ → ℂ} {A : 
 
 /-- **Interval Wiener--Ikehara theorem for bounded complex coefficients.** If `‖f n‖ ≤ M` for all
 `n ≠ 0` and `G` is continuous on `Re s ≥ 1` with `G s = LSeries f s - A / (s - 1)` on `Re s > 1`,
-then for all `0 ≤ a ≤ b`, `(S_f (b x) - S_f (a x)) / x → A (b - a)` as `x → ∞`. -/
+then for all `0 ≤ a` and `0 ≤ b`, `(S_f (b x) - S_f (a x)) / x → A (b - a)` as `x → ∞`. -/
 theorem wienerIkehara_interval_of_norm_le_const {f : ℕ → ℂ} {G : ℂ → ℂ} {A : ℂ} {M a b : ℝ}
     (hM : ∀ n ≠ 0, ‖f n‖ ≤ M)
     (hG : ContinuousOn G {s : ℂ | 1 ≤ s.re})
     (hG' : ∀ s : ℂ, 1 < s.re → G s = LSeries f s - A / (s - 1))
-    (ha : 0 ≤ a) (hab : a ≤ b) :
+    (ha : 0 ≤ a) (hb : 0 ≤ b) :
     Tendsto (fun x : ℝ ↦
       (TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (b * x) -
         TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (a * x)) / x)
       atTop (𝓝 (A * ((b - a : ℝ) : ℂ))) :=
   tendsto_summatory_sub_div_of_tendsto_sum_Icc_div
-    (wienerIkehara_of_norm_le_const hM hG hG') ha hab
+    (wienerIkehara_of_norm_le_const hM hG hG') ha hb
 
 end Interval
 
@@ -825,9 +819,7 @@ private lemma not_tendsto_summatory_dyadicCancel_div :
   have hsum_eq (N : ℕ) :
       TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else dyadicCancel n) N =
         ∑ n ∈ Finset.Icc 1 N, dyadicCancel n := by
-    rw [TauCeti.summatory_id_eq_sum_Icc (by simp), Nat.floor_natCast]
-    exact Finset.sum_congr rfl fun n hn ↦ by
-      simp [Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hn).1]
+    rw [TauCeti.summatory_id_ite_eq_sum_Icc, Nat.floor_natCast]
   have hseq1 : Tendsto (fun k : ℕ ↦ ((2 ^ (k + 1) : ℕ) : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.comp (StrictMono.tendsto_atTop fun i j hij ↦
       Nat.pow_lt_pow_right Nat.one_lt_two (Nat.add_lt_add_right hij 1))

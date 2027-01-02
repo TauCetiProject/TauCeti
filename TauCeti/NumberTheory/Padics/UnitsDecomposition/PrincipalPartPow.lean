@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
+public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Quotient
+import TauCeti.NumberTheory.Padics.Exp.Disc
 
 /-!
 # `p`-adic powers of the principal part of a `p`-adic unit
 
 Put `q = p` for odd `p` and `q = 4` for `p = 2`. Every unit `x ∈ ℤ_pˣ` is uniquely
-`x = ω(x) ⟨x⟩` with `ω(x)` a root of unity, the value of `TauCeti.padicUnitsSection p` at
-`x mod q`, and `⟨x⟩ ∈ 1 + qℤ_p`. The logarithmic isomorphism
+`x = ω(x) ⟨x⟩` with `ω(x)` a root of unity, the Teichmüller part
+`TauCeti.padicUnitsTeichmullerPart p x`, and `⟨x⟩ ∈ 1 + qℤ_p`. The logarithmic isomorphism
 `TauCeti.unitsPrincipalLogEquiv p : 1 + qℤ_p ≃ₜ* ℤ_p` makes `1 + qℤ_p` a `ℤ_p`-module, so `⟨x⟩`
 has a power `⟨x⟩ ^ a` for every `a ∈ ℤ_p`. As a function of `x` this is the continuous
 homomorphism
@@ -23,8 +25,9 @@ which the decomposition `TauCeti.padicIntUnitsEquivZModUnitsProd p : ℤ_pˣ ≃
 sends to `(1, a s)` when `x` goes to `(δ, s)`
 (`TauCeti.padicIntUnitsEquivZModUnitsProd_padicUnitsPrincipalPartPow`). For `a = 1` it is the
 principal part itself, `x = ω(x) ⟨x⟩`
-(`TauCeti.padicUnitsSection_mul_padicUnitsPrincipalPartPow_one`), and for an integer `a` it is
-the ordinary power of `⟨x⟩`.
+(`TauCeti.padicUnitsTeichmullerPart_mul_padicUnitsPrincipalPartPow_one`), trivial exactly on the
+torsion of `ℤ_pˣ` (`TauCeti.padicUnitsPrincipalPartPow_eq_one_iff`), and for an integer `a` it
+is the ordinary power of `⟨x⟩`.
 
 Composed with a character `χ` with values in `ℤ_pˣ`, such as the cyclotomic character, this
 gives the characters `⟨χ⟩ ^ a`, in terms of which the continuous characters of `Gal(ℚ^alg/ℚ)` with
@@ -36,8 +39,12 @@ values in `ℤ_pˣ` are described.
   coordinates `TauCeti.padicIntUnitsEquivZModUnitsProd_padicUnitsPrincipalPartPow`,
   `TauCeti.padicUnitsPrincipalPartPow_mem_unitsPrincipal` and
   `TauCeti.continuous_padicUnitsPrincipalPartPow`.
-* `TauCeti.padicUnitsSection_mul_padicUnitsPrincipalPartPow_one`: `x = ω(x) ⟨x⟩`, and
-  `TauCeti.padicUnitsPrincipalPartPow_one_apply_of_mem`: `⟨x⟩ = x` on `1 + qℤ_p`.
+* `TauCeti.padicUnitsTeichmullerPart_mul_padicUnitsPrincipalPartPow_one`: `x = ω(x) ⟨x⟩`,
+  `TauCeti.padicUnitsPrincipalPartPow_one_eq_self_iff`: `⟨x⟩ = x` exactly on `1 + qℤ_p`, and
+  `TauCeti.padicUnitsPrincipalPartPow_eq_one_iff`: `⟨x⟩ ^ a = 1`, for `a ≠ 0`, exactly when `x`
+  has finite order.
+* `TauCeti.addChar_of_value_at_one_eq_padicUnitsPrincipalPartPow_of_mem`: on `1 + qℤ_p`
+  these powers agree with the binomial character.
 * `TauCeti.padicUnitsPrincipalPartPow_zero`, `TauCeti.padicUnitsPrincipalPartPow_add`,
   `TauCeti.padicUnitsPrincipalPartPow_comp`, `TauCeti.padicUnitsPrincipalPartPow_intCast`: the
   exponent laws.
@@ -99,19 +106,50 @@ theorem continuous_padicUnitsPrincipalPartPow (a : ℤ_[p]) :
     continuous_ofAdd.comp <| continuous_const.mul <| continuous_toAdd.comp <|
       continuous_snd.comp (padicIntUnitsEquivZModUnitsProd p).continuous
 
-/-- **`x = ω(x) ⟨x⟩`**: a unit is the product of the root of unity `ω(x mod q)` and its principal
-part `⟨x⟩ = ⟨x⟩ ^ 1`. -/
-theorem padicUnitsSection_mul_padicUnitsPrincipalPartPow_one (x : ℤ_[p]ˣ) :
-    padicUnitsSection p (PadicInt.unitsToZModPow (padicUnitsDepth p) x) *
-      padicUnitsPrincipalPartPow p 1 x = x :=
-  (padicIntUnitsEquivZModUnitsProd p).injective <| by simp [Prod.ext_iff]
+/-- **`x = ω(x) ⟨x⟩`**: a unit is the product of its Teichmüller part, the root of unity
+`ω(x mod q)`, and its principal part `⟨x⟩ = ⟨x⟩ ^ 1`. -/
+@[simp]
+theorem padicUnitsTeichmullerPart_mul_padicUnitsPrincipalPartPow_one (x : ℤ_[p]ˣ) :
+    padicUnitsTeichmullerPart p x * padicUnitsPrincipalPartPow p 1 x = x :=
+  (padicIntUnitsEquivZModUnitsProd p).injective <| by
+    simp [Prod.ext_iff]
 
 /-- On principal units `x ∈ 1 + qℤ_p`, the principal part is the identity: `⟨x⟩ = x`. -/
 @[simp]
 theorem padicUnitsPrincipalPartPow_one_apply_of_mem {x : ℤ_[p]ˣ}
     (hx : x ∈ unitsPrincipal p (padicUnitsDepth p)) : padicUnitsPrincipalPartPow p 1 x = x := by
-  simpa [unitsToZModPow_eq_one_iff.2 hx] using
-    padicUnitsSection_mul_padicUnitsPrincipalPartPow_one x
+  simpa [padicUnitsTeichmullerPart_eq_one_iff.2 hx] using
+    padicUnitsTeichmullerPart_mul_padicUnitsPrincipalPartPow_one x
+
+/-- The principal part `⟨x⟩` is `x` itself exactly when `x` is a principal unit, in `1 + qℤ_p`. -/
+theorem padicUnitsPrincipalPartPow_one_eq_self_iff {x : ℤ_[p]ˣ} :
+    padicUnitsPrincipalPartPow p 1 x = x ↔ x ∈ unitsPrincipal p (padicUnitsDepth p) :=
+  ⟨fun h ↦ h ▸ padicUnitsPrincipalPartPow_mem_unitsPrincipal 1 x,
+    padicUnitsPrincipalPartPow_one_apply_of_mem⟩
+
+/-- For `a ≠ 0`, the power `⟨x⟩ ^ a` of the principal part is trivial exactly when `x` has finite
+order, that is, when `x` is a root of unity. -/
+theorem padicUnitsPrincipalPartPow_eq_one_iff {a : ℤ_[p]} (ha : a ≠ 0) {x : ℤ_[p]ˣ} :
+    padicUnitsPrincipalPartPow p a x = 1 ↔ IsOfFinOrder x := by
+  rw [← CommGroup.mem_torsion, mem_torsion_padicIntUnits_iff,
+    ← (padicIntUnitsEquivZModUnitsProd p).injective.eq_iff, map_one,
+    padicIntUnitsEquivZModUnitsProd_padicUnitsPrincipalPartPow]
+  simp [Prod.ext_iff, ha, ← toAdd_eq_zero]
+
+/-- For a principal unit `x ∈ 1 + qℤ_p`, the binomial character with value `x` at one
+computes the principal power `x ^ s` for every `s ∈ ℤ_p`. -/
+theorem addChar_of_value_at_one_eq_padicUnitsPrincipalPartPow_of_mem {x : ℤ_[p]ˣ}
+    (hx : x ∈ unitsPrincipal p (padicUnitsDepth p)) (s : ℤ_[p]) :
+    PadicInt.addChar_of_value_at_one (((x : ℤ_[p]) : ℚ_[p]) - 1)
+        (tendsto_pow_atTop_nhds_zero_of_norm_lt_one
+          ((norm_coe_sub_one_lt_amiceRadius_zero_of_mem_unitsPrincipal hx).trans
+            (amiceRadius_lt_one 0))) s =
+      ((padicUnitsPrincipalPartPow p s x : ℤ_[p]) : ℚ_[p]) := by
+  rw [addChar_of_value_at_one_eq_exp_smul_log
+    (norm_coe_sub_one_lt_amiceRadius_zero_of_mem_unitsPrincipal hx), add_sub_cancel, smul_eq_mul]
+  rw [padicUnitsPrincipalPartPow_apply, coe_unitsPrincipalLogEquiv_symm_apply, toAdd_ofAdd,
+    PadicInt.coe_mul, mul_left_comm]
+  simp [unitsToZModPow_eq_one_iff.mpr hx, mul_div_cancel₀ _ pow_padicUnitsDepth_ne_zero]
 
 /-- `⟨x⟩ ^ 0 = 1`. -/
 @[simp]

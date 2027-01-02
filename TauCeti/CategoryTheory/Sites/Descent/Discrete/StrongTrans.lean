@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Evaluation
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete
 
 /-!
@@ -20,7 +20,8 @@ without requiring any groupoid object. For parallel morphisms of presheaves `s t
 strong transformation `h` out of the discrete pseudofunctor of `P`, a modification `h ∘ s ⟶ h ∘ t`
 is described by its components `cellApp` at the sections `r` of `Q`, or by the morphisms `arrowApp`
 when `r` is regarded as an arrow between given sections of `P`; `isoOfCells` builds an invertible
-modification from its components.
+modification from its components. For a fixed section `x`, `sectionEvaluation H x` is the functor
+`h ↦ objApp h x`.
 -/
 
 public noncomputable section
@@ -51,7 +52,7 @@ def objAppMap {x y : P.obj a.as} (p : x = y) : objApp h x ⟶ objApp h y :=
   (h.app a).toFunctor.map (ofPresheaf.homMk (X := a.as) p)
 
 /-- The identification at `rfl` is the identity. -/
-@[simp]
+@[simp, reassoc]
 lemma objAppMap_rfl (x : P.obj a.as) : objAppMap h (rfl : x = x) = 𝟙 _ :=
   (congrArg (h.app a).toFunctor.map (Subsingleton.elim _ _)).trans
     (CategoryTheory.Functor.map_id _ _)
@@ -149,7 +150,36 @@ pseudofunctor of `P` at a section of `P`. -/
 abbrev modApp (x : P.obj a.as) : objApp h x ⟶ objApp h' x :=
   (m.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x)
 
+/-- The components of a modification are natural for the identifications at equal sections. -/
+@[reassoc]
+lemma modApp_comp_objAppMap {x y : P.obj a.as} (p : x = y) :
+    modApp m x ≫ objAppMap h' p = objAppMap h p ≫ modApp m y := by
+  subst p
+  simp
+
+/-- The components of a modification are compatible with restriction. -/
+@[reassoc]
+lemma modApp_comp_objAppIso_hom (f : a ⟶ b) (x : P.obj a.as) :
+    modApp m (P.map f.as x) ≫ (objAppIso h' f x).hom =
+      (objAppIso h f x).hom ≫ (H.map f).toFunctor.map (modApp m x) := by
+  rw [objAppIso_hom, objAppIso_hom, ← naturalityObjIso_hom, ← naturalityObjIso_hom]
+  exact app_comp_naturalityObjIso_hom m f ((ofPresheaf.objEquiv a.as).symm x)
+
 end ModApp
+
+section Evaluation
+
+variable {P : Cᵒᵖ ⥤ Type w} {a : LocallyDiscrete Cᵒᵖ}
+
+variable (H) in
+/-- Evaluation at a section `x` of a presheaf `P`, as a functor on the category of strong
+transformations from the discrete pseudofunctor of `P` to `H`: it sends `h` to its value
+`objApp h x`, and a modification `m` to its component `modApp m x`. This is `evaluation` at the
+object of the discrete pseudofunctor given by `x`. -/
+abbrev sectionEvaluation (x : P.obj a.as) : (ofPresheaf.{w'} P ⟶ H) ⥤ H.obj a :=
+  evaluation H ((ofPresheaf.objEquiv a.as).symm x)
+
+end Evaluation
 
 section Arrow
 

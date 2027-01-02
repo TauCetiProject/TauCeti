@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.ODE.ExistUnique
+import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
 # Logistic growth
@@ -48,8 +49,8 @@ and nonincreasing when it starts above `K`, and the solution starting at `0` is 
   `x 0 > 0` tends to the carrying capacity `K`.
 * `TauCeti.tendsto_logisticSolution_atTop_zero_of_neg`: for `r < 0` and `x₀ ≠ K` the logistic
   solution tends to `0`.
-* `TauCeti.tendsto_atTop_zero_of_isIntegralCurveOn_logisticField`: for `r, K < 0`, a solution
-  with `x 0 > K` tends to `0`.
+* `TauCeti.tendsto_atTop_zero_of_isIntegralCurveOn_logisticField`: for `r < 0`, a solution with
+  `x 0 / K < 1` tends to `0`.
 * `TauCeti.monotoneOn_of_isIntegralCurveOn_logisticField`,
   `TauCeti.antitoneOn_of_isIntegralCurveOn_logisticField`: for `r ≥ 0` a solution is
   nondecreasing on `[0, ∞)` when `0 ≤ x 0 ≤ K`, and for `K > 0` nonincreasing when `K ≤ x 0`.
@@ -96,7 +97,7 @@ theorem contDiff_logisticField (r K : ℝ) {n : WithTop ℕ∞} : ContDiff ℝ n
 
 /-- The explicit solution `t ↦ K x₀ / (x₀ + (K - x₀) exp (-r t))` of the logistic equation with
 initial value `x₀`. Its denominator equals `K` at `t = 0`; it is positive for all `t ≥ 0` when
-`r ≥ 0`, `K > 0` and `x₀ ≥ 0`. -/
+`r ≥ 0`, `K > 0` and `x₀ ≥ 0`, and when `r ≤ 0`, `K > 0` and `x₀ ≤ K`. -/
 noncomputable def logisticSolution (r K x₀ t : ℝ) : ℝ :=
   K * x₀ / (x₀ + (K - x₀) * Real.exp (-(r * t)))
 
@@ -131,18 +132,29 @@ theorem logisticSolution_self (r K : ℝ) : logisticSolution r K K = fun _ ↦ K
 
 /-- For `r ≥ 0`, `K > 0` and `x₀ ≥ 0` the denominator of the logistic solution is positive at
 every `t ≥ 0`: it is `x₀ (1 - exp (-r t)) + K exp (-r t)` with `exp (-r t) ∈ (0, 1]`. -/
-private theorem logisticSolution_denom_pos {r K x₀ t : ℝ} (hr : 0 ≤ r) (hK : 0 < K)
+theorem logisticSolution_denom_pos {r K x₀ t : ℝ} (hr : 0 ≤ r) (hK : 0 < K)
     (hx₀ : 0 ≤ x₀) (ht : 0 ≤ t) : 0 < x₀ + (K - x₀) * Real.exp (-(r * t)) := by
   have hexp : Real.exp (-(r * t)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith)
   have := Real.exp_pos (-(r * t))
   nlinarith
 
+/-- For `r ≥ 0`, `K > 0` and `x₀ > 0` the logistic solution is positive at every `t ≥ 0`. -/
+theorem logisticSolution_pos {r K x₀ t : ℝ} (hr : 0 ≤ r) (hK : 0 < K) (hx₀ : 0 < x₀)
+    (ht : 0 ≤ t) : 0 < logisticSolution r K x₀ t :=
+  div_pos (mul_pos hK hx₀) (logisticSolution_denom_pos hr hK hx₀.le ht)
+
+/-- For `r ≤ 0`, `K > 0` and `x₀ ≤ K` the denominator of the logistic solution is positive at
+every `t ≥ 0`: it is at least `K`, because `K - x₀ ≥ 0` and `exp (-r t) ≥ 1`. -/
+theorem logisticSolution_denom_pos_of_nonpos {r K x₀ t : ℝ} (hr : r ≤ 0) (hK : 0 < K)
+    (hx₀ : x₀ ≤ K) (ht : 0 ≤ t) : 0 < x₀ + (K - x₀) * Real.exp (-(r * t)) := by
+  have hexp : 1 ≤ Real.exp (-(r * t)) := Real.one_le_exp (by nlinarith)
+  nlinarith [mul_nonneg (sub_nonneg.2 hx₀) (sub_nonneg.2 hexp)]
+
 /-- For `r ≤ 0`, `K < 0` and `K ≤ x₀` the denominator of the logistic solution is negative at
 every `t ≥ 0`: it is at most `K`, because `K - x₀ ≤ 0` and `exp (-r t) ≥ 1`. -/
 private theorem logisticSolution_denom_neg {r K x₀ t : ℝ} (hr : r ≤ 0) (hK : K < 0)
     (hx₀ : K ≤ x₀) (ht : 0 ≤ t) : x₀ + (K - x₀) * Real.exp (-(r * t)) < 0 := by
-  have hexp : 1 ≤ Real.exp (-(r * t)) := Real.one_le_exp (by nlinarith)
-  nlinarith [mul_nonneg (sub_nonneg.2 hx₀) (sub_nonneg.2 hexp)]
+  linarith [logisticSolution_denom_pos_of_nonpos hr (neg_pos.2 hK) (neg_le_neg hx₀) ht]
 
 /-- For `r ≥ 0` and `x₀ ≤ K` the denominator of the logistic solution is nonincreasing in time. -/
 private theorem logisticSolution_denom_anti {r K x₀ s t : ℝ} (hr : 0 ≤ r) (hx₀K : x₀ ≤ K)
@@ -281,15 +293,30 @@ theorem tendsto_atTop_of_isIntegralCurveOn_logisticField {r K : ℝ} (hr : 0 < r
   exact (tendsto_logisticSolution_atTop hr K h0.ne').congr'
     (eventually_ge_atTop 0 |>.mono fun _ ht ↦ (h ht).symm)
 
-/-- **Extinction for a negative rate.** For `r < 0` and `K < 0`, a solution of the logistic
-equation on `[0, ∞)` that starts above `K` tends to `0`. -/
+/-- **Extinction for a negative rate.** For `r < 0`, a solution `x` of the logistic equation on
+`[0, ∞)` with `x 0 / K < 1` tends to `0`. The condition says that `x 0 < K` when `K > 0` and that
+`K < x 0` when `K < 0`; it always holds for `K = 0`, where the field is `x ↦ r x`. -/
 theorem tendsto_atTop_zero_of_isIntegralCurveOn_logisticField {r K : ℝ} (hr : r < 0)
-    (hK : K < 0) {x : ℝ → ℝ} (hx : IsIntegralCurveOn x (fun _ ↦ logisticField r K) (Ici 0))
-    (h0 : K < x 0) : Tendsto x atTop (𝓝 0) := by
-  have h := (isIntegralCurveOn_logisticField_iff_of_denom_ne_zero fun _ ht ↦
-    (logisticSolution_denom_neg hr.le hK h0.le ht).ne).1 hx
-  exact (tendsto_logisticSolution_atTop_zero_of_neg hr h0.ne).congr'
-    (eventually_ge_atTop 0 |>.mono fun _ ht ↦ (h ht).symm)
+    {x : ℝ → ℝ} (hx : IsIntegralCurveOn x (fun _ ↦ logisticField r K) (Ici 0))
+    (h0 : x 0 / K < 1) : Tendsto x atTop (𝓝 0) := by
+  rcases eq_or_ne K 0 with rfl | hK
+  · -- The field is linear and the solution is `t ↦ exp (r t) • x 0`.
+    have h (t : ℝ) (ht : 0 ≤ t) : x t = Real.exp (r * t) • x 0 := by
+      have hsub : uIcc 0 t ⊆ Ici 0 := fun s hs ↦ (uIcc_of_le ht ▸ hs).1
+      simpa only [sub_zero] using eq_exp_smul_of_hasDerivWithinAt_smul (c := r) (s := 0)
+        fun s hs ↦ ((hx s (hsub hs)).mono hsub).congr_deriv (by simp [logisticField_def])
+    have hlim := (Real.tendsto_exp_atBot.comp
+      (tendsto_id.const_mul_atTop_of_neg hr)).smul_const (x 0)
+    rw [zero_smul] at hlim
+    exact hlim.congr' (eventually_ge_atTop 0 |>.mono fun t ht ↦ (h t ht).symm)
+  · have hD (t : ℝ) (ht : 0 ≤ t) : x 0 + (K - x 0) * Real.exp (-(r * t)) ≠ 0 := by
+      rcases hK.lt_or_gt with hK | hK
+      · exact (logisticSolution_denom_neg hr.le hK ((div_lt_one_of_neg hK).1 h0).le ht).ne
+      · exact (logisticSolution_denom_pos_of_nonpos hr.le hK ((div_lt_one hK).1 h0).le ht).ne'
+    have h := (isIntegralCurveOn_logisticField_iff_of_denom_ne_zero hD).1 hx
+    have hne : K ≠ x 0 := fun h ↦ h0.ne (by rw [← h, div_self hK])
+    exact (tendsto_logisticSolution_atTop_zero_of_neg hr hne).congr'
+      (eventually_ge_atTop 0 |>.mono fun _ ht ↦ (h ht).symm)
 
 /-- **The extinct population stays extinct.** For all real parameters, a solution of the
 logistic equation on `[0, ∞)` starting at `0` vanishes on `[0, ∞)`, because `0` is an equilibrium

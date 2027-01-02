@@ -5,11 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
+import TauCeti.Data.Nat.Choose.Multinomial
+import TauCeti.Data.List.Finite
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # Coefficients of finite products of power series
@@ -40,6 +46,9 @@ This also gives a finite-cutoff formula for products with many such factors.
 When every factor is congruent to `1` modulo `X ^ n` with `n ≠ 0`, the coefficient of degree
 `n` of the product is the sum of those of the factors.
 
+Over an ordered semiring, multiplying power series with nonnegative coefficients by further such
+series with constant coefficient at least `1` does not decrease any coefficient.
+
 Substituting `t = 1 - X` into `(1 - t ^ d) / (1 - t) = ∑_{j < d} t ^ j` gives a series with constant
 coefficient `d` and twice its linear coefficient `-d (d - 1)`, which computes twice the linear
 coefficient of a product of such factors. Doubling avoids dividing by `2`, so this holds over any
@@ -69,8 +78,17 @@ commutative ring.
   `1 + X ^ d i` with `k < d i` does not change the `k`-th coefficient.
 * `PowerSeries.coeff_prod_sum_type`: the coefficients of a product over `σ ⊕ τ` of mapped factors
   are a convolution over the antidiagonal.
+* `PowerSeries.factorial_mul_coeff_prod`: over any commutative semiring, `n! [Xⁿ] ∏ᵢ gᵢ` is the
+  sum over the maps `f : Fin n → ι` of `∏ᵢ mᵢ! [X^mᵢ] gᵢ` with `mᵢ = #(f⁻¹ {i})`.
 * `PowerSeries.coeff_prod_eq_sum_sym`: the `n`-th coefficient of a finite product `∏ i ∈ s, f i`
   expressed as a sum over `s.sym n`.
+* `PowerSeries.coeff_pow_eq_finsum_prod_map`: the `m`-th coefficient of `φ ^ n` as a sum of
+  products of coefficients of `φ` over the words of length `n` with sum `m`.
+* `PowerSeries.coeff_mul_nonneg`, `PowerSeries.coeff_prod_nonneg`: products of power series with
+  nonnegative coefficients have nonnegative coefficients.
+* `PowerSeries.coeff_le_coeff_mul`, `PowerSeries.coeff_prod_le_coeff_prod_of_subset`: further
+  factors with nonnegative coefficients and constant coefficient at least `1` do not decrease any
+  coefficient.
 * `PowerSeries.coeff_one_prod_sum_one_sub_X_pow_mul_two`: twice the linear coefficient of
   `∏_{i ∈ s} ∑_{j < dᵢ} (1 - X) ^ j` is `-(∏ dᵢ) ∑ (dᵢ - 1)`.
 -/
@@ -81,6 +99,39 @@ namespace PowerSeries
 
 open Finset
 
+/-- **The coefficients of a power as a sum over words.** The coefficient of `Xᵐ` in `φ ^ n` is the
+sum, over the words `v` of natural numbers of length `n` with sum `m`, of the products
+`∏ i, [X^(vᵢ)] φ`, taken in the order of the letters. The coefficients need not commute. -/
+theorem coeff_pow_eq_finsum_prod_map {R : Type*} [Semiring R] (φ : R⟦X⟧) (n m : ℕ) :
+    coeff m (φ ^ n) =
+      ∑ᶠ v ∈ {v : List ℕ | v.length = n ∧ v.sum = m}, (v.map fun d ↦ coeff d φ).prod := by
+  have hfin (n m : ℕ) : {v : List ℕ | v.length = n ∧ v.sum = m}.Finite :=
+    (TauCeti.finite_setOf_length_eq_and_sum_le n m).subset fun v hv ↦ ⟨hv.1, hv.2.le⟩
+  induction n generalizing m with
+  | zero =>
+    -- only the empty word has length `0`
+    have hset : {v : List ℕ | v.length = 0 ∧ v.sum = m} = {v | v = [] ∧ m = 0} := by
+      ext v
+      simp +contextual [List.length_eq_zero_iff, eq_comm]
+    rw [hset, pow_zero, coeff_one]
+    split_ifs with hm <;> simp [hm]
+  | succ n ih =>
+    -- split a word into its first letter and the rest
+    have hset : {v : List ℕ | v.length = n + 1 ∧ v.sum = m} =
+        ⋃ p ∈ (antidiagonal m : Set (ℕ × ℕ)),
+          List.cons p.1 '' {v | v.length = n ∧ v.sum = p.2} := by
+      ext v
+      cases v <;> simp
+    rw [hset, finsum_mem_biUnion ?_ (finite_toSet _) fun p _ ↦ (hfin n p.2).image _,
+      finsum_mem_coe_finset, pow_succ', coeff_mul]
+    · refine sum_congr rfl fun p _ ↦ ?_
+      rw [finsum_mem_image List.cons_injective.injOn, ih, mul_finsum_mem' _ _ (hfin n p.2)]
+      simp only [List.map_cons, List.prod_cons]
+    · intro p hp q hq hpq
+      refine Set.disjoint_left.2 ?_
+      rintro _ ⟨u, -, rfl⟩ ⟨v, -, h⟩
+      exact hpq (HasAntidiagonal.antidiagonal_congr hp hq |>.2 (List.cons.inj h).1.symm)
+
 variable {R : Type*} [CommSemiring R] {ι : Type*}
 
 /-- **The lowest coefficient of a product of power series without constant term.** If each
@@ -90,14 +141,11 @@ linear coefficients of the `f i`. -/
 theorem coeff_card_mul_prod_of_constantCoeff_eq_zero (s : Finset ι) {f : ι → R⟦X⟧}
     (hf : ∀ i ∈ s, constantCoeff (f i) = 0) (g : R⟦X⟧) :
     coeff s.card (g * ∏ i ∈ s, f i) = constantCoeff g * ∏ i ∈ s, coeff 1 (f i) := by
-  -- Each factor is `f i = X * q i`, so the product is `X ^ |s| * (g * ∏ q i)`.
-  choose! q hq using fun i hi ↦ X_dvd_iff.mpr (hf i hi)
-  rw [prod_congr rfl hq, prod_mul_distrib, prod_const, mul_left_comm, coeff_X_pow_mul']
-  simp only [le_rfl, ↓reduceIte, Nat.sub_self, coeff_zero_eq_constantCoeff_apply, map_mul,
-    map_prod]
-  -- The linear coefficient of `f i = X * q i` is the constant coefficient of `q i`.
-  exact congrArg _ <| prod_congr rfl fun i hi ↦ by
-    rw [hq i hi, coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply]
+  -- The factor `g` has order at least `0`, and each `f i` has order at least `1`.
+  have h := coeff_sum_prod_of_le_order (s := insertNone s) (f := fun o ↦ o.elim g f)
+    (n := fun o ↦ o.elim 0 fun _ ↦ 1) (forall_mem_insertNone.mpr
+      ⟨by simp, fun i hi ↦ by simpa [one_le_order_iff_constCoeff_eq_zero] using hf i hi⟩)
+  simpa [sum_insertNone, prod_insertNone] using h
 
 /-- **The linear coefficient of a finite product.** The coefficient of `X` in `∏_{i ∈ s} f i` is
 the sum over `i ∈ s` of the linear coefficient of `f i` times the constant coefficients of the
@@ -125,6 +173,25 @@ theorem coeff_prod_sum_type {A B : Type*} [CommSemiring A] [CommSemiring B] {σ 
     coeff n (∏ k, h k) = ∑ p ∈ antidiagonal n,
       φ (coeff p.1 (∏ i, f i)) * ψ (coeff p.2 (∏ j, g j)) := by
   simp only [Fintype.prod_sum_type, hf, hg, ← map_prod, coeff_mul, coeff_map]
+
+open scoped Nat in
+/-- **Labelled products of power series.** For a finite family `g` of power series, `n!` times
+the coefficient of `Xⁿ` in `∏ᵢ gᵢ` is the sum over all maps `f : Fin n → ι` of
+`∏ᵢ mᵢ! [X^mᵢ] gᵢ` with `mᵢ = #f⁻¹ {i}`: the maps `f` are the ordered partitions of `Fin n` into
+possibly empty blocks indexed by `ι`. -/
+theorem factorial_mul_coeff_prod [Fintype ι] [DecidableEq ι]
+    (g : ι → R⟦X⟧) (n : ℕ) :
+    (n ! : R) * coeff n (∏ i, g i) =
+      ∑ f : Fin n → ι, ∏ i, ((#{j | f j = i})! : R) * coeff #{j | f j = i} (g i) := by
+  -- Group maps by their fibre sizes and cancel the factorials against the multinomial count.
+  have h := sum_piFinset_prod_card_filter_eq_sum_piAntidiag univ
+    (fun i m => (m ! : R) * coeff m (g i)) n
+  rw [Fintype.piFinset_univ] at h
+  rw [h, coeff_prod, ← sum_piAntidiag_eq_sum_finsuppAntidiag univ n
+    (fun m => ∏ i, coeff (m i) (g i)), mul_sum]
+  refine sum_congr rfl fun m hm => ?_
+  rw [prod_mul_distrib, ← mul_assoc, mul_comm (Nat.multinomial univ m : R),
+    ← Nat.cast_prod, ← Nat.cast_mul, Nat.multinomial_spec, (mem_piAntidiag.mp hm).1]
 
 /-- **Symmetric-power expansion of a product coefficient.** The `n`-th coefficient of a finite
 product `∏ i ∈ s, f i` is the sum over `k ∈ s.sym n` of the product of the `Multiset.count i k`-th
@@ -161,6 +228,54 @@ theorem coeff_mul_prod_one_add_X_pow_of_lt {k : ℕ} {t : Finset ι} {d : ι →
     rw [Finset.prod_insert ha, ← mul_assoc, ih (fun i hi ↦ ht i (Finset.mem_insert_of_mem hi)),
       mul_add, mul_one, map_add, coeff_mul_X_pow',
       ite_eq_right (Nat.not_le.mpr (ht a (Finset.mem_insert_self a t))), add_zero]
+
+section OrderedSemiring
+
+variable {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R] {f g : R⟦X⟧}
+
+/-- The product of two power series with nonnegative coefficients has nonnegative coefficients. -/
+theorem coeff_mul_nonneg (hf : ∀ n, 0 ≤ coeff n f) (hg : ∀ n, 0 ≤ coeff n g) (n : ℕ) :
+    0 ≤ coeff n (f * g) := by
+  rw [coeff_mul]
+  exact sum_nonneg fun p _ ↦ mul_nonneg (hf p.1) (hg p.2)
+
+/-- Multiplying a power series with nonnegative coefficients on the right by one with nonnegative
+coefficients and constant coefficient at least `1` does not decrease any coefficient. -/
+theorem coeff_le_coeff_mul (hf : ∀ n, 0 ≤ coeff n f) (hg : ∀ n, 0 ≤ coeff n g)
+    (hg0 : 1 ≤ constantCoeff g) (n : ℕ) : coeff n f ≤ coeff n (f * g) := by
+  rw [coeff_mul]
+  refine (le_mul_of_one_le_right (hf n) hg0).trans ?_
+  simpa using single_le_sum (f := fun p : ℕ × ℕ ↦ coeff p.1 f * coeff p.2 g)
+    (fun p _ ↦ mul_nonneg (hf p.1) (hg p.2)) (mem_antidiagonal (a := (n, 0)).mpr (add_zero n))
+
+end OrderedSemiring
+
+section OrderedCommSemiring
+
+variable {R ι : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R] {f : ι → R⟦X⟧}
+
+/-- A finite product of power series with nonnegative coefficients has nonnegative
+coefficients. -/
+theorem coeff_prod_nonneg {s : Finset ι} (hf : ∀ i ∈ s, ∀ n, 0 ≤ coeff n (f i)) (n : ℕ) :
+    0 ≤ coeff n (∏ i ∈ s, f i) := by
+  refine prod_induction f (fun g ↦ ∀ n, 0 ≤ coeff n g) (fun _ _ ↦ coeff_mul_nonneg)
+    (fun n ↦ ?_) hf n
+  rw [coeff_one]
+  split_ifs <;> simp
+
+/-- Enlarging a finite product of power series with nonnegative coefficients by factors with
+constant coefficient at least `1` does not decrease any coefficient. -/
+theorem coeff_prod_le_coeff_prod_of_subset {s t : Finset ι} (hst : s ⊆ t)
+    (hf : ∀ i ∈ t, ∀ n, 0 ≤ coeff n (f i)) (hf0 : ∀ i ∈ t, i ∉ s → 1 ≤ constantCoeff (f i))
+    (n : ℕ) : coeff n (∏ i ∈ s, f i) ≤ coeff n (∏ i ∈ t, f i) := by
+  classical
+  rw [← prod_sdiff hst, mul_comm]
+  refine coeff_le_coeff_mul (coeff_prod_nonneg fun i hi ↦ hf i (hst hi))
+    (coeff_prod_nonneg fun i hi ↦ hf i (mem_sdiff.mp hi).1) ?_ n
+  rw [map_prod]
+  exact one_le_prod₀ fun i hi ↦ hf0 i (mem_sdiff.mp hi).1 (mem_sdiff.mp hi).2
+
+end OrderedCommSemiring
 
 section Ring
 

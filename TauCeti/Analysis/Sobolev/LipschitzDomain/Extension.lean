@@ -80,34 +80,16 @@ private def graphReflection (φ : E → ℝ) (z : WithLp 2 (ℝ × E)) : WithLp 
   WithLp.toLp 2 (2 * φ z.snd - z.fst, z.snd)
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
+/-- The defining formula of the reflection across the graph. -/
+private theorem graphReflection_apply (z : WithLp 2 (ℝ × E)) :
+    graphReflection φ z = WithLp.toLp 2 (2 * φ z.snd - z.fst, z.snd) :=
+  rfl
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
 private theorem graphReflection_graphReflection (z : WithLp 2 (ℝ × E)) :
     graphReflection φ (graphReflection φ z) = z := by
   cases z
   simp [graphReflection]
-
-omit [InnerProductSpace ℝ E] in
-/-- The reflection of a point below the graph lies above it. -/
-private theorem graphReflection_mem_normalEpigraph_iff (hφ : Continuous φ)
-    (z : WithLp 2 (ℝ × E)) :
-    graphReflection φ z ∈ normalEpigraph ⟨φ, hφ⟩ ↔ z.fst < φ z.snd := by
-  rw [mem_normalEpigraph]
-  simp only [graphReflection, ContinuousMap.coe_mk, WithLp.toLp_fst, WithLp.toLp_snd]
-  constructor <;> intro h <;> linarith
-
-omit [InnerProductSpace ℝ E] in
-/-- Reflection across an `L`-Lipschitz graph through the origin maps the cylinder of normal
-radius `a - 2 L b` and tangential radius `b` into the cylinder of radii `a` and `b`. -/
-private theorem graphReflection_mem_normalCylinder (h0 : φ 0 = 0) (hφ : LipschitzWith L φ)
-    {z : WithLp 2 (ℝ × E)} (hz : z ∈ normalCylinder (a - 2 * L * b) b) :
-    graphReflection φ z ∈ normalCylinder a b := by
-  rw [mem_normalCylinder] at hz ⊢
-  obtain ⟨h1, h2, h3⟩ := hz
-  have hheight : |φ z.snd| ≤ L * b := by
-    have := hφ.dist_le_mul z.snd 0
-    rw [h0, Real.dist_eq, sub_zero, dist_zero_right] at this
-    exact this.trans (mul_le_mul_of_nonneg_left h3.le L.coe_nonneg)
-  simp only [graphReflection, WithLp.toLp_fst, WithLp.toLp_snd]
-  refine ⟨?_, ?_, h3⟩ <;> linarith [abs_le.mp hheight]
 
 /-! ### The open sets of the construction -/
 
@@ -115,13 +97,6 @@ private theorem graphReflection_mem_normalCylinder (h0 : φ 0 = 0) (hφ : Lipsch
 private def chartCylinder (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (a b : ℝ) :
     Opens (WithLp 2 (ℝ × E)) :=
   ⟨e ⁻¹' normalCylinder a b, (isOpen_normalCylinder a b).preimage e.continuous⟩
-
-/-- The cylinder carrying the support of the cutoff lies in the chart cylinder. -/
-private theorem normalCylinder_sub_subset
-    (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b) :
-    normalCylinder (E := E) (a - 2 * L * b) b ⊆ normalCylinder a b :=
-  normalCylinder_mono (by nlinarith [((Set.isLipschitzChartWith_iff ..).1 h).2.1, L.coe_nonneg])
-    le_rfl
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -148,25 +123,27 @@ sends `u ∈ W^{1,p}(Ω)` to a whole-space Sobolev function equal to `ψ u` on `
 graph by reflection in flattened chart coordinates, and return to the original coordinates. -/
 def W1p.lipschitzChartExtensionL
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (ψ : WithLp 2 (ℝ × E) → ℝ) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (ψ : WithLp 2 (ℝ × E) → ℝ) (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder (a - 2 * L * b) b) :
     W1p volume Ω p →L[ℝ] W1p volume (⊤ : Opens (WithLp 2 (ℝ × E))) p :=
   (W1p.compAffineIsometryEquivL e (by simp)).comp <|
     (W1p.normalEpigraphExtensionL (φ := ⟨φ, _⟩) h.lipschitzWith).comp <|
-    W1p.lipschitzChartLocalizeL h ψ hψ hM hψM hgM
-      (hs.trans (preimage_mono (normalCylinder_sub_subset h)))
+    W1p.lipschitzChartLocalizeL h ψ hψ hψM hgM
+      (hs.trans (preimage_mono normalCylinder_sub_subset))
 
-private theorem lipschitzChartExtensionL_apply
+/-- The chart extension of `u` is the reflection extension across the graph of the localization
+of `ψ u` to chart coordinates, carried back to the original coordinates. -/
+theorem W1p.lipschitzChartExtensionL_apply
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder (a - 2 * L * b) b) (u : W1p volume Ω p) :
-    W1p.lipschitzChartExtensionL h ψ hψ hM hψM hgM hs u =
+    W1p.lipschitzChartExtensionL h ψ hψ hψM hgM hs u =
       W1p.compAffineIsometryEquivL e (by simp)
         (W1p.normalEpigraphExtensionL (φ := ⟨φ, _⟩) h.lipschitzWith
-          (W1p.lipschitzChartLocalizeL h ψ hψ hM hψM hgM
-            (hs.trans (preimage_mono (normalCylinder_sub_subset h))) u)) :=
+          (W1p.lipschitzChartLocalizeL h ψ hψ hψM hgM
+            (hs.trans (preimage_mono normalCylinder_sub_subset)) u)) :=
   (rfl)
 
 /-- The pointwise description of the extension behind its two value theorems: above the graph it
@@ -174,21 +151,21 @@ is the cutoff product `ψ u` extended by zero from the chart cylinder, and below
 the same function at the reflected point. -/
 private theorem value_lipschitzChartExtensionL_ae_aux
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder (a - 2 * L * b) b) (u : W1p volume Ω p) :
     let f := ((Ω ⊓ chartCylinder e a b : Opens (WithLp 2 (ℝ × E))) : Set _).indicator
       fun x => ψ x • W1p.value u x
-    ∀ᵐ x ∂volume, W1p.value (W1p.lipschitzChartExtensionL h ψ hψ hM hψM hgM hs u) x =
+    ∀ᵐ x ∂volume, W1p.value (W1p.lipschitzChartExtensionL h ψ hψ hψM hgM hs u) x =
       if φ (e x).snd < (e x).fst then f x
       else if (e x).fst < φ (e x).snd then f (e.symm (graphReflection φ (e x))) else 0 := by
   intro f
   have hφc : Continuous φ := h.lipschitzWith.continuous
-  have hs' := hs.trans (preimage_mono (normalCylinder_sub_subset h))
-  let v := W1p.lipschitzChartLocalizeL h ψ hψ hM hψM hgM hs' u
+  have hs' := hs.trans (preimage_mono normalCylinder_sub_subset)
+  let v := W1p.lipschitzChartLocalizeL h ψ hψ hψM hgM hs' u
   have hchart : ∀ᵐ z ∂volume, z ∈ normalEpigraph ⟨φ, hφc⟩ → W1p.value v z = f (e.symm z) := by
     have h1 := (ae_restrict_iff' (normalEpigraph ⟨φ, hφc⟩).isOpen.measurableSet).1
-      (W1p.value_lipschitzChartLocalizeL_ae h hψ hM hψM hgM hs' u)
+      (W1p.value_lipschitzChartLocalizeL_ae h hψ hψM hgM hs' u)
     filter_upwards [h1] with z hz hzG
     rw [hz hzG]
     by_cases hzC : e (e.symm z) ∈ normalCylinder a b
@@ -203,7 +180,7 @@ private theorem value_lipschitzChartExtensionL_ae_aux
   have hext := W1p.value_normalEpigraphExtensionL_ae (φ := ⟨φ, hφc⟩) h.lipschitzWith v
   have hfrom := W1p.value_compAffineIsometryEquivL_ae (p := p) (U := ⊤) (V := ⊤) e (by simp)
     (W1p.normalEpigraphExtensionL (φ := ⟨φ, hφc⟩) h.lipschitzWith v)
-  rw [← lipschitzChartExtensionL_apply h hψ hM hψM hgM hs] at hfrom
+  rw [← W1p.lipschitzChartExtensionL_apply h hψ hψM hgM hs] at hfrom
   simp only [Opens.coe_top, Measure.restrict_univ] at hfrom
   have he := e.measurePreserving.quasiMeasurePreserving
   filter_upwards [hfrom, he.ae hext, he.ae hchart,
@@ -213,7 +190,9 @@ private theorem value_lipschitzChartExtensionL_ae_aux
   rw [hx1, hx2]
   split_ifs with habove hbelow
   · rw [hx3 ((mem_normalEpigraph _ _).2 habove), AffineIsometryEquiv.symm_apply_apply]
-  · exact hx4 ((graphReflection_mem_normalEpigraph_iff hφc _).2 hbelow)
+  · refine hx4 ?_
+    rw [graphReflection_apply]
+    exact (toLp_two_mul_sub_mem_normalEpigraph_iff ⟨φ, hφc⟩ _).2 hbelow
   · rfl
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
@@ -230,13 +209,13 @@ private theorem mem_normalCylinder_of_indicator_ne_zero
 nonnegative on the source domain. -/
 theorem W1p.value_lipschitzChartExtensionL_ae_nonneg
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder (a - 2 * L * b) b)
     (hψ0 : ∀ x ∈ Ω, 0 ≤ ψ x) {u : W1p volume Ω p}
     (hu : ∀ᵐ x ∂volume.restrict Ω, 0 ≤ W1p.value u x) :
     ∀ᵐ x ∂volume,
-      0 ≤ W1p.value (W1p.lipschitzChartExtensionL h ψ hψ hM hψM hgM hs u) x := by
+      0 ≤ W1p.value (W1p.lipschitzChartExtensionL h ψ hψ hψM hgM hs u) x := by
   let f := ((Ω ⊓ chartCylinder e a b : Opens (WithLp 2 (ℝ × E))) : Set _).indicator
     fun x => ψ x • W1p.value u x
   have hf : ∀ᵐ x ∂volume, 0 ≤ f x := by
@@ -249,7 +228,7 @@ theorem W1p.value_lipschitzChartExtensionL_ae_nonneg
   have hR := (e.symm.measurePreserving.comp
     ((measurePreserving_graphReflection h.lipschitzWith.continuous).comp
       e.measurePreserving)).quasiMeasurePreserving.ae hf
-  filter_upwards [value_lipschitzChartExtensionL_ae_aux h hψ hM hψM hgM hs u, hf, hR]
+  filter_upwards [value_lipschitzChartExtensionL_ae_aux h hψ hψM hgM hs u, hf, hR]
     with x hx hx0 hxR
   rw [hx]
   split_ifs <;> first | exact hx0 | exact hxR | exact le_refl 0
@@ -258,41 +237,42 @@ theorem W1p.value_lipschitzChartExtensionL_ae_nonneg
 coordinates lie in `normalCylinder a b`, the extension vanishes almost everywhere. -/
 theorem W1p.value_lipschitzChartExtensionL_ae_eq_zero
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder (a - 2 * L * b) b) (u : W1p volume Ω p) :
     ∀ᵐ x ∂volume, e x ∉ normalCylinder a b →
-      W1p.value (W1p.lipschitzChartExtensionL h ψ hψ hM hψM hgM hs u) x = 0 := by
-  filter_upwards [value_lipschitzChartExtensionL_ae_aux h hψ hM hψM hgM hs u] with x hx hxC
+      W1p.value (W1p.lipschitzChartExtensionL h ψ hψ hψM hgM hs u) x = 0 := by
+  filter_upwards [value_lipschitzChartExtensionL_ae_aux h hψ hψM hgM hs u] with x hx hxC
   rw [hx]
   have hxU : x ∉ ((Ω ⊓ chartCylinder e a b : Opens (WithLp 2 (ℝ × E))) : Set _) :=
     fun hxU => hxC hxU.2
   split_ifs
   · exact indicator_of_notMem hxU _
   · by_contra hne
-    have hR := graphReflection_mem_normalCylinder h.apply_zero h.lipschitzWith
-      (by simpa using mem_normalCylinder_of_indicator_ne_zero hs hne)
-    exact hxC (by simpa [graphReflection_graphReflection] using hR)
+    have hR := toLp_two_mul_sub_mem_normalCylinder (z := graphReflection φ (e x)) h.apply_zero
+      h.lipschitzWith (by simpa using mem_normalCylinder_of_indicator_ne_zero hs hne)
+    rw [← graphReflection_apply, graphReflection_graphReflection] at hR
+    exact hxC hR
   · rfl
 
 /-- **The extension restricts to the cutoff product.** On `Ω`, the value of the extension of
 `u` is `ψ u` almost everywhere. -/
 theorem W1p.value_lipschitzChartExtensionL_ae
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder (a - 2 * L * b) b) (u : W1p volume Ω p) :
-    W1p.value (W1p.lipschitzChartExtensionL h ψ hψ hM hψM hgM hs u) =ᵐ[volume.restrict Ω]
+    W1p.value (W1p.lipschitzChartExtensionL h ψ hψ hψM hgM hs u) =ᵐ[volume.restrict Ω]
       fun x => ψ x • W1p.value u x := by
-  filter_upwards [ae_restrict_of_ae (value_lipschitzChartExtensionL_ae_aux h hψ hM hψM hgM hs u),
-    ae_restrict_of_ae (W1p.value_lipschitzChartExtensionL_ae_eq_zero h hψ hM hψM hgM hs u),
+  filter_upwards [ae_restrict_of_ae (value_lipschitzChartExtensionL_ae_aux h hψ hψM hgM hs u),
+    ae_restrict_of_ae (W1p.value_lipschitzChartExtensionL_ae_eq_zero h hψ hψM hgM hs u),
     ae_restrict_mem Ω.isOpen.measurableSet] with x hx hzero hxΩ
   by_cases hxC : e x ∈ normalCylinder a b
   · have hxU : x ∈ ((Ω ⊓ chartCylinder e a b : Opens (WithLp 2 (ℝ × E))) : Set _) :=
       ⟨hxΩ, hxC⟩
     rw [hx, ite_eq_left ((h.toIsLipschitzChart.mem_iff hxC).1 hxΩ), indicator_of_mem hxU]
   · have hψx : ψ x = 0 := image_eq_zero_of_notMem_tsupport fun hxs =>
-      hxC (normalCylinder_sub_subset h (hs hxs))
+      hxC (normalCylinder_sub_subset (hs hxs))
     rw [hzero hxC, hψx, zero_smul]
 
 -- As for `W1p.restrictL_normalEpigraphExtensionL`, this is a pre-simp lemma: `simp` would
@@ -302,42 +282,44 @@ extension of `u` to `Ω` gives the cutoff product `ψ u`. -/
 @[simp↓]
 theorem W1p.restrictL_lipschitzChartExtensionL
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder (a - 2 * L * b) b) (u : W1p volume Ω p) :
-    W1p.restrictL le_top (W1p.lipschitzChartExtensionL h ψ hψ hM hψM hgM hs u) =
-      W1p.contDiffSMul ψ hψ hM hψM hgM u := by
+    W1p.restrictL le_top (W1p.lipschitzChartExtensionL h ψ hψ hψM hgM hs u) =
+      W1p.contDiffSMul ψ hψ hψM hgM u := by
   apply W1p.ext_value
   apply Lp.ext
   filter_upwards [W1p.value_restrictL_ae le_top
-      (W1p.lipschitzChartExtensionL h ψ hψ hM hψM hgM hs u),
-    W1p.value_lipschitzChartExtensionL_ae h hψ hM hψM hgM hs u,
-    W1p.value_contDiffSMul_ae hψ hM hψM hgM u] with x h1 h2 h3
+      (W1p.lipschitzChartExtensionL h ψ hψ hψM hgM hs u),
+    W1p.value_lipschitzChartExtensionL_ae h hψ hψM hgM hs u,
+    W1p.value_contDiffSMul_ae hψ hψM hgM u] with x h1 h2 h3
   rw [h1, h2, h3]
 
 /-- The extension through a chart multiplies the `W^{1,p}` norm by at most `4 M (1 + L)²`. -/
 theorem W1p.norm_lipschitzChartExtensionL_le
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder (a - 2 * L * b) b) (u : W1p volume Ω p) :
-    ‖W1p.lipschitzChartExtensionL h ψ hψ hM hψM hgM hs u‖ ≤ 4 * M * (1 + L) ^ 2 * ‖u‖ := by
-  rw [lipschitzChartExtensionL_apply]
+    ‖W1p.lipschitzChartExtensionL h ψ hψ hψM hgM hs u‖ ≤ 4 * M * (1 + L) ^ 2 * ‖u‖ := by
+  rw [W1p.lipschitzChartExtensionL_apply]
   refine (W1p.norm_compAffineIsometryEquivL_le e _ _).trans
     ((W1p.norm_normalEpigraphExtensionL_le _ _).trans ?_)
-  have hloc := W1p.norm_lipschitzChartLocalizeL_le h hψ hM hψM hgM
-    (hs.trans (preimage_mono (normalCylinder_sub_subset h))) u
+  have hloc := W1p.norm_lipschitzChartLocalizeL_le h hψ hψM hgM
+    (hs.trans (preimage_mono normalCylinder_sub_subset)) u
   calc _ ≤ 2 * (1 + (L : ℝ)) ^ 2 * (2 * M * ‖u‖) := by gcongr
     _ = _ := by ring
 
 /-- The extension through a chart has operator norm at most `4 M (1 + L)²`. -/
 theorem W1p.opNorm_lipschitzChartExtensionL_le
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder (a - 2 * L * b) b) :
-    ‖W1p.lipschitzChartExtensionL (p := p) h ψ hψ hM hψM hgM hs‖ ≤ 4 * M * (1 + L) ^ 2 :=
-  ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-    (W1p.norm_lipschitzChartExtensionL_le h hψ hM hψM hgM hs)
+    ‖W1p.lipschitzChartExtensionL (p := p) h ψ hψ hψM hgM hs‖ ≤ 4 * M * (1 + L) ^ 2 := by
+  obtain ⟨x, hx⟩ := h.nonempty
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hψM x hx)
+  exact ContinuousLinearMap.opNorm_le_bound _ (by positivity)
+    (W1p.norm_lipschitzChartExtensionL_le h hψ hψM hgM hs)
 
 end TauCeti

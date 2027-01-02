@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.FormalGroup.AddInv
 public import TauCeti.RingTheory.MvPowerSeries.Order
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
 import Mathlib.Algebra.CharP.Lemmas
+import TauCeti.RingTheory.FormalGroup.Point.Order
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Subst.Inv
@@ -37,7 +39,8 @@ Towards the additive formal group law the defect is linear in `f`
 vanishes to the order of `f` (`FormalGroup.le_order_homDefect_𝔾ₐ`). If `p` is a prime with
 `p = 0` in `R`, the defect of `f ^ (p ^ m)` is the `p ^ m`-th power of the defect of `f`
 (`FormalGroup.homDefect_𝔾ₐ_pow_prime_pow`).
-Towards an arbitrary formal group law, the defects of two series with zero constant term that
+Towards an arbitrary formal group law, the defect of a series with zero constant term vanishes
+below degree `2` (`FormalGroup.two_le_order_homDefect`), the defects of two such series that
 agree below degree `n` agree below degree `n` (`FormalGroup.le_order_homDefect_sub`), and
 replacing `f` by `f + c Xⁿ` changes the defect in degree `n` by `c ((X + Y)ⁿ - Xⁿ - Yⁿ)`
 (`FormalGroup.homogeneousComponent_homDefect_add_sub`).
@@ -48,6 +51,10 @@ series, commuting with `FormalGroup.homDefect` (`FormalGroup.map_homDefect`):
 isomorphisms between `F` and `G` to ones between `F.map φ` and `G.map φ`, compatibly with
 identities, composition, inverses and strictness. Base change along the identity ring
 homomorphism does nothing, and successive base changes agree with base change along the composite.
+Conversely, a series whose base changes along a jointly injective family of ring homomorphisms are
+homomorphisms is a homomorphism (`TauCeti.FormalGroupHom.ofJointlyInjective`).
+A homomorphism whose series becomes `X` after base change forces the two laws to have the same
+base change (`TauCeti.FormalGroupHom.map_eq_map_of_map_sub_X_eq_zero`).
 `TauCeti.FormalGroupIso.ofEq` identifies equal endpoint laws by the identity coordinate.
 
 The bundles `TauCeti.FormalGroupHom`, `TauCeti.FormalGroupIso`, and
@@ -217,6 +224,27 @@ theorem homDefect_eq_sub_subst_pair (f : PowerSeries R) :
   congr 2
   funext i
   fin_cases i <;> simp [PowerSeries.toMvPowerSeries_eq_subst]
+
+/-- The homomorphism defect of a series without constant term vanishes below degree `2`: the linear
+parts of `f(F(X, Y))` and `G(f(X), f(Y))` are both `f'(0) (X + Y)`. -/
+theorem two_le_order_homDefect {f : PowerSeries R} (hf : PowerSeries.constantCoeff f = 0) :
+    ((2 : ℕ) : ℕ∞) ≤ (F.homDefect G f).order := by
+  have hX (i : Fin 2) : constantCoeff (PowerSeries.subst (X i : MvPowerSeries (Fin 2) R) f) = 0 :=
+    PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_X i) f hf
+  -- towards `𝔾ₐ` the defect is linear in `f`, and `f` is `f'(0) X` up to terms of degree `2`
+  have hf₂ : ((2 : ℕ) : ℕ∞) ≤ (f - PowerSeries.coeff 1 f • PowerSeries.X).order :=
+    PowerSeries.nat_le_order _ _ fun i hi ↦ by interval_cases i <;> simp [hf]
+  have hF : ((2 : ℕ) : ℕ∞) ≤ (F.homDefect 𝔾ₐ f).order := by
+    rw [← sub_add_cancel f (PowerSeries.coeff 1 f • PowerSeries.X), homDefect_𝔾ₐ_add,
+      homDefect_𝔾ₐ_smul]
+    exact le_order_add (F.le_order_homDefect_𝔾ₐ hf₂)
+      ((F.two_le_order_homDefect_X 𝔾ₐ).trans le_order_smul)
+  -- and `G(f(X), f(Y))` is `f(X) + f(Y)` up to terms of degree `2`
+  have hG := G.le_order_subst_sub_sub one_ne_zero
+    (by simpa using one_le_order_iff_constCoeff_eq_zero.mpr (hX 0)) (hX 1)
+  convert le_order_sub hF hG using 2
+  rw [homDefect_𝔾ₐ, homDefect_eq_sub_subst_pair]
+  ring
 
 variable {F G}
 
@@ -918,6 +946,16 @@ noncomputable def map (f : FormalGroupHom F G) (φ : R →+* S) :
 theorem map_toPowerSeries (f : FormalGroupHom F G) (φ : R →+* S) :
     (f.map φ).toPowerSeries = f.toPowerSeries.map φ := (rfl)
 
+/-- A homomorphism whose series becomes `X` after base change along `φ` forces the two laws to
+have the same base change along `φ`. For `φ = R → R ⧸ I`: a homomorphism congruent to `X`
+modulo `I` forces the laws to agree modulo `I`. -/
+theorem map_eq_map_of_map_sub_X_eq_zero (f : FormalGroupHom F G) {φ : R →+* S}
+    (hf : PowerSeries.map φ (f.toPowerSeries - PowerSeries.X) = 0) : F.map φ = G.map φ := by
+  rw [map_sub, PowerSeries.map_X, sub_eq_zero] at hf
+  have h := (f.map φ).homDefect_toPowerSeries
+  rw [map_toPowerSeries, hf, FormalGroup.homDefect_X, sub_eq_zero] at h
+  exact FormalGroup.ext h
+
 /-- Base change sends the identity homomorphism to the identity homomorphism. -/
 @[simp]
 theorem map_id (φ : R →+* S) : (id F).map φ = id (F.map φ) := by
@@ -945,6 +983,32 @@ needed. -/
 theorem map_map {T : Type*} [CommRing T] (f : FormalGroupHom F G) (φ : R →+* S) (ψ : S →+* T) :
     ((f.map φ).map ψ : FormalGroupHom (F.map (ψ.comp φ)) (G.map (ψ.comp φ))) =
       f.map (ψ.comp φ) := (rfl)
+
+/-- **Descent of formal group homomorphisms along a jointly injective family of maps**
+`f i : R →+* S' i`: a series `ρ` over `R` whose coefficient extension along every `f i` is a
+homomorphism `e i` between the base changes of `F` and `G` is a homomorphism from `F` to `G`. The
+base changes are given up to equality, as `F' i` and `G' i`, so that no transport is needed. -/
+noncomputable def ofJointlyInjective {ι : Type*} {S' : ι → Type*} [∀ i, CommRing (S' i)]
+    (f : ∀ i, R →+* S' i) (hf : Function.Injective (RingHom.pi f))
+    {F' G' : ∀ i, FormalGroup (S' i)} (hF : ∀ i, F.map (f i) = F' i)
+    (hG : ∀ i, G.map (f i) = G' i) (ρ : PowerSeries R) (e : ∀ i, FormalGroupHom (F' i) (G' i))
+    (hρ : ∀ i, ρ.map (f i) = (e i).toPowerSeries) : FormalGroupHom F G :=
+  have h₀ : PowerSeries.constantCoeff ρ = 0 := hf <| funext fun i ↦ by
+    have hi := (e i).zero_constantCoeff
+    rw [← hρ, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply] at hi
+    simpa using hi
+  ofHomDefectEqZero h₀ <| MvPowerSeries.eq_of_forall_map_eq hf fun i ↦ by
+    rw [FormalGroup.map_homDefect h₀, map_zero, hρ, hF, hG, homDefect_toPowerSeries]
+
+/-- The series of the descended homomorphism is the given series. -/
+@[simp]
+theorem ofJointlyInjective_toPowerSeries {ι : Type*} {S' : ι → Type*} [∀ i, CommRing (S' i)]
+    (f : ∀ i, R →+* S' i) (hf : Function.Injective (RingHom.pi f))
+    {F' G' : ∀ i, FormalGroup (S' i)} (hF : ∀ i, F.map (f i) = F' i)
+    (hG : ∀ i, G.map (f i) = G' i) (ρ : PowerSeries R) (e : ∀ i, FormalGroupHom (F' i) (G' i))
+    (hρ : ∀ i, ρ.map (f i) = (e i).toPowerSeries) :
+    (ofJointlyInjective f hf hF hG ρ e hρ).toPowerSeries = ρ := (rfl)
 
 end FormalGroupHom
 

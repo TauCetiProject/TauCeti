@@ -48,15 +48,21 @@ map.
   series, and `ContinuousLinearMap.trace_rankOne`: `Tr (⟪y, ·⟫ x) = ⟪y, x⟫`.
 * `ContinuousLinearMap.trace_rankOne_comp` and `ContinuousLinearMap.trace_comp_rankOne`: the
   pairing of `⟪y, ·⟫ x` with a bounded operator `T` has trace `⟪y, T x⟫`, in either order;
-  `ContinuousLinearMap.trace_sum_rankOne` and `ContinuousLinearMap.trace_sum_rankOne_comp` are the
-  forms for finite sums `∑ᵢ ⟪vᵢ, ·⟫ uᵢ`.
+  `ContinuousLinearMap.trace_sum_rankOne`, `ContinuousLinearMap.trace_sum_rankOne_comp` and
+  `ContinuousLinearMap.trace_comp_sum_rankOne` are the forms for finite sums `∑ᵢ ⟪vᵢ, ·⟫ uᵢ`: alone,
+  and with the bounded operator on the right and on the left.
 * `ContinuousLinearMap.trace_sum_smul_rankOne_comp` and
   `ContinuousLinearMap.trace_sum_smul_rankOne_self`: for `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ` a finite sum,
   `Tr (h T) = ∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫` and `Tr h = ∑ᵢ cᵢ ‖eᵢ‖²`.
+* `ContinuousLinearMap.hasSum_eigenvalues_trace`: the eigenvalues along a Hilbert eigenbasis
+  sum to the trace. For real eigenvalues, `ContinuousLinearMap.hasSum_eigenvalues_re_trace`
+  gives the corresponding real sum.
 * `ContinuousLinearMap.enorm_trace_le`: `|Tr T| ≤ ∑ₙ aₙ(T)`.
 * `ContinuousLinearMap.trace_comp_comm`: `Tr (A T) = Tr (T A)` for bounded `A`.
 * `ContinuousLinearMap.trace_adjoint_eq_conj_trace`: `Tr T† = conj (Tr T)` (the name
   `ContinuousLinearMap.trace_adjoint` is the finite-dimensional `LinearMap.trace` statement).
+* `ContinuousLinearMap.trace_conjContinuousAlgEquiv`: `Tr (e T e⁻¹) = Tr T` for a continuous
+  linear equivalence `e`.
 * `ContinuousLinearMap.trace_eq_linearMap_trace`: in finite dimension, the trace is
   `LinearMap.trace`.
 
@@ -191,6 +197,21 @@ theorem hasSum_inner_apply_trace {ι : Type*} (b : HilbertBasis ι 𝕜 E)
   rw [trace, ite_eq_left hT, h₀.tsum_eq]
   exact b.hasSum_inner_apply_of_hasSum_rankOne huv hTuv
 
+/-- Along any Hilbert eigenbasis of a trace-class operator, the eigenvalues counted
+with multiplicity sum to the trace. -/
+theorem hasSum_eigenvalues_trace {ι : Type*} (b : HilbertBasis ι 𝕜 E) {μ : ι → 𝕜}
+    (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule)
+    (he : ∀ i, T (b i) = μ i • b i) : HasSum μ T.trace := by
+  simpa [he, inner_smul_right, inner_self_eq_norm_sq_to_K, b.orthonormal.norm_eq_one] using
+    hasSum_inner_apply_trace b hT
+
+/-- Along a Hilbert eigenbasis of a trace-class operator with real eigenvalues,
+the eigenvalues counted with multiplicity sum to the real part of its trace. -/
+theorem hasSum_eigenvalues_re_trace {ι : Type*} (b : HilbertBasis ι 𝕜 E) {μ : ι → ℝ}
+    (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule)
+    (he : ∀ i, T (b i) = (μ i : 𝕜) • b i) : HasSum μ (RCLike.re T.trace) := by
+  simpa using RCLike.hasSum_re 𝕜 (hasSum_eigenvalues_trace b hT he)
+
 /-- **The trace as a diagonal sum.** `Tr T = ∑ᵢ ⟪bᵢ, T bᵢ⟫` along any Hilbert basis. -/
 theorem trace_eq_tsum_inner_apply {ι : Type*} (b : HilbertBasis ι 𝕜 E)
     (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule) :
@@ -244,6 +265,15 @@ theorem trace_sum_rankOne_comp {ι : Type*} (s : Finset ι) (u : ι → E) (v : 
     simp [adjoint_inner_left]
   simp_rw [h, trace_sum_rankOne, adjoint_inner_left]
 
+omit [CompleteSpace F] in
+/-- The trace pairing of a bounded operator `T : F → E` with a finite sum of rank-one operators is
+`Tr (T ∘ ∑ᵢ ⟪vᵢ, ·⟫ uᵢ) = ∑ᵢ ⟪vᵢ, T uᵢ⟫`. -/
+theorem trace_comp_sum_rankOne {ι : Type*} (s : Finset ι) (u : ι → F) (v : ι → E)
+    (T : F →L[𝕜] E) :
+    (T ∘L ∑ i ∈ s, rankOne 𝕜 (u i) (v i)).trace = ∑ i ∈ s, ⟪v i, T (u i)⟫_𝕜 := by
+  rw [comp_finsetSum]
+  simp_rw [comp_rankOne, trace_sum_rankOne]
+
 /-- For `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ`, the trace of `h T` is `∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫`. -/
 theorem trace_sum_smul_rankOne_comp {ι : Type*} (s : Finset ι) (c : ι → 𝕜) (e : ι → E)
     (T : E →L[𝕜] E) :
@@ -294,6 +324,18 @@ theorem trace_sub {S : E →L[𝕜] E} (hS : S ∈ ((traceClass 𝕜).operatorGa
     (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule) :
     (S - T).trace = S.trace - T.trace := by
   rw [sub_eq_add_neg, trace_add hS (Submodule.neg_mem _ hT), trace_neg, sub_eq_add_neg]
+
+/-- The trace of a finite sum of trace-class operators is the sum of their traces. -/
+theorem trace_sum {ι : Type*} (s : Finset ι) {S : ι → E →L[𝕜] E}
+    (hS : ∀ i ∈ s, S i ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule) :
+    (∑ i ∈ s, S i).trace = ∑ i ∈ s, (S i).trace := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.forall_mem_insert] at hS
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, trace_add hS.1 (Submodule.sum_mem _ hS.2),
+      ih hS.2]
 
 /-- **The trace is bounded by the trace norm**: `|Tr T| ≤ ∑ₙ aₙ(T)`. Outside the trace class the
 right-hand side is infinite. -/
@@ -362,6 +404,34 @@ theorem trace_adjoint_eq_conj_trace (T : E →L[𝕜] E) : (adjoint T).trace = c
   · have hT' : adjoint T ∉ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule := by
       simpa [mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top] using hT
     simp [hT, hT']
+
+/-- **The trace is invariant under similarity.** For a continuous linear equivalence `e : E ≃ F`,
+`Tr (e T e⁻¹) = Tr T`. Outside the trace class both sides vanish, since `e T e⁻¹` is trace class
+exactly when `T` is. -/
+@[simp]
+theorem trace_conjContinuousAlgEquiv (T : E →L[𝕜] E) (e : E ≃L[𝕜] F) :
+    (e.conjContinuousAlgEquiv T).trace = T.trace := by
+  rw [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply]
+  by_cases hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule
+  · have hT' : T ∘L (e.symm : F →L[𝕜] E) ∈ ((traceClass 𝕜).operatorGauge F E).finiteSubmodule := by
+      simpa using (ContinuousLinearMap.id 𝕜 E).comp_comp_mem_traceClass hT (e.symm : F →L[𝕜] E)
+    rw [trace_comp_comm (e : E →L[𝕜] F) hT', comp_assoc]
+    simp
+  · have hT' : (e : E →L[𝕜] F) ∘L T ∘L (e.symm : F →L[𝕜] E) ∉
+        ((traceClass 𝕜).operatorGauge F F).finiteSubmodule := fun h ↦ hT <| by
+      have hback : (e.symm : F →L[𝕜] E) ∘L ((e : E →L[𝕜] F) ∘L T ∘L (e.symm : F →L[𝕜] E)) ∘L
+          (e : E →L[𝕜] F) = T := by
+        ext; simp
+      simpa only [hback] using
+        (e.symm : F →L[𝕜] E).comp_comp_mem_traceClass h (e : E →L[𝕜] F)
+    rw [trace_of_notMem hT, trace_of_notMem hT']
+
+/-- The simp-normal form of `ContinuousLinearMap.trace_conjContinuousAlgEquiv`:
+`Tr (e T e⁻¹) = Tr T` for a continuous linear equivalence `e`. -/
+@[simp]
+theorem trace_comp_comp_symm (T : E →L[𝕜] E) (e : E ≃L[𝕜] F) :
+    ((e : E →L[𝕜] F) ∘L T ∘L (e.symm : F →L[𝕜] E)).trace = T.trace := by
+  rw [← ContinuousLinearEquiv.conjContinuousAlgEquiv_apply, trace_conjContinuousAlgEquiv]
 
 /-! ### Finite dimension -/
 

@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
 import Mathlib.LinearAlgebra.Basis.Prod
+import Mathlib.RingTheory.LocalProperties.Basic
+import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.WittExtension
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Basic
 
 /-!
 # Isotropic subspaces of an alternating form and the transitivity of its isometries
@@ -43,6 +47,8 @@ Nothing here divides by two, so all results hold in characteristic two.
 * `LinearMap.BilinForm.eq_orthogonal_iff_two_mul_finrank_eq`: for a nondegenerate form, an
   isotropic subspace is Lagrangian exactly when it has half the ambient dimension.
 * `LinearMap.BilinForm.IsAlt.span_singleton_le_orthogonal`: every cyclic submodule is isotropic.
+* `LinearMap.BilinForm.IsAlt.le_orthogonal_of_rankAtStalk_le_one`: every finite flat submodule of
+  rank at most one is isotropic.
 * `LinearMap.BilinForm.range_eq_orthogonal_of_basis`: for a nondegenerate form an injective
   image of half the ambient dimension is Lagrangian if its basis images pair to zero.
 * `LinearMap.BilinForm.IsAlt.orthogonal_span_singleton_eq`: for a nondegenerate alternating form
@@ -72,11 +78,8 @@ open Module Submodule
 /-- Every cyclic submodule of an alternating form is isotropic. -/
 theorem IsAlt.span_singleton_le_orthogonal {R M : Type*} [CommSemiring R]
     [AddCommMonoid M] [Module R M] {B : BilinForm R M} (hB : B.IsAlt) (v : M) :
-    R ∙ v ≤ B.orthogonal (R ∙ v) := by
-  rw [span_singleton_le_iff_mem, mem_orthogonal_iff]
-  intro w hw
-  obtain ⟨c, rfl⟩ := mem_span_singleton.mp hw
-  rw [map_smul, LinearMap.smul_apply, hB.self_eq_zero, smul_zero]
+    R ∙ v ≤ B.orthogonal (R ∙ v) :=
+  (span_singleton_le_iff_mem _ _).mpr (B.self_mem_orthogonal_span_singleton (hB.self_eq_zero v))
 
 /-- A free line is isotropic for an alternating pairing. -/
 theorem IsAlt.le_orthogonal_of_linearEquiv_fin_one {R M : Type*} [CommSemiring R]
@@ -89,6 +92,29 @@ theorem IsAlt.le_orthogonal_of_linearEquiv_fin_one {R M : Type*} [CommSemiring R
 section CommRing
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
+
+open TensorProduct in
+/-- **Submodules of rank at most one are isotropic for an alternating form.** A finite flat
+submodule whose rank at every prime is at most one is isotropic: locally it is cyclic, and every
+cyclic submodule is isotropic. -/
+theorem IsAlt.le_orthogonal_of_rankAtStalk_le_one (hB : B.IsAlt) {U : Submodule R M}
+    [Module.Finite R U] [Module.Flat R U] (hU : ∀ p, rankAtStalk (R := R) U p ≤ 1) :
+    U ≤ B.orthogonal U := by
+  intro y hy
+  rw [mem_orthogonal_iff]
+  intro x hx
+  -- the value of the form vanishes at every maximal ideal, where `U` becomes a free line
+  refine eq_zero_of_localization (B x y) fun J hJ ↦ ?_
+  let L := Localization.AtPrime J
+  have : Module.Free L (L ⊗[R] U) := Module.free_of_flat_of_isLocalRing
+  have hr : finrank L (L ⊗[R] U) ≤ 1 :=
+    (rankAtStalk_eq_finrank_tensorProduct (R := R) (M := U) ⟨J, hJ.isPrime⟩).symm.trans_le (hU _)
+  obtain ⟨v, hv⟩ := finrank_le_one_iff.mp hr
+  have hB' : ((B.restrict U).baseChange L).IsAlt :=
+    IsAlt.baseChange fun z ↦ by rw [restrict_apply, LinearMap.domRestrict_apply, hB]
+  rw [show B x y = B.restrict U ⟨x, hx⟩ ⟨y, hy⟩ by simp, ← baseChange_one_tmul_one_tmul]
+  exact mem_orthogonal_iff.mp (hB'.span_singleton_le_orthogonal v
+    (Submodule.mem_span_singleton.mpr (hv _))) _ (Submodule.mem_span_singleton.mpr (hv _))
 
 /-- Every isotropic submodule of an alternating form lies in a self-orthogonal submodule. A
 maximal isotropic submodule containing it, which exists by Zorn's lemma, is self-orthogonal. No
@@ -145,15 +171,6 @@ theorem IsAlt.orthogonal_span_singleton_eq (hB : B.IsAlt) (hnd : B.Nondegenerate
   refine ((eq_orthogonal_iff_two_mul_finrank_eq hnd
     (hB.span_singleton_le_orthogonal v)).mpr ?_).symm
   rw [finrank_span_singleton hv, hV]
-
-/-- An isotropic complement of a self-orthogonal subspace is itself self-orthogonal. -/
-theorem eq_orthogonal_of_isCompl_of_le_orthogonal (hnd : B.Nondegenerate)
-    {L Y : Submodule K V} (hL : L = B.orthogonal L)
-    (hc : IsCompl L Y) (hY : Y ≤ B.orthogonal Y) : Y = B.orthogonal Y := by
-  apply (eq_orthogonal_iff_two_mul_finrank_eq hnd hY).2
-  have := (eq_orthogonal_iff_two_mul_finrank_eq hnd hL.le).1 hL
-  have := finrank_add_eq_of_isCompl hc
-  omega
 
 /-- For an alternating form on a finite-dimensional space, there are isotropic subspaces of every
 dimension `r` with `2 * r ≤ dim V`; the form may be degenerate. For a nondegenerate form,

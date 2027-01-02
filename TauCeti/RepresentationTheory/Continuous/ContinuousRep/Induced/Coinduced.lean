@@ -18,20 +18,21 @@ Let `H` be an open subgroup of a topological group `Γ` and `σ` a continuous re
 on `U`. Since `H` is open, every `H`-equivariant function `Γ → U` is continuous, so forgetting
 continuity identifies the induced module `indV H σ` with Mathlib's coinduced module of all
 equivariant functions, compatibly with the actions of `Γ`. Through the left-coset coordinates of
-the coinduced module, for `H` of finite index the induced module is free, respectively finite,
-whenever `U` is.
+the coinduced module, for `H` of finite index the induced module is free whenever `U` is.
 
 ## Main definitions
 
 * `TauCeti.ContinuousRep.indVLinearEquivCoindV`: the induced module of continuous functions is the
   module of all equivariant functions.
 
+* `TauCeti.ContinuousRep.indEquivCoind`: this identification as an equivalence of representations.
+
 ## Main results
 
 * `TauCeti.ContinuousRep.indVLinearEquivCoindV_conj_ind`: through this identification the induced
   continuous representation is Mathlib's coinduced representation.
-* `TauCeti.ContinuousRep.free_indV`, `TauCeti.ContinuousRep.finite_indV`: for `H` open of finite
-  index, the induced module is free, respectively finite, when `U` is.
+* `TauCeti.ContinuousRep.free_indV`: for `H` open of finite index, the induced module is free when
+  `U` is.
 -/
 
 public section
@@ -73,13 +74,6 @@ theorem free_indV (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) [H.Finit
   Module.Free.of_equiv ((indVLinearEquivCoindV σ hH).trans
     (Representation.coindVEquivPi H σ.toRepresentation)).symm
 
-/-- For `H` open of finite index and `U` finite, the induced module is finite. -/
-theorem finite_indV (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) [H.FiniteIndex]
-    [Module.Finite A U] : Module.Finite A (indV H σ) :=
-  have := H.fintypeQuotientOfFiniteIndex
-  Module.Finite.equiv ((indVLinearEquivCoindV σ hH).trans
-    (Representation.coindVEquivPi H σ.toRepresentation)).symm
-
 variable [LocallyCompactSpace Γ]
 
 /-- Through `TauCeti.ContinuousRep.indVLinearEquivCoindV`, the operators of the induced continuous
@@ -95,5 +89,27 @@ theorem indVLinearEquivCoindV_conj_ind (σ : ContinuousRep H A U) (hH : IsOpen (
     LinearEquiv.symm_apply_apply]
   rw [Representation.coe_coind_apply, indVLinearEquivCoindV_apply_coe,
     indVLinearEquivCoindV_apply_coe, ind_apply_apply]
+
+/-- **Induction from an open subgroup is coinduction**, as an equivalence of representations: the
+bundled form of `TauCeti.ContinuousRep.indVLinearEquivCoindV_conj_ind`. -/
+noncomputable def indEquivCoind (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) :
+    (ind H σ).toRepresentation.Equiv (σ.toRepresentation.coind H.subtype) :=
+  .mk (indVLinearEquivCoindV σ hH) fun g ↦ by
+    rw [← indVLinearEquivCoindV_conj_ind σ hH g]
+    ext f
+    simp [LinearEquiv.conj_apply]
+
+/-- The equivalence `TauCeti.ContinuousRep.indEquivCoind` keeps the function. -/
+@[simp]
+theorem indEquivCoind_apply_coe (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
+    (f : indV H σ) (x : Γ) : (indEquivCoind σ hH f).val x = (f : C(Γ, U)) x :=
+  indVLinearEquivCoindV_apply_coe σ hH f x
+
+/-- The inverse of `TauCeti.ContinuousRep.indEquivCoind` keeps the function. -/
+@[simp]
+theorem indEquivCoind_symm_apply_coe (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
+    (f : Representation.coindV H.subtype σ.toRepresentation) (x : Γ) :
+    (((indEquivCoind σ hH).symm f : indV H σ) : C(Γ, U)) x = f.val x :=
+  indVLinearEquivCoindV_symm_apply_coe σ hH f x
 
 end TauCeti.ContinuousRep

@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Tangent.SpecialLinear
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Augmentation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.SpecialLinear
@@ -75,15 +74,11 @@ theorem moduleFinite_quotient_kernelHopfIdeal_sl2CoordinateMap (t : IsSl2Triple 
 
 /-- **The scheme-theoretic kernel of `t.sl2CoordinateMap` is central in `SL₂`.** -/
 theorem isCentral_kernelHopfIdeal_sl2CoordinateMap (t : IsSl2Triple h e f) :
-    (CommHopfAlgCat.kernelHopfIdeal t.sl2CoordinateMap).IsCentral := by
-  let _ := t.moduleFinite_quotient_kernelHopfIdeal_sl2CoordinateMap
-  let _ := t.algebraEtale_quotient_kernelHopfIdeal_sl2CoordinateMap
-  have := Algebra.FormallyUnramified.isReduced_of_field k
-    (SpecialLinear.coordinateHopfAlgebra k 2 ⧸
-      (CommHopfAlgCat.kernelHopfIdeal t.sl2CoordinateMap).toIdeal)
-  exact HopfIdeal.IsNormal.isCentral_of_finite_of_isReduced
-    (CommHopfAlgCat.isNormal_kernelHopfIdeal t.sl2CoordinateMap)
-    (SpecialLinear.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k 2)
+    (CommHopfAlgCat.kernelHopfIdeal t.sl2CoordinateMap).IsCentral :=
+  have := (SpecialLinear.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k
+    2).connectedSpace
+  CommHopfAlgCat.isCentral_kernelHopfIdeal_of_derivationCompLieHom_injective
+    t.derivationCompLieHom_sl2CoordinateMap_injective
 
 /-- **The scheme-theoretic kernel of `SL₂ ⟶ G` is contained in `Z(SL₂) = μ₂`.** -/
 theorem centerDefiningIdeal_le_kernelHopfIdeal_sl2CoordinateMap (t : IsSl2Triple h e f) :
@@ -105,7 +100,7 @@ theorem kernelHopfIdeal_sl2CoordinateMap_eq_augmentation_or_eq_centerDefiningIde
   have hZK : Z ≤ K := t.centerDefiningIdeal_le_kernelHopfIdeal_sl2CoordinateMap
   have hKε : K ≤ ε := HopfIdeal.le_augmentation k A K
   let _ : Module.Finite k (CommHopfAlgCat.quotient A Z) :=
-    SpecialLinear.moduleFinite_centerCoordinate 2 zero_lt_two
+    SpecialLinear.moduleFinite_centerCoordinate 2
   let _ : Module.Finite k (CommHopfAlgCat.quotient A K) :=
     t.moduleFinite_quotient_kernelHopfIdeal_sl2CoordinateMap
   let _ := HopfIdeal.moduleFinite_quotient_augmentation (R := k) A

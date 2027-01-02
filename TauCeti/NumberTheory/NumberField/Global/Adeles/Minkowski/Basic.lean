@@ -84,20 +84,6 @@ theorem ringEquiv_mixedSpace_mem_convexBodyLT_iff (f : InfinitePlace K → ℝ�
   · exact hr w hw
   · exact hc w (InfinitePlace.not_isReal_iff_isComplex.mp hw)
 
-open scoped Classical in
-/-- Every component of an infinite adele has absolute value at most the norm of the adele in the
-mixed space, the largest absolute value of its components. -/
-theorem norm_apply_le_norm_ringEquiv_mixedSpace [NumberField K] (x : K∞) (w : InfinitePlace K) :
-    ‖x w‖ ≤ ‖ringEquiv_mixedSpace K x‖ := by
-  by_cases hw : w.IsReal
-  · calc ‖x w‖ = ‖(ringEquiv_mixedSpace K x).1 ⟨w, hw⟩‖ := by
-          simp [InfinitePlace.Completion.abs_extensionEmbeddingOfIsReal]
-      _ ≤ ‖ringEquiv_mixedSpace K x‖ := (norm_le_pi_norm _ _).trans (norm_fst_le _)
-  · have hw' := InfinitePlace.not_isReal_iff_isComplex.mp hw
-    calc ‖x w‖ = ‖(ringEquiv_mixedSpace K x).2 ⟨w, hw'⟩‖ := by
-          simp [InfinitePlace.Completion.norm_extensionEmbedding]
-      _ ≤ ‖ringEquiv_mixedSpace K x‖ := (norm_le_pi_norm _ _).trans (norm_snd_le _)
-
 end NumberField.InfiniteAdeleRing
 
 namespace TauCeti.GlobalNumberFields
@@ -177,21 +163,13 @@ theorem exists_ideleNorm_det_mul_measure_le_mul_encard (μ : Measure (ι → �
           S}.encard := by
   -- the translate `y S`, of measure `|det y| μ(S)`
   set t : Set (ι → 𝔸[K]) := (fun v ↦ ((y⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) *ᵥ v) ⁻¹' S
-  have hμt : μ t = ideleNorm (det y) * μ S := by
-    have : t = y • S := by
-      rw [← Set.preimage_smul_inv]
-      simp only [Units.smul_def, Matrix.smul_eq_mulVec, t]
-    rw [this, Measure.addHaar_smul_adeleRing]
+  have hμt : μ t = ideleNorm (det y) * μ S := Measure.addHaar_preimage_inv_mulVec_adeleRing μ y S
   have ht : MeasurableSet t :=
     hS.preimage (Continuous.matrix_mulVec continuous_const continuous_id).measurable
   -- the lattice `K^ι` and its fundamental domain `(F × Ô)^ι`
   set Γ := AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K
-  have hΓ (g : Γ) : ∃ ξ : ι → K, algebraMap K 𝔸[K] ∘ ξ = g := by
-    choose ξ hξ using fun i ↦ RingHom.mem_range.mp (g.property i (Set.mem_univ i))
-    exact ⟨ξ, funext hξ⟩
-  choose c hc using hΓ
+  choose c hc using fun g : Γ ↦ (mem_pi_principalSubgroup_iff K).1 g.property
   have hc_inj : Function.Injective c := fun g g' h ↦ Subtype.ext (by rw [← hc g, ← hc g', h])
-  have : Countable Γ := hc_inj.countable
   have hF := isAddFundamentalDomain_pi_adeleFundamentalDomain K μ
   obtain ⟨v, -, hv⟩ := hF.exists_measure_le_mul_encard ht.nullMeasurableSet
     (hF.measure_ne_zero (NeZero.ne μ))
