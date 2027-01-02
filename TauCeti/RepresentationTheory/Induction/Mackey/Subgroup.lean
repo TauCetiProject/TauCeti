@@ -16,6 +16,7 @@ public import TauCeti.GroupTheory.DoubleCoset.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Finite
 public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 
 /-!
 # The Mackey subgroup
@@ -593,15 +594,8 @@ theorem finite_mackeySubgroup_comap {G' : Type*} [Group G'] {f : G' →* G}
 theorem map_mackeySubgroup {G' : Type*} [Group G'] {φ : G →* G'} {H K : Subgroup G}
     (hφ : φ.ker ≤ K) (s : G) :
     (mackeySubgroup s H K).map φ = mackeySubgroup (φ s) (H.map φ) (K.map φ) := by
-  ext y
-  simp only [Subgroup.mem_map, mem_mackeySubgroup_iff]
-  constructor
-  · rintro ⟨x, ⟨hx, hx'⟩, rfl⟩
-    exact ⟨⟨x, hx, rfl⟩, _, hx', by simp⟩
-  · rintro ⟨⟨k, hk, rfl⟩, h, hh, hkh⟩
-    have hmem : s * h * s⁻¹ * k⁻¹ ∈ φ.ker := by simp [MonoidHom.mem_ker, hkh, mul_assoc]
-    refine ⟨s * h * s⁻¹, ⟨by simpa using mul_mem (hφ hmem) hk, by simpa [mul_assoc] using hh⟩, ?_⟩
-    simp [hkh, mul_assoc]
+  rw [mackeySubgroup_def, mackeySubgroup_def, inf_comm, inf_comm (K.map φ),
+    ← Subgroup.map_conj_smul, ← Subgroup.map_inf_comap, Subgroup.comap_map_eq_self hφ]
 
 /-- The Mackey subgroup `(∏ Γ i) ∩ g (∏ K i) g⁻¹` of a tuple `g` is the product of the Mackey
 subgroups `Γ i ∩ g_i K i g_i⁻¹` of its coordinates. -/
@@ -628,15 +622,20 @@ variable {G L : Type*} [Group G] [Group L]
 
 /-- The preimage `f⁻¹(sHs⁻¹)` of a conjugate of `H` under a homomorphism `f : L →* G`. It is the
 subgroup of `L` that carries the summand of `s` in the Mackey decomposition along `f`. -/
-@[expose]
 def mackeyComap (f : L →* G) (s : G) (H : Subgroup G) : Subgroup L :=
   (MulAut.conj s • H).comap f
 
 variable {f : L →* G} {s : G} {H H' : Subgroup G}
 
+variable (f s H) in
+/-- The subgroup `f.mackeyComap s H` is the preimage of `sHs⁻¹` under `f`. -/
+theorem mackeyComap_def : mackeyComap f s H = (MulAut.conj s • H).comap f :=
+  (rfl)
+
+/-- An element `l` lies in the preimage of `sHs⁻¹` under `f` exactly when `s⁻¹ f(l) s ∈ H`. -/
 @[simp]
 theorem mem_mackeyComap_iff {l : L} : l ∈ mackeyComap f s H ↔ s⁻¹ * f l * s ∈ H := by
-  simp [mackeyComap, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv]
+  simp [mackeyComap_def, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv]
 
 /-- For the inclusion of a subgroup `K`, the preimage of `sHs⁻¹` is the Mackey subgroup
 `K ⊓ sHs⁻¹`, read inside `K`. -/
@@ -648,7 +647,7 @@ theorem mackeyComap_subtype (s : G) (H K : Subgroup G) :
 variable (f s H) in
 /-- The image of `f⁻¹(sHs⁻¹)` under `f` is the Mackey subgroup `f(L) ⊓ sHs⁻¹`. -/
 theorem map_mackeyComap : (mackeyComap f s H).map f = TauCeti.mackeySubgroup s H f.range := by
-  rw [mackeyComap, Subgroup.map_comap_eq, TauCeti.mackeySubgroup_def]
+  rw [mackeyComap_def, Subgroup.map_comap_eq, TauCeti.mackeySubgroup_def]
 
 variable (f H) in
 /-- At `s = 1` the preimage of `sHs⁻¹` is that of `H`. -/
@@ -671,14 +670,14 @@ variable (f s) in
 /-- The preimage `f⁻¹(sHs⁻¹)` is monotone in `H`. -/
 @[gcongr]
 theorem mackeyComap_mono (h : H' ≤ H) : mackeyComap f s H' ≤ mackeyComap f s H :=
-  Subgroup.comap_mono (Subgroup.pointwise_smul_le_pointwise_smul_iff.2 h)
+  fun _ hl ↦ mem_mackeyComap_iff.2 (h (mem_mackeyComap_iff.1 hl))
 
 variable (f s H) in
 /-- Conjugating `H` by `t` translates `s` by `t`: `f⁻¹(s(tHt⁻¹)s⁻¹) = f⁻¹((st)H(st)⁻¹)`. -/
 @[simp]
 theorem mackeyComap_conj_smul (t : G) :
     mackeyComap f s (MulAut.conj t • H) = mackeyComap f (s * t) H := by
-  rw [mackeyComap, mackeyComap, TauCeti.conj_mul_smul]
+  rw [mackeyComap_def, mackeyComap_def, TauCeti.conj_mul_smul]
 
 variable (f s) in
 /-- The preimage `f⁻¹(sHs⁻¹)` depends only on the coset `sH`. -/

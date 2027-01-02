@@ -156,9 +156,8 @@ theorem IsTotallyDefinite.finite_levelArithmetic_iff (h : IsTotallyDefinite a 0 
     (h.finite_levelArithmetic_iff_finite_levelUnits x hUc).2 inferInstance⟩
   have := (h.finite_levelArithmetic_iff_finite_levelUnits x hUc).1 hΓ
   have := (levelScalars U).finiteIndex_levelUnits (isOpen_levelScalars hUo)
-  refine Nat.finite_of_card_ne_zero ?_
-  rw [← (levelScalars U).levelUnits.card_mul_index]
-  exact mul_ne_zero Nat.card_pos.ne' Subgroup.index_ne_zero_of_finite
+  exact (levelScalars U).levelUnits.finite_iff_finite_and_finiteIndex.2
+    ⟨inferInstance, inferInstance⟩
 
 /-- **Finite stabilisers over `ℚ`.** If `D = ℍ[ℚ,a,b]` with `a, b < 0` and `U` is a compact subgroup
 of `D(𝔸ᶠ)ˣ`, then `Γ_{x,U} = Dˣ ∩ x U x⁻¹` is finite for every `x`. -/

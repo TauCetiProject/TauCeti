@@ -63,21 +63,18 @@ open scoped Pointwise
 
 namespace MonoidHom
 
-variable {G L : Type*} [Group G] [Group L]
-
-variable {f : L →* G} {s : G} {H : Subgroup G}
+variable {G L : Type*} [Group G] [Group L] {f : L →* G} {s : G} {H : Subgroup G}
 
 variable (f s H) in
 /-- The homomorphism `f⁻¹(sHs⁻¹) →* H`, `l ↦ s⁻¹ f(l) s`. -/
 def mackeyComapToH : mackeyComap f s H →* H :=
-  (TauCeti.conjSubgroupEquiv s H).toMonoidHom.comp (f.subgroupComap (MulAut.conj s • H))
+  (((MulAut.conj s⁻¹).toMonoidHom.comp f).comp (mackeyComap f s H).subtype).codRestrict H
+    fun l ↦ by simpa using mem_mackeyComap_iff.1 l.property
 
 @[simp]
 theorem coe_mackeyComapToH_apply (l : mackeyComap f s H) :
-    (mackeyComapToH f s H l : G) = s⁻¹ * f l * s :=
-  -- `mackeyComap f s H` is `(MulAut.conj s • H).comap f` by definition, so `l` is in the domain of
-  -- `f.subgroupComap`, which applies `f`.
-  TauCeti.coe_conjSubgroupEquiv_apply s H (f.subgroupComap (MulAut.conj s • H) l)
+    (mackeyComapToH f s H l : G) = s⁻¹ * f l * s := by
+  simp [mackeyComapToH]
 
 end MonoidHom
 
