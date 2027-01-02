@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
 public import TauCeti.Algebra.Homology.ModuleCat.KInjective
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal
+import TauCeti.CategoryTheory.Monoidal.Closed.TensorRight
 
 /-!
 # The derived tensor–Hom adjunction for modules
@@ -197,12 +198,13 @@ end LeftDerivedBifunctor
 /-- **The tensor–Hom adjunction of the monoidal category `D(A)`.** For every `L` in `D(A)`, the
 functor `K ↦ L ⊗ K` is left adjoint to the derived Hom functor `M ↦ RHom_A(L, M)`. It is
 `derivedTensorHomAdj`, transported along the comparison of the derived tensor product with the
-tensor product of `D(A)` (`derivedTensorIsoCurriedTensor`) and along the braiding. -/
+tensor product of `D(A)` (`derivedTensorIsoCurriedTensor`) and along the braiding by
+`CategoryTheory.Adjunction.closedOfIsoTensorRight`. -/
 def tensorLeftDerivedHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
     tensorLeft L ⊣ (derivedHom A (ModuleCat.{u} A)).obj (op L) :=
-  (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).ofNatIsoLeft
-    (((flipFunctor _ _ _).mapIso (derivedTensorIsoCurriedTensor (ModuleCat.{u} A))).app L ≪≫
-      (BraidedCategory.tensorLeftIsoTensorRight L).symm)
+  ((derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _)
+    L).closedOfIsoTensorRight (((flipFunctor _ _ _).mapIso
+      (derivedTensorIsoCurriedTensor (ModuleCat.{u} A))).app L)).adj
 
 /-- The bijection of `tensorLeftDerivedHomAdj` is that of `derivedTensorHomAdj`, after composition
 with the comparison `derivedTensorIsoCurriedTensor` and the braiding `X ⊗ L ≅ L ⊗ X`. -/
@@ -213,6 +215,8 @@ lemma tensorLeftDerivedHomAdj_homEquiv (L X Y : DerivedCategory (ModuleCat.{u} A
         (((derivedTensorIsoCurriedTensor (ModuleCat.{u} A)).hom.app X).app L ≫
           (β_ X L).hom ≫ f) := by
   rw [SymmetricCategory.braiding_swap_eq_inv_braiding L X]
-  exact (Adjunction.homEquiv_ofNatIsoLeft_apply _ _ _).trans (congrArg _ (Category.assoc _ _ _))
+  exact (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _)
+    L).curry_closedOfIsoTensorRight (((flipFunctor _ _ _).mapIso
+      (derivedTensorIsoCurriedTensor (ModuleCat.{u} A))).app L) f
 
 end TauCeti
