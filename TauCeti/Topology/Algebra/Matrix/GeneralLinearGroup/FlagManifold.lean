@@ -61,7 +61,6 @@ bijection between them is a homeomorphism
 * `TauCeti.unitaryQuotientHomeomorph_smul` and `TauCeti.unitaryTorusQuotientHomeomorph_smul`:
   the homeomorphisms are `U(n)`-equivariant.
 * The instance `CompactSpace (GL ι 𝕜 ⧸ upperTriangularGroup ι 𝕜)`: the flag manifold is compact.
-* `TauCeti.instCompactSpaceComapToUnitsUpperTriangularGroup`: the subgroup `T` is compact.
 
 ## References
 
@@ -82,12 +81,6 @@ namespace TauCeti
 section RCLike
 
 variable {ι 𝕜 : Type*} [Fintype ι] [LinearOrder ι] [RCLike 𝕜]
-
-/-- The group of unitary upper triangular (equivalently, diagonal) matrices is compact. -/
-instance instCompactSpaceComapToUnitsUpperTriangularGroup :
-    CompactSpace ((upperTriangularGroup ι 𝕜).comap Unitary.toUnits) :=
-  isCompact_iff_compactSpace.1
-    ((isClosed_upperTriangularGroup ι 𝕜).preimage Unitary.continuous_toUnits).isCompact
 
 variable (ι 𝕜) in
 /-- **`U(n)` acts transitively on the flag manifold:** every coset of the upper triangular

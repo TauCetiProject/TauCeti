@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.UnitaryGroup.MaximalTorus
+public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.ConjInvariant.Eigenflag
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.FlagManifold
-import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SimpleSpectrum
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary
 
 /-!
 # The eigenprojectors of the Gaussian orthogonal and unitary ensembles
@@ -63,12 +62,6 @@ variable {n : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-! ### The orthogonal ensemble -/
 
-/-- The eigenvalues of a GOE matrix are almost surely distinct. -/
-theorem ae_strictAnti_orderedEigenvalues_goeMeasure (n : ℕ) :
-    ∀ᵐ H ∂goeMeasure n, StrictAnti (orderedEigenvalues H) :=
-  Measure.ae_strictAnti_orderedEigenvalues (ν := volume) _
-    (goeMeasure_eq_withDensity_volume n ▸ withDensity_absolutelyContinuous _ _)
-
 /-- **The eigenprojectors of a GOE matrix are independent of its eigenvalues**
 (Anderson–Guionnet–Zeitouni, Corollary 2.5.4). -/
 theorem _root_.ProbabilityTheory.HasLaw.indepFun_orderedEigenvalues_orderedEigenprojector_goeMeasure
@@ -121,18 +114,11 @@ theorem _root_.ProbabilityTheory.HasLaw.prodMk_orderedEigenvalues_mul_signs_goeM
       (((n ! : ℝ≥0∞) • (hermiteBetaEnsemble 1 n).restrict {x | StrictAnti x}).prod
         (haarProb (orthogonalGroup (Fin n) ℝ)))
       (P.prod (haarProb ((upperTriangularGroup (Fin n) ℝ).comap Unitary.toUnits))) :=
-  have := hH.isProbabilityMeasure
   map_orderedEigenvalues_goeMeasure n ▸ hH.prodMk_orderedEigenvalues_mul_phases
     (.of_forall map_symmetricConj_goeMeasure) (ae_strictAnti_orderedEigenvalues_goeMeasure n)
     hVm hV fun _ ↦ mem_comap_toUnits_upperTriangularGroup_iff
 
 /-! ### The unitary ensemble -/
-
-/-- The eigenvalues of a GUE matrix are almost surely distinct. -/
-theorem ae_strictAnti_orderedEigenvalues_gueMeasure (n : ℕ) :
-    ∀ᵐ H ∂gueMeasure n, StrictAnti (orderedEigenvalues H) :=
-  Measure.ae_strictAnti_orderedEigenvalues (ν := volume) _
-    (gueMeasure_eq_withDensity_volume n ▸ withDensity_absolutelyContinuous _ _)
 
 /-- **The eigenprojectors of a GUE matrix are independent of its eigenvalues**
 (Anderson–Guionnet–Zeitouni, Corollary 2.5.4). -/
@@ -182,7 +168,6 @@ theorem _root_.ProbabilityTheory.HasLaw.prodMk_orderedEigenvalues_mul_phases_gue
     HasLaw (fun p : Ω × unitaryTorus (Fin n) ↦ (orderedEigenvalues (H p.1), V p.1 * p.2))
       (((n ! : ℝ≥0∞) • (hermiteBetaEnsemble 2 n).restrict {x | StrictAnti x}).prod
         (haarProb (unitaryGroup (Fin n) ℂ))) (P.prod (haarProb (unitaryTorus (Fin n)))) :=
-  have := hH.isProbabilityMeasure
   map_orderedEigenvalues_gueMeasure n ▸ hH.prodMk_orderedEigenvalues_mul_phases
     (.of_forall map_hermitianConj_gueMeasure) (ae_strictAnti_orderedEigenvalues_gueMeasure n)
     hVm hV fun _ ↦ mem_unitaryTorus_iff

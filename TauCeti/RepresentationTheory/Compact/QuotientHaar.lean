@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.HasLaw
-import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Probability
@@ -205,11 +204,7 @@ theorem eq_quotientHaarProb (ρ : Measure (G ⧸ K)) [IsProbabilityMeasure ρ]
 `K`, translated to this coset. -/
 private def cosetKernel : ProbabilityTheory.Kernel (G ⧸ K) G where
   toFun x := (opHaarProb K).map (· • x.out)
-  measurable' := Measure.measurable_of_measurable_coe _ fun t ht ↦ by
-    have h : Measurable (t.indicator (1 : G → ℝ≥0∞)) := measurable_one.indicator ht
-    have h' : Measurable fun x : G ⧸ K ↦
-        ∫⁻ k, t.indicator (1 : G → ℝ≥0∞) (k • x.out) ∂opHaarProb K := h.lintegral_smul_out
-    simpa only [← lintegral_map h (measurable_smul_const _), lintegral_indicator_one ht] using h'
+  measurable' := Measure.measurable_map_smul_out (H := K.op) (ν := opHaarProb K)
 
 private instance isMarkovKernel_cosetKernel : ProbabilityTheory.IsMarkovKernel (cosetKernel K) :=
   ⟨fun x ↦ (Measure.isProbabilityMeasure_map_iff
@@ -224,11 +219,16 @@ private theorem lintegral_cosetKernel_mk {f : G → ℝ≥0∞} (hf : Measurable
   rw [opHaarProb, lintegral_map_equiv]
   simp only [Subgroup.measurableEquivOp_smul]
 
-/-- **Randomizing a coset representative.** Let `X` and `g` be random elements of a space `α` and
-of `G`, such that the coset `gK` is independent of `X` and has the normalized invariant measure of
-`G ⧸ K` as its law. Then for an independent element `k` of `K` with normalized Haar law, the
-product `g k` is independent of `X` and has the normalized Haar measure of `G` as its law. The
-representative `g` itself can have any dependence on `X` and need not have the Haar law. -/
+/-- **Randomizing a coset representative.** Let `X` and `g` be functions on a measure space `(Ω, P)`
+with values in a space `α` and in `G`. If the image of `P` under `(X, gK)` is the product of a
+measure `ν` with the normalized invariant measure of `G ⧸ K`, then the image of the product of `P`
+with the normalized Haar measure of `K` under `(ω, k) ↦ (X ω, g ω * k)` is the product of `ν` with
+the normalized Haar measure of `G`.
+
+If `P` is a probability measure, this says: if the coset `gK` is independent of `X` and has the
+invariant law, then for an independent Haar distributed element `k` of `K` the product `g k` is
+independent of `X` and Haar distributed on `G`. The representative `g` itself can have any
+dependence on `X` and need not be Haar distributed. -/
 theorem _root_.ProbabilityTheory.HasLaw.prodMk_mul_haarProb {Ω α : Type*} [MeasurableSpace Ω]
     [MeasurableSpace α] {P : Measure Ω} {ν : Measure α} {X : Ω → α} {g : Ω → G}
     (h : ProbabilityTheory.HasLaw (fun ω ↦ (X ω, (g ω : G ⧸ K))) (ν.prod (quotientHaarProb K)) P)

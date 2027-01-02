@@ -27,7 +27,9 @@ Use `exists_lintegral_selfAdjoint_spectral` to integrate a nonnegative test agai
 volume, or `exists_volume_eq_smul_map_selfAdjointConj_diagonal` to express that volume as a
 pushforward. The ordered diagonal ranges over the strictly decreasing chamber, and its frame
 is integrated against Haar probability. For a conjugation-invariant test the Haar average equals
-the test on the diagonal, so only the ordered-eigenvalue integral remains.
+the test on the diagonal, so only the ordered-eigenvalue integral remains. The Haar average of a
+nonnegative test over the conjugates of a matrix is the same for all conjugates of this matrix
+(`lintegral_haarProb_conj_conj`).
 The marginal formula `exists_lintegral_orderedEigenvalues_eq` gives this integral directly for
 tests of the ordered eigenvalues.
 
@@ -68,14 +70,17 @@ section Measure
 
 variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
 
-private theorem lintegral_haarProb_conj_conj {f : Herm → ℝ≥0∞} (hf : Measurable f)
-    (V : Frames) (A : Herm) :
-    (∫⁻ U : Frames, f (selfAdjointConj U (selfAdjointConj V A)) ∂haarProb Frames) =
-      ∫⁻ U : Frames, f (selfAdjointConj U A) ∂haarProb Frames := by
-  have hm : Measurable (fun U : Frames ↦ f (selfAdjointConj U A)) :=
+/-- The Haar average `∫⁻ f(U A U⋆) dU` of a nonnegative function over the conjugates of a
+self-adjoint matrix `A` does not change if `A` is replaced by a conjugate `V A V⋆`. -/
+theorem lintegral_haarProb_conj_conj {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {f : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) → ℝ≥0∞} (hf : Measurable f)
+    (V : unitaryGroup ι 𝕜) (A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
+    (∫⁻ U, f (selfAdjointConj U (selfAdjointConj V A)) ∂haarProb (unitaryGroup ι 𝕜)) =
+      ∫⁻ U, f (selfAdjointConj U A) ∂haarProb (unitaryGroup ι 𝕜) := by
+  have hm : Measurable (fun U : unitaryGroup ι 𝕜 ↦ f (selfAdjointConj U A)) :=
     hf.comp (continuous_selfAdjointConj.comp (continuous_const.prodMk continuous_id)).measurable
   simpa only [selfAdjointConj_mul_apply] using
-    (measurePreserving_mul_right (haarProb Frames) V).lintegral_comp hm
+    (measurePreserving_mul_right (haarProb (unitaryGroup ι 𝕜)) V).lintegral_comp hm
 
 private theorem haarProb_spectralPatch_preimage {d₀ : Fin n → ℝ} (hd₀ : StrictAnti d₀)
     {B : Set Angles} (hJ : MeasurableSet (spectralMatrix 1 '' (chamber ×ˢ B)))

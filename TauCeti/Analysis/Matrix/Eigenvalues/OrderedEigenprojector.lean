@@ -25,7 +25,8 @@ unitary matrix conjugates them (`selfAdjoint.orderedEigenprojector_selfAdjointCo
 
 If the eigenvalues are distinct, then `Pᵢ` is the rank-one projection onto the `i`-th column of any
 unitary matrix `U` with `A = U diag(λ) U⋆`
-(`selfAdjoint.orderedEigenprojector_eq_columnProjector`), and `A = ∑ᵢ λᵢ Pᵢ`
+(`selfAdjoint.orderedEigenprojector_eq_columnProjector`,
+`selfAdjoint.rank_orderedEigenprojector`), and `A = ∑ᵢ λᵢ Pᵢ`
 (`selfAdjoint.sum_smul_orderedEigenprojector`). If `λᵢ` is a multiple eigenvalue, then `Pᵢ` is the
 projection onto its whole eigenspace, so equal eigenvalues have equal eigenprojectors.
 
@@ -39,6 +40,7 @@ projection onto its whole eigenspace, so equal eigenvalues have equal eigenproje
 * `selfAdjoint.orderedEigenprojector_selfAdjointConj`: equivariance under unitary conjugation.
 * `selfAdjoint.orderedEigenprojector_eq_columnProjector`: for distinct eigenvalues, the
   eigenprojectors are the projections onto the eigenvectors.
+* `selfAdjoint.rank_orderedEigenprojector`: for distinct eigenvalues, they have rank one.
 * `selfAdjoint.sum_smul_orderedEigenprojector`, `selfAdjoint.sum_coe_orderedEigenprojector`: the
   spectral decomposition and the resolution of the identity.
 * `selfAdjoint.measurable_orderedEigenprojector`: the eigenprojectors are measurable functions of
@@ -66,6 +68,7 @@ def orderedEigenprojector (A : Herm) (i : Fin n) : Herm :=
 
 /-- The matrix of the `i`-th eigenprojector is the projection onto the eigenspace of the `i`-th
 largest eigenvalue. -/
+@[simp]
 theorem coe_orderedEigenprojector (A : Herm) (i : Fin n) :
     (orderedEigenprojector A i : Matrix (Fin n) (Fin n) 𝕜) =
       (isHermitian_coe A).eigenspaceProjection (orderedEigenvalues A i) := (rfl)
@@ -100,13 +103,20 @@ theorem toEuclideanLin_orderedEigenprojector (A : Herm) (i : Fin n) :
   have hc : ContinuousOn (Set.indicator {orderedEigenvalues A i} (1 : ℝ → ℝ))
       (spectrum ℝ (A : Matrix (Fin n) (Fin n) 𝕜)) :=
     (A : Matrix (Fin n) (Fin n) 𝕜).finite_real_spectrum.continuousOn _
+  have hφ : Continuous (Unitary.conjStarAlgAut ℝ (Matrix (Fin n) (Fin n) 𝕜) U) :=
+    (by fun_prop : Continuous fun M : Matrix (Fin n) (Fin n) 𝕜 ↦
+      (U : Matrix (Fin n) (Fin n) 𝕜) * M * star (U : Matrix (Fin n) (Fin n) 𝕜)).congr
+        fun M ↦ (Unitary.conjStarAlgAut_apply U M).symm
+  have hφA : IsSelfAdjoint (Unitary.conjStarAlgAut ℝ (Matrix (Fin n) (Fin n) 𝕜) U A) :=
+    (show IsSelfAdjoint (A : Matrix (Fin n) (Fin n) 𝕜) from A.property).map _
+  have h := StarAlgHomClass.map_cfc (S := ℝ)
+    (Unitary.conjStarAlgAut ℝ (Matrix (Fin n) (Fin n) 𝕜) U) _
+    (A : Matrix (Fin n) (Fin n) 𝕜) hc hφ A.property hφA
   rw [coe_selfAdjointConj_apply, coe_orderedEigenprojector_eq_cfc,
     coe_orderedEigenprojector_eq_cfc, orderedEigenvalues_selfAdjointConj,
     coe_selfAdjointConj_apply]
-  exact (StarAlgHomClass.map_cfc (S := ℝ)
-    (Unitary.conjStarAlgAut ℝ (Matrix (Fin n) (Fin n) 𝕜) U) _
-    (A : Matrix (Fin n) (Fin n) 𝕜) hc ((continuous_mul_const _).comp (continuous_const_mul _))
-    A.property (IsSelfAdjoint.conjugate A.property _)).symm
+  rw [Unitary.conjStarAlgAut_apply, Unitary.conjStarAlgAut_apply, star_eq_conjTranspose] at h
+  exact h.symm
 
 /-- The eigenprojectors of a strictly decreasing diagonal matrix are the diagonal matrix units. -/
 @[simp]
@@ -128,7 +138,7 @@ theorem orderedEigenprojector_selfAdjointConj_selfAdjointDiagonal {d : Fin n →
       columnProjector U := by
   ext1 i
   rw [orderedEigenprojector_selfAdjointConj, orderedEigenprojector_selfAdjointDiagonal hd,
-    columnProjector_def]
+    columnProjector_eq_selfAdjointConj]
 
 /-- If the eigenvalues of `A = U diag(λ) U⋆` are distinct, the eigenprojectors of `A` are the
 projections onto the columns of `U`, for every choice of the unitary matrix `U` of
@@ -139,6 +149,12 @@ theorem orderedEigenprojector_eq_columnProjector {A : Herm}
     orderedEigenprojector A = columnProjector U := by
   conv_lhs => rw [hU]
   exact orderedEigenprojector_selfAdjointConj_selfAdjointDiagonal hA U
+
+/-- The eigenprojectors of a self-adjoint matrix with distinct eigenvalues have rank one. -/
+theorem rank_orderedEigenprojector {A : Herm} (hA : StrictAnti (orderedEigenvalues A))
+    (i : Fin n) : (orderedEigenprojector A i : Matrix (Fin n) (Fin n) 𝕜).rank = 1 := by
+  obtain ⟨U, hU⟩ := exists_selfAdjointConj_diagonal A
+  rw [orderedEigenprojector_eq_columnProjector hA hU, rank_columnProjector]
 
 /-- **Spectral decomposition of a self-adjoint matrix with distinct eigenvalues**:
 `A = ∑ᵢ λᵢ Pᵢ`. -/
