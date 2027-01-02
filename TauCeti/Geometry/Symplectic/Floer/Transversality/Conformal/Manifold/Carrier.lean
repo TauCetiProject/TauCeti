@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.ChainRule
 import TauCeti.Topology.Algebra.Module.FiniteDimension.DenseRange
 import TauCeti.Analysis.Calculus.ContinuousMap.Basic
+import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FiberChart.ZeroSection
 import all TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
 
 /-!
@@ -241,13 +242,13 @@ private theorem sup_range_comp_supportedInCarrierMap_eq_top [I.Boundaryless]
 end Variation
 
 omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- Perturbing smooth data by a smooth function on `(ℝ × ℝ) × V`, pulled back along a smooth map
-`e : M → V`, gives smooth data. -/
-theorem contMDiffAt_add_perturbationOfComponents_comp {K : ℂ → M → ℂ →L[ℝ] ℝ}
-    (he : ContMDiff I 𝓘(ℝ, V) (⊤ : ℕ∞) e) (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) {z : ℝ × ℝ} {x : M} {v : ℂ}
-    (hK : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+/-- Perturbing `C^n` data by a `C^n` function on `(ℝ × ℝ) × V`, pulled back along a `C^n` map
+`e : M → V`, gives `C^n` data. -/
+theorem contMDiffAt_add_perturbationOfComponents_comp {n : WithTop ℕ∞} {K : ℂ → M → ℂ →L[ℝ] ℝ}
+    (he : ContMDiff I 𝓘(ℝ, V) n e) {h : (ℝ × ℝ) × V → ℝ} (hh : ContDiff ℝ n h) {z : ℝ × ℝ} {x : M}
+    {v : ℂ} (hK : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
       (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x)) :
-    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
       (uncurry fun z x ↦ (K (Complex.equivRealProdCLM.symm z) x + perturbationOfComponents
         (fun z x ↦ h (z, e x)) 0 (Complex.equivRealProdCLM.symm z) x) v) (z, x) := by
   have hv : (fun z x ↦ (K (Complex.equivRealProdCLM.symm z) x + perturbationOfComponents
@@ -256,7 +257,7 @@ theorem contMDiffAt_add_perturbationOfComponents_comp {K : ℂ → M → ℂ →
     ext z x
     simp
   rw [hv]
-  exact hK.add (contMDiffAt_const.mul (h.contDiff.contMDiff.comp
+  exact hK.add (contMDiffAt_const.mul (hh.contMDiff.comp
     (contMDiff_fst.prodMk_space (he.comp contMDiff_snd))).contMDiffAt)
 
 section Transversality
@@ -449,7 +450,8 @@ theorem IsNondegenerate.exists_isNowhereDense_supportedInCarrier_forall_exists_l
   have hecd : ContMDiff I 𝓘(ℝ, V) (⊤ : ℕ∞) e := he.contMDiff
   have hΦ₂ := hΦ.of_le (n := m + 1) (m := 2) (by exact_mod_cast Nat.succ_le_succ hm.bot_lt)
   have hG₁ := hG.isUniformlyC1On hm
-  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ hr hi hJ hXs hXt hF hΦ₂ hG₁
+  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ.isWeight hr hi hJ hXs hXt hF
+    hΦ₂ hG₁
   obtain ⟨N, hN, hN0, hspan, hNx⟩ := exists_variation hω hρ he hCU hC hr hi
     (ENNReal.one_lt_two.trans hp) hpt hUc hm hΦ hM hD
   obtain ⟨U', hU', Z, hZ, hreg⟩ :=

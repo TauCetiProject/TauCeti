@@ -50,8 +50,8 @@ In the namespace `TauCeti.ConformalSobolev`:
   approximate solutions.
 * `IsHeight.exists_eLpNorm_orthonormalJet_le`: the estimate for a first-order operator with closed
   range and finite-dimensional kernel.
-* `exists_pos_forall_norm_firstOrderJetCoeff_le`: a uniformly small map solves the linearization of
-  a quasilinear equation up to a small multiple of its jet.
+* `exists_pos_forall_norm_firstOrderJetCoeff_sub_le`: at a uniformly small map a quasilinear
+  expression differs from its linearization at `0` by at most a small multiple of the jet.
 * `IsHeight.exists_pos_forall_exists_norm_lt_ae_eq_orthonormalJet`: uniformly small solutions of a
   slightly perturbed quasilinear equation are small in `W^{1,p}_0(U)`.
 
@@ -80,22 +80,23 @@ error `g`, then its value on the jet cut off by `χ` with `|χ| ≤ 1` is bounde
 gradient of `χ` and `g`. -/
 private theorem norm_apply_cutoffCoeff_le {M : V × V × V →L[ℝ] W} {χ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}
     {v : V × V × V} {η C R g : ℝ} (hη : 0 ≤ η) (hC : ‖M‖ ≤ C) (hR : ‖v.1‖ ≤ R)
-    (hχ : ‖χ z‖ ≤ 1) (hM : ‖M v‖ ≤ η * ‖v‖ + g) (hg : 0 ≤ g) :
+    (hχ : ‖χ z‖ ≤ 1) (hM : ‖M v‖ ≤ η * ‖v‖ + g) :
     ‖M (cutoffCoeff V ρ χ z v)‖ ≤ η * ‖cutoffCoeff V ρ χ z v‖ +
-      (η + C) * R * ((√(ρ z))⁻¹ * ‖fderiv ℝ χ z‖) + g := by
+      (η + C) * R * ((√(ρ z))⁻¹ * ‖fderiv ℝ χ z‖) + |g| := by
   set h := cutoffCoeff V ρ χ z v
   set d := (√(ρ z))⁻¹ * ‖fderiv ℝ χ z‖
   have he : ‖h - χ z • v‖ ≤ d * R := (norm_cutoffCoeff_sub_smul_le χ z v).trans (by gcongr)
   have hC0 : 0 ≤ C := (norm_nonneg _).trans hC
   calc ‖M h‖ = ‖χ z • M v + M (h - χ z • v)‖ := by rw [← map_smul, ← map_add, add_sub_cancel]
-    _ ≤ ‖χ z‖ * (η * ‖v‖ + g) + C * (d * R) := by
+    _ ≤ ‖χ z‖ * (η * ‖v‖ + |g|) + C * (d * R) := by
         refine norm_add_le_of_le ?_ ((M.le_opNorm _).trans (by gcongr))
         rw [norm_smul]
         gcongr
-    _ ≤ η * ‖h - (h - χ z • v)‖ + g + C * (d * R) := by
+        exact hM.trans (by gcongr; exact le_abs_self g)
+    _ ≤ η * ‖h - (h - χ z • v)‖ + |g| + C * (d * R) := by
         rw [sub_sub_cancel, norm_smul]
-        nlinarith [mul_le_of_le_one_left hg hχ]
-    _ ≤ η * (‖h‖ + d * R) + g + C * (d * R) := by
+        nlinarith [mul_le_of_le_one_left (abs_nonneg g) hχ]
+    _ ≤ η * (‖h‖ + d * R) + |g| + C * (d * R) := by
         gcongr
         exact norm_sub_le_of_le le_rfl he
     _ = _ := by ring
@@ -128,7 +129,7 @@ private theorem eLpNorm_cutoffCoeff_orthonormalJet_le (hρ : IsWeight U ρ) (hτ
       ‖restrictValue V U ρ p L x‖ₑ))
     {C η R : ℝ} (hC0 : 0 ≤ C) (hC : ∀ᵐ z ∂areaMeasure U ρ, ‖M z‖ ≤ C) (hη : 0 ≤ η)
     (hKη : (K : ℝ≥0∞) * ENNReal.ofReal η ≤ 2⁻¹) {ξ : ℝ × ℝ → V} (hξ : ContDiffOn ℝ 1 ξ U)
-    (hR : ∀ z ∈ U, ‖ξ z‖ ≤ R) {g : ℝ × ℝ → ℝ} (hg : ∀ z ∈ U, 0 ≤ g z)
+    (hR : ∀ z ∈ U, ‖ξ z‖ ≤ R) {g : ℝ × ℝ → ℝ}
     (hMξ : ∀ z ∈ U, ‖M z (orthonormalJet ρ ξ z)‖ ≤ η * ‖orthonormalJet ρ ξ z‖ + g z)
     {χ : ℝ × ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ) (hχU : tsupport χ ⊆ U)
     (hχ1 : ∀ z, χ z ∈ Icc (0 : ℝ) 1) :
@@ -146,6 +147,10 @@ private theorem eLpNorm_cutoffCoeff_orthonormalJet_le (hρ : IsWeight U ρ) (hτ
     (hχ.continuous_fderiv one_ne_zero).norm.aemeasurable).aestronglyMeasurable
   have hxh : ‖x‖ₑ = eLpNorm h p μ := by
     rw [← ofReal_norm, ← Submodule.norm_coe, ofReal_norm, ← Lp.eNorm_toLp hh]
+  have hg : eLpNorm (fun z ↦ |g z|) p μ ≤ eLpNorm g p μ := by
+    by_cases hg : AEStronglyMeasurable g μ
+    · exact (eLpNorm_norm g hg).le
+    · simp [eLpNorm_of_not_aestronglyMeasurable hg]
   -- On `L` the value of `x` is at most that of `ξ`.
   have hL : ‖restrictValue V U ρ p L x‖ₑ ≤ eLpNorm ξ p (μ.restrict L) := by
     rw [Lp.eNorm_def]
@@ -164,16 +169,17 @@ private theorem eLpNorm_cutoffCoeff_orthonormalJet_le (hρ : IsWeight U ρ) (hτ
       (by rwa [mul_one])
     rwa [mul_one] at h₂
   rw [Lp.eNorm_def, add_comm, ← add_assoc]
-  calc _ ≤ eLpNorm (fun z ↦ η * ‖h z‖ + (η + C) * |R| * d z + g z) p μ := by
+  calc _ ≤ eLpNorm (fun z ↦ η * ‖h z‖ + (η + C) * |R| * d z + |g z|) p μ := by
         refine eLpNorm_mono_ae_real (Lp.aestronglyMeasurable _) ?_
         filter_upwards [coeFn_jetOperator hM (x : Lp (V × V × V) p μ), hh.coeFn_toLp, hC,
           ae_areaMeasure_mem (ρ := ρ) hρ.isOpen.measurableSet] with z hz₁ hz₂ hz₃ hz
         rw [hz₁, hz₂]
-        refine norm_apply_cutoffCoeff_le hη hz₃ ?_ (hχ1' z) (hMξ z hz) (hg z hz)
+        refine norm_apply_cutoffCoeff_le hη hz₃ ?_ (hχ1' z) (hMξ z hz)
         simpa only [orthonormalJet_apply] using (hR z hz).trans (le_abs_self R)
     _ ≤ eLpNorm (fun z ↦ η * ‖h z‖) p μ + eLpNorm (fun z ↦ (η + C) * |R| * d z) p μ +
           eLpNorm g p μ :=
-        (eLpNorm_add_le Fact.out).trans (by gcongr; exact eLpNorm_add_le Fact.out)
+        (eLpNorm_add_le Fact.out).trans
+          (add_le_add (eLpNorm_add_le Fact.out) hg)
     _ ≤ _ := by
         gcongr
         · exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hh.aestronglyMeasurable.norm.const_mul η)
@@ -194,7 +200,7 @@ theorem IsHeight.eLpNorm_orthonormalJet_le_of_estimate (hρ : IsWeight U ρ) (h�
     (hK : ∀ x : W1p V U ρ p, ‖x‖ₑ ≤ K * (‖jetOperator p (areaMeasure U ρ) M x‖ₑ +
       ‖restrictValue V U ρ p L x‖ₑ))
     {η R : ℝ} (hη : 0 ≤ η) (hKη : (K : ℝ≥0∞) * ENNReal.ofReal η ≤ 2⁻¹) {ξ : ℝ × ℝ → V}
-    (hξ : ContDiffOn ℝ 1 ξ U) (hR : ∀ z ∈ U, ‖ξ z‖ ≤ R) {g : ℝ × ℝ → ℝ} (hg : ∀ z ∈ U, 0 ≤ g z)
+    (hξ : ContDiffOn ℝ 1 ξ U) (hR : ∀ z ∈ U, ‖ξ z‖ ≤ R) {g : ℝ × ℝ → ℝ}
     (hMξ : ∀ z ∈ U, ‖M z (orthonormalJet ρ ξ z)‖ ≤ η * ‖orthonormalJet ρ ξ z‖ + g z) :
     eLpNorm (orthonormalJet ρ ξ) p (areaMeasure U ρ) ≤
       2 * (K * eLpNorm ξ p ((areaMeasure U ρ).restrict L) + K * eLpNorm g p (areaMeasure U ρ)) := by
@@ -215,22 +221,11 @@ theorem IsHeight.eLpNorm_orthonormalJet_le_of_estimate (hρ : IsWeight U ρ) (h�
       (hχU n)).choose.aestronglyMeasurable) _ (aestronglyMeasurable_orthonormalJet hρ hξ)
     hlim).trans ?_
   refine (liminf_le_liminf (.of_forall fun n ↦ eLpNorm_cutoffCoeff_orthonormalJet_le hρ hτ hpt hM
-    hK hC0 hC hη hKη hξ hR hg hMξ (hχ n) (hχc n) (hχU n) (hχI n))).trans_eq (Tendsto.liminf_eq ?_)
+    hK hC0 hC hη hKη hξ hR hMξ (hχ n) (hχc n) (hχU n) (hχI n))).trans_eq (Tendsto.liminf_eq ?_)
   refine ENNReal.Tendsto.const_mul (tendsto_const_nhds.add (ENNReal.Tendsto.const_mul ?_
     (.inr ENNReal.coe_ne_top))) (.inr ENNReal.ofNat_ne_top)
   simpa using (ENNReal.Tendsto.const_mul hχt (.inr ENNReal.ofReal_ne_top)).add_const
     (eLpNorm g p (areaMeasure U ρ))
-
-omit [CompleteSpace V] in
-/-- For every `K` there is `η > 0` with `K η ≤ 1 / 2`. -/
-theorem exists_pos_coe_mul_ofReal_le_inv_two (K : ℝ≥0) :
-    ∃ η > 0, (K : ℝ≥0∞) * ENNReal.ofReal η ≤ 2⁻¹ := by
-  refine ⟨(2 * (K + 1))⁻¹, by positivity, ?_⟩
-  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg,
-    show (2⁻¹ : ℝ≥0∞) = ENNReal.ofReal 2⁻¹ by rw [ENNReal.ofReal_inv_of_pos two_pos]; simp]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [mul_inv, mul_left_comm]
-  exact mul_le_of_le_one_right (by norm_num) (mul_inv_le_one_of_le₀ (by simp) (by positivity))
 
 /-- **The a priori estimate for bounded approximate solutions.** Let `U` have a height function for
 the metric `ρ (ds² + dt²)`, let `1 < p < ∞`, and let `M` be a bounded field of coefficients whose
@@ -245,16 +240,17 @@ theorem IsHeight.exists_eLpNorm_orthonormalJet_le [CompleteSpace W] (hρ : IsWei
       ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL).ker)
     (hcl : IsClosed (range ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL))) :
     ∃ L ⊆ U, IsCompact L ∧ ∃ (C : ℝ≥0), ∃ η > 0, ∀ {ξ : ℝ × ℝ → V} {R : ℝ} {g : ℝ × ℝ → ℝ},
-      ContDiffOn ℝ 1 ξ U → (∀ z ∈ U, ‖ξ z‖ ≤ R) → (∀ z ∈ U, 0 ≤ g z) →
+      ContDiffOn ℝ 1 ξ U → (∀ z ∈ U, ‖ξ z‖ ≤ R) →
       (∀ z ∈ U, ‖M z (orthonormalJet ρ ξ z)‖ ≤ η * ‖orthonormalJet ρ ξ z‖ + g z) →
       eLpNorm (orthonormalJet ρ ξ) p (areaMeasure U ρ) ≤
         C * (eLpNorm ξ p ((areaMeasure U ρ).restrict L) + eLpNorm g p (areaMeasure U ρ)) := by
   obtain ⟨L, hLU, hL, C, hC, h⟩ := hτ.exists_norm_le_mul_norm_add_norm_restrictValue hρ hker hcl
   lift C to ℝ≥0 using hC.le
-  obtain ⟨η, hη, hCη⟩ := exists_pos_coe_mul_ofReal_le_inv_two C
-  refine ⟨L, hLU, hL, 2 * C, η, hη, fun {ξ R g} hξ hR hg hMξ ↦ ?_⟩
+  obtain ⟨η, hη, hCη⟩ := ENNReal.exists_nnreal_pos_mul_lt (a := C) (b := 2⁻¹)
+    ENNReal.coe_ne_top (by simp)
+  refine ⟨L, hLU, hL, 2 * C, η, hη, fun {ξ R g} hξ hR hMξ ↦ ?_⟩
   refine (hτ.eLpNorm_orthonormalJet_le_of_estimate hρ hp hpt hM (K := C) (L := L) (fun x ↦ ?_)
-    hη.le hCη hξ hR hg hMξ).trans_eq ?_
+    η.coe_nonneg (by rw [ENNReal.ofReal_coe_nnreal, mul_comm]; exact hCη.le) hξ hR hMξ).trans_eq ?_
   · rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_add, ← ENNReal.coe_mul,
       ENNReal.coe_le_coe]
     exact h x
@@ -262,18 +258,18 @@ theorem IsHeight.exists_eLpNorm_orthonormalJet_le [CompleteSpace W] (hρ : IsWei
     ring
 
 omit [CompleteSpace V] in
-/-- **Small maps solve the linearized equation up to a small multiple of their jet.** Let `A z y`
+/-- **The linearization of a quasilinear expression at small maps.** Let `A z y`
 and `G z y` be `C¹` in `y` near `0`, uniformly in `z ∈ U`, with `G z 0 = 0`, and let `η > 0`. If the
 value `ξ z` is small, uniformly in `z`, then the linearization at `0` of the expression
 `ξ₁ + A(z, ξ) ξ₂ + G(z, ξ)`, in which `ξ₁` and `ξ₂` are the derivatives of `ξ` along the orthonormal
 frame of the metric, differs from it by at most `η` times the orthonormal jet of `ξ`. -/
-theorem exists_pos_forall_norm_firstOrderJetCoeff_le {r : ℝ} (hr : 0 < r)
+theorem exists_pos_forall_norm_firstOrderJetCoeff_sub_le {r : ℝ} (hr : 0 < r)
     {A : ℝ × ℝ → V → V →L[ℝ] V} {G : ℝ × ℝ → V → V} (hA : IsUniformlyC1On U (ball 0 r) A)
     (hG : IsUniformlyC1On U (ball 0 r) G) (hG0 : ∀ z ∈ U, G z 0 = 0) {η : ℝ} (hη : 0 < η) :
     ∃ ε > 0, ∀ {ξ : ℝ × ℝ → V}, ∀ z ∈ U, ‖ξ z‖ < ε →
-      ‖firstOrderJetCoeff (A z 0) (fderiv ℝ (G z) 0) (orthonormalJet ρ ξ z)‖ ≤
-        η * ‖orthonormalJet ρ ξ z‖ + ‖(orthonormalJet ρ ξ z).2.1 +
-          A z (ξ z) (orthonormalJet ρ ξ z).2.2 + G z (ξ z)‖ := by
+      ‖firstOrderJetCoeff (A z 0) (fderiv ℝ (G z) 0) (orthonormalJet ρ ξ z) -
+        ((orthonormalJet ρ ξ z).2.1 + A z (ξ z) (orthonormalJet ρ ξ z).2.2 + G z (ξ z))‖ ≤
+          η * ‖orthonormalJet ρ ξ z‖ := by
   have h0 : (0 : V) ∈ ball 0 r := mem_ball_self hr
   obtain ⟨L, hL⟩ := hA.exists_norm_fderiv_le
   obtain ⟨δ, hδ, hδG⟩ := hG.uniformEquicontinuousOn_fderiv
@@ -300,15 +296,14 @@ theorem exists_pos_forall_norm_firstOrderJetCoeff_le {r : ℝ} (hr : 0 < r)
   have hGξ : ‖G z (ξ z) - G z 0 - fderiv ℝ (G z) 0 (ξ z)‖ ≤ η / 2 * ‖ξ z‖ := by
     simpa using hδG ⟨z, hz⟩ 0 (min δ r) (min_le_left _ _) (ball_subset_ball (min_le_right _ _))
       (ξ z) (mem_ball_zero_iff.2 h₁) 0 (mem_ball_self (lt_min hδ hr))
-  have key : firstOrderJetCoeff (A z 0) (fderiv ℝ (G z) 0) j =
-      (A z 0 - A z (ξ z)) j.2.2 - (G z (ξ z) - G z 0 - fderiv ℝ (G z) 0 (ξ z)) +
-        (j.2.1 + A z (ξ z) j.2.2 + G z (ξ z)) := by
+  have key : firstOrderJetCoeff (A z 0) (fderiv ℝ (G z) 0) j -
+      (j.2.1 + A z (ξ z) j.2.2 + G z (ξ z)) =
+        (A z 0 - A z (ξ z)) j.2.2 - (G z (ξ z) - G z 0 - fderiv ℝ (G z) 0 (ξ z)) := by
     rw [firstOrderJetCoeff_apply, hj, hG0 z hz, sub_apply, sub_zero]
     abel
   rw [key]
-  calc _ ≤ η / 2 * ‖j‖ + η / 2 * ‖j‖ + _ := norm_add_le_of_le (norm_sub_le_of_le
-        ((ContinuousLinearMap.le_opNorm _ _).trans (by gcongr))
-        (hGξ.trans (by gcongr))) le_rfl
+  calc _ ≤ η / 2 * ‖j‖ + η / 2 * ‖j‖ := norm_sub_le_of_le
+        ((ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)) (hGξ.trans (by gcongr))
     _ = _ := by ring
 
 omit [Fact (1 ≤ p)] [CompleteSpace V] in
@@ -355,7 +350,8 @@ theorem IsHeight.exists_pos_forall_exists_norm_lt_ae_eq_orthonormalJet (hρ : Is
   set μ := areaMeasure U ρ
   obtain ⟨L, hLU, hL, C', η, hη, h⟩ := hτ.exists_eLpNorm_orthonormalJet_le hρ hp hpt
     (memLp_top_firstOrderJetCoeff_of_isUniformlyC1On hρ hr hA hA0 hG) hker hcl
-  obtain ⟨ε₁, hε₁, h₁⟩ := exists_pos_forall_norm_firstOrderJetCoeff_le (ρ := ρ) hr hA hG hG0 hη
+  obtain ⟨ε₁, hε₁, h₁⟩ := exists_pos_forall_norm_firstOrderJetCoeff_sub_le (ρ := ρ) hr hA hG hG0
+    hη
   -- The sets `L` and `K` have finite area.
   set B : ℝ≥0∞ := C' * (μ L ^ p.toReal⁻¹ + μ K ^ p.toReal⁻¹)
   have hB : B ≠ ∞ := ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.add_ne_top.2
@@ -367,9 +363,9 @@ theorem IsHeight.exists_pos_forall_exists_norm_lt_ae_eq_orthonormalJet (hρ : Is
   have hε : 0 < ε := lt_min hε₁ hε₂
   have hj : eLpNorm (orthonormalJet ρ ξ) p μ < ENNReal.ofReal δ := by
     calc _ ≤ C' * (eLpNorm ξ p (μ.restrict L) + eLpNorm (K.indicator fun _ ↦ ε) p μ) :=
-          h hξ (fun z hz ↦ (hξε z hz).le) (fun z _ ↦ indicator_nonneg (fun _ _ ↦ hε.le) z)
-            fun z hz ↦ (h₁ z hz ((hξε z hz).trans_le (min_le_left _ _))).trans
-              (by gcongr; exact hsol z hz)
+          h hξ (fun z hz ↦ (hξε z hz).le) fun z hz ↦ (norm_le_norm_add_norm_sub' _ _).trans <|
+            (add_comm _ _).trans_le <|
+              add_le_add (h₁ z hz ((hξε z hz).trans_le (min_le_left _ _))) (hsol z hz)
       _ ≤ C' * (μ L ^ p.toReal⁻¹ * ENNReal.ofReal ε + μ K ^ p.toReal⁻¹ * ENNReal.ofReal ε) := by
           gcongr
           · exact (eLpNorm_le_of_ae_bound ((hξ.continuousOn.mono hLU).aestronglyMeasurable

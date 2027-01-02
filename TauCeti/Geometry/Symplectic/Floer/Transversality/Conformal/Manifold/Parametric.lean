@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FiberChar
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.W1p
 import TauCeti.Analysis.Sobolev.QuasilinearSection.Parametric
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
+import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FiberChart.ZeroSection
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
@@ -164,34 +165,6 @@ variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [InnerProd
   {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x}
   {Ks Kt : ℝ × ℝ → M → ℝ} {Φ : ℝ × ℝ → F → M} {r : ℝ}
 
-omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] in
-/-- Where the frame carries `i` to `J` along `w ↦ Φ w 0`, the structure of the chart is
-multiplication by `i`. -/
-private theorem fiberChartStructure_zero_apply {z : ℝ × ℝ}
-    (hi : (fiberChartFrame I Φ z 0).IsInvertible) (hJΦ : ∀ v,
-      J z (Φ z 0) (fiberChartFrame I Φ z 0 v) = fiberChartFrame I Φ z 0 (Complex.I • v)) (v : F) :
-    fiberChartStructure J Φ z 0 v = Complex.I • v :=
-  congr($((fiberChartStructure_eq_iff J hi (T := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)).2 hJΦ) v)
-
-omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] in
-/-- Where the frame carries `i` to `J` along `w ↦ Φ w 0`, the structure of the chart has norm at
-most `1`. -/
-private theorem norm_fiberChartStructure_zero_le_one {z : ℝ × ℝ}
-    (hi : (fiberChartFrame I Φ z 0).IsInvertible) (hJΦ : ∀ v,
-      J z (Φ z 0) (fiberChartFrame I Φ z 0 v) = fiberChartFrame I Φ z 0 (Complex.I • v)) :
-    ‖fiberChartStructure J Φ z 0‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
-    rw [fiberChartStructure_zero_apply hi hJΦ, norm_smul, Complex.norm_I]
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] in
-/-- The zeroth-order term in the orthonormal frame vanishes where `w ↦ Φ w 0` solves the Floer
-equation. -/
-private theorem inv_sqrt_smul_fiberChartZerothOrder_zero {z : ℝ × ℝ}
-    (hi : (fiberChartFrame I Φ z 0).IsInvertible)
-    (hF : ω.floerOperator J Ks Kt (fun w ↦ Φ w 0) z = 0) :
-    (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z 0 = 0 := by
-  rw [(ω.fiberChartZerothOrder_eq_zero_iff J Ks Kt hi).2 hF, smul_zero]
-
 variable (hω : ω.IsNondegenerate) (htor : cov.IsTorsionFree) (hρ : HasBoundedGeometry U ρ)
   (hr : 0 < r) (hi : ∀ z ∈ U, ∀ y ∈ ball 0 r, (fiberChartFrame I Φ z y).IsInvertible)
   (hJ : ∀ z ∈ U, MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
@@ -201,32 +174,6 @@ variable (hω : ω.IsNondegenerate) (htor : cov.IsTorsionFree) (hρ : HasBounded
   (hF : ∀ z ∈ U, ω.floerOperator J Ks Kt (fun w ↦ Φ w 0) z = 0)
 
 include htor hρ hr hi hJ hXs hXt hF
-
-/-- The coefficient field of the linearized operator along `w ↦ Φ w 0` is essentially bounded when
-the zeroth-order term in the chart is uniformly `C¹`. -/
-private theorem memLp_floerFrameConformalJetCoeff_fiberChart
-    (hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (U ×ˢ ball 0 r))
-    (hG : IsUniformlyC1On U (ball 0 r)
-      fun z y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y) :
-    MemLp (ω.floerFrameConformalJetCoeff cov ρ J Ks Kt (fun z ↦ Φ z 0)
-      (fun z ↦ fiberChartFrame I Φ z 0)) ∞ (areaMeasure U ρ) := by
-  have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hr
-  obtain ⟨K, hK⟩ := hG.exists_norm_fderiv_le
-  have hUm := hρ.isWeight.isOpen.measurableSet
-  have hDc : ContinuousOn (fun z ↦
-      fderiv ℝ (fun y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y) 0) U :=
-    hG.continuousOn_fderiv.comp (continuousOn_id.prodMk continuousOn_const) fun z hz ↦ ⟨hz, h0⟩
-  have hD := memLp_top_of_bound (μ := areaMeasure U ρ)
-    ((hDc.aestronglyMeasurable hUm).mono_ac areaMeasure_absolutelyContinuous) K
-    ((ae_areaMeasure_mem hUm).mono fun z hz ↦ hK z hz 0 h0)
-  refine (memLp_top_firstOrderJetCoeff (memLp_top_const
-    (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap) hD).ae_eq ?_
-  filter_upwards [ae_areaMeasure_mem hUm] with z hz
-  rw [floerFrameConformalJetCoeff_def,
-    fderiv_const_smul_fiberChartZerothOrder_eq_smul_floerFrameCoeff _ _ _ _ _ htor
-      (hΦ.contMDiffAt ((hρ.isWeight.isOpen.prod isOpen_ball).mem_nhds ⟨hz, h0⟩))
-      (eventually_of_mem (isOpen_ball.mem_nhds h0) (hi z hz)) (hJ z hz) (hXs z hz) (hXt z hz)
-      (hF z hz)]
 
 /-- The linearized operator along `w ↦ Φ w 0`, in the frame of the chart, is
 `h_s + A(z, 0) h_t + ρ^(-1/2) ∂_y G(z, 0) h`, with the coefficients read in the chart. -/
@@ -241,7 +188,8 @@ private theorem coeFn_jetOperator_floerFrameConformalJetCoeff_fiberChart {p : �
       fiberChartStructure J Φ z 0 ((h : Lp (F × F × F) p (areaMeasure U ρ)) z).2.2 +
         fderiv ℝ (fun y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y) 0
           ((h : Lp (F × F × F) p (areaMeasure U ρ)) z).1 := by
-  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ hr hi hJ hXs hXt hF hΦ hG
+  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ.isWeight hr hi hJ hXs hXt hF
+    hΦ hG
   have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hr
   filter_upwards [coeFn_jetOperator (p := p) hM (h : Lp (F × F × F) p (areaMeasure U ρ)),
     ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet] with z h₁ hz
@@ -393,7 +341,8 @@ theorem IsNondegenerate.exists_hamiltonianVariations_isNowhereDense_forall_exist
   have hm : m ≠ 0 := Nat.ne_zero_of_lt hind
   have hΦ₂ := hΦ.of_le (n := m + 1) (m := 2) (by exact_mod_cast Nat.succ_le_succ hm.bot_lt)
   have hG₁ := hG.isUniformlyC1On hm
-  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ hr hi hJ hXs hXt hF hΦ₂ hG₁
+  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ.isWeight hr hi hJ hXs hXt hF
+    hΦ₂ hG₁
   obtain ⟨n, δK, d, hδK, hspan⟩ := exists_hamiltonianVariations_sup_span_range_eq_top hω hi
     (ENNReal.one_lt_two.trans hp) hpt hρ.isWeight hUc hr hΦ₂ hM hD hO hOne hOU hW
   have hr' : r / 2 < r := half_lt_self hr

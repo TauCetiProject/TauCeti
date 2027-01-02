@@ -9,29 +9,32 @@ public import TauCeti.Analysis.Sobolev.Conformal.Height
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UniformChart.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Carrier
 import TauCeti.Analysis.Sobolev.Conformal.APriori
-import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UniformChart.FrameChange
 import all TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Carrier
 
 /-!
 # Regularity of the Floer solutions near a given one after a generic perturbation
 
-Let `σ` be a nondegenerate two-form on a closed manifold `M`, let `U` be a connected open subset of
-the plane with a weight `ρ` of bounded geometry which has a height function, such as the pair of
+Let `σ` be a nondegenerate two-form on a σ-compact manifold `M`, let `U` be a connected open subset
+of the plane with a weight `ρ` of bounded geometry which has a height function, such as the pair of
 pants with its cylindrical weight, and let `u : U → M` solve the Floer equation of smooth data
 `(K, J)`. This file shows that if the linearized operator at `u` is Fredholm of index at most `0` in
 a chart along `u` with uniform coefficients (`TauCeti.SmoothTwoForm.IsFloerChart`), then, after a
 generic small perturbation of `K`, every solution uniformly close to `u` is regular: its linearized
-operator is onto, in every chart with uniform coefficients along that solution.
+operator is onto, in every chart with uniform coefficients along that solution in which it has
+closed range.
 
 The perturbations are the forms `h(z, e x) ds`, for a smooth embedding `e : M → V` in a normed space
 and `h` in the separable Banach carrier `TauCeti.SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C` of the
-smooth functions supported in a compact set `C ⊆ U × V`.
+smooth functions supported in a compact set `C ⊆ U × V`. The interior of `C` has to meet the graph
+of `e ∘ u` over `U`, since otherwise the perturbations may vanish along `u`.
 
 ## Main result
 
 * `exists_isNowhereDense_supportedInCarrier_forall_surjective_jetOperator`, in the namespace
-  `TauCeti.SmoothTwoForm.IsFloerChart`.
+  `TauCeti.SmoothTwoForm.IsFloerChart`: if the interior of `C` contains `(z, e (u z))` for some
+  `z ∈ U`, then for small `h` outside a nowhere dense set, the linearized operators of closed range
+  at all solutions uniformly close to `u` for the data perturbed by `h` are onto.
 
 ## The proof
 
@@ -142,25 +145,6 @@ private theorem eventually_norm_perturbation_le {ε : ℝ} (hε : 0 < ε) :
 
 end Perturbation
 
-omit [FiniteDimensional ℂ F] in
-/-- The coordinate in a chart of a solution of the Floer equation solves the equation in the chart,
-in the orthonormal frame. -/
-private theorem orthonormalJet_add_eq_zero (hρ : IsWeight U ρ) (hΦ : IsFloerChart σ U ρ K J u Φ r)
-    {Ks Kt : ℝ × ℝ → M → ℝ} {v : ℝ × ℝ → M} {ξ : ℝ × ℝ → F} (hξd : ContDiffOn ℝ 1 ξ U)
-    (hξ : ∀ z ∈ U, ξ z ∈ ball 0 r ∧ Φ z (ξ z) = v z) {z : ℝ × ℝ} (hz : z ∈ U)
-    (hv : σ.floerOperator (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt v z = 0) :
-    (orthonormalJet ρ ξ z).2.1 + fiberChartStructure
-        (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Φ z (ξ z)
-          (orthonormalJet ρ ξ z).2.2 +
-      (√(ρ z))⁻¹ • σ.fiberChartZerothOrder
-        (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap) Ks Kt Φ z (ξ z) = 0 := by
-  refine (σ.floerOperator_fiberChart_eq_zero_iff_orthonormalJet _ Ks Kt (hρ.pos z hz)
-    ((hΦ.contMDiffOn.contMDiffAt ((hρ.isOpen.prod isOpen_ball).mem_nhds
-      ⟨hz, (hξ z hz).1⟩)).mdifferentiableAt (by simp)) (hΦ.isInvertible z hz _ (hξ z hz).1)
-    ((hξd.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt one_ne_zero)).1 ?_
-  rw [← σ.floerOperator_congr_of_eventuallyEq _ Ks Kt
-    (eventually_of_mem (hρ.isOpen.mem_nhds hz) fun w hw ↦ (hξ w hw).2.symm), hv, map_zero]
-
 /-- **Solutions near the centre of a chart are small in `W^{1,p}`.** Let `Φ` be a chart with uniform
 coefficients along a solution `u` of the Floer equation of `(K, J)` with Fredholm linearization, and
 let `δ > 0` and `0 < r' < r`. For small `h`, every solution `v` for the data perturbed by `h` which
@@ -196,21 +180,17 @@ private theorem exists_isOpen_eventually_exists_coordinate (hσ : σ.IsNondegene
             (x : Lp (F × F × F) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ] orthonormalJet ρ ξ := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
   have hU := hρ.isOpen
-  have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hΦ.pos
   have hK₂ (z) (hz : z ∈ U) (x : M) (v : ℂ) : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
     (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x) := (hK z hz x v).of_le (by simp)
   have hJ₁ (α) : ContDiffOn ℝ 1 (almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target) :=
     (hJ α).of_le (by simp)
-  have hfl := hΦ.floerOperator_eq_zero hU hu
   rw [jetOperator_congr_ae ((ae_areaMeasure_mem hU.measurableSet).mono
     fun z hz ↦ hΦ.floerFrameConformalJetCoeff_eq hU hu hσ hK₂ hJ₁ htor hz)] at hD
   obtain ⟨ε, hε, h⟩ := hτ.exists_pos_forall_exists_norm_lt_ae_eq_orthonormalJet
-    (C := 1) hρ hp hpt hΦ.pos hΦ.isUniformlyC1On_structure (fun z hz ↦ by
-      rw [hΦ.fiberChartStructure_zero hz]
-      exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by simp [norm_smul])
-    hΦ.isUniformlyC1On_zerothOrder (fun z hz ↦ by
-      rw [(σ.fiberChartZerothOrder_eq_zero_iff _ _ _ (hΦ.isInvertible z hz 0 h0)).2 (hfl z hz),
-        smul_zero]) hD.finite_ker hD.isClosed_range (C.isCompact.image continuous_fst)
+    hρ hp hpt hΦ.pos hΦ.isUniformlyC1On_structure
+    (fun z hz ↦ hΦ.norm_fiberChartStructure_zero_le_one hz) hΦ.isUniformlyC1On_zerothOrder
+    (fun z hz ↦ hΦ.inv_sqrt_smul_fiberChartZerothOrder_zero hU hu hz) hD.finite_ker
+    hD.isClosed_range (C.isCompact.image continuous_fst)
     (image_subset_iff.2 fun _ h ↦ (hCU h).1) hδ
   obtain ⟨D, hDo, hDd, hDr⟩ := hΦ.exists_isOpen (min ε r') (lt_min hε hr₀)
   refine ⟨D, hDo, hDd, (eventually_norm_perturbation_le hσ hρ hΦ.contMDiffOn hΦ.isInvertible he hCU
@@ -224,7 +204,7 @@ private theorem exists_isOpen_eventually_exists_coordinate (hσ : σ.IsNondegene
   refine ⟨ξ, hξr, h hξc (fun z hz ↦ mem_ball_zero_iff.1
     (ball_subset_ball (min_le_left _ _) (hξ z hz).1)) fun z hz ↦ ?_⟩
   -- The equation of the unperturbed data holds up to the change of the zeroth-order term.
-  have hfl' := orthonormalJet_add_eq_zero hρ hΦ hξc hξr₀ hz (hvF z hz)
+  have hfl' := hΦ.orthonormalJet_add_eq_zero hρ hξc hξr₀ hz (hvF z hz)
   rw [inv_sqrt_smul_fiberChartZerothOrder_add (Ks := fun z x ↦ K (equivRealProdCLM.symm z) x 1)
     he _ (((hK z hz _ 1).comp _
       (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt (by simp)),
@@ -278,25 +258,13 @@ private theorem exists_pos_isNowhereDense_forall_exists_firstOrderJetCoeff_eq :
                 ((k : Lp (F × F × F) p (areaMeasure U ρ)) z) = φ z := by
   have hρw := hρ.isWeight
   have hU := hρw.isOpen
-  have hslice (z : ℝ × ℝ) (y : M) : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) (⊤ : ℕ∞)
-      (fun y : M ↦ (z, y)) y := contMDiffAt_const.prodMk contMDiffAt_id
-  have hKs (z) (hz : z ∈ U) (y : M) :
-      MDifferentiableAt I 𝓘(ℝ) (K (equivRealProdCLM.symm z) · 1) y :=
-    ((hK z hz _ 1).comp _ (hslice z _)).mdifferentiableAt (by simp)
+  obtain ⟨hJd, hXs, hXt, hF₀, hΦ₂, hA, hG, hKs⟩ := hΦ.regularity hU hu hσ
+    (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) fun α ↦ (hJ α).of_le (by simp)
   obtain ⟨U', hU', N, hN, hreg⟩ :=
     hσ.exists_isNowhereDense_supportedInCarrier_forall_exists_linearization_eq htor hρ he hCU (by
         obtain ⟨z, hz, hzC⟩ := hC
-        exact ⟨z, hz, by rwa [hΦ.apply_zero z hz]⟩) hΦ.pos hΦ.isInvertible
-      (fun z hz ↦ (contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
-        ((hJ _).of_le (by simp)) hz).mdifferentiableAt one_ne_zero)
-      (fun z hz ↦ hσ.mdifferentiableAt_hamiltonianVectorField_perturbation
-        ((hK z hz _ 1).of_le (by simp)))
-      (fun z hz ↦ hσ.mdifferentiableAt_hamiltonianVectorField_perturbation
-        ((hK z hz _ Complex.I).of_le (by simp)))
-      (hΦ.floerOperator_eq_zero hU hu) hp hpt hUc (m := 1) (hΦ.contMDiffOn.of_le (by simp))
-      (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_structure)
-      (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_zerothOrder) hΦ.apply_I_smul
-      (fun z hz y _ ↦ hKs z hz _) hD.1 ((Int.toNat_eq_zero.2 hD.2).trans_lt one_pos)
+        exact ⟨z, hz, by rwa [hΦ.apply_zero z hz]⟩) hΦ.pos hΦ.isInvertible hJd hXs hXt hF₀ hp hpt
+      hUc (m := 1) hΦ₂ hA hG hΦ.apply_I_smul hKs hD.1 ((Int.toNat_eq_zero.2 hD.2).trans_lt one_pos)
   -- `U'` contains a product of a ball of radius `δ` and a neighbourhood of `0` in the carrier.
   rw [← Prod.mk_zero_zero, mem_nhds_prod_iff] at hU'
   obtain ⟨S, hS, S', hS', hSU⟩ := hU'
@@ -317,7 +285,7 @@ private theorem exists_pos_isNowhereDense_forall_exists_firstOrderJetCoeff_eq :
 
 include hτ in
 /-- **Generic regularity of the Floer solutions near a given one.** Let `σ` be a nondegenerate
-two-form on a closed manifold `M`, `U` a connected open subset of the plane with a weight `ρ` of
+two-form on a σ-compact manifold `M`, `U` a connected open subset of the plane with a weight `ρ` of
 bounded geometry and a height function `τ`, and `K`, `J` smooth Floer data on `U`. Let `Φ` be a
 chart with uniform coefficients along a solution `u` of the Floer equation of `(K, J)`, in which the
 linearized operator `W^{1,p}_0(U, F) → Lᵖ(U, F)` is Fredholm of index at most `0`, for a
@@ -332,7 +300,7 @@ the Floer equation of `(K_h, J)` with `(u z, v z) ∈ D` for all `z ∈ U`. In e
 coefficients along `v`, and for every torsion-free connection, the linearized operator at `v` is
 onto if its range is closed. -/
 theorem IsFloerChart.exists_isNowhereDense_supportedInCarrier_forall_surjective_jetOperator
-    [T2Space M] [CompactSpace M] :
+    [SigmaCompactSpace M] :
     ∃ D : Set (M × M), IsOpen D ∧ (∀ y, (y, y) ∈ D) ∧
     ∃ N : Set (SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C), IsNowhereDense N ∧
       ∀ᶠ h in 𝓝 0, h ∉ N →
@@ -353,6 +321,7 @@ theorem IsFloerChart.exists_isNowhereDense_supportedInCarrier_forall_surjective_
             IsClosed (range D') → Surjective D' := by
   have hρw := hρ.isWeight
   have hU := hρw.isOpen
+  have : T2Space M := he.isEmbedding.t2Space
   have hr : 0 < r / 2 := half_pos hΦ.pos
   have hr' : r / 2 < r := half_lt_self hΦ.pos
   obtain ⟨δ, hδ, N, hN, hreg⟩ := exists_pos_isNowhereDense_forall_exists_firstOrderJetCoeff_eq hΦ hρ
@@ -385,13 +354,15 @@ theorem IsFloerChart.exists_isNowhereDense_supportedInCarrier_forall_surjective_
         (((hK z hz _ 1).comp _ (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt
           (by simp))).exists_norm_fderiv_le
   refine hΦ.surjective_jetOperator_of_forall_exists hΨ hρ hσ
-    (fun z hz y w ↦ (contMDiffAt_add_perturbationOfComponents_comp he.contMDiff _
-      (hK z hz y w)).of_le (by simp)) (fun α ↦ (hJ α).of_le (by simp)) hv hvF hξ₀ htor' hp hpt
-    ((Lp.memLp _).ae_eq hx) (C := L) (fun z hz ↦ ?_) (fun φ ↦ ?_) hcl
+    (fun z hz y w ↦ contMDiffAt_add_perturbationOfComponents_comp (he.contMDiff.of_le (by simp))
+      ((supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h).contDiff.of_le (by simp))
+      ((hK z hz y w).of_le (by simp))) (fun α ↦ (hJ α).of_le (by simp)) hv hvF hξ₀ htor' hp hpt
+    (((ContinuousLinearMap.snd ℝ F F).comp (ContinuousLinearMap.snd ℝ F (F × F))).comp_memLp'
+      ((Lp.memLp _).ae_eq hx)) (C := L) (fun z hz ↦ ?_) (fun φ ↦ ?_) hcl
   · rw [hK's, hK't]
     exact hL z hz _ (hξ z hz).1
   · rw [hK's, hK't]
-    exact hhS hhN ξ x hξd.continuousOn hxδ hx (fun z hz ↦ orthonormalJet_add_eq_zero hρw hΦ
+    exact hhS hhN ξ x hξd.continuousOn hxδ hx (fun z hz ↦ hΦ.orthonormalJet_add_eq_zero hρw
       (hξd.of_le one_le_two) hξ₀ hz (hvF' z hz)) φ
 
 end Chart

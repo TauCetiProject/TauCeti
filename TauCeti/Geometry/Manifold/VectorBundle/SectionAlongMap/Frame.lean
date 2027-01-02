@@ -50,7 +50,9 @@ over any complete field, at any point where `φ y` is invertible. In contrast,
 `ContMDiffAt.clm_bundle_inverse` treats inverses of `C^n` morphisms of vector bundles.
 
 Consequently two `C^n` frames along `f` differ by a `C^n` family of automorphisms of `G`
-(`TauCeti.contMDiffAt_trans_symm_of_contMDiffAt_frame`). A `C^n` frame along `f` over an open
+(`TauCeti.contMDiffAt_trans_symm_of_contMDiffAt_frame`). At a single point, two invertible frames of
+the fibres at equal points differ by an isomorphism of their models
+(`ContinuousLinearMap.IsInvertible.exists_equiv_forall_mk_eq`). A `C^n` frame along `f` over an open
 subset of `Y`, as a manifold, extends to a frame along `f` which is `C^n` over that subset
 (`TauCeti.exists_contMDiffOn_frame_extension`). A family `Θ` of linear maps `G → E b` over a set `W`
 of pairs `(p, b)`, `C^n` into the total space and invertible, gives frames `Θ_(a y)(f y)` along `f`,
@@ -88,6 +90,20 @@ open Bundle Filter Set Function
 open scoped ContDiff Manifold Topology
 
 noncomputable section
+
+/-- **Two invertible frames at equal points differ by an isomorphism of their models.** If
+`A : G →L[𝕜] V x` and `A' : G' →L[𝕜] V x'` are invertible and `x = x'`, then `A = A' ∘ g` in the
+total space for a continuous linear equivalence `g : G ≃L[𝕜] G'`. -/
+theorem ContinuousLinearMap.IsInvertible.exists_equiv_forall_mk_eq {𝕜 B F G G' : Type*}
+    [Semiring 𝕜] {V : B → Type*} [∀ x, TopologicalSpace (V x)] [∀ x, AddCommMonoid (V x)]
+    [∀ x, Module 𝕜 (V x)] [TopologicalSpace G] [AddCommMonoid G] [Module 𝕜 G]
+    [TopologicalSpace G'] [AddCommMonoid G'] [Module 𝕜 G'] {x x' : B} {A : G →L[𝕜] V x}
+    {A' : G' →L[𝕜] V x'} (hA : A.IsInvertible) (hA' : A'.IsInvertible) (h : x = x') :
+    ∃ g : G ≃L[𝕜] G', ∀ k, TotalSpace.mk' F x (A k) = TotalSpace.mk' F x' (A' (g k)) := by
+  subst h
+  obtain ⟨a, rfl⟩ := hA
+  obtain ⟨a', rfl⟩ := hA'
+  exact ⟨a.trans a'.symm, fun k ↦ by simp⟩
 
 section Coordinates
 

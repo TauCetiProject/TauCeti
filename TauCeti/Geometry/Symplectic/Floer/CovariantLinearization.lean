@@ -170,6 +170,14 @@ theorem floerOperator_congr_of_eventuallyEq (ω : SmoothTwoForm I M)
   exact (key h.eq_of_nhds _ _).trans
     (congrArg₂ (F (u' z)) hs.curveVelocity_eq ht.curveVelocity_eq)
 
+/-- Whether a map solves the Floer equation at `z` depends only on its germ at `z`. -/
+theorem floerOperator_eq_zero_iff_of_eventuallyEq (ω : SmoothTwoForm I M)
+    (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (Ks Kt : ℝ × ℝ → M → ℝ)
+    {u u' : ℝ × ℝ → M} {z : ℝ × ℝ} (h : u =ᶠ[𝓝 z] u') :
+    ω.floerOperator J Ks Kt u z = 0 ↔ ω.floerOperator J Ks Kt u' z = 0 :=
+  ⟨fun hu ↦ by rw [← ω.floerOperator_congr_of_eventuallyEq J Ks Kt h, hu, map_zero],
+    fun hu ↦ by rw [← ω.floerOperator_congr_of_eventuallyEq J Ks Kt h.symm, hu, map_zero]⟩
+
 /-- For a differentiable map the Floer operator is `du - X_K` on the real coordinate
 vector plus `J` applied to `du - X_K` on the imaginary coordinate vector. -/
 theorem floerOperator_eq (ω : SmoothTwoForm I M)
@@ -263,18 +271,6 @@ variable (ω : SmoothTwoForm I M)
 theorem floerLinearization_zero : ω.floerLinearization cov J Ks Kt u 0 z = 0 := by
   simp [floerLinearization_def]
 
-variable {ξ η z} in
-/-- The intrinsic linearization at `z` depends only on the germ of the direction at `z`. -/
-theorem floerLinearization_congr_of_eventuallyEq (h : ∀ᶠ w in 𝓝 z, ξ w = η w) :
-    ω.floerLinearization cov J Ks Kt u ξ z = ω.floerLinearization cov J Ks Kt u η z := by
-  have hs : Filter.Tendsto (fun s : ℝ ↦ (s, z.2)) (𝓝 z.1) (𝓝 z) :=
-    (continuous_id.prodMk continuous_const).tendsto' _ _ rfl
-  have ht : Filter.Tendsto (fun t : ℝ ↦ (z.1, t)) (𝓝 z.2) (𝓝 z) :=
-    (continuous_const.prodMk continuous_id).tendsto' _ _ rfl
-  simp only [floerLinearization_def, h.self_of_nhds,
-    alongCurve_congr cov (fun s ↦ u (s, z.2)) (fun s ↦ ξ (s, z.2)) (hs.eventually h),
-    alongCurve_congr cov (fun t ↦ u (z.1, t)) (fun t ↦ ξ (z.1, t)) (ht.eventually h)]
-
 variable {u} in
 /-- The intrinsic linearization at `z` depends only on the germ at `z` of the direction, as a map
 into the tangent bundle: if the fields `ξ` along `u` and `ξ'` along `u'` agree near `z` in the
@@ -295,6 +291,8 @@ theorem totalSpaceMk_floerLinearization_congr {u' : ℝ × ℝ → M} {ξ : ∀ 
   have h₃ : HEq (curveVelocity I (fun t ↦ u (z.1, t)) z.2)
       (curveVelocity I (fun t ↦ u' (z.1, t)) z.2) := by
     have h : (fun t ↦ u (z.1, t)) =ᶠ[𝓝 z.2] fun t ↦ u' (z.1, t) := ht.eventually hu
+    -- The tangent spaces at `u z` and `u' z` are both definitionally the model space `E`, so that
+    -- `Filter.EventuallyEq.curveVelocity_eq` is an equation between elements of one type.
     exact heq_of_eq h.curveVelocity_eq
   -- All terms are functions of the point `u z` and of vectors in the tangent space there.
   have key {x x' : M} (hx : x = x') {a b c d : TangentSpace I x} {a' b' c' d' : TangentSpace I x'}
@@ -309,6 +307,13 @@ theorem totalSpaceMk_floerLinearization_congr {u' : ℝ × ℝ → M} {ξ : ∀ 
     rw [eq_of_heq ha, eq_of_heq hb, eq_of_heq hc, eq_of_heq hd]
   simp only [floerLinearization_def]
   exact key hu.self_of_nhds h₁ hξ.self_of_nhds h₃ h₂
+
+variable {ξ η z} in
+/-- The intrinsic linearization at `z` depends only on the germ of the direction at `z`. -/
+theorem floerLinearization_congr_of_eventuallyEq (h : ∀ᶠ w in 𝓝 z, ξ w = η w) :
+    ω.floerLinearization cov J Ks Kt u ξ z = ω.floerLinearization cov J Ks Kt u η z :=
+  TotalSpace.mk_injective (F := E) (u z) <|
+    ω.totalSpaceMk_floerLinearization_congr cov J Ks Kt (h.mono fun w hw ↦ by rw [hw])
 
 /-- The intrinsic linearization commutes with constant real scaling. -/
 @[simp]

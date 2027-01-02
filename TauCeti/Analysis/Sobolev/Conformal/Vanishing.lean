@@ -28,12 +28,12 @@ here is that a solution near `0` in `C⁰` need not be known to decay at the end
 
 ## The proof
 
-A solution `ξ` with `‖ξ‖ ≤ ε` satisfies the linearized equation up to an error that is at most
-`η ‖j‖`, where `j` is the jet of `ξ` and `η → 0` as `ε → 0`
-(`TauCeti.ConformalSobolev.exists_pos_forall_norm_firstOrderJetCoeff_le`). The operator is bounded
-below on `W^{1,p}_0(U)`, so for small `η` the a priori estimate for bounded approximate solutions
-(`TauCeti.ConformalSobolev.IsHeight.eLpNorm_orthonormalJet_le_of_estimate`) bounds the norm of `j`
-by `0`, and `ξ = 0`.
+A solution `ξ` with `‖ξ‖ ≤ ε` satisfies the linearized equation up to an error that is at most `η
+‖j‖`, where `j` is the jet of `ξ` and `η → 0` as `ε → 0`
+(`TauCeti.ConformalSobolev.exists_pos_forall_norm_firstOrderJetCoeff_sub_le`). The operator is
+bounded below on `W^{1,p}_0(U)`, so for small `η` the a priori estimate for bounded approximate
+solutions (`TauCeti.ConformalSobolev.IsHeight.eLpNorm_orthonormalJet_le_of_estimate`) bounds the
+norm of `j` by `0`, and `ξ = 0`.
 
 ## Main results
 
@@ -81,13 +81,15 @@ theorem IsHeight.exists_pos_forall_eqOn_zero (hρ : IsWeight U ρ) (hτ : IsHeig
     ∃ η > 0, ∀ {ξ : ℝ × ℝ → V} {R : ℝ}, ContDiffOn ℝ 1 ξ U → (∀ z ∈ U, ‖ξ z‖ ≤ R) →
       (∀ z ∈ U, ‖M z (orthonormalJet ρ ξ z)‖ ≤ η * ‖orthonormalJet ρ ξ z‖) → EqOn ξ 0 U := by
   obtain ⟨K, hK⟩ := ContinuousLinearMap.antilipschitz_of_injective_of_isClosed_range _ hinj hclosed
-  obtain ⟨η, hη, hKη⟩ := exists_pos_coe_mul_ofReal_le_inv_two K
+  obtain ⟨η, hη, hKη⟩ := ENNReal.exists_nnreal_pos_mul_lt (a := K) (b := 2⁻¹)
+    ENNReal.coe_ne_top (by simp)
   refine ⟨η, hη, fun {ξ R} hξ hR hMξ ↦ ?_⟩
   -- As the operator is bounded below, the norm of the jet of `ξ` is bounded by `0`.
   have h := hτ.eLpNorm_orthonormalJet_le_of_estimate hρ hp hpt hM (K := K) (L := ∅) (fun x ↦ by
     have hx := hK x 0
     rw [map_zero, edist_zero_right, edist_zero_right] at hx
-    exact hx.trans (by gcongr; exact le_self_add)) hη.le hKη hξ hR (g := 0) (fun _ _ ↦ le_rfl)
+    exact hx.trans (by gcongr; exact le_self_add)) η.coe_nonneg
+      (by rw [ENNReal.ofReal_coe_nnreal, mul_comm]; exact hKη.le) hξ hR (g := 0)
       fun z hz ↦ (hMξ z hz).trans_eq (add_zero _).symm
   refine eqOn_zero_of_ae_orthonormalJet_eq_zero hρ hξ.continuousOn
     ((eLpNorm_eq_zero_iff (one_pos.trans hp).ne').1
@@ -113,8 +115,8 @@ theorem IsHeight.exists_pos_forall_eqOn_zero_of_isUniformlyC1On (hρ : IsWeight 
         G z (ξ z) = 0) → EqOn ξ 0 U := by
   obtain ⟨η, hη, h⟩ := hτ.exists_pos_forall_eqOn_zero hρ hp hpt
     (memLp_top_firstOrderJetCoeff_of_isUniformlyC1On hρ hr hA hA0 hG) hinj hclosed
-  obtain ⟨ε, hε, h'⟩ := exists_pos_forall_norm_firstOrderJetCoeff_le (ρ := ρ) hr hA hG hG0 hη
-  exact ⟨ε, hε, fun {ξ} hξ hξε hsol ↦ h hξ (fun z hz ↦ (hξε z hz).le) fun z hz ↦
-    (h' z hz (hξε z hz)).trans_eq (by rw [hsol z hz, norm_zero, add_zero])⟩
+  obtain ⟨ε, hε, h'⟩ := exists_pos_forall_norm_firstOrderJetCoeff_sub_le (ρ := ρ) hr hA hG hG0 hη
+  exact ⟨ε, hε, fun {ξ} hξ hξε hsol ↦ h hξ (fun z hz ↦ (hξε z hz).le) fun z hz ↦ by
+    simpa only [hsol z hz, sub_zero] using h' z hz (hξε z hz)⟩
 
 end TauCeti.ConformalSobolev

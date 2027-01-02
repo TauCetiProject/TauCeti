@@ -181,14 +181,16 @@ theorem IsFloerPairOfPants.exists_isNowhereDense_supportedInCarrier_forall_exist
   set K₀ : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ K w x +
     perturbationOfComponents (fun z x ↦ f h₀ (z, e x)) 0 w x
   have hK₀s := fun z hz x v ↦
-    contMDiffAt_add_perturbationOfComponents_comp he.contMDiff (f h₀) (hK z hz x v)
+    contMDiffAt_add_perturbationOfComponents_comp he.contMDiff (f h₀).contDiff (hK z hz x v)
   obtain ⟨T₁, hT, hK₀H⟩ := exists_forall_add_perturbationOfComponents_comp_eq hKH hCS e
   obtain ⟨Φ, r, hΦ, hfred⟩ := hu.exists_isFloerChart (F := F) hσ hc hF hK₀s
     (hK₀H (f h₀)) hH hHs hJ hJc (fun q s t x hs ↦ hJe q s t x (hT.trans hs)) hx κ
   refine ⟨Φ, r, hΦ, ?_⟩
   obtain ⟨cov, _, htor⟩ := exists_contMDiffCovariantDerivative_isTorsionFree I M
   obtain ⟨hD, hDind⟩ := hfred cov htor hp.le hpt
-  obtain ⟨hJd, hXs, hXt, hF₀, hΦ₂, hA, hG, hKs⟩ := hΦ.regularity hu hσ.isNondegenerate hK₀s hJ
+  obtain ⟨hJd, hXs, hXt, hF₀, hΦ₂, hA, hG, hKs⟩ := hΦ.regularity
+    isOpen_thricePuncturedSphereReal hu.isComplexLinearMap hσ.isNondegenerate
+    (fun z hz x v ↦ (hK₀s z hz x v).of_le (by simp)) fun α ↦ (hJ α).of_le (by simp)
   obtain ⟨U', hU', N, hN, hreg⟩ :=
     hσ.isNondegenerate.exists_isNowhereDense_supportedInCarrier_forall_exists_linearization_eq
       htor hasBoundedGeometry_cylindricalWeight he hCS (by

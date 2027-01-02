@@ -17,9 +17,7 @@ import all TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Carrier
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Carrier
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Solution
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import TauCeti.Topology.Baire.Lindelof
-import TauCeti.Topology.ContinuousMap.ZeroAtInfty.SecondCountable
-import TauCeti.Topology.MetricSpace.Lebesgue
+import TauCeti.Topology.Baire.ZeroAtInfty
 
 /-!
 # Generic regularity of Floer pairs of pants in a closed symplectic manifold
@@ -40,15 +38,17 @@ smooth functions supported in a compact set `C ⊆ S × V`.
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `mem_residual_setOf_forall_hasBijectiveFloerLinearization`: if the interior of `C` contains the
-  points `(z, e y)`, `y ∈ M`, for some `z ∈ S`, then the perturbations `h` for which all Floer pairs
-  of pants of index at most `0` are nondegenerate of index `0` form a residual set.
-* `exists_perturbation_forall_hasBijectiveFloerLinearization`: for every nonempty open `O ⊆ S` there
-  are such data which differ from `K` only over a compact subset of `O`.
+* `mem_residual_setOf_forall_isFloerPairOfPants_hasBijectiveFloerLinearization`: if the interior of
+  `C` contains the points `(z, e y)`, `y ∈ M`, for some `z ∈ S`, then the perturbations `h` for
+  which all Floer pairs of pants of index at most `0` are nondegenerate of index `0` form a residual
+  set.
+* `exists_perturbation_forall_isFloerPairOfPants_hasBijectiveFloerLinearization`: for every nonempty
+  open `O ⊆ S` there are such data which differ from `K` only over a compact subset of `O`.
 * `exists_perturbation_forall_finite_rigidFloerPairOfPantsSpace`: in a positively spherically
   monotone manifold, for such data there are finitely many Floer pairs of pants of index `0` with
-  given orbits and class, if the Floer trajectories along the ends have nonnegative index and those
-  of index `0` have equal ends.
+  given orbits and class, if all one-periodic orbits of the `H_q`, not only the contractible ones,
+  are nondegenerate, and the Floer trajectories along the ends have nonnegative index and those of
+  index `0` have equal ends.
 
 ## The proof
 
@@ -63,7 +63,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   space of continuous functions vanishing at infinity is separable, so the pairs of a perturbation
   and a solution are covered by countably many of the neighbourhoods of the first step. There are
   finitely many contractible orbits, as they are nondegenerate. So the perturbations with an
-  irregular solution form a meagre set.
+  irregular solution form a meagre set
+  (`TauCeti.isMeagre_setOf_exists_of_forall_exists_isNowhereDense`).
 
 No compactness of the spaces of solutions is used for the first two results.
 
@@ -134,46 +135,6 @@ private theorem IsFloerPairOfPants.exists_zeroAtInfty_eq_sub {V : Type*} [Normed
 
 end ZeroAtInfty
 
-/-- **The covering argument.** Let `P h v` be a relation between the points `h` of a
-second-countable space `Λ` and the maps `v : S → M` to a compact space embedded by `i` in a
-second-countable normed space, such that the differences `i ∘ v - i ∘ u` of related maps vanish at
-infinity. If for related `h₀` and `u` the points `h` near `h₀` which are related to a map uniformly
-close to `u` form a nowhere dense set, then the points related to some map form a meagre set. -/
-private theorem isMeagre_setOf_exists_of_forall_exists_isNowhereDense {Λ M W : Type*}
-    [TopologicalSpace Λ] [SecondCountableTopology Λ] [TopologicalSpace M] [CompactSpace M]
-    [NormedAddCommGroup W] [SecondCountableTopology W] {i : M → W} (hi : Continuous i)
-    (hinj : Injective i) {P : Λ → (ℝ × ℝ → M) → Prop}
-    (hP₀ : ∀ ⦃h u h' v⦄, P h u → P h' v →
-      ∃ f : C₀(thricePuncturedSphereReal, W), ∀ z, f z = i (v z) - i (u z))
-    (hP : ∀ ⦃h₀ u⦄, P h₀ u → ∃ D : Set (M × M), IsOpen D ∧ (∀ y, (y, y) ∈ D) ∧
-      ∃ N : Set Λ, IsNowhereDense N ∧ ∀ᶠ h in 𝓝 h₀, h ∉ N → ∀ v, P h v →
-        ¬∀ z ∈ thricePuncturedSphereReal, (u z, v z) ∈ D) :
-    IsMeagre {h | ∃ v, P h v} := by
-  obtain h₀ | ⟨h₁, w, hw⟩ := {h | ∃ v, P h v}.eq_empty_or_nonempty
-  · exact h₀ ▸ .empty
-  have : LocallyCompactSpace thricePuncturedSphereReal :=
-    isOpen_thricePuncturedSphereReal.locallyCompactSpace
-  let A : Set (Λ × C₀(thricePuncturedSphereReal, W)) :=
-    {q | ∃ v, P q.1 v ∧ ∀ z, q.2 z = i (v z) - i (w z)}
-  have hA : IsMeagre (Prod.fst '' (A ∩ A)) := by
-    refine (HereditarilyLindelofSpace.isLindelof A).isMeagre_image_inter_of_forall_exists_mem_nhds
-      fun ⟨h₀, f₀⟩ ⟨u, hu, hf₀⟩ ↦ ?_
-    obtain ⟨D, hDo, hDd, N, hN, hreg⟩ := hP hu
-    obtain ⟨m, hm, hmD⟩ := exists_pos_forall_dist_lt_prodMk_mem hi hinj hDo hDd
-    refine ⟨_, prod_mem_nhds hreg (ball_mem_nhds f₀ hm), hN.isMeagre.mono ?_⟩
-    rintro _ ⟨⟨h, f⟩, ⟨⟨hh, hf⟩, v, hv, hfv⟩, rfl⟩
-    by_contra hhN
-    refine hh hhN v hv fun z hz ↦ hmD _ _ ?_
-    have h := (BoundedContinuousFunction.dist_coe_le_dist (f := f.toBCF) (g := f₀.toBCF)
-      (⟨z, hz⟩ : thricePuncturedSphereReal)).trans_lt hf
-    rw [ZeroAtInftyContinuousMap.toBCF_apply, ZeroAtInftyContinuousMap.toBCF_apply, hfv, hf₀,
-      dist_sub_right, dist_comm] at h
-    exact h
-  refine hA.mono ?_
-  rintro h ⟨v, hv⟩
-  obtain ⟨f, hf⟩ := hP₀ hw hv
-  exact ⟨(h, f), ⟨⟨v, hv, hf⟩, v, hv, hf⟩, rfl⟩
-
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
@@ -241,7 +202,7 @@ private theorem IsFloerPairOfPants.exists_isNowhereDense_forall_hasBijectiveFloe
   set f : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C →L[ℝ] 𝓓_{C}((ℝ × ℝ) × V, ℝ) :=
     supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C
   have hKs (h : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C) := fun z hz x v ↦
-    contMDiffAt_add_perturbationOfComponents_comp he.contMDiff (f h) (hK z hz x v)
+    contMDiffAt_add_perturbationOfComponents_comp he.contMDiff (f h).contDiff (hK z hz x v)
   obtain ⟨T₁, hT, hKH₁⟩ := exists_forall_add_perturbationOfComponents_comp_eq hKH hCS e
   have hJe₁ : ∀ q s t x, T₁ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x :=
     fun q s t x hs ↦ hJe q s t x (hT.trans hs)
@@ -298,7 +259,7 @@ every Floer pair of pants with contractible orbits for the data `(K + h(z, e x) 
 (`TauCeti.SmoothTwoForm.HasBijectiveFloerLinearization`). By
 `TauCeti.frequently_nhds_of_mem_residual_supportedInCarrier` there are such functions arbitrarily
 close to any given one in the `C^∞` topology. -/
-theorem mem_residual_setOf_forall_hasBijectiveFloerLinearization
+theorem mem_residual_setOf_forall_isFloerPairOfPants_hasBijectiveFloerLinearization
     (hC : ∃ z ∈ thricePuncturedSphereReal, ∀ y, (z, e y) ∈ interior (C : Set ((ℝ × ℝ) × V)))
     (hnd : ∀ q, ∀ y ∈ contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
       IsNondegenerateFixedPt I
@@ -318,11 +279,14 @@ theorem mem_residual_setOf_forall_hasBijectiveFloerLinearization
     hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
       ((hHs q).of_le (by simp)) (hnd q)
   obtain ⟨n, i, -, hi, -⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
+  have : LocallyCompactSpace thricePuncturedSphereReal :=
+    isOpen_thricePuncturedSphereReal.locallyCompactSpace
   have : SecondCountableTopology (SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C) :=
     UniformSpace.secondCountable_of_separable _
   refine mem_of_superset (isMeagre_iUnion fun x :
     ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1 ↦
       isMeagre_setOf_exists_of_forall_exists_isNowhereDense hi.continuous hi.injective
+        (r := fun v (z : thricePuncturedSphereReal) ↦ v z)
         (P := fun h v ↦
           let K' := fun w x ↦ K w x + perturbationOfComponents
             (fun z x ↦ supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h (z, e x)) 0 w x
@@ -337,7 +301,7 @@ theorem mem_residual_setOf_forall_hasBijectiveFloerLinearization
       hu.exists_isNowhereDense_forall_hasBijectiveFloerLinearization he hCS hσ hc hF hK hKH hH hHs
         hJ hJc hJe ⟨z, hz, hzC _⟩ (fun q ↦ hnd q _ (x q).property) κ hκ
     exact ⟨D, hDo, hDd, N, hN, hreg.mono fun h hh hhN v ⟨hv, κ', hκ', hvn⟩ hvD ↦
-      hvn (hh hhN v hv hvD κ' hκ')⟩
+      hvn (hh hhN v hv (fun z hz ↦ hvD ⟨z, hz⟩) κ' hκ')⟩
   · by_contra hn
     exact hh (mem_iUnion.2 ⟨x, v, hv, κ, hκ, hn⟩)
 
@@ -350,7 +314,7 @@ orbits of the `H_q`. For every nonempty open set `O ⊆ S` there are smooth data
 outside a compact subset of `O` and to `H_q(t) dt` beyond some height `T₁ ≥ T₀` on the ends, such
 that every Floer pair of pants for `(K', J)` with contractible orbits and index at most `0` has
 index `0` and is nondegenerate (`TauCeti.SmoothTwoForm.HasBijectiveFloerLinearization`). -/
-theorem exists_perturbation_forall_hasBijectiveFloerLinearization
+theorem exists_perturbation_forall_isFloerPairOfPants_hasBijectiveFloerLinearization
     (hnd : ∀ q, ∀ y ∈ contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
       IsNondegenerateFixedPt I
         (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
@@ -373,12 +337,13 @@ theorem exists_perturbation_forall_hasBijectiveFloerLinearization
     exists_isSmoothEmbedding_compacts_forall_mem_interior I M hO hOne
   have hCS := hCO.trans (prod_mono_left hOS)
   obtain ⟨h, hh⟩ := (dense_of_mem_residual <|
-    mem_residual_setOf_forall_hasBijectiveFloerLinearization he hCS hσ hc hF hK hKH hH hHs hJ hJc
-      hJe ⟨z, hOS hz, hC⟩ hnd).nonempty
+    mem_residual_setOf_forall_isFloerPairOfPants_hasBijectiveFloerLinearization he hCS hσ hc hF hK
+      hKH hH hHs hJ hJc hJe ⟨z, hOS hz, hC⟩ hnd).nonempty
   obtain ⟨T₁, hT, hT₁⟩ := exists_forall_add_perturbationOfComponents_comp_eq hKH hCS e
   refine ⟨_, ⟨Prod.fst '' C, image_subset_iff.2 fun _ h ↦ (hCO h).1,
     C.isCompact.image continuous_fst, fun z hz ↦ ?_⟩, fun z hz x v ↦
-    contMDiffAt_add_perturbationOfComponents_comp he.contMDiff _ (hK z hz x v), ⟨T₁, hT, hT₁ _⟩, hh⟩
+    contMDiffAt_add_perturbationOfComponents_comp he.contMDiff
+      (supportedInCarrierMap _ ℝ ⊤ C h).contDiff (hK z hz x v), ⟨T₁, hT, hT₁ _⟩, hh⟩
   ext x v
   have h0 : supportedInCarrierMap _ ℝ ⊤ C h (z, e x) = 0 :=
     (supportedInCarrierMap _ ℝ ⊤ C h).zero_on_compl fun h ↦ hz ⟨(z, e x), h, rfl⟩
@@ -441,7 +406,7 @@ theorem exists_perturbation_forall_finite_rigidFloerPairOfPantsSpace
   · exact ⟨K, ⟨∅, empty_subset _, isCompact_empty, fun _ _ ↦ rfl⟩, hK, ⟨T₀, le_rfl, hKH⟩,
       fun x ↦ isEmptyElim ((x zero).val 0)⟩
   obtain ⟨K', hKA, hK', ⟨T₁, hT, hK'H⟩, hreg⟩ :=
-    exists_perturbation_forall_hasBijectiveFloerLinearization
+    exists_perturbation_forall_isFloerPairOfPants_hasBijectiveFloerLinearization
       (F := EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) hσ hc
       ((finrank_real_of_complex _).trans (hσ.isNondegenerate.two_mul_finrank_euclideanSpace m).symm)
       hK hKH hH hHs hJ hJc hJe

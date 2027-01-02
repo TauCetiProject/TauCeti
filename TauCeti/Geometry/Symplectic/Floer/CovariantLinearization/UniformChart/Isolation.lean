@@ -164,37 +164,22 @@ theorem IsFloerChart.exists_isOpen_forall_eqOn {Φ : ℝ × ℝ → F → M} {r 
         (∀ z ∈ U, (u z, v z) ∈ D) → EqOn u v U := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
   have hU := hρ.isOpen
-  have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hΦ.pos
-  have hfl := hΦ.floerOperator_eq_zero hU hu
   rw [jetOperator_congr_ae ((ae_areaMeasure_mem hU.measurableSet).mono
     fun z hz ↦ hΦ.floerFrameConformalJetCoeff_eq hU hu hσ hK hJ htor hz)] at hD
   obtain ⟨ε, hε, h⟩ := hτ.exists_pos_forall_eqOn_zero_of_isUniformlyC1On
-    (C := 1) hρ hp hpt hΦ.pos hΦ.isUniformlyC1On_structure (fun z hz ↦ by
-      rw [hΦ.fiberChartStructure_zero hz]
-      exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by simp [norm_smul])
-    hΦ.isUniformlyC1On_zerothOrder (fun z hz ↦ by
-      rw [(σ.fiberChartZerothOrder_eq_zero_iff _ _ _ (hΦ.isInvertible z hz 0 h0)).2 (hfl z hz),
-        smul_zero]) hD.1 hD.2
+    hρ hp hpt hΦ.pos hΦ.isUniformlyC1On_structure
+    (fun z hz ↦ hΦ.norm_fiberChartStructure_zero_le_one hz) hΦ.isUniformlyC1On_zerothOrder
+    (fun z hz ↦ hΦ.inv_sqrt_smul_fiberChartZerothOrder_zero hU hu hz) hD.1 hD.2
   obtain ⟨D, hDo, hDd, hDr⟩ := hΦ.exists_isOpen (min ε r) (lt_min hε hΦ.pos)
   refine ⟨D, hDo, hDd, fun {v} hv hvfl hvD ↦ ?_⟩
   choose! ξ hξ using fun z hz ↦ hDr z hz (v z) (hvD z hz)
   have hξr (z) (hz : z ∈ U) : ξ z ∈ ball 0 r ∧ Φ z (ξ z) = v z :=
     ⟨ball_subset_ball (min_le_right _ _) (hξ z hz).1, (hξ z hz).2⟩
   have hξc := hΦ.contDiffOn_of_apply_eq hU le_rfl (by simp) hv hξr
-  -- The Floer operator of `Φ(·, ξ)` vanishes, since that of `v` does.
-  have hfl' (z) (hz : z ∈ U) : σ.floerOperator
-      (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ K (equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ K (equivRealProdCLM.symm z) y Complex.I) (fun z ↦ Φ z (ξ z)) z = 0 := by
-    rw [← σ.floerOperator_congr_of_eventuallyEq _ _ _
-      (eventually_of_mem (hU.mem_nhds hz) fun w hw ↦ (hξr w hw).2.symm),
-      (σ.floerOperator_eq_zero_iff J _ _ ((hv.contMDiffAt
-        (hU.mem_nhds hz)).mdifferentiableAt one_ne_zero)).2 (hvfl z hz), map_zero]
   have hξ0 := h hξc (fun z hz ↦ mem_ball_zero_iff.1 (ball_subset_ball (min_le_left _ _)
-    (hξ z hz).1)) fun z hz ↦ (σ.floerOperator_fiberChart_eq_zero_iff_orthonormalJet _ _ _
-      (hρ.pos z hz) ((hΦ.contMDiffOn.contMDiffAt ((hU.prod isOpen_ball).mem_nhds
-        ⟨hz, (hξr z hz).1⟩)).mdifferentiableAt (by simp)) (hΦ.isInvertible z hz _ (hξr z hz).1)
-      ((hξc.contDiffAt (hU.mem_nhds hz)).differentiableAt one_ne_zero)).1 (hfl' z hz)
+    (hξ z hz).1)) fun z hz ↦ hΦ.orthonormalJet_add_eq_zero hρ hξc hξr hz
+      ((σ.floerOperator_eq_zero_iff J _ _ ((hv.contMDiffAt
+        (hU.mem_nhds hz)).mdifferentiableAt one_ne_zero)).2 (hvfl z hz))
   intro z hz
   rw [← hΦ.apply_zero z hz, ← (hξr z hz).2, hξ0 hz, Pi.zero_apply]
 
