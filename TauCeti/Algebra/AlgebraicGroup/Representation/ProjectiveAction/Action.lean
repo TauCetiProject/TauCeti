@@ -46,8 +46,8 @@ Over a field, an algebraic action of this kind restricts to a closed subscheme `
 invariant on dense sets of rational points of the group and of `Y`, provided the product of the
 group with `Y` is reduced (`CategoryTheory.Over.Hom.modObjOfInvariantPoints`). Applied to a
 reduced projective stabilizer in `GLₙ`, acting through the restriction of the standard comodule,
-this is meant to give the action of the stabilizer on an invariant curve; that restriction is not
-carried out here.
+this gives the action of the stabilizer on an invariant curve
+(`TauCeti.AlgebraicGeometry.twoChartModel.existsUnique_modObj_isModHom_toProjSymmetricAlgebraOver`).
 
 The action on `ℙ` itself needs no flatness, finiteness, smoothness or reducedness hypothesis.
 

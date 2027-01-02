@@ -49,6 +49,8 @@ every proper curve, regular or not, is projective is
 * `TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebra`: the morphism from the
   two-chart model built from `z` to `Proj (Sym_k L((z)_∞))`, when the section ring of `(z)_∞` is
   generated in degree one in every positive degree.
+* `TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebraOver`: the same morphism as a
+  morphism over `Spec k`.
 
 ## Main results
 
@@ -138,6 +140,29 @@ theorem toProjSymmetricAlgebra_projToSpec :
 
 instance : (toProjSymmetricAlgebra hF z hgen).IsOver (Spec (.of k)) :=
   ⟨toProjSymmetricAlgebra_projToSpec hF z hgen⟩
+
+/-- The embedding by the sections of `(z)_∞` as a morphism of schemes over `Spec k`, into the
+projective space `Proj (Sym_k L((z)_∞))` with its coefficient morphism `Proj.toSpecCoeff`. This is
+the form in which group schemes over `k` act on the projective space
+(`TauCeti.Comodule.projectiveModObj`). -/
+noncomputable def toProjSymmetricAlgebraOver :
+    Over.mk (twoChartModel hF z.ne_zero ↘ Spec (.of k)) ⟶
+      Over.mk (Proj.toSpecCoeff (TauCeti.SymmetricAlgebra.homogeneousSubmodule k
+        (riemannRochSpace (poles hF z)))) :=
+  Over.homMk (toProjSymmetricAlgebra hF z hgen) (by
+    rw [Proj.toSpecCoeff_def, ← TauCeti.SymmetricAlgebra.projToSpec_def]
+    exact toProjSymmetricAlgebra_projToSpec hF z hgen)
+
+/-- The underlying morphism of schemes of the embedding over `Spec k` is the embedding. -/
+@[simp]
+theorem toProjSymmetricAlgebraOver_left :
+    (toProjSymmetricAlgebraOver hF z hgen).left = toProjSymmetricAlgebra hF z hgen :=
+  (rfl)
+
+instance isClosedImmersion_toProjSymmetricAlgebraOver_left :
+    IsClosedImmersion (toProjSymmetricAlgebraOver hF z hgen).left := by
+  rw [toProjSymmetricAlgebraOver_left]
+  infer_instance
 
 /-- **The two-chart model is projective.** Over any field `k`, the two-chart model built from any
 transcendental `x` is a closed subscheme, over `k`, of the projective space `Proj (Sym_k V)` of a
