@@ -30,7 +30,8 @@ the eigenvalues do not depend on `φ`:
   (`TauCeti.IsNormalizedSolution.pow_constant_eq_of_isClosed_of_esymm`).
 * For the Monge–Ampère pair `((∏ᵢ μᵢ)^{1/n}, Γ_n)`, `c^n = ∫ χ^n / ∫ e^{nF} κ^n`
   (`TauCeti.IsNormalizedSolution.pow_constant_eq_of_isClosed_of_prod`). Here only `χ` needs to be
-  closed.
+  closed. In the form `c^n ∫ e^{nF} κ^n = ∫ χ^n` it also holds in dimension zero
+  (`TauCeti.IsNormalizedSolution.pow_constant_mul_formPowIntegral_exp_eq_of_isClosed_of_prod`).
 
 ## References
 
@@ -145,5 +146,31 @@ theorem IsNormalizedSolution.pow_constant_eq_of_isClosed_of_prod
     (hs.admissible.contMDiff x)).symm
   rw [SmoothForm.wedgePow_apply, Real.rpow_inv_natCast_pow
     (Finset.prod_nonneg fun i _ ↦ (hs.admissible.mem_cone x i).le) hn]
+
+/-- **The constant of the complex Monge–Ampère equation in the Kähler case, in any dimension.**
+On a compact complex manifold of dimension `n` with a Hermitian metric `κ`, for a closed
+background `χ` of type (1,1), a normalized solution for the Monge–Ampère pair has
+`c^n ∫ e^{nF} κ^n = ∫ χ^n`. -/
+theorem IsNormalizedSolution.pow_constant_mul_formPowIntegral_exp_eq_of_isClosed_of_prod
+    (hs : IsNormalizedSolution κ χ.val {μ | ∀ i, 0 < μ i}
+      (fun μ ↦ (∏ i, μ i) ^ (finrank ℂ E : ℝ)⁻¹) F c φ)
+    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
+    (hχ : ∀ (x : X) (u v : E), χ.val x ![I • u, I • v] = χ.val x ![u, v]) (hdχ : χ.IsClosed) :
+    c ^ finrank ℂ E * formPowIntegral κ (fun x ↦ Real.exp (finrank ℂ E * F x)) =
+      formPowIntegral χ 1 := by
+  rcases eq_or_ne (finrank ℂ E) 0 with h0 | hn
+  · -- In dimension zero both top powers are the empty wedge power, the constant `1`.
+    have hw : SmoothForm.wedgePow χ (finrank ℂ E) = SmoothForm.wedgePow κ (finrank ℂ E) := by
+      generalize finrank ℂ E = m at h0 ⊢
+      subst h0
+      exact SmoothForm.wedgePow_zero_eq χ κ
+    have he : (fun x ↦ Real.exp (finrank ℂ E * F x)) = 1 := by
+      funext x
+      simp [h0]
+    rw [he, h0, pow_zero, one_mul, formPowIntegral_def, formPowIntegral_def, hw]
+  have : NeZero (finrank ℂ E) := ⟨hn⟩
+  have : Nonempty X := hs.exists_eq_zero.nonempty
+  rw [hs.pow_constant_eq_of_isClosed_of_prod hκ hχ hdχ hn,
+    div_mul_cancel₀ _ (formPowIntegral_exp_pos hκ hs.continuous_rhs _).ne']
 
 end TauCeti

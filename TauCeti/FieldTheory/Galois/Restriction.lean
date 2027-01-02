@@ -13,12 +13,15 @@ public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
 import TauCeti.Algebra.Group.Subgroup.Ker
+import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.GroupTheory.Coset.Transport
 import TauCeti.GroupTheory.IsPerfect
+import TauCeti.RingTheory.Norm.Embeddings
 
 /-!
 # Restricting automorphisms along an embedding of a normal extension
@@ -44,20 +47,33 @@ restriction, and conjugation transport properties.
 * `AlgHom.restrictNormalHom_id`: restriction along the identity is the identity.
 * `IntermediateField.restrictNormalHom_val`: for the inclusion of an intermediate field this is
   `AlgEquiv.restrictNormalHom`.
+* `AlgHom.restrictNormalHom_eq_autCongr_comp`: restriction along `f` is restriction to the
+  intermediate field `f.fieldRange`, transported along the isomorphism `M ≃ f.fieldRange`.
 * `IntermediateField.fixingSubgroup_lift`: an automorphism fixes an intermediate field of a normal
   intermediate field exactly when its restriction does.
+* `IntermediateField.restrictNormalHom_mem_fixingSubgroup_restrict_iff`: its membership form, for
+  an intermediate field `E` of `K/F` inside a normal intermediate field `M`.
 * `IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal`: Mathlib's restriction
   `Gal(L/K) →* Gal(H/F)` is `AlgEquiv.restrictNormal` applied after restricting scalars to `F`.
 * `IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply`: the restriction `σ|_H` is
   intertwined with `σ` by the algebra map `H → L`. For `H = L` it is `σ` itself
   (`IntermediateField.restrictRestrictAlgEquivMapHom_self_apply`), so restriction is injective
   (`IntermediateField.restrictRestrictAlgEquivMapHom_self_injective`).
+* `IntermediateField.continuous_restrictRestrictAlgEquivMapHom`: this restriction is continuous for
+  the Krull topologies.
+* `IntermediateField.restrictRestrictAlgEquivMapHom_comp_restrictNormalHom`: restricting through a
+  normal intermediate extension does not change the restriction.
+* `IntermediateField.restrictNormalHom_mul_restrictRestrictAlgEquivMapHom`: an automorphism `φ` of
+  `L` that extends an automorphism of `K` conjugates the restriction of `γ ∈ Gal(L/K)` to the
+  restriction of the conjugate of `γ` by `φ`.
 * `IntermediateField.units_map_val_restrictNormalHom`: the inclusion of units of a normal
   intermediate field intertwines restriction with the action on units.
 * `AlgHom.restrictNormalHom_comp`: precomposing the embedding with an automorphism conjugates
   restriction.
 * `AlgHom.restrictNormalHom_restrictNormalHom`: restriction along a composite of embeddings is
   the composite of the restrictions.
+* `AlgHom.restrictNormalHom_restrictScalars`: restriction along an embedding commutes with
+  restriction of scalars to a smaller base field.
 * `IntermediateField.restrictNormalHom_inclusion`: restricting through a larger normal
   intermediate field agrees with direct restriction.
 * `IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion`: restriction along
@@ -72,6 +88,13 @@ restriction, and conjugation transport properties.
 * `IntermediateField.exists_restrictScalars_eq_conj`: hence for a normal intermediate field `L`,
   conjugation by `Gal(K/F)` preserves `Gal(K/L)`.
 * `AlgHom.normal_fieldRange`: the image of a normal extension is normal.
+* `AlgHom.continuous_restrictNormalHom` and `AlgHom.restrictNormalContinuousMonoidHom`: restriction
+  along an embedding of a normal extension into any extension of `F` is continuous for the Krull
+  topologies, and the resulting continuous homomorphism, which is surjective if the larger extension
+  is normal (`AlgHom.restrictNormalContinuousMonoidHom_surjective`).
+* `AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom`: restriction of `Gal(Ω/F)` to
+  `Gal(L/K)` along an embedding of a normal extension `L/K` into an extension `Ω` of `F` has open
+  kernel if `Gal(L/K)` is discrete, for instance if `L/K` is finite.
 * `AlgHom.restrictNormalHomOfLE`: in the other direction, restriction `Gal(M/F) →* Gal(N/F)` to a
   normal intermediate field `N` of `K` lying in the image of `f`, with
   `AlgHom.coe_restrictNormalHomOfLE_apply` and `AlgHom.restrictNormalHomOfLE_surjective`.
@@ -87,6 +110,8 @@ restriction, and conjugation transport properties.
   `TauCeti.index_embeddingSubgroup_eq_finSepDegree`, `TauCeti.finiteIndex_embeddingSubgroup`,
   `TauCeti.comap_restrictNormalHom_embeddingSubgroup`, and
   `TauCeti.map_autCongr_embeddingSubgroup`.
+* `TauCeti.fixingSubgroup_restrict_eq_embeddingSubgroup`: for intermediate fields `E ≤ M`, the
+  subgroup of `Gal(M/K)` fixing `E` is `TauCeti.embeddingSubgroup K E M`.
 * `InfiniteGalois.normalAutEquivQuotient_eq_isGalois`: for any closed normal subgroup of a finite
   Galois group, the infinite Galois quotient equivalence agrees with
   `IsGalois.normalAutEquivQuotient`.
@@ -111,6 +136,11 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.index_range_restrictScalarsHom`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and `L/K`
   separable, `Subgroup.index` of the image of `Gal(M/L)` in `Gal(M/K)` equals `Module.finrank K L`
   (both return `0` when `L/K` is infinite).
+* `AlgEquiv.algebraMap_norm_eq_prod_of_bijective`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and
+  `L/K` separable, the norm of `L/K` is the product over representatives of the cosets of
+  `Gal(M/L)` in `Gal(M/K)`.
+* `AlgEquiv.restrictNormalHom_comp_restrictScalarsHom`: in a tower `K ⊆ E ⊆ L ⊆ M`, restriction
+  from `M` to `L` commutes with the inclusions of the automorphisms over `E` in those over `K`.
 * `MonoidHom.kerEquivOfRestrictNormalHom`: if `f : G →* G'` corresponds to restriction
   `Gal(M/K) →* Gal(L/K)` under `e : G ≃* Gal(M/K)` and an injective `e' : G' →* Gal(L/K)`, then
   `e` identifies `f.ker` with `Gal(M/L)`. When `M / L` is Galois, `Module.finrank L M` equals
@@ -227,6 +257,16 @@ theorem IntermediateField.restrictNormalHom_val (L : IntermediateField F K) [Nor
   MonoidHom.ext fun σ ↦ L.val.restrictNormalHom_eq_iff.2 fun x ↦
     (AlgEquiv.restrictNormal_commutes σ L x).symm
 
+/-- **Restriction factors through the image.** Restriction along an embedding `f` of a normal
+extension is restriction to the intermediate field `f.fieldRange`, transported along the isomorphism
+of `M` with it. The ambient extension `K/F` need not be normal. -/
+theorem AlgHom.restrictNormalHom_eq_autCongr_comp (f : M →ₐ[F] K) [Normal F M] :
+    f.restrictNormalHom = (f.equivFieldRange.symm.autCongr : Gal(f.fieldRange/F) →* Gal(M/F)).comp
+      (AlgEquiv.restrictNormalHom f.fieldRange) :=
+  MonoidHom.ext fun σ ↦ f.restrictNormalHom_eq_iff.2 fun x ↦ by
+    simpa [← AlgHom.equivFieldRange_apply_coe] using
+      (AlgEquiv.restrictNormalHom_apply f.fieldRange σ (f.equivFieldRange x)).symm
+
 /-- An automorphism of `K` fixes an intermediate field `L'` of a normal intermediate field `L`
 exactly when its restriction to `L` does. -/
 theorem IntermediateField.fixingSubgroup_lift {L : IntermediateField F K} [Normal F L]
@@ -236,6 +276,17 @@ theorem IntermediateField.fixingSubgroup_lift {L : IntermediateField F K} [Norma
   -- `lift` maps along the inclusion; `map_fixingSubgroup` names it via the scalar tower.
   have hval : L.val = IsScalarTower.toAlgHom F L K := (rfl)
   rw [IntermediateField.lift, hval, IntermediateField.map_fixingSubgroup]
+
+/-- The restriction of `σ ∈ Gal(K/F)` to a normal intermediate field `M ⊇ E` fixes `E`, viewed
+inside `M`, exactly when `σ` fixes `E`. This is the membership form of
+`IntermediateField.fixingSubgroup_lift`. -/
+theorem IntermediateField.restrictNormalHom_mem_fixingSubgroup_restrict_iff
+    {E M : IntermediateField F K} [Normal F M] (hEM : E ≤ M) (σ : Gal(K/F)) :
+    AlgEquiv.restrictNormalHom M σ ∈ (IntermediateField.restrict hEM).fixingSubgroup ↔
+      σ ∈ E.fixingSubgroup := by
+  have h := IntermediateField.fixingSubgroup_lift (IntermediateField.restrict hEM)
+  rw [IntermediateField.lift_restrict] at h
+  rw [h, Subgroup.mem_comap]
 
 /-- Including the units of a normal intermediate field `L` into `Kˣ` intertwines the action of
 `Gal(L/F)` on `Lˣ`, through restriction, with the action of `Gal(K/F)` on `Kˣ`. -/
@@ -264,6 +315,20 @@ theorem AlgHom.restrictNormalHom_restrictNormalHom {N : Type*} [Field N] [Algebr
   ((f.comp h).restrictNormalHom_eq_iff.2 fun x ↦ by
     rw [AlgHom.comp_apply, AlgHom.comp_apply, h.restrictNormalHom_commutes,
       f.restrictNormalHom_commutes]).symm
+
+/-- **Restriction commutes with restriction of scalars**: for a tower `k ⊆ F`, restricting
+`σ ∈ Gal(K/F)` along `f : M →ₐ[F] K` and then restricting scalars to `k` is restricting
+`σ.restrictScalars k` along `f.restrictScalars k`. -/
+@[simp]
+theorem AlgHom.restrictNormalHom_restrictScalars {k : Type*} [Field k] [Algebra k F]
+    [Algebra k K] [Algebra k M] [IsScalarTower k F K] [IsScalarTower k F M] [Normal F M]
+    [Normal k M] (f : M →ₐ[F] K) (σ : Gal(K/F)) :
+    (f.restrictScalars k).restrictNormalHom (σ.restrictScalars k) =
+      (f.restrictNormalHom σ).restrictScalars k := by
+  rw [AlgHom.restrictNormalHom_eq_iff]
+  intro x
+  rw [AlgHom.restrictScalars_apply, AlgEquiv.restrictScalars_apply, AlgEquiv.restrictScalars_apply,
+    AlgHom.restrictScalars_apply, AlgHom.restrictNormalHom_commutes]
 
 /-- Restricting first to a normal intermediate field and then along an inclusion is the same
 as restricting directly to the smaller field. -/
@@ -346,6 +411,52 @@ theorem AlgHom.restrictNormalHomOfLE_surjective (f : M →ₐ[F] K) [Normal F M]
     Function.Surjective (f.restrictNormalHomOfLE h) :=
   AlgHom.restrictNormalHom_surjective _
 
+/-- **Restriction along an embedding of a normal extension is continuous** for the Krull
+topologies. The larger extension `K/F` need not be normal or algebraic. -/
+theorem AlgHom.continuous_restrictNormalHom (f : M →ₐ[F] K) [Normal F M] :
+    Continuous f.restrictNormalHom :=
+  f.restrictNormalHom_eq_autCongr_comp ▸
+    f.equivFieldRange.symm.continuous_autCongr.comp (InfiniteGalois.restrictNormalHom_continuous _)
+
+/-- Restriction of automorphisms along an embedding `f : M →ₐ[F] K` of a normal extension `M/F`, as
+a continuous homomorphism for the Krull topologies. It is `AlgHom.restrictNormalHom` with its
+continuity recorded. -/
+noncomputable def AlgHom.restrictNormalContinuousMonoidHom (f : M →ₐ[F] K) [Normal F M] :
+    Gal(K/F) →ₜ* Gal(M/F) where
+  toMonoidHom := f.restrictNormalHom
+  continuous_toFun := f.continuous_restrictNormalHom
+
+/-- The function underlying `f.restrictNormalContinuousMonoidHom` is `f.restrictNormalHom`. -/
+@[simp]
+theorem AlgHom.coe_restrictNormalContinuousMonoidHom (f : M →ₐ[F] K) [Normal F M] :
+    ⇑f.restrictNormalContinuousMonoidHom = f.restrictNormalHom :=
+  (rfl)
+
+/-- The homomorphism underlying `f.restrictNormalContinuousMonoidHom` is `f.restrictNormalHom`. -/
+@[simp]
+theorem AlgHom.toMonoidHom_restrictNormalContinuousMonoidHom (f : M →ₐ[F] K) [Normal F M] :
+    (f.restrictNormalContinuousMonoidHom : Gal(K/F) →* Gal(M/F)) = f.restrictNormalHom :=
+  (rfl)
+
+/-- Restriction along an embedding of normal extensions, as a continuous homomorphism, is
+surjective. -/
+theorem AlgHom.restrictNormalContinuousMonoidHom_surjective (f : M →ₐ[F] K) [Normal F M]
+    [Normal F K] : Function.Surjective f.restrictNormalContinuousMonoidHom := by
+  rw [f.coe_restrictNormalContinuousMonoidHom]
+  exact f.restrictNormalHom_surjective
+
+/-- Let `F/K` be an extension, `Ω` an extension of `F` and `K`, and `L/K` a normal extension whose
+Galois group is discrete, for instance a finite normal extension. Restriction of `Gal(Ω/F)` to
+`Gal(L/K)` along a `K`-embedding `j : L →ₐ[K] Ω` has open kernel, because it is continuous. -/
+theorem AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom
+    {K F L Ω : Type*} [Field K] [Field F] [Field L] [Field Ω] [Algebra K F] [Algebra K L]
+    [Algebra F Ω] [Algebra K Ω] [IsScalarTower K F Ω]
+    [DiscreteTopology Gal(L/K)] [Normal K L] (j : L →ₐ[K] Ω) :
+    IsOpen ((j.restrictNormalHom.comp
+      (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))).ker : Set Gal(Ω/F)) :=
+  (MonoidHom.continuous_iff_isOpen_ker _).1 <|
+    j.continuous_restrictNormalHom.comp (AlgEquiv.continuous_restrictScalarsHom K F Ω)
+
 end RestrictAlong
 
 section RestrictNormalApply
@@ -385,6 +496,13 @@ theorem IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (σ : 
   rw [IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal]
   exact AlgEquiv.restrictNormal_commutes (σ.restrictScalars F) H x
 
+/-- Restriction `Gal(L/K) → Gal(H/F)` is continuous for the Krull topologies. -/
+@[fun_prop]
+theorem IntermediateField.continuous_restrictRestrictAlgEquivMapHom :
+    Continuous (IntermediateField.restrictRestrictAlgEquivMapHom F H K L) :=
+  MonoidHom.continuous_of_algebraMap_apply_eq _
+    IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply
+
 omit [Algebra F H] [Algebra H L] [IsScalarTower F H L] [Normal F H] in
 /-- For `H = L`, the restriction `Gal(L/K) → Gal(L/F)` only forgets that an automorphism fixes
 `K`. -/
@@ -401,6 +519,46 @@ theorem IntermediateField.restrictRestrictAlgEquivMapHom_self_injective [Normal 
   AlgEquiv.ext fun x ↦ by
     rw [← IntermediateField.restrictRestrictAlgEquivMapHom_self_apply (F := F), h,
       IntermediateField.restrictRestrictAlgEquivMapHom_self_apply]
+
+/-- **Restriction through a normal intermediate extension.** For a tower `K ⊆ L ⊆ L'` with `L / K`
+normal and `H` contained in `L`, restricting `σ ∈ Gal(L'/K)` to `Gal(H/F)` is the same as first
+restricting `σ` to `Gal(L/K)`. -/
+@[simp]
+theorem IntermediateField.restrictRestrictAlgEquivMapHom_comp_restrictNormalHom {L' : Type*}
+    [Field L'] [Algebra F L'] [Algebra K L'] [Algebra L L'] [Algebra H L'] [IsScalarTower F K L']
+    [IsScalarTower F H L'] [IsScalarTower K L L'] [IsScalarTower H L L'] [Normal K L] :
+    (IntermediateField.restrictRestrictAlgEquivMapHom F H K L).comp
+        (AlgEquiv.restrictNormalHom (F := K) (K₁ := L') L) =
+      IntermediateField.restrictRestrictAlgEquivMapHom F H K L' :=
+  MonoidHom.ext fun σ ↦ AlgEquiv.ext fun x ↦ (algebraMap H L').injective <| by
+    rw [MonoidHom.comp_apply, IsScalarTower.algebraMap_apply H L L',
+      IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply,
+      AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes,
+      ← IsScalarTower.algebraMap_apply,
+      IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply]
+
+/-- Restricting `σ ∈ Gal(L'/K)` first to `Gal(L/K)`, for a normal intermediate extension `L`, and
+then to `Gal(H/F)` is restricting `σ` to `Gal(H/F)`. -/
+@[simp]
+theorem IntermediateField.restrictRestrictAlgEquivMapHom_restrictNormalHom {L' : Type*}
+    [Field L'] [Algebra F L'] [Algebra K L'] [Algebra L L'] [Algebra H L'] [IsScalarTower F K L']
+    [IsScalarTower F H L'] [IsScalarTower K L L'] [IsScalarTower H L L'] [Normal K L]
+    (σ : L' ≃ₐ[K] L') :
+    IntermediateField.restrictRestrictAlgEquivMapHom F H K L (AlgEquiv.restrictNormalHom L σ) =
+      IntermediateField.restrictRestrictAlgEquivMapHom F H K L' σ :=
+  DFunLike.congr_fun IntermediateField.restrictRestrictAlgEquivMapHom_comp_restrictNormalHom σ
+
+/-- **Restriction of a conjugate.** Let `φ` be an automorphism of `L` over `F` that extends an
+automorphism `σ` of `K`. For `γ ∈ Gal(L/K)`, the restriction to `H` of the conjugate `φ γ φ⁻¹`
+(`RingEquiv.algAutCongr`) is the conjugate of the restriction of `γ` by the restriction of `φ`. -/
+theorem IntermediateField.restrictNormalHom_mul_restrictRestrictAlgEquivMapHom {σ : K ≃ₐ[F] K}
+    {φ : L ≃ₐ[F] L} (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x)) (γ : L ≃ₐ[K] L) :
+    AlgEquiv.restrictNormalHom H φ * IntermediateField.restrictRestrictAlgEquivMapHom F H K L γ =
+      IntermediateField.restrictRestrictAlgEquivMapHom F H K L
+          (RingEquiv.algAutCongr σ.toRingEquiv φ.toRingEquiv hφ γ) *
+        AlgEquiv.restrictNormalHom H φ :=
+  AlgEquiv.ext fun x ↦ (algebraMap H L).injective <| by
+    simp [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes]
 
 end RestrictRestrict
 
@@ -607,6 +765,18 @@ theorem autCongr_equivFixedFieldEmbeddingSubgroup_comp_restrictNormalHom
 
 end EmbeddingSubgroup
 
+/-- For intermediate fields `E ≤ M` of `Ω / K`, with `M` an `E`-algebra through the inclusion, the
+subgroup of `Gal(M/K)` fixing `E`, viewed inside `M`, is `TauCeti.embeddingSubgroup K E M`. -/
+theorem fixingSubgroup_restrict_eq_embeddingSubgroup {K Ω : Type*} [Field K] [Field Ω]
+    [Algebra K Ω] {E M : IntermediateField K Ω} (hEM : E ≤ M) [Algebra E M] [IsScalarTower K E M]
+    (h : ∀ c : E, (algebraMap E M c : Ω) = c) :
+    (IntermediateField.restrict hEM).fixingSubgroup = embeddingSubgroup K E M := by
+  rw [embeddingSubgroup_def]
+  congr 1
+  ext x
+  rw [IntermediateField.mem_restrict, AlgHom.mem_fieldRange]
+  exact ⟨fun hx ↦ ⟨⟨x, hx⟩, Subtype.ext (h _)⟩, fun ⟨c, hc⟩ ↦ hc ▸ (h c).symm ▸ c.property⟩
+
 end TauCeti
 
 /-- In a finite Galois extension `E/F`, `InfiniteGalois.normalAutEquivQuotient` on a closed normal
@@ -653,6 +823,35 @@ theorem AlgEquiv.index_range_restrictScalarsHom [Normal K M] [Algebra.IsSeparabl
     (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range.index =
       Module.finrank K L := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.index_embeddingSubgroup]
+
+variable {K L M} in
+/-- **The norm as a product over coset representatives.** Let `K ⊆ L ⊆ M` with `M/K` normal and
+`L/K` separable. If every element of `Gal(M/K)` is `f i * σ` for exactly one `i` in a finite type
+and exactly one `σ ∈ Gal(M/L)`, then the image of `N_{L/K} y` in `M` is the product of the
+`f i y`. -/
+theorem AlgEquiv.algebraMap_norm_eq_prod_of_bijective [Normal K M] [Algebra.IsSeparable K L]
+    {ι : Type*} [Fintype ι] {f : ι → Gal(M/K)}
+    (hf : Function.Bijective fun x : ι × Gal(M/L) ↦ f x.1 * restrictScalarsHom K x.2) (y : L) :
+    algebraMap K M (Algebra.norm K y) = ∏ i, f i (algebraMap L M y) := by
+  let H := TauCeti.embeddingSubgroup K L M
+  have hH : (restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range = H :=
+    TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup K L M
+  -- The `f i` represent the cosets of `H`, which are the embeddings of `L` into `M`.
+  have he : Function.Bijective fun i ↦ (f i : Gal(M/K) ⧸ H) :=
+    (MonoidHom.bijective_mul_iff_bijective_mk (restrictScalarsHom_injective K) hH).1 hf
+  let φ := IsScalarTower.toAlgHom K L M
+  let e : ι ≃ (L →ₐ[K] M) := (Equiv.ofBijective _ he).trans <|
+    (Subgroup.quotientEquivOfEq (TauCeti.embeddingSubgroup_def K L M)).trans
+      (TauCeti.FieldTheory.fixingSubgroupQuotientEquivAlgHom φ)
+  have hι : Fintype.card ι = Module.finrank K L := by
+    rw [← TauCeti.index_embeddingSubgroup K L M, Subgroup.index_eq_card,
+      ← Nat.card_congr (Equiv.ofBijective _ he), Nat.card_eq_fintype_card]
+  have : Nonempty ι := (hf.2 1).nonempty.map Prod.fst
+  have : FiniteDimensional K L := .of_finrank_pos (hι ▸ Fintype.card_pos)
+  have := Fintype.ofEquiv ι e
+  rw [Algebra.algebraMap_norm_eq_prod_algHom_of_card_eq ((Fintype.card_congr e).symm.trans hι)]
+  refine (Fintype.prod_equiv e _ _ fun i ↦ ?_).symm
+  simp [e, φ]
 
 /-- In a tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is open. -/
 theorem AlgEquiv.isOpen_range_restrictScalarsHom [FiniteDimensional K L] :
@@ -731,6 +930,17 @@ theorem AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom :
       (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L).ker := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.embeddingSubgroup_def,
     AlgEquiv.ker_restrictNormalHom]
+
+/-- **Restriction commutes with restriction of scalars**: in a tower `K ⊆ E ⊆ L ⊆ M`, the two
+homomorphisms `Gal(M/E) → Gal(L/K)`, through `Gal(M/K)` and through `Gal(L/E)`, agree. -/
+theorem AlgEquiv.restrictNormalHom_comp_restrictScalarsHom (E : Type*) [Field E] [Algebra K E]
+    [Algebra E L] [Algebra E M] [IsScalarTower K E L] [IsScalarTower K E M] [IsScalarTower E L M]
+    [Normal E L] :
+    (restrictNormalHom L).comp (restrictScalarsHom K : Gal(M/E) →* Gal(M/K)) =
+      (restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).comp (restrictNormalHom L) := by
+  refine MonoidHom.ext fun σ ↦ AlgEquiv.ext fun x ↦ (algebraMap L M).injective ?_
+  exact ((σ.restrictScalars K).restrictNormal_commutes L x).trans
+    (σ.restrictNormal_commutes L x).symm
 
 /-- **A tower of normal extensions is normal exactly when automorphisms extend.** For `L/K` and
 `M/L` normal, `M/K` is normal exactly when every element of `Gal(L/K)` is the restriction of an

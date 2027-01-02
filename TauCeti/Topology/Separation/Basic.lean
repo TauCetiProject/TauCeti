@@ -29,7 +29,12 @@ multiplicity.
 
 In a `T₁` space, if the neighbourhood filter of a set `C` is countably
 generated, any basis of this filter contains a decreasing sequence that forms a basis and has
-intersection `C` (`Filter.HasBasis.exists_antitone_iInter_eq`).
+intersection `C` (`Filter.HasBasis.exists_antitone_iInter_eq`). If the sublevel sets `{f < ε}` of
+a function `f` form a neighbourhood basis of a point of a `T₁` space, then `f` is positive outside
+that point if its values are linearly ordered (`Filter.HasBasis.eq_of_apply_nonpos`).
+
+In a compact `T₀` space every point specializes to a closed point
+(`TauCeti.exists_specializes_isClosed_singleton`).
 
 Finally, a disjoint union of `T₁` spaces is `T₁` (`Sum.t1Space`): each summand is a closed
 embedding, so it carries the closed points of the summands to closed points.
@@ -48,6 +53,13 @@ theorem isOpen_forall_ne {X Y ι : Type*} [TopologicalSpace X] [TopologicalSpace
     IsOpen {x : X | ∀ i, f x ≠ c i} := by
   rw [Set.ofPred_forall]
   exact isOpen_iInter_of_finite fun _ ↦ isOpen_ne.preimage hf
+
+/-- Every point of a compact `T₀` space specializes to a closed point. -/
+theorem exists_specializes_isClosed_singleton {X : Type*} [TopologicalSpace X] [T0Space X]
+    [CompactSpace X] (x : X) : ∃ y : X, x ⤳ y ∧ IsClosed ({y} : Set X) := by
+  obtain ⟨y, hy, hcl⟩ := isClosed_closure.exists_closed_singleton
+    ⟨x, subset_closure (mem_singleton x)⟩
+  exact ⟨y, specializes_iff_mem_closure.mpr hy, hcl⟩
 
 end TauCeti
 
@@ -85,6 +97,13 @@ theorem Filter.HasBasis.exists_antitone_iInter_eq {E ι : Type*} [TopologicalSpa
   refine ⟨D, hanti, hD, ?_⟩
   -- In a `T₁` space the kernel `nhdsKer C` of the neighbourhood filter of `C` is `C`.
   simpa only [iInter_true] using hanti.ker.symm.trans (nhdsKer_eq_of_t1Space C)
+
+/-- If the sets `{f < ε}` with `ε > 0` form a neighbourhood basis of a point `x₀` of a `T₁` space,
+then `f x ≤ 0` holds at most for `x = x₀`. -/
+theorem Filter.HasBasis.eq_of_apply_nonpos {X α : Type*} [TopologicalSpace X] [T1Space X]
+    [Zero α] [Preorder α] {f : X → α} {x₀ x : X}
+    (hf : (𝓝 x₀).HasBasis (fun ε : α ↦ 0 < ε) fun ε ↦ {x | f x < ε}) (hx : f x ≤ 0) : x = x₀ :=
+  (hf.specializes_iff.2 fun _ hε ↦ hx.trans_lt hε).eq
 
 /-- A disjoint union of `T₁` spaces is `T₁`: the inclusions of the summands are closed maps, so
 they send points to closed points. -/

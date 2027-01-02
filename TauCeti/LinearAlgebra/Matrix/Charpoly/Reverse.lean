@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
 import TauCeti.RingTheory.MvPowerSeries.Inverse
@@ -82,6 +83,25 @@ the dimension.
   the different sizes of `A B` and `B A`.
 * `Matrix.charpolyRev_units_conj`, `Matrix.charpolyRev_units_conj'`: conjugation by an invertible
   matrix preserves `det (1 - X A)`.
+
+The determinant `det (1 + X A)` is `Matrix.charpolyRev (-A)`
+(`Matrix.det_one_add_X_smul_eq_charpolyRev_neg`). The coefficient of `X ^ k` in it is the elementary
+symmetric function of degree `k` of the eigenvalues, without a sign. The last part of this file
+reads off the properties of these coefficients from those of `Matrix.charpolyRev`:
+
+* `Matrix.coeff_det_one_add_X_smul_zero`, `Matrix.coeff_det_one_add_X_smul_card`,
+  `Matrix.coeff_det_one_add_X_smul_eq_zero`: the values in degree `0` and in the top degree, and
+  vanishing above the size. The coefficient in degree `1` is the trace, by Mathlib's
+  `Matrix.coeff_det_one_add_X_smul_one`.
+* `Matrix.coeff_det_one_add_X_smul_smul`, `Matrix.coeff_det_one_add_X_smul_map`,
+  `Matrix.det_one_add_X_smul_units_conj`, `Matrix.det_one_add_X_smul_transpose`: the behaviour under
+  scaling, ring homomorphisms, conjugation and transposition.
+* `Matrix.coeff_det_one_add_X_smul_fromBlocks_zero₂₁`: the product formula for block
+  upper-triangular matrices.
+* `Matrix.two_mul_coeff_det_one_add_X_smul_eq_zero_of_odd`: twice the coefficients in odd degrees
+  vanish for a skew-symmetric matrix.
+* `Matrix.IsHermitian.star_coeff_det_one_add_X_smul`: the coefficients of a Hermitian matrix are
+  fixed by the involution.
 
 ## References
 
@@ -223,6 +243,25 @@ theorem coeff_adjugate_one_sub_X_smul_apply (A : Matrix ι ι R) (m : ℕ) (i j 
         Algebra.algebraMap_eq_smul_one, sub_eq_iff_eq_add] at h
       rw [h, ih, TauCeti.sum_range_succ_smul_pow_sub]
   rw [← hsum, matPolyEquiv_coeff_apply]
+
+/-- The reversed characteristic polynomial after deleting row and column `j` is the
+`j`-th diagonal entry of the adjugate of `1 - X A`. -/
+theorem charpolyRev_submatrix_ne (A : Matrix ι ι R) (j : ι) :
+    (A.submatrix ((↑) : {i // i ≠ j} → ι) (↑)).charpolyRev =
+      (1 - (X : R[X]) • A.map C).adjugate j j := by
+  rw [adjugate_apply_self_eq_det_submatrix, charpolyRev]
+  simp only [submatrix_sub, Pi.sub_apply, submatrix_one _ Subtype.val_injective,
+    submatrix_smul, Pi.smul_apply, submatrix_map]
+
+/-- In each column of the adjugate of `1 - X A`, multiplying the degree-`k` coefficient
+by `A` gives the next coefficient up to a correction on the diagonal. -/
+theorem coeff_adjugate_one_sub_X_smul_succ_apply (A : Matrix ι ι R) (k : ℕ) (i j : ι) :
+    ((1 - (X : R[X]) • A.map C).adjugate i j).coeff (k + 1) =
+      (if i = j then A.charpolyRev.coeff (k + 1) else 0) +
+        ∑ t, A i t * ((1 - (X : R[X]) • A.map C).adjugate t j).coeff k := by
+  simp only [coeff_adjugate_one_sub_X_smul_apply, TauCeti.sum_range_succ_smul_pow_sub,
+    Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply, mul_ite, mul_one,
+    mul_zero, Matrix.mul_apply]
 
 /-- The coefficients of `det (1 - X A)` above the dimension vanish. -/
 theorem coeff_charpolyRev_eq_zero (A : Matrix ι ι R) {k : ℕ} (hk : Fintype.card ι < k) :
@@ -458,6 +497,89 @@ theorem charpolyRev_of_isUpperTriangular [LinearOrder ι] {A : Matrix ι ι R}
     blockTriangular_one.sub fun i j hij ↦ by simp [h hij]
   rw [Matrix.charpolyRev, det_of_isUpperTriangular h']
   exact Finset.prod_congr rfl fun i _ ↦ by simp [mul_comm (X : R[X])]
+
+/-! ### Coefficients of `det (1 + X A)` -/
+
+/-- `det (1 + X A)` is the reversed characteristic polynomial of `-A`. -/
+theorem det_one_add_X_smul_eq_charpolyRev_neg (A : Matrix ι ι R) :
+    det (1 + (X : R[X]) • A.map C) = (-A).charpolyRev := by
+  rw [charpolyRev, Matrix.map_neg _ (map_neg C), smul_neg, sub_neg_eq_add]
+
+/-- The constant coefficient of `det (1 + X A)` is `1`. -/
+@[simp]
+theorem coeff_det_one_add_X_smul_zero (A : Matrix ι ι R) :
+    (det (1 + (X : R[X]) • A.map C)).coeff 0 = 1 := by
+  rw [det_one_add_X_smul_eq_charpolyRev_neg, coeff_charpolyRev_zero]
+
+/-- The coefficient of `det (1 + X A)` in degree the size of `A` is the determinant of `A`. -/
+theorem coeff_det_one_add_X_smul_card (A : Matrix ι ι R) :
+    (det (1 + (X : R[X]) • A.map C)).coeff (Fintype.card ι) = A.det := by
+  rw [det_one_add_X_smul_eq_charpolyRev_neg, coeff_charpolyRev_card, det_neg, ← mul_assoc,
+    ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+
+/-- The coefficients of `det (1 + X A)` vanish above the size of `A`. -/
+theorem coeff_det_one_add_X_smul_eq_zero (A : Matrix ι ι R) {k : ℕ} (hk : Fintype.card ι < k) :
+    (det (1 + (X : R[X]) • A.map C)).coeff k = 0 := by
+  rw [det_one_add_X_smul_eq_charpolyRev_neg, coeff_charpolyRev_eq_zero _ hk]
+
+/-- Scaling `A` by `c` multiplies the coefficient of `X ^ k` in `det (1 + X A)` by `c ^ k`. -/
+theorem coeff_det_one_add_X_smul_smul (c : R) (A : Matrix ι ι R) (k : ℕ) :
+    (det (1 + (X : R[X]) • (c • A).map C)).coeff k =
+      c ^ k * (det (1 + (X : R[X]) • A.map C)).coeff k := by
+  rw [det_one_add_X_smul_eq_charpolyRev_neg, det_one_add_X_smul_eq_charpolyRev_neg, ← smul_neg,
+    charpolyRev_smul, comp_C_mul_X_coeff, mul_comm]
+
+/-- `det (1 + X A)` is unchanged when `A` is conjugated by an invertible matrix. -/
+theorem det_one_add_X_smul_units_conj (M : (Matrix ι ι R)ˣ) (A : Matrix ι ι R) :
+    det (1 + (X : R[X]) • (M.val * A * M.val⁻¹).map C) = det (1 + (X : R[X]) • A.map C) := by
+  rw [det_one_add_X_smul_eq_charpolyRev_neg, det_one_add_X_smul_eq_charpolyRev_neg,
+    ← charpolyRev_units_conj M (-A), Matrix.mul_neg, Matrix.neg_mul]
+
+/-- `det (1 + X A)` is unchanged when `A` is transposed. -/
+theorem det_one_add_X_smul_transpose (A : Matrix ι ι R) :
+    det (1 + (X : R[X]) • Aᵀ.map C) = det (1 + (X : R[X]) • A.map C) := by
+  rw [det_one_add_X_smul_eq_charpolyRev_neg, det_one_add_X_smul_eq_charpolyRev_neg,
+    ← transpose_neg, charpolyRev_transpose]
+
+/-- The coefficients of `det (1 + X A)` commute with ring homomorphisms. -/
+theorem coeff_det_one_add_X_smul_map (f : R →+* S) (A : Matrix ι ι R) (k : ℕ) :
+    (det (1 + (X : S[X]) • (A.map f).map C)).coeff k =
+      f ((det (1 + (X : R[X]) • A.map C)).coeff k) := by
+  rw [det_one_add_X_smul_eq_charpolyRev_neg, det_one_add_X_smul_eq_charpolyRev_neg,
+    ← Matrix.map_neg _ (map_neg f), charpolyRev_map, coeff_map]
+
+/-- **The product formula**: for a block upper-triangular matrix `M` with diagonal blocks `A` and
+`D`, the coefficient of `X ^ k` in `det (1 + X M)` is the sum over `i + j = k` of the products of
+the coefficients of `X ^ i` in `det (1 + X A)` and of `X ^ j` in `det (1 + X D)`. -/
+theorem coeff_det_one_add_X_smul_fromBlocks_zero₂₁ (A : Matrix ι ι R) (B : Matrix ι κ R)
+    (D : Matrix κ κ R) (k : ℕ) :
+    (det (1 + (X : R[X]) • (fromBlocks A B 0 D).map C)).coeff k =
+      ∑ p ∈ Finset.antidiagonal k, (det (1 + (X : R[X]) • A.map C)).coeff p.1 *
+        (det (1 + (X : R[X]) • D.map C)).coeff p.2 := by
+  rw [det_one_add_X_smul_eq_charpolyRev_neg, det_one_add_X_smul_eq_charpolyRev_neg,
+    det_one_add_X_smul_eq_charpolyRev_neg, fromBlocks_neg, neg_zero,
+    charpolyRev_fromBlocks_zero₂₁, coeff_mul]
+
+/-- For a skew-symmetric matrix, twice the coefficient of `det (1 + X A)` in an odd degree is
+zero. -/
+theorem two_mul_coeff_det_one_add_X_smul_eq_zero_of_odd {A : Matrix ι ι R} (hA : Aᵀ = -A) {k : ℕ}
+    (hk : Odd k) : 2 * (det (1 + (X : R[X]) • A.map C)).coeff k = 0 := by
+  have h := congrArg (fun p : R[X] ↦ p.coeff k) (det_one_add_X_smul_transpose A)
+  have h' := coeff_det_one_add_X_smul_smul (-1) A k
+  rw [neg_one_smul, ← hA, hk.neg_one_pow, neg_one_mul] at h'
+  rw [two_mul]
+  nth_rw 1 [← h]
+  rw [h', neg_add_cancel]
+
+/-- The coefficients of `det (1 + X A)` for a Hermitian matrix `A` are fixed by the involution. -/
+theorem IsHermitian.star_coeff_det_one_add_X_smul [StarRing R] {A : Matrix ι ι R}
+    (hA : A.IsHermitian) (k : ℕ) :
+    star ((det (1 + (X : R[X]) • A.map C)).coeff k) =
+      (det (1 + (X : R[X]) • A.map C)).coeff k := by
+  have h : A.map (starRingEnd R) = Aᵀ := by
+    ext i j
+    rw [map_apply, starRingEnd_apply, transpose_apply, hA.apply]
+  rw [← starRingEnd_apply, ← coeff_det_one_add_X_smul_map, h, det_one_add_X_smul_transpose]
 
 end Matrix
 

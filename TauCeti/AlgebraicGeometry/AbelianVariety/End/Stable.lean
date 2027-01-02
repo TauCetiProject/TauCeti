@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.TangentSpace
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Equivariant
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Image
-import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
+import TauCeti.AlgebraicGeometry.AbelianVariety.Simple.Basic
 import TauCeti.LinearAlgebra.Dimension.DivisionRing
 
 /-!

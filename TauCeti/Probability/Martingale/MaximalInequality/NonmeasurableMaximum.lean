@@ -19,11 +19,12 @@ import TauCeti.Probability.Independence.InfinitePi
 Let `f` be a process indexed by the integers with values in `ℓ^∞(ℕ)` whose coordinates are
 nonnegative submartingales. If almost every path has a totally bounded past, then the
 coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, |f j ω t|)` satisfies Doob's inequality in the
-Bochner spaces `Lᵖ(Ω; ℓ^∞(ℕ))` (`TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le_of_submartingale`). This
-file shows that the condition on the past cannot be omitted: the running maximum of a uniformly
-bounded process of this kind, each of whose levels takes finitely many values, can fail to be
-almost everywhere strongly measurable at every time `n`. Without the submartingale condition a
-simpler example is `TauCeti.BoundedFn.exists_not_aestronglyMeasurable_iSupAbs_Iic`.
+Bochner spaces `Lᵖ(Ω; ℓ^∞(ℕ))`
+(`TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le_of_submartingaleOnCover`). This file shows that the
+condition on the past cannot be omitted: the running maximum of a uniformly bounded process of this
+kind, each of whose levels takes finitely many values, can fail to be almost everywhere strongly
+measurable at every time `n`. Without the submartingale condition a simpler example is
+`TauCeti.BoundedFn.exists_not_aestronglyMeasurable_iSupAbs_Iic`.
 
 For martingales there is no such example, since the past of almost every path is totally bounded
 as soon as `f n` lies in `Lᵖ` for some `1 ≤ p < ∞`
@@ -313,7 +314,7 @@ and yet, for every time `n`, the coordinatewise running maximum
 (`TauCeti.BoundedFn.iSupAbs_apply`), is not almost everywhere strongly measurable. It therefore lies
 in no Bochner space `Lᵖ(Ω; ℓ^∞(ℕ))`, although every `f j` lies in all of them. Hence the condition
 that almost every path has a totally bounded past cannot be omitted from
-`TauCeti.BoundedFn.memLp_iSupAbs_Iic_of_submartingale`. -/
+`TauCeti.BoundedFn.memLp_iSupAbs_Iic_of_submartingaleOnCover`. -/
 theorem exists_submartingale_not_aestronglyMeasurable_iSupAbs_Iic :
     ∃ (Ω : Type) (_ : MeasurableSpace Ω) (μ : Measure Ω) (ℱ : Filtration ℤ ‹_›)
       (f : ℤ → Ω → BoundedFn ℕ), IsProbabilityMeasure μ ∧
