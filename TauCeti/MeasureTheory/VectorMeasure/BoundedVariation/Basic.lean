@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.IntervalIntegral
-import Mathlib.Analysis.BoundedVariation
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 
 /-!
@@ -26,11 +25,8 @@ If `g.leftLim t = g.rightLim t` at every point `t` of `(a, b]` without a predece
 indefinite Stieltjes integrals of L¹ integrands against a BV integrator `g` are continuous on the
 finite horizon `[a, b]`. A point with a predecessor is isolated from the left, so no condition is
 needed there. The integral may still take different values at `s` and `t` when `s ⋖ t`; it does not
-if `g.rightLim s = g.rightLim t`, by `CovBy.setIntegral_Ioc_eq` and
+if `g.rightLim s = g.rightLim t`, by `CovBy.setIntegral_Ioc_vectorMeasure_eq` and
 `BoundedVariationOn.variation_stieltjesMeasure_singleton_eq_zero`.
-
-A function of bounded variation on `[a, b]` is integrable there against any vector measure of finite
-variation (`BoundedVariationOn.integrableOn_Icc`).
 
 The derivative vector measure of a difference is the difference of the derivative vector measures
 (`BoundedVariationOn.vectorMeasure_sub`). The variation on `(a, b]` of the derivative vector measure
@@ -88,23 +84,6 @@ variable {α F : Type*} [LinearOrder α] [TopologicalSpace α]
   [OrderTopology α] [SecondCountableTopology α] [CompactIccSpace α]
   [MeasurableSpace α] [BorelSpace α] [NormedAddCommGroup F] [CompleteSpace F]
   {g : α → F}
-
-omit [SecondCountableTopology α] [CompactIccSpace α] [CompleteSpace F] in
-/-- A function of bounded variation on `[a, b]` is integrable on `[a, b]` against every vector
-measure of finite variation. No regularity of the function outside `[a, b]` is required. -/
-theorem integrableOn_Icc {H V : Type*} [NormedAddCommGroup H] [NormedAddCommGroup V] {h : α → H}
-    [SecondCountableTopologyEither α H] {a b : α} (hh : BoundedVariationOn h (Icc a b))
-    (μ : VectorMeasure α V)
-    [IsFiniteMeasure μ.variation] : μ.IntegrableOn h (Icc a b) := by
-  unfold VectorMeasure.IntegrableOn VectorMeasure.Integrable
-  rw [VectorMeasure.variation_restrict measurableSet_Icc]
-  rcases le_or_gt a b with hab | hba
-  swap
-  · simp [Icc_eq_empty_of_lt hba]
-  have hh' : BoundedVariationOn (IccExtend hab (h ∘ Subtype.val)) univ :=
-    (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hh
-  exact hh'.integrable.restrict.congr
-    ((ae_restrict_mem measurableSet_Icc).mono fun x hx ↦ IccExtend_of_mem hab _ hx)
 
 /-- An L¹ Stieltjes integrand against a BV path `g`, such that `g.leftLim t = g.rightLim t` at the
 points `t` of `(a,b]` without a predecessor, has a continuous accumulated integral on the whole

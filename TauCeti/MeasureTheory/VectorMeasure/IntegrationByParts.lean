@@ -23,8 +23,10 @@ functions of bounded variation.
 
 The second result is the product rule on an interval `(c, d]` for two vector measures of finite
 variation (`MeasureTheory.VectorMeasure.setIntegral_Ioc_eq_sub_of_apply`): if the masses of `ν` on
-`(c, x]` are the increments of `g` and the masses of `μ` on `[y, d]` are the increments of `f`, then
-`∫ f dν + ∫ g dμ` is the increment of the product. The order may have gaps, as in `ℕ`.
+`(c, x]`, for `x ∈ (c, d]`, are the increments `g x - g c`, and `μ` has mass `e - f y` on `[y, d]`,
+for `y ∈ (c, d]`, and mass `e - e'` on `(c, d]`, then `∫ f dν + ∫ g dμ` over `(c, d]` is
+`B e (g d) - B e' (g c)`. The endpoint values `e` and `e'` need not be `f d` and `f c`, so the
+integrand `f` may be the left-value path of a path with jumps. The order may have gaps, as in `ℕ`.
 
 ## Provenance
 
@@ -99,38 +101,40 @@ theorem integral_deriv_smul_apply_Iic_eq_neg_integral
     simp [image_eq_zero_of_notMem_tsupport hx]).symm
 
 /-- The product rule on an interval `(c, d]` for two vector measures `μ` and `ν` of finite
-variation: `μ` gives the increments of `f` on the intervals `[y, d]` and on `(c, d]`, and `ν` gives
-the increments of `g` on the intervals `(c, x]`. The integrability of `f` and `g` follows from these
-conditions. The proof is Fubini's theorem on the triangle `{(x, y) | y ≤ x}`. -/
+variation. Suppose that `μ` has mass `e - f y` on `[y, d]`, for `y ∈ (c, d]`, and mass `e - e'` on
+`(c, d]`, and that `ν` has mass `g x - g c` on `(c, x]`, for `x ∈ (c, d]`. Then the integral of `f`
+against `ν` over `(c, d]` is `B e (g d) - B e' (g c)` minus the integral of `g` against `μ` over
+`(c, d]`. With `e = f d` and `e' = f c`, the measure `μ` gives the increments of `f`. If `f` is the
+left-value path of a path with values `e` at `d` and `e'` at `c`, this is the product rule with
+jumps. The integrability of `f` and `g` follows from these conditions. -/
 theorem setIntegral_Ioc_eq_sub_of_apply {α F G : Type*} [LinearOrder α] [TopologicalSpace α]
     [OrderClosedTopology α] [SecondCountableTopology α] [MeasurableSpace α]
     [OpensMeasurableSpace α] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
     (μ : VectorMeasure α E) (ν : VectorMeasure α F) [IsFiniteMeasure μ.variation]
-    [IsFiniteMeasure ν.variation] (B : E →L[ℝ] F →L[ℝ] G) {f : α → E} {g : α → F} {c d : α}
-    (hcd : c ≤ d) (hμ : ∀ y ∈ Ioc c d, μ (Icc y d) = f d - f y)
-    (hν : ∀ x ∈ Ioc c d, ν (Ioc c x) = g x - g c) (hμd : μ (Ioc c d) = f d - f c) :
+    [IsFiniteMeasure ν.variation] (B : E →L[ℝ] F →L[ℝ] G) {f : α → E} {g : α → F} {e e' : E}
+    {c d : α} (hcd : c ≤ d) (hμ : ∀ y ∈ Ioc c d, μ (Icc y d) = e - f y)
+    (hν : ∀ x ∈ Ioc c d, ν (Ioc c x) = g x - g c) (hμd : μ (Ioc c d) = e - e') :
     ∫ᵛ x in Ioc c d, f x ∂[B; ν] =
-      B (f d) (g d) - B (f c) (g c) - ∫ᵛ x in Ioc c d, g x ∂[B.flip; μ] := by
+      B e (g d) - B e' (g c) - ∫ᵛ x in Ioc c d, g x ∂[B.flip; μ] := by
   rcases hcd.eq_or_lt with rfl | hcd
-  · simp
+  · simp [show e = e' from sub_eq_zero.1 (by simpa using hμd.symm)]
   -- The indicator of the triangle, and its two partial integrals.
   have hk : Integrable (Function.uncurry fun x y : α ↦ (Iic x).indicator (1 : α → ℝ) y)
-      ((μ.restrict (Ioc c d)).variation.prod (ν.restrict (Ioc c d)).variation) :=
-    (MeasureTheory.integrable_const (1 : ℝ)).indicator
-      (measurableSet_le measurable_snd measurable_fst)
+      ((μ.restrict (Ioc c d)).variation.prod (ν.restrict (Ioc c d)).variation) := by
+    refine ((MeasureTheory.integrable_const (1 : ℝ)).indicator
+      (measurableSet_le measurable_snd measurable_fst)).congr (.of_forall fun p ↦ ?_)
+    simp [Function.uncurry, indicator_apply]
   have hx : EqOn (fun x ↦ ∫ᵛ y in Ioc c d, (Iic x).indicator 1 y ∂•ν) (fun x ↦ g x - g c)
       (Ioc c d) := fun x hx ↦ by
     beta_reduce
     rw [Pi.one_def, integral_indicator_const _ measurableSet_Iic,
       restrict_apply _ measurableSet_Ioc measurableSet_Iic, Iic_inter_Ioc_of_le hx.2, hν x hx]
     simp
-  have hy : EqOn (fun y ↦ ∫ᵛ x in Ioc c d, (Iic x).indicator 1 y ∂•μ) (fun y ↦ f d - f y)
+  have hy : EqOn (fun y ↦ ∫ᵛ x in Ioc c d, (Iic x).indicator 1 y ∂•μ) (fun y ↦ e - f y)
       (Ioc c d) := fun y hy ↦ by
-    have h_ind : (fun x ↦ (Iic x).indicator (1 : α → ℝ) y) =
-        (Ici y).indicator fun _ ↦ (1 : ℝ) := by
-      ext x
-      simp [indicator_apply]
+    have h_ind : (fun x ↦ (Iic x).indicator (1 : α → ℝ) y) = (Ici y).indicator fun _ ↦ (1 : ℝ) :=
+      funext fun x ↦ by simp [indicator_apply]
     have h_inter : Ici y ∩ Ioc c d = Icc y d := by
       ext x
       exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, hy.1.trans_le h.1, h.2⟩⟩
@@ -145,13 +149,14 @@ theorem setIntegral_Ioc_eq_sub_of_apply {α F G : Type*} [LinearOrder α] [Topol
       (MeasureTheory.integrable_const (g c))).congr ?_
     rw [variation_restrict measurableSet_Ioc]
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hxm
-    exact (congrArg (· + g c) (hx hxm)).trans (sub_add_cancel _ _)
+    simp only [Pi.add_apply, Function.uncurry_apply_pair, hx hxm, sub_add_cancel]
   have hfi : ν.IntegrableOn f (Ioc c d) := by
-    refine ((MeasureTheory.integrable_const (f d)).sub (hk.swap.integral_vectorMeasure_prod_left
+    refine ((MeasureTheory.integrable_const e).sub (hk.swap.integral_vectorMeasure_prod_left
       (B := (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] E →L[ℝ] E)))).congr ?_
     rw [variation_restrict measurableSet_Ioc]
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with y hym
-    exact (congrArg (f d - ·) (hy hym)).trans (sub_sub_cancel _ _)
+    simp only [Pi.sub_apply, Function.comp_apply, Prod.swap_prod_mk, Function.uncurry_apply_pair,
+      hy hym, sub_sub_cancel]
   have hswap : ∫ᵛ x in Ioc c d, ∫ᵛ y in Ioc c d, (Iic x).indicator 1 y ∂•ν ∂[B.flip; μ] =
       ∫ᵛ y in Ioc c d, ∫ᵛ x in Ioc c d, (Iic x).indicator 1 y ∂•μ ∂[B; ν] :=
     integral_integral_smul_swap hk
