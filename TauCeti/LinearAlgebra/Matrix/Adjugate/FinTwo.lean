@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Complex.Module
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -23,7 +24,8 @@ The product characterization also identifies adjugation in each factor of `M₂ 
 Taking traces of `adj M * N` gives `tr (adj M * N) = tr M * tr N - tr (M * N)`, from which
 `TauCeti.LinearAlgebra.Matrix.Trace.FinTwo` derives the rank-two trace identity in `GL₂`. Since
 `adj (adj A) = A` in size two, the adjugate of a nonzero matrix is nonzero
-(`Matrix.adjugate_ne_zero_of_fin_two`).
+(`Matrix.adjugate_ne_zero_of_fin_two`). The adjugate has the same trace and determinant, hence the
+same characteristic polynomial (`Matrix.charpoly_adjugate_fin_two`).
 
 Polarizing `adj M * M = det M • 1` gives `adj M * N + adj N * M = tr (adj M * N) • 1`
 (`Matrix.adjugate_mul_add_adjugate_mul_fin_two`). It is used to solve `N * Y = X`, `N * X = 0` for
@@ -53,6 +55,13 @@ theorem trace_adjugate_mul_fin_two (M N : Matrix (Fin 2) (Fin 2) K) :
     (adjugate M * N).trace = M.trace * N.trace - (M * N).trace := by
   rw [adjugate_fin_two_eq_trace_smul_one_sub, sub_mul, smul_mul_assoc, one_mul, trace_sub,
     trace_smul, smul_eq_mul]
+
+/-- A two-by-two matrix and its adjugate have the same characteristic polynomial. -/
+theorem charpoly_adjugate_fin_two (A : Matrix (Fin 2) (Fin 2) K) :
+    A.adjugate.charpoly = A.charpoly := by
+  nontriviality K
+  rw [charpoly_fin_two, charpoly_fin_two, det_adjugate, adjugate_fin_two]
+  simp [trace_fin_two, add_comm]
 
 /-- The adjugate of a nonzero two-by-two matrix is nonzero, since `adj (adj A) = A`. -/
 theorem adjugate_ne_zero_of_fin_two {A : Matrix (Fin 2) (Fin 2) K} (h0 : A ≠ 0) :

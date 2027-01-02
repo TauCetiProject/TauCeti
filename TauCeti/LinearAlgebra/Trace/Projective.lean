@@ -49,6 +49,8 @@ the identity of `M` has projective trace `e` and Mathlib trace `0`
   `LinearMap.trace`.
 * `LinearMap.projectiveTrace_baseChange`: the trace commutes with extension of scalars.
 * `LinearMap.projectiveTrace_prodMap`: the trace is additive on products.
+* `LinearMap.projectiveTrace_pi`: the trace of an endomorphism of a finite product is the sum of the
+  traces of its diagonal blocks.
 * `LinearMap.projectiveTrace_eq_add_of_exact`: over a commutative ring, the trace is additive along
   short exact sequences of finite projective modules. In
   `LinearMap.projectiveTrace_restrict_eq_add_of_exact` the modules are arbitrary and the traces are
@@ -181,6 +183,18 @@ theorem projectiveTrace_prodMap {N : Type*} [AddCommMonoid N] [Module R N] [Modu
     ext <;> simp
   rw [this, map_add, ← projectiveTrace_cyclic (inl R M N), ← projectiveTrace_cyclic (inr R M N)]
   simp [comp_assoc]
+
+/-- The trace of an endomorphism of a finite product `∏ i, N i` is the sum of the traces of its
+diagonal blocks `N i → N i`. -/
+theorem projectiveTrace_pi {ι : Type*} [Fintype ι] [DecidableEq ι] {N : ι → Type*}
+    [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)] [∀ i, Module.Finite R (N i)]
+    [∀ i, Module.Projective R (N i)] (f : (∀ i, N i) →ₗ[R] ∀ i, N i) :
+    projectiveTrace R (∀ i, N i) f =
+      ∑ i, projectiveTrace R (N i) (proj i ∘ₗ f ∘ₗ single R N i) := by
+  have h : f = ∑ i, (f ∘ₗ single R N i) ∘ₗ proj i := LinearMap.ext fun x ↦ by
+    simp [← map_sum, Finset.univ_sum_single]
+  conv_lhs => rw [h, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ projectiveTrace_cyclic _ _
 
 /-- **Base change of the trace**: extending scalars along `R → A` carries the trace of `f` to the
 trace of `A ⊗ f`. -/
