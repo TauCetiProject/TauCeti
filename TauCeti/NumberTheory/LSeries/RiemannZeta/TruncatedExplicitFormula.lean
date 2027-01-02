@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.NumberTheory.LSeries.RiemannZeta.Perron
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Horizontal
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Increment
@@ -20,6 +21,10 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 `TauCeti.LFunctions.chebyshevPsi_explicitFormula` estimates the inclusive prime-power sum
 by the residues of the zeta Perron integral. The error is uniform for `2 ≤ T ≤ x`, even
 when `x` is a prime power or `T` is a zero ordinate.
+
+`TauCeti.LFunctions.exists_norm_psi_sub_self_add_sum_zetaZeroMult_mul_cpow_div_le`
+absorbs the constant and trivial-zero correction in the same range. At full height
+`T = x` the resulting error is `O(log² x)`.
 
 In this range the error absorbs a full endpoint weight. We use the midpoint estimate
 transferred to the real cutoff in
@@ -121,6 +126,13 @@ private theorem exists_norm_riemannZetaPerronIntegral_sub_psi_le :
 
 namespace LFunctions
 
+private theorem sum_zetaZeroMult_mul_cpow_div_eq_finsum (x T : ℝ) :
+    (∑ z ∈ zetaZerosWithinHeight T, (zetaZeroMult z : ℂ) * ((x : ℂ) ^ z / z)) =
+      ∑ᶠ ρ ∈ Icc (0 : ℝ) 1 ×ℂ Icc (-T) T,
+        ((MeromorphicOn.divisor completedRiemannZeta univ ρ).toNat : ℂ) * (x : ℂ) ^ ρ / ρ := by
+  simpa only [nsmul_eq_mul, zetaZeroMult_def, mul_div_assoc] using
+    sum_zetaZerosWithinHeight_eq_finsum T (fun z ↦ (x : ℂ) ^ z / z)
+
 /-- **Truncated explicit formula for Chebyshev's ψ** (Davenport, §17).
 Uniformly for `2 ≤ T ≤ x`, the inclusive sum up to `x` differs by at most a constant
 times `x log² x / T` from `x - ∑ m_ρ x^ρ/ρ - log(2π) - log(1 - x⁻²)/2`.
@@ -147,20 +159,67 @@ theorem chebyshevPsi_explicitFormula :
     (perron_contour_error_le hD.le (hT.trans hTx) hT₀ hTx hpow)
   -- The contour uses a finset of distinct zeros. Move the multiplicities inside
   -- the finite-support sum before writing them as the positive part of the divisor.
-  have hsum :
-      (∑ z ∈ zetaZerosWithinHeight T, (zetaZeroMult z : ℂ) * ((x : ℂ) ^ z / z)) =
-        ∑ᶠ ρ ∈ Icc (0 : ℝ) 1 ×ℂ Icc (-T) T,
-          ((MeromorphicOn.divisor completedRiemannZeta univ ρ).toNat : ℂ) * (x : ℂ) ^ ρ / ρ := by
-    simpa only [nsmul_eq_mul, zetaZeroMult_def, mul_div_assoc] using
-      sum_zetaZerosWithinHeight_eq_finsum T (fun z ↦ (x : ℂ) ^ z / z)
   have htriv : ((Real.log (1 - x ^ (-2 : ℤ)) / 2 : ℝ) : ℂ) =
       (1 / 2 : ℂ) * (Real.log (1 - x⁻¹ ^ 2) : ℂ) := by
     rw [zpow_neg, zpow_ofNat, ← inv_pow, ofReal_div, ofReal_ofNat]
     ring
-  rw [← hsum, sub_right_comm (x : ℂ), htriv]
+  rw [← sum_zetaZeroMult_mul_cpow_div_eq_finsum, sub_right_comm (x : ℂ), htriv]
   rw [norm_sub_rev] at hp
   refine (norm_sub_le_norm_sub_add_norm_sub ..).trans ((add_le_add hp hr).trans_eq ?_)
   ring
+
+private theorem abs_log_trivial_term_le {x : ℝ} (hx : 2 ≤ x) :
+    |Real.log (1 - x ^ (-2 : ℤ)) / 2| ≤ 1 := by
+  have hx₀ : 0 < x := by linarith
+  have hx₂ : 2 ≤ x ^ 2 := by nlinarith
+  have hm : x ^ (-2 : ℤ) ≤ (2 : ℝ)⁻¹ := by
+    rw [zpow_neg, zpow_ofNat]
+    exact inv_anti₀ two_pos hx₂
+  have h := Real.abs_log_le_two_mul_one_sub (x := 1 - x ^ (-2 : ℤ)) (by linarith)
+    (sub_le_self _ (zpow_nonneg hx₀.le _))
+  rw [abs_div, abs_of_pos (two_pos : (0 : ℝ) < 2)]
+  linarith
+
+/-- Uniformly for `2 ≤ T ≤ x`, the error after subtracting the main term and the
+zero contribution is `O(x log² x / T)`, including at prime powers and zero ordinates. -/
+theorem exists_norm_psi_sub_self_add_sum_zetaZeroMult_mul_cpow_div_le :
+    ∃ C > (0 : ℝ), ∀ {x T : ℝ}, 2 ≤ T → T ≤ x →
+      ‖↑(Chebyshev.psi x - x) +
+        ∑ ρ ∈ zetaZerosWithinHeight T, (zetaZeroMult ρ : ℂ) * ((x : ℂ) ^ ρ / ρ)‖ ≤
+        C * x * Real.log x ^ 2 / T := by
+  obtain ⟨C, hC⟩ := chebyshevPsi_explicitFormula
+  let A := Real.log (2 * π)
+  refine ⟨|C| + 4 * (|A| + 1), by positivity, fun {x T} hT hTx ↦ ?_⟩
+  have hx := hT.trans hTx
+  have hT₀ : 0 < T := by linarith
+  have hx₀ := hT₀.trans_le hTx
+  let S := ∑ ρ ∈ zetaZerosWithinHeight T, (zetaZeroMult ρ : ℂ) * ((x : ℂ) ^ ρ / ρ)
+  let B := Real.log (1 - x ^ (-2 : ℤ)) / 2
+  have herr : ‖(Chebyshev.psi x : ℂ) - (x - S - A - B)‖ ≤ C * x * Real.log x ^ 2 / T := by
+    dsimp only [S]
+    rw [sum_zetaZeroMult_mul_cpow_div_eq_finsum]
+    exact hC x T hT hTx
+  have hB : ‖(B : ℂ)‖ ≤ 1 := by
+    rw [Complex.norm_real, Real.norm_eq_abs]
+    exact abs_log_trivial_term_le hx
+  have hscale : 1 ≤ 4 * (x * Real.log x ^ 2 / T) := by
+    rw [← mul_div_assoc, le_div_iff₀ hT₀, one_mul, mul_left_comm]
+    exact hTx.trans (le_mul_of_one_le_right hx₀.le
+      (by nlinarith [Real.one_half_le_log_of_two_le hx]))
+  calc
+    _ = ‖((Chebyshev.psi x : ℂ) - (x - S - A - B)) - A - B‖ := by
+      rw [ofReal_sub]
+      dsimp only [S]
+      congr 1
+      ring
+    _ ≤ C * x * Real.log x ^ 2 / T + |A| + 1 :=
+      norm_sub_le_of_le (norm_sub_le_of_le herr (by simp)) hB
+    _ ≤ |C| * x * Real.log x ^ 2 / T + (|A| + 1) * (4 * (x * Real.log x ^ 2 / T)) := by
+      rw [add_assoc]
+      refine add_le_add ?_ (le_mul_of_one_le_right (by positivity) hscale)
+      gcongr
+      exact le_abs_self _
+    _ = _ := by ring
 
 end LFunctions
 

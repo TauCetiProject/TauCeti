@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Multiplicity
+public import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.Analysis.Complex.GrowthOrder.Zero.Factorization
@@ -19,6 +20,9 @@ The zero multiset `TauCeti.LFunctions.zetaZeroMult` of the completed Riemann zet
 has infinite support (`TauCeti.LFunctions.infinite_support_zetaZeroMult`). Sums over the zeros
 whose terms are nonnegative, such as the Li coefficients under the Riemann hypothesis, are then
 positive as soon as the terms vanish at only finitely many zeros.
+
+Reflecting one such zero about the critical line shows that a zero-free right
+half-plane for zeta must have boundary at real part at least one half.
 
 ## Proof outline
 
@@ -98,5 +102,16 @@ theorem infinite_support_zetaZeroMult : (Function.support zetaZeroMult).Infinite
   have hlow := factorial_div_pi_pow_le_norm_zetaEntireCompletion n
   rw [div_le_iff₀ (by positivity)] at hlow
   linear_combination hlow
+
+/-- If the Riemann zeta function has no zeros in `Re s > θ`, then `1 / 2 ≤ θ`. -/
+theorem one_half_le_of_zeroFreeRightOf_riemannZeta {θ : ℝ}
+    (h : ZeroFreeRightOf θ riemannZeta) : 1 / 2 ≤ θ := by
+  obtain ⟨ρ, hρ⟩ := infinite_support_zetaZeroMult.nonempty
+  have hb (s : ℂ) (hs : zetaZeroMult s ≠ 0) : s.re ≤ θ :=
+    le_of_not_gt fun hlt ↦ zeroFreeRightOf_riemannZeta_iff.mp h s hlt
+      (zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.mp hs).1
+  have hr := hb (1 - ρ) (by rwa [zetaZeroMult_one_sub])
+  rw [sub_re, one_re] at hr
+  linarith [hb ρ hρ]
 
 end TauCeti.LFunctions

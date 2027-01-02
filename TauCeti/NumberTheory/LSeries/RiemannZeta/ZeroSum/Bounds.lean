@@ -11,6 +11,10 @@ import TauCeti.NumberTheory.LFunctions.Zeros.Counting.Dirichlet
 /-!
 # Splitting the sharp Perron zero sum for zeta
 
+For `x ≥ 1`, the weighted sum over any subset of zeros with `|Im ρ| ≤ T` satisfying
+`Re ρ ≤ θ` is at most `C x^θ log(T+2)^2`. The critical-line split applies this bound
+with `θ = 1/2`.
+
 The zeros to the left of the critical line contribute an error bounded by the square root
 of the cutoff times a logarithmic square. For the other zeros we keep the individual powers
 of the cutoff, so they can be summed using zero-density bounds for a family of L-functions.
@@ -73,6 +77,28 @@ theorem exists_sum_zetaZeroMult_mul_inv_norm_le :
       rw [← mul_sum, mul_assoc]
       exact mul_le_mul_of_nonneg_left hcap (by positivity)
 
+/-- Any subset of the zeros through height `T` with `Re ρ ≤ θ` contributes at most
+`C x ^ θ log (T + 2)^2` to the sum of absolute values of the sharp Perron terms.
+The constant is uniform in the subset, its real-part bound, the height and the cutoff. -/
+theorem exists_sum_zetaZeroMult_mul_rpow_div_norm_le :
+    ∃ C > (0 : ℝ), ∀ {x θ T : ℝ}, 1 ≤ x → ∀ s : Finset ℂ, s ⊆ zetaZerosWithinHeight T →
+      (∀ ρ ∈ s, ρ.re ≤ θ) →
+      ∑ ρ ∈ s, (zetaZeroMult ρ : ℝ) * (x ^ ρ.re / ‖ρ‖) ≤ C * x ^ θ * Real.log (T + 2) ^ 2 := by
+  obtain ⟨C, hC, hcount⟩ := exists_sum_zetaZeroMult_mul_inv_norm_le
+  refine ⟨C, hC, fun {x θ T} hx s hs hθ ↦ ?_⟩
+  calc
+    _ ≤ ∑ ρ ∈ s, x ^ θ * ((zetaZeroMult ρ : ℝ) * ‖ρ‖⁻¹) := by
+      refine sum_le_sum fun ρ hρ ↦ ?_
+      rw [div_eq_mul_inv, ← mul_left_comm (zetaZeroMult ρ : ℝ)]
+      gcongr
+      exact hθ ρ hρ
+    _ ≤ x ^ θ * (C * Real.log (T + 2) ^ 2) := by
+      rw [← mul_sum]
+      exact mul_le_mul_of_nonneg_left
+        ((sum_le_sum_of_subset_of_nonneg hs (fun _ _ _ ↦ by positivity)).trans (hcount T))
+        (Real.rpow_nonneg (zero_le_one.trans hx) _)
+    _ = _ := by ring
+
 /-- Split the sharp Perron zero sum at `Re ρ = 1/2`. The left part costs at most
 `C √x log (T + 2)^2`; the right part retains the individual powers `x ^ Re ρ` with
 coefficient at most two, retaining the zero multiplicities in both bounds. -/
@@ -82,23 +108,13 @@ theorem exists_norm_sum_zetaZeroMult_mul_cpow_div_le :
         C * √x * Real.log (T + 2) ^ 2 +
           ∑ ρ ∈ (zetaZerosWithinHeight T).filter (fun ρ ↦ 1 / 2 ≤ ρ.re),
             (zetaZeroMult ρ : ℝ) * (2 * x ^ ρ.re) := by
-  obtain ⟨C, hC, hcount⟩ := exists_sum_zetaZeroMult_mul_inv_norm_le
+  obtain ⟨C, hC, hcount⟩ := exists_sum_zetaZeroMult_mul_rpow_div_norm_le
   refine ⟨C, hC, fun {x} hx T ↦ ?_⟩
   let S := zetaZerosWithinHeight T
   have hleft : ∑ ρ ∈ S with ¬1 / 2 ≤ ρ.re,
-      (zetaZeroMult ρ : ℝ) * (x ^ ρ.re / ‖ρ‖) ≤ C * √x * Real.log (T + 2) ^ 2 := calc
-    _ ≤ ∑ ρ ∈ S with ¬1 / 2 ≤ ρ.re, √x * ((zetaZeroMult ρ : ℝ) * ‖ρ‖⁻¹) := by
-      refine sum_le_sum fun ρ hρ ↦ ?_
-      rw [div_eq_mul_inv, ← mul_left_comm (zetaZeroMult ρ : ℝ)]
-      gcongr
-      rw [Real.sqrt_eq_rpow]
-      exact Real.rpow_le_rpow_of_exponent_le hx (le_of_not_ge (mem_filter.mp hρ).2)
-    _ ≤ √x * (C * Real.log (T + 2) ^ 2) := by
-      rw [← mul_sum]
-      exact mul_le_mul_of_nonneg_left
-        ((sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _ ↦ by positivity)).trans
-          (hcount T)) (Real.sqrt_nonneg _)
-    _ = _ := by ring
+      (zetaZeroMult ρ : ℝ) * (x ^ ρ.re / ‖ρ‖) ≤ C * √x * Real.log (T + 2) ^ 2 := by
+    rw [Real.sqrt_eq_rpow]
+    exact hcount hx _ (filter_subset _ _) fun ρ hρ ↦ le_of_not_ge (mem_filter.mp hρ).2
   have hright : ∀ ρ : ℂ, 1 / 2 ≤ ρ.re → x ^ ρ.re / ‖ρ‖ ≤ 2 * x ^ ρ.re := by
     intro ρ hρ
     have hn : (1 / 2 : ℝ) ≤ ‖ρ‖ := hρ.trans (re_le_norm _)
