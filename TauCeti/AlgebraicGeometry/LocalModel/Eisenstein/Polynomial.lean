@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Pair
 
@@ -26,17 +25,20 @@ maximal unramified subextension of a finite extension `F` of `F₀`, and `p i` i
 of the minimal polynomial of a uniformizer of `F`. It is the product of the linear factors of the
 embeddings of `F` which extend `i`. The rank function takes the value `1` at one embedding, whose
 linear factor is `q i₀`, and the values `n` and `0` at the others, whose linear factors have the
-products `a i` and `c i`. These identifications are not made here.
+products `a i` and `c i`. The product of the rings `R[X] ⧸ (p i)` is then the base change to `R` of
+the ring of integers of `F`, by `IsAdjoinRoot.bijective_productLeftAlgHom_toPiAdjoinRoot`.
 
-The Eisenstein conditions of Rapoport and Zink are stated for each index `i` separately.
-`TauCeti.range_le_and_exteriorPower_map_eq_zero_iff` shows that, over a product of rings, they are
-equivalent to the two conditions `u v = 0` and `⋀ ^ k u = 0` on the whole quotient.
+The Eisenstein conditions of Rapoport and Zink are stated for each index `i` separately. By
+`AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single` in
+`TauCeti.LinearAlgebra.ExteriorPower.Pi`,
+`AlgHom.apply_single_eq_zero_iff_forall_mem_actionEigenspace` in
+`TauCeti.LinearAlgebra.Eigenspace.Action` and
+`AlgHom.exteriorPower_map_apply_single_eq_zero_iff_actionEigenspace`, they are equivalent to the two
+conditions `u v = 0` and `⋀ ^ k u = 0` on the whole quotient.
 
 ## Main results
 
 * `TauCeti.isEisensteinPair_adjoinRoot`: the Eisenstein pair of a family of factorizations.
-* `TauCeti.range_le_and_exteriorPower_map_eq_zero_iff`: the Eisenstein conditions on the components
-  of a product of rings, in terms of the product.
 
 ## References
 
@@ -47,13 +49,12 @@ equivalent to the two conditions `u v = 0` and `⋀ ^ k u = 0` on the whole quot
 
 public section
 
-open Polynomial TensorProduct LinearMap
+open Polynomial
 
 namespace TauCeti
 
-variable {R ι : Type*} [CommRing R] [Finite ι] [DecidableEq ι] {i₀ : ι}
+variable {R ι : Type*} [CommRing R] [Finite ι] {i₀ : ι}
 
-omit [DecidableEq ι] in
 /-- **The Eisenstein pair of a family of factorizations.** Let `p i = q i * a i * c i` be
 polynomials over `R` with all `a i` monic, `q i₀ = X - x` and `q i = 1` for `i ≠ i₀`. If the product
 of the rings `R[X] ⧸ (p i)` maps to `R` by evaluating the component `i₀` at `x`, then the classes of
@@ -88,62 +89,5 @@ theorem isEisensteinPair_adjoinRoot {x : R} {p q a c : ι → R[X]}
     have hi : AdjoinRoot.mk (p i) (a i * f i) = 0 := by simpa using congr_fun hy i
     obtain ⟨w, hw⟩ := AdjoinRoot.mk_eq_zero.1 hi
     exact ⟨c i * w, (ha i).isRegular.left (by linear_combination hw + w * hp i)⟩
-
-section Components
-
-variable {S : ι → Type*} [∀ i, CommRing (S i)] [∀ i, Algebra R (S i)] {P : Type*} [AddCommGroup P]
-  [Module R P] [Module (∀ i, S i) P] [IsScalarTower R (∀ i, S i) P] {A : Type*} [CommRing A]
-  [Algebra R A]
-
-/-- **The Eisenstein conditions on components.** Let `P` be a module over a product of rings `S i`,
-let `v` be a family with `v i = 1` for `i ≠ i₀`, and let `N` be a submodule of `A ⊗[R] P` stable
-under the product. Then `u v` acts as zero on the quotient by `N` and the `k`-th exterior power of
-`u` vanishes on it if and only if the same holds for the components at `i₀`, and the component of
-`u` at every other index acts as zero on the quotient. -/
-theorem range_le_and_exteriorPower_map_eq_zero_iff {u v : ∀ i, S i} (hv : ∀ i ≠ i₀, v i = 1)
-    {N : Submodule A (A ⊗[R] P)}
-    (hN : ∀ y : ∀ i, S i, N ≤ N.comap ((Algebra.lsmul R R P y).baseChange A)) (k : ℕ) :
-    (range ((Algebra.lsmul R R P (u * v)).baseChange A) ≤ N ∧
-      exteriorPower.map k (N.mapQ N ((Algebra.lsmul R R P u).baseChange A) (hN u)) = 0) ↔
-    (∀ i ≠ i₀, range ((Algebra.lsmul R R P (Pi.single i (u i))).baseChange A) ≤ N) ∧
-      range ((Algebra.lsmul R R P (Pi.single i₀ (u i₀ * v i₀))).baseChange A) ≤ N ∧
-      exteriorPower.map k (N.mapQ N ((Algebra.lsmul R R P (Pi.single i₀ (u i₀))).baseChange A)
-        (hN _)) = 0 := by
-  have := Fintype.ofFinite ι
-  let ρ : (∀ i, S i) →ₐ[R] Module.End A (A ⊗[R] P) :=
-    (Module.End.baseChangeHom R A P).comp (Algebra.lsmul R R P)
-  -- by definition, since `Module.End.baseChangeHom` is `LinearMap.baseChange`
-  have hρ (y : ∀ i, S i) : (Algebra.lsmul R R P y).baseChange A = ρ y := rfl
-  simp only [hρ] at hN ⊢
-  have hsum (y : ∀ i, S i) : ρ y = ∑ i, ρ (Pi.single i (y i)) := by
-    rw [← map_sum, Finset.univ_sum_single]
-  -- the condition `ρ y ≤ N` can be tested on the components of `y`
-  have hcomp (y : ∀ i, S i) : range (ρ y) ≤ N ↔ ∀ i, range (ρ (Pi.single i (y i))) ≤ N := by
-    refine ⟨fun H i ↦ ?_, fun H ↦ ?_⟩
-    · rw [show Pi.single i (y i) = y * Pi.single i 1 by
-        rw [← Pi.single_mul_right, mul_one], map_mul, Module.End.mul_eq_comp]
-      exact (range_comp_le_range _ _).trans H
-    · rintro _ ⟨m, rfl⟩
-      rw [hsum, LinearMap.sum_apply]
-      exact sum_mem fun i _ ↦ H i ⟨m, rfl⟩
-  have hsub (H : ∀ i ≠ i₀, range (ρ (Pi.single i (u i))) ≤ N) :
-      N.mapQ N (ρ u) (hN u) = N.mapQ N (ρ (Pi.single i₀ (u i₀))) (hN _) := by
-    refine Submodule.linearMap_qext _ (LinearMap.ext fun m ↦ ?_)
-    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.mapQ_apply]
-    rw [Submodule.Quotient.eq, hsum, LinearMap.sum_apply,
-      ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀), add_sub_cancel_left]
-    exact sum_mem fun i hi ↦ H i (Finset.ne_of_mem_erase hi) ⟨m, rfl⟩
-  have huv (i : ι) (hi : i ≠ i₀) : (u * v) i = u i := by simp [hv i hi]
-  constructor
-  · rintro ⟨h₁, h₂⟩
-    have H := (hcomp _).1 h₁
-    have H' : ∀ i ≠ i₀, range (ρ (Pi.single i (u i))) ≤ N := fun i hi ↦ huv i hi ▸ H i
-    exact ⟨H', H i₀, hsub H' ▸ h₂⟩
-  · rintro ⟨h₁, h₂, h₃⟩
-    refine ⟨(hcomp _).2 fun i ↦ ?_, (hsub h₁).symm ▸ h₃⟩
-    obtain rfl | hi := eq_or_ne i i₀
-    exacts [h₂, (huv i hi).symm ▸ h₁ i hi]
-
-end Components
 
 end TauCeti
