@@ -110,6 +110,14 @@ theorem IsPrimitiveRoot.associated_sub_one_pow_totient_prime_pow {A : Type*} [Co
   obtain ⟨i, -, hi, rfl⟩ := hζ.isPrimitiveRoot_iff.mp (isPrimitiveRoot_of_mem_primitiveRoots hη)
   simpa using (hζ.associated_sub_one_pow_sub_one_of_coprime hi).neg_right
 
+/-- For a primitive `p ^ (k + 1)`-th root of unity in a domain with `p` prime,
+`(1 - ζ) ^ φ(p ^ (k + 1))` is associated to `p`. -/
+theorem IsPrimitiveRoot.associated_one_sub_pow_totient_prime_pow {A : Type*} [CommRing A]
+    [IsDomain A] {p k : ℕ} [Fact p.Prime] {ζ : A} (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) :
+    Associated ((1 - ζ) ^ (p ^ (k + 1)).totient) (p : A) := by
+  rw [← neg_sub]
+  exact (Associated.refl _).neg_left.pow_pow.trans hζ.associated_sub_one_pow_totient_prime_pow
+
 /-- If `ζ` is a primitive `p ^ (k + 1)`-th root of unity in a domain `A` of characteristic zero
 that is integral over `ℤ`, such as the ring of integers of a field of characteristic zero, and `p`
 is prime, then `ζ - 1` is not a unit, because `p` is not a unit of `ℤ`. -/
@@ -129,6 +137,24 @@ theorem IsPrimitiveRoot.associated_sub_one_pow_prime {A : Type*} [CommRing A] [I
     Associated ((ζ - 1) ^ (p - 1)) (p : A) := by
   have hζ' : IsPrimitiveRoot ζ (p ^ (0 + 1)) := by simpa using hζ
   simpa [Nat.totient_prime hp.out] using hζ'.associated_sub_one_pow_totient_prime_pow
+
+/-- For a primitive `p`-th root of unity in a domain with `p` prime, the descent
+element `1 - ζ` raised to the power `p - 1` is associated to `p`. -/
+theorem IsPrimitiveRoot.associated_one_sub_pow_prime {A : Type*} [CommRing A] [IsDomain A]
+    {p : ℕ} [hp : Fact p.Prime] {ζ : A} (hζ : IsPrimitiveRoot ζ p) :
+    Associated ((1 - ζ) ^ (p - 1)) (p : A) := by
+  have hζ' : IsPrimitiveRoot ζ (p ^ (0 + 1)) := by simpa using hζ
+  simpa [Nat.totient_prime hp.out] using hζ'.associated_one_sub_pow_totient_prime_pow
+
+/-- Under a ring homomorphism, the power formula for `1 - ζ` holds with a unit
+coming from the source, even when the target is noncommutative. -/
+theorem IsPrimitiveRoot.exists_one_sub_map_pow_eq_mul {A B F : Type*} [CommRing A] [IsDomain A]
+    [Ring B] [FunLike F A B] [RingHomClass F A B] {p : ℕ} [Fact p.Prime] {ζ : A}
+    (hζ : IsPrimitiveRoot ζ p) (φ : F) :
+    ∃ u : Aˣ, (1 - φ ζ) ^ (p - 1) = ↑p * φ u := by
+  obtain ⟨u, hu⟩ := hζ.associated_one_sub_pow_prime.symm
+  refine ⟨u, ?_⟩
+  simpa only [map_mul, map_natCast, map_pow, map_sub, map_one] using congrArg φ hu.symm
 
 /-- If `ζ` is a primitive `n`-th root of unity in a field `K` and `ξ ^ n = 1`, then the cyclotomic
 quotient `(1 - ξ) / (1 - ζ)` is integral over any ring `R`. For `n > 1`, writing `ξ = ζ ^ a`, it is

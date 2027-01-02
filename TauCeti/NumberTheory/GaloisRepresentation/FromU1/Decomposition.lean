@@ -70,7 +70,7 @@ theorem apply_eq_one_of_mem_inertiaGroup (h : IsFromU1 S I χ)
     {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} [Q.IsPrime] [Q.LiesOver v.asIdeal]
     {g : Field.absoluteGaloisGroup E} (hg : g ∈ inertiaGroup E Q) :
     χ g = 1 := by
-  obtain ⟨τ, -, hI⟩ := v.exists_range_decompositionMap_eq Q
+  obtain ⟨τ, -, hI, -⟩ := v.exists_range_decompositionMap_eq Q
   rw [← hI, separableClosureInertiaSubgroup_def] at hg
   obtain ⟨_, ⟨σ, hσ, rfl⟩, rfl⟩ := hg
   simpa [HeightOneSpectrum.decompositionMap_apply] using

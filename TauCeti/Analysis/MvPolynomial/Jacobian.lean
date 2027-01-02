@@ -19,7 +19,11 @@ The formal partial derivatives of a multivariate polynomial give its Fréchet de
 finite coordinate space over any nontrivially normed field. For a family of equations, with the
 product topology on its target, this identifies the analytic derivative with the linear map of
 `TauCeti.jacobiMatrixAt`. In particular the derivative is surjective exactly when the Jacobian
-matrix is, and the evaluation map of the family is analytic. For a single polynomial, read as a
+matrix is, and the evaluation map of the family is analytic. Applied to a direction and read in a
+single coordinate, the derivative is the corresponding entry of the Jacobian matrix-vector product
+(`TauCeti.fderiv_eval_family_apply`); for a homogeneous family the radial direction lies in its
+kernel at every common zero, including the origin
+(`TauCeti.fderiv_eval_family_apply_self_eq_zero`). For a single polynomial, read as a
 scalar-valued function, the derivative is surjective exactly where some partial derivative does
 not vanish (`MvPolynomial.surjective_fderiv_eval_iff`).
 
@@ -139,6 +143,23 @@ theorem fderiv_eval_family (p : ι → MvPolynomial σ 𝕜) (x : σ → 𝕜) :
   rw [(hasFDerivAt_eval_family p x).fderiv]
   ext y i
   simp [Matrix.mulVec, dotProduct]
+
+/-- The Fréchet derivative of a polynomial family, applied to a direction and read in one
+coordinate, is the corresponding entry of the Jacobian matrix-vector product. -/
+theorem fderiv_eval_family_apply (p : ι → MvPolynomial σ 𝕜) (x v : σ → 𝕜) (j : ι) :
+    fderiv 𝕜 (fun y ↦ fun i ↦ eval y (p i)) x v j = (jacobiMatrixAt p x).mulVec v j := by
+  have h := congrArg (fun L : (σ → 𝕜) →ₗ[𝕜] (ι → 𝕜) ↦ L v j) (fderiv_eval_family p x)
+  simpa using h
+
+omit [Fintype σ] in
+/-- Euler's identity at a common zero of a homogeneous family: the radial direction lies in the
+kernel of the Fréchet derivative, including at the origin. -/
+theorem fderiv_eval_family_apply_self_eq_zero [Finite σ] {p : ι → MvPolynomial σ 𝕜} {d : ι → ℕ}
+    (hp : ∀ i, (p i).IsHomogeneous (d i)) {x : σ → 𝕜} (hx : ∀ i, eval x (p i) = 0) :
+    fderiv 𝕜 (fun y ↦ fun i ↦ eval y (p i)) x x = 0 := by
+  cases nonempty_fintype σ
+  simpa [jacobiMatrixAt_mulVec_self_eq_zero hp hx]
+    using congrArg (fun L : (σ → 𝕜) →ₗ[𝕜] (ι → 𝕜) ↦ L x) (fderiv_eval_family p x)
 
 /-- The Fréchet derivative of a polynomial family is surjective exactly when its Jacobian matrix
 is. -/
