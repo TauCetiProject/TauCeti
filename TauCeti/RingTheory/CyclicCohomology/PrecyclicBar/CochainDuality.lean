@@ -28,10 +28,10 @@ complex of the precyclic bar construction.
 
 * `TauCeti.precyclicBar.totalDesc`: total cochains of degree `m` are the morphisms from the term of
   degree `m` of the cyclic complex to `M`.
-* `TauCeti.precyclicBar.cyclicTotalComplexExtendIso`: the total complex of cochains is the dual of
-  the cyclic complex.
-* `TauCeti.precyclicBar.hochschildCochainComplexIso`: the Hochschild cochain complex is the dual of
-  the Hochschild complex.
+* `TauCeti.precyclicBar.cyclicTotalComplexExtendIsoLinearYonedaObj`: the total complex of
+  cochains is the dual of the cyclic complex.
+* `TauCeti.precyclicBar.hochschildCochainComplexIsoLinearYonedaObj`: the Hochschild cochain
+  complex is the dual of the Hochschild complex.
 
 ## Main results
 
@@ -169,7 +169,7 @@ lemma cyclic_d_totalDesc {m : ℕ} {n n' : ℤ} (h : (m : ℤ) = n) (h' : ((m + 
   · rw [PrecyclicObject.cyclicBicomplexι_succ_zero_d_assoc _ _ _ n _ (by omega)]
     obtain rfl : p = m := by omega
     simp
-  · rw [PrecyclicObject.cyclicBicomplexι_succ_succ_d_assoc _ _ _ _ n _ (by omega) (by omega)]
+  · rw [PrecyclicObject.cyclicBicomplexι_succ_succ_d_assoc _ _ _ _ n _ (by omega)]
     obtain rfl : m = p + q + 1 := by omega
     simp [Preadditive.add_comp, add_comm, show p + q + 1 - q = p + 1 by omega]
 
@@ -205,7 +205,7 @@ private lemma isZero_linearYonedaObj_X {n : ℤ} (hn : n < 0) :
   @ModuleCat.isZero_of_subsingleton _ _ _ ⟨hz.eq_of_src⟩
 
 variable (R A M) in
-/-- The components of `cyclicTotalComplexExtendIso`. -/
+/-- The components of `cyclicTotalComplexExtendIsoLinearYonedaObj`. -/
 private def extendXIsoLinearYonedaObj : ∀ n : ℤ,
     ((cyclicTotalComplex R A M).extend embeddingUpNat).X n ≅
       ((precyclicBar R A).mixedCone.cyclic.linearYonedaObj R M).X n
@@ -229,7 +229,7 @@ variable (R A M) in
 /-- **Duality of the cyclic bicomplexes.** The total complex of the cyclic bicomplex of cochains,
 extended by zero to negative degrees, is the complex of morphisms to `M` from the cyclic complex of
 the mixed cone of the precyclic bar construction. -/
-def cyclicTotalComplexExtendIso :
+def cyclicTotalComplexExtendIsoLinearYonedaObj :
     (cyclicTotalComplex R A M).extend embeddingUpNat ≅
       (precyclicBar R A).mixedCone.cyclic.linearYonedaObj R M :=
   HomologicalComplex.Hom.isoOfComponents (extendXIsoLinearYonedaObj R A M) (by
@@ -247,9 +247,9 @@ def cyclicTotalComplexExtendIso :
     · exact (CochainComplex.isZero_of_isStrictlyGE _ 0 n hn).eq_of_src _ _)
 
 variable (R A M) in
-/-- In natural degrees, `cyclicTotalComplexExtendIso` is `totalDesc`. -/
-lemma cyclicTotalComplexExtendIso_hom_f {m : ℕ} {n : ℤ} (h : (m : ℤ) = n) :
-    (cyclicTotalComplexExtendIso R A M).hom.f n =
+/-- In natural degrees, `cyclicTotalComplexExtendIsoLinearYonedaObj` is `totalDesc`. -/
+lemma cyclicTotalComplexExtendIsoLinearYonedaObj_hom_f {m : ℕ} {n : ℤ} (h : (m : ℤ) = n) :
+    (cyclicTotalComplexExtendIsoLinearYonedaObj R A M).hom.f n =
       ((cyclicTotalComplex R A M).extendXIso embeddingUpNat h).hom ≫
         (cyclicTotalComplexXIso R A M m).hom ≫ (totalDesc R A M h).toModuleIso.hom :=
   extendXIsoLinearYonedaObj_hom M h
@@ -259,7 +259,7 @@ lemma cyclicTotalComplexExtendIso_hom_f {m : ℕ} {n : ℤ} (h : (m : ℤ) = n) 
 variable (R A M) in
 /-- The Hochschild cochain complex is the complex of morphisms from the Hochschild complex of the
 precyclic bar construction to `M`. In degree `m` the isomorphism is `precyclicBar.desc`. -/
-def hochschildCochainComplexIso :
+def hochschildCochainComplexIsoLinearYonedaObj :
     hochschildCochainComplex R A M ≅ (precyclicBar R A).hochschildComplex.linearYonedaObj R M :=
   HomologicalComplex.Hom.isoOfComponents
     (fun m ↦ hochschildCochainComplexXIso R A M m ≪≫ (desc (n := m) (M := M)).toModuleIso) (by
@@ -272,9 +272,9 @@ def hochschildCochainComplexIso :
         (hochschildBoundary_comp_desc _)))
 
 variable (R A M) in
-/-- In degree `m`, `hochschildCochainComplexIso` is `precyclicBar.desc`. -/
-lemma hochschildCochainComplexIso_hom_f (m : ℕ) :
-    (hochschildCochainComplexIso R A M).hom.f m =
+/-- In degree `m`, `hochschildCochainComplexIsoLinearYonedaObj` is `precyclicBar.desc`. -/
+lemma hochschildCochainComplexIsoLinearYonedaObj_hom_f (m : ℕ) :
+    (hochschildCochainComplexIsoLinearYonedaObj R A M).hom.f m =
       (hochschildCochainComplexXIso R A M m).hom ≫ (desc (n := m) (M := M)).toModuleIso.hom :=
   (rfl)
 

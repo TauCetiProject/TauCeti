@@ -85,7 +85,7 @@ def cyclicEvaluation {m : ℕ} {n : ℤ} (h : (m : ℤ) = n) :
       ((precyclicBar R A).mixedCone.cyclic.homology n ⟶ M) :=
   ChainComplex.kronecker R (precyclicBar R A).mixedCone.cyclic M n ∘ₗ
     (((cyclicTotalComplex R A M).extendHomologyIso embeddingUpNat h).symm ≪≫
-      homologyMapIso (cyclicTotalComplexExtendIso R A M) n).toLinearEquiv.toLinearMap
+      homologyMapIso (cyclicTotalComplexExtendIsoLinearYonedaObj R A M) n).toLinearEquiv.toLinearMap
 
 /-- The evaluation pairing is the Kronecker map after the identification of cochains with the dual
 of the cyclic complex. -/
@@ -93,7 +93,7 @@ private lemma cyclicEvaluation_apply {m : ℕ} {n : ℤ} (h : (m : ℤ) = n)
     (c : (cyclicTotalComplex R A M).homology m) :
     cyclicEvaluation R A M h c =
       ChainComplex.kronecker R (precyclicBar R A).mixedCone.cyclic M n
-        (homologyMap (cyclicTotalComplexExtendIso R A M).hom n
+        (homologyMap (cyclicTotalComplexExtendIsoLinearYonedaObj R A M).hom n
           (((cyclicTotalComplex R A M).extendHomologyIso embeddingUpNat h).inv c)) := by
   simp [cyclicEvaluation]
 
@@ -116,7 +116,7 @@ theorem homologyπ_cyclicEvaluation_cyclicTotalHomologyMk {m : ℕ} {n : ℤ} (h
     ((cyclicTotalComplex R A M).extendCyclesIso_inv_iCycles embeddingUpNat h) z
   rw [ModuleCat.comp_apply, ModuleCat.comp_apply] at hπ hi
   rw [cyclicEvaluation_apply, hπ, ChainComplex.homologyπ_kronecker_homologyMap, hi,
-    cyclicTotalComplexExtendIso_hom_f R A M h,
+    cyclicTotalComplexExtendIsoLinearYonedaObj_hom_f R A M h,
     ModuleCat.comp_apply, ModuleCat.comp_apply, Iso.inv_hom_id_apply, hz,
     LinearEquiv.toModuleIso_hom]
   -- `rw` cannot see the term of the dual complex as the module of morphisms to `M`.
@@ -183,14 +183,14 @@ variable (R A M) in
 def hochschildEvaluation (m : ℕ) :
     hochschildCohomology R A M m →ₗ[R] ((precyclicBar R A).hochschildComplex.homology m ⟶ M) :=
   ChainComplex.kronecker R (precyclicBar R A).hochschildComplex M m ∘ₗ
-    (homologyMapIso (hochschildCochainComplexIso R A M) m).toLinearEquiv.toLinearMap
+    (homologyMapIso (hochschildCochainComplexIsoLinearYonedaObj R A M) m).toLinearEquiv.toLinearMap
 
 /-- The evaluation pairing is the Kronecker map after the identification of cochains with the dual
 of the Hochschild complex. -/
 private lemma hochschildEvaluation_apply {m : ℕ} (c : hochschildCohomology R A M m) :
     hochschildEvaluation R A M m c =
       ChainComplex.kronecker R (precyclicBar R A).hochschildComplex M m
-        (homologyMap (hochschildCochainComplexIso R A M).hom m c) := by
+        (homologyMap (hochschildCochainComplexIsoLinearYonedaObj R A M).hom m c) := by
   simp [hochschildEvaluation]
 
 /-- The evaluation of the class of a Hochschild cocycle `φ` on the class of a cycle is the value of
@@ -208,7 +208,7 @@ theorem homologyπ_hochschildEvaluation_mk {m : ℕ} (φ : hochschildCocycles R 
         (hochschildCochainComplex_d R A M) φ.val).2 (mem_hochschildCocycles_iff.1 φ.property)),
       by simp [K]⟩
   rw [hochschildCohomology.mk_eq_homologyπ R A M φ z hz, hochschildEvaluation_apply,
-    ChainComplex.homologyπ_kronecker_homologyMap, hochschildCochainComplexIso_hom_f,
+    ChainComplex.homologyπ_kronecker_homologyMap, hochschildCochainComplexIsoLinearYonedaObj_hom_f,
     ModuleCat.comp_apply, hz, LinearEquiv.toModuleIso_hom]
   -- `rw` cannot see the term of the dual complex as the module of morphisms to `M`.
   exact congrArg (_ ≫ ·) (ModuleCat.ofHom_apply _ _)

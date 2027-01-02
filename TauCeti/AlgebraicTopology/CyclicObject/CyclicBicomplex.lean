@@ -347,10 +347,11 @@ lemma cyclicBicomplexι_succ_zero_d (p : ℕ) (n m : ℤ) (h : ((p + 1 : ℕ) + 
 cyclic complex is the sum of the horizontal and the vertical differential. -/
 @[reassoc]
 lemma cyclicBicomplexι_succ_succ_d (p q : ℕ) (n m : ℤ) (h : ((p + 1 : ℕ) + (q + 1 : ℕ) : ℤ) = n)
-    (h₁ : (p + (q + 1 : ℕ) : ℤ) = m) (h₂ : ((p + 1 : ℕ) + q : ℤ) = m) :
+    (h' : (p + (q + 1 : ℕ) : ℤ) = m) :
     X.cyclicBicomplexι (p + 1) (q + 1) n h ≫ X.mixedCone.cyclic.d n m =
-      X.cyclicBicomplexHorizontal p (q + 1) ≫ X.cyclicBicomplexι p (q + 1) m h₁ +
-        X.cyclicBicomplexVertical (p + 1) q ≫ X.cyclicBicomplexι (p + 1) q m h₂ := by
+      X.cyclicBicomplexHorizontal p (q + 1) ≫ X.cyclicBicomplexι p (q + 1) m h' +
+        X.cyclicBicomplexVertical (p + 1) q ≫
+          X.cyclicBicomplexι (p + 1) q m (by omega) := by
   obtain ⟨i, rfl | rfl⟩ := p.even_or_odd'
   · rw [cyclicBicomplexHorizontal_of_even _ _ (even_two_mul i),
       cyclicBicomplexVertical_of_odd _ _ (odd_two_mul_add_one i),
