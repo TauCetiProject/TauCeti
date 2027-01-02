@@ -10,10 +10,11 @@ public import Mathlib.Algebra.DirectSum.Module
 /-!
 # Pairing two direct sums along the diagonal
 
-A family of pairings defines a pairing of direct sums even with infinite support.
-Injectivity on each summand gives injectivity on the sum. Surjectivity needs a
-support condition since the dual of a direct sum is a product. Surjectivity on each
-summand suffices when only finitely many of the paired modules `M i` are nontrivial.
+A family of pairings defines a pairing of direct sums even over an infinite index set.
+Injectivity on each summand gives injectivity on the sum. The dual of a direct sum
+is a product. When each block is surjective, the pairing reaches this whole product
+exactly when only finitely many `M i` have nontrivial duals. The modules themselves
+need not vanish outside a finite set: for example, `ℤ/2ℤ` has zero `ℤ`-dual.
 -/
 
 public section
@@ -83,19 +84,28 @@ theorem mem_range_pairing_iff [DecidableEq ι] (f : Dual R (⨁ i, M i)) :
     · have hzero : f ∘ₗ lof R ι M i = 0 := by simpa using hi
       simp only [z, DirectSum.mk_apply_of_notMem hi, map_zero, hzero]
 
-/-- Surjectivity on each summand gives surjectivity on the sum when only finitely
-many of the paired modules `M i` are nontrivial. -/
-theorem pairing_surjective (hp : ∀ i, Function.Surjective (p i))
-    (hs : {i | Nontrivial (M i)}.Finite) : Function.Surjective (pairing p) := by
+/-- The diagonal pairing is onto the full dual exactly when each block is
+surjective and only finitely many summands have nontrivial duals. -/
+theorem pairing_surjective_iff :
+    Function.Surjective (pairing p) ↔
+      (∀ i, Function.Surjective (p i)) ∧ {i | Nontrivial (Dual R (M i))}.Finite := by
   classical
-  intro f
-  refine (mem_range_pairing_iff p f).2 ⟨fun i => hp i _, hs.subset ?_⟩
-  intro i hi
-  by_contra h
-  have : Subsingleton (M i) := not_nontrivial_iff_subsingleton.mp h
-  apply hi
-  ext x
-  rw [Subsingleton.elim x 0, map_zero, map_zero]
+  constructor
+  · intro h
+    have hr (f : Dual R (⨁ i, M i)) := (mem_range_pairing_iff p f).1 (h f)
+    constructor
+    · intro i g
+      have hg := (hr (g ∘ₗ component R ι M i)).1 i
+      rw [LinearMap.comp_assoc, component_comp_lof_same, LinearMap.comp_id] at hg
+      exact hg
+    · -- One functional detects every nontrivial dual at once.
+      choose! g hg using fun i => (nontrivial_iff_exists_ne (0 : Dual R (M i))).mp
+      refine (hr (toModule R ι R g)).2.subset fun i hi he => hg i hi ?_
+      ext x
+      simpa only [LinearMap.comp_apply, toModule_lof] using DFunLike.congr_fun he x
+  · rintro ⟨hp, hs⟩ f
+    exact (mem_range_pairing_iff p f).2
+      ⟨fun i => hp i _, hs.subset fun i hi => nontrivial_of_ne _ _ hi⟩
 
 end
 
