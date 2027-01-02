@@ -17,7 +17,6 @@ import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.ExactLagrangian
 import TauCeti.Geometry.Symplectic.Liouville.Floer.NoEscape
 import TauCeti.Geometry.Symplectic.Liouville.RadialHamiltonian
 import TauCeti.Geometry.Symplectic.Manifold.FloerMaximumPrinciple
-import TauCeti.Geometry.Symplectic.TameMetric
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.FiberBundle.Separation
 
@@ -48,8 +47,9 @@ depend only on `x`, `H` and `J`.
   if `u(s, t) = u(b, t)`
   (`TauCeti.CotangentBundle.apply_eq_apply_boundary_of_boundary_snd_eq_zero_of_le_neg_integral`).
 * **Energy near the boundary.** Suppose in addition to the hypotheses for confinement that `H` is
-  `C¹`, that `J = J_t` does not depend on `s`, is tamed by `ω` on all of `T*M` and is continuous in
-  `(t, y)` for `t ∈ [0, 1]`, and that the loops `u(s, ·)` converge to `x` in `C¹`. Then there are
+  `C¹`, that `J = J_t` does not depend on `s` and, for `t ∈ [0, 1]`, is tamed by `ω` at the points
+  with `‖p‖ ≤ R` and continuous in `(t, y)` in the charts at these points, and that the loops
+  `u(s, ·)` converge to `x` in `C¹`. Then there are
   `C` and `μ > 0`, independent of `u`, `x` and `b`, such that the energy over the collar
   `[b - h, b] × [0, 1]` is at most `C h ^ μ (1 + |A_H(x)|)` for `0 < h ≤ 1`
   (`TauCeti.CotangentBundle.exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow`). So energy
@@ -345,9 +345,10 @@ variable [I.Boundaryless] [CompactSpace M] [T2Space M]
 /-- **Energy does not concentrate at the boundary of Floer half-cylinders with boundary on the zero
 section.** Let `M` be a closed Riemannian manifold, and let `H` and `J` be as in
 `TauCeti.CotangentBundle.norm_snd_le_of_tendsto_halfCylinder_end`: for `‖p‖ > R`, where `R ≥ 1`, the
-`C¹` Hamiltonian is `H_t(q, p) = φ(‖p‖) + d(t)` and `J_t` is of contact type. Let `J_t` be tamed by
-`ω = -dλ`, and continuous in `(t, y)` for `t ∈ [0, 1]`. There are constants `C` and `μ > 0`,
-depending only on the metric, `R`, `H` and `J`, such that the energy of the collar
+`C¹` Hamiltonian is `H_t(q, p) = φ(‖p‖) + d(t)`, and `J_t` is of contact type with
+`ω(v, J_t v) ≥ 0`, where `ω = -dλ`. For `t ∈ [0, 1]`, let `J_t` be tamed by `ω` at the points with
+`‖p‖ ≤ R` and, read in the charts at these points, continuous in `(t, y)`. There are constants `C`
+and `μ > 0`, depending only on the metric, `R`, `H` and `J`, such that the energy of the collar
 `[b - h, b] × [0, 1]`, for `0 < h ≤ 1`, is at most `C h ^ μ (1 + |A_H(x)|)` for every solution `u`
 of the Floer equation on `(-∞, b] × (ℝ ⧸ ℤ)` with boundary loop `u(b, ·)` on the zero section whose
 loops `u(s, ·)` converge in `C¹`, as `s → -∞`, to a loop `x` in `{‖p‖ ≤ R}` of action
@@ -359,13 +360,16 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow
     (hcontact : ∀ t (y : CotangentBundle I M), R < ‖y.snd‖ → ∀ v,
       mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (fun z : CotangentBundle I M ↦ ‖z.snd‖) y (J t y v) =
         (liouvilleForm I M).val y ![v])
+    (hnonneg : ∀ t (y : CotangentBundle I M), R < ‖y.snd‖ → ∀ v,
+      0 ≤ (symplecticForm I M).eval₂ y v (J t y v))
     (hH : ContMDiff (𝓘(ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) 1 (uncurry H))
-    (hJ : ∀ y : CotangentBundle I M, ContinuousOn
+    (hJ : ∀ y : CotangentBundle I M, ‖y.snd‖ ≤ R → ContinuousOn
       (Floer.almostComplexInChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) y
         fun t ↦ (J t).almostComplexStructureAt)
       (Icc 0 1 ×ˢ (extChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) y).target))
-    (hJt : ∀ t (y : CotangentBundle I M), ((isSymplectic_symplecticForm (I := I)
-      (M := M)).isNondegenerate.symplecticFormAt y).Tames ((J t).almostComplexStructureAt y)) :
+    (hJt : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y : CotangentBundle I M, ‖y.snd‖ ≤ R →
+      ((isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate.symplecticFormAt y).Tames
+        ((J t).almostComplexStructureAt y)) :
     ∃ C μ : ℝ, 0 < μ ∧ ∀ ⦃u : ℝ × ℝ → CotangentBundle I M⦄ ⦃x : ℝ → CotangentBundle I M⦄ ⦃b : ℝ⦄,
       ContMDiff 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 2 u →
       (∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) →
@@ -389,7 +393,7 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow
       (E := fun x : M ↦ TangentSpace I x) (zero_le (a := ((⊤ : ℕ∞) : WithTop ℕ∞)))
     simpa using isCompact_setOf_norm_snd_le_inter_preimage_proj (I := I) (isCompact_univ (X := M)) R
   obtain ⟨μ, hμ, hdecay⟩ := hω.exists_forall_setIntegral_floerEnergyDensity_le_rpow_mul
-    mextDeriv_neg_liouvilleForm hQ hH (fun y _ ↦ hJ y) fun t _ y _ ↦ hJt t y
+    mextDeriv_neg_liouvilleForm hQ hH hJ hJt
   obtain ⟨C, hC⟩ := exists_forall_abs_apply_zeroSection_le hH
   refine ⟨2 + C, μ, hμ, fun u x b hu hper hfl hb hx hlim h hh ↦ ?_⟩
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0 (by simp) (u (b, 0)).proj)
@@ -400,8 +404,15 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow
             (symplecticForm I M).hamiltonianVectorField (H z.2) (u z)) = 0 := by
     rw [SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
     exact hfl z hz
+  -- The half-cylinder stays in `{‖p‖ ≤ R}`, where `J` is tamed by `ω`.
+  have hconf (z : ℝ × ℝ) (hz : z.1 ≤ b) : ‖(u z).snd‖ ≤ R :=
+    norm_snd_le_of_tendsto_halfCylinder_end (J := fun z ↦ J z.2) hR hφ hK
+      (fun w y _ ↦ hcontact w.2 y) (fun w y _ ↦ hnonneg w.2 y) hu hper (fun z hz ↦ hfl z hz.le)
+      (fun t ht ↦ ((ContinuousLinearMap.opNorm_zero_iff _).2 (hb t ht)).trans_le
+        (zero_le_one.trans hR)) hx
+      (fun t ht ↦ ((FiberBundle.continuous_proj _ _).tendsto _).comp (hlim t ht)) hz
   have hE := setLIntegral_floerEnergyDensity_Iic_le_of_boundary_snd_eq_zero hH hu hper
-    (fun z ↦ (J z.2).almostComplexStructureAt (u z)) (fun z _ ↦ hJt z.2 (u z))
+    (fun z ↦ (J z.2).almostComplexStructureAt (u z)) (fun z hz ↦ hJt z.2 hz.2 (u z) (hconf z hz.1))
     (fun z hz ↦ hfl' z hz.1) hlim hb fun t ht q ↦ (le_abs_self _).trans (hC t ht q)
   -- The energy of the unit collar is at most the energy of the half-cylinder.
   have hE1 := (integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
@@ -409,20 +420,10 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_mul_rpow
     (hω.continuous_floerEnergyDensity_zero_left (Floer.contMDiff_uncurry_comp_snd hH)
       (hu.of_le one_le_two)).aestronglyMeasurable
     (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦
-      hω.floerEnergyDensity_zero_left_nonneg (Kt := fun w ↦ H w.2) (hJt z.2 (u z)) (hfl' z hz.1.2))
+      hω.floerEnergyDensity_zero_left_nonneg (Kt := fun w ↦ H w.2)
+        (hJt z.2 hz.2 (u z) (hconf z hz.1.2)) (hfl' z hz.1.2))
     (prod_mono Icc_subset_Iic_self le_rfl) (le_max_right _ 0)
     (hE.trans (ENNReal.ofReal_le_ofReal (le_max_left _ 0)))).2
-  -- The half-cylinder stays in `{‖p‖ ≤ R}`.
-  have hconf (z : ℝ × ℝ) (hz : z.1 ≤ b) : ‖(u z).snd‖ ≤ R :=
-    norm_snd_le_of_tendsto_halfCylinder_end (J := fun z ↦ J z.2) hR hφ hK
-      (fun w y _ ↦ hcontact w.2 y) (fun w y _ _ v ↦ by
-        rw [← hω.symplecticFormAt_apply,
-          ← SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
-        exact SymplecticForm.Tames.symplecticForm_apply_apply_self_nonneg (hJt w.2 y) v)
-      hu hper (fun z hz ↦ hfl z hz.le)
-      (fun t ht ↦ ((ContinuousLinearMap.opNorm_zero_iff _).2 (hb t ht)).trans_le
-        (zero_le_one.trans hR)) hx
-      (fun t ht ↦ ((FiberBundle.continuous_proj _ _).tendsto _).comp (hlim t ht)) hz
   refine (hdecay hu hper (fun z hz ↦ hconf z hz.1.2) (fun z hz ↦ hfl' z hz.1.2) (fun t ht ↦ ?_)
     hh).trans ?_
   · ext v

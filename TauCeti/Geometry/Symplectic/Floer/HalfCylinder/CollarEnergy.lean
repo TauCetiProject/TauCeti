@@ -8,11 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Analysis.Calculus.IntervalIntegral.Slice
 import TauCeti.Analysis.Calculus.PowerGrowth
-import TauCeti.Geometry.Manifold.DifferentialForm.Cutoff
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Tameness.Chart
-import TauCeti.Geometry.Symplectic.TameMetric
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
+import TauCeti.Geometry.Symplectic.Floer.Tameness.Curve
 import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
@@ -29,8 +28,10 @@ Let `ρ ≥ 0` be the energy density of `u`. Then
 
 `∫_{[a, b] × [0, 1]} ρ ≤ C (b - a) (1 + ∫₀¹ ρ(a, t) dt)`
 
-for a constant `C` depending only on `ω`, `α`, `H`, `J` and `Q`. As `α` vanishes along `u(b, ·)`,
-the energy identity reads
+for a constant `C` depending only on `ω`, `α`, `H`, `J` and `Q`. Here `H` is `C¹`, the structures
+`J_t`, read in the charts at the points of `Q`, are jointly continuous in `(t, y)` for `t ∈ [0, 1]`,
+and `u` is the restriction of a `C²` map of the plane which is `1`-periodic in `t`. As `α` vanishes
+along `u(b, ·)`, the energy identity reads
 
 `∫_{[a, b] × [0, 1]} ρ = -∫₀¹ α(∂_t u(a, t)) dt + ∫₀¹ (H_t(u(b, t)) - H_t(u(a, t))) dt`.
 
@@ -40,8 +41,9 @@ curve `u(·, t)`, and the square of this length is at most a multiple of `(b - a
 Hamiltonian term is estimated in the same way, and the multiples of `∫ ρ` are absorbed on the left.
 
 For the energy `E(h)` of the collar `[b - h, b] × [0, 1]` this is the differential inequality
-`E(h) ≤ C h (1 + E'(h))`, which integrates to `E(h) ≤ h ^ μ (2 + E(1))` with `μ > 0`. So the energy
-of a family of such half-cylinders with bounded energy does not concentrate along the boundary.
+`E(h) ≤ C h (1 + E'(h))`. For a solution on the collar of width `1` it integrates to
+`E(h) ≤ h ^ μ (2 + E(1))` for `0 < h ≤ 1`, with `μ > 0` depending only on `C`. So the energy of a
+family of such half-cylinders with bounded energy does not concentrate along the boundary.
 No bound on the derivatives of `u` is assumed.
 
 ## Main results
@@ -49,7 +51,7 @@ No bound on the derivatives of `u` is assumed.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_setIntegral_floerEnergyDensity_le_mul`: the
   collar inequality.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_setIntegral_floerEnergyDensity_le_rpow_mul`:
-  the power decay of the energy of collars.
+  the power decay of the energy of collars of width `0 < h ≤ 1`.
 
 ## References
 
@@ -74,110 +76,10 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   {P : Type*} [TopologicalSpace P] {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {D : Set P} {Q : Set M}
 
-/-- The case of `exists_forall_sq_apply_le_mul_integral` for curves starting near a point `x₀` of
-`Q`. -/
-private theorem IsNondegenerate.exists_mem_nhds_forall_sq_apply_le_mul_integral [T2Space M]
-    (hω : ω.IsNondegenerate) (hD : IsCompact D) (hQ : IsCompact Q)
-    (hJ : ∀ x ∈ Q, ContinuousOn (Floer.almostComplexInChartAt I x J)
-      (D ×ˢ (extChartAt I x).target))
-    (hJt : ∀ z ∈ D, ∀ x ∈ Q, (hω.symplecticFormAt x).Tames (J z x)) (α : SmoothForm I M ℝ 1)
-    {x₀ : M} (hx₀ : x₀ ∈ Q) :
-    ∃ V ∈ 𝓝 x₀, ∃ C ≥ 0, ∀ z ∈ D, ∀ ⦃γ : ℝ → M⦄ ⦃g : ℝ → ℝ⦄ ⦃a b : ℝ⦄, a ≤ b →
-      ContMDiff 𝓘(ℝ, ℝ) I 1 γ → γ a ∈ V → (∀ s ∈ Icc a b, γ s ∈ Q) → ContinuousOn g (Icc a b) →
-      (∀ s ∈ Icc a b, hω.symplecticFormAt (γ s) (Manifold.curveVelocity I γ s)
-        (J z (γ s) (Manifold.curveVelocity I γ s)) ≤ g s) → α.val (γ b) = 0 →
-      ∀ v : TangentSpace I (γ a), (α.val (γ a) fun _ ↦ v) ^ 2 ≤
-        C * ((b - a) * ∫ s in a..b, g s) * hω.symplecticFormAt (γ a) v (J z (γ a) v) := by
-  obtain ⟨c, hc, hcb⟩ :=
-    hω.exists_pos_eventually_mul_norm_chart_sq_le hD (hJ x₀ hx₀) fun z hz ↦ hJt z hz x₀ hx₀
-  set T := trivializationAt E (TangentSpace I) x₀
-  obtain ⟨F, hF, hF0, hFα⟩ := α.exists_contMDiff_forall_norm_apply_le x₀
-  have hF1 : ContMDiff I 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ) 1 F := hF.of_le (by exact_mod_cast le_top)
-  obtain ⟨c', hc', hFb⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD hQ hJ hJt hF1
-  refine ⟨_, hcb.and hFα, (c * c')⁻¹, by positivity, ?_⟩
-  rintro z hz γ g a b hab hγ ⟨hcv, hαv⟩ hγQ hg hle hb v
-  set A := T.continuousLinearMapAt ℝ (γ a) v
-  have hαA : |α.val (γ a) fun _ ↦ v| ≤ ‖F (γ a)‖ * ‖A‖ := by
-    simpa only [Real.norm_eq_abs, Fin.prod_univ_one] using hαv fun _ ↦ v
-  -- The squared length of `F ∘ γ` from `γ b`, where `F` vanishes, is at most `(b - a) ∫ g / c'`.
-  have hFγ : ContDiff ℝ 1 (F ∘ γ) := (hF1.comp hγ).contDiff
-  have hFγ' := (hFγ.continuous_deriv le_rfl).norm.pow 2
-  have hint : ∫ s in a..b, ‖deriv (F ∘ γ) s‖ ^ 2 ≤ ∫ s in a..b, c'⁻¹ * g s :=
-    intervalIntegral.integral_mono_on hab (hFγ'.intervalIntegrable a b)
-      ((hg.const_mul c'⁻¹).intervalIntegrable_of_Icc hab) fun s hs ↦ by
-        rw [Manifold.deriv_comp_curve (hF1.mdifferentiableAt one_ne_zero)
-          (hγ.mdifferentiableAt one_ne_zero), ← div_eq_inv_mul, le_div_iff₀' hc']
-        exact (hFb z hz _ (hγQ s hs) _).trans (hle s hs)
-  have hFa : ‖F (γ a)‖ ^ 2 ≤ (b - a) * ∫ s in a..b, c'⁻¹ * g s := by
-    have h := (hFγ.continuous.continuousOn.norm_sub_sq_le_mul_integral_norm_deriv_sq hab
-      (hFγ.differentiable one_ne_zero).differentiableOn (hFγ'.intervalIntegrable a b)).trans
-      (mul_le_mul_of_nonneg_left hint (sub_nonneg.2 hab))
-    simpa only [comp_apply, hF0 _ hb, zero_sub, norm_neg] using h
-  rw [intervalIntegral.integral_const_mul] at hFa
-  have hA : ‖A‖ ^ 2 ≤ c⁻¹ * hω.symplecticFormAt (γ a) v (J z (γ a) v) := by
-    rw [← div_eq_inv_mul, le_div_iff₀' hc]
-    exact hcv z hz v
-  calc (α.val (γ a) fun _ ↦ v) ^ 2 ≤ (‖F (γ a)‖ * ‖A‖) ^ 2 :=
-        sq_le_sq.2 (hαA.trans (le_abs_self _))
-    _ = ‖F (γ a)‖ ^ 2 * ‖A‖ ^ 2 := mul_pow _ _ _
-    _ ≤ _ := mul_le_mul hFa hA (sq_nonneg _) ((sq_nonneg _).trans hFa)
-    _ = _ := by rw [mul_inv]; ring
-
-/-- Let `γ : [a, b] → Q` be a curve ending at a point where the one-form `α` vanishes, whose
-velocity `γ'` satisfies `ω(γ', J γ') ≤ g`. Then `α(v)² ≤ C (b - a) (∫ g) ω(v, J v)` for tangent
-vectors `v` at `γ(a)`, where `C` only depends on `ω`, `J`, `α` and the compact set `Q`. -/
-private theorem IsNondegenerate.exists_forall_sq_apply_le_mul_integral [T2Space M]
-    (hω : ω.IsNondegenerate) (hD : IsCompact D) (hQ : IsCompact Q)
-    (hJ : ∀ x ∈ Q, ContinuousOn (Floer.almostComplexInChartAt I x J)
-      (D ×ˢ (extChartAt I x).target))
-    (hJt : ∀ z ∈ D, ∀ x ∈ Q, (hω.symplecticFormAt x).Tames (J z x)) (α : SmoothForm I M ℝ 1) :
-    ∃ C ≥ 0, ∀ z ∈ D, ∀ ⦃γ : ℝ → M⦄ ⦃g : ℝ → ℝ⦄ ⦃a b : ℝ⦄, a ≤ b → ContMDiff 𝓘(ℝ, ℝ) I 1 γ →
-      (∀ s ∈ Icc a b, γ s ∈ Q) → ContinuousOn g (Icc a b) →
-      (∀ s ∈ Icc a b, hω.symplecticFormAt (γ s) (Manifold.curveVelocity I γ s)
-        (J z (γ s) (Manifold.curveVelocity I γ s)) ≤ g s) → α.val (γ b) = 0 →
-      ∀ v : TangentSpace I (γ a), (α.val (γ a) fun _ ↦ v) ^ 2 ≤
-        C * ((b - a) * ∫ s in a..b, g s) * hω.symplecticFormAt (γ a) v (J z (γ a) v) := by
-  choose V hV C hC h using fun x (hx : x ∈ Q) ↦
-    hω.exists_mem_nhds_forall_sq_apply_le_mul_integral hD hQ hJ hJt α hx
-  obtain ⟨t, hQt⟩ := hQ.elim_nhds_subcover' V hV
-  refine ⟨∑ x ∈ t, C x x.property, Finset.sum_nonneg fun x _ ↦ hC x x.property,
-    fun z hz γ g a b hab hγ hγQ hg hle hb v ↦ ?_⟩
-  obtain ⟨x, hx, hxV⟩ := mem_iUnion₂.1 (hQt (hγQ a (left_mem_Icc.2 hab)))
-  have h0 {y : M} (hy : y ∈ Q) (w : TangentSpace I y) : 0 ≤ hω.symplecticFormAt y w (J z y w) :=
-    SymplecticForm.Tames.symplecticForm_apply_apply_self_nonneg (hJt z hz y hy) w
-  refine (h x x.property z hz hab hγ hxV hγQ hg hle hb v).trans <| mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_right (Finset.single_le_sum (f := fun y : Q ↦ C y y.property)
-      (fun y _ ↦ hC y y.property) hx) ?_) (h0 (hγQ a (left_mem_Icc.2 hab)) v)
-  exact mul_nonneg (sub_nonneg.2 hab) (intervalIntegral.integral_nonneg hab fun s hs ↦
-    (h0 (hγQ s hs) _).trans (hle s hs))
-
 section Collar
 
 variable {α : SmoothForm I M ℝ 1} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M} {a b t C₁ C₂ : ℝ}
-
-private theorem abs_le_add_of_sq_le {x A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hx : x ^ 2 ≤ A * B) :
-    |x| ≤ A / 8 + 2 * B :=
-  abs_le_of_sq_le_sq (by nlinarith [sq_nonneg (A / 8 - 2 * B)]) (by positivity)
-
-omit [FiniteDimensional ℝ E] in
-/-- The energy density of a solution is the energy form `ω(v, J v)` of the velocity `v = ∂_s u` of
-the curve `u(·, t)`. -/
-private theorem IsNondegenerate.symplecticFormAt_curveVelocity_eq_floerEnergyDensity
-    (hω : ω.IsNondegenerate) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {s : ℝ}
-    (hfl : mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) stdComplexLineReal +
-      J t (u (s, t)) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) stdComplexLineImag -
-        ω.hamiltonianVectorField (H t) (u (s, t))) = 0) :
-    hω.symplecticFormAt (u (s, t)) (Manifold.curveVelocity I (fun s ↦ u (s, t)) s)
-        (J t (u (s, t)) (Manifold.curveVelocity I (fun s ↦ u (s, t)) s)) =
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) := by
-  have hv := Manifold.curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t))
-    ((hu (s, t)).mdifferentiableAt one_ne_zero)
-  rw [← stdComplexLineReal_eq] at hv
-  have h := hω.floerEnergyDensity_eq_symplecticFormAt
-    (isComplexLinearMap_perturbedMFDeriv_zero_left_iff (Kt := fun w ↦ H w.2).2 hfl)
-  rw [hv]
-  simpa [perturbedMFDeriv_apply_stdComplexLineReal, hamiltonianVectorField_const] using h.symm
 
 /-- The bound on `α(∂_t u)` at a point `(a, t)`, from a bound on `α` and on `dH_t` at `u(a, t)` in
 terms of the energy form. -/
@@ -205,58 +107,18 @@ private theorem IsNondegenerate.abs_apply_curveVelocity_le (hω : ω.IsNondegene
   rw [← hω.floerEnergyDensity_zero_left_eq_symplecticFormAt (Kt := fun w ↦ H w.2) hfl] at hη
   have hX := (hα X).trans <| mul_le_mul_of_nonneg_left
     (hω.symplecticFormAt_hamiltonianVectorField_le hC₂ hH) (mul_nonneg hC₁ hR)
-  have e1 := abs_le_add_of_sq_le (half_pos one_pos |>.le |> mul_nonneg hR)
-    (mul_nonneg (mul_nonneg zero_le_two hC₁) hρ) (hη.trans_eq (by ring))
-  have e2 := abs_le_add_of_sq_le (half_pos one_pos |>.le |> mul_nonneg hR)
-    (mul_nonneg (mul_nonneg zero_le_two hC₁) hC₂) (hX.trans_eq (by ring))
-  have hadd : (α.val (u (a, t)) fun _ ↦ mfderiv 𝓘(ℝ, ℝ × ℝ) I u (a, t) stdComplexLineImag) =
-      (α.val (u (a, t)) fun _ ↦ mfderiv 𝓘(ℝ, ℝ × ℝ) I u (a, t) stdComplexLineImag - X) +
-        α.val (u (a, t)) fun _ ↦ X := by
-    have h := (α.val (u (a, t))).map_update_add (fun _ ↦ 0) 0
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (a, t) stdComplexLineImag - X) X
-    simp only [Function.update_eq_const_of_subsingleton, sub_add_cancel] at h
-    exact h
-  refine hadd ▸ (abs_add_le _ _).trans ?_
+  have e1 := two_mul_le_add_of_sq_le_mul (a := R / 8) (div_nonneg hR (by norm_num))
+    (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 8) hC₁) hρ)
+    ((sq_abs _).trans_le (hη.trans_eq (by ring)))
+  have e2 := two_mul_le_add_of_sq_le_mul (a := R / 8) (div_nonneg hR (by norm_num))
+    (mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 8) hC₁) hC₂)
+    ((sq_abs _).trans_le (hX.trans_eq (by ring)))
+  have hadd := map_add (RoughForm.evalL α.val (u (a, t)))
+    (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (a, t) stdComplexLineImag - X) X
+  simp only [RoughForm.evalL_apply, Matrix.vec_single_eq_const, sub_add_cancel] at hadd
+  rw [hadd]
+  refine (abs_add_le _ _).trans ?_
   linarith
-
-/-- The variation of `H_t` along the curve `u(·, t)`, from a bound on `dH_t` in terms of the energy
-form. -/
-private theorem IsNondegenerate.abs_sub_le_integral_floerEnergyDensity (hω : ω.IsNondegenerate)
-    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hab : a ≤ b) (hC₂ : 0 ≤ C₂)
-    (hJt : ∀ s ∈ Icc a b, (hω.symplecticFormAt (u (s, t))).Tames (J t (u (s, t))))
-    (hfl : ∀ s ∈ Icc a b, mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) stdComplexLineReal +
-      J t (u (s, t)) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) stdComplexLineImag -
-        ω.hamiltonianVectorField (H t) (u (s, t))) = 0)
-    (hHC : ∀ s ∈ Icc a b, ∀ v : TangentSpace I (u (s, t)), mvfderiv I (H t) (u (s, t)) v ^ 2 ≤
-      C₂ * hω.symplecticFormAt (u (s, t)) v (J t (u (s, t)) v)) :
-    |H t (u (b, t)) - H t (u (a, t))| ≤
-      (∫ s in a..b, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t)) / 8 +
-        2 * C₂ * (b - a) := by
-  set ρ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u
-  have hρ : Continuous ρ :=
-    hω.continuous_floerEnergyDensity_zero_left (Floer.contMDiff_uncurry_comp_snd hH) hu
-  have hHt : ContMDiff I 𝓘(ℝ, ℝ) 1 (H t) := hH.comp (contMDiff_const.prodMk contMDiff_id)
-  have hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 fun s ↦ u (s, t) :=
-    hu.comp (contDiff_id.prodMk contDiff_const).contMDiff
-  have hc : ContDiff ℝ 1 (H t ∘ fun s ↦ u (s, t)) := (hHt.comp hγ).contDiff
-  have hftc := intervalIntegral.integral_deriv_eq_sub (fun s _ ↦ (hc.differentiable one_ne_zero) s)
-    ((hc.continuous_deriv le_rfl).intervalIntegrable a b)
-  simp only [Function.comp_apply] at hftc
-  rw [← hftc, ← Real.norm_eq_abs]
-  have : Continuous fun s ↦ ρ (s, t) := hρ.comp (by fun_prop)
-  refine (intervalIntegral.norm_integral_le_of_norm_le (g := fun s ↦ ρ (s, t) / 8 + 2 * C₂) hab
-    (.of_forall fun s hs ↦ ?_) (Continuous.intervalIntegrable (by fun_prop) _ _)).trans_eq ?_
-  · have hs' := Ioc_subset_Icc_self hs
-    rw [Real.norm_eq_abs, Manifold.deriv_comp_curve
-      ((hHt _).mdifferentiableAt one_ne_zero) ((hγ _).mdifferentiableAt one_ne_zero)]
-    refine abs_le_add_of_sq_le (hω.floerEnergyDensity_zero_left_nonneg (Kt := fun w ↦ H w.2)
-      (hJt s hs') (hfl s hs')) hC₂ ?_
-    exact (hHC s hs' _).trans_eq (by
-      rw [hω.symplecticFormAt_curveVelocity_eq_floerEnergyDensity hu (hfl s hs'), mul_comm])
-  · rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-      (by simp), intervalIntegral.integral_div, intervalIntegral.integral_const, smul_eq_mul]
-    ring
 
 /-- The energy identity over a collar whose boundary loop lies in the zero set of `α`, as an
 integral over `t`. -/
@@ -271,26 +133,28 @@ private theorem IsNondegenerate.setIntegral_floerEnergyDensity_eq_integral_of_ap
       ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
         ∫ t in 0..1, (-(α.val (u (a, t)) fun _ ↦ Manifold.curveVelocity I (fun t ↦ u (a, t)) t) +
           (H t (u (b, t)) - H t (u (a, t)))) := by
-  have hb0 : pathIntegral α.val (fun t ↦ u (b, t)) 0 1 = 0 := by
-    rw [pathIntegral_def, intervalIntegral.integral_congr (g := fun _ ↦ 0),
-      intervalIntegral.integral_zero]
-    intro t ht
-    rw [uIcc_of_le zero_le_one] at ht
-    simp only [hb t ht, FunLike.coe_zero, Pi.zero_apply]
-  have hαc : Continuous fun t ↦ α.val (u (a, t)) fun _ ↦
-      Manifold.curveVelocity I (fun t ↦ u (a, t)) t :=
-    (α.isSmoothForm.of_le (by simp)).continuous_apply_curveVelocity
-      ((hu.of_le one_le_two).comp (contDiff_const.prodMk contDiff_id).contMDiff)
-  have hHc (s : ℝ) : Continuous fun t ↦ H t (u (s, t)) :=
-    hH.continuous.comp (continuous_id.prodMk (hu.continuous.comp (by fun_prop)))
-  refine ⟨(hαc.neg.add ((hHc b).sub (hHc a))).intervalIntegrable _ _, ?_⟩
-  rw [hω.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq hα hH hu hper hab, hb0,
-    pathIntegral_def, intervalIntegral.integral_add (f := fun t ↦ -(α.val (u (a, t)) fun _ ↦
-      Manifold.curveVelocity I (fun t ↦ u (a, t)) t))
-    (g := fun t ↦ H t (u (b, t)) - H t (u (a, t))) (hαc.neg.intervalIntegrable _ _)
-    (((hHc b).sub (hHc a)).intervalIntegrable _ _), intervalIntegral.integral_neg,
-    intervalIntegral.integral_sub ((hHc b).intervalIntegrable _ _)
-      ((hHc a).intervalIntegrable _ _)]
+  -- The boundary loop contributes nothing, as `α` vanishes along it.
+  have hb0 : pathIntegral α.val (fun t ↦ u (b, t)) 0 1 = 0 :=
+    (pathIntegral_congr (ψ := 0) fun t ht ↦ hb t (by rwa [uIcc_of_le zero_le_one] at ht)).trans
+      (pathIntegral_zero _ _ _)
+  set A : ℝ → ℝ := fun t ↦ α.val (u (a, t)) fun _ ↦ Manifold.curveVelocity I (fun t ↦ u (a, t)) t
+  have hA : IntervalIntegrable A volume 0 1 :=
+    ((α.isSmoothForm.of_le (by simp)).continuous_apply_curveVelocity
+      ((hu.of_le one_le_two).comp (contDiff_const.prodMk contDiff_id).contMDiff)).intervalIntegrable
+      _ _
+  have hHi (s : ℝ) : IntervalIntegrable (fun t ↦ H t (u (s, t))) volume 0 1 :=
+    (hH.continuous.comp
+      (continuous_id.prodMk (hu.continuous.comp (by fun_prop)))).intervalIntegrable _ _
+  have hsum : ∫ t in 0..1, (-A t + (H t (u (b, t)) - H t (u (a, t)))) =
+      (∫ t in 0..1, -A t) + ∫ t in 0..1, (H t (u (b, t)) - H t (u (a, t))) :=
+    intervalIntegral.integral_add hA.neg ((hHi b).sub (hHi a))
+  have hsub : ∫ t in 0..1, (H t (u (b, t)) - H t (u (a, t))) =
+      (∫ t in 0..1, H t (u (b, t))) - ∫ t in 0..1, H t (u (a, t)) :=
+    intervalIntegral.integral_sub (hHi b) (hHi a)
+  have hE := hω.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq hα hH hu hper hab
+  rw [hb0, pathIntegral_def] at hE
+  refine ⟨hA.neg.add ((hHi b).sub (hHi a)), ?_⟩
+  rw [hE, hsum, hsub, intervalIntegral.integral_neg]
   ring
 
 /-- The collar inequality for one map `u`, from the pointwise bounds on `α` and on `dH_t`. -/
@@ -323,17 +187,26 @@ private theorem IsNondegenerate.setIntegral_floerEnergyDensity_le_mul
   have hRc : Continuous R :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
       (f := fun t s ↦ ρ (s, t)) (hρ.comp continuous_swap) a b
-  have : Continuous fun t ↦ ρ (a, t) := hρ.comp (by fun_prop)
-  have hmono := intervalIntegral.integral_mono_on zero_le_one hint
-    (Continuous.intervalIntegrable (u := fun t ↦ R t / 4 + (b - a) * (4 * C₁ * ρ (a, t) +
-      (4 * C₁ * C₂ + 2 * C₂))) (by fun_prop) _ _) fun t ht ↦
-      (add_le_add (neg_le_abs _) (le_abs_self _)).trans (hle t ht)
-  rw [← hE, intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_div, ← hE',
-    intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul,
+  have hRi : IntervalIntegrable (fun t ↦ R t / 4) volume 0 1 :=
+    (hRc.div_const 4).intervalIntegrable _ _
+  have hρa : IntervalIntegrable (fun t ↦ 4 * C₁ * ρ (a, t)) volume 0 1 :=
+    ((hρ.comp (by fun_prop : Continuous fun t : ℝ ↦ (a, t))).const_mul _).intervalIntegrable _ _
+  have hGi : IntervalIntegrable (fun t ↦ (b - a) * (4 * C₁ * ρ (a, t) + (4 * C₁ * C₂ + 2 * C₂)))
+      volume 0 1 := (hρa.add intervalIntegrable_const).const_mul _
+  -- Integrate the pointwise bound in `t`.
+  have hmono := intervalIntegral.integral_mono_on zero_le_one hint (hRi.add hGi) fun t ht ↦
+    (add_le_add (neg_le_abs _) (le_abs_self _)).trans (hle t ht)
+  have hsum : ∫ t in 0..1, (R t / 4 + (b - a) * (4 * C₁ * ρ (a, t) + (4 * C₁ * C₂ + 2 * C₂))) =
+      (∫ t in 0..1, R t / 4) +
+        ∫ t in 0..1, (b - a) * (4 * C₁ * ρ (a, t) + (4 * C₁ * C₂ + 2 * C₂)) :=
+    intervalIntegral.integral_add hRi hGi
+  have hG : ∫ t in 0..1, (4 * C₁ * ρ (a, t) + (4 * C₁ * C₂ + 2 * C₂)) =
+      (∫ t in 0..1, 4 * C₁ * ρ (a, t)) + ∫ _ in (0 : ℝ)..1, (4 * C₁ * C₂ + 2 * C₂) :=
+    intervalIntegral.integral_add hρa intervalIntegrable_const
+  rw [← hE, hsum] at hmono
+  simp only [intervalIntegral.integral_div, intervalIntegral.integral_const_mul, hG,
     intervalIntegral.integral_const, sub_zero, one_smul] at hmono
+  rw [← hE'] at hmono
   have hI : 0 ≤ ∫ t in (0 : ℝ)..1, ρ (a, t) :=
     intervalIntegral.integral_nonneg zero_le_one fun t ht ↦ hρ0 _ ⟨left_mem_Icc.2 hab, ht⟩
   set i := ∫ t in (0 : ℝ)..1, ρ (a, t)
@@ -392,15 +265,18 @@ theorem IsNondegenerate.exists_forall_setIntegral_floerEnergyDensity_le_mul [T2S
     (g := fun s ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t)) hab
     (hu1.comp (contDiff_id.prodMk contDiff_const).contMDiff)
     (fun s hs ↦ huQ (s, t) ⟨hs, ht⟩)
-    (hρ.comp (by fun_prop : Continuous fun s : ℝ ↦ (s, t))).continuousOn
-    (fun s hs ↦ (hω.symplecticFormAt_curveVelocity_eq_floerEnergyDensity hu1
-      (hfl (s, t) ⟨hs, ht⟩)).le) (hb t ht)
+    ((hρ.comp (by fun_prop : Continuous fun s : ℝ ↦ (s, t))).intervalIntegrable _ _)
+    (fun s hs ↦ (hω.symplecticFormAt_curveVelocity_eq_floerEnergyDensity (Kt := fun w ↦ H w.2)
+      ((hu1 _).mdifferentiableAt one_ne_zero) (hfl (s, t) ⟨hs, ht⟩)).le) (hb t ht)
   have e1 := hω.abs_apply_curveVelocity_le (C₁ := C₁ * (b - a)) hu1
     (mul_nonneg hC₁ (sub_nonneg.2 hab)) hC₂ hR (hJt t ht _ (huQ _ ha)) (hfl _ ha)
     (fun v ↦ (hp v).trans_eq (by rw [← mul_assoc])) (h₂ t ht _ (huQ _ ha))
-  have e2 := hω.abs_sub_le_integral_floerEnergyDensity hH hu1 hab hC₂
-    (fun s hs ↦ hJt t ht _ (huQ (s, t) ⟨hs, ht⟩))
-    (fun s hs ↦ hfl (s, t) ⟨hs, ht⟩) fun s hs ↦ h₂ t ht _ (huQ (s, t) ⟨hs, ht⟩)
+  have e2 := two_mul_le_add_of_sq_le_mul (b := 4 * C₂ * (b - a))
+    (div_nonneg hR (by norm_num : (0 : ℝ) ≤ 4))
+    (mul_nonneg (mul_nonneg (by norm_num) hC₂) (sub_nonneg.2 hab)) ((sq_abs _).trans_le
+      ((hω.sq_sub_le_mul_integral_floerEnergyDensity hH hu1 hab (J := fun s ↦ J t (u (s, t)))
+        (fun s hs ↦ hfl (s, t) ⟨hs, ht⟩)
+        fun s hs ↦ h₂ t ht _ (huQ (s, t) ⟨hs, ht⟩)).trans_eq (by ring)))
   linarith
 
 /-- **Energy does not concentrate at the boundary of Floer half-cylinders.** In the setting of

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Limit
 import TauCeti.Analysis.ODE.Riccati
-import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Symplectic.Floer.Compactness.LocallyBounded
@@ -79,51 +78,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
   {J₀ : SmoothAlmostComplexStructure I M}
-
-/-- **A one-form is bounded by the energy form on a compact set.** Let the two-form `ω` tame the
-smooth almost complex structure `J₀`, and let `β` be a smooth one-form. On a compact set `Q` there
-is a constant `C` with `β(v)² ≤ C ω(v, J₀ v)` for all tangent vectors `v` at the points of `Q`. This
-is the case of `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_sq_le_of_eventually_abs_le` for
-a single structure and a single covector. -/
-theorem Tames.exists_forall_sq_apply_le (hJ₀ : ω.Tames J₀) (β : SmoothForm I M ℝ 1) {Q : Set M}
-    (hQ : IsCompact Q) :
-    ∃ C ≥ 0, ∀ x ∈ Q, ∀ v : TangentSpace I x,
-      (β.val x fun _ ↦ v) ^ 2 ≤ C * SmoothBundleForm.eval₂ ω x v (J₀ x v) := by
-  have hω := hJ₀.isNondegenerate
-  -- In the chart at `α` the form `β` is bounded near the chart coordinate of `α`.
-  have hβ (α : M) : ∃ B, ∀ᶠ x in 𝓝 α, ∀ v : TangentSpace I x, |β.val x fun _ ↦ v| ≤
-      B * ‖(trivializationAt E (TangentSpace I) α).continuousLinearMapAt ℝ x v‖ := by
-    set φ := extChartAt I α
-    set T := trivializationAt E (TangentSpace I) α
-    obtain ⟨r, hr, B, -, -, hB⟩ := β.isSmoothForm.exists_ball_norm_inChartAt_le α
-    refine ⟨B, ?_⟩
-    filter_upwards [extChartAt_source_mem_nhds (I := I) α,
-      (continuousAt_extChartAt (I := I) α).preimage_mem_nhds (ball_mem_nhds _ hr)]
-      with x hxs hxr v
-    obtain ⟨y, hy, rfl⟩ : ∃ y ∈ φ.target, φ.symm y = x :=
-      ⟨φ x, φ.map_source hxs, φ.left_inv hxs⟩
-    rw [mem_preimage, φ.right_inv hy] at hxr
-    have hyb : φ.symm y ∈ T.baseSet :=
-      TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hy
-    obtain ⟨ξ, rfl⟩ : ∃ ξ, T.symmL ℝ (φ.symm y) ξ = v :=
-      ⟨_, Trivialization.symmL_continuousLinearMapAt _ hyb v⟩
-    have h : β.val (φ.symm y) (fun _ ↦ T.symmL ℝ (φ.symm y) ξ) =
-        RoughForm.inChartAt β.val α y fun _ ↦ ξ := by
-      rw [RoughForm.inChartAt_apply, TangentBundle.symmL_trivializationAt
-        (extChartAt_source (I := I) α ▸ φ.map_target hy), φ.right_inv hy]
-      rfl
-    rw [h, Trivialization.continuousLinearMapAt_symmL _ hyb, ← Real.norm_eq_abs]
-    simpa using (RoughForm.inChartAt β.val α y).le_of_opNorm_le (hB y hxr) fun _ ↦ ξ
-  obtain ⟨C, hC, h⟩ := hω.exists_forall_sq_le_of_eventually_abs_le (P := ℝ)
-    (J := fun _ ↦ J₀.almostComplexStructureAt) (β := fun _ x v ↦ β.val x fun _ ↦ v)
-    (isCompact_singleton (x := 0)) hQ
-    (fun x _ ↦ (Floer.contDiffOn_almostComplexInChartAt_const (n := 0) J₀ x).continuousOn.mono
-      (prod_mono (subset_univ _) subset_rfl))
-    (fun _ _ x _ ↦ hω.tames_iff.1 hJ₀ x) fun α _ ↦
-      (hβ α).imp fun _ h ↦ h.mono fun _ hx _ _ ↦ hx
-  refine ⟨C, hC, fun x hx v ↦ ?_⟩
-  simpa only [hω.symplecticFormAt_apply,
-    SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using h 0 rfl x hx v
 
 /-! ### Holomorphic cylinders and planes with values in a compact set -/
 

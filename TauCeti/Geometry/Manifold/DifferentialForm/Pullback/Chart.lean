@@ -265,6 +265,18 @@ theorem apply_eq_inChartAt_mvfderiv (φ : RoughForm I M F k) {α x : M}
     mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     NormedSpace.fromTangentSpace_apply]
 
+/-- At any point `x` of `(extChartAt I α).source`, evaluating `φ` on tangent vectors agrees with
+evaluating `φ.inChartAt α` on their coordinates in the trivialization of the tangent bundle at
+`α`. -/
+theorem apply_eq_inChartAt_continuousLinearMapAt (φ : RoughForm I M F k) {α x : M}
+    (hx : x ∈ (extChartAt I α).source) (v : Fin k → TangentSpace I x) :
+    φ x v = φ.inChartAt α (extChartAt I α x)
+      (fun i ↦ (trivializationAt E (TangentSpace I) α).continuousLinearMapAt ℝ x (v i)) := by
+  rw [φ.apply_eq_inChartAt_mvfderiv hx,
+    TangentBundle.continuousLinearMapAt_trivializationAt (by rwa [← extChartAt_source (I := I)])]
+  -- The sides differ only in reading the fibre `TangentSpace 𝓘(ℝ, E) (extChartAt I α x)` as `E`.
+  rfl
+
 /-- **A form read in a chart, along a map.** Let `f : V → M` be continuous at `x`, with `f x` in
 the source of the preferred chart `e` at `α`. Then the form `φ` read in that chart, evaluated at
 `e (f x)` on the derivatives of `e ∘ f`, is `φ` evaluated at `f x` on the derivatives of `f`. -/

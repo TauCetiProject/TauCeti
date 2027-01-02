@@ -603,6 +603,27 @@ theorem apply_hamiltonianVectorField (f : M → ℝ) (x : M) (v : TangentSpace I
     σ.val x ![σ.hamiltonianVectorField f x, v] = mvfderiv I f x v :=
   apply_hamiltonianVectorField_of_isInvertible (h.isInvertible_flat x) f v
 
+/-- **The energy form of a Hamiltonian vector field.** If `C ≥ 0` and `df(v)² ≤ C σ(v, j v)` for
+every tangent vector `v` at `x`, where `j` is an almost complex structure on the tangent space at
+`x`, then the energy form `σ(X_f, j X_f)` of the Hamiltonian vector field of `f` at `x` is at most
+`C`. -/
+theorem symplecticFormAt_hamiltonianVectorField_le {x : M}
+    {j : AlmostComplexStructure (TangentSpace I x)} {C : ℝ} (hC : 0 ≤ C)
+    (hf : ∀ v : TangentSpace I x, mvfderiv I f x v ^ 2 ≤ C * h.symplecticFormAt x v (j v)) :
+    h.symplecticFormAt x (σ.hamiltonianVectorField f x) (j (σ.hamiltonianVectorField f x)) ≤
+      C := by
+  set X := σ.hamiltonianVectorField f x
+  set q := h.symplecticFormAt x X (j X)
+  have h1 : mvfderiv I f x (j X) = q := by
+    rw [← h.eval₂_hamiltonianVectorField, ← h.symplecticFormAt_apply]
+  have h2 : h.symplecticFormAt x (j X) (j (j X)) = q := by
+    rw [AlmostComplexStructure.apply_apply]
+    exact (map_neg _ _).trans ((h.symplecticFormAt x).neg_eq (j X) X)
+  have h3 := hf (j X)
+  rw [h1, h2] at h3
+  by_contra! hlt
+  nlinarith
+
 /-- **A primitive on a Hamiltonian vector field.** If the one-form `α` is the contraction `ι_z σ`
 at `x` with a tangent vector `z`, then `α(X_K) = σ(z, X_K) = -dK(z)` at `x`. -/
 theorem apply_hamiltonianVectorField_of_interior_eq {α : SmoothForm I M ℝ 1} {x : M}

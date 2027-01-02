@@ -8,11 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
-import Mathlib.Geometry.Manifold.BumpFunction
-import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization.Cutoff
 
 /-!
 # Cutting off a differential form that is regular on an open set
@@ -147,36 +145,21 @@ theorem exists_contMDiff_forall_norm_apply_le (α : SmoothForm I M F k) (x₀ : 
           ‖G x‖ *
             ∏ i, ‖(trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ x (v i)‖ := by
   set φ := extChartAt I x₀
+  set e := trivializationAt (E [⋀^Fin k]→L[ℝ] F) (fun x ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] F) x₀
   obtain ⟨χ⟩ : Nonempty (SmoothBumpFunction I x₀) := inferInstance
-  refine ⟨fun x ↦ χ x • RoughForm.inChartAt α.val x₀ (φ x), ?_, fun x hx ↦ ?_, ?_⟩
-  · -- On the chart source, the chart expression of `α` is its coordinate in the trivialization of
-    -- the bundle of forms at `x₀`.
-    have h := ((trivializationAt (E [⋀^Fin k]→L[ℝ] F)
-      (fun x ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] F) x₀).contMDiffOn_section_iff
-        (chartAt H x₀).open_source (trivializationAt_differentialForm_baseSet x₀).ge).1
-          α.isSmoothForm.contMDiff.contMDiffOn
-    refine χ.contMDiff_smul (h.congr fun x hx ↦ ?_)
-    rw [← extChartAt_source (I := I)] at hx
-    rw [RoughForm.inChartAt_eq_trivializationAt α.val x₀ (φ.map_source hx), φ.left_inv hx]
-  · by_cases hxs : x ∈ φ.source
-    · have h : RoughForm.inChartAt α.val x₀ (φ x) = 0 := by
-        ext w
-        rw [RoughForm.inChartAt_apply, φ.left_inv hxs, hx, FunLike.coe_zero,
-          FunLike.coe_zero, Pi.zero_apply, Pi.zero_apply]
-      simp only [h, smul_zero]
-    · have h : χ x = 0 := Function.notMem_support.1 fun h ↦ hxs <| by
-        rw [extChartAt_source]; exact χ.support_subset_source h
-      simp only [h, zero_smul]
-  · filter_upwards [extChartAt_source_mem_nhds (I := I) x₀, χ.eventuallyEq_one] with x hxs hχ v
-    have hv : α.val x v = RoughForm.inChartAt α.val x₀ (φ x)
-        fun i ↦ (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ x (v i) := by
-      rw [RoughForm.apply_eq_inChartAt_mvfderiv α.val hxs,
-        TangentBundle.continuousLinearMapAt_trivializationAt
-          (by rwa [← extChartAt_source (I := I)])]
-      -- The sides differ only in reading the fibre `TangentSpace 𝓘(ℝ, E) (φ x)` as `E`, the
-      -- identification behind `TangentBundle.continuousLinearMapAt_trivializationAt`.
-      rfl
-    rw [hχ, Pi.one_apply, one_smul, hv]
-    exact ContinuousAlternatingMap.le_opNorm _ _
+  have hχe : tsupport χ ⊆ e.baseSet :=
+    χ.tsupport_subset_chartAt_source.trans (trivializationAt_differentialForm_baseSet x₀).ge
+  refine ⟨fun x ↦ χ x • e.continuousLinearMapAt ℝ x (α.val x),
+    (e.contMDiff_smul_continuousLinearMapAt χ.contMDiff hχe).comp α.isSmoothForm.contMDiff,
+    fun x hx ↦ by simp only [hx, map_zero, smul_zero], ?_⟩
+  filter_upwards [extChartAt_source_mem_nhds (I := I) x₀, χ.eventuallyEq_one] with x hxs hχ v
+  have hxe : x ∈ e.baseSet := by
+    rwa [trivializationAt_differentialForm_baseSet, ← extChartAt_source (I := I)]
+  -- On the chart source, the coordinate of `α` in `e` is its chart expression.
+  have he : e.continuousLinearMapAt ℝ x (α.val x) = RoughForm.inChartAt α.val x₀ (φ x) := by
+    rw [RoughForm.inChartAt_eq_trivializationAt α.val x₀ (φ.map_source hxs), φ.left_inv hxs,
+      e.continuousLinearMapAt_apply_of_mem ℝ hxe]
+  rw [hχ, Pi.one_apply, one_smul, he, RoughForm.apply_eq_inChartAt_continuousLinearMapAt _ hxs]
+  exact ContinuousAlternatingMap.le_opNorm _ _
 
 end TauCeti.SmoothForm
