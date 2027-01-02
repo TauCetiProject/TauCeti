@@ -41,6 +41,9 @@ excursion data.
 
 ## Main results
 
+* `TauCeti.FGComoduleCat.containsZero_isProjective`: the zero comodule is projective.
+* `TauCeti.FGComoduleCat.isoClosure_ofObj_le_isProjective`: comodules isomorphic to a member of a
+  family of projective comodules are projective.
 * `TauCeti.FGComoduleCat.isProjective_eq_top`: over a semisimple ring the underlying module is
   always projective.
 * `TauCeti.FGComoduleCat.isMonoidal_isProjective`: the underlying module of the unit is projective,
@@ -94,12 +97,27 @@ theorem isProjective_hom_ext {M N : (isProjective.{u, v, w} R C).FullSubcategory
     (h : f.hom.hom.toLinearMap = g.hom.hom.toLinearMap) : f = g :=
   ObjectProperty.hom_ext _ (hom_ext_toLinearMap h)
 
+/-- The zero comodule is projective over the ring. -/
+instance containsZero_isProjective : (isProjective.{u, v, w} R C).ContainsZero where
+  exists_zero := by
+    have := isZero_iff_subsingleton.mp (Limits.isZero_zero (FGComoduleCat.{u, v, w} R C))
+    exact ⟨_, Limits.isZero_zero (FGComoduleCat.{u, v, w} R C),
+      (isProjective_iff _).mpr inferInstance⟩
+
 instance isClosedUnderIsomorphisms_isProjective :
     (isProjective.{u, v, w} R C).IsClosedUnderIsomorphisms where
   of_iso {M N} e hM := by
     have : Module.Projective R M := hM
     let e' : M ≃ₗ[R] N := ComoduleCat.isoToLinearEquiv (R := R) (C := C) (incl.mapIso e)
     exact Module.Projective.of_equiv e'
+
+/-- If the comodules `Θ i` are projective over the ring, then so is every comodule isomorphic to one
+of them. -/
+theorem isoClosure_ofObj_le_isProjective {ι : Type*} {Θ : ι → FGComoduleCat.{u, v, w} R C}
+    [∀ i, Module.Projective R (Θ i)] :
+    (ObjectProperty.ofObj Θ).isoClosure ≤ isProjective R C := by
+  rw [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
+  exact fun i ↦ (isProjective_iff _).mpr inferInstance
 
 /-- A retract of a finite projective comodule is a finite projective comodule. -/
 instance isStableUnderRetracts_isProjective :

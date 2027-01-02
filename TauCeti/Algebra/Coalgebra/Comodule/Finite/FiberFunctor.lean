@@ -45,8 +45,12 @@ vector spaces, as a neutral Tannakian category with a fibre functor.
 * `TauCeti.FGComoduleCat.instMonoidalForget₂FGModuleCat` and
   `TauCeti.FGComoduleCat.instBraidedForget₂FGModuleCat`: the monoidal and braided structures of
   the forgetful functor.
-* `TauCeti.FGComoduleCat.forget₂_fgModuleCat_μ_apply` and its companions for `ε`, `δ` and `η`:
-  the comparison maps of the monoidal structure are identities on underlying elements.
+* `TauCeti.FGComoduleCat.instMonoidalForget₂ModuleCat` and
+  `TauCeti.FGComoduleCat.instBraidedForget₂ModuleCat`: the same for the forgetful functor to
+  `ModuleCat R`.
+* `TauCeti.FGComoduleCat.forget₂_fgModuleCat_μ_apply`,
+  `TauCeti.FGComoduleCat.forget₂_moduleCat_μ_apply` and their companions for `ε`, `δ` and `η`:
+  the comparison maps of the monoidal structures are identities on underlying elements.
 * `TauCeti.FGComoduleCat.instMonoidalPreadditive` and `TauCeti.FGComoduleCat.instMonoidalLinear`:
   tensor products of morphisms are additive and `R`-linear in each variable.
 
@@ -176,6 +180,42 @@ theorem forget₂_fgModuleCat_δ_apply (M N : FGComoduleCat.{u, v, u} R C) (m : 
       (m ⊗ₜ[R] n) = m ⊗ₜ[R] n :=
   (rfl)
 
+/-- The forgetful functor from finite comodules over a bialgebra to `ModuleCat R` is monoidal. This
+is the monoidal structure of `TauCeti.FGComoduleCat.moduleFiberFunctor`. -/
+noncomputable instance instMonoidalForget₂ModuleCat :
+    (forget₂ (FGComoduleCat.{u, v, u} R C) (ModuleCat.{u} R)).Monoidal :=
+  -- The fibre functor also forgets the coaction, so the two functors are equal by definition.
+  inferInstanceAs (moduleFiberFunctor.{u, v, u} R C).Monoidal
+
+/-- The unit comparison of the forgetful functor to `ModuleCat R` is the identity of `R`. -/
+@[simp]
+theorem forget₂_moduleCat_ε_apply (r : R) :
+    Functor.LaxMonoidal.ε (forget₂ (FGComoduleCat.{u, v, u} R C) (ModuleCat.{u} R)) r = r :=
+  (rfl)
+
+/-- The inverse unit comparison of the forgetful functor to `ModuleCat R` is the identity of
+`R`. -/
+@[simp]
+theorem forget₂_moduleCat_η_apply (r : R) :
+    Functor.OplaxMonoidal.η (forget₂ (FGComoduleCat.{u, v, u} R C) (ModuleCat.{u} R)) r = r :=
+  (rfl)
+
+/-- The tensor comparison of the forgetful functor to `ModuleCat R` is the identity on pure
+tensors. -/
+@[simp]
+theorem forget₂_moduleCat_μ_apply (M N : FGComoduleCat.{u, v, u} R C) (m : M) (n : N) :
+    Functor.LaxMonoidal.μ (forget₂ (FGComoduleCat.{u, v, u} R C) (ModuleCat.{u} R)) M N
+      (m ⊗ₜ[R] n) = m ⊗ₜ[R] n :=
+  (rfl)
+
+/-- The inverse tensor comparison of the forgetful functor to `ModuleCat R` is the identity on pure
+tensors. -/
+@[simp]
+theorem forget₂_moduleCat_δ_apply (M N : FGComoduleCat.{u, v, u} R C) (m : M) (n : N) :
+    Functor.OplaxMonoidal.δ (forget₂ (FGComoduleCat.{u, v, u} R C) (ModuleCat.{u} R)) M N
+      (m ⊗ₜ[R] n) = m ⊗ₜ[R] n :=
+  (rfl)
+
 /-- The tensor product of morphisms of finite comodules over a bialgebra is additive in each
 variable. -/
 instance instMonoidalPreadditive : MonoidalPreadditive (FGComoduleCat.{u, v, u} R C) :=
@@ -201,6 +241,13 @@ noncomputable instance instBraidedForget₂FGModuleCat :
   braided _ _ := by
     ext1
     exact TensorProduct.ext' fun x y => braiding_hom_apply x y
+
+/-- The forgetful functor from finite comodules over a commutative bialgebra to `ModuleCat R` is
+braided: it sends the tensor-product swap of comodules to the tensor-product swap of modules. -/
+noncomputable instance instBraidedForget₂ModuleCat :
+    (forget₂ (FGComoduleCat.{u, v, u} R C) (ModuleCat.{u} R)).Braided where
+  braided _ _ :=
+    ModuleCat.hom_ext <| TensorProduct.ext' fun x y => braiding_hom_apply x y
 
 end CommBialgebra
 

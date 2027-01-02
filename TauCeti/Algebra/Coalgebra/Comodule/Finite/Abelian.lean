@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Iso
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
@@ -28,6 +29,13 @@ abelian-subcategory instance then makes finite comodules abelian, and
 `CategoryTheory.ObjectProperty.preservesFiniteLimits_ι` and
 `CategoryTheory.ObjectProperty.preservesFiniteColimits_ι` make their inclusion into all comodules
 exact.
+
+## Main results
+
+* `TauCeti.FGComoduleCat.exact_iff_function_exact`: a short complex of finite comodules is exact
+  exactly when its underlying linear maps are exact.
+* `TauCeti.FGComoduleCat.shortExact_iff`: a short complex of finite comodules is short exact exactly
+  when its underlying linear maps form a short exact sequence.
 -/
 
 public section
@@ -86,6 +94,15 @@ instance : PreservesFiniteColimits
     (incl ⋙ forget₂ (ComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)))
 
 omit [IsNoetherianRing R] [Module.Flat R C] in
+/-- The underlying-module functor on finite comodules reflects finite colimits. -/
+instance : ReflectsFiniteColimits (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)) := by
+  have : HasCoequalizers (FGComoduleCat.{u, v, w} R C) :=
+    Preadditive.hasCoequalizers_of_hasCokernels
+  have : HasFiniteColimits (FGComoduleCat.{u, v, w} R C) :=
+    hasFiniteColimits_of_hasCoequalizers_and_finite_coproducts
+  exact reflectsFiniteColimits_of_reflectsIsomorphisms _
+
+omit [IsNoetherianRing R] [Module.Flat R C] in
 /-- An epimorphism of finite comodules is surjective. -/
 theorem surjective_of_epi {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) [Epi f] :
     Function.Surjective f :=
@@ -98,6 +115,26 @@ theorem injective_of_mono {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) [Mon
     Function.Injective f :=
   (ModuleCat.mono_iff_injective _).1
     (inferInstance : Mono ((forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).map f))
+
+/-- A short complex of finite comodules over a flat coalgebra over a Noetherian ring is exact
+exactly when its underlying linear maps are exact. -/
+theorem exact_iff_function_exact (S : ShortComplex (FGComoduleCat.{u, v, w} R C)) :
+    S.Exact ↔ Function.Exact S.f S.g :=
+  (S.exact_map_iff_of_faithful (forget₂ _ (ModuleCat.{w} R))).symm.trans
+    -- The forgetful functor to modules does not change the underlying functions, by definition.
+    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _)
+
+/-- A short complex of finite comodules over a flat coalgebra over a Noetherian ring is short exact
+exactly when its underlying linear maps form a short exact sequence. -/
+theorem shortExact_iff (S : ShortComplex (FGComoduleCat.{u, v, w} R C)) :
+    S.ShortExact ↔
+      Function.Injective S.f ∧ Function.Exact S.f S.g ∧ Function.Surjective S.g := by
+  rw [← exact_iff_function_exact]
+  refine ⟨fun h ↦ ?_, fun ⟨hf, h, hg⟩ ↦ .mk' h (ConcreteCategory.mono_of_injective _ hf)
+    (ConcreteCategory.epi_of_surjective _ hg)⟩
+  have := h.mono_f
+  have := h.epi_g
+  exact ⟨injective_of_mono S.f, h.exact, surjective_of_epi S.g⟩
 
 end FGComoduleCat
 

@@ -22,6 +22,7 @@ coaction constructed in `TauCeti.Algebra.Coalgebra.Comodule.Dual`.
 * `TauCeti.FGComoduleCat.dualMap`: the transpose of a morphism, as a morphism of dual comodules. It
   reverses composition (`dualMap_comp`) and is linear in the morphism (`dualMap_add`,
   `dualMap_smul`).
+* `TauCeti.FGComoduleCat.dualMapIso`: the transpose of an isomorphism.
 
 ## References
 
@@ -144,6 +145,29 @@ theorem dualMap_add {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
 theorem dualMap_smul {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
     [Module.Projective k N] (r : k) (f : M ⟶ N) : dualMap (r • f) = r • dualMap f :=
   hom_ext_toLinearMap <| by ext φ m; simp
+
+section Iso
+
+variable {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M] [Module.Projective k N]
+
+/-- The transpose of an isomorphism of finitely generated projective comodules. -/
+noncomputable def dualMapIso (e : M ≅ N) : dual k H N ≅ dual k H M where
+  hom := dualMap e.hom
+  inv := dualMap e.inv
+  hom_inv_id := by rw [← dualMap_comp, e.inv_hom_id, dualMap_id]
+  inv_hom_id := by rw [← dualMap_comp, e.hom_inv_id, dualMap_id]
+
+/-- The transpose of an isomorphism is given by the transpose of its forward morphism. -/
+@[simp]
+theorem dualMapIso_hom (e : M ≅ N) : (dualMapIso e).hom = dualMap e.hom :=
+  (rfl)
+
+/-- The inverse of the transpose of an isomorphism is the transpose of its inverse. -/
+@[simp]
+theorem dualMapIso_inv (e : M ≅ N) : (dualMapIso e).inv = dualMap e.inv :=
+  (rfl)
+
+end Iso
 
 section Ring
 

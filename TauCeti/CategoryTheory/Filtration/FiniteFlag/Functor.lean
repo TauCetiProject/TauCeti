@@ -18,6 +18,10 @@ compatible with conflation-exact functors, with conflation-exact contravariant f
 tensor products that are biexact for `E`. Each statement is also given for abelian categories, where
 the hypothesis is that the functors preserve finite limits and finite colimits.
 
+A covariant functor need not be exact on all conflations: it is enough that it preserves those whose
+last term satisfies `P`. For example, tensoring with an arbitrary module preserves the short exact
+sequences whose last term is flat.
+
 The results state only that a filtration with factors in the given class exists. They do not
 describe its individual factors or their order. (In the proofs for the opposite category, the
 filtration is built from the other end, so the order of the factors is reversed there.)
@@ -28,13 +32,16 @@ filtered modules is filtered as soon as the tensor products of the factors are.
 
 ## Main results
 
+* `TauCeti.ExactStructure.hasFiniteFlag.map_of_conflation`: images under a functor that preserves
+  the conflations whose last term satisfies `P`.
 * `TauCeti.ExactStructure.hasFiniteFlag.map`: images under a conflation-exact functor.
 * `TauCeti.ExactStructure.hasFiniteFlag_op_iff` and
   `TauCeti.ExactStructure.hasFiniteFlag_ofObj_op_iff`: filtrations in the opposite category.
 * `TauCeti.ExactStructure.hasFiniteFlag.unop_map`: images under a conflation-exact contravariant
   functor.
 * `TauCeti.ExactStructure.hasFiniteFlag.tensor`: tensor products.
-* `TauCeti.ExactStructure.hasFiniteFlag.map_abelian`,
+* `TauCeti.ExactStructure.hasFiniteFlag.map_abelian_of_shortExact`,
+  `TauCeti.ExactStructure.hasFiniteFlag.map_abelian`,
   `TauCeti.ExactStructure.hasFiniteFlag.unop_map_abelian`,
   `TauCeti.ExactStructure.hasFiniteFlag_abelian_op_iff`,
   `TauCeti.ExactStructure.hasFiniteFlag_abelian_ofObj_op_iff`,
@@ -53,13 +60,25 @@ variable {C D : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinar
   [Category* D] [Preadditive D] [HasZeroObject D] [HasBinaryBiproducts D]
   {E : ExactStructure C} {E' : ExactStructure D}
 
+/-- A functor that preserves the conflations whose last term is in `P` maps an object with a finite
+filtration with factors in `P` to an object with a finite filtration with factors in `Q`, if it maps
+`P` to `Q`. See `hasFiniteFlag.map` for conflation-exact functors. -/
+theorem hasFiniteFlag.map_of_conflation {F : C ⥤ D} [F.PreservesZeroMorphisms]
+    {P : ObjectProperty C} {Q : ObjectProperty D}
+    (hF : ∀ S : ShortComplex C, E.Conflation S → P S.X₃ → E'.Conflation (S.map F))
+    (h : P ≤ Q.inverseImage F) {M : C} (hM : E.hasFiniteFlag P M) :
+    E'.hasFiniteFlag Q (F.obj M) :=
+  hM.induction_on (motive := fun X ↦ E'.hasFiniteFlag Q (F.obj X))
+    (fun hZ ↦ ObjectProperty.prop_of_isZero _ (F.map_isZero hZ))
+    fun hS h₁ h₃ ↦ (E'.isExtensionClosed_hasFiniteFlag Q).prop_X₂ (hF _ hS h₃) h₁
+      (E'.le_hasFiniteFlag Q _ (h _ h₃))
+
 /-- A conflation-exact functor maps an object with a finite filtration with factors in `P` to an
 object with a finite filtration with factors in `Q`, if it maps `P` to `Q`. -/
 theorem hasFiniteFlag.map {F : C ⥤ D} [F.Additive] (hF : E.IsConflationExact E' F)
     {P : ObjectProperty C} {Q : ObjectProperty D} (h : P ≤ Q.inverseImage F) {M : C}
     (hM : E.hasFiniteFlag P M) : E'.hasFiniteFlag Q (F.obj M) :=
-  hasFiniteFlag_le ((E'.isExtensionClosed_hasFiniteFlag Q).inverseImage hF)
-    (h.trans (ObjectProperty.inverseImage_monotone (E'.le_hasFiniteFlag Q) F)) M hM
+  hM.map_of_conflation (fun _ hS _ ↦ hF.map_conflation hS) h
 
 /-- An object of the opposite category has a finite filtration with factors in `P.op` if and only if
 the underlying object has a finite filtration with factors in `P`. -/
@@ -111,6 +130,16 @@ end Exact
 section Abelian
 
 variable {C D : Type*} [Category* C] [Abelian C] [Category* D] [Abelian D]
+
+/-- A functor that preserves the short exact sequences whose last term is in `P` maps an object with
+a finite filtration with factors in `P` to an object with a finite filtration with factors in `Q`,
+if it maps `P` to `Q`. See `hasFiniteFlag.map_abelian` for exact functors. -/
+theorem hasFiniteFlag.map_abelian_of_shortExact {P : ObjectProperty C} {Q : ObjectProperty D}
+    {M : C} (hM : (abelian C).hasFiniteFlag P M) (F : C ⥤ D) [F.PreservesZeroMorphisms]
+    (hF : ∀ S : ShortComplex C, S.ShortExact → P S.X₃ → (S.map F).ShortExact)
+    (h : P ≤ Q.inverseImage F) : (abelian D).hasFiniteFlag Q (F.obj M) :=
+  hM.map_of_conflation (fun S hS h₃ ↦
+    (abelian_conflation _).mpr (hF S ((abelian_conflation S).mp hS) h₃)) h
 
 /-- An exact functor maps an object with a finite filtration with factors in `P` to an object with a
 finite filtration with factors in `Q`, if it maps `P` to `Q`. -/

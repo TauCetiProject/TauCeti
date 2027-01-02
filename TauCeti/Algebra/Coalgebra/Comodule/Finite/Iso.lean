@@ -19,6 +19,7 @@ of finitely generated comodules is an isomorphism in the category `TauCeti.FGCom
 * `TauCeti.FGComoduleCat.isoOfBijective`: a bijective comodule morphism as an isomorphism.
 * `TauCeti.FGComoduleCat.nonempty_iso_iff_exists_hom_bijective`: two finitely generated comodules
   are isomorphic objects exactly when there is a bijective comodule morphism between them.
+* `TauCeti.FGComoduleCat.forget_reflectsIsomorphisms`: the forgetful functor reflects isomorphisms.
 -/
 
 public section
@@ -51,5 +52,11 @@ theorem nonempty_iso_iff_exists_hom_bijective {M N : FGComoduleCat.{u, v, w} R C
     Nonempty (M ≅ N) ↔ ∃ f : Comodule.Hom R C M N, Function.Bijective f :=
   ⟨fun ⟨e⟩ ↦ ⟨e.hom.hom, ConcreteCategory.bijective_of_isIso e.hom⟩,
     fun ⟨f, hf⟩ ↦ ⟨isoOfBijective f hf⟩⟩
+
+/-- A morphism of finite comodules whose underlying function is an isomorphism is an isomorphism. -/
+instance forget_reflectsIsomorphisms :
+    (forget (FGComoduleCat.{u, v, w} R C)).ReflectsIsomorphisms :=
+  -- The forgetful functor factors through the inclusion into all comodules, by definition.
+  inferInstanceAs (incl ⋙ forget (ComoduleCat.{u, v, w} R C)).ReflectsIsomorphisms
 
 end TauCeti.FGComoduleCat
