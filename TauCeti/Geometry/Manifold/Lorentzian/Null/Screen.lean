@@ -94,15 +94,11 @@ theorem screenForm_mk_mk (v w : TangentSpace J y) :
 
 /-- The screen form is symmetric. -/
 theorem isSymm_screenForm : (g.screenForm J F y).IsSymm :=
-  ⟨fun v w ↦ by
-    induction v using Submodule.Quotient.induction_on with | H v => ?_
-    induction w using Submodule.Quotient.induction_on with | H w => ?_
-    simp [g.apply_comm (F y) (mfderiv J I F y v)]⟩
+  (g.isSymm_inducedForm F y).liftQ₂ _ le_rfl
 
 /-- The screen form is nondegenerate, for every map `F`. -/
 theorem nondegenerate_screenForm : (g.screenForm J F y).Nondegenerate :=
-  (g.isSymm_screenForm F y).isRefl.nondegenerate_iff_separatingLeft.mpr
-    (g.isSymm_inducedForm F y).isRefl.separatingLeft_liftQ₂_ker
+  (g.isSymm_inducedForm F y).isRefl.nondegenerate_liftQ₂_ker
 
 variable {g F y}
 

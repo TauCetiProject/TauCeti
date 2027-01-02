@@ -458,8 +458,7 @@ theorem isRefl_polarQuotientBilin (Q : QuadraticMap R M P) : (polarQuotientBilin
 /-- The polar form on the quotient by the polar kernel is nondegenerate. -/
 theorem nondegenerate_polarQuotientBilin (Q : QuadraticMap R M P) :
     (polarQuotientBilin Q).Nondegenerate :=
-  (isRefl_polarQuotientBilin Q).nondegenerate_iff_separatingLeft.mpr
-    (separatingLeft_polarQuotientBilin Q)
+  (isRefl_polarBilin Q).nondegenerate_liftQ₂_ker
 
 /-- In characteristic two, the polar form on the quotient by the polar kernel is alternating, so
 its isometry group is a symplectic group. -/
