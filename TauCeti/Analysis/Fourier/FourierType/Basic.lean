@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
-import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.HausdorffYoung
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
