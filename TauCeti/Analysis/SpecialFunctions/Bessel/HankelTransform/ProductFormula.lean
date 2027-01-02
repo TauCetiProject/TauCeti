@@ -70,26 +70,6 @@ private theorem isProbabilityMeasure_angleMeasure {ν : ℝ} (hν : -1 / 2 < ν)
   have := isProbabilityMeasureBeta h h
   exact (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 this
 
-/-- The law of `u` is carried by `(−1, 1)`. -/
-private theorem ae_angleMeasure (ν : ℝ) : ∀ᵐ u ∂angleMeasure ν, u ∈ Ioo (-1 : ℝ) 1 := by
-  rw [angleMeasure, Probability.betaMeasure_map_centered_eq_withDensity,
-    withDensity_indicator measurableSet_Ioo]
-  exact (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_Ioo)
-
-/-- Integration against the law of `u`. -/
-private theorem integral_angleMeasure {ν : ℝ} (hν : -1 / 2 < ν) (g : ℝ → ℂ) :
-    ∫ u, g u ∂angleMeasure ν =
-      ∫ u in Ioo (-1) 1, ((1 - u ^ 2) ^ (ν - 1 / 2) / beta (1 / 2) (ν + 1 / 2)) • g u := by
-  have hβ : 0 < beta (1 / 2) (ν + 1 / 2) := beta_pos (by norm_num) (by linarith)
-  rw [angleMeasure, Probability.betaMeasure_map_centered_eq_withDensity,
-    withDensity_indicator measurableSet_Ioo,
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ ?_
-  have h1 : 0 ≤ 1 - u ^ 2 := by nlinarith [hu.1, hu.2]
-  simp only [ENNReal.toReal_ofReal (div_nonneg (Real.rpow_nonneg h1 _) hβ.le)]
-  ring_nf
-
 /-- The third side `z = √(x² + y² + 2xyu)` of the triangle with sides `x`, `y` and angle of cosine
 `−u` between them. -/
 private def side (x y u : ℝ) : ℝ := √(x ^ 2 + y ^ 2 + 2 * x * y * u)
@@ -115,10 +95,9 @@ private theorem image_side {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
   refine ⟨(z ^ 2 - x ^ 2 - y ^ 2) / (2 * x * y), ⟨?_, ?_⟩, ?_⟩
   · rw [lt_div_iff₀ hxy]; linarith
   · rw [div_lt_iff₀ hxy]; linarith
-  · rw [side, mul_div_cancel₀ _ hxy.ne', ← Real.sqrt_sq hz0.le]
-    congr 1
-    rw [Real.sqrt_sq hz0.le]
-    ring
+  · have h : x ^ 2 + y ^ 2 + 2 * x * y * ((z ^ 2 - x ^ 2 - y ^ 2) / (2 * x * y)) =
+        z ^ 2 := by rw [mul_div_cancel₀ _ hxy.ne']; ring
+    rw [side, h, Real.sqrt_sq hz0.le]
 
 /-- The kernel, the density of the Hankel measure and the derivative of the substitution combine
 to the density of the law of `u`. -/
@@ -165,15 +144,15 @@ theorem integral_mul_hankelTriangleKernel {ν x y : ℝ} (hν : -1 / 2 < ν) (hx
     ∫ z, g z * hankelTriangleKernel ν x y z ∂hankelMeasure ν =
       ∫ u, g (√(x ^ 2 + y ^ 2 + 2 * x * y * u))
         ∂((betaMeasure (ν + 1 / 2) (ν + 1 / 2)).map fun v ↦ -1 + 2 * v) := by
-  change _ = ∫ u, g (side x y u) ∂angleMeasure ν
+  simp only [← side.eq_1]
   have hsub : Ioo |x - y| (x + y) ⊆ Ioi 0 := fun z hz ↦ (abs_nonneg _).trans_lt hz.1
   have hderiv (u : ℝ) (hu : u ∈ Ioo (-1 : ℝ) 1) :
       HasDerivWithinAt (side x y) (x * y / side x y u) (Ioo (-1) 1) u := by
     have h0 := (sq_nonneg _).trans_lt (sq_add_sq_add_two_mul_mem_Ioo (mul_pos hx hy) hu).1
-    have h := ((((hasDerivAt_id u).const_mul (2 * x * y)).const_add (x ^ 2 + y ^ 2)).sqrt
+    have h := ((((hasDerivAt_id' u).const_mul (2 * x * y)).const_add (x ^ 2 + y ^ 2)).sqrt
       h0.ne').hasDerivWithinAt (s := Ioo (-1) 1)
+    unfold side
     refine h.congr_deriv ?_
-    rw [side, id_eq]
     field_simp
   have hinj : InjOn (side x y) (Ioo (-1) 1) := fun u hu v hv h ↦ by
     have h' := congrArg (· ^ 2) h
@@ -182,7 +161,8 @@ theorem integral_mul_hankelTriangleKernel {ν x y : ℝ} (hν : -1 / 2 < ν) (hx
   rw [integral_hankelMeasure (by linarith), setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
     measurableSet_Ioi hsub fun z hz ↦ by simp [hankelTriangleKernel_of_not ν hz.2],
     ← image_side hx hy, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo hderiv hinj,
-    integral_angleMeasure hν]
+    Probability.integral_map_centered_betaMeasure (by linarith),
+    show ν + 1 / 2 - 1 = ν - 1 / 2 by ring]
   refine setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ ?_
   have hz : 0 < side x y u := (abs_nonneg _).trans_lt (side_mem hx hy hu).1
   simp only [← kernel_side ν hx hy hu, real_smul,
@@ -248,6 +228,9 @@ private theorem integral_besselJNormalized_side {ν : ℝ} (hν : -1 / 2 < ν) (
     ∫ u, besselJNormalized ν (side x y u * t) ∂angleMeasure ν =
       besselJNormalized ν (x * t) * besselJNormalized ν (y * t) := by
   have := isProbabilityMeasure_angleMeasure hν
+  have hae : ∀ᵐ u ∂angleMeasure ν, u ∈ Ioo (-1 : ℝ) 1 := by
+    rw [angleMeasure]
+    exact Probability.ae_mem_Ioo_map_centered_betaMeasure _ _
   let c (w : ℝ) (k : ℕ) : ℝ := (-(w / 2) ^ 2) ^ k / (k ! * (ascPochhammer ℝ k).eval (ν + 1))
   have hc (w : ℝ) : HasSum (fun k ↦ (c w k : ℂ)) (besselJNormalized ν w) :=
     hasSum_besselJNormalized_ofReal (Real.Gamma_pos_of_pos (by linarith)).ne' w
@@ -257,7 +240,7 @@ private theorem integral_besselJNormalized_side {ν : ℝ} (hν : -1 / 2 < ν) (
     rw [show -(w * t / 2) ^ 2 = -(t / 2) ^ 2 * w ^ 2 by ring, mul_pow]
     ring
   have hbound (k : ℕ) : ∀ᵐ u ∂angleMeasure ν, ‖F k u‖ ≤ ‖(c ((|x| + |y|) * t) k : ℂ)‖ := by
-    filter_upwards [ae_angleMeasure ν] with u hu
+    filter_upwards [hae] with u hu
     have h0 : 0 ≤ x ^ 2 + y ^ 2 + 2 * x * y * u := side_sq x y hu ▸ sq_nonneg _
     have h : x * y * u ≤ |x| * |y| := (le_abs_self _).trans <| by
       rw [abs_mul, abs_mul]
@@ -285,7 +268,7 @@ private theorem integral_besselJNormalized_side {ν : ℝ} (hν : -1 / 2 < ν) (
     rw [← Finset.mem_antidiagonal.1 hp, pow_add]
     ring
   have hside : ∀ᵐ u ∂angleMeasure ν, besselJNormalized ν (side x y u * t) = ∑' k, F k u := by
-    filter_upwards [ae_angleMeasure ν] with u hu
+    filter_upwards [hae] with u hu
     have h := (hc (side x y u * t)).tsum_eq
     simp only [hcF, side_sq x y hu, ofReal_mul (side x y u)] at h
     exact h.symm
@@ -301,6 +284,6 @@ theorem integral_besselJNormalized_mul_hankelTriangleKernel {ν : ℝ} (hν : -1
     ∫ z, besselJNormalized ν (z * t) * hankelTriangleKernel ν x y z ∂hankelMeasure ν =
       besselJNormalized ν (x * t) * besselJNormalized ν (y * t) := by
   rw [integral_mul_hankelTriangleKernel hν hx hy fun z ↦ besselJNormalized ν (z * t)]
-  exact integral_besselJNormalized_side hν x y t
+  simpa only [side, angleMeasure] using integral_besselJNormalized_side hν x y t
 
 end TauCeti

@@ -71,6 +71,26 @@ theorem betaMeasure_map_centered_eq_withDensity :
       hz ⟨by linarith [h.1], by linarith [h.2]⟩
     rw [Set.indicator_of_notMem hz, betaPDFReal, ite_eq_right hx, ENNReal.ofReal_zero, mul_zero]
 
+/-- Centering a Beta variable gives a value strictly between −1 and 1 almost surely. -/
+theorem ae_mem_Ioo_map_centered_betaMeasure (a b : ℝ) :
+    ∀ᵐ u ∂((betaMeasure a b).map fun x ↦ -1 + 2 * x), u ∈ Set.Ioo (-1 : ℝ) 1 := by
+  apply (ae_map_iff (by fun_prop) measurableSet_Ioo).2
+  filter_upwards [ae_mem_Ioo_betaMeasure a b] with x hx
+  constructor <;> linarith [hx.1, hx.2]
+
+/-- Integration against a centered symmetric Beta law in terms of its real density. -/
+theorem integral_map_centered_betaMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (ha : 0 < a) (g : ℝ → E) :
+    ∫ u, g u ∂((betaMeasure a a).map fun x ↦ -1 + 2 * x) =
+      ∫ u in Set.Ioo (-1) 1, ((1 - u ^ 2) ^ (a - 1) / beta (1 / 2) a) • g u := by
+  have hβ : 0 < beta (1 / 2) a := beta_pos (by norm_num) ha
+  rw [betaMeasure_map_centered_eq_withDensity, withDensity_indicator measurableSet_Ioo,
+    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ ?_
+  have h1 : 0 ≤ 1 - u ^ 2 := by nlinarith [hu.1, hu.2]
+  rw [ENNReal.toReal_ofReal (div_nonneg (Real.rpow_nonneg h1 _) hβ.le)]
+
 /-- The sharp integrability criterion for mixed absolute and residual powers of a centered
 symmetric Beta variable. Both endpoint equalities belong to the divergent side. -/
 @[simp]
@@ -219,9 +239,7 @@ theorem ae_abs_lt_one_pi_centered_betaMeasure {ι : Type*} [Fintype ι]
     ∀ᵐ z ∂(Measure.pi fun ij ↦
       (betaMeasure (a ij) (b ij)).map (fun x ↦ -1 + 2 * x)), ∀ ij, |z ij| < 1 := by
   refine Measure.ae_pi_of_ae (p := fun _ x ↦ |x| < 1) fun ij ↦ ?_
-  apply (ae_map_iff (by fun_prop) (by measurability)).2
-  filter_upwards [ae_mem_Ioo_betaMeasure (a ij) (b ij)] with x hx
-  rw [abs_lt]
-  constructor <;> linarith [hx.1, hx.2]
+  filter_upwards [ae_mem_Ioo_map_centered_betaMeasure (a ij) (b ij)] with x hx
+  exact abs_lt.mpr hx
 
 end TauCeti.Probability

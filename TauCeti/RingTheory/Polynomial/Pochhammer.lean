@@ -1002,8 +1002,9 @@ theorem _root_.Nat.sum_choose_mul_descPochhammer_eval_div {K : Type*} [Field K]
   have hin : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
   have hci := ascPochhammer_eval_ne_zero_of_le hin hc
   rw [ascPochhammer_eval_eq_mul_of_le c hin, ascPochhammer_eval_neg_eq_descPochhammer]
-  field_simp
-  rw [← pow_mul, mul_comm i 2, pow_mul, neg_one_sq, one_pow, mul_one]
+  have hsign : (-1 : K) ^ i * (-1) ^ i = 1 := by rw [← mul_pow]; simp
+  rw [← mul_assoc, div_mul_cancel₀ _ hci, mul_mul_mul_comm _ _ ((-1 : K) ^ i) _, hsign,
+    one_mul]
 
 /-- The expansion of `(−x)ₖ / (−N)ₖ` in the basis `(x − N)ⱼ / (−N)ⱼ`, for natural numbers
 `k ≤ N` in a field of characteristic zero:
