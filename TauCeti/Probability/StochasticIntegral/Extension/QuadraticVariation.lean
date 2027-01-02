@@ -35,12 +35,6 @@ which the elementary integral extends to the predictable processes with locally 
 * `TauCeti.IsElementaryIntegralExtension.ae_monotone_and_isRightContinuous_norm_sq_sub`: the
   quadratic variation is nondecreasing, right-continuous and vanishes at `⊥`.
 
-## Implementation notes
-
-The monotonicity in `ae_monotone_and_isRightContinuous_norm_sq_sub` is the statement of
-`ae_monotone_norm_sq_sub_two_mul` of pull request TauCetiProject/TauCeti#76951, which proves it
-through the covariation of two processes. That result is to be used here once it is merged.
-
 ## References
 
 * M. Métivier, *Semimartingales: a course on stochastic processes*, de Gruyter, 1982, §§25–26.
@@ -60,13 +54,15 @@ variable {ι Ω F : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] 
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] {X : ι → Ω → F}
   {J : (ι → Ω → F) → ι → Ω → ℝ} {S' : Set (ι → Ω → F)}
 
-/-- **Joint almost sure convergence of Riemann sums and of sums of squares.** Let `X` be an adapted
-càdlàg process, let `g` be continuous, let `I` integrate `g (X)`-valued integrands against `X` and
-`J` integrate against `X` for the inner product, and let `D n` be finite sets of times whose left
-steps at every time `t` are eventually above each `a < t`. Then along a subsequence of `D n`, almost
-surely, at all times `t`, the Riemann sums of `g (X)` against `X` over the partitions of `[⊥, t]`
-converge to `∫_{(⊥, t]} g (X₋) dX`, and the sums of the squared increments of `X` converge to
-`‖X t‖² - ‖X ⊥‖² - 2 ∫_{(⊥, t]} ⟪X₋, dX⟫`. -/
+/-- **Joint almost sure convergence of Riemann sums and of sums of squares.** Let `X` be an
+adapted càdlàg process with values in `F`, let `g : F → E` be continuous, let `I` integrate
+`E`-valued processes against `X` for the continuous bilinear map `B`, and let `J` integrate against
+`X` for the inner product, both `I` and `J` being defined on the predictable processes with locally
+bounded paths. Let `D n` be finite sets of times whose left steps at every time `t` are eventually
+above each `a < t`. Then along a subsequence of `D n`, almost surely, at all times `t`, the Riemann
+sums `∑ d, B (g (X d⁻)) (X d - X d⁻)` over the partitions of `[⊥, t]`, where `d⁻` is the left step
+of `d`, converge to `∫_{(⊥, t]} g (X₋) dX`, and the sums of the squared increments of `X` converge
+to `‖X t‖² - ‖X ⊥‖² - 2 ∫_{(⊥, t]} ⟪X₋, dX⟫`. -/
 theorem exists_subseq_ae_tendsto_sum_leftStep {E H : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup H] [NormedSpace ℝ H] {B : E →L[ℝ] F →L[ℝ] H}
     {I : (ι → Ω → E) → ι → Ω → H} {S : Set (ι → Ω → E)}

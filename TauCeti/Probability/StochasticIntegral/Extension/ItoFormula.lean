@@ -56,9 +56,6 @@ subsequence of partitions on which the Riemann sums of the integrals converge al
 paths of the quadratic variation and the summability of the squared jumps are in
 `TauCeti.Probability.StochasticIntegral.Extension.QuadraticVariation`.
 
-The private lemma `sum_leftStep_min` is the case `s ≤ t` of `Finset.sum_insert_leftStep_min`, stated
-by pull request TauCetiProject/TauCeti#76951, which is to replace it once it is merged.
-
 ## References
 
 * M. Métivier, *Semimartingales: a course on stochastic processes*, de Gruyter, 1982, Theorem 27.1.
