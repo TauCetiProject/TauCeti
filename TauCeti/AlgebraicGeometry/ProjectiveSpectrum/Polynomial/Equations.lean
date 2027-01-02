@@ -8,10 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Topology
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Noetherian.Defs
-import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import Mathlib.RingTheory.Polynomial.Basic
-import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
-import TauCeti.RingTheory.MvPolynomial.Ideal.IrrelevantSaturated
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 
 /-!
 # Projective equations in a single degree
@@ -51,30 +50,16 @@ theorem exists_forall_le_iff_homogeneous_mem (I : Ideal (MvPolynomial σ R))
     ∃ N : ℕ, ∀ n ≥ N, ∀ x : ProjectiveSpectrum (homogeneousSubmodule σ R),
       I ≤ x.asHomogeneousIdeal.toIdeal ↔
         ∀ f ∈ I, f.IsHomogeneous n → f ∈ x.asHomogeneousIdeal := by
-  classical
-  obtain ⟨S, hS⟩ := (Ideal.IsHomogeneous.iff_exists _ _).mp hI
-  obtain ⟨s, hs, hspan⟩ := Submodule.fg_span_iff_fg_span_finset_subset _ |>.mp (hS ▸ hfg)
-  simp only [Ideal.submodule_span_eq] at hspan
-  have hhom : ∀ f ∈ s, ∃ d, f.IsHomogeneous d := by
-    intro f hf
-    obtain ⟨g, _, rfl⟩ := hs hf
-    exact g.property
-  choose d hd using hhom
-  refine ⟨Finset.univ.sup fun f : s ↦ d f f.property, fun n hn x ↦ ⟨?_, ?_⟩⟩
-  · exact fun h f hf _ ↦ h hf
-  · intro h
-    obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp
-      ((AlgebraicGeometry.Proj.iSup_basicOpen_eq_top (homogeneousSubmodule σ R) X
-        (irrelevant_eq_span_X σ R).le).ge (TopologicalSpace.Opens.mem_top x))
-    refine le_of_forall_isHomogeneous_mem ?_
-      (isIrrelevantSaturated_of_X_mul_mem i fun _ hp ↦
-        (x.isPrime.mem_or_mem hp).resolve_left hi) hn h
-    refine le_antisymm ?_ (span_le.mpr fun _ hp ↦ hp.1)
-    conv_lhs => rw [hS, hspan]
-    refine span_le.mpr fun f hf ↦ subset_span ⟨?_, d f hf, ?_, hd f hf⟩
-    · rw [hS, hspan]
-      exact subset_span hf
-    · exact Finset.le_sup (f := fun g : s ↦ d g g.property) (Finset.mem_univ ⟨f, hf⟩)
+  obtain ⟨N, hN⟩ := I.exists_forall_le_iff_homogeneous_mem_of_mem_of_pow_mul_mem hI hfg
+  refine ⟨N, fun n hn x ↦ ?_⟩
+  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp
+    ((AlgebraicGeometry.Proj.iSup_basicOpen_X_eq_top R σ).ge
+      (TopologicalSpace.Opens.mem_top x))
+  have hcancel : ∀ k (f : MvPolynomial σ R),
+      X i ^ k * f ∈ x.asHomogeneousIdeal.toIdeal → f ∈ x.asHomogeneousIdeal.toIdeal :=
+    fun k _ hf ↦ (x.isPrime.mem_or_mem hf).resolve_left fun hk ↦ hi (x.isPrime.mem_of_pow_mem k hk)
+  simpa only [mem_homogeneousSubmodule, HomogeneousIdeal.mem_iff] using
+    hN n hn (X i) (X_mem_homogeneousSubmodule i) x.asHomogeneousIdeal.toIdeal hcancel
 
 /-- In all sufficiently large degrees, the forms of that degree in a finitely generated
 homogeneous ideal cut out exactly its projective zero locus. No radicality or saturation

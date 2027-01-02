@@ -55,15 +55,10 @@ theorem eventually_exists_epi_free_tensor_twistingSheaf_kernel
       (π : ((SheafOfModules.free I : (Proj 𝒜).Modules) ⊗ twistingSheaf 𝒜 (-(r : ℤ)) :
         (Proj 𝒜).Modules) ⟶ F),
       Epi π ∧ (kernel π).IsFinitePresentation := by
-  have hf' (a : Set.range f) : (a : A) ∈ 𝒜 1 := by
-    obtain ⟨_, i, rfl⟩ := a
-    exact hf i
-  have hcover' : ⨆ a : Set.range f, basicOpen 𝒜 (a : A) = ⊤ :=
-    (iSup_range' (basicOpen 𝒜) f).trans hcover
   filter_upwards [eventually_exists_epi_free_tensor_twistingSheaf f hf hcover F]
     with r ⟨I, hI, π, hπ⟩
   have : Epi π := hπ
-  have := isInvertible_twistingSheaf_of_iSup_eq_top _ hf' hcover' (-(r : ℤ))
+  have := isInvertible_twistingSheaf_of_iSup_eq_top f hf hcover (-(r : ℤ))
   -- `SheafOfModules.free I` has syntactic type `SheafOfModules (Proj 𝒜).ringCatSheaf` while
   -- `Scheme.Modules` is semireducible, so `inferInstance` at reducible transparency does not
   -- trigger `Scheme.Modules.isFinitePresentation_tensorObj`.

@@ -197,17 +197,26 @@ theorem bijective_pullbackTwistingSheafMap_app_basicOpen {a : A} (ha : a ∈ �
   bijective_pullbackTwistingSheafMap_app f hf ha le_rfl (isAffineOpen_basicOpen 𝒜 a ha one_pos)
     (isAffineOpen_basicOpen ℬ (f a) (Graded.map_mem f ha) one_pos) n
 
+/-- The twist comparison is invertible if the images of degree-one elements give a cover of
+the source of the projective morphism. No cover away from its image is needed. -/
+theorem isIso_pullbackTwistingSheafMap_of_iSup_basicOpen_map_eq_top {ι : Type*}
+    (a : ι → A) (ha : ∀ i, a i ∈ 𝒜 1)
+    (hcover : ⨆ i, basicOpen ℬ (f (a i)) = ⊤) (n : ℤ) :
+    IsIso (pullbackTwistingSheafMap f hf n) :=
+  (pullbackTwistingSheafMap f hf n).isIso_of_bijective_app
+    (U := fun i ↦ map f hf ⁻¹ᵁ basicOpen 𝒜 (a i))
+    (fun i ↦ isAffineOpen_basicOpen ℬ (f (a i)) (Graded.map_mem f (ha i)) one_pos)
+    (by simpa only [map_preimage_basicOpen] using hcover)
+    fun i ↦ bijective_pullbackTwistingSheafMap_app_basicOpen f hf (ha i) n
+
 /-- **Twisting sheaves pull back to twisting sheaves.** If the standard opens of a family of
 degree-one elements cover `Proj 𝒜`, then the comparison
 `(Proj.map f hf)^* 𝒪_{Proj 𝒜}(n) ⟶ 𝒪_{Proj ℬ}(n)` is an isomorphism for every `n : ℤ`. -/
 theorem isIso_pullbackTwistingSheafMap {ι : Type*} (a : ι → A) (ha : ∀ i, a i ∈ 𝒜 1)
     (hcover : ⨆ i, basicOpen 𝒜 (a i) = ⊤) (n : ℤ) :
     IsIso (pullbackTwistingSheafMap f hf n) :=
-  (pullbackTwistingSheafMap f hf n).isIso_of_bijective_app
-    (U := fun i ↦ map f hf ⁻¹ᵁ basicOpen 𝒜 (a i))
-    (fun i ↦ isAffineOpen_basicOpen ℬ (f (a i)) (Graded.map_mem f (ha i)) one_pos)
-    (by rw [← Scheme.Hom.preimage_iSup, hcover, Scheme.Hom.preimage_top])
-    fun i ↦ bijective_pullbackTwistingSheafMap_app_basicOpen f hf (ha i) n
+  isIso_pullbackTwistingSheafMap_of_iSup_basicOpen_map_eq_top f hf a ha
+    (by simpa only [map_preimage_basicOpen] using (map f hf).iSup_preimage_eq_top hcover) n
 
 /-- The isomorphism `(Proj.map f hf)^* 𝒪_{Proj 𝒜}(n) ≅ 𝒪_{Proj ℬ}(n)` when the standard opens of
 a family of degree-one elements cover `Proj 𝒜`. -/

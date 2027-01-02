@@ -336,12 +336,18 @@ end twistingSheaf
 
 /-- All integer twists are invertible if the standard opens of a family of degree-one
 elements cover `Proj`. -/
-theorem isInvertible_twistingSheaf_of_iSup_eq_top {ι : Type u} (f : ι → A)
+theorem isInvertible_twistingSheaf_of_iSup_eq_top {ι : Type*} (f : ι → A)
     (hf : ∀ i, f i ∈ 𝒜 1) (hcover : ⨆ i, basicOpen 𝒜 (f i) = ⊤) (n : ℤ) :
-    TauCeti.SheafOfModules.IsInvertible (R := (Proj 𝒜).ringCatSheaf) (twistingSheaf 𝒜 n) :=
-  (TauCeti.AlgebraicGeometry.SheafOfModules.LocalTrivializations.ofIsOpenCover (Proj 𝒜)
-    (fun i ↦ basicOpen 𝒜 (f i)) (IsOpenCover.mk hcover)
-    (fun i ↦ twistingSheaf.chartIso n (f i) (hf i) (basicOpen 𝒜 (f i)) le_rfl)).isInvertible
+    TauCeti.SheafOfModules.IsInvertible (R := (Proj 𝒜).ringCatSheaf) (twistingSheaf 𝒜 n) := by
+  have hdegree (a : Set.range f) : (a : A) ∈ 𝒜 1 := by
+    obtain ⟨_, i, rfl⟩ := a
+    exact hf i
+  have htop : ⨆ a : Set.range f, basicOpen 𝒜 (a : A) = ⊤ :=
+    (iSup_range' (basicOpen 𝒜) f).trans hcover
+  exact (TauCeti.AlgebraicGeometry.SheafOfModules.LocalTrivializations.ofIsOpenCover (Proj 𝒜)
+    (fun a : Set.range f ↦ basicOpen 𝒜 (a : A)) (IsOpenCover.mk htop)
+    (fun a ↦ twistingSheaf.chartIso n (a : A) (hdegree a)
+      (basicOpen 𝒜 (a : A)) le_rfl)).isInvertible
 
 end AlgebraicGeometry.Proj
 

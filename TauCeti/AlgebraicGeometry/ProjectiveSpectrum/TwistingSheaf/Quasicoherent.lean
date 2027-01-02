@@ -134,9 +134,8 @@ private theorem isLocalizedModule_basicOpenRestrict (hf : f ∈ 𝒜 d) (hd : 0 
     (a : Γ(Proj 𝒜, basicOpen 𝒜 f)) :
     IsLocalizedModule.Away a ((twistingSheaf 𝒜 n).basicOpenRestrict a) := by
   -- `a` is a fraction `g / fᵏ`
-  obtain ⟨a, rfl⟩ := (ConcreteCategory.bijective_of_isIso (basicOpenIsoAway 𝒜 f hf hd).hom).2 a
+  obtain ⟨a, rfl⟩ := (awayToSection_bijective 𝒜 f hf hd).2 a
   obtain ⟨k, g, hg, rfl⟩ := Away.mk_surjective 𝒜 hf a
-  rw [basicOpenIsoAway_hom]
   exact .mk_of_addCommGroup (Scheme.Modules.isUnit_algebraMap_end_basicOpen _ _)
     (exists_pow_smul_eq_basicOpenRestrict hf hg hd) (exists_pow_smul_eq_zero hf hg hd)
 

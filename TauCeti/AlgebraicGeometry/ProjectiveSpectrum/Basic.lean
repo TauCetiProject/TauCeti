@@ -133,6 +133,13 @@ universe u
 variable {A B σ τ : Type u} [CommRing A] [CommRing B] [SetLike σ A] [AddSubgroupClass σ A]
   [SetLike τ B] [AddSubgroupClass τ B] {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
 
+/-- Degree-zero localization computes the sections on a standard projective open. -/
+theorem awayToSection_bijective {C : Type u} {υ : Type*} [CommRing C] [SetLike υ C]
+    [AddSubgroupClass υ C] (G : ℕ → υ) [GradedRing G] (f : C) {m : ℕ}
+    (hf : f ∈ G m) (hm : 0 < m) : Function.Bijective (awayToSection G f) := by
+  simpa only [basicOpenIsoAway_hom] using
+    ConcreteCategory.bijective_of_isIso (basicOpenIsoAway G f hf hm).hom
+
 /-- The whole affine chart maps into its standard open in projective spectrum. -/
 theorem top_le_awayι_preimage_basicOpen {t : A} {d : ℕ}
     (ht : t ∈ 𝒜 d) (hd : 0 < d) : ⊤ ≤ awayι 𝒜 t ht hd ⁻¹ᵁ basicOpen 𝒜 t := by
@@ -589,7 +596,7 @@ theorem exists_awayToSection_mk_eq {ι : Type*} [Finite ι] {f : A} {d : ℕ} (h
       awayToSection 𝒜 f (Away.mk 𝒜 hf N (c j) (c j).property) := by
   cases nonempty_fintype ι
   have hs (j : ι) : ∃ n c, ∃ hc : c ∈ 𝒜 (n • d), s j = awayToSection 𝒜 f (Away.mk 𝒜 hf n c hc) := by
-    obtain ⟨y, hy⟩ := (ConcreteCategory.bijective_of_isIso (basicOpenIsoAway 𝒜 f hf hd).hom).2 (s j)
+    obtain ⟨y, hy⟩ := (awayToSection_bijective 𝒜 f hf hd).2 (s j)
     obtain ⟨n, c, hc, rfl⟩ := Away.mk_surjective 𝒜 hf y
     exact ⟨n, c, hc, hy.symm⟩
   choose n c hc hs using hs

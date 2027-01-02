@@ -36,6 +36,9 @@ combination of their denominators through the homogeneous Nullstellensatz.
 
 * `AlgebraicGeometry.Proj.twistingSheaf.const_eq_zero_iff`: a fraction `r / s` vanishes on a
   standard open `D₊(g)` iff `r` is killed by a power of `g`.
+* `AlgebraicGeometry.Proj.twistingSheaf.toTwistingSheaf_top_eq_zero_iff`: a homogeneous element
+  gives zero as a global section iff powers of the elements defining a standard open cover
+  kill it, provided those elements belong to the irrelevant ideal.
 * `AlgebraicGeometry.Proj.twistingSheaf.const_eq_const_iff`: two fractions agree on `D₊(g)` iff
   they agree in `A_g`.
 * `AlgebraicGeometry.Proj.twistingSheaf.exists_pow_mul_sub_eq_zero_of_eq_const`: two fractions
@@ -80,6 +83,30 @@ theorem const_eq_zero_iff (hg : g ∈ HomogeneousIdeal.irrelevant 𝒜) {i j : �
   · refine (const_apply ..).trans (Eq.trans ?_ (zero_apply x).symm)
     rw [Localization.mk_eq_mk'_apply, IsLocalization.mk'_eq_zero_iff]
     exact ⟨⟨g ^ N, fun hgN ↦ x.property (x.val.isPrime.mem_of_pow_mem N hgN)⟩, hN⟩
+
+/-- For a cover by standard opens of elements of the irrelevant ideal (for instance, homogeneous
+elements of positive degree), a form gives the zero section of the twist iff it is killed by a
+power of each of these elements. -/
+theorem toTwistingSheaf_top_eq_zero_iff {ι : Type*} (a : ι → A)
+    (ha : ∀ i, a i ∈ HomogeneousIdeal.irrelevant 𝒜) (hcover : ⨆ i, basicOpen 𝒜 (a i) = ⊤)
+    {d : ℕ} (r : 𝒜 d) :
+    toTwistingSheaf 𝒜 (rfl : (d : ℤ) = d) ⊤ r = 0 ↔ ∀ i, ∃ N : ℕ, a i ^ N * r.val = 0 := by
+  have hchart (i : ι) : toTwistingSheaf 𝒜 (rfl : (d : ℤ) = d) (basicOpen 𝒜 (a i)) r = 0 ↔
+      ∃ N : ℕ, a i ^ N * r.val = 0 := by
+    rw [toTwistingSheaf_eq_const]
+    exact const_eq_zero_iff (ha i) ..
+  refine ⟨fun h i ↦ (hchart i).mp ?_, fun h ↦ ?_⟩
+  · have h' := congrArg ((twistingSheaf 𝒜 (d : ℤ)).presheaf.map
+      (homOfLE (le_top (a := basicOpen 𝒜 (a i)))).op) h
+    simpa only [res_toTwistingSheaf, map_zero] using h'
+  · let M := twistingSheaf 𝒜 (d : ℤ)
+    refine TopCat.Sheaf.eq_of_locally_eq' (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat _)
+      (fun i ↦ basicOpen 𝒜 (a i)) ⊤ (fun _ ↦ homOfLE le_top) hcover.ge _ _ fun i ↦ ?_
+    -- The underlying additive sheaf has the same restriction maps as `M.presheaf`.
+    change M.presheaf.map (homOfLE (le_top (a := basicOpen 𝒜 (a i)))).op _ =
+      M.presheaf.map _ 0
+    rw [res_toTwistingSheaf, map_zero]
+    exact (hchart i).mpr (h i)
 
 /-- **Equality of fractions on a standard open.** For `g` in the irrelevant ideal, for instance
 homogeneous of positive degree, the sections `r / s` and `r' / s'` of `𝒪(n)` agree on `D₊(g)` iff
