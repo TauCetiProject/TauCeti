@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.FilteredAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.AdicComplete
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Jacobson
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
-import TauCeti.RingTheory.FilteredAlgebra.Idempotent
+import TauCeti.RingTheory.FilteredAlgebra.CompleteFiltration
 
 /-!
 # `K₀` is insensitive to complete ideals

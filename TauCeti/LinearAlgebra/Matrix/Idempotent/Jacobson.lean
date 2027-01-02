@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 public import TauCeti.RingTheory.FilteredAlgebra.Basic
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Elementary
-import TauCeti.RingTheory.FilteredAlgebra.Idempotent
+import TauCeti.RingTheory.FilteredAlgebra.CompleteFiltration
 import TauCeti.RingTheory.FilteredAlgebra.Matrix
 import TauCeti.RingTheory.Idempotents.Lifting.Jacobson
 import TauCeti.RingTheory.Jacobson.Matrix
