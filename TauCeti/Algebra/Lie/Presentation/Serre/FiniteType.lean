@@ -16,7 +16,6 @@ import TauCeti.Algebra.Lie.Chevalley.Frame.Components
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Presentation.Serre.Injective
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
 /-!
 # The Serre algebra of a Cartan matrix of finite type
@@ -64,14 +63,8 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {CM : Matrix n n ℤ} (K : Type
 Chevalley Lie algebra. So it is Killing, and its Cartan generators are linearly independent. -/
 private theorem isKilling_and_linearIndependent_serreH (hCM : CM.IsFiniteCartan) :
     IsKilling K (Matrix.ToLieAlgebra K CM) ∧ LinearIndependent K (serreH K CM) := by
-  have hdet : hCM.toSymmetrizableDatum.cartan.det ≠ 0 := by
-    rw [toSymmetrizableDatum_cartan]
-    exact hCM.det_ne_zero
-  -- The simply connected Cartan datum with Cartan matrix `CM`, and its root datum.
-  let D := hCM.toSymmetrizableDatum.simplyConnectedCartanDatum hdet
-  have hcartan : D.cartan = CM := by
-    rw [SymmetrizableDatum.cartan_simplyConnectedCartanDatum, toSymmetrizableDatum_cartan]
-  have hD : D.IsFiniteType := by rwa [CartanDatum.isFiniteType_iff, hcartan]
+  -- A simply connected Cartan datum with Cartan matrix `CM`, and its root datum.
+  obtain ⟨D, hcartan, hD⟩ := hCM.exists_cartanDatum_cartan_eq
   let c := hD.base.chevalleyConstants
   -- The simple root vectors of its Chevalley Lie algebra, numbered by the rows of `CM`.
   let B := (hD.base.chevalleyLieBasis c K).reindex hD.toRealisation.rootPairingBaseEquiv.symm

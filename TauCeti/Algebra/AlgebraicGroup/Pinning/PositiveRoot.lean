@@ -10,9 +10,12 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Borel.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Positive roots are sums of simple roots
@@ -30,6 +33,10 @@ positive roots do not change under base change along an injective map, so the sa
 positive roots over `R`. A positive root which is not simple is a sum of two positive roots, at
 which `ψ` takes smaller positive values. Hence every positive root is reached from the simple roots
 by adding positive roots.
+
+Conversely, over a field of characteristic zero every base of the root datum of `T` consists of the
+simple roots of a Borel subgroup containing `T`. Twice the half sum of the positive coroots pairs
+positively with the positive roots, and its dynamic parabolic subgroup is this Borel subgroup.
 
 ## Main declarations
 
@@ -49,6 +56,8 @@ by adding positive roots.
   torus and for which the simple roots are positive contains the Borel subgroup.
 * `TauCeti.SplitMaximalTorus.borel_eq_of_isSimpleRoot_imp`: the simple roots determine the Borel
   subgroup.
+* `TauCeti.SplitMaximalTorus.exists_isBorelOver_forall_isSimpleRoot_iff_mem_support`: every base of
+  the root datum consists of the simple roots of a Borel subgroup.
 * `TauCeti.SplitMaximalTorus.hom_mem_of_isSimpleRoot`: a homomorphism from a reductive group maps
   the Borel subgroup into a closed subgroup `I` if it maps the torus into `I` and its differential
   maps the simple root spaces into the Lie algebra of `I`.
@@ -252,6 +261,42 @@ theorem borel_eq_of_isSimpleRoot_imp
   exact (T.isPositiveRoot_neg_iff hH hB' hBT' hroot).mp
     (.of_isSimpleRoot_imp hH hB hBT h ((T.isPositiveRoot_neg_iff hH hB hBT hroot).mpr hα'))
     hα.isPositiveRoot
+
+/-- **Every base comes from a Borel subgroup.** Let `T` be a split maximal torus of a reductive
+group over a field of characteristic zero, whose roots are those of a root datum on the lattice
+`ℤ^r`. For every base `b` of the root datum there is a Borel subgroup containing `T` whose simple
+roots are those of `b`. -/
+theorem exists_isBorelOver_forall_isSimpleRoot_iff_mem_support {k : Type u} [Field k]
+    [CharZero k] {ι Y : Type*} [AddCommGroup Y] {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
+    {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] (T : SplitMaximalTorus k H r)
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) (b : P.Base)
+    (hroots : Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) :
+    ∃ B : HopfIdeal k H, B.IsBorelOver k H ∧ B ≤ T.definingIdeal ∧
+      ∀ i, T.IsSimpleRoot B (P.root i) ↔ i ∈ b.support := by
+  have : Algebra.Smooth k H := hH.smooth
+  have : Finite ι :=
+    BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
+  have := b.isReduced
+  let ψ := P.twoWeylCocharacter b
+  let B := Cocharacter.parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)
+  have hB : B.IsBorel k H := T.isBorel_parabolicDefiningHopfIdeal_cocharacter hH <| by
+    rw [hroots]
+    rintro _ ⟨i, rfl⟩
+    exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
+  have hBT : B ≤ T.definingIdeal :=
+    (Cocharacter.parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
+      (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ)
+  have hψ (i : ι) : 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ↔ b.IsPos i :=
+    (P.pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff b i).trans (mem_posRoots P b i)
+  refine ⟨B, hB.isBorelOver, hBT, isSimpleRoot_root_iff_mem_support fun α ↦ ?_⟩
+  rw [T.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff ψ, hroots]
+  constructor
+  · rintro ⟨⟨i, hi⟩, hα⟩
+    obtain rfl := Multiplicative.ofAdd.injective hi
+    exact ⟨i, (hψ i).mp hα, rfl⟩
+  · rintro ⟨i, hi, rfl⟩
+    exact ⟨⟨i, rfl⟩, (hψ i).mpr hi⟩
 
 /-- **A homomorphism maps a Borel subgroup into a closed subgroup as soon as it does so on the torus
 and on the root spaces of the simple roots.** Let `B` be a Borel subgroup containing a split maximal

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Cartan.Realisation
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.FiniteCartan
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
 /-!
 # Cartan data of finite type and their root pairings
@@ -41,6 +42,8 @@ group of the realisation, which Mathlib proves finite.
 
 ## Main results
 
+* `Matrix.IsFiniteCartan.exists_cartanDatum_cartan_eq`: every Cartan matrix of finite type is that
+  of a Cartan datum.
 * `TauCeti.CartanDatum.isFiniteType_iff_isFiniteType_cartan`: a datum is of finite type exactly
   when its Cartan matrix satisfies `TauCeti.IsFiniteType`.
 * `TauCeti.CartanDatum.IsFiniteType.toRealisation_sRoot`,
@@ -97,6 +100,19 @@ theorem isFiniteType_iff_isFiniteType_cartan :
   TauCeti.isFiniteType_iff_isFiniteCartan.symm
 
 variable {D}
+
+/-- **Every Cartan matrix of finite type is that of a Cartan datum**, on the coweight lattice `ℤ^ι`
+and its dual. -/
+theorem _root_.Matrix.IsFiniteCartan.exists_cartanDatum_cartan_eq {A : Matrix ι ι ℤ}
+    (hA : A.IsFiniteCartan) :
+    ∃ D : CartanDatum ι (Module.Dual ℤ (ι → ℤ)) (ι → ℤ), D.cartan = A ∧ D.IsFiniteType := by
+  have hdet : hA.toSymmetrizableDatum.cartan.det ≠ 0 := by
+    rw [Matrix.IsFiniteCartan.toSymmetrizableDatum_cartan]
+    exact hA.det_ne_zero
+  have h : (hA.toSymmetrizableDatum.simplyConnectedCartanDatum hdet).cartan = A := by
+    rw [SymmetrizableDatum.cartan_simplyConnectedCartanDatum,
+      Matrix.IsFiniteCartan.toSymmetrizableDatum_cartan]
+  exact ⟨_, h, (isFiniteType_iff _).2 (h.symm ▸ hA)⟩
 
 /-- A morphism of Cartan data preserves and reflects finite type. -/
 theorem Hom.isFiniteType_iff {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
