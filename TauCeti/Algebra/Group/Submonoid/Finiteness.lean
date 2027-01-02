@@ -140,18 +140,18 @@ theorem MonoidHom.exists_fg_forall_nonneg {Z A κ : Type*} [Group Z] [AddCommGro
       ∀ z, (∀ k, 0 ≤ f k (v z).toAdd) → ∃ s ∈ S, v s = v z := by
   let B : AddSubgroup A := v.range.toAddSubgroup'
   have : AddMonoid.FG B := AddGroup.fg_iff_addMonoid_fg.1 inferInstance
-  have hP := (AddSubmonoid.fg_iInf_comap_nonneg fun k ↦ (f k).comp B.subtype).map B.subtype
-  obtain ⟨S, hS, hSP⟩ := ((AddSubmonoid.fg_iff_mul_fg _).1 hP).exists_fg_map_eq_of_le_mrange
-    (f := v) (by rintro x ⟨⟨_, z, hz⟩, -, rfl⟩; exact ⟨z, hz⟩)
+  let P : AddSubmonoid A :=
+    (⨅ k, (AddSubmonoid.nonneg ℤ).comap ((f k).comp B.subtype)).map B.subtype
+  have hP : P.FG := (AddSubmonoid.fg_iInf_comap_nonneg fun k ↦ (f k).comp B.subtype).map B.subtype
+  have mem_P (x : Multiplicative A) :
+      x ∈ AddSubmonoid.toSubmonoid P ↔ (∀ k, 0 ≤ f k x.toAdd) ∧ ∃ z, v z = x := by
+    rw [← SetLike.mem_coe, AddSubmonoid.coe_toSubmonoid_apply, Set.mem_preimage, SetLike.mem_coe]
+    simp [P, B, AddSubmonoid.mem_iInf]
+  obtain ⟨S, hS, hSP⟩ := ((AddSubmonoid.fg_iff_mul_fg P).1 hP).exists_fg_map_eq_of_le_mrange
+    (f := v) fun x hx ↦ ((mem_P x).1 hx).2
   have key (z : Z) : (∃ s ∈ S, v s = v z) ↔ ∀ k, 0 ≤ f k (v z).toAdd := by
-    have h := SetLike.ext_iff.1 hSP (v z)
-    rw [Submonoid.mem_map] at h
-    rw [h]
-    constructor
-    · rintro ⟨w, hw, h⟩ k
-      rw [← h]
-      exact AddSubmonoid.mem_iInf.1 hw k
-    · exact fun h ↦ ⟨⟨(v z).toAdd, z, rfl⟩, AddSubmonoid.mem_iInf.2 h, rfl⟩
+    rw [← Submonoid.mem_map, hSP, mem_P]
+    exact and_iff_left ⟨z, rfl⟩
   exact ⟨S, hS, fun s hs ↦ (key s).1 ⟨s, hs, rfl⟩, fun z ↦ (key z).2⟩
 
 namespace Submonoid

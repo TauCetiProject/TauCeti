@@ -28,7 +28,8 @@ This file proves three facts about the submonoid `Z(λ)⁺` of `Z(λ)(K)` of pos
 `G(R)` (`Subgroup.positiveSubmonoid`).
 
 * The positive elements for `G(R)` are positive for every congruence subgroup of `G(R)`.
-* The monoid `Z(λ)⁺` is finitely generated, up to elements of `G(R)`.
+* There is a finitely generated submonoid `T` of `Z(λ)⁺` such that every element of `Z(λ)⁺` is a
+  product of an element of `T` and an element of `G(R)`.
 * If `R` is henselian with finite residue field, `G` is smooth with connected fibres, and `P(λ)` and
   `P(-λ)` are parabolic, then `G(K) = G(R) T G(R)` for a finitely generated submonoid `T` of
   `Z(λ)⁺`.
@@ -118,11 +119,11 @@ theorem positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup
       ((congruenceSubgroup R H J).map ι).positiveSubmonoid N N' (levi K l).subtype := by
   obtain ⟨E, X, _, π, hπ⟩ := exists_extension K hT
   have : Module.FaithfullyFlat R E.localRing := .of_flat_of_isLocalHom
-  exact BialgHom.positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup hπ J
+  exact π.positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup hπ J
 
-/-- Let the centralizer `Z(λ)` of `λ` be a torus over `R`. The monoid of positive elements of
-`Z(λ)(K)` for `G(R)` is the product of a finitely generated submonoid `T` and of
-`Z(λ)(K) ∩ G(R)`. -/
+/-- Let the centralizer `Z(λ)` of `λ` be a torus over `R`. There is a finitely generated
+monoid `T` of positive elements of `Z(λ)(K)` for `G(R)`, such that every positive element is a
+product of an element of `T` and an element of `Z(λ)(K) ∩ G(R)`. -/
 theorem exists_fg_le_positiveSubmonoid_range
     (hT : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty R
       (.quotient (.of R H) (leviDefiningHopfIdeal l))) :
@@ -133,7 +134,7 @@ theorem exists_fg_le_positiveSubmonoid_range
         (levi K l).subtype, ∃ t ∈ T, t⁻¹ * z ∈ (ι).range.comap (levi K l).subtype := by
   obtain ⟨E, X, _, π, hπ⟩ := exists_extension K hT
   have : Module.FaithfullyFlat R E.localRing := .of_flat_of_isLocalHom
-  refine BialgHom.exists_fg_le_positiveSubmonoid_range hπ ?_ ?_
+  refine π.exists_fg_le_positiveSubmonoid_range hπ ?_ ?_
   · simpa using BialgHom.range_subtype_levi_le_normalizer_unipotent (A := K) l
   · simpa using BialgHom.range_subtype_levi_le_normalizer_unipotent_oppositeCocharacter (A := K) l
 

@@ -34,8 +34,9 @@ Let `N` and `N'` be subgroups of `G(K)`. This file studies the monoid `Z⁺` of 
 
 * Positive elements for `G(R)` are positive for every congruence subgroup of `G(R)`
   (`BialgHom.positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup`).
-* If `G` is of finite type and `Z` normalizes `N` and `N'`, then `Z⁺ = T · (Z ∩ G(R))` for a
-  finitely generated submonoid `T` of `Z⁺` (`BialgHom.exists_fg_le_positiveSubmonoid_range`).
+* If `G` is of finite type and `Z` normalizes `N` and `N'`, then there is a finitely generated
+  submonoid `T` of `Z⁺` such that every element of `Z⁺` is a product of an element of `T` and an
+  element of `Z ∩ G(R)` (`BialgHom.exists_fg_le_positiveSubmonoid_range`).
 
 For the proof, choose generators `f` of the `S`-algebra `S ⊗ H` such that `D(X)` acts on `f` by a
 character `x`, for the conjugation action (`BialgHom.exists_adjoin_eq_top_forall_conj_apply`). Let
@@ -152,6 +153,7 @@ private theorem character_mem_range {s : Set (S ⊗[R] H)} (hs : Algebra.adjoin 
     congr 2
     group
 
+variable (π) in
 /-- **Bounded orbits in congruence subgroups.** Let `K` be the total ring of fractions of `R`, and
 `S` a noetherian and faithfully flat `R`-algebra that is integrally closed in a domain `L`, which is
 also a `K`-algebra. Let `π : D(X) → G_S` be a homomorphism. Let `z ∈ G(K)` be in the image of
@@ -225,6 +227,7 @@ private theorem forall_conj_mem_range_inf_iff {s : Set (S ⊗[R] H)} (hs : Algeb
 
 include hZ
 
+variable (π) in
 /-- **Positive elements for `G(R)` are positive for its congruence subgroups.** Let `K` be the total
 ring of fractions of `R`, and `S` a noetherian and faithfully flat `R`-algebra that is integrally
 closed in a domain `L`, which is also a `K`-algebra. Let `π : D(X) → G_S` be a homomorphism, and
@@ -239,10 +242,10 @@ theorem positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup
   have hp (n : ℕ) := Subgroup.mem_positiveSubmonoid_iff.1 (pow_mem ha n)
   have hle := Subgroup.map_le_range ι (congruenceSubgroup R H J)
   refine Subgroup.mem_positiveSubmonoid_iff.2 ⟨fun u hu ↦ ⟨?_, ?_⟩, fun u hu ↦ ⟨?_, ?_⟩⟩
-  · exact conj_mem_map_congruenceSubgroup_of_forall_pow_conj_mem_range (hZ a a.property) hu.1
+  · exact π.conj_mem_map_congruenceSubgroup_of_forall_pow_conj_mem_range (hZ a a.property) hu.1
       fun n ↦ by simpa using ((hp n).1 u ⟨hle hu.1, hu.2⟩).1
   · simpa using ((hp 1).1 u ⟨hle hu.1, hu.2⟩).2
-  · simpa using conj_mem_map_congruenceSubgroup_of_forall_pow_conj_mem_range
+  · simpa using π.conj_mem_map_congruenceSubgroup_of_forall_pow_conj_mem_range
       (hZ _ (inv_mem a.property)) hu.1 fun n ↦ by simpa using ((hp n).2 u ⟨hle hu.1, hu.2⟩).1
   · simpa using ((hp 1).2 u ⟨hle hu.1, hu.2⟩).2
 
@@ -282,6 +285,7 @@ section DVR
 variable [IsFractionRing R K] [Module.FaithfullyFlat R S] [IsFractionRing S L]
   [Algebra.FiniteType R H] [IsDomain S] [IsDiscreteValuationRing S]
 
+variable (π) in
 /-- **The monoid of positive elements is finitely generated modulo `Z ∩ G(R)`.** Let `K` be the
 total ring of fractions of `R`, let `S` be a discrete valuation ring that is faithfully flat over
 `R`, and let its fraction field `L` be a `K`-algebra. Let `G` be of finite type, and let
