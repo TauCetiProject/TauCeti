@@ -40,8 +40,11 @@ over `ℤ` such window sums are bounded on `ℓ^q`.
   homogeneous dyadic partition; applied both ways, two partitions give comparable norms.
 * `TemperedDistribution.memHomogeneousBesov_iff_of_isHomogeneousDyadicPartition`: membership in
   `\dot B^s_{p,q}` is read off from the blocks of any homogeneous dyadic partition.
+* `TemperedDistribution.MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_memℓp`: the
+  blocks of an element of `\dot B^s_{p,q}` for any homogeneous dyadic family are `Lᵖ` functions with
+  weighted norms in `ℓ^q`.
 * `TemperedDistribution.MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_norm_eq`: the blocks
-  for any homogeneous dyadic partition are bounded functions, with norms `2^{j (n/p - s)}` times an
+  for any homogeneous dyadic family are bounded functions, with norms `2^{j (n/p - s)}` times an
   `ℓ^q` sequence.
 * `TauCeti.HomogeneousBesovSpace.weightedDyadicBlocks`: the weighted blocks `(2^{js} ψⱼ(D) u)ⱼ` of a
   homogeneous dyadic family as a continuous linear map `\dot B^s_{p,q} → ℓ^q(ℤ, Lᵖ)`.
@@ -207,6 +210,39 @@ namespace TemperedDistribution
 
 variable {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
 
+/-- If the blocks `ψⱼ(D) u` for a homogeneous dyadic partition are `Lᵖ` functions whose norms,
+weighted by `2^{js}`, lie in `ℓ^q`, then so are the blocks for any homogeneous dyadic family. -/
+private theorem exists_fourierMultiplierCLM_eq_and_memℓp
+    (hψ : TauCeti.IsHomogeneousDyadicPartition ψ) (hψ' : TauCeti.IsHomogeneousDyadicFamily ψ')
+    {u : 𝓢'(E, F)} {f : ℤ → Lp F p (volume : Measure E)}
+    (hf : ∀ j, fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = f j)
+    (hmem : Memℓp (fun j : ℤ ↦ (2 : ℝ) ^ (s * j) * ‖f j‖) q) :
+    ∃ f' : ℤ → Lp F p (volume : Measure E),
+      (∀ j, fourierMultiplierCLM F (fun ξ ↦ (ψ' j ξ : ℂ)) u = f' j) ∧
+        Memℓp (fun j : ℤ ↦ (2 : ℝ) ^ (s * j) * ‖f' j‖) q := by
+  obtain ⟨K, L, -, hKL⟩ :=
+    hψ.exists_fourierMultiplierCLM_eq_and_two_rpow_mul_norm_le (F := F) hψ' s
+  obtain ⟨f', hf', hle⟩ := hKL f hf
+  refine ⟨f', hf', ((hmem.sum_add (Finset.Ico (-(L : ℤ)) L)).const_mul K).mono fun j ↦ ?_⟩
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact hle j
+
+/-- **The blocks of a homogeneous Besov distribution for any homogeneous dyadic family.** If
+`u ∈ \dot B^s_{p,q}` and `ψ` is a smooth homogeneous dyadic family, then the blocks `ψⱼ(D) u` are
+`Lᵖ` functions `fⱼ` and the sequence `2^{js} ‖fⱼ‖_p`, `j ∈ ℤ`, lies in `ℓ^q`. If `ψ` is a partition,
+this characterises `\dot B^s_{p,q}`
+(`TemperedDistribution.memHomogeneousBesov_iff_of_isHomogeneousDyadicPartition`). -/
+theorem MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_memℓp {u : 𝓢'(E, F)}
+    (hu : u.MemHomogeneousBesov φ s p q) (hψ : TauCeti.IsHomogeneousDyadicFamily ψ) :
+    ∃ f : ℤ → Lp F p (volume : Measure E),
+      (∀ j, fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = f j) ∧
+        Memℓp (fun j : ℤ ↦ (2 : ℝ) ^ (s * j) * ‖f j‖) q := by
+  rw [memHomogeneousBesov_iff] at hu
+  simp_rw [homogeneousLittlewoodPaleyBlock_apply] at hu
+  obtain ⟨f, hf, hmem⟩ := hu
+  exact TemperedDistribution.exists_fourierMultiplierCLM_eq_and_memℓp
+    φ.isHomogeneousDyadicPartition_littlewoodPaley hψ hf hmem
+
 /-- **Homogeneous Besov membership through any homogeneous dyadic partition.** For every smooth
 homogeneous dyadic partition `ψ`, a tempered distribution `u` lies in `\dot B^s_{p,q}` exactly when
 its blocks `ψⱼ(D) u` are `Lᵖ` functions `fⱼ` and the sequence `2^{js} ‖fⱼ‖_p`, `j ∈ ℤ`, lies in
@@ -216,38 +252,24 @@ theorem memHomogeneousBesov_iff_of_isHomogeneousDyadicPartition
     u.MemHomogeneousBesov φ s p q ↔ ∃ f : ℤ → Lp F p (volume : Measure E),
       (∀ j, fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = f j) ∧
         Memℓp (fun j : ℤ ↦ (2 : ℝ) ^ (s * j) * ‖f j‖) q := by
-  -- One implication, between two arbitrary partitions.
-  have key {ψ ψ' : ℤ → E → ℝ} (hψ : TauCeti.IsHomogeneousDyadicPartition ψ)
-      (hψ' : TauCeti.IsHomogeneousDyadicPartition ψ') :
-      (∃ f : ℤ → Lp F p (volume : Measure E),
-        (∀ j, fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = f j) ∧
-          Memℓp (fun j : ℤ ↦ (2 : ℝ) ^ (s * j) * ‖f j‖) q) →
-      ∃ f : ℤ → Lp F p (volume : Measure E),
-        (∀ j, fourierMultiplierCLM F (fun ξ ↦ (ψ' j ξ : ℂ)) u = f j) ∧
-          Memℓp (fun j : ℤ ↦ (2 : ℝ) ^ (s * j) * ‖f j‖) q := by
-    rintro ⟨f, hf, hmem⟩
-    obtain ⟨K, L, -, hKL⟩ := hψ.exists_fourierMultiplierCLM_eq_and_two_rpow_mul_norm_le (F := F)
-      hψ'.toIsHomogeneousDyadicFamily s
-    obtain ⟨f', hf', hle⟩ := hKL f hf
-    refine ⟨f', hf', ((hmem.sum_add (Finset.Ico (-(L : ℤ)) L)).const_mul K).mono fun j ↦ ?_⟩
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact hle j
-  have hφ := φ.isHomogeneousDyadicPartition_littlewoodPaley
+  refine ⟨fun hu ↦ hu.exists_fourierMultiplierCLM_eq_and_memℓp hψ.toIsHomogeneousDyadicFamily,
+    fun ⟨f, hf, hmem⟩ ↦ ?_⟩
   rw [memHomogeneousBesov_iff]
   simp_rw [homogeneousLittlewoodPaleyBlock_apply]
-  exact ⟨key hφ hψ, key hψ hφ⟩
+  exact exists_fourierMultiplierCLM_eq_and_memℓp hψ
+    φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily hf hmem
 
 /-- **The blocks of a homogeneous Besov distribution are bounded functions.** By the Bernstein
-embedding the blocks `ψⱼ(D) u` of `u ∈ \dot B^s_{p,q}` for a smooth homogeneous dyadic partition `ψ`
+embedding the blocks `ψⱼ(D) u` of `u ∈ \dot B^s_{p,q}` for a smooth homogeneous dyadic family `ψ`
 are bounded functions `g j` with `‖g j‖_∞ = 2^{j (n/p - s)} b j`, where `b ∈ ℓ^q(ℤ)` depends on `u`
 and `ψ`, `n` is the dimension of `E` and `1/∞ = 0`. -/
 theorem MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_norm_eq {u : 𝓢'(E, F)}
-    (hu : u.MemHomogeneousBesov φ s p q) (hψ : TauCeti.IsHomogeneousDyadicPartition ψ) :
+    (hu : u.MemHomogeneousBesov φ s p q) (hψ : TauCeti.IsHomogeneousDyadicFamily ψ) :
     ∃ b : ℤ → ℝ, Memℓp b q ∧ ∃ g : ℤ → Lp F ∞ (volume : Measure E),
       (∀ j, fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = g j) ∧
         ∀ j : ℤ, ‖g j‖ = 2 ^ ((Module.finrank ℝ E * p.toReal⁻¹ - s) * j) * b j := by
-  obtain ⟨g, hg, hmem⟩ := (memHomogeneousBesov_iff_of_isHomogeneousDyadicPartition hψ).1
-    (hu.mono_exponent (le_top : p ≤ ∞))
+  obtain ⟨g, hg, hmem⟩ :=
+    (hu.mono_exponent (le_top : p ≤ ∞)).exists_fourierMultiplierCLM_eq_and_memℓp hψ
   refine ⟨_, hmem, g, hg, fun j ↦ ?_⟩
   rw [ENNReal.toReal_top, inv_zero, sub_zero, ← mul_assoc, ← Real.rpow_add two_pos,
     ← add_mul, sub_add_sub_cancel, sub_self, zero_mul, Real.rpow_zero, one_mul]

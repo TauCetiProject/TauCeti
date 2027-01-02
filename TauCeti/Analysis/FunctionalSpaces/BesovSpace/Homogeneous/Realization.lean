@@ -12,7 +12,6 @@ import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousReconstruction
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.DyadicPartition
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Lp
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Data.ENNReal.Finrank
 
@@ -38,8 +37,8 @@ summability of `b` when `s = n / p` and `q ≤ 1`. The high-frequency half conve
 tempered distribution.
 
 For `1 ≤ p < ∞` on a nontrivial space, `Lᵖ ⊆ \dot B^0_{p,∞}` and every `Lᵖ` function lies in `𝓢'_h`,
-so `f = ∑_{j ∈ ℤ} ψⱼ(D) f` for `f ∈ Lᵖ`
-(`TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM_of_ne_top`).
+so `f = ∑_{j ∈ ℤ} ψⱼ(D) f` for `f ∈ Lᵖ`. This is proved in
+`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.LpReconstruction`.
 
 The space `𝓢'_h` is defined through a bump function `φ`, here the one from which the Besov space is
 built. The realisation lies in the space `𝓢'_h` of every bump function
@@ -61,8 +60,6 @@ built. The realisation lies in the space `𝓢'_h` of every bump function
 * `TauCeti.HomogeneousBesovSpace.realization`: the realisation as a linear map, with
   `realization_mem`, `isVanishingOn_fourier_toDistr_sub_realization`, `hasSum_realization`,
   `tendsto_sum_realization` and `realization_eq_zero_iff`.
-* `TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM_of_ne_top`: every `Lᵖ` function,
-  `p < ∞`, is the sum of its blocks.
 
 ## References
 
@@ -87,9 +84,9 @@ variable {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p
 
 /-- **The low-frequency blocks are summable in `L^∞`, below the critical regularity.** Let
 `u ∈ \dot B^s_{p,q}` with `s < n / p`, or `s = n / p` and `q ≤ 1`. For every smooth homogeneous
-dyadic partition `ψ`, the blocks `ψ₋ₖ(D) u`, `k ∈ ℕ`, are bounded functions with summable norms. -/
+dyadic family `ψ`, the blocks `ψ₋ₖ(D) u`, `k ∈ ℕ`, are bounded functions with summable norms. -/
 private theorem MemHomogeneousBesov.exists_fourierMultiplierCLM_eq_and_summable {ψ : ℤ → E → ℝ}
-    (hψ : TauCeti.IsHomogeneousDyadicPartition ψ) {u : 𝓢'(E, F)}
+    (hψ : TauCeti.IsHomogeneousDyadicFamily ψ) {u : 𝓢'(E, F)}
     (hu : u.MemHomogeneousBesov φ s p q)
     (hs : s < Module.finrank ℝ E * p.toReal⁻¹ ∨ (s = Module.finrank ℝ E * p.toReal⁻¹ ∧ q ≤ 1)) :
     ∃ g : ℕ → Lp F ∞ (volume : Measure E),
@@ -114,7 +111,8 @@ theorem MemHomogeneousBesov.exists_hasSum_fourierMultiplierCLM {u : 𝓢'(E, F)}
     ∃ v : 𝓢'(E, F), HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u) v ∧
       IsVanishingOn (𝓕 (u - v) : 𝓢'(E, F)) {0}ᶜ ∧
         ∀ φ' : ContDiffBump (0 : E), v ∈ vanishingAtLowFrequencies F φ' :=
-  have ⟨_, hg, hsum⟩ := hu.exists_fourierMultiplierCLM_eq_and_summable hψ hs
+  have ⟨_, hg, hsum⟩ := hu.exists_fourierMultiplierCLM_eq_and_summable
+    hψ.toIsHomogeneousDyadicFamily hs
   hψ.exists_hasSum_fourierMultiplierCLM_of_summable hg hsum
 
 /-- **Reconstruction in `𝓢'_h`, below the critical regularity.** Let `u ∈ \dot B^s_{p,q}` with
@@ -127,7 +125,8 @@ theorem MemHomogeneousBesov.hasSum_fourierMultiplierCLM {u : 𝓢'(E, F)}
     {φ' : ContDiffBump (0 : E)} (hu' : u ∈ vanishingAtLowFrequencies F φ')
     {ψ : ℤ → E → ℝ} (hψ : TauCeti.IsHomogeneousDyadicPartition ψ) :
     HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u) u :=
-  have ⟨_, hg, hsum⟩ := hu.exists_fourierMultiplierCLM_eq_and_summable hψ hs
+  have ⟨_, hg, hsum⟩ := hu.exists_fourierMultiplierCLM_eq_and_summable
+    hψ.toIsHomogeneousDyadicFamily hs
   hψ.hasSum_fourierMultiplierCLM_of_summable hu' hg hsum
 
 /-- **The realisation of a homogeneous Besov class.** Let `u ∈ \dot B^s_{p,q}` with `s < n / p`, or
@@ -159,7 +158,8 @@ theorem MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_bump {u : 𝓢'(E, 
     {φ₁ : ContDiffBump (0 : E)} (hu' : u ∈ vanishingAtLowFrequencies F φ₁)
     (φ' : ContDiffBump (0 : E)) : u ∈ vanishingAtLowFrequencies F φ' := by
   obtain ⟨b, hb, g, hg, hgb⟩ :=
-    hu.exists_fourierMultiplierCLM_eq_and_norm_eq φ₁.isHomogeneousDyadicPartition_littlewoodPaley
+    hu.exists_fourierMultiplierCLM_eq_and_norm_eq
+      φ₁.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily
   exact mem_vanishingAtLowFrequencies_of_tendsto_block hu'
     (.of_forall fun j ↦ (homogeneousLittlewoodPaleyBlock_apply φ₁ j u).trans (hg j))
     (squeeze_zero_norm (fun j ↦ (hgb j).le) (hb.tendsto_two_rpow_mul_atBot hs)) φ'
@@ -339,24 +339,3 @@ theorem realization_eq_realization_iff [Fact (1 ≤ q)] (u v : HomogeneousBesovS
     Metric.inseparable_iff]
 
 end TauCeti.HomogeneousBesovSpace
-
-open TemperedDistribution in
-/-- **Every `Lᵖ` function, `p < ∞`, is the sum of its blocks.** Let `ψ` be a smooth homogeneous
-dyadic partition of a nontrivial space and `1 ≤ p < ∞`. Then `f = ∑_{j ∈ ℤ} ψⱼ(D) f`,
-unconditionally in the tempered distributions, for every `f ∈ Lᵖ`. At `p = ∞` this fails for a
-nonzero constant function, all of whose blocks vanish. -/
-theorem TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM_of_ne_top [CompleteSpace F]
-    [Nontrivial E] {ψ : ℤ → E → ℝ} (hψ : IsHomogeneousDyadicPartition ψ) {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : p ≠ ∞) (f : Lp F p (volume : Measure E)) :
-    HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F))) f := by
-  let φ : ContDiffBump (0 : E) := default
-  -- `f` lies in `\dot B^0_{p,∞}`, and `0 < n / p`.
-  obtain ⟨_, hC⟩ := HomogeneousBesovSpace.exists_toDistr_eq_toTemperedDistribution_and_norm_le F φ
-  obtain ⟨v, hv, -⟩ := hC.2 f
-  have hf : (f : 𝓢'(E, F)).MemHomogeneousBesov φ 0 p ∞ :=
-    hv ▸ HomogeneousBesovSpace.memHomogeneousBesov_toDistr v
-  refine hf.hasSum_fourierMultiplierCLM (.inl ?_) (φ' := φ) ?_ hψ
-  · have hn : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos
-    exact mul_pos hn (inv_pos.2 (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp))
-  · rw [← mem_vanishingAtLowFrequenciesLp, vanishingAtLowFrequenciesLp_eq_top φ hp]
-    exact Submodule.mem_top

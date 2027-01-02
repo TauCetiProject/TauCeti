@@ -24,9 +24,10 @@ different scales is assumed, nor any sign or symmetry.
 
 This is the counterpart over `ℤ` of the inhomogeneous notions `TauCeti.IsDyadicFamily` and
 `TauCeti.IsDyadicPartition`, in which a single piece collects all the low frequencies. Here every
-piece vanishes near the origin, so the pieces cannot sum to `1` there. The pieces `ψⱼ` with `j ≥ 1`
-of a homogeneous partition are completed to an inhomogeneous one by the single piece
-`1 - ∑_{j ≥ 1} ψⱼ`, which is smooth and compactly supported.
+piece vanishes near the origin, so the pieces cannot sum to `1` there. If `E` is
+finite-dimensional, the pieces `ψⱼ` with `j ≥ 1` of a homogeneous partition are completed to an
+inhomogeneous one by the single piece `1 - ∑_{j ≥ 1} ψⱼ`, which is then smooth and compactly
+supported.
 
 The basic examples are the dilates `ψⱼ = ψ (2^{-j} ·)` of one smooth function `ψ` supported in an
 annulus. If `χ` is smooth and compactly supported, and equal to `1` near the origin, then the
@@ -43,8 +44,8 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
 * `TauCeti.IsHomogeneousDyadicFamily.hasSum_mul` and
   `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
   products with the pieces of a partition, of which only the nearby ones contribute.
-* `TauCeti.IsHomogeneousDyadicPartition.exists_isDyadicPartition`: the pieces of index `j ≥ 1`
-  belong to an inhomogeneous dyadic partition.
+* `TauCeti.IsHomogeneousDyadicPartition.exists_isDyadicPartition`: on a finite-dimensional space,
+  the pieces of index `j ≥ 1` belong to an inhomogeneous dyadic partition.
 * `TauCeti.isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: the family of dilates of a function
   supported in an annulus.
 * `TauCeti.isHomogeneousDyadicPartition_telescope`: the partition of a cutoff function.
@@ -204,8 +205,9 @@ private theorem IsHomogeneousDyadicPartition.exists_hasSum_one_sub [FiniteDimens
     · exact .inr (hsum.unique (hasSum_sum_of_ne_finset_zero fun j hj ↦ hhigh hj hξ'.le))
 
 /-- **A homogeneous dyadic partition extends to an inhomogeneous one.** For every smooth homogeneous
-dyadic partition `ψ` there is a smooth inhomogeneous dyadic partition `Ψ` with `Ψⱼ = ψⱼ` for
-`j ≥ 1`. Its first piece `Ψ₀ = 1 - ∑_{j ≥ 1} ψⱼ` collects the low frequencies. -/
+dyadic partition `ψ` of a finite-dimensional space there is a smooth inhomogeneous dyadic partition
+`Ψ` with `Ψⱼ = ψⱼ` for `j ≥ 1`. Its first piece `Ψ₀ = 1 - ∑_{j ≥ 1} ψⱼ` collects the low
+frequencies. -/
 theorem IsHomogeneousDyadicPartition.exists_isDyadicPartition [FiniteDimensional ℝ E]
     {ψ : ℤ → E → ℝ} (hψ : IsHomogeneousDyadicPartition ψ) :
     ∃ Ψ : ℕ → E → ℝ, IsDyadicPartition Ψ ∧ ∀ j : ℕ, Ψ (j + 1) = ψ (j + 1) := by

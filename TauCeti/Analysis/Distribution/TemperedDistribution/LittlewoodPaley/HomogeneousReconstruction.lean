@@ -66,17 +66,6 @@ theorem summable_fourierMultiplierCLM_natCast_add_one (hψ : IsHomogeneousDyadic
   obtain ⟨Ψ, hΨ, hΨψ⟩ := hψ.exists_isDyadicPartition
   simpa only [hΨψ] using (summable_nat_add_iff 1).2 (hΨ.hasSum_fourierMultiplierCLM u).summable
 
-/-- If no `f i` has spectrum in `s`, then neither has the sum `v` of the `f i`. -/
-private theorem isVanishingOn_fourier_of_hasSum {ι : Type*} {f : ι → 𝓢'(E, F)} {v : 𝓢'(E, F)}
-    {s : Set E} (hf : ∀ i, IsVanishingOn (𝓕 (f i) : 𝓢'(E, F)) s) (hv : HasSum f v) :
-    IsVanishingOn (𝓕 v : 𝓢'(E, F)) s := by
-  intro η hη
-  have h := (hv.map (fourierCLM ℂ 𝓢'(E, F)) (fourierCLM ℂ 𝓢'(E, F)).continuous).map
-    (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) F η)
-    (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) F η).continuous
-  refine h.unique (hasSum_zero.congr_fun fun i ↦ ?_)
-  exact hf i η hη
-
 /-- The sum of a series of blocks `∑ⱼ ψⱼ(D) u` differs from `u` by a distribution with spectrum at
 the origin. -/
 theorem isVanishingOn_fourier_sub_of_hasSum (hψ : IsHomogeneousDyadicPartition ψ)

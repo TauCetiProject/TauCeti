@@ -42,6 +42,8 @@ because the exterior derivative of a cutoff equal to one vanishes near the suppo
 * `Distribution.IsVanishingOn.zero`, `Distribution.IsVanishingOn.neg`,
   `Distribution.IsVanishingOn.add`, `Distribution.IsVanishingOn.sub`,
   `Distribution.IsVanishingOn.smul`: maps vanishing on a set form a subspace.
+* `Distribution.IsVanishingOn.of_hasSum`: a pointwise sum of a series of maps vanishing on a set
+  vanishes on it.
 * `Distribution.dsupport_zero`, `Distribution.dsupport_neg`, `Distribution.dsupport_smul_subset`,
   `Distribution.dsupport_smul_of_ne_zero`: support under zero, negation, and scalar multiplication.
 * `Distribution.isVanishingOn_of_forall_inter`: an additive map on test functions vanishes on an
@@ -135,6 +137,12 @@ theorem IsVanishingOn.sub [SubNegZeroMonoid V] {f g : 𝓕 → V} {s : Set α}
 theorem IsVanishingOn.smul [Zero V] [SMulZeroClass R V] {f : 𝓕 → V} {s : Set α} (a : R)
     (hf : IsVanishingOn f s) : IsVanishingOn (a • f) s := fun φ hφ ↦ by
   simp [hf φ hφ]
+
+/-- The pointwise sum of a series of maps vanishing on a set vanishes on it. -/
+theorem IsVanishingOn.of_hasSum [AddCommMonoid V] [TopologicalSpace V] [T2Space V] {ι : Type*}
+    {f : ι → 𝓕 → V} {g : 𝓕 → V} {s : Set α} (hf : ∀ i, IsVanishingOn (f i) s)
+    (hg : ∀ φ, HasSum (fun i ↦ f i φ) (g φ)) : IsVanishingOn g s := fun φ hφ ↦
+  (hg φ).unique (hasSum_zero.congr_fun fun i ↦ hf i φ hφ)
 
 /-- The distributional support of the zero map is empty. -/
 @[simp]

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
@@ -31,9 +32,9 @@ band-limited functions are reproduced by a multiplier with a smooth compactly su
 the starting point of Bernstein's inequalities.
 
 The multipliers are Mathlib's, defined for a normed target space `F`. The statements that
-derivatives and the Laplacian preserve the vanishing of the Fourier transform do not involve
-multipliers, and hold for tempered distributions with values in any topological vector space `F`
-over `ℂ`.
+derivatives, the Laplacian and sums of series preserve the vanishing of the Fourier transform do
+not involve multipliers, and hold for tempered distributions with values in any topological vector
+space `F` over `ℂ`, Hausdorff in the case of series.
 
 ## Main results
 
@@ -74,6 +75,7 @@ over `ℂ`.
   `TemperedDistribution.isVanishingOn_fourier_iteratedLineDerivOp`,
   `TemperedDistribution.isVanishingOn_fourier_laplacian`: derivatives and the Laplacian preserve
   the vanishing of the Fourier transform.
+* `TemperedDistribution.isVanishingOn_fourier_of_hasSum`: so does the sum of a series.
 -/
 
 public section
@@ -126,6 +128,16 @@ theorem isVanishingOn_fourier_laplacian {u : 𝓢'(E, F)} {s : Set E}
   rw [ContinuousLinearMap.comp_apply, LineDeriv.lineDerivOpCLM_apply,
     LineDeriv.lineDerivOpCLM_apply, ← fourier_apply]
   exact isVanishingOn_fourier_lineDerivOp (isVanishingOn_fourier_lineDerivOp hu _) _ ψ hψ
+
+/-- **Summation does not enlarge the spectrum.** If the Fourier transforms of the terms `f i` of a
+series vanish on `s`, so does that of its sum `v` in `𝓢'(E, F)`. -/
+theorem isVanishingOn_fourier_of_hasSum [T2Space F] {ι : Type*} {f : ι → 𝓢'(E, F)} {v : 𝓢'(E, F)}
+    {s : Set E} (hf : ∀ i, IsVanishingOn (𝓕 (f i) : 𝓢'(E, F)) s) (hv : HasSum f v) :
+    IsVanishingOn (𝓕 v : 𝓢'(E, F)) s :=
+  .of_hasSum hf fun ψ ↦ by
+    simp only [fourier_apply]
+    exact hv.map (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) F (𝓕 ψ))
+      (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) F (𝓕 ψ)).continuous
 
 end TVS
 
