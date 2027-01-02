@@ -34,7 +34,7 @@ of the root datum are positive, then `B(k)` and the root groups of the negatives
   the root groups in `B`.
 * `TauCeti.SplitMaximalTorus.RootGroups.range_rootPoints_le_quotientPointsSubgroup_iff`: a root is
   positive if and only if its root group lies in `B`.
-* `TauCeti.SplitMaximalTorus.RootGroups.quotientPointsSubgroup_sup_iSup_range_rootPoints_eq_top`:
+* `TauCeti.SplitMaximalTorus.RootGroups.quotientPointsSubgroup_sup_iSup_range_rootPoints_reflectionPerm_eq_top`:
   `B(k)` and the root groups of the negatives of the simple roots generate `G(k)`.
 
 ## References
@@ -87,7 +87,7 @@ end Points
 /-- **A closed subgroup `B ⊇ T` with positive simple roots and the root groups of their negatives
 generate `G(k)`.** Here `G` is connected and `k` is algebraically closed of characteristic zero.
 This applies to a Borel subgroup `B` containing `T` and a base of positive roots. -/
-theorem quotientPointsSubgroup_sup_iSup_range_rootPoints_eq_top [IsAlgClosed k]
+theorem quotientPointsSubgroup_sup_iSup_range_rootPoints_reflectionPerm_eq_top [IsAlgClosed k]
     [ConnectedSpace (PrimeSpectrum H)] {B : HopfIdeal k H} (hBT : B ≤ T.definingIdeal) {b : P.Base}
     (hb : ∀ i ∈ b.support, T.IsPositiveRoot B (P.root i)) :
     CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k) ⊔

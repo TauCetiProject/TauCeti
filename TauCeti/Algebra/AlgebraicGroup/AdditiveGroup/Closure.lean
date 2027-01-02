@@ -140,7 +140,8 @@ theorem _root_.CommHopfAlgCat.Hom.mapDomain_gaPointsMulEquiv_symm_mem_quotientPo
         (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k) x).mpr <| by
           rwa [← LieSubalgebra.toSubmodule_le_toSubmodule, range_derivationCompLieHom_eq_span,
             Submodule.span_singleton_le_iff_mem]
-      rw [CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp]
+      rw [CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+        ← CommHopfAlgCat.coe_quotientPointsHom H I (CommAlgCat.of k A)]
       exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I _ _
     · rw [ofAdd_zero, map_one, map_one]
       exact one_mem _
