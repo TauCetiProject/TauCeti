@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Projective
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Basic
+public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 import TauCeti.CategoryTheory.Adjunction.Injective
 import Mathlib.CategoryTheory.Abelian.ShortExact
 
@@ -422,3 +423,85 @@ end ModuleFunctor
 end IsExactModule
 
 end TauCeti
+
+/-! ### Projective-object preservation by left-linear functors
+
+A unit presentation acts by an epimorphism on the source projective object. Its splitting
+maps to a retract, while a split-epic lineator makes the intermediate target object projective.
+These criteria do not require bundled scalar-linear module functors.
+
+Preservation criteria contributed by Jin-Cheng Guu, aided by Muse Spark and Codex.
+-/
+
+open scoped MonoidalLeftAction
+open CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+namespace CategoryTheory.Functor
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+  {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
+  {N : Type u₃} [Category.{v₃} N] [MonoidalLeftAction C N]
+  [TauCeti.IsExactModule C N] (F : M ⥤ N)
+
+/-- A lax left-linear functor into an exact module category sends a projective object
+to a projective object when its unit-presentation action is epic and its lineator is split epic. -/
+theorem LaxLeftLinear.projective_obj_of_unitPresentation [F.LaxLeftLinear C]
+    (U : ProjectivePresentation (𝟙_ C)) (m : M) [Projective m]
+    [Epi (U.f ⊵ₗ m)] [IsSplitEpi (LaxLeftLinear.μₗ F U.p m)] : Projective (F.obj m) := by
+  let p : U.p ⊙ₗ m ⟶ m := (U.f ⊵ₗ m) ≫ (λₗ m).hom
+  have : Epi p := epi_comp _ _
+  have : Projective (U.p ⊙ₗ F.obj m) := TauCeti.IsExactModule.projective_actionObj _ _
+  have : Projective (F.obj (U.p ⊙ₗ m)) :=
+    (Retract.mk (section_ (LaxLeftLinear.μₗ F U.p m))
+      (LaxLeftLinear.μₗ F U.p m) (IsSplitEpi.id _)).projective
+  let r : Retract m (U.p ⊙ₗ m) :=
+    ⟨Projective.factorThru (𝟙 m) p, p, Projective.factorThru_comp _ _⟩
+  exact (r.map F).projective
+
+/-- A lax left-linear functor preserves projective objects when each projective source object
+has an epic unit-presentation action and a split-epic lineator. -/
+theorem LaxLeftLinear.preservesProjectiveObjects_of_unitPresentation [F.LaxLeftLinear C]
+    (U : ProjectivePresentation (𝟙_ C))
+    (hE : ∀ (m : M) [Projective m], Epi (U.f ⊵ₗ m))
+    (hμ : ∀ (m : M) [Projective m], IsSplitEpi (LaxLeftLinear.μₗ F U.p m)) :
+    F.PreservesProjectiveObjects where
+  projective_obj {m} hm := by
+    let _ := hm
+    let _ := hE m
+    let _ := hμ m
+    exact LaxLeftLinear.projective_obj_of_unitPresentation F U m
+
+/-- A strong left-linear functor into an exact module category preserves projective objects
+when the chosen unit-presentation action is epic on every projective source object. -/
+theorem LeftLinear.preservesProjectiveObjects_of_unitPresentation [F.LeftLinear C]
+    (U : ProjectivePresentation (𝟙_ C))
+    (hE : ∀ (m : M) [Projective m], Epi (U.f ⊵ₗ m)) :
+    F.PreservesProjectiveObjects :=
+  LaxLeftLinear.preservesProjectiveObjects_of_unitPresentation F U hE fun _ ↦ inferInstance
+
+/-- A lax left-linear functor into an exact module category preserves projective objects
+if the unit presenter has a right dual and its action is epic on projective source objects. -/
+theorem LaxLeftLinear.preservesProjectiveObjects_of_unitPresentation_of_rightDual
+    [F.LaxLeftLinear C] (U : ProjectivePresentation (𝟙_ C)) [HasRightDual U.p]
+    (hE : ∀ (m : M) [Projective m], Epi (U.f ⊵ₗ m)) :
+    F.PreservesProjectiveObjects :=
+  LaxLeftLinear.preservesProjectiveObjects_of_unitPresentation F U hE fun _ ↦ inferInstance
+
+/-- A strong left-linear functor into an exact module category preserves projective objects
+when the actor has enough projectives and the source action functors preserve epimorphisms. -/
+theorem LeftLinear.preservesProjectiveObjects [F.LeftLinear C] [EnoughProjectives C]
+    [∀ m : M, (actionRight C m).PreservesEpimorphisms] : F.PreservesProjectiveObjects :=
+  LeftLinear.preservesProjectiveObjects_of_unitPresentation F
+    (EnoughProjectives.presentation (𝟙_ C)).some
+    fun m ↦ (actionRight C m).map_epi _
+
+/-- A lax left-linear functor into an exact module category preserves projective objects over
+a right rigid actor with enough projectives, if source action functors preserve epimorphisms. -/
+theorem LaxLeftLinear.preservesProjectiveObjects [F.LaxLeftLinear C]
+    [RightRigidCategory C] [EnoughProjectives C]
+    [∀ m : M, (actionRight C m).PreservesEpimorphisms] : F.PreservesProjectiveObjects :=
+  LaxLeftLinear.preservesProjectiveObjects_of_unitPresentation_of_rightDual F
+    (EnoughProjectives.presentation (𝟙_ C)).some
+    fun m ↦ (actionRight C m).map_epi _
+
+end CategoryTheory.Functor
