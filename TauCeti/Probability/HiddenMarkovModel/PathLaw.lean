@@ -10,7 +10,6 @@ public import TauCeti.Probability.Kernel.Composition.KernelLemmas
 public import TauCeti.Probability.Kernel.PMF
 public import TauCeti.Probability.MarkovChain.StateAction
 public import Mathlib.Probability.Kernel.CondDistrib
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -212,7 +211,7 @@ theorem exists_sigmaFinite_ref_jointLaw_eq_jointDensity_eq :
   have hf (i : S) : Measurable (f i) := (M.measurable_dens i).coe_nnreal_ennreal
   have hA : MeasurableSet A := .iUnion fun i ↦ measurableSet_lt measurable_const (hf i)
   have hσ (i : S) : SigmaFinite (M.ref.restrict {y | 0 < f i y}) :=
-    sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf i).aemeasurable zero_lt_one
+    sigmaFinite_restrict_pos_of_lintegral_ne_top (hf i).aemeasurable
       (by simp [f, M.lintegral_dens])
   have hsupp (i : S) : Function.support (f i) ⊆ A :=
     fun _ hy ↦ Set.mem_iUnion.mpr ⟨i, pos_iff_ne_zero.mpr hy⟩

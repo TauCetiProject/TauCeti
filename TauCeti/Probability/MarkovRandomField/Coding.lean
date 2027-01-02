@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Pi
 public import TauCeti.Probability.MarkovRandomField.Block
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Data.Finset.Update
 
 /-!
@@ -30,7 +30,7 @@ The proof uses the Markov property one site at a time instead of a clique factor
 factors into site normalizers by Tonelli's theorem. The set of sites may be infinite, and the
 reference measures need not be assumed σ-finite: a finite site normalizer of a positive
 measurable density makes `ρ i` σ-finite
-(`TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top`).
+(`TauCeti.sigmaFinite_restrict_pos_of_lintegral_ne_top`).
 
 ## Main definitions
 
@@ -139,11 +139,10 @@ theorem setConditional_eq_prod_of_isIndepSet (ρ : ∀ i, Measure (E i)) (G : Si
       setConditional ρ π C x z = ∏ i ∈ C, fullConditional ρ π i x (z i) := by
     -- A positive density with a finite site normalizer makes `ρ i` σ-finite.
     have : ∀ i, SigmaFinite (ρ i) := fun i ↦ by
-      have h := sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top
+      have h := sigmaFinite_restrict_pos_of_lintegral_ne_top
         (f := fun a : E i ↦ (π (Function.update x i a) : ℝ≥0∞))
         (hπm.comp (measurable_update x)).coe_nnreal_ennreal.aemeasurable
-        (p := 1) zero_lt_one (by
-          simpa only [ENNReal.rpow_one, siteNormalizer_def] using (hZ i x).2)
+        (by simpa only [siteNormalizer_def] using (hZ i x).2)
       have hs : {a : E i | 0 < (π (Function.update x i a) : ℝ≥0∞)} = Set.univ :=
         Set.eq_univ_of_forall fun _ ↦ (ENNReal.coe_ne_zero.2 (hπ _)).bot_lt
       rwa [hs, Measure.restrict_univ] at h

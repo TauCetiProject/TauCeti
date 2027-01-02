@@ -46,13 +46,15 @@ counted by a random measure evaluated at that set.
 * `TauCeti.measurableSet_setOf_smul_inter_nonempty` and
   `measurableSet_setOf_vadd_inter_nonempty`: this set is measurable for the product σ-algebra
   when the acting space has measurable open sets and either product factor is second countable.
+* `TauCeti.measurableSet_setOfPred_const_mem_interior` and
+  `TauCeti.measurableSet_setOf_interior_nonempty`: in a separable first-countable T₁ space, the
+  nonempty compact sets with `x` in their interior form a measurable set, as do those with
+  nonempty interior.
 * `TauCeti.measurableSet_setOfPred_mem_interior`: in a second-countable `T₁` space with
   measurable open sets, the pairs `(x, K)` with `x` in the interior of `K` form a measurable set
   for the product σ-algebra.
 * `TauCeti.aemeasurable_of_ae_coe_eq_closedBall`: in a pseudometric space, the radius of a random
   compact ball about a fixed point is an almost everywhere measurable function of the ball.
-* `TauCeti.measurableSet_setOfPred_const_mem_interior`: in a first-countable `T₁` space, the
-  nonempty compact sets whose interior contains a given point form a measurable set.
 * `MeasureTheory.Measure.prod_setOf_smul_inter_nonempty` and
   `MeasureTheory.Measure.prod_setOf_vadd_inter_nonempty`: in a group, the `μ ⊗ Q`-measure of
   the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
@@ -67,6 +69,7 @@ counted by a random measure evaluated at that set.
   on the set.
 * `TopologicalSpace.NonemptyCompacts.center`, `TopologicalSpace.NonemptyCompacts.measurable_center`:
   the centring map `K ↦ K - c K` of a centre map `c`, measurable when `c` is.
+* `TopologicalSpace.NonemptyCompacts.center_eq_shift`: `K - c K` is the translate of `K` by `-c K`.
 * `TopologicalSpace.NonemptyCompacts.shift_center`: translating the centring `K - c K` back by
   `c K` recovers `K`; `TopologicalSpace.NonemptyCompacts.interior_center`: the interior of the
   centring is the centring of the interior.
@@ -242,6 +245,13 @@ theorem coe_center (c : NonemptyCompacts E → E) (K : NonemptyCompacts E) :
     (center c K : Set E) = (· - c K) '' (K : Set E) := by
   rw [center_def, coe_map]
 
+/-- The centring `K - c K` is the translate of `K` by `-c K`. -/
+theorem center_eq_shift {E : Type*} [SubNegMonoid E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSub E] (c : NonemptyCompacts E → E) (K : NonemptyCompacts E) :
+    center c K = shift (-c K, K) := by
+  refine NonemptyCompacts.ext ?_
+  simp only [coe_center, coe_shift, sub_eq_add_neg]
+
 /-- The centring map of a measurable centre map is measurable when `E` has measurable open sets
 and `E` or the space of nonempty compact sets is second countable. -/
 theorem measurable_center [MeasurableSpace E] [OpensMeasurableSpace E]
@@ -355,23 +365,49 @@ theorem measurableSet_setOfPred_mem_interior [SecondCountableTopology X] [Measur
   exact .biUnion hBc fun b hb ↦
     (hB.isOpen hb).measurableSet.prod (NonemptyCompacts.isClosed_supersets b).measurableSet
 
-/-- In a first-countable `T₁` space, the nonempty compact sets whose interior contains a given
-point `x` form a measurable set. -/
-theorem measurableSet_setOfPred_const_mem_interior [FirstCountableTopology X] (x : X) :
-    MeasurableSet {K : NonemptyCompacts X | x ∈ interior (K : Set X)} := by
-  have : BorelSpace (NonemptyCompacts X) := TauCeti.borelSpace_nonemptyCompacts X
-  obtain ⟨U, hU⟩ := (nhds x).exists_antitone_basis
-  -- The set is the union over `n` of the closed sets of nonempty compact sets containing `U n`.
-  have h : {K : NonemptyCompacts X | x ∈ interior (K : Set X)} =
-      ⋃ n, {K : NonemptyCompacts X | U n ⊆ (K : Set X)} := by
-    ext K
-    simp only [mem_ofPred_eq, mem_interior_iff_mem_nhds, hU.mem_iff, mem_iUnion]
-  rw [h]
-  exact .iUnion fun n ↦ (NonemptyCompacts.isClosed_supersets (U n)).measurableSet
-
 end Interior
 
 end TauCeti
+
+section Interior
+
+open TopologicalSpace
+
+namespace TauCeti
+
+variable {X : Type*} [TopologicalSpace X]
+
+open scoped Topology
+
+/-- In a T₁ space, if `x` has a countable neighbourhood basis, the nonempty compact sets
+having `x` in their interior form a measurable set. -/
+theorem measurableSet_setOfPred_const_mem_interior [T1Space X] (x : X)
+    [(𝓝 x).IsCountablyGenerated] :
+    MeasurableSet {K : NonemptyCompacts X | x ∈ interior (K : Set X)} := by
+  have := borelSpace_nonemptyCompacts X
+  obtain ⟨s, hs⟩ := (𝓝 x).exists_antitone_basis
+  rw [NonemptyCompacts.setOf_mem_interior_eq_biUnion x hs.toHasBasis]
+  exact .iUnion fun i ↦ .iUnion fun _ ↦ (NonemptyCompacts.isClosed_supersets (s i)).measurableSet
+
+/-- In a separable first-countable T₁ space, the nonempty compact sets with nonempty
+interior form a measurable set. -/
+theorem measurableSet_setOf_interior_nonempty [T1Space X] [FirstCountableTopology X]
+    [SeparableSpace X] :
+    MeasurableSet {K : NonemptyCompacts X | (interior (K : Set X)).Nonempty} := by
+  obtain ⟨D, hD, hDd⟩ := exists_countable_dense X
+  have h : {K : NonemptyCompacts X | (interior (K : Set X)).Nonempty} =
+      ⋃ x ∈ D, {K : NonemptyCompacts X | x ∈ interior (K : Set X)} := by
+    ext K
+    simp only [mem_ofPred_eq, mem_iUnion₂, exists_prop]
+    refine ⟨fun hK ↦ ?_, fun ⟨x, _, hx⟩ ↦ ⟨x, hx⟩⟩
+    obtain ⟨x, hxK, hxD⟩ := hDd.inter_open_nonempty _ isOpen_interior hK
+    exact ⟨x, hxD, hxK⟩
+  rw [h]
+  exact .biUnion hD fun x _ ↦ measurableSet_setOfPred_const_mem_interior x
+
+end TauCeti
+
+end Interior
 
 /-- For s-finite measures `μ` on a group `E` and `Q` on its nonempty compact sets, a
 measurable set of pairs `(x, K)` for which `x • K` hits `F` has `μ ⊗ Q`-measure

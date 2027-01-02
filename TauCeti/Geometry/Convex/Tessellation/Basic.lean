@@ -31,6 +31,9 @@ cells with nonempty interiors which cover `E` and have pairwise disjoint interio
 `TopologicalSpace.NonemptyCompacts E`, so a tessellation and its sets of faces are sets of
 nonempty compact sets.
 
+For any family `T` of nonempty compact sets, `Set.zeroCell T` chooses a member whose interior
+contains the origin. If no such member exists, it returns the singleton `{0}`.
+
 The `k`-faces of a nonempty compact set `K` are its nonempty exposed subsets `F` with
 `finrank ℝ (vectorSpan ℝ F) = k` (`TauCeti.faces`); when `E` is finite-dimensional, `k` is the
 dimension of the affine hull of `F`. In infinite dimension `finrank` is `0` on an
@@ -46,6 +49,8 @@ compact set with nonempty interior, so `E` is locally compact (Riesz). The numbe
 
 ## Main results
 
+* `TauCeti.IsTessellation.zeroCell_eq` identifies the zero cell of a tessellation with any cell
+  whose interior contains the origin.
 * `TauCeti.IsTessellation.exists_finset_eq_convexHull`: every cell of a tessellation is the
   convex hull of finitely many points (Schneider–Weil, Lemma 10.1.1). It follows from
   `TauCeti.IsTessellation.isConvexPolyhedron` (a cell is a convex polyhedron) together with
@@ -61,6 +66,8 @@ compact set with nonempty interior, so `E` is locally compact (Riesz). The numbe
 * `TauCeti.IsTessellation.countable` and `TauCeti.IsTessellation.countable_tessFaces`: a
   tessellation of a Hausdorff real topological vector space has countably many cells, and so,
   each cell being a polyhedron with finitely many faces, countably many `k`-faces.
+* `TauCeti.IsTessellation.finite_setOf_tessFaces_inter_nonempty`: only finitely many `k`-faces of a
+  tessellation meet a given compact set.
 * `TauCeti.IsFaceToFace.eq_of_subset` and `TauCeti.IsFaceToFace.incidence_self`: in a face-to-face
   tessellation two `k`-faces one of which contains the other are equal, so a `k`-face is
   incident with exactly one `k`-face, itself.
@@ -430,6 +437,18 @@ theorem countable_tessFaces (hT : IsTessellation T) (k : ℕ) : (tessFaces k T).
   hT.countable.biUnion fun _ hK ↦ (((hT.isConvexPolyhedron hK).finite_setOf_isExposed.preimage
     fun _ _ _ _ h ↦ NonemptyCompacts.ext h).countable).mono fun _ hF ↦ (mem_faces.1 hF).1
 
+/-- Only finitely many `k`-faces of a tessellation of a Hausdorff real topological vector space
+meet a given compact set. -/
+theorem finite_setOf_tessFaces_inter_nonempty (hT : IsTessellation T) (k : ℕ) {C : Set E}
+    (hC : IsCompact C) : {F ∈ tessFaces k T | ((F : Set E) ∩ C).Nonempty}.Finite := by
+  refine ((hT.finite_setOf_inter_nonempty hC).biUnion fun K hK ↦
+    (hT.isConvexPolyhedron hK.1).finite_setOf_isExposed.preimage
+      fun _ _ _ _ h ↦ NonemptyCompacts.ext h).subset ?_
+  rintro F ⟨hF, hFC⟩
+  obtain ⟨K, hK, hFK⟩ := mem_tessFaces.1 hF
+  have hFK := (mem_faces.1 hFK).1
+  exact mem_biUnion ⟨hK, hFC.mono (inter_subset_inter_left _ hFK.subset)⟩ hFK
+
 end TopologicalVectorSpace
 
 section Normed
@@ -472,5 +491,52 @@ theorem tessFaces_nonempty_iff (hT : IsTessellation T) {k : ℕ} :
 end Normed
 
 end IsTessellation
+
+section ZeroCell
+
+variable {E : Type*} [Zero E] [TopologicalSpace E]
+
+open Classical in
+/-- The **zero cell** of a set of cells `T`: a cell having the origin in its interior, and the
+singleton `{0}` if there is none. For a tessellation there is at most one such cell
+(`TauCeti.IsTessellation.zeroCell_eq`). -/
+def _root_.Set.zeroCell (T : Set (NonemptyCompacts E)) : NonemptyCompacts E :=
+  if h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E) then h.choose else {0}
+
+open Classical in
+/-- The defining choice of the zero cell, including the fallback when no cell qualifies. -/
+theorem _root_.Set.zeroCell_def (T : Set (NonemptyCompacts E)) :
+    zeroCell T = if h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E) then h.choose else {0} :=
+  (rfl)
+
+/-- If some cell of `T` has the origin in its interior, the zero cell is a cell of `T`. -/
+theorem zeroCell_mem {T : Set (NonemptyCompacts E)}
+    (h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E)) : zeroCell T ∈ T := by
+  rw [zeroCell_def, dite_eq_left h]
+  exact h.choose_spec.1
+
+/-- If some cell of `T` has the origin in its interior, the zero cell does. -/
+theorem zero_mem_interior_zeroCell {T : Set (NonemptyCompacts E)}
+    (h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E)) :
+    (0 : E) ∈ interior (zeroCell T : Set E) := by
+  rw [zeroCell_def, dite_eq_left h]
+  exact h.choose_spec.2
+
+/-- If no cell of `T` has the origin in its interior, the zero cell is `{0}` by convention. -/
+theorem zeroCell_eq_singleton {T : Set (NonemptyCompacts E)}
+    (h : ¬∃ K ∈ T, (0 : E) ∈ interior (K : Set E)) : zeroCell T = {0} := by
+  rw [zeroCell_def, dite_eq_right h]
+
+end ZeroCell
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] in
+/-- If a cell of a tessellation contains the origin in its interior, it equals the zero cell. -/
+theorem IsTessellation.zeroCell_eq {T : Set (NonemptyCompacts E)} (hT : IsTessellation T)
+    {K : NonemptyCompacts E} (hK : K ∈ T) (h0 : (0 : E) ∈ interior (K : Set E)) :
+    zeroCell T = K := by
+  have h : ∃ K ∈ T, (0 : E) ∈ interior (K : Set E) := ⟨K, hK, h0⟩
+  by_contra hne
+  exact disjoint_left.1 (hT.pairwise_disjoint_interior (zeroCell_mem h) hK hne)
+    (zero_mem_interior_zeroCell h) h0
 
 end TauCeti

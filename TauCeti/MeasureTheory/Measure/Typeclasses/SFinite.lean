@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-public import Mathlib.MeasureTheory.Measure.AEMeasurable
-public import Mathlib.Topology.Compactness.SigmaCompact
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -50,6 +49,8 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   `{f > 1 / (n + 1)}` has finite measure, then `μ` restricted to `{f > 0}` is σ-finite.
 * `Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite`: the restriction to a countable union of
   sets with sigma-finite restrictions is sigma-finite.
+* `MeasureTheory.sigmaFinite_of_ae_exists_ne_zero`: a measure is σ-finite if the supports of
+  countably many a.e. measurable functions with finite integrals cover almost every point.
 * `sigmaFinite_iff_of_forall_apply_eq`: measures, possibly for different σ-algebras, with the same
   value on every set are σ-finite together.
 * `Measure.sigmaFinite_completion_restrict_iff`: the completion of a measure has σ-finite
@@ -181,6 +182,29 @@ instance MeasureTheory.Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite {α ι
   refine μ.sigmaFinite_restrict_iUnion _ fun p ↦ ?_
   rw [inter_comm, ← Measure.restrict_apply (measurableSet_spanningSets _ _)]
   exact measure_spanningSets_lt_top _ _
+
+/-- An a.e. measurable function with finite lower integral is positive only on a
+σ-finite part of the measure. -/
+theorem TauCeti.sigmaFinite_restrict_pos_of_lintegral_ne_top {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) (hfin : ∫⁻ x, f x ∂μ ≠ ∞) :
+    SigmaFinite (μ.restrict {x | 0 < f x}) := by
+  refine TauCeti.sigmaFinite_restrict_pos_of_measure_lt_ne_top fun n ↦ ?_
+  have hε : ((n : ℝ≥0∞) + 1)⁻¹ ≠ 0 := by simp
+  have hle := meas_ge_le_lintegral_div hf hε (by simp)
+  refine ne_of_lt ((measure_mono ?_).trans_lt (hle.trans_lt (ENNReal.div_lt_top hfin hε)))
+  intro x hx
+  exact (show ((n : ℝ≥0∞) + 1)⁻¹ < f x from hx).le
+
+/-- **A criterion for σ-finiteness.** If countably many a.e. measurable functions into
+`ℝ≥0∞` have finite integrals and a.e. at least one is nonzero, the measure is σ-finite. -/
+theorem MeasureTheory.sigmaFinite_of_ae_exists_ne_zero {X ι : Type*} [MeasurableSpace X]
+    {μ : Measure X} [Countable ι] {f : ι → X → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ)
+    (hfin : ∀ i, ∫⁻ x, f i x ∂μ ≠ ∞) (h : ∀ᵐ x ∂μ, ∃ i, f i x ≠ 0) : SigmaFinite μ := by
+  have hμ : ∀ᵐ x ∂μ, x ∈ ⋃ i, {x | 0 < f i x} := by
+    simpa only [Set.mem_iUnion, Set.mem_ofPred_eq, pos_iff_ne_zero] using h
+  have hi (i : ι) := TauCeti.sigmaFinite_restrict_pos_of_lintegral_ne_top (hf i) (hfin i)
+  rw [← Measure.restrict_eq_self_of_ae_mem hμ]
+  exact Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite
 
 /-- Two measures, possibly for different σ-algebras, that take the same value on every set are
 σ-finite together: σ-finiteness only involves these values, since spanning sets need not be

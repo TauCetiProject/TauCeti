@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Algebra.Order.Ring.Int
+public import Mathlib.Algebra.Order.Monovary
 import Mathlib.Algebra.Order.Rearrangement
 
 /-!
@@ -22,6 +23,9 @@ gain is at least `|b i - b (w i)|` for every index `i`.
 
 * `TauCeti.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd` gives binary rearrangement
   without additive cancellation, in particular for extended nonnegative reals.
+* `Monovary.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd`
+  applies binary rearrangement to two functions that vary together.
+  Pairing values at the same point gives at least as large a sum of products as swapping them.
 * `TauCeti.dotProduct_add_abs_sub_le_comp_perm`: rearrangement with a gain; if `o` strictly
   reverses the order of `b`, then `o ⬝ᵥ b + |b i - b (w i)| ≤ o ⬝ᵥ (b ∘ w)`.
 
@@ -67,3 +71,15 @@ theorem dotProduct_add_abs_sub_le_comp_perm (o b : ι → ℤ)
   grind
 
 end TauCeti
+
+/-- The rearrangement inequality `f x g y + f y g x ≤ f x g x + f y g y` for functions with values
+in a linearly and canonically ordered semiring that monovary. -/
+theorem Monovary.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd {α R : Type*}
+    [NonUnitalNonAssocSemiring R]
+    [LinearOrder R] [CanonicallyOrderedAdd R] {f g : α → R} (h : Monovary f g) (x y : α) :
+    f x * g y + f y * g x ≤ f x * g x + f y * g y := by
+  rcases lt_trichotomy (g x) (g y) with hxy | hxy | hxy
+  · exact TauCeti.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd (h hxy) hxy.le
+  · rw [hxy]
+  · rw [add_comm, add_comm (f x * g x)]
+    exact TauCeti.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd (h hxy) hxy.le

@@ -26,6 +26,9 @@ is the image map of a continuous affine translation.
 * `TopologicalSpace.NonemptyCompacts.shift_shift` and
   `TopologicalSpace.NonemptyCompacts.shift_zero`: shifting by `y` and then by `x` is shifting by
   `y + x`, and shifting by `0` does nothing.
+* `TopologicalSpace.NonemptyCompacts.mem_shift` and
+  `TopologicalSpace.NonemptyCompacts.mem_interior_shift`: `z` lies in `K + x`, respectively in its
+  interior, exactly when `z - x` lies in `K`, respectively in its interior.
 * `TopologicalSpace.NonemptyCompacts.shift_eq_map_constVAdd`: translating a nonempty compact set
   is taking its image under a continuous affine translation.
 -/
@@ -77,5 +80,20 @@ theorem shift_eq_map_constVAdd (k : Type*) {E : Type*} [Ring k] [AddCommGroup E]
   simp only [coe_shift, coe_map]
   refine image_congr fun y _ ↦ ?_
   simp [← ContinuousAffineEquiv.coe_coe, ContinuousAffineEquiv.constVAdd_coe, add_comm]
+
+/-- A point `z` lies in the translate `K + x` exactly when `z - x` lies in `K`. -/
+@[simp]
+theorem mem_shift {E : Type*} [AddGroup E] [TopologicalSpace E] [ContinuousAdd E]
+    {x z : E} {K : NonemptyCompacts E} : z ∈ shift (x, K) ↔ z - x ∈ K := by
+  simp only [← SetLike.mem_coe, coe_shift, image_add_right, mem_preimage, sub_eq_add_neg]
+
+/-- A point `z` is interior to the translate `K + x` exactly when `z - x` is interior to `K`. -/
+@[simp↓]
+theorem mem_interior_shift {E : Type*} [AddGroup E] [TopologicalSpace E] [ContinuousAdd E]
+    {x z : E} {K : NonemptyCompacts E} :
+    z ∈ interior (shift (x, K) : Set E) ↔ z - x ∈ interior (K : Set E) := by
+  simp only [coe_shift, image_add_right,
+    ← (isOpenMap_add_right (-x)).preimage_interior_eq_interior_preimage (continuous_add_const _),
+    mem_preimage, sub_eq_add_neg]
 
 end TopologicalSpace.NonemptyCompacts

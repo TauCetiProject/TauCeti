@@ -48,6 +48,8 @@ A random measure on `X` is a map `N : Ω → Measure X` on a measure space `(Ω,
   of these marked random measures.
 * `MeasureTheory.Measure.exists_isSFiniteKernel_ae_eq`: a random measure with σ-finite intensity
   agrees almost everywhere with an s-finite kernel.
+* `AEMeasurable.sFinite_intensity`: over an s-finite base, almost sure finiteness on each member
+  of a countable measurable cover gives s-finite intensity.
 
 ## References
 
@@ -226,6 +228,19 @@ theorem exists_isSFiniteKernel_ae_eq (hN : AEMeasurable N P) [SigmaFinite (inten
       ProbabilityTheory.IsSFiniteKernel κ ∧ ∀ᵐ ω ∂P, κ ω = N ω := by
   obtain ⟨C, hC, -, hCuniv, -, hfin⟩ := exists_partition_intensity_ne_top hN
   exact TauCeti.ProbabilityTheory.Kernel.exists_isSFiniteKernel_ae_eq hN hC hCuniv hfin
+
+/-- **S-finiteness of the intensity.** If countably many measurable sets, on each of which a random
+measure `N` on an s-finite space `(Ω, P)` is almost surely finite, cover `X`, then the intensity
+measure of `N` is s-finite. The mean masses of these sets may be infinite. -/
+theorem _root_.AEMeasurable.sFinite_intensity [SFinite P] (hN : AEMeasurable N P)
+    (h : IsCountablySpanning {D | MeasurableSet D ∧ ∀ᵐ ω ∂P, N ω D ≠ ∞}) :
+    SFinite (intensity P N) := by
+  obtain ⟨A, hA, hAu⟩ := h
+  obtain ⟨κ, _, hκ⟩ := TauCeti.ProbabilityTheory.Kernel.exists_isSFiniteKernel_ae_eq hN
+    (fun n ↦ (hA n).1) hAu (ae_all_iff.2 fun n ↦ (hA n).2)
+  have heq : κ =ᵐ[P] N := hκ
+  rw [intensity_congr heq.symm, intensity_def]
+  infer_instance
 
 /-- The intensity of an enumerated point measure `∑_{n < κ} δ_{Y n}` is the sum over `n` of the
 laws of the points `Y n` on the events `{n < κ}`. In particular it is s-finite whenever `P` is. -/

@@ -10,7 +10,12 @@ public import Mathlib.Topology.Sets.VietorisTopology
 import TauCeti.Topology.Connected.Basic
 
 /-!
-# Closed conditions in the Vietoris topology
+# Interior membership and closed conditions in the Vietoris topology
+
+A compact set contains a point in its interior exactly when it contains some member of a
+neighbourhood basis at that point. With a countable basis, the union in
+`TopologicalSpace.NonemptyCompacts.setOf_mem_interior_eq_biUnion` is countable, which helps
+prove measurability of interior membership events.
 
 For a continuous action, the pairs `(g, K)` whose translated compact set `g • K` hits a
 closed set form a closed set in the product with the Vietoris topology
@@ -67,3 +72,15 @@ theorem isClosed_setOfPred_isPreconnected [R1Space α] :
   exact disjoint_left.1 hUV hzU hzV
 
 end TauCeti
+
+open scoped Topology
+
+/-- A compact set has `x` in its interior exactly when it contains a member of the given
+neighbourhood basis at `x`. -/
+theorem TopologicalSpace.NonemptyCompacts.setOf_mem_interior_eq_biUnion
+    {X ι : Type*} [TopologicalSpace X] (x : X) {p : ι → Prop} {s : ι → Set X}
+    (h : (𝓝 x).HasBasis p s) :
+    {K : NonemptyCompacts X | x ∈ interior (K : Set X)} =
+      ⋃ i ∈ {i | p i}, {K : NonemptyCompacts X | s i ⊆ K} := by
+  ext K
+  simp only [mem_ofPred_eq, mem_iUnion, exists_prop, mem_interior_iff_mem_nhds, h.mem_iff]

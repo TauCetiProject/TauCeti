@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import Mathlib.Probability.Moments.Variance
 
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
@@ -51,7 +51,7 @@ The mixed second moment of nonnegative functions is the Mecke equation
 `(x, μ) ↦ p x ∫ q dμ`: adding the point `x` to `N` adds `q x` to `∫ q dN`. The Mecke equation
 needs a σ-finite intensity, and `Λ` restricted to the set where `p + q` does not vanish is
 σ-finite when `∫ min (p, 1) dΛ` and `∫ min (q, 1) dΛ` are finite
-(`TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top`). When `∫ min (p, 1) dΛ` is
+(`TauCeti.sigmaFinite_restrict_pos_of_lintegral_ne_top`). When `∫ min (p, 1) dΛ` is
 infinite, `∫ p dN` is almost surely infinite
 (`TauCeti.Probability.IsPoissonRandomMeasure.ae_lintegral_eq_top`), and both sides are computed
 directly. Signed functions are split into positive and negative parts, and functions which are
@@ -153,8 +153,7 @@ private theorem IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral_of_meas
   have hp1 : Measurable fun x ↦ min (p x) 1 := hp.min measurable_const
   have hr : Measurable fun x ↦ min (p x) 1 + min (q x) 1 := hp1.add (hq.min measurable_const)
   have : SigmaFinite (Λ.restrict {x | 0 < min (p x) 1 + min (q x) 1}) :=
-    sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top hr.aemeasurable one_pos (by
-      simp_rw [ENNReal.rpow_one]
+    sigmaFinite_restrict_pos_of_lintegral_ne_top hr.aemeasurable (by
       rw [lintegral_add_left hp1]
       exact ENNReal.add_ne_top.mpr ⟨hpinf, hqinf⟩)
   have hpS : support p ⊆ {x | 0 < min (p x) 1 + min (q x) 1} := fun x hx ↦
