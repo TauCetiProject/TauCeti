@@ -113,6 +113,20 @@ theorem coe_mapHorizontalSectionsOverFrobenius_apply (m : c.horizontalSectionsOv
   rw [mapHorizontalSectionsOverFrobenius, LinearMap.coe_restrict_apply,
     LinearMap.restrictScalars_apply]
 
+/-- The identity induces the identity on horizontal sections. -/
+@[simp]
+theorem mapHorizontalSectionsOverFrobenius_id :
+    c.mapHorizontalSectionsOverFrobenius p c .id (fun _ hm ↦ hm) = .id :=
+  LinearMap.ext fun _ ↦ Subtype.ext (by simp)
+
+/-- A composite of maps preserving horizontal sections induces the composite of the induced maps. -/
+theorem mapHorizontalSectionsOverFrobenius_comp {P : Type*} [AddCommMonoid P] [Module A P]
+    (c'' : ModuleConnection d P) (g : N →ₗ[A] P) (hg : ∀ n, c' n = 0 → c'' (g n) = 0) :
+    c.mapHorizontalSectionsOverFrobenius p c'' (g ∘ₗ f) (fun m hm ↦ hg (f m) (hf m hm)) =
+      c'.mapHorizontalSectionsOverFrobenius p c'' g hg ∘ₗ
+        c.mapHorizontalSectionsOverFrobenius p c' f hf :=
+  LinearMap.ext fun _ ↦ Subtype.ext (by simp)
+
 /-- The induced map on horizontal sections commutes with the Cartier comparisons. -/
 theorem comp_cartierComparison_eq :
     f.comp (c.cartierComparison p) = (c'.cartierComparison p).comp
