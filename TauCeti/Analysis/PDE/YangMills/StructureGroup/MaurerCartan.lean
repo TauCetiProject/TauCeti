@@ -21,6 +21,9 @@ the form `O;x = (∂O) O⁻¹` takes values in `𝔤`. This file gives `O;x` as 
 homogeneous of degree zero, its size at infinity is computed in
 `TauCeti.Analysis.PDE.YangMills.SobolevGauge.Homogeneous`.
 
+The form of a product is `(PO);x = P;x + Ad(P)(O;x)`, where `Ad(P)` is
+`TauCeti.CompactMatrixStructureGroup.AdMatrixCLM` applied to the values of `P`.
+
 ## Main declarations
 
 * `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan`: the form `O;x`, with
@@ -29,6 +32,7 @@ homogeneous of degree zero, its size at infinity is computed in
   constant `g ∈ G` and a map `O` with values in `G`, and
   `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan_mul_const`: `(Oc);x = O;x` for an
   invertible constant matrix `c`.
+* `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan_mul`: the product rule.
 * `TauCeti.CompactMatrixStructureGroup.contDiffOn_rightLieMaurerCartan`: the regularity of `O;x`.
 
 ## References
@@ -106,20 +110,46 @@ theorem rightLieMaurerCartan_const_mul (g : S.group)
       ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group :=
     hG.mono fun y hy ↦
       ClosedSubgroup.mul_mem_image_coe_matrix (mem_image_of_mem _ g.property) hy
-  have hAd (X : S.NormedLieAlgebra) : (S.Ad g X : Matrix n n ℂ) =
-      ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * (X : Matrix n n ℂ) *
-        ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ)⁻¹ := by
-    simp [Matrix.UnitaryGroup.coe_nonsing_inv]
+  rw [← AdMatrixCLM_coe]
   ext1 v
   refine NormedLieAlgebra.coe_injective S ?_
   have hg : IsUnit ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) := Unitary.isUnit_coe
   refine (S.coe_rightLieMaurerCartan_apply hG' v).trans <|
-    Eq.trans ?_ (hAd (S.rightLieMaurerCartan O x v)).symm
+    Eq.trans ?_ (S.coe_AdMatrixCLM_apply (mem_image_of_mem _ g.property)
+      (S.rightLieMaurerCartan O x v)).symm
   rw [S.coe_rightLieMaurerCartan_apply hG]
   have h := DFunLike.congr_fun (hg.rightMaurerCartan_const_mul (𝕜 := ℝ) (O := O) (x := x)) v
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.mulLeftRight_apply,
     rightMaurerCartan_apply, ← Matrix.nonsing_inv_eq_ringInverse] at h
   exact h
+
+/-- **The product rule.** If `P` and `O` are differentiable at `x` and take values in the structure
+group on a neighbourhood of `x`, then `(PO);x = P;x + Ad(P)(O;x)` at `x`. -/
+theorem rightLieMaurerCartan_mul {P : E → Matrix n n ℂ} (hP : DifferentiableAt ℝ P x)
+    (hO : DifferentiableAt ℝ O x)
+    (hPG : ∀ᶠ y in 𝓝 x, P y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group)
+    (hOG : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) :
+    S.rightLieMaurerCartan (fun y ↦ P y * O y) x =
+      S.rightLieMaurerCartan P x + S.AdMatrixCLM (P x) ∘L S.rightLieMaurerCartan O x := by
+  have hPOG : ∀ᶠ y in 𝓝 x, P y * O y ∈
+      ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group := by
+    filter_upwards [hPG, hOG] with y h₁ h₂ using ClosedSubgroup.mul_mem_image_coe_matrix h₁ h₂
+  ext1 v
+  refine NormedLieAlgebra.coe_injective S ?_
+  have hmul := DFunLike.congr_fun (rightMaurerCartan_mul hP hO
+    (ClosedSubgroup.isUnit_of_mem_image_coe_matrix hOG.self_of_nhds)) v
+  simp only [rightMaurerCartan_apply, add_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.mulLeftRight_apply, ← Matrix.nonsing_inv_eq_ringInverse] at hmul
+  have h₁ := S.coe_rightLieMaurerCartan_apply hPG v
+  have h₂ := S.coe_rightLieMaurerCartan_apply hOG v
+  have h₃ := S.coe_AdMatrixCLM_apply hPG.self_of_nhds (S.rightLieMaurerCartan O x v)
+  have key : ((S.rightLieMaurerCartan P x v +
+      S.AdMatrixCLM (P x) (S.rightLieMaurerCartan O x v) : S.NormedLieAlgebra) : Matrix n n ℂ) =
+        fderiv ℝ P x v * (P x)⁻¹ + P x * (fderiv ℝ O x v * (O x)⁻¹) * (P x)⁻¹ := by
+    rw [← h₁, ← h₂, ← h₃]
+    simp
+  -- The products in `hmul` are those of the normed algebra of matrices.
+  exact ((S.coe_rightLieMaurerCartan_apply hPOG v).trans hmul).trans key.symm
 
 /-- **Dilations.** If `c ≠ 0` and `O (c • y) = O y` for `y` near `x`, then `O;x` at `c • x` is
 `c⁻¹` times its value at `x`. -/

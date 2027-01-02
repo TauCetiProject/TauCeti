@@ -82,7 +82,8 @@ also invariant under `ad X = ⁅X, ·⁆`. The trace form `⟨X, Y⟩ = -Re tr (
 * `ClosedSubgroup.isCompact_image_coe_matrix`: a closed subgroup of `U(n)` is compact as a set of
   matrices.
 * `ClosedSubgroup.inv_mem_image_coe_matrix`, `ClosedSubgroup.mul_mem_image_coe_matrix`,
-  `ClosedSubgroup.isUnit_det_of_mem_image_coe_matrix`: as a set of matrices, a closed subgroup of
+  `ClosedSubgroup.isUnit_det_of_mem_image_coe_matrix`,
+  `ClosedSubgroup.isUnit_of_mem_image_coe_matrix`: as a set of matrices, a closed subgroup of
   `U(n)` is closed under matrix inverse and product and consists of invertible matrices.
 * `ClosedSubgroup.mem_unitary_of_mem_image`, `ClosedSubgroup.ringInverse_eq_star_of_mem_image`,
   `ClosedSubgroup.mul_mul_ringInverse_mem_matrixLieAlgebra`: unitarity, ring-inverse formula, and
@@ -175,6 +176,12 @@ theorem isUnit_det_of_mem_image_coe_matrix {G : ClosedSubgroup (Matrix.unitaryGr
     IsUnit A.det := by
   obtain ⟨g, -, rfl⟩ := hA
   exact Matrix.UnitaryGroup.det_isUnit g
+
+/-- A matrix in a closed subgroup `G` of `U(n)` is invertible. -/
+theorem isUnit_of_mem_image_coe_matrix {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
+    {A : Matrix n n 𝕜} (hA : A ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
+    IsUnit A :=
+  (Matrix.isUnit_iff_isUnit_det A).2 (isUnit_det_of_mem_image_coe_matrix hA)
 
 /-- A matrix lying in the image of a closed subgroup `G ≤ U(n)` is unitary. -/
 theorem mem_unitary_of_mem_image {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}

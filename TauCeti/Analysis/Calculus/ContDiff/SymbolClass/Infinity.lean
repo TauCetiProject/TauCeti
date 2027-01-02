@@ -47,7 +47,8 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
   `TauCeti.isSymbolAtInfinity_add_one_iff`), and differentiability near infinity
   (`IsSymbolAtInfinity.eventually_differentiableAt`);
 * on a proper space, global bounds by powers of `1 + ‖x‖` on the derivatives of a symbol that is
-  `Cᵏ` everywhere (`IsSymbolAtInfinity.exists_norm_iteratedFDeriv_le`);
+  `Cᵏ` everywhere (`IsSymbolAtInfinity.exists_norm_iteratedFDeriv_le`), and for order `0` the
+  bound `‖x‖ * ‖Df(x)‖ ≤ C` (`IsSymbolAtInfinity.exists_norm_mul_norm_fderiv_le`);
 * on a proper space, maps `Cᵏ` away from `0` and positively homogeneous of degree `ℓ`, such as
   `x ↦ ‖x‖⁻¹ • x` of degree `0` (`TauCeti.isSymbolAtInfinity_inv_norm_smul`), are symbols of
   order `ℓ` (`TauCeti.isSymbolAtInfinity_of_homogeneous`);
@@ -207,6 +208,19 @@ theorem exists_norm_iteratedFDeriv_le [ProperSpace E] (hf : IsSymbolAtInfinity k
   rw [norm_smul, Real.norm_of_nonneg (by have := hpos x; positivity),
     Real.rpow_neg (hpos x).le, inv_mul_le_iff₀ (Real.rpow_pos_of_pos (hpos x) _)] at h
   rwa [mul_comm]
+
+/-- On a proper space, a `C¹` map that is a symbol of order `0` at infinity satisfies
+`‖x‖ * ‖Df(x)‖ ≤ C` at every point. This includes the `C¹` maps that are homogeneous of degree `0`
+outside a ball, by `TauCeti.isSymbolAtInfinity_of_homogeneous` and
+`TauCeti.IsSymbolAtInfinity.congr`. -/
+theorem exists_norm_mul_norm_fderiv_le [ProperSpace E] (hf : IsSymbolAtInfinity 1 0 f)
+    (hfc : ContDiff ℝ 1 f) : ∃ C, ∀ x, ‖x‖ * ‖fderiv ℝ f x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := hf.exists_norm_iteratedFDeriv_le (mod_cast hfc) le_rfl
+  refine ⟨C, fun x ↦ ?_⟩
+  have h := hC x
+  rw [norm_iteratedFDeriv_one, Nat.cast_one, zero_sub, Real.rpow_neg_one, ← div_eq_mul_inv,
+    le_div_iff₀' (by positivity)] at h
+  exact (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)).trans h
 
 end IsSymbolAtInfinity
 
