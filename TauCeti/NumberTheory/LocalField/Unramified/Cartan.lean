@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Unramified
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Comorphism
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Involution
-public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+public import TauCeti.NumberTheory.LocalField.Unramified.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Involution
 import TauCeti.GroupTheory.DoubleCoset.Map
 
@@ -25,6 +26,9 @@ lies in the double coset `G₀ T(π^l) G₀` of exactly one dominant cocharacter
 It follows that the Chevalley involution of `𝒢(Breve E)` satisfies the condition of Gelfand's trick
 for the pair `(G, G₀)`. The Cartan decomposition is also stated for a group with a subgroup which an
 isomorphism identifies with `(G, G₀)`.
+
+For a subfield `k` of `E`, the matrix points `𝒢(Breve E)` are the points of the base change of `𝒢`
+to `k`, and `F` is the twisted Frobenius `BialgEquiv.twistedFrobenius` of that group.
 
 The Frobenius satisfies the hypotheses of
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Unramified` by Lang's theorem for the additive
@@ -46,6 +50,8 @@ group and for the units of `𝒪[Breve E]`
   the Chevalley involution sends `g⁻¹` into `G₀ g G₀` for every `g ∈ G`.
 * `TauCeti.DynkinType.existsUnique_dominantCocharacters_mem_doubleCoset_of_map_eq_map_fixedSubgroup`:
   the Cartan decomposition for a pair isomorphic to `(G, G₀)`.
+* `TauCeti.DynkinType.baseChangePointsMulEquiv_comp_chevalleyGraphAut_comp_map_frobenius`: `F` as a
+  twisted Frobenius.
 
 ## References
 
@@ -58,6 +64,10 @@ group and for the units of `𝒪[Breve E]`
 public section
 
 open ValuativeRel
+open scoped TensorProduct
+
+-- Use the `ℤ`-module structure of the coordinate algebra in its tensor products.
+attribute [local instance high] Algebra.toModule
 
 namespace TauCeti.DynkinType
 
@@ -120,7 +130,8 @@ theorem map_fixedSubgroup_chevalleyGraphAut_comp_map_integerFrobenius :
     (fixedSubgroup Φ[𝒪[Breve E], integerFrobenius E]).map ι =
       (ι).range ⊓ fixedSubgroup Φ[Breve E, MaxUnramifiedCompletion.frobenius E] :=
   t.map_fixedSubgroup_chevalleyGraphAut_comp_map_of_injective ht hσ
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) Subtype.val_injective
+    (by simp [Algebra.algebraMap_ofSubsemiring_apply])
+    (IsFractionRing.injective 𝒪[Breve E] (Breve E))
 
 /-- Let `π` be the image in `Breve E` of a nonunit of `𝒪[E]`. The torus point `T(π^l)` lies in the
 unramified group `𝒢(Breve E)^F` exactly when the cocharacter `l` is invariant under `σ`. -/
@@ -186,5 +197,26 @@ theorem existsUnique_dominantCocharacters_mem_doubleCoset_of_map_eq_map_fixedSub
     Subgroup.coe_subtype]
 
 end Identification
+
+/-! ### The twisted Frobenius -/
+
+/-- **The Frobenius of an unramified group as a twisted Frobenius.** Let `E` be an algebra over a
+field `k`. The identification of `𝒢(Breve E)` with the points of the base change of `𝒢` to `k`
+carries `F = γ_σ ∘ 𝒢(φ)` to the twisted Frobenius `x ↦ φ ∘ x ∘ γ⁻¹`, where `γ` is the automorphism
+`chevalleyGraphBialgEquiv` of the coordinate algebra. -/
+theorem baseChangePointsMulEquiv_comp_chevalleyGraphAut_comp_map_frobenius {k : Type*} [Field k]
+    [Algebra k E] :
+    ((t.scChevalleyDatum ht).baseChangePointsMulEquiv k (Breve E) : _ →* _).comp
+        Φ[Breve E, MaxUnramifiedCompletion.frobenius E] =
+      ((t.chevalleyGraphBialgEquiv ht hσ k).twistedFrobenius E).comp
+        ((t.scChevalleyDatum ht).baseChangePointsMulEquiv k (Breve E) : _ →* _) := by
+  have hφ : (((MaxUnramifiedCompletion.frobenius E).restrictScalars k).toAlgHom :
+      Breve E →+* Breve E) = RingHomClass.toRingHom (MaxUnramifiedCompletion.frobenius E) :=
+    RingHom.ext fun x ↦ AlgEquiv.restrictScalars_apply k _ x
+  refine MonoidHom.ext fun g ↦ ?_
+  have h := t.twistedMapValue_chevalleyGraphBialgEquiv ht hσ
+    ((MaxUnramifiedCompletion.frobenius E).restrictScalars k).toAlgHom g
+  rw [hφ, ← BialgEquiv.twistedFrobenius_def] at h
+  rw [MonoidHom.comp_apply, MonoidHom.coe_ofClass, ← h, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
 
 end TauCeti.DynkinType

@@ -22,16 +22,19 @@ cosets `𝒢(O) π^l 𝒢(O)` of the cocharacters `l` of the split torus. The Ch
 This is the condition on `τ` in Gelfand's trick. Unlike the opposition by the longest Weyl element,
 `τ` needs no assumption on the type or the isogeny class.
 
-For the simply connected group, `τ` commutes with the graph–Frobenius maps `F = γ_σ ∘ 𝒢(φ)`. By the
-Cartan decomposition of `TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Unramified`, the same
-condition holds for the fixed points of `F` in `𝒢(K)` and in `𝒢(O)`.
+Let `φ` be an endomorphism of `O` that extends to `K`, and `σ` a symmetry of the Dynkin diagram with
+graph automorphism `γ_σ`. For the simply connected group, `τ` commutes with the maps
+`F = γ_σ ∘ 𝒢(φ)`. Suppose that `φ` fixes a uniformizer and that, for some `n` with `σ ^ n = 1`, every
+element of `O` has the form `x - φⁿ x` and every unit has the form `x / φⁿ x` for a unit `x`. Then
+the Cartan decomposition of `TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Unramified` gives
+the same condition for the fixed points of `F` in `𝒢(K)` and in `𝒢(O)`.
 
 ## Main results
 
 * `TauCeti.DynkinType.ChevalleyDatum.exists_chevalleyInvolution_inv_eq_mul_mul`:
   `τ g⁻¹ ∈ 𝒢(O) g 𝒢(O)` for every `g ∈ 𝒢(K)`.
 * `TauCeti.DynkinType.exists_chevalleyInvolution_inv_eq_mul_mul_of_chevalleyGraphAut_map_eq`:
-  `τ g⁻¹ ∈ 𝒢(O)^F g 𝒢(O)^F` for every `g ∈ 𝒢(K)^F`.
+  `τ g⁻¹ ∈ 𝒢(O)^F g 𝒢(O)^F` for every `g ∈ 𝒢(K)^F`, under these hypotheses on `φ`.
 
 ## References
 

@@ -145,7 +145,7 @@ theorem chevalleyGraphIso_mul (hτ : τ ∈ t.diagramSymmetry) :
 
 /-- The inverse symmetry of the diagram gives the inverse automorphism of `ℤ[𝒢]`. -/
 @[simp]
-theorem chevalleyGraphIso_inv_mem_eq_symm :
+theorem chevalleyGraphIso_inv :
     t.chevalleyGraphIso ht (t.diagramSymmetry.inv_mem hσ) = (t.chevalleyGraphIso ht hσ).symm :=
   (t.eq_chevalleyGraphIso ht _ fun A q ↦ by
     apply (t.chevalleyGraphAut ht hσ A).injective

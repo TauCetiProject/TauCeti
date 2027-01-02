@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
-public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.FixedPoints
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Topology
 
 /-!
 # Matrix points of a Chevalley group as points of its base change
@@ -24,8 +22,6 @@ values of the base changes of the root subgroups `𝔾ₐ → G_D`.
 
 * `TauCeti.DynkinType.ChevalleyDatum.baseChangePointsMulEquiv`: the matrix points over a `K`-algebra
   as points of the base change of `G_D` to `K`.
-* `TauCeti.DynkinType.ChevalleyDatum.baseChangePointsContinuousMulEquiv`: the same identification
-  over a topological ring, as an isomorphism of topological groups.
 
 ## Main results
 
@@ -138,45 +134,5 @@ theorem mem_range_map_iff_forall_baseChangePointsMulEquiv {A : Type*} [CommRing 
         (D.baseChangePointsMulEquiv K B g).ofConv (1 ⊗ₜ h) ∈ f.range := by
   rw [GeneralLinear.IntegralPointsPresentation.mem_range_map_iff_forall_mulEquiv_symm _ _ hf]
   exact forall_congr' fun h ↦ by rw [baseChangePointsMulEquiv_apply_tmul, one_smul]
-
-section Topology
-
-open PointTopology
-
-variable [TopologicalSpace B] [IsTopologicalRing B]
-
-variable (K B) in
-/-- Over a topological `K`-algebra `B`, the identification `baseChangePointsMulEquiv` of the matrix
-points, with the topology of matrices, and the points of the base change, with the topology of
-points, as an isomorphism of topological groups. -/
-noncomputable def baseChangePointsContinuousMulEquiv :
-    D.points B ≃ₜ* WithConv (K ⊗[ℤ] D.coordinateHopfAlgebra →ₐ[K] B) :=
-  (((D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)).toContinuousMulEquiv fun _ ↦
-    (D.pointsPresentation B).isHomeomorph_mulEquiv.isQuotientMap.isOpen_preimage).symm.trans
-      PointTopology.baseChangePointsContinuousMulEquiv
-
-@[simp↓]
-theorem baseChangePointsContinuousMulEquiv_apply (g : D.points B) :
-    D.baseChangePointsContinuousMulEquiv K B g = D.baseChangePointsMulEquiv K B g := by
-  rw [baseChangePointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
-    PointTopology.baseChangePointsContinuousMulEquiv_apply, baseChangePointsMulEquiv,
-    MulEquiv.trans_apply, MulEquiv.symm_toContinuousMulEquiv, MulEquiv.toContinuousMulEquiv_apply]
-
-@[simp↓]
-theorem baseChangePointsContinuousMulEquiv_symm_apply
-    (q : WithConv (K ⊗[ℤ] D.coordinateHopfAlgebra →ₐ[K] B)) :
-    (D.baseChangePointsContinuousMulEquiv K B).symm q = (D.baseChangePointsMulEquiv K B).symm q :=
-  (D.baseChangePointsContinuousMulEquiv K B).symm_apply_eq.mpr <| by
-    rw [baseChangePointsContinuousMulEquiv_apply, MulEquiv.apply_symm_apply]
-
-/-- Forgetting the topology gives `baseChangePointsMulEquiv`. -/
-@[simp↓]
-theorem toMulEquiv_baseChangePointsContinuousMulEquiv :
-    (D.baseChangePointsContinuousMulEquiv K B :
-      D.points B ≃* WithConv (K ⊗[ℤ] D.coordinateHopfAlgebra →ₐ[K] B)) =
-      D.baseChangePointsMulEquiv K B :=
-  MulEquiv.ext D.baseChangePointsContinuousMulEquiv_apply
-
-end Topology
 
 end TauCeti.DynkinType.ChevalleyDatum

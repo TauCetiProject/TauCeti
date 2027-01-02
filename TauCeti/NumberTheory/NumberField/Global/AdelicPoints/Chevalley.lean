@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Comorphism
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.FrobeniusFixedPoints
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Topology
 import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Unramified
 import TauCeti.Topology.Algebra.Group.FixedSubgroup
 
@@ -23,14 +24,15 @@ which splits over `L` has this form for a suitable isomorphism over `L`: the Gal
 pinned split group through automorphisms of the pinning. The results are stated for the cocycle, and
 this description is not used.
 
-Let `𝓗` be an integral model of `G`. This file shows that for almost all finite places `v` of `K`
-the pair `(G(K_v), 𝓗(𝒪_v))` is the unramified group with its hyperspecial subgroup that
-`TauCeti.NumberTheory.LocalField.Unramified.Cartan` studies. With `σ` the symmetry attached to a
-Frobenius element at `v`, `φ` the Frobenius of the completed maximal unramified extension
-`Breve K_v` and `F = γ_σ ∘ 𝒢(φ)`, it is the pair `(𝒢(Breve K_v)^F, 𝒢(𝒪[Breve K_v])^F)`. So at almost
-all places the Cartan decomposition holds, with the points of `G(K_v)` that correspond to the torus
-points `T(π^l)` as representatives, for a uniformizer `π` of `K_v` and the dominant cocharacters `l`
-invariant under `σ`, and the Hecke algebra of `(G(K_v), 𝓗(𝒪_v))` is commutative.
+Let `𝓗` be an integral model of `G` away from a set `S` of places. This file shows that for all but
+finitely many finite places `v ∉ S` of `K` the pair `(G(K_v), 𝓗(𝒪_v))` is the unramified group with
+its hyperspecial subgroup that `TauCeti.NumberTheory.LocalField.Unramified.Cartan` studies. If `S`
+is finite, these are almost all places. With `σ` the symmetry attached to a Frobenius element at
+`v`, `φ` the Frobenius of the completed maximal unramified extension `Breve K_v` and
+`F = γ_σ ∘ 𝒢(φ)`, it is the pair `(𝒢(Breve K_v)^F, 𝒢(𝒪[Breve K_v])^F)`. So at these places the
+Cartan decomposition holds, with the points of `G(K_v)` that correspond to the torus points `T(π^l)`
+as representatives, for a uniformizer `π` of `K_v` and the dominant cocharacters `l` invariant under
+`σ`, and the Hecke algebra of `(G(K_v), 𝓗(𝒪_v))` is commutative.
 
 The excluded places depend on the model and on the isomorphism over `L`, but not on the ring of
 coefficients of the Hecke algebra.
@@ -44,15 +46,17 @@ coefficients of the Hecke algebra.
 
 All in the namespace `TauCeti.IntegralModel.SIntegerModel`.
 
+* `baseChangePointsMulEquiv_mem_range_pointsMap_chevalley_iff`: the points of this model with values
+  in a subalgebra are the matrix points over the subalgebra.
 * `baseChangePointsMulEquiv_mem_localPoints_chevalley_iff`,
-  `baseChangePointsMulEquiv_mem_brevePoints_chevalley_iff`: the integral points of this model are
-  the matrix points over `𝒪_v` and over `𝒪[Breve K_v]`.
+  `baseChangePointsMulEquiv_mem_brevePoints_chevalley_iff`: the cases of `𝒪_v` and `𝒪[Breve K_v]`.
 * `eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut`: the description of
-  `(G(K_v), 𝓗(𝒪_v))` as the fixed points of `F`, for almost all `v`. The
+  `(G(K_v), 𝓗(𝒪_v))` as the fixed points of `F`, for all but finitely many `v ∉ S`. The
   Cartan decomposition for every isomorphism with this property is
   `DynkinType.existsUnique_dominantCocharacters_mem_doubleCoset_of_map_eq_map_fixedSubgroup`.
-* `eventually_isMulCommutative_heckeFunctionAlgebra_level`: the Hecke algebra is commutative for
-  almost all `v`.
+* `eventually_isMulCommutative_heckeFunctionAlgebra_level`: for almost all `v` the Hecke algebra of
+  `G(K_v)` with respect to `M.level v` is commutative. This subgroup is `𝓗(𝒪_v)` for `v ∉ S` and the
+  whole group for `v ∈ S`.
 
 ## References
 
@@ -119,17 +123,29 @@ private theorem adjoin_image_chevalley_coord_eq_top :
 
 variable {R K S D}
 
-/-- A condition on the generators of the coordinate algebra of the Chevalley model is a condition on
-the coordinate functions of the integral group scheme. -/
-private theorem forall_mem_image_chevalley_iff {P : K ⊗[ℤ] D.coordinateHopfAlgebra → Prop} :
-    (∀ a ∈ (fun h : D.coordinateHopfAlgebra ↦ (1 : S.integer K) ⊗ₜ[ℤ] h) '' Set.univ,
-      P ((chevalley R K S D).genericFiberEquiv (1 ⊗ₜ a))) ↔ ∀ h, P (1 ⊗ₜ h) := by
+/-- **Integral points of the Chevalley model.** Let `C` be an `S.integer K`-subalgebra of a
+`K`-algebra `B`, and let `f : A → B` be an injective ring homomorphism with image `C`. The points of
+the Chevalley model with values in `C` are the matrix points over `A`. -/
+theorem baseChangePointsMulEquiv_mem_range_pointsMap_chevalley_iff {A B : Type*} [CommRing A]
+    [CommRing B] [Algebra K B] {C : Subalgebra (S.integer K) B} {f : A →+* B}
+    (hf : Function.Injective f) (hC : ∀ b, b ∈ C ↔ b ∈ f.range) {g : D.points B} :
+    D.baseChangePointsMulEquiv K B g ∈ (pointsMap (chevalley R K S D).genericFiberEquiv C).range ↔
+      g ∈ ((D.pointsPresentation A).map (D.pointsPresentation B) f).range := by
   have h (a) :
       (chevalley R K S D).genericFiberEquiv (1 ⊗ₜ ((1 : S.integer K) ⊗ₜ[ℤ] a)) = 1 ⊗ₜ a := by
     rw [chevalley_genericFiberEquiv_tmul, one_smul]
-  refine ⟨fun hP a ↦ h a ▸ hP _ ⟨a, trivial, rfl⟩, ?_⟩
-  rintro hP _ ⟨a, -, rfl⟩
-  exact (h a).symm ▸ hP a
+  rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff_of_adjoin_eq_top _ C
+      (adjoin_image_chevalley_coord_eq_top R K S D),
+    D.mem_range_map_iff_forall_baseChangePointsMulEquiv (K := K) hf]
+  refine ⟨fun hg a ↦ (hC _).mp (h a ▸ hg _ ⟨a, trivial, rfl⟩), ?_⟩
+  rintro hg _ ⟨a, -, rfl⟩
+  exact (h a).symm ▸ (hC _).mpr (hg a)
+
+/-- The image of a subring in the ring is the subring. -/
+private theorem mem_iff_mem_range_algebraMap {B C : Type*} [CommRing B] [SetLike C B]
+    [SubringClass C B] {O : C} (b : B) : b ∈ O ↔ b ∈ (algebraMap O B).range :=
+  ⟨fun h ↦ ⟨⟨b, h⟩, Algebra.algebraMap_ofSubsemiring_apply _ _⟩,
+    fun ⟨a, ha⟩ ↦ by rw [← ha, Algebra.algebraMap_ofSubsemiring_apply]; exact a.property⟩
 
 /-- The integral points of the Chevalley model at a place `v ∉ S` are the matrix points over
 `𝒪_v`. -/
@@ -139,11 +155,10 @@ theorem baseChangePointsMulEquiv_mem_localPoints_chevalley_iff {v : HeightOneSpe
       g ∈ ((D.pointsPresentation (v.adicCompletionIntegers K)).map
         (D.pointsPresentation (v.adicCompletion K))
           (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))).range := by
-  rw [mem_localPoints_iff_of_adjoin_eq_top _ v hv (adjoin_image_chevalley_coord_eq_top R K S D),
-    D.mem_range_map_iff_forall_baseChangePointsMulEquiv (K := K) Subtype.val_injective]
-  refine (forall_mem_image_chevalley_iff (P := fun a ↦ (D.baseChangePointsMulEquiv K
-    (v.adicCompletion K) g).ofConv a ∈ v.adicCompletionIntegers K)).trans (forall_congr' fun h ↦ ?_)
-  exact ⟨fun h ↦ ⟨⟨_, h⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.property⟩
+  rw [localPoints_def]
+  exact baseChangePointsMulEquiv_mem_range_pointsMap_chevalley_iff
+    (FaithfulSMul.algebraMap_injective _ _) fun b ↦
+      (v.mem_adicCompletionIntegersSubalgebra K hv).trans (mem_iff_mem_range_algebraMap b)
 
 /-- The points of the Chevalley model with values in `𝒪[Breve K_v]`, at a place `v ∉ S`, are the
 matrix points over `𝒪[Breve K_v]`. -/
@@ -154,12 +169,10 @@ theorem baseChangePointsMulEquiv_mem_brevePoints_chevalley_iff [Ring.HasFiniteQu
       g ∈ ((D.pointsPresentation 𝒪[Breve (v.adicCompletion K)]).map
         (D.pointsPresentation (Breve (v.adicCompletion K)))
           (algebraMap 𝒪[Breve (v.adicCompletion K)] (Breve (v.adicCompletion K)))).range := by
-  rw [mem_brevePoints_iff_of_adjoin_eq_top _ hv (adjoin_image_chevalley_coord_eq_top R K S D),
-    D.mem_range_map_iff_forall_baseChangePointsMulEquiv (K := K) Subtype.val_injective]
-  refine (forall_mem_image_chevalley_iff (P := fun a ↦ (D.baseChangePointsMulEquiv K
-    (Breve (v.adicCompletion K)) g).ofConv a ∈ 𝒪[Breve (v.adicCompletion K)])).trans
-      (forall_congr' fun h ↦ ?_)
-  exact ⟨fun h ↦ ⟨⟨_, h⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.property⟩
+  rw [brevePoints_def]
+  exact baseChangePointsMulEquiv_mem_range_pointsMap_chevalley_iff
+    (IsFractionRing.injective 𝒪[Breve (v.adicCompletion K)] (Breve (v.adicCompletion K))) fun b ↦
+      (v.mem_breveIntegersSubalgebra (K := K) hv).trans (mem_iff_mem_range_algebraMap b)
 
 end Model
 
@@ -187,27 +200,6 @@ local notation "ι[" E "]" => GeneralLinear.IntegralPointsPresentation.map
   (DynkinType.ChevalleyDatum.pointsPresentation (DynkinType.scChevalleyDatum t ht) 𝒪[Breve E])
   (DynkinType.ChevalleyDatum.pointsPresentation (DynkinType.scChevalleyDatum t ht) (Breve E))
   (algebraMap 𝒪[Breve E] (Breve E))
-
-/-- The matrix points and the points of the base change of `𝒢` are identified so that `γ_σ ∘ 𝒢(φ)`
-becomes the twisted Frobenius. -/
-private theorem baseChangePointsMulEquiv_comp_eq_twistedFrobenius_comp
-    (v : HeightOneSpectrum (𝓞 K)) {σ : Equiv.Perm (Fin t.rank)} (hσ : σ ∈ t.diagramSymmetry) :
-    ((t.scChevalleyDatum ht).baseChangePointsMulEquiv K
-      (Breve (v.adicCompletion K)) : _ →* _).comp
-        Φ[hσ, Breve (v.adicCompletion K),
-          MaxUnramifiedCompletion.frobenius (v.adicCompletion K)] =
-      ((t.chevalleyGraphBialgEquiv ht hσ K).twistedFrobenius (v.adicCompletion K)).comp
-        ((t.scChevalleyDatum ht).baseChangePointsMulEquiv K
-          (Breve (v.adicCompletion K)) : _ →* _) := by
-  have hφ : (((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K).toAlgHom :
-      Breve (v.adicCompletion K) →+* Breve (v.adicCompletion K)) =
-        RingHomClass.toRingHom (MaxUnramifiedCompletion.frobenius (v.adicCompletion K)) :=
-    RingHom.ext fun x ↦ AlgEquiv.restrictScalars_apply K _ x
-  refine MonoidHom.ext fun g ↦ ?_
-  have h := t.twistedMapValue_chevalleyGraphBialgEquiv ht hσ
-    ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K).toAlgHom g
-  rw [hφ, ← BialgEquiv.twistedFrobenius_def] at h
-  rw [MonoidHom.comp_apply, MonoidHom.coe_ofClass, ← h, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
 
 /-- The fixed points of `γ_σ ∘ 𝒢(φ)` in `𝒢(𝒪[Breve K_v])` are the fixed points in `𝒢(Breve K_v)`
 which are integral for the Chevalley model. -/
@@ -265,7 +257,8 @@ theorem eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut
   let q : G' ≃ₜ* Q := (t.scChevalleyDatum ht).baseChangePointsContinuousMulEquiv K _
   have hq' : q.toMulEquiv = (t.scChevalleyDatum ht).baseChangePointsMulEquiv K _ :=
     q.toMulEquiv_eq_coe.trans (t.scChevalleyDatum ht).toMulEquiv_baseChangePointsContinuousMulEquiv
-  have hq := baseChangePointsMulEquiv_comp_eq_twistedFrobenius_comp ht v (c s).property
+  have hq := t.baseChangePointsMulEquiv_comp_chevalleyGraphAut_comp_map_frobenius ht (c s).property
+    (E := v.adicCompletion K) (k := K)
   rw [← hq'] at hq
   let r := ContinuousMulEquiv.fixedSubgroupCongr (G := G') (H := Q) q hq
   have hr (y) : q (r.symm y) = y :=
