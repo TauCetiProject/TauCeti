@@ -32,9 +32,10 @@ the degree below. Hence the cyclic homology of `X ⊗ Y` in degree `n ≥ r` is
 algebraic form of the statement that the homotopy orbits of an induced circle action are the
 underlying object.
 
-For coordinate axes over a field of characteristic zero, `X` is to be the reduced chains on the part
-of the cyclic bar construction spanned by a cyclic word, with the derivation which multiplies a
-monomial by its degree, and `Y` the cyclic bar construction of the field.
+In Speirs' computation for the coordinate axes over a field of characteristic zero, the relevant `X`
+is the reduced chains on the part of the cyclic bar construction spanned by a cyclic word, with the
+derivation which multiplies a monomial by its degree, and `Y` is the cyclic bar construction of the
+field.
 
 ## Main definitions
 
@@ -251,7 +252,9 @@ private lemma injective_lift_cyclicHomologyCross (h : r + q = n) :
   let K := (alternatingFaceMapComplex _).obj X.toSimplicial
   let L := (alternatingFaceMapComplex _).obj Y.toSimplicial
   let a (m : ℕ) := homologyMap (SimplicialObject.alexanderWhitney X.toSimplicial Y.toSimplicial) m
-  have (p : ℕ) : Module.Flat R (K.X p) := inferInstanceAs (Module.Flat R (X.toSimplicial _⦋p⦌))
+  have (p : ℕ) : Module.Flat R (K.X p) := by
+    rw [alternatingFaceMapComplex_obj_X]
+    infer_instance
   have (p : ℕ) : Module.Flat R (K.homology p) := flat_homology D hc hD hX p
   have ha (m : ℕ) : Function.Bijective (a m) := ConcreteCategory.bijective_of_isIso (a m)
   refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
@@ -272,9 +275,9 @@ private lemma injective_lift_cyclicHomologyCross (h : r + q = n) :
     exact (map_eq_zero_iff _ hI).1 ((ModuleCat.comp_apply _ _ _).trans hw)
   have he : (D.tensorRight Y).loweringHom.homologyMap n z = 0 := by
     rw [← map_eq_zero_iff _ (ha n).1,
-      ← D.homologyMap_alexanderWhitney_comp_homologyMap_tensorRight_apply Y n z, hz]
-    exact ConcreteCategory.congr_hom
-      (homologyCross_comp_homologyMap_tensorRight D hX (by omega) h L) w
+      ← D.homologyMap_alexanderWhitney_comp_homologyMap_tensorRight_apply Y n z, hz,
+      ← ModuleCat.comp_apply, homologyCross_comp_homologyMap_tensorRight D hX (by omega) h L]
+    simp
   exact (D.tensorRight Y).eq_zero_of_homologyMap_eq_zero_of_toCyclic_eq_zero n
     (X.tensorObj Y).isUnit_natCast_succ_end (lieDerivative_tensorRight_eq_smul Y D hD) hc he hw
 
@@ -283,7 +286,9 @@ private lemma surjective_lift_cyclicHomologyCross (h : r + q = n) :
     Function.Surjective (TensorProduct.lift (cyclicHomologyCross X Y h)) := by
   let K := (alternatingFaceMapComplex _).obj X.toSimplicial
   let L := (alternatingFaceMapComplex _).obj Y.toSimplicial
-  have (p : ℕ) : Module.Flat R (K.X p) := inferInstanceAs (Module.Flat R (X.toSimplicial _⦋p⦌))
+  have (p : ℕ) : Module.Flat R (K.X p) := by
+    rw [alternatingFaceMapComplex_obj_X]
+    infer_instance
   have (p : ℕ) : Module.Flat R (K.homology p) := flat_homology D hc hD hX p
   intro v
   have := (D.tensorRight Y).epi_homologyMap_comp_homologyMap_toCyclic n
@@ -301,8 +306,10 @@ private lemma surjective_lift_cyclicHomologyCross (h : r + q = n) :
       obtain rfl : p' = q := by omega
       exact ⟨D.loweringHom.homologyMap r b ⊗ₜ y,
         (D.loweringHom.homologyMap_tensorRight_homologyCross_succ L hp b y).symm⟩
-    · exact ⟨0, (map_zero _).trans (ConcreteCategory.congr_hom
-        (homologyCross_comp_homologyMap_tensorRight D hX hpr hp L) (b ⊗ₜ y)).symm⟩
+    · refine ⟨0, ?_⟩
+      rw [map_zero, ← ModuleCat.comp_apply,
+        homologyCross_comp_homologyMap_tensorRight D hX hpr hp L]
+      simp
   have hx : homologyMap (SimplicialObject.alexanderWhitney X.toSimplicial Y.toSimplicial)
     (n + 1) x ∈ S := hS ▸ Submodule.mem_top
   rw [Submodule.mem_comap, LinearMap.mem_range] at hx

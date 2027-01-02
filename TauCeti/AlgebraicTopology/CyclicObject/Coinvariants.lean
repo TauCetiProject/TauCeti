@@ -63,8 +63,8 @@ is `𝔽₂` in degree `0` only, whereas the cyclic homology is `𝔽₂` in eve
   `TauCeti.CyclicObject.cyclicToCoinvariants_naturality`: the chain maps are natural.
 * `TauCeti.CyclicObject.homologyMap_toCyclic_comp_cyclicHomologyIsoCoinvariants_hom`: on homology,
   the quotient map from the Hochschild complex is the map `I` of Connes' `SBI` sequence.
-* `TauCeti.CyclicObject.isUnit_natCast_succ_end`: the integers are invertible on cyclic modules over
-  a `ℚ`-algebra.
+* `TauCeti.CyclicObject.isUnit_natCast_succ_end`: for a cyclic module `X` over a `ℚ`-algebra,
+  `n + 1` is invertible on `Xₙ`.
 
 ## References
 
@@ -534,7 +534,7 @@ end Homology
 
 section ModuleCat
 
-/-- On a cyclic module over a `ℚ`-algebra, the positive integers are invertible. This is the
+/-- For a cyclic module `X` over a `ℚ`-algebra, `n + 1` is invertible on `Xₙ`. This is the
 hypothesis of `cyclicHomologyIsoCoinvariants`. -/
 theorem isUnit_natCast_succ_end {R : Type*} [Ring R] [Algebra ℚ R] (X : CyclicObject (ModuleCat R))
     (n : ℕ) : IsUnit ((n + 1 : ℕ) : End (X.toPrecyclic.obj n)) :=

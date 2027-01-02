@@ -148,8 +148,9 @@ lemma ι_homologyKunneth (p q : I) (h : p + q = n) :
       homologyKunneth K L n = homologyCross K L p q n h :=
   GradedObject.Monoidal.ι_tensorObjDesc _ _ _ _
 
-/-- If the Künneth map is a monomorphism, then so is the cross product on each summand. For
-complexes of modules see `ChainComplex.isIso_homologyKunneth_of_flat_homology_left`. -/
+/-- If the Künneth map is a monomorphism, then so is the cross product on each summand. The
+hypothesis holds, for instance, for chain complexes of modules indexed by `ℕ` whose first factor has
+flat terms and flat homology, by `ChainComplex.isIso_homologyKunneth_of_flat_homology_left`. -/
 theorem mono_homologyCross [Mono (homologyKunneth K L n)] (p q : I)
     (h : p + q = n) : Mono (homologyCross K L p q n h) := by
   rw [← ι_homologyKunneth]

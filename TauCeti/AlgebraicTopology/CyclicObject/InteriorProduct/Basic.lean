@@ -32,9 +32,10 @@ and its conjugates by the powers of `t` add up to the Lie derivative.
 Suppose that the Lie derivative is the multiplication by an invertible scalar `c`. This is the case
 on the part of weight `c` of a graded algebra, for the derivation which multiplies an element by its
 weight. Then the operator `c⁻¹ e s N`, where `N` is the norm of the signed cyclic operator, is a
-chain map which splits the projection of the Hochschild complex onto the cyclic coinvariants. If the
-integers are invertible too, then cyclic homology is the homology of the cyclic coinvariants, and we
-obtain the following description of it by Hochschild homology and the two operators `B` and `e`.
+chain map which splits the projection of the Hochschild complex onto the cyclic coinvariants. If
+moreover `n + 1` is invertible on `Xₙ` for every `n`, then cyclic homology is the homology of the
+cyclic coinvariants, and we obtain the following description of it by Hochschild homology and the
+two operators `B` and `e`.
 
 * The map `I : HHₙ ⟶ HCₙ` is an epimorphism. Equivalently, Connes' operator `S : HCₙ ⟶ HCₙ₋₂` is
   zero.
@@ -298,9 +299,8 @@ theorem homologyB_comp_homologyMap :
   have hB := X.mixedComplex.cyclesB_iCycles n (n + 1 : ℕ)
   simp only [Category.assoc] at h₁ h₀ ⊢
   rw [ChainComplex.LoweringHom.cyclesMap_iCycles, cyclesMap_i, reassoc_of% h₀]
-  have h₁' := congrArg (· ≫ D.app n) h₁
-  simp only [Category.assoc] at h₁'
-  refine (congrArg (X.mixedComplex.cyclesB n (n + 1) ≫ ·) h₁').trans ?_
+  rw [loweringHom_f, reassoc_of% h₁]
+  -- `hB` cannot be used by rewriting, again because of the two casts.
   refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hB).trans ?_)
   rw [mixedComplex_B]
   simp only [Category.assoc, Iso.inv_hom_id_assoc, comp_f, hochschildComplexIso_hom_f,
@@ -317,9 +317,10 @@ variable [HasCokernels C] [HasCoproductsOfShape ℕ C] {R : Type*} [Ring R] [Lin
   (hD : ∀ n, D.lieDerivative n = c • 𝟙 _)
 
 include hX hD in
-/-- **Goodwillie's formula.** Suppose that the integers are invertible and that the Lie derivative
-of an interior product `e` is the multiplication by the scalar `c`. Then `I e B = c I`, where
-`B : HHₙ ⟶ HHₙ₊₁` is Connes' operator and `I : HHₙ ⟶ HCₙ` is the map of Connes' `SBI` sequence. -/
+/-- **Goodwillie's formula.** Suppose that `m + 1` is invertible on `Xₘ` for every `m` and that the
+Lie derivative of an interior product `e` is the multiplication by the scalar `c`. Then
+`I e B = c I`, where `B : HHₙ ⟶ HHₙ₊₁` is Connes' operator and `I : HHₙ ⟶ HCₙ` is the map of Connes'
+`SBI` sequence. -/
 @[reassoc]
 theorem homologyB_comp_homologyMap_comp_homologyMap_toCyclic :
     X.homologyB n ≫ D.loweringHom.homologyMap n ≫ (X.mixedComplexHomologyIso n).inv ≫
@@ -338,19 +339,18 @@ theorem homologyB_comp_homologyMap_comp_homologyMap_toCyclic :
   rw [← homologyMap_comp, h, homologyMap_smul]
 
 include hX hD in
-/-- Suppose that the integers are invertible and that the Lie derivative of an interior product is
-the multiplication by an invertible scalar. Then the map `I : HHₙ ⟶ HCₙ` of Connes' `SBI` sequence
-is an epimorphism. -/
+/-- Suppose that `m + 1` is invertible on `Xₘ` for every `m` and that the Lie derivative of an
+interior product is the multiplication by an invertible scalar. Then the map `I : HHₙ ⟶ HCₙ` of
+Connes' `SBI` sequence is an epimorphism. -/
 theorem epi_homologyMap_toCyclic (hc : IsUnit c) :
     Epi (homologyMap X.mixedComplex.toCyclic n) := by
-  have hunit : IsIso (c • 𝟙 X.toPrecyclic.cyclicCoinvariants) := by
-    obtain ⟨u, rfl⟩ := hc
-    exact ⟨(↑u⁻¹ : R) • 𝟙 _, by simp [smul_smul], by simp [smul_smul]⟩
   have hπ : Epi (homologyMap X.toPrecyclic.cyclicCoinvariantsπ n) := by
     let φ := cokernel.desc X.toPrecyclic.oneSubCyclicOperatorHom D.appExtraDegeneracyCyclicNormHom
       D.oneSubCyclicOperatorHom_comp_appExtraDegeneracyCyclicNormHom
-    have : IsIso (homologyMap φ n ≫ homologyMap X.toPrecyclic.cyclicCoinvariantsπ n) := by
-      rw [← homologyMap_comp, D.desc_appExtraDegeneracyCyclicNormHom_comp_cyclicCoinvariantsπ hD]
+    have : Epi (homologyMap φ n ≫ homologyMap X.toPrecyclic.cyclicCoinvariantsπ n) := by
+      rw [← homologyMap_comp, D.desc_appExtraDegeneracyCyclicNormHom_comp_cyclicCoinvariantsπ hD,
+        homologyMap_smul, homologyMap_id]
+      have := hc.invertible
       infer_instance
     exact epi_of_epi (homologyMap φ n) _
   rw [← epi_comp_iff_of_isIso _ (X.cyclicHomologyIsoCoinvariants hX n).hom,
@@ -358,9 +358,9 @@ theorem epi_homologyMap_toCyclic (hc : IsUnit c) :
   infer_instance
 
 include hX hD in
-/-- **Cyclic homology from the interior product.** Suppose that the integers are invertible and that
-the Lie derivative of an interior product `e` is the multiplication by an invertible scalar. Then
-the composite `HHₙ₊₁ ⟶ HHₙ ⟶ HCₙ` of `e` and the map `I` of Connes' `SBI` sequence is an
+/-- **Cyclic homology from the interior product.** Suppose that `m + 1` is invertible on `Xₘ` for
+every `m` and that the Lie derivative of an interior product `e` is the multiplication by an
+invertible scalar. Then the composite `HHₙ₊₁ ⟶ HHₙ ⟶ HCₙ` of `e` and the map `I` of Connes' `SBI` sequence is an
 epimorphism. -/
 theorem epi_homologyMap_comp_homologyMap_toCyclic (hc : IsUnit c) :
     Epi (D.loweringHom.homologyMap n ≫ (X.mixedComplexHomologyIso n).inv ≫
@@ -384,9 +384,9 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasCoproductsOfShape ℕ C]
   (hD : ∀ n, D.lieDerivative n = c • 𝟙 _)
 
 include hX hD in
-/-- **Detection by the interior product and `I`.** Suppose that the integers are invertible and that
-the Lie derivative of an interior product `e` is the multiplication by an invertible scalar. Then a
-morphism to `HHₙ₊₁` is zero if its composites with `e : HHₙ₊₁ ⟶ HHₙ` and with the map
+/-- **Detection by the interior product and `I`.** Suppose that `m + 1` is invertible on `Xₘ` for
+every `m` and that the Lie derivative of an interior product `e` is the multiplication by an
+invertible scalar. Then a morphism to `HHₙ₊₁` is zero if its composites with `e : HHₙ₊₁ ⟶ HHₙ` and with the map
 `I : HHₙ₊₁ ⟶ HCₙ₊₁` of Connes' `SBI` sequence are zero. -/
 theorem eq_zero_of_comp_homologyMap_eq_zero_of_comp_toCyclic_eq_zero (hc : IsUnit c) {A : C}
     (f : A ⟶ ((alternatingFaceMapComplex C).obj X.toSimplicial).homology (n + 1))
@@ -418,8 +418,8 @@ theorem eq_zero_of_comp_homologyMap_eq_zero_of_comp_toCyclic_eq_zero (hc : IsUni
   rw [X.mixedComplex.comp_homologyB_eq_zero x hIx, zero_comp]
 
 include hX hD in
-/-- Suppose that the integers are invertible and that the Lie derivative of an interior product `e`
-is the multiplication by an invertible scalar. If `HHₙ₊₂` is zero, then `e : HHₙ₊₁ ⟶ HHₙ` is a
+/-- Suppose that `m + 1` is invertible on `Xₘ` for every `m` and that the Lie derivative of an
+interior product `e` is the multiplication by an invertible scalar. If `HHₙ₊₂` is zero, then `e : HHₙ₊₁ ⟶ HHₙ` is a
 monomorphism. -/
 theorem mono_homologyMap_of_isZero (hc : IsUnit c)
     (h : IsZero (((alternatingFaceMapComplex C).obj X.toSimplicial).homology (n + 2))) :
@@ -433,8 +433,8 @@ theorem mono_homologyMap_of_isZero (hc : IsUnit c)
       (hHC.eq_of_tgt _ _)
 
 include hX hD in
-/-- Suppose that the integers are invertible and that the Lie derivative of an interior product `e`
-is the multiplication by an invertible scalar. If the Hochschild homology of `X` vanishes in the
+/-- Suppose that `m + 1` is invertible on `Xₘ` for every `m` and that the Lie derivative of an
+interior product `e` is the multiplication by an invertible scalar. If the Hochschild homology of `X` vanishes in the
 degrees below `n`, then `e : HHₙ₊₁ ⟶ HHₙ` is an epimorphism. -/
 theorem epi_homologyMap_of_isZero (hc : IsUnit c)
     (h : ∀ p < n, IsZero (((alternatingFaceMapComplex C).obj X.toSimplicial).homology p)) :
@@ -446,8 +446,8 @@ theorem epi_homologyMap_of_isZero (hc : IsUnit c)
     (D.epi_homologyMap_comp_homologyMap_toCyclic n hX hD hc)
 
 include hX hD in
-/-- Suppose that the integers are invertible and that the Lie derivative of an interior product `e`
-is the multiplication by an invertible scalar. If the Hochschild homology of `X` vanishes in the
+/-- Suppose that `m + 1` is invertible on `Xₘ` for every `m` and that the Lie derivative of an
+interior product `e` is the multiplication by an invertible scalar. If the Hochschild homology of `X` vanishes in the
 degrees below `n` and in the degree `n + 2`, then `e : HHₙ₊₁ ⟶ HHₙ` is an isomorphism. -/
 theorem isIso_homologyMap_of_isZero (hc : IsUnit c)
     (hlt : ∀ p < n, IsZero (((alternatingFaceMapComplex C).obj X.toSimplicial).homology p))

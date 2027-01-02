@@ -25,8 +25,8 @@ sequence, is a bilinear map `HH_r(X) × HH_q(Y) → HC_{r+q}(X ⊗ Y)`.
   product.
 * `TauCeti.CyclicObject.cyclicHomologyCross_naturality`: it is natural in `X` and `Y`.
 * `TauCeti.CyclicObject.isZero_cyclic_homology_tensorObj_of_isZero`: the cyclic homology of `X ⊗ Y`
-  vanishes in degree `m` if `X` has flat terms and its Hochschild homology vanishes in the degrees
-  at most `m`.
+  vanishes in degree `m` if `X` has flat terms in the degrees below `m` and its Hochschild homology
+  vanishes in the degrees at most `m`.
 
 ## References
 
@@ -116,21 +116,24 @@ lemma cyclicHomologyCross_naturality {X' Y' : CyclicObject (ModuleCat.{u} R)} (f
       homologyMap (X'.tensorObj Y').mixedComplex.toCyclic n)
   rw [reassoc_of% hinv, hI] at hcross
   rw [cyclicHomologyCross_apply, cyclicHomologyCross_apply]
-  exact ConcreteCategory.congr_hom hcross (o ⊗ₜ y)
+  simpa only [ModuleCat.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul] using
+    ConcreteCategory.congr_hom hcross (o ⊗ₜ y)
 
 variable {X} in
-/-- Let `X` have flat terms. If the Hochschild homology of `X` vanishes in the degrees at most `m`,
-then the cyclic homology of `X ⊗ Y` vanishes in degree `m`. -/
-theorem isZero_cyclic_homology_tensorObj_of_isZero [∀ n, Module.Flat R (X.toSimplicial _⦋n⦌)]
-    {m : ℤ} (hX : ∀ p : ℕ, p ≤ m →
+/-- Let `X` have flat terms in the degrees below `m`. If the Hochschild homology of `X` vanishes in
+the degrees at most `m`, then the cyclic homology of `X ⊗ Y` vanishes in degree `m`. -/
+theorem isZero_cyclic_homology_tensorObj_of_isZero {m : ℤ}
+    (hflat : ∀ p : ℕ, p < m → Module.Flat R (X.toSimplicial _⦋p⦌)) (hX : ∀ p : ℕ, p ≤ m →
       IsZero (((alternatingFaceMapComplex _).obj X.toSimplicial).homology p)) :
     IsZero ((X.tensorObj Y).mixedComplex.cyclic.homology m) := by
   refine MixedComplex.isZero_cyclic_homology_of_le
     (fun _ ↦ (X.tensorObj Y).isZero_mixedComplex_X_of_neg)
     (fun i hi ↦ isZero_mixedComplex_homology fun j hj ↦ ?_) le_rfl
   let K := (alternatingFaceMapComplex _).obj X.toSimplicial
-  have (p : ℕ) : Module.Flat R (K.X p) := inferInstanceAs (Module.Flat R (X.toSimplicial _⦋p⦌))
   have hK := K.exactAt_tensorObj_of_exactAt_left (n := j)
+    (fun p hp ↦ by
+      rw [alternatingFaceMapComplex_obj_X]
+      exact hflat p (by omega))
     (fun p hp ↦ (exactAt_iff_isZero_homology _ _).2 (hX p (by omega)))
     ((alternatingFaceMapComplex _).obj Y.toSimplicial)
   exact hK.isZero_homology.of_iso

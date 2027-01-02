@@ -25,8 +25,9 @@ are flat in every degree strictly greater than `i`. The term at `i + 1` is then 
 by hypothesis, and descending induction gives flat opcycles there. Thus the comparison
 is an isomorphism without any flatness assumption in degree `i`.
 
-For a chain complex of flat modules indexed by `ℕ` which is exact in the degrees at most `n`, the
-opcycles in these degrees are flat. So `K ⊗ M` is exact in degree `n`, see
+For a chain complex indexed by `ℕ` which has flat terms in the degrees below `n` and is exact in the
+degrees at most `n`, the opcycles in the degrees at most `n` are flat. So `K ⊗ M` is exact in degree
+`n`, see
 `ChainComplex.exactAt_mapHomologicalComplex_tensorRight_of_exactAt`.
 
 The algebra case is treated by
@@ -78,19 +79,25 @@ theorem CochainComplex.isIso_homologyTensorToHomology_of_flat_homology_of_isStri
     fun j hj ↦ hH j (hi.trans_le hj)
   exact K.isIso_homologyTensorToHomology_of_flat_opcycles i M
 
-/-- If a chain complex of flat modules is exact in the degrees at most `n`, then it stays exact in
-degree `n` after the tensor product with any module. -/
+/-- If a chain complex of modules has flat terms in the degrees below `n` and is exact in the degrees
+at most `n`, then it stays exact in degree `n` after the tensor product with any module. -/
 theorem ChainComplex.exactAt_mapHomologicalComplex_tensorRight_of_exactAt
-    (K : ChainComplex (ModuleCat.{u} R) ℕ) [∀ p, Module.Flat R (K.X p)] {n : ℕ}
+    (K : ChainComplex (ModuleCat.{u} R) ℕ) {n : ℕ} (hX : ∀ p < n, Module.Flat R (K.X p))
     (hK : ∀ p ≤ n, K.ExactAt p) (M : ModuleCat.{u} R) :
     (((tensorRight M).mapHomologicalComplex _).obj K).ExactAt n := by
-  have hflat (q : ℕ) (hq : q ≤ n) : Module.Flat R (K.opcycles q) :=
-    K.flat_opcycles_of_flat_homology q (fun _ _ ↦ inferInstance) fun i hi ↦
-      have := ModuleCat.subsingleton_of_isZero (hK i (hi.trans hq)).isZero_homology
-      inferInstance
-  have : Module.Flat R (K.opcycles ((ComplexShape.down ℕ).next n)) :=
-    hflat _ (by cases n <;> simp)
-  have := K.isIso_homologyTensorToHomology_of_flat_opcycles n M
+  have : IsIso (K.homologyTensorToHomology M n) := by
+    cases n with
+    | zero => exact K.isIso_homologyTensorToHomology_of_d_eq_zero M 0 (K.shape _ _ (by simp))
+    | succ n =>
+      have hn : (ComplexShape.down ℕ).next (n + 1) = n := by simp
+      have : Module.Flat R (K.X ((ComplexShape.down ℕ).next (n + 1))) := by
+        rw [hn]
+        exact hX n n.lt_succ_self
+      have : Module.Flat R (K.opcycles ((ComplexShape.down ℕ).next (n + 1))) :=
+        K.flat_opcycles_of_flat_homology _ (fun q hq ↦ hX q (by omega)) fun q hq ↦
+          have := ModuleCat.subsingleton_of_isZero (hK q (by omega)).isZero_homology
+          inferInstance
+      exact K.isIso_homologyTensorToHomology_of_flat_opcycles (n + 1) M
   rw [exactAt_iff_isZero_homology]
   exact ((tensorRight M).map_isZero (hK n le_rfl).isZero_homology).of_iso
     (asIso (K.homologyTensorToHomology M n)).symm
