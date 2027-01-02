@@ -61,12 +61,6 @@ theorem ambiguity_self_eq_iff (f h : H) :
     funext z
     rw [ambiguity_apply, ambiguity_apply, map_smul, inner_smul_smul_of_norm_eq_one hc]
 
-/-- Knowing the magnitude almost everywhere is equivalent to knowing it at every point. -/
-theorem norm_stft_eq_ae_iff_forall (g f h : H) :
-    (∀ᵐ z ∂volume, ‖stft g f z‖ = ‖stft g h z‖) ↔ ∀ z, ‖stft g f z‖ = ‖stft g h z‖ :=
-  ((continuous_stft g f).norm.ae_eq_iff_eq volume (continuous_stft g h).norm).trans
-    funext_iff
-
 /-- Two signals have the same STFT magnitude exactly when their auto-ambiguities
 agree wherever the window's auto-ambiguity is nonzero. -/
 theorem norm_stft_eq_ae_iff (g f h : H) :
@@ -93,7 +87,7 @@ theorem norm_stft_eq_ae_iff (g f h : H) :
     simpa only [Complex.mul_conj', ← Complex.ofReal_pow, Complex.ofReal_inj,
       sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)] using hz
 
-/-- A dense nonvanishing set for the window suffices for phase retrieval. -/
+/-- A dense nonvanishing set for the window’s auto-ambiguity suffices for phase retrieval. -/
 theorem phaseRetrieval_of_dense (g f h : H) (hg : Dense {z | ambiguity g g z ≠ 0})
     (he : ∀ᵐ z ∂volume, ‖stft g f z‖ = ‖stft g h z‖) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ h = c • f := by
@@ -105,6 +99,7 @@ theorem phaseRetrieval_of_dense (g f h : H) (hg : Dense {z | ambiguity g g z ≠
 local notation "γ" => SchwartzMap.toLp (unitGaussian E) 2 (volume : Measure E)
 
 /-- The unit Gaussian has nowhere vanishing auto-ambiguity. -/
+@[simp]
 theorem ambiguity_unitGaussian_ne_zero (z : E × E) : ambiguity γ γ z ≠ 0 := by
   rw [← norm_ne_zero_iff, norm_ambiguity, norm_stft_unitGaussian]
   exact (Real.exp_pos _).ne'

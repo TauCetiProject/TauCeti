@@ -70,6 +70,17 @@ theorem memLp_stft (g f : H) : MemLp (stft g f) 2 := by
     exact (integrable_mul_conj_comp_sub g f x).eLpNorm_fourier_two_eq hx
   simpa only [memLp_iff, inhmgELpNorm_eq_eLpNorm one_le_two, heq] using hk
 
+/-- A mixed spectrogram is integrable by Cauchy–Schwarz. -/
+theorem integrable_stft_mul_conj_stft (f h g k : H) :
+    Integrable (fun w ↦ stft g f w * conj (stft k h w)) :=
+  (memLp_stft g f).integrable_mul (memLp_stft k h).star
+
+/-- A mixed spectrogram is square integrable since STFT coefficients are bounded. -/
+theorem memLp_stft_mul_conj_stft (f h g k : H) :
+    MemLp (fun w ↦ stft g f w * conj (stft k h w)) 2 :=
+  (memLp_top_of_bound (continuous_stft g f).aestronglyMeasurable _
+    (Filter.Eventually.of_forall (norm_stft_le g f))).fun_mul (memLp_stft k h).star
+
 private theorem integral_inner_stft_eq_kernel (h k g f : H) :
     ∫ z, ⟪stft h k z, stft g f z⟫_ℂ = ∫ z, ⟪kernel h k z, kernel g f z⟫_ℂ := by
   have h₁ := memLp_kernel h k

@@ -190,6 +190,12 @@ theorem stft_add_right (g f k : H) (z : E × E) :
 theorem continuous_stft (g f : H) : Continuous (stft g f) :=
   (continuous_shift g).inner continuous_const
 
+/-- Knowing the magnitude almost everywhere is equivalent to knowing it at every point. -/
+theorem norm_stft_eq_ae_iff_forall (g f h : H) :
+    (∀ᵐ z ∂volume, ‖stft g f z‖ = ‖stft g h z‖) ↔ ∀ z, ‖stft g f z‖ = ‖stft g h z‖ :=
+  ((continuous_stft g f).norm.ae_eq_iff_eq volume (continuous_stft g h).norm).trans
+    funext_iff
+
 /-- Uniform pointwise bound in terms of the two signal norms. -/
 theorem norm_stft_le (g f : H) (z : E × E) : ‖stft g f z‖ ≤ ‖g‖ * ‖f‖ := by
   simpa [stft] using norm_inner_le_norm (𝕜 := ℂ) (shift z g) f
