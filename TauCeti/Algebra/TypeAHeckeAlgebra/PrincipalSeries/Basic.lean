@@ -317,7 +317,7 @@ theorem exists_smul_eq_iff {K : Type*} [Field K] {q : Kˣ} {ξ χ : Fin n → K�
     (LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n).isScalarTower_compHom
   -- Evaluation at `ξ ∘ w` vanishes on the annihilator, so it occurs.
   obtain ⟨v, hv0, hv⟩ := (aeval (ξ ∘ w) : LaurentRing K (Fin n) →ₐ[K] K)
-    |>.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian
+    |>.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le
       (L := PrincipalSeries ((q : K) ^ 2) ξ) fun p hp ↦
         aeval_comp_eq_zero_of_forall_smul_eq_zero (Module.mem_annihilator.mp hp) w
   let e := TensorProduct.lid K (PrincipalSeries ((q : K) ^ 2) ξ)

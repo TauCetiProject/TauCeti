@@ -29,6 +29,10 @@ An integral basis of `L` gives a basis of the extended lattice whose vectors are
 the images under `f` of the original basis vectors. This lets one compute with
 several lattices after extending their common ambient space.
 
+Over a field `K` containing `R`, the inclusion of a full lattice into its ambient space is itself a
+base change from `R` to `K`, whether or not the lattice is free
+(`Submodule.IsFullLattice.isBaseChange_subtype`).
+
 Two facts need neither fields nor full lattices, only that `V` is the scalar extension `K ⊗[R] L` of
 `L`. Then `W` is the scalar extension `F ⊗[S] L'` of the extended lattice `L'`
 (`IsBaseChange.subtype_span_image`). And a semilinear endomorphism of `W` compatible with one of `V`
@@ -39,7 +43,7 @@ coefficient endomorphisms of `R` and `S` are surjective.
 
 public section
 
-open Module Submodule
+open Module Submodule TensorProduct
 
 variable {R S K F V W ι : Type*} [CommRing R] [CommRing S] [CommRing K]
   [Algebra R K] [Algebra R S]
@@ -101,6 +105,25 @@ instance Submodule.isFullLattice_span_of_isFractionRing [Module S V] [Algebra S 
     [IsScalarTower S K V] [IsScalarTower R S V] [IsFractionRing S K] (L : Submodule R V)
     [L.IsFullLattice K] : (span S (L : Set V)).IsFullLattice K := by
   simpa using (IsBaseChange.ofEquiv (LinearEquiv.refl K V)).isFullLattice_span_image (S := S) L
+
+/-- **The ambient space of a full lattice is its scalar extension.** Let `K` be a field
+containing the ring `R`, not necessarily its fraction field. The inclusion of a full `R`-lattice `L`
+into its ambient space `V` exhibits `V` as the base change `K ⊗[R] L`. The lattice need not be free;
+`Submodule.isBaseChange_subtype` is the version for a free lattice over any coefficient ring `K`. -/
+theorem Submodule.IsFullLattice.isBaseChange_subtype {R K V : Type*} [CommRing R] [Field K]
+    [Algebra R K] [FaithfulSMul R K] [AddCommGroup V] [Module R V] [Module K V]
+    [IsScalarTower R K V] (L : Submodule R V) [L.IsFullLattice K] : IsBaseChange K L.subtype := by
+  have := IsDomain.of_faithfulSMul R K
+  have := IsLattice.finite K L
+  have := IsFullLattice.finiteDimensional K L
+  rw [IsBaseChange.iff_liftBaseChange_bijective]
+  -- `K ⊗[R] L → V` is onto because `L` spans `V`, and the two spaces have the same dimension.
+  have hsurj : Function.Surjective (L.subtype.liftBaseChange K) := by
+    rw [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange, L.range_subtype,
+      IsFullLattice.span_eq_top]
+  have hrank : finrank K (K ⊗[R] L) = finrank K V :=
+    (TensorProduct.isBaseChange R L K).finrank_eq.trans (IsFullLattice.finrank_eq K L)
+  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank).2 hsurj, hsurj⟩
 
 /-- A full lattice over `B` is a full lattice over every ring `A` that maps onto `B`, compatibly
 with the scalar actions. -/

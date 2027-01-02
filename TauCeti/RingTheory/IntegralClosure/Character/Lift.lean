@@ -10,9 +10,8 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Flat.Stability
-import Mathlib.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.IntegralClosure.Character.Descent
-import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
 
 /-!
 # Lifting residual characters to the integral closure in an algebraically closed field
@@ -45,8 +44,9 @@ since `p • (0, 1) = 0` and `O` has characteristic zero, while `φ (0, 1) = 1`.
 
 ## Main results
 
-* `Ideal.exists_algHom_ker_le`: every prime of an integral algebra with going down over a subring
-  of an algebraically closed field contains the kernel of an algebra map to that field.
+* `Ideal.exists_algHom_ker_le`: let `D` be an integral `A`-algebra with going down, and `Ω` an
+  algebraically closed field over `A`. A prime of `D` whose contraction contains the kernel of
+  `A → Ω` contains the kernel of an `A`-algebra map `D → Ω`.
 * `AlgHom.exists_integralClosure_lift`: a character of an integral, flat `R`-algebra with values
   in a domain lifts through any `R`-algebra map from the integral closure of `R` in an
   algebraically closed field.
@@ -63,37 +63,35 @@ open TensorProduct
 
 namespace Ideal
 
-/-- **Every prime of an integral algebra with going down contains the kernel of a map to an
-algebraically closed field.**
-Let `D` be an integral algebra with going down, for instance an integral flat one, over a subring
-`A` of an algebraically closed field `Ω`. Every prime `𝔐` of `D` contains the kernel of some
-`A`-algebra map `D → Ω`. -/
+/-- **Primes of an integral algebra with going down contain kernels of maps to an algebraically
+closed field.** Let `D` be an integral `A`-algebra with going down, for instance an integral flat
+one, and `Ω` an algebraically closed field over `A`. Every prime `𝔐` of `D` whose contraction to `A`
+contains the kernel of `A → Ω` contains the kernel of some `A`-algebra map `D → Ω`. The condition on
+the contraction is necessary, and holds for every `𝔐` when `A` is a subring of `Ω`. -/
 theorem exists_algHom_ker_le {A D Ω : Type*} [CommRing A] [CommRing D] [Algebra A D] [Field Ω]
-    [IsAlgClosed Ω] [Algebra A Ω] [FaithfulSMul A Ω] [Algebra.IsIntegral A D]
-    [Algebra.HasGoingDown A D]
-    (𝔐 : Ideal D) [𝔐.IsPrime] : ∃ θ : D →ₐ[A] Ω, RingHom.ker (θ : D →+* Ω) ≤ 𝔐 := by
-  have := (FaithfulSMul.algebraMap_injective A Ω).isDomain
-  -- Going down along `A → D` gives a prime `𝔑 ⊆ 𝔐` over the zero ideal of `A`.
-  obtain ⟨𝔑, h𝔑𝔐, h𝔑, h𝔑0⟩ :=
-    exists_ideal_le_liesOver_of_le (p := (⊥ : Ideal A)) (q := 𝔐.under A) 𝔐 bot_le
-  have hinj : Function.Injective (algebraMap A (D ⧸ 𝔑)) := by
-    rw [injective_iff_map_eq_zero]
-    intro x hx
-    rw [IsScalarTower.algebraMap_apply A D (D ⧸ 𝔑), Quotient.algebraMap_eq,
-      Quotient.eq_zero_iff_mem, ← mem_comap, ← under_def, ← h𝔑0.over, mem_bot] at hx
-    exact hx
-  -- The map `A → Ω` extends to the domain `D ⧸ 𝔑`, injectively by incomparability.
-  obtain ⟨χ, -⟩ := AlgHom.exists_algHom_comp_eq_of_isIntegral (Algebra.ofId A (D ⧸ 𝔑))
-    (Algebra.ofId A Ω) (algebraMap_isIntegral_iff.2 inferInstance)
-    (by rw [Algebra.toRingHom_ofId, (RingHom.injective_iff_ker_eq_bot _).1 hinj]; exact bot_le)
-  have hχ : Function.Injective χ := by
-    rw [← AlgHom.coe_toRingHom, RingHom.injective_iff_ker_eq_bot]
-    refine eq_bot_of_under_eq_bot (R := A) ?_
-    rw [under_def, RingHom.comap_ker, AlgHom.comp_algebraMap]
-    exact (RingHom.injective_iff_ker_eq_bot _).1 (FaithfulSMul.algebraMap_injective A Ω)
-  refine ⟨χ.comp (Quotient.mkₐ A 𝔑), fun d hd ↦ h𝔑𝔐 ?_⟩
-  rw [RingHom.mem_ker, AlgHom.coe_toRingHom, AlgHom.comp_apply, ← map_zero χ] at hd
-  exact Quotient.eq_zero_iff_mem.1 (hχ hd)
+    [IsAlgClosed Ω] [Algebra A Ω] [Algebra.IsIntegral A D] [Algebra.HasGoingDown A D]
+    (𝔐 : Ideal D) [𝔐.IsPrime] (h𝔐 : RingHom.ker (algebraMap A Ω) ≤ 𝔐.under A) :
+    ∃ θ : D →ₐ[A] Ω, RingHom.ker (θ : D →+* Ω) ≤ 𝔐 := by
+  -- Going down along `A → D` gives a prime `𝔑 ⊆ 𝔐` over the kernel `𝔭` of `A → Ω`.
+  let 𝔭 := RingHom.ker (algebraMap A Ω)
+  have : 𝔭.IsPrime := RingHom.ker_isPrime _
+  obtain ⟨𝔑, h𝔑𝔐, h𝔑, h𝔑𝔭⟩ :=
+    exists_ideal_le_liesOver_of_le (p := 𝔭) (q := 𝔐.under A) 𝔐 h𝔐
+  -- `A ⧸ 𝔭` is a subring of `Ω`, and the domain `D ⧸ 𝔑` is integral over it and contains it.
+  let _ : Algebra (A ⧸ 𝔭) Ω := (RingHom.kerLift (algebraMap A Ω)).toAlgebra
+  have : IsScalarTower A (A ⧸ 𝔭) Ω := .of_algebraMap_eq fun _ ↦ rfl
+  have hΩ : Function.Injective (algebraMap (A ⧸ 𝔭) Ω) := RingHom.kerLift_injective _
+  have := (faithfulSMul_iff_algebraMap_injective (A ⧸ 𝔭) Ω).2 hΩ
+  have := Module.isTorsionFree_iff_algebraMap_injective.2 hΩ
+  have := Module.isTorsionFree_iff_algebraMap_injective.2
+    (FaithfulSMul.algebraMap_injective (A ⧸ 𝔭) (D ⧸ 𝔑))
+  have : Algebra.IsAlgebraic (A ⧸ 𝔭) (D ⧸ 𝔑) := Algebra.IsIntegral.isAlgebraic
+  -- So `A ⧸ 𝔭 → Ω` extends to `D ⧸ 𝔑`, and the extension is injective.
+  let χ : D ⧸ 𝔑 →ₐ[A ⧸ 𝔭] Ω := IsAlgClosed.lift
+  refine ⟨(χ.restrictScalars A).comp (Quotient.mkₐ A 𝔑), ?_⟩
+  rwa [AlgHom.comp_toRingHom,
+    RingHom.ker_comp_of_injective _ (f := (χ.restrictScalars A : D ⧸ 𝔑 →+* Ω))
+      χ.injective_of_isIntegral, Quotient.mkₐ_ker]
 
 end Ideal
 
@@ -115,7 +113,9 @@ theorem exists_integralClosure_lift [Algebra.IsIntegral R B] [Module.Flat R B]
     Algebra.TensorProduct.lift red φ fun _ _ ↦ Commute.all _ _
   have : (RingHom.ker (Φ : integralClosure R Ω ⊗[R] B →+* k)).IsPrime := RingHom.ker_isPrime _
   obtain ⟨θ, hθ⟩ := Ideal.exists_algHom_ker_le (A := integralClosure R Ω) (Ω := Ω)
-    (RingHom.ker (Φ : integralClosure R Ω ⊗[R] B →+* k))
+    (RingHom.ker (Φ : integralClosure R Ω ⊗[R] B →+* k)) <| by
+      rw [(RingHom.injective_iff_ker_eq_bot _).1 Subtype.val_injective]
+      exact bot_le
   -- The values of `θ` are integral over `O`, which is integrally closed in `Ω`: they lie in `O`.
   let ψ : B →ₐ[R] integralClosure R Ω :=
     (θ.codRestrictOfIsIntegrallyClosedIn.restrictScalars R).comp Algebra.TensorProduct.includeRight

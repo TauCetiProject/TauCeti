@@ -16,9 +16,9 @@ import TauCeti.RingTheory.IntegralClosure.Character.Lift
 Let `O` be a local ring with residue field `κ` and `H` a commutative `O`-algebra. An `O`-algebra
 map `χ : H → κ` is a residual character of `H`, such as the system of eigenvalues of a commuting
 family of operators on a residual eigenvector. Its kernel is a prime of `H` lying over the maximal
-ideal of `O`. When `O` is a domain and `H` is integral with going down over `O`, that kernel
-contains the kernel of an `O`-algebra map from `H` to an algebraic closure of the fraction field of
-`O`. These are the first steps of Deligne–Serre's lifting of a residual character to
+ideal of `O`. When `H` is integral with going down over `O`, that kernel contains the kernel of an
+`O`-algebra map from `H` to an algebraic closure of any field over `O`, such as the fraction field
+of a domain `O`. These are the first steps of Deligne–Serre's lifting of a residual character to
 characteristic zero.
 
 ## Main results
@@ -26,8 +26,8 @@ characteristic zero.
 * `AlgHom.under_ker_eq_maximalIdeal`: the kernel of a residual character lies over the maximal
   ideal.
 * `AlgHom.exists_algHom_algebraicClosure_ker_le`: an integral algebra with going down has an
-  `O`-algebra map to an algebraic closure of `K` whose kernel lies in the kernel of a given
-  residual character.
+  `O`-algebra map to an algebraic closure of any field `K` over `O` whose kernel lies in the kernel
+  of a given residual character.
 
 ## References
 
@@ -54,17 +54,16 @@ instance liesOver_ker (χ : H →ₐ[O] ResidueField O) :
     (RingHom.ker (χ : H →+* ResidueField O)).LiesOver (maximalIdeal O) :=
   ⟨χ.under_ker_eq_maximalIdeal.symm⟩
 
-/-- An integral algebra `H` with going down over a local domain `O` has an `O`-algebra map to an
-algebraic closure of the fraction field `K` of `O` whose kernel lies in the kernel of a given
-residual character. -/
+/-- An integral algebra `H` with going down over a local ring `O` has an `O`-algebra map to an
+algebraic closure of any field `K` over `O`, such as the fraction field of a domain `O`, whose
+kernel lies in the kernel of a given residual character. -/
 theorem exists_algHom_algebraicClosure_ker_le [Algebra.HasGoingDown O H]
-    [Algebra.IsIntegral O H] (χ : H →ₐ[O] ResidueField O) (K : Type*) [Field K] [Algebra O K]
-    [IsFractionRing O K] :
+    [Algebra.IsIntegral O H] (χ : H →ₐ[O] ResidueField O) (K : Type*) [Field K] [Algebra O K] :
     ∃ φ : H →ₐ[O] AlgebraicClosure K,
       RingHom.ker (φ : H →+* AlgebraicClosure K) ≤ RingHom.ker (χ : H →+* ResidueField O) := by
-  have := (faithfulSMul_iff_algebraMap_injective O (AlgebraicClosure K)).2 <|
-    algebraMap_injective_of_field_isFractionRing O (AlgebraicClosure K) K (AlgebraicClosure K)
   have := RingHom.ker_isPrime (χ : H →+* ResidueField O)
-  exact Ideal.exists_algHom_ker_le _
+  refine Ideal.exists_algHom_ker_le _ ?_
+  rw [χ.under_ker_eq_maximalIdeal]
+  exact le_maximalIdeal (RingHom.ker_ne_top _)
 
 end AlgHom
