@@ -9,6 +9,7 @@ public import TauCeti.Algebra.GroupAction.FiniteSupportPerm
 public import TauCeti.Probability.Process.Array
 public import TauCeti.Probability.Process.Array.Tail.Basic
 public import Mathlib.MeasureTheory.Group.Arithmetic
+public import Mathlib.Topology.Algebra.ConstMulAction
 
 /-!
 # The finitary symmetric group acting on array space
@@ -22,7 +23,8 @@ The finitely supported permutations of `ℕ`, packaged as `TauCeti.FinitaryPerm`
 * **separately**, a pair of permutations relabelling rows and columns independently,
   `(g • x) (i, j) = x (g.1⁻¹ i, g.2⁻¹ j)`.
 
-Each element acts by the measurable map `pairReindex`, so both actions are `MeasurableConstSMul`.
+Each element acts by `pairReindex`, which is measurable and continuous for the product topology, so
+both actions are `MeasurableConstSMul` and `ContinuousConstSMul`.
 
 A finitely supported permutation fixes every index beyond some cutoff, so it changes no entry with
 both indices that large. Hence every event of the corner tail `arrayTail` of the coordinate array
@@ -101,6 +103,18 @@ instance instMulActionFinitaryPermPairArray :
     MulAction (FinitaryPerm × FinitaryPerm) (ℕ × ℕ → α) where
   one_smul x := by ext p; simp
   mul_smul g h x := by ext p; simp [mul_inv_rev]
+
+/-- Each diagonal finitary relabeling is continuous. -/
+instance instContinuousConstSMulFinitaryPermArray [TopologicalSpace α] :
+    ContinuousConstSMul FinitaryPerm (ℕ × ℕ → α) :=
+  ⟨fun _ => continuous_pi fun p => by
+    simpa only [finitaryPerm_smul_array_apply] using continuous_apply _⟩
+
+/-- Each independent finitary relabeling is continuous. -/
+instance instContinuousConstSMulFinitaryPermPairArray [TopologicalSpace α] :
+    ContinuousConstSMul (FinitaryPerm × FinitaryPerm) (ℕ × ℕ → α) :=
+  ⟨fun _ => continuous_pi fun p => by
+    simpa only [finitaryPermPair_smul_array_apply] using continuous_apply _⟩
 
 variable [MeasurableSpace α]
 
