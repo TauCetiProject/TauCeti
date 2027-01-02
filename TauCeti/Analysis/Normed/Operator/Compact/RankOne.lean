@@ -80,8 +80,7 @@ theorem compactRankOne_mul_compactRankOne (x y u v : H) :
 
 variable {𝕜} in
 /-- The rank-one operators of a Hilbert basis span a dense subspace of the compact operators. -/
-theorem _root_.HilbertBasis.dense_span_compactRankOne [CompleteSpace H] {κ : Type*}
-    (b : HilbertBasis κ 𝕜 H) :
+theorem _root_.HilbertBasis.dense_span_compactRankOne {κ : Type*} (b : HilbertBasis κ 𝕜 H) :
     Dense (Submodule.span 𝕜 (Set.range (Function.uncurry fun i j ↦
       compactRankOne 𝕜 (b i) (b j))) : Set (compactOperatorIdeal 𝕜 H)) := by
   have : SMulMemClass (TwoSidedIdeal (H →L[𝕜] H)) 𝕜 (H →L[𝕜] H) :=

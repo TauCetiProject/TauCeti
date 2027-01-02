@@ -520,14 +520,17 @@ theorem topologicalClosure_span_image2_tmul {s : Set E} {s' : Set E'}
   set M := (Submodule.span ℂ (Set.image2 (tmul B B') s s')).topologicalClosure
   have hMc : IsClosed (M : Set (ExternalTensorProduct B B' E E')) :=
     Submodule.isClosed_topologicalClosure _
-  have h₁ : ∀ x' ∈ s', ∀ x : E, tmul B B' x x' ∈ M := fun x' hx' x =>
-    ((tmulCLM B B' E E').flip x').continuous.apply_mem_of_mem_topologicalClosure_span hMc
-      (fun y hy => Submodule.le_topologicalClosure _
-        (Submodule.subset_span (Set.mem_image2_of_mem hy hx')))
-      (hs ▸ Submodule.mem_top (x := x))
-  have h₂ : ∀ (x : E) (x' : E'), tmul B B' x x' ∈ M := fun x x' =>
-    (tmulCLM B B' E E' x).continuous.apply_mem_of_mem_topologicalClosure_span hMc
-      (fun y' hy' => h₁ y' hy' x) (hs' ▸ Submodule.mem_top (x := x'))
+  have h₂ (x : E) (x' : E') : tmul B B' x x' ∈ M := by
+    have :=
+      (TensorProduct.curry (ofTensor B B' E E')).apply_apply_mem_of_mem_topologicalClosure_span
+        (fun x ↦ (tmulCLM B B' E E' x).continuous.congr fun x' ↦ by simp)
+        (fun x' ↦ ((tmulCLM B B' E E').flip x').continuous.congr fun x ↦ by simp) hMc
+        (fun x hx x' hx' ↦ by
+          simpa only [TensorProduct.curry_apply, ofTensor_tmul] using
+            Submodule.le_topologicalClosure _
+              (Submodule.subset_span (Set.mem_image2_of_mem hx hx')))
+        (hs ▸ Submodule.mem_top (x := x)) (hs' ▸ Submodule.mem_top (x := x'))
+    simpa only [TensorProduct.curry_apply, ofTensor_tmul] using this
   refine eq_top_iff.mpr fun z _ => ?_
   refine induction_on z hMc fun t => ?_
   induction t using TensorProduct.inductionOn with

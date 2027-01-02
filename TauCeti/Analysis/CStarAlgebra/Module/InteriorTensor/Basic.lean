@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Completion
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Form
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 import TauCeti.Analysis.CStarAlgebra.Hom
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # The interior tensor product of Hilbert C⋆-modules
@@ -44,6 +45,8 @@ identified in the completion, which is Hausdorff.
   properties and continuous (semi)linear maps out of `E ⊗_B F` are determined on the algebraic
   tensor product, respectively on the elementary tensors.
 * `TauCeti.InteriorTensorProduct.tmulRight E φ y`: the continuous linear map `x ↦ x ⊗ y`.
+* `TauCeti.InteriorTensorProduct.topologicalClosure_span_image2_tmul`: elementary tensors of
+  vectors from two sets with dense spans have dense span.
 * `TauCeti.InteriorTensorProduct.ext_tmul_tmul`: continuous (semi)linear maps out of an iterated
   interior tensor product `(E ⊗_B M) ⊗_C F` are determined on the elementary tensors `x ⊗ m ⊗ y`.
 * `TauCeti.InteriorTensorProduct.liftCLM`: the universal property of the completion, extending a
@@ -442,6 +445,28 @@ noncomputable def tmulRight (y : F) : E →L[ℂ] InteriorTensorProduct E φ :=
 
 @[simp]
 theorem tmulRight_apply (x : E) (y : F) : tmulRight E φ y x = tmul E φ x y := (rfl)
+
+/-- Elementary tensors of vectors from two sets with dense spans have dense span. -/
+theorem topologicalClosure_span_image2_tmul {s : Set E} {t : Set F}
+    (hs : (Submodule.span ℂ s).topologicalClosure = ⊤)
+    (ht : (Submodule.span ℂ t).topologicalClosure = ⊤) :
+    (Submodule.span ℂ (Set.image2 (tmul E φ) s t)).topologicalClosure = ⊤ := by
+  set M := (Submodule.span ℂ (Set.image2 (tmul E φ) s t)).topologicalClosure
+  have hMc : IsClosed (M : Set (InteriorTensorProduct E φ)) :=
+    Submodule.isClosed_topologicalClosure _
+  have h (x : E) (y : F) : tmul E φ x y ∈ M := by
+    have := (TensorProduct.curry (ofTensor E φ)).apply_apply_mem_of_mem_topologicalClosure_span
+      (fun x ↦ (continuous_tmul.comp (continuous_const.prodMk continuous_id :
+        Continuous fun y : F ↦ (x, y))).congr fun y ↦ by simp)
+      (fun y ↦ (tmulRight E φ y).continuous.congr fun x ↦ by simp) hMc
+      (fun x hx y hy ↦ by
+        simpa only [TensorProduct.curry_apply, ofTensor_tmul] using
+          Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_image2_of_mem hx hy)))
+      (hs ▸ Submodule.mem_top (x := x)) (ht ▸ Submodule.mem_top (x := y))
+    simpa only [TensorProduct.curry_apply, ofTensor_tmul] using this
+  rw [eq_top_iff, ← topologicalClosure_span_range_tmul E φ]
+  exact Submodule.topologicalClosure_minimal _
+    (Submodule.span_le.mpr (Set.range_subset_iff.2 fun p ↦ h p.1 p.2)) hMc
 
 /-- Two continuous (semi)linear maps out of an iterated interior tensor product `(E ⊗_B M) ⊗_C F`
 agree once they agree on the elementary tensors `x ⊗ m ⊗ y`. -/

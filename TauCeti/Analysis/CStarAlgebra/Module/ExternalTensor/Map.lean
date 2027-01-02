@@ -35,6 +35,8 @@ linking algebras `L(B ⊕ E) ⊗min L(B' ⊕ E')`, where an operator acts by mul
   `L_B(E) ⊗min L_B'(E') → L_(B ⊗min B')(E ⊗ E')`.
 * `TauCeti.ExternalTensorProduct.map`: the adjointable map `S ⊗ T`, with `map_tmul`,
   `adjoint_map`, `map_comp` and `norm_map_le`.
+* `TauCeti.ExternalTensorProduct.leftAction φ φ'`: the left action of `B ⊗min B'` on `F ⊗ F'` for
+  correspondences `(F, φ)` and `(F', φ')`, with `leftAction_of_tmul`.
 * `TauCeti.ExternalTensorProduct.compactStarAlgEquiv`: the compatibility
   `K_B(E) ⊗min K_B'(E') ≃ K_(B ⊗min B')(E ⊗ E')` with module-compact operators.
 
@@ -506,6 +508,37 @@ variable [CompleteSpace E] [CompleteSpace E'] in
 
 end Map
 
+section LeftAction
+
+variable {B B' C C' F F' : Type*} [NonUnitalCStarAlgebra B] [NonUnitalCStarAlgebra B']
+  [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
+  [NonUnitalCStarAlgebra C'] [PartialOrder C'] [StarOrderedRing C']
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F] [CompleteSpace F]
+  [NormedAddCommGroup F'] [NormedSpace ℂ F'] [SMul C'ᵐᵒᵖ F'] [CStarModule C'ᵐᵒᵖ F']
+  [CompleteSpace F'] [PartialOrder (MinTensorProduct C C')]
+  [StarOrderedRing (MinTensorProduct C C')]
+
+/-- The left action of `B ⊗min B'` on the external tensor product `F ⊗ F'` of a `B`–`C`
+correspondence `(F, φ)` and a `B'`–`C'` correspondence `(F', φ')`: the external tensor map of
+`φ ⊗ φ'`. It is reducible, so that it unfolds to this composite. -/
+noncomputable abbrev leftAction (φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F F)
+    (φ' : B' →⋆ₙₐ[ℂ] AdjointableMap C'ᵐᵒᵖ F' F') :
+    MinTensorProduct B B' →⋆ₙₐ[ℂ] AdjointableMap (MinTensorProduct C C')ᵐᵒᵖ
+      (ExternalTensorProduct C C' F F') (ExternalTensorProduct C C' F F') :=
+  (endStarHom C C' F F').comp (MinTensorProduct.map φ φ')
+
+/-- Elementary tensors of coefficients act componentwise: `b ⊗ b'` acts on `F ⊗ F'` as the
+external tensor map `φ b ⊗ φ' b'`. It is not `@[simp]`: `simp` unfolds the reducible
+`leftAction` through `NonUnitalStarAlgHom.comp_apply`. -/
+theorem leftAction_of_tmul (φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F F)
+    (φ' : B' →⋆ₙₐ[ℂ] AdjointableMap C'ᵐᵒᵖ F' F') (b : B) (b' : B') :
+    leftAction φ φ' (CStarTensorProduct.of (minCStarTensorNorm B B') (b ⊗ₜ b')) =
+      map (φ b) (φ' b') := by
+  rw [leftAction, NonUnitalStarAlgHom.comp_apply, MinTensorProduct.map_of_tmul,
+    endStarHom_of_tmul]
+
+end LeftAction
+
 section Compact
 
 variable {B B' E E' : Type*}
@@ -541,20 +574,20 @@ private theorem dense_span_rankOneIdeal_tmul :
   exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨(p, q), rfl⟩)
 
 variable (B B' E E') in
-/-- The action of `K_B(E) ⊗min K_B'(E')` on the external tensor product. -/
+/-- The action of `K_B(E) ⊗min K_B'(E')` on the external tensor product: `leftAction` of the
+inclusions of the compact operators. -/
 private noncomputable def compactHom :
     MinTensorProduct (compactOperatorIdeal Bᵐᵒᵖ E) (compactOperatorIdeal B'ᵐᵒᵖ E') →⋆ₙₐ[ℂ]
       AdjointableMap (MinTensorProduct B B')ᵐᵒᵖ (ExternalTensorProduct B B' E E')
         (ExternalTensorProduct B B' E E') :=
-  (endStarHom B B' E E').comp (MinTensorProduct.map (compactOperatorIdeal Bᵐᵒᵖ E).starAlgHom
-    (compactOperatorIdeal B'ᵐᵒᵖ E').starAlgHom)
+  leftAction (compactOperatorIdeal Bᵐᵒᵖ E).starAlgHom (compactOperatorIdeal B'ᵐᵒᵖ E').starAlgHom
 
 private theorem compactHom_of_tmul (k : compactOperatorIdeal Bᵐᵒᵖ E)
     (k' : compactOperatorIdeal B'ᵐᵒᵖ E') :
     compactHom B B' E E' (CStarTensorProduct.of (minCStarTensorNorm _ _) (k ⊗ₜ k')) =
       map (k : AdjointableMap Bᵐᵒᵖ E E) (k' : AdjointableMap B'ᵐᵒᵖ E' E') := by
-  rw [compactHom, NonUnitalStarAlgHom.comp_apply, MinTensorProduct.map_of_tmul,
-    endStarHom_of_tmul, TwoSidedIdeal.starAlgHom_apply, TwoSidedIdeal.starAlgHom_apply]
+  rw [compactHom, leftAction_of_tmul, TwoSidedIdeal.starAlgHom_apply,
+    TwoSidedIdeal.starAlgHom_apply]
 
 private theorem compactHom_mem_compactOperator
     (a : MinTensorProduct (compactOperatorIdeal Bᵐᵒᵖ E) (compactOperatorIdeal B'ᵐᵒᵖ E')) :

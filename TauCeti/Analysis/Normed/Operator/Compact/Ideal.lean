@@ -283,17 +283,18 @@ theorem mem_of_isCompactOperator_of_forall_rankOne_mem [CompleteSpace H] {S : Ty
 
 /-- A closed subspace of operators containing the rank-one operators `bᵢ ⊗ bⱼ*` of a Hilbert basis
 contains every compact operator. -/
-theorem _root_.HilbertBasis.mem_of_isCompactOperator_of_forall_rankOne_mem [CompleteSpace H]
-    {κ : Type*} (b : HilbertBasis κ 𝕜 H) {L : Submodule 𝕜 (H →L[𝕜] H)}
+theorem _root_.HilbertBasis.mem_of_isCompactOperator_of_forall_rankOne_mem {κ : Type*}
+    (b : HilbertBasis κ 𝕜 H) {L : Submodule 𝕜 (H →L[𝕜] H)}
     (hL : IsClosed (L : Set (H →L[𝕜] H)))
     (h : ∀ i j, rankOne 𝕜 (b i) (b j) ∈ L) {T : H →L[𝕜] H} (hT : IsCompactOperator T) :
     T ∈ L := by
-  have hb := Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span
-  have h₂ (i : κ) (v : H) : rankOne 𝕜 (b i) v ∈ L :=
-    (rankOne 𝕜 (b i)).continuous.apply_mem_of_dense_span hb hL (Set.forall_mem_range.2 (h i)) v
-  have h₃ (u v : H) : rankOne 𝕜 u v ∈ L := by
-    simpa using ((rankOne 𝕜 (E := H) (F := H)).flip v).continuous.apply_mem_of_dense_span hb hL
-      (Set.forall_mem_range.2 fun i ↦ by simpa using h₂ i v) u
+  have : CompleteSpace H := b.repr.toIsometryEquiv.completeSpace
+  have h₃ (u v : H) : rankOne 𝕜 u v ∈ L :=
+    (rankOne 𝕜 (E := H) (F := H)).toLinearMap₁₂.apply_apply_mem_of_mem_topologicalClosure_span
+      (fun x ↦ (rankOne 𝕜 x).continuous.congr fun _ ↦ by simp)
+      (fun y ↦ ((rankOne 𝕜).flip y).continuous.congr fun _ ↦ by simp) hL
+      (Set.forall_mem_range.2 fun i ↦ Set.forall_mem_range.2 fun j ↦ by simpa using h i j)
+      (b.dense_span ▸ Submodule.mem_top (x := u)) (b.dense_span ▸ Submodule.mem_top (x := v))
   exact TauCeti.mem_of_isCompactOperator_of_forall_rankOne_mem (s := L) hL h₃ hT
 
 section Complete
