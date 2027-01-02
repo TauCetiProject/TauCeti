@@ -8,7 +8,11 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.MetricSpace.Lipschitz
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Analysis.Convex.Sequence.Basic
+import Mathlib.Algebra.Order.ToIntervalMod
+import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Topology.Order.AtTopBotIxx
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -32,6 +36,10 @@ same heights, and `isConvexSeq_of_convexOn` accepts any such extension.
 ## Main results
 
 * `linearInterpolate_natCast`: the interpolation recovers the sequence at integers.
+* `Monotone.linearInterpolate`, `StrictMono.linearInterpolate`: a (strictly) increasing sequence
+  has a (strictly) increasing interpolation.
+* `Continuous.linearInterpolate`: the interpolation depends continuously on a sequence depending
+  continuously on a parameter, and on the argument.
 * `lipschitzWith_linearInterpolate_iff`: the interpolation is `K`-Lipschitz exactly when
   consecutive terms of the sequence differ by at most `K`.
 * `linearInterpolate_comp_sub`: delaying the sequence by `d` steps, with its first term
@@ -385,4 +393,64 @@ theorem isConvexSeq_iff_convexOn_Ici {l : ℕ} (hdom : ∀ n, h n ≠ ⊤ ↔ l 
     IsConvexSeq h ↔ ConvexOn ℝ (Ici (l : ℝ)) (linearInterpolate fun n => (h n).untop₀) := by
   rw [isConvexSeq_iff_convexOn_linearInterpolate, interpolationDomain_eq_Ici hdom]
 
+/-- The interpolation of a monotone sequence increases from `x` to `y` by at least what it gains on
+the part of `[x, y]` in the unit interval of `x`. -/
+private theorem min_sub_mul_le_linearInterpolate_sub {f : ℕ → ℝ} (hf : Monotone f) {x y : ℝ}
+    (hxy : x ≤ y) : (min y (⌊x⌋₊ + 1) - x) * (f (⌊x⌋₊ + 1) - f ⌊x⌋₊) ≤
+      linearInterpolate f y - linearInterpolate f x := by
+  rw [linearInterpolate_def, linearInterpolate_def]
+  rcases (Nat.floor_mono hxy).eq_or_lt with h | h
+  · rw [← h]
+    have : y ≤ ⌊x⌋₊ + 1 := by
+      rw [h]
+      exact (Nat.lt_floor_add_one y).le
+    rw [min_eq_left this]
+    exact le_of_eq (by ring)
+  have hy : 0 ≤ y := (Nat.pos_of_floor_pos (Nat.zero_lt_of_lt h)).le
+  have hxy' : (⌊x⌋₊ : ℝ) + 1 ≤ y := le_trans (by exact_mod_cast h) (Nat.floor_le hy)
+  rw [min_eq_right hxy']
+  have h₃ : f (⌊x⌋₊ + 1) ≤ f ⌊y⌋₊ := hf h
+  have h₄ := mul_nonneg (sub_nonneg.2 (Nat.floor_le hy)) (sub_nonneg.2 (hf ⌊y⌋₊.le_succ))
+  linear_combination h₃ + h₄
+
 end TauCeti
+
+/-- The interpolation of a monotone sequence is monotone. -/
+theorem Monotone.linearInterpolate {f : ℕ → ℝ} (hf : Monotone f) :
+    Monotone (TauCeti.linearInterpolate f) := fun x y hxy => by
+  have h₁ : 0 ≤ min y (⌊x⌋₊ + 1) - x := sub_nonneg.2 (le_min hxy (Nat.lt_floor_add_one x).le)
+  have hd : 0 ≤ f (⌊x⌋₊ + 1) - f ⌊x⌋₊ := sub_nonneg.2 (hf ⌊x⌋₊.le_succ)
+  linarith [TauCeti.min_sub_mul_le_linearInterpolate_sub hf hxy, mul_nonneg h₁ hd]
+
+/-- The interpolation of a strictly increasing sequence is strictly increasing. -/
+theorem StrictMono.linearInterpolate {f : ℕ → ℝ} (hf : StrictMono f) :
+    StrictMono (TauCeti.linearInterpolate f) := fun x y hxy => by
+  have h₁ : 0 < min y (⌊x⌋₊ + 1) - x := sub_pos.2 (lt_min hxy (Nat.lt_floor_add_one x))
+  have hd : 0 < f (⌊x⌋₊ + 1) - f ⌊x⌋₊ := sub_pos.2 (hf ⌊x⌋₊.lt_succ_self)
+  linarith [TauCeti.min_sub_mul_le_linearInterpolate_sub hf.monotone hxy.le, mul_pos h₁ hd]
+
+/-- The interpolation depends continuously on the argument and on a parameter of the sequence. -/
+theorem Continuous.linearInterpolate {P : Type*} [TopologicalSpace P] {x : P → ℝ}
+    (hx : Continuous x) {f : P → ℕ → ℝ} (hf : ∀ n, Continuous fun p => f p n) :
+    Continuous fun p => TauCeti.linearInterpolate (f p) (x p) := by
+  -- cover by the unit intervals `[n, n + 1]`, `n : ℤ`, on each of which the formula is affine
+  have hC : LocallyFinite fun n : ℤ => Set.Icc (n : ℝ) (n + 1) :=
+    locallyFinite_Icc_of_tendsto tendsto_intCast_atTop_atTop
+      ((tendsto_intCast_atBot_iff.2 Filter.tendsto_id).atBot_add tendsto_const_nhds)
+  have heq (p : P) (n : ℤ) (h : x p ∈ Set.Icc (n : ℝ) (n + 1)) :
+      TauCeti.linearInterpolate (f p) (x p) =
+        f p n.toNat + (x p - n.toNat) * (f p (n.toNat + 1) - f p n.toNat) := by
+    rcases le_or_gt 0 n with hn | hn
+    · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hn
+      simpa using TauCeti.linearInterpolate_of_mem_Icc (f p) (n := m) (by simpa using h)
+    have h0 : x p ≤ 0 := h.2.trans (by exact_mod_cast Int.add_one_le_of_lt hn)
+    rw [Int.toNat_of_nonpos hn.le, TauCeti.linearInterpolate_def, Nat.floor_of_nonpos h0]
+  refine (hC.preimage_continuous hx).continuous
+    (Set.eq_univ_of_forall fun p => ?_) (fun n => isClosed_Icc.preimage hx) fun n => ?_
+  · have := Set.mem_univ (x p)
+    rw [← iUnion_Icc_intCast ℝ] at this
+    simpa using this
+  have h : Continuous fun p => f p n.toNat +
+      (x p - n.toNat) * (f p (n.toNat + 1) - f p n.toNat) :=
+    (hf _).add ((hx.sub continuous_const).mul ((hf _).sub (hf _)))
+  exact h.continuousOn.congr fun p hp => heq p n hp

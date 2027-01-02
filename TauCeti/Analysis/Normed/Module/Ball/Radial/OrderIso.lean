@@ -5,12 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Topology.Homeomorph.Defs
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-import Mathlib.Topology.Algebra.Order.Field
-import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Topology.Order.MonotoneContinuity
+public import TauCeti.Analysis.Normed.Module.Ball.Radial.Rescaling
 
 /-!
 # Radial homeomorphisms from order isomorphisms of the real line
@@ -52,56 +47,31 @@ namespace OrderIso
 
 variable (φ : ℝ ≃o ℝ)
 
-/-- The radial rescaling of `E` by `φ`, before it is bundled as a homeomorphism. -/
-private noncomputable def radialFun (x : E) : E := (φ ‖x‖ / ‖x‖) • x
-
-private theorem norm_radialFun (hφ : φ 0 = 0) (x : E) : ‖radialFun φ x‖ = φ ‖x‖ := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [radialFun, hφ]
-  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have hφx : 0 ≤ φ ‖x‖ := hφ ▸ φ.monotone hx'.le
-  rw [radialFun, norm_smul, Real.norm_of_nonneg (div_nonneg hφx hx'.le), div_mul_cancel₀ _ hx'.ne']
-
-private theorem radialFun_symm_radialFun (hφ : φ 0 = 0) (x : E) :
-    radialFun φ.symm (radialFun φ x) = x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [radialFun]
-  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have hφx : 0 < φ ‖x‖ := hφ ▸ φ.strictMono hx'
-  rw [radialFun, norm_radialFun φ hφ, symm_apply_apply, radialFun, smul_smul]
-  convert one_smul ℝ x
-  field_simp
-
-private theorem continuous_radialFun (hφ : φ 0 = 0) : Continuous (radialFun φ : E → E) := by
-  refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  rcases eq_or_ne x 0 with rfl | hx
-  · -- At the origin the rescaled vector has norm `φ ‖y‖`, which tends to `φ 0 = 0`.
-    have h0 : radialFun φ (0 : E) = 0 := by simp [radialFun]
-    rw [ContinuousAt, h0, tendsto_zero_iff_norm_tendsto_zero]
-    simp_rw [norm_radialFun φ hφ]
-    simpa [hφ, Function.comp_def] using (φ.continuous.comp continuous_norm).tendsto (0 : E)
-  · exact (((φ.continuous.comp continuous_norm).continuousAt.div continuous_norm.continuousAt
-      (norm_ne_zero_iff.2 hx)).smul continuousAt_id)
-
 /-- The **radial homeomorphism** of `E` defined by an order isomorphism `φ` of `ℝ` fixing `0`: it
 sends `x` to `(φ ‖x‖ / ‖x‖) • x`, the vector in the direction of `x` with norm `φ ‖x‖`. -/
 noncomputable def radialHomeomorph (hφ : φ 0 = 0) : E ≃ₜ E where
-  toFun := radialFun φ
-  invFun := radialFun φ.symm
-  left_inv := radialFun_symm_radialFun φ hφ
-  right_inv x := by
-    simpa using radialFun_symm_radialFun φ.symm (by rw [symm_apply_eq, hφ]) x
-  continuous_toFun := continuous_radialFun φ hφ
-  continuous_invFun := continuous_radialFun φ.symm (by rw [symm_apply_eq, hφ])
+  toFun := TauCeti.radialMap φ
+  invFun := TauCeti.radialMap φ.symm
+  left_inv := TauCeti.radialMap_radialMap (ρ := φ.symm) (ρ' := φ)
+    (fun _ hs => hφ ▸ φ.strictMono hs) fun s _ => φ.symm_apply_apply s
+  right_inv := TauCeti.radialMap_radialMap (ρ := φ) (ρ' := φ.symm)
+    (fun _ hs => (show φ.symm 0 = 0 by rw [symm_apply_eq, hφ]) ▸ φ.symm.strictMono hs)
+    fun s _ => φ.apply_symm_apply s
+  continuous_toFun :=
+    continuous_id.radialMap (φ.continuous.comp continuous_norm) fun _ _ => hφ
+  continuous_invFun :=
+    continuous_id.radialMap (φ.symm.continuous.comp continuous_norm)
+      fun _ _ => by rw [symm_apply_eq, hφ]
 
 theorem radialHomeomorph_apply (hφ : φ 0 = 0) (x : E) :
     radialHomeomorph (E := E) φ hφ x = (φ ‖x‖ / ‖x‖) • x :=
-  (rfl)
+  TauCeti.radialMap_def _ _
 
 @[simp]
 theorem norm_radialHomeomorph (hφ : φ 0 = 0) (x : E) :
-    ‖radialHomeomorph (E := E) φ hφ x‖ = φ ‖x‖ :=
-  norm_radialFun φ hφ x
+    ‖radialHomeomorph (E := E) φ hφ x‖ = φ ‖x‖ := by
+  rw [radialHomeomorph_apply, ← TauCeti.radialMap_def]
+  exact TauCeti.norm_radialMap hφ (hφ ▸ φ.monotone (norm_nonneg x))
 
 @[simp]
 theorem radialHomeomorph_symm (hφ : φ 0 = 0) :
@@ -112,9 +82,8 @@ theorem radialHomeomorph_symm (hφ : φ 0 = 0) :
 /-- The radial homeomorphism fixes every vector whose norm `φ` fixes. -/
 theorem radialHomeomorph_eq_self (hφ : φ 0 = 0) {x : E} (hx : φ ‖x‖ = ‖x‖) :
     radialHomeomorph φ hφ x = x := by
-  rcases eq_or_ne x 0 with rfl | hx0
-  · simp [radialHomeomorph_apply]
-  rw [radialHomeomorph_apply, hx, div_self (norm_ne_zero_iff.2 hx0), one_smul]
+  rw [radialHomeomorph_apply, ← TauCeti.radialMap_def]
+  exact TauCeti.radialMap_eq_self hx
 
 end OrderIso
 

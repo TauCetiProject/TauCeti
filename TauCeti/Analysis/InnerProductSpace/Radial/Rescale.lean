@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import TauCeti.Analysis.Normed.Module.Ball.Radial.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
@@ -16,12 +17,13 @@ import TauCeti.LinearAlgebra.Determinant.RankOne
 /-!
 # Radial rescalings of a real inner product space
 
-For a *radial profile* `b : ℝ → ℝ`, the radial rescaling `TauCeti.radialRescale b` of a real
-normed space `E` is `ρ x = b ‖x‖ • x`: it moves each point along its ray from the origin,
-to `b r` times its position at radius `r = ‖x‖`. Only the values of `b` on `[0, ∞)` matter.
-The support conditions, the derivative at the origin and non-injectivity hold in any real normed
-space; the derivative away from the origin, smoothness, the Jacobian and the Lipschitz bound use an
-inner product.
+For a *radial profile* `b : ℝ → ℝ`, the radial rescaling `TauCeti.radialRescale b` of a real normed
+space `E` is `ρ x = b ‖x‖ • x`: it scales each point by the factor `b r` given by its radius `r =
+‖x‖`, moving it along the line through it and the origin, and along its ray when `b r ≥ 0`. Only the
+values of `b` on `[0, ∞)` matter; the definition and its support properties are in
+`TauCeti.Analysis.Normed.Module.Ball.Radial.Basic`. The support conditions, the derivative at the
+origin and non-injectivity hold in any real normed space; the derivative away from the origin,
+smoothness, the Jacobian and the Lipschitz bound use an inner product.
 
 Away from the origin, at a radius where `b` is differentiable, the derivative of `ρ` is
 `b r • id + (b' r / r) • ⟪x, ·⟫ x`: multiplication by `b r` on the orthogonal complement of `x` and
@@ -48,7 +50,6 @@ planes positive for the pulled-back symplectic form.
 
 ## Main declarations
 
-* `TauCeti.radialRescale`: the radial rescaling `x ↦ b ‖x‖ • x`.
 * `TauCeti.hasFDerivAt_radialRescale`, `TauCeti.hasFDerivAt_radialRescale_zero`: its derivative
   away from and at the origin.
 * `TauCeti.contDiff_radialRescale`: smoothness for a profile smooth on `(0, ∞)` and vanishing near
@@ -83,63 +84,6 @@ section NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {b : ℝ → ℝ} {x : E}
 
-/-- The radial rescaling `x ↦ b ‖x‖ • x` of a real normed space with radial profile
-`b : ℝ → ℝ`. Only the values of `b` on `[0, ∞)` matter. -/
-noncomputable def radialRescale (b : ℝ → ℝ) (x : E) : E := b ‖x‖ • x
-
-theorem radialRescale_apply (b : ℝ → ℝ) (x : E) : radialRescale b x = b ‖x‖ • x := (rfl)
-
-@[simp]
-theorem radialRescale_zero (b : ℝ → ℝ) : radialRescale b (0 : E) = 0 := by
-  simp [radialRescale_apply]
-
-theorem norm_radialRescale (b : ℝ → ℝ) (x : E) : ‖radialRescale b x‖ = |b ‖x‖| * ‖x‖ := by
-  rw [radialRescale_apply, norm_smul, Real.norm_eq_abs]
-
-theorem radialRescale_of_eq_zero (h : b ‖x‖ = 0) : radialRescale b x = 0 := by
-  simp [radialRescale_apply, h]
-
-theorem radialRescale_of_eq_one (h : b ‖x‖ = 1) : radialRescale b x = x := by
-  simp [radialRescale_apply, h]
-
-/-- A profile vanishing on `[0, δ]` collapses the closed ball of radius `δ` to the origin. -/
-theorem eqOn_radialRescale_closedBall {δ : ℝ} (h : ∀ r ∈ Icc 0 δ, b r = 0) :
-    EqOn (radialRescale b) 0 (closedBall (0 : E) δ) := fun x hx =>
-  radialRescale_of_eq_zero (h _ ⟨norm_nonneg x, mem_closedBall_zero_iff.1 hx⟩)
-
-/-- A profile equal to `1` on `[R, ∞)` gives the identity outside the open ball of radius `R`. -/
-theorem eqOn_radialRescale_compl_ball {R : ℝ} (h : ∀ r, R ≤ r → b r = 1) :
-    EqOn (radialRescale b) id (ball (0 : E) R)ᶜ := fun x hx =>
-  radialRescale_of_eq_one (h _ (by simpa using hx))
-
-/-- A radial rescaling does not increase the norm of `x` when `|b ‖x‖| ≤ 1`. -/
-theorem norm_radialRescale_le (h : |b ‖x‖| ≤ 1) : ‖radialRescale b x‖ ≤ ‖x‖ := by
-  rw [norm_radialRescale]
-  exact mul_le_of_le_one_left (norm_nonneg x) h
-
-/-- A profile with `|b| ≤ 1` on `[0, ∞)` maps every open ball about the origin into itself. -/
-theorem mapsTo_radialRescale_ball (h : ∀ r, 0 ≤ r → |b r| ≤ 1) (R : ℝ) :
-    MapsTo (radialRescale b) (ball (0 : E) R) (ball 0 R) := fun x hx => by
-  rw [mem_ball_zero_iff] at hx ⊢
-  exact (norm_radialRescale_le (h _ (norm_nonneg x))).trans_lt hx
-
-/-- A profile with `|b| ≤ 1` on `[0, ∞)` maps every closed ball about the origin into itself. -/
-theorem mapsTo_radialRescale_closedBall (h : ∀ r, 0 ≤ r → |b r| ≤ 1) (R : ℝ) :
-    MapsTo (radialRescale b) (closedBall (0 : E) R) (closedBall 0 R) := fun x hx => by
-  rw [mem_closedBall_zero_iff] at hx ⊢
-  exact (norm_radialRescale_le (h _ (norm_nonneg x))).trans hx
-
-/-- A radial rescaling whose profile vanishes at a positive radius `δ` is not injective on a
-nontrivial space, whatever the sign of its Jacobian: it sends the sphere of radius `δ` and the
-origin to the origin. -/
-theorem not_injective_radialRescale [Nontrivial E] {δ : ℝ} (hδ : 0 < δ) (h : b δ = 0) :
-    ¬Function.Injective (radialRescale (E := E) b) := by
-  obtain ⟨v, hv⟩ := exists_norm_eq E hδ.le
-  have hv0 : v ≠ 0 := norm_pos_iff.1 (hv ▸ hδ)
-  intro hinj
-  refine hv0 (hinj ?_)
-  rw [radialRescale_zero, radialRescale_of_eq_zero (hv ▸ h)]
-
 /-- At the origin, the derivative of `x ↦ b ‖x‖ • x` is multiplication by `b 0`, as soon as `b` is
 right-continuous at `0`. -/
 theorem hasFDerivAt_radialRescale_zero (hb : ContinuousWithinAt b (Ici 0) 0) :
@@ -153,14 +97,6 @@ theorem hasFDerivAt_radialRescale_zero (hb : ContinuousWithinAt b (Ici 0) 0) :
   · simp [radialRescale_apply, sub_smul]
   · simp
 
-/-- A profile vanishing near `0` (on the right) gives a rescaling vanishing near the origin. -/
-theorem radialRescale_eventuallyEq_zero (h0 : b =ᶠ[𝓝[≥] 0] 0) :
-    radialRescale b =ᶠ[𝓝 (0 : E)] 0 := by
-  have : Tendsto (fun h : E => ‖h‖) (𝓝 0) (𝓝[≥] 0) := by
-    simpa using tendsto_norm_sub_self_nhdsGE (0 : E)
-  filter_upwards [this.eventually h0] with y hy
-  exact radialRescale_of_eq_zero hy
-
 end NormedSpace
 
 section InnerProductSpace
@@ -172,14 +108,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {b : ℝ �
 theorem hasFDerivAt_radialRescale {b' : ℝ} (hx : x ≠ 0) (hb : HasDerivAt b b' ‖x‖) :
     HasFDerivAt (radialRescale b)
       (b ‖x‖ • ContinuousLinearMap.id ℝ E + ((b' / ‖x‖) • innerSL ℝ x).smulRight x) x := by
+  rw [funext (radialRescale_apply b)]
   have h := (hb.comp_hasFDerivAt x (hasFDerivAt_norm_of_ne hx)).smul (hasFDerivAt_id x)
   rw [smul_smul, ← div_eq_mul_inv] at h
   exact h
 
 /-- Away from the origin, the radial rescaling is `C^n` wherever its profile is. -/
 theorem contDiffAt_radialRescale {n : WithTop ℕ∞} (hx : x ≠ 0) (hb : ContDiffAt ℝ n b ‖x‖) :
-    ContDiffAt ℝ n (radialRescale b) x :=
-  (hb.comp x (contDiffAt_norm ℝ hx)).smul contDiffAt_id
+    ContDiffAt ℝ n (radialRescale b) x := by
+  rw [funext (radialRescale_apply b)]
+  exact (hb.comp x (contDiffAt_norm ℝ hx)).smul contDiffAt_id
 
 /-- A profile that is `C^n` on `(0, ∞)` and vanishes near `0` gives a `C^n` radial rescaling. -/
 theorem contDiff_radialRescale {n : WithTop ℕ∞} (hb : ContDiffOn ℝ n b (Ioi 0))

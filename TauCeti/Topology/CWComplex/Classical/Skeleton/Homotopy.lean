@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.Extension.CWComplex
+public import TauCeti.Topology.UnitInterval.DyadicRamp
 
 /-!
 # Homotoping maps out of a relative CW complex skeleton by skeleton
@@ -123,56 +124,38 @@ private def approxHomotopy (m : ℕ) :
       {x : C | (x : X) ∈ skeletonLT C m} :=
   (step m _ (approx S step f hf m).property).choose_spec.1.some
 
-/-- The time `1 - 2⁻ᵐ` at which the homotopy from the `m`-th to the `(m + 1)`-st improvement
-starts. -/
-private def stageTime (m : ℕ) : ℝ := 1 - 2⁻¹ ^ m
-
-private lemma stageTime_lt_succ (m : ℕ) : stageTime m < stageTime (m + 1) := by
-  simp only [stageTime, pow_succ]
-  nlinarith [pow_pos (by norm_num : (0 : ℝ) < 2⁻¹) m]
-
-private lemma stageTime_nonneg (m : ℕ) : 0 ≤ stageTime m := by
-  simp only [stageTime, sub_nonneg]
-  exact pow_le_one₀ (by norm_num) (by norm_num)
-
-private lemma stageTime_le_one (m : ℕ) : stageTime m ≤ 1 := by
-  simp only [stageTime, sub_le_self_iff]
-  positivity
-
 /-- The time reparametrisation running the `m`-th homotopy during
-`[stageTime m, stageTime (m + 1)]`. -/
-private def stageParam (m : ℕ) : C(I, I) :=
-  ⟨fun t ↦ projIcc 0 1 zero_le_one (2 ^ (m + 1) * ((t : ℝ) - stageTime m)),
-    continuous_projIcc.comp (by fun_prop)⟩
+`[dyadicTime m, dyadicTime (m + 1)]`. -/
+private noncomputable def stageParam (m : ℕ) : C(I, I) :=
+  ⟨dyadicRamp m, unitInterval.continuous_dyadicRamp m⟩
 
-private lemma stageParam_of_le {m : ℕ} {t : I} (ht : (t : ℝ) ≤ stageTime m) :
-    stageParam m t = 0 :=
-  projIcc_of_le_left zero_le_one (mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.2 ht))
+private lemma stageParam_apply (m : ℕ) (t : I) : stageParam m t = dyadicRamp m t :=
+  rfl
 
-private lemma stageParam_of_ge {m : ℕ} {t : I} (ht : stageTime (m + 1) ≤ t) :
+private lemma stageParam_of_le {m : ℕ} {t : I} (ht : (t : ℝ) ≤ dyadicTime m) :
+    stageParam m t = 0 := by
+  rw [stageParam_apply]
+  exact dyadicRamp_eq_zero_iff.mpr ht
+
+private lemma stageParam_of_ge {m : ℕ} {t : I} (ht : dyadicTime (m + 1) ≤ t) :
     stageParam m t = 1 := by
-  refine projIcc_of_right_le zero_le_one ?_
-  have h : (2 : ℝ) ^ (m + 1) * (stageTime (m + 1) - stageTime m) = 1 := by
-    rw [show stageTime (m + 1) - stageTime m = 2⁻¹ ^ (m + 1) by
-      simp only [stageTime, pow_succ]; ring, ← mul_pow]
-    norm_num
-  rw [← h]
-  gcongr
+  rw [stageParam_apply]
+  exact dyadicRamp_eq_one_iff.mpr ht
 
 /-- The concatenation of the first `m` homotopies between successive improvements of `f`, the
-`k`-th one run during `[stageTime k, stageTime (k + 1)]`, followed by the constant homotopy at
+`k`-th one run during `[dyadicTime k, dyadicTime (k + 1)]`, followed by the constant homotopy at
 the `m`-th improvement. -/
 private def approxConcat : (m : ℕ) → {Φ : C(I × C, Y) //
-    ∀ (t : I) x, stageTime m ≤ t → Φ (t, x) = (approx S step f hf m).val x}
+    ∀ (t : I) x, dyadicTime m ≤ t → Φ (t, x) = (approx S step f hf m).val x}
   | 0 => ⟨(approx S step f hf 0).val.comp .snd, fun _ _ _ ↦ rfl⟩
-  | m + 1 => ⟨⟨fun p ↦ if (p.1 : ℝ) ≤ stageTime m then (approxConcat m).val p
+  | m + 1 => ⟨⟨fun p ↦ if (p.1 : ℝ) ≤ dyadicTime m then (approxConcat m).val p
       else approxHomotopy S step f hf m (stageParam m p.1, p.2),
       (approxConcat m).val.continuous.if_le (by fun_prop) (by fun_prop) continuous_const
         fun p hp ↦ by
           rw [(approxConcat m).property _ _ hp.ge, stageParam_of_le hp.le,
             (approxHomotopy S step f hf m).apply_zero]⟩,
     fun t x ht ↦ by
-      have ht' : ¬ (t : ℝ) ≤ stageTime m := (stageTime_lt_succ m).trans_le ht |>.not_ge
+      have ht' : ¬ (t : ℝ) ≤ dyadicTime m := (dyadicTime_lt_succ m).trans_le ht |>.not_ge
       simp only [ContinuousMap.coe_mk, ht', ↓reduceIte, stageParam_of_ge ht,
         ContinuousMap.HomotopyWith.apply_one]⟩
 
@@ -181,7 +164,7 @@ private lemma approxConcat_zero (m : ℕ) (x : C) :
   induction m with
   | zero => rfl
   | succ m ih =>
-    simp only [approxConcat, ContinuousMap.coe_mk, Icc.coe_zero, stageTime_nonneg, ↓reduceIte, ih]
+    simp only [approxConcat, ContinuousMap.coe_mk, Icc.coe_zero, dyadicTime_nonneg, ↓reduceIte, ih]
 
 private lemma approxConcat_succ_of_mem {m : ℕ} (t : I) {x : C}
     (hx : (x : X) ∈ (skeletonLT C m : Set X)) :
@@ -214,7 +197,7 @@ theorem exists_homotopicRel_forall_mapsTo_skeletonLT :
     ⟨⟨⟨G, fun x ↦ ?_, fun _ ↦ rfl⟩, fun t x hx ↦ ?_⟩⟩⟩
   · -- On `skeletonLT C n` the final map is the `n`-th improvement.
     have h := hG' n 1 x hx
-    rw [(approxConcat S step f hf n).property 1 x (stageTime_le_one n)] at h
+    rw [(approxConcat S step f hf n).property 1 x (dyadicTime_le_one n)] at h
     exact h ▸ (approx S step f hf n).property hx
   · obtain ⟨m, hm⟩ := exists_mem_skeletonLT_add 0 x.property
     exact (hG' m 0 x (by simpa using hm)).trans (approxConcat_zero S step f hf m x)
