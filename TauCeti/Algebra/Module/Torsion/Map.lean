@@ -262,6 +262,12 @@ theorem injective_torsionByIdeal_iff (f : M →ₗ[A] N) (I : Ideal A) :
   injective_restrict_iff (f := f) (p := torsionBySet A M I) (q := torsionBySet A N I)
     (fun _ hx ↦ f.mapsTo_torsionBySet I hx)
 
+/-- The restriction of an injective linear map to the submodules annihilated by an ideal is
+injective. -/
+theorem injective_torsionByIdeal {f : M →ₗ[A] N} (hf : Function.Injective f) (I : Ideal A) :
+    Function.Injective (f.torsionByIdeal I) :=
+  (f.injective_torsionByIdeal_iff I).2 (by rw [ker_eq_bot.2 hf]; exact disjoint_bot_right)
+
 end LinearMap
 
 end QuotientLinear

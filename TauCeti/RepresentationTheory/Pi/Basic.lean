@@ -40,6 +40,8 @@ be chosen in every factor at once.
 
 * `Representation.mem_invariants_pi_iff`: an element of the product is invariant exactly when
   every component is.
+* `Representation.invariants_pi`: the invariants of the product are the product of the
+  invariants.
 * `Representation.norm_pi_apply`: the norm of the product acts factor by factor.
 * `Representation.mem_ker_norm_pi_iff`: an element of the product has norm zero exactly when
   every component does.
@@ -71,6 +73,12 @@ noncomputable def pi : Representation k G (∀ i, V i) where
 @[simp]
 theorem pi_apply (g : G) (x : ∀ i, V i) (i : ι) : pi ρ g x i = ρ i g (x i) := (rfl)
 
+/-- Restricting a product of representations along a homomorphism gives the product of the
+restrictions. -/
+@[simp]
+theorem pi_comp {H : Type*} [Monoid H] (f : H →* G) : (pi ρ).comp f = pi fun i ↦ (ρ i).comp f :=
+  MonoidHom.ext fun _ ↦ LinearMap.ext fun _ ↦ funext fun _ ↦ by simp
+
 end Monoid
 
 /-- The norm of a product of representations of a finite group acts factor by factor. -/
@@ -98,6 +106,13 @@ theorem mem_invariants_pi_iff [Group G] (ρ : ∀ i, Representation k G (V i)) {
     x ∈ (pi ρ).invariants ↔ ∀ i, x i ∈ (ρ i).invariants := by
   simp only [mem_invariants, funext_iff, pi_apply]
   exact forall_comm
+
+/-- The invariants of a product of representations are the product of the invariants. -/
+@[simp]
+theorem invariants_pi [Group G] (ρ : ∀ i, Representation k G (V i)) :
+    (pi ρ).invariants = Submodule.pi Set.univ fun i ↦ (ρ i).invariants := by
+  ext x
+  simpa only [Submodule.mem_pi, Set.mem_univ, true_implies] using mem_invariants_pi_iff ρ
 
 /-- For a finite monoid, an element of a product of representations lies in the coinvariant
 kernel exactly when each of its components does. -/

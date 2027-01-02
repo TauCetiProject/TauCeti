@@ -6,10 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.Adic.Orthonormalizable
 public import TauCeti.RingTheory.AdicCompletion.CofinitelyGenerated
 public import TauCeti.RingTheory.AdicCompletion.Flat.LinearMap
+import Mathlib.RingTheory.Regular.IsSMulRegular
+import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Quotient.SMulTop
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import TauCeti.RepresentationTheory.Smooth.TensorTorsion
 import TauCeti.RingTheory.AdicCompletion.Map
+import TauCeti.RingTheory.AdicCompletion.Reduction
+import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 
 /-!
 # Completed tensor products of a representation with a coefficient module
@@ -37,6 +45,15 @@ hypotheses hold for `M` finitely generated and `X` cofinitely generated
 orthonormalizable admissible representation (`Representation.IsOrthonormalizableAdmissible`), which
 is Emerton's statement.
 
+Reducing `V ⊗̂ X` modulo `ϖⁿ` gives `V ⊗ (X ⧸ ϖⁿ X)` as a representation
+(`Representation.completedTensorQuotSMulTopEquiv`). Consequently, over a Noetherian local ring, if
+`V` is flat with smooth reductions `V ⧸ 𝔪ⁿ V` and admissible `V ⧸ 𝔪 V`, then `V ⊗̂ X` is
+uniformizer-adically admissible for every cofinitely generated `X`
+(`Representation.isUniformizerAdicallyAdmissible_completedTensor`). This applies to every
+orthonormalizable admissible representation, which is Emerton's Lemma 3.1.16. Thus completed tensor
+products with cofinitely generated modules carry the integral-isomorphism criterion
+`TauCeti.UniformizerAdicallyAdmissibleRep.isIso_iff_injective_residualSocle_map`.
+
 ## Main definitions
 
 * `Representation.adicCompletion ρ I`: the action on the `I`-adic completion.
@@ -44,11 +61,19 @@ is Emerton's statement.
 * `Representation.completedTensorLinearMapEquiv`: the isomorphism above.
 * `Representation.completedTensorLinearMapEquivOfIsCofinitelyGenerated`: the isomorphism for a
   cofinitely generated module over a Noetherian local ring.
+* `Representation.completedTensorQuotSMulTopEquiv`: the reductions of `V ⊗̂ X`.
+
+## Main results
+
+* `Representation.isUniformizerAdicallyAdmissible_completedTensor`: `V ⊗̂ X` is
+  uniformizer-adically admissible.
+* `Representation.IsOrthonormalizableAdmissible.isUniformizerAdicallyAdmissible_completedTensor`:
+  the case of an orthonormalizable admissible representation.
 
 ## References
 
 * M. Emerton, *Local-global compatibility in the p-adic Langlands programme for GL₂/ℚ*,
-  draft of 23 March 2011, Lemma 3.1.17.
+  draft of 23 March 2011, Lemmas 3.1.16 and 3.1.17.
 -/
 
 public section
@@ -98,6 +123,50 @@ theorem completedTensor_apply_of_tmul (ρ : Representation A G V) (I : Ideal A) 
     (x : X) : ρ.completedTensor I X g (AdicCompletion.of I _ (v ⊗ₜ x)) =
       AdicCompletion.of I _ (ρ g v ⊗ₜ x) := by
   rw [completedTensor_apply, AdicCompletion.map_of, LinearMap.rTensor_tmul]
+
+/-- **Reductions of a completed tensor product.** Reducing the `ϖ`-adically completed tensor
+product `V ⊗̂ X` modulo a generator `s` of `(ϖ)ⁿ`, such as `ϖⁿ`, gives `V ⊗ (X ⧸ s X)`, as
+representations: the class of the image of `v ⊗ x` corresponds to `v ⊗ [x]`
+(`Representation.completedTensorQuotSMulTopEquiv_mk_of_tmul`). -/
+noncomputable def completedTensorQuotSMulTopEquiv (ρ : Representation A G V) (ϖ : A) (X : Type*)
+    [AddCommGroup X] [Module A X] {s : A} {n : ℕ} (hs : Ideal.span {s} = Ideal.span {ϖ} ^ n) :
+    ((ρ.completedTensor (Ideal.span {ϖ}) X).quotSMulTop s).Equiv
+      (ρ.tprod (trivial A G (QuotSMulTop s X))) :=
+  (Equiv.mk
+    ((Submodule.quotEquivOfEq _ _ (by rw [Submodule.ideal_span_singleton_smul])).lTensor V ≪≫ₗ
+      tensorQuotSMulTopEquiv V X (Ideal.span {s}) ≪≫ₗ
+      Submodule.quotEquivOfEq _ _ (by rw [Submodule.ideal_span_singleton_smul]) ≪≫ₗ
+      (AdicCompletion.evalQuotSMulTopEquiv
+        (show (Ideal.span {ϖ}).FG from Submodule.fg_span_singleton ϖ) _ hs).symm) fun g ↦
+    TensorProduct.ext' fun v y ↦ by
+      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+      simp only [LinearMap.comp_apply, tprod_apply, TensorProduct.map_tmul, trivial_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.lTensor_tmul,
+        Submodule.quotEquivOfEq_mk, tensorQuotSMulTopEquiv_tmul_mk,
+        AdicCompletion.evalQuotSMulTopEquiv_symm_mk, quotSMulTop_apply_mk,
+        completedTensor_apply_of_tmul]).symm
+
+/-- The inverse of `Representation.completedTensorQuotSMulTopEquiv` sends `v ⊗ [x]` to the class of
+the image of `v ⊗ x`. -/
+@[simp]
+theorem completedTensorQuotSMulTopEquiv_symm_tmul_mk (ρ : Representation A G V) (ϖ : A)
+    {s : A} {n : ℕ} (hs : Ideal.span {s} = Ideal.span {ϖ} ^ n) (v : V) (x : X) :
+    (ρ.completedTensorQuotSMulTopEquiv ϖ X hs).symm (v ⊗ₜ Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (AdicCompletion.of (Ideal.span {ϖ}) _ (v ⊗ₜ x)) := by
+  simp only [completedTensorQuotSMulTopEquiv, Equiv.mk_symm, Equiv.mk_apply,
+    LinearEquiv.symm_symm, LinearEquiv.trans_apply, LinearEquiv.lTensor_tmul,
+    Submodule.quotEquivOfEq_mk, tensorQuotSMulTopEquiv_tmul_mk,
+    AdicCompletion.evalQuotSMulTopEquiv_symm_mk]
+
+/-- `Representation.completedTensorQuotSMulTopEquiv` sends the class of the image of `v ⊗ x` to
+`v ⊗ [x]`. -/
+@[simp]
+theorem completedTensorQuotSMulTopEquiv_mk_of_tmul (ρ : Representation A G V) (ϖ : A)
+    {s : A} {n : ℕ} (hs : Ideal.span {s} = Ideal.span {ϖ} ^ n) (v : V) (x : X) :
+    ρ.completedTensorQuotSMulTopEquiv ϖ X hs
+        (Submodule.Quotient.mk (AdicCompletion.of (Ideal.span {ϖ}) _ (v ⊗ₜ x))) =
+      v ⊗ₜ Submodule.Quotient.mk x := by
+  rw [← completedTensorQuotSMulTopEquiv_symm_tmul_mk ρ ϖ hs v x, Equiv.apply_symm_apply]
 
 end Monoid
 
@@ -162,5 +231,62 @@ theorem completedTensorLinearMapEquivOfIsCofinitelyGenerated_apply [IsLocalRing 
   have := IsCofinitelyGenerated.isArtinian_quotSMulTop ϖ X
   have := Module.finitePresentation_of_finite A M
   ρ.completedTensorLinearMapEquiv_apply M h.isSMulRegular x
+
+
+section Admissible
+
+variable [IsLocalRing A] [IsNoetherianRing A] [TopologicalSpace G] [SeparatelyContinuousMul G]
+
+/-- **Emerton's Lemma 3.1.16.** Let `A` be a Noetherian local ring with maximal ideal `𝔪` and let
+`ρ` be a representation on a flat `A`-module `V` whose reductions `V ⧸ 𝔪ⁿ V` are smooth, with
+`V ⧸ 𝔪 V` admissible. For every cofinitely generated `A`-module `X`, the `ϖ`-adically completed
+tensor product `V ⊗̂ X` is uniformizer-adically admissible. -/
+theorem isUniformizerAdicallyAdmissible_completedTensor (ρ : Representation A G V)
+    [Module.Flat A V] (hρ : ∀ n : ℕ, IsSmooth (ρ.quotientSMulTop (maximalIdeal A ^ n)))
+    [IsAdmissible (ρ.quotientSMulTop (maximalIdeal A))] (ϖ : A) (X : Type*) [AddCommGroup X]
+    [Module A X] [hX : IsCofinitelyGenerated ϖ X] :
+    (ρ.completedTensor (Ideal.span {ϖ}) X).IsUniformizerAdicallyAdmissible ϖ := by
+  have hprimary (n : ℕ) : (maximalIdeal A).primaryComponent (QuotSMulTop (ϖ ^ n) X) = ⊤ := by
+    have := IsCofinitelyGenerated.primaryComponent_quotient_pow_smul_top_eq_top ϖ X n
+    rwa [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul] at this
+  let E (n : ℕ) := ρ.completedTensorQuotSMulTopEquiv ϖ X (Ideal.span_singleton_pow ϖ n).symm
+  refine ⟨AdicCompletion.isAdicComplete
+    (show (Ideal.span {ϖ}).FG from Submodule.fg_span_singleton ϖ), ⟨0, ?_⟩, fun n ↦ ?_,
+    fun n ↦ ?_, ?_⟩
+  · -- `ϖ` is regular on `V ⊗ X` by flatness, hence on its completion.
+    rw [Ideal.primaryComponent_eq_bot_of_isSMulRegular (Ideal.mem_span_singleton_self ϖ)
+      (hX.isSMulRegular.lTensor V).adicCompletion]
+    exact bot_le
+  · exact (E n).isSmooth_iff.2
+      (isSmooth_tprod_trivial_of_primaryComponent_eq_top ρ _ hρ (hprimary n))
+  · refine Submodule.eq_top_iff'.2 fun z ↦ ?_
+    let e := (E n).toLinearEquiv
+    rw [← e.symm_apply_apply z]
+    exact Ideal.primaryComponent_map_mem _ e.symm.toLinearMap
+      ⟨e z, primaryComponent_tensorProduct_eq_top_right V (hprimary n) ▸ Submodule.mem_top⟩
+  · -- The residual socle embeds into that of `V ⊗ (X ⧸ ϖ X)`, which is admissible.
+    have := hX.finite_socle
+    have := isAdmissible_torsionByIdeal_tprod_trivial ρ (N := QuotSMulTop ϖ X)
+      (IsNoetherian.noetherian (maximalIdeal A))
+    let e := ρ.completedTensorQuotSMulTopEquiv ϖ X (pow_one (Ideal.span {ϖ})).symm
+    exact IsAdmissible.of_injective (e.toIntertwiningMap.torsionByIdeal (maximalIdeal A))
+      (IntertwiningMap.injective_torsionByIdeal
+        (by rw [Equiv.coe_toIntertwiningMap]; exact e.injective) _)
+
+/-- **Emerton's Lemma 3.1.16 for orthonormalizable admissible representations.** Over a Noetherian
+local ring, the `ϖ`-adically completed tensor product of an orthonormalizable admissible
+representation with a cofinitely generated module is uniformizer-adically admissible. -/
+instance IsOrthonormalizableAdmissible.isUniformizerAdicallyAdmissible_completedTensor
+    (ρ : Representation A G V) [h : ρ.IsOrthonormalizableAdmissible (maximalIdeal A)] (ϖ : A)
+    (X : Type*) [AddCommGroup X] [Module A X] [IsCofinitelyGenerated ϖ X] :
+    (ρ.completedTensor (Ideal.span {ϖ}) X).IsUniformizerAdicallyAdmissible ϖ :=
+  have := h.isOrthonormalizable.flat (maximalIdeal A)
+  have : IsAdmissible (ρ.quotientSMulTop (maximalIdeal A)) := by
+    rw [← pow_one (maximalIdeal A)]
+    exact h.isAdmissible_quotientSMulTop 1
+  Representation.isUniformizerAdicallyAdmissible_completedTensor ρ
+    (fun n ↦ (h.isAdmissible_quotientSMulTop n).toIsSmooth) ϖ X
+
+end Admissible
 
 end Representation
