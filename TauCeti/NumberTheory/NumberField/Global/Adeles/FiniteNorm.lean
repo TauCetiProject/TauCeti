@@ -28,9 +28,12 @@ a unit exactly when its norm is nonzero.
 The norms of the components of a finite idele `t` also describe its fractional ideal: its elements
 are the `a ∈ K` with `‖a‖_v ≤ ‖t_v‖` for every `v`, and its absolute norm is `(∏_v ‖t_v‖)⁻¹`.
 
-For a number field `K`, Mathlib computes the norm of the image of a nonzero `x ∈ K` as
-`|N_{K/ℚ} x|⁻¹` (`NumberField.FiniteAdeleRing.coe_norm_eq_inv_abs_norm`). Both sides vanish at
-`x = 0`, so this holds for every `x`; for a rational number `q`, it reads `|q|^{-[K : ℚ]}`.
+Let `R` be finitely generated over `ℤ` as a module and of characteristic zero, for instance the ring
+of integers of a number field, or `ℤ` itself. The norm of the image of `x ∈ K` in `𝔸_f` is then
+`|N_{K/ℚ} x|⁻¹`, for every `x`. For `x ≠ 0` this is the formula above for the absolute norm, applied
+to the principal fractional ideal `x R`, and at `x = 0` both sides vanish. For a rational number `q`
+it reads `|q|^{-[K : ℚ]}`. Mathlib has the case of `x ≠ 0` and the ring of integers of a number
+field (`NumberField.FiniteAdeleRing.coe_norm_eq_inv_abs_norm`).
 
 ## Main results
 
@@ -56,11 +59,11 @@ For a number field `K`, Mathlib computes the norm of the image of a nonzero `x �
   of `-x`, of `x ^ n` and of a finite product. Mathlib's root lemmas of these names need a
   seminormed ring, which `𝔸_f` is not.
 * `NumberField.FiniteAdeleRing.norm_algebraMap_eq_inv_abs_norm`: `‖x‖ = |N_{K/ℚ} x|⁻¹` for every
-  `x ∈ K`.
+  `x ∈ K`, if `R` is finitely generated over `ℤ` as a module and of characteristic zero.
 * `NumberField.FiniteAdeleRing.norm_algebraMap_ratCast`,
   `NumberField.FiniteAdeleRing.norm_intCast`, `NumberField.FiniteAdeleRing.norm_natCast`,
   `NumberField.FiniteAdeleRing.norm_ofNat`: the norm of a rational number, an integer, a natural
-  number or a numeral `q` is `|q|^{-[K : ℚ]}`.
+  number or a numeral `q` is `|q|^{-[K : ℚ]}`, under the same hypothesis on `R`.
 * `NumberField.FiniteAdeleRing.norm_algebraMap_int_rat`: `‖q‖ = |q|⁻¹` for the finite adeles of `ℚ`
   over `ℤ`.
 

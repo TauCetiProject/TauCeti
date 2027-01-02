@@ -34,6 +34,9 @@ approximation, every element of `N` can be moved by a rational one to an element
 component and finite component in a given open subgroup. So the rational points of `N` are cocompact
 in `N`.
 
+The file also defines the adelic absolute value of the determinant on `GLₙ(ℝ) × GLₙ(𝔸_f)`, the
+product of its absolute values at all places. By the product formula it is `1` on `GLₙ(ℚ)`.
+
 ## Main definitions
 
 * `TauCeti.AdelicGL.rationalSubgroup`: `GLₙ(ℚ)` as a subgroup of `GLₙ(ℝ) × GLₙ(𝔸_f)`.
