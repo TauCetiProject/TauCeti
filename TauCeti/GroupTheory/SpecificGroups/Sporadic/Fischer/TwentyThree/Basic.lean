@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Ro
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Rows.A.Second
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Rows.B.First
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Rows.B.Second
+import TauCeti.Data.Nat.SumRange
 
 /-!
 # The ATLAS permutation model of the Fischer group `Fi₂₃`
@@ -79,11 +80,13 @@ and the index of its block through `Nat.force`: the kernel then reduces them to 
 that it builds each block once and evaluates the read of a given point once, wherever in a
 computation they occur.
 
-The square of `Fi23.a`, the cube of `Fi23.b` and the twenty-eighth power of their product are shown
-to be trivial with the certificate `Nat.markCycles`
-(`Function.Semiconj.isPeriodicPt_of_markCycles_add_one_eq_two_pow`): the kernel walks along each
-cycle from one of its points, on the numbers of the points, and does not iterate the permutation
-from every point.
+The square of `Fi23.a` and the cube of `Fi23.b` are shown to be trivial by evaluating them at every
+point (`Nat.sumRange_bif_eq_zero_iff`). Within such a check the image of a point is needed two or
+three times and always as the same term, so that the kernel reads it once. The twenty-eighth power
+of the product would need `28` steps from every point; it is shown to be trivial with the
+certificate `Nat.markCycles`
+(`Function.Semiconj.isPeriodicPt_of_markCycles_add_one_eq_two_pow`), for which the kernel walks
+along each cycle from one of its points. All three checks are on the numbers of the points.
 
 The bodies are exposed so that importing modules can compute with the two permutations. -/
 
@@ -106,6 +109,13 @@ of the point `2275 * q + r`. -/
 evaluates. -/
 @[expose] def Fi23.aImage (m : ℕ) : ℕ := Fi23.blockField Fi23.aBlock m % 31671
 
+/-- On the numbers of the points `Fi23.aImage` is an involution. The kernel checks this at every
+number below `31671`. -/
+private theorem Fi23.aImage_aImage {m : ℕ} (hm : m < 31671) : Fi23.aImage (Fi23.aImage m) = m := by
+  have h : Nat.sumRange (fun k ↦ bif Nat.force k fun x ↦ Nat.force (Fi23.aImage x) fun y ↦
+      Nat.beq (Fi23.aImage y) x then 0 else 1) 31671 = 0 := by decide +kernel
+  simpa only [Nat.force_eq, Nat.beq_eq] using Nat.sumRange_bif_eq_zero_iff.mp h m hm
+
 /-- The first ATLAS generator of the Fischer group `Fi₂₃`, an involution of the `31671` points,
 with file labels decreased by one, with the images held by the blocks `Fi23.aBlock`
 (`Fi23.a_apply`), which are also its preimages. -/
@@ -113,9 +123,8 @@ with file labels decreased by one, with the images held by the blocks `Fi23.aBlo
   let f (i : Fin 31671) : Fin 31671 := Fin.ofNat 31671 (Fi23.blockField Fi23.aBlock i.val)
   have hf : Function.Semiconj Fin.val f Fi23.aImage := fun x ↦ by
     simp only [f, Fi23.aImage, Fin.val_ofNat]
-  Function.Involutive.toPerm f <| Function.involutive_iff_iter_2_eq_id.mpr <| funext fun x ↦ by
-    rw [id_eq]
-    exact (hf.isPeriodicPt_of_markCycles_add_one_eq_two_pow (by decide +kernel) x).eq
+  Function.Involutive.toPerm f fun x ↦ Fin.ext <| by
+    rw [hf.eq, hf.eq, Fi23.aImage_aImage x.isLt]
 
 /-- Block `q` of the images of `Fi23.b`, for `q < 14`: its field `r` of width `15` is the image
 of the point `2275 * q + r`. -/
@@ -129,6 +138,15 @@ of the point `2275 * q + r`. -/
 evaluates. -/
 @[expose] def Fi23.bImage (m : ℕ) : ℕ := Fi23.blockField Fi23.bBlock m % 31671
 
+/-- On the numbers of the points the third iterate of `Fi23.bImage` is the identity. The kernel
+checks this at every number below `31671`. -/
+private theorem Fi23.bImage_bImage_bImage {m : ℕ} (hm : m < 31671) :
+    Fi23.bImage (Fi23.bImage (Fi23.bImage m)) = m := by
+  have h : Nat.sumRange (fun k ↦ bif Nat.force k fun x ↦ Nat.force (Fi23.bImage x) fun y ↦
+      Nat.force (Fi23.bImage y) fun z ↦ Nat.beq (Fi23.bImage z) x then 0 else 1) 31671 = 0 := by
+    decide +kernel
+  simpa only [Nat.force_eq, Nat.beq_eq] using Nat.sumRange_bif_eq_zero_iff.mp h m hm
+
 /-- The second ATLAS generator of the Fischer group `Fi₂₃`, a permutation of order three of the
 `31671` points, with file labels decreased by one, with the images held by the blocks
 `Fi23.bBlock` (`Fi23.b_apply`); the preimage of a point is its image under the square. -/
@@ -136,10 +154,8 @@ evaluates. -/
   let f (i : Fin 31671) : Fin 31671 := Fin.ofNat 31671 (Fi23.blockField Fi23.bBlock i.val)
   have hf : Function.Semiconj Fin.val f Fi23.bImage := fun x ↦ by
     simp only [f, Fi23.bImage, Fin.val_ofNat]
-  have h : ∀ x, f (f (f x)) = x := fun x ↦ by
-    have hx : f^[3] x = x :=
-      (hf.isPeriodicPt_of_markCycles_add_one_eq_two_pow (by decide +kernel) x).eq
-    rwa [Function.iterate_succ_apply, Function.iterate_succ_apply, Function.iterate_one] at hx
+  have h : ∀ x, f (f (f x)) = x := fun x ↦ Fin.ext <| by
+    rw [hf.eq, hf.eq, hf.eq, Fi23.bImage_bImage_bImage x.isLt]
   { toFun := f
     invFun := fun i ↦ f (f i)
     left_inv := h
@@ -244,8 +260,9 @@ private theorem semiconj_a_mul_b : Function.Semiconj Fin.val (a * b) mulImage :=
   rw [Equiv.Perm.mul_apply, a_apply_val, b_apply_val, mulImage]
 
 /-- The walks of `Nat.markCycles` along `mulImage`, each of `28` steps, mark all the `31671`
-numbers of the points. -/
-private theorem markCycles_mulImage : Nat.markCycles mulImage 28 31671 0 + 1 = 2 ^ 31671 := by
+numbers of the points. They start below `8673`, because every cycle of `a * b` has a point whose
+number is at most `8672`. -/
+private theorem markCycles_mulImage : Nat.markCycles mulImage 28 8673 0 + 1 = 2 ^ 31671 := by
   decide +kernel
 
 /-- The twenty-eighth power of the product of the two generators is the identity. -/

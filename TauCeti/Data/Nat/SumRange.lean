@@ -31,6 +31,8 @@ form, with `Nat.mul` in the step.
 ## Main results
 
 * `Nat.sumRange_eq_sum_range`: `Nat.sumRange f n = ∑ k ∈ Finset.range n, f k`.
+* `Nat.sumRange_bif_eq_zero_iff`: a Boolean test holds at every number below `n` exactly when the
+  sum `Nat.sumRange` that counts its failures is zero.
 * `Nat.prodRange_eq_prod_range`: `Nat.prodRange f n = ∏ k ∈ Finset.range n, f k`.
 -/
 
@@ -61,6 +63,18 @@ theorem sumRange_eq_sum_range (f : ℕ → ℕ) (n : ℕ) :
   induction n with
   | zero => rw [sumRange_zero, Finset.sum_range_zero]
   | succ n ih => rw [sumRange_succ, ih, Finset.sum_range_succ]
+
+/-- **A test that holds at every number below `n`.** The sum counts the numbers below `n` at which
+`p` fails, so it is zero exactly when there are none. When `n` is a numeral and the kernel reduces
+`p k` to `true` or `false` for every `k < n`, `decide +kernel` checks the left-hand side in one pass
+over the numbers below `n`. -/
+theorem sumRange_bif_eq_zero_iff {p : ℕ → Bool} {n : ℕ} :
+    sumRange (fun k ↦ bif p k then 0 else 1) n = 0 ↔ ∀ k < n, p k = true := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sumRange_succ, Nat.add_eq_zero_iff, ih, Nat.forall_lt_succ_right]
+    cases p n <;> simp
 
 /-- **The product `f 0 * ⋯ * f (n - 1)`**, as the recursor of `ℕ` applied to `n` with `Nat.mul` in
 the step. This is `∏ k ∈ Finset.range n, f k` (`Nat.prodRange_eq_prod_range`) in a form that costs
