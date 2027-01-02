@@ -9,6 +9,7 @@ public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Algebra.Order.Ring.MulGrowth
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SumIntegralComparisons.Dyadic

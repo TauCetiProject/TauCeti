@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.Interval
 public import Mathlib.Analysis.Normed.Module.Basic
+import TauCeti.Algebra.Order.Ring.MulGrowth
 import TauCeti.Analysis.SumIntegralComparisons.Dyadic
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
