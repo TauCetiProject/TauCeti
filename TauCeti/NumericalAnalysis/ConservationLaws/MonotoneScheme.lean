@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Convex.Combination
 public import TauCeti.Algebra.Order.Pi
 public import TauCeti.NumericalAnalysis.ConservationLaws.ConservativeScheme
 public import TauCeti.NumericalAnalysis.ConservationLaws.Grid.Basic
+import TauCeti.Algebra.Order.BigOperators.Sum.SubSumBound
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Monotone schemes and Harten's lemma
@@ -30,6 +32,8 @@ the data with values in a set `I` of states if it is
   contains `u (j - 1)`, `u j` and `u (j + 1)`.
 * `TauCeti.monotoneOn_conservativeUpdate_laxFriedrichsFlux`: the Lax–Friedrichs update is
   monotone on the data with values in `I` if `f` is `L`-Lipschitz on `I`, `μ ≥ 0` and `μ L ≤ 1`.
+* `TauCeti.lipschitzOnWith_of_monotoneOn_conservativeUpdate`: the numerical flux of a monotone
+  conservative update with mesh ratio `μ ≠ 0` is Lipschitz on the stencil values in `I`.
 * `TauCeti.monotoneUpdate_entropy_inequality` (Crandall–Majda): for a conservative update
   monotone on grid data valued in `I`, grid data valued in `I` and entropy levels `k ∈ I`
   satisfy the cell entropy inequality `|S v j - k| ≤ |v j - k| - μ (G_{j+1/2} - G_{j-1/2})`
@@ -174,6 +178,120 @@ theorem monotoneOn_conservativeUpdate_laxFriedrichsFlux {f : ℝ → ℝ} {L : �
   have h₂ := key (hv (j - 1) (Set.mem_univ _)) (hw (j - 1) (Set.mem_univ _)) (hvw (j - 1))
   rw [conservativeUpdate_laxFriedrichsFlux f hμ.ne', conservativeUpdate_laxFriedrichsFlux f hμ.ne']
   linarith [h₁.1, h₂.2]
+
+/-- Stencil values `a ≤ b` in `I` extend to grid functions `v ≤ w` with values in `I` that agree
+outside the stencil of the interface `1/2`. -/
+private theorem exists_extension_of_le {I : Set ℝ} {a b : Fin (p + q + 1) → ℝ}
+    (ha : ∀ i, a i ∈ I) (hb : ∀ i, b i ∈ I) (hab : a ≤ b) :
+    ∃ v ∈ univ.pi fun _ : ℤ ↦ I, ∃ w ∈ univ.pi fun _ : ℤ ↦ I, v ≤ w ∧
+      (∀ j : ℤ, j < -p ∨ q < j → v j = w j) ∧
+      (∀ i : Fin (p + q + 1), v (-p + i) = a i) ∧ ∀ i : Fin (p + q + 1), w (-p + i) = b i := by
+  let idx (i : Fin (p + q + 1)) : ℤ := -p + i
+  have hinj : Function.Injective idx := by
+    intro i k h
+    exact Fin.ext (by simpa [idx] using h)
+  let pair (i : Fin (p + q + 1)) := (a i, b i)
+  let ext := Function.extend idx pair (fun _ ↦ (a 0, a 0))
+  have hext (j : ℤ) : (ext j).1 ∈ I ∧ (ext j).2 ∈ I ∧ (ext j).1 ≤ (ext j).2 :=
+    Function.extend_mem idx (u := pair) (v := fun _ ↦ (a 0, a 0))
+      (S := fun _ ↦ {z : ℝ × ℝ | z.1 ∈ I ∧ z.2 ∈ I ∧ z.1 ≤ z.2})
+      (fun i ↦ ⟨ha i, hb i, hab i⟩) (fun _ ↦ ⟨ha 0, ha 0, le_rfl⟩) j
+  have hval (i) : ext (idx i) = pair i := hinj.extend_apply pair _ i
+  refine ⟨fun j ↦ (ext j).1, fun j _ ↦ (hext j).1, fun j ↦ (ext j).2,
+    fun j _ ↦ (hext j).2.1, fun j ↦ (hext j).2.2, fun j hj ↦ ?_,
+    fun i ↦ congrArg Prod.fst (hval i), fun i ↦ congrArg Prod.snd (hval i)⟩
+  have h : ¬∃ i, idx i = j := by
+    rintro ⟨i, rfl⟩
+    unfold idx at hj
+    lia
+  simp only [ext, Function.extend_apply' _ _ j h]
+
+/-- For `a ≤ b` with values in `I`, monotonicity and conservation bound the difference of the
+fluxes at `a` and `b` by the `ℓ¹` distance of `a` and `b`. -/
+private theorem abs_mul_sub_le_of_monotoneOn_conservativeUpdate {F : (Fin (p + q + 1) → ℝ) → ℝ}
+    {μ : ℝ} {I : Set ℝ} (hmono : MonotoneOn (conservativeUpdate p q F μ) (univ.pi fun _ ↦ I))
+    {a b : Fin (p + q + 1) → ℝ} (ha : ∀ i, a i ∈ I) (hb : ∀ i, b i ∈ I) (hab : a ≤ b) :
+    |μ * (F b - F a)| ≤ ∑ i, (b i - a i) := by
+  obtain ⟨v, hv, w, hw, hle, hout, hva, hwb⟩ := exists_extension_of_le ha hb hab
+  -- `D i` is the difference of the fluxes through the interface `i - (p + q + 1) + 1/2`.
+  let D (i : ℕ) : ℝ := numericalFlux p q F w (i - (p + q + 1)) -
+    numericalFlux p q F v (i - (p + q + 1))
+  have hD0 : D 0 = 0 := by
+    simp only [D, numericalFlux_def, sub_eq_zero]
+    exact congrArg F (funext fun i ↦ (hout _ (by lia)).symm)
+  have hD2 : D (2 * (p + q + 1)) = 0 := by
+    simp only [D, numericalFlux_def, sub_eq_zero]
+    exact congrArg F (funext fun i ↦ (hout _ (by lia)).symm)
+  have hD1 : D (p + q + 1) = F b - F a := by
+    have h0 : ((p + q + 1 : ℕ) : ℤ) - (p + q + 1) - p = -p := by push_cast; ring
+    simp only [D, numericalFlux_def, h0, hva, hwb]
+  -- The update of `w` minus that of `v` is nonnegative.
+  let e (i : ℕ) : ℝ := w (i - (p + q)) - v (i - (p + q))
+  have he (i : ℕ) : μ * (D (i + 1) - D i) ≤ e i := by
+    have h := hmono hv hw hle ((i : ℤ) - (p + q))
+    rw [conservativeUpdate_def, conservativeUpdate_def] at h
+    have h1 : (((i + 1 : ℕ) : ℤ) - (p + q + 1)) = i - (p + q) := by push_cast; ring
+    have h2 : ((i : ℤ) - (p + q + 1)) = i - (p + q) - 1 := by ring
+    simp only [e, D, h1, h2]
+    linarith
+  have h := abs_mul_le_sum_of_mul_sub_le (N := p + q + 1) hD0 hD2 (fun i ↦ sub_nonneg.2 (hle _)) he
+  rw [hD1] at h
+  -- Only the cells of the stencil contribute to the sum.
+  have he0 (i : ℕ) (hi : i < q ∨ q + (p + q + 1) ≤ i) : e i = 0 :=
+    sub_eq_zero.2 (hout _ (by lia)).symm
+  have hsum : ∑ i ∈ Finset.range (2 * (p + q + 1)), e i = ∑ i, (b i - a i) := by
+    rw [show 2 * (p + q + 1) = q + (p + q + 1) + (p + 1) by ring, Finset.sum_range_add,
+      Finset.sum_range_add, Finset.sum_eq_zero fun i hi ↦ he0 i (.inl (Finset.mem_range.1 hi)),
+      Finset.sum_eq_zero fun i _ ↦ he0 _ (.inr (Nat.le_add_right _ i)), zero_add, add_zero,
+      Finset.sum_range]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hi : ((q + i : ℕ) : ℤ) - (p + q) = -p + i := by push_cast; ring
+    simp only [e, hi, hva, hwb]
+  exact h.trans_eq hsum
+
+/-- **The flux of a monotone conservative scheme is Lipschitz.** If the conservative update with
+mesh ratio `μ ≠ 0` is monotone on the data with values in `I`, then its numerical flux is
+Lipschitz on the stencil values in `I`, for the sup norm, with constant `(p + q + 1) / |μ|`. -/
+theorem lipschitzOnWith_of_monotoneOn_conservativeUpdate {F : (Fin (p + q + 1) → ℝ) → ℝ}
+    {μ : ℝ} {I : Set ℝ} (hμ : μ ≠ 0)
+    (hmono : MonotoneOn (conservativeUpdate p q F μ) (univ.pi fun _ ↦ I)) :
+    LipschitzOnWith ((p + q + 1) / ‖μ‖₊) F (univ.pi fun _ ↦ I) := by
+  refine LipschitzOnWith.of_dist_le_mul fun a ha b hb ↦ ?_
+  have hc (i : Fin (p + q + 1)) : (a ⊔ b) i ∈ I := by
+    rw [Pi.sup_apply]
+    rcases max_choice (a i) (b i) with h | h <;> rw [h]
+    exacts [ha i (mem_univ i), hb i (mem_univ i)]
+  have h1 := abs_mul_sub_le_of_monotoneOn_conservativeUpdate hmono (fun i ↦ ha i (mem_univ i)) hc
+    le_sup_left
+  have h2 := abs_mul_sub_le_of_monotoneOn_conservativeUpdate hmono (fun i ↦ hb i (mem_univ i)) hc
+    le_sup_right
+  have key : |μ| * |F a - F b| ≤ (p + q + 1) * ‖a - b‖ := by
+    rw [← abs_mul, show μ * (F a - F b) = μ * (F (a ⊔ b) - F b) - μ * (F (a ⊔ b) - F a) by ring]
+    refine (abs_sub _ _).trans ((add_le_add h2 h1).trans ?_)
+    rw [← Finset.sum_add_distrib]
+    refine (Finset.sum_le_card_nsmul _ _ ‖a - b‖ fun i _ ↦ ?_).trans_eq (by simp)
+    refine le_trans (le_of_eq ?_) (norm_le_pi_norm (a - b) i)
+    rw [Pi.sup_apply, Pi.sub_apply, Real.norm_eq_abs]
+    rcases le_total (a i) (b i) with h | h
+    · rw [max_eq_right h, abs_of_nonpos (sub_nonpos.2 h)]
+      ring
+    · rw [max_eq_left h, abs_of_nonneg (sub_nonneg.2 h)]
+      ring
+  rw [Real.dist_eq, dist_eq_norm]
+  push_cast
+  rw [div_mul_eq_mul_div, le_div_iff₀ (norm_pos_iff.2 hμ), mul_comm, Real.norm_eq_abs]
+  exact key
+
+/-- The numerical flux of a monotone conservative update may be taken Lipschitz: for `μ ≠ 0` it is,
+and for `μ = 0` it does not matter. -/
+theorem exists_lipschitzOnWith_conservativeUpdate_eq
+    {F : (Fin (p + q + 1) → ℝ) → ℝ} {μ : ℝ} {I : Set ℝ}
+    (hmono : MonotoneOn (conservativeUpdate p q F μ) (univ.pi fun _ ↦ I)) :
+    ∃ (G : (Fin (p + q + 1) → ℝ) → ℝ) (L : ℝ≥0), LipschitzOnWith L G (univ.pi fun _ ↦ I) ∧
+      conservativeUpdate p q F μ = conservativeUpdate p q G μ := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · exact ⟨fun _ ↦ 0, 0, (LipschitzWith.const 0).lipschitzOnWith, funext₂ fun v j ↦ by simp⟩
+  · exact ⟨F, _, lipschitzOnWith_of_monotoneOn_conservativeUpdate hμ hmono, rfl⟩
 
 variable {R : Type*} [NonUnitalNonAssocRing R] [LinearOrder R] [IsOrderedAddMonoid R]
 

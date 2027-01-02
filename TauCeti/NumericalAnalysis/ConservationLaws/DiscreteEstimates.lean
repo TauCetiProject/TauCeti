@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.ConservationLaws.TVDScheme
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -26,6 +27,9 @@ taken in `ℝ≥0∞`, and the initial data may have infinite variation.
   the data in `ℓ¹` by at most `‖μ‖ K (p + q + 1)` times their grid variation.
 * `TauCeti.iterate_conservativeUpdate_bounds`: the three bounds for the iterates of a monotone
   scheme.
+* `TauCeti.tsum_eNorm_iterate_conservativeUpdate_sub_le`: the `ℓ¹` distance of two time levels of
+  a monotone scheme is at most `|μ| L (p + q + 1)` times the number of steps between them times
+  the variation of the data.
 
 ## References
 
@@ -120,5 +124,34 @@ theorem iterate_conservativeUpdate_bounds {F : (Fin (p + q + 1) → ℝ) → ℝ
   rw [Function.iterate_succ_apply', hconst, mul_assoc]
   refine (tsum_eNorm_conservativeUpdate_sub_self_le hF μ hmem).trans ?_
   gcongr
+
+/-- **Time levels of a monotone scheme.** Suppose that the conservative update is monotone on the
+grid functions with values in `[m, M]`, and that its flux is `L`-Lipschitz on the stencil values in
+`[m, M]` for the sup norm. Then the time levels `n₁` and `n₂` of data `v` with values in `[m, M]`
+differ in `ℓ¹` by at most `|n₁ - n₂| |μ| L (p + q + 1)` times the variation of `v`. -/
+theorem tsum_eNorm_iterate_conservativeUpdate_sub_le
+    {F : (Fin (p + q + 1) → ℝ) → ℝ} {μ m M : ℝ} {L : ℝ≥0}
+    (hF : LipschitzOnWith L F (univ.pi fun _ ↦ Icc m M))
+    (hmono : MonotoneOn (conservativeUpdate p q F μ) (univ.pi fun _ ↦ Icc m M)) {v : ℤ → ℝ}
+    (hv : ∀ j, v j ∈ Icc m M) (n₁ n₂ : ℕ) :
+    ∑' j, ‖(conservativeUpdate p q F μ)^[n₁] v j - (conservativeUpdate p q F μ)^[n₂] v j‖ₑ ≤
+      ENNReal.ofReal (|(n₁ : ℝ) - n₂| * (|μ| * L * (p + q + 1))) * gridTV v := by
+  let u (n : ℕ) := (conservativeUpdate p q F μ)^[n] v
+  let s := Finset.Ico (min n₁ n₂) (max n₁ n₂)
+  calc
+    _ ≤ ∑' j, ∑ i ∈ s, edist (u i j) (u (i + 1) j) := by
+      refine tsum_le_tsum fun j ↦ ?_
+      rw [← eDist_eq_eNorm_sub]
+      exact edist_le_Ico_min_max_sum_edist (fun n ↦ u n j) n₁ n₂
+    _ ≤ ∑ _i ∈ s, ENNReal.ofReal (|μ| * L * (p + q + 1)) * gridTV v := by
+      rw [Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
+      refine Finset.sum_le_sum fun i _ ↦ ?_
+      simpa only [u, eDist_eq_eNorm_sub, eNorm_sub_rev] using
+        (iterate_conservativeUpdate_bounds hF hmono hv i).2.2
+    _ = _ := by
+      rw [Finset.sum_const, nsmul_eq_mul, ← mul_assoc, ENNReal.ofReal_mul (abs_nonneg _)]
+      rw [show s.card = max n₁ n₂ - min n₁ n₂ from Nat.card_Ico _ _,
+        ← ENNReal.ofReal_natCast, Nat.cast_sub (min_le_max), Nat.cast_max, Nat.cast_min,
+        max_sub_min_eq_abs']
 
 end TauCeti

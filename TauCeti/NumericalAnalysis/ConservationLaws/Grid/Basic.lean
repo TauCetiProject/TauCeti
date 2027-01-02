@@ -24,6 +24,7 @@ zero variation.
 ## Main results
 
 * `TauCeti.gridTV_neg`: `-v` has the variation of `v`.
+* `TauCeti.gridTV_comp_sub_left`: the reflection `j ↦ v (n - j)` has the variation of `v`.
 * `TauCeti.exists_tendsto_of_gridTV_ne_top`: a grid function of finite variation with values in
   a complete space converges at `±∞`.
 * `TauCeti.gridTV_eq_of_monotone`: a monotone real grid function with limits `A` at `-∞` and
@@ -57,6 +58,14 @@ theorem gridTV_const (c : E) : gridTV (fun _ : ℤ ↦ c) = 0 := by
 @[simp]
 theorem gridTV_neg (v : ℤ → E) : gridTV (-v) = gridTV v := by
   simp only [gridTV_def, Pi.neg_apply, ← neg_sub', eNorm_neg]
+
+/-- Reflecting the grid does not change the variation. -/
+@[simp]
+theorem gridTV_comp_sub_left (v : ℤ → E) (n : ℤ) : gridTV (fun j ↦ v (n - j)) = gridTV v := by
+  rw [gridTV_def, gridTV_def, ← (Equiv.subLeft (n - 1)).tsum_eq]
+  refine tsum_congr fun j ↦ ?_
+  rw [Equiv.subLeft_apply, eNorm_sub_rev]
+  congr 3 <;> ring
 
 /-- A grid function of finite variation with values in a complete space converges at `±∞`. -/
 theorem exists_tendsto_of_gridTV_ne_top [CompleteSpace E] {v : ℤ → E} (hv : gridTV v ≠ ⊤) :
