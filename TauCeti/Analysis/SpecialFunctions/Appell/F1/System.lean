@@ -34,7 +34,7 @@ recurrence `(m + 1)(γ + m + n) c_{m+1,n} = (α + m + n)(β + m) c_{m,n}`
 (`Complex.appellF1Coeff_recurrence_left`), respectively
 `(n + 1)(β + m) c_{m,n+1} = (m + 1)(β′ + n) c_{m+1,n}`
 (`Complex.appellF1Coeff_recurrence_mixed`). The general theorem
-`Complex.pde_fst_of_eq_tsum_of_recurrence` on double power series turns the first recurrence into
+`IsOpen.pde_fst_of_eq_tsum_of_recurrence` on double power series turns the first recurrence into
 the first equation on the bidisc, and the termwise Euler operators
 (`Complex.eq_tsum_of_eq_affine_mul`) turn the second into the third equation. On `appellDomain1`
 the derivatives of `F` are shifted copies of `F` (`Complex.deriv_regularizedAppellF1_left`), so the
@@ -239,7 +239,7 @@ theorem regularizedAppellF1_pde_fst (a b b' c x y : ℂ) :
   -- On the bidisc, the left side vanishes by the coefficient recurrence.
   have hq' := appellSimplex_subset_appellBidisc hq
   rw [← hP q (appellBidisc_subset_appellDomain1 hq')]
-  have key := pde_fst_of_eq_tsum_of_recurrence isOpen_appellBidisc
+  have key := isOpen_appellBidisc.pde_fst_of_eq_tsum_of_recurrence
     (fun _ hq => summable_norm_appellF1Coeff a b b' c hq) (regularizedAppellF1_eq_tsum a b b' c)
     (α₀ := a) (α₁ := 1) (α₂ := 1) (β₀ := b) (β₁ := 1) (β₂ := 0) (γ₀ := c) (γ₁ := 1) (γ₂ := 1)
     (fun m n => by linear_combination appellF1Coeff_recurrence_left a b b' c m n) hq'

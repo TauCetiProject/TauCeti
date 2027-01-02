@@ -29,8 +29,8 @@ equality of their coefficients is the recurrence
 in the same way from the recurrence in `n`.
 
 The general theorems behind this passage from a coefficient recurrence to a differential equation
-are `Complex.pde_fst_of_eq_tsum_of_recurrence` and, for the second variable,
-`Complex.pde_snd_of_eq_tsum_of_recurrence`.
+are `IsOpen.pde_fst_of_eq_tsum_of_recurrence` and, for the second variable,
+`IsOpen.pde_snd_of_eq_tsum_of_recurrence`.
 
 The system and the route of its proof (the coefficient recurrence of `F₄` fed into Euler
 operators on double power series) are adapted from B. Braams, `lean-DLMF`
@@ -43,6 +43,7 @@ operators on double power series) are adapted from B. Braams, `lean-DLMF`
 
 * `Complex.regularizedAppellF4_pde_fst`, `Complex.regularizedAppellF4_pde_snd`: the system of
   `𝐅₄`.
+* `Complex.appellF4_pde_fst`, `Complex.appellF4_pde_snd`: the classical system.
 
 ## References
 
@@ -67,7 +68,7 @@ theorem regularizedAppellF4_pde_fst (a b c c' : ℂ) {x y : ℂ} (h : (x, y) ∈
         (c - (a + b + 1) * x) * deriv (fun s => F s y) x -
         (a + b + 1) * y * deriv (fun t => F x t) y - a * b * F x y = 0 := by
   intro F
-  have key := pde_fst_of_eq_tsum_of_recurrence isOpen_appellF4Domain
+  have key := isOpen_appellF4Domain.pde_fst_of_eq_tsum_of_recurrence
     (fun _ hq => summable_norm_appellF4Coeff a b c c' hq)
     (fun q _ => regularizedAppellF4_def a b c c' q.1 q.2)
     (α₀ := a) (α₁ := 1) (α₂ := 1) (β₀ := b) (β₁ := 1) (β₂ := 1) (γ₀ := c) (γ₁ := 1) (γ₂ := 0)
@@ -85,11 +86,35 @@ theorem regularizedAppellF4_pde_snd (a b c c' : ℂ) {x y : ℂ} (h : (x, y) ∈
         (c' - (a + b + 1) * y) * deriv (fun t => F x t) y -
         (a + b + 1) * x * deriv (fun s => F s y) x - a * b * F x y = 0 := by
   intro F
-  have key := pde_snd_of_eq_tsum_of_recurrence isOpen_appellF4Domain
+  have key := isOpen_appellF4Domain.pde_snd_of_eq_tsum_of_recurrence
     (fun _ hq => summable_norm_appellF4Coeff a b c c' hq)
     (fun q _ => regularizedAppellF4_def a b c c' q.1 q.2)
     (α₀ := a) (α₁ := 1) (α₂ := 1) (β₀ := b) (β₁ := 1) (β₂ := 1) (γ₀ := c') (γ₁ := 0) (γ₂ := 1)
     (fun m n => by linear_combination appellF4Coeff_recurrence_right a b c c' m n) h
   linear_combination key
+
+/-- The first equation for the classical Appell series `F₄` (DLMF 16.14.4).
+At a pole of a lower Gamma factor the series is zero by convention. -/
+theorem appellF4_pde_fst (a b c c' : ℂ) {x y : ℂ} (h : (x, y) ∈ appellF4Domain) :
+    let F := appellF4 a b c c'
+    x * (1 - x) * deriv (fun s => deriv (fun s' => F s' y) s) x -
+        2 * x * y * deriv (fun s => deriv (fun t => F s t) y) x -
+        y ^ 2 * deriv (fun t => deriv (fun t' => F x t') t) y +
+        (c - (a + b + 1) * x) * deriv (fun s => F s y) x -
+        (a + b + 1) * y * deriv (fun t => F x t) y - a * b * F x y = 0 := by
+  simp only [appellF4_def, deriv_const_mul_field]
+  linear_combination (Gamma c * Gamma c') * regularizedAppellF4_pde_fst a b c c' h
+
+/-- The second equation for the classical Appell series `F₄` (DLMF 16.14.4).
+At a pole of a lower Gamma factor the series is zero by convention. -/
+theorem appellF4_pde_snd (a b c c' : ℂ) {x y : ℂ} (h : (x, y) ∈ appellF4Domain) :
+    let F := appellF4 a b c c'
+    y * (1 - y) * deriv (fun t => deriv (fun t' => F x t') t) y -
+        2 * x * y * deriv (fun s => deriv (fun t => F s t) y) x -
+        x ^ 2 * deriv (fun s => deriv (fun s' => F s' y) s) x +
+        (c' - (a + b + 1) * y) * deriv (fun t => F x t) y -
+        (a + b + 1) * x * deriv (fun s => F s y) x - a * b * F x y = 0 := by
+  simp only [appellF4_def, deriv_const_mul_field]
+  linear_combination (Gamma c * Gamma c') * regularizedAppellF4_pde_snd a b c c' h
 
 end Complex

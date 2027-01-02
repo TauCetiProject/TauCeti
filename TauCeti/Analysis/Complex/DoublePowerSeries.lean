@@ -49,17 +49,18 @@ are `Complex.bivariateSeries_pde_x_of_coeff_recurrence` and
 * `Complex.tsum_mul_pow_mul_pow_div_zero_zero`: evaluation at the origin.
 * `Complex.hasDerivAt_tsum_mul_pow_mul_pow_left`: termwise differentiation in the first variable,
   `∂ₓ ∑ c_{m,n} xᵐ yⁿ = ∑ (m + 1) c_{m+1,n} xᵐ yⁿ`.
-* `Complex.analyticOnNhd_uncurry_of_eq_tsum`: a function that is the sum of an absolutely
+* `IsOpen.analyticOnNhd_uncurry_of_eq_tsum`: a function that is the sum of an absolutely
   convergent double power series on an open set is analytic there.
-* `Complex.hasDerivAt_fst_of_eq_tsum`, `Complex.summable_norm_add_one_mul_succ_fst`: termwise
-  differentiation in the first variable on an open set of absolute convergence, and absolute
+* `IsOpen.hasDerivAt_fst_of_eq_tsum`, `IsOpen.summable_norm_add_one_mul_succ_fst`,
+  `IsOpen.hasDerivAt_snd_of_eq_tsum`, `IsOpen.summable_norm_add_one_mul_succ_snd`: termwise
+  differentiation in either variable on an open set of absolute convergence, and absolute
   convergence of the differentiated series.
 * `Complex.mul_deriv_fst_eq_tsum`, `Complex.mul_deriv_snd_eq_tsum`: the Euler operators act
   termwise on an open set of absolute convergence.
 * `Complex.eq_tsum_of_eq_affine_mul`: `α + β ϑₓ + γ ϑᵧ` multiplies `c_{m,n}` by `α + β m + γ n`.
 * `Complex.mul_deriv_fst_eq_mul_of_succ_fst`, `Complex.mul_deriv_snd_eq_mul_of_succ_snd`: a
   coefficient recurrence in one index gives a first-order Euler-operator identity.
-* `Complex.pde_fst_of_eq_tsum_of_recurrence`, `Complex.pde_snd_of_eq_tsum_of_recurrence`: a two-term
+* `IsOpen.pde_fst_of_eq_tsum_of_recurrence`, `IsOpen.pde_snd_of_eq_tsum_of_recurrence`: a two-term
   coefficient recurrence in one index gives a second-order partial differential equation.
 -/
 
@@ -240,7 +241,7 @@ theorem exists_one_lt_ofReal_mul_mem (hD : IsOpen D) {x y : ℂ} (h : (x, y) ∈
 
 /-- A point `(x, y)` of an open subset of `ℂ × ℂ` stays in it when `x` is replaced by a suitable
 `z` with `‖x‖ < ‖z‖`. -/
-theorem exists_norm_lt_mk_mem_left (hD : IsOpen D) {x y : ℂ} (h : (x, y) ∈ D) :
+theorem _root_.IsOpen.exists_norm_lt_mk_mem_left (hD : IsOpen D) {x y : ℂ} (h : (x, y) ∈ D) :
     ∃ z : ℂ, ‖x‖ < ‖z‖ ∧ (z, y) ∈ D := by
   rcases eq_or_ne x 0 with rfl | hx
   · have hev : ∀ᶠ z : ℂ in 𝓝[≠] 0, (z, y) ∈ D := nhdsWithin_le_nhds
@@ -326,13 +327,13 @@ theorem tsum_mul_pow_mul_pow_eq_mul_snd (h0 : ∀ m, e (m, 0) = 0)
 
 /-- A function given on an open set `D` by a double power series that converges absolutely at every
 point of `D` is jointly analytic on `D`. -/
-theorem analyticOnNhd_uncurry_of_eq_tsum (hD : IsOpen D)
+theorem _root_.IsOpen.analyticOnNhd_uncurry_of_eq_tsum (hD : IsOpen D)
     (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) {f : ℂ → ℂ → ℂ}
     (hf : ∀ q ∈ D, f q.1 q.2 = ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2) :
     AnalyticOnNhd ℂ (Function.uncurry f) D := by
   rintro ⟨x, y⟩ hq
-  obtain ⟨z, hxz, hz⟩ := exists_norm_lt_mk_mem_left hD hq
-  obtain ⟨w, hyw, hw⟩ := exists_norm_lt_mk_mem_left (hD.preimage continuous_swap)
+  obtain ⟨z, hxz, hz⟩ := hD.exists_norm_lt_mk_mem_left hq
+  obtain ⟨w, hyw, hw⟩ := (hD.preimage continuous_swap).exists_norm_lt_mk_mem_left
     (x := y) (y := z) hz
   have hs : Summable fun p : ℕ × ℕ => ‖c p‖ * ‖z‖ ^ p.1 * ‖w‖ ^ p.2 := by
     simpa only [norm_mul, norm_pow] using hc (z, w) hw
@@ -341,12 +342,12 @@ theorem analyticOnNhd_uncurry_of_eq_tsum (hD : IsOpen D)
 
 /-- If `∑ c_{m,n} xᵐ yⁿ` converges absolutely at every point of an open set `D`, so does the
 series `∑ (m + 1) c_{m+1,n} xᵐ yⁿ` of its termwise derivatives in `x`. -/
-theorem summable_norm_add_one_mul_succ_fst (hD : IsOpen D)
+theorem _root_.IsOpen.summable_norm_add_one_mul_succ_fst (hD : IsOpen D)
     (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) :
     ∀ q ∈ D, Summable fun p : ℕ × ℕ =>
       ‖(p.1 + 1 : ℂ) * c (p.1 + 1, p.2) * q.1 ^ p.1 * q.2 ^ p.2‖ := by
   rintro ⟨x, y⟩ hq
-  obtain ⟨z, hxz, hz⟩ := exists_norm_lt_mk_mem_left hD hq
+  obtain ⟨z, hxz, hz⟩ := hD.exists_norm_lt_mk_mem_left hq
   have hz0 : 0 < ‖z‖ := (norm_nonneg x).trans_lt hxz
   have hg : Function.Injective fun p : ℕ × ℕ => (p.1 + 1, p.2) :=
     Nat.succ_injective.prodMap Function.injective_id
@@ -362,19 +363,45 @@ theorem summable_norm_add_one_mul_succ_fst (hD : IsOpen D)
           Nat.cast_add_one]
         field_simp
 
+/-- If `∑ c_{m,n} xᵐ yⁿ` converges absolutely at every point of an open set `D`, so does the
+series `∑ (n + 1) c_{m,n+1} xᵐ yⁿ` of its termwise derivatives in `y`. -/
+theorem _root_.IsOpen.summable_norm_add_one_mul_succ_snd (hD : IsOpen D)
+    (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) :
+    ∀ q ∈ D, Summable fun p : ℕ × ℕ =>
+      ‖(p.2 + 1 : ℂ) * c (p.1, p.2 + 1) * q.1 ^ p.1 * q.2 ^ p.2‖ := by
+  intro q hq
+  exact summable_norm_mul_pow_mul_pow_swap.2 <|
+    (hD.preimage continuous_swap).summable_norm_add_one_mul_succ_fst (c := fun p => c p.swap)
+      (fun r hr => summable_norm_mul_pow_mul_pow_swap.1 (hc r.swap hr)) q.swap hq
+
 /-- Termwise differentiation in the first variable: if `f(x, y) = ∑ c_{m,n} xᵐ yⁿ` on an open
 set `D` at every point of which the series converges absolutely, then
 `∂ₓ f(x, y) = ∑ (m + 1) c_{m+1,n} xᵐ yⁿ` on `D`. -/
-theorem hasDerivAt_fst_of_eq_tsum (hD : IsOpen D)
+theorem _root_.IsOpen.hasDerivAt_fst_of_eq_tsum (hD : IsOpen D)
     (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) {f : ℂ → ℂ → ℂ}
     (hf : ∀ q ∈ D, f q.1 q.2 = ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2) {x y : ℂ}
     (hq : (x, y) ∈ D) :
     HasDerivAt (fun s => f s y)
       (∑' p : ℕ × ℕ, (p.1 + 1 : ℂ) * c (p.1 + 1, p.2) * x ^ p.1 * y ^ p.2) x := by
-  obtain ⟨z, hxz, hz⟩ := exists_norm_lt_mk_mem_left hD hq
+  obtain ⟨z, hxz, hz⟩ := hD.exists_norm_lt_mk_mem_left hq
   refine (hasDerivAt_tsum_mul_pow_mul_pow_left (hc _ hz) hxz).congr_of_eventuallyEq ?_
   filter_upwards [(hD.preimage (by fun_prop : Continuous fun s : ℂ => (s, y))).mem_nhds hq]
     with s hs using hf (s, y) hs
+
+/-- Termwise differentiation in the second variable: if `f(x, y) = ∑ c_{m,n} xᵐ yⁿ` on an open
+set `D` at every point of which the series converges absolutely, then
+`∂ᵧ f(x, y) = ∑ (n + 1) c_{m,n+1} xᵐ yⁿ` on `D`. -/
+theorem _root_.IsOpen.hasDerivAt_snd_of_eq_tsum (hD : IsOpen D)
+    (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) {f : ℂ → ℂ → ℂ}
+    (hf : ∀ q ∈ D, f q.1 q.2 = ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2) {x y : ℂ}
+    (hq : (x, y) ∈ D) :
+    HasDerivAt (fun t => f x t)
+      (∑' p : ℕ × ℕ, (p.2 + 1 : ℂ) * c (p.1, p.2 + 1) * x ^ p.1 * y ^ p.2) y := by
+  rw [tsum_mul_pow_mul_pow_swap (fun p => (p.2 + 1 : ℂ) * c (p.1, p.2 + 1))]
+  exact (hD.preimage continuous_swap).hasDerivAt_fst_of_eq_tsum (c := fun p => c p.swap)
+    (f := fun s t => f t s)
+    (fun q hq => summable_norm_mul_pow_mul_pow_swap.1 (hc q.swap hq))
+    (fun q hq => (hf q.swap hq).trans (tsum_mul_pow_mul_pow_swap c _ _)) (x := y) (y := x) hq
 
 /-- Termwise differentiation in the first variable: if `f(x, y) = ∑ c_{m,n} xᵐ yⁿ` on an open
 set `D` at every point of which the series converges absolutely, then
@@ -384,7 +411,7 @@ theorem mul_deriv_fst_eq_tsum (hD : IsOpen D)
     (hf : ∀ q ∈ D, f q.1 q.2 = ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2) {x y : ℂ}
     (hq : (x, y) ∈ D) :
     x * deriv (fun s => f s y) x = ∑' p : ℕ × ℕ, (p.1 : ℂ) * c p * x ^ p.1 * y ^ p.2 := by
-  rw [(hasDerivAt_fst_of_eq_tsum hD hc hf hq).deriv]
+  rw [(hD.hasDerivAt_fst_of_eq_tsum hc hf hq).deriv]
   exact (tsum_mul_pow_mul_pow_eq_mul_fst (e := fun p => (p.1 : ℂ) * c p)
     (d := fun p => (p.1 + 1 : ℂ) * c (p.1 + 1, p.2))
     (by simp) (by simp) x y).symm
@@ -480,7 +507,7 @@ absolutely. If
 `(γ₀ + γ₁ ϑₓ + γ₂ ϑᵧ) ∂ₓ f = (α₀ + α₁ ϑₓ + α₂ ϑᵧ)(β₀ + β₁ ϑₓ + β₂ ϑᵧ) f` on `D`, with
 `ϑₓ = x ∂ₓ` and `ϑᵧ = y ∂ᵧ`. The conclusion is this equation with the products of the operators
 expanded. -/
-theorem pde_fst_of_eq_tsum_of_recurrence (hD : IsOpen D)
+theorem _root_.IsOpen.pde_fst_of_eq_tsum_of_recurrence (hD : IsOpen D)
     (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) {f : ℂ → ℂ → ℂ}
     (hf : ∀ q ∈ D, f q.1 q.2 = ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2)
     {α₀ α₁ α₂ β₀ β₁ β₂ γ₀ γ₁ γ₂ : ℂ}
@@ -493,7 +520,7 @@ theorem pde_fst_of_eq_tsum_of_recurrence (hD : IsOpen D)
         α₁ * β₁ * x ^ 2 * deriv (fun s => deriv (fun s' => f s' y) s) x +
         (α₁ * β₂ + α₂ * β₁) * x * y * deriv (fun s => deriv (fun t => f s t) y) x +
         α₂ * β₂ * y ^ 2 * deriv (fun t => deriv (fun t' => f x t') t) y := by
-  have hfa := analyticOnNhd_uncurry_of_eq_tsum hD hc hf (x, y) hq
+  have hfa := hD.analyticOnNhd_uncurry_of_eq_tsum hc hf (x, y) hq
   have hfc : ContDiffAt ℂ 2 (Function.uncurry f) (x, y) := hfa.contDiffAt
   -- `Function.uncurry f (s, t)` is `f s t` by definition
   have hcomm : deriv (fun s => deriv (fun t => f s t) y) x =
@@ -517,9 +544,9 @@ theorem pde_fst_of_eq_tsum_of_recurrence (hD : IsOpen D)
   have hL : ∀ q ∈ D, L q.1 q.2 = _ := fun q hq =>
     eq_tsum_of_eq_affine_mul hD hc hf (fun _ => rfl) hq
   have hcL := summable_norm_of_eq_affine_mul hD hc (α := β₀) (β := β₁) (γ := β₂) (fun _ => rfl)
-  have h₁ := eq_tsum_of_eq_affine_mul hD (summable_norm_add_one_mul_succ_fst hD hc)
+  have h₁ := eq_tsum_of_eq_affine_mul hD (hD.summable_norm_add_one_mul_succ_fst hc)
     (f := fun s t => deriv (fun s' => f s' t) s)
-    (fun q hq => (hasDerivAt_fst_of_eq_tsum hD hc hf hq).deriv)
+    (fun q hq => (hD.hasDerivAt_fst_of_eq_tsum hc hf hq).deriv)
     (α := γ₀) (β := γ₁) (γ := γ₂) (fun _ => rfl) hq
   have h₂ := eq_tsum_of_eq_affine_mul hD hcL hL (α := α₀) (β := α₁) (γ := α₂) (fun _ => rfl) hq
   have key := h₁.trans ((tsum_congr fun p => by
@@ -540,7 +567,7 @@ absolutely. If
 `(γ₀ + γ₁ ϑₓ + γ₂ ϑᵧ) ∂ᵧ f = (α₀ + α₁ ϑₓ + α₂ ϑᵧ)(β₀ + β₁ ϑₓ + β₂ ϑᵧ) f` on `D`, with
 `ϑₓ = x ∂ₓ` and `ϑᵧ = y ∂ᵧ`. The conclusion is this equation with the products of the operators
 expanded. -/
-theorem pde_snd_of_eq_tsum_of_recurrence (hD : IsOpen D)
+theorem _root_.IsOpen.pde_snd_of_eq_tsum_of_recurrence (hD : IsOpen D)
     (hc : ∀ q ∈ D, Summable fun p : ℕ × ℕ => ‖c p * q.1 ^ p.1 * q.2 ^ p.2‖) {f : ℂ → ℂ → ℂ}
     (hf : ∀ q ∈ D, f q.1 q.2 = ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2)
     {α₀ α₁ α₂ β₀ β₁ β₂ γ₀ γ₁ γ₂ : ℂ}
@@ -554,7 +581,7 @@ theorem pde_snd_of_eq_tsum_of_recurrence (hD : IsOpen D)
         (α₁ * β₂ + α₂ * β₁) * x * y * deriv (fun s => deriv (fun t => f s t) y) x +
         α₂ * β₂ * y ^ 2 * deriv (fun t => deriv (fun t' => f x t') t) y := by
   -- `p.swap.2` and `q.swap.1` are `p.1` and `q.2` by definition
-  have key := pde_fst_of_eq_tsum_of_recurrence (hD.preimage continuous_swap)
+  have key := (hD.preimage continuous_swap).pde_fst_of_eq_tsum_of_recurrence
     (c := fun p => c p.swap) (f := fun s t => f t s)
     (fun q hq => summable_norm_mul_pow_mul_pow_swap.1 (hc q.swap hq))
     (fun q hq => (hf q.swap hq).trans (tsum_mul_pow_mul_pow_swap c _ _))
@@ -565,7 +592,7 @@ theorem pde_snd_of_eq_tsum_of_recurrence (hD : IsOpen D)
   rw [show deriv (fun s => deriv (fun t => f s t) y) x =
       deriv (fun t => deriv (fun s => f s t) x) y from
     deriv_deriv_comm (g := Function.uncurry f)
-      (analyticOnNhd_uncurry_of_eq_tsum hD hc hf (x, y) hq).contDiffAt]
+      (hD.analyticOnNhd_uncurry_of_eq_tsum hc hf (x, y) hq).contDiffAt]
   linear_combination key
 
 end Euler
