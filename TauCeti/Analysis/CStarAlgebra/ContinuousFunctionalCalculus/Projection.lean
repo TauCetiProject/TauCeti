@@ -39,6 +39,8 @@ wherever the spectrum of `a` avoids the frontier of `Ω`.
   is `cfc (Ω.indicator f) a`;
 * `TauCeti.cfc_indicator_mul_cfc_indicator` — the product of the spectral projectors for two
   sets is the spectral projector for their intersection;
+* `TauCeti.cfc_indicator_compl_inv_mul_cfc` gives an inverse of a function of an operator off
+  a spectral set containing the zeros of the function.
 * `IsUnit.continuousOn_indicator_spectrum` — at an invertible element, the indicator of a set
   whose frontier is contained in `{0}` is continuous on the spectrum;
 * `TauCeti.cfc_indicator_Ioi_add_cfc_indicator_Iio` — for invertible self-adjoint `a`, the
@@ -98,6 +100,31 @@ theorem cfc_indicator_mul_cfc_indicator (a : A) {Ω Ω' : Set R}
   rw [cfc_indicator_one_mul_cfc a hf hf', Set.indicator_indicator]
 
 end Semiring
+
+/-- **Inverse off a spectral set.** Let `a` satisfy the predicate `p` of the functional
+calculus. If `Ω` contains the zeros of `f` on the spectrum and its indicator and `f` are continuous
+there, the reciprocal of `f` cut off to the complement of `Ω` gives a left inverse of `cfc f a` up
+to the spectral projection of `Ω`. -/
+theorem cfc_indicator_compl_inv_mul_cfc {R A : Type*} {p : A → Prop}
+    [Field R] [StarRing R] [MetricSpace R] [IsTopologicalRing R] [ContinuousInv₀ R]
+    [ContinuousStar R]
+    [Ring A] [StarRing A] [TopologicalSpace A] [Algebra R A] [ContinuousFunctionalCalculus R A p]
+    (a : A) (f : R → R) {Ω : Set R} (hz : ∀ x ∈ spectrum R a, f x = 0 → x ∈ Ω)
+    (hΩ : ContinuousOn (Ω.indicator (1 : R → R)) (spectrum R a))
+    (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac) (ha : p a := by cfc_tac) :
+    cfc (Ωᶜ.indicator fun x ↦ (f x)⁻¹) a * cfc f a = 1 - cfc (Ω.indicator (1 : R → R)) a := by
+  have hc : ContinuousOn (Ωᶜ.indicator (1 : R → R)) (spectrum R a) := by
+    rw [Set.indicator_compl]
+    exact continuousOn_const.sub hΩ
+  have hg : ContinuousOn (Ωᶜ.indicator fun x ↦ (f x)⁻¹) (spectrum R a) :=
+    hc.continuousOn_indicator_of_continuousOn_indicator_one fun x hx ↦
+      (hf x hx.2).inv₀ (mt (hz x hx.2) hx.1)
+  rw [← cfc_mul _ _ a hg hf, ← cfc_const_one R a ha, ← cfc_sub _ _ a continuousOn_const hΩ]
+  apply cfc_congr
+  intro x hx
+  by_cases h : x ∈ Ω
+  · simp [h]
+  · simp [h, mt (hz x hx) h]
 
 variable {A : Type*} [Ring A] [StarRing A] [TopologicalSpace A] [Algebra ℝ A]
   [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]

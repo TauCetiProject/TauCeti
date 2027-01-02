@@ -175,6 +175,16 @@ theorem isClopen_setOf_coe_eq (hK : IsCompactOperator K) {μ : 𝕜} (hμ : μ �
   filter_upwards [(continuous_subtypeVal.tendsto x).eventually h] with y hy
   exact (hy y.property).trans hx
 
+/-- The spectrum of a compact operator on a Banach space over `𝕜`, taken over a normed field `R`
+with `𝕜` a normed `R`-algebra, is finite outside every open ball of positive radius about zero. -/
+theorem finite_spectrum_norm_ge_of_isScalarTower {R : Type*} [NormedField R] [NormedAlgebra R 𝕜]
+    [Algebra R (E →L[𝕜] E)] [IsScalarTower R 𝕜 (E →L[𝕜] E)] (hK : IsCompactOperator K) {ε : ℝ}
+    (hε : 0 < ε) : {μ : R | μ ∈ spectrum R K ∧ ε ≤ ‖μ‖}.Finite := by
+  refine ((hK.finite_spectrum_norm_ge hε).preimage
+    (algebraMap R 𝕜).injective.injOn).subset fun x hx ↦ ?_
+  exact ⟨(spectrum.algebraMap_mem_iff 𝕜).mpr hx.1,
+    by simpa only [norm_algebraMap, norm_one, mul_one] using hx.2⟩
+
 open Filter Topology in
 /-- The nonzero points of the real spectrum of a compact operator on a complex Banach space are
 isolated. -/

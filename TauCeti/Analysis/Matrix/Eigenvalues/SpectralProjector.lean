@@ -236,14 +236,8 @@ theorem sub_smul_one_mul_cfc_indicator_one (hA : A.IsHermitian) (Ω : Set ℝ) (
 theorem one_sub_cfc_indicator_one (hA : A.IsHermitian) {Ω : Set ℝ} {ρ : ℝ} (hρ : ρ ∈ Ω) :
     1 - cfc (Ω.indicator 1) A = cfc (Ωᶜ.indicator fun x ↦ (x - ρ)⁻¹) A * (A - (ρ : 𝕜) • 1) := by
   have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ A) := A.finite_real_spectrum.continuousOn f
-  have h := TauCeti.cfc_sub_algebraMap_eq_mul (Ωᶜ.indicator 1) A ρ (hc _) hA.isSelfAdjoint
-  rw [Set.indicator_of_notMem (Set.notMem_compl_iff.2 hρ), map_zero, sub_zero,
-    Algebra.algebraMap_eq_smul_one, RCLike.real_smul_eq_coe_smul (K := 𝕜)] at h
-  nth_rw 1 [← cfc_one ℝ A hA.isSelfAdjoint]
-  rw [← cfc_sub _ _ A (hc _) (hc _), ← Pi.sub_def, ← Set.indicator_compl, h]
-  congr 2
-  ext x
-  by_cases hx : x ∈ Ω <;> simp [hx]
+  rw [hA.sub_smul_one_eq_cfc, TauCeti.cfc_indicator_compl_inv_mul_cfc A (fun x ↦ x - ρ)
+    (fun x _ hx ↦ sub_eq_zero.mp hx ▸ hρ) (hc _) (hc _) hA.isSelfAdjoint]
 
 end Matrix.IsHermitian
 

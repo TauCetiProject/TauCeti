@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Spectral.ContinuousFunctionalCalculus
+import TauCeti.Analysis.Normed.Operator.Compact.ClosedRange
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
+import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 import TauCeti.LinearAlgebra.End.Idempotent
 
@@ -38,6 +40,8 @@ which the spectral flow of a path of self-adjoint Fredholm operators is built.
 
 * `ContinuousLinearMap.range_cfc_indicator_le_of_subset`: monotonicity of spectral projections.
 * `ContinuousLinearMap.finrank_range_cfc_indicator_union`: additivity of their ranks.
+* `IsCompactOperator.finiteDimensional_range_cfc_indicator`: the spectral projection of a compact
+  operator for a set avoiding zero has finite rank.
 * `IsSelfAdjoint.finite_spectrum_inter_of_finiteDimensional_range_cfc_indicator`: a spectral
   projection of finite rank sees finitely many spectral values.
 
@@ -102,9 +106,20 @@ theorem finrank_range_cfc_indicator_union (T : H →L[𝕜] H) {Ω₁ Ω₂ : Se
 
 end ContinuousLinearMap
 
-namespace IsSelfAdjoint
+/-- The spectral projection of a compact operator for a set excluding zero has finite rank.
+No continuity of the indicator is required, since the functional calculus returns zero when
+it is undefined. -/
+theorem IsCompactOperator.finiteDimensional_range_cfc_indicator {T : H →L[𝕜] H}
+    (hT : IsCompactOperator T) {Ω : Set ℝ} (hΩ : 0 ∉ Ω) :
+    FiniteDimensional 𝕜 (cfc (Ω.indicator (1 : ℝ → ℝ)) T).range := by
+  have hc := hT.cfc (indicator_of_notMem hΩ (1 : ℝ → ℝ))
+  exact hc.isClosed_range_iff_finiteDimensional.mp
+    (ContinuousLinearMap.IsIdempotentElem.isClosed_range
+      (TauCeti.isStarProjection_cfc_indicator T Ω).isIdempotentElem)
 
 variable [IsScalarTower ℝ 𝕜 (H →L[𝕜] H)]
+
+namespace IsSelfAdjoint
 
 /-- **A spectral projection of finite rank sees finitely many spectral values.** If the indicator
 of `Ω` is continuous on the spectrum of a self-adjoint operator `T` (for instance, if the frontier
@@ -131,17 +146,17 @@ theorem finite_spectrum_inter_of_finiteDimensional_range_cfc_indicator {T : H �
     exact Module.Finite.iff_fg.1 this
   -- By spectral mapping, the shifted spectral values in `Ω` are spectral values of `K` of norm
   -- at least `1`, of which there are finitely many.
-  refine ((hKc.finite_spectrum_norm_ge one_pos).preimage
-    (f := fun x : ℝ ↦ (algebraMap ℝ 𝕜 (x - m + 1))) ?_).subset ?_
+  refine ((hKc.finite_spectrum_norm_ge_of_isScalarTower (R := ℝ) one_pos).preimage
+    (f := fun x : ℝ ↦ x - m + 1) ?_).subset ?_
   · intro x _ y _ hxy
     simpa using hxy
   · rintro x ⟨hxs, hxΩ⟩
     have hgx : g x = x - m + 1 := by simp [g, hxΩ]
     have h1 : 1 ≤ x - m + 1 := by linarith [hm hxs]
     refine ⟨?_, ?_⟩
-    · rw [spectrum.algebraMap_mem_iff, ← hgx, cfc_map_spectrum g T hT hg]
-      exact mem_image_of_mem g hxs
-    · rw [RCLike.norm_ofReal, abs_of_nonneg (by linarith)]
+    · rw [cfc_map_spectrum g T hT hg]
+      exact ⟨x, hxs, hgx⟩
+    · rw [Real.norm_eq_abs, abs_of_nonneg (by linarith)]
       exact h1
 
 end IsSelfAdjoint
