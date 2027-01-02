@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
 public import TauCeti.Topology.VectorBundle.Lattice
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
-import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
@@ -156,11 +155,10 @@ theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Ty
     {g : ι → B → ℝ} (hg : ∀ i, ContMDiff J 𝓘(ℝ) 1 (g i))
     (hgΛ : ∀ i b, mvfderiv J (g i) b ∈ h.periodLattice hσc b) {x : B}
     (hΛ : h.periodLattice hσc x = AddSubgroup.closure (range fun i ↦ mvfderiv J (g i) x)) :
-    latticeMonodromyHom hL x = 1 := by
-  refine MonoidHom.ext fun γ ↦ ?_
-  rw [← FundamentalGroup.fromPath_mk_out γ, one_apply]
-  exact h.latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv hσc hL
-    (U := univ) (fun i b _ ↦ hg i b) (fun i b _ ↦ hgΛ i b) hΛ _ fun _ ↦ mem_univ _
+    latticeMonodromyHom hL x = 1 :=
+  hL.latticeMonodromyHom_eq_one
+    (fun i ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i :
+      ContMDiff J 𝓘(ℝ) (0 + 1) (g i)).contMDiff_totalSpaceMk_mvfderiv.continuous) hgΛ hΛ
 
 /-- **Continuous sections of periods are locally exact.** A continuous covector field `s` on the
 base of a regular Lagrangian torus fibration whose values are periods is, near every point, the
