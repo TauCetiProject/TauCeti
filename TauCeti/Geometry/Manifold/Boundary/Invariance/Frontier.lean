@@ -31,13 +31,13 @@ range is then the image of the intrinsic boundary.
 
 ## Main results
 
-* `Continuous.preimage_frontier_image_interior` identifies the preimage of the frontier.
-* `Continuous.image_boundary_eq_frontier_image_interior_inter_range` identifies the part of the
-  frontier that lies in the range.
-* `Continuous.frontier_image_interior_eq_image_boundary_iff_isClosed_range` characterizes when the
-  whole frontier is the image of the boundary.
-* `Topology.IsEmbedding.interior_range_eq_image_interior` identifies the interior of the range
-  when the intrinsic boundary maps into the ambient intrinsic interior.
+* `Continuous.preimage_frontier_image_manifoldInterior` identifies the preimage of the frontier.
+* `Continuous.image_boundary_eq_frontier_image_manifoldInterior_inter_range` identifies the part
+  of the frontier that lies in the range.
+* `Continuous.frontier_image_manifoldInterior_eq_image_boundary_iff_isClosed_range` characterizes
+  when the whole frontier is the image of the boundary.
+* `Topology.IsEmbedding.interior_range_eq_image_manifoldInterior` identifies the interior of the
+  range when the intrinsic boundary maps into the ambient intrinsic interior.
 * `Topology.IsClosedEmbedding.frontier_range_eq_image_boundary` identifies the frontier of the
   range of a closed embedding under the same boundary condition.
 
@@ -82,7 +82,7 @@ variable (I)
 
 /-- For a continuous injection with equal model finranks and finite-dimensional target model,
 the preimage of the frontier of the intrinsic interior image is the intrinsic boundary. -/
-theorem preimage_frontier_image_interior (hf : Continuous f)
+theorem preimage_frontier_image_manifoldInterior (hf : Continuous f)
     (I' : ModelWithCorners 𝕜 E' H') (hEE' : finrank 𝕜 E = finrank 𝕜 E')
     (hinj : Function.Injective f) :
     f ⁻¹' frontier (f '' I.interior M) = I.boundary M := by
@@ -92,7 +92,7 @@ theorem preimage_frontier_image_interior (hf : Continuous f)
 /-- For a continuous injection with equal model finranks and finite-dimensional target model,
 the image of the intrinsic boundary is where the frontier of the intrinsic interior image
 meets the range. -/
-theorem image_boundary_eq_frontier_image_interior_inter_range (hf : Continuous f)
+theorem image_boundary_eq_frontier_image_manifoldInterior_inter_range (hf : Continuous f)
     (I' : ModelWithCorners 𝕜 E' H') (hEE' : finrank 𝕜 E = finrank 𝕜 E')
     (hinj : Function.Injective f) :
     f '' I.boundary M = frontier (f '' I.interior M) ∩ range f := by
@@ -102,7 +102,7 @@ theorem image_boundary_eq_frontier_image_interior_inter_range (hf : Continuous f
 /-- For a continuous injection with equal model finranks and finite-dimensional target model,
 the frontier of the intrinsic interior image equals the image of the intrinsic boundary exactly
 when the range is closed. -/
-theorem frontier_image_interior_eq_image_boundary_iff_isClosed_range (hf : Continuous f)
+theorem frontier_image_manifoldInterior_eq_image_boundary_iff_isClosed_range (hf : Continuous f)
     (I' : ModelWithCorners 𝕜 E' H') (hEE' : finrank 𝕜 E = finrank 𝕜 E')
     (hinj : Function.Injective f) :
     frontier (f '' I.interior M) = f '' I.boundary M ↔ IsClosed (range f) := by
@@ -114,7 +114,7 @@ end Continuous
 /-- If an embedding with equal model finranks and finite-dimensional target model sends the
 source's intrinsic boundary into the ambient intrinsic interior, then the interior of the
 range is the image of the source's intrinsic interior. -/
-theorem Topology.IsEmbedding.interior_range_eq_image_interior (hf : IsEmbedding f)
+theorem Topology.IsEmbedding.interior_range_eq_image_manifoldInterior (hf : IsEmbedding f)
     (hEE' : finrank 𝕜 E = finrank 𝕜 E') (hboundary : MapsTo f (I.boundary M) (I'.interior N)) :
     interior (range f) = f '' I.interior M := by
   have hopen : IsOpen (f '' I.interior M) := by
@@ -135,5 +135,6 @@ range is the image of the source's intrinsic boundary. -/
 theorem Topology.IsClosedEmbedding.frontier_range_eq_image_boundary (hf : IsClosedEmbedding f)
     (hEE' : finrank 𝕜 E = finrank 𝕜 E') (hboundary : MapsTo f (I.boundary M) (I'.interior N)) :
     frontier (range f) = f '' I.boundary M := by
-  rw [hf.isClosed_range.frontier_eq, hf.isEmbedding.interior_range_eq_image_interior hEE' hboundary,
+  rw [hf.isClosed_range.frontier_eq,
+    hf.isEmbedding.interior_range_eq_image_manifoldInterior hEE' hboundary,
     Set.range_sdiff_image hf.injective, I.compl_interior]
