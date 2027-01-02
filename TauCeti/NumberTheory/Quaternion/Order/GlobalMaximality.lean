@@ -83,10 +83,11 @@ theorem isMaximalOrder_iff_forall_span_latticeCubic_eq [NeZero (2 : F)]
         Submodule.map (Algebra.linearMap (v.adicCompletionIntegers F) (v.adicCompletion F))
           (if IsDomain ℍ[v.adicCompletion F,algebraMap F _ a,algebraMap F _ b] then
             IsLocalRing.maximalIdeal (v.adicCompletionIntegers F) else ⊤) := by
-  rw [isMaximalOrder_iff_forall_isMaximalOrder_completion hΛ]
+  rw [isMaximalOrder_iff_forall_isMaximalOrder_completion hΛ (fun _ ↦ rfl) (fun _ ↦ map_zero _)
+    fun _ ↦ rfl]
   refine forall_congr' fun v ↦ ?_
-  rw [← latticeCubic_completion]
-  have hv := isOrder_completion hΛ v
+  rw [← latticeCubic_completion v rfl (map_zero _) rfl]
+  have hv := isOrder_completion v rfl (map_zero _) rfl hΛ
   split_ifs with h
   · exact isMaximalOrder_iff_latticeCubic_eq_maximalIdeal hv
   · have h2 : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero <|

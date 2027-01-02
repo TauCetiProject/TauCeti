@@ -167,6 +167,13 @@ theorem adicCompletionIntegersBaseChangeEquiv_tmul (c : v.adicCompletionIntegers
   rw [adicCompletionIntegersBaseChangeEquiv, Algebra.IsPushout.tensorEquiv_tmul,
     ValuationSubring.algebraMap_apply]
 
+/-- The inverse of `𝒪_v ⊗[A] B ≃ K_v ⊗[K] B` sends `c ⊗ x`, for `c` in `𝒪_v`, to `c ⊗ x`. -/
+@[simp]
+theorem adicCompletionIntegersBaseChangeEquiv_symm_tmul (c : v.adicCompletionIntegers K) (x : B) :
+    (adicCompletionIntegersBaseChangeEquiv K v B).symm ((c : v.adicCompletion K) ⊗ₜ x) =
+      c ⊗ₜ x := by
+  rw [AlgEquiv.symm_apply_eq, adicCompletionIntegersBaseChangeEquiv_tmul]
+
 end BaseChange
 
 end IsDedekindDomain.HeightOneSpectrum
