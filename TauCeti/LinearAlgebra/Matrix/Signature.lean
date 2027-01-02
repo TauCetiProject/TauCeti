@@ -45,6 +45,8 @@ as the S-equivalence class of a Seifert matrix — offers.
   congruence.
 * `Matrix.signature_add_transpose`: the signature of `A + Aᵀ` is the signature of `A`.
 * `Matrix.signature_smul_of_pos`: positive scaling does not change the signature.
+* `Matrix.IsSymm.signature_eq_rank_sub_two_mul_sigNeg`: the signature of a symmetric matrix is its
+  rank minus twice its negative index of inertia.
 * `Matrix.abs_signature_le_card`: the signature is at most the size of the matrix in absolute value.
 * `Matrix.signature_eq_card_iff`, `Matrix.signature_eq_neg_card_iff`: the signature is the size of
   the matrix, or its negative, exactly when the quadratic form is positive, or negative, definite.
@@ -149,6 +151,13 @@ theorem signature_of_isEmpty [IsEmpty ι] (A : Matrix ι ι 𝕜) : signature A 
 section StrictOrdered
 
 variable [IsStrictOrderedRing 𝕜]
+
+/-- The signature of a symmetric matrix is its rank minus twice its negative index of inertia. -/
+theorem IsSymm.signature_eq_rank_sub_two_mul_sigNeg [DecidableEq ι] {A : Matrix ι ι 𝕜}
+    (hA : A.IsSymm) : signature A = (A.rank : ℤ) - 2 * (_root_.sigNeg A.toQuadraticForm' : ℤ) := by
+  rw [signature_def, ← sigPos_add_sigNeg_toQuadraticForm' hA]
+  push_cast
+  ring
 
 /-- The signature of a matrix is its size exactly when its quadratic form is positive definite. -/
 theorem signature_eq_card_iff [DecidableEq ι] {A : Matrix ι ι 𝕜} :

@@ -15,7 +15,7 @@ import TauCeti.Analysis.Complex.QuadraticChart
 import TauCeti.Analysis.Complex.SmoothExtension
 import TauCeti.Analysis.Complex.Taylor.AveragedHessian
 import TauCeti.Analysis.Fourier.StationaryPhase.AwayFromCritical
-import TauCeti.Analysis.Fourier.StationaryPhase.QuadraticIntegral
+import TauCeti.Analysis.Fourier.StationaryPhase.Quadratic.Integral
 import TauCeti.Analysis.Complex.AmplitudeTransport
 import TauCeti.Analysis.Matrix.ComplexSymmetricCongruence
 import TauCeti.Analysis.Normed.Module.Basic

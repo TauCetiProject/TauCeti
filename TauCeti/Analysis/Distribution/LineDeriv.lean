@@ -18,7 +18,10 @@ a distribution commute (`Distribution.lineDerivOp_comm`), and they all vanish as
 along a basis do (`Distribution.lineDerivOp_eq_zero_of_basis`). The transpose of the second-order
 operator `φ ↦ ∂_w (a ∂_v φ)` with a smooth coefficient `a` is computed in
 `Distribution.apply_lineDerivOp_smulLeftCLM_lineDerivOp`. The file also writes the
-Laplacian `laplacianCLM` as a sum of second iterated derivatives along an orthonormal basis.
+Laplacian `laplacianCLM` as a sum of second iterated derivatives along an orthonormal basis, and
+the contraction of the second derivative with `(T ⊗ id)` of the canonical tensor as
+`∑ᵢ ∂_{T bᵢ} ∂_{bᵢ}` for any orthonormal basis `b`
+(`LineDeriv.tensorLineDerivTwo_map_canonicalCovariantTensor_eq_sum`).
 -/
 
 public section
@@ -81,6 +84,28 @@ theorem apply_lineDerivOp_smulLeftCLM_lineDerivOp {a : E → ℝ} (ha : ContDiff
 end Distribution
 
 namespace LineDeriv
+
+section Tensor
+
+open InnerProductSpace
+open scoped TensorProduct
+
+variable {ι E V₁ V₂ V₃ : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [LineDeriv E V₁ V₂] [LineDeriv E V₂ V₃] [AddCommGroup V₁]
+  [AddCommGroup V₂] [AddCommGroup V₃] [Module ℝ V₂] [Module ℝ V₃]
+  [LineDerivAdd E V₁ V₂] [LineDerivAdd E V₂ V₃]
+  [LineDerivSMul ℝ E V₂ V₃] [LineDerivLeftSMul ℝ E V₁ V₂] [LineDerivLeftSMul ℝ E V₂ V₃]
+
+/-- The contraction of the second derivative with the image of the canonical tensor under `T ⊗ id`
+is `∑ᵢ ∂_{T bᵢ} ∂_{bᵢ}` for any orthonormal basis `b`. For `T = id` this is
+`LineDeriv.tensorLineDerivTwo_canonicalCovariantTensor_eq_sum`. -/
+theorem tensorLineDerivTwo_map_canonicalCovariantTensor_eq_sum [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (T : E →ₗ[ℝ] E) (f : V₁) :
+    tensorLineDerivTwo ℝ f (TensorProduct.map T LinearMap.id (canonicalCovariantTensor E)) =
+      ∑ i, ∂_{T (b i)} (∂_{b i} f) := by
+  simp [canonicalCovariantTensor_eq_sum E b, tensorLineDerivTwo_eq_lineDerivOp_lineDerivOp]
+
+end Tensor
 
 variable {ι E V : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
