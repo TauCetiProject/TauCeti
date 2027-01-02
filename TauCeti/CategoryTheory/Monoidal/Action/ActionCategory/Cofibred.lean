@@ -20,10 +20,11 @@ A morphism `y ⟶ y'` of `⟨S, Y⟩` is represented by an object `t` of `S` and
 `φ : t ⊙ₗ y ⟶ y'`. Its lifts with source `(y, x)` are represented by the pairs `(φ, ψ)` with
 `ψ : t ⊙ₗ x ⟶ x'`, and the candidate for a cocartesian lift is `(φ, 𝟙)`, with target
 `(y', t ⊙ₗ x)`. It is cocartesian if the lift `(φ, ψ)` determines `ψ`. This holds if no nontrivial
-automorphism of `t` fixes `φ`, a condition on the action of `S` on `Y` which we call
-`TauCeti.MonoidalActionCategory.HasRigidTranslations`. For a groupoid `S` acting on itself it says
-that the translations `t ↦ t ⊗ s` are faithful, which is the usual assumption on `S` in Quillen's
-construction. There is no condition on `X`, and `S` need not be symmetric.
+automorphism of `t` fixes `φ`, that is, if `Aut t` acts freely on the translation arrows
+`t ⊙ₗ y ⟶ y'`. We call this condition on the action of `S` on `Y`
+`TauCeti.MonoidalActionCategory.HasFreeTranslationAutomorphisms`. For a groupoid `S` acting on
+itself it says that the translations `t ↦ t ⊗ s` are faithful, which is the usual assumption on `S`
+in Quillen's construction. There is no condition on `X`, and `S` need not be symmetric.
 
 Under this condition the projection is cofibred, in the sense that its opposite is fibred. The
 strict fibre over each object `y` is equivalent to `X`, by `x ↦ (y, x)`, and under these
@@ -32,8 +33,8 @@ equivalences the pushforward along the morphism represented by `φ : t ⊙ₗ y 
 
 ## Main definitions
 
-* `TauCeti.MonoidalActionCategory.HasRigidTranslations`: no translation arrow `t ⊙ₗ y ⟶ y'` is fixed
-  by a nontrivial automorphism of `t`.
+* `TauCeti.MonoidalActionCategory.HasFreeTranslationAutomorphisms`: no translation arrow
+  `t ⊙ₗ y ⟶ y'` is fixed by a nontrivial automorphism of `t`.
 * `TauCeti.MonoidalActionCategory.toProdFiber`: the functor `x ↦ (y, x)` from `X` to the strict
   fibre over `y`.
 * `TauCeti.MonoidalActionCategory.toProdFiberHom`: the cocartesian morphism
@@ -43,8 +44,11 @@ equivalences the pushforward along the morphism represented by `φ : t ⊙ₗ y 
 
 ## Main results
 
-* `TauCeti.MonoidalActionCategory.hasRigidTranslations_self_iff_faithful`: for a monoidal groupoid,
-  the translation arrows are rigid exactly when the translations `t ↦ t ⊗ s` are faithful.
+The last three results assume that `S` acts on `Y` with free translation automorphisms.
+
+* `TauCeti.MonoidalActionCategory.hasFreeTranslationAutomorphisms_self_iff_faithful`: a monoidal
+  groupoid acts on itself with free translation automorphisms exactly when the translations
+  `t ↦ t ⊗ s` are faithful.
 * `TauCeti.MonoidalActionCategory.isStronglyCocartesian_homMk`: a morphism represented by `(φ, ψ)`
   with `ψ` an isomorphism is strongly cocartesian.
 * `TauCeti.MonoidalActionCategory.isFibered_op_prodProj`: the projection is cofibred.
@@ -67,50 +71,53 @@ open CategoryTheory MonoidalCategory MonoidalLeftAction Functor
 
 namespace TauCeti.MonoidalActionCategory
 
-section Rigid
+section FreeTranslationAutomorphisms
 
 variable (S : Type u₁) [Category.{v₁} S] [MonoidalCategory S]
   (Y : Type u₂) [Category.{v₂} Y] [MonoidalLeftAction S Y]
 
-/-- A monoidal category `S` acts on `Y` with *rigid translation arrows* if no translation arrow
-`φ : t ⊙ₗ y ⟶ y'` has a nontrivial automorphism, that is, an automorphism `e` of `t` with
+/-- A monoidal category `S` acts on `Y` with *free translation automorphisms* if `Aut t` acts freely
+on the translation arrows `φ : t ⊙ₗ y ⟶ y'`, that is, every automorphism `e` of `t` with
 `e.hom ⊵ₗ y ≫ φ = φ` is the identity. -/
-class HasRigidTranslations : Prop where
+class HasFreeTranslationAutomorphisms : Prop where
   /-- An automorphism of `t` which fixes a translation arrow `t ⊙ₗ y ⟶ y'` is the identity. -/
   hom_eq_id {t : S} {y y' : Y} (φ : t ⊙ₗ y ⟶ y') (e : t ≅ t) (h : e.hom ⊵ₗ y ≫ φ = φ) :
     e.hom = 𝟙 t
 
 variable {S Y}
 
-/-- If all morphisms of `Y` are monomorphisms, for example if `Y` is a groupoid, then the
-translation arrows are rigid exactly when the homomorphisms `Aut t → Aut (t ⊙ₗ y)` are injective. -/
-lemma hasRigidTranslations_iff_injective_mapAut [∀ {y y' : Y} (f : y ⟶ y'), Mono f] :
-    HasRigidTranslations S Y ↔
+/-- If all morphisms of `Y` are monomorphisms, for example if `Y` is a groupoid, then `S` acts on
+`Y` with free translation automorphisms exactly when the homomorphisms `Aut t → Aut (t ⊙ₗ y)` are
+injective. -/
+lemma hasFreeTranslationAutomorphisms_iff_injective_mapAut [∀ {y y' : Y} (f : y ⟶ y'), Mono f] :
+    HasFreeTranslationAutomorphisms S Y ↔
       ∀ (t : S) (y : Y), Function.Injective ((actionRight S y).mapAut t) := by
   simp only [injective_iff_map_eq_one]
   refine ⟨fun _ t y e he ↦ ?_, fun h ↦ ⟨fun {t y y'} φ e he ↦ ?_⟩⟩
   · have he' : e.asIso.hom ⊵ₗ y = 𝟙 _ := congrArg (fun a ↦ a.asIso.hom) he
     ext
-    exact HasRigidTranslations.hom_eq_id (𝟙 (t ⊙ₗ y)) e.asIso (by rw [he', Category.id_comp])
+    exact HasFreeTranslationAutomorphisms.hom_eq_id (𝟙 (t ⊙ₗ y)) e.asIso
+      (by rw [he', Category.id_comp])
   · have he' : e.hom ⊵ₗ y = 𝟙 _ := (cancel_mono φ).1 (he.trans (Category.id_comp φ).symm)
     exact congrArg (fun a ↦ a.asIso.hom) (h t y (.of e) (by ext; exact he'))
 
-/-- For a monoidal groupoid `S`, the translation arrows `t ⊗ s ⟶ s'` are rigid exactly when the
+/-- A monoidal groupoid `S` acts on itself with free translation automorphisms exactly when the
 translations `t ↦ t ⊗ s` are faithful. -/
-lemma hasRigidTranslations_self_iff_faithful [IsGroupoid S] :
-    HasRigidTranslations S S ↔ ∀ s : S, (tensorRight s).Faithful := by
+lemma hasFreeTranslationAutomorphisms_self_iff_faithful [IsGroupoid S] :
+    HasFreeTranslationAutomorphisms S S ↔ ∀ s : S, (tensorRight s).Faithful := by
   refine ⟨fun _ s ↦ ⟨fun {t t'} f g h ↦ ?_⟩, fun _ ↦ ⟨fun {t s s'} φ e he ↦ ?_⟩⟩
-  · have := HasRigidTranslations.hom_eq_id (𝟙 (t ⊗ s)) (asIso f ≪≫ (asIso g).symm) (by
+  · have := HasFreeTranslationAutomorphisms.hom_eq_id (𝟙 (t ⊗ s)) (asIso f ≪≫ (asIso g).symm) (by
       have h' : f ▷ s = g ▷ s := h
       simp [h'])
     simpa [IsIso.comp_inv_eq] using this
   · exact (tensorRight s).map_injective ((cancel_mono φ).1 (by simpa using he))
 
-/-- A monoidal groupoid with faithful translations has rigid translation arrows. -/
-instance [IsGroupoid S] [∀ s : S, (tensorRight s).Faithful] : HasRigidTranslations S S :=
-  hasRigidTranslations_self_iff_faithful.2 inferInstance
+/-- A monoidal groupoid with faithful translations acts on itself with free translation
+automorphisms. -/
+instance [IsGroupoid S] [∀ s : S, (tensorRight s).Faithful] : HasFreeTranslationAutomorphisms S S :=
+  hasFreeTranslationAutomorphisms_self_iff_faithful.2 inferInstance
 
-end Rigid
+end FreeTranslationAutomorphisms
 
 variable {S : Type u₁} [Category.{v₁} S] [MonoidalCategory S]
   {Y : Type u₂} [Category.{v₂} Y] [MonoidalLeftAction S Y]
@@ -141,21 +148,22 @@ instance isHomLift_homMk {p q : MonoidalActionCategory S (Y × X)} {t : S}
       (homMk t (Prod.mkHom φ ψ) : p ⟶ q) :=
   isHomLift_homMk_iff.2 ⟨ψ, rfl⟩
 
-/-- If the translation arrows of `Y` are rigid, then a morphism of `⟨S, Y × X⟩` represented by
-`(φ, ψ)` determines `ψ`, once `φ : t ⊙ₗ y ⟶ y'` is fixed. -/
-lemma homMk_prodMkHom_inj [HasRigidTranslations S Y] {p q : MonoidalActionCategory S (Y × X)}
-    {t : S} {φ : t ⊙ₗ p.of.1 ⟶ q.of.1} {ψ ψ' : t ⊙ₗ p.of.2 ⟶ q.of.2} :
+/-- If `S` acts on `Y` with free translation automorphisms, then a morphism of `⟨S, Y × X⟩`
+represented by `(φ, ψ)` determines `ψ`, once `φ : t ⊙ₗ y ⟶ y'` is fixed. -/
+lemma homMk_prodMkHom_inj [HasFreeTranslationAutomorphisms S Y]
+    {p q : MonoidalActionCategory S (Y × X)} {t : S} {φ : t ⊙ₗ p.of.1 ⟶ q.of.1}
+    {ψ ψ' : t ⊙ₗ p.of.2 ⟶ q.of.2} :
     (homMk t (Prod.mkHom φ ψ) : p ⟶ q) = homMk t (Prod.mkHom φ ψ') ↔ ψ = ψ' := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
   obtain ⟨e, he, he'⟩ := (prod_homMk_eq_homMk_iff _ _).1 h
-  rw [HasRigidTranslations.hom_eq_id φ e he, id_actionHomLeft, Category.id_comp] at he'
+  rw [HasFreeTranslationAutomorphisms.hom_eq_id φ e he, id_actionHomLeft, Category.id_comp] at he'
   exact he'.symm
 
-/-- **Cocartesian morphisms of `⟨S, Y × X⟩`.** If the translation arrows of `Y` are rigid, then the
-morphism represented by `φ : t ⊙ₗ y ⟶ y'` and an isomorphism `ψ : t ⊙ₗ x ⟶ x'` is strongly
-cocartesian for the projection to `⟨S, Y⟩`. -/
-instance isStronglyCocartesian_homMk [HasRigidTranslations S Y] {y y' : Y} {x x' : X} {t : S}
-    (φ : t ⊙ₗ y ⟶ y') (ψ : t ⊙ₗ x ⟶ x') [IsIso ψ] :
+/-- **Cocartesian morphisms of `⟨S, Y × X⟩`.** If `S` acts on `Y` with free translation
+automorphisms, then the morphism represented by `φ : t ⊙ₗ y ⟶ y'` and an isomorphism
+`ψ : t ⊙ₗ x ⟶ x'` is strongly cocartesian for the projection to `⟨S, Y⟩`. -/
+instance isStronglyCocartesian_homMk [HasFreeTranslationAutomorphisms S Y] {y y' : Y} {x x' : X}
+    {t : S} (φ : t ⊙ₗ y ⟶ y') (ψ : t ⊙ₗ x ⟶ x') [IsIso ψ] :
     (prodProj S Y X).IsStronglyCocartesian (homMk (x := ⟨y⟩) (y := ⟨y'⟩) t φ)
       (homMk (x := ⟨(y, x)⟩) (y := ⟨(y', x')⟩) t (Prod.mkHom φ ψ)) where
   toIsHomLift := isHomLift_homMk (p := ⟨(y, x)⟩) (q := ⟨(y', x')⟩) φ ψ
@@ -173,9 +181,10 @@ instance isStronglyCocartesian_homMk [HasRigidTranslations S Y] {y y' : Y} {x x'
       have h := (homMk_prodMkHom_inj (p := ⟨(y, x)⟩)).1 hk'
       simp [← h]
 
-/-- **The projection `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` is cofibred** if the translation arrows of `Y` are
-rigid: the opposite functor is fibred. -/
-instance isFibered_op_prodProj [HasRigidTranslations S Y] : (prodProj S Y X).op.IsFibered :=
+/-- **The projection `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` is cofibred** if `S` acts on `Y` with free translation
+automorphisms: the opposite functor is fibred. -/
+instance isFibered_op_prodProj [HasFreeTranslationAutomorphisms S Y] :
+    (prodProj S Y X).op.IsFibered :=
   .of_exists_isStronglyCartesian fun p R f ↦ by
     obtain ⟨t, φ, hf⟩ := homMk_surjective f.unop
     rw [← f.op_unop, ← hf]
@@ -211,9 +220,9 @@ lemma toProdFiber_comp_fiberInclusion (y : Y) :
     toProdFiber S X y ⋙ Fiber.fiberInclusion = toProd S X y :=
   Fiber.inducedFunctor_comp _
 
-/-- **The fibres of `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` are `X`**: if the translation arrows of `Y` are rigid,
-then `x ↦ (y, x)` is an equivalence from `X` to the strict fibre over `y`. -/
-instance isEquivalence_toProdFiber [HasRigidTranslations S Y] (y : Y) :
+/-- **The fibres of `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` are `X`**: if `S` acts on `Y` with free translation
+automorphisms, then `x ↦ (y, x)` is an equivalence from `X` to the strict fibre over `y`. -/
+instance isEquivalence_toProdFiber [HasFreeTranslationAutomorphisms S Y] (y : Y) :
     (toProdFiber S X y).IsEquivalence where
   faithful := ⟨fun {x x'} f g h ↦ by
     have h' := congrArg Fiber.fiberInclusion.map h
@@ -233,8 +242,8 @@ instance isEquivalence_toProdFiber [HasRigidTranslations S Y] (y : Y) :
     exact ⟨x, ⟨Iso.refl _⟩⟩⟩
 
 /-- The morphism `(y, x) ⟶ (y', t ⊙ₗ x)` represented by `φ : t ⊙ₗ y ⟶ y'` and the identity of
-`t ⊙ₗ x`, between objects of the strict fibres over `y` and `y'`. If the translation arrows of `Y`
-are rigid, it is a cocartesian lift of the morphism represented by `φ`. -/
+`t ⊙ₗ x`, between objects of the strict fibres over `y` and `y'`. If `S` acts on `Y` with free
+translation automorphisms, it is a cocartesian lift of the morphism represented by `φ`. -/
 def toProdFiberHom {y y' : Y} {t : S} (φ : t ⊙ₗ y ⟶ y') (x : X) :
     Fiber.fiberInclusion.obj ((toProdFiber S X y).obj x) ⟶
       Fiber.fiberInclusion.obj ((toProdFiber S X y').obj (t ⊙ₗ x)) :=
@@ -246,8 +255,8 @@ lemma toProdFiberHom_def {y y' : Y} {t : S} (φ : t ⊙ₗ y ⟶ y') (x : X) :
       homMk (x := ⟨(y, x)⟩) (y := ⟨(y', t ⊙ₗ x)⟩) t (Prod.mkHom φ (𝟙 (t ⊙ₗ x))) :=
   (rfl)
 
-instance isStronglyCocartesian_toProdFiberHom [HasRigidTranslations S Y] {y y' : Y} {t : S}
-    (φ : t ⊙ₗ y ⟶ y') (x : X) :
+instance isStronglyCocartesian_toProdFiberHom [HasFreeTranslationAutomorphisms S Y] {y y' : Y}
+    {t : S} (φ : t ⊙ₗ y ⟶ y') (x : X) :
     (prodProj S Y X).IsStronglyCocartesian (homMk (x := ⟨y⟩) (y := ⟨y'⟩) t φ)
       (toProdFiberHom φ x) :=
   isStronglyCocartesian_homMk φ (𝟙 (t ⊙ₗ x))
@@ -263,11 +272,12 @@ lemma toProd_map_comp_toProdFiberHom {y y' : Y} {t : S} (φ : t ⊙ₗ y ⟶ y')
   exact congrArg (homMk t) (Prod.hom_ext (by simp)
     ((Category.comp_id _).trans (Category.id_comp _).symm))
 
-/-- **The transition functors of `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` are the translations of `X`.** For every
-cocleavage `K` of the projection, the pushforward along the morphism represented by
-`φ : t ⊙ₗ y ⟶ y'` corresponds to the functor `x ↦ t ⊙ₗ x` under the equivalences
-`TauCeti.MonoidalActionCategory.toProdFiber` of `X` with the fibres. -/
-noncomputable def toProdFiberCompPushforwardIso [HasRigidTranslations S Y]
+/-- **The transition functors of `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` are the translations of `X`.** If `S` acts on
+`Y` with free translation automorphisms, then for every cocleavage `K` of the projection, the
+pushforward along the morphism represented by `φ : t ⊙ₗ y ⟶ y'` corresponds to the functor
+`x ↦ t ⊙ₗ x` under the equivalences `TauCeti.MonoidalActionCategory.toProdFiber` of `X` with the
+fibres. -/
+noncomputable def toProdFiberCompPushforwardIso [HasFreeTranslationAutomorphisms S Y]
     (K : (prodProj S Y X).Cocleavage) {y y' : Y} {t : S} (φ : t ⊙ₗ y ⟶ y') :
     toProdFiber S X y ⋙ K.pushforward (homMk (x := ⟨y⟩) (y := ⟨y'⟩) t φ) ≅
       actionLeft X t ⋙ toProdFiber S X y' :=
@@ -287,7 +297,7 @@ noncomputable def toProdFiberCompPushforwardIso [HasRigidTranslations S Y]
 /-- The isomorphism `toProdFiberCompPushforwardIso K φ` carries the chosen cocartesian morphism out
 of `(y, x)` to the one represented by `φ` and the identity of `t ⊙ₗ x`. -/
 @[reassoc (attr := simp)]
-lemma hom_comp_toProdFiberCompPushforwardIso_hom_app [HasRigidTranslations S Y]
+lemma hom_comp_toProdFiberCompPushforwardIso_hom_app [HasFreeTranslationAutomorphisms S Y]
     (K : (prodProj S Y X).Cocleavage) {y y' : Y} {t : S} (φ : t ⊙ₗ y ⟶ y') (x : X) :
     K.hom (homMk (x := ⟨y⟩) (y := ⟨y'⟩) t φ) ((toProdFiber S X y).obj x) ≫
         Fiber.fiberInclusion.map ((toProdFiberCompPushforwardIso K φ).hom.app x) =
@@ -297,7 +307,8 @@ lemma hom_comp_toProdFiberCompPushforwardIso_hom_app [HasRigidTranslations S Y]
 /-- The inverse of `toProdFiberCompPushforwardIso K φ` carries the cocartesian morphism represented
 by `φ` and the identity of `t ⊙ₗ x` to the chosen one. -/
 @[reassoc (attr := simp)]
-lemma toProdFiberHom_comp_toProdFiberCompPushforwardIso_inv_app [HasRigidTranslations S Y]
+lemma toProdFiberHom_comp_toProdFiberCompPushforwardIso_inv_app
+    [HasFreeTranslationAutomorphisms S Y]
     (K : (prodProj S Y X).Cocleavage) {y y' : Y} {t : S} (φ : t ⊙ₗ y ⟶ y') (x : X) :
     toProdFiberHom φ x ≫
         Fiber.fiberInclusion.map ((toProdFiberCompPushforwardIso K φ).inv.app x) =

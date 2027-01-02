@@ -28,8 +28,8 @@ The proof applies Quillen's Theorem B to the projection `S⁻¹X ⥤ ⟨S, S⟩`
 with fibres `X`, and its pushforward functors are the translations `x ↦ t ⊙ₗ x`, so
 `BX → B(S⁻¹X) → B⟨S, S⟩` is a homotopy fibre sequence. As `S` is a groupoid, `⟨S, S⟩` has an initial
 object, so `B⟨S, S⟩` is contractible. The first step works for the projection
-`⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` of any action on `Y` with rigid translation arrows
-(`TauCeti.MonoidalActionCategory.HasRigidTranslations`).
+`⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` of any action on `Y` with free translation automorphisms
+(`TauCeti.MonoidalActionCategory.HasFreeTranslationAutomorphisms`).
 
 For `X = S` the conclusion is that the map from `BS` to the K-theory space `K(S) = B(S⁻¹S)` is a
 homotopy equivalence. This applies for example if all objects of `S` are invertible for the tensor
@@ -39,7 +39,8 @@ product: a Picard groupoid is its own K-theory.
 
 * `TauCeti.MonoidalActionCategory.toLocHomotopyEquiv`: the homotopy equivalence `BX ≃ₕ B(S⁻¹X)`.
 * `TauCeti.MonoidalActionCategory.locInclusionHomotopyEquiv`: the homotopy equivalence
-  `BS ≃ₕ K(S)`.
+  `BS ≃ₕ K(S)`, if every functor `s ↦ t ⊗ s` induces a weak homotopy equivalence of `BS` with
+  itself.
 
 ## Main results
 
@@ -73,9 +74,11 @@ variable {S : Type u₁} [Category.{v₁} S] [MonoidalCategory S]
   {Y : Type u₂} [Category.{v₂} Y] [MonoidalLeftAction S Y]
   {X : Type u₃} [Category.{v₃} X] [MonoidalLeftAction S X]
 
-/-- The pushforward functors of the projection `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` induce weak homotopy
-equivalences of classifying spaces if the objects of `S` act on `X` by functors which do. -/
-theorem isWeakHomotopyEquivalence_classifyingSpaceMap_pushforward [HasRigidTranslations S Y]
+/-- If `S` acts on `Y` with free translation automorphisms and every object of `S` acts on `X` by a
+functor which induces a weak homotopy equivalence of `BX` with itself, then the pushforward functors
+of the projection `⟨S, Y × X⟩ ⥤ ⟨S, Y⟩` induce weak homotopy equivalences of classifying spaces. -/
+theorem isWeakHomotopyEquivalence_classifyingSpaceMap_pushforward
+    [HasFreeTranslationAutomorphisms S Y]
     (hX : ∀ t : S, (actionLeft X t).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence)
     (K : (prodProj S Y X).Cocleavage) {p q : MonoidalActionCategory S Y} (g : p ⟶ q) :
     (K.pushforward g).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence := by
@@ -88,11 +91,11 @@ theorem isWeakHomotopyEquivalence_classifyingSpaceMap_pushforward [HasRigidTrans
     mapOfFunctor_eq_classifyingSpaceMap] at h
   exact h
 
-/-- **The homotopy fibre sequence `BX → B⟨S, Y × X⟩ → B⟨S, Y⟩`.** If the translation arrows of `Y`
-are rigid and every object of `S` acts on `X` by a functor which induces a weak homotopy equivalence
-of `BX` with itself, then the functor `x ↦ (y, x)` induces a weak homotopy equivalence from `BX` to
-the homotopy fibre of the projection over the vertex of `y`. -/
-theorem isWeakHomotopyEquivalence_toHomotopyFiber_toProd [HasRigidTranslations S Y]
+/-- **The homotopy fibre sequence `BX → B⟨S, Y × X⟩ → B⟨S, Y⟩`.** If `S` acts on `Y` with free
+translation automorphisms and every object of `S` acts on `X` by a functor which induces a weak
+homotopy equivalence of `BX` with itself, then the functor `x ↦ (y, x)` induces a weak homotopy
+equivalence from `BX` to the homotopy fibre of the projection over the vertex of `y`. -/
+theorem isWeakHomotopyEquivalence_toHomotopyFiber_toProd [HasFreeTranslationAutomorphisms S Y]
     (hX : ∀ t : S, (actionLeft X t).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence) (y : Y) :
     (toHomotopyFiber (toProd S X y) (prodProj S Y X)
       (toProd_comp_prodProj y)).IsWeakHomotopyEquivalence :=
@@ -100,9 +103,11 @@ theorem isWeakHomotopyEquivalence_toHomotopyFiber_toProd [HasRigidTranslations S
     (fun _ _ ↦ isWeakHomotopyEquivalence_classifyingSpaceMap_pushforward hX _) _).2
     (isWeakHomotopyEquivalence_mapOfFunctor (toProdFiber S X y))
 
-/-- If in addition the classifying space of `⟨S, Y⟩` is contractible, then `x ↦ (y, x)` induces a
-weak homotopy equivalence from `BX` to `B⟨S, Y × X⟩`. -/
-theorem isWeakHomotopyEquivalence_mapOfFunctor_toProd [HasRigidTranslations S Y]
+/-- Let `S` act on `Y` with free translation automorphisms, and let every object of `S` act on `X`
+by a functor which induces a weak homotopy equivalence of `BX` with itself. If the classifying space
+of `⟨S, Y⟩` is contractible, then `x ↦ (y, x)` induces a weak homotopy equivalence from `BX` to
+`B⟨S, Y × X⟩`. -/
+theorem isWeakHomotopyEquivalence_mapOfFunctor_toProd [HasFreeTranslationAutomorphisms S Y]
     [ContractibleSpace (classifyingSpace (MonoidalActionCategory S Y))]
     (hX : ∀ t : S, (actionLeft X t).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence) (y : Y) :
     (mapOfFunctor (toProd S X y)).IsWeakHomotopyEquivalence := by
@@ -145,13 +150,15 @@ theorem toLocHomotopyEquiv_toFun
   ContinuousMap.IsWeakHomotopyEquivalence.homotopyEquiv_toFun
     (isWeakHomotopyEquivalence_mapOfFunctor_toLoc hX s)
 
-/-- **If the translations of `S` are weak homotopy equivalences on `BS`, then `BS → K(S)` is one**:
-the inclusion `s ↦ (s, 𝟙_ S)` of `S` in `S⁻¹S` induces a weak homotopy equivalence from the
-classifying space of `S` to its K-theory space. -/
+/-- **`BS → K(S)` is a weak homotopy equivalence if `S` acts invertibly on `BS`**: let `S` be a
+monoidal groupoid with faithful translations `t ↦ t ⊗ s`. If every functor `s ↦ t ⊗ s` induces a
+weak homotopy equivalence of `BS` with itself, then the inclusion `s ↦ (s, 𝟙_ S)` of `S` in `S⁻¹S`
+induces a weak homotopy equivalence from the classifying space of `S` to its K-theory space. -/
 theorem isWeakHomotopyEquivalence_mapOfFunctor_locInclusion
     (hS : ∀ t : S, (actionLeft S t).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence) :
     (mapOfFunctor (locInclusion S)).IsWeakHomotopyEquivalence := by
-  -- Up to the coordinate swap, `locInclusion S` is the functor `s ↦ (𝟙_ S, s)`.
+  -- Up to the coordinate swap, `locInclusion S` is the functor `s ↦ (𝟙_ S, s)`. The components of
+  -- `e` are identities, since both functors send `s` to `(s, 𝟙_ S)` by definition.
   let e : toLoc S (𝟙_ S) ⋙ locSwap S ≅ locInclusion S :=
     NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ by
       simp only [Functor.comp_map, toProd_map, locInclusion_map, Iso.refl_hom]
@@ -161,8 +168,9 @@ theorem isWeakHomotopyEquivalence_mapOfFunctor_locInclusion
   exact (isWeakHomotopyEquivalence_mapOfFunctor _).comp
     (isWeakHomotopyEquivalence_mapOfFunctor_toLoc hS _)
 
-/-- If the translations of `S` are weak homotopy equivalences on `BS`, then the inclusion
-`s ↦ (s, 𝟙_ S)` induces a homotopy equivalence from `BS` to the K-theory space `K(S)`. -/
+/-- The homotopy equivalence `BS ≃ₕ K(S)` induced by `s ↦ (s, 𝟙_ S)`, for a monoidal groupoid `S`
+with faithful translations `t ↦ t ⊗ s` such that every functor `s ↦ t ⊗ s` induces a weak homotopy
+equivalence of `BS` with itself. -/
 noncomputable def locInclusionHomotopyEquiv
     (hS : ∀ t : S, (actionLeft S t).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence) :
     classifyingSpace S ≃ₕ kTheorySpace S :=

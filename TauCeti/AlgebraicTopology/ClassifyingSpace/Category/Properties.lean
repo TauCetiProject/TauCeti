@@ -181,8 +181,10 @@ lemma mapOfFunctor_eq_classifyingSpaceMap {C D : Type u} [Category.{v} C] [Categ
 between the induced maps of classifying spaces. Within one universe the homotopy is
 `CategoryTheory.NatTrans.classifyingSpaceHomotopy`. -/
 theorem homotopic_mapOfFunctor {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
-    {F G : C ⥤ D} (η : F ⟶ G) : (mapOfFunctor F).Homotopic (mapOfFunctor G) :=
-  (ContinuousMap.Homotopic.refl _).comp (.comp
+    {F G : C ⥤ D} (η : F ⟶ G) : (mapOfFunctor F).Homotopic (mapOfFunctor G) := by
+  -- `mapOfFunctor` conjugates a map within one universe by the homeomorphisms `asSmallHomeomorph`.
+  rw [mapOfFunctor, mapOfFunctor]
+  exact (ContinuousMap.Homotopic.refl _).comp (.comp
     ⟨(Functor.whiskerLeft AsSmall.down
       (Functor.whiskerRight η AsSmall.up)).classifyingSpaceHomotopy⟩ (.refl _))
 
