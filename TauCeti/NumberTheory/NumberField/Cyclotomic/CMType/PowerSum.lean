@@ -63,22 +63,19 @@ theorem cyclotomicPowerSum_zero : Φ.cyclotomicPowerSum hζ hξ 0 = Nat.card Φ 
   simp [cyclotomicPowerSum, ← Φ.card_infinitePlace, Nat.card_eq_fintype_card]
 
 private theorem cyclotomicPowerSum_eq_mul_of_image {Ψ : CMType K}
-    {f : (K →+* ℂ) → (K →+* ℂ)} (hf : Function.Injective f)
-    (hΨ : (Ψ : Set (K →+* ℂ)) = f '' (Φ : Set (K →+* ℂ))) {a : ZMod q}
+    {f : (K →+* ℂ) → (K →+* ℂ)} (hΨ : (Ψ : Set (K →+* ℂ)) = f '' (Φ : Set (K →+* ℂ))) {a : ZMod q}
     (ha : ∀ τ, (hζ.embeddingExponent hξ (f τ) : ZMod q) = a * hζ.embeddingExponent hξ τ)
     (i : ℕ) :
     Ψ.cyclotomicPowerSum hζ hξ i = a ^ i * Φ.cyclotomicPowerSum hζ hξ i := by
-  have hfin : (Φ : Set (K →+* ℂ)).Finite :=
-    Set.finite_coe_iff.mp (Finite.of_equiv _ Φ.equivInfinitePlace.symm)
-  rw [cyclotomicPowerSum_eq_finsum, hΨ, finsum_mem_image hf.injOn,
-    cyclotomicPowerSum_eq_finsum, mul_finsum_mem' _ _ hfin]
-  simp only [ha, mul_pow]
+  rw [cyclotomicPowerSum, cyclotomicPowerSum, Φ.sum_embedding_eq_of_coe_eq_image hΨ
+    fun τ ↦ (hζ.embeddingExponent hξ τ : ZMod q) ^ i]
+  simp only [ha, mul_pow, Finset.mul_sum]
 
 /-- Conjugating the whole type multiplies the coefficient by the parity sign. -/
 @[simp]
 theorem cyclotomicPowerSum_star (i : ℕ) :
     (star Φ).cyclotomicPowerSum hζ hξ i = (-1) ^ i * Φ.cyclotomicPowerSum hζ hξ i :=
-  Φ.cyclotomicPowerSum_eq_mul_of_image hζ hξ star_injective Φ.coe_star_eq_image
+  Φ.cyclotomicPowerSum_eq_mul_of_image hζ hξ Φ.coe_star_eq_image
     (by simp) i
 
 /-- In a cyclotomic field the coefficient is the power sum over the subset of units
@@ -96,52 +93,30 @@ theorem cyclotomicPowerSum_smul [StarCompCommute K] (σ : RingAut ℂ) (i : ℕ)
     (σ • Φ).cyclotomicPowerSum hζ hξ i =
       (modularCyclotomicCharacter ℂ hξ.card_rootsOfUnity σ : ZMod q) ^ i *
         Φ.cyclotomicPowerSum hζ hξ i := by
-  have hinj : Function.Injective (fun τ : K →+* ℂ ↦ (σ : ℂ →+* ℂ).comp τ) :=
-    fun _ _ ↦ (RingHom.cancel_left (σ : ℂ →+* ℂ).injective).mp
-  exact Φ.cyclotomicPowerSum_eq_mul_of_image hζ hξ hinj (coe_smul σ Φ) (by simp) i
+  exact Φ.cyclotomicPowerSum_eq_mul_of_image hζ hξ (coe_smul σ Φ) (by simp) i
 
-/-- Switching the choice at one place replaces exactly one power by its signed power.
-The set parameter in `equivSet` records which representatives of `Φ` to retain. -/
-theorem cyclotomicPowerSum_sub_compl_singleton (τ : Φ) (i : ℕ) :
-    Φ.cyclotomicPowerSum hζ hξ i -
-        (Φ.equivSet.symm {τ}ᶜ).cyclotomicPowerSum hζ hξ i =
-      (hζ.embeddingExponent hξ τ.val : ZMod q) ^ i -
-        (-(hζ.embeddingExponent hξ τ.val : ZMod q)) ^ i := by
-  classical
-  let Ψ := Φ.equivSet.symm {τ}ᶜ
-  have hstar : Ψ.embedding (InfinitePlace.mk τ.val) = star τ.val := by
-    refine Ψ.embedding_eq_iff.mpr ⟨?_, ?_⟩
-    · simp [Ψ]
-    · rw [← ComplexEmbedding.conjugate, InfinitePlace.mk_conjugate_eq]
-  have hsame (w : InfinitePlace K) (hw : w ≠ InfinitePlace.mk τ.val) :
-      Ψ.embedding w = Φ.embedding w := by
-    refine Ψ.embedding_eq_iff.mpr ⟨?_, Φ.mk_embedding w⟩
-    let υ : Φ := ⟨Φ.embedding w, Φ.embedding_mem w⟩
-    exact (mem_equivSet_symm (x := υ)).mpr fun he ↦ hw <|
-      (Φ.mk_embedding w).symm.trans (congrArg (fun φ : Φ ↦ InfinitePlace.mk φ.val) he)
-  rw [cyclotomicPowerSum, cyclotomicPowerSum, ← Finset.sum_sub_distrib,
-    Fintype.sum_eq_single (InfinitePlace.mk τ.val)]
-  · rw [hstar, Φ.embedding_mk τ.property, IsPrimitiveRoot.embeddingExponent_star, Units.val_neg]
-  · intro w hw
-    rw [hsame w hw, sub_self]
+/-- Switching the choice at one place replaces exactly one power by its signed power. -/
+theorem cyclotomicPowerSum_sub_flipPair {τ : K →+* ℂ} (hτ : τ ∈ Φ) (i : ℕ) :
+    Φ.cyclotomicPowerSum hζ hξ i - (Φ.flipPair τ).cyclotomicPowerSum hζ hξ i =
+      (hζ.embeddingExponent hξ τ : ZMod q) ^ i - (-(hζ.embeddingExponent hξ τ : ZMod q)) ^ i := by
+  have h := Φ.sum_embedding_add_apply_star hτ fun φ ↦ (hζ.embeddingExponent hξ φ : ZMod q) ^ i
+  rw [IsPrimitiveRoot.embeddingExponent_star, Units.val_neg] at h
+  rw [cyclotomicPowerSum, cyclotomicPowerSum, sub_eq_sub_iff_add_eq_add, h, add_comm]
 
 /-- In even degree the power sum is independent of the CM type. -/
 theorem cyclotomicPowerSum_eq_of_even (Ψ : CMType K) {i : ℕ} (hi : Even i) :
     Φ.cyclotomicPowerSum hζ hξ i = Ψ.cyclotomicPowerSum hζ hξ i := by
-  rw [cyclotomicPowerSum, cyclotomicPowerSum]
-  apply Finset.sum_congr rfl
-  intro w _
-  rcases InfinitePlace.mk_eq_iff.mp ((Φ.mk_embedding w).trans (Ψ.mk_embedding w).symm) with h | h
-  · rw [h]
-  · rw [← h, ComplexEmbedding.conjugate, IsPrimitiveRoot.embeddingExponent_star, Units.val_neg,
-      hi.neg_pow]
+  exact Φ.sum_embedding_eq_of_forall_star Ψ
+    (F := fun φ ↦ (hζ.embeddingExponent hξ φ : ZMod q) ^ i) fun φ ↦ by
+      rw [IsPrimitiveRoot.embeddingExponent_star, Units.val_neg, hi.neg_pow]
 
 /-- At odd level, changing one choice changes every odd power sum by a unit. -/
-theorem isUnit_cyclotomicPowerSum_sub_compl_singleton (τ : Φ)
-    (hq : Odd q) {i : ℕ} (hi : Odd i) :
-    IsUnit (Φ.cyclotomicPowerSum hζ hξ i -
-      (Φ.equivSet.symm {τ}ᶜ).cyclotomicPowerSum hζ hξ i) := by
-  rw [cyclotomicPowerSum_sub_compl_singleton, hi.neg_pow, sub_neg_eq_add, ← two_mul]
+theorem isUnit_cyclotomicPowerSum_sub_flipPair (τ : K →+* ℂ) (hq : Odd q) {i : ℕ} (hi : Odd i) :
+    IsUnit (Φ.cyclotomicPowerSum hζ hξ i - (Φ.flipPair τ).cyclotomicPowerSum hζ hξ i) := by
+  -- Exchanging the two types changes the sign, and one of them contains `τ`.
+  wlog hτ : τ ∈ Φ generalizing Φ
+  · simpa using (this (Φ.flipPair τ) (mem_flipPair_self.2 hτ)).neg
+  rw [Φ.cyclotomicPowerSum_sub_flipPair hζ hξ hτ, hi.neg_pow, sub_neg_eq_add, ← two_mul]
   exact (ZMod.isUnit_two_iff.mpr hq).mul ((Units.isUnit _).pow _)
 
 /-- For odd level and odd degree the CM type coefficients span the entire coefficient
@@ -155,10 +130,9 @@ theorem _root_.IsPrimitiveRoot.span_range_cyclotomicPowerSum [Nonempty (Infinite
   have ht := hζ.isTotallyComplex (by obtain ⟨k, hk⟩ := hq; omega)
   obtain ⟨Φ⟩ := nonempty_iff_isTotallyComplex.mpr ht
   obtain ⟨w⟩ := ‹Nonempty (InfinitePlace K)›
-  let τ := Φ.equivInfinitePlace.symm w
   refine Ideal.eq_top_of_isUnit_mem _ ?_
-    (Φ.isUnit_cyclotomicPowerSum_sub_compl_singleton hζ hξ τ hq hi)
+    (Φ.isUnit_cyclotomicPowerSum_sub_flipPair hζ hξ (Φ.embedding w) hq hi)
   exact sub_mem (Ideal.subset_span (Set.mem_range_self Φ))
-    (Ideal.subset_span (Set.mem_range_self (Φ.equivSet.symm {τ}ᶜ)))
+    (Ideal.subset_span (Set.mem_range_self (Φ.flipPair (Φ.embedding w))))
 
 end TauCeti.CMType

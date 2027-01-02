@@ -136,6 +136,8 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.index_range_restrictScalarsHom`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and `L/K`
   separable, `Subgroup.index` of the image of `Gal(M/L)` in `Gal(M/K)` equals `Module.finrank K L`
   (both return `0` when `L/K` is infinite).
+* `MonoidHom.map_eq_map_of_restrictScalarsHom_eq_one`: a homomorphism on `Gal(M/K)` which is
+  trivial on `Gal(M/L)` depends only on the action on the image of `L`.
 * `AlgEquiv.algebraMap_norm_eq_prod_of_bijective`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and
   `L/K` separable, the norm of `L/K` is the product over representatives of the cosets of
   `Gal(M/L)` in `Gal(M/K)`.
@@ -823,6 +825,20 @@ theorem AlgEquiv.index_range_restrictScalarsHom [Normal K M] [Algebra.IsSeparabl
     (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range.index =
       Module.finrank K L := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.index_embeddingSubgroup]
+
+variable {K L M} in
+/-- If a homomorphism `f` on `Gal(M/K)` is trivial on `Gal(M/L)`, then `f g` depends only on the
+action of `g` on the image of `L`. -/
+theorem MonoidHom.map_eq_map_of_restrictScalarsHom_eq_one {N : Type*} [Monoid N]
+    (f : Gal(M/K) →* N) (hf : ∀ γ : Gal(M/L), f (AlgEquiv.restrictScalarsHom K γ) = 1)
+    {g g' : Gal(M/K)} (h : ∀ x : L, g (algebraMap L M x) = g' (algebraMap L M x)) :
+    f g = f g' := by
+  have hg : g'⁻¹ * g ∈ (AlgEquiv.restrictScalarsHom (S := L) K).range := by
+    rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.mem_embeddingSubgroup_iff]
+    intro x
+    simp [h]
+  obtain ⟨γ, hγ⟩ := hg
+  rw [← mul_inv_cancel_left g' g, map_mul, ← hγ, hf, mul_one]
 
 variable {K L M} in
 /-- **The norm as a product over coset representatives.** Let `K ⊆ L ⊆ M` with `M/K` normal and
