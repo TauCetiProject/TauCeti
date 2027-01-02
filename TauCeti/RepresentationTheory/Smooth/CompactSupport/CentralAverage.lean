@@ -38,8 +38,8 @@ integral `TauCeti.twistedIntegral`, which is a map to a compactly induced repres
 * `TauCeti.HaarMeasureWithValues.averageMod_apply`: the value of `f^χ` as an integral over `Z`.
 * `TauCeti.HaarMeasureWithValues.averageMod_compactlySupportedRep`: averaging commutes with left
   translation by `G`.
-* `TauCeti.HaarMeasureWithValues.averageMod_compactlySupportedRightRep_apply`: for central `Z`,
-  averaging commutes with right translation by `G`.
+* `TauCeti.HaarMeasureWithValues.averageMod_compactlySupportedRightRep_apply`: averaging commutes
+  with right translation by the elements that commute with `Z`, so by all of `G` if `Z` is central.
 * `TauCeti.HaarMeasureWithValues.averageMod_smulLocallyConstant_apply`: the average of the product
   of `f` with a function that has a central character `θ`, with the twist by a smooth character of
   `G` and the projection formula as special cases.
@@ -131,25 +131,26 @@ theorem averageMod_compactlySupportedRep (x : G) (f : compactlySupported A G A) 
   ext g
   simp [averageMod_apply, cosetSlice_compactlySupportedRep]
 
-/-- **Averaging over a central subgroup commutes with right translation by `G`**: the average of
-`y ↦ f(y x)` at `g` is the average of `f` at `g x`. -/
-theorem averageMod_compactlySupportedRightRep_apply (hZG : Z ≤ Subgroup.center G) (x : G)
-    (f : compactlySupported A G A) (g : G) :
+/-- **Averaging commutes with right translation by the centralizer of `Z`**: if `x` commutes with
+`Z`, then the average of `y ↦ f(y x)` at `g` is the average of `f` at `g x`. -/
+theorem averageMod_compactlySupportedRightRep_apply {x : G}
+    (hx : x ∈ Subgroup.centralizer (Z : Set G)) (f : compactlySupported A G A) (g : G) :
     (averageMod hχ ν (compactlySupportedRightRep A G A x f) : LocallyConstant G A) g =
       (averageMod hχ ν f : LocallyConstant G A) (g * x) := by
   rw [averageMod_apply, averageMod_apply]
   congr 2
   ext z
-  simp [mul_assoc, Subgroup.mem_center_iff.1 (hZG z.property) x]
+  simp [mul_assoc, Subgroup.mem_centralizer_iff.1 hx z z.property]
 
-/-- Translating a test function on the right by a central element `z ∈ Z` multiplies its average by
-`χ(z)`. -/
-theorem averageMod_compactlySupportedRightRep (hZG : Z ≤ Subgroup.center G) (z : Z)
+/-- If `Z` is commutative, translating a test function on the right by `z ∈ Z` multiplies its
+average by `χ(z)`. -/
+theorem averageMod_compactlySupportedRightRep [IsMulCommutative Z] (z : Z)
     (f : compactlySupported A G A) :
     averageMod hχ ν (compactlySupportedRightRep A G A (z : G) f) =
       (χ z : A) • averageMod hχ ν f := by
   ext g
-  rw [averageMod_compactlySupportedRightRep_apply hχ ν hZG, compactlySupportedMod.apply_mul]
+  rw [averageMod_compactlySupportedRightRep_apply hχ ν (Subgroup.le_centralizer Z z.property),
+    compactlySupportedMod.apply_mul]
   simp
 
 /-- **Products with functions that have a central character.** If `F` has central character `θ` and
