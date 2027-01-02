@@ -150,6 +150,7 @@ theorem coe_pieceCrossedProductMap_apply {V W : GerbRep.{f, k, x, e, v} S rho} (
   simp [pieceCrossedProductMap]
 
 /-- The identity morphism gives the identity map of the weight space. -/
+@[simp]
 theorem pieceCrossedProductMap_id (V : GerbRep.{f, k, x, e, v} S rho) :
     letI := (pieceSemilinearAction hact i s hs V).module
     pieceCrossedProductMap hact i s hs (𝟙 V) = LinearMap.id := by
