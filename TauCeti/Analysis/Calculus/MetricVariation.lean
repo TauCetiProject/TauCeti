@@ -8,6 +8,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 public import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
+import TauCeti.Analysis.ODE.Gronwall.InnerDeriv
+import TauCeti.MeasureTheory.Integral.Lebesgue.Variation
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 
 /-!
@@ -18,6 +20,11 @@ metric total variation equals the integral of the norm of its derivative.
 
 The metric derivative identity for absolutely continuous curves, together with identification
 of the derivative at interior points, gives the equality.
+
+The upper bound needs less. On any interval, the variation of a continuous path in a real seminormed
+space that has a right derivative at every interior point is at most the integral of the norm of
+this right derivative, which may be discontinuous or unbounded. So the path may have corners, and
+it need not be differentiable at the endpoints: `√t` on `[0, 1]` has no finite derivative at `0`.
 
 On a `C¹` piece `[c, d]` of a set `s`, the cumulative variation `variationOnFromTo γ s a`, from a
 basepoint `a ∈ s`, of a curve of locally bounded variation on `s` is therefore its value at `c`
@@ -30,6 +37,9 @@ increasing, for where it is flat the curve is constant.
 
 * `TauCeti.eVariationOn_eq_lintegral_enorm_derivWithin`: metric variation
   equals the integral of the derivative norm.
+* `Set.OrdConnected.eVariationOn_le_lintegral_enorm_of_hasDerivWithinAt_Ioi`: on an order-connected
+  set the variation of a continuous path that has a right derivative at every interior point is at
+  most the integral of the norm of the right derivative.
 * `LocallyBoundedVariationOn.variationOnFromTo_eq_add_integral`: on a `C¹` piece, cumulative
   variation from a basepoint `a ∈ s` grows by the integral of the speed.
 * `LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo`: at a point `t` with `s ∈ 𝓝 t` at
@@ -78,6 +88,25 @@ theorem eVariationOn_eq_lintegral_enorm_derivWithin {f : ℝ → F} {a b : ℝ}
       |>.differentiableAt one_ne_zero
   rw [hd.hasDerivAt.metricDerivative_eq,
     derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)]
+
+/-- On an order-connected set `s`, that is, on any interval, the variation of a path that is
+continuous on `s` and has right derivative `g t` at every interior point `t` of `s` is at most the
+integral of `‖g‖` over `s`, which may be infinite. Neither continuity of `g` nor completeness of the
+target is needed, and the target may be seminormed. -/
+theorem _root_.Set.OrdConnected.eVariationOn_le_lintegral_enorm_of_hasDerivWithinAt_Ioi
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {f g : ℝ → E} {s : Set ℝ}
+    (hs : s.OrdConnected) (hf : ContinuousOn f s)
+    (hf' : ∀ t ∈ interior s, HasDerivWithinAt f (g t) (Ioi t) t) :
+    eVariationOn f s ≤ ∫⁻ t in s, ‖g t‖ₑ := by
+  -- It suffices to bound the increments of `f` on compact subintervals.
+  rw [eVariationOn.eq_biSup_inter_Icc]
+  refine iSup₂_le fun ⟨c, d⟩ ⟨hc, hd, _⟩ ↦ (eVariationOn.mono f inter_subset_right).trans <|
+    (eVariationOn.le_lintegral_of_edist_le_lintegral fun x y hx hxy hy ↦ ?_).trans <|
+      lintegral_mono_set (Ioc_subset_Icc_self.trans (hs.out hc hd))
+  have hsub : Icc x y ⊆ s := (Icc_subset_Icc hx hy).trans (hs.out hc hd)
+  rw [edist_comm, eDist_eq_eNorm_sub, setLIntegral_congr Ioc_ae_eq_Icc]
+  exact enorm_sub_le_lintegral_of_hasDerivWithinAt hxy (hf.mono hsub) fun t ht ↦
+    hf' t (interior_maximal (Ioo_subset_Icc_self.trans hsub) isOpen_Ioo ht)
 
 section variationOnFromTo
 
