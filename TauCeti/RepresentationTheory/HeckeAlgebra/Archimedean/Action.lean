@@ -122,7 +122,10 @@ private theorem linearAction_delta_mul
       map_add' S S' := Subtype.ext <| by simp only [NonUnitalSubalgebra.coe_add, mul_add]
       map_smul' c S := Subtype.ext <| by
         simp only [NonUnitalSubalgebra.coe_smul, mul_smul_comm, RingHom.id_apply] }
-  suffices h : hM.linearAction (D T) v = M.ρ k (hM.linearAction T v) from h
+  have hD (S : archimedeanHeckeAlgebra I K) :
+      D S = ⟨delta (I := I) (k : G) * (S : CompactlySupportedDistribution I G),
+        delta_mul_mem_archimedeanHeckeAlgebra k.property S.property⟩ := rfl
+  rw [← hD]
   obtain ⟨t, rfl⟩ := (tensorEquiv I J K).surjective T
   rw [tensorEquiv_apply]
   induction t using BalancedExtension.induction_on with
@@ -131,7 +134,7 @@ private theorem linearAction_delta_mul
         (UniversalEnvelopingAlgebra.map ℂ
           (Representation.toLieHom ((Lie.complexAd I G).comp K.subtype) k) u)
         (CompactHeckeAlgebra.leftTranslation ℂ K k a)) :=
-      Subtype.ext (delta_mul_coe_ofHeckeTensor_tmul k u a)
+      (hD _).trans (Subtype.ext (delta_mul_coe_ofHeckeTensor_tmul k u a))
     rw [h, linearAction_ofHeckeTensor, linearAction_ofHeckeTensor, heckeTensorAction_tmul,
       heckeTensorAction_tmul, M.map_representation,
       hM.isContinuousGFinite.heckeAction_leftTranslation]
@@ -230,10 +233,9 @@ private theorem linearAction_mul
     nth_rw 1 [← inr_snd_eq_of_mem_nondegeneratePart r.val.property]
     rw [← Unitization.inr_mul, Unitization.snd_inr]
   obtain ⟨r, rfl⟩ : ∃ r, f r = T := by
-    obtain ⟨S, -, hS⟩ := IsIdempotented.exists_isIdempotentElem {T}
     have hT : (T : Unitization ℂ (archimedeanHeckeAlgebra I K)) ∈ R := by
-      rw [← (hS T (Finset.mem_singleton_self T)).1, Unitization.inr_mul]
-      exact inr_smul_mem_nondegeneratePart S _
+      simpa only [smul_eq_mul, mul_one] using inr_smul_mem_nondegeneratePart (A := ℂ) T
+        (1 : Unitization ℂ (archimedeanHeckeAlgebra I K))
     exact ⟨toGKCarrier hR ⟨T, hT⟩, by rw [hf_apply, val_toGKCarrier, Unitization.snd_inr]⟩
   exact LinearMap.ext (hM.linearAction_mul_map hf S r)
 
