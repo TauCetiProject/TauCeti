@@ -275,14 +275,16 @@ instance [T2Space X] [T2Space Y] : T2Space (MappingCylinder f) where
     intro a b hab
     let height := lift (f := f) (⟨Prod.fst, continuous_fst⟩ : C(I × X, I))
       (ContinuousMap.const Y 1) (fun _ => rfl)
+    have height_cyl (p : I × X) : height (mkCyl f p) = p.1 := lift_mkCyl _ p
+    have height_base (y : Y) : height (mkBase f y) = 1 := lift_mkBase _ y
     by_cases h : height a = height b
     · by_cases ha : height a = 1
       · have top (m : MappingCylinder f) (hm : height m = 1) : mkBase f (proj f m) = m := by
           induction m using ind with
-          | base => rfl
+          | base => rw [proj_mkBase]
           | cyl p =>
             obtain ⟨t, x⟩ := p
-            change t = 1 at hm
+            simp only [height_cyl] at hm
             subst t
             exact (mkCyl_one x).symm
         have ne : proj f a ≠ proj f b := fun e =>
@@ -293,8 +295,8 @@ instance [T2Space X] [T2Space Y] : T2Space (MappingCylinder f) where
       · have rep (m : MappingCylinder f) (hm : height m ≠ 1) :
             ∃ p : I × X, p.1 ≠ 1 ∧ mkCyl f p = m := by
           induction m using ind with
-          | base => exact (hm rfl).elim
-          | cyl p => exact ⟨p, hm, rfl⟩
+          | base y => exact (hm (height_base y)).elim
+          | cyl p => exact ⟨p, by rwa [height_cyl] at hm, rfl⟩
         obtain ⟨p, hp, rfl⟩ := rep a ha
         obtain ⟨q, hq, rfl⟩ := rep b (h.symm ▸ ha)
         obtain ⟨u, v, hu, hv, hpu, hqv, hd⟩ := t2_separation (mt (congrArg (mkCyl f)) hab)
