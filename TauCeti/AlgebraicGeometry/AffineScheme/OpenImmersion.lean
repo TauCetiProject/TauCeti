@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Epi
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.RingTheory.RingHom.Flat
-import Mathlib.Algebra.Category.Ring.Epi
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.AlgebraicGeometry.AffineScheme.Monomorphism
 import TauCeti.RingTheory.Flat.Epi
 
 /-!
@@ -50,7 +49,7 @@ particular this holds for an element of `S` with a positive power in the image o
 
 These are the properties of flat epimorphisms of `TauCeti.RingTheory.Flat.Epi`, read on spectra: `φ`
 is flat (`RingHom.flat_of_isOpenImmersion`) and an epimorphism of commutative rings
-(`RingHom.isEpi_of_isOpenImmersion`). The latter holds because `Spec φ` is a monomorphism of schemes
+(`RingHom.isEpi_of_mono_specMap`). The latter holds because `Spec φ` is a monomorphism of schemes
 exactly when `φ` is an epimorphism (`AlgebraicGeometry.mono_SpecMap_iff_epi`).
 -/
 
@@ -59,13 +58,6 @@ public section
 open CategoryTheory AlgebraicGeometry
 
 universe u
-
-/-- The morphism of affine schemes defined by a homomorphism `f` of commutative rings is a
-monomorphism of schemes exactly when `f` is an epimorphism of commutative rings. -/
-theorem AlgebraicGeometry.mono_SpecMap_iff_epi {R S : CommRingCat.{u}} (f : R ⟶ S) :
-    Mono (Spec.map f) ↔ Epi f := by
-  rw [← op_mono_iff]
-  exact Scheme.Spec.mono_map_iff_mono f.op
 
 /-- **An open subscheme of `Spec R` is covered by principal opens of `Spec R`.** For an open
 immersion `j : X ⟶ Spec R` and a point `x` of `X` there are `f` in `R`, not vanishing at `j x`, and
@@ -102,13 +94,6 @@ theorem flat_of_isOpenImmersion : φ.Flat :=
   AlgebraicGeometry.Flat.SpecMap_iff.mp
     (inferInstance : AlgebraicGeometry.Flat (Spec.map (CommRingCat.ofHom φ)))
 
-/-- The coordinate map of an affine open immersion is an epimorphism of commutative rings. -/
-theorem isEpi_of_isOpenImmersion :
-    letI := φ.toAlgebra
-    Algebra.IsEpi R S :=
-  letI := φ.toAlgebra
-  CommRingCat.epi_iff_epi.mp ((mono_SpecMap_iff_epi (CommRingCat.ofHom φ)).mp inferInstance)
-
 /-- **An affine open contains a principal open around each of its points.** Let
 `Spec φ : Spec S → Spec R` be an open immersion and `q` a prime of `S`. There is an element `f` of
 `R`, not in the preimage of `q`, such that `R → R_f` factors through `φ`. -/
@@ -134,7 +119,7 @@ theorem exists_comp_eq_of_le_jacobson_of_isOpenImmersion {A : Type*} [CommRing A
   let := φ.toAlgebra
   let := g.toAlgebra
   have : Module.Flat R S := φ.flat_of_isOpenImmersion
-  have := φ.isEpi_of_isOpenImmersion
+  have := φ.isEpi_of_mono_specMap
   let f' : S →ₐ[R] A ⧸ I := { f with commutes' := DFunLike.congr_fun h }
   obtain ⟨ψ, hψ⟩ := Algebra.IsEpi.exists_mkₐ_comp_eq_of_le_jacobson R hI f'
   exact ⟨ψ, ψ.comp_algebraMap, congrArg AlgHom.toRingHom hψ⟩
@@ -147,7 +132,7 @@ theorem exists_map_ne_zero_mul_eq_of_isOpenImmersion [Nontrivial S] (a : S) :
     ∃ r s : R, φ s ≠ 0 ∧ φ s * a = φ r := by
   let := φ.toAlgebra
   have : Module.Flat R S := φ.flat_of_isOpenImmersion
-  have := φ.isEpi_of_isOpenImmersion
+  have := φ.isEpi_of_mono_specMap
   exact Algebra.IsEpi.exists_algebraMap_notMem_mul_eq R bot_ne_top a
 
 /-- Let `Spec φ : Spec S → Spec R` be an open immersion with `S` Noetherian. Every element of `S` is
@@ -156,7 +141,7 @@ theorem exists_map_mem_nonZeroDivisors_mul_eq_of_isOpenImmersion [IsNoetherianRi
     ∃ r s : R, φ s ∈ nonZeroDivisors S ∧ φ s * a = φ r := by
   let := φ.toAlgebra
   have : Module.Flat R S := φ.flat_of_isOpenImmersion
-  have := φ.isEpi_of_isOpenImmersion
+  have := φ.isEpi_of_mono_specMap
   exact Algebra.IsEpi.exists_algebraMap_mem_nonZeroDivisors_mul_eq R a
 
 /-- The coordinate map of a nonempty affine open subscheme of the spectrum of a domain is
@@ -164,7 +149,7 @@ injective. -/
 theorem injective_of_isOpenImmersion [IsDomain R] [Nontrivial S] : Function.Injective φ := by
   let := φ.toAlgebra
   have : Module.Flat R S := φ.flat_of_isOpenImmersion
-  have := φ.isEpi_of_isOpenImmersion
+  have := φ.isEpi_of_mono_specMap
   exact FaithfulSMul.algebraMap_injective R S
 
 /-- A nonempty affine open subscheme `Spec S` of the spectrum of a domain `R` has the same field of
@@ -175,7 +160,7 @@ theorem isFractionRing_of_isOpenImmersion [IsDomain R] [Nontrivial S] (K : Type*
     (h : algebraMap R K = (algebraMap S K).comp φ) : IsFractionRing R K := by
   let := φ.toAlgebra
   have : Module.Flat R S := φ.flat_of_isOpenImmersion
-  have := φ.isEpi_of_isOpenImmersion
+  have := φ.isEpi_of_mono_specMap
   have : IsScalarTower R S K := .of_algebraMap_eq' h
   exact Algebra.IsEpi.isFractionRing_of_flat R S K
 
@@ -189,7 +174,7 @@ theorem mem_range_of_isIntegralElem_of_isOpenImmersion
     {a : S} (ha : φ.IsIntegralElem a) : a ∈ φ.range := by
   let := φ.toAlgebra
   have : Module.Flat R S := φ.flat_of_isOpenImmersion
-  have := φ.isEpi_of_isOpenImmersion
+  have := φ.isEpi_of_mono_specMap
   exact Algebra.IsEpi.mem_range_algebraMap_of_isIntegral hR ha
 
 /-- Let `Spec φ : Spec S → Spec R` be an open immersion with `R` normal: the localizations of `R` at

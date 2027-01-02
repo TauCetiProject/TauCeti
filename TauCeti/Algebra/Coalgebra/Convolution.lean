@@ -1089,7 +1089,7 @@ namespace LinearMap
 
 variable {R C D E A : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C]
   [CoalgebraStruct R C] [AddCommMonoid D] [Module R D] [AddCommMonoid E] [Module R E]
-  [Semiring A] [Algebra R A]
+  [NonUnitalNonAssocSemiring A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
 
 /-- Pulling an exterior product back along two maps followed by comultiplication gives
 convolution of the two pullbacks. -/
@@ -1102,8 +1102,8 @@ theorem mulTensor_comp_map_comp_comul (f : C →ₗ[R] D) (g : C →ₗ[R] E)
 
 /-- **Dominance of a product map, tested on a pair of points.** Let `f : C →ₗ[R] D` and
 `g : C →ₗ[R] E` be linear maps out of a module with a comultiplication, and `x : D →ₗ[R] A` and
-`y : E →ₗ[R] A` linear maps into an algebra. If the convolution product `(x ∘ f) * (y ∘ g)` is
-injective, then so is `(f ⊗ g) ∘ Δ`.
+`y : E →ₗ[R] A` linear maps into a module with bilinear multiplication. If the convolution product
+`(x ∘ f) * (y ∘ g)` is injective, then so is `(f ⊗ g) ∘ Δ`.
 
 For the restrictions `f` and `g` of functions on an affine group scheme `G` to closed subgroup
 schemes `B` and `U`, and points `x` of `B` and `y` of `U` with values in `A`, the convolution
