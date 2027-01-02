@@ -27,10 +27,10 @@ Let `E` be a real inner product space of dimension `n`.
   (`TauCeti.Examples.HarmonicExterior.not_tendsto_inner_cocompact`).
 * **The exterior Dirichlet problem.** In dimension `n ≥ 3` the solution with boundary datum `1` is
   `‖x‖ ^ (2 - n)` (`TauCeti.Examples.HarmonicExterior.isExteriorDirichletSolution_one`). The
-  condition at infinity is needed for uniqueness: `1 - ‖x‖ ^ (2 - n)`, or `log ‖x‖` when `n = 2`, is
-  harmonic on `‖x‖ > 1`, continuous on `‖x‖ ≥ 1` and zero on the sphere, like the function `0`, but
-  it vanishes nowhere on `‖x‖ > 1`
-  (`TauCeti.Examples.HarmonicExterior.exists_harmonicOnNhd_eqOn_sphere_zero_and_ne_zero`).
+  condition at infinity is needed for uniqueness: for `n ≥ 1` the function `1 - ‖x‖ ^ (2 - n)`, or
+  `log ‖x‖` when `n = 2`, is harmonic on `‖x‖ > 1`, continuous on `‖x‖ ≥ 1` and zero on the sphere,
+  like the function `0`, but it is nonzero at some point of `‖x‖ > 1`
+  (`TauCeti.Examples.HarmonicExterior.exists_harmonicOnNhd_eqOn_sphere_zero_and_exists_ne_zero`).
 
 ## References
 
@@ -112,26 +112,27 @@ theorem isExteriorDirichletSolution_one (hE : 3 ≤ finrank ℝ E) :
     fun x hx ↦ by simp [mem_sphere_zero_iff_norm.1 hx],
     by simpa using tendsto_norm_sub_rpow_cocompact hE (0 : E)⟩
 
-/-- **The condition at infinity is needed for uniqueness.** In every dimension `n` there is a
+/-- **The condition at infinity is needed for uniqueness.** In every dimension `n ≥ 1` there is a
 function that is harmonic on `‖x‖ > 1`, continuous on `‖x‖ ≥ 1` and zero on the unit sphere, as the
-function `0` is, but vanishes nowhere on `‖x‖ > 1`: for `n ≠ 2` it is `1 - ‖x‖ ^ (2 - n)`, and for
-`n = 2` it is `log ‖x‖`. -/
-theorem exists_harmonicOnNhd_eqOn_sphere_zero_and_ne_zero :
+function `0` is, but differs from `0` at some point with `‖x‖ > 1`: for `n ≠ 2` it is
+`1 - ‖x‖ ^ (2 - n)`, and for `n = 2` it is `log ‖x‖`. In dimension `0` no point has `‖x‖ > 1`. -/
+theorem exists_harmonicOnNhd_eqOn_sphere_zero_and_exists_ne_zero [Nontrivial E] :
     ∃ u : E → ℝ, HarmonicOnNhd u {x | 1 < ‖x‖} ∧ ContinuousOn u {x | 1 ≤ ‖x‖} ∧
-      EqOn u 0 (sphere 0 1) ∧ ∀ x, 1 < ‖x‖ → u x ≠ 0 := by
+      EqOn u 0 (sphere 0 1) ∧ ∃ x, 1 < ‖x‖ ∧ u x ≠ 0 := by
+  obtain ⟨x₀, hx₀⟩ := NormedSpace.exists_lt_norm ℝ E 1
   by_cases hE : finrank ℝ E = 2
   · refine ⟨fun x ↦ Real.log ‖x‖, fun x hx ↦ ?_,
       continuous_norm.continuousOn.log fun x hx ↦ (one_pos.trans_le hx).ne',
-      fun x hx ↦ by simp [mem_sphere_zero_iff_norm.1 hx], fun x hx ↦ (Real.log_pos hx).ne'⟩
+      fun x hx ↦ by simp [mem_sphere_zero_iff_norm.1 hx], x₀, hx₀, (Real.log_pos hx₀).ne'⟩
     simpa using harmonicOnNhd_log_norm_sub_of_finrank_eq_two hE (0 : E) x
       (norm_pos_iff.1 (one_pos.trans hx))
   · refine ⟨fun x ↦ 1 - ‖x‖ ^ (2 - finrank ℝ E : ℝ),
       (harmonicOnNhd_const 1).sub harmonicOnNhd_norm_rpow,
       continuousOn_const.sub continuousOn_norm_rpow,
-      fun x hx ↦ by simp [mem_sphere_zero_iff_norm.1 hx], fun x hx ↦ ?_⟩
+      fun x hx ↦ by simp [mem_sphere_zero_iff_norm.1 hx], x₀, hx₀, ?_⟩
     have hE' : (2 - finrank ℝ E : ℝ) ≠ 0 := sub_ne_zero.2 (mod_cast Ne.symm hE)
     rcases hE'.lt_or_gt with h | h
-    · exact (sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg hx h)).ne'
-    · exact (sub_neg.2 (Real.one_lt_rpow hx h)).ne
+    · exact (sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg hx₀ h)).ne'
+    · exact (sub_neg.2 (Real.one_lt_rpow hx₀ h)).ne
 
 end TauCeti.Examples.HarmonicExterior
