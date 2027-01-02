@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Periodic
 public import TauCeti.Analysis.Complex.Fuchsian.LimitSet
 public import TauCeti.NumberTheory.Modular.CycleGroup
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
 /-!

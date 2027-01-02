@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
-public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Negative
 public import TauCeti.Algebra.AlgebraicGroup.Product
 
 /-!
@@ -16,12 +16,14 @@ Let `G₁` and `G₂` be the affine groups over a commutative ring `k` with coor
 `H₁` and `H₂`. The product `G₁ × G₂` has coordinate Hopf algebra `H₁ ⊗[k] H₂`, and
 `TauCeti.AffineGroup.Product.pointsMulEquiv`, applied to Laurent series, identifies its loops with
 the pairs of a loop of `G₁` and a loop of `G₂`. This file records that a loop of `G₁ × G₂` is
-positive exactly when both of its components are positive.
+positive, or strictly negative, exactly when both of its components are.
 
 ## Main results
 
 * `TauCeti.HopfAlgebra.mem_range_positiveLoopToLoop_app_tensorProduct_iff`: positivity of a loop of
   a product of groups.
+* `TauCeti.HopfAlgebra.mem_negativeLoopSubgroup_tensorProduct_iff`: strict negativity of a loop of a
+  product of groups.
 * `CommHopfAlgCat.loopGroupFunctor_map_includeLeft_app_apply` and
   `CommHopfAlgCat.loopGroupFunctor_map_includeRight_app_apply`: the maps of loop groups induced by
   the two projections of the product are the components of `pointsMulEquiv`.
@@ -63,6 +65,31 @@ theorem mem_range_positiveLoopToLoop_app_tensorProduct_iff {R : CommAlgCat.{w} k
     rw [MulEquiv.symm_apply_eq]
     exact Prod.ext ((positiveLoopToLoop_app_apply k H₁ R p₁).symm.trans hp₁)
       ((positiveLoopToLoop_app_apply k H₂ R p₂).symm.trans hp₂)
+
+open AffineGroup.Product in
+/-- **Strictly negative loops of a product of groups.** A loop of `G₁ × G₂` is strictly negative
+exactly when its two components are strictly negative loops of `G₁` and of `G₂`. -/
+theorem mem_negativeLoopSubgroup_tensorProduct_iff {R : Type w} [CommRing R] [Algebra k R]
+    {g : WithConv (H₁ ⊗[k] H₂ →ₐ[k] R⸨X⸩)} :
+    g ∈ negativeLoopSubgroup k (H₁ ⊗[k] H₂) R ↔
+      (pointsMulEquiv g).1 ∈ negativeLoopSubgroup k H₁ R ∧
+        (pointsMulEquiv g).2 ∈ negativeLoopSubgroup k H₂ R := by
+  constructor
+  · rw [pointsMulEquiv_apply]
+    exact fun hg ↦ ⟨negativeLoopSubgroup_le_comap_mapDomain _ hg,
+      negativeLoopSubgroup_le_comap_mapDomain _ hg⟩
+  · rw [← pointsMulEquiv.symm_apply_apply g, MulEquiv.apply_symm_apply]
+    obtain ⟨g₁, g₂⟩ := pointsMulEquiv g
+    rintro ⟨h₁, h₂⟩
+    -- The loop `(g₁, g₂)` is the product of the images of `g₁` and `g₂` under the two inclusions.
+    have h₁' := negativeLoopSubgroup_le_comap_mapDomain
+      (Bialgebra.TensorProduct.projectLeft (R := k) (H₁ := H₁) (H₂ := H₂)) h₁
+    have h₂' := negativeLoopSubgroup_le_comap_mapDomain
+      (Bialgebra.TensorProduct.projectRight (R := k) (H₁ := H₁) (H₂ := H₂)) h₂
+    rw [Subgroup.mem_comap, BialgHom.mapDomain_apply] at h₁' h₂'
+    rw [← mul_one g₁, ← one_mul g₂, ← Prod.mk_mul_mk, map_mul, ← mapDomain_projectLeft,
+      ← mapDomain_projectRight]
+    exact mul_mem h₁' h₂'
 
 end TauCeti.HopfAlgebra
 
