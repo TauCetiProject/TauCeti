@@ -23,7 +23,8 @@ file also describes the points of pullbacks in `ContAction V G`.
 
 ## Main definitions
 
-* `Quiver.Hom.carrierMap`: the continuous map underlying a morphism of `ContAction V G`.
+* `Quiver.Hom.carrierMap`: the continuous map underlying a morphism of `ContAction V G`. It is
+  equivariant (`Quiver.Hom.carrierMap_smul`).
 
 ## Main results
 
@@ -98,18 +99,28 @@ theorem carrierMap_def {X Y : ContAction V G} (f : X ⟶ Y) :
     f.carrierMap = ((forget₂ V TopCat).map f.hom.hom).hom :=
   (rfl)
 
-/-- The continuous map underlying an identity morphism is the identity. -/
-@[simp]
-theorem carrierMap_id (X : ContAction V G) : carrierMap (𝟙 X) = ContinuousMap.id _ := by
-  simp [carrierMap_def]
-
 /-- The continuous map underlying a composite is the composite of the underlying maps. -/
 @[simp]
 theorem carrierMap_comp {X Y Z : ContAction V G} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).carrierMap = g.carrierMap.comp f.carrierMap := by
   simp [carrierMap_def]
 
+/-- The continuous map underlying a morphism is equivariant for the actions of `G` on the
+underlying topological spaces. -/
+@[simp]
+theorem carrierMap_smul {X Y : ContAction V G} (f : X ⟶ Y) (g : G)
+    (x : (forget₂ (Action V G) TopCat).obj X.obj) :
+    f.carrierMap (g • x) =
+      HSMul.hSMul (β := (forget₂ (Action V G) TopCat).obj Y.obj) g (f.carrierMap x) :=
+  ConcreteCategory.congr_hom ((((forget₂ V TopCat).mapAction G).map f.hom).comm g) x
+
 end Quiver.Hom
+
+/-- The continuous map underlying an identity morphism is the identity. -/
+@[simp]
+theorem ContAction.carrierMap_id (X : ContAction V G) :
+    Quiver.Hom.carrierMap (𝟙 X) = ContinuousMap.id _ := by
+  simp [Quiver.Hom.carrierMap_def]
 
 /-- Pullbacks of objects with a continuous action are computed on underlying sets, if `V` has
 pullbacks and `forget₂ V TopCat` preserves them: for a pullback `P` of `f : X ⟶ Z` and
