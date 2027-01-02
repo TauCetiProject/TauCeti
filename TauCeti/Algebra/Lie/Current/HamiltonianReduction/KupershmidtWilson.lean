@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.Miura
+public import TauCeti.Algebra.Lie.Killing.InvariantForm
 public import TauCeti.Algebra.Lie.Oper.ScalarOperator
 import Mathlib.Algebra.CharZero.Infinite
 
@@ -14,7 +15,8 @@ import Mathlib.Algebra.CharZero.Infinite
 
 Let `H` be the diagonal Cartan subalgebra of `𝔤 = sl (Fin (m + 1)) K` over a field `K` of
 characteristic zero, let `(2ρ^∨, e, f)` be the principal `sl₂` triple for which `f` has ones on the
-subdiagonal, and let `κ` be a nondegenerate invariant symmetric form on `𝔤`.
+subdiagonal, and let `κ` be a nondegenerate invariant form on `𝔤`, which is then symmetric
+(`LinearMap.BilinForm.lieInvariant.isSymm_of_isKilling`).
 
 An oper `d + (f + ∑ j, q_j p_j) dt`, for a basis `p` of `ker (ad e)`, is the same as a scalar
 differential operator `L = ∂^(m+1) + l_(m-1) ∂^(m-1) + ⋯ + l₀` whose coefficients are Laurent series
@@ -216,7 +218,7 @@ section Poisson
 variable [Field K] [CharZero K] (c : Basis ι K (sl (Fin (m + 1)) K))
   (a : Basis μ K (specialLinearDiagonalCartan m K))
   {κ : LinearMap.BilinForm K (sl (Fin (m + 1)) K)} (hκ : κ.lieInvariant (sl (Fin (m + 1)) K))
-  (hκs : κ.IsSymm) (hκb : Function.Bijective κ) {e f : sl (Fin (m + 1)) K}
+  (hκb : Function.Bijective κ) {e f : sl (Fin (m + 1)) K}
   (t : IsSl2Triple ((twoWeylVector (rootSystem (specialLinearDiagonalCartan m K)).flip
     (specialLinearPositiveBase m K).flip : specialLinearDiagonalCartan m K) :
       sl (Fin (m + 1)) K) e f) (hf : f.val.IsUnitUpperHessenberg)
@@ -238,20 +240,22 @@ functions of the coefficients of scalar operators which corresponds to the brack
 `TauCeti.CurrentAlgebra.scalarOperatorEquiv`. -/
 def scalarOperatorPoisson : PoissonBracket K (LaurentCoordinateAlgebra (Fin m) K) :=
   PoissonBracket.congr (scalarOperatorEquiv t hf p).toAlgEquiv.symm
-    (drinfeldSokolovOperPoisson c hκ hκs hκb t p)
+    (drinfeldSokolovOperPoisson c hκ hκ.isSymm_of_isKilling hκb t p)
 
 /-- The values of the bracket on functions of scalar operators. -/
 theorem scalarOperatorPoisson_apply (u v : LaurentCoordinateAlgebra (Fin m) K) :
-    scalarOperatorPoisson c hκ hκs hκb t hf p u v =
-      (scalarOperatorEquiv t hf p).symm (drinfeldSokolovOperPoisson c hκ hκs hκb t p
-        (scalarOperatorEquiv t hf p u) (scalarOperatorEquiv t hf p v)) :=
+    scalarOperatorPoisson c hκ hκb t hf p u v =
+      (scalarOperatorEquiv t hf p).symm
+        (drinfeldSokolovOperPoisson c hκ hκ.isSymm_of_isKilling hκb t p
+          (scalarOperatorEquiv t hf p u) (scalarOperatorEquiv t hf p v)) :=
   PoissonBracket.congr_apply (scalarOperatorEquiv t hf p).toAlgEquiv.symm _ u v
 
 /-- The isomorphism of the functions of scalar operators with the functions on opers is a Poisson
 isomorphism. -/
 theorem isPoissonHom_scalarOperatorEquiv :
-    PoissonBracket.IsPoissonHom (scalarOperatorPoisson c hκ hκs hκb t hf p)
-      (drinfeldSokolovOperPoisson c hκ hκs hκb t p) (scalarOperatorEquiv t hf p).toAlgEquiv :=
+    PoissonBracket.IsPoissonHom (scalarOperatorPoisson c hκ hκb t hf p)
+      (drinfeldSokolovOperPoisson c hκ hκ.isSymm_of_isKilling hκb t p)
+      (scalarOperatorEquiv t hf p).toAlgEquiv :=
   (PoissonBracket.isPoissonHom_congr (scalarOperatorEquiv t hf p).toAlgEquiv.symm _).symm
 
 /-- **The Kupershmidt–Wilson theorem**: multiplying out the product
@@ -261,16 +265,16 @@ coefficients of scalar operators, with the transported Drinfeld–Sokolov bracke
 `TauCeti.CurrentAlgebra.scalarOperatorPoisson`, to the functions on the connections for the diagonal
 Cartan subalgebra `H`, with the Heisenberg bracket of the restriction of `κ` to `H`. -/
 theorem isPoissonHom_kupershmidtWilsonHom :
-    PoissonBracket.IsPoissonHom (scalarOperatorPoisson c hκ hκs hκb t hf p)
+    PoissonBracket.IsPoissonHom (scalarOperatorPoisson c hκ hκb t hf p)
       (affinePoisson a (hκ.compl₁₂ (specialLinearDiagonalCartan m K).incl)
-        (hκs.compl₁₂ (specialLinearDiagonalCartan m K).incl.toLinearMap))
+        (hκ.isSymm_of_isKilling.compl₁₂ (specialLinearDiagonalCartan m K).incl.toLinearMap))
       (kupershmidtWilsonHom a (hκ.bijective_compl₁₂_incl hκb)) := by
   have h : kupershmidtWilsonHom a (hκ.bijective_compl₁₂_incl hκb) =
       (miuraHom c a hκb t p).comp (scalarOperatorEquiv t hf p).toAlgEquiv :=
     AlgHom.ext fun u ↦ (miuraHom_scalarOperatorEquiv c a hκ hκb t hf p u).symm
   rw [h]
-  exact (isPoissonHom_miuraHom c a hκ hκs hκb t p).comp
-    (isPoissonHom_scalarOperatorEquiv c hκ hκs hκb t hf p)
+  exact (isPoissonHom_miuraHom c a hκ hκ.isSymm_of_isKilling hκb t p).comp
+    (isPoissonHom_scalarOperatorEquiv c hκ hκb t hf p)
 
 end Poisson
 

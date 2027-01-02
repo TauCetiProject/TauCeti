@@ -46,71 +46,6 @@ namespace TauCeti
 
 variable {R B : Type*} [CommRing R] [CommRing B] [Algebra R B] {m : ℕ}
 
-variable (R B m) in
-/-- **The diagonal entries** `u₀, …, uₘ ∈ B` of an element `u` of `B ⊗ H`, where `H` is the algebra
-of diagonal matrices in `sl (Fin (m + 1)) R`. -/
-noncomputable def slDiagonalEntries :
-    B ⊗[R] specialLinearDiagonalCartan m R →ₗ[B] Fin (m + 1) → B :=
-  diagLinearMap (Fin (m + 1)) B B ∘ₗ (sl (Fin (m + 1)) B).incl.toLinearMap ∘ₗ
-    (baseChangeEquiv R B (Fin (m + 1))).toLieHom.toLinearMap ∘ₗ
-      (specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B
-
-/-- The diagonal entries of `u ∈ B ⊗ H` are those of its matrix over `B`. -/
-theorem slDiagonalEntries_eq_diag (u : B ⊗[R] specialLinearDiagonalCartan m R) :
-    slDiagonalEntries R B m u = (baseChangeEquiv R B (Fin (m + 1))
-      ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u)).val.diag := by
-  simp [slDiagonalEntries]
-
-/-- The matrix of `u ∈ B ⊗ H` is the diagonal matrix of its diagonal entries. -/
-@[simp]
-theorem coe_baseChangeEquiv_baseChange_incl (u : B ⊗[R] specialLinearDiagonalCartan m R) :
-    (baseChangeEquiv R B (Fin (m + 1))
-      ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u)).val =
-      diagonal (slDiagonalEntries R B m u) := by
-  have hu : (baseChangeEquiv R B (Fin (m + 1))
-      ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u)).val.IsDiag := by
-    induction u with
-    | add u v hu hv =>
-      rw [map_add, map_add, AddMemClass.coe_add]
-      exact hu.add hv
-    | tmul b x =>
-      intro i j hij
-      simp [(mem_specialLinearDiagonalCartan_iff m R _).1 x.property hij]
-  rw [slDiagonalEntries_eq_diag, hu.diagonal_diag]
-
-/-- The diagonal entries of `b ⊗ x` are the products `b xᵢᵢ`. -/
-@[simp]
-theorem slDiagonalEntries_tmul (b : B) (x : specialLinearDiagonalCartan m R) (i : Fin (m + 1)) :
-    slDiagonalEntries R B m (b ⊗ₜ x) i = b * algebraMap R B (x.val.val i i) := by
-  simp [slDiagonalEntries]
-
-/-- Let `g : B → B'` be an `R`-linear map between commutative `R`-algebras, for instance a
-derivation of `B`. The diagonal entries of the image of `u` under `B ⊗ H → B' ⊗ H` are obtained by
-applying `g` to those of `u`. -/
-@[simp]
-theorem slDiagonalEntries_rTensor {B' : Type*} [CommRing B'] [Algebra R B'] (g : B →ₗ[R] B')
-    (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin (m + 1)) :
-    slDiagonalEntries R B' m (g.rTensor (specialLinearDiagonalCartan m R) u) i =
-      g (slDiagonalEntries R B m u i) := by
-  induction u with
-  | add u v hu hv => simp only [map_add, Pi.add_apply, hu, hv]
-  | tmul b x => simp [← Algebra.commutes, ← Algebra.smul_def]
-
-/-- The diagonal entries are natural in the coefficient algebra. -/
-@[simp]
-theorem slDiagonalEntries_map {B' : Type*} [CommRing B'] [Algebra R B'] (g : B →ₐ[R] B')
-    (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin (m + 1)) :
-    slDiagonalEntries R B' m (ExtendScalars.map g LieHom.id u) i =
-      g (slDiagonalEntries R B m u i) := by
-  rw [ExtendScalars.map_lieHomId_eq_rTensor, slDiagonalEntries_rTensor, AlgHom.coe_toLinearMap]
-
-/-- The diagonal entries of an element of `B ⊗ H` have sum zero. -/
--- As `simp↓` it also applies before the entries of a given element are computed.
-@[simp, simp↓]
-theorem sum_slDiagonalEntries (u : B ⊗[R] specialLinearDiagonalCartan m R) :
-    ∑ i, slDiagonalEntries R B m u i = 0 := by
-  rw [← trace_diagonal, ← coe_baseChangeEquiv_baseChange_incl, mem_sl_iff.1 (Subtype.property _)]
-
 /-- The entrywise map takes diagonal matrices to diagonal matrices. -/
 theorem map_incl_mem_specialLinearDiagonalCartan (x : specialLinearDiagonalCartan m R) :
     (SpecialLinear.map (Algebra.ofId R B)).comp (specialLinearDiagonalCartan m R).incl x ∈
@@ -151,12 +86,74 @@ theorem coe_specialLinearDiagonalCartanBaseChangeEquiv
     (specialLinearDiagonalCartanBaseChangeEquiv R B m u : sl (Fin (m + 1)) B) =
       baseChangeEquiv R B (Fin (m + 1))
         ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u) := by
-  induction u with
-  | add u v hu hv => simp only [map_add, AddMemClass.coe_add, hu, hv]
-  | tmul b x =>
-    refine Subtype.ext ?_
-    rw [specialLinearDiagonalCartanBaseChangeEquiv, IsBaseChange.coe_lieEquivOfCodRestrict_tmul]
-    simp [-coe_map, coe_map_ofId]
+  have h : (specialLinearDiagonalCartan m B).incl.comp
+      (specialLinearDiagonalCartanBaseChangeEquiv R B m).toLieHom =
+        (baseChangeEquiv R B (Fin (m + 1))).toLieHom.comp
+          (LieHom.baseChange B (specialLinearDiagonalCartan m R).incl) :=
+    LieHom.baseChange_ext fun x ↦ Subtype.ext <| by
+      simp [specialLinearDiagonalCartanBaseChangeEquiv, -coe_map, coe_map_ofId]
+  rw [← LieHom.coe_baseChange, LieHom.coe_toLinearMap]
+  simpa using DFunLike.congr_fun h u
+
+variable (R B m) in
+/-- **The diagonal entries** `u₀, …, uₘ ∈ B` of an element `u` of `B ⊗ H`, where `H` is the algebra
+of diagonal matrices in `sl (Fin (m + 1)) R`. -/
+noncomputable def slDiagonalEntries :
+    B ⊗[R] specialLinearDiagonalCartan m R →ₗ[B] Fin (m + 1) → B :=
+  diagLinearMap (Fin (m + 1)) B B ∘ₗ (sl (Fin (m + 1)) B).incl.toLinearMap ∘ₗ
+    (baseChangeEquiv R B (Fin (m + 1))).toLieHom.toLinearMap ∘ₗ
+      (specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B
+
+/-- The diagonal entries of `u ∈ B ⊗ H` are those of its matrix over `B`. -/
+theorem slDiagonalEntries_eq_diag (u : B ⊗[R] specialLinearDiagonalCartan m R) :
+    slDiagonalEntries R B m u = (baseChangeEquiv R B (Fin (m + 1))
+      ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u)).val.diag := by
+  simp [slDiagonalEntries]
+
+/-- The matrix of `u ∈ B ⊗ H` is the diagonal matrix of its diagonal entries. -/
+@[simp]
+theorem coe_baseChangeEquiv_baseChange_incl (u : B ⊗[R] specialLinearDiagonalCartan m R) :
+    (baseChangeEquiv R B (Fin (m + 1))
+      ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u)).val =
+      diagonal (slDiagonalEntries R B m u) := by
+  have hu := (mem_specialLinearDiagonalCartan_iff m B _).1
+    (specialLinearDiagonalCartanBaseChangeEquiv R B m u).property
+  rw [coe_specialLinearDiagonalCartanBaseChangeEquiv] at hu
+  rw [slDiagonalEntries_eq_diag, hu.diagonal_diag]
+
+/-- The diagonal entries of `b ⊗ x` are the products `b xᵢᵢ`. -/
+@[simp]
+theorem slDiagonalEntries_tmul (b : B) (x : specialLinearDiagonalCartan m R) (i : Fin (m + 1)) :
+    slDiagonalEntries R B m (b ⊗ₜ x) i = b * algebraMap R B (x.val.val i i) := by
+  simp [slDiagonalEntries]
+
+/-- Let `g : B → B'` be an `R`-linear map between commutative `R`-algebras, for instance a
+derivation of `B`. The diagonal entries of the image of `u` under `B ⊗ H → B' ⊗ H` are obtained by
+applying `g` to those of `u`. -/
+@[simp]
+theorem slDiagonalEntries_rTensor {B' : Type*} [CommRing B'] [Algebra R B'] (g : B →ₗ[R] B')
+    (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin (m + 1)) :
+    slDiagonalEntries R B' m (g.rTensor (specialLinearDiagonalCartan m R) u) i =
+      g (slDiagonalEntries R B m u i) := by
+  have h := LieHom.baseChange_rTensor (specialLinearDiagonalCartan m R).incl g u
+  simp only [← LieHom.coe_toLinearMap, LieHom.coe_baseChange] at h
+  rw [slDiagonalEntries_eq_diag, h, coe_baseChangeEquiv_rTensor, slDiagonalEntries_eq_diag,
+    diag_map, Function.comp_apply]
+
+/-- The diagonal entries are natural in the coefficient algebra. -/
+@[simp]
+theorem slDiagonalEntries_map {B' : Type*} [CommRing B'] [Algebra R B'] (g : B →ₐ[R] B')
+    (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin (m + 1)) :
+    slDiagonalEntries R B' m (ExtendScalars.map g LieHom.id u) i =
+      g (slDiagonalEntries R B m u i) := by
+  rw [ExtendScalars.map_lieHomId_eq_rTensor, slDiagonalEntries_rTensor, AlgHom.coe_toLinearMap]
+
+/-- The diagonal entries of an element of `B ⊗ H` have sum zero. -/
+-- As `simp↓` it also applies before the entries of a given element are computed.
+@[simp, simp↓]
+theorem sum_slDiagonalEntries (u : B ⊗[R] specialLinearDiagonalCartan m R) :
+    ∑ i, slDiagonalEntries R B m u i = 0 := by
+  rw [← trace_diagonal, ← coe_baseChangeEquiv_baseChange_incl, mem_sl_iff.1 (Subtype.property _)]
 
 /-- The element of `B ⊗ H` which corresponds to a diagonal matrix `x` over `B` has the diagonal
 entries of `x`. -/

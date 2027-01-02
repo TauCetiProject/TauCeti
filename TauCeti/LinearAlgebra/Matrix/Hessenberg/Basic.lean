@@ -444,8 +444,7 @@ theorem IsUpperHessenberg.exists_isUnitUpperHessenberg_diagonal_mul_mul_diagonal
   refine ⟨Fin.partialProd fun j ↦ (h j).unit⁻¹, isUnitUpperHessenberg_fin_succ_iff.2
     ⟨isUpperHessenberg_fin_iff.2 fun i j hij ↦ ?_, fun j ↦ ?_⟩⟩
   · rw [mul_diagonal, diagonal_mul, isUpperHessenberg_fin_iff.1 hM i j hij, mul_zero, zero_mul]
-  · rw [mul_diagonal, diagonal_mul, Fin.partialProd_succ, Units.val_mul, mul_assoc (Units.val _),
-      (h j).val_inv_mul, mul_one, Units.mul_inv]
+  · simp [Fin.partialProd_succ, mul_assoc]
 
 namespace IsUnitUpperHessenberg
 

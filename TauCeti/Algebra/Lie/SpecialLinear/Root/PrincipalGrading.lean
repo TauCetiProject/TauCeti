@@ -242,9 +242,10 @@ theorem _root_.IsSl2Triple.coe_f_apply_succ_ne_zero {e f : sl (Fin (r + 1)) K}
   have hr : (specialLinearDiagonalCartanBasis r K k : sl (Fin (r + 1)) K).val
       k.castSucc k.castSucc = 1 := by
     simp [val_singleSubSingle, (Fin.castSucc_lt_succ (i := k)).ne']
+  rw [rootSystem_coroot_specialLinearSimpleRootIndex, ← hcx, smul_lie] at hxf
   have h : c * f.val k.succ k.castSucc = 1 := by
-    rw [rootSystem_coroot_specialLinearSimpleRootIndex, ← hcx, smul_lie] at hxf
-    rw [← hl, ← smul_eq_mul, ← Matrix.smul_apply, ← SetLike.val_smul, hxf, hr]
+    simpa only [SetLike.val_smul, Matrix.smul_apply, smul_eq_mul, hl, hr] using
+      congrArg (fun z : sl (Fin (r + 1)) K ↦ z.val k.castSucc k.castSucc) hxf
   exact right_ne_zero_of_mul_eq_one h
 
 /-- **Normalization of the principal triple.** For every `sl₂` triple `(2ρ^∨, e, f)` in

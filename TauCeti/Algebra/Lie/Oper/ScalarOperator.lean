@@ -127,7 +127,8 @@ theorem slScalarOperator_eq_X_pow_add_sum (a : B ⊗[R] sl (Fin (m + 1)) R) :
 variable {B' : Type*} [CommRing B'] [Algebra R B'] {δ} {δ' : Derivation R B' B'}
 
 /-- **Naturality of the scalar operator of a connection** in the differential algebra. -/
-@[simp]
+-- As `simp↓` it also applies before a scalar operator is written as a product.
+@[simp, simp↓]
 theorem map_slScalarOperator (g : B →ₐ[R] B')
     (hg : ∀ b, (g : B →+* B') (δ b) = δ' ((g : B →+* B') b)) (a : B ⊗[R] sl (Fin (m + 1)) R) :
     OperatorRing.map (g : B →+* B') hg (δ.slScalarOperator a) =
@@ -376,15 +377,16 @@ theorem miura_eq_miura_iff_prod_eq :
   rw [hφ] at t'
   have hinj : Function.Injective
       ((φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ sl (Fin (m + 1)) K).toLinearMap.baseChange B) := by
-    rw [LinearMap.baseChange_eq_lTensor]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ φ.injective
+    rw [← LieHom.coe_baseChange, ← LieEquiv.toLieHom_baseChange]
+    exact (φ.baseChange B).injective
   have hfix (v : B ⊗[K] specialLinearDiagonalCartan m K) :
       (φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ _).toLinearMap.baseChange B
         ((specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B v) =
           (specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B v := by
-    induction v with
-    | add v w hv hw => simp only [map_add, hv, hw]
-    | tmul b x => simp [hφ]
+    have h : (φ : sl (Fin (m + 1)) K →ₗ⁅K⁆ _).toLinearMap ∘ₗ
+        (specialLinearDiagonalCartan m K).incl.toLinearMap =
+          (specialLinearDiagonalCartan m K).incl.toLinearMap := LinearMap.ext hφ
+    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, h]
   have hmiura (v : B ⊗[K] specialLinearDiagonalCartan m K) :=
     t.baseChange_miura δ t' φ rfl rfl
       (baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero _ v)
