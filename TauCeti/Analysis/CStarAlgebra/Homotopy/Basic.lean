@@ -328,8 +328,9 @@ end Homotopy
 
 section CocompactMap
 
-variable {X Y 𝕜 A : Type*} [TopologicalSpace X] [TopologicalSpace Y] [CommSemiring 𝕜]
-  [NonUnitalNormedRing A] [StarRing A] [NormedStarGroup A] [Module 𝕜 A] [ContinuousConstSMul 𝕜 A]
+variable {X Y 𝕜 A : Type*} [TopologicalSpace X] [TopologicalSpace Y] [Monoid 𝕜]
+  [NonUnitalNormedRing A] [StarAddMonoid A] [NormedStarGroup A] [DistribMulAction 𝕜 A]
+  [ContinuousConstSMul 𝕜 A]
   {g₀ g₁ : CocompactMap X Y}
 
 /-- **Proper homotopies.** A cocompact map `g : [0, 1] × X → Y` with ends `g₀, g₁ : X → Y` gives a

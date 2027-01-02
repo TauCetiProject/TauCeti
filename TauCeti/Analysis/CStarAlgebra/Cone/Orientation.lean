@@ -9,7 +9,8 @@ public import TauCeti.Analysis.CStarAlgebra.Cone.Basic
 public import TauCeti.Analysis.CStarAlgebra.Homotopy.KTheory
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Sum
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Orthogonal
-import TauCeti.Topology.Maps.Proper.Basic
+import TauCeti.Analysis.CStarAlgebra.Cone.KOneSuspension
+import TauCeti.Analysis.Complex.ReflectionHomotopy
 
 /-!
 # Orientation reversal on the K-theory of suspensions
@@ -34,7 +35,8 @@ latter contracts to the zero map. On K-theory an orthogonal sum induces the sum 
 On the double suspension `S²A`, exchanging the two suspension coordinates is homotopic to reversing
 one of them (`TauCeti.CStarSuspension.flipStarAlgEquiv_homotopic_symmEquiv`): in the coordinate
 `z ∈ ℂ` of `TauCeti.CStarSuspension.doubleEquivComplex` both are reflections of the plane, which are
-joined by rotations. So the exchange also acts by `-1` on the K-theory of `S²A`.
+joined by the proper homotopy `TauCeti.Complex.reflectionHomotopy`. So the exchange also acts by
+`-1` on the K-theory of `S²A`.
 
 ## Main declarations
 
@@ -46,14 +48,16 @@ joined by rotations. So the exchange also acts by `-1` on the K-theory of `S²A`
 * `TauCeti.CStarSuspension.unitizationKZero_map_flipStarAlgEquiv`,
   `TauCeti.CStarSuspension.unitizationKOne_map_flipStarAlgEquiv`: exchanging the two suspension
   coordinates acts by negation on `K₀(S²A)` and by inversion on `K₁(S²A)`.
+* `TauCeti.CStarSuspension.unitizationKZero_map_map_flipStarAlgEquiv`: exchanging the two inner
+  coordinates of a triple suspension acts by negation on `K₀(S³A)`.
 -/
 
 public section
 
 noncomputable section
 
-open Filter Set unitInterval
-open scoped CStarAlgebra ComplexConjugate
+open Set unitInterval
+open scoped CStarAlgebra
 
 namespace TauCeti
 
@@ -224,6 +228,7 @@ private theorem exists_orthogonal_homotopic_id_symmEquiv :
 
 /-- **Orientation reversal acts by negation on `K₀` of a suspension.** For a class `x` of
 `K₀(SA)`, the reversal `symmEquiv : f ↦ (t ↦ f (1 - t))` sends `x` to `-x`. -/
+@[simp]
 theorem unitizationKZero_map_symmEquiv (x : UnitizationKZero ℂ (CStarSuspension A)) :
     UnitizationKZero.map (symmEquiv ℂ A).toNonUnitalStarAlgHom x = -x := by
   obtain ⟨α, β, τ, hτ, hαβ, hα, hβ, hτ'⟩ := exists_orthogonal_homotopic_id_symmEquiv A
@@ -234,6 +239,7 @@ theorem unitizationKZero_map_symmEquiv (x : UnitizationKZero ℂ (CStarSuspensio
 
 /-- **Orientation reversal acts by inversion on `K₁` of a suspension.** For a class `x` of
 `K₁(SA)`, the reversal `symmEquiv : f ↦ (t ↦ f (1 - t))` sends `x` to `x⁻¹`. -/
+@[simp]
 theorem unitizationKOne_map_symmEquiv (x : UnitizationKOne ℂ (CStarSuspension A)) :
     UnitizationKOne.map (symmEquiv ℂ A).toNonUnitalStarAlgHom x = x⁻¹ := by
   obtain ⟨α, β, τ, hτ, hαβ, hα, hβ, hτ'⟩ := exists_orthogonal_homotopic_id_symmEquiv A
@@ -246,69 +252,59 @@ end Orientation
 
 section Flip
 
-/-- The reflections `z ↦ exp(iπ(1 + r)/2) conj(z)` of the plane, for `r ∈ [0, 1]`. They join the
-exchange `x + iy ↦ y + ix` of the two coordinates to the reversal `x + iy ↦ -x + iy` of the first
-one. -/
-private def planeReflection : CocompactMap (I × ℂ) ℂ where
-  toFun p := Complex.exp (((Real.pi * (1 + p.1) / 2 : ℝ) : ℂ) * Complex.I) * conj p.2
-  cocompact_tendsto' := by
-    rw [← Metric.cobounded_eq_cocompact (α := ℂ), ← tendsto_norm_atTop_iff_cobounded]
-    simp_rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, RCLike.norm_conj]
-    exact tendsto_norm_cocompact_atTop.comp isProperMap_snd_of_compactSpace.tendsto_cocompact
-
-private theorem planeReflection_apply (p : I × ℂ) :
-    planeReflection p =
-      Complex.exp (((Real.pi * (1 + p.1) / 2 : ℝ) : ℂ) * Complex.I) * conj p.2 :=
-  rfl
-
-private theorem planeReflection_zero (z : ℂ) : planeReflection (0, z) = ⟨z.im, z.re⟩ := by
-  apply Complex.ext <;> simp [planeReflection_apply]
-
-private theorem planeReflection_one (z : ℂ) : planeReflection (1, z) = ⟨-z.re, z.im⟩ := by
-  apply Complex.ext <;> simp [planeReflection_apply, one_add_one_eq_two]
-
-variable (A) in
 /-- **Exchanging two suspension coordinates is homotopic to reversing one of them.** On the double
 suspension `S²A`, the exchange `f ↦ (s ↦ t ↦ f t s)` is homotopic to the orientation reversal of the
 outer coordinate: both are reflections of the plane, and a rotation joins them. -/
-theorem flipStarAlgEquiv_homotopic_symmEquiv :
+theorem flipStarAlgEquiv_homotopic_symmEquiv (𝕜 A : Type*) [Monoid 𝕜] [NonUnitalNormedRing A]
+    [StarAddMonoid A] [NormedStarGroup A] [DistribMulAction 𝕜 A] [ContinuousConstSMul 𝕜 A] :
     NonUnitalStarAlgHom.Homotopic
-      (ZeroAtInftyContinuousMap.flipStarAlgEquiv ℂ (Ioo (0 : ℝ) 1) (Ioo (0 : ℝ) 1)
+      (ZeroAtInftyContinuousMap.flipStarAlgEquiv 𝕜 (Ioo (0 : ℝ) 1) (Ioo (0 : ℝ) 1)
         A).toNonUnitalStarAlgHom
-      (symmEquiv ℂ (CStarSuspension A)).toNonUnitalStarAlgHom := by
-  let e := doubleEquivComplex ℂ A
-  let slice (r : I) : CocompactMap ℂ (I × ℂ) := ⟨.prodMk (.const ℂ r) (.id ℂ),
-    .of_tendsto_comp (g := Prod.snd) tendsto_id
-      isProperMap_snd_of_compactSpace.comap_cocompact.le⟩
-  have h := ((NonUnitalStarAlgHom.Homotopy.ofCocompactMap (𝕜 := ℂ) (A := A)
-    (g₀ := planeReflection.comp (slice 0)) (g₁ := planeReflection.comp (slice 1))
-    planeReflection (fun _ ↦ rfl) fun _ ↦ rfl).homotopic.compRight
-      e.toNonUnitalStarAlgHom).compLeft e.symm.toNonUnitalStarAlgHom
-        (map_continuous e.symm.toNonUnitalStarAlgHom)
-  have h₀ (z : ℂ) : slice 0 z = (0, z) := rfl
-  have h₁ (z : ℂ) : slice 1 z = (1, z) := rfl
+      (symmEquiv 𝕜 (CStarSuspension A)).toNonUnitalStarAlgHom := by
+  let e := doubleEquivComplex 𝕜 A
+  -- the two ends of `reflectionHomotopy`, as cocompact maps
+  let g (r : I) : CocompactMap ℂ ℂ :=
+    (Complex.conjReflection (Circle.exp (Real.pi * (1 + r) / 2))).toHomeomorph.toCocompactMap
+  have hg (r : I) (z : ℂ) : Complex.reflectionHomotopy (r, z) = g r z :=
+    Complex.reflectionHomotopy_apply (r, z)
+  have he : Continuous e.symm.toNonUnitalStarAlgHom :=
+    (isometry_doubleEquivComplex.right_inv e.apply_symm_apply).continuous
+  have h := ((NonUnitalStarAlgHom.Homotopy.ofCocompactMap (𝕜 := 𝕜) (A := A)
+    Complex.reflectionHomotopy (hg 0) (hg 1)).homotopic.compRight
+      e.toNonUnitalStarAlgHom).compLeft e.symm.toNonUnitalStarAlgHom he
   convert h using 1
   · ext f s t
-    simp [e, h₀, planeReflection_zero, -iooZeroOneHomeomorphReal_apply]
+    simp [e, ← hg, -iooZeroOneHomeomorphReal_apply]
   · ext f s t
-    simp [e, h₁, planeReflection_one, ← iooZeroOneHomeomorphReal_iooSymmHomeomorph,
-      -iooZeroOneHomeomorphReal_apply]
+    simp [e, ← hg, ← iooZeroOneHomeomorphReal_iooSymmHomeomorph, -iooZeroOneHomeomorphReal_apply]
 
 /-- **Exchanging two suspension coordinates acts by negation on `K₀`** of the double suspension. -/
+@[simp]
 theorem unitizationKZero_map_flipStarAlgEquiv
     (x : UnitizationKZero ℂ (CStarSuspension (CStarSuspension A))) :
     UnitizationKZero.map (ZeroAtInftyContinuousMap.flipStarAlgEquiv ℂ (Ioo (0 : ℝ) 1)
       (Ioo (0 : ℝ) 1) A).toNonUnitalStarAlgHom x = -x := by
-  rw [(flipStarAlgEquiv_homotopic_symmEquiv A).unitizationKZero_map_eq,
+  rw [(flipStarAlgEquiv_homotopic_symmEquiv ℂ A).unitizationKZero_map_eq,
     unitizationKZero_map_symmEquiv]
 
 /-- **Exchanging two suspension coordinates acts by inversion on `K₁`** of the double suspension. -/
+@[simp]
 theorem unitizationKOne_map_flipStarAlgEquiv
     (x : UnitizationKOne ℂ (CStarSuspension (CStarSuspension A))) :
     UnitizationKOne.map (ZeroAtInftyContinuousMap.flipStarAlgEquiv ℂ (Ioo (0 : ℝ) 1)
       (Ioo (0 : ℝ) 1) A).toNonUnitalStarAlgHom x = x⁻¹ := by
-  rw [(flipStarAlgEquiv_homotopic_symmEquiv A).unitizationKOne_map_eq,
+  rw [(flipStarAlgEquiv_homotopic_symmEquiv ℂ A).unitizationKOne_map_eq,
     unitizationKOne_map_symmEquiv]
+
+/-- **Exchanging the two inner coordinates of a triple suspension acts by negation on `K₀`.** -/
+@[simp]
+theorem unitizationKZero_map_map_flipStarAlgEquiv
+    (x : UnitizationKZero ℂ (CStarSuspension (CStarSuspension (CStarSuspension A)))) :
+    UnitizationKZero.map (CStarSuspension.map (ZeroAtInftyContinuousMap.flipStarAlgEquiv ℂ
+      (Ioo (0 : ℝ) 1) (Ioo (0 : ℝ) 1) A).toNonUnitalStarAlgHom) x = -x := by
+  obtain ⟨y, rfl⟩ := (UnitizationKOne.suspensionEquiv _).surjective x
+  rw [← UnitizationKOne.suspensionEquiv_map, ← map_neg, MonoidHom.toAdditive_apply_apply,
+    unitizationKOne_map_flipStarAlgEquiv, ofMul_inv, ofMul_toMul]
 
 end Flip
 

@@ -40,11 +40,11 @@ C⋆-algebras of functions vanishing at infinity:
   `evalKerSubalgebra S A y₀ ≃⋆ₐ[S] C₀(X, A)` for a compact `R₁` space `Y` and an open embedding
   `e : X → Y` omitting only `y₀`, the composite of `evalKerStarAlgEquivZeroOnComplRange` with the
   inverse of `extendZeroStarAlgEquiv`.
-* `ZeroAtInftyContinuousMap.uncurryStarAlgEquiv`: for a normed star ring `B`, uncurrying
-  `ZeroAtInftyContinuousMap.uncurry` as the isometric star isomorphism
+* `ZeroAtInftyContinuousMap.uncurryStarAlgEquiv`: for a normed ring `B` with an isometric additive
+  involution, uncurrying `ZeroAtInftyContinuousMap.uncurry` as the isometric star isomorphism
   `C₀(X, C₀(Y, B)) ≃⋆ₐ[S] C₀(X × Y, B)`.
-* `ZeroAtInftyContinuousMap.flipStarAlgEquiv`: for a normed star ring `B`, exchanging the two
-  variables as the isometric star isomorphism `C₀(X, C₀(Y, B)) ≃⋆ₐ[S] C₀(Y, C₀(X, B))`.
+* `ZeroAtInftyContinuousMap.flipStarAlgEquiv`: for the same `B`, exchanging the two variables as the
+  isometric star isomorphism `C₀(X, C₀(Y, B)) ≃⋆ₐ[S] C₀(Y, C₀(X, B))`.
 -/
 
 public section
@@ -328,8 +328,9 @@ end ZeroOnComplRangeSubalgebra
 
 section Uncurry
 
-variable (S X Y B : Type*) [TopologicalSpace X] [TopologicalSpace Y] [CommSemiring S]
-  [NonUnitalNormedRing B] [StarRing B] [NormedStarGroup B] [Module S B] [ContinuousConstSMul S B]
+variable (S X Y B : Type*) [TopologicalSpace X] [TopologicalSpace Y] [Monoid S]
+  [NonUnitalNormedRing B] [StarAddMonoid B] [NormedStarGroup B] [DistribMulAction S B]
+  [ContinuousConstSMul S B]
 
 /-- **`C₀(X, C₀(Y, B)) ≅ C₀(X × Y, B)`**: uncurrying `ZeroAtInftyContinuousMap.uncurry` as a star
 isomorphism. -/
@@ -369,6 +370,11 @@ noncomputable def flipStarAlgEquiv : C₀(X, C₀(Y, B)) ≃⋆ₐ[S] C₀(Y, C�
 @[simp] theorem flipStarAlgEquiv_symm :
     (flipStarAlgEquiv S X Y B).symm = flipStarAlgEquiv S Y X B :=
   StarAlgEquiv.ext fun F ↦ StarAlgEquiv.symm_apply_eq _ |>.2 <| by ext; simp
+
+/-- Exchanging the two variables twice gives back the function. -/
+@[simp] theorem flipStarAlgEquiv_flipStarAlgEquiv (F : C₀(X, C₀(Y, B))) :
+    flipStarAlgEquiv S Y X B (flipStarAlgEquiv S X Y B F) = F := by
+  ext; simp
 
 theorem isometry_flipStarAlgEquiv : Isometry (flipStarAlgEquiv S X Y B) :=
   AddMonoidHomClass.isometry_of_norm _ fun F ↦ by
