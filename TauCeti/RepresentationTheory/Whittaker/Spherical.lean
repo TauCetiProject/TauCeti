@@ -118,17 +118,9 @@ theorem whittakerMap_apply_diagonal_zpow_mul_map_mul (hπ : algebraMap R K ϖ = 
   have hu : GeneralLinearGroup.map (algebraMap R K) γ ∈
       upperUnitriangularGroup (Fin (n + 1)) K :=
     mem_iff.2 ((mem_iff.1 hγ).map (algebraMap R K))
-  have hsum : ∑ i : Fin n, ((π ^ l i.castSucc : Kˣ) : K) *
-      GeneralLinearGroup.map (algebraMap R K) γ i.castSucc i.succ *
-        (((π ^ l i.succ)⁻¹ : Kˣ) : K) =
-      algebraMap R K (∑ i : Fin n, ϖ ^ (l i.castSucc - l i.succ).toNat * γ i.castSucc i.succ) := by
-    rw [map_sum]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [map_mul, map_pow_toNat_eq_val_zpow (algebraMap R K) hπ
-      (sub_nonneg.2 (hl i.castSucc_le_succ)), _root_.zpow_sub, Units.val_mul,
-      GeneralLinearGroup.map_apply]
-    ring
-  rw [whittakerMap_apply_diagonal_mul_mul ℓ v _ hu, hsum, hψ, Units.val_one, one_mul]
+  rw [whittakerMap_apply_diagonal_mul_mul ℓ v _ hu]
+  simp only [GeneralLinearGroup.map_apply]
+  rw [sum_zpow_mul_algebraMap_mul_zpow_inv hπ hl, hψ, Units.val_one, one_mul]
 
 /-- **The support of a spherical Whittaker function on the torus.** If `v` is fixed by `GLₙ₊₁(R)`
 and `ψ` is nontrivial on `ϖ⁻¹ R`, then `W_v(ϖ^λ) = 0` unless `λ` is weakly decreasing. -/

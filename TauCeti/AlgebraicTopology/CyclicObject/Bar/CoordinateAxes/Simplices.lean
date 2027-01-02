@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.CoordinateAxes.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Simplices
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # The simplices of the word parts of the cyclic bar construction of the coordinate axes

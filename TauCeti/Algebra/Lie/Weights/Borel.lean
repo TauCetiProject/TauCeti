@@ -97,6 +97,7 @@ function.
   inclusions `H ≤ 𝔟` and `n⁺ ≤ 𝔟`.
 * `TauCeti.lie_mem_positiveNilradical_of_mem_borelSubalgebra`: `⁅𝔟, n⁺⁆ ≤ n⁺`, so `n⁺` is a Lie
   ideal of `𝔟`.
+* `TauCeti.lie_mem_negativeNilradical_of_mem_cartan`: `⁅H, n⁻⁆ ≤ n⁻`.
 * `TauCeti.lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra`:
   `⁅𝔟, 𝔟⁆ ≤ n⁺`, since the Cartan subalgebra is abelian.
 * `TauCeti.negativeNilradical_sup_borelSubalgebra_eq_top`: the triangular decomposition
@@ -716,6 +717,12 @@ theorem lie_mem_positiveNilradical_of_mem_borelSubalgebra {x y : L}
   rw [add_lie]
   exact add_mem (LieSubmodule.lie_mem _ (x := (⟨u, hu⟩ : H)) hy)
     ((positiveNilradical H b).lie_mem hm hy)
+
+/-- The Cartan subalgebra normalizes the negative nilradical, a sum of root spaces. -/
+theorem lie_mem_negativeNilradical_of_mem_cartan {x y : L} (hx : x ∈ H)
+    (hy : y ∈ negativeNilradical H b) : ⁅x, y⁆ ∈ negativeNilradical H b :=
+  (mem_negativeNilradical H b _).mpr <| LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H))
+    ((mem_negativeNilradical H b _).mp hy)
 
 /-- The bracket of two elements of the Borel subalgebra lies in the positive nilradical:
 `⁅𝔟, 𝔟⁆ ≤ n⁺`, the Cartan subalgebra being abelian. -/

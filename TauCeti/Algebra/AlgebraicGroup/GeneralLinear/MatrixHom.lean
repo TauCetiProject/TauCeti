@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Dominant
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 
 /-!
 # Homomorphisms between general linear groups on invertible matrices
@@ -36,6 +36,8 @@ matrix with entries `t j` to `p * diag (∏ j, t j ^ d i j) * p⁻¹`, for units
   (`TauCeti.GeneralLinear.matrixHom_map_mulVec_algebraMap_comp_eq`).
 * `TauCeti.GeneralLinear.matrixHom_baseChange`: it does not change when `φ` is replaced by its base
   change to an `R`-algebra `S`, on `S`-algebras.
+* `TauCeti.GeneralLinear.piScalarRight_endOfPoint_eq_matrixHom_mulVec`: its values are the
+  matrices by which the points of `GLₙ` act on the representation `Rᵐ` given by `φ`.
 * `TauCeti.GeneralLinear.matrixHom_id`, `TauCeti.GeneralLinear.matrixHom_comp`: it is functorial in
   `φ`.
 * `TauCeti.GeneralLinear.continuous_matrixHom`: it is continuous over a topological ring.
@@ -157,6 +159,19 @@ theorem matrixHom_baseChange (S : Type w) [CommRing S] [Algebra R S] [Algebra S 
   simpa [hX] using generalLinearToPoint_coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul (K := S)
     n g (φ (coordinateHopfAlgebraAlgEquiv R m (coordinateRingMap R m (MvPolynomial.X (i, j)))))
 
+/-- **The action on a representation, on matrices.** Let `Rᵐ` be the representation of `GLₙ` given
+by `φ`. In the coordinates `A ⊗[R] Rᵐ ≃ Aᵐ` the point of `GLₙ` named by `g` acts by the matrix
+`matrixHom φ A g`. -/
+theorem piScalarRight_endOfPoint_eq_matrixHom_mulVec (g : GL (Fin n) A)
+    (x : A ⊗[R] (Fin m → R)) :
+    letI := corestrictStandardComodule R m φ
+    TensorProduct.piScalarRight R A A (Fin m)
+        (Comodule.endOfPoint (Fin m → R) (generalLinearToPoint (R := R) n g).ofConv x) =
+      (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ
+        TensorProduct.piScalarRight R A A (Fin m) x := by
+  rw [piScalarRight_endOfPoint_corestrictStandardComodule, matrixHom_apply,
+    pointsMulEquiv_symm_apply, BialgHom.mapDomain_apply, pointsMulEquiv_apply]
+
 open PointTopology in
 /-- Over a topological ring `matrixHom φ A` is continuous. -/
 @[continuity, fun_prop]
@@ -197,22 +212,16 @@ theorem exists_matrixHom_diagonal_eq
   rw [eq_mul_inv_iff_mul_eq]
   ext i j
   -- The `j`-th column says that `diag t` multiplies the weight vector `b j` by its character.
-  have h := LinearMap.congr_fun (piScalarRight_comp_endOfPoint_corestrictStandardComodule k m φ
-    (diagonalPoint (R := k) t).ofConv) (1 ⊗ₜ[k] b j)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply,
+  have h := piScalarRight_endOfPoint_eq_matrixHom_mulVec φ (GeneralLinearGroup.diagonal t)
+    (1 ⊗ₜ[k] b j)
+  rw [← pointsMulEquiv_symm_apply, ← diagonalPoint_def,
     endOfPoint_diagonalPoint_tmul_of_mem_weightSpace (by simpa [b] using hb' (e.symm j))] at h
-  have hM : toConv ((diagonalPoint (R := k) t).ofConv.comp
-      (φ : coordinateHopfAlgebra k m →ₐ[k] coordinateHopfAlgebra k n)) =
-        BialgHom.mapDomain φ ((pointsMulEquiv n).symm (GeneralLinearGroup.diagonal t)) := by
-    rw [BialgHom.mapDomain_apply, diagonalPoint_def]
-  rw [hM, ← pointsMulEquiv_apply, ← matrixHom_apply, GeneralLinearGroup.toLin_apply,
-    mulVecLin_apply] at h
   have hcol (x : A) : TensorProduct.piScalarRight k A A (Fin m) (x ⊗ₜ[k] b j) = fun l ↦
       (GeneralLinearGroup.map (algebraMap k A)
         (unitOfInvertible ((Pi.basisFun k (Fin m)).toMatrix b)) : Matrix _ _ A) l j * x := by
     ext l
     simp [Module.Basis.toMatrix_apply, Algebra.smul_def]
-  rw [LinearEquiv.coe_toLinearMap, hcol, hcol, one_mul] at h
+  rw [hcol, hcol, one_mul] at h
   simp only [mul_one] at h
   rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, mul_diagonal,
     Matrix.mul_apply, ← mulVec_apply_eq_sum]

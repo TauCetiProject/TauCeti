@@ -10,6 +10,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Dynamics.PeriodicPts.Preperiodic
 import Mathlib.Algebra.Group.Action.End
 import Mathlib.Order.Interval.Set.Nat
 import Mathlib.SetTheory.Cardinal.NatCard
@@ -75,6 +76,10 @@ is a periodic point of `f` (`Set.MapsTo.mem_periodicPts`).
 
 Whether or not `f` is injective on `s`, the minimal period of a point of `s` is at most the number
 of elements of `s` (`Set.MapsTo.minimalPeriod_le_ncard`).
+
+Suppose an injective self-map agrees through an embedding with a second self-map off a finite
+set. If the embedded points have finite forward orbits under the second map, all points of the
+injective map are periodic (`Function.mem_periodicPts_of_finite_disagreement`).
 
 ## References
 
@@ -317,5 +322,27 @@ theorem _root_.Set.MapsTo.mem_periodicPts {α : Type*} {f : α → α} {s : Set 
   have : Finite s := hs.to_subtype
   Semiconj.mapsTo_periodicPts (g := Subtype.val) (fa := h.restrict f s s) h.val_restrict_apply
     ((h.restrict_inj.2 hf).mem_periodicPts ⟨x, hx⟩)
+
+/-- Suppose an injective map agrees via an embedding with a self-map off a finite set.
+If the embedded points have finite forward orbits for the original map, every point of the
+new map is periodic. Its orbit lies over a finite union of original forward orbits. -/
+theorem mem_periodicPts_of_finite_disagreement {α β : Type*} (f : α → α)
+    (g : β → β) (hg : Injective g) (i : β ↪ α) (hf : ∀ b, IsPreperiodicPt f (i b))
+    (h : {b | i (g b) ≠ f (i b)}.Finite) (x : β) : x ∈ periodicPts g := by
+  let t : Set α := insert (i x) ((i ∘ g) '' {b | i (g b) ≠ f (i b)})
+  let s : Set α := ⋃ a ∈ t, forwardOrbit f a
+  have ht : t.Finite := (h.image (i ∘ g)).insert _
+  have hs : s.Finite := ht.biUnion fun a ha ↦ by
+    rcases Set.mem_insert_iff.mp ha with rfl | ⟨b, _, rfl⟩
+    · exact (hf x).finite_forwardOrbit
+    · exact (hf (g b)).finite_forwardOrbit
+  have hsub : t ⊆ s := fun a ha ↦ Set.mem_iUnion₂.mpr ⟨a, ha, self_mem_forwardOrbit f a⟩
+  have hm : Set.MapsTo g (i ⁻¹' s) (i ⁻¹' s) := by
+    intro b hb
+    by_cases he : i (g b) = f (i b)
+    · obtain ⟨a, ha, hab⟩ := Set.mem_iUnion₂.mp hb
+      exact Set.mem_iUnion₂.mpr ⟨a, ha, he ▸ mapsTo_forwardOrbit f a hab⟩
+    · exact hsub (Set.mem_insert_of_mem _ ⟨b, he, rfl⟩)
+  exact hm.mem_periodicPts (hs.preimage_embedding i) hg.injOn (hsub (Set.mem_insert _ _))
 
 end Function
