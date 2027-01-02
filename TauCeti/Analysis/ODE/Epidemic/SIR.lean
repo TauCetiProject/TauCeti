@@ -47,6 +47,9 @@ susceptibles that escape it is the unique `s ∈ (0, γ / β)` with
 * `TauCeti.sir_fst_strictAntiOn`, `TauCeti.sir_add_antitoneOn`: `S` is strictly decreasing and
   `S + I` is nonincreasing.
 * `TauCeti.sir_finalSize`: the final size relation.
+* `TauCeti.sir_peak_time`: the second coordinate increases strictly up to the unique peak
+  and decreases strictly thereafter. The peak is at zero exactly when `β S(0) ≤ γ`.
+* `TauCeti.sir_peak`: the exact greatest value of the second coordinate on `[0, ∞)`.
 
 ## References
 
@@ -281,5 +284,99 @@ theorem sir_finalSize (hβ : 0 < β) (hγ : 0 < γ)
   exact ⟨s, ⟨hs0, hsρ⟩, heq,
     fun s' hs' h ↦ ((Real.strictAntiOn_sub_mul_log _).injOn.mono Ioo_subset_Ioc_self) hs'
       ⟨hs0, hsρ⟩ (h.trans heq.symm), hSlim, hIlim⟩
+
+/-- Once the first coordinate is at or below the threshold, the second decreases strictly.
+This also covers the equality case, in which its derivative can vanish at the left endpoint. -/
+theorem sir_snd_strictAntiOn_of_le (hβ : 0 ≤ β) (hγ : 0 < γ)
+    (hz : IsIntegralCurveOn z (fun _ ↦ sirField β γ) (Ici 0)) (hI : 0 < (z 0).2)
+    (ht : 0 ≤ t) (hle : β * (z t).1 ≤ γ) :
+    StrictAntiOn (fun u ↦ (z u).2) (Ici t) := by
+  have hsub : Ici t ⊆ Ici 0 := Ici_subset_Ici.mpr ht
+  refine strictAntiOn_of_hasDerivWithinAt_neg (convex_Ici t)
+    ((continuous_snd.comp_continuousOn hz.continuousOn).mono hsub)
+    (fun u hu ↦ (hasDerivWithinAt_sir_snd hz (hsub (interior_subset hu))).mono
+      (interior_subset.trans hsub)) fun u hu ↦ ?_
+  rw [interior_Ici] at hu
+  have htu : t < u := hu
+  have hu₀ := ht.trans htu.le
+  rw [← sub_mul]
+  refine mul_neg_of_neg_of_pos (sub_neg.mpr ?_) (sir_snd_pos hz hI hu₀)
+  by_contra! hge
+  have hp := hγ.trans_le hge
+  have hβ' : 0 < β := hβ.lt_of_ne (by rintro rfl; simp at hp)
+  have hS := pos_of_mul_pos_right hp hβ
+  rw [sir_fst_eq_exp hz hu₀] at hS
+  have hS₀ := pos_of_mul_pos_right hS (Real.exp_pos _).le
+  have hlt := sir_fst_strictAntiOn hβ' hz hS₀ hI ht hu₀ htu
+  exact (not_lt.mpr (hle.trans hge)) (mul_lt_mul_of_pos_left hlt hβ')
+
+/-- The second coordinate increases strictly on the initial interval ending at any
+point at or above the threshold. -/
+theorem sir_snd_strictMonoOn_of_le (hβ : 0 < β)
+    (hz : IsIntegralCurveOn z (fun _ ↦ sirField β γ) (Ici 0))
+    (hS : 0 < (z 0).1) (hI : 0 < (z 0).2) (hle : γ ≤ β * (z t).1) :
+    StrictMonoOn (fun u ↦ (z u).2) (Icc 0 t) := by
+  have hsub : Icc 0 t ⊆ Ici 0 := Icc_subset_Ici_self
+  refine strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc 0 t)
+    ((continuous_snd.comp_continuousOn hz.continuousOn).mono hsub)
+    (fun u hu ↦ (hasDerivWithinAt_sir_snd hz (hsub (interior_subset hu))).mono
+      (interior_subset.trans hsub)) fun u hu ↦ ?_
+  rw [interior_Icc] at hu
+  have hlt := sir_fst_strictAntiOn hβ hz hS hI hu.1.le (hu.1.trans hu.2).le hu.2
+  rw [← sub_mul]
+  exact mul_pos (sub_pos.mpr (hle.trans_lt (mul_lt_mul_of_pos_left hlt hβ)))
+    (sir_snd_pos hz hI hu.1.le)
+
+/-- There is a unique peak, at the initial time when the initial slope of the
+second coordinate is nonpositive and otherwise at the threshold crossing. -/
+theorem sir_peak_time (hβ : 0 ≤ β) (hγ : 0 < γ)
+    (hz : IsIntegralCurveOn z (fun _ ↦ sirField β γ) (Ici 0)) (hI : 0 < (z 0).2) :
+    ∃ τ : ℝ, 0 ≤ τ ∧ (τ = 0 ↔ β * (z 0).1 ≤ γ) ∧ (0 < τ → (z τ).1 = γ / β) ∧
+      StrictMonoOn (fun u ↦ (z u).2) (Icc 0 τ) ∧ StrictAntiOn (fun u ↦ (z u).2) (Ici τ) := by
+  by_cases hle : β * (z 0).1 ≤ γ
+  · refine ⟨0, le_rfl, iff_of_true rfl hle, fun h ↦ (lt_irrefl _ h).elim, ?_,
+      sir_snd_strictAntiOn_of_le hβ hγ hz hI le_rfl hle⟩
+    intro x hx y hy hxy
+    exact (not_lt.mpr (hy.2.trans hx.1) hxy).elim
+  have hgt := lt_of_not_ge hle
+  have hβ' : 0 < β := hβ.lt_of_ne (by rintro rfl; simp at hgt; linarith)
+  have hS := pos_of_mul_pos_right (hγ.trans hgt) hβ
+  obtain ⟨s, hs, _, _, hlim, _⟩ := sir_finalSize hβ' hγ hz hS hI
+  have hρ : γ / β < (z 0).1 := (div_lt_iff₀' hβ').mpr hgt
+  obtain ⟨τ, hτ, heq⟩ := isPreconnected_Ici.intermediate_value_Ioc (mem_Ici.mpr le_rfl)
+    (Filter.le_principal_iff.mpr (Ici_mem_atTop (0 : ℝ)))
+    (continuous_fst.comp_continuousOn hz.continuousOn) hlim ⟨hs.2, hρ.le⟩
+  simp only [Function.comp_apply] at heq
+  have hne : τ ≠ 0 := by rintro rfl; exact hρ.ne heq.symm
+  have he : β * (z τ).1 = γ := by rw [heq, mul_div_cancel₀ _ hβ'.ne']
+  exact ⟨τ, hτ, iff_of_false hne hle, fun _ ↦ heq,
+    sir_snd_strictMonoOn_of_le hβ' hz hS hI he.ge,
+    sir_snd_strictAntiOn_of_le hβ hγ hz hI hτ he.le⟩
+
+/-- The greatest value of the second coordinate follows from the threshold crossing
+and the conserved quantity. No sign assumption on the initial first coordinate is needed. -/
+theorem sir_peak (hβ : 0 ≤ β) (hγ : 0 < γ)
+    (hz : IsIntegralCurveOn z (fun _ ↦ sirField β γ) (Ici 0)) (hI : 0 < (z 0).2) :
+    IsGreatest ((fun t ↦ (z t).2) '' Ici 0)
+      (if β * (z 0).1 ≤ γ then (z 0).2
+        else (z 0).2 + (z 0).1 - γ / β - γ / β * Real.log (β * (z 0).1 / γ)) := by
+  obtain ⟨τ, hτ, hzero, hcross, hinc, hdec⟩ := sir_peak_time hβ hγ hz hI
+  have hmax : IsGreatest ((fun t ↦ (z t).2) '' Ici 0) (z τ).2 := by
+    refine ⟨⟨τ, hτ, rfl⟩, ?_⟩
+    rintro _ ⟨u, hu, rfl⟩
+    rcases le_total u τ with hut | htu
+    · exact hinc.monotoneOn ⟨hu, hut⟩ ⟨hτ, le_rfl⟩ hut
+    · exact hdec.antitoneOn le_rfl htu htu
+  split_ifs with hle
+  · rwa [hzero.mpr hle] at hmax
+  have hgt := lt_of_not_ge hle
+  have hβ' : 0 < β := hβ.lt_of_ne (by rintro rfl; simp at hgt; linarith)
+  have hS := pos_of_mul_pos_right (hγ.trans hgt) hβ
+  have hcons := sir_conserved hβ'.ne' hz hS hτ
+  rw [hcross (lt_of_le_of_ne hτ (Ne.symm (mt hzero.mp hle))),
+    Real.log_div hγ.ne' hβ'.ne'] at hcons
+  rw [Real.log_div (mul_pos hβ' hS).ne' hγ.ne', Real.log_mul hβ'.ne' hS.ne']
+  convert hmax using 1
+  linarith
 
 end TauCeti
