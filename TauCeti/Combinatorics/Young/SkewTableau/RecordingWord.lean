@@ -196,10 +196,7 @@ private theorem mem_map_sortedCells {f : ℕ × ℕ → ℕ} {c : ℕ × ℕ} :
 
 private theorem ordConnected_sortedCells (f : ℕ × ℕ → ℕ) :
     {c | c ∈ (sortedCells inner outer f).map bottomUpLabel.symm}.OrdConnected := by
-  simp only [mem_map_sortedCells]
-  refine ⟨fun a ha c hc b hb => ?_⟩
-  exact (mem_cells_sdiff_of_le hb.1 (Finset.mem_sdiff.mp ha).2
-    (outer.isLowerSet hb.2 (Finset.mem_sdiff.mp hc).1)).2
+  simpa only [mem_map_sortedCells, Finset.setOfPred_mem] using inner.ordConnected_cells_sdiff outer
 
 /-- By the symmetry of the Robinson--Schensted--Knuth correspondence, the insertion tableau of the
 cells sorted by entry is the recording tableau of the filling read in reading order. -/
