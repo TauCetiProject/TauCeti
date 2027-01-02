@@ -32,6 +32,9 @@ gives a maximal lift extending it. It is defined on all of `L`: if `a ∉ M`, th
 This is the input of Cohen's structure theorem for complete local rings in equal characteristic,
 which constructs coefficient fields by lifting the identity of the residue field.
 
+Over any base field, an extension admitting a separating element is formally smooth
+(`Transcendental.formallySmooth`).
+
 ## Main results
 
 * `TauCeti.formallySmooth_of_perfectField`: every field extension of a perfect field is formally
@@ -51,6 +54,17 @@ a field, adapted here to a ring target.
 public section
 
 open Polynomial IntermediateField
+
+open scoped IntermediateField in
+/-- A field extension with a separating element is formally smooth over the base field. -/
+theorem Transcendental.formallySmooth {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {x : L} (hx : Transcendental K x) [Algebra.IsSeparable K⟮x⟯ L] :
+    Algebra.FormallySmooth K L := by
+  have : Algebra.IsSeparable (IntermediateField.adjoin K (Set.range fun _ : Unit ↦ x)) L := by
+    rw [Set.range_const]
+    infer_instance
+  exact .of_algebraicIndependent_of_isSeparable
+    (algebraicIndependent_unique_type_iff.mpr hx : AlgebraicIndependent K fun _ : Unit ↦ x)
 
 namespace TauCeti
 

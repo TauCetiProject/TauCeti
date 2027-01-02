@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Smooth.Locus
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Curve
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Equivariance
 public import TauCeti.FieldTheory.FunctionField.SeparablyGenerated
-import Mathlib.RingTheory.Smooth.Field
+import TauCeti.RingTheory.Smooth.Field
 
 /-!
 # Finite orbits of nonsmooth places
@@ -69,13 +69,7 @@ theorem finite_orbit_of_notMem_smoothLocus
   | inr hinf =>
     obtain ⟨t, ht, hsep⟩ :=
       hF.exists_transcendental_and_isSeparable_adjoin_of_infinite_algEquiv hex
-    have hai : AlgebraicIndependent k (fun _ : Unit ↦ t) :=
-      algebraicIndependent_unique_type_iff.mpr ht
-    have : Algebra.IsSeparable (IntermediateField.adjoin k (Set.range (fun _ : Unit ↦ t))) F := by
-      have hrange : Set.range (fun _ : Unit ↦ t) = {t} := by ext; simp
-      rw [hrange]
-      exact hsep
-    have : Algebra.FormallySmooth k F := .of_algebraicIndependent_of_isSeparable hai
+    have : Algebra.FormallySmooth k F := ht.formallySmooth
     exact finite_orbit_of_notMem_smoothLocus_of_formallySmooth hxt P hP
 
 end TauCeti.AlgebraicGeometry.twoChartModel

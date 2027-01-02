@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Genus.RegularBaseChange
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.GeometricallyIntegral
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.InseparableGenusDrop
-import Mathlib.RingTheory.Smooth.Field
+import TauCeti.RingTheory.Smooth.Field
 
 /-!
 # A regular curve that is geometrically reduced but not geometrically regular
@@ -68,15 +68,11 @@ theorem geometricallyIntegral_twoChartModel (h2 : p ≠ 2) :
       (CharP.cast_ne_zero_of_ne_of_prime (constants p) Nat.prime_two h2)
       (adjoin_genY'_eq_top p)
       (sq_genY' p)).2
-  have : Algebra.IsSeparable
-      (IntermediateField.adjoin (constants p) (Set.range fun _ : Unit ↦ genX' p))
+  have : Algebra.IsSeparable (IntermediateField.adjoin (constants p) {genX' p})
       (curveField p) := by
-    rw [Set.range_const, genX'_def]
+    rw [genX'_def]
     exact isSeparable_adjoin_algebraMap_X_iff.mpr hsep
-  have hai : AlgebraicIndependent (constants p) fun _ : Unit ↦ genX' p :=
-    algebraicIndependent_unique_type_iff.mpr hxt
-  have : Algebra.FormallySmooth (constants p) (curveField p) :=
-    .of_algebraicIndependent_of_isSeparable hai
+  have : Algebra.FormallySmooth (constants p) (curveField p) := hxt.formallySmooth
   exact twoChartModel.geometricallyIntegral_of_formallySmooth hxt
     (isIntegrallyClosedIn_curveField p h2)
 
