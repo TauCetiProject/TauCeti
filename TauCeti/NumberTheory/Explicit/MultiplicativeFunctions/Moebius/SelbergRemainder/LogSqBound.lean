@@ -117,11 +117,11 @@ private theorem abs_sum_mul_moebiusSum_add_abs_le {A X D : ℝ} {K : ℕ}
   · ring
 
 /-- **The reduction of Ramaré's Lemma 7.2.** Let `K` be a natural number and suppose that
-`|M(x)| ≤ x / A` for every `x ≥ X`. Then for every real `D ≥ 1` with `D ≥ (K + 1) X`,
+`|M(x)| ≤ x / A` for every `x ≥ X`. Then for every real `D > 0` with `D ≥ (K + 1) X`,
 `|∑_{d ≤ D} μ(d) log² d| ≤ 2γ + ∑_{ℓ ≤ D / (K + 1)} μ(ℓ)² |R₂*(D / ℓ)| + S_K D / A`, where
 `S_K = ∑_{k ≤ K} |Λ * Λ - Λ · log + 2γ|(k) / k + |R₂*(K)| / K`. -/
 theorem abs_sum_moebius_mul_log_sq_le_sum_abs_selbergRemainder_add {A X D : ℝ} {K : ℕ}
-    (hM : ∀ x, X ≤ x → |moebiusSum x| ≤ x / A) (hD₁ : 1 ≤ D)
+    (hM : ∀ x, X ≤ x → |moebiusSum x| ≤ x / A) (hD0 : 0 < D)
     (hD : (K + 1) * X ≤ D) :
     |∑ d ∈ Icc 1 ⌊D⌋₊, (μ d : ℝ) * Real.log d ^ 2| ≤
       2 * Real.eulerMascheroniConstant +
@@ -129,7 +129,17 @@ theorem abs_sum_moebius_mul_log_sq_le_sum_abs_selbergRemainder_add {A X D : ℝ}
         (∑ k ∈ Icc 1 K,
             |(Λ * Λ) k - Λ k * Real.log k + 2 * Real.eulerMascheroniConstant| / k +
           |selbergRemainder K| / K) / A * D := by
-  have hMpart := abs_sum_mul_moebiusSum_add_abs_le hM (by linarith) hD
+  have hMpart := abs_sum_mul_moebiusSum_add_abs_le hM hD0 hD
+  have hγ0 : 0 ≤ 2 * Real.eulerMascheroniConstant := by
+    linarith [Real.one_half_lt_eulerMascheroniConstant]
+  have hR : 0 ≤ ∑ ℓ ∈ Icc 1 ⌊D / (K + 1)⌋₊, (μ ℓ : ℝ) ^ 2 * |selbergRemainder (D / ℓ)| :=
+    sum_nonneg fun ℓ _ ↦ mul_nonneg (sq_nonneg _) (abs_nonneg _)
+  rcases lt_or_ge D 1 with hD₁ | hD₁
+  · -- For `D < 1` the sum over `d ≤ D` is empty, and each term of the bound is nonnegative.
+    rw [Nat.floor_eq_zero.mpr hD₁, Icc_eq_empty (by omega), sum_empty, abs_zero]
+    linarith [abs_nonneg (∑ k ∈ Icc 1 K,
+        ((Λ * Λ) k - Λ k * Real.log k + 2 * Real.eulerMascheroniConstant) * moebiusSum (D / k)),
+      abs_nonneg (selbergRemainder K * moebiusSum (D / (K + 1)))]
   -- The sum over `ℓ`, term by term, with `|μ(ℓ)| = μ(ℓ)²`.
   have hlarge : |∑ ℓ ∈ Icc 1 ⌊D / (K + 1)⌋₊, (μ ℓ : ℝ) * selbergRemainder (D / ℓ)| ≤
       ∑ ℓ ∈ Icc 1 ⌊D / (K + 1)⌋₊, (μ ℓ : ℝ) ^ 2 * |selbergRemainder (D / ℓ)| :=
@@ -137,7 +147,7 @@ theorem abs_sum_moebius_mul_log_sq_le_sum_abs_selbergRemainder_add {A X D : ℝ}
       rw [abs_mul, ← Int.cast_abs, ← Int.cast_pow, ArithmeticFunction.abs_moebius,
         ArithmeticFunction.moebius_sq])
   have hγ : |-(2 * Real.eulerMascheroniConstant)| = 2 * Real.eulerMascheroniConstant := by
-    rw [abs_neg, abs_of_nonneg (by linarith [Real.one_half_lt_eulerMascheroniConstant])]
+    rw [abs_neg, abs_of_nonneg hγ0]
   rw [sum_moebius_mul_log_sq_eq_sum_selbergRemainder_add_sum_moebiusSum hD₁ K]
   set a := -(2 * Real.eulerMascheroniConstant)
   set b := ∑ ℓ ∈ Icc 1 ⌊D / (K + 1)⌋₊, (μ ℓ : ℝ) * selbergRemainder (D / ℓ)
@@ -199,17 +209,7 @@ theorem abs_sum_moebius_mul_log_sq_div_le_of_abs_selbergRemainder_le {ρ A X c�
   have hK0 : (0 : ℝ) < K + 1 := by positivity
   have h' := sum_sq_moebius_mul_abs_selbergRemainder_le hK0 hρ hQ hD0
   rw [div_le_iff₀ hD0, add_mul, add_mul, div_mul_cancel₀ _ hD0.ne']
-  rcases le_or_gt 1 D with hD₁ | hD₁
-  · linarith [abs_sum_moebius_mul_log_sq_le_sum_abs_selbergRemainder_add hM hD₁ hD]
-  -- For `D < 1` the sum over `d ≤ D` is empty, and each term of the bound is nonnegative.
-  have hMpart := abs_sum_mul_moebiusSum_add_abs_le hM hD0 hD
-  have hR : 0 ≤ ∑ ℓ ∈ Icc 1 ⌊D / (K + 1)⌋₊, (μ ℓ : ℝ) ^ 2 * |selbergRemainder (D / ℓ)| :=
-    sum_nonneg fun ℓ _ ↦ mul_nonneg (sq_nonneg _) (abs_nonneg _)
-  rw [Nat.floor_eq_zero.mpr hD₁, Icc_eq_empty (by omega), sum_empty, abs_zero]
-  linarith [abs_nonneg (∑ k ∈ Icc 1 K,
-      ((Λ * Λ) k - Λ k * Real.log k + 2 * Real.eulerMascheroniConstant) * moebiusSum (D / k)),
-    abs_nonneg (selbergRemainder K * moebiusSum (D / (K + 1))),
-    Real.one_half_lt_eulerMascheroniConstant]
+  linarith [abs_sum_moebius_mul_log_sq_le_sum_abs_selbergRemainder_add hM hD0 hD]
 
 /-! ### The form with square-root bounds below `Y` -/
 
@@ -456,7 +456,7 @@ theorem abs_sum_moebius_mul_log_sq_div_le_of_abs_selbergRemainder_le_sqrt_mul_lo
   have hS₀ := sum_sq_moebius_mul_abs_selbergRemainder_le hYpos hρ (hQu _ hT) hD0
   have hS₁ := sum_Ioc_sq_moebius_mul_abs_selbergRemainder_le hK hY₀ hY hc₁ hc h₁ h₂ hQu hQl hT
     hDY
-  have hred := abs_sum_moebius_mul_log_sq_le_sum_abs_selbergRemainder_add hM (by linarith) hD
+  have hred := abs_sum_moebius_mul_log_sq_le_sum_abs_selbergRemainder_add hM hD0 hD
   rw [hsplit] at hred
   have hγD : 2 * Real.eulerMascheroniConstant / D * D = 2 * Real.eulerMascheroniConstant :=
     div_mul_cancel₀ _ hD0.ne'
