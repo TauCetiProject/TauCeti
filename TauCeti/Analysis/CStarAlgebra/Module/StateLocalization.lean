@@ -74,7 +74,7 @@ noncomputable instance : InnerProductSpace ℂ (Pre ω E) := InnerProductSpace.o
     ⟪toPre E ω x, toPre E ω y⟫_ℂ = ω (unop (inner Aᵐᵒᵖ x y)) :=
   (rfl)
 
-theorem norm_toPre_le (x : E) : ‖toPre E ω x‖ ≤ Real.sqrt ‖(ω : A →L[ℂ] ℂ)‖ * ‖x‖ := by
+private theorem norm_toPre_le (x : E) : ‖toPre E ω x‖ ≤ Real.sqrt ‖(ω : A →L[ℂ] ℂ)‖ * ‖x‖ := by
   refine le_of_sq_le_sq ?_ (by positivity)
   rw [← inner_self_eq_norm_sq (𝕜 := ℂ), inner_toPre, mul_pow, Real.sq_sqrt (norm_nonneg _)]
   calc RCLike.re (ω (unop (inner Aᵐᵒᵖ x x)))
@@ -131,8 +131,9 @@ variable {ω} in
 /-- Two continuous linear maps out of the localization agree once they agree on the classes of
 the elements of `E`. -/
 @[ext]
-theorem ext {G : Type*} [TopologicalSpace G] [AddCommMonoid G] [Module ℂ G] [T2Space G]
-    {f g : StateLocalization ω E →L[ℂ] G} (h : f.comp (mk ω) = g.comp (mk ω)) : f = g :=
+theorem ext {R G : Type*} [Semiring R] {σ : ℂ →+* R} [TopologicalSpace G] [AddCommMonoid G]
+    [Module R G] [T2Space G] {f g : StateLocalization ω E →SL[σ] G}
+    (h : f.comp (mk ω) = g.comp (mk ω)) : f = g :=
   ContinuousLinearMap.ext fun z ↦ (denseRange_mk ω).induction_on z
     (isClosed_eq f.continuous g.continuous) fun x ↦ congr($h x)
 

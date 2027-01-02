@@ -289,11 +289,8 @@ private theorem inner_compPre
 /-- The map underlying `compUnitary` has dense range, since `x b ⊗ y = x ⊗ χ(ψ(b)) y` is in the
 range and `x e → x` along an approximate unit `e` of `B`. -/
 private theorem denseRange_compPre : DenseRange (compPre E ψ χ) := by
-  rw [DenseRange, ← LinearMap.coe_range, Submodule.dense_iff_topologicalClosure_eq_top, eq_top_iff,
-    ← topologicalClosure_span_range_tmul E (χ.comp ψ)]
-  refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
-    (Submodule.isClosed_topologicalClosure _)
-  rintro _ ⟨⟨x, y⟩, rfl⟩
+  rw [DenseRange, ← LinearMap.coe_range, Submodule.dense_iff_topologicalClosure_eq_top]
+  refine eq_top_of_tmul_mem (Submodule.isClosed_topologicalClosure _) fun x y ↦ ?_
   have hl := CStarAlgebra.increasingApproximateUnit B
   have := hl.neBot
   simp only [← tmulRight_apply]

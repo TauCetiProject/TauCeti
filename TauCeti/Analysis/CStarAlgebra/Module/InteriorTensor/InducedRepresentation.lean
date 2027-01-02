@@ -12,6 +12,7 @@ public import TauCeti.Analysis.CStarAlgebra.Representation.HilbertSum
 public import TauCeti.Analysis.CStarAlgebra.Representation.Intertwiner
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Induced representations of Hilbert C⋆-modules
@@ -29,12 +30,14 @@ representations.
 
 ## Main declarations
 
-* `TauCeti.InteriorTensorProduct.instInnerProductSpace`: `E ⊗_B H` is a Hilbert space.
+* `TauCeti.InteriorTensorProduct.instInnerProductSpace`: `E ⊗_B H` is a Hilbert space, with
+  inner product `inner_tmul_tmul_complex` on elementary tensors.
+* `TauCeti.InteriorTensorProduct.adjoint_toContinuousLinearMap`: the Hilbert-space adjoint of an
+  adjointable operator between such Hilbert spaces is its module adjoint.
 * `TauCeti.InteriorTensorProduct.hilbertSpaceSMul`: the scalar multiplication of this Hilbert
   space, a local instance for statements about representations on `E ⊗_B H`, since the
-  coefficient action of `ℂ` on `E ⊗_B H` is not definitionally equal to it.
-* `NonUnitalStarAlgHom.isNondegenerateAction_toAdjointableAction_iff`: a representation is
-  nondegenerate exactly when it is as a left action.
+  coefficient action of `ℂ` on `E ⊗_B H` is not definitionally equal to it; the two agree by
+  `smul_eq_hilbertSpaceSMul`.
 * `NonUnitalStarAlgHom.inducedRepresentation π ρ`: the induced representation of `C` on
   `E ⊗_B H`, nondegenerate when `ρ` is (`isNondegenerate_inducedRepresentation`).
 * `TauCeti.InteriorTensorProduct.inducedIntertwiner`: the operator `1 ⊗ S` of a bounded
@@ -43,7 +46,8 @@ representations.
 * `TauCeti.InteriorTensorProduct.inducedAssociator`: induction in stages, the unitary
   `(E ⊗_B F) ⊗_C H ≅ E ⊗_B (F ⊗_C H)` intertwining the representation induced by `E ⊗_B F` with
   the representation induced by `E` from the one induced by `F`
-  (`inducedAssociator_inducedRepresentation`).
+  (`inducedAssociator_inducedRepresentation`), with `inducedAssociator_tmul_tmul` and
+  `inducedAssociator_symm_tmul_tmul`.
 * `TauCeti.InteriorTensorProduct.inducedHilbertSumEquiv`: `E ⊗_B (⊕ H i) ≅ ⊕ (E ⊗_B H i)`,
   intertwining the induced representations.
 
@@ -56,22 +60,7 @@ representations.
 public section
 
 open MulOpposite
-open scoped ComplexOrder WithCStarModule
-
-namespace NonUnitalStarAlgHom
-
-/-- A representation is nondegenerate exactly when it is nondegenerate as a left action by
-adjointable operators. -/
-@[simp] theorem isNondegenerateAction_toAdjointableAction_iff {B H : Type*}
-    [NonUnitalCStarAlgebra B] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    {π : B →⋆ₙₐ[ℂ] (H →L[ℂ] H)} :
-    π.toAdjointableAction.IsNondegenerateAction ↔ π.IsNondegenerate := by
-  have h : (Set.range fun p : B × H ↦ π.toAdjointableAction p.1 p.2) = ⋃ b, Set.range (π b) := by
-    ext z
-    simp
-  rw [isNondegenerateAction_iff_dense, isNondegenerate_iff_dense, h]
-
-end NonUnitalStarAlgHom
+open scoped ComplexOrder InnerProductSpace WithCStarModule
 
 namespace TauCeti
 
@@ -100,9 +89,17 @@ noncomputable instance instInnerProductSpace : InnerProductSpace ℂ (InteriorTe
   smul_left x y r := by
     rw [CStarModule.inner_smul_left_complex, smul_eq_mul, starRingEnd_apply]
 
+/-- The inner product of the Hilbert space `E ⊗_B K` on elementary tensors:
+`⟪x ⊗ y, x' ⊗ y'⟫ = ⟪y, φ ⟨x, x'⟩ y'⟫`. -/
+theorem inner_tmul_tmul_complex (x x' : E) (y y' : K) :
+    ⟪tmul E φ x y, tmul E φ x' y'⟫_ℂ = ⟪y, φ (unop (inner Bᵐᵒᵖ x x')) y'⟫_ℂ :=
+  -- The inner product of `instInnerProductSpace` is that of the Hilbert `ℂ`-module by definition.
+  inner_tmul_tmul x x' y y'
+
 /-- The Hilbert-space adjoint of an adjointable operator between interior tensor products over
 `ℂ` is its module adjoint. -/
-private theorem adjoint_toContinuousLinearMap'
+@[simp]
+theorem adjoint_toContinuousLinearMap
     (T : AdjointableMap ℂ (InteriorTensorProduct E φ) (InteriorTensorProduct E ψ)) :
     ContinuousLinearMap.adjoint T.toContinuousLinearMap = T.adjoint.toContinuousLinearMap :=
   -- The inner products of `instInnerProductSpace` are those of the Hilbert `ℂ`-modules by
@@ -123,7 +120,7 @@ private noncomputable def toOperators :
       star (AdjointableMap.toContinuousLinearMapAlgHom T)
     rw [AdjointableMap.toContinuousLinearMapAlgHom_apply,
       AdjointableMap.toContinuousLinearMapAlgHom_apply, AdjointableMap.star_eq_adjoint,
-      ContinuousLinearMap.star_eq_adjoint, adjoint_toContinuousLinearMap']
+      ContinuousLinearMap.star_eq_adjoint, adjoint_toContinuousLinearMap]
 
 private theorem toOperators_apply
     (T : AdjointableMap ℂ (InteriorTensorProduct E φ) (InteriorTensorProduct E φ)) :
@@ -137,6 +134,15 @@ class resolution prefers `instSMul`. The structure of Hilbert `ℂ`-module of th
 built on this scalar multiplication, so statements about such representations need it. -/
 noncomputable abbrev hilbertSpaceSMul : SMul ℂ (InteriorTensorProduct E φ) :=
   SMulZeroClass.toSMul
+
+/-- The coefficient action `c • z` of `ℂ` on `E ⊗_B K`, given by the action of `ℂ` on `K`, is the
+scalar multiplication `hilbertSpaceSMul` of the Hilbert space `E ⊗_B K`. -/
+theorem smul_eq_hilbertSpaceSMul (c : ℂ) (z : InteriorTensorProduct E φ) :
+    c • z = hilbertSpaceSMul.smul c z := by
+  -- Both actions are `ℂ`-linear in the second variable of the inner product.
+  refine sub_eq_zero.1 <| (CStarModule.inner_self (A := ℂ)).1 ?_
+  rw [CStarModule.inner_sub_right, sub_eq_zero]
+  exact CStarModule.inner_smul_right.trans CStarModule.inner_smul_right_complex.symm
 
 end InnerProductSpace
 
@@ -186,12 +192,10 @@ theorem _root_.NonUnitalStarAlgHom.isNondegenerate_inducedRepresentation {C : Ty
   set S := Submodule.span ℂ (⋃ c, Set.range (π.inducedRepresentation ρ c))
   refine eq_top_of_tmul_mem S.isClosed_topologicalClosure fun x y ↦ ?_
   rw [← tmulRight_apply]
-  refine map_mem_closure (map_continuous (tmulRight E π.toAdjointableAction y))
-    (NonUnitalStarAlgHom.isNondegenerateAction_iff_dense.1 hρ x)
-    (Submodule.mapsTo_span (f := (tmulRight E π.toAdjointableAction y).toLinearMap)
-      fun z hz ↦ ?_)
-  obtain ⟨⟨c, e⟩, rfl⟩ := hz
-  exact Set.mem_iUnion.2 ⟨c, tmul E _ e y,
+  refine (tmulRight E π.toAdjointableAction y).continuous.apply_mem_of_dense_span
+    (NonUnitalStarAlgHom.isNondegenerateAction_iff_dense.1 hρ) S.isClosed_topologicalClosure ?_ x
+  rintro _ ⟨⟨c, e⟩, rfl⟩
+  exact S.le_topologicalClosure <| Submodule.subset_span <| Set.mem_iUnion.2 ⟨c, tmul E _ e y,
     (NonUnitalStarAlgHom.inducedRepresentation_apply_tmul π ρ c e y).trans
       (tmulRight_apply _ _).symm⟩
 
@@ -240,7 +244,7 @@ theorem norm_inducedIntertwiner_le (S : H →L[ℂ] H') (hS : ∀ b, S.comp (π 
     ContinuousLinearMap.adjoint (inducedIntertwiner E S hS) =
       inducedIntertwiner E (ContinuousLinearMap.adjoint S)
         (ContinuousLinearMap.adjoint_comp_eq_comp_adjoint hS) := by
-  rw [inducedIntertwiner, inducedIntertwiner, adjoint_toContinuousLinearMap']
+  rw [inducedIntertwiner, inducedIntertwiner, adjoint_toContinuousLinearMap]
   simp only [adjoint_lTensor, AdjointableMap.adjoint_equivContinuousLinearMapComplex_symm]
 
 @[simp] theorem inducedIntertwiner_id :
@@ -328,6 +332,8 @@ private noncomputable def toCStarModuleUnitary
     (V : InteriorTensorProduct F π.toAdjointableAction ≃ₗᵢ[ℂ] K) :
     CStarModuleUnitary ℂ (InteriorTensorProduct F π.toAdjointableAction) K where
   toLinearIsometryEquiv := V
+  -- The inner products of the Hilbert spaces `F ⊗_C H` and `K` are those of their structures of
+  -- Hilbert `ℂ`-module by definition.
   inner_map_map' := V.inner_map_map
 
 omit [PartialOrder B] [StarOrderedRing B] in
@@ -378,8 +384,7 @@ noncomputable def inducedAssociator :
     InteriorTensorProduct (InteriorTensorProduct E φ) π.toAdjointableAction ≃ₗᵢ[ℂ]
       InteriorTensorProduct E (π.inducedRepresentation φ).toAdjointableAction :=
   stagesEquiv E π φ (V := .refl ℂ _) fun b z ↦ by
-    rw [NonUnitalStarAlgHom.inducedRepresentation_apply, rTensorAction_apply]
-    rfl
+    simp [NonUnitalStarAlgHom.inducedRepresentation_apply, rTensorAction_apply]
 
 attribute [local instance high] hilbertSpaceSMul in
 omit [CompleteSpace E] in
@@ -388,6 +393,14 @@ omit [CompleteSpace E] in
       tmul E (π.inducedRepresentation φ).toAdjointableAction x
         (tmul F π.toAdjointableAction y z) :=
   stagesEquiv_tmul_tmul π φ _ x y z
+
+attribute [local instance high] hilbertSpaceSMul in
+omit [CompleteSpace E] in
+@[simp] theorem inducedAssociator_symm_tmul_tmul (x : E) (y : F) (z : H) :
+    (inducedAssociator E π φ).symm (tmul E (π.inducedRepresentation φ).toAdjointableAction x
+        (tmul F π.toAdjointableAction y z)) =
+      tmul _ π.toAdjointableAction (tmul E φ x y) z := by
+  rw [LinearIsometryEquiv.symm_apply_eq, inducedAssociator_tmul_tmul]
 
 variable {π φ} in
 /-- **Induction in stages**: `inducedAssociator` intertwines the representation induced from `π`

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.InducedRepresentation
 public import TauCeti.Analysis.CStarAlgebra.Module.StateLocalization
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # State localization as an induced Hilbert space
@@ -55,8 +56,8 @@ theorem inner_tmul_gnsNonUnitalVector (x y : E) :
     ⟪InteriorTensorProduct.tmul E π_ω x ω.gnsNonUnitalVector,
         InteriorTensorProduct.tmul E π_ω y ω.gnsNonUnitalVector⟫_ℂ =
       ω (unop (inner Aᵐᵒᵖ x y)) := by
-  refine (InteriorTensorProduct.inner_tmul_tmul _ _ _ _).trans ?_
-  rw [NonUnitalStarAlgHom.toAdjointableAction_apply_apply,
+  rw [InteriorTensorProduct.inner_tmul_tmul_complex,
+    NonUnitalStarAlgHom.toAdjointableAction_apply_apply,
     ω.gnsNonUnitalStarAlgHom_apply_gnsNonUnitalVector]
   exact ω.inner_gnsNonUnitalVector_coe _
 
@@ -72,16 +73,12 @@ variable (E) in
 /-- The vectors `x ⊗ ξ_ω` are dense in `E ⊗_A H_ω`. -/
 theorem denseRange_tmulRight_gnsNonUnitalVector :
     DenseRange (InteriorTensorProduct.tmulRight E π_ω ω.gnsNonUnitalVector) := by
-  set T := InteriorTensorProduct.tmulRight E π_ω ω.gnsNonUnitalVector
-  set R := LinearMap.range (T : E →ₗ[ℂ] InteriorTensorProduct E π_ω)
-  have htop : R.topologicalClosure = ⊤ := by
-    refine InteriorTensorProduct.eq_top_of_tmul_mem R.isClosed_topologicalClosure fun x v ↦ ?_
-    refine ω.toPositiveLinearMap.denseRange_toGNS.induction_on v
-      (R.isClosed_topologicalClosure.preimage (by fun_prop)) fun a ↦ ?_
-    exact R.le_topologicalClosure
-      ⟨op a • x, (InteriorTensorProduct.tmulRight_apply _ _).trans (tmul_toGNS ω x a).symm⟩
-  have h := Submodule.dense_iff_topologicalClosure_eq_top.2 htop
-  rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe] at h
+  refine DenseRange.of_forall_isClosed_submodule_eq_top fun p hp h ↦
+    InteriorTensorProduct.eq_top_of_tmul_mem hp fun x v ↦ ?_
+  refine ω.toPositiveLinearMap.denseRange_toGNS.induction_on v (hp.preimage (by fun_prop))
+    fun a ↦ ?_
+  rw [tmul_toGNS]
+  simpa only [InteriorTensorProduct.tmulRight_apply] using h (op a • x)
 
 end PositiveContinuousLinearMap
 
