@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.MeasureTheory.Group.Arithmetic
@@ -47,7 +48,8 @@ with its reversal). Also
 under fixed-shift stationarity of increment laws,
 `HasIndepIncrements.measure_forall_sub_mem` gives the probability that all increments over a uniform
 grid lie in a given set under stationarity, and stationary increment laws alone force a
-process to start at zero almost surely (`eval_zero_ae_eq_zero_of_identDistrib_sub`).
+process to start at zero almost surely (`eval_zero_ae_eq_zero_of_identDistrib_sub`) and reduce its
+continuity in probability to time zero (`tendstoInMeasure_nhds_of_identDistrib_sub`).
 `HasIndepIncrements.identDistrib_nat` gives full path-law uniqueness for nondecreasing
 natural-valued count processes, and
 `HasIndepIncrements.const_mul` multiplies any natural-valued process by a constant, with no
@@ -64,7 +66,8 @@ increments of a natural-valued process can be checked after casting to an ordere
 
 public section
 
-open MeasureTheory Set Finset
+open Filter MeasureTheory Set Finset
+open scoped NNReal Topology
 
 namespace ProbabilityTheory
 
@@ -567,6 +570,29 @@ theorem eval_zero_ae_eq_zero_of_identDistrib_sub {T Ω E : Type*} [AddZeroClass 
   simp only [add_zero, hsub, Set.preimage, mem_compl_iff, mem_singleton_iff, not_true_eq_false,
     ofPred_false, measure_empty] at h
   exact ae_iff.2 h.symm
+
+/-- **Stationary increments reduce continuity in probability to time `0`.** If every increment
+`X (s + t) - X s` has the law of `X t`, and `X t` tends to `0` in probability as `t → 0`, then `X`
+is continuous in probability at every time. -/
+theorem tendstoInMeasure_nhds_of_identDistrib_sub {Ω E : Type*} [MeasurableSpace Ω]
+    [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E] {P : Measure Ω}
+    {X : ℝ≥0 → Ω → E} (hstat : ∀ s t, IdentDistrib (fun ω ↦ X (s + t) ω - X s ω) (X t) P P)
+    (h0 : TendstoInMeasure P X (𝓝 0) 0) (t : ℝ≥0) : TendstoInMeasure P X (𝓝 t) (X t) := by
+  refine tendstoInMeasure_iff_norm.2 fun ε hε ↦ ?_
+  -- The increment between `s` and `t` has, up to sign, the law of `X` at the distance of `s`, `t`.
+  have hlim : Tendsto (fun s ↦ nnDist s t) (𝓝 t) (𝓝 0) := by
+    simpa using (continuous_id.nnDist (continuous_const (y := t))).tendsto t
+  refine ((tendstoInMeasure_iff_norm.1 h0 ε hε).comp hlim).congr fun s ↦ ?_
+  have hlaw (r h : ℝ≥0) : P {ω | ε ≤ ‖X h ω‖} = P {ω | ε ≤ ‖X (r + h) ω - X r ω‖} :=
+    ((hstat r h).measure_mem_eq (s := {y | ε ≤ ‖y‖})
+      (isClosed_le continuous_const continuous_norm).measurableSet).symm
+  rcases le_total s t with hst | hts
+  · have h : s + nnDist s t = t := by
+      simp [NNReal.nnDist_eq, tsub_eq_zero_of_le hst, add_tsub_cancel_of_le hst]
+    simpa [h, norm_sub_rev] using hlaw s (nnDist s t)
+  · have h : t + nnDist s t = s := by
+      simp [NNReal.nnDist_eq, tsub_eq_zero_of_le hts, add_tsub_cancel_of_le hts]
+    simpa [h] using hlaw t (nnDist s t)
 
 /-- A measurable process starting at zero with independent increments has its original full
 path law after shifting time by `t` and subtracting its current value, provided its increment

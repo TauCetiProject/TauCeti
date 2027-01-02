@@ -91,8 +91,9 @@ probability is `1` if `P (0 < Y t)` does not tend to `0` as `t` decreases to `0`
   times.
 * `TauCeti.Cadlag.monotone_firstPassage`, `TauCeti.Cadlag.isRightContinuous_firstPassage`:
   monotonicity and right continuity in the level.
-* `TauCeti.Cadlag.firstPassage_le_add_firstPassage_restart`: a bound for the passage time by that of
-  the path restarted at a given time.
+* `TauCeti.Cadlag.firstPassage_le_add_firstPassage_restart`,
+  `TauCeti.Cadlag.firstPassage_eq_add_firstPassage_restart`: a bound for the passage time by that of
+  the path restarted at a given time, and the equality if this time is at most the passage time.
 * `TauCeti.Cadlag.measurable_firstPassage`: Borel measurability on the Skorokhod space.
 * `MeasureTheory.Adapted.isStoppingTime_firstPassage`: the stopping-time property, for random
   càdlàg paths.
@@ -248,20 +249,33 @@ theorem runningSup_le_of_lt_firstPassage (h : (t : ℝ≥0∞) < firstPassage a 
   (x.runningSup_le_iff).2 fun _ hs ↦
     apply_le_of_lt_firstPassage ((ENNReal.coe_le_coe.2 hs).trans_lt h)
 
+/-- The path restarted at time `s` passes above `a - x s` when the path shifted by `s` passes
+above `a`. -/
+private theorem firstPassage_restart_eq_hittingAfter (a : ℝ) (x : Cadlag ℝ) (s : ℝ≥0) :
+    firstPassage (a - x s) (restart s x) =
+      Function.hittingAfter (fun t ↦ x (t + s)) (Ioi a) 0 := by
+  have hr : (fun t ↦ restart s x t) = (· - x s) ∘ fun t ↦ x (t + s) :=
+    funext fun t ↦ by simp [add_comm s]
+  rw [firstPassage_def, hr, Function.hittingAfter_comp, preimage_sub_const_Ioi, sub_add_cancel]
+
 /-- **Passage after a restart.** The path `x` passes above `a` at the latest when the path restarted
 at time `s` passes above `a - x s`, the distance left at time `s`. The inequality is strict if `x`
 passes above `a` before time `s`. -/
 theorem firstPassage_le_add_firstPassage_restart (a : ℝ) (x : Cadlag ℝ) (s : ℝ≥0) :
     firstPassage a x ≤ s + firstPassage (a - x s) (restart s x) := by
-  have hr : (fun t ↦ restart s x t) = (· - x s) ∘ fun t ↦ x (t + s) :=
-    funext fun t ↦ by simp [add_comm s]
-  have h : Function.hittingAfter (fun t ↦ x t) (Ioi a) (0 + s) =
-      Function.hittingAfter (fun t ↦ restart s x t) (Ioi (a - x s)) 0 + s := by
-    rw [Function.hittingAfter_add, hr, Function.hittingAfter_comp, preimage_sub_const_Ioi,
-      sub_add_cancel]
+  rw [add_comm, firstPassage_restart_eq_hittingAfter]
   -- Hitting times take values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
-  rw [add_comm]
-  exact (Function.hittingAfter_start_monotone _ _ zero_le).trans_eq h
+  exact (Function.hittingAfter_start_monotone _ _ zero_le).trans_eq
+    (Function.hittingAfter_add (fun t ↦ x t) (Ioi a) 0 s)
+
+/-- **Passage after a restart before the passage time.** If the path `x` does not pass above `a`
+before time `s`, then its first-passage time above `a` is `s` plus that of the path restarted at
+time `s` above `a - x s`, the distance left at time `s`. Both passage times may be infinite. -/
+theorem firstPassage_eq_add_firstPassage_restart {s : ℝ≥0} (h : (s : ℝ≥0∞) ≤ firstPassage a x) :
+    firstPassage a x = s + firstPassage (a - x s) (restart s x) := by
+  rw [add_comm, firstPassage_restart_eq_hittingAfter]
+  -- Hitting times take values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
+  exact Function.hittingAfter_eq_hittingAfter_shift_add zero_le (by rwa [zero_add])
 
 /-- At its first-passage time above a level, every path equals its running supremum. If the passage
 time is infinite, this is the equality of the two at time `0`, the junk value of

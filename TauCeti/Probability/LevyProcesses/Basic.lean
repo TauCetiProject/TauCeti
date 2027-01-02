@@ -48,6 +48,8 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   surely at every time with a Lévy process in law is one.
 * `TauCeti.IsLevyProcessInLaw.update`: changing a Lévy process in law at an atomless random time
   gives a Lévy process in law.
+* `TauCeti.IsLevyProcess.of_ae_isCadlag`: a process with independent and stationary increments and
+  almost surely càdlàg paths is a Lévy process.
 * `TauCeti.IsLevyProcessInLaw.affine`, `TauCeti.IsLevyProcess.affine`: `t ↦ b t + c X t` is again
   a Lévy process (in law).
 * `TauCeti.IsLevyProcessInLaw.comp_mul_left`, `TauCeti.IsLevyProcess.comp_mul_left`:
@@ -266,6 +268,26 @@ theorem IsLevyProcess.ae_continuousAt (hX : IsLevyProcess X P) (u : ℝ≥0) :
     ∀ᵐ ω ∂P, ContinuousAt (fun t ↦ X t ω) u := by
   filter_upwards [hX.ae_isCadlag, hX.ae_leftLim_eq u] with ω hω hu
   exact hω.inseparable_leftLim_iff.1 (.of_eq hu)
+
+/-- **Lévy processes from their increments and paths.** A process with measurable coordinates, with
+independent and stationary increments and with almost surely càdlàg paths is a Lévy process: it
+starts at `0` almost surely and it is continuous in probability. -/
+theorem IsLevyProcess.of_ae_isCadlag (hm : ∀ t, Measurable (X t)) (hind : HasIndepIncrements X P)
+    (hstat : ∀ s t, IdentDistrib (fun ω ↦ X (s + t) ω - X s ω) (X t) P P)
+    (hc : ∀ᵐ ω ∂P, IsCadlag fun t ↦ X t ω) : IsLevyProcess X P where
+  measurable := hm
+  ae_eval_zero := eval_zero_ae_eq_zero_of_identDistrib_sub sub_self hstat
+  hasIndepIncrements := hind
+  identDistrib_eval_add_sub := hstat
+  tendstoInMeasure := by
+    have := hind.isProbabilityMeasure
+    refine tendstoInMeasure_nhds_of_identDistrib_sub hstat
+      (tendstoInMeasure_of_tendsto_ae_of_isCountablyGenerated
+        (.of_forall fun t ↦ (hm t).aestronglyMeasurable) ?_)
+    filter_upwards [hc, eval_zero_ae_eq_zero_of_identDistrib_sub sub_self hstat] with ω hω h0
+    simpa only [ContinuousAt, h0, Pi.zero_apply] using
+      (hω.isRightContinuous 0).continuousAt_of_isBot fun _ ↦ zero_le
+  ae_isCadlag := hc
 
 /-- **Affine images.** If `X` is a Lévy process, so is `t ↦ b t + c X t`, for all real `b` and
 `c`. -/
