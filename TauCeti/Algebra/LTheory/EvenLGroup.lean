@@ -86,15 +86,10 @@ classes `TauCeti.EvenLGroup.mk` of forms, modulo `X`-isometry, block sums and hy
 def EvenLGroup : Type _ :=
   EvenLGroup.Presentation R ε X
 
-variable (R ε X) in
-/-- The group structure of the even L-group, from its presentation. -/
-@[instance_reducible]
-def EvenLGroup.addCommGroup : AddCommGroup (EvenLGroup R ε X) :=
-  inferInstanceAs (AddCommGroup (EvenLGroup.Presentation R ε X))
-
-/-- The even L-group is an abelian group. -/
+/-- The even L-group is an abelian group, with the group structure of its presentation. -/
+@[no_expose]
 instance : AddCommGroup (EvenLGroup R ε X) :=
-  EvenLGroup.addCommGroup R ε X
+  inferInstanceAs (AddCommGroup (EvenLGroup.Presentation R ε X))
 
 namespace SplitQuadraticForm
 

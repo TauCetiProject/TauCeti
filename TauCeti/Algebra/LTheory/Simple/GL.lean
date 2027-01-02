@@ -27,6 +27,8 @@ matrices and the scalar matrices of units whose class lies in `X`.
 * `TauCeti.Decoration.scalar_mem_simpleGL`: a scalar matrix `a I` is `X`-simple when the class of
   `a` lies in `X`.
 * `TauCeti.Decoration.permutationGL_mem_simpleGL`: permutation matrices are `X`-simple.
+* `TauCeti.Decoration.fromBlocksGL_mem_simpleGL`, `TauCeti.Decoration.blockSumGL_mem_simpleGL`:
+  block diagonal sums of `X`-simple matrices are `X`-simple.
 * `TauCeti.Decoration.star_mem_simpleGL_iff`, `TauCeti.Decoration.neg_mem_simpleGL_iff`: a matrix
   is `X`-simple exactly when its conjugate transpose, or its negative, is.
 
@@ -84,6 +86,13 @@ theorem fromBlocksGL_mem_simpleGL {u : GL ι R} {v : GL κ R} (hu : u ∈ X.simp
     (hv : v ∈ X.simpleGL κ) : fromBlocksGL (u, v) ∈ X.simpleGL (ι ⊕ κ) := by
   rw [mem_simpleGL_iff, AlgebraicK1.mkOfFintype_fromBlocksGL]
   exact mul_mem hu hv
+
+/-- A block sum of simple matrices, relabelled along `Fin m ⊕ Fin n ≃ Fin (m + n)`, is simple. -/
+theorem blockSumGL_mem_simpleGL {m n : ℕ} {u : GL (Fin m) R} {v : GL (Fin n) R}
+    (hu : u ∈ X.simpleGL (Fin m)) (hv : v ∈ X.simpleGL (Fin n)) :
+    blockSumGL R (u, v) ∈ X.simpleGL (Fin (m + n)) := by
+  rw [X.mem_simpleGL_fin_iff, AlgebraicK1.mk_blockSumGL]
+  exact mul_mem (X.mem_simpleGL_fin_iff.1 hu) (X.mem_simpleGL_fin_iff.1 hv)
 
 /-- Elementary matrices are simple. -/
 theorem elementarySubgroup_le_simpleGL : elementarySubgroup ι R ≤ X.simpleGL ι := fun u hu => by
