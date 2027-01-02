@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values
 public import TauCeti.RingTheory.LaurentSeries.PrincipalPart
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 
 /-!
 # The adjoint action of `t^λ` on tangent vectors with values in principal parts
@@ -22,6 +24,10 @@ with values in `t⁻¹R[t⁻¹]` to the sum over the characters `α` of the subm
 `t^(⟨α, λ⟩ - 1) R[t⁻¹] ⊗ 𝔤_α`, and likewise for values in `t^(a - 1) R[t⁻¹]` with any `a : ℤ`. The
 sum is direct by `TauCeti.Bialgebra.iSupIndep_tangentTensor`.
 
+If `T` is a split maximal torus of `G` and `y` is a coweight, then the loop `t^y` has values in `T`
+and acts trivially on the coroot vectors `H_i`. So `f H_i` lies in `Ad(t^y) Lie(G)(V)` for every
+`k`-submodule `V` of `R⸨t⸩` and every `f ∈ V`.
+
 For the group `D(M)` itself, a tangent vector `d` with values in `R⸨t⸩` defines the loop
 `(1 + ε d) t^λ` over the dual numbers `R[ε]`. Its value at a character `x` is
 `t^⟨x, λ⟩ (1 + ε d(x))`, where `d(x)` is the differential of `x` at `d`.
@@ -32,6 +38,8 @@ For the group `D(M)` itself, a tangent vector `d` with values in `R⸨t⸩` defi
   tangent vectors of weight `α` by `t^⟨α, λ⟩`.
 * `TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup`: the weight
   decomposition.
+* `TauCeti.SplitMaximalTorus.smul_mapValue_corootVector_mem_adTangentValuedIn`: the multiples of the
+  coroot vectors in `Ad(t^y) Lie(G)(V)`.
 * `TauCeti.HopfAlgebra.derivationMulEquivLoopTangentKer_mul_loopPoint_apply_single_mem_lattice_iff`:
   the orders of the values of the loop `(1 + ε d) t^λ` of `D(M)` at characters.
 
@@ -48,6 +56,8 @@ open scoped DualNumber LaurentSeries TensorProduct
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
 attribute [local instance 1100] HahnSeries.instAlgebra
+
+universe u
 
 namespace TauCeti.Bialgebra
 
@@ -86,6 +96,29 @@ theorem adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup (R : Type*)
     map_mulRight_single_one_principalPartSubmodule]
 
 end TauCeti.Bialgebra
+
+namespace TauCeti.SplitMaximalTorus
+
+open Cocharacter
+
+/-- **The loop `t^y` acts trivially on the coroot vectors.** If the Laurent series `f` over `R` lies
+in the `k`-submodule `V` of `R⸨t⸩`, then `f H_i` lies in `Ad(t^y) Lie(G)(V)`. -/
+theorem smul_mapValue_corootVector_mem_adTangentValuedIn {k : Type u} [CommRing k]
+    {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ} (T : SplitMaximalTorus k H r)
+    {ι Y : Type*} [AddCommGroup Y] (P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y) (y : Y) (i : ι)
+    {R : Type*} [CommRing R] [Algebra k R] {V : Submodule k R⸨X⸩} {f : R⸨X⸩} (hf : f ∈ V) :
+    f • Derivation.mapValue (Algebra.ofId k R⸨X⸩) (T.corootVector P i) ∈
+      Bialgebra.adTangentValuedIn (loopPoint R (T.cocharacter P y)) V := by
+  rw [corootVector_eq_derivationComp_coordinateMap, Derivation.mapValue_derivationComp,
+    ← derivationCompLieHom_apply, ← map_smul, derivationCompLieHom_apply, cocharacter_def,
+    ← BialgHom.mapDomain_loopPoint_cocharacter_id]
+  refine Bialgebra.derivationComp_mem_adTangentValuedIn_mapDomain_of_isCocomm _ _
+    (Bialgebra.mem_tangentValuedIn_iff.mpr fun h ↦ ?_)
+  rw [algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply,
+    Bialgebra.CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply, mul_comm, ← Algebra.smul_def]
+  exact V.smul_mem _ hf
+
+end TauCeti.SplitMaximalTorus
 
 namespace TauCeti.HopfAlgebra
 

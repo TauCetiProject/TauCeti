@@ -433,7 +433,7 @@ theorem baseChange_comparison_mapIso (hsq : f'.comp i = j.comp f)
   apply Iso.ext
   simp only [Functor.mapIso_hom, ObjectProperty.ι_map, Iso.trans_hom,
     ObjectProperty.FullSubcategory.comp_hom, extendScalarsFiniteProjective_map_hom, Iso.app_hom]
-  rw [extendScalarsFiniteProjectiveSquareIso_hom_app_hom, extendScalarsSquareIso_hom_app]
+  rw [extendScalarsFiniteProjectiveSquareIso_hom_app_hom]
 
 @[simp] theorem baseChangeComparison_hom_app (hsq : f'.comp i = j.comp f)
     (x : ScalarExtensionModel f hf) :

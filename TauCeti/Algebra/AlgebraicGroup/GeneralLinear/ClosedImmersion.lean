@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 import TauCeti.Algebra.Bialgebra.BaseChange
@@ -25,8 +26,10 @@ they are embeddings for the point topology, with closed image if the ring is T1.
 points are those at which the regular functions vanishing on the closed subgroup vanish
 (`ClosedImmersion.mem_range_onPoints_iff`).
 
-A closed immersion can be restricted along a further closed immersion
-(`ClosedImmersion.compSurjective`) and extended to a larger base ring
+The general linear group itself has the identity as closed immersion (`ClosedImmersion.id`).
+A Hopf ideal of the coordinate algebra of `GLₙ` gives the closed immersion of the subgroup that it
+cuts out (`ClosedImmersion.ofHopfIdeal`). A closed immersion can be restricted along a further
+closed immersion (`ClosedImmersion.compSurjective`) and extended to a larger base ring
 (`ClosedImmersion.baseChange`). Neither operation changes the matrix of a point.
 -/
 
@@ -60,6 +63,24 @@ instance instNonemptyOfFiniteType {k H : Type*} [CommRing k] [IsDedekindDomain k
   obtain ⟨n, f, hf⟩ :=
     Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
   exact ⟨⟨n, f, hf⟩⟩
+
+/-- The identity of `GLₙ`, as a closed immersion into a general linear group. The definition is
+exposed because the type of its matrices depends on its dimension. -/
+@[expose, simps]
+def id (k : Type*) [CommRing k] (n : ℕ) :
+    ClosedImmersion k (coordinateHopfAlgebra k n) where
+  dim := n
+  coord := .id k _
+  surjective := Function.surjective_id
+
+/-- The closed immersion into `GLₙ` of the closed subgroup cut out by a Hopf ideal `I`. It is
+reducible so that its matrices, which have size `(ofHopfIdeal I).dim`, are matrices of size `n` for
+`rw` and `simp`. -/
+abbrev ofHopfIdeal {k : Type*} [CommRing k] {n : ℕ} (I : HopfIdeal k (coordinateHopfAlgebra k n)) :
+    ClosedImmersion k (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n) I) where
+  dim := n
+  coord := (CommHopfAlgCat.mkQuotient _ I).hom
+  surjective := CommHopfAlgCat.mkQuotient_surjective _ _
 
 section Constructions
 
@@ -132,6 +153,15 @@ theorem onPoints_eq (x : WithConv (H →ₐ[k] R)) :
     e.onPoints R x = pointsMulEquiv e.dim (BialgHom.mapDomain e.coord x) :=
   (rfl)
 
+/-- The identity closed immersion of `GLₙ` takes a point to its matrix. -/
+@[simp]
+theorem onPoints_id (n : ℕ) (x : WithConv (coordinateHopfAlgebra k n →ₐ[k] R)) :
+    (ClosedImmersion.id k n).onPoints R x = pointsMulEquiv n x :=
+  -- The dimension of `ClosedImmersion.id k n` is `n` by definition. As it occurs in the type of the
+  -- coordinates, this is not a rewrite.
+  (onPoints_eq _ R x).trans
+    (congrArg (pointsMulEquiv n) (DFunLike.congr_fun BialgHom.mapDomain_id x))
+
 /-- Evaluating an arbitrary regular function on the matrix recovers the original
 point evaluated on its pullback. -/
 @[simp]
@@ -164,6 +194,16 @@ theorem mem_range_onPoints_iff {g : GL (Fin e.dim) R} :
     rw [pointsMulEquiv_symm_apply, pointsMulEquiv_symm_apply, generalLinearToPoint_onPoints,
       ofConv_toConv]
     exact congrArg toConv hy
+
+/-- The matrices of the points of the closed subgroup cut out by a Hopf ideal. -/
+@[simp]
+theorem range_onPoints_ofHopfIdeal {k : Type*} [CommRing k] {n : ℕ}
+    (I : HopfIdeal k (coordinateHopfAlgebra k n)) (R : Type*) [CommRing R] [Algebra k R] :
+    ((ofHopfIdeal I).onPoints R).range = hopfIdealPointsSubgroup n I R := by
+  ext g
+  rw [← SetLike.mem_coe, MonoidHom.coe_range, mem_range_onPoints_iff,
+    mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint]
+  exact forall_congr' fun x ↦ imp_congr_left (CommHopfAlgCat.mkQuotient_eq_zero_iff _ I x)
 
 /-- Each matrix entry is the evaluation of the corresponding pulled-back coordinate. -/
 @[simp]

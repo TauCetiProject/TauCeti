@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 import TauCeti.Algebra.Module.NatInt
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.PermutationForm.ScalarExtension
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
@@ -19,8 +20,8 @@ import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 Over every commutative ring `R` the Specht module of `μ` is the dual of the Specht module of the
 transposed shape, twisted by the sign: `S^μ ≅ (S^(μᵗ))^* ⊗ sgn`. Over `ℚ` a Specht module is
 self-dual, and this becomes the isomorphism `S^μ ⊗ sgn ≅ S^(μᵗ)` of
-`TauCeti/RepresentationTheory/Symmetric/Specht/SignTranspose.lean`; over a general ring `S^μ` need
-not be self-dual, and the dual cannot be dropped.
+`TauCeti/RepresentationTheory/Symmetric/Specht/SignTranspose.lean`; over a general ring `S^(μᵗ)`
+need not be self-dual, so the dual cannot always be dropped.
 
 Fix a `μ`-tableau `t₀` and let `ε_t` be the sign of the relabeling from `t₀` to `t`. The proof
 studies the map `Θ : M^(μᵗ) → M^μ` sending the tabloid `{tᵗ}` to `ε_t e_t`.
@@ -54,6 +55,8 @@ states the theorem over a field; the argument here needs no field.
   equivalence on polytabloids.
 * `TauCeti.spechtModuleEquivCharTwistSignDualConjugate_monoidAlgebraScalarMap`: the equivalence
   commutes with a change of coefficient ring.
+* `TauCeti.spechtModule_tensor_sign_iso_iff`: over any commutative ring, `S^μ ⊗ sgn ≅ S^(μᵗ)`
+  exactly when `S^(μᵗ)` is self-dual.
 
 ## References
 
@@ -572,6 +575,30 @@ theorem spechtModuleEquivCharTwistSignDualConjugate_monoidAlgebraScalarMap (S : 
       algebraMap R S (spechtModuleEquivCharTwistSignDualConjugate μ t₀ v w) := by
   rw [spechtModuleEquivCharTwistSignDualConjugate, spechtModuleEquivCharTwistSignDualConjugate]
   exact spechtModuleEquivCharTwistSignDualConjugateAux_monoidAlgebraScalarMap S _ _ _ t₀ hv hw
+
+variable (R) in
+open CategoryTheory MonoidalCategory in
+/-- **The sign twist of `S^μ` is isomorphic to `S^(μᵗ)` exactly when `S^(μᵗ)` is self-dual.**
+Twisting both sides of `TauCeti.spechtModuleEquivCharTwistSignDualConjugate` by the sign identifies
+`S^μ ⊗ sgn` with the contragredient of `S^(μᵗ)`. The self-duality need not come from the tabloid
+form. -/
+theorem spechtModule_tensor_sign_iso_iff (μ : n.Partition) :
+    Nonempty (spechtModule (R := R) μ ⊗ FDRep.ofLinearCharacter (signLinearCharacter R (Fin n)) ≅
+      spechtModule (R := R) μ.conjugate) ↔
+    Nonempty (Representation.Equiv (spechtModule (R := R) μ.conjugate).ρ
+      (Representation.dual (spechtModule (R := R) μ.conjugate).ρ)) := by
+  obtain ⟨t⟩ := YoungTableau.nonempty (YoungDiagram.ofPartition μ)
+  have e := (spechtModuleEquivCharTwistSignDualConjugate (R := R) μ t).charTwist
+    (signLinearCharacter R (Fin n))
+  rw [Representation.charTwist_charTwist, signLinearCharacter_mul_self,
+    Representation.charTwist_one] at e
+  let signRep := Representation.ofLinearCharacter (signLinearCharacter R (Fin n))
+  have tensor := FDRep.tprodEquiv (spechtModule (R := R) μ) (FDRep.of signRep)
+  rw [FDRep.of_ρ' signRep] at tensor
+  let tensorToDual := tensor.trans <|
+    (Representation.tprodOfLinearCharacterEquivCharTwist _ _).trans e
+  rw [FDRep.ofLinearCharacter_def, nonempty_fdRepIso_iff]
+  exact Nonempty.congr (fun i => i.symm.trans tensorToDual) (fun j => tensorToDual.trans j.symm)
 
 end Partition
 
