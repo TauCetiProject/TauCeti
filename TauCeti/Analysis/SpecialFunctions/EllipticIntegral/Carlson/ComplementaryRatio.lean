@@ -27,8 +27,10 @@ positive real number, then the principal square roots of `z` and `w` make an acu
 
 ## Main results
 
+* `Complex.re_carlsonRF_pos`, `Complex.carlsonRF_ne_zero`: for real `x ≥ 0` and `z > 0`,
+  `R_F(x, y, z)` has positive real part, so is nonzero, for every `y` in the slit plane.
 * `Complex.re_carlsonRF_zero_left_one_pos`, `Complex.carlsonRF_zero_left_one_ne_zero`:
-  `R_F(0, y, 1)` has positive real part, so is nonzero, for every `y` in the slit plane.
+  the case `R_F(0, y, 1)` of the complete integral.
 * `Complex.re_carlsonRF_mul_conj_carlsonRF_one_sub_pos`: `R_F(0, y, 1)` and `R_F(0, 1 - y, 1)`
   make an acute angle.
 * `Complex.re_carlsonRF_div_carlsonRF_one_sub_pos`: their ratio has positive real part.
@@ -46,30 +48,44 @@ open scoped ComplexConjugate
 
 namespace Complex
 
-/-- In the integrand of `R_F(0, w, 1)` the two factors without `w` are positive real numbers. -/
-private theorem exists_carlsonRF_integrand_eq_mul {t : ℝ} (ht : 0 < t) :
+/-- In the integrand of `R_F(x, w, z)` with real `x ≥ 0` and `z > 0` the two factors without `w` are
+positive real numbers. -/
+private theorem exists_carlsonRF_integrand_eq_mul {x z t : ℝ} (hx : 0 ≤ x) (hz : 0 < z)
+    (ht : 0 < t) :
     ∃ r : ℝ, 0 < r ∧ ∀ w : ℂ,
-      ((t : ℂ) + 0) ^ (-(1 / 2) : ℂ) * ((t : ℂ) + w) ^ (-(1 / 2) : ℂ) *
-        ((t : ℂ) + 1) ^ (-(1 / 2) : ℂ) = r * ((t : ℂ) + w) ^ (-(1 / 2) : ℂ) := by
-  refine ⟨t ^ (-(1 / 2) : ℝ) * (t + 1) ^ (-(1 / 2) : ℝ), by positivity, fun w ↦ ?_⟩
-  rw [ofReal_mul, ofReal_cpow ht.le, ofReal_cpow (by positivity)]
+      ((t : ℂ) + x) ^ (-(1 / 2) : ℂ) * ((t : ℂ) + w) ^ (-(1 / 2) : ℂ) *
+        ((t : ℂ) + z) ^ (-(1 / 2) : ℂ) = r * ((t : ℂ) + w) ^ (-(1 / 2) : ℂ) := by
+  refine ⟨(t + x) ^ (-(1 / 2) : ℝ) * (t + z) ^ (-(1 / 2) : ℝ), by positivity, fun w ↦ ?_⟩
+  rw [ofReal_mul, ofReal_cpow (by positivity), ofReal_cpow (by positivity)]
   push_cast
-  ring_nf
+  ring
+
+/-- Carlson's integral `R_F(x, y, z)` has positive real part for real `x ≥ 0` and `z > 0` and for
+complex `y` in the slit plane. For real `y` this is part of `Complex.carlsonRF_pos`. -/
+theorem re_carlsonRF_pos {x z : ℝ} {y : ℂ} (hx : 0 ≤ x) (hy : y ∈ slitPlane) (hz : 0 < z) :
+    0 < (carlsonRF x y z).re := by
+  have key := reCLM.map_setIntegral_pos_of_ae_pos (μ := volume) (by simp)
+    (integrableOn_carlsonRF_integrand (TauCeti.ofReal_mem_slitPlane_union_zero hx) hy
+      (ofReal_mem_slitPlane.2 hz))
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
+      obtain ⟨r, hr, hf⟩ := exists_carlsonRF_integrand_eq_mul hx hz ht
+      have h := (cpow_one_half_re_pos_iff _).2 (TauCeti.ofReal_add_mem_slitPlane hy (le_of_lt ht))
+      rw [hf, reCLM_apply, re_ofReal_mul, cpow_neg]
+      exact mul_pos hr (inv_re_pos.2 h))
+  rw [carlsonRF_def, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, re_ofReal_mul]
+  exact mul_pos one_half_pos (by simpa using key)
+
+/-- Carlson's integral `R_F(x, y, z)` does not vanish for real `x ≥ 0` and `z > 0` and for complex
+`y` in the slit plane. -/
+theorem carlsonRF_ne_zero {x z : ℝ} {y : ℂ} (hx : 0 ≤ x) (hy : y ∈ slitPlane) (hz : 0 < z) :
+    carlsonRF x y z ≠ 0 :=
+  ne_zero_of_re_pos (re_carlsonRF_pos hx hy hz)
 
 /-- Carlson's complete integral `R_F(0, y, 1)` has positive real part for `y` in the slit
 plane. -/
 theorem re_carlsonRF_zero_left_one_pos {y : ℂ} (hy : y ∈ slitPlane) :
-    0 < (carlsonRF 0 y 1).re := by
-  have key := TauCeti.re_mul_conj_setIntegral_pos_of_ae_pos (a := 1) (μ := volume) (by simp)
-    (integrableOn_carlsonRF_integrand (x := 0) (Or.inr rfl) hy one_mem_slitPlane)
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
-      obtain ⟨r, hr, hf⟩ := exists_carlsonRF_integrand_eq_mul ht
-      have h := (cpow_one_half_re_pos_iff _).2 (TauCeti.ofReal_add_mem_slitPlane hy (le_of_lt ht))
-      rw [hf, one_mul, RCLike.re_eq_complex_re, conj_re, re_ofReal_mul, cpow_neg]
-      exact mul_pos hr (inv_re_pos.2 h))
-  rw [one_mul, RCLike.re_eq_complex_re, conj_re] at key
-  rw [carlsonRF_def, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, re_ofReal_mul]
-  exact mul_pos one_half_pos (by simpa using key)
+    0 < (carlsonRF 0 y 1).re :=
+  mod_cast re_carlsonRF_pos le_rfl hy one_pos
 
 /-- Carlson's complete integral `R_F(0, y, 1)` does not vanish for `y` in the slit plane. -/
 theorem carlsonRF_zero_left_one_ne_zero {y : ℂ} (hy : y ∈ slitPlane) : carlsonRF 0 y 1 ≠ 0 :=
@@ -89,8 +105,9 @@ theorem re_carlsonRF_mul_conj_carlsonRF_one_sub_pos {y : ℂ} (hy : y ∈ slitPl
     rw [RCLike.re_eq_complex_re, ← conj_re, map_mul, conj_conj, mul_comm]
     refine TauCeti.re_mul_conj_setIntegral_pos_of_ae_pos (by simp) (hi hy)
       (ae_restrict_of_forall_mem measurableSet_Ioi fun s hs ↦ ?_)
-    obtain ⟨a, ha, hfa⟩ := exists_carlsonRF_integrand_eq_mul ht
-    obtain ⟨b, hb, hfb⟩ := exists_carlsonRF_integrand_eq_mul hs
+    obtain ⟨a, ha, hfa⟩ := exists_carlsonRF_integrand_eq_mul le_rfl one_pos ht
+    obtain ⟨b, hb, hfb⟩ := exists_carlsonRF_integrand_eq_mul le_rfl one_pos hs
+    rw [ofReal_zero, ofReal_one] at hfa hfb
     have hpos := re_cpow_neg_half_mul_conj_cpow_neg_half_pos
       (TauCeti.ofReal_add_mem_slitPlane hy' (le_of_lt ht))
       (TauCeti.ofReal_add_mem_slitPlane hy (le_of_lt hs)) (c := t + s + 1)

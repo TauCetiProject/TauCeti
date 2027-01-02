@@ -53,6 +53,7 @@ depends on `τ`.
   `θ_n(u|τ) ≠ 0`.
 * `TauCeti.jacobiGlaisher_zero_modulus`, `TauCeti.jacobiGlaisher_one_modulus` and their cases for
   `sn`, `cn`, `dn`.
+* `TauCeti.jacobiGlaisher_div_jacobiGlaisher`: Glaisher's quotient rule `pq = pr / qr`.
 * `TauCeti.jacobiGlaisher_zero`: the values at the origin.
 * `TauCeti.jacobiGlaisher_neg_modulus`: the functions are even in the modulus.
 * `TauCeti.jacobiGlaisher_neg`: their parity in the argument.
@@ -102,17 +103,20 @@ theorem modularLambda_jacobiTau {k τ : ℂ} (hτ : 0 < τ.im) (h : modularLambd
   rw [jacobiTau, dite_eq_left h']
   exact h'.choose_spec.2
 
-/-- The junk value of the chosen parameter. -/
+/-- If no `τ` in the upper half-plane has `λ(τ) = k²`, the chosen parameter is the junk value
+`i`. -/
 theorem jacobiTau_eq_I {k : ℂ} (h : ∀ τ : ℂ, 0 < τ.im → modularLambda τ ≠ k ^ 2) :
     jacobiTau k = I :=
   dite_eq_right fun ⟨τ, hτ, h'⟩ ↦ h τ hτ h'
 
-/-- No `τ` has modulus `0`. -/
+/-- At `k = 0` the chosen parameter is the junk value `i`, since `λ` omits the value `0` on the
+upper half-plane. -/
 @[simp]
 theorem jacobiTau_zero : jacobiTau 0 = I :=
   jacobiTau_eq_I fun _ hτ ↦ by simpa using ModularForm.modularLambda_ne_zero hτ
 
-/-- No `τ` has modulus `1`. -/
+/-- At `k = 1` the chosen parameter is the junk value `i`, since `λ` omits the value `1` on the
+upper half-plane. -/
 @[simp]
 theorem jacobiTau_one : jacobiTau 1 = I :=
   jacobiTau_eq_I fun _ hτ ↦ by simpa using ModularForm.modularLambda_ne_one hτ
@@ -252,6 +256,20 @@ theorem jacobiGlaisher_swap (p q : JacobiLetter) (k u : ℂ) :
     jacobiGlaisher p q k u = (jacobiGlaisher q p k u)⁻¹ := by
   obtain ⟨θ, h, -⟩ := exists_jacobiGlaisher_eq_div k
   rw [h, h, inv_div]
+
+/-- **Glaisher's quotient rule** `pr(u, k) / qr(u, k) = pq(u, k)` where `qr(u, k) ≠ 0`
+(DLMF 22.2.10). For example `sc = sn / cn`, `sd = sn / dn` and `cd = cn / dn`. -/
+theorem jacobiGlaisher_div_jacobiGlaisher (p : JacobiLetter) {q r : JacobiLetter} {k u : ℂ}
+    (h : jacobiGlaisher q r k u ≠ 0) :
+    jacobiGlaisher p r k u / jacobiGlaisher q r k u = jacobiGlaisher p q k u := by
+  obtain ⟨θ, hθ, -⟩ := exists_jacobiGlaisher_eq_div k
+  rw [hθ] at h
+  rw [hθ, hθ, hθ, div_div_div_cancel_right₀ (div_ne_zero_iff.1 h).2]
+
+/-- `pp(u, k) = 1` wherever some function `pq(u, k)` does not vanish. -/
+theorem jacobiGlaisher_self {p q : JacobiLetter} {k u : ℂ} (h : jacobiGlaisher p q k u ≠ 0) :
+    jacobiGlaisher p p k u = 1 := by
+  rw [← jacobiGlaisher_div_jacobiGlaisher p h, div_self h]
 
 /-- **The Jacobian elliptic functions are even in the modulus** (DLMF 22.17.1). -/
 @[simp]
