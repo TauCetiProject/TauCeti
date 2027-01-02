@@ -29,6 +29,13 @@ elementary summands form the monoid `wallFormationGroup ε` under orthogonal sum
 * `TauCeti.wallFormationGroup.lift`: the homomorphism induced by an additive isomorphism
   invariant which vanishes on elementary formations.
 
+## Implementation notes
+
+The monoid of classes follows the Wall group of forms in
+`TauCeti.LinearAlgebra.QuadraticForm.Wall.Group`: `TauCeti.CoordinateWallFormation.IsomorphismClass`
+and `TauCeti.wallFormationGroup.lift` are modelled on `TauCeti.CoordinateWallForm.IsometryClass`
+and `TauCeti.wallFormGroup.lift`.
+
 ## References
 
 * A. Ranicki, *Foundations of algebraic surgery*, §2.
@@ -62,14 +69,29 @@ variable {R : Type*} [CommRing R] {ε : R} {M N P : Type*} [AddCommGroup M] [Mod
 
 /-- Two formations are isomorphic when an isometry carries each Lagrangian of the first to the
 corresponding one of the second. -/
-@[expose] def Isomorphic (F : WallFormation R ε M) (G : WallFormation R ε N) : Prop :=
+def Isomorphic (F : WallFormation R ε M) (G : WallFormation R ε N) : Prop :=
   ∃ e : F.form.IsometryEquiv G.form,
     F.fst.map e.toLinearEquiv.toLinearMap = G.fst ∧ F.snd.map e.toLinearEquiv.toLinearMap = G.snd
 
+/-- Two formations are isomorphic exactly when an isometry carries each Lagrangian of the first to
+the corresponding one of the second. -/
+theorem isomorphic_iff {F : WallFormation R ε M} {G : WallFormation R ε N} :
+    F.Isomorphic G ↔ ∃ e : F.form.IsometryEquiv G.form,
+      F.fst.map e.toLinearEquiv.toLinearMap = G.fst ∧
+        F.snd.map e.toLinearEquiv.toLinearMap = G.snd :=
+  Iff.rfl
+
 /-- A formation is elementary when its Lagrangians are complementary or have a common
 complementary Lagrangian. -/
-@[expose] def IsElementary (F : WallFormation R ε M) : Prop :=
+def IsElementary (F : WallFormation R ε M) : Prop :=
   IsCompl F.fst F.snd ∨ ∃ H, F.form.IsLagrangian H ∧ IsCompl F.fst H ∧ IsCompl F.snd H
+
+/-- A formation is elementary exactly when its Lagrangians are complementary or have a common
+complementary Lagrangian. -/
+theorem isElementary_iff {F : WallFormation R ε M} :
+    F.IsElementary ↔
+      IsCompl F.fst F.snd ∨ ∃ H, F.form.IsLagrangian H ∧ IsCompl F.fst H ∧ IsCompl F.snd H :=
+  Iff.rfl
 
 /-- The orthogonal sum of two formations. -/
 def prod (F : WallFormation R ε M) (G : WallFormation R ε N) :
@@ -209,13 +231,8 @@ theorem isomorphic_prodComm (F : WallFormation R ε M) (G : WallFormation R ε N
 
 /-- Orthogonal sum of formations is associative up to isomorphism. -/
 theorem isomorphic_prodAssoc (F : WallFormation R ε M) (G : WallFormation R ε N)
-    (H : WallFormation R ε P) : ((F.prod G).prod H).Isomorphic (F.prod (G.prod H)) := by
-  have h (p : Submodule R M) (q : Submodule R N) (s : Submodule R P) :
-      ((p.prod q).prod s).map (LinearEquiv.prodAssoc R M N P).toLinearMap = p.prod (q.prod s) := by
-    ext ⟨a, b, c⟩
-    rw [Submodule.map_equiv_eq_comap_symm]
-    exact and_assoc
-  exact ⟨prodAssoc _ _ _, by simp [h], by simp [h]⟩
+    (H : WallFormation R ε P) : ((F.prod G).prod H).Isomorphic (F.prod (G.prod H)) :=
+  ⟨prodAssoc _ _ _, by simp, by simp⟩
 
 /-- An isomorphic image of an elementary formation is elementary. -/
 theorem IsElementary.of_isomorphic {F : WallFormation R ε M} {G : WallFormation R ε N}
@@ -242,6 +259,9 @@ variable {ε : ℤˣ}
 noncomputable def add (F G : CoordinateWallFormation ε) : CoordinateWallFormation ε :=
   ⟨F.1 + G.1, (F.2.prod G.2).map (LinearEquiv.piFinAppend ℤ ℤ F.1 G.1).symm⟩
 
+/-- The rank of a sum is the sum of the ranks. -/
+@[simp] theorem add_fst (F G : CoordinateWallFormation ε) : (add F G).1 = F.1 + G.1 := (rfl)
+
 /-- The sum on coordinate modules is isomorphic to the orthogonal sum. -/
 theorem isomorphic_add (F G : CoordinateWallFormation ε) : (F.2.prod G.2).Isomorphic (add F G).2 :=
   isomorphic_map _ _
@@ -251,6 +271,10 @@ variable (ε) in
 noncomputable def zero : CoordinateWallFormation ε :=
   let Q := (hyperbolicFin ε 0).map (LinearEquiv.ofSubsingleton _ (Fin 0 → ℤ))
   ⟨0, ⟨Q, ⊥, ⊥, isLagrangian_of_subsingleton Q _, isLagrangian_of_subsingleton Q _⟩⟩
+
+variable (ε) in
+/-- The zero formation has rank zero. -/
+@[simp] theorem zero_fst : (zero ε).1 = 0 := (rfl)
 
 /-- A sum with a formation of rank zero is isomorphic to the other summand. -/
 theorem isomorphic_add_zero (F : CoordinateWallFormation ε) :
@@ -265,9 +289,15 @@ theorem isomorphic_add_zero (F : CoordinateWallFormation ε) :
   · rw [prod_snd, he, Submodule.prod_map_fst]
 
 /-- Isomorphism of formations in coordinates. -/
-@[expose] def isomorphismSetoid (ε : ℤˣ) : Setoid (CoordinateWallFormation ε) where
+def isomorphismSetoid (ε : ℤˣ) : Setoid (CoordinateWallFormation ε) where
   r F G := F.2.Isomorphic G.2
   iseqv := ⟨fun _ ↦ .refl _, .symm, .trans⟩
+
+/-- Two coordinate formations are related by `isomorphismSetoid` exactly when they are
+isomorphic. -/
+theorem isomorphismSetoid_apply {F G : CoordinateWallFormation ε} :
+    isomorphismSetoid ε F G ↔ F.2.Isomorphic G.2 :=
+  Iff.rfl
 
 /-- The isomorphism classes of formations, before imposing the elementary relations. -/
 abbrev IsomorphismClass (ε : ℤˣ) := Quotient (isomorphismSetoid ε)
@@ -301,24 +331,31 @@ theorem mk_add (F G : CoordinateWallFormation ε) :
 
 variable {M N : Type*} [AddCommGroup M] [AddCommGroup N]
 
-/-- A formation expressed in a finite basis. -/
-noncomputable def ofFormation [Module.Free ℤ M] [Module.Finite ℤ M]
-    (F : WallFormation ℤ (ε : ℤ) M) : CoordinateWallFormation ε :=
+/-- A formation expressed in a finite basis. The module is free, since the pairing identifies it
+with its dual. -/
+noncomputable def ofFormation [Module.Finite ℤ M] (F : WallFormation ℤ (ε : ℤ) M) :
+    CoordinateWallFormation ε :=
+  have := Module.Free.of_equiv
+    (LinearEquiv.ofBijective F.form.pairing F.form.bijective_pairing).symm
   ⟨Module.finrank ℤ M, F.map (Module.finBasis ℤ M).equivFun⟩
 
+/-- The rank of a formation in coordinates is the rank of the module. -/
+@[simp] theorem ofFormation_fst [Module.Finite ℤ M] (F : WallFormation ℤ (ε : ℤ) M) :
+    (ofFormation F).1 = Module.finrank ℤ M := (rfl)
+
 /-- Passing to coordinates preserves the formation up to isomorphism. -/
-theorem isomorphic_ofFormation [Module.Free ℤ M] [Module.Finite ℤ M]
-    (F : WallFormation ℤ (ε : ℤ) M) : F.Isomorphic (ofFormation F).2 :=
+theorem isomorphic_ofFormation [Module.Finite ℤ M] (F : WallFormation ℤ (ε : ℤ) M) :
+    F.Isomorphic (ofFormation F).2 :=
   F.isomorphic_map _
 
 /-- The isomorphism class of a formation on a finite free module. -/
-noncomputable def isomorphismClass [Module.Free ℤ M] [Module.Finite ℤ M]
-    (F : WallFormation ℤ (ε : ℤ) M) : IsomorphismClass ε :=
+noncomputable def isomorphismClass [Module.Finite ℤ M] (F : WallFormation ℤ (ε : ℤ) M) :
+    IsomorphismClass ε :=
   Quotient.mk (isomorphismSetoid ε) (ofFormation F)
 
 /-- Equality of isomorphism classes is isomorphism on the original modules. -/
-theorem isomorphismClass_eq_iff [Module.Free ℤ M] [Module.Finite ℤ M] [Module.Free ℤ N]
-    [Module.Finite ℤ N] {F : WallFormation ℤ (ε : ℤ) M} {G : WallFormation ℤ (ε : ℤ) N} :
+theorem isomorphismClass_eq_iff [Module.Finite ℤ M] [Module.Finite ℤ N]
+    {F : WallFormation ℤ (ε : ℤ) M} {G : WallFormation ℤ (ε : ℤ) N} :
     isomorphismClass F = isomorphismClass G ↔ F.Isomorphic G :=
   Quotient.eq.trans ⟨fun h ↦ (isomorphic_ofFormation F).trans (h.trans
     (isomorphic_ofFormation G).symm), fun h ↦ (isomorphic_ofFormation F).symm.trans
@@ -330,8 +367,8 @@ theorem isomorphismClass_eq_mk (F : CoordinateWallFormation ε) :
   Quotient.sound (isomorphic_ofFormation F.2).symm
 
 /-- Taking isomorphism classes sends orthogonal sums to addition. -/
-theorem isomorphismClass_prod [Module.Free ℤ M] [Module.Finite ℤ M] [Module.Free ℤ N]
-    [Module.Finite ℤ N] (F : WallFormation ℤ (ε : ℤ) M) (G : WallFormation ℤ (ε : ℤ) N) :
+@[simp] theorem isomorphismClass_prod [Module.Finite ℤ M] [Module.Finite ℤ N]
+    (F : WallFormation ℤ (ε : ℤ) M) (G : WallFormation ℤ (ε : ℤ) N) :
     isomorphismClass (F.prod G) = isomorphismClass F + isomorphismClass G :=
   Quotient.sound <| (isomorphic_ofFormation (F.prod G)).symm.trans <|
     ((isomorphic_ofFormation F).prod (isomorphic_ofFormation G)).trans
@@ -349,8 +386,8 @@ theorem mk_mem_elementaryClasses {E : CoordinateWallFormation ε} (hE : E.2.IsEl
 
 /-- The isomorphism class of an elementary formation lies in the submonoid of elementary
 classes. -/
-theorem _root_.TauCeti.WallFormation.IsElementary.isomorphismClass_mem [Module.Free ℤ M]
-    [Module.Finite ℤ M] {E : WallFormation ℤ (ε : ℤ) M} (hE : E.IsElementary) :
+theorem _root_.TauCeti.WallFormation.IsElementary.isomorphismClass_mem [Module.Finite ℤ M]
+    {E : WallFormation ℤ (ε : ℤ) M} (hE : E.IsElementary) :
     isomorphismClass E ∈ elementaryClasses ε :=
   mk_mem_elementaryClasses (hE.of_isomorphic (isomorphic_ofFormation E))
 
@@ -361,6 +398,24 @@ theorem elementaryClasses_le_iff {S : AddSubmonoid (IsomorphismClass ε)} :
   refine ⟨fun h _ hE ↦ h (mk_mem_elementaryClasses hE), fun h ↦ AddSubmonoid.closure_le.2 ?_⟩
   rintro _ ⟨E, hE, rfl⟩
   exact h E hE
+
+/-- The submonoid of elementary classes is generated by the classes of elementary formations. -/
+theorem elementaryClasses_eq_closure :
+    elementaryClasses ε = AddSubmonoid.closure {x | ∃ E : CoordinateWallFormation ε,
+      E.2.IsElementary ∧ Quotient.mk (isomorphismSetoid ε) E = x} :=
+  (rfl)
+
+/-- Induction on elementary classes: a property holding for the classes of elementary formations
+and for zero, and preserved by sums, holds on the whole submonoid. -/
+@[elab_as_elim]
+theorem elementaryClasses_induction
+    {p : (x : IsomorphismClass ε) → x ∈ elementaryClasses ε → Prop}
+    (mem : ∀ (E : CoordinateWallFormation ε) (hE : E.2.IsElementary),
+      p (Quotient.mk (isomorphismSetoid ε) E) (mk_mem_elementaryClasses hE))
+    (zero : p 0 (zero_mem _)) (add : ∀ x hx y hy, p x hx → p y hy → p (x + y) (add_mem hx hy))
+    {x : IsomorphismClass ε} (hx : x ∈ elementaryClasses ε) : p x hx :=
+  AddSubmonoid.closure_induction (by rintro _ ⟨E, hE, rfl⟩; exact mem E hE) zero
+    (fun x y hx hy ↦ add x hx y hy) hx
 
 end CoordinateWallFormation
 
@@ -374,8 +429,8 @@ def wallFormationGroup (ε : ℤˣ) : Type :=
 @[no_expose] noncomputable instance : AddCommMonoid (wallFormationGroup ε) :=
   inferInstanceAs (AddCommMonoid (elementaryClasses ε).quotientAddCon.Quotient)
 
-variable {ε : ℤˣ} {M N : Type*} [AddCommGroup M] [AddCommGroup N]
-  [Module.Free ℤ M] [Module.Finite ℤ M] [Module.Free ℤ N] [Module.Finite ℤ N]
+variable {ε : ℤˣ} {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module.Finite ℤ M]
+  [Module.Finite ℤ N]
 
 /-- The class of a formation on a finite free module. -/
 noncomputable def wallFormationClass (F : WallFormation ℤ (ε : ℤ) M) : wallFormationGroup ε :=
@@ -416,11 +471,11 @@ theorem wallFormationClass_eq_zero {E : WallFormation ℤ (ε : ℤ) M} (hE : E.
   (AddCon.eq _).2 (AddSubmonoid.quotientAddCon_zero_of_mem hE.isomorphismClass_mem)
 
 namespace wallFormationGroup
-variable {A : Type*} [AddCommMonoid A]
+variable {A : Type*}
 
 /-- The homomorphism induced by an additive isomorphism invariant of formations which vanishes on
 elementary ones. -/
-noncomputable def lift (f : CoordinateWallFormation ε → A)
+noncomputable def lift [AddZeroClass A] (f : CoordinateWallFormation ε → A)
     (hiso : ∀ F G : CoordinateWallFormation ε, F.2.Isomorphic G.2 → f F = f G)
     (hadd : ∀ F G, f (CoordinateWallFormation.add F G) = f F + f G)
     (helem : ∀ E : CoordinateWallFormation ε, E.2.IsElementary → f E = 0) :
@@ -435,16 +490,24 @@ noncomputable def lift (f : CoordinateWallFormation ε → A)
 
 /-- The value of the lift on the class of a formation: the invariant of the formation in
 coordinates. -/
-@[simp] theorem lift_wallFormationClass (f : CoordinateWallFormation ε → A) (hiso hadd helem)
-    (F : WallFormation ℤ (ε : ℤ) M) :
+@[simp] theorem lift_wallFormationClass [AddZeroClass A] (f : CoordinateWallFormation ε → A)
+    (hiso hadd helem) (F : WallFormation ℤ (ε : ℤ) M) :
     lift f hiso hadd helem (wallFormationClass F) = f (ofFormation F) := by
   rw [wallFormationClass, isomorphismClass]
   exact (AddCon.lift_mk' _ _).trans
     (Quotient.liftAddMonoidHom_mk mk_zero mk_add f hiso _ hadd (ofFormation F))
 
+/-- The value of the lift on the class of a coordinate formation: the invariant of the formation
+itself. -/
+@[simp high] theorem lift_wallFormationClass_coordinate [AddZeroClass A]
+    (f : CoordinateWallFormation ε → A) (hiso hadd helem) (F : CoordinateWallFormation ε) :
+    lift f hiso hadd helem (wallFormationClass F.2) = f F :=
+  (lift_wallFormationClass f hiso hadd helem F.2).trans
+    (hiso _ _ (isomorphic_ofFormation F.2).symm)
+
 /-- Homomorphisms out of the formation classes which agree on the classes of formations are
 equal. -/
-theorem hom_ext {f g : wallFormationGroup ε →+ A}
+@[ext 1100] theorem hom_ext [AddZero A] {f g : wallFormationGroup ε →+ A}
     (h : ∀ (n : ℕ) (F : WallFormation ℤ (ε : ℤ) (Fin n → ℤ)),
       f (wallFormationClass F) = g (wallFormationClass F)) : f = g := by
   refine AddMonoidHom.ext fun x ↦ ?_
