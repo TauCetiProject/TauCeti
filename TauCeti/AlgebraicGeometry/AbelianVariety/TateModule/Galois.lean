@@ -89,4 +89,9 @@ theorem tateMap_tateModuleGaloisRepresentation (f : A ⟶ B)
   simp only [coe_proj_tateMap, coe_proj_tateModuleGaloisRepresentation,
     Over.pointGaloisAction_smul_comp]
 
+/-- The Galois action commutes with the endomorphisms of the Tate module defined over `K`. -/
+theorem commute_tateModuleGaloisRepresentation_tateMap (f : A ⟶ A) (σ : AbsoluteGaloisGroup K) :
+    Commute (A.tateModuleGaloisRepresentation ℓ σ) (tateMap ℓ f) :=
+  LinearMap.ext fun x ↦ (tateMap_tateModuleGaloisRepresentation ℓ f σ x).symm
+
 end TauCeti.AlgebraicGeometry.AbelianVariety

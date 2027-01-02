@@ -177,9 +177,7 @@ theorem herbrandFun_inverseHerbrandFun_eq_integral_div_finrank (H : Subgroup G)
     herbrandFun H B (inverseHerbrandFun G B u) =
       ∫ t in (0 : ℝ)..u, ((upperRamificationGroup G B t ⊔ H).index : ℝ) /
         Module.finrank (ResidueField A) (ResidueField (FixedPoints.subalgebra A B H)) := by
-  rw [herbrandFun_inverseHerbrandFun_eq_integral,
-    index_ramificationGroup_zero_sup_eq_finSepDegree A,
-    Field.finSepDegree_eq_finrank_of_isSeparable]
+  rw [herbrandFun_inverseHerbrandFun_eq_integral, index_ramificationGroup_zero_sup_eq_finrank A]
 
 end ResidueDegree
 

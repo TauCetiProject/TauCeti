@@ -16,7 +16,10 @@ into a Huber pair, together with the structure morphism from `(A, A⁺)`. The pl
 the closure of the image of the integral closure of `A⁺[T/s]` in `A[1/s]`, as constructed
 in `TauCeti.RingTheory.Huber.LocalizationTopology.Plus`. When `A⁺` is integral over the ring of
 definition, it is the integral closure of the completed ring of definition
-(`rationalLocalizationPair_plus_eq_integralClosure`).
+(`rationalLocalizationPair_plus_eq_integralClosure`). A continuous extension of a Huber pair
+morphism sends `completedPlusSubring` into the target plus ring if the denominator maps to a unit
+and the numerator ratios lie in the target plus ring (`lift_mem_plus`). This criterion does not
+require the ring of definition to lie in the source plus ring.
 
 The uncompleted rational localisation `(A(T/s), A(T/s)⁺)` is bundled the same way (`locPair`): the
 localisation `Aₛ` with the localisation topology, and the integral closure of `A⁺[T/s]` in `Aₛ` as
@@ -163,6 +166,36 @@ theorem toRingHom_toCompletionLocHom :
     letI := isTopologicalRing_locUniformSpace P T s S hden
     letI := isHuberRing_completion_locTopology P T s S hden
     (toCompletionLocHom P U hP T s S hden).toRingHom = toCompletionLoc P T s S hden := (rfl)
+
+/-- A continuous extension of a Huber pair morphism to the completed rational localization
+maps `completedPlusSubring` into the target plus ring if the denominator maps to a unit and
+every numerator divided by that unit maps into the target plus ring. The ring of definition
+need not lie in the source plus ring. -/
+theorem lift_mem_plus {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
+    [IsHuberRing B] {V : Pair B} (f : Pair.Hom U V) (hs : IsUnit (f.toRingHom s))
+    (hT : ∀ t ∈ T, f.toRingHom t * ↑hs.unit⁻¹ ∈ V.plus) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    ∀ (g : Completion S →+* B), Continuous g →
+      g.comp (toCompletionLoc P T s S hden) = f.toRingHom →
+      ∀ x ∈ completedPlusSubring P U.plus T s S hden, g x ∈ V.plus :=
+  letI := locUniformSpace P T s S hden
+  letI := isUniformAddGroup_locUniformSpace P T s S hden
+  letI := isTopologicalRing_locUniformSpace P T s S hden
+  fun g hg hcomp x hx ↦ by
+    have _ := V.isRingOfIntegralElements.isIntegrallyClosedIn
+    have hclosed := V.plus.toAddSubgroup.isClosed_of_isOpen V.isRingOfIntegralElements.isOpen
+    refine completedPlusSubring_le_comap P U.plus T s S hden hclosed hg (fun a ha ↦ ?_)
+      (fun t ht ↦ ?_) hx
+    · rw [← RingHom.comp_apply, hcomp]
+      exact f.map_mem_plus a ha
+    · have hψ (a : A) : (g.comp Completion.coeRingHom) (algebraMap A S a) = f.toRingHom a := by
+        rw [RingHom.comp_apply, Completion.coe_coeRingHom, ← toCompletionLoc_apply P T s S hden,
+          ← RingHom.comp_apply, hcomp]
+      rw [← Completion.coe_coeRingHom, ← RingHom.comp_apply,
+        TauCeti.Localization.map_divBy_eq_mul_inv t s hψ]
+      exact hT t ht
 
 /-! ### The uncompleted rational localisation pair -/
 

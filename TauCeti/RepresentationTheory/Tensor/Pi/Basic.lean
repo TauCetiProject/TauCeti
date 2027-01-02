@@ -30,6 +30,8 @@ tensor products, applying `f i` in the `i`-th factor; this is functorial in the 
 * `Representation.piTensorProduct`: the factorwise representation on an indexed tensor product.
 * `Representation.IntertwiningMap.piTensorProduct`: the factorwise tensor product of a family of
   intertwining maps.
+* `Representation.Equiv.piTensorProduct`: the factorwise tensor product of a family of
+  equivalences.
 -/
 
 public section
@@ -104,5 +106,53 @@ theorem IntertwiningMap.piTensorProduct_comp (g : ∀ i, (τ i).IntertwiningMap 
     IntertwiningMap.piTensorProduct (fun i ↦ (g i).comp (f i)) =
       (IntertwiningMap.piTensorProduct g).comp (IntertwiningMap.piTensorProduct f) :=
   IntertwiningMap.ext (PiTensorProduct.map_comp _ _)
+
+/-- Applying an equivalence of representations in every tensor factor is an equivalence between
+the tensor products of the two families. -/
+noncomputable def Equiv.piTensorProduct (e : ∀ i, (ρ i).Equiv (τ i)) :
+    (Representation.piTensorProduct ρ).Equiv (Representation.piTensorProduct τ) :=
+  .mk (PiTensorProduct.congr fun i ↦ (e i).toLinearEquiv)
+    (IntertwiningMap.piTensorProduct fun i ↦ (e i).toIntertwiningMap).isIntertwining'
+
+/-- The underlying linear map applies each equivalence in its own tensor factor. -/
+@[simp]
+theorem Equiv.piTensorProduct_toLinearMap (e : ∀ i, (ρ i).Equiv (τ i)) :
+    (Equiv.piTensorProduct e).toLinearMap = PiTensorProduct.map fun i ↦ (e i).toLinearMap :=
+  (rfl)
+
+/-- The tensor product of a family of equivalences acts factorwise on pure tensors. -/
+@[simp]
+theorem Equiv.piTensorProduct_apply_tprod (e : ∀ i, (ρ i).Equiv (τ i)) (m : ∀ i, M i) :
+    Equiv.piTensorProduct e (PiTensorProduct.tprod R m) =
+      PiTensorProduct.tprod R fun i ↦ e i (m i) :=
+  PiTensorProduct.congr_tprod _ m
+
+/-- The inverse of a tensor product of equivalences applies the inverses factorwise on pure
+tensors. -/
+@[simp]
+theorem Equiv.piTensorProduct_symm_apply_tprod (e : ∀ i, (ρ i).Equiv (τ i)) (n : ∀ i, N i) :
+    (Equiv.piTensorProduct e).symm (PiTensorProduct.tprod R n) =
+      PiTensorProduct.tprod R fun i ↦ (e i).symm (n i) :=
+  PiTensorProduct.congr_symm_tprod _ n
+
+/-- The tensor product of the identity equivalences is the identity. -/
+@[simp]
+theorem Equiv.piTensorProduct_refl :
+    Equiv.piTensorProduct (fun i ↦ Equiv.refl (ρ i)) =
+      Equiv.refl (Representation.piTensorProduct ρ) :=
+  toLinearEquiv_injective <| LinearEquiv.toLinearMap_injective PiTensorProduct.map_id
+
+/-- The tensor product of the inverses is the inverse of the tensor product. -/
+@[simp]
+theorem Equiv.piTensorProduct_symm (e : ∀ i, (ρ i).Equiv (τ i)) :
+    Equiv.piTensorProduct (fun i ↦ (e i).symm) = (Equiv.piTensorProduct e).symm :=
+  (rfl)
+
+/-- The tensor product of a family of composites is the composite of the tensor products. -/
+@[simp]
+theorem Equiv.piTensorProduct_trans (e : ∀ i, (ρ i).Equiv (τ i)) (f : ∀ i, (τ i).Equiv (υ i)) :
+    Equiv.piTensorProduct (fun i ↦ (e i).trans (f i)) =
+      (Equiv.piTensorProduct e).trans (Equiv.piTensorProduct f) :=
+  toLinearEquiv_injective <| LinearEquiv.toLinearMap_injective <| PiTensorProduct.map_comp _ _
 
 end Representation

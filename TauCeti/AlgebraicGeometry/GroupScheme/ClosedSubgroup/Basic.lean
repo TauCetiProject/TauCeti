@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.Subobject.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
 public import TauCeti.CategoryTheory.Monoidal.Grp.Over
+import TauCeti.CategoryTheory.Monoidal.Mon
 import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
@@ -17,7 +19,8 @@ import TauCeti.CategoryTheory.Subobject.FactorThru
 This file defines closed subgroup schemes of a group scheme over an arbitrary base scheme. A
 closed subgroup scheme is a categorical subobject whose representative arrow is a closed
 immersion on underlying schemes. Pulling the closed-immersion property back through the two
-forgetful functors makes the condition independent of the chosen representative.
+forgetful functors makes the condition independent of the chosen representative. A closed subgroup
+scheme of a commutative group scheme is commutative, and one of a proper group scheme is proper.
 
 Neither the base nor the group scheme is required to be affine. Affineness enters only in
 specialized constructions that import this generic API.
@@ -81,6 +84,18 @@ schemes. -/
 instance isClosedImmersion_arrow (P : ClosedSubgroupScheme G) :
     IsClosedImmersion P.val.arrow.hom.hom.left :=
   (closedSubgroupMorphismProperty_iff X P.val.arrow).1 P.property
+
+/-- A closed subgroup scheme of a commutative group scheme is commutative. -/
+instance isCommMonObj (P : ClosedSubgroupScheme G) [IsCommMonObj G.X] :
+    IsCommMonObj (P.val : Grp (Over X)).X :=
+  have : Mono P.val.arrow.hom.hom := Over.mono_of_mono_left _
+  isCommMonObj_of_mono P.val.arrow.hom.hom
+
+/-- A closed subgroup scheme of a proper group scheme is proper over the base. -/
+instance isProper_hom (P : ClosedSubgroupScheme G) [IsProper G.X.hom] :
+    IsProper (P.val : Grp (Over X)).X.hom := by
+  rw [← Over.w P.val.arrow.hom.hom]
+  infer_instance
 
 /-- Construct a closed subgroup scheme from a morphism whose underlying scheme morphism is a
 closed immersion. -/

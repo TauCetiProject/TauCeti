@@ -43,8 +43,13 @@ in particular over fields, where every module is flat.
   the kernel of a surjective morphism.
 * `TauCeti.HopfIdeal.kerLiftBialgEquiv`: the resulting bialgebra equivalence from the quotient
   by the kernel to the codomain.
+* `TauCeti.HopfIdeal.kerLiftBialgEquivOfEq`: the same equivalence for a Hopf ideal equal to the
+  kernel.
 * `TauCeti.HopfIdeal.isReduced_quotient_kerOfSurjective`: the kernel quotient is reduced when
   the codomain is.
+* `TauCeti.HopfIdeal.moduleFinite_quotient_kerOfSurjective` and
+  `TauCeti.HopfIdeal.moduleFree_quotient_kerOfSurjective`: the kernel quotient is a finite, or a
+  free, module when the codomain is.
 * `TauCeti.HopfIdeal.kerOfSurjective_mkBialgHom`: the kernel of the quotient morphism by `I`
   is `I`.
 * `TauCeti.HopfIdeal.ofIsHopfIdeal`: a two-sided ideal satisfying Mathlib's `Ideal.IsHopfIdeal`,
@@ -279,11 +284,49 @@ theorem kerLiftBialgEquiv_toBialgHom (f : H →ₐc[R] K) (hf : Function.Surject
   ext q
   exact kerLiftBialgEquiv_apply f hf q
 
+/-- The first isomorphism theorem for a Hopf ideal `J` equal to the kernel of a surjective morphism
+`f`: the quotient by `J` is bialgebra-equivalent to the codomain. This is `kerLiftBialgEquiv`,
+transported along the equality of the two ideals. -/
+noncomputable def kerLiftBialgEquivOfEq (f : H →ₐc[R] K) (hf : Function.Surjective f)
+    {J : HopfIdeal R H} (hJ : kerOfSurjective f hf = J) : (H ⧸ J.toIdeal) ≃ₐc[R] K := by
+  subst hJ
+  exact kerLiftBialgEquiv f hf
+
+/-- The equivalence from the quotient by an ideal equal to the kernel sends the class of `x` to
+`f x`. -/
+@[simp]
+theorem kerLiftBialgEquivOfEq_mk (f : H →ₐc[R] K) (hf : Function.Surjective f)
+    {J : HopfIdeal R H} (hJ : kerOfSurjective f hf = J) (x : H) :
+    kerLiftBialgEquivOfEq f hf hJ (Ideal.Quotient.mk J.toIdeal x) = f x := by
+  subst hJ
+  exact (kerLiftBialgEquiv_apply f hf _).trans (kerLiftBialgHom_mk f hf x)
+
+/-- The inverse of the equivalence from the quotient by an ideal equal to the kernel sends `f x` to
+the class of `x`. -/
+@[simp]
+theorem kerLiftBialgEquivOfEq_symm_apply (f : H →ₐc[R] K) (hf : Function.Surjective f)
+    {J : HopfIdeal R H} (hJ : kerOfSurjective f hf = J) (x : H) :
+    (kerLiftBialgEquivOfEq f hf hJ).symm (f x) = Ideal.Quotient.mk J.toIdeal x := by
+  subst hJ
+  exact kerLiftBialgEquiv_symm_apply f hf x
+
 /-- The quotient by the Hopf-ideal kernel of a surjective morphism is reduced when the codomain
 is. -/
 theorem isReduced_quotient_kerOfSurjective [IsReduced K] (f : H →ₐc[R] K)
     (hf : Function.Surjective f) : IsReduced (H ⧸ (kerOfSurjective f hf).toIdeal) :=
   isReduced_of_injective (kerLiftBialgHom f hf) (kerLiftBialgHom_bijective f hf).injective
+
+/-- The quotient by the Hopf-ideal kernel of a surjective morphism is a finite module when the
+codomain is. -/
+instance moduleFinite_quotient_kerOfSurjective [Module.Finite R K] (f : H →ₐc[R] K)
+    (hf : Function.Surjective f) : Module.Finite R (H ⧸ (kerOfSurjective f hf).toIdeal) :=
+  .equiv (kerLiftBialgEquiv f hf).toAlgEquiv.toLinearEquiv.symm
+
+/-- The quotient by the Hopf-ideal kernel of a surjective morphism is a free module when the
+codomain is. -/
+instance moduleFree_quotient_kerOfSurjective [Module.Free R K] (f : H →ₐc[R] K)
+    (hf : Function.Surjective f) : Module.Free R (H ⧸ (kerOfSurjective f hf).toIdeal) :=
+  .of_equiv (kerLiftBialgEquiv f hf).toAlgEquiv.toLinearEquiv.symm
 
 /-- The Hopf-ideal kernel of the quotient morphism by `I` is `I`. -/
 @[simp]

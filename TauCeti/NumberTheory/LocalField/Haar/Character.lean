@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 import TauCeti.MeasureTheory.Group.LocalFieldScaling
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
@@ -49,6 +50,8 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
 
 ## Main results
 
+* `MeasureTheory.Measure.measure_integer_ne_zero`,
+  `MeasureTheory.Measure.measure_integer_ne_top`: `𝒪[K]` has positive finite additive Haar measure.
 * `TauCeti.existsUnique_isAddHaarMeasure_measure_integer_eq_one`: there is exactly one additive
   Haar measure on `K` giving `𝒪[K]` mass one.
 * `MeasureTheory.Measure.addHaar_smul_integer_of_irreducible`: the maximal ideal `ϖ • 𝒪[K]`
@@ -80,6 +83,10 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
   `MeasureTheory.Measure.lintegral_comp_mul_left_addHaar`,
   `MeasureTheory.Measure.integral_comp_mul_left_addHaar`: preimage, pushforward, and integral
   change of variables under multiplication on `K`.
+* `MeasureTheory.Measure.integrable_comp_mul_left_addHaar_iff`: invariance of integrability under
+  multiplication by `a ≠ 0` on `K`.
+* `MeasureTheory.Measure.integral_comp_add_right_sub_eq_zero`: `∫ (f(x + t) - f(x)) dμ(x) = 0` for
+  every locally integrable `f` on `K`, also when `f` is not integrable.
 * `MeasureTheory.Measure.addHaar_image_mulVec`: a square matrix over `𝒪[K]` whose determinant is
   associated to `ϖ ^ k` scales Haar measure on `ι → K` by `q ^ (-k)`.
 * `MeasureTheory.Measure.addHaar_setOf_valuation_le_uniformizer_zpow`: the fractional ideal
@@ -95,6 +102,8 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
   measurable.
 * `MeasureTheory.Measure.addHaar_setOf_valuation_eq_one`: the units of `𝒪[K]`, the elements of
   valuation one, have mass `(1 - q⁻¹) μ 𝒪[K]`.
+* `MeasureTheory.Measure.addHaar_setOf_valuation_lt_one`: the maximal ideal of `𝒪[K]`, the elements
+  of valuation less than one, has mass `q⁻¹ μ 𝒪[K]`.
 
 ## References
 
@@ -192,6 +201,14 @@ theorem measurableSet_setOf_valuation_eq_one {R : Type*} [Ring R] [ValuativeRel 
     MeasurableSet {x : R | valuation R x = 1} := by
   simpa only [Valuation.restrict_eq_one_iff] using ((valuation R).isClosed_sphere 1).measurableSet
 
+/-- In a ring with a valuative topology, the elements of valuation less than one form a measurable
+set: they are the open unit ball. In a local field this is the maximal ideal of the ring of
+integers. -/
+theorem measurableSet_setOf_valuation_lt_one {R : Type*} [Ring R] [ValuativeRel R]
+    [TopologicalSpace R] [IsValuativeTopology R] [MeasurableSpace R] [OpensMeasurableSpace R] :
+    MeasurableSet {x : R | valuation R x < 1} := by
+  simpa only [Valuation.restrict_lt_one_iff] using ((valuation R).isOpen_ball 1).measurableSet
+
 /-- **The normalized Haar measure of a local field.** There is exactly one additive Haar measure
 on `K` giving the ring of integers `𝒪[K]` mass one, namely
 `MeasureTheory.Measure.addHaarMeasure (integerPositiveCompacts K)`. -/
@@ -247,6 +264,20 @@ open TauCeti
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
+
+/-- In a ring with a valuative topology, the ring of integers has nonzero measure for every measure
+that is positive on nonempty open sets, such as an additive Haar measure. -/
+theorem Measure.measure_integer_ne_zero {R : Type*} [Ring R] [ValuativeRel R] [TopologicalSpace R]
+    [IsValuativeTopology R] [MeasurableSpace R] (μ : Measure R) [μ.IsOpenPosMeasure] :
+    μ 𝒪[R] ≠ 0 :=
+  Valuation.isOpen_integer.measure_ne_zero μ ⟨0, zero_mem _⟩
+
+/-- The ring of integers has finite measure for every measure that is finite on compact sets, such
+as an additive Haar measure. -/
+theorem Measure.measure_integer_ne_top [MeasurableSpace K] (μ : Measure K)
+    [IsFiniteMeasureOnCompacts μ] : μ 𝒪[K] ≠ ∞ := by
+  rw [← coe_integerPositiveCompacts K]
+  exact (integerPositiveCompacts K).isCompact.measure_ne_top
 
 /-- For every additive Haar measure on `K` and every uniformizer `ϖ`, the maximal ideal
 `ϖ • 𝒪[K]` has `q⁻¹` times the mass of `𝒪[K]`, where `q` is the cardinality of the residue field:
@@ -389,7 +420,7 @@ theorem addHaar_smul_eq_normalizedAbsoluteValue_mul (a : K) (s : Set K) :
     rw [h i trivial]
     exact zero_mem _
   have h := measure_integerBox_inter_coord_eq_zero (Measure.pi fun _ : Unit ↦ μ)
-    (by simpa [integerBox_def, pi_pi] using (integerPositiveCompacts K).isCompact.measure_ne_top) ()
+    (by simpa [integerBox_def, pi_pi] using measure_integer_ne_top μ) ()
   rwa [h0, pi_pi, Fintype.prod_unique] at h
 
 /-- **Pushforward of Haar measure on a local field.** For `a ≠ 0`, multiplication by `a` pushes
@@ -406,13 +437,8 @@ Haar mass of `𝒪[K]` by a real factor `c`, then `c = |a|_K`. -/
 theorem eq_normalizedAbsoluteValue_of_addHaar_smul_integer {a : K} (ha : a ≠ 0) {c : ℝ}
     (h : μ (a • (𝒪[K] : Set K)) = ENNReal.ofReal c * μ 𝒪[K]) :
     c = normalizedAbsoluteValue K a := by
-  have h0 : μ 𝒪[K] ≠ 0 := by
-    rw [← coe_integerPositiveCompacts K]
-    exact (measure_pos_of_nonempty_interior μ (integerPositiveCompacts K).interior_nonempty).ne'
-  have htop : μ 𝒪[K] ≠ ∞ := by
-    rw [← coe_integerPositiveCompacts K]
-    exact (integerPositiveCompacts K).isCompact.measure_ne_top
-  rw [addHaar_smul_eq_normalizedAbsoluteValue_mul, ENNReal.mul_left_inj h0 htop] at h
+  rw [addHaar_smul_eq_normalizedAbsoluteValue_mul,
+    ENNReal.mul_left_inj (measure_integer_ne_zero μ) (measure_integer_ne_top μ)] at h
   have hpos : (0 : ℝ) < normalizedAbsoluteValue K a := by
     exact_mod_cast (normalizedAbsoluteValue K).pos ha
   have hc : 0 < c := ENNReal.ofReal_pos.1 (h ▸ by exact_mod_cast hpos)
@@ -485,8 +511,7 @@ theorem addHaar_setOf_normalizedAbsoluteValue_eq (a : K) :
     exact ⟨fun h ↦ ⟨h.le, not_lt.2 h.ge⟩, fun h ↦ h.1.antisymm (not_lt.1 h.2)⟩
   have hmeas :=
     measurableSet_setOf_normalizedAbsoluteValue_lt (K := K) (normalizedAbsoluteValue K a)
-  have hfin : μ 𝒪[K] ≠ ∞ :=
-    (IsNonarchimedeanLocalField.isCompact_closedBall K 1).measure_ne_top
+  have hfin : μ 𝒪[K] ≠ ∞ := measure_integer_ne_top μ
   have hq : (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹ ≠ ∞ :=
     ENNReal.inv_ne_top.2 natCard_residueField_pos.ne'
   rw [h, measure_sdiff (Set.ofPred_subset_ofPred.2 fun _ hx ↦ hx.le) hmeas.nullMeasurableSet
@@ -501,6 +526,12 @@ cardinality of the residue field: they are the complement in `𝒪[K]` of the ma
 theorem addHaar_setOf_valuation_eq_one :
     μ {x : K | valuation K x = 1} = (1 - (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹) * μ 𝒪[K] := by
   simpa using addHaar_setOf_normalizedAbsoluteValue_eq μ (1 : K)
+
+/-- **Haar measure of the maximal ideal of a local field.** The elements of valuation less than one
+have Haar mass `q⁻¹ μ 𝒪[K]`, where `q` is the cardinality of the residue field. -/
+theorem addHaar_setOf_valuation_lt_one :
+    μ {x : K | valuation K x < 1} = (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹ * μ 𝒪[K] := by
+  simpa using addHaar_setOf_normalizedAbsoluteValue_lt μ (1 : K)
 
 section Scaling
 
@@ -567,6 +598,45 @@ theorem integral_comp_mul_left_addHaar {F : Type*} [NormedAddCommGroup F] [Norme
   rw [he, map_addHaar_smul_eq_inv_normalizedAbsoluteValue_smul μ ha, integral_smul_nnreal_measure,
     NNReal.smul_def, NNReal.coe_inv] at h
   exact h.symm
+
+/-- Integrability on `K` is invariant under `x ↦ a * x` (`a ≠ 0`). -/
+theorem integrable_comp_mul_left_addHaar_iff {F : Type*} [NormedAddCommGroup F] {a : K}
+    (ha : a ≠ 0) {f : K → F} : Integrable (fun x ↦ f (a * x)) μ ↔ Integrable f μ := by
+  have hfun : (fun x : K ↦ a * x) = (a • ·) := funext fun x ↦ (smul_eq_mul a x).symm
+  have h0 := inv_ne_zero (coe_normalizedAbsoluteValue_ne_zero ha)
+  refine (integrable_map_equiv (MeasurableEquiv.mulLeft₀ a ha) f).symm.trans ?_
+  rw [MeasurableEquiv.coe_mulLeft₀, hfun, map_addHaar_smul_eq_inv_normalizedAbsoluteValue_smul μ ha]
+  exact integrable_smul_measure (ENNReal.coe_ne_zero.2 h0) ENNReal.coe_ne_top
+
+/-- For locally integrable `f` the integral of `f(x + t) - f(x)` is zero, also when `f` is not
+integrable. If the difference is not integrable either, this holds by the convention that its
+Bochner integral is zero. -/
+theorem integral_comp_add_right_sub_eq_zero {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : K → F} (hf : LocallyIntegrable f μ) (t : K) :
+    ∫ x, (f (x + t) - f x) ∂μ = 0 := by
+  by_cases hi : Integrable (fun x ↦ f (x + t) - f x) μ
+  swap
+  · exact integral_undef hi
+  -- The closed balls containing `t` are compact subgroups, and the integral over each is zero.
+  let B (γ : ValueGroupWithZero K) : AddSubgroup K :=
+    (valuation K).leAddSubgroup (γ ⊔ valuation K t)
+  have hBc (γ : ValueGroupWithZero K) : IsCompact (B γ : Set K) := isCompact_leAddSubgroup K _
+  have hzero (γ : ValueGroupWithZero K) : ∫ x in B γ, (f (x + t) - f x) ∂μ = 0 := by
+    have htB : t ∈ B γ := Valuation.mem_leAddSubgroup_iff.2 le_sup_right
+    have hfB := hf.integrableOn_isCompact (hBc γ)
+    have hftB : IntegrableOn (fun x ↦ f (x + t)) (B γ) μ :=
+      (hi.integrableOn.add hfB).congr (.of_forall fun x ↦ sub_add_cancel _ _)
+    rw [integral_sub hftB hfB, sub_eq_zero]
+    simpa only [add_comm t] using setIntegral_add_left_eq_self_of_mem (μ := μ) (H := B γ) f htB
+  -- The balls exhaust `K`.
+  have hU : ⋃ γ, (B γ : Set K) = Set.univ :=
+    Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2
+      ⟨valuation K x, Valuation.mem_leAddSubgroup_iff.2 le_sup_left⟩
+  have hlim := tendsto_setIntegral_of_monotone (μ := μ) (fun γ ↦ (hBc γ).measurableSet)
+    (fun _ _ h _ hx ↦ Valuation.mem_leAddSubgroup_iff.2
+      ((Valuation.mem_leAddSubgroup_iff.1 hx).trans (sup_le_sup_right h _))) hi.integrableOn
+  simp only [hzero, hU, setIntegral_univ] at hlim
+  exact tendsto_nhds_unique hlim tendsto_const_nhds
 
 end Scaling
 

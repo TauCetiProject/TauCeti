@@ -64,6 +64,7 @@ either `ℝ`, where the realification is block diagonal, or isomorphic to `ℂ` 
   reflects invertibility.
 * `Matrix.realify_star`, `Matrix.isSelfAdjoint_realify_iff`: on square matrices realification
   commutes with the involutions, so it preserves and reflects self-adjointness.
+* `Matrix.GeneralLinearGroup.realify_star`: the same commutation on invertible matrices.
 * `Matrix.realify_map_starRingEnd`: entrywise conjugation becomes congruence by the reflection
   `TauCeti.realifyReflection` that negates the imaginary coordinates.
 * `Matrix.realify_injective` and `Matrix.realifyAlgHom`: realification is injective, and on square
@@ -453,6 +454,13 @@ theorem realify_injective : Function.Injective (realify ι 𝕜) := fun _ _ h �
 @[simp]
 theorem realify_inj {A B : GL ι 𝕜} : realify ι 𝕜 A = realify ι 𝕜 B ↔ A = B :=
   realify_injective.eq_iff
+
+/-- Realification of invertible matrices commutes with the star operations of the general linear
+groups: the conjugate transpose becomes the transpose. -/
+@[simp]
+theorem realify_star (A : GL ι 𝕜) : realify ι 𝕜 (star A) = star (realify ι 𝕜 A) :=
+  Units.ext <| by
+    rw [coe_realify, Units.coe_star, Matrix.realify_star, Units.coe_star, coe_realify]
 
 /-- **The realified `GL(n, 𝕜)` lies in `GL⁺(2n, ℝ)`**: the realification of an invertible matrix
 has positive determinant. For `𝕜 = ℂ` the realified group is the subgroup of invertible real

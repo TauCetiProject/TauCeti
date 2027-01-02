@@ -39,6 +39,8 @@ to `A`.
   invariant, or on multiplying by an invariant that is not a zero divisor.
 * `TauCeti.ExponentialMap.isFactoriallyClosed_invariants`: the ring of invariants is factorially
   closed.
+* `TauCeti.ExponentialMap.algebraicClosure_le_invariants`: over a domain acting faithfully, every
+  element algebraic over the scalars is invariant.
 * `TauCeti.ExponentialMap.algebraMap_mem_invariants`: in a reduced ring, every field of scalars
   consists of invariants, so that `TauCeti.ExponentialMap.extendScalars` applies to it.
 * `TauCeti.ExponentialMap.eq_trivial_of_field`: a field has no nontrivial exponential map.
@@ -298,10 +300,34 @@ theorem isFactoriallyClosed_invariants : φ.invariants.toSubring.IsFactoriallyCl
     (fun _ _ hab hb ↦ natDegree_le_of_dvd (map_dvd φ hab) ((map_ne_zero_iff φ φ.injective).mpr hb))
     fun _ ↦ by rw [Subalgebra.mem_toSubring, Nat.le_zero, natDegree_eq_zero_iff]
 
+/-- The invariants of an exponential map on a unique factorisation domain form a unique
+factorisation domain. -/
+instance uniqueFactorizationMonoid_invariants [UniqueFactorizationMonoid A] :
+    UniqueFactorizationMonoid φ.invariants := by
+  have h := φ.isFactoriallyClosed_invariants.uniqueFactorizationMonoid
+  let e : φ.invariants.toSubring ≃* φ.invariants :=
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_mul' := fun _ _ ↦ rfl }
+  exact e.uniqueFactorizationMonoid h
+
 /-- **If `A` has no zero divisors, the ring of invariants is algebraically closed in `A`.** -/
 theorem mem_invariants_of_isAlgebraic {a : A} (ha : IsAlgebraic φ.invariants a) :
     a ∈ φ.invariants :=
   φ.isFactoriallyClosed_invariants.mem_of_isAlgebraic ha
+
+/-- **Elements algebraic over the scalars are invariant.** If `A` has no zero divisors and the
+domain `R` acts faithfully on `A`, every element of `A` algebraic over `R` is invariant under every
+exponential map on `A` over `R`. -/
+theorem algebraicClosure_le_invariants [IsDomain R] [FaithfulSMul R A] :
+    Subalgebra.algebraicClosure R A ≤ φ.invariants := by
+  have hinj : Function.Injective (algebraMap R φ.invariants) := .of_comp (f := algebraMap _ A) <| by
+    rw [← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq]
+    exact FaithfulSMul.algebraMap_injective R A
+  exact fun a ha ↦ φ.mem_invariants_of_isAlgebraic <|
+    ((Subalgebra.mem_algebraicClosure R A).1 ha).extendScalars hinj
 
 end FactoriallyClosed
 

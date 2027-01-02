@@ -7,15 +7,18 @@ module
 
 public import TauCeti.NumberTheory.Padics.IntegerQuotient
 public import TauCeti.NumberTheory.Padics.PruferQuotient
-public import TauCeti.Topology.Algebra.PontryaginDual.ZMod
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+public import TauCeti.Topology.Algebra.PontryaginDual.Products
+public import TauCeti.Topology.Algebra.PontryaginDual.ZMod
+import Mathlib.SetTheory.Cardinal.Finsupp
+import TauCeti.Algebra.Group.Equiv.TypeTags
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.NumberTheory.Padics.InverseLimit
-import TauCeti.Topology.Algebra.PontryaginDual.Limits
-import TauCeti.Topology.Algebra.PontryaginDual.Profinite
-import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.GroupTheory.PGroup.TorsionBy
 import TauCeti.GroupTheory.Torsion.Basic
+import TauCeti.NumberTheory.Padics.InverseLimit
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.PontryaginDual.Limits
+import TauCeti.Topology.Algebra.PontryaginDual.Profinite
 
 /-!
 # Pontryagin duality for p-adic integers
@@ -28,7 +31,9 @@ torsion subgroups with reduction of these residues.
 integers. The formula `apply_padicQuotientLevelMap_eq_zmodPairing` evaluates a character
 at level `n` using its residue modulo `p ^ n`. In the reverse direction, `padicIntDualEquiv`
 identifies the dual of the p-adic integers with the Prüfer group. The identity
-`apply_padicIntDualEquiv` relates the two maps by evaluation.
+`apply_padicIntDualEquiv` relates the two maps by evaluation. For arbitrary powers,
+`padicIntPiDualEquiv` identifies the characters with finitely supported families of elements
+of the Prüfer group.
 -/
 
 public section
@@ -273,5 +278,48 @@ theorem padicIntDualEquiv_symm_apply_apply (x : Multiplicative D) (a : Multiplic
     (padicIntDualEquiv p).symm x a = (padicQuotientDualEquiv p).symm a x := by
   simpa using (apply_padicIntDualEquiv p ((padicIntDualEquiv p).symm x)
     ((padicQuotientDualEquiv p).symm a)).symm
+
+/-- The discrete character group of a product of copies of the p-adic integers is the
+direct sum of the corresponding Prüfer groups. -/
+noncomputable def padicIntPiDualEquiv (ι : Type*) :
+    Additive (PontryaginDual (Multiplicative (ι → ℤ_[p]))) ≃+ (ι →₀ D) :=
+  let e := ContinuousMulEquiv.piMultiplicative fun _ : ι ↦ ℤ_[p]
+  (e.symm.pontryaginDual.toMulEquiv.toAdditive.trans
+    (PontryaginDual.piAddEquivFinsupp ι (Multiplicative ℤ_[p]))).trans
+      (Finsupp.mapRange.addEquiv (padicIntDualEquiv p).toMulEquiv.toAdditiveLeft)
+
+/-- The component at `i` corresponds to restriction along the `i`-th coordinate inclusion. -/
+@[simp]
+theorem padicQuotientDualEquiv_symm_apply_padicIntPiDualEquiv_apply (ι : Type*) [DecidableEq ι]
+    (χ : Additive (PontryaginDual (Multiplicative (ι → ℤ_[p])))) (i : ι)
+    (x : ℤ_[p]) :
+    (padicQuotientDualEquiv p).symm (ofAdd x) (ofAdd (padicIntPiDualEquiv p ι χ i)) =
+      χ.toMul (ofAdd (Pi.single i x)) := by
+  rw [← padicIntDualEquiv_symm_apply_apply]
+  simp [padicIntPiDualEquiv, ← MulEquiv.funMultiplicative_ofAdd_single,
+    MulEquiv.funMultiplicative, ContinuousMulEquiv.piMultiplicative_symm_apply]
+
+/-- The character reconstructed from a finitely supported family evaluates by multiplying
+the pairings of the corresponding coordinates. -/
+@[simp]
+theorem padicIntPiDualEquiv_symm_apply_apply (ι : Type*) (ψ : ι →₀ D)
+    (x : Multiplicative (ι → ℤ_[p])) :
+    ((padicIntPiDualEquiv p ι).symm ψ).toMul x =
+      ∏ᶠ i, (padicQuotientDualEquiv p).symm (ofAdd (x.toAdd i)) (ofAdd (ψ i)) := by
+  simp [padicIntPiDualEquiv, ContinuousMulEquiv.pontryaginDual_symm_apply,
+    ContinuousMulEquiv.piMultiplicative_apply]
+
+open Cardinal in
+/-- For an infinite product, the discrete dual has as many elements as the product has
+coordinates. The infinite rank assumption is necessary since the dual is infinite in rank one. -/
+@[simp]
+theorem mk_pontryaginDual_multiplicative_pi_padicInt (ι : Type*) [Infinite ι] :
+    #(PontryaginDual (Multiplicative (ι → ℤ_[p]))) = #ι := by
+  have : Countable D := (ratCirclePrimaryEquivPadicQuotient p).surjective.countable
+  have : Nontrivial (ZMod (p ^ 1)) := by simpa using (inferInstance : Nontrivial (ZMod p))
+  have : Nontrivial D := (padicQuotientLevelMap_injective p 1).nontrivial
+  rw [mk_congr (Additive.ofMul.trans (padicIntPiDualEquiv p ι).toEquiv),
+    mk_finsupp_lift_of_infinite, lift_uzero]
+  exact max_eq_left ((by simp : lift (Cardinal.mk D) ≤ ℵ₀).trans (aleph0_le_mk ι))
 
 end TauCeti

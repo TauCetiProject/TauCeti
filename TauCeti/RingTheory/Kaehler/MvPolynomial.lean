@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.Kaehler.Basic
 
 /-!
 # Coordinate expansion of Kähler differentials for multivariate polynomials
@@ -18,6 +19,8 @@ finite sum over `p.vars` (valid for arbitrary, possibly infinite variable sets `
 case `D = KaehlerDifferential.D` of `MvPolynomial.derivation_apply_eq_sum_vars`, together with its
 specialization to a `[Fintype σ]` sum, mirroring `KaehlerDifferential.polynomial_D_apply`. The
 derivations dual to the basis `d (X i)` of the Kähler differentials are the partial derivatives.
+The contractions of all one-forms with a derivation lie in every submodule which contains its
+values on the variables.
 
 ## Main results
 
@@ -26,6 +29,10 @@ derivations dual to the basis `d (X i)` of the Kähler differentials are the par
 * `KaehlerDifferential.mvPolynomial_D_apply`: the corresponding sum over `i : σ` when `[Fintype σ]`.
 * `KaehlerDifferential.dualDerivation_mvPolynomialBasis`: the derivation dual to `d (X i)` is
   `MvPolynomial.pderiv i`.
+* `Derivation.liftKaehlerDifferential_mem_of_forall_X_mem`: if `D (X i) ∈ N` for all `i`, then the
+  contraction of every one-form with `D` lies in `N`.
+* `KaehlerDifferential.mvPolynomial_D_eq_zero_iff`: `D R (MvPolynomial σ R) p = 0` if and only
+  if every partial derivative of `p` vanishes.
 -/
 
 public section
@@ -64,4 +71,25 @@ theorem dualDerivation_mvPolynomialBasis (i : σ) :
   Derivation.ext fun p ↦ by
     rw [Module.Basis.dualDerivation_apply, mvPolynomialBasis_repr_apply]
 
+/-- The universal Kähler differential of a multivariate polynomial vanishes if and only if all
+of its formal partial derivatives vanish. -/
+theorem mvPolynomial_D_eq_zero_iff (p : MvPolynomial σ R) :
+    KaehlerDifferential.D R (MvPolynomial σ R) p = 0 ↔ ∀ i, MvPolynomial.pderiv i p = 0 := by
+  simpa only [dualDerivation_mvPolynomialBasis] using
+    (mvPolynomialBasis R σ).kaehlerD_eq_zero_iff_dualDerivation p
+
 end KaehlerDifferential
+
+/-- If the values of a derivation on the variables lie in a submodule, then so do its contractions
+with all one-forms. -/
+theorem Derivation.liftKaehlerDifferential_mem_of_forall_X_mem {R σ M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [Module (MvPolynomial σ R) M]
+    [IsScalarTower R (MvPolynomial σ R) M] {D : Derivation R (MvPolynomial σ R) M}
+    {N : Submodule (MvPolynomial σ R) M} (hD : ∀ i, D (MvPolynomial.X i) ∈ N)
+    (ω : Ω[MvPolynomial σ R⁄R]) : D.liftKaehlerDifferential ω ∈ N := by
+  induction ω using KaehlerDifferential.inductionOn with
+  | D p =>
+    rw [D.liftKaehlerDifferential_comp_D, MvPolynomial.derivation_apply_eq_sum_vars]
+    exact N.sum_mem fun i _ ↦ N.smul_mem _ (hD i)
+  | smul p ω ih => simpa using N.smul_mem p ih
+  | add ω η hω hη => simpa using N.add_mem hω hη
