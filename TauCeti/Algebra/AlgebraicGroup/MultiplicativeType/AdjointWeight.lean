@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Lift
@@ -368,32 +367,9 @@ theorem IsConjugationEquiv.conj_toMulAut (σ : K ≃ₐ[k] K)
       (f'.characterRestriction hK')
       (((MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ).symm.trans w).trans
         (MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] B)) σ)) := by
-  rw [isConjugationEquiv_characterRestriction_iff] at hw ⊢
-  obtain ⟨g, u, hu, hg⟩ := hw
-  -- If the point `g` induces `w`, then its transport by `σ` induces the conjugate of `w`.
-  refine ⟨(SemilinearAut.standard H' σ).toPointsAut g, u.scalarConj σ,
-    fun χ ↦ ?_, fun x ↦ ?_⟩
-  · rw [← MulAut.inv_def, ← map_inv]
-    simp only [scalarConj_apply, ← ScalarAut.val_smul, hu, MulEquiv.trans_apply,
-      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
-  · let F := CommHopfAlgCat.baseChangeMap (K := K) (CommHopfAlgCat.ofHom f)
-    let F' := CommHopfAlgCat.baseChangeMap (K := K) (CommHopfAlgCat.ofHom f')
-    have hF : F.hom = Bialgebra.TensorProduct.map (BialgHom.id K K) f :=
-      CommHopfAlgCat.hom_baseChangeMap _
-    have hF' : F'.hom = Bialgebra.TensorProduct.map (BialgHom.id K K) f' :=
-      CommHopfAlgCat.hom_baseChangeMap _
-    -- Apply `σ` to the conjugation equation for `g`; the restriction maps are defined over `k`.
-    have hcomp : F'.hom.comp ((CommHopfAlgCat.baseChange (K := K)
-        (CommHopfAlgCat.of k H')).innerConjugationIso g).hom.hom = u.comp (F.hom.comp e) :=
-      BialgHom.coe_toAlgHom_injective <| by
-        rw [comp_toAlgHom, CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
-        exact AlgHom.ext hg
-    have h := congrArg toAlgHom (TauCeti.CommHopfAlgCat.scalarConj_innerConjugation σ g F')
-    rw [CommHopfAlgCat.hom_comp, hcomp] at h
-    simp only [hF, hF', scalarConj_comp, scalarConj_baseChange, CommHopfAlgCat.hom_comp,
-      CommHopfAlgCat.hom_ofHom, comp_toAlgHom] at h
-    rw [CommHopfAlgCat.innerConjugationIso_hom_toAlgHom] at h
-    exact (AlgHom.congr_fun h x).symm
+  refine hw.map_of_semilinear σ _ _ ?_ (f'.characterRestriction_smul hK' σ)
+  intro x
+  rw [comp_apply, scalarConj_apply, inv_smul_smul σ x, characterRestriction_smul, comp_apply]
 
 end Conjugation
 

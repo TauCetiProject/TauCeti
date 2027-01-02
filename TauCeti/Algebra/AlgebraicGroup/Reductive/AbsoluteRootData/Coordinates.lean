@@ -38,22 +38,41 @@ local notation "Ω" => AlgebraicClosure k
 def geometricCoordinates :
     CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
       Multiplicative L :=
-  MulEquiv.toAdditive.symm (D.characterEquiv.symm.trans e).toAddEquiv
+  AddEquiv.toMultiplicativeRight (D.characterEquiv.symm.trans e).toAddEquiv
 
 /-- The coordinates first identify a character with its lattice element and then
 apply the given isomorphism of lattices. -/
 theorem geometricCoordinates_def :
     D.geometricCoordinates e =
-      MulEquiv.toAdditive.symm (D.characterEquiv.symm.trans e).toAddEquiv :=
+      AddEquiv.toMultiplicativeRight (D.characterEquiv.symm.trans e).toAddEquiv :=
   (rfl)
 
 @[simp]
 theorem geometricCoordinates_apply (x : X) :
     D.geometricCoordinates e (D.characterEquiv x).toMul = Multiplicative.ofAdd (e x) := by
-  -- The domain of the character equivalence is written with the additive type tag.
-  -- Removing that tag exposes the composite of the two linear equivalences.
-  change Multiplicative.ofAdd ((D.characterEquiv.symm.trans e) (D.characterEquiv x)) = _
-  rw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
+  simp [geometricCoordinates]
+
+/-- Inverse coordinates give the character corresponding to the inverse lattice map. -/
+@[simp]
+theorem geometricCoordinates_symm_apply (y : L) :
+    (D.geometricCoordinates e).symm (Multiplicative.ofAdd y) =
+      (D.characterEquiv (e.symm y)).toMul := by
+  apply (D.geometricCoordinates e).injective
+  rw [MulEquiv.apply_symm_apply, geometricCoordinates_apply, LinearEquiv.apply_symm_apply]
+
+/-- Transporting a character and then taking coordinates amounts to composing
+the two lattice maps. -/
+theorem characterMulEquiv_trans_geometricCoordinates
+    {H' : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    (D' : AbsoluteRootData H' ι' X' Y') (g : X ≃ₗ[ℤ] X') (e' : X' ≃ₗ[ℤ] L) :
+    (D.characterMulEquiv D' g).trans (D'.geometricCoordinates e') =
+      D.geometricCoordinates (g.trans e') := by
+  refine MulEquiv.ext fun χ ↦ ?_
+  obtain ⟨x, rfl⟩ : ∃ x, (D.characterEquiv x).toMul = χ :=
+    ⟨D.characterEquiv.symm (.ofMul χ), by rw [LinearEquiv.apply_symm_apply, toMul_ofMul]⟩
+  rw [MulEquiv.trans_apply, characterMulEquiv_apply, geometricCoordinates_apply,
+    geometricCoordinates_apply, LinearEquiv.trans_apply]
 
 /-- Restriction to the torus expressed in the coordinates given by `e`. -/
 abbrev torusRestrictionIn :=

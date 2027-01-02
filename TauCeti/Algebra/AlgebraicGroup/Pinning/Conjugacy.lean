@@ -83,8 +83,9 @@ character lattice. -/
 theorem exists_comapOfIso_innerConjugationIso_eq_reindex (P Q : Pinning k H r) :
     ∃ (g : WithConv (H →ₐ[k] k)) (φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)),
       P.comapOfIso (H.innerConjugationIso g) = Q.reindex φ := by
-  obtain ⟨g, φ, hφ, hb⟩ := P.torus.exists_conjugate_borel_pair Q.torus P.isBorel
-    P.borel_le_torus Q.isBorel Q.borel_le_torus
+  obtain ⟨g, φ, hφ, hb⟩ :=
+    P.torus.exists_comapOfIso_innerConjugationIso_eq_reindex_and_conjugate_eq
+      Q.torus P.isBorel P.borel_le_torus Q.isBorel Q.borel_le_torus
   -- The Borel and torus now agree. A torus point rescales the simple root vectors.
   obtain ⟨t, ht⟩ := ((Q.reindex φ).forall_exists_comapOfIso_innerConjugationIso_eq_iff.mpr
     (SplitMaximalTorus.simpleRootValues_surjective <| (Q.reindex φ).torus.linearIndepOn_isSimpleRoot

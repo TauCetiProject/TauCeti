@@ -209,7 +209,7 @@ section Inner
 
 /-- A conjugation identifying two parametrized tori up to reindexing induces that
 reindexing on their character groups. -/
-theorem isConjugationEquiv_of_comapOfIso
+theorem isConjugationEquiv_of_comapOfIso_eq_reindex
     (T S : SplitMaximalTorus R H r) (g : WithConv (H →ₐ[R] R))
     (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ))
     (hT : T.comapOfIso (H.innerConjugationIso g) = S.reindex φ) :

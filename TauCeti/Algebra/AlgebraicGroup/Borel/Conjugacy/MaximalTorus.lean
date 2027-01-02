@@ -29,7 +29,9 @@ nonreduced. Applied to a closed subgroup
 `B` of `G`, which is again such a group, this says that two maximal tori of `G` contained in `B`
 are conjugate by a rational point of `B`.
 
-The theorem `TauCeti.SplitMaximalTorus.exists_conjugate_borel_pair` applies this after
+The theorem
+`TauCeti.SplitMaximalTorus.exists_comapOfIso_innerConjugationIso_eq_reindex_and_conjugate_eq`
+applies this after
 conjugating the Borel subgroups. It moves the tori inside the second Borel.
 
 The argument is Milne's. A maximal torus `T` lies in a Borel subgroup `B`
@@ -279,7 +281,7 @@ variable {K : Type u} [Field K] [IsAlgClosed K] {H : _root_.CommHopfAlgCat.{u} K
 /-- A pair consisting of a split maximal torus and a Borel containing it is conjugate to
 any other such pair of the same rank over an algebraically closed field. The conjugation
 identifies the tori up to a change of basis of the character lattice. -/
-theorem exists_conjugate_borel_pair
+theorem exists_comapOfIso_innerConjugationIso_eq_reindex_and_conjugate_eq
     (T S : SplitMaximalTorus K H r) {B D : HopfIdeal K H}
     (hB : B.IsBorelOver K H) (hBT : B ≤ T.definingIdeal)
     (hD : D.IsBorelOver K H) (hDS : D ≤ S.definingIdeal) :
