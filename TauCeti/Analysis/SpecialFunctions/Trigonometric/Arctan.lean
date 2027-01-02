@@ -45,6 +45,8 @@ separately is not stated there.
   a signed leg over a positive leg, expressed as ratios to the hypotenuse.
 * `Real.exists_int_eq_arctan_tan_add`: where `cos t ≠ 0`, `t = arctan (tan t) + k π` for an
   integer `k`.
+* `Real.tendsto_arctan_div_nhdsNE_zero`: `arctan x / x → 1` as `x → 0`, the arctangent
+  counterpart of Mathlib's `Real.tendsto_sin_div_nhdsNE_zero`.
 * `Real.tendsto_arctan_div_nhdsGT_zero`: `arctan (c / η) → (π / 2) * sign c` as `η → 0⁺`.
 * `Real.tendsto_arctan_div_of_tendsto_nhdsGT_zero`: along any filter, `arctan (f / g) → (π / 2) *
   sign c` when `f → c ≠ 0` and `g → 0⁺`.
@@ -171,6 +173,10 @@ theorem arctan_div_add_arctan_div {u v : ℝ} (h : 0 < u / v) :
     arctan (u / v) + arctan (v / u) = π / 2 := by
   rw [← inv_div u v, arctan_inv_of_pos h]
   ring
+
+/-- `arctan x / x → 1` as `x → 0`: the derivative of the arctangent at `0` is `1`. -/
+theorem tendsto_arctan_div_nhdsNE_zero : Tendsto (fun x : ℝ ↦ arctan x / x) (𝓝[≠] 0) (𝓝 1) := by
+  simpa [div_eq_inv_mul] using hasDerivAt_iff_tendsto_slope_zero.1 (hasDerivAt_arctan 0)
 
 /-- If `f → c ≠ 0` and `g → 0⁺` along a filter `l`, then `arctan (f / g)` tends to `π / 2` times
 the sign of `c` along `l`. -/
