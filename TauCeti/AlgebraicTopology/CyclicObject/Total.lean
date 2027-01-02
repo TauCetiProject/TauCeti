@@ -201,6 +201,25 @@ lemma ιTotal_totalMixedComplex_B (r : ℕ) (q n m : ℤ) (h : r + q = n) (hm : 
   simp only [ιTotal_def]
   exact inv_f_comp_ιTotal_total_B _ _ (X.mixedComplex_B r) q n m h hm
 
+omit [HomologicalComplex₂.HasTotal X.mixedComplex.complex (ComplexShape.down ℤ)] in
+/-- Vanishing in nonzero internal degrees passes to the mixed complex taken in the cyclic
+direction. -/
+private lemma isZero_mixedComplex_X_X
+    (hX : ∀ (n : ℕ) (q : ℤ), q ≠ 0 → IsZero ((X.toPrecyclic.obj n).X q))
+    (p q : ℤ) (hq : q ≠ 0) : IsZero ((X.mixedComplex.complex.X p).X q) := by
+  obtain ⟨n, rfl⟩ | hp := (le_or_gt 0 p).imp_left Int.eq_ofNat_of_zero_le
+  · exact (hX n q hq).of_iso ((eval C (ComplexShape.down ℤ) q).mapIso
+      (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)))
+  · exact (eval C (ComplexShape.down ℤ) q).map_isZero (X.isZero_mixedComplex_X_of_neg hp)
+
+/-- If every term of a cyclic object is internally concentrated in degree zero, its total mixed
+complex is the ordinary cyclic mixed complex of its degree-zero terms. -/
+noncomputable def totalMixedComplexIsoOfIsZero
+    (hX : ∀ (n : ℕ) (q : ℤ), q ≠ 0 → IsZero ((X.toPrecyclic.obj n).X q)) :
+    X.totalMixedComplex ≅ (X.map (eval C (ComplexShape.down ℤ) 0)).mixedComplex :=
+  (X.mixedComplex.evalZeroIsoTotal (X.isZero_mixedComplex_X_X hX)).symm ≪≫
+    X.mapMixedComplexIso (eval C (ComplexShape.down ℤ) 0)
+
 end Total
 
 section Functoriality

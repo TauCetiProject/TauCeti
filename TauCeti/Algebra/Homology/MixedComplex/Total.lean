@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ComplexShape.Signs
 public import TauCeti.Algebra.Homology.MixedComplex.Functor.Basic
 public import TauCeti.Algebra.Homology.TotalComplex.SingleRow
+import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
 import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
@@ -30,6 +31,8 @@ construction of a differential graded algebra, becomes a mixed complex of module
 * `TauCeti.MixedComplex.totalMap`, `TauCeti.MixedComplex.totalFunctor`: its functoriality.
 * `TauCeti.MixedComplex.totalSingleIso`: a mixed complex in `C`, regarded as a mixed complex of
   chain complexes concentrated in degree zero, is its own total mixed complex.
+* `TauCeti.MixedComplex.evalZeroIsoTotal`: evaluation in degree zero agrees with totalization
+  whenever all other inner degrees vanish.
 
 ## Main results
 
@@ -199,7 +202,81 @@ noncomputable def totalFunctor
   map f := totalMap f
   map_comp := totalMap_comp
 
+variable (C) in
+/-- Forgetting the operator on the totalization recovers the totalization functor on bicomplexes. -/
+lemma totalFunctor_comp_forget
+    [∀ K : HomologicalComplex₂ C (ComplexShape.down ℤ) (ComplexShape.down ℤ),
+      K.HasTotal (ComplexShape.down ℤ)] :
+    totalFunctor C ⋙ forget C =
+      forget (ChainComplex C ℤ) ⋙
+        HomologicalComplex₂.totalFunctor C (ComplexShape.down ℤ) (ComplexShape.down ℤ)
+          (ComplexShape.down ℤ) := (rfl)
+
 end Functoriality
+
+section EvalZero
+
+local notation "c" => ComplexShape.down ℤ
+
+variable (M : MixedComplex (ChainComplex C ℤ)) [HomologicalComplex₂.HasTotal M.complex c]
+
+private lemma isIso_ιTotal_zero
+    (hzero : ∀ p q, q ≠ 0 → IsZero ((M.complex.X p).X q)) (n : ℤ) :
+    IsIso (ιTotal M.complex c n 0 n (by simp)) := by
+  let K : HomologicalComplex₂ C c c := M.complex
+  have hflip (q : ℤ) (hq : q ≠ 0) : IsZero (K.flip.X q) := by
+    rw [IsZero.iff_id_eq_zero]
+    ext p
+    exact (hzero p q hq).eq_of_src _ _
+  let := K.flip.isIso_ιTotal_of_isZero c 0 hflip
+    (fun _ _ h ↦ by simpa using h) (q := n) (n := n) (by simp)
+  have h : IsIso (K.flip.ιTotal c 0 n n (by simp) ≫ (K.totalFlipIso c).hom.f n) :=
+    inferInstance
+  simpa only [ιTotal_totalFlipIso_f_hom, ComplexShape.σ_down_ℤ, mul_zero, Int.negOnePow_zero,
+    one_smul] using h
+
+/-- If the internal chain complexes are concentrated in degree zero, evaluation in that
+degree agrees with totalization. The comparison is the inclusion of the row in degree zero. -/
+noncomputable def evalZeroIsoTotal (hzero : ∀ p q, q ≠ 0 → IsZero ((M.complex.X p).X q)) :
+    (HomologicalComplex.eval C c 0).mapMixedComplex.obj M ≅ M.total :=
+  isoMk (HomologicalComplex.Hom.isoOfComponents
+    (fun n ↦ by
+      let f := ιTotal M.complex c n 0 n (by simp)
+      exact @asIso C _ _ _ f (isIso_ιTotal_zero M hzero n)) (by
+    rintro _ j rfl
+    have hd := M.ιTotal_total_d (j + 1) 0 (j + 1) j (-1) j (by simp) rfl (by simp) rfl
+    have hvanish : (M.complex.X (j + 1)).d 0 (-1) = 0 :=
+      (hzero _ _ (by omega : -1 ≠ (0 : ℤ))).eq_of_tgt _ _
+    simp only [hvanish, zero_comp, smul_zero, add_zero] at hd
+    exact hd)) <| by
+      intro i j
+      by_cases h : i + 1 = j
+      · subst j
+        exact M.ιTotal_total_B i 0 i (i + 1) (i + 1) (by simp) (by simp)
+      · rw [M.total.shape_B i j h, Functor.mapMixedComplex_obj_B, M.shape_B i j h,
+          Functor.map_zero, comp_zero]
+        exact zero_comp.symm
+
+variable (hzero : ∀ p q, q ≠ 0 → IsZero ((M.complex.X p).X q))
+
+/-- The comparison includes the summand of internal degree zero. -/
+@[simp]
+lemma evalZeroIsoTotal_hom_f (n : ℤ) :
+    (M.evalZeroIsoTotal hzero).hom.hom.f n = ιTotal M.complex c n 0 n (by simp) := (rfl)
+
+variable {M} {N : MixedComplex (ChainComplex C ℤ)} [HomologicalComplex₂.HasTotal N.complex c]
+  (hzeroN : ∀ p q, q ≠ 0 → IsZero ((N.complex.X p).X q))
+
+/-- The degree-zero comparison is natural in the mixed complex. -/
+@[reassoc]
+lemma evalZeroIsoTotal_hom_naturality (f : M ⟶ N) :
+    (HomologicalComplex.eval C c 0).mapMixedComplex.map f ≫ (N.evalZeroIsoTotal hzeroN).hom =
+      (M.evalZeroIsoTotal hzero).hom ≫ totalMap f := by
+  apply hom_ext
+  ext n
+  exact (ιTotal_map M.complex N.complex f.hom c n 0 n (by simp)).symm
+
+end EvalZero
 
 section Single
 

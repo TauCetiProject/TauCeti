@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.MixedComplex.Functor.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.MixedCone
-import TauCeti.CategoryTheory.Preadditive.Endomorphism
+public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Additive functors and the mixed complex of a cyclic object
@@ -39,22 +39,28 @@ variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive 
 -- The terms, faces and rotations of `X.map F` are the images of those of `X` by definition.
 attribute [local implicit_reducible] CyclicObject.map whiskering Functor.mapMixedComplex
 
+/-- An additive functor preserves the signed rotation as an endomorphism. -/
+lemma map_cyclicOperator (n : ℕ) : (X.map F).toPrecyclic.cyclicOperator n =
+    F.mapEndRingHom _ (X.toPrecyclic.cyclicOperator n) := by
+  ext
+  simp [PrecyclicObject.cyclicOperator_asHom, F.map_zsmul]
+
 /-- An additive functor commutes with the signed cyclic operator. -/
 @[simp]
 lemma map_cyclicOperator_asHom (n : ℕ) : ((X.map F).toPrecyclic.cyclicOperator n).asHom =
     F.map (X.toPrecyclic.cyclicOperator n).asHom := by
-  simp [PrecyclicObject.cyclicOperator_asHom, F.map_zsmul]
+  rw [map_cyclicOperator, Functor.mapEndRingHom_apply_asHom]
+
+/-- An additive functor preserves the cyclic norm as an endomorphism. -/
+lemma map_cyclicNorm (n : ℕ) : (X.map F).toPrecyclic.cyclicNorm n =
+    F.mapEndRingHom _ (X.toPrecyclic.cyclicNorm n) := by
+  simp only [PrecyclicObject.cyclicNorm_def, map_cyclicOperator, ← map_pow, ← map_sum]
 
 /-- An additive functor commutes with the cyclic norm. -/
 @[simp]
 lemma map_cyclicNorm_asHom (n : ℕ) : ((X.map F).toPrecyclic.cyclicNorm n).asHom =
     F.map (X.toPrecyclic.cyclicNorm n).asHom := by
-  have h : (X.map F).toPrecyclic.cyclicOperator n =
-      F.mapEndRingHom _ (X.toPrecyclic.cyclicOperator n) := by
-    ext
-    rw [map_cyclicOperator_asHom, Functor.mapEndRingHom_apply_asHom]
-  simp only [PrecyclicObject.cyclicNorm_def, h, ← map_pow, ← map_sum,
-    Functor.mapEndRingHom_apply_asHom]
+  rw [map_cyclicNorm, Functor.mapEndRingHom_apply_asHom]
 
 /-- An additive functor sends the Hochschild complex of `X` to that of `X.map F`. It is Mathlib's
 comparison of alternating face map complexes. -/
