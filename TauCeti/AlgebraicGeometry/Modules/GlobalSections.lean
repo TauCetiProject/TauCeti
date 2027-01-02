@@ -62,6 +62,8 @@ actions on coordinate rings; over a fixed base `Spec R`,
 `Scheme.isPushout_baseRingToStructurePresheaf_of_isAffineOpen` and
 `Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen` identify those rings as the
 pushout over the original base rings.
+`CategoryTheory.IsPullback.isPushout_baseRingToStructurePresheaf_appLE` identifies the coordinate
+ring of the intersection of two inverse images of affine opens in a fibre product.
 
 These constructions are independent of sheaf cohomology. They supply the scalar actions used by
 `TauCeti.AlgebraicGeometry.Cohomology.Module.Basic`.
@@ -668,8 +670,26 @@ end AlgebraicGeometry.Scheme.Modules
 
 namespace AlgebraicGeometry.Scheme
 
+/-- In a fibre product over `Spec R`, the coordinate ring of `p⁻¹ U ∩ q⁻¹ V`, for affine opens `U`
+and `V` of the factors, is the pushout over `R` of the coordinate rings of `U` and `V`. -/
+theorem _root_.CategoryTheory.IsPullback.isPushout_baseRingToStructurePresheaf_appLE
+    {X Y P : Scheme.{u}} {p : P ⟶ X} {q : P ⟶ Y} {R : Type u} [CommRing R]
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    (H : IsPullback p q (X ↘ Spec (.of R)) (Y ↘ Spec (.of R)))
+    {U : X.Opens} {V : Y.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V) :
+    IsPushout ((X.baseRingToStructurePresheaf R).app (op U))
+      ((Y.baseRingToStructurePresheaf R).app (op V))
+      (p.appLE U (p ⁻¹ᵁ U ⊓ q ⁻¹ᵁ V) inf_le_left) (q.appLE V (p ⁻¹ᵁ U ⊓ q ⁻¹ᵁ V) inf_le_right) := by
+  have := (isIso_pushoutSection_iff ..).mp (isIso_pushoutSection_of_isAffineOpen H (US := ⊤)
+    le_top le_top rfl (isAffineOpen_top _) hV hU)
+  refine this.of_iso (Scheme.ΓSpecIso (.of R)) (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
+  all_goals simp only [Scheme.baseRingToStructurePresheaf_app_eq_appLE, Iso.hom_inv_id_assoc,
+    Iso.refl_hom, Category.comp_id, Category.id_comp]
+
 /-- In a cartesian square over affine bases, the coordinate rings of an affine open and
-its inverse image form a pushout over the original base rings. -/
+its inverse image form a pushout over the original base rings.
+`CategoryTheory.IsPullback.isPushout_baseRingToStructurePresheaf_appLE` identifies the coordinate
+ring of the intersection of two inverse images of affine opens in a fibre product. -/
 theorem isPushout_baseRingToStructurePresheaf_of_isAffineOpen
     {R S : Type u} [CommRing R] [CommRing S] {φ : R →+* S}
     {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))] {g : Y ⟶ X}

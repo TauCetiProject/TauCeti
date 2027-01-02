@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Basic
 public import TauCeti.Algebra.Module.GradedModule.DirectSum
 public import TauCeti.Algebra.Module.GradedModule.Quotient
 
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
 /-!
 # The category of graded modules is abelian
 
@@ -358,22 +359,8 @@ map out of the product of the underlying modules is bijective. -/
 theorem isIso_biprod_desc_of_bijective {Q : GradedModuleCat.{v} 𝒜} (f : M ⟶ Q) (g : N ⟶ Q)
     (h : Function.Bijective (f.hom.coprod g.hom)) : IsIso (biprod.desc f g) := by
   let F := toModuleCat (𝒜 := 𝒜)
-  let q : ModuleCat.of A ((F.obj M) × (F.obj N)) ≅ F.obj Q :=
-    (LinearEquiv.ofBijective _ h).toModuleIso
-  have hq : (ModuleCat.biprodIsoProd (F.obj M) (F.obj N)).inv ≫
-      biprod.desc (F.map f) (F.map g) = q.hom := by
-    rw [biprod.desc_eq]
-    simp only [Preadditive.comp_add, ← Category.assoc, ModuleCat.biprodIsoProd_inv_comp_fst,
-      ModuleCat.biprodIsoProd_inv_comp_snd]
-    refine ModuleCat.hom_ext (LinearMap.ext fun ⟨x, y⟩ ↦ ?_)
-    simp only [ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply,
-      ModuleCat.hom_ofHom, LinearMap.fst_apply, LinearMap.snd_apply]
-    -- `toModuleCat` leaves underlying linear maps unchanged: both sides are `coprod` at `(x, y)`.
-    exact (LinearMap.coprod_apply f.hom g.hom (x, y)).symm
-  have : IsIso (biprod.desc (F.map f) (F.map g)) := IsIso.of_isIso_fac_left hq
   have : PreservesBinaryBiproduct M N F := preservesBinaryBiproduct_of_preservesBiproduct F M N
-  have : IsIso (F.map (biprod.desc f g)) := biprod.mapBiprod_hom_desc F M N f g ▸ inferInstance
-  exact isIso_of_reflects_iso _ F
+  exact (isIso_iff_bijective _).mpr ((F.bijective_map_biprod_desc_iff M N f g).mpr h)
 
 /-- A short complex of graded modules is exact exactly when its underlying linear maps are
 exact. No additional condition on the internal degrees is needed. -/

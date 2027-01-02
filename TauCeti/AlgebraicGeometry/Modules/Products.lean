@@ -9,10 +9,11 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Types.Products
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import TauCeti.AlgebraicGeometry.Modules.Biprod
 public import TauCeti.AlgebraicGeometry.Modules.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 
 /-!
 # Sections of products of modules on a scheme
@@ -26,7 +27,9 @@ assembled as products of modules supported on disjoint open sets: if every facto
 
 For a finite biproduct the comparison is linear over `Γ(X, U)`, and its inverse is the sum of the
 inclusions (`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`). For the direct sum of two
-modules this is `AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivProd`.
+modules this is `AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivProd`, and
+`AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_biprod_desc_iff` tests bijectivity of a map
+out of it on the sections of the two summands.
 
 -/
 
@@ -110,6 +113,20 @@ theorem sectionsLinearEquivPi_apply (hb : b.IsBilimit) (U : X.Opens) (s : Γ(b.p
 theorem sectionsLinearEquivPi_symm_apply (hb : b.IsBilimit) (U : X.Opens) (t : ∀ i, Γ(N i, U)) :
     (sectionsLinearEquivPi hb U).symm t = ∑ i, (b.ι i).app U (t i) :=
   (rfl)
+
+/-- A morphism out of a direct sum of `𝒪_X`-modules is bijective on the sections over `U` if and
+only if its two components together are. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_biprod_desc_iff {X : Scheme.{u}}
+    {M N K : X.Modules} (φ : M ⟶ K) (ψ : N ⟶ K) (U : X.Opens) :
+    Function.Bijective ((biprod.desc φ ψ).app U) ↔ Function.Bijective
+      (((sectionsFunctor U).map φ).hom.coprod
+        ((sectionsFunctor U).map ψ).hom) := by
+  let F := sectionsFunctor U
+  have := preservesBinaryBiproducts_of_preservesBiproducts F
+  have happ : ⇑(F.map (biprod.desc φ ψ)).hom = (biprod.desc φ ψ).app U :=
+    funext (sectionsFunctor_map_hom_apply U _)
+  rw [← happ]
+  exact F.bijective_map_biprod_desc_iff M N φ ψ
 
 variable (M M' : X.Modules) (U : X.Opens)
 

@@ -34,6 +34,8 @@ needed.
 * `KaehlerDifferential.prodEquivOfIsPushout_symm_inl_map`,
   `KaehlerDifferential.prodEquivOfIsPushout_symm_inr_map`: the inverse sends the image of a
   differential of `B` in `Ω[D⁄C]`, respectively of `C` in `Ω[D⁄B]`, to its image in `Ω[D⁄A]`.
+* `KaehlerDifferential.bijective_coprod_mapBaseChange`: the base change maps from `D ⊗[B] Ω[B⁄A]`
+  and `D ⊗[C] Ω[C⁄A]` together give a bijection onto `Ω[D⁄A]`.
 
 ## References
 
@@ -148,5 +150,22 @@ in `Ω[D⁄A]`. -/
 theorem prodEquivOfIsPushout_symm_inr_map (ω : Ω[C⁄A]) :
     (prodEquivOfIsPushout A B C D).symm (0, map A B C D ω) = map A A C D ω :=
   prodToKaehler_inr_map A B C D ω
+
+variable (A B C D) in
+/-- For a pushout `D = B ⊗[A] C`, the base change maps
+`(D ⊗[B] Ω[B⁄A]) × (D ⊗[C] Ω[C⁄A]) → Ω[D⁄A]` are together bijective. -/
+theorem bijective_coprod_mapBaseChange :
+    Function.Bijective ((mapBaseChange A B D).coprod (mapBaseChange A C D)) := by
+  have : Algebra.IsPushout A C B D := .symm inferInstance
+  have h : (mapBaseChange A B D).coprod (mapBaseChange A C D) =
+      (prodEquivOfIsPushout A B C D).symm.toLinearMap ∘ₗ
+        ((tensorKaehlerEquiv A C B D).prodCongr (tensorKaehlerEquiv A B C D)).toLinearMap := by
+    refine LinearMap.prod_ext ?_ ?_ <;> refine TauCeti.kaehlerBaseChange_linearMap_ext fun x ↦ ?_
+    · simpa using
+        (prodEquivOfIsPushout_symm_inl_map (C := C) (D := D) (KaehlerDifferential.D A B x)).symm
+    · simpa using
+        (prodEquivOfIsPushout_symm_inr_map (B := B) (D := D) (KaehlerDifferential.D A C x)).symm
+  rw [h]
+  exact (LinearEquiv.trans _ (prodEquivOfIsPushout A B C D).symm).bijective
 
 end KaehlerDifferential
