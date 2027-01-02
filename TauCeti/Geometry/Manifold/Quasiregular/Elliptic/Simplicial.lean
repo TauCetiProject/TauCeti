@@ -11,10 +11,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Lattice
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
-import TauCeti.Geometry.Manifold.Quasiregular.Lipschitz
 import TauCeti.Geometry.Manifold.Quasiregular.Precomposition
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
-import TauCeti.Geometry.Manifold.SmoothTriangulation.Null
 import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplicialMap.Nonconstant
 
 /-!
@@ -88,14 +86,9 @@ theorem isKQuasiregularMap_comp_isLocalDiffeomorph
     inferInstanceAs (Measure.addHaar).IsAddHaarMeasure
   refine ⟨?_, h.exists_ne_comp_of_nonempty_interior_range
     (hq.isOpen_range.interior_eq.symm ▸ range_nonempty q)⟩
-  have hpLip := hM.contMDiffHolder_simplicialManifoldMap (s := s) hN
-  refine IsKQuasiregularMap.comp_isLocalDiffeomorph_of_contMDiffHolder
-    ?_ hpLip hqK hq le_rfl
-  refine (isKQuasiregularMap_iff_ae_outerDistortion_le hpLip.hasWeakMFDerivMap_mfderiv).mpr
-    ⟨le_max_left _ _, hpLip.isSobolevMap, ?_⟩
-  rw [ENNReal.ofReal_max, ENNReal.ofReal_one, ENNReal.ofReal_toReal hK.ne]
-  filter_upwards [hM.ae_card_support_eq] with y hy using
-    le_max_of_le_right (outerDistortion_mfderiv_le_simplicialOuterDistortion hy)
+  have hp := hM.isKQuasiregularMap_simplicialManifoldMap hN hK
+  exact hp.comp_isLocalDiffeomorph_of_contMDiffHolder
+    (hM.contMDiffHolder_simplicialManifoldMap hN) hqK hq le_rfl
 
 /-- The composition of a bounded-distortion orientation-preserving simplicial map between
 positive-dimensional oriented Riemannian manifolds with C¹ triangulations and a quasiregular C¹
@@ -115,7 +108,6 @@ manifolds with C¹ triangulations and finite simplexwise outer distortion makes 
 quasiregularly elliptic if the source admits a Euclidean local Riemannian isometry. Either
 orientation of the source is allowed. -/
 theorem isKQuasiregularlyElliptic_of_isLocalRiemannianIsometry
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (h : IsOrientationPreservingSimplicialMap oM oN κM κN s)
     (hM : IsSmoothTriangulation I 1 κM) (hN : IsSmoothTriangulation J 1 κN)
     (hK : oM.simplicialOuterDistortion oN κM κN s < ⊤)

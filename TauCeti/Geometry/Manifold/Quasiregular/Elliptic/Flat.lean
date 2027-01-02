@@ -78,6 +78,8 @@ theorem ContMDiff.isKQuasiregularlyElliptic_one {f : (ℝ^n) → N}
 
 namespace TauCeti
 
+omit [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
+
 /-- **Manifolds with a local isometry from Euclidean space.** If there is a local Riemannian
 isometry `ℝⁿ → N`, then `N` is `K`-quasiregularly elliptic exactly when `1 ≤ K`, for each of its
 orientations. The isometry need not preserve orientations. -/

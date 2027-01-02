@@ -220,6 +220,8 @@ theorem outerDistortion_simplicialManifoldMap (h₁ : IsSmoothTriangulation I 1 
     rw [h₁.outerDistortion_simplicialManifoldMap_le_iff h₂, max_le_iff,
       Manifold.Orientation.simplicialOuterDistortion_le_iff]
 
+omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)] in
 /-- **Simplicial maps of bounded pointwise distortion are quasiregular.** Let `p` be a simplicial
 map of `C¹`-triangulated oriented Riemannian manifolds. If the supremum `K_p` of the pointwise outer
 distortions of `p` over the points of the open simplices with `dim M + 1` vertices is finite, then
@@ -229,9 +231,12 @@ theorem isKQuasiregularMap_simplicialManifoldMap (h₁ : IsSmoothTriangulation I
     (hK : oM.simplicialOuterDistortion oN κ₁ κ₂ s < ⊤) :
     IsKQuasiregularMap oM oN (max 1 (oM.simplicialOuterDistortion oN κ₁ κ₂ s).toReal)
       (simplicialManifoldMap κ₁ κ₂ s) := by
-  rw [isKQuasiregularMap_iff_outerDistortion_le_ofReal,
-    h₁.outerDistortion_simplicialManifoldMap h₂, ENNReal.ofReal_max, ENNReal.ofReal_one,
-    ENNReal.ofReal_toReal hK.ne]
+  have hp := h₁.contMDiffHolder_simplicialManifoldMap (s := s) h₂
+  refine (isKQuasiregularMap_iff_ae_outerDistortion_le hp.hasWeakMFDerivMap_mfderiv).mpr
+    ⟨le_max_left _ _, hp.isSobolevMap, ?_⟩
+  rw [ENNReal.ofReal_max, ENNReal.ofReal_one, ENNReal.ofReal_toReal hK.ne]
+  filter_upwards [h₁.ae_card_support_eq] with y hy using le_max_of_le_right
+    (Manifold.Orientation.outerDistortion_mfderiv_le_simplicialOuterDistortion hy)
 
 /-- **The inner distortion of a simplicial map.** For a quasiregular simplicial map `p` of
 `C¹`-triangulated oriented Riemannian manifolds, `K_I(p) = max(1, sup q_I(dp_y))`, the supremum
