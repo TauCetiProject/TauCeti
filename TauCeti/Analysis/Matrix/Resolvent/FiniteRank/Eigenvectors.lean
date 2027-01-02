@@ -94,7 +94,8 @@ theorem tendsto_conjTranspose_mul_of_tendsto_sub_smul_one_mul {q : Type*} [Finty
   set Y := fun k ↦ Θ * ((U k)ᴴ * X k)
   have hM := hiso.self_of_nhds
   have hM₂ := tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one hH hδ hgap hiso hs
-  obtain ⟨w, hw⟩ := exists_eventually_norm_resolvent_mul_le hM₂ (hR.mono fun _ h ↦ h.2)
+  obtain ⟨w, hw⟩ := exists_eventually_norm_mul_le_of_tendsto_conjTranspose_mul_mul_self_mul hM₂
+    (hR.mono fun _ h ↦ h.2)
   obtain ⟨c, hc⟩ := hC.exists_eventually_l2_opNorm_le_of_conjTranspose_mul_self
   have hRD : Tendsto (fun k ↦ ‖R k * D k‖) l (𝓝 0) :=
     squeeze_zero' (.of_forall fun k ↦ norm_nonneg _)

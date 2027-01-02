@@ -35,14 +35,14 @@ The vectors `u` may be complex also for the GOE: the isotropic law does not need
 
 ## Main results
 
-* `TauCeti.Probability.ae_tendsto_iSup_eigenvalues_gaussianEnsemble_add_smul_vecMulVec`,
-  `TauCeti.Probability.ae_tendsto_iInf_eigenvalues_gaussianEnsemble_add_smul_vecMulVec`: the
-  largest and the smallest eigenvalue of the spiked GOE and GUE.
-* `TauCeti.Probability.ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_one_lt`,
-  `TauCeti.Probability.ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_le_one`: the
-  squared overlap of its top eigenvectors with the spike.
-* `TauCeti.Probability.ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_lt_neg_one`,
-  `TauCeti.Probability.ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_neg_one_le`: the
+* `ae_tendsto_iSup_eigenvalues_gaussianEnsemble_add_smul_vecMulVec`,
+  `ae_tendsto_iInf_eigenvalues_gaussianEnsemble_add_smul_vecMulVec`: the largest and the smallest
+  eigenvalue of the spiked GOE and GUE.
+* `ae_tendsto_norm_star_dotProduct_sq_iSup_eigenvalues_gaussianEnsemble_of_one_lt`,
+  `ae_tendsto_norm_star_dotProduct_sq_iSup_eigenvalues_gaussianEnsemble_of_le_one`: the squared
+  overlap of its top eigenvectors with the spike.
+* `ae_tendsto_norm_star_dotProduct_sq_iInf_eigenvalues_gaussianEnsemble_of_lt_neg_one`,
+  `ae_tendsto_norm_star_dotProduct_sq_iInf_eigenvalues_gaussianEnsemble_of_neg_one_le`: the
   squared overlap of its bottom eigenvectors with the spike.
 
 ## References
@@ -142,7 +142,8 @@ private theorem ae_forall_tendsto_norm_star_dotProduct_sq_gaussianEnsemble (θ :
 `TauCeti.Probability.ae_tendsto_iSup_eigenvalues_gaussianEnsemble_add_smul_vecMulVec` with
 `θ > 1`, almost surely, for every choice of unit eigenvectors `e n` of `H_N + θ u uᴴ` for its
 largest eigenvalue, the squared overlap `‖uᴴ e n‖ ^ 2` tends to `1 - 1 / θ ^ 2`. -/
-theorem ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_one_lt {θ : ℝ} (hθ : 1 < θ) :
+theorem ae_tendsto_norm_star_dotProduct_sq_iSup_eigenvalues_gaussianEnsemble_of_one_lt
+    {θ : ℝ} (hθ : 1 < θ) :
     ∀ᵐ ω ∂P, ∀ e : ∀ n : ℕ, Fin (n + 1) → ℂ,
       (∀ᶠ n in atTop, (gaussianEnsemble β (n + 1) (G n ω) +
         (θ : ℂ) • vecMulVec (u n) (star (u n))) *ᵥ e n =
@@ -162,7 +163,8 @@ theorem ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_one_lt {θ : ℝ}
 `TauCeti.Probability.ae_tendsto_iSup_eigenvalues_gaussianEnsemble_add_smul_vecMulVec` with
 `θ ≤ 1`, almost surely, for every choice of unit eigenvectors `e n` of `H_N + θ u uᴴ` for its
 largest eigenvalue, the squared overlap `‖uᴴ e n‖ ^ 2` tends to `0`. -/
-theorem ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_le_one {θ : ℝ} (hθ : θ ≤ 1) :
+theorem ae_tendsto_norm_star_dotProduct_sq_iSup_eigenvalues_gaussianEnsemble_of_le_one
+    {θ : ℝ} (hθ : θ ≤ 1) :
     ∀ᵐ ω ∂P, ∀ e : ∀ n : ℕ, Fin (n + 1) → ℂ,
       (∀ᶠ n in atTop, (gaussianEnsemble β (n + 1) (G n ω) +
         (θ : ℂ) • vecMulVec (u n) (star (u n))) *ᵥ e n =
@@ -186,7 +188,8 @@ theorem ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_le_one {θ : ℝ}
 `TauCeti.Probability.ae_tendsto_iSup_eigenvalues_gaussianEnsemble_add_smul_vecMulVec` with
 `θ < -1`, almost surely, for every choice of unit eigenvectors `e n` of `H_N + θ u uᴴ` for its
 smallest eigenvalue, the squared overlap `‖uᴴ e n‖ ^ 2` tends to `1 - 1 / θ ^ 2`. -/
-theorem ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_lt_neg_one {θ : ℝ} (hθ : θ < -1) :
+theorem ae_tendsto_norm_star_dotProduct_sq_iInf_eigenvalues_gaussianEnsemble_of_lt_neg_one
+    {θ : ℝ} (hθ : θ < -1) :
     ∀ᵐ ω ∂P, ∀ e : ∀ n : ℕ, Fin (n + 1) → ℂ,
       (∀ᶠ n in atTop, (gaussianEnsemble β (n + 1) (G n ω) +
         (θ : ℂ) • vecMulVec (u n) (star (u n))) *ᵥ e n =
@@ -206,7 +209,8 @@ theorem ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_lt_neg_one {θ : 
 `TauCeti.Probability.ae_tendsto_iSup_eigenvalues_gaussianEnsemble_add_smul_vecMulVec` with
 `θ ≥ -1`, almost surely, for every choice of unit eigenvectors `e n` of `H_N + θ u uᴴ` for its
 smallest eigenvalue, the squared overlap `‖uᴴ e n‖ ^ 2` tends to `0`. -/
-theorem ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_neg_one_le {θ : ℝ} (hθ : -1 ≤ θ) :
+theorem ae_tendsto_norm_star_dotProduct_sq_iInf_eigenvalues_gaussianEnsemble_of_neg_one_le
+    {θ : ℝ} (hθ : -1 ≤ θ) :
     ∀ᵐ ω ∂P, ∀ e : ∀ n : ℕ, Fin (n + 1) → ℂ,
       (∀ᶠ n in atTop, (gaussianEnsemble β (n + 1) (G n ω) +
         (θ : ℂ) • vecMulVec (u n) (star (u n))) *ᵥ e n =

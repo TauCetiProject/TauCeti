@@ -30,7 +30,8 @@ These bounds are the common part of the limits of spectral projectors
 
 * `TauCeti.eventually_inv_sub_ofReal_smul_one_mul_and_norm_le`: the resolvents at `ρ` are eventually
   Hermitian, inverse to `H k - ρ` and bounded.
-* `TauCeti.exists_eventually_norm_resolvent_mul_le`: the products `R U` are eventually bounded.
+* `TauCeti.exists_eventually_norm_mul_le_of_tendsto_conjTranspose_mul_mul_self_mul`: the products
+  `R U` are eventually bounded.
 * `TauCeti.exists_eventually_norm_conjTranspose_mul_le`,
   `TauCeti.exists_eventually_norm_conjTranspose_mul_le_of_norm_le`: bounds for `Uᴴ X`.
 
@@ -71,7 +72,7 @@ variable {R : ∀ k, Matrix (ι k) (ι k) 𝕜}
 omit [∀ k, DecidableEq (ι k)] in
 /-- If the matrices `R k` are eventually Hermitian and `Uᴴ R² U` converges, then the products `R U`
 are eventually bounded, since `(R U)ᴴ (R U) = Uᴴ R² U`. -/
-theorem exists_eventually_norm_resolvent_mul_le {M₂ : Matrix m m 𝕜}
+theorem exists_eventually_norm_mul_le_of_tendsto_conjTranspose_mul_mul_self_mul {M₂ : Matrix m m 𝕜}
     (hM₂ : Tendsto (fun k ↦ (U k)ᴴ * (R k * R k) * U k) l (𝓝 M₂))
     (hRh : ∀ᶠ k in l, (R k).IsHermitian) : ∃ w, ∀ᶠ k in l, ‖R k * U k‖ ≤ w :=
   Tendsto.exists_eventually_l2_opNorm_le_of_conjTranspose_mul_self
@@ -125,7 +126,8 @@ theorem exists_eventually_norm_conjTranspose_mul_le_of_norm_le (hs' : s' ≠ 0)
     {r c d : ℝ} (hr : ∀ᶠ k in l, ‖R k‖ ≤ r) (hX : ∀ᶠ k in l, ‖X k‖ ≤ c)
     (hd : ∀ᶠ k in l, ‖(H k + U k * Θ * (U k)ᴴ - ρ • 1) * X k‖ ≤ d) :
     ∃ D, ∀ᶠ k in l, ‖(U k)ᴴ * X k‖ ≤ D := by
-  obtain ⟨w, hw⟩ := exists_eventually_norm_resolvent_mul_le hM₂ (hR.mono fun _ h ↦ h.2)
+  obtain ⟨w, hw⟩ := exists_eventually_norm_mul_le_of_tendsto_conjTranspose_mul_mul_self_mul hM₂
+    (hR.mono fun _ h ↦ h.2)
   replace hw := hw.mono fun k hk ↦ (l2_opNorm_conjTranspose _).trans_le hk
   refine exists_eventually_norm_conjTranspose_mul_le hR hM hM₂ hs' (c₁ := w * d)
     (c₂ := w * (r * d + c)) (hw.mp (hd.mono fun k hdk hk ↦ l2_opNorm_mul_le_of_le hk hdk)) ?_
