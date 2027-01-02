@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.ConicTower
+public import TauCeti.FieldTheory.FunctionField.Conic.Tower
 public import TauCeti.RingTheory.MilnorK.Transfer.Finite
 import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.MilnorK.Hilbert90

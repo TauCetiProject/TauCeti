@@ -46,7 +46,15 @@ identified with the subfield.
   lies in the kernel, then one of them does exactly when the other does.
 * `TauCeti.QuaternionAlgebra.ConicPoint.form_mul_eq`,
   `TauCeti.QuaternionAlgebra.ConicPoint.form_star_mul_eq`: the defining property of the eigenvalue
-  and its form for left multiplication.
+  and its form for left multiplication. `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalue_eq_div`
+  computes it.
+* `TauCeti.QuaternionAlgebra.ConicPoint.form_eq_zero_iff_mem_range`: if the coordinates are linearly
+  independent over `k`, the form vanishes only on the scalars.
+* `TauCeti.QuaternionAlgebra.ConicPoint.subalgebra_map`,
+  `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalue_map`: the kernel and the eigenvalue under a
+  homomorphism of algebras.
+* `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalue_mul_eigenvalue_star`: the product of the
+  eigenvalues of an element and its conjugate is the reduced norm.
 * `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalue_bijective`: for a division algebra and a
   quadratic extension `κ / k` the kernel is identified with `κ`.
 * `TauCeti.QuaternionAlgebra.ConicPoint.norm_eigenvalue`: this identification carries the reduced
@@ -127,6 +135,20 @@ theorem exists_form_ne_zero : ∃ n, p.form n ≠ 0 := by
 theorem form_coe (c : k) : p.form (c : ℍ[k,a,b]) = 0 := by
   simp [form_apply]
 
+/-- If the coordinates of a point are linearly independent over `k`, then its form vanishes only on
+the scalars. This applies to the generic point of the conic. -/
+theorem form_eq_zero_iff_mem_range (h : LinearIndependent k ![p.x, p.y, p.z]) {q : ℍ[k,a,b]} :
+    p.form q = 0 ↔ q ∈ (algebraMap k ℍ[k,a,b]).range := by
+  refine ⟨fun hq ↦ ?_, by rintro ⟨c, rfl⟩; exact p.form_coe c⟩
+  have hc := Fintype.linearIndependent_iff.1 h ![-q.imK, q.imJ, q.imI] (by
+    rw [← hq, form_apply]
+    simp only [Fin.sum_univ_three, Matrix.cons_val, neg_smul]
+    abel)
+  have hK : q.imK = 0 := by simpa using hc 0
+  have hJ : q.imJ = 0 := by simpa using hc 1
+  have hI : q.imI = 0 := by simpa using hc 2
+  exact ⟨q.re, by ext <;> simp [hI, hJ, hK]⟩
+
 /-- The form changes sign under conjugation. -/
 @[simp]
 theorem form_star (q : ℍ[k,a,b]) : p.form (star q) = -p.form q := by
@@ -173,6 +195,12 @@ theorem form_coe_subalgebra (q : p.subalgebra) : p.form (q : ℍ[k,a,b]) = 0 :=
 /-- The subalgebra of a point is stable under conjugation. -/
 theorem star_mem_subalgebra {q : ℍ[k,a,b]} (hq : q ∈ p.subalgebra) : star q ∈ p.subalgebra := by
   rwa [mem_subalgebra, form_star, neg_eq_zero]
+
+/-- An injective homomorphism of algebras does not change the subalgebra of a point. -/
+theorem subalgebra_map {κ' : Type*} [CommRing κ'] [NoZeroDivisors κ'] [Algebra k κ']
+    {f : κ →ₐ[k] κ'} (hf : Function.Injective f) (hf' : f p.x ≠ 0 ∨ f p.y ≠ 0 ∨ f p.z ≠ 0) :
+    (p.map f hf').subalgebra = p.subalgebra :=
+  Subalgebra.ext fun q ↦ by rw [mem_subalgebra, mem_subalgebra, form_map, map_eq_zero_iff f hf]
 
 /-- If the product of two units lies in the subalgebra of a point, then one of them does exactly
 when the other does. -/
@@ -225,20 +253,45 @@ noncomputable def eigenvalue : p.subalgebra →ₐ[k] κ :=
         rw [← p.form_mul_div_form_eq (p.mem_subalgebra.1 r.property) hq hn, ← mul_assoc,
           div_mul_div_cancel₀' hq])
 
+private theorem eigenvalue_apply (q : p.subalgebra) : p.eigenvalue q =
+    p.form (p.exists_form_ne_zero.choose * q) / p.form p.exists_form_ne_zero.choose := rfl
+
+/-- The eigenvalue can be computed at any element at which the form does not vanish. -/
+theorem eigenvalue_eq_div (q : p.subalgebra) {m : ℍ[k,a,b]} (hm : p.form m ≠ 0) :
+    p.eigenvalue q = p.form (m * q) / p.form m := by
+  rw [eigenvalue_apply, p.form_mul_div_form_eq (p.form_coe_subalgebra q)
+    p.exists_form_ne_zero.choose_spec hm]
+
 /-- **The defining property of the eigenvalue.** -/
+@[simp]
 theorem form_mul_eq (q : p.subalgebra) (m : ℍ[k,a,b]) :
     p.form (m * q) = p.eigenvalue q * p.form m := by
   by_cases hm : p.form m = 0
   · simpa [hm] using p.subalgebra.mul_mem (p.mem_subalgebra.2 hm) q.property
-  · rw [← div_eq_iff hm]
-    exact p.form_mul_div_form_eq (p.mem_subalgebra.1 q.property) hm
-      p.exists_form_ne_zero.choose_spec
+  · rw [p.eigenvalue_eq_div q hm, div_mul_cancel₀ _ hm]
 
 /-- The eigenvalue also describes left multiplication by the conjugate. -/
+@[simp]
 theorem form_star_mul_eq (q : p.subalgebra) (m : ℍ[k,a,b]) :
     p.form (star (q : ℍ[k,a,b]) * m) = p.eigenvalue q * p.form m := by
   have h := p.form_mul_eq q (star m)
   rwa [← star_star (q : ℍ[k,a,b]), ← star_mul, form_star, form_star, mul_neg, neg_inj] at h
+
+/-- The eigenvalue for the image of a point is the image of the eigenvalue. -/
+theorem eigenvalue_map {κ' : Type*} [Field κ'] [Algebra k κ'] (f : κ →ₐ[k] κ')
+    (hf : f p.x ≠ 0 ∨ f p.y ≠ 0 ∨ f p.z ≠ 0) {q : ℍ[k,a,b]} (hq : q ∈ p.subalgebra)
+    (hq' : q ∈ (p.map f hf).subalgebra) :
+    (p.map f hf).eigenvalue ⟨q, hq'⟩ = f (p.eigenvalue ⟨q, hq⟩) := by
+  obtain ⟨m, hm⟩ := p.exists_form_ne_zero
+  rw [p.eigenvalue_eq_div _ hm, (p.map f hf).eigenvalue_eq_div _ (m := m) (by simpa using hm),
+    form_map, form_map, map_div₀]
+
+/-- The product of the eigenvalues of an element and of its conjugate is the reduced norm. -/
+theorem eigenvalue_mul_eigenvalue_star (q : p.subalgebra) :
+    p.eigenvalue q * p.eigenvalue ⟨star (q : ℍ[k,a,b]), p.star_mem_subalgebra q.property⟩ =
+      algebraMap k κ (normForm a 0 b (q : ℍ[k,a,b])) := by
+  rw [← map_mul, ← p.eigenvalue.commutes]
+  exact congrArg _ (Subtype.ext (self_mul_star ..))
 
 end Eigenvalue
 

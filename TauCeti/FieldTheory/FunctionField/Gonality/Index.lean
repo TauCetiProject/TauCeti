@@ -159,11 +159,10 @@ divisor of degree one. -/
 theorem index_eq_two_of_sq_add_sq_add_one_eq_zero (hk : ∀ a b : k, a ^ 2 + b ^ 2 + 1 ≠ 0)
     {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : algebraMap (RatFunc k) F RatFunc.X ^ 2 + y ^ 2 + 1 = 0) : index k F = 2 := by
-  have h2 : (2 : k) ≠ 0 := fun h ↦ hk 1 0 (by linear_combination h)
-  have hdvd := index_dvd_two_of_genus_eq_zero
-    (isFunctionField_of_sq_add_sq_add_one_eq_zero hgen hy)
-    (isIntegrallyClosedIn_of_sq_add_sq_add_one_eq_zero h2 hgen hy)
-    (genus_eq_zero_of_sq_add_sq_add_one_eq_zero h2 hgen hy)
+  have : NeZero (2 : k) := ⟨fun h ↦ hk 1 0 (by linear_combination h)⟩
+  have hC := isConicFunctionField_of_sq_add_sq_add_one_eq_zero hgen hy
+  have hdvd := index_dvd_two_of_genus_eq_zero hC.isFunctionField
+    (hC.isIntegrallyClosedIn (by simp) (by simp)) (hC.genus_eq_zero (by simp) (by simp))
   have h1 : index k F ≠ 1 := fun h ↦
     not_exists_divisor_degree_eq_one_of_sq_add_sq_add_one_eq_zero hk hgen hy
       (index_eq_one_iff.mp h)
@@ -177,10 +176,10 @@ gonality is the index. -/
 theorem gonality_eq_two_of_sq_add_sq_add_one_eq_zero (hk : ∀ a b : k, a ^ 2 + b ^ 2 + 1 ≠ 0)
     {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : algebraMap (RatFunc k) F RatFunc.X ^ 2 + y ^ 2 + 1 = 0) : gonality k F = 2 := by
-  have h2 : (2 : k) ≠ 0 := fun h ↦ hk 1 0 (by linear_combination h)
-  rw [gonality_of_genus_eq_zero (isFunctionField_of_sq_add_sq_add_one_eq_zero hgen hy)
-    (isIntegrallyClosedIn_of_sq_add_sq_add_one_eq_zero h2 hgen hy)
-    (genus_eq_zero_of_sq_add_sq_add_one_eq_zero h2 hgen hy),
+  have : NeZero (2 : k) := ⟨fun h ↦ hk 1 0 (by linear_combination h)⟩
+  have hC := isConicFunctionField_of_sq_add_sq_add_one_eq_zero hgen hy
+  rw [gonality_of_genus_eq_zero hC.isFunctionField
+    (hC.isIntegrallyClosedIn (by simp) (by simp)) (hC.genus_eq_zero (by simp) (by simp)),
     index_eq_two_of_sq_add_sq_add_one_eq_zero hk hgen hy]
 
 end Conic

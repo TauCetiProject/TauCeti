@@ -28,7 +28,7 @@ and these conditions are sufficient exactly when the norm to `kˣ` is injective 
 
 * `TauCeti.mem_tameImage_iff_exists_tame_eq`: the tame image consists of the families of tame
   values of symbol candidates.
-* `TauCeti.finite_mulSupport_of_mem_tameImage`: a family in the tame image is trivial at all but
+* `TauCeti.finite_setOf_ne_one_of_mem_tameImage`: a family in the tame image is trivial at all but
   finitely many places.
 * `TauCeti.finprod_normUnits_eq_one_of_mem_tameImage`: Weil reciprocity for the tame image.
 
@@ -57,8 +57,9 @@ noncomputable def tameImage : Subgroup (∀ P : Place k K, P.ResidueFieldˣ) :=
 theorem mem_tameImage_iff {w : ∀ P : Place k K, P.ResidueFieldˣ} :
     w ∈ tameImage k K ↔
       ∃ z : MilnorK.degree K 2, ∀ P : Place k K, P.tameHom z = .ofMul (w P) := by
-  simp only [tameImage, MonoidHom.mem_range, funext_iff, Multiplicative.ofAdd.surjective.exists]
-  rfl
+  simp only [tameImage, MonoidHom.mem_range, funext_iff, Multiplicative.ofAdd.surjective.exists,
+    MonoidHom.pi_apply, AddMonoidHom.coe_toMultiplicativeLeft, comp_apply, toAdd_ofAdd,
+    ← Additive.toMul.apply_eq_iff_eq (y := Additive.ofMul _), toMul_ofMul]
 
 /-- The tame image consists of the families of tame values of symbol candidates. -/
 theorem mem_tameImage_iff_exists_tame_eq {w : ∀ P : Place k K, P.ResidueFieldˣ} :
@@ -72,7 +73,7 @@ theorem _root_.Units.tameValue_mem_tameImage (f g : Kˣ) :
   mem_tameImage_iff_exists_tame_eq.2 ⟨.single (f, g) 1, fun P ↦ by simp⟩
 
 /-- **A family in the tame image is trivial at all but finitely many places.** -/
-theorem finite_mulSupport_of_mem_tameImage (hK : IsFunctionField k K)
+theorem finite_setOf_ne_one_of_mem_tameImage (hK : IsFunctionField k K)
     {w : ∀ P : Place k K, P.ResidueFieldˣ} (hw : w ∈ tameImage k K) :
     {P | w P ≠ 1}.Finite := by
   obtain ⟨α, hα⟩ := mem_tameImage_iff_exists_tame_eq.1 hw

@@ -8,9 +8,10 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.Index
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Image
-import Mathlib.Algebra.Group.Submonoid.Finite
+import TauCeti.Algebra.Group.Submonoid.FiniteSupport
 import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.DegreeZero
+import TauCeti.FieldTheory.FunctionField.RiemannRoch.Interpolation
 
 /-!
 # The tame image in genus zero
@@ -38,7 +39,8 @@ image: it consists of the families with finite support whose norms multiply to o
 * `TauCeti.exists_mem_tameImage_inv_mul_mem`: the same for subgroups: a subgroup that contains the
   families concentrated at one place whose degree is the index contains every family with finite
   support modulo the tame image.
-* `TauCeti.mem_tameImage_iff_of_index_eq_one`: the tame image when the index is one.
+* `TauCeti.mem_tameImage_iff_of_genus_eq_zero_of_index_eq_one`: the tame image when the
+  index is one.
 * `TauCeti.mulSingle_mul_mulSingle_inv_mem_tameImage`: a constant can be moved from a place to any
   other place of the same degree.
 
@@ -80,8 +82,10 @@ private theorem exists_mem_tameImage_apply_eq (hK : IsFunctionField k K) (hg : g
   have hm0 : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hn; omega)
   have hnm : (m : ℤ) ≤ n * m := by
     exact_mod_cast Nat.le_mul_of_pos_left m (by omega)
-  obtain ⟨f, h, hfE, hhE, hf, hh, hfh⟩ := exists_residueUnit_eq_mul_of_genus_eq_zero hK hg hE
-    (P := P) (by omega) (by rw [hEdeg, hPdeg]; linarith) u
+  have hdim := degree_add_one_sub_genus_le_dim hK (n • D)
+  rw [hg, hEdeg] at hdim
+  obtain ⟨f, h, hfE, hhE, hf, hh, hfh⟩ := exists_residueUnit_eq_mul_of_degree_lt_two_mul_dim hK hE
+    (P := P) (by omega) (by omega) u
   -- a function with a simple zero at `P` and its poles along `D`
   obtain ⟨t, ht⟩ := (exists_principal_eq_iff_degree_eq_zero_of_genus_eq_zero hK hg
     (D := WeilDivisor.ofPoint P - (n + 1) • D)).2 (by
@@ -105,13 +109,6 @@ private theorem exists_mem_tameImage_apply_eq (hK : IsFunctionField k K) (hg : g
       (ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt hK hE hhE hdeg)) ?_
     simp [hord, ht, hDQ hQ, WeilDivisor.coeff_ofPoint_of_ne hQP]
 
-/-- A subgroup of families of units contains a family with finite support as soon as it contains
-its components. -/
-private theorem mem_of_forall_mulSingle_mem [DecidableEq (Place k K)]
-    {H : Subgroup (∀ P : Place k K, P.ResidueFieldˣ)} {w : ∀ P : Place k K, P.ResidueFieldˣ}
-    (hw : {P | w P ≠ 1}.Finite) (h : ∀ P, w P ≠ 1 → Pi.mulSingle P (w P) ∈ H) : w ∈ H :=
-  Submonoid.pi_mem_of_mulSingle_mem_aux hw.toFinset w (by simp) (by simpa using h)
-
 /-- **Reduction to the places of least degree in genus zero.** On a function field of genus zero,
 every family of units of residue fields with finite support agrees with a family of tame symbols at
 every place whose degree is not the index of the field. If `k` is algebraically closed in the field,
@@ -123,9 +120,8 @@ theorem exists_mem_tameImage_eqOn_degree_ne_index (hK : IsFunctionField k K)
   -- an effective divisor whose degree is the index
   obtain ⟨D₀, hD₀⟩ := exists_degree_eq_index hK
   obtain ⟨D, hD, hDdeg⟩ : ∃ D : Divisor k K, 0 ≤ D ∧ degree D = index k K := by
-    have hdim := degree_add_one_sub_genus_le_dim hK D₀
     obtain ⟨D, hD, hlin⟩ := (riemannRochSpace_ne_bot_iff hK).1
-      ((one_le_dim_iff_riemannRochSpace_ne_bot hK D₀).1 (by rw [hg, hD₀] at hdim; omega))
+      (riemannRochSpace_ne_bot_of_genus_le_degree hK (by rw [hg, hD₀]; omega))
     exact ⟨D, hD, (degree_eq_of_linearlyEquivalent hK hlin).symm.trans hD₀⟩
   let S : Subgroup (∀ P : Place k K, P.ResidueFieldˣ) :=
     Subgroup.pi {P | P.degree ≠ index k K} fun _ ↦ ⊥
@@ -146,8 +142,8 @@ theorem exists_mem_tameImage_eqOn_degree_ne_index (hK : IsFunctionField k K)
         have hrP : r P = 1 := by simp [r, hvP]
         have hr {Q : Place k K} (hQP : Q ≠ P) : r Q = (v Q)⁻¹ := by simp [r, hQP]
         have hrmem : r ∈ tameImage k K ⊔ S := by
-          refine mem_of_forall_mulSingle_mem
-            ((finite_mulSupport_of_mem_tameImage hK hv).subset fun Q hQ hQv ↦ hQ ?_)
+          refine Submonoid.pi_mem_of_mulSingle_mem_of_finite
+            ((finite_setOf_ne_one_of_mem_tameImage hK hv).subset fun Q hQ hQv ↦ hQ ?_)
             fun Q hQ ↦ ih Q.degree ?_ _ rfl
           · rcases eq_or_ne Q P with rfl | hQP
             exacts [hrP, by rw [hr hQP, hQv, inv_one]]
@@ -156,7 +152,7 @@ theorem exists_mem_tameImage_eqOn_degree_ne_index (hK : IsFunctionField k K)
             exacts [hQ hrP, hQ (by rw [hr hQP, hvQ Q hQP (hd ▸ hle), inv_one])]
         simpa [r] using mul_mem (Subgroup.mem_sup_left hv) hrmem
   obtain ⟨v, hv, s, hs, rfl⟩ := Subgroup.mem_sup.1
-    (mem_of_forall_mulSingle_mem hw fun P _ ↦ hS (w P))
+    (Submonoid.pi_mem_of_mulSingle_mem_of_finite hw fun P _ ↦ hS (w P))
   refine ⟨v, hv, fun P hP ↦ ?_⟩
   rw [Pi.mul_apply, Subgroup.mem_bot.1 ((Subgroup.mem_pi _).1 hs P hP), mul_one]
 
@@ -169,16 +165,15 @@ theorem exists_mem_tameImage_inv_mul_mem [DecidableEq (Place k K)] (hK : IsFunct
     {w : ∀ P : Place k K, P.ResidueFieldˣ} (hw : {P | w P ≠ 1}.Finite) :
     ∃ v ∈ tameImage k K, v⁻¹ * w ∈ H := by
   obtain ⟨v, hv, hvw⟩ := exists_mem_tameImage_eqOn_degree_ne_index hK hg hw
-  refine ⟨v, hv, mem_of_forall_mulSingle_mem
-    (((finite_mulSupport_of_mem_tameImage hK hv).union hw).subset fun P hP ↦ ?_)
+  refine ⟨v, hv, Submonoid.pi_mem_of_mulSingle_mem_of_finite
+    (((finite_setOf_ne_one_of_mem_tameImage hK hv).union hw).subset fun P hP ↦ ?_)
     fun P hP ↦ hH P (by_contra fun h ↦ hP (by simp [hvw P h])) _⟩
   by_contra h
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
   exact hP (by simp [h.1, h.2])
 
 /-- The tame image contains the family with the constant `c` at one place, its inverse at another
-place of the same degree, and one elsewhere: it is given by `{c, t}` for a function `t` whose
-divisor is the difference of the two places. -/
+place of the same degree, and one elsewhere. -/
 theorem mulSingle_mul_mulSingle_inv_mem_tameImage [DecidableEq (Place k K)]
     (hK : IsFunctionField k K) (hg : genus k K = 0) {P Q : Place k K} (h : P.degree = Q.degree)
     (c : kˣ) :
@@ -187,6 +182,7 @@ theorem mulSingle_mul_mulSingle_inv_mem_tameImage [DecidableEq (Place k K)]
         ∀ R : Place k K, R.ResidueFieldˣ) ∈ tameImage k K := by
   rcases eq_or_ne P Q with rfl | hPQ
   · simp
+  -- the family is given by `{c, t}` for a function `t` whose divisor is `P - Q`
   obtain ⟨t, ht⟩ := (exists_principal_eq_iff_degree_eq_zero_of_genus_eq_zero hK hg
     (D := WeilDivisor.ofPoint P - WeilDivisor.ofPoint Q)).2 (by simp [h])
   convert (Units.map (algebraMap k K : k →* K) c).tameValue_mem_tameImage (k := k) t using 1
@@ -201,13 +197,13 @@ theorem mulSingle_mul_mulSingle_inv_mem_tameImage [DecidableEq (Place k K)]
 /-- **The tame image of a genus-zero function field of index one**: a family of units lies in the
 tame image exactly when it has finite support and its norms multiply to one. The hypotheses
 characterize the rational function fields. -/
-theorem mem_tameImage_iff_of_index_eq_one (hK : IsFunctionField k K) (hg : genus k K = 0)
-    (hind : index k K = 1)
+theorem mem_tameImage_iff_of_genus_eq_zero_of_index_eq_one (hK : IsFunctionField k K)
+    (hg : genus k K = 0) (hind : index k K = 1)
     {w : ∀ P : Place k K, P.ResidueFieldˣ} :
     w ∈ tameImage k K ↔
       {P | w P ≠ 1}.Finite ∧ ∏ᶠ P, Algebra.normUnits k (w P) = 1 := by
   classical
-  refine ⟨fun hw ↦ ⟨finite_mulSupport_of_mem_tameImage hK hw,
+  refine ⟨fun hw ↦ ⟨finite_setOf_ne_one_of_mem_tameImage hK hw,
     finprod_normUnits_eq_one_of_mem_tameImage hK hw⟩, fun ⟨hw, hnorm⟩ ↦ ?_⟩
   obtain ⟨P₀, hP₀⟩ := exists_place_degree_eq_one_of_genus_eq_zero_of_divisor_degree_eq_one hK hg
     (index_eq_one_iff.1 hind)
@@ -226,7 +222,7 @@ theorem mem_tameImage_iff_of_index_eq_one (hK : IsFunctionField k K) (hg : genus
     (Set.finite_singleton P₀).subset fun P hP ↦ by
       by_contra h
       exact hP (by rw [MonoidHom.mulSingle_apply, Pi.mulSingle_eq_of_ne h])
-  rw [Place.finprod_normUnits_mul (finite_mulSupport_of_mem_tameImage hK hv') hfin,
+  rw [Place.finprod_normUnits_mul (finite_setOf_ne_one_of_mem_tameImage hK hv') hfin,
     finprod_normUnits_eq_one_of_mem_tameImage hK hv', one_mul, finprod_eq_single _ P₀ fun P hP ↦ by
       rw [MonoidHom.mulSingle_apply, Pi.mulSingle_eq_of_ne hP, map_one]] at hnorm
   -- the norm is injective on the residue field of a rational place

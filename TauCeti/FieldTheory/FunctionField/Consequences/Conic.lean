@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.FunctionField.Conic.Tower
 public import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
-public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Map
--- Proof-only: `-(X ^ 2 + 1)` is squarefree away from characteristic two.
-import TauCeti.Algebra.Polynomial.Squarefree.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # A genus-zero function field that is not rational
@@ -25,10 +24,10 @@ the residue field of a rational place `P` is `k`, so if `x` is regular at `P` th
 and `y` solve `a² + b² + 1 = 0`, and if `x` has a pole at `P` then so does `y`, and the residue of
 `y / x` is a square root of `−1`. In particular such a field is not isomorphic to `k(x)`.
 
-The function field of the conic is `F = k(x, y)` with `y² = −(x² + 1)`, an extension
-`y² = f(x)` with `f` squarefree of degree two whenever `2 ≠ 0` in `k`; so it has genus
-`⌊(2 − 1) / 2⌋ = 0` and exact constant field `k` by `TauCeti.genus_eq_of_sq_eq`. When the conic
-has no `k`-point it therefore has no divisor of degree one either.
+The function field of the conic is `F = k(x, y)` with `y² = −x² − 1`, a special case of
+`TauCeti.IsConicFunctionField`; so it has genus zero and exact constant field `k` whenever `2 ≠ 0`
+in `k` (`TauCeti.IsConicFunctionField.genus_eq_zero`). When the conic has no `k`-point it therefore
+has no divisor of degree one either.
 
 ## Main results
 
@@ -36,7 +35,8 @@ has no `k`-point it therefore has no divisor of degree one either.
   `x` and `y` with `x² + y² + 1 = 0` has no place of degree one.
 * `TauCeti.isEmpty_algEquiv_ratFunc_of_sq_add_sq_add_one_eq_zero`: **such a field is not
   rational**.
-* `TauCeti.genus_eq_zero_of_sq_add_sq_add_one_eq_zero`: the conic has genus zero when `2 ≠ 0`.
+* `TauCeti.isConicFunctionField_of_sq_add_sq_add_one_eq_zero`: the field is the function field of
+  the conic `y² = a x² + b` with `a = b = -1`, so it has genus zero when `2 ≠ 0`.
 * `TauCeti.not_exists_divisor_degree_eq_one_of_sq_add_sq_add_one_eq_zero`: the conic without
   `k`-points has no divisor of degree one.
 
@@ -127,72 +127,34 @@ end Place
 
 section Conic
 
-variable [Algebra (RatFunc k) F]
+variable [Algebra (RatFunc k) F] [Algebra k F] [IsScalarTower k (RatFunc k) F]
 
-/-- The conic relation in the form `y ^ 2 = f(x)` with `f = -(X ^ 2 + 1)`. -/
-private theorem sq_eq_of_sq_add_sq_add_one_eq_zero {y : F}
+/-- **The conic `x² + y² + 1 = 0` is the conic `y² = a x² + b` with `a = b = -1`.** So the
+results on `TauCeti.IsConicFunctionField` apply to its function field: it is a function field in
+every characteristic, and when `2 ≠ 0` in `k` it has exact constant field `k` and genus zero. -/
+theorem isConicFunctionField_of_sq_add_sq_add_one_eq_zero {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : algebraMap (RatFunc k) F RatFunc.X ^ 2 + y ^ 2 + 1 = 0) :
-    y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) (-(X ^ 2 + 1))) := by
-  simp only [map_neg, map_add, map_pow, map_one, RatFunc.algebraMap_X]
-  linear_combination hy
-
-variable [Algebra k F] [IsScalarTower k (RatFunc k) F]
-
-/-- **The conic is a function field over `k`**, in every characteristic: `y` is a root of the
-monic quadratic `Y ^ 2 + (x ^ 2 + 1)` over `k(x)`. -/
-theorem isFunctionField_of_sq_add_sq_add_one_eq_zero {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : algebraMap (RatFunc k) F RatFunc.X ^ 2 + y ^ 2 + 1 = 0) :
-    IsFunctionField k F := by
-  have hint : IsIntegral (RatFunc k) y :=
-    ⟨X ^ 2 + C (RatFunc.X ^ 2 + 1), monic_X_pow_add_C _ two_ne_zero, by
-      rw [eval₂_add, eval₂_X_pow, eval₂_C, map_add, map_pow, map_one]
-      linear_combination hy⟩
-  have h1 : FiniteDimensional (RatFunc k) (RatFunc k)⟮y⟯ :=
-    IntermediateField.adjoin.finiteDimensional hint
-  rw [hgen] at h1
-  #adaptation_note /-- Before leanprover-community/mathlib4#45954 (which generalized `AlgEquiv`
-  to carry its scalar actions as `SMul` instance arguments), transferring finite dimensionality
-  along `IntermediateField.topEquiv.toLinearEquiv` was cheap; now unifying the `SMul` instances
-  exhausts the heartbeat budget, so the finrank of `⊤` is used instead. The original proof:
-  ```
-  have : FiniteDimensional (RatFunc k) F :=
-    IntermediateField.topEquiv.toLinearEquiv.finiteDimensional
-  ```
-  -/
-  have : FiniteDimensional (RatFunc k) F :=
-    .of_finrank_pos (by rw [← IntermediateField.finrank_top']; exact Module.finrank_pos)
-  exact isFunctionField_iff_functionField.mpr inferInstance
-
-/-- **The conic has exact constant field `k`** when `2 ≠ 0` in `k`. -/
-theorem isIntegrallyClosedIn_of_sq_add_sq_add_one_eq_zero (h2 : (2 : k) ≠ 0) {y : F}
-    (hgen : (RatFunc k)⟮y⟯ = ⊤) (hy : algebraMap (RatFunc k) F RatFunc.X ^ 2 + y ^ 2 + 1 = 0) :
-    IsIntegrallyClosedIn k F :=
-  isIntegrallyClosedIn_of_sq_eq h2 (Polynomial.squarefree_neg_X_sq_add_one h2)
-    (by rw [natDegree_neg, ← C_1, natDegree_X_pow_add_C]; omega) hgen
-    (sq_eq_of_sq_add_sq_add_one_eq_zero hy)
-
-/-- **The conic has genus zero** when `2 ≠ 0` in `k`: `y ^ 2 = -(x ^ 2 + 1)` is an extension
-`y ^ 2 = f(x)` with `f` squarefree of degree two, so its genus is `⌊(2 - 1) / 2⌋ = 0`. -/
-theorem genus_eq_zero_of_sq_add_sq_add_one_eq_zero (h2 : (2 : k) ≠ 0) {y : F}
-    (hgen : (RatFunc k)⟮y⟯ = ⊤) (hy : algebraMap (RatFunc k) F RatFunc.X ^ 2 + y ^ 2 + 1 = 0) :
-    genus k F = 0 := by
-  rw [genus_eq_of_sq_eq h2 (Polynomial.squarefree_neg_X_sq_add_one h2)
-    (by rw [natDegree_neg, ← C_1, natDegree_X_pow_add_C]; omega) hgen
-    (sq_eq_of_sq_add_sq_add_one_eq_zero hy), natDegree_neg, ← C_1, natDegree_X_pow_add_C]
+    IsConicFunctionField (-1 : k) (-1) F := by
+  refine isConicFunctionField_iff.2 ⟨y, algebraMap (RatFunc k) F RatFunc.X, ?_,
+    transcendental_algebraMap_X, ?_⟩
+  · simp only [map_neg, map_one]
+    linear_combination hy
+  · simpa [Set.pair_comm] using
+      IntermediateField.adjoin_image_union_eq_top RatFunc.adjoin_X hgen
 
 /-- **The pointless conic has no divisor of degree one**: it has genus zero, and a genus-zero
 function field with a divisor of degree one has a rational place, which the conic lacks. With
-`TauCeti.genus_eq_zero_of_sq_add_sq_add_one_eq_zero`, this records that the degree-one divisor in
+`TauCeti.IsConicFunctionField.genus_eq_zero`, this records that the degree-one divisor in
 `TauCeti.nonempty_algEquiv_ratFunc_of_genus_eq_zero_of_divisor_degree_eq_one` cannot be
 dropped. -/
 theorem not_exists_divisor_degree_eq_one_of_sq_add_sq_add_one_eq_zero
     (hk : ∀ a b : k, a ^ 2 + b ^ 2 + 1 ≠ 0) {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : algebraMap (RatFunc k) F RatFunc.X ^ 2 + y ^ 2 + 1 = 0) :
     ¬ ∃ D : Divisor k F, Divisor.degree D = 1 := fun hD ↦ by
-  have h2 : (2 : k) ≠ 0 := fun h ↦ hk 1 0 (by linear_combination h)
+  have : NeZero (2 : k) := ⟨fun h ↦ hk 1 0 (by linear_combination h)⟩
+  have hC := isConicFunctionField_of_sq_add_sq_add_one_eq_zero hgen hy
   obtain ⟨P, hP⟩ := exists_place_degree_eq_one_of_genus_eq_zero_of_divisor_degree_eq_one
-    (isFunctionField_of_sq_add_sq_add_one_eq_zero hgen hy)
-    (genus_eq_zero_of_sq_add_sq_add_one_eq_zero h2 hgen hy) hD
+    hC.isFunctionField (hC.genus_eq_zero (by simp) (by simp)) hD
   exact Place.degree_ne_one_of_sq_add_sq_add_one_eq_zero hk hy P hP
 
 end Conic

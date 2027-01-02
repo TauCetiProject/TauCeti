@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
-public import TauCeti.FieldTheory.FunctionField.Place.Residue
 -- Proof-only: a divisor of degree one forces the constant field to be exact.
 import TauCeti.FieldTheory.FunctionField.Divisor.ConstantField
 -- Proof-only: inseparable parameters of prime degree are `p`-th powers.
@@ -15,8 +14,6 @@ import TauCeti.FieldTheory.FunctionField.Frobenius
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 -- Proof-only: Lüroth's theorem and the genus of `k(t)`, for subfields of a rational function field.
 import Mathlib.FieldTheory.RatFunc.Luroth
--- Proof-only: evaluation at a place on the functions regular there.
-import TauCeti.FieldTheory.FunctionField.Place.Filtration
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.RatFunc
 
@@ -69,9 +66,6 @@ three.
   prime index in a function field of positive genus has separable index.
 * `TauCeti.exists_degree_eq_two_and_three_le_dim_of_genus_eq_zero`: a genus-zero function field
   with exact constant field has an effective divisor `B` of degree two with `ℓ(B) ≥ 3`.
-* `TauCeti.exists_residueUnit_eq_mul_of_genus_eq_zero`: in genus zero, every unit of the residue
-  field of a place `P` is the value of a quotient of two functions of `L(E)`, for `E` effective with
-  `deg E < deg P < 2 (deg E + 1)`.
 
 ## References
 
@@ -311,50 +305,5 @@ theorem exists_degree_eq_two_and_three_le_dim_of_genus_eq_zero (hF : IsFunctionF
     rfl
   · rw [← Divisor.dim_eq_of_linearlyEquivalent hF hequiv]
     omega
-
-/-- **Interpolation at a place in genus zero.** Let `E` be an effective divisor of degree `e` and
-`P` a place of degree `d` with `e < d < 2 (e + 1)`. Then every unit of the residue field of `P` is
-the value of a quotient of two functions of `L(E)`: the values of the functions of `L(E)` form a
-subspace of dimension at least `e + 1` of the residue field, which has dimension `d`. -/
-theorem exists_residueUnit_eq_mul_of_genus_eq_zero (hF : IsFunctionField k F)
-    (hg : genus k F = 0) {E : Divisor k F} (hE : 0 ≤ E) {P : Place k F}
-    (hP : Divisor.degree E < P.degree) (hP' : P.degree < 2 * (Divisor.degree E + 1))
-    (u : P.ResidueFieldˣ) :
-    ∃ f h : Fˣ, (f : F) ∈ riemannRochSpace E ∧ (h : F) ∈ riemannRochSpace E ∧
-      ∃ (hf : P.ord (f : F) = 0) (hh : P.ord (h : F) = 0),
-        P.residueUnit f hf = u * P.residueUnit h hh := by
-  have := finiteDimensional_riemannRochSpace hF E
-  have := P.finiteDimensional_residueField hF
-  have hord {f : F} (hf : f ∈ riemannRochSpace E) : P.ord f = 0 :=
-    ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt hF hE hf hP
-  let φ : riemannRochSpace E →ₗ[k] P.ResidueField :=
-    (Place.filtrationResidue (P := P) (s := 1) (a := 0) (by simp)).comp
-      (Submodule.inclusion fun _ hf ↦ P.mem_filtration_zero_iff.2
-        (mem_integers_of_mem_riemannRochSpace_of_degree_lt hF hE hf hP))
-  have hφ {f : riemannRochSpace E} (hf : φ f = 0) : f = 0 := by
-    by_contra hf0
-    have := (P.mem_filtration_iff_le_ord (by simpa using hf0)).1
-      ((Place.filtrationResidue_eq_zero_iff _ one_ne_zero _).1 hf)
-    rw [Submodule.coe_inclusion, hord f.property] at this
-    omega
-  -- Riemann's inequality
-  have hdim := Divisor.degree_add_one_sub_genus_le_dim hF E
-  rw [hg, Nat.cast_zero, sub_zero] at hdim
-  let ψ := φ.coprod (-(LinearMap.mulLeft k (u : P.ResidueField)).comp φ)
-  have hψ : LinearMap.ker ψ ≠ ⊥ := LinearMap.ker_ne_bot_of_finrank_lt (by
-    rw [Module.finrank_prod, ← Divisor.dim_def, ← P.degree_eq_finrank]
-    omega)
-  obtain ⟨⟨f, h⟩, hfh, hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hψ
-  have hfh : φ f = u * φ h := by
-    simpa [ψ, ← sub_eq_add_neg, sub_eq_zero] using hfh
-  have hh0 : h ≠ 0 := by
-    rintro rfl
-    exact hne (Prod.ext (hφ (by simpa using hfh)) rfl)
-  have hf0 : f ≠ 0 := by
-    rintro rfl
-    exact hh0 (hφ (by simpa using hfh.symm))
-  refine ⟨.mk0 f (by simpa using hf0), .mk0 h (by simpa using hh0), f.property, h.property,
-    hord f.property, hord h.property, Units.ext ?_⟩
-  simpa [φ] using hfh
 
 end TauCeti

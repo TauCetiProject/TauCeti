@@ -37,8 +37,9 @@ also cover algebraic functions, where the degree is `0` by convention.
   Consequently `TauCeti.Divisor.finrank_adjoin_le_degree_of_mem_riemannRochSpace` bounds
   `[F : k(x)]` by `deg W` for `x` in `L(W)` with `W` effective; for `x` algebraic over `k` the
   degree is `0` by convention (`IsAlgebraic.finrank_adjoin_eq_zero`).
-* `TauCeti.ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt`: a function of `L(W)`, for `W`
-  effective, has neither a zero nor a pole at a place of degree larger than `deg W`, and
+* `TauCeti.ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt`: a nonzero
+  function of `L(W)`, for `W` effective, has neither a zero nor a pole at a place of degree larger
+  than `deg W`, and
   `TauCeti.mem_integers_of_mem_riemannRochSpace_of_degree_lt` is the consequence that it is regular
   there.
 * `TauCeti.Divisor.degree_principal` is the product formula, and
@@ -254,11 +255,13 @@ theorem finrank_adjoin_le_degree_of_mem_riemannRochSpace (hF : IsFunctionField k
     exact degree_nonneg hW
 
 /-- A function of `L(W)`, for `W` effective, has order zero at every place of degree larger than
-`deg W`: a place where the order of `x` is not zero has degree at most `[F : k(x)]`. -/
+`deg W`. So it has neither a zero nor a pole there, unless it is the zero function, whose order is
+`0` by convention. -/
 theorem _root_.TauCeti.ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt (hF : IsFunctionField k F)
     {W : Divisor k F} (hW : 0 ≤ W) {x : F} (hxW : x ∈ riemannRochSpace W) {P : Place k F}
     (hP : degree W < P.degree) : P.ord x = 0 := by
   by_contra h
+  -- a place at which the order of `x` is not zero has degree at most `[F : k(x)]`
   have := hF.finiteDimensional_adjoin (P.transcendental_of_ord_ne_zero h)
   have := P.degree_le_finrank_over_adjoin h
   have := finrank_adjoin_le_degree_of_mem_riemannRochSpace hF hW hxW

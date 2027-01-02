@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.Group.ContinuousAut.Characteristic
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 public import TauCeti.Topology.Algebra.Group.Subgroup
-import Mathlib.Algebra.Group.Submonoid.Finite
+import TauCeti.Algebra.Group.Submonoid.FiniteSupport
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
@@ -239,7 +239,7 @@ theorem _root_.Set.Finite.mem_generatedByCompactSubgroups_pi_iff {ι : Type*} {G
   classical
   refine ⟨fun h i ↦ (Pi.evalMonoidHom G i).map_generatedByCompactSubgroups_le (continuous_apply i)
     (Subgroup.mem_map_of_mem _ h), fun h ↦ ?_⟩
-  exact Submonoid.pi_mem_of_mulSingle_mem_aux hx.toFinset x (by simp) fun i _ ↦
+  exact Submonoid.pi_mem_of_mulSingle_mem_of_finite hx fun i _ ↦
     (MonoidHom.mulSingle G i).map_generatedByCompactSubgroups_le (continuous_mulSingle i)
       (Subgroup.mem_map_of_mem _ (h i))
 

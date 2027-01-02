@@ -230,10 +230,7 @@ is trivial on every algebraic element, so the only divisor is `0`, and `ℓ(0)` 
 `F` over `k`, which is at least `1`. -/
 @[simp]
 theorem genus_eq_zero_of_finiteDimensional [FiniteDimensional k F] : genus k F = 0 := by
-  have hP : IsEmpty (Place k F) := ⟨fun P ↦ by
-    obtain ⟨f, hf⟩ := P.ord_surjective 1
-    exact one_ne_zero
-      (hf.symm.trans (P.ord_eq_zero_of_isAlgebraic (Algebra.IsAlgebraic.isAlgebraic f)))⟩
+  have hP : IsEmpty (Place k F) := Place.isEmpty_of_isAlgebraic k F
   have hD : ∀ D : Divisor k F, D = 0 := fun D ↦ by
     ext P
     exact (hP.false P).elim

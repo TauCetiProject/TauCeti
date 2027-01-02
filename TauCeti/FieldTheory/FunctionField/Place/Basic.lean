@@ -67,7 +67,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   `TauCeti.Place.ord_sum_le_of_ord_eq_mul_add_natCast`.
 * `TauCeti.Place.valuation_eq_one_of_isAlgebraic`: every nonzero element that is algebraic over
   `k` is a unit of `𝒪_P`; equivalently, an element of nonzero order is transcendental over `k`
-  (`TauCeti.Place.transcendental_of_ord_ne_zero`). In particular the constant field
+  (`TauCeti.Place.transcendental_of_ord_ne_zero`), so that an algebraic extension has no places
+  (`TauCeti.Place.isEmpty_of_isAlgebraic`). In particular the constant field
   `algebraicClosure k F` is contained in `𝒪_P`
   (`TauCeti.Place.mem_integers_of_mem_algebraicClosure`).
 * `TauCeti.Place.eq_of_valuation_sub_lt_one`: a function agrees with at most one constant to first
@@ -406,6 +407,14 @@ theorem ord_eq_zero_of_isAlgebraic {f : F} (hf : IsAlgebraic k f) : P.ord f = 0 
 /-- An element of nonzero order is transcendental over the constants. -/
 theorem transcendental_of_ord_ne_zero {f : F} (hf : P.ord f ≠ 0) : Transcendental k f :=
   fun h => hf (P.ord_eq_zero_of_isAlgebraic h)
+
+variable (k F) in
+/-- **An algebraic extension has no places.** -/
+theorem isEmpty_of_isAlgebraic [Algebra.IsAlgebraic k F] : IsEmpty (Place k F) :=
+  ⟨fun P ↦ by
+    obtain ⟨t, ht⟩ := P.ord_surjective 1
+    exact one_ne_zero
+      (ht.symm.trans (P.ord_eq_zero_of_isAlgebraic (Algebra.IsAlgebraic.isAlgebraic t)))⟩
 
 /-- The constant field `algebraicClosure k F` is contained in the valuation ring of every
 place: constants are everywhere regular. -/

@@ -8,10 +8,11 @@ module
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Image
 import TauCeti.Algebra.Quaternion.Commutator
 import TauCeti.Algebra.Quaternion.SplittingCriterion
-import TauCeti.FieldTheory.FunctionField.ConicPoint
-import TauCeti.FieldTheory.FunctionField.ConicTower
+import TauCeti.FieldTheory.FunctionField.Conic.Point
+import TauCeti.FieldTheory.FunctionField.Conic.Tower
 import TauCeti.FieldTheory.FunctionField.Gonality.Index
 import TauCeti.FieldTheory.FunctionField.TameKernel.GenusZero
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # The tame image of the function field of a conic
@@ -92,9 +93,21 @@ include h
 private noncomputable def point (P : Place k K) : ConicPoint a b P.ResidueField :=
   (h.exists_reduction P).choose_spec.choose
 
+/-- The defining property of the point given by a place: after division by a function `c` whose
+order is the least possible one, the values of the form of `p` reduce to those of the form of the
+point. -/
+private theorem exists_residue_eq_form_point (P : Place k K) :
+    ∃ c : Kˣ, P.ord (c : K) = -D.coeff P ∧ ∀ q, ∃ hq : p.form q / c ∈ P.integers,
+      IsLocalRing.residue P.integers ⟨_, hq⟩ = (h.point P).form q :=
+  ⟨_, (h.exists_reduction P).choose_spec.choose_spec⟩
+
 /-- The function of an element of the quaternion algebra that is not a scalar. -/
 private noncomputable def fn (q : ℍ[k,a,b]) (hq : q ∉ (algebraMap k ℍ[k,a,b]).range) : Kˣ :=
   .mk0 (p.form q) (mt h.mem_range_of_form_eq_zero hq)
+
+private theorem coe_fn {q : ℍ[k,a,b]} (hq : q ∉ (algebraMap k ℍ[k,a,b]).range) :
+    (h.fn q hq : K) = p.form q :=
+  Units.val_mk0 _
 
 /-- The order of the function of `q` at a place: the form of the place vanishes at `q` exactly when
 the order exceeds the least possible one. -/
@@ -102,18 +115,16 @@ private theorem neg_coeff_le_ord {q : ℍ[k,a,b]} (hq : q ∉ (algebraMap k ℍ[
     (P : Place k K) :
     -D.coeff P ≤ P.ord (h.fn q hq : K) ∧
       ((h.point P).form q = 0 ↔ -D.coeff P < P.ord (h.fn q hq : K)) := by
-  obtain ⟨hc, hr⟩ := (h.exists_reduction P).choose_spec.choose_spec
+  obtain ⟨c, hc, hr⟩ := h.exists_residue_eq_form_point P
   obtain ⟨hint, hres⟩ := hr q
-  have h0 : p.form q ≠ 0 := (h.fn q hq).ne_zero
-  have hord : P.ord (p.form q / (h.exists_reduction P).choose) =
-      P.ord (h.fn q hq : K) + D.coeff P := by
-    rw [P.ord_div h0 (Units.ne_zero _), hc, sub_neg_eq_add]
-    rfl
+  have h0 : p.form q ≠ 0 := h.coe_fn hq ▸ (h.fn q hq).ne_zero
+  rw [coe_fn]
+  have hord : P.ord (p.form q / c) = P.ord (p.form q) + D.coeff P := by
+    rw [P.ord_div h0 c.ne_zero, hc, sub_neg_eq_add]
   have h1 := P.mem_integers_iff_ord_nonneg.1 hint
-  have h2 := P.residue_eq_zero_iff_ord_pos (f := ⟨_, hint⟩) (div_ne_zero h0 (Units.ne_zero _))
+  have h2 := P.residue_eq_zero_iff_ord_pos (f := ⟨_, hint⟩) (div_ne_zero h0 c.ne_zero)
   rw [hres] at h2
-  refine ⟨by omega, h2.trans ?_⟩
-  rw [hord]
+  rw [h2, hord]
   omega
 
 /-- The residue of a quotient of two functions. -/
@@ -121,15 +132,13 @@ private theorem residueUnit_fn_div {q r : ℍ[k,a,b]} (hq : q ∉ (algebraMap k 
     (hr : r ∉ (algebraMap k ℍ[k,a,b]).range) {P : Place k K} (hrP : (h.point P).form r ≠ 0)
     (hord : P.ord ((h.fn q hq / h.fn r hr : Kˣ) : K) = 0) :
     (P.residueUnit _ hord : P.ResidueField) = (h.point P).form q / (h.point P).form r := by
-  obtain ⟨-, hred⟩ := (h.exists_reduction P).choose_spec.choose_spec
+  obtain ⟨c, -, hred⟩ := h.exists_residue_eq_form_point P
   obtain ⟨hq1, hq2⟩ := hred q
   obtain ⟨hr1, hr2⟩ := hred r
-  rw [eq_div_iff hrP, P.coe_residueUnit]
-  refine Eq.trans ?_ hq2
-  rw [point, ← hr2, ← map_mul]
+  rw [eq_div_iff hrP, P.coe_residueUnit, ← hq2, ← hr2, ← map_mul]
   refine congrArg _ (Subtype.ext ?_)
   have := (h.fn r hr).ne_zero
-  simp only [fn, Units.val_mk0, Units.val_div_eq_div_val, MulMemClass.coe_mul] at this ⊢
+  simp only [coe_fn, Units.val_div_eq_div_val, MulMemClass.coe_mul] at this ⊢
   field_simp
 
 /-- **A line meets the conic in a single place of degree two**: the function of an element that is
@@ -191,14 +200,15 @@ private theorem exists_sub_smul_mem_range {q r : ℍ[k,a,b]}
     (h.fn q hq / h.fn r hr)).1 (by rw [principal_div, h.principal_fn_eq hq hqP,
       h.principal_fn_eq hr hrP, sub_self])
   refine ⟨c, h.mem_range_of_form_eq_zero ?_⟩
-  rw [Units.val_div_eq_div_val, eq_div_iff (Units.ne_zero _)] at hc
-  rw [map_sub, map_smul, Algebra.smul_def, sub_eq_zero]
-  exact hc.symm
+  rw [Units.val_div_eq_div_val, eq_div_iff (Units.ne_zero _), coe_fn, coe_fn] at hc
+  rw [map_sub, map_smul, Algebra.smul_def, hc, sub_self]
 
-/-- **The conic has no rational point.** The lines `x = s` and `y = ± t` through a rational point
-`(s, t)` and its reflections would each meet the conic in a single place of degree two, and the
-relation `(x - s) (x + s) = a (y - t) (y + t)` would make two of these places equal. -/
+/-- **The conic has no rational point**: `b` is not of the form `s² - a t²`, that is, the affine
+conic `x² = a y² + b` has no point `(s, t)` over `k`. -/
 private theorem ne_sq_sub_mul_sq (ha : a ≠ 0) (s t : k) : b ≠ s ^ 2 - a * t ^ 2 := by
+  -- The lines `x = s` and `y = ± t` through a rational point `(s, t)` and its reflections would
+  -- each meet the conic in a single place of degree two, and the relation
+  -- `(x - s) (x + s) = a (y - t) (y + t)` would make two of these places equal.
   intro hst
   have hx : (⟨0, -s, 0, -1⟩ : ℍ[k,a,b]) ∉ (algebraMap k ℍ[k,a,b]).range :=
     fun ⟨_, hc⟩ ↦ by simpa using congrArg QuaternionAlgebra.imK hc
@@ -242,14 +252,19 @@ private noncomputable def unitAt (P : Place k K) (q : ℍ[k,a,b]ˣ)
   .mk0 ((h.point P).eigenvalue ⟨q, hq⟩) ((map_ne_zero_iff _ (h.point P).eigenvalue_injective).2
     fun h0 ↦ q.ne_zero (congrArg Subtype.val h0))
 
+@[simp]
+private theorem coe_unitAt (P : Place k K) (q : ℍ[k,a,b]ˣ)
+    (hq : (q : ℍ[k,a,b]) ∈ (h.point P).subalgebra) :
+    (h.unitAt P q hq : P.ResidueField) = (h.point P).eigenvalue ⟨q, hq⟩ :=
+  Units.val_mk0 _
+
 /-- The units given by elements of the subalgebra of a place are multiplicative. -/
 private theorem unitAt_mul (P : Place k K) (q r : ℍ[k,a,b]ˣ)
     (hq : (q : ℍ[k,a,b]) ∈ (h.point P).subalgebra)
     (hr : (r : ℍ[k,a,b]) ∈ (h.point P).subalgebra) :
     h.unitAt P (q * r) ((h.point P).subalgebra.mul_mem hq hr) = h.unitAt P q hq * h.unitAt P r hr :=
   Units.ext <| by
-    rw [Units.val_mul, unitAt, unitAt, unitAt, Units.val_mk0, Units.val_mk0, Units.val_mk0,
-      ← map_mul]
+    rw [Units.val_mul, coe_unitAt, coe_unitAt, coe_unitAt, ← map_mul]
     exact congrArg _ (Subtype.ext (by simp only [Subalgebra.coe_mul, Units.val_mul]))
 
 /-- At a place of degree two every unit of the residue field comes from the quaternion algebra. -/
@@ -261,7 +276,7 @@ private theorem exists_unitAt_eq {P : Place k K} (hP : P.degree = 2) (u : P.Resi
     rintro rfl
     exact u.ne_zero (hqu.symm.trans (map_zero _))
   obtain ⟨q, rfl⟩ := FiniteDimensional.isUnit k h0
-  exact ⟨q, hq, Units.ext hqu⟩
+  exact ⟨q, hq, Units.ext ((h.coe_unitAt ..).trans hqu)⟩
 
 open scoped Classical in
 /-- The class modulo the tame image of the family given at `P` by `q` and trivial elsewhere. -/
@@ -292,7 +307,7 @@ private theorem cls_eq_cls {P Q : Place k K} (hP : P.degree = 2) (hQ : Q.degree 
     have hval (R : Place k K) (hR : (q : ℍ[k,a,b]) ∈ (h.point R).subalgebra) : h.unitAt R q hR =
         Units.map (algebraMap k R.ResidueField : k →* R.ResidueField) (.mk0 c hc0) := by
       refine Units.ext ?_
-      rw [unitAt, Units.val_mk0, show (⟨q, hR⟩ : (h.point R).subalgebra) = algebraMap k _ c from
+      rw [coe_unitAt, show (⟨q, hR⟩ : (h.point R).subalgebra) = algebraMap k _ c from
         Subtype.ext hc.symm, AlgHom.commutes, Units.coe_map, Units.val_mk0, MonoidHom.coe_ofClass]
     rw [cls, cls, hval, hval, QuotientGroup.eq_iff_div_mem, div_eq_mul_inv]
     convert mulSingle_mul_mulSingle_inv_mem_tameImage h.isFunctionField h.genus_eq_zero
@@ -392,18 +407,18 @@ private theorem cls_mul_cls_of_ne {P Q R : Place k K} (hPQ : P ≠ Q) (hPR : P �
       have := (h.point S).form_star_mul_eq ⟨q, hqP⟩ ((q * r : ℍ[k,a,b]ˣ) : ℍ[k,a,b])
       rw [Units.val_mul] at this hne ⊢
       rw [this, div_mul_cancel_right₀ hne]
-      simp [hPQ, hPR, unitAt]
+      simp [hPQ, hPR]
     · subst hSQ
       have hne : (h.point S).form (q : ℍ[k,a,b]) ≠ 0 := by
         rwa [Ne, h.form_eq_zero_iff hq hP]
       rw [Units.val_mul, (h.point S).form_mul_eq ⟨r, hrQ⟩, div_mul_cancel_right₀ hne]
-      simp [hQR, hSP, unitAt]
+      simp [hQR, hSP]
     · subst hSR
       have hne : (h.point S).form (q : ℍ[k,a,b]) ≠ 0 := by
         rwa [Ne, h.form_eq_zero_iff hq hP]
       rw [← Units.val_mul q r, (h.point S).form_mul_eq ⟨_, hqrR⟩, (h.point S).form_star, mul_neg,
         neg_div, neg_neg, mul_div_cancel_right₀ _ hne]
-      simp [hSP, hSQ, unitAt]
+      simp [hSP, hSQ]
     · simp [hSP, hSQ, hSR]
   rw [hval, ← div_eq_mul_inv] at hmem
   rw [cls, cls, cls, ← QuotientGroup.mk_mul]
@@ -467,8 +482,9 @@ private noncomputable def toCokernel :
 
 /-- The homomorphism can be computed at any place of degree two whose form vanishes at `q`. -/
 private theorem toCokernel_eq {P : Place k K} (hP : P.degree = 2) (q : ℍ[k,a,b]ˣ)
-    (hq : (q : ℍ[k,a,b]) ∈ (h.point P).subalgebra) : h.toCokernel q = h.cls P q hq :=
-  h.cls_eq_cls (h.exists_mem_subalgebra q).choose_spec.1 hP q _ hq
+    (hq : (q : ℍ[k,a,b]) ∈ (h.point P).subalgebra) : h.toCokernel q = h.cls P q hq := by
+  rw [toCokernel, MonoidHom.mk'_apply]
+  exact h.cls_eq_cls (h.exists_mem_subalgebra q).choose_spec.1 hP q _ hq
 
 /-- **Weil reciprocity suffices for a conic without rational point.** -/
 private theorem mem_tameImage {w : ∀ P : Place k K, P.ResidueFieldˣ} (hw : {P | w P ≠ 1}.Finite)
@@ -491,12 +507,12 @@ private theorem mem_tameImage {w : ∀ P : Place k K, P.ResidueFieldˣ} (hw : {P
     rwa [mul_inv_rev, inv_inv, mul_comm w⁻¹ v, mul_assoc, inv_mul_cancel_left] at this
   have hs : ∏ᶠ R, Algebra.normUnits k (s R) = 1 := by
     rw [← mul_inv_cancel_left w s,
-      Place.finprod_normUnits_mul hw (finite_mulSupport_of_mem_tameImage hK hmem), hnorm,
+      Place.finprod_normUnits_mul hw (finite_setOf_ne_one_of_mem_tameImage hK hmem), hnorm,
       finprod_normUnits_eq_one_of_mem_tameImage hK hmem, one_mul]
   have hsR {R : Place k K} (hR : R ≠ P) : s R = 1 := Pi.mulSingle_eq_of_ne hR _
   have hsP : s P = h.unitAt P q hqP := Pi.mulSingle_eq_same ..
   rw [finprod_eq_single _ P fun R hR ↦ by rw [hsR hR, map_one], hsP, Units.ext_iff,
-    Algebra.coe_normUnits, unitAt, Units.val_mk0,
+    Algebra.coe_normUnits, coe_unitAt,
     (h.point P).norm_eigenvalue (P.degree_eq_finrank.symm.trans hP)] at hs
   -- hence `q` is a product of commutators, whose image in an abelian group is trivial
   have : IsMulCommutative ((∀ P : Place k K, P.ResidueFieldˣ) ⧸ tameImage k K) :=
@@ -511,6 +527,30 @@ private theorem mem_tameImage {w : ∀ P : Place k K, P.ResidueFieldˣ} (hw : {P
 end IsConicModel
 
 /-! ### The function field of a conic -/
+
+/-- If `y` is transcendental over `k` and `x` does not lie in `k(y)`, then `x`, `y` and `1` are
+linearly independent over `k`. -/
+private theorem linearIndependent_coordinates {x y : K} (hy : Transcendental k y) (hx : x ∉ k⟮y⟯) :
+    LinearIndependent k ![x, y, 1] := by
+  have hy1 : LinearIndependent k ![y, 1] := by
+    refine LinearIndependent.pair_symm_iff.1 ((LinearIndependent.pair_iff' one_ne_zero).2
+      fun c hc ↦ hy ?_)
+    rw [← hc, ← Algebra.algebraMap_eq_smul_one]
+    exact isAlgebraic_algebraMap c
+  refine linearIndependent_finCons.2 ⟨hy1, fun hmem ↦ hx ?_⟩
+  refine (Submodule.span_le (p := k⟮y⟯.toSubalgebra.toSubmodule)).2 ?_ hmem
+  rintro _ ⟨i, rfl⟩
+  fin_cases i
+  exacts [IntermediateField.mem_adjoin_simple_self k y, one_mem k⟮y⟯]
+
+/-- A field generated by a solution `(x, y)` of `x² = a y² + b` with `y` algebraic over `k` is
+algebraic over `k`. -/
+private theorem isAlgebraic_of_sq_eq {x y : K} (hy : IsAlgebraic k y) (hgen : k⟮x, y⟯ = ⊤)
+    (hxy : x ^ 2 = algebraMap k K a * y ^ 2 + algebraMap k K b) : Algebra.IsAlgebraic k K := by
+  have hx : IsIntegral k x := .of_pow two_pos (hxy ▸ ((isIntegral_algebraMap.mul
+    (hy.isIntegral.pow 2)).add isIntegral_algebraMap))
+  refine IntermediateField.isAlgebraic_of_adjoin_eq_top hgen ?_
+  simp [hx, hy.isIntegral]
 
 /-- **The function field of a conic without rational point satisfies the hypotheses above**, for
 the divisor of poles of `y`. -/
@@ -534,8 +574,8 @@ private theorem exists_isConicModel [NeZero (2 : k)] (ha : a ≠ 0) (hb : b ≠ 
     exact hy isAlgebraic_zero
   let p : ConicPoint a b K := ⟨x, y, 1, by simpa using hxy, .inr (.inr one_ne_zero)⟩
   let D : Divisor k K := poles hK (.mk0 y hy0)
-  refine ⟨p, D, hK, hex, hg, ?_, ?_,
-    (ConicPoint.form_eq_zero_iff_mem_range (p := p) rfl hy hx).1, fun P ↦ ?_⟩
+  have hlin : LinearIndependent k ![p.x, p.y, p.z] := linearIndependent_coordinates hy hx
+  refine ⟨p, D, hK, hex, hg, ?_, ?_, (p.form_eq_zero_iff_mem_range hlin).1, fun P ↦ ?_⟩
   · exact ((Nat.dvd_prime Nat.prime_two).1 (index_dvd_two_of_genus_eq_zero hK hex hg)).resolve_left
       hind
   · rw [degree_poles hK (.mk0 y hy0) hy, Units.val_mk0, hfin, Nat.cast_ofNat]
@@ -587,17 +627,18 @@ theorem mem_tameImage_iff_of_sq_eq {k K : Type*} [Field k] [Field K] [Algebra k 
       {P | w P ≠ 1}.Finite ∧ ∏ᶠ P, Algebra.normUnits k (w P) = 1 := by
   by_cases hy : Transcendental k y
   swap
-  · have := isEmpty_place_of_sq_eq_of_isAlgebraic (not_not.1 hy) hgen hxy
+  · have := isAlgebraic_of_sq_eq (not_not.1 hy) hgen hxy
+    have := Place.isEmpty_of_isAlgebraic k K
     simp [Subsingleton.elim w 1]
   have := NeZero.mk h2
   have hC : IsConicFunctionField a b K :=
     isConicFunctionField_iff.2 ⟨x, y, hxy, hy, hgen⟩
   have hK := hC.isFunctionField
   by_cases hind : index k K = 1
-  · exact mem_tameImage_iff_of_index_eq_one hK (hC.genus_eq_zero ha hb) hind
+  · exact mem_tameImage_iff_of_genus_eq_zero_of_index_eq_one hK (hC.genus_eq_zero ha hb) hind
   · obtain ⟨p, D, h⟩ := exists_isConicModel ha hb hy hgen hxy hind
     have := h.isDomain h2 ha hb
-    exact ⟨fun hw ↦ ⟨finite_mulSupport_of_mem_tameImage hK hw,
+    exact ⟨fun hw ↦ ⟨finite_setOf_ne_one_of_mem_tameImage hK hw,
       finprod_normUnits_eq_one_of_mem_tameImage hK hw⟩, fun hw ↦ h.mem_tameImage hw.1 hw.2⟩
 
 end TauCeti

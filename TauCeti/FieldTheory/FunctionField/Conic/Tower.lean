@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
+import TauCeti.FieldTheory.FunctionField.PlaneCurve.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
@@ -120,17 +121,11 @@ theorem exists_isConicFunctionField (a b : K) :
 theorem IsConicFunctionField.isFunctionField {a b : K} {K' : Type*} [Field K'] [Algebra K K']
     (h : IsConicFunctionField a b K') : IsFunctionField K K' := by
   obtain ⟨x, y, hxy, hy, hgen⟩ := h
-  have hmem : x ^ 2 ∈ K⟮y⟯ := hxy ▸ add_mem (mul_mem (IntermediateField.algebraMap_mem _ a)
-    (pow_mem (mem_adjoin_simple_self K y) 2)) (IntermediateField.algebraMap_mem _ b)
-  have hx : IsIntegral K⟮y⟯ x :=
-    .of_pow two_pos (isIntegral_algebraMap (x := (⟨x ^ 2, hmem⟩ : K⟮y⟯)))
-  have htop : K⟮y⟯⟮x⟯ = ⊤ := by
-    rw [← restrictScalars_eq_top_iff (K := K), adjoin_simple_adjoin_simple, Set.pair_comm, hgen]
-  have := adjoin.finiteDimensional hx
-  have : FiniteDimensional K⟮y⟯ K' := by
-    rw [htop] at this
-    exact Module.Finite.equiv (topEquiv (F := K⟮y⟯) (E := K')).toLinearEquiv
-  exact .of_finiteDimensional_adjoin hy
+  refine isFunctionField_of_aeval_eq_zero
+    (g := MvPolynomial.X 1 ^ 2 - MvPolynomial.C a * MvPolynomial.X 0 ^ 2 - MvPolynomial.C b)
+    (fun hg ↦ X_pow_sub_C_ne_zero two_pos b ?_) hy (by rwa [Set.pair_comm]) (by simp [hxy])
+  -- Specializing `X 0 ↦ 0`, `X 1 ↦ X` turns the equation into `X ^ 2 - b`.
+  simpa using congrArg (MvPolynomial.aeval ![(0 : K[X]), X]) hg
 
 /-- The equation of a smooth conic, as the equation of a hyperelliptic function field: the data to
 which the results on `y² = f(x)` with `f` squarefree apply. -/

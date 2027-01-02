@@ -14,16 +14,10 @@ public import TauCeti.FieldTheory.FunctionField.Place.Basic
 Let `K / k` be a field extension. A point of the conic `x² = a y² + b z²` with coordinates in `K`
 reduces at every place `P` of `K / k` to a point with coordinates in the residue field of `P`, and
 the linear form on the quaternion algebra `ℍ[k,a,b]` that belongs to the point reduces accordingly.
-For the generic point `(x : y : 1)` of the conic, whose coordinates generate the function field of
-the conic, the linear form vanishes only on the scalars.
 
 ## Main results
 
 * `TauCeti.QuaternionAlgebra.ConicPoint.exists_reduction`: reduction of a point at a place.
-* `TauCeti.QuaternionAlgebra.ConicPoint.form_eq_zero_iff_mem_range`: the form of the generic point
-  vanishes only on the scalars.
-* `TauCeti.isEmpty_place_of_sq_eq_of_isAlgebraic`: if the coordinates generate `K` and are algebraic
-  over `k`, then `K / k` has no places.
 
 ## References
 
@@ -35,7 +29,7 @@ public section
 
 open _root_.QuaternionAlgebra
 
-open scoped Quaternion IntermediateField
+open scoped Quaternion
 
 namespace TauCeti
 
@@ -82,45 +76,6 @@ theorem exists_reduction (p : ConicPoint a b K) (P : Place k K) :
   · rw [form_map, ← P.eval_apply]
     exact congrArg P.eval (Subtype.ext (hr q))
 
-/-- **The form of the generic point of a conic vanishes only on the scalars**: if `y` is
-transcendental over `k` and `x` does not lie in `k(y)`, then the functions `1`, `y` and `x` are
-linearly independent over `k`. -/
-theorem form_eq_zero_iff_mem_range {p : ConicPoint a b K} (hz : p.z = 1)
-    (hy : Transcendental k p.y) (hx : p.x ∉ k⟮p.y⟯) {q : ℍ[k,a,b]} :
-    p.form q = 0 ↔ q ∈ (algebraMap k ℍ[k,a,b]).range := by
-  refine ⟨fun hq ↦ ?_, by rintro ⟨c, rfl⟩; exact p.form_coe c⟩
-  rw [form_apply, hz] at hq
-  have hK : q.imK = 0 := by
-    by_contra h0
-    have : p.x = q.imK⁻¹ • (q.imI • (1 : K) + q.imJ • p.y) := by
-      rw [eq_inv_smul_iff₀ h0, ← sub_eq_zero.1 hq]
-    exact hx (this ▸ IntermediateField.smul_mem _ (add_mem
-      (IntermediateField.smul_mem _ (one_mem _))
-      (IntermediateField.smul_mem _ (IntermediateField.mem_adjoin_simple_self k p.y))))
-  rw [hK, zero_smul, sub_zero] at hq
-  have hJ : q.imJ = 0 := by
-    by_contra h0
-    have : p.y = algebraMap k K (q.imJ⁻¹ * -q.imI) := by
-      rw [← inv_smul_smul₀ h0 p.y, ← neg_eq_of_add_eq_zero_right hq, ← neg_smul, smul_smul,
-        Algebra.smul_def, mul_one]
-    exact hy (this ▸ isAlgebraic_algebraMap _)
-  have hI : q.imI = 0 := by simpa [hJ] using hq
-  exact ⟨q.re, by ext <;> simp [hI, hJ, hK]⟩
-
 end QuaternionAlgebra.ConicPoint
-
-/-- If `K = k(x, y)` with `x² = a y² + b` and `y` algebraic over `k`, then `K / k` has no places. -/
-theorem isEmpty_place_of_sq_eq_of_isAlgebraic {x y : K} (hy : IsAlgebraic k y)
-    (hgen : k⟮x, y⟯ = ⊤) (hxy : x ^ 2 = algebraMap k K a * y ^ 2 + algebraMap k K b) :
-    IsEmpty (Place k K) := by
-  have hx : IsAlgebraic k x := by
-    refine .of_pow two_pos ?_
-    rw [hxy]
-    exact ((isAlgebraic_algebraMap a).mul (hy.pow 2)).add (isAlgebraic_algebraMap b)
-  have halg := IntermediateField.isAlgebraic_adjoin_pair hx.isIntegral hy.isIntegral
-  refine ⟨fun P ↦ ?_⟩
-  obtain ⟨t, ht⟩ := P.ord_surjective 1
-  have := halg.isAlgebraic ⟨t, hgen ▸ IntermediateField.mem_top⟩
-  exact one_ne_zero (ht.symm.trans (P.ord_eq_zero_of_isAlgebraic (this.algebraMap (A := K))))
 
 end TauCeti
