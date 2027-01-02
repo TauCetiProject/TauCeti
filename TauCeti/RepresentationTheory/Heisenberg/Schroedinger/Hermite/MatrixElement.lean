@@ -8,10 +8,11 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
-public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Complex
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Exponential.MulPow
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.GeneratingFunction
@@ -32,10 +33,10 @@ whose central character is `e^{iz}`. This file computes their matrix elements
 Laguerre functions,
 
   `E_{mn}(x, y, z) = e^{i(z - xy/2)} e^{-A/2} (n!/m!)^{1/2} α^{m-n} L_n^{(m-n)}(A)` if `n ≤ m`,
-  `E_{mn}(x, y, z) = e^{i(z - xy/2)} e^{-A/2} (m!/n!)^{1/2} β^{n-m} L_m^{(n-m)}(A)` if `m < n`,
+  `E_{mn}(x, y, z) = e^{i(z - xy/2)} e^{-A/2} (m!/n!)^{1/2} β^{n-m} L_m^{(n-m)}(A)` if `m ≤ n`,
 
-where `β = -conj α = (x + iy)/√2` (`TauCeti.hermiteMatrixElement`,
-`TauCeti.hermiteMatrixElement_eq_integral`). Here `z - xy/2` is
+where `β = -conj α = (x + iy)/√2` (`TauCeti.hermiteMatrixElement_eq_integral`,
+`TauCeti.hermiteMatrixElement_of_le`, `TauCeti.hermiteMatrixElement_of_ge`). Here `z - xy/2` is
 the central coordinate of the symmetric group law, and `e^{-i(z - xy/2)} U(x, y, z)` is the
 displacement operator `exp (α a† - conj α a)` of the harmonic oscillator, `a = (u + d/du)/√2`.
 
@@ -47,8 +48,9 @@ integral `∫ e^{i(z + yu)} G_s(u) G_t(u + x) du` equals
 Termwise integration (`TauCeti.hasSum_integral_mul_hermiteFunction_mul_pow`) and uniqueness of
 power-series coefficients (`TauCeti.eq_of_forall_hasSum_mul_pow`), first in `t` and then in `s`,
 identify `E_{mn}` with `(m! n!)^{1/2}` times the coefficient of `sᵐ tⁿ`, a finite sum
-(`TauCeti.hermiteMatrixElement_eq_sum`). The binomial form of `L_l^{(k-l)}`
-(`Polynomial.eval_laguerre_natCast_sub`) turns this sum into the Laguerre form.
+(`TauCeti.hermiteMatrixElement_eq_sum`). Up to the factor `e^{i(z - xy/2)} e^{-A/2}`, `E_{mn}` is
+the normalized complex Hermite polynomial `P_{mn}(α)`
+(`TauCeti.hermiteMatrixElement_eq_mul_complexHermitePolynomial`).
 
 Since `U` is unitary and the `ψₙ` are orthonormal, `‖E_{mn}‖ ≤ 1`
 (`TauCeti.norm_hermiteMatrixElement_le_one`); at `y = z = 0` this is the inequality
@@ -70,24 +72,43 @@ The translated integral formula is `TauCeti.hermiteMatrixElement_eq_integral_sub
 public section
 
 open Complex MeasureTheory Polynomial
-open scoped Nat
+open scoped ComplexConjugate Nat
 
 namespace TauCeti
 
 /-- The matrix element `E_{mn}(x, y, z)` of the Schrödinger representation of the Heisenberg group
 in the Hermite basis. With `α = (-x + iy)/√2` and `A = |α|² = (x² + y²)/2` it is
+`e^{i(z - xy/2)} e^{-A/2} P_{mn}(α)`, where `P_{mn}` is the normalized complex Hermite polynomial
+`TauCeti.complexHermitePolynomial m n`. Its Laguerre form is
 `e^{i(z - xy/2)} e^{-A/2} (n!/m!)^{1/2} α^{m-n} L_n^{(m-n)}(A)` for `n ≤ m` and
-`e^{i(z - xy/2)} e^{-A/2} (m!/n!)^{1/2} (-conj α)^{n-m} L_m^{(n-m)}(A)` for `m < n`, where
+`e^{i(z - xy/2)} e^{-A/2} (m!/n!)^{1/2} (-conj α)^{n-m} L_m^{(n-m)}(A)` for `m ≤ n`, where
 `-conj α = (x + iy)/√2`. It equals `∫ ψₘ(u) e^{i(z + yu)} ψₙ(u + x) du`
 (`TauCeti.hermiteMatrixElement_eq_integral`). -/
 noncomputable def hermiteMatrixElement (m n : ℕ) (x y z : ℝ) : ℂ :=
   cexp (↑(z - x * y / 2) * I) * ↑(Real.exp (-((x ^ 2 + y ^ 2) / 2) / 2)) *
-    if n ≤ m then
-      ↑(Real.sqrt ((n ! : ℝ) / m !)) * ((-x + y * I) / Real.sqrt 2) ^ (m - n) *
-        (laguerre ((m : ℂ) - n) n).eval (((x ^ 2 + y ^ 2) / 2 : ℝ) : ℂ)
-    else
-      ↑(Real.sqrt ((m ! : ℝ) / n !)) * ((x + y * I) / Real.sqrt 2) ^ (n - m) *
-        (laguerre ((n : ℂ) - m) m).eval (((x ^ 2 + y ^ 2) / 2 : ℝ) : ℂ)
+    complexHermitePolynomial m n ((-x + y * I) / Real.sqrt 2)
+
+/-- **The polynomial factor of the matrix elements.** With `α = (-x + iy)/√2` and
+`A = |α|² = (x² + y²)/2`, the matrix element `E_{mn}(x, y, z)` is
+`e^{i(z - xy/2)} e^{-A/2} P_{mn}(α)`, where `P_{mn}` is the normalized complex Hermite polynomial
+`TauCeti.complexHermitePolynomial m n`. -/
+theorem hermiteMatrixElement_eq_mul_complexHermitePolynomial (m n : ℕ) (x y z : ℝ) :
+    hermiteMatrixElement m n x y z =
+      cexp (↑(z - x * y / 2) * I) * ↑(Real.exp (-((x ^ 2 + y ^ 2) / 2) / 2)) *
+        complexHermitePolynomial m n ((-x + y * I) / Real.sqrt 2) :=
+  (rfl)
+
+/-- With `α = (-x + iy)/√2`, `-conj α = (x + iy)/√2`. -/
+private theorem neg_conj_neg_add_mul_I_div (x y : ℝ) :
+    -conj ((-x + y * I) / Real.sqrt 2) = (x + y * I) / Real.sqrt 2 := by
+  simp only [map_div₀, map_add, map_neg, map_mul, conj_ofReal, conj_I]
+  ring
+
+/-- At a real point, `L_l^{(k-l)}` over `ℂ` has the value of `L_l^{(k-l)}` over `ℝ`. -/
+private theorem eval_ofReal_laguerre_natCast_sub (k l : ℕ) (A : ℝ) :
+    (laguerre ((k : ℂ) - l) l).eval (A : ℂ) = ((laguerre ((k : ℝ) - l) l).eval A : ℝ) := by
+  simpa only [map_sub, map_natCast, ofRealHom_eq_coe] using
+    Complex.ofRealHom.eval_laguerre_map ((k : ℝ) - l) A l
 
 /-- The matrix element `E_{mn}` on and below the diagonal, `n ≤ m`. -/
 theorem hermiteMatrixElement_of_le {m n : ℕ} (h : n ≤ m) (x y z : ℝ) :
@@ -95,66 +116,46 @@ theorem hermiteMatrixElement_of_le {m n : ℕ} (h : n ≤ m) (x y z : ℝ) :
       cexp (↑(z - x * y / 2) * I) * ↑(Real.exp (-((x ^ 2 + y ^ 2) / 2) / 2)) *
         (↑(Real.sqrt ((n ! : ℝ) / m !)) * ((-x + y * I) / Real.sqrt 2) ^ (m - n) *
           (laguerre ((m : ℂ) - n) n).eval (((x ^ 2 + y ^ 2) / 2 : ℝ) : ℂ)) := by
-  rw [hermiteMatrixElement, ite_eq_left h]
+  have hα : ‖(-x + y * I) / Real.sqrt 2‖ ^ 2 = (x ^ 2 + y ^ 2) / 2 := by
+    simpa [mul_comm] using Complex.norm_sq_add_I_mul_div_sqrt_two (-x) y
+  rw [hermiteMatrixElement, complexHermitePolynomial_of_le h, hα,
+    eval_ofReal_laguerre_natCast_sub, ofReal_mul]
+  ring
 
-/-- The matrix element `E_{mn}` above the diagonal, `m < n`. -/
-theorem hermiteMatrixElement_of_lt {m n : ℕ} (h : m < n) (x y z : ℝ) :
+/-- The matrix element `E_{mn}` on and above the diagonal, `m ≤ n`. -/
+theorem hermiteMatrixElement_of_ge {m n : ℕ} (h : m ≤ n) (x y z : ℝ) :
     hermiteMatrixElement m n x y z =
       cexp (↑(z - x * y / 2) * I) * ↑(Real.exp (-((x ^ 2 + y ^ 2) / 2) / 2)) *
         (↑(Real.sqrt ((m ! : ℝ) / n !)) * ((x + y * I) / Real.sqrt 2) ^ (n - m) *
           (laguerre ((n : ℂ) - m) m).eval (((x ^ 2 + y ^ 2) / 2 : ℝ) : ℂ)) := by
-  rw [hermiteMatrixElement, ite_eq_right h.not_ge]
+  have hα : ‖(-x + y * I) / Real.sqrt 2‖ ^ 2 = (x ^ 2 + y ^ 2) / 2 := by
+    simpa [mul_comm] using Complex.norm_sq_add_I_mul_div_sqrt_two (-x) y
+  rw [hermiteMatrixElement, complexHermitePolynomial_of_ge h, hα, neg_conj_neg_add_mul_I_div,
+    eval_ofReal_laguerre_natCast_sub, ofReal_mul]
+  ring
 
 /-- The matrix element as a finite sum, uniformly in `m` and `n`: with `α = (-x + iy)/√2` and
 `β = -conj α = (x + iy)/√2`, `E_{mn}(x, y, z)` is
-`e^{i(z - xy/2)} e^{-A/2} (m!/n!)^{1/2} ∑_{j ≤ m} C(n, j) β^{n-j} α^{m-j} / (m - j)!`.
-The binomial form of the Laguerre polynomials `L_l^{(k-l)}` turns either branch of the definition
-into this sum. -/
+`e^{i(z - xy/2)} e^{-A/2} (m!/n!)^{1/2} ∑_{j ≤ m} C(n, j) β^{n-j} α^{m-j} / (m - j)!`. -/
 theorem hermiteMatrixElement_eq_sum (m n : ℕ) (x y z : ℝ) :
     hermiteMatrixElement m n x y z =
       cexp (↑(z - x * y / 2) * I) * ↑(Real.exp (-((x ^ 2 + y ^ 2) / 2) / 2)) *
         ((Real.sqrt (m ! : ℝ) / Real.sqrt (n ! : ℝ) : ℂ) *
           ∑ j ∈ Finset.range (m + 1), (n.choose j : ℂ) * ((x + y * I) / Real.sqrt 2) ^ (n - j) *
             (((-x + y * I) / Real.sqrt 2) ^ (m - j) / (m - j)!)) := by
-  set α : ℂ := (-x + y * I) / Real.sqrt 2
-  set β : ℂ := (x + y * I) / Real.sqrt 2
-  have hαβ : α * β = -(((x ^ 2 + y ^ 2) / 2 : ℝ) : ℂ) := by
-    have h20 := Complex.ofReal_sqrt_ne_zero two_pos
-    simp only [α, β]
-    field_simp
-    push_cast
-    linear_combination ((x : ℂ) ^ 2 + y ^ 2) / 2 * Complex.sq_ofReal_sqrt_two + (y : ℂ) ^ 2 * I_sq
-  have hm : (Real.sqrt (m ! : ℝ) : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero (by positivity)
   have hn : (Real.sqrt (n ! : ℝ) : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero (by positivity)
-  rcases le_or_gt n m with h | h
-  · -- the terms with `n < j` vanish on the right
-    have hsub := Finset.sum_subset
-      (f := fun j : ℕ ↦ ((n.choose j : ℂ) * β ^ (n - j) * (α ^ (m - j) / (m - j)!) : ℂ))
-      (Finset.range_mono (Nat.succ_le_succ h)) fun j _ hj ↦ by
-        rw [Finset.mem_range, not_lt, Nat.succ_le_iff] at hj
-        simp [Nat.choose_eq_zero_of_lt hj]
-    rw [hermiteMatrixElement_of_le h, eval_laguerre_natCast_sub, min_eq_right h, ← hsub,
-      Real.sqrt_div' _ (by positivity : (0 : ℝ) ≤ m !), ofReal_div]
-    congr 1
-    rw [Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hjn : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-    rw [Nat.cast_choose ℂ hjn, Nat.cast_choose ℂ (hjn.trans h),
-      ← Complex.mul_self_ofReal_sqrt_natCast m !, ← Complex.mul_self_ofReal_sqrt_natCast n !,
-      show m - j = (m - n) + (n - j) by omega, pow_add, ← hαβ, mul_pow]
+  rw [hermiteMatrixElement_eq_mul_complexHermitePolynomial, complexHermitePolynomial_eq_sum,
+    neg_conj_neg_add_mul_I_div, Finset.mul_sum (Finset.range (m + 1))]
+  congr 1
+  -- The terms of the right-hand side with `n < j ≤ m` vanish.
+  refine Finset.sum_subset_zero_on_sdiff (Finset.range_mono (by omega)) (fun j hj ↦ ?_)
+    fun j hj ↦ ?_
+  · simp only [Finset.mem_sdiff, Finset.mem_range] at hj
+    simp [Nat.choose_eq_zero_of_lt (show n < j by omega)]
+  · have hjn : j ≤ n := by have := Finset.mem_range.1 hj; omega
+    rw [Nat.cast_choose ℂ hjn, ← Complex.mul_self_ofReal_sqrt_natCast n !]
+    push_cast
     field_simp
-    simp only [α]
-    ring
-  · rw [hermiteMatrixElement_of_lt h, eval_laguerre_natCast_sub, min_eq_right h.le,
-      Real.sqrt_div' _ (by positivity : (0 : ℝ) ≤ n !), ofReal_div]
-    congr 1
-    rw [Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hjm : j ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-    rw [show n - j = (n - m) + (m - j) by omega, pow_add, ← hαβ, mul_pow]
-    field_simp
-    simp only [β]
-    ring
 
 /-- The Hermite matrix elements depend continuously on continuous coordinates. -/
 @[fun_prop]
@@ -354,15 +355,12 @@ theorem norm_laguerre_le (m n : ℕ) (hnm : n ≤ m) (A : ℝ) (hA : 0 ≤ A) :
   have hA2 : (Real.sqrt (2 * A) ^ 2 + 0 ^ 2) / 2 = A := by rw [hx2]; ring
   have hα : ‖(-(Real.sqrt (2 * A) : ℂ) + ((0 : ℝ) : ℂ) * I) / Real.sqrt 2‖ = Real.sqrt A := by
     simp [Real.sqrt_mul zero_le_two]
-  have hL : (laguerre ((m : ℂ) - n) n).eval ((A : ℝ) : ℂ) =
-      (((laguerre ((m : ℝ) - n) n).eval A : ℝ) : ℂ) := by
-    simpa using Complex.ofRealHom.eval_laguerre_map ((m : ℝ) - n) A n
   have hpow : Real.sqrt A ^ (m - n) = A ^ (((m : ℝ) - n) / 2) := by
     simp only [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hA, Nat.cast_sub hnm]
     ring_nf
-  simp only [hermiteMatrixElement_of_le hnm, hA2, hL, norm_mul, norm_pow, hα, hpow,
-    norm_exp_ofReal_mul_I, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
-    Real.norm_of_nonneg (Real.sqrt_nonneg _)] at h
+  simp only [hermiteMatrixElement_of_le hnm, hA2, eval_ofReal_laguerre_natCast_sub, norm_mul,
+    norm_pow, hα, hpow, norm_exp_ofReal_mul_I, Complex.norm_real,
+    Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_of_nonneg (Real.sqrt_nonneg _)] at h
   linarith
 
 end TauCeti

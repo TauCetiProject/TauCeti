@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Fourier.Basic
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.HilbertBasis
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
+public import TauCeti.MeasureTheory.Group.Inversion
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
@@ -34,6 +35,8 @@ finite exponential moments.
 * `TauCeti.twoPiHermiteHilbertBasis` — the rescaled Hermite functions as a `HilbertBasis ℕ 𝕜` of
   `L²(ℝ)`, for every `RCLike` scalar field `𝕜`, with the element-level
   `TauCeti.coe_twoPiHermiteHilbertBasis`.
+* `TauCeti.twoPiHermiteFunctionLp_eq_dilateLp` — `Φₙ` as the normalized dilation of `ψₙ` in
+  `L²(ℝ)`, and `TauCeti.negLpₗᵢ_twoPiHermiteFunctionLp` — its parity under reflection.
 * `TauCeti.fourier_twoPiHermiteFunctionLp` — the eigenrelation `𝓕 Φₙ = (-i)ⁿ Φₙ` for the unitary
   Fourier transform of `L²(ℝ; ℂ)`.
 * `TauCeti.hasSum_fourier_twoPiHermiteFunctionLp` — the diagonalization: the Fourier transform of
@@ -195,6 +198,30 @@ lemma coeFn_twoPiHermiteFunctionLp (n : ℕ) :
     ⇑(twoPiHermiteFunctionLp 𝕜 n) =ᵐ[volume]
       fun x : ℝ => (algebraMap ℝ 𝕜) (twoPiHermiteFunction n x) :=
   MemLp.coeFn_toLp _
+
+/-- The `n`-th rescaled Hermite function is the normalized dilation of the `n`-th Hermite function
+by `(√(2π))⁻¹`. -/
+theorem twoPiHermiteFunctionLp_eq_dilateLp (n : ℕ) :
+    twoPiHermiteFunctionLp 𝕜 n =
+      Measure.dilateLp volume 𝕜 2 (Real.sqrt (2 * Real.pi))⁻¹
+        (inv_pos.2 (Real.sqrt_pos.2 Real.two_pi_pos)) (hermiteFunctionLp 𝕜 n) :=
+  Lp.ext <| (coeFn_twoPiHermiteFunctionLp 𝕜 n).trans <| by
+    simpa only [twoPiHermiteFunction_eq_dilatedHermiteFunction] using
+      (coeFn_dilateLp_hermiteFunctionLp (𝕜 := 𝕜) twoPiScale_pos n).symm
+
+/-- **Parity in `L²`.** Reflection acts on the `n`-th rescaled Hermite function by `(-1)ⁿ`. -/
+@[simp]
+theorem negLpₗᵢ_twoPiHermiteFunctionLp (n : ℕ) :
+    negLpₗᵢ 𝕜 (twoPiHermiteFunctionLp 𝕜 n) = (-1 : 𝕜) ^ n • twoPiHermiteFunctionLp 𝕜 n := by
+  have hneg : QuasiMeasurePreserving (Neg.neg : ℝ → ℝ) volume volume :=
+    (Measure.measurePreserving_neg volume).quasiMeasurePreserving
+  refine Lp.ext ?_
+  filter_upwards [coeFn_negLpₗᵢ (𝕜 := 𝕜) (twoPiHermiteFunctionLp 𝕜 n),
+    hneg.ae_eq_comp (coeFn_twoPiHermiteFunctionLp 𝕜 n), coeFn_twoPiHermiteFunctionLp 𝕜 n,
+    Lp.coeFn_smul ((-1 : 𝕜) ^ n) (twoPiHermiteFunctionLp 𝕜 n)] with x h₁ h₂ h₃ h₄
+  simp only [Function.comp_apply] at h₂
+  rw [h₁, h₂, h₄, Pi.smul_apply, h₃, twoPiHermiteFunction_neg]
+  simp
 
 /-- The `MemLp` obligation of the bridge for the Fourier-adapted family. -/
 private theorem memLp_twoPiHermiteDilated_normalized (n : ℕ) :

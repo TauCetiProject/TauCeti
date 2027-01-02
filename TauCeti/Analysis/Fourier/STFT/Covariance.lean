@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.STFT.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Dilation
 public import TauCeti.MeasureTheory.Function.Lp.Star
 public import TauCeti.MeasureTheory.Group.Inversion
 public import Mathlib.Analysis.Fourier.LpSpace
@@ -28,6 +29,8 @@ simply under the basic symmetries of time-frequency analysis applied to the sign
   pointwise as `z` moves, by strong continuity of the shifts on `L²`, so dominated convergence
   with translated bounds gives continuity of `z ↦ V_g (π(z) f)` in `L¹` when `V_g f` is
   integrable.
+* **Dilation.** The normalized dilation `D_r f(t) = r^(-d/2) f(r⁻¹ t)` carries `π(x, ω)` to
+  `π(r x, r⁻¹ ω)`, which gives `V_(D_r g) (D_r f)(x, ω) = V_g f(r⁻¹ x, r ω)`.
 * **Parity.** Reflection `P f(t) = f(-t)` conjugates `π(z)` into `π(-z)`, which gives
   `V_g (P f)(z) = V_(P g) f(-z)`.
 * **Conjugation.** Complex conjugation carries `π(x, ω)` to `π(x, -ω)`, which gives
@@ -35,7 +38,7 @@ simply under the basic symmetries of time-frequency analysis applied to the sign
 * **The Fourier transform.** The `L²` Fourier transform carries `π(x, ω)` to `π(ω, -x)` up to the
   phase `e(x·ω)`, and Plancherel gives `V_ĝ f̂(x, ω) = e(-x·ω) V_g f(-ω, x)`.
 
-In the last three cases the modulus of the new coefficient is the modulus of a coefficient
+In the last four cases the modulus of the new coefficient is the modulus of a coefficient
 composed with a volume-preserving map of phase space, so integrability and the `L¹` norm carry
 over between the two coefficients.
 
@@ -46,6 +49,9 @@ over between the two coefficients.
   integrability and the `L¹` norm of a coefficient.
 * `TauCeti.TimeFrequencyAnalysis.tendsto_integral_norm_stft_shift_sub`: the coefficients of the
   shifted signals depend continuously on the shift in `L¹`.
+* `TauCeti.TimeFrequencyAnalysis.dilateLp_shift` and
+  `TauCeti.TimeFrequencyAnalysis.stft_dilateLp`: dilation of the time-frequency shifts, and the
+  coefficient of a dilated signal against the dilated window.
 * `TauCeti.TimeFrequencyAnalysis.negLpₗᵢ_shift`, `TauCeti.TimeFrequencyAnalysis.star_shift` and
   `TauCeti.TimeFrequencyAnalysis.fourier_shift`: how reflection, conjugation and the Fourier
   transform intertwine the time-frequency shifts.
@@ -115,6 +121,31 @@ theorem tendsto_integral_norm_stft_shift_sub {g f : H} (hgf : Integrable (stft g
       by simpa only [stft_apply] using
         ((continuous_const (y := shift w g)).inner (𝕜 := ℂ) (continuous_shift f)).tendsto z₀)
   simpa only [Measure.restrict_univ] using h
+
+/-! ### Dilation -/
+
+/-- The normalized dilation `D_r f(t) = r^(-d/2) f(r⁻¹ t)` conjugates the time-frequency shift at
+`(x, ω)` into the shift at `(r x, r⁻¹ ω)`. -/
+theorem dilateLp_shift {r : ℝ} (hr : 0 < r) (z : E × E) (g : H) :
+    Measure.dilateLp volume ℂ 2 r hr (shift z g) =
+      shift (r • z.1, r⁻¹ • z.2) (Measure.dilateLp volume ℂ 2 r hr g) := by
+  refine Lp.ext ?_
+  filter_upwards [Measure.coeFn_dilateLp_of_ae_eq (𝕜 := ℂ) hr (coeFn_shift z g),
+    coeFn_shift (r • z.1, r⁻¹ • z.2) (Measure.dilateLp volume ℂ 2 r hr g),
+    (measurePreserving_sub_right volume (r • z.1)).quasiMeasurePreserving.ae_eq_comp
+      (Measure.coeFn_dilateLp (𝕜 := ℂ) hr g)] with t h₁ h₂ h₃
+  simp only [Function.comp_apply] at h₃
+  rw [h₁, h₂, h₃, mul_smul_comm, smul_sub, inv_smul_smul₀ hr.ne', real_inner_smul_left,
+    real_inner_smul_right]
+
+/-- **Coefficient of a dilated signal against the dilated window.** For the normalized dilation
+`D_r f(t) = r^(-d/2) f(r⁻¹ t)`, `V_(D_r g) (D_r f)(x, ω) = V_g f(r⁻¹ x, r ω)`. -/
+theorem stft_dilateLp {r : ℝ} (hr : 0 < r) (g f : H) (z : E × E) :
+    stft (Measure.dilateLp volume ℂ 2 r hr g) (Measure.dilateLp volume ℂ 2 r hr f) z =
+      stft g f (r⁻¹ • z.1, r • z.2) := by
+  rw [stft_apply, stft_apply,
+    ← (Measure.dilateLp volume ℂ 2 r hr).inner_map_map (shift (r⁻¹ • z.1, r • z.2) g),
+    dilateLp_shift, smul_inv_smul₀ hr.ne', inv_smul_smul₀ hr.ne']
 
 /-! ### Parity -/
 

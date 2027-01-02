@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Orthonormal
+public import TauCeti.MeasureTheory.Function.Lp.Dilation
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
@@ -41,6 +42,8 @@ function `ψₖ` (`TauCeti.hermiteFunction`) under the dilation by `c`, normaliz
   integrable.
 * `TauCeti.integral_dilatedHermiteFunction_mul_dilatedHermiteFunction`: for `0 < c` the dilated
   Hermite functions are orthonormal in `L²(ℝ)`.
+* `TauCeti.coeFn_dilateLp_hermiteFunctionLp`: for `0 < c` the dilated Hermite function represents
+  the normalized dilation of the vector `ψₖ` of `L²(ℝ)` by `c⁻¹`.
 -/
 
 public section
@@ -185,6 +188,19 @@ theorem integral_dilatedHermiteFunction_mul_dilatedHermiteFunction {c : ℝ} (hc
   simp only [dilatedHermiteFunction_def, mul_mul_mul_comm (√c), mul_self_sqrt hc.le]
   rw [integral_const_mul, h, integral_hermiteFunction_mul_hermiteFunction, abs_inv,
     abs_of_pos hc, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
+
+/-- For `0 < c` the normalized dilation `f ↦ (x ↦ √c f(c x))` of `L²(ℝ)`, which is
+`MeasureTheory.Measure.dilateLp` at the scale `c⁻¹`, maps the Hermite function `ψₖ` to the class of
+the dilated Hermite function `x ↦ √c ψₖ(c x)`. -/
+theorem coeFn_dilateLp_hermiteFunctionLp {𝕜 : Type*} [RCLike 𝕜] {c : ℝ} (hc : 0 < c) (k : ℕ) :
+    Measure.dilateLp volume 𝕜 2 c⁻¹ (inv_pos.2 hc) (hermiteFunctionLp 𝕜 k) =ᵐ[volume]
+      fun x ↦ algebraMap ℝ 𝕜 (dilatedHermiteFunction c k x) := by
+  filter_upwards [Measure.coeFn_dilateLp_of_ae_eq (𝕜 := 𝕜) (inv_pos.2 hc)
+    (coeFn_hermiteFunctionLp (𝕜 := 𝕜) k)] with x hx
+  have hscale : c⁻¹ ^ (-((Module.finrank ℝ ℝ : ℝ) / (2 : ENNReal).toReal)) = √c := by
+    rw [inv_rpow hc.le, rpow_neg hc.le, inv_inv, sqrt_eq_rpow]
+    simp
+  rw [hx, hscale, inv_inv, dilatedHermiteFunction_def, map_mul, Algebra.smul_def, smul_eq_mul]
 
 /-! ### The matrix of the derivative -/
 

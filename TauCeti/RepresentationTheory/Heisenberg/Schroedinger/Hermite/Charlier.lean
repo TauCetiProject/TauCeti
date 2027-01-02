@@ -18,10 +18,11 @@ matrix elements in the Hermite basis are Charlier polynomials: for `x > 0` and `
   `E_{kn}(x, 0, 0) = (-1)^k (k! n!)^{-1/2} a^{(k+n)/2} e^{-a/2} c_k(n; a)`
 
 (`TauCeti.hermiteMatrixElement_charlier`). This follows from the Laguerre form of `E_{kn}`
-(`TauCeti.hermiteMatrixElement`), the Laguerre form of the Charlier polynomials
-(`Polynomial.charlier_eq_laguerre`) and their duality `c_k(n; a) = c_n(k; a)`
-(`Polynomial.charlier_symm`). For `x < 0` the factor `a^{(k+n)/2} = |x/√2|^{k+n}` loses the sign
-`(-1)^{k+n}`, and at `x = 0` the Charlier polynomial is a junk value, so `x > 0` is needed.
+(`TauCeti.hermiteMatrixElement_of_le`, `TauCeti.hermiteMatrixElement_of_ge`), the Laguerre form of
+the Charlier polynomials (`Polynomial.charlier_eq_laguerre`) and their duality
+`c_k(n; a) = c_n(k; a)` (`Polynomial.charlier_symm`). For `x < 0` the factor
+`a^{(k+n)/2} = |x/√2|^{k+n}` loses the sign `(-1)^{k+n}`, and at `x = 0` the Charlier polynomial is
+a junk value, so `x > 0` is needed.
 
 ## Main results
 
@@ -95,7 +96,7 @@ theorem hermiteMatrixElement_charlier (x : ℝ) (hx : 0 < x) (k n : ℕ) :
   have hs0 : (s : ℂ) ≠ 0 := ofReal_ne_zero.2 hs.ne'
   rw [hsq, hpow, Real.sqrt_mul (Nat.cast_nonneg _)]
   rcases le_or_gt n k with h | h
-  all_goals first | rw [hermiteMatrixElement_of_le h] | rw [hermiteMatrixElement_of_lt h]
+  all_goals first | rw [hermiteMatrixElement_of_le h] | rw [hermiteMatrixElement_of_ge h.le]
   -- Normalize the zero coordinates and both factorial ratios in both branches.
   all_goals simp only [mul_zero, zero_mul, zero_div, sub_zero, zero_pow (by decide : 2 ≠ 0),
     add_zero, ofReal_zero, Complex.exp_zero, one_mul, hE, hsq,
