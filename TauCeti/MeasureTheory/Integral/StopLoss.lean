@@ -48,8 +48,9 @@ approximants gives integrability under the smaller law.
   the expectations of a convex function whose tangent lines have ordered expectations.
 * `ConvexOn.integrable_of_integral_max_sub_zero_le`: under the same hypotheses, a convex function
   integrable under the larger law is integrable under the smaller one.
-* `TauCeti.tendsto_integral_max_sub_zero_sub_div`: the stop-loss transform has right derivative
-  `-ρ (t, ∞)`.
+* `TauCeti.continuous_integral_max_sub_zero`: continuity of the stop-loss transform.
+* `TauCeti.tendsto_integral_max_sub_zero_sub_div` and
+  `TauCeti.hasDerivWithinAt_integral_max_sub_zero`: its right derivative is `-ρ (t, ∞)`.
 * `TauCeti.eq_of_integral_max_sub_zero_eq`: the stop-loss transform determines a probability
   measure with finite first moment.
 * `TauCeti.integral_abs_sub_eq`: the absolute deviation `∫ |x - t| dρ` in terms of the stop-loss
@@ -198,6 +199,53 @@ theorem tendsto_integral_max_sub_zero_sub_div {ρ : Measure ℝ} [IsFiniteMeasur
       have hx' : x ≤ t := not_lt.1 hx
       rw [indicator_of_notMem hx, max_eq_right (by linarith), max_eq_right (by linarith)]
       simp
+
+/-- If the threshold is at least `a`, only observations in `(a, ∞)` affect the stop-loss
+transform. -/
+theorem setIntegral_max_sub_zero_Ioi {a t : ℝ} (hat : a ≤ t) :
+    ∫ x in Ioi a, max (x - t) 0 ∂μ = ∫ x, max (x - t) 0 ∂μ :=
+  setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hx ↦
+    max_eq_right (sub_nonpos.2 ((not_lt.1 hx).trans hat))
+
+/-- For any finite measure, the stop-loss transform is continuous. This includes the case
+where every positive-part integral is undefined and hence zero. -/
+theorem continuous_integral_max_sub_zero (μ : Measure ℝ) [IsFiniteMeasure μ] :
+    Continuous (fun t ↦ ∫ x, max (x - t) 0 ∂μ) := by
+  by_cases h : ∃ s : ℝ, Integrable (fun x ↦ max (x - s) 0) μ
+  swap
+  · push Not at h
+    simp only [fun t ↦ integral_undef (h t)]
+    exact continuous_const
+  obtain ⟨s, hs⟩ := h
+  have hi (t : ℝ) : Integrable (fun x ↦ max (x - t) 0) μ := by
+    refine (hs.add (integrable_const |s - t|)).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
+    rw [Real.norm_of_nonneg (le_max_right _ _)]
+    simp only [Pi.add_apply]
+    exact max_le (by linarith [le_max_left (x - s) 0, le_abs_self (s - t)])
+      (add_nonneg (le_max_right _ _) (abs_nonneg _))
+  refine continuous_iff_continuousAt.2 fun t ↦ ?_
+  refine tendsto_integral_filter_of_dominated_convergence
+    (fun x ↦ max (x - (t - 1)) 0) (Eventually.of_forall fun s ↦ (hi s).aestronglyMeasurable)
+    ?_ (hi _) (ae_of_all _ fun x ↦ ?_)
+  · filter_upwards [Ioi_mem_nhds (show t - 1 < t by linarith)] with s hs
+    exact ae_of_all _ fun x ↦ by
+      rw [Real.norm_of_nonneg (le_max_right _ _)]
+      exact max_le_max (sub_le_sub_left hs.le x) le_rfl
+  · exact (continuousAt_const.sub continuousAt_id).max continuousAt_const
+
+/-- The right derivative of the stop-loss transform is the negative mass strictly above the
+threshold, even when the threshold itself has positive mass. -/
+theorem hasDerivWithinAt_integral_max_sub_zero [IsFiniteMeasure μ] (hμ : Integrable id μ)
+    (t : ℝ) :
+    HasDerivWithinAt (fun s ↦ ∫ x, max (x - s) 0 ∂μ) (-μ.real (Ioi t)) (Ici t) t := by
+  have ht : Tendsto (fun s ↦ s - t) (𝓝[>] t) (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.2
+      ⟨((continuous_id.sub continuous_const).tendsto' t 0 (sub_self t)).mono_left
+        nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun _ h ↦ sub_pos.2 h⟩
+  apply HasDerivWithinAt.Ici_of_Ioi
+  rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi]
+  refine ((tendsto_integral_max_sub_zero_sub_div hμ t).neg.comp ht).congr fun s ↦ ?_
+  simp [slope_fun_def_field, ← neg_div, neg_sub]
 
 /-- **The stop-loss transform determines the law.** Two probability measures on `ℝ` with finite
 first moment and the same stop-loss transforms, `∫ (x - t)⁺ dμ = ∫ (x - t)⁺ dν` for every `t`,
