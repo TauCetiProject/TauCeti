@@ -65,6 +65,21 @@ paths of the quadratic variation and the summability of the squared jumps are in
 * P. Protter, *Stochastic Integration and Differential Equations*, 2nd edition, Springer, 2005,
   Chapter II, §7.
 * H. Föllmer, *Calcul d'Itô sans probabilités*, Séminaire de probabilités XV, 1981.
+
+## Provenance
+
+The Taylor expansion along partitions and Itô's formula follow brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne, files by
+Rémy Degenne, where they are proved for semimartingales:
+* `BrownianMotion/Ito/Formula.lean`, declarations `IsSemimartingale.ae_itoFormula` and
+  `IsSemimartingale.ae_itoFormula_forall`;
+* `BrownianMotion/Ito/FormulaTrace.lean`, declaration
+  `IsSemimartingale.ae_itoFormula_hilbert_stochIntegral`, whose proof contains the Taylor expansion
+  along partitions.
+
+Here they are stated for an arbitrary extension of the elementary integral, and the formula for real
+processes is obtained directly from the pathwise formula.
 -/
 
 public section

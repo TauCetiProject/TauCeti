@@ -30,6 +30,15 @@ integral is the integral built from the control process.
 ## References
 
 * M. Métivier, *Semimartingales: a course on stochastic processes*, de Gruyter, 1982, Theorem 27.1.
+
+## Provenance
+
+The statement follows brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne, file
+`BrownianMotion/Ito/Formula.lean` by Rémy Degenne, declaration
+`IsSemimartingale.ae_itoFormula_forall`, which is stated for semimartingales. Here it is stated for
+a process with a control process.
 -/
 
 public section

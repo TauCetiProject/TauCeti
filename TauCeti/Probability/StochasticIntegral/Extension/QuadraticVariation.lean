@@ -40,6 +40,19 @@ which the elementary integral extends to the predictable processes with locally 
 * M. Métivier, *Semimartingales: a course on stochastic processes*, de Gruyter, 1982, §§25–26.
 * P. Protter, *Stochastic Integration and Differential Equations*, 2nd edition, Springer, 2005,
   Chapter II, §6.
+
+## Provenance
+
+The main statements follow brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne, file
+`BrownianMotion/Ito/QuadVariation.lean` by Rémy Degenne, where they are proved for semimartingales:
+declarations `IsSemimartingale.exists_subseq_tendsto_sumSqIncrement`,
+`IsSemimartingale.ae_jumpSqSum_lt_top`, `IsSemimartingale.ae_monotone_semimartQuadVariation`,
+`IsSemimartingale.ae_isCadlag_semimartQuadVariation` and `semimartQuadVariation_bot`.
+
+Here they are proved for an arbitrary extension of the elementary integral, and the Riemann sums of
+the integral of `g (X₋)` converge along the same subsequence as the sums of squared increments.
 -/
 
 public section
