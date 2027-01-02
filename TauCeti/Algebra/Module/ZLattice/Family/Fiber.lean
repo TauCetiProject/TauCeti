@@ -29,7 +29,7 @@ fibre carries its subspace topology in the total period quotient.
 The quotient topology on the slice `{y} × E` agrees with the subspace topology of the fibre.
 
 A map of fibres `[y, v] ↦ [y', A v + β]` with `A` additive is continuous only if `A` is, when `E` is
-a real normed space and the periods at `y'` are discrete
+a real seminormed space and the periods at `y'` are discrete
 (`TauCeti.continuous_addMonoidHom_of_torusFamilyFiber_eq_mk`): `v ↦ [A v]` lifts through the
 covering `E → E / LinearMap.range (P y')` to a continuous additive map, and its difference from `A`
 takes values in the discrete group of periods, so it is zero.
@@ -155,14 +155,15 @@ end Fiber
 
 section AutomaticContinuity
 
-variable {Y Λ E : Type*} [TopologicalSpace Y] [AddCommGroup Λ] [NormedAddCommGroup E]
+variable {Y Λ E : Type*} [TopologicalSpace Y] [AddCommGroup Λ] [SeminormedAddCommGroup E]
   [NormedSpace ℝ E] (P : Y → Λ →ₗ[ℤ] E) (hcont : ∀ l, Continuous fun y ↦ P y l)
 
 include hcont in
 /-- **The linear part of an affine fibre map is continuous.** Let `φ` be a continuous map from the
 fibre over `y` to the fibre over `y'` induced by an affine map `v ↦ A v + β` of `E`, where `A` is
-additive. If the periods at `y'` are discrete, then `A` is continuous. Nothing else is asked of the
-periods at `y'`, and only continuity in the parameter of the periods elsewhere. -/
+additive. If every period varies continuously on all of `Y` and the periods at `y'` are discrete,
+then `A` is continuous. The space `E` may be seminormed, the periods need not be injective or span
+`E`, and nothing is asked of discreteness at the other points. -/
 theorem continuous_addMonoidHom_of_torusFamilyFiber_eq_mk {y y' : Y}
     [DiscreteTopology (LinearMap.range (P y'))]
     (φ : letI := periodAddAction P
@@ -200,10 +201,14 @@ theorem continuous_addMonoidHom_of_torusFamilyFiber_eq_mk {y y' : Y}
   have : IsDivisibleBy E ℕ := ⟨fun v {n} hn ↦ ⟨(n : ℝ)⁻¹ • v, by
     rw [← Nat.cast_smul_eq_nsmul ℝ, smul_inv_smul₀ (Nat.cast_ne_zero.2 hn)]⟩⟩
   have : NormSMulClass ℤ E := ⟨fun n v ↦ by rw [norm_zsmul ℝ, Int.norm_cast_real]⟩
+  -- A continuous additive map built from an additive map `f` evaluates as `f`, by definition.
+  have hmk (f : E →+ AddAction.orbitRel.Quotient (LinearMap.range (P y')) E) (hf : Continuous f) :
+      ⇑(⟨f, hf⟩ : E →ₜ+ AddAction.orbitRel.Quotient (LinearMap.range (P y')) E) = f := rfl
   have hD : ∀ v, (A - (C : E →+ E)) v ∈ LinearMap.range (P y') := fun v ↦ by
-    have h : (LinearMap.range (P y')).orbitRelQuotientMkHom (C v) =
-      (LinearMap.range (P y')).orbitRelQuotientMkHom (A v) := DFunLike.congr_fun hC v
-    rw [Submodule.coe_orbitRelQuotientMkHom] at h
+    have h := DFunLike.congr_fun hC v
+    rw [ContinuousAddMonoidHom.coe_comp, comp_apply, hmk, hmk,
+      AddMonoidHom.comp_apply, Submodule.coe_orbitRelQuotientMkHom] at h
+    rw [sub_apply, AddMonoidHom.coe_ofClass]
     exact (LinearMap.range (P y')).orbitRelQuotient_mk_eq_mk_iff.1 h.symm
   rw [sub_eq_zero.1 (AddMonoidHom.eq_zero_of_forall_mem_of_discreteTopology _ hD)]
   exact C.continuous

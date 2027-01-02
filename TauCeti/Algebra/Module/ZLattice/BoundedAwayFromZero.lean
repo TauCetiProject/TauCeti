@@ -38,7 +38,7 @@ is finitely generated.
   with rational coefficients in rational coordinates `φ : V →+ (ι → ℚ)`, with
   `δ ≤ |p (φ x) - p 0|` on the nonzero points `x` of `N`.
 * `AddMonoidHom.eq_zero_of_forall_mem_of_discreteTopology`: an additive map from a divisible
-  additive monoid into a discrete subgroup of a normed group with `‖n • x‖ = |n| * ‖x‖` is zero.
+  additive monoid into a discrete subgroup of a seminormed group with `‖n • x‖ = |n| * ‖x‖` is zero.
 
 ## References
 
@@ -117,11 +117,11 @@ theorem fg_of_forall_le_abs_eval_sub_eval_zero {ι : Type*} (N : Submodule ℤ V
 
 end Submodule
 
-/-- An additive map from a divisible additive monoid into a discrete subgroup of a normed group, on
-which `‖n • x‖ = |n| * ‖x‖` for integers `n`, is zero. For instance, the source and the target may
+/-- An additive map from a divisible additive monoid into a discrete subgroup of a seminormed
+group, on which `‖n • x‖ = |n| * ‖x‖` for integers `n`, is zero. For instance, the source and the target may
 be a real vector space and a real normed space. Continuity is not assumed. -/
 theorem AddMonoidHom.eq_zero_of_forall_mem_of_discreteTopology {V F : Type*} [AddMonoid V]
-    [IsDivisibleBy V ℕ] [NormedAddCommGroup F] [NormSMulClass ℤ F] {L : Submodule ℤ F}
+    [IsDivisibleBy V ℕ] [SeminormedAddCommGroup F] [NormSMulClass ℤ F] {L : Submodule ℤ F}
     [DiscreteTopology L] (D : V →+ F) (hD : ∀ v, D v ∈ L) : D = 0 := by
   -- If `n • w = v` then `D v = n • D w`, and nonzero elements of `L` are bounded away from `0`.
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_singleton_iff.1 (isOpen_discrete ({0} : Set L))

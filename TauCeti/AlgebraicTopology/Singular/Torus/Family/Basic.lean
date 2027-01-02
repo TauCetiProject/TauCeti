@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Module.ZLattice.Family.AffineAction
 public import TauCeti.Algebra.Module.ZLattice.Family.Fiber
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Torus.Lattice
-import TauCeti.Algebra.Module.ZLattice.Family.Lift
+import TauCeti.Algebra.Module.ZLattice.Family.Lift.Basic
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.UnitInterval.PathConnected
 import Mathlib.Tactic.DSimpPercent

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.Family.Gauge
-public import TauCeti.Algebra.Module.ZLattice.Family.Lift
+public import TauCeti.Algebra.Module.ZLattice.Family.Lift.Basic
 
 /-!
 # Independence of the lift in cyclic translation normalization

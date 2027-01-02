@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Gauge
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.TorusFamily
 import Mathlib.Analysis.Convex.Contractible
-import TauCeti.Algebra.Module.ZLattice.Family.Lift
+import TauCeti.Algebra.Module.ZLattice.Family.Lift.Basic
 import TauCeti.Geometry.Manifold.RegularValue.Section
 import TauCeti.Topology.ContinuousOn.Extension
 
@@ -143,9 +143,9 @@ private theorem exists_contDiffOn_hamiltonianFlowAction_section_eq_of_injective
   -- `τ` is continuous, since the descended sweep is an embedding and `s'` is continuous on `U`.
   have hτcont : Continuous τ := by
     rw [(hσ.isOpenEmbedding_torusFamilyMap hF hcomm hc s P hper hdim hs hFs
-      hstab).isEmbedding.continuous_iff, show _ ∘ τ = (U : Set (ι → ℝ)).domRestrict s' from
-      funext hτ]
-    exact hs'.continuousOn.domRestrict
+      hstab).isEmbedding.continuous_iff]
+    exact hs'.continuousOn.domRestrict.congr fun (c : U) ↦ by
+      rw [domRestrict_apply, Function.comp_apply, hτ]
   -- Lift `τ` through the period covering of the simply connected set `U`.
   obtain ⟨β, hβ, hβτ⟩ := exists_continuous_lift_torusFamily P hcont hinj hτcont
   have hβs (c : U) : s' c = (hσ.hamiltonianFlowAction hF hcomm hc (β c)).toMul (s c) := by
@@ -179,7 +179,7 @@ theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
       ∀ c ∈ U, s' c = (hσ.hamiltonianFlowAction hF hcomm hc (h c)).toMul (s c) := by
   have : SimplyConnectedSpace U := hU
   obtain ⟨c₀⟩ : Nonempty U := inferInstance
-  have hker := hσ.ker_eq_ker_of_mem_hamiltonianFlowStabilizer_section hF hcomm hc hdim
+  have hker := hσ.ker_eq_ker_of_mem_hamiltonianFlowStabilizer_section hF hcomm hc
     hU.isPathConnected.isConnected.isPreconnected hs hFs hper hcont
   -- Divide `Λ` by the common kernel of the parametrizations.
   let Q (c : U) : (Λ ⧸ LinearMap.ker (P c₀)) →ₗ[ℤ] (ι → ℝ) :=
