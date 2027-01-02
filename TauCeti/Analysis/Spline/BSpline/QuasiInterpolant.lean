@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Polynomial.Eval.SpanSubPow
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Spline.BSpline.Marsden
+import TauCeti.Analysis.Spline.BSpline.Stability
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import TauCeti.MeasureTheory.Function.Lp.Integral.BoundedSmul
 import TauCeti.MeasureTheory.Integral.Bochner.LinearExtension
@@ -27,11 +28,16 @@ linear functionals `λ_j` on all real functions such that
   `[t l, t (l+1))` with `k ≤ l < n` and for every polynomial `P` of degree at most `k`,
   `‖f - Q f‖_{Lᵖ[t l, t (l+1))} ≤ C ‖f - P‖_{Lᵖ[t (l-k), t (l+k+1)]}`,
 
-with a constant `C` depending only on `k`. The functional `λ_j` is integration against a local
-dual density of `N_j`, extended linearly from the functions for which the integral exists. The
-density is taken for the knots extended to the left by `k` copies of `t 0`; it then maps the
-power `x ↦ (y - x) ^ k` to the coefficient `(y - t (j+1)) ⋯ (y - t (j+k))` of Marsden's identity,
-so that `Q` reproduces polynomials of degree at most `k` on `[t k, t n)`.
+with a constant `C` depending only on `k`. The second bound makes `Q` bounded on `Lᵖ` with the
+same constant, and since `Q` reproduces splines, Lebesgue's lemma makes `Q f` a near-best
+approximation: for knots clamped on `[t k, t n]`, `‖f - Q f‖_p ≤ (1 + C) dist(f, S)` in
+`Lᵖ[t k, t n]`, with `S` the span of the `N_j`, `j < n`.
+
+The functional `λ_j` is integration against a local dual density of `N_j`, extended linearly
+from the functions for which the integral exists. The density is taken for the knots extended to
+the left by `k` copies of `t 0`; it then maps the power `x ↦ (y - x) ^ k` to the coefficient
+`(y - t (j+1)) ⋯ (y - t (j+k))` of Marsden's identity, so that `Q` reproduces polynomials of
+degree at most `k` on `[t k, t n)`.
 
 ## Main results
 
@@ -40,11 +46,16 @@ so that `Q` reproduces polynomials of degree at most `k` on `[t k, t n)`.
 * `Monotone.exists_dual_bSpline_linearMap`: the corresponding linear functional on all functions,
   with its `Lᵖ` bound.
 * `TauCeti.exists_quasiInterpolant`: the quasi-interpolant and its local near-best estimate.
+* `Monotone.eLpNorm_sub_sum_mul_bSpline_le`: Lebesgue's lemma, `‖f - Q f‖_p ≤ (1 + C) ‖f - s‖_p`
+  for every spline `s`.
+* `TauCeti.IsClamped.eLpNorm_sub_sum_mul_bSpline_le_iInf`: for clamped knots, `Q f` is a
+  near-best approximation of `f` from the spline space in `Lᵖ[t k, t n]`.
 
 ## References
 
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Springer (1993), Chapter 5,
-  (4.10)-(4.12), p. 146, Theorem 4.4, (4.15), and Theorem 4.5, (4.18), pp. 147-148.
+  (4.3), p. 144, for Lebesgue's lemma, (4.10)-(4.12), p. 146, Theorem 4.4, (4.15), and
+  Theorem 4.5, (4.18), pp. 147-148.
 * L. L. Schumaker, *Spline Functions: Basic Theory*, 3rd ed., Cambridge University Press (2007),
   Theorem 6.18, (6.41), p. 224, for point functionals.
 -/
@@ -255,7 +266,7 @@ functionals satisfy the conclusions of `Monotone.exists_dual_bSpline_linearMap`:
 interval `[t l, t (l+1))` with `k ≤ l < n`, `‖f - Q f‖_p ≤ (1 + (2k+3) 9^k) ‖f - P‖_p` with the
 `Lᵖ` seminorm on `[t (l-k), t (l+k+1)]` on the right, for every polynomial `P` of degree at
 most `k`. -/
-private theorem eLpNorm_sub_sum_mul_bSpline_le {t : ℕ → ℝ} (ht : Monotone t) {k n l : ℕ}
+private theorem eLpNorm_sub_sum_mul_bSpline_Ico_le {t : ℕ → ℝ} (ht : Monotone t) {k n l : ℕ}
     (hkl : k ≤ l) (hln : l < n) {p : ℝ≥0∞} (hp : 1 ≤ p) {L : ℕ → (ℝ → ℝ) →ₗ[ℝ] ℝ}
     (hrep : ∀ j < n, ∀ y, L j (fun x ↦ (y - x) ^ k) = ∏ m ∈ Finset.Icc 1 k, (y - t (j + m)))
     (hL : ∀ j < n, ∀ f : ℝ → ℝ, ENNReal.ofReal |L j f| ≤
@@ -330,7 +341,69 @@ theorem exists_quasiInterpolant (k : ℕ) :
     gcongr
     exact le_add_self
   · rw [hC]
-    exact eLpNorm_sub_sum_mul_bSpline_le ht hkl hln hp (fun j hj ↦ (hL j hj).2.1)
+    exact eLpNorm_sub_sum_mul_bSpline_Ico_le ht hkl hln hp (fun j hj ↦ (hL j hj).2.1)
       (fun j hj ↦ (hL j hj).2.2 p hp) f hP
+
+/-- **Lebesgue's lemma for quasi-interpolants.** For nondecreasing knots and `1 ≤ p ≤ ∞`, let
+the linear functionals `L j`, `j < n`, satisfy `|L j f| ≤ C h_j^(-1/p) ‖f‖_p` whenever
+`t j < t (j+k+1)`, with `h_j = t (j+k+1) - t j` and the `Lᵖ` seminorm on `[t j, t (j+k+1)]`, and
+let them recover the coefficients of the spline `s = ∑_{j<n} c_j N_j`. Then for every function
+`f` the quasi-interpolant `Q f = ∑_{j<n} L j (f) N_j` satisfies
+`‖f - Q f‖_p ≤ (1 + C) ‖f - s‖_p`, with the `Lᵖ` seminorm on `[t k, t n]` on the left and on
+`[t 0, t (n+k)]` on the right. -/
+theorem _root_.Monotone.eLpNorm_sub_sum_mul_bSpline_le {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ}
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {C : ℝ≥0∞} {L : ℕ → (ℝ → ℝ) →ₗ[ℝ] ℝ}
+    (hL : ∀ i < n, t i < t (i + k + 1) → ∀ f : ℝ → ℝ, ENNReal.ofReal |L i f| ≤
+      C * ENNReal.ofReal (t (i + k + 1) - t i) ^ (-(p.toReal)⁻¹) *
+        eLpNorm f p (volume.restrict (Icc (t i) (t (i + k + 1)))))
+    {c : ℕ → ℝ} (hrep : ∀ i < n, L i (fun x ↦ ∑ j ∈ range n, c j * bSpline t k j x) = c i)
+    (f : ℝ → ℝ) :
+    eLpNorm (fun x ↦ f x - ∑ j ∈ range n, L j f * bSpline t k j x) p
+        (volume.restrict (Icc (t k) (t n))) ≤
+      (1 + C) * eLpNorm (fun x ↦ f x - ∑ j ∈ range n, c j * bSpline t k j x) p
+        (volume.restrict (Icc (t 0) (t (n + k)))) := by
+  set s : ℝ → ℝ := fun x ↦ ∑ j ∈ range n, c j * bSpline t k j x
+  set g : ℝ → ℝ := fun x ↦ f x - s x
+  -- `Q` reproduces `s`, so `f - Q f = g - Q g` with `g = f - s`.
+  have hLf (j : ℕ) (hj : j < n) : L j f = L j g + c j := by
+    have hfg : f = g + s := funext fun x ↦ by simp only [g, Pi.add_apply, sub_add_cancel]
+    rw [hfg, map_add, hrep j hj]
+  have heq : (fun x ↦ f x - ∑ j ∈ range n, L j f * bSpline t k j x) =
+      g - fun x ↦ ∑ j ∈ range n, L j g * bSpline t k j x := by
+    ext x
+    rw [sum_congr rfl fun j hj ↦ by rw [hLf j (mem_range.1 hj), add_mul], sum_add_distrib]
+    simp only [Pi.sub_apply, g, s]
+    ring
+  rw [heq, add_mul, one_mul]
+  refine (eLpNorm_sub_le hp).trans (add_le_add ?_
+    (ht.eLpNorm_sum_mul_bSpline_le_mul_eLpNorm hp g fun j hj hpos ↦ hL j hj hpos g))
+  exact eLpNorm_mono_measure _ (Measure.restrict_mono
+    (Icc_subset_Icc (ht (Nat.zero_le k)) (ht (by omega))) le_rfl)
+
+/-- **Near-best approximation by quasi-interpolants.** For knots clamped on `[t k, t n]`,
+`1 ≤ p ≤ ∞` and linear functionals `L j`, `j < n`, that recover the coefficients of every spline
+`∑_{j<n} c_j N_j` and satisfy `|L j f| ≤ C h_j^(-1/p) ‖f‖_p` as in
+`Monotone.eLpNorm_sub_sum_mul_bSpline_le`, the quasi-interpolant `Q f = ∑_{j<n} L j (f) N_j` has
+error `‖f - Q f‖_p` at most `1 + C` times the distance from `f` to the splines
+`∑_{j<n} c_j N_j`, both in `Lᵖ[t k, t n]`. When the B-splines `N_j`, `j < n`, are
+nondegenerate, the functionals of `TauCeti.exists_quasiInterpolant` satisfy these hypotheses, with
+a constant depending only on `k`. -/
+theorem IsClamped.eLpNorm_sub_sum_mul_bSpline_le_iInf {t : ℕ → ℝ} {k n : ℕ}
+    (ht : IsClamped t k n) {p : ℝ≥0∞} (hp : 1 ≤ p) {C : ℝ≥0} {L : ℕ → (ℝ → ℝ) →ₗ[ℝ] ℝ}
+    (hrep : ∀ (c : ℕ → ℝ) (i : ℕ), i < n →
+      L i (fun x ↦ ∑ j ∈ range n, c j * bSpline t k j x) = c i)
+    (hL : ∀ i < n, t i < t (i + k + 1) → ∀ f : ℝ → ℝ, ENNReal.ofReal |L i f| ≤
+      C * ENNReal.ofReal (t (i + k + 1) - t i) ^ (-(p.toReal)⁻¹) *
+        eLpNorm f p (volume.restrict (Icc (t i) (t (i + k + 1)))))
+    (f : ℝ → ℝ) :
+    eLpNorm (fun x ↦ f x - ∑ j ∈ range n, L j f * bSpline t k j x) p
+        (volume.restrict (Icc (t k) (t n))) ≤
+      (1 + C) * ⨅ c : ℕ → ℝ, eLpNorm (fun x ↦ f x - ∑ j ∈ range n, c j * bSpline t k j x) p
+        (volume.restrict (Icc (t k) (t n))) := by
+  have hI : Icc (t 0) (t (n + k)) = Icc (t k) (t n) := by
+    rw [ht.left 0 (Nat.zero_le k), ht.right (n + k) (by omega) le_rfl]
+  rw [ENNReal.mul_iInf_of_ne (by positivity) (by simp)]
+  refine le_iInf fun c ↦ ?_
+  simpa only [hI] using ht.monotone.eLpNorm_sub_sum_mul_bSpline_le hp hL (hrep c) f
 
 end TauCeti
