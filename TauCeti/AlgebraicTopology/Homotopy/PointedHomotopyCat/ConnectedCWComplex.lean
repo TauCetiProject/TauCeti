@@ -115,15 +115,10 @@ end Wedge
 
 /-! ### Spheres -/
 
-/-- The sphere `Sⁿ⁺¹`, as a connected pointed CW complex. -/
-def sphereSucc (n : ℕ) : ConnectedPointedCWHomotopyCat.{u} :=
+/-- The sphere `Sⁿ⁺¹`, as a connected pointed CW complex. This is an abbreviation, so that morphisms
+out of it are, without transport, classes of based maps out of the pointed sphere. -/
+abbrev sphereSucc (n : ℕ) : ConnectedPointedCWHomotopyCat.{u} :=
   ofPointedCW (PointedCWHomotopyCat.sphere (n + 1)) (TauCeti.TopCat.pathConnectedSpace_sphere n)
-
-/-- The pointed CW complex underlying `sphereSucc n` is the pointed sphere `Sⁿ⁺¹`. -/
-@[simp]
-theorem toPointedCW_obj_sphereSucc (n : ℕ) :
-    toPointedCW.obj (sphereSucc.{u} n) = PointedCWHomotopyCat.sphere (n + 1) :=
-  (rfl)
 
 instance (n : ℕ) : CompactSpace (sphereSucc.{u} n).obj.as.carrier :=
   -- The carrier of the pointed sphere is Mathlib's sphere `TopCat.sphere`, by definition.

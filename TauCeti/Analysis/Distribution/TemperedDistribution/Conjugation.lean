@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Conjugation
 public import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 public import TauCeti.Analysis.InnerProductSpace.Complexification.Conj
 public import TauCeti.Analysis.LocallyConvex.PointwiseConvergence
+public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
@@ -44,6 +45,9 @@ the Bessel-potential spaces `H^{s,p}` for every real `s`, including negative ord
   Schwartz functions and from `Lᵖ` functions.
 * `TemperedDistribution.conjPostcompCLM_toTemperedDistribution_eq_self_iff`: `L` fixes an `Lᵖ`
   function as a distribution exactly when it fixes its values almost everywhere.
+* `TemperedDistribution.conjPostcompCLM_toTemperedDistribution_compLpₗᵢ_complexificationOfRealₗᵢ`:
+  an `Lᵖ` function with values in `V` is fixed by conjugation as a distribution with values in
+  `V_ℂ`.
 * `TemperedDistribution.toDistribution_conjPostcompCLM_apply`: on real test functions, `L u` is
   `ψ ↦ L (u ψ)`.
 * `TemperedDistribution.complexificationOfRealₗᵢ_complexificationReCLM_toDistribution`: a tempered
@@ -167,6 +171,24 @@ theorem conjPostcompCLM_toTemperedDistribution_eq_self_iff [FiniteDimensional �
   rw [conjPostcompCLM_toTemperedDistribution_eq,
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
   exact ⟨fun h ↦ (L.coeFn_compLp' f).symm.trans h, fun h ↦ (L.coeFn_compLp' f).trans h⟩
+
+/-- **A function with real values is a real distribution.** For a real inner product space `V` and
+`f ∈ Lᵖ(E; V)`, the tempered distribution of `f`, read with values in the complexification `V_ℂ`,
+is fixed by conjugation. -/
+@[simp]
+theorem conjPostcompCLM_toTemperedDistribution_compLpₗᵢ_complexificationOfRealₗᵢ {V : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] {μ : Measure E}
+    [μ.HasTemperateGrowth] {p : ENNReal} [Fact (1 ≤ p)] (f : Lp V p μ) :
+    conjPostcompCLM (complexificationConj V)
+        ((complexificationOfRealₗᵢ V).compLpₗᵢ p μ f : 𝓢'(E, WithLp 2 (Complexification V))) =
+      ((complexificationOfRealₗᵢ V).compLpₗᵢ p μ f : 𝓢'(E, WithLp 2 (Complexification V))) := by
+  rw [conjPostcompCLM_toTemperedDistribution_eq]
+  congr 1
+  refine Lp.ext ?_
+  filter_upwards [(complexificationConj V).coeFn_compLp
+      ((complexificationOfRealₗᵢ V).compLpₗᵢ p μ f),
+    (complexificationOfRealₗᵢ V).coeFn_compLpₗᵢ f] with x h₁ h₂
+  rw [h₁, h₂, complexificationOfRealₗᵢ_apply, complexificationConj_toLp_ofReal]
 
 end NormedSpace
 

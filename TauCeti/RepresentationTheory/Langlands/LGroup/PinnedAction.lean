@@ -17,7 +17,7 @@ definition of the L-group of a reductive group. The general results on `H(A) ⋊
 the action of `W` on `H`. This file states them in terms of `a`, that is, in terms of root data:
 
 * the L-group is a topological group if `a` has open kernel;
-* `(1, w)` commutes with `H(A)` exactly when `a w = 1`, for a domain `A` with infinitely many units;
+* `(1, w)` commutes with `H(A)` exactly when `a w = 1`, if the unit group of `A` has exponent zero;
 * `(1, w)` is semisimple over a field exactly when the order of `a w` is not zero in the field.
 
 The last statement shows where the characteristic of the coefficients enters. In characteristic `ℓ`,
@@ -62,12 +62,14 @@ theorem isTopologicalGroup_of_pinnedAction [TopologicalSpace W] [IsTopologicalGr
   isTopologicalGroup (by rwa [L.ker_coordinate]) A
 
 /-- **The element `(1, w)` commutes with all points of the pinned group exactly when `w` acts
-trivially on the based root datum**, for points in a domain with infinitely many units. -/
-theorem forall_commute_inl_inr_iff_of_pinnedAction {A : Type*} [CommRing A] [IsDomain A]
-    [Infinite Aˣ] [Algebra R A] {w : W} :
+trivially on the based root datum**, for points in a ring whose unit group has exponent zero. This
+holds for a domain with infinitely many units (`Units.exponent_eq_zero`) and for a nonzero algebra
+over an infinite field (`Units.exponent_eq_zero_of_algebra`). -/
+theorem forall_commute_inl_inr_iff_of_pinnedAction {A : Type*} [CommRing A]
+    (hA : Monoid.exponent Aˣ = 0) [Algebra R A] {w : W} :
     (∀ g, Commute (inl g : LGroup L.coordinate A) (inr w)) ↔ a w = 1 := by
   simp_rw [commute_inr_iff, left_inl, right_inl, Commute.one_left, and_true]
-  rw [← L.pointsAction_coordinate_apply_eq_one_iff (R := A), MulEquiv.ext_iff]
+  rw [← L.pointsAction_coordinate_apply_eq_one_iff hA, MulEquiv.ext_iff]
   simp only [MulAut.one_apply]
 
 /-- **The element `(1, w)` is semisimple exactly when the order of `w` on the based root datum is

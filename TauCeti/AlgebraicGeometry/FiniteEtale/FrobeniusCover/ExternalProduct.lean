@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
-public import TauCeti.AlgebraicGeometry.FiniteEtale.FrobeniusCover.Basic
+public import TauCeti.AlgebraicGeometry.FiniteEtale.FrobeniusCover.Galois
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Limits
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # External products of finite étale covers of several schemes
@@ -36,7 +38,10 @@ Frobenius in the second factor is `TauCeti.FiniteEtaleScheme.externalProduct`.
 * `TauCeti.FiniteEtaleScheme.isPullback_externalProductPiProj_projCompl`: an external product is the
   product of one of the covers and of the external product of the others.
 * `TauCeti.FiniteEtaleScheme.eq_empty_or_eq_univ_of_externalProductPi_act_preimage_eq_self`:
-  external products of connected covers are connected as covers with partial Frobenius maps.
+  the only open and closed subsets of an external product of connected covers which are stable under
+  the partial Frobenius maps are the trivial ones.
+* `TauCeti.FiniteEtaleScheme.isConnected_externalProductPi`: external products of connected covers
+  are connected objects of the category of covers with partial Frobenius maps.
 
 ## References
 
@@ -257,9 +262,8 @@ theorem externalProductPi_act_mulSingle_comp_projCompl (i : {i // i ≠ i₀}) (
 
 end SplitAt
 
-/-- **External products of connected covers are connected**: if the `U i` are connected, an open and
-closed subset of their external product stable under all partial Frobenius maps is empty or
-everything. -/
+/-- If the `U i` are connected, an open and closed subset of their external product stable under all
+partial Frobenius maps is empty or everything. -/
 theorem eq_empty_or_eq_univ_of_externalProductPi_act_preimage_eq_self [DecidableEq ι]
     (U : ∀ i, FiniteEtaleScheme (X i).left) [∀ i, PreconnectedSpace (U i).obj.left]
     {W : Set (externalProductPi ha hc U).cover.obj.left} (hW : IsClopen W)
@@ -269,5 +273,21 @@ theorem eq_empty_or_eq_univ_of_externalProductPi_act_preimage_eq_self [Decidable
     inferInstanceAs (PreconnectedSpace (U i).obj.left)
   Scheme.eq_empty_or_eq_univ_of_partialFrobeniusPi_preimage_eq_self ha
     (isLimitExternalProductPiFan hc U) hW hφ
+
+/-- **External products of connected covers are connected objects** of the category of covers with
+partial Frobenius maps. -/
+instance isConnected_externalProductPi (U : ∀ i, FiniteEtaleScheme (X i).left)
+    [∀ i, PreGaloisCategory.IsConnected (U i)] :
+    PreGaloisCategory.IsConnected (externalProductPi ha hc U) := by
+  classical
+  have (i : ι) : ConnectedSpace (U i).obj.left :=
+    (isConnected_iff_connectedSpace (U i)).mp inferInstance
+  have (i : ι) : Nonempty (Over.mk ((U i).obj.hom ≫ (X i).hom)).left :=
+    -- The scheme underlying `Over.mk f` is the source of `f` by definition, see `Over.mk_left`.
+    inferInstanceAs (Nonempty (U i).obj.left)
+  have := Surjective.of_isLimit_fan (isLimitExternalProductPi ha hc U)
+  obtain ⟨x, _⟩ := this.surj (Classical.arbitrary _)
+  exact (FrobeniusCover.isConnected_iff _).mpr ⟨⟨x⟩, fun _ ↦
+    eq_empty_or_eq_univ_of_externalProductPi_act_preimage_eq_self ha hc U⟩
 
 end TauCeti.FiniteEtaleScheme

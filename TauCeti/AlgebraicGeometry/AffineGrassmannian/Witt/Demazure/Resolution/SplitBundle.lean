@@ -317,7 +317,7 @@ theorem exists_iso_grassmannianOver_biprod (hμ : ∀ j, μ j ≤ 2)
   let e₀ := wittDemazureResolutionIsoGrassmannianPoints p n k
     (ν := fun j ↦ min (μ j) 1) (fun _ ↦ min_le_right _ _) hd
   -- `P` has the same points over perfect algebras as a perfect scheme `X`.
-  obtain ⟨X, f, hX, hf⟩ := exists_isPerfect_isIso_perfectPointsFunctor_map p P
+  obtain ⟨X, f, hX, hf, -⟩ := exists_isPerfect_isIso_perfectPointsFunctor_map p P
   -- The point `e₁.inv` of `D_{min(μ, 1)}` over `X` is universal.
   let e₁ := e₀ ≪≫ (asIso ((perfectPointsFunctor p k).map f)).symm
   have hy : e₁.inv ≫ e₀.hom = (perfectPointsFunctor p k).map f := by simp [e₁]

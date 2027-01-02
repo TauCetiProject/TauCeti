@@ -20,7 +20,7 @@ pull primitive classes back to primitive classes
 
 Primitive classes vanish on products of two homology classes of positive degree
 (`TauCeti.HSpace.singularKronecker_pontryaginMul_eq_zero`, in
-`TauCeti.AlgebraicTopology.Singular.Pontryagin.Indecomposables`).
+`TauCeti.AlgebraicTopology.Singular.Pontryagin.Indecomposables.Basic`).
 
 ## References
 

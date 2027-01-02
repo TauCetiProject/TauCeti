@@ -305,7 +305,7 @@ variable (ρ) in
 /-- The root vector of every root acts nilpotently on a finite-dimensional representation. -/
 theorem isNilpotent_apply_root (i : ι) : IsNilpotent (ρ e[i]) := by
   -- The Cartan vector of the coroot has the nonzero adjoint eigenvalue `2` on the root vector.
-  have h := tmul_cartan_lie_tmul_root c (P.coroot i) i
+  have h := tmul_cartan_lie_tmul_root (K := ℚ) c (P.coroot i) i
   rw [P.root_coroot_two] at h
   exact isNilpotent_apply_of_lie_eq_smul (ρ := (ρ : U →ₗ⁅ℚ⁆ Module.End ℚ V).comp ιU)
     (Int.cast_ne_zero.2 two_ne_zero) h

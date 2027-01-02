@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Action
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
 /-!
 # Integral points of a Hopf algebra
@@ -44,11 +47,18 @@ integers of a completion outside `S`, these are the local integral points of the
   points with values in `B` on the image of `A`, equivalently on the image of generators of `A`.
 * `TauCeti.IntegralModel.integralPoints_eq_range_pointsMap_bot`: when `O → K` is injective, the
   integral points are the points with values in the image of `O` in `K`.
+* `TauCeti.IntegralModel.exists_mapValue_ofId_eq_of_mapValue_eq`: over a valuation ring `O` with
+  fraction field `K`, a `K`-point that is integral over a local ring dominating `O` is an `O`-point.
+* `TauCeti.IntegralModel.exists_forall_smul_mul_apply_mem_range`,
+  `TauCeti.IntegralModel.exists_forall_smul_mapValue_mul_mul_mapValue_apply_mem_range`: functions
+  have bounded denominators on a product of two sets on which they have bounded denominators, in
+  particular on a double coset of the `O`-points.
 -/
 
 public section
 
-open TensorProduct
+open TensorProduct WithConv
+open scoped nonZeroDivisors Pointwise
 
 namespace TauCeti.IntegralModel
 
@@ -167,5 +177,71 @@ theorem integralPoints_eq_range_pointsMap_bot {O K : Type*} [CommSemiring O] [Co
   ext g
   rw [mem_integralPoints_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff]
   simp [Algebra.mem_bot]
+
+/-- Let `O` be a valuation ring with fraction field `K`, let `S` be a local ring that dominates `O`,
+and let `S` and `K` map to a common ring `L`, with `S → L` injective. A `K`-valued point whose image
+in the `L`-valued points comes from an `S`-valued point comes from an `O`-valued point. -/
+theorem exists_mapValue_ofId_eq_of_mapValue_eq {O S K L A : Type*} [CommRing O] [IsDomain O]
+    [_root_.ValuationRing O] [Field K] [Algebra O K] [IsFractionRing O K] [CommRing S]
+    [Algebra O S] [IsLocalHom (algebraMap O S)] [CommRing L] [Algebra S L] [FaithfulSMul S L]
+    [Algebra K L] [Algebra O L] [IsScalarTower O S L] [IsScalarTower O K L] [Semiring A]
+    [Bialgebra O A] {x : WithConv (A →ₐ[O] K)} {y : WithConv (A →ₐ[O] S)}
+    (h : AlgHom.mapValue (IsScalarTower.toAlgHom O S L) y =
+      AlgHom.mapValue (IsScalarTower.toAlgHom O K L) x) :
+    ∃ w : WithConv (A →ₐ[O] O), AlgHom.mapValue (Algebra.ofId O K) w = x := by
+  refine MonoidHom.mem_mrange.mp ((AlgHom.mem_mrange_mapValue_iff (φ := Algebra.ofId O K)
+    (IsFractionRing.injective O K)).mpr fun a ↦ ?_)
+  refine ValuationRing.isInteger_of_isInteger_algebraMap (S := S) (L := L)
+    (FaithfulSMul.algebraMap_injective S L) ?_ ⟨y.ofConv a, ?_⟩
+  · rw [← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+  · simpa using congrArg (fun x : WithConv (A →ₐ[O] L) ↦ x.ofConv a) h
+
+section BoundedDenominators
+
+variable {O K A : Type*} [CommRing O] [CommRing K] [Algebra O K] [Semiring A] [Bialgebra O A]
+
+/-- If every function has bounded denominators in a submonoid `M` of `O` on two sets `X` and `Y` of
+`K`-valued points, then every function has bounded denominators in `M` on the products `x y`. -/
+theorem exists_forall_smul_mul_apply_mem_range {M : Submonoid O}
+    {X Y : Set (WithConv (A →ₐ[O] K))}
+    (hX : ∀ a, ∃ d ∈ M, ∀ x ∈ X, d • x.ofConv a ∈ (algebraMap O K).range)
+    (hY : ∀ a, ∃ d ∈ M, ∀ y ∈ Y, d • y.ofConv a ∈ (algebraMap O K).range) (a : A) :
+    ∃ d ∈ M, ∀ x ∈ X, ∀ y ∈ Y, d • (x * y).ofConv a ∈ (algebraMap O K).range := by
+  simp only [AlgHom.convMul_apply]
+  induction (Coalgebra.comul a : A ⊗[O] A) using TensorProduct.inductionOn with
+  | tmul a b =>
+    obtain ⟨d, hd, hdX⟩ := hX a
+    obtain ⟨e, he, heY⟩ := hY b
+    refine ⟨d * e, mul_mem hd he, fun x hx y hy ↦ ?_⟩
+    simpa only [Algebra.TensorProduct.lift_tmul, smul_mul_smul_comm] using
+      mul_mem (hdX x hx) (heY y hy)
+  | add s t hs ht =>
+    obtain ⟨d, hd, hds⟩ := hs
+    obtain ⟨e, he, het⟩ := ht
+    refine ⟨d * e, mul_mem hd he, fun x hx y hy ↦ ?_⟩
+    rw [map_add, smul_add, mul_smul, mul_smul, smul_comm d e, Algebra.smul_def e,
+      Algebra.smul_def d (e • _)]
+    exact add_mem (mul_mem ⟨e, rfl⟩ (hds x hx y hy)) (mul_mem ⟨d, rfl⟩ (het x hx y hy))
+
+/-- **Functions have bounded denominators on double cosets of the integral points.** Let `K` be the
+total ring of fractions of `O`, let `g` be a `K`-valued point and `a` a function. There is a
+nonzerodivisor `d` of `O` such that `d a(x g y) ∈ O` for all `O`-valued points `x` and `y`. -/
+theorem exists_forall_smul_mapValue_mul_mul_mapValue_apply_mem_range [IsFractionRing O K]
+    (g : WithConv (A →ₐ[O] K)) (a : A) :
+    ∃ d ∈ O⁰, ∀ x y : WithConv (A →ₐ[O] O),
+      d • (AlgHom.mapValue (Algebra.ofId O K) x * g *
+        AlgHom.mapValue (Algebra.ofId O K) y).ofConv a ∈ (algebraMap O K).range := by
+  let X : Set (WithConv (A →ₐ[O] K)) := Set.range (AlgHom.mapValue (Algebra.ofId O K))
+  have hX (a : A) : ∃ d ∈ O⁰, ∀ x ∈ X, d • x.ofConv a ∈ (algebraMap O K).range :=
+    ⟨1, one_mem _, by rintro _ ⟨x, rfl⟩; exact ⟨x.ofConv a, by simp⟩⟩
+  have hXg (a : A) : ∃ d ∈ O⁰, ∀ x ∈ X * {g}, d • x.ofConv a ∈ (algebraMap O K).range := by
+    obtain ⟨d, hd, h⟩ := exists_forall_smul_mul_apply_mem_range (Y := {g}) hX (fun b ↦ by
+      obtain ⟨d, r, hr⟩ := IsLocalization.exists_integer_multiple O⁰ (g.ofConv b)
+      exact ⟨d, d.property, by rintro _ rfl; exact ⟨r, hr⟩⟩) a
+    exact ⟨d, hd, by rintro _ ⟨x, hx, y, hy, rfl⟩; exact h x hx y hy⟩
+  obtain ⟨d, hd, h⟩ := exists_forall_smul_mul_apply_mem_range hXg hX a
+  exact ⟨d, hd, fun x y ↦ h _ (Set.mul_mem_mul ⟨x, rfl⟩ rfl) _ ⟨y, rfl⟩⟩
+
+end BoundedDenominators
 
 end TauCeti.IntegralModel

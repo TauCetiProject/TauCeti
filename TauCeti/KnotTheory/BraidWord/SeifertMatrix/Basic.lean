@@ -11,7 +11,7 @@ public import TauCeti.KnotTheory.Signature
 public import TauCeti.KnotTheory.TristramLevine.Basic
 
 import TauCeti.Data.List.AppendCons
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # The Seifert matrix of a closed braid
