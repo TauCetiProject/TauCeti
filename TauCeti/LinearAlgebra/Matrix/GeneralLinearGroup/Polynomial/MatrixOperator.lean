@@ -163,7 +163,7 @@ theorem coe_matrixOperator_ofNilpotent (f : Matrix κ κ R) {ν : Matrix ι ι A
   -- Both sides are images of classes over the matrix ring `S = Matrix ι ι A[X]`.
   let w : GL κ (Matrix ι ι A[X]) :=
     (compGL κ ι A[X]).symm ((Equiv.prodComm ι κ).reindexGL A[X] v)
-  have hN : IsNilpotent (ν.map (monomial 1)) := Matrix.isNilpotent_map_monomial_one_iff.2 hν
+  have hN : IsNilpotent (ν.map (monomial 1)) := Matrix.isNilpotent_map_monomial_iff.2 hν
   have key := AlgebraicK1.mkOfFintype_eq_ofUnits_of_coe_eq_map_aeval hN
     (M := 1 - (X : R[X]) • f.map C) (by
       ext i j
@@ -182,11 +182,12 @@ theorem matrixOperator_eq_of_charpolyRev_eq {μ : Type*} [Fintype μ] [Decidable
     {f : Matrix κ κ R} {g : Matrix μ μ R} (h : f.charpolyRev = g.charpolyRev) :
     matrixOperator A f = matrixOperator A g := by
   refine hom_ext fun n ν hν ↦ Subtype.ext ?_
-  obtain ⟨u, hu⟩ := isUnit_aeval_of_isNilpotent (Matrix.isNilpotent_map_monomial_one_iff.2 hν)
+  obtain ⟨u, hu⟩ := isUnit_aeval_of_isNilpotent (Matrix.isNilpotent_map_monomial_iff.2 hν)
     (f.coeff_charpolyRev_zero ▸ isUnit_one)
   rw [coe_matrixOperator_ofNilpotent f hν hu, coe_matrixOperator_ofNilpotent g hν (h ▸ hu)]
 
 /-- Composing the operators of two matrices gives the operator of their Kronecker product. -/
+@[simp]
 theorem matrixOperator_matrixOperator {μ : Type*} [Fintype μ] [DecidableEq μ] [Nonempty μ]
     (f : Matrix κ κ R) (g : Matrix μ μ R) (x : algebraicNK1 A) :
     matrixOperator A g (matrixOperator A f x) = matrixOperator A (f.kronecker g) x := by
@@ -226,7 +227,7 @@ theorem matrixOperator_fromBlocks_zero₂₁ {μ : Type*} [Fintype μ] [Decidabl
     (f : Matrix κ κ R) (Y : Matrix κ μ R) (g : Matrix μ μ R) :
     matrixOperator A (fromBlocks f Y 0 g) = matrixOperator A f * matrixOperator A g := by
   refine hom_ext fun n ν hν ↦ Subtype.ext ?_
-  have hN := Matrix.isNilpotent_map_monomial_one_iff.2 hν
+  have hN := Matrix.isNilpotent_map_monomial_iff.2 hν
   obtain ⟨u, hu⟩ := isUnit_aeval_of_isNilpotent hN (f.coeff_charpolyRev_zero ▸ isUnit_one)
   obtain ⟨v, hv⟩ := isUnit_aeval_of_isNilpotent hN (g.coeff_charpolyRev_zero ▸ isUnit_one)
   rw [_root_.mul_apply, Subgroup.coe_mul, coe_matrixOperator_ofNilpotent f hν hu,

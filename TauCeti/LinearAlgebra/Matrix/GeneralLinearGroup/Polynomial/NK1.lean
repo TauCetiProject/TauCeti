@@ -248,14 +248,15 @@ theorem exists_ofNilpotent_eq (x : algebraicNK1 A) :
         c * (1 - ν.map (monomial 1)) := by
       have hν' : (γ : Matrix (Fin n) (Fin n) A) * ν = -δ := by
         simp [ν]
-      have hcν : (c : Matrix (Fin n) (Fin n) A[X]) * ν.map (monomial 1) =
-          (γ * ν : Matrix (Fin n) (Fin n) A).map (monomial 1) := by
+      have hcγ : (c : Matrix (Fin n) (Fin n) A[X]) =
+          (γ : Matrix (Fin n) (Fin n) A).map (monomial 0) := by
         ext i j : 1
-        simp [c, Matrix.mul_apply, C_mul_monomial]
-      rw [mul_sub, mul_one, hcν, hν']
+        simp [c]
+      rw [mul_sub, mul_one, hcγ, Matrix.map_monomial_mul_map_monomial, hν', zero_add]
       ext i j : 1
-      simpa [c, γ, δ, add_comm, C_mul_X_eq_monomial] using
-        eq_X_add_C_of_natDegree_le_one (hP i j)
+      -- A polynomial of degree at most one is `p₀ + p₁ X`.
+      conv_lhs => rw [eq_X_add_C_of_natDegree_le_one (hP i j), C_mul_X_eq_monomial, add_comm]
+      simp [γ, δ]
     rw [Units.val_mul, hU', ← mul_assoc, Units.inv_mul, one_mul]
   refine ⟨n, ν, Matrix.isUnit_one_sub_map_monomial_one_iff.1 (hν ▸ Units.isUnit _),
     Subtype.ext ?_⟩

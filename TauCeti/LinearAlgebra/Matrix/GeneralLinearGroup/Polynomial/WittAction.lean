@@ -135,7 +135,7 @@ private theorem mulSupport_factor_ofNilpotent_subset (a : ℕ → R) {ν : Matri
 private theorem finite_mulSupport_factor (a : ℕ → R) (z : algebraicNK1 A) :
     (Function.mulSupport fun m ↦ factor A m (a (m + 1)) z).Finite := by
   obtain ⟨k, ν, hν, rfl⟩ := exists_ofNilpotent_eq z
-  obtain ⟨n, hn⟩ := Matrix.isNilpotent_map_monomial_one_iff.2 hν
+  obtain ⟨n, hn⟩ := Matrix.isNilpotent_map_monomial_iff.2 hν
   exact (Finset.range n).finite_toSet.subset (mulSupport_factor_ofNilpotent_subset a hν hn)
 
 /-! ### The action -/
@@ -175,7 +175,7 @@ private theorem coe_wittOperator_ofNilpotent (x : BigWittVector ⊤ R) {ν : Mat
 private theorem wittOperator_add (x y : BigWittVector ⊤ R) :
     wittOperator A (x + y) = wittOperator A x * wittOperator A y := by
   refine hom_ext fun k ν hν ↦ Subtype.ext ?_
-  obtain ⟨n, hn⟩ := Matrix.isNilpotent_map_monomial_one_iff.2 hν
+  obtain ⟨n, hn⟩ := Matrix.isNilpotent_map_monomial_iff.2 hν
   have hunit (z : BigWittVector ⊤ R) : IsUnit (PowerSeries.aevalOfPowEqZero _ hn
       (PowerSeries.tprodOneSubCMulXPow z.coeff)) :=
     (PowerSeries.isUnit_iff_constantCoeff.2 (by simp)).map _
@@ -227,7 +227,7 @@ theorem wittAction_eq_ofMul_matrixOperator {κ : Type*} [Fintype κ] [DecidableE
   refine Additive.toMul.injective ?_
   rw [toMul_wittAction_apply, toMul_ofMul]
   refine DFunLike.congr_fun (hom_ext fun k ν hν ↦ Subtype.ext ?_) z.toMul
-  obtain ⟨n, hn⟩ := Matrix.isNilpotent_map_monomial_one_iff.2 hν
+  obtain ⟨n, hn⟩ := Matrix.isNilpotent_map_monomial_iff.2 hν
   obtain ⟨u, hu⟩ := isUnit_aeval_of_isNilpotent ⟨n, hn⟩ (f.coeff_charpolyRev_zero ▸ isUnit_one)
   rw [coe_matrixOperator_ofNilpotent f hν hu]
   refine coe_wittOperator_ofNilpotent x hν hn (hu.trans ?_)
@@ -239,7 +239,7 @@ theorem wittAction_eq_ofMul_matrixOperator {κ : Type*} [Fintype κ] [DecidableE
 theorem wittAction_teichmuller_ofNilpotent (r : R) {ν : Matrix ι ι A} (hν : IsNilpotent ν) :
     wittAction R A (BigWittVector.teichmuller ⊤ r) (.ofMul (ofNilpotent ν hν)) =
       .ofMul (ofNilpotent (r • ν) (hν.smul r)) := by
-  obtain ⟨n, hn⟩ := Matrix.isNilpotent_map_monomial_one_iff.2 hν
+  obtain ⟨n, hn⟩ := Matrix.isNilpotent_map_monomial_iff.2 hν
   obtain ⟨u, hu⟩ := Matrix.isUnit_one_sub_map_monomial_one_iff.2 (hν.smul r)
   refine Additive.toMul.injective (Subtype.ext ?_)
   rw [toMul_ofMul, coe_ofNilpotent _ hu]
@@ -267,7 +267,7 @@ theorem exists_forall_wittAction_eq_zero (z : Additive (algebraicNK1 A)) :
     ∃ N, ∀ x : BigWittVector ⊤ R, BigWittVector.restrict (T := .Ioc N) le_top x = 0 →
       wittAction R A x z = 0 := by
   obtain ⟨k, ν, hν, h⟩ := exists_ofNilpotent_eq z.toMul
-  obtain ⟨n, hn⟩ := Matrix.isNilpotent_map_monomial_one_iff.2 hν
+  obtain ⟨n, hn⟩ := Matrix.isNilpotent_map_monomial_iff.2 hν
   refine ⟨n, fun x hx ↦ Additive.toMul.injective ?_⟩
   rw [BigWittVector.restrict_eq_zero_iff] at hx
   rw [toMul_wittAction_apply, toMul_zero, wittOperator_apply]

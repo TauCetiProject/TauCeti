@@ -41,8 +41,9 @@ In particular, linear coefficients of matrix-valued curves commute with constant
 Right multiplication by a pencil `A + X B` sends coefficient `d + 1` to the combination of
 coefficients `d + 1` and `d` against `A` and `B` (`Matrix.map_coeff_mul_map_C_add_X_smul`).
 The entrywise derivative of the identity matrix vanishes (`Matrix.map_derivative_one`).
-Over any ring, the linear matrix `1 - νX` is invertible exactly when `ν` is nilpotent
-(`Matrix.isUnit_one_sub_map_monomial_one_iff`).
+The matrices `M X ^ a` with constant `M` multiply as expected
+(`Matrix.map_monomial_mul_map_monomial`), and over any ring the linear matrix `1 - νX` is invertible
+exactly when `ν` is nilpotent (`Matrix.isUnit_one_sub_map_monomial_one_iff`).
 
 Evaluating a polynomial in a matrix commutes with applying a ring homomorphism to the coefficients
 and to the entries (`Matrix.aeval_map`), and with conjugate transposition
@@ -201,32 +202,37 @@ theorem map_derivative_one [Semiring R] : (1 : Matrix n n R[X]).map derivative =
   ext i j
   by_cases hij : i = j <;> simp [hij]
 
-/-- The powers of the linear polynomial matrix `νX` are `(νX) ^ k = ν ^ k X ^ k`. -/
-theorem map_monomial_one_pow [Semiring R] (ν : Matrix n n R) (k : ℕ) :
-    ν.map (monomial 1) ^ k = (ν ^ k).map (monomial k) := by
+/-- The product of the polynomial matrices `M X ^ a` and `N X ^ b` is `(M * N) X ^ (a + b)`. -/
+theorem map_monomial_mul_map_monomial {l m p : Type*} [Fintype m] [Semiring R] (M : Matrix l m R)
+    (N : Matrix m p R) (a b : ℕ) :
+    M.map (monomial a) * N.map (monomial b) = (M * N).map (monomial (a + b)) := by
+  ext i j : 1
+  simp [Matrix.mul_apply, monomial_mul_monomial]
+
+/-- The powers of the polynomial matrix `ν X ^ d` are `(ν X ^ d) ^ k = ν ^ k X ^ (d * k)`. -/
+theorem map_monomial_pow [Semiring R] (ν : Matrix n n R) (d k : ℕ) :
+    ν.map (monomial d) ^ k = (ν ^ k).map (monomial (d * k)) := by
   induction k with
   | zero =>
     ext i j : 1
     obtain rfl | hij := eq_or_ne i j
     · simp
     · simp [hij]
-  | succ k ih =>
-    ext i j : 1
-    simp [pow_succ, ih, Matrix.mul_apply, monomial_mul_monomial]
+  | succ k ih => rw [pow_succ, ih, map_monomial_mul_map_monomial, ← pow_succ, Nat.mul_succ]
 
-/-- The linear polynomial matrix `νX` is nilpotent exactly when `ν` is. -/
+/-- The polynomial matrix `ν X ^ d` is nilpotent exactly when `ν` is. -/
 @[simp]
-theorem isNilpotent_map_monomial_one_iff [Semiring R] {ν : Matrix n n R} :
-    IsNilpotent (ν.map (monomial 1)) ↔ IsNilpotent ν := by
+theorem isNilpotent_map_monomial_iff [Semiring R] {ν : Matrix n n R} {d : ℕ} :
+    IsNilpotent (ν.map (monomial d)) ↔ IsNilpotent ν := by
   refine exists_congr fun k ↦ ?_
-  rw [map_monomial_one_pow, ← Matrix.ext_iff, ← Matrix.ext_iff]
+  rw [map_monomial_pow, ← Matrix.ext_iff, ← Matrix.ext_iff]
   simp
 
 /-- The linear polynomial matrix `1 - νX` is invertible exactly when `ν` is nilpotent. -/
 @[simp]
 theorem isUnit_one_sub_map_monomial_one_iff [Ring R] {ν : Matrix n n R} :
     IsUnit (1 - ν.map (monomial 1)) ↔ IsNilpotent ν := by
-  refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun h ↦ (isNilpotent_map_monomial_one_iff.2 h).isUnit_one_sub⟩
+  refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun h ↦ (isNilpotent_map_monomial_iff.2 h).isUnit_one_sub⟩
   -- The `k`-th coefficient of the inverse is `ν ^ k`, so it vanishes for large `k`.
   let W : Matrix n n R[X] := (u⁻¹ : GL n R[X])
   have hW : W = 1 + ν.map (monomial 1) * W := by
