@@ -18,16 +18,20 @@ Let `L/K` be a separable quadratic extension, let `σ : L → Kˢ` be a `K`-embe
 φ(y) = (σ(y) r, s(σ(y) r))
 ```
 
-realizes the transferred quadratic plane `y ↦ Tr_{L/K}(a y²)` inside `(Kˢ)²`: its standard dot
-product satisfies
+pulls the standard dot product of `(Kˢ)²` back to the trace pairing:
 
 ```text
 φ(y) · φ(y') = Tr_{L/K}(a y y').
 ```
 
+For `a ≠ 0` the map `φ` is injective, so it realizes the transferred quadratic plane
+`y ↦ Tr_{L/K}(a y²)` inside `(Kˢ)²`. For `a = 0` both the map and the form are zero.
+
 The two coordinates correspond to the two embeddings of the quadratic extension into `Kˢ`, namely
-`σ` and `s ∘ σ`. This realization is the plane on which the induced Kummer representation acts in
-the computation of the Evens norm of a Kummer class.
+`σ` and `s ∘ σ`. For `a ∈ Lˣ` the computation of the Evens norm of the Kummer class of `a` uses
+the induced Kummer representation `ρ_a` in these coordinates: applying `g ∈ G_K` to both
+coordinates gives `g(φ(y)) = ρ_a(g)ᵀ φ(y)` (`TauCeti.kummerPoint_galois`, proved downstream). Here
+the matrix `ρ_a(g)ᵀ` acts on the ambient space `(Kˢ)²`.
 
 ## Main definitions
 
@@ -35,8 +39,8 @@ the computation of the Evens norm of a Kummer class.
 
 ## Main results
 
-* `TauCeti.kummerPoint_dotProduct`: the standard dot product on the image of `φ` is the twisted
-  trace pairing `(y, y') ↦ Tr_{L/K}(a y y')`.
+* `TauCeti.kummerPoint_dotProduct`: the standard dot product `φ(y) · φ(y')` is the twisted trace
+  pairing `(y, y') ↦ Tr_{L/K}(a y y')`.
 
 ## References
 
@@ -57,9 +61,9 @@ universe u v
 variable {K : Type u} [Field K]
 
 /-- **The point of the transferred plane associated to `y ∈ L`:**
-`φ(y) = (σ(y) r, s(σ(y) r)) ∈ (Kˢ)²`, bundled as a `K`-linear map in `y`. When `r² = σ(a)` and
-`s` represents the nontrivial coset of `G_L` in `G_K`, the image of `φ` carries the transferred
-form `Tr_*⟨a⟩`. -/
+`φ(y) = (σ(y) r, s(σ(y) r)) ∈ (Kˢ)²`, bundled as a `K`-linear map in `y`. When `L/K` is separable
+quadratic, `r² = σ(a)` with `a ≠ 0`, and `s` represents the nontrivial coset of `G_L` in `G_K`, the
+map `φ` is injective and its image carries the transferred form `Tr_*⟨a⟩`. -/
 def kummerPoint {L : Type v} [Field L] [Algebra K L]
     (σ : L →ₐ[K] SeparableClosure K) (r : SeparableClosure K) (s : AbsoluteGaloisGroup K) :
     L →ₗ[K] Fin 2 → SeparableClosure K where
