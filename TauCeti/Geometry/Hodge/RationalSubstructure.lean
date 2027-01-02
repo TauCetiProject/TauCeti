@@ -46,6 +46,16 @@ used by the semisimplicity of polarizable rational Hodge structures in
   form a modular lattice under inclusion.
 * `TauCeti.Hodge.RationalHodgeSubstructure.exists_isAtom_le`: over a finite-dimensional rational
   space that lattice is atomic, its atoms being the simple substructures.
+* `TauCeti.Hodge.RationalHodgeSubstructure.level`: the greatest rational Hodge substructure
+  whose complexification lies in a given filtration step. Its universal property is
+  `…le_level_iff`, and it is functorial for rational Hodge morphisms.
+* `…mem_level_WQ_iff_mem_piece`: in weight `2 * p`, the rational level vectors are precisely
+  the vectors of Hodge type `(p,p)`.
+
+For the filtration formulation of the generalized Hodge conjecture, see A. Grothendieck,
+*Hodge's general conjecture is false for trivial reasons*, Topology 8 (1969), 299–303. For the
+rational Hodge condition, see P. Deligne, *The Hodge conjecture*, §2. The rational level
+substructure can be smaller than the rational vectors in the filtration step.
 -/
 
 public section
@@ -307,6 +317,195 @@ rational space that lattice is atomic. -/
 theorem exists_isAtom_le [Module.Finite ℚ Vℚ] {W : RationalHodgeSubstructure hℚ hs} (hW : W ≠ ⊥) :
     ∃ U : RationalHodgeSubstructure hℚ hs, IsAtom U ∧ U ≤ W :=
   (eq_bot_or_exists_atom_le W).resolve_left hW
+
+/-! ### The rational level filtration -/
+
+section Level
+
+/-- Among rational Hodge substructures inside a filtration step there is a greatest one.
+Their sum is again a rational Hodge substructure. -/
+private theorem exists_isGreatest_level (p : ℤ) :
+    ∃ W : RationalHodgeSubstructure hℚ hs, IsGreatest {U | U.WC ≤ hs.F p} W := by
+  classical
+  let A := {U : RationalHodgeSubstructure hℚ hs // U.WC ≤ hs.F p}
+  let WQ := ⨆ i : A, i.val.WQ
+  have hWC : rationalToComplexSubmodule hℚ hℂ WQ = ⨆ i : A, i.val.WC := by
+    simp only [WQ, rationalToComplexSubmodule_iSup, WC_def]
+  let W : RationalHodgeSubstructure hℚ hs :=
+    { WQ := WQ
+      hodge_spanning := by
+        rw [hWC]
+        apply le_antisymm
+        · refine iSup_le fun i ↦ i.val.isSubstructure.le_iSup_inf_piece.trans ?_
+          exact iSup_mono fun q ↦ inf_le_inf (le_iSup (fun i : A ↦ i.val.WC) i) le_rfl
+        · exact iSup_le fun _ ↦ inf_le_left }
+  refine ⟨W, ?_, fun U hU ↦ ?_⟩
+  · rw [Set.mem_ofPred_eq, WC_def, show W.WQ = WQ from rfl, hWC]
+    exact iSup_le fun i ↦ i.property
+  · exact le_def.mpr (le_iSup (fun i : A ↦ i.val.WQ) ⟨U, hU⟩)
+
+/-- The rational level piece is the greatest rational Hodge substructure whose
+complexification lies in the given Hodge filtration step. -/
+noncomputable def level (hℚ : IsBaseChange ℚ ιℚ) (hs : HodgeStructure hℂ n) (p : ℤ) :
+    RationalHodgeSubstructure hℚ hs :=
+  (exists_isGreatest_level (hℚ := hℚ) (hs := hs) p).choose
+
+/-- The complexification of a rational level piece lies in the Hodge filtration. -/
+theorem level_WC_le (p : ℤ) : (level hℚ hs p).WC ≤ hs.F p :=
+  (exists_isGreatest_level (hℚ := hℚ) (hs := hs) p).choose_spec.1
+
+/-- The universal property of the rational level piece. -/
+theorem le_level_iff (W : RationalHodgeSubstructure hℚ hs) (p : ℤ) :
+    W ≤ level hℚ hs p ↔ W.WC ≤ hs.F p := by
+  constructor
+  · intro h
+    exact (rationalToComplexSubmodule_mono hℚ hℂ (le_def.mp h)).trans (level_WC_le p)
+  · intro h
+    exact (exists_isGreatest_level (hℚ := hℚ) (hs := hs) p).choose_spec.2 h
+
+/-- A rational vector lies in the level precisely when it belongs to a rational Hodge
+substructure whose complexification lies in the corresponding filtration step. -/
+theorem mem_level_WQ_iff (p : ℤ) (x : Vℚ) :
+    x ∈ (level hℚ hs p).WQ ↔
+      ∃ W : RationalHodgeSubstructure hℚ hs, x ∈ W.WQ ∧ W.WC ≤ hs.F p := by
+  constructor
+  · intro hx
+    exact ⟨level hℚ hs p, hx, level_WC_le p⟩
+  · rintro ⟨W, hx, hW⟩
+    exact (le_def.mp ((le_level_iff W p).mpr hW)) hx
+
+/-- The rational level pieces form a decreasing filtration. -/
+theorem level_antitone : Antitone (level hℚ hs) := by
+  intro p q hpq
+  exact (le_level_iff _ p).mpr ((level_WC_le q).trans (hs.F_antitone hpq))
+
+/-- A level piece is the entire rational structure precisely when the corresponding
+Hodge filtration step is the entire complexification. -/
+@[simp]
+theorem level_eq_top_iff (p : ℤ) : level hℚ hs p = ⊤ ↔ hs.F p = ⊤ := by
+  constructor
+  · intro h
+    have hle := level_WC_le (hℚ := hℚ) (hs := hs) p
+    simpa only [h, top_WC, top_le_iff] using hle
+  · intro h
+    exact top_unique ((le_level_iff ⊤ p).mpr (by simp [h]))
+
+/-- Rationality puts the level piece in the conjugate filtration as well. -/
+theorem level_WC_le_conjF (p : ℤ) : (level hℚ hs p).WC ≤ hs.conjF p := by
+  intro x hx
+  exact (hs.mem_conjF_iff p x).mpr
+    (level_WC_le p ((level hℚ hs p).conj_mem_WC hx))
+
+/-- The complex level piece lies in the intersection of the filtration and its conjugate. -/
+theorem level_WC_le_inf (p : ℤ) :
+    (level hℚ hs p).WC ≤ hs.F p ⊓ hs.conjF p :=
+  le_inf (level_WC_le p) (level_WC_le_conjF p)
+
+/-- Hodge symmetry forces the rational level to vanish above half the weight. -/
+theorem level_eq_bot_of_weight_lt (p : ℤ) (h : n < 2 * p) : level hℚ hs p = ⊥ := by
+  apply RationalHodgeSubstructure.ext
+  rw [bot_WQ]
+  apply (rationalToComplexSubmodule_eq_bot_iff hℚ hℂ _).mp
+  rw [← WC_def]
+  apply bot_unique
+  have hle : (level hℚ hs p).WC ≤ hs.F p ⊓ hs.conjF (n + 1 - p) :=
+    le_inf (level_WC_le p)
+      ((level_WC_le_conjF p).trans (hs.conjF_antitone (by omega)))
+  exact hle.trans (le_of_eq (disjoint_iff.mp (hs.isCompl_F_conjF p).disjoint))
+
+end Level
+
+/-! ### Images of rational Hodge substructures -/
+
+section Map
+
+variable {V'ℤ : Type u'} {V'ℚ : Type v'} {V'ℂ : Type w'}
+variable [AddCommGroup V'ℤ] [AddCommGroup V'ℚ] [Module ℚ V'ℚ]
+variable [AddCommGroup V'ℂ] [Module ℂ V'ℂ]
+variable {ι'ℚ : V'ℤ →ₗ[ℤ] V'ℚ} {ι'ℂ : V'ℤ →ₗ[ℤ] V'ℂ}
+variable {h'ℚ : IsBaseChange ℚ ι'ℚ} {h'ℂ : IsBaseChange ℂ ι'ℂ}
+variable {hs' : HodgeStructure h'ℂ n} {f : Vℚ →ₗ[ℚ] V'ℚ}
+
+/-- The image of a rational Hodge substructure under a rational Hodge morphism. -/
+def map (W : RationalHodgeSubstructure hℚ hs)
+    (hf : HodgeStructureOn.IsMorphism hs hs' (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f)) :
+    RationalHodgeSubstructure h'ℚ hs' :=
+  ofIsSubstructure (W.WQ.map f) <| by
+    rw [← map_rationalToComplexSubmodule hℚ hℂ h'ℚ h'ℂ f W.WQ]
+    simpa only [WC_def, LinearMap.range_comp, Submodule.range_subtype] using
+      (hf.comp W.isSubstructure.isMorphism_subtype).isSubstructure_range
+
+/-- The rational space of the image is the usual image of the rational space. -/
+@[simp]
+theorem map_WQ (W : RationalHodgeSubstructure hℚ hs)
+    (hf : HodgeStructureOn.IsMorphism hs hs' (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f)) :
+    (W.map hf).WQ = W.WQ.map f := by
+  simp only [map, ofIsSubstructure_WQ]
+
+/-- A rational subspace whose complexification is a substructure in the filtration step
+lies in the rational level piece. -/
+theorem WQ_le_level_of_isSubstructure (hℚ : IsBaseChange ℚ ιℚ)
+    (ht : HodgeStructure hℂ n) (p : ℤ) (U : Submodule ℚ Vℚ)
+    (hU : ht.IsSubstructure (rationalToComplexSubmodule hℚ hℂ U))
+    (hF : rationalToComplexSubmodule hℚ hℂ U ≤ ht.F p) :
+    U ≤ (level hℚ ht p).WQ := by
+  let W : RationalHodgeSubstructure hℚ ht := ofIsSubstructure U hU
+  have hW : W ≤ level hℚ ht p := (le_level_iff W p).mpr (by
+    simpa only [WC_def, show W.WQ = U from ofIsSubstructure_WQ U hU] using hF)
+  simpa only [show W.WQ = U from ofIsSubstructure_WQ U hU] using le_def.mp hW
+
+/-- Complexification commutes with the image of a rational Hodge substructure. -/
+@[simp]
+theorem map_WC (W : RationalHodgeSubstructure hℚ hs)
+    (hf : HodgeStructureOn.IsMorphism hs hs' (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f)) :
+    (W.map hf).WC = W.WC.map (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f) := by
+  rw [WC_def (W.map hf), map_WQ,
+    ← map_rationalToComplexSubmodule hℚ hℂ h'ℚ h'ℂ f W.WQ, ← WC_def W]
+
+/-- Rational Hodge morphisms preserve the rational level filtration. -/
+theorem map_level_le
+    (hf : HodgeStructureOn.IsMorphism hs hs' (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f))
+    (p : ℤ) : (level hℚ hs p).map hf ≤ level h'ℚ hs' p := by
+  apply (le_level_iff _ p).mpr
+  rw [map_WC]
+  exact (Submodule.map_mono (level_WC_le p)).trans (hf.map_F_le p)
+
+end Map
+
+section MiddleWeight
+
+/-- At or above half the weight, the complexified level lies in the indexed Hodge piece. -/
+theorem level_WC_le_piece (p : ℤ) (hn : n ≤ 2 * p) :
+    (level hℚ hs p).WC ≤ hs.piece p := by
+  rw [hs.piece_def]
+  exact (level_WC_le_inf p).trans (inf_le_inf_left _ (hs.conjF_antitone (by omega)))
+
+/-- The ordinary rational Hodge condition is the middle-weight rational level condition. -/
+@[simp]
+theorem mem_level_WQ_iff_mem_piece (p : ℤ) (hn : n ≤ 2 * p) (x : Vℚ) :
+    x ∈ (level hℚ hs p).WQ ↔ rationalToComplexMap hℚ ιℂ x ∈ hs.piece p := by
+  constructor
+  · intro hx
+    apply level_WC_le_piece (hℚ := hℚ) (hs := hs) p hn
+    rw [WC_def]
+    simpa only [rationalToComplexLinearEquiv_one_tmul] using
+      rationalToComplexLinearEquiv_one_tmul_mem hℚ hℂ hx
+  · intro hx
+    have hline : rationalToComplexSubmodule hℚ hℂ (Submodule.span ℚ {x}) ≤ hs.piece p := by
+      rw [rationalToComplexSubmodule_span, Set.image_singleton]
+      exact Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hx)
+    let W : RationalHodgeSubstructure hℚ hs :=
+      { WQ := Submodule.span ℚ {x}
+        hodge_spanning := le_antisymm
+          ((le_inf le_rfl hline).trans
+            (le_iSup (fun q : ℤ ↦
+              rationalToComplexSubmodule hℚ hℂ (Submodule.span ℚ {x}) ⊓ hs.piece q) p))
+          (iSup_le fun _ ↦ inf_le_left) }
+    have hW : W ≤ level hℚ hs p :=
+      (le_level_iff W p).mpr (by rw [WC_def]; exact hline.trans (hs.piece_le_F p))
+    exact le_def.mp hW (Submodule.mem_span_singleton_self x)
+
+end MiddleWeight
 
 end RationalHodgeSubstructure
 

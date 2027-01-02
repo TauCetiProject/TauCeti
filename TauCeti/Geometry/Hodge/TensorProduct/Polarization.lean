@@ -177,13 +177,13 @@ theorem tensorProduct (h : IsPolarization hℂ hs Q) (h' : IsPolarization h'ℂ 
     -- The complexification of `v` pairs to zero with everything, hence with the conjugate of its
     -- Weil transform, so it vanishes by positivity of the Hodge form.
     have hzero : ∀ z, (bilinForm hℂ Q).tmul (bilinForm h'ℂ Q')
-        (tensorLatticeMap ιℂ ι'ℂ v) z = 0 := by
+        (tensorLatticeMap (R := ℂ) ιℂ ι'ℂ v) z = 0 := by
       intro z
       induction z using (isBaseChange_tensorLatticeMap hℂ h'ℂ).inductionOn with
       | tmul w => rw [← hBℂ, bilinForm_apply, hv w, map_zero]
       | smul c z hz => rw [map_smul, hz, smul_zero]
       | add z z' hz hz' => rw [map_add, hz, hz', add_zero]
-    have hι : tensorLatticeMap ιℂ ι'ℂ v = 0 := by
+    have hι : tensorLatticeMap (R := ℂ) ιℂ ι'ℂ v = 0 := by
       by_contra hne
       have hpos := tmul_weilOperator_conj_self_pos h h' hne
       rw [tmul_symm_weight h h', hzero, mul_zero] at hpos

@@ -70,6 +70,8 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
 * `Module.Basis.isLocalizedModule_of_map_basis`,
   `Module.Basis.isLocalizedModule_of_map_basis_of_smul_eq`: a linear map sending a basis to a basis
   over a localization at the image of a submonoid `T` is a localization at `T`.
+* `TauCeti.tensorLatticeMap`, `TauCeti.isBaseChange_tensorLatticeMap`: tensor products of
+  integral structure maps and their base-change property.
 * `IsBaseChange.tensorProduct`: a tensor product of base changes is a base change of the tensor
   product.
 * `IsBaseChange.equiv_toLinearMap`: the underlying `S`-linear map of `hf.equiv` is
@@ -976,3 +978,42 @@ theorem exists_restrictScalars_eq_baseChange (hφ : IsBaseChange S φ.toLinearMa
 end IsBaseChange
 
 end FinitePow
+
+namespace TauCeti
+
+universe u v
+
+variable {V : Type u} {Vℂ : Type v} [AddCommGroup V]
+variable [AddCommGroup Vℂ] {ιℂ : V →ₗ[ℤ] Vℂ}
+variable {V' : Type*} {V'ℂ : Type*} [AddCommGroup V']
+variable [AddCommGroup V'ℂ] {ι'ℂ : V' →ₗ[ℤ] V'ℂ}
+
+section TensorLattice
+
+variable {R : Type*} [CommRing R] [Module R Vℂ] [Module R V'ℂ]
+
+variable (ιℂ ι'ℂ) in
+/-- The integral structure map of a tensor product of two scalar extensions.
+
+The map is restated through `AddMonoidHom.toIntLinearMap` to use the canonical integer
+module structures on both sides. -/
+noncomputable def tensorLatticeMap : V ⊗[ℤ] V' →ₗ[ℤ] Vℂ ⊗[R] V'ℂ :=
+  (TensorProduct.mapOfCompatibleSMul R ℤ ℤ Vℂ V'ℂ ∘ₗ
+    TensorProduct.map ιℂ ι'ℂ).toAddMonoidHom.toIntLinearMap
+
+/-- The structure map of a tensor product of scalar extensions on a pure tensor. -/
+@[simp]
+theorem tensorLatticeMap_tmul (v : V) (v' : V') :
+    tensorLatticeMap (R := R) ιℂ ι'ℂ (v ⊗ₜ v') = ιℂ v ⊗ₜ[R] ι'ℂ v' :=
+  by simp only [tensorLatticeMap, AddMonoidHom.coe_toIntLinearMap,
+    LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, TensorProduct.map_tmul,
+    TensorProduct.mapOfCompatibleSMul_tmul]
+
+/-- The tensor product of two scalar extensions is a scalar extension of their lattices. -/
+theorem isBaseChange_tensorLatticeMap (hR : IsBaseChange R ιℂ) (h'R : IsBaseChange R ι'ℂ) :
+    IsBaseChange R (tensorLatticeMap (R := R) ιℂ ι'ℂ) :=
+  hR.tensorProduct h'R
+
+end TensorLattice
+
+end TauCeti

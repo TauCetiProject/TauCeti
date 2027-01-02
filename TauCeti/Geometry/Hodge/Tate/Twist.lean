@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Hodge.RationalSubstructure
 public import TauCeti.Geometry.Hodge.WeilOperator
 
 /-!
@@ -32,6 +33,10 @@ The convention follows Voisin, *Hodge Theory and Complex Algebraic Geometry I*, 
 * `TauCeti.Hodge.HodgeStructureOn.tateTwist`: the Tate twist of a pure Hodge structure.
 * `TauCeti.Hodge.HodgeStructureOn.tateTwist_piece`: its component in degree `p` is the original
   component in degree `p + m`.
+* `TauCeti.Hodge.HodgeStructureOn.isSubstructure_tateTwist_iff`: twisting preserves sub-Hodge
+  structures on the underlying space.
+* `TauCeti.Hodge.RationalHodgeSubstructure.level_tateTwist_WQ`: the rational level filtration
+  shifts by the twist index.
 * `TauCeti.Hodge.HodgeStructureOn.tateTwist_weilOperator`: a Tate twist has the same Weil
   operator.
 * `TauCeti.Hodge.HodgeStructure.Hom.tateTwist`: the induced operation on Hodge morphisms.
@@ -122,6 +127,19 @@ theorem tateTwist_piece (hs : HodgeStructureOn W ω n) (m p : ℤ) :
   rw [piece_def, piece_def, tateTwist_F, tateTwist_conjF]
   congr 2
   ring
+
+/-- Tate twisting preserves the sub-Hodge structures of the underlying space. -/
+@[simp]
+theorem isSubstructure_tateTwist_iff (hs : HodgeStructureOn W ω n)
+    (m : ℤ) (U : Submodule ℂ W) :
+    (hs.tateTwist m).IsSubstructure U ↔ hs.IsSubstructure U := by
+  have hsup : (⨆ p, U ⊓ (hs.tateTwist m).piece p) = ⨆ p, U ⊓ hs.piece p :=
+    (Equiv.addRight m).iSup_congr fun p ↦ by simp
+  constructor
+  · intro h
+    exact ⟨h.conj_mem, hsup ▸ h.le_iSup_inf_piece⟩
+  · intro h
+    exact ⟨h.conj_mem, hsup.symm ▸ h.le_iSup_inf_piece⟩
 
 /-- The Hodge numbers of a Tate twist are translated by `m`. -/
 @[simp]
@@ -277,5 +295,34 @@ theorem IsPolarizable.tateTwist (h : IsPolarizable hℂ hs) (m : ℤ) :
   rw [isPolarizable_iff_nonempty] at h ⊢
   obtain ⟨P⟩ := h
   exact ⟨P.tateTwist m⟩
+
+namespace RationalHodgeSubstructure
+
+variable {Vℤ : Type u} {Vℚ : Type v} {Vℂ : Type w}
+variable [AddCommGroup Vℤ] [AddCommGroup Vℚ] [Module ℚ Vℚ]
+variable [AddCommGroup Vℂ] [Module ℂ Vℂ]
+variable {ιℚ : Vℤ →ₗ[ℤ] Vℚ} {ιℂ : Vℤ →ₗ[ℤ] Vℂ}
+variable {hℚ : IsBaseChange ℚ ιℚ} {hℂ : IsBaseChange ℂ ιℂ}
+variable {n : ℤ} (hs : HodgeStructure hℂ n)
+
+/-- The rational level filtration of a Tate twist is shifted by the twist index. -/
+@[simp]
+theorem level_tateTwist_WQ (m p : ℤ) :
+    (level hℚ (hs.tateTwist m) p).WQ = (level hℚ hs (p + m)).WQ := by
+  apply le_antisymm
+  · apply WQ_le_level_of_isSubstructure hℚ hs (p + m) (level hℚ (hs.tateTwist m) p).WQ
+    · rw [← WC_def]
+      exact (HodgeStructureOn.isSubstructure_tateTwist_iff hs m _).mp
+        (level hℚ (hs.tateTwist m) p).isSubstructure
+    · rw [← WC_def, ← HodgeStructureOn.tateTwist_F hs m p]
+      exact level_WC_le (hℚ := hℚ) (hs := hs.tateTwist m) p
+  · apply WQ_le_level_of_isSubstructure hℚ (hs.tateTwist m) p (level hℚ hs (p + m)).WQ
+    · rw [← WC_def]
+      exact (HodgeStructureOn.isSubstructure_tateTwist_iff hs m _).mpr
+        (level hℚ hs (p + m)).isSubstructure
+    · rw [HodgeStructureOn.tateTwist_F, ← WC_def]
+      exact level_WC_le (hℚ := hℚ) (hs := hs) (p + m)
+
+end RationalHodgeSubstructure
 
 end TauCeti.Hodge

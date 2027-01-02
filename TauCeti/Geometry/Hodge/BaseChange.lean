@@ -77,8 +77,9 @@ imposed later as structure data.
   induced by the dual of a rational basis.
 * `TauCeti.Hodge.rationalToComplexSubmodule_conj`: the complexification of a rational subspace is
   stable under lattice-induced conjugation.
-* `TauCeti.Hodge.rationalToComplexSubmodule_sup`: complexification preserves joins of rational
-  subspaces.
+* `TauCeti.Hodge.rationalToComplexSubmodule_sup` and
+  `TauCeti.Hodge.rationalToComplexSubmodule_iSup`: complexification preserves finite and arbitrary
+  joins of rational subspaces.
 * `TauCeti.Hodge.rationalToComplexSubmodule_eq_bot_iff`: only the zero subspace has trivial
   complexification.
 * `TauCeti.Hodge.rationalToComplexSubmodule_le_iff`: an inclusion of rational subspaces can be
@@ -140,11 +141,12 @@ local instance (priority := low) moduleRatOfComplex : Module ℚ Vℂ :=
   Module.restrictScalars ℚ ℂ Vℂ
 local instance ratComplexScalarTower : IsScalarTower ℚ ℂ Vℂ :=
   IsScalarTower.restrictScalars ℚ ℂ Vℂ
-local instance : IsScalarTower ℤ ℚ ℂ where
+local instance intRatComplexScalarTower : IsScalarTower ℤ ℚ ℂ where
   smul_assoc z q w := by
     norm_num [Algebra.smul_def, smul_eq_mul]
     ring
-local instance : IsScalarTower ℤ ℚ Vℂ := IsScalarTower.to₁₂₄ ℤ ℚ ℂ Vℂ
+local instance intRatOfComplexScalarTower : IsScalarTower ℤ ℚ Vℂ :=
+  IsScalarTower.to₁₂₄ ℤ ℚ ℂ Vℂ
 
 /-- The canonical `ℚ`-linear structure map from an abstract rationalification to an abstract
 complexification of the same integral module.
@@ -237,6 +239,19 @@ theorem rationalToComplexSubmodule_eq_span (hℚ : IsBaseChange ℚ ιℚ)
   · rintro ⟨y, hy, rfl⟩
     exact ⟨1 ⊗ₜ[ℚ] y, ⟨y, hy, rfl⟩, by simp⟩
 
+/-- Complexification carries the rational span of a set to the complex span of its image. -/
+@[simp]
+theorem rationalToComplexSubmodule_span (hℚ : IsBaseChange ℚ ιℚ)
+    (hℂ : IsBaseChange ℂ ιℂ) (s : Set Vℚ) :
+    rationalToComplexSubmodule hℚ hℂ (Submodule.span ℚ s) =
+      Submodule.span ℂ (rationalToComplexMap hℚ ιℂ '' s) := by
+  rw [rationalToComplexSubmodule, Submodule.baseChange_span, Submodule.map_span,
+    Set.image_image]
+  congr 1
+  apply Set.image_congr
+  intro x _
+  exact rationalToComplexLinearEquiv_one_tmul hℚ hℂ x
+
 /-- A rational vector belonging to a rational subspace belongs to its complexification. -/
 theorem rationalToComplexLinearEquiv_one_tmul_mem (hℚ : IsBaseChange ℚ ιℚ)
     (hℂ : IsBaseChange ℂ ιℂ) {W : Submodule ℚ Vℚ} {x : Vℚ} (hx : x ∈ W) :
@@ -300,6 +315,14 @@ theorem rationalToComplexSubmodule_sup (hℚ : IsBaseChange ℚ ιℚ)
   exact Submodule.add_mem _
     (Submodule.mem_sup_left (rationalToComplexLinearEquiv_one_tmul_mem hℚ hℂ hy))
     (Submodule.mem_sup_right (rationalToComplexLinearEquiv_one_tmul_mem hℚ hℂ hz))
+
+/-- Complexification preserves arbitrary joins of rational subspaces. -/
+@[simp]
+theorem rationalToComplexSubmodule_iSup {ι : Sort*} (hℚ : IsBaseChange ℚ ιℚ)
+    (hℂ : IsBaseChange ℂ ιℂ) (W : ι → Submodule ℚ Vℚ) :
+    rationalToComplexSubmodule hℚ hℂ (⨆ i, W i) =
+      ⨆ i, rationalToComplexSubmodule hℚ hℂ (W i) := by
+  simp only [rationalToComplexSubmodule, Submodule.baseChange_iSup, Submodule.map_iSup]
 
 /-- The canonical equivalence from the concrete complexification `ℂ ⊗[ℚ] W` of a rational
 subspace onto the complexification of `W` inside the ambient complexification. -/
@@ -796,5 +819,68 @@ theorem rationalMapToComplex_inr :
   simp [rationalToComplexMap_prodMap hℚ h'ℚ]
 
 end Prod
+
+universe u₁ u₂ v₁ v₂ w₁ w₂
+
+variable {I : Type u₁} {J : Type u₂} {A : Type v₁} {B : Type v₂} {X : Type w₁} {Y : Type w₂}
+variable [AddCommGroup I] [AddCommGroup J]
+variable [AddCommGroup A] [Module ℚ A] [AddCommGroup B] [Module ℚ B]
+variable [AddCommGroup X] [Module ℂ X] [AddCommGroup Y] [Module ℂ Y]
+variable {i : I →ₗ[ℤ] A} {j : J →ₗ[ℤ] B}
+variable {c : I →ₗ[ℤ] X} {d : J →ₗ[ℤ] Y}
+
+attribute [local instance low] moduleRatOfComplex
+attribute [local instance] ratComplexScalarTower
+attribute [local instance] intRatComplexScalarTower intRatOfComplexScalarTower
+
+/-- Complexification of a rational tensor acts componentwise on pure tensors. -/
+@[simp]
+theorem rationalToComplexMap_tensorProduct_tmul (hi : IsBaseChange ℚ i) (hj : IsBaseChange ℚ j)
+    (x : A) (y : B) :
+    rationalToComplexMap (isBaseChange_tensorLatticeMap hi hj)
+        (tensorLatticeMap (R := ℂ) c d) (x ⊗ₜ[ℚ] y) =
+      rationalToComplexMap hi c x ⊗ₜ[ℂ] rationalToComplexMap hj d y := by
+  induction x using hi.inductionOn with
+  | tmul v =>
+    induction y using hj.inductionOn with
+    | tmul w =>
+      rw [← tensorLatticeMap_tmul (R := ℚ) (ιℂ := i) (ι'ℂ := j) v w,
+        rationalToComplexMap_apply_ι, tensorLatticeMap_tmul]
+      simp
+    | smul q y hy =>
+      rw [TensorProduct.tmul_smul, map_smul, hy]
+      simp only [map_smul, TensorProduct.tmul_smul]
+    | add y z hy hz =>
+      simp only [TensorProduct.tmul_add, map_add] at *
+      rw [hy, hz]
+  | smul q x hx =>
+    rw [← TensorProduct.smul_tmul' q x y, map_smul, hx]
+    simp only [map_smul, ← TensorProduct.smul_tmul']
+  | add x z hx hz =>
+    simp only [TensorProduct.add_tmul, map_add] at *
+    rw [hx, hz]
+
+/-- Complexification of the tensor-product image is the tensor-product image of the
+complexifications. -/
+@[simp]
+theorem rationalToComplexSubmodule_tensorProduct (hi : IsBaseChange ℚ i)
+    (hj : IsBaseChange ℚ j) (hc : IsBaseChange ℂ c) (hd : IsBaseChange ℂ d)
+    (U : Submodule ℚ A) (V : Submodule ℚ B) :
+    rationalToComplexSubmodule (isBaseChange_tensorLatticeMap hi hj)
+        (isBaseChange_tensorLatticeMap hc hd) (Submodule.map₂ (TensorProduct.mk ℚ A B) U V) =
+      Submodule.map₂ (TensorProduct.mk ℂ X Y)
+        (rationalToComplexSubmodule hi hc U) (rationalToComplexSubmodule hj hd V) := by
+  rw [Submodule.map₂_eq_span_image2,
+    rationalToComplexSubmodule_span (isBaseChange_tensorLatticeMap hi hj)
+      (isBaseChange_tensorLatticeMap hc hd),
+    rationalToComplexSubmodule_eq_span hi hc U, rationalToComplexSubmodule_eq_span hj hd V,
+    Submodule.map₂_span_span]
+  simp only [rationalToComplexLinearEquiv_one_tmul]
+  rw [Set.image_image2_distrib
+    (f := fun a b ↦ (TensorProduct.mk ℚ A B) a b)
+    (f' := fun a b ↦ (TensorProduct.mk ℂ X Y) a b)
+    (g₁ := rationalToComplexMap hi c) (g₂ := rationalToComplexMap hj d)
+    (rationalToComplexMap_tensorProduct_tmul hi hj)]
+
 
 end TauCeti.Hodge
