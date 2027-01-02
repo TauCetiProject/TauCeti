@@ -77,8 +77,8 @@ theorem smallEtaleDerivedGaloisAction_smallEtaleDerivedCoverMap_genericFiberMapO
           (genericFiberMapOfHom R Ω f hf) (genericFiberMapOfHom_genericFiberι R Ω f hf) Λ M n
         (smallEtaleDerivedGaloisAction R Ω toBase Λ M n σ x) := by
   simp only [smallEtaleDerivedGaloisAction_apply]
-  exact Scheme.Hom.smallEtaleDerivedCoverAction_smallEtaleDerivedCoverMap _ _ _ _ _ _ _ _ _ _
-    (genericFiberMap_genericFiberMapOfHom R Ω f hf (σ : Ω →ₐ[R] Ω)) M x
+  exact Scheme.Hom.smallEtaleDerivedCoverAction_smallEtaleDerivedCoverMap
+    (hh := genericFiberMap_genericFiberMapOfHom R Ω f hf (σ : Ω →ₐ[R] Ω)) ..
 
 end General
 
