@@ -47,7 +47,7 @@ writes `α` as `s • μ + ν` with `ν i < s i`.
   quotients.
 * `Finsupp.nsmul_add_eq_nsmul_add_iff`: `p • μ + ν` determines `μ` and `ν` when the entries of `ν`
   are below `p`.
-* `Finsupp.bijective_add_sumElim_nsmul`: for `n ≠ 0`, every exponent on `σ ⊕ σ` is uniquely
+* `Finsupp.bijective_add_sumElim_nsmul`: for every `n`, each exponent on `σ ⊕ σ` is uniquely
   `k + (n • u, u)` with `k (inl i) < n` or `k (inr i) = 0` for each `i`.
 * `Finsupp.nsmul_add_injective`: for `p ≠ 0`, `μ ↦ p • μ + ν` is injective.
 -/
@@ -147,7 +147,7 @@ section SumElim
 
 /-- Every exponent `v` on `σ ⊕ σ` is uniquely of the form `k + (n • u, u)`, where at each `i` either
 the first coordinate of `k` is below `n` or the second one is zero. -/
-theorem bijective_add_sumElim_nsmul {n : ℕ} (hn : n ≠ 0) :
+theorem bijective_add_sumElim_nsmul (n : ℕ) :
     Function.Bijective fun x : (σ →₀ ℕ) ×
         {k : σ ⊕ σ →₀ ℕ // ∀ i, k (.inl i) < n ∨ k (.inr i) = 0} ↦
       (x.2 : σ ⊕ σ →₀ ℕ) + sumElim (n • x.1) x.1 := by
@@ -170,7 +170,11 @@ theorem bijective_add_sumElim_nsmul {n : ℕ} (hn : n ≠ 0) :
         omega
     subst hu
     simpa using h
-  · let u : σ →₀ ℕ := zipWith (fun a b ↦ min (a / n) b) (by simp)
+  · rcases eq_or_ne n 0 with rfl | hn
+    · exact ⟨⟨v.comapDomain .inr Sum.inr_injective.injOn,
+        v - sumElim 0 (v.comapDomain .inr Sum.inr_injective.injOn), fun i ↦ .inr (by simp)⟩,
+        by ext (i | i) <;> simp⟩
+    let u : σ →₀ ℕ := zipWith (fun a b ↦ min (a / n) b) (by simp)
       (v.comapDomain .inl Sum.inl_injective.injOn) (v.comapDomain .inr Sum.inr_injective.injOn)
     have hu (i : σ) : u i = min (v (.inl i) / n) (v (.inr i)) := by simp [u]
     have hdiv (i : σ) := Nat.div_add_mod (v (.inl i)) n

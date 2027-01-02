@@ -245,16 +245,12 @@ section XPowMulX
 variable {ι : Type*}
 
 /-- Substituting `X (inl i) ^ n * X (inr i)` for `X i` is a faithfully flat ring homomorphism
-`MvPolynomial ι R → MvPolynomial (ι ⊕ ι) R`. For `n ≠ 0` the target is free over the source, on the
-monomials in which, for each `i`, the exponent of `X (inl i)` is below `n` or that of `X (inr i)` is
-zero. -/
+`MvPolynomial ι R → MvPolynomial (ι ⊕ ι) R`. The target is free over the source, on the monomials in
+which, for each `i`, the exponent of `X (inl i)` is below `n` or that of `X (inr i)` is zero. -/
 theorem faithfullyFlat_aeval_X_inl_pow_mul_X_inr (R ι : Type*) [CommRing R] (n : ℕ) :
     (aeval fun i ↦ X (.inl i) ^ n * X (.inr i) :
       MvPolynomial ι R →ₐ[R] MvPolynomial (ι ⊕ ι) R).toRingHom.FaithfullyFlat := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simpa [rename_eq_aeval, Function.comp_def] using
-      faithfullyFlat_rename (R := R) (Sum.inr_injective (α := ι) (β := ι))
-  let e := Equiv.ofBijective _ (Finsupp.bijective_add_sumElim_nsmul (σ := ι) hn)
+  let e := Equiv.ofBijective _ (Finsupp.bijective_add_sumElim_nsmul (σ := ι) n)
   have : Nonempty {k : ι ⊕ ι →₀ ℕ // ∀ i, k (.inl i) < n ∨ k (.inr i) = 0} := ⟨⟨0, by simp⟩⟩
   refine .of_basis_mul _ (basisMonomials ι R) (fun k ↦ monomial k.val 1)
     ((basisMonomials (ι ⊕ ι) R).reindex e.symm) fun u k ↦ ?_
