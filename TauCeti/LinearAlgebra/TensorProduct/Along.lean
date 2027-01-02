@@ -48,6 +48,7 @@ topology when `B` is a topological semiring.
 * `TauCeti.TensorAlong.ext`: `B`-linear maps out of `B ⊗[A, f] M` agree once they agree on the
   tensors `1 ⊗ m`.
 * `TauCeti.TensorAlong.span_range_includeRight`: the tensors `1 ⊗ m` span `B ⊗[A, f] M`.
+* `TauCeti.TensorAlong.lift_includeRight_eq_id`: lifting `includeRight` gives the identity map.
 * `TauCeti.TensorAlong.addHom_ext`: additive maps out of `B ⊗[A, f] M` agree once they agree on
   pure tensors.
 * `TauCeti.TensorAlong.nontrivial`: for faithfully flat `f` and `M ≠ 0`, `B ⊗[A, f] M` is nonzero.
@@ -309,6 +310,10 @@ theorem lift_tmul (g : M →ₛₗ[f] N) (b : B) (m : M) : lift g (tmul b m) = b
 
 theorem lift_includeRight (g : M →ₛₗ[f] N) (m : M) : lift g (includeRight f M m) = g m := by
   simp
+
+@[simp]
+theorem lift_includeRight_eq_id : lift (includeRight f M) = LinearMap.id :=
+  ext fun m ↦ by simp
 
 /-- **The universal property of `B ⊗[A, f] M`.** The `f`-semilinear maps `M →ₛₗ[f] N` correspond
 to the `B`-linear maps `B ⊗[A, f] M →ₗ[B] N`, by composition with `includeRight`. -/
