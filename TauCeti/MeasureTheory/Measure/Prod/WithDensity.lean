@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
 # Sections and marginals of a weighted product measure
@@ -25,6 +26,10 @@ sections of `f` into conditional densities. Only the second reference measure mu
   `MeasureTheory.Measure.snd_withDensity_prod`,
   `MeasureTheory.Measure.fst_withDensity_restrict_prod`,
   `MeasureTheory.Measure.aemeasurable_setLIntegral_prodMk_preimage`
+* `MeasureTheory.Measure.fst_withDensity_restrict_set_prod_apply`,
+  `MeasureTheory.Measure.snd_withDensity_restrict_set_prod_apply`: for an arbitrary measure on
+  `α × β`, the marginals of a density on a rectangle `S ×ˢ T`, without measurability assumptions on
+  the density or the rectangle.
 -/
 
 public section
@@ -100,6 +105,24 @@ theorem aemeasurable_setLIntegral_prodMk_preimage {W : Set (α × β)} (hW : Mea
     AEMeasurable (fun x ↦ ∫⁻ y in Prod.mk x ⁻¹' W, f (x, y) ∂ν) μ :=
   ((aemeasurable_indicator_iff hW).2 hf).lintegral_prod_right'.congr
     (ae_of_all _ fun x ↦ lintegral_indicator_prodMk hW x)
+
+/-- The first marginal of the measure with density `g` on `S ×ˢ T` gives a measurable set `A` the
+integral of `g` over `(A ∩ S) ×ˢ T`. No measurability of `g`, `S` or `T` is assumed. -/
+theorem fst_withDensity_restrict_set_prod_apply (ρ : Measure (α × β)) (g : α × β → ℝ≥0∞)
+    (S : Set α) (T : Set β) {A : Set α} (hA : MeasurableSet A) :
+    ((ρ.restrict (S ×ˢ T)).withDensity g).fst A = ∫⁻ z in (A ∩ S) ×ˢ T, g z ∂ρ := by
+  rw [Measure.fst, map_withDensity_restrict_apply ρ g _ measurable_fst.aemeasurable hA,
+    ← Set.prod_univ,
+    Set.prod_inter_prod, Set.univ_inter]
+
+/-- The second marginal of the measure with density `g` on `S ×ˢ T` gives a measurable set `A` the
+integral of `g` over `S ×ˢ (A ∩ T)`. No measurability of `g`, `S` or `T` is assumed. -/
+theorem snd_withDensity_restrict_set_prod_apply (ρ : Measure (α × β)) (g : α × β → ℝ≥0∞)
+    (S : Set α) (T : Set β) {A : Set β} (hA : MeasurableSet A) :
+    ((ρ.restrict (S ×ˢ T)).withDensity g).snd A = ∫⁻ z in S ×ˢ (A ∩ T), g z ∂ρ := by
+  rw [Measure.snd, map_withDensity_restrict_apply ρ g _ measurable_snd.aemeasurable hA,
+    ← Set.univ_prod,
+    Set.prod_inter_prod, Set.univ_inter]
 
 end Measure
 

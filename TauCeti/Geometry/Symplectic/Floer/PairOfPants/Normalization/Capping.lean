@@ -324,8 +324,8 @@ theorem setIntegral_hamiltonianCurvature_cappedCylinderComponent_const_univ_prod
   -- The integral over the strip is the limit of the integrals over `[-R, R] × [0, 1]`, which are
   -- eventually constant.
   refine tendsto_nhds_unique (tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id
-    measurableSet_Icc (integrableOn_hamiltonianCurvature_cappedCylinderComponent_const ω hd hds hL
-      u)) (tendsto_const_nhds.congr' ?_)
+    (integrableOn_hamiltonianCurvature_cappedCylinderComponent_const ω hd hds hL u))
+    (tendsto_const_nhds.congr' ?_)
   filter_upwards [eventually_ge_atTop 3] with R hR
   exact (ω.setIntegral_hamiltonianCurvature_cappedCylinderComponent_const hd hds hL
     (by linarith) (by simpa using hR.trans' (by norm_num)) u).symm

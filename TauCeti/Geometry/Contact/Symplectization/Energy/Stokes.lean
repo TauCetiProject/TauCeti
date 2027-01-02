@@ -238,7 +238,7 @@ theorem setIntegral_univ_prod_omegaEnergyDensity_mextDerivₗ (hf : ContMDiff �
     (hA₂ : Tendsto (fun s ↦ pathIntegral α.val (fun t ↦ f (s, t)) 0 1) atTop (𝓝 A₂)) :
     ∫ z in univ ×ˢ Icc (0 : ℝ) 1,
       (mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f) z = A₂ - A₁ := by
-  refine tendsto_nhds_unique (tendsto_setIntegral_Icc_neg_prod measurableSet_Icc hd)
+  refine tendsto_nhds_unique (tendsto_setIntegral_Icc_neg_prod hd)
     (((hA₂.comp tendsto_natCast_atTop_atTop).sub
       (hA₁.comp (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop))).congr fun n ↦ ?_)
   exact (setIntegral_omegaEnergyDensity_mextDerivₗ α a hf hpf
@@ -257,7 +257,7 @@ theorem omegaEnergy_mextDerivₗ_eq_ofReal_sub (hf : ContMDiff 𝓘(ℝ, ℝ × 
     (mextDerivₗ I 1 α).omegaEnergy f (cylinderMapDeriv I a f)
       (volume.restrict (univ ×ˢ Icc 0 1)) = ENNReal.ofReal (A₂ - A₁) := by
   rw [omegaEnergy_def]
-  refine setLIntegral_univ_prod_eq_ofReal_of_tendsto (fun n ↦ ?_) hA₁ hA₂
+  refine setLIntegral_univ_prod_eq_ofReal_of_tendsto (Eventually.of_forall fun n ↦ ?_) hA₁ hA₂
   have hK : IsCompact (Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
   rw [← setIntegral_omegaEnergyDensity_mextDerivₗ α a hf hpf (neg_le_self n.cast_nonneg),
     ofReal_integral_eq_lintegral_ofReal

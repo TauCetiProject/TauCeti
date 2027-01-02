@@ -101,7 +101,7 @@ theorem contDiff_add_continuousValue_of_ae_eq_zero (hp : 2 < p) (hpt : p ≠ ∞
   -- All terms of the equation have period one in `t`, so it holds on the whole plane.
   have hae : ∀ᵐ z ∂(volume : Measure (ℝ × ℝ)),
       Du z (1, 0) + A z (u z) (Du z (0, 1)) + G z (u z) = 0 := by
-    refine ae_of_ae_stripMeasure_of_periodic (fun s t ↦ ?_) ?_
+    refine ae_of_ae_stripMeasure_of_periodic (.of_forall fun ⟨s, t⟩ ↦ ?_) ?_
     · have hj := jet_add_one_of_periodic hwper s t
       simp only [jet_apply, Prod.mk.injEq] at hj
       simp only [Du, add_apply, hj.2.1, hj.2.2, hDper, huper, hAper, hGper]
@@ -109,7 +109,7 @@ theorem contDiff_add_continuousValue_of_ae_eq_zero (hp : 2 < p) (hpt : p ≠ ∞
       rw [← hz]
       simp [Du, hDz.1, hDz.2, u, add_assoc]
   have hA2' : ∀ᵐ z ∂(volume : Measure (ℝ × ℝ)), A z (u z) * A z (u z) = -1 :=
-    ae_of_ae_stripMeasure_of_periodic (fun s t ↦ by simp only [huper, hAper]) hA2
+    ae_of_ae_stripMeasure_of_periodic (.of_forall fun z ↦ by simp only [huper, hAper]) hA2
   -- Interior elliptic bootstrapping on the whole plane.
   have hreg := contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero hp (Ω := ⊤) isOpen_univ
     hA.contDiffOn hG.contDiffOn huc.continuousOn (fun _ _ ↦ mem_univ _) hDu hDuloc

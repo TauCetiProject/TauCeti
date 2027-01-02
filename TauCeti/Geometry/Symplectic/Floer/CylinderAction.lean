@@ -1346,10 +1346,10 @@ theorem IsNondegenerate.integral_floerEnergyDensity_univ_prod (hω : ω.IsNondeg
       (by linarith [abs_nonneg c]) (hai.trans (neg_le_neg (le_abs_self c)))
       ((le_abs_self c).trans hbi)
   -- Both sides are limits of the two sides of the rectangle identity.
-  refine tendsto_nhds_unique (tendsto_setIntegral_Icc_prod ha hb measurableSet_Icc hE) ?_
-  refine ((((tendsto_setIntegral_Icc_prod ha hb measurableSet_Icc hA).add
+  refine tendsto_nhds_unique (tendsto_setIntegral_Icc_prod ha hb hE) ?_
+  refine ((((tendsto_setIntegral_Icc_prod ha hb hA).add
     (hloop hH₁c hB₁ hx₁)).sub (hloop hH₀c hB₀ hx₀)).sub
-    (tendsto_setIntegral_Icc_prod ha hb measurableSet_Icc hR)).congr' ?_
+    (tendsto_setIntegral_Icc_prod ha hb hR)).congr' ?_
   filter_upwards [hrect] with i hi
   exact hi.symm
 

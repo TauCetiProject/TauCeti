@@ -106,7 +106,6 @@ private theorem exists_forall_norm_fderiv_comp_positiveEndChart_le (hp : 2 < p) 
   have hA : IsOpen (Ioi b₀ ×ˢ (univ : Set ℝ)) := isOpen_Ioi.prod isOpen_univ
   have hper (f : ℝ × ℝ → V) (s : ℝ) : Periodic (fun t ↦ (f ∘ positiveEndChart r) (s, t)) 1 :=
     fun t ↦ by simp only [comp_apply, positiveEndChart_add_one]
-  have hvφ := hv.comp hφ hmaps
   -- `∂_s (u ∘ φ'_r) - ∂_s (v ∘ φ'_r) = ∂_s (ξ ∘ φ'_r)` lies in `Lᵖ`.
   have hmem := (((ContinuousLinearMap.apply ℝ V ((1, 0) : ℝ × ℝ)).comp_memLp'
     (memLp_fderiv_comp_positiveEndChart (zero_lt_two.trans hp).ne' hpt hξ hj r)).mono_measure
@@ -120,7 +119,7 @@ private theorem exists_forall_norm_fderiv_comp_positiveEndChart_le (hp : 2 < p) 
       ((hf.comp hφ hmaps).differentiableOn one_ne_zero).differentiableAt (hA.mem_nhds hζ)
     simp only [comp_apply, ContinuousLinearMap.apply_apply, Pi.add_comp]
     rw [fderiv_add (hd hv) (hd hξ), add_apply, add_sub_cancel_left]
-  obtain ⟨C', hC'⟩ := exists_forall_norm_fderiv_le_of_memLp_fderiv_sub (ω := ω) hp.le hpt
+  obtain ⟨C', hC'⟩ := exists_forall_norm_fderiv_le_of_memLp_fderiv_sub (ω := ω) hp.le
     (contDiff_uncurry_positiveEndHamiltonian hHs) hJe
     (periodic_of_forall_positiveEndChart_eq r hJeq) hB hJet isOpen_Ioi
     (hu.comp hφ hmaps) (fun s _ ↦ hper _ s) (huB.comp hmaps)
@@ -130,10 +129,10 @@ private theorem exists_forall_norm_fderiv_comp_positiveEndChart_le (hp : 2 < p) 
         ((hu.differentiableOn (by simp)).differentiableAt
           (isOpen_thricePuncturedSphereReal.mem_nhds (hmaps hζ))) (hfloer _ (hmaps hζ)))
     (g := fun ζ ↦ fderiv ℝ (v ∘ positiveEndChart r) ζ (1, 0))
-    ((hvφ.continuousOn_fderiv_of_isOpen hA le_rfl).clm_apply continuousOn_const)
-    (fun s _ t ↦ congrArg (fun A : ℝ × ℝ →L[ℝ] V ↦ A (1, 0))
-      (fderiv_add_snd_of_periodic_snd (fun s ↦ hper v s) s t))
-    (fun ζ hζ ↦ (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hvb ζ (hb₀ hζ).2.2))
+    (.of_forall fun ζ ↦ congrArg (fun A : ℝ × ℝ →L[ℝ] V ↦ A (1, 0))
+      (fderiv_add_snd_of_periodic_snd (fun s ↦ hper v s) ζ.1 ζ.2))
+    (ae_restrict_of_forall_mem hA.measurableSet fun ζ hζ ↦
+      (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hvb ζ (hb₀ hζ).2.2))
     hsub
   refine ⟨b₀ + 1, C', fun ζ hζ ↦ hC' ζ.1 ζ.2 fun s hs ↦ ?_⟩
   exact lt_of_le_of_lt (by linarith) hs.1

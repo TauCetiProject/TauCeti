@@ -155,7 +155,7 @@ private theorem tendsto_setIntegral_floerEnergyDensity_Icc_prod (hω : ω.IsNond
   have hh₁ := tendsto_intervalIntegral_of_tendsto_cylinderLoops hH₁c hu.continuous h₁
   have hh₀ := (tendsto_intervalIntegral_of_tendsto_cylinderLoops hH₀c hu.continuous h₀).comp
     tendsto_neg_atTop_atBot
-  have hRT := tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id measurableSet_Icc hR
+  have hRT := tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id hR
   have hT := (((hA.add hh₁).sub hh₀).sub hRT).congr'
     (f₂ := fun T ↦ ∫ z in Icc (-T) T ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z) ?_
   · -- The limit is the combination of capped actions and the area of the class.
@@ -203,7 +203,7 @@ theorem integral_floerEnergyDensity_eq_action_sub_action_of_hasLoopLimit
           (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) κ₁ -ᵥ κ₀) -
         ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) :=
   tendsto_nhds_unique
-    (tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id measurableSet_Icc hE)
+    (tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id hE)
     (tendsto_setIntegral_floerEnergyDensity_Icc_prod hω hKs hKt hK₀ hK₁ hu hup hKsu hR h₀ h₁ hg₀ hg₁
       ha₀ ha₁ hc₀ hc₁ κ₀ κ₁)
 

@@ -352,8 +352,12 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo
   have hD' : D < D' := (le_abs_self D).trans_lt (lt_add_one _)
   have hD₀ : 0 < D' := by positivity
   refine ⟨D' + ℓ + S₀, by linarith, fun u a b σ hu hper hfl hE hlight ↦ ?_⟩
-  refine (setLIntegral_prod_le_of_forall_consecutive (κ := ENNReal.ofReal (ε / (m + 1)))
-    (by linarith) fun p _ q _ hap _ hqb hσ ↦ ?_).trans_eq ?_
+  have hset : {s | s ∈ Icc (a + (D' + ℓ + S₀)) (b - (D' + ℓ + S₀)) ∧
+      ∀ i, D' + ℓ + S₀ ≤ |s - σ i|} = {s | s ∈ Icc (a + (D' + ℓ + S₀)) (b - (D' + ℓ + S₀)) ∧
+        ∀ x ∈ Finset.univ.image σ, D' + ℓ + S₀ ≤ |s - x|} := by ext; simp
+  rw [hset]
+  refine (setLIntegral_prod_le_of_forall_consecutive (S := Finset.univ.image σ)
+    (κ := ENNReal.ofReal (ε / (m + 1))) (by linarith) fun p _ q _ hap _ hqb hσ ↦ ?_).trans ?_
   · rcases lt_or_ge (q - (D' + ℓ + S₀)) (p + (D' + ℓ + S₀)) with hlt | _
     · simp [Icc_eq_empty_of_lt hlt]
     have hsub : Ioo (p + D') (q - D') ⊆ Ioo a b := Ioo_subset_Ioo (by linarith) (by linarith)
@@ -362,11 +366,12 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioo
         (fun z hz ↦ hfl z ⟨hsub hz.1, hz.2⟩)
         ((lintegral_mono_set (prod_mono hsub subset_rfl)).trans hE) fun s hs hs' ↦
           hlight s (by linarith) (by linarith) (by linarith) (by linarith) fun i ↦ ?_)
-    exact lt_abs.2 ((hσ i).imp (fun h ↦ by linarith) fun h ↦ by linarith)
-  · rw [← Nat.cast_add_one, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    push_cast
-    field_simp
+    exact lt_abs.2 ((hσ (σ i) (Finset.mem_image_of_mem _ (Finset.mem_univ _))).imp
+      (fun h ↦ by linarith) fun h ↦ by linarith)
+  · refine (mul_le_mul_left (by gcongr; exact_mod_cast Finset.card_image_le.trans (by simp) :
+      ((Finset.univ.image σ).card : ℝ≥0∞) + 1 ≤ m + 1) _).trans_eq ?_
+    rw [← Nat.cast_add_one, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
+    congr 1; push_cast; field_simp
 
 omit [FiniteDimensional ℝ F] in
 /-- **No energy is lost on the necks of Floer half-cylinders.** The estimate of
@@ -406,12 +411,13 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer_Ioi
   obtain ⟨S, hS₀, hS⟩ := h hδ hℓ hB m D hε
   -- Exhaust the half-cylinder by the bands `(a, n + S) × ℝ`.
   refine ⟨S, hS₀, fun u a σ hu hper hfl hE hlight ↦
-    setLIntegral_prod_le_of_forall_inter_Icc_neg fun n ↦ (lintegral_mono_set (prod_mono ?_
-      subset_rfl)).trans (hS (a := a) (b := n + S) (σ := σ)
+    setLIntegral_prod_le_of_eventually_inter_Icc_neg (Eventually.of_forall fun n ↦
+      (lintegral_mono_set (prod_mono ?_
+        subset_rfl)).trans (hS (a := a) (b := n + S) (σ := σ)
         (hu.mono (prod_mono Ioo_subset_Ioi_self subset_rfl)) (fun s hs ↦ hper s hs.1)
         (fun z hz ↦ hfl z ⟨hz.1.1, hz.2⟩)
         ((lintegral_mono_set (prod_mono Ioo_subset_Ioi_self subset_rfl)).trans hE)
-        fun s hs _ hs' _ ↦ hlight s hs hs')⟩
+        fun s hs _ hs' _ ↦ hlight s hs hs'))⟩
   exact fun s ⟨hs, hsn⟩ ↦ ⟨⟨hs.1, by linarith [hsn.2]⟩, hs.2⟩
 
 omit [FiniteDimensional ℝ F] in
@@ -451,11 +457,12 @@ theorem exists_pos_forall_lintegral_floerEnergyDensity_necks_le_of_floer
   obtain ⟨S, hS₀, hS⟩ := h hδ hℓ hB m D hε
   -- Exhaust the cylinder by the bands `(-n - S, n + S) × ℝ`.
   refine ⟨S, hS₀, fun u σ hu hper hfl hE hlight ↦
-    setLIntegral_prod_le_of_forall_inter_Icc_neg fun n ↦ (lintegral_mono_set (prod_mono ?_
-      subset_rfl)).trans (hS (a := -n - S) (b := n + S) (σ := σ) hu.contMDiffOn
+    setLIntegral_prod_le_of_eventually_inter_Icc_neg (Eventually.of_forall fun n ↦
+      (lintegral_mono_set (prod_mono ?_
+        subset_rfl)).trans (hS (a := -n - S) (b := n + S) (σ := σ) hu.contMDiffOn
         (fun s _ ↦ hper s) (fun z _ ↦ hfl z)
         ((lintegral_mono_set (prod_mono (subset_univ _) subset_rfl)).trans hE)
-        fun s _ _ _ _ ↦ hlight s)⟩
+        fun s _ _ _ _ ↦ hlight s))⟩
   exact fun s ⟨hs, hsn⟩ ↦ ⟨⟨by linarith [hsn.1], by linarith [hsn.2]⟩, hs⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

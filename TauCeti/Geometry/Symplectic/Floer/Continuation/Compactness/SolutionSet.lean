@@ -13,7 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
-import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.Topology.UniformSpace.Ascoli
 
 /-!
@@ -205,18 +205,21 @@ theorem apply_eq_apply_zero_of_mem_floerCylinderSet_zero (hKt : ContDiff ℝ 1 (
       ENNReal.ofReal_zero) zero_le) s t
 
 /-- For data of period one in `t`, the energy of a Floer cylinder of energy at most `E` over a set
-`S × T`, where `T` lies in `k` consecutive periods `[n, n + k)`, is at most `k E`. -/
+`S × T`, where `T` lies in `k` consecutive periods `[τ, τ + k]`, is at most `k E`. -/
 theorem setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet
     (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {S T : Set ℝ} (hS : MeasurableSet S) {n : ℤ} {k : ℕ}
-    (hT : T ⊆ Ico (n : ℝ) (n + k)) :
+    (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {S T : Set ℝ} {τ : ℝ} {k : ℕ}
+    (hT : T ⊆ Icc τ (τ + k)) :
     ∫⁻ z in S ×ˢ T, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤
       ENNReal.ofReal (k * E) := by
-  have hg : Periodic (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z)) ((0 : ℝ), (1 : ℝ)) :=
-    fun z ↦ congrArg ENNReal.ofReal (ω.periodic_floerEnergyDensity
+  have hg (z : ℝ × ℝ) : ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u (z.1, z.2 + 1)) =
+      ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) := by
+    simpa [Prod.add_def] using congrArg ENNReal.ofReal (ω.periodic_floerEnergyDensity
+      (v := ((0 : ℝ), (1 : ℝ)))
       (fun ⟨s, t⟩ ↦ by simpa using hKs s t) (fun ⟨s, t⟩ ↦ by simpa using hKt s t)
       (fun ⟨s, t⟩ ↦ by simpa using periodic_of_mem_floerCylinderSet hu s t) z)
-  refine (hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico hS hT).trans ?_
+  refine (setLIntegral_prod_le_natCast_mul_of_periodic_one (μ := volume) (.of_forall hg)
+    hT).trans ?_
   rw [ENNReal.ofReal_mul k.cast_nonneg, ENNReal.ofReal_natCast]
   gcongr
   exact (lintegral_mono_set (prod_mono (subset_univ _) le_rfl)).trans
@@ -226,11 +229,11 @@ theorem setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet
 three periods, is at most `3 E`. -/
 private theorem setLIntegral_floerEnergyDensity_le_three_mul
     (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {S : Set ℝ} (hS : MeasurableSet S) :
+    (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {S : Set ℝ} :
     ∫⁻ z in S ×ˢ Ioo (-1) 2, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤
       ENNReal.ofReal (3 * E) := by
-  simpa using setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet hKs hKt hu hS
-    (n := -1) (k := 3) fun t ht ↦ ⟨by simpa using ht.1.le, by norm_num; exact ht.2⟩
+  simpa using setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet hKs hKt hu
+    (S := S) (τ := -1) (k := 3) (Ioo_subset_Icc_self.trans (by norm_num))
 
 end NormedSpace
 
@@ -267,7 +270,7 @@ private theorem exists_forall_norm_fderiv_le_of_isCompact
   exact hM (contDiff_of_mem_floerCylinderSet hu).contDiffOn
     (fun z _ ↦ mem_of_mem_floerCylinderSet hu z)
     (fun z _ ↦ isComplexLinearMap_of_mem_floerCylinderSet hu z)
-    (setLIntegral_floerEnergyDensity_le_three_mul hKsper hKtper hu measurableSet_Ioo)
+    (setLIntegral_floerEnergyDensity_le_three_mul hKsper hKtper hu)
     (s, t') ⟨abs_le.1 hs, Ico_subset_Icc_self ht'⟩
 
 /-- **The derivative bound where the data do not depend on `s`.** For data `(Jₑ_t, 0, Hₑ_t)` there
@@ -312,8 +315,7 @@ private theorem exists_forall_norm_fderiv_le_of_eq_cylindrical {He : ℝ → V �
   have hE : ∫⁻ z in Ioo (-1 : ℝ) 1 ×ˢ Ioo (-1 : ℝ) 2, ENNReal.ofReal
       (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ He w.2) w z) ≤ ENNReal.ofReal (3 * E) := by
     refine le_of_eq_of_le ?_
-      (setLIntegral_floerEnergyDensity_le_three_mul hKs hKt hu (S := Ioo (s₀ - 1) (s₀ + 1))
-        measurableSet_Ioo)
+      (setLIntegral_floerEnergyDensity_le_three_mul hKs hKt hu (S := Ioo (s₀ - 1) (s₀ + 1)))
     have htr := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right Ks Kt u (s₀, 0)
       (Ioo (s₀ - 1) (s₀ + 1) ×ˢ Ioo (-1) 2)
     rw [hpre] at htr

@@ -177,7 +177,7 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_comp_fst (hω : ω.IsNondeg
     rw [hω.floerEnergyDensity_comp_fst]
     exact hmono z.1
   -- On each rectangle `[-n, n] × [0, 1]` the energy is `H(γ(n)) - H(γ(-n))`.
-  refine setLIntegral_univ_prod_eq_ofReal_of_tendsto (F := H ∘ γ) (fun n ↦ ?_)
+  refine setLIntegral_univ_prod_eq_ofReal_of_tendsto (F := H ∘ γ) (Eventually.of_forall fun n ↦ ?_)
     ((hH.continuous.tendsto x).comp hbot) ((hH.continuous.tendsto y).comp htop)
   rw [← ofReal_integral_eq_lintegral_ofReal
       (hcont.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
