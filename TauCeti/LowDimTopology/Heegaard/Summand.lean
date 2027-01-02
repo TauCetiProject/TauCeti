@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import TauCeti.LowDimTopology.Heegaard.CurveHomology
 public import TauCeti.LowDimTopology.Heegaard.MinusDifferential
+import TauCeti.LinearAlgebra.Finsupp.FiberProjection
 
 /-!
 # The summands of the Heegaard Floer complexes indexed by `ε`-classes
@@ -398,15 +399,14 @@ it keeps the terms of a chain on the generators of `c` and discards the others. 
 them. -/
 noncomputable def epsilonProjection (c : H.EpsilonClass) :
     (H.Generator →₀ M) →ₗ[S] H.Generator →₀ M :=
-  (Finsupp.supported M S {x | H.epsilonClass x = c}).subtype ∘ₗ
-    Finsupp.restrictDom M S {x | H.epsilonClass x = c}
+  Finsupp.fiberProjection S H.epsilonClass c
 
 variable {H S M}
 
 @[simp]
 theorem epsilonProjection_apply (c : H.EpsilonClass) (v : H.Generator →₀ M) :
     H.epsilonProjection S M c v = v.filter fun x => H.epsilonClass x = c :=
-  Finsupp.restrictDom_apply _ v
+  Finsupp.fiberProjection_eq_filter S H.epsilonClass c v
 
 /-- The projection onto the summand of `c` fixes the chains supported on `c`. -/
 theorem epsilonProjection_eq_self_iff {c : H.EpsilonClass} {v : H.Generator →₀ M} :
@@ -416,23 +416,23 @@ theorem epsilonProjection_eq_self_iff {c : H.EpsilonClass} {v : H.Generator →�
 
 /-- The projections onto the summands are idempotent. -/
 theorem epsilonProjection_epsilonProjection (c : H.EpsilonClass) (v : H.Generator →₀ M) :
-    H.epsilonProjection S M c (H.epsilonProjection S M c v) = H.epsilonProjection S M c v :=
-  congr(((Finsupp.supported M S {x | H.epsilonClass x = c}).subtype
-    ($(Finsupp.restrictDom_comp_subtype (M := M) (R := S) {x | H.epsilonClass x = c})
-      (Finsupp.restrictDom M S {x | H.epsilonClass x = c} v))))
-
-variable (S) in
-/-- The projection onto the summand of `c` lands in the summand of `c`. -/
-theorem epsilonProjection_mem_epsilonSummand (c : H.EpsilonClass) (v : H.Generator →₀ S) :
-    H.epsilonProjection S S c v ∈ H.epsilonSummand S c :=
-  (Finsupp.restrictDom S S {x | H.epsilonClass x = c} v).property
+    H.epsilonProjection S M c (H.epsilonProjection S M c v) = H.epsilonProjection S M c v := by
+  -- epsilonProjection is the fiber projection of epsilonClass.
+  exact LinearMap.congr_fun
+    ((Finsupp.orthogonalIdempotents_fiberProjection S H.epsilonClass).idem c).eq v
 
 variable (S) in
 /-- **The projection onto the summand of `c` has image the summand of `c`.** -/
 theorem range_epsilonProjection (c : H.EpsilonClass) :
     LinearMap.range (H.epsilonProjection S S c) = H.epsilonSummand S c := by
-  rw [epsilonProjection, LinearMap.range_comp, Finsupp.range_restrictDom, Submodule.map_top,
-    Submodule.range_subtype, epsilonSummand_eq_supported]
+  rw [epsilonProjection, Finsupp.range_fiberProjection, epsilonSummand_eq_supported]
+
+variable (S) in
+/-- The projection onto the summand of `c` lands in the summand of `c`. -/
+theorem epsilonProjection_mem_epsilonSummand (c : H.EpsilonClass) (v : H.Generator →₀ S) :
+    H.epsilonProjection S S c v ∈ H.epsilonSummand S c := by
+  rw [← range_epsilonProjection]
+  exact LinearMap.mem_range_self _ v
 
 /-- The projection onto the summand of `c` fixes exactly the chains of the summand of `c`. -/
 theorem epsilonProjection_eq_self_iff_mem {c : H.EpsilonClass} {v : H.Generator →₀ S} :
@@ -443,21 +443,20 @@ theorem epsilonProjection_eq_self_iff_mem {c : H.EpsilonClass} {v : H.Generator 
 theorem epsilonProjection_epsilonProjection_of_ne {c d : H.EpsilonClass} (h : c ≠ d)
     (v : H.Generator →₀ M) :
     H.epsilonProjection S M c (H.epsilonProjection S M d v) = 0 := by
-  ext x
-  by_cases hx : H.epsilonClass x = c
-  · simp [hx, h]
-  · simp [hx]
-
-/-- The projections onto the summands add up to the identity. -/
-theorem sum_epsilonProjection [Fintype H.EpsilonClass] (v : H.Generator →₀ M) :
-    ∑ c, H.epsilonProjection S M c v = v := by
-  ext x
-  simp [Finsupp.filter_apply]
+  -- epsilonProjection is the fiber projection of epsilonClass.
+  exact LinearMap.congr_fun
+    ((Finsupp.orthogonalIdempotents_fiberProjection S H.epsilonClass).ortho h) v
 
 /-- The projections onto the summands add up to the identity map. -/
 theorem sum_epsilonProjection_eq_id [Fintype H.EpsilonClass] :
     ∑ c, H.epsilonProjection S M c = LinearMap.id :=
-  LinearMap.ext fun v => (LinearMap.sum_apply _ _ v).trans (sum_epsilonProjection v)
+  -- The epsilon projections are fiber projections, and the unit of Module.End is LinearMap.id.
+  (Finsupp.completeOrthogonalIdempotents_fiberProjection S H.epsilonClass).complete
+
+/-- The projections onto the summands add up to the identity. -/
+theorem sum_epsilonProjection [Fintype H.EpsilonClass] (v : H.Generator →₀ M) :
+    ∑ c, H.epsilonProjection S M c v = v := by
+  rw [← LinearMap.sum_apply, sum_epsilonProjection_eq_id, LinearMap.id_apply]
 
 end Projection
 

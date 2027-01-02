@@ -66,6 +66,15 @@ public section
 
 namespace Nat
 
+/-- A congruent representative less than one modulus above `L` gives a decomposition
+of `L` with multiplier below `n`. In particular, the representative can be the modulus
+itself when `L` is positive. -/
+theorem ModEq.exists_eq_mul_add_of_lt_mul {N d L n : ℕ} (h : d ≡ L [MOD N])
+    (hd : d < L + N) (hL : L < n * N) : ∃ m < n, L = m * N + d := by
+  obtain ⟨m, hm⟩ := (modEq_iff_exists_eq_add (h.le_of_lt_add hd)).mp h
+  rw [Nat.mul_comm N m, Nat.add_comm] at hm
+  exact ⟨m, Nat.lt_of_mul_lt_mul_right (by omega : m * N < n * N), hm⟩
+
 /-- A quotient-remainder expression `n * q₁ + r₁` (`r₁, r₂ < n`) is at most `n * q₂ + r₂` if
 and only if `(q₁, r₁) ≤ (q₂, r₂)` lexicographically. -/
 theorem mul_add_le_mul_add_iff_of_lt {n q₁ r₁ q₂ r₂ : ℕ}

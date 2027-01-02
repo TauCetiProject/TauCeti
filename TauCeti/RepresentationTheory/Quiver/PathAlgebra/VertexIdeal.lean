@@ -19,11 +19,27 @@ corresponding image of the right projective at `i`, expressed in the opposite ri
 
 public section
 
+universe u v w
+
+namespace TauCeti.PathAlgebra
+
+/-- If a path survives a two-sided ideal, both endpoint idempotents survive. -/
+theorem vertexIdempotent_notMem_of_ofPath_notMem {k : Type w} [Semiring k]
+    {Q : Type u} [Quiver.{v} Q] [Finite Q] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
+    {i j : Q} {p : _root_.Quiver.Path i j} (h : (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∉ I) :
+    (vertexIdempotent k i : pathAlgebra k Q) ∉ I ∧
+    (vertexIdempotent k j : pathAlgebra k Q) ∉ I := by
+  refine ⟨fun hi => h ?_, fun hj => h ?_⟩
+  · rw [← ofPath_mul_vertexIdempotent]
+    exact I.mul_mem_left _ hi
+  · rw [← vertexIdempotent_mul_ofPath]
+    exact I.mul_mem_right _ hj
+
+end TauCeti.PathAlgebra
+
 namespace Ideal
 
 open TauCeti TauCeti.PathAlgebra MulOpposite
-
-universe u v w
 
 variable {k : Type w} {Q : Type u} [Quiver.{v} Q] [Finite Q] [Ring k]
   (I : Ideal (pathAlgebra k Q)) [I.IsTwoSided] {i j : Q}

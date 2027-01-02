@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.String.Basic
 public import TauCeti.RepresentationTheory.Quiver.Symmetrify
+import TauCeti.RepresentationTheory.Quiver.PathAlgebra.VertexIdeal
 
 /-!
 # Directed strings
@@ -77,6 +78,23 @@ theorem isString_toNeg_iff (I : Ideal (pathAlgebra k Q)) (u : a ⟶ b) :
     IsString I u.toNeg.toPath ↔ (ofArrow u : pathAlgebra k Q) ∉ I := by
   rw [← Hom.reverse_toPos_toPath]
   exact IsString.reverse_iff.trans (isString_toPos_iff I u)
+
+/-- The vertex idempotents of either orientation of a letter survive in the quotient. -/
+theorem IsString.vertexIdempotent_notMem_of_letter {I : Ideal (pathAlgebra k Q)}
+    [I.IsTwoSided] {x y c d : Symmetrify Q} {w : Path x y} (hw : IsString I w)
+    (e : c ⟶ d) (he : e.toPath.IsInfix w) :
+    (vertexIdempotent k c : pathAlgebra k Q) ∉ I ∧
+    (vertexIdempotent k d : pathAlgebra k Q) ∉ I := by
+  have aux {i j : Q} (f : i ⟶ j) (h : (ofArrow f : pathAlgebra k Q) ∉ I) :
+      (vertexIdempotent k i : pathAlgebra k Q) ∉ I ∧
+      (vertexIdempotent k j : pathAlgebra k Q) ∉ I := by
+    rw [ofArrow_eq_ofPath] at h
+    exact vertexIdempotent_notMem_of_ofPath_notMem h
+  have hs := hw.infix he
+  -- In Symmetrify the two summands of the hom type are the positive and negative letters.
+  rcases e with f | f
+  · exact aux (i := c) (j := d) f ((isString_toPos_iff I _).mp hs)
+  · exact (aux (i := d) (j := c) f ((isString_toNeg_iff I _).mp hs)).symm
 
 /-- Over the zero semiring no letter survives, so every string is trivial. -/
 theorem IsString.length_eq_zero_of_subsingleton [Subsingleton k] {I : Ideal (pathAlgebra k Q)}

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Quiver.Path.Position
-public import TauCeti.RepresentationTheory.Quiver.String.Basic
-public import TauCeti.RepresentationTheory.Quiver.Symmetrify
+public import TauCeti.RepresentationTheory.Quiver.String.Directed
 
 /-!
 # Arrow steps between positions of a string
@@ -68,6 +67,21 @@ theorem Step.length_pos (h : Step e x y) : 0 < w.length := by
   rcases h with h | h
   · exact (Path.length_toPath e.toPos).symm.le.trans h.isInfix.length_le
   · exact (Path.length_toPath e.toNeg).symm.le.trans h.isInfix.length_le
+
+/-- Adjacent positions have consecutive prefix lengths, in one order or the other. -/
+theorem Step.left_length_eq_or (h : Step e x y) :
+    y.left.length = x.left.length + 1 ∨ x.left.length = y.left.length + 1 := by
+  rcases h with h | h
+  · exact Or.inl (h.left_length_eq.trans
+      (congrArg (x.left.length + ·) (Path.length_toPath e.toPos)))
+  · exact Or.inr (h.left_length_eq.trans
+      (congrArg (y.left.length + ·) (Path.length_toPath e.toNeg)))
+
+/-- A step in a loop occurs in every translated copy of that loop. -/
+theorem Step.extend {p : Path a a} {x y : Position p} (h : Step e x y) (m n : ℕ) :
+    Step e (x.extend m n) (y.extend m n) :=
+  step_iff.mpr <| (step_iff.mp h).elim
+    (fun g => Or.inl (g.extend m n)) (fun g => Or.inr (g.extend m n))
 
 theorem Step.source (h : Step e x y) : x.vertex = i :=
   h.elim Segment.source Segment.target
@@ -286,3 +300,28 @@ theorem Walk.notMem {p : Path i j} (h : Walk p x y) (hw : IsString I w) (hn : p.
   · exact hw.reverse.direct p hn g.isInfix
 
 end TauCeti.PathAlgebra.Position
+
+namespace TauCeti.PathAlgebra.IsString
+
+open _root_.Quiver
+open _root_.Quiver.Path (Position)
+
+variable {k : Type*} [Semiring k] {Q : Type*} [Quiver Q] [Finite Q]
+variable {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] {a b : Symmetrify Q} {w : Path a b}
+
+/-- Every position of a nonempty string is incident to a surviving arrow. In particular
+the vertex idempotent at that position survives, even for nonadmissible ideals. -/
+theorem vertexIdempotent_notMem_of_position (hw : IsString I w) (hn : w.length ≠ 0)
+    (x : Position w) : (vertexIdempotent k x.vertex : pathAlgebra k Q) ∉ I := by
+  obtain ⟨c, l, r, h⟩ := x
+  cases l with
+  | nil =>
+    rw [Path.nil_comp] at h
+    obtain ⟨d, e, q, rfl, -⟩ := r.length_ne_zero_iff_eq_comp.mp (h.symm ▸ hn)
+    exact (hw.vertexIdempotent_notMem_of_letter e (h ▸ Path.isInfix_comp_right e.toPath q)).1
+  | cons p e =>
+    refine (hw.vertexIdempotent_notMem_of_letter e ?_).2
+    rw [Path.isInfix_def]
+    exact ⟨p, r, by rw [Path.comp_toPath_eq_cons, h]⟩
+
+end TauCeti.PathAlgebra.IsString

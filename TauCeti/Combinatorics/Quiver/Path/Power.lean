@@ -111,6 +111,12 @@ theorem loopPow_add (p : Quiver.Path a a) (m n : ℕ) :
     p.loopPow (m + n) = (p.loopPow m).comp (p.loopPow n) := by
   induction n <;> simp [← Nat.add_assoc, *]
 
+/-- Padding both sides of a factorization of a loop gives a power of the loop. -/
+theorem loopPow_comp_of_comp_eq {p : Path a a} {l : Path a b} {r : Path b a}
+    (h : l.comp r = p) (m n : ℕ) :
+    ((p.loopPow m).comp l).comp (r.comp (p.loopPow n)) = p.loopPow (m + 1 + n) := by
+  rw [comp_assoc, ← comp_assoc l, h, ← comp_assoc, ← loopPow_succ, ← loopPow_add]
+
 /-- Moving the initial segment of a loop past a power changes the base point. -/
 theorem loopPow_comp_rotate (p : Path a b) (q : Path b a) (n : ℕ) :
     ((p.comp q).loopPow n).comp p = p.comp ((q.comp p).loopPow n) := by
