@@ -39,6 +39,8 @@ maps valued in an arbitrary module.
 
 ## Main results
 
+* `LinearMap.exists_apply_apply_eq_one_iff`: a bilinear pairing of two vector spaces attains the
+  value one exactly when it is nonzero.
 * `LinearMap.BilinForm.exists_eq_smul_one_of_commute_smulRight_flip`: commuting with all
   rank-one operators `z ↦ B z v • v` of a nonzero form forces an endomorphism to be scalar.
 
@@ -586,24 +588,28 @@ theorem dualBasis_smul_apply {K V ι : Type*} [Field K] [AddCommGroup V]
 
 end Module.Basis
 
+/-- A bilinear pairing of two vector spaces attains the value one exactly when it is nonzero. -/
+theorem LinearMap.exists_apply_apply_eq_one_iff {K V W : Type*} [Semifield K] [AddCommMonoid V]
+    [Module K V] [AddCommMonoid W] [Module K W] {B : V →ₗ[K] W →ₗ[K] K} :
+    (∃ p q, B p q = 1) ↔ B ≠ 0 := by
+  constructor
+  · rintro ⟨p, q, h⟩ rfl
+    simp at h
+  · intro hB
+    obtain ⟨p, hp⟩ : ∃ p, B p ≠ 0 := DFunLike.ne_iff.mp hB
+    obtain ⟨q, hq⟩ := (LinearMap.surjective_iff_ne_zero.mpr hp) 1
+    exact ⟨p, q, hq⟩
+
 namespace LinearMap.BilinForm
 
 open LinearMap (BilinForm)
-
-/-- A nonzero bilinear form over a semifield attains the value one. -/
-theorem exists_apply_eq_one_of_ne_zero {K V : Type*} [Semifield K] [AddCommMonoid V]
-    [Module K V]
-    {B : BilinForm K V} (hB : B ≠ 0) : ∃ p q, B p q = 1 := by
-  obtain ⟨p, hp⟩ : ∃ p, B p ≠ 0 := DFunLike.ne_iff.mp hB
-  obtain ⟨q, hq⟩ := (LinearMap.surjective_iff_ne_zero.mpr hp) 1
-  exact ⟨p, q, hq⟩
 
 /-- An endomorphism commuting with all `z ↦ B z v • v` for a nonzero bilinear form is scalar.
 The form may be degenerate and the vector space may be infinite-dimensional. -/
 theorem exists_eq_smul_one_of_commute_smulRight_flip {K V : Type*} [Field K] [AddCommGroup V]
     [Module K V] {B : BilinForm K V} (hB : B ≠ 0) (G : Module.End K V)
     (hG : ∀ v, Commute G ((B.flip v).smulRight v)) : ∃ c : K, G = c • 1 := by
-  obtain ⟨p, q, hpq⟩ := exists_apply_eq_one_of_ne_zero hB
+  obtain ⟨p, q, hpq⟩ := exists_apply_apply_eq_one_iff.2 hB
   have h (z v : V) : B z v • G v = B (G z) v • v := by
     simpa only [mul_apply_eq_comp, smulRight_apply, flip_apply, map_smul] using
       LinearMap.congr_fun (hG v).eq z

@@ -211,7 +211,7 @@ end QuadraticForm
 /-- **Hyperbolic pairs over a separably closed field.** In characteristic not two, a nondegenerate
 symmetric bilinear form on a space of dimension at least two has two isotropic vectors that pair to
 `1`. For an alternating form every vector is isotropic, and
-`LinearMap.BilinForm.exists_apply_eq_one_of_ne_zero` gives such a pair over any field. -/
+`LinearMap.exists_apply_apply_eq_one_iff` gives such a pair over any field. -/
 theorem LinearMap.BilinForm.Nondegenerate.exists_isotropic_pair_of_isSepClosed
     {K W : Type*} [Field K] [IsSepClosed K] [NeZero (2 : K)] [AddCommGroup W] [Module K W]
     {B : LinearMap.BilinForm K W} (hnd : B.Nondegenerate) (hB : B.IsSymm)

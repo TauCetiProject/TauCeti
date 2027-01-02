@@ -37,8 +37,10 @@ so it suffices to know it for representations on the coordinate spaces `Fin n �
 (`Representation.IsIrreducible.isAbsolutelyIrreducible_of_forall_fin`).
 `Representation.exists_smul_eq_of_commute_of_span_range_eq_top` shows that when
 `Module.End k V` is a central `k`-algebra (for example, when `V` is free), every endomorphism
-commuting with a representation whose image spans `Module.End k V` is scalar. Over a domain, central
-idempotents of the monoid algebra then act as `0` or `1`
+commuting with a representation whose image spans `Module.End k V` is scalar. In particular, the
+equivariant endomorphisms of an absolutely irreducible representation are scalars
+(`Representation.IsAbsolutelyIrreducible.algebraMap_intertwiningMap_surjective`). Over a domain,
+central idempotents of the monoid algebra then act as `0` or `1`
 (`Representation.asAlgebraHom_eq_zero_or_eq_one_of_span_range_eq_top`).
 
 ## References
@@ -189,6 +191,19 @@ theorem exists_smul_eq_of_commute_of_span_range_eq_top
     Subalgebra.mem_center_iff.mpr fun T => (hcomm T (hρ ▸ Submodule.mem_top)).eq
   obtain ⟨c, rfl⟩ := (Algebra.IsCentral.mem_center_iff k).mp hcenter
   exact ⟨c, (Algebra.algebraMap_eq_smul_one c).symm⟩
+
+/-- **Schur's lemma for absolutely irreducible representations**: every equivariant endomorphism is
+a scalar. For a finite-dimensional irreducible representation, this implies absolute irreducibility
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective`).
+-/
+theorem IsAbsolutelyIrreducible.algebraMap_intertwiningMap_surjective {k G V : Type*} [Field k]
+    [Monoid G] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
+    (h : ρ.IsAbsolutelyIrreducible) :
+    Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)) := fun f ↦ by
+  obtain ⟨c, hc⟩ := exists_smul_eq_of_commute_of_span_range_eq_top h.span_range_eq_top
+    (f := f.toLinearMap) fun g ↦ f.isIntertwining' g
+  exact ⟨c, IntertwiningMap.ext <| LinearMap.ext fun v ↦ by
+    simpa [Algebra.algebraMap_eq_smul_one] using LinearMap.congr_fun hc v⟩
 
 /-- Over a domain, if the image of a representation `ρ` on a free module spans all endomorphisms,
 then every central idempotent of the monoid algebra acts as `0` or as `1`. Over a field,

@@ -42,6 +42,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   is finitely generated.
 * `Representation.finite_asModule_lift`: the module of a representation of a free monoid is finitely
   generated if a finite set lies in no proper submodule stable under the generators.
+* `Representation.IntertwiningMap.equivAlgEnd_apply`: on elements, Mathlib's algebra equivalence
+  `equivAlgEnd` is `equivLinearMapAsModule`.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
   is surjective exactly when its attached `k[G]`-linear map is.
 * `Representation.IntertwiningMap.mem_ker_equivLinearMapAsModule_iff`: the kernel of the attached
@@ -65,6 +67,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
 * `TauCeti.Representation.asModuleLinearEquivOfEquiv`: the converse.
 * `TauCeti.Representation.nonempty_equiv_iff`: the two notions of isomorphism agree.
 * `TauCeti.Representation.isEmpty_equiv_iff`: so do the two notions of non-isomorphism.
+* `Subrepresentation.nonempty_toRepresentation_equiv_iff`: two subrepresentations of `ρ` are
+  equivalent exactly when the associated submodules of `ρ.asModule` are isomorphic.
 * `Representation.exists_retract_free_of_projective`: a representation whose
   `k[G]`-module is projective is a retract of the free representation `Representation.free k G V`.
 * `Representation.prodAsModuleEquiv`: the module of a product of representations is the
@@ -292,6 +296,15 @@ theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply
       σ.asModuleEquiv (f (ρ.asModuleEquiv.symm v)) :=
   (rfl)
 
+/-- On elements, the algebra equivalence `Representation.IntertwiningMap.equivAlgEnd` is the linear
+equivalence `Representation.IntertwiningMap.equivLinearMapAsModule`. -/
+@[simp]
+theorem _root_.Representation.IntertwiningMap.equivAlgEnd_apply
+    (f : _root_.Representation.IntertwiningMap ρ ρ) :
+    _root_.Representation.IntertwiningMap.equivAlgEnd ρ f =
+      _root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ ρ f :=
+  (rfl)
+
 /-- **Surjectivity transfers across the module dictionary.** The `k[G]`-linear map that
 `Representation.IntertwiningMap.equivLinearMapAsModule` attaches to an intertwining map is
 surjective exactly when the intertwining map is. -/
@@ -406,6 +419,17 @@ isomorphic. -/
 theorem isEmpty_equiv_iff :
     IsEmpty (ρ.Equiv σ) ↔ IsEmpty (ρ.asModule ≃ₗ[k[G]] σ.asModule) := by
   simp only [← not_nonempty_iff, nonempty_equiv_iff]
+
+/-- **Equivalence of subrepresentations is isomorphism of their submodules.** Two
+subrepresentations of `ρ` are equivalent exactly when the `k[G]`-submodules of `ρ.asModule`
+attached to them are isomorphic. -/
+theorem _root_.Subrepresentation.nonempty_toRepresentation_equiv_iff
+    (S T : Subrepresentation ρ) :
+    Nonempty (S.toRepresentation.Equiv T.toRepresentation) ↔
+      Nonempty (S.asSubmodule ≃ₗ[k[G]] T.asSubmodule) :=
+  nonempty_equiv_iff.trans <| .intro
+    (.map fun e ↦ S.asModuleEquivAsSubmodule.symm.trans (e.trans T.asModuleEquivAsSubmodule))
+    (.map fun e ↦ S.asModuleEquivAsSubmodule.trans (e.trans T.asModuleEquivAsSubmodule.symm))
 
 variable (ρ) in
 /-- **A projective representation is a retract of a free representation.** If the `k[G]`-module
@@ -537,12 +561,7 @@ theorem toSkeleton_fdRepOf_toRepresentation_eq_iff
     [Module.Finite K S.toSubmodule] [Module.Finite K T.toSubmodule] :
     toSkeleton (FDRep.of S.toRepresentation) = toSkeleton (FDRep.of T.toRepresentation) ↔
       Nonempty (S.asSubmodule ≃ₗ[K[G]] T.asSubmodule) := by
-  rw [toSkeleton_eq_toSkeleton_iff, nonempty_fdRepIso_iff,
-    Representation.nonempty_equiv_iff]
-  exact Nonempty.congr
-    (fun e => (S.asModuleEquivAsSubmodule).symm.trans e |>.trans
-      T.asModuleEquivAsSubmodule)
-    (fun e => S.asModuleEquivAsSubmodule.trans e |>.trans
-      T.asModuleEquivAsSubmodule.symm)
+  rw [toSkeleton_eq_toSkeleton_iff, nonempty_fdRepIso_iff]
+  exact S.nonempty_toRepresentation_equiv_iff T
 
 end TauCeti
