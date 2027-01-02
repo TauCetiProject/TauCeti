@@ -42,7 +42,9 @@ ideal `𝔍_K` of coset function `0` act by `0`
 on the basis vector of the coset `K` itself in `A[G ⧸ K]`
 (`Subgroup.mem_cosetFunctionKer_iff_asAlgebraHom_ofMulAction_single_one_eq_zero`). Reindexing along
 a coset equivalence and an endomorphism matching scalar values and action on representatives
-transfers the operator unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`).
+transfers the operator unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`), and
+an injective map of cosets that meets every nonzero term is enough
+(`Representation.heckeOperator_apply_eq_map_of_injective`).
 In particular the operator of a left translate of `f` is the translate of the operator
 (`Representation.heckeOperator_apply_comp_inv_mul`), operators compose by
 convolution of the functions (`Representation.heckeOperator_heckeOperator`), Hecke operators pulled
@@ -177,6 +179,40 @@ theorem heckeOperator_apply_eq_sum (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
     Finset.sum_image hr]
   simp [h_term]
 
+/-- Reindexing a Hecke operator on `W` along an injective map of cosets `j : G' ⧸ K' → G ⧸ K` whose
+range contains every coset with a nonzero term, and an endomorphism `L : Module.End A W` matching
+the scalar values and action on coset representatives. Holds unconditionally without a
+finite-support hypothesis. -/
+theorem heckeOperator_apply_eq_map_of_injective {G' : Type*} [Group G']
+    {ρ' : Representation A G' W} {K' : Subgroup G'} {f' : G' → A} {v' : W}
+    {j : G' ⧸ K' → G ⧸ K} (hj : Injective j)
+    (hrange : (support fun q : G ⧸ K ↦ f q.out • ρ q.out) ⊆ range j) (L : Module.End A W)
+    (hf_eq : ∀ q : G' ⧸ K', f' q.out = f (j q).out)
+    (hρ_eq : ∀ q : G' ⧸ K', ρ' q.out v' = L (ρ (j q).out v)) :
+    ρ'.heckeOperator K' f' v' = L (ρ.heckeOperator K f v) := by
+  have hsupp_eq : (support fun q : G' ⧸ K' ↦ f' q.out • ρ' q.out) =
+      j ⁻¹' (support fun q : G ⧸ K ↦ f q.out • ρ q.out) := by
+    ext q
+    simp only [mem_preimage, mem_support, ne_eq, not_iff_not, hf_eq q]
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · simpa [smul_mul_assoc, ← map_mul] using congrArg (· * ρ' q.out⁻¹ * ρ (j q).out) h
+    · simpa [smul_mul_assoc, ← map_mul] using congrArg (· * ρ (j q).out⁻¹ * ρ' q.out) h
+  rw [heckeOperator_def, heckeOperator_def]
+  by_cases hfin : (support fun q : G ⧸ K ↦ f q.out • ρ q.out).Finite
+  · have hfin' : (support fun q : G' ⧸ K' ↦ f' q.out • ρ' q.out).Finite :=
+      hsupp_eq ▸ hfin.preimage hj.injOn
+    have h := map_finsum (LinearMap.applyₗ v') hfin'
+    have h' := map_finsum (L.comp (LinearMap.applyₗ v)) hfin
+    simp only [LinearMap.comp_apply, LinearMap.applyₗ_apply_apply] at h h'
+    rw [h, h', ← TauCeti.finsum_comp_eq_of_injective hj _ fun q hq ↦ by
+      rw [notMem_support.1 fun h ↦ hq (hrange h), LinearMap.zero_apply, map_zero]]
+    exact finsum_congr fun q ↦ by
+      rw [LinearMap.smul_apply, LinearMap.smul_apply, map_smul, hf_eq, hρ_eq]
+  · have hinf' : ¬ (support fun q : G' ⧸ K' ↦ f' q.out • ρ' q.out).Finite := fun h ↦
+      hfin (finite_of_finite_preimage (hsupp_eq ▸ h) hrange)
+    rw [finsum_of_infinite_support hfin, finsum_of_infinite_support hinf', LinearMap.zero_apply,
+      LinearMap.zero_apply, map_zero]
+
 /-- Reindexing a Hecke operator on `W` along a coset equivalence `e : G' ⧸ K' ≃ G ⧸ K` and an
 endomorphism `L : Module.End A W` matching the scalar values and action on coset representatives.
 Holds unconditionally without a finite-support hypothesis. -/
@@ -185,30 +221,8 @@ theorem heckeOperator_apply_eq_map_of_equiv {G' : Type*} [Group G']
     (e : G' ⧸ K' ≃ G ⧸ K) (L : Module.End A W)
     (hf_eq : ∀ q : G' ⧸ K', f' q.out = f (e q).out)
     (hρ_eq : ∀ q : G' ⧸ K', ρ' q.out v' = L (ρ (e q).out v)) :
-    ρ'.heckeOperator K' f' v' = L (ρ.heckeOperator K f v) := by
-  have hsupp_eq : (support fun q : G' ⧸ K' ↦ f' q.out • ρ' q.out) =
-      e ⁻¹' (support fun q : G ⧸ K ↦ f q.out • ρ q.out) := by
-    ext q
-    simp only [mem_preimage, mem_support, ne_eq, not_iff_not, hf_eq q]
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · simpa [smul_mul_assoc, ← map_mul] using congrArg (· * ρ' q.out⁻¹ * ρ (e q).out) h
-    · simpa [smul_mul_assoc, ← map_mul] using congrArg (· * ρ (e q).out⁻¹ * ρ' q.out) h
-  rw [heckeOperator_def, heckeOperator_def]
-  by_cases hfin : (support fun q : G ⧸ K ↦ f q.out • ρ q.out).Finite
-  · have hfin' : (support fun q : G' ⧸ K' ↦ f' q.out • ρ' q.out).Finite :=
-      hsupp_eq ▸ hfin.preimage e.injective.injOn
-    rw [finsum_eq_sum _ hfin', finsum_eq_sum _ hfin, LinearMap.sum_apply, LinearMap.sum_apply,
-      map_sum]
-    refine Finset.sum_nbij e (fun q hq ↦ by simpa [hsupp_eq] using hq) e.injective.injOn
-      (fun q hq ↦ ⟨e.symm q, by simpa [hsupp_eq] using hq, e.apply_symm_apply q⟩)
-      fun q _ ↦ ?_
-    rw [LinearMap.smul_apply, LinearMap.smul_apply, map_smul, hf_eq, hρ_eq]
-  · have hinf' : ¬ (support fun q : G' ⧸ K' ↦ f' q.out • ρ' q.out).Finite := by
-      rw [hsupp_eq]
-      exact fun h ↦ hfin <| by
-        simpa [Set.image_preimage_eq _ e.surjective] using h.image e
-    rw [finsum_of_infinite_support hfin, finsum_of_infinite_support hinf', LinearMap.zero_apply,
-      LinearMap.zero_apply, map_zero]
+    ρ'.heckeOperator K' f' v' = L (ρ.heckeOperator K f v) :=
+  heckeOperator_apply_eq_map_of_injective e.injective (by simp [e.range_eq_univ]) L hf_eq hρ_eq
 
 /-- On a `K`-invariant vector, the Hecke operator of a left translate `g ↦ f (x⁻¹ g)` is `ρ(x)`
 applied to the Hecke operator of `f`, for `f` right `K`-invariant, with no finite-support

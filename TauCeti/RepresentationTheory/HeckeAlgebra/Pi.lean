@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.HeckeRing.Product.Pi.Factor
+public import TauCeti.RepresentationTheory.HeckeAlgebra.HeckeRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
-public import TauCeti.NumberTheory.HeckeRing.Product.Pi.Basic
-import TauCeti.RepresentationTheory.HeckeAlgebra.HeckeRing
 import TauCeti.RepresentationTheory.HeckeOperator.Pullback
 import TauCeti.RingTheory.PiTensorProduct.Equiv
 
@@ -24,8 +24,9 @@ If the algebras of the factors act on the vectors of a representation of `∏ G 
 `∏ K i` through characters `χ i`, then the algebra of the product acts on them through the product
 of the `χ i`. No decomposition of the representation as a tensor product is used.
 
-The tensor product decomposition is that of the double-coset Hecke rings,
-`HeckeCosetModule.piTensorTopAlgEquiv`, in terms of functions.
+The tensor product decomposition and the inclusions of the factors are those of the double-coset
+Hecke rings, `HeckeCosetModule.piTensorTopAlgEquiv` and `HeckeCosetModule.mulSingleAlgHom`, in terms
+of functions.
 
 ## Main definitions
 
@@ -36,6 +37,8 @@ The tensor product decomposition is that of the double-coset Hecke rings,
 
 ## Main results
 
+* `Subgroup.HeckeFunctionAlgebra.toHeckeRingAlgEquiv_mulSingleAlgHom`: the algebra of a factor in
+  terms of the double-coset Hecke rings.
 * `Subgroup.HeckeFunctionAlgebra.isMulCommutative_pi_iff`: the algebra of the product is commutative
   exactly when those of the factors are.
 * `Subgroup.HeckeFunctionAlgebra.piCharacter_comp_mulSingleAlgHom`: every character of the algebra
@@ -94,40 +97,48 @@ variable [DecidableEq ι]
 
 variable (K A) in
 /-- **The algebra of Hecke functions of a factor maps to that of a finite product**: `f` goes to the
-function with the value `f (x i)` at `x` if `x j ∈ K j` for all `j ≠ i`, and `0` otherwise. -/
+function with the value `f (x i)` at `x` if `x j ∈ K j` for all `j ≠ i`, and `0` otherwise. This is
+`HeckeCosetModule.mulSingleAlgHom`, in terms of functions. -/
 noncomputable def mulSingleAlgHom (i : ι) :
     (K i).HeckeFunctionAlgebra A →ₐ[A] (Subgroup.pi Set.univ K).HeckeFunctionAlgebra A :=
-  (piTensorAlgEquiv K A).toAlgHom.comp
-    (PiTensorProduct.singleAlgHom (A := fun i ↦ (K i).HeckeFunctionAlgebra A) i)
+  (toHeckeRingAlgEquiv _ A).symm.toAlgHom.comp
+    ((HeckeCosetModule.mulSingleAlgHom A i).comp (toHeckeRingAlgEquiv (K i) A).toAlgHom)
+
+/-- The comparison with the double-coset Hecke rings carries `mulSingleAlgHom` to
+`HeckeCosetModule.mulSingleAlgHom`. -/
+theorem toHeckeRingAlgEquiv_mulSingleAlgHom (i : ι) (f : (K i).HeckeFunctionAlgebra A) :
+    toHeckeRingAlgEquiv _ A (mulSingleAlgHom K A i f) =
+      HeckeCosetModule.mulSingleAlgHom A i (toHeckeRingAlgEquiv (K i) A f) := by
+  simp [mulSingleAlgHom]
 
 /-- `mulSingleAlgHom K A i f` corresponds to the tensor with `f` at `i` and `1` elsewhere. -/
 theorem mulSingleAlgHom_eq_piTensorAlgEquiv (i : ι) (f : (K i).HeckeFunctionAlgebra A) :
     mulSingleAlgHom K A i f = piTensorAlgEquiv K A (⨂ₜ[A] j,
-      (Pi.mulSingle i f : ∀ j, (K j).HeckeFunctionAlgebra A) j) :=
-  (rfl)
+      (Pi.mulSingle i f : ∀ j, (K j).HeckeFunctionAlgebra A) j) := by
+  apply (toHeckeRingAlgEquiv _ A).injective
+  rw [toHeckeRingAlgEquiv_mulSingleAlgHom, HeckeCosetModule.mulSingleAlgHom_eq_piTensorTopAlgEquiv]
+  simp only [piTensorAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.apply_symm_apply,
+    PiTensorProduct.congrAlgEquiv_tprod,
+    Pi.apply_mulSingle (fun j ↦ toHeckeRingAlgEquiv (K j) A) fun _ ↦ map_one _]
 
 /-- The value of `mulSingleAlgHom K A i f` at `x` is `f (x i)`, if `x j ∈ K j` for all `j ≠ i`. -/
 theorem mulSingleAlgHom_apply_of_mem (i : ι) (f : (K i).HeckeFunctionAlgebra A) {x : ∀ i, G i}
     (hx : ∀ j ≠ i, x j ∈ K j) : mulSingleAlgHom K A i f x = f (x i) := by
-  rw [mulSingleAlgHom_eq_piTensorAlgEquiv, piTensorAlgEquiv_tprod_apply,
-    Finset.prod_eq_single i (fun j _ hj ↦ ?_) (by simp), Pi.mulSingle_eq_same]
-  rw [Pi.mulSingle_eq_of_ne hj, coe_one, Set.indicator_of_mem (hx j hj), Pi.one_apply]
+  rw [← toHeckeRingAlgEquiv_apply_mk, toHeckeRingAlgEquiv_mulSingleAlgHom,
+    HeckeCosetModule.mulSingleAlgHom_apply_mk_of_mem A i _ hx, toHeckeRingAlgEquiv_apply_mk]
 
 /-- The value of `mulSingleAlgHom K A i f` at `x` is `0`, if `x j ∉ K j` for some `j ≠ i`. -/
 theorem mulSingleAlgHom_apply_of_notMem (i : ι) (f : (K i).HeckeFunctionAlgebra A) {x : ∀ i, G i}
     (hx : ∃ j ≠ i, x j ∉ K j) : mulSingleAlgHom K A i f x = 0 := by
-  obtain ⟨j, hj, hxj⟩ := hx
-  rw [mulSingleAlgHom_eq_piTensorAlgEquiv, piTensorAlgEquiv_tprod_apply]
-  refine Finset.prod_eq_zero (Finset.mem_univ j) ?_
-  rw [Pi.mulSingle_eq_of_ne hj, coe_one, Set.indicator_of_notMem hxj]
+  rw [← toHeckeRingAlgEquiv_apply_mk, toHeckeRingAlgEquiv_mulSingleAlgHom,
+    HeckeCosetModule.mulSingleAlgHom_apply_mk_of_notMem A i _ hx]
 
 /-- The value of `mulSingleAlgHom K A i f` at `Pi.mulSingle i x` is `f x`. -/
 @[simp]
 theorem mulSingleAlgHom_apply_mulSingle (i : ι) (f : (K i).HeckeFunctionAlgebra A) (x : G i) :
     mulSingleAlgHom K A i f (Pi.mulSingle i x) = f x := by
-  rw [mulSingleAlgHom_apply_of_mem i f fun j hj ↦ ?_, Pi.mulSingle_eq_same]
-  rw [Pi.mulSingle_eq_of_ne hj]
-  exact one_mem _
+  rw [← toHeckeRingAlgEquiv_apply_mk, toHeckeRingAlgEquiv_mulSingleAlgHom,
+    HeckeCosetModule.mulSingleAlgHom_apply_mk_mulSingle, toHeckeRingAlgEquiv_apply_mk]
 
 /-- `mulSingleAlgHom K A i` sends the indicator of `K i g K i` to that of the double coset of
 `Pi.mulSingle i g`. -/
@@ -135,27 +146,27 @@ theorem mulSingleAlgHom_apply_mulSingle (i : ι) (f : (K i).HeckeFunctionAlgebra
 theorem mulSingleAlgHom_indicatorDoubleCoset (i : ι) (g : G i) :
     mulSingleAlgHom K A i (indicatorDoubleCoset (K i) A g) =
       indicatorDoubleCoset (Subgroup.pi Set.univ K) A (Pi.mulSingle i g) := by
-  rw [← piTensorAlgEquiv_tprod_indicatorDoubleCoset, mulSingleAlgHom_eq_piTensorAlgEquiv]
-  congr 2 with j : 1
-  obtain rfl | hj := eq_or_ne j i
-  · simp
-  · simp only [Pi.mulSingle_eq_of_ne hj]
-    ext x
-    simp
+  apply (toHeckeRingAlgEquiv _ A).injective
+  rw [toHeckeRingAlgEquiv_mulSingleAlgHom, toHeckeRingAlgEquiv_indicatorDoubleCoset,
+    toHeckeRingAlgEquiv_indicatorDoubleCoset, HeckeCosetModule.mulSingleAlgHom_single_mk]
 
 /-- The algebra of Hecke functions of a factor embeds in that of the product. -/
 theorem mulSingleAlgHom_injective (i : ι) : Function.Injective (mulSingleAlgHom K A i) :=
-  fun f f' h ↦ ext fun x ↦ by
-    rw [← mulSingleAlgHom_apply_mulSingle, h, mulSingleAlgHom_apply_mulSingle]
+  .of_comp (f := toHeckeRingAlgEquiv _ A) <| by
+    simpa only [Function.comp_def, toHeckeRingAlgEquiv_mulSingleAlgHom] using
+      (HeckeCosetModule.mulSingleAlgHom_injective A i).comp (toHeckeRingAlgEquiv (K i) A).injective
 
 /-- Two homomorphisms from the algebra of Hecke functions of a finite product are equal if they
 agree on the algebras of the factors. -/
 @[ext high]
 theorem algHom_ext_mulSingle {S : Type*} [Semiring S] [Algebra A S]
     ⦃f g : (Subgroup.pi Set.univ K).HeckeFunctionAlgebra A →ₐ[A] S⦄
-    (h : ∀ i, f.comp (mulSingleAlgHom K A i) = g.comp (mulSingleAlgHom K A i)) : f = g :=
-  (AlgEquiv.arrowCongr (piTensorAlgEquiv K A).symm .refl).injective <|
-    PiTensorProduct.algHom_ext fun i ↦ h i
+    (h : ∀ i, f.comp (mulSingleAlgHom K A i) = g.comp (mulSingleAlgHom K A i)) : f = g := by
+  have key : f.comp (piTensorAlgEquiv K A).toAlgHom = g.comp (piTensorAlgEquiv K A).toAlgHom := by
+    refine PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun a ↦ ?_
+    simpa [mulSingleAlgHom_eq_piTensorAlgEquiv, MonoidHom.mulSingle_apply] using congr($(h i) a)
+  ext x
+  simpa using congr($key ((piTensorAlgEquiv K A).symm x))
 
 end Tensor
 
@@ -202,6 +213,14 @@ theorem piCharacter_apply_of_forall_apply_eq_prod
   ext x
   rw [hF, piTensorAlgEquiv_tprod_apply]
 
+/-- The value of `piCharacter χ` at the indicator of the double coset of `g` is the product of the
+values of the `χ i` at the indicators of `K i g_i K i`. -/
+@[simp]
+theorem piCharacter_indicatorDoubleCoset (g : ∀ i, G i) :
+    piCharacter χ (indicatorDoubleCoset (Subgroup.pi Set.univ K) A g) =
+      ∏ i, χ i (indicatorDoubleCoset (K i) A (g i)) := by
+  rw [← piTensorAlgEquiv_tprod_indicatorDoubleCoset, piCharacter_piTensorAlgEquiv_tprod]
+
 /-- `piCharacter χ` restricts to `χ i` on the algebra of the factor at `i`. -/
 @[simp]
 theorem piCharacter_mulSingleAlgHom [DecidableEq ι] (i : ι) (f : (K i).HeckeFunctionAlgebra A) :
@@ -228,15 +247,6 @@ open Subgroup.HeckeFunctionAlgebra
 
 variable [DecidableEq ι] {A : Type*} [CommRing A] {V : Type*} [AddCommMonoid V] [Module A V]
   (π : Representation A (∀ i, G i) V)
-
-/-- A vector of a representation of `∏ G i` is fixed by `∏ K i` exactly when it is fixed by every
-`K i`. -/
-theorem mem_weightSpace_pi_subtype_one_iff [Finite ι] {v : V} :
-    v ∈ weightSpace (π.comp (Subgroup.pi Set.univ K).subtype) 1 ↔
-      ∀ i, v ∈ weightSpace ((π.comp (MonoidHom.mulSingle G i)).comp (K i).subtype) 1 := by
-  simp only [mem_weightSpace_comp_subgroup_subtype_one_iff]
-  have := Subgroup.pi_le_iff (H := K) (J := π.stabilizer v)
-  simpa [IsMemLE.le_iff_mem_imp_mem, Subgroup.mem_pi] using this
 
 variable [Fintype ι] [∀ i, IsHeckeTriple (⊤ : Submonoid (G i)) (K i) (K i)]
 

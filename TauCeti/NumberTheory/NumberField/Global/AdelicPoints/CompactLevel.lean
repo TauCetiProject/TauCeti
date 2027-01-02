@@ -18,7 +18,8 @@ The integral model determines a compact open subgroup of the local points at eve
 outside `S` with compact local integers. This is the subgroup used in the restricted product,
 so a choice of spherical reference vector for this level also gives a vector fixed by the
 corresponding compact open subgroup. At a place in `S` the restricting subgroup is the whole
-group and need not be compact. At every place it is commensurated by the group of local points
+group and need not be compact. At every place with compact local integers, whether or not it is in
+`S`, the restricting subgroup is commensurated by the group of local points
 (`TauCeti.IntegralModel.SIntegerModel.isHeckeTriple_level`), so that it has a Hecke algebra.
 
 An affine group of finite type has an integral model at every place. Hence its group of points

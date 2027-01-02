@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Coset.Basic
 
 /-!
@@ -67,45 +68,19 @@ theorem heckeOperator_comp_apply_of_forall_mem_range {f : G → A} {v : W} (φ :
     (hφ : ∀ g, f g ≠ 0 → (g : G ⧸ K) ∈ range fun g' : G' ↦ (φ g' : G ⧸ K))
     (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
     heckeOperator (ρ.comp φ) (K.comap φ) (f ∘ φ) v = ρ.heckeOperator K f v := by
-  let j : G' ⧸ K.comap φ → G ⧸ K := Quotient.map' φ fun a b h ↦ by
-    simpa [QuotientGroup.leftRel_apply] using h
-  have hj (g' : G') : j g' = φ g' := rfl
-  have hinj : Injective j := fun a b ↦ by
-    induction a using QuotientGroup.induction_on
-    induction b using QuotientGroup.induction_on
-    simp [hj, QuotientGroup.eq]
+  let j := TauCeti.QuotientGroup.mapComap φ K
   have hmem (q : G' ⧸ K.comap φ) : (j q).out⁻¹ * φ q.out ∈ K :=
-    QuotientGroup.eq.mp <| by rw [QuotientGroup.out_eq', ← hj, QuotientGroup.out_eq']
-  have hfj (q : G' ⧸ K.comap φ) : f (φ q.out) = f (j q).out :=
-    QuotientGroup.apply_eq_apply_of_inv_mul_mem hf (hmem q)
-  let F (q : G ⧸ K) : Module.End A W := f q.out • ρ q.out
-  let F' (q : G' ⧸ K.comap φ) : Module.End A W := f (φ q.out) • ρ (φ q.out)
-  have hF (q : G' ⧸ K.comap φ) : F' q = F (j q) * ρ ((j q).out⁻¹ * φ q.out) := by
-    simp [F, F', hfj, ← map_mul]
-  have hsupp : support F' = j ⁻¹' support F := by
-    ext q
-    rw [mem_preimage, mem_support, mem_support, hF,
-      ((Group.isUnit ((j q).out⁻¹ * φ q.out)).map ρ).mul_left_eq_zero.ne]
-  have hrange : support F ⊆ range j := fun q hq ↦ by
-    obtain ⟨g', hg'⟩ := hφ q.out (left_ne_zero_of_smul hq)
-    exact ⟨g', hg'.trans q.out_eq'⟩
-  have hFv (q : G' ⧸ K.comap φ) : F' q v = F (j q) v := by
-    rw [hF, mul_apply_eq_comp]
-    congr 1
-    simpa using mem_weightSpace.mp hv ⟨_, hmem q⟩
-  rw [heckeOperator_def, heckeOperator_def]
-  by_cases hfin : (support F).Finite
-  · have hfin' : (support F').Finite := hsupp ▸ hfin.preimage hinj.injOn
-    refine (map_finsum (LinearMap.applyₗ v) hfin').trans
-      (.trans ?_ (map_finsum (LinearMap.applyₗ v) hfin).symm)
-    refine (finsum_congr hFv).trans ((finsum_mem_range (f := fun q ↦ F q v) hinj).symm.trans ?_)
-    refine (finsum_mem_inter_support_eq _ _ univ ?_).trans (finsum_mem_univ _)
-    refine Set.ext fun q ↦ and_congr_left fun hq ↦ iff_of_true (hrange fun h ↦ hq ?_) (mem_univ q)
-    simp [h]
-  · have hfin' : ¬(support F').Finite := fun h ↦
-      hfin (finite_of_finite_preimage (hsupp ▸ h) hrange)
-    exact congrArg (· v) ((finsum_of_infinite_support hfin').trans
-      (finsum_of_infinite_support hfin).symm)
+    QuotientGroup.eq.mp <| by
+      rw [QuotientGroup.out_eq', ← TauCeti.QuotientGroup.mapComap_mk, QuotientGroup.out_eq']
+  refine heckeOperator_apply_eq_map_of_injective (TauCeti.QuotientGroup.injective_mapComap φ K)
+    (fun q hq ↦ ?_) LinearMap.id
+    (fun q ↦ QuotientGroup.apply_eq_apply_of_inv_mul_mem hf (hmem q)) (fun q ↦ ?_)
+  · obtain ⟨g', hg'⟩ := hφ q.out (left_ne_zero_of_smul hq)
+    exact ⟨g', (TauCeti.QuotientGroup.mapComap_mk φ K g').trans (hg'.trans q.out_eq')⟩
+  · have hvK : ρ ((j q).out⁻¹ * φ q.out) v = v := by
+      simpa using mem_weightSpace.mp hv ⟨_, hmem q⟩
+    rw [LinearMap.id_apply, MonoidHom.comp_apply, ← mul_inv_cancel_left (j q).out (φ q.out),
+      map_mul, mul_apply_eq_comp, hvK]
 
 /-- Pulling back a right `K`-invariant function `f` along `φ : G' →* G` meeting every left coset
 of `K` leaves `heckeOperator` unchanged on `K`-invariant vectors, with no finiteness assumption on

@@ -30,28 +30,30 @@ are the products of those of the first at almost all `v`
 of `Res_{E/F} G` are commutative at almost all places exactly when those of `G` are. In particular
 this holds for `G = GL_n`.
 
-Let `π` be an irreducible admissible representation of `G(𝔸_E)`, in the sense of a
-`(𝔤, K)`-module with a commuting action of `G(𝔸_E^f)`, and view it as a representation of
-`(Res_{E/F} G)(𝔸_F^f) = G(𝔸_E^f)`. At almost all `v` its spherical character at `v` is the product
-of its spherical characters at the places `w ∣ v`.
+Let `π` be an irreducible admissible representation of `G(𝔸_E)` over an algebraically closed field
+of characteristic zero, in the sense of a `(𝔤, K)`-module with a commuting action of `G(𝔸_E^f)`, and
+suppose that the unramified Hecke algebras of `G` are commutative at almost all places. View `π` as
+a representation of `(Res_{E/F} G)(𝔸_F^f) = G(𝔸_E^f)`. Then at almost all `v` it has a spherical
+character at `v`, which is the product of its spherical characters at the places `w ∣ v`.
 
 ## Main definitions
 
 * `TauCeti.Algebra.WeilRestriction.piTensorHeckeAlgEquiv`: the tensor product decomposition of the
   algebra of Hecke functions at `v`.
-* `TauCeti.Algebra.WeilRestriction.heckeCharacter`: the product over `w ∣ v` of characters of the
-  algebras of Hecke functions at `w`.
+* `TauCeti.Algebra.WeilRestriction.piSphericalCharacter`: the product over `w ∣ v` of characters of
+  the algebras of Hecke functions at `w`.
 
 ## Main results
 
+* `TauCeti.Algebra.WeilRestriction.piTensorHeckeAlgEquiv_tprod_indicatorDoubleCoset`,
+  `TauCeti.Algebra.WeilRestriction.piSphericalCharacter_indicatorDoubleCoset`: the decomposition and
+  the product of characters on indicators of double cosets.
 * `TauCeti.Algebra.WeilRestriction.eventually_isMulCommutative_level_iff`: commutativity at almost
   all places, for `Res_{E/F} G` and for `G`.
 * `TauCeti.Algebra.WeilRestriction.eventually_isMulCommutative_level_generalLinear`: the case of
   `GL_n`.
-* `TauCeti.Algebra.WeilRestriction.finiteAdelicPointsContinuousMulEquiv_symm_mulSingle`: the
-  inclusions of the local factors in the finite adelic points.
-* `TauCeti.Algebra.WeilRestriction.hasSphericalCharacter_heckeCharacter`: the spherical character
-  at one place.
+* `TauCeti.Algebra.WeilRestriction.hasSphericalCharacter_piSphericalCharacter`: the spherical
+  character at one place.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.eventually_hasSphericalCharacter_weilRestriction`:
   the spherical characters at almost all places.
 
@@ -67,7 +69,7 @@ public noncomputable section
 
 open Filter IsDedekindDomain NumberField Representation Subgroup.HeckeFunctionAlgebra
 open TauCeti.AdelicPoints TauCeti.IntegralModel
-open scoped RestrictedProduct TensorProduct TauCeti.PointTopology
+open scoped Pointwise RestrictedProduct TensorProduct TauCeti.PointTopology
 
 namespace TauCeti.Algebra.WeilRestriction
 
@@ -99,8 +101,22 @@ theorem piTensorHeckeAlgEquiv_tprod_apply (hL : L = localLevel F U v)
     (f : ∀ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal},
       (U w.val).HeckeFunctionAlgebra A) (x : LocalPoints (𝓞 F) F (WeilRestriction F E H) v) :
     piTensorHeckeAlgEquiv A hL (⨂ₜ[A] w, f w) x =
-      ∏ w, f w (localPointsContinuousMulEquiv F E H v x w) :=
-  (comapAlgEquiv_apply _ _ _ _ _).trans (piTensorAlgEquiv_tprod_apply f _)
+      ∏ w, f w (localPointsContinuousMulEquiv F E H v x w) := by
+  simp [piTensorHeckeAlgEquiv]
+
+/-- The tensor of the indicators of the double cosets `U_w x_w U_w` corresponds to the indicator of
+`L x L`. -/
+@[simp]
+theorem piTensorHeckeAlgEquiv_tprod_indicatorDoubleCoset (hL : L = localLevel F U v)
+    (x : LocalPoints (𝓞 F) F (WeilRestriction F E H) v)
+    [(ConjAct.toConjAct x • L).IsFiniteRelIndex L] :
+    piTensorHeckeAlgEquiv A hL (⨂ₜ[A] w, indicatorDoubleCoset (U w.val) A
+      (localPointsContinuousMulEquiv F E H v x w)) = indicatorDoubleCoset L A x := by
+  rw [piTensorHeckeAlgEquiv, AlgEquiv.trans_apply, piTensorAlgEquiv_tprod_indicatorDoubleCoset]
+  -- `comapAlgEquiv` uses the homomorphism underlying `localPointsContinuousMulEquiv F E H v`, whose
+  -- value at `x` is by definition that of the isomorphism
+  exact comapAlgEquiv_indicatorDoubleCoset A (localPointsContinuousMulEquiv F E H v).surjective
+    (comap_pi_eq_localLevel.trans hL.symm) x
 
 omit [Fintype {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal}] in
 /-- The algebra of Hecke functions of `(Res_{E/F} G)(F_v)` with respect to `∏_{w ∣ v} U_w` is
@@ -115,35 +131,49 @@ theorem isMulCommutative_heckeFunctionAlgebra_iff (hL : L = localLevel F U v) :
 /-- **The product of characters `χ_w`** of the algebras of Hecke functions of the pairs
 `(G(E_w), U_w)`, for `w ∣ v`: a character of the algebra of Hecke functions of `(Res_{E/F} G)(F_v)`
 with respect to `∏_{w ∣ v} U_w`. -/
-def heckeCharacter (hL : L = localLevel F U v)
+def piSphericalCharacter (hL : L = localLevel F U v)
     (χ : ∀ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal},
       (U w.val).HeckeFunctionAlgebra A →ₐ[A] A) : L.HeckeFunctionAlgebra A →ₐ[A] A :=
   (piCharacter χ).comp (comapAlgEquiv A (localPointsContinuousMulEquiv F E H v).surjective
     (comap_pi_eq_localLevel.trans hL.symm)).symm.toAlgHom
 
-/-- The value of `heckeCharacter hL χ` at the function which corresponds to `⨂ f_w` is
+/-- The value of `piSphericalCharacter hL χ` at the function which corresponds to `⨂ f_w` is
 `∏ χ_w (f_w)`. -/
 @[simp]
-theorem heckeCharacter_piTensorHeckeAlgEquiv_tprod (hL : L = localLevel F U v)
+theorem piSphericalCharacter_piTensorHeckeAlgEquiv_tprod (hL : L = localLevel F U v)
     (χ : ∀ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal},
       (U w.val).HeckeFunctionAlgebra A →ₐ[A] A)
     (f : ∀ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal},
       (U w.val).HeckeFunctionAlgebra A) :
-    heckeCharacter hL χ (piTensorHeckeAlgEquiv A hL (⨂ₜ[A] w, f w)) = ∏ w, χ w (f w) := by
-  simp [heckeCharacter, piTensorHeckeAlgEquiv]
+    piSphericalCharacter hL χ (piTensorHeckeAlgEquiv A hL (⨂ₜ[A] w, f w)) = ∏ w, χ w (f w) := by
+  simp [piSphericalCharacter, piTensorHeckeAlgEquiv]
 
-/-- The value of `heckeCharacter hL χ` at the function `x ↦ ∏ f_w (x_w)` is `∏ χ_w (f_w)`. -/
-theorem heckeCharacter_apply_of_forall_apply_eq_prod (hL : L = localLevel F U v)
+/-- The value of `piSphericalCharacter hL χ` at the function `x ↦ ∏ f_w (x_w)` is
+`∏ χ_w (f_w)`. -/
+theorem piSphericalCharacter_apply_of_forall_apply_eq_prod (hL : L = localLevel F U v)
     (χ : ∀ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal},
       (U w.val).HeckeFunctionAlgebra A →ₐ[A] A) {T : L.HeckeFunctionAlgebra A}
     (f : ∀ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal},
       (U w.val).HeckeFunctionAlgebra A)
     (hT : ∀ x, T x = ∏ w, f w (localPointsContinuousMulEquiv F E H v x w)) :
-    heckeCharacter hL χ T = ∏ w, χ w (f w) := by
-  rw [← heckeCharacter_piTensorHeckeAlgEquiv_tprod hL]
+    piSphericalCharacter hL χ T = ∏ w, χ w (f w) := by
+  rw [← piSphericalCharacter_piTensorHeckeAlgEquiv_tprod hL]
   congr 1
   ext x
   rw [hT, piTensorHeckeAlgEquiv_tprod_apply]
+
+/-- The value of `piSphericalCharacter hL χ` at the indicator of `L x L` is the product of the
+values of the `χ_w` at the indicators of `U_w x_w U_w`. -/
+@[simp]
+theorem piSphericalCharacter_indicatorDoubleCoset (hL : L = localLevel F U v)
+    (χ : ∀ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal},
+      (U w.val).HeckeFunctionAlgebra A →ₐ[A] A)
+    (x : LocalPoints (𝓞 F) F (WeilRestriction F E H) v)
+    [(ConjAct.toConjAct x • L).IsFiniteRelIndex L] :
+    piSphericalCharacter hL χ (indicatorDoubleCoset L A x) =
+      ∏ w, χ w (indicatorDoubleCoset (U w.val) A (localPointsContinuousMulEquiv F E H v x w)) := by
+  rw [← piTensorHeckeAlgEquiv_tprod_indicatorDoubleCoset hL x,
+    piSphericalCharacter_piTensorHeckeAlgEquiv_tprod]
 
 end Local
 
@@ -189,42 +219,6 @@ theorem eventually_isMulCommutative_level_generalLinear {n : ℕ}
 
 variable [DecidableEq (HeightOneSpectrum (𝓞 F))] [DecidableEq (HeightOneSpectrum (𝓞 E))]
 
-/-- **The inclusions of the local factors under restriction of scalars.** Let `w ∣ v` and
-`g ∈ G(E_w)`. The isomorphism `(Res_{E/F} G)(𝔸_F^f) ≃ G(𝔸_E^f)` sends the point with component `g`
-at `w` in `(Res_{E/F} G)(F_v) = ∏_{w ∣ v} G(E_w)`, and trivial components at the other places
-`w' ∣ v` and away from `v`, to the point with component `g` at `w` and trivial components
-elsewhere. -/
-theorem finiteAdelicPointsContinuousMulEquiv_symm_mulSingle (hS : S.Finite) (hT : T.Finite)
-    {v : HeightOneSpectrum (𝓞 F)}
-    (w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal})
-    (g : LocalPoints (𝓞 E) E H w.val) :
-    finiteAdelicPointsContinuousMulEquiv F E H
-        ((M.restrictedProductContinuousMulEquiv hS).symm (RestrictedProduct.mulSingle M.level v
-          ((localPointsContinuousMulEquiv F E H v).symm (Pi.mulSingle w g)))) =
-      (N.restrictedProductContinuousMulEquiv hT).symm
-        (RestrictedProduct.mulSingle N.level w.val g) := by
-  symm
-  rw [N.restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff hT]
-  have aux {v' : HeightOneSpectrum (𝓞 F)} (h : v' = v)
-      (w' : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v'.asIdeal}) y :
-      localPointsContinuousMulEquiv F E H v' (RestrictedProduct.mulSingle M.level v y v') w' =
-        localPointsContinuousMulEquiv F E H v y ⟨w'.val, h ▸ w'.property⟩ := by
-    subst h
-    rw [RestrictedProduct.mulSingle_eq_same]
-  have key (w' : HeightOneSpectrum (𝓞 E)) := localPointsContinuousMulEquiv_finiteLocalProjection
-    (w'.under (𝓞 F)) ((M.restrictedProductContinuousMulEquiv hS).symm
-      (RestrictedProduct.mulSingle M.level v
-        ((localPointsContinuousMulEquiv F E H v).symm (Pi.mulSingle w g)))) ⟨w', inferInstance⟩
-  simp only [SIntegerModel.finiteLocalProjection_restrictedProductContinuousMulEquiv_symm] at key
-  refine ⟨?_, fun w' hw' ↦ ?_⟩
-  · rw [← key w, aux (HeightOneSpectrum.under_eq_iff_liesOver.2 w.property),
-      ContinuousMulEquiv.apply_symm_apply, Pi.mulSingle_eq_same]
-  · rw [← key w']
-    obtain h | h := eq_or_ne (w'.under (𝓞 F)) v
-    · rw [aux h, ContinuousMulEquiv.apply_symm_apply,
-        Pi.mulSingle_eq_of_ne fun h ↦ hw' (congrArg Subtype.val h)]
-    · rw [RestrictedProduct.mulSingle_eq_of_ne _ _ h, map_one, Pi.one_apply]
-
 variable {M N}
 
 /-- **The spherical character at `v` of a representation of `Res_{E/F} G`.** Let `π` be a
@@ -234,7 +228,7 @@ algebra of Hecke functions at every `w ∣ v` acts on the vectors of `π` fixed 
 of `N` through a character `χ_w`, and the integral points at all `w ∣ v` have a common nonzero fixed
 vector, then the algebra at `v` acts through the product of the `χ_w` in the representation of
 `(Res_{E/F} G)(𝔸_F^f)` which corresponds to `π`. -/
-theorem hasSphericalCharacter_heckeCharacter (hS : S.Finite) (hT : T.Finite)
+theorem hasSphericalCharacter_piSphericalCharacter (hS : S.Finite) (hT : T.Finite)
     {v : HeightOneSpectrum (𝓞 F)} (hv : M.level v = localLevel F N.level v)
     [Fintype {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal}]
     {A V : Type*} [CommRing A] [AddCommMonoid V] [Module A V]
@@ -256,7 +250,7 @@ theorem hasSphericalCharacter_heckeCharacter (hS : S.Finite) (hT : T.Finite)
             (Πʳ v, [LocalPoints (𝓞 F) F (WeilRestriction F E H) v, M.level v]) →*
               FiniteAdelicPoints (𝓞 F) F (WeilRestriction F E H)).comp
                 (RestrictedProduct.mulSingleMonoidHom M.level v)))
-      (heckeCharacter hv χ) := by
+      (piSphericalCharacter hv χ) := by
   classical
   -- the representation of `∏_{w ∣ v} G(E_w)` which corresponds to that of `(Res_{E/F} G)(F_v)`
   let j : (∀ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal},
@@ -272,7 +266,10 @@ theorem hasSphericalCharacter_heckeCharacter (hS : S.Finite) (hT : T.Finite)
       j.comp (MonoidHom.mulSingle _ w) = ((N.restrictedProductContinuousMulEquiv hT).symm :
         (Πʳ w, [LocalPoints (𝓞 E) E H w, N.level w]) →* FiniteAdelicPoints (𝓞 E) E H).comp
           (RestrictedProduct.mulSingleMonoidHom N.level w.val) :=
-    MonoidHom.ext (finiteAdelicPointsContinuousMulEquiv_symm_mulSingle M N hS hT w)
+    MonoidHom.ext fun g ↦ by
+      simpa [j] using
+        finiteAdelicPointsContinuousMulEquiv_restrictedProductContinuousMulEquiv_symm_mulSingle
+          M N hS hT w g
   have hsph : HasSphericalCharacter (Subgroup.pi Set.univ fun w ↦ N.level w.val) (π.comp j)
       (piCharacter χ) := by
     refine hasSphericalCharacter_piCharacter (π.comp j) (fun w ↦ ?_)
@@ -293,7 +290,8 @@ theorem hasSphericalCharacter_heckeCharacter (hS : S.Finite) (hT : T.Finite)
                 (RestrictedProduct.mulSingleMonoidHom M.level v)) := by
     ext y : 1
     simp [j]
-  exact hπ ▸ this
+  rw [piSphericalCharacter, ← hπ]
+  exact this
 
 end Global
 
@@ -367,10 +365,10 @@ theorem IsIrreducible.eventually_hasSphericalCharacter_weilRestriction
   have := Fintype.ofFinite {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal}
   choose χ hχ _ using fun w ↦ (hw w).1
   simp only [CommutingAction.comp_ρ] at hχ ⊢
-  refine ⟨χ, heckeCharacter hv χ, hχ, ?_, fun Φ f hΦ ↦ ?_⟩
-  · exact hasSphericalCharacter_heckeCharacter hS hT hv A.ρ hχ hx fun w ↦ (hw w).2
+  refine ⟨χ, piSphericalCharacter hv χ, hχ, ?_, fun Φ f hΦ ↦ ?_⟩
+  · exact hasSphericalCharacter_piSphericalCharacter hS hT hv A.ρ hχ hx fun w ↦ (hw w).2
   · rw [finprod_eq_prod_of_fintype]
-    exact heckeCharacter_apply_of_forall_apply_eq_prod hv χ f fun x ↦
+    exact piSphericalCharacter_apply_of_forall_apply_eq_prod hv χ f fun x ↦
       (hΦ x).trans (finprod_eq_prod_of_fintype _)
 
 end TauCeti.GKModule.CommutingAction

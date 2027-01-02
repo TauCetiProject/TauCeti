@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
+import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.RepresentationTheory.HeckeAlgebra.ParabolicDescent
 import TauCeti.RepresentationTheory.HeckeOperator.Pullback
 
@@ -27,6 +28,8 @@ given in another way.
 
 ## Main results
 
+* `Subgroup.HeckeFunctionAlgebra.comapAlgEquiv_indicatorDoubleCoset`: the indicator of `K φ(m) K`
+  corresponds to that of `L m L`.
 * `Subgroup.HeckeFunctionAlgebra.isMulCommutative_iff_of_comap_eq`: one algebra is commutative
   exactly when the other is.
 * `Representation.heckeOp_comp_comapAlgEquiv`: corresponding functions have the same Hecke operator
@@ -37,6 +40,7 @@ given in another way.
 public section
 
 open Function
+open scoped Pointwise
 
 variable {G M : Type*} [Group G] [Group M] {K : Subgroup G} {L : Subgroup M} {A : Type*}
   [CommSemiring A] {φ : M →* G}
@@ -113,6 +117,30 @@ theorem comapAlgEquiv_symm_apply_apply (f : L.HeckeFunctionAlgebra A) (m : M) :
     (comapAlgEquiv A hφ hL).symm f (φ m) = f m := by
   rw [← comapAlgEquiv_apply A hφ hL, AlgEquiv.apply_symm_apply]
 
+/-- The pullback of the indicator of `K φ(m) K` is the indicator of `L m L`. -/
+@[simp]
+theorem comapAlgEquiv_indicatorDoubleCoset (m : M)
+    [(ConjAct.toConjAct (φ m) • K).IsFiniteRelIndex K]
+    [(ConjAct.toConjAct m • L).IsFiniteRelIndex L] :
+    comapAlgEquiv A hφ hL (indicatorDoubleCoset K A (φ m)) = indicatorDoubleCoset L A m := by
+  have h (x : M) : φ x ∈ DoubleCoset.doubleCoset (φ m) (K : Set G) K ↔
+      x ∈ DoubleCoset.doubleCoset m (L : Set M) L := by
+    subst hL
+    simpa only [Subgroup.map_comap_eq_self_of_surjective hφ] using
+      DoubleCoset.map_mem_doubleCoset_map_iff (K := K.comap φ) (φ.ker_le_comap K) (a := m) (x := x)
+  ext x
+  classical simp [Set.indicator_apply, h]
+
+/-- The Hecke function on `G` which corresponds to the indicator of `L m L` is the indicator of
+`K φ(m) K`. -/
+@[simp]
+theorem comapAlgEquiv_symm_indicatorDoubleCoset (m : M)
+    [(ConjAct.toConjAct (φ m) • K).IsFiniteRelIndex K]
+    [(ConjAct.toConjAct m • L).IsFiniteRelIndex L] :
+    (comapAlgEquiv A hφ hL).symm (indicatorDoubleCoset L A m) =
+      indicatorDoubleCoset K A (φ m) := by
+  rw [AlgEquiv.symm_apply_eq, comapAlgEquiv_indicatorDoubleCoset]
+
 include hφ hL in
 /-- For `φ : M →* G` surjective and `L = φ⁻¹(K)`, the algebra of Hecke functions of `(M, L)` is
 commutative exactly when that of `(G, K)` is. -/
@@ -127,16 +155,6 @@ namespace Representation
 open Subgroup.HeckeFunctionAlgebra
 
 variable {V : Type*} [AddCommMonoid V] [Module A V] (π : Representation A G V)
-
-/-- For `φ : M →* G` surjective and `L = φ⁻¹(K)`, the vectors fixed by `L` in `π ∘ φ` are those
-fixed by `K` in `π`. -/
-theorem weightSpace_comp_subtype_one_of_comap_eq (hφ : Surjective φ) (hL : K.comap φ = L) :
-    weightSpace ((π.comp φ).comp L.subtype) 1 = weightSpace (π.comp K.subtype) 1 := by
-  subst hL
-  ext v
-  simp only [mem_weightSpace_comp_subgroup_subtype_one_iff, Subgroup.mem_comap,
-    MonoidHom.comp_apply]
-  exact (hφ.forall (p := fun g ↦ g ∈ K → π g v = v)).symm
 
 /-- On a vector fixed by `K`, the pullback of a Hecke function `f` acts through `π ∘ φ` as `f` acts
 through `π`. -/
