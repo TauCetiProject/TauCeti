@@ -74,9 +74,8 @@ theorem stronglyDvdAt_discrPoly_sq_iff :
     apply hd
     exact (dvd_pow_self _ two_ne_zero).trans (by simpa using hs.dvd_eval)
 
-/-- A weakly divisible discriminant forces failure of the Davenport–Heilbronn
-test. After moving the double zero to infinity, the leading coefficient must
-be divisible by the square of the prime. -/
+/-- If `p²` weakly divides the discriminant of `P` modulo a prime `p`, then `P` lies
+outside the Davenport–Heilbronn set at `p`. -/
 theorem notMem_davenportHeilbronnSet_of_weaklyDvdAt_discrPoly
     (hw : (discrPoly ℤ).WeaklyDvdAt p ((p : ℤ) ^ 2) ![P.a, P.b, P.c, P.d]) :
     P ∉ davenportHeilbronnSet p := by

@@ -89,9 +89,9 @@ theorem weaklyDvdAt_discrPoly_smul_iff (g : GL (Fin 2) R) :
 
 end Substitution
 
-/-- In coordinates with a multiple zero at infinity modulo a regular prime element `π`,
-strong divisibility by `π²` requires a triple zero or the zero form modulo `π`,
-unless `π ∣ 2`. -/
+/-- If a regular prime element `π` divides `P.a` and `P.b`, then `π²` strongly divides
+the discriminant of `P` modulo `π` if and only if `π ∣ 2` or `π ∣ P.c`. The latter
+condition means that the reduction is zero or has a triple zero at infinity. -/
 theorem stronglyDvdAt_discrPoly_sq_iff_of_dvd_a_of_dvd_b {R : Type*} [CommRing R]
     {P : Cubic R} {π : R} (hπ : Prime π) (hreg : IsLeftRegular π)
     (ha : π ∣ P.a) (hb : π ∣ P.b) :
