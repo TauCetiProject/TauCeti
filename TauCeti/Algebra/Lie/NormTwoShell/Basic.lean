@@ -583,18 +583,15 @@ private theorem jacobi_root_root_root_of_ne (hB : B.PosDef) (hdiag : ∀ i, Even
         (b : I → ℤ) ⬝ᵥ B *ᵥ c = -1 ∧ (c : I → ℤ) ⬝ᵥ B *ᵥ a = 0) with
       ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, _⟩
     · rw [ite_eq_left (hmbc.2 h2), ite_eq_left (hmca.2 h3), ite_eq_right (by rw [hmab]; omega),
-        (TauCeti.negOnePow_mul_negOnePow_of_even (a := sca) (b := sbc + sba)
-          (c := sbc + (sab + sac) + 1)
+        ((Int.negOnePow_mul_negOnePow_eq_iff sca (sbc + sba) (sbc + (sab + sac) + 1)).2
           (Int.even_iff.2 (by omega))).trans (by rw [Int.negOnePow_succ, Int.negOnePow_add])]
       simp
     · rw [ite_eq_right (by rw [hmbc]; omega), ite_eq_left (hmca.2 h3), ite_eq_left (hmab.2 h1),
-        (TauCeti.negOnePow_mul_negOnePow_of_even (a := sab) (b := sca + scb)
-          (c := sca + (sbc + sba) + 1)
+        ((Int.negOnePow_mul_negOnePow_eq_iff sab (sca + scb) (sca + (sbc + sba) + 1)).2
           (Int.even_iff.2 (by omega))).trans (by rw [Int.negOnePow_succ, Int.negOnePow_add])]
       simp
     · rw [ite_eq_left (hmbc.2 h2), ite_eq_right (by rw [hmca]; omega), ite_eq_left (hmab.2 h1),
-        (TauCeti.negOnePow_mul_negOnePow_of_even (a := sab) (b := sca + scb)
-          (c := sbc + (sab + sac) + 1)
+        ((Int.negOnePow_mul_negOnePow_eq_iff sab (sca + scb) (sbc + (sab + sac) + 1)).2
           (Int.even_iff.2 (by omega))).trans (by rw [Int.negOnePow_succ, Int.negOnePow_add])]
       simp
   · simp [rootOf_of_notMem hdm]

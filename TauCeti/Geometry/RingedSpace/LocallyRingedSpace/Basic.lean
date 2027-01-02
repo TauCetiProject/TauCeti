@@ -64,6 +64,17 @@ theorem base_mem_iff_of_comp_eq {X Y Z : LocallyRingedSpace} {f : X ⟶ Y} {g : 
     (e : f ≫ g = h) {W : Set Z} {x : X} : g.base (f.base x) ∈ W ↔ h.base x ∈ W := by
   rw [← e, comp_base, ConcreteCategory.comp_apply]
 
+/-- If `f ≫ g = h`, then `g` sends the image of a point under `f` to its image under `h`. -/
+theorem base_base_apply_of_comp_eq {X Y Z : LocallyRingedSpace} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (e : f ≫ g = h) (x : X) : g.base (f.base x) = h.base x := by
+  rw [← e, comp_base, ConcreteCategory.comp_apply]
+
+/-- The two ways around a commutative square `f ≫ g = f' ≫ g'` agree on points. -/
+theorem base_base_apply_eq_of_comp_eq {X Y Y' Z : LocallyRingedSpace} {f : X ⟶ Y} {g : Y ⟶ Z}
+    {f' : X ⟶ Y'} {g' : Y' ⟶ Z} (e : f ≫ g = f' ≫ g') (x : X) :
+    g.base (f.base x) = g'.base (f'.base x) :=
+  (base_base_apply_of_comp_eq e x).trans (base_base_apply_of_comp_eq rfl x).symm
+
 /-- **A morphism of locally ringed spaces which is surjective on points and a monomorphism on
 sections is an epimorphism.** -/
 theorem epi_of_base_surjective_of_c_app_mono {X Y : LocallyRingedSpace} (f : X ⟶ Y)

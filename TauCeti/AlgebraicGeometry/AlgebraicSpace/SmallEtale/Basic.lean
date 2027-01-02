@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.MorphismProperty
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Etale
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.LocallySmall
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Surjective
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
@@ -29,7 +30,7 @@ kind.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale`: the category of algebraic spaces étale
-  over `F`. It has finite limits.
+  over `F`. It has finite limits and is locally small.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.SmallEtale.points`: the functor `V ↦ |V|` on it.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.smallEtaleTopology`: the étale topology on it.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.ofArrows_mem_smallEtaleTopology_iff`: a family covers
@@ -55,6 +56,10 @@ variable (F : AlgSpace.{u})
 @[stacks 03G0]
 abbrev SmallEtale : Type (u + 1) :=
   (IsEtaleSpace.inverseImage toPresheaf.{u}).Over ⊤ F
+
+/-- The small étale site of an algebraic space is locally small. -/
+instance locallySmall_smallEtale : LocallySmall.{u} (SmallEtale F) :=
+  locallySmall_of_faithful (MorphismProperty.Over.forget _ ⊤ F ⋙ CategoryTheory.Over.forget F)
 
 variable {F}
 

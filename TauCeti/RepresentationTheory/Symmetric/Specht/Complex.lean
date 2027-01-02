@@ -30,9 +30,9 @@ Together these give **absolute irreducibility**, which persists under extension 
 
 By Noether–Deuring (`Representation.nonempty_equiv_baseChange_iff`), two rational Specht modules
 become isomorphic over `ℂ` only if they were already isomorphic over `ℚ`. Thus distinct partitions
-still give non-isomorphic modules (`TauCeti.spechtModule_iso_iff`). Since `ℂ[Sₙ]` is semisimple,
-the number of conjugacy classes of `Sₙ` bounds the number of isomorphism classes of simple objects.
-There are exactly that many partitions of `n`, so the list is complete.
+still give non-isomorphic modules (`Nat.Partition.spechtModule_iso_iff`). Since `ℂ[Sₙ]` is
+semisimple, the number of conjugacy classes of `Sₙ` bounds the number of isomorphism classes of
+simple objects. There are exactly that many partitions of `n`, so the list is complete.
 
 Because the character of `S^μ` is integer-valued (`TauCeti.spechtChar`), the complex characters are
 the same integers read in `ℂ`, and the integer-valued character table of `Sₙ`
@@ -127,7 +127,7 @@ instance instSimpleSpechtModuleℂ (μ : n.Partition) : Simple (spechtModuleℂ 
 @[simp]
 theorem spechtModuleℂ_iso_iff (μ ν : n.Partition) :
     Nonempty (spechtModuleℂ μ ≅ spechtModuleℂ ν) ↔ μ = ν := by
-  rw [← spechtModule_iso_iff μ ν]
+  rw [← μ.spechtModule_iso_iff (R := ℚ) ν (fun _ ↦ two_ne_zero)]
   simpa only [spechtModuleℂ_def, nonempty_fdRepIso_iff, FDRep.of_ρ'] using
     Representation.nonempty_equiv_baseChange_iff (L := ℂ)
       (spechtModule (R := ℚ) μ).ρ (spechtModule (R := ℚ) ν).ρ

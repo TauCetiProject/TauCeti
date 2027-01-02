@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.BaseChange
 public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
+import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Base change for multiplication series of formal groups
@@ -37,18 +39,9 @@ theorem map_nsmulSeries (F : FormalGroup R) (f : R →+* S) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-      rw [nsmulSeries_succ, nsmulSeries_succ]
-      let a : Fin 2 → PowerSeries R := ![F.nsmulSeries n, PowerSeries.X]
-      have ha : HasSubst a := F.hasSubst_nsmulSeries_X n
-      rw [map_toPowerSeries]
-      -- `PowerSeries.map` is by definition `MvPowerSeries.map` in the unique variable
-      change MvPowerSeries.map f (subst a F.toPowerSeries) = _
-      rw [MvPowerSeries.map_subst ha]
-      congr 1
-      funext i
-      fin_cases i
-      · exact ih
-      · exact PowerSeries.map_X f
+      rw [nsmulSeries_succ, nsmulSeries_succ, PowerSeries.map_eq_mvPowerSeries_map,
+        map_subst_finTwo f (F.hasSubst_nsmulSeries_X n), ← PowerSeries.map_eq_mvPowerSeries_map, ih,
+        PowerSeries.map_X, map_toPowerSeries]
 
 /-- The coefficients of multiplication series are preserved by base change. -/
 @[simp]

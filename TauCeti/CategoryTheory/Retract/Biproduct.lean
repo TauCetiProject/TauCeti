@@ -10,9 +10,15 @@ public import Mathlib.CategoryTheory.Retract
 import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
-# Composition of retracts of arrows via binary biproducts
+# Retracts and biproducts
 
-Let `F : C ⥤ D` be a fully faithful functor out of a preadditive category `C`.
+In a category with zero morphisms, a biproduct of retracts is a retract of the biproduct:
+
+* `CategoryTheory.Retract.mapBiproduct`: `⨁ X` as a retract of `⨁ Y`, if each `X j` is a retract of
+  `Y j`.
+
+Binary biproducts also serve to compose retracts of arrows. Let `F : C ⥤ D` be a fully
+faithful functor out of a preadditive category `C`.
 
 * `CategoryTheory.Retract.biprodSwapIso`: given a common retract `Q : D` of `F.obj B` and
   `F.obj B'`, the involution of `B ⊞ B'` exchanging the two copies of `Q`.
@@ -26,6 +32,27 @@ public section
 namespace CategoryTheory
 
 open Limits
+
+namespace Retract
+
+variable {C J : Type*} [Category* C] [HasZeroMorphisms C] {X Y : J → C} [HasBiproduct X]
+  [HasBiproduct Y]
+
+/-- If each `X j` is a retract of `Y j`, then `⨁ X` is a retract of `⨁ Y`. -/
+noncomputable def mapBiproduct (r : ∀ j, Retract (X j) (Y j)) : Retract (⨁ X) (⨁ Y) where
+  i := biproduct.map fun j ↦ (r j).i
+  r := biproduct.map fun j ↦ (r j).r
+  retract := by ext; simp
+
+@[simp]
+theorem mapBiproduct_i (r : ∀ j, Retract (X j) (Y j)) :
+    (mapBiproduct r).i = biproduct.map fun j ↦ (r j).i := (rfl)
+
+@[simp]
+theorem mapBiproduct_r (r : ∀ j, Retract (X j) (Y j)) :
+    (mapBiproduct r).r = biproduct.map fun j ↦ (r j).r := (rfl)
+
+end Retract
 
 variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] {F : C ⥤ D}
   [F.Full] [F.Faithful]
