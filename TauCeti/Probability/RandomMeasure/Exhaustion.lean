@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomMeasure.Law
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.Topology.Compactness.SigmaCompact
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 
 /-!
 # Relatively compact windows determine the law of a random measure
@@ -37,6 +38,9 @@ and limits in distribution are unique.
   disjoint windows in a measurable exhaustion determine the law of a random measure.
 * `MeasureTheory.Measure.map_eq_of_forall_map_eval_eq_of_isCompact_closure`: the joint mass laws
   on disjoint relatively compact windows determine the law of a random measure.
+* `MeasureTheory.Measure.map_eq_of_forall_measure_eval_eq_natCast`: for a random measure with
+  natural masses on relatively compact windows, the probabilities of the finite mass vectors on
+  disjoint such windows determine the law.
 
 ## References
 
@@ -159,5 +163,44 @@ theorem map_eq_of_forall_map_eval_eq_of_isCompact_closure {P : Measure Ω} {P' :
   obtain ⟨m, hm⟩ := hsub
   exact h n A (fun i ↦ ⟨hA i, (isCompact_compactCovering S m).closure.of_isClosed_subset
     isClosed_closure (closure_minimal (hm i) isClosed_closure)⟩) hd
+
+/-- **Probabilities of finite counts determine the law of a random measure.** Let two almost
+everywhere measurable random measures on a σ-compact R₁ space whose open sets are measurable assign
+the same probability to every event prescribing natural numbers as the masses of finitely many
+pairwise disjoint measurable windows with compact closure. Suppose that for each
+fixed such window its mass under the first random measure is almost surely natural, with the
+exceptional set allowed to depend on the window. Then the two random measures have the same law.
+Only the first sample measure is assumed finite. -/
+theorem map_eq_of_forall_measure_eval_eq_natCast {P : Measure Ω} {P' : Measure Ω'}
+    [IsFiniteMeasure P] {N : Ω → Measure S} {N' : Ω' → Measure S}
+    (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
+    (hint : ∀ A : Set S, MeasurableSet A → IsCompact (closure A) → ∀ᵐ ω ∂P, ∃ k : ℕ, N ω A = k)
+    (h : ∀ (n : ℕ) (A : Fin n → Set S) (k : Fin n → ℕ),
+      (∀ i, MeasurableSet (A i) ∧ IsCompact (closure (A i))) → Pairwise (Disjoint on A) →
+        P {ω | ∀ i, N ω (A i) = k i} = P' {ω | ∀ i, N' ω (A i) = k i}) :
+    P.map N = P'.map N' := by
+  -- The empty family of windows gives `P' univ = P univ`.
+  have huniv : P univ = P' univ := by
+    simpa [ofPred_true] using h 0 Fin.elim0 Fin.elim0 (fun i ↦ i.elim0) fun i ↦ i.elim0
+  refine map_eq_of_forall_map_eval_eq_of_isCompact_closure hN hN' fun n A hA hd ↦ ?_
+  have hev : Measurable fun (μ : Measure S) i ↦ μ (A i) :=
+    Measurable.of_eval fun i ↦ measurable_coe (hA i).1
+  have hNA : AEMeasurable (fun ω i ↦ N ω (A i)) P := hev.comp_aemeasurable hN
+  have hNA' : AEMeasurable (fun ω i ↦ N' ω (A i)) P' := hev.comp_aemeasurable hN'
+  -- The first joint law is supported on natural vectors, where the singleton masses agree.
+  let c : (Fin n → ℕ) → Fin n → ℝ≥0∞ := fun k i ↦ k i
+  have hc := Set.countable_range c
+  have hmem : ∀ᵐ v ∂P.map fun ω i ↦ N ω (A i), v ∈ range c := by
+    refine (ae_map_iff hNA hc.measurableSet).2 ?_
+    filter_upwards [ae_all_iff.2 fun i ↦ hint (A i) (hA i).1 (hA i).2] with ω hω
+    choose k hk using hω
+    exact ⟨k, (funext hk).symm⟩
+  refine eq_of_le_of_measure_univ_eq (le_of_forall_singleton hc hmem ?_) ?_
+  · rintro _ ⟨k, rfl⟩
+    rw [map_apply_of_aemeasurable hNA (measurableSet_singleton _),
+      map_apply_of_aemeasurable hNA' (measurableSet_singleton _)]
+    simpa only [preimage, mem_singleton_iff, funext_iff, c] using (h n A k hA hd).le
+  · rw [map_apply_of_aemeasurable hNA .univ, map_apply_of_aemeasurable hNA' .univ]
+    exact huniv
 
 end MeasureTheory.Measure

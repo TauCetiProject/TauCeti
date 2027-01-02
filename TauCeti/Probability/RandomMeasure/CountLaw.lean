@@ -29,6 +29,8 @@ random-measure theorem.
   on disjoint windows in a measurable exhaustion.
 * `TauCeti.PointMeasure.map_eq_of_forall_map_count_eq`: determination by count laws on disjoint
   relatively compact measurable windows.
+* `TauCeti.PointMeasure.map_eq_of_forall_measure_count_eq`: determination by the probabilities of
+  finite counts on disjoint relatively compact measurable windows.
 
 ## References
 
@@ -50,7 +52,7 @@ namespace TauCeti.PointMeasure
 variable [TopologicalSpace S]
 
 /-- Equality of underlying-measure laws gives equality of point-measure laws. -/
-private theorem map_eq_of_map_toMeasure_eq {P : Measure Ω} {P' : Measure Ω'}
+theorem map_eq_of_map_toMeasure_eq {P : Measure Ω} {P' : Measure Ω'}
     {N : Ω → PointMeasure S} {N' : Ω' → PointMeasure S}
     (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
     (h : P.map (fun ω ↦ (N ω : Measure S)) = P'.map (fun ω ↦ (N' ω : Measure S))) :
@@ -117,5 +119,24 @@ theorem map_eq_of_forall_map_count_eq {P : Measure Ω} {P' : Measure Ω'} [IsFin
   have hlaw := Measure.map_eq_of_forall_map_eval_eq_of_isCompact_closure hT hT'
     fun n A hA hd ↦ map_eval_eq_of_map_count_eq hN hN' (fun i ↦ (hA i).1) (h n A hA hd)
   exact map_eq_of_map_toMeasure_eq hN hN' hlaw
+
+/-- **The probabilities of finite counts determine the law of a point process.** Two almost
+everywhere measurable point processes on a σ-compact R₁ space whose open sets are measurable have
+the same law if they assign the same probability to every event prescribing finite counts on
+finitely many pairwise disjoint measurable windows with compact closure. Only the first sample
+measure needs to be finite. -/
+theorem map_eq_of_forall_measure_count_eq {P : Measure Ω} {P' : Measure Ω'} [IsFiniteMeasure P]
+    {N : Ω → PointMeasure S} {N' : Ω' → PointMeasure S}
+    (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
+    (h : ∀ (n : ℕ) (A : Fin n → Set S) (k : Fin n → ℕ),
+      (∀ i, MeasurableSet (A i) ∧ IsCompact (closure (A i))) → Pairwise (Disjoint on A) →
+        P {ω | ∀ i, (N ω).count (A i) = (k i : ℕ∞)} =
+          P' {ω | ∀ i, (N' ω).count (A i) = (k i : ℕ∞)}) :
+    P.map N = P'.map N' :=
+  map_eq_of_map_toMeasure_eq hN hN' <| Measure.map_eq_of_forall_measure_eval_eq_natCast
+    (measurable_toMeasure.comp_aemeasurable hN) (measurable_toMeasure.comp_aemeasurable hN')
+    (fun _ _ hAc ↦ ae_of_all _ fun ω ↦ ⟨_, by
+      rw [← coe_count, ← natCast_toNat_count (N ω) hAc]⟩)
+    fun n A k hA hd ↦ by simpa only [count_eq_iff, ENat.toENNReal_coe] using h n A k hA hd
 
 end TauCeti.PointMeasure

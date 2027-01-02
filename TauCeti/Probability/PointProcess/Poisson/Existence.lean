@@ -28,11 +28,13 @@ measurable version of the identity with values in `PointMeasure S` transports it
 
 * `MeasureTheory.Measure.exists_isPoissonPointProcess`: a locally finite intensity on a Lindelöf
   space with a countably generated σ-algebra has a Poisson law on the point measures.
+* `TauCeti.Probability.exists_poissonPointKernel`: on a weakly locally compact σ-compact space
+  with a countably generated σ-algebra, these laws form a unique Markov kernel.
 
 ## References
 
 * G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018,
-  Theorem 3.6, p. 21.
+  Theorem 3.6, p. 21, and Lemma 13.4, p. 129.
 * R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Springer, 2008, Theorem 3.2.1,
   p. 60 (atomless intensities).
 -/
@@ -65,3 +67,32 @@ theorem exists_isPoissonPointProcess [LindelofSpace S] [MeasurableSpace.Countabl
   exact ⟨_, hQ.isProbabilityMeasure, hQ⟩
 
 end MeasureTheory.Measure
+
+namespace TauCeti.Probability
+
+variable {S : Type*} [TopologicalSpace S] [MeasurableSpace S]
+  {κ : Kernel (LocallyFiniteMeasure S) (PointMeasure S)}
+
+/-- A kernel whose fibres are laws of Poisson processes is a Markov kernel. -/
+theorem isMarkovKernel_of_isPoissonPointProcess
+    (hκ : ∀ l, IsPoissonPointProcess (κ l) id (l : Measure S)) : IsMarkovKernel κ :=
+  ⟨fun l ↦ IsPoissonRandomMeasure.isProbabilityMeasure (hκ l)⟩
+
+/-- **The Poisson kernel**: on a weakly locally compact σ-compact space with
+a countably generated σ-algebra, there is a kernel whose value at every locally finite measure `l`
+is the law of a Poisson process with intensity `l`, and it is the only such kernel. -/
+theorem exists_poissonPointKernel [WeaklyLocallyCompactSpace S] [SigmaCompactSpace S]
+    [MeasurableSpace.CountablyGenerated S] :
+    ∃ κ : Kernel (LocallyFiniteMeasure S) (PointMeasure S),
+      (∀ l : LocallyFiniteMeasure S, IsPoissonPointProcess (κ l) id (l : Measure S)) ∧
+        ∀ κ' : Kernel (LocallyFiniteMeasure S) (PointMeasure S),
+          (∀ l, IsPoissonPointProcess (κ' l) id (l : Measure S)) → κ' = κ := by
+  have hex (l : LocallyFiniteMeasure S) := Measure.exists_isPoissonPointProcess (l : Measure S)
+  choose Q _ hQ using hex
+  have hm : Measurable Q := by
+    simpa only [Measure.map_id] using
+      IsPoissonPointProcess.measurable_map LocallyFiniteMeasure.measurable_toMeasure hQ
+  refine ⟨⟨Q, hm⟩, hQ, fun κ' hκ' ↦ Kernel.ext fun l ↦ ?_⟩
+  simpa only [Measure.map_id, Kernel.coe_mk] using ((hκ' l).identDistrib (hQ l)).map_eq
+
+end TauCeti.Probability
