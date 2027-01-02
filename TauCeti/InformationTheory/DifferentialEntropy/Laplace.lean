@@ -43,15 +43,11 @@ theorem differentialEntropy_laplaceMeasure (hb : 0 < b) (μ : ℝ) :
   have hac : laplaceMeasure μ b ≪ volume := by
     rw [laplaceMeasure_eq_withDensity]
     exact withDensity_absolutelyContinuous _ _
-  have hlog (x : ℝ) : Real.log (laplacePDFReal μ b x) = -Real.log (2 * b) - b⁻¹ * |x - μ| := by
-    rw [laplacePDFReal_of_pos hb, Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_inv,
-      Real.log_exp]
-    ring
   have hae : (fun x ↦ ((laplaceMeasure μ b).rnDeriv volume x).toReal *
       Real.log ((laplaceMeasure μ b).rnDeriv volume x).toReal) =ᵐ[volume]
       fun x ↦ laplacePDFReal μ b x • (-Real.log (2 * b) - b⁻¹ * |x - μ|) := by
     filter_upwards [rnDeriv_laplaceMeasure μ b] with x hx
-    rw [hx, toReal_laplacePDF, hlog, smul_eq_mul]
+    rw [hx, toReal_laplacePDF, log_laplacePDFReal hb.le, ← inv_mul_eq_div, smul_eq_mul]
   have habs : Integrable (fun x ↦ b⁻¹ * |x - μ|) (laplaceMeasure μ b) :=
     (integrable_sub_const_laplaceMeasure μ).abs.const_mul _
   have hint : Integrable (fun x ↦ -Real.log (2 * b) - b⁻¹ * |x - μ|) (laplaceMeasure μ b) :=

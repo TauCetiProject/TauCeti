@@ -47,6 +47,7 @@ hypothesis.
 ## Main results
 
 * `isProbabilityMeasure_laplaceMeasure` — it is a probability measure when `0 < b`;
+* `log_laplacePDFReal` — the logarithm of the density is `-log (2b) - |x - μ| / b`;
 * `laplacePDF_le_exp_mul_laplacePDF` — moving the location by `δ` changes the density by at most
   the factor `exp (|δ| / b)`;
 * `laplaceMeasure_le_smul` — the same comparison for the laws themselves;
@@ -157,6 +158,16 @@ Pareto densities it has no vanishing tail. -/
 theorem laplacePDFReal_pos (hb : 0 < b) (μ x : ℝ) : 0 < laplacePDFReal μ b x := by
   rw [laplacePDFReal_of_pos hb]
   exact mul_pos (inv_pos.mpr (by linarith)) (Real.exp_pos _)
+
+/-- The logarithm of the Laplace density is
+`log (laplacePDFReal μ b x) = -log (2b) - |x - μ| / b`. At `b = 0` both sides are `0`, since
+`Real.log 0 = 0` and division by `0` gives `0`. -/
+theorem log_laplacePDFReal (hb : 0 ≤ b) (μ x : ℝ) :
+    Real.log (laplacePDFReal μ b x) = -Real.log (2 * b) - |x - μ| / b := by
+  rcases hb.eq_or_lt with rfl | hb
+  · simp
+  rw [laplacePDFReal_of_pos hb, Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_inv,
+    Real.log_exp, neg_div, ← sub_eq_add_neg]
 
 /-- The two Laplace densities agree under `ENNReal.toReal`; the density is never infinite. -/
 @[simp]
