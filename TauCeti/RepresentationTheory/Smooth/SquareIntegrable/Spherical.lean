@@ -14,18 +14,19 @@ import TauCeti.Topology.Algebra.Group.Quotient.Basic
 /-!
 # Square-integrability and spherical functions
 
-Let `G` be a topological group, `Z` a normal subgroup, for instance the centre, and `ρ` a
-representation of `G` which is square-integrable modulo `Z`. Its matrix coefficients for smooth
-linear forms are locally constant, so their square-integrability is a statement about sums: if the
+Let `G` be a topological group, `Z` a normal subgroup, for instance the centre, `E` a field with an
+embedding `ι : E →+* ℂ`, and `ρ` a representation of `G` over `E` which is `ι`-square-integrable
+modulo `Z`. Its matrix coefficients for smooth linear forms are locally constant, and their absolute
+values are taken after applying `ι`. So square-integrability is a statement about sums: if the
 elements `x i` of `G` lie in distinct left cosets of `Z K`, for an open subgroup `K`, then
-`∑ |c (x i)| ^ 2` converges for every matrix coefficient `c` of a smooth linear form.
+`∑ |ι (c (x i))| ^ 2` converges for every matrix coefficient `c` of a smooth linear form.
 
 Suppose that `K` is open and compact and that the Hecke algebra of `(G, K)` acts through a character
-on the nonzero space of `K`-fixed vectors of a representation `ρ`. Let `χ` be a character of `G`. If
-the twist of `ρ` by `χ` is smooth, then one of its matrix coefficients, for a smooth linear form, is
-a nonzero multiple of `χ φ`, where `φ` is the spherical function of the character of the Hecke
-algebra. So if the twist is square-integrable modulo `Z`, then `∑ |χ (x i) φ (x i)| ^ 2` converges
-for elements `x i` as above.
+on the nonzero space of `K`-fixed vectors of a representation `ρ` over `E`. Let `χ` be a character
+of `G` with values in `E`. If the twist of `ρ` by `χ` is smooth, then one of its matrix
+coefficients, for a smooth linear form, is a nonzero multiple of `χ φ`, where `φ` is the spherical
+function of the character of the Hecke algebra. So if the twist is `ι`-square-integrable modulo
+`Z`, then `∑ |ι (χ (x i) φ (x i))| ^ 2` converges for elements `x i` as above.
 
 ## Main results
 
@@ -52,11 +53,12 @@ namespace Representation
 variable {E G V : Type*} [Field E] [Group G] [AddCommGroup V] [Module E V]
   {ρ : Representation E G V} [TopologicalSpace G] [SeparatelyContinuousMul G] {K : Subgroup G}
 
-/-- **A spherical matrix coefficient of a twist.** Let the Hecke algebra of a compact open
-subgroup `K` act on the nonzero space of `K`-fixed vectors of `ρ` through a character with spherical
-function `φ`, and let `χ` be a character of `G` such that the twist of `ρ` by `χ` is smooth. Then
-the twist has a matrix coefficient, for a smooth linear form, which is a nonzero multiple of `χ φ`.
-Neither `χ` nor `ρ` is assumed smooth, since both are if the twist is. -/
+/-- **A spherical matrix coefficient of a twist.** Let `ρ` be a representation over a field of
+characteristic zero, let the Hecke algebra of a compact open subgroup `K` act on the nonzero space
+of `K`-fixed vectors of `ρ` through a character with spherical function `φ`, and let `χ` be a
+character of `G` such that the twist of `ρ` by `χ` is smooth. Then the twist has a matrix
+coefficient, for a smooth linear form, which is a nonzero multiple of `χ φ`. Neither `χ` nor `ρ` is
+assumed smooth, since both are if the twist is. -/
 theorem HasSphericalCharacter.exists_matrixCoefficient_charTwist_eq [CharZero E]
     [FiniteStabilizerOrbits G (G ⧸ K)] {θ : K.HeckeFunctionAlgebra E →ₐ[E] E}
     (h : ρ.HasSphericalCharacter K θ) (hK : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G))
@@ -85,11 +87,12 @@ theorem HasSphericalCharacter.exists_matrixCoefficient_charTwist_eq [CharZero E]
       (Nat.cast_ne_zero.2 Subgroup.IsFiniteRelIndex.relIndex_ne_zero), smul_eq_mul, smul_eq_mul,
     mul_assoc]
 
-/-- **Square-integrability as a sum over cosets.** Let `ρ` be square-integrable modulo `Z`, let `K`
-be an open subgroup and let the elements `x i` of `G` lie in distinct left cosets of `Z K`. Then the
-squares of the absolute values at the `x i` of a matrix coefficient for a smooth linear form `l`
-have a finite sum. The measure on `G ⧸ Z` may be any left-invariant measure that is positive on
-nonempty open sets, for instance a Haar measure. -/
+/-- **Square-integrability as a sum over cosets.** Let `ρ` be a representation over a field `E` that
+is `ι`-square-integrable modulo `Z` for an embedding `ι : E →+* ℂ`, let `K` be an open subgroup and
+let the elements `x i` of `G` lie in distinct left cosets of `Z K`. Then `∑ |ι (c (x i))| ^ 2`
+converges for every matrix coefficient `c` of a smooth linear form `l`. The measure on `G ⧸ Z`
+may be any left-invariant measure that is positive on nonempty open sets, for instance a Haar
+measure. -/
 theorem IsIotaSquareIntegrableMod.summable_norm_matrixCoefficient_sq {ι : E →+* ℂ}
     {Z : Subgroup G} [Z.Normal] [MeasurableSpace G] [BorelSpace (G ⧸ Z)] {μ : Measure (G ⧸ Z)}
     [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure] (h : IsIotaSquareIntegrableMod ι ρ Z μ)

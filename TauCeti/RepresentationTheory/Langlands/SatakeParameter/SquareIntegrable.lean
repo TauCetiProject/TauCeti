@@ -19,10 +19,12 @@ import TauCeti.RingTheory.Ideal.Quotient.Regular
 # Representations of `GL₂` with a Satake parameter are not square-integrable
 
 Let `F` be a nonarchimedean local field with ring of integers `𝒪` and residue field of `q` elements,
-and let `ρ` be a representation of `GL₂(F)` with a nonzero vector fixed by `GL₂(𝒪)` on which the
-spherical Hecke algebra acts through a character. Then `ρ` is not square-integrable modulo the
-centre, and neither is a twist of `ρ` by a character: an unramified representation of `GL₂(F)` is
-never essentially square-integrable. Neither irreducibility nor smoothness of `ρ` is assumed.
+and let `ρ` be a representation of `GL₂(F)` over a field `E`, with nonzero vectors fixed by `GL₂(𝒪)`
+on which the spherical Hecke algebra acts through a character. Then `ρ` is not
+`ι`-square-integrable modulo the centre for any embedding `ι : E →+* ℂ`, and neither is a twist of
+`ρ` by a character. For `E = ℂ` and `ι = RingHom.id ℂ` this says that an unramified representation
+of `GL₂(F)` is never essentially square-integrable. Neither irreducibility nor smoothness of `ρ` is
+assumed.
 
 For the group `Dˣ` of a quaternion algebra `D` over a number field, the infinite-dimensional
 automorphic representations correspond to cuspidal representations of `GL₂` that are
@@ -33,10 +35,11 @@ transfer is assumed to be quasi-split.
 
 ## The proof
 
-Let `φ` be the spherical function, `t = diag(ϖ, 1)` for a uniformizer `ϖ`, and `c` the value of the
-central character at `ϖ`, so that `|c| = 1`. The elements `!![1, b; 0, 1] t ^ m`, for `m : ℕ` and
-`b` modulo `ϖ ^ m`, lie in distinct cosets of `Z GL₂(𝒪)`, and `φ` has the value `φ(t ^ m)` there. So
-if `ρ` is square-integrable modulo `Z`, then `∑ q ^ m |φ(t ^ m)| ^ 2` converges. On the other hand
+Absolute values of elements of `E` are taken after applying `ι`. Let `φ` be the spherical function,
+`t = diag(ϖ, 1)` for a uniformizer `ϖ`, and `c` the value of the central character at `ϖ`, so that
+`|c| = 1`. The elements `!![1, b; 0, 1] t ^ m`, for `m : ℕ` and `b` modulo `ϖ ^ m`, lie in distinct
+cosets of `Z GL₂(𝒪)`, and `φ` has the value `φ(t ^ m)` there. So if `ρ` is `ι`-square-integrable
+modulo `Z`, then `∑ q ^ m |φ(t ^ m)| ^ 2` converges. On the other hand
 `q φ(t ^ (m + 2)) + c φ(t ^ m) = (q + 1) φ(t) φ(t ^ (m + 1))`, and no solution of this recurrence
 with `φ(1) = 1` is so small. For a twist by `χ` the same argument applies to `χ φ`. This uses
 neither the classification of the irreducible representations nor Macdonald's formula for `φ`.
@@ -44,7 +47,7 @@ neither the classification of the irreducible representations nor Macdonald's fo
 ## Main results
 
 * `Representation.HasSphericalCharacter.not_isIotaSquareIntegrableMod_charTwist`: no twist of a
-  representation of `GL₂(F)` with a spherical character is square-integrable modulo the centre.
+  representation of `GL₂(F)` with a spherical character is `ι`-square-integrable modulo the centre.
 * `Representation.HasSatakeParameter.not_isIotaSquareIntegrableMod_charTwist`: the same for a
   complex representation with a Satake parameter.
 * `Representation.HasSatakeParameterAt.not_isIotaSquareIntegrableMod_charTwist`: the same for the
@@ -67,10 +70,7 @@ open scoped Topology
 namespace Representation
 
 /-- Let `q ≥ 1` and `|c| = 1`, and let `b` be a sequence with `b 0 = 1` and
-`q b (m + 2) + c b m = (q + 1) b 1 b (m + 1)`. Then `q ^ m |b m| ^ 2` does not tend to zero. If it
-did, the solution `w m = q ^ m b m` of `w (m + 2) - (q + 1) b 1 w (m + 1) + c q w m = 0` and its
-shift would be `o(√q ^ m)`, so their Casoratian would vanish. This says that `b 1 ^ 2 = c`, and then
-`b m = b 1 ^ m` has absolute value `1`. -/
+`q b (m + 2) + c b m = (q + 1) b 1 b (m + 1)`. Then `q ^ m |b m| ^ 2` does not tend to zero. -/
 private theorem not_tendsto_pow_mul_norm_sq_of_recurrence {q : ℝ} (hq : 1 ≤ q) {c : ℂ}
     (hc : ‖c‖ = 1) {b : ℕ → ℂ} (h0 : b 0 = 1)
     (hb : ∀ m, q * b (m + 2) + c * b m = (q + 1) * (b 1 * b (m + 1))) :
@@ -104,6 +104,7 @@ private theorem not_tendsto_pow_mul_norm_sq_of_recurrence {q : ℝ} (hq : 1 ≤ 
     (fun _ _ ↦ by simp [hc, abs_of_pos hq0]) (fun m _ ↦ hw m) (fun m _ ↦ hw (m + 1))
     (((hwo.mul hshift2).sub (hshift.mul hshift)).congr_right fun m ↦ by
       rw [← mul_pow, Real.mul_self_sqrt hq0.le]) le_rfl
+  -- which says that `b 1 ^ 2 = c`, and then `b m = b 1 ^ m` has absolute value `1`
   have hb1 : b 1 ^ 2 = c := by
     have h := hb 0
     simp only [w, h0] at hC h
@@ -122,10 +123,11 @@ private theorem not_tendsto_pow_mul_norm_sq_of_recurrence {q : ℝ} (hq : 1 ≤ 
   simpa [hpow m, hnorm] using one_le_pow₀ hq
 
 /-- A homomorphism from `GL₂(F)` to a commutative monoid depends only on the determinant, if `𝒪[F]`
-has an irreducible element `ϖ`, since `ϖ` is then an element of `F` other than `0` and `1`. -/
+has an irreducible element `ϖ`. -/
 private theorem apply_eq_apply_of_det_eq {F M : Type*} [Field F] [ValuativeRel F] [CommMonoid M]
     {ϖ : 𝒪[F]} (hϖ : Irreducible ϖ) {π : Fˣ} (hπ : algebraMap 𝒪[F] F ϖ = π)
     (χ : GL (Fin 2) F →* M) {g g' : GL (Fin 2) F} (hg : g.det = g'.det) : χ g = χ g' := by
+  -- the image of `ϖ` is an element of `F` other than `0` and `1`
   refine GeneralLinearGroup.map_eq_map_of_det_eq π.ne_zero (fun h1 ↦ hϖ.not_isUnit ?_) χ hg
   have h1 : ϖ = 1 := FaithfulSMul.algebraMap_injective 𝒪[F] F (by rw [hπ, h1, map_one])
   exact h1 ▸ isUnit_one
@@ -143,10 +145,9 @@ variable {E V : Type*} [Field E] [AddCommGroup V] [Module E V] {ι : E →+* ℂ
   {ρ : Representation E (GL (Fin 2) F) V}
   {θ : (integralGL 𝒪[F] F (Fin 2)).HeckeFunctionAlgebra E →ₐ[E] E}
 
-/-- If the twist of `ρ` by `χ` is square-integrable modulo the centre, then
-`q ^ m |χ(t) ^ m φ(t ^ m)| ^ 2` tends to zero, where `t = diag(ϖ, 1)` and `q` is the order of the
-residue field: this is the sum of `|χ φ| ^ 2` over the cosets of the elements `!![1, b; 0, 1] t ^ m`
-for `b` modulo `ϖ ^ m`. -/
+/-- If the twist of `ρ` by `χ` is `ι`-square-integrable modulo the centre, then
+`q ^ m |ι (χ(t) ^ m φ(t ^ m))| ^ 2` tends to zero, where `t = diag(ϖ, 1)` and `q` is the order of
+the residue field. -/
 private theorem tendsto_pow_mul_norm_sphericalFunction_sq
     (h : ρ.HasSphericalCharacter (integralGL 𝒪[F] F (Fin 2)) θ) {χ : GL (Fin 2) F →* Eˣ}
     (hσ : IsIotaSquareIntegrableMod ι (charTwist χ ρ) (Subgroup.center (GL (Fin 2) F)) μ)
@@ -157,6 +158,8 @@ private theorem tendsto_pow_mul_norm_sphericalFunction_sq
   have := ι.charZero
   have := hσ.toIsSmooth
   set t : GL (Fin 2) F := GeneralLinearGroup.diagonal ![π, 1]
+  -- the term for `m` is the sum of `|ι (χ φ)| ^ 2` over the elements `!![1, b; 0, 1] * t ^ m` for
+  -- `b` modulo `ϖ ^ m`, which lie in distinct cosets
   let x : (Σ m : ℕ, 𝒪[F] ⧸ Ideal.span {ϖ ^ m}) → GL (Fin 2) F := fun p ↦
     transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap 𝒪[F] F p.2.out) * t ^ p.1
   have hx (p) : χ (x p) * θ.sphericalFunction (x p) =
@@ -170,19 +173,23 @@ private theorem tendsto_pow_mul_norm_sphericalFunction_sq
   have hK := isOpen_integralGL_integer F (Fin 2)
   obtain ⟨l, hl, v, hlv, hg⟩ :=
     h.exists_matrixCoefficient_charTwist_eq hK (isCompact_integralGL_integer F (Fin 2)) χ
-  have hsum := hσ.summable_norm_matrixCoefficient_sq hl v hK (x := x) fun _ _ ↦
-    sigma_mk_eq_of_inv_mul_mem_center_sup_integralGL hϖ.not_isUnit hπ
+  have hsum := hσ.summable_norm_matrixCoefficient_sq hl v hK (x := x) <| by
+    rintro ⟨m, b⟩ ⟨n, c⟩ hbc
+    obtain ⟨rfl, hbc⟩ : m = n ∧ c.out - b.out ∈ Ideal.span {ϖ ^ m} :=
+      (inv_mul_mem_center_sup_integralGL_iff hϖ.not_isUnit hπ).1 hbc
+    rw [← Ideal.Quotient.eq, Ideal.Quotient.mk_out, Ideal.Quotient.mk_out] at hbc
+    rw [hbc]
   simp only [hg, hx, map_mul ι _ (l v), norm_mul _ (ι (l v)), mul_pow _ ‖ι (l v)‖] at hsum
   have hlim := ((summable_mul_right_iff (by simpa using hlv)).1 hsum).sigma.tendsto_atTop_zero
   simpa only [tsum_const, Ideal.natCard_quotient_span_singleton_pow
     (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero), nsmul_eq_mul, Nat.cast_pow] using hlim
 
 /-- **Unramified representations of `GL₂` are not essentially square-integrable.** Let `F` be a
-nonarchimedean local field and `ρ` a representation of `GL₂(F)` with nonzero vectors fixed by
-`GL₂(𝒪)`, on which the spherical Hecke algebra acts through a character. Then no twist of `ρ` by a
-character `χ` is square-integrable modulo the centre, for any left-invariant measure that is
-positive on nonempty open sets, for instance a Haar measure. Neither `ρ` nor `χ` is assumed smooth.
--/
+nonarchimedean local field and `ρ` a representation of `GL₂(F)` over a field `E`, with nonzero
+vectors fixed by `GL₂(𝒪)` on which the spherical Hecke algebra acts through a character. Then no
+twist of `ρ` by a character `χ` is `ι`-square-integrable modulo the centre, for every embedding
+`ι : E →+* ℂ` and every left-invariant measure that is positive on nonempty open sets, for instance
+a Haar measure. Neither `ρ` nor `χ` is assumed smooth. -/
 theorem HasSphericalCharacter.not_isIotaSquareIntegrableMod_charTwist
     (h : ρ.HasSphericalCharacter (integralGL 𝒪[F] F (Fin 2)) θ) (χ : GL (Fin 2) F →* Eˣ) :
     ¬ IsIotaSquareIntegrableMod ι (charTwist χ ρ) (Subgroup.center (GL (Fin 2) F)) μ := by
@@ -217,8 +224,8 @@ theorem HasSphericalCharacter.not_isIotaSquareIntegrableMod_charTwist
     pow_one] at hrec ⊢
   linear_combination hrec
 
-/-- A representation of `GL₂(F)` with a spherical character is not square-integrable modulo the
-centre. -/
+/-- A representation of `GL₂(F)` over a field `E` with a spherical character is not
+`ι`-square-integrable modulo the centre, for every embedding `ι : E →+* ℂ`. -/
 theorem HasSphericalCharacter.not_isIotaSquareIntegrableMod
     (h : ρ.HasSphericalCharacter (integralGL 𝒪[F] F (Fin 2)) θ) :
     ¬ IsIotaSquareIntegrableMod ι ρ (Subgroup.center (GL (Fin 2) F)) μ := by
@@ -227,7 +234,8 @@ theorem HasSphericalCharacter.not_isIotaSquareIntegrableMod
 end Field
 
 /-- **A representation of `GL₂(F)` with a Satake parameter is not essentially square-integrable**:
-none of its twists by characters is square-integrable modulo the centre. -/
+none of its twists by characters is `ι`-square-integrable modulo the centre, for every embedding
+`ι : ℂ →+* ℂ`. The usual notion of square-integrability is the case `ι = RingHom.id ℂ`. -/
 theorem HasSatakeParameter.not_isIotaSquareIntegrableMod_charTwist {V : Type*} [AddCommGroup V]
     [Module ℂ V] {ρ : Representation ℂ (GL (Fin 2) F) V} {s : GL (Fin 2) ℂ}
     (h : ρ.HasSatakeParameter 𝒪[F] s) (ι : ℂ →+* ℂ) (χ : GL (Fin 2) F →* ℂˣ) :
@@ -239,7 +247,8 @@ end LocalField
 
 /-- **A representation of `GL₂(𝔸ᶠ)` with a Satake parameter at `v` is not essentially
 square-integrable at `v`**: no twist by a character of its restriction to `GL₂(F_v)` is
-square-integrable modulo the centre. -/
+`ι`-square-integrable modulo the centre, for every embedding `ι : ℂ →+* ℂ`. The usual notion of
+square-integrability is the case `ι = RingHom.id ℂ`. -/
 theorem HasSatakeParameterAt.not_isIotaSquareIntegrableMod_charTwist {O F V : Type*} [CommRing O]
     [IsDedekindDomain O] [Ring.HasFiniteQuotients O] [Field F] [Algebra O F] [IsFractionRing O F]
     [AddCommGroup V] [Module ℂ V] {ρ : Representation ℂ (GL (Fin 2) (FiniteAdeleRing O F)) V}

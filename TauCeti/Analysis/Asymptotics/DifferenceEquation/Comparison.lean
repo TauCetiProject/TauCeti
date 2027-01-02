@@ -114,8 +114,7 @@ theorem isBigO_div_pow_of_tendsto_div {𝕜 : Type*} [NormedField 𝕜] {f g w v
 
 /-- **A small Casoratian vanishes.** Let `w` and `v` be solutions of
 `y (n + 2) + f n * y (n + 1) + g n * y n = 0` for `n ≥ n₁`, where `‖g n‖ ≥ γ > 0`. If the Casoratian
-`w n * v (n + 1) - w (n + 1) * v n` is `o(γ ^ n)`, then it is zero for all `n ≥ n₁`: it is
-multiplied by `g n` at each step, so otherwise it would be at least of the order `γ ^ n`. -/
+`w n * v (n + 1) - w (n + 1) * v n` is `o(γ ^ n)`, then it is zero for all `n ≥ n₁`. -/
 theorem casoratian_eq_zero_of_isLittleO_pow {𝕜 : Type*} [NormedField 𝕜] {f g w v : ℕ → 𝕜} {γ : ℝ}
     {n₁ : ℕ} (hγ0 : 0 < γ) (hgγ : ∀ n, n₁ ≤ n → γ ≤ ‖g n‖)
     (hw : ∀ n, n₁ ≤ n → w (n + 2) + f n * w (n + 1) + g n * w n = 0)
@@ -123,6 +122,7 @@ theorem casoratian_eq_zero_of_isLittleO_pow {𝕜 : Type*} [NormedField 𝕜] {f
     (ho : (fun n ↦ w n * v (n + 1) - w (n + 1) * v n) =o[atTop] fun n ↦ γ ^ n) {n : ℕ}
     (hn : n₁ ≤ n) : w n * v (n + 1) - w (n + 1) * v n = 0 := by
   set C : ℕ → 𝕜 := fun n ↦ w n * v (n + 1) - w (n + 1) * v n
+  -- `C` is multiplied by `g n` at each step, so it grows at least like `γ ^ n`
   have hCgrowth (k : ℕ) : γ ^ k * ‖C n‖ ≤ ‖C (n + k)‖ := by
     induction k with
     | zero => simp
@@ -144,11 +144,7 @@ theorem casoratian_eq_zero_of_isLittleO_pow {𝕜 : Type*} [NormedField 𝕜] {f
 
 /-- **Small solutions are proportional.** Let `‖g n‖ ≥ γ` for large `n` and let `w₁` and `w` be
 solutions of `w (n + 2) + f n * w (n + 1) + g n * w n = 0` for large `n`, both `O(r ^ n)` with
-`r ^ 2 < γ`. If `w₁` is eventually nonzero, then `w` is eventually a constant multiple of `w₁`.
-
-The Casoratian `w₁ n * w (n + 1) - w₁ (n + 1) * w n` is multiplied by `g n` at each step, so it
-is either eventually zero or at least of the order `γ ^ n`; the bound `O((r ^ 2) ^ n)` excludes
-the second case. -/
+`r ^ 2 < γ`. If `w₁` is eventually nonzero, then `w` is eventually a constant multiple of `w₁`. -/
 theorem exists_eventuallyEq_const_mul_of_isBigO_pow {𝕜 : Type*} [NormedField 𝕜]
     {f g w₁ w : ℕ → 𝕜} {r γ : ℝ}
     (hrγ : r ^ 2 < γ) (hgγ : ∀ᶠ n in atTop, γ ≤ ‖g n‖)
@@ -159,7 +155,7 @@ theorem exists_eventuallyEq_const_mul_of_isBigO_pow {𝕜 : Type*} [NormedField 
     ∃ c : 𝕜, w =ᶠ[atTop] fun n ↦ c * w₁ n := by
   set C : ℕ → 𝕜 := fun n ↦ w₁ n * w (n + 1) - w₁ (n + 1) * w n
   have hγ0 : 0 < γ := (sq_nonneg r).trans_lt hrγ
-  -- the Casoratian is `o(γ ^ n)`
+  -- the Casoratian is `O((r ^ 2) ^ n)`, hence `o(γ ^ n)`, so it vanishes for large `n`
   have hshift {v : ℕ → 𝕜} (hv : v =O[atTop] fun n ↦ r ^ n) :
       (fun n ↦ v (n + 1)) =O[atTop] fun n ↦ r ^ n :=
     (hv.comp_tendsto (tendsto_add_atTop_nat 1)).trans
