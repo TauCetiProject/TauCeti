@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Geometry.Euclidean.Altitude
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
-import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
 /-!
 # Heights and facet normals of a simplex
@@ -34,6 +34,11 @@ of the facet, on the same side of it, so their open cells meet
 (`Affine.Simplex.nonempty_interior_inter_of_inner_facetNormal_ne`). Hence two such simplices with
 disjoint open cells, as two cells of a mesh across a common facet, have opposite normals on it
 (`Affine.Simplex.facetNormal_eq_neg_of_disjoint_interior`).
+
+If instead a simplex lies in another one of the same dimension and the centroid of one of its facets
+lies in a facet of the larger one, then the two facets have the same normal
+(`Affine.Simplex.facetNormal_eq_of_faceOppositeCentroid_mem`). This is the relation of a cell of a
+refined mesh to the cell containing it.
 -/
 
 public section
@@ -108,30 +113,28 @@ theorem inner_points_vsub_facetNormal {i : Fin (n + 1)} {p : P}
   have := (s.height_pos i).ne'
   field_simp
 
+/-- The signed distance from the facet opposite `vᵢ` of an affine combination of the vertices is
+`-wᵢ hᵢ`, where `wᵢ` is the weight of `vᵢ`. The simplex need not span the space. -/
+theorem inner_affineCombination_vsub_facetNormal {i : Fin (n + 1)} {p : P}
+    (hp : p ∈ affineSpan ℝ (s.points '' {i}ᶜ)) {w : Fin (n + 1) → ℝ} (hw : ∑ j, w j = 1) :
+    ⟪Finset.univ.affineCombination ℝ s.points w -ᵥ p, s.facetNormal i⟫ = -(w i * s.height i) := by
+  rw [← Finset.sum_smul_vsub_const_eq_affineCombination_vsub _ _ _ _ hw, sum_inner,
+    Finset.sum_eq_single i (fun j _ hj ↦ ?_) (fun h ↦ (h (Finset.mem_univ i)).elim),
+    real_inner_smul_left, s.inner_points_vsub_facetNormal hp, mul_neg]
+  rw [real_inner_smul_left, s.inner_vsub_facetNormal_eq_zero (s.mem_affineSpan_image_iff.2 hj) hp,
+    mul_zero]
+
 /-- **Barycentric coordinates as signed distances.** For a simplex spanning the space, the `i`-th
 barycentric coordinate of `x` is its signed distance from the facet opposite `vᵢ`, measured
 against the facet normal, in units of the height `hᵢ`. -/
 theorem coord_affineBasis_eq_inner (hs : affineSpan ℝ (range s.points) = ⊤) (i : Fin (n + 1))
     (x : P) :
     (s.affineBasis hs).coord i x = ⟪s.altitudeFoot i -ᵥ x, s.facetNormal i⟫ / s.height i := by
-  -- Both sides are affine in `x` and agree at the vertices.
-  let g : P →ᵃ[ℝ] ℝ := (s.height i)⁻¹ • (innerₛₗ ℝ (s.facetNormal i)).toAffineMap.comp
-    (AffineMap.const ℝ P (s.altitudeFoot i) -ᵥ AffineMap.id ℝ P)
-  have hg (x : P) : g x = ⟪s.altitudeFoot i -ᵥ x, s.facetNormal i⟫ / s.height i := by
-    simp [g, real_inner_comm, div_eq_inv_mul]
-  rw [← hg]
-  congr 1
-  refine AffineMap.ext_on hs ?_
-  rintro - ⟨j, rfl⟩
-  conv_lhs => rw [← s.coe_affineBasis hs]
-  rw [hg]
-  rcases eq_or_ne j i with rfl | hji
-  · rw [AffineBasis.coord_apply_eq, ← neg_vsub_eq_vsub_rev, inner_neg_left,
-      s.inner_points_vsub_facetNormal (s.altitudeFoot_mem_affineSpan_image_compl j), neg_neg,
-      div_self (s.height_pos j).ne']
-  · rw [AffineBasis.coord_apply_ne _ hji.symm, ← neg_vsub_eq_vsub_rev, inner_neg_left,
-      s.inner_vsub_facetNormal_eq_zero (s.mem_affineSpan_image_iff.2 hji)
-        (s.altitudeFoot_mem_affineSpan_image_compl i), neg_zero, zero_div]
+  have h := s.inner_affineCombination_vsub_facetNormal (s.altitudeFoot_mem_affineSpan_image_compl i)
+    ((s.affineBasis hs).sum_coord_apply_eq_one x)
+  rw [s.affineCombination_coord_affineBasis hs] at h
+  rw [← neg_vsub_eq_vsub_rev, inner_neg_left, h, neg_neg,
+    mul_div_cancel_right₀ _ (s.height_pos i).ne']
 
 /-- An affine map carrying the vertices of one simplex to those of another
 scales the normal component of each vector parallel to the first simplex by the
@@ -273,5 +276,50 @@ theorem facetNormal_eq_neg_of_disjoint_interior
   exact hn
 
 end SharedFacet
+
+section NestedSimplices
+
+/-- A facet normal is a direction vector of the altitude from the opposite vertex. -/
+theorem facetNormal_mem_direction_altitude (i : Fin (n + 1)) :
+    s.facetNormal i ∈ (s.altitude i).direction :=
+  Submodule.smul_mem _ _
+    (AffineSubspace.vsub_mem_direction (s.altitudeFoot_mem_altitude i) (s.mem_altitude i))
+
+/-- **Normals of nested simplices.** Let `K' ⊆ K` be simplices of the same dimension such that the
+centroid of the facet of `K'` opposite its vertex `b` lies in the closed facet of `K` opposite `a`.
+Then the two facets have the same outward unit normal. -/
+theorem facetNormal_eq_of_faceOppositeCentroid_mem {K K' : Simplex ℝ P n} {a b : Fin (n + 1)}
+    (h : K'.closedInterior ⊆ K.closedInterior)
+    (hw : K'.faceOppositeCentroid b ∈ (K.faceOpposite a).closedInterior) :
+    K'.facetNormal b = K.facetNormal a := by
+  -- The facet of `K'` lies in the one of `K`, so the altitudes are parallel lines.
+  have hF := vectorSpan_range_points_eq_of_closedInterior_subset
+    (closedInterior_subset_faceOpposite_of_centroid_mem
+      ((K'.closedInterior_faceOpposite_subset_closedInterior b).trans h) hw)
+  rw [range_faceOpposite_points, range_faceOpposite_points] at hF
+  have hmem := K.facetNormal_mem_direction_altitude a
+  rw [direction_altitude, ← hF, ← vectorSpan_range_points_eq_of_closedInterior_subset h,
+    ← direction_altitude, eq_span_singleton_of_mem_of_finrank_eq_one
+      (K'.finrank_direction_altitude b) (K'.facetNormal_mem_direction_altitude b)
+      (norm_ne_zero_iff.1 (by simp)), Submodule.mem_span_singleton] at hmem
+  obtain ⟨c, hc⟩ := hmem
+  -- The normals point to the same side: `K` lies on the inner side of its facet, and so does the
+  -- vertex `b` of `K'`.
+  have hc0 : 0 ≤ c := by
+    have hwa := closedInterior_subset_affineSpan hw
+    have hwb := closedInterior_subset_affineSpan
+      (K'.faceOppositeCentroid_mem_closedInterior_faceOpposite b)
+    rw [range_faceOpposite_points] at hwa hwb
+    obtain ⟨ω, hω1, hω, hωp⟩ := h (K'.point_mem_closedInterior b)
+    have hb := K.inner_affineCombination_vsub_facetNormal hwa hω1
+    rw [hωp, ← hc, real_inner_smul_right, K'.inner_points_vsub_facetNormal hwb, mul_neg,
+      neg_inj] at hb
+    exact nonneg_of_mul_nonneg_left (hb ▸ mul_nonneg (hω a).1 (K.height_pos a).le)
+      (K'.height_pos b)
+  have hc1 := congrArg norm hc
+  rw [norm_smul, norm_facetNormal, norm_facetNormal, mul_one, Real.norm_of_nonneg hc0] at hc1
+  rw [← hc, hc1, one_smul]
+
+end NestedSimplices
 
 end Affine.Simplex
