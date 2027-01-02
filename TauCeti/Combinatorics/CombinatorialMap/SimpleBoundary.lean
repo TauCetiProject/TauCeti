@@ -8,6 +8,8 @@ module
 public import Mathlib.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 public import TauCeti.Combinatorics.CombinatorialMap.Mirror
+import TauCeti.Combinatorics.CombinatorialMap.Connectivity
+import TauCeti.GroupTheory.Perm.Cycle.Invariant
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.GroupTheory.Perm.ComputedCycleType
 
@@ -68,6 +70,13 @@ and the three edges on its boundary are the *outer* vertices and edges, and the 
   `TauCeti.CombinatorialMap.HasSimpleBoundary.ncard_image_edgeOf`: if a face with a simple boundary
   does not have degree `2`, then it lies on one side only of each edge on its boundary, and it has
   as many edges as its degree.
+* `TauCeti.CombinatorialMap.HasSimpleBoundary.faceOf_α_eq_iff_offFace_eq_empty`: in a connected map,
+  a face with a simple boundary lies on both sides of an edge of its boundary if and only if it is
+  the only face; `TauCeti.CombinatorialMap.HasSimpleBoundary.α_mem_offFace`: if it is not the only
+  face, then the opposite darts of its darts are off it.
+* `TauCeti.CombinatorialMap.IsConnected.forall_mem_offFace_of_invariant`: in a connected map,
+  tracing along the other faces, and across the edges between them, reaches every dart off a face
+  with a simple boundary, if the vertices of this face have finitely many darts.
 * `TauCeti.CombinatorialMap.isSimpleFace_iff_injOn_iterate`: the face of `d` is simple of degree
   `p ≥ 1` if and only if it has degree `p` and `d, φ d, …, φ^(p - 1) d` start at distinct vertices.
 * `TauCeti.CombinatorialMap.isSimpleBoundaryTriangulation_iff_isSimpleFace`: on finitely many darts,
@@ -232,17 +241,57 @@ theorem HasSimpleBoundary.ncard_boundaryVertices {d : D} (h : M.HasSimpleBoundar
   exact (M.hasSimpleBoundary_iff_injOn.1 h).ncard_image
 
 variable {M} in
+/-- If the face of `d` has a simple boundary and also contains the opposite dart `α d`, then `d` is
+the only dart at its vertex. -/
+theorem HasSimpleBoundary.σ_eq_self_of_faceOf_α_eq {d : D} (h : M.HasSimpleBoundary (M.faceOf d))
+    (hα : M.faceOf (M.α d) = M.faceOf d) : M.σ d = d :=
+  M.hasSimpleBoundary_iff.1 h _ _ (by rw [faceOf_σ, hα]) rfl (M.vertexOf_σ d)
+
+variable {M} in
+/-- If a face with a simple boundary of a connected map contains both darts of an edge, then the map
+is this single edge: it has no other dart. -/
+theorem HasSimpleBoundary.eq_or_eq_α_of_faceOf_α_eq {d : D}
+    (h : M.HasSimpleBoundary (M.faceOf d)) (hM : M.IsConnected)
+    (hα : M.faceOf (M.α d) = M.faceOf d) (x : D) : x = d ∨ x = M.α d :=
+  have h' : M.HasSimpleBoundary (M.faceOf (M.α d)) := by rwa [hα]
+  hM.eq_or_eq_α_of_σ_eq_self (h.σ_eq_self_of_faceOf_α_eq hα)
+    (h'.σ_eq_self_of_faceOf_α_eq (by rw [M.α_α, hα])) x
+
+variable {M} in
+/-- In a connected map, a face with a simple boundary lies on both sides of the edge of one of its
+darts iff it is the only face. The map is then a single edge, by
+`TauCeti.CombinatorialMap.HasSimpleBoundary.eq_or_eq_α_of_faceOf_α_eq`. -/
+theorem HasSimpleBoundary.faceOf_α_eq_iff_offFace_eq_empty {d r : D}
+    (h : M.HasSimpleBoundary (M.faceOf r)) (hM : M.IsConnected) (hd : M.faceOf d = M.faceOf r) :
+    M.faceOf (M.α d) = M.faceOf r ↔ M.offFace r = ∅ := by
+  simp only [eq_empty_iff_forall_notMem, mem_offFace_iff_faceOf_ne, not_not]
+  rw [← hd] at h ⊢
+  refine ⟨fun hα x ↦ ?_, fun h ↦ h _⟩
+  obtain rfl | rfl := h.eq_or_eq_α_of_faceOf_α_eq hM hα x
+  exacts [rfl, hα]
+
+variable {M} in
+/-- In a connected map with a dart off a face with a simple boundary, the opposite dart of each dart
+of this face is off the face. -/
+theorem HasSimpleBoundary.α_mem_offFace {d r : D} (h : M.HasSimpleBoundary (M.faceOf r))
+    (hM : M.IsConnected) (hne : (M.offFace r).Nonempty) (hd : d ∉ M.offFace r) :
+    M.α d ∈ M.offFace r := by
+  rw [mem_offFace_iff_faceOf_ne, not_not] at hd
+  rw [mem_offFace_iff_faceOf_ne, ne_eq, h.faceOf_α_eq_iff_offFace_eq_empty hM hd]
+  exact hne.ne_empty
+
+variable {M} in
 /-- If a face has a simple boundary and its degree is not `2`, then every edge on its boundary has a
 different face on the other side. The only face of the single edge has degree `2` and lies on both
 sides of the edge. -/
 theorem HasSimpleBoundary.faceOf_α_ne {d : D} (h : M.HasSimpleBoundary (M.faceOf d))
     (hd : M.faceDegree d ≠ 2) : M.faceOf (M.α d) ≠ M.faceOf d := by
   intro hα
-  have heq := M.hasSimpleBoundary_iff.1 h
   -- The opposite dart is the next dart of the face, and the rotation fixes both.
-  have hφ : M.facePerm d = M.α d :=
-    heq _ _ (M.faceOf_facePerm d) hα (by rw [facePerm_apply, vertexOf_σ])
-  have hσ : M.σ d = d := heq _ _ (by rw [faceOf_σ, hα]) rfl (M.vertexOf_σ d)
+  have hσ : M.σ d = d := h.σ_eq_self_of_faceOf_α_eq hα
+  have h' : M.HasSimpleBoundary (M.faceOf (M.α d)) := by rwa [hα]
+  have hφ : M.facePerm d = M.α d := by
+    rw [facePerm_apply, h'.σ_eq_self_of_faceOf_α_eq (by rw [M.α_α, hα])]
   refine hd ?_
   rw [faceDegree_def, minimalPeriod_eq_prime_iff, IsFixedPt, hφ]
   exact ⟨by simp [IsPeriodicPt, IsFixedPt, hφ, hσ], M.α_free d⟩
@@ -349,6 +398,71 @@ theorem isSimpleFace_mirror_iff {d : D} {p : ℕ} :
 theorem isSimpleFace_transport_iff {D' : Type*} (e : D ≃ D') {d : D'} {p : ℕ} :
     (M.transport e).IsSimpleFace d p ↔ M.IsSimpleFace (e.symm d) p := by
   simp only [isSimpleFace_iff, faceDegree_transport, hasSimpleBoundary_transport_faceOf_iff]
+
+/-! ### Tracing a map off a simple face -/
+
+variable {M} in
+/-- Let the face of `η` have a simple boundary, and let `q` be a property of the darts that is
+invariant under the steps of the rotation that arrive off this face. Around a vertex with finitely
+many darts at most one step arrives on the face, so `q` is invariant under this step as well. -/
+private theorem HasSimpleBoundary.apply_σ_iff_of_forall_mem_offFace {η : D}
+    (hη : M.HasSimpleBoundary (M.faceOf η)) {q : D → Prop}
+    (hq : ∀ d, M.σ d ∈ M.offFace η → (q (M.σ d) ↔ q d)) {d : D} (hd : M.σ d ∉ M.offFace η)
+    (hfin : M.σ d ∈ periodicPts M.σ) : q (M.σ d) ↔ q d := by
+  have : Finite {x | M.σ.SameCycle (M.σ d) x} :=
+    Equiv.Perm.finite_setOf_sameCycle_of_mem_periodicPts hfin
+  have hself : M.σ.SameCycle (M.σ d) d := Equiv.Perm.sameCycle_apply_left.2 (.refl _ _)
+  let τ : Equiv.Perm {x | M.σ.SameCycle (M.σ d) x} :=
+    M.σ.subtypePerm fun _ ↦ Equiv.Perm.sameCycle_apply_right
+  have hτ : τ.SameCycle ⟨M.σ d, .refl _ _⟩ ⟨d, hself⟩ := Equiv.Perm.sameCycle_subtypePerm.2 hself
+  refine iff_of_eq (Equiv.Perm.SameCycle.apply_eq_of_forall_ne_apply_eq (σ := τ)
+    (f := fun x ↦ q x.val) hτ fun z hz ↦ propext (hq z ?_))
+  by_contra hz'
+  have hv : M.vertexOf (M.σ z) = M.vertexOf (M.σ d) := by
+    rw [vertexOf_σ, M.vertexOf_eq_vertexOf_iff]
+    exact z.property.symm
+  rw [mem_offFace_iff_faceOf_ne, not_not] at hd hz'
+  exact hz (Subtype.ext (M.σ.injective (M.hasSimpleBoundary_iff.1 hη _ _ hz' hd hv)))
+
+variable {M} in
+/-- **Tracing a connected map off a face with a simple boundary.** Suppose that each dart of the
+face of `η` has finitely many darts at its vertex. If a property of the darts off this face is
+invariant under the face permutation, and under the edge involution wherever the opposite dart is
+also off the face, and if it holds for one of these darts, then it holds for all of them. -/
+theorem IsConnected.forall_mem_offFace_of_invariant (hM : M.IsConnected) {η : D}
+    (hη : M.HasSimpleBoundary (M.faceOf η))
+    (hfin : ∀ d, M.facePerm.SameCycle η d → d ∈ periodicPts M.σ) {p : D → Prop}
+    (hφ : ∀ d ∈ M.offFace η, p (M.facePerm d) ↔ p d)
+    (hα : ∀ d ∈ M.offFace η, M.α d ∈ M.offFace η → (p (M.α d) ↔ p d))
+    {ρ : D} (hρ : ρ ∈ M.offFace η) (hp : p ρ) : ∀ d ∈ M.offFace η, p d := by
+  classical
+  have hgenuine {d : D} (hd : d ∉ M.offFace η) : M.α d ∈ M.offFace η :=
+    hη.α_mem_offFace hM ⟨ρ, hρ⟩ hd
+  have hσmem {d : D} : M.σ d ∈ M.offFace η ↔ M.α d ∈ M.offFace η := by
+    rw [mem_offFace_iff_faceOf_ne, faceOf_σ, mem_offFace_iff_faceOf_ne]
+  have hσ {d : D} (hd : d ∈ M.offFace η) (hd' : M.α d ∈ M.offFace η) : p (M.σ d) ↔ p d := by
+    rw [← hα d hd hd', ← hφ _ hd', facePerm_apply, α_α]
+  -- Read the property at a dart of the face on the next dart around the vertex.
+  let q (d : D) : Prop := if d ∈ M.offFace η then p d else p (M.σ d)
+  have hq {d : D} (hd : d ∈ M.offFace η) : q d ↔ p d := by simp only [q, ite_eq_left hd]
+  have hq' {d : D} (hd : d ∉ M.offFace η) : q d ↔ p (M.σ d) := by simp only [q, ite_eq_right hd]
+  have hqσ (d : D) (h : M.σ d ∈ M.offFace η) : q (M.σ d) ↔ q d := by
+    by_cases hd : d ∈ M.offFace η
+    · rw [hq h, hq hd, hσ hd (hσmem.1 h)]
+    · rw [hq h, hq' hd]
+  have hqα (d : D) : q (M.α d) ↔ q d := by
+    by_cases hd : d ∈ M.offFace η
+    · by_cases hd' : M.α d ∈ M.offFace η
+      · rw [hq hd', hq hd, hα d hd hd']
+      · rw [hq' hd', hq hd, ← facePerm_apply, hφ d hd]
+    · rw [hq (hgenuine hd), hq' hd, ← hφ _ (hgenuine hd), facePerm_apply, α_α]
+  have hqσ' (d : D) : q (M.σ d) ↔ q d := by
+    by_cases hd : M.σ d ∈ M.offFace η
+    · exact hqσ d hd
+    · exact hη.apply_σ_iff_of_forall_mem_offFace hqσ hd
+        (hfin _ (by rwa [mem_offFace, not_not] at hd))
+  exact fun d hd ↦ (hq hd).1 ((M.isConnected_iff_forall_invariant.1 hM).2 q hqσ' hqα ρ d
+    ((hq hρ).2 hp))
 
 /-! ### The inner edges -/
 
