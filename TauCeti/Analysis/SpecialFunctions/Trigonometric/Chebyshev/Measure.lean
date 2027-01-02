@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Function.BoundedSupportExponential
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.WithDensity
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 import Mathlib.Topology.Algebra.Polynomial
 
@@ -32,8 +33,12 @@ by the later Chebyshev Hilbert-basis construction.
 Dividing by the total mass gives the arcsine law `π⁻¹ • measureT`: the probability measure
 `Polynomial.Chebyshev.isProbabilityMeasure_inv_smul_measureT`, its integrals
 `Polynomial.Chebyshev.integral_inv_smul_measureT`, and its integrals of `T ℝ k`, `1` for `k = 0`
-and `0` otherwise, `Polynomial.Chebyshev.pi_inv_mul_integral_eval_T_real_measureT`. The
-measure `measureT` is symmetric under `x ↦ -x`, `Polynomial.Chebyshev.isNegInvariant_measureT`.
+and `0` otherwise, `Polynomial.Chebyshev.pi_inv_mul_integral_eval_T_real_measureT`. The integral of
+`U ℝ n` against `measureT` is `π` for even `n`,
+`Polynomial.Chebyshev.integral_eval_U_real_measureT_of_even`. The measure `measureT` is symmetric
+under `x ↦ -x`, `Polynomial.Chebyshev.isNegInvariant_measureT`, points have measure zero,
+`Polynomial.Chebyshev.nullSingletonClass_measureT`, and `|T ℝ n| ≤ 1` almost everywhere,
+`Polynomial.Chebyshev.ae_norm_eval_T_real_le_one`.
 
 For finite-coordinate arguments, use `orthonormal_normalizedChebyshevTLp`
 together with Mathlib's generic `Orthonormal` coordinate and finite linear
@@ -137,6 +142,12 @@ theorem volume_restrict_absolutelyContinuous_measureT :
   rw [chebyshevMeasureT_eq_withDensity]
   exact absolutelyContinuous_withDensity_ofReal measurable_chebyshevWeight.aemeasurable
     ae_zero_lt_chebyshevWeight
+
+/-- The Chebyshev weight `measureT` gives measure zero to every point. -/
+instance _root_.Polynomial.Chebyshev.nullSingletonClass_measureT :
+    NullSingletonClass Polynomial.Chebyshev.measureT := by
+  rw [chebyshevMeasureT_eq_withDensity]
+  infer_instance
 
 /-- The squared `L²(measureT)` norm of the `n`th Chebyshev `T` polynomial. -/
 noncomputable def chebyshevTNormSq (n : ℕ) : ℝ :=
@@ -391,5 +402,31 @@ theorem pi_inv_mul_integral_eval_T_real_measureT (k : ℕ) :
   split_ifs with hk
   · rw [hk, Nat.cast_zero, integral_eval_T_real_measureT_zero, inv_mul_cancel₀ pi_ne_zero]
   · rw [integral_eval_T_real_measureT_of_ne_zero (Int.natCast_ne_zero.mpr hk), mul_zero]
+
+/-- The polynomial `T ℝ n` is at most `1` in absolute value almost everywhere for the Chebyshev
+weight `measureT`, which is carried by `[-1, 1]`. -/
+theorem ae_norm_eval_T_real_le_one (n : ℤ) : ∀ᵐ x ∂measureT, ‖(T ℝ n).eval x‖ ≤ 1 := by
+  filter_upwards [TauCeti.ae_mem_Icc_measureT] with x hx
+  exact (norm_eq_abs _).trans_le (abs_eval_T_real_le_one n (abs_le.2 hx))
+
+/-- The integral of `U ℝ n` against the Chebyshev weight `measureT` is `π` for every even natural
+number `n`. -/
+theorem integral_eval_U_real_measureT_of_even {n : ℕ} (hn : Even n) :
+    ∫ x, (U ℝ n).eval x ∂measureT = π := by
+  obtain ⟨m, rfl⟩ := hn.exists_two_nsmul
+  induction m with
+  | zero => simpa using integral_eval_T_real_measureT_zero
+  | succ m ih =>
+    have h : U ℝ ((2 • (m + 1) : ℕ) : ℤ) =
+        2 * T ℝ ((2 • m : ℕ) + 2 : ℤ) + U ℝ ((2 • m : ℕ) : ℤ) := by
+      have hidx : ((2 • (m + 1) : ℕ) : ℤ) = (2 • m : ℕ) + 2 := by
+        simp only [smul_eq_mul]
+        push_cast
+        ring
+      rw [hidx, U_eq_two_mul_T_add_U]
+    simp only [h, eval_add, eval_mul, eval_ofNat]
+    rw [integral_add (integrable_measureT (by fun_prop)) (integrable_measureT (by fun_prop)),
+      integral_const_mul, integral_eval_T_real_measureT_of_ne_zero (by omega), ih (by simp)]
+    simp
 
 end Polynomial.Chebyshev

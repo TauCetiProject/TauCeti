@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic
 public import TauCeti.Probability.Distributions.Arcsine.Geometry
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.LogAbsCosSubCos
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Log.AbsCosSubCos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 
 /-!
