@@ -32,10 +32,11 @@ numbers `S[ε]`, the opers with coordinates `q` and `q + ε P_q(a)` are gauge eq
 
 * `TauCeti.ProjectiveGeneralLinear.eval_completedOperPoisson_coord`: the value of `{f, q_j}` at
   `q` is the coefficient of `X ^ j` in `P_q(∇f(q))`.
-* `TauCeti.ProjectiveGeneralLinear.evalFirstOrder_operLieDeriv_gradient`: the first-order flow
-  `g(q + ε P_q(∇f(q))) = g(q) + ε {f, g}(q)`.
 * `TauCeti.ProjectiveGeneralLinear.eval_completedOperPoisson`: the bracket at `q` is
   `{f, g}(q) = Res(∇g(q) P_q(∇f(q)) dX)`.
+* `TauCeti.ProjectiveGeneralLinear.hamiltonianOperator_completedOperPoisson`,
+  `TauCeti.ProjectiveGeneralLinear.hamiltonianOperator_smul_completedOperPoisson`: the Hamiltonian
+  operators of the brackets `{·, ·}` and `r {·, ·}` at `q` are `v ↦ P_q(v)` and `v ↦ P_q(r v)`.
 * `TauCeti.ProjectiveGeneralLinear.eval_completedSharp_smul_completedOperPoisson`: the anchor of a
   continuous differential `ξ` at `q` is the vector `P_q(ξ(q))`.
 
@@ -68,35 +69,43 @@ private theorem eval_completedOperPoisson_coord_coord (i j : ℤ) :
   rw [completedOperPoisson_coord_coord, eval_toOperCompletion, h]
   simp
 
+/-- **The Hamiltonian operator on the space of opers** at the oper with coordinate `q` is
+`v ↦ P_q(v)`. -/
+@[simp]
+theorem hamiltonianOperator_completedOperPoisson
+    (hρ : Continuous fun y : LaurentCoordinateAlgebra Unit R × LaurentCoordinateAlgebra Unit R ↦
+      completedOperPoisson R y.1 y.2) (v : Unit → S⸨X⸩) :
+    (completedOperPoisson R).hamiltonianOperator hρ (fun _ ↦ q) v =
+      fun _ ↦ operLieDeriv (v ()) q := by
+  ext ⟨⟩ j
+  have hH : derivationValue (fun _ : Unit ↦ q) (exists_isPoleBound _)
+      (completedOperPoisson R (coord () j)) (hρ.comp (.prodMk_right (coord () j))) () =
+        operLieDeriv (HahnSeries.single (-1 - j) 1) q := by
+    ext l
+    rw [coeff_derivationValue, eval_completedOperPoisson_coord_coord]
+  rw [PoissonBracket.coeff_hamiltonianOperator, Fintype.sum_unique, hH,
+    residueProductPairing_operLieDeriv_eq_neg_swap]
+  simp [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul]
+
 /-- **The Hamiltonian vector field of a function on opers**: at the oper with coordinate `q`, the
 value of `{f, q_j}` is the coefficient of `X ^ j` in `P_q(∇f(q))`. -/
 theorem eval_completedOperPoisson_coord (f : LaurentCoordinateAlgebra Unit R) (j : ℤ) :
     eval (fun _ ↦ q) (exists_isPoleBound _) (completedOperPoisson R f (coord () j)) =
       (operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) f ()) q).coeff j := by
-  -- by skewness this is minus the derivative of `f` along the Hamiltonian vector field of `q_j`
-  have h := evalFirstOrder_eq_of_derivation (exists_isPoleBound _)
-    (exists_isPoleBound fun _ ↦ operLieDeriv (HahnSeries.single (-1 - j) 1) q)
-    (completedOperPoisson R (coord () j))
-    ((continuous_completedOperPoisson R).comp (.prodMk_right _))
-    (fun _ i ↦ eval_completedOperPoisson_coord_coord j i) f
-  have h' := congrArg snd h
-  rw [snd_evalFirstOrder_eq_sum_residueProductPairing, Fintype.sum_unique,
-    residueProductPairing_operLieDeriv_eq_neg_swap] at h'
-  rw [← PoissonBracket.apply_skew, map_neg]
-  simpa [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul, neg_eq_iff_eq_neg]
-    using h'.symm
+  rw [← PoissonBracket.coeff_hamiltonianOperator_gradient _ (continuous_completedOperPoisson R),
+    hamiltonianOperator_completedOperPoisson]
 
-/-- **The first-order flow of a function on opers**:
-`g(q + ε P_q(∇f(q))) = g(q) + ε {f, g}(q)` for all functions `f` and `g`. -/
-theorem evalFirstOrder_operLieDeriv_gradient (f g : LaurentCoordinateAlgebra Unit R) :
-    evalFirstOrder (fun _ ↦ q)
-        (fun _ ↦ operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) f ()) q)
-        (exists_isPoleBound _) (exists_isPoleBound _) g =
-      inl (eval (fun _ ↦ q) (exists_isPoleBound _) g) +
-        inr (eval (fun _ ↦ q) (exists_isPoleBound _) (completedOperPoisson R f g)) :=
-  evalFirstOrder_eq_of_derivation _ _ (completedOperPoisson R f)
-    ((continuous_completedOperPoisson R).comp (.prodMk_right _))
-    (fun _ ↦ eval_completedOperPoisson_coord f) g
+/-- The Hamiltonian operator of the bracket `r {·, ·}` on the space of opers is `v ↦ P_q(r v)`. -/
+@[simp]
+theorem hamiltonianOperator_smul_completedOperPoisson {r : R}
+    (hρ : Continuous fun y : LaurentCoordinateAlgebra Unit R × LaurentCoordinateAlgebra Unit R ↦
+      (r • completedOperPoisson R) y.1 y.2) (v : Unit → S⸨X⸩) :
+    (r • completedOperPoisson R).hamiltonianOperator hρ (fun _ ↦ q) v =
+      fun _ ↦ operLieDeriv (algebraMap R S r • v ()) q := by
+  rw [PoissonBracket.hamiltonianOperator_smul _ (continuous_completedOperPoisson R),
+    LinearMap.smul_apply, hamiltonianOperator_completedOperPoisson]
+  ext1
+  rw [Pi.smul_apply, operLieDeriv_smul]
 
 /-- **The Poisson bracket of two functions on opers** is the Hamiltonian operator applied to their
 gradients: `{f, g}(q) = Res(∇g(q) P_q(∇f(q)) dX)`. -/
@@ -104,9 +113,8 @@ theorem eval_completedOperPoisson (f g : LaurentCoordinateAlgebra Unit R) :
     eval (fun _ ↦ q) (exists_isPoleBound _) (completedOperPoisson R f g) =
       LaurentSeries.residueProductPairing S (gradient (fun _ ↦ q) (exists_isPoleBound _) g ())
         (operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) f ()) q) := by
-  have h := congrArg snd (evalFirstOrder_operLieDeriv_gradient (q := q) f g)
-  rw [snd_evalFirstOrder_eq_sum_residueProductPairing, Fintype.sum_unique] at h
-  simpa using h.symm
+  rw [PoissonBracket.eval_apply_eq_sum_residueProductPairing _ (continuous_completedOperPoisson R),
+    Fintype.sum_unique, hamiltonianOperator_completedOperPoisson]
 
 /-- **The anchor of a continuous differential on the space of opers**: at the oper with coordinate
 `q`, the Hamiltonian derivation of `ξ` for the bracket `r {·, ·}` is the vector `P_q(r ξ(q))`, where
@@ -121,14 +129,8 @@ theorem eval_completedSharp_smul_completedOperPoisson {r : R}
         (fun _ ↦ operLieDeriv
           (algebraMap R S r • ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q)
         (exists_isPoleBound _) (exists_isPoleBound _) g).snd := by
-  -- on the differentials of the coordinates this is the Hamiltonian vector field of `-r g`
-  rw [PoissonBracket.eval_completedSharp_eq_sum_residueProductPairing _ hρ (exists_isPoleBound _)
-    (u := fun _ ↦ -(algebraMap R S r •
-      operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) g ()) q)) (fun ⟨⟩ j ↦ by
-        simp [← PoissonBracket.apply_skew _ (coord () j) g, eval_completedOperPoisson_coord,
-          Algebra.smul_def])]
-  simp [snd_evalFirstOrder_eq_sum_residueProductPairing, operLieDeriv_smul,
-    residueProductPairing_operLieDeriv_eq_neg_swap (gradient _ _ g ()), -algebraMap_smul]
+  rw [← PoissonBracket.snd_evalFirstOrder_hamiltonianOperator_valueAt]
+  simp only [hamiltonianOperator_smul_completedOperPoisson]
 
 /-! ### Poisson maps from the functions on opers -/
 

@@ -147,23 +147,23 @@ end ModerateGrowth
 
 omit [MeasurableSpace G] in
 variable (H) in
-/-- **Integrals of translates do not raise the growth exponent**, with uniform constants. Let `β` be
-a function on a measure space `Y` and `a : Y → G` a map such that `H (a y) ^ k * ‖β y‖` is
-integrable for every `k`. For every real exponent `N` there is a constant `C` such that
-`‖f‖ ≤ A * H ^ N` implies `‖∫ β y * f (x * a y)‖ ≤ C * A * H x ^ N`. The constant does not depend on
-`f`. -/
+/-- **Integrals of translates do not raise the growth exponent**, with uniform constants. For every
+real exponent `N` there are a constant `C` and a natural number `k` with the following property. Let
+`β` be a function on a measure space `Y` and `a : Y → G` a map such that `H (a y) ^ k * ‖β y‖` is
+integrable. Then `‖f‖ ≤ A * H ^ N` implies
+`‖∫ β y * f (x * a y)‖ ≤ C * (∫ H (a y) ^ k * ‖β y‖) * A * H x ^ N`. The numbers `C` and `k` do not
+depend on `β`, `a` and `f`. -/
 theorem exists_forall_norm_integral_mul_le {Y 𝕜 : Type*} [MeasurableSpace Y] {ν : Measure Y}
-    [RCLike 𝕜] {β : Y → 𝕜} {a : Y → G}
-    (hβ : ∀ k : ℕ, Integrable (fun y ↦ H (a y) ^ k * ‖β y‖) ν) (N : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (f : G → 𝕜) (A : ℝ), (∀ x, ‖f x‖ ≤ A * H x ^ N) →
-      ∀ x, ‖∫ y, β y * f (x * a y) ∂ν‖ ≤ C * A * H x ^ N := by
+    [RCLike 𝕜] (N : ℝ) :
+    ∃ (C : ℝ) (k : ℕ), 0 ≤ C ∧ ∀ {β : Y → 𝕜} (a : Y → G),
+      Integrable (fun y ↦ H (a y) ^ k * ‖β y‖) ν →
+        ∀ (f : G → 𝕜) (A : ℝ), (∀ x, ‖f x‖ ≤ A * H x ^ N) → ∀ x,
+          ‖∫ y, β y * f (x * a y) ∂ν‖ ≤ C * (∫ y, H (a y) ^ k * ‖β y‖ ∂ν) * A * H x ^ N := by
   obtain ⟨C, k, hC, hmul⟩ := H.exists_mul_rpow_le N
-  have hint : 0 ≤ ∫ y, H (a y) ^ k * ‖β y‖ ∂ν :=
-    integral_nonneg fun y ↦ mul_nonneg (pow_nonneg (H.nonneg _) k) (norm_nonneg _)
-  refine ⟨C * ∫ y, H (a y) ^ k * ‖β y‖ ∂ν, by positivity, fun f A hA x ↦ ?_⟩
+  refine ⟨C, k, hC.le, fun {β} a hβ f A hA x ↦ ?_⟩
   have hA₀ : 0 ≤ A := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hA 1))
     (Real.rpow_pos_of_pos (H.pos 1) N)
-  refine (norm_integral_le_of_norm_le ((hβ k).const_mul (C * A * H x ^ N))
+  refine (norm_integral_le_of_norm_le (hβ.const_mul (C * A * H x ^ N))
     (.of_forall fun y ↦ ?_)).trans_eq ?_
   · calc ‖β y * f (x * a y)‖ ≤ ‖β y‖ * (A * (C * (H x ^ N * H (a y) ^ k))) := by
           rw [norm_mul]
@@ -184,8 +184,11 @@ theorem exists_forall_norm_integral_mul_le_of_hasCompactSupport {Y 𝕜 : Type*}
     (ha : Continuous a) (N : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (f : G → 𝕜) (A : ℝ), (∀ x, ‖f x‖ ≤ A * H x ^ N) →
       ∀ x, ‖∫ y, β y * f (x * a y) ∂ν‖ ≤ C * A * H x ^ N :=
-  H.exists_forall_norm_integral_mul_le (fun k ↦ (by fun_prop :
-    Continuous fun y ↦ H (a y) ^ k * ‖β y‖).integrable_of_hasCompactSupport hβc.norm.mul_left) N
+  have ⟨C, k, hC, h⟩ := H.exists_forall_norm_integral_mul_le (𝕜 := 𝕜) (ν := ν) N
+  ⟨C * ∫ y, H (a y) ^ k * ‖β y‖ ∂ν, mul_nonneg hC <| integral_nonneg fun y ↦
+    mul_nonneg (pow_nonneg (H.nonneg _) k) (norm_nonneg _),
+    h a <| (by fun_prop : Continuous fun y ↦ H (a y) ^ k * ‖β y‖).integrable_of_hasCompactSupport
+      hβc.norm.mul_left⟩
 
 /-! ### Integrability of the negative powers -/
 

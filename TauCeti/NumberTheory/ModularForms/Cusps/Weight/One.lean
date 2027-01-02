@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Cusps.Codimension
+public import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm.Regular
 public import TauCeti.NumberTheory.ModularForms.Cusps.Residue
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -23,10 +24,12 @@ of cusps minus one. In weight one the codimension is at most **half** the number
 More precisely, it is at most half the size of any family of cusp representatives meeting every
 cusp at which some weight-one form has a nonzero constant term. Not every cusp is of this kind: in
 odd weight the constant term vanishes at every irregular cusp
-(`ModularForm.constantTermAt_eq_zero_of_odd`), and at every cusp when `-1 ∈ H`. Applying the
+(`ModularForm.constantTermAt_eq_zero_of_not_isRegular`), and at all cusps if `-1 ∈ H`. Applying the
 bound to representatives of the regular cusps therefore gives `2 dim (M₁(H) / S₁(H)) ≤ ε∞^reg`,
-where `ε∞^reg` is the number of regular cusps. This count can exceed the number of cusps carrying
-a nonzero constant term in weight one, for instance when `-1 ∈ H`.
+where `ε∞^reg` is the number of regular cusps
+(`Subgroup.two_mul_finrank_quotient_cuspFormSubmodule_le_card_isRegular_cuspOrbit`).
+This count can exceed the number of cusps carrying a nonzero constant term in weight one,
+for instance when `-1 ∈ H`.
 
 The constant terms of weight-one forms satisfy a quadratic relation. For `f, g ∈ M₁(H)` the
 product `f g` has weight two, and the weight-two residue relation for `f g`
@@ -50,8 +53,12 @@ Eisenstein series span such a complement.
 * `TauCeti.ModularForm.two_mul_finrank_le_natCard_of_disjoint`: a subspace of `M₁(H)` disjoint
   from the cusp forms has dimension at most half the size of any family of cusp representatives
   meeting every cusp that carries a constant term in weight one.
-* `TauCeti.ModularForm.two_mul_finrank_le_card_cuspOrbit_of_disjoint` and
-  `TauCeti.ModularForm.two_mul_finrank_quotient_cuspFormSubmodule_le_card_cuspOrbit`: the same
+* `Subgroup.two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint` and
+  `Subgroup.two_mul_finrank_quotient_cuspFormSubmodule_le_card_isRegular_cuspOrbit`:
+  both a subspace disjoint from the cusp forms and the quotient by the cusp forms have
+  dimension at most half the number of regular cusps of `H`.
+* `Subgroup.two_mul_finrank_le_card_cuspOrbit_of_disjoint` and
+  `Subgroup.two_mul_finrank_quotient_cuspFormSubmodule_le_card_cuspOrbit`: the same
   bound by the number of cusps of `H`.
 
 ## References
@@ -206,25 +213,47 @@ theorem two_mul_finrank_le_natCard_of_disjoint {ι : Type*} [Finite ι] (r : ι 
     · exact .inr h0
   · rwa [hspec, hspec] at hst
 
-variable (H) in
+variable (H)
+
+/-- A weight-one subspace disjoint from cusp forms has dimension at most half the number
+of regular cusps. -/
+theorem _root_.Subgroup.two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint
+    {V : Submodule ℂ (ModularForm (H.map (mapGL ℝ)) 1)}
+    (hV : Disjoint V (cuspFormSubmodule (H.map (mapGL ℝ)) 1)) :
+    2 * Module.finrank ℂ V ≤ Nat.card {C : (H.map sl2zToPSL2R).CuspOrbit //
+      C.IsRegular (H.map (map (Int.castRingHom ℝ)))} := by
+  refine two_mul_finrank_le_natCard_of_disjoint H
+    (fun C ↦ Function.surjInv H.cuspOrbitOfSL2Z_surjective C.val) (fun γ ↦ ?_) hV
+  by_cases hγ : (H.cuspOrbitOfSL2Z γ).IsRegular (H.map (map (Int.castRingHom ℝ)))
+  · exact .inl ⟨⟨_, hγ⟩, Function.surjInv_eq H.cuspOrbitOfSL2Z_surjective _⟩
+  exact .inr (constantTermAt_eq_zero_of_not_isRegular hγ odd_one)
+
+/-- The quotient of the weight-one modular forms by the cusp forms has dimension at most half
+the number of regular cusps of `H`. -/
+theorem _root_.Subgroup.two_mul_finrank_quotient_cuspFormSubmodule_le_card_isRegular_cuspOrbit :
+    2 * Module.finrank ℂ
+        (ModularForm (H.map (mapGL ℝ)) 1 ⧸ cuspFormSubmodule (H.map (mapGL ℝ)) 1) ≤
+      Nat.card {C : (H.map sl2zToPSL2R).CuspOrbit //
+        C.IsRegular (H.map (map (Int.castRingHom ℝ)))} := by
+  obtain ⟨V, hV⟩ := (cuspFormSubmodule (H.map (mapGL ℝ)) 1).exists_isCompl
+  rw [(Submodule.quotientEquivOfIsCompl _ V hV).finrank_eq]
+  exact H.two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint hV.symm.disjoint
+
 /-- A subspace of weight-one modular forms disjoint from the cusp forms has dimension at most
 half the number of cusps of `H`. -/
-theorem two_mul_finrank_le_card_cuspOrbit_of_disjoint
+theorem _root_.Subgroup.two_mul_finrank_le_card_cuspOrbit_of_disjoint
     {V : Submodule ℂ (ModularForm (H.map (mapGL ℝ)) 1)}
     (hV : Disjoint V (cuspFormSubmodule (H.map (mapGL ℝ)) 1)) :
     2 * Module.finrank ℂ V ≤ Nat.card (H.map sl2zToPSL2R).CuspOrbit :=
-  two_mul_finrank_le_natCard_of_disjoint H (Function.surjInv H.cuspOrbitOfSL2Z_surjective)
-    (fun _ ↦ .inl ⟨_, Function.surjInv_eq H.cuspOrbitOfSL2Z_surjective _⟩) hV
+  (H.two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint hV).trans (Finite.card_subtype_le _)
 
-variable (H) in
 /-- The quotient of the weight-one modular forms by the cusp forms has dimension at most half
 the number of cusps of `H`. -/
-theorem two_mul_finrank_quotient_cuspFormSubmodule_le_card_cuspOrbit :
+theorem _root_.Subgroup.two_mul_finrank_quotient_cuspFormSubmodule_le_card_cuspOrbit :
     2 * Module.finrank ℂ
         (ModularForm (H.map (mapGL ℝ)) 1 ⧸ cuspFormSubmodule (H.map (mapGL ℝ)) 1) ≤
-      Nat.card (H.map sl2zToPSL2R).CuspOrbit := by
-  obtain ⟨V, hV⟩ := (cuspFormSubmodule (H.map (mapGL ℝ)) 1).exists_isCompl
-  rw [(Submodule.quotientEquivOfIsCompl _ V hV).finrank_eq]
-  exact two_mul_finrank_le_card_cuspOrbit_of_disjoint H hV.symm.disjoint
+      Nat.card (H.map sl2zToPSL2R).CuspOrbit :=
+  (H.two_mul_finrank_quotient_cuspFormSubmodule_le_card_isRegular_cuspOrbit).trans
+    (Finite.card_subtype_le _)
 
 end TauCeti.ModularForm

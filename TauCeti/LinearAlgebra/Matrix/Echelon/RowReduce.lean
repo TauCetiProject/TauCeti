@@ -44,8 +44,9 @@ the columns.
   `TauCeti.rank_rowReduceMatrix`: the reduced matrix has full row rank.
 * `TauCeti.span_rowReduce`: **elimination preserves the row space**; the reduced rows span exactly
   what the original rows span.
-* `TauCeti.length_rowReduce_ofFn`: the two together say that **the sweep computes the rank**, the
-  number of pivots it records in the rows of a matrix being `Matrix.rank` of that matrix.
+* `List.length_rowReduce`: the pivot count is the dimension of the original row space over
+  a division ring. For matrices over a field, `TauCeti.length_rowReduce_ofFn` identifies
+  this count with `Matrix.rank`.
 
 ## Implementation notes
 
@@ -542,6 +543,26 @@ theorem span_rowReduce (L : List (Fin n → F)) :
   rw [rowReduceAux_snd_eq_zero L hw]
   exact zero_mem _
 
+/-- The reduced rows are linearly independent, with coefficients read at their pivots. -/
+theorem _root_.List.linearIndependent_row_rowReduceMatrix (L : List (Fin n → F)) :
+    LinearIndependent F (rowReduceMatrix L).row := by
+  refine Fintype.linearIndependent_iff.mpr fun w hw i => ?_
+  simpa [Finset.sum_apply, Matrix.row_apply] using congrFun hw (pivotColumn L i)
+
+/-- The number of pivots is the dimension of the span of the input rows. -/
+theorem _root_.List.length_rowReduce (L : List (Fin n → F)) :
+    (rowReduce L).length = Module.finrank F (Submodule.span F {v | v ∈ L}) := by
+  rw [← span_rowReduce, ← range_row_rowReduceMatrix,
+    finrank_span_eq_card L.linearIndependent_row_rowReduceMatrix, Fintype.card_fin]
+
+/-- Reducing the rows of a matrix counts the dimension of its row space. -/
+theorem _root_.Matrix.length_rowReduce_ofFn_eq_finrank_span_range_row {m : ℕ}
+    (A : Matrix (Fin m) (Fin n) F) :
+    (rowReduce (List.ofFn A)).length = Module.finrank F (Submodule.span F (Set.range A.row)) := by
+  have hrows : Set.range A.row = {v | v ∈ List.ofFn A} :=
+    Set.ext fun v => (List.mem_ofFn' A v).symm
+  rw [List.length_rowReduce, hrows]
+
 end DivisionRing
 
 /-! ## The sweep computes the rank
@@ -562,10 +583,7 @@ theorem rank_rowReduceMatrix : (rowReduceMatrix L).rank = (rowReduce L).length :
 rows of a matrix is the rank of that matrix. -/
 theorem length_rowReduce_ofFn {m : ℕ} (A : Matrix (Fin m) (Fin n) F) :
     (rowReduce (List.ofFn A)).length = A.rank := by
-  have hrows : Set.range A.row = {v | v ∈ List.ofFn A} :=
-    Set.ext fun v => (List.mem_ofFn' A v).symm
-  rw [← rank_rowReduceMatrix, ← Matrix.finrank_span_range_row, ← Matrix.finrank_span_range_row,
-    range_row_rowReduceMatrix, hrows, span_rowReduce]
+  rw [A.length_rowReduce_ofFn_eq_finrank_span_range_row, Matrix.finrank_span_range_row]
 
 end Field
 
