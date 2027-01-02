@@ -24,7 +24,6 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.WeakLimit
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
 import TauCeti.Geometry.Manifold.Current.Boundary
-import TauCeti.Geometry.Manifold.Current.Coefficients
 import TauCeti.Geometry.Manifold.Current.Mass.SequentialCompactness
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricAdjoint
 import TauCeti.Topology.MapClusterPt
@@ -379,8 +378,8 @@ theorem isSectionZeroChargeLimit_of_tendsto_of_isLargeParameterSolution {Λ : �
     (fun n ↦ hL.addOneForm_smulRightOneForm (θ n)) hJL hα hψ hψ₀ Z₀.isClosed
     (fun K hK hKZ ↦ (hvac hr (.of_forall h) (.of_forall hαχ) hZ hlim K hK hKZ).mono
       fun n hn y hy ↦ (eventuallyEq_one_of_lt hδ hψδ (hn y hy)).self_of_nhds)
-    (T := (2 * π) • T) (tendsto_formCurrent_cutoffCurrent o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc
-      hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hψ hψm hψI hψ₁ hψ₀ hΛ hr h hα hαχ hT)
+    fun ζ ↦ ⟨_, tendsto_formCurrent_cutoffCurrent o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP
+      hPadj hPP hPJ hjo hω hΩω hPκ hL hν hψ hψm hψI hψ₁ hψ₀ hΛ hr h hα hαχ hT ζ⟩
 
 /-- **The limit charges of large-parameter solutions are positive.** Take solutions with forcing
 bounded by `Λ` along a filter with `r → ∞`, and let `α` be the sections of the Hermitian line `L`

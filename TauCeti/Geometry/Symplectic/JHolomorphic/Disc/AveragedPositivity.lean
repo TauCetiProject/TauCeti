@@ -28,6 +28,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.PrescribedPoints
 import TauCeti.MeasureTheory.Function.Jacobian.NearIdentity
 import TauCeti.MeasureTheory.Integral.Bochner.PositivePart
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Nearly positive two-forms are positive on some pseudoholomorphic disc
@@ -674,19 +675,11 @@ private theorem exists_measurable_ofReal_neg_le {J : F → F →L[ℝ] F} {r : �
       ∀ y, N y ≤ (ball 0 r).indicator (fun y ↦ 2 * D y) y := by
   let g (v : F) : F → ℝ≥0∞ :=
     (ball 0 r).indicator fun y ↦ ENNReal.ofReal ((‖v‖ ^ 2)⁻¹ * -f y ![v, J y v])
-  have hg (v) : LowerSemicontinuous (g v) := by
-    have hc : ContinuousOn (fun y ↦ ENNReal.ofReal ((‖v‖ ^ 2)⁻¹ * -f y ![v, J y v]))
-        (ball 0 r) :=
-      ENNReal.continuous_ofReal.comp_continuousOn (continuousOn_const.mul
+  have hg (v) : LowerSemicontinuous (g v) :=
+    LowerSemicontinuousOn.lowerSemicontinuous_indicator isOpen_ball
+      (ENNReal.continuous_ofReal.comp_continuousOn (continuousOn_const.mul
         (hf.continuousAlternatingMap_apply_vecCons_two continuousOn_const
-          (hJc.clm_apply continuousOn_const)).neg)
-    intro y c hc'
-    by_cases hy : y ∈ ball (0 : F) r
-    · simp only [g, indicator_of_mem hy] at hc'
-      filter_upwards [(hc.continuousAt (isOpen_ball.mem_nhds hy)).eventually (lt_mem_nhds hc'),
-        isOpen_ball.mem_nhds hy] with x hx hxr
-      simpa only [g, indicator_of_mem hxr] using hx
-    · simp [g, indicator_of_notMem hy] at hc'
+          (hJc.clm_apply continuousOn_const)).neg)).lowerSemicontinuousOn fun _ _ ↦ zero_le
   refine ⟨fun y ↦ ⨆ v, g v y, ⟨(lowerSemicontinuous_iSup hg).measurable, fun y hy v ↦ ?_⟩,
     fun y ↦ iSup_le fun v ↦ ?_⟩
   · rcases eq_or_ne v 0 with rfl | hv

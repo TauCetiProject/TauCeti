@@ -19,9 +19,10 @@ complex linear in the sense that `L ∘ j' = j ∘ L`. The cone
 `TauCeti.AlmostComplexStructure.positiveCone` consists exactly of the positive `(1,1)`-forms
 `ContinuousAlternatingMap.IsPositiveOneOne` for `j`
 (`TauCeti.AlmostComplexStructure.mem_positiveCone_iff_isPositiveOneOne`), so the pullback by `L` of
-a form in the cone is a positive `(1,1)`-form for `j'`. So the pullback
-of a two-form `Θ` on `V` is at distance at most `‖L‖ ^ 2 dist(Θ, positiveCone)` from a positive
-`(1,1)`-form for `j'`
+a form in the cone is a positive `(1,1)`-form for `j'`
+(`ContinuousAlternatingMap.IsPositiveOneOne.compContinuousLinearMap`). So the pullback of a two-form
+`Θ` on `V` is at distance at most `‖L‖ ^ 2 dist(Θ, positiveCone)` from a positive `(1,1)`-form for
+`j'`
 (`TauCeti.AlmostComplexStructure.exists_isPositiveOneOne_norm_compContinuousLinearMap_sub_le`).
 This carries estimates for the distance to the cone to coordinates that are not orthonormal.
 -/
@@ -53,14 +54,6 @@ theorem mem_positiveCone_iff_isPositiveOneOne (hj : ∀ v w, ⟪j v, j w⟫ = �
     rw [LinearMap.coe_toContinuousLinearMap', ← h, neg_neg]
   · simpa using hp.apply_map_map (fun v ↦ j.apply_apply v) v w
 
-/-- The pullback of a form in the cone of positive `(1,1)`-forms by a complex linear map is a
-positive `(1,1)`-form. -/
-theorem isPositiveOneOne_compContinuousLinearMap (hj : ∀ v w, ⟪j v, j w⟫ = ⟪v, w⟫)
-    {j' : F →L[ℝ] F} {L : F →L[ℝ] V} (hL : ∀ v, L (j' v) = j (L v)) {η : ⋀[ℝ]^2 V}
-    (hη : η ∈ j.positiveCone) :
-    ((alternatingFormEquiv V 2 η).compContinuousLinearMap L).IsPositiveOneOne j' :=
-  ((mem_positiveCone_iff_isPositiveOneOne hj).1 hη).compContinuousLinearMap hL
-
 /-- The pullback of a two-form `Θ` by a complex linear map `L` is as close to a positive
 `(1,1)`-form as `Θ` is to the cone of positive forms, up to the factor `‖L‖ ^ 2`: pull back the
 nearest positive form. -/
@@ -72,7 +65,7 @@ theorem exists_isPositiveOneOne_norm_compContinuousLinearMap_sub_le
         (j.positiveCone : Set (⋀[ℝ]^2 V)) := by
   obtain ⟨η, hη, hd⟩ := (j.isClosed_positiveCone).exists_infDist_eq_dist ⟨0, zero_mem _⟩
     ((alternatingFormEquiv V 2).symm Θ)
-  refine ⟨_, isPositiveOneOne_compContinuousLinearMap hj hL hη, ?_⟩
+  refine ⟨_, ((mem_positiveCone_iff_isPositiveOneOne hj).1 hη).compContinuousLinearMap hL, ?_⟩
   set q := alternatingFormEquiv V 2 η
   have e1 : Θ.compContinuousLinearMap L - q.compContinuousLinearMap L =
       (Θ - q).compContinuousLinearMap L := by

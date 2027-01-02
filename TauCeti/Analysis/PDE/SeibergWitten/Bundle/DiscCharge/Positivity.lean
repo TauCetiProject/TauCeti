@@ -13,7 +13,6 @@ import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Integral
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Limit
-import TauCeti.Geometry.Manifold.Current.Coefficients
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.AveragedPositivity
 import TauCeti.Topology.Homotopy.Affine
@@ -211,7 +210,8 @@ theorem exists_pos_forall_limitSectionZeroCharge_pos [l.NeBot] {u : ℂ → M} {
     (fun k ↦ ((isSmoothForm_def ∞ _).1 ((hL k).isSmoothForm_cutoffCurrent (hα k) hχ
       hχ₀)).continuous) hdef hT hr hu hju hu₀
   have hlim := isSectionZeroChargeLimit_of_tendsto_formCurrent hL hJ hα hχ hχ₀ hZ
-    (fun K hK hKZ ↦ (hvac K hK hKZ).mono fun k hk y hy ↦ (hk y hy).self_of_nhds) hT
+    (fun K hK hKZ ↦ (hvac K hK hKZ).mono fun k hk y hy ↦ (hk y hy).self_of_nhds)
+    fun ζ ↦ ⟨_, hT ζ⟩
   refine ⟨ρ₀, hρ₀, fun ρ hρ hρρ₀ τ hτ hτZ ↦ ?_⟩
   obtain ⟨hsrc, H⟩ := H ρ hρ hρρ₀
   -- Radii `s₀ < R < b < s < 1`, with the preimage of `Z` in the disc of radius `s₀`.
@@ -266,7 +266,7 @@ theorem limitSectionZeroCharge_pos_of_countable [l.NeBot] {σ : C(𝔻, M)} {u :
       (fun k ↦ ⟨fun x ↦ TotalSpace.mk' ℂ (E := V) x (α k x), (hα k).continuous⟩) Z σ := by
   refine (isSectionZeroChargeLimit_of_tendsto_formCurrent hL hJ hα hχ hχ₀ hZ
     (fun K hK hKZ ↦ (hvac K hK hKZ).mono fun k hk y hy ↦ (hk y hy).self_of_nhds)
-    hT).limitSectionZeroCharge_pos_of_countable hσ hcount hne fun a ha ↦ ?_
+    fun ζ ↦ ⟨_, hT ζ⟩).limitSectionZeroCharge_pos_of_countable hσ hcount hne fun a ha ↦ ?_
   have hr : 0 < 1 - ‖(a : ℂ)‖ := sub_pos.2 a.norm_lt_one
   have hball : ball (a : ℂ) (1 - ‖(a : ℂ)‖) ⊆ ball 0 1 := ball_subset_ball' (by simp)
   have hmaps : MapsTo (fun z : ℂ ↦ (a : ℂ) + (1 - ‖(a : ℂ)‖ : ℝ) * z) (ball 0 1) (ball 0 1) :=

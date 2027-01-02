@@ -32,7 +32,7 @@ a section zero-charge limit with support `Z`
 `TauCeti.IsSectionZeroChargeLimit`): on every compact set missing `Z` they eventually vanish
 nowhere, and the zero charges `ContinuousMap.sectionZeroCharge` of every disc `σ ∘ D_ρ` cut off at
 radius `ρ < 1` are eventually constant, when `σ` sends no point of norm at least `ρ₀ < ρ` into `Z`.
-On an oriented four-manifold the first hypothesis follows from the weak convergence of the currents
+On an oriented manifold the first hypothesis follows from the weak convergence of the currents
 `∫ Θₖ ∧ ·`, and the second from eventual vacuum on the compact sets missing a closed set `Z`
 (`CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto_formCurrent`).
 
@@ -260,7 +260,7 @@ theorem isSectionZeroChargeLimit_of_tendsto [FiniteDimensional ℝ E] [T2Space M
 /-- **Framing sections whose cutoff currents converge weakly are a section zero-charge limit.** Let
 `(V, J, ∇ₖ)` be Hermitian lines as in
 `CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto`, over an oriented
-four-manifold, and let the currents `∫ Θₖ ∧ ·` of the cutoff currents converge on every test form.
+manifold, and let the currents `∫ Θₖ ∧ ·` of the cutoff currents converge on every test form.
 If the sections are eventually in the vacuum region `{χ(|αₖ|²) = 1}` on every compact set missing
 a closed set `Z`, then they form a section zero-charge limit with support `Z`. -/
 theorem isSectionZeroChargeLimit_of_tendsto_formCurrent [FiniteDimensional ℝ E] [T2Space M]
@@ -271,17 +271,17 @@ theorem isSectionZeroChargeLimit_of_tendsto_formCurrent [FiniteDimensional ℝ E
     (hα : ∀ k, ContMDiff I (I.prod 𝓘(ℝ, ℂ)) ∞ fun x ↦ TotalSpace.mk' ℂ (E := V) x (α k x))
     {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) {Z : Set M} (hZ : IsClosed Z)
     (hvac : ∀ K, IsCompact K → Disjoint K Z → ∀ᶠ k in l, ∀ y ∈ K, χ (‖α k y‖ ^ 2) = 1)
-    {o : Manifold.Orientation I M (Fin (2 + 2))} {T : Current I M 2}
-    (hT : ∀ ζ, Tendsto (fun k ↦ o.formCurrent (j := 2) (l := 2)
-      ((cov k).cutoffCurrent J χ (α k)) ζ) l (𝓝 (T ζ))) :
+    {m : ℕ} {o : Manifold.Orientation I M (Fin (2 + m))}
+    (hT : ∀ ζ, ∃ L, Tendsto (fun k ↦ o.formCurrent (j := 2) (l := m)
+      ((cov k).cutoffCurrent J χ (α k)) ζ) l (𝓝 L)) :
     IsSectionZeroChargeLimit l
       (fun k ↦ ⟨fun x ↦ TotalSpace.mk' ℂ (E := V) x (α k x), (hα k).continuous⟩) Z := by
   borelize E
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   refine isSectionZeroChargeLimit_of_tendsto hL hJ hα hχ hχ₀ (ν := Measure.addHaar)
-    (fun y φ hφ hφc hφs m ↦ o.exists_tendsto_integral_mul_inChartAt (fun k ↦
+    (fun y φ hφ hφc hφs v ↦ o.exists_tendsto_integral_mul_inChartAt (fun k ↦
       ((isSmoothForm_def ∞ _).1 ((hL k).isSmoothForm_cutoffCurrent (hα k) hχ hχ₀)).continuous)
-      (fun ζ ↦ ⟨_, hT ζ⟩) _ y hφ hφc hφs m) fun y hy ↦ ?_
+      hT _ y hφ hφc hφs v) fun y hy ↦ ?_
   obtain ⟨K, hK, hyK, hKZ⟩ := exists_compact_subset hZ.isOpen_compl hy
   exact ⟨K, mem_interior_iff_mem_nhds.1 hyK, hvac K hK (subset_compl_iff_disjoint_right.1 hKZ)⟩
 
