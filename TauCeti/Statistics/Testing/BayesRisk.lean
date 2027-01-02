@@ -12,7 +12,7 @@ import Mathlib.Probability.Decision.Risk.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.BoolIndicator
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.Inf
-import TauCeti.MeasureTheory.Measure.WithDensity.Min
+import TauCeti.MeasureTheory.Measure.WithDensity.Lattice
 
 /-!
 # The Bayes risk of the test between two measures
@@ -282,23 +282,24 @@ theorem bayesBinaryRisk_le_bayesBinaryRisk_comp (μ ν : Measure X) (π : Measur
 the first one may have in addition a part `ρ` which is singular with respect to `ζ`. This part does
 not contribute. -/
 theorem MutuallySingular.bayesBinaryRisk_add_withDensity {ρ ζ : Measure X} (hρ : ρ ⟂ₘ ζ)
-    {p q : X → ℝ≥0∞} (hp : Measurable p) (hq : Measurable q) (π : Measure Bool) :
+    {p q : X → ℝ≥0∞} (hp : AEMeasurable p ζ) (hq : AEMeasurable q ζ) (π : Measure Bool) :
     bayesBinaryRisk (ρ + ζ.withDensity p) (ζ.withDensity q) π =
       ∫⁻ x, min (π {false} * p x) (π {true} * q x) ∂ζ := by
-  refine le_antisymm ?_ ?_
-  · obtain ⟨E, hE, h_eq⟩ := hρ.exists_measurableSet_eq_lintegral_min hp hq (π {false}) (π {true})
-    exact (bayesBinaryRisk_le_measurableSet _ _ π hE).trans_eq h_eq
-  -- the measure with the least weighted density is at most both weighted measures
-  rw [bayesBinaryRisk_eq_inf_apply_univ, ← setLIntegral_univ, ← withDensity_apply _ .univ]
-  refine Measure.le_iff'.1 (le_inf ?_ ?_) univ
-  · refine (withDensity_mono (.of_forall fun _ ↦ min_le_left _ _)).trans ?_
-    grw [← Measure.le_add_left le_rfl]
-    exact (withDensity_smul _ hp).le
-  · exact (withDensity_mono (.of_forall fun _ ↦ min_le_right _ _)).trans (withDensity_smul _ hq).le
+  -- move the weights, which may be infinite, into the densities
+  have h_smul {f : X → ℝ≥0∞} (hf : AEMeasurable f ζ) (c : ℝ≥0∞) :
+      c • ζ.withDensity f = ζ.withDensity (c • f) := by
+    rw [withDensity_congr_ae hf.ae_eq_mk, ← withDensity_smul c hf.measurable_mk]
+    exact withDensity_congr_ae (hf.ae_eq_mk.symm.const_smul c)
+  have hρ' : π {false} • ρ ⟂ₘ ζ.withDensity (π {true} • q) :=
+    (hρ.mono_ac .rfl (withDensity_absolutelyContinuous ζ _)).smul _
+  rw [bayesBinaryRisk_eq_inf_apply_univ, smul_add, h_smul hp, h_smul hq, inf_comm,
+    hρ'.inf_add_eq_inf, ← withDensity_inf (hq.const_smul _) (hp.const_smul _),
+    withDensity_apply _ .univ, setLIntegral_univ]
+  exact lintegral_congr fun x ↦ min_comm _ _
 
 /-- The Bayes risk of the test between two measures given by densities with respect to `ζ`. -/
-theorem bayesBinaryRisk_withDensity (ζ : Measure X) {p q : X → ℝ≥0∞} (hp : Measurable p)
-    (hq : Measurable q) (π : Measure Bool) :
+theorem bayesBinaryRisk_withDensity (ζ : Measure X) {p q : X → ℝ≥0∞} (hp : AEMeasurable p ζ)
+    (hq : AEMeasurable q ζ) (π : Measure Bool) :
     bayesBinaryRisk (ζ.withDensity p) (ζ.withDensity q) π =
       ∫⁻ x, min (π {false} * p x) (π {true} * q x) ∂ζ := by
   simpa using (MutuallySingular.zero_left (μ := ζ)).bayesBinaryRisk_add_withDensity hp hq π
@@ -310,15 +311,16 @@ theorem bayesBinaryRisk_boolMeasure (π : Measure Bool) (c d c' d' : ℝ≥0∞)
       min (π {false} * c) (π {true} * c') + min (π {false} * d) (π {true} * d') := by
   have h (a b : ℝ≥0∞) :
       boolMeasure a b = (boolMeasure 1 1).withDensity fun x ↦ if x then b else a := by simp
-  rw [h c, h c', bayesBinaryRisk_withDensity _ .of_discrete .of_discrete]
+  rw [h c, h c', bayesBinaryRisk_withDensity _ Measurable.of_discrete.aemeasurable
+    Measurable.of_discrete.aemeasurable]
   simp
 
 /-- When the two measures are equal, the best test ignores the observation. -/
 @[simp]
 theorem bayesBinaryRisk_self (μ : Measure X) (π : Measure Bool) :
     bayesBinaryRisk μ μ π = min (π {false}) (π {true}) * μ univ := by
-  simpa using bayesBinaryRisk_withDensity μ (p := fun _ ↦ 1) (q := fun _ ↦ 1) measurable_const
-    measurable_const π
+  simpa using bayesBinaryRisk_withDensity μ (p := fun _ ↦ 1) (q := fun _ ↦ 1) aemeasurable_const
+    aemeasurable_const π
 
 /-- If `ν ≪ ζ`, and `μ` and `ν` have Lebesgue decompositions with respect to `ζ`, the Bayes risk is
 the integral of the least weighted density with respect to `ζ`. The part of `μ` which is singular
@@ -330,7 +332,7 @@ theorem AbsolutelyContinuous.bayesBinaryRisk_eq_lintegral_min {ζ : Measure X}
     bayesBinaryRisk μ ν π =
       ∫⁻ x, min (π {false} * μ.rnDeriv ζ x) (π {true} * ν.rnDeriv ζ x) ∂ζ := by
   have h := (μ.mutuallySingular_singularPart ζ).bayesBinaryRisk_add_withDensity
-    (μ.measurable_rnDeriv ζ) (ν.measurable_rnDeriv ζ) π
+    (μ.measurable_rnDeriv ζ).aemeasurable (ν.measurable_rnDeriv ζ).aemeasurable π
   rwa [singularPart_add_rnDeriv, withDensity_rnDeriv_eq _ _ hν] at h
 
 /-- The Bayes risk as an integral with respect to `ν`, if `μ` has a Lebesgue decomposition with
@@ -339,7 +341,7 @@ theorem bayesBinaryRisk_eq_lintegral_min_rnDeriv (μ ν : Measure X)
     [μ.HaveLebesgueDecomposition ν] (π : Measure Bool) :
     bayesBinaryRisk μ ν π = ∫⁻ x, min (π {false} * μ.rnDeriv ν x) (π {true}) ∂ν := by
   have h := (μ.mutuallySingular_singularPart ν).bayesBinaryRisk_add_withDensity
-    (μ.measurable_rnDeriv ν) measurable_one π
+    (μ.measurable_rnDeriv ν).aemeasurable aemeasurable_one π
   simpa [singularPart_add_rnDeriv, withDensity_one] using h
 
 /-! ### The optimal test -/

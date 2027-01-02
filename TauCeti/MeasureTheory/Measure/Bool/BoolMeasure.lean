@@ -119,12 +119,8 @@ theorem map_not_boolMeasure (a b : ℝ≥0∞) : (boolMeasure a b).map not = boo
 theorem _root_.MeasureTheory.Measure.map_boolIndicator_eq_boolMeasure {X : Type*}
     [MeasurableSpace X] (μ : Measure X) {s : Set X} (hs : NullMeasurableSet s μ) :
     μ.map s.boolIndicator = boolMeasure (μ sᶜ) (μ s) := by
-  have h : AEMeasurable s.boolIndicator μ :=
-    ((measurableSet_toMeasurable μ s).measurable_boolIndicator.aemeasurable).congr <|
-      hs.toMeasurable_ae_eq.mem_iff.mono fun x hx ↦ by
-        rw [Bool.eq_iff_iff, ← mem_iff_boolIndicator, ← mem_iff_boolIndicator]
-        exact hx
-  ext <;> rw [Measure.map_apply₀ h (measurableSet_singleton _).nullMeasurableSet] <;>
+  ext <;> rw [Measure.map_apply₀ hs.aemeasurable_boolIndicator
+    (measurableSet_singleton _).nullMeasurableSet] <;>
     simp [preimage_boolIndicator_false, preimage_boolIndicator_true]
 
 end TauCeti

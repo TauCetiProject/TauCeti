@@ -13,7 +13,9 @@ import Mathlib.MeasureTheory.Measure.Sub
 
 The infimum `μ ⊓ ν` of two measures on `X` has total mass at most `μ E + ν Eᶜ` for every event `E`.
 This file shows that some event attains this bound, for arbitrary measures `μ` and `ν`
-(`MeasureTheory.Measure.exists_measurableSet_add_compl_eq_inf_apply_univ`).
+(`MeasureTheory.Measure.exists_measurableSet_add_compl_eq_inf_apply_univ`). It also shows that a
+part which is singular with respect to `μ` does not contribute to the infimum with `μ`
+(`MeasureTheory.Measure.MutuallySingular.inf_add_eq_inf`).
 -/
 
 public section
@@ -49,5 +51,20 @@ theorem exists_measurableSet_add_compl_eq_inf_apply_univ (μ ν : Measure X) :
   refine ⟨E, hE, ?_⟩
   rw [← measure_add_measure_compl hE, ← sub_add_cancel_of_le hμ, ← sub_add_cancel_of_le hν]
   simp [hμE, hνE]
+
+/-- A part `ρ` which is singular with respect to `μ` does not contribute to the infimum of `μ` with
+another measure. -/
+theorem MutuallySingular.inf_add_eq_inf {ρ μ : Measure X} (h : ρ ⟂ₘ μ) (ν : Measure X) :
+    μ ⊓ (ρ + ν) = μ ⊓ ν := by
+  refine le_antisymm (le_inf inf_le_left (Measure.le_iff.2 fun A _ ↦ ?_))
+    (inf_le_inf_left μ (Measure.le_add_left le_rfl))
+  -- the infimum is at most `μ`, so it does not charge the `μ`-null set which carries `ρ`
+  have hnull : (μ ⊓ (ρ + ν)) h.nullSetᶜ = 0 :=
+    Measure.absolutelyContinuous_of_le inf_le_left h.measure_compl_nullSet
+  calc (μ ⊓ (ρ + ν)) A = (μ ⊓ (ρ + ν)) (A ∩ h.nullSet) := (measure_inter_conull hnull).symm
+    _ ≤ (ρ + ν) (A ∩ h.nullSet) := Measure.le_iff'.1 inf_le_right _
+    _ = ν (A ∩ h.nullSet) := by
+      rw [add_apply, measure_mono_null inter_subset_right h.measure_nullSet, zero_add]
+    _ ≤ ν A := measure_mono inter_subset_left
 
 end MeasureTheory.Measure
