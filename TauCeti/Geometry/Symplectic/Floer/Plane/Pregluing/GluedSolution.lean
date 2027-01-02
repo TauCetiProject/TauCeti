@@ -185,7 +185,6 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConform
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure univ cylindricalWeight) →L[ℝ]
         W1p V univ cylindricalWeight p,
@@ -217,7 +216,7 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConform
   -- `t`-derivative of `w_R` in the cylindrical metric.
   obtain ⟨C', hC'⟩ := exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add ω hH hHs
     hJeq hK hJe hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC
-    hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
   obtain ⟨B', r, hB'0, hr0, hrΛ, hR⟩ :=
     exists_pos_eventually_aestronglyMeasurable_preglueEnd_and_norm_le hx hxp hu hv hvp hκ huB hvB
       hux hdux hvx p K M N C₁
@@ -232,7 +231,7 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConform
   obtain ⟨Q', hQ', hQ'n⟩ :=
     SymplecticForm.exists_rightInverse_fderiv_floerConformalSection_of_mul_norm_le
     hasBoundedGeometry_cylindricalWeight hp hpt hJc.continuousOn hGc.continuousOn
-    hJ'c.continuousOn hG'c.continuousOn hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKs z _)
+    hJ'c.continuousOn hG'c.continuousOn hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L
     (fun z ↦ hKt z _) hQR hsmall
   exact ⟨Q', hQ', hQ'n.trans (by gcongr)⟩
 
@@ -293,7 +292,6 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_a
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure univ cylindricalWeight) →L[ℝ]
         W1p V univ cylindricalWeight p,
@@ -375,7 +373,7 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_a
   · -- Two solutions in the ball of radius `r` are compared through their kernel components.
     have h := SymplecticForm.one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add
       hasBoundedGeometry_cylindricalWeight hp hpt hJc.continuousOn hGc.continuousOn
-      hJ'c.continuousOn hG'c.continuousOn hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKs z _)
+      hJ'c.continuousOn hG'c.continuousOn hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L
       (fun z ↦ hKt z _) Q hξ hη hξF hηF
     nlinarith [norm_nonneg (ξ - η)]
   · -- The defect is small against `r`, so the kernel element `k` is attained.
@@ -388,7 +386,7 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_a
     obtain ⟨ξ, hξk, hξF, hξ⟩ :=
       SymplecticForm.exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq
       hasBoundedGeometry_cylindricalWeight hp hpt hJc.continuousOn hGc.continuousOn
-      hJ'c.continuousOn hG'c.continuousOn hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKs z _)
+      hJ'c.continuousOn hG'c.continuousOn hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L
       (fun z ↦ hKt z _) hQR hFm hk hkr (r := r / 2) (by linarith) (by nlinarith [norm_nonneg Q])
     refine ⟨ξ, ?_, hξF, hξ⟩
     calc ‖ξ‖ = ‖(ξ - k) + k‖ := by rw [sub_add_cancel]

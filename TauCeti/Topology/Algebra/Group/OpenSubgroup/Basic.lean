@@ -10,6 +10,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Compactness.LocallyCompact
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.MapComap
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -35,7 +36,9 @@ on the target group of the homomorphism.
 A compact set meets only finitely many left cosets of an open subgroup
 (`IsCompact.finite_image_mk`), since the coset space is discrete. Hence a map constant on these
 cosets takes only finitely many values at points coming from a compact set
-(`QuotientGroup.finite_range_inter_support`).
+(`QuotientGroup.finite_range_inter_support`), and homomorphisms that eventually map each point of a
+compact part of a subgroup into `L`, and eventually map an open part of the subgroup into `L`, do so
+uniformly on the compact part (`IsCompact.eventually_forall_apply_mem`).
 
 ## Main instances and results
 
@@ -54,6 +57,9 @@ cosets takes only finitely many values at points coming from a compact set
   continuity of a homomorphism out of a group can be tested after composition with a homomorphism
   that is an open embedding. `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen` is the
   case of the inclusion of an open subgroup.
+* `MonoidHom.isOpenEmbedding_of_isEmbedding_prod`, with its additive version: the kernel of `d` is
+  an open subgroup of a group `W` with the topology induced by `(i, d) : W → G × D`, for `D`
+  discrete, and its topology is that induced by `i`.
 * `MonoidHom.exists_openSubgroup_forall_iff`: a property holds on an open subgroup of the target of
   a continuous open homomorphism if and only if its pullback holds on an open subgroup of the
   source.
@@ -66,6 +72,9 @@ cosets takes only finitely many values at points coming from a compact set
   source containing the kernel.
 * `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
   subgroup.
+* `IsCompact.eventually_forall_apply_mem`: for `K` compact, a family of homomorphisms that
+  eventually maps each element of `K ∩ H`, and all of `W ∩ H` for an open subgroup `W`, into `L`
+  eventually maps all of `K ∩ H` into `L`.
 * `QuotientGroup.finite_range_inter_support`: if `r` is constant on the left cosets of an open
   subgroup and every point of its image where `F` does not vanish comes from a compact set, there
   are finitely many such points.
@@ -201,12 +210,8 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
     (Continuous fun x ↦ (g x : G ⧸ (U.comap f hf).toSubgroup)) ↔
       (Continuous fun x ↦ (f (g x) : H ⧸ U.toSubgroup)) := by
   constructor
-  · intro h
-    have hφ : Continuous (TauCeti.QuotientGroup.mapComap f U.toSubgroup) :=
-      (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr <| by
-        rw [TauCeti.QuotientGroup.mapComap_comp_mk]
-        exact QuotientGroup.continuous_mk.comp hf
-    exact (hφ.comp h).congr fun x ↦ TauCeti.QuotientGroup.mapComap_mk f U.toSubgroup (g x)
+  · exact fun h ↦ ((TauCeti.QuotientGroup.continuous_mapComap hf U.toSubgroup).comp h).congr
+      fun x ↦ TauCeti.QuotientGroup.mapComap_mk f U.toSubgroup (g x)
   · intro h
     apply IsLocallyConstant.continuous
     rw [IsLocallyConstant.iff_isOpen_fiber_apply]
@@ -274,6 +279,26 @@ theorem MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding {H G A : Typ
   have hpull := h₁'.comp htranslate
   simpa [Function.comp_def, smul_eq_mul, ← map_mul, mul_assoc] using
     (continuous_const_smul (ψ x)).continuousAt.comp hpull
+
+/-- Let `W` have the topology induced by homomorphisms `i : W → G` and `d : W → D`, with `D`
+discrete. A homomorphism `j : N → W` onto the kernel of `d` is an open embedding if `i ∘ j` is an
+embedding. -/
+@[to_additive /-- Let `W` have the topology induced by homomorphisms `i : W → G` and `d : W → D`
+of additive groups, with `D` discrete. A homomorphism `j : N → W` onto the kernel of `d` is an open
+embedding if `i ∘ j` is an embedding. -/]
+theorem MonoidHom.isOpenEmbedding_of_isEmbedding_prod {N W G D : Type*} [Group N]
+    [TopologicalSpace N] [Group W] [TopologicalSpace W] [Group G] [TopologicalSpace G] [Group D]
+    [TopologicalSpace D] [DiscreteTopology D] (j : N →* W) {i : W →* G} {d : W →* D}
+    (h : Topology.IsEmbedding (i.prod d)) (hij : Topology.IsEmbedding (i.comp j))
+    (hj : j.range = d.ker) : Topology.IsOpenEmbedding j := by
+  have hi : Continuous i := continuous_fst.comp h.continuous
+  have hd : Continuous d := continuous_snd.comp h.continuous
+  have hdj (n : N) : d (j n) = 1 := d.mem_ker.1 (hj.le ⟨n, rfl⟩)
+  have hc : Continuous j := h.continuous_iff.2 <|
+    (hij.continuous.prodMk continuous_const).congr fun n ↦ Prod.ext rfl (hdj n).symm
+  refine ⟨.of_comp hc hi hij, ?_⟩
+  rw [← MonoidHom.coe_range, hj, MonoidHom.coe_ker]
+  exact (isOpen_discrete _).preimage hd
 
 /-- When left translations on the source and target are continuous, a group homomorphism is
 continuous if and only if its restriction to an open subgroup is continuous. -/
@@ -346,6 +371,28 @@ theorem IsCompact.finite_image_mk {G : Type*} [Group G] [TopologicalSpace G]
     (((↑) : G → G ⧸ (W : Subgroup G)) '' K).Finite := by
   have := QuotientGroup.discreteTopology W.isOpen
   exact (hK.image continuous_quotient_mk').finite_of_discrete
+
+/-- **Uniformity on compact sets.** Let `f i` be a family of homomorphisms from a group `G` to a
+monoid `G'`, let `H` be a subgroup of `G` and `L` a submonoid of `G'`, and let `K` be a compact
+subset of `G`. If eventually `f i` maps `W ∩ H` into `L` for an open subgroup `W`, and eventually
+maps any given element of `K ∩ H` into `L`, then it eventually maps `K ∩ H` into `L`. -/
+theorem IsCompact.eventually_forall_apply_mem {G G' ι : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [Monoid G'] {f : ι → G →* G'} {l : Filter ι} {H : Subgroup G}
+    {W : OpenSubgroup G} {L : Submonoid G'} {K : Set G} (hK : IsCompact K)
+    (hW : ∀ᶠ i in l, ∀ x ∈ W.toSubgroup ⊓ H, f i x ∈ L)
+    (hKH : ∀ x ∈ K ∩ H, ∀ᶠ i in l, f i x ∈ L) :
+    ∀ᶠ i in l, ∀ x ∈ K ∩ H, f i x ∈ L := by
+  -- `K ∩ H` meets finitely many cosets of `W`, and one representative of each suffices.
+  have hfin : ((QuotientGroup.mk : G → G ⧸ W.toSubgroup) '' (K ∩ H)).Finite :=
+    (hK.finite_image_mk W).subset (Set.image_mono Set.inter_subset_left)
+  have hcoset : ∀ q ∈ (QuotientGroup.mk : G → G ⧸ W.toSubgroup) '' (K ∩ H), ∀ᶠ i in l,
+      ∀ x ∈ H, QuotientGroup.mk x = q → f i x ∈ L := by
+    rintro _ ⟨r, hr, rfl⟩
+    filter_upwards [hW, hKH r hr] with i hi hir x hx hq
+    simpa [← map_mul] using L.mul_mem hir (hi (r⁻¹ * x)
+      ⟨QuotientGroup.eq.1 hq.symm, H.mul_mem (H.inv_mem hr.2) hx⟩)
+  filter_upwards [hfin.eventually_all.2 hcoset] with i hi x hx
+  exact hi _ (Set.mem_image_of_mem _ hx) x hx.2 rfl
 
 /-- **Finitely many points of a parametrised set come from a compact set.** Let `r` be constant on
 the left cosets of an open subgroup `L`. If every point of the image of `r` where `F` is not zero

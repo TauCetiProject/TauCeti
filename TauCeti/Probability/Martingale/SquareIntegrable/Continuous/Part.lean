@@ -13,7 +13,7 @@ public import TauCeti.Probability.Martingale.SquareIntegrable.TerminalValue
 # Continuous and purely discontinuous parts of a square-integrable martingale
 
 Let `E` be a Hilbert space. A square-integrable martingale with values in `E` is *purely
-discontinuous* if it is orthogonal, in the Hilbert space `ℳ²(E)`, to every square-integrable
+discontinuous* if it is orthogonal, in the inner product space `ℳ²(E)`, to every square-integrable
 martingale whose paths almost surely have no jumps.
 
 Assume that the measure is finite and that the filtration contains the null sets. Then `ℳ²(E)` is
@@ -160,16 +160,14 @@ theorem indist_zero (hX : IsPurelyDiscontinuous X 𝓕 P) (h : ∀ᵐ ω ∂P, H
   SquareIntegrable.mk_eq_zero.1 <| Submodule.disjoint_def.1 (Submodule.orthogonal_disjoint _) _
     ((mk_mem_continuousSquareIntegrable hX.1).2 h) hX.2
 
-/-- **A purely discontinuous martingale vanishes at the initial time**, almost surely, for a finite
-measure: it is orthogonal to the martingale constant in time with the same initial value. -/
-theorem ae_bot_eq_zero [OrderBot ι] [IsFiniteMeasure P] (hX : IsPurelyDiscontinuous X 𝓕 P) :
+/-- **A purely discontinuous martingale vanishes at the initial time**, almost surely: it is
+orthogonal to the martingale constant in time with the same initial value. -/
+theorem ae_bot_eq_zero [OrderBot ι] (hX : IsPurelyDiscontinuous X 𝓕 P) :
     X ⊥ =ᵐ[P] 0 := by
   let M := SquareIntegrable.mk X hX.1
   have hM0 : M ⊥ =ᵐ[P] X ⊥ := (SquareIntegrable.coeFn_mk X hX.1).ae_eq_eval ⊥
-  have hM := M.isSquareIntegrable
   have hc : IsAESquareIntegrable (fun _ : ι ↦ M ⊥) 𝓕 P :=
-    ((hM.martingale.stronglyAdapted ⊥).isSquareIntegrable_const_fun
-      (hM.memLp_two ⊥)).isAESquareIntegrable
+    M.isSquareIntegrable.isAESquareIntegrable.const_bot
   have h0 : SquareIntegrable.evalL2 E P 𝓕 ⊥ M = 0 := by
     rw [← inner_self_eq_zero (𝕜 := ℝ), SquareIntegrable.inner_evalL2, ← M.inner_mk_const hc ⊥]
     exact Submodule.inner_left_of_mem_orthogonal

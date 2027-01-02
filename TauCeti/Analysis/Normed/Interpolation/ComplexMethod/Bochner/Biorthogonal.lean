@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bochner.Map
-import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Data.ENNReal.InterpolatedExponent
-import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 import TauCeti.Probability.RandomSums.FirstChaos.Product.Truncation
 
 /-!
@@ -149,39 +147,19 @@ theorem eLpNorm_sum_smul_complexMethodSpace_le {γ : ι → Ω' → ℂ} {t : Fi
     eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • y i) r ν ≤
       (‖h₀.truncation X₀ t‖ₑ * M₀) ^ (1 - θ) * (‖h₁.truncation X₁ t‖ₑ * M₁) ^ θ *
         eLpNorm (fun ω ↦ ∑ i ∈ t, α i ω • y i) p μ := by
-  classical
   have hθ' := Ioo_subset_Icc_self hθ
   have : Fact (1 ≤ p) := ⟨one_le_of_inv_eq Fact.out Fact.out hθ' hp⟩
   have : Fact (1 ≤ r) := ⟨one_le_of_inv_eq Fact.out Fact.out hθ' hr⟩
   have h := h₀.of_inv_eq h₁ Fact.out Fact.out hθ' hp
-  have hγ₀' (i : t) : MemLp (γ i) r₀ ν := hγ₀ i i.property
-  have hγ₁' (i : t) : MemLp (γ i) r₁ ν := hγ₁ i i.property
-  have hγ (i : t) : MemLp (γ i) r ν := (hγ₀' i).of_inv_eq (hγ₁' i) hθ' hr
-  -- The operator replacing the coordinates `α` by `γ` is bounded on the whole Bochner space.
-  let T : Lp (C.ComplexMethodSpace θ) p μ →L[ℂ] Lp (C.ComplexMethodSpace θ) r ν :=
-    finiteCoordinateOperator (fun i : t ↦ (hγ i).toLp (γ i))
-      fun i : t ↦ (h.memLp_right i).toLp (β i)
-  have hT : ‖T‖ₑ ≤ (‖h₀.truncation X₀ t‖ₑ * M₀) ^ (1 - θ) * (‖h₁.truncation X₁ t‖ₑ * M₁) ^ θ := by
-    have hle := C.norm_finiteCoordinateOperator_complexMethodSpace_le
-      (fun i ↦ (hγ i).coeFn_toLp.trans (hγ₀' i).coeFn_toLp.symm)
-      (fun i ↦ (hγ i).coeFn_toLp.trans (hγ₁' i).coeFn_toLp.symm)
-      (fun i : t ↦ (h.memLp_right i).coeFn_toLp.trans (h₀.memLp_right i).coeFn_toLp.symm)
-      (fun i : t ↦ (h.memLp_right i).coeFn_toLp.trans (h₁.memLp_right i).coeFn_toLp.symm)
-      hθ hp hp_top hr hr_top
-    refine ((enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ').2
-      (hle.trans_eq (one_mul _).symm)).trans ?_
-    rw [ENNReal.ofReal_one, one_mul]
-    have hθ₁ : 0 ≤ 1 - θ := sub_nonneg.2 hθ'.2
-    gcongr
-    · exact h₀.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₀' hM₀
-    · exact hθ'.1
-    · exact h₁.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₁' hM₁
-  have hTy := finiteCoordinateOperator_sum_toSpanSingleton_compLp _ _
-    (fun i : t ↦ (hγ i).toLp (γ i)) (fun i j : t ↦ by
-      simpa only [Subtype.ext_iff] using h.integral_toLp_mul_conj (i : ι) j) fun i : t ↦ y i
-  rw [← enorm_sum_toSpanSingleton_compLp_toLp hγ y,
-    ← enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) y, ← hTy]
-  exact T.le_of_opENorm_le hT _
+  have hγ (i : t) := (hγ₀ i i.property).of_inv_eq (hγ₁ i i.property) hθ' hr
+  have hT := C.norm_finiteCoordinateOperator_complexMethodSpace_le
+    (fun i : t ↦ (hγ i).coeFn_toLp.trans (hγ₀ i i.property).coeFn_toLp.symm)
+    (fun i : t ↦ (hγ i).coeFn_toLp.trans (hγ₁ i i.property).coeFn_toLp.symm)
+    (fun i : t ↦ (h.memLp_right i).coeFn_toLp.trans (h₀.memLp_right i).coeFn_toLp.symm)
+    (fun i : t ↦ (h.memLp_right i).coeFn_toLp.trans (h₁.memLp_right i).coeFn_toLp.symm)
+    hθ hp hp_top hr hr_top
+  exact h.eLpNorm_sum_smul_le_of_norm_finiteCoordinateOperator_le h₀ h₁ hγ
+    (fun i ↦ hγ₀ i i.property) (fun i ↦ hγ₁ i i.property) le_rfl le_rfl hM₀ hM₁ hθ' hT y
 
 end Biorthogonal
 

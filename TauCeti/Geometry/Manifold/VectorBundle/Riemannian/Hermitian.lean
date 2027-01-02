@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Pullback.Average
 public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
-public import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+public import TauCeti.Topology.VectorBundle.Riemannian.ComplexInnerProductSpace
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import TauCeti.Algebra.Algebra.Tower
 
@@ -92,44 +92,19 @@ theorem hermitianAverage_idempotent (g : ContMDiffRiemannianMetric IB n F V) :
   g.pullbackAverage_pullbackAverage _ _ fun x v ↦ by simp [smul_smul]
 
 /-- The native complex inner product of an `i`-invariant real metric. Its norm and topology
-are those of the original real metric, and its complex module is the caller's given module. -/
+are those of the original real metric, and its complex module is the caller's given module. This is
+`Bundle.RiemannianMetric.complexInnerProductSpace` of the underlying fibrewise metric. -/
 -- Typeclass parents must reduce to the caller's module when native Submodule operators are used.
 @[expose, implicit_reducible]
 def complexInnerProductSpace (g : ContMDiffRiemannianMetric IB n F V)
     (hI : ∀ x (v w : V x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
     (x : B) :
     letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
-    InnerProductSpace ℂ (V x) := by
-  letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
-  let J := TauCeti.AlmostComplexStructure.ofComplexModule (V x)
-  have hi (v w : V x) : Inner.inner ℝ v w = g.inner x v w := g.inner_eq x v w
-  have hJ : ∀ v w : V x, @Inner.inner ℝ (V x) inferInstance (J v) (J w) =
-      @Inner.inner ℝ (V x) inferInstance v w := by
-    intro v w
-    simpa only [J, TauCeti.AlmostComplexStructure.ofComplexModule_apply, hi] using hI x v w
-  let k := J.complexInnerProductSpace (TauCeti.AlmostComplexStructure.norm_apply hJ)
-  have hm : k.toNormedSpace.toModule = (inferInstance : Module ℂ (V x)) := by
-    rw [TauCeti.AlmostComplexStructure.complexInnerProductSpace_toModule,
-      TauCeti.AlmostComplexStructure.complexModule_ofComplexModule]
-  let m : NormedSpace ℂ (V x) :=
-    { toModule := inferInstance
-      norm_smul_le := fun c v ↦ by
-        have h := k.toNormedSpace.norm_smul_le c v
-        rwa [hm] at h }
-  refine
-    { toNormedSpace := m
-      toInner := k.toInner
-      norm_sq_eq_re_inner := k.norm_sq_eq_re_inner
-      conj_inner_symm := k.conj_inner_symm
-      add_left := k.add_left
-      smul_left := ?_ }
-  intro v w c
-  have h := k.smul_left v w c
-  rwa [hm] at h
+    InnerProductSpace ℂ (V x) :=
+  g.toRiemannianMetric.complexInnerProductSpace hI x
 
 omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The Hermitian construction retains the caller's exact complex module structure. -/
-@[simp]
 theorem complexInnerProductSpace_toModule (g : ContMDiffRiemannianMetric IB n F V)
     (hI : ∀ x (v w : V x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
     (x : B) :
@@ -140,16 +115,13 @@ theorem complexInnerProductSpace_toModule (g : ContMDiffRiemannianMetric IB n F 
 
 omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The Hermitian pairing has real part the real metric and imaginary part its `i`-rotation. -/
-@[simp]
 theorem complexInnerProductSpace_inner (g : ContMDiffRiemannianMetric IB n F V)
     (hI : ∀ x (v w : V x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
     (x : B) (v w : V x) :
     letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
     letI := g.complexInnerProductSpace hI x
-    Inner.inner ℂ v w = (g.inner x v w : ℂ) + Complex.I * (g.inner x (Complex.I • v) w : ℂ) := by
-  let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
-  rw [TauCeti.AlmostComplexStructure.complexInnerProductSpace_inner,
-    TauCeti.AlmostComplexStructure.ofComplexModule_apply, g.inner_eq, g.inner_eq]
+    Inner.inner ℂ v w = (g.inner x v w : ℂ) + Complex.I * (g.inner x (Complex.I • v) w : ℂ) :=
+  g.toRiemannianMetric.complexInnerProductSpace_inner hI x v w
 
 omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The real part of the Hermitian metric of an `i`-invariant real metric `g` is `g`: restricting

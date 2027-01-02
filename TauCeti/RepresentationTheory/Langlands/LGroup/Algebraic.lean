@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.PointSeparation
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Topology
 
 /-!
@@ -36,6 +37,12 @@ on their `SL₂` factors.
   by elements of the L-group.
 * `TauCeti.Langlands.LGroup.IsAlgebraic.isSemisimple_mul_diag2nUnit_iff`: multiplication by a
   commuting value at a diagonal matrix preserves and reflects semisimple elements of the L-group.
+* `TauCeti.Langlands.LGroup.IsAlgebraic.map` and
+  `TauCeti.Langlands.LGroup.isAlgebraic_map_comp_iff_of_surjective`: homomorphisms of L-groups
+  preserve algebraic homomorphisms, and closed immersions over an infinite field detect them among
+  the homomorphisms with values in `G(k)`.
+* `TauCeti.Langlands.LGroup.exists_continuous_map_comp_eq_of_surjective`: a continuous homomorphism
+  to the L-group of `G'` with coordinates in a closed subgroup `G` lifts to the L-group of `G`.
 -/
 
 public section
@@ -139,7 +146,29 @@ theorem conj (hθ : IsAlgebraic θ) (x : LGroup σ k) :
 
 end IsAlgebraic
 
-/-! ### Semisimple elements over a field -/
+/-! ### Homomorphisms of L-groups -/
+
+section Map
+
+variable {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W'] {σ' : W' →* Aut H'}
+  {φ : H' ⟶ H} {f : W →* W'} (h : ∀ w, (σ' (f w)).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
+
+/-- The composite of the homomorphism given by `g : SL₂ → G` with the homomorphism of L-groups
+induced by an equivariant homomorphism `G → G'` is given by the composite `SL₂ → G → G'`. -/
+theorem map_comp_algebraicHom (g : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) :
+    (map φ f h k).comp (algebraicHom σ g) = algebraicHom σ' (φ ≫ g) :=
+  MonoidHom.ext fun s ↦ by
+    simp [algebraicHom_apply, BialgHom.mapDomain_comp, -BialgHom.mapDomain_apply]
+
+/-- Homomorphisms of L-groups preserve algebraic homomorphisms. -/
+theorem IsAlgebraic.map {θ : SL(2, k) →* LGroup σ k} (hθ : IsAlgebraic θ) :
+    IsAlgebraic ((LGroup.map φ f h k).comp θ) := by
+  obtain ⟨g, rfl⟩ := hθ
+  exact ⟨φ ≫ g, (map_comp_algebraicHom h g).symm⟩
+
+end Map
+
+/-! ### Results over a field -/
 
 section Field
 
@@ -163,6 +192,64 @@ theorem IsAlgebraic.isSemisimple_mul_diag2nUnit_iff [Finite σ.range] (hθ : IsA
   rw [hu] at h
   rw [isSemisimple_def, isSemisimple_def, map_mul, hu]
   exact HopfAlgebra.isSemisimplePoint_mul_pointsHom_iff _ u h
+
+variable {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W'] {σ' : W' →* Aut H'}
+  {φ : H' ⟶ H} {f : W →* W'}
+
+/-- **Closed immersions detect algebraic homomorphisms.** Let `G` be a closed subgroup of `G'` over
+an infinite field. A homomorphism from `SL₂(k)` to `G(k)` is algebraic exactly when it
+is algebraic as a homomorphism to the L-group of `G'`. -/
+theorem isAlgebraic_map_comp_iff_of_surjective [Infinite k]
+    (h : ∀ w, (σ' (f w)).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
+    (hφ : Function.Surjective φ.hom) (hθ : ∀ s, (θ s).right = 1) :
+    IsAlgebraic ((LGroup.map φ f h k).comp θ) ↔ IsAlgebraic θ := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun hθ ↦ hθ.map h⟩
+  have hval (s : SL(2, k)) : BialgHom.mapDomain g.hom
+      ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s) =
+        BialgHom.mapDomain φ.hom (θ s).left := by
+    simpa [algebraicHom_apply, -BialgHom.mapDomain_apply] using
+      congrArg SemidirectProduct.left (DFunLike.congr_fun hg s)
+  -- Points separate the functions on `SL₂`, so `g` vanishes on the kernel of `φ`.
+  have hker : (HopfIdeal.kerOfSurjective φ.hom hφ).toIdeal ≤
+      RingHom.ker g.hom.toAlgHom.toRingHom := fun x hx ↦ by
+    rw [HopfIdeal.mem_toIdeal, HopfIdeal.mem_kerOfSurjective] at hx
+    rw [RingHom.mem_ker]
+    refine SpecialLinear.eq_of_forall_algHom_apply_eq fun p ↦ ?_
+    obtain ⟨s, hs⟩ := (SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm.surjective
+      (WithConv.toConv p)
+    have := congrArg (fun q ↦ q.ofConv x) (hval s)
+    simp only [hs, BialgHom.mapDomain_apply_apply, hx, map_zero] at this
+    simpa using this
+  -- So `g` factors through `φ`.
+  let g₀ := (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso φ hφ).inv ≫ liftQuotient _ g hker
+  have hg₀ : φ ≫ g₀ = g := by
+    rw [CommHopfAlgCat.Hom.comp_quotientKerOfSurjectiveIso_inv_assoc,
+      CommHopfAlgCat.mkQuotient_comp_liftQuotient]
+  refine ⟨g₀, MonoidHom.ext fun s ↦ SemidirectProduct.ext
+    (BialgHom.mapDomain_injective_of_surjective φ.hom hφ ?_) (by simp [hθ s])⟩
+  rw [← hval s, ← hg₀]
+  simp [algebraicHom_apply, BialgHom.mapDomain_comp, -BialgHom.mapDomain_apply]
+
+/-- **Lifting homomorphisms along a closed immersion.** Let `G` be a closed subgroup of `G'`, stable
+under `W`, over an infinite field. A continuous homomorphism `ρ` to the L-group of `G'` whose
+`G'(k)`-coordinates lie in `G(k)` lifts to a continuous homomorphism `θ` to the L-group of `G`. The
+composite of the lift with a homomorphism from `SL₂(k)` is algebraic exactly when that of `ρ` is. -/
+theorem exists_continuous_map_comp_eq_of_surjective [Infinite k] [TopologicalSpace k]
+    [TopologicalSpace W] {M : Type*} [Monoid M] [TopologicalSpace M]
+    {σ' : W →* Aut H'} (h : ∀ w, (σ' w).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
+    (hφ : Function.Surjective φ.hom) {ρ : M →* LGroup σ' k} (hρ : Continuous ρ)
+    (hmem : ∀ x, (ρ x).left ∈ (BialgHom.mapDomain (A := k) φ.hom).range) :
+    ∃ θ : M →* LGroup σ k, (LGroup.map φ (.id W) h k).comp θ = ρ ∧ Continuous θ ∧
+      ∀ j : SL(2, k) →* M, IsAlgebraic (θ.comp j) ↔ IsAlgebraic (ρ.comp j) := by
+  obtain ⟨θ, rfl⟩ := (exists_map_comp_eq_iff φ (.id W) h k
+    (BialgHom.mapDomain_injective_of_surjective φ.hom hφ) Function.injective_id).mpr
+      fun x ↦ ⟨hmem x, _, rfl⟩
+  refine ⟨θ, rfl, (isEmbedding_map φ (.id W) h k
+    (BialgHom.isEmbedding_mapDomain_of_surjective _ hφ) .id).continuous_iff.mpr hρ, fun j ↦ ?_⟩
+  rw [MonoidHom.comp_assoc]
+  refine ⟨fun hθ ↦ hθ.map (f := .id W) h, fun hθ ↦ ?_⟩
+  exact (isAlgebraic_map_comp_iff_of_surjective (f := .id W) h hφ
+    fun s ↦ by simpa using hθ.right_apply s).mp hθ
 
 end Field
 

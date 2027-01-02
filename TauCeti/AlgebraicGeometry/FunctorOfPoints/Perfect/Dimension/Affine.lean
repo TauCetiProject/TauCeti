@@ -52,6 +52,8 @@ perfection have the same transcendence degree, and every map from `B` to a perfe
 * `TauCeti.FunctorOfPoints.Perfect.dimension_affineSpace` and
   `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_card_of_exists_ideal`: the dimension of
   affine space, and of its nonempty open subfunctors, is the number of coordinates.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_one_of_forall_mem_iff`: the complement
+  of finitely many rational points of the affine line has dimension one.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_iSup_ringKrullDim_of_isOpenChart`: the
   dimension of a functor with a covering by open charts.
 
@@ -349,6 +351,43 @@ theorem dimension_toFunctor_eq_card_of_exists_ideal {G : Subfunctor (affineSpace
     isDomain_perfection_obj (by simp [Ideal.isPrime_bot])
   rw [dimension_toFunctor_eq_of_exists_ideal (affineSpaceCorepresentableBy p k V) hG hne,
     dimension_affineSpace]
+
+/-- **The complement of finitely many rational points of the affine line has dimension one.** Let
+`G` be a subfunctor of the affine line over `k` whose points over every perfect field are the
+elements which are not in the finite subset `s` of `k`. Then `G` has dimension one. The points of
+`G` over other rings do not matter. -/
+theorem dimension_toFunctor_eq_one_of_forall_mem_iff {G : Subfunctor (affineSpace.{u} p k Unit)}
+    (s : Finset k) (hG : ∀ T : PerfectFpAlgCat.{u} p k, IsField T.obj → ∀ t : Unit → T.obj,
+      t ∈ G.obj T ↔ ∀ c ∈ s, t () ≠ algebraMap k T.obj c) :
+    dimension G.toFunctor = 1 := by
+  -- The open subfunctor where the product of the differences with the points of `s` is a unit.
+  have hmap {S T : PerfectFpAlgCat.{u} p k} (f : S ⟶ T) (t : Unit → S.obj) :
+      ∏ c ∈ s, (f.hom.hom (t ()) - algebraMap k T.obj c) =
+        f.hom.hom (∏ c ∈ s, (t () - algebraMap k S.obj c)) := by simp
+  let U : Subfunctor (affineSpace.{u} p k Unit) :=
+    { obj T := {t : Unit → T.obj | IsUnit (∏ c ∈ s, (t () - algebraMap k T.obj c))}
+      -- By `affineSpace_map_apply`, `f` acts on the coordinate `t ()`. Membership in `U` means by
+      -- definition that the product is a unit.
+      map {S T} f t ht := (hmap f t ▸ IsUnit.map f.hom.hom ht :) }
+  have hU (T : PerfectFpAlgCat.{u} p k) (hT : IsField T.obj) : G.obj T = U.obj T := by
+    let := hT.toField
+    ext t
+    refine (hG T hT t).trans (.trans ?_ (isUnit_iff_ne_zero (G₀ := T.obj)).symm)
+    simp [Finset.prod_eq_zero_iff, sub_eq_zero]
+  rw [dimension_toFunctor_eq_of_bijOn (T := U) (𝟙 _) fun T hT ↦ hU T hT ▸ Set.bijOn_id _,
+    dimension_toFunctor_eq_card_of_exists_ideal (G := U) (fun {A} (x : Unit → A.obj) ↦
+      ⟨Ideal.span {∏ c ∈ s, (x () - algebraMap k A.obj c)}, fun {B} φ ↦ ?_⟩) ?_]
+  · simp
+  · -- An algebraically closed field is infinite, so it has a point outside of `s`.
+    let Ω := AlgebraicClosure k
+    obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset (s.map ⟨_, (algebraMap k Ω).injective⟩)
+    refine ⟨⟨of k Ω, isPerfectFpAlgebra_iff.2 ⟨inferInstance, CharP.cast_eq_zero Ω p⟩⟩,
+      inferInstanceAs (Nontrivial Ω), fun _ ↦ t, ?_⟩
+    refine IsUnit.mk0 (G₀ := Ω) _ (Finset.prod_ne_zero_iff.2 fun c hc ↦ sub_ne_zero.2 fun h ↦ ht ?_)
+    exact Finset.mem_map.2 ⟨c, hc, h.symm⟩
+  · rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top]
+    -- Again by `affineSpace_map_apply` and the definition of `U`.
+    exact iff_of_eq (congrArg IsUnit (hmap φ x))
 
 end AffineSpace
 

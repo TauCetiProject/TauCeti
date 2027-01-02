@@ -79,15 +79,6 @@ theorem convex_chainPolytope [LE P] : Convex ℝ (chainPolytope P) := by
   simpa [Finset.sum_add_distrib, Finset.mul_sum] using
     convex_Iic (1 : ℝ) (hf.2 s hs) (hg.2 s hs) ha hb hab
 
-/-- The order polytope lies in the unit cube. -/
-theorem orderPolytope_subset_Icc [Preorder P] : orderPolytope P ⊆ Icc 0 1 :=
-  fun _ hf ↦ ⟨fun x ↦ ((mem_orderPolytope.1 hf).1 x).1, fun x ↦ ((mem_orderPolytope.1 hf).1 x).2⟩
-
-/-- The chain polytope lies in the unit cube. -/
-theorem chainPolytope_subset_Icc [LE P] : chainPolytope P ⊆ Icc 0 1 :=
-  fun _ hg ↦ ⟨(mem_chainPolytope.1 hg).1,
-    fun x ↦ by simpa using (mem_chainPolytope.1 hg).2 {x} (by simp)⟩
-
 /-- The order polytope is compact, also when the poset is infinite. -/
 theorem isCompact_orderPolytope [Preorder P] : IsCompact (orderPolytope P) := by
   have h : orderPolytope P = Icc 0 1 ∩ {f | Monotone f} := by

@@ -21,6 +21,10 @@ its restrictions to both factors, and its uniqueness characterize it without cho
 factorization. This permits extending a map on an elementary group by a compatible map on
 its torus, even when their intersection is nontrivial.
 
+If the image of a homomorphism `ζ : Z → G` normalizes `Γ`, for instance because it is central, a
+homomorphism `ω` on `Z` that is trivial on the elements that `ζ` sends to `Γ` extends to
+`Γ ζ(Z)` with value `1` on `Γ`; this is `Subgroup.liftSupRangeOfLeNormalizer`.
+
 The construction uses Mathlib's `SemidirectProduct.lift` and `MonoidHom.liftOfSurjective`,
 and `SemidirectProduct.range_monoidHomSubgroup` for the image of multiplication.
 
@@ -117,5 +121,59 @@ theorem eq_liftSupOfRightLeNormalizer (F : ↥(H ⊔ K) →* D)
     simpa using DFunLike.congr_fun hF a
   · intro b
     simpa using DFunLike.congr_fun hG b
+
+/-! ### Homomorphisms that are trivial on the normalized subgroup -/
+
+section Trivial
+
+variable {Z M : Type*} [Group Z] [Group M] (Γ : Subgroup G) (ζ : Z →* G)
+  (hζ : ζ.range ≤ normalizer (Γ : Set G)) (ω : Z →* M) (hω : ∀ z, ζ z ∈ Γ → ω z = 1)
+
+/-- Let `ζ : Z → G` be a homomorphism whose image normalizes a subgroup `Γ` of `G`, and `ω` a
+homomorphism on `Z` that is trivial on the elements that `ζ` sends to `Γ`. This is the homomorphism
+`γ ζ(z) ↦ ω z` on the subgroup `Γ ζ(Z)`. -/
+noncomputable def liftSupRangeOfLeNormalizer : ↥(Γ ⊔ ζ.range) →* M :=
+  liftSupOfRightLeNormalizer Γ ζ.range hζ 1
+    (ζ.rangeRestrict.liftOfSurjective ζ.rangeRestrict_surjective ⟨ω, fun z hz ↦ hω z <| by
+      rw [MonoidHom.ker_rangeRestrict, MonoidHom.mem_ker] at hz
+      exact hz ▸ Γ.one_mem⟩)
+    (fun _ ↦ by ext; simp) <| by
+      rintro ⟨_, hz, z, rfl⟩
+      -- `liftOfSurjective` abbreviates `liftOfRightInverse`, which has the evaluation lemma.
+      exact ((ζ.rangeRestrict.liftOfRightInverse_comp_apply _ _ _ z).trans (hω z hz)).symm
+
+/-- The value of the homomorphism `γ ζ(z) ↦ ω z`. -/
+@[simp]
+theorem liftSupRangeOfLeNormalizer_mul {γ : G} (hγ : γ ∈ Γ) (z : Z) (h : γ * ζ z ∈ Γ ⊔ ζ.range) :
+    liftSupRangeOfLeNormalizer Γ ζ hζ ω hω ⟨γ * ζ z, h⟩ = ω z := by
+  have hz : (⟨γ * ζ z, h⟩ : ↥(Γ ⊔ ζ.range)) =
+      ⟨((⟨γ, hγ⟩ : Γ) : G) * ζ.rangeRestrict z, mul_mem_sup hγ (ζ.rangeRestrict z).property⟩ :=
+    Subtype.ext (congrArg (γ * ·) (ζ.coe_rangeRestrict z).symm)
+  rw [liftSupRangeOfLeNormalizer, hz, liftSupOfRightLeNormalizer_mul, one_apply, one_mul,
+    MonoidHom.liftOfRightInverse_comp_apply]
+
+/-- The homomorphism `γ ζ(z) ↦ ω z` is trivial on `Γ`. -/
+@[simp]
+theorem liftSupRangeOfLeNormalizer_of_mem {γ : G} (hγ : γ ∈ Γ) (h : γ ∈ Γ ⊔ ζ.range) :
+    liftSupRangeOfLeNormalizer Γ ζ hζ ω hω ⟨γ, h⟩ = 1 := by
+  simpa using liftSupRangeOfLeNormalizer_mul Γ ζ hζ ω hω hγ 1 (by simpa using h)
+
+/-- The homomorphism `γ ζ(z) ↦ ω z` restricts to `ω`. -/
+@[simp]
+theorem liftSupRangeOfLeNormalizer_right (z : Z) (h : ζ z ∈ Γ ⊔ ζ.range) :
+    liftSupRangeOfLeNormalizer Γ ζ hζ ω hω ⟨ζ z, h⟩ = ω z := by
+  simpa using liftSupRangeOfLeNormalizer_mul Γ ζ hζ ω hω Γ.one_mem z (by simpa using h)
+
+/-- A homomorphism on `Γ ζ(Z)` that is trivial on `Γ` and restricts to `ω` is `γ ζ(z) ↦ ω z`. -/
+theorem eq_liftSupRangeOfLeNormalizer {φ : ↥(Γ ⊔ ζ.range) →* M}
+    (hΓ : ∀ γ (hγ : γ ∈ Γ), φ ⟨γ, mem_sup_left hγ⟩ = 1)
+    (hZ : ∀ z, φ ⟨ζ z, mem_sup_right ⟨z, rfl⟩⟩ = ω z) :
+    φ = liftSupRangeOfLeNormalizer Γ ζ hζ ω hω := by
+  refine Γ.sup_hom_ext ζ.range (fun γ ↦ ?_) ?_
+  · exact (hΓ γ γ.property).trans (liftSupRangeOfLeNormalizer_of_mem Γ ζ hζ ω hω γ.property _).symm
+  · rintro ⟨_, z, rfl⟩
+    exact (hZ z).trans (liftSupRangeOfLeNormalizer_right Γ ζ hζ ω hω z _).symm
+
+end Trivial
 
 end Subgroup

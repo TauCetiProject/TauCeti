@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot.Simple
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Derived
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.FiniteQuotient
@@ -180,9 +180,7 @@ noncomputable instance : MulAction (WithConv (H →ₐ[k] k)) (ArthurHom W H) wh
 theorem sl2Points_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (s : SL(2, k)) :
     (g • ψ).sl2Points s = g * ψ.sl2Points s * g⁻¹ := by
   simp only [sl2Points_apply, sl2_smul]
-  have h := CommHopfAlgCat.Hom.mapDomain_smul_apply ψ.sl2 g (CommAlgCat.of k k)
-    ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s)
-  rwa [HopfAlgebra.extendPoint_self] at h
+  exact ψ.sl2.mapDomain_smul_apply_self g _
 
 /-- Conjugation on the values on `W × SL₂(k)`. -/
 @[simp]
