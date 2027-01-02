@@ -122,11 +122,7 @@ theorem cohK0TorPairing_of_of (h : ker k ≤ ker i ⊔ ker j) (F : Y.Coh) (G : Z
     ⟨(Modules.pushforward j).obj G.obj, _⟩ hs).trans (Finset.sum_congr rfl fun n _ ↦ ?_)
   rw [map_zsmul]
   -- `ker k` kills `Tor_n(i_* F, j_* G)`, so its class is that of its restriction to `W`
-  have hk := h.trans (sup_le
-    ((ker_le_annihilator_pushforward i F.obj).trans
-      (SheafOfModules.annihilator_le_annihilator_derivedTor_left (R := X.sheaf) _ _ n))
-    ((ker_le_annihilator_pushforward j G.obj).trans
-      (SheafOfModules.annihilator_le_annihilator_derivedTor_right (R := X.sheaf) _ _ n)))
+  have hk := h.trans (ker_sup_ker_le_annihilator_derivedTor i j F.obj G.obj n)
   refine congrArg _ (((AddEquiv.symm_apply_eq _).1
     (cohK0EquivCohSupported_symm_of_of_ker_le_annihilator k rfl _ hk)).trans
       (congrArg (fun T : X.Coh ↦ cohK0EquivCohSupported k rfl

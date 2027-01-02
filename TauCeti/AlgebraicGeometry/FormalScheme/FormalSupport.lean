@@ -25,12 +25,14 @@ If `X` is quasi-compact, or only `Y`, a single power of `𝒥` kills `F`
 (`formallySupported_iff_exists_pow_le_annihilator`,
 `formallySupported_iff_exists_pow_le_annihilator_of_isCompact`), and on any `X` finitely many
 modules formally supported on `Y` are killed by a common power of `𝒥` near each point
-(`exists_forall_ofOpen_mul_pow_le_annihilator`). The modules formally supported on `Y` form a
-Serre class of the abelian category of `𝒪_X`-modules, so they are closed under submodules,
-quotients and extensions, and the class depends only on the powers of `𝒥`: it grows with `Y`
-(`formallySupported_anti`) and does not change when `𝒥` is replaced by `𝒥 ^ n` with `n ≠ 0`
-(`formallySupported_pow`) or, more generally, by an ideal sheaf with locally comparable powers
-(`formallySupported_le_of_forall_exists_pow_le`). A module is formally supported on an
+(`exists_forall_ofOpen_mul_pow_le_annihilator`). If `𝒥` and `F` are of finite type, then `F` is
+formally supported on `Y` exactly when a power of `𝒥_x` kills `F_x` for every point `x`, where the
+power may depend on `x` (`formallySupported_iff_forall_exists_stalkIdeal_pow_le`). The modules
+formally supported on `Y` form a Serre class of the abelian category of `𝒪_X`-modules, so they are
+closed under submodules, quotients and extensions, and the class depends only on the powers of `𝒥`:
+it grows with `Y` (`formallySupported_anti`) and does not change when `𝒥` is replaced by `𝒥 ^ n`
+with `n ≠ 0` (`formallySupported_pow`) or, more generally, by an ideal sheaf with locally comparable
+powers (`formallySupported_le_of_forall_exists_pow_le`). A module is formally supported on an
 intersection `V(𝒥 ⊔ 𝒦)` exactly when it is formally supported on both `V(𝒥)` and `V(𝒦)`
 (`formallySupported_sup`).
 
@@ -139,6 +141,24 @@ theorem formallySupported_of_annihilator_le
     let ⟨U, hx, n, hn⟩ := formallySupported_iff.mp hF x
     ⟨U, hx, n, hn.trans h⟩
 
+/-- **Formal support is checked on stalks.** Let `𝒥` be an ideal sheaf and `F` a module, both of
+finite type. Then `F` is formally supported on `V(𝒥)` exactly when each stalk of `F` is killed by a
+power of the stalk of `𝒥`. It does not suffice that the stalks of `F` vanish at the points outside
+`V(𝒥)`: for `𝒥 = (p)` this holds for every module on `Spf ℤ_p`. -/
+theorem formallySupported_iff_forall_exists_stalkIdeal_pow_le [𝒥.toSheafOfModules.IsFiniteType]
+    [F.IsFiniteType] :
+    𝒥.formallySupported F ↔ ∀ x : X, ∃ n : ℕ, 𝒥.stalkIdeal (R := X.sheaf) x ^ n ≤
+      Module.annihilator ↑(X.presheaf.stalk x) ↑(TopCat.Presheaf.stalk F.val.presheaf x) := by
+  rw [formallySupported_iff]
+  refine forall_congr' fun x ↦ ⟨fun ⟨U, hxU, n, hn⟩ ↦ ⟨n, ?_⟩, fun ⟨n, hn⟩ ↦ ?_⟩
+  · exact ((stalkIdeal_pow (R := X.sheaf) 𝒥 n x).ge.trans
+      (stalkIdeal_le_of_ofOpen_mul_le (R := X.sheaf) hn hxU)).trans_eq
+        (SheafOfModules.stalkIdeal_annihilator (R := X.sheaf) F x)
+  · obtain ⟨U, hxU, hU⟩ := exists_ofOpen_mul_le_of_stalkIdeal_le (R := X.sheaf) (N := 𝒥 ^ n)
+      (((stalkIdeal_pow (R := X.sheaf) 𝒥 n x).trans_le hn).trans_eq
+        (SheafOfModules.stalkIdeal_annihilator (R := X.sheaf) F x).symm)
+    exact ⟨U, hxU, n, hU⟩
+
 /-- **A uniform exponent.** If `𝒥` is the unit ideal at the points outside a compact set `K`, a
 module is formally supported on `V(𝒥)` exactly when one power of `𝒥` kills it. -/
 theorem formallySupported_iff_exists_pow_le_annihilator_of_isCompact {K : Set X} (hK : IsCompact K)
@@ -147,12 +167,10 @@ theorem formallySupported_iff_exists_pow_le_annihilator_of_isCompact {K : Set X}
   refine ⟨fun h ↦ ?_, fun ⟨_, hn⟩ ↦ formallySupported_of_pow_le_annihilator hn⟩
   choose U hxU n hn using formallySupported_iff.mp h
   have hU {x y : X} (hy : y ∈ U x) : 𝒥.stalkIdeal (R := X.sheaf) y ^ n x ≤
-      Module.annihilator ↑(X.presheaf.stalk y) ↑(TopCat.Presheaf.stalk F.val.presheaf y) := by
-    have h1 : (ofOpen X.sheaf (U x)).stalkIdeal y = ⊤ := (Ideal.eq_top_iff_one _).mpr <|
-      map_one (X.presheaf.germ (U x) y hy).hom ▸ germ_mem_stalkIdeal (R := X.sheaf)
-        ((ofOpen_sections_eq_top (R := X.sheaf) le_rfl).ge trivial) hy
-    have := SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le.mp (hn x) y
-    rwa [stalkIdeal_mul, stalkIdeal_pow, h1, Ideal.top_mul] at this
+      Module.annihilator ↑(X.presheaf.stalk y) ↑(TopCat.Presheaf.stalk F.val.presheaf y) :=
+    (stalkIdeal_pow (R := X.sheaf) 𝒥 (n x) y).ge.trans <|
+      (stalkIdeal_le_of_ofOpen_mul_le (R := X.sheaf) (hn x) hy).trans
+        (SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le.mp le_rfl y)
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x ↦ (U x : Set X))
     (fun x ↦ (U x).isOpen) fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxU x⟩
   refine ⟨t.sup n, SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le.mpr fun y ↦ ?_⟩
