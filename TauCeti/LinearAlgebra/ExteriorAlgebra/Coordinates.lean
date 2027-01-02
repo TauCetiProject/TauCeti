@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Colex
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Colex
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Exterior creation and contraction in the coordinates of an exterior basis
@@ -62,6 +63,9 @@ of the exterior basis vectors it involves (`Module.Basis.ι_mul_mem_span_exterio
 its effect on leading terms for the colexicographic order on index sets
 (`Module.Basis.ι_mul_sub_smul_mem_span_exteriorAlgebra_image`). Every nonzero element has a leading
 term for this order (`Module.Basis.exists_exteriorAlgebra_repr_ne_zero_and_forall_lt`).
+The coordinates of `ι m` are `b.repr m i` at `{i}` and vanish away from degree one
+(`Module.Basis.exteriorAlgebra_repr_ι_singleton`,
+`Module.Basis.exteriorAlgebra_repr_ι_of_card_ne_one`).
 Another linear order on the index type changes the coordinates only by signs
 (`Module.Basis.exists_exteriorAlgebra_repr_reindex_eq_smul`).
 
@@ -178,6 +182,23 @@ theorem exteriorAlgebra_repr_ι_mul_eq_sum (m : M) (x : _root_.ExteriorAlgebra R
     simp only [map_add, add_mul, add_apply, hc, hc', smul_add, Finset.sum_add_distrib]
   | single i r =>
     simp [exteriorAlgebra_repr_ι_mul, Finsupp.single_apply, mul_smul_comm]
+
+/-- The coordinate of a degree-one element `ι m` at the singleton `{i}` is the `i`-th coordinate
+of `m`. -/
+@[simp]
+theorem exteriorAlgebra_repr_ι_singleton (m : M) (i : I) :
+    b.ExteriorAlgebra.repr (_root_.ExteriorAlgebra.ι R m) {i} = b.repr m i := by
+  have h1 : b.ExteriorAlgebra ∅ = 1 := by simp [_root_.ExteriorAlgebra.basis_apply]
+  have h := b.exteriorAlgebra_repr_ι_mul_eq_sum m 1 {i}
+  rw [mul_one, Finset.sum_singleton, Finset.erase_singleton, ← h1] at h
+  simpa [Finset.filter_singleton] using h
+
+/-- The coordinate of a degree-one element `ι m` at any finite set `s` of cardinality different
+from `1` vanishes. -/
+@[simp]
+theorem exteriorAlgebra_repr_ι_of_card_ne_one (m : M) {s : Finset I} (hs : s.card ≠ 1) :
+    b.ExteriorAlgebra.repr (_root_.ExteriorAlgebra.ι R m) s = 0 :=
+  b.exteriorAlgebra_repr_coe_of_card_ne ⟨_, ι_mem_exteriorPower_one m⟩ hs
 
 /-- **Products of vectors and exterior basis vectors.** If `m` is a combination of the basis vectors
 `b i` with `i ∈ J`, and `x` is a combination of the exterior basis vectors indexed by `T`, then
