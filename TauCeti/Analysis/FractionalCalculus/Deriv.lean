@@ -83,13 +83,12 @@ theorem fractionalIntegral_eq_of_integral_eq_sub [CompleteSpace E] {α x : ℝ} 
           fractionalIntegral_fractionalIntegral hα₀ one_pos hi (Or.inl (by linarith))
             (right_mem_Ioc.2 hx)]
 
-/-- The derivative of the fractional integral of order `μ ≥ 0` for `g` continuous on `[0, T]`
-with integrable derivative `g'` on `(0, T)`, at points where `I^μ g'` is continuous.
+/-- The derivative of the fractional integral of order `μ ≥ 0` for a primitive `g` of an integrable
+function `g'` on `(0, T]`, at points where `I^μ g'` is continuous.
 For `μ = 0` all terms vanish through `Γ(0)⁻¹ = 0`. -/
 theorem hasDerivAt_fractionalIntegral [CompleteSpace E] {μ T x : ℝ} (hμ : 0 ≤ μ) {g g' : ℝ → E}
-    (hg : ContinuousOn g (Icc 0 T)) (hd : ∀ t ∈ Ioo 0 T, HasDerivAt g (g' t) t)
-    (hi : IntegrableOn g' (Ioc 0 T)) (hc : ContinuousAt (fractionalIntegral μ g') x)
-    (hx : x ∈ Ioo 0 T) :
+    (hi : IntegrableOn g' (Ioc 0 T)) (h : ∀ t ∈ Ioc 0 T, ∫ s in 0..t, g' s = g t - g 0)
+    (hc : ContinuousAt (fractionalIntegral μ g') x) (hx : x ∈ Ioo 0 T) :
     HasDerivAt (fractionalIntegral μ g)
       (fractionalIntegral μ g' x + ((Real.Gamma μ)⁻¹ * x ^ (μ - 1)) • g 0) x := by
   rcases hμ.eq_or_lt with rfl | hμ
@@ -100,13 +99,8 @@ theorem hasDerivAt_fractionalIntegral [CompleteSpace E] {μ T x : ℝ} (hμ : 0 
   refine ((hpow.add hdI).congr_of_eventuallyEq ?_).congr_deriv ?_
   · filter_upwards [isOpen_Ioo.mem_nhds hx] with y hy
     rw [fractionalIntegral_eq_of_integral_eq_sub hμ hy.1.le
-      (hi.mono_set (Ioc_subset_Ioc_right hy.2.le)) ?_, Pi.add_apply, div_eq_inv_mul]
-    intro t ht
-    have htT := ht.2.trans hy.2.le
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht.1.le
-      (hg.mono (Icc_subset_Icc_right htT)) (fun z hz ↦ hd z (Ioo_subset_Ioo_right htT hz))
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le ht.1.le).2
-        (hi.mono_set (Ioc_subset_Ioc_right htT)))
+      (hi.mono_set (Ioc_subset_Ioc_right hy.2.le))
+      (fun t ht ↦ h t (Ioc_subset_Ioc_right hy.2.le ht)), Pi.add_apply, div_eq_inv_mul]
   · rw [add_comm]
     congr 2
     rw [Real.Gamma_add_one hμ.ne']
@@ -118,9 +112,15 @@ theorem hasDerivAt_fractionalIntegral_of_continuousOn
     (hg : ContinuousOn g (Icc 0 T)) (hd : ∀ t ∈ Ioo 0 T, HasDerivAt g (g' t) t)
     (hg' : ContinuousOn g' (Icc 0 T)) (hx : x ∈ Ioo 0 T) :
     HasDerivAt (fractionalIntegral μ g)
-      (fractionalIntegral μ g' x + ((Real.Gamma μ)⁻¹ * x ^ (μ - 1)) • g 0) x :=
-  hasDerivAt_fractionalIntegral hμ hg hd (hg'.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
+      (fractionalIntegral μ g' x + ((Real.Gamma μ)⁻¹ * x ^ (μ - 1)) • g 0) x := by
+  have hi : IntegrableOn g' (Ioc 0 T) := hg'.integrableOn_Icc.mono_set Ioc_subset_Icc_self
+  refine hasDerivAt_fractionalIntegral hμ hi ?_
     ((continuousOn_fractionalIntegral hμ hg').continuousAt (Icc_mem_nhds hx.1 hx.2)) hx
+  intro t ht
+  exact intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht.1.le
+    (hg.mono (Icc_subset_Icc_right ht.2)) (fun z hz ↦ hd z (Ioo_subset_Ioo_right ht.2 hz))
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le ht.1.le).2
+      (hi.mono_set (Ioc_subset_Ioc_right ht.2)))
 
 /-- The derivative of the fractional integral of a function of class `C^1` on `[0, ∞)`. -/
 private theorem hasDerivAt_fractionalIntegral_of_contDiffOn_one [CompleteSpace E] {μ x : ℝ}

@@ -146,12 +146,12 @@ theorem iteratedDerivWithin_taylorWithinEval_add (f : ℝ → E) (m k : ℕ) (s 
       (hasDerivAt_taylorWithinEval_succ f (m + k)).hasDerivWithinAt.derivWithin (ht y hy)) hx
 
 /-- The Taylor polynomial of order `n` of `f` at `x₀` has the same derivatives of order at most `n`
-at `x₀` as `f`, all derivatives being taken within `s`. -/
-theorem iteratedDerivWithin_taylorWithinEval_self (hs : UniqueDiffOn ℝ s) (hx₀s : x₀ ∈ s) {k : ℕ}
+at `x₀` as `f`, with derivatives of the polynomial taken within `t` and those of `f` within `s`. -/
+theorem iteratedDerivWithin_taylorWithinEval_self (ht : UniqueDiffOn ℝ t) (hx₀ : x₀ ∈ t) {k : ℕ}
     (hk : k ≤ n) :
-    iteratedDerivWithin k (taylorWithinEval f n s x₀) s x₀ = iteratedDerivWithin k f s x₀ := by
+    iteratedDerivWithin k (taylorWithinEval f n s x₀) t x₀ = iteratedDerivWithin k f s x₀ := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  rw [iteratedDerivWithin_taylorWithinEval_add f m k s hs x₀ hx₀s, taylorWithinEval_self]
+  rw [iteratedDerivWithin_taylorWithinEval_add f m k s ht x₀ hx₀, taylorWithinEval_self]
 
 end TaylorPolynomial
 
