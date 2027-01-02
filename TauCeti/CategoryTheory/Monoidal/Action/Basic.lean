@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.EpiMono
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import Mathlib.CategoryTheory.Monoidal.Discrete
 import TauCeti.CategoryTheory.Monoidal.Action.Pairing
@@ -29,6 +30,7 @@ lemma for actions.
   `eqToHom`.
 * `faithful_actionLeft_of_epi`: if the functors `actionRight C d` preserve epimorphisms, an
   object of `C` mapping epimorphically onto the unit acts by a faithful functor.
+* `not_isZero_tensorUnit_actionObj`: the tensor unit acts nontrivially on every nonzero object.
 -/
 
 public section
@@ -254,5 +256,10 @@ theorem faithful_actionLeft_of_epi {P : C} (π : P ⟶ 𝟙_ C) [Epi π]
       actionUnitIso_hom_naturality, actionUnitIso_hom_naturality, ← action_exchange_assoc,
       ← action_exchange_assoc]
     exact h =≫ _
+
+/-- The tensor unit acts nontrivially on every nonzero object. -/
+theorem not_isZero_tensorUnit_actionObj {d : D} (hd : ¬ Limits.IsZero d) :
+    ¬ Limits.IsZero ((𝟙_ C) ⊙ₗ d) :=
+  fun h ↦ hd (h.of_iso (λₗ d).symm)
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
