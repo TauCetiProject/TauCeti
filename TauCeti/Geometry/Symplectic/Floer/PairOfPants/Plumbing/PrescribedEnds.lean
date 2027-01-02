@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CutEnd
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CutEnd.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity

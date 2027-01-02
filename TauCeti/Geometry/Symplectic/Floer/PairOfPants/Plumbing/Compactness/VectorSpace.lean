@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.PrescribedEnds
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic
 import TauCeti.Geometry.Symplectic.Floer.Cylinder.Chain
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CutEnd
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Domain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -224,9 +226,12 @@ them with values in `B` and with the same four ends `x_r`, for `r ≠ q`, and `x
 Then there are a subsequence, a Floer pair of pants `v` for `(Hb, J_b)` with ends `y` and one `v'`
 for `(Ha, J_a)` with ends `y'`, such that along the subsequence `u_n` converges to `v` and
 `u_n ∘ ψ_{L_n}` to `v'`, for the plumbing maps `ψ_L`, in `C¹` and locally uniformly on
-`ℂ ∖ {0, 1}`. Moreover `y_r` and `x_r`, for `r ≠ q`, `y'_r` and `x'_r`, for `r ≠ ∞`, and `y_q` and
-`y'_∞` are joined by finite, possibly empty, chains of connecting trajectories in `B`, along each of
-which the action increases strictly. -/
+`ℂ ∖ {0, 1}`. Moreover, at each free end `r ≠ q`, the ends read in the positive end chart,
+`t ↦ y_r(±t)` and `t ↦ x_r(±t)`, are joined by a finite, possibly empty, chain of connecting
+trajectories in `B` for the end Hamiltonian `H'_r` of `Hb` read in that chart and the structures
+`J_r` of `J_b` there, along each of which the action for `H'_r` increases strictly; so are the ends
+of `y'` and `x'` at each free end `r ≠ ∞`, for the data of `Ha` and `J_a`. In the neck, `y_q` and
+`y'_∞` are joined by such a chain for `(Hb q, J_q)`. -/
 theorem exists_subseq_tendstoLocallyUniformlyOn_of_mem_floerPlumbedSpheresWithEnds
     (hHa : ∀ r, Periodic (Ha r) 1) (hHas : ∀ r, ContDiff ℝ (⊤ : ℕ∞) (uncurry (Ha r)))
     (hJas : ContDiffOn ℝ (⊤ : ℕ∞)
