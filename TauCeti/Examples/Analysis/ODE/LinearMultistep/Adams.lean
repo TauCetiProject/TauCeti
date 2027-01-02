@@ -11,7 +11,8 @@ public import TauCeti.Examples.Analysis.ODE.LinearMultistep.GStability
 /-!
 # Checks for the Adams methods with at most four steps
 
-* The one-step Adams–Moulton method is the trapezoidal rule.
+* The one-step Adams–Bashforth method is the explicit Euler method, and the one-step Adams–Moulton
+  method is the trapezoidal rule.
 * **The first order condition that fails.** The `k`-step Adams–Bashforth method satisfies the
   order conditions up to `k`, and its defect along `y t = t ^ (k + 1)` at `0` is `c h ^ (k + 1)`,
   where `c` is the difference of the two sides of the condition with `q = k + 1`. It is `1`, `5/2`,
@@ -35,7 +36,12 @@ namespace TauCeti.Examples.LinearMultistepMethod
 
 open TauCeti TauCeti.LinearMultistepMethod
 
-/-! ### The one-step method -/
+/-! ### The one-step methods -/
+
+/-- The one-step Adams–Bashforth method is the explicit Euler method. -/
+theorem adamsBashforth_one_eq_explicitEuler : adamsBashforth 1 = explicitEuler := by
+  rw [adamsBashforth_one]
+  exact LinearMultistepMethod.ext explicitEuler_α.symm explicitEuler_β.symm
 
 /-- The one-step Adams–Moulton method is the trapezoidal rule. -/
 theorem adamsMoulton_one_eq_trapezoid : adamsMoulton 1 = trapezoid := by
