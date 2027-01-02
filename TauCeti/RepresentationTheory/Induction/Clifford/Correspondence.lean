@@ -124,10 +124,14 @@ theorem LiesOver.isotypicComponent_eq_top {V : FDRep k N} {U : FDRep k (inertia 
   have hres : R.ρ = U.ρ.comp ι := by
     ext n x
     rfl
-  have e := (forget₂HomLinearEquiv V R).symm.trans (Rep.homLinearEquiv _ _)
+  -- Transport nontriviality, without transporting the additive structure on the Hom space.
+  have e := (forget₂HomLinearEquiv V R).symm.toEquiv.trans Rep.homEquiv
   rw [forget₂_ρ V, (forget₂_ρ R).trans hres] at e
+  have : Nontrivial (IntertwiningMap V.ρ (U.ρ.comp ι)) :=
+    e.nontrivial_congr.mp (nontrivial_of_ne f 0 hf)
+  obtain ⟨g, hg⟩ := exists_ne (0 : IntertwiningMap V.ρ (U.ρ.comp ι))
   rw [Representation.isotypicComponent_def]
-  exact V.iSup_range_intertwiningMap_inertia_eq_top U (e f) (e.map_ne_zero_iff.mpr hf)
+  exact V.iSup_range_intertwiningMap_inertia_eq_top U g hg
 
 /-- A linear map out of an irreducible representation of `inertia V` lying over `V` is zero if it
 vanishes on the image of every intertwiner from `V` to the restriction to `N`. -/
