@@ -27,6 +27,9 @@ is the restriction to `A ⊗[R] M` of the `B`-linear extension
 `P ⊗[A] (A ⊗[R] N) ≃ P ⊗[R] N → P ⊗[B] N`
 (`TensorProduct.AlgebraTensorModule.mapOfCompatibleSMul_cancelBaseChange_tmul`).
 
+The algebra homomorphism `Module.End.baseChangeHom` is given by `LinearMap.baseChange`
+(`Module.End.baseChangeHom_apply`).
+
 If the composites of linear maps in two sets `s` and `t` lie in `u`, the same holds for the spans
 over `A` of their extensions of scalars (`LinearMap.comp_mem_span_image_baseChangeHom`).
 
@@ -112,6 +115,14 @@ theorem comp_mem_span_image_baseChangeHom {P : Type*} [AddCommMonoid P] [Module 
   exact Submodule.subset_span ⟨f ∘ₗ g, h f hf g hg, baseChange_comp ..⟩
 
 end LinearMap
+
+/-- Mathlib's `Module.End.baseChangeHom` is `LinearMap.baseChange`. The generated lemma
+`Module.End.baseChangeHom_apply_apply` unfolds its values on vectors to `TensorProduct.liftAux`. -/
+@[simp]
+theorem Module.End.baseChangeHom_apply {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] (f : Module.End R M) :
+    Module.End.baseChangeHom R A M f = f.baseChange A :=
+  rfl
 
 namespace TensorProduct.AlgebraTensorModule
 

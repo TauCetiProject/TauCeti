@@ -66,7 +66,7 @@ theorem exists_time_controlledRun_eq_one {tol H : ℝ} (htol : 0 < tol) (hH : 0 
     rw [heunEulerIndicator_eq, add_sub_cancel_left, abs_of_nonneg (by nlinarith [sq_nonneg h])]
     field_simp
   exact ⟨_, indicatorRun_completion (r := 2) (Cw := 1 / (2 * tol)) (by norm_num) (by norm_num)
-    one_pos (by norm_num) (by norm_num) (by norm_num) two_ne_zero (by positivity) zero_le_one hH
+    one_pos (by norm_num) (by norm_num) two_ne_zero (by positivity) zero_le_one hH
     le_rfl (fun n h _ _ _ ↦ by rw [hw]; positivity) (fun n h _ _ _ ↦ (hw _ _ _).le) le_rfl⟩
 
 /-- For `y' = t`, `y 0 = 0`, Euler steps controlled by the Heun–Euler indicator reach the time `1`

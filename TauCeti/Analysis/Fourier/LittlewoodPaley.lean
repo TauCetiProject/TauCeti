@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
-import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
@@ -29,24 +29,32 @@ import TauCeti.MeasureTheory.Integral.CalderonZygmund.InnerProductSpace
 /-!
 # The Littlewood–Paley square function theorem
 
-Let `V` be a finite-dimensional real inner product space and let `φ` be a smooth bump function
-on `V`. Two families of Littlewood–Paley cutoffs are built from `φ`: the inhomogeneous
-partition `ψ₀ = φ, ψ₁, ψ₂, …` (`ContDiffBump.inhomogeneousLittlewoodPaley`), which sums to `1`
-everywhere, and the homogeneous cutoffs `ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)`, `j ∈ ℤ`
-(`ContDiffBump.littlewoodPaley`), which sum to `1` away from the origin. The Littlewood–Paley
-blocks `Δⱼ` (respectively `Pⱼ`) are the `L²` Fourier multipliers with these symbols, and the
+Let `V` be a finite-dimensional real inner product space. The Littlewood–Paley blocks `Δⱼ` of a
+sequence of real symbols `ψⱼ` on `V` are the `L²` Fourier multipliers with these symbols, and the
 **Littlewood–Paley square function** of `f` is
 
-`S f = (∑ⱼ ‖Δⱼ f‖²)^{1/2}`, respectively `S f = (∑_{j ∈ ℤ} ‖Pⱼ f‖²)^{1/2}`.
+`S f = (∑ⱼ ‖Δⱼ f‖²)^{1/2}`.
 
-This file proves the Littlewood–Paley theorem for both families: for a complex Hilbert space `F`
-and `1 < p < ∞` there is a constant `C`, depending on `φ`, `p` and `F`, with
+This file proves the Littlewood–Paley theorem for every smooth inhomogeneous dyadic partition
+`ψ₀, ψ₁, ψ₂, …` (`TauCeti.IsDyadicPartition`): for a complex Hilbert space `F` and `1 < p < ∞` there
+is a constant `C`, depending on `ψ`, `p` and `F`, with
 
 `‖S f‖_p ≤ C ‖f‖_p` and `‖f‖_p ≤ C ‖S f‖_p`
 
-for every `f ∈ L²(V, F)` (`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le` and
-`TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow`), and the same for
-the homogeneous square function
+for every `f ∈ L²(V, F)`
+(`TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`, which does not
+need the pieces to sum to `1`, and
+`TauCeti.IsDyadicPartition.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow`).
+
+A smooth bump function `φ` on `V` gives two families of Littlewood–Paley cutoffs. The first is the
+inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …` (`ContDiffBump.inhomogeneousLittlewoodPaley`), which
+sums to `1` everywhere and is a smooth dyadic partition
+(`ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`), so the theorems above apply to
+it. The second consists
+of the homogeneous cutoffs `ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)`, `j ∈ ℤ`
+(`ContDiffBump.littlewoodPaley`), which sum to `1` away from the origin. Their blocks are written
+`Pⱼ`, and the same inequalities hold for the homogeneous square function
+`S f = (∑_{j ∈ ℤ} ‖Pⱼ f‖²)^{1/2}`
 (`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow_le` and
 `TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`).
 Only the reverse homogeneous inequality assumes `V` nontrivial: in dimension `0` every homogeneous
@@ -56,16 +64,17 @@ for nontrivial `V` for the homogeneous one. The constants of the homogeneous ine
 see any scale, which is what estimates with homogeneous Sobolev and Besov norms, such as the
 Strichartz estimates for the wave equation, need.
 
-At `p = 2` the first inequality is stated for finite sums of inhomogeneous blocks as
-`TauCeti.exists_sum_norm_fourierMultiplierCLM_sq_le`: `∑_{j ∈ s} ‖Δⱼ f‖₂² ≤ L ‖f‖₂²`.
+At `p = 2` the first inequality is stated for finite sums of blocks as
+`TauCeti.IsDyadicFamily.exists_sum_norm_fourierMultiplierCLM_sq_le`: `∑_{j ∈ s} ‖Δⱼ f‖₂² ≤ L ‖f‖₂²`.
 
 ## The argument for `‖S f‖_p ≤ C ‖f‖_p`
 
-Both families are *dyadic*: the pieces are smooth, the `i`-th one is supported in a ball of radius
-`2 ^ e i` for an injective `e` with values in `ℤ`, its derivatives of order `k` are
-`O(2^{-k e i})`, and the sums of squares of the pieces are bounded. The proof works for any dyadic
-family, uniformly over its finite sets `s` of indices, and passes to the full square sum by monotone
-convergence (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`). For a general dyadic family this is
+All these families satisfy the following conditions: the pieces are smooth, the `i`-th one is
+supported in a ball of radius `2 ^ e i` for an injective `e` with values in `ℤ`, its derivatives of
+order `k` are `O(2^{-k e i})`, and the sums of squares of the pieces are bounded. The proof works
+for any family with these properties, uniformly over its finite sets `s` of indices, and passes to
+the full square sum by monotone convergence (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`). In this
+generality the inequality is
 `TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic`.
 
 The truncation `f ↦ (Δᵢ f)_{i ∈ s}` (`MeasureTheory.Lp.lpPi`) is a bounded operator
@@ -91,19 +100,20 @@ in the single Hilbert space `ℓ²(F)` of all indices rather than in a space dep
 The reverse inequality follows from the first one at the conjugate exponent `q` by duality
 (`MeasureTheory.Lp.exists_eLpNorm_le_one_and_lt_re_inner`). The pieces
 `ψⱼ` and `ψₖ` have disjoint supports once `|j - k| ≥ L`
-(`ContDiffBump.exists_inhomogeneousLittlewoodPaley_mul_eq_zero`,
-`ContDiffBump.exists_littlewoodPaley_mul_eq_zero`), so `∑_{|k - j| < L} ψₖ ψⱼ = ψⱼ`
-(`ContDiffBump.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley`,
+(`TauCeti.IsDyadicFamily.exists_mul_eq_zero`, `ContDiffBump.exists_littlewoodPaley_mul_eq_zero`), so
+summing over a window of indices `k` near `j` gives `∑ₖ ψₖ ψⱼ = ψⱼ`
+(`TauCeti.IsDyadicFamily.exists_eq_sum_Ico_mul`,
 `ContDiffBump.sum_littlewoodPaley_mul_littlewoodPaley`), and the blocks are self-adjoint.
 Hence, for `f, g ∈ L²(V, F)` and a finite set `t` of indices,
 
-`⟪∑_{j ∈ t} Δⱼ f, g⟫ = ∑_{j ∈ t} ∑_{|k - j| < L} ⟪Δⱼ f, Δₖ g⟫`,
+`⟪∑_{j ∈ t} Δⱼ f, g⟫ = ∑_{j ∈ t} ∑ₖ ⟪Δⱼ f, Δₖ g⟫`
 
-which Cauchy–Schwarz for the banded double sum (`ENNReal.tsum_sum_mul_le_of_card_le`) bounds
-by `2 L ∫ S f · S g` (`TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`). The partial
-sums converge to `f` in `L²` by the inhomogeneous and homogeneous reconstruction theorems in
+with `k` in the window of `j`. If each window has at most `M` elements and each index lies in at
+most `M` windows, Cauchy–Schwarz for the banded double sum (`ENNReal.tsum_sum_mul_le_of_card_le`)
+bounds this by `M ∫ S f · S g` (`TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`). The
+partial sums converge to `f` in `L²` by the inhomogeneous and homogeneous reconstruction theorems in
 `TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction`. Hölder's inequality and the first
-inequality at the exponent `q` then give `|⟪f, g⟫| ≤ 2 L C_q ‖S f‖_p ‖g‖_q`. This duality
+inequality at the exponent `q` then give `|⟪f, g⟫| ≤ M C_q ‖S f‖_p ‖g‖_q`. This duality
 argument holds for any family of operators on `L²` with these properties
 (`TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow`).
 
@@ -187,28 +197,31 @@ private structure IsDyadic (ψ : ι → V → ℝ) (σ : ι → 𝓢(V, ℂ)) (e
 
 variable {ψ : ι → V → ℝ} {σ : ι → 𝓢(V, ℂ)} {e : ι → ℤ}
 
-omit [FiniteDimensional ℝ V] in
-/-- A family of symbols supported in the balls of radius `2 ^ a i * R` for an injective
+/-- A family of smooth symbols supported in the balls of radius `2 ^ a i * R` for an injective
 `a : ι → ℤ`, with derivatives of order `k` bounded by `B_k / (2 ^ a i) ^ k` uniformly in `i` and
-with bounded sums of squares, is a dyadic family: rescaling `a` by a power of `2` above `R` absorbs
-the radius. -/
-private theorem IsDyadic.of_scale {a : ι → ℤ} (ha : Function.Injective a)
-    (hσ : ∀ i ξ, σ i ξ = ψ i ξ) (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) {R : ℝ}
-    (hR : ∀ i ξ, ψ i ξ ≠ 0 → ‖ξ‖ < 2 ^ a i * R)
+with bounded sums of squares, is a dyadic family: each symbol is a Schwartz function, and rescaling
+`a` by a power of `2` above `R` absorbs the radius. -/
+private theorem exists_isDyadic_of_scale {a : ι → ℤ} (ha : Function.Injective a)
+    (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) {R : ℝ} (hR : ∀ i ξ, ψ i ξ ≠ 0 → ‖ξ‖ ≤ 2 ^ a i * R)
     (hderiv : ∀ k : ℕ, ∃ B, 0 ≤ B ∧ ∀ i ξ, ‖iteratedFDeriv ℝ k (ψ i) ξ‖ ≤ B / (2 ^ a i) ^ k)
-    (hsum : ∃ L : ℕ, ∀ (s : Finset ι) (ξ : V), ∑ i ∈ s, ψ i ξ ^ 2 ≤ L) :
-    ∃ e : ι → ℤ, IsDyadic ψ σ e := by
+    (hsum : ∃ L : ℝ, ∀ (s : Finset ι) (ξ : V), ∑ i ∈ s, ψ i ξ ^ 2 ≤ L) :
+    ∃ (σ : ι → 𝓢(V, ℂ)) (e : ι → ℤ), IsDyadic ψ σ e := by
+  have hc : ∀ i, HasCompactSupport fun ξ ↦ (ψ i ξ : ℂ) := fun i ↦
+    HasCompactSupport.intro (isCompact_closedBall (0 : V) (2 ^ a i * R)) fun ξ hξ ↦ by
+      by_contra h
+      exact hξ (mem_closedBall_zero_iff.2 (hR i ξ (by exact_mod_cast h)))
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt R (one_lt_two (α := ℝ))
-  refine ⟨fun i ↦ a i + m, ⟨hσ, hψ, fun i j hij ↦ ha (by simpa using hij), fun i ξ hξ ↦ ?_,
-    fun k ↦ ?_, ?_⟩⟩
+  refine ⟨fun i ↦ (hc i).toSchwartzMap (Complex.ofRealCLM.contDiff.comp (hψ i)), fun i ↦ a i + m,
+    ⟨fun _ _ ↦ HasCompactSupport.toSchwartzMap_toFun _ _ _, hψ,
+      fun i j hij ↦ ha (by simpa using hij), fun i ξ hξ ↦ ?_, fun k ↦ ?_, ?_⟩⟩
   · rw [zpow_add₀ two_ne_zero, zpow_natCast]
-    exact (hR i ξ hξ).le.trans (mul_le_mul_of_nonneg_left hm.le (by positivity))
+    exact (hR i ξ hξ).trans (mul_le_mul_of_nonneg_left hm.le (by positivity))
   · obtain ⟨B, hB0, hB⟩ := hderiv k
     refine ⟨B * (2 ^ m) ^ k, by positivity, fun i ξ ↦ (hB i ξ).trans_eq ?_⟩
     rw [zpow_add₀ two_ne_zero, zpow_natCast, mul_pow]
     field_simp
   · obtain ⟨L, hL⟩ := hsum
-    exact ⟨L, Nat.cast_nonneg L, hL⟩
+    exact ⟨L, by simpa using hL ∅ 0, hL⟩
 
 variable (V ι) in
 /-- Schwartz functions with values in `ℓ²(ι, ℂ)`, with the real structure induced by the complex
@@ -648,43 +661,7 @@ private theorem exists_eLpNorm_le_mul_eLpNorm_tsum [DecidableEq ι]
 
 end LittlewoodPaleySquare
 
-/-! ### The inhomogeneous partition -/
-
-namespace LittlewoodPaleySquare
-
-/-- The inhomogeneous Littlewood–Paley partition is a dyadic family. -/
-private theorem isDyadic_inhomogeneousLittlewoodPaley (φ : ContDiffBump (0 : V)) :
-    ∃ e : ℕ → ℤ, IsDyadic φ.inhomogeneousLittlewoodPaley φ.inhomogeneousLittlewoodPaleySchwartz e
-      := by
-  refine IsDyadic.of_scale Nat.cast_injective φ.inhomogeneousLittlewoodPaleySchwartz_apply
-    (fun j ↦ φ.contDiff_inhomogeneousLittlewoodPaley j) (R := φ.rOut) (fun j ξ hξ ↦ ?_)
-    (fun k ↦ ?_) φ.exists_sum_sq_inhomogeneousLittlewoodPaley_le
-  · rw [zpow_natCast]
-    exact lt_of_not_ge fun hle ↦ hξ (φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm hle)
-  · simpa only [zpow_natCast] using φ.exists_norm_iteratedFDeriv_inhomogeneousLittlewoodPaley_le k
-
-end LittlewoodPaleySquare
-
-open LittlewoodPaleySquare in
-/-- **The Littlewood–Paley square function inequality.** Let `V` be a finite-dimensional real
-inner product space, let `φ` be a smooth bump function on `V`, and let `1 < p < ∞`. Let
-`Δⱼ` be the `L²` Fourier multipliers with the pieces `ψ₀ = φ`, `ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)`
-of the inhomogeneous Littlewood–Paley partition as symbols. For every complex Hilbert space `F`
-there is a constant `C` such that for every `f ∈ L²(V, F)`,
-
-`‖(∑ⱼ ‖Δⱼ f‖²)^{1/2}‖_p ≤ C ‖f‖_p`.
-
-Each symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
-theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le
-    [MeasurableSpace V] [BorelSpace V] [CompleteSpace F] (φ : ContDiffBump (0 : V))
-    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
-    ∃ C : ℝ≥0, ∀ m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
-      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) →
-      ∀ f : Lp F 2 (volume : Measure V),
-        eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
-          volume ≤ C * eLpNorm f p volume := by
-  obtain ⟨e, hP⟩ := isDyadic_inhomogeneousLittlewoodPaley φ
-  exact exists_eLpNorm_tsum_le hP hp hp_top
+/-! ### Smooth dyadic families and partitions -/
 
 open LittlewoodPaleySquare in
 /-- **The square function inequality for a dyadic family of symbols.** Let `V` be a
@@ -698,98 +675,121 @@ For every complex Hilbert space `F` there is a constant `C` such that for every 
 `‖(∑ᵢ ‖Δᵢ f‖²)^{1/2}‖_p ≤ C ‖f‖_p`.
 
 Each symbol enters as any element of `L^∞` almost everywhere equal to `ψᵢ`. The Littlewood–Paley
-pieces are the main example (`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`);
+pieces are the main example
+(`TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`);
 weighted pieces such as `2^{js} ⟨ξ⟩^{-s} ψⱼ` give the Bessel-potential norms. -/
 theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic
     [MeasurableSpace V] [BorelSpace V] [CompleteSpace F] {ι : Type*} {ψ : ι → V → ℝ}
     {a : ι → ℤ} (ha : Function.Injective a) (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) {R : ℝ}
-    (hR : ∀ i ξ, ψ i ξ ≠ 0 → ‖ξ‖ < 2 ^ a i * R)
+    (hR : ∀ i ξ, ψ i ξ ≠ 0 → ‖ξ‖ ≤ 2 ^ a i * R)
     (hderiv : ∀ k : ℕ, ∃ B, 0 ≤ B ∧ ∀ i ξ, ‖iteratedFDeriv ℝ k (ψ i) ξ‖ ≤ B / (2 ^ a i) ^ k)
-    (hsum : ∃ L : ℕ, ∀ (s : Finset ι) (ξ : V), ∑ i ∈ s, ψ i ξ ^ 2 ≤ L)
+    (hsum : ∃ L : ℝ, ∀ (s : Finset ι) (ξ : V), ∑ i ∈ s, ψ i ξ ^ 2 ≤ L)
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     ∃ C : ℝ≥0, ∀ m : ι → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
       (∀ i, m i =ᵐ[volume] fun ξ ↦ (ψ i ξ : ℂ)) →
       ∀ f : Lp F 2 (volume : Measure V),
         eLpNorm (fun x ↦ (∑' i, ‖Lp.fourierMultiplierCLM F (m i) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
           volume ≤ C * eLpNorm f p volume := by
-  -- Each symbol vanishes outside a closed ball, so it is a Schwartz function.
-  have hc : ∀ i, HasCompactSupport fun ξ ↦ (ψ i ξ : ℂ) := fun i ↦
-    HasCompactSupport.intro (isCompact_closedBall (0 : V) (2 ^ a i * R)) fun ξ hξ ↦ by
-      by_contra h
-      exact hξ (mem_closedBall_zero_iff.2 (hR i ξ (by exact_mod_cast h)).le)
-  set σ : ι → 𝓢(V, ℂ) := fun i ↦
-    (hc i).toSchwartzMap (Complex.ofRealCLM.contDiff.comp (hψ i))
-  obtain ⟨e, hP⟩ := IsDyadic.of_scale ha (σ := σ)
-    (fun _ _ ↦ HasCompactSupport.toSchwartzMap_toFun _ _ _) hψ hR hderiv hsum
+  obtain ⟨σ, e, hP⟩ := exists_isDyadic_of_scale ha hψ hR hderiv hsum
+  exact exists_eLpNorm_tsum_le hP hp hp_top
+
+namespace LittlewoodPaleySquare
+
+/-- A smooth dyadic family `ψ₀, ψ₁, …` is a dyadic family of symbols. -/
+private theorem exists_isDyadic {ψ : ℕ → V → ℝ} (hψ : IsDyadicFamily ψ) :
+    ∃ (σ : ℕ → 𝓢(V, ℂ)) (e : ℕ → ℤ), IsDyadic ψ σ e := by
+  obtain ⟨a, b, -, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
+  refine exists_isDyadic_of_scale (a := Nat.cast) Nat.cast_injective hψ.contDiff (R := b)
+    (fun j ξ hξ ↦ ?_) (fun k ↦ ?_) hψ.exists_sum_sq_le
+  · simpa only [zpow_natCast] using (hab j ξ hξ).1
+  · simpa only [zpow_natCast] using hψ.exists_nonneg_and_norm_iteratedFDeriv_le k
+
+end LittlewoodPaleySquare
+
+section DyadicPartition
+
+variable [MeasurableSpace V] [BorelSpace V] [CompleteSpace F] {ψ : ℕ → V → ℝ}
+
+open LittlewoodPaleySquare in
+/-- **The square function inequality for a smooth dyadic family.** Let `V` be a finite-dimensional
+real inner product space, let `ψ₀, ψ₁, …` be a smooth dyadic family on `V`, whose pieces need not
+sum to `1`, and let `1 < p < ∞`. Let `Δⱼ` be the `L²` Fourier multipliers with symbols `ψⱼ`. For
+every complex Hilbert space `F` there is a constant `C` such that for every `f ∈ L²(V, F)`,
+
+`‖(∑ⱼ ‖Δⱼ f‖²)^{1/2}‖_p ≤ C ‖f‖_p`.
+
+Each symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
+theorem IsDyadicFamily.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le
+    (hψ : IsDyadicFamily ψ) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
+    ∃ C : ℝ≥0, ∀ m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
+      (∀ j, m j =ᵐ[volume] fun ξ ↦ (ψ j ξ : ℂ)) →
+      ∀ f : Lp F 2 (volume : Measure V),
+        eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
+          volume ≤ C * eLpNorm f p volume := by
+  obtain ⟨σ, e, hP⟩ := exists_isDyadic hψ
   exact exists_eLpNorm_tsum_le hP hp hp_top
 
 open LittlewoodPaleySquare in
-/-- **The `L²` Littlewood–Paley inequality.** Let `V` be a finite-dimensional real inner product
-space, let `φ` be a smooth bump function on `V`, and let `Δⱼ` be the `L²` Fourier multipliers with
-the pieces `ψⱼ` of the inhomogeneous Littlewood–Paley partition as symbols. For every complex
+/-- **The `L²` bound for the blocks of a smooth dyadic family.** Let `Δⱼ` be the `L²` Fourier
+multipliers with the pieces `ψⱼ` of a smooth dyadic family on `V` as symbols. For every complex
 Hilbert space `F` there is a constant `L` such that for every `f ∈ L²(V, F)` and every finite set
 `s` of indices,
 
 `∑_{j ∈ s} ‖Δⱼ f‖₂² ≤ L ‖f‖₂²`.
 
 Each symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
-theorem exists_sum_norm_fourierMultiplierCLM_sq_le [MeasurableSpace V] [BorelSpace V]
-    [CompleteSpace F] (φ : ContDiffBump (0 : V)) :
+theorem IsDyadicFamily.exists_sum_norm_fourierMultiplierCLM_sq_le (hψ : IsDyadicFamily ψ) :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
-      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) →
+      (∀ j, m j =ᵐ[volume] fun ξ ↦ (ψ j ξ : ℂ)) →
       ∀ (f : Lp F 2 (volume : Measure V)) (s : Finset ℕ),
         ∑ j ∈ s, ‖Lp.fourierMultiplierCLM F (m j) f‖ ^ 2 ≤ L * ‖f‖ ^ 2 := by
-  obtain ⟨e, hP⟩ := isDyadic_inhomogeneousLittlewoodPaley φ
+  obtain ⟨σ, e, hP⟩ := exists_isDyadic hψ
   obtain ⟨L, hL0, hL⟩ := exists_sum_norm_block_sq_le (F := F) hP
   refine ⟨L, hL0, fun m hm f s ↦ le_of_eq_of_le (Finset.sum_congr rfl fun j _ ↦ ?_) (hL s f)⟩
   rw [eq_toLp_symbol hP (hm j), block_apply]
 
-/-! ### The reverse inequality -/
-
 open LittlewoodPaleySquare in
-/-- **The reverse Littlewood–Paley square function inequality.** Let `V` be a finite-dimensional
-real inner product space, let `φ` be a smooth bump function on `V`, and let `1 < p < ∞`.
-Let `Δⱼ` be the `L²` Fourier multipliers with the pieces `ψ₀ = φ`,
-`ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)` of the inhomogeneous Littlewood–Paley partition as symbols.
+/-- **The reverse square function inequality for a smooth dyadic partition.** Let `V` be a
+finite-dimensional real inner product space, let `ψ₀, ψ₁, …` be a smooth inhomogeneous dyadic
+partition on `V`, and let `1 < p < ∞`. Let `Δⱼ` be the `L²` Fourier multipliers with symbols `ψⱼ`.
 For every complex Hilbert space `F` there is a constant `C` such that for every `f ∈ L²(V, F)`,
 
 `‖f‖_p ≤ C ‖(∑ⱼ ‖Δⱼ f‖²)^{1/2}‖_p`.
 
 Neither side is assumed finite: in particular `f ∈ Lᵖ` as soon as its square function is. Each
 symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
-theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow
-    [MeasurableSpace V] [BorelSpace V] [CompleteSpace F] (φ : ContDiffBump (0 : V))
-    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
+theorem IsDyadicPartition.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow
+    (hψ : IsDyadicPartition ψ) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     ∃ C : ℝ≥0, ∀ m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
-      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) →
+      (∀ j, m j =ᵐ[volume] fun ξ ↦ (ψ j ξ : ℂ)) →
       ∀ f : Lp F 2 (volume : Measure V),
         eLpNorm f p volume ≤ C * eLpNorm
           (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
-  obtain ⟨e, hP⟩ := isDyadic_inhomogeneousLittlewoodPaley φ
-  obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
-  have hWL : ∀ j k, k ∈ Finset.Ico (j + 1 - L) (j + L) → |(k : ℤ) - j| < L :=
+  obtain ⟨σ, e, hP⟩ := exists_isDyadic hψ.toIsDyadicFamily
+  obtain ⟨L, hL⟩ := hψ.exists_eq_sum_Ico_mul hψ
+  have hWL : ∀ j k, k ∈ Finset.Ico (j - L) (j + L) → |(k : ℤ) - j| < (L + 1 : ℕ) :=
     fun j k hk ↦ abs_sub_lt_iff.2 (by rw [Finset.mem_Ico] at hk; omega)
-  refine exists_eLpNorm_le_mul_eLpNorm_tsum hP (fun j ↦ Finset.Ico (j + 1 - L) (j + L))
+  exact exists_eLpNorm_le_mul_eLpNorm_tsum hP (fun j ↦ Finset.Ico (j - L) (j + L))
     (fun j ↦ card_le_two_mul_of_abs_sub_lt Nat.cast_injective (hWL j))
     (card_filter_mem_le_two_mul_of_abs_sub_lt Nat.cast_injective hWL)
-    (fun j ξ ↦ by
-      rw [← φ.enlargedLittlewoodPaley_apply]
-      exact φ.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley hL j ξ)
-    (fun N ↦ Finset.range N)
-    (fun f ↦ Lp.tendsto_sum_fourierMultiplierCLM_inhomogeneousLittlewoodPaley φ
-      (coeFn_toLp_symbol hP) f) hp hp_top
+    (fun j ξ ↦ by rw [mul_comm, Finset.mul_sum, ← hL])
+    Finset.range (fun f ↦ (Lp.hasSum_fourierMultiplierCLM_of_isDyadicPartition hψ
+      (coeFn_toLp_symbol hP) f).tendsto_sum_nat) hp hp_top
+
+end DyadicPartition
 
 /-! ### The homogeneous Littlewood–Paley cutoffs -/
 
 namespace LittlewoodPaleySquare
 
 /-- The homogeneous Littlewood–Paley cutoffs form a dyadic family. -/
-private theorem isDyadic_littlewoodPaley (φ : ContDiffBump (0 : V)) :
-    ∃ e : ℤ → ℤ, IsDyadic φ.littlewoodPaley φ.littlewoodPaleySchwartz e :=
-  IsDyadic.of_scale Function.injective_id φ.littlewoodPaleySchwartz_apply
-    (fun j ↦ φ.contDiff_littlewoodPaley j) (R := φ.rOut)
-    (fun _ _ hξ ↦ lt_of_not_ge fun hle ↦ hξ (φ.littlewoodPaley_eq_zero_of_le_norm hle))
-    φ.exists_norm_iteratedFDeriv_littlewoodPaley_le φ.exists_sum_sq_littlewoodPaley_le
+private theorem exists_isDyadic_littlewoodPaley (φ : ContDiffBump (0 : V)) :
+    ∃ (σ : ℤ → 𝓢(V, ℂ)) (e : ℤ → ℤ), IsDyadic φ.littlewoodPaley σ e :=
+  exists_isDyadic_of_scale Function.injective_id (fun j ↦ φ.contDiff_littlewoodPaley j)
+    (R := φ.rOut)
+    (fun _ _ hξ ↦ (lt_of_not_ge fun hle ↦ hξ (φ.littlewoodPaley_eq_zero_of_le_norm hle)).le)
+    φ.exists_norm_iteratedFDeriv_littlewoodPaley_le
+    (φ.exists_sum_sq_littlewoodPaley_le.imp' _ fun _ h ↦ h)
 
 end LittlewoodPaleySquare
 
@@ -812,7 +812,7 @@ theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow_l
       ∀ f : Lp F 2 (volume : Measure V),
         eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
           volume ≤ C * eLpNorm f p volume := by
-  obtain ⟨e, hP⟩ := isDyadic_littlewoodPaley φ
+  obtain ⟨σ, e, hP⟩ := exists_isDyadic_littlewoodPaley φ
   exact exists_eLpNorm_tsum_le hP hp hp_top
 
 open LittlewoodPaleySquare in
@@ -834,7 +834,7 @@ theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewood
       ∀ f : Lp F 2 (volume : Measure V),
         eLpNorm f p volume ≤ C * eLpNorm
           (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
-  obtain ⟨e, hP⟩ := isDyadic_littlewoodPaley φ
+  obtain ⟨σ, e, hP⟩ := exists_isDyadic_littlewoodPaley φ
   obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
   have hWL : ∀ j k : ℤ, k ∈ Finset.Ioo (j - L) (j + L) → |id k - id j| < L :=
     fun j k hk ↦ abs_sub_lt_iff.2 (by simp only [Finset.mem_Ioo, id_eq] at hk ⊢; omega)
@@ -882,13 +882,6 @@ theorem memLp_ofReal_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) p volume := by
   rw [← coe_littlewoodPaleySchwartz]
   exact (littlewoodPaleySchwartz φ j).memLp p hp volume
-
-/-- The pieces `ψⱼ` of the inhomogeneous partition, as complex symbols, are essentially bounded:
-they are continuous with compact support. This is what makes them `L²` Fourier multipliers. -/
-theorem memLp_top_ofReal_inhomogeneousLittlewoodPaley (j : ℕ) (μ : Measure V) :
-    MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ μ :=
-  ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
-    (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) μ).ofReal
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 

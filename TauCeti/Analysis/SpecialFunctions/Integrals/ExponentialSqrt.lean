@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.PolynomialExp
 
 /-!
 # Exponential tails with a square-root exponent
@@ -60,25 +60,10 @@ theorem integral_Ioi_exp_neg_mul_sqrt {c V : ℝ} (hc : 0 < c) (hV : 0 ≤ V) :
         rw [abs_of_nonneg ((sqrt_nonneg V).trans hu.le), neg_mul]
     · simpa only [neg_mul] using hsub
   rw [← hsub']
-  let F (u : ℝ) := -(2 / c ^ 2) * (1 + c * u) * exp (-c * u)
-  have hd (u : ℝ) (_hu : u ∈ Ici (√V)) : HasDerivAt F (2 * u * exp (-c * u)) u := by
-    convert (((hasDerivAt_id u).const_mul c).const_add 1 |>.const_mul (-(2 / c ^ 2))).mul
-      (((hasDerivAt_id u).const_mul (-c)).exp) using 1
-    · rfl
-    · simp only [id_eq]
-      field_simp
-      ring
-  have ht : Tendsto F atTop (𝓝 0) := by
-    have h₁ : Tendsto (fun u : ℝ ↦ exp (-c * u)) atTop (𝓝 0) := by
-      simpa using tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 0 c hc
-    have h₂ : Tendsto (fun u : ℝ ↦ u * exp (-c * u)) atTop (𝓝 0) := by
-      simpa using tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 c hc
-    simpa only [mul_add, add_mul, one_mul, mul_assoc, mul_zero, add_zero, F] using
-      (h₁.add (h₂.const_mul c)).const_mul (-(2 / c ^ 2))
-  rw [integral_Ioi_of_hasDerivAt_of_nonneg' hd (fun u hu ↦ by
-    have := (sqrt_nonneg V).trans hu.le
-    positivity) ht]
-  simp [F]
+  simp only [mul_assoc, integral_const_mul]
+  rw [integral_Ioi_mul_exp_neg_mul _ hc]
+  field_simp
+  ring
 
 /-- The tail of the square-root exponential at a nonnegative cutoff decays with half the
 exponent. -/

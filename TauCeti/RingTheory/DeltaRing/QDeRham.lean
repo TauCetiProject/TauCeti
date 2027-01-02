@@ -38,6 +38,7 @@ which substitutes `(1 + t) ^ p - 1` for `t`, so that `φ(q) = q ^ p`. For this `
 * `TauCeti.DeltaRing.isDistinguished_qDeRham_iff`: a power series is distinguished exactly when its
   constant coefficient is.
 * `TauCeti.DeltaRing.isDistinguished_qInteger_qDeRham`: `[p]_q` is distinguished.
+* `TauCeti.DeltaRing.not_isPerfect_qDeRham`: this `δ`-structure is not perfect.
 
 ## References
 
@@ -94,5 +95,12 @@ theorem isDistinguished_qInteger_qDeRham :
   refine isDistinguished_natCast_self ?_
   rw [IsLocalRing.ringJacobson_eq_maximalIdeal, PadicInt.maximalIdeal_eq_span_p]
   exact Ideal.mem_span_singleton_self _
+
+/-- **The `δ`-ring of the `q`-de Rham prism is not perfect**: `q - 1` is not in the image of its
+Frobenius. -/
+theorem not_isPerfect_qDeRham :
+    letI := qDeRham p
+    ¬ IsPerfect p ℤ_[p]⟦X⟧ :=
+  not_isPerfect_powerSeriesOneAddX _ PadicInt.prime_p.not_isUnit
 
 end TauCeti.DeltaRing

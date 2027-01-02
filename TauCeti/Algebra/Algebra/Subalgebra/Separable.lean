@@ -14,9 +14,8 @@ import TauCeti.Algebra.Algebra.Subalgebra.MaximalCommutative
 # Separable commutative subalgebras of maximal dimension
 
 A finite-dimensional algebra over a field has a separable commutative subalgebra of maximal
-dimension. In a domain, such a subalgebra contains exactly the separable elements of its
-centralizer: adjoining any other separable centralizing element would give a larger separable
-commutative subalgebra.
+dimension. Such a subalgebra contains exactly the separable elements of its centralizer: adjoining
+any other separable centralizing element would give a larger separable commutative subalgebra.
 
 In a finite-dimensional division algebra, a commutative subalgebra is a subfield. These results
 provide the maximality argument used to construct separable maximal subfields of central
@@ -52,8 +51,7 @@ end TauCeti
 
 namespace Subalgebra
 
-variable {K A : Type*} [Field K] [Ring A] [IsDomain A] [Algebra K A]
-  [FiniteDimensional K A]
+variable {K A : Type*} [Field K] [Ring A] [Algebra K A] [FiniteDimensional K A]
 
 /-- A separable commutative subalgebra of maximal dimension consists exactly of the separable
 elements of its centralizer.

@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Character
-public import TauCeti.RepresentationTheory.OfGL
+public import TauCeti.RepresentationTheory.AsGroupHom
 
 /-!
 # Characters of matrix representations
 
-The character of `Representation.ofGL` is the trace of its defining matrix.
+The character of `Representation.ofGL` is the trace of its defining matrix, and the character of any
+representation is the trace of its matrix form in a basis.
 -/
 
 public section
@@ -25,13 +26,10 @@ theorem character_ofGL_apply {k G n : Type*} [Field k] [Monoid G]
     (ofGL ρ).character g = (ρ g).val.trace := by
   rw [character, ofGL_apply, Matrix.toLin'_apply', Matrix.trace_mulVecLin_eq]
 
-/-- The trace of the invertible matrix associated to `g` by a representation
-`ρ : Representation k G (n → k)` equals `ρ.character g`. -/
-theorem trace_toLin_symm_asGroupHom {k G n : Type*} [Field k] [Group G]
-    [Fintype n] [DecidableEq n] (ρ : Representation k G (n → k)) (g : G) :
-    ((Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp ρ.asGroupHom) g).val.trace =
-      ρ.character g := by
-  rw [← character_ofGL_apply]
-  exact congrFun (congrArg Representation.character ρ.ofGL_mapEquiv_toMatrix_asGroupHom) g
+/-- The trace of the matrix form of a representation in any finite basis is its character. -/
+theorem trace_matrixHom {k G V n : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+    [Fintype n] [DecidableEq n] (ρ : Representation k G V) (b : Module.Basis n k V) (g : G) :
+    (ρ.matrixHom b g).val.trace = ρ.character g := by
+  rw [coe_matrixHom, character, LinearMap.trace_eq_matrix_trace k b]
 
 end Representation

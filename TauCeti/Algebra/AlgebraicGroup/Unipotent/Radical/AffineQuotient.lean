@@ -87,14 +87,9 @@ theorem map {J : HopfIdeal k Q} (hJ : IsUnipotentRadicalCandidate Q J)
       hN.geometricallyConnected
   rw [smoothUnipotentCommHopfAlgProperty_iff]
   refine ⟨(smoothCommHopfAlgProperty_iff _).mp ?_, ?_⟩
-  · refine CommHopfAlgCat.prop_quotient_map_of_kernel (smoothCommHopfAlgProperty k)
-      (fun r hr hA hker ↦ ?_) p hp
+  · exact smoothCommHopfAlgProperty.quotient_map p hp
       ((smoothCommHopfAlgProperty_iff _).mpr hJsmooth)
       ((smoothCommHopfAlgProperty_iff _).mpr hNsmooth)
-    let _ := (smoothCommHopfAlgProperty_iff _).mp hA
-    exact (smoothCommHopfAlgProperty_iff _).mpr
-      (algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal r hr
-        ((smoothCommHopfAlgProperty_iff _).mp hker))
   · rw [← geometricallyUnipotentPointsCommHopfAlgProperty_iff]
     exact CommHopfAlgCat.prop_quotient_map_of_kernel
       (geometricallyUnipotentPointsCommHopfAlgProperty k)

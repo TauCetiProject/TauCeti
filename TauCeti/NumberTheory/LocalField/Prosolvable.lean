@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
+public import TauCeti.FieldTheory.SolvableClosure
 public import TauCeti.NumberTheory.LocalField.Solvable
 public import TauCeti.Topology.Algebra.Group.DerivedSeries.Prosolvable
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
@@ -18,7 +19,9 @@ import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 
 Every finite continuous quotient of the absolute Galois group of a nonarchimedean local field
 is solvable, by solvability of the Galois groups of finite extensions of local fields. Thus
-the maximal solvable quotients of the absolute Galois group separate its elements.
+the maximal solvable quotients of the absolute Galois group separate its elements. In terms of
+fields, the solvable closure of a nonarchimedean local field `K` in any Galois extension `E / K` is
+all of `E` (`TauCeti.solvableClosure_eq_top_of_isNonarchimedeanLocalField`).
 -/
 
 public section
@@ -53,5 +56,19 @@ trivial intersection. -/
 theorem iInf_closedDerivedSeries_absoluteGaloisGroup_eq_bot :
     (⨅ n, closedDerivedSeries (Field.absoluteGaloisGroup K) n) = ⊥ :=
   iInf_closedDerivedSeries_eq_bot (isSolvable_absoluteGaloisGroup_quotient K)
+
+/-- A Galois extension of a nonarchimedean local field, finite or not, is the compositum of its
+finite Galois subextensions with solvable group. -/
+theorem solvableClosure_eq_top_of_isNonarchimedeanLocalField (E : Type*) [Field E]
+    [Algebra K E] [IsGalois K E] :
+    solvableClosure K E = ⊤ := by
+  refine top_unique fun x _ ↦ mem_solvableClosure_iff.mpr ?_
+  let L := FiniteGaloisIntermediateField.adjoin K ({x} : Set E)
+  let := finiteIntermediateFieldValuativeRel K E L.toIntermediateField
+  let := finiteIntermediateFieldTopology K E L.toIntermediateField
+  have := finiteIntermediateField_isNonarchimedeanLocalField K E L.toIntermediateField
+  have := finiteIntermediateField_valuativeExtension K E L.toIntermediateField
+  exact ⟨L, LocalFieldsRamification.isSolvable_algEquiv K L.toIntermediateField,
+    FiniteGaloisIntermediateField.subset_adjoin K _ rfl⟩
 
 end TauCeti

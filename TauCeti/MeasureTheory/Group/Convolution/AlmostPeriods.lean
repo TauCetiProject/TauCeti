@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.AverageProduct
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.ConditionalProbability
 
 /-!
@@ -26,6 +26,10 @@ This file provides:
   a.e.-representative form
   `MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq` (needing only
   left invariance and `s`-finiteness of `μ`, no inversion invariance).
+* **Averaging against a weight.** If `∫ w = 1` and `h (y⁻¹ * x)` is within `δ` of `h x` for almost
+  every `y` with `w y ≠ 0`, then `(w ⋆ₘ[μ] h) x` is within `δ * ∫ ‖w‖` of `h x`
+  (`MeasureTheory.norm_mconvolution_sub_le`). The normalised indicator `μ_X` is such a weight, by
+  `MeasureTheory.integral_measureReal_inv_smul_indicator_one`.
 * **Averaging identity and bounds.** For a null-measurable set `X` with `0 < μ X < ∞`, if the
   translated slice `x ↦ h (x⁻¹ * y)` is integrable on `X`, then `(μ_X ⋆ₘ[μ] h) y - h y` equals the
   average of `h (x⁻¹ * y) - h y` over `x ∈ X`
@@ -85,6 +89,30 @@ theorem measureReal_inv_smul_indicator_one_mconvolution_sub_eq_integral [Mul G] 
     ProbabilityTheory.integral_cond_eq_setAverage,
     ← setAverage_eq, setAverage_fun_sub hh (integrableOn_const hX₁), setAverage_const hX₀ hX₁]
 
+/-- **Averaging against a weight of integral one.** If `∫ w = 1` and `‖h (y⁻¹ * x) - h x‖ ≤ δ` for
+`μ`-almost every `y` with `w y ≠ 0`, then `‖(w ⋆ₘ[μ] h) x - h x‖ ≤ δ * ∫ ‖w‖`. The weight `w` may be
+an iterated convolution of normalised indicators, supported in a set of almost periods of `h`. -/
+theorem norm_mconvolution_sub_le [Mul G] [Inv G] {μ : Measure G} {w h : G → 𝕜} {x : G} {δ : ℝ}
+    (hw : Integrable w μ) (hw₁ : ∫ y, w y ∂μ = 1)
+    (hwh : AEStronglyMeasurable (fun y ↦ w y * h (y⁻¹ * x)) μ)
+    (hδ : ∀ᵐ y ∂μ, w y ≠ 0 → ‖h (y⁻¹ * x) - h x‖ ≤ δ) :
+    ‖(w ⋆ₘ[μ] h) x - h x‖ ≤ δ * ∫ y, ‖w y‖ ∂μ := by
+  have hbound : ∀ᵐ y ∂μ, ‖w y * h (y⁻¹ * x) - w y * h x‖ ≤ δ * ‖w y‖ := by
+    filter_upwards [hδ] with y hy
+    rw [← mul_sub, norm_mul, mul_comm δ]
+    by_cases hwy : w y = 0
+    · simp [hwy]
+    · gcongr
+      exact hy hwy
+  have hconst : Integrable (fun y ↦ w y * h x) μ := hw.mul_const _
+  have hint : Integrable (fun y ↦ w y * h (y⁻¹ * x)) μ :=
+    ((hw.norm.const_mul δ).mono' (hwh.sub hconst.1) hbound).add hconst |>.congr
+      (.of_forall fun y ↦ sub_add_cancel _ _)
+  have heq : (w ⋆ₘ[μ] h) x - h x = ∫ y, (w y * h (y⁻¹ * x) - w y * h x) ∂μ := by
+    rw [integral_sub hint hconst, integral_mul_const, hw₁, one_mul, mconvolution_def]
+  rw [heq, ← integral_const_mul]
+  exact norm_integral_le_of_norm_le (hw.norm.const_mul δ) hbound
+
 /-- Pointwise bound from averaging over almost periods: if `x ↦ h (x⁻¹ * y)` is almost everywhere
 strongly measurable on `X` and `‖h (x⁻¹ * y) - h y‖ ≤ δ` for `μ`-almost every `x ∈ X`, then
 `‖(μ_X ⋆ₘ[μ] h) y - h y‖ ≤ δ`. -/
@@ -93,17 +121,17 @@ theorem norm_measureReal_inv_smul_indicator_one_mconvolution_sub_le [Mul G] [Inv
     (hh : AEStronglyMeasurable (fun x ↦ h (x⁻¹ * y)) (μ.restrict X)) {δ : ℝ}
     (hδ : ∀ᵐ x ∂μ.restrict X, ‖h (x⁻¹ * y) - h y‖ ≤ δ) :
     ‖((μ.real X)⁻¹ • X.indicator (1 : G → 𝕜) ⋆ₘ[μ] h) y - h y‖ ≤ δ := by
-  have : NeZero (μ.restrict X) := ⟨by simpa [Measure.restrict_eq_zero] using hX₀⟩
-  have : IsFiniteMeasure (μ.restrict X) := ⟨by simp [hX₁.lt_top]⟩
-  have hh_int : IntegrableOn (fun x ↦ h (x⁻¹ * y)) X μ :=
-    Integrable.of_bound hh (δ + ‖h y‖) (hδ.mono fun x hx ↦
-      (norm_le_insert' (h (x⁻¹ * y)) (h y)).trans
-        ((add_le_add_right hx _).trans_eq (add_comm _ _)))
-  obtain ⟨x₀, hx₀⟩ := hδ.exists
-  rw [measureReal_inv_smul_indicator_one_mconvolution_sub_eq_integral hX hX₀ hX₁ hh_int,
-    ← setAverage_eq]
-  exact TauCeti.norm_setAverage_le_of_norm_le_const_ae' ((norm_nonneg _).trans hx₀)
-    ((ae_restrict_iff'₀ hX).1 hδ)
+  have hnorm : ∫ y, ‖((μ.real X)⁻¹ • X.indicator (1 : G → 𝕜)) y‖ ∂μ = 1 := by
+    rw [← integral_measureReal_inv_smul_indicator_one (𝕜 := ℝ) hX hX₀ hX₁]
+    simp [norm_smul, norm_indicator_eq_indicator_norm, Pi.one_def, abs_of_nonneg]
+  refine (norm_mconvolution_sub_le (((integrableOn_const hX₁).integrable_indicator₀ hX).smul _)
+    (integral_measureReal_inv_smul_indicator_one hX hX₀ hX₁) ?_ ?_).trans_eq
+    (by rw [hnorm, mul_one])
+  · refine (((aestronglyMeasurable_indicator_iff₀ hX).2 hh).const_smul (μ.real X)⁻¹).congr
+      (.of_forall fun y ↦ ?_)
+    by_cases hy : y ∈ X <;> simp [hy]
+  · filter_upwards [(ae_restrict_iff'₀ hX).1 hδ] with y hy hwy
+    exact hy (by by_contra hyX; simp [hyX] at hwy)
 
 section Iteration
 

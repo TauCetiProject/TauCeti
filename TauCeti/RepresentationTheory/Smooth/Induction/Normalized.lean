@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.Twist
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.RepresentationTheory.Smooth.CompactInduction
 import TauCeti.RepresentationTheory.Smooth.Induction.Twist
 import TauCeti.RepresentationTheory.Smooth.Twist.Res
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Extension
@@ -39,6 +40,8 @@ Normalized induction is transitive for nested parabolic subgroups `Q ≤ P`, bec
 ## Main definitions
 
 * `TauCeti.SmoothRep.twistedParabolicInd A P φ hδ`: the functor `σ ↦ Ind_P^G(δ ⊗ σ)`.
+* `TauCeti.SmoothRep.twistedParabolicIndMk`: the vector given by a smooth function with the
+  covariance under `P`.
 * `TauCeti.SmoothRep.twistCompParabolicIndIso`: if `δ = χ ∘ φ`, this is the composite of the twist
   by `χ` and of unnormalised parabolic induction.
 * `TauCeti.SmoothRep.twistedParabolicIndCompTwistIso`: compatibility with twists by characters of
@@ -105,6 +108,38 @@ theorem twistedParabolicInd_obj_apply_mul (W : SmoothRep.{max v w} A M)
     f.val.val (p * g) = δ p • W.obj.ρ (φ p) (f.val.val g) :=
   (mem_coindV.1 f.val.property p g).trans
     (twist_obj_obj_ρ_apply δ hδ ((resFunctor A φ).obj W) p (f.val.val g))
+
+/-- A vector of a twisted parabolic induction is right invariant under an open subgroup. -/
+theorem isOpen_rightTranslationStabilizer_twistedParabolicInd_obj (W : SmoothRep.{max v w} A M)
+    (f : ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W).obj) :
+    IsOpen (rightTranslationStabilizer f.val.val : Set G) :=
+  mem_smoothVectors_coind_iff.1 (Subrepresentation.mem_toSubmodule.1 f.property)
+
+/-- **Construction of vectors of twisted parabolic induction.** A function `f : G → σ` with
+`f (p * g) = δ p • σ (φ p) (f g)` which is right invariant under an open subgroup is a vector of the
+twisted parabolic induction of `σ`. -/
+noncomputable def twistedParabolicIndMk (W : SmoothRep.{max v w} A M) (f : G → W.obj)
+    (hf : ∀ (p : P) (g : G), f (p * g) = δ p • W.obj.ρ (φ p) (f g))
+    (hf' : IsOpen (rightTranslationStabilizer f : Set G)) :
+    ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W).obj :=
+  ⟨⟨f, mem_coindV.2 fun p g ↦ (hf p g).trans
+    (twist_obj_obj_ρ_apply δ hδ ((resFunctor A φ).obj W) p (f g)).symm⟩,
+    Subrepresentation.mem_toSubmodule.2 (mem_smoothVectors_coind_iff.2 hf')⟩
+
+/-- The function underlying `twistedParabolicIndMk φ hδ W f hf hf'` is `f`. -/
+@[simp]
+theorem twistedParabolicIndMk_val_val (W : SmoothRep.{max v w} A M) (f : G → W.obj)
+    (hf : ∀ (p : P) (g : G), f (p * g) = δ p • W.obj.ρ (φ p) (f g))
+    (hf' : IsOpen (rightTranslationStabilizer f : Set G)) :
+    (twistedParabolicIndMk.{u, v, v', w} φ hδ W f hf hf').val.val = f :=
+  (rfl)
+
+/-- The group acts on a twisted parabolic induction by right translation. -/
+theorem twistedParabolicInd_obj_ρ_apply_val_val (W : SmoothRep.{max v w} A M) (g : G)
+    (f : ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W).obj) (x : G) :
+    (((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W).obj.ρ g f).val.val x =
+      f.val.val (x * g) :=
+  indFunctor_obj_ρ_apply_val_val.{u, v, w} ((resFunctor A φ ⋙ twist δ hδ).obj W) g f x
 
 /-- If the character `δ` of `P` is `χ ∘ φ` for a smooth character `χ` of `M`, then parabolic
 induction twisted by `δ` is the twist by `χ` followed by unnormalised parabolic induction. The

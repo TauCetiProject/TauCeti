@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Etale
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.AlgebraicGeometry.Sites.Small
 public import Mathlib.CategoryTheory.Sites.Hypercover.Zero
@@ -25,7 +26,8 @@ surjective morphism in `Over S` is a cover in the big étale site of `S`
 (`AlgebraicGeometry.Scheme.generate_singleton_mem_etaleTopology_over`).
 
 On the small étale site of the empty scheme every sieve covers
-(`AlgebraicGeometry.Scheme.smallEtaleTopology_eq_top_of_isEmpty`).
+(`AlgebraicGeometry.Scheme.smallEtaleTopology_eq_top_of_isEmpty`), so sheaves on it are zero
+(`AlgebraicGeometry.Scheme.isZero_sheaf_smallEtaleTopology_of_isEmpty`).
 
 A sieve on an object `X` of the small étale site covers if and only if every point of `X.left`
 lifts along one of its members (`AlgebraicGeometry.Scheme.mem_smallEtaleTopology_iff`), and the
@@ -37,7 +39,7 @@ public section
 
 universe u
 
-open CategoryTheory
+open CategoryTheory Limits
 
 namespace AlgebraicGeometry.Scheme
 
@@ -75,6 +77,11 @@ theorem smallEtaleTopology_eq_top_of_isEmpty [IsEmpty S] : smallEtaleTopology S 
   smallGrothendieckTopology_eq_top_of_isEmpty S
 
 variable {S}
+
+/-- A sheaf on the small étale site of the empty scheme is zero. -/
+theorem isZero_sheaf_smallEtaleTopology_of_isEmpty [IsEmpty S] {A : Type*} [Category* A]
+    [HasZeroMorphisms A] (F : Sheaf (smallEtaleTopology S) A) : IsZero F :=
+  (Sheaf.isTerminalOfEqTop (smallEtaleTopology_eq_top_of_isEmpty S) F).isZero
 
 /-- A sieve on an object `X` of the small étale site of `S` is a covering sieve if and only if
 every point of `X.left` is the image of a point under one of the morphisms of the sieve. -/

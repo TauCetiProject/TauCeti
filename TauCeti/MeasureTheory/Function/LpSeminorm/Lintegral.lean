@@ -25,7 +25,9 @@ measurability the seminorm is `∞` by convention, so the inequality
 (`TauCeti.lintegral_rpow_enorm_le_rpow_eLpNorm`). This is the form in which a bound on the `Lᵖ`
 seminorm is used to bound an integral, with no measurability side condition; in particular
 convergence to zero in `Lᵖ` gives convergence to zero of the integrals
-(`TauCeti.tendsto_lintegral_rpow_enorm_of_tendsto_eLpNorm`). For a natural
+(`TauCeti.tendsto_lintegral_rpow_enorm_of_tendsto_eLpNorm`), and a bound `M` on the seminorm of
+`G ∘ X` gives `∫⁻ ‖G‖ₑ ^ p ∂(μ.map X) ≤ M ^ p`
+(`TauCeti.lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le`). For a natural
 exponent `n ≠ 0` and measurable `f` the identity reads `∫⁻ ‖f‖ₑ ^ n ∂μ = eLpNorm f n μ ^ n`
 (`TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow`); for `n = 2` and `f` with values in `[0, ∞]` it
 reads `eLpNorm f 2 μ ^ 2 = ∫⁻ f ^ 2 ∂μ` (`TauCeti.eLpNorm_two_sq_eq_lintegral_sq`). For an
@@ -101,6 +103,16 @@ theorem lintegral_rpow_enorm_le_rpow_eLpNorm {p : ℝ≥0} (hp : p ≠ 0) (f : �
   · rw [eLpNorm_of_not_aestronglyMeasurable hf,
       ENNReal.top_rpow_of_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hp))]
     exact le_top
+
+/-- For `0 < p` and an almost everywhere measurable `X`, a bound `M` on the `Lᵖ` seminorm of `G ∘ X`
+bounds the integral of `‖G‖ₑ ^ p` against the image measure by `M ^ p`, whether or not `G` is almost
+everywhere strongly measurable. -/
+theorem lintegral_rpow_enorm_map_le_of_eLpNorm_comp_le {β : Type*} [MeasurableSpace β] {X : α → β}
+    {G : β → ε} {p : ℝ} (hp : 0 < p) (hX : AEMeasurable X μ) {M : ℝ≥0∞}
+    (hM : eLpNorm (G ∘ X) (.ofReal p) μ ≤ M) : ∫⁻ x, ‖G x‖ₑ ^ p ∂μ.map X ≤ M ^ p := by
+  have h := lintegral_rpow_enorm_le_rpow_eLpNorm (μ := μ) (Real.toNNReal_pos.2 hp).ne' (G ∘ X)
+  rw [Real.coe_toNNReal p hp.le] at h
+  exact ((lintegral_map_le _ hX).trans h).trans (ENNReal.rpow_le_rpow hM hp.le)
 
 /-- For `n ≠ 0`, the `n`-th power of the `Lⁿ` seminorm of an almost everywhere strongly measurable
 function is the integral of `‖f‖ₑ ^ n`. -/

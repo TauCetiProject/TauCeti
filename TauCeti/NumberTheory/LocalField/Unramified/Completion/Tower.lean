@@ -44,6 +44,8 @@ is totally ramified, so the norm of a unit can be a uniformizer.
 
 * `TauCeti.MaxUnramifiedCompletion.map_frobenius_pow_inertiaDegree`: a continuous `E`-algebra
   homomorphism `Breve E → Breve E'` intertwines `σ ^ d` with `σ'`.
+* `TauCeti.MaxUnramifiedCompletion.frobenius_map_eq_map_iterate`: the same statement with
+  `σ ^ d` as an iterate, for any type of homomorphisms, for instance isomorphisms.
 * `TauCeti.MaxUnramifiedCompletion.map_frobenius_symm_algebraMap`: under an `E`-algebra isomorphism
   `Breve E ≃ Breve E'`, the Frobenius `σ` acts on `E'` as the arithmetic Frobenius of `E'/E`.
 * `TauCeti.MaxUnramifiedCompletion.exists_isUniformizer_norm_tensorProduct`: for a finite extension
@@ -147,6 +149,18 @@ theorem map_frobenius_pow_inertiaDegree {ψ : Breve E →ₐ[E] Breve E'} (hψ :
         rw [frobenius_pow_apply_of_pow_natCard_pow_eq_self hf hx, map_pow,
           natCard_residueField E E']
     _ = frobenius E' (ψ (ι ⟨z, hzE⟩)) := (frobenius_apply_of_pow_natCard_pow_eq_self hf hy).symm
+
+omit [IsUnramified E E'] in
+/-- A continuous homomorphism `ψ` from `Breve E` to `Breve E'` over `E`, for instance a continuous
+isomorphism, carries the `d`-th iterate of the Frobenius of `Breve E` to the Frobenius of
+`Breve E'`, as an endomorphism over `E'`, where `d` is the residue degree of `E'/E`. This is
+`map_frobenius_pow_inertiaDegree` with the iterate in place of the power. -/
+theorem frobenius_map_eq_map_iterate {F : Type*} [FunLike F (Breve E) (Breve E')]
+    [AlgHomClass F E (Breve E) (Breve E')] {ψ : F} (hψ : Continuous ψ) (x : Breve E) :
+    (frobenius E' : Breve E' →ₐ[E'] Breve E') (ψ x) =
+      ψ ((⇑(frobenius E))^[inertiaDegree E E'] x) := by
+  rw [← AlgEquiv.coe_pow]
+  simpa using (map_frobenius_pow_inertiaDegree (ψ := AlgHom.ofClass ψ) hψ x).symm
 
 attribute [local instance] IsUnramified.isGalois
 

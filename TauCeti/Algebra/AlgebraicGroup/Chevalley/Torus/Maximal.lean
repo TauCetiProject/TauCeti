@@ -29,6 +29,8 @@ with respect to the root datum of `D`, are the coroots of `D`.
 
 * `TauCeti.DynkinType.ChevalleyDatum.mulEquiv_mapDomain_splitMaximalTorus_coordinateMap`: on points,
   it is the torus of `D`.
+* `TauCeti.DynkinType.ChevalleyDatum.mulEquiv_pointsHom_cocharacter_splitMaximalTorus`: its
+  cocharacters on points, in coordinates.
 * `TauCeti.DynkinType.ChevalleyDatum.mulEquiv_corootPoints_splitMaximalTorus`: its coroots.
 
 ## References
@@ -101,20 +103,35 @@ theorem mulEquiv_mapDomain_splitMaximalTorus_coordinateMap (A : Type v) [CommRin
   rw [splitMaximalTorus_coordinateMap,
     mulEquiv_mapDomain_torusCoordinateMap_comp_uliftCoordinateRingIso]
 
+/-- The cocharacter of the split maximal torus of `D` for a coweight `y` sends a unit `u` to the
+torus point whose `i`-th coordinate is `u` to the power of the value of `y` at the basis vector
+`i`. -/
+@[simp]
+theorem mulEquiv_pointsHom_cocharacter_splitMaximalTorus
+    (y : Module.Dual ℤ (ULift.{0} (Fin t.rank) →₀ ℤ)) (A : Type v) [CommRing A] [Algebra ℤ A]
+    (u : Aˣ) :
+    (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) (Cocharacter.pointsHom A
+      (D.splitMaximalTorus.cocharacter D.coordinateRootDatum y) u) =
+    D.torusPoints A fun i ↦ u ^ y (Finsupp.single (ULift.up i) 1) := by
+  rw [SplitMaximalTorus.cocharacter_def, BialgHom.pointsHom_cocharacter,
+    mulEquiv_mapDomain_splitMaximalTorus_coordinateMap]
+  congr 1
+  ext i
+  -- The coordinate `i` is the value at the character of the basis vector `i`.
+  simpa using congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom
+    (D.coordinateRootDatum.toLinearMap.coweightCocharacter y) u
+    (.ofAdd (Finsupp.single (ULift.up i) 1)))
+
 /-- The coroots of the split maximal torus of `D` are the coroots of `D`. -/
 @[simp]
 theorem mulEquiv_corootPoints_splitMaximalTorus (γ : Fin t.numRoots) (A : Type v) [CommRing A]
     [Algebra ℤ A] (c : Aˣ) :
     (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
       (D.splitMaximalTorus.corootPoints D.coordinateRootDatum γ c) = D.corootPoints γ A c := by
-  rw [SplitMaximalTorus.corootPoints_def, SplitMaximalTorus.cocharacter_def,
-    BialgHom.pointsHom_cocharacter, mulEquiv_mapDomain_splitMaximalTorus_coordinateMap,
+  rw [SplitMaximalTorus.corootPoints_def, mulEquiv_pointsHom_cocharacter_splitMaximalTorus,
     corootPoints_eq_torusPoints]
   congr 1
   ext i
-  -- The coordinate `i` of the coroot is its value at the character of the basis vector `i`.
-  simpa using congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom
-    (D.coordinateRootDatum.toLinearMap.coweightCocharacter (D.coordinateRootDatum.coroot γ)) c
-    (.ofAdd (Finsupp.single (ULift.up i) 1)))
+  simp
 
 end TauCeti.DynkinType.ChevalleyDatum

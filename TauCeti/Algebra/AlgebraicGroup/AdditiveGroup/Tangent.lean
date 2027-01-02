@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
@@ -43,6 +44,10 @@ and the linear equivalence allows a noncommutative coefficient semiring `B`.
 * `TauCeti.AdditiveGroup.tangent_bracket_eq_zero`: the tangent Lie bracket is zero.
 * `TauCeti.AdditiveGroup.leftInvariantDerivation_eq_pderiv`: the left-invariant derivations are the
   directional derivatives.
+* `TauCeti.AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero`: they are locally
+  nilpotent.
+* `BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero`:
+  so are those of the images of tangent vectors under homomorphisms from a vector group.
 -/
 
 public section
@@ -202,8 +207,35 @@ theorem leftInvariantDerivation_eq_pderiv (d : Derivation R (SymmetricAlgebra R 
   simp [leftInvariantDerivation_apply, Algebra.algebraMap_eq_smul_one,
     -CounitAlgebra.algEquivSelf_apply]
 
+/-- **The left-invariant derivations of a vector group are locally nilpotent**, over every
+commutative ring. -/
+theorem exists_iterate_leftInvariantDerivation_eq_zero (d : Derivation R (SymmetricAlgebra R M)
+    (CounitAlgebra R (SymmetricAlgebra R M) R)) (x : SymmetricAlgebra R M) :
+    ∃ n, (leftInvariantDerivation d)^[n] x = 0 := by
+  rw [leftInvariantDerivation_eq_pderiv]
+  exact SymmetricAlgebra.exists_iterate_pderiv_eq_zero _ x
+
 end InvariantDerivation
 
 end AdditiveGroup
 
 end TauCeti
+
+namespace BialgHom
+
+open TauCeti TauCeti.Bialgebra
+
+variable {R : Type*} [CommRing R] {M : Type*} [AddCommMonoid M] [Module R M]
+  {H : Type*} [CommRing H] [Bialgebra R H]
+
+/-- **Homomorphisms from a vector group have locally nilpotent derivatives**: the left-invariant
+derivation of the image of a tangent vector `d` under the differential of a homomorphism `φ` from a
+vector group to an affine monoid is locally nilpotent. -/
+theorem exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero
+    (φ : H →ₐc[R] SymmetricAlgebra R M)
+    (d : Derivation R (SymmetricAlgebra R M) (CounitAlgebra R (SymmetricAlgebra R M) R)) (x : H) :
+    ∃ n, (leftInvariantDerivation (derivationComp φ d))^[n] x = 0 :=
+  φ.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero d
+    (AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero d) x
+
+end BialgHom

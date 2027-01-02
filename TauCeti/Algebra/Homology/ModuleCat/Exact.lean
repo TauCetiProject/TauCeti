@@ -18,7 +18,8 @@ opcycles `Kᵢ / Bᵢ = coker dᵢ₋₁` and the homology fit into the exact se
 
 `0 → Zᵢ → Kᵢ → Kⱼ` and `Kᵢ → Kⱼ → Kⱼ / Bⱼ → 0`,
 
-which present the cycles as a kernel and the opcycles as a cokernel, and the four-term exact
+which present the cycles as a kernel and the opcycles as a cokernel, the exact sequence
+`Kᵢ → Zⱼ → Hⱼ → 0` presenting the homology as a cokernel, and the four-term exact
 sequence
 
 `0 → Hᵢ → Kᵢ / Bᵢ → Zⱼ → Hⱼ → 0`
@@ -41,6 +42,7 @@ ring are finitely generated (`HomologicalComplex.moduleFinite_cycles`,
 
 * `HomologicalComplex.moduleCat_exact_iCycles_d`: `Zᵢ → Kᵢ → Kⱼ` is exact.
 * `HomologicalComplex.moduleCat_exact_d_pOpcycles`: `Kᵢ → Kⱼ → Kⱼ / Bⱼ` is exact.
+* `HomologicalComplex.moduleCat_exact_toCycles_homologyπ`: `Kᵢ → Zⱼ → Hⱼ` is exact.
 * `HomologicalComplex.moduleCat_exact_homologyι_opcyclesToCycles`,
   `HomologicalComplex.moduleCat_exact_opcyclesToCycles_homologyπ`: exactness of
   `Hᵢ → Kᵢ / Bᵢ → Zⱼ → Hⱼ` at its two middle terms.
@@ -70,6 +72,12 @@ lemma moduleCat_exact_d_pOpcycles {i j : ι} (hij : c.prev j = i) :
   (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact
     (ShortComplex.mk (K.d i j) (K.pOpcycles j) (K.d_pOpcycles i j))).1
     (ShortComplex.exact_of_g_is_cokernel _ (K.opcyclesIsCokernel i j hij))
+
+/-- The homology of degree `j` is the cokernel of the map to the cycles: the sequence
+`Kᵢ → Zⱼ → Hⱼ` is exact. -/
+lemma moduleCat_exact_toCycles_homologyπ {i j : ι} (hij : c.prev j = i) :
+    Function.Exact (K.toCycles i j).hom (K.homologyπ j).hom := fun z ↦
+  K.moduleCat_homologyπ_eq_zero_iff hij z
 
 /-- The sequence `Hᵢ → Kᵢ / Bᵢ → Zⱼ`, whose second map is induced by the differential `dᵢⱼ`, is
 exact. -/

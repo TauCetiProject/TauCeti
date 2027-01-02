@@ -49,6 +49,15 @@ colimit cocones are invariant under isomorphisms of diagrams
 (`SSet.slice.isLimit_map_iff_of_isIso`, `SSet.coslice.isColimit_map_iff_of_isIso`). In a
 terminal simplicial set, such as `Δ[0]`, every cone is a limit cone and every cocone a colimit
 cocone (`SSet.slice.isLimit_of_isTerminal`, `SSet.coslice.isColimit_of_isTerminal`).
+When all diagram vertices are terminal, `C_{/p} ⟶ C` is a trivial fibration
+(`SSet.slice.rlp_monomorphisms_π_of_forall_isTerminalVertex`), so a cone is a limit
+cone exactly when its cone point is terminal, and dually for initial vertices
+(`SSet.slice.isLimit_iff_of_forall_isTerminalVertex`,
+`SSet.coslice.isColimit_iff_of_forall_isInitialVertex`). Hence a constant map at a terminal vertex
+sends every cone to a limit cone, and one at an initial vertex sends every cocone to a colimit
+cocone, for any shape and any simplicial sets
+(`SSet.slice.isLimit_map_const_of_isTerminalVertex`,
+`SSet.coslice.isColimit_map_const_of_isInitialVertex`).
 A cocone is a colimit cocone exactly when restricting cocones along its base `K ⟶ K ⋆ Δ[0]` is a
 trivial fibration (`SSet.coslice.isColimit_iff_rlp_map_inl`), and dually a cone is a limit cone
 exactly when restricting cones along its base `K ⟶ Δ[0] ⋆ K` is a trivial fibration
@@ -64,7 +73,7 @@ the stages of an exhaustive filtration are such families.
 ## References
 
 * A. Joyal, *Quasi-categories and Kan complexes*, J. Pure Appl. Algebra 175 (2002), §4.
-* J. Lurie, *Higher Topos Theory*, Definition 1.2.13.4.
+* J. Lurie, *Higher Topos Theory*, Definition 1.2.13.4 and §1.2.12.
 -/
 
 public section
@@ -126,13 +135,20 @@ lemma isLimit_iff_of_val_eq {q : K ⟶ C} {c : (slice p) _⦋0⦌} {d : (slice q
     (h : (objEquiv c).val = (objEquiv d).val) : IsLimit p c ↔ IsLimit q d :=
   ⟨fun hc ↦ hc.of_val_eq h, fun hd ↦ hd.of_val_eq h.symm⟩
 
+/-- If every vertex of the diagram is terminal, then a cone is a limit cone exactly when its cone
+point is terminal. -/
+theorem isLimit_iff_of_forall_isTerminalVertex
+    (hp : ∀ k : K _⦋0⦌, C.IsTerminalVertex (p.app _ k)) (c : (slice p) _⦋0⦌) :
+    IsLimit p c ↔ C.IsTerminalVertex ((π p).app _ c) :=
+  (isTerminalVertex_iff_of_rlp_monomorphisms
+    (rlp_monomorphisms_π_of_forall_isTerminalVertex hp) c).symm
+
 variable (p) in
 /-- The limit cones of the empty diagram are the terminal vertices: when `K` is empty, a cone over
 `p` is a limit cone exactly when its cone point is a terminal vertex of `C`. -/
 lemma isLimit_iff_isTerminalVertex_π (hK : ¬ K.Nonempty) (c : (slice p) _⦋0⦌) :
     IsLimit p c ↔ C.IsTerminalVertex ((π p).app _ c) :=
-  have := isIso_π p hK
-  (isTerminalVertex_iff_of_iso (asIso (π p)) c).symm
+  isLimit_iff_of_forall_isTerminalVertex (fun k ↦ (hK ⟨k⟩).elim) c
 
 /-- The empty diagram has a limit exactly when the target has a terminal vertex. -/
 theorem exists_isLimit_iff_exists_isTerminalVertex (p : K ⟶ C) (hK : ¬ K.Nonempty) :
@@ -215,6 +231,20 @@ lemma isLimit_iff_rlp_map_inr {p : Y ⟶ X} (c : (slice p) _⦋0⦌) :
 
 end RLP
 
+variable {D : SSet.{u}} {x : D _⦋0⦌}
+
+/-- For a terminal vertex `x`, the constant map at `x` carries any cone over `p` to a
+limit cone. -/
+theorem isLimit_map_const_of_isTerminalVertex (hx : D.IsTerminalVertex x)
+    (c : (slice p) _⦋0⦌) :
+    IsLimit (p ≫ const x) ((map (𝟙 K) (const x) (Category.id_comp _)).app _ c) := by
+  refine (isLimit_iff_of_forall_isTerminalVertex (fun _ ↦ by
+    simpa [SimplexCategory.const_eq_id] using hx) _).2 ?_
+  have h : (objEquiv ((map (𝟙 K) (const x) (Category.id_comp _)).app _ c)).val = const x := by
+    rw [objEquiv_map_app_coe, comp_const, comp_const]
+  rw [π_app, h, comp_const, yonedaEquiv_const]
+  exact hx
+
 end slice
 
 namespace coslice
@@ -277,13 +307,20 @@ lemma isColimit_iff_of_val_eq {q : K ⟶ C} {c : (coslice p) _⦋0⦌} {d : (cos
     (h : (objEquiv c).val = (objEquiv d).val) : IsColimit p c ↔ IsColimit q d :=
   ⟨fun hc ↦ hc.of_val_eq h, fun hd ↦ hd.of_val_eq h.symm⟩
 
+/-- If every vertex of the diagram is initial, then a cocone is a colimit cocone exactly when its
+cone point is initial. -/
+theorem isColimit_iff_of_forall_isInitialVertex
+    (hp : ∀ k : K _⦋0⦌, C.IsInitialVertex (p.app _ k)) (c : (coslice p) _⦋0⦌) :
+    IsColimit p c ↔ C.IsInitialVertex ((π p).app _ c) :=
+  (isInitialVertex_app_iff_of_rlp_monomorphisms
+    (rlp_monomorphisms_π_of_forall_isInitialVertex hp) c).symm
+
 variable (p) in
 /-- The colimit cocones of the empty diagram are the initial vertices: when `K` is empty, a cocone
 under `p` is a colimit cocone exactly when its cone point is an initial vertex of `C`. -/
 lemma isColimit_iff_isInitialVertex_π (hK : ¬ K.Nonempty) (c : (coslice p) _⦋0⦌) :
     IsColimit p c ↔ C.IsInitialVertex ((π p).app _ c) :=
-  have := isIso_π p hK
-  (isInitialVertex_iff_of_iso (asIso (π p)) c).symm
+  isColimit_iff_of_forall_isInitialVertex (fun k ↦ (hK ⟨k⟩).elim) c
 
 /-- The empty diagram has a colimit exactly when the target has an initial vertex. -/
 theorem exists_isColimit_iff_exists_isInitialVertex (p : K ⟶ C) (hK : ¬ K.Nonempty) :
@@ -391,6 +428,20 @@ lemma isColimit_map_iff_isLimit_op {L D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) 
     (opSliceIso_inv_comp_map i g h hi hg)
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Iso.hom_inv_id_app_apply] at e
   rw [e, Iso.inv_hom_id_app_apply, opFunctor_map, Equiv.apply_symm_apply]
+
+variable {D : SSet.{u}} {x : D _⦋0⦌}
+
+/-- For an initial vertex `x`, the constant map at `x` carries any cocone under `p` to a
+colimit cocone. -/
+theorem isColimit_map_const_of_isInitialVertex (hx : D.IsInitialVertex x)
+    (c : (coslice p) _⦋0⦌) :
+    IsColimit (p ≫ const x) ((map (𝟙 K) (const x) (Category.id_comp _)).app _ c) := by
+  refine (isColimit_iff_of_forall_isInitialVertex (fun _ ↦ by
+    simpa [SimplexCategory.const_eq_id] using hx) _).2 ?_
+  have h : (objEquiv ((map (𝟙 K) (const x) (Category.id_comp _)).app _ c)).val = const x := by
+    rw [objEquiv_map_app_coe, comp_const, comp_const]
+  rw [π_app, h, comp_const, yonedaEquiv_const]
+  exact hx
 
 section RLP
 

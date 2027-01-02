@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Sites.QuotientSheaf.Mono
 public import TauCeti.CategoryTheory.Sites.QuotientSheaf.Represented
 
 /-!
@@ -40,6 +41,10 @@ given as presheaves with a property, such as algebraic spaces.
 * `TauCeti.CategoryTheory.quotientSheaf.isPullback_yoneda_map_comp_yonedaπ`: for an equivalence
   relation, the base change of `yoneda.obj V ⟶ yoneda.obj U ⟶ U/R` along the projection is
   `V ×_U R ⟶ U`.
+* `TauCeti.CategoryTheory.quotientSheaf.exists_isPullback_yoneda_map_restrictRel`: for an
+  equivalence relation restricted along a morphism `g : U' ⟶ U`, the base change of `U'/R' ⟶ U/R`
+  along the projection is the image of `U' ×_U R ⟶ U`, when this map is a covering of a subobject
+  of `U`.
 * `TauCeti.CategoryTheory.quotientSheaf.yoneda_hom_ext`: morphisms from `U/R` to a sheaf agree when
   they agree after the projection.
 -/
@@ -95,6 +100,15 @@ theorem quotientSheaf.yonedaπ_condition :
     yoneda.map t ≫ quotientSheaf.yonedaπ J s t = yoneda.map s ≫ quotientSheaf.yonedaπ J s t := by
   rw [quotientSheaf.yoneda_map_comp_yonedaπ, quotientSheaf.yoneda_map_comp_yonedaπ,
     quotientSheaf.condition]
+
+/-- The morphism `U/R ⟶ V/R'` of quotient sheaves induced by compatible morphisms `a : U ⟶ V` and
+`r : R ⟶ R'` is compatible with the projections from `yoneda.obj U` and `yoneda.obj V`. -/
+@[reassoc (attr := simp)]
+theorem quotientSheaf.yonedaπ_map_hom {R' V : C} {s' t' : R' ⟶ V} (a : U ⟶ V) (r : R ⟶ R')
+    (hs : r ≫ s' = s ≫ a) (ht : r ≫ t' = t ≫ a) :
+    quotientSheaf.yonedaπ J s t ≫ (quotientSheaf.map.{0} J a r hs ht).hom =
+      yoneda.map a ≫ quotientSheaf.yonedaπ J s' t' := by
+  rw [quotientSheaf.yonedaπ_comp_hom, quotientSheaf.π_map, quotientSheaf.yoneda_map_comp_yonedaπ]
 
 variable {J s t}
 
@@ -240,6 +254,29 @@ theorem quotientSheaf.isPullback_yoneda_map_comp_yonedaπ (h : IsEquivalenceRela
   rw [Functor.map_comp]
   exact ((IsPullback.of_hasPullback σ t).map yoneda).paste_vert
     (quotientSheaf.isKernelPair_yonedaπ h)
+
+/-- Let `(t, s)` be an equivalence relation on `U` and let `g : U' ⟶ U` be a morphism. Suppose that
+the map `U' ×_U R ⟶ U`, `(u', r) ↦ s r` with `g u' = t r`, factors as a `J`-covering
+`c : U' ×_U R ⟶ W` followed by a monomorphism `i : W ⟶ U`. Then the base change of `U'/R' ⟶ U/R`
+along the projection `yoneda.obj U ⟶ U/R` is `yoneda.map i`, where `R'` is the restriction of the
+relation along `g`. This is `quotientSheaf.exists_isPullback_map_restrictRel` for underlying
+presheaves. -/
+theorem quotientSheaf.exists_isPullback_yoneda_map_restrictRel [IsEquivalenceRelation t s]
+    {U' W : C} (g : U' ⟶ U) [HasPullback g t] [HasPullback (pullback.snd g t ≫ s) g] (i : W ⟶ U)
+    [Mono i] (c : pullback g t ⟶ W) (hc : c ≫ i = pullback.snd g t ≫ s)
+    (hcov : Sieve.generate (Presieve.singleton c) ∈ J W) :
+    ∃ p, IsPullback (yoneda.map i) p (quotientSheaf.yonedaπ J s t)
+      (quotientSheaf.map.{0} J g (restrictRel.proj g t s) (restrictRel.proj_p₂ g t s)
+        (restrictRel.proj_p₁ g t s)).hom := by
+  let e := GrothendieckTopology.uliftYonedaIsoYoneda.{0, v} J
+  obtain ⟨p, hp⟩ := quotientSheaf.exists_isPullback_map_restrictRel.{0} (J := J) g i c hc hcov
+  have h : IsPullback (J.yoneda.map i) (e.inv.app W ≫ p) (e.inv.app U ≫ quotientSheaf.π.{0} J s t)
+      (quotientSheaf.map.{0} J g (restrictRel.proj g t s) (restrictRel.proj_p₂ g t s)
+        (restrictRel.proj_p₁ g t s)) :=
+    hp.of_iso (e.app W) (e.app U) (Iso.refl _) (Iso.refl _) (e.hom.naturality i) (by simp)
+      (by simp) (by simp)
+  exact ⟨_, by simpa only [e, ObjectProperty.ι_map, GrothendieckTopology.yoneda_map_hom,
+    ← quotientSheaf.yonedaπ_def] using h.map (sheafToPresheaf _ _)⟩
 
 variable {F : Cᵒᵖ ⥤ Type v} (hF : Presheaf.IsSheaf J F)
 

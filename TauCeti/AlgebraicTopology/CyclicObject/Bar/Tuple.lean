@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.CyclicCohomology.Cochain
 import TauCeti.AlgebraicTopology.CyclicCategory.Relations
 import TauCeti.AlgebraicTopology.CyclicCategory.Factorization
 import TauCeti.Data.Fin.SuccAbove
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!

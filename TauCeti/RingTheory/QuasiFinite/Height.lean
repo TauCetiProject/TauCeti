@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.KrullDimension.Integral
 public import TauCeti.RingTheory.QuasiFinite.Basic
 import TauCeti.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.Ideal.Height
+import TauCeti.RingTheory.KrullDimension.Basic
 
 /-!
 # Heights of primes along quasi-finite algebras
@@ -42,6 +43,8 @@ No Noetherian hypothesis is needed.
 
 * `TauCeti.primeSpectrumComap_strictMono_of_quasiFinite`: contraction of primes along a
   quasi-finite algebra is strictly monotone.
+* `Algebra.QuasiFinite.injective_algebraMap_of_ringKrullDim_le`: a domain of finite dimension
+  injects into every quasi-finite algebra of at least the same dimension.
 * `Ideal.height_le_height_under_of_quasiFinite`: along a quasi-finite algebra, the height of an
   ideal `P` is at most the height of `P ∩ R`.
 * `Ideal.height_eq_height_under_of_quasiFinite`: along a quasi-finite algebra satisfying going
@@ -79,6 +82,15 @@ theorem primeSpectrumComap_strictMono_of_quasiFinite [Algebra.QuasiFinite R S] :
     h.ne (Algebra.QuasiFinite.eq_of_le_of_under_eq _ _ h.le heq)
 
 end TauCeti
+
+/-- Let `R` be a domain of finite Krull dimension and `S` a quasi-finite `R`-algebra of at least the
+same dimension. Then `R → S` is injective, because contraction of primes along it is strictly
+monotone. -/
+theorem Algebra.QuasiFinite.injective_algebraMap_of_ringKrullDim_le [IsDomain R]
+    [FiniteRingKrullDim R] [Algebra.QuasiFinite R S] (h : ringKrullDim R ≤ ringKrullDim S) :
+    Function.Injective (algebraMap R S) :=
+  (algebraMap R S).injective_of_strictMono_comap_of_ringKrullDim_le
+    TauCeti.primeSpectrumComap_strictMono_of_quasiFinite h
 
 namespace Ideal
 

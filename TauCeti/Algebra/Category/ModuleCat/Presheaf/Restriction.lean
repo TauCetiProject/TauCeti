@@ -16,6 +16,7 @@ gives the corresponding combination with the composite restriction maps.
 
 ## Main declarations
 
+* `PresheafOfModules.map_smul_map`: restriction of a multiple of a restricted section.
 * `PresheafOfModules.map_sum_smul_map`: restriction of a linear combination of restricted sections.
 * `PresheafOfModulesOfCommRing.map_map_smul`: restriction of a scalar multiple with a restricted
   coefficient.
@@ -31,6 +32,13 @@ namespace PresheafOfModules
 
 variable {C : Type u₁} [Category.{v₁} C] {R : Cᵒᵖ ⥤ RingCat.{u}} (N : PresheafOfModules.{v} R)
 
+/-- Restricting a multiple of a restricted section along `g` gives the corresponding multiple of the
+restriction along the composite. -/
+theorem map_smul_map {U V W : Cᵒᵖ} (f : U ⟶ V) (g : V ⟶ W) (r : R.obj V) (n : N.obj U) :
+    N.map g (r • N.map f n) = R.map g r • N.map (f ≫ g) n :=
+  (PresheafOfModules.map_smul N g r _).trans
+    (congrArg _ (PresheafOfModules.map_comp_apply N f g n)).symm
+
 /-- Restricting a linear combination of restricted sections along `h₀` gives the corresponding
 combination with the composite restriction maps. -/
 theorem map_sum_smul_map {U V₀ V : C} (f₀ : V₀ ⟶ U) (h₀ : V ⟶ V₀)
@@ -39,12 +47,8 @@ theorem map_sum_smul_map {U V₀ V : C} (f₀ : V₀ ⟶ U) (h₀ : V ⟶ V₀)
     N.map h₀.op (∑ k, R.map f₀.op (a k) • N.map (g₀ k).op (n k)) =
       ∑ k, R.map (h₀ ≫ f₀).op (a k) • N.map (h₀ ≫ g₀ k).op (n k) := by
   refine (map_sum _ _ _).trans (Finset.sum_congr rfl fun k _ ↦ ?_)
-  refine (PresheafOfModules.map_smul N h₀.op _ _).trans ?_
-  have er : R.map (h₀ ≫ f₀).op (a k) = R.map h₀.op (R.map f₀.op (a k)) := by
-    rw [op_comp, Functor.map_comp]
-    rfl
-  rw [er]
-  exact congrArg _ (PresheafOfModules.map_comp_apply N (g₀ k).op h₀.op (n k)).symm
+  exact (N.map_smul_map (g₀ k).op h₀.op _ (n k)).trans
+    (congrArg (· • N.map (h₀ ≫ g₀ k).op (n k)) (R.map_comp_apply f₀.op h₀.op (a k)).symm)
 
 end PresheafOfModules
 

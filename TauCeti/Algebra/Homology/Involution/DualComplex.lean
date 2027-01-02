@@ -534,7 +534,8 @@ variable (K : ChainComplex (ModuleCat.{u} S) ℤ)
 involution, the dual complex is the ordinary dual complex `ChainComplex.linearDual`, with the same
 sign convention. -/
 def formDualComplexTrivialIso : (trivial S S).formDualComplex K ≅ K.linearDual :=
-  HomologicalComplex.Hom.isoOfComponents (fun p ↦ (formDualTrivialEquiv (K.X (-p))).toModuleIso)
+  HomologicalComplex.Hom.isoOfComponents
+    (fun p ↦ (formDualEquivDual (K.X (-p)) (secondAction_trivial S S)).toModuleIso)
     fun p q _ ↦ by
       refine ModuleCat.hom_ext (LinearMap.ext fun f ↦ LinearMap.ext fun x ↦ ?_)
       simp
@@ -542,12 +543,12 @@ def formDualComplexTrivialIso : (trivial S S).formDualComplex K ≅ K.linearDual
 @[simp]
 theorem formDualComplexTrivialIso_hom_f_apply (p : ℤ) (f : ((trivial S S).formDualComplex K).X p)
     (x : K.X (-p)) : ((formDualComplexTrivialIso K).hom.f p).hom f x = f x :=
-  formDualTrivialEquiv_apply f x
+  formDualEquivDual_apply (secondAction_trivial S S) f x
 
 @[simp]
 theorem formDualComplexTrivialIso_inv_f_apply (p : ℤ) (f : K.linearDual.X p) (x : K.X (-p)) :
     ((formDualComplexTrivialIso K).inv.f p).hom f x = f x :=
-  formDualTrivialEquiv_symm_apply f x
+  formDualEquivDual_symm_apply (secondAction_trivial S S) f x
 
 end Trivial
 

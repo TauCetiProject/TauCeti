@@ -158,11 +158,6 @@ def equivPointSetTwoFiberProduct : G ≃ pointSet (Stack.twoFiberProduct.{u + 1,
     (Spaces.pointSet.ofStackEquiv (arrows G (Spec (.of k)))).symm.trans
       (.ofBijective _ (pointSetMap_bijective_of_isEquivalence φ))
 
-/-- The points of the stack of `Spec k` form a one-point space. -/
-instance instSubsingletonPointSetOfSchemeSpec :
-    Subsingleton (ofScheme (Spec (.of k))).toSchPseudofunctor.pointSet :=
-  (schemeEquivPointSet (Spec (.of k))).symm.subsingleton
-
 /-- **Points do not commute with fibre products.** If `G` is not trivial, the comparison
 `|Spec k ×_{BG} Spec k| → |Spec k| × |Spec k|` is not injective, although its target is a
 single point. It is surjective onto the fibre product by

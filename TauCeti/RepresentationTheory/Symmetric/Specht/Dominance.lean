@@ -10,43 +10,26 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.SubmoduleTheorem
 /-!
 # Dominance triangularity for maps out of a Specht module
 
-A nonzero map of representations from the Specht module `S^{lam}` to the Young permutation module
-`M^μ` forces the shape of `lam` to dominate `μ`
-(`TauCeti.dominates_of_intertwiningMap_ne_zero`).  Equivalently, `Hom(S^{lam}, M^μ)` vanishes
-unless `lam` dominates `μ`: the matrix of multiplicities of the Specht modules in the permutation
-modules is triangular for the dominance order.  This is the shape-comparison half of the
-classification of the Specht modules, and it is what turns James's dominance lemma of
-`TauCeti/RepresentationTheory/Symmetric/Dominance.lean` into a statement about maps.
+If the shape of `lam` does not dominate `μ`, then `2` annihilates every intertwiner
+`f : S^{lam} → M^μ` over any commutative ring. Indeed, the column group of a tableau `t` acts
+on `f e_t` by sign. By `TauCeti.dominates_of_forall_swap_smul_ne`, each `μ`-tabloid is fixed
+by some column transposition, so its coefficient in `f e_t` equals its negative. Thus `2 • f`
+vanishes on `e_t`, whose orbit spans the Specht module.
 
-The proof has two steps beyond that lemma.
-
-* **Off the tabloid basis.** James's dominance lemma sees the column antisymmetrizer `b_t` only on
-  a single tabloid.  When `lam` fails to dominate `μ` the lemma says `b_t` kills every tabloid, so
-  by linearity it kills all of `M^μ`; that extension lives beside the lemma itself, as
-  `TauCeti.YoungTableau.dominates_of_asAlgebraHom_columnAntisymmetrizer_apply_ne_zero`.
-* **Producing a preimage of the polytabloid inside `S^{lam}`.** The polytabloid is `e_t = b_t·{t}`,
-  but the tabloid `{t}` is not in the Specht module, so `b_t` cannot be moved across a map defined
-  only on `S^{lam}`.  The tabloid form supplies an invariant complement `M^{lam} = S^{lam} ⊕ W`
-  (`TauCeti.isCompl_orthogonalSubrepresentation`); splitting `{t}` along it and
-  applying `b_t` to both summands, the `W`-part lands in `S^{lam} ⊓ W = ⊥`, so the `S^{lam}`-part
-  `e` already satisfies `b_t·e = e_t`
-  (`TauCeti.YoungTableau.exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid`).
-
-With those, a nonzero `f : S^{lam} → M^μ` is injective, because `S^{lam}` is irreducible, so
-`f e ≠ 0` and `b_t · f e = f (b_t · e) = f e_t ≠ 0`, and the first step applies.
-
-Combining the theorem with itself in both directions is what shows the Specht modules of distinct
-shapes to be non-isomorphic; that combination needs the Specht module of a partition of `n`
-presented inside the permutation module of the *same* index type `Fin n`, and is not carried out
-here.
+When multiplication by `2` is injective, the whole intertwiner space therefore vanishes off the
+dominance order. Merely assuming `2 ≠ 0` would not suffice: from the sign line of `S₂` to the
+trivial line over `ℤ/4ℤ`, multiplication by `2` is a nonzero intertwiner. It is not an
+isomorphism; `Specht/Distinctness.lean` uses the annihilation statement before cancellation.
 
 ## Main results
 
 * `TauCeti.YoungTableau.exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid`: the
-  polytabloid is `b_t` applied to a vector already inside the Specht module.
-* `TauCeti.dominates_of_intertwiningMap_ne_zero`: a nonzero map `S^{lam} → M^μ` forces dominance.
-* `TauCeti.intertwiningMap_eq_zero_of_not_dominates`: the contrapositive, as the vanishing of the
-  whole `Hom` space.
+  rational polytabloid is `b_t` applied to a vector already inside the Specht module.
+* `Nat.Partition.two_smul_intertwiningMap_eq_zero_of_not_dominates`: off the dominance order,
+  twice every intertwiner is zero.
+* `IsLeftRegular.dominates_of_intertwiningMap_ne_zero`: a nonzero map `S^{lam} → M^μ` forces
+  dominance when multiplication by `2` is injective.
+* `IsLeftRegular.intertwiningMap_eq_zero_of_not_dominates`: the contrapositive.
 
 ## References
 
@@ -57,8 +40,6 @@ here.
 public section
 
 namespace TauCeti
-
-open scoped BigOperators
 
 variable {lam : YoungDiagram}
 
@@ -132,70 +113,54 @@ theorem exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid (t : YoungT
 
 end YoungTableau
 
-/-! ### Dominance from a nonzero map out of the Specht module -/
+/-! ### Intertwiners off the dominance order -/
 
 open YoungTableau
 
-attribute [local instance] YoungTableau.decidablePredMemColSubgroup
+variable {R : Type*} [CommRing R]
 
-/-- **The dominance triangularity of maps out of a Specht module.**  A nonzero map of
-representations from the Specht module of `lam` to the Young permutation module `M^μ` forces the
-shape of `lam` to dominate `μ`.
-
-The Specht module is irreducible, so `f` is injective.  Pick a `lam`-tableau `t` and a vector `e`
-of `S^{lam}` with `b_t · e = e_t`; then `f e_t ≠ 0` and, because `f` intertwines the actions,
-`b_t · f e = f (b_t · e) = f e_t`, so `b_t` does not annihilate `M^μ` and James's dominance lemma
-applies. -/
-theorem dominates_of_intertwiningMap_ne_zero (μ : lam.card.Partition)
-    {f : Representation.IntertwiningMap (spechtSubrepresentation (R := ℚ) lam).toRepresentation
-      (permutationModule (R := ℚ) μ).ρ} (hf : f ≠ 0) :
-    (shapePartition lam).Dominates μ := by
-  obtain ⟨t⟩ := YoungTableau.nonempty lam
-  obtain ⟨e, he, hbe⟩ := exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid t
-  have : (spechtSubrepresentation (R := ℚ) lam).toRepresentation.IsIrreducible :=
-    isIrreducible_spechtSubrepresentation (isCompl_orthogonalSubrepresentation _).disjoint
-  have hinj : Function.Injective f :=
-    (Representation.IsIrreducible.injective_or_eq_zero f).resolve_right hf
-  -- the signed sum of the column translates of `e` is the polytabloid, hence nonzero
-  set E : (spechtSubrepresentation (R := ℚ) lam).toSubmodule :=
-    ∑ q : colSubgroup t, ((Equiv.Perm.sign (q : Equiv.Perm (Fin lam.card)) : ℤ) : ℚ) •
-      (spechtSubrepresentation (R := ℚ) lam).toRepresentation q ⟨e, he⟩ with hE
-  -- the action on the Specht module is the restriction of the ambient action
-  have hact : ∀ (g : Equiv.Perm (Fin lam.card)) (v : (spechtSubrepresentation (R := ℚ)
-    lam).toSubmodule),
-      ((spechtSubrepresentation (R := ℚ) lam).toRepresentation g v :
-          (permutationModule (R := ℚ) (shapePartition lam)).V) =
-        (permutationModule (R := ℚ) (shapePartition lam)).ρ g v :=
-    fun g v =>
-      LinearMap.coe_restrict_apply ((spechtSubrepresentation (R := ℚ) lam).apply_mem_toSubmodule
-        g) v
-  have hEcoe : (E : (permutationModule (R := ℚ) (shapePartition lam)).V) = polytabloid (R := ℚ)
-    t := by
-    rw [hE, ← hbe, asAlgebraHom_columnAntisymmetrizer_apply]
-    push_cast
-    exact Finset.sum_congr rfl fun q _ => by rw [hact]
-  have hEne : E ≠ 0 := fun h =>
-    polytabloid_ne_zero t (by rw [← hEcoe, h, ZeroMemClass.coe_zero])
-  -- and `f` carries it to `b_t` applied to `f ⟨e, he⟩`
-  have hfE : (permutationModule (R := ℚ) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := ℚ) t) (f
-    ⟨e, he⟩)
-    = f E := by
-    rw [asAlgebraHom_columnAntisymmetrizer_apply, hE, map_sum]
-    exact Finset.sum_congr rfl fun q _ => by
-      rw [map_smul, f.isIntertwining]
-  refine dominates_of_asAlgebraHom_columnAntisymmetrizer_apply_ne_zero t μ
-    (x := f ⟨e, he⟩) ?_
-  rw [hfE]
-  exact fun h => hEne (hinj (h.trans (map_zero f).symm))
-
-/-- **The `Hom` space vanishes off the dominance order.**  If the shape of `lam` does not dominate
-`μ`, every map of representations from the Specht module of `lam` to `M^μ` is zero. -/
-theorem intertwiningMap_eq_zero_of_not_dominates (μ : lam.card.Partition)
+/-- **Off the dominance order, `2` annihilates `Hom(S^{lam}, M^μ)`** over every commutative
+ring, without any irreducibility or cancellation assumption. -/
+@[simp]
+theorem _root_.Nat.Partition.two_smul_intertwiningMap_eq_zero_of_not_dominates
+    (μ : lam.card.Partition)
     (h : ¬(shapePartition lam).Dominates μ)
-    (f : Representation.IntertwiningMap (spechtSubrepresentation (R := ℚ) lam).toRepresentation
-      (permutationModule (R := ℚ) μ).ρ) :
+    (f : Representation.IntertwiningMap (spechtSubrepresentation (R := R) lam).toRepresentation
+      (permutationModule (R := R) μ).ρ) :
+    (2 : R) • f = 0 := by
+  obtain ⟨t⟩ := YoungTableau.nonempty lam
+  apply spechtSubrepresentation_intertwiningMap_ext t
+  rw [Representation.IntertwiningMap.smul_apply, Representation.IntertwiningMap.coe_zero,
+    Pi.zero_apply]
+  ext T
+  rw [MonoidAlgebra.coeff_smul_apply, smul_eq_mul, MonoidAlgebra.coeff_zero,
+    FunLike.coe_zero, Pi.zero_apply, two_mul, ← eq_neg_iff_add_eq_zero]
+  by_contra hne
+  exact h (dominates_of_forall_swap_smul_ne t μ T fun _ _ hxy hc hfix ↦
+    hne (t.coeff_eq_neg_of_swap_smul_eq_self (f.apply_polytabloid_of_mem_colSubgroup t)
+      hxy hc hfix))
+
+/-- When multiplication by `2` is injective, every intertwiner `S^{lam} → M^μ` vanishes
+unless the shape of `lam` dominates `μ`. -/
+theorem _root_.IsLeftRegular.intertwiningMap_eq_zero_of_not_dominates (h2 : IsLeftRegular (2 : R))
+    (μ : lam.card.Partition)
+    (h : ¬(shapePartition lam).Dominates μ)
+    (f : Representation.IntertwiningMap (spechtSubrepresentation (R := R) lam).toRepresentation
+      (permutationModule (R := R) μ).ρ) :
     f = 0 := by
-  by_contra hf
-  exact h (dominates_of_intertwiningMap_ne_zero μ hf)
+  refine DFunLike.ext _ _ fun v ↦ ?_
+  have hv := DFunLike.congr_fun (μ.two_smul_intertwiningMap_eq_zero_of_not_dominates h f) v
+  simpa only [Representation.IntertwiningMap.smul_apply, Representation.IntertwiningMap.coe_zero,
+    Pi.zero_apply, (isLeftRegular_iff_isRegular.mp h2).smul_eq_zero_iff_right] using hv
+
+/-- **Dominance triangularity.** When multiplication by `2` is injective, a nonzero
+intertwiner `S^{lam} → M^μ` forces the shape of `lam` to dominate `μ`. -/
+theorem _root_.IsLeftRegular.dominates_of_intertwiningMap_ne_zero (h2 : IsLeftRegular (2 : R))
+    (μ : lam.card.Partition)
+    {f : Representation.IntertwiningMap (spechtSubrepresentation (R := R) lam).toRepresentation
+      (permutationModule (R := R) μ).ρ} (hf : f ≠ 0) :
+    (shapePartition lam).Dominates μ := by
+  by_contra h
+  exact hf (h2.intertwiningMap_eq_zero_of_not_dominates μ h f)
 
 end TauCeti

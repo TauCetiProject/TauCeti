@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Weight spaces and the semilinear action of a point
@@ -46,13 +47,10 @@ theorem semilinearEndOfPoint_mem_weightSpace {E L H X V : Type*} [CommSemiring E
         AlgHom.mapValue (MonoidAlgebra.mapAlgHom X σ) g) {x : X} {v : L ⊗[E] V}
     (hv : v ∈ weightSpace (L ⊗[E] V) ν.toCoalgHom x) :
     Comodule.semilinearEndOfPoint V σ b v ∈ weightSpace (L ⊗[E] V) ν.toCoalgHom x := by
-  have hσ : (MonoidAlgebra.mapAlgHom X σ).comp (IsScalarTower.toAlgHom E L (MonoidAlgebra L X)) =
-      (IsScalarTower.toAlgHom E L (MonoidAlgebra L X)).comp σ := by
-    ext a
-    simp
   rw [mem_weightSpace_iff_endOfPoint, ← hg,
     Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff] at hv ⊢
-  rw [Comodule.rTensor_semilinearEndOfPoint _ hσ, ← Comodule.semilinearEndOfPoint_convMul, hgb,
+  rw [Comodule.rTensor_semilinearEndOfPoint _ (MonoidAlgebra.mapAlgHom_comp_toAlgHom σ),
+    ← Comodule.semilinearEndOfPoint_convMul, hgb,
     Comodule.semilinearEndOfPoint_convMul_mapValue, hv, map_smulₛₗ]
   simp
 

@@ -41,6 +41,7 @@ carries horizontal strips to sectors as `Re ζ → +∞`, so a limit in `z` pull
   (`Complex.log_one_add_sq_of_re_pos`).
 * `Complex.log_sq`: `log (z ^ 2) = 2 * log z` for `-π/2 < arg z ≤ π/2`.
 * `Complex.log_div_ofReal`: `log (x / r) = log x - Real.log r` for `x ≠ 0` and `r > 0`.
+* `Complex.log_sq_div_two`: `log (z²/2) = 2 log z − log 2` for `z ≠ 0` with `−π/2 < arg z ≤ π/2`.
 * `Complex.log_ofReal_mul_exp_mul_I`: `log (r e^{iθ}) = Real.log r + θ i` for `r > 0` and
   `-π < θ ≤ π`.
 * `Complex.log_neg_eq_log_sub_pi_mul_I_iff`: `log (-z) = log z - π I` exactly when `z` lies in
@@ -186,6 +187,13 @@ theorem log_div_ofReal {r : ℝ} (hr : 0 < r) {x : ℂ} (hx : x ≠ 0) :
     log (x / r) = log x - Real.log r := by
   rw [div_eq_mul_inv, ← ofReal_inv, log_mul_ofReal _ (inv_pos.2 hr) _ hx, Real.log_inv, ofReal_neg,
     neg_add_eq_sub]
+
+/-- For `z ≠ 0` with `−π/2 < arg z ≤ π/2`, the principal logarithm of `z²/2` is
+`2 log z − log 2`. -/
+theorem log_sq_div_two {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z) (h₂ : arg z ≤ π / 2) :
+    log (z ^ 2 / 2) = 2 * log z - log 2 := by
+  have h := log_div_ofReal two_pos (pow_ne_zero 2 hz)
+  rwa [ofReal_log zero_le_two, ofReal_ofNat, log_sq h₁ h₂] at h
 
 /-- Scalar reconstruction of `y : ℂ` relative to a nonzero base point `p₀ : ℂ`:
 `y = p₀ * (1 + (Complex.exp (-Complex.log p₀) * y - 1))`. -/

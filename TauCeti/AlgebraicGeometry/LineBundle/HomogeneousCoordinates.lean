@@ -69,6 +69,9 @@ the quotient of a section by `s i`, times `v i`.
   sections without common zero, the coordinates of a point on an affine scheme generate the unit
   ideal, so for a point with values in a nontrivial ring they are not all zero; and one of them is
   a unit when the ring of functions is local, in particular for a point with values in a local ring.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.ΓSpecIso_hom_comp_ne_zero_iff`: the
+  coordinates of a point with values in a field are not all zero exactly when the point does not map
+  to a common zero of the sections.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_normalized_of_field`: for sections
   without common zero, a point with values in a field has coordinates that are each zero or a unit,
   one of them `1`, using `AlgebraicGeometry.Scheme.ΓSpec_eq_zero_or_isUnit` (every global function
@@ -351,6 +354,18 @@ theorem preimage_nonvanishingLocus_eq_top_iff {K : Type u} [Field K] {x : Spec (
   refine ⟨fun h1 h0 ↦ ?_, fun h0 ↦ Scheme.basicOpen_of_isUnit _ ((IsUnit.mk0 _ h0).map _)⟩
   rw [h0, map_zero, Scheme.basicOpen_zero] at h1
   exact bot_ne_top h1
+
+/-- The homogeneous coordinates of a point with values in a field `K` are not all zero in `K`
+exactly when one of the sections does not vanish at the image of the point of `Spec K`. -/
+theorem ΓSpecIso_hom_comp_ne_zero_iff {K : Type u} [Field K] {x : Spec (.of K) ⟶ X}
+    {v : ι → Γ(Spec (.of K), ⊤)} (h : x.IsHomogeneousCoordinates M s v) :
+    (fun i ↦ (Scheme.ΓSpecIso (.of K)).hom (v i)) ≠ 0 ↔
+      ∃ i, x (IsLocalRing.closedPoint K) ∈ M.nonvanishingLocus (s i) := by
+  have h' : x.IsHomogeneousCoordinates M s fun i ↦
+      (Scheme.ΓSpecIso (.of K)).inv ((Scheme.ΓSpecIso (.of K)).hom (v i)) := by simpa using h
+  refine Function.ne_iff.trans (exists_congr fun i ↦ ?_)
+  rw [Pi.zero_apply, ← h'.preimage_nonvanishingLocus_eq_top_iff i]
+  exact IsLocalRing.closed_point_mem_iff.symm.trans (Scheme.Hom.mem_preimage ..)
 
 /-- If the sections have no common zero, the loci where the homogeneous coordinates of a point
 `x : T ⟶ X` are invertible cover `T`. -/

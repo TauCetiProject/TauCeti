@@ -27,6 +27,8 @@ related by
   absolute value under the canonical extension of completions.
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtensionEquiv`: when the local degree is
   `1`, the canonical map `K_v → L_w` is an isomorphism of topological `K_v`-algebras.
+* `IsDedekindDomain.HeightOneSpectrum.valued_norm_adicCompletion`: the field norm raises the
+  valuation to the inertia degree.
 * `IsDedekindDomain.HeightOneSpectrum.norm_norm_adicCompletion`: the field norm preserves
   normalized absolute values. This uses `TauCeti.normalizedValuationWithZero_norm` together
   with the residue-cardinality formula.
@@ -78,6 +80,20 @@ theorem norm_adicCompletionExtension
   congr 1
   ring
 
+/-- The valuation of the field norm between adic completions is the valuation raised to the inertia
+degree. -/
+@[simp]
+theorem valued_norm_adicCompletion
+    (v : HeightOneSpectrum R) (w : HeightOneSpectrum B)
+    [w.asIdeal.LiesOver v.asIdeal] (x : w.adicCompletion L) :
+    Valued.v (Algebra.norm (v.adicCompletion K) x) = Valued.v x ^ w.asIdeal.inertiaDeg R := by
+  have : Finite (R ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  have : Finite (B ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
+  have := finite_of_valuativeExtension (v.adicCompletion K) (w.adicCompletion L)
+  simpa only [normalizedValuationWithZero_adicCompletion, inertiaDegree_def,
+    finrank_residueField_adicCompletion, inv_pow, inv_inj] using
+    normalizedValuationWithZero_norm (K := v.adicCompletion K) x
+
 /-- The field norm between adic completions preserves the residue-cardinality normalized
 absolute value. This differs from extension of scalars, which raises it to the local degree. -/
 @[simp]
@@ -88,17 +104,12 @@ theorem norm_norm_adicCompletion
   have : Finite (R ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   have : Finite (B ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
   have := finite_of_valuativeExtension (v.adicCompletion K) (w.adicCompletion L)
-  have hval : Valued.v (Algebra.norm (v.adicCompletion K) x) =
-      Valued.v x ^ w.asIdeal.inertiaDeg R := by
-    simpa only [normalizedValuationWithZero_adicCompletion, inertiaDegree_def,
-      finrank_residueField_adicCompletion, inv_pow, inv_inj] using
-      normalizedValuationWithZero_norm (K := v.adicCompletion K) x
   by_cases hx : x = 0
   · simp [hx]
   have hcard : w.asIdeal.absNorm = v.asIdeal.absNorm ^ w.asIdeal.inertiaDeg R := by
     simpa only [natCard_residueField_adicCompletion_eq_absNorm] using
       natCard_residueField_adicCompletion_eq_pow_inertiaDeg (K := K) (L := L) v w
-  rw [FinitePlace.norm_def, FinitePlace.norm_def, hval, map_pow,
+  rw [FinitePlace.norm_def, FinitePlace.norm_def, valued_norm_adicCompletion, map_pow,
     WithZeroMulInt.toNNReal_neg_apply _ (by simpa using hx),
     WithZeroMulInt.toNNReal_neg_apply _ (by simpa using hx)]
   simp only [hcard, Nat.cast_pow, NNReal.coe_zpow,

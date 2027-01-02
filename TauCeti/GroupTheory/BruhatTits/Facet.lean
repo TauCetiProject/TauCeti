@@ -47,6 +47,7 @@ maximal facets (`Facet.isAlcove_iff_isMax`).
 * `TauCeti.BruhatTits.Facet`: the facets of the apartment, the sign classes of points.
 * `TauCeti.BruhatTits.Apartment.facet`: the facet of a point.
 * `TauCeti.BruhatTits.Facet.carrier`: the points of a facet.
+* `TauCeti.BruhatTits.Facet.lift`: the function on facets given by a function on points.
 * `TauCeti.BruhatTits.Facet.sign`: the sign of an affine root on a facet.
 * `TauCeti.BruhatTits.Facet.wall`: the union of the walls of all affine roots.
 * `TauCeti.BruhatTits.Facet.IsAlcove`: a facet meeting no wall.
@@ -212,9 +213,21 @@ open Apartment
 theorem ind {p : Facet φ → Prop} (h : ∀ x : Apartment φ, p x.facet) (F : Facet φ) : p F :=
   Quotient.ind h F
 
+/-- A function on the apartment which takes the same value at any two points of the same facet
+defines a function on the facets. -/
+noncomputable def lift {β : Sort*} (f : Apartment φ → β)
+    (h : ∀ x y : Apartment φ, x.facet = y.facet → f x = f y) : Facet φ → β :=
+  Quotient.lift f fun x y hxy ↦ h x y (Quotient.sound hxy)
+
+@[simp]
+theorem lift_facet {β : Sort*} (f : Apartment φ → β)
+    (h : ∀ x y : Apartment φ, x.facet = y.facet → f x = f y) (x : Apartment φ) :
+    lift f h x.facet = f x :=
+  (rfl)
+
 /-- The sign of an affine root on a facet, its common sign at the points of the facet. -/
 noncomputable def sign (F : Facet φ) (α : AffineRoot φ) : SignType :=
-  Quotient.lift (fun x : Apartment φ ↦ SignType.sign (α.eval x)) (fun _ _ h ↦ congrFun h α) F
+  lift (fun x ↦ SignType.sign (α.eval x)) (fun _ _ h ↦ facet_eq_facet_iff.mp h α) F
 
 @[simp]
 theorem sign_facet (x : Apartment φ) (α : AffineRoot φ) :

@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
+import TauCeti.Geometry.Manifold.Instances.Unitary.Special.Sphere
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Nonvanishing.LinearCocycle
+
+/-!
+# `SU(2)`-valued cochains on a manifold of dimension at most three
+
+Since `SU(2)` is the unit sphere of the four-dimensional space of quaternions, principal
+`SU(2)`-bundles over a compact manifold of dimension at most `3` are all isomorphic. This file
+proves a twisted form of this statement, for families `d i j` of functions on the double overlaps
+of an open cover which satisfy the cocycle identity only up to a central factor: two such families
+with the same central factors are related by a smooth `0`-cochain
+(`TauCeti.SU2.exists_contMDiffOn_mul_eq_mul_of_mem_center`). Families of this kind are the lifts to
+`SU(2)` of the transition functions of principal `SO(3)`-bundles.
+
+As for the smooth structure of `SU(2)`, matrices carry the `ℓ²` operator norm: the statements are
+made with `open scoped Matrix.Norms.L2Operator` and the local instance
+`Matrix.l2OpNormedAlgebraReal`.
+
+## References
+
+* N. Steenrod, *The Topology of Fibre Bundles*, Princeton University Press, 1951, §29
+  (cross-sections of a bundle with highly connected fibre).
+-/
+
+public section
+
+open Module Set
+open scoped ContDiff Manifold
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [T2Space M] [CompactSpace M]
+  {ι : Type*} {U : ι → Set M}
+
+open Quaternion
+open scoped Matrix.Norms.L2Operator
+
+attribute [local instance] Matrix.l2OpNormedAlgebraReal
+
+local notation "SU2" => Matrix.specialUnitaryGroup (Fin 2) ℂ
+/-- The model space of `SU(2)`. -/
+local notation "I₂" => Matrix.specialUnitaryGroup.model (Fin 2) ℂ
+
+/-- The unit quaternion of a special unitary matrix, as a homomorphism to the quaternions. -/
+private noncomputable def quat : SU2 →* ℍ[ℝ] :=
+  (Units.coeHom ℍ[ℝ]).comp specialUnitaryGroupToUnits
+
+/-- `quat g` is the coercion of the unit quaternion of `g`. -/
+private theorem quat_apply (g : SU2) : quat g = (specialUnitaryGroupToUnits g : ℍ[ℝ]) := rfl
+
+/-- Conjugation by a central element of `SU(2)`, which is a sign
+(`Quaternion.coe_specialUnitaryGroupToUnits_eq_one_or_neg_one_of_mem_center`), is trivial on the
+quaternions. -/
+private theorem quat_mul_mul_inv_of_mem_center {z : SU2} (hz : z ∈ Subgroup.center SU2)
+    (v : ℍ[ℝ]) : quat z * v * quat z⁻¹ = v := by
+  have hcomm : quat z * v = v * quat z := by
+    rcases coe_specialUnitaryGroupToUnits_eq_one_or_neg_one_of_mem_center hz with h | h <;>
+      simp [quat, h]
+  rw [hcomm, mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one]
+
+/-- **Families of lifts in `SU(2)` with the same defect are cohomologous in low dimension.** Let `M`
+be a compact manifold of dimension at most `3` with an open cover `U`, and let `d` and `d'` be
+families of smooth functions `U i ∩ U j → SU(2)` which satisfy the cocycle identity up to the same
+central factor on each triple overlap. Then there are smooth functions `s i : U i → SU(2)` with
+`s j * d' i j = d i j * s i` on the overlaps. -/
+theorem SU2.exists_contMDiffOn_mul_eq_mul_of_mem_center (hdim : finrank ℝ E ≤ 3)
+    (hU : ∀ i, IsOpen (U i)) (hcov : ∀ x, ∃ i, x ∈ U i) {d d' : ι → ι → M → SU2}
+    (hd : ∀ i j, ContMDiffOn I I₂ ∞ (d i j) (U i ∩ U j))
+    (hd' : ∀ i j, ContMDiffOn I I₂ ∞ (d' i j) (U i ∩ U j))
+    (hdd' : ∀ i j k, ∀ x ∈ U i ∩ U j ∩ U k, ∃ z ∈ Subgroup.center SU2,
+      d j k x * d i j x = z * d i k x ∧ d' j k x * d' i j x = z * d' i k x) :
+    ∃ s : ι → M → SU2, (∀ i, ContMDiffOn I I₂ ∞ (s i) (U i)) ∧
+      ∀ i j, ∀ x ∈ U i ∩ U j, s j x * d' i j x = d i j x * s i x := by
+  -- The maps `v ↦ d i j * v * (d' i j)⁻¹` of the quaternions form a linear cocycle, since the
+  -- common central factor cancels, and `s` normalizes a nowhere vanishing section of it.
+  let A (i j : ι) (x : M) : ℍ[ℝ] →L[ℝ] ℍ[ℝ] :=
+    ContinuousLinearMap.mul ℝ ℍ[ℝ] (quat (d i j x)) ∘L
+      (ContinuousLinearMap.mul ℝ ℍ[ℝ]).flip (quat (d' i j x)⁻¹)
+  have hA (i j x v) : A i j x v = quat (d i j x) * v * quat (d' i j x)⁻¹ := by
+    simp [A, mul_assoc]
+  have hself : ∀ i, ∀ x ∈ U i, ∀ v, A i i x v = v := by
+    intro i x hx v
+    obtain ⟨z, hz, h, h'⟩ := hdd' i i i x ⟨⟨hx, hx⟩, hx⟩
+    rw [hA, mul_right_cancel h, mul_right_cancel h', quat_mul_mul_inv_of_mem_center hz]
+  have hcomp : ∀ i j k, ∀ x ∈ U i ∩ U j ∩ U k, ∀ v, A j k x (A i j x v) = A i k x v := by
+    intro i j k x hx v
+    obtain ⟨z, hz, h, h'⟩ := hdd' i j k x hx
+    calc A j k x (A i j x v)
+        = quat (d j k x * d i j x) * v * quat (d' j k x * d' i j x)⁻¹ := by
+          simp only [hA, map_mul, mul_inv_rev, mul_assoc]
+      _ = quat z * (quat (d i k x) * v * quat (d' i k x)⁻¹) * quat z⁻¹ := by
+          rw [h, h']; simp only [map_mul, mul_inv_rev, mul_assoc]
+      _ = A i k x v := by rw [quat_mul_mul_inv_of_mem_center hz, hA]
+  have hsmooth : ∀ i j, ContMDiffOn I 𝓘(ℝ, ℍ[ℝ] →L[ℝ] ℍ[ℝ]) ∞ (A i j) (U i ∩ U j) := by
+    intro i j
+    have h₁ := (ContinuousLinearMap.mul ℝ ℍ[ℝ]).contMDiff (n := ∞) |>.comp_contMDiffOn
+      (contMDiff_coe_specialUnitaryGroupToUnits.comp_contMDiffOn (hd i j))
+    have h₂ := (ContinuousLinearMap.mul ℝ ℍ[ℝ]).flip.contMDiff (n := ∞) |>.comp_contMDiffOn
+      (contMDiff_coe_specialUnitaryGroupToUnits.comp_contMDiffOn (hd' i j).inv)
+    simp only [A, quat_apply]
+    exact h₁.clm_comp h₂
+  obtain ⟨s, hs, hs₀, hsA⟩ := exists_contMDiffOn_forall_ne_zero_of_linearCocycle (I := I) (U := U)
+    (A := A) (by rw [Quaternion.finrank_eq_four]; omega) hU hcov hself hcomp hsmooth
+  obtain ⟨r, hr, hrq⟩ := exists_contMDiffOn_specialUnitaryGroupToUnits_eq
+  have hrq' (v : ℍ[ℝ]) (hv : v ≠ 0) : quat (r v) = ‖v‖⁻¹ • v := by
+    rw [quat_apply]; exact hrq v hv
+  refine ⟨fun i x ↦ r (s i x), fun i ↦ hr.comp (hs i) fun x hx ↦ hs₀ i x hx, fun i j x hx ↦ ?_⟩
+  have hnorm (g : SU2) : ‖quat g‖ = 1 := by
+    rw [quat_apply]; exact norm_specialUnitaryGroupToUnits g
+  have hn : ‖s j x‖ = ‖s i x‖ := by
+    rw [hsA i j x hx, hA, norm_mul, norm_mul, hnorm, hnorm, one_mul, mul_one]
+  have hs : s j x * quat (d' i j x) = quat (d i j x) * s i x := by
+    rw [hsA i j x hx, hA, mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
+  apply coe_specialUnitaryGroupToUnits_injective
+  beta_reduce
+  rw [← quat_apply, ← quat_apply]
+  calc quat (r (s j x) * d' i j x)
+      = ‖s j x‖⁻¹ • (s j x * quat (d' i j x)) := by
+        rw [map_mul, hrq' _ (hs₀ j x hx.2), smul_mul_assoc]
+    _ = ‖s i x‖⁻¹ • (quat (d i j x) * s i x) := by rw [hn, hs]
+    _ = quat (d i j x * r (s i x)) := by
+        rw [map_mul, hrq' _ (hs₀ i x hx.1), mul_smul_comm]
+
+end TauCeti

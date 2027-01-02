@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 public import TauCeti.Algebra.Algebra.NatCast
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
@@ -62,6 +63,8 @@ non-discrete totally disconnected topological group admitting a compact open pro
 * `TauCeti.hasUnitProOrder_iff_forall_profiniteOrder_ne_zero`,
   `TauCeti.hasUnitProOrder_iff_forall_dvd_profiniteOrder`: equivalence with every prime dividing
   `TauCeti.profiniteOrder U` casting to a unit of `A`.
+* `TauCeti.HasUnitProOrder.sup`: the join of two subgroups of invertible pro-order, one of which
+  normalizes the other, has invertible pro-order.
 * `TauCeti.hasUnitProOrder_of_algebra`, `IsCompact.hasUnitProOrder_of_algebra`: compact groups and
   compact subgroups have invertible pro-order in characteristic zero.
 * `TauCeti.HasUnitProOrder.of_isOpen`, `TauCeti.HasUnitProOrder.openSubgroup`,
@@ -70,10 +73,13 @@ non-discrete totally disconnected topological group admitting a compact open pro
 * `TauCeti.HasUnitProOrder.subgroup`: inheritance from a profinite group to an arbitrary subgroup
   (in particular to every closed subgroup), a case of
   `TauCeti.HasUnitProOrder.subgroup_of_forall_mem_nhds_one`.
-* `TauCeti.HasUnitProOrder.of_isEmbedding`: inheritance along an embedding of topological groups
-  into a compact nonarchimedean group, for instance a profinite one.
+* `TauCeti.HasUnitProOrder.of_isEmbedding`: inheritance along an embedding into a compact
+  nonarchimedean group, for instance a profinite one.
 * `TauCeti.HasUnitProOrder.comap`, `TauCeti.HasUnitProOrder.comap_subtype`: the preimage of a
-  compact open subgroup under an embedding of topological groups, and its trace on a subgroup.
+  compact open subgroup under an embedding, if that subgroup is nonarchimedean, and its trace on a
+  subgroup.
+* `TauCeti.HasCofinalUnitProOrder.comap`: inheritance of `HasCofinalUnitProOrder` along a closed
+  embedding.
 * `TauCeti.IsProP.hasUnitProOrder`, `TauCeti.IsProP.hasUnitProOrder_iff`: invertible pro-order for
   compact pro-`p` groups when `IsUnit (p : A)`, and the exact criterion for nontrivial profinite
   pro-`p` groups.
@@ -408,6 +414,30 @@ theorem HasUnitProOrder.of_subgroup_of_isUnit_index {H : Subgroup U} (hH : HasUn
   rw [← (H.map (QuotientGroup.mk' N.toSubgroup)).card_mul_index, Nat.cast_mul]
   exact hcard_img.mul hind_img
 
+/-- If two subgroups `H` and `K` of `U` have invertible pro-order in `A` and `H` normalizes `K`,
+then so does the subgroup `H ⊔ K`. Neither subgroup need be open or compact. -/
+theorem HasUnitProOrder.sup {H K : Subgroup U} (hH : HasUnitProOrder A H)
+    (hK : HasUnitProOrder A K) (hHK : H ≤ Subgroup.normalizer K) :
+    HasUnitProOrder A (H ⊔ K : Subgroup U) := by
+  intro N
+  have hN {L : Subgroup U} (hL : HasUnitProOrder A L) (hle : L ≤ H ⊔ K) :
+      IsUnit (N.toSubgroup.relIndex (L.subgroupOf (H ⊔ K)) : A) := by
+    have h := ((Subgroup.hasUnitProOrder_subgroupOf_iff hle).2 hL).isUnit_index_openNormalSubgroup
+      (N.comap (L.subgroupOf (H ⊔ K)).subtype continuous_subtypeVal)
+    rwa [OpenNormalSubgroup.toSubgroup_comap N _ continuous_subtypeVal] at h
+  have := Subgroup.normal_subgroupOf_sup_of_le_normalizer hHK
+  -- The index of `N` is the product of those of `N` in `N K` and of `N K` in the whole group.
+  have hdvd : (N.toSubgroup ⊔ K.subgroupOf (H ⊔ K)).index ∣
+      N.toSubgroup.relIndex (H.subgroupOf (H ⊔ K)) := by
+    have htop : H.subgroupOf (H ⊔ K) ⊔ (N.toSubgroup ⊔ K.subgroupOf (H ⊔ K)) = ⊤ := by
+      rw [sup_left_comm, (Subgroup.codisjoint_subgroupOf_sup H K).eq_top, sup_top_eq]
+    rw [← Subgroup.relIndex_top_right, ← htop, Subgroup.relIndex_sup_right]
+    exact Subgroup.relIndex_dvd_of_le_left _ le_sup_left
+  rw [← Subgroup.index_eq_card, ← Subgroup.relIndex_mul_index
+    (le_sup_left : N.toSubgroup ≤ N.toSubgroup ⊔ K.subgroupOf (H ⊔ K)),
+    Subgroup.relIndex_sup_left, Nat.cast_mul]
+  exact (hN hK le_sup_right).mul ((hN hH le_sup_left).natCast_of_dvd hdvd)
+
 /-- In a compact group with separately continuous multiplication, invertible pro-order passes to
 every open subgroup, through the open normal core in the ambient group. -/
 theorem HasUnitProOrder.of_isOpen [SeparatelyContinuousMul U] [CompactSpace U]
@@ -508,8 +538,9 @@ theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [T
   (hU.subgroup_of_forall_mem_nhds_one NonarchimedeanGroup.is_nonarchimedean f.range).of_equiv
     (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
 
-/-- The preimage of a compact open subgroup of invertible pro-order under an embedding of
-topological groups has invertible pro-order, if the compact open subgroup is nonarchimedean. -/
+/-- The preimage of a compact open subgroup of invertible pro-order under an embedding has
+invertible pro-order, if the subgroup is nonarchimedean. This holds in particular if the ambient
+group is nonarchimedean. -/
 theorem HasUnitProOrder.comap {A G Γ : Type*} [Semiring A] [Group G] [TopologicalSpace G]
     [Group Γ] [TopologicalSpace Γ] {U₀ : OpenSubgroup G} [NonarchimedeanGroup U₀]
     (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G))
@@ -763,6 +794,20 @@ theorem HasCofinalUnitProOrder.of_equiv {H : Type w} [Group H] [TopologicalSpace
 theorem hasCofinalUnitProOrder_congr {H : Type w} [Group H] [TopologicalSpace H] (e : G ≃ₜ* H) :
     HasCofinalUnitProOrder A G ↔ HasCofinalUnitProOrder A H :=
   ⟨fun h ↦ h.of_equiv e, fun h ↦ h.of_equiv e.symm⟩
+
+/-- `HasCofinalUnitProOrder` passes to a group with a closed embedding into a group with
+separately continuous multiplication, in particular to every closed subgroup. -/
+theorem HasCofinalUnitProOrder.comap {H : Type w} [Group H] [TopologicalSpace H]
+    [SeparatelyContinuousMul G] (hG : HasCofinalUnitProOrder A G) {f : H →* G}
+    (hf : Topology.IsClosedEmbedding f) : HasCofinalUnitProOrder A H := by
+  have := hG.isTopologicalGroup
+  have := hG.nonarchimedeanGroup
+  intro s hs
+  rw [hf.isInducing.nhds_eq_comap, map_one, Filter.mem_comap] at hs
+  obtain ⟨t, ht, hts⟩ := hs
+  obtain ⟨K, hKc, hKu, hKt⟩ := hG t ht
+  exact ⟨K.comap f hf.continuous, hf.isCompact_preimage hKc,
+    hKu.comap hKc hf.isEmbedding, (Set.preimage_mono hKt).trans hts⟩
 
 /-- A product of two topological groups with `HasCofinalUnitProOrder` in `A` again has
 `HasCofinalUnitProOrder` in `A`. -/

@@ -95,11 +95,12 @@ theorem bracketCharacter_comp {R Γ' Λ' : Type*} [CommRing R]
   ext v
   simp only [bracketCharacter_apply, AddMonoidHom.comp_apply, h, h']
 
-/-- Casting integral characters to the coefficient ring commutes with the bracket character. -/
-theorem bracketCharacter_intCast (R : Type*) [CommRing R] (ρ : Γ →+ Λ) (n n' : Γ)
-    (m m' : Λ →+ ℤ) :
-    bracketCharacter ρ n n' ((Int.castAddHom R).comp m) ((Int.castAddHom R).comp m') =
-      (Int.castAddHom R).comp (bracketCharacter ρ n n' m m') := by
+/-- Composing characters with a homomorphism of coefficient rings commutes with the bracket
+character. -/
+theorem bracketCharacter_ringHom_comp {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (ρ : Γ →+ Λ) (n n' : Γ) (m m' : Λ →+ R) :
+    bracketCharacter ρ n n' (f.toAddMonoidHom.comp m) (f.toAddMonoidHom.comp m') =
+      f.toAddMonoidHom.comp (bracketCharacter ρ n n' m m') := by
   ext v
   simp
 

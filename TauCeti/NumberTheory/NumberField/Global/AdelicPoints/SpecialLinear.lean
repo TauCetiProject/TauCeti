@@ -36,6 +36,8 @@ a basis of neighbourhoods of the identity in `GLₙ(𝔸_{K,f})`.
   points.
 * `TauCeti.AdelicPoints.pointsMulEquiv_rationalToReal`: on `SLₙ(K)`, the inclusion of the rational
   points in the real points is the entrywise map.
+* `TauCeti.AdelicPoints.map_map_rationalToReal_globalPoints_specialLinear_empty`: the integral
+  points of `SLₙ` have image `SLₙ(R)` in `SLₙ(ℝ)`.
 * `TauCeti.AdelicPoints.exists_ne_bot_forall_mem_levelArithmetic_specialLinear`: for an open
   level `U` of `SLₙ`, the group `Γ_{x,U}` contains the image of a principal congruence subgroup.
 -/
@@ -134,6 +136,24 @@ theorem pointsMulEquiv_rationalToReal [Algebra K ℝ]
   rw [rationalToReal_def]
   simpa only [AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId] using
     SpecialLinear.pointsMulEquiv_mapValue K n (Algebra.ofId K ℝ) g
+
+/-- The integral points of the standard model of `SLₙ` over `R` have image `SLₙ(R)` in
+`SLₙ(ℝ)`. -/
+theorem map_map_rationalToReal_globalPoints_specialLinear_empty [Algebra K ℝ] :
+    (((IntegralModel.SIntegerModel.specialLinear K n (∅ : Set (HeightOneSpectrum R))).globalPoints ∅
+      subset_rfl).map (rationalToReal K (SpecialLinear.coordinateHopfAlgebra K n))).map
+        (SpecialLinear.pointsMulEquiv (A := ℝ) K n : _ →* Matrix.SpecialLinearGroup (Fin n) ℝ) =
+      (Matrix.SpecialLinearGroup.map (n := Fin n)
+        ((algebraMap K ℝ).comp (algebraMap R K))).range := by
+  have h : (SpecialLinear.pointsMulEquiv (A := ℝ) K n :
+        _ →* Matrix.SpecialLinearGroup (Fin n) ℝ).comp
+          (rationalToReal K (SpecialLinear.coordinateHopfAlgebra K n)) =
+      (Matrix.SpecialLinearGroup.map (algebraMap K ℝ)).comp
+        (SpecialLinear.pointsMulEquiv (A := K) K n : _ →* Matrix.SpecialLinearGroup (Fin n) K) :=
+    MonoidHom.ext (pointsMulEquiv_rationalToReal K n)
+  rw [Subgroup.map_map, h, ← Subgroup.map_map,
+    IntegralModel.SIntegerModel.map_globalPoints_specialLinear_empty, ← MonoidHom.range_comp,
+    Matrix.SpecialLinearGroup.map_comp_map]
 
 variable {K n}
 

@@ -51,7 +51,9 @@ is admissible and the Strichartz estimate puts `S(t) f` in `L^q(ℝ; L^{α+2})`
   `2/q + d/(α + 2) = d/2` (`TauCeti.NLS.two_div_strichartzExponent_add`); `q ≥ 2` exactly when
   `(d - 2)α ≤ 4` (`TauCeti.NLS.two_le_strichartzExponent_iff`), `q > α + 2` exactly when `dα < 4`
   (`TauCeti.NLS.add_two_lt_strichartzExponent_iff`), and `q = α + 2` at the mass-critical power
-  `dα = 4` (`TauCeti.NLS.strichartzExponent_eq_add_two`).
+  `dα = 4` (`TauCeti.NLS.strichartzExponent_eq_add_two`). For `(d - 2)α ≤ 4` the pair
+  `(q, α + 2)` satisfies all the hypotheses of the Strichartz estimates
+  (`TauCeti.NLS.admissible_ofReal_strichartzExponent`).
 * `TauCeti.IsNLSSolution μ α T u`: `u` is a solution on `[0, T)`. It restricts to every shorter
   interval (`TauCeti.IsNLSSolution.mono`) and depends only on the values of `u` on `[0, T)`
   (`TauCeti.IsNLSSolution.congr`).
@@ -187,6 +189,25 @@ theorem two_lt_finrank_of_ofReal_strichartzExponent_eq_two (hα : 0 < α)
   have hd : 0 < (finrank ℝ E : ℝ) - 2 :=
     (mul_pos_iff_of_pos_right hα).1 (hq.symm ▸ (four_pos : (0 : ℝ) < 4))
   exact_mod_cast sub_pos.1 hd
+
+/-- **The pair `(q, α + 2)` is admissible.** For `α > 0`, `d ≥ 1` and `(d - 2)α ≤ 4` the extended
+exponents `q = 4(α + 2)/(dα)` and `α + 2` satisfy the hypotheses of the Strichartz estimates:
+`q ≥ 2`, `d ≥ 3` at the endpoint `q = 2`, and the scaling relation. Both are Hölder conjugate to
+their conjugate exponents, which are the exponents of the dual Strichartz space. -/
+theorem admissible_ofReal_strichartzExponent (hα : 0 < α) (hE : 0 < finrank ℝ E)
+    (hαd : ((finrank ℝ E : ℝ) - 2) * α ≤ 4) :
+    2 ≤ ENNReal.ofReal (strichartzExponent E α) ∧
+      (ENNReal.ofReal (strichartzExponent E α) = 2 → 2 < finrank ℝ E) ∧
+      2 * ((ENNReal.ofReal (strichartzExponent E α))⁻¹).toReal +
+        finrank ℝ E * ((ENNReal.ofReal (α + 2))⁻¹).toReal = finrank ℝ E / 2 ∧
+      (ENNReal.ofReal (strichartzExponent E α)).conjExponent.HolderConjugate
+        (ENNReal.ofReal (strichartzExponent E α)) ∧
+      (ENNReal.ofReal (α + 2)).conjExponent.HolderConjugate (ENNReal.ofReal (α + 2)) :=
+  have hq := two_le_ofReal_strichartzExponent hα hE hαd
+  ⟨hq, two_lt_finrank_of_ofReal_strichartzExponent_eq_two hα,
+    two_mul_toReal_inv_ofReal_strichartzExponent_add hα.le,
+    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hq)).symm,
+    (ENNReal.HolderConjugate.conjExponent (one_le_two.trans (two_lt_ofReal_add_two hα).le)).symm⟩
 
 /-- Outside the range `α > 0`, `d > 0`, one of the exponents `q` and `α + 2` is not positive. -/
 theorem ofReal_strichartzExponent_eq_zero_or (h : ¬(0 < α ∧ 0 < finrank ℝ E)) :

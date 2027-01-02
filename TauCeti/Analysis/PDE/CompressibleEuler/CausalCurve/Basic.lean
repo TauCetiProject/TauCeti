@@ -26,6 +26,10 @@ on them, and the existence of straight causal curves near a point.
   `TauCeti.CompressibleEuler.IsPastCausalCurve.exists_union_eqOn`: concatenation of causal curves.
 * `TauCeti.CompressibleEuler.IsPastInextendible.inter_Iic`: the part of a past-inextendible curve
   before one of its times is past-inextendible.
+* `TauCeti.CompressibleEuler.IsPastInextendible.left_mem_of_forall_exists`: past-inextendible causal
+  curves which stay in a complete subset of `D`, for example a compact one, and along which
+  `‖v‖ + c` is bounded reach the initial time, if causal curves can be continued into the past from
+  every later point of `D`.
 * `TauCeti.CompressibleEuler.isCausalCurve_of_forall_Icc`: a curve which is causal on every compact
   subinterval is causal.
 * `TauCeti.CompressibleEuler.IsCausalCurve.mono_cone` and
@@ -36,6 +40,8 @@ on them, and the existence of straight causal curves near a point.
   `p` within `D`. Then a velocity in the open cone at `p` gives a causal segment in `D` which ends
   at `p` if `D` is a neighbourhood of `p` within the times up to that of `p`, and one which starts
   at `p` if `D` is a neighbourhood of `p` within the times from that of `p` on.
+* `TauCeti.CompressibleEuler.exists_lt_isPastCausalCurve_Icc`: in particular, where `c > 0` causal
+  curves can be continued into the past from the interior points of `D`.
 
 ## References
 
@@ -178,6 +184,27 @@ theorem IsPastInextendible.inter_Iic (hx : IsPastCausalCurve κ D p J x)
       fun h ↦ hzx ⟨ht, h⟩
   exact Subset.antisymm (fun t ht ↦ ⟨hJ ▸ Or.inl ht, hy.isGreatest.2 ht⟩) hsub
 
+/-- **Past-inextendible causal curves reach the initial time.** Let `D` lie in `[t₀, ∞) × E`, and
+let every point of `D` after the time `t₀` be the end of a past causal curve in `D` which starts
+earlier. A past-inextendible past causal curve in `D` which stays in a complete subset of `D`, for
+example a compact one, and along which `‖v‖ + c` is bounded is defined at the time `t₀`. -/
+theorem IsPastInextendible.left_mem_of_forall_exists {t₀ : ℝ} (hD : D ⊆ Ici t₀ ×ˢ univ)
+    (hext : ∀ q ∈ D, t₀ < q.1 → ∃ a < q.1, ∃ y, IsPastCausalCurve κ D q (Icc a q.1) y)
+    (hx : IsPastCausalCurve κ D p J x) (hinext : IsPastInextendible κ D p J x) {C : Set (ℝ × E)}
+    (hC : IsComplete C) (hCD : C ⊆ D) (hxC : ∀ t ∈ J, (t, x t) ∈ C) {M : ℝ}
+    (hM : ∀ t ∈ J, ‖(κ (t, x t)).2‖ + (κ (t, x t)).1 ≤ M) : t₀ ∈ J := by
+  have hJ₀ : ∀ t ∈ J, t₀ ≤ t := fun t ht ↦ (hD (hx.mem t ht)).1
+  have hbelow : BddBelow J := ⟨t₀, hJ₀⟩
+  have haJ := hinext.sInf_mem_of_isComplete hx hbelow hC hCD hxC hM
+  rcases (hJ₀ _ haJ).eq_or_lt with haeq | halt
+  · exact haeq ▸ haJ
+  -- After the time `t₀` a causal curve ending at the left end contradicts inextendibility.
+  obtain ⟨b, hb, y, hy⟩ := hext _ (hx.mem _ haJ) halt
+  obtain ⟨z, hz, -, hzx⟩ := hy.exists_union_eqOn hx ⟨haJ, fun t ht ↦ csInf_le hbelow ht⟩ rfl
+  have hbJ := (isPastInextendible_iff.1 hinext _ z hz subset_union_right hzx).subset
+    (.inl (left_mem_Icc.2 hb.le))
+  exact absurd hb (csInf_le hbelow hbJ).not_gt
+
 /-! ### Straight causal curves -/
 
 /-- **Local existence of straight causal curves.** Let `κ = (c, v)` be continuous at `p` within `D`,
@@ -213,6 +240,15 @@ theorem exists_isPastCausalCurve_add_smul (hD : D ∈ 𝓝[Iic p.1 ×ˢ univ] p)
     fun t ht ↦ ⟨ht.2, ht.1, by linarith [ht.2]⟩
   refine ⟨δ, hδ, h.restrict ordConnected_Icc hsub (fun t ht ↦ h.mem t (hsub ht)) fun _ _ ↦ rfl,
     ⟨⟨by linarith, le_rfl⟩, fun t ht ↦ ht.2⟩, by simp⟩
+
+/-- **Continuation into the past.** Let `κ = (c, v)` be continuous at `p` within `D`, with
+`c(p) > 0`. If `D` is a neighbourhood of `p` within the times up to that of `p`, for example a
+neighbourhood of `p`, then `p` is the end of a past causal curve in `D` which starts earlier. -/
+theorem exists_lt_isPastCausalCurve_Icc (hD : D ∈ 𝓝[Iic p.1 ×ˢ univ] p)
+    (hκ : ContinuousWithinAt κ D p) (hc : 0 < (κ p).1) :
+    ∃ a < p.1, ∃ y, IsPastCausalCurve κ D p (Icc a p.1) y := by
+  obtain ⟨δ, hδ, h⟩ := exists_isPastCausalCurve_add_smul hD hκ (u := (κ p).2) (by simpa using hc)
+  exact ⟨p.1 - δ, sub_lt_self _ hδ, _, h⟩
 
 /-- **Causal segments into the future.** If `D` is a neighbourhood of `p` within the times from that
 of `p` on, and `u` lies in the open cone at `p`, then the segment of velocity `u` starting at `p` is

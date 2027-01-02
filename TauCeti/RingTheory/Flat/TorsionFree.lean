@@ -45,9 +45,6 @@ invariant of `B`.
 * `Module.Flat.of_isBezout`: every torsion-free module over a Bézout domain is flat.
 * `Module.Flat.baseChange_of_isDedekindDomain`: the base change of a torsion-free module over a
   domain to a localization of the domain which is a Dedekind domain is flat.
-* `Module.IsTorsionFree.of_flat_localization`: if the localization of an `R`-algebra `S` at a
-  submonoid of nonzerodivisors is flat over `R`, for instance étale, then `S` is torsion free over
-  `R`.
 * `Module.Flat.hasUniqueDiv`: over any commutative semiring whose additive monoid is torsion-free,
   flat modules have torsion-free additive monoid.
 * `Module.IsTorsionFree.tensorProduct_of_flat`: over a domain, flat base change preserves
@@ -73,14 +70,6 @@ instance Module.Flat.of_isBezout {R M : Type*} [CommRing R] [IsDomain R] [IsBezo
     [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M] : Module.Flat R M :=
   Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
     (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
-
-/-- If an `R`-algebra `S` is localized at a submonoid `M` of nonzerodivisors and `S_M` is flat over
-`R`, for instance étale, then `S` is torsion free over `R`: it embeds in `S_M`. -/
-theorem Module.IsTorsionFree.of_flat_localization {R S : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] {M : Submonoid S} (hM : M ≤ nonZeroDivisors S)
-    [Module.Flat R (Localization M)] : Module.IsTorsionFree R S :=
-  let g := IsScalarTower.toAlgHom R S (Localization M)
-  Function.Injective.moduleIsTorsionFree g (IsLocalization.injective _ hM) (map_smul g)
 
 /-- A flat module over a commutative semiring with torsion-free additive monoid has torsion-free
 additive monoid. -/

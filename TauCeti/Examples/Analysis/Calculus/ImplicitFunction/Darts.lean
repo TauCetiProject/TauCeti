@@ -34,8 +34,9 @@ as the fixed point of the gradient step `Φ (α, w) = w - ξ ∇_w g (α, w)`.
   its chain-rule expansion `∂_α E (α, w') - ξ ∂²_{α w} g (α, w) ∂_w E (α, w')` at the stepped
   weights `w' = Φ (α, w)` (DARTS, display (7)). At the optimum `w = α` it is
   `(1 + 2 ξ) α - 2`, while the first-order gradient is `α - 2`: they differ by `2 ξ α`, which is
-  not zero, although the stepped weights `w'` equal `w`. The three gradients vanish at `α = 2`
-  (first order), `α = 2 / (1 + 2 ξ)` (one step) and `α = 1` (the true optimum).
+  not zero when `ξ ≠ 0` and `α ≠ 0`, although the stepped weights `w'` equal `w`. The three
+  gradients vanish at `α = 2` (first order), `α = 2 / (1 + 2 ξ)` (one step) and `α = 1` (the true
+  optimum).
 * For `0 < ξ ≤ 1 / 2` the errors of the two approximations are exactly
   `‖∂_w E‖ ‖∂_α Φ‖ / (1 - q)` and `‖∂_w E‖ q ‖∂_α Φ‖ / (1 - q)`, all partial derivatives taken at
   `(α, w (α))`: here `‖∂_w E‖ = |α|` and `‖∂_α Φ‖ = 2 ξ`. For any family of `q`-contractions
@@ -48,7 +49,8 @@ as the fixed point of the gradient step `Φ (α, w) = w - ξ ∇_w g (α, w)`.
 * H. Liu, K. Simonyan, Y. Yang, *DARTS: Differentiable architecture search*, ICLR 2019,
   arXiv:1806.09055, §2.3, displays (5)–(7) and Figure 2.
 * R. Grazzi, L. Franceschi, M. Pontil, S. Salzo, *On the iteration complexity of hypergradient
-  computation*, ICML 2020, arXiv:2006.16218, Lemma 2.2, for the hypergradient of a fixed point.
+  computation*, ICML 2020, arXiv:2006.16218, equations (4) and (5), proved as Theorem A.1, for the
+  hypergradient of a fixed point.
 -/
 
 public section
@@ -209,7 +211,7 @@ theorem spatialFDeriv_innerStep (ξ l w : ℝ) :
   simp
 
 /-- The inverse of `1 - ∂_w Φ (α, w)`, which is multiplication by `2 ξ`, is multiplication by
-`(2 ξ)⁻¹`. -/
+`(2 ξ)⁻¹`. For `ξ = 0` the operator is not invertible, and both sides are `0` by convention. -/
 theorem inverse_one_sub_spatialFDeriv_innerStep (ξ l w : ℝ) :
     (1 - spatialFDeriv (𝕜 := ℝ) (innerStep ξ) w l).inverse = toSpanSingleton ℝ (2 * ξ)⁻¹ := by
   have h : 1 - spatialFDeriv (𝕜 := ℝ) (innerStep ξ) w l = (2 * ξ) • .id ℝ ℝ := by

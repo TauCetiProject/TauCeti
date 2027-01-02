@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SpectralCoordinates
 
+import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SuccessiveMinima
+
 /-!
 # The represented operator of a compact form pair in an eigenbasis
 
@@ -41,7 +43,10 @@ describes `A` in the coordinates `⟪b k, x⟫` of `H`.
   finitely many `λ k` lie below any bound (`TauCeti.CompactFormPair.finite_setOf_eigenvalue_le`).
   Off the eigenvalues the resolvent `(z - A)⁻¹` is the coefficient multiplier
   `x ↦ ∑ (z - λ k)⁻¹ ⟪b k, x⟫ b k`
-  (`TauCeti.CompactFormPair.inner_resolvent_closedFormOperator`).
+  (`TauCeti.CompactFormPair.inner_resolvent_closedFormOperator`). Its norm is
+  `1 / infDist z {λ k}` (`TauCeti.CompactFormPair.norm_resolvent_closedFormOperator`); without a
+  chosen eigenbasis, this is `1 / infDist z (spectrum A)` when `H` is complete
+  (`TauCeti.CompactFormPair.norm_resolvent_closedFormOperator_eq_inv_infDist_spectrum`).
 * **The weak equation.** When `V` is complete, for real `μ` and `g : H` the weak equation
   `a(w, v) - μ ⟪j w, j v⟫ = ⟪g, j v⟫` for all `v` is solvable exactly when `g` is orthogonal to
   the `b k` with `λ k = μ` (`TauCeti.CompactFormPair.exists_forall_form_apply_sub_eq_iff`): this
@@ -103,6 +108,8 @@ theorem inner_closedFormOperator_apply {u : V} {lam : ℝ} (hu : u ∈ P.formEig
     (v := ⟨_, inclusion_mem_domain_closedFormOperator_iff.2
       (formEigenspace_le_operatorDomainV _ hu)⟩)
     ((closedFormOperator_apply_eq_smul_iff _).2 ⟨u, hu, rfl⟩) x
+
+section Eigenbasis
 
 variable {ι : Type*} {b : HilbertBasis ι 𝕜 H} {u : ι → V} {lam : ι → ℝ}
   (hb : ∀ k, P.inclusion (u k) = b k) (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
@@ -179,6 +186,17 @@ theorem inner_resolvent_closedFormOperator {z : 𝕜} (hz : ∀ k, z ≠ lam k) 
   rw [closedFormOperator_eq_diagonalPMap hb heq] at hz' ⊢
   exact b.inner_resolvent_diagonalPMap _ hz' x k
 
+/-- **The norm of the resolvent.** If `V` is complete and the images `j (u k)` of variational
+eigenvectors form a Hilbert basis `b` of `H`, with eigenvalues `λ k`, then at every `z` that is none
+of the `λ k` the resolvent `(z - A)⁻¹` has norm `1 / infDist z {λ k}`. When `H = 0` there is no
+eigenvalue and both sides are `0`. -/
+theorem norm_resolvent_closedFormOperator {z : 𝕜} (hz : ∀ k, z ≠ lam k) :
+    ‖(ContinuousLinearMap.closedFormOperator P.inclusion P.injective P.denseRange
+        P.form).resolvent z‖ = (Metric.infDist z (Set.range fun k ↦ (lam k : 𝕜)))⁻¹ := by
+  have hz' := (mem_continuousResolventSet_iff hb heq).2 hz
+  rw [closedFormOperator_eq_diagonalPMap hb heq] at hz' ⊢
+  exact b.norm_resolvent_diagonalPMap _ hz'
+
 /-! ### The weak equation at a real spectral parameter -/
 
 /-- **Solvability of the weak equation.** If `V` is complete and the images `j (u k)` of
@@ -229,6 +247,26 @@ theorem exists_forall_form_apply_sub_eq_iff (μ : ℝ) (g : H) :
     obtain ⟨w, hw, hf⟩ := (ContinuousLinearMap.mem_graph_closedFormOperator_iff _ _ _ _).1 hgraph
     refine ⟨w, fun v ↦ ?_⟩
     rw [hf, hw, inner_add_left, inner_smul_left, conj_ofReal, add_sub_cancel_right]
+
+end Eigenbasis
+
+/-! ### The norm of the resolvent without a chosen eigenbasis -/
+
+/-- **The norm of the resolvent is the reciprocal of the distance to the spectrum.** If `V` and `H`
+are complete, then at every point `z` of the resolvent set of the represented operator `A`,
+`‖(z - A)⁻¹‖ = 1 / infDist z (spectrum A)`. When `H = 0` the spectrum is empty and both sides
+are `0`. -/
+theorem norm_resolvent_closedFormOperator_eq_inv_infDist_spectrum [CompleteSpace V]
+    [CompleteSpace H] {z : 𝕜}
+    (hz : z ∈ (ContinuousLinearMap.closedFormOperator P.inclusion P.injective P.denseRange
+      P.form).continuousResolventSet) :
+    ‖(ContinuousLinearMap.closedFormOperator P.inclusion P.injective P.denseRange
+        P.form).resolvent z‖ =
+      (Metric.infDist z (ContinuousLinearMap.closedFormOperator P.inclusion P.injective
+        P.denseRange P.form).spectrum)⁻¹ := by
+  obtain ⟨ι, b, u, lam, hb, heq⟩ := P.exists_hilbertBasis_formEigenspace
+  rw [spectrum_closedFormOperator hb heq]
+  exact norm_resolvent_closedFormOperator hb heq ((mem_continuousResolventSet_iff hb heq).1 hz)
 
 end CompactFormPair
 

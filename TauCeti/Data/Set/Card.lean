@@ -780,6 +780,12 @@ theorem encard_le_encard_iff_ncard_le_ncard {α β : Type*} {s : Set α} {t : Se
     s.encard ≤ t.encard ↔ s.ncard ≤ t.ncard := by
   rw [← hs.cast_ncard_eq, ← ht.cast_ncard_eq, Nat.cast_le]
 
+/-- A finite set has extended cardinality below a finite bound exactly when its natural
+cardinality is below the corresponding natural bound. -/
+theorem Finite.encard_lt_iff_ncard_lt_toNat {α : Type*} {s : Set α} (hs : s.Finite)
+    {r : ℕ∞} (hr : r ≠ ⊤) : s.encard < r ↔ s.ncard < r.toNat := by
+  rw [← Nat.cast_lt (α := ℕ∞), ENat.natCast_toNat hr, hs.cast_ncard_eq]
+
 /-- Cardinality of the disjoint union of an optional empty list `[]` (present when `P` holds) and
 cons-images `List.cons a '' S a` over `a ∈ T`. -/
 theorem ncard_nil_union_biUnion_cons {α : Type*} (P : Prop) [Decidable P]

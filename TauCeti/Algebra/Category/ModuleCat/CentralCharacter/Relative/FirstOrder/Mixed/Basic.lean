@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed.Basic
 
 /-!
@@ -51,7 +52,8 @@ restricted to the character fibers.
 ## Main results
 
 * `TauCeti.derivationLieAlgebra.mixedTransport_eq`: the mixed transport as the composite of the
-  transports through given intermediate characters.
+  transports through given intermediate characters, and
+  `TauCeti.derivationLieAlgebra.mixedTransportCompIso` the corresponding isomorphism.
 * `TauCeti.derivationLieAlgebra.mixedTransportIso_trans_mixedTransportInnerIso`: the compositor
   carries the comparison of mixed transports to that of transports along the brackets.
 * `TauCeti.derivationLieAlgebra.mixedTransportInnerIso_zero`,
@@ -59,6 +61,8 @@ restricted to the character fibers.
   `TauCeti.derivationLieAlgebra.mixedTransportInnerIso_symm`: the identity and composition laws.
 * `TauCeti.derivationLieAlgebra.mixedTransportIsoOfLieEq_eq_trans`: the comparison for
   `⁅D, E⁆ = F + ad w` is the change from `F` to `⁅D, E⁆`, followed by the mixed compositor.
+* `TauCeti.derivationLieAlgebra.mixedTransportIsoOfLieEq_add_center_eq_iff`: adding `z ∈ Z` to `w`
+  does not change this comparison exactly when `e f χ(z)` acts as zero on `C(χ)`.
 * `TauCeti.derivationLieAlgebra.mixedTransportIsoOfLieEq_trans_mixedTransportInnerIso`: changing `D`
   and `E` by inner derivations changes the witness `w`.
 
@@ -124,6 +128,51 @@ theorem mixedTransport_eq {χ₁ χ₂ χ₃ : Subalgebra.center k Λ →ₐ[k] 
     h₃ ▸ (Derivation.firstOrderCharacter_neg_firstOrderCharacter ..).symm
   subst h₁ h₂
   rfl
+
+section CompIso
+
+variable {χ₁ χ₂ χ₃ : Subalgebra.center k Λ →ₐ[k] S}
+  (h₁ : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ₁)
+  (h₂ : (restrictCenter k Λ E).firstOrderCharacter f hf χ₁ = χ₂)
+  (h₃ : (restrictCenter k Λ D).firstOrderCharacter e he χ₃ = χ₂)
+  (h₄ : (restrictCenter k Λ E).firstOrderCharacter f hf χ' = χ₃)
+
+/-- The composite of the four transports through given intermediate characters is isomorphic to the
+mixed transport, by the identity on elements. This is the equality
+`TauCeti.derivationLieAlgebra.mixedTransport_eq`, as an isomorphism. -/
+noncomputable def mixedTransportCompIso :
+    (firstOrderTransport.{w} e he hD h₁).functor ⋙ (firstOrderTransport f hf hE h₂).functor ⋙
+        (firstOrderTransport e he hD h₃).inverse ⋙ (firstOrderTransport f hf hE h₄).inverse ≅
+      mixedTransport.{w} he hf hD hE h :=
+  eqToIso (mixedTransport_eq he hf h₁ h₂ h₃ h₄).symm
+
+/-- The isomorphism `mixedTransportCompIso` is the identity on elements. -/
+theorem mixedTransportCompIso_hom_app_hom_hom_apply
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    ((mixedTransportCompIso he hf (hD := hD) (hE := hE) (h := h) h₁ h₂ h₃ h₄).hom.app M).hom.hom m =
+      m := by
+  obtain rfl : χ₃ = (-restrictCenter k Λ D).firstOrderCharacter e he χ₂ :=
+    h₃ ▸ (Derivation.firstOrderCharacter_neg_firstOrderCharacter ..).symm
+  subst h₁ h₂
+  -- Now the isomorphism is `eqToIso` of an equality whose two sides agree by definition, so it is
+  -- the identity.
+  rfl
+
+/-- The inverse of `mixedTransportCompIso` is the identity on elements. -/
+theorem mixedTransportCompIso_inv_app_hom_hom_apply
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    ((mixedTransportCompIso he hf (hD := hD) (hE := hE) (h := h) h₁ h₂ h₃ h₄).inv.app M).hom.hom m =
+      m := by
+  let i := mixedTransportCompIso.{w} he hf (hD := hD) (hE := hE) (h := h) h₁ h₂ h₃ h₄
+  -- By definition the transports of `M` have the elements of `M`, the identity morphism is the
+  -- identity on them, and a composite of morphisms is evaluated one factor after the other. So the
+  -- equation `i.hom ≫ i.inv = 𝟙` at `m` is used as a term: `rw` does not identify the underlying
+  -- types of `M` and of its transports, which `ModuleCat.fullSubcategory_comp_hom_hom_apply` needs.
+  exact (congrArg (i.inv.app M).hom.hom
+    (mixedTransportCompIso_hom_app_hom_hom_apply he hf h₁ h₂ h₃ h₄ M m)).symm.trans
+      (congrArg (fun φ ↦ φ.hom.hom m) (i.hom_inv_id_app M))
+
+end CompIso
 
 /-- The module underlying the mixed transport of `M` is the mixed restriction of `M`. -/
 @[simp]
@@ -432,6 +481,42 @@ theorem mixedTransportIsoOfLieEq_hom_app_hom_hom_apply (m : M.obj) :
   -- The modules underlying the transports of `M` are restrictions of scalars of `M.obj`, by
   -- definition, so `h₁` is the goal up to unfolding.
   exact h₁
+
+/-- An isomorphism from first-order transport along `F` to the mixed transport is the comparison for
+`⁅D, E⁆ = F + ad w` exactly when it is multiplication by `1 + e f ⊗ w`. -/
+theorem eq_mixedTransportIsoOfLieEq_iff
+    (i : (firstOrderTransport.{w} (e * f) (by rw [mul_mul_mul_comm, he, zero_mul]) hF
+        (show (restrictCenter k Λ F).firstOrderCharacter (e * f) _ χ = χ' by
+          rw [← h, hw, restrictCenter_add_innerDerivation])).functor ≅
+      mixedTransport he hf hD hE h) :
+    i = mixedTransportIsoOfLieEq he hf w hw hF ↔
+      ∀ (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj),
+        (i.hom.app M).hom.hom m = (1 + (e * f) ⊗ₜ[k] w : S ⊗[k] Λ) • m := by
+  refine Iso.ext_iff.trans <| ModuleCat.fullSubcategory_natTrans_ext_iff.trans <|
+    forall₂_congr fun M m ↦ ?_
+  rw [mixedTransportIsoOfLieEq_hom_app_hom_hom_apply he hf w hw hF M m]
+
+/-- **Central changes of the witness.** For `z` in the center, the comparisons for the witnesses
+`w + z` and `w` are equal exactly when the scalar `e f χ(z)` acts as zero on the modules in the
+fiber of `χ`. -/
+theorem mixedTransportIsoOfLieEq_add_center_eq_iff (z : Subalgebra.center k Λ) :
+    mixedTransportIsoOfLieEq.{w} he hf (hD := hD) (hE := hE) (h := h) (w + z)
+        (by rw [hw, map_add, innerDerivation_eq_zero_of_mem_center k z.property, add_zero]) hF =
+      mixedTransportIsoOfLieEq he hf w hw hF ↔
+      ∀ (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj),
+        (e * f * χ z) • m = 0 := by
+  rw [eq_mixedTransportIsoOfLieEq_iff]
+  refine forall₂_congr fun M m ↦ ?_
+  have hz := (relativeCentralCharacterModules_iff χ M.obj).1
+    ((relativeDiscreteCentralCharacterModules_iff χ M.obj).1 M.property).2 z m
+  have key : (1 + (e * f) ⊗ₜ[k] (w + z) : S ⊗[k] Λ) • m = (1 + (e * f) ⊗ₜ[k] w : S ⊗[k] Λ) • m ↔
+      (e * f * χ z) • m = 0 := by
+    rw [TensorProduct.tmul_add, ← add_assoc, add_smul, add_eq_left,
+      TensorProduct.tmul_eq_smul_one_tmul, smul_assoc, hz, smul_smul]
+  rw [mixedTransportIsoOfLieEq_hom_app_hom_hom_apply]
+  -- The module underlying the mixed transport of `M` is `M.obj` as an abelian group, by definition,
+  -- so `key` is the goal up to unfolding.
+  exact key
 
 /-- The inverse comparison for `⁅D, E⁆ = F + ad w` is multiplication by `1 - e f ⊗ w`. -/
 theorem mixedTransportIsoOfLieEq_inv_app_hom_hom_apply (m : M.obj) :
