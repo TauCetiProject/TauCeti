@@ -145,6 +145,9 @@ def mixedCycleModulePullback (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (.of k))] (e
     mixedCycleModule k X j ⟶ mixedCycleModule k Y j' :=
   haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   haveI := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+  -- The components of `mixedCubicalCycleModulePullback` are the pullbacks of mixed cycles by
+  -- definition (`mixedCubicalCycleModulePullback_f_apply`), so the identities of mixed cycles apply.
+  -- They are given as terms because `simp` does not see that the cubes are the mixed cycles.
   SimplicialObject.homOfFaceDegeneracy (mixedCubicalCycleModulePullback k f e h)
     (fun i ↦ mixedCycleModule_δ_comp i fun _ ↦ mixedCyclesPullback_mixedSimplexFace k f e h i)
     (fun i ↦ mixedCycleModule_σ_comp i fun _ ↦ mixedCyclesPullback_mixedSimplexDegen k f e h i)
@@ -237,6 +240,8 @@ def mixedCycleModuleMap (f : X ⟶ Y) [IsProper f] (j : ℤ) :
     mixedCycleModule k X j ⟶ mixedCycleModule k Y j :=
   haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   haveI := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+  -- As in `mixedCycleModulePullback`, the components of `mixedCubicalCycleModuleMap` are the
+  -- pushforwards of mixed cycles by definition (`mixedCubicalCycleModuleMap_f_apply`).
   SimplicialObject.homOfFaceDegeneracy (mixedCubicalCycleModuleMap k f j)
     (fun i ↦ mixedCycleModule_δ_comp i fun _ ↦ mixedCyclesMap_mixedSimplexFace k f i)
     (fun i ↦ mixedCycleModule_σ_comp i fun _ ↦ mixedCyclesMap_mixedSimplexDegen k f i)
@@ -333,11 +338,13 @@ theorem map_mixedCycleModulePullback_comp_map_mixedCycleModuleMap_of_finrank_eq 
   -- The terms of the bicomplex are groups of normalized mixed cycles by definition
   -- (`CubicalModule.simplicialBicomplexFunctor_obj_X_X`), so the evaluations are composed as terms.
   refine ModuleCat.hom_ext <| LinearMap.ext fun α ↦ ?_
-  rw [ModuleCat.hom_nsmul, ModuleCat.hom_id]
+  rw [ModuleCat.hom_nsmul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_apply]
+  let β : (mixedCubicalCycleModule k X j m).normalized n := α
   exact (CubicalModule.simplicialBicomplexFunctor_map_f_f_apply
-    (mixedCycleModulePullback k f 0 (add_zero j) ≫ mixedCycleModuleMap k f j) n m α).trans <|
+    (mixedCycleModulePullback k f 0 (add_zero j) ≫ mixedCycleModuleMap k f j) n m β).trans <|
       Subtype.ext <|
-        mixedCycleModulePullback_comp_mixedCycleModuleMap_app_f_apply_of_finrank_eq f hd α.val
+        (mixedCycleModulePullback_comp_mixedCycleModuleMap_app_f_apply_of_finrank_eq f hd
+          β.val).trans (AddSubmonoidClass.coe_nsmul β d).symm
 
 /-- **The degree formula on the mixed cycle complex.** For `f : Y ⟶ X` finite and flat of constant
 degree `d`, pullback along `f` followed by pushforward is multiplication by `d`. -/
