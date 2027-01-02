@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import TauCeti.Algebra.Module.LinearMap.EndQuotient
-public import TauCeti.LinearAlgebra.End.GeomSum
+import TauCeti.LinearAlgebra.End.GeomSum
 
 /-!
 # Geometric sums of endomorphisms congruent to the identity

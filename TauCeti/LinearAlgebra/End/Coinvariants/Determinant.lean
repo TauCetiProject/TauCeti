@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.End.Coinvariants
+import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
 import TauCeti.LinearAlgebra.Determinant.Basic
-import TauCeti.LinearAlgebra.Determinant.Endomorphism.FinTwo
 
 /-!
 # Determinant-one endomorphisms with free rank-one coinvariants
