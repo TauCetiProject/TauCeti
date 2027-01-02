@@ -109,7 +109,8 @@ private theorem cls_eq_cls {P Q : Place k K} (hP : P.degree = 2) (hQ : Q.degree 
       exact congrArg _ (Subtype.ext hc.symm)
     rw [cls_apply, cls_apply, hval, hval, QuotientGroup.eq_iff_div_mem, div_eq_mul_inv]
     exact mulSingle_mul_mulSingle_inv_mem_tameImage h.isFunctionField
-      (linearlyEquivalent_ofPoint_of_genus_eq_zero _ h.genus_eq_zero (hP.trans hQ.symm)) _
+      ((linearlyEquivalent_iff_degree_eq_of_genus_eq_zero _ h.genus_eq_zero).2
+        (by simp [hP, hQ])) _
   · have hP := h.principal_lineFn_eq hq ((h.point P).mem_units.1 hqP)
     obtain rfl := (h.form_point_eq_zero_iff hq hP).1 ((h.point Q).mem_units.1 hqQ)
     rfl

@@ -23,8 +23,9 @@ under linear equivalence.
 ## Main results
 
 * `TauCeti.Divisor.exists_principal_eq_iff_degree_eq_zero_of_genus_eq_zero` shows that in
-  genus zero a divisor is principal exactly when it has degree zero. So places of the same degree
-  are linearly equivalent (`TauCeti.Divisor.linearlyEquivalent_ofPoint_of_genus_eq_zero`).
+  genus zero a divisor is principal exactly when it has degree zero. So two divisors are linearly
+  equivalent exactly when their degrees agree
+  (`TauCeti.Divisor.linearlyEquivalent_iff_degree_eq_of_genus_eq_zero`).
 * `TauCeti.riemannRochSpace_ne_bot_iff_exists_principal_eq_of_degree_eq_zero`: `L(D)` is nonzero
   exactly when a degree-zero `D` is principal.
 * `TauCeti.riemannRochSpace_ne_bot_iff_divisorClass_eq_zero_of_degree_eq_zero`: equivalently,
@@ -119,13 +120,12 @@ theorem Divisor.exists_principal_eq_iff_degree_eq_zero_of_genus_eq_zero
     rw [hd, hg] at this
     omega
 
-open AlgebraicGeometry in
-/-- On a genus-zero field two places of the same degree are linearly equivalent. -/
-theorem Divisor.linearlyEquivalent_ofPoint_of_genus_eq_zero (hF : IsFunctionField k F)
-    (hg : genus k F = 0) {P Q : Place k F} (h : P.degree = Q.degree) :
-    (Place.orderSystem hF).LinearlyEquivalent (WeilDivisor.ofPoint P) (WeilDivisor.ofPoint Q) :=
-  (Divisor.linearlyEquivalent_iff hF).2
-    ((Divisor.exists_principal_eq_iff_degree_eq_zero_of_genus_eq_zero hF hg).2 (by simp [h]))
+/-- On a genus-zero field two divisors are linearly equivalent exactly when their degrees agree. -/
+theorem Divisor.linearlyEquivalent_iff_degree_eq_of_genus_eq_zero (hF : IsFunctionField k F)
+    (hg : genus k F = 0) {D E : Divisor k F} :
+    (Place.orderSystem hF).LinearlyEquivalent D E ↔ degree D = degree E := by
+  rw [linearlyEquivalent_iff hF, exists_principal_eq_iff_degree_eq_zero_of_genus_eq_zero hF hg,
+    degree_sub, sub_eq_zero]
 
 /-- Over an exact constant field, a degree-zero divisor is principal exactly when its
 Riemann–Roch dimension is one (Stichtenoth, Corollary 1.4.12(c)). -/

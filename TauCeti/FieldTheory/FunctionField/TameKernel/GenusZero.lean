@@ -190,7 +190,8 @@ theorem mem_tameImage_iff_of_genus_eq_zero_of_index_eq_one (hK : IsFunctionField
     rw [← inv_mul_cancel_right (Pi.mulSingle P _) (Pi.mulSingle P₀
       (Units.map (algebraMap k P₀.ResidueField : k →* P₀.ResidueField) c))]
     exact mul_mem (Subgroup.mem_sup_left (mulSingle_mul_mulSingle_inv_mem_tameImage hK
-      (linearlyEquivalent_ofPoint_of_genus_eq_zero hK hg (hPdeg.trans (hind.trans hP₀.symm))) c))
+      ((linearlyEquivalent_iff_degree_eq_of_genus_eq_zero hK hg).2
+        (by simp [hPdeg, hind, hP₀])) c))
       (Subgroup.mem_sup_right ⟨_, MonoidHom.mulSingle_apply ..⟩)) hw
   have hwH : w ∈ H := by simpa using mul_mem (Subgroup.mem_sup_left hv) hr
   obtain ⟨v', hv', _, ⟨u, rfl⟩, rfl⟩ := Subgroup.mem_sup.1 hwH
