@@ -147,7 +147,7 @@ theorem _root_.TauCeti.SymmetricAlgebra.exists_surjective_gradedMap_isClosedImme
   have hq : Function.Surjective q :=
     hp.comp (LinearMap.funLeft_surjective_of_injective _ _ _ (Fin.castAdd_injective n 2))
   let φ := _root_.SymmetricAlgebra.gradedMap R q
-  have hφ : Function.Surjective φ := _root_.SymmetricAlgebra.gradedMap_surjective R q hq
+  have hφ : Function.Surjective φ := (_root_.SymmetricAlgebra.gradedMap_surjective_iff R q).mpr hq
   have hirr := HomogeneousIdeal.irrelevant_le_map_of_surjective φ hφ
   exact ⟨n, q, hirr, hφ, Proj.isClosedImmersion_map φ hirr hφ,
     ⟨Proj.map_gradedMap_projToSpec R q hirr⟩⟩

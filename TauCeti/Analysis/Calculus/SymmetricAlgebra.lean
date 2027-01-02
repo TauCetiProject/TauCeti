@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Gradient.Basic
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Linear
 

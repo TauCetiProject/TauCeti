@@ -47,6 +47,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
 * `AlgHom.baseChangeEvaluation_rTensor`: naturality of evaluation in the scalar algebra.
 * `Module.Dual.baseChangeEvaluation_one_tmul_baseChange`: naturality of evaluation
   with respect to a base-changed linear map.
+* `Module.Dual.flip_baseChange_comp_dualMap`: its bundled form, an equality of linear maps on the
+  dual.
 * `LinearMap.baseChangeEvaluation_comp_baseChange_dualMap`: naturality of
   `baseChangeEvaluation` with respect to dual maps.
 * `LinearMap.map_range_baseChange_dualMap_le`: `baseChangeEvaluation` maps the range of a
@@ -212,6 +214,20 @@ theorem _root_.Module.Dual.baseChangeEvaluation_one_tmul_baseChange
   induction t using TensorProduct.inductionOn with
   | add s t hs ht => simpa only [map_add] using congrArg₂ (· + ·) hs ht
   | tmul a m => simp [baseChangeEvaluation_tmul]
+
+/-- Evaluating the pullback of a functional along `f` at a vector `z` of the scalar extension
+`A ⊗[R] M` is evaluating the functional at the image of `z`. This is the bundled form of
+`Module.Dual.baseChangeEvaluation_one_tmul_baseChange`, and the scalar-extended form of
+`Module.Dual.eval_comp_dualMap`. -/
+@[simp]
+theorem _root_.Module.Dual.flip_baseChange_comp_dualMap
+    {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) (z : A ⊗[R] M) :
+    (Module.Dual.baseChange A).flip z ∘ₗ f.dualMap =
+      (Module.Dual.baseChange A).flip (f.baseChange A z) := by
+  ext φ
+  simpa only [baseChangeEvaluation_one_tmul, LinearMap.comp_apply, LinearMap.flip_apply,
+    LinearMap.dualMap_apply'] using
+    (Module.Dual.baseChangeEvaluation_one_tmul_baseChange f φ z).symm
 
 /-- Scalar-extended evaluation is natural with respect to dual maps: applying `baseChangeEvaluation`
 after the base change of `f.dualMap` agrees with applying `(f.baseChange A).dualMap` after

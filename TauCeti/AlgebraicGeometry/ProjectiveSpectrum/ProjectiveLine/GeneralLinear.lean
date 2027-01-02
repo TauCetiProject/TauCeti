@@ -71,7 +71,7 @@ theorem polynomialPoint_comp_symmetricAlgebraMapIso_hom {A : Type u} [CommRing A
             ((Scheme.ΓSpecIso (.of A)).inv.hom.comp (pointCoordinates R f i a)) = ⊤ := by
           rw [← Ideal.map_map, pointCoordinates_irrelevant, Ideal.map_top]
         have hF := HomogeneousIdeal.irrelevant_le_map_of_surjective _
-          (_root_.SymmetricAlgebra.gradedMap_surjective R e.toLinearMap e.surjective)
+          ((_root_.SymmetricAlgebra.gradedMap_surjective_iff R _).mpr e.surjective)
         refine top_unique (h0.symm.le.trans ?_)
         rw [← Ideal.map_map (_root_.SymmetricAlgebra.gradedMap R e.toLinearMap).toRingHom]
         exact Ideal.map_mono ((SetLike.coe_subset_coe).mpr hF)) := by

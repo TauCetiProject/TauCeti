@@ -15,6 +15,7 @@ import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.LinearAlgebra.Dual.Exp
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Exp
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 
 /-!
@@ -75,7 +76,7 @@ public section
 
 namespace TauCeti.SymmetricAlgebra
 
-open _root_.SymmetricAlgebra LieAlgebra LinearMap.GeneralLinearGroup Module
+open _root_.SymmetricAlgebra LieAlgebra LinearMap.GeneralLinearGroup _root_.Module
 
 universe u v w
 

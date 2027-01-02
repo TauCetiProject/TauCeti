@@ -264,7 +264,7 @@ noncomputable def projPiι (i : ι) :
     Proj (homogeneousSubmodule R (M i)) ⟶ Proj (homogeneousSubmodule R (∀ i, M i)) :=
   Proj.map (SymmetricAlgebra.gradedMap R (LinearMap.proj i : (∀ i, M i) →ₗ[R] M i))
     (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-      (SymmetricAlgebra.gradedMap_surjective R (LinearMap.proj i) (Function.surjective_eval i)))
+      ((SymmetricAlgebra.gradedMap_surjective_iff R _).mpr (Function.surjective_eval i)))
 
 /-- A coordinate-block embedding is the Proj map of the graded coordinate projection,
 independently of the proof that the irrelevant ideal maps onto the target irrelevant ideal. -/
@@ -277,14 +277,14 @@ theorem projPiι_def (i : ι)
 /-- Each coordinate-block map is a closed immersion into the Proj of the product module. -/
 instance isClosedImmersion_projPiι (i : ι) : IsClosedImmersion (projPiι R M i) := by
   rw [projPiι_def R M i (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-    (SymmetricAlgebra.gradedMap_surjective R _ (Function.surjective_eval i)))]
+    ((SymmetricAlgebra.gradedMap_surjective_iff R _).mpr (Function.surjective_eval i)))]
   exact Proj.isClosedImmersion_map _ _
-    (SymmetricAlgebra.gradedMap_surjective R (LinearMap.proj i) (Function.surjective_eval i))
+    ((SymmetricAlgebra.gradedMap_surjective_iff R _).mpr (Function.surjective_eval i))
 
 /-- Coordinate-block embeddings are morphisms over the coefficient ring. -/
 instance instIsOverProjPiι (i : ι) : (projPiι R M i).IsOver (Spec (.of R)) := by
   rw [projPiι_def R M i (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-    (SymmetricAlgebra.gradedMap_surjective R _ (Function.surjective_eval i)))]
+    ((SymmetricAlgebra.gradedMap_surjective_iff R _).mpr (Function.surjective_eval i)))]
   simp only [SymmetricAlgebra.gradedMap_def]
   exact instIsOverMapGradedLift R _ _ _
 

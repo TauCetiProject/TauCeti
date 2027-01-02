@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.RingTheory.Invariant.Orbit.Separation
 
 /-!

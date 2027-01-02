@@ -19,7 +19,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra _root_.LieModule Module
+open LieAlgebra _root_.LieModule _root_.Module
 
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [FiniteDimensional K L] [HasCentralRadical K L]

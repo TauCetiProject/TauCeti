@@ -48,7 +48,7 @@ public section
 namespace TauCeti
 
 -- `TauCeti.LieModule` exists in the imports, so the root namespace is named explicitly.
-open LieAlgebra _root_.LieModule Module TauCeti.UniversalEnvelopingAlgebra
+open LieAlgebra _root_.LieModule _root_.Module TauCeti.UniversalEnvelopingAlgebra
 
 universe u v w
 

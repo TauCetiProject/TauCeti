@@ -59,7 +59,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra LieAlgebra.IsKilling _root_.LieModule Module _root_.SymmetricAlgebra
+open LieAlgebra LieAlgebra.IsKilling _root_.LieModule _root_.Module _root_.SymmetricAlgebra
   TauCeti.SymmetricAlgebra
 
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
