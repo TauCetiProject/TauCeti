@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Variational
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Divergence.Pressure
 
 /-!
@@ -131,16 +132,35 @@ theorem existsUnique_isMixedPoissonSolution (k : ℕ)
   exact norm_eq_zero.mp (sq_eq_zero_iff.mp
     (le_antisymm (nonpos_of_mul_nonpos_right h hlam) (sq_nonneg _)))
 
-/-- For zero source, precisely the zero flux and zero pressure solve the discrete problem. -/
+/-- For zero source, the ellipticity lower bound alone forces both flux and pressure
+to vanish. The solution supplies integrability of the tested compliance products. -/
 theorem isMixedPoissonSolution_zero_iff {σ : X} {p : Y}
-    (hmeas : AEStronglyMeasurable C μ) (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x)‖ ≤ Lam)
     (hlam : 0 < lam) (hl : ∀ᵐ x ∂μ, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (C x).toQuadraticForm' ξ) :
     M.IsMixedPoissonSolution k C 0 σ p ↔ σ = 0 ∧ p = 0 := by
   constructor
   · intro h
-    have hu := M.existsUnique_isMixedPoissonSolution k hmeas hb hlam hl h.memLp
-    exact Prod.ext_iff.mp (hu.unique
-      (y₁ := (σ, p)) (y₂ := (0, 0)) h (M.isMixedPoissonSolution_zero k C))
+    have he := h.flux_eq_inner (M.brokenPolyFieldToL2_mem_rtDivergenceGraph.mpr
+      ⟨h.flux_mem, rfl⟩)
+    rw [← h.starProjection_eq_polyDivergence, MemLp.toLp_zero, map_zero, inner_zero_left] at he
+    have hs : M.brokenPolyFieldToL2 σ = 0 := by
+      by_contra hn
+      have hpos := mul_pos hlam (sq_pos_of_pos (norm_pos_iff.mpr hn))
+      apply hpos.not_ge
+      rw [← Lp.integral_norm_sq_eq_norm_sq, ← integral_const_mul, ← he]
+      refine integral_mono_ae (((Lp.memLp _).integrable_norm_pow two_ne_zero).const_mul lam)
+        (h.integrableOn_matrixBilinearForm (M.brokenPolyFieldToL2_mem_rtFamiliesL2.mpr
+          h.flux_mem)) ?_
+      filter_upwards [hl] with x hx
+      rw [matrixBilinearForm_self]
+      exact hx _
+    obtain ⟨τ, hτ, hd⟩ := M.exists_mem_rtFamilies_polyDivergence_eq h.pressure_mem
+    refine ⟨(map_eq_zero_iff _ M.brokenPolyFieldToL2_injective).mp hs,
+      (map_eq_zero_iff _ (M.brokenPolyToLp_injective 2)).mp ?_⟩
+    rw [← inner_self_eq_zero (𝕜 := ℝ), ← h.flux_eq_inner
+      (M.brokenPolyFieldToL2_mem_rtDivergenceGraph.mpr ⟨hτ, congrArg (M.brokenPolyToLp 2) hd⟩), hs]
+    apply integral_eq_zero_of_ae
+    filter_upwards [Lp.coeFn_zero E 2 μ] with x hx
+    simp only [hx, Pi.zero_apply, map_zero]
   · rintro ⟨rfl, rfl⟩
     exact M.isMixedPoissonSolution_zero k C
 

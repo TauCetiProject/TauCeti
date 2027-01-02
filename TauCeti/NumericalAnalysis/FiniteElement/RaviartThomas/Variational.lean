@@ -89,6 +89,14 @@ private theorem integrableOn_and_flux_eq_iff (τ : Fin M.numCells → Fin d → 
     (M.coeFn_brokenPolyToLp 2 p)]
   simp only [integral_congr_ae (he _)]
 
+/-- The assembled compliance pairing is integrable for every conforming test field,
+even without a uniform upper bound on the compliance. -/
+theorem IsMixedPoissonSolution.integrableOn_matrixBilinearForm
+    (h : M.IsMixedPoissonSolution k C g σ p) {v : V} (hv : v ∈ M.rtFamiliesL2 k) :
+    IntegrableOn (fun x ↦ matrixBilinearForm (C x) (v x) (M.brokenPolyFieldToL2 σ x)) Ω := by
+  obtain ⟨τ, hτ, rfl⟩ := M.mem_rtFamiliesL2_iff.mp hv
+  exact ((integrableOn_and_flux_eq_iff τ).mp ⟨h.integrableOn_compliance τ hτ, h.flux_eq τ hτ⟩).1
+
 /-- The discrete constitutive equation in the ambient L² spaces. The test field and its
 divergence are any pair in the Raviart–Thomas divergence graph. -/
 theorem IsMixedPoissonSolution.flux_eq_inner (h : M.IsMixedPoissonSolution k C g σ p)
