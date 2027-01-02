@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.RingTheory.AdjoinRoot.Localization
 
+import TauCeti.RingTheory.Spectrum.Prime.Topology
+
 /-!
 # The chart at infinity of the quadratic pinching cubic
 
@@ -220,11 +222,8 @@ reduced or not. -/
 theorem basicOpen_root_pinchInfinityChart_eq_basicOpen_X :
     PrimeSpectrum.basicOpen (AdjoinRoot.root (C (pinchInfinityPoly a b) * X - C (X ^ 3))) =
       PrimeSpectrum.basicOpen (AdjoinRoot.of (C (pinchInfinityPoly a b) * X - C (X ^ 3)) X) := by
-  have hD : PrimeSpectrum.basicOpen (pinchInfinityInv a b) = ⊤ := by
-    rw [eq_top_iff, ← PrimeSpectrum.basicOpen_one, ←
-      adjoinRootOf_pinchInfinityPoly_mul_pinchInfinityInv a b]
-    exact PrimeSpectrum.basicOpen_mul_le_right _ _
-  rw [root_eq_pinchInfinityInv_mul, PrimeSpectrum.basicOpen_mul, hD, top_inf_eq,
+  rw [root_eq_pinchInfinityInv_mul, PrimeSpectrum.basicOpen_mul,
+    (PrimeSpectrum.basicOpen_eq_top_iff _).2 (isUnit_pinchInfinityInv a b), top_inf_eq,
     PrimeSpectrum.basicOpen_pow _ _ three_pos]
 
 /-- **The overlap ring of the chart at infinity.** A localization `M` of the chart ring at the

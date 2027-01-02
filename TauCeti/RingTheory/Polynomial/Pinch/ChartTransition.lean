@@ -122,9 +122,7 @@ overlap `A_q[1 / (t q)] = L`, is sent to its evaluation at `1 / u`. -/
 theorem pinchChartTransition_algebraMap_pinch (f : pinch (X ^ 2 + C a * X + C b)) :
     pinchChartTransition a b L M (algebraMap (pinch (X ^ 2 + C a * X + C b)) L f) =
       aeval (awayInvX (pinchInfinityPoly a b) M) (f : R[X]) := by
-  rw [IsScalarTower.algebraMap_apply (pinch (X ^ 2 + C a * X + C b)) R[X] L,
-    Subalgebra.algebraMap_eq, RingHom.comp_apply, Algebra.algebraMap_self, RingHom.id_apply,
-    AlgHom.coe_toRingHom, Subalgebra.coe_val, pinchChartTransition_algebraMap]
+  rw [Subalgebra.algebraMap_def, pinchChartTransition_algebraMap]
 
 /-- **The inverse chart transition sends `z` to `1 / (t q)`.** On the chart at infinity
 `z = u ^ 3 / Q∞(u)`, and substituting `u = 1 / t` gives `t⁻³ / (t⁻² q(t)) = 1 / (t q(t))`. -/
