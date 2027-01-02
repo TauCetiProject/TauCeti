@@ -189,9 +189,7 @@ include hμ in
 `T → G'`. -/
 theorem mapDomainBialgHom_restrictCharacter_comp :
     (MonoidAlgebra.mapDomainBialgHom k (N.restrictCharacter μ)).comp T.coordinateMap.hom = ε := by
-  rw [← hμ, BialgHom.restrictToRootsOfUnityGroup_def, N.cocharacter_def,
-    BialgHom.toMultiplicativeBialgEquiv_comp_cocharacter, restrictCharacter,
-    MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_assoc]
+  rw [← hμ, N.cocharacter_def, restrictCharacter, BialgHom.restrictToRootsOfUnityGroup_cocharacter]
 
 /-- The characters of the torus of `E` are the characters of `T × 𝔾ₘ` whose two components have the
 same restriction to `μ₂`. -/

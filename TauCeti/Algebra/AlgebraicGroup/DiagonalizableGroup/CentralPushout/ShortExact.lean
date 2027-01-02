@@ -152,7 +152,7 @@ variable {k : Type u} [Field k] {H : Type u} {Y X Z : Type} [CommRing H] [HopfAl
 the kernel of `Y → X` is finitely generated. -/
 instance smooth [CharZero k] [Algebra.FiniteType k H] [IsMulFG p.ker] :
     Algebra.Smooth k (centralPushout hε hp) :=
-  (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
+  HopfAlgebra.smooth_of_charZero k _
 
 /-- **If `G` and `D(Z) = D(Y) / D(X)` are reductive, then so is `(G × D(Y)) / D(X)`.** -/
 theorem reductive [Algebra.FiniteType k H] [IsMulFG p.ker] [IsMulFG Z]
