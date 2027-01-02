@@ -142,6 +142,27 @@ structure SimplifiedKnotComplex (R : Type*) [CommRing R] (G V H : Type*) [Fintyp
 
 namespace SimplifiedKnotComplex
 
+section Pairing
+
+variable {R : Type*} [CommRing R] {G V H : Type*} [Fintype G] [DecidableEq G]
+  {C : SimplifiedKnotComplex R G V H}
+
+/-- The horizontal arrows have different sources when their sources, their targets and `η₀` are
+all distinct. -/
+theorem horizSource_injective (hinj : Function.Injective
+    (Sum.elim (Sum.elim C.horizSource C.horizTarget) fun _ : Unit ↦ C.horizUnpaired)) :
+    Function.Injective C.horizSource := fun h h' hh ↦
+  Sum.inl_injective (Sum.inl_injective (hinj (a₁ := .inl (.inl h)) (a₂ := .inl (.inl h')) hh))
+
+/-- The horizontal arrows have different targets when their sources, their targets and `η₀` are
+all distinct. -/
+theorem horizTarget_injective (hinj : Function.Injective
+    (Sum.elim (Sum.elim C.horizSource C.horizTarget) fun _ : Unit ↦ C.horizUnpaired)) :
+    Function.Injective C.horizTarget := fun h h' hh ↦
+  Sum.inr_injective (Sum.inl_injective (hinj (a₁ := .inl (.inr h)) (a₂ := .inl (.inr h')) hh))
+
+end Pairing
+
 variable {R : Type*} [CommRing R] {G V H : Type*} [Fintype G] [DecidableEq G] [Fintype V]
   [DecidableEq V] [Fintype H] [DecidableEq H] (C : SimplifiedKnotComplex R G V H) (n : ℤ)
 
@@ -156,6 +177,13 @@ abbrev ChainGen : Type _ :=
 the knot complex, at the idempotent `ι₀`, and the generators `C.ChainGen n` of the chains. -/
 abbrev Gen : Type _ :=
   G ⊕ C.ChainGen n
+
+/-- Decidable equality of the generators `C.Gen n`, as a single instance. Assembled from the nested
+sums in `C.Gen n`, it exceeds the size bound of typeclass synthesis when it is only a subgoal, as it
+is for the generators of a tensor product with `C.typeD n`; this instance keeps such synthesis
+within the bound for any construction built on `C.Gen n`. -/
+instance instDecidableEqGen : DecidableEq (C.Gen n) :=
+  inferInstanceAs (DecidableEq (G ⊕ C.ChainGen n))
 
 /-- The coefficients of `ρ₁`. -/
 private def mat₁ : Matrix (C.Gen n) (C.Gen n) R := Matrix.of fun

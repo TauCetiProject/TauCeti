@@ -1055,10 +1055,7 @@ theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_eq_one (hlen : ∀ h, 0 < 
     Module.finrank R (LinearMap.homology _
       (typeABoxTensorDifferential_torusRho₃Rho₂TypeA_typeD_comp_self_eq_zero C n)) = 1 := by
   have h := finrank_homology_torusRho₃Rho₂TypeA_typeD_add_two_mul_card C n hlen
-    (fun h h' hh ↦ Sum.inl_injective (Sum.inl_injective (hpair.injective (a₁ := .inl (.inl h))
-      (a₂ := .inl (.inl h')) hh)))
-    (fun h h' hh ↦ Sum.inr_injective (Sum.inl_injective (hpair.injective (a₁ := .inl (.inr h))
-      (a₂ := .inl (.inr h')) hh)))
+    (horizSource_injective hpair.injective) (horizTarget_injective hpair.injective)
   rw [← Fintype.card_of_bijective hpair] at h
   simp only [Fintype.card_sum, Fintype.card_unit] at h
   omega
