@@ -12,15 +12,17 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 # Formal group laws of exact height
 
 Let `F` be a formal group law over a commutative ring `R` and `p` a prime. Over a field of
-characteristic `p` the height of `F` is a number, but over a general ring it may jump between the
-points of `Spec R`. The law has **exact height `n`** (`FormalGroup.HasExactHeight`) if it has height
-`n` in the strongest sense: the height ideal `I_n(F)` is zero and `I_(n+1)(F)` is the unit ideal.
+characteristic `p` the height of `F` is a number or `⊤`, but over a general ring it may jump
+between the points of `Spec R`. The law has **exact height `n`** (`FormalGroup.HasExactHeight`) if
+it has height `n` in the strongest sense: the height ideal `I_n(F)` is zero and `I_(n+1)(F)` is the
+unit ideal.
 For commutative `F` this says that the coefficients `p = v₀, v₁, …, v_(n-1)` of
 `X, X^p, …, X^(p^(n-1))` in the `p`-series `[p]_F` vanish and that the coefficient `v_n` of
 `X^(pⁿ)` is a unit (`FormalGroup.hasExactHeight_iff_coeff`), so that `[p]_F(X) = v_n X^(pⁿ) + ⋯`.
 
-Exact height is stable under base change and invariant under isomorphism. It is the hypothesis
-under which Lazard's classification holds over strictly henselian local rings, see
+Exact height is stable under base change and invariant under isomorphism. For `n ≠ 0`, commutative
+formal group laws of exact height `n` at `p` over a strictly henselian local ring are isomorphic,
+see `FormalGroup.HasExactHeight.nonempty_formalGroupIso_iff` in
 `TauCeti.RingTheory.FormalGroup.Height.Classification`.
 
 ## Main definitions

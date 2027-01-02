@@ -156,8 +156,9 @@ private theorem le_order_pSeriesError_sub (hF : F.HasExactHeight p h) (hG : G.Ha
   have hsplit : pSeriesError F G p f - pSeriesError F G p g =
       PowerSeries.subst (F.nsmulSeries p) (f - g) -
         (PowerSeries.subst (f ^ p ^ h) ψ - PowerSeries.subst (g ^ p ^ h) ψ) := by
-    rw [pSeriesError, pSeriesError, G.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hG hf,
-      G.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hG hg,
+    rw [pSeriesError, pSeriesError,
+      G.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hG (.of_constantCoeff_zero' hf),
+      G.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hG (.of_constantCoeff_zero' hg),
       PowerSeries.subst_sub (PowerSeries.HasSubst.of_constantCoeff_zero'
         (F.constantCoeff_nsmulSeries p))]
     ring
@@ -211,8 +212,10 @@ private theorem coeff_pSeriesError_add (hF : F.HasExactHeight p h) (hG : G.HasEx
   have hsplit : pSeriesError F G p (f + c • PowerSeries.X ^ M) - pSeriesError F G p f =
       PowerSeries.subst (F.nsmulSeries p) (c • PowerSeries.X ^ M : PowerSeries R) -
         (PowerSeries.subst ((f + c • PowerSeries.X ^ M) ^ q) ψ - PowerSeries.subst (f ^ q) ψ) := by
-    rw [pSeriesError, pSeriesError, G.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hG hf,
-      G.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hG hfc, PowerSeries.subst_add hFp']
+    rw [pSeriesError, pSeriesError,
+      G.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hG (.of_constantCoeff_zero' hf),
+      G.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hG (.of_constantCoeff_zero' hfc),
+      PowerSeries.subst_add hFp']
     ring
   have h := congrArg (PowerSeries.coeff (M * q)) hsplit
   rw [map_sub, map_sub, hF₁, hG₁', hv] at h

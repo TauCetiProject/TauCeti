@@ -172,7 +172,7 @@ private theorem bijective_sum_pullback_mul_X_pow_of_height_eq [Fact p.Prime] {h 
       ⟨fun φ : PowerSeries K ↦ φ.subst (F.heightFrobeniusIso hh).invHom.toPowerSeries,
         congrFun (F.heightFrobeniusIso hh).left_inv, congrFun (F.heightFrobeniusIso hh).right_inv⟩
   · simpa [PowerSeries.X_subst, PowerSeries.expand_apply] using
-      F.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hh (f := PowerSeries.X) (by simp)
+      F.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hh PowerSeries.HasSubst.X'
 
 /-- **Finite height gives `p`-divisibility.** If `F` has finite height `h`, then
 `F.toFormalLieGroup` is `p`-divisible. -/
