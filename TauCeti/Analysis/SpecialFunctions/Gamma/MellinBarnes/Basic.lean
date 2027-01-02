@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Substitution
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -63,6 +64,8 @@ sequences (`max (-Re a, -Re b) < σ < min (Re c, Re d)`).
   the same Beta integral as an integrable function and a set integral on `(0, ∞)`.
 * `Complex.hasMellin_one_add_mul_cpow_neg`: the dilated form, the Mellin transform of
   `(1 + x t)^{-a}` for `t > 0` is `t^{-s} Γ(s) Γ(a - s) / Γ(a)`.
+* `Complex.hasMellin_inv_one_add_sq`: the Mellin transform of `(1 + t²)⁻¹` is
+  `Γ(s / 2) Γ(1 - s / 2) / 2` for `0 < Re s < 2`.
 * `Complex.integral_norm_cpow_mul_one_add_mul_cpow_neg`: the norm of the Mellin integrand of
   `(1 + x t)^{-a}` integrates to `t^{-Re s} ‖Γ(Re s) Γ(Re a - Re s) / Γ(Re a)‖`.
 * `Complex.verticalIntegrable_Gamma_mul_Gamma_sub`,
@@ -145,6 +148,15 @@ theorem hasMellin_one_add_mul_cpow_neg {s a : ℂ} (hs : 0 < s.re) (hsa : s.re <
     HasMellin (fun x : ℝ ↦ (1 + (x : ℂ) * t) ^ (-a)) s
       ((t : ℂ) ^ (-s) * (Gamma s * Gamma (a - s) / Gamma a)) := by
   simpa only [ofReal_mul, smul_eq_mul] using (hasMellin_one_add_cpow_neg hs hsa).comp_mul_right ht
+
+/-- For `0 < Re s < 2` the Mellin transform of `t ↦ (1 + t²)⁻¹` converges at `s` and equals
+`Γ(s / 2) Γ(1 - s / 2) / 2`. -/
+theorem hasMellin_inv_one_add_sq {s : ℂ} (hs : 0 < s.re) (hs₂ : s.re < 2) :
+    HasMellin (fun t : ℝ ↦ (1 + (t : ℂ) ^ 2)⁻¹) s (Gamma (s / 2) * Gamma (1 - s / 2) / 2) := by
+  have h := hasMellin_one_add_cpow_neg (s := s / 2) (a := 1) (by simpa using hs)
+    (by simp only [div_ofNat_re, one_re]; linarith)
+  simpa only [ofReal_pow, cpow_neg_one, Gamma_one, div_one, real_smul, ofReal_inv,
+    ofReal_ofNat, inv_mul_eq_div] using HasMellin.comp_sq h
 
 /-- The norm of the scaled Mellin integrand of `(1 + x t)^{-a}` integrates to
 `t^{-Re s} ‖Γ(Re s) Γ(Re a - Re s) / Γ(Re a)‖`, by the same Beta integral at the real parts. -/
