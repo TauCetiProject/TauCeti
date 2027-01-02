@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Covector
 public import TauCeti.Analysis.Sobolev.DifferentialForm.WeakExtDeriv
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
+import TauCeti.Analysis.InnerProductSpace.Orientation
 
 /-!
 # Testing weak exterior derivatives by duality
@@ -23,6 +24,10 @@ A scalar test times the form dual to a wedge of vectors tests exactly one coeffi
 The codifferential differentiates the scalar and omits one vector at a time, recovering
 the defining alternating sum. Such tests span the test forms by expansion in an exterior
 power basis. This argument works for any measure for which open sets are measurable.
+
+Testing instead with complementary forms gives the equivalent wedge identity
+`Module.Basis.hasWeakExtDerivOn_iff_integral_wedge`. Both top forms are evaluated on the same
+basis, which need not be orthonormal.
 
 The Hodge star converts this characterization into the dual one for the weak
 codifferential. In complementary degrees the sign in `δ⋆φ = (-1) ^ (k + 1) ⋆dφ`
@@ -155,5 +160,43 @@ theorem _root_.Orientation.hasWeakExtDerivOn_covectorHodgeStar_iff_integral_inne
     real_inner_smul_right, LinearIsometryEquiv.inner_map_map, extDerivCLM_apply,
     integral_const_mul]
   rw [mul_right_inj' (by simp), eq_comm]
+
+/-- A weak exterior derivative can be tested against complementary forms using the wedge
+product. Evaluating both top forms on the same basis makes the identity independent of
+orientation and normalization. This extends the smooth integration by parts formula
+`Module.Basis.integral_extDeriv_wedge_eq_integral_wedge_extDeriv`. -/
+theorem _root_.Module.Basis.hasWeakExtDerivOn_iff_integral_wedge {m : ℕ}
+    (b : Basis (Fin m) ℝ V) (hkl : k + 1 + l = m)
+    (hu : LocallyIntegrableOn u Ω μ) (hw : LocallyIntegrableOn w Ω μ) :
+    HasWeakExtDerivOn μ Ω u w ↔ ∀ φ : 𝓓(Ω, V [⋀^Fin l]→L[ℝ] ℝ),
+      ∫ x, (w x).ofCovector.wedge (φ x) (b ∘ Fin.cast hkl) ∂μ =
+        (-1 : ℝ) ^ (k + 1) * ∫ x, (u x).ofCovector.wedge (extDeriv φ x)
+          (b ∘ Fin.cast (by omega)) ∂μ := by
+  have hn : finrank ℝ V = m := by simp [finrank_eq_card_basis b]
+  let : Fact (finrank ℝ V = m) := ⟨hn⟩
+  let o := b.orientation
+  have hvol : o.volumeForm b ≠ 0 := Orientation.volumeForm_apply_ne_zero_iff.mpr b.linearIndependent
+  have hcomp (r : ℕ) (h₁ : r = m) (h₂ : m = r) :
+      (⇑b ∘ Fin.cast h₁) ∘ finCongr h₂ = b := by ext i; simp
+  have hd : k + 1 + l = finrank ℝ V := hkl.trans hn.symm
+  have hd' : k + (l + 1) = finrank ℝ V := by omega
+  let e := postcompCLE (Ω := Ω) (n := ⊤) (o.formHodgeStar hd).toContinuousLinearEquiv
+  rw [o.hasWeakExtDerivOn_iff_integral_inner_codifferential hd hu hw, e.surjective.forall]
+  refine forall_congr' fun ψ ↦ ?_
+  have he : ⇑(e ψ) = fun x ↦ o.formHodgeStar hd (ψ x) := by
+    funext x
+    simp only [e, postcompCLE_apply, LinearEquiv.coe_toContinuousLinearEquiv']
+  -- Convert both Gram pairings to top forms, as in
+  -- Orientation.integral_alternatingFormInner_extDeriv_eq_codifferential.
+  have hstar {i j : ℕ} (hij : i + j = finrank ℝ V) (α : Covector V i)
+      (β : V [⋀^Fin i]→L[ℝ] ℝ) :
+      ⟪toCovector β, α⟫ * o.volumeForm b =
+        α.ofCovector.wedge (o.formHodgeStar hij β) (b ∘ Fin.cast (hij.trans hn)) := by
+    rw [real_inner_comm, inner_eq_alternatingFormInner, ofCovector_toCovector,
+      o.wedge_formHodgeStar_apply, hcomp]
+  rw [← mul_left_inj' hvol, ← integral_mul_const, ← integral_mul_const]
+  simp only [o.testCodifferentialCLM_apply, he, hstar hd, hstar hd',
+    o.formHodgeStar_codifferential hd hd', ContinuousAlternatingMap.wedge_smul_right,
+    smul_apply, smul_eq_mul, integral_const_mul]
 
 end TauCeti
