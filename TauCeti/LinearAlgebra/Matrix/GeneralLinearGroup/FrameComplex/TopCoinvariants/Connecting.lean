@@ -23,8 +23,9 @@ Let `R` be a semilocal ring. The augmented complex of unimodular frames of `Rⁿ
 connecting homomorphisms (`TauCeti.groupHomology.iteratedδ`) map `Hₙ(GL_n(R), k)` to the
 coinvariants `Sₙ(R)` of its homology in degree `n`. This file defines the resulting homomorphism
 `TauCeti.topFrameδ k R n`, Suslin's `Hₙ(GL_n(R)) → Sₙ(R)`. It vanishes on the image of
-`Hₙ(GL_m(R))` for `m < n`, because `GL_m(R)` fixes a vector of the standard basis, it is natural in
-the ring, and its values for `n ≤ 2` are computed.
+`Hₙ(GL_m(R))` for `m < n`, because `GL_m(R)` fixes a vector of the standard basis. For commutative
+`R` it is natural in the ring, its values for `n ≤ 1` are computed, and `δ₂` is computed on the class
+of `[diag(a, 1) | diag(1, b)] - [diag(1, b) | diag(a, 1)]` for units `a` and `b`.
 
 ## The sign
 
@@ -47,7 +48,8 @@ a sign.
   acts on `Rⁿ` with a fixed unimodular vector.
 * `TauCeti.topFrameδ_map_stabilizeGL_eq_zero`: `δₙ` vanishes on the image of `Hₙ(GL_m(R), k)` for
   `m < n`.
-* `TauCeti.topFrameCoinvariantsMap_topFrameδ`: `δₙ` is natural in the ring.
+* `TauCeti.topFrameCoinvariantsMap_topFrameδ`: `δₙ` is natural in the commutative
+  semilocal ring.
 * `TauCeti.topFrameδ_zero_H0π`, `TauCeti.topFrameδ_one_H1π`: `δ₀` and `δ₁` send the classes of
   `r ∈ k` and of `r [g]` to `r ⟨⟩` and to `r ⟨det g⟩`.
 * `TauCeti.topFrameδ_two_homologicalCommutator`: the value of `δ₂` on the class of
@@ -90,31 +92,6 @@ private theorem mapRange_d_single {α : Type*} {n : ℕ} (x : α)
         (zero_mem_frameSystem_carrier_zero R (Fin n))).inv.hom r) := by
   rw [mapRange.linearMap_apply, mapRange_single, ColumnSystem.chainComplexXZeroIso_inv_hom_apply]
   exact congrArg _ (ColumnSystem.chainComplex_d_one_zero_hom_apply_single ..)
-
-/-- A class `t` in the top homology whose cycle is the chain `y` is the class of a cycle of the
-complex of frames equal to `y`. -/
-private theorem exists_homologyπ_eq [RankCondition R] {n : ℕ} (t : topFrameHomology k R n)
-    (y : Rep.ofMulAction k (GL (Fin n) R) ((frameSystem R (Fin n)).carrier n))
-    (h : (ColumnSystem.inclusionHom k
-      (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n)) n).hom y =
-        (topFrameHomologyι k R n).hom t) :
-    ∃ x : ((frameSystem R (Fin n)).chainComplex k).cycles n,
-      (((frameSystem R (Fin n)).chainComplex k).iCycles n).hom x =
-        ((frameSystem R (Fin n)).chainComplexXIso k n).inv.hom y ∧
-      (((frameSystem R (Fin n)).chainComplex k).homologyπ n).hom x = t := by
-  let F := frameSystem R (Fin n)
-  let ι := ColumnSystem.inclusionHom k
-    (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n)) n
-  obtain ⟨x, rfl⟩ := (Rep.epi_iff_surjective ((F.chainComplex k).homologyπ n)).1 inferInstance t
-  have h1 := congr(($(homologyπ_comp_topFrameHomologyι k R n)).hom x)
-  have h2 : Mono ((F.chainComplexXIso k n).hom ≫ ι) := by
-    have := ColumnSystem.mono_chainComplexInclusion_f k
-      (frameSystem_carrier_subset_generalPositionSystem_carrier (R := R) (m := Fin n)) n
-    rw [ColumnSystem.chainComplexInclusion_f, ← Category.assoc] at this
-    exact mono_of_mono _ ((generalPositionSystem R (Fin n)).chainComplexXIso k n).inv
-  refine ⟨x, (Rep.mono_iff_injective _).1 h2 ?_, rfl⟩
-  have h3 : (F.chainComplexXIso k n).inv ≫ (F.chainComplexXIso k n).hom ≫ ι = ι := by simp
-  exact (h1.symm.trans h.symm).trans congr(($h3).hom y).symm
 
 end Chains
 
@@ -172,18 +149,15 @@ theorem topFrameδ_map_eq_zero {H : Type u} [Group H] (f : H →* GL (Fin n) R)
   let h0 := zero_mem_frameSystem_carrier_zero R (Fin (p + 1))
   let a : (F.chainComplex k).X 1 := (F.chainComplexXIso k 1).inv.hom (MonoidAlgebra.single A 1)
   have ha : a ∈ (Rep.res f ((F.chainComplex k).X 1)).ρ.invariants := fun h ↦ by
-    refine (Rep.hom_comm_apply (F.chainComplexXIso k 1).inv (f h) _).symm.trans (congrArg _ ?_)
-    rw [Representation.ofMulAction_single, hA]
+    rw [Rep.coe_res_obj_ρ', ColumnSystem.chainComplex_X_ρ_chainComplexXIso_inv_hom_single, hA]
   let ε := (Rep.trivialHomEquivInvariants (Rep.res f ((F.chainComplex k).X 1))).symm
     ⟨φ.hom 1 • a, Submodule.smul_mem _ _ ha⟩
   have hε : ε ≫ (Rep.resFunctor f).map ((F.chainComplex k).d 1 0) =
       φ ≫ (Rep.resFunctor f).map (F.chainComplexXZeroIso k h0).inv := by
     refine (Rep.trivialHomEquivInvariants _).injective (Subtype.ext ?_)
     rw [Rep.coe_trivialHomEquivInvariants_apply, Rep.coe_trivialHomEquivInvariants_apply]
-    -- evaluate the two composites at `1`; restriction to `H` does not change the underlying maps
-    change ((F.chainComplex k).d 1 0).hom (ε.hom 1) =
-      (F.chainComplexXZeroIso k h0).inv.hom (φ.hom 1)
-    rw [Rep.trivialHomEquivInvariants_symm_apply_hom, one_smul, map_smul,
+    rw [Rep.hom_comp, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
+      Representation.IntertwiningMap.comp_apply, Rep.resMap_hom_apply, Rep.resMap_hom_apply, Rep.trivialHomEquivInvariants_symm_apply_hom, one_smul, map_smul,
       ColumnSystem.chainComplex_d_one_zero_hom_apply_single _ _ h0,
       ← ColumnSystem.chainComplexXZeroIso_inv_hom_apply, ← map_smul, smul_eq_mul, mul_one]
   have h1 := (map_comp_functor_map f φ (F.chainComplexXZeroIso k h0).inv (p + 1)).trans
@@ -218,17 +192,7 @@ section Naturality
 variable (k : Type u) {R S : Type u} [CommRing k] [CommRing R] [CommRing S] [IsSemilocalRing R]
   [IsSemilocalRing S] (f : R →+* S) (n : ℕ)
 
-omit [IsSemilocalRing R] [IsSemilocalRing S] in
-/-- The maps on `Sₙ` and on `H₀(GL_n, -)` induced by `f` correspond to each other. -/
-private theorem topFrameCoinvariantsMap_H0Iso_hom (x : H0 (topFrameHomology k R n)) :
-    topFrameCoinvariantsMap k f n ((H0Iso (topFrameHomology k R n)).hom x) =
-      (H0Iso (topFrameHomology k S n)).hom
-        (map (GeneralLinearGroup.map f) (topFrameHomologyMap k f n) 0 x) := by
-  induction x using H0_induction_on with | h x => ?_
-  rw [H0π_comp_map_apply, H0π_comp_H0Iso_hom_apply, H0π_comp_H0Iso_hom_apply]
-  exact topFrameCoinvariantsMap_mk k f n x
-
-/-- **The connecting homomorphism `δₙ` is natural** in the semilocal ring `R`. -/
+/-- **The connecting homomorphism `δₙ` is natural** in the commutative semilocal ring `R`. -/
 theorem topFrameCoinvariantsMap_topFrameδ
     (x : groupHomology (Rep.trivial k (GL (Fin n) R) k) n) :
     topFrameCoinvariantsMap k f n (topFrameδ k R n x) =
@@ -242,8 +206,9 @@ theorem topFrameCoinvariantsMap_topFrameδ
             (zero_mem_frameSystem_carrier_zero S (Fin n))).inv := by
     refine (Rep.trivialHomEquivInvariants _).injective (Subtype.ext ?_)
     rw [Rep.coe_trivialHomEquivInvariants_apply, Rep.coe_trivialHomEquivInvariants_apply]
-    -- evaluate the two composites at `1`; restriction to `GL_n(R)` does not change the
-    -- underlying maps
+    -- evaluate the two composites at `1`; `Rep.hom_comp` does not rewrite the second one, whose
+    -- middle term is the trivial representation of `GL_n(S)` restricted to `GL_n(R)`, which is the
+    -- trivial representation of `GL_n(R)` only by definition
     change (Φ.f 0).hom (((frameSystem R (Fin n)).chainComplexXZeroIso k _).inv.hom 1) =
       ((frameSystem S (Fin n)).chainComplexXZeroIso k _).inv.hom 1
     rw [ColumnSystem.chainComplexXZeroIso_inv_hom_apply,
@@ -274,11 +239,12 @@ section Values
 variable (k : Type u) {R : Type u} [CommRing k] [CommRing R]
 
 /-- `δ₀ : H₀(GL₀(R), k) → S₀(R)` sends the class of `r` to `r ⟨⟩`. -/
+@[simp]
 theorem topFrameδ_zero_H0π [IsSemilocalRing R] (r : k) :
     topFrameδ k R 0 (H0π (Rep.trivial k (GL (Fin 0) R) k) r) = r • topFrameClass k ![] := by
   cases subsingleton_or_nontrivial R
   · exact Subsingleton.elim _ _
-  obtain ⟨x, hx, hxt⟩ := exists_homologyπ_eq k
+  obtain ⟨x, hx, hxt⟩ := exists_homologyπ_eq_of_topFrameHomologyι_eq k
     ((topFrameBoundary k R 0).hom (MonoidAlgebra.single (standardGeneralPosition ![]) r))
     (MonoidAlgebra.single ⟨0, zero_mem_frameSystem_carrier_zero R (Fin 0)⟩ r) (by
       rw [topFrameHomologyι_topFrameBoundary_single]
@@ -291,17 +257,9 @@ theorem topFrameδ_zero_H0π [IsSemilocalRing R] (r : k) :
     hxt]
   simp
 
-/-- The last face of a translate of `(e₁, …, eₙ, ∑ aᵢ eᵢ)` is that of the standard frame. -/
-private theorem face_last_smul_standardGeneralPosition {n : ℕ} (g : GL (Fin n) R) (a : Fin n → Rˣ) :
-    ColumnSystem.face _ (Fin.last n) (g • standardGeneralPosition a) =
-      Set.inclusion (frameSystem_carrier_subset_generalPositionSystem_carrier n)
-        (g • standardUnimodularFrame R le_rfl) := by
-  refine (ColumnSystem.face_smul _ _ _ _).trans (Subtype.ext ?_)
-  ext i j
-  simp [Matrix.mul_apply]
-
 /-- **The normalization of the connecting homomorphism**: `δ₁ : H₁(GL₁(R), k) → S₁(R)` sends the
 class of the cycle `r [g]` to `r ⟨det g⟩`. -/
+@[simp]
 theorem topFrameδ_one_H1π [IsSemilocalRing R] (g : GL (Fin 1) R) (r : k) :
     topFrameδ k R 1 (H1π _ ((cycles₁IsoOfIsTrivial _).inv (single g r))) =
       r • topFrameClass k ![GeneralLinearGroup.det g] := by
@@ -318,7 +276,7 @@ theorem topFrameδ_one_H1π [IsSemilocalRing R] (g : GL (Fin 1) R) (r : k) :
   have hP1 : ColumnSystem.face _ 1 P = Set.inclusion
       (frameSystem_carrier_subset_generalPositionSystem_carrier 1) (g⁻¹ • e) :=
     face_last_smul_standardGeneralPosition _ _
-  obtain ⟨x, hx, hxt⟩ := exists_homologyπ_eq k
+  obtain ⟨x, hx, hxt⟩ := exists_homologyπ_eq_of_topFrameHomologyι_eq k
     (-(topFrameBoundary k R 1).hom (MonoidAlgebra.single P r))
     (MonoidAlgebra.single (g⁻¹ • e) r - MonoidAlgebra.single e r) (by
       rw [map_neg, topFrameHomologyι_topFrameBoundary_single, map_sub]
@@ -441,7 +399,7 @@ theorem topFrameδ_two_homologicalCommutator [IsSemilocalRing R] (a b : Rˣ)
     fin_cases i <;> simp
   have h11 : (GeneralLinearGroup.diagonal ![(1 : Rˣ), 1])⁻¹ • E = E := by
     rw [show ![(1 : Rˣ), 1] = 1 by ext i; fin_cases i <;> simp, map_one, inv_one, one_smul]
-  obtain ⟨x, hx, hxt⟩ := exists_homologyπ_eq k (B 1 b + B a 1 - B a b - B 1 1)
+  obtain ⟨x, hx, hxt⟩ := exists_homologyπ_eq_of_topFrameHomologyι_eq k (B 1 b + B a 1 - B a b - B 1 1)
     (MonoidAlgebra.single (g'⁻¹ • E) 1 - MonoidAlgebra.single E 1 -
       (MonoidAlgebra.single ((g * g')⁻¹ • E) 1 - MonoidAlgebra.single E 1) +
         (MonoidAlgebra.single (g⁻¹ • E) 1 - MonoidAlgebra.single E 1)) (by

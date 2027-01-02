@@ -54,7 +54,10 @@ Over a commutative ring these terms are described up to the action of `GL_n(R)`:
 
 ## Main results
 
-* `TauCeti.generalPositionSystem_mapsTo`: ring homomorphisms preserve tuples in general position.
+* `TauCeti.generalPositionSystem_mapsTo`: homomorphisms of commutative rings preserve tuples in
+  general position.
+* `TauCeti.face_last_standardGeneralPosition`: the last face of `(e₁, …, eₙ, ∑ aᵢ eᵢ)` is the
+  standard frame.
 
 ## References
 
@@ -99,7 +102,7 @@ theorem mem_generalPositionSystem_carrier_iff {A : Matrix m (Fin p) R} :
         A.submatrix id s ∈ unimodularFrames R m (Fin r) :=
   Iff.rfl
 
-/-- A ring homomorphism sends vectors in general position to vectors in general position. -/
+/-- A homomorphism of commutative rings sends vectors in general position to vectors in general position. -/
 theorem generalPositionSystem_mapsTo {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) :
     (generalPositionSystem R m).MapsTo (generalPositionSystem S m) f
       (GeneralLinearGroup.map f) where
@@ -292,6 +295,23 @@ def standardGeneralPosition (a : Fin n → Rˣ) :
 theorem coe_standardGeneralPosition (a : Fin n → Rˣ) :
     (standardGeneralPosition a : Matrix (Fin n) (Fin (n + 1)) R) = snocCol 1 fun r ↦ (a r : R) :=
   (rfl)
+
+/-- The last face of `(e₁, …, eₙ, ∑ aᵢ eᵢ)` is the standard frame `(e₁, …, eₙ)`. -/
+@[simp]
+theorem face_last_standardGeneralPosition (a : Fin n → Rˣ) :
+    ColumnSystem.face _ (Fin.last n) (standardGeneralPosition a) =
+      Set.inclusion (frameSystem_carrier_subset_generalPositionSystem_carrier n)
+        (standardUnimodularFrame R le_rfl) := by
+  ext i j
+  simp [Matrix.one_apply]
+
+/-- The last face of a translate of `(e₁, …, eₙ, ∑ aᵢ eᵢ)` is that of the standard frame. -/
+theorem face_last_smul_standardGeneralPosition (g : GL (Fin n) R) (a : Fin n → Rˣ) :
+    ColumnSystem.face _ (Fin.last n) (g • standardGeneralPosition a) =
+      Set.inclusion (frameSystem_carrier_subset_generalPositionSystem_carrier n)
+        (g • standardUnimodularFrame R le_rfl) := by
+  rw [ColumnSystem.face_smul, face_last_standardGeneralPosition]
+  exact Subtype.ext (by simp)
 
 /-- `GL_n(R)` acts freely on the tuples `g • (e₁, …, eₙ, ∑ aᵢ eᵢ)`, and the `aᵢ` are determined by
 the orbit. -/

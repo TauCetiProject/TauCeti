@@ -92,7 +92,7 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
   every finite set of members with `p` columns has a vector prepending to each of them as a member,
   the cone on that vector contracting the cycles supported there.
-* `TauCeti.frameSystem_mapsTo`: ring homomorphisms preserve unimodular frames.
+* `TauCeti.frameSystem_mapsTo`: homomorphisms of commutative rings preserve unimodular frames.
 * `TauCeti.isZero_frameSystem_chainComplex_X_of_card_lt`: over a ring satisfying the
   rank condition, for instance a nontrivial commutative ring, the complex of frames of `Rᵐ` vanishes
   in the degrees above `card m`.
@@ -269,6 +269,7 @@ def chainComplexXZeroIso (k : Type (max u u')) [Ring k] (h : 0 ∈ F.carrier 0) 
 
 /-- The identification of `k` with the term in degree `0` sends a scalar to that multiple of the
 empty matrix. -/
+@[simp]
 theorem chainComplexXZeroIso_inv_hom_apply (k : Type (max u u')) [Ring k]
     (h : 0 ∈ F.carrier 0) (r : k) :
     (F.chainComplexXZeroIso k h).inv.hom r =
@@ -730,7 +731,7 @@ theorem zero_mem_frameSystem_carrier_zero : 0 ∈ (frameSystem R m).carrier 0 :=
   rw [frameSystem_carrier]
   exact mem_unimodularFrames_iff.2 ⟨0, Subsingleton.elim _ _⟩
 
-/-- A ring homomorphism sends unimodular frames to unimodular frames. -/
+/-- A homomorphism of commutative rings sends unimodular frames to unimodular frames. -/
 theorem frameSystem_mapsTo {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) :
     (frameSystem R m).MapsTo (frameSystem S m) f (GeneralLinearGroup.map f) where
   map_mem _ _ hA := by

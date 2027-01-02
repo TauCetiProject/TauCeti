@@ -217,13 +217,13 @@ homomorphisms of `0 ⟶ Z_{q+1} ⟶ C_{q+1} ⟶ Z_q ⟶ 0` for `q < p`, where `Z
 map induced by `Z_p ⟶ H_p(C)`. No sign is inserted. -/
 def iteratedδ (C : ChainComplex (Rep.{u} k G) ℕ) (p : ℕ) {i j : ℕ} (h : j + p = i)
     (hC : ∀ q < p, C.ExactAt q) : groupHomology (C.X 0) i ⟶ groupHomology (C.homology p) j :=
-  (functor k G i).map (C.liftCycles (𝟙 (C.X 0)) 0 (by simp) (by simp)) ≫ cyclesδ C p h hC ≫
+  (functor k G i).map C.cycles₀Iso.inv ≫ cyclesδ C p h hC ≫
     (functor k G j).map (C.homologyπ p)
 
 /-- The iterated connecting homomorphism in terms of the one on cycles. -/
 theorem iteratedδ_def {p i j : ℕ} (h : j + p = i) (hC : ∀ q < p, C.ExactAt q) :
     iteratedδ C p h hC =
-      (functor k G i).map (C.liftCycles (𝟙 (C.X 0)) 0 (by simp) (by simp)) ≫ cyclesδ C p h hC ≫
+      (functor k G i).map C.cycles₀Iso.inv ≫ cyclesδ C p h hC ≫
         (functor k G j).map (C.homologyπ p) :=
   (rfl)
 
@@ -246,7 +246,7 @@ homomorphism `H_{j+p}(G, C₀) ⟶ H_j(G, H_p(C))` vanishes on the image of `H_{
 @[reassoc]
 theorem map_d_comp_iteratedδ {p i j : ℕ} (h : j + (p + 1) = i) (hC : ∀ q < p + 1, C.ExactAt q) :
     (functor k G i).map (C.d 1 0) ≫ iteratedδ C (p + 1) h hC = 0 := by
-  have hd : C.d 1 0 ≫ C.liftCycles (𝟙 (C.X 0)) 0 (by simp) (by simp) = C.toCycles 1 0 := by
+  have hd : C.d 1 0 ≫ C.cycles₀Iso.inv = C.toCycles 1 0 := by
     simp [← cancel_mono (C.iCycles 0)]
   rw [iteratedδ, ← Functor.map_comp_assoc, hd, map_toCycles_comp_cyclesδ_assoc, zero_comp]
 
@@ -266,8 +266,10 @@ theorem cyclesδ_naturality {p i j : ℕ} (h : j + p = i) (hC : ∀ q < p, C.Exa
         cyclesδ D p h hD := by
   induction p generalizing j with
   | zero =>
-    subst h
-    exact (Category.id_comp _).trans (Category.comp_id _).symm
+    obtain rfl : j = i := h
+    rw [cyclesδ_zero, cyclesδ_zero, Category.id_comp]
+    -- the cycles of `D`, in the source of `𝟙`, are those of `D.sc 0` by definition
+    exact (Category.comp_id _).symm
   | succ p ih =>
     rw [cyclesδ_succ, cyclesδ_succ, Category.assoc]
     have key := δ_naturality f
@@ -289,7 +291,7 @@ theorem cyclesδ_naturality {p i j : ℕ} (h : j + p = i) (hC : ∀ q < p, C.Exa
           rw [← cancel_mono ((resFunctor f).map (D.iCycles p))]
           simp only [ShortComplex.map_X₂, ShortComplex.map_X₃, ShortComplex.map_g, Category.assoc]
           rw [h, HomologicalComplex.cyclesMap_i, C.toCycles_i_assoc]
-          exact (congrArg (Φ.f (p + 1) ≫ ·) hd).trans (Φ.comm _ _) } (j + 1) j rfl
+          rw [hd, ← Φ.comm, Functor.mapHomologicalComplex_obj_d] } (j + 1) j rfl
     rw [key, ← Category.assoc, ih, Category.assoc]
 
 /-- **The iterated connecting homomorphism is natural** with respect to a homomorphism `f : G →* H`
@@ -302,19 +304,17 @@ theorem iteratedδ_naturality {p i j : ℕ} (h : j + p = i) (hC : ∀ q < p, C.E
           (.down ℕ) p).hom.app D) j =
       map f (Φ.f 0) i ≫ iteratedδ D p h hD := by
   -- `Φ` commutes with the identifications `C₀ = Z₀`
-  have h0 : C.liftCycles (𝟙 (C.X 0)) 0 (by simp) (by simp) ≫ HomologicalComplex.cyclesMap Φ 0 ≫
+  have h0 : C.cycles₀Iso.inv ≫ HomologicalComplex.cyclesMap Φ 0 ≫
       ((D.sc 0).mapCyclesIso (resFunctor f)).hom =
-        Φ.f 0 ≫ (resFunctor f).map (D.liftCycles (𝟙 (D.X 0)) 0 (by simp) (by simp)) := by
-    have h := (resFunctor f).mapCyclesIso_hom_comp_map_iCycles (.down ℕ) 0 D
-    have hl : (resFunctor f).map (D.liftCycles (𝟙 (D.X 0)) 0 (by simp) (by simp)) ≫
-        (resFunctor f).map (D.iCycles 0) = 𝟙 _ := by
-      rw [← Functor.map_comp, D.liftCycles_i, CategoryTheory.Functor.map_id]
+        Φ.f 0 ≫ (resFunctor f).map D.cycles₀Iso.inv := by
     have := (resFunctor f).map_mono (D.iCycles 0)
-    rw [← cancel_mono ((resFunctor f).map (D.iCycles 0))]
-    simp only [Category.assoc]
-    rw [h, hl, HomologicalComplex.cyclesMap_i, HomologicalComplex.liftCycles_i_assoc,
-      Category.id_comp]
-    exact (Category.comp_id _).symm
+    rw [ChainComplex.cycles₀Iso_inv_naturality_assoc Φ,
+      ← cancel_mono ((resFunctor f).map (D.iCycles 0)), Category.assoc, Category.assoc,
+      Category.assoc, (resFunctor f).mapCyclesIso_hom_comp_map_iCycles (.down ℕ) 0 D,
+      HomologicalComplex.iCyclesIso_inv_hom_id, ← Functor.map_comp,
+      HomologicalComplex.iCyclesIso_inv_hom_id, CategoryTheory.Functor.map_id]
+    -- the term in degree `0` of the restriction of `D` is the restriction of `D.X 0` by definition
+    rfl
   -- and with the projections `Z_p ⟶ H_p`
   have hp : C.homologyπ p ≫ HomologicalComplex.homologyMap Φ p ≫
       ((resFunctor.{u} (k := k) f).mapHomologicalComplexCompHomologyFunctorIso
@@ -338,9 +338,9 @@ projection of `C₀`, all of whose elements are cycles, onto `H₀(C)`. -/
 theorem iteratedδ_H0π (hC : ∀ q < 0, C.ExactAt q) (z : C.X 0) (x : C.cycles 0)
     (hx : (C.iCycles 0).hom x = z) :
     iteratedδ C 0 (Nat.zero_add 0) hC (H0π _ z) = H0π _ ((C.homologyπ 0).hom x) := by
-  have h : (C.liftCycles (𝟙 (C.X 0)) 0 (by simp) (by simp)).hom z = x :=
-    (Rep.mono_iff_injective (C.iCycles 0)).1 inferInstance
-      (congr(($(C.liftCycles_i (𝟙 (C.X 0)) 0 (by simp) (by simp))).hom z).trans hx.symm)
+  have h : C.cycles₀Iso.inv.hom z = x := by
+    rw [← hx]
+    exact Rep.inv_hom_apply _ _ C.cycles₀Iso x
   simp only [iteratedδ, cyclesδ_zero, ModuleCat.hom_comp, LinearMap.comp_apply, functor_map]
   rw [H0π_comp_map_apply]
   -- the identity of `H₀(G, Z₀)` in the middle disappears by unfolding its application
@@ -355,10 +355,10 @@ theorem iteratedδ_H1π (hC : ∀ q < 1, C.ExactAt q) (z : cycles₁ (C.X 0)) (y
     (hx : (C.iCycles 1).hom x = d₁₀ (C.X 1) y) :
     iteratedδ C 1 (Nat.zero_add 1) hC (H1π _ z) = H0π _ ((C.homologyπ 1).hom x) := by
   have hS := C.shortExact_mk_iCycles_toCycles 1 0 (by simp) (hC 0 (by omega))
-  let e : C.X 0 ⟶ C.cycles 0 := C.liftCycles (𝟙 (C.X 0)) 0 (by simp) (by simp)
+  let e : C.X 0 ⟶ C.cycles 0 := C.cycles₀Iso.inv
   have h1 := δ₀_apply hS (mapCycles₁ (MonoidHom.id G) e z) y (C.mapRange_toCycles_eq _ _ (by
     rw [hy]
-    exact mapRange_mapCycles₁_of_comp_eq_id (C.liftCycles_i _ _ _ _) z)) x hx
+    exact mapRange_mapCycles₁_of_comp_eq_id (C.iCyclesIso_inv_hom_id _ _ _ _) z)) x hx
   simp only [iteratedδ, cyclesδ_succ, cyclesδ_zero, Category.id_comp, ModuleCat.hom_comp,
     LinearMap.comp_apply, functor_map]
   rw [H1π_comp_map_apply]
@@ -377,7 +377,7 @@ theorem iteratedδ_H2π (hC : ∀ q < 2, C.ExactAt q) (z : cycles₂ (C.X 0)) (y
     iteratedδ C 2 (Nat.zero_add 2) hC (H2π _ z) = H0π _ ((C.homologyπ 2).hom x) := by
   have hS := C.shortExact_mk_iCycles_toCycles 1 0 (by simp) (hC 0 (by omega))
   have hS' := C.shortExact_mk_iCycles_toCycles 2 1 (by simp) (hC 1 (by omega))
-  let e : C.X 0 ⟶ C.cycles 0 := C.liftCycles (𝟙 (C.X 0)) 0 (by simp) (by simp)
+  let e : C.X 0 ⟶ C.cycles 0 := C.cycles₀Iso.inv
   -- the boundary of `y₁`, as a chain with values in `Z₁`
   let x₁ : G →₀ C.cycles 1 := mapRange.linearMap (C.toCycles 2 1).hom.toLinearMap y₂
   have hx₁ : mapRange.linearMap (C.iCycles 1).hom.toLinearMap x₁ = d₂₁ (C.X 1) y₁ := by
@@ -386,7 +386,7 @@ theorem iteratedδ_H2π (hC : ∀ q < 2, C.ExactAt q) (z : cycles₂ (C.X 0)) (y
     exact congr(($(C.toCycles_i 2 1)).hom (y₂ g))
   have h1 := δ₁_apply hS (mapCycles₂ (MonoidHom.id G) e z) y₁ (C.mapRange_toCycles_eq _ _ (by
     rw [hy₁]
-    exact mapRange_mapCycles₂_of_comp_eq_id (C.liftCycles_i _ _ _ _) z)) x₁ hx₁
+    exact mapRange_mapCycles₂_of_comp_eq_id (C.iCyclesIso_inv_hom_id _ _ _ _) z)) x₁ hx₁
   have h2 := δ₀_apply hS' ⟨x₁, mem_cycles₁_of_comp_eq_d₂₁ hS hx₁⟩ y₂ rfl x hx
   simp only [iteratedδ, cyclesδ_succ, cyclesδ_zero, Category.id_comp, ModuleCat.hom_comp,
     LinearMap.comp_apply, functor_map]
