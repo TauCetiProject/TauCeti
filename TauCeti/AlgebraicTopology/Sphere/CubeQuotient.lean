@@ -21,7 +21,7 @@ import TauCeti.Geometry.Sphere.LinearIsometry
 
 Mathlib's homotopy groups `π_ n X x` are built from generalized loops, maps `I^n → X` sending the
 boundary of the cube to `x`.  The classical description of `πₙ(X, x)` is by pointed maps
-`(Sⁿ, s₀) → (X, x)` from the sphere, and the two are related by the homeomorphism
+`(Sⁿ, s₀) → (X, x)` from the sphere, and for `n > 0` the two are related by the homeomorphism
 `Iⁿ / ∂Iⁿ ≅ Sⁿ`.  This file constructs that homeomorphism, for the unit sphere of
 `EuclideanSpace ℝ (Fin (n + 1))` pointed at its north pole `e_last`, and transfers generalized
 loops, their homotopies and their homotopy classes to pointed maps out of the sphere.
@@ -37,8 +37,9 @@ cube is compact, and it induces the homeomorphism
 `TauCeti.cubeQuotientHomeomorphSphere : Iⁿ / ∂Iⁿ ≃ₜ Sⁿ`, where `Iⁿ / ∂Iⁿ` is the quotient by the
 relation `TauCeti.cubeBoundarySetoid` identifying all boundary points.
 
-A generalized loop `p` therefore descends to a pointed map `GenLoop.toSphere p` out of the sphere,
-and `GenLoop.sphereEquiv` identifies generalized loops with pointed maps.  Two generalized loops are
+In positive dimension a generalized loop `p` therefore descends to a pointed map
+`GenLoop.toSphere p` out of the sphere, and `GenLoop.sphereEquiv` identifies generalized loops with
+pointed maps.  Two generalized loops are
 homotopic relative to the boundary of the cube exactly when the corresponding maps are homotopic
 relative to the north pole (`GenLoop.homotopic_iff_toSphere`), so `πₙ(X, x)` is the set of
 pointed homotopy classes of maps `(Sⁿ, e_last) → (X, x)` (`HomotopyGroup.sphereEquiv`).  The
@@ -54,15 +55,16 @@ kernel of the induced map on `πₙ` (`TopCat.Hom.nullhomotopic_comp_of_ker_le`)
 
 * `TauCeti.sphereNorthPole`: the north pole `e_last` of the unit sphere of
   `EuclideanSpace ℝ (Fin (n + 1))`.
-* `TauCeti.closedBallToSphere`: the closed unit ball of `ℝⁿ` modulo its boundary is the sphere,
-  with `TauCeti.closedBallToSphere_eq_closedBallToSphere_iff` and
-  `TauCeti.closedBallToSphere_surjective`.
+* `TauCeti.closedBallToSphere`: the map from the closed unit ball of `ℝⁿ` to the sphere, which
+  identifies exactly the points of the boundary
+  (`TauCeti.closedBallToSphere_eq_closedBallToSphere_iff`) and is surjective for `n > 0`
+  (`TauCeti.closedBallToSphere_surjective`).
 * `TauCeti.cubeToSphere`: the same for the cube `I^n`, a quotient map in positive dimension
   (`TauCeti.isQuotientMap_cubeToSphere`) collapsing exactly the boundary
   (`TauCeti.cubeToSphere_eq_cubeToSphere_iff`, `TauCeti.cubeToSphere_eq_sphereNorthPole_iff`).
 * `TauCeti.liftProdCubeToSphere`: a family of maps out of the cube, parametrised by `I` and
   constant on the boundary at each time, as a family of maps out of the sphere.
-* `TauCeti.cubeQuotientHomeomorphSphere`: the pointed homeomorphism `Iⁿ / ∂Iⁿ ≃ₜ Sⁿ`.
+* `TauCeti.cubeQuotientHomeomorphSphere`: the pointed homeomorphism `Iⁿ / ∂Iⁿ ≃ₜ Sⁿ` for `n > 0`.
 * `TauCeti.sphereGenLoop`: `TauCeti.cubeToSphere` as a generalized loop of the sphere.
 * `TauCeti.sphereGenLoopClass`: its class in `πₙ(Sⁿ)`.
 * `GenLoop.toSphere` and `GenLoop.sphereEquiv`: generalized loops are pointed maps out of the
@@ -72,9 +74,9 @@ kernel of the induced map on `πₙ` (`TopCat.Hom.nullhomotopic_comp_of_ker_le`)
   injective exactly when `p` identifies only boundary points, and surjective exactly when `p` is.
 * `TauCeti.exists_cubeToSphere_eq_of_ne`: `TauCeti.cubeToSphere` covers the sphere off the north
   pole in every dimension, including `n = 0`.
-* `TauCeti.exists_genLoop_sphere`: in dimension `n + 1`, the unit sphere of any real inner product
-  space is the image of a generalized loop out of `I^n` at any of its points that covers it off the
-  base point and identifies only boundary points of the cube.
+* `TauCeti.exists_genLoop_sphere`: in a real inner product space of dimension `n + 1`, the unit
+  sphere has, at any of its points, a generalized loop out of `I^n` that covers it off the base
+  point and identifies only boundary points of the cube.
 * `TauCeti.diskBoundaryNorthPole` and `TauCeti.diskBoundaryGenLoop`: the universe-lifted north pole
   and tautological generalized loop on `TopCat.diskBoundary (n + 1)`.
 * `GenLoop.diskBoundaryMap`: the map `GenLoop.toSphere p` with its source written as
@@ -188,7 +190,7 @@ private lemma norm_closedBallToSphereAux {x : EuclideanSpace ℝ (Fin n)} (hx : 
   ring
 
 variable (n) in
-/-- **The closed unit ball modulo its boundary is the sphere.**  The map from the closed unit ball
+/-- **The map from the closed unit ball to the sphere.**  The map from the closed unit ball
 of `ℝⁿ` to the unit sphere of `ℝⁿ⁺¹` sending `x` to `(2 √(1 - ‖x‖²) x, 2 ‖x‖² - 1)`, the last
 coordinate being the height.  It sends the centre to the south pole, collapses the boundary sphere
 to the north pole (`TauCeti.closedBallToSphere_eq_sphereNorthPole_iff`), is injective on the open
@@ -332,7 +334,7 @@ section Cube
 variable {n : ℕ}
 
 variable (n) in
-/-- **The cube modulo its boundary is the sphere.**  The map from the cube `I^n` to the unit sphere
+/-- **The map from the cube to the sphere.**  The map from the cube `I^n` to the unit sphere
 of `EuclideanSpace ℝ (Fin (n + 1))` given by `TauCeti.closedBallToSphere` after the inverse of the
 homeomorphism `TauCeti.diskHomeomorphCube` of the Euclidean disk onto the cube.  It collapses
 exactly the boundary of the cube, to the north pole (`TauCeti.cubeToSphere_eq_sphereNorthPole_iff`,
@@ -415,8 +417,9 @@ theorem exists_cubeToSphere_eq_of_ne {s : sphere (0 : EuclideanSpace ℝ (Fin (n
 /-- **The unit sphere is a sphere collapsed from a cube.** If `V` has dimension `n + 1`, then for
 every point `u₀` of its unit sphere there is a generalized loop of the sphere at `u₀`, out of the
 cube `I^n`, that covers the sphere off `u₀` and identifies only points of the boundary of the cube:
-the collapse `TauCeti.cubeToSphere` of the cube onto the unit sphere of `ℝⁿ⁺¹`, followed by a
-linear isometry of `ℝⁿ⁺¹` onto `V` sending the north pole to `u₀`. -/
+the map `TauCeti.cubeToSphere` from the cube to the unit sphere of `ℝⁿ⁺¹`, followed by a
+linear isometry of `ℝⁿ⁺¹` onto `V` sending the north pole to `u₀`. For `n > 0` it also covers `u₀`,
+the image of the boundary; for `n = 0` the cube is a point and `u₀` is not in the image. -/
 theorem exists_genLoop_sphere {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     (hV : Module.finrank ℝ V = n + 1) (u₀ : sphere (0 : V) 1) :
     ∃ c : Ω^ (Fin n) (sphere (0 : V) 1) u₀, (∀ q, q ≠ u₀ → ∃ y, c y = q) ∧

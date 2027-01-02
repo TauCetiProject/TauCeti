@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Martingale.MaximalInequality.Weighted
+public import TauCeti.Probability.Martingale.OnCover.Submartingale
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Adapted
 
 /-!
@@ -54,7 +53,7 @@ includes the diagonal `p = q` and which combines the two ranges.
 * `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le`: Doob's inequality in `Lᵖ(ℓ^q)` for
   `1 < q ≤ p`.
 * `TauCeti.eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le`: the same for countable families
-  of real submartingales, through their positive parts.
+  of real submartingales on a cover, through their positive parts.
 * `TauCeti.eLpNorm_tsum_biSup_eNorm_rpow_rpow_inv_le`: the same for the norms
   of countable families of Banach-valued martingales on a cover.
 
@@ -285,12 +284,13 @@ theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le [Countable ι] [Countable κ]
     ((one_le_div hq0).2 hqp)) hqi
 
 /-- **Doob's inequality in `Lᵖ(ℓ^q)` for submartingales.** For a countable family of real
-submartingales on a σ-finite filtration and `1 < q ≤ p < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm
-of the running maxima up to `n` of the positive parts is at most `q / (q - 1) · (p / q) ^ (1 / q)`
-times the `Lᵖ` seminorm of the `ℓ^q` norm of the positive parts at time `n`. For nonnegative
-submartingales the positive parts are the submartingales themselves. -/
+submartingales on a cover over a σ-finite filtration indexed by a countable linear order and
+`1 < q ≤ p < ∞`, the `Lᵖ` seminorm of the `ℓ^q` norm of the running maxima up to `n` of the positive
+parts is at most `q / (q - 1) · (p / q) ^ (1 / q)` times the `Lᵖ` seminorm of the `ℓ^q` norm of the
+positive parts at time `n`. For nonnegative submartingales the positive parts are the submartingales
+themselves. -/
 theorem eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le [Countable ι] [Countable κ]
-    [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ} (hu : ∀ i, Submartingale (u i) ℱ μ)
+    [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ} (hu : ∀ i, SubmartingaleOnCover (u i) ℱ μ)
     {p q : ℝ} (hq : 1 < q) (hqp : q ≤ p) :
     eLpNorm (fun ω ↦ (∑' i, (⨆ j ≤ n, ENNReal.ofReal (u i j ω)) ^ q) ^ q⁻¹)
         (ENNReal.ofReal p) μ ≤

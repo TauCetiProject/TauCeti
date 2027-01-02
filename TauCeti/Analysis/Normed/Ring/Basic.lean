@@ -51,7 +51,9 @@ form `w₁ * w₂ = w₁`),
 the lower bound `1 - ‖q‖ ≤ ‖1 - qⁿ‖` for `‖q‖ ≤ 1` and `n ≠ 0`
 (`TauCeti.one_sub_norm_le_norm_one_sub_pow`),
 and `‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ` for `‖b‖ ≤ 1` and `‖c‖ ≤ 1`
-(`TauCeti.eNorm_mul_sub_mul_le`), which bounds the change of a product of two factors.
+(`TauCeti.eNorm_mul_sub_mul_le`), which bounds the change of a product of two factors, and its
+relative form `‖u * v - p * q‖ ≤ 3 δ ‖p‖ ‖q‖` when `‖u - p‖ ≤ δ ‖p‖`, `‖v - q‖ ≤ δ ‖q‖` and
+`δ ≤ 1` (`TauCeti.norm_mul_sub_mul_le_of_norm_sub_le_mul`).
 
 Under a multiplicative norm, multiplication by an element of norm `1` maps each punctured ball
 about `0` to itself (`TauCeti.mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one`).
@@ -59,6 +61,11 @@ about `0` to itself (`TauCeti.mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one`)
 Multiplying by elements of norm at most one on the left, on the right or on both sides does not
 increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 `TauCeti.norm_mul_le_of_norm_le_one_right`, `TauCeti.norm_mul_mul_le_of_norm_le_one`).
+
+In a seminormed commutative ring, `Finset.prod_mul_norm_le_norm_prod_mul` multiplies
+lower bounds for multiplication. If `0 ≤ b i` and `b i * ‖x‖ ≤ ‖f i * x‖`
+for all `x` and each `i ∈ s`, the product of the constants gives the corresponding bound for
+multiplication by the product of the factors.
 
 Powers of two elements of norm at most `M` differ by at most `n * M ^ (n - 1)` times their
 distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_pow_sub_pow_le`), which bounds the
@@ -175,6 +182,21 @@ theorem eNorm_mul_sub_mul_le {R : Type*} [NonUnitalSeminormedRing R] {a b c d : 
   rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _)
     (norm_nonneg _)]
   exact ENNReal.ofReal_le_ofReal (norm_mul_sub_mul_le hb hc)
+
+/-- If `u` and `v` are within relative error `δ ≤ 1` of `p` and `q`, `‖u - p‖ ≤ δ ‖p‖` and
+`‖v - q‖ ≤ δ ‖q‖`, then `u * v` is within `3 δ ‖p‖ ‖q‖` of `p * q`. -/
+theorem norm_mul_sub_mul_le_of_norm_sub_le_mul {R : Type*} [NonUnitalSeminormedRing R]
+    {u v p q : R} {δ : ℝ} (hδ : δ ≤ 1) (hu : ‖u - p‖ ≤ δ * ‖p‖) (hv : ‖v - q‖ ≤ δ * ‖q‖) :
+    ‖u * v - p * q‖ ≤ 3 * δ * (‖p‖ * ‖q‖) := by
+  have hv' : ‖v‖ ≤ 2 * ‖q‖ := by
+    linarith [norm_le_norm_add_norm_sub' v q, mul_le_of_le_one_left (norm_nonneg q) hδ]
+  have hp : 0 ≤ δ * ‖p‖ := (norm_nonneg _).trans hu
+  rw [← sub_add_sub_cancel (u * v) (p * v) (p * q), ← sub_mul, ← mul_sub]
+  calc ‖(u - p) * v + p * (v - q)‖ ≤ ‖u - p‖ * ‖v‖ + ‖p‖ * ‖v - q‖ :=
+        norm_add_le_of_le (norm_mul_le _ _) (norm_mul_le _ _)
+    _ ≤ δ * ‖p‖ * (2 * ‖q‖) + ‖p‖ * (δ * ‖q‖) := by
+        gcongr
+    _ = 3 * δ * (‖p‖ * ‖q‖) := by ring
 
 /-- For `‖q‖ < 1` also `‖qⁿ‖ < 1` for every `n ≠ 0`. -/
 theorem norm_pow_lt_one {R : Type*} [SeminormedRing R] {q : R} (hq : ‖q‖ < 1) {n : ℕ}
@@ -343,6 +365,21 @@ theorem _root_.Units.exists_lt_norm_zpow_lt {R : Type*} [NormedRing R] [Nontrivi
       have heq : w + 1 + (k : ℤ) = w + ((k + 1 : ℕ) : ℤ) := by push_cast; ring
       rwa [heq]
     · exact ⟨w, haw, ((hstep w).trans (mul_le_mul_of_nonneg_right hle hM.le)).trans_lt hab⟩
+
+/-- In a seminormed commutative ring, suppose `0 ≤ b i` and `b i * ‖x‖ ≤ ‖f i * x‖` for every
+`i ∈ s` and every `x`. Then multiplication by the product of the `f i` has lower bound
+`∏ i ∈ s, b i`. -/
+theorem _root_.Finset.prod_mul_norm_le_norm_prod_mul {ι A : Type*} [SeminormedCommRing A]
+    (s : Finset ι) (f : ι → A) (b : ι → ℝ) (hb : ∀ i ∈ s, 0 ≤ b i)
+    (h : ∀ i ∈ s, ∀ x, b i * ‖x‖ ≤ ‖f i * x‖) (x : A) :
+    (∏ i ∈ s, b i) * ‖x‖ ≤ ‖(∏ i ∈ s, f i) * x‖ := by
+  rw [← s.prod_attach b, ← s.prod_attach f]
+  refine Finset.prod_hom_rel (s := s.attach) (f := fun i : s ↦ b i.val)
+    (g := fun i : s ↦ f i.val)
+    (r := fun d a ↦ d * ‖x‖ ≤ ‖a * x‖) (by simp) ?_
+  intro i d a ih
+  rw [mul_assoc, mul_assoc]
+  exact (mul_le_mul_of_nonneg_left ih (hb i i.property)).trans (h i i.property _)
 
 /-- Without the normalisation `‖1‖ = 1`, a product with a finite product of powers still
 satisfies `‖b * ∏_{s ∈ S} (a s) ^ (e s)‖ ≤ ‖b‖ * ∏_{s ∈ S} ‖a s‖ ^ (e s)`, including empty `S`

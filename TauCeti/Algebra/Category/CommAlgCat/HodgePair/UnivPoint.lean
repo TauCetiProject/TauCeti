@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
-import TauCeti.RingTheory.Etale.Coordinates
+import TauCeti.RingTheory.Etale.Coordinates.Basic
 
 /-!
 # The universal point of étale coordinates on Hodge pairs

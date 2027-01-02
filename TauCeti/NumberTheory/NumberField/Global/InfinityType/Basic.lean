@@ -309,6 +309,16 @@ theorem embeddingCharacter_neg [NumberField K] (n : AlgebraicInfinityType K) :
     embeddingCharacter (-n) = (embeddingCharacter n)⁻¹ := by
   simp only [embeddingCharacter, Pi.neg_comp, algebraicCharacter_neg]
 
+/-- An exponent `m` supported at one embedding `σ` gives the character `x ↦ σ(x) ^ m`. -/
+@[simp]
+theorem embeddingCharacter_single [NumberField K] [DecidableEq (K →+* ℂ)]
+    (σ : K →+* ℂ) (m : ℤ) :
+    embeddingCharacter (Pi.single σ m) = Units.map (σ : K →* ℂ) ^ m := by
+  classical
+  rw [embeddingCharacter, Pi.single_comp_equiv, algebraicCharacter_single]
+  -- Viewing σ as a ℚ-algebra map leaves its underlying monoid homomorphism unchanged.
+  rfl
+
 /-- The embedding character evaluates as the monomial in the complex embeddings. -/
 @[simp]
 theorem coe_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType K) (x : Kˣ) :

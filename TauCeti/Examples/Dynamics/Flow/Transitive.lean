@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Flow.Transitive
 public import TauCeti.Dynamics.TopologicalMixing
 public import TauCeti.Topology.Instances.AddCircle.Flow
-public import Mathlib.Topology.Instances.EReal.Lemmas
+public import TauCeti.Topology.Instances.EReal.Flow
 import Mathlib.Topology.Metrizable.Urysohn
 
 /-!
@@ -58,29 +58,10 @@ theorem not_isTopologicallyTransitive_translationFlow_one :
 
 /-! ### The translation flow on `EReal` -/
 
-/-- The translation flow `x ↦ x + t` of `ℝ` on the extended reals, fixing `⊥` and `⊤`. -/
-noncomputable def erealTranslationFlow : Flow ℝ EReal where
-  toFun t x := x + t
-  cont' := by
-    refine continuous_iff_continuousAt.2 fun p ↦ ?_
-    have h : ContinuousAt (fun q : EReal × EReal ↦ q.1 + q.2) (p.2, (p.1 : EReal)) :=
-      EReal.continuousAt_add (Or.inr (EReal.coe_ne_bot _)) (Or.inr (EReal.coe_ne_top _))
-    have hg : Continuous fun q : ℝ × EReal ↦ (q.2, (q.1 : EReal)) :=
-      continuous_snd.prodMk (continuous_coe_real_ereal.comp continuous_fst)
-    exact ContinuousAt.comp (f := fun q : ℝ × EReal ↦ (q.2, (q.1 : EReal))) h hg.continuousAt
-  map_add' t s x := by
-    simp only [EReal.coe_add]
-    rw [add_comm (t : EReal), add_assoc]
-  map_zero' x := by simp
-
-@[simp]
-theorem erealTranslationFlow_apply (t : ℝ) (x : EReal) : erealTranslationFlow t x = x + t :=
-  (rfl)
-
 /-- **Check.** The translation flow on `EReal` is topologically transitive: the orbit of `0` is
 the dense set of reals. -/
 theorem isTopologicallyTransitive_erealTranslationFlow :
-    erealTranslationFlow.IsTopologicallyTransitive := by
+    EReal.translationFlow.IsTopologicallyTransitive := by
   refine Flow.isTopologicallyTransitive_of_dense_orbit (x := 0) ?_
   have hd : Dense (range ((↑) : ℝ → EReal)) :=
     EReal.denseRange_ratCast.mono (range_comp_subset_range _ _)
@@ -90,22 +71,23 @@ theorem isTopologicallyTransitive_erealTranslationFlow :
 
 /-- The forward orbit of `x` under the translation flow on `EReal` lies in `[x, ⊤]`. -/
 theorem forwardOrbit_erealTranslationFlow_subset (x : EReal) :
-    erealTranslationFlow.forwardOrbit x ⊆ Ici x := by
+    EReal.translationFlow.forwardOrbit x ⊆ Ici x := by
   rintro _ ⟨⟨t, ht⟩, rfl⟩
-  exact le_add_of_nonneg_right (EReal.coe_nonneg.2 ht)
+  exact (le_add_of_nonneg_right (EReal.coe_nonneg.2 ht)).trans_eq
+    (EReal.translationFlow_apply t x).symm
 
 /-- **Check.** No forward orbit of the translation flow on `EReal` is dense, although `EReal` is a
 compact metrizable space without isolated points and the flow is topologically transitive. -/
 theorem not_dense_forwardOrbit_erealTranslationFlow (x : EReal) :
-    ¬ Dense (erealTranslationFlow.forwardOrbit x) := by
+    ¬ Dense (EReal.translationFlow.forwardOrbit x) := by
   intro h
   have hx : Ici x = univ :=
     (h.mono (forwardOrbit_erealTranslationFlow_subset x)).closure_eq.symm.trans
       isClosed_Ici.closure_eq |>.symm
   obtain rfl : x = ⊥ := le_bot_iff.1 (hx ▸ mem_univ ⊥ : ⊥ ∈ Ici x)
-  have hsub : erealTranslationFlow.forwardOrbit ⊥ ⊆ {⊥} := by
+  have hsub : EReal.translationFlow.forwardOrbit ⊥ ⊆ {⊥} := by
     rintro _ ⟨⟨t, -⟩, rfl⟩
-    exact EReal.bot_add (t : EReal)
+    exact (EReal.translationFlow_apply t ⊥).trans (EReal.bot_add t)
   have := (h.mono hsub).closure_eq
   rw [closure_singleton] at this
   exact bot_ne_top ((this ▸ mem_univ ⊤ : ⊤ ∈ ({⊥} : Set EReal))).symm

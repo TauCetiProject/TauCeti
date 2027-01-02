@@ -28,6 +28,11 @@ Hausdorff.
 ## Main definitions
 
 * `TauCeti.UniformGrowthStage I H Γ J N`: the space with its topology.
+* `TauCeti.UniformGrowthStage.toLeftInvariant`: the left `Γ`-invariant function underlying an
+  element.
+* `TauCeti.UniformGrowthStage.toInvariants`: an element as a vector fixed by the level `J`.
+* `TauCeti.UniformGrowthStage.codRestrict`: the linear map to a stage given by a linear map to the
+  smooth functions with values in the stage.
 * `TauCeti.UniformGrowthStage.restrict`: the linear map between two stages given by an operator on
   smooth functions which maps the first to the second.
 * `TauCeti.UniformGrowthStage.seminorm u`: the seminorm `p_u`.
@@ -94,6 +99,12 @@ theorem toSmooth_mem (f : UniformGrowthStage I H Γ J N) :
   -- `UniformGrowthStage I H Γ J N` is by definition the submodule `uniformGrowthStage I H Γ J N`.
   (show uniformGrowthStage I H Γ J N from f).property
 
+/-- The functions of level `J` are fixed by the right translations by `J`. -/
+theorem finiteRightTranslate_toSmooth_eq_self [ContinuousConstSMul (ConjAct D) D]
+    (f : UniformGrowthStage I H Γ J N) {t : D} (ht : t ∈ J) :
+    finiteRightTranslate I G D t (toSmooth I H Γ J N f) = toSmooth I H Γ J N f :=
+  finiteRightTranslate_eq_self_of_mem_level (mem_uniformGrowthStage.1 (toSmooth_mem f)).1 ht
+
 @[ext]
 theorem ext {f g : UniformGrowthStage I H Γ J N}
     (h : toSmooth I H Γ J N f = toSmooth I H Γ J N g) : f = g :=
@@ -114,13 +125,49 @@ theorem mk_toSmooth (f : UniformGrowthStage I H Γ J N) :
     mk (toSmooth I H Γ J N f) (toSmooth_mem f) = f :=
   (rfl)
 
+variable (I H Γ J N) in
+/-- The left `Γ`-invariant smooth function of finite level underlying an element of the stage. -/
+def toLeftInvariant : UniformGrowthStage I H Γ J N →ₗ[ℂ] leftInvariant I Γ :=
+  (toSmooth I H Γ J N).codRestrict _ fun f ↦ (mem_uniformGrowthStage.1 (toSmooth_mem f)).2.1
+
+@[simp]
+theorem coe_toLeftInvariant (f : UniformGrowthStage I H Γ J N) :
+    (toLeftInvariant I H Γ J N f : adelicSmoothFunctions I G D) = toSmooth I H Γ J N f :=
+  (rfl)
+
+variable (I H Γ J N) in
+/-- A function of uniform growth of level `J`, as a vector fixed by the right translations by
+`J`. -/
+def toInvariants [ContinuousConstSMul (ConjAct D) D] : UniformGrowthStage I H Γ J N →ₗ[ℂ]
+    Representation.invariants ((finiteRightTranslate I G D).comp J.subtype) :=
+  (toSmooth I H Γ J N).codRestrict _ fun f ↦
+    mem_invariants_finiteRightTranslate_iff.2 (mem_uniformGrowthStage.1 (toSmooth_mem f)).1
+
+@[simp]
+theorem coe_toInvariants [ContinuousConstSMul (ConjAct D) D] (f : UniformGrowthStage I H Γ J N) :
+    (toInvariants I H Γ J N f : adelicSmoothFunctions I G D) = toSmooth I H Γ J N f :=
+  (rfl)
+
+/-- A linear map to the smooth functions of finite level with values in a stage, as a linear map to
+the stage. -/
+def codRestrict {V : Type*} [AddCommMonoid V] [Module ℂ V]
+    (T : V →ₗ[ℂ] adelicSmoothFunctions I G D) (hT : ∀ v, T v ∈ uniformGrowthStage I H Γ J N) :
+    V →ₗ[ℂ] UniformGrowthStage I H Γ J N :=
+  -- The stage is by definition the submodule `uniformGrowthStage I H Γ J N`.
+  LinearMap.codRestrict _ T hT
+
+@[simp]
+theorem toSmooth_codRestrict {V : Type*} [AddCommMonoid V] [Module ℂ V]
+    (T : V →ₗ[ℂ] adelicSmoothFunctions I G D) (hT : ∀ v, T v ∈ uniformGrowthStage I H Γ J N)
+    (v : V) : toSmooth I H Γ J N (codRestrict T hT v) = T v :=
+  (rfl)
+
 /-- An operator on smooth functions of finite level which maps one stage to another, as a linear map
 between the stages. -/
 def restrict (T : adelicSmoothFunctions I G D →ₗ[ℂ] adelicSmoothFunctions I G D)
     (hT : ∀ f ∈ uniformGrowthStage I H Γ J N, T f ∈ uniformGrowthStage I H' Γ' J' N') :
     UniformGrowthStage I H Γ J N →ₗ[ℂ] UniformGrowthStage I H' Γ' J' N' :=
-  -- The stages are by definition the submodules `uniformGrowthStage`.
-  LinearMap.restrict T hT
+  codRestrict (T ∘ₗ toSmooth I H Γ J N) fun f ↦ hT _ (toSmooth_mem f)
 
 @[simp]
 theorem toSmooth_restrict (T : adelicSmoothFunctions I G D →ₗ[ℂ] adelicSmoothFunctions I G D)
@@ -169,6 +216,18 @@ theorem norm_representation_le (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ]
       seminorm u f * H x ^ N := by
   simpa only [seminorm, derivAt_apply] using
     Seminorm.norm_le_weightedSup _ _ _ (exists_norm_derivAt_le u) f x
+
+/-- The growth estimate for `R(u) f` holds with the height of any translate of the point by `Γ`,
+since `R(u) f` is left invariant under `Γ`. So `R(u) f` is bounded by multiples of the infimum of
+`H ^ N` over the orbit `Γ x`. -/
+theorem norm_representation_le_of_mem {γ : G × D} (hγ : γ ∈ Γ)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : UniformGrowthStage I H Γ J N) (x : G × D) :
+    ‖(representation ℂ _ (adelicSmoothFunctions I G D) u (toSmooth I H Γ J N f)).val x‖ ≤
+      seminorm u f * H (γ * x) ^ N := by
+  have h := representation_mem_leftInvariant (mem_uniformGrowthStage.1 (toSmooth_mem f)).2.1 u
+  rw [← mem_leftInvariant_iff.1 h γ hγ x]
+  exact norm_representation_le u f (γ * x)
 
 /-- The seminorm `p_u(f)` is the best constant in the growth estimate for `R(u) f`. -/
 theorem seminorm_le_iff (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))

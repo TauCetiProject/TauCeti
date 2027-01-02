@@ -13,9 +13,15 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalen
 public import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.Algebra.Module.FunLike
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.InnerProductSpace.Spectrum
+import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.InnerProductSpace.HilbertSum
 import TauCeti.Analysis.VonNeumannAlgebra.Integral
+import TauCeti.LinearAlgebra.Eigenspace.Commute
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -61,6 +67,11 @@ be so on all of `L²(Γ \ G)`.
   Neumann algebra has enough compact operators is discretely decomposable.
 * `ContRepresentation.IsUnitary.finiteDimensional_contIntertwiningMap`: under the same hypothesis,
   every irreducible unitary representation has finite multiplicity.
+* `ContRepresentation.IsUnitary.exists_isTopologicallyIrreducible_of_isCompactOperator_mul`: a
+  nonzero compact operator `S * R`, with `S` in the von Neumann algebra of `π` and `R` commuting
+  with `π`, gives a closed irreducible subrepresentation.
+* `ContRepresentation.IsUnitary.isDiscretelyDecomposable_subrepresentation`: a closed
+  subrepresentation of a discretely decomposable unitary representation is discretely decomposable.
 * `ContRepresentation.finite_setOf_unitarilyEquivalent`: finite multiplicity in this sense bounds
   the number of pairwise orthogonal subrepresentations in one equivalence class.
 * `ContRepresentation.exists_isCompactOperator_apply_ne_zero_of_integral`: integral operators
@@ -122,11 +133,9 @@ theorem isDiscretelyDecomposable_iff_exists_pairwise_isOrtho [CompleteSpace H]
   have (V : s) : CompleteSpace V.val.toSubmodule := (hs V V.property).1.completeSpace_coe
   rw [← iSup_subtype'']
   refine ⟨fun h ↦ ⟨fun V hV W hW hVW ↦ h.OrthogonalFamily.isOrtho (i := ⟨V, hV⟩) (j := ⟨W, hW⟩)
-    (Subtype.coe_ne_coe.1 hVW), ?_⟩, fun h ↦ .mkInternal _ (OrthogonalFamily.of_pairwise
+    (Subtype.coe_ne_coe.1 hVW), h.topologicalClosure_iSup_eq_top⟩,
+    fun h ↦ .mkInternal _ (OrthogonalFamily.of_pairwise
       fun V W hVW ↦ h.1 V.property W.property (Subtype.coe_ne_coe.2 hVW)) h.2.ge⟩
-  have hrange := h.OrthogonalFamily.range_linearIsometry
-  rw [LinearMap.range_eq_top.2 h.surjective_isometry] at hrange
-  simpa using hrange.symm
 
 /-- A representation unitarily equivalent to a discretely decomposable one is discretely
 decomposable: the isometry carries the summands of the first to summands of the second. -/
@@ -202,6 +211,46 @@ theorem finite_setOf_unitarilyEquivalent {W : Type*} [NormedAddCommGroup W]
 
 end Decomposable
 
+/-- A unitary representation on a Hilbert space is discretely decomposable as soon as every nonzero
+closed subrepresentation contains a closed irreducible one. -/
+theorem IsUnitary.isDiscretelyDecomposable_of_forall_exists_le {𝕜 G H : Type*} [RCLike 𝕜] [Group G]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] {π : ContRepresentation 𝕜 G H}
+    (hπ : π.IsUnitary)
+    (h : ∀ N : Subrepresentation π.toRepresentation, IsClosed (N : Set H) → N ≠ ⊥ →
+      ∃ V ≤ N, IsClosed (V : Set H) ∧ (π.subrepresentation V.toSubmodule
+        V.contRepresentation_apply_mem_toSubmodule).IsTopologicallyIrreducible) :
+    π.IsDiscretelyDecomposable := by
+  -- Take a maximal family of pairwise orthogonal closed irreducible subspaces.
+  obtain ⟨s, hs⟩ := zorn_subset {s : Set (Subrepresentation π.toRepresentation) |
+      (∀ V ∈ s, IsClosed (V : Set H) ∧ (π.subrepresentation V.toSubmodule
+        V.contRepresentation_apply_mem_toSubmodule).IsTopologicallyIrreducible) ∧
+      s.Pairwise fun V W ↦ V.toSubmodule ⟂ W.toSubmodule} fun c hc hchain ↦
+    ⟨⋃₀ c, ⟨fun V ⟨t, htc, hVt⟩ ↦ (hc htc).1 V hVt,
+      (Set.pairwise_sUnion hchain.directedOn).2 fun t ht ↦ (hc ht).2⟩,
+      fun _ ↦ Set.subset_sUnion_of_mem⟩
+  refine isDiscretelyDecomposable_iff_exists_pairwise_isOrtho.2 ⟨s, hs.prop.1, hs.prop.2, ?_⟩
+  rw [Submodule.topologicalClosure_eq_top_iff]
+  by_contra hne
+  -- Otherwise the orthogonal complement contains another one.
+  let S : Subrepresentation π.toRepresentation :=
+    ⟨⨆ V ∈ s, V.toSubmodule, fun g _ hv ↦ LinearMap.mapsTo_biSup_of_mapsTo s
+      (fun V _ hw ↦ V.apply_mem_toSubmodule g hw) hv⟩
+  have hN : (hπ.orthogonalSubrepresentation S).toSubmodule = (⨆ V ∈ s, V.toSubmodule)ᗮ :=
+    hπ.toSubmodule_orthogonalSubrepresentation S
+  obtain ⟨V, hVN, hV⟩ := h (hπ.orthogonalSubrepresentation S)
+    (hN ▸ Submodule.isClosed_orthogonal _ :
+      IsClosed ((hπ.orthogonalSubrepresentation S).toSubmodule : Set H))
+    fun h0 ↦ hne (by rw [← hN, h0, Subrepresentation.toSubmodule_bot])
+  have hortho (W) (hW : W ∈ s) : V.toSubmodule ⟂ W.toSubmodule :=
+    ((Subrepresentation.toSubmodule_le_toSubmodule.2 hVN).trans hN.le).trans
+      (Submodule.orthogonal_le (le_biSup Subrepresentation.toSubmodule hW))
+  have hVs : V ∈ s := hs.le_of_ge (y := insert V s)
+    ⟨Set.forall_mem_insert.2 ⟨hV, hs.prop.1⟩, hs.prop.2.insert
+      fun W hW _ ↦ ⟨hortho W hW, (hortho W hW).symm⟩⟩ (Set.subset_insert V s)
+    (Set.mem_insert V s)
+  have := hV.2.nontrivial
+  exact (Submodule.nontrivial_iff_ne_bot.1 this) (Submodule.isOrtho_self.1 (hortho V hVs))
+
 variable {G H : Type*} [Group G] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {π : ContRepresentation ℂ G H}
 
@@ -243,25 +292,26 @@ theorem exists_inf_eigenspace_ne_bot (hπ : π.IsUnitary)
       Submodule.coe_smul] using congr(($(hw.apply_eq_smul) : H))
   · simpa using hw.2
 
-/-- If the von Neumann algebra generated by a unitary representation has enough compact operators,
-then every nonzero closed subrepresentation contains a closed irreducible one. -/
-theorem exists_isTopologicallyIrreducible_le (hπ : π.IsUnitary)
-    (h : ∀ v : H, v ≠ 0 → ∃ T ∈ VonNeumannAlgebra.adjoin (Set.range π),
-      IsCompactOperator T ∧ T v ≠ 0)
-    {N : Subrepresentation π.toRepresentation} (hNc : IsClosed (N : Set H)) (hN : N ≠ ⊥) :
+/-- **An eigenspace that meets `N` in finite dimension gives an irreducible subrepresentation.** Let
+`T` be an operator in the von Neumann algebra generated by a unitary representation `π`. If a closed
+subrepresentation `N` meets some eigenspace of `T` in a nonzero finite-dimensional space, then `N`
+contains a closed irreducible subrepresentation. -/
+theorem exists_isTopologicallyIrreducible_le_of_inf_eigenspace_ne_bot (hπ : π.IsUnitary)
+    {T : H →L[ℂ] H} (hT : T ∈ VonNeumannAlgebra.adjoin (Set.range π)) {μ : ℂ}
+    {N : Subrepresentation π.toRepresentation} (hNc : IsClosed (N : Set H))
+    [FiniteDimensional ℂ ↥(N.toSubmodule ⊓ End.eigenspace (T : End ℂ H) μ)]
+    (hNμ : N.toSubmodule ⊓ End.eigenspace (T : End ℂ H) μ ≠ ⊥) :
     ∃ V ≤ N, IsClosed (V : Set H) ∧ (π.subrepresentation V.toSubmodule
       V.contRepresentation_apply_mem_toSubmodule).IsTopologicallyIrreducible := by
-  obtain ⟨T, hT, hTc, μ, hμ, hNμ⟩ := hπ.exists_inf_eigenspace_ne_bot h hNc
-    N.contRepresentation_apply_mem_toSubmodule
-    (fun h0 ↦ hN (Subrepresentation.toSubmodule_injective h0))
   set E := End.eigenspace (T : End ℂ H) μ
-  have : FiniteDimensional ℂ E := T.finite_dimensional_eigenspace hTc μ hμ
   -- Among the closed invariant subspaces of `N` that meet `E`, take one with smallest intersection,
   -- and in it the closed span `V` of the orbit of a nonzero `w ∈ E`.
   obtain ⟨M, ⟨hMN, hMc, hM⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
     (fun M : Subrepresentation π.toRepresentation ↦ M ≤ N ∧ IsClosed (M : Set H) ∧
       M.toSubmodule ⊓ E ≠ ⊥)
     (fun M ↦ finrank ℂ ↥(M.toSubmodule ⊓ E)) ⟨N, le_rfl, hNc, hNμ⟩
+  have : FiniteDimensional ℂ ↥(M.toSubmodule ⊓ E) := Submodule.finiteDimensional_of_le
+    (inf_le_inf_right E (Subrepresentation.toSubmodule_le_toSubmodule.2 hMN))
   obtain ⟨w, ⟨hwM, hwE⟩, hw0⟩ := (Submodule.ne_bot_iff _).1 hM
   let V : Subrepresentation π.toRepresentation :=
     ⟨(Submodule.span ℂ (Set.range fun g ↦ π g w)).topologicalClosure,
@@ -292,6 +342,72 @@ theorem exists_isTopologicallyIrreducible_le (hπ : π.IsUnitary)
       (hmin (j := U') ⟨hU'N, hUc, hUE⟩ (Submodule.finrank_mono hUM))
     exact (heq.ge ⟨hwM, hwE⟩).1
 
+/-- If the von Neumann algebra generated by a unitary representation has enough compact operators,
+then every nonzero closed subrepresentation contains a closed irreducible one. -/
+theorem exists_isTopologicallyIrreducible_le (hπ : π.IsUnitary)
+    (h : ∀ v : H, v ≠ 0 → ∃ T ∈ VonNeumannAlgebra.adjoin (Set.range π),
+      IsCompactOperator T ∧ T v ≠ 0)
+    {N : Subrepresentation π.toRepresentation} (hNc : IsClosed (N : Set H)) (hN : N ≠ ⊥) :
+    ∃ V ≤ N, IsClosed (V : Set H) ∧ (π.subrepresentation V.toSubmodule
+      V.contRepresentation_apply_mem_toSubmodule).IsTopologicallyIrreducible := by
+  obtain ⟨T, hT, hTc, μ, hμ, hNμ⟩ := hπ.exists_inf_eigenspace_ne_bot h hNc
+    N.contRepresentation_apply_mem_toSubmodule
+    (fun h0 ↦ hN (Subrepresentation.toSubmodule_injective h0))
+  have := T.finite_dimensional_eigenspace hTc μ hμ
+  have := Submodule.finiteDimensional_inf_right N.toSubmodule (End.eigenspace (T : End ℂ H) μ)
+  exact hπ.exists_isTopologicallyIrreducible_le_of_inf_eigenspace_ne_bot hT hNc hNμ
+
+/-- **A compact product with the commutant gives an irreducible subrepresentation.** Let `S` lie in
+the von Neumann algebra generated by a unitary representation `π`, and let `R` commute with `π`. If
+`S * R` is compact and not zero, then `π` has a closed irreducible subrepresentation.
+
+Neither `S` nor `R` need be compact. This applies to a representation of a product `G × H`, where
+`S` comes from `G` and `R` from `H`: the restriction to `G` usually has infinite multiplicities, so
+that no nonzero operator in its von Neumann algebra is compact. -/
+theorem exists_isTopologicallyIrreducible_of_isCompactOperator_mul (hπ : π.IsUnitary)
+    {S R : H →L[ℂ] H} (hS : S ∈ VonNeumannAlgebra.adjoin (Set.range π))
+    (hR : ∀ g, Commute (π g) R) (hc : IsCompactOperator (S * R)) (h0 : S * R ≠ 0) :
+    ∃ V : Subrepresentation π.toRepresentation, IsClosed (V : Set H) ∧ (π.subrepresentation
+      V.toSubmodule V.contRepresentation_apply_mem_toSubmodule).IsTopologicallyIrreducible := by
+  have hR' : R ∈ (VonNeumannAlgebra.adjoin (Set.range π)).commutant :=
+    hπ.mem_commutant_adjoin_range_iff.2 hR
+  set A := star S * S
+  set B := star R * R
+  have hA : A ∈ VonNeumannAlgebra.adjoin (Set.range π) := mul_mem (star_mem hS) hS
+  have hB : B ∈ (VonNeumannAlgebra.adjoin (Set.range π)).commutant := mul_mem (star_mem hR') hR'
+  have hAB : Commute A B := VonNeumannAlgebra.mem_commutant_iff.1 hB A hA
+  have hAB' : A * B = star (S * R) * (S * R) := by
+    have h : A * star R = star R * A := VonNeumannAlgebra.mem_commutant_iff.1 (star_mem hR') A hA
+    calc A * (star R * R) = star R * A * R := by rw [← mul_assoc, h]
+      _ = star (S * R) * (S * R) := by simp only [A, star_mul, mul_assoc]
+  -- The compact positive operator `A * B` has an eigenvalue `μ ≠ 0`.
+  have hABc : IsCompactOperator (A * B) := hAB' ▸ hc.clm_comp (star (S * R))
+  have hABs : ((A * B : H →L[ℂ] H) : H →ₗ[ℂ] H).IsSymmetric :=
+    ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.1 (hAB' ▸ .star_mul_self (S * R))
+  obtain ⟨μ, hμ, hμ0⟩ : ∃ μ, End.HasEigenvalue ((A * B : H →L[ℂ] H) : End ℂ H) μ ∧ μ ≠ 0 := by
+    by_contra! h
+    exact h0 (star_mul_self_eq_zero.1
+      (hAB' ▸ ((A * B).eq_zero_of_forall_hasEigenvalue_eq_zero hABc hABs).1 h))
+  have : FiniteDimensional ℂ (End.eigenspace ((A : End ℂ H) * (B : End ℂ H)) μ) :=
+    ContinuousLinearMap.toLinearMap_mul A B ▸ (A * B).finite_dimensional_eigenspace hABc μ hμ0
+  -- Its eigenspace contains a common eigenvector of `A` and `B`. The eigenspace `N` of `B` is
+  -- invariant under `π`, and it meets that of `A` in finite dimension.
+  have hAB₀ : Commute (A : End ℂ H) (B : End ℂ H) :=
+    hAB.map ContinuousLinearMap.toLinearMapRingHom
+  rw [ContinuousLinearMap.toLinearMap_mul] at hμ
+  obtain ⟨α, β, rfl, hne⟩ := End.HasEigenvalue.exists_eigenspace_inf_ne_bot_of_commute hAB₀ hμ
+  let N : Subrepresentation π.toRepresentation :=
+    ⟨End.eigenspace (B : End ℂ H) β, fun g x hx ↦ End.mapsTo_genEigenspace_of_comm
+      (((commute_iff_eq _ _).2 (hπ.mem_commutant_adjoin_range_iff.1 hB g).symm).map
+        ContinuousLinearMap.toLinearMapRingHom) β 1 hx⟩
+  have hNc : IsClosed (N : Set H) := ContinuousLinearMap.isClosed_eigenspace B β
+  rw [inf_comm] at hne
+  have : FiniteDimensional ℂ ↥(N.toSubmodule ⊓ End.eigenspace (A : End ℂ H) α) :=
+    Submodule.finiteDimensional_of_le (inf_comm N.toSubmodule _ |>.trans_le
+      (End.eigenspace_inf_le_mul (A : End ℂ H) B α β))
+  obtain ⟨V, -, hV⟩ := hπ.exists_isTopologicallyIrreducible_le_of_inf_eigenspace_ne_bot hA hNc hne
+  exact ⟨V, hV⟩
+
 /-- **The Gelfand–Piatetski-Shapiro criterion: discrete decomposition.** Let `π` be a unitary
 representation on a Hilbert space such that every nonzero vector is not killed by some compact
 operator in the von Neumann algebra generated by `π`. Then the space is a Hilbert direct sum of
@@ -299,38 +415,51 @@ closed irreducible subrepresentations. -/
 theorem isDiscretelyDecomposable (hπ : π.IsUnitary)
     (h : ∀ v : H, v ≠ 0 → ∃ T ∈ VonNeumannAlgebra.adjoin (Set.range π),
       IsCompactOperator T ∧ T v ≠ 0) :
-    π.IsDiscretelyDecomposable := by
-  -- Take a maximal family of pairwise orthogonal closed irreducible subspaces.
-  obtain ⟨s, hs⟩ := zorn_subset {s : Set (Subrepresentation π.toRepresentation) |
-      (∀ V ∈ s, IsClosed (V : Set H) ∧ (π.subrepresentation V.toSubmodule
-        V.contRepresentation_apply_mem_toSubmodule).IsTopologicallyIrreducible) ∧
-      s.Pairwise fun V W ↦ V.toSubmodule ⟂ W.toSubmodule} fun c hc hchain ↦
-    ⟨⋃₀ c, ⟨fun V ⟨t, htc, hVt⟩ ↦ (hc htc).1 V hVt,
-      (Set.pairwise_sUnion hchain.directedOn).2 fun t ht ↦ (hc ht).2⟩,
-      fun _ ↦ Set.subset_sUnion_of_mem⟩
-  refine isDiscretelyDecomposable_iff_exists_pairwise_isOrtho.2 ⟨s, hs.prop.1, hs.prop.2, ?_⟩
-  rw [Submodule.topologicalClosure_eq_top_iff]
-  by_contra hne
-  -- Otherwise the orthogonal complement contains another one.
-  let S : Subrepresentation π.toRepresentation :=
-    ⟨⨆ V ∈ s, V.toSubmodule, fun g _ hv ↦ LinearMap.mapsTo_biSup_of_mapsTo s
-      (fun V _ hw ↦ V.apply_mem_toSubmodule g hw) hv⟩
-  have hN : (hπ.orthogonalSubrepresentation S).toSubmodule = (⨆ V ∈ s, V.toSubmodule)ᗮ :=
-    hπ.toSubmodule_orthogonalSubrepresentation S
-  obtain ⟨V, hVN, hV⟩ := hπ.exists_isTopologicallyIrreducible_le h
-    (N := hπ.orthogonalSubrepresentation S)
-    (hN ▸ Submodule.isClosed_orthogonal _ :
-      IsClosed ((hπ.orthogonalSubrepresentation S).toSubmodule : Set H))
-    fun h0 ↦ hne (by rw [← hN, h0, Subrepresentation.toSubmodule_bot])
-  have hortho (W) (hW : W ∈ s) : V.toSubmodule ⟂ W.toSubmodule :=
-    ((Subrepresentation.toSubmodule_le_toSubmodule.2 hVN).trans hN.le).trans
-      (Submodule.orthogonal_le (le_biSup Subrepresentation.toSubmodule hW))
-  have hVs : V ∈ s := hs.le_of_ge (y := insert V s)
-    ⟨Set.forall_mem_insert.2 ⟨hV, hs.prop.1⟩, hs.prop.2.insert
-      fun W hW _ ↦ ⟨hortho W hW, (hortho W hW).symm⟩⟩ (Set.subset_insert V s)
-    (Set.mem_insert V s)
-  have := hV.2.nontrivial
-  exact (Submodule.nontrivial_iff_ne_bot.1 this) (Submodule.isOrtho_self.1 (hortho V hVs))
+    π.IsDiscretelyDecomposable :=
+  hπ.isDiscretelyDecomposable_of_forall_exists_le fun _ ↦ hπ.exists_isTopologicallyIrreducible_le h
+
+/-- A closed subrepresentation of a discretely decomposable unitary representation is discretely
+decomposable. -/
+theorem isDiscretelyDecomposable_subrepresentation (hπ : π.IsUnitary)
+    (hd : π.IsDiscretelyDecomposable) {N : Submodule ℂ H} [CompleteSpace N]
+    (hN : ∀ g, ∀ v ∈ N, π g v ∈ N) : (π.subrepresentation N hN).IsDiscretelyDecomposable := by
+  obtain ⟨s, hs, -, hdense⟩ := isDiscretelyDecomposable_iff_exists_pairwise_isOrtho.1 hd
+  have hπN := hπ.subrepresentation hN
+  refine hπN.isDiscretelyDecomposable_of_forall_exists_le fun M hMc hM ↦ ?_
+  have : CompleteSpace M.toSubmodule := hMc.completeSpace_coe
+  have hπM := hπN.subrepresentation M.contRepresentation_apply_mem_toSubmodule
+  let ι : π.subrepresentation N hN →ⁱL π := π.subrepresentationInclusion ⟨N, fun g v ↦ hN g v⟩
+  let j : ContRepresentation.subrepresentation _ M.toSubmodule
+      M.contRepresentation_apply_mem_toSubmodule →ⁱL π :=
+    ι.comp (ContRepresentation.subrepresentationInclusion _ M)
+  have hj (m : M.toSubmodule) : j m = ((m : N) : H) :=
+    (π.subrepresentationInclusion_apply ⟨N, fun g v ↦ hN g v⟩ _).trans
+      (congrArg _ (subrepresentationInclusion_apply _ M m))
+  -- Some summand `V` is not orthogonal to `M`, so that the projection `V → M` is not zero.
+  obtain ⟨V, hV, m, v, hmv⟩ : ∃ V ∈ s, ∃ (m : M.toSubmodule) (v : V.toSubmodule),
+      ⟪((m : N) : H), v⟫_ℂ ≠ 0 := by
+    by_contra! h0
+    refine hM (Subrepresentation.toSubmodule_injective ((Submodule.eq_bot_iff _).2 fun m hm ↦ ?_))
+    have hle : (⨆ V ∈ s, V.toSubmodule).topologicalClosure ≤ (ℂ ∙ (m : H))ᗮ :=
+      Submodule.topologicalClosure_minimal _ (iSup₂_le fun V hV v hv ↦
+        Submodule.mem_orthogonal_singleton_iff_inner_right.2 (h0 V hV ⟨m, hm⟩ ⟨v, hv⟩))
+        (Submodule.isClosed_orthogonal _)
+    rw [hdense] at hle
+    simpa using Submodule.mem_orthogonal_singleton_iff_inner_right.1
+      (hle (Submodule.mem_top (x := (m : H))))
+  obtain ⟨hVc, hVirr⟩ := hs V hV
+  have : CompleteSpace V.toSubmodule := hVc.completeSpace_coe
+  have hπV := hπ.subrepresentation V.contRepresentation_apply_mem_toSubmodule
+  let T := (j.adjoint hπM hπ).comp (π.subrepresentationInclusion V)
+  have hT : T ≠ 0 := fun h0 ↦ hmv <| by
+    have h1 : ⟪m, T v⟫_ℂ = ⟪((m : N) : H), v⟫_ℂ := by
+      rw [ContIntertwiningMap.comp_apply, ContIntertwiningMap.adjoint_apply,
+        subrepresentationInclusion_apply, ← hj]
+      exact j.toContinuousLinearMap.adjoint_inner_right m (v : H)
+    rw [← h1, h0]
+    simp
+  obtain ⟨U, hUM, hUc, hVU⟩ := hVirr.exists_unitarilyEquivalent_le_of_ne_zero hπV hπN hT
+  exact ⟨U, hUM, hUc, hVU.isTopologicallyIrreducible_iff.1 hVirr⟩
 
 /-- **The Gelfand–Piatetski-Shapiro criterion: finite multiplicities.** Let `π` be a unitary
 representation on a Hilbert space such that every nonzero vector is not killed by some compact
@@ -384,14 +513,8 @@ theorem finiteDimensional_contIntertwiningMap (hπ : π.IsUnitary)
     (FunLike.evalLinearMap ℂ (σ →ⁱL π) w₀).codRestrict _ hB
   have hev (B : σ →ⁱL π) : (ev B : H) = B w₀ :=
     (LinearMap.codRestrict_apply _ _ _).trans (FunLike.evalLinearMap_apply ℂ (σ →ⁱL π) w₀ B)
-  refine FiniteDimensional.of_injective ev ((injective_iff_map_eq_zero ev).2 fun B hBw ↦ ?_)
-  have hBw₀ : B w₀ = 0 := by rw [← hev, hBw, ZeroMemClass.coe_zero]
-  have hker := eq_top_of_cyclic_mem (hirr.topologicalClosure_span_eq_top hw₀)
-    B.toContinuousLinearMap.isClosed_ker
-    (fun g _ hv ↦ B.toIntertwiningMap.ker.apply_mem_toSubmodule g hv)
-    (LinearMap.mem_ker.2 (by simpa using hBw₀))
-  ext w
-  exact LinearMap.mem_ker.1 (hker.ge (Submodule.mem_top (x := w)))
+  exact FiniteDimensional.of_injective ev fun A B h ↦
+    hirr.eq_of_apply_eq hw₀ (by rw [← hev, ← hev, h])
 
 end IsUnitary
 

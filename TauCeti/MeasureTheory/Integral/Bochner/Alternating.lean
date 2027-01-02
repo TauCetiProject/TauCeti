@@ -9,9 +9,12 @@ public import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 public import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.LinearAlgebra.Orientation.Basis
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
+import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
-# Basis independence of alternating-form integrals
+# Integrals of alternating forms
 
 A basis determines a real top-degree coefficient and normalized Haar measure. Their integral
 changes by the orientation sign of the basis change. Relative orientation signs make it
@@ -20,6 +23,13 @@ independent of an arbitrary basis, including negative orientations in dimension 
 The absolute value of the coefficient needs no sign: the Haar measure of a basis `b` with density
 `|ω(b)|` does not depend on `b` (`Module.Basis.addHaar_withDensity_ofReal_abs_apply_eq`). This is
 the density `|ω|` of a top-degree form, which may be computed in any basis.
+
+For a measure finite on compact sets, the coefficients of the paired wedge `ω ∧ η` of two families
+of alternating forms are integrable if `η` is continuous with compact support and `ω` is continuous
+on the support of `η` (`ContinuousLinearMap.integrable_pairedWedge_apply`). The case of real-valued
+forms is `TauCeti.integrable_wedge_apply`. For any measure it is enough that `ω` is locally
+integrable on a set containing the support of `η`
+(`MeasureTheory.LocallyIntegrableOn.integrable_pairedWedge_apply`).
 -/
 
 public section
@@ -27,6 +37,57 @@ public section
 noncomputable section
 
 open MeasureTheory Set
+
+namespace ContinuousLinearMap
+
+/-- For a measure finite on compact sets, the coefficient `(ω ∧ η)(v)` of the paired wedge of two
+families of alternating forms is integrable when `η` is continuous with compact support and `ω` is
+continuous on the support of `η`. -/
+theorem integrable_pairedWedge_apply {X E F₁ F₂ F₃ : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] {k l : ℕ} {μ : Measure X}
+    [IsFiniteMeasureOnCompacts μ] (B : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {ω : X → E [⋀^Fin k]→L[ℝ] F₁}
+    {η : X → E [⋀^Fin l]→L[ℝ] F₂} (v : Fin (k + l) → E) (hω : ContinuousOn ω (tsupport η))
+    (hη : Continuous η) (hηc : HasCompactSupport η) :
+    Integrable (fun x ↦ ContinuousAlternatingMap.pairedWedge B B.continuous₂ (ω x) (η x) v) μ := by
+  have h := (ContinuousAlternatingMap.apply ℝ E F₃ v).integrable_comp <|
+    hη.integrable_clm_apply_of_continuousOn (μ := μ) hηc subset_rfl
+      ((ContinuousAlternatingMap.pairedWedgeCLM (E := E) (k := k) (l := l) B).continuous
+        |>.comp_continuousOn hω)
+  simpa using h
+
+end ContinuousLinearMap
+
+open ContinuousAlternatingMap in
+/-- For a measure finite on compact sets, the coefficient `(ω ∧ η)(v)` of the wedge of two families
+of real-valued alternating forms is integrable when `η` is continuous with compact support and `ω`
+is continuous on the support of `η`. -/
+theorem TauCeti.integrable_wedge_apply {X E : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E] {k l : ℕ} {μ : Measure X}
+    [IsFiniteMeasureOnCompacts μ] {ω : X → E [⋀^Fin k]→L[ℝ] ℝ} {η : X → E [⋀^Fin l]→L[ℝ] ℝ}
+    (v : Fin (k + l) → E) (hω : ContinuousOn ω (tsupport η)) (hη : Continuous η)
+    (hηc : HasCompactSupport η) : Integrable (fun x ↦ wedge (ω x) (η x) v) μ := by
+  simpa only [wedge_def] using
+    (ContinuousLinearMap.mul ℝ ℝ).integrable_pairedWedge_apply v hω hη hηc
+
+open ContinuousAlternatingMap in
+/-- The coefficient `(ω ∧ η)(v)` of the paired wedge of two families of alternating forms is
+integrable when `ω` is locally integrable on `s` and `η` is continuous with compact support in
+`s`. -/
+theorem MeasureTheory.LocallyIntegrableOn.integrable_pairedWedge_apply
+    {X E F₁ F₂ F₃ : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+    [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
+    {k l : ℕ} {μ : Measure X} {s : Set X} {ω : X → E [⋀^Fin k]→L[ℝ] F₁}
+    (hω : LocallyIntegrableOn ω s μ) (B : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {η : X → E [⋀^Fin l]→L[ℝ] F₂}
+    (hη : Continuous η) (hηc : HasCompactSupport η) (hηs : tsupport η ⊆ s)
+    (v : Fin (k + l) → E) :
+    Integrable (fun x ↦ pairedWedge B B.continuous₂ (ω x) (η x) v) μ := by
+  simpa only [pairedWedgeApplyCLM_apply] using hω.integrable_clm_apply_of_hasCompactSupport
+    (A := fun x ↦ pairedWedgeApplyCLM B v (η x))
+    ((pairedWedgeApplyCLM B v).continuous.comp hη).continuousOn
+    (hηc.comp_left (_root_.map_zero _)) ((tsupport_comp_subset (_root_.map_zero _) η).trans hηs)
 
 namespace Module.Basis
 

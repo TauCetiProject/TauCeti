@@ -23,6 +23,7 @@ positive real part and that the function has derivative `(√(1 + z ^ 2))⁻¹`.
 ## Main results
 
 * `Complex.add_sqrt_one_add_sq_re_pos`: `0 < re (z + √(1 + z ^ 2))`.
+* `Complex.mul_ofReal_add_sqrt_one_add_sq_re_pos`: `0 < re (z t + √(1 + z ^ 2))` for `|t| ≤ 1`.
 * `Complex.hasDerivAt_log_add_sqrt_one_add_sq`: the derivative of `log (z + √(1 + z ^ 2))` is
   `(√(1 + z ^ 2))⁻¹`.
 
@@ -56,6 +57,21 @@ theorem add_sqrt_one_add_sq_re_pos {z : ℂ} (hz : 1 + z ^ 2 ∈ slitPlane) :
   rw [add_re] at h
   rw [sub_re] at h'
   linarith
+
+/-- If `1 + z ^ 2` is in the slit plane, then `z t + √(1 + z ^ 2)` has positive real part for
+every real `t ∈ [-1, 1]`. -/
+theorem mul_ofReal_add_sqrt_one_add_sq_re_pos {z : ℂ} (hz : 1 + z ^ 2 ∈ slitPlane) {t : ℝ}
+    (ht : |t| ≤ 1) : 0 < (z * t + sqrt (1 + z ^ 2)).re := by
+  have hp := add_sqrt_one_add_sq_re_pos hz
+  have hm := add_sqrt_one_add_sq_re_pos (z := -z) (by rwa [neg_sq])
+  rw [neg_sq, add_re, neg_re] at hm
+  rw [add_re] at hp
+  rw [add_re, re_mul_ofReal]
+  have h : |z.re * t| ≤ |z.re| := by
+    rw [abs_mul]
+    exact mul_le_of_le_one_right (abs_nonneg _) ht
+  have h' : |z.re| < (sqrt (1 + z ^ 2)).re := abs_lt.2 ⟨by linarith, by linarith⟩
+  linarith [neg_abs_le (z.re * t)]
 
 /-- If `1 + z ^ 2` is in the slit plane, then `log (z + √(1 + z ^ 2))`, the principal inverse
 hyperbolic sine, has derivative `(√(1 + z ^ 2))⁻¹` at `z`. -/

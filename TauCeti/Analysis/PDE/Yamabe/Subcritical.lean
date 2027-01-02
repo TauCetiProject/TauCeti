@@ -74,7 +74,10 @@ For `2 ≤ q < pₙ` on a nonempty `M`, the subcritical Yamabe constant `Y_q` is
   `v ∈ H¹(M)`.
 
 At `q = pₙ` the embedding `H¹(M) → L^q(M)` is not compact, and the existence of a minimizer is the
-Yamabe problem itself. Regularity and positivity of the subcritical minimizers are not proved here.
+Yamabe problem itself. On a connected manifold, `Y_q` is attained at a smooth positive solution of
+`L_g u = Y_q u ^ (q - 1)`
+(`TauCeti.Yamabe.exists_pos_subcriticalYamabeQuotient_eq_sInf_and_conformalLaplacian_eq`, in
+`TauCeti.Analysis.PDE.Yamabe.Regularity`, which uses the regularity theory of weak solutions).
 
 ## References
 
