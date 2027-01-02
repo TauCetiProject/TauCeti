@@ -60,7 +60,6 @@ theorem kerCotangentEquivTensorKaehler_toCotangent
   exact KaehlerDifferential.kerCotangentToTensor_toCotangent R A R x
 
 /-- The inverse comparison sends `1 ⊗ d a` to the first-order displacement of `a`. -/
-@[simp]
 theorem kerCotangentEquivTensorKaehler_symm_one_tmul_D (a : A) :
     letI := s.toAlgebra
     s.kerCotangentEquivTensorKaehler.symm (1 ⊗ₜ[A] KaehlerDifferential.D R A a) =
