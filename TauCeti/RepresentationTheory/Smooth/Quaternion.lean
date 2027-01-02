@@ -144,14 +144,15 @@ theorem nonempty_equiv_of_forall_isMatching (hirr : ρ.IsAbsolutelyIrreducible) 
 /-- **The character identity of the local Jacquet–Langlands correspondence determines the central
 character.** Let `ρ` be absolutely irreducible and smooth, let `Θ` be a function on `GL₂(K)` with
 `Θ g = -tr ρ u` at all matching regular elliptic elements `u` and `g`, and let `z ∈ Kˣ`. If
-`Θ (z g) = d * Θ g` at the regular elliptic elements `g`, then `z` acts on `ρ` by the scalar `d`. So
-`ρ` has the central character of every representation of `GL₂(K)` whose character is `Θ`. -/
+`Θ (z g) = d * Θ g` at the regular elliptic elements `g` that match an element of `Dˣ`, then `z`
+acts on `ρ` by the scalar `d`. So `ρ` has the central character of every representation of `GL₂(K)`
+whose character is `Θ`. -/
 theorem apply_eq_smul_one_of_forall_isMatching (hirr : ρ.IsAbsolutelyIrreducible)
     (hρ : ∀ (u : ℍ[K,a,b,c]ˣ) (g : GL (Fin 2) K), IsMatching (u : ℍ[K,a,b,c]) g.val →
       Irreducible g.val.charpoly → g.val.charpoly.Separable → Θ g = -ρ.character u)
     {z : Kˣ} {d : k}
-    (hz : ∀ g : GL (Fin 2) K, Irreducible g.val.charpoly → g.val.charpoly.Separable →
-      Θ (z • g) = d * Θ g) :
+    (hz : ∀ (u : ℍ[K,a,b,c]ˣ) (g : GL (Fin 2) K), IsMatching (u : ℍ[K,a,b,c]) g.val →
+      Irreducible g.val.charpoly → g.val.charpoly.Separable → Θ (z • g) = d * Θ g) :
     ρ (Units.map (algebraMap K ℍ[K,a,b,c]).toMonoidHom z) = d • (1 : Module.End k V) := by
   refine (apply_eq_smul_one_iff_forall_character_mul hirr).2 fun u hu hsep ↦ ?_
   obtain ⟨g, h⟩ : ∃ g : GL (Fin 2) K, IsMatching (u : ℍ[K,a,b,c]) g.val :=
@@ -167,7 +168,7 @@ theorem apply_eq_smul_one_of_forall_isMatching (hirr : ρ.IsAbsolutelyIrreducibl
   have hsep' := hsep.scaleRoots z.isUnit
   rw [← reducedCharpoly_smul, ← hval, ← h'.charpoly_eq] at hu' hsep'
   rw [← h.charpoly_eq] at hu hsep
-  have key := hz _ hu hsep
+  have key := hz u _ h hu hsep
   rw [hρ u _ h hu hsep, hρ _ _ h' hu' hsep'] at key
   linear_combination -key
 

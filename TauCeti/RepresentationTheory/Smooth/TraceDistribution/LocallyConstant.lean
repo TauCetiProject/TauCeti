@@ -7,8 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.CharacterValue
-import Mathlib.LinearAlgebra.Trace
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.RepresentationTheory.Smooth.Induction.LocallyConstant
+import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Exact
+import TauCeti.RepresentationTheory.Smooth.TraceDistribution.FixedPoints
 import TauCeti.Topology.Algebra.Group.FiniteType
 import TauCeti.Topology.Algebra.GroupAction.Stabilizer
 
@@ -22,9 +23,8 @@ representation of `H`. Its character is supported on the elements with a fixed p
 that is, on the conjugates of elements of `H`.
 
 For an open subgroup `K` the `K`-invariants are the functions on the finite set `K \ G / H`, hence
-finite free. If `f` is a test function which is invariant under left translation by `K`, then the
-diagonal entry of `f` at the orbit of `x` is `∫ f(h) 1_{Kx}(h⁻¹x) dμ(h)`. The integrand vanishes
-unless `f` is nonzero at an element fixing a point of the orbit.
+finite free. The vanishing of the character away from the elements with fixed points is the case of
+the trivial representation in `Representation.traceDistribution_smoothVectors_coind_eq_zero`.
 
 ## Main results
 
@@ -67,41 +67,13 @@ theorem traceDistribution_locallyConstantRep_eq_zero [CompactSpace (G ⧸ H)]
     (hG : HasCofinalUnitProOrder A G) (f : compactlySupported A G A)
     (hf : ∀ g ∈ support f.val, ∀ x : G ⧸ H, g • x ≠ x) (μ : HaarMeasureWithValues A G) :
     (locallyConstantRep A G (G ⧸ H) A).traceDistribution hG f μ = 0 := by
-  classical
-  obtain ⟨K, hKc, hKu, -, hfK⟩ :=
-    (compactlySupportedRep A G G A).exists_le_mem_invariants hG ⊤ f
-  obtain ⟨_, _, htr⟩ := (locallyConstantRep A G (G ⧸ H) A)
-    |>.traceDistribution_eq_projectiveTrace_of_isCompact hG hKc hKu hfK μ
-  have := Fintype.ofFinite (orbitRel.Quotient (K : Subgroup G) (G ⧸ H))
-  rw [htr, ← LinearMap.projectiveTrace_conj _ (locallyConstantRepInvariantsEquiv A A H K),
-    LinearMap.projectiveTrace_eq_trace, LinearMap.trace_eq_matrix_trace A (Pi.basisFun A _),
-    Matrix.trace]
-  refine Finset.sum_eq_zero fun q _ ↦ ?_
-  -- The diagonal entry at the orbit `q` of `x` is `∫ f(h) φ(h⁻¹ x) dμ(h)`, for `φ` the indicator
-  -- function of `q`.
-  set φ := (locallyConstantRepInvariantsEquiv A A H K).symm (Pi.single q 1) with hφ
-  let ev := FunLike.evalLinearMap A (LocallyConstant (G ⧸ H) A) q.out
-  have hdiag : LinearMap.toMatrix (Pi.basisFun A _) (Pi.basisFun A _)
-      ((locallyConstantRepInvariantsEquiv A A H K).conj
-        ((locallyConstantRep A G (G ⧸ H) A).integratedActionInvariants K ⟨f, hfK⟩ μ)) q q =
-      ev (μ.integratedAction (locallyConstantRep A G (G ⧸ H) A) f φ) := by
-    simp [locallyConstantRepInvariantsEquiv_apply, LinearEquiv.conj_apply, ev, hφ]
-  rw [Matrix.diag_apply, hdiag, integratedAction_apply, ← CompactOpensAddContent.integral_comp_comm]
-  refine (congrArg μ.integral (Subtype.ext <| LocallyConstant.ext fun h ↦ ?_)).trans (map_zero _)
-  by_contra hne
-  have hfh : f.val h ≠ 0 := fun h0 ↦ hne (by simp [orbitIntegrand_apply, h0])
-  have hφh : (φ : LocallyConstant (G ⧸ H) A) (h⁻¹ • q.out) ≠ 0 := fun h0 ↦
-    hne (by simp [orbitIntegrand_apply, ev, h0])
-  -- So `h⁻¹ x = k x` for some `k ∈ K`. Then `k h` fixes `k x`, and `f (k h) = f h ≠ 0`.
-  have hq : (Quotient.mk'' (h⁻¹ • q.out) : orbitRel.Quotient (K : Subgroup G) (G ⧸ H)) = q := by
-    by_contra hq
-    exact hφh (by rw [hφ, coe_locallyConstantRepInvariantsEquiv_symm_apply, Pi.single_eq_of_ne hq])
-  obtain ⟨k, hk⟩ := TauCeti.MulAction.exists_smul_out_eq hq
-  have hk' : (k : G) • q.out = h⁻¹ • q.out := by simpa [Subgroup.smul_def] using hk
-  refine hf (k * h) ?_ ((k : G) • q.out) ?_
-  · have : f.val (k * h) = f.val h := by simpa using congr(($(hfK k⁻¹)).val h)
-    rwa [mem_support, this]
-  · rw [hk', mul_smul, smul_inv_smul, hk']
+  let e := locallyConstantRepEquivCoind A A H
+  have := HasFiniteProjectiveInvariants.of_rightInverse
+    (U := ((trivial A H A).coind H.subtype).smoothVectors.toSubmodule)
+    e.toIntertwiningMap (s := e.symm.toLinearEquiv.toLinearMap) e.apply_symm_apply
+  rw [traceDistribution_congr
+    (U := ((trivial A H A).coind H.subtype).smoothVectors.toSubmodule) hG e,
+    (trivial A H A).traceDistribution_smoothVectors_coind_eq_zero hG f hf]
 
 /-- **The character of `LC(G ⧸ H, A)` vanishes at every element without fixed points** on the
 compact Hausdorff space `G ⧸ H`. -/

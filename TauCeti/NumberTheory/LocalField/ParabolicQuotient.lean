@@ -31,6 +31,7 @@ parabolic induction from `P` is exact.
   Borel subgroup.
 * `TauCeti.exists_mem_integralGL_mk_eq`: `GL m 𝒪[F]` is transitive on `GL m F ⧸ P`.
 * `TauCeti.compactSpace_quotient_blockTriangularGroup`: `GL m F ⧸ P` is compact.
+* `TauCeti.compactSpace_quotient_upperTriangularGroup`: the full flag variety is compact.
 * `TauCeti.compactSpace_quotient_glTitsSystem_subgroupB`: the full flag variety, described by the
   standard Tits system of `GLₙ₊₁(F)`, is compact.
 -/
@@ -80,12 +81,18 @@ instance compactSpace_quotient_blockTriangularGroup {F : Type*} [Field F] [Valua
   obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup 𝒪[F] b g
   exact Set.mul_mem_mul hk hp
 
+/-- The full flag variety of `GL m F`, its quotient by the upper triangular subgroup, is compact. -/
+instance compactSpace_quotient_upperTriangularGroup {F : Type*} [Field F] [ValuativeRel F]
+    [TopologicalSpace F] [IsNonarchimedeanLocalField F] {m : Type*} [Fintype m] [LinearOrder m] :
+    CompactSpace (GL m F ⧸ upperTriangularGroup m F) := by
+  rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
+  infer_instance
+
 /-- The full flag variety `GLₙ₊₁(F) ⧸ B`, in its description by the Tits system, is compact. -/
 instance compactSpace_quotient_glTitsSystem_subgroupB {F : Type*} [Field F] [ValuativeRel F]
     [TopologicalSpace F] [IsNonarchimedeanLocalField F] (n : ℕ) :
     CompactSpace (GL (Fin (n + 1)) F ⧸ (glTitsSystem F n).subgroupB) := by
-  rw [glTitsSystem_subgroupB, ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono
-    strictMono_id]
+  rw [glTitsSystem_subgroupB]
   infer_instance
 
 end TauCeti

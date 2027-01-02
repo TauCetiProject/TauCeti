@@ -39,6 +39,8 @@ compares the characters of two groups at matching elements.
 * `Representation.hasCharacterValueAt_conj_iff`: the value is a class function.
 * `Representation.HasCharacterValueAt.add_of_exact`,
   `Representation.HasCharacterValueAt.sub_of_exact`: short exact sequences.
+* `Representation.HasCharacterValueAt.mul_of_apply_eq_smul`: translation by an element that acts as
+  a scalar multiplies the value by this scalar.
 * `Representation.HasCharacterValueAt.charTwist`: the value of a twist.
 * `Representation.hasCharacterValueAt_projectiveTrace`: for a representation on a finite projective
   module the value is the trace.
@@ -161,6 +163,24 @@ theorem sub_of_exact (h : ρ.HasCharacterValueAt hG g c) (h₁ : σ.HasCharacter
 theorem congr (h : ρ.HasCharacterValueAt hG g c) (e : ρ.Equiv τ) :
     τ.HasCharacterValueAt hG g c := by
   rwa [HasCharacterValueAt, ← traceDistribution_congr hG e]
+
+/-- **Translation by an element that acts as a scalar**, for instance a central element with a
+central character: if `ρ z = d`, then the character has the value `d * c` at `z * g`. -/
+theorem mul_of_apply_eq_smul (h : ρ.HasCharacterValueAt hG g c) {z : G} {d : A}
+    (hz : ∀ v, ρ z v = d • v) : ρ.HasCharacterValueAt hG (z * g) (d * c) := by
+  obtain ⟨U, hU, h⟩ := h
+  refine ⟨(z⁻¹ * ·) ⁻¹' U, ContinuousAt.preimage_mem_nhds (by fun_prop) (by simpa using hU),
+    fun f hf μ ↦ ?_⟩
+  have hf' : support (compactlySupportedRep A G G A z⁻¹ f).val ⊆ U := fun x hx ↦ by
+    have : z * x ∈ support f.val := by simpa using hx
+    simpa using hf this
+  have hT : ρ.traceDistribution hG f μ =
+      d * ρ.traceDistribution hG (compactlySupportedRep A G G A z⁻¹ f) μ := by
+    rw [traceDistribution_apply, traceDistribution_apply, ← smul_eq_mul, ← map_smul]
+    congr 1
+    ext v
+    simp [integratedAction_compactlySupportedRep, ← hz]
+  rw [hT, h _ hf', integral_compactlySupportedRep, mul_assoc]
 
 end HasCharacterValueAt
 

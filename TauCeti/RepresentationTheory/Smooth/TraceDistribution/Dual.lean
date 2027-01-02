@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
-public import TauCeti.RepresentationTheory.Smooth.TraceDistribution
+public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.CharacterValue
+import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Unimodular
 import TauCeti.RepresentationTheory.Smooth.Dual.Hecke
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 /-!
-# Trace distributions of smooth duals
+# Trace distributions and characters of smooth duals
 
 Let `ρ` be a smooth representation with finite projective invariants. This file computes the trace
 distribution of its smooth dual: for a right invariant Haar measure `μ`, its value at `f` and `μ` is
@@ -19,11 +20,14 @@ that of the trace distribution of `ρ` at `f^∨(x) = f(x⁻¹)` and `μ`. On th
 compact open subgroup the integrated action of `f` on the smooth dual is the transpose of that of
 `f^∨` (`Representation.integratedAction_smoothDual_apply`).
 
+If `G` is unimodular, the character of the smooth dual at `g⁻¹` is that of `ρ` at `g`.
+
 ## Main results
 
 * `Representation.HasFiniteProjectiveInvariants.smoothDual`: the smooth dual has finite projective
   invariants.
 * `Representation.traceDistribution_smoothDual`: the trace distribution of the smooth dual.
+* `Representation.HasCharacterValueAt.smoothDual`: the character of the smooth dual.
 
 ## References
 
@@ -33,7 +37,7 @@ compact open subgroup the integrated action of `f` on the smooth dual is the tra
 
 public section
 
-open LocallyConstant Module TauCeti TauCeti.HaarMeasureWithValues
+open Function LocallyConstant Module TauCeti TauCeti.HaarMeasureWithValues
 
 namespace Representation
 
@@ -78,5 +82,21 @@ theorem traceDistribution_smoothDual (hG : HasCofinalUnitProOrder A G)
   ext v
   rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
   simp [integratedAction_smoothDual_apply ρ hμ]
+
+variable {ρ} in
+/-- **The character of the smooth dual.** If the Haar measures on `G` are right invariant and the
+character of `ρ` has the value `c` at `g`, then the character of `ρ^∨` has the value `c` at `g⁻¹`.
+-/
+theorem HasCharacterValueAt.smoothDual {hG : HasCofinalUnitProOrder A G} {g : G} {c : A}
+    (h : ρ.HasCharacterValueAt hG g c)
+    (hinv : ∀ (x : G) (μ : HaarMeasureWithValues A G), rightTranslation A A G x μ = μ) :
+    HasCharacterValueAt (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual hG g⁻¹ c := by
+  obtain ⟨U, hU, h⟩ := (ρ.hasCharacterValueAt_iff hG).1 h
+  refine (hasCharacterValueAt_iff _ hG).2 ⟨Inv.inv ⁻¹' U,
+    continuous_inv.continuousAt.preimage_mem_nhds (by simpa using hU), fun f hf μ ↦ ?_⟩
+  rw [ρ.traceDistribution_smoothDual hG (hinv · μ), h _ fun x hx ↦ ?_,
+    integral_congrLeftₗ_inv (hinv · μ)]
+  have hx' : x⁻¹ ∈ support f.val := by simpa using hx
+  simpa using hf hx'
 
 end Representation
