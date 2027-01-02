@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 import Mathlib.Algebra.MvPolynomial.Monad
+import Mathlib.Algebra.Polynomial.Div
 
 /-!
 # Evaluating a polynomial in a multivariate polynomial
@@ -20,12 +21,17 @@ Conversely, a polynomial `Q(y; T)` with coefficients in `R[y₁, …, y_e]` can 
 `y = L` for multivariate polynomials `Lᵢ` and `T = xⱼ`. Evaluating the result at a point `a` is
 `Q` evaluated at `y = L(a)` and `T = aⱼ`.
 
+A multivariate polynomial `F` with coefficients in `R[t]` agrees with the constant lift of its
+specialization at `t = a` up to a multiple of `t - a`.
+
 ## Main results
 
 * `MvPolynomial.eval_polynomial_aeval`: `eval f (Polynomial.aeval p r) = r.eval (eval f p)`.
 * `MvPolynomial.aeval_polynomial_eval₂_X`: `Q(L; xⱼ)` evaluated at `a` is `Q(L(a); aⱼ)`.
 * `MvPolynomial.map_polynomial_eval₂_C_X`: mapping coefficients commutes with evaluation at a
   variable.
+* `MvPolynomial.exists_eq_map_C_add_C_X_sub_C_mul`: `F = F(a) + (t - a) F'` for a polynomial `F`
+  over `R[t]`.
 * `Polynomial.map_aeval_ne_zero`: a polynomial whose leading coefficient is a constant `c` stays
   nonzero after evaluating its coefficients at a point where `c` is nonzero.
 -/
@@ -58,6 +64,19 @@ theorem map_polynomial_eval₂_C_X {A B σ : Type*} [CommSemiring A] [CommSemiri
     (φ : A →+* B) (i : σ) (p : Polynomial A) :
     map φ (p.eval₂ C (X i)) = (p.map φ).eval₂ C (X i) := by
   rw [Polynomial.hom_eval₂, Polynomial.eval₂_map, map_X, map_comp_C]
+
+/-- A polynomial `F` with coefficients in `R[t]` is the constant lift of its specialization at
+`t = a` plus `t - a` times a polynomial. -/
+theorem exists_eq_map_C_add_C_X_sub_C_mul {R : Type*} [CommRing R] (a : R)
+    (F : MvPolynomial σ (Polynomial R)) :
+    ∃ F', F = map Polynomial.C (map (Polynomial.evalRingHom a) F) +
+      C (Polynomial.X - Polynomial.C a) * F' := by
+  obtain ⟨F', hF'⟩ : C (Polynomial.X - Polynomial.C a) ∣
+      F - map Polynomial.C (map (Polynomial.evalRingHom a) F) := by
+    rw [C_dvd_iff_dvd_coeff]
+    intro s
+    simpa [coeff_map] using Polynomial.X_sub_C_dvd_sub_C_eval (a := a) (p := F.coeff s)
+  exact ⟨F', by rw [← hF']; ring⟩
 
 end MvPolynomial
 

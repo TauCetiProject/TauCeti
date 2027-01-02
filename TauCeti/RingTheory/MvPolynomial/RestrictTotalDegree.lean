@@ -16,6 +16,7 @@ public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.LinearAlgebra.Basis.Pi
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Rename
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -83,7 +84,9 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   finite coefficient coordinates by zero.
 * `MvPolynomial.boundedCoefficientEquiv_inclusion_comp_homogeneous`: including homogeneous
   polynomials in a bounded-degree space extends their coordinates by zero.
-* `MvPolynomial.mul_mem_restrictTotalDegree`: total degree bounds add under multiplication.
+* `MvPolynomial.mul_mem_restrictTotalDegree`: total degree bounds add under multiplication;
+  conversely, over a ring without zero divisors, dividing by a nonzero factor `p` lowers the bound
+  by the total degree of `p` (`MvPolynomial.mem_restrictTotalDegree_of_mul_mem`).
 * `MvPolynomial.toMvPolynomial_mem_restrictTotalDegree`,
   `MvPolynomial.X_mul_toMvPolynomial_mem_restrictTotalDegree`: a univariate polynomial of degree
   at most `d`, written in one variable, has total degree at most `d`, and multiplying one of
@@ -564,6 +567,17 @@ theorem mul_mem_restrictTotalDegree {d e : ℕ} {f g : MvPolynomial σ R}
     f * g ∈ restrictTotalDegree σ R (d + e) := by
   rw [mem_restrictTotalDegree] at hf hg ⊢
   exact (totalDegree_mul f g).trans (add_le_add hf hg)
+
+/-- Over a ring without zero divisors, if `p * q` has total degree at most `p.totalDegree + n` for
+a nonzero `p`, then `q` has total degree at most `n`. -/
+theorem mem_restrictTotalDegree_of_mul_mem [NoZeroDivisors R] {n : ℕ} {p q : MvPolynomial σ R}
+    (hp : p ≠ 0) (h : p * q ∈ restrictTotalDegree σ R (p.totalDegree + n)) :
+    q ∈ restrictTotalDegree σ R n := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · exact Submodule.zero_mem _
+  rw [mem_restrictTotalDegree] at h ⊢
+  rw [totalDegree_mul_of_isDomain hp hq] at h
+  omega
 
 /-- A univariate polynomial of degree less than `d + 1`, written in the variable `i`, has total
 degree at most `d`. -/
