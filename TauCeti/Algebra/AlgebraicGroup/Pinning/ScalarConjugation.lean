@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
@@ -50,15 +49,11 @@ is a pinning whose simple root vectors are permuted by every `σ`; see
 * `TauCeti.Pinning.comapOfIso_scalarConjIso_eq_reindex`: the conjugate of an isomorphism which
   matches two stable pinnings matches them too, and `TauCeti.Pinning.scalarConjIso_eq_self_iff` says
   when it is the same isomorphism.
-* `TauCeti.Pinning.scalarConjIso_asIso_eq_self_of_mem_pinnedAut`: the automorphisms which preserve a
-  fixed pinning are fixed by conjugation.
 * `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso_eq_reindex`: if a pinning is stable under
   `σ`, then the automorphism of the split group which describes the action of `σ` is pinned.
 * `TauCeti.Pinning.existsUnique_comapOfIso_mapIso_eq_reindex_iff`: over a field of characteristic
   zero, an isomorphism which matches two pinnings descends to the ground field, by a unique
   isomorphism, exactly when conjugation fixes it.
-* `TauCeti.Pinning.pinnedAut_le_range_mapAut`: over a field of characteristic zero, the pinned
-  automorphisms of a pinning which is fixed by the Galois group are defined over the ground field.
 
 ## References
 
@@ -429,17 +424,6 @@ theorem scalarConjIso_eq_self_iff [IsDomain L] [CharZero L] {H' : CommHopfAlgCat
   rw [← Q.comapOfIso_inj, comapOfIso_scalarConjIso_eq_reindex he hP hQ, he, reindex_inj]
   simp only [AddEquiv.ext_iff, AddEquiv.trans_apply, AddEquiv.symm_apply_eq]
 
-/-- **Pinned automorphisms of a fixed pinning are fixed by conjugation.** Over a domain of
-characteristic zero, if a pinning is its own conjugate by `σ`, then so is every automorphism which
-preserves it. -/
-theorem scalarConjIso_asIso_eq_self_of_mem_pinnedAut [IsDomain L] [CharZero L] {σ : L ≃ₐ[k] L}
-    {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r} (hQ : Q.scalarConj σ = Q)
-    {a : Aut (CommHopfAlgCat.baseChange (K := L) H)} (ha : a ∈ Q.pinnedAut) :
-    CommHopfAlgCat.scalarConjIso σ a.asIso = a.asIso := by
-  obtain ⟨φ, hφ⟩ := Q.mem_pinnedAut_iff.mp ha
-  have h := hQ.trans Q.reindex_refl.symm
-  exact (scalarConjIso_eq_self_iff hφ h h).mpr (AddEquiv.ext fun _ ↦ by simp)
-
 /-- **The twisting automorphism of a stable pinning is pinned.** Let `e` be an isomorphism of
 coordinate algebras over `L` which matches a pinning `Q`, fixed by `σ`, with a pinning `P`, up to
 the lattice automorphism `ψ`. If the conjugate of `P` by `σ` is the reindexing of `P` by `φ`, then
@@ -478,17 +462,6 @@ theorem existsUnique_comapOfIso_mapIso_eq_reindex_iff {H' : CommHopfAlgCat.{u} k
     (∃! f : H ≅ H', Q.comapOfIso ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapIso f) =
       P.reindex ψ) ↔ ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.scalarConjIso σ e = e := by
   simp only [← he, Q.comapOfIso_inj, CommHopfAlgCat.existsUnique_mapIso_eq_iff]
-
-/-- **The pinned automorphisms of a pinning fixed by the Galois group are defined over the ground
-field.** Here `L` is a field of characteristic zero with fixed field `k`. The hypothesis holds for
-the base change of a pinning over `k`, by `TauCeti.Pinning.scalarConj_baseChange`. -/
-theorem pinnedAut_le_range_mapAut {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r}
-    (hQ : ∀ σ : L ≃ₐ[k] L, Q.scalarConj σ = Q) :
-    Q.pinnedAut ≤ ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut H).range := by
-  intro a ha
-  obtain ⟨f, hf, -⟩ := CommHopfAlgCat.existsUnique_mapIso_eq_iff.mpr fun σ ↦
-    scalarConjIso_asIso_eq_self_of_mem_pinnedAut (hQ σ) ha
-  exact ⟨.of f, Aut.ext ((Functor.mapAut_apply_asIso ..).trans hf)⟩
 
 end GaloisDescent
 

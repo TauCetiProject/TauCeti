@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.OuterAutomorphism
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.Pinning.ScalarConjugation
 
 /-!
 # Pinned automorphisms are invariant under scalar automorphisms
@@ -19,10 +19,12 @@ a domain of characteristic zero. This file proves that the automorphisms of `G_S
 pinning `P_S` are fixed by the automorphisms `σ` of `S` over `R`. In terms of root data: the action
 of `σ` on the automorphisms of `G_S` is trivial on the automorphisms of the based root datum.
 
-The pinning `P_S` is defined over `R`, so it is its own conjugate by `σ`. So a pinned automorphism
-`a` and its conjugate by `σ` both preserve it and act in the same way on the characters of the
-torus, and isomorphisms which match pinnings are determined by this action
-(`TauCeti.Pinning.scalarConjIso_asIso_eq_self_of_mem_pinnedAut`).
+The pinning `P_S` is defined over `R`, so it is its own conjugate by `σ`. The proof uses only this:
+if a pinning of `G_S` is its own conjugate by `σ`, then an automorphism `a` which preserves it and
+the conjugate of `a` by `σ` both preserve it and act in the same way on the characters of the torus,
+and isomorphisms which match pinnings are determined by this action. So if `S` is a field with fixed
+field `R`, and the pinning is fixed by every `σ`, then its pinned automorphisms are defined over
+`R`.
 
 If `S` is an algebraically closed field of characteristic zero, every automorphism of `G_S` has a
 pinned part (`TauCeti.Pinning.toPinnedAut`). The scalar automorphisms preserve the inner
@@ -30,6 +32,10 @@ automorphisms, so an automorphism and its conjugate by `σ` have the same pinned
 
 ## Main results
 
+* `TauCeti.Pinning.scalarConjIso_asIso_eq_self_of_mem_pinnedAut`: the automorphisms which preserve a
+  fixed pinning are fixed by conjugation.
+* `TauCeti.Pinning.pinnedAut_le_range_mapAut`: over a field of characteristic zero, the pinned
+  automorphisms of a pinning which is fixed by the Galois group are defined over the ground field.
 * `TauCeti.Pinning.scalarConj_hom_eq_self_of_mem_pinnedAut` and
   `TauCeti.Pinning.smul_eq_self_of_mem_pinnedAut`: a pinned automorphism of `G_S` is fixed by the
   scalar automorphisms.
@@ -56,6 +62,31 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {H : CommHopfAlg
   [Algebra.FiniteType R H] {r : ℕ}
 
 namespace Pinning
+
+/-- **Pinned automorphisms of a fixed pinning are fixed by conjugation.** Over a domain of
+characteristic zero, if a pinning is its own conjugate by `σ`, then so is every automorphism which
+preserves it. -/
+theorem scalarConjIso_asIso_eq_self_of_mem_pinnedAut [Algebra.Smooth R H] [IsDomain S] [CharZero S]
+    {σ : S ≃ₐ[R] S} {Q : Pinning S (CommHopfAlgCat.baseChange (K := S) H) r}
+    (hQ : Q.scalarConj σ = Q) {a : Aut (CommHopfAlgCat.baseChange (K := S) H)}
+    (ha : a ∈ Q.pinnedAut) :
+    CommHopfAlgCat.scalarConjIso σ a.asIso = a.asIso := by
+  obtain ⟨φ, hφ⟩ := Q.mem_pinnedAut_iff.mp ha
+  have h := hQ.trans Q.reindex_refl.symm
+  exact (scalarConjIso_eq_self_iff hφ h h).mpr (AddEquiv.ext fun _ ↦ by simp)
+
+/-- **The pinned automorphisms of a pinning fixed by the Galois group are defined over the ground
+field.** Here `L` is a field of characteristic zero with fixed field `k`. The hypothesis holds for
+the base change of a pinning over `k`, by `TauCeti.Pinning.scalarConj_baseChange`. -/
+theorem pinnedAut_le_range_mapAut {k L : Type u} [Field k] [Field L] [CharZero L] [Algebra k L]
+    [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    [Algebra.Smooth k H] {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r}
+    (hQ : ∀ σ : L ≃ₐ[k] L, Q.scalarConj σ = Q) :
+    Q.pinnedAut ≤ ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut H).range := by
+  intro a ha
+  obtain ⟨f, hf, -⟩ := CommHopfAlgCat.existsUnique_mapIso_eq_iff.mpr fun σ ↦
+    scalarConjIso_asIso_eq_self_of_mem_pinnedAut (hQ σ) ha
+  exact ⟨.of f, Aut.ext ((Functor.mapAut_apply_asIso ..).trans hf)⟩
 
 variable [ConnectedSpace (PrimeSpectrum R)] [Algebra.Smooth R H]
 

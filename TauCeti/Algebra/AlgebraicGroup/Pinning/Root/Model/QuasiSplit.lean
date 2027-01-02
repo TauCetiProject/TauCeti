@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.ScalarConjugatio
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Twist
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
+import TauCeti.Algebra.AlgebraicGroup.Pinning.GaloisInvariance
 import TauCeti.Algebra.AlgebraicGroup.Pinning.QuasiSplit
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
