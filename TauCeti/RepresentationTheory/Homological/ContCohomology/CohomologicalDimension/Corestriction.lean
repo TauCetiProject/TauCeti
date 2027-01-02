@@ -7,18 +7,29 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ContinuousCohomologyIso
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Conjugation
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.TraceExact
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 import TauCeti.Algebra.Group.Primary.Basic
 
 /-!
-# Corestriction in the top degree of strict cohomological dimension
+# Corestriction in the top degree of cohomological dimension
 
-Let `G` be a profinite group with `scd_p G ≤ n` and `U` an open subgroup. Then every `p`-primary
-class of `Hⁿ(G, M)` is the corestriction of a `p`-primary class of `Hⁿ(U, M)`, for every discrete
-`G`-module `M` (the surjectivity half of NSW (3.3.11)). In the class-module theorem for groups of
-strict cohomological dimension two, this is what makes the transfer `G^ab(p) → U^ab(p)` injective.
+Let `G` be a profinite group with `cd_p G ≤ n`, `U` an open subgroup and `M` a discrete `p`-primary
+torsion `G`-module. Then corestriction `Hⁿ(U, M) → Hⁿ(G, M)` is surjective, and if `U` is normal it
+induces an isomorphism
+
+```text
+Hⁿ(U, M)_{G ⧸ U} ≅ Hⁿ(G, M).
+```
+
+## Strict cohomological dimension
+
+The strict cohomological dimension controls the `p`-primary part of the cohomology of all
+coefficients. Let `G` be a profinite group with `scd_p G ≤ n` and `U` an open subgroup. Then every
+`p`-primary class of `Hⁿ(G, M)` is the corestriction of a `p`-primary class of `Hⁿ(U, M)`, for
+every discrete `G`-module `M` (the surjectivity half of NSW (3.3.11)). In the class-module theorem
+for groups of strict cohomological dimension two, this is what makes the transfer
+`G^ab(p) → U^ab(p)` injective.
 
 For `U` normal, corestriction is moreover injective on the `p`-primary part of the coinvariants of
 `G ⧸ U` (the injectivity half of NSW (3.3.11)): a `p`-primary class of `Hⁿ(U, M)` whose
@@ -31,6 +42,13 @@ degree `n`, including `n = 0`, and only need `n` to bound the strict cohomologic
 
 ## Main results
 
+* `TauCeti.CohomologicalDimensionLE.corestriction_surjective`: under
+  `CohomologicalDimensionLE p G n`, corestriction `Hⁿ(U, M) → Hⁿ(G, M)` is surjective for `M`
+  `p`-primary torsion.
+* `TauCeti.CohomologicalDimensionLE.corestrictionCoinvariants_bijective`: if moreover `U` is normal,
+  the induced map `Hⁿ(U, M)_G → Hⁿ(G, M)` is bijective. The isomorphism from the coinvariants of
+  `G ⧸ U` is then
+  `TauCeti.ContinuousCohomology.quotientCorestrictionCoinvariantsEquiv`.
 * `TauCeti.StrictCohomologicalDimensionLE.corestriction_surjOn_primaryComponent`: under
   `StrictCohomologicalDimensionLE p G n`, corestriction maps the `p`-primary component of
   `Hⁿ(U, M)` onto that of `Hⁿ(G, M)`.
@@ -57,6 +75,37 @@ universe u
 
 variable {p : ℕ} {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [TotallyDisconnectedSpace G] {U : Subgroup G} [U.FiniteIndex]
+
+/-! ### Primary torsion coefficients -/
+
+/-- **Corestriction in the top degree of cohomological dimension is surjective** (compare NSW
+(3.3.11)). For a profinite group `G` with `CohomologicalDimensionLE p G n`, an open subgroup `U` and
+a discrete `p`-primary torsion `G`-module `M`, corestriction `Hⁿ(U, M) → Hⁿ(G, M)` is surjective.
+Here `p` need not be prime. -/
+theorem CohomologicalDimensionLE.corestriction_surjective {n : ℕ}
+    (h : CohomologicalDimensionLE.{u} p G n) (hU : IsOpen (U : Set G)) (M : Type u)
+    [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
+    [ContinuousSMul G M] (hM : IsAddPGroup p M) : Function.Surjective (corestriction U M hU n) :=
+  have := cohomologicalDimensionLE_iff.1 h _ (DiscreteCoind.isAddPGroup_traceKer G U M hM)
+    (n + 1) n.lt_succ_self
+  corestriction_surjective_of_subsingleton U M hU n
+
+/-- **Corestriction in the top degree of cohomological dimension is an isomorphism on the
+coinvariants** (compare NSW (3.3.11)). For a profinite group `G` with
+`CohomologicalDimensionLE p G n`, an open normal subgroup `U` and a discrete `p`-primary torsion
+`G`-module `M`, the map `Hⁿ(U, M)_G → Hⁿ(G, M)` induced by corestriction is bijective. Here `p` need
+not be prime. -/
+theorem CohomologicalDimensionLE.corestrictionCoinvariants_bijective [U.Normal] {n : ℕ}
+    (h : CohomologicalDimensionLE.{u} p G n) (hU : IsOpen (U : Set G)) (M : Type u)
+    [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
+    [ContinuousSMul G M] (hM : IsAddPGroup p M) :
+    Function.Bijective (corestrictionCoinvariants U M hU n) :=
+  have := cohomologicalDimensionLE_iff.1 h _ (DiscreteCoind.isAddPGroup_traceKerCoverKer U M hM)
+    (n + 1) n.lt_succ_self
+  ⟨corestrictionCoinvariants_injective_of_subsingleton U M hU n,
+    (corestrictionCoinvariants_surjective_iff U M hU n).2 (h.corestriction_surjective hU M hM)⟩
+
+/-! ### Strict cohomological dimension: surjectivity -/
 
 /-- Under `StrictCohomologicalDimensionLE p G n`, every `p`-primary class of `Hⁿ(G, M)` is a
 corestriction from an open subgroup, of a class that need not be `p`-primary. -/
@@ -136,7 +185,7 @@ theorem corestriction_surjOn_primaryComponent_of_strictCohomologicalDimensionAt_
       (AddCommGroup.primaryComponent (continuousCohomology n (ofDiscreteModule ℤ G M)) p) :=
   ((strictCohomologicalDimensionAt_le_iff p G n).1 h).corestriction_surjOn_primaryComponent hU M
 
-/-! ### Injectivity on the coinvariants -/
+/-! ### Strict cohomological dimension: injectivity on the coinvariants -/
 
 section Ker
 
@@ -170,88 +219,6 @@ section Core
 variable (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
   [DistribMulAction G M] [ContinuousSMul G M] (hU : IsOpen (U : Set G))
 
-omit [TotallyDisconnectedSpace G] in
-/-- **The cover on cohomology**: the coefficient map of the cover of the kernel of the trace,
-followed by Shapiro's map, is the sum over `σ ∈ G ⧸ U` of `(σ.out⁻¹)_* - 1` on the Shapiro images
-of the components. -/
-private theorem shapiroMap_coeffMap_traceKerCover (n : ℕ)
-    (a : continuousCohomology n (ofDiscreteModule ℤ G (G ⧸ U → DiscreteCoind G U M))) :
-    shapiroMap U M n
-        ((continuousCohomologyFunctor _ _ n).map
-          (ofDiscreteModuleMap (DiscreteCoind.traceShortExact G U M hU).incl.toIntLinearMap
-          (DiscreteCoind.traceShortExact G U M hU).incl_equivariant)
-        ((continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleMap
-          (DiscreteCoind.traceKerCoverShortExact U M hU).proj.toIntLinearMap
-          (DiscreteCoind.traceKerCoverShortExact U M hU).proj_equivariant) a)) =
-      ∑ x : G ⧸ U,
-        (conjNormalMap U M x.out⁻¹ n (shapiroMap U M n ((continuousCohomologyFunctor _ _ n).map
-          (ofDiscreteModuleMap (Pi.evalAddMonoidHom (fun _ => DiscreteCoind G U M) x).toIntLinearMap
-            fun _ _ => rfl) a)) -
-        shapiroMap U M n ((continuousCohomologyFunctor _ _ n).map
-          (ofDiscreteModuleMap (Pi.evalAddMonoidHom (fun _ => DiscreteCoind G U M) x).toIntLinearMap
-            fun _ _ => rfl) a)) := by
-  let ev (x : G ⧸ U) : ofDiscreteModule ℤ G (G ⧸ U → DiscreteCoind G U M) ⟶
-      ofDiscreteModule ℤ G (DiscreteCoind G U M) :=
-    ofDiscreteModuleMap (Pi.evalAddMonoidHom (fun _ => DiscreteCoind G U M) x).toIntLinearMap
-      fun _ _ => rfl
-  let cj (x : G ⧸ U) : ofDiscreteModule ℤ G (DiscreteCoind G U M) ⟶
-      ofDiscreteModule ℤ G (DiscreteCoind G U M) :=
-    ofDiscreteModuleMap (DiscreteCoind.conj U U M x.out⁻¹
-        (show U.map (MulAut.conj x.out⁻¹).toMonoidHom = U from
-          Subgroup.Normal.map_conj_eq U _).ge).toAddMonoidHom.toIntLinearMap
-      fun h F => _root_.map_smul (DiscreteCoind.conj U U M x.out⁻¹
-        (show U.map (MulAut.conj x.out⁻¹).toMonoidHom = U from
-          Subgroup.Normal.map_conj_eq U _).ge) h F
-  let π₂ := ofDiscreteModuleMap (DiscreteCoind.traceKerCoverShortExact U M hU).proj.toIntLinearMap
-    (DiscreteCoind.traceKerCoverShortExact U M hU).proj_equivariant
-  let ι₁ := ofDiscreteModuleMap (DiscreteCoind.traceShortExact G U M hU).incl.toIntLinearMap
-    (DiscreteCoind.traceShortExact G U M hU).incl_equivariant
-  -- On coefficients, the cover followed by the inclusion of the kernel of the trace is the sum of
-  -- the components followed by `conj σ - 1`.
-  have hmor : π₂ ≫ ι₁ = ∑ x : G ⧸ U, (ev x ≫ cj x - ev x) := by
-    refine TopRep.hom_ext (DFunLike.ext _ _ fun (φ : G ⧸ U → DiscreteCoind G U M) => ?_)
-    -- Evaluation at `φ` is additive in the morphism.
-    let E : (ofDiscreteModule ℤ G (G ⧸ U → DiscreteCoind G U M) ⟶
-        ofDiscreteModule ℤ G (DiscreteCoind G U M)) →+ DiscreteCoind G U M :=
-      AddMonoidHom.mk' (fun f => f.hom φ) fun _ _ => rfl
-    have h₁ : (π₂ ≫ ι₁).hom φ = DiscreteCoind.traceKerCover U M φ := by
-      rw [← DiscreteCoind.traceKerCoverShortExact_proj_apply U M hU φ]
-      -- `ofDiscreteModuleMap` evaluates as its underlying map (`ofDiscreteModuleMap_hom_apply`,
-      -- which holds by `rfl`), here the inclusion of the kernel of the trace.
-      exact (TopRep.comp_apply π₂ ι₁ φ).trans (by
-        simp only [π₂, ι₁, DiscreteCoind.traceShortExact_incl]
-        rfl)
-    have h₂ (x : G ⧸ U) : E (ev x ≫ cj x - ev x) =
-        DiscreteCoind.conj U U M x.out⁻¹ (show U.map (MulAut.conj x.out⁻¹).toMonoidHom = U from
-          Subgroup.Normal.map_conj_eq U _).ge (φ x) - φ x :=
-      -- As above, `ev x` and `cj x` evaluate as evaluation at `x` and conjugation, by `rfl`.
-      (map_sub E _ _).trans (congrArg₂ (· - ·) (TopRep.comp_apply (ev x) (cj x) φ) rfl)
-    exact h₁.trans ((DiscreteCoind.traceKerCover_apply U M φ).trans
-      ((Finset.sum_congr rfl fun x _ => (h₂ x).symm).trans (map_sum E _ Finset.univ).symm))
-  have hcoeff : (continuousCohomologyFunctor _ _ n).map π₂ ≫
-    (continuousCohomologyFunctor _ _ n).map ι₁ =
-      ∑ x : G ⧸ U,
-        ((continuousCohomologyFunctor _ _ n).map (ev x) ≫
-          (continuousCohomologyFunctor _ _ n).map (cj x) - (continuousCohomologyFunctor _ _ n).map
-            (ev x)) := by
-    have h := congrArg (continuousCohomologyFunctor ℤ G n).map hmor
-    simp only [Functor.map_comp, Functor.map_sum, Functor.map_sub] at h
-    exact h
-  -- Evaluation at `a` is additive in the morphism.
-  let E : (continuousCohomology n (ofDiscreteModule ℤ G (G ⧸ U → DiscreteCoind G U M)) ⟶
-      continuousCohomology n (ofDiscreteModule ℤ G (DiscreteCoind G U M))) →+
-      continuousCohomology n (ofDiscreteModule ℤ G (DiscreteCoind G U M)) :=
-    AddMonoidHom.mk' (fun f => f a) fun _ _ => rfl
-  -- Read the two coefficient maps as one composite evaluated at `a` (`ConcreteCategory.comp_apply`,
-  -- by `rfl`), so that `hcoeff` rewrites it and `E` distributes over the sum.
-  change shapiroMap U M n (E ((continuousCohomologyFunctor _ _ n).map π₂ ≫
-    (continuousCohomologyFunctor _ _ n).map ι₁)) = _
-  rw [hcoeff, map_sum, _root_.map_sum]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [_root_.map_sub, _root_.map_sub]
-  exact congrArg (· - _) (ConcreteCategory.congr_hom (shapiroMap_comp_conjNormalMap U M x.out⁻¹ n)
-    ((continuousCohomologyFunctor _ _ n).map (ev x) a)).symm
-
 /-- **The core of NSW (3.3.11), injectivity**, under the hypothesis that `p`-primary preimages
 can be chosen along the two short exact sequences, that is, that `Hⁿ` of the kernel of the trace
 and of its cover is torsion. -/
@@ -266,31 +233,19 @@ private theorem mem_conjDiffClosure_of_isAddTorsion {n : ℕ}
     y ∈ conjDiffClosure p U M n := by
   let S₁ := DiscreteCoind.traceShortExact G U M hU
   let S₂ := DiscreteCoind.traceKerCoverShortExact U M hU
-  let e := shapiroIso U (U.isClosed_of_isOpen hU) M n
-  -- The Shapiro preimage `c` of `y` is `p`-primary and killed by the trace.
-  let c := e.inv y
-  have hc : shapiroMap U M n c = y := by
-    rw [← shapiroIso_hom U (U.isClosed_of_isOpen hU) M n]
-    exact e.inv_hom_id_apply y
-  obtain ⟨k, hk⟩ := hy
-  have hcp : c ∈ AddCommGroup.primaryComponent _ p :=
-    ⟨k, by rw [← map_nsmul, hk, _root_.map_zero]⟩
-  have hτ : ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant =
-      ofDiscreteModuleMap (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap
-        fun g f => _root_.map_smul (DiscreteCoind.trace G U M) g f := by
-    simp only [S₁, DiscreteCoind.traceShortExact_proj]
-  have htr : (continuousCohomologyFunctor _ _ n).map
-    (ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant) c = 0 := by
-    rw [hτ]
-    exact (ConcreteCategory.congr_hom (corestriction_def U M hU n) y).symm.trans hcor
-  -- So `c` comes from a `p`-primary class `b` of the kernel of the trace.
-  obtain ⟨b₀, hb₀⟩ := (S₁.longExact_exact₂ n c).1 htr
+  -- `y` is the Shapiro image of a `p`-primary class `b` of the kernel of the trace.
+  -- The composite of the two linear maps below evaluates as the two morphisms in succession, by
+  -- `rfl` (`LinearMap.comp_apply`); `hb₀` and `hby` are read through this.
+  obtain ⟨b₀, hb₀⟩ := (corestriction_eq_zero_iff U M hU n).1 hcor
   obtain ⟨b, hbp, hbb⟩ := exists_mem_primaryComponent_apply_eq
-    ((continuousCohomologyFunctor _ _ n).map
-      (ofDiscreteModuleMap S₁.incl.toIntLinearMap S₁.incl_equivariant)).hom (hB b₀)
-    (by simpa only [← AddCommGroup.primaryComponent_toAddSubmonoid,
-      AddSubgroup.mem_toAddSubmonoid] using hb₀ ▸ hcp)
+    ((shapiroMap U M n).hom.toLinearMap ∘ₗ ((continuousCohomologyFunctor _ _ n).map
+      (ofDiscreteModuleMap S₁.incl.toIntLinearMap S₁.incl_equivariant)).hom.toLinearMap)
+    (hB b₀) (by
+      rw [← AddCommGroup.primaryComponent_toAddSubmonoid, AddSubgroup.mem_toAddSubmonoid]
+      exact hb₀ ▸ hy)
   rw [← AddCommGroup.primaryComponent_toAddSubmonoid, AddSubgroup.mem_toAddSubmonoid] at hbp
+  have hby : shapiroMap U M n ((continuousCohomologyFunctor _ _ n).map
+      (ofDiscreteModuleMap S₁.incl.toIntLinearMap S₁.incl_equivariant) b) = y := hbb.trans hb₀
   -- Its connecting image is `p`-primary in degree `n + 1`, hence zero, so `b` comes from a
   -- `p`-primary class `a` of the cover.
   have hδ : S₂.delta n b = 0 := by
@@ -307,9 +262,9 @@ private theorem mem_conjDiffClosure_of_isAddTorsion {n : ℕ}
       AddSubgroup.mem_toAddSubmonoid] using ha₀ ▸ hbp)
   rw [← AddCommGroup.primaryComponent_toAddSubmonoid, AddSubgroup.mem_toAddSubmonoid] at hap
   -- Then `y` is the sum of the differences `(σ)_* w - w` of the Shapiro images of the components.
-  have hy' := shapiroMap_coeffMap_traceKerCover M hU n a
-  rw [haa, ha₀, hbb, hb₀, hc] at hy'
-  rw [hy']
+  have hy' := shapiroMap_coeffMap_traceKerCover U M hU n a
+  rw [haa, ha₀] at hy'
+  rw [← hby, hy']
   refine AddSubgroup.sum_mem _ fun x _ => AddSubgroup.subset_closure ⟨x.out⁻¹, _, ?_, rfl⟩
   obtain ⟨j, hj⟩ := hap
   exact ⟨j, by rw [← map_nsmul, ← map_nsmul, hj, _root_.map_zero, _root_.map_zero]⟩
