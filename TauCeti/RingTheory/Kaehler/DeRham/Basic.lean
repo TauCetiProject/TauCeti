@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
 public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.Algebra.Homology.DG.Module.Right.Defs
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
@@ -727,9 +728,7 @@ theorem map_restrictScalars_map_toAlgHom [Algebra A B] [Algebra A C] [IsScalarTo
     [IsScalarTower R A C] (g : B →ₐ[A] C) (x : ExteriorAlgebra A Ω[A⁄R]) :
     map (g.restrictScalars R) (map (IsScalarTower.toAlgHom R A B) x) =
       map (IsScalarTower.toAlgHom R A C) x := by
-  have h : (g.restrictScalars R).comp (IsScalarTower.toAlgHom R A B) =
-      IsScalarTower.toAlgHom R A C := by ext; simp
-  rw [← h, map_comp, DGAlgHom.comp_apply]
+  rw [← DGAlgHom.comp_apply, ← map_comp, AlgHom.restrictScalars_comp_toAlgHom]
 
 /-- `TauCeti.KaehlerDeRham.map f` agrees pointwise with
 `ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f)`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
+public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.RingTheory.DeRham.Complex
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 
@@ -31,6 +32,9 @@ de Rham complexes `TauCeti.DeRham.complexMap f : complex A B ⟶ complex A C`, f
 
 ## Main results
 
+* `TauCeti.DeRham.pullback_exteriorPower_wedge`: pullback respects the wedge pairing.
+* `TauCeti.DeRham.exteriorPower_map_map_elementary`: change of base on elementary forms.
+* `TauCeti.DeRham.exteriorPower_map_map_pullback`: pullback commutes with change of base.
 * `TauCeti.DeRham.pullback_elementary`: the value of the pullback on elementary forms.
 * `TauCeti.DeRham.pullback_unique`: an `A`-linear map with this value on elementary forms is the
   pullback.
@@ -47,6 +51,8 @@ de Rham complexes `TauCeti.DeRham.complexMap f : complex A B ⟶ complex A C`, f
   `Ω•_(S/R) → Ω•_(S/A)` commutes with the de Rham differential.
 * `TauCeti.DeRham.pullback_wedge`, `TauCeti.DeRham.pullback_wedgeLeft`: pullback preserves wedge
   products and left wedging with a `1`-form.
+* `TauCeti.DeRham.pullback_restrictScalars_pullback_toAlgHom`: pulling back a base form
+  along a morphism over the base gives the corresponding base form on the target.
 * `TauCeti.DeRham.pullback_id`, `TauCeti.DeRham.pullback_comp`,
   `TauCeti.DeRham.pullbackLinear_comp`: functoriality of pullback.
 * `TauCeti.DeRham.complexMap_id`, `TauCeti.DeRham.complexMap_comp`: functoriality of the
@@ -234,6 +240,13 @@ theorem pullback_wedge {m : ℕ} (α : Forms A B m) (β : Forms A B n) :
       GradedMonoid.GMul.mul (A := fun i => Forms A C i) (pullback f m α) (pullback f n β) :=
   Subtype.ext (map_mul (KaehlerDeRham.map f) α.val β.val)
 
+/-- Pullback preserves the bilinear wedge pairing on exterior powers. -/
+theorem pullback_exteriorPower_wedge {m : ℕ} (α : Forms A B m) (β : Forms A B n) :
+    pullback f (m + n) (exteriorPower.wedge B Ω[B⁄A] m n α β) =
+      exteriorPower.wedge C Ω[C⁄A] m n (pullback f m α) (pullback f n β) := by
+  apply Subtype.ext
+  simp only [coe_pullback, exteriorPower.coe_wedge, map_mul]
+
 /-- Pullback commutes with left wedging by a Kähler differential. -/
 @[simp]
 theorem pullback_wedgeLeft (θ : Ω[B⁄A]) (ω : Forms A B n) :
@@ -258,6 +271,16 @@ theorem pullback_id : (pullback (AlgHom.id A B) n : Forms A B n →ₗ[B] Forms 
 theorem pullback_comp_apply (g : C →ₐ[A] E) (ω : Forms A B n) :
     pullback (g.comp f) n ω = pullback g n (pullback f n ω) :=
   Subtype.ext <| (coe_pullback _ ω).trans <| by simp
+
+/-- A `B`-algebra homomorphism carries forms pulled back from `B` to their pullbacks
+on the target. -/
+@[simp]
+theorem pullback_restrictScalars_pullback_toAlgHom [Algebra B C] [Algebra B E]
+    [IsScalarTower A B C] [IsScalarTower A B E] (g : C →ₐ[B] E) (ω : Forms A B n) :
+    pullback (g.restrictScalars A) n (pullback (IsScalarTower.toAlgHom A B C) n ω) =
+      pullback (IsScalarTower.toAlgHom A B E) n ω := by
+  apply Subtype.ext
+  rw [coe_pullback, coe_pullback, coe_pullback, KaehlerDeRham.map_restrictScalars_map_toAlgHom]
 
 /-- **Functoriality of pullback**: as functions, pullback along `g ∘ f` is `g* ∘ f*`. -/
 theorem pullback_comp (g : C →ₐ[A] E) :
@@ -308,6 +331,24 @@ public section
 variable {R A S : Type*} [CommRing R] [CommRing A] [CommRing S] [Algebra R A] [Algebra R S]
   [Algebra A S] [IsScalarTower R A S]
 
+/-- Passing to relative forms preserves the coefficients and arguments of an elementary form. -/
+@[simp]
+theorem exteriorPower_map_map_elementary {n : ℕ} (c : S) (v : Fin n → S) :
+    exteriorPower.map n (KaehlerDifferential.map R A S S) (elementary R c v) =
+      elementary A c v := by
+  simp [elementary_def, exteriorPower.map_apply_ιMulti, Function.comp_def]
+
+/-- Passing to relative forms commutes with pullback over the intermediate ring. -/
+@[simp]
+theorem exteriorPower_map_map_pullback {T : Type*} [CommRing T] [Algebra R T] [Algebra A T]
+    [IsScalarTower R A T] (f : S →ₐ[A] T) {n : ℕ} (ω : Forms R S n) :
+    exteriorPower.map n (KaehlerDifferential.map R A T T) (pullback (f.restrictScalars R) n ω) =
+      pullback f n (exteriorPower.map n (KaehlerDifferential.map R A S S) ω) := by
+  induction ω using induction_elementary with
+  | add _ _ h h' => simp only [map_add, h, h']
+  | elem c v =>
+    simp only [pullback_elementary, exteriorPower_map_map_elementary, AlgHom.coe_restrictScalars']
+
 variable (S) in
 /-- For a tower `R → A → S`, the pullback `Ωʳ_(A/R) → Ωʳ_(S/R)` of `α` is the image of `1 ⊗ α`
 under `S ⊗[A] Ωʳ_(A/R) ≃ ⋀ʳ (S ⊗[A] Ω[A⁄R])` (`exteriorPower.baseChangeEquiv`) followed by `⋀ʳ`
@@ -348,11 +389,8 @@ theorem exteriorPower_map_map_d {n : ℕ} (ω : Forms R S n) :
       (d A S n).restrictScalars R ∘ₗ
         (exteriorPower.map n (KaehlerDifferential.map R A S S)).restrictScalars R :=
     forms_hom_ext fun c v ↦ by
-      have hmap : exteriorPower.map n (KaehlerDifferential.map R A S S) (elementary R c v) =
-          elementary A c v := by
-        simp [elementary_def, exteriorPower.map_apply_ιMulti, Function.comp_def]
-      simp only [LinearMap.comp_apply, LinearMap.coe_restrictScalars, hmap, d_elementary,
-        exteriorPower.map_apply_ιMulti]
+      simp only [LinearMap.comp_apply, LinearMap.coe_restrictScalars,
+        exteriorPower_map_map_elementary, d_elementary, exteriorPower.map_apply_ιMulti]
       congr 1
       ext i
       cases i using Fin.cases <;> simp
