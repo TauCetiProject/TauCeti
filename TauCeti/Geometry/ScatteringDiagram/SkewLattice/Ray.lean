@@ -9,6 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Basic
 
+import TauCeti.Algebra.Module.Submodule.Int
 import TauCeti.LinearAlgebra.TensorProduct.IntegralRay
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
@@ -45,24 +46,11 @@ namespace TauCeti.SkewLatticeDatum
 
 variable {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
 
-/-- The order of the class of `p` in the finite quotient `N ⧸ N°`. -/
-private abbrev dualQuotientOrder (d : SkewLatticeDatum N) (p : N) : ℕ :=
-  addOrderOf (Submodule.Quotient.mk p : N ⧸ d.dualSublattice)
-
-private theorem dualQuotientOrder_pos (d : SkewLatticeDatum N) (p : N) :
-    0 < dualQuotientOrder d p := by
+private theorem den_dualSublattice_pos (d : SkewLatticeDatum N) (p : N) :
+    0 < d.dualSublattice.den p := by
   let : Finite (N ⧸ d.dualSublattice) :=
     inferInstanceAs (Finite (N ⧸ d.dualSublattice.toAddSubgroup))
-  exact addOrderOf_pos (Submodule.Quotient.mk p : N ⧸ d.dualSublattice)
-
-private theorem nsmul_mem_dualSublattice_iff_dvd (d : SkewLatticeDatum N) (p : N) (k : ℕ) :
-    k • p ∈ d.dualSublattice ↔ dualQuotientOrder d p ∣ k := by
-  rw [addOrderOf_dvd_iff_nsmul_eq_zero, ← Submodule.Quotient.mk_smul,
-    Submodule.Quotient.mk_eq_zero]
-
-private theorem dualQuotientOrder_smul_mem (d : SkewLatticeDatum N) (p : N) :
-    dualQuotientOrder d p • p ∈ d.dualSublattice :=
-  (nsmul_mem_dualSublattice_iff_dvd d p _).mpr dvd_rfl
+  exact d.dualSublattice.den_pos p
 
 section RayDefinitions
 
@@ -75,7 +63,7 @@ def rayMultiplier (n : N) : ℚ :=
   if hn : n = 0 then 0
   else
     let h := exists_eq_nsmul_isPrimitive hn
-    (dualQuotientOrder d h.choose_spec.choose : ℚ) / (h.choose : ℚ)
+    (d.dualSublattice.den h.choose_spec.choose : ℚ) / (h.choose : ℚ)
 
 /-- The primitive generator of `ℝ_{>0} n ∩ N°` in `N°`, extended by `0` at `n = 0`. -/
 def rayGenerator (n : N) : d.dualSublattice :=
@@ -83,15 +71,15 @@ def rayGenerator (n : N) : d.dualSublattice :=
   if hn : n = 0 then 0
   else
     let h := exists_eq_nsmul_isPrimitive hn
-    ⟨dualQuotientOrder d h.choose_spec.choose • h.choose_spec.choose,
-      dualQuotientOrder_smul_mem d _⟩
+    ⟨d.dualSublattice.den h.choose_spec.choose • h.choose_spec.choose,
+      d.dualSublattice.den_nsmul_mem _⟩
 
 /-- Computing `rayGenerator` and `rayMultiplier` from any decomposition `n = c • p` with
 `0 < c` and `IsPrimitive p`. -/
 private theorem ray_eq_of_isPrimitive_smul {n p : N} {c : ℕ} (hc : 0 < c) (hp : IsPrimitive p)
     (hnp : n = c • p) :
-    (d.rayGenerator n : N) = dualQuotientOrder d p • p ∧
-      d.rayMultiplier n = (dualQuotientOrder d p : ℚ) / (c : ℚ) := by
+    (d.rayGenerator n : N) = d.dualSublattice.den p • p ∧
+      d.rayMultiplier n = (d.dualSublattice.den p : ℚ) / (c : ℚ) := by
   classical
   have hn : n ≠ 0 := by
     intro h0
@@ -112,7 +100,7 @@ private theorem ray_eq_of_isPrimitive_smul {n p : N} {c : ℕ} (hc : 0 < c) (hp 
     rw [hpp'] at hmul
     exact Int.natCast_inj.mp (hp.zsmul_left_injective hmul)
   rw [hpp']
-  exact ⟨rfl, congrArg (fun k : ℕ ↦ (dualQuotientOrder d p : ℚ) / k) hcc'⟩
+  exact ⟨rfl, congrArg (fun k : ℕ ↦ (d.dualSublattice.den p : ℚ) / k) hcc'⟩
 
 /-- At `n = 0`, `rayMultiplier` is `0`. -/
 @[simp]
@@ -130,7 +118,7 @@ theorem rayGenerator_zero : d.rayGenerator 0 = 0 := by
 theorem rayMultiplier_pos {n : N} (hn : n ≠ 0) : 0 < d.rayMultiplier n := by
   obtain ⟨c, p, hc, hp, hnp⟩ := exists_eq_nsmul_isPrimitive hn
   rw [(d.ray_eq_of_isPrimitive_smul hc hp hnp).2]
-  exact div_pos (Nat.cast_pos.mpr (dualQuotientOrder_pos d p)) (Nat.cast_pos.mpr hc)
+  exact div_pos (Nat.cast_pos.mpr (den_dualSublattice_pos d p)) (Nat.cast_pos.mpr hc)
 
 /-- For nonzero `n`, `κ(n) ≠ 0`. -/
 theorem rayMultiplier_ne_zero {n : N} (hn : n ≠ 0) : d.rayMultiplier n ≠ 0 :=
@@ -150,9 +138,9 @@ theorem rayGenerator_eq_zero_iff (n : N) : d.rayGenerator n = 0 ↔ n = 0 := by
   · refine ⟨fun h0 ↦ False.elim ?_, fun h ↦ absurd h hn⟩
     obtain ⟨c, p, hc, hp, hnp⟩ := exists_eq_nsmul_isPrimitive hn
     rw [(d.ray_eq_of_isPrimitive_smul hc hp hnp).1] at h0
-    have hmul : (dualQuotientOrder d p : ℤ) • p = (0 : ℤ) • p := by
+    have hmul : (d.dualSublattice.den p : ℤ) • p = (0 : ℤ) • p := by
       simpa [natCast_zsmul] using h0
-    exact (dualQuotientOrder_pos d p).ne'
+    exact (den_dualSublattice_pos d p).ne'
       (Int.natCast_eq_zero.mp (hp.zsmul_left_injective hmul))
 
 /-- There exist positive integers `a, b` with `b • rayGenerator d n = a • n` and `κ(n) = a / b`. -/
@@ -161,7 +149,7 @@ theorem exists_pos_nsmul_rayGenerator_eq {n : N} (hn : n ≠ 0) :
       d.rayMultiplier n = (a : ℚ) / (b : ℚ) := by
   obtain ⟨c, p, hc, hp, hnp⟩ := exists_eq_nsmul_isPrimitive hn
   obtain ⟨hgen, hκ⟩ := d.ray_eq_of_isPrimitive_smul hc hp hnp
-  refine ⟨dualQuotientOrder d p, c, dualQuotientOrder_pos d p, hc, ?_, hκ⟩
+  refine ⟨d.dualSublattice.den p, c, den_dualSublattice_pos d p, hc, ?_, hκ⟩
   rw [hgen, hnp, smul_smul, smul_smul, mul_comm]
 
 /-- A vector `y ∈ N°` is a positive rational multiple of `n` if and only if `y` is a
@@ -187,7 +175,7 @@ theorem mem_dualSublattice_and_pos_smul_iff (n y : N) :
     set k := k_int.toNat
     have hy_nat : y = k • p := by
       rw [hyk, ← natCast_zsmul, Int.toNat_of_nonneg hk_pos.le]
-    obtain ⟨t, ht⟩ := (nsmul_mem_dualSublattice_iff_dvd d p k).mp (hy_nat ▸ hy)
+    obtain ⟨t, ht⟩ := Submodule.den_dvd_iff.mpr (hy_nat ▸ hy)
     have hk_pos_nat : 0 < k := Int.lt_toNat.mpr hk_pos
     have ht_pos : 0 < t := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at ht; omega
     exact ⟨t, ht_pos, by rw [hgen, hy_nat, ht, mul_comm, mul_smul]⟩
@@ -282,8 +270,8 @@ theorem eq_rayMultiplier_of_real_ray_inter {n : N} (hn : n ≠ 0) {q : ℚ} (hq 
   rw [h1, ht₁_one, Nat.cast_one, one_mul]
 
 private theorem ray_eq_of_isPrimitive {n : N} (hp : IsPrimitive n) :
-    (d.rayGenerator n : N) = dualQuotientOrder d n • n ∧
-      d.rayMultiplier n = (dualQuotientOrder d n : ℚ) := by
+    (d.rayGenerator n : N) = d.dualSublattice.den n • n ∧
+      d.rayMultiplier n = (d.dualSublattice.den n : ℚ) := by
   simpa only [Nat.cast_one, div_one] using
     d.ray_eq_of_isPrimitive_smul one_pos hp (one_nsmul n).symm
 
@@ -301,19 +289,15 @@ theorem rayGenerator_eq_zsmul_of_isPrimitive {n : N} (hp : IsPrimitive n) :
 /-- For primitive `n`, `κ(n)` is a positive natural number `k` and `rayGenerator d n = k • n`. -/
 theorem exists_pos_nat_rayMultiplier_of_isPrimitive {n : N} (hp : IsPrimitive n) :
     ∃ k : ℕ, 0 < k ∧ d.rayMultiplier n = k ∧ (d.rayGenerator n : N) = k • n :=
-  ⟨dualQuotientOrder d n, dualQuotientOrder_pos d n, (d.ray_eq_of_isPrimitive hp).2,
+  ⟨d.dualSublattice.den n, den_dualSublattice_pos d n, (d.ray_eq_of_isPrimitive hp).2,
     (d.ray_eq_of_isPrimitive hp).1⟩
 
 /-- On a primitive vector `n`, `κ(n)` equals the least positive integer `k` with `k • n ∈ N°`. -/
 theorem rayMultiplier_eq_of_isPrimitive_of_isLeast {n : N} (hp : IsPrimitive n) {k : ℕ}
     (hk : IsLeast {m : ℕ | 0 < m ∧ m • n ∈ d.dualSublattice} k) :
     d.rayMultiplier n = k := by
-  obtain ⟨hkpos, hkmem⟩ := hk.1
-  have hle : k ≤ dualQuotientOrder d n :=
-    hk.2 ⟨dualQuotientOrder_pos d n, dualQuotientOrder_smul_mem d n⟩
-  have hge : dualQuotientOrder d n ≤ k :=
-    Nat.le_of_dvd hkpos ((nsmul_mem_dualSublattice_iff_dvd d n k).mp hkmem)
-  rw [(d.ray_eq_of_isPrimitive hp).2, le_antisymm hge hle]
+  rw [(d.ray_eq_of_isPrimitive hp).2,
+    (Submodule.isLeast_den (Submodule.den_pos_iff.1 (den_dualSublattice_pos d n))).unique hk]
 
 /-- Equal positive multiples have the same `rayGenerator`. -/
 theorem rayGenerator_eq_of_pos_nsmul_eq {m n : N} {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
@@ -459,15 +443,13 @@ variable {N₁ N₂ : Type*}
   [AddCommGroup N₁] [Module.Finite ℤ N₁] [Module.Free ℤ N₁]
   [AddCommGroup N₂] [Module.Finite ℤ N₂] [Module.Free ℤ N₂]
 
-private theorem Equiv.dualQuotientOrder_map {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
+private theorem Equiv.den_dualSublattice_map {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
     (e : d₁.Equiv d₂) (p : N₁) :
-    dualQuotientOrder d₂ (e p) = dualQuotientOrder d₁ p := by
-  have he : d₁.dualSublattice.map e.toLinearEquiv.toLinearMap = d₂.dualSublattice := by
+    d₂.dualSublattice.den (e p) = d₁.dualSublattice.den p := by
+  have h : d₂.dualSublattice.comap e.toLinearEquiv.toLinearMap = d₁.dualSublattice := by
     ext x
-    obtain ⟨y, rfl⟩ := e.toLinearEquiv.surjective x
-    rw [Submodule.mem_map_equiv, e.toLinearEquiv.symm_apply_apply, e.map_dualSublattice_iff]
-  let q := Submodule.Quotient.equiv d₁.dualSublattice d₂.dualSublattice e.toLinearEquiv he
-  exact q.toAddEquiv.addOrderOf_eq (Submodule.Quotient.mk p)
+    simp
+  rw [← h, Submodule.den_comap, LinearEquiv.coe_toLinearMap, e.toLinearEquiv_apply]
 
 private theorem Equiv.ray_map {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
     (e : d₁.Equiv d₂) (n : N₁) :
@@ -480,7 +462,7 @@ private theorem Equiv.ray_map {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLattice
   have henp : e n = c • e p := by rw [hnp, map_nsmul]
   obtain ⟨hgen₂, hκ₂⟩ := d₂.ray_eq_of_isPrimitive_smul hc hep henp
   obtain ⟨hgen₁, hκ₁⟩ := d₁.ray_eq_of_isPrimitive_smul hc hp hnp
-  rw [hgen₂, hgen₁, hκ₂, hκ₁, e.dualQuotientOrder_map, map_nsmul]
+  rw [hgen₂, hgen₁, hκ₂, hκ₁, e.den_dualSublattice_map, map_nsmul]
   exact ⟨rfl, rfl⟩
 
 /-- Isomorphisms of skew lattice data preserve `rayGenerator`. -/
