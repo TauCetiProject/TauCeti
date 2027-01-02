@@ -17,7 +17,7 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
 1. **Unbounded Fekete in `EReal`**: for any subadditive sequence `u : ℕ → ℝ` (without a lower bound
    on `u n / n`), `u n / n` converges in `EReal` to `⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`
    (possibly `⊥`), with positive-index subadditive and superadditive variants leaving `u 0`
-   unconstrained.
+   unconstrained, and with a variant for sequences whose values may themselves be infinite.
 2. **Fekete's lemma with an error term** (de Bruijn and Erdős): let `f : ℕ → ℝ` be nondecreasing
    with `∑ₖ f k / k ^ 2 < ∞`, and let `a : ℕ → ℝ` satisfy `a (n + m) ≥ a n + a m - f (n + m)` for
    all `n, m ≥ n₀` with `n ≤ 2 m` and `m ≤ 2 n`. Then `a n / n` converges in `(-∞, +∞]`: to a real
@@ -37,6 +37,8 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
 * `Subadditive.tendsto_div_ereal`: Fekete's lemma in `EReal` without a lower bound.
 * `TauCeti.tendsto_div_ereal_of_subadditive`: Fekete's lemma in `EReal` assuming
   `u (m + n) ≤ u m + u n` only for `m, n > 0` (leaving `u 0` unconstrained).
+* `EReal.tendsto_div_of_subadditive`: Fekete's lemma for sequences with values in
+  `[-∞, ∞]` and `u 1 ≠ ∞`.
 * `TauCeti.tendsto_div_ereal_of_superadditive`: superadditive dual in `EReal` without an upper
   bound, assuming `u m + u n ≤ u (m + n)` only for `m, n > 0` (leaving `u 0` unconstrained).
 * `TauCeti.le_mul_add_mul_add_sum_add_sum_of_subadditive`: deterministic greedy covering inequality
@@ -367,6 +369,38 @@ theorem tendsto_div_ereal_of_subadditive {u : ℕ → ℝ}
   rw [← hinf]
   exact hv.tendsto_div_ereal.congr'
     ((eventually_gt_atTop 0).mono fun n hn ↦ by simp [v, hn.ne'])
+
+/-- **Fekete's lemma** for sequences with values in `[-∞, ∞]`: if `u (m + n) ≤ u m + u n` for all
+`m, n > 0` (leaving `u 0` unconstrained) and `u 1 ≠ ∞`, then `u n / n` converges to
+`⨅ (n : ℕ) (_ : 0 < n), u n / n`, which may be `⊥`. -/
+theorem _root_.EReal.tendsto_div_of_subadditive {u : ℕ → EReal} (h1 : u 1 ≠ ⊤)
+    (hu : ∀ m n, 0 < m → 0 < n → u (m + n) ≤ u m + u n) :
+    Tendsto (fun n : ℕ ↦ u n / n) atTop (𝓝 (⨅ (n : ℕ) (_ : 0 < n), u n / n)) := by
+  have htop (n : ℕ) (hn : 0 < n) : u n ≠ ⊤ := by
+    induction n, hn using Nat.le_induction with
+    | base => exact h1
+    | succ n hn ih => exact ne_top_of_le_ne_top (EReal.add_ne_top ih h1) (hu n 1 hn one_pos)
+  by_cases hbot : ∃ m, 0 < m ∧ u m = ⊥
+  · -- After the first value `⊥` every value is `⊥`.
+    obtain ⟨m, hm, hum⟩ := hbot
+    have hdiv {n : ℕ} (hn : m < n) : u n / n = ⊥ := by
+      have h := hu m (n - m) hm (Nat.sub_pos_of_lt hn)
+      rw [Nat.add_sub_cancel' hn.le, hum, EReal.bot_add, le_bot_iff] at h
+      rw [h, EReal.bot_div_of_pos_ne_top (by exact_mod_cast hm.trans hn) (EReal.natCast_ne_top n)]
+    have hinf : ⨅ (n : ℕ) (_ : 0 < n), u n / n = ⊥ :=
+      le_bot_iff.1 ((iInf₂_le (m + 1) m.succ_pos).trans_eq (hdiv m.lt_succ_self))
+    rw [hinf]
+    exact tendsto_const_nhds.congr' ((eventually_gt_atTop m).mono fun n hn ↦ (hdiv hn).symm)
+  · push Not at hbot
+    have hcoe (n : ℕ) (hn : 0 < n) : (((u n).toReal / n : ℝ) : EReal) = u n / n := by
+      rw [EReal.coe_div, EReal.coe_toReal (htop n hn) (hbot n hn), EReal.coe_natCast]
+    have h := tendsto_div_ereal_of_subadditive (u := fun n ↦ (u n).toReal) fun m n hm hn ↦ by
+      rw [← EReal.coe_le_coe_iff, EReal.coe_add, EReal.coe_toReal (htop m hm) (hbot m hm),
+        EReal.coe_toReal (htop n hn) (hbot n hn),
+        EReal.coe_toReal (htop _ (by lia)) (hbot _ (by lia))]
+      exact hu m n hm hn
+    rw [iInf_congr fun n ↦ iInf_congr (hcoe n)] at h
+    exact h.congr' ((eventually_gt_atTop 0).mono hcoe)
 
 /-- **Fekete's lemma** without an upper bound: for a real sequence `u` satisfying
 `u m + u n ≤ u (m + n)` for all `m, n > 0` (leaving `u 0` unconstrained), `u n / n` converges in

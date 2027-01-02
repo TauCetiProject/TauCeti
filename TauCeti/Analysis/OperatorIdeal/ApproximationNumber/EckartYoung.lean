@@ -140,3 +140,15 @@ theorem abs_singularValues_sub_singularValues_le (A B : E →ₗ[𝕜] F) (n : �
       (LinearMap.toContinuousLinearMap A) (LinearMap.toContinuousLinearMap B) n
 
 end LinearMap
+
+/-- The operator norm is the largest singular value of the underlying linear map. -/
+theorem ContinuousLinearMap.norm_eq_singularValues_zero (B : E →L[𝕜] F) :
+    ‖B‖ = B.toLinearMap.singularValues 0 :=
+  B.toLinearMap.norm_toContinuousLinearMap_eq_singularValues_zero
+
+/-- Each singular value of the underlying linear map is continuous in the operator norm. -/
+theorem ContinuousLinearMap.continuous_singularValues (i : ℕ) :
+    Continuous fun B : E →L[𝕜] F ↦ B.toLinearMap.singularValues i := by
+  have h : Continuous fun B : E →L[𝕜] F ↦ (B.singularValue i : ℝ) :=
+    NNReal.continuous_coe.comp (ContinuousLinearMap.continuous_singularValue i)
+  simpa only [ContinuousLinearMap.singularValue_eq_linearMap_singularValues] using h
