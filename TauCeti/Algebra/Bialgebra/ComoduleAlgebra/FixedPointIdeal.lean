@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
 import TauCeti.Algebra.MonoidAlgebra.CoeffOne
 import TauCeti.Algebra.TensorProduct.MapLinear
@@ -62,6 +64,9 @@ affine groups, which are the fixed points of the conjugation action.
   ideal containing the fixed-point ideal.
 * `TauCeti.Comodule.fixedPointIdeal_le_ker_iff`: an algebra map kills the fixed-point ideal
   exactly when it is a fixed point of the coaction.
+* `TauCeti.Comodule.fixedPointIdeal_eq_bot_of_forall_residueField`: **a finitely generated
+  fixed-point ideal that vanishes in every fibre over `R` is zero**, so an action of a
+  diagonalizable group on an affine scheme that is trivial in every fibre is trivial.
 * `TauCeti.ComoduleAlgebra.formallySmooth_quotient_fixedPointIdeal`: **the fixed-point quotient
   of a formally smooth comodule algebra over `R[M]` is formally smooth**; for commutative `M`,
   this is the fixed-point subscheme of a diagonalizable action.
@@ -168,6 +173,54 @@ theorem fixedPointIdeal_le_ker_iff {B : Type x} [CommRing B] [Algebra R B] (f : 
       MonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hm, zero_smul,
       weightProj_of_mem ha] at hc
     exact hc.symm
+
+/-- **A coaction of `R[M]` that is trivial in every fibre is trivial.** Let `A` be a commutative
+`R`-algebra with a comodule structure over `R[M]` whose fixed-point ideal is finitely generated. If
+the fixed-point ideal vanishes in the fibres `κ(p) ⊗[R] A` over the points `p` of `Spec R`, then it
+is zero. The algebra `A` need not be flat over `R`, and `R` need not be reduced or Noetherian. -/
+theorem fixedPointIdeal_eq_bot_of_forall_residueField (hfg : (fixedPointIdeal R M A).FG)
+    (h : ∀ p : PrimeSpectrum R, ∀ a ∈ fixedPointIdeal R M A,
+      (1 ⊗ₜ a : p.asIdeal.ResidueField ⊗[R] A) = 0) :
+    fixedPointIdeal R M A = ⊥ := by
+  -- By Nakayama's lemma, it suffices that the fibre `V` of the ideal at each prime `q` is zero.
+  have : Module.Finite A (fixedPointIdeal R M A) := Module.Finite.iff_fg.mpr hfg
+  rw [← Submodule.subsingleton_iff_eq_bot, ← Module.support_eq_empty_iff (R := A),
+    Set.eq_empty_iff_forall_notMem]
+  intro q hq
+  rw [Module.mem_support_iff_nontrivial_residueField_tensorProduct] at hq
+  let p := q.asIdeal.under R
+  let φ : p.ResidueField →ₐ[R] q.asIdeal.ResidueField :=
+    Ideal.ResidueField.mapₐ p q.asIdeal (Algebra.ofId R A) rfl
+  let _ : Algebra p.ResidueField q.asIdeal.ResidueField := φ.toRingHom.toAlgebra
+  have : IsScalarTower R p.ResidueField q.asIdeal.ResidueField :=
+    .of_algebraMap_eq' φ.comp_algebraMap.symm
+  let V := q.asIdeal.ResidueField ⊗[A] fixedPointIdeal R M A
+  have hV (x : A) (hx : x ∈ fixedPointIdeal R M A) : (1 ⊗ₜ ⟨x, hx⟩ : V) = 0 := by
+    induction hx using Submodule.span_induction with
+    | mem x hx' =>
+      -- The projection to a nontrivial weight `m` induces a map `κ(p) ⊗ A → V`. It sends `1 ⊗ x`,
+      -- which is zero, to the class of `x`.
+      obtain ⟨m, hm, hx⟩ := Set.mem_iUnion₂.mp hx'
+      let g : A →ₗ[R] (fixedPointIdeal R M A).restrictScalars R :=
+        (weightProj R M A m).codRestrict _ fun a ↦ weightProj_mem_fixedPointIdeal hm a
+      have hg : g x = ⟨x, Ideal.subset_span hx'⟩ := Subtype.ext (weightProj_of_mem hx)
+      let f : A →ₗ[R] V := ((TensorProduct.mk A q.asIdeal.ResidueField
+        (fixedPointIdeal R M A) 1).restrictScalars R).comp g
+      have hf : f.liftBaseChange p.ResidueField (1 ⊗ₜ x) = (1 ⊗ₜ g x : V) := by
+        rw [LinearMap.liftBaseChange_tmul, one_smul]
+        -- This is the definition of `f`, as a composite.
+        rfl
+      rw [h ⟨p, inferInstance⟩ x (weightSpace_subset_fixedPointIdeal hm hx), map_zero, hg] at hf
+      exact hf.symm
+    | zero => exact TensorProduct.tmul_zero _ _
+    | add x y hx hy ihx ihy =>
+      exact (TensorProduct.tmul_add ..).trans ((congrArg₂ (· + ·) ihx ihy).trans (add_zero 0))
+    | smul a x hx ih =>
+      exact (TensorProduct.tmul_smul ..).trans ((congrArg (a • ·) ih).trans (smul_zero a))
+  refine not_subsingleton V (subsingleton_of_forall_eq 0 fun z ↦ ?_)
+  induction z using TensorProduct.inductionOn with
+  | tmul c x => rw [← mul_one c, ← smul_eq_mul, ← TensorProduct.smul_tmul', hV, smul_zero]
+  | add y z hy hz => rw [hy, hz, add_zero]
 
 end FixedPointIdeal
 

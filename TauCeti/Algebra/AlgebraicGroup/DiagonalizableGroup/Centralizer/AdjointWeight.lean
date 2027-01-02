@@ -66,6 +66,10 @@ Characters are written multiplicatively, so `x⁻¹ * y ∈ Q` says that `x` and
   nontrivial adjoint weights.
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_mk'_closure_comp_eq_bot`: **the intersection of
   the kernels of the nontrivial adjoint weights is central.**
+* `Derivation.nontrivialAdjointWeights_mapDomainBialgHom_comp_eq_empty_iff`: the same condition for
+  the subgroup to act trivially on the Lie algebra, over any commutative ring.
+* `BialgHom.isCentralPoint_mapDomain_of_ker_le_ker_charOfPoint`: over any commutative ring, the
+  points of a central subgroup of `D(X)` are central.
 * `BialgHom.isCentralPoint_mapDomain_iff`: a point of `D(X)` over a `k`-algebra is central in `G`
   exactly when every nontrivial adjoint weight takes the value `1` at it.
 * `BialgHom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal_sup`: if `D(X)` is
@@ -96,6 +100,52 @@ open TauCeti WithConv
 namespace BialgHom
 
 universe u w
+
+section CommRing
+
+variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
+  (π : H →ₐc[R] MonoidAlgebra R X)
+
+/-- **The adjoint weights of a subgroup of a diagonalizable group.** For a homomorphism `D(X) → G`
+over a commutative ring and a homomorphism `q : X →* Y` of character groups, the composite
+`D(Y) → D(X) → G` has no nontrivial adjoint weight exactly when `q` kills every nontrivial adjoint
+weight of `D(X)`. -/
+theorem _root_.Derivation.nontrivialAdjointWeights_mapDomainBialgHom_comp_eq_empty_iff
+    [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] {Y : Type*} [CommGroup Y] (q : X →* Y) :
+    Derivation.nontrivialAdjointWeights ((MonoidAlgebra.mapDomainBialgHom R q).comp π) = ∅ ↔
+      Derivation.nontrivialAdjointWeights π ⊆ q.ker := by
+  rw [Derivation.nontrivialAdjointWeights_eq_empty_iff,
+    Derivation.adjointWeightSpace_mapDomainBialgHom_comp, MonoidHom.coe_ker]
+  refine (Derivation.iSup_adjointWeightSpace_eq_top_iff π (· ∈ q ⁻¹' {1})).trans
+    ⟨fun h χ hχ ↦ ?_, fun h χ hχ ↦ ?_⟩
+  · by_contra hq
+    exact (Derivation.mem_nontrivialAdjointWeights.mp hχ).2 (h χ hq)
+  · by_contra hne
+    exact hχ (h (Derivation.mem_nontrivialAdjointWeights.mpr
+      ⟨fun h₁ ↦ hχ (by simp [h₁]), hne⟩))
+
+variable {π} in
+/-- **Points of a central subgroup of a diagonalizable group are central.** Let `q : X →* Y` be a
+homomorphism of commutative groups such that the composite `D(Y) → D(X) → G` is central. If a point
+of `D(X)` takes the value `1` at the characters in the kernel of `q`, then its image in `G` is
+central. -/
+theorem isCentralPoint_mapDomain_of_ker_le_ker_charOfPoint {Y : Type*} [CommGroup Y] {q : X →* Y}
+    (hc : HopfAlgebra.IsCentralPoint
+      (toConv ((MonoidAlgebra.mapDomainBialgHom R q).comp π).toAlgHom))
+    {A : Type*} [CommRing A] [Algebra R A] {t : WithConv (MonoidAlgebra R X →ₐ[R] A)}
+    (ht : q.ker ≤ (DiagonalizableGroup.charOfPoint t.ofConv).ker) :
+    HopfAlgebra.IsCentralPoint (BialgHom.mapDomain π t) := by
+  -- Replace `Y` by the image of `q`. Then the point comes from a point `s` of `D(Y)`.
+  rw [← q.subtype_comp_rangeRestrict, MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_assoc,
+    isCentralPoint_mapDomainBialgHom_comp_iff _ q.range.subtype_injective] at hc
+  rw [← q.ker_rangeRestrict] at ht
+  obtain ⟨s, rfl⟩ := (DiagonalizableGroup.mem_range_pointsMap_iff q.rangeRestrict_surjective).mpr ht
+  convert hc.mapValue s.ofConv using 1
+  ext h
+  simp [DiagonalizableGroup.pointsMap_apply]
+
+end CommRing
 
 variable {k H X : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
   [ConnectedSpace (PrimeSpectrum H)] [CommGroup X]
@@ -153,15 +203,7 @@ theorem centralizerHopfIdeal_mapDomainBialgHom_comp_eq_bot_iff
     centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom k q).comp π) = ⊥ ↔
       Derivation.nontrivialAdjointWeights π ⊆ q.ker := by
   rw [centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty,
-    Derivation.nontrivialAdjointWeights_eq_empty_iff,
-    Derivation.adjointWeightSpace_mapDomainBialgHom_comp, MonoidHom.coe_ker]
-  refine (Derivation.iSup_adjointWeightSpace_eq_top_iff π (· ∈ q ⁻¹' {1})).trans
-    ⟨fun h χ hχ ↦ ?_, fun h χ hχ ↦ ?_⟩
-  · by_contra hq
-    exact (Derivation.mem_nontrivialAdjointWeights.mp hχ).2 (h χ hq)
-  · by_contra hne
-    exact hχ (h (Derivation.mem_nontrivialAdjointWeights.mpr
-      ⟨fun h₁ ↦ hχ (by simp [h₁]), hne⟩))
+    Derivation.nontrivialAdjointWeights_mapDomainBialgHom_comp_eq_empty_iff]
 
 /-- **The intersection of the kernels of the roots is central.** Let `G` be a connected affine
 group of finite type over a field, `D(X) → G` a homomorphism from a diagonalizable group, and `Q`
@@ -212,17 +254,12 @@ theorem isCentralPoint_mapDomain_iff (π : H →ₐc[k] MonoidAlgebra k X) {A : 
       ∀ x ∈ Derivation.nontrivialAdjointWeights π,
         DiagonalizableGroup.charOfPoint t.ofConv x = 1 := by
   refine ⟨fun ht x hx ↦ charOfPoint_eq_one_of_isCentralPoint_mapDomain π ht hx, fun ht ↦ ?_⟩
-  let q := QuotientGroup.mk' (Subgroup.closure (Derivation.nontrivialAdjointWeights π))
-  -- The point comes from a point `s` of the central subgroup `D(X ⧸ Q)`.
-  obtain ⟨s, rfl⟩ : t ∈ (DiagonalizableGroup.pointsMap q).range := by
-    rw [DiagonalizableGroup.mem_range_pointsMap_iff (QuotientGroup.mk'_surjective _),
-      QuotientGroup.ker_mk', Subgroup.closure_le]
-    exact fun x hx ↦ MonoidHom.mem_ker.mpr (ht x hx)
-  have hc := (centralizerHopfIdeal_eq_bot_iff_isCentralPoint _).mp
-    (centralizerHopfIdeal_mapDomainBialgHom_mk'_closure_comp_eq_bot π)
-  convert hc.mapValue s.ofConv using 1
-  ext h
-  simp [DiagonalizableGroup.pointsMap_apply, q]
+  -- The point lies in the central subgroup `D(X ⧸ Q)`.
+  refine isCentralPoint_mapDomain_of_ker_le_ker_charOfPoint
+    ((centralizerHopfIdeal_eq_bot_iff_isCentralPoint _).mp
+      (centralizerHopfIdeal_mapDomainBialgHom_mk'_closure_comp_eq_bot π)) ?_
+  rw [QuotientGroup.ker_mk', Subgroup.closure_le]
+  exact fun x hx ↦ MonoidHom.mem_ker.mpr (ht x hx)
 
 section Center
 
