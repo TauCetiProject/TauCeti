@@ -128,12 +128,14 @@ theorem dyadicArcParam_one (i : ℕ) : dyadicArcParam i 1 = 1 :=
     rw [Set.Icc.coe_one]
     exact inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two))
 
-/-- Once the parameter on dyadic arc `i` is positive, arc `i + 1` has already finished. -/
-theorem dyadicArcParam_succ_eq_one_of_pos {i : ℕ} {t : I} (h : 0 < (dyadicArcParam i t : ℝ)) :
-    dyadicArcParam (i + 1) t = 1 := by
+/-- Once the parameter on dyadic arc `i` is positive, every arc `j` with `i < j` has already
+finished. -/
+theorem dyadicArcParam_eq_one_of_lt_of_pos {i j : ℕ} {t : I} (hij : i < j)
+    (h : 0 < (dyadicArcParam i t : ℝ)) : dyadicArcParam j t = 1 := by
   have hn : dyadicArcParam i t ≠ 0 := fun he ↦ h.ne' (by rw [he, Set.Icc.coe_zero])
-  exact dyadicArcParam_eq_one_iff.mpr
-    (lt_of_not_ge fun hle ↦ hn (dyadicArcParam_eq_zero_iff.mpr hle)).le
+  exact dyadicArcParam_eq_one_iff.mpr <|
+    (inv_anti₀ (by positivity) (pow_le_pow_right₀ one_le_two hij)).trans
+      (lt_of_not_ge fun hle ↦ hn (dyadicArcParam_eq_zero_iff.mpr hle)).le
 
 end unitInterval
 
