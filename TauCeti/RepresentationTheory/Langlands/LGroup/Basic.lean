@@ -66,7 +66,7 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   homomorphism of L-groups is injective, or a topological embedding, if `G(K) → G'(K)` and `W → W'`
   are.
 * `TauCeti.Langlands.LGroup.map_pointsAction_eq_conj`: the homomorphisms of L-groups given by two
-  homomorphisms `W' → W` that are conjugate by an element of `W`.
+  homomorphisms `W → W'` that are conjugate by an element of `W'`.
 * `TauCeti.Langlands.LGroup.exists_map_comp_eq_iff`: the homomorphisms to the L-group of `G'` which
   factor through the L-group of `G`, if `G(K) → G'(K)` and `W → W'` are injective.
 * `TauCeti.Langlands.LGroup.map_surjective`: the homomorphism of L-groups is surjective if the maps
