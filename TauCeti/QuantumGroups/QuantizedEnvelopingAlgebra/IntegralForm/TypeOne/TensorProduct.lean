@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Bialgebra.Module.TensorProduct.Grading
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Category
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.HighestWeight
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial.TensorProduct
 
 /-!
@@ -29,6 +31,10 @@ signed quantum Vandermonde identity
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.tensorProduct`: the total grading of
   `M ⊗ N` satisfies the weight laws.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne.tensor`: `M ⊗ N` is type-1.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsHighestWeightVector.tmul`: the tensor product of two
+  highest-weight vectors is one, and the weights add.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsHighestWeightVector.dividedE_smul_tmul`: for a
+  highest-weight vector `m`, `Eᵢ^(r) (m ⊗ y)` is a nonzero multiple of `m ⊗ Eᵢ^(r) y`.
 
 The property `FiniteHopfModuleCat.isTypeOne` of finite-dimensional `U_k`-modules is closed under the
 tensor product of `FiniteHopfModuleCat`, as an instance of `ObjectProperty.TensorLE`.
@@ -60,8 +66,23 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
 
 local notation "𝒰" => IntegralFormBaseChange D k
 
-variable [IsIntegralFormTensorSeparated D k] [DecidableEq X] {G : InternalGrading k M X}
-  {H : InternalGrading k N X}
+variable [IsIntegralFormTensorSeparated D k]
+
+/-- `Eᵢ^(r) (m ⊗ y) = c^r m ⊗ Eᵢ^(r) y` for a highest-weight vector `m`, where `Kᵢ m = c m`. The
+vector `y` is arbitrary. -/
+theorem IsHighestWeightVector.dividedE_smul_tmul {w : X → Submodule k M} {lam : X} {m : M}
+    (hm : IsHighestWeightVector D w lam m) (h : SatisfiesWeightLaws D M w) (i : ι) (r : ℕ) (y : N) :
+    specializedDividedE D k i r • BialgebraModule.tmul k 𝒰 m y =
+      (laurentParameter k ^ D.pairing lam (D.simpleTorus i)) ^ r •
+        BialgebraModule.tmul k 𝒰 m (specializedDividedE D k i r • y) := by
+  rw [specializedDividedE_smul_tmul, sum_range_succ', sum_eq_zero, zero_add]
+  · simp only [zero_mul, Nat.sub_zero, Nat.cast_zero, mul_zero, T_zero, map_one, one_smul,
+      specializedDividedE_zero, h.k_pow_smul hm.mem, ← smul_tmul']
+  · intro a _
+    rw [h.k_pow_smul hm.mem, smul_algebra_smul_comm, hm.dividedE_succ_smul, smul_zero,
+      zero_tmul, smul_zero]
+
+variable [DecidableEq X] {G : InternalGrading k M X} {H : InternalGrading k N X}
 
 /-- **The total grading `(M ⊗ N)_μ = ∑_λ M_λ ⊗ N_(μ - λ)` satisfies the weight laws** if the
 gradings of `M` and `N` do. -/
@@ -118,6 +139,25 @@ theorem SatisfiesWeightLaws.tensorProduct (hG : SatisfiesWeightLaws D M G.piece)
       rw [← hdeg]
       exact tmul_mem_map_tensorProduct_piece (hG.dividedF_smul_mem hm i a)
         (hH.dividedF_smul_mem (hH.k_pow_smul_mem hn _ _) i (r - a))) hz
+
+/-- **`m ⊗ n` is a highest-weight vector of weight `λ + μ`** if `m` and `n` are highest-weight
+vectors of weights `λ` and `μ`. -/
+theorem IsHighestWeightVector.tmul {lam mu : X} {m : M} {n : N}
+    (hm : IsHighestWeightVector D G.piece lam m) (hn : IsHighestWeightVector D H.piece mu n) :
+    IsHighestWeightVector D ((G.tensorProduct H).map (tensorEquiv k 𝒰 M N).symm).piece (lam + mu)
+      (BialgebraModule.tmul k 𝒰 m n) where
+  mem := tmul_mem_map_tensorProduct_piece hm.mem hn.mem
+  dividedE_succ_smul i r := by
+    rw [specializedDividedE_smul_tmul]
+    refine sum_eq_zero fun a ha => ?_
+    obtain hlt | rfl := Nat.lt_or_eq_of_le (Nat.lt_succ_iff.1 (mem_range.1 ha))
+    · obtain ⟨b, hb⟩ : ∃ b, r + 1 - a = b + 1 := ⟨r - a, by omega⟩
+      rw [hb, hn.dividedE_succ_smul, tmul_zero, smul_zero]
+    · rw [Nat.sub_self, pow_zero, one_smul, hm.dividedE_succ_smul, zero_tmul, smul_zero]
+  ne_zero h0 := by
+    have h1 := congrArg (tensorEquiv k 𝒰 M N) h0
+    rw [tensorEquiv_tmul, map_zero] at h1
+    exact TauCeti.tmul_ne_zero hm.ne_zero hn.ne_zero h1
 
 /-- **The tensor product of two type-1 modules is type-1.** -/
 theorem IsTypeOne.tensor (hM : IsTypeOne D k M) (hN : IsTypeOne D k N) :

@@ -45,6 +45,9 @@ In the namespace `TauCeti.QuantizedEnvelopingAlgebra`:
 * `contractFst_specializedDividedF_smul`, `contractFst_negativeToForm_smul`: if a functional `ξ`
   vanishes on the images of the `Fⱼ^(r)`, `r > 0`, the contraction with `ξ` commutes with the
   `Fⱼ^(n)` and with the negative half.
+* `contractSnd_specializedDividedE_smul`: the contraction of the second factor of `Eᵢ^(r) x`.
+* `SatisfiesWeightLaws.lineCoord_specializedDividedE_smul`: the coefficient of `a` in `Eᵢ^(n) x`
+  depends only on the component of `x` of weight `λ - nαᵢ`.
 * `SatisfiesWeightLaws.lineCoord_specializedDividedF_succ_smul_eq_zero`: the coefficient of `a` is
   such a functional if `A` satisfies the weight laws and all weights of `A` are at most `λ`.
 * `contractFst_assoc_tensorMap_sum`: for a morphism `φ : B → A ⊗ V` and `ξ` as above, the
@@ -163,7 +166,8 @@ theorem contractFst_assoc_tensorMap_sum {ξ : Module.Dual R M}
 
 /-! ### Injectivity -/
 
-private theorem contractSnd_specializedDividedE_smul (η : Module.Dual R N) (i : ι) (r : ℕ)
+/-- The contraction of the second factor of `Eᵢ^(r) x`, by the coproduct of `Eᵢ^(r)`. -/
+theorem contractSnd_specializedDividedE_smul (η : Module.Dual R N) (i : ι) (r : ℕ)
     (x : Tensor R 𝒰 M N) : contractSnd 𝒰 η (specializedDividedE D R i r • x) = ∑ a ∈ range (r + 1),
       algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i * (a * (r - a)) : ℕ)) •
         specializedDividedE D R i a • specializedK D R (D.simpleTorus i) ^ (r - a) •
@@ -176,6 +180,21 @@ private theorem contractSnd_specializedDividedE_smul (η : Module.Dual R N) (i :
     rw [smul_algebra_smul_comm _ (specializedK D R (D.simpleTorus i) ^ (r - a)),
       smul_algebra_smul_comm _ (specializedDividedE D R i a)]
   | hadd x y hx hy => simp only [smul_add, map_add, hx, hy, sum_add_distrib]
+
+/-- If `Eᵢ x = 0` and the functional `η` vanishes on `Eᵢ N`, then `Eᵢ` kills the contraction of the
+second factor of `x` with `η`. -/
+theorem specializedDividedE_one_smul_contractSnd_eq_zero {η : Module.Dual R N} {i : ι}
+    (hη : ∀ n, η (specializedDividedE D R i 1 • n) = 0) {x : Tensor R 𝒰 M N}
+    (hx : specializedDividedE D R i 1 • x = 0) :
+    specializedDividedE D R i 1 • contractSnd 𝒰 η x = 0 := by
+  have h1 := contractSnd_specializedDividedE_smul η i 1 x
+  have h2 : η ∘ₗ Algebra.lsmul R R N (specializedDividedE D R i 1) = 0 :=
+    LinearMap.ext fun n => by simp [hη n]
+  have h3 : η ∘ₗ (1 : Module.End R N) = η := LinearMap.ext fun _ => rfl
+  have h4 : contractSnd (M := M) 𝒰 (0 : Module.Dual R N) x = 0 := by
+    rw [contractSnd_apply, map_zero, LinearMap.zero_apply]
+  rw [hx, map_zero, sum_range_succ, sum_range_one] at h1
+  simpa [h2, h3, h4] using h1.symm
 
 variable [DecidableEq X] {G : InternalGrading R M X}
 
@@ -275,6 +294,45 @@ theorem SatisfiesWeightLaws.lineCoord_specializedDividedF_succ_smul_eq_zero
     (fun _ hμ _ hm => G.lineCoord_of_mem_ne hline ha hμ hm)
     (fun _ _ hm => h.dividedF_smul_mem hm j (r + 1)) (by_contra fun hne => ?_) m
   exact D.add_succ_nsmul_root_ne_zero (hwt _ hne) j r (by abel)
+
+/-- Let `M` satisfy the weight laws, with `M_λ = k a`. The coordinate of `a` in `Eᵢ^(n) x` is the
+one in `Eᵢ^(n) x'`, where `x'` is the component of `x` of weight `λ - nαᵢ`. -/
+theorem SatisfiesWeightLaws.lineCoord_specializedDividedE_smul (h : SatisfiesWeightLaws D M G.piece)
+    (hline : G.piece lam = k ∙ a) (ha : a ≠ 0) (i : ι) (n : ℕ) (x : M) :
+    G.lineCoord hline ha (specializedDividedE D k i n • x) =
+      G.lineCoord hline ha
+        (specializedDividedE D k i n • homogeneousComponent G.piece (lam - n • D.root i) x) := by
+  simpa using G.map_eq_map_decompose
+    (G.lineCoord hline ha ∘ₗ Algebra.lsmul k k M (specializedDividedE D k i n)).toAddMonoidHom
+    (fun μ y hy hμ => G.lineCoord_of_mem_ne hline ha (fun h0 => hμ (eq_sub_of_add_eq h0))
+      (h.dividedE_smul_mem hy i n)) x
+
+/-- Let `M` satisfy the weight laws, with `M_λ = k a`. If `λ - nαᵢ` is not a weight, the coordinate
+of `a` in `Eᵢ^(n) x` is zero. -/
+theorem SatisfiesWeightLaws.lineCoord_specializedDividedE_smul_eq_zero
+    (h : SatisfiesWeightLaws D M G.piece) (hline : G.piece lam = k ∙ a) (ha : a ≠ 0) {i : ι}
+    {n : ℕ} (hbot : G.piece (lam - n • D.root i) = ⊥) (x : M) :
+    G.lineCoord hline ha (specializedDividedE D k i n • x) = 0 := by
+  rw [h.lineCoord_specializedDividedE_smul, (Submodule.eq_bot_iff _).1 hbot _
+    (homogeneousComponent_mem _ _ _), smul_zero, map_zero]
+
+/-- Let `M` satisfy the weight laws, with `M_λ = k a`. The coordinate of `a` in `Eᵢ^(n) K_y^r x` is
+the one in `Eᵢ^(n) x` times the scalar by which `K_y^r` acts on the weight `λ - nαᵢ`. -/
+theorem SatisfiesWeightLaws.lineCoord_specializedDividedE_smul_k_pow_smul
+    (h : SatisfiesWeightLaws D M G.piece) (hline : G.piece lam = k ∙ a) (ha : a ≠ 0) (i : ι)
+    (n r : ℕ) (y : Y) (x : M) :
+    G.lineCoord hline ha (specializedDividedE D k i n • specializedK D k y ^ r • x) =
+      (laurentParameter k ^ D.pairing (lam - n • D.root i) y) ^ r *
+        G.lineCoord hline ha (specializedDividedE D k i n • x) := by
+  have h1 := G.map_eq_map_decompose
+    (G.lineCoord hline ha ∘ₗ Algebra.lsmul k k M (specializedDividedE D k i n) ∘ₗ
+      Algebra.lsmul k k M (specializedK D k y ^ r)).toAddMonoidHom
+    (fun μ z hz hμ => G.lineCoord_of_mem_ne hline ha (fun h0 => hμ (eq_sub_of_add_eq h0))
+      (h.dividedE_smul_mem (h.k_pow_smul_mem hz y r) i n)) x
+  simp only [LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, Algebra.lsmul_apply] at h1
+  rw [h1, h.k_pow_smul (SetLike.coe_mem _),
+    smul_algebra_smul_comm _ (specializedDividedE D k i n), map_smul, smul_eq_mul,
+    h.lineCoord_specializedDividedE_smul hline ha i n x, homogeneousComponent_apply]
 
 variable [IsIntegralFormTensorSeparated D k] [AddCommGroup N] [Module k N]
   [Module (IntegralFormBaseChange D k) N] [IsScalarTower k (IntegralFormBaseChange D k) N]
