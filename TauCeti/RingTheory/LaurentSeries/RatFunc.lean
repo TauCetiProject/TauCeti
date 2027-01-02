@@ -18,6 +18,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # Laurent expansions of rational functions
@@ -65,6 +66,7 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
   `TauCeti.LaurentSeries.expand_comp_algebraMap_ratFunc`: evaluating `r(X ^ N)` in `K⸨X⸩` agrees
   with applying `LaurentSeries.expand K N` to `r`.
 * `TauCeti.LaurentSeries.rescale_algebraMap_ratFunc`: Laurent expansion commutes with rescaling.
+* `TauCeti.RatFunc.order_algebraMap`: the order at `0` of a polynomial is its trailing degree.
 * `RatFunc.derivative_algebraMap_ratFunc`: the quotient rule for the Laurent expansion of a
   rational function.
 * `RatFunc.rescale_eq_self_iff_mem_range_C`: an infinite-order shift fixes exactly the constants.
@@ -371,6 +373,13 @@ end RatFunc
 namespace TauCeti.RatFunc
 
 variable {K : Type*} [Field K]
+
+/-- The Laurent order at zero of a polynomial is its trailing degree. Both are `0` for the zero
+polynomial. -/
+@[simp] theorem order_algebraMap {P : K[X]} :
+    (algebraMap (RatFunc K) K⸨X⸩ (algebraMap K[X] (RatFunc K) P)).order = P.natTrailingDegree := by
+  rw [← RatFunc.coePolynomial_eq_algebraMap, ← RatFunc.coe_coe, PowerSeries.order_coe,
+    Polynomial.order_coe_eq_trailingDegree, Polynomial.natTrailingDegree]
 
 /-- If the Laurent expansion at `0` of a rational function `p` is a power series, then the
 denominator of `p` does not vanish at `0`. -/

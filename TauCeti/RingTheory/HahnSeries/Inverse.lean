@@ -35,6 +35,9 @@ takes values in `Γ` (with `(0 : HahnSeries Γ R).order = 0`), where `s⁻¹.ord
 These four hold with no nonzero hypothesis, since inversion, division by zero, and powers of zero
 agree on both sides, and all four are `@[simp]`.
 
+* `HahnSeries.order_div`: `(s / t).order = s.order - t.order` for nonzero `s` and `t`. If exactly
+  one of them is zero, the left side is `0` and the right side need not be.
+
 * `RingHom.inv_ofPowerSeries_map_units`: for a ring homomorphism `A → R`, inverses of units of
   `A⟦X⟧` stay in the image of `A⟦X⟧` in the Hahn series over `R`.
 
@@ -43,8 +46,8 @@ agree on both sides, and all four are `@[simp]`.
 `leadingCoeff_inv` and `leadingCoeff_div` were ported from the AINTLIB `HasseWeil` project
 (Apache-2.0), revision `513e83879e2f`, file `HasseWeil/HahnSeriesAux.lean`. That file's two further
 declarations, `orderTop_inv_eq_neg` and `orderTop_div`, are **not** ported: they are the `addVal`
-consequences described above, which the source predates. `order_inv` and `order_zpow` were added
-directly for Tau Ceti.
+consequences described above, which the source predates. `order_inv`, `order_div` and `order_zpow`
+were added directly for Tau Ceti.
 -/
 
 public section
@@ -77,6 +80,11 @@ theorem order_inv (s : HahnSeries Γ R) : s⁻¹.order = -s.order := by
   have hmul := order_mul (inv_ne_zero hs) hs
   rw [inv_mul_cancel₀ hs, order_one] at hmul
   exact eq_neg_of_add_eq_zero_left hmul.symm
+
+/-- The order of a quotient of nonzero Hahn series over a field is the difference of the orders. -/
+@[simp]
+theorem order_div (hs : s ≠ 0) (ht : t ≠ 0) : (s / t).order = s.order - t.order := by
+  rw [div_eq_mul_inv, order_mul hs (inv_ne_zero ht), order_inv, sub_eq_add_neg]
 
 /-- The order of an integer power of a Hahn series over a field is the corresponding integer
 multiple of its order, with no nonzero hypothesis. -/

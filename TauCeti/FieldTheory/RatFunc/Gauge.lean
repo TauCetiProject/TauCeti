@@ -81,9 +81,8 @@ theorem order_det_mapMatrix_rescale_mul_mul_nonsing_inv (q : Kˣ)
   have hg := (map_ne_zero (algebraMap (RatFunc K) K⸨X⸩)).mpr hG
   have ha := (map_ne_zero (algebraMap (RatFunc K) K⸨X⸩)).mpr hA
   have hs := (map_ne_zero (algebraMap (RatFunc K) K⸨X⸩)).mpr ((map_ne_zero (rescale q)).mpr hG)
-  simp only [div_eq_mul_inv, map_mul, map_inv₀, HahnSeries.order_mul (mul_ne_zero hs ha)
-    (inv_ne_zero hg), HahnSeries.order_mul hs ha, HahnSeries.order_inv, RatFunc.order_rescale]
-  abel
+  rw [map_div₀, map_mul, HahnSeries.order_div (mul_ne_zero hs ha) hg, HahnSeries.order_mul hs ha,
+    RatFunc.order_rescale, add_sub_cancel_left]
 
 /-- The degree difference of the system determinant is unchanged by a rational gauge. -/
 theorem intDegree_det_mapMatrix_rescale_mul_mul_nonsing_inv (q : Kˣ)
