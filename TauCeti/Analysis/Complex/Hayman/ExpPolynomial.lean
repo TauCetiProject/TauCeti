@@ -15,6 +15,7 @@ import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.Analytic.Daffodil
 import TauCeti.Analysis.Complex.Asymptotics
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
+import TauCeti.Analysis.Complex.Polynomial.Polar
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
@@ -37,8 +38,9 @@ proof is direct, without Hayman's closure theorems:
 * (locality) on `|θ| ≤ θ₀(r)`, the exponent `P(r e^{iθ})` differs from `P(r) + iθ a(r) - θ² b(r)/2`
   by `∑ pₙ rⁿ (e^{inθ} - 1 - inθ + n²θ²/2)`, at most `d |θ|³ b(r)/6 ≤ d b(r) ^ (-1/4)/6` for
   `d = deg P`;
-* (decay) `|e^{P(r e^{iθ})}|/e^{P(r)} = exp(-∑ pₙ rⁿ (1 - cos nθ))`. On `θ₀(r) ≤ |θ| ≤ π/d` every
-  `|nθ|` is at most `π`, so the sum is at least `(2/π²) θ² b(r) ≥ (2/π²) b(r) ^ (1/6)`. On
+* (decay) `|e^{P(r e^{iθ})}|/e^{P(r)} = exp(-∑ pₙ rⁿ (1 - cos nθ))`
+  (`Polynomial.norm_exp_aeval_ofReal_mul_exp_mul_I`). On `θ₀(r) ≤ |θ| ≤ π/d` every `|nθ|` is at
+  most `π`, so the sum is at least `(2/π²) θ² b(r) ≥ (2/π²) b(r) ^ (1/6)`. On
   `π/d ≤ |θ| ≤ π` the Daffodil argument with compactness (`TauCeti.exists_pos_le_sum_one_sub_cos`)
   gives `∑_{n ∈ supp P} (1 - cos nθ) ≥ m > 0`, so the sum is at least `m p r` for `r ≥ 1`, with `p`
   the smallest nonzero coefficient. Both bounds beat `log √b(r) = O(log r)`.
@@ -103,32 +105,7 @@ theorem haymanB_exp_aeval_eq_sum (P : ℝ[X]) (r : ℝ) :
     derivative_mul, derivative_X, one_mul, eval_mul, eval_add, eval_X]
   ring
 
-/-! ### `e^{P}` on a circle -/
-
-/-- The value of `P` at `r e^{iθ}`, as a sum over the support. -/
-private theorem aeval_ofReal_mul_exp (P : ℝ[X]) (r θ : ℝ) :
-    aeval ((r : ℂ) * exp (θ * I)) P =
-      ∑ n ∈ P.support, ((P.coeff n * r ^ n : ℝ) : ℂ) * exp ((n * θ : ℝ) * I) := by
-  rw [aeval_def, eval₂_eq_sum, Polynomial.sum_def]
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [mul_pow, ← exp_natCast_mul, Complex.coe_algebraMap]
-  push_cast
-  ring_nf
-
-/-- The value of `e^{P}` at a real point `r`, which is real and positive. -/
-private theorem exp_aeval_ofReal (P : ℝ[X]) (r : ℝ) :
-    exp (aeval (r : ℂ) P) = (Real.exp (P.eval r) : ℂ) := by
-  rw [← ofReal_aeval, coe_aeval_eq_eval, ofReal_exp]
-
-/-- The modulus of `e^{P}` at `r e^{iθ}`, relative to its value at `r`, is
-`exp(-∑ pₙ rⁿ (1 - cos nθ))`. -/
-private theorem norm_exp_aeval_ofReal_mul_exp (P : ℝ[X]) (r θ : ℝ) :
-    ‖exp (aeval ((r : ℂ) * exp (θ * I)) P)‖ = Real.exp (P.eval r) *
-      Real.exp (-∑ n ∈ P.support, P.coeff n * r ^ n * (1 - Real.cos (n * θ))) := by
-  rw [norm_exp, ← Real.exp_add, aeval_ofReal_mul_exp, re_sum, eval_eq_sum, Polynomial.sum_def]
-  congr 1
-  simp only [re_ofReal_mul, exp_ofReal_mul_I_re, mul_sub, mul_one, Finset.sum_sub_distrib]
-  ring
+/-! ### The Taylor remainder of the exponent -/
 
 variable (P) in
 /-- The second-order Taylor remainder of the exponent: `P(r e^{iθ})` differs from
@@ -142,7 +119,8 @@ private theorem norm_aeval_sub_le (hP : ∀ n, 0 ≤ P.coeff n) {r : ℝ} (hr : 
         θ ^ 2 * haymanB (fun z ↦ exp (aeval z P)) r / 2) =
       ∑ n ∈ P.support, ((P.coeff n * r ^ n : ℝ) : ℂ) *
         (exp ((n * θ : ℝ) * I) - (1 + (n * θ : ℝ) * I - ((n * θ : ℝ) : ℂ) ^ 2 / 2)) := by
-    rw [aeval_ofReal_mul_exp, haymanA_exp_aeval_eq_sum, haymanB_exp_aeval_eq_sum, eval_eq_sum]
+    rw [aeval_ofReal_mul_exp_mul_I, haymanA_exp_aeval_eq_sum, haymanB_exp_aeval_eq_sum,
+      eval_eq_sum]
     simp only [Polynomial.sum_def, ofReal_sum, Finset.mul_sum, Finset.sum_mul, Finset.sum_div,
       ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun n _ ↦ ?_
@@ -357,7 +335,7 @@ private theorem eventually_norm_exp_aeval_le (hP : ∀ n, 0 ≤ P.coeff n)
   set D := ∑ n ∈ P.support, P.coeff n * r ^ n * (1 - Real.cos (n * θ))
   -- It suffices that `√b(r) e^{-D} ≤ ε`.
   suffices h : √(b r) * Real.exp (-D) ≤ ε by
-    rw [norm_exp_aeval_ofReal_mul_exp, exp_aeval_ofReal, ofReal_re,
+    rw [norm_exp_aeval_ofReal_mul_exp_mul_I, exp_aeval_ofReal, ofReal_re,
       le_div_iff₀ (Real.sqrt_pos.2 hb0)]
     nlinarith [Real.exp_pos (P.eval r)]
   rcases le_total |θ| (π / N) with hθN | hθN
