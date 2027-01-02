@@ -193,9 +193,10 @@ theorem exists_isPairedFamily [ρ.IsSemisimpleRepresentation]
     have : IsEmpty ((σ z).toRepresentation.Equiv (σ y).toRepresentation) :=
       not_nonempty_iff.1 fun e ↦ hzy (hσσ z y e)
     have := (habs _ (hirr y)).finiteDimensional
+    have hp : γ.IsPerfPair := .of_injective' hγn.1.injective hγn.2.flip_injective
     have := hirr y
     have := hirr z
-    exact h (apply_apply_eq_zero_of_isEmpty_equiv_right hΦ hγ hγn f f' w w')
+    exact h (apply_apply_eq_zero_of_isEmpty_equiv_right hΦ hp.bijective_right hγ f f' w w')
   choose s hPs using hP
   have hinv : Function.Involutive s := fun x ↦ hPuniq (hPsymm (hPs x)) (hPs (s x))
   classical

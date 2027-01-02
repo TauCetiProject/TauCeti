@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
+import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.RepresentationTheory.InvariantForm.Twisted
 import TauCeti.RepresentationTheory.Irreducible
@@ -18,11 +19,12 @@ import TauCeti.RepresentationTheory.Irreducible
 Let `τ` be an automorphism of a group `G`. A pairing `β` between the spaces of two representations
 `σ` and `σ'` of `G` is *`τ`-invariant* if `β (σ g w) (σ' (τ g) w') = β w w'` for all `g`. For
 `τ = 1` these are the invariant pairings. By Schur's lemma
-(`TauCeti/RepresentationTheory/InvariantForm/Twisted.lean`), two absolutely irreducible
-representations have at most one `τ`-invariant pairing, up to scalars. Consequently a `τ`-invariant
-pairing `Φ` between `ρ` and `ρ'` factors on isotypic components: if `σ'` is absolutely irreducible
-and `β` is a nondegenerate `τ`-invariant pairing between `σ` and `σ'`, there is a pairing `h` of the
-multiplicity spaces `Hom_G(σ, ρ)` and `Hom_G(σ', ρ')` with
+(`TauCeti/RepresentationTheory/InvariantForm/Twisted.lean`), if the equivariant endomorphisms of
+`σ'` are scalars and `β` is a `τ`-invariant pairing that identifies the space of `σ'` with the dual
+of that of `σ`, every `τ`-invariant pairing between `σ` and `σ'` is a multiple of `β`. This holds if
+`σ'` is absolutely irreducible and `β` is nondegenerate. Consequently a `τ`-invariant pairing `Φ`
+between `ρ` and `ρ'` factors through `β`: there is a pairing `h` of the multiplicity spaces
+`Hom_G(σ, ρ)` and `Hom_G(σ', ρ')` with
 
 `Φ (f w) (f' w') = h f f' * β w w'`
 
@@ -44,13 +46,17 @@ skew-symmetric, which in characteristic different from two means alternating.
 * `Representation.exists_forall_multiplicityPairing_apply` and
   `Representation.multiplicityPairing_eq_zero`: the two cases of the definition, which depend on
   whether `β` takes the value one.
-* `Representation.multiplicityPairing_mul_apply`: the factorization of `Φ` on isotypic components,
-  and `Representation.eq_multiplicityPairing_iff`: it characterizes the pairing.
+* `Representation.multiplicityPairing_mul_apply`: the factorization of `Φ` on the images of
+  equivariant maps, and `Representation.eq_multiplicityPairing_iff`: it characterizes the pairing.
 * `Representation.multiplicityPairing_comm_of_sign`: the symmetry of the pairing of multiplicity
-  spaces, from the signs of `Φ` and of the pairing of irreducible representations. In particular
+  spaces, from the signs of `Φ` and of the pairing of `σ` with `σ'`. In particular
   the form on the multiplicity space of a self-paired `σ` is symmetric if the two signs agree
   (`Representation.multiplicityPairing_isSymm_of_sign`) and, in characteristic different from two,
   alternating if they are opposite (`Representation.multiplicityPairing_isAlt_of_sign`).
+* `Representation.multiplicityPairing_isSymm_or_isAlt`: the form on the multiplicity space of an
+  absolutely irreducible representation is symmetric or alternating. The same holds for a
+  representation whose equivariant endomorphisms are scalars, if `β` identifies its space with its
+  dual (`Representation.multiplicityPairing_isSymm_or_isAlt_of_bijective_flip`).
 * `Representation.multiplicityPairing_nondegenerate`: a nondegenerate `Φ` between semisimple
   representations induces nondegenerate pairings of multiplicity spaces.
 
@@ -82,8 +88,9 @@ open Classical in
 /-- **The pairing of multiplicity spaces** `Hom_G(σ, ρ)` and `Hom_G(σ', ρ')` induced by a pairing
 `Φ` between the spaces of `ρ` and `ρ'` and a pairing `β` between those of `σ` and `σ'`: the value
 `Φ (f w) (f' w')` at chosen vectors with `β w w' = 1`, and zero if there are none. In general it
-depends on the choice. If `Φ` and `β` are `τ`-invariant, `β` is nondegenerate and `σ'` is absolutely
-irreducible, it satisfies
+depends on the choice. If `Φ` and `β` are `τ`-invariant, `β` identifies the space of `σ'` with the
+dual of that of `σ` and the equivariant endomorphisms of `σ'` are scalars, for instance if `β` is
+nondegenerate and `σ'` is absolutely irreducible, it satisfies
 `Φ (f w) (f' w') = multiplicityPairing ρ ρ' σ σ' Φ β f f' * β w w'` for all `w` and `w'`
 (`Representation.multiplicityPairing_mul_apply`), and then does not depend on the choice of these
 vectors. -/
@@ -150,16 +157,28 @@ section MultiplicityPairing
 variable {ρ : Representation k G V} {ρ' : Representation k G V'} {σ : Representation k G W}
   {σ' : Representation k G W'} {Φ : V →ₗ[k] V' →ₗ[k] k} {β : W →ₗ[k] W' →ₗ[k] k}
 
-/-- **The factorization of an invariant pairing on isotypic components.** Let `Φ` be a
-`τ`-invariant pairing between `ρ` and `ρ'`, and `β` a nondegenerate `τ`-invariant pairing between
-`σ` and the absolutely irreducible `σ'`. Then `Φ (f w) (f' w')`, for equivariant maps `f : σ → ρ`
-and `f' : σ' → ρ'`, is the product of the pairing of `f` with `f'` and that of `w` with `w'`. -/
+/-- A pairing `β` of `σ` with `σ'` that is right-separating takes the value one, unless the space of
+`σ'`, and with it each of its multiplicity spaces, is zero. -/
+private theorem exists_apply_apply_eq_one_or_subsingleton (hb : Function.Injective β.flip) :
+    (∃ w w', β w w' = 1) ∨ Subsingleton (IntertwiningMap σ' ρ') := by
+  refine or_iff_not_imp_left.2 fun h ↦ ?_
+  obtain rfl : β = 0 := not_not.1 (mt LinearMap.exists_apply_apply_eq_one_iff.2 h)
+  have : Subsingleton W' := ⟨fun _ _ ↦ hb (LinearMap.ext fun _ ↦ by simp)⟩
+  exact (IntertwiningMap.toLinearMap_injective σ' ρ').subsingleton
+
+/-- **The factorization of an invariant pairing.** Let `Φ` be a `τ`-invariant pairing between `ρ`
+and `ρ'`, and `β` a `τ`-invariant pairing between `σ` and `σ'` that identifies the space of `σ'`
+with the dual of that of `σ`. Let the equivariant endomorphisms of `σ'` be scalars. Then
+`Φ (f w) (f' w')`, for equivariant maps `f : σ → ρ` and `f' : σ' → ρ'`, is the product of the
+pairing of `f` with `f'` and that of `w` with `w'`. The hypotheses on `β` and `σ'` hold if `β` is
+nondegenerate and `σ'` is absolutely irreducible. -/
 theorem multiplicityPairing_mul_apply (hΦ : ∀ g v v', Φ (ρ g v) (ρ' (τ g) v') = Φ v v')
-    (hσ' : σ'.IsAbsolutelyIrreducible) (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w')
-    (hnd : β.Nondegenerate) (f : IntertwiningMap σ ρ) (f' : IntertwiningMap σ' ρ') (w : W)
-    (w' : W') :
+    (hb : Function.Bijective β.flip)
+    (hσ' : Function.Surjective (algebraMap k (IntertwiningMap σ' σ')))
+    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (f : IntertwiningMap σ ρ)
+    (f' : IntertwiningMap σ' ρ') (w : W) (w' : W') :
     multiplicityPairing ρ ρ' σ σ' Φ β f f' * β w w' = Φ (f w) (f' w') := by
-  obtain ⟨c, hc⟩ := hσ'.exists_eq_smul_of_nondegenerate hβ hnd
+  obtain ⟨c, hc⟩ := exists_eq_smul_of_bijective_flip hb hσ' hβ
     (γ := Φ.compl₁₂ f.toLinearMap f'.toLinearMap) fun g w w' ↦ by
       simp [f.isIntertwining, f'.isIntertwining, hΦ]
   have hc' (w : W) (w' : W') : Φ (f w) (f' w') = c * β w w' := by
@@ -174,60 +193,72 @@ theorem multiplicityPairing_mul_apply (hΦ : ∀ g v v', Φ (ρ g v) (ρ' (τ g)
 `Representation.multiplicityPairing_mul_apply`, a pairing `h` of `Hom_G(σ, ρ)` with `Hom_G(σ', ρ')`
 is the one induced by `Φ` and `β` exactly when `h f f' * β w w' = Φ (f w) (f' w')`. -/
 theorem eq_multiplicityPairing_iff (hΦ : ∀ g v v', Φ (ρ g v) (ρ' (τ g) v') = Φ v v')
-    (hσ' : σ'.IsAbsolutelyIrreducible) (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w')
-    (hnd : β.Nondegenerate) {h : IntertwiningMap σ ρ →ₗ[k] IntertwiningMap σ' ρ' →ₗ[k] k} :
+    (hb : Function.Bijective β.flip)
+    (hσ' : Function.Surjective (algebraMap k (IntertwiningMap σ' σ')))
+    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w')
+    {h : IntertwiningMap σ ρ →ₗ[k] IntertwiningMap σ' ρ' →ₗ[k] k} :
     h = multiplicityPairing ρ ρ' σ σ' Φ β ↔
       ∀ f f' w w', h f f' * β w w' = Φ (f w) (f' w') := by
-  have hfac := multiplicityPairing_mul_apply hΦ hσ' hβ hnd
+  have hfac := multiplicityPairing_mul_apply hΦ hb hσ' hβ
   refine ⟨fun hh ↦ hh ▸ hfac, fun hh ↦ LinearMap.ext₂ fun f f' ↦ ?_⟩
-  have := hσ'.finiteDimensional
-  have := (hσ'.isIrreducible.of_nondegenerate hβ hnd).nontrivial
-  obtain ⟨p, q, hpq⟩ := LinearMap.exists_apply_apply_eq_one_iff.2 hnd.1.ne_zero
-  simpa [hpq] using (hh f f' p q).trans (hfac f f' p q).symm
+  obtain ⟨p, q, hpq⟩ | _ := exists_apply_apply_eq_one_or_subsingleton (σ' := σ') (ρ' := ρ')
+    hb.injective
+  · simpa [hpq] using (hh f f' p q).trans (hfac f f' p q).symm
+  · simp [Subsingleton.elim f' 0]
 
 /-- **The symmetry of the pairing of multiplicity spaces.** Let `Φ` be a `τ`-invariant form on
-`ρ` with `Φ v u = b * Φ u (ρ t v)`, and `β` a nondegenerate `τ`-invariant pairing between `σ` and
-the absolutely irreducible `σ'`. If `β'` is a pairing in the other order with
-`b * β w (σ' t w') = ε * β' w' w`, then the pairings of multiplicity spaces satisfy
-`h' f' f = ε * h f f'`. For `σ = σ'` and `β = β'` the form on `Hom_G(σ, ρ)` is therefore symmetric
-if the signs of `Φ` and `β` agree, that is for `ε = 1`. If they are opposite, that is for `ε = -1`,
-it is skew-symmetric, and so alternating in characteristic different from two. -/
+`ρ` with `Φ v u = b * Φ u (ρ t v)`, and `β` a `τ`-invariant pairing between `σ` and `σ'` that
+identifies the space of `σ'` with the dual of that of `σ`. Let the equivariant endomorphisms of `σ'`
+be scalars. If `β'` is a pairing in the other order with `b * β w (σ' t w') = ε * β' w' w`, then the
+pairings of multiplicity spaces satisfy `h' f' f = ε * h f f'`. For `σ = σ'` and `β = β'` the form
+on `Hom_G(σ, ρ)` is therefore symmetric if the signs of `Φ` and `β` agree, that is for `ε = 1`. If
+they are opposite, that is for `ε = -1`, it is skew-symmetric, and so alternating in characteristic
+different from two. -/
 theorem multiplicityPairing_comm_of_sign {Φ : LinearMap.BilinForm k V}
     {β' : W' →ₗ[k] W →ₗ[k] k} (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v')
-    {b : k} {t : G} (hs : ∀ u v, Φ v u = b * Φ u (ρ t v)) (hσ' : σ'.IsAbsolutelyIrreducible)
-    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w') (hnd : β.Nondegenerate)
+    {b : k} {t : G} (hs : ∀ u v, Φ v u = b * Φ u (ρ t v)) (hb : Function.Bijective β.flip)
+    (hσ' : Function.Surjective (algebraMap k (IntertwiningMap σ' σ')))
+    (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w')
     {ε : k} (hε : ∀ w w', b * β w (σ' t w') = ε * β' w' w)
     (f : IntertwiningMap σ ρ) (f' : IntertwiningMap σ' ρ) :
     multiplicityPairing ρ ρ σ' σ Φ β' f' f = ε * multiplicityPairing ρ ρ σ σ' Φ β f f' := by
-  have hfac := multiplicityPairing_mul_apply hΦ hσ' hβ hnd f f'
+  have hfac := multiplicityPairing_mul_apply hΦ hb hσ' hβ f f'
+  obtain ⟨p, q, hp⟩ | _ := exists_apply_apply_eq_one_or_subsingleton (σ' := σ') (ρ' := ρ)
+    hb.injective
+  swap
+  · simp [Subsingleton.elim f' 0]
   obtain rfl | h0 := eq_or_ne β' 0
   · -- Then `b = 0`, and hence `Φ = 0`.
-    have := hσ'.isIrreducible.nontrivial
-    obtain ⟨q, p, hp⟩ := LinearMap.exists_apply_apply_eq_one_iff.2 <|
-      (LinearMap.flip_separatingLeft.2 hnd.2).ne_zero
     obtain ⟨w', hw'⟩ := (σ'.apply_bijective t).surjective q
     have hw : β p (σ' t w') = 1 := by rwa [hw']
-    have hb : b = 0 := by simpa [hw] using hε p w'
+    have hb0 : b = 0 := by simpa [hw] using hε p w'
     have h : multiplicityPairing ρ ρ σ σ' Φ β f f' = 0 := by
-      simpa [hw, hs (f' _), hb] using hfac p (σ' t w')
+      simpa [hw, hs (f' _), hb0] using hfac p (σ' t w')
     simp [h]
   · obtain ⟨w', w, hw, hh⟩ := exists_forall_multiplicityPairing_apply (ρ := ρ) (ρ' := ρ) (Φ := Φ)
       (σ := σ') (σ' := σ) (LinearMap.exists_apply_apply_eq_one_iff.2 h0)
     rw [hh, hs, ← f'.isIntertwining, ← hfac]
     linear_combination multiplicityPairing ρ ρ σ σ' Φ β f f' * (hε w w' + ε * hw)
 
-/-- The case of `Representation.multiplicityPairing_isSymm_or_isAlt` in which `β` is nondegenerate
-and `τ`-invariant. -/
-private theorem multiplicityPairing_isSymm_or_isAlt_of_nondegenerate {Φ : LinearMap.BilinForm k V}
+/-- **The form on the multiplicity space of a self-dual representation with scalar endomorphisms is
+symmetric or alternating**, for a `τ`-invariant form `Φ` on `ρ` with `Φ v u = b * Φ u (ρ t v)` and a
+`τ`-invariant form `β` that identifies the space of `σ` with its dual. For an absolutely irreducible
+`σ` nothing needs to be assumed of `β`
+(`Representation.multiplicityPairing_isSymm_or_isAlt`). -/
+theorem multiplicityPairing_isSymm_or_isAlt_of_bijective_flip {Φ : LinearMap.BilinForm k V}
     {β : LinearMap.BilinForm k W} (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v')
-    {b : k} {t : G} (hs : ∀ u v, Φ v u = b * Φ u (ρ t v)) (hσ : σ.IsAbsolutelyIrreducible)
-    (hβ : ∀ g w w', β (σ g w) (σ (τ g) w') = β w w') (hnd : β.Nondegenerate) :
+    {b : k} {t : G} (hs : ∀ u v, Φ v u = b * Φ u (ρ t v))
+    (hb : Function.Bijective (LinearMap.flip β))
+    (hσ : Function.Surjective (algebraMap k (IntertwiningMap σ σ)))
+    (hβ : ∀ g w w', β (σ g w) (σ (τ g) w') = β w w') :
     LinearMap.BilinForm.IsSymm (multiplicityPairing ρ ρ σ σ Φ β) ∨
       LinearMap.BilinForm.IsAlt (multiplicityPairing ρ ρ σ σ Φ β) := by
-  have := hσ.isIrreducible.nontrivial
-  obtain ⟨w', w, hw⟩ := LinearMap.exists_apply_apply_eq_one_iff.2 hnd.1.ne_zero
+  obtain ⟨w', w, hw⟩ | _ := exists_apply_apply_eq_one_or_subsingleton (σ' := σ) (ρ' := ρ)
+    hb.injective
+  swap
+  · exact .inr fun f ↦ by simp [Subsingleton.elim f 0]
   set h := multiplicityPairing ρ ρ σ σ Φ β with hh
-  have hfac := multiplicityPairing_mul_apply hΦ hσ hβ hnd
+  have hfac := multiplicityPairing_mul_apply hΦ hb hσ hβ
   -- Exchanging the two arguments multiplies `h` by a constant `c`.
   obtain ⟨c, hc⟩ : ∃ c, ∀ f f', h f' f = c * h f f' := ⟨b * β w (σ t w'), fun f f' ↦ by
     rw [← mul_one (h f' f), ← hw, hh, hfac, hs, ← f'.isIntertwining, ← hfac]
@@ -260,42 +291,47 @@ theorem multiplicityPairing_isSymm_or_isAlt {Φ : LinearMap.BilinForm k V}
   -- So `σ` is paired with itself by a restriction `γ` of `Φ`.
   obtain ⟨γ, hγ, hγn⟩ := exists_nondegenerate_of_apply_ne_zero hΦ hσ.isIrreducible
     hσ.isIrreducible h0
+  have := hσ.finiteDimensional
+  have hp : γ.IsPerfPair := .of_injective hγn.1.injective hγn.2.flip_injective
+  have hend := hσ.algebraMap_intertwiningMap_surjective
   have hfac (f f') : multiplicityPairing ρ ρ σ σ Φ β f f' =
       multiplicityPairing ρ ρ σ σ Φ γ f f' * γ p q :=
-    (hh f f').trans (multiplicityPairing_mul_apply hΦ hσ hγ hγn f f' p q).symm
-  refine (multiplicityPairing_isSymm_or_isAlt_of_nondegenerate hΦ hs hσ hγ hγn).imp
-    (fun H ↦ ⟨fun f f' ↦ ?_⟩) fun H f ↦ ?_
+    (hh f f').trans (multiplicityPairing_mul_apply hΦ hp.bijective_right hend hγ f f' p q).symm
+  refine (multiplicityPairing_isSymm_or_isAlt_of_bijective_flip hΦ hs hp.bijective_right hend
+    hγ).imp (fun H ↦ ⟨fun f f' ↦ ?_⟩) fun H f ↦ ?_
   · rw [hfac, hfac, H.eq f f']
   · rw [hfac, H.self_eq_zero, zero_mul]
 
-/-- **The form on the multiplicity space of a constituent of the same sign is symmetric**: `Φ` has
-sign `b` and the self-pairing `β` of `σ` satisfies the same sign condition as `Φ`. -/
+/-- **The form on the multiplicity space of a self-dual representation of the same sign is
+symmetric**: `Φ` has sign `b` and the self-pairing `β` of `σ`, which identifies its space with its
+dual, satisfies the same sign condition as `Φ`. The equivariant endomorphisms of `σ` are assumed to
+be scalars, as they are if `σ` is absolutely irreducible. -/
 theorem multiplicityPairing_isSymm_of_sign {Φ : LinearMap.BilinForm k V}
     {β : LinearMap.BilinForm k W} (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v')
-    {b : k} {t : G} (hs : ∀ u v, Φ v u = b * Φ u (ρ t v)) (hσ : σ.IsAbsolutelyIrreducible)
+    {b : k} {t : G} (hs : ∀ u v, Φ v u = b * Φ u (ρ t v))
+    (hb : Function.Bijective (LinearMap.flip β))
+    (hσ : Function.Surjective (algebraMap k (IntertwiningMap σ σ)))
     (hβ : ∀ g w w', β (σ g w) (σ (τ g) w') = β w w')
     (hε : ∀ w w', β w' w = b * β w (σ t w')) :
-    LinearMap.BilinForm.IsSymm (multiplicityPairing ρ ρ σ σ Φ β) := by
-  obtain rfl | h0 := eq_or_ne β 0
-  · exact ⟨fun f f' ↦ by simp⟩
-  have hnd := hσ.isIrreducible.nondegenerate_of_ne_zero hσ.isIrreducible hβ h0
-  exact ⟨fun f f' ↦ by
-    simpa using multiplicityPairing_comm_of_sign hΦ hs hσ hβ hnd (β' := β) (ε := 1)
+    LinearMap.BilinForm.IsSymm (multiplicityPairing ρ ρ σ σ Φ β) :=
+  ⟨fun f f' ↦ by
+    simpa using multiplicityPairing_comm_of_sign hΦ hs hb hσ hβ (β' := β) (ε := 1)
       (fun w w' ↦ by rw [one_mul, hε w w']) f' f⟩
 
-/-- **The form on the multiplicity space of a constituent of the opposite sign is alternating**,
-in characteristic different from two: `Φ` has sign `b` and the self-pairing `β` of `σ` satisfies
-the sign condition for `-b`. -/
+/-- **The form on the multiplicity space of a self-dual representation of the opposite sign is
+alternating**, in characteristic different from two: `Φ` has sign `b` and the self-pairing `β` of
+`σ`, which identifies its space with its dual, satisfies the sign condition for `-b`. The
+equivariant endomorphisms of `σ` are assumed to be scalars, as they are if `σ` is absolutely
+irreducible. -/
 theorem multiplicityPairing_isAlt_of_sign [NeZero (2 : k)] {Φ : LinearMap.BilinForm k V}
     {β : LinearMap.BilinForm k W} (hΦ : ∀ g v v', Φ (ρ g v) (ρ (τ g) v') = Φ v v')
-    {b : k} {t : G} (hs : ∀ u v, Φ v u = b * Φ u (ρ t v)) (hσ : σ.IsAbsolutelyIrreducible)
+    {b : k} {t : G} (hs : ∀ u v, Φ v u = b * Φ u (ρ t v))
+    (hb : Function.Bijective (LinearMap.flip β))
+    (hσ : Function.Surjective (algebraMap k (IntertwiningMap σ σ)))
     (hβ : ∀ g w w', β (σ g w) (σ (τ g) w') = β w w')
     (hε : ∀ w w', β w' w = -b * β w (σ t w')) :
     LinearMap.BilinForm.IsAlt (multiplicityPairing ρ ρ σ σ Φ β) := fun f ↦ by
-  obtain rfl | h0 := eq_or_ne β 0
-  · simp
-  have hnd := hσ.isIrreducible.nondegenerate_of_ne_zero hσ.isIrreducible hβ h0
-  have h := multiplicityPairing_comm_of_sign hΦ hs hσ hβ hnd (β' := β) (ε := -1)
+  have h := multiplicityPairing_comm_of_sign hΦ hs hb hσ hβ (β' := β) (ε := -1)
     (fun w w' ↦ by rw [hε w w']; ring) f f
   exact (mul_eq_zero.1 (by linear_combination h :
     (2 : k) * multiplicityPairing ρ ρ σ σ Φ β f f = 0)).resolve_left two_ne_zero
@@ -310,18 +346,20 @@ theorem multiplicityPairing_nondegenerate [ρ.IsSemisimpleRepresentation]
     (hσ' : σ'.IsIrreducible) (hβ : ∀ g w w', β (σ g w) (σ' (τ g) w') = β w w')
     (hnd : β.Nondegenerate) : (multiplicityPairing ρ ρ' σ σ' Φ β).Nondegenerate := by
   have : FiniteDimensional k W := .of_injective β hnd.1.injective
+  have hp : β.IsPerfPair := .of_injective hnd.1.injective hnd.2.flip_injective
   have hσ := hσ'.of_nondegenerate hβ hnd
   have := hσ.nontrivial
   obtain ⟨p, q, hpq, hh⟩ := exists_forall_multiplicityPairing_apply (ρ := ρ) (ρ' := ρ') (Φ := Φ)
     (σ := σ) (σ' := σ') (LinearMap.exists_apply_apply_eq_one_iff.2 hnd.1.ne_zero)
   constructor
   · refine fun f hf ↦ by_contra fun hf0 ↦ ?_
-    obtain ⟨f', hf'⟩ := exists_forall_apply_apply_eq_of_ne_zero hΦ hΦnd.1 hσ' hβ hnd hf0
+    obtain ⟨f', hf'⟩ := exists_forall_apply_apply_eq_of_ne_zero hΦ hΦnd.1 hσ' hp.bijective_right
+      hβ hf0
     exact one_ne_zero (hpq.symm.trans ((hf' p q).symm.trans ((hh f f').symm.trans (hf f'))))
   · refine fun f' hf' ↦ by_contra fun hf0 ↦ ?_
     obtain ⟨f, hf⟩ := exists_forall_apply_apply_eq_of_ne_zero (flip_apply_symm_apply hΦ)
-      (LinearMap.flip_separatingLeft.2 hΦnd.2) hσ (flip_apply_symm_apply hβ)
-      (LinearMap.flip_nondegenerate.2 hnd) hf0
+      (LinearMap.flip_separatingLeft.2 hΦnd.2) hσ hp.flip.bijective_right
+      (flip_apply_symm_apply hβ) hf0
     exact one_ne_zero (hpq.symm.trans ((hf q p).symm.trans ((hh f f').symm.trans (hf' f))))
 
 end MultiplicityPairing
