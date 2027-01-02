@@ -86,11 +86,6 @@ theorem centerPointsSubgroup_le_comap_diagonal_center :
   rw [diagonal_eq_mapValue]
   exact mapValue_mem_quotientPointsSubgroup H (centerDefiningIdeal H) _ hg
 
-/-- The rational points `Z(K)` of the centre form a normal subgroup of `G(K)`. -/
-instance normal_centerPointsSubgroup_rational :
-    (centerPointsSubgroup H (CommAlgCat.of K K) : Subgroup (WithConv (H →ₐ[K] K))).Normal :=
-  Subgroup.normal_of_le_center (centerPointsSubgroup_le_center H (CommAlgCat.of K K))
-
 /-- For a commutative affine group, such as `𝔾ₘ`, every adelic point lies in the centre:
 `Z(𝔸_K) = G(𝔸_K)`. -/
 theorem centerPoints_eq_top [Coalgebra.IsCocomm K H] : centerPoints R K H = ⊤ := by

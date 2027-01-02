@@ -33,7 +33,7 @@ represented closed subgroup is canonical; its compatibility with base change is 
 * `TauCeti.CommHopfAlgCat.mem_centerPointsSubgroup_iff`: its points are exactly the universally
   central points.
 * `TauCeti.CommHopfAlgCat.centerPointsSubgroup_le_center`: its points are central in the group of
-  points, for every algebra of coefficients.
+  points, for every algebra of coefficients. In particular they form a normal subgroup.
 * `CommHopfAlgCat.centerDefiningIdeal_eq_centralizerHopfIdeal`: the center is the centralizer of
   the identity homomorphism.
 * `TauCeti.CommHopfAlgCat.mem_centerDefiningIdeal_iff`: the center ideal consists of the elements
@@ -193,6 +193,11 @@ theorem centerPointsSubgroup_le_center (H : _root_.CommHopfAlgCat.{v} k) [Module
     (A : CommAlgCat.{w} k) :
     centerPointsSubgroup H A ≤ Subgroup.center (HopfAlgebra.points (R := k) (H := H) A) :=
   (centerPointsSubgroup_eq_center H A).trans_le HopfAlgebra.center_le_center
+
+/-- The points of the represented center form a normal subgroup of the points of the group. -/
+instance normal_centerPointsSubgroup (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H]
+    (A : CommAlgCat.{w} k) : (centerPointsSubgroup H A).Normal :=
+  Subgroup.normal_of_le_center (centerPointsSubgroup_le_center H A)
 
 section Scheme
 

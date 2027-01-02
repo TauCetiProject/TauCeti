@@ -63,11 +63,6 @@ section Pointwise
 
 variable (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] (A : CommAlgCat.{w} k)
 
-/-- Locally expose normality of the represented center on points. -/
-local instance centerPointsSubgroupNormal : (centerPointsSubgroup H A).Normal :=
-  quotientPointsSubgroup_normal H (centerDefiningIdeal H)
-    (isNormal_centerDefiningIdeal H) A
-
 /-- The pointwise center quotient `G(A) / Z(G)(A)`.
 
 The fppf center quotient is obtained by assembling these groups into a presheaf and
