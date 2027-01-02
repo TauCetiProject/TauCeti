@@ -18,6 +18,7 @@ import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 import Mathlib.CategoryTheory.Monoidal.Limits.Preserves
 import Mathlib.RingTheory.Flat.Tensor
 import TauCeti.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Category.ModuleCat.Annihilated
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.ModuleCat.Tensor.Coefficients
 import TauCeti.CategoryTheory.Abelian.LeftDerived
@@ -72,6 +73,9 @@ vanishing higher `Tor` (`ModuleCat.isZero_Tor_succ_of_flat`), and `Torₙ₊₁(
 `N` is a directed union of submodules `Nᵢ` with `Torₙ₊₁(X ⧸ Nᵢ, M) = 0`
 (`ModuleCat.isZero_Tor_succ_quotient_iSup`), since an element of `N ⊗ P` already comes from a
 finitely generated submodule of `N`.
+
+The annihilators of `X` and of `M` kill `Torₙ(X, M)`
+(`ModuleCat.annihilator_le_annihilator_Tor_left`, `ModuleCat.annihilator_le_annihilator_Tor_right`).
 
 `Tor` vanishing is invariant under flat base change: for a flat ring homomorphism `f : A →+* B`,
 a `B`-module `M` and an `A`-module `N`, `Torₙ^A(M, N)` vanishes exactly when
@@ -215,6 +219,33 @@ module `M`. -/
 theorem isZero_Tor_succ_of_flat (X M : ModuleCat.{u} A) [Module.Flat A X] (n : ℕ) :
     IsZero (((Tor (ModuleCat.{u} A) (n + 1)).obj X).obj M) :=
   Functor.isZero_leftDerived_succ ((tensoringLeft _).obj X) M n
+
+/-- The annihilator of `X` kills `Tor_n(X, M)`. -/
+theorem annihilator_le_annihilator_Tor_left (X M : ModuleCat.{u} A) (n : ℕ) :
+    Module.annihilator A X ≤
+      Module.annihilator A (((Tor (ModuleCat.{u} A) n).obj X).obj M) := by
+  let W : ObjectProperty (ModuleCat.{u} A) :=
+    fun N ↦ Module.IsTorsionBySet A N (Module.annihilator A X : Set A)
+  have : W.IsClosedUnderSubobjects := Ideal.isClosedUnderSubobjects_isTorsionBySet _
+  have : W.IsClosedUnderQuotients := Ideal.isClosedUnderQuotients_isTorsionBySet _
+  refine (Module.isTorsionBySet_iff_subset_annihilator A _).1
+    (W.prop_leftDerived_obj ((tensoringLeft _).obj X) (fun Z _ t ⟨r, hr⟩ ↦ ?_) M n)
+  induction t using TensorProduct.inductionOn with
+  | tmul x z => exact (TensorProduct.smul_tmul' r x z).trans (by
+      rw [Module.mem_annihilator.1 hr x, TensorProduct.zero_tmul])
+  | add a b ha hb => exact (smul_add r a b).trans (by rw [ha, hb, add_zero])
+
+/-- The annihilator of `M` kills `Tor_n(X, M)`. -/
+theorem annihilator_le_annihilator_Tor_right (X M : ModuleCat.{u} A) (n : ℕ) :
+    Module.annihilator A M ≤
+      Module.annihilator A (((Tor (ModuleCat.{u} A) n).obj X).obj M) := by
+  refine fun r hr ↦ Module.mem_annihilator.2 fun x ↦ ?_
+  have h : r • 𝟙 M = 0 := by
+    ext m
+    exact Module.mem_annihilator.1 hr m
+  have h' := ((Tor (ModuleCat.{u} A) n).obj X).map_smul r (𝟙 M)
+  rw [h, Functor.map_zero, CategoryTheory.Functor.map_id] at h'
+  exact congr($(h'.symm).hom x)
 
 /-- **`Tor` of a quotient by a directed union.** If `N` is a directed family of submodules of `X`
 and `Tor_{n+1}(X ⧸ N i, M)` vanishes for every `i`, then `Tor_{n+1}(X ⧸ ⨆ i, N i, M)` vanishes. -/

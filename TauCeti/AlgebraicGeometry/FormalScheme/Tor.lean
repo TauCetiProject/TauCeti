@@ -54,6 +54,8 @@ modules is in `TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Tor`.
   regular formal scheme of dimension at most `d`.
 * `TauCeti.FormalScheme.IdealSheafData.cohSupported_sup_derivedTor`: the Tor sheaves of coherent
   modules formally supported on `Y` and `Z` are coherent and formally supported on `Y ∩ Z`.
+* `TauCeti.FormalScheme.IdealSheafData.ker_sup_ker_le_annihilator_derivedTor`: the kernels of `i`
+  and `j` kill `Tor_n(i_* F, j_* G)`.
 * `TauCeti.FormalScheme.IdealSheafData.formallySupported_sup_derivedTor_succ_cokernel_ι`: the higher
   Tor sheaves with `𝒪_X ⧸ 𝒥` are formally supported on `Y ∩ Z` if `𝒥` is formally supported on `Z`,
   for instance if `X = Y ∪ Z` (`formallySupported_sup_derivedTor_succ_cokernel_ι_of_mul_eq_bot`).
@@ -296,6 +298,19 @@ theorem formallySupported_sup_derivedTor (hF : 𝒥.formallySupported F)
     (𝒥 ⊔ 𝒦).formallySupported (((derivedTor X.Modules n).obj F).obj G) := by
   rw [formallySupported_sup]
   exact ⟨formallySupported_derivedTor_left hF G n, formallySupported_derivedTor_right F hG n⟩
+
+/-- The kernels of `i : Y ⟶ X` and `j : Z ⟶ X` kill the sheaves `Tor_n(i_* F, j_* G)`. For closed
+immersions, `ker i ⊔ ker j` is the ideal sheaf of `Y ∩ Z`. -/
+theorem ker_sup_ker_le_annihilator_derivedTor {Y Z : FormalScheme.{u}} (i : Y ⟶ X) (j : Z ⟶ X)
+    (F : Y.Modules) (G : Z.Modules) (n : ℕ) :
+    ker i ⊔ ker j ≤ SheafOfModules.annihilator (R := X.sheaf)
+      (((derivedTor X.Modules n).obj ((Modules.pushforward i).obj F)).obj
+        ((Modules.pushforward j).obj G)) :=
+  sup_le
+    ((ker_le_annihilator_pushforward i F).trans
+      (SheafOfModules.annihilator_le_annihilator_derivedTor_left (R := X.sheaf) _ _ n))
+    ((ker_le_annihilator_pushforward j G).trans
+      (SheafOfModules.annihilator_le_annihilator_derivedTor_right (R := X.sheaf) _ _ n))
 
 /-- If the ideal sheaf `𝒥` of `Y = V(𝒥)` is formally supported on `Z = V(𝒦)`, then the higher Tor
 sheaves of the structure sheaf `𝒪_X ⧸ 𝒥` of `Y` with any module are formally supported on

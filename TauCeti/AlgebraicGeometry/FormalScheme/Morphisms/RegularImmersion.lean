@@ -641,16 +641,6 @@ private theorem mem_maximalIdeal_of_ofList_eq_ker {rs : List (Z.presheaf.stalk (
     ∀ r ∈ rs, r ∈ maximalIdeal (Z.presheaf.stalk (q.hom.base w)) := fun _ hr ↦
   le_maximalIdeal (RingHom.ker_ne_top _) (h.le (Ideal.subset_span hr))
 
-/-- A factorization of a closed immersion through a closed immersion is a closed immersion. -/
-private theorem isClosedImmersion_hom_of_comp_eq [LocallyRingedSpace.IsClosedImmersion j.hom]
-    [LocallyRingedSpace.IsClosedImmersion k.hom] (hq : q ≫ j = k) :
-    LocallyRingedSpace.IsClosedImmersion q.hom := by
-  subst hq
-  -- `(q ≫ j).hom` is by definition the composite of the morphisms of locally ringed spaces
-  have : LocallyRingedSpace.IsClosedImmersion (q.hom ≫ j.hom) :=
-    inferInstanceAs (LocallyRingedSpace.IsClosedImmersion (q ≫ j).hom)
-  exact .of_comp q.hom j.hom
-
 variable [LocallyRingedSpace.IsClosedImmersion i.hom] [LocallyRingedSpace.IsClosedImmersion j.hom]
   [LocallyRingedSpace.IsClosedImmersion k.hom]
   [IsNoetherianRing (X.presheaf.stalk (j.hom.base (q.hom.base w)))]
@@ -743,16 +733,10 @@ theorem IsRegularImmersionAt.exists_isRegular_map_stalkMap
   obtain ⟨rs, hrs, hrs', hlen, hker⟩ := hi.exists_isRegular_ofList_map_eq_ker_stalkMap hp rfl hW
   refine ⟨rs, hrs, hrs', hlen, hker, ?_⟩
   refine (Ring.isCohenMacaulay_iff_of_isLocalRing.1
-    inferInstance).isRegular_of_ringKrullDim_quotient_add_length_le _
-      (mem_maximalIdeal_of_ofList_eq_ker hker) ?_
+    inferInstance).isRegular_of_length_le_height _ (mem_maximalIdeal_of_ofList_eq_ker hker) ?_
   rw [localCodim_comp_of_isClosedImmersion, add_comm, hlen,
     (ENat.addLECancellable_of_ne_top (localCodim_lt_top j _).ne).add_le_add_iff_left] at hd
-  rw [hker, ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective
-      (stalkMap_surjective q.hom w)),
-    List.length_map, add_comm, ← coe_localCodim_add_ringKrullDim_stalk q w
-      (ringKrullDim_stalk_le q.hom w)]
-  gcongr
-  exact_mod_cast hd
+  rwa [hker, List.length_map, ← localCodim_eq_height_ker_stalkMap (stalkMap_surjective q.hom w)]
 
 /-- **Regular immersions in the expected codimension.** Let `Y` be a regular immersion at a point of
 `Y ∩ Z` at which the local ring of `X` is noetherian, and `Z` Cohen–Macaulay there. If the

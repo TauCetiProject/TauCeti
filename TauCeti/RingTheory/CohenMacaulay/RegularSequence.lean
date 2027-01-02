@@ -15,6 +15,7 @@ import TauCeti.RingTheory.CohenMacaulay.Normal
 import TauCeti.RingTheory.IntegralClosure.GoingDown
 import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.KrullDimension.Module
+import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.LocalRing.Quotient
 import TauCeti.RingTheory.QuasiFinite.Height
 import TauCeti.RingTheory.QuotSMulTop
@@ -71,6 +72,11 @@ for regular local rings (Stacks, Lemma 58.21.3 (0BMA)).
   length (Stacks, Proposition 10.103.4 (00N6)).
 * `Module.IsCohenMacaulay.isRegular_of_ringKrullDim_quotient_add_length_le`: the sufficient
   condition for a Cohen–Macaulay local ring, in terms of the Krull dimension of the quotient.
+* `Module.IsCohenMacaulay.isRegular_of_length_le_height`: in a Cohen–Macaulay local ring, a sequence
+  in the maximal ideal is regular if its length is at most the height of the ideal it generates.
+* `Module.IsCohenMacaulay.isRegular_localization_atPrime_of_length_le_height`: if `R_𝔭` is
+  Cohen–Macaulay, then `r₁, …, rₙ ∈ 𝔭` is a regular sequence in `R_𝔭` as soon as it generates
+  there an ideal `I ⊆ R` of height at least `n`.
 * `Module.IsCohenMacaulay.mk_mem_nonZeroDivisors_of_ringKrullDim_quotient_add_le`: in a
   Cohen–Macaulay local ring, if `dim R ⧸ ((r), a) + #ι + 1 ≤ dim R`, so that `r` followed by `a`
   is part of a system of parameters when `((r), a)` is proper, then `a` is a non-zero-divisor on
@@ -209,6 +215,19 @@ theorem isRegular_of_ringKrullDim_quotient_add_length_le
     Module.supportDim_quotient_eq_ringKrullDim]
 
 omit [Small.{v} R] in
+/-- In a Cohen–Macaulay local ring, a sequence of elements of the maximal ideal is regular if its
+length is at most the height of the ideal it generates. The opposite inequality holds for every
+sequence generating a proper ideal, by Krull's height theorem. -/
+theorem isRegular_of_length_le_height (h : IsCohenMacaulay R R) (rs : List R)
+    (hrs : ∀ r ∈ rs, r ∈ maximalIdeal R) (hlen : rs.length ≤ (Ideal.ofList rs).height) :
+    IsRegular R rs := by
+  refine h.isRegular_of_ringKrullDim_quotient_add_length_le rs hrs
+    (le_trans ?_ (height_add_ringKrullDim_quotient_le (Ideal.ofList rs)))
+  rw [add_comm]
+  gcongr
+  exact_mod_cast hlen
+
+omit [Small.{v} R] in
 /-- **Parameters modulo a family are non-zero-divisors.** Let `R` be a Cohen–Macaulay Noetherian
 local ring and `r` a finite family. If `dim R ⧸ ((r) ⊔ (a)) + #ι + 1 ≤ dim R`, then the image of
 `a` in `R ⧸ (r)` is a non-zero-divisor. When `(r) ⊔ (a)` is proper, the members of `r` followed by
@@ -279,6 +298,23 @@ theorem isRegular_of_le_radical (h : IsCohenMacaulay R M) {rs : List R}
     (ringKrullDimZero_iff_ringKrullDim_eq_zero).1 this, zero_add, hlen]
 
 end Module.IsCohenMacaulay
+
+/-- Let `I` be an ideal of a ring `R`, and `𝔭` a prime at which `R` is Noetherian and
+Cohen–Macaulay. If `r₁, …, rₙ ∈ 𝔭` generate `I` at `𝔭` and `n` is at most the height of `I`, then
+they form a regular sequence in `R_𝔭`. They need not generate `I` at other primes, nor be regular in
+`R`. -/
+theorem Module.IsCohenMacaulay.isRegular_localization_atPrime_of_length_le_height {R : Type u}
+    [CommRing R] {p : Ideal R} [p.IsPrime] [IsNoetherianRing (Localization.AtPrime p)]
+    (h : Module.IsCohenMacaulay (Localization.AtPrime p) (Localization.AtPrime p))
+    {I : Ideal R} {rs : List R} (hrs : ∀ r ∈ rs, r ∈ p) (hlen : rs.length ≤ I.height)
+    (hI : I.map (algebraMap R (Localization.AtPrime p)) ≤
+      Ideal.ofList (rs.map (algebraMap R (Localization.AtPrime p)))) :
+    IsRegular (Localization.AtPrime p) (rs.map (algebraMap R (Localization.AtPrime p))) := by
+  refine h.isRegular_of_length_le_height _ (List.forall_mem_map.2 fun r hr ↦
+    (IsLocalization.AtPrime.to_map_mem_maximal_iff _ p r).2 (hrs r hr)) ?_
+  rw [List.length_map]
+  exact hlen.trans <| (height_mono le_comap_map).trans <|
+    (IsLocalization.height_under p.primeCompl _).trans_le (height_mono hI)
 
 namespace Module.IsCohenMacaulay
 
