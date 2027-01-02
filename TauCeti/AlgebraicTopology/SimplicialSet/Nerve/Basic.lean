@@ -213,14 +213,14 @@ theorem bijOn_δ_succ [IsGroupoid C] {n : ℕ} (j : Fin (n + 2)) (σ : Composabl
   refine ⟨?_, ?_, ?_⟩
   · intro τ hτ
     obtain ⟨F, x, a, rfl⟩ := ComposableArrows.precomp_surjective τ
-    obtain rfl : F = σ := hτ
+    obtain rfl : F = σ := (ComposableArrows.precomp_δ₀ F a).symm.trans hτ
     exact (congrArg ComposableArrows.δ₀ (δ_succ_precomp j F a)).trans
       (ComposableArrows.precomp_δ₀ _ _)
   · intro τ hτ τ' hτ' h
     obtain ⟨F, x, a, rfl⟩ := ComposableArrows.precomp_surjective τ
-    obtain rfl : F = σ := hτ
+    obtain rfl : F = σ := (ComposableArrows.precomp_δ₀ F a).symm.trans hτ
     obtain ⟨F', x', a', rfl⟩ := ComposableArrows.precomp_surjective τ'
-    obtain rfl : F' = F := hτ'
+    obtain rfl : F' = F := (ComposableArrows.precomp_δ₀ F' a').symm.trans hτ'
     replace h : (nerve C).δ j.succ (F'.precomp a) = (nerve C).δ j.succ (F'.precomp a') := h
     rw [δ_succ_precomp, δ_succ_precomp] at h
     obtain ⟨rfl, hb⟩ := Sigma.mk.inj (((nerve C).δ j F').precomp_injective
@@ -228,7 +228,7 @@ theorem bijOn_δ_succ [IsGroupoid C] {n : ℕ} (j : Fin (n + 2)) (σ : Composabl
     rw [(hcomp _).injective (eq_of_heq hb)]
   · intro τ hτ
     obtain ⟨F, x, a, rfl⟩ := ComposableArrows.precomp_surjective τ
-    obtain rfl : F = (nerve C).δ j σ := hτ
+    obtain rfl : F = (nerve C).δ j σ := (ComposableArrows.precomp_δ₀ F a).symm.trans hτ
     obtain ⟨b, hb⟩ := (hcomp (σ.map (homOfLE (Fin.zero_le (j.succAbove 0))))).surjective a
     exact ⟨σ.precomp b, ComposableArrows.precomp_δ₀ σ b,
       (δ_succ_precomp j σ b).trans (congrArg _ hb)⟩

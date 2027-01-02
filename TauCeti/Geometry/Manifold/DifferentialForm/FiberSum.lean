@@ -82,6 +82,12 @@ private theorem pushValue_eq (φ : RoughForm I M F k) (x : M) :
       ContinuousAlternatingMap.compContinuousLinearMapₗ (mfderiv I I' p x).inverse (φ x) :=
   (rfl)
 
+/-- The value of `pushValue` on vectors `v i` is the value of the form on their images under the
+inverse of the derivative. -/
+private theorem pushValue_apply (φ : RoughForm I M F k) (x : M) (v : Fin k → E') :
+    pushValue I I' p φ x v = φ x fun i ↦ (mfderiv I I' p x).inverse (v i) :=
+  (rfl)
+
 private theorem pushValue_add (φ ψ : RoughForm I M F k) (x : M) :
     pushValue I I' p (φ + ψ) x = pushValue I I' p φ x + pushValue I I' p ψ x := by
   rw [pushValue_eq, pushValue_eq, pushValue_eq, Pi.add_apply]
@@ -107,8 +113,9 @@ theorem fiberSum_apply {φ : RoughForm I M F k} {y : M'}
     (v : Fin k → TangentSpace I' y) :
     fiberSum I I' p φ y v =
       ∑ᶠ x ∈ p ⁻¹' {y}, φ x fun i ↦ (mfderiv I I' p x).inverse (v i) :=
-  (FunLike.evalAddMonoidHom (F := E' [⋀^Fin k]→L[ℝ] F) v).map_finsum_mem'
-    (hφ.subset (inter_subset_inter_right _ (support_pushValue_subset φ)))
+  ((FunLike.evalAddMonoidHom (F := E' [⋀^Fin k]→L[ℝ] F) v).map_finsum_mem'
+    (hφ.subset (inter_subset_inter_right _ (support_pushValue_subset φ)))).trans
+      (finsum_mem_congr rfl fun x _ ↦ pushValue_apply (I' := I') φ x v)
 
 /-- Fibre sums are additive on forms with finitely many points of the fibre in their support. -/
 theorem fiberSum_add {φ ψ : RoughForm I M F k} {y : M'}
@@ -142,8 +149,10 @@ theorem fiberSum_smul_mpullback {y : M'} (hp : ∀ x, p x = y → (mfderiv I I' 
       pushValue I I' p (fun x ↦ w x • mpullback I I' p η x) x =
         w x • (η y : E' [⋀^Fin k]→L[ℝ] F) := by
     obtain rfl := hx
-    refine ContinuousAlternatingMap.ext fun v ↦ congrArg (fun z : F ↦ w x • z) ?_
-    refine (mpullback_apply p η x _).trans (congrArg (η (p x)) (funext fun i ↦ ?_))
+    refine ContinuousAlternatingMap.ext fun v ↦ ?_
+    rw [pushValue_apply, smul_apply, mpullback_apply]
+    refine (congrArg (fun u ↦ w x • η (p x) u) (funext fun i ↦ ?_)).trans
+      (smul_apply (η (p x) : E' [⋀^Fin k]→L[ℝ] F) (w x) v).symm
     exact (hp x rfl).self_apply_inverse (v i)
   have hsmul (a : E' [⋀^Fin k]→L[ℝ] F) :
       ∑ᶠ x ∈ p ⁻¹' {y}, w x • a = (∑ᶠ x ∈ p ⁻¹' {y}, w x) • a := by
@@ -229,8 +238,8 @@ theorem isSmoothForm_fiberSum (hp : IsLocalDiffeomorph I I' n p) (hmn : m + 1 �
     filter_upwards [(hp a).localInverse_open_source.mem_nhds (hp a).localInverse_mem_source]
       with y hy
     refine ContinuousAlternatingMap.ext fun v ↦ ?_
-    refine Eq.trans (congrArg (φ ((hp a).localInverse y)) (funext fun i ↦ ?_))
-      (mpullback_apply _ φ y v).symm
+    refine (pushValue_apply φ _ v).trans (Eq.trans
+      (congrArg (φ ((hp a).localInverse y)) (funext fun i ↦ ?_)) (mpullback_apply _ φ y v).symm)
     exact ((hp _).isInvertible_mfderiv hn).inverse_apply_eq.2
       ((hp a).mfderiv_apply_mfderiv_localInverse_apply hn hy (v i)).symm
   have hsum : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) m
