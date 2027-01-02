@@ -12,6 +12,8 @@ import TauCeti.Algebra.Quaternion.SplittingCriterion
 import TauCeti.NumberTheory.Quaternion.Order.LocalDiscriminant
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Multiplicity
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.TensorFractionField
+import TauCeti.RingTheory.Ideal.SpanImage
+import TauCeti.RingTheory.IntegralOrder.BaseChange
 import TauCeti.RingTheory.IntegralOrder.Completion
 
 /-!
@@ -115,8 +117,8 @@ theorem isMaximalOrder_iff_forall_span_latticeCubic_eq [CharZero F]
             IsLocalRing.maximalIdeal (v.adicCompletionIntegers F) else ⊤) := by
   rw [isMaximalOrder_iff_forall_maximal_baseChange hΛ]
   refine forall_congr' fun v ↦ ?_
-  rw [maximal_baseChange_iff_isMaximalOrder_map hΛ (completionEquiv a b v),
-    ← latticeCubic_completion]
+  rw [maximal_baseChange_iff_isMaximalOrder_map (L := v.adicCompletion F) hΛ
+    (completionEquiv a b v), ← latticeCubic_completion]
   have hv : IsOrder (v.adicCompletion F) (completion Λ v) := hΛ.map_baseChange _
   split_ifs with h
   · exact isMaximalOrder_iff_latticeCubic_eq_maximalIdeal hv
@@ -139,9 +141,9 @@ private theorem isMaximalOrder_iff_latticeCubic_eq_map [CharZero F]
       Submodule.map (Algebra.linearMap A F) I := by
   classical
   rw [isMaximalOrder_iff_forall_span_latticeCubic_eq ha hb hΛ,
-    HeightOneSpectrum.eq_iff_forall_span_adicCompletionIntegers_eq hA]
+    eq_iff_forall_span_adicCompletionIntegers_eq hA]
   refine forall_congr' fun v ↦ ?_
-  rw [HeightOneSpectrum.span_image_map_linearMap_eq_map]
+  rw [Ideal.span_image_map_linearMap]
   split_ifs with h
   · rw [v.map_adicCompletionIntegers_eq_maximalIdeal_of_squarefree F hI ((hIv v).2 h)]
   · rw [(v.map_adicCompletionIntegers_eq_top_iff F).2 (mt (hIv v).1 h)]

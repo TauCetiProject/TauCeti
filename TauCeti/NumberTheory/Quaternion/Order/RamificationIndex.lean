@@ -157,6 +157,13 @@ theorem nrdValuation_algebraMap (t : K) :
       (IsDiscreteValuationRing.maximalIdeal R).valuation K t ^ 2 := by
   rw [nrdValuation_apply, coe_algebraMap, normForm_coe, map_pow]
 
+/-- Scaling `x` by a scalar of valuation `exp k` adds `2 k` to the exponent of `v(nrd x)`. -/
+theorem nrdValuation_smul_eq_exp {x : ℍ[K,c₁,c₂,c₃]} (hx : nrdValuation R c₁ c₂ c₃ x ≠ 0) {t : K}
+    {k : ℤ} (ht : (IsDiscreteValuationRing.maximalIdeal R).valuation K t = exp k) :
+    nrdValuation R c₁ c₂ c₃ (t • x) = exp (2 * k + log (nrdValuation R c₁ c₂ c₃ x)) := by
+  rw [Algebra.smul_def, map_mul, nrdValuation_algebraMap, ht, exp_add, exp_log hx, ← exp_nsmul,
+    nsmul_eq_mul, Nat.cast_ofNat]
+
 /-- An element whose reduced norm has valuation less than `1` has reduced trace of valuation less
 than `1`: the reduced trace is the sum of the element and its conjugate. -/
 theorem valuation_reducedTrace_lt_one {x : ℍ[K,c₁,c₂,c₃]} (hx : nrdValuation R c₁ c₂ c₃ x < 1) :
@@ -243,8 +250,7 @@ theorem ramificationIdx_nrdValuation_eq_two_iff :
     (exp (-(m + 1)))
   have hv : (IsDiscreteValuationRing.maximalIdeal R).valuation K
       (normForm c₁ c₂ c₃ (algebraMap K _ t * x)) = exp (-1 : ℤ) := by
-    rw [← nrdValuation_apply, map_mul, nrdValuation_algebraMap, ht, ← exp_log hx0, hm,
-      ← exp_nsmul, ← exp_add]
+    rw [← nrdValuation_apply, ← Algebra.smul_def, nrdValuation_smul_eq_exp hx0 ht, hm]
     congr 1
     ring
   obtain ⟨s, hs⟩ := IsDiscreteValuationRing.exists_lift_of_le_one (A := R) (K := K)

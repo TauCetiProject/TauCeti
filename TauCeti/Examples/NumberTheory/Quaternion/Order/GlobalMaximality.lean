@@ -51,11 +51,17 @@ def orderSix : Subalgebra ℤ ℍ[ℚ,3,-1] where
     exact ⟨p + p', q + q', r + r', s + s', by ext <;> simp <;> ring⟩
   algebraMap_mem' n := ⟨n, 0, 0, 0, by ext <;> simp⟩
 
+/-- The elements of `O₆` are the quaternions `p + q i + r j + s (1 + i + j + k) / 2` with integers
+`p, q, r, s`. -/
+theorem mem_orderSix_iff {x : ℍ[ℚ,3,-1]} :
+    x ∈ orderSix ↔ ∃ p q r s : ℤ, x = ⟨p + s / 2, q + s / 2, r + s / 2, s / 2⟩ :=
+  Iff.rfl
+
 /-- `O₆` is the lattice with basis `1, i, j, (1 + i + j + k) / 2`. -/
 private theorem toSubmodule_orderSix :
     Subalgebra.toSubmodule orderSix = span ℤ (Set.range v) := by
   ext x
-  rw [mem_span_range_iff_exists_fun]
+  rw [Subalgebra.mem_toSubmodule, mem_orderSix_iff, mem_span_range_iff_exists_fun]
   constructor
   · rintro ⟨p, q, r, s, rfl⟩
     exact ⟨![p, q, r, s], by ext <;> simp [v, Fin.sum_univ_four, div_eq_mul_inv]⟩

@@ -279,6 +279,7 @@ namespace TauCeti.QuaternionAlgebra
 open _root_.QuaternionAlgebra
 
 /-- **The cubic form commutes with a change of coefficients.** -/
+@[simp]
 theorem cubicForm_map {R S : Type*} [CommRing R] [CommRing S] {c₁ c₂ c₃ : R} {d₁ d₂ d₃ : S}
     (f : R →+* S) (h₁ : f c₁ = d₁) (h₂ : f c₂ = d₂) (h₃ : f c₃ = d₃) (x y z : ℍ[R,c₁,c₂,c₃]) :
     cubicForm d₁ d₂ d₃ (map c₁ c₂ c₃ f h₁ h₂ h₃ x) (map c₁ c₂ c₃ f h₁ h₂ h₃ y)

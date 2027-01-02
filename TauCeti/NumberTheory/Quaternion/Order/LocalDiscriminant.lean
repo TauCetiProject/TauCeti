@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Quaternion.Order.Maximal
 public import TauCeti.NumberTheory.Quaternion.Order.RamificationIndex
 public import TauCeti.NumberTheory.Quaternion.Order.ReducedDiscriminant
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 import TauCeti.Algebra.Quaternion.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
@@ -17,9 +18,10 @@ import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
 Let `R` be a complete discrete valuation ring with finite residue field, `𝔭` its maximal ideal and
 `K` its fraction field, and let `B = ℍ[K,c₁,c₂,c₃]`. If `B` is a division algebra, its valuation
-ring `O`, the unique maximal order, has reduced discriminant `𝔭`. If `B` is split, the maximal
-orders have reduced discriminant `R`. In both cases an order with that reduced discriminant is
-maximal. The residue characteristic may be `2`.
+ring `O`, the unique maximal order, has reduced discriminant `𝔭`, and an order with reduced
+discriminant `𝔭` is maximal. The residue characteristic may be `2`. If `B` is split, the maximal
+orders are the orders with reduced discriminant `R`, by the criterion over principal ideal domains
+`TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeCubic_eq_one`.
 
 ## The division case
 
@@ -44,15 +46,11 @@ ring of integers `O`, and let `y₀ ∈ O` have a uniformizer `ϖ` as reduced no
 * `TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeCubic_eq_maximalIdeal`: an order of a
   quaternion division algebra over a local field is maximal exactly when its reduced discriminant is
   `𝔭`.
-* `TauCeti.QuaternionAlgebra.isMaximalOrder_iff_latticeCubic_eq_one`: an order of a split quaternion
-  algebra over a principal ideal domain is maximal exactly when its reduced discriminant is the unit
-  ideal.
 
 ## References
 
-* J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288 (2021), 13.3.11, 15.5.3 and
-  15.5.4. The argument for the division case avoids the explicit basis of the valuation ring used
-  there.
+* J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288 (2021), 13.3.11 and
+  15.5.4. The argument avoids the explicit basis of the valuation ring used there.
 -/
 
 public section
@@ -64,19 +62,6 @@ namespace TauCeti.QuaternionAlgebra
 open _root_.QuaternionAlgebra IntegralOrder IsDedekindDomain.HeightOneSpectrum WithZero
 
 open scoped Quaternion
-
-/-- A monic quadratic polynomial `X² - t X + n` of discriminant zero over a finite field has a root
-in it. -/
-private theorem exists_sub_mul_add_sq_eq_zero {k : Type*} [Field k] [Finite k] {t n : k}
-    (h : t ^ 2 = 4 * n) : ∃ r : k, n - r * t + r ^ 2 = 0 := by
-  by_cases h2 : ringChar k = 2
-  · have := ringChar.of_eq h2
-    obtain ⟨r, rfl⟩ := isSquare_of_charTwo' n
-    have h4 : (4 : k) = 0 := by linear_combination 2 * CharTwo.two_eq_zero (R := k)
-    have ht : t = 0 := by simpa [h4] using h
-    exact ⟨r, by linear_combination r ^ 2 * CharTwo.two_eq_zero (R := k) - r * ht⟩
-  · have : (2 : k) ≠ 0 := Ring.two_ne_zero h2
-    exact ⟨t / 2, by field_simp; linear_combination -h⟩
 
 section Henselian
 
@@ -144,12 +129,17 @@ private theorem exists_nrdValuation_sub_lt_one
   have h' : residue R t ^ 2 = 4 * residue R n := by
     have := (residue_eq_zero_iff _).2 h
     rwa [map_sub, sub_eq_zero, map_pow, map_mul, map_ofNat] at this
-  obtain ⟨r, hr⟩ := exists_sub_mul_add_sq_eq_zero h'
+  obtain ⟨r, hr, -⟩ :=
+    Polynomial.exists_quadratic_eq_zero_and_two_mul_add_eq_zero_of_discrim_eq_zero
+      (a := 1) (b := -residue R t) (c := residue R n) one_ne_zero
+      (by rw [discrim]; linear_combination h')
   obtain ⟨r, rfl⟩ := residue_surjective r
   refine ⟨r, ?_⟩
   rw [nrdValuation_apply, normForm_sub_coe, ← ht, ← hn, ← map_mul, ← map_sub, ← map_pow,
     ← map_add, (IsDiscreteValuationRing.maximalIdeal R).valuation_lt_one_iff_mem]
-  exact (residue_eq_zero_iff _).1 (by simpa using hr)
+  refine (residue_eq_zero_iff _).1 ?_
+  simp only [map_add, map_sub, map_mul, map_pow]
+  linear_combination hr
 
 /-- If the reduced characteristic polynomials of the integral elements all have discriminant zero
 modulo the maximal ideal, and `y` has a uniformizer as reduced norm, then the valuation ring `O` is
@@ -202,9 +192,13 @@ private theorem exists_valuation_sq_sub_eq_one
       simpa [← exp_nsmul, ← exp_add] using hx₂
     have hsplit : (algebraMap R K r : ℍ[K,c₁,c₂,c₃]) + y * (algebraMap R K s + y * x₂) =
         (r • (1 : ℍ[K,c₁,c₂,c₃]) + s • y) + ϖ • ((algebraMap R K ϖ)⁻¹ • (y * (y * x₂))) := by
-      rw [← algebraMap_smul K ϖ, smul_smul, mul_inv_cancel₀ hϖ0, one_smul, mul_add, ← add_assoc,
-        mul_coe_eq_smul, algebraMap_smul, ← algebraMap_smul K r, ← _root_.QuaternionAlgebra.coe_one,
-        smul_coe, mul_one]
+      have hϖw (w : ℍ[K,c₁,c₂,c₃]) : ϖ • ((algebraMap R K ϖ)⁻¹ • w) = w := by
+        rw [← algebraMap_smul K ϖ, smul_inv_smul₀ hϖ0]
+      have hr : (algebraMap R K r : ℍ[K,c₁,c₂,c₃]) = r • 1 := by
+        rw [← coe_algebraMap, ← IsScalarTower.algebraMap_apply, Algebra.algebraMap_eq_smul_one]
+      have hs : y * (algebraMap R K s : ℍ[K,c₁,c₂,c₃]) = s • y := by
+        rw [mul_coe_eq_smul, algebraMap_smul]
+      rw [hϖw, hr, mul_add, hs, add_assoc]
     rw [hsplit]
     exact add_mem_sup (add_mem (smul_mem _ _ (subset_span (by simp)))
       (smul_mem _ _ (subset_span (by simp))))
@@ -227,21 +221,12 @@ private theorem exists_nrdValuation_smul_eq {z : ℍ[K,c₁,c₂,c₃]} (hz : z 
   have h0 : nrdValuation R c₁ c₂ c₃ z ≠ 0 := by
     obtain ⟨u, rfl⟩ := FiniteDimensional.isUnit K hz
     exact (u.isUnit.map (nrdValuation R c₁ c₂ c₃)).ne_zero
-  have hsmul (t : K) {k : ℤ}
-      (ht : (IsDiscreteValuationRing.maximalIdeal R).valuation K t = exp (-k)) :
-      nrdValuation R c₁ c₂ c₃ (t • z) = exp (log (nrdValuation R c₁ c₂ c₃ z) - 2 * k) := by
-    rw [Algebra.smul_def, map_mul, nrdValuation_algebraMap, ht]
-    conv_lhs => rw [← exp_log h0]
-    rw [← exp_nsmul, ← exp_add, nsmul_eq_mul]
-    congr 1
-    push_cast
-    ring
   obtain ⟨k, hk | hk⟩ := Int.even_or_odd' (log (nrdValuation R c₁ c₂ c₃ z))
   · obtain ⟨t, ht⟩ := (IsDiscreteValuationRing.maximalIdeal R).valuation_surjective K (exp (-k))
-    exact ⟨t, .inl (by rw [hsmul t ht, hk, sub_self, exp_zero])⟩
+    exact ⟨t, .inl (by rw [nrdValuation_smul_eq_exp h0 ht, hk, ← exp_zero]; congr 1; ring)⟩
   · obtain ⟨t, ht⟩ :=
       (IsDiscreteValuationRing.maximalIdeal R).valuation_surjective K (exp (-(k + 1)))
-    exact ⟨t, .inr (by rw [hsmul t ht, hk]; congr 1; ring)⟩
+    exact ⟨t, .inr (by rw [nrdValuation_smul_eq_exp h0 ht, hk]; congr 1; ring)⟩
 
 /-- If some reduced norm is a uniformizer, the reduced discriminant of the valuation ring is the
 maximal ideal. -/
@@ -265,11 +250,13 @@ private theorem latticeCubic_integralElements_of_nrdValuation_eq
   have hlie : ⁅x, z⁆ = t • ⁅x, ⁅x, w⁆⁆ := by
     simp [z, Ring.lie_def, smul_sub, mul_sub, sub_mul]
   -- `m(x, z, x z)` is a unit times the reduced norm of `z`, which is not a unit by `hle`
+  have hm : cubicForm c₁ c₂ c₃ x z (x * z) =
+      (reducedTrace c₁ c₂ c₃ x ^ 2 - 4 * normForm c₁ c₂ c₃ x) * normForm c₁ c₂ c₃ z := by
+    simp only [cubicForm_apply_mul, hlie, z, QuadraticMap.map_smul, normForm_lie_lie, smul_eq_mul]
+    ring
   have hv : (IsDiscreteValuationRing.maximalIdeal R).valuation K
       (cubicForm c₁ c₂ c₃ x z (x * z)) = nrdValuation R c₁ c₂ c₃ z := by
-    rw [cubicForm_apply_mul, hlie, QuadraticMap.map_smul, normForm_lie_lie, Valuation.map_neg,
-      nrdValuation_apply, QuadraticMap.map_smul, smul_eq_mul, mul_left_comm, smul_eq_mul, map_mul,
-      Valuation.map_sub_swap, hxu, one_mul]
+    rw [hm, map_mul, hxu, one_mul, nrdValuation_apply]
   have hmem := cubicForm_mem_latticeCubic (I := Subalgebra.toSubmodule
     (integralElements R K ℍ[K,c₁,c₂,c₃])) hx hz ((Subalgebra.mem_toSubmodule _).2 (mul_mem hx hz))
   rw [ht.resolve_left fun h ↦ ((IsDiscreteValuationRing.mem_map_maximalIdeal_iff_valuation_lt_one
@@ -323,23 +310,5 @@ theorem isMaximalOrder_iff_latticeCubic_eq_maximalIdeal {Λ : Subalgebra R ℍ[K
     (IsDiscreteValuationRing.not_a_field R)
 
 end Complete
-
-/-- **The maximality criterion in a split algebra, by the reduced discriminant.** Over a principal
-ideal domain `R` with fraction field `F`, an order of a quaternion algebra isomorphic to `M₂(F)` is
-maximal exactly when its reduced discriminant is the unit ideal. -/
-theorem isMaximalOrder_iff_latticeCubic_eq_one {R F : Type*} [CommRing R] [Field F] [Algebra R F]
-    [IsPrincipalIdealRing R] [IsFractionRing R F] {c₁ c₂ c₃ : F}
-    (e : ℍ[F,c₁,c₂,c₃] ≃ₐ[F] Matrix (Fin 2) (Fin 2) F) {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]}
-    (h : IsOrder F Λ) :
-    IsMaximalOrder F Λ ↔ latticeCubic (Subalgebra.toSubmodule Λ) = 1 := by
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := F)).2 (Field.toIsField F)
-  rw [isMaximalOrder_iff_latticeDiscr_eq_one e h, latticeDiscr_eq_latticeCubic_sq_of_isOrder h]
-  refine ⟨fun hsq ↦ (latticeCubic_le_one_of_isOrder h).antisymm ?_, fun h1 ↦ by rw [h1, one_pow]⟩
-  calc (1 : Submodule R F) = latticeCubic (Subalgebra.toSubmodule Λ) *
-        latticeCubic (Subalgebra.toSubmodule Λ) := by rw [← sq, hsq]
-    _ ≤ latticeCubic (Subalgebra.toSubmodule Λ) * 1 := by
-        gcongr
-        exact latticeCubic_le_one_of_isOrder h
-    _ = _ := mul_one _
 
 end TauCeti.QuaternionAlgebra
