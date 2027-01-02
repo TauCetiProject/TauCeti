@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import Mathlib.NumberTheory.Bernoulli
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.LocalField
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
@@ -15,7 +16,9 @@ public import TauCeti.NumberTheory.LocalField.WorkedExamples.DyadicSqrt.Two
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.GaussianField
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 import Mathlib.NumberTheory.Cyclotomic.Gal
+import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Examples.NumberTheory.Cyclotomic.Exceptional
+import TauCeti.NumberTheory.Bernoulli.Values
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.DyadicPrimary
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
@@ -34,6 +37,9 @@ import TauCeti.NumberTheory.Padics.PadicVal.Int
 * `w_1(ℚ) = 2`, `w_2(ℚ) = 24`, `w_4(ℚ) = 240`, `w_6(ℚ) = 504` and `w_10(ℚ) = 264`. The last value is
   not divisible by `5`, as `5 - 1` does not divide `10`; Weibel's *K-book*, Chapter VI,
   Example 2.1.2, prints `1320`.
+* `w_10(ℚ) = 264` and `w_12(ℚ) = 65520` are the denominators of `B_10 / 20 = 1/264` and
+  `B_12 / 24 = -691/65520`.
+* The prime `691` divides `w_690(ℚ)`, and `3` does not divide `w_3(ℚ)`.
 * `W_1(ℚ(i))` and `W_2(ℚ(i))` have `2`-primary parts of orders `4` and `8`. Moreover
   `w_2(ℚ(i)) = 24` and `w_3(ℚ(i)) = 4`.
 * `W_1(ℚ(√-2))` and `W_2(ℚ(√-2))` have `2`-primary parts of orders `2` and `8`. As `ℚ(√-2, i)`
@@ -134,6 +140,24 @@ theorem wInvariant_rat_ten : wInvariant ℚ (AlgebraicClosure ℚ) 10 = 264 := b
     padicValInt_eq_of_dvd_of_not_dvd (p := 3) (v := 0) (by norm_num) (by norm_num),
     padicValInt_eq_of_dvd_of_not_dvd (p := 11) (v := 0) (by norm_num) (by norm_num)]
   norm_num
+
+/-- The Bernoulli number formula gives the same value `w_10(ℚ) = 264`, from `B_10 / 20 = 1/264`. -/
+theorem den_bernoulli_ten_div : (bernoulli 10 / 20).den = 264 := by
+  norm_num
+
+/-- `w_12(ℚ) = 65520`, the denominator of `B_12 / 24 = -691/65520`. -/
+theorem wInvariant_rat_twelve : wInvariant ℚ (AlgebraicClosure ℚ) 12 = 65520 := by
+  have h := wInvariant_rat_two_mul (AlgebraicClosure ℚ) (k := 6) (by norm_num)
+  norm_num [bernoulli_twelve] at h
+  exact h
+
+/-- The prime `691` divides `w_690(ℚ)`. -/
+theorem dvd_wInvariant_rat_sixHundredNinety : 691 ∣ wInvariant ℚ (AlgebraicClosure ℚ) 690 :=
+  (prime_dvd_wInvariant_rat_iff _ (by norm_num)).2 (by norm_num)
+
+/-- The prime `3` does not divide `w_3(ℚ)`, as `3 - 1` does not divide `3`. -/
+theorem not_dvd_wInvariant_rat_three : ¬ 3 ∣ wInvariant ℚ (AlgebraicClosure ℚ) 3 :=
+  (prime_dvd_wInvariant_rat_iff _ Nat.prime_three).not.2 (by norm_num)
 
 end Rat
 

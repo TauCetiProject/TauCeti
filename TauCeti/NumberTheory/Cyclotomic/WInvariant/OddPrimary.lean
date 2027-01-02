@@ -52,6 +52,8 @@ the discriminant.
   the cases of a number field, of a number field with discriminant prime to `ℓ`, and of `ℚ`.
 * `TauCeti.WInvariant.primary_eq_bot_iff_of_coprime_discr`: for a number field with discriminant
   prime to `ℓ`, the `ℓ`-primary part is trivial exactly when `ℓ - 1` does not divide `i`.
+* `TauCeti.WInvariant.dvd_wInvariant_iff_of_coprime_discr`: for such a field, `ℓ` divides `w_i(F)`
+  exactly when `ℓ - 1` divides `i`.
 * `TauCeti.wInvariant_eq_prod_primary_mul_prod_of_coprime_discr`: the product formula for `w_i(F)`
   for a number field `F`, in terms of the primary parts at `2` and at the primes dividing the
   discriminant.
@@ -192,6 +194,26 @@ theorem primary_eq_bot_iff_of_coprime_discr [NumberField F] [HasEnoughRootsOfUni
   have : IsCyclotomicExtension {ℓ} F E := CyclotomicField.isCyclotomicExtension _ _
   rw [primary_eq_bot_iff E, IsCyclotomicExtension.finrank_eq_totient F E ℓ hd,
     Nat.totient_prime Fact.out]
+
+/-- **The prime divisors of `w_i(F)`, for a number field unramified at `ℓ`.** Let `F` be a number
+field whose discriminant is prime to the prime `ℓ`. Then `ℓ` divides `w_i(F)` exactly when `ℓ - 1`
+divides `i`. This includes `ℓ = 2`, and also `i = 0`. -/
+theorem dvd_wInvariant_iff_of_coprime_discr [NumberField F] [HasEnoughRootsOfUnity K ℓ]
+    (hd : (NumberField.discr F).natAbs.Coprime ℓ) :
+    ℓ ∣ wInvariant F K i ↔ ((ℓ - 1 : ℕ) : ℤ) ∣ i := by
+  by_cases hfin : Finite (WInvariant F K i)
+  · let E := CyclotomicField ℓ F
+    have : IsCyclotomicExtension {ℓ} F E := CyclotomicField.isCyclotomicExtension _ _
+    have hcyc : IsCyclic (ZMod ℓ)ˣ := ZMod.isCyclic_units_prime Fact.out
+    have := IsCyclotomicExtension.isCyclic_aut (n := ℓ) F E
+    have := IsCyclotomicExtension.isGalois {ℓ} F E
+    rw [dvd_wInvariant_iff E, IsCyclic.exponent_eq_card, IsGalois.card_aut_eq_finrank,
+      IsCyclotomicExtension.finrank_eq_totient F E ℓ hd, Nat.totient_prime Fact.out]
+  · -- If `W_i(F)` is infinite, then `i = 0` and `w_i(F) = 0`.
+    obtain rfl : i = 0 := by_contra fun hi ↦ hfin (finite_of_numberField F K hi)
+    have : Infinite (WInvariant F K 0) := not_finite_iff_infinite.1 hfin
+    rw [wInvariant_def, Nat.card_eq_zero_of_infinite]
+    simp
 
 /-- **The odd primary parts of `w_i(F)` for a number field unramified at `ℓ`.** Let `ℓ` be an odd
 prime, `F` a number field whose discriminant is prime to `ℓ`, and `i ≠ 0`. The `ℓ`-primary part of

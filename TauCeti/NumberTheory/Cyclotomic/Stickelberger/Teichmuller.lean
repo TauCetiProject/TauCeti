@@ -221,7 +221,7 @@ private theorem exists_coe_eq_bernoulli_div {e : ℕ} (hep : e + 3 ≤ p) :
         primorialBernoulli 1 (e + 1) 0 := by
   obtain ⟨B', hB'⟩ : ∃ B' : ℤ_[p],
       (B' : ℚ_[p]) = ((bernoulli (e + 1) / (e + 1 : ℕ) : ℚ) : ℚ_[p]) :=
-    ⟨⟨_, norm_bernoulli_div_le_one (by omega)⟩, rfl⟩
+    ⟨⟨_, norm_bernoulli_div_le_one (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))⟩, rfl⟩
   refine ⟨B', hB'.symm, ?_⟩
   have hβ : (primorialBernoulli 1 (e + 1) 0 : ℚ) = primorial (e + 2) * bernoulli (e + 1) := by
     simp [intCast_primorialBernoulli]

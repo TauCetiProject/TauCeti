@@ -15,8 +15,9 @@ The norms of the reduced numerator and denominator are the truncated norm and
 the reciprocal local height respectively. These formulas translate conditions on
 a reduced fraction into separate conditions on its numerator and denominator. In particular,
 a rational number has norm at least `1` exactly when `p` does not divide its reduced numerator
-(`padicNorm.one_le_iff_not_dvd_num`). In that case its quotient by any nonzero natural number
-also has norm at least `1` (`Padic.one_le_norm_div_natCast`).
+(`padicNorm.one_le_iff_not_dvd_num`, `Padic.one_le_norm_ratCast_iff_not_dvd_num`). In that case its
+quotient by any nonzero natural number also has norm at least `1`
+(`Padic.one_le_norm_div_natCast`).
 
 For a product of distinct primes with integer exponents, the norm at `p` reads off
 only the exponent at `p`, even when the product has a denominator.
@@ -135,6 +136,13 @@ end Rat
 namespace Padic
 
 variable {p : ℕ} [Fact p.Prime]
+
+/-- A rational number has norm at least `1` in `ℚ_[p]` if and only if `p` does not divide its
+reduced numerator. -/
+theorem one_le_norm_ratCast_iff_not_dvd_num {x : ℚ} :
+    1 ≤ ‖(x : ℚ_[p])‖ ↔ ¬(p : ℤ) ∣ x.num := by
+  rw [← padicNorm.one_le_iff_not_dvd_num, eq_padicNorm]
+  exact_mod_cast Iff.rfl
 
 /-- If `p` does not divide the reduced numerator of `x : ℚ`, then dividing `x` by a nonzero natural
 number `n` gives a number of `p`-adic norm at least `1`: `‖x‖ ≥ 1` and `‖n‖ ≤ 1`. -/

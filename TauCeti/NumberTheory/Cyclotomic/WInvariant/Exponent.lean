@@ -50,6 +50,9 @@ all roots of unity of `K`, and `F(μ_n)` is any `n`-th cyclotomic extension of `
   of `i`, when `W_i(F)` contains the `ℓ ^ (c + m)`-th roots of unity exactly for `ℓ ^ m ∣ i`.
 * `TauCeti.WInvariant.primary_eq_bot_iff`: the `ℓ`-primary part is trivial exactly when
   `[F(μ_ℓ) : F]` does not divide `i`.
+* `TauCeti.dvd_wInvariant_of_isPrimitiveRoot`, `TauCeti.two_dvd_wInvariant`: `n` divides `w_i(F)`
+  for every `i` when `F` contains a primitive `n`-th root of unity; in particular `w_i(F)` is even
+  outside characteristic two.
 * `TauCeti.WInvariant.primary_ne_bot_of_isPrimitiveRoot`: the `ℓ`-primary part is nontrivial when
   `F` contains a primitive `ℓ`-th root of unity and `ℓ > 1`.
 * `TauCeti.WInvariant.infinite_primary`: the `ℓ`-primary part is infinite when the degree of some
@@ -63,7 +66,9 @@ all roots of unity of `K`, and `F(μ_n)` is any `n`-th cyclotomic extension of `
 
 public section
 
-namespace TauCeti.WInvariant
+namespace TauCeti
+
+namespace WInvariant
 
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] {i : ℤ}
 
@@ -155,6 +160,14 @@ theorem dvd_wInvariant_iff [Normal F K] [Finite (WInvariant F K i)] {n : ℕ} [N
     [IsCyclotomicExtension {n} F L] :
     n ∣ wInvariant F K i ↔ (Monoid.exponent Gal(L/F) : ℤ) ∣ i := by
   rw [wInvariant_def, ← torsionBy_le_iff_dvd_natCard, torsionBy_le_iff_exponent_dvd L]
+
+/-- A primitive `n`-th root of unity of `F` gives an element of order `n` of `W_i(F)`, for
+every `i`. -/
+theorem exists_addOrderOf_eq_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : F}
+    (hζ : IsPrimitiveRoot ζ n) : ∃ x : WInvariant F K i, addOrderOf x = n := by
+  obtain ⟨x, hx, hord⟩ := (hζ.map_of_injective (algebraMap F K).injective).exists_addOrderOf_eq
+  exact ⟨⟨x, mem_iff.2 fun σ ↦ by rw [hx, AlgEquiv.commutes]⟩,
+    (AddSubgroup.addOrderOf_mk (H := (WInvariant F K i).toAddSubgroup) x _).trans hord⟩
 
 section Primary
 
@@ -294,13 +307,12 @@ theorem primary_eq_bot_iff [Normal F K] [Fact ℓ.Prime] [HasEnoughRootsOfUnity 
 theorem primary_ne_bot_of_isPrimitiveRoot (hℓ : 1 < ℓ) {ζ : F} (hζ : IsPrimitiveRoot ζ ℓ) :
     primary F K i ℓ ≠ ⊥ := by
   have : NeZero ℓ := ⟨by omega⟩
-  obtain ⟨x, hx, hord⟩ := (hζ.map_of_injective (algebraMap F K).injective).exists_addOrderOf_eq
-  have hxW : x ∈ WInvariant F K i := mem_iff.2 fun σ ↦ by rw [hx, AlgEquiv.commutes]
-  have hxP : (⟨x, hxW⟩ : WInvariant F K i) ∈ primary F K i ℓ :=
-    mem_primary_iff.2 ⟨1, Subtype.ext (by simp [← hord])⟩
+  obtain ⟨x, hx⟩ := exists_addOrderOf_eq_of_isPrimitiveRoot (K := K) (i := i) hζ
+  have hxP : x ∈ primary F K i ℓ :=
+    mem_primary_iff.2 ⟨1, by rw [pow_one, ← hx, addOrderOf_nsmul_eq_zero]⟩
   intro h
-  rw [h, Submodule.mem_bot, Submodule.mk_eq_zero] at hxP
-  exact hℓ.ne' (hord.symm.trans (by rw [hxP, addOrderOf_zero]))
+  rw [h, Submodule.mem_bot] at hxP
+  exact hℓ.ne' (hx.symm.trans (by rw [hxP, addOrderOf_zero]))
 
 /-- **Unbounded roots of unity.** Let `E` be an extension of `F` containing primitive `ℓ ^ a`-th
 roots of unity for all `a`. If `[E : F]` divides `i`, the `ℓ`-primary part of `W_i(F)` is
@@ -318,4 +330,23 @@ theorem infinite_primary [Fact ℓ.Prime] [∀ n, HasEnoughRootsOfUnity K (ℓ ^
 
 end Primary
 
-end TauCeti.WInvariant
+end WInvariant
+
+variable (F K : Type*) [Field F] [Field K] [Algebra F K] (i : ℤ)
+
+variable {F} in
+/-- If `F` contains a primitive `n`-th root of unity, then `n` divides `w_i(F)` for every `i`. When
+`W_i(F)` is infinite, `w_i(F) = 0`. -/
+theorem dvd_wInvariant_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : F} (hζ : IsPrimitiveRoot ζ n) :
+    n ∣ wInvariant F K i := by
+  obtain ⟨x, hx⟩ := WInvariant.exists_addOrderOf_eq_of_isPrimitiveRoot (K := K) (i := i) hζ
+  rw [wInvariant_def, ← hx]
+  exact addOrderOf_dvd_natCard x
+
+/-- **`w_i(F)` is even** for every `i` when the characteristic of `F` is not two, as `-1` lies in
+`W_i(F)`. -/
+theorem two_dvd_wInvariant [NeZero (2 : F)] : 2 ∣ wInvariant F K i :=
+  dvd_wInvariant_of_isPrimitiveRoot K i <| IsPrimitiveRoot.neg_one (ringChar F) fun h ↦
+    two_ne_zero (α := F) (by simpa [h] using ringChar.Nat.cast_ringChar (R := F))
+
+end TauCeti
