@@ -32,8 +32,8 @@ simplicial set of `X` and coefficients `k`, stated on singular homology.
 ## Main definitions and results
 
 * `TopCat.restrictScalarsHomologyMap`: the comparison of homology.
-* `TopCat.restrictScalarsHomologyMap_eq`: the homology comparison is the map induced by the chain
-  comparison.
+* `TopCat.restrictScalarsHomologyMap_eq_toSSet`: it is the comparison of simplicial homology for the
+  singular simplicial set.
 * `TopCat.homologyπ_restrictScalarsHomologyMap`: the homology comparison on the class of a cycle.
 * `TopCat.restrictScalarsHomologyMap_naturality`: the homology comparison is natural in the space.
 * `TopCat.singularHomologyFunctor_map_app_comp_restrictScalarsHomologyMap`: the homology comparison
@@ -75,15 +75,6 @@ simplicial homology for the singular simplicial set. -/
 lemma restrictScalarsHomologyMap_eq_toSSet (n : ℕ) :
     X.restrictScalarsHomologyMap f c n = (toSSet.obj X).restrictScalarsHomologyMap f c n :=
   (rfl)
-
-/-- The homology comparison is the map induced by `SSet.restrictScalarsChainMap`, followed by the
-identification of the homology of the restricted complex with the restriction of its homology. -/
-lemma restrictScalarsHomologyMap_eq (n : ℕ) :
-    X.restrictScalarsHomologyMap f c n =
-      homologyMap ((toSSet.obj X).restrictScalarsChainMap f c) n ≫
-        ((ModuleCat.restrictScalars f).mapHomologicalComplexCompHomologyFunctorIso _ n).hom.app
-          ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))) :=
-  (toSSet.obj X).restrictScalarsHomologyMap_eq f c n
 
 /-- The homology comparison on the class of a cycle `z` is the restriction of the class of the
 cycle `c_* z`. -/
