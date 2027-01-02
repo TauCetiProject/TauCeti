@@ -22,11 +22,11 @@ on the fundamental class.
 This file proves that a principal `U(n)`-bundle carrying a flat connection has determinant line of
 degree zero on every closed oriented surface mapped into the base
 (`evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_unitary`, in the namespace
-`TauCeti.AssociatedBundle`). So over a closed oriented surface, a principal `U(n)`-bundle of
-nonzero degree carries no flat connection. This is the flat case of the rank-one Chern–Weil
-formula for the line of a character
-(`integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine`, in the
-same namespace). For the determinant, the real weight `ξ ↦ Im (ι_* (d det ξ))` whose central
+`TauCeti.AssociatedBundle`). So over a closed oriented surface, a principal `U(n)`-bundle of nonzero
+degree carries no flat connection. This is the flat case of the rank-one Chern–Weil formula for the
+line of a character
+(`integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLineBundle`, in
+the same namespace). For the determinant, the real weight `ξ ↦ Im (ι_* (d det ξ))` whose central
 curvature form enters that formula is the trace read as a real number: on the skew-Hermitian
 matrices it is `X ↦ Im (trace X)`
 (`Matrix.UnitaryGroup.groupLieAlgebraWeight_ofClass_detCircleSmoothHom`).
@@ -62,8 +62,8 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
 namespace TauCeti.AssociatedBundle
 
-variable {n : Type} [Fintype n] [DecidableEq n]
-  {B : Type} {P : B → Type}
+variable {n : Type*} [Fintype n] [DecidableEq n]
+  {B : Type} {P : B → Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
   [TopologicalSpace B] [ChartedSpace HB B] [T2Space B] [IsManifold IB ∞ B]
@@ -91,21 +91,19 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_unitar
       β a b = ⁅a, b⁆)
     (hA : PrincipalBundle.IsConnectionForm A) (hflat : gaugeCurvature β A = 0)
     (hX : finrank ℝ X = 2) (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2))
-    (o : VectorBundleOrientation
-      (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n))))
-      (AssociatedBundle (Matrix.unitaryGroup n ℂ) P
-        (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))))
-      (Fin 2))
-    (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle (Matrix.unitaryGroup n ℂ) P
-        (CharacterLine (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))) x),
+    (o : VectorBundleOrientation ℂ
+      (CharacterLineBundle P (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n)))) (Fin 2))
+    (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ
+        (CharacterLineBundle P (ContinuousMonoidHom.ofClass (detCircleSmoothHom (n := n))) x),
       b.toBasis.orientation = o x ∧ b 1 = Complex.I • b 0)
     (g : C^∞⟮𝓘(ℝ, X), N; IB, B⟯) :
     (oN.toHomologicalOrientation hX).evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
-      (ContinuousMap.ofClass g) (o.eulerClass (CharacterLine.finrank_real_eq_two _)) = 0 :=
+      (ContinuousMap.ofClass g) (o.eulerClass Complex.finrank_real_complex) = 0 :=
   haveI : FiniteDimensional ℝ
       (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ)) :=
     Unitary.finiteDimensional_model
-  evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_characterLine hβ hA hflat hX
+  evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_characterLineBundle
+    hβ hA hflat hX
     oN o hJo g
 
 end TauCeti.AssociatedBundle
