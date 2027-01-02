@@ -30,9 +30,9 @@ points that Tits established for the corresponding elements of a Chevalley group
 
 The group is not assumed to be semisimple or simply connected, and no Chevalley basis is chosen.
 Each statement is deduced from the Lie algebra. For the first one, a point acts on `T` as its
-adjoint action on `Lie T` prescribes
-(`BialgHom.conjugatesBy_iff_basePointsRepresentation_tangentVector`). For the second one, `G` has a
-faithful finite-dimensional representation, in which the `nᵢ` are the Weyl units of a Serre system.
+adjoint action on `Lie T` prescribes (`IsSl2Triple.conjugatesBy_weylPoint`). For the second one,
+`G` has a faithful finite-dimensional representation, in which the `nᵢ` are the Weyl units of a
+Serre system.
 
 ## Main definitions
 
@@ -90,19 +90,19 @@ the characters as `sᵢ`. -/
 theorem conjugatesBy_simpleWeylPoint (i : b.support) :
     p.torus.coordinateMap.hom.ConjugatesBy (M.simpleWeylPoint i)
       (M.characterAut (RootPairing.Equiv.reflection P i)).toMonoidHom := by
-  have h := (conjugatesBy_iff_basePointsRepresentation_tangentVector
-    (X := ULift.{u} (Fin r) →₀ ℤ) (π := p.torus.coordinateMap.hom) (n := M.simpleWeylPoint i)
-    (w := AddMonoidHom.toMultiplicative.symm
-      (M.characterAut (RootPairing.Equiv.reflection P i)).toMonoidHom)).mpr fun c ↦ ?_
-  · simpa using h
-  obtain ⟨v, rfl⟩ : ∃ v : X →ₗ[ℤ] k, v ∘ₗ M.characterEquiv.symm.toLinearMap = c :=
-    ⟨c ∘ₗ M.characterEquiv.toLinearMap, LinearMap.ext fun x ↦ by simp⟩
+  have hc : M.torusVector ((b.cartanRealization k).coroot i) =
+      tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) p.torus.coordinateMap.hom
+        (Algebra.linearMap ℤ k ∘ₗ P.coroot' i ∘ₗ M.characterEquiv.symm.toLinearMap) := by
+    rw [torusVector_apply]
+    exact congrArg _ (LinearMap.ext fun x ↦ by simp)
+  have h := (M.isSl2Triple i).conjugatesBy_weylPoint hc (M.simpleRootVector_mem i)
+    (M.simpleLoweringVector_mem i)
   rw [simpleWeylPoint_def]
-  have hv := (M.isSl2Triple i).basePointsRepresentation_adjoint_weylPoint (y := M.torusVector v)
-    (M.isPinning.lie_cartan_positive v i) (M.isPinning.lie_cartan_negative v i)
-  rw [← map_smul, ← map_sub, torusVector_apply M v] at hv
-  refine hv.trans ((M.torusVector_apply _).trans (congrArg _ (LinearMap.ext fun x ↦ ?_)))
-  simp [RootPairing.Equiv.reflection_smul, RootPairing.reflection_apply, mul_comm]
+  convert h using 1
+  refine MonoidHom.ext fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+  simp [RootPairing.Equiv.reflection_smul, RootPairing.reflection_apply,
+    Module.preReflection_apply]
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
 open CoxeterSystem in

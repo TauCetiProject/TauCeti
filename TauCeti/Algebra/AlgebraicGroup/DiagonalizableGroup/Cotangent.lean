@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CharacterDifferential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.MonoidAlgebra
+import Mathlib.Algebra.Category.Grp.Injective
 
 /-!
 # The conormal module of a diagonalizable group
@@ -36,6 +37,8 @@ group of points of the dual is larger when `Spec R` is disconnected.
 * `TauCeti.DiagonalizableGroup.tangentLinearEquiv`: the tangent vectors at the identity of the
   diagonalizable group `D(X)` of an additive group `X` are the additive maps on `X`, naturally in
   `X` (`TauCeti.DiagonalizableGroup.tangentLinearEquiv_derivationComp_mapDomainBialgHom`).
+* `TauCeti.DiagonalizableGroup.injective_algEquivSelf_apply_single`: the tangent vectors of a torus
+  separate its characters, over a field of characteristic zero.
 * `TauCeti.DiagonalizableGroup.bijective_liftBaseChange_characterDifferential_toPoints`: the
   linearised character differential of the constant points of the dual of `D(M)` is bijective.
 * `TauCeti.DiagonalizableGroup.characterDifferentialEquiv`: the resulting Hodge–Tate isomorphism
@@ -185,6 +188,33 @@ theorem algEquivSelf_tangentLinearEquiv_symm_single (c : X →ₗ[ℤ] B) (x : X
     CounitAlgebra.algEquivSelf R (MonoidAlgebra R (Multiplicative X)) B
       ((tangentLinearEquiv R X B).symm c (MonoidAlgebra.single (.ofAdd x) 1)) = c x := by
   rw [← tangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- **The tangent vectors of a torus separate its characters**, over a field of characteristic zero.
+So the weight spaces of a representation are joint eigenspaces of the tangent vectors, by
+`TauCeti.DiagonalizableGroup.weightSpace_eq_iInf_eigenspace_differential`. -/
+theorem injective_algEquivSelf_apply_single (k : Type*) [Field k] [CharZero k]
+    (X : Type*) [AddCommGroup X] [Module.IsTorsionFree ℤ X] :
+    Function.Injective fun (x : Multiplicative X)
+      (d : Derivation k (MonoidAlgebra k (Multiplicative X))
+        (CounitAlgebra k (MonoidAlgebra k (Multiplicative X)) k)) ↦
+        CounitAlgebra.algEquivSelf k (MonoidAlgebra k (Multiplicative X)) k
+          (d (MonoidAlgebra.single x 1)) := fun x y h ↦ by
+  by_contra hxy
+  have hne : y.toAdd - x.toAdd ≠ 0 := sub_ne_zero.mpr fun h ↦ hxy h.symm
+  -- As `k` is divisible, `ℤ → k` extends along the injection `n ↦ n • (y - x)` of `ℤ` into `X`.
+  obtain ⟨c, hc⟩ := (Module.Baer.of_isDivisibleBy k).extension_property
+    (LinearMap.toSpanSingleton ℤ X (y.toAdd - x.toAdd)) (smul_left_injective ℤ hne)
+    (Algebra.linearMap ℤ k)
+  have e (z : Multiplicative X) := algEquivSelf_tangentLinearEquiv_symm_single (R := k) c z.toAdd
+  have h' := congrFun h ((tangentLinearEquiv k X k).symm c)
+  simp only [ofAdd_toAdd] at e h'
+  rw [e, e] at h'
+  -- The extension `c` takes the value `1` at `y - x`, but it agrees at `x` and `y`.
+  have h1 : c (y.toAdd - x.toAdd) = 1 := by
+    simpa only [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply, one_smul,
+      Algebra.linearMap_apply, map_one] using LinearMap.congr_fun hc 1
+  rw [map_sub, h', sub_self] at h1
+  exact zero_ne_one h1
 
 /-- **Naturality in the character group.** The differential of the homomorphism `D(Y) → D(X)` given
 by `f : X →+ Y` restricts the additive maps on `Y` along `f`. -/

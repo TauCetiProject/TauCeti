@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Reflection
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Exponential
 import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
@@ -21,13 +23,13 @@ differential given by the triple. This file defines `n` directly by the exponent
 
 On a finite-dimensional representation `n` acts by the product of the three exponentials of
 operators. In the adjoint representation this gives the reflection `y ↦ y - c • h` on the elements
-`y` with `⁅y, e⁆ = c • e` and `⁅y, f⁆ = -(c • f)`. Suppose that `T` is a split maximal torus of a
-reductive group `G`, that `h` is the coroot of a root `α` of `T`, and that `e` and `f` belong to the
-root spaces of `α` and `-α`. Then every element `y` of the Lie algebra of `T` has this property,
-with `c` the value of the differential of `α` at `y`, and `n` represents the reflection in `α`. It
-is not enough that `h` is a coroot, because `e` and `f` need not be root vectors for `T`. For the
-simple roots of a pinned group see
-`TauCeti.SplitMaximalTorus.RootModel.conjugatesBy_simpleWeylPoint`.
+`y` with `⁅y, e⁆ = c • e` and `⁅y, f⁆ = -(c • f)`.
+
+Let `D(X) → G` be a homomorphism from a torus. Suppose that `h` is the tangent vector of an additive
+map `β : X → ℤ`, and that `e` and `f` belong to the weight spaces of `α` and `-α`. Then `n` acts on
+`D(X)` through the map `χ ↦ χ - β χ • α` of the characters. For a split maximal torus of a reductive
+group, a root `α` and its coroot `β` this is the reflection in the Weyl group. It is not enough that
+`h` is a coroot, because `e` and `f` need not be root vectors for the torus.
 
 ## Main definitions
 
@@ -42,6 +44,8 @@ simple roots of a pinned group see
   finite-dimensional representation.
 * `IsSl2Triple.basePointsRepresentation_adjoint_weylPoint`: the Weyl point acts as a reflection in
   the adjoint representation.
+* `IsSl2Triple.conjugatesBy_weylPoint`: the Weyl point acts on a torus as a reflection of the
+  characters, if `h` is a coroot and `e` and `f` are root vectors.
 
 ## References
 
@@ -126,7 +130,8 @@ attribute [local instance] Derivation.adjointComodule in
 `e` and weight `-c` on `f`, then the Weyl point of `(h, e, f)` carries `y` to `y - c • h`. The
 triple is given in the model of the Lie algebra by linear forms on the cotangent space. -/
 theorem basePointsRepresentation_adjoint_weylPoint [Module.Finite k (CotangentSpace k H)]
-    {h e f y : Module.Dual k (CotangentSpace k H)} (t : IsSl2Triple h e f) {c : k} (hye : ⁅y, e⁆ = c • e) (hyf : ⁅y, f⁆ = -(c • f)) :
+    {h e f y : Module.Dual k (CotangentSpace k H)} (t : IsSl2Triple h e f) {c : k}
+    (hye : ⁅y, e⁆ = c • e) (hyf : ⁅y, f⁆ = -(c • f)) :
     Comodule.basePointsRepresentation (H := H) (Module.Dual k (CotangentSpace k H))
       (t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))).weylPoint y =
         y - c • h := by
@@ -144,6 +149,26 @@ theorem basePointsRepresentation_adjoint_weylPoint [Module.Finite k (CotangentSp
     differential_adjointComodule_cotangentLinearEquiv, map_neg, mul_apply_eq_comp]
   -- The two sides use different `ℚ`-module structures, and such a structure is unique.
   congr! <;> exact Subsingleton.elim _ _
+
+open BialgHom in
+/-- **The Weyl point acts on a torus as a reflection.** Let `D(X) → G` be a homomorphism from a
+torus with coordinate map `π`. If `h` is the tangent vector of an additive map `β : X → ℤ`, and `e`
+and `f` belong to the weight spaces of `α` and `-α`, then the Weyl point of `(h, e, f)` acts on
+`D(X)` through the map `χ ↦ χ - β χ • α` of the characters. -/
+theorem conjugatesBy_weylPoint {k H : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
+    [Module.Finite k (CotangentSpace k H)] {X : Type*} [AddCommGroup X] [Module.IsTorsionFree ℤ X]
+    {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)} {α : X} {β : X →ₗ[ℤ] ℤ}
+    {h e f : Module.Dual k (CotangentSpace k H)} (t : IsSl2Triple h e f)
+    (hh : h = tangentVector π (Algebra.linearMap ℤ k ∘ₗ β))
+    (he : e ∈ Derivation.adjointWeightSpace π (.ofAdd α))
+    (hf : f ∈ Derivation.adjointWeightSpace π (.ofAdd (-α))) :
+    π.ConjugatesBy (t.mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))).weylPoint
+      (Module.preReflection α β).toAddMonoidHom.toMultiplicative := by
+  refine conjugatesBy_iff_basePointsRepresentation_tangentVector.mpr fun c ↦ ?_
+  rw [t.basePointsRepresentation_adjoint_weylPoint (lie_tangentVector π c he)
+    (by rw [lie_tangentVector π c hf, map_neg, neg_smul]), hh, ← map_smul, ← map_sub]
+  refine congrArg _ (LinearMap.ext fun χ ↦ ?_)
+  simp [Module.preReflection_apply, mul_comm]
 
 end HopfAlgebra
 

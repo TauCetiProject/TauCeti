@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Lie.Sl2.Basic
 
 /-!
@@ -61,13 +60,13 @@ homomorphism `D(X) → G` is determined by its tangent vectors. Hence a rational
   `BialgHom.tangentVector_mapDomainBialgHom_comp`: naturality in `G` and in `X`.
 * `BialgHom.lie_tangentVector`: the bracket with a vector of an adjoint weight
   space.
+* `BialgHom.ConjugatesBy.basePointsRepresentation_tangentVector`: the adjoint action of a rational
+  point that acts on `D(X)` through an endomorphism of `X`.
 * `BialgHom.basePointsRepresentation_inv_tangentVector`: the adjoint action of
   the normalizer, over a base ring with connected spectrum.
 * `BialgHom.eq_of_isSl2Triple_tangentVector`: a reflection in the normalizer
   determines the semisimple element of an `sl₂`-triple in the weight spaces of `α` and `-α`, over a
   domain in which `2 ≠ 0`.
-* `TauCeti.DiagonalizableGroup.injective_algEquivSelf_apply_single`: the tangent vectors of a torus
-  separate its characters, in characteristic zero.
 * `BialgHom.eq_of_tangentVector_eq`: a homomorphism from a torus is determined by its tangent
   vectors, in characteristic zero.
 * `BialgHom.conjugatesBy_iff_basePointsRepresentation_tangentVector`: the action of a rational point
@@ -168,6 +167,30 @@ variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [AddCommGro
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   (π : H →ₐc[R] MonoidAlgebra R (Multiplicative X))
 
+/-- A rational point `n` acts on `D(X)` through `w` if and only if conjugation by `n` restricts to
+`D(X)` as the homomorphism induced by `w`, as an equality of homomorphisms of bialgebras. -/
+private theorem conjugatesBy_iff_comp_pointConjugationBialgEquiv {R H X : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommGroup X] {π : H →ₐc[R] MonoidAlgebra R X}
+    {n : WithConv (H →ₐ[R] R)} {w : X →* X} :
+    π.ConjugatesBy n w ↔ π.comp (HopfAlgebra.pointConjugationBialgEquiv n).toBialgHom =
+      (MonoidAlgebra.mapDomainBialgHom R w).comp π := by
+  rw [conjugatesBy_iff_comp_pointConjugationAlgHom, ← BialgHom.coe_toAlgHom_injective.eq_iff,
+    ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
+  -- The algebra map below `mapDomainBialgHom` is `mapDomainAlgHom` by definition.
+  exact Iff.rfl
+
+attribute [local instance] Derivation.adjointComodule in
+variable {π} in
+/-- **The adjoint action of a point that acts on `D(X)`.** If a rational point `n` of `G` acts on
+`D(X)` through the endomorphism `w` of `X`, then its adjoint action carries the tangent vector of
+`c` to that of `c ∘ w`. -/
+theorem ConjugatesBy.basePointsRepresentation_tangentVector {n : WithConv (H →ₐ[R] R)} {w : X →+ X}
+    (h : π.ConjugatesBy n w.toMultiplicative) (c : X →ₗ[ℤ] R) :
+    Comodule.basePointsRepresentation (H := H) (Dual R (Bialgebra.CotangentSpace R H)) n
+      (tangentVector π c) = tangentVector π (c ∘ₗ w.toIntLinearMap) := by
+  rw [← Derivation.dualCotangentMap_pointConjugationBialgEquiv, dualCotangentMap_tangentVector,
+    conjugatesBy_iff_comp_pointConjugationBialgEquiv.mp h, tangentVector_mapDomainBialgHom_comp]
+
 attribute [local instance] Derivation.adjointComodule in
 /-- **The adjoint action of the normalizer of `D(X)` on its Lie algebra.** If `g` is a rational
 point of the normalizer, then `g⁻¹` acts on the Lie algebra of `D(X)` through the action of `g` on
@@ -178,21 +201,9 @@ theorem basePointsRepresentation_inv_tangentVector [ConnectedSpace (PrimeSpectru
         (g : WithConv (H →ₐ[R] R))⁻¹ (tangentVector π c) =
       tangentVector π (c ∘ₗ (AddMonoidHom.toMultiplicative.symm
         (normalizerCharacterHom π hπ g).toMonoidHom).toIntLinearMap) := by
-  set w := AddMonoidHom.toMultiplicative.symm
-    (normalizerCharacterHom π hπ g).toMonoidHom with hw
-  have hw' : ((MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom :
-      _ →ₐ[R] _) = MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative w) := by
-    rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom,
-      hw, Equiv.apply_symm_apply]
-  have h : π.comp (HopfAlgebra.pointConjugationBialgEquiv
-      (g : WithConv (H →ₐ[R] R))⁻¹).toBialgHom =
-        (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative w)).comp π := by
-    refine BialgHom.coe_toAlgHom_injective ?_
-    rw [BialgHom.comp_toAlgHom, BialgHom.comp_toAlgHom,
-      HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, normalizerCharacterHom_comp π hπ g,
-      ← hw']
-  rw [← Derivation.dualCotangentMap_pointConjugationBialgEquiv, dualCotangentMap_tangentVector, h,
-    tangentVector_mapDomainBialgHom_comp]
+  have h := conjugatesBy_normalizerCharacterHom hπ g⁻¹
+  rw [inv_inv, Subgroup.coe_inv] at h
+  exact ConjugatesBy.basePointsRepresentation_tangentVector (by simpa using h) c
 
 end Normalizer
 
@@ -200,33 +211,6 @@ section Torus
 
 variable {k H X : Type*} [Field k] [CharZero k] [CommRing H] [AddCommGroup X]
   [Module.IsTorsionFree ℤ X]
-
-variable (k X) in
-/-- **The tangent vectors of a torus separate its characters**, over a field of characteristic zero.
-This is the hypothesis of
-`TauCeti.DiagonalizableGroup.weightSpace_eq_iInf_eigenspace_differential`. -/
-theorem _root_.TauCeti.DiagonalizableGroup.injective_algEquivSelf_apply_single :
-    Function.Injective fun (x : Multiplicative X)
-      (d : Derivation k (MonoidAlgebra k (Multiplicative X))
-        (Bialgebra.CounitAlgebra k (MonoidAlgebra k (Multiplicative X)) k)) ↦
-        Bialgebra.CounitAlgebra.algEquivSelf k (MonoidAlgebra k (Multiplicative X)) k
-          (d (MonoidAlgebra.single x 1)) := fun x y h ↦ by
-  by_contra hxy
-  have hne : y.toAdd - x.toAdd ≠ 0 := sub_ne_zero.mpr fun h ↦ hxy h.symm
-  -- As `k` is divisible, `ℤ → k` extends along the injection `n ↦ n • (y - x)` of `ℤ` into `X`.
-  obtain ⟨c, hc⟩ := (Module.Baer.of_isDivisibleBy k).extension_property
-    (LinearMap.toSpanSingleton ℤ X (y.toAdd - x.toAdd)) (smul_left_injective ℤ hne)
-    (Algebra.linearMap ℤ k)
-  have e (z : Multiplicative X) := algEquivSelf_tangentLinearEquiv_symm_single (R := k) c z.toAdd
-  have h' := congrFun h ((tangentLinearEquiv k X k).symm c)
-  simp only [ofAdd_toAdd] at e h'
-  rw [e, e] at h'
-  -- The extension `c` takes the value `1` at `y - x`, but it agrees at `x` and `y`.
-  have h1 : c (y.toAdd - x.toAdd) = 1 := by
-    simpa only [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply, one_smul,
-      Algebra.linearMap_apply, map_one] using LinearMap.congr_fun hc 1
-  rw [map_sub, h', sub_self] at h1
-  exact zero_ne_one h1
 
 /-- **A homomorphism from a torus is determined by its tangent vectors**, over a field of
 characteristic zero. The character group `X` has to be torsion-free: a finite group `D(X)` has no
@@ -255,17 +239,11 @@ theorem conjugatesBy_iff_basePointsRepresentation_tangentVector [HopfAlgebra k H
     π.ConjugatesBy n w.toMultiplicative ↔ ∀ c : X →ₗ[ℤ] k,
       Comodule.basePointsRepresentation (H := H) (Dual k (Bialgebra.CotangentSpace k H)) n
         (tangentVector π c) = tangentVector π (c ∘ₗ w.toIntLinearMap) := by
-  have h : π.ConjugatesBy n w.toMultiplicative ↔
-      π.comp (HopfAlgebra.pointConjugationBialgEquiv n).toBialgHom =
-        (MonoidAlgebra.mapDomainBialgHom k w.toMultiplicative).comp π := by
-    rw [conjugatesBy_iff_comp_pointConjugationAlgHom, ← BialgHom.coe_toAlgHom_injective.eq_iff,
-      ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
-    -- The algebra map below `mapDomainBialgHom` is `mapDomainAlgHom` by definition.
-    exact Iff.rfl
-  rw [h]
-  simp_rw [← Derivation.dualCotangentMap_pointConjugationBialgEquiv, dualCotangentMap_tangentVector,
-    ← tangentVector_mapDomainBialgHom_comp]
-  exact ⟨fun h c ↦ by rw [h], fun h ↦ eq_of_tangentVector_eq (LinearMap.ext h)⟩
+  refine ⟨fun h c ↦ h.basePointsRepresentation_tangentVector c, fun h ↦ ?_⟩
+  refine conjugatesBy_iff_comp_pointConjugationBialgEquiv.mpr <|
+    eq_of_tangentVector_eq <| LinearMap.ext fun c ↦ ?_
+  rw [← dualCotangentMap_tangentVector, tangentVector_mapDomainBialgHom_comp, ← h,
+    Derivation.dualCotangentMap_pointConjugationBialgEquiv]
 
 end Torus
 
