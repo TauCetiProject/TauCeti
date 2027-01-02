@@ -31,7 +31,8 @@ completion are determined by their values on it. The normalized value is continu
 
 Archimedean completions are nontrivially normed fields of characteristic zero, second countable
 since they are isometric to `ℝ` or `ℂ`, and the diagonal embeddings form scalar towers over any
-commutative semiring base.
+commutative semiring base. `NumberField.InfinitePlace.completionAlgebra` names the algebra structure
+over `K`, to make it a local instance when `K = ℚ`.
 
 Since there is no ring homomorphism `ℂ →+* ℝ`, the completion at a real place is not isomorphic
 to `ℂ` (`NumberField.InfinitePlace.IsReal.not_nonempty_ringEquiv_complex`).
@@ -50,6 +51,13 @@ open NumberField
 open scoped WithZero
 
 variable {K : Type*} [Field K]
+
+/-- The algebra structure over `K` on the completion of `K` at an infinite place. For `K = ℚ` the
+instance `DivisionRing.toRatAlgebra` also applies, and instance search does not see that the two
+agree. Make this definition a local instance of high priority where the algebra structure of the
+completion is needed for `K = ℚ`, for example for the points of an algebraic group over `ℚ`. -/
+abbrev completionAlgebra (w : InfinitePlace K) : Algebra K w.Completion :=
+  inferInstance
 
 /-- An archimedean completion is a nontrivially normed field. -/
 instance Completion.instNontriviallyNormedField (v : InfinitePlace K) :

@@ -28,7 +28,9 @@ noncomputable section
 
 open scoped ContDiff Manifold TensorProduct
 
-namespace TauCeti.adelicSmoothFunctions
+namespace TauCeti
+
+open adelicSmoothFunctions
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
@@ -37,7 +39,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {D : Type*} [Group D] [TopologicalSpace D] [ContinuousConstSMul (ConjAct D) D]
 
-open GKModule _root_.Manifold
+open GKModule GKModule.CommutingAction _root_.Manifold
 
 variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
@@ -67,12 +69,11 @@ private theorem evaluation_orbit
     (fun k ↦ evaluation r p (M.ρ k v)) =
       (slice I G p.2 (r v) ∘ (p.1 * ·)) ∘ (κ : K → G) := by
   funext k
-  rw [evaluation_apply, hρ, rightTranslate_apply, Function.comp_apply, Function.comp_apply,
-    slice_apply, mul_one]
+  simp [evaluation_apply, hρ]
 
 /-- A realization by functions identifies the differential of the group action with
 the Lie algebra action along the differential of the homomorphism defining translation. -/
-theorem isCompatible_of_realization (hr : Function.Injective r)
+theorem _root_.LieModuleHom.isCompatible_of_realization (hr : Function.Injective r)
     (hρ : ∀ k v, r (M.ρ k v) = rightTranslate I G D (κ k, 1) (r v))
     (hκ : ContMDiff J I ∞ (κ : K → G)) :
     M.IsCompatible ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
@@ -91,19 +92,17 @@ theorem isCompatible_of_realization (hr : Function.Injective r)
   · rintro _ ⟨p, rfl⟩ v
     rw [evaluation_orbit r hρ]
     exact (slice I G p.2 (r v)).contMDiff.comp (contMDiff_const.mul hκ)
-  · rintro _ ⟨p, rfl⟩ v X
+  · rintro _ ⟨⟨x, d⟩, rfl⟩ v X
     -- The tangent space of ℂ at a value is identified with ℂ itself.
-    change mvfderiv J (fun k ↦ evaluation r p (M.ρ k v)) 1 X = _
-    rw [evaluation_orbit r hρ, evaluation_apply, LieModuleHom.map_lie, LinearMap.comp_apply,
-      LieHom.coe_toLinearMap, ContinuousLinearMap.coe_coe, LieAlgebra.includeRight_apply,
-      lie_eq_derivedAction, derivedAction_one_tmul_apply,
-      GroupLieAlgebra.mulInvariantVectorField_apply]
-    have hs := (slice I G p.2 (r v)).contMDiff
-    have hmul : MDifferentiableAt I 𝓘(ℝ, ℂ) (slice I G p.2 (r v) ∘ (p.1 * ·)) 1 :=
-      (hs.mdifferentiableAt (by simp)).comp 1 (mdifferentiableAt_mul_left (a := p.1))
+    change mvfderiv J (fun k ↦ evaluation r (x, d) (M.ρ k v)) 1 X = _
+    rw [evaluation_orbit r hρ]
+    have hs := (slice I G d (r v)).contMDiff
+    have hmul : MDifferentiableAt I 𝓘(ℝ, ℂ) (slice I G d (r v) ∘ (x * ·)) 1 :=
+      (hs.mdifferentiableAt (by simp)).comp 1 (mdifferentiableAt_mul_left (a := x))
     rw [MonoidHom.mvfderiv_comp_one_apply hmul (hκ.mdifferentiableAt (by simp)),
       mvfderiv_comp_apply_of_eq (1 : G) (hs.mdifferentiableAt (by simp))
-        (mdifferentiableAt_mul_left (a := p.1)) (mul_one p.1)]
+        (mdifferentiableAt_mul_left (a := x)) (mul_one x)]
+    simp [evaluation_apply, lie_eq_derivedAction, GroupLieAlgebra.mulInvariantVectorField_apply]
 
 end Realization
 
@@ -111,13 +110,13 @@ variable [FiniteDimensional ℝ E] [LieGroup I ∞ G]
 
 /-- The joint module of compact-finite functions is compatible with the differential
 of the smooth homomorphism defining right translation. -/
-theorem isCompatible_kFiniteModule (D : Type*) [Group D] [TopologicalSpace D]
+theorem adelicSmoothFunctions.isCompatible_kFiniteModule (D : Type*) [Group D] [TopologicalSpace D]
     [ContinuousConstSMul (ConjAct D) D] {K : Type*} [Group K] [TopologicalSpace K]
     [ChartedSpace H' K] {κ : K →* G} (hκ : ContMDiff J I ∞ (κ : K → G)) :
     (kFiniteModule I D κ).IsCompatible
       ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
         (κ.groupLieAlgebraMap J I).toLinearMap) := by
-  refine isCompatible_of_realization (kFiniteFunctions I D κ).incl
+  refine (kFiniteFunctions I D κ).incl.isCompatible_of_realization
     (fun _ _ h ↦ Subtype.ext h) ?_ hκ
   intro k f
   rw [LieSubmodule.incl_apply, LieSubmodule.incl_apply, coe_kFiniteModule_ρ_apply]
@@ -130,9 +129,10 @@ variable {Γ : Subgroup (G × D)}
     ((Lie.complexAd I G).comp K.subtype) N}
   {B : M.CommutingAction D}
 
-/-- For any smooth inclusion, the two actions at infinity on an automorphic
-representation have the same differential on the Lie algebra of the subgroup. -/
-theorem IsAutomorphicRepresentation.isCompatible (h : IsAutomorphicRepresentation I Γ K height B)
+/-- The differential at the identity of the K-action of an automorphic representation
+equals the ambient Lie algebra action through the differential of the smooth inclusion. -/
+theorem GKModule.CommutingAction.IsAutomorphicRepresentation.isCompatible
+    (h : B.IsAutomorphicRepresentation Γ height)
     (hK : ContMDiff J I ∞ (K.subtype : K → G)) :
     M.IsCompatible ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
       (K.subtype.groupLieAlgebraMap J I).toLinearMap) := by
@@ -141,10 +141,10 @@ theorem IsAutomorphicRepresentation.isCompatible (h : IsAutomorphicRepresentatio
 
 /-- For a finite-dimensional Lie subgroup, compatibility uses the canonical inclusion
 of its Lie algebra into the complexified Lie algebra of the ambient group. -/
-theorem IsAutomorphicRepresentation.isCompatible_complexLieSubtype
-    [FiniteDimensional ℝ E'] [LieGroup J ∞ K] (h : IsAutomorphicRepresentation I Γ K height B) :
+theorem GKModule.CommutingAction.IsAutomorphicRepresentation.isCompatible_complexLieSubtype
+    [FiniteDimensional ℝ E'] [LieGroup J ∞ K] (h : B.IsAutomorphicRepresentation Γ height) :
     M.IsCompatible (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _) := by
   rw [coe_complexLieSubtype]
   exact h.isCompatible (Lie.contMDiff_of_continuous_monoidHom K.subtype continuous_subtypeVal)
 
-end TauCeti.adelicSmoothFunctions
+end TauCeti

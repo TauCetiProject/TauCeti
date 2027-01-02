@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Automorphic.JointModule
-public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Equivalence
 import TauCeti.RepresentationTheory.GKModule.CommutingAction.Constituent
 
 /-!
@@ -34,7 +33,7 @@ noncomputable section
 
 open scoped ContDiff Manifold TensorProduct
 
-namespace TauCeti.adelicSmoothFunctions
+namespace TauCeti.GKModule.CommutingAction
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
@@ -46,16 +45,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 local notation "L" => (ℂ ⊗[ℝ] GroupLieAlgebra I G)
 variable {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ}
 
-open GKModule GKModule.CommutingAction
+open adelicSmoothFunctions
 
 variable {N : Type*} [AddCommGroup N] [Module ℂ N]
 
-variable (I Γ K height) in
 /-- An irreducible admissible representation is automorphic when it occurs as a subquotient
 of a stable submodule of the compact-finite functions consisting of automorphic forms. -/
-def IsAutomorphicRepresentation [LieRingModule L N] [LieModule ℂ L N]
+def IsAutomorphicRepresentation
+    [LieRingModule L N] [LieModule ℂ L N]
     {M : GKModule (k := ℂ) (𝔤 := L) (K := K) ((Lie.complexAd I G).comp K.subtype) N}
-    (B : M.CommutingAction D) : Prop :=
+    (B : M.CommutingAction D) (Γ : Subgroup (G × D)) (height : G × D → ℝ) : Prop :=
   ∃ (U : GKSubmodule (kFiniteModule I D K.subtype))
     (hU : (kFiniteAction I D K.subtype).IsStable U),
     (∀ f ∈ U, IsAutomorphicForm Γ K height f.val) ∧
@@ -69,7 +68,7 @@ variable [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) N]
 
 /-- Occurrence can be tested on stable submodules of the compact-finite functions. -/
 theorem isAutomorphicRepresentation_iff :
-    IsAutomorphicRepresentation I Γ K height B ↔
+    B.IsAutomorphicRepresentation Γ height ↔
       ∃ (U : GKSubmodule (kFiniteModule I D K.subtype))
         (hU : (kFiniteAction I D K.subtype).IsStable U),
         (∀ f ∈ U, IsAutomorphicForm Γ K height f.val) ∧
@@ -80,7 +79,7 @@ theorem isAutomorphicRepresentation_iff :
 it suffices to test occurrence in the joint module of all automorphic forms. -/
 theorem isAutomorphicRepresentation_iff_automorphicFormsAction
     (hK : ∃ C : Lie.ReductiveCartanDatum I G, C.fixedSubgroup = K) (H : GroupHeight (G × D)) :
-    IsAutomorphicRepresentation I Γ K H B ↔
+    B.IsAutomorphicRepresentation Γ H ↔
       B.IsIrreducibleAdmissibleSubquotientOf (automorphicFormsAction hK H Γ) := by
   rw [isAutomorphicRepresentation_iff, automorphicFormsAction_def]
   constructor
@@ -91,27 +90,27 @@ theorem isAutomorphicRepresentation_iff_automorphicFormsAction
 
 variable {B} in
 /-- Occurrence depends only on the isomorphism class of the candidate joint action. -/
-theorem _root_.TauCeti.GKModule.CommutingAction.IsEquivalent.isAutomorphicRepresentation_iff
+theorem IsEquivalent.isAutomorphicRepresentation_iff
     {N' : Type*} [AddCommGroup N'] [Module ℂ N'] [LieRingModule L N'] [LieModule ℂ L N']
     {M' : GKModule (k := ℂ) (𝔤 := L) (K := K) ((Lie.complexAd I G).comp K.subtype) N'}
     {B' : M'.CommutingAction D} (h : B.IsEquivalent B') :
-    IsAutomorphicRepresentation I Γ K height B ↔ IsAutomorphicRepresentation I Γ K height B' := by
-  rw [adelicSmoothFunctions.isAutomorphicRepresentation_iff B,
-    adelicSmoothFunctions.isAutomorphicRepresentation_iff B']
+    B.IsAutomorphicRepresentation Γ height ↔ B'.IsAutomorphicRepresentation Γ height := by
+  rw [TauCeti.GKModule.CommutingAction.isAutomorphicRepresentation_iff B,
+    TauCeti.GKModule.CommutingAction.isAutomorphicRepresentation_iff B']
   exact exists_congr fun _ ↦ exists_congr fun _ ↦
     and_congr_right fun _ ↦ h.isIrreducibleAdmissibleSubquotientOf_iff
 
 variable {B} in
 /-- An automorphic representation is irreducible. -/
 theorem IsAutomorphicRepresentation.isIrreducible
-    (h : IsAutomorphicRepresentation I Γ K height B) : B.IsIrreducible := by
+    (h : B.IsAutomorphicRepresentation Γ height) : B.IsIrreducible := by
   obtain ⟨_, _, _, hB⟩ := (isAutomorphicRepresentation_iff B).mp h
   exact hB.isIrreducible
 
 variable {B} in
 /-- An automorphic representation is admissible. -/
 theorem IsAutomorphicRepresentation.isAdmissible
-    (h : IsAutomorphicRepresentation I Γ K height B) : B.IsAdmissible := by
+    (h : B.IsAutomorphicRepresentation Γ height) : B.IsAdmissible := by
   obtain ⟨_, _, _, hB⟩ := (isAutomorphicRepresentation_iff B).mp h
   exact hB.isAdmissible
 
@@ -119,9 +118,9 @@ variable {B} in
 /-- A nonnegative height that polynomially dominates the original height
 preserves occurrence of an automorphic representation. -/
 theorem IsAutomorphicRepresentation.of_height_change
-    (h : IsAutomorphicRepresentation I Γ K height B) {h' : G × D → ℝ}
+    (h : B.IsAutomorphicRepresentation Γ height) {h' : G × D → ℝ}
     (h₀' : ∀ p, 0 ≤ h' p) (h₁ : HasModerateGrowth h' height) :
-    IsAutomorphicRepresentation I Γ K h' B := by
+    B.IsAutomorphicRepresentation Γ h' := by
   obtain ⟨U, hU, hforms, hB⟩ := (isAutomorphicRepresentation_iff B).mp h
   refine ⟨U, hU, fun f hf ↦ ?_, hB⟩
   have hform := hforms f hf
@@ -131,13 +130,13 @@ theorem IsAutomorphicRepresentation.of_height_change
 theorem isAutomorphicRepresentation_iff_of_height_change {h' : G × D → ℝ}
     (h₀ : ∀ p, 0 ≤ height p) (h₀' : ∀ p, 0 ≤ h' p)
     (h₁ : HasModerateGrowth h' height) (h₂ : HasModerateGrowth height h') :
-    IsAutomorphicRepresentation I Γ K height B ↔ IsAutomorphicRepresentation I Γ K h' B := by
+    B.IsAutomorphicRepresentation Γ height ↔ B.IsAutomorphicRepresentation Γ h' := by
   exact ⟨fun h ↦ h.of_height_change h₀' h₁, fun h ↦ h.of_height_change h₀ h₂⟩
 
 /-- An automorphic representation is an irreducible admissible quotient of a stable
 submodule consisting of automorphic forms. -/
 theorem isAutomorphicRepresentation_iff_exists_surjective :
-    IsAutomorphicRepresentation I Γ K height B ↔
+    B.IsAutomorphicRepresentation Γ height ↔
       B.IsIrreducible ∧ B.IsAdmissible ∧
         ∃ (U : GKSubmodule (kFiniteModule I D K.subtype))
           (hU : (kFiniteAction I D K.subtype).IsStable U)
@@ -156,7 +155,7 @@ theorem isAutomorphicRepresentation_iff_exists_surjective :
 /-- An irreducible admissible candidate occurs if a stable submodule of automorphic
 forms admits a nonzero joint intertwiner to it. -/
 theorem isAutomorphicRepresentation_iff_exists_ne_zero :
-    IsAutomorphicRepresentation I Γ K height B ↔
+    B.IsAutomorphicRepresentation Γ height ↔
       B.IsIrreducible ∧ B.IsAdmissible ∧
         ∃ (U : GKSubmodule (kFiniteModule I D K.subtype))
           (hU : (kFiniteAction I D K.subtype).IsStable U)
@@ -176,4 +175,4 @@ theorem isAutomorphicRepresentation_iff_exists_ne_zero :
     exact ⟨U, hU, hforms, hi, ha,
       hi.isSubquotientOf_submodule_of_apply_ne_zero hU hq hv hU v.property⟩
 
-end TauCeti.adelicSmoothFunctions
+end TauCeti.GKModule.CommutingAction

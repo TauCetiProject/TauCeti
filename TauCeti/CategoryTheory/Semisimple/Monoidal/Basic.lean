@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
 public import TauCeti.CategoryTheory.Semisimple.Basic
+import TauCeti.CategoryTheory.Semisimple.ObjectProperty
 
 /-!
 # Simple constituents of tensor products
@@ -15,6 +17,9 @@ A simple constituent of a semisimple object `Y` is a simple object with a nonzer
 In a monoidal category which is preadditive, this file relates the simple constituents of a tensor
 product `X ⊗ Y` to those of a semisimple factor. The results on whiskering need kernels, for Schur's
 lemma, and those extracting a constituent need the tensor product to be additive in each variable.
+
+If all tensor powers of `X` are semisimple, the simple retracts of finite biproducts of these
+powers are their simple constituents.
 
 ## Main results
 
@@ -26,6 +31,9 @@ lemma, and those extracting a constituent need the tensor product to be additive
   variable (`[MonoidalPreadditive C]`), a nonzero morphism into `X ⊗ Y` gives a nonzero morphism
   into `W ⊗ Y` (resp. `X ⊗ W`) for a simple constituent `W` of the semisimple factor `X`
   (resp. `Y`).
+* `TauCeti.tensorPowRetractHull_iff_of_simple`: if the category has kernels and finite biproducts,
+  and the tensor powers of `X` are semisimple, a simple object is in the hull of `X` exactly when it
+  has a nonzero morphism to some tensor power.
 -/
 
 public section
@@ -57,6 +65,19 @@ theorem comp_whiskerLeft_ne_zero {U X Y Y' : C} [Simple Y] (hY' : IsSemisimpleOb
     {f : U ⟶ X ⊗ Y} (hf : f ≠ 0) {g : Y ⟶ Y'} (hg : g ≠ 0) : f ≫ X ◁ g ≠ 0 := fun h ↦ by
   have := isSplitMono_of_nonzero_from_simple hY' hg
   exact hf (by simpa [← whiskerLeft_comp] using h =≫ X ◁ retraction g)
+
+/-- **Simple objects of the hull.** In a monoidal preadditive category with kernels and finite
+biproducts, suppose that all tensor powers `X^{⊗ n}`, `n ≥ 0`, are semisimple. A simple object is in
+the hull of `X` if and only if it has a nonzero morphism to one of them. The tensor product need not
+be additive. -/
+theorem tensorPowRetractHull_iff_of_simple [HasFiniteBiproducts C] {X S : C} [Simple S]
+    (hX : ∀ n, IsSemisimpleObject (tensorPow X n)) :
+    tensorPowRetractHull X S ↔ ∃ (n : ℕ) (f : S ⟶ tensorPow X n), f ≠ 0 := by
+  refine (ObjectProperty.biproductRetractClosure_iff_of_simple
+    ((ObjectProperty.ofObj_le_iff _ _).2 hX)).trans ⟨?_, fun ⟨n, f, hf⟩ ↦
+      ⟨_, ObjectProperty.ofObj_apply _ n, f, hf⟩⟩
+  rintro ⟨_, ⟨n⟩, f, hf⟩
+  exact ⟨n, f, hf⟩
 
 end Kernels
 
