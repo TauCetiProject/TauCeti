@@ -13,8 +13,9 @@ public import TauCeti.Topology.Algebra.GroupExtension.DiscreteKernel
 Let `Γ` be a topological group that acts continuously on a commutative topological group `A`. An
 extension of `Γ` by `A` which induces this action and has a continuous normalized section has a
 class in the explicit continuous cohomology `H²(Γ, A)`. Here the kernel need not be discrete or
-compact. For profinite extensions and for extensions with discrete kernel, where a continuous
-section always exists, this is the class `contCohomologyClass` of the library.
+compact. For extensions of profinite groups, and for extensions of nonarchimedean groups with
+discrete kernel, a continuous section always exists, and this is the class `contCohomologyClass` of
+the library. In general a discrete kernel is not enough: `ℤ → ℝ → ℝ/ℤ` has no continuous section.
 
 ## Main definitions
 
