@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.Const
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Slope
 
 /-!
 # Vanishing derivatives of locally constant functions
@@ -16,7 +19,8 @@ derivative on `[b, ∞)`; one that is constant on `(-∞, a]` and on `[b, ∞)` 
 derivative at every point outside `(a, b)`; one that is constant on the interval between two
 distinct points has vanishing derivative on that closed interval, all with no regularity
 assumption. Similarly, a function on `X × 𝕜` that is independent of the last coordinate near a
-point has zero derivative in that coordinate there.
+point has zero derivative in that coordinate there. Consequently a `C¹` monotone function on `ℝ`
+constant on `[b, ∞)`, such as a smooth cutoff, has derivative bounded on every half line `[a, ∞)`.
 
 ## Main results
 
@@ -29,6 +33,8 @@ point has zero derivative in that coordinate there.
   `s ≠ t`, has zero derivative there.
 * `TauCeti.deriv_prodMk_eq_zero_of_eventually_eq`: a function on `X × 𝕜` locally independent of
   the last coordinate has zero derivative in that coordinate.
+* `Monotone.exists_forall_deriv_mem_Icc_of_eqOn_Ici`: a `C¹` monotone function constant on
+  `[b, ∞)` has derivative in an interval `[0, K]` on `[a, ∞)`.
 -/
 
 public section
@@ -93,3 +99,16 @@ theorem deriv_prodMk_eq_zero_of_eventually_eq {𝕜 F X : Type*} [NontriviallyNo
   rw [h.deriv_eq, deriv_const]
 
 end TauCeti
+
+/-- A `C¹` monotone function which is constant on `[b, ∞)` has derivative in an interval `[0, K]` on
+every half line `[a, ∞)`. -/
+theorem Monotone.exists_forall_deriv_mem_Icc_of_eqOn_Ici {f : ℝ → ℝ} {b c : ℝ} (hf : Monotone f)
+    (hfd : ContDiff ℝ 1 f) (hfc : EqOn f (fun _ ↦ c) (Ici b)) (a : ℝ) :
+    ∃ K ≥ 0, ∀ x, a ≤ x → deriv f x ∈ Icc 0 K := by
+  obtain ⟨K, hK⟩ := (isCompact_Icc (a := a) (b := b)).exists_bound_of_continuousOn
+    (hfd.continuous_deriv le_rfl).continuousOn
+  refine ⟨max K 0, le_max_right _ _, fun x hx ↦ ⟨hf.deriv_nonneg, ?_⟩⟩
+  rcases le_or_gt x b with hxb | hxb
+  · exact le_max_of_le_left ((Real.le_norm_self _).trans (hK x ⟨hx, hxb⟩))
+  · rw [TauCeti.deriv_eq_zero_of_forall_le_eq (c := c) (fun t ht ↦ hfc (mem_Ici.2 ht)) hxb.le]
+    exact le_max_right _ _

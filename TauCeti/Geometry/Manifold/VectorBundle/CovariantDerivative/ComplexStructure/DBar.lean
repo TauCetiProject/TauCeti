@@ -42,6 +42,9 @@ vectors `(v, v')` with `v'` near `j v`
 skew-adjoint with `J² = -1`, the coordinate of `∂bar_∇ α (v)` in the frame `(e, J e)` of a vector
 `e` is `(z(∇_v α) + i z(∇_{j v} α)) / 2`, for the coordinate `z = ⟪e, ·⟫ + i ⟪J e, ·⟫`
 (`CovariantDerivative.frameCoordCLM_covariantDBar_apply`).
+Where `J` is only skew-adjoint,
+`⟪J ∇_v α, ∇_{j v} α⟫ = |∂_v α|² - |∂bar_v α|²`
+(`CovariantDerivative.inner_apply_covariantDerivative_apply`).
 
 For a smooth section `α` and a smooth field `J`, `∂bar_∇ α` is a smooth section of `Hom(TM, V)`
 (`CovariantDerivative.contMDiff_covariantDBar`). Given a connection `∇ᵀ` on the tangent bundle,
@@ -53,14 +56,15 @@ its covariant derivative is expressed through the second covariant derivative `�
 the second covariant derivative in a `j`-rotated direction,
 `∇²α(u, j w) = J ∇²α(u, w) - 2 J (∇_u ∂bar_∇ α)(w) - ∇_{(∇_u j) w} α`
 (`CovariantDerivative.secondCovariantDerivative_apply_apply_eq_sub_covariantDBar`).
-No integrability of `j` is assumed, only the norm bounds and the frame coordinate use metrics, and
-only this last identity uses the compatibility of `∇` with `J`.
+No integrability of `j` is assumed, only the norm bounds, the frame coordinate and the inner
+product identity use metrics, and only the identity for `∇²α(u, j w)` uses the compatibility of `∇`
+with `J`.
 -/
 
 public section
 
 open Bundle
-open scoped ContDiff Manifold
+open scoped ContDiff InnerProductSpace Manifold
 
 noncomputable section
 
@@ -168,7 +172,7 @@ theorem norm_covariantDerivative_add_le_of_norm_covariantDBar_le
 
 end Basic
 
-section FrameCoord
+section Inner
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -193,7 +197,18 @@ theorem frameCoordCLM_covariantDBar_apply (α : Π x : M, V x) {x : M}
   push_cast
   ring
 
-end FrameCoord
+/-- On a complex line `(v, j v)` of the base, at a point where `J` is skew-adjoint,
+`⟪J ∇_v α, ∇_{j v} α⟫ = |∂_v α|² - |∂bar_v α|²`, where `∂_∇ α = ∇α - ∂bar_∇ α`. The identity does
+not use `J² = -1`. -/
+theorem inner_apply_covariantDerivative_apply (α : Π x : M, V x) {x : M}
+    (hJ : ∀ a b, ⟪J x a, b⟫_ℝ = -⟪a, J x b⟫_ℝ) (v : TangentSpace I x) :
+    ⟪J x (cov α x v), cov α x (j x v)⟫_ℝ =
+      ‖cov α x v - cov.covariantDBar J j α x v‖ ^ 2 - ‖cov.covariantDBar J j α x v‖ ^ 2 := by
+  rw [norm_sub_sq_real, covariantDBar_apply, real_inner_smul_right, inner_add_right,
+    real_inner_self_eq_norm_sq, hJ]
+  ring
+
+end Inner
 
 section Derivative
 

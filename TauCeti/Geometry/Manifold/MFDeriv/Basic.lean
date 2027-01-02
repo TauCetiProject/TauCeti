@@ -52,6 +52,8 @@ manifold-derivative API.
 * `TauCeti.mfderiv_comp_const_add_smul_apply`: the chain rule for the affine reparametrization
   `w ↦ c + ε • w` of a map from a normed space, `d(u(c + ε •))_w = ε • du_(c + ε • w)`, with no
   differentiability hypothesis.
+* `TauCeti.mfderiv_comp_smul_apply`: the chain rule for the dilation `w ↦ ε • w`,
+  `d(u(ε •))_w = ε • du_(ε • w)`, with no differentiability hypothesis.
 * `TauCeti.finiteDimensional_of_injective_mfderiv`: a map into a finite-dimensional manifold
   whose differential is injective at some point has a finite-dimensional source model.
 * `TauCeti.injective_mfderiv_of_injective_mfderiv_comp`: if `d(g ∘ f)_x` is injective and `f`, `g`
@@ -298,6 +300,16 @@ theorem mfderiv_comp_const_add_smul_apply (u : F → M) (c w : F) (ε : 𝕜) (v
     exact hu (by simpa [Function.comp_def, smul_smul, hε] using h'.comp (c + ε • w) hψ)
   rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu']
   exact (smul_zero ε).symm
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
+/-- **The derivative of a dilation.** For a map `u` from a normed space, the derivative of
+`w ↦ u (ε • w)` at `w` is `ε` times the derivative of `u` at `ε • w`, with no differentiability
+hypothesis. This is the case `c = 0` of `TauCeti.mfderiv_comp_const_add_smul_apply`. -/
+theorem mfderiv_comp_smul_apply (u : F → M) (w : F) (ε : 𝕜) (v : F) :
+    mfderiv 𝓘(𝕜, F) I (fun w ↦ u (ε • w)) w v = ε • mfderiv 𝓘(𝕜, F) I u (ε • w) v := by
+  have h := mfderiv_comp_const_add_smul_apply (I := I) u 0 w ε v
+  have hu : (fun w ↦ u (0 + ε • w)) = fun w ↦ u (ε • w) := by simp only [zero_add]
+  rwa [hu, zero_add] at h
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E']
   [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N] in
