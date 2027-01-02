@@ -45,10 +45,13 @@ filtration need not be complete or right-continuous.
   a probability measure.
 * `TauCeti.Probability.IsItoIntegral.withDensity_stochasticExponential_apply_of_integrable_exp`: on
   the events known at a time `s ≤ T`, this measure has the stochastic exponential at `s` as density.
+* `TauCeti.Probability.IsItoIntegral.map_withDensity_stochasticExponential_of_integrable_exp`: this
+  change of measure preserves the law of a random variable known at time `0`.
 * `TauCeti.Probability.IsItoIntegral.condExp_stochasticExponential`,
   `integral_stochasticExponential`, `martingale_stochasticExponential`,
-  `isProbabilityMeasure_withDensity_stochasticExponential` and
-  `withDensity_stochasticExponential_apply`, in the same namespace: the forms of the results above
+  `isProbabilityMeasure_withDensity_stochasticExponential`,
+  `withDensity_stochasticExponential_apply` and
+  `map_withDensity_stochasticExponential`, in the same namespace: the forms of the results above
   for `H` bounded on `(0, T]`, where Novikov's condition holds by
   `MeasureTheory.IsStronglyPredictable.integrable_exp_integral_sq_of_ae_abs_le`.
 
@@ -150,6 +153,22 @@ theorem withDensity_stochasticExponential_apply_of_integrable_exp (hI : IsItoInt
   simpa only [ENNReal.toReal_ofReal (stochasticExponential_pos I H T _).le] using
     (hI.condExp_stochasticExponential_of_integrable_exp hW hN hs).symm
 
+/-- Under Novikov's condition on `(0, T]`, the change of measure whose density is the stochastic
+exponential at `T` of an Itô integral against Brownian motion does not change the law of a random
+variable known at time `0`. -/
+theorem map_withDensity_stochasticExponential_of_integrable_exp {E : Type*} [MeasurableSpace E]
+    {ξ : Ω → E} (hI : IsItoIntegral ℱ P W H I) (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hN : Integrable (fun ω ↦ Real.exp ((∫ s, H s ω ^ 2 ∂timeMeasure T) / 2)) P)
+    (hξ : Measurable[ℱ 0] ξ) :
+    (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential I H T ω)).map ξ = P.map ξ := by
+  have hξm : Measurable ξ := hξ.mono (ℱ.le 0) le_rfl
+  ext S hS
+  rw [Measure.map_apply hξm hS, Measure.map_apply hξm hS,
+    hI.withDensity_stochasticExponential_apply_of_integrable_exp hW hN zero_le (hξ hS),
+    withDensity_congr_ae (g := 1), withDensity_one]
+  filter_upwards [hI.stochasticExponential_apply_zero_ae_eq_one] with ω hω
+  simp [hω]
+
 /-! ### Bounded integrands -/
 
 /-- Let `H` be bounded on `(0, T]`, and let `s ≤ T`. Then the conditional expectation given `ℱ s` of
@@ -204,5 +223,16 @@ theorem withDensity_stochasticExponential_apply (hI : IsItoIntegral ℱ P W H I)
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   hI.withDensity_stochasticExponential_apply_of_integrable_exp hW
     (hI.isStronglyPredictable.integrable_exp_integral_sq_of_ae_abs_le hK) hs hA
+
+/-- Let `H` be bounded on `(0, T]`. Then the change of measure whose density is the stochastic
+exponential at `T` of an Itô integral of `H` against Brownian motion does not change the law of a
+random variable known at time `0`. -/
+theorem map_withDensity_stochasticExponential {E : Type*} [MeasurableSpace E] {ξ : Ω → E}
+    (hI : IsItoIntegral ℱ P W H I) (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) (hξ : Measurable[ℱ 0] ξ) :
+    (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential I H T ω)).map ξ = P.map ξ :=
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  hI.map_withDensity_stochasticExponential_of_integrable_exp hW
+    (hI.isStronglyPredictable.integrable_exp_integral_sq_of_ae_abs_le hK) hξ
 
 end TauCeti.Probability.IsItoIntegral

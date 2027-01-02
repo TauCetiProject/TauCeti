@@ -9,8 +9,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import TauCeti.Probability.Process.Filtration.Measurable
 import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Nat
 import TauCeti.Probability.Process.PathLaw.Continuous
+import TauCeti.Probability.Process.PathLaw.ContinuousFiltration
 import TauCeti.Topology.ContinuousMap.Polish
-import TauCeti.Topology.ContinuousMap.Stopped
 
 /-!
 # Extending consistent laws of continuous paths to the infinite horizon
@@ -25,8 +25,6 @@ in general singular.
 
 ## Main results
 
-* `TauCeti.measurable_naturalOfMeasurable_eval_iff`: measurability for the natural filtration of the
-  path, tested on the values of the path.
 * `TauCeti.exists_isProbabilityMeasure_forall_eq_of_consistent`: the extension of a consistent
   sequence of laws.
 
@@ -42,41 +40,6 @@ open Filter Finset MeasureTheory Preorder Topology
 open scoped NNReal
 
 namespace TauCeti
-
-/-- A random continuous path `f` is measurable for the events known at time `t` if and only if its
-values at all times `s ≤ t` are measurable. -/
-theorem measurable_naturalOfMeasurable_eval_iff {Ω T E : Type*} [Preorder T] [TopologicalSpace T]
-    [TopologicalSpace E] [MeasurableSpace E] [BorelSpace E] {m : MeasurableSpace Ω} {t : T}
-    {f : Ω → C(T, E)} :
-    Measurable[m, Filtration.naturalOfMeasurable (fun t (γ : C(T, E)) ↦ γ t)
-      ContinuousMap.measurable_eval t] f ↔ ∀ s ≤ t, Measurable fun ω ↦ f ω s := by
-  rw [Filtration.naturalOfMeasurable_apply, measurable_iff_comap_le]
-  simp only [MeasurableSpace.comap_iSup, iSup_le_iff, MeasurableSpace.comap_comp,
-    measurable_iff_comap_le, Function.comp_def]
-
-/-- The path stopped at time `t` is known at time `t`. -/
-private theorem measurable_stopAt_naturalOfMeasurable_eval {E : Type*} [TopologicalSpace E]
-    [PolishSpace E] [MeasurableSpace E] [BorelSpace E] (t : ℝ≥0) :
-    Measurable[Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, E)) ↦ γ t)
-      ContinuousMap.measurable_eval t] (stopAt (α := E) t) := by
-  have h : Adapted (Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, E)) ↦ γ t)
-      ContinuousMap.measurable_eval) fun t γ ↦ γ t :=
-    (Filtration.naturalOfMeasurable_le_iff _ _ _).1 le_rfl
-  refine (@ContinuousMap.measurable_iff_eval ℝ≥0 E _ _ _ _ _ _ _ _ C(ℝ≥0, E) (_) _).2 fun s ↦ ?_
-  simp only [stopAt_apply]
-  exact (h (min s t)).mono (Filtration.mono _ (min_le_right s t)) le_rfl
-
-/-- An event known at time `t` depends only on the path stopped at time `t`. -/
-private theorem preimage_stopAt_eq_of_measurableSet {E : Type*} [TopologicalSpace E]
-    [MeasurableSpace E] [BorelSpace E] {t : ℝ≥0} {A : Set C(ℝ≥0, E)}
-    (hA : MeasurableSet[Filtration.naturalOfMeasurable (fun t (γ : C(ℝ≥0, E)) ↦ γ t)
-      ContinuousMap.measurable_eval t] A) : stopAt t ⁻¹' A = A := by
-  rw [Filtration.naturalOfMeasurable_eq_comap] at hA
-  obtain ⟨S, -, rfl⟩ := hA
-  ext γ
-  have h : (fun s : Set.Iic t ↦ stopAt t γ s) = fun s : Set.Iic t ↦ γ s :=
-    funext fun s ↦ by simp [Set.mem_Iic.1 s.property]
-  simp only [Set.mem_preimage, h]
 
 /-- Let the path stopped at time `n` have the same law under `Q n` and under `Q (n + 1)`. Then there
 is a random sequence of paths, the `n`-th with the law under `Q n` of the path stopped at time `n`,

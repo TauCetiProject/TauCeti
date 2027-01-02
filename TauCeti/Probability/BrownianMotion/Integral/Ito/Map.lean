@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
-import TauCeti.Probability.Process.Predictable.Measure
 
 /-!
 # Itô integrals under a change of the sample space
@@ -14,9 +13,9 @@ import TauCeti.Probability.Process.Predictable.Measure
 Let `f : Ω → Ω'` be a measure-preserving map of filtered probability spaces, measurable at every
 time for the σ-algebras of the two filtrations. If `I` is an Itô integral of `H` against `W` on
 `Ω'`, then `I t (f ω)` is an Itô integral of `H t (f ω)` against `W t (f ω)` on `Ω`. In
-particular an Itô integral whose integrand is a functional of a path is itself a functional of this
-path. Nothing is assumed of the integrator. For the corresponding statement about the `L²` integral
-on a finite horizon see
+particular an Itô integral constructed on a space of paths pulls back along a random path, where
+both the integrand and the integrator are pulled back. Nothing is assumed of the integrator. For the
+corresponding statement about the `L²` integral on a finite horizon see
 `TauCeti.Probability.IsFilteredPreBrownianReal.l2Integral_compMeasurePreserving`.
 
 ## Main results

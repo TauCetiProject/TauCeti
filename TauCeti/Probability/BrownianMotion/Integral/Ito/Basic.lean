@@ -474,10 +474,7 @@ theorem locallyBrownianIntegrable (hI : IsItoIntegral ℱ P W H I) :
     ← timeMeasure_def]
   have hpred := Finance.isStronglyPredictable_simpleHolding (ha k)
   have hL : MemLp (fun s ↦ Finance.simpleHolding (τ k) (n k) (a k) s ω) 2 (timeMeasure N) :=
-    MemLp.of_bound hpred.stronglyMeasurable_path.aestronglyMeasurable
-      (∑ i ∈ range (n k), ‖a k i ω‖) (.of_forall fun s ↦ by
-        rw [Finance.simpleHolding_def]
-        exact (norm_sum_le _ _).trans (sum_le_sum fun _ _ ↦ norm_indicator_le_norm_self _ _))
+    Finance.memLp_simpleHolding (fun _ _ ↦ measurableSet_Ioc) 2 ω
   have hdiff : MemLp (fun s ↦ Finance.simpleHolding (τ k) (n k) (a k) s ω - H s ω) 2
       (timeMeasure N) :=
     ((hpred.stronglyMeasurable_path.sub

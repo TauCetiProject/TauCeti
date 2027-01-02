@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Filtered
+import TauCeti.Probability.Independence.Map
 
 /-!
 # Filtered pre-Brownian motion under a change of the probability space
 
 Let `f : Ω → Ω'` be a measure-preserving map which is measurable at every time for filtrations `ℱ`
 on `Ω` and `𝒢` on `Ω'`. If `W` is adapted to `𝒢` and `W t (f ω)` is a pre-Brownian motion relative
-to `ℱ`, then `W` is a pre-Brownian motion relative to `𝒢`. This turns a Brownian motion built from a
-process into a Brownian motion on the space of the paths of this process.
+to `ℱ`, then `W` is a pre-Brownian motion relative to `𝒢`. This turns a pre-Brownian motion built
+from a process into a pre-Brownian motion on the space of the paths of this process.
 
 Being a pre-Brownian motion relative to `ℱ` is also a property of the finite horizons: it is enough
 that, for every `t`, the measure agrees on `ℱ t` with a measure under which a process equal to `W`
@@ -49,13 +50,10 @@ theorem of_comp_measurePreserving (hW : IsFilteredPreBrownianReal ℱ (fun t ω 
     fun s t hst ↦ ?_
   · rw [← hf.map_eq, Measure.map_map hWa.measurable hf.measurable]
     exact (hW.hasLaw_eval t).map_eq
-  have hm := hWa.measurable (i := t) |>.sub (hWa.measurable (i := s))
-  rw [Indep_iff]
-  rintro _ B ⟨A, hA, rfl⟩ hB
-  rw [← hf.measure_preimage ((hm hA).inter (𝒢.le s B hB)).nullMeasurableSet,
-    ← hf.measure_preimage (hm hA).nullMeasurableSet,
-    ← hf.measure_preimage (𝒢.le s B hB).nullMeasurableSet]
-  exact (Indep_iff _ _ _).1 (hW.indep_sub hst) _ _ ⟨A, hA, rfl⟩ (hℱ s hB)
+  have hm : Measurable (W t - W s) := hWa.measurable.sub hWa.measurable
+  rw [← hf.map_eq, indep_map_iff_comap hf.measurable.aemeasurable hm.comap_le (𝒢.le s),
+    MeasurableSpace.comap_comp]
+  exact indep_of_indep_of_le_right (hW.indep_sub hst) (hℱ s).comap_le
 
 end IsFilteredPreBrownianReal
 
