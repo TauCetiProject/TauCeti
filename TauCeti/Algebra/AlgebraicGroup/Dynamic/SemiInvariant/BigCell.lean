@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Integrality
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
+import TauCeti.RingTheory.Valuation.Center
 
 /-!
 # The big cell is the nonvanishing locus of a semi-invariant function
@@ -53,36 +53,6 @@ namespace TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant
 
 variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] [HopfAlgebra R H]
   {l : H →ₐc[R] LaurentPolynomial R} {f : H} {K : Type u} [Field K] [Algebra R K]
-
-/-- Every prime ideal `P` of a domain `H` over `R` is the centre of a valuation ring over `R` whose
-fraction field is an algebraic closure of the fraction field of `H`. -/
-private theorem exists_valuationSubring_forall_mem_maximalIdeal_iff (R : Type u) [CommRing R]
-    {H : Type u} [CommRing H] [IsDomain H] [Algebra R H] (P : Ideal H) [P.IsPrime] :
-    ∃ (V : ValuationSubring (AlgebraicClosure (FractionRing H))) (_ : Algebra R V)
-      (_ : IsScalarTower R V (AlgebraicClosure (FractionRing H))) (x : H →ₐ[R] V),
-      Function.Injective x ∧ ∀ h, x h ∈ maximalIdeal V ↔ h ∈ P := by
-  let L := AlgebraicClosure (FractionRing H)
-  have hL : Function.Injective (algebraMap H L) := by
-    rw [IsScalarTower.algebraMap_eq H (FractionRing H) L]
-    exact (algebraMap (FractionRing H) L).injective.comp (IsFractionRing.injective _ _)
-  let φ : Localization.AtPrime P →+* L :=
-    IsLocalization.lift (M := P.primeCompl) (g := algebraMap H L) fun y ↦
-      .mk0 _ <| (map_ne_zero_iff _ hL).2 fun h ↦ y.property (by simp [h])
-  have hφ (h : H) : φ (algebraMap H _ h) = algebraMap H L h := IsLocalization.lift_eq _ h
-  obtain ⟨V, hV, hloc⟩ := IsLocalRing.exists_factor_valuationRing φ
-  let χ : H →+* V := (φ.codRestrict V.toSubring hV).comp (algebraMap H _)
-  have hχ (h : H) : (χ h : L) = algebraMap H L h := hφ h
-  let _ : Algebra R V := (χ.comp (algebraMap R H)).toAlgebra
-  refine ⟨V, inferInstance, .of_algebraMap_eq fun r ↦ ?_, { χ with commutes' _ := rfl },
-    fun a b hab ↦ hL ?_, fun h ↦ ?_⟩
-  · rw [IsScalarTower.algebraMap_apply R H L, ← hχ]
-    rfl
-  · rw [← hχ, ← hχ]
-    exact congrArg Subtype.val hab
-  · have h1 : IsUnit (χ h) ↔ h ∈ P.primeCompl :=
-      (isUnit_map_iff (φ.codRestrict V.toSubring hV) _).trans
-        (IsLocalization.AtPrime.isUnit_to_map_iff _ P h)
-    exact ((mem_maximalIdeal _).trans h1.not).trans not_not
 
 /-- Let `V` be a valuation ring with algebraically closed fraction field, and let `x ∈ G(V)` be
 injective on functions with `f(x)` a unit. Then the reduction of `x` lies in the big cell. -/
@@ -137,10 +107,22 @@ theorem apply_ne_zero_iff [IsDomain H] [Algebra.Smooth R H]
   -- same kernel `P` as `g`, so `f(x)` is a unit.
   let P := RingHom.ker (g.ofConv : H →+* K)
   have : P.IsPrime := RingHom.ker_isPrime _
-  obtain ⟨V, _, _, x, hx, hxP⟩ := exists_valuationSubring_forall_mem_maximalIdeal_iff R P
-  obtain ⟨v, hv, p, hp, hvp⟩ := hf.exists_mul_eq_mapValue_residueField
-    (L := AlgebraicClosure (FractionRing H)) (x := toConv x) hx <| by
-    simpa using (hxP f).not.2 hg
+  let L := AlgebraicClosure (FractionRing H)
+  have hL : Function.Injective (algebraMap H L) := by
+    rw [IsScalarTower.algebraMap_eq H (FractionRing H) L]
+    exact (algebraMap (FractionRing H) L).injective.comp (IsFractionRing.injective _ _)
+  obtain ⟨V, hV⟩ := P.exists_valuationSubring_isCenteredAt (L := L)
+    (((RingHom.injective_iff_ker_eq_bot _).1 hL).trans_le bot_le)
+  let χ : H →+* V := (algebraMap H L).codRestrict V.toSubring hV.algebraMap_mem
+  let _ : Algebra R V := (χ.comp (algebraMap R H)).toAlgebra
+  have : IsScalarTower R V L := .of_algebraMap_eq (IsScalarTower.algebraMap_apply R H L)
+  let x : H →ₐ[R] V := { χ with commutes' _ := rfl }
+  have hx : Function.Injective x := fun _ _ h ↦ hL (congrArg Subtype.val h)
+  have hxP (h : H) : x h ∈ maximalIdeal V ↔ h ∈ P := by
+    rw [← hV.algebraMap_mem_nonunits_iff h]
+    exact (ValuationSubring.coe_mem_nonunits_iff (a := x h)).symm
+  obtain ⟨v, hv, p, hp, hvp⟩ := hf.exists_mul_eq_mapValue_residueField (L := L) (x := toConv x) hx
+    (by simpa using (hxP f).not.2 hg)
   rw [AlgHom.mapValue_apply, ofConv_toConv] at hvp
   -- So `g` and the reduction of `x` come from the same point over the residue field at `P`.
   let ψ : H →ₐ[R] ResidueField V := (IsScalarTower.toAlgHom R V (ResidueField V)).comp x

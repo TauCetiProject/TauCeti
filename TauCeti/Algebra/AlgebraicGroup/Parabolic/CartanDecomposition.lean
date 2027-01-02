@@ -13,13 +13,11 @@ public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.FiniteIndex
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.LocalField
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.CompactQuotient
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.Parabolic.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
@@ -86,30 +84,6 @@ namespace BialgHom
 section IdentityComponent
 
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
-
-/-- Let `λ` be a cocharacter of the identity component `G°` of `G`. If the subgroup `P(λ)` of `G` is
-parabolic, then so is the subgroup `P(λ)` of `G°`. -/
-private theorem isParabolic_parabolicDefiningHopfIdeal_of_comp_mkBialgHom [Algebra.Smooth k H]
-    {l : H ⧸ (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal →ₐc[k]
-      LaurentPolynomial k}
-    (hl : HopfIdeal.IsParabolic k (.of k H)
-      (parabolicDefiningHopfIdeal (l.comp (Bialgebra.Quotient.mkBialgHom _)))) :
-    HopfIdeal.IsParabolic k (.of k _) (parabolicDefiningHopfIdeal l) := by
-  have hsmooth : Algebra.Smooth k
-      (H ⧸ (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal) :=
-    FiniteTypeCommHopfAlgCat.smooth_identityComponent (.of k H)
-  set P := parabolicDefiningHopfIdeal (l.comp (Bialgebra.Quotient.mkBialgHom _))
-  have hconn := (HopfIdeal.geometricallyConnected_identityComponent (H := .of k H) P).connectedSpace
-  -- `P(λ)°` is a parabolic subgroup of `G` contained in `G°`, and it is contained in `P(λ) ∩ G°`
-  have hle : HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H) ≤
-      HopfIdeal.identityComponent (H := .of k H) P :=
-    (HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
-      (CommHopfAlgCat.mkQuotient (.of k H) _).hom).trans_eq (CommHopfAlgCat.mkQuotient_ker _ _)
-  refine ((HopfIdeal.IsParabolic.identityComponent (H := .of k H) hl).map_of_le hle).of_le ?_
-    ((smoothCommHopfAlgProperty_iff _).2 (smooth_quotient_parabolicDefiningHopfIdeal _))
-  rw [parabolicDefiningHopfIdeal_eq_map_of_surjective _
-    (Bialgebra.Quotient.mkBialgHom_surjective _)]
-  exact HopfIdeal.map_mono _ (HopfIdeal.le_identityComponent (H := .of k H) _)
 
 /-- Let `λ` be a cocharacter of the identity component `G°` of `G`, and let `z ∈ G°(k)`. If
 conjugation by `z` maps `K ∩ U(λ)(k)` into itself inside `G°(k)`, then it does so inside `G(k)`,
