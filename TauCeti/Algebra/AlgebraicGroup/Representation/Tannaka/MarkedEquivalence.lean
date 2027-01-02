@@ -240,6 +240,26 @@ theorem extendScalarsAlgebraMapIso_conj_pointsEquivTensorAutOfIso (R : Type u)
       (Comodule.endOfPoint (F.obj X) g.ofConv z))
       ((ι.app X).baseChange_inv_baseChange_hom_apply R s))
 
+/-- **The action of the point attached to an automorphism.** The point of `H` attached to a monoidal
+automorphism `η` acts on `R ⊗ F X` by the component of `η` at `X`, read on `R ⊗ ω X` through
+`ModuleCat.extendScalarsAlgebraMapIso` and conjugated by the base change of `ι`. -/
+theorem endOfPoint_pointsEquivTensorAutOfIso_symm_apply (R : Type u) [CommRing R] [Algebra K R]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Full]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Faithful]
+    (η : Aut (LaxMonoidalFunctor.of (ω.scalarExtension R))) (X : C) (s : R ⊗[K] F.obj X) :
+    Comodule.endOfPoint (F.obj X) ((pointsEquivTensorAutOfIso F ι R).symm η).ofConv s =
+      (ι.inv.app X).hom.baseChange R
+        ((ModuleCat.extendScalarsAlgebraMapIso (ω.obj X)).hom.hom
+          ((η.asIso.hom.hom.app X).hom
+            ((ModuleCat.extendScalarsAlgebraMapIso (ω.obj X)).inv.hom
+              ((ι.hom.app X).hom.baseChange R s)))) := by
+  have h := extendScalarsAlgebraMapIso_conj_pointsEquivTensorAutOfIso F ι R
+    ((pointsEquivTensorAutOfIso F ι R).symm η) X s
+  rw [MulEquiv.apply_symm_apply] at h
+  rw [h]
+  -- The source of `ι.hom.app X` has the carrier of `F.obj X` by definition.
+  exact ((ι.app X).baseChange_inv_baseChange_hom_apply R _).symm
+
 variable
   [∀ R : CommAlgCat.{u} K, (F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Full]
   [∀ R : CommAlgCat.{u} K, (F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Faithful]
@@ -293,23 +313,6 @@ theorem pointsFunctorIsoTensorAutFunctorOfIso_inv_app_apply (R : CommAlgCat.{u} 
 end Points
 
 section Uniqueness
-
-/-- The linear equivalence of `e ≪≫ f.symm` is `f⁻¹ ∘ e`. -/
-private theorem toLinearMap_toLinearEquivₛ_trans_symm {R : Type*} [Semiring R]
-    {M N P : SemimoduleCat R} (e : M ≅ P) (f : N ≅ P) :
-    (e ≪≫ f.symm).toLinearEquivₛ.toLinearMap = f.inv.hom ∘ₗ e.hom.hom :=
-  LinearMap.ext fun x ↦ by
-    rw [LinearEquiv.coe_toLinearMap, Iso.toLinearEquivₛ_apply, Iso.trans_hom, Iso.symm_hom,
-      SemimoduleCat.comp_apply, LinearMap.comp_apply]
-
-/-- The inverse of the linear equivalence of `e ≪≫ f.symm` is `e⁻¹ ∘ f`. -/
-private theorem toLinearMap_symm_toLinearEquivₛ_trans_symm {R : Type*} [Semiring R]
-    {M N P : SemimoduleCat R} (e : M ≅ P) (f : N ≅ P) :
-    (e ≪≫ f.symm).toLinearEquivₛ.symm.toLinearMap = e.inv.hom ∘ₗ f.hom.hom := by
-  rw [← SemimoduleCat.inv_hom_eq_symm_toLinearMap (e ≪≫ f.symm)
-      (by rw [toLinearMap_toLinearEquivₛ_trans_symm, Iso.trans_hom, Iso.symm_hom,
-        SemimoduleCat.hom_comp]),
-    Iso.trans_inv, Iso.symm_inv, SemimoduleCat.hom_comp]
 
 variable {K : Type u} [Field K] {C : Type v} [Category.{w} C] [MonoidalCategory C]
   {ω : C ⥤ ModuleCat.{u} K} [ω.LaxMonoidal]
@@ -518,8 +521,9 @@ private noncomputable def corestrictObjIsoOfIso (X : C) :
         refine LinearMap.ext fun x ↦ ?_
         simp only [LinearMap.comp_apply]
         exact rTensor_lTensor_coact_bialgEquivOfIso F₁ ι₁ F₂ ι₂ X x
-      rw [toLinearMap_toLinearEquivₛ_trans_symm, Iso.app_hom, Iso.app_inv,
-        FGComoduleCat.corestrict_obj_coact, Comodule.corestrictCoact_eq_lTensor]
+      rw [Iso.toLinearMap_toLinearEquivₛ, Iso.trans_hom, Iso.symm_hom, SemimoduleCat.hom_comp,
+        Iso.app_hom, Iso.app_inv, FGComoduleCat.corestrict_obj_coact,
+        Comodule.corestrictCoact_eq_lTensor]
       -- The goal is stated on the carrier of the corestriction of `F₁ X`, which is the carrier of
       -- `F₁ X` only by definition.
       exact h)
@@ -531,16 +535,18 @@ private theorem corestrictObjIsoOfIso_hom_toLinearMap (X : C) :
   rw [corestrictObjIsoOfIso]
   -- The corestriction of `F₁ X` has the carrier of `F₁ X` only by definition, so the projection
   -- lemma is chained with `trans` rather than rewritten. The same holds for the inverse.
-  exact (FGComoduleCat.isoOfLinearEquiv_hom_toLinearMap _ _).trans
-    (toLinearMap_toLinearEquivₛ_trans_symm (ι₁.app X) (ι₂.app X))
+  exact (FGComoduleCat.isoOfLinearEquiv_hom_toLinearMap _ _).trans <|
+    (ι₁.app X ≪≫ (ι₂.app X).symm).toLinearMap_toLinearEquivₛ.trans (by
+      rw [Iso.trans_hom, Iso.symm_hom, SemimoduleCat.hom_comp, Iso.app_hom, Iso.app_inv])
 
 /-- The linear map of the inverse of `corestrictObjIsoOfIso` is the fibre comparison `ι₁⁻¹ ∘ ι₂`. -/
 private theorem corestrictObjIsoOfIso_inv_toLinearMap (X : C) :
     (corestrictObjIsoOfIso F₁ ι₁ F₂ ι₂ X).inv.hom.toLinearMap =
       (ι₁.inv.app X).hom ∘ₗ (ι₂.hom.app X).hom := by
   rw [corestrictObjIsoOfIso]
-  exact (FGComoduleCat.isoOfLinearEquiv_inv_toLinearMap _ _).trans
-    (toLinearMap_symm_toLinearEquivₛ_trans_symm (ι₁.app X) (ι₂.app X))
+  exact (FGComoduleCat.isoOfLinearEquiv_inv_toLinearMap _ _).trans <|
+    (ι₁.app X ≪≫ (ι₂.app X).symm).toLinearMap_symm_toLinearEquivₛ.trans (by
+      rw [Iso.trans_inv, Iso.symm_inv, SemimoduleCat.hom_comp, Iso.app_hom, Iso.app_inv])
 
 /-- **Compatibility with the functors.** The fibre comparisons `ι₂⁻¹ ∘ ι₁` form a natural
 isomorphism from `F₁` followed by corestriction along `bialgEquivOfIso` to `F₂`

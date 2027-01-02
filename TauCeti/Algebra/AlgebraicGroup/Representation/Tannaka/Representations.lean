@@ -68,6 +68,17 @@ theorem tensorAutEquivPointRepresentation_hom_app
   -- functors, for which `h` is stated. `rw` does not unfold them.
   exact h η
 
+/-- At the comodule of a representation, the inverse comparison evaluates the original automorphism
+on the representation. -/
+@[simp]
+theorem tensorAutEquivPointRepresentation_symm_hom_app
+    (η : Aut (FGPointRepresentationCat.scalarExtensionMonoidalFunctor R H A))
+    (V : FGPointRepresentationCat.{u, v, u} R H) :
+    ((tensorAutEquivPointRepresentation R H A).symm η).asIso.hom.hom.app
+        ((fgPointRepresentationCategoryEquivalence R H).functor.obj V) =
+      η.asIso.hom.hom.app V := by
+  rw [← tensorAutEquivPointRepresentation_hom_app, MulEquiv.apply_symm_apply]
+
 /-- Base change of tensor automorphisms of finite point-representation scalar extension.
 It is the base change of comodule components, transported through the monoidal dictionary. -/
 noncomputable def pointRepresentationTensorAutMapValueHom (B : Type u)
@@ -181,6 +192,17 @@ theorem tensorAutFunctorIsoPointRepresentationTensorAutFunctor_hom_app
           eqToHom (pointRepresentationTensorAutFunctor_obj R H B).symm := by
   simp only [tensorAutFunctorIsoPointRepresentationTensorAutFunctor, NatIso.ofComponents_hom_app,
     Iso.trans_hom, eqToIso.hom]
+
+/-- The inverse of the tensor-automorphism dictionary acts by the inverse of precomposition at each
+value algebra. -/
+theorem tensorAutFunctorIsoPointRepresentationTensorAutFunctor_inv_app
+    (B : CommAlgCat.{u} R) :
+    (tensorAutFunctorIsoPointRepresentationTensorAutFunctor R H).inv.app B =
+      eqToHom (pointRepresentationTensorAutFunctor_obj R H B) ≫
+        (tensorAutEquivPointRepresentation R H B).toGrpIso.inv ≫
+          eqToHom (tensorAutFunctor_obj R H B).symm := by
+  simp only [tensorAutFunctorIsoPointRepresentationTensorAutFunctor, NatIso.ofComponents_inv_app,
+    Iso.trans_inv, eqToIso.inv, Category.assoc]
 
 /-- Evaluation of the tensor-automorphism dictionary after identifying its functor objects. -/
 theorem tensorAutFunctorIsoPointRepresentationTensorAutFunctor_hom_app_apply

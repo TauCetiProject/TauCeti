@@ -184,6 +184,30 @@ theorem reconstructionBialgEquiv_matrixCoefficient (X : C)
       (congrArg₂ (fun ψ y ↦ Comodule.matrixCoefficient (R := K) (C := H)
         (M := F.obj X) ψ y) hφ hx)
 
+/-- The inverse of `reconstructionBialgEquiv ω F ι` sends the matrix coefficient of `φ` and `x` in
+the `H`-comodule `F X` to the coefficient of the corresponding functional and vector in the
+reconstructed comodule `ω X`, transported along `ι`. -/
+@[simp]
+theorem reconstructionBialgEquiv_symm_matrixCoefficient (X : C) (φ : Module.Dual K (F.obj X))
+    (x : F.obj X) :
+    (ω.reconstructionBialgEquiv F ι).symm (Comodule.matrixCoefficient (C := H) φ x) =
+      -- The type ascription selects the structures of the reconstructed comodule `ω X`, whose
+      -- carrier is that of `ω.obj X` by definition.
+      (Comodule.matrixCoefficient (C := ω.ReconstructionCoalgebra) :
+          Module.Dual K (ω.toReconstructionComodule.obj X) → ω.toReconstructionComodule.obj X → _)
+        (φ ∘ₗ (ι.inv.app X).hom) ((ι.hom.app X).hom x) := by
+  have hφ : (φ ∘ₗ (ι.inv.app X).hom) ∘ₗ (ι.hom.app X).hom = φ := by
+    rw [LinearMap.comp_assoc, ← SemimoduleCat.hom_comp, Iso.hom_inv_id_app, SemimoduleCat.hom_id,
+      LinearMap.comp_id]
+  have hx : (ι.inv.app X).hom ((ι.hom.app X).hom x) = x := by
+    rw [← LinearMap.comp_apply, ← SemimoduleCat.hom_comp, Iso.hom_inv_id_app, SemimoduleCat.hom_id,
+      LinearMap.id_apply]
+  refine (EquivLike.injective (ω.reconstructionBialgEquiv F ι)) ?_
+  -- The carriers of `F X` and of the comodule `ω X` are those of `ι` at `X` by definition.
+  exact (BialgEquiv.apply_symm_apply _ _).trans
+    ((congrArg₂ (fun ψ y ↦ Comodule.matrixCoefficient (R := K) (C := H) (M := F.obj X) ψ y)
+      hφ hx).symm.trans (ω.reconstructionBialgEquiv_matrixCoefficient F ι X _ _).symm)
+
 /-- The comparison of reconstruction with a marked functor to comodules is monoidal. -/
 instance : NatTrans.IsMonoidal (ω.reconstructionCorestrictIso F ι).hom := by
   rw [reconstructionCorestrictIso]
@@ -245,5 +269,21 @@ theorem moduleFiberFunctorReconstructionBialgEquiv_matrixCoefficient
     (hι := inferInstanceAs (NatTrans.IsMonoidal
       (Functor.leftUnitor (forget₂ (FGComoduleCat.{u, u, u} K H) (SemimoduleCat.{u} K))).hom))
     M φ x
+
+/-- The inverse of `moduleFiberFunctorReconstructionBialgEquiv` sends the matrix coefficient of `φ`
+and `x` in `M` to the coefficient of `φ` and `x` in the comodule reconstructed from `M`. -/
+@[simp]
+theorem moduleFiberFunctorReconstructionBialgEquiv_symm_matrixCoefficient
+    (M : FGComoduleCat.{u, u, u} K H) (φ : Module.Dual K M) (x : M) :
+    (moduleFiberFunctorReconstructionBialgEquiv K H).symm
+        (Comodule.matrixCoefficient (C := H) φ x) =
+      -- The type ascription selects the structures of the reconstructed comodule, whose carrier is
+      -- that of `M` by definition.
+      (Comodule.matrixCoefficient (C := (moduleFiberFunctor K H).ReconstructionCoalgebra) :
+        Module.Dual K ((moduleFiberFunctor K H).toReconstructionComodule.obj M) →
+          (moduleFiberFunctor K H).toReconstructionComodule.obj M → _) φ x := by
+  refine (EquivLike.injective (moduleFiberFunctorReconstructionBialgEquiv K H)) ?_
+  exact (BialgEquiv.apply_symm_apply _ _).trans
+    (moduleFiberFunctorReconstructionBialgEquiv_matrixCoefficient K H M φ x).symm
 
 end TauCeti.FGComoduleCat

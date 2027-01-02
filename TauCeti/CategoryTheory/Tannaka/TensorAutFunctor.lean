@@ -249,6 +249,28 @@ theorem tensorAutEquivOfIso_apply_asIso_hom_hom_app (R : Type u) [CommRing R] [A
           (ModuleCat.extendScalars (algebraMap K R)).map (ι.hom.app X) := by
   rw [tensorAutEquivOfIso_apply, tensorAutMapOfIso_apply_asIso_hom_hom_app]
 
+/-- The component at `F.obj X` of the inverse transport of a monoidal automorphism is its component
+at `X`, conjugated by the scalar extension of `ι`. -/
+@[simp]
+theorem tensorAutEquivOfIso_symm_apply_asIso_hom_hom_app (R : Type u) [CommRing R] [Algebra K R]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Full]
+    [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Faithful]
+    (η : Aut (LaxMonoidalFunctor.of (ω.scalarExtension R))) (X : C) :
+    ((tensorAutEquivOfIso F ι R).symm η).asIso.hom.hom.app (F.obj X) =
+      (ModuleCat.extendScalars (algebraMap K R)).map (ι.hom.app X) ≫
+        η.asIso.hom.hom.app X ≫
+          (ModuleCat.extendScalars (algebraMap K R)).map (ι.inv.app X) := by
+  obtain ⟨θ, rfl⟩ := (tensorAutEquivOfIso F ι R).surjective η
+  let S := ModuleCat.extendScalars (algebraMap K R)
+  have h (f : S.obj ((F ⋙ ω').obj X) ⟶ S.obj ((F ⋙ ω').obj X)) :
+      f = S.map (ι.hom.app X) ≫ (S.map (ι.inv.app X) ≫ f ≫ S.map (ι.hom.app X)) ≫
+        S.map (ι.inv.app X) := by
+    simp only [Category.assoc, ← Functor.map_comp, ← Functor.map_comp_assoc, Iso.hom_inv_id_app,
+      Functor.map_id, Category.comp_id, Category.id_comp]
+  rw [MulEquiv.symm_apply_apply, tensorAutEquivOfIso_apply_asIso_hom_hom_app]
+  -- The component of `θ` is an endomorphism as in `h` by unfolding `scalarExtension`.
+  exact h _
+
 /-- The transport `tensorAutEquivOfIso` commutes with base change of the value algebra. -/
 theorem tensorAutEquivOfIso_tensorAutMapValue
     [(F.precomposeLaxMonoidal (E := ModuleCat.{u} R)).Full]
@@ -292,6 +314,13 @@ noncomputable def tensorAutFunctorIsoOfIso : ω'.tensorAutFunctor ≅ ω.tensorA
 theorem tensorAutFunctorIsoOfIso_hom_app (R : CommAlgCat.{u} K) :
     (tensorAutFunctorIsoOfIso F ι).hom.app R = (tensorAutEquivOfIso F ι R).toGrpIso.hom := by
   simp only [tensorAutFunctorIsoOfIso, NatIso.ofComponents_hom_app]
+
+/-- The components of the inverse of `tensorAutFunctorIsoOfIso` are the inverses of the transports
+`tensorAutEquivOfIso`. -/
+@[simp]
+theorem tensorAutFunctorIsoOfIso_inv_app (R : CommAlgCat.{u} K) :
+    (tensorAutFunctorIsoOfIso F ι).inv.app R = (tensorAutEquivOfIso F ι R).toGrpIso.inv := by
+  simp only [tensorAutFunctorIsoOfIso, NatIso.ofComponents_inv_app]
 
 end TransportFunctor
 

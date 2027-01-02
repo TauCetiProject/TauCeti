@@ -186,6 +186,17 @@ theorem whiskerRightAutEquiv_apply (F : C ⥤ D) [F.LaxMonoidal] (G : D ⥤ E)
     whiskerRightAutEquiv F G u = whiskerRightAut F G u := by
   rw [whiskerRightAutEquiv, MulEquiv.ofBijective_apply]
 
+/-- `G` sends the components of the inverse image of a monoidal natural automorphism under
+`whiskerRightAutEquiv F G` to the components of that automorphism. -/
+@[simp]
+theorem map_whiskerRightAutEquiv_symm_apply_asIso_hom_hom_app (F : C ⥤ D) [F.LaxMonoidal]
+    (G : D ⥤ E) [G.LaxMonoidal] [G.Full] [G.Faithful]
+    [∀ X Y : C, Epi (Functor.LaxMonoidal.μ G (F.obj X) (F.obj Y))]
+    (u : Aut (LaxMonoidalFunctor.of (F ⋙ G))) (X : C) :
+    G.map (((whiskerRightAutEquiv F G).symm u).asIso.hom.hom.app X) = u.asIso.hom.hom.app X := by
+  rw [← whiskerRightAut_apply_asIso_hom_hom_app, ← whiskerRightAutEquiv_apply,
+    MulEquiv.apply_symm_apply]
+
 /-- Whiskering monoidal natural automorphisms of `G` on the left with a lax monoidal functor
 `F`. This is `Functor.mapAut` for `F.precomposeLaxMonoidal`, typed through
 `LaxMonoidalFunctor.of (F ⋙ G)`. -/
@@ -228,6 +239,15 @@ theorem whiskerLeftAutEquiv_apply (G : D ⥤ E) [G.LaxMonoidal]
   -- definitions. This is `Aut (of (F ⋙ G))` by definition, but `rw` does not see it.
   exact (FullyFaithful.ofFullyFaithful
     (F.precomposeLaxMonoidal (E := E))).autMulEquivOfFullyFaithful_apply (of G) u
+
+/-- The component at `F.obj X` of the inverse image of a monoidal natural automorphism under
+`whiskerLeftAutEquiv F G` is its component at `X`. -/
+@[simp]
+theorem whiskerLeftAutEquiv_symm_apply_asIso_hom_hom_app (G : D ⥤ E) [G.LaxMonoidal]
+    (u : Aut (LaxMonoidalFunctor.of (F ⋙ G))) (X : C) :
+    ((whiskerLeftAutEquiv F G).symm u).asIso.hom.hom.app (F.obj X) = u.asIso.hom.hom.app X := by
+  rw [← whiskerLeftAut_apply_asIso_hom_hom_app, ← whiskerLeftAutEquiv_apply,
+    MulEquiv.apply_symm_apply]
 
 end FullyFaithful
 
