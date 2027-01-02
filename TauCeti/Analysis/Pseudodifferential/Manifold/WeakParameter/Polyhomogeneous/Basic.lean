@@ -93,6 +93,14 @@ variable {R : Opens ℂ} {d m m' μ : ℝ}
   {P : R → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 
+/-- The weakly polyhomogeneous pseudodifferential operators are the operators whose chart symbols
+lie in the space of weakly polyhomogeneous symbols of degree `μ`. -/
+theorem weaklyPolyhomogeneousPseudodifferentialOperators_def :
+    weaklyPolyhomogeneousPseudodifferentialOperators (n := n) (M := M) R d m μ =
+      weakParameterPseudodifferentialOperatorsOfSymbols
+        (WeakParameterSymbol.polyhomogeneousSubmodule n R ℂ ℂ d m μ) :=
+  (rfl)
+
 theorem mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff :
     P ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ ↔
       IsUniformlyProperlySupported P ∧

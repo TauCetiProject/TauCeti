@@ -167,6 +167,15 @@ theorem restrict_mem_weakParameterPseudodifferentialOperatorsOfSymbols {R' : Ope
     let ⟨b, hbS, hb⟩ := hS a haS
     ⟨b, hbS, fun r u x ↦ by rw [hb r r.property, ← ha]⟩⟩
 
+/-- **Monotonicity in the symbol space.** An operator with symbols in `S` has symbols in every
+larger space `S'`. -/
+theorem weakParameterPseudodifferentialOperatorsOfSymbols_mono
+    {S' : Submodule ℂ (WeakParameterSymbol n R ℂ ℂ d m)} (h : S ≤ S') :
+    weakParameterPseudodifferentialOperatorsOfSymbols (M := M) S ≤
+      weakParameterPseudodifferentialOperatorsOfSymbols S' :=
+  fun _ hP ↦ restrict_mem_weakParameterPseudodifferentialOperatorsOfSymbols le_rfl
+    (fun a ha ↦ ⟨a, h ha, fun _ _ ↦ rfl⟩) hP
+
 /-- **Classical operators as constant families.** If `S` contains the classical symbols of order
 `m`, as symbols that do not depend on the parameter, then a classical pseudodifferential operator of
 order `m` is a constant family with symbols in `S`. -/
@@ -294,6 +303,14 @@ def weakParameterPseudodifferentialOperators (R : Opens ℂ) (d m : ℝ) :
   weakParameterPseudodifferentialOperatorsOfSymbols
     (⊤ : Submodule ℂ (WeakParameterSymbol n R ℂ ℂ d m))
 
+/-- The weakly parametric pseudodifferential operators are the operators whose chart symbols may be
+any weakly parameter-dependent symbols of the same orders. -/
+theorem weakParameterPseudodifferentialOperators_def :
+    weakParameterPseudodifferentialOperators (n := n) (M := M) R d m =
+      weakParameterPseudodifferentialOperatorsOfSymbols
+        (⊤ : Submodule ℂ (WeakParameterSymbol n R ℂ ℂ d m)) :=
+  (rfl)
+
 theorem mem_weakParameterPseudodifferentialOperators_iff :
     P ∈ weakParameterPseudodifferentialOperators R d m ↔ IsUniformlyProperlySupported P ∧
       ∀ (e : OpenPartialHomeomorph M (CoordinateSpace n))
@@ -311,8 +328,8 @@ theorem
     (S : Submodule ℂ (WeakParameterSymbol n R ℂ ℂ d m)) :
     weakParameterPseudodifferentialOperatorsOfSymbols (M := M) S ≤
       weakParameterPseudodifferentialOperators R d m :=
-  fun _ hP ↦ restrict_mem_weakParameterPseudodifferentialOperatorsOfSymbols le_rfl
-    (fun a _ ↦ ⟨a, Submodule.mem_top, fun _ _ ↦ rfl⟩) hP
+  (weakParameterPseudodifferentialOperatorsOfSymbols_mono le_top).trans_eq
+    weakParameterPseudodifferentialOperators_def.symm
 
 /-- The weakly parameter-dependent symbol of the chart compressions of a family by `φ` and `ψ` has
 compact spatial support, since at every parameter the outputs of the compression are supported in
