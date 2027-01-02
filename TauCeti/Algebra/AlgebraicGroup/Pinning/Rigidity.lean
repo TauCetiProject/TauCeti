@@ -46,8 +46,9 @@ simple roots of `P` is a hypothesis too.
   its action on the characters of `T`.
 * `TauCeti.Pinning.baseChange_characterAction_injective_of_rootGroups`: the same for the base change
   of a pinning to a Noetherian ring with connected spectrum.
-* `TauCeti.Pinning.subsingleton_pinnedAut_baseChange_of_rootGroups`: a pinned group of rank one
-  which is not a torus has no nontrivial pinned automorphisms.
+* `TauCeti.Pinning.subsingleton_pinnedAut_baseChange_of_rootGroups`: for a pinning of rank one
+  with root groups and a nonempty base of simple roots, the base change to a Noetherian ring with
+  connected spectrum has no nontrivial pinned automorphisms.
 
 ## References
 
@@ -139,9 +140,11 @@ theorem baseChange_characterAction_injective_of_rootGroups (P : Pinning R L r)
     fun i hi ↦ (P.isSimpleRoot_baseChange_iff S _).mpr (hb i hi)
 
 omit [IsNoetherianRing R] in
-/-- **A pinned group of rank one with root groups has no nontrivial pinned automorphisms**, in every
-characteristic, also after base change to a Noetherian ring with connected spectrum. The simple
-roots of the pinning are those of a base `b`, which is not empty. Examples are `SL₂` and `PGL₂`. -/
+/-- **Pinnings of rank one have no nontrivial automorphisms after base change**, in every
+characteristic. Let `P` be a pinning of rank one whose torus has a system of root groups, for a root
+datum with a nonempty base `b` which gives the simple roots of `P`. Then the base change of `P` to a
+Noetherian ring with connected spectrum has no nontrivial pinned automorphisms. Examples are the
+standard pinnings of `SL₂` and `PGL₂`. -/
 theorem subsingleton_pinnedAut_baseChange_of_rootGroups (P : Pinning R L 1)
     {Q : RootDatum ι (ULift.{u} (Fin 1) →₀ ℤ) Y} (D : P.torus.RootGroups Q) (b : Q.Base)
     (hb : ∀ i, P.torus.IsSimpleRoot P.borel (Q.root i) ↔ i ∈ b.support) {i : ι}
