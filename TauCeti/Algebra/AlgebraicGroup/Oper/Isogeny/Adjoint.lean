@@ -62,7 +62,7 @@ universe u v v' w w' x
 
 variable {k H H' M M' : Type u} {ι : Type v} {ι' : Type v'} {N : Type w} {N' : Type w'}
   [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
-  [CommRing H'] [HopfAlgebra k H'] [Algebra.FiniteType k H']
+  [CommRing H'] [HopfAlgebra k H'] [Module.Finite k (Bialgebra.CotangentSpace k H')]
   [AddCommGroup M] [AddCommGroup N] [AddCommGroup M'] [AddCommGroup N'] [Finite ι] [Finite ι']
   {P : RootDatum ι M N} {P' : RootDatum ι' M' N'} {φ : H' →ₐc[k] H}
   {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
@@ -82,9 +82,9 @@ variable {e' : ∀ i : b'.support,
   (h : φ.IsBasedTangentIso π π' b b' f)
 
 include hspan in
-omit [CharZero k] [Algebra.FiniteType k H'] [Finite ι'] in
+omit [CharZero k] [Finite ι'] in
 /-- The torus of the adjoint group is a closed subgroup. -/
-private theorem surjective_of_negSimpleFrame [Module.Finite k (Bialgebra.CotangentSpace k H')]
+private theorem surjective_of_negSimpleFrame
     (e' : ∀ i : b'.support,
       k ≃ₗ[k] adjointWeightSpace π' (Multiplicative.ofAdd (-(P'.root i)))) :
     Function.Surjective π' :=

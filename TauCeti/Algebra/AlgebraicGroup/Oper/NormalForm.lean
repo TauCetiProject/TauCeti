@@ -13,9 +13,9 @@ import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 /-!
 # Drinfeld–Sokolov coordinates of opers on the trivial torsor
 
-Let `G = Spec H` be an affine group scheme of finite type over a field `k` of characteristic zero,
-with a homomorphism `T → G` from the split torus of a root datum `P` with a base `b`, and let
-`D + A` be a connection on the trivial `G`-torsor over a differential algebra `B`, as in
+Let `G = Spec H` be an affine group scheme over a field `k` of characteristic zero whose cotangent
+space at the identity is finite-dimensional, for instance one of finite type, with a homomorphism
+`T → G` from the split torus of a root datum `P` with a base `b`, and let `D + A` be a connection on the trivial `G`-torsor over a differential algebra `B`, as in
 `TauCeti.Algebra.AlgebraicGroup.Oper.Basic`. Write `f = ∑ᵢ fᵢ` for the sum of the chosen negative
 simple root vectors and `T(B) N(B)` for the group `BialgHom.operGaugeGroup` of gauge transformations
 of opers.
@@ -187,7 +187,7 @@ end Fin
 
 section Algebraic
 
-variable [Algebra.FiniteType k H] [Finite ι]
+variable [Module.Finite k (Bialgebra.CotangentSpace k H)] [Finite ι]
   {e : ∀ i : b.support,
     k ≃ₗ[k] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
   {e₀ : Module.Dual k (Bialgebra.CotangentSpace k H)}

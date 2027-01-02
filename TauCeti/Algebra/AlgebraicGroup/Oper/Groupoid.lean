@@ -23,11 +23,11 @@ connections that preserve the reduction to the Borel subgroup, that is, the isom
 The groupoid is a wide subcategory of `Derivation.OperIsomonodromyGroupoid`, whose arrows are all
 isomorphisms of the underlying connections.
 
-Now let `G` be of finite type over a field of characteristic zero, suppose that the roots span the
-character lattice of `T`, and let `(2ρ^∨, e₀, ∑ᵢ fᵢ)` be an `sl₂` triple in the Lie algebra of `G`.
-A basis `p` of the centralizer of `e₀`, indexed by a finite type `κ`, gives the Drinfeld–Sokolov
-coordinates of `TauCeti.Algebra.AlgebraicGroup.Oper.NormalForm`. In terms of the groupoid the normal
-form says that
+Now let `G` be over a field of characteristic zero, with a finite-dimensional cotangent space at the
+identity, suppose that the roots span the character lattice of `T`, and let `(2ρ^∨, e₀, ∑ᵢ fᵢ)` be
+an `sl₂` triple in the Lie algebra of `G`. A basis `p` of the centralizer of `e₀`, indexed by a
+finite type `κ`, gives the Drinfeld–Sokolov coordinates of
+`TauCeti.Algebra.AlgebraicGroup.Oper.NormalForm`. In terms of the groupoid the normal form says that
 
 ```text
 (κ → B) → OperGroupoid,   q ↦ D + ∑ᵢ fᵢ + ∑ⱼ qⱼ pⱼ,
@@ -357,7 +357,8 @@ namespace IsSl2Triple
 open Derivation
 
 variable {k H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Field k] [CharZero k]
-  [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [AddCommGroup M] [AddCommGroup N]
+  [CommRing H] [HopfAlgebra k H] [Module.Finite k (Bialgebra.CotangentSpace k H)]
+  [AddCommGroup M] [AddCommGroup N]
   {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
   [Finite ι] {P : RootDatum ι M N} {b : P.Base}
   {B : Type*} [CommRing B] [Algebra k B]
