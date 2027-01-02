@@ -51,8 +51,8 @@ has characteristic function `exp (n (φ(t / a n) - 1) - i t b n / a n)`. Its Lé
 `(x, ∞)` the mass `n P(X 0 > x a n)`, which tends to `C_α s ^ α (1 + β) x ^ (-α)`, the mass given by
 the Lévy measure of the limit law. The criterion `TauCeti.tendsto_of_tendsto_levyMeasure_tails`
 then gives the convergence of these compound Poisson laws. Finally `φ(t / a n) ^ n` and
-`exp (n (φ(t / a n) - 1))` differ by at most `2 n ‖φ(t / a n) - 1‖ ^ 2`, which tends to zero because
-`X 0` has absolute moments of all orders less than `α`.
+`exp (n (φ(t / a n) - 1))` differ by at most `n ‖φ(t / a n) - 1‖ ^ 2 / 2`, which tends to zero
+because `X 0` has absolute moments of all orders less than `α`.
 
 ## Main results
 
@@ -227,9 +227,8 @@ private theorem tendsto_charFun_pow_of_tendsto_tails
     aemeasurable_id'.integrable_abs_rpow_of_isBigO_tails (by linarith [hα.1]) hpα
       (hright.isBigO_one ℝ) (hleft.isBigO_one ℝ)
   have hlim := (tendsto_natCast_mul_sq_norm_charFun_sub_measureReal_univ hα.1 (by linarith) hp1.le
-    hint t).const_mul 2
-  simp only [smul_eq_mul, inv_mul_eq_div, probReal_univ, Complex.ofReal_one, mul_zero,
-    ← mul_assoc] at hlim
+    hint t).div_const 2
+  simp only [smul_eq_mul, inv_mul_eq_div, probReal_univ, Complex.ofReal_one, zero_div] at hlim
   refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_ hlim
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hsplit : Complex.exp ((rowTriplet μ n ((n : ℝ) ^ α⁻¹) (b n)).exponent t) =

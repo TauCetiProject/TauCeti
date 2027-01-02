@@ -9,7 +9,7 @@ public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.InfinitelyDivisible.LaplaceExponent
 import TauCeti.Algebra.Order.Interval.Set.Group
-import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.Exponential.Remainder
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.Probability.Distributions.CompoundPoisson.Transforms
 import TauCeti.Probability.InfinitelyDivisible.Convergence
