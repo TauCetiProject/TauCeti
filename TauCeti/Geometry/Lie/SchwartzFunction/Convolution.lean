@@ -39,6 +39,8 @@ to a constant.
   the derivatives.
 * `TauCeti.LieSchwartzFunction.integral_pow_mul_invariantDeriv_le`: the bound by a Schwartz
   seminorm.
+* `TauCeti.LieSchwartzFunction.integrable_smul_of_hasModerateGrowth`: the product with a
+  vector-valued function of moderate growth is integrable.
 * `TauCeti.LieSchwartzFunction.exists_forall_seminorm_convolution_le`: the seminorms of a
   convolution.
 * `TauCeti.LieSchwartzFunction.continuous_convolution`: convolution is jointly continuous.
@@ -114,6 +116,19 @@ protected theorem integrable (hH : H.HasIntegrableInvPow μ) (f : LieSchwartzFun
     Integrable f μ :=
   (integrable_norm_iff f.continuous.aestronglyMeasurable).1 <| by
     simpa using integrable_pow_mul_invariantDeriv hH 0 [] [] f
+
+/-- The product of a Schwartz function and a function of moderate growth with values in a normed
+space is integrable. -/
+theorem integrable_smul_of_hasModerateGrowth {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    (hH : H.HasIntegrableInvPow μ) (f : LieSchwartzFunction I H) {φ : G → F}
+    (hφ : AEStronglyMeasurable φ μ) (h : HasModerateGrowth ⇑H φ) :
+    Integrable (fun g ↦ f g • φ g) μ := by
+  obtain ⟨C, n, hle⟩ := (HasModerateGrowth.iff_nat H.one_le).1 h
+  have hi : Integrable (fun g ↦ C * (H g ^ n * ‖f g‖)) μ := by
+    simpa using (integrable_pow_mul_invariantDeriv hH n [] [] f).const_mul C
+  refine hi.mono' (f.continuous.aestronglyMeasurable.smul hφ) (.of_forall fun g ↦ ?_)
+  calc ‖f g • φ g‖ ≤ ‖f g‖ * (C * H g ^ n) := by rw [norm_smul]; gcongr; exact hle g
+    _ = C * (H g ^ n * ‖f g‖) := by ring
 
 /-- The integrand of the convolution of two Schwartz functions is integrable. -/
 theorem integrable_mul_inv_mul [SecondCountableTopology G] (hH : H.HasIntegrableInvPow μ)

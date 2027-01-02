@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.Stage
 public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.GroupAction
+public import TauCeti.RepresentationTheory.Continuous.ModerateGrowth
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 import TauCeti.RepresentationTheory.Continuous.EnvelopingAction
 import TauCeti.RepresentationTheory.Continuous.SmoothOrbit
@@ -44,8 +45,8 @@ connected group every ideal is stable, by `TauCeti.Lie.centerAd_eq_one`.
 
 * `TauCeti.UniformGrowthStage.continuous_smoothAutomorphicStageContRepresentation`: the action is
   jointly continuous.
-* `TauCeti.UniformGrowthStage.exists_seminorm_smoothAutomorphicStageContRepresentation_le_pow`: the
-  action has moderate growth.
+* `TauCeti.UniformGrowthStage.isOfModerateGrowth_smoothAutomorphicStageContRepresentation`: the
+  action has moderate growth, if the adjoint representation has moderate growth for the height.
 * `TauCeti.UniformGrowthStage.tendsto_slope_smoothAutomorphicStageContRepresentation`,
   `TauCeti.UniformGrowthStage.contMDiff_comp_smoothAutomorphicStageContRepresentation`: orbit maps
   are smooth, and their derivative is the derived action.
@@ -160,20 +161,12 @@ theorem continuous_smoothAutomorphicStageContRepresentation :
       (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
 
 /-- **The action on the stage has moderate growth**, if the matrix coefficients of the adjoint
-representation have moderate growth for the height: for every continuous seminorm `p` of the stage
-there are a continuous seminorm `q` and an exponent `n` with `p (R(g) f) ≤ H (g, 1) ^ n * q f`. -/
-theorem exists_seminorm_smoothAutomorphicStageContRepresentation_le_pow
+representation have moderate growth for the height. -/
+theorem isOfModerateGrowth_smoothAutomorphicStageContRepresentation
     (hAd : ∀ (X : GroupLieAlgebra I G) (l : GroupLieAlgebra I G →ₗ[ℝ] ℝ),
-      HasModerateGrowth H.restrictFst fun g ↦ l (Lie.tangentAd (I := I) g X))
-    {p : Seminorm ℂ (smoothAutomorphicStage I H Γ J N 𝔞)} (hp : Continuous p) :
-    ∃ q : Seminorm ℂ (smoothAutomorphicStage I H Γ J N 𝔞), Continuous q ∧ ∃ n : ℕ, ∀ g f,
-      p (smoothAutomorphicStageContRepresentation H Γ J N h𝔞 g f) ≤ H (g, 1) ^ n * q f := by
-  have := (withSeminorms I H Γ J N).toPolynormableSpace
-  obtain ⟨p', hp', hle⟩ := Seminorm.exists_le_comp_of_isInducing hp
-    (f := (smoothAutomorphicStage I H Γ J N 𝔞).subtype) .subtypeVal
-  obtain ⟨q, hq, n, h⟩ := exists_seminorm_contRepresentation_le_pow hAd hp'
-  exact ⟨q.comp (Submodule.subtype _), hq.comp continuous_subtypeVal, n,
-    fun g f ↦ (hle _).trans (by simpa using h g f)⟩
+      HasModerateGrowth H.restrictFst fun g ↦ l (Lie.tangentAd (I := I) g X)) :
+    (smoothAutomorphicStageContRepresentation H Γ J N h𝔞).IsOfModerateGrowth H.restrictFst :=
+  (isOfModerateGrowth_contRepresentation hAd).subrepresentation _
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
@@ -215,7 +208,7 @@ has finitely many components. The stages have open level, real exponent and an i
 codimension which is stable under the adjoint action, so `G` acts on each of them. If the model with
 corners is boundaryless, they are Fréchet spaces (`completeSpace_smoothAutomorphicStage`). The
 action has moderate growth if the adjoint representation has moderate growth for the height
-(`exists_seminorm_smoothAutomorphicStageContRepresentation_le_pow`). -/
+(`isOfModerateGrowth_smoothAutomorphicStageContRepresentation`). -/
 theorem mem_smoothAutomorphicForms_iff_exists_stable_stage [FiniteDimensional ℝ E]
     [IsTopologicalGroup G] [Finite (G ⧸ Subgroup.connectedComponentOfOne G)]
     {f : adelicSmoothFunctions I G D} :

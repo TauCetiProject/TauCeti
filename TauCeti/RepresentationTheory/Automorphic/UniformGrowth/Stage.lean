@@ -42,7 +42,8 @@ Hausdorff.
 * `TauCeti.UniformGrowthStage.withSeminorms_of_span_eq_top`: the seminorms of a spanning family of
   the enveloping algebra define the topology.
 * `TauCeti.UniformGrowthStage.instLocallyConvexSpace`: the topology is locally convex.
-* `TauCeti.UniformGrowthStage.continuous_toSmooth_apply`: evaluation at a point is continuous.
+* `TauCeti.UniformGrowthStage.continuous_toSmooth_apply`, `TauCeti.UniformGrowthStage.evalCLM`:
+  evaluation at a point is continuous.
 
 ## References
 
@@ -292,6 +293,10 @@ instance instIsUniformAddGroup : IsUniformAddGroup (UniformGrowthStage I H Γ J 
 instance instLocallyConvexSpace : LocallyConvexSpace ℝ (UniformGrowthStage I H Γ J N) :=
   (withSeminorms I H Γ J N).toLocallyConvexSpace
 
+/-- The topology of the stage is given by its continuous complex seminorms. -/
+instance instPolynormableSpace : PolynormableSpace ℂ (UniformGrowthStage I H Γ J N) :=
+  (withSeminorms I H Γ J N).toPolynormableSpace
+
 theorem continuous_seminorm (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     Continuous (seminorm u : Seminorm ℂ (UniformGrowthStage I H Γ J N)) :=
   (withSeminorms I H Γ J N).continuous_seminorm u
@@ -312,6 +317,16 @@ theorem continuous_toSmooth_apply (x : G × D) :
     (derivAt 1 x) (Seminorm.IsBounded.of_real (q := fun _ : Unit ↦ normSeminorm ℂ ℂ)
       (fun _ ↦ ⟨{1}, H x ^ N, fun f ↦ ?_⟩) ()) |>.congr fun f ↦ by simp [derivAt_apply]
   simpa [derivAt_apply, mul_comm] using norm_representation_le 1 f x
+
+/-- Evaluation at a point, as a continuous linear functional on the stage. -/
+def evalCLM (x : G × D) : StrongDual ℂ (UniformGrowthStage I H Γ J N) :=
+  ⟨LinearMap.proj x ∘ₗ (adelicSmoothFunctions I G D).toSubmodule.subtype ∘ₗ toSmooth I H Γ J N,
+    continuous_toSmooth_apply x⟩
+
+@[simp]
+theorem evalCLM_apply (x : G × D) (f : UniformGrowthStage I H Γ J N) :
+    evalCLM x f = (toSmooth I H Γ J N f).val x :=
+  (rfl)
 
 /-- **The seminorms of a family spanning the enveloping algebra define the topology.** -/
 theorem withSeminorms_of_span_eq_top {κ : Type*}

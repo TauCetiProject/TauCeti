@@ -41,6 +41,8 @@ continuous representations.
   strongly continuous.
 * `ContRepresentation.continuousAt_apply_prod_zero_of_withSeminorms`: if the operators are
   equicontinuous near `g₀` for the seminorms of the space, the action is continuous at `(g₀, 0)`.
+* `ContRepresentation.continuousAt_apply_prod`: the action is continuous at `(g₀, v₀)` if it is
+  continuous at `(g₀, 0)` and the orbit map of `v₀` is continuous at `g₀`.
 * `ContRepresentation.continuous_apply_prod_of_continuousAt`: a representation of a group acts
   jointly continuously if the action is continuous at `(1, 0)` and the orbit maps are continuous
   at `1`.
@@ -145,6 +147,19 @@ theorem continuousAt_apply_prod_zero_of_withSeminorms {𝕜 ι : Type*} [NormedF
   rw [sub_zero]
   exact hx x.2
 
+/-- **Continuity at `(g₀, v₀)` from continuity at `(g₀, 0)`.** The action `(g, v) ↦ π g v` is
+continuous at `(g₀, v₀)` if it is continuous at `(g₀, 0)` and the orbit map `g ↦ π g v₀` is
+continuous at `g₀`. -/
+theorem continuousAt_apply_prod {g₀ : G} {v₀ : V}
+    (h₀ : ContinuousAt (fun p : G × V ↦ π p.1 p.2) (g₀, 0))
+    (h : ContinuousAt (fun g ↦ π g v₀) g₀) :
+    ContinuousAt (fun p : G × V ↦ π p.1 p.2) (g₀, v₀) := by
+  -- Write `π g v = π g (v - v₀) + π g v₀`.
+  have hsub : ContinuousAt (fun p : G × V ↦ π p.1 (p.2 - v₀)) (g₀, v₀) :=
+    h₀.comp_of_eq (f := fun p : G × V ↦ (p.1, p.2 - v₀))
+      (continuous_fst.prodMk (continuous_snd.sub continuous_const)).continuousAt (by simp)
+  simpa [Pi.add_def] using hsub.add (h.comp_of_eq continuous_fst.continuousAt rfl)
+
 end StrongContinuity
 
 section JointContinuityAtOne
@@ -162,12 +177,9 @@ theorem continuous_apply_prod_of_continuousAt
     (h₀ : ContinuousAt (fun p : G × V ↦ π p.1 p.2) (1, 0))
     (h₁ : ∀ v, ContinuousAt (fun g ↦ π g v) 1) : Continuous fun p : G × V ↦ π p.1 p.2 := by
   refine continuous_iff_continuousAt.2 fun ⟨g₀, v₀⟩ ↦ ?_
-  -- At `(1, v₀)` use `π g v = π g (v - v₀) + π g v₀`, then translate by `g₀`.
+  -- Translate the continuity at `(1, v₀)` by `g₀`.
   have hone : Tendsto (fun p : G × V ↦ π p.1 p.2) (𝓝 (1, v₀)) (𝓝 v₀) := by
-    have hsub : Tendsto (fun p : G × V ↦ (p.1, p.2 - v₀)) (𝓝 (1, v₀)) (𝓝 (1, 0)) :=
-      (continuous_fst.prodMk (continuous_snd.sub continuous_const)).tendsto' _ _ (by simp)
-    simpa [Function.comp_def] using
-      (h₀.tendsto.comp hsub).add ((h₁ v₀).tendsto.comp (continuous_fst.tendsto (1, v₀)))
+    simpa using (continuousAt_apply_prod h₀ (h₁ v₀)).tendsto
   have htranslate : Tendsto (fun p : G × V ↦ (g₀⁻¹ • p.1, p.2)) (𝓝 (g₀, v₀)) (𝓝 (1, v₀)) :=
     ((continuous_fst.const_smul g₀⁻¹).prodMk continuous_snd).tendsto' _ _ (by simp)
   refine (((π g₀).continuous.tendsto v₀).comp (hone.comp htranslate)).congr fun p ↦ ?_
@@ -274,20 +286,13 @@ on a real Banach space is jointly continuous: near `(g₀, v₀)`,
 `ContRepresentation.exists_norm_apply_le_of_isCompact` and the second is continuous in `g`. -/
 theorem continuous_apply_prod [WeaklyLocallyCompactSpace G] (hπ : ∀ v, Continuous fun g ↦ π g v) :
     Continuous fun p : G × V ↦ π p.1 p.2 := by
-  refine continuous_iff_continuousAt.2 fun ⟨g₀, v₀⟩ ↦ ?_
+  refine continuous_iff_continuousAt.2 fun ⟨g₀, v₀⟩ ↦
+    continuousAt_apply_prod ?_ (hπ v₀).continuousAt
   obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds g₀
   obtain ⟨C, -, hC⟩ := exists_norm_apply_le_of_isCompact hπ hKc
-  have hsplit : (fun p : G × V ↦ π p.1 p.2) = fun p ↦ π p.1 (p.2 - v₀) + π p.1 v₀ := by
-    funext p
-    rw [map_sub, sub_add_cancel]
-  rw [ContinuousAt, hsplit, ← zero_add (π g₀ v₀)]
-  refine Tendsto.add ?_ (((hπ v₀).comp continuous_fst).tendsto (g₀, v₀))
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  have hlim : Tendsto (fun p : G × V ↦ C * ‖p.2 - v₀‖) (𝓝 (g₀, v₀)) (𝓝 0) := by
-    simpa using
-      ((continuous_snd.sub (continuous_const (y := v₀))).norm.tendsto (g₀, v₀)).const_mul C
-  exact squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
-    (eventually_of_mem (prod_mem_nhds hK univ_mem) fun p hp ↦ hC p.1 hp.1 _) hlim
+  refine continuousAt_apply_prod_zero_of_withSeminorms (norm_withSeminorms ℝ V) fun _ ↦
+    ⟨fun v ↦ C * ‖v‖, by simpa using (continuous_norm.tendsto (0 : V)).const_mul C,
+      eventually_of_mem hK fun g hg v ↦ by simpa only [coe_normSeminorm] using hC g hg v⟩
 
 /-- The action of a weakly locally compact monoid `K` through a continuous homomorphism to `G` is
 jointly continuous, for a strongly continuous representation of `G` on a real Banach space. -/

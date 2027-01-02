@@ -42,6 +42,10 @@ continuous family (`WithSeminorms.continuous_of_seminorm_sub_le`). Similarly, a 
 seminormed group is continuous as soon as the norms of its differences are dominated by a
 continuous seminorm of the differences of a continuous family
 (`TauCeti.continuous_of_norm_sub_le_seminorm`).
+
+A family of maps whose composites with the seminorms of a generating family are bounded by
+continuous seminorms, up to powers of a weight, satisfies such bounds for every continuous seminorm
+(`WithSeminorms.exists_seminorm_le_pow_mul`).
 -/
 
 public section
@@ -194,6 +198,37 @@ theorem continuous_bilinear_of_seminorm_le {𝕜 E F G ι κ σ : Type*} [Normed
   rw [← sub_add_sub_cancel _ (B z.1 w.2) _, ← LinearMap.map_sub₂, ← map_sub]
   exact (map_add_le_add _ _ _).trans (add_le_add (bound _ _) (bound _ _))
 
+/-- **Bounds with polynomial weights need only be checked for a generating family of seminorms.**
+Let the seminorms `p i` define the topology of `E`, let `T s : F → E` be a family of maps and
+`A s ≥ 1` weights. If every `p i (T s v)` is at most `C * A s ^ n * q v` for a continuous seminorm
+`q`, a constant `C` and an exponent `n`, then every continuous seminorm `r` on `E` satisfies such a
+bound, where the constant is absorbed in the seminorm. -/
+theorem exists_seminorm_le_pow_mul {𝕜 𝕜₂ E F S ι : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedRing 𝕜₂] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [AddCommGroup F]
+    [Module 𝕜₂ F] [TopologicalSpace F] {p : SeminormFamily 𝕜 E ι} (hp : WithSeminorms p)
+    {T : S → F → E} {A : S → ℝ} (hA : ∀ s, 1 ≤ A s)
+    (h : ∀ i, ∃ q : Seminorm 𝕜₂ F, Continuous q ∧ ∃ (C : ℝ) (n : ℕ), ∀ s v,
+      p i (T s v) ≤ C * A s ^ n * q v) {r : Seminorm 𝕜 E} (hr : Continuous r) :
+    ∃ q : Seminorm 𝕜₂ F, Continuous q ∧ ∃ n : ℕ, ∀ s v, r (T s v) ≤ A s ^ n * q v := by
+  obtain ⟨t, D, -, hrt⟩ := Seminorm.bound_sum_of_continuous hp r hr
+  choose q hq C n h using h
+  refine ⟨∑ i ∈ t, (D * (C i).toNNReal) • q i,
+    Seminorm.continuous_finsetSum fun i _ ↦ (hq i).const_smul (D * (C i).toNNReal), t.sup n,
+    fun s v ↦ ?_⟩
+  have hA₀ : 0 ≤ A s := zero_le_one.trans (hA s)
+  simp only [Seminorm.le_def, smul_apply, sum_apply, NNReal.smul_def, smul_eq_mul,
+    NNReal.coe_mul] at hrt ⊢
+  calc r (T s v) ≤ D * ∑ i ∈ t, p i (T s v) := hrt _
+    _ ≤ D * ∑ i ∈ t, (C i).toNNReal * A s ^ t.sup n * q i v := by
+        gcongr with i hi
+        refine (h i s v).trans ?_
+        gcongr
+        · exact Real.le_coe_toNNReal _
+        · exact hA s
+        · exact Finset.le_sup hi
+    _ = A s ^ t.sup n * ∑ i ∈ t, D * (C i).toNNReal * q i v := by
+        simp only [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun i _ ↦ by ring
 variable {𝕜 E ι β : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [UniformSpace E] [IsUniformAddGroup E] {p : SeminormFamily 𝕜 E ι}
 
