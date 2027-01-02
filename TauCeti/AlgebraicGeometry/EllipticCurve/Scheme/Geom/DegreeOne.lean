@@ -51,6 +51,9 @@ and its formation commutes with arbitrary base change. This file proves, over an
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.degreeOneSection_pullback_comp`) and only depends on
   the isomorphism class of `M`
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.degreeOneSection_congr`);
+* tensoring `M` with a line bundle pulled back from `S` does not change its section
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.degreeOneSection_eq_of_mk_eq_mul_pullback`).
+  Thus the section depends only on its relative Picard class;
 * it descends along effective epimorphisms `p : T ⟶ S` such as fppf covers. Let `g : E' ⟶ E` be a
   morphism over `p` from an elliptic curve `E'` over `T`, and let `k₁, k₂ : E'' ⟶ E'` exhibit an
   elliptic curve `E''` over `T ×_S T` as the base change of `E'` along the two projections, with
@@ -487,6 +490,41 @@ theorem degreeOneSection_congr {M' : InvertibleSheaf E.carrier} (e : M.obj ≅ M
     E.degreeOneSection hM = E.degreeOneSection hM' :=
   (zeroLocusCover hM).hom_ext _ _ fun s ↦
     ((isZeroLocusOver_comp_degreeOneSection hM s).of_iso e hM').eq_comp_degreeOneSection
+
+/-- **Twisting by a line bundle from the base preserves the associated section.** If two line
+bundles of fibre degree one differ in the Picard group by a pullback from the base, they cut out
+the same section of the elliptic curve. No triviality hypothesis on the base line bundle is
+needed: its local trivializations suffice, even over a nonreduced base. -/
+theorem degreeOneSection_eq_of_mk_eq_mul_pullback {M' : InvertibleSheaf E.carrier}
+    (hM' : ∀ s : S, letI := E.structureMap.fiberOverSpecResidueField s
+      ((InvertibleSheaf.pullback (E.structureMap.fiberι s)).obj M').eulerDegree
+        (S.residueField s) = 1)
+    (c : LineBundleClass S)
+    (h : LineBundleClass.mk M' =
+      LineBundleClass.mk M * LineBundleClass.pullback E.structureMap c) :
+    E.degreeOneSection hM' = E.degreeOneSection hM := by
+  obtain ⟨N, rfl⟩ := LineBundleClass.mk_surjective c
+  apply Scheme.hom_ext_of_forall
+  intro s
+  obtain ⟨U, e, hs⟩ := Scheme.Modules.exists_mem_trivialization N.obj s
+  refine ⟨U, hs, ?_⟩
+  let E' := E.baseChange U.ι
+  let g := (E.baseChangeIso U.ι).hom ≫ pullback.fst E.structureMap U.ι
+  have H : IsPullback g E'.structureMap E.structureMap U.ι :=
+    E.isPullback_baseChange U.ι
+  have hc : LineBundleClass.pullback g
+      (LineBundleClass.pullback E.structureMap (LineBundleClass.mk N)) = 1 := by
+    rw [LineBundleClass.pullback_comp, H.w,
+      ← LineBundleClass.pullback_comp E'.structureMap U.ι,
+      LineBundleClass.pullback_ι_mk_eq_one e, LineBundleClass.pullback_one]
+  have he : LineBundleClass.mk ((InvertibleSheaf.pullback g).obj M') =
+      LineBundleClass.mk ((InvertibleSheaf.pullback g).obj M) := by
+    rw [← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, h,
+      LineBundleClass.pullback_mul, hc, mul_one]
+  obtain ⟨a⟩ := LineBundleClass.mk_eq_mk_iff.mp he
+  rw [← degreeOneSection_pullback_comp hM' H, ← degreeOneSection_pullback_comp hM H,
+    E'.degreeOneSection_congr (eulerDegree_fiber_pullback_eq_one hM' H) a
+      (eulerDegree_fiber_pullback_eq_one hM H)]
 
 /-- **The section of a line bundle of fibre degree one descends.** Let `p : T ⟶ S` be an effective
 epimorphism of schemes, such as an fppf or fpqc cover, and let `g : E' ⟶ E` be a morphism over `p`
