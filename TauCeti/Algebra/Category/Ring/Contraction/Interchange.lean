@@ -15,8 +15,8 @@ import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 For a functor `F` from rings to an abelian category and an additive monoid `M`, the contraction of
 the functor `R ↦ F(R[M])` is `R ↦ LF(R[M])`, because `R[M][T;T⁻¹] ≅ R[T;T⁻¹][M]` compatibly with
-the two charts. This is natural in `M`. For `M = ℕ` it gives the interchange `L(NF) ≅ N(LF)` of the two
-constructions. It identifies, for instance, `NK₋₁` with the contraction of `NK₀`.
+the two charts. This is natural in `M`. For `M = ℕ` it gives the interchange `L(NF) ≅ N(LF)` of the
+two constructions. It identifies, for instance, `NK₋₁` with the contraction of `NK₀`.
 
 ## Main definitions
 
