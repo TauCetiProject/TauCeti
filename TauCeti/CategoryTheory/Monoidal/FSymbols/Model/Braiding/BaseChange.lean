@@ -7,36 +7,49 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.BaseChange
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Braiding.Basic
+import all TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Braiding.Basic
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Base change of the braided model of F- and R-symbols
 
-Let `P` be F-symbols with R-symbols `Q` over a commutative semiring `R`, and let `f : R →+* S` be a
-ring homomorphism. Base change `TauCeti.FSymbols.Model.baseChange` from the model of `P` to the
-model of `P.map f` applies `f` to the matrix entries of morphisms. Each entry of the braiding given
-by `Q` is zero or an entry of an inverse R-matrix, so base change sends it to the braiding given by
-`Q.map f`. This holds for pre-R-symbols, without the hexagons. Hence base change is a braided
-functor, and a ring isomorphism gives a braided equivalence of models. Over commutative rings it is
-semilinear along `f` (`TauCeti.FSymbols.Model.baseChange_map_smul`).
+Let `P` be F-symbols over a commutative semiring `R`, and let `f : R →+* S` be a ring homomorphism.
+Base change `TauCeti.FSymbols.Model.baseChange` from the model of `P` to the model of `P.map f`
+applies `f` to the matrix entries of morphisms.
+
+Pre-R-symbols `X` for `P` give isomorphisms `V ⊗ W ≅ W ⊗ V` in the model of `P`, whose matrices are
+built from the R-matrices and their inverses. Base change sends them to the isomorphisms given by
+`X.map f`. This does not use the hexagons, and for pre-R-symbols the isomorphisms need not form a
+braiding.
+
+R-symbols `Q` for `P` satisfy the hexagons, so they make the model of `P` a braided category, and
+`Q.map f` does so for the model of `P.map f`. For these braidings base change is a braided functor.
+
+For a ring isomorphism `f : R ≃+* S` the functor of the equivalence
+`TauCeti.FSymbols.Model.baseChangeEquivalence P f` is base change along `f.toRingHom` by definition.
+So `baseChangeBraided Q f.toRingHom` is also a braided structure on the functor of this equivalence.
+To get the braided structure on the inverse, import
+`TauCeti.CategoryTheory.Monoidal.Braided.Adjunction`, install the structure on the functor with
+`letI : (baseChangeEquivalence P f).functor.Braided := baseChangeBraided Q f.toRingHom`, and use
+`(baseChangeEquivalence P f).inverseBraided` (`CategoryTheory.Equivalence.inverseBraided`).
 
 ## Main definitions
 
-* `TauCeti.FSymbols.Model.baseChangeBraided`: base change is a braided functor.
-* `TauCeti.FSymbols.Model.baseChangeEquivalenceBraided`: the equivalence of a ring isomorphism is
-  braided. Its inverse is then braided by `CategoryTheory.Equivalence.inverseBraided`.
+* `TauCeti.FSymbols.Model.baseChangeBraided`: for R-symbols, base change is a braided functor.
 
 ## Main results
 
 * `TauCeti.FSymbols.Model.baseChange_map_braiding_hom` and
-  `TauCeti.FSymbols.Model.baseChange_map_braiding_inv`: base change sends the isomorphism
-  `V ⊗ W ≅ W ⊗ V` given by pre-R-symbols to the one given by their base change.
+  `TauCeti.FSymbols.Model.baseChange_map_braiding_inv`: base change sends the forward morphism of
+  the isomorphism `V ⊗ W ≅ W ⊗ V` given by pre-R-symbols `X`, and its inverse, to those given by
+  `X.map f`.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory
+open CategoryTheory Matrix
 open scoped MonoidalCategory
 
 namespace TauCeti.FSymbols.Model
@@ -58,25 +71,18 @@ theorem baseChange_map_braiding_inv (V W : Model P.toPreFSymbols) :
     (baseChange P f).map (X.braiding V W).inv =
       ((X.map f).braiding ((baseChange P f).obj V) ((baseChange P f).obj W)).inv := by
   funext c
-  ext ⟨b, a, w, v, j⟩ ⟨a', b', v', w', i⟩
-  -- Base change applies `f` to the matrix entries, by definition.
-  change f ((X.braiding V W).inv c ⟨b, a, w, v, j⟩ ⟨a', b', v', w', i⟩) = _
-  by_cases h : a = a' ∧ b = b'
-  · obtain ⟨rfl, rfl⟩ := h
-    refine (congrArg f (X.braiding_inv_entry V W v v' w w' j i)).trans (Eq.trans ?_
-      ((X.map f).braiding_inv_entry ((baseChange P f).obj V)
-        ((baseChange P f).obj W) v v' w w' j i).symm)
-    by_cases hvw : v = v' ∧ w = w'
-    · refine (congrArg f (ite_eq_left hvw)).trans (Eq.trans ?_ (ite_eq_left hvw).symm)
-      rw [PreRSymbols.map_R, Matrix.map_apply]
-    · exact (congrArg f (ite_eq_right hvw)).trans ((map_zero f).trans (ite_eq_right hvw).symm)
-  · have h := not_and_or.mp h
-    exact (congrArg f (X.braiding_inv_entry_of_grade_ne V W v v' w w' j i h)).trans
-      ((map_zero f).trans ((X.map f).braiding_inv_entry_of_grade_ne
-        ((baseChange P f).obj V) ((baseChange P f).obj W) v v' w w' j i h).symm)
+  refine Eq.trans ?_ (PreRSymbols.braiding_inv_apply (X.map f) ((baseChange P f).obj V)
+    ((baseChange P f).obj W) c).symm
+  -- In grade `c`, base change applies `f` to the matrix, by definition.
+  refine (congrArg (fun M ↦ M.map f) (X.braiding_inv_apply V W c)).trans ?_
+  rw [← submatrix_map, blockDiagonal'_map _ _ (map_zero f)]
+  simp only [blockDiagonal'_map _ _ (map_zero f), map_kronecker,
+    Matrix.map_one _ (map_zero f) (map_one f), transpose_map, PreRSymbols.map_R]
+  -- The two sides differ only in how the bases of the images are written.
+  rfl
 
-/-- Base change sends the isomorphism `V ⊗ W ≅ W ⊗ V` given by pre-R-symbols `X` to the one given by
-`X.map f`. -/
+/-- Base change sends the forward morphism of the isomorphism `V ⊗ W ≅ W ⊗ V` given by pre-R-symbols
+`X` to the forward morphism of the one given by `X.map f`. -/
 @[simp]
 theorem baseChange_map_braiding_hom (V W : Model P.toPreFSymbols) :
     (baseChange P f).map (X.braiding V W).hom =
@@ -87,13 +93,10 @@ theorem baseChange_map_braiding_hom (V W : Model P.toPreFSymbols) :
 
 end PreRSymbols
 
-variable (Q : RSymbols P)
+variable (Q : RSymbols P) (f : R →+* S)
 
-section RingHom
-
-variable (f : R →+* S)
-
-/-- **Base change of the model of F- and R-symbols is a braided functor.** Its monoidal structure is
+/-- **Base change of the model of F- and R-symbols is a braided functor**, for the braidings given
+by R-symbols `Q` and by `Q.map f`. Its monoidal structure is
 `TauCeti.FSymbols.Model.baseChangeMonoidal`. This is not an instance, because the braidings of the
 models depend on the R-symbols. -/
 @[instance_reducible]
@@ -118,28 +121,6 @@ theorem baseChangeBraided_toMonoidal :
     letI := Q.braidedCategory
     letI := (Q.map f).braidedCategory
     (baseChangeBraided Q f).toMonoidal = baseChangeMonoidal P f :=
-  (rfl)
-
-end RingHom
-
-variable (f : R ≃+* S)
-
-/-- **A ring isomorphism gives a braided equivalence of models.** The functor of
-`TauCeti.FSymbols.Model.baseChangeEquivalence` is base change, so it is braided. -/
-@[instance_reducible]
-def baseChangeEquivalenceBraided :
-    letI := Q.braidedCategory
-    letI := (Q.map f.toRingHom).braidedCategory
-    (baseChangeEquivalence P f).functor.Braided :=
-  baseChangeBraided Q f.toRingHom
-
-/-- The monoidal structure of `TauCeti.FSymbols.Model.baseChangeEquivalenceBraided` is the one of
-base change. -/
-@[simp]
-theorem baseChangeEquivalenceBraided_toMonoidal :
-    letI := Q.braidedCategory
-    letI := (Q.map f.toRingHom).braidedCategory
-    (baseChangeEquivalenceBraided Q f).toMonoidal = baseChangeEquivalenceMonoidal P f :=
   (rfl)
 
 end TauCeti.FSymbols.Model

@@ -60,9 +60,10 @@ F-symbols and R-symbols can be transported in two independent directions.
 * Functoriality: `TauCeti.FSymbols.reindex_refl`, `TauCeti.FSymbols.reindex_reindex`,
   `TauCeti.PreFSymbols.map_id`, `TauCeti.PreFSymbols.map_map`, `TauCeti.FSymbols.map_id` and
   `TauCeti.FSymbols.map_map`. The corresponding laws
-  `TauCeti.RSymbols.reindex_refl`, `TauCeti.RSymbols.reindex_reindex`, `TauCeti.RSymbols.map_id`
-  and `TauCeti.RSymbols.map_map` are equalities of R-symbols after transport along these
-  F-symbol equalities.
+  `TauCeti.RSymbols.reindex_refl`, `TauCeti.RSymbols.reindex_reindex`,
+  `TauCeti.PreRSymbols.map_id`, `TauCeti.PreRSymbols.map_map`, `TauCeti.RSymbols.map_id` and
+  `TauCeti.RSymbols.map_map` are equalities of pre-R-symbols or R-symbols after transport along
+  these F-symbol equalities.
 * `TauCeti.PreRSymbols.HexagonForwardAt.map` and `TauCeti.PreRSymbols.HexagonReverseAt.map`: base
   change preserves each hexagon equation at fixed outer indices. Along an injective ring
   homomorphism it also reflects them (`TauCeti.PreRSymbols.hexagonForwardAt_map_iff`,
@@ -595,6 +596,18 @@ theorem map_map_R (f : K →+* L) (g : L →+* L') (X : PreRSymbols P) :
   ext
   simp
 
+/-- Base change of pre-R-symbols along the identity does nothing, after transport along
+`FSymbols.map_id`. -/
+theorem map_id (X : PreRSymbols P) :
+    cast (congrArg PreRSymbols P.map_id) (X.map (RingHom.id K)) = X :=
+  (X.map (RingHom.id K)).cast_eq_of_R_eq P.map_id X.map_id_R
+
+/-- Base change of pre-R-symbols along `f` and then along `g` is base change along `g.comp f`, after
+transport along `FSymbols.map_map`. -/
+theorem map_map (f : K →+* L) (g : L →+* L') (X : PreRSymbols P) :
+    cast (congrArg PreRSymbols (P.map_map f g)) ((X.map f).map g) = X.map (g.comp f) :=
+  ((X.map f).map g).cast_eq_of_R_eq (P.map_map f g) (X.map_map_R f g)
+
 /-- Base change preserves the forward hexagon at fixed outer indices. -/
 theorem HexagonForwardAt.map {X : PreRSymbols P} {a b c : ι} (h : X.HexagonForwardAt a b c)
     (f : K →+* L) : (X.map f).HexagonForwardAt a b c := by
@@ -611,6 +624,7 @@ theorem HexagonReverseAt.map {X : PreRSymbols P} {a b c : ι} (h : X.HexagonReve
 
 /-- Base change along an injective ring homomorphism preserves and reflects the forward hexagon at
 fixed outer indices. -/
+@[simp]
 theorem hexagonForwardAt_map_iff {f : K →+* L} (hf : Function.Injective f) (X : PreRSymbols P)
     {a b c : ι} : (X.map f).HexagonForwardAt a b c ↔ X.HexagonForwardAt a b c := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map f⟩
@@ -620,6 +634,7 @@ theorem hexagonForwardAt_map_iff {f : K →+* L} (hf : Function.Injective f) (X 
 
 /-- Base change along an injective ring homomorphism preserves and reflects the reverse hexagon at
 fixed outer indices. -/
+@[simp]
 theorem hexagonReverseAt_map_iff {f : K →+* L} (hf : Function.Injective f) (X : PreRSymbols P)
     {a b c : ι} : (X.map f).HexagonReverseAt a b c ↔ X.HexagonReverseAt a b c := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map f⟩
