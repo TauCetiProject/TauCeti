@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import TauCeti.RingTheory.FittingIdeal.BaseChange
+public import TauCeti.RingTheory.Smooth.CotangentRank
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 
 /-!
 # Kähler differentials of a commutative Hopf algebra
@@ -47,6 +49,10 @@ over `R`. For a finite locally free group `G = Spec H` this is Fargues's identit
 * `TauCeti.HopfAlgebra.D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem`: the differential of a
   homomorphism to the additive group vanishes exactly when it vanishes at the identity.
 * `TauCeti.HopfAlgebra.fittingIdeal_kaehlerDifferential`: `Fitt_k(Ω[H⁄R]) = Fitt_k(ω) H`.
+* `TauCeti.HopfAlgebra.rankAtStalk_kaehlerDifferential`: the rank of `Ω[H⁄R]` at a prime of `H` is
+  the rank of `ω` at its image in `Spec R`, for finite flat `ω`.
+* `TauCeti.HopfAlgebra.locally_isStandardSmoothOfRelativeDimension_algebraMap_iff`: a smooth Hopf
+  algebra has relative dimension `n` exactly when `ω` has rank `n`.
 
 ## References
 
@@ -302,6 +308,34 @@ theorem fittingIdeal_kaehlerDifferential [Module.Finite R (CotangentSpace R H)] 
     fittingIdeal H Ω[H⁄R] k = (fittingIdeal R (CotangentSpace R H) k).map (algebraMap R H) := by
   rw [fittingIdeal_congr (kaehlerDifferentialEquivTensorCotangentSpace R H),
     fittingIdeal_baseChange]
+
+/-- **The rank of the Kähler differentials of a Hopf algebra** at a prime `q` of `H` is the rank of
+the cotangent space at the identity at the image of `q` in `Spec R`. -/
+theorem rankAtStalk_kaehlerDifferential [Module.Finite R (CotangentSpace R H)]
+    [Module.Flat R (CotangentSpace R H)] (q : PrimeSpectrum H) :
+    Module.rankAtStalk (R := H) Ω[H⁄R] q =
+      Module.rankAtStalk (CotangentSpace R H) (q.comap (algebraMap R H)) := by
+  rw [Module.rankAtStalk_eq_of_equiv (kaehlerDifferentialEquivTensorCotangentSpace R H),
+    Module.rankAtStalk_baseChange]
+
+/-- **The relative dimension of a smooth affine group is the rank of its cotangent space at the
+identity.** A commutative Hopf algebra `H` over `R` is locally standard smooth of relative dimension
+`n` if and only if it is smooth and its cotangent space at the identity has rank `n` at every prime
+of `R`. -/
+theorem locally_isStandardSmoothOfRelativeDimension_algebraMap_iff {R H : Type u} [CommRing R]
+    [CommRing H] [_root_.HopfAlgebra R H] {n : ℕ} :
+    RingHom.Locally (RingHom.IsStandardSmoothOfRelativeDimension n) (algebraMap R H) ↔
+      Algebra.Smooth R H ∧
+        ∀ p : PrimeSpectrum R, Module.rankAtStalk (CotangentSpace R H) p = n := by
+  rw [RingHom.locally_isStandardSmoothOfRelativeDimension_algebraMap_iff]
+  refine and_congr_right fun _ ↦ ?_
+  simp_rw [rankAtStalk_kaehlerDifferential]
+  -- Every prime of `R` is the image of a prime of `H`, by the identity section.
+  refine (Function.Surjective.forall (f := PrimeSpectrum.comap (algebraMap R H))
+    (p := fun p ↦ Module.rankAtStalk (CotangentSpace R H) p = n) fun p ↦ ?_).symm
+  refine ⟨p.comap (_root_.Bialgebra.counitAlgHom R H).toRingHom, ?_⟩
+  rw [← PrimeSpectrum.comap_comp_apply]
+  simp
 
 end HopfAlgebra
 
