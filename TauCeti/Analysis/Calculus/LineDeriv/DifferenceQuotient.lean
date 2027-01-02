@@ -184,17 +184,16 @@ theorem norm_differenceQuotient_le {U : Set E} (hconv : Convex ℝ U)
 
 /-- Hölder continuity of the derivative passes uniformly to directional difference quotients. -/
 theorem holderOnWith_differenceQuotient {U S : Set E}
-    (hconv : Convex ℝ U) {f : E → F} (hf : ∀ z ∈ U, DifferentiableAt ℝ f z)
-    {K α : ℝ≥0} (hDf : HolderOnWith K α (fderiv ℝ f) U) {e : E} {t : ℝ}
-    (hS : S ⊆ U) (hshift : ∀ x ∈ S, x + t • e ∈ U) :
+    {f : E → F} {D : E → E →L[ℝ] F} (hf : ∀ z ∈ U, HasFDerivWithinAt f (D z) U z)
+    {K α : ℝ≥0} (hDf : HolderOnWith K α D U) {e : E} {t : ℝ}
+    (hseg : ∀ x ∈ S, segment ℝ x (x + t • e) ⊆ U) :
     HolderOnWith (K * ‖e‖₊) α (differenceQuotient f e t) S := by
   by_cases ht : t = 0
   · subst t
     intro x _ y _
     simp
   · refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
-    have h := hconv.norm_image_sub_sub_sub_le_of_holderOnWith hf hDf
-      (hS hx) (hS hy) (hshift x hx) (hshift y hy)
+    have h := hDf.norm_image_sub_sub_sub_le hf (hseg x hx) (hseg y hy)
     have heq : differenceQuotient f e t x - differenceQuotient f e t y =
         t⁻¹ • ((f (x + t • e) - f (y + t • e)) - (f x - f y)) := by
       simp only [differenceQuotient_apply, smul_sub]
