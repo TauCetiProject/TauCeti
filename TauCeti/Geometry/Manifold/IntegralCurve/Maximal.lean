@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.Extension
+public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
@@ -53,18 +54,21 @@ arbitrary initial time is recovered by translating the parameter with
   `isPreconnected_maximalIntegralCurveInterval`: the maximal interval of existence is an open
   interval, and `zero_mem_maximalIntegralCurveInterval` puts `0` in it, uniformly in the initial
   point in `TauCeti.eventually_mem_maximalIntegralCurveInterval`.
-* `isMIntegralCurveOn_maximalIntegralCurve`: the maximal curve is an integral curve of `v` on the
-  maximal interval, with `maximalIntegralCurve_zero` giving its value at `0`; it is a global
-  integral curve when that interval is all of `ℝ`
+* `TauCeti.isMIntegralCurveOn_maximalIntegralCurve_of_contMDiffHolder` and
+  `isMIntegralCurveOn_maximalIntegralCurve`: the maximal curve of a locally Lipschitz, for instance
+  a `C^1`, field is an integral curve of `v` on the maximal interval, with
+  `maximalIntegralCurve_zero` giving its value at `0`. For a `C^1` field it is a global integral
+  curve when that interval is all of `ℝ`
   (`TauCeti.isMIntegralCurve_maximalIntegralCurve_of_eq_univ`).
 * `ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero`: the maximal curve through a zero of the
   field is constant if the field is C¹ there, even without separation or boundary assumptions.
 * `IsMIntegralCurve.maximalIntegralCurve_eq`: a global integral curve is the maximal integral
   curve through its initial point if the field is C¹ at each point of the given curve.
-* `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt` compares a solution on a
+* `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffHolderAt` compares a solution on a
   preconnected set through zero with the maximal curve on their common domain. On a Hausdorff
-  C¹ manifold, possibly with boundary, the field need only be C¹ at the points of the given
-  solution in that overlap.
+  C¹ manifold, possibly with boundary, the field need only be locally Lipschitz at the points of
+  the given solution in that overlap; `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt`
+  is the case of a field that is C¹ there.
 * `IsMIntegralCurveOn.maximalIntegralCurve_sub_eq` compares values at elapsed time `t - s`,
   requiring regularity only between clock times `s` and `t`, in either order.
 * `IsMIntegralCurveOn.eqOn_maximalIntegralCurve` and
@@ -356,6 +360,25 @@ theorem ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero [IsManifold I 1 M]
 variable [T2Space M] [IsManifold I 1 M]
 
 /-- On a Hausdorff C¹ manifold, a solution on a preconnected set through zero agrees with
+the maximal curve wherever both are defined, provided the vector field is locally Lipschitz at the
+points of the solution in that common domain. Endpoints outside the maximal interval need no
+regularity. -/
+theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffHolderAt {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs : IsPreconnected s)
+    (hv : ∀ t ∈ s ∩ maximalIntegralCurveInterval v x,
+      TauCeti.ContMDiffHolderAt I I.tangent 0 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
+    (h0 : (0 : ℝ) ∈ s) (hx : γ 0 = x) :
+    EqOn (maximalIntegralCurve v x) γ (s ∩ maximalIntegralCurveInterval v x) := by
+  rintro t ⟨ht, hdom⟩
+  obtain ⟨δ, c, d, hδ, hδx, hc, ht', heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq hdom
+  exact heq.trans ((hγ.mono inter_subset_left).eqOn_of_isPreconnected_of_contMDiffHolderAt
+    (hδ.mono inter_subset_right)
+    (hs.ordConnected.inter (ordConnected_Ioo (a := c) (b := d))).isPreconnected
+    ⟨h0, hc⟩ (fun u hu ↦ hv u ⟨hu.1, hδ.subset_maximalIntegralCurveInterval hc hδx hu.2⟩)
+    (hx.trans hδx.symm) ⟨ht, ht'⟩).symm
+
+/-- On a Hausdorff C¹ manifold, a solution on a preconnected set through zero agrees with
 the maximal curve wherever both are defined, provided the vector field is C¹ in the ambient
 manifold at the points of the solution in that common domain. Endpoints outside the maximal
 interval need no regularity. -/
@@ -364,14 +387,9 @@ theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt {s : Set ℝ
     (hv : ∀ t ∈ s ∩ maximalIntegralCurveInterval v x,
       CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
     (h0 : (0 : ℝ) ∈ s) (hx : γ 0 = x) :
-    EqOn (maximalIntegralCurve v x) γ (s ∩ maximalIntegralCurveInterval v x) := by
-  rintro t ⟨ht, hdom⟩
-  obtain ⟨δ, c, d, hδ, hδx, hc, ht', heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq hdom
-  exact heq.trans ((hγ.mono inter_subset_left).eqOn_of_isPreconnected (hδ.mono inter_subset_right)
-    (hs.ordConnected.inter (ordConnected_Ioo (a := c) (b := d))).isPreconnected
-    ⟨h0, hc⟩ (fun u hu ↦ hv u ⟨hu.1, hδ.subset_maximalIntegralCurveInterval hc hδx hu.2⟩)
-    (hx.trans hδx.symm) ⟨ht, ht'⟩).symm
+    EqOn (maximalIntegralCurve v x) γ (s ∩ maximalIntegralCurveInterval v x) :=
+  hγ.eqOn_maximalIntegralCurve_of_contMDiffHolderAt hs
+    (fun t ht ↦ ContMDiffAt.contMDiffHolderAt_one (k := 0) (by simpa using hv t ht)) h0 hx
 
 /-- On an open interval containing zero, a prescribed integral curve agrees with the maximal
 curve through its initial value if the field is C¹ at every point of the prescribed curve. -/
@@ -457,15 +475,29 @@ theorem IsMIntegralCurveOn.tendsto_maximalIntegralCurve_iff
   rw [tendsto_congr' (heq.eventuallyEq_of_mem (Ici_mem_atTop 0)), ← tendsto_map'_iff,
     map_add_atTop_eq]
 
+namespace TauCeti
+
+/-- **The maximal integral curve of a locally Lipschitz vector field is an integral curve** of
+the field on the maximal interval of existence. -/
+theorem isMIntegralCurveOn_maximalIntegralCurve_of_contMDiffHolder
+    (hv : ContMDiffHolder I I.tangent 0 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
+    IsMIntegralCurveOn (maximalIntegralCurve v x) v (maximalIntegralCurveInterval v x) := by
+  apply IsMIntegralCurveAt.isMIntegralCurveOn
+  rintro t ⟨γ, a, b, hγ, hx, h0, ht⟩
+  refine (hγ.congr fun u hu ↦ ?_).isMIntegralCurveAt (Ioo_mem_nhds ht.1 ht.2)
+  exact hγ.eqOn_maximalIntegralCurve_of_contMDiffHolderAt isPreconnected_Ioo
+    (fun _ _ ↦ contMDiffHolder_iff.mp hv _) h0 hx
+    ⟨hu, hγ.subset_maximalIntegralCurveInterval h0 hx hu⟩
+
+end TauCeti
+
 /-- **The maximal integral curve is an integral curve** of `v` on the maximal interval of
 existence. -/
 theorem isMIntegralCurveOn_maximalIntegralCurve
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
-    IsMIntegralCurveOn (maximalIntegralCurve v x) v (maximalIntegralCurveInterval v x) := by
-  apply IsMIntegralCurveAt.isMIntegralCurveOn
-  rintro t ⟨γ, a, b, hγ, hx, h0, ht⟩
-  exact (hγ.congr (hγ.eqOn_maximalIntegralCurve (fun _ _ ↦ hv _) h0 hx)).isMIntegralCurveAt
-    (Ioo_mem_nhds ht.1 ht.2)
+    IsMIntegralCurveOn (maximalIntegralCurve v x) v (maximalIntegralCurveInterval v x) :=
+  TauCeti.isMIntegralCurveOn_maximalIntegralCurve_of_contMDiffHolder
+    (ContMDiff.contMDiffHolder_one (k := 0) (by simpa using hv))
 
 namespace TauCeti
 

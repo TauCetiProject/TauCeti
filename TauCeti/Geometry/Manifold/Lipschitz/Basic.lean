@@ -18,7 +18,8 @@ import TauCeti.Geometry.Manifold.ContMDiff.Holder.MaximalAtlas
 Local Lipschitz continuity in charts is the order-zero, exponent-one case of
 `TauCeti.ContMDiffHolder`. It needs no metric on either manifold. By
 `TauCeti.contMDiffHolder_zero_one_iff`, one can work near each point in the preferred charts
-at that point and its image. For instance, a piecewise smooth map may admit a Lipschitz estimate
+at that point and its image, and `TauCeti.contMDiffHolderAt_zero_one_iff` is the same criterion at a
+single point. For instance, a piecewise smooth map may admit a Lipschitz estimate
 on a small neighbourhood meeting only finitely many pieces.
 
 `TauCeti.contMDiffHolder_zero_one_iff_forall_mem_maximalAtlas` gives the resulting property on the
@@ -38,26 +39,38 @@ variable {E H M F G N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   [TopologicalSpace N] [ChartedSpace G N] {f : M → N}
 
+/-- The preferred-chart criterion for local Lipschitz continuity at a point: `f` is continuous at
+`x`, and its representative in the preferred charts is Lipschitz on a neighbourhood of the chart
+point of `x` within the range of the model. -/
+theorem contMDiffHolderAt_zero_one_iff {x : M} :
+    ContMDiffHolderAt I J 0 1 f x ↔ ContinuousAt f x ∧
+      ∃ K : ℝ≥0, ∃ s ∈ 𝓝[range I] (extChartAt I x x),
+        LipschitzOnWith K (writtenInExtChartAt I J x f) s := by
+  constructor
+  · intro hx
+    obtain ⟨s, hs, K, hK⟩ := (contMDiffHolderAt_iff_exists_mem_nhds hx.contMDiffAt).mp hx
+    rw [holderOnWith_iteratedFDerivWithin_zero_iff, holderOnWith_one] at hK
+    exact ⟨hx.continuousAt, K, s ∩ range I,
+      mem_nhdsWithin_iff_exists_mem_nhds_inter.mpr ⟨s, hs, le_rfl⟩, hK⟩
+  · rintro ⟨hc, K, t, ht, hK⟩
+    obtain ⟨s, hs, hst⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp ht
+    -- The Lipschitz bound makes the representative continuous near the chart point, which is the
+    -- order-zero regularity that the Hölder condition is tested against.
+    have hz : extChartAt I x x ∈ range I :=
+      extChartAt_target_subset_range x (mem_extChartAt_target x)
+    have hd : ContMDiffAt I J 0 f x := contMDiffAt_iff.mpr ⟨hc, (contDiffWithinAt_zero hz).mpr
+      ⟨t, ht, hK.continuousOn.mono inter_subset_right⟩⟩
+    refine (contMDiffHolderAt_iff_exists_mem_nhds (k := 0) hd).mpr ⟨s, hs, K, ?_⟩
+    rw [holderOnWith_iteratedFDerivWithin_zero_iff, holderOnWith_one]
+    exact hK.mono hst
+
 /-- The preferred-chart criterion for local Lipschitz continuity. -/
 theorem contMDiffHolder_zero_one_iff :
     ContMDiffHolder I J 0 1 f ↔ Continuous f ∧
       ∀ x, ∃ K : ℝ≥0, ∃ s ∈ 𝓝[range I] (extChartAt I x x),
         LipschitzOnWith K (writtenInExtChartAt I J x f) s := by
-  constructor
-  · intro hf
-    refine ⟨hf.contMDiff.continuous, fun x ↦ ?_⟩
-    have hx := contMDiffHolder_iff.mp hf x
-    obtain ⟨s, hs, K, hK⟩ := (contMDiffHolderAt_iff_exists_mem_nhds hx.contMDiffAt).mp hx
-    rw [holderOnWith_iteratedFDerivWithin_zero_iff, holderOnWith_one] at hK
-    exact ⟨K, s ∩ range I, mem_nhdsWithin_iff_exists_mem_nhds_inter.mpr ⟨s, hs, le_rfl⟩, hK⟩
-  · rintro ⟨hc, h⟩
-    refine contMDiffHolder_iff.mpr fun x ↦ ?_
-    obtain ⟨K, t, ht, hK⟩ := h x
-    obtain ⟨s, hs, hst⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp ht
-    refine (contMDiffHolderAt_iff_exists_mem_nhds (k := 0) (contMDiff_zero_iff.mpr hc x)).mpr
-      ⟨s, hs, K, ?_⟩
-    rw [holderOnWith_iteratedFDerivWithin_zero_iff, holderOnWith_one]
-    exact hK.mono hst
+  simp only [contMDiffHolder_iff, contMDiffHolderAt_zero_one_iff, forall_and,
+    continuous_iff_continuousAt]
 
 /-- On normed spaces the chart condition is ordinary local Lipschitz continuity. -/
 @[simp]
