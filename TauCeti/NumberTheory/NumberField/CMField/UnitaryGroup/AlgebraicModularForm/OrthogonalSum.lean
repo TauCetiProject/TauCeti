@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Components
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.CoefficientMap
 
 /-!
 # Restricting algebraic modular forms to a summand
@@ -27,6 +28,10 @@ are therefore automorphic on `V`. They are the integrands of periods over a bloc
   `TauCeti.FramedHermitianSpace.restrictLeft_mem_algebraicModularFormsOfLevel`: it preserves
   algebraic modular forms, and carries the level `(K, χ)` to its preimage under
   `g ↦ diag(g, 1)`.
+* `TauCeti.FramedHermitianSpace.restrictLeftIntertwiner`: restriction of algebraic modular forms
+  from `V ⊕ V′` to `V` along `h ↦ diag(h, u)`, followed by an intertwining map `f`, with pointwise
+  evaluation `restrictLeftIntertwiner_apply` and level preservation
+  `restrictLeftIntertwiner_mem_algebraicModularFormsOfLevel`.
 * `TauCeti.FramedHermitianSpace.adelicFunction_restrictLeft`: the scalar functions of the
   restriction.
 * `TauCeti.FramedHermitianSpace.isAutomorphicFunction_adelicFunction_sumHom`: for an algebraic
@@ -122,6 +127,46 @@ theorem restrictLeft_mem_algebraicModularFormsOfLevel (u : Gf κ) {K : Subgroup 
     Subtype.ext (MonoidHom.subgroupComap_apply_coe _ _ _)
   rw [restrictLeft_apply_mul, restrictLeft_apply, MonoidHom.comp_apply, hk',
     ← hφ.2 ⟨_, hk⟩ (diagFin (g, u))]
+
+/-- **Restriction of algebraic modular forms through an intertwiner.** Given an intertwining map
+`f` from `z ↦ ρ(diag(z, 1))` to `π` and a finite adelic point `u` of `U(V′)`, the linear map
+sending an algebraic modular form `ψ` on `V ⊕ V′` of coefficients `ρ` to the algebraic modular
+form `h ↦ f(ψ(diag(h, u)))` on `V` of coefficients `π`. -/
+def restrictLeftIntertwiner {W₀ : Type*} [AddCommMonoid W₀] [Module A W₀]
+    {π : Representation A (infiniteAdelicUnitaryGroup E s) W₀}
+    (f : Representation.IntertwiningMap ρ₁ π) (u : Gf κ) :
+    ((V.sum V').algebraicModularForms ρ).toSubmodule →ₗ[A]
+      (V.algebraicModularForms π).toSubmodule :=
+  (V.algebraicModularFormsMap f).toLinearMap ∘ₗ
+    (V.restrictLeft V' ρ u).restrict fun _ hψ ↦ V.restrictLeft_mem_algebraicModularForms V' u hψ
+
+/-- Pointwise evaluation of `restrictLeftIntertwiner`:
+`(restrictLeftIntertwiner f u ψ)(h) = f(ψ(diag(h, u)))`. -/
+@[simp]
+theorem restrictLeftIntertwiner_apply {W₀ : Type*} [AddCommMonoid W₀] [Module A W₀]
+    {π : Representation A (infiniteAdelicUnitaryGroup E s) W₀}
+    (f : Representation.IntertwiningMap ρ₁ π) (u : Gf κ)
+    (ψ : ((V.sum V').algebraicModularForms ρ).toSubmodule) (h : Gf ι) :
+    (V.restrictLeftIntertwiner V' f u ψ).val.val h = f (ψ.val.val (diagFin (h, u))) := by
+  simp [restrictLeftIntertwiner, algebraicModularFormsMap_apply_val]
+
+/-- `restrictLeftIntertwiner` preserves levels: if `ψ` has level `(K, χ)`, then
+`V.restrictLeftIntertwiner V' f u ψ` has the level `J` of the `k` with `diag(k, 1) ∈ K` and the
+character `k ↦ χ(diag(k, 1))` of `J`. -/
+theorem restrictLeftIntertwiner_mem_algebraicModularFormsOfLevel
+    {W₀ : Type*} [AddCommMonoid W₀] [Module A W₀]
+    {π : Representation A (infiniteAdelicUnitaryGroup E s) W₀}
+    (f : Representation.IntertwiningMap ρ₁ π) (u : Gf κ) {K : Subgroup (Gf (ι ⊕ κ))}
+    {χ : K →* A} {ψ : ((V.sum V').algebraicModularForms ρ).toSubmodule}
+    (hψ : ψ.val ∈ (V.sum V').algebraicModularFormsOfLevel ρ K χ) :
+    (V.restrictLeftIntertwiner V' f u ψ).val ∈
+      V.algebraicModularFormsOfLevel π
+        (K.comap (MonoidHom.comp diagFin (MonoidHom.inl _ _)))
+        (χ.comp ((MonoidHom.comp diagFin (MonoidHom.inl _ _)).subgroupComap K)) := by
+  rw [restrictLeftIntertwiner, LinearMap.comp_apply, LinearMap.restrict_apply,
+    Representation.IntertwiningMap.coe_toLinearMap, algebraicModularFormsMap_apply_val]
+  exact V.coindMap_mem_algebraicModularFormsOfLevel f
+    (V.restrictLeft_mem_algebraicModularFormsOfLevel V' u hψ)
 
 /-- **The scalar functions of the restriction**: `(φ|_V)_L(h) = φ_L(diag(h, u))`. -/
 theorem adelicFunction_restrictLeft (L : W →ₗ[A] A) (u : Gf κ)

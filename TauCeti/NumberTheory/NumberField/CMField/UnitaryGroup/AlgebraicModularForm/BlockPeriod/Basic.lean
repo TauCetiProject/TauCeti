@@ -64,17 +64,18 @@ local notation "quotHaar" => V.rationalPoints.cutoffMeasure (prodHaar E 1 (haarP
 local notation "diagInf" => infiniteAdelicUnitaryGroup.sumHom E (1 : ι → ℤˣ) s'
 local notation "diagFin" => finiteAdelicUnitaryGroup.sumHom E ι κ
 
-/-- **Periods over a block subgroup.** Let `ρ` be a finite-dimensional strongly continuous
-representation of the archimedean group of `V ⊕ V′` on `W`, `π` one of `G_∞(V)` on `W₀`, and
-`A : W → W₀` a linear map such that every linear map intertwining `z ↦ ρ(diag(z, 1))` with `π` is a
-multiple of `A`. For a linear form `ℓ` on `W` and `c ∈ W₀` there is `C ∈ ℂ` such that for every
-algebraic modular form `ψ` of coefficients `ρ` on `V ⊕ V′`, every finite adelic point `u` of
-`U(V′)`, every automorphic `Φ` on `G` of the form `Φ(z, g) = L_g(π(z) c)` that is invariant under
-right translation by an open subgroup of `G_f`, and every level `K`,
+/-- **Periods over a block subgroup.** Let `ρ` be a finite-dimensional representation of the
+archimedean group of `V ⊕ V′` on `W` whose restriction `z ↦ ρ(diag(z, 1))` is strongly continuous,
+`π` a finite-dimensional strongly continuous representation of `G_∞(V)` on `W₀`, and `A : W → W₀`
+a linear map such that every linear map intertwining `z ↦ ρ(diag(z, 1))` with `π` is a multiple of
+`A`. For a linear form `ℓ` on `W` and `c ∈ W₀` there is `C ∈ ℂ` such that for every algebraic
+modular form `ψ` of coefficients `ρ` on `V ⊕ V′`, every finite adelic point `u` of `U(V′)`, every
+automorphic `Φ` on `G` of the form `Φ(z, g) = L_g(π(z) c)` that is invariant under right
+translation by an open subgroup of `G_f`, and every level `K`,
 `∫_{Γ_V \ G} Φ(h) ψ_ℓ(diag(h, u)) dh = C / [K₀ : K] · I_{Γ_{V,f},K}(g ↦ L_g(A ψ(diag(g, u))))`. -/
 theorem exists_integral_mul_adelicFunction_sumHom_eq_classIntegral
     (ρ : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (Sum.elim (1 : ι → ℤˣ) s')) W)
-    (hρ : ∀ w, Continuous fun z ↦ ρ z w) (π : ContRepresentation ℂ H W₀)
+    (hρ : ∀ w, Continuous fun z : H ↦ ρ (diagInf (z, 1)) w) (π : ContRepresentation ℂ H W₀)
     (hπ : ∀ w, Continuous fun z ↦ π z w) {A : W →ₗ[ℂ] W₀}
     (hA : ∀ T : W →ₗ[ℂ] W₀, (∀ z w, T (ρ (diagInf (z, 1)) w) = π z (T w)) →
       ∃ C : ℂ, T = C • A)
@@ -95,9 +96,7 @@ theorem exists_integral_mul_adelicFunction_sumHom_eq_classIntegral
   -- representation of `restrictLeft` by definition.
   let σ : ContRepresentation ℂ H W :=
     .ofMonoidHom (ρ.toMonoidHom.comp (MonoidHom.comp diagInf (MonoidHom.inl _ _)))
-  have hσ (w : W) : Continuous fun z ↦ σ z w :=
-    (hρ w).comp (infiniteAdelicUnitaryGroup.continuous_sumHom.comp
-      (continuous_id.prodMk continuous_const))
+  have hσ (w : W) : Continuous fun z ↦ σ z w := hρ w
   -- The Haar average `T` of `w ↦ ℓ(w) c` intertwines `σ` with `π`, so it is `C • A`; here
   -- `σ z w` is `ρ (diag(z, 1)) w` by definition.
   let : NormedSpace ℝ W₀ := NormedSpace.restrictScalars ℝ ℂ W₀

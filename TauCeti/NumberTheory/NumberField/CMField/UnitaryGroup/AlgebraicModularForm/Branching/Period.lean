@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.BlockPeriod
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.BlockPeriod.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight.Branching
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
 
@@ -137,9 +137,13 @@ theorem exists_integral_mul_adelicFunction_blockSucc_eq_classIntegral
             (ψ.val (finiteAdelicUnitaryGroup.sumHom E (Fin n) Unit (g, u))).coords := by
   -- The two weight representations, as continuous representations.
   let ρc := (Φ.blockSuccWeightRep n ν e).toContRepresentation
-  have hρ (w : WeylCoord (fun _ : InfinitePlace E ↦ n + 1) ν) : Continuous fun z ↦ ρc z w := by
-    simpa only [ρc, Representation.toContRepresentation_apply]
-      using Φ.continuous_blockSuccWeightRep_apply n ν e w
+  have hρ (w : WeylCoord (fun _ : InfinitePlace E ↦ n + 1) ν) :
+      Continuous fun z : H ↦ ρc (infiniteAdelicUnitaryGroup.sumHom E 1 1 (z, 1)) w := by
+    have hcont : Continuous fun z ↦ ρc z w := by
+      simpa only [ρc, Representation.toContRepresentation_apply]
+        using Φ.continuous_blockSuccWeightRep_apply n ν e w
+    exact hcont.comp
+      (infiniteAdelicUnitaryGroup.continuous_sumHom.comp (continuous_id.prodMk continuous_const))
   let πc := (Φ.schurWeightRep n κ₀ e).toContRepresentation
   have hπ (w : WeylCoord (fun _ : InfinitePlace E ↦ n) κ₀) : Continuous fun z ↦ πc z w := by
     simpa only [πc, Representation.toContRepresentation_apply]
