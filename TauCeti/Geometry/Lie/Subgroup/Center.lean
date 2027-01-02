@@ -61,6 +61,8 @@ nontrivial monodromy.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_center`: `Lie(Z(G)) = 𝔷(𝔤)` for connected `G`.
 * `TauCeti.Lie.mem_lieSubalgebraOfSubgroup_centralizer_iff`: the Lie algebra of the centralizer of a
   set `S` consists of the vectors fixed by `Ad g` for all `g ∈ S`.
+* `TauCeti.Lie.lieSubalgebraOfSubgroup_centralizer_range_eq_comap`: the Lie algebra of the
+  centralizer of the image of `ρ` corresponds to the vectors fixed by `Ad ∘ ρ`.
 * `TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_center`: for any `G` the dimension of `Lie(Z(G))` is
   that of the space of the vectors fixed by the adjoint action.
 * `TauCeti.Lie.invariants_adjointRepresentation_eq_center`: for connected `G` this space is `𝔷(𝔤)`.
@@ -607,6 +609,22 @@ theorem mem_lieSubalgebraOfSubgroup_centralizer_iff {S : Set G} {X : LeftInvaria
   exact forall_congr' fun t ↦ by
     rw [lieExp_eq_mulInvariantExp, map_smul, leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
 
+/-- **The Lie algebra of the centralizer of the image of a homomorphism** `ρ : Γ →* G` corresponds,
+under the identification of left-invariant derivations with the tangent space at `1`, to the space
+of the vectors fixed by `Ad ∘ ρ`. -/
+theorem lieSubalgebraOfSubgroup_centralizer_range_eq_comap {Γ : Type*} [Group Γ] (ρ : Γ →* G) :
+    (lieSubalgebraOfSubgroup (I := I) (Subgroup.centralizer (Set.range ρ))).toSubmodule =
+      (Representation.invariants ((adjointRepresentation ℝ I G).comp ρ)).comap
+        ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))).toLinearEquiv :
+            LeftInvariantDerivation I G →ₗ[ℝ] GroupLieAlgebra I G) := by
+  ext X
+  rw [LieSubalgebra.mem_toSubmodule, mem_lieSubalgebraOfSubgroup_centralizer_iff,
+    Set.forall_mem_range, Submodule.mem_comap, Representation.mem_invariants]
+  exact forall_congr' fun γ ↦ by
+    rw [Ad_apply_eq_self_iff, MonoidHom.comp_apply, adjointRepresentation_apply,
+      LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
+
 /-- **The Lie algebra of the centre has the dimension of the space of the vectors fixed by the
 adjoint action**, for any Lie group, connected or not. -/
 theorem finrank_lieSubalgebraOfSubgroup_center :
@@ -614,22 +632,18 @@ theorem finrank_lieSubalgebraOfSubgroup_center :
       Module.finrank ℝ (adjointRepresentation ℝ I G).invariants := by
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-  have h : (lieSubalgebraOfSubgroup (I := I) (Subgroup.center G)).toSubmodule =
-      (adjointRepresentation ℝ I G).invariants.comap (e.toLinearEquiv : _ →ₗ[ℝ] _) := by
-    ext X
-    rw [LieSubalgebra.mem_toSubmodule, ← Subgroup.centralizer_univ,
-      mem_lieSubalgebraOfSubgroup_centralizer_iff, Submodule.mem_comap,
-      mem_invariants_adjointRepresentation_iff]
-    simp only [Set.mem_univ, forall_const]
-    exact forall_congr' fun g ↦ Ad_apply_eq_self_iff
+  -- The centre is the centralizer of the image of the identity.
+  have h := lieSubalgebraOfSubgroup_centralizer_range_eq_comap (I := I) (MonoidHom.id G)
+  rw [MonoidHom.coe_id, Set.range_id, Subgroup.centralizer_univ, MonoidHom.comp_id] at h
   rw [h]
   exact (e.toLinearEquiv.ofSubmodule' _).finrank_eq
 
 /-- **For a connected group the vectors fixed by the adjoint action are the central ones.** -/
 theorem invariants_adjointRepresentation_eq_center [PreconnectedSpace G] :
     (adjointRepresentation ℝ I G).invariants = (center ℝ (GroupLieAlgebra I G)).toSubmodule :=
-  invariants_adjointRepresentation_le_center.antisymm
-    (center_le_invariants_adjointRepresentation_comp (MonoidHom.id G))
+  invariants_adjointRepresentation_le_center.antisymm <| by
+    simpa only [MonoidHom.comp_id] using
+      center_le_invariants_adjointRepresentation_comp (I := I) (MonoidHom.id G)
 
 omit [T2Space G] in
 /-- **The centre of the Lie algebra of `ConjAct G` has the dimension of `𝔷(𝔤)`.** The conjugation

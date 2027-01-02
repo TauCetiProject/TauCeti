@@ -112,18 +112,14 @@ theorem invariants_adjointRepresentation_comp_eq_of_mem_homGoodLocus {ρ : Γ �
     Representation.invariants ((adjointRepresentation ℝ I G).comp ρ) =
       (adjointRepresentation ℝ I G).invariants := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  refine le_antisymm (fun X hX ↦ ?_) (_root_.Representation.invariants_le_invariants_comp _ ρ)
-  -- If `Ad ∘ ρ` fixes `X`, the elements `exp (t X)` commute with the image of `ρ`. So they are
-  -- central, and every `Ad g` fixes `X`.
-  have h := forall_mem_adjointContinuousLinearMap_apply_eq_self_iff (I := I) (S := range ρ) (μ := X)
-  have h' := forall_mem_adjointContinuousLinearMap_apply_eq_self_iff (I := I) (S := (univ : Set G))
-    (μ := X)
-  rw [Subgroup.centralizer_univ] at h'
-  refine mem_invariants_adjointRepresentation_iff.2 fun k ↦ h'.2 (fun t ↦ ?_) k (mem_univ k)
-  refine mem_homGoodLocus_iff.1 hρ (h.1 ?_ t)
-  rintro _ ⟨γ, rfl⟩
-  rw [← adjointRepresentation_apply, ← MonoidHom.comp_apply]
-  exact (Representation.mem_invariants _ X).1 hX γ
+  -- The centralizer of the image of `ρ` is the centre, the centralizer of the image of the
+  -- identity. Their Lie algebras correspond to the two spaces of fixed vectors.
+  have hc : Subgroup.centralizer (range ρ) = Subgroup.centralizer (range (MonoidHom.id G)) := by
+    rw [MonoidHom.coe_id, range_id, Subgroup.centralizer_univ]
+    exact (mem_homGoodLocus_iff.1 hρ).antisymm (Subgroup.center_le_centralizer _)
+  have h := lieSubalgebraOfSubgroup_centralizer_range_eq_comap (I := I) ρ
+  rw [hc, lieSubalgebraOfSubgroup_centralizer_range_eq_comap, MonoidHom.comp_id] at h
+  exact (Submodule.comap_injective_of_surjective (LinearEquiv.surjective _) h).symm
 
 variable (I G Γ) in
 /-- **The good locus is contained in the regular locus**: if the centralizer of the image of `ρ`
@@ -303,9 +299,15 @@ theorem isLocalDiffeomorph_inclusion_homGoodLocus [PreconnectedSpace G] :
   have : T2Space G := I.t2Space_of_lieGroup ∞
   -- The inclusion is an immersion, since its composite with the evaluation at the standard
   -- generators is, and the two manifolds have the same dimension.
+  have hcomp : (fun (ρ : homRegularLocus I G Γ) x ↦ ρ.val (e (PresentedGroup.of x))) ∘
+      Set.inclusion (homGoodLocus_subset_homRegularLocus I G Γ) =
+        fun (ρ : homGoodLocus G Γ) x ↦ ρ.val (e (PresentedGroup.of x)) :=
+    funext fun ρ ↦ by rw [comp_apply, Set.coe_inclusion]
+  have himm := (isSmoothEmbedding_eval_homGoodLocus hB hB' e).isImmersion
+  rw [← hcomp] at himm
   refine (Manifold.IsSmoothEmbedding.isImmersion_of_isImmersion_comp
-    (isSmoothEmbedding_eval_homRegularLocus hB hB' e) (by simp)
-    (isSmoothEmbedding_eval_homGoodLocus hB hB' e).isImmersion).isLocalDiffeomorph ?_ (by simp)
+    (isSmoothEmbedding_eval_homRegularLocus hB hB' e) (by simp) himm).isLocalDiffeomorph ?_
+    (by simp)
   rw [finrank_fin_fun, finrank_fin_fun, homGoodLocusDim, homRegularLocusDim,
     invariants_adjointRepresentation_eq_center]
 
@@ -334,7 +336,7 @@ def homGoodLocusTangentEquiv :
     TangentSpace 𝓚 ρ ≃ₗ[ℝ]
       groupCohomology.cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp ρ.val)) :=
   letI := homGoodLocusChartedSpace hB hB' e
-  tangentEquivCocycles hB hB' e (isSmoothEmbedding_eval_homGoodLocus hB hB' e) ρ (by
+  tangentEquivCocycles hB hB' e (isSmoothEmbedding_eval_homGoodLocus hB hB' e).isImmersion ρ (by
     rw [finrank_fin_fun, invariants_adjointRepresentation_comp_eq_of_mem_homGoodLocus ρ.property])
 
 /-- The cocycle of a tangent vector `v` at `ρ` takes at `γ` the value `d(ev_γ)_ρ(v) · ρ(γ)⁻¹`. -/

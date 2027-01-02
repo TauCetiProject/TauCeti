@@ -254,8 +254,8 @@ theorem contMDiff_flatGoodLocus_iff {F : Type*} [NormedAddCommGroup F] [NormedSp
     ⟨And.right, fun hf ↦ ⟨h.isInducing.continuous_iff.2 hf.continuous, hf⟩⟩
 
 omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] [PathConnectedSpace B]
-  [T2Space B] [CompactSpace B] in
-include hy₀ hβ hΦ hΦ' e in
+  [T2Space B] [CompactSpace B] [CompactSpace G] in
+include hy₀ hβ in
 /-- **The dimension of the good locus of the moduli space of flat connections** over a closed
 surface of genus `g ≠ 0` is `(2g - 2) dim 𝔤 + 2 dim 𝔤^G`, where `𝔤^G` is the space of the vectors
 fixed by the adjoint action, which is the centre of `𝔤` if `G` is connected
@@ -268,7 +268,7 @@ theorem finrank_homGoodModuliModelSpace_of_nonempty_flatGoodLocus
   have : Nonempty (homGoodLocus G (FundamentalGroup B b₀)) :=
     let ⟨c⟩ := hne
     Quotient.inductionOn (flatGoodLocusHolonomy IB IG hβ y₀ hy₀ c) fun ρ ↦ ⟨ρ⟩
-  exact Lie.finrank_homGoodModuliModelSpace hΦ hΦ' e hg
+  exact Lie.finrank_homGoodModuliModelSpace hg
 
 /-! ### The tangent spaces -/
 

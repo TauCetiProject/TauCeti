@@ -92,8 +92,9 @@ theorem mem_homGoodLocus_iff_of_closure_eq_top {Γ ι : Type*} [Group Γ] {ρ : 
     (hs : Subgroup.closure (Set.range s) = ⊤) :
     ρ ∈ homGoodLocus G Γ ↔
       Subgroup.centralizer (Set.range fun i ↦ ρ (s i)) ≤ Subgroup.center G := by
-  rw [mem_homGoodLocus_iff, ← MonoidHom.coe_range, MonoidHom.range_eq_map, ← hs,
-    MonoidHom.map_closure, Subgroup.centralizer_closure, ← Set.range_comp, Function.comp_def]
+  have hrange : ρ.range = Subgroup.closure (Set.range fun i ↦ ρ (s i)) := by
+    rw [MonoidHom.range_eq_map, ← hs, MonoidHom.map_closure, ← Set.range_comp, Function.comp_def]
+  rw [mem_homGoodLocus_iff, ← MonoidHom.coe_range, hrange, Subgroup.centralizer_closure]
 
 variable (G Γ) in
 /-- **For a commutative target every homomorphism is in the good locus.** -/

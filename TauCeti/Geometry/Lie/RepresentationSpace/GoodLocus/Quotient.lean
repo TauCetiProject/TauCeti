@@ -177,7 +177,7 @@ theorem ker_mfderiv_homGoodModuli_mk (ρ : homGoodLocus G Γ) :
   ProperSMul.ker_mfderiv_orbitRelQuotientMkOfStabilizerEq
     stabilizer_conjAct_homGoodLocus_eq_ker ρ
 
-include hB hB' e in
+omit [CompactSpace G] in
 /-- **The dimension of the moduli space of good representations** in genus `g ≠ 0` is
 `(2g - 2) dim 𝔤 + 2 dim 𝔤^G`, where `𝔤^G` is the space of the vectors fixed by the adjoint action,
 which is the centre of `𝔤` if `G` is connected
@@ -186,26 +186,21 @@ which is the centre of `𝔤` if `G` is connected
 theorem finrank_homGoodModuliModelSpace [Nonempty (homGoodLocus G Γ)] (hg : g ≠ 0) :
     finrank ℝ (homGoodModuliModelSpace I G Γ g) =
       (2 * g - 2) * finrank ℝ E + 2 * finrank ℝ (adjointRepresentation ℝ I G).invariants := by
-  let := homGoodLocusChartedSpace hB hB' e
-  have := isManifold_homGoodLocus hB hB' e
-  have := contMDiffSMul_conjAct_homGoodLocus hB hB' e
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space G := I.t2Space_of_lieGroup ∞
   have : T2Space (ConjAct G) := I.t2Space_of_lieGroup ∞
+  -- The kernel of the action is the centre, whose Lie algebra has the dimension of `𝔤^G`.
   have hK : finrank ℝ (lieSubalgebraOfSubgroup (I := I)
       (toPermHom (ConjAct G) (homGoodLocus G Γ)).ker).toSubmodule =
       finrank ℝ (adjointRepresentation ℝ I G).invariants := by
     rw [ker_toPermHom_conjAct_homGoodLocus_eq_center,
       finrank_lieSubalgebraOfSubgroup_center (I := I) (G := ConjAct G),
       finrank_invariants_adjointRepresentation_conjAct]
-  have h : finrank ℝ (homGoodModuliModelSpace I G Γ g) + finrank ℝ E = homGoodLocusDim I G g +
-      finrank ℝ (adjointRepresentation ℝ I G).invariants :=
-    (ProperSMul.finrank_quotientModelSpace_add_finrank_eq_add_of_stabilizer_eq (I := I) 𝓚
-      (G := ConjAct G) (M := homGoodLocus G Γ) stabilizer_conjAct_homGoodLocus_eq_ker).trans
-        (congrArg₂ (· + ·) (finrank_fin_fun ℝ) hK)
+  have hle : finrank ℝ (adjointRepresentation ℝ I G).invariants ≤ finrank ℝ E :=
+    Submodule.finrank_le _
   have hd := homGoodLocusDim_add_finrank (I := I) (G := G) hg
   have hs : (2 * g - 2) * finrank ℝ E + 2 * finrank ℝ E = 2 * g * finrank ℝ E := by
     rw [← add_mul, Nat.sub_add_cancel (by omega)]
+  rw [ProperSMul.finrank_quotientModelSpace, ProperSMul.finrank_quotientModelSpace, finrank_fin_fun,
+    hK]
   omega
 
 end Surface

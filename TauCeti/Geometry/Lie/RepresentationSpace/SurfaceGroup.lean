@@ -66,9 +66,9 @@ out for a Lie group `G` which may be disconnected, over an open subset `W` of `G
 `(2g - 1) dim 𝔤 + d` embedded in `G^{2g}` (`TauCeti.Lie.exists_isManifold_isSmoothEmbedding_eval`).
 For the regular locus of a connected group, `W = G^{2g}` and `d = dim 𝔷`. The good locus of a
 compact group (`TauCeti.Lie.homGoodLocusChartedSpace`) is another case. Smooth maps into such a
-locus (`TauCeti.Lie.contMDiff_iff_forall_contMDiff_eval`) and its tangent spaces
-(`TauCeti.Lie.tangentEquivCocycles`) are described for every manifold of representations embedded in
-`G^{2g}`.
+locus are described for every manifold of representations embedded in `G^{2g}`
+(`TauCeti.Lie.contMDiff_iff_forall_contMDiff_eval`), and its tangent spaces for every manifold of
+representations immersed in `G^{2g}` (`TauCeti.Lie.tangentEquivCocycles`).
 
 The construction uses an isomorphism `e` of `Γ` with the standard presentation, and an invariant
 form. The smooth structure does not depend on them: a map into the regular locus is smooth exactly
@@ -81,7 +81,7 @@ when its evaluations at all `γ : Γ` are (`TauCeti.Lie.contMDiff_homRegularLocu
 
 * `TauCeti.Lie.tangentToCocycles`: the one-cocycle of a tangent vector of a smooth family of
   representations.
-* `TauCeti.Lie.tangentEquivCocycles`: the tangent spaces of an embedded family of representations as
+* `TauCeti.Lie.tangentEquivCocycles`: the tangent spaces of an immersed family of representations as
   spaces of one-cocycles.
 * `TauCeti.Lie.homRegularLocusDim`: the dimension of the regular locus.
 * `TauCeti.Lie.homRegularLocusChartedSpace`: the smooth atlas of the regular locus.
@@ -151,7 +151,7 @@ private theorem mfderivRank_relatorMap_add_finrank_invariants_le
       (Representation.invariants ((adjointRepresentation ℝ I G).comp (FreeGroup.lift x))) ≤
         finrank ℝ E := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hdim : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := rfl
+  have hdim : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := finrank_tangentSpace (1 : G)
   have h₁ := Submodule.finrank_mono (_root_.Representation.range_foxMap_le_coinvariantsKer
     ((adjointRepresentation ℝ I G).comp (FreeGroup.lift x)) (orientableRelator_mem_commutator g))
   have h₂ := (hB.comp (FreeGroup.lift x)).finrank_coinvariantsKer_add_finrank_invariants hB'
@@ -198,11 +198,20 @@ private theorem comp_equiv_apply (ρ : Γ →* G) :
   rfl
 
 omit [TopologicalSpace G] in
+/-- Lifting the values of a representation `ρ` at the standard generators evaluates a word `w` to
+the value of `ρ` at the class of `w`. -/
+private theorem freeGroupLift_eval_apply (ρ : Γ →* G) (w : FreeGroup (OrientableGenerator g 0)) :
+    FreeGroup.lift (fun x ↦ ρ (e (PresentedGroup.of x))) w =
+      ρ (e (PresentedGroup.mk {orientableRelator g 0} w)) := by
+  rw [comp_equiv_apply, PresentedGroup.freeGroupLift_comp_of, MonoidHom.comp_apply,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+
+omit [TopologicalSpace G] in
 /-- The values of a representation at the standard generators satisfy the surface relation. -/
 private theorem relatorMap_eval (ρ : Γ →* G) :
     relatorMap G g (fun x ↦ ρ (e (PresentedGroup.of x))) = 1 := by
-  rw [relatorMap, comp_equiv_apply, PresentedGroup.freeGroupLift_comp_of, MonoidHom.comp_apply,
-    PresentedGroup.one_of_mem (mem_singleton _), map_one]
+  rw [relatorMap, freeGroupLift_eval_apply, PresentedGroup.one_of_mem (mem_singleton _), map_one,
+    map_one]
 
 omit [TopologicalSpace G] in
 /-- Every solution of the surface relation consists of the values of a representation at the
@@ -268,8 +277,7 @@ theorem exists_isManifold_isSmoothEmbedding_eval [I.Boundaryless]
   have hrank (y : U) : mfderivRank 𝓙 I f y = finrank ℝ E - d := by
     have h₁ := mfderivRank_relatorMap_add_finrank_invariants_le hB hB' y.val
     have h₂ := hWd y.val y.property.1
-    exact (mfderivRank_comp_subtypeVal (contMDiff_relatorMap.mdifferentiableAt (by simp))).trans
-      (le_antisymm (by omega) y.property.2)
+    exact (mfderivRank_comp_subtypeVal y).trans (le_antisymm (by omega) y.property.2)
   have hlevel (y : U) : f y = 1 → y ∈ (univ : Set U) := fun _ ↦ mem_univ y
   let := constantRankFiberChartedSpace hf.contMDiffOn isOpen_univ (by simp) hlevel
     fun y _ ↦ hrank y
@@ -319,8 +327,7 @@ theorem contMDiff_eval_of_contMDiff_eval_generators (e : Orientable g 0 ≃* Γ)
     ContMDiff J I ∞ fun n ↦ φ n γ := by
   obtain ⟨w, hw⟩ := PresentedGroup.mk_surjective {orientableRelator g 0} (e.symm γ)
   refine ((FreeGroup.contMDiff_lift_apply w).comp hφ).congr fun n ↦ ?_
-  rw [comp_apply, comp_equiv_apply, PresentedGroup.freeGroupLift_comp_of, MonoidHom.comp_apply, hw]
-  simp
+  rw [comp_apply, freeGroupLift_eval_apply, hw, MulEquiv.apply_symm_apply]
 
 omit [FiniteDimensional ℝ E] in
 /-- **Smooth maps into an embedded family of representations**: if evaluation at the standard
@@ -350,8 +357,12 @@ def tangentToCocycles {φ : N → Γ →* G} (hφ : ∀ γ, ContMDiff J I ∞ fu
       have hd (γ) := (hφ γ).mdifferentiableAt (x := n) (by simp)
       have h := mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul (hd γ) (hd δ) v
       have hmul : (fun m ↦ φ m (γ * δ)) = fun m ↦ φ m γ * φ m δ := funext fun m ↦ map_mul _ γ δ
-      rw [hmul, map_mul, h, add_comm, Rep.of_ρ, MonoidHom.comp_apply,
-        adjointRepresentation_apply]⟩
+      have hact (X : GroupLieAlgebra I G) :
+          (Rep.of ((adjointRepresentation ℝ I G).comp (φ n))).ρ γ X =
+            adjointContinuousLinearMap (I := I) (φ n γ) X := by
+        rw [Rep.of_ρ, MonoidHom.comp_apply, adjointRepresentation_apply]
+      rw [hmul, map_mul, h, hact]
+      exact add_comm _ _⟩
   -- The operations on cocycles are pointwise by definition.
   map_add' v w := by
     ext γ
@@ -374,13 +385,13 @@ omit [FiniteDimensional ℝ E] in
 /-- If evaluation at the standard generators is an immersion, a tangent vector is determined by its
 cocycle. -/
 theorem tangentToCocycles_injective (e : Orientable g 0 ≃* Γ) {φ : N → Γ →* G}
-    (hφ : Manifold.IsSmoothEmbedding J 𝓙 ∞ fun n x ↦ φ n (e (PresentedGroup.of x))) (n : N) :
+    (hφ : Manifold.IsImmersion J 𝓙 ∞ fun n x ↦ φ n (e (PresentedGroup.of x))) (n : N) :
     Injective (tangentToCocycles
       (contMDiff_eval_of_contMDiff_eval_generators e hφ.contMDiff) n) := by
   have hev := contMDiff_eval_of_contMDiff_eval_generators e hφ.contMDiff
   rw [injective_iff_map_eq_zero]
   intro v hv
-  refine (map_eq_zero_iff _ (hφ.isImmersion.mfderiv_injective (by simp) n)).1 ?_
+  refine (map_eq_zero_iff _ (hφ.mfderiv_injective (by simp) n)).1 ?_
   rw [mfderiv_pi fun x ↦ (hev _).mdifferentiableAt (by simp)]
   funext x
   have h : (mulRightInvariantVectorFieldEquiv I (φ n (e (PresentedGroup.of x)))).symm
@@ -391,13 +402,13 @@ theorem tangentToCocycles_injective (e : Orientable g 0 ≃* Γ) {φ : N → Γ 
   -- product. `ContinuousLinearMap.pi_apply` does not rewrite through the tangent-space wrapper.
   exact (ContinuousLinearEquiv.map_eq_zero_iff _).1 h
 
-/-- **The tangent spaces of an embedded family of representations are the spaces of one-cocycles**
+/-- **The tangent spaces of an immersed family of representations are the spaces of one-cocycles**
 (Weil), if the family has the dimension `(2g - 1) dim 𝔤 + dim 𝔤^ρ` of `Z¹(Γ; 𝔤_Ad ρ)` at `ρ = φ n`:
 every one-cocycle is the cocycle `TauCeti.Lie.tangentToCocycles` of exactly one tangent vector. -/
-def tangentEquivCocycles [FiniteDimensional ℝ F]
+def tangentEquivCocycles
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hB' : B.Nondegenerate)
     (e : Orientable g 0 ≃* Γ) {φ : N → Γ →* G}
-    (hφ : Manifold.IsSmoothEmbedding J 𝓙 ∞ fun n x ↦ φ n (e (PresentedGroup.of x))) (n : N)
+    (hφ : Manifold.IsImmersion J 𝓙 ∞ fun n x ↦ φ n (e (PresentedGroup.of x))) (n : N)
     (hdim : finrank ℝ F = 2 * g * finrank ℝ E +
       finrank ℝ (Representation.invariants ((adjointRepresentation ℝ I G).comp (φ n))) -
         finrank ℝ E) :
@@ -405,13 +416,16 @@ def tangentEquivCocycles [FiniteDimensional ℝ F]
       groupCohomology.cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp (φ n))) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   have : Group.FG Γ := Group.fg_of_surjective (f := e.toMonoidHom) e.surjective
+  -- The derivative of the immersion embeds the tangent space in that of `G^{2g}`.
+  have : FiniteDimensional ℝ (TangentSpace J n) :=
+    .of_injective (mfderiv J 𝓙 (fun n x ↦ φ n (e (PresentedGroup.of x))) n).toLinearMap
+      (hφ.mfderiv_injective (by simp) n)
   have hdim' : finrank ℝ (TangentSpace J n) = finrank ℝ
       (groupCohomology.cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp (φ n)))) := by
     set σ := (adjointRepresentation ℝ I G).comp (φ n)
     have h := _root_.Representation.finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm
       (σ.comp (e : Orientable g 0 →* Γ)) ((hB.comp (φ n)).comp _) hB'
-    -- The Lie algebra is by definition the model space `E`.
-    have hE : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := rfl
+    have hE : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := finrank_tangentSpace (1 : G)
     rw [_root_.Representation.invariants_comp_of_surjective σ (e : Orientable g 0 →* Γ)
       e.surjective, ← (groupCohomology.cocycles₁CompEquiv σ e).finrank_eq, hE] at h
     rw [finrank_tangentSpace, hdim]
@@ -421,10 +435,10 @@ def tangentEquivCocycles [FiniteDimensional ℝ F]
       (tangentToCocycles_injective e hφ n)⟩
 
 @[simp]
-theorem tangentEquivCocycles_apply [FiniteDimensional ℝ F]
+theorem tangentEquivCocycles_apply
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hB' : B.Nondegenerate)
     (e : Orientable g 0 ≃* Γ) {φ : N → Γ →* G}
-    (hφ : Manifold.IsSmoothEmbedding J 𝓙 ∞ fun n x ↦ φ n (e (PresentedGroup.of x))) (n : N) (hdim)
+    (hφ : Manifold.IsImmersion J 𝓙 ∞ fun n x ↦ φ n (e (PresentedGroup.of x))) (n : N) (hdim)
     (v : TangentSpace J n) :
     tangentEquivCocycles hB hB' e hφ n hdim v =
       tangentToCocycles (contMDiff_eval_of_contMDiff_eval_generators e hφ.contMDiff) n v :=
@@ -567,7 +581,7 @@ def homRegularLocusTangentEquiv :
     TangentSpace 𝓚 ρ ≃ₗ[ℝ]
       groupCohomology.cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp ρ.val)) :=
   letI := homRegularLocusChartedSpace hB hB' e
-  tangentEquivCocycles hB hB' e (isSmoothEmbedding_eval_homRegularLocus hB hB' e) ρ (by
+  tangentEquivCocycles hB hB' e (isSmoothEmbedding_eval_homRegularLocus hB hB' e).isImmersion ρ (by
     rw [finrank_fin_fun, mem_homRegularLocus_iff_invariants_eq.1 ρ.property])
 
 /-- The cocycle of a tangent vector `v` at `ρ` takes at `γ` the value `d(ev_γ)_ρ(v) · ρ(γ)⁻¹`. -/
@@ -575,8 +589,10 @@ theorem homRegularLocusTangentEquiv_apply (γ : Γ) :
     letI := homRegularLocusChartedSpace hB hB' e
     ∀ v : TangentSpace 𝓚 ρ, homRegularLocusTangentEquiv hB hB' e ρ v γ =
       (mulRightInvariantVectorFieldEquiv I (ρ.val γ)).symm
-        (mfderiv 𝓚 I (fun σ : homRegularLocus I G Γ ↦ σ.val γ) ρ v) :=
-  fun _ ↦ (rfl)
+        (mfderiv 𝓚 I (fun σ : homRegularLocus I G Γ ↦ σ.val γ) ρ v) := by
+  let := homRegularLocusChartedSpace hB hB' e
+  intro v
+  rw [homRegularLocusTangentEquiv, tangentEquivCocycles_apply, tangentToCocycles_apply]
 
 end Tangent
 

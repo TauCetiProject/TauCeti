@@ -93,9 +93,8 @@ theorem mem_homRegularLocus_iff_lieSubalgebraOfSubgroup_centralizer_le [T2Space 
   have hmem (X : LeftInvariantDerivation I G) :
       X ∈ lieSubalgebraOfSubgroup (I := I) (Subgroup.centralizer (range ρ)) ↔
         e X ∈ Representation.invariants ((adjointRepresentation ℝ I G).comp ρ) := by
-    rw [mem_lieSubalgebraOfSubgroup_centralizer_iff, forall_mem_range]
-    exact forall_congr' fun γ ↦ by
-      rw [Ad_apply_eq_self_iff, MonoidHom.comp_apply, adjointRepresentation_apply]
+    rw [← LieSubalgebra.mem_toSubmodule, lieSubalgebraOfSubgroup_centralizer_range_eq_comap,
+      Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
   rw [mem_homRegularLocus_iff]
   refine ⟨fun h X hX ↦ ?_, fun h Y hY ↦ ?_⟩
   · exact (LieEquiv.apply_mem_center_iff e).1 (h ((hmem X).1 hX))
