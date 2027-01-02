@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Analysis.Matrix.SelfAdjoint
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+public import TauCeti.LinearAlgebra.Projectivization.HermitianProjector
 import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.Topology.Algebra.UnitaryGroup
 
@@ -18,7 +18,8 @@ import TauCeti.Topology.Algebra.UnitaryGroup
 The columns `uᵢ` of a unitary matrix `U` over `ℝ` or `ℂ`, with any finite index type `ι`, are an
 orthonormal basis, and `Matrix.UnitaryGroup.columnProjector U i` is the orthogonal projection
 `uᵢ uᵢ⋆` onto the line spanned by `uᵢ`, as an element of the real space of self-adjoint matrices.
-It is the conjugate `U Eᵢᵢ U⋆` of a diagonal matrix unit. The family `columnProjector U` consists of
+It is the Hermitian projector `TauCeti.rankOneHermitianProjector uᵢ` of the column, and the
+conjugate `U Eᵢᵢ U⋆` of a diagonal matrix unit. The family `columnProjector U` consists of
 the spectral projections of every matrix `U diag(d) U⋆` with distinct `dᵢ`, and
 `∑ᵢ dᵢ uᵢ uᵢ⋆ = U diag(d) U⋆` for every real vector `d`.
 
@@ -39,6 +40,8 @@ self-adjoint matrices indexed by `ι` (`Matrix.UnitaryGroup.isClosedEmbedding_fl
 * `Matrix.UnitaryGroup.coe_columnProjector`,
   `Matrix.UnitaryGroup.coe_columnProjector_eq_mul_single_mul`: the projection is the matrix
   `uᵢ uᵢ⋆ = U Eᵢᵢ U⋆`.
+* `Matrix.UnitaryGroup.coe_columnProjector_eq_rankOneHermitianProjector`: it is the Hermitian
+  projector of the `i`-th column.
 * `Matrix.UnitaryGroup.isStarProjection_columnProjector`,
   `Matrix.UnitaryGroup.rank_columnProjector`: it is an orthogonal projection of rank one.
 * `Matrix.UnitaryGroup.columnProjector_mul`: the projections of `W U` are the conjugates by `W` of
@@ -93,24 +96,31 @@ theorem coe_columnProjector_eq_mul_single_mul (U : Frames) (i : ι) :
   ext a b
   rw [coe_columnProjector_apply, mul_single_mul_apply, mul_one, conjTranspose_apply]
 
+/-- The columns of a unitary matrix are unit vectors. -/
+private theorem star_col_dotProduct_col (U : Frames) (i : ι) :
+    star ((U : Matrix ι ι 𝕜).col i) ⬝ᵥ (U : Matrix ι ι 𝕜).col i = 1 := by
+  simpa [Matrix.mul_apply, dotProduct] using congrFun₂ (Unitary.coe_star_mul_self U) i i
+
+/-- The projection onto the `i`-th column of a unitary matrix is the Hermitian projector of this
+column. -/
+theorem coe_columnProjector_eq_rankOneHermitianProjector (U : Frames) (i : ι) :
+    (columnProjector U i : Matrix ι ι 𝕜) =
+      TauCeti.rankOneHermitianProjector ((U : Matrix ι ι 𝕜).col i) := by
+  rw [coe_columnProjector, TauCeti.rankOneHermitianProjector_def, star_col_dotProduct_col, inv_one,
+    one_smul]
+
 /-- The projection onto a column of a unitary matrix is self-adjoint and idempotent. -/
 theorem isStarProjection_columnProjector (U : Frames) (i : ι) :
     IsStarProjection (columnProjector U i : Matrix ι ι 𝕜) := by
-  have h : IsStarProjection (single i i (1 : 𝕜)) :=
-    ⟨by simp [IsIdempotentElem], by simp [IsSelfAdjoint, star_eq_conjTranspose]⟩
-  rw [coe_columnProjector_eq_mul_single_mul, ← star_eq_conjTranspose,
-    ← Unitary.conjStarAlgAut_apply (S := ℕ)]
-  exact h.map _
+  rw [coe_columnProjector_eq_rankOneHermitianProjector]
+  exact TauCeti.isStarProjection_rankOneHermitianProjector _
 
 /-- The projection onto a column of a unitary matrix has rank one. -/
 @[simp]
 theorem rank_columnProjector (U : Frames) (i : ι) :
     (columnProjector U i : Matrix ι ι 𝕜).rank = 1 := by
-  have hU : IsUnit (U : Matrix ι ι 𝕜).det := (isUnit_iff_isUnit_det _).1 Unitary.isUnit_coe
-  rw [coe_columnProjector_eq_mul_single_mul,
-    rank_mul_eq_left_of_isUnit_det _ _ (by simpa [det_conjTranspose] using hU.star),
-    rank_mul_eq_right_of_isUnit_det _ _ hU, ← diagonal_single, rank_diagonal]
-  simp [Pi.single_apply]
+  rw [coe_columnProjector_eq_rankOneHermitianProjector]
+  exact TauCeti.rank_rankOneHermitianProjector (by simp [star_col_dotProduct_col])
 
 /-- Left multiplication of a unitary matrix by `W` conjugates its column projections by `W`. -/
 theorem columnProjector_mul (W U : Frames) (i : ι) :

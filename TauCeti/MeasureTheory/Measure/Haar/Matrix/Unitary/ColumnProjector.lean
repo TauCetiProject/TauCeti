@@ -88,10 +88,11 @@ theorem integral_columnProjector_haarProb {n : ℕ} (i : Fin n) :
   ext a b
   let e : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) →L[ℝ] 𝕜 :=
     ((entryLinearMap ℝ 𝕜 a b).comp (Submodule.subtype _)).toContinuousLinearMap
-  have he : e (∫ U, columnProjector U i ∂haarProb (unitaryGroup (Fin n) 𝕜)) =
-      (Fintype.card (Fin n) : 𝕜)⁻¹ * (1 : Matrix (Fin n) (Fin n) 𝕜) a b :=
-    (e.integral_comp_comm hint).symm.trans (integral_columnProjector_apply_haarProb i a b)
-  refine he.trans ?_
+  have he (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
+      e A = (A : Matrix (Fin n) (Fin n) 𝕜) a b := by simp [e]
+  rw [← he, ← e.integral_comp_comm hint]
+  simp only [he]
+  rw [integral_columnProjector_apply_haarProb]
   simp [RCLike.real_smul_eq_coe_mul]
 
 end TauCeti

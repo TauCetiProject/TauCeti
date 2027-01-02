@@ -204,18 +204,26 @@ theorem eq_quotientHaarProb (ρ : Measure (G ⧸ K)) [IsProbabilityMeasure ρ]
 `K`, translated to this coset. -/
 private def cosetKernel : ProbabilityTheory.Kernel (G ⧸ K) G where
   toFun x := (opHaarProb K).map (· • x.out)
+  -- The coset space `G ⧸ K` is by definition the orbit space of the action of `K.op` on `G`.
   measurable' := Measure.measurable_map_smul_out (H := K.op) (ν := opHaarProb K)
 
-private instance isMarkovKernel_cosetKernel : ProbabilityTheory.IsMarkovKernel (cosetKernel K) :=
-  ⟨fun x ↦ (Measure.isProbabilityMeasure_map_iff
-    (measurable_smul_const x.out).aemeasurable).2 inferInstance⟩
+omit [CompactSpace G] in
+private theorem cosetKernel_apply (x : G ⧸ K) :
+    cosetKernel K x = (opHaarProb K).map (· • x.out) := (rfl)
+
+private instance isMarkovKernel_cosetKernel : ProbabilityTheory.IsMarkovKernel (cosetKernel K) := by
+  refine ⟨fun x ↦ ?_⟩
+  rw [cosetKernel_apply]
+  exact (Measure.isProbabilityMeasure_map_iff (measurable_smul_const x.out).aemeasurable).2
+    inferInstance
 
 omit [CompactSpace G] in
 /-- Integrating over the coset `gK` with the kernel is averaging over the translates `g k`. -/
 private theorem lintegral_cosetKernel_mk {f : G → ℝ≥0∞} (hf : Measurable f) (g : G) :
     ∫⁻ y, f y ∂cosetKernel K g = ∫⁻ k : K, f (g * k) ∂haarProb K := by
-  refine (lintegral_map hf (measurable_smul_const _)).trans
-    ((lintegral_smul_out (H := K.op) f g).trans ?_)
+  rw [cosetKernel_apply, lintegral_map hf (measurable_smul_const _)]
+  -- The coset space `G ⧸ K` is by definition the orbit space of the action of `K.op` on `G`.
+  refine (lintegral_smul_out (H := K.op) f g).trans ?_
   rw [opHaarProb, lintegral_map_equiv]
   simp only [Subgroup.measurableEquivOp_smul]
 

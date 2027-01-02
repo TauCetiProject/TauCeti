@@ -10,20 +10,17 @@ public import TauCeti.Analysis.Matrix.Eigenvalues.OrderedEigenprojector
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 public import TauCeti.MeasureTheory.Measure.Haar.Matrix.Unitary.ColumnProjector
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # Conjugation-invariant laws on self-adjoint matrices: independence of the eigenprojectors
 
 Let `μ` be a probability law on the self-adjoint `n × n` matrices over `ℝ` or `ℂ` which is invariant
-under conjugation by orthogonal, respectively unitary, matrices. Averaging over the conjugations
-shows that `μ` is the law of `U diag(λ) U⋆`, where `λ` has the law of the decreasing eigenvalue
-vector under `μ` and `U` is an independent matrix with Haar probability law
-(`TauCeti.map_prod_haarProb_eq_of_map_selfAdjointConj_eq`). Conversely every law of this form is
-invariant (`MeasureTheory.Measure.map_selfAdjointConj_map_prod_haarProb`,
-`TauCeti.forall_map_selfAdjointConj_eq_iff`). No density and no assumption on the
-multiplicities of the eigenvalues is needed.
+under conjugation by orthogonal, respectively unitary, matrices. Then `μ` is the law of
+`U diag(λ) U⋆`, where `λ` has the law of the decreasing eigenvalue vector under `μ` and `U` is an
+independent matrix with Haar probability law
+(`TauCeti.map_prod_haarProb_eq_of_map_selfAdjointConj_eq`, in
+`TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration`).
 
 If moreover `μ`-almost every matrix has distinct eigenvalues, then the ordered family
 `P₁, …, Pₙ` of its eigenprojectors (`selfAdjoint.orderedEigenprojector`) is independent of its
@@ -32,9 +29,9 @@ matrix. This law is the same for all such `μ` and is itself invariant under con
 (`TauCeti.map_selfAdjointConj_map_columnProjector_haarProb`). In particular every eigenprojector
 has the mean `n⁻¹ I`.
 
-The spectral representation and the product formula for the eigenvalues and the eigenprojectors are
-identities of measures, and they are proved for every s-finite `μ`. The statements on independence,
-distributions and means are their consequences for probability measures.
+The product formula for the eigenvalues and the eigenprojectors is an identity of measures, and it
+is proved for every s-finite `μ`. The statements on independence, distributions and means are its
+consequences for probability measures.
 
 Distinct eigenvalues cannot be omitted here. For `n = 2`, let `A` be `0` with probability `1 / 2`
 and `U diag(1, -1) U⋆` for a Haar distributed `U` otherwise. The law of `A` is invariant, but the
@@ -43,9 +40,6 @@ eigenvalues.
 
 ## Main results
 
-* `TauCeti.map_prod_haarProb_eq_of_map_selfAdjointConj_eq`: an invariant measure is the image under
-  `(d, U) ↦ U diag(d) U⋆` of the product of its eigenvalue marginal and Haar probability.
-* `TauCeti.forall_map_selfAdjointConj_eq_iff`: this property characterizes the invariant measures.
 * `TauCeti.map_prodMk_orderedEigenvalues_orderedEigenprojector`: the image of an invariant measure
   under the eigenvalues and the eigenprojectors is a product measure.
 * `ProbabilityTheory.HasLaw.indepFun_orderedEigenvalues_orderedEigenprojector`: the eigenvalues and
@@ -65,7 +59,7 @@ public section
 noncomputable section
 
 open Matrix MeasureTheory MeasureTheory.Measure ProbabilityTheory UnitaryGroup selfAdjoint
-open scoped ENNReal TauCeti.SelfAdjointMatrix
+open scoped TauCeti.SelfAdjointMatrix
 
 namespace TauCeti
 
@@ -73,77 +67,6 @@ variable {n : ℕ} {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpa
 
 local notation "Herm" => selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)
 local notation "Frames" => unitaryGroup (Fin n) 𝕜
-
-section Disintegration
-
-/-- Integration against the law of `U diag(x) U⋆`, for a random real vector `x` and an independent
-Haar distributed matrix `U`. -/
-private theorem lintegral_map_prod_haarProb (ν : Measure (Fin n → ℝ)) {f : Herm → ℝ≥0∞}
-    (hf : Measurable f) :
-    ∫⁻ A, f A ∂(ν.prod (haarProb Frames)).map
-        (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) =
-      ∫⁻ d, ∫⁻ U : Frames, f (selfAdjointConj U (selfAdjointDiagonal d)) ∂haarProb Frames ∂ν := by
-  have hΦ := measurable_selfAdjointConj_selfAdjointDiagonal (n := n) (𝕜 := 𝕜)
-  have hfΦ : Measurable fun p : (Fin n → ℝ) × Frames ↦
-      f (selfAdjointConj p.2 (selfAdjointDiagonal p.1)) := hf.comp hΦ
-  rw [lintegral_map hf hΦ, lintegral_prod _ hfΦ.aemeasurable]
-
-/-- **An invariant measure in spectral coordinates.** An s-finite measure `μ` on self-adjoint
-matrices that is invariant under conjugation by almost every orthogonal, respectively unitary,
-matrix is the image under `(d, U) ↦ U diag(d) U⋆` of the product of the image of `μ` under the
-decreasing eigenvalue vector and Haar probability. If `μ` is a probability measure, this says that
-`μ` is the law of `U diag(λ) U⋆`, where `λ` is distributed as the decreasing eigenvalue vector and
-`U` is independent of `λ` and Haar distributed. -/
-theorem map_prod_haarProb_eq_of_map_selfAdjointConj_eq {μ : Measure Herm} [SFinite μ]
-    (hμ : ∀ᵐ U : Frames ∂haarProb Frames, μ.map (selfAdjointConj U) = μ) :
-    ((μ.map orderedEigenvalues).prod (haarProb Frames)).map
-      (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) = μ := by
-  have hL : Measurable (orderedEigenvalues : Herm → Fin n → ℝ) :=
-    continuous_orderedEigenvalues.measurable
-  have hconj : Measurable fun q : Herm × Frames ↦ selfAdjointConj q.2 q.1 :=
-    continuous_selfAdjointConj.measurable
-  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
-  have hfΦ : Measurable fun p : (Fin n → ℝ) × Frames ↦
-      f (selfAdjointConj p.2 (selfAdjointDiagonal p.1)) :=
-    hf.comp measurable_selfAdjointConj_selfAdjointDiagonal
-  rw [lintegral_map_prod_haarProb _ hf, lintegral_map hfΦ.lintegral_prod_right' hL,
-    lintegral_eq_lintegral_lintegral_of_measurePreserving hconj.aemeasurable
-      (hμ.mono fun U hU ↦ ⟨(selfAdjointConj U).continuous.measurable, hU⟩) hf.aemeasurable]
-  refine lintegral_congr fun A ↦ ?_
-  -- Haar probability absorbs the unitary matrix that diagonalizes `A`.
-  obtain ⟨V, hV⟩ := exists_selfAdjointConj_diagonal A
-  conv_rhs => rw [hV]
-  exact (lintegral_haarProb_conj_conj hf V (selfAdjointDiagonal (orderedEigenvalues A))).symm
-
-/-- The image under `(d, U) ↦ U diag(d) U⋆` of the product of any measure on the real vectors and
-Haar probability is invariant under conjugation. -/
-theorem _root_.MeasureTheory.Measure.map_selfAdjointConj_map_prod_haarProb
-    (ν : Measure (Fin n → ℝ)) (W : Frames) :
-    ((ν.prod (haarProb Frames)).map
-      fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal (𝕜 := 𝕜) p.1)).map (selfAdjointConj W) =
-      (ν.prod (haarProb Frames)).map fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
-  have hW := (selfAdjointConj (𝕜 := 𝕜) W).continuous.measurable
-  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
-  rw [lintegral_map hf hW, lintegral_map_prod_haarProb ν hf,
-    lintegral_map_prod_haarProb ν (f := fun A ↦ f (selfAdjointConj W A)) (hf.comp hW)]
-  refine lintegral_congr fun d ↦ ?_
-  simpa only [selfAdjointConj_mul_apply] using lintegral_mul_left_eq_self
-    (μ := haarProb Frames) (fun U ↦ f (selfAdjointConj U (selfAdjointDiagonal d))) W
-
-/-- **Characterization of the invariant measures.** An s-finite measure `μ` on self-adjoint matrices
-is invariant under conjugation exactly when it is the image under `(d, U) ↦ U diag(d) U⋆` of the
-product of the image of `μ` under the decreasing eigenvalue vector and Haar probability. If `μ` is a
-probability measure, this product is the joint law of a vector distributed as the eigenvalues and an
-independent Haar distributed matrix. -/
-theorem forall_map_selfAdjointConj_eq_iff {μ : Measure Herm} [SFinite μ] :
-    (∀ U : Frames, μ.map (selfAdjointConj U) = μ) ↔
-      ((μ.map orderedEigenvalues).prod (haarProb Frames)).map
-        (fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1)) = μ := by
-  refine ⟨fun h ↦ map_prod_haarProb_eq_of_map_selfAdjointConj_eq (.of_forall h), fun h U ↦ ?_⟩
-  have := (μ.map orderedEigenvalues).map_selfAdjointConj_map_prod_haarProb (𝕜 := 𝕜) U
-  rwa [h] at this
-
-end Disintegration
 
 section Independence
 

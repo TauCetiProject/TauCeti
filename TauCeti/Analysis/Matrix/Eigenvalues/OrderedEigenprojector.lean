@@ -100,23 +100,9 @@ theorem toEuclideanLin_orderedEigenprojector (A : Herm) (i : Fin n) :
     orderedEigenprojector (selfAdjointConj U A) i =
       selfAdjointConj U (orderedEigenprojector A i) := by
   ext1
-  have hc : ContinuousOn (Set.indicator {orderedEigenvalues A i} (1 : ℝ → ℝ))
-      (spectrum ℝ (A : Matrix (Fin n) (Fin n) 𝕜)) :=
-    (A : Matrix (Fin n) (Fin n) 𝕜).finite_real_spectrum.continuousOn _
-  have hφ : Continuous (Unitary.conjStarAlgAut ℝ (Matrix (Fin n) (Fin n) 𝕜) U) :=
-    (by fun_prop : Continuous fun M : Matrix (Fin n) (Fin n) 𝕜 ↦
-      (U : Matrix (Fin n) (Fin n) 𝕜) * M * star (U : Matrix (Fin n) (Fin n) 𝕜)).congr
-        fun M ↦ (Unitary.conjStarAlgAut_apply U M).symm
-  have hφA : IsSelfAdjoint (Unitary.conjStarAlgAut ℝ (Matrix (Fin n) (Fin n) 𝕜) U A) :=
-    (show IsSelfAdjoint (A : Matrix (Fin n) (Fin n) 𝕜) from A.property).map _
-  have h := StarAlgHomClass.map_cfc (S := ℝ)
-    (Unitary.conjStarAlgAut ℝ (Matrix (Fin n) (Fin n) 𝕜) U) _
-    (A : Matrix (Fin n) (Fin n) 𝕜) hc hφ A.property hφA
   rw [coe_selfAdjointConj_apply, coe_orderedEigenprojector_eq_cfc,
     coe_orderedEigenprojector_eq_cfc, orderedEigenvalues_selfAdjointConj,
-    coe_selfAdjointConj_apply]
-  rw [Unitary.conjStarAlgAut_apply, Unitary.conjStarAlgAut_apply, star_eq_conjTranspose] at h
-  exact h.symm
+    coe_selfAdjointConj_apply, cfc_unitary_mul_mul_conjTranspose]
 
 /-- The eigenprojectors of a strictly decreasing diagonal matrix are the diagonal matrix units. -/
 @[simp]

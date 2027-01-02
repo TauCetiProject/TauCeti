@@ -83,6 +83,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   transposition and with reindexing;
 * `Matrix.cfc_mul_mul_conjTranspose` — `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for an isometry `V`
   and `f 0 = 0`;
+* `Matrix.cfc_unitary_mul_mul_conjTranspose` — `cfc f (U * A * Uᴴ) = U * cfc f A * Uᴴ` for a unitary
+  matrix `U` and every `f`;
 * `Matrix.cfc_diagonal_ofReal` — the functional calculus of a real diagonal matrix;
 * `Matrix.cfc_fromBlocks_zero₁₂_zero₂₁` — the functional calculus of a block diagonal Hermitian
   matrix is block diagonal, with the functional calculi of the blocks on the diagonal;
@@ -301,6 +303,24 @@ theorem cfc_mul_mul_conjTranspose {m : Type*} [Fintype m] [DecidableEq m] {X : M
         = cfc f (V * X * Vᴴ) * (V * Vᴴ) + cfc f (V * X * Vᴴ) * (1 - V * Vᴴ) := by
         rw [← Matrix.mul_add, add_sub_cancel, Matrix.mul_one]
     _ = V * cfc f X * Vᴴ := by rw [hc2, add_zero, ← Matrix.mul_assoc, hc1]
+
+/-- **The functional calculus commutes with unitary conjugation**: for a unitary matrix `U` and
+every real function `f`, `cfc f (U * A * Uᴴ) = U * cfc f A * Uᴴ` for every square `A`. -/
+theorem cfc_unitary_mul_mul_conjTranspose (U : unitaryGroup n 𝕜) (f : ℝ → ℝ) (A : Matrix n n 𝕜) :
+    cfc f ((U : Matrix n n 𝕜) * A * (U : Matrix n n 𝕜)ᴴ) = U * cfc f A * (U : Matrix n n 𝕜)ᴴ := by
+  have hU : (U : Matrix n n 𝕜)ᴴ * U = 1 := Unitary.coe_star_mul_self U
+  have hU' : (U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ = 1 := Unitary.coe_mul_star_self U
+  by_cases hA : A.IsHermitian
+  · -- The matrix `U` intertwines `U * A * Uᴴ` with `A`.
+    have h := (isHermitian_mul_mul_conjTranspose (U : Matrix n n 𝕜) hA).cfc_mul_eq_mul_cfc hA
+      (V := U) (by rw [Matrix.mul_assoc, hU, Matrix.mul_one]) f
+    rw [← h, Matrix.mul_assoc (cfc f _), hU', Matrix.mul_one]
+  · -- Then `U * A * Uᴴ` is not Hermitian either, and both sides are `0`.
+    have hA' : ¬IsSelfAdjoint ((U : Matrix n n 𝕜) * A * (U : Matrix n n 𝕜)ᴴ) :=
+      (Unitary.isUnit_coe (U := U)).isSelfAdjoint_conjugate_iff.not.2
+        (mt IsSelfAdjoint.isHermitian hA)
+    rw [cfc_apply_of_not_predicate A (mt IsSelfAdjoint.isHermitian hA),
+      cfc_apply_of_not_predicate _ hA', Matrix.mul_zero, Matrix.zero_mul]
 
 /-- **The functional calculus of a real diagonal matrix** is the diagonal matrix of the values:
 `cfc f (diagonal d) = diagonal (f ∘ d)`. -/

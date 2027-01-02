@@ -53,7 +53,7 @@ public section
 noncomputable section
 
 open Matrix MeasureTheory MeasureTheory.Measure ProbabilityTheory UnitaryGroup selfAdjoint
-open scoped ENNReal TauCeti.SelfAdjointMatrix
+open scoped TauCeti.SelfAdjointMatrix
 
 namespace TauCeti
 
