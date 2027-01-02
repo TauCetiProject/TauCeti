@@ -16,6 +16,11 @@ In a reduced residue class modulo a fixed `q`, the von Mangoldt sum `ψ(x; q, a)
 term `x / φ(q)` with an error saving every prescribed power of `log x`. The constants may
 be taken simultaneously over all reduced classes of `q`. Orthogonality expresses the sum
 in terms of the fixed-character prime number theorem.
+
+The orthogonality bound `Chebyshev.abs_psiAP_sub_div_totient_le` and the comparison
+`Chebyshev.norm_sum_one_mul_vonMangoldt_sub_le` of the principal character with `ψ` hold
+uniformly in the modulus; they also serve moduli that grow with `x`, as in the Siegel–Walfisz
+theorem.
 -/
 
 public section
@@ -25,29 +30,13 @@ open scoped ArithmeticFunction.vonMangoldt Nat Topology
 
 namespace Chebyshev
 
-/-- For each fixed modulus `q`, the error in the von Mangoldt sum `psiAP q a x` relative to
-`x / q.totient` saves any prescribed power of `log x`, with the same constant for all reduced
-residue classes `a`. -/
-theorem exists_abs_psiAP_sub_div_totient_le_div_log_pow (q k : ℕ) :
-    ∃ C > (0 : ℝ), ∀ (a : ZMod q), IsUnit a → ∀ x : ℝ, 3 ≤ x →
-      |psiAP q a x - x / q.totient| ≤ C * x / Real.log x ^ k := by
-  classical
-  obtain rfl | hq := eq_or_ne q 0
-  · refine ⟨1, one_pos, fun a ha x hx ↦ ?_⟩
-    have hψ : psiAP 0 a x = 0 := by
-      rw [psiAP_def]
-      refine Finset.sum_eq_zero fun n hn ↦ ?_
-      have hu : IsUnit (n : ZMod 0) := (Finset.mem_filter.1 hn).2 ▸ ha
-      have hn₁ := (Nat.coprime_zero_right n).1 ((ZMod.isUnit_iff_coprime n 0).1 hu)
-      simp [hn₁]
-    simp only [hψ, Nat.totient_zero, Nat.cast_zero, div_zero, sub_zero, abs_zero, one_mul]
-    exact div_nonneg (by linarith) (pow_nonneg (Real.log_nonneg (by linarith)) _)
-  have : NeZero q := ⟨hq⟩
-  choose C hC₀ hC using fun χ : DirichletCharacter ℂ q ↦
-    χ.exists_norm_sum_mul_vonMangoldt_sub_le_div_log_pow k
-  have hφ : 0 < (q.totient : ℝ) := by exact_mod_cast Nat.totient_pos.2 (NeZero.pos q)
-  have hS : 0 < ∑ χ, C χ := Finset.sum_pos (fun χ _ ↦ hC₀ χ) Finset.univ_nonempty
-  refine ⟨(∑ χ, C χ) / q.totient, div_pos hS hφ, fun a ha x hx ↦ ?_⟩
+open Classical in
+/-- **Orthogonality bound.** In a reduced residue class modulo `q ≠ 0`, the error
+`ψ(x; q, a) - x / φ(q)` is at most the average over the Dirichlet characters `χ` modulo `q` of
+the errors `‖∑_{n ≤ x} χ(n) Λ(n) - [χ = 1] x‖` of the twisted von Mangoldt sums. -/
+theorem abs_psiAP_sub_div_totient_le {q : ℕ} [NeZero q] {a : ZMod q} (ha : IsUnit a) (x : ℝ) :
+    |psiAP q a x - x / q.totient| ≤ (q.totient : ℝ)⁻¹ * ∑ χ : DirichletCharacter ℂ q,
+      ‖(∑ n ∈ Icc 1 ⌊x⌋₊, χ n * (Λ n : ℂ)) - if χ = 1 then (x : ℂ) else 0‖ := by
   let S := Icc 1 ⌊x⌋₊
   let E (χ : DirichletCharacter ℂ q) : ℂ :=
     (∑ n ∈ S, χ n * (Λ n : ℂ)) - (if χ = 1 then (x : ℂ) else 0)
@@ -74,10 +63,63 @@ theorem exists_abs_psiAP_sub_div_totient_le_div_log_pow (q k : ℕ) :
       rw [norm_mul, norm_inv, Complex.norm_natCast]
       gcongr
       exact norm_sum_le _ _
+    _ ≤ _ := by
+      gcongr with χ _
+      exact (norm_mul _ _).le.trans (mul_le_of_le_one_left (norm_nonneg _) (χ.norm_le_one _))
+
+/-- The von Mangoldt sum twisted by the principal character modulo `q ≠ 0` differs from `x` by
+at most `|ψ(x) - x| + ω(q) log x` for `x ≥ 1`: it loses from `ψ(x)` only the residue classes
+that are not units. -/
+theorem norm_sum_one_mul_vonMangoldt_sub_le {q : ℕ} [NeZero q] {x : ℝ} (hx : 1 ≤ x) :
+    ‖(∑ n ∈ Icc 1 ⌊x⌋₊, (1 : DirichletCharacter ℂ q) n * (Λ n : ℂ)) - x‖ ≤
+      |ψ x - x| + #q.primeFactors * Real.log x := by
+  classical
+  have hsmul := sum_psiAP_smul (fun b : ZMod q ↦ ((1 : DirichletCharacter ℂ q) b : ℂ)) x
+  rw [← Icc_add_one_left_eq_Ioc, zero_add] at hsmul
+  simp only [Complex.real_smul] at hsmul
+  have hU : (∑ n ∈ Icc 1 ⌊x⌋₊, (1 : DirichletCharacter ℂ q) n * (Λ n : ℂ)) =
+      ((∑ b with IsUnit b, psiAP q b x : ℝ) : ℂ) := by
+    simp_rw [mul_comm _ ((Λ _ : ℝ) : ℂ)]
+    rw [← hsmul, Complex.ofReal_sum, sum_filter]
+    refine sum_congr rfl fun b _ ↦ ?_
+    by_cases hb : IsUnit b
+    · simp [hb, MulChar.one_apply hb]
+    · simp [hb, MulChar.map_nonunit _ hb]
+  have hsplit := sum_filter_add_sum_filter_not univ IsUnit fun b ↦ psiAP q b x
+  rw [sum_psiAP] at hsplit
+  have hnon := sum_psiAP_not_isUnit_le_card_mul_log (q := q) hx
+  have hnon₀ : 0 ≤ ∑ b with ¬IsUnit b, psiAP q b x := sum_nonneg fun b _ ↦ psiAP_nonneg q b x
+  rw [hU, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, abs_le]
+  constructor <;> linarith [neg_abs_le (ψ x - x), le_abs_self (ψ x - x)]
+
+/-- For each fixed modulus `q`, the error in the von Mangoldt sum `psiAP q a x` relative to
+`x / q.totient` saves any prescribed power of `log x`, with the same constant for all reduced
+residue classes `a`. -/
+theorem exists_abs_psiAP_sub_div_totient_le_div_log_pow (q k : ℕ) :
+    ∃ C > (0 : ℝ), ∀ (a : ZMod q), IsUnit a → ∀ x : ℝ, 3 ≤ x →
+      |psiAP q a x - x / q.totient| ≤ C * x / Real.log x ^ k := by
+  classical
+  obtain rfl | hq := eq_or_ne q 0
+  · refine ⟨1, one_pos, fun a ha x hx ↦ ?_⟩
+    have hψ : psiAP 0 a x = 0 := by
+      rw [psiAP_def]
+      refine Finset.sum_eq_zero fun n hn ↦ ?_
+      have hu : IsUnit (n : ZMod 0) := (Finset.mem_filter.1 hn).2 ▸ ha
+      have hn₁ := (Nat.coprime_zero_right n).1 ((ZMod.isUnit_iff_coprime n 0).1 hu)
+      simp [hn₁]
+    simp only [hψ, Nat.totient_zero, Nat.cast_zero, div_zero, sub_zero, abs_zero, one_mul]
+    exact div_nonneg (by linarith) (pow_nonneg (Real.log_nonneg (by linarith)) _)
+  have : NeZero q := ⟨hq⟩
+  choose C hC₀ hC using fun χ : DirichletCharacter ℂ q ↦
+    χ.exists_norm_sum_mul_vonMangoldt_sub_le_div_log_pow k
+  have hφ : 0 < (q.totient : ℝ) := by exact_mod_cast Nat.totient_pos.2 (NeZero.pos q)
+  have hS : 0 < ∑ χ, C χ := Finset.sum_pos (fun χ _ ↦ hC₀ χ) Finset.univ_nonempty
+  refine ⟨(∑ χ, C χ) / q.totient, div_pos hS hφ, fun a ha x hx ↦ ?_⟩
+  calc
+    _ ≤ _ := abs_psiAP_sub_div_totient_le ha x
     _ ≤ (q.totient : ℝ)⁻¹ * ∑ χ, C χ * x / Real.log x ^ k := by
       gcongr with χ _
-      exact ((norm_mul _ _).le.trans
-        (mul_le_of_le_one_left (norm_nonneg _) (χ.norm_le_one _))).trans (hC χ x hx)
+      exact hC χ x hx
     _ = _ := by rw [← Finset.sum_div, ← Finset.sum_mul]; ring
 
 /-- The prime number theorem in a fixed reduced residue class has error

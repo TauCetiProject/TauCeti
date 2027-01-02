@@ -32,6 +32,10 @@ occurs. For primitive characters the modulus is the conductor.
 The estimate is the exception-free version of Iwaniec–Kowalski, *Analytic Number
 Theory*, Theorem 5.27. The proof uses a pole-free Perron rectangle and takes its
 height small enough that even the length bound on the left edge suffices.
+
+For moduli with `log q ≤ b √(log x)` the error is `O(x exp (-c √(log x)))`, with constants
+depending only on `b`
+(`TauCeti.exists_norm_sum_mul_vonMangoldt_le_mul_exp_neg_mul_sqrt_log`).
 -/
 
 public section
@@ -331,5 +335,63 @@ theorem character_psi_le :
       convert h using 1
       rw [show -(a / 4) * (log x / (√(log x) + log q)) = -(a / 4 * u) from neg_mul _ _]
       ring
+
+
+/-- **The uniform character estimate for moduli up to `exp (b √(log x))`.** For every `b` there
+are `c > 0` and `C > 0` such that `‖∑_{n ≤ x} χ(n) Λ(n)‖ ≤ C x exp (-c √(log x))` for every
+nonprincipal Dirichlet character `χ` modulo `q` and every `x ≥ 1` with `log q ≤ b √(log x)`.
+The constants depend only on `b`. -/
+theorem exists_norm_sum_mul_vonMangoldt_le_mul_exp_neg_mul_sqrt_log (b : ℝ) :
+    ∃ c > 0, ∃ C > 0, ∀ {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 →
+      ∀ x : ℝ, 1 ≤ x → log q ≤ b * √(log x) →
+        ‖∑ n ∈ Icc 1 ⌊x⌋₊, χ n * (Λ n : ℂ)‖ ≤ C * x * exp (-c * √(log x)) := by
+  obtain ⟨c₀, hc₀, C₀, hC₀, h⟩ := character_psi_le
+  set b' := max b 0
+  have hb' : 0 ≤ b' := le_max_right _ _
+  set a := c₀ / (1 + b')
+  have ha : 0 < a := by positivity
+  set K : ℝ := (Nat.factorial 4 : ℝ) / (a / 2) ^ 4
+  refine ⟨a / 2, by positivity, C₀ * b' ^ 4 * K + (log 4 + 4) * exp (2 * (a / 2)), by positivity,
+    fun {q} _ χ hχ x hx hqx ↦ ?_⟩
+  have hx₀ : 0 < x := by linarith
+  set s := √(log x)
+  have hs₀ : 0 ≤ s := sqrt_nonneg _
+  have hss : s ^ 2 = log x := sq_sqrt (log_nonneg hx)
+  rcases lt_or_ge x 3 with hx₃ | hx₃
+  · -- Below `3`, the trivial bound `‖∑ χ(n) Λ(n)‖ ≤ ψ(x) ≤ (log 4 + 4) x` suffices.
+    have hs₂ : s ≤ 2 := by nlinarith [log_le_sub_one_of_pos hx₀]
+    have hψ : ‖∑ n ∈ Icc 1 ⌊x⌋₊, χ n * (Λ n : ℂ)‖ ≤ (log 4 + 4) * x := by
+      rw [← zero_add 1, Icc_add_one_left_eq_Ioc]
+      exact (χ.norm_sum_mul_vonMangoldt_le_psi x).trans (Chebyshev.psi_le_const_mul_self hx₀.le)
+    have he : 1 ≤ exp (2 * (a / 2)) * exp (-(a / 2) * s) := by
+      rw [← exp_add]; exact one_le_exp (by nlinarith)
+    calc
+      _ ≤ (log 4 + 4) * x * (exp (2 * (a / 2)) * exp (-(a / 2) * s)) :=
+        hψ.trans (le_mul_of_one_le_right (by positivity) he)
+      _ = (log 4 + 4) * exp (2 * (a / 2)) * x * exp (-(a / 2) * s) := by ring
+      _ ≤ _ := by gcongr; exact le_add_of_nonneg_left (by positivity)
+  · -- From `3` on, `log q ≤ b' s` turns the bound of `character_psi_le` into this one.
+    have hlq₀ : 0 ≤ log q := log_natCast_nonneg q
+    have hlq : log q ≤ b' * s := hqx.trans (mul_le_mul_of_nonneg_right (le_max_left b 0) hs₀)
+    have hsum : 0 < s + log q := by linarith [sqrt_pos.2 (log_pos (by linarith : 1 < x))]
+    have hexp : exp (-c₀ * (log x / (s + log q))) ≤ exp (-a * s) := by
+      refine exp_le_exp.2 ?_
+      rw [neg_mul, neg_mul, neg_le_neg_iff, ← hss, mul_div_assoc', le_div_iff₀ hsum]
+      calc
+        a * s * (s + log q) ≤ a * s * ((1 + b') * s) := by gcongr; linarith
+        _ = c₀ * s ^ 2 := by simp only [a]; field_simp
+    have hpow : log q ^ 4 ≤ b' ^ 4 * s ^ 4 := mul_pow b' s 4 ▸ pow_le_pow_left₀ hlq₀ hlq 4
+    have hK : s ^ 4 * exp (-(a / 2) * s) ≤ K := pow_mul_exp_neg_mul_le (by positivity) hs₀ 4
+    calc
+      _ ≤ C₀ * x * log q ^ 4 * exp (-c₀ * (log x / (s + log q))) := h χ hχ x hx₃
+      _ ≤ C₀ * x * (b' ^ 4 * s ^ 4) * exp (-a * s) :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hpow (by positivity)) hexp (exp_nonneg _)
+          (by positivity)
+      _ = C₀ * b' ^ 4 * x * (s ^ 4 * exp (-(a / 2) * s)) * exp (-(a / 2) * s) := by
+        rw [show -a * s = -(a / 2) * s + -(a / 2) * s by ring, exp_add]
+        ring
+      _ ≤ C₀ * b' ^ 4 * x * K * exp (-(a / 2) * s) := by gcongr
+      _ = C₀ * b' ^ 4 * K * x * exp (-(a / 2) * s) := by ring
+      _ ≤ _ := by gcongr; exact le_add_of_nonneg_right (by positivity)
 
 end TauCeti

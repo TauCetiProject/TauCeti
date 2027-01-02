@@ -23,9 +23,8 @@ residue classes modulo `q`. This file records that passage.
   a proposition: for all `A, B > 0` there is `C` such that
   `|ψ(x; q, a) - x / φ(q)| ≤ C x / (log x)^A` for every `x ≥ 2`, every `1 ≤ q ≤ (log x)^B` and
   every unit `a` of `ZMod q`. The constant is chosen before `x`, `q` and `a`: a bound with a
-  constant depending on `q` would not control the major arcs, where `q` grows with `x`. The
-  classical proof goes through Siegel's theorem and gives no way to compute `C`; the results that
-  need the bound take it as a hypothesis.
+  constant depending on `q` would not control the major arcs, where `q` grows with `x`. It holds
+  by `TauCeti.siegel_walfisz`; the results below take it as a hypothesis.
 * `TauCeti.norm_sum_vonMangoldt_mul_expTwoPiI_sub_sum_psiAP_le`: for every integer `a`, `q ≥ 1` and
   `x ≥ 1`, the exponential sum `∑_{n ≤ x} Λ(n) e(an/q)` differs from
   `∑_{b ∈ (ℤ/qℤ)ˣ} e(ab/q) ψ(x; q, b)` by at most `log q · log x / log 2`. The difference comes
