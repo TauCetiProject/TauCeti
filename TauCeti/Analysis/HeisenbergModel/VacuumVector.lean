@@ -93,6 +93,18 @@ theorem inner_integrated_left (v : ReproducingModel β μ e) (f g : H) :
   rw [← inner_conj_symm, ← innerSL_apply_apply ℂ, map_integrated, ← integral_conj]
   simp
 
+/-- For any element `v` of the reproducing model, the matrix coefficients of the conjugates
+of its integrated action are Fourier integrals for the commutator characters. -/
+theorem inner_apply_integrated_apply (v : ReproducingModel β μ e) (x : W) (f g : H) :
+    ⟪ϱ x f, ϱ.integrated μ e v (ϱ x g)⟫_ℂ =
+      ∫ y, v y * ⟪f, ϱ y g⟫_ℂ * β y x ^ 2 ∂μ := by
+  rw [← innerSL_apply_apply ℂ, map_integrated]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  beta_reduce
+  rw [innerSL_apply_apply, ϱ.apply_apply_comm y x, inner_smul_right,
+    ϱ.inner_apply_apply, smul_eq_mul]
+  ring
+
 /-- For a vacuum vector `ξ` (`⟪ξ, ϱ y ξ⟫ = e y` for every `y`) and any measure `μ`, the
 coefficient map `φ ↦ (x ↦ ⟪ϱ x ξ, φ⟫)` is a left inverse of the map `v ↦ ∫ v y • ϱ y ξ dμ(y)`:
 `⟪ϱ x ξ, ∫ v y • ϱ y ξ dμ(y)⟫ = v x`. -/

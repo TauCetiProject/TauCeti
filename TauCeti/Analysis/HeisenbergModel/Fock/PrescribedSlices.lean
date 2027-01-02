@@ -308,15 +308,14 @@ theorem integral_slice_heisenbergRep_fourier {G : EuclideanSpace ℂ p → FockS
   have h_char (b : EuclideanSpace ℂ p) :
       heisenbergDatum (1 : p → ℤˣ) (x + x) ((-(Real.pi : ℂ) * Complex.I) • b.ofLp) =
         (Real.fourierChar (inner ℝ b (WithLp.toLp 2 x)) : ℂ) := by
-    rw [Real.fourierChar_apply, heisenbergDatum_apply, signMatrix_one]
-    congr 1
-    simp only [dotProduct, neg_mul, neg_smul, Pi.star_apply, Pi.neg_apply, Pi.smul_apply,
-      smul_eq_mul, star_neg, star_mul', RCLike.star_def, conj_ofReal, conj_I, mul_neg, neg_neg,
-      one_mulVec, Pi.add_apply, star_add, Finset.sum_neg_distrib, sub_neg_eq_add, PiLp.inner_apply,
-      Complex.inner, Finset.mul_sum, ofReal_sum, ofReal_mul, ofReal_ofNat, re_eq_add_conj, map_mul,
-      RingHomCompTriple.comp_apply, RingHom.id_apply, Finset.sum_mul]
-    rw [← Finset.sum_add_distrib, Finset.sum_div]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
+    have h := heisenbergDatum_sq_eq_exp_inner_mul_I 1 ((2 * Real.pi) • b) x
+    rw [HeisenbergDatum.map_add_left, ← pow_two, Real.fourierChar_apply]
+    simp only [signMatrix_one, one_mulVec, WithLp.ofLp_smul, real_inner_smul_right] at h
+    rw [smul_comm, ← smul_assoc, Complex.real_smul, real_inner_comm] at h
+    have hc : ((2 * Real.pi : ℝ) : ℂ) * (-Complex.I / 2) = -(Real.pi : ℂ) * Complex.I := by
+      push_cast
+      ring
+    rwa [hc] at h
   calc
     _ = 𝓕⁻ (fun b ↦ h.slice x (𝓕 G b)) (WithLp.toLp 2 x) := by
       simp only [h_slice_K, h_char, Real.fourierInv_eq, Circle.smul_def]

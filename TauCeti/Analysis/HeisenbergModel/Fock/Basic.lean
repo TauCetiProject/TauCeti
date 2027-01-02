@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Data.Matrix.Block
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -548,6 +549,33 @@ def heisenbergDatum : HeisenbergDatum (ι → ℂ) where
 theorem heisenbergDatum_apply (x y : ι → ℂ) :
     heisenbergDatum ε x y =
       cexp ((star y ⬝ᵥ signMatrix ε *ᵥ x - star x ⬝ᵥ signMatrix ε *ᵥ y) / 2) := (rfl)
+
+open scoped InnerProductSpace in
+/-- For any choice of signs, the commutator with the signed frequency vector scaled by
+`-I / 2` is the real plane wave of frequency `t`. -/
+theorem heisenbergDatum_sq_eq_exp_inner_mul_I (ε : ι → ℤˣ) (t : EuclideanSpace ℂ ι)
+    (y : ι → ℂ) :
+    heisenbergDatum ε y ((-I / 2) • (signMatrix ε *ᵥ t.ofLp)) ^ 2 =
+      exp (⟪WithLp.toLp 2 y, t⟫_ℝ * I) := by
+  rw [heisenbergDatum_apply, ← conj_star_dotProduct_signMatrix_mulVec,
+    ← Complex.exp_natCast_mul, EuclideanSpace.real_inner_eq_re_inner,
+    EuclideanSpace.inner_eq_star_dotProduct]
+  congr 1
+  rw [mulVec_smul, mulVec_mulVec, signMatrix_mul_signMatrix, one_mulVec,
+    dotProduct_smul, dotProduct_comm t.ofLp, re_eq_add_conj]
+  simp [map_ofNat]
+  ring
+
+open scoped InnerProductSpace in
+/-- The commutator characters of the signed Fock datum detect every nonzero point. -/
+theorem exists_heisenbergDatum_sq_ne_one (ε : ι → ℤˣ) (y : ι → ℂ) (hy : y ≠ 0) :
+    ∃ x, heisenbergDatum ε y x ^ 2 ≠ 1 := by
+  let v : EuclideanSpace ℂ ι := WithLp.toLp 2 y
+  have hv : ⟪v, v⟫_ℝ ≠ 0 := inner_self_ne_zero.mpr (by simpa [v] using hy)
+  let t := (Real.pi / ⟪v, v⟫_ℝ) • v
+  refine ⟨_, (heisenbergDatum_sq_eq_exp_inner_mul_I ε t y).trans_ne ?_⟩
+  rw [inner_smul_right, div_mul_cancel₀ _ hv, Complex.exp_pi_mul_I]
+  norm_num
 
 /-- Negating the signs conjugates the Heisenberg datum: `conj β_ε(x, y) = β_{-ε}(x, y)`. -/
 theorem conj_heisenbergDatum (x y : ι → ℂ) :
