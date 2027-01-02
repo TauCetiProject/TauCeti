@@ -56,6 +56,8 @@ critical points transfer to manifolds, including manifolds with boundary or corn
   with the Fréchet derivative of the coordinate expression.
 * `TauCeti.isRegularPoint_iff_surjective_fderiv`: for maps between normed spaces, regularity is
   surjectivity of the Fréchet derivative.
+* `TauCeti.isRegularPoint_iff_deriv_ne_zero`: for scalar functions of one variable, regularity is
+  non-vanishing of the derivative.
 * `TauCeti.isRegularPoint_iff_injective_mfderiv`: between models of the same finite dimension,
   regularity is injectivity of the manifold derivative.
 * `TauCeti.IsRegularPoint.finiteDimensional`: at a regular point, a finite-dimensional source model
@@ -257,6 +259,13 @@ theorem isRegularPoint_iff_surjective_fderiv {f : E → E'} {x : E} :
   rw [isRegularPoint_iff, mfderiv_eq_fderiv]
   exact (EquivLike.comp_surjective _ (NormedSpace.fromTangentSpace (f x)).symm).trans
     (EquivLike.surjective_comp (NormedSpace.fromTangentSpace x) _)
+
+/-- A point of the scalar field is a regular point of a scalar function exactly when the derivative
+there is not zero. -/
+theorem isRegularPoint_iff_deriv_ne_zero {f : 𝕜 → 𝕜} {t : 𝕜} :
+    IsRegularPoint 𝓘(𝕜) 𝓘(𝕜) f t ↔ deriv f t ≠ 0 := by
+  rw [isRegularPoint_iff_surjective_fderiv, ContinuousLinearMap.surjective_iff_ne_zero, ne_eq,
+    ne_eq, ContinuousLinearMap.ext_ring_iff, fderiv_apply_one_eq_deriv, zero_apply]
 
 /-- Translation by a constant is regular at every point of a normed vector space. -/
 theorem isRegularPoint_sub_const (c x : E) :
