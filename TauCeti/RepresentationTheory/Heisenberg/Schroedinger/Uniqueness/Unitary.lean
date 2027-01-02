@@ -130,7 +130,13 @@ private theorem exists_unitary_models [Nontrivial H] :
     simp [Function.comp_def, hcentral, inner_smul_right, hv]
   have hunit (t : ℝ) : ‖ψ t‖ = 1 := by
     simpa [hcentral, norm_smul, hv] using hiso (FactorSet.inl _ (ofAdd t)) v
-  obtain ⟨r, hr⟩ := exists_dual_coordinates B ψ d.toLinearEquiv hB hψ hunit hne
+  obtain ⟨r₀, hr₀⟩ := exists_dual_coordinates B ψ d.toLinearEquiv hB hψ hunit hne
+  let r := r₀.trans (ContinuousLinearEquiv.smulLeft (Units.mk0 (-(1 / 2) : ℝ) (by norm_num)))
+  have hr (x : X) (y : Y) : ψ (B x y / 2) = exp (-(I * (⟪d x, r y⟫_ℝ : ℂ))) := by
+    rw [show B x y / 2 = B x ((2 : ℝ)⁻¹ • y) by simp [div_eq_mul_inv, mul_comm], hr₀]
+    simp [r, inner_smul_right, Units.smul_def]
+    congr 1
+    ring
   let P := (d.prodCongr r).toContinuousAddEquiv.trans (realLagrangian 1).equiv
   obtain ⟨τ, hτ⟩ := exists_section_representation B ψ ρ hcont hiso hcentral P
     (datum_coordinates B ψ d r hr)
@@ -164,12 +170,9 @@ theorem exists_equiv_lp_schroedinger :
       fun _ _ i ↦ i.elim⟩
     intro v
     simp [Subsingleton.elim v 0]
-  let n := Module.finrank ℝ X
   obtain ⟨P, τ, σ, U, hU, hτ, hσ⟩ :=
     exists_unitary_models B ψ (toEuclidean (E := X)) μ ρ hcont hiso hcentral hB hne
-  obtain ⟨I, T, hT⟩ := τ.exists_equiv_lp _
-    (MeasurableEquiv.toLp 2 (Fin n → ℂ)).measurableEmbedding
-    (fun t ↦ ⟨_, heisenbergDatum_sq_eq_exp_inner_mul_I 1 t⟩) U σ hU
+  obtain ⟨I, T, hT⟩ := τ.exists_equiv_lp (exists_heisenbergDatum_sq_ne_one 1) U σ hU
   refine ⟨I, T, fun g v i ↦ ?_⟩
   rw [hτ, map_smul, FunLike.coe_smul, Pi.smul_apply, hT]
   exact hσ _ _ _ _
@@ -185,7 +188,6 @@ theorem exists_equiv_schroedinger_of_irreducible [Nontrivial H]
       ∀ g v, T (ρ g v) =ᵐ[μ] fun u ↦
         ψ (g.left.toAdd + B u g.right.toAdd.2 + B g.right.toAdd.1 g.right.toAdd.2 / 2) *
           T v (u + g.right.toAdd.1) := by
-  let n := Module.finrank ℝ X
   obtain ⟨P, τ, σ, U, hU, hτ, hσ⟩ :=
     exists_unitary_models B ψ (toEuclidean (E := X)) μ ρ hcont hiso hcentral hB hne
   have ht : ∀ S : Submodule ℂ H, IsClosed (S : Set H) →
@@ -193,9 +195,7 @@ theorem exists_equiv_schroedinger_of_irreducible [Nontrivial H]
     refine fun S hS h ↦ hirr S hS fun g v hv ↦ ?_
     rw [hτ]
     exact S.smul_mem _ (h _ _ hv)
-  obtain ⟨T, hT⟩ := τ.exists_equiv_of_irreducible _
-    (MeasurableEquiv.toLp 2 (Fin n → ℂ)).measurableEmbedding
-    (fun t ↦ ⟨_, heisenbergDatum_sq_eq_exp_inner_mul_I 1 t⟩) U σ hU ht
+  obtain ⟨T, hT⟩ := τ.exists_equiv_of_irreducible (exists_heisenbergDatum_sq_ne_one 1) U σ hU ht
   refine ⟨T, fun g v ↦ ?_⟩
   rw [hτ, map_smul, hT]
   exact hσ _ _ _ _

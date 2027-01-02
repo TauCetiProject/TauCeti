@@ -566,6 +566,17 @@ theorem heisenbergDatum_sq_eq_exp_inner_mul_I (ε : ι → ℤˣ) (t : Euclidean
   simp [map_ofNat]
   ring
 
+open scoped InnerProductSpace in
+/-- The commutator characters of the signed Fock datum detect every nonzero point. -/
+theorem exists_heisenbergDatum_sq_ne_one (ε : ι → ℤˣ) (y : ι → ℂ) (hy : y ≠ 0) :
+    ∃ x, heisenbergDatum ε y x ^ 2 ≠ 1 := by
+  let v : EuclideanSpace ℂ ι := WithLp.toLp 2 y
+  have hv : ⟪v, v⟫_ℝ ≠ 0 := inner_self_ne_zero.mpr (by simpa [v] using hy)
+  let t := (Real.pi / ⟪v, v⟫_ℝ) • v
+  refine ⟨_, (heisenbergDatum_sq_eq_exp_inner_mul_I ε t y).trans_ne ?_⟩
+  rw [inner_smul_right, div_mul_cancel₀ _ hv, Complex.exp_pi_mul_I]
+  norm_num
+
 /-- Negating the signs conjugates the Heisenberg datum: `conj β_ε(x, y) = β_{-ε}(x, y)`. -/
 theorem conj_heisenbergDatum (x y : ι → ℂ) :
     conj (heisenbergDatum ε x y) = heisenbergDatum (-ε) x y := by
