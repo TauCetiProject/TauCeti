@@ -36,9 +36,11 @@ reduces to the term `L_P ^ 2 (ι_P (ℱ τ))`. Since `P ^ 3 = 0` (`Derivation.pP
 
 * `TauCeti.Examples.CartierLiftSign.contractLeft_smul_dForm_mul_dForm`: the contraction of
   `a dx ∧ dy` with `P` is `a dy`.
-* `TauCeti.Examples.CartierLiftSign.cartierLift_twoForm`: the Cartier lift of `dx ∧ dy`.
-* `TauCeti.Examples.CartierLiftSign.contract_lift`, `TauCeti.Examples.CartierLiftSign.lift_contract`
-  and `TauCeti.Examples.CartierLiftSign.lieP_lieP_contract_lift`: the component computations.
+* `TauCeti.Examples.CartierLiftSign.cartierLift_dForm_mul_dForm`: the Cartier lift of `dx ∧ dy`.
+* `TauCeti.Examples.CartierLiftSign.contractLeft_cartierLift_dForm_mul_dForm`,
+  `TauCeti.Examples.CartierLiftSign.cartierLift_contractLeft_dForm_mul_dForm` and
+  `TauCeti.Examples.CartierLiftSign.lieP_lieP_contractLeft_cartierLift_dForm_mul_dForm`: the
+  component computations.
 * `TauCeti.Examples.CartierLiftSign.lieP_lieP`: two Lie derivatives of `x ^ 2 y ^ 2 dy` along `P`
   give `2 y ^ 2 dy`.
 * `TauCeti.Examples.CartierLiftSign.lieP_lieP_add_eq_zero`:
@@ -110,38 +112,41 @@ private theorem lift_dForm (i : Fin 2) :
     cartierLift_ι_basis 3 (mvPolynomialBasis k (Fin 2)) X i
 
 /-- The Cartier lift of `dx ∧ dy` is `x² y² dx ∧ dy`. -/
-public theorem cartierLift_twoForm :
+public theorem cartierLift_dForm_mul_dForm :
     ℱ τ = (X 0 ^ 2 * X 1 ^ 2 : Poly k) • τ := by
   rw [map_mul, lift_dForm, lift_dForm, smul_mul_smul_comm]
 
 /-- Contraction of the lifted two-form gives `x² y² dy`. -/
-public theorem contract_lift :
+public theorem contractLeft_cartierLift_dForm_mul_dForm :
     ιP (ℱ τ) = (X 0 ^ 2 * X 1 ^ 2 : Poly k) • dForm k (X 1) := by
-  rw [cartierLift_twoForm, contractLeft_smul_dForm_mul_dForm]
+  rw [cartierLift_dForm_mul_dForm, contractLeft_smul_dForm_mul_dForm]
 
 /-- The Cartier lift of the contraction of `dx ∧ dy` is `y² dy`. -/
-public theorem lift_contract : ℱ (ιP τ) = (X 1 ^ 2 : Poly k) • dForm k (X 1) := by
+public theorem cartierLift_contractLeft_dForm_mul_dForm :
+    ℱ (ιP τ) = (X 1 ^ 2 : Poly k) • dForm k (X 1) := by
   have h : ιP τ = dForm k (X 1) := by
     simpa only [one_smul] using contractLeft_smul_dForm_mul_dForm k 1
   rw [h, lift_dForm]
 
 /-- Two Lie derivatives of the contracted Cartier lift give `2 y² dy`. -/
-public theorem lieP_lieP_contract_lift :
+public theorem lieP_lieP_contractLeft_cartierLift_dForm_mul_dForm :
     lieP k (lieP k (ιP (ℱ τ))) = (2 * X 1 ^ 2 : Poly k) • dForm k (X 1) := by
-  rw [contract_lift, lieP_lieP]
+  rw [contractLeft_cartierLift_dForm_mul_dForm, lieP_lieP]
 
 /-- For `τ = dx ∧ dy`, Katz’s identity `L_P²(ι_P(ℱ τ)) + ℱ(ι_P τ) = 0` holds in characteristic 3. -/
 public theorem lieP_lieP_add_eq_zero :
     lieP k (lieP k (ιP (ℱ τ))) + ℱ (ιP τ) = 0 := by
   have h3 : (3 : Poly k) = 0 := by exact_mod_cast CharP.cast_eq_zero (Poly k) 3
-  rw [lieP_lieP_contract_lift, lift_contract, ← add_smul,
+  rw [lieP_lieP_contractLeft_cartierLift_dForm_mul_dForm, cartierLift_contractLeft_dForm_mul_dForm,
+    ← add_smul,
     show (2 * X 1 ^ 2 + X 1 ^ 2 : Poly k) = 3 * X 1 ^ 2 by ring, h3, zero_mul, zero_smul]
 
 /-- For `τ = dx ∧ dy`, the form `L_P²(ι_P(ℱ τ)) - ℱ(ι_P τ)` is not exact in characteristic 3. -/
 public theorem lieP_lieP_sub_notMem_range_extDeriv :
     lieP k (lieP k (ιP (ℱ τ))) - ℱ (ιP τ) ∉ LinearMap.range (extDeriv k (Poly k)) := by
   have : Nontrivial k := CharP.nontrivial_of_char_ne_one (v := 3) (by decide)
-  rw [contract_lift, lift_contract, lieP_lieP, ← sub_smul,
+  rw [contractLeft_cartierLift_dForm_mul_dForm, cartierLift_contractLeft_dForm_mul_dForm, lieP_lieP,
+    ← sub_smul,
     show (2 * X 1 ^ 2 - X 1 ^ 2 : Poly k) = X 1 ^ 2 by ring]
   have h := (mvPolynomialCohomologyBasis 3 k (Fin 2)).ne_zero (0, {1})
   rw [mvPolynomialCohomologyBasis_eq_mk, ne_eq, IsDGAlgebra.quotientMk_eq_zero_iff,
