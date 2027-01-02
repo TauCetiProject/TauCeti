@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Unimodular
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Affine
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 
 /-!
 # Projective orbit morphisms of Hopf comodules
