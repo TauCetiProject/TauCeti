@@ -90,7 +90,7 @@ private theorem ringKrullDim_le_of_isAlgClosed (k : Type u) [Field k] [IsAlgClos
     refine ⟨ne_zero_of_dvd_ne_zero hN (Nat.cast_dvd_cast ?_)⟩
     rwa [zpowers_eq_subgroupOf, ← relIndex]
   let φ : I →* I := ((MulAut.conj σ).toMonoidHom.comp I.subtype).codRestrict I
-    fun i ↦ N.sup_zpowers_le_comap_conj h i.property
+    fun i ↦ N.sup_zpowers_le_comap_conj (le_normalizer_of_normal (mem_top σ)) h i.property
   have hφ (i : I) : (φ i : Γ) = σ * i * σ⁻¹ := by simp [φ]
   refine RepresentationScheme.ringKrullDim_representationAlgebra_le hs I.subtype φ σ
     (fun i ↦ (hφ i).symm) ?_ fun E _ _ _ y ρ hρ ↦ ?_

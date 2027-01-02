@@ -21,25 +21,25 @@ import TauCeti.RingTheory.Idempotents.Corner.BaseChange
 /-!
 # Fields of definition and subgroups of finite index
 
-Let `k` be an algebraically closed field and `L` a field extension of `k`. A finite-dimensional
-representation `ρ` of a group `G` over `L` is defined over `k` if its restriction to a subgroup `H`
-of finite index is, provided that the index is invertible in `k`
-(`Representation.isDefinedOver_of_comp_subtype`). The group `G` can be infinite, and `ρ` need not be
-semisimple.
+Let `k` be an algebraically closed field and `L` a commutative local `k`-algebra, for instance a
+field extension of `k`. A representation `ρ` of a group `G` on a finitely generated `L`-module is
+defined over `k` if its restriction to a subgroup `H` of finite index is, provided that the index is
+invertible in `k` (`Representation.isDefinedOver_of_comp_subtype`). The group `G` can be infinite,
+and `ρ` need not be semisimple.
 
 The proof has two steps.
 
-* A direct summand of a finite-dimensional representation defined over `k` is defined over `k`
+* A direct summand of a finitely generated representation defined over `k` is defined over `k`
   (`Representation.IsDefinedOver.of_comp_eq_id`). A direct summand of `L ⊗ W₀` is the image of an
   idempotent of `L ⊗ End_G(W₀)`, and each idempotent of this algebra is conjugate to an idempotent
   of `End_G(W₀)` (`IsIdempotentElem.exists_units_mul_one_tmul_mul_eq`).
 * If the index of `H` is invertible, then `ρ` is a direct summand of the representation induced from
   its restriction to `H`. The induced representation is defined over `k` if the restriction is.
 
-This applies to a group with an element `τ` that generates a subgroup of finite index invertible in
-`k`. By the Jordan form, the restriction to this subgroup is defined over `k` if the eigenvalues of
-`ρ τ` are in `k`. This is the case if a positive power `ρ τ ^ m` is conjugate to its own `q`-th
-power for some `q ≠ 1`
+If `L` is a field, this applies to a group with an element `τ` that generates a subgroup of finite
+index invertible in `k`. By the Jordan form, the restriction to this subgroup is defined over `k` if
+the eigenvalues of `ρ τ` are in `k`. This is the case if a positive power `ρ τ ^ m` is conjugate to
+its own `q`-th power for some `q ≠ 1`
 (`Matrix.GeneralLinearGroup.exists_monoidHom_conj_map_of_mul_mul_inv_eq_pow`).
 
 ## Main results
@@ -64,8 +64,8 @@ open scoped MonoidAlgebra
 
 namespace Representation
 
-variable {k L G V W : Type*} [Field k] [IsAlgClosed k] [Field L] [Algebra k L]
-  [AddCommGroup V] [Module L V] [Module k V] [IsScalarTower k L V]
+variable {k L G V W : Type*} [Field k] [IsAlgClosed k] [CommRing L] [IsLocalRing L]
+  [Algebra k L] [AddCommGroup V] [Module L V] [Module k V] [IsScalarTower k L V]
   [AddCommGroup W] [Module L W] [Module k W] [IsScalarTower k L W]
 
 /-- A direct summand of the extension of scalars of a finite-dimensional representation `τ` over an
@@ -109,10 +109,11 @@ private theorem isDefinedOver_of_comp_eq_id_baseChange {W₀ : Type*} [Monoid G]
   · simp [F, hrL, hu, h]
 
 /-- **Direct summands of representations defined over an algebraically closed field.** Let `σ` be a
-finite-dimensional representation over an extension of the algebraically closed field `k`. If `σ`
-is defined over `k`, then so is each direct summand of `σ`. -/
+representation on a finitely generated module over a commutative local algebra `L` over the
+algebraically closed field `k`, for instance a field extension of `k`. If `σ` is defined over `k`,
+then so is each direct summand of `σ`. -/
 theorem IsDefinedOver.of_comp_eq_id [Monoid G] {ρ : Representation L G V}
-    {σ : Representation L G W} [FiniteDimensional L W] (hσ : σ.IsDefinedOver k)
+    {σ : Representation L G W} [Module.Finite L W] (hσ : σ.IsDefinedOver k)
     (i : IntertwiningMap ρ σ) (p : IntertwiningMap σ ρ) (h : p.comp i = .id ρ) :
     ρ.IsDefinedOver k := by
   obtain ⟨W₀, hW₀⟩ := isDefinedOver_iff.1 hσ
@@ -122,15 +123,16 @@ theorem IsDefinedOver.of_comp_eq_id [Monoid G] {ρ : Representation L G V}
     (p.comp ε.toIntertwiningMap) fun x ↦ by simpa using congr($h x)
 
 /-- **Descent of the field of definition from a subgroup of finite index.** Let `ρ` be a
-finite-dimensional representation of `G` over an extension of the algebraically closed field `k`.
-Let `H` be a subgroup of finite index invertible in `k`. If the restriction of `ρ` to `H` is defined
-over `k`, then so is `ρ`. -/
-theorem isDefinedOver_of_comp_subtype [Group G] {ρ : Representation L G V} [FiniteDimensional L V]
+representation of `G` on a finitely generated module over a commutative local algebra `L` over the
+algebraically closed field `k`, for instance a field extension of `k`. Let `H` be a subgroup of
+finite index invertible in `k`. If the restriction of `ρ` to `H` is defined over `k`, then so is
+`ρ`. -/
+theorem isDefinedOver_of_comp_subtype [Group G] {ρ : Representation L G V} [Module.Finite L V]
     (H : Subgroup G) [NeZero (H.index : k)] (h : IsDefinedOver k (ρ.comp H.subtype)) :
     ρ.IsDefinedOver k := by
   have : H.FiniteIndex := ⟨fun h ↦ NeZero.ne (H.index : k) (by simp [h])⟩
-  have : NeZero (H.index : L) :=
-    ⟨by simpa using (algebraMap k L).injective.ne (NeZero.ne (H.index : k))⟩
+  have hH : IsUnit (H.index : L) := by
+    simpa using (NeZero.ne (H.index : k)).isUnit.map (algebraMap k L)
   -- A `k`-form `V₀` of the restriction, as an `H`-stable submodule of `ρ.restrictScalars k`.
   obtain ⟨V₀, ε, hε, _⟩ : ∃ (V₀ : Subrepresentation ((ρ.restrictScalars k).comp H.subtype))
       (ε : (V₀.toRepresentation.baseChange L).Equiv (ρ.comp H.subtype)),
@@ -159,7 +161,7 @@ theorem isDefinedOver_of_comp_subtype [Group G] {ρ : Representation L G V} [Fin
   have hpj : p.toLinearMap ∘ₗ j = ε.toLinearEquiv.toLinearMap :=
     TensorProduct.AlgebraTensorModule.ext fun c v ↦ by
       simpa [p, p₀, j, hε] using congrArg (c • ·) (V₀.indLift_mk 1 v)
-  obtain ⟨i, hi⟩ := p.exists_comp_eq_id_of_isUnit_index H (NeZero.ne (H.index : L)).isUnit
+  obtain ⟨i, hi⟩ := p.exists_comp_eq_id_of_isUnit_index H hH
     (j ∘ₗ ε.symm.toLinearEquiv.toLinearMap)
     (fun h hh x ↦ by
       have h₁ := ε.symm.toIntertwiningMap.isIntertwining _ _ ⟨h, hh⟩ x

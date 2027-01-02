@@ -82,8 +82,8 @@ theorem ringKrullDim_tensorProduct_representationAlgebra_quotient_le (R : Type u
     ?_ ?_ hs n R F (isUnit_natCard_ker_quotientToTame hP _ hp.isUnit).ne_zero
   · rw [MonoidHom.mem_ker, map_div, div_eq_one]
     simpa using toTame_pow_mul_mul_inv ha hx 1
-  · rw [sup_comm, ← Subgroup.comap_map_eq, MonoidHom.map_closure, Set.image_pair,
-      quotientToTame_mk, quotientToTame_mk, hΔ, Subgroup.comap_top]
+  · rw [sup_comm, ← Subgroup.comap_map_eq]
+    simp [MonoidHom.map_closure, hΔ]
 
 /-- **The dimension of the fibers of the scheme of representations in `GLₙ` of `W_K⁰ / P`**, for the
 quotients of `ringKrullDim_tensorProduct_representationAlgebra_quotient_le`: it is at most `n ^ 2`
