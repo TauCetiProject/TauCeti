@@ -57,6 +57,8 @@ small perturbation serves countably many classes of solutions.
 
 In the namespace `TauCeti.SymplecticForm`:
 
+* `IsConformalFloerSolution.congr_data`: a solution for some data is a solution for all data that
+  agree with them near its graph.
 * `fderiv_universalFloerConformalSection_comp_inl`: the partial derivative of the universal section
   in the increment is `D_u`.
 * `surjective_fderiv_universalFloerConformalSection`: the derivative of the universal section is
@@ -106,6 +108,20 @@ structure IsConformalFloerSolution : Prop where
   exists_bound : ∃ B : ℝ, ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B
   /-- The map solves the Floer equation on `U`. -/
   floerOperator_eq_zero : ∀ z ∈ U, ω.floerOperator J Ks Kt u z = 0
+
+/-- A conformal Floer solution solves the Floer equation of all data that agree with the given ones
+near its graph. -/
+theorem IsConformalFloerSolution.congr_data {A A' : ℝ × ℝ → V → V →L[ℝ] V}
+    {k l k' l' : ℝ × ℝ → V → ℝ} (hu : ω.IsConformalFloerSolution U ρ p A k l w u)
+    (h : ∀ z ∈ U, ∀ᶠ y in 𝓝 (u z), A' z y = A z y ∧ k' z y = k z y ∧ l' z y = l z y) :
+    ω.IsConformalFloerSolution U ρ p A' k' l' w u where
+  contDiffAt := hu.contDiffAt
+  exists_ae_eq_orthonormalJet := hu.exists_ae_eq_orthonormalJet
+  exists_bound := hu.exists_bound
+  floerOperator_eq_zero z hz := by
+    rw [← hu.floerOperator_eq_zero z hz]
+    exact ω.floerOperator_congr_data_of_eventuallyEq u (h z hz).self_of_nhds.1
+      ((h z hz).mono fun _ hy ↦ hy.2.1) ((h z hz).mono fun _ hy ↦ hy.2.2)
 
 /-- The controls of `TauCeti.SymplecticForm.contDiff_floerConformalSection` on the zeroth-order
 term survive a smooth perturbation supported in `C`. -/
