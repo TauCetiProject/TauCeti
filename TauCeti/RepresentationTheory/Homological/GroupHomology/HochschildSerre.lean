@@ -128,6 +128,8 @@ lemma hochschildSerreComplex_obj_X_ρ_mk (A : Rep.{u} k G) (p : ℕ) (g : G) (a 
         (Representation.Coinvariants.mk _ (a ⊗ₜ[k] x)) =
       Representation.Coinvariants.mk ((A ⊗ P.X p).ρ.comp N.subtype)
         (A.ρ g a ⊗ₜ[k] (P.X p).ρ g x) :=
+  -- By definition of `quotientToCoinvariantsFunctor`, the representation in degree `p` is
+  -- `ofQuotient` of the representation `toCoinvariants` of `G`, which the two lemmas compute.
   (Representation.ofQuotient_coe_apply ((A ⊗ P.X p).ρ.toCoinvariants N) N g
     (Representation.Coinvariants.mk _ (a ⊗ₜ[k] x))).trans
     (Representation.toCoinvariants_mk (A ⊗ P.X p).ρ N g (a ⊗ₜ[k] x))
@@ -153,6 +155,8 @@ theorem isZero_groupHomology_succ_hochschildSerreComplex_obj_X (A : Rep.{u} k G)
 def coinvariantsHochschildSerreComplexIso (A : Rep.{u} k G) :
     ((coinvariantsFunctor k (G ⧸ N)).mapHomologicalComplex _).obj
         ((hochschildSerreComplex N P).obj A) ≅ P.coinvariantsTensorObj A :=
+  -- The source, `mapHomologicalComplex` applied to two functors in turn, is by definition
+  -- `mapHomologicalComplex` of their composite: the terms and differentials agree.
   (NatIso.mapHomologicalComplex (Functor.isoWhiskerLeft (tensorLeft A)
     (quotientToCoinvariantsCompCoinvariantsIso k N)) _).app P
 

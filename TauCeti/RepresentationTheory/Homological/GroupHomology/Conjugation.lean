@@ -555,6 +555,8 @@ of `A` to `N`, naturally in `A`. -/
 noncomputable def quotientConjNormalFunctorCompForget₂Iso (n : ℕ) :
     quotientConjNormalFunctor k N n ⋙ forget₂ (Rep k (G ⧸ N)) (ModuleCat k) ≅
       resFunctor N.subtype ⋙ functor k N n :=
+  -- The module underlying `(quotientConjNormalFunctor k N n).obj A` is `Hₙ(N, A)` by definition, so
+  -- the components are identities and naturality compares the maps of modules induced by `f`.
   NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦
     (Category.comp_id _).trans
       ((forget₂_map_quotientConjNormalFunctor_map N f n).trans (Category.id_comp _).symm)
