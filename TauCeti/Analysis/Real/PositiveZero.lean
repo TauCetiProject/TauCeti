@@ -141,6 +141,47 @@ theorem exists_eq_positiveZero {x : ℝ} (hx : 0 < x) (hfx : f x = 0) :
   ⟨_, Nat.le_add_left 1 _,
     (positiveZero_eq_of_ncard_eq hfin hx hfx (Nat.add_sub_cancel ..).symm).symm⟩
 
+/-- No zero lies strictly between consecutive positive zeros. Local finiteness suffices,
+even if the list of positive zeros is finite. -/
+theorem ne_zero_of_mem_Ioo_positiveZero {x : ℝ} {m : ℕ}
+    (hx : x ∈ Ioo (positiveZero f m) (positiveZero f (m + 1))) : f x ≠ 0 := by
+  intro h
+  let s := {t | 0 < t ∧ f t = 0}
+  let below := fun t => {y ∈ s | id y < id t}
+  have below_eq (t : ℝ) : {y | 0 < y ∧ y < t ∧ f y = 0} = below t := by
+    ext y
+    simp [below, s, and_assoc, and_comm]
+  have fin (t : ℝ) : (below t).Finite :=
+    (hfin t).subset fun y hy => ⟨hy.1.1, le_of_lt hy.2, hy.1.2⟩
+  have rank {t : ℝ} (ht : t ∈ s) : ((below t).ncard : ℕ∞) < s.encard := by
+    rw [(fin t).cast_ncard_eq]
+    exact (fin t).encard_lt_encard ⟨sep_subset _ _, fun he => lt_irrefl _ (he ht).2⟩
+  have spec (n : ℕ) (hn : ((n - 1 : ℕ) : ℕ∞) < s.encard) :
+      positiveZero f n ∈ s ∧ (below (positiveZero f n)).ncard = n - 1 := by
+    obtain ⟨t, ht, he⟩ := exists_mem_ncard_sep_lt_eq (injOn_id s) (fun t _ => fin t) hn
+    rw [positiveZero_eq_of_ncard_eq hfin ht.1 ht.2 (m := n) (by rw [below_eq]; exact he)]
+    exact ⟨ht, he⟩
+  -- If the lower index is out of range, both choices have the same empty predicate.
+  have hm : ((m - 1 : ℕ) : ℕ∞) < s.encard := by
+    by_contra! hle
+    apply (hx.1.trans hx.2).ne
+    rw [positiveZero_def, positiveZero_def]
+    congr 1
+    funext t
+    rw [below_eq]
+    refine propext (and_congr_right fun ht => and_congr_right fun hft => ?_)
+    have hlt : (below t).ncard < m - 1 := by exact_mod_cast (rank ⟨ht, hft⟩).trans_le hle
+    omega
+  obtain ⟨ha, he⟩ := spec m hm
+  have ht : x ∈ s := ⟨ha.1.trans hx.1, h⟩
+  have hlt : (below (positiveZero f m)).ncard < (below x).ncard :=
+    ncard_sep_lt_lt_ncard_sep_lt (f := id) ha hx.1 (fin x)
+  have hle : m + 1 - 1 ≤ (below x).ncard := by omega
+  obtain ⟨-, he'⟩ := spec (m + 1) (lt_of_le_of_lt (by exact_mod_cast hle) (rank ht))
+  have : (below x).ncard < (below (positiveZero f (m + 1))).ncard :=
+    ncard_sep_lt_lt_ncard_sep_lt (f := id) ht hx.2 (fin _)
+  omega
+
 variable (hinf : {x | 0 < x ∧ f x = 0}.Infinite)
 
 include hinf

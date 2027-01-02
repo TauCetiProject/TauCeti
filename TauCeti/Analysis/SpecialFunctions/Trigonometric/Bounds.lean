@@ -547,6 +547,13 @@ theorem exists_nat_mul_ge_pi {φ : ℝ} (hφ₀ : 0 < φ) (hφ : φ < Real.pi / 
   push_cast
   linarith
 
+/-- A sine of positive frequency is positive on its first half-period after the shift. -/
+theorem sin_mul_sub_pos {ω c x : ℝ} (hx : c < x) (hx' : x - c < Real.pi / ω) :
+    0 < Real.sin (ω * (x - c)) := by
+  have hω := (div_pos_iff_of_pos_left Real.pi_pos).1 ((sub_pos.2 hx).trans hx')
+  exact Real.sin_pos_of_pos_of_lt_pi (mul_pos hω (sub_pos.2 hx))
+    (by rwa [mul_comm, ← lt_div_iff₀ hω])
+
 end TauCeti
 
 namespace Complex

@@ -50,8 +50,9 @@ them. This includes the orders `ν < 0`, where `J_ν` itself need not be bounded
 * `Real.besselJZero_spec`: the positive zeros of `J_ν` are simple, increasing in `m`, and all
   enumerated; with the single facts `Real.besselJZero_pos`, `Real.besselJ_besselJZero`,
   `Real.deriv_besselJ_besselJZero_ne_zero`, `Real.besselJZero_lt_besselJZero_add_one`,
-  `Real.exists_eq_besselJZero`, and `Real.strictMono_besselJZero_add_one`,
-  `Real.range_besselJZero_add_one`, `Real.tendsto_besselJZero_atTop`.
+  `Real.exists_eq_besselJZero`, `Real.besselJ_ne_zero_of_mem_Ioo_besselJZero`, and
+  `Real.strictMono_besselJZero_add_one`, `Real.range_besselJZero_add_one`,
+  `Real.tendsto_besselJZero_atTop`.
 * `Real.besselJZero_one_half`: `j_{1/2,m} = m π`; `Real.besselJZero_neg_intCast`:
   `j_{-n,m} = j_{n,m}` for an integer `n`.
 
@@ -163,36 +164,31 @@ theorem exists_mem_Ioo_eq_zero_of_bessel_ode {ν a : ℝ} {y y' : ℝ → ℝ} (
     ∃ x ∈ Ioo a (a * exp π), y x = 0 := by
   have hab : a < a * exp π := lt_mul_of_one_lt_right ha (one_lt_exp_iff.2 pi_pos)
   have hpos {x : ℝ} (hx : x ∈ Icc a (a * exp π)) : 0 < x := ha.trans_le hx.1
-  -- `deriv y = y'` on `(0, ∞)`, so `deriv y` has the derivative given by the equation.
-  have hd {x : ℝ} (hx : 0 < x) :
-      HasDerivAt (deriv y) ((ν ^ 2 / x ^ 2 - 1) * y x - y' x / x) x :=
-    (hy' x hx).congr_of_eventuallyEq (by
-      filter_upwards [lt_mem_nhds hx] with t ht using (hy t ht).deriv)
   -- The comparison function `u = sin (log x - log a)` and its first two derivatives.
   have hlog {x : ℝ} (hx : 0 < x) : HasDerivAt (fun t => log t - log a) x⁻¹ x :=
     (hasDerivAt_log hx.ne').sub_const _
   have hu {x : ℝ} (hx : 0 < x) :
       HasDerivAt (fun t => sin (log t - log a)) (cos (log x - log a) * x⁻¹) x := (hlog hx).sin
-  have hu' {x : ℝ} (hx : 0 < x) : HasDerivAt (deriv fun t => sin (log t - log a))
-      (-sin (log x - log a) * x⁻¹ * x⁻¹ + cos (log x - log a) * -(x ^ 2)⁻¹) x := by
-    refine ((hlog hx).cos.mul (hasDerivAt_inv hx.ne')).congr_of_eventuallyEq ?_
-    filter_upwards [lt_mem_nhds hx] with t ht using (hu ht).deriv
+  have hu' {x : ℝ} (hx : 0 < x) : HasDerivAt
+      (fun t => cos (log t - log a) * t⁻¹)
+      (-sin (log x - log a) * x⁻¹ * x⁻¹ + cos (log x - log a) * -(x ^ 2)⁻¹) x :=
+    (hlog hx).cos.mul (hasDerivAt_inv hx.ne')
   have hcoef {x : ℝ} (hx : x ∈ Ioo a (a * exp π)) : x⁻¹ < x - ν ^ 2 / x := by
     have hx₀ : 0 < x := ha.trans hx.1
     rw [inv_eq_one_div, lt_sub_iff_add_lt, ← add_div, div_lt_iff₀ hx₀]
     nlinarith [hx.1]
-  refine TauCeti.exists_mem_Ioo_eq_zero_of_sturmLiouville_of_lt (p := id) (p' := 1)
-    (q₁ := fun x => x⁻¹) (q₂ := fun x => x - ν ^ 2 / x) (u := fun t => sin (log t - log a)) hab
+  refine TauCeti.exists_mem_Ioo_eq_zero_of_hasDerivAt_of_lt (p := id) (p' := 1)
+    (q₁ := fun x => x⁻¹) (q₂ := fun x => x - ν ^ 2 / x) (u := fun t => sin (log t - log a))
     (fun x _ => hasDerivAt_id x) (fun x hx => ha.trans hx.1)
-    (fun x hx => (hu (hpos hx)).differentiableAt) (fun x hx => (hu' (hpos hx)).differentiableAt)
-    (fun x hx => (hy x (hpos hx)).differentiableAt) (fun x hx => (hd (hpos hx)).differentiableAt)
+    (fun x hx => hu (hpos hx)) (fun x hx => hu' (hpos hx))
+    (fun x hx => hy x (hpos hx)) (fun x hx => hy' x (hpos hx))
     (fun x hx => ?_) (fun x hx => ?_) (fun x hx => (hcoef hx).le) ?_ (by simp) ?_ ?_
-  · have hx₀ := (hpos hx).ne'
-    rw [(hu' (hpos hx)).deriv, (hu (hpos hx)).deriv, id, Pi.one_apply]
+  · have hx₀ := (ha.trans hx.1).ne'
+    rw [id, Pi.one_apply]
     field_simp
     ring
-  · have hx₀ := (hpos hx).ne'
-    rw [(hd (hpos hx)).deriv, (hy x (hpos hx)).deriv, id, Pi.one_apply]
+  · have hx₀ := (ha.trans hx.1).ne'
+    rw [id, Pi.one_apply]
     field_simp
     ring
   · obtain ⟨x, hx⟩ := nonempty_Ioo.2 hab
@@ -299,6 +295,11 @@ theorem range_besselJZero_add_one (ν : ℝ) :
 theorem exists_eq_besselJZero {ν x : ℝ} (hx : 0 < x) (h : besselJ ν x = 0) :
     ∃ m, 1 ≤ m ∧ x = besselJZero ν m :=
   exists_eq_positiveZero (finite_setOf_pos_and_le_and_besselJ_eq_zero ν) hx h
+
+/-- `J_ν` has no zero between `j_{ν,m}` and `j_{ν,m+1}`. -/
+theorem besselJ_ne_zero_of_mem_Ioo_besselJZero {ν x : ℝ} {m : ℕ}
+    (hx : x ∈ Ioo (besselJZero ν m) (besselJZero ν (m + 1))) : besselJ ν x ≠ 0 :=
+  ne_zero_of_mem_Ioo_positiveZero (finite_setOf_pos_and_le_and_besselJ_eq_zero ν) hx
 
 /-- `j_{ν,m} → ∞` as `m → ∞`. -/
 theorem tendsto_besselJZero_atTop (ν : ℝ) : Tendsto (besselJZero ν) atTop atTop :=

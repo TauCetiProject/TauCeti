@@ -415,6 +415,11 @@ theorem eq_sqrt_mul_sin_and_eq_sqrt_mul_cos_of_hasDerivAt {f g θ f' g' θ' : �
   exact ⟨by linear_combination sin (θ x) * hs' + cos (θ x) * hc' - f x * h6,
     by linear_combination cos (θ x) * hs' - sin (θ x) * hc' - g x * h6⟩
 
+/-- The second derivative of the comparison function `sin (ω (x - c))`. -/
+theorem hasDerivAt_mul_cos_mul_sub (ω c x : ℝ) :
+    HasDerivAt (fun x ↦ ω * Real.cos (ω * (x - c))) (-(ω ^ 2 * Real.sin (ω * (x - c)))) x :=
+  ((hasDerivAt_cos_mul_sub ω c x).const_mul ω).congr_deriv (by ring)
+
 end TauCeti
 
 namespace Complex

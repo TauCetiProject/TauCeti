@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
@@ -402,3 +403,30 @@ theorem mul_ode_of_bessel_ode_of_bessel_ode (hU : IsOpen U) (hC : Differentiable
     (-μ ^ 2 * C z + 4 * ν ^ 2 * C z - 3 * z ^ 2 * C z) * hD₁
 
 end Complex
+
+open Real Filter in
+/-- **The normal form of Bessel's equation** (DLMF 10.13.1 with `λ = 1`): if `y` solves Bessel's
+equation of order `ν` at `x > 0`, then `u = √x y`, with the derivative of
+`HasDerivAt.sqrt_mul`, solves `u'' = -(1 - (ν² - 1/4)/x²) u`. For `x < 0` both sides are `0`
+by the convention for `√`. -/
+theorem HasDerivAt.inv_mul_add_sqrt_mul_of_bessel_ode {ν x : ℝ} {y y' : ℝ → ℝ}
+    (hy : HasDerivAt y (y' x) x)
+    (hy' : HasDerivAt y' ((ν ^ 2 / x ^ 2 - 1) * y x - y' x / x) x) (hx : x ≠ 0) :
+    HasDerivAt (fun t ↦ (2 * √t)⁻¹ * y t + √t * y' t)
+      (-((1 - (ν ^ 2 - 1 / 4) / x ^ 2) * (√x * y x))) x := by
+  rcases hx.lt_or_gt with hx | hx
+  · have h₀ : (fun t ↦ (2 * √t)⁻¹ * y t + √t * y' t) =ᶠ[nhds x] fun _ ↦ 0 := by
+      filter_upwards [gt_mem_nhds hx] with t ht
+      simp [sqrt_eq_zero_of_nonpos (le_of_lt ht)]
+    exact ((hasDerivAt_const x 0).congr_of_eventuallyEq h₀).congr_deriv
+      (by simp [sqrt_eq_zero_of_nonpos hx.le])
+  have hs := hasDerivAt_sqrt hx.ne'
+  have hs₀ : √x ≠ 0 := (sqrt_pos.2 hx).ne'
+  refine ((((hs.const_mul 2).inv (mul_ne_zero two_ne_zero hs₀)).mul hy).add
+    (hs.mul hy')).congr_deriv ?_
+  simp only [Pi.inv_apply]
+  have hsq : x = √x ^ 2 := (sq_sqrt hx.le).symm
+  generalize √x = r at hs₀ hsq
+  subst hsq
+  field_simp
+  ring

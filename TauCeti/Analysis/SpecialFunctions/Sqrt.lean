@@ -399,4 +399,10 @@ theorem fderiv_sqrt_comp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] 
 
 end TauCeti
 
+open Real in
+/-- The first derivative of `u = √x y`. -/
+theorem HasDerivAt.sqrt_mul {x d : ℝ} {y : ℝ → ℝ} (hy : HasDerivAt y d x) (hx : x ≠ 0) :
+    HasDerivAt (fun t ↦ √t * y t) ((2 * √x)⁻¹ * y x + √x * d) x :=
+  ((Real.hasDerivAt_sqrt hx).mul hy).congr_deriv (by rw [one_div])
+
 end
