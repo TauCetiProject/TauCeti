@@ -125,6 +125,17 @@ theorem sigmaPermEquivEmbedding_symm_apply_fst {n : ℕ} (m : Fin n ↪ I) :
   rw [sigmaPermEquivEmbedding_apply, ofFinEmb_trans_perm, ← ofFinEmbEquiv_apply,
     Equiv.apply_symm_apply]
 
+/-- The permutation attached to an embedding `m : Fin n ↪ I` records the order in which `m` lists
+its image: following it by the increasing enumeration of the image gives back `m`. -/
+@[simp]
+theorem ofFinEmbEquiv_symm_ofFinEmb_sigmaPermEquivEmbedding_symm_apply_snd {n : ℕ}
+    (m : Fin n ↪ I) (i : Fin n) :
+    ofFinEmbEquiv.symm (ofFinEmb n I m) ((sigmaPermEquivEmbedding.symm m).2 i) = m i := by
+  rw [← sigmaPermEquivEmbedding_symm_apply_fst]
+  simpa only [sigmaPermEquivEmbedding_apply, Function.Embedding.trans_apply,
+    Equiv.coe_toEmbedding, RelEmbedding.coe_toEmbedding] using
+    DFunLike.congr_fun (sigmaPermEquivEmbedding.apply_symm_apply m) i
+
 /-- A product over the embeddings `Fin n ↪ I` is a product over the `n`-element subsets `s` of `I`
 and the permutations `τ` of `Fin n`, of the factor at the enumeration of `s` in the order `τ`. -/
 @[to_additive /-- A sum over the embeddings `Fin n ↪ I` is a sum over the `n`-element subsets `s`

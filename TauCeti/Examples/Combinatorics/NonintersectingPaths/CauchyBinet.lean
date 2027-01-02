@@ -80,6 +80,7 @@ def via (i : Fin p) (k : ι) (j : Fin p) : Path (source i : Vertex ι p) (sink j
   (inArrow i k).toPath.cons (outArrow k j)
 
 /-- The path `via i k j` visits the source `i`, the middle vertex `k` and the sink `j`. -/
+@[simp]
 theorem vertices_via (i : Fin p) (k : ι) (j : Fin p) :
     (via i k j).vertices = [source i, middle k, sink j] := by
   simp [via, Path.vertices_cons, Path.vertices_toPath]
@@ -90,6 +91,11 @@ theorem via_injective (i j : Fin p) : Function.Injective fun k : ι ↦ via i k 
   have h' := congrArg Path.vertices h
   simp only [vertices_via, List.cons.injEq, middle.injEq, and_true, true_and] at h'
   exact h'
+
+/-- Two paths from the source `i` to the sink `j` agree exactly when their middle vertices do. -/
+@[simp]
+theorem via_inj {i j : Fin p} {k k' : ι} : via i k j = via i k' j ↔ k = k' :=
+  (via_injective i j).eq_iff
 
 /-- Every path from the source `i` to the sink `j` passes through a middle vertex. -/
 theorem exists_eq_via {i j : Fin p} (q : Path (source i : Vertex ι p) (sink j)) :
@@ -176,8 +182,8 @@ theorem isVertexDisjoint_via_iff (σ : Perm (Fin p)) (m : Fin p → ι) :
   rw [isVertexDisjoint_iff]
   refine ⟨fun h i i' hm ↦ ?_, fun hm i i' hii' ↦ ?_⟩
   · by_contra hii'
-    refine h hii' (a := middle (m i)) ?_ ?_ <;> simp [vertices_via, hm]
-  · simp [vertices_via, hii'.symm, hm.ne hii'.symm]
+    refine h hii' (a := middle (m i)) ?_ ?_ <;> simp [hm]
+  · simp [hii'.symm, hm.ne hii'.symm]
 
 /-- The vertex-disjoint families whose `i`-th path runs from the source `σ i` to the sink `i`
 have total weight `∑ₘ ∏ᵢ x (σ i) (m i) * y i (m i)`, summed over the embeddings `m : Fin p ↪ ι`
@@ -191,7 +197,7 @@ theorem disjointWeight_comp_eq_sum_embedding [CommSemiring R] [Fintype ι] (x y 
     ⟨fun i ↦ via (σ i) (m i) i, (isVertexDisjoint_via_iff σ m).2 m.injective⟩
   have hF : Function.Bijective F := by
     refine ⟨fun m m' h ↦ Function.Embedding.ext fun i ↦ ?_, fun P ↦ ?_⟩
-    · exact via_injective (σ i) i (congrFun (congrArg Subtype.val h) i)
+    · exact via_inj.1 (congrFun (congrArg Subtype.val h) i)
     · -- Read off the middle vertex of each path of `P`.
       let m (i : Fin p) : ι := (pathEquiv (σ i) i).symm (P.val i)
       have hm (i : Fin p) : via (σ i) (m i) i = P.val i := by
