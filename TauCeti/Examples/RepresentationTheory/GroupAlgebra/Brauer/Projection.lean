@@ -14,8 +14,10 @@ public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.Projection
 # The Brauer projection and the relative trace on `S₃`
 
 Examples in the group algebra of the symmetric group `S₃ = Equiv.Perm (Fin 3)`. The first ones
-show that each hypothesis of the multiplicativity of the Brauer projection on invariants
-(`TauCeti.brauerProjection_mul`) is needed; the last ones compute relative traces
+show that three hypotheses of the multiplicativity of the Brauer projection on invariants
+(`TauCeti.brauerProjection_mul`) are needed: that the factors are invariant, that the coefficients
+have characteristic `p`, and that `P` is a `p`-group. They do not test the finiteness of the ambient
+group. The last ones compute relative traces
 (`TauCeti.relTrace`). Throughout, `r` is the `3`-cycle `finRotate 3`, `s` is the transposition
 `Equiv.swap 0 1` and `P = ⟨s⟩` has order `2`, so that `s r s = r²` and `C_{S₃}(P) = P`.
 
