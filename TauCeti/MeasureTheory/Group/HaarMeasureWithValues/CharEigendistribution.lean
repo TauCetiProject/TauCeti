@@ -105,18 +105,6 @@ private theorem twist_symm_apply (hχ : IsSmoothCharacter χ)
     (twist hχ).symm T f = T (smulLocallyConstant f hχ.inv.toLocallyConstant) := by
   simp [twist, Units.smul_def]
 
-/-- Multiplying by the values of `χ` turns the translate `g • f` into `χ(g)` times the translate of
-the product: `χ · (g • f) = χ(g) (g • (χ · f))`. -/
-private theorem smulLocallyConstant_compactlySupportedRep (hχ : IsSmoothCharacter χ) (g : G)
-    (f : compactlySupported k G k) :
-    smulLocallyConstant (compactlySupportedRep k G G k g f) hχ.toLocallyConstant =
-      (χ g : k) • compactlySupportedRep k G G k g (smulLocallyConstant f hχ.toLocallyConstant) := by
-  ext x
-  simp only [smulLocallyConstant_apply, compactlySupportedRep_apply_coe,
-    IsSmoothCharacter.coe_toLocallyConstant, smul_eq_mul, SetLike.val_smul, FunLike.coe_smul,
-    Pi.smul_apply, map_mul, map_inv, Units.val_mul]
-  rw [mul_left_comm, ← mul_assoc (χ g : k), Units.mul_inv, one_mul]
-
 /-- Twisting a `χ`-eigendistribution by `χ` gives an invariant distribution. -/
 private theorem twist_mem_invariants (hχ : IsSmoothCharacter χ)
     {T : Module.Dual k (compactlySupported k G k)}

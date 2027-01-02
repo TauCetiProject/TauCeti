@@ -19,6 +19,10 @@ The open-map lifting lemmas give `QuotientGroup.exists_isCompact_subset_image_mk
 subsets of coset spaces, and `QuotientGroup.exists_isCompact_image_mk_eq` gives exact compact
 lifts when the coset space is Hausdorff. Both results have additive versions.
 
+In the other direction, a group is locally compact as soon as a subgroup is locally compact and some
+point of the coset space has a compact neighbourhood
+(`QuotientGroup.locallyCompactSpace_of_isCompact_of_mem_nhds`).
+
 For subgroups `M ≤ H` with `H ⧸ M` compact, the projection `G ⧸ M → G ⧸ H` is proper
 (`Subgroup.isProperMap_quotientMapOfLE`). So if `H` is compact modulo `H ⊓ N`, the preimage in `G`
 of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`
@@ -41,6 +45,7 @@ the compact counterpart of `Subgroup.quotientSubgroupOfEquivMap`, which treats a
 public section
 
 open Set
+open scoped Pointwise Topology
 
 namespace QuotientGroup
 
@@ -69,6 +74,66 @@ theorem exists_isCompact_image_mk_eq {G : Type*} [Group G] [TopologicalSpace G]
   have hKc : IsClosed K := hK.isClosed
   have hKr : K ⊆ range (mk : G → G ⧸ H) := fun x _ ↦ mk_surjective x
   exact isOpenMap_coe.exists_isCompact_image_eq continuous_mk hK hKc hKr
+
+/-- **A group is locally compact if a subgroup and the coset space are.** Let `H` be a locally
+compact subgroup of a topological group `G`. If some point of `G ⧸ H` has a compact neighbourhood,
+then `G` is locally compact. -/
+@[to_additive /-- **A group is locally compact if a subgroup and the coset space are.** Let `H` be a
+locally compact subgroup of a topological additive group `G`. If some point of `G ⧸ H` has a compact
+neighbourhood, then `G` is locally compact. -/]
+theorem locallyCompactSpace_of_isCompact_of_mem_nhds {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {H : Subgroup G} [WeaklyLocallyCompactSpace H] {S : Set (G ⧸ H)}
+    (hS : IsCompact S) {x : G ⧸ H} (hx : S ∈ 𝓝 x) : LocallyCompactSpace G := by
+  induction x using QuotientGroup.induction_on with | H g =>
+  obtain ⟨K, hK, hK1⟩ := exists_compact_mem_nhds (1 : H)
+  obtain ⟨T, hT, hTK⟩ := mem_nhds_subtype _ _ _ |>.1 hK1
+  obtain ⟨V, hV, -, -, hVT⟩ := exists_closed_nhds_one_inv_eq_mul_subset hT
+  obtain ⟨W, hW, hWc, hWi, hWV⟩ := exists_closed_nhds_one_inv_eq_mul_subset hV
+  have hcont : Continuous fun u : G ↦ ((g * u : G) : G ⧸ H) :=
+    continuous_mk.comp (continuous_const_mul g)
+  have hopen : IsOpenMap fun u : G ↦ ((g * u : G) : G ⧸ H) :=
+    isOpenMap_coe.comp (isOpenMap_mul_left g)
+  -- The points `u` of `W` with `g u H ∈ S` form a compact neighbourhood of `1`.
+  refine IsCompact.locallyCompactSpace_of_mem_nhds_of_group (x := 1)
+    (K := W ∩ (fun u : G ↦ ((g * u : G) : G ⧸ H)) ⁻¹' S) ?_
+    (Filter.inter_mem hW (hcont.continuousAt.preimage_mem_nhds (by simpa using hx)))
+  refine isCompact_iff_ultrafilter_le_nhds'.2 fun F hF ↦ ?_
+  have hFW : W ∈ F := Filter.mem_of_superset hF inter_subset_left
+  obtain ⟨s, hs, hFs⟩ := isCompact_iff_ultrafilter_le_nhds'.1 hS
+    (F.map fun u : G ↦ ((g * u : G) : G ⧸ H))
+    (Ultrafilter.mem_map.2 (Filter.mem_of_superset hF inter_subset_right))
+  obtain ⟨y, rfl⟩ : ∃ y : G, ((g * y : G) : G ⧸ H) = s :=
+    ⟨g⁻¹ * s.out, by simp⟩
+  -- Near the limit `g y H`, the filter consists of points of `N y H`, for every neighbourhood `N`.
+  have hN {N : Set G} (hN : N ∈ 𝓝 1) (z : G) (hz : ((g * z : G) : G ⧸ H) = (g * y : G)) :
+      ∀ᶠ u in F, ∃ n ∈ N, z⁻¹ * n⁻¹ * u ∈ H := by
+    have h : (· * z) '' N ∈ 𝓝 z := by
+      simpa using (isOpenMap_mul_right z).image_mem_nhds hN
+    filter_upwards [hFs (hz ▸ hopen.image_mem_nhds h)] with u hu
+    obtain ⟨_, ⟨n, hn, rfl⟩, hnu⟩ := hu
+    exact ⟨n, hn, by simpa [mul_assoc] using QuotientGroup.eq.1 hnu⟩
+  -- Move the representative `y` into `W⁻¹ W`.
+  obtain ⟨u, hu, n, hn, hnu⟩ := ((Filter.eventually_mem_set.2 hFW).and (hN hW y rfl)).exists
+  have hz : ((g * (n⁻¹ * u) : G) : G ⧸ H) = (g * y : G) :=
+    (QuotientGroup.eq.2 (by simpa [mul_assoc] using hnu)).symm
+  -- Then `F` converges to the compact set `n⁻¹ u K`, and so to a point of it.
+  have hL : IsCompact ((fun h : H ↦ n⁻¹ * u * h) '' K) :=
+    hK.image ((continuous_const_mul _).comp continuous_subtypeVal)
+  have hFL : (F : Filter G) ≤ 𝓝ˢ ((fun h : H ↦ n⁻¹ * u * h) '' K) := fun O hO ↦ by
+    obtain ⟨O', hO', hLO, hO'O⟩ := mem_nhdsSet_iff_exists.1 hO
+    obtain ⟨N, hN1, hNL⟩ := compact_open_separated_mul_left hL hO' hLO
+    filter_upwards [hFW, hN (Filter.inter_mem hN1 hW) _ hz] with v hv ⟨m, hm, hmv⟩
+    refine hO'O (hNL ⟨m, hm.1, _, ⟨⟨_, hmv⟩, hTK (hVT ?_), rfl⟩, by group⟩)
+    have hi {a : G} (ha : a ∈ W) : a⁻¹ ∈ W := by rwa [← Set.mem_inv, hWi]
+    exact ⟨u⁻¹ * n, hWV ⟨_, hi hu, _, hn, rfl⟩, m⁻¹ * v, hWV ⟨_, hi hm.2, _, hv, rfl⟩, by group⟩
+  obtain ⟨_, ⟨k, -, rfl⟩, hFk⟩ : ∃ l ∈ (fun h : H ↦ n⁻¹ * u * h) '' K, (F : Filter G) ≤ 𝓝 l := by
+    by_contra! h
+    have hd := hL.disjoint_nhdsSet_left.2 fun l hl ↦ (F.disjoint_iff_not_le.2 (h l hl)).symm
+    exact F.neBot.ne (disjoint_self.1 (hd.mono_left hFL))
+  refine ⟨_, ⟨hWc.mem_of_tendsto hFk hFW, ?_⟩, hFk⟩
+  have : ((g * (n⁻¹ * u * k) : G) : G ⧸ H) = (g * y : G) := by
+    rw [← hz, ← mul_assoc g, QuotientGroup.mk_mul_of_mem _ k.property]
+  simpa [this] using hs
 
 /-- Let `H` be an open subgroup that contains the subgroup `N`. Only finitely many cosets of `H`
 have their chosen representative in a given compact subset of `G ⧸ N`. -/

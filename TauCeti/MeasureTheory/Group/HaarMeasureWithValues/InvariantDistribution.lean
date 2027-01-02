@@ -49,6 +49,8 @@ translation.
 
 ## Main definitions
 
+* `TauCeti.HaarMeasureWithValues.ofInvariant`: the Haar measure of an invariant linear functional on
+  `C_c^∞(G, A)`, over a commutative semiring.
 * `TauCeti.HaarMeasureWithValues.equivInvariants`: the Haar measures with values in an
   `R`-module `A` are the translation-invariant `A`-valued finitely additive functions on the
   compact open subsets of `G`.
@@ -59,6 +61,8 @@ translation.
 
 * `TauCeti.HaarMeasureWithValues.integral_mem_invariants_dual`: integration against a Haar measure
   is an invariant distribution.
+* `TauCeti.HaarMeasureWithValues.integral_injective`: a Haar measure is determined by the integrals
+  of the `A`-valued test functions.
 * `TauCeti.HaarMeasureWithValues.exists_integral_eq_of_forall_compactlySupportedRep`: over a
   commutative semiring, every invariant functional is integration against a Haar measure.
 * `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`:
@@ -131,20 +135,47 @@ section Unique
 
 variable [CommSemiring A] [T2Space G]
 
-open scoped Pointwise in
+/-- **The Haar measure of an invariant functional**, over a commutative semiring: an `A`-linear
+functional `L` on `C_c^∞(G, A)` that is invariant under left translation gives a compact open set
+`K` the volume `L(1_K)`. -/
+noncomputable def ofInvariant [ContinuousConstSMul G G] (L : compactlySupported A G A →ₗ[A] A)
+    (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) : HaarMeasureWithValues A G where
+  toCompactOpensAddContent := (CompactOpensAddContent.equivDual A G).symm L
+  map_smul' g K := by
+    rw [CompactOpensAddContent.toFun_eq_coe, CompactOpensAddContent.equivDual_symm_apply,
+      CompactOpensAddContent.equivDual_symm_apply,
+      ← compactlySupportedRep_apply_compactOpenIndicator, hL]
+
+@[simp]
+theorem ofInvariant_apply [ContinuousConstSMul G G] (L : compactlySupported A G A →ₗ[A] A)
+    (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) (K : CompactOpens G) :
+    ofInvariant L hL K =
+      L ⟨compactOpenIndicator K 1, compactOpenIndicator_mem_compactlySupported K 1⟩ :=
+  CompactOpensAddContent.equivDual_symm_apply L K
+
+/-- Integration against the Haar measure of an invariant functional is the functional. -/
+@[simp]
+theorem integral_ofInvariant [ContinuousConstSMul G G] (L : compactlySupported A G A →ₗ[A] A)
+    (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) :
+    (ofInvariant L hL).integral = L := by
+  rw [← CompactOpensAddContent.equivDual_apply]
+  exact (CompactOpensAddContent.equivDual A G).apply_symm_apply L
+
+variable (A G) in
+/-- A Haar measure is determined by the integrals of the `A`-valued test functions. -/
+theorem integral_injective [ContinuousConstSMul G G] :
+    Function.Injective fun μ : HaarMeasureWithValues A G ↦
+      (μ.integral : compactlySupported A G A →ₗ[A] A) := by
+  simpa only [Function.comp_def, CompactOpensAddContent.equivDual_apply] using
+    (CompactOpensAddContent.equivDual A G).injective.comp toCompactOpensAddContent_injective
+
 /-- **Invariant functionals are integrals, over a commutative semiring.** An `A`-linear functional
 on `C_c^∞(G, A)` that is invariant under left translation is integration against a Haar measure. -/
 theorem exists_integral_eq_of_forall_compactlySupportedRep [ContinuousConstSMul G G]
     {L : compactlySupported A G A →ₗ[A] A}
     (hL : ∀ g f, L (compactlySupportedRep A G G A g f) = L f) :
-    ∃ ν : HaarMeasureWithValues A G, ν.integral = L := by
-  have hinv (g : G) (K : CompactOpens G) : (CompactOpensAddContent.equivDual A G).symm L (g • K) =
-      (CompactOpensAddContent.equivDual A G).symm L K := by
-    rw [CompactOpensAddContent.equivDual_symm_apply, CompactOpensAddContent.equivDual_symm_apply,
-      ← compactlySupportedRep_apply_compactOpenIndicator, hL]
-  refine ⟨⟨_, hinv⟩, ?_⟩
-  rw [← CompactOpensAddContent.equivDual_apply]
-  exact (CompactOpensAddContent.equivDual A G).apply_symm_apply L
+    ∃ ν : HaarMeasureWithValues A G, ν.integral = L :=
+  ⟨ofInvariant L hL, integral_ofInvariant L hL⟩
 
 /-- **Uniqueness of invariant functionals, over a commutative semiring.** For a compact
 open subgroup `U₀`, a Haar measure `μ` and an `A`-linear functional `L` on `C_c^∞(G, A)` that is
