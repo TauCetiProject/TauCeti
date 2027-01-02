@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Percolation.BooleanModel
+public import TauCeti.Probability.Percolation.BooleanModel.Basic
 import Mathlib.Topology.Separation.CountableSeparatingOn
 import TauCeti.MeasureTheory.Measure.Typeclasses.LocallyFinite
 import TauCeti.Probability.PointProcess.Poisson.Chain
@@ -17,10 +17,11 @@ The percolation threshold of the Poisson Boolean model in `ℝ^d` with balls of 
 least `1 / |B(0, 2r)|`, the inverse volume of the closed ball of radius `2r`; for `r = 1/2` this is
 `z_d ≥ 1 / |B(0, 1)|`. In particular the threshold is positive in every dimension.
 
-The number of atoms that can follow a given one in a chain has mean `z |B(0, 2r)|`, so the chains
-are dominated by a branching process, which is subcritical when `z |B(0, 2r)| < 1`. In this form
-the argument applies to a Poisson point process on a separable metric space whose intensity gives
-mass at most `a < 1` to almost every closed ball of radius `2r`.
+For a Poisson point process on a separable metric space, suppose the intensity gives mass at
+most `a < 1` to the closed ball of radius `2r` around almost every point. From almost every
+starting point the expected mass of chains of `n` steps through distinct atoms is at most
+`a ^ n`. This bound decays geometrically. In Euclidean space with intensity `z` times volume,
+we can take `a = z |B(0, 2r)|` when this product is less than one.
 
 ## Main results
 

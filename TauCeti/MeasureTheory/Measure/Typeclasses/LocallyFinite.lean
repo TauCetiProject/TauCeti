@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 # σ-finiteness from finite neighbourhoods of almost every point
 
 A locally finite measure on a second countable space is σ-finite
-(`MeasureTheory.Measure.sigmaFinite_of_locallyFinite`). On a hereditarily Lindelöf space it is
+(`MeasureTheory.sigmaFinite_of_locallyFinite`). On a hereditarily Lindelöf space it is
 enough that almost every point has a neighbourhood of finite measure: the measure may be infinite
 on every neighbourhood of the points of a null set.
 

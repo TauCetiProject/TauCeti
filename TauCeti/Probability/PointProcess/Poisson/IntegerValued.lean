@@ -23,8 +23,8 @@ of the tested measurable set. A countable generating π-system and a finite-inte
 allow the finite-measure integrality and extensionality criteria to be applied on each piece.
 Without countable generation, the count on one random measurable set is still almost surely a
 natural number or infinite.
-On a countably separated space, whose σ-algebra need not be countably generated, almost surely every
-atom still has mass at least one.
+On a countably separated space with σ-finite intensity, almost surely every atom has mass at
+least one, even if the σ-algebra is not countably generated.
 
 Sigma-finite intensity also implies sigma-finiteness of almost every realization, without
 any countable-generation assumption. On a Lindelöf space, a locally finite intensity implies

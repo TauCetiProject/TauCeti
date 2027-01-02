@@ -10,7 +10,8 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 /-!
 # Lebesgue integrals at single points and limits on countable spaces
 
-The lower integral over a set is at least the contribution `f x * μ {x}` of each of its points.
+When singletons are measurable, each point `x` of a set contributes at least `f x * μ {x}` to
+the lower integral over the set, even if the function or set is nonmeasurable.
 
 On a countable space with measurable singletons, pointwise convergence to a function that
 eventually bounds the approximants from above gives convergence of their lower integrals.
@@ -23,8 +24,8 @@ public section
 open Filter Finset MeasureTheory
 open scoped ENNReal Topology
 
-/-- The lower integral over a set is at least the contribution of any point of the set. Neither the
-function nor the set needs to be measurable. -/
+/-- When singletons are measurable, the lower integral over a set is at least the contribution of
+any point of the set. Neither the function nor the set needs to be measurable. -/
 theorem MeasureTheory.mul_measure_singleton_le_setLIntegral {α : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] {μ : Measure α} (f : α → ℝ≥0∞) {s : Set α} {x : α} (hx : x ∈ s) :
     f x * μ {x} ≤ ∫⁻ y in s, f y ∂μ :=

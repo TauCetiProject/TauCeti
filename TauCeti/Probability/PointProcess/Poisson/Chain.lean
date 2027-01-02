@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 import TauCeti.MeasureTheory.Integral.Measurable
+import TauCeti.MeasureTheory.MeasurableSpace.Graph
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Kernel.Finite
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
@@ -20,8 +22,8 @@ Let `N` be a Poisson random measure with σ-finite intensity `Λ` on a countably
 space `X`, and let `T ⊆ X × X` be a measurable set of admissible steps. If the steps from almost
 every point `x` reach a set of intensity at most `a < 1`, that is `Λ {y | (x, y) ∈ T} ≤ a`, then
 almost surely there is no infinite sequence of distinct atoms of `N` whose consecutive terms form
-pairs in `T`. This is the comparison with a subcritical branching process: the mean number of
-chains of `n` steps in `T` through distinct atoms, started at a given point, is at most `a ^ n`.
+pairs in `T`. For `Λ`-almost every starting point, the expected mass of chains of `n` steps in
+`T` through distinct atoms is at most `a ^ n`.
 
 ## Main results
 
@@ -89,8 +91,10 @@ private theorem deleteAtom_add_dirac [MeasurableSingletonClass X] (S : ℕ → S
       Measure.restrict_add, hd, add_zero]
   · rw [deleteAtom, deleteAtom, ite_eq_right hμ, ite_eq_right (hiff.not.2 hμ)]
 
-/-- The mass of the chains of `n` steps in `T` that start at `x` and then run through distinct atoms
-of `μ` other than `x`: every point is deleted from `μ` when the chain leaves it. -/
+/-- The iterated lower integral over `n` steps in `T` from `x`, deleting each point from `μ` on
+departure. The value is one for zero steps and zero for positive lengths if some `S k` has
+infinite mass. For a point measure finite on every `S k` with measurable singletons, this counts
+chains through distinct atoms other than `x`, weighted by their multiplicities. -/
 private def chainMass (S : ℕ → Set X) (T : Set (X × X)) : ℕ → X × Measure X → ℝ≥0∞
   | 0, _ => 1
   | n + 1, p => ∫⁻ y, (Prod.mk p.1 ⁻¹' T).indicator (fun y ↦ chainMass S T n (y, deleteAtom S p)) y
@@ -171,13 +175,29 @@ end ChainMass
 
 variable [SigmaFinite Λ] {T : Set (X × X)} {a : ℝ≥0∞}
 
+/-- Integrating the mean chain bound over starting atoms costs a factor of `Λ A`. -/
+private theorem IsPoissonRandomMeasure.lintegral_setLIntegral_chainMass_le [MeasurableEq X]
+    (h : IsPoissonRandomMeasure P N Λ) (hT : MeasurableSet T) {n : ℕ}
+    (hmean : ∀ᵐ x ∂Λ, ∫⁻ ω, chainMass (spanningSets Λ) T n (x, N ω) ∂P ≤ a) (A : Set X) :
+    ∫⁻ ω, ∫⁻ x in A, chainMass (spanningSets Λ) T n (x, N ω) ∂N ω ∂P ≤ a * Λ A := by
+  have hm := measurable_chainMass (measurableSet_spanningSets Λ) (iUnion_spanningSets Λ) hT n
+  have hA := measurableSet_toMeasurable Λ A
+  refine (lintegral_mono fun ω ↦ lintegral_mono_set (subset_toMeasurable Λ A)).trans ?_
+  simp_rw [← lintegral_indicator hA]
+  rw [h.lintegral_mecke (f := fun x μ ↦ (toMeasurable Λ A).indicator
+      (fun x ↦ chainMass (spanningSets Λ) T n (x, μ)) x)
+    (hm.indicator (measurable_fst hA)), ← measure_toMeasurable A, ← setLIntegral_const,
+    ← lintegral_indicator hA]
+  refine lintegral_mono_ae ?_
+  filter_upwards [hmean] with x hx
+  by_cases hxA : x ∈ toMeasurable Λ A <;> simp [hxA, chainMass_add_dirac, hx]
+
 /-- The mean mass of the chains of `n` steps started at almost every point is at most `a ^ n`. -/
 private theorem IsPoissonRandomMeasure.ae_lintegral_chainMass_le [MeasurableEq X]
     (h : IsPoissonRandomMeasure P N Λ) (hT : MeasurableSet T)
     (hΛT : ∀ᵐ x ∂Λ, Λ (Prod.mk x ⁻¹' T) ≤ a) (n : ℕ) :
     ∀ᵐ x ∂Λ, ∫⁻ ω, chainMass (spanningSets Λ) T n (x, N ω) ∂P ≤ a ^ n := by
   have := h.isProbabilityMeasure
-  have hm := measurable_chainMass (measurableSet_spanningSets Λ) (iUnion_spanningSets Λ) hT
   induction n with
   | zero => simp [chainMass]
   | succ n ih =>
@@ -190,16 +210,10 @@ private theorem IsPoissonRandomMeasure.ae_lintegral_chainMass_le [MeasurableEq X
           filter_upwards [ae_all_iff.2 h.ae_ne_top_spanningSets] with ω hω
           exact lintegral_mono' (deleteAtom_le _ _ _) fun y ↦
             indicator_le_indicator (chainMass_mono hω (deleteAtom_le _ _ _) n y)
-      _ = ∫⁻ y in Prod.mk x ⁻¹' T, ∫⁻ ω, chainMass (spanningSets Λ) T n (y, N ω) ∂P ∂Λ := by
-          rw [h.lintegral_mecke (f := fun y μ ↦ (Prod.mk x ⁻¹' T).indicator
-            (fun y ↦ chainMass (spanningSets Λ) T n (y, μ)) y)
-            ((hm n).indicator (measurable_fst hTx)), ← lintegral_indicator hTx]
-          refine lintegral_congr fun y ↦ ?_
-          by_cases hy : y ∈ Prod.mk x ⁻¹' T <;> simp [hy, chainMass_add_dirac]
-      _ ≤ ∫⁻ _ in Prod.mk x ⁻¹' T, a ^ n ∂Λ := lintegral_mono_ae (ae_restrict_of_ae ih)
-      _ ≤ a ^ (n + 1) := by
-          rw [setLIntegral_const, pow_succ]
-          gcongr
+      _ ≤ a ^ n * Λ (Prod.mk x ⁻¹' T) := by
+          simp_rw [lintegral_indicator hTx]
+          exact h.lintegral_setLIntegral_chainMass_le hT ih _
+      _ ≤ a ^ (n + 1) := by rw [pow_succ]; gcongr
 
 /-- Almost surely the masses of the chains of `n` steps from the points of a spanning set are
 summable in `n`. -/
@@ -210,17 +224,8 @@ private theorem IsPoissonRandomMeasure.ae_tsum_chainMass_lt_top [MeasurableEq X]
   have hS := measurableSet_spanningSets Λ
   have hm := measurable_chainMass hS (iUnion_spanningSets Λ) hT
   have hN := h.measurable
-  have hmean (n : ℕ) :
-      ∫⁻ ω, ∫⁻ x in spanningSets Λ m, chainMass (spanningSets Λ) T n (x, N ω) ∂N ω ∂P ≤
-        a ^ n * Λ (spanningSets Λ m) := by
-    simp_rw [← lintegral_indicator (hS m)]
-    rw [h.lintegral_mecke (f := fun x μ ↦ (spanningSets Λ m).indicator
-        (fun x ↦ chainMass (spanningSets Λ) T n (x, μ)) x)
-      ((hm n).indicator (measurable_fst (hS m))), ← setLIntegral_const,
-      ← lintegral_indicator (hS m)]
-    refine lintegral_mono_ae ?_
-    filter_upwards [h.ae_lintegral_chainMass_le hT hΛT n] with x hx
-    by_cases hxS : x ∈ spanningSets Λ m <;> simp [hxS, chainMass_add_dirac, hx]
+  have hmean (n : ℕ) := h.lintegral_setLIntegral_chainMass_le hT
+    (h.ae_lintegral_chainMass_le hT hΛT n) (spanningSets Λ m)
   have hae (n : ℕ) : AEMeasurable
       (fun ω ↦ ∫⁻ x in spanningSets Λ m, chainMass (spanningSets Λ) T n (x, N ω) ∂N ω) P := by
     refine Measurable.aemeasurable_lintegral_measure
@@ -230,11 +235,10 @@ private theorem IsPoissonRandomMeasure.ae_tsum_chainMass_lt_top [MeasurableEq X]
         (Measure.measurable_restrict (hS m))).comp hN).aemeasurable) ?_
     filter_upwards [h.ae_ne_top_spanningSets m] with ω hω
     rwa [Measure.restrict_apply_univ]
-  refine ae_lt_top' (by fun_prop) (ne_top_of_le_ne_top ?_
-    ((lintegral_tsum hae).trans_le (tsum_le_tsum hmean)))
-  rw [ENNReal.tsum_mul_right, ENNReal.tsum_geometric]
-  exact ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (tsub_pos_of_lt ha).ne')
-    (measure_spanningSets_lt_top Λ m).ne
+  refine (ae_tsum_ne_top_of_tsum_lintegral_ne_top hae
+    (ne_top_of_le_ne_top ?_ (tsum_le_tsum hmean))).mono fun _ hω ↦ lt_top_iff_ne_top.2 hω
+  rw [ENNReal.tsum_mul_right]
+  exact ENNReal.mul_ne_top (tsum_geometric_lt_top.2 ha).ne (measure_spanningSets_lt_top Λ m).ne
 
 /-- **A subcritical Poisson random measure has no infinite chain of distinct atoms.** Let `T` be a
 measurable set of pairs such that the partners `y` of almost every point `x`, those with
@@ -244,11 +248,6 @@ theorem IsPoissonRandomMeasure.ae_not_exists_injective_chain
     [MeasurableSpace.CountablySeparated X] (h : IsPoissonRandomMeasure P N Λ)
     (hT : MeasurableSet T) (ha : a < 1) (hΛT : ∀ᵐ x ∂Λ, Λ (Prod.mk x ⁻¹' T) ≤ a) :
     ∀ᵐ ω ∂P, ¬ ∃ s : ℕ → X, Injective s ∧ (∀ k, N ω {s k} ≠ 0) ∧ ∀ k, (s k, s (k + 1)) ∈ T := by
-  have : MeasurableEq X := by
-    obtain ⟨f, hf, hinj⟩ := MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated X
-    refine ⟨?_⟩
-    simpa only [comp_apply, hinj.eq_iff] using!
-      measurableSet_eq_fun (hf.comp measurable_fst) (hf.comp measurable_snd)
   filter_upwards [ae_all_iff.2 (h.ae_tsum_chainMass_lt_top hT ha hΛT),
     ae_all_iff.2 h.ae_ne_top_spanningSets, h.ae_forall_one_le_singleton] with ω hsum hfin hone
   rintro ⟨s, hs, hat, hstep⟩
