@@ -36,6 +36,8 @@ two discs takes the place of the usual homotopy of clutching functions.
   splitting of the bundle clutched by `zᵏ (z a + b)`.
 * `TauCeti.FiniteRankAtlas.nonempty_sphereClutchingFunctor_obj_linearPencil_iso_biprod_pullback`:
   the case `k = 0`.
+* `TauCeti.FiniteRankAtlas.exists_iso_hom_eq_linearPencilHom_biprod`: the pencil `diag(z, 1)` on a
+  direct sum `E ⊕ W` and the bundle it clutches.
 
 ## Implementation notes
 
@@ -98,6 +100,52 @@ private theorem trans_circlePowIso_hom_eq {a b : E ⟶ F}
   simp [hφ]
 
 variable [ParacompactSpace X] [RegularSpace X]
+
+/-- **The clutching function `diag(z, 1)`.** The linear pencil that is `z` on `E` and `1` on `W` is
+an automorphism over `X × S¹`, the identity over `X × {1}`. It clutches the direct sum of the bundle
+clutched from `E` by `z` and the pullback of `W`. -/
+theorem exists_iso_hom_eq_linearPencilHom_biprod (E W : FiniteRankAtlas ℂ X) :
+    ∃ φ : (E ⊞ W).pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ (E ⊞ W).pullback .fst,
+      φ.hom = linearPencilHom (biprod.fst ≫ biprod.inl) (biprod.snd ≫ biprod.inr) ∧
+        sliceIso φ 1 = .refl _ ∧
+          Nonempty ((sphereClutchingFunctor ℂ X).obj ⟨E ⊞ W, E ⊞ W, φ⟩ ≅
+            (sphereClutchingFunctor ℂ X).obj ⟨E, E, circlePowIso _ 1⟩ ⊞
+              W.pullback (ContinuousMap.fst : C(X × OnePoint ℂ, X))) := by
+  have h₁ : linearPencilHom (𝟙 E) 0 = (circlePowIso (E.pullback .fst) 1).hom := by
+    simp [linearPencilHom_def]
+  have h₂ : linearPencilHom 0 (𝟙 W) = 𝟙 (W.pullback .fst) := by
+    simp [linearPencilHom_def]
+  have : IsIso (linearPencilHom (𝟙 E) 0) := by rw [h₁]; infer_instance
+  have : IsIso (linearPencilHom 0 (𝟙 W)) := by rw [h₂]; infer_instance
+  have ha : biprod.fst ≫ biprod.inl = biprod.map (𝟙 E) (0 : W ⟶ W) := by
+    apply biprod.hom_ext <;> simp
+  have hb : biprod.snd ≫ biprod.inr = biprod.map (0 : E ⟶ E) (𝟙 W) := by
+    apply biprod.hom_ext <;> simp
+  rw [ha, hb]
+  let φ := asIso (linearPencilHom (biprod.map (𝟙 E) (0 : W ⟶ W)) (biprod.map (0 : E ⟶ E) (𝟙 W)))
+  have h₃ : pullbackMap .fst biprod.fst ≫ (circlePowIso (E.pullback .fst) 1).hom =
+      φ.hom ≫ pullbackMap .fst (biprod.fst : E ⊞ W ⟶ E) := by
+    rw [asIso_hom, linearPencilHom_comp_pullbackMap]
+    simp [linearPencilHom_def]
+  have h₄ : pullbackMap .fst biprod.snd =
+      φ.hom ≫ pullbackMap .fst (biprod.snd : E ⊞ W ⟶ W) := by
+    rw [asIso_hom, linearPencilHom_comp_pullbackMap]
+    simp [linearPencilHom_def]
+  refine ⟨φ, rfl, Iso.ext ?_, ?_⟩
+  · rw [sliceIso_hom]
+    refine (sliceHom_linearPencilHom 1 _ _).trans ?_
+    apply biprod.hom_ext <;> simp
+  · obtain ⟨e⟩ := nonempty_prodClutchingFunctor_obj_refl_iso (sq := OnePoint.isPushout_prod_disc X)
+      (hm := isClosedEmbedding_circleToClosedBall zero_lt_one) W
+    -- By definition the clutching isomorphisms of the three data are `φ`, `z` and the identity, so
+    -- `h₃` and `h₄` are applied as terms.
+    obtain ⟨e'⟩ := nonempty_prodClutchingFunctor_obj_iso_biprod
+      (sq := OnePoint.isPushout_prod_disc X)
+      (hm := isClosedEmbedding_circleToClosedBall zero_lt_one) (P := ⟨E, E, circlePowIso _ 1⟩)
+      (Q := ⟨W, W, .refl _⟩) (R := ⟨E ⊞ W, E ⊞ W, φ⟩) (.refl _) (.refl _)
+      (by rw [Iso.refl_hom, Category.id_comp]; exact h₃)
+      (by rw [Iso.refl_hom, Category.id_comp]; exact (Category.comp_id _).trans h₄)
+    exact ⟨e' ≪≫ biprod.mapIso (.refl _) e⟩
 
 /-- If the eigenvalues of `S` have real part greater than `1 / 2`, the clutching function
 `zᵏ (z S + (1 - S))` gives the same bundle as `zᵏ⁺¹`: the function `S + z⁻¹ (1 - S)` extends to the

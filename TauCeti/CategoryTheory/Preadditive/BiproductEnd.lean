@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Algebra.BigOperators.Fin
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
@@ -37,8 +38,13 @@ In the opposite case, where all summands are copies of one object `M`, the endom
 biproduct is the matrix ring over `End M`
 (`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`, and
 `CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivMatrix` as `R`-algebras). It is compatible with
-additive functors and with sums of copies of a morphism `M ⟶ N`. Automorphisms of the copies give an
-automorphism with diagonal matrix
+additive functors and with sums of copies of a morphism `M ⟶ N`. If the only nonzero entry in
+the column `q` of a matrix is in the row `p`, the endomorphism maps the `q`-th summand to the
+`p`-th one by that entry
+(`CategoryTheory.Limits.Bicone.IsBilimit.ι_endRingEquivMatrix_symm_asHom_of_forall_ne`), and it
+induces the submatrix without this row and column on the complementary summands
+(`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix_symm_asHom_comp_sum_succAbove`).
+Automorphisms of the copies give an automorphism with diagonal matrix
 (`CategoryTheory.Limits.Bicone.IsBilimit.mapIso_hom_eq_endRingEquivMatrix_symm_diagonal`).
 
 The isomorphism with a product is the step in the description of the endomorphism algebra of a
@@ -361,6 +367,30 @@ lemma Bicone.IsBilimit.endRingEquivMatrix_symm_asHom_comp {N : C} {b' : Bicone f
   refine hb.isColimit.hom_ext fun ⟨j⟩ ↦ ?_
   simp only [Bicone.toCocone_ι_app, ι_endRingEquivMatrix_symm_apply_asHom_assoc, reassoc_of% hG,
     ι_endRingEquivMatrix_symm_apply_asHom, sum_comp, comp_sum, Category.assoc, hG, reassoc_of% hA]
+
+/-- If the only nonzero entry in the column `q` of `A` is in the row `p`, then the endomorphism with
+matrix `A` maps the `q`-th copy of `M` to the `p`-th one, by that entry. -/
+@[reassoc]
+lemma Bicone.IsBilimit.ι_endRingEquivMatrix_symm_asHom_of_forall_ne (hb : b.IsBilimit)
+    {A : Matrix J J (End M)} {p q : J} (hA : ∀ i ≠ p, A i q = 0) :
+    b.ι q ≫ (hb.endRingEquivMatrix.symm A).asHom = (A p q).asHom ≫ b.ι p := by
+  rw [ι_endRingEquivMatrix_symm_apply_asHom]
+  exact Fintype.sum_eq_single p fun i hi ↦ by simp [hA i hi]
+
+/-- If the only nonzero entry in the column `q` of `A` is in the row `p`, then the endomorphism with
+matrix `A` induces, on the sums of the copies of `M` other than the `q`-th and the `p`-th one, the
+endomorphism whose matrix is `A` without the row `p` and the column `q`. -/
+@[reassoc]
+lemma Bicone.IsBilimit.endRingEquivMatrix_symm_asHom_comp_sum_succAbove {n : ℕ}
+    {b : Bicone fun _ : Fin (n + 1) ↦ M} {b' : Bicone fun _ : Fin n ↦ M} (hb : b.IsBilimit)
+    (hb' : b'.IsBilimit) {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (End M)} {p q : Fin (n + 1)}
+    (hA : ∀ i, A (p.succAbove i) q = 0) :
+    (hb.endRingEquivMatrix.symm A).asHom ≫ (∑ i, b.π (p.succAbove i) ≫ b'.ι i) =
+      (∑ i, b.π (q.succAbove i) ≫ b'.ι i) ≫
+        (hb'.endRingEquivMatrix.symm (A.submatrix p.succAbove q.succAbove)).asHom := by
+  simp only [comp_sum, endRingEquivMatrix_symm_apply_asHom_π_assoc, sum_comp, Category.assoc,
+    ι_endRingEquivMatrix_symm_apply_asHom, Fin.sum_univ_succAbove _ q, hA]
+  simpa [sum_comp] using Finset.sum_comm
 
 /-- An isomorphism that acts on each copy of `M` by an automorphism `φ i` has the diagonal matrix
 with entries `φ i`. -/

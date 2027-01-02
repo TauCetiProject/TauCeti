@@ -64,6 +64,15 @@ universe u w
 variable {X : Type u} [TopologicalSpace X] {E E' : FiniteRankAtlas ℂ X} {d : ℕ}
   {b : Bicone fun _ : Fin (d + 1) ↦ E} {b' : Bicone fun _ : Fin (d + 1) ↦ E'}
 
+omit b b' in
+/-- The value at `z` of a polynomial of degree at most one is a linear pencil. -/
+theorem asHom_polynomialEnd_C_add_X_mul_C (f g : End E) :
+    (polynomialEnd E (C g + Polynomial.X * C f)).asHom = linearPencilHom f.asHom g.asHom := by
+  have h := asHom_polynomialEnd_X_pow_mul 1 (C f : (End E)[X])
+  rw [pow_one, Nat.cast_one] at h
+  rw [map_add, End.add_asHom, h, asHom_polynomialEnd_C, asHom_polynomialEnd_C, linearPencilHom_def,
+    add_comm]
+
 /-- **The companion pencil of a polynomial clutching function.** For a polynomial `p` with
 coefficients endomorphisms of `E` and a biproduct `b.pt` of `d + 1` copies of `E`, this is the
 endomorphism of the pullback of `b.pt` to `X × S¹` whose matrix has rows `(1, -z)` along the
@@ -80,6 +89,13 @@ theorem companionPencilHom_eq_linearPencilHom (hb : b.IsBilimit) (p : (End E)[X]
     companionPencilHom hb p =
       linearPencilHom (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
         (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom := (rfl)
+
+/-- An invertible companion pencil is invertible when written as a linear pencil. -/
+instance isIso_linearPencilHom_companionPencil (hb : b.IsBilimit) (p : (End E)[X])
+    [IsIso (companionPencilHom hb p)] :
+    IsIso (linearPencilHom (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
+      (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom) := by
+  rwa [← companionPencilHom_eq_linearPencilHom]
 
 /-- The companion pencil is `B - z N`, where `B` has ones on the diagonal and last row
 `(p_d, …, p₀)`, and `N` has ones on the superdiagonal. -/
@@ -138,6 +154,16 @@ theorem isIso_companionPencilHom_iff {p : (End E)[X]} (hp : p.natDegree ≤ d) :
     IsIso (companionPencilHom hb p) ↔ IsIso (polynomialEnd E p).asHom := by
   rw [companionPencilHom_eq_endRingEquivMatrix_symm, ← isUnit_iff_isIso, ← isUnit_iff_isIso,
     isUnit_map_iff, isUnit_companionPencil_iff (natDegree_map_le.trans hp), polynomialEnd_eq_eval]
+
+/-- If `p` has degree at most `d` and its companion pencil with `d + 1` blocks is invertible, so is
+that of `Xᵐ p` with `n + 1` blocks, for `m + d ≤ n`. -/
+theorem isIso_companionPencilHom_X_pow_mul {m n : ℕ} {c : Bicone fun _ : Fin (n + 1) ↦ E}
+    (hc : c.IsBilimit) {p : (End E)[X]} (hp : p.natDegree ≤ d) (hn : m + d ≤ n)
+    [hb' : IsIso (companionPencilHom hb p)] :
+    IsIso (companionPencilHom hc (Polynomial.X ^ m * p)) :=
+  (isIso_companionPencilHom_iff hc
+    ((natDegree_mul_le_of_le (natDegree_X_pow_le m) hp).trans hn)).2
+      (isIso_asHom_polynomialEnd_X_pow_mul m ((isIso_companionPencilHom_iff hb hp).1 hb'))
 
 /-- **Linearization of polynomial clutching functions.** If `p` has degree at most `d` and `p(z)` is
 an automorphism `φ`, then its companion pencil with `d + 1` blocks is an automorphism, and it is
