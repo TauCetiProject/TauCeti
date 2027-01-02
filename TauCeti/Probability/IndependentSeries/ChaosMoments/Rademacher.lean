@@ -16,11 +16,11 @@ probability to a given limit implies convergence to it in every positive finite 
 In particular, one can recover second moments of scalar tests without assuming any
 integrability of their limits. The ambient normed space need not be complete or separable.
 
-This is the case of fair signs in the criterion for symmetric coefficient laws,
+This is the case of fair signs in the criterion for coefficient laws,
 `memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure`.
 Lévy's equivalence theorem gives almost sure boundedness of the partial sums. Kahane's inequality
-compares their moments of orders `p` and `p + 1`, which bounds the moments of order `p`, and the
-moment version of Itô–Nisio gives convergence.
+compares their moments of orders `p` and `p + 1`, giving uniform bounds at both orders.
+The higher bound gives convergence in `Lᵖ` by uniform integrability.
 
 This argument adapts the Gaussian series proofs in `GaussianExpSquare/Bound.lean`,
 `iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw` and
@@ -56,7 +56,7 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_rademacher
   have hb := TauCeti.momentBound_rademacherMeasure (E := E) hr (add_pos hr one_pos)
   rw [ENNReal.ofReal_toReal hp'] at hb
   exact hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure hε
-    (HasLaw.id.memLp_rademacherMeasure p) hb hp
+    (HasLaw.id.memLp_rademacherMeasure p) hb
     ((ENNReal.lt_ofReal_iff_toReal_lt hp').2 (lt_add_one _)) hc
 
 end ProbabilityTheory.iIndepFun

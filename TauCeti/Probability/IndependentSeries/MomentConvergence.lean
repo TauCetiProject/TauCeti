@@ -11,7 +11,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
 
 /-!
-# Moment convergence of independent symmetric series
+# Moment convergence of independent series
 
 For independent sign-symmetric random vectors whose partial sums converge in probability,
 a uniform bound on their positive finite `p`-moment norms implies that the limit belongs
@@ -30,7 +30,7 @@ Vitali's convergence theorem at exponent one then gives convergence of the `p`-t
 * `ProbabilityTheory.iIndepFun.memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded`: a
   uniform bound on the `p`-moment norms of the partial sums gives both conclusions.
 * `ProbabilityTheory.iIndepFun.memLp_and_tendsto_eLpNorm_partialSum_sub_of_eLpNorm_le_mul`:
-  a uniform comparison with a higher moment suffices in place of a uniform bound.
+  a uniform comparison with a higher moment suffices even without symmetry.
 
 The comparison argument follows the Gaussian series proofs in `GaussianExpSquare/Bound.lean`,
 `iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw` and
@@ -144,25 +144,38 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded
         (fun _ ↦ aestronglyMeasurable_partialSum (fun i _ ↦ hZ i))).trans_lt hbd
   exact ⟨hS, hi.tendsto_eLpNorm_partialSum_sub_of_memLp hZ hs hc hS hp hf⟩
 
-/-- For independent symmetric summands in `Lᵖ`, suppose the `Lᵠ` norms of the partial sums
-are bounded by a fixed multiple of their `Lᵖ` norms for some `q > p > 0`. Then convergence
+omit [NormedSpace ℝ E] in
+/-- For independent summands in `Lᵖ`, suppose the `Lᵠ` norms of the partial sums
+are bounded by a fixed multiple of their `Lᵖ` norms for some `q > p`. Then convergence
 in probability implies convergence in `Lᵖ` to the same limit, which belongs to `Lᵖ`. -/
 theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_eLpNorm_le_mul
     (hi : iIndepFun Z μ) (hZ : ∀ i, MemLp (Z i) p μ)
-    (hs : ∀ i, IdentDistrib (fun ω ↦ -Z i ω) (Z i) μ μ)
     (hc : TendstoInMeasure μ (partialSum Z) atTop S)
-    {q : ℝ≥0∞} (hp : 0 < p) (hpq : p < q) {K : ℝ≥0}
+    {q : ℝ≥0∞} (hpq : p < q) {K : ℝ≥0}
     (hK : ∀ n, eLpNorm (partialSum Z n) q μ ≤ K * eLpNorm (partialSum Z n) p μ) :
     MemLp S p μ ∧
-      Tendsto (fun n ↦ eLpNorm (fun ω ↦ partialSum Z n ω - S ω) p μ) atTop (𝓝 0) := by
+      Tendsto (fun n ↦ eLpNorm (partialSum Z n - S) p μ) atTop (𝓝 0) := by
   have := hi.isProbabilityMeasure
   have hm (i : ℕ) := (hZ i).aestronglyMeasurable
-  refine hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded hm hs hc hp
-    (hpq.trans_le le_top).ne (iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded hpq
-      (fun n ↦ memLp_partialSum fun i _ ↦ hZ i) hK ?_)
-  filter_upwards [hi.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable
-    hm hc] with ω hω
-  obtain ⟨M, hM⟩ := hω.norm.bddAbove_range
-  exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩
+  have ht := hi.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable hm hc
+  have hbd := iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded hpq
+    (fun n ↦ memLp_partialSum fun i _ ↦ hZ i) hK (by
+      filter_upwards [ht] with ω hω
+      obtain ⟨M, hM⟩ := hω.norm.bddAbove_range
+      exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩)
+  -- The comparison gives the same uniform higher-moment bound for the sums and their limit.
+  let C : ℝ≥0∞ := K * (⨆ n, eLpNorm (partialSum Z n) p μ)
+  have hC : C ≠ ∞ := ENNReal.mul_ne_top ENNReal.coe_ne_top hbd.ne
+  have hq (n : ℕ) : eLpNorm (partialSum Z n) q μ ≤ C :=
+    (hK n).trans (mul_le_mul_right (le_iSup (fun k ↦ eLpNorm (partialSum Z k) p μ) n) _)
+  have hS := eLpNorm_le_of_tendstoInMeasure (.of_forall hq) hc
+    (fun _ ↦ aestronglyMeasurable_partialSum (fun i _ ↦ hm i))
+  have hSq : MemLp S q μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (bot_le.trans_lt hpq).ne').2 (hS.trans_lt hC.lt_top)
+  refine ⟨hSq.mono_exponent hpq.le, tendsto_eLpNorm_zero_of_eLpNorm_le_of_ae_tendsto hpq
+    (ENNReal.mul_ne_top (ENNReal.LpAddConst_lt_top q).ne (ENNReal.add_ne_top.mpr ⟨hC, hC⟩)) ?_ ?_⟩
+  · exact fun n ↦ (eLpNorm_sub_le' q).trans (mul_le_mul_right (add_le_add (hq n) hS) _)
+  · filter_upwards [ht] with ω hω
+    simpa only [Pi.sub_apply, sub_self] using hω.sub_const (S ω)
 
 end ProbabilityTheory.iIndepFun
