@@ -7,12 +7,16 @@ module
 
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+public import TauCeti.Analysis.Analytic.TaylorSeries
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Topology.ContinuousMap.Polynomial
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
 import TauCeti.Analysis.Complex.Taylor.JetRemainder
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.DescFactorialGeometric
+import TauCeti.RingTheory.PowerSeries.Trunc
+import TauCeti.RingTheory.PowerSeries.Trunc.Polynomial
 
 /-!
 # Geometric Taylor remainders on a smaller disc
@@ -73,6 +77,10 @@ of suprema over `K` of the norms of their terms are summable
   `DifferentiableOn.summable_iSup_norm_iteratedDeriv_taylorSeries_term`,
   `DifferentiableOn.summable_iSup_norm_taylorSeries_term`,
   `DifferentiableOn.summable_iSup_norm_deriv_taylorSeries_term`: uniform and normal convergence.
+* `AnalyticOnNhd.tendstoUniformlyOn_eval_trunc_taylorSeries`: for `f` analytic on a closed disc,
+  the truncations of `TauCeti.taylorSeries f c` converge to `f` uniformly on that disc.
+* `AnalyticOnNhd.tendstoUniformlyOn_eval_trunc_mul`: convergence persists after multiplication
+  by polynomials of bounded degree with converging coefficients.
 
 ## References
 
@@ -225,3 +233,74 @@ theorem tendstoUniformlyOn_taylorSeries_partialSum (hf : DifferentiableOn ℂ f 
     (mem_closedBall_iff_norm.1 (hrr' hz))).trans_lt hN
 
 end DifferentiableOn
+
+/-- **Uniform convergence of the Taylor sections on a closed disc.** If `f : ℂ → A` is analytic at
+every point of `closedBall c R`, then the truncations of its Taylor series at `c`, evaluated at
+`z - c`, converge to `f z` uniformly on `closedBall c R`. -/
+theorem AnalyticOnNhd.tendstoUniformlyOn_eval_trunc_taylorSeries
+    {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] {f : ℂ → A} {R : ℝ}
+    (hf : AnalyticOnNhd ℂ f (closedBall c R)) :
+    TendstoUniformlyOn (fun n z ↦
+      (PowerSeries.trunc n (TauCeti.taylorSeries f c)).eval (algebraMap ℂ A (z - c))) f
+      atTop (closedBall c R) := by
+  rcases lt_or_ge R 0 with hR | hR
+  · simp [closedBall_eq_empty.2 hR]
+  -- `f` is analytic on a larger disc.
+  obtain ⟨δ, hδ, hsub⟩ := (isCompact_closedBall c R).exists_thickening_subset_open
+    (isOpen_analyticAt ℂ f) hf
+  rw [thickening_closedBall hδ hR] at hsub
+  have hd : DifferentiableOn ℂ f (ball c (δ + R)) := fun z hz ↦
+    (hsub hz).differentiableAt.differentiableWithinAt
+  refine (hd.tendstoUniformlyOn_taylorSeries_partialSum (lt_add_of_pos_left R hδ)).congr
+    (.of_forall fun n z _ ↦ ?_)
+  have hfc : AnalyticAt ℂ f c := hf c (mem_closedBall_self hR)
+  simp only [PowerSeries.eval_trunc]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [hfc.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv, ← map_pow,
+    ← Algebra.commutes, ← Algebra.smul_def, smul_comm]
+
+open Polynomial PowerSeries TauCeti in
+/-- If the coefficients of polynomials `q i` of bounded degree converge to those of `q'`, and `N i`
+tends to infinity, then the truncations below degree `N i` of the Taylor series of `H (q i)`
+converge to `H q'` uniformly on a closed disk on which `H` is analytic. -/
+theorem AnalyticOnNhd.tendstoUniformlyOn_eval_trunc_mul
+    {H : ℂ → ℂ} {R : ℝ} {ι : Type*} {l : Filter ι}
+    (hH : AnalyticOnNhd ℂ H (closedBall 0 R)) {M : ℕ} {N : ι → ℕ} (hN : Tendsto N l atTop)
+    {q : ι → ℂ[X]} {q' : ℂ[X]} (hq : ∀ᶠ i in l, (q i).natDegree ≤ M)
+    (hc : ∀ j, Tendsto (fun i ↦ (q i).coeff j) l (𝓝 (q'.coeff j))) :
+    TendstoUniformlyOn (fun i z ↦ (trunc (N i) (taylorSeries H 0 * (q i : PowerSeries ℂ))).eval z)
+      (fun z ↦ H z * q'.eval z) l (closedBall 0 R) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact fun _ _ ↦ eventually_bot
+  have hq' : q'.natDegree ≤ M := natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦
+    tendsto_nhds_unique (hc j) <| tendsto_const_nhds.congr' <| hq.mono fun i hi ↦
+      (coeff_eq_zero_of_natDegree_lt (hi.trans_lt hj)).symm
+  set K : Set ℂ := closedBall 0 R
+  have : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_closedBall _ _)
+  -- Compute in the topological algebra `C(K, ℂ)`.
+  let H' : C(K, ℂ) := ⟨K.domRestrict H, hH.continuousOn.domRestrict⟩
+  let S (n : ℕ) : C(K, ℂ) := (trunc n (taylorSeries H 0)).toContinuousMapOn K
+  let P (j : ℕ) : C(K, ℂ) := (Polynomial.X ^ j : ℂ[X]).toContinuousMapOn K
+  have hS : Tendsto S atTop (𝓝 H') := by
+    rw [ContinuousMap.tendsto_iff_tendstoUniformly]
+    change TendstoUniformly (fun n (z : K) ↦ S n z) (fun z ↦ H z) atTop
+    simpa [S, Function.comp_def] using
+      tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.1
+        hH.tendstoUniformlyOn_eval_trunc_taylorSeries
+  have hsum : Tendsto (fun i ↦ ∑ j ∈ Finset.range (M + 1), (q i).coeff j • (S (N i - j) * P j)) l
+      (𝓝 (∑ j ∈ Finset.range (M + 1), q'.coeff j • (H' * P j))) :=
+    tendsto_finsetSum _ fun j _ ↦ (hc j).smul
+      ((hS.comp ((tendsto_sub_atTop_nat j).comp hN)).mul_const _)
+  rw [ContinuousMap.tendsto_iff_tendstoUniformly] at hsum
+  have h : TendstoUniformlyOn (fun i z ↦ ∑ j ∈ Finset.range (M + 1),
+      (q i).coeff j * ((trunc (N i - j) (taylorSeries H 0)).eval z * z ^ j))
+      (fun z ↦ ∑ j ∈ Finset.range (M + 1), q'.coeff j * (H z * z ^ j)) l K := by
+    rw [tendstoUniformlyOn_iff_tendstoUniformly_comp_coe]
+    convert hsum using 1
+    · funext i z
+      simp [S, P]
+    · funext z
+      simp [H', P]
+  refine (h.congr (hq.mono fun i hi z _ ↦ ?_)).congr_right fun z _ ↦ ?_
+  · simp [trunc_mul_coe_eq_sum _ (Nat.lt_succ_of_le hi), eval_finsetSum, mul_assoc, mul_left_comm]
+  · simp [eval_eq_sum_range' (Nat.lt_succ_of_le hq'), Finset.mul_sum, mul_left_comm]

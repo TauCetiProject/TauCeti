@@ -38,6 +38,8 @@ and `n`.
 * `PowerSeries.isPadePair_iff_coeff`, `PowerSeries.isPadePair_iff_eq_trunc`: a Padé pair in terms of
   coefficients; the numerator is the truncation of `f q` at degree `m`, and the coefficients of
   `f q` of index `m + 1, …, m + n` vanish.
+* `PowerSeries.IsPadePair.mul_num_eq_trunc`: for `deg Q ≤ n`, the product `Q p` is the truncation of
+  `Q f q` below degree `m + n + 1`.
 * `PowerSeries.IsPadePair.mul_eq_mul`: two Padé pairs of the same type satisfy `p Q = P q`, over any
   commutative ring.
 * `PowerSeries.exists_isPadePair`, `PowerSeries.exists_padePair_and_eq_cross`: Padé pairs exist over
@@ -191,6 +193,20 @@ theorem isPadePair_iff_eq_trunc :
     split_ifs with hkm
     · rfl
     · exact (h k (by omega) hk).symm
+
+/-- Let `(p, q)` be a Padé pair of type `(m, n)` for `f`, and let `Q` be a polynomial of degree at
+most `n`. Then `Q p` is the truncation of the power series `Q f q` below degree `m + n + 1`. -/
+theorem IsPadePair.mul_num_eq_trunc (h : IsPadePair f m n p q) (hQ : Q.natDegree ≤ n) :
+    Q * p = trunc (m + n + 1) ((Q : PowerSeries R) * f * (q : PowerSeries R)) := by
+  have hd := h.X_pow_dvd.mul_left (Q : PowerSeries R)
+  rw [mul_sub, ← mul_assoc, ← Polynomial.coe_mul] at hd
+  obtain ⟨r, hr⟩ := hd
+  have hdeg : (Q * p).natDegree < m + n + 1 := by
+    refine natDegree_mul_le.trans_lt ?_
+    have := h.natDegree_num_le
+    omega
+  have ht := congrArg (trunc (m + n + 1)) hr
+  rwa [trunc_sub, trunc_coe_eq_self hdeg, trunc_X_pow_self_mul, sub_eq_zero] at ht
 
 /-- **Uniqueness of the Padé approximant**: two Padé pairs `(p, q)` and `(P, Q)` of the same
 type for the same series satisfy `p Q = P q`. -/
