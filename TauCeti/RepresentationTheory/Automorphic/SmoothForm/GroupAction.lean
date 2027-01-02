@@ -46,7 +46,7 @@ connected group every ideal is stable, by `TauCeti.Lie.centerAd_eq_one`.
 * `TauCeti.UniformGrowthStage.continuous_smoothAutomorphicStageContRepresentation`: the action is
   jointly continuous.
 * `TauCeti.UniformGrowthStage.isOfModerateGrowth_smoothAutomorphicStageContRepresentation`: the
-  action has moderate growth, if the action on the functions of uniform moderate growth does.
+  action has moderate growth, if the adjoint representation has moderate growth for the height.
 * `TauCeti.UniformGrowthStage.tendsto_slope_smoothAutomorphicStageContRepresentation`,
   `TauCeti.UniformGrowthStage.contMDiff_comp_smoothAutomorphicStageContRepresentation`: orbit maps
   are smooth, and their derivative is the derived action.
@@ -143,17 +143,9 @@ theorem smoothAutomorphicStageRepresentation_contRepresentation (g : G)
   Subtype.ext <| by simp only [coe_smoothAutomorphicStageRepresentation,
     coe_smoothAutomorphicStageContRepresentation, representation_contRepresentation]
 
-/-- **The action on the stage has moderate growth**, if the action on the functions of uniform
-moderate growth does. By `isOfModerateGrowth_contRepresentation` this holds if the matrix
-coefficients of the adjoint representation have moderate growth for the height. -/
-theorem isOfModerateGrowth_smoothAutomorphicStageContRepresentation
-    (hm : (contRepresentation I H Γ J N).IsOfModerateGrowth H.restrictFst) :
-    (smoothAutomorphicStageContRepresentation H Γ J N h𝔞).IsOfModerateGrowth H.restrictFst :=
-  hm.subrepresentation _
-
 end CompleteSpace
 
-/-! ### Continuity and smoothness -/
+/-! ### Continuity, growth and smoothness -/
 
 variable [FiniteDimensional ℝ E] {𝔞 : Ideal (Subalgebra.center ℂ
   (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
@@ -167,6 +159,14 @@ theorem continuous_smoothAutomorphicStageContRepresentation :
   simpa only [comp_def, coe_smoothAutomorphicStageContRepresentation] using
     continuous_contRepresentation.comp
       (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
+
+/-- **The action on the stage has moderate growth**, if the matrix coefficients of the adjoint
+representation have moderate growth for the height. -/
+theorem isOfModerateGrowth_smoothAutomorphicStageContRepresentation
+    (hAd : ∀ (X : GroupLieAlgebra I G) (l : GroupLieAlgebra I G →ₗ[ℝ] ℝ),
+      HasModerateGrowth H.restrictFst fun g ↦ l (Lie.tangentAd (I := I) g X)) :
+    (smoothAutomorphicStageContRepresentation H Γ J N h𝔞).IsOfModerateGrowth H.restrictFst :=
+  (isOfModerateGrowth_contRepresentation hAd).subrepresentation _
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
@@ -208,8 +208,7 @@ has finitely many components. The stages have open level, real exponent and an i
 codimension which is stable under the adjoint action, so `G` acts on each of them. If the model with
 corners is boundaryless, they are Fréchet spaces (`completeSpace_smoothAutomorphicStage`). The
 action has moderate growth if the adjoint representation has moderate growth for the height
-(`isOfModerateGrowth_smoothAutomorphicStageContRepresentation`,
-`isOfModerateGrowth_contRepresentation`). -/
+(`isOfModerateGrowth_smoothAutomorphicStageContRepresentation`). -/
 theorem mem_smoothAutomorphicForms_iff_exists_stable_stage [FiniteDimensional ℝ E]
     [IsTopologicalGroup G] [Finite (G ⧸ Subgroup.connectedComponentOfOne G)]
     {f : adelicSmoothFunctions I G D} :
