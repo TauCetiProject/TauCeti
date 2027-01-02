@@ -95,7 +95,7 @@ variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
   [Invertible (2 : K)] {f : K[ε]} (hf : f * f = 0)
   {p q : InfinitesimalOperGroupoid K K} (g : p ⟶ q)
 
-attribute [local instance] infinitesimalOperLoopAction leftLinearInfinitesimalOperCocycleTransport
+attribute [local instance] specialLinearLoopAction
 
 local notation "𝔤" => Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2))
 local notation "γ" => baseChangeFirstOrderLoopHom f hf hΦ
@@ -104,8 +104,8 @@ variable (p) in
 /-- **Twists by infinitesimal loops on the critical category of an oper.** For the infinitesimal
 loop `g = 1 + f z` of `SL₂`, multiplication by `1 + f ι(z)` is an isomorphism `θ : T_g M ≅ M`,
 natural in the object `M` of the critical category of the oper `p` over `K[ε]`. -/
--- This is `loopActionFirstOrderFiberTwistIso`, stated for the action `infinitesimalOperLoopAction`
--- of the coherent lift. Exposed so that the lemmas on the former apply after unfolding.
+-- This is `loopActionFirstOrderFiberTwistIso`, stated for the action `specialLinearLoopAction` of
+-- the coherent lift. Exposed so that the lemmas on the former apply after unfolding.
 @[expose] def infinitesimalOperFirstOrderFiberTwistIso
     (z : Multiplicative (K[ε] ⊗[K] currentAlgebra K 𝔤)) :
     actionLeft (relativeDiscreteCentralCharacterModules.{v}
