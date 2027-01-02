@@ -21,6 +21,7 @@ The connection `P_ε ∘ d` on the Pauli eigenline `L_ε` over `S²` has curvatu
 
 * `TauCeti.curvatureTensor_pauliConnection`: the curvature is `(ε / 2) σ(u, v) i`.
 * `TauCeti.pauliCurvatureForm_eq`: the curvature form is `(ε / 2) σ`.
+* `TauCeti.pauliCurvatureForm_neg`: the two bands have opposite curvature forms.
 * `TauCeti.integralTopForm_pauliCurvatureForm`: the flux is `2 π ε`.
 * `TauCeti.inv_two_pi_mul_integralTopForm_pauliCurvatureForm`: the flux divided by `2 π` is `ε`.
 * `TauCeti.I_mul_trace_pauli_commutator`: the trace formula `i tr (P [dP, dP]) = -f`.
@@ -123,24 +124,30 @@ theorem inv_two_pi_mul_integralTopForm_pauliCurvatureForm (ε : ℤˣ) :
   rw [integralTopForm_pauliCurvatureForm]
   exact inv_mul_cancel_left₀ (mul_ne_zero two_ne_zero Real.pi_ne_zero) _
 
-/-- **The normalized fluxes of the two Pauli bands add to zero.** -/
-theorem inv_two_pi_mul_integralTopForm_pauliCurvatureForm_one_add_neg_one :
-    (2 * Real.pi)⁻¹ *
-        integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
-          (pauliCurvatureForm 1) +
-      (2 * Real.pi)⁻¹ *
-        integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
-          (pauliCurvatureForm (-1)) = 0 := by
-  rw [inv_two_pi_mul_integralTopForm_pauliCurvatureForm,
-    inv_two_pi_mul_integralTopForm_pauliCurvatureForm]
-  norm_num
+/-- **Changing the sign of the eigenline changes the sign of the Pauli curvature form.** -/
+theorem pauliCurvatureForm_neg (ε : ℤˣ) : pauliCurvatureForm (-ε) = -pauliCurvatureForm ε := by
+  have h : (((-ε : ℤˣ) : ℤ) : ℝ) / 2 = -(((ε : ℤ) : ℝ) / 2) := by
+    push_cast
+    ring
+  rw [pauliCurvatureForm_eq, pauliCurvatureForm_eq, h, neg_smul, Submodule.coe_neg]
 
 /-- **The curvature forms of the two Pauli bands cancel.** -/
-theorem pauliCurvatureForm_one_add_neg_one :
-    pauliCurvatureForm 1 + pauliCurvatureForm (-1) = 0 := by
-  have h : (((1 : ℤˣ) : ℤ) : ℝ) / 2 + (((-1 : ℤˣ) : ℤ) : ℝ) / 2 = 0 := by norm_num
-  rw [pauliCurvatureForm_eq, pauliCurvatureForm_eq, ← Submodule.coe_add, ← add_smul, h, zero_smul,
-    Submodule.coe_zero]
+theorem pauliCurvatureForm_add_neg (ε : ℤˣ) :
+    pauliCurvatureForm ε + pauliCurvatureForm (-ε) = 0 := by
+  rw [pauliCurvatureForm_neg, add_neg_cancel]
+
+/-- **The normalized fluxes of the two Pauli bands add to zero.** -/
+theorem inv_two_pi_mul_integralTopForm_pauliCurvatureForm_add_neg (ε : ℤˣ) :
+    (2 * Real.pi)⁻¹ *
+        integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
+          (pauliCurvatureForm ε) +
+      (2 * Real.pi)⁻¹ *
+        integralTopForm (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
+          (pauliCurvatureForm (-ε)) = 0 := by
+  rw [inv_two_pi_mul_integralTopForm_pauliCurvatureForm,
+    inv_two_pi_mul_integralTopForm_pauliCurvatureForm]
+  push_cast
+  ring
 
 /-- **The trace formula for the Pauli curvature**: with `P = (1 + ε x ⬝ σ) / 2` and its derivatives
 `dP(u) = (ε / 2) u ⬝ σ` (`TauCeti.mvfderiv_pauliProjection`), one has

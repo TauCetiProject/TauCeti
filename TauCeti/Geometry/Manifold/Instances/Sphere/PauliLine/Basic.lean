@@ -61,10 +61,9 @@ namespace TauCeti
 
 /-- At a point `x` of `S²`, the operator `x ⬝ σ` is an involution. -/
 @[simp]
-theorem pauliCLM_self_apply (x : S²) (w : ℂ²) : pauliCLM x (pauliCLM x w) = w := by
-  rw [pauliCLM_apply_apply, EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property,
-    cross_self]
-  simp
+theorem pauliCLM_coe_sphere_self_apply (x : S²) (w : ℂ²) : pauliCLM x (pauliCLM x w) = w := by
+  rw [pauliCLM_self_apply, EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property,
+    one_smul]
 
 /-- The Pauli operator at the Hopf image of `z` is `2 ⟪z, ·⟫ z - 1`. -/
 theorem pauliCLM_hopfMap (z : S³) (w : ℂ²) :
@@ -119,7 +118,7 @@ theorem isIdempotentElem_pauliProjection (ε : ℤˣ) (x : S²) :
   intro w
   rw [mul_apply_eq_comp, _root_.smul_apply, _root_.smul_apply,
     ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply,
-    ContinuousLinearMap.map_smul_of_tower, pauliCLM_self_apply, smul_smul,
+    ContinuousLinearMap.map_smul_of_tower, pauliCLM_coe_sphere_self_apply, smul_smul,
     Int.cast_units_mul_self, one_smul]
 
 /-- `P_ε(x)` is a projection, on vectors. -/

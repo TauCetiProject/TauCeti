@@ -61,6 +61,12 @@ theorem pauliCLM_apply_apply (y z : ℝ³) (w : ℂ²) :
   rw [h, pauli_mul_pauli, pauliCLM_apply, map_add, _root_.add_apply, h₁, map_smul,
     _root_.smul_apply]
 
+/-- The square of the operator `y ⬝ σ` is the scalar `y ⬝ y`. -/
+theorem pauliCLM_self_apply (y : ℝ³) (w : ℂ²) :
+    pauliCLM y (pauliCLM y w) = (ofLp y ⬝ᵥ ofLp y) • w := by
+  rw [pauliCLM_apply_apply, cross_self]
+  simp
+
 /-- The commutator of two Pauli operators is the operator of their cross product scaled by
 `2i`. -/
 theorem pauliCLM_commutator_apply (y z : ℝ³) (w : ℂ²) :
