@@ -28,6 +28,7 @@ This file proves the closed-class permanence properties needed for dévissage an
 * The CategoryTheory.ObjectProperty.IsClosedClass instance
   (isClosedClass_hasFlatBaseChange), from which `IsClosedUnderExtensions`, and hence
   `ObjectProperty.prop_biprod`, follows automatically.
+* Finite coproducts (HasFlatBaseChange.of_isColimit_cofan).
 
 ## References
 
@@ -150,5 +151,14 @@ instance isClosedClass_hasFlatBaseChange :
   prop_X₂_iff_prop_X₃ hS h₁ :=
     ⟨HasFlatBaseChange.X₃_of_shortExact.{t} hS h₁,
       HasFlatBaseChange.X₂_of_shortExact.{t} hS h₁⟩
+
+/-- A finite coproduct of functors with flat base change has flat base change. -/
+theorem HasFlatBaseChange.of_isColimit_cofan {J : Type*} [Finite J]
+    {N : J → C ⥤ AddCommGrpCat.{w}} {c : Cofan N} (hc : IsColimit c)
+    (h : ∀ j, HasFlatBaseChange.{t} (N j)) : HasFlatBaseChange.{t} c.pt :=
+  have : HasFiniteBiproducts (C ⥤ AddCommGrpCat.{w}) := .of_hasFiniteProducts
+  have := ObjectProperty.isClosedUnderFiniteCoproducts_of_isClosedUnderExtensions
+    (fun N : C ⥤ AddCommGrpCat.{w} ↦ HasFlatBaseChange.{t} N)
+  ObjectProperty.prop_of_isColimit_cofan (P := fun N ↦ HasFlatBaseChange.{t} N) hc h
 
 end CategoryTheory.Functor
