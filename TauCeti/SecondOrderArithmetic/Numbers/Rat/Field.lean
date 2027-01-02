@@ -44,6 +44,22 @@ namespace TauCeti.SecondOrderArithmetic.L2
 open TauCeti.SecondOrder
 open scoped TauCeti.SecondOrder
 
+/-- One-sided rational difference bound `q₁ - q₂ ≤ c / m`, expressed without subtraction over
+`L2.RatRep` witnesses (intended for `0 < m`; at `m = 0` it holds whenever `q₁` and `q₂` admit
+`L2.RatRep` triples). -/
+def RatDiffLeDiv {N : Type w} [L2.Structure N] (q₁ q₂ c m : N) : Prop :=
+  ∃ a₁ b₁ d₁ a₂ b₂ d₂ : N, RatRep q₁ a₁ b₁ d₁ ∧ RatRep q₂ a₂ b₂ d₂ ∧
+    let lhs := add (mul a₁ d₂) (mul b₂ d₁)
+    let rhs := add (mul a₂ d₁) (mul b₁ d₂)
+    le (mul m lhs) (add (mul m rhs) (mul (mul d₁ d₂) c))
+
+theorem ratDiffLeDiv_def {N : Type w} [L2.Structure N] (q₁ q₂ c m : N) :
+    RatDiffLeDiv q₁ q₂ c m ↔
+      ∃ a₁ b₁ d₁ a₂ b₂ d₂ : N, RatRep q₁ a₁ b₁ d₁ ∧ RatRep q₂ a₂ b₂ d₂ ∧
+        le (mul m (add (mul a₁ d₂) (mul b₂ d₁)))
+          (add (mul m (add (mul a₂ d₁) (mul b₁ d₂))) (mul (mul d₁ d₂) c)) :=
+  (Iff.rfl)
+
 /-- Canonical coded rationals in an `L₂`-structure `N`, wrapped as an extensional structure so the
 ordered-field operations and order do not collide with the raw code order on `N` [S, II.4.2]. -/
 @[ext]
@@ -80,6 +96,10 @@ private theorem rep_spec (x : CodedRat N) :
     RatRep x.val (rep x).1 (rep x).2.1 (rep x).2.2 :=
   (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
     ((isCodedRat_def x.val).mp x.isCodedRat)))).1
+
+/-- Every canonical coded rational admits a `L2.RatRep` triple. -/
+theorem exists_ratRep (x : CodedRat N) : ∃ a b d : N, RatRep x.val a b d :=
+  ⟨(rep x).1, (rep x).2.1, (rep x).2.2, rep_spec x⟩
 
 variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
 include hB hI
@@ -790,6 +810,18 @@ noncomputable def ofNatHom :
   let := field hB hI
   simpa only [ofNatHom_apply] using (ofNatHom hB hI).map_add x y
 
+/-- The image of `1 + 1` under `CodedRat.ofNat` is `2` (over `basicAxioms` and `Σ⁰₀`
+induction). -/
+@[simp] theorem ofNat_two :
+    letI := field hB hI
+    ofNat hB hI (L2.add L2.one L2.one) = (2 : CodedRat N) := by
+  let := field hB hI
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  rw [L2.add_eq, ofNat_add hB hI, L2.one_eq (M := N), ofNat_one hB hI]
+  ring
+
 @[simp] theorem ofNat_mul (x y : N) :
     letI := L2.commSemiring hB hI
     letI := field hB hI
@@ -817,6 +849,18 @@ theorem ofNat_injective : Function.Injective (ofNat hB hI) := by
   let := linearOrder hB hI
   exact (ofNat_strictMono hB hI).injective
 
+/-- `ofNat n` is positive in `CodedRat N` iff `0 < n` in the model. -/
+@[simp] theorem ofNat_pos {n : N} :
+    letI := field hB hI
+    letI := linearOrder hB hI
+    0 < ofNat hB hI n ↔ L2.lt L2.zero n := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let := field hB hI
+  let := linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  rw [← ofNat_zero hB hI, (ofNat_strictMono hB hI).lt_iff_lt, ← L2.lt_iff, ← L2.zero_eq]
+
 /-- Every canonical rational representative equals `ofInt (a - b) / ofNat d`. -/
 theorem mkRep_eq_ofInt_div (a b d : N) (hd : L2.lt L2.zero d) :
     letI := field hB hI
@@ -827,12 +871,78 @@ theorem mkRep_eq_ofInt_div (a b d : N) (hd : L2.lt L2.zero d) :
     mul_eq hB hI, mul_mkRep hB hI]
   simp only [L2.mul_one hB hI, L2.one_mul hB hI, L2.mul_zero hB, L2.add_zero hB, L2.zero_add hB hI]
 
+/-- Cross-multiplied characterization of `q₁ - q₂ ≤ ofNat c / ofNat m` for rational
+representatives and `0 < m` (over `basicAxioms` and `Σ⁰₀` induction). -/
+theorem le_div_ofNat_iff_of_ratRep {q₁ q₂ : CodedRat N} {a₁ b₁ d₁ a₂ b₂ d₂ c m : N}
+    (h₁ : RatRep q₁.val a₁ b₁ d₁) (h₂ : RatRep q₂.val a₂ b₂ d₂) (hm : L2.lt L2.zero m) :
+    letI := field hB hI
+    letI := linearOrder hB hI
+    L2.le (L2.mul m (L2.add (L2.mul a₁ d₂) (L2.mul b₂ d₁)))
+        (L2.add (L2.mul m (L2.add (L2.mul a₂ d₁) (L2.mul b₁ d₂)))
+          (L2.mul (L2.mul d₁ d₂) c)) ↔
+      q₁ - q₂ ≤ ofNat hB hI c / ofNat hB hI m := by
+  let := field hB hI
+  let := linearOrder hB hI
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  have hbound : ofNat hB hI c / ofNat hB hI m = mkRep hB hI c L2.zero m hm := by
+    rw [mkRep_eq_ofInt_div hB hI, ← CodedInt.ofNat_eq_mkPair hB hI, ofInt_ofNat hB hI]
+  rw [← mkRep_eq_of_ratRep hB hI h₁, ← mkRep_eq_of_ratRep hB hI h₂, hbound,
+    sub_eq_add_neg, neg_eq hB hI, neg_mkRep hB hI,
+    add_eq hB hI, add_mkRep hB hI, le_mkRep_iff hB hI, ratLe_iff, L2.le_iff]
+  simp only [L2.add_eq, L2.mul_eq, L2.zero_eq]
+  exact ⟨fun h => by convert h using 1 <;> ring, fun h => by convert h using 1 <;> ring⟩
+
+/-- For canonical coded rationals and `0 < m`, `L2.RatDiffLeDiv q₁ q₂ c m` characterizes
+`q₁ - q₂ ≤ ofNat c / ofNat m` in `CodedRat N` (over `basicAxioms` and `Σ⁰₀` induction). -/
+theorem ratDiffLeDiv_iff (q₁ q₂ : CodedRat N) {c m : N} (hm : L2.lt L2.zero m) :
+    letI := field hB hI
+    letI := linearOrder hB hI
+    RatDiffLeDiv q₁.val q₂.val c m ↔ q₁ - q₂ ≤ ofNat hB hI c / ofNat hB hI m := by
+  rw [ratDiffLeDiv_def]
+  simp only [exists_and_left, exists_ratRep_iff hB hI]
+  exact le_div_ofNat_iff_of_ratRep hB hI (rep_spec q₁) (rep_spec q₂) hm
+
+/-- For canonical coded rationals, `L2.RatDiffLeDiv` holds vacuously at denominator `0`
+(over `basicAxioms` and `Σ⁰₀` induction). -/
+theorem ratDiffLeDiv_zero (q₁ q₂ : CodedRat N) (c : N) :
+    RatDiffLeDiv q₁.val q₂.val c L2.zero := by
+  obtain ⟨a₁, b₁, d₁, hr₁⟩ := q₁.exists_ratRep
+  obtain ⟨a₂, b₂, d₂, hr₂⟩ := q₂.exists_ratRep
+  refine ⟨a₁, b₁, d₁, a₂, b₂, d₂, hr₁, hr₂, ?_⟩
+  simp only [L2.zero_mul hB hI, L2.zero_add hB hI]
+  exact L2.zero_le hB hI _
+
 /-- Every coded rational is a quotient `ofInt z / ofNat d` with positive denominator `d`. -/
 theorem exists_eq_ofInt_div (x : CodedRat N) :
     letI := field hB hI
     ∃ (z : CodedInt N) (d : N), L2.lt L2.zero d ∧ x = ofInt hB hI z / ofNat hB hI d := by
   obtain ⟨a, b, d, hd, rfl⟩ := exists_eq_mkRep hB hI x
   exact ⟨CodedInt.mkPair hB hI a b, d, hd, mkRep_eq_ofInt_div hB hI a b d hd⟩
+
+/-- Every positive coded rational is bounded below by the reciprocal of a positive
+natural number of the model. -/
+theorem exists_inv_le_of_pos {x : CodedRat N}
+    (hx : letI := field hB hI; letI := linearOrder hB hI; 0 < x) :
+    letI := field hB hI
+    letI := linearOrder hB hI
+    ∃ d : N, L2.lt L2.zero d ∧ (ofNat hB hI d)⁻¹ ≤ x := by
+  let := field hB hI
+  let := linearOrder hB hI
+  have := isStrictOrderedRing hB hI
+  let := CodedInt.commRing hB hI
+  let := CodedInt.linearOrder hB hI
+  obtain ⟨a, b, d, hd, rfl⟩ := exists_eq_mkRep hB hI x
+  have hnum : (1 : CodedInt N) ≤ CodedInt.mkPair hB hI a b := by
+    simpa only [_root_.zero_add] using
+      (CodedInt.add_one_le_iff hB hI).mpr ((zero_lt_mkRep_iff_codedInt hB hI hd).mp hx)
+  have h1 : (1 : CodedRat N) ≤ ofInt hB hI (CodedInt.mkPair hB hI a b) := by
+    rw [← ofInt_one hB hI]
+    exact (ofInt_strictMono hB hI).monotone hnum
+  refine ⟨d, hd, ?_⟩
+  rw [mkRep_eq_ofInt_div hB hI a b d hd, ← one_div]
+  exact div_le_div_of_nonneg_right h1 ((ofNat_pos hB hI).mpr hd).le
 
 end Basic
 
