@@ -51,8 +51,9 @@ instance faithful_gerbRepRestrictFunctor :
     let := MulSemiringAction.compHom K T.rightHom
     let := MulSemiringAction.compHom K S.rightHom
     refine GerbRep.hom_ext (EquivariantModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
-    have h' := congrArg (fun t ↦ t.hom.hom x) h
-    exact h'
+    have h' := LinearMap.congr_fun (congrArg (fun t ↦ t.hom.hom) h) x
+    exact (gerbRepRestrictFunctor_map_hom_hom_apply f φ hq hb u x).symm.trans
+      (h'.trans (gerbRepRestrictFunctor_map_hom_hom_apply f φ hq hb w x))
 
 /-- Restriction along a homomorphism of gerbs is full if the map on weights is injective. -/
 theorem full_gerbRepRestrictFunctor (hf : Function.Injective f) :
@@ -74,8 +75,12 @@ theorem full_gerbRepRestrictFunctor (hf : Function.Injective f) :
       obtain ⟨_, ⟨d, rfl⟩, _, ⟨a, rfl⟩, rfl⟩ :=
         (T.range_inl_mul_range_eq_univ φ hsurj).symm ▸ Set.mem_univ e
       rw [mul_smul, mul_smul, GerbRep.map_inl_smul_of_mapsTo V W h hg d]
-      exact congrArg (T.inl d • ·) (u.hom.comm a x)
-    exact ⟨⟨⟨h, hc⟩, hg⟩, rfl⟩
+      exact congrArg (T.inl d • ·)
+        ((congrArg u.hom.hom (GerbRep.restrict_smul V f φ hq hb a x).symm).trans
+          ((u.hom.comm a x).trans (GerbRep.restrict_smul W f φ hq hb a (u.hom.hom x))))
+    refine ⟨⟨⟨h, hc⟩, hg⟩,
+      GerbRep.hom_ext (EquivariantModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))⟩
+    exact gerbRepRestrictFunctor_map_hom_hom_apply f φ hq hb _ x
 
 end Representation.IntertwiningMap
 
