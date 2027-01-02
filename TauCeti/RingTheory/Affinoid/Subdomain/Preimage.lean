@@ -36,8 +36,10 @@ The inverse-image statement only uses the universal property of the pushout amon
 algebras: for any commutative square `χ ∘ φ = θ ∘ ψ` whose corner `D` is a pushout of `B` and
 `C` over `A` for maps into affinoid algebras, `θ : C → D` represents the inverse image of `U`
 (`TauCeti.IsAffinoidSubdomainMap.preimage`). A map `γ : C → E` whose classical points lie over
-`U` gives a map `B → E` by the universal property of `U`, and the pushout combines the two. The
-pushout itself is the algebra `A⟨X, Y⟩ ⧸ (I, J)` of `TauCeti.AffinoidPushout`, for presentations
+`U` gives a map `B → E` by the universal property of `U`, and the pushout combines the two. This
+argument is `TauCeti.IsSubdomainMap.preimage`, shared with the affinoid subdomains of dagger
+algebras; the affinoid statement is its case for the class of affinoid algebras. The pushout
+itself is the algebra `A⟨X, Y⟩ ⧸ (I, J)` of `TauCeti.AffinoidPushout`, for presentations
 `B = A⟨X⟩ ⧸ I` and `C = A⟨Y⟩ ⧸ J` extending `φ` and `ψ`, and its universal property is
 `TauCeti.AffinoidPushout.existsUnique_algHom`. It is built from a complete ultrametric algebra norm
 on `A`; since every affinoid algebra carries one, the residue norm of a Tate presentation
@@ -88,22 +90,13 @@ theorem preimage {φ : A →ₐ[K] B} {U : Set (MaximalSpectrum A)} (h : IsAffin
     (hpush : ∀ {E : Type u} [CommRing E] [Algebra K E], IsAffinoidAlgebra K E →
       ∀ (β : B →ₐ[K] E) (γ : C →ₐ[K] E), β.comp φ = γ.comp ψ →
         ∃! δ : D →ₐ[K] E, δ.comp χ = β ∧ δ.comp θ = γ) :
-    IsAffinoidSubdomainMap θ (hC.maximalSpectrumComap ψ ⁻¹' U) where
-  isAffinoidAlgebra := hD
-  range_maximalSpectrumComap_subset := by
-    rintro _ ⟨z, rfl⟩
-    have hz := h.range_maximalSpectrumComap_comp_subset hD χ ⟨z, rfl⟩
-    rwa [hsq, IsAffinoidAlgebra.maximalSpectrumComap_comp hC hD] at hz
-  existsUnique_algHom {E} _ _ hE γ hγ := by
-    -- The classical points of `E` lie over `U`, so `γ ∘ ψ` factors through `φ`.
-    have hγU : Set.range (hE.maximalSpectrumComap (γ.comp ψ)) ⊆ U := by
-      rw [IsAffinoidAlgebra.maximalSpectrumComap_comp hC hE, Set.range_comp]
-      exact Set.image_subset_iff.mpr hγ
-    obtain ⟨δ, ⟨-, hδθ⟩, huniq⟩ :=
-      hpush hE (h.lift hE (γ.comp ψ) hγU) γ (h.lift_comp hE (γ.comp ψ) hγU)
-    -- A map `δ' : D → E` with `δ' ∘ θ = γ` restricts along `χ` to the factorisation of `γ ∘ ψ`.
-    refine ⟨δ, hδθ, fun δ' hδ' ↦ huniq δ' ⟨h.eq_lift hE (γ.comp ψ) hγU ?_, hδ'⟩⟩
-    rw [AlgHom.comp_assoc, hsq, ← AlgHom.comp_assoc, hδ']
+    IsAffinoidSubdomainMap θ (hC.maximalSpectrumComap ψ ⁻¹' U) := by
+  have := h.isAffinoidAlgebra.isAlgebraic_quotient
+  have := hC.isAlgebraic_quotient
+  have := hD.isAlgebraic_quotient
+  rw [hC.maximalSpectrumComap_eq]
+  exact (isAffinoidSubdomainMap_iff hD).mpr <|
+    h.isSubdomainMap.preimage hD hsq fun hE β γ hβγ ↦ hpush hE β γ hβγ
 
 end Pushout
 
