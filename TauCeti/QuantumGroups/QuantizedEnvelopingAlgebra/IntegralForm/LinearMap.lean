@@ -41,9 +41,12 @@ variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R] {M N : Type*}
   [AddCommMonoid N] [Module R N] [Module (R ⊗[ℤ[T;T⁻¹]] integralForm D K) N]
   [IsScalarTower R (R ⊗[ℤ[T;T⁻¹]] integralForm D K) N]
 
-/-- An `R`-linear map between modules over `R ⊗_A U_A` which commutes with `1 ⊗ x`, for `x` in the
-three families of generators `Eᵢ^(m)`, `Fᵢ^(m)` and `[K_y; c choose m]` of `U_A`, as an
-`R ⊗_A U_A`-linear map. -/
+/-- Under the hypotheses of `integralForm_eq_adjoin_of_simpleToralBinomial_mem`, for example if `v`
+is not a root of unity in `K`, an `R`-linear map between modules over `R ⊗_A U_A` which commutes
+with `1 ⊗ x`, for `x` in the three families of generators `Eᵢ^(m)`, `Fᵢ^(m)` and
+`[K_y; c choose m]` of `U_A`, as an `R ⊗_A U_A`-linear map. The hypothesis `hK` holds by
+`simpleToralBinomial_mem_integralFormTorus` if `v` is not a root of unity in `K` or if every `dᵢ`
+is `1`. -/
 noncomputable def linearMapOfGenerators
     (hv : laurentParameter K - (laurentParameter K)⁻¹ ≠ 0)
     (hK : ∀ i m, simpleToralBinomial D (laurentParameter K) i m ∈ integralFormTorus D K)
