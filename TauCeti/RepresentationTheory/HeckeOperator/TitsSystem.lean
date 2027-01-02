@@ -21,8 +21,9 @@ commutative ring `A`. Every double coset `B h B` gives an operator `[B h B]` on 
 finite, the indicator function of `B s B` lies in the Hecke algebra, and the operator `T = [B s B]`
 satisfies the quadratic relation `T² = (q - 1) T + q`. So `T` is invertible if `q` is a unit of `A`.
 The number `q` is `[B : B ∩ g B g⁻¹]` for any element `g` of `B s B`. If these numbers are units of
-`A` for all simple reflections, then every `[B h B]` is invertible on `W^B`: it is the product of
-the operators of the simple reflections in a reduced word.
+`A` for all simple reflections, then every `[B h B]` is invertible on `W^B`: the product
+of the operators of the simple reflections in a reduced word is a scalar multiple of `[B h B]`, and
+this product is invertible.
 
 For the Iwahori subgroup of a reductive `p`-adic group `G`, the affine Tits system may live in a
 proper subgroup `H` of `G`, as for `GL_n`. So the result is also stated for a subgroup `K` of a

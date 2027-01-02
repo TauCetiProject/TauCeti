@@ -169,7 +169,6 @@ theorem mem_upperTriangularCongruenceSubgroup_iff {g : GL m R} :
 
 /-- Reindexing along an isomorphism of linear orders preserves the upper-triangular congruence
 subgroups. -/
-@[simp]
 theorem reindexGL_mem_upperTriangularCongruenceSubgroup_iff {n : Type*} [Fintype n] [LinearOrder n]
     (e : m ≃o n) {g : GL m R} :
     e.toEquiv.reindexGL R g ∈ upperTriangularCongruenceSubgroup n I ↔
@@ -179,7 +178,6 @@ theorem reindexGL_mem_upperTriangularCongruenceSubgroup_iff {n : Type*} [Fintype
 
 /-- Reindexing along an isomorphism of linear orders preserves the images of the upper-triangular
 congruence subgroups under a ring homomorphism. -/
-@[simp]
 theorem reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff {n S : Type*} [Fintype n]
     [LinearOrder n] [CommRing S] (f : R →+* S) (e : m ≃o n) {g : GL m S} :
     e.toEquiv.reindexGL S g ∈

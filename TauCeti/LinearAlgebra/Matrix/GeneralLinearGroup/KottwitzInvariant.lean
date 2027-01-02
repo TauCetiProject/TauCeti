@@ -110,7 +110,6 @@ theorem coe_reindexKerKottwitzHom_apply (g : (kottwitzHom (ι := ι) v).ker) :
     (reindexKerKottwitzHom v e g : GL κ R) = e.reindexGL R g :=
   TauCeti.Subgroup.coe_congrOfMapEq_apply _ _ g
 
-@[simp]
 theorem coe_reindexKerKottwitzHom_symm_apply (g : (kottwitzHom (ι := κ) v).ker) :
     ((reindexKerKottwitzHom v e).symm g : GL ι R) = e.symm.reindexGL R g := by
   rw [← Equiv.reindexGL_symm]
@@ -127,7 +126,7 @@ theorem reindexKerKottwitzHom_refl : reindexKerKottwitzHom v (Equiv.refl ι) = .
 theorem reindexKerKottwitzHom_symm :
     (reindexKerKottwitzHom v e).symm = reindexKerKottwitzHom v e.symm := by
   ext1 g
-  exact Subtype.ext (by simp)
+  exact Subtype.ext (by simp [coe_reindexKerKottwitzHom_symm_apply])
 
 /-- Reindexing along `e` and then along `e'` is reindexing along their composition. -/
 @[simp]

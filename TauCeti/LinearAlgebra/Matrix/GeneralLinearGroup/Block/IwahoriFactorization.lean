@@ -174,8 +174,8 @@ theorem hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup (hJ : J â‰
 subgroup of any ranking `b` of the indices. If `J` lies in the Jacobson radical of `O`, then every
 matrix over `O` that is upper unitriangular modulo `J` is the product of a block upper
 unitriangular, a block diagonal and a block lower unitriangular matrix that are upper unitriangular
-modulo `J`, and these factors are unique. This is stated for the images of these matrices in `GL_m(L)`. If `O` is
-local and `J` is its maximal ideal, this is the pro-`p` Iwahori subgroup. -/
+modulo `J`, and these factors are unique. This is stated for the images of these matrices in
+`GL_m(L)`. If `O` is local and `J` is its maximal ideal, this is the pro-`p` Iwahori subgroup. -/
 theorem hasIwahoriFactorization_map_upperUnitriangularCongruenceSubgroup
     (hJ : J â‰¤ Ring.jacobson O) :
     ((upperUnitriangularCongruenceSubgroup I J).map
