@@ -42,6 +42,8 @@ forces `U` to be constant, hence `0`; so the method has exactly one solution, fo
 * `TauCeti.eval_lglInterpolant_lglNodes`, `TauCeti.natDegree_lglInterpolant_le`,
   `TauCeti.eq_lglInterpolant_iff`: the interpolant is the only polynomial of degree at most `n + 1`
   with the values of the function at the nodes.
+* `TauCeti.lglInterpolant_add`, `TauCeti.lglInterpolant_sub`, `TauCeti.lglInterpolant_smul`:
+  interpolation is linear in the function.
 * `TauCeti.existsUnique_legendreGalerkin`: the Legendre–Galerkin problem has exactly one solution
   for `α ≥ 0`.
 
@@ -109,8 +111,7 @@ private theorem isOrthogonalityMeasure_jacobiMeasure_zero_zero :
 /-- **The Legendre–Gauss–Lobatto nodes are increasing.** -/
 theorem lglNodes_strictMono (n : ℕ) : StrictMono (lglNodes n) := by
   have hμ := isOrthogonalityMeasure_jacobiMeasure_one_one
-  have hmem (i : Fin n) : zeros (jacobiMeasure 1 1) n i ∈ Ioo (-1 : ℝ) 1 :=
-    hμ.zeros_mem_Ioo ((ae_mem_Ioo_jacobiMeasure 1 1).mono fun _ hx ↦ Ioo_subset_Icc_self hx) n i
+  have hmem := zeros_jacobiMeasure_mem_Ioo 1 1 n
   rw [lglNodes_def, Fin.strictMono_cons]
   refine ⟨fun j ↦ ?_, Fin.strictMono_snoc (hμ.zeros_strictMono n) fun i ↦ (hmem i).2⟩
   induction j using Fin.lastCases with
@@ -190,6 +191,24 @@ theorem eq_lglInterpolant_iff {n : ℕ} {u : ℝ → ℝ} {p : ℝ[X]} :
 theorem lglInterpolant_eval_of_natDegree_le {n : ℕ} {p : ℝ[X]} (hp : p.natDegree ≤ n + 1) :
     lglInterpolant n (fun x ↦ p.eval x) = p :=
   (eq_lglInterpolant_iff.2 ⟨hp, fun _ ↦ rfl⟩).symm
+
+/-- Interpolation is additive. -/
+@[simp]
+theorem lglInterpolant_add (n : ℕ) (u v : ℝ → ℝ) :
+    lglInterpolant n (u + v) = lglInterpolant n u + lglInterpolant n v := by
+  simp only [lglInterpolant_def, Pi.add_comp, map_add]
+
+/-- Interpolation commutes with subtraction. -/
+@[simp]
+theorem lglInterpolant_sub (n : ℕ) (u v : ℝ → ℝ) :
+    lglInterpolant n (u - v) = lglInterpolant n u - lglInterpolant n v := by
+  simp only [lglInterpolant_def, Pi.sub_comp, map_sub]
+
+/-- Interpolation commutes with multiplication by constants. -/
+@[simp]
+theorem lglInterpolant_smul (n : ℕ) (c : ℝ) (u : ℝ → ℝ) :
+    lglInterpolant n (c • u) = c • lglInterpolant n u := by
+  simp only [lglInterpolant_def, Pi.smul_comp, map_smul]
 
 /-! ### The Legendre–Galerkin method -/
 

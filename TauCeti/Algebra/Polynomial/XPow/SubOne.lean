@@ -32,6 +32,8 @@ are not coprime, but a common multiple of them is still a multiple of `X ^ 2 - 1
   `X ^ N - 1`, then `N ∈ (f, g)`.
 * `Polynomial.prod_dvd_of_prod_dvd_X_pow_sub_one`: if `N` is not a zero divisor, factors `f i`
   with `∏ f i ∣ X ^ N - 1` all dividing `x` have their product dividing `x`.
+* `Polynomial.X_sq_sub_one_dvd_iff`: if `2` is not a zero divisor, `X ^ 2 - 1 ∣ p` exactly when `p`
+  vanishes at `1` and `-1`.
 -/
 
 public section
@@ -76,5 +78,21 @@ theorem prod_dvd_of_prod_dvd_X_pow_sub_one {ι : Type*} {s : Finset ι} {f : ι 
     exact hmonic.mul_dvd_of_C_mem_span_pair (dvd_of_mul_right_dvd hs) hN
       (C_natCast_mem_span_pair_of_mul_dvd_X_pow_sub_one hs) (hx i (Finset.mem_insert_self i s))
       (ih (dvd_of_mul_left_dvd hs) fun j hj ↦ hx j (Finset.mem_insert_of_mem hj))
+
+/-- **Multiples of `X ^ 2 - 1`.** If `2` is not a zero divisor of `R`, the multiples of `X ^ 2 - 1`
+are the polynomials that vanish at `1` and `-1`. Over `ZMod 2`, where `X ^ 2 - 1 = (X + 1) ^ 2`, the
+polynomial `X + 1` vanishes at `1 = -1` but is not a multiple. -/
+theorem X_sq_sub_one_dvd_iff {p : R[X]} (h2 : IsLeftRegular (2 : R)) :
+    X ^ 2 - 1 ∣ p ↔ p.eval 1 = 0 ∧ p.eval (-1) = 0 := by
+  refine ⟨?_, fun ⟨h1, h3⟩ ↦ ?_⟩
+  · rintro ⟨q, rfl⟩
+    simp
+  obtain ⟨r, rfl⟩ := dvd_iff_isRoot.2 h1
+  have hr : r.IsRoot (-1) := h2 (by
+    simp only [eval_mul, eval_sub, eval_X, eval_C] at h3
+    simp only [mul_zero]
+    linear_combination -h3)
+  obtain ⟨q, rfl⟩ := dvd_iff_isRoot.2 hr
+  exact ⟨q, by simp only [C_neg, C_1]; ring⟩
 
 end Polynomial

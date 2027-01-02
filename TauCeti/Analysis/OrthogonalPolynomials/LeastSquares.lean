@@ -88,9 +88,7 @@ theorem pairing_self_eq_pairing_monic_add (hint : ∀ n : ℕ, Integrable (fun x
     · exact pairing_monic_eq_zero hint (natDegree_lt_natDegree h0 (degree_sub_lt_left
         (by rw [degree_monic, degree_eq_natDegree hq.ne_zero]) hq.ne_zero
         (by rw [hq.leadingCoeff, (monic_monic μ _).leadingCoeff])))
-  nth_rewrite 1 2 [← add_sub_cancel (monic μ q.natDegree) q]
-  rw [pairing_add_left hint, pairing_add_right hint, pairing_add_right hint,
-    pairing_comm μ (q - monic μ q.natDegree) (monic μ q.natDegree), horth, add_zero, zero_add]
+  rw [← pairing_add_self_of_pairing_eq_zero hint horth, add_sub_cancel]
 
 /-- **The monic extremal property.** For a measure with finite moments, `monic μ n` has the least
 squared norm `∫ q² dμ` among the monic polynomials `q` of degree `n` (Gautschi,

@@ -17,6 +17,7 @@ public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.MeasureTheory.Function.L2Space.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.Support.Stieltjes
@@ -52,6 +53,8 @@ Laguerre and Hermite polynomials are the monic orthogonal polynomials of particu
 ## Main results
 
 * `pairing_X_mul`: multiplication by `x` is symmetric, `⟨x p, q⟩ = ⟨p, x q⟩`.
+* `lintegral_enorm_eval_sq`: for finite moments, `∫ |q|² dμ`, as a lower integral, is `⟨q, q⟩`.
+* `pairing_add_self_of_pairing_eq_zero`: Pythagoras' theorem for the pairing.
 * `pairing_self_eq_zero_iff`: for finite moments, `⟨q, q⟩ = 0` iff `q` vanishes on the support.
 * `pairing_self_pos_of_natDegree_lt`: `⟨q, q⟩ > 0` for nonzero `q` whose degree is less than
   the number of points of the support; `IsOrthogonalityMeasure.pairing_self_pos` is the case of
@@ -228,6 +231,13 @@ theorem integrable_eval_mul_eval (p q : ℝ[X]) :
   simpa only [eval_mul, id] using
     TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hint (p * q)
 
+/-- With finite moments, the lower integral of `|q|²` is the pairing of `q` with itself. -/
+theorem lintegral_enorm_eval_sq (q : ℝ[X]) :
+    ∫⁻ x, ‖q.eval x‖ₑ ^ 2 ∂μ = ENNReal.ofReal (pairing μ q q) := by
+  have h := integrable_eval_mul_eval hint q q
+  simp only [pairing_def, ← abs_mul_abs_self (q.eval _), ← Real.norm_eq_abs, ← sq] at h ⊢
+  exact h.lintegral_enorm_pow_eq_ofReal_integral
+
 open scoped ENNReal NNReal in
 /-- With finite moments, the pairing of `μ + M δ_a` is `⟨p, q⟩ + M p(a) q(a)`. -/
 theorem pairing_add_smul_dirac (a : ℝ) (M : ℝ≥0) (p q : ℝ[X]) :
@@ -259,6 +269,13 @@ theorem pairing_sub_left (p q r : ℝ[X]) :
 theorem pairing_sub_right (p q r : ℝ[X]) :
     pairing μ p (q - r) = pairing μ p q - pairing μ p r := by
   rw [pairing_comm, pairing_sub_left hint, pairing_comm, pairing_comm μ r]
+
+/-- **Pythagoras' theorem for the pairing.** With finite moments, `⟨p + q, p + q⟩ = ⟨p, p⟩ + ⟨q, q⟩`
+for polynomials `p` and `q` with `⟨p, q⟩ = 0`. -/
+theorem pairing_add_self_of_pairing_eq_zero (h : pairing μ p q = 0) :
+    pairing μ (p + q) (p + q) = pairing μ p p + pairing μ q q := by
+  rw [pairing_add_left hint, pairing_add_right hint, pairing_add_right hint, pairing_comm μ q p, h,
+    add_zero, zero_add]
 
 theorem pairing_sum_left {ι : Type*} (s : Finset ι) (f : ι → ℝ[X]) (q : ℝ[X]) :
     pairing μ (∑ i ∈ s, f i) q = ∑ i ∈ s, pairing μ (f i) q := by
