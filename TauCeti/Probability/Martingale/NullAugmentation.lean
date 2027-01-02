@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Completion
-public import TauCeti.Probability.Process.Filtration.NullAugmentation
+public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 public import Mathlib.Probability.Martingale.Basic
+public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.LocalProperty
+import TauCeti.Probability.Process.LocalProperty
 
 /-!
 # Martingales under null augmentation
@@ -22,6 +24,10 @@ initial-time indicators. In particular, no integrability or literal adaptation o
 original local process is inferred or required: only its native stopped stages are lifted.
 This is the completion step in passing from raw to usual stochastic bases; taking the
 right-continuous hull is a separate operation.
+
+Adjoining only the null events which are measurable in the ambient space also preserves martingales
+and native local martingales. It changes neither the ambient measurable space nor the measure. Every
+process indistinguishable from a native local martingale is one on the filtration so obtained.
 
 ## References
 
@@ -85,6 +91,16 @@ theorem StronglyAdapted.martingale_nullAugment_iff (hX : StronglyAdapted ℱ X) 
   have heq := hce.symm.trans (h.condExp_ae_eq hst)
   rwa [P.ae_completion] at heq
 
+/-- A martingale remains a martingale when the null events which are measurable in the ambient space
+are adjoined to its filtration. The ambient measurable space and the measure do not change. -/
+theorem Martingale.ambientNullAugmentation (hX : Martingale X ℱ P) :
+    Martingale X (Filtration.ambientNullAugmentation P ℱ) P :=
+  ⟨fun t ↦ (hX.stronglyMeasurable t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t),
+    fun {s _} hst ↦ (condExp_ae_eq_of_forall_exists_ae_eq
+      ((Filtration.ambientNullAugmentation P).le_closure ℱ s) (Filtration.le _ s) fun A hA ↦
+        ((Filtration.measurableSet_ambientNullAugmentation_iff P ℱ s A).1 hA).2).trans
+      (hX.condExp_ae_eq hst)⟩
+
 end Preorder
 
 end MeasureTheory
@@ -113,5 +129,42 @@ theorem martingale_nullAugment (hX : Locally (fun Y => Martingale Y ℱ P) ℱ X
   · exact ℱ.le_nullAugment P t _ (hτ.isStoppingTime n t)
   · exact P.ae_completion.symm ▸ hτ.tendsto_top
   · exact P.ae_completion.symm ▸ hτ.mono
+
+/-- A native local martingale remains one when the null events which are measurable in the ambient
+space are adjoined to its filtration. Neither path regularity nor adaptedness of the process is
+assumed. -/
+theorem martingale_ambientNullAugmentation (hX : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P) :
+    Locally (fun Y ↦ Martingale Y (Filtration.ambientNullAugmentation P ℱ) P)
+      (Filtration.ambientNullAugmentation P ℱ) X P := by
+  -- the localizing sequence of the original filtration also localizes on the larger one
+  obtain ⟨τ, hτ, hM⟩ := hX
+  exact ⟨τ, hτ.mono_filtration ((Filtration.ambientNullAugmentation P).le_closure ℱ),
+    fun n ↦ (hM n).ambientNullAugmentation⟩
+
+/-- A process indistinguishable from a native local martingale is a native local martingale for the
+filtration with the ambient-measurable null events adjoined. Neither process need be adapted or have
+regular paths. -/
+theorem martingale_ambientNullAugmentation_of_indist {Y : ι → Ω → E}
+    (hX : Locally (fun U ↦ Martingale U ℱ P) ℱ X P) (hXY : X ≡ᵐ[P] Y) :
+    Locally (fun U ↦ Martingale U (Filtration.ambientNullAugmentation P ℱ) P)
+      (Filtration.ambientNullAugmentation P ℱ) Y P := by
+  -- the localizing times are set to the initial time on a null event `N` which contains all sample
+  -- points where the two processes differ
+  obtain ⟨τ, hτ, hM⟩ := locally_iff_stopIndicator.1 hX.martingale_ambientNullAugmentation
+  obtain ⟨N, hN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hXY)
+  have hNt (t : ι) : MeasurableSet[Filtration.ambientNullAugmentation P ℱ t] Nᶜ :=
+    (Filtration.measurableSet_ambientNullAugmentation_of_null P ℱ t hNm hN0).compl
+  have hNae : ∀ᵐ ω ∂P, ω ∈ Nᶜ := measure_eq_zero_iff_ae_notMem.1 hN0
+  refine hτ.locally_of_indicator (A := fun _ ↦ Nᶜ) (fun _ ↦ hNt ⊥) monotone_const
+    (hNae.mono fun _ h ↦ .of_forall fun _ ↦ h) fun n ↦ ?_
+  have heq (t : ι) : Nᶜ.indicator (stopIndicator (τ n) Y t) =
+      Nᶜ.indicator (stopIndicator (τ n) X t) := by
+    refine Set.indicator_congr fun ω hω ↦ ?_
+    have h : ∀ t, X t ω = Y t ω := not_not.1 fun h ↦ hω (hN h)
+    simp only [stopIndicator_apply, h]
+  simp only [heq]
+  refine (hM n).congr (fun t ↦ ((hM n).stronglyMeasurable t).indicator (hNt t)) fun t ↦ ?_
+  filter_upwards [hNae] with ω hω
+  rw [Set.indicator_of_mem hω]
 
 end ProbabilityTheory.Locally
