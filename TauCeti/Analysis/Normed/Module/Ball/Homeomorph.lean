@@ -199,7 +199,8 @@ theorem norm_univBall {r : ℝ} (hr : 0 < r) (x : W) :
     ‖univBall (0 : W) r x‖ = r * ‖x‖ / √(1 + ‖x‖ ^ 2) := by
   simpa only [dist_zero_right] using dist_univBall hr (0 : W) x
 
-/-- Points below the radial parameter map into the unit ball about an arbitrary centre. -/
+/-- For `1 < R`, the point `univBall c R x` lies in the open unit ball about `c` if and only if
+`‖x‖ < unitBallParameter R`. -/
 theorem dist_univBall_lt_one_iff {R : ℝ} (hR : 1 < R) (c : P) (x : W) :
     dist (univBall c R x) c < 1 ↔ ‖x‖ < TauCeti.unitBallParameter R := by
   rw [dist_univBall (zero_lt_one.trans hR), div_lt_one (by positivity),
@@ -215,12 +216,14 @@ theorem dist_univBall_lt_one_iff {R : ℝ} (hR : 1 < R) (c : P) (x : W) :
     have hm := mul_lt_mul_of_pos_right h (TauCeti.sq_sub_one_pos hR)
     nlinarith only [h, hm, TauCeti.unitBallParameter_sq_mul hR]
 
-/-- Points below the radial parameter map into the unit ball. -/
+/-- For `1 < R`, the point `univBall 0 R x` lies in the open unit ball about the origin if and only
+if `‖x‖ < unitBallParameter R`. -/
 theorem norm_univBall_lt_one_iff {R : ℝ} (hR : 1 < R) (x : W) :
     ‖univBall (0 : W) R x‖ < 1 ↔ ‖x‖ < TauCeti.unitBallParameter R := by
   simpa only [dist_zero_right] using dist_univBall_lt_one_iff hR (0 : W) x
 
-/-- Points on the radial-parameter sphere map to the unit sphere about an arbitrary centre. -/
+/-- For `1 < R`, the point `univBall c R x` lies on the unit sphere about `c` if and only if
+`‖x‖ = unitBallParameter R`. -/
 theorem dist_univBall_eq_one_iff {R : ℝ} (hR : 1 < R) (c : P) (x : W) :
     dist (univBall c R x) c = 1 ↔ ‖x‖ = TauCeti.unitBallParameter R := by
   have hRs : 0 ≤ R * ‖x‖ := mul_nonneg (zero_lt_one.trans hR).le (norm_nonneg x)
@@ -235,7 +238,8 @@ theorem dist_univBall_eq_one_iff {R : ℝ} (hR : 1 < R) (c : P) (x : W) :
     have hm := congrArg (fun z : ℝ => z * (R ^ 2 - 1)) h
     nlinarith only [hm, TauCeti.unitBallParameter_sq_mul hR]
 
-/-- Points on the radial-parameter sphere map to the unit sphere. -/
+/-- For `1 < R`, the point `univBall 0 R x` lies on the unit sphere about the origin if and only if
+`‖x‖ = unitBallParameter R`. -/
 theorem norm_univBall_eq_one_iff {R : ℝ} (hR : 1 < R) (x : W) :
     ‖univBall (0 : W) R x‖ = 1 ↔ ‖x‖ = TauCeti.unitBallParameter R := by
   simpa only [dist_zero_right] using dist_univBall_eq_one_iff hR (0 : W) x

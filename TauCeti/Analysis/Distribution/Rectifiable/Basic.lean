@@ -8,7 +8,9 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.Distribution.Mass.Basic
 public import TauCeti.Analysis.InnerProductSpace.Comass
+import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Alternating
@@ -42,11 +44,15 @@ values of absolute value at most one on orthonormal frames.
 
 The current only depends on the pointwise products `θ(x) ω_x(τ(x))` on `Ω`, up to null sets
 (`Distribution.frameCurrent_eq_of_ae`). In particular it is additive in the multiplicity
-(`Distribution.frameCurrent_eq_add_of_ae`), changes sign with it
-(`Distribution.frameCurrent_neg`), and a change of orthonormal frame within the same plane
-multiplies the multiplicity by the determinant `±1` of the change
-(`Distribution.frameCurrent_eq_det_inner_mul`): the frames enter only through the orientations of
-the planes they span. Its local mass on a set `U` is at most `∫_U |θ| dμHE[k]`
+(`Distribution.frameCurrent_eq_add_of_ae`), changes sign with it (`Distribution.frameCurrent_neg`),
+and a change of orthonormal frame within the same plane multiplies the multiplicity by the
+determinant `±1` of the change (`Distribution.frameCurrent_eq_det_inner_mul`): the frames enter only
+through the orientations of the planes they span.
+
+Conversely, the current determines the field of `k`-vectors almost everywhere on `Ω`
+(`Distribution.ae_frameDensity_eq_of_frameCurrent_eq`).
+
+The local mass of the current on a set `U` is at most `∫_U |θ| dμHE[k]`
 (`Distribution.localMass_frameCurrent_le`), so the current has locally finite mass
 (`Distribution.hasLocallyFiniteMass_frameCurrent`).
 
@@ -58,6 +64,9 @@ the planes they span. Its local mass on a set `U` is at most `∫_U |θ| dμHE[k
   the form over the set.
 * `Distribution.frameCurrent_eq_of_ae`: data with almost everywhere equal pairings have the same
   current.
+* `Distribution.ae_frameDensity_eq_of_frameCurrent_eq`,
+  `Distribution.ae_frameDensity_eq_of_comp_monoCLM_eq`: a current determines its field of
+  `k`-vectors almost everywhere, also on the overlap of two open sets on which it is represented.
 * `Distribution.frameCurrent_eq_add_of_ae`, `Distribution.frameCurrent_neg`: linearity in the
   multiplicity.
 * `Distribution.frameCurrent_eq_det_inner_mul`: changing the frames within the same planes.
@@ -115,9 +124,9 @@ theorem formVectorPairing_frameDensity (θ : V → ℝ) (τ : V → Fin k → V)
   simp [frameDensity]
 
 omit [MeasurableSpace V] [BorelSpace V] in
-/-- At an orthonormal frame the wedge has norm one, so the density has norm at most `|θ|`. -/
-theorem norm_frameDensity_le {θ : V → ℝ} {τ : V → Fin k → V} {x : V}
-    (hx : θ x ≠ 0 → Orthonormal ℝ (τ x)) : ‖frameDensity θ τ x‖ ≤ ‖θ x‖ := by
+/-- At an orthonormal frame the wedge has norm one, so the density has norm `|θ|`. -/
+theorem norm_frameDensity {θ : V → ℝ} {τ : V → Fin k → V} {x : V}
+    (hx : θ x ≠ 0 → Orthonormal ℝ (τ x)) : ‖frameDensity θ τ x‖ = ‖θ x‖ := by
   by_cases hθ : θ x = 0
   · simp [frameDensity, hθ]
   · simp [frameDensity, norm_smul, (hx hθ).norm_ιMulti]
@@ -142,7 +151,7 @@ theorem locallyIntegrableOn_frameDensity {θ : V → ℝ} {τ : V → Fin k → 
     LocallyIntegrableOn (frameDensity θ τ) Ω μHE[k] := fun x hx ↦ by
   obtain ⟨t, ht, hint⟩ := hθ x hx
   refine ⟨t, ht, Integrable.mono hint (hint.aestronglyMeasurable.smul ?_)
-    (ae_of_all _ fun y ↦ norm_frameDensity_le (hτo y))⟩
+    (ae_of_all _ fun y ↦ (norm_frameDensity (hτo y)).le)⟩
   exact (exteriorPower.ιMulti ℝ k (M := V)).toMultilinearMap.continuous_of_finiteDimensional
     |>.comp_aestronglyMeasurable hτ.aestronglyMeasurable
 
@@ -267,6 +276,65 @@ theorem frameCurrent_eq_of_ae {θ θ' : V → ℝ} {τ τ' : V → Fin k → V}
   simpa using frameCurrent_eq_add_of_ae hθ hτ hτo hθ' hτ' hτo' (θ₂ := 0) (τ₂ := τ')
     locallyIntegrableOn_zero hτ' (fun _ h ↦ absurd rfl h)
     (h.mono fun x hx hxΩ ω ↦ by simp [hx hxΩ ω])
+
+/-- **A frame current determines its field of `k`-vectors.** If the frame currents of two locally
+integrable multiplicities with measurable orthonormal frames agree on `Ω`, the fields of
+`k`-vectors `θ τ₁ ∧ ⋯ ∧ τₖ` agree almost everywhere on `Ω`. -/
+theorem ae_frameDensity_eq_of_frameCurrent_eq {θ θ' : V → ℝ} {τ τ' : V → Fin k → V}
+    (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) (hθ' : LocallyIntegrableOn θ' Ω μHE[k])
+    (hτ' : Measurable τ') (hτo' : ∀ x, θ' x ≠ 0 → Orthonormal ℝ (τ' x))
+    (h : (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) = frameCurrent θ' τ') :
+    ∀ᵐ x ∂μHE[k], x ∈ Ω → frameDensity θ τ x = frameDensity θ' τ' x := by
+  have hd := locallyIntegrableOn_frameDensity hθ hτ hτo
+  have hd' := locallyIntegrableOn_frameDensity hθ' hτ' hτo'
+  have hz := Ω.isOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero (hd.sub hd')
+    fun g hg hgc hgΩ ↦ ?_
+  · exact hz.mono fun x hx hxΩ ↦ sub_eq_zero.1 (hx hxΩ)
+  have hint {f : V → ⋀[ℝ]^k V} (hf : LocallyIntegrableOn f Ω μHE[k]) :
+      Integrable (fun x ↦ g x • f x) μHE[k] :=
+    (integrableOn_iff_integrable_of_support_subset
+      ((Function.support_smul_subset_left g f).trans (subset_tsupport g))).1
+      ((hf.integrableOn_compact_subset hgΩ hgc).continuousOn_smul hg.continuous.continuousOn hgc)
+  -- A `k`-vector vanishes when all forms do on it, so test with `g ω₀` for constant forms `ω₀`.
+  refine (formDualEquiv ℝ V k).injective ((ContinuousLinearMap.ext fun ω₀ ↦ ?_).trans
+    (map_zero _).symm)
+  let ω : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) :=
+    ⟨fun x ↦ g x • ω₀, (hg.smul contDiff_const).of_le (by exact_mod_cast le_top), hgc.smul_right,
+      (tsupport_smul_subset_left _ _).trans hgΩ⟩
+  have hω (x : V) : ω x = g x • ω₀ := rfl
+  have hval {ϑ : V → ℝ} {σ : V → Fin k → V} (hϑ : LocallyIntegrableOn ϑ Ω μHE[k])
+      (hσ : Measurable σ) (hσo : ∀ x, ϑ x ≠ 0 → Orthonormal ℝ (σ x)) :
+      formVectorPairing ω₀ (∫ x, g x • frameDensity ϑ σ x ∂μHE[k]) = frameCurrent ϑ σ ω := by
+    rw [frameCurrent_apply hϑ hσ hσo, ← ContinuousLinearMap.integral_comp_comm _
+      (hint (locallyIntegrableOn_frameDensity hϑ hσ hσo))]
+    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+    simp only [map_smul, formVectorPairing_frameDensity, hω, smul_eq_mul]
+    rw [_root_.smul_apply, smul_eq_mul]
+    ring
+  rw [← formVectorPairing_apply, zero_apply]
+  simp only [Pi.sub_apply, smul_sub]
+  rw [integral_sub (hint hd) (hint hd'), map_sub, hval hθ hτ hτo, hval hθ' hτ' hτo', h, sub_self]
+
+/-- If two frame currents represent a current on the open sets `W` and `W'`, their fields of
+`k`-vectors agree almost everywhere on the overlap. -/
+theorem ae_frameDensity_eq_of_comp_monoCLM_eq {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    {W W' : Opens V} (hW : W ≤ Ω) (hW' : W' ≤ Ω) {θ θ' : V → ℝ} {τ τ' : V → Fin k → V}
+    (hθ : LocallyIntegrableOn θ W μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) (hθ' : LocallyIntegrableOn θ' W' μHE[k])
+    (hτ' : Measurable τ') (hτo' : ∀ x, θ' x ≠ 0 → Orthonormal ℝ (τ' x))
+    (hT : T ∘L (monoCLM ℝ : 𝓓^{n}(W, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) = frameCurrent θ τ)
+    (hT' : T ∘L (monoCLM ℝ : 𝓓^{n}(W', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) = frameCurrent θ' τ') :
+    ∀ᵐ x ∂μHE[k], x ∈ W → x ∈ W' → frameDensity θ τ x = frameDensity θ' τ' x := by
+  have h : (frameCurrent θ τ : 𝓓^{n}(W ⊓ W', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
+      frameCurrent θ' τ' := by
+    rw [← frameCurrent_comp_monoCLM inf_le_left hθ hτ hτo,
+      ← frameCurrent_comp_monoCLM inf_le_right hθ' hτ' hτo', ← hT, ← hT',
+      ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
+      monoCLM_comp_monoCLM le_rfl le_rfl inf_le_left hW,
+      monoCLM_comp_monoCLM le_rfl le_rfl inf_le_right hW']
+  exact (ae_frameDensity_eq_of_frameCurrent_eq (hθ.mono_set inter_subset_left) hτ hτo
+    (hθ'.mono_set inter_subset_right) hτ' hτo' h).mono fun x hx hxW hxW' ↦ hx ⟨hxW, hxW'⟩
 
 /-- **Change of frame within the same planes.** If, wherever `θ` does not vanish, the orthonormal
 frame `τ' x` lies in the plane spanned by the orthonormal frame `τ x`, the frame current of

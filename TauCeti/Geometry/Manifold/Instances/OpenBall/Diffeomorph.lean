@@ -115,7 +115,8 @@ theorem coe_ballDiffeomorph_apply {r : ℝ} (hr : 0 < r) (x : E) :
   simp only [vadd_eq_add, add_zero, OpenPartialHomeomorph.univUnitBall_apply, smul_smul,
     div_eq_mul_inv]
 
-/-- The inverse radial diffeomorphism is the inverse of `OpenPartialHomeomorph.univBall`. -/
+/-- The inverse of the radial diffeomorphism onto the ball of radius `r`, in explicit coordinates:
+`y ↦ (√(r ^ 2 - ‖y‖ ^ 2))⁻¹ • y`. -/
 @[simp]
 theorem ballDiffeomorph_symm_apply {r : ℝ} (hr : 0 < r) (y : ballOpens E r) :
     (ballDiffeomorph hr).symm y =

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.LinearAlgebra.Basis.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finsupp.Order
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Mul
 
 /-!
@@ -30,6 +31,10 @@ basis vector is not the sum of two nonzero elements with nonnegative coordinates
 ## Main results
 
 * `Module.Basis.repr_self_nonneg`: the basis vectors themselves have nonnegative coordinates.
+* `Module.Basis.repr_sum_smul_nonneg`: a finite combination, with nonnegative coefficients, of
+  elements with nonnegative coordinates has nonnegative coordinates.
+* `Module.Basis.repr_sub_sum_smul_nonneg`: removing finitely many coordinates from an element with
+  nonnegative coordinates leaves nonnegative coordinates.
 * `Module.Basis.repr_map_nonneg`: a linear map sending the vectors of a basis to elements with
   nonnegative coordinates sends every element with nonnegative coordinates to such an element.
 * `Module.Basis.repr_mul_nonneg`: if the products of the basis vectors have nonnegative
@@ -55,6 +60,30 @@ theorem repr_self_nonneg [AddCommMonoid M] [Module R M] (b : Basis ι R M) (i j 
     0 ≤ b.repr (b i) j := by
   rw [b.repr_self]
   exact Finsupp.single_nonneg.mpr zero_le_one j
+
+/-- A finite combination `∑ i ∈ s, w i • v i` with nonnegative coefficients of elements with
+nonnegative coordinates has nonnegative coordinates. -/
+theorem repr_sum_smul_nonneg [AddCommMonoid M] [Module R M] (b : Basis ι R M) {s : Finset κ}
+    {w : κ → R} (hw : ∀ i ∈ s, 0 ≤ w i) {v : κ → M} (hv : ∀ i ∈ s, ∀ j, 0 ≤ b.repr (v i) j)
+    (j : ι) : 0 ≤ b.repr (∑ i ∈ s, w i • v i) j := by
+  rw [map_sum, sum_apply]
+  refine Finset.sum_nonneg fun i hi ↦ ?_
+  rw [map_smul, smul_apply, smul_eq_mul]
+  exact mul_nonneg (hw i hi) (hv i hi j)
+
+/-- Removing finitely many coordinates from an element with nonnegative coordinates leaves
+nonnegative coordinates. -/
+theorem repr_sub_sum_smul_nonneg {ι R M : Type*} [Ring R] [Preorder R] [AddCommGroup M] [Module R M]
+    (b : Basis ι R M) {x : M} (hx : ∀ i, 0 ≤ b.repr x i) (s : Finset ι) (j : ι) :
+    0 ≤ b.repr (x - ∑ i ∈ s, b.repr x i • b i) j := by
+  rw [map_sub, sub_apply]
+  by_cases hj : j ∈ s
+  · rw [b.repr_finsetSum_smul_self_apply s (b.repr x) (absurd hj), sub_self]
+  · -- The next lemma is applied with `f := id`, and `b (id i)` unfolds to `b i`.
+    have h : b.repr (∑ i ∈ s, b.repr x i • b i) j = 0 :=
+      b.repr_sum_smul_apply_eq_zero_of_notMem_image (f := id) _ (by simpa using hj)
+    rw [h, sub_zero]
+    exact hx j
 
 /-- **A linear map preserves nonnegative coordinates if it does so on the basis vectors**: if every
 `φ (b i)` has nonnegative coordinates in the basis `c`, then so has `φ x` for every `x` with

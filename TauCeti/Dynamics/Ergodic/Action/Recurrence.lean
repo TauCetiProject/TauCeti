@@ -23,13 +23,16 @@ open scoped Topology
 namespace MeasureTheory.Conservative
 
 variable {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
-  [SecondCountableTopology Y] {ν : Measure Y} {T : Y → Y}
+  {ν : Measure Y} {T : Y → Y}
 
-/-- For almost every `y ∈ Q` with an open orbit map, each neighborhood `V` of the identity
-gives infinitely many returns to `Q` of the form `g • y` with `g ∈ V`. -/
+/-- Let `T` be conservative, and let `Q` be a null-measurable set which is second countable in the
+subspace topology, in a space whose open sets are measurable. For almost every `y ∈ Q` with an open
+orbit map, each neighborhood `V` of the identity gives infinitely many returns to `Q` of the form
+`g • y` with `g ∈ V`. -/
 theorem ae_frequently_smul_return (G : Type*) [Monoid G] [TopologicalSpace G]
     [MulAction G Y]
-    (hT : Conservative T ν) {Q : Set Y} (hQ : NullMeasurableSet Q ν) :
+    (hT : Conservative T ν) {Q : Set Y} [SecondCountableTopology Q]
+    (hQ : NullMeasurableSet Q ν) :
     ∀ᵐ y ∂ν, y ∈ Q → IsOpenMap (fun g : G ↦ g • y) → ∀ V ∈ 𝓝 (1 : G),
       ∃ᶠ n in atTop, T^[n] y ∈ Q ∧ ∃ g ∈ V, g • y = T^[n] y := by
   filter_upwards [hT.ae_frequently_mem_inter hQ] with y hy hyQ ho V hV

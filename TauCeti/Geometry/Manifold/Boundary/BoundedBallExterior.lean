@@ -14,16 +14,20 @@ public import TauCeti.Geometry.Manifold.Instances.OpenBall.Diffeomorph
 /-!
 # The exterior of a bounded embedded ball
 
-This file puts a manifold-with-boundary structure on the complement of the open unit ball embedded
-by `e` from the open ball of radius `R` in `EuclideanSpace ℝ (Fin n)` into an `n`-manifold `M`.
-The embedded open ball, unit sphere, closed ball and their membership criteria hold in every
-dimension.
+Deleting an embedded open ball from a manifold is the first step of a connected sum. The ball is
+usually given by an embedding `e` of an open ball of some radius `R > 1` in
+`EuclideanSpace ℝ (Fin n)` into an `n`-manifold `M`, and the image of the open unit ball is deleted;
+the condition `1 < R` leaves a collar of the unit sphere outside the deleted ball. This file puts a
+manifold-with-boundary structure on the complement. The embedded open ball, unit sphere, closed ball
+and their membership criteria are defined in every dimension and for every `R`.
 
 For `1 < R`, put `φ := e ∘ ballDiffeomorph hR` and `a := unitBallParameter R`. Then `φ` is an open
-embedding and `C^k` local diffeomorphism of the whole Euclidean space. The bounded exterior is
-`ballExterior φ a`, with matching open-ball, sphere and closed-ball images, so the general bicollar
-and atlas apply directly. Polar coordinates come first, then `ballDiffeomorph`, then `e`. The
-nonnegative half is the part of this parametrization in the exterior, not the whole exterior.
+embedding and a `C^k` local diffeomorphism of the whole Euclidean space, and the bounded exterior is
+`ballExterior φ a`, with matching open-ball, sphere and closed-ball images. So the results on
+exteriors under embeddings of the whole space apply.
+
+The charted-space structure needs `n ≥ 1` and a `C^k` embedding with `1 ≤ k`; that it is a `C^k`
+manifold structure, and that it is the one induced from `M`, also needs `k ≤ ∞`.
 
 ## Main declarations
 
@@ -35,15 +39,17 @@ nonnegative half is the part of this parametrization in the exterior, not the wh
   the complement of the embedded closed unit ball.
 * `TauCeti.SmoothEmbedding.contMDiff_subtypeVal_boundedBallExteriorChartedSpace`: the `C^k`
   inclusion into `M`.
+* `TauCeti.SmoothEmbedding.contMDiff_iff_comp_subtypeVal_boundedBallExteriorChartedSpace`: a map
+  into the exterior is `C^k` exactly when it is `C^k` as a map into `M`.
 * `TauCeti.SmoothEmbedding.boundedBallExteriorBoundaryDiffeomorph`: the round-sphere boundary
   diffeomorphism through `e`.
 * `TauCeti.SmoothEmbedding.isClosed_boundedBallExterior`,
   `TauCeti.SmoothEmbedding.compactSpace_boundedBallExterior`,
   `TauCeti.SmoothEmbedding.connectedSpace_boundedBallExterior` and
   `TauCeti.SmoothEmbedding.frontier_boundedBallExterior`: topological consequences.
-* `TauCeti.boundedBallExterior_ofOpens_ballOpens` and
-  `TauCeti.nonempty_boundedBallExterior_ofOpens_ballOpens`: the Euclidean formula and, in positive
-  dimension, a nonempty exterior witness.
+* `TauCeti.SmoothEmbedding.nonempty_boundedBallExterior`: in positive dimension and for `1 < R`, the
+  exterior is nonempty.
+* `TauCeti.boundedBallExterior_ofOpens_ballOpens`: the exterior for the Euclidean inclusion.
 -/
 
 public section
@@ -101,7 +107,7 @@ theorem boundedBallExterior_def (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 n) k
     (ballOpens 𝔼 R) M) : boundedBallExterior e = (imageOpenUnitBall e)ᶜ :=
   (rfl)
 
-/-- Membership in the embedded open unit ball is norm membership in the source. -/
+/-- The point `e z` lies in the embedded open unit ball if and only if `‖z‖ < 1`. -/
 @[simp]
 theorem mem_imageOpenUnitBall_iff (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 n) k
     (ballOpens 𝔼 R) M) (z : ballOpens 𝔼 R) :
@@ -109,7 +115,7 @@ theorem mem_imageOpenUnitBall_iff (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 n) 
   simpa only [imageOpenUnitBall_def, mem_preimage, mem_ball_zero_iff] using
     (e.isEmbedding.injective.mem_set_image (s := Subtype.val ⁻¹' ball (0 : 𝔼) 1) (a := z))
 
-/-- Membership in the embedded unit sphere is norm membership in the source. -/
+/-- The point `e z` lies in the embedded unit sphere if and only if `‖z‖ = 1`. -/
 @[simp]
 theorem mem_imageUnitSphere_iff (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 n) k
     (ballOpens 𝔼 R) M) (z : ballOpens 𝔼 R) :
@@ -117,7 +123,7 @@ theorem mem_imageUnitSphere_iff (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 n) k
   simpa only [imageUnitSphere_def, mem_preimage, mem_sphere_zero_iff_norm] using
     (e.isEmbedding.injective.mem_set_image (s := Subtype.val ⁻¹' sphere (0 : 𝔼) 1) (a := z))
 
-/-- Membership in the embedded closed unit ball is norm membership in the source. -/
+/-- The point `e z` lies in the embedded closed unit ball if and only if `‖z‖ ≤ 1`. -/
 @[simp]
 theorem mem_imageClosedUnitBall_iff (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 n) k
     (ballOpens 𝔼 R) M) (z : ballOpens 𝔼 R) :
@@ -125,12 +131,20 @@ theorem mem_imageClosedUnitBall_iff (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 n
   simpa only [imageClosedUnitBall_def, mem_preimage, mem_closedBall_zero_iff] using
     (e.isEmbedding.injective.mem_set_image (s := Subtype.val ⁻¹' closedBall (0 : 𝔼) 1) (a := z))
 
-/-- Membership of a source-image point in the bounded exterior is the exterior norm condition. -/
+/-- The point `e z` lies in the bounded exterior if and only if `1 ≤ ‖z‖`. -/
 @[simp]
 theorem mem_boundedBallExterior_iff (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 n) k
     (ballOpens 𝔼 R) M) (z : ballOpens 𝔼 R) :
     e z ∈ boundedBallExterior e ↔ 1 ≤ ‖(z : 𝔼)‖ := by
   simp only [boundedBallExterior_def, mem_compl_iff, mem_imageOpenUnitBall_iff, not_lt]
+
+/-- In positive dimension, the bounded exterior of a ball embedded with radius `R > 1` is nonempty:
+it contains the embedded unit sphere. -/
+theorem nonempty_boundedBallExterior [NeZero n] (hR : 1 < R)
+    (e : SmoothEmbedding 𝓘(ℝ, 𝔼) (𝓡 n) k (ballOpens 𝔼 R) M) : (boundedBallExterior e).Nonempty := by
+  have hu : ‖EuclideanSpace.single (0 : Fin n) (1 : ℝ)‖ = 1 := by simp
+  exact ⟨e ⟨EuclideanSpace.single 0 1, mem_ballOpens.2 (hu.trans_lt hR)⟩,
+    (mem_boundedBallExterior_iff e _).2 hu.ge⟩
 
 /-- The embedded closed unit ball is the range of `e` restricted to the closed unit ball. -/
 theorem imageClosedUnitBall_eq_range (hR : 1 < R)
@@ -253,20 +267,18 @@ theorem boundedBallExterior_eq_ballExterior (hR : 1 < R)
 
 variable [IsManifold (𝓡 n) k M] in
 /-- The bounded exterior is closed. -/
-theorem isClosed_boundedBallExterior (hR : 1 < R)
-    (e : SmoothEmbedding (𝓡 n) (𝓡 n) k (ballOpens 𝔼 R) M) (hk : 1 ≤ k) :
-    IsClosed (boundedBallExterior e) := by
-  rw [boundedBallExterior_eq_ballExterior hR e]
-  exact (isOpenEmbedding_comp_ballDiffeomorph (zero_lt_one.trans hR) e hk).isClosed_ballExterior
+theorem isClosed_boundedBallExterior (e : SmoothEmbedding (𝓡 n) (𝓡 n) k (ballOpens 𝔼 R) M)
+    (hk : 1 ≤ k) : IsClosed (boundedBallExterior e) := by
+  rw [boundedBallExterior_def, imageOpenUnitBall_def]
+  exact ((e.isOpenEmbedding (by simp) hk).isOpenMap _
+    (isOpen_ball.preimage continuous_subtypeVal)).isClosed_compl
 
 variable [CompactSpace M] [IsManifold (𝓡 n) k M] in
 /-- The bounded exterior in a compact manifold is a compact space. -/
-theorem compactSpace_boundedBallExterior (hR : 1 < R)
+theorem compactSpace_boundedBallExterior
     (e : SmoothEmbedding (𝓡 n) (𝓡 n) k (ballOpens 𝔼 R) M) (hk : 1 ≤ k) :
-    CompactSpace (boundedBallExterior e) := by
-  rw [boundedBallExterior_eq_ballExterior hR e]
-  exact (isOpenEmbedding_comp_ballDiffeomorph
-    (zero_lt_one.trans hR) e hk).compactSpace_ballExterior
+    CompactSpace (boundedBallExterior e) :=
+  isCompact_iff_compactSpace.1 (isClosed_boundedBallExterior e hk).isCompact
 
 variable [T2Space M] [PreconnectedSpace M] [IsManifold (𝓡 n) k M] in
 /-- In a preconnected manifold of dimension at least two, the bounded exterior is connected. -/
@@ -344,6 +356,16 @@ private theorem contMDiff_subtypeVal_ballExterior_of_eq [IsManifold (𝓡 (m + 1
   subst C
   exact hφ.contMDiff_subtypeVal_ballExteriorChartedSpace hφd ha
 
+private theorem contMDiff_iff_comp_subtypeVal_ballExterior_of_eq {E' H' P : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace P] [ChartedSpace H' P] [IsManifold (𝓡 (m + 1)) k X] (hφ : IsOpenEmbedding φ)
+    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (m + 1)) k φ) (hk : k ≤ ∞) (ha : 0 < a)
+    (hC : C = ballExterior φ a) {g : P → C} :
+    letI := ballExteriorChartedSpace_of_eq (m := m) hφ ha hC
+    ContMDiff I' (𝓡∂ (m + 1)) k g ↔ ContMDiff I' (𝓡 (m + 1)) k (Subtype.val ∘ g) := by
+  subst C
+  exact hφ.contMDiff_iff_comp_subtypeVal_ballExteriorChartedSpace hφd hk ha
+
 private def ballExteriorBoundaryDiffeomorph_of_eq (hφ : IsOpenEmbedding φ) (ha : 0 < a)
     (hC : C = ballExterior φ a) :
     letI := ballExteriorChartedSpace_of_eq (m := m) hφ ha hC
@@ -365,34 +387,16 @@ end TauCeti.SmoothEmbedding
 
 namespace TauCeti
 
-/-- For the Euclidean inclusion, the exterior is the complement of the open unit ball. -/
+/-- For the inclusion of the open ball of radius `R ≥ 1` in Euclidean space, the exterior is the
+complement of the open unit ball. -/
 theorem boundedBallExterior_ofOpens_ballOpens (n : ℕ) {k : WithTop ℕ∞} {R : ℝ}
-    (hR : 1 < R) :
+    (hR : 1 ≤ R) :
     SmoothEmbedding.boundedBallExterior
       (SmoothEmbedding.ofOpens (n := k) (ballOpens (EuclideanSpace ℝ (Fin n)) R)) =
       (ball (0 : EuclideanSpace ℝ (Fin n)) 1)ᶜ := by
-  rw [SmoothEmbedding.boundedBallExterior_eq_ballExterior hR]
-  ext x
-  simp only [mem_ballExterior, mem_compl_iff, Function.comp_def,
-    SmoothEmbedding.ofOpens_apply, coe_ballDiffeomorph_apply,
-    OpenPartialHomeomorph.univBall_image_ball hR]
-
-/-- In positive dimension, the Euclidean exterior is nonempty. -/
-theorem nonempty_boundedBallExterior_ofOpens_ballOpens (m : ℕ) {k : WithTop ℕ∞} {R : ℝ} :
-    (SmoothEmbedding.boundedBallExterior
-      (SmoothEmbedding.ofOpens (n := k)
-        (ballOpens (EuclideanSpace ℝ (Fin (m + 1))) R))).Nonempty := by
-  let u : EuclideanSpace ℝ (Fin (m + 1)) :=
-    EuclideanSpace.single (0 : Fin (m + 1)) (1 : ℝ)
-  have hu : ‖u‖ = 1 := by simp [u]
-  refine ⟨(2 : ℝ) • u, ?_⟩
-  rw [SmoothEmbedding.boundedBallExterior_def, Set.mem_compl_iff,
-    SmoothEmbedding.imageOpenUnitBall_def]
-  rintro ⟨z, hz, heq⟩
-  rw [Set.mem_preimage, mem_ball_zero_iff] at hz
-  simp only [SmoothEmbedding.ofOpens_apply] at heq
-  rw [heq, norm_smul, hu, mul_one, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] at hz
-  norm_num at hz
+  rw [SmoothEmbedding.boundedBallExterior_def, SmoothEmbedding.imageOpenUnitBall_def,
+    SmoothEmbedding.coe_ofOpens, image_preimage_eq_of_subset fun x hx ↦
+      ⟨⟨x, mem_ballOpens.2 ((mem_ball_zero_iff.1 hx).trans_le hR)⟩, rfl⟩]
 
 end TauCeti
 
@@ -449,7 +453,8 @@ theorem boundary_boundedBallExteriorChartedSpace [NeZero n] (hR : 1 < R) (hk : 1
       (isOpenEmbedding_comp_ballDiffeomorph (zero_lt_one.trans hR) e hk)
       (unitBallParameter_pos hR) (boundedBallExterior_eq_ballExterior hR e)
 
-/-- For `1 ≤ k`, the interior of the bounded exterior avoids the embedded closed ball. -/
+/-- For `1 ≤ k`, the manifold interior of the bounded exterior is the complement of the embedded
+closed unit ball. -/
 theorem interior_boundedBallExteriorChartedSpace [NeZero n] (hR : 1 < R) (hk : 1 ≤ k)
     (e : SmoothEmbedding (𝓡 n) (𝓡 n) k
       (ballOpens (EuclideanSpace ℝ (Fin n)) R) M) :
@@ -479,6 +484,23 @@ theorem contMDiff_subtypeVal_boundedBallExteriorChartedSpace [NeZero n] (hR : 1 
       (isOpenEmbedding_comp_ballDiffeomorph (zero_lt_one.trans hR) e hk₁)
       (contMDiff_comp_ballDiffeomorph (zero_lt_one.trans hR) e hk)
       (unitBallParameter_pos hR) (boundedBallExterior_eq_ballExterior hR e)
+
+/-- For `1 ≤ k` and `k ≤ ∞`, a map into the bounded exterior, from any manifold, is `C^k` if and
+only if its composite with the inclusion into the ambient manifold is. -/
+theorem contMDiff_iff_comp_subtypeVal_boundedBallExteriorChartedSpace {E' H' P : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace P] [ChartedSpace H' P] [NeZero n] (hR : 1 < R) (hk₁ : 1 ≤ k) (hk : k ≤ ∞)
+    (e : SmoothEmbedding (𝓡 n) (𝓡 n) k (ballOpens (EuclideanSpace ℝ (Fin n)) R) M)
+    {g : P → boundedBallExterior e} :
+    letI := boundedBallExteriorChartedSpace hR e hk₁
+    ContMDiff I' (𝓡∂ n) k g ↔ ContMDiff I' (𝓡 n) k (Subtype.val ∘ g) := by
+  cases n with
+  | zero => exact (NeZero.ne 0 rfl).elim
+  | succ m =>
+    exact contMDiff_iff_comp_subtypeVal_ballExterior_of_eq
+      (isOpenEmbedding_comp_ballDiffeomorph (zero_lt_one.trans hR) e hk₁)
+      (isLocalDiffeomorph_comp_ballDiffeomorph (zero_lt_one.trans hR) e hk₁ hk)
+      hk (unitBallParameter_pos hR) (boundedBallExterior_eq_ballExterior hR e)
 
 end ChartedExterior
 

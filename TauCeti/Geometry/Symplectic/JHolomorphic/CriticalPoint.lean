@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.RealBoundary.VariableStructure
+import TauCeti.LinearAlgebra.Complex.Module
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Convex
@@ -124,6 +125,8 @@ discs with totally real boundary conditions start from.
   connected domain has finitely many critical points in each compact subset.
 * `TauCeti.exists_isTheta_pow_fderiv_of_cauchyRiemann`: the differential vanishes to a finite
   positive order at each critical point of a nonconstant solution.
+* `TauCeti.injective_fderiv_of_cauchyRiemann`: a J-holomorphic curve is immersed wherever its
+  differential does not vanish.
 * `TauCeti.finite_inter_preimage_image_inter_setOf_fderiv_eq_zero_of_cauchyRiemann_comp`: for
   compact `K, K' ⊆ Ω`, a nonconstant J-holomorphic curve has finitely many points of `K` over the
   values of `u` at its critical points in `K'`.
@@ -359,6 +362,19 @@ theorem exists_isTheta_pow_fderiv_of_cauchyRiemann (hΩ : IsOpen Ω) (hΩc : IsP
   exact ⟨m, hm, IsTheta.trans ⟨hO, (ContinuousLinearMap.apply ℝ E (1 : ℂ)).isBigO_comp _ _⟩ hθ⟩
 
 /-! ### J-holomorphic curves in local coordinates -/
+
+omit [FiniteDimensional ℝ E] in
+/-- The derivative of a pseudoholomorphic disc is injective at every point where it does not
+vanish. -/
+theorem injective_fderiv_of_cauchyRiemann {J : E → E →L[ℝ] E} {a : ℂ}
+    (hsq : ∀ v, J (u a) (J (u a) v) = -v)
+    (hCR : fderiv ℝ u a 1 + J (u a) (fderiv ℝ u a I) = 0) (hdu : fderiv ℝ u a ≠ 0) :
+    Function.Injective (fderiv ℝ u a) := by
+  have hI : fderiv ℝ u a I = J (u a) (fderiv ℝ u a 1) := by
+    rw [eq_neg_of_add_eq_zero_left hCR, map_neg, hsq, neg_neg]
+  refine (injective_iff_map_eq_zero _).2 fun z hz ↦ by_contra fun hz0 ↦ hdu ?_
+  exact ContinuousLinearMap.coe_injective (LinearMap.eq_zero_of_apply_I_eq_of_apply_eq_zero
+    (fderiv ℝ u a : ℂ →ₗ[ℝ] E) (A := (J (u a) : E →ₗ[ℝ] E)) hI hsq hz0 hz)
 
 /-- **Isolated critical points of J-holomorphic curves.** Let `u` be of class `C¹` on a connected
 open set `Ω` and solve the Cauchy–Riemann equation `∂ₜu = J(u) ∂ₛu` there, for a field `J` of

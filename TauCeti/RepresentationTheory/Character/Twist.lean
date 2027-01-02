@@ -471,6 +471,15 @@ section Group
 variable [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V] (χ : G →* kˣ)
   (ρ : Representation k G V)
 
+variable {χ ρ} in
+/-- If a subgroup `Z` acts on `ρ` through a character `ω`, then it acts on the twist of `ρ` by `χ`
+through `ω χ|_Z`. The latter character is a variable `ω'`, with the equation `ω' = ω χ|_Z` as a
+hypothesis. -/
+theorem charTwist_apply_eq_smul {Z : Subgroup G} {ω ω' : Z →* kˣ}
+    (hρ : ∀ (z : Z) v, ρ z v = ω z • v) (h : ∀ z : Z, ω' z = ω z * χ z) (z : Z) (v : V) :
+    charTwist χ ρ z v = ω' z • v := by
+  simp [hρ, h, mul_comm, mul_smul, Units.smul_def]
+
 /-- A vector fixed by `ρ g` is fixed by the twist `χ g • ρ g` when `g` is in the kernel of `χ`. -/
 theorem ker_inf_stabilizer_le_stabilizer_charTwist (v : V) :
     χ.ker ⊓ ρ.stabilizer v ≤ (charTwist χ ρ).stabilizer v := fun g hg ↦ by

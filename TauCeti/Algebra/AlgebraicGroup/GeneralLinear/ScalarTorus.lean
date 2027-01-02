@@ -28,6 +28,8 @@ the universally central quotient point of the center is a scalar point
 
 * `TauCeti.GeneralLinear.weightCocharacterPoints_const_one`: the weight cocharacter with all
   weights `1` is the scalar-matrix map on points.
+* `TauCeti.GeneralLinear.weightCocharacter_const_one_surjective`: for `0 < n` the coordinate map of
+  `t ↦ t • 1` is surjective, that is, `𝔾ₘ → GLₙ` is a closed immersion.
 * `TauCeti.GeneralLinear.mem_centerDefiningIdeal_iff`: a coordinate function lies in the center
   ideal of `GLₙ` exactly when it vanishes on scalar matrices.
 * `TauCeti.GeneralLinear.ker_weightCocharacter_const_one`: the center ideal of `GLₙ` is the kernel
@@ -54,6 +56,14 @@ theorem weightCocharacterPoints_const_one {A : Type w} [CommRing A] [Algebra R A
   rw [pointsMulEquiv_weightCocharacterPoints, pointsMulEquiv_scalarTorusPoints]
   ext i j
   simp [Matrix.diagonal_apply]
+
+variable {n} in
+/-- **The scalar matrices form a closed subgroup isomorphic to `𝔾ₘ`**: for `0 < n` the coordinate
+map `R[GLₙ] → R[T;T⁻¹]` of `t ↦ t • 1` is surjective. -/
+theorem weightCocharacter_const_one_surjective (hn : 0 < n) :
+    Function.Surjective (weightCocharacter (R := R) (N := n) fun _ ↦ 1) := by
+  refine weightCocharacter_surjective _ ((Ideal.eq_top_iff_one _).2 ?_)
+  exact Submodule.subset_span ⟨⟨0, hn⟩, rfl⟩
 
 section Field
 
