@@ -64,11 +64,6 @@ instance instContMDiffCovariantDerivativeLineConnection :
     (inferInstance : ContMDiffCovariantDerivative (leviCivitaConnection 𝓘(ℝ, ℝ) ℝ) ∞) _
     contMDiff_id_endomorphism
 
-/-- The connection on the line is of class `C¹`. -/
-instance instContMDiffCovariantDerivativeOneLineConnection :
-    ContMDiffCovariantDerivative lineConnection 1 :=
-  instContMDiffCovariantDerivativeLineConnection.of_le (by simp)
-
 /-- The Christoffel map of the connection on the line is multiplication. -/
 theorem christoffelMap_lineConnection (x v u : ℝ) :
     christoffelMap (finBasis ℝ ℝ) (lineConnection.isCovariantDerivativeOn

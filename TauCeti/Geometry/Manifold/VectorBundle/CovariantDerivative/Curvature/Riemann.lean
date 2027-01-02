@@ -62,7 +62,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   [RiemannianBundle (TangentSpace I : M → Type _)]
   (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
-  [ContMDiffCovariantDerivative cov ∞]
+  [ContMDiffCovariantDerivative cov 1]
 
 local notation "curvature" => cov.curvatureTensor (I := I) (M := M) (F := E)
   (V := TangentSpace I)

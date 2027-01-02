@@ -38,8 +38,8 @@ Manifolds*, 2nd ed., Springer GTM 176 (2018), equation (5.1) and Chapter 7, pp. 
 `R(X,Y)σ = ∇_X ∇_Y σ - ∇_Y ∇_X σ - ∇_[X,Y] σ`.
 
 The predicate `Bundle.RiemannianMetric.IsConstantCurvatureTensor` records the pointwise
-constant-curvature equation for an arbitrary smooth covariant derivative and a Riemannian
-metric. Its specialization `Bundle.ContMDiffRiemannianMetric.IsConstantCurvatureTensor`
+constant-curvature equation for an arbitrary covariant derivative of class `C¹` and a
+Riemannian metric. Its specialization `Bundle.ContMDiffRiemannianMetric.IsConstantCurvatureTensor`
 uses the Levi-Civita connection of a smooth metric, providing the curvature condition used by
 the hyperbolic-geometry layer.
 -/
@@ -186,12 +186,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M]
   [IsManifold I ∞ M]
 
-/-- A connection has constant-curvature tensor `κ` when
+/-- A `C¹` connection has constant-curvature tensor `κ` when
 `R(w,u)v = κ (⟪u,v⟫ w - ⟪w,v⟫ u)` at every point. -/
 def IsConstantCurvatureTensor
     (g : RiemannianMetric (fun x : M ↦ TangentSpace I x))
     (cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
-    (hcov : CovariantDerivative.ContMDiffCovariantDerivative cov ∞) (κ : ℝ) : Prop :=
+    (hcov : CovariantDerivative.ContMDiffCovariantDerivative cov 1) (κ : ℝ) : Prop :=
   letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g⟩
   letI := hcov
     ∀ (x : M) (w u v : TangentSpace I x),
@@ -202,7 +202,7 @@ constant-curvature equation on every tangent triple. -/
 theorem isConstantCurvatureTensor_iff
     (g : RiemannianMetric (fun x : M ↦ TangentSpace I x))
     (cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
-    (hcov : CovariantDerivative.ContMDiffCovariantDerivative cov ∞) (κ : ℝ) :
+    (hcov : CovariantDerivative.ContMDiffCovariantDerivative cov 1) (κ : ℝ) :
     g.IsConstantCurvatureTensor cov hcov κ ↔
       letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g⟩
       letI := hcov
@@ -214,7 +214,7 @@ theorem isConstantCurvatureTensor_iff
 theorem IsConstantCurvatureTensor.curvatureTensor_eq
     (g : RiemannianMetric (fun x : M ↦ TangentSpace I x))
     (cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
-    (hcov : CovariantDerivative.ContMDiffCovariantDerivative cov ∞) (κ : ℝ)
+    (hcov : CovariantDerivative.ContMDiffCovariantDerivative cov 1) (κ : ℝ)
     (h : g.IsConstantCurvatureTensor cov hcov κ)
     (x : M) (w u v : TangentSpace I x) :
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g⟩
