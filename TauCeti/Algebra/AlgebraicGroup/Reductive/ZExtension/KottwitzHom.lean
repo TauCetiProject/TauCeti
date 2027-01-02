@@ -45,13 +45,13 @@ for morphisms of z-extensions. Surjectivity of `κ_G` is reduced here to that of
 
 ## Main results
 
-* `TauCeti.IsZExtension.kottwitzHom_mapDomain`: the value of `κ_G` at the image of a point of
+* `TauCeti.IsZExtension.kottwitzHom_mapDomain_cover`: the value of `κ_G` at the image of a point of
   `Gt(K)`. By `TauCeti.IsZExtension.eq_kottwitzHom` this determines `κ_G`.
-* `TauCeti.IsZExtension.kottwitzHom_mapDomain_of_comm`,
+* `TauCeti.IsZExtension.kottwitzHom_mapDomain`,
   `TauCeti.IsZExtension.kottwitzInvariant_mapDomain`: naturality for morphisms of z-extensions.
-* `TauCeti.IsZExtension.kottwitzHom_mapDomain_toCocharacter`: for a homomorphism from `G` to a torus
-  `S`, the homomorphisms `κ_G` and `κ_S` are compatible. In particular this computes `κ_G` if `G`
-  is a torus.
+* `TauCeti.IsZExtension.multiplicativeTypeKottwitzHom_mapDomain`: for a homomorphism from `G` to a
+  torus `S`, the homomorphisms `κ_G` and `κ_S` are compatible. In particular this computes `κ_G` if
+  `G` is a torus.
 * `TauCeti.IsZExtension.kottwitzHom_mapValue`: compatibility with `σ`.
 * `TauCeti.IsZExtension.kottwitzHom_surjective`: `κ_G` is surjective if `o` and `Gt(K) → Gt^ab(K)`
   are.
@@ -116,9 +116,9 @@ private theorem ker_mapDomain_le_ker_coverKottwitzHom :
   rw [MonoidHom.mem_ker, coverKottwitzHom_apply, hz, kottwitzHom_mapDomain hab hN o hker,
     toAdd_ofAdd]
   obtain ⟨c, hc⟩ := Coinvariants.mk_surjective _ (MultiplicativeType.kottwitzHom hker hN o z).toAdd
-  rw [← hc, Coinvariants.map_mk, Coinvariants.map_mk, IntertwiningMap.coe_res,
-    IntertwiningMap.coe_res, ← kernelCocharacterMap_def,
-    (h.exact_kernelCocharacterMap_mkQ M).apply_apply_eq_zero, map_zero, ofAdd_zero]
+  rw [← hc, ← kernelCocharacterMap_def]
+  simp [-kernelCocharacterMap_apply, -Subrepresentation.coe_mkQ,
+    (h.exact_kernelCocharacterMap_mkQ M).apply_apply_eq_zero]
 
 /-- **The Kottwitz homomorphism of a reductive group.** Let `1 → Z → Gt → G → 1` be a z-extension
 over `k` such that `Gt^ab` splits over the normal extension `M` of `k`, and let `L` be a
@@ -126,7 +126,7 @@ finite Galois extension of `K` that contains `M`, such that the norms from `L` t
 fields of `L / K` are surjective. For a homomorphism `o : Kˣ → ℤ` this is the homomorphism from
 `G(K)` to the coinvariants of `Gal(L/K)` on `π₁(G) = X_*(Gt^ab) / X_*(Z)` which sends the image of a
 point `g` of `Gt(K)` to the class of the value of the Kottwitz homomorphism of the torus `Gt^ab` at
-the image of `g`; see `kottwitzHom_mapDomain`. -/
+the image of `g`; see `kottwitzHom_mapDomain_cover`. -/
 noncomputable def kottwitzHom :
     WithConv (G.obj →ₐ[k] K) →* Multiplicative (Representation.Coinvariants
       ((h.fundamentalGroupRepresentation M).comp (restrictRestrictAlgEquivMapHom k M K L))) :=
@@ -136,7 +136,8 @@ noncomputable def kottwitzHom :
 /-- The Kottwitz homomorphism of `G` at the image of a point `g` of `Gt(K)` is the image of the
 value of the Kottwitz homomorphism of `Gt^ab` at `g^ab`. Every point of `G(K)` is the image of a
 point of `Gt(K)`, by `TauCeti.IsZExtension.mapDomain_surjective`. -/
-theorem kottwitzHom_mapDomain (g : WithConv (Gt.obj →ₐ[k] K)) :
+@[simp]
+theorem kottwitzHom_mapDomain_cover (g : WithConv (Gt.obj →ₐ[k] K)) :
     h.kottwitzHom hab hN o (BialgHom.mapDomain f.hom.hom g) =
       .ofAdd (Coinvariants.map _ _
         ((h.kernelCocharacterMap M).range.mkQ.res (restrictRestrictAlgEquivMapHom k M K L))
@@ -155,17 +156,17 @@ theorem eq_kottwitzHom {κ : WithConv (G.obj →ₐ[k] K) →* Multiplicative (R
           (BialgHom.mapDomain h.coverAbelianizationι.hom g)).toAdd)) :
     κ = h.kottwitzHom hab hN o :=
   (MonoidHom.cancel_right (h.mapDomain_surjective K)).1 <| MonoidHom.ext fun g ↦
-    (hκ g).trans (h.kottwitzHom_mapDomain hab hN o g).symm
+    (hκ g).trans (h.kottwitzHom_mapDomain_cover hab hN o g).symm
 
 /-- If the cocharacter `λ` represents the Kottwitz invariant of `g^ab` in `X_*(Gt^ab)_{Gal(L/K)}`,
 its class in `π₁(G)` represents the Kottwitz invariant of the image of `g` in `G(K)`. -/
-theorem kottwitzHom_mapDomain_eq_ofAdd_mk {g : WithConv (Gt.obj →ₐ[k] K)}
+theorem kottwitzHom_mapDomain_cover_eq_ofAdd_mk {g : WithConv (Gt.obj →ₐ[k] K)}
     {l : CocharacterGroup k M h.coverAbelianization}
     (hl : MultiplicativeType.kottwitzHom (L := L) hab hN o
       (BialgHom.mapDomain h.coverAbelianizationι.hom g) = .ofAdd (Coinvariants.mk _ l)) :
     h.kottwitzHom hab hN o (BialgHom.mapDomain f.hom.hom g) =
       .ofAdd (Coinvariants.mk _ (Submodule.Quotient.mk l)) := by
-  rw [kottwitzHom_mapDomain, hl, toAdd_ofAdd, Coinvariants.map_mk, IntertwiningMap.coe_res,
+  rw [kottwitzHom_mapDomain_cover, hl, toAdd_ofAdd, Coinvariants.map_mk, IntertwiningMap.coe_res,
     Subrepresentation.coe_mkQ, Submodule.mkQ_apply]
 
 /-- Every point of `G(K)` is the image of a point `g` of `Gt(K)`, and the Kottwitz invariant of
@@ -192,13 +193,13 @@ theorem kottwitzHom_surjective (ho : Surjective o)
   obtain ⟨t, ht⟩ := MultiplicativeType.kottwitzHom_surjective hab hN ho
     (.ofAdd (Coinvariants.mk _ l))
   obtain ⟨g, rfl⟩ := hs t
-  exact ⟨_, (h.kottwitzHom_mapDomain_eq_ofAdd_mk hab hN o ht).trans
+  exact ⟨_, (h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN o ht).trans
     (by rw [hx, ofAdd_toAdd])⟩
 
 /-- **Naturality of the Kottwitz homomorphism.** For a morphism of z-extensions, that is,
 homomorphisms `Gt → Gt'` and `G → G'` which commute with the projections, the Kottwitz homomorphisms
 carry the map `G(K) → G'(K)` to the map induced by `π₁(G) → π₁(G')`. -/
-theorem kottwitzHom_mapDomain_of_comm (h' : IsZExtension f')
+theorem kottwitzHom_mapDomain (h' : IsZExtension f')
     (hab' : SplitsOver k M h'.coverAbelianization)
     {p : G' ⟶ G} {q : Gt' ⟶ Gt} (w : f' ≫ q = p ≫ f) (b : WithConv (G.obj →ₐ[k] K)) :
     h'.kottwitzHom hab' hN o (BialgHom.mapDomain p.hom.hom b) =
@@ -212,13 +213,13 @@ theorem kottwitzHom_mapDomain_of_comm (h' : IsZExtension f')
     simp only [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
       hw]
   have hg' : BialgHom.mapDomain h'.coverAbelianizationι.hom (BialgHom.mapDomain q.hom.hom g) =
-      BialgHom.mapDomain (h.coverAbelianizationMap h' q).hom
+      BialgHom.mapDomain (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom
         (BialgHom.mapDomain h.coverAbelianizationι.hom g) := by
     simp only [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
-      coverAbelianizationMap_comp_coverAbelianizationι]
-  rw [hg, h.kottwitzHom_mapDomain_eq_ofAdd_mk hab hN o hl,
-    h'.kottwitzHom_mapDomain_eq_ofAdd_mk hab' hN o
-      (l := cocharacterMap M (h.coverAbelianizationMap h' q).hom l)]
+      liftCoverAbelianization_comp_coverAbelianizationι]
+  rw [hg, h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN o hl,
+    h'.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab' hN o
+      (l := cocharacterMap M (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom l)]
   · simp
   · rw [hg', MultiplicativeType.kottwitzHom_mapDomain hab' hN o hab, hl, toAdd_ofAdd,
       Coinvariants.map_mk, IntertwiningMap.coe_res, BialgHom.cocharacterIntertwiningMap_apply]
@@ -226,7 +227,7 @@ theorem kottwitzHom_mapDomain_of_comm (h' : IsZExtension f')
 /-- **Compatibility with homomorphisms to tori.** For a homomorphism `s` from `G` to a torus `S`
 that splits over `M`, the Kottwitz homomorphisms carry the map `G(K) → S(K)` to the map induced by
 `π₁(G) → X_*(S)`. If `G` is itself a torus, `s` can be the identity, and this computes `κ_G`. -/
-theorem kottwitzHom_mapDomain_toCocharacter {S : CommHopfAlgCat.{u} k} [Coalgebra.IsCocomm k S]
+theorem multiplicativeTypeKottwitzHom_mapDomain {S : CommHopfAlgCat.{u} k} [Coalgebra.IsCocomm k S]
     [Group.FG (CharacterGroup k M S)] [IsMulTorsionFree (CharacterGroup k M S)]
     (hS : SplitsOver k M S) (s : S ⟶ G.obj) (b : WithConv (G.obj →ₐ[k] K)) :
     MultiplicativeType.kottwitzHom hS hN o (BialgHom.mapDomain s.hom b) =
@@ -240,7 +241,7 @@ theorem kottwitzHom_mapDomain_toCocharacter {S : CommHopfAlgCat.{u} k} [Coalgebr
     simp only [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
       liftCoverAbelianization_comp_coverAbelianizationι]
   rw [hg, MultiplicativeType.kottwitzHom_mapDomain hS hN o hab, hl,
-    h.kottwitzHom_mapDomain_eq_ofAdd_mk hab hN o hl]
+    h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN o hl]
   simp
 
 /-- **Independence of the auxiliary extension.** If the finite Galois extension `L` of `K` is
@@ -262,8 +263,8 @@ theorem compMap_kottwitzHom_of_tower {L' : Type u} [Field L'] [Algebra k L'] [Al
   have hl' := MultiplicativeType.compMap_kottwitzHom_of_tower hab hN o hN'
     (BialgHom.mapDomain h.coverAbelianizationι.hom g)
   rw [hl, toAdd_ofAdd, Coinvariants.compMap_mk] at hl'
-  rw [h.kottwitzHom_mapDomain_eq_ofAdd_mk hab hN' o hl,
-    h.kottwitzHom_mapDomain_eq_ofAdd_mk hab hN o (by rw [hl', ofAdd_toAdd])]
+  rw [h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN' o hl,
+    h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN o (by rw [hl', ofAdd_toAdd])]
   simp
 
 section Frobenius
@@ -283,11 +284,11 @@ theorem kottwitzHom_mapValue {b : WithConv (G.obj →ₐ[k] K)} {x : h.Fundament
       .ofAdd (Coinvariants.mk _
         (h.fundamentalGroupRepresentation M (AlgEquiv.restrictNormalHom M φ) x)) := by
   obtain ⟨g, l, rfl, hl⟩ := h.exists_mapDomain_eq_and_kottwitzHom_eq hab hN o b
-  rw [h.kottwitzHom_mapDomain_eq_ofAdd_mk hab hN o hl, EmbeddingLike.apply_eq_iff_eq,
+  rw [h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN o hl, EmbeddingLike.apply_eq_iff_eq,
     Coinvariants.mk_eq_iff] at hx
   have hl' := MultiplicativeType.kottwitzHom_mapValue hab hN o hφ ho hl
   rw [← BialgHom.mapDomain_mapValue_apply] at hl'
-  rw [← BialgHom.mapDomain_mapValue_apply, h.kottwitzHom_mapDomain_eq_ofAdd_mk hab hN o hl',
+  rw [← BialgHom.mapDomain_mapValue_apply, h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN o hl',
     EmbeddingLike.apply_eq_iff_eq, Coinvariants.mk_eq_iff,
     ← Subrepresentation.quotient_apply_quotientMk, ← map_sub]
   exact Representation.apply_restrictNormalHom_mem_coinvariantsKer _ hφ hx
@@ -373,7 +374,7 @@ theorem kottwitzInvariant_mapDomain (h' : IsZExtension f')
         (h.kottwitzInvariant hab hN ho c).toAdd) := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, kottwitzInvariant_mk, kottwitzInvariant_mk,
-    h.kottwitzHom_mapDomain_of_comm hab hN o h' hab' w, toAdd_ofAdd, toAdd_ofAdd]
+    h.kottwitzHom_mapDomain hab hN o h' hab' w, toAdd_ofAdd, toAdd_ofAdd]
   exact congrArg _ (LinearMap.congr_fun (Coinvariants.compMap_comp_map _ _ _ _ rfl
     (congrFun (IntertwiningMap.coe_res _ _))) _)
 

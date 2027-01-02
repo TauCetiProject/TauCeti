@@ -12,11 +12,12 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.Derived.Character
 import TauCeti.Algebra.AlgebraicGroup.Derived.FreeBaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Rational
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Exact
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Normal
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Image
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
@@ -62,6 +63,8 @@ coinvariants of `O(Gt)`, and the projection `Gt → Gt^ab` is its inclusion into
 
 ## Main results
 
+* `TauCeti.IsZExtension.isShortExact_coverAbelianizationι`: the quotient `Gt → Gt^ab` has the
+  derived subgroup of `Gt` as its kernel.
 * `TauCeti.IsZExtension.splitsOver_kernelTorus`: if `Gt^ab` splits over `M`, then so does `Z`.
 * `TauCeti.IsZExtension.exists_finiteGalois_splitsOver`: in characteristic zero, `Gt^ab` splits over
   a finite Galois extension of `k`.
@@ -94,7 +97,9 @@ variable {k : Type u} [Field k] {G Gt G' Gt' G'' Gt'' : FiniteTypeCommHopfAlgCat
 section Abelianization
 
 /-- The coordinate ring of the abelianization `Gt^ab` of the covering group of a z-extension
-`Gt → G`, the quotient of `Gt` by its derived subgroup. -/
+`Gt → G`, the quotient of `Gt` by its derived subgroup. As an object it depends only on `Gt`. The
+z-extension is an argument because the group is used through instances that need it: its characters
+are torsion-free because `Gt` is reductive. -/
 noncomputable def coverAbelianization (_h : IsZExtension f) : CommHopfAlgCat.{u} k :=
   CommHopfAlgCat.coinvariants (CommHopfAlgCat.isNormal_derivedDefiningIdeal Gt.obj)
 
@@ -116,6 +121,24 @@ instance : Algebra.FiniteType k h.coverAbelianization :=
 theorem coverAbelianizationι_injective : Function.Injective h.coverAbelianizationι.hom :=
   CommHopfAlgCat.hopfSubalgebraι_injective
     (CommHopfAlgCat.isNormal_derivedDefiningIdeal Gt.obj).isHopfSubalgebra_coinvariants
+
+/-- **The sequence `1 → Gt_der → Gt → Gt^ab → 1` is exact**, for the derived subgroup `Gt_der`. -/
+theorem isShortExact_coverAbelianizationι :
+    CommHopfAlgCat.IsShortExact h.coverAbelianizationι
+      (CommHopfAlgCat.mkQuotient Gt.obj (CommHopfAlgCat.derivedDefiningIdeal Gt.obj)) :=
+  CommHopfAlgCat.isShortExact_coinvariantsι_mkQuotient
+    (CommHopfAlgCat.isNormal_derivedDefiningIdeal Gt.obj)
+
+/-- The functions on `Gt` which come from `Gt^ab` are those invariant under the derived subgroup. -/
+theorem mem_range_coverAbelianizationι_iff {x : Gt.obj} :
+    x ∈ Set.range h.coverAbelianizationι.hom ↔
+      x ∈ (CommHopfAlgCat.derivedDefiningIdeal (R := k) Gt.obj).coinvariants :=
+  SetLike.ext_iff.1 (CommHopfAlgCat.range_hopfSubalgebraι
+    (CommHopfAlgCat.isNormal_derivedDefiningIdeal Gt.obj).isHopfSubalgebra_coinvariants) x
+
+/-- Homomorphisms out of `Gt^ab` are determined by their composites with `Gt → Gt^ab`. -/
+instance : Mono h.coverAbelianizationι :=
+  ConcreteCategory.mono_of_injective _ h.coverAbelianizationι_injective
 
 /-- The characters of the abelianization of the covering group form a torsion-free group, since
 they are characters of the smooth connected group `Gt`. -/
@@ -144,39 +167,11 @@ theorem liftCoverAbelianization_comp_coverAbelianizationι (s : S ⟶ Gt.obj) :
   CommHopfAlgCat.liftCoinvariants_comp_coinvariantsι
     (CommHopfAlgCat.isNormal_derivedDefiningIdeal Gt.obj) s _
 
-omit [Coalgebra.IsCocomm k S] in
-/-- Homomorphisms out of `Gt^ab` are determined by their composites with `Gt → Gt^ab`. -/
-theorem coverAbelianization_hom_ext {r s : S ⟶ h.coverAbelianization}
-    (hrs : r ≫ h.coverAbelianizationι = s ≫ h.coverAbelianizationι) : r = s := by
-  ext x
-  exact h.coverAbelianizationι_injective (ConcreteCategory.congr_hom hrs x)
-
 /-- The projection `Gt → Gt^ab` factors through the identity of `Gt^ab`. -/
 @[simp]
 theorem liftCoverAbelianization_coverAbelianizationι :
     h.liftCoverAbelianization h.coverAbelianizationι = 𝟙 _ :=
-  h.coverAbelianization_hom_ext (by simp)
-
-/-- If the range of a morphism `p` of coordinate rings contains every function on `Spec H` that is
-invariant under the derived subgroup, then so does the range of its scalar extension. -/
-private theorem mem_range_baseChangeMap {F K : Type u} [Field F] [Field K] [Algebra F K]
-    {A H : CommHopfAlgCat.{u} F} (p : A ⟶ H)
-    (hp : ∀ x ∈ (CommHopfAlgCat.derivedDefiningIdeal (R := F) H).coinvariants, x ∈ Set.range p.hom)
-    {z : CommHopfAlgCat.baseChange (K := K) H}
-    (hz : z ∈ (CommHopfAlgCat.derivedDefiningIdeal (R := K)
-      (CommHopfAlgCat.baseChange (K := K) H)).coinvariants) :
-    z ∈ Set.range (CommHopfAlgCat.baseChangeMap (K := K) p).hom := by
-  rw [← CommHopfAlgCat.baseChangeHopfIdeal_derivedDefiningIdeal,
-    CommHopfAlgCat.coinvariants_baseChangeHopfIdeal] at hz
-  obtain ⟨y, rfl⟩ := hz
-  induction y with
-  | tmul s x =>
-    obtain ⟨a, ha⟩ := hp x x.property
-    exact ⟨s ⊗ₜ a, by simp [ha]⟩
-  | add x y hx hy =>
-    obtain ⟨a, ha⟩ := hx
-    obtain ⟨b, hb⟩ := hy
-    exact ⟨a + b, by rw [map_add, ha, hb, map_add]⟩
+  (cancel_mono h.coverAbelianizationι).1 (by simp)
 
 /-- If `Gt^ab` splits over `M`, the absolute Galois group of `M` acts trivially on the characters of
 `Gt`, because they are characters of `Gt^ab`. -/
@@ -185,17 +180,14 @@ private theorem smul_geometricCharacterGroup_cover_eq {M : Type u} [Field M] [Al
     (χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.baseChange (K := M) Gt.obj)) :
     σ • χ = χ := by
   let ι := CommHopfAlgCat.baseChangeMap (K := M) h.coverAbelianizationι
-  have hι : Function.Injective (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure M) ι).hom := by
-    simp only [ι, CommHopfAlgCat.hom_baseChangeMap]
-    exact Module.Flat.lTensor_preserves_injective_linearMap (M := AlgebraicClosure M) _
-      (Module.Flat.lTensor_preserves_injective_linearMap (M := M)
-        h.coverAbelianizationι.hom.toLinearMap h.coverAbelianizationι_injective)
-  have hmem (x : Gt.obj) (hx : x ∈ (CommHopfAlgCat.derivedDefiningIdeal Gt.obj).coinvariants) :
-      x ∈ Set.range h.coverAbelianizationι.hom :=
-    (SetLike.ext_iff.1 (CommHopfAlgCat.range_hopfSubalgebraι
-      (CommHopfAlgCat.isNormal_derivedDefiningIdeal Gt.obj).isHopfSubalgebra_coinvariants) x).2 hx
+  have hι : Function.Injective (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure M) ι).hom :=
+    CommHopfAlgCat.baseChangeMap_injective _
+      (CommHopfAlgCat.baseChangeMap_injective _ h.coverAbelianizationι_injective)
   -- As a function on `Gt`, the character `χ` is invariant under the derived subgroup.
-  obtain ⟨y, hy⟩ := mem_range_baseChangeMap ι (fun _ ↦ mem_range_baseChangeMap _ hmem)
+  obtain ⟨y, hy⟩ :=
+    CommHopfAlgCat.mem_range_baseChangeMap_of_mem_coinvariants_derivedDefiningIdeal ι
+    (fun _ ↦ CommHopfAlgCat.mem_range_baseChangeMap_of_mem_coinvariants_derivedDefiningIdeal _
+      fun _ ↦ h.mem_range_coverAbelianizationι_iff.2)
     (χ.isGroupLikeElem_val.mem_coinvariants_iff.2 χ.sub_one_mem_derivedDefiningIdeal)
   obtain ⟨g, hg⟩ := (groupLikeBaseChange_bijective (K := AlgebraicClosure M) hab).2
     ⟨y, (isGroupLikeElem_map_iff_of_injective _ hι).1 (hy ▸ χ.isGroupLikeElem_val)⟩
@@ -211,19 +203,14 @@ torsion-free group. -/
 theorem splitsOver_kernelTorus {M : Type u} [Field M] [Algebra k M]
     (hab : SplitsOver k M h.coverAbelianization) : SplitsOver k M h.kernelTorus.obj.obj := by
   let Ω := AlgebraicClosure M
-  let H := (Gt.baseChange (K := M)).baseChange (K := Ω)
   have hex := (h.isShortExact.baseChange M).baseChange Ω
   have hZ := h.kernelTorus.property.baseChange M
-  have hH : reductiveCommHopfAlgProperty Ω H :=
-    (h.reductive_cover.baseChange (K := M)).baseChange (K := Ω)
   have hcent : (HopfIdeal.kerOfSurjective _ hex.surjective).IsCentral := by
-    have : Algebra.Smooth Ω H := hH.smooth
-    rw [hex.kerOfSurjective_eq_kernelHopfIdeal]
-    let e : h.kernelTorus.obj.baseChange.baseChange ≅ FiniteTypeCommHopfAlgCat.quotient H _ :=
-      ObjectProperty.isoMk _ hex.kernelIso.symm
-    exact (CommHopfAlgCat.isNormal_kernelHopfIdeal _).isCentral_of_multiplicativeType (H := H)
-      hH.geometricallyConnected
-        ((torusCommHopfAlgProperty Ω).prop_of_iso e (hZ.baseChange Ω)).multiplicativeType
+    rw [hex.kerOfSurjective_eq_kernelHopfIdeal,
+      ← CommHopfAlgCat.baseChangeHopfIdeal_kernelHopfIdeal,
+      ← CommHopfAlgCat.baseChangeHopfIdeal_kernelHopfIdeal]
+    exact CommHopfAlgCat.isCentral_baseChangeHopfIdeal
+      (CommHopfAlgCat.isCentral_baseChangeHopfIdeal h.isCentral_kernel)
   have : IsMulTorsionFree (CommHopfAlgCat.geometricCharacterGroup
       (h.kernelTorus.obj.baseChange (K := M)).obj) :=
     CommHopfAlgCat.isMulTorsionFree_geometricCharacterGroup _ (hZ.geometricallyReduced M _)
@@ -239,8 +226,8 @@ theorem splitsOver_kernelTorus {M : Type u} [Field M] [Algebra k M]
     h.smul_geometricCharacterGroup_cover_eq hab]
 
 /-- **A splitting field.** In characteristic zero, the abelianization `Gt^ab` of the covering group
-of a z-extension is a torus which splits over a finite Galois extension of `k`. By
-`splitsOver_kernelTorus` the kernel `Z` splits over the same extension. -/
+of a z-extension splits over a finite Galois extension of `k`. By `splitsOver_kernelTorus` the
+kernel `Z` splits over the same extension. -/
 theorem exists_finiteGalois_splitsOver [CharZero k] :
     ∃ M : FiniteGaloisIntermediateField k (AlgebraicClosure k),
       SplitsOver k M h.coverAbelianization := by
@@ -293,37 +280,13 @@ noncomputable abbrev fundamentalGroupRepresentation :
 `Subrepresentation.mkQ_surjective`. -/
 theorem exact_kernelCocharacterMap_mkQ :
     Function.Exact (h.kernelCocharacterMap M) (h.kernelCocharacterMap M).range.mkQ := fun l ↦ by
-  rw [Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-  exact Iff.rfl
+  rw [Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+    Subrepresentation.mem_toSubmodule, IntertwiningMap.mem_range']
 
 section Map
 
 variable (h' : IsZExtension f') (h'' : IsZExtension f'') {p : G' ⟶ G} {q : Gt' ⟶ Gt}
   {p' : G'' ⟶ G'} {q' : Gt'' ⟶ Gt'}
-
-/-- The homomorphism `Gt^ab → Gt'^ab` induced by a homomorphism `Gt → Gt'` of the covering groups of
-two z-extensions. -/
-noncomputable def coverAbelianizationMap (q : Gt' ⟶ Gt) :
-    h'.coverAbelianization ⟶ h.coverAbelianization :=
-  h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)
-
-/-- The induced homomorphism of abelianizations is compatible with the projections. -/
-@[reassoc (attr := simp)]
-theorem coverAbelianizationMap_comp_coverAbelianizationι (q : Gt' ⟶ Gt) :
-    h.coverAbelianizationMap h' q ≫ h.coverAbelianizationι = h'.coverAbelianizationι ≫ q.hom :=
-  h.liftCoverAbelianization_comp_coverAbelianizationι _
-
-/-- The identity of `Gt` induces the identity of `Gt^ab`. -/
-@[simp]
-theorem coverAbelianizationMap_id : h.coverAbelianizationMap h (𝟙 Gt) = 𝟙 _ :=
-  h.coverAbelianization_hom_ext (by simp)
-
-/-- The homomorphism of abelianizations induced by a composite is the composite of the induced
-homomorphisms. -/
-theorem coverAbelianizationMap_comp (q' : Gt'' ⟶ Gt') (q : Gt' ⟶ Gt) :
-    h.coverAbelianizationMap h'' (q' ≫ q) =
-      h'.coverAbelianizationMap h'' q' ≫ h.coverAbelianizationMap h' q :=
-  h.coverAbelianization_hom_ext (by simp)
 
 /-- **Functoriality of the fundamental group.** A morphism of z-extensions, that is, homomorphisms
 `Gt → Gt'` and `G → G'` which commute with the projections, induces a map `π₁(G) → π₁(G')`. It sends
@@ -332,19 +295,23 @@ noncomputable def fundamentalGroupMap (w : f' ≫ q = p ≫ f) :
     (h.fundamentalGroupRepresentation M).IntertwiningMap (h'.fundamentalGroupRepresentation M) :=
   (h.kernelCocharacterMap M).range.liftQ
     ((h'.kernelCocharacterMap M).range.mkQ.comp
-      (cocharacterIntertwiningMap M (h.coverAbelianizationMap h' q).hom)) <| by
+      (cocharacterIntertwiningMap M
+        (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom)) <| by
     obtain ⟨r, hr, -⟩ := h'.isShortExact.existsUnique_comp_eq (φ := q.hom ≫ h.kernelι) <| by
       have hw : f'.hom ≫ q.hom = p.hom ≫ f.hom := congrArg (·.hom) w
       rw [reassoc_of% hw, h.isShortExact.comp_eq_unit_comp_counit]
       exact _root_.CommHopfAlgCat.hom_ext (BialgHom.unitBialgHom_comp_counitBialgHom_comp _)
-    have hz : h.coverAbelianizationMap h' q ≫ h.coverAbelianizationι ≫ h.kernelι =
-        (h'.coverAbelianizationι ≫ h'.kernelι) ≫ r := by simp [hr]
-    have hr' : (cocharacterIntertwiningMap M (h.coverAbelianizationMap h' q).hom).comp
+    have hz : h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom) ≫
+        h.coverAbelianizationι ≫ h.kernelι = (h'.coverAbelianizationι ≫ h'.kernelι) ≫ r := by
+      simp [hr]
+    have hr' : (cocharacterIntertwiningMap M
+        (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom).comp
         (h.kernelCocharacterMap M) =
           (h'.kernelCocharacterMap M).comp (cocharacterIntertwiningMap M r.hom) := by
       simp only [kernelCocharacterMap_def, ← BialgHom.cocharacterIntertwiningMap_comp,
         ← _root_.CommHopfAlgCat.hom_comp, hz]
-    rintro _ ⟨l, rfl⟩
+    intro x hx
+    obtain ⟨l, rfl⟩ := (IntertwiningMap.mem_range' _ _ _ _).1 hx
     exact (h'.exact_kernelCocharacterMap_mkQ M _).2 ⟨_, (DFunLike.congr_fun hr' l).symm⟩
 
 /-- The induced map sends the class of `l` in `X_*(Gt^ab)` to the class of the image of `l` in
@@ -353,7 +320,8 @@ noncomputable def fundamentalGroupMap (w : f' ≫ q = p ≫ f) :
 theorem fundamentalGroupMap_mk (w : f' ≫ q = p ≫ f)
     (l : CocharacterGroup k M h.coverAbelianization) :
     h.fundamentalGroupMap M h' w (Submodule.Quotient.mk l) =
-      Submodule.Quotient.mk (cocharacterMap M (h.coverAbelianizationMap h' q).hom l) :=
+      Submodule.Quotient.mk (cocharacterMap M
+        (h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom)).hom l) :=
   (Subrepresentation.liftQ_mk _ _ _ l).trans <| by
     rw [IntertwiningMap.comp_apply, Subrepresentation.coe_mkQ, Submodule.mkQ_apply,
       BialgHom.cocharacterIntertwiningMap_apply]
@@ -371,7 +339,11 @@ theorem fundamentalGroupMap_comp (w : f' ≫ q = p ≫ f) (w' : f'' ≫ q' = p' 
       h.fundamentalGroupMap M h'' (p := p' ≫ p) (q := q' ≫ q)
         (by rw [reassoc_of% w', w, Category.assoc]) := by
   refine Subrepresentation.quotient_hom_ext _ (DFunLike.ext _ _ fun l ↦ ?_)
-  simp [h.coverAbelianizationMap_comp h' h'']
+  have hq : h.liftCoverAbelianization (h''.coverAbelianizationι ≫ q'.hom ≫ q.hom) =
+      h'.liftCoverAbelianization (h''.coverAbelianizationι ≫ q'.hom) ≫
+        h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom) :=
+    (cancel_mono h.coverAbelianizationι).1 (by simp)
+  simp [hq, cocharacterMap_comp]
 
 end Map
 
@@ -389,12 +361,13 @@ noncomputable def fundamentalGroupToCocharacter (s : S ⟶ G.obj) :
     (cocharacterIntertwiningMap M (h.liftCoverAbelianization (s ≫ f.hom)).hom) <| by
     have hs : (cocharacterIntertwiningMap M (h.liftCoverAbelianization (s ≫ f.hom)).hom).comp
         (h.kernelCocharacterMap M) = 0 := by
+      have hz : (h.liftCoverAbelianization (s ≫ f.hom) ≫ h.coverAbelianizationι ≫ h.kernelι).hom =
+          (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k S) := by
+        simp [h.isShortExact.comp_eq_unit_comp_counit]
       rw [kernelCocharacterMap_def, ← BialgHom.cocharacterIntertwiningMap_comp,
-        ← _root_.CommHopfAlgCat.hom_comp, liftCoverAbelianization_comp_coverAbelianizationι_assoc,
-        Category.assoc, h.isShortExact.comp_eq_unit_comp_counit, _root_.CommHopfAlgCat.hom_comp,
-        _root_.CommHopfAlgCat.hom_ofHom, BialgHom.unitBialgHom_comp_counitBialgHom_comp,
-        BialgHom.cocharacterIntertwiningMap_unit_comp_counit]
-    rintro _ ⟨l, rfl⟩
+        ← _root_.CommHopfAlgCat.hom_comp, hz, BialgHom.cocharacterIntertwiningMap_unit_comp_counit]
+    intro x hx
+    obtain ⟨l, rfl⟩ := (IntertwiningMap.mem_range' _ _ _ _).1 hx
     exact DFunLike.congr_fun hs l
 
 /-- The map `π₁(G) → Hom(X, ℤ)`, for the characters `X` of `S` over `M`, sends the class of an
@@ -413,14 +386,12 @@ theorem fundamentalGroupToCocharacter_comp_fundamentalGroupMap {h' : IsZExtensio
     (h'.fundamentalGroupToCocharacter M s).comp (h.fundamentalGroupMap M h' w) =
       h.fundamentalGroupToCocharacter M (s ≫ p.hom) := by
   have hw : f'.hom ≫ q.hom = p.hom ≫ f.hom := congrArg (·.hom) w
-  have hq : h'.liftCoverAbelianization (s ≫ f'.hom) ≫ h.coverAbelianizationMap h' q =
-      h.liftCoverAbelianization ((s ≫ p.hom) ≫ f.hom) :=
-    h.coverAbelianization_hom_ext (by simp [hw])
+  have hq : h'.liftCoverAbelianization (s ≫ f'.hom) ≫
+      h.liftCoverAbelianization (h'.coverAbelianizationι ≫ q.hom) =
+        h.liftCoverAbelianization (s ≫ p.hom ≫ f.hom) :=
+    (cancel_mono h.coverAbelianizationι).1 (by simp [hw])
   refine Subrepresentation.quotient_hom_ext _ (DFunLike.ext _ _ fun l ↦ ?_)
-  rw [IntertwiningMap.comp_apply, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
-    Subrepresentation.coe_mkQ, Submodule.mkQ_apply, fundamentalGroupMap_mk,
-    fundamentalGroupToCocharacter_mk, fundamentalGroupToCocharacter_mk, ← hq,
-    _root_.CommHopfAlgCat.hom_comp, cocharacterMap_comp, LinearMap.comp_apply]
+  simp [← hq, cocharacterMap_comp]
 
 /-- **The fundamental group of a torus is its group of cocharacters.** If `G` and `Gt` are
 commutative, hence tori, and `Gt^ab = Gt` splits over `M`, the map `π₁(G) → X_*(G)` to the
@@ -431,20 +402,22 @@ theorem fundamentalGroupToCocharacter_id_bijective [Coalgebra.IsCocomm k G.obj]
     Function.Bijective (h.fundamentalGroupToCocharacter M (𝟙 G.obj)) := by
   -- As `Gt` is commutative, it is its own abelianization.
   have : IsIso h.coverAbelianizationι :=
-    ⟨h.liftCoverAbelianization (𝟙 Gt.obj), h.coverAbelianization_hom_ext (by simp), by simp⟩
+    ⟨h.liftCoverAbelianization (𝟙 Gt.obj), (cancel_mono h.coverAbelianizationι).1 (by simp),
+      by simp⟩
   have hf : h.liftCoverAbelianization (𝟙 G.obj ≫ f.hom) = f.hom ≫ inv h.coverAbelianizationι :=
-    h.coverAbelianization_hom_ext (by simp)
+    (cancel_mono h.coverAbelianizationι).1 (by simp)
   have hex : CommHopfAlgCat.IsShortExact (h.liftCoverAbelianization (𝟙 G.obj ≫ f.hom))
       (h.coverAbelianizationι ≫ h.kernelι) := by
     rw [hf]
     simpa using
       h.isShortExact.of_iso (.refl _) (asIso h.coverAbelianizationι).symm (.refl _)
-  obtain ⟨-, hexact, hsurj⟩ := hex.cocharacterMap hab
+  obtain ⟨-, hexact, hsurj⟩ := hex.injective_exact_surjective_cocharacterMap hab
   refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨l, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     rw [fundamentalGroupToCocharacter_mk] at hx
     obtain ⟨z, rfl⟩ := (hexact l).1 hx
-    exact (Submodule.Quotient.mk_eq_zero _).2 ⟨z, h.kernelCocharacterMap_apply M z⟩
+    exact (Submodule.Quotient.mk_eq_zero _).2
+      ((IntertwiningMap.mem_range' _ _ _ _).2 ⟨z, h.kernelCocharacterMap_apply M z⟩)
   · obtain ⟨l, rfl⟩ := hsurj y
     exact ⟨Submodule.Quotient.mk l, h.fundamentalGroupToCocharacter_mk M _ l⟩
 

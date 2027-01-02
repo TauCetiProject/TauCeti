@@ -283,27 +283,14 @@ theorem _root_.BialgHom.cocharacterIntertwiningMap_comp {H' H'' : Type*} [CommSe
       BialgHom.cocharacterIntertwiningMap_apply]
 
 /-- The trivial homomorphism of affine groups induces the zero map on cocharacters. -/
+@[simp]
 theorem _root_.BialgHom.cocharacterIntertwiningMap_unit_comp_counit {H' : Type*} [CommSemiring H']
     [HopfAlgebra k H'] :
     cocharacterIntertwiningMap L
-      ((Bialgebra.unitBialgHom k H').comp (Bialgebra.counitBialgHom k H)) = 0 := by
-  refine DFunLike.ext _ _ fun l ↦ LinearMap.ext fun x ↦ ?_
-  have hx (y : L ⊗[k] H) : Bialgebra.TensorProduct.map (BialgHom.id L L)
-      ((Bialgebra.unitBialgHom k H').comp (Bialgebra.counitBialgHom k H)) y =
-        algebraMap L (L ⊗[k] H') (Coalgebra.counit y) := by
-    induction y with
-    | tmul a h =>
-      have hu : Bialgebra.unitBialgHom k H' (Coalgebra.counit h) = algebraMap k H' _ :=
-        AlgHomClass.commutes (Bialgebra.unitBialgHom k H') _
-      simp [hu, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul',
-        Algebra.TensorProduct.one_def]
-    | add y z hy hz => simp only [map_add, hy, hz]
-  have h1 : characterMap L ((Bialgebra.unitBialgHom k H').comp (Bialgebra.counitBialgHom k H))
-      x.toMul = 1 := GroupLike.ext <| by
-    rw [val_characterMap_apply, hx, x.toMul.isGroupLikeElem_val.counit_eq_one, map_one,
-      GroupLike.val_one]
-  rw [BialgHom.cocharacterIntertwiningMap_apply, ← ofMul_toMul x, cocharacterMap_apply_ofMul, h1,
-    ofMul_one, map_zero, IntertwiningMap.coe_zero, Pi.zero_apply, LinearMap.zero_apply]
+      ((Bialgebra.unitBialgHom k H').comp (Bialgebra.counitBialgHom k H)) = 0 :=
+  DFunLike.ext _ _ fun l ↦ by
+    rw [BialgHom.cocharacterIntertwiningMap_apply, cocharacterMap_unit_comp_counit,
+      LinearMap.zero_apply, IntertwiningMap.coe_zero, Pi.zero_apply]
 
 /-- The map on the coinvariants of `σ` on cocharacters induced by a morphism `φ : H →ₐc[k] H'` of
 coordinate rings, that is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/

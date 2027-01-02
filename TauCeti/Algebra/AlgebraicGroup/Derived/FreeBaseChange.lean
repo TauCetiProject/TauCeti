@@ -6,7 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
 
 /-!
 # The derived subgroup commutes with free base change
@@ -20,6 +22,10 @@ by the original commutator morphism: evaluate the universal commutator after sca
 and take coefficients. The largest-Hopf-ideal characterization of the derived subgroup then
 provides the reverse of the usual base-change containment.
 
+The functions on the group that are invariant under the derived subgroup therefore commute with
+free base change as well
+(`TauCeti.CommHopfAlgCat.mem_range_baseChangeMap_of_mem_coinvariants_derivedDefiningIdeal`).
+
 The coefficient construction and its proof follow the existing common-kernel base-change
 argument in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free`.
 
@@ -31,7 +37,7 @@ argument in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free`.
 
 public section
 
-open WithConv TensorProduct
+open CategoryTheory WithConv TensorProduct
 open scoped commutatorElement
 
 namespace TauCeti.CommHopfAlgCat
@@ -102,5 +108,27 @@ theorem baseChangeHopfIdeal_derivedDefiningIdeal [Module.Free k K] :
       0 := (_root_.AlgHom.lTensor_toLinearMap_apply K _ z).trans hzero
   rw [b.lTensor_eq_zero_iff_forall_equivFinsuppOfBasisLeft] at hlinear
   exact RingHom.mem_ker.mpr (hlinear j)
+
+variable {H} in
+/-- **Functions invariant under the derived subgroup, after scalar extension.** If the range of a
+morphism `p` of coordinate rings contains every function on `Spec H` that is invariant under the
+derived subgroup, then the range of its scalar extension contains every function on the scalar
+extension of `Spec H` that is invariant under the derived subgroup. -/
+theorem mem_range_baseChangeMap_of_mem_coinvariants_derivedDefiningIdeal [Module.Free k K]
+    {A : _root_.CommHopfAlgCat.{v} k} (p : A ⟶ H)
+    (hp : ∀ x ∈ (derivedDefiningIdeal (R := k) H).coinvariants, x ∈ Set.range p.hom)
+    {z : baseChange (K := K) H}
+    (hz : z ∈ (derivedDefiningIdeal (R := K) (baseChange (K := K) H)).coinvariants) :
+    z ∈ Set.range (baseChangeMap (K := K) p).hom := by
+  rw [← baseChangeHopfIdeal_derivedDefiningIdeal, coinvariants_baseChangeHopfIdeal] at hz
+  obtain ⟨y, rfl⟩ := hz
+  induction y with
+  | tmul s x =>
+    obtain ⟨a, ha⟩ := hp x x.property
+    exact ⟨s ⊗ₜ a, by simp [ha]⟩
+  | add x y hx hy =>
+    obtain ⟨a, ha⟩ := hx
+    obtain ⟨b, hb⟩ := hy
+    exact ⟨a + b, by rw [map_add, ha, hb, map_add]⟩
 
 end TauCeti.CommHopfAlgCat

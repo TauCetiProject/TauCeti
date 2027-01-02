@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RepresentationTheory.Coinvariants
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Intertwining.Conj
 
@@ -63,6 +65,8 @@ restriction of `ρ` by a theorem.
 * `Representation.IntertwiningMap.apply_apply_mem_coinvariantsKer`: for an `H`-map `f` from a
   representation of a subgroup `H` to one of `G`, the operator of `g` carries the image under `f` of
   the coinvariant kernel of `H ∩ g⁻¹ N g` into that of `N`.
+* `Representation.apply_restrictNormalHom_mem_coinvariantsKer`: for a representation of `Gal(M/k)`,
+  an automorphism of `L / k` that extends one of `K` preserves the coinvariant kernel of `Gal(L/K)`.
 -/
 
 public section
@@ -309,5 +313,28 @@ theorem IntertwiningMap.apply_apply_mem_coinvariantsKer {k G W U : Type*} [CommR
   simp only [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, MonoidHom.comp_apply,
     Subgroup.subtype_apply, f.isIntertwining]
   simp [← mul_apply_eq_comp, ← map_mul]
+
+/-- **Coinvariants and extensions of field automorphisms.** Let `ρ` be a representation of
+`Gal(M/k)`, for instance the one on the cocharacters of a torus, and let `Gal(L/K)` act on it by
+restriction to `M`. If `φ` extends an automorphism of `K`, it normalizes `Gal(L/K)`, so its action
+on `V` preserves the coinvariant kernel of `Gal(L/K)`. This makes the action of `φ` on the
+coinvariants `V_{Gal(L/K)}` well defined. -/
+theorem apply_restrictNormalHom_mem_coinvariantsKer {R V k K M L : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] [Field k] [Field K] [Field M] [Field L] [Algebra k K]
+    [Algebra k M] [Algebra k L] [Algebra K L] [Algebra M L] [IsScalarTower k K L]
+    [IsScalarTower k M L] [Normal k M] (ρ : Representation R (M ≃ₐ[k] M) V) {σ : K ≃ₐ[k] K}
+    {φ : L ≃ₐ[k] L} (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x)) {v : V}
+    (hv : v ∈ Coinvariants.ker
+      (ρ.comp (IntermediateField.restrictRestrictAlgEquivMapHom k M K L))) :
+    ρ (AlgEquiv.restrictNormalHom M φ) v ∈
+      Coinvariants.ker (ρ.comp (IntermediateField.restrictRestrictAlgEquivMapHom k M K L)) :=
+  coinvariantsKer_map_le _
+    (ρ' := ρ.comp (IntermediateField.restrictRestrictAlgEquivMapHom k M K L))
+    (RingEquiv.algAutCongr σ.toRingEquiv φ.toRingEquiv hφ)
+    (ρ (AlgEquiv.restrictNormalHom M φ)) (fun γ v ↦ by
+      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← mul_apply_eq_comp, ← map_mul,
+        IntermediateField.restrictNormalHom_mul_restrictRestrictAlgEquivMapHom hφ, map_mul,
+        mul_apply_eq_comp])
+    (Submodule.mem_map_of_mem hv)
 
 end Representation

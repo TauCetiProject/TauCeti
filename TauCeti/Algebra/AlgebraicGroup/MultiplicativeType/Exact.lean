@@ -29,8 +29,9 @@ Over an algebraic closure the coordinate algebras are spanned by characters, whe
 
 * `TauCeti.multiplicativeTypeCommHopfAlgProperty.isShortExact_iff_additiveCharacterMap`: the
   criterion.
-* `TauCeti.CommHopfAlgCat.IsShortExact.cocharacterMap`: if `G` splits over `M` and `N` is a torus,
-  the sequence `0 → X_*(N) → X_*(G) → X_*(Q) → 0` of groups of cocharacters over `M` is exact.
+* `TauCeti.CommHopfAlgCat.IsShortExact.injective_exact_surjective_cocharacterMap`: if `G` splits
+  over `M` and `N` is a torus, the sequence `0 → X_*(N) → X_*(G) → X_*(Q) → 0` of groups of
+  cocharacters over `M` is exact.
 
 ## References
 
@@ -96,8 +97,8 @@ variable {k : Type u} [Field k] {Q G N : _root_.CommHopfAlgCat.{u} k} {p : Q ⟶
 sequence of affine groups over `k` such that `G` splits over `M` and the characters of `N` over `M`
 are finitely generated and torsion-free, for instance because `N` is a torus. Then the cocharacters
 over `M` form a short exact sequence `0 → X_*(N) → X_*(G) → X_*(Q) → 0`. -/
-theorem cocharacterMap (h : IsShortExact p i) {M : Type u} [Field M] [Algebra k M]
-    (hG : SplitsOver k M G) [Group.FG (CharacterGroup k M N)]
+theorem injective_exact_surjective_cocharacterMap (h : IsShortExact p i) {M : Type u} [Field M]
+    [Algebra k M] (hG : SplitsOver k M G) [Group.FG (CharacterGroup k M N)]
     [IsMulTorsionFree (CharacterGroup k M N)] :
     Function.Injective (cocharacterMap M i.hom) ∧
       Function.Exact (cocharacterMap M i.hom) (cocharacterMap M p.hom) ∧
@@ -110,8 +111,11 @@ theorem cocharacterMap (h : IsShortExact p i) {M : Type u} [Field M] [Algebra k 
   simp only [hom_baseChangeMap, ← characterMap_def] at hex
   obtain ⟨hinj, hsurj, hrange⟩ := hex
   have hexact : Function.Exact (characterMap M p.hom).toAdditive.toIntLinearMap
-      (characterMap M i.hom).toAdditive.toIntLinearMap := fun x ↦
-    (SetLike.ext_iff.1 hrange x.toMul).symm
+      (characterMap M i.hom).toAdditive.toIntLinearMap := fun x ↦ by
+    obtain ⟨x, rfl⟩ := Additive.ofMul.surjective x
+    have hx := SetLike.ext_iff.1 hrange x
+    rw [MonoidHom.mem_range, MonoidHom.mem_ker] at hx
+    simpa [Additive.exists] using hx.symm
   have : Module.Free ℤ (Additive (CharacterGroup k M N)) := Module.free_int_of_isAddTorsionFree _
   rw [cocharacterMap_def, cocharacterMap_def]
   exact ⟨LinearMap.dualMap_injective_of_surjective hsurj,

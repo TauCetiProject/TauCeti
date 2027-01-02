@@ -115,22 +115,27 @@ theorem splitsOver_iff_groupLikeSpannedProperty_baseChange.{u} {k L : Type u} [C
 coordinates, a quotient group is an injective morphism. -/
 theorem SplitsOver.of_injective {k L H H' : Type*} [CommRing k] [Field L] [Algebra k L]
     [Module.Flat k L] [CommRing H] [HopfAlgebra k H] [CommRing H'] [HopfAlgebra k H']
-    (hsplit : SplitsOver k L H') (φ : H →ₐc[k] H') (hφ : Function.Injective φ) : SplitsOver k L H :=
-  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 <|
+    (hsplit : SplitsOver k L H') (φ : H →ₐc[k] H') (hφ : Function.Injective φ) :
+    SplitsOver k L H := by
+  have h : Function.Injective (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) := by
+    rw [BialgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ hφ
+  exact Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 <|
     CoalgHom.groupLikeSetSpan_eq_top_of_injective
-      (Bialgebra.TensorProduct.map (BialgHom.id L L) φ).toCoalgHom
-      (Module.Flat.lTensor_preserves_injective_linearMap (M := L) φ.toLinearMap hφ)
+      (Bialgebra.TensorProduct.map (BialgHom.id L L) φ).toCoalgHom h
       (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.2 hsplit)
 
 /-- A closed subgroup of a group which splits over `L` splits over `L`. In coordinates, a closed
 subgroup is a surjective morphism. -/
 theorem SplitsOver.of_surjective {k L H H' : Type*} [CommRing k] [CommRing L] [Algebra k L]
     [CommRing H] [HopfAlgebra k H] [CommRing H'] [HopfAlgebra k H'] (hsplit : SplitsOver k L H)
-    (φ : H →ₐc[k] H') (hφ : Function.Surjective φ) : SplitsOver k L H' :=
-  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 <|
+    (φ : H →ₐc[k] H') (hφ : Function.Surjective φ) : SplitsOver k L H' := by
+  have h : Function.Surjective (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) := by
+    rw [BialgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor]
+    exact LinearMap.lTensor_surjective L hφ
+  exact Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 <|
     CoalgHom.groupLikeSetSpan_eq_top_of_surjective
-      (Bialgebra.TensorProduct.map (BialgHom.id L L) φ).toCoalgHom
-      (LinearMap.lTensor_surjective L (g := φ.toLinearMap) hφ)
+      (Bialgebra.TensorProduct.map (BialgHom.id L L) φ).toCoalgHom h
       (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.2 hsplit)
 
 /-- If the characters over a faithfully flat splitting algebra are finitely generated,

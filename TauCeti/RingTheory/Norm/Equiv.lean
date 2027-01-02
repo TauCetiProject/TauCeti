@@ -32,7 +32,8 @@ preserving `o` (`RingEquiv.comp_normUnits_comp_unitsMap`), in particular under e
 over the base ring (`AlgEquiv.comp_normUnits_comp_unitsMap`). The norm to the trivial intermediate
 field `⊥` is surjective exactly when the norm to the base field is
 (`TauCeti.norm_bot_surjective_iff`). If the norm from `L` to a field `F` is surjective, so is the
-norm to `F` from every field between `F` and `L` (`IntermediateField.norm_surjective_of_lift`).
+norm to `F` from every field between `F` and `L` (`TauCeti.norm_surjective_of_isScalarTower`,
+`TauCeti.norm_surjective_of_lift`).
 -/
 
 public section
@@ -93,21 +94,12 @@ theorem norm_bot_surjective_iff {K L : Type*} [Field K] [Field L]
       (IsScalarTower.algebraMap_eq (⊥ : IntermediateField K L) K L).symm x).symm
   rw [h, EquivLike.comp_surjective]
 
-/-- **Surjectivity of the norm from a subfield.** Let `F ⊆ E ⊆ L` be extensions of `K`. If the norm
-from `L` to `F` is surjective, then so is the norm from `E` to `F`. Here `F` is given as an
-intermediate field of `E / K`, and `IntermediateField.lift F` is the same field inside `L`. -/
-theorem _root_.IntermediateField.norm_surjective_of_lift {K L : Type*} [Field K] [Field L]
-    [Algebra K L] {E : IntermediateField K L} {F : IntermediateField K E}
-    (hN : Function.Surjective
-      (Algebra.norm (IntermediateField.lift F) : L → IntermediateField.lift F)) :
+/-- **Surjectivity of the norm in a tower.** Let `F ⊆ E ⊆ L` be a tower of fields. If the norm from
+`L` to `F` is surjective, then so is the norm from `E` to `F`. -/
+theorem norm_surjective_of_isScalarTower {F E L : Type*} [Field F] [Field E] [Field L] [Algebra F E]
+    [Algebra E L] [Algebra F L] [IsScalarTower F E L]
+    (h : Function.Surjective (Algebra.norm F : L → F)) :
     Function.Surjective (Algebra.norm F : E → F) := by
-  let e := IntermediateField.liftAlgEquiv F
-  have h : Function.Surjective (Algebra.norm F : L → F) := fun x ↦ by
-    obtain ⟨y, hy⟩ := hN (e x)
-    refine ⟨y, ?_⟩
-    rw [Algebra.norm_eq_of_equiv_equiv e.toRingEquiv (.refl L)
-      (RingHom.ext (IntermediateField.liftAlgEquiv_apply F)) y]
-    exact e.symm_apply_eq.2 hy
   -- The norm of an infinite extension is constant, so `L / F` is finite.
   have : Module.Finite F L := by
     by_contra hfin
@@ -117,6 +109,22 @@ theorem _root_.IntermediateField.norm_surjective_of_lift {K L : Type*} [Field K]
     (algebraMap E L).injective
   have : Module.Finite E L := .of_restrictScalars_finite F E L
   exact fun x ↦ (h x).imp' (Algebra.norm E) fun _ hy ↦ Algebra.norm_norm.trans hy
+
+/-- **Surjectivity of the norm from an intermediate field.** Let `E` be an intermediate field of
+`L / K` and `F` one of `E / K`. If the norm from `L` to `F`, as the subfield
+`IntermediateField.lift F` of `L`, is surjective, then so is the norm from `E` to `F`. -/
+theorem norm_surjective_of_lift {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {E : IntermediateField K L} {F : IntermediateField K E}
+    (hN : Function.Surjective
+      (Algebra.norm (IntermediateField.lift F) : L → IntermediateField.lift F)) :
+    Function.Surjective (Algebra.norm F : E → F) := by
+  let e := IntermediateField.liftAlgEquiv F
+  refine norm_surjective_of_isScalarTower (L := L) fun x ↦ ?_
+  obtain ⟨y, hy⟩ := hN (e x)
+  refine ⟨y, ?_⟩
+  rw [Algebra.norm_eq_of_equiv_equiv e.toRingEquiv (.refl L)
+    (RingHom.ext (IntermediateField.liftAlgEquiv_apply F)) y]
+  exact e.symm_apply_eq.2 hy
 
 /-- **Norm groups under compatible ring isomorphisms.** If ring isomorphisms `e₁ : K₁ ≃+* K₂` and
 `e₂ : L₁ ≃+* L₂` intertwine the algebra maps, then `a ∈ K₁ˣ` is a norm from `L₁` exactly when

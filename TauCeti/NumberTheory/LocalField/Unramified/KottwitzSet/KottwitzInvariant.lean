@@ -135,7 +135,7 @@ theorem kottwitzSetInvariant_mapDomain_cover (c : KottwitzSet E Gt.obj) :
           (frobenius E : Breve E →ₐ[E] Breve E) h.coverAbelianizationι.hom c)).toAdd) := by
   obtain ⟨g, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, AlgHom.TwistedConjClasses.mapDomain_mk,
-    torusNormKottwitzMulEquiv_mk, kottwitzSetInvariant_mk, kottwitzHom_mapDomain,
+    torusNormKottwitzMulEquiv_mk, kottwitzSetInvariant_mk, kottwitzHom_mapDomain_cover,
     toAdd_ofAdd, toAdd_ofAdd, torusKottwitzHom_def]
   exact congrArg _ (LinearMap.congr_fun (Coinvariants.compMap_comp_map _ _ _ _ rfl
     (congrFun (IntertwiningMap.coe_res _ _))) _)
@@ -153,7 +153,7 @@ theorem torusNormKottwitzMulEquiv_mapDomain {S : CommHopfAlgCat.{u} E}
         (h.kottwitzSetInvariant L hab c).toAdd) := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, torusNormKottwitzMulEquiv_mk, torusKottwitzHom_def,
-    h.kottwitzHom_mapDomain_toCocharacter hab, kottwitzSetInvariant_mk, toAdd_ofAdd,
+    h.multiplicativeTypeKottwitzHom_mapDomain hab, kottwitzSetInvariant_mk, toAdd_ofAdd,
     toAdd_ofAdd]
   exact congrArg _ (LinearMap.congr_fun (Coinvariants.compMap_comp_map _ _ _ _ rfl
     (congrFun (IntertwiningMap.coe_res _ _))) _)

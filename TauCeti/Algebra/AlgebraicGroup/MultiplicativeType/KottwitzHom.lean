@@ -53,8 +53,6 @@ quotients `γ(c) / c` for `γ ∈ Gal(L/K)`, whose cocharacters `γ λ - λ` van
 * `TauCeti.MultiplicativeType.kottwitzHom_mapValue`: compatibility with an automorphism `σ` of `K`
   that preserves `o`, for instance the Frobenius. If `λ` represents `κ_T(b)`, then `φ λ` represents
   `κ_T(σ(b))`, for every extension `φ` of `σ` to `L`.
-  It rests on `Representation.apply_restrictNormalHom_mem_coinvariantsKer`: the action of `φ` on a
-  representation of `Gal(M/k)` preserves the coinvariant kernel of `Gal(L/K)`.
 * `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_mk`: the isomorphism from
   the `σ`-conjugacy classes in `T(K)` to the coinvariants of `Gal(M/k)` is induced by `κ_T`.
 * `TauCeti.MultiplicativeType.compMap_kottwitzHom_of_tower`: `κ_T` does not change if `L` is
@@ -77,31 +75,6 @@ open Function Representation WithConv IntermediateField
 open MonoidHom (commutatorMap)
 
 namespace TauCeti.MultiplicativeType
-
-section CoinvariantsKer
-
-variable {k K M L R V : Type*} [Field k] [Field K] [Field M] [Field L] [Algebra k K] [Algebra k M]
-  [Algebra k L] [Algebra K L] [Algebra M L] [IsScalarTower k K L] [IsScalarTower k M L] [Normal k M]
-  [CommRing R] [AddCommGroup V] [Module R V]
-
-/-- If `φ` extends an automorphism of `K`, it normalizes `Gal(L/K)`, so for a representation `V` of
-`Gal(M/k)`, for instance the one on the cocharacters of a torus, its action on `V` preserves the
-coinvariant kernel of `Gal(L/K)`. This makes the action of `φ` on the coinvariants `V_{Gal(L/K)}`
-well defined. -/
-theorem _root_.Representation.apply_restrictNormalHom_mem_coinvariantsKer
-    (ρ : Representation R (M ≃ₐ[k] M) V) {σ : K ≃ₐ[k] K} {φ : L ≃ₐ[k] L}
-    (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x)) {v : V}
-    (hv : v ∈ Coinvariants.ker (ρ.comp (restrictRestrictAlgEquivMapHom k M K L))) :
-    ρ (AlgEquiv.restrictNormalHom M φ) v ∈
-      Coinvariants.ker (ρ.comp (restrictRestrictAlgEquivMapHom k M K L)) :=
-  coinvariantsKer_map_le _ (ρ' := ρ.comp (restrictRestrictAlgEquivMapHom k M K L))
-    (RingEquiv.algAutCongr σ.toRingEquiv φ.toRingEquiv hφ)
-    (ρ (AlgEquiv.restrictNormalHom M φ)) (fun γ v ↦ by
-      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← mul_apply_eq_comp, ← map_mul,
-        restrictNormalHom_mul_restrictRestrictAlgEquivMapHom hφ, map_mul, mul_apply_eq_comp])
-    (Submodule.mem_map_of_mem hv)
-
-end CoinvariantsKer
 
 universe u
 
