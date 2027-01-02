@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal.Descent
 public import TauCeti.AlgebraicGeometry.Stack.Representable.EssImage
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Representable
@@ -14,7 +15,7 @@ import TauCeti.AlgebraicGeometry.Stack.LocallyEssSurj.Lift
 import TauCeti.AlgebraicGeometry.Stack.Yoneda
 
 /-!
-# Fppf descent of representable properties of fully faithful morphisms
+# Descent of representable properties of stack morphisms
 
 Let `g : Y' ⟶ Y` be a morphism of stacks in groupoids over schemes which is fppf-locally essentially
 surjective: every object of `Y` lifts to `Y'` after pullback along the arrows of an fppf covering.
@@ -28,10 +29,17 @@ fully faithful `f`, a base change `T ×_Y X` to a scheme `T` is a subsheaf of `h
 to the members of a covering of `T` over which `T ⟶ Y` lifts to `Y'` is a base change of
 `Y' ×_Y X ⟶ Y'`. The result follows from fppf descent of `Q` and of the representability of sheaves.
 
+For a morphism of scheme pseudofunctors representable by algebraic spaces, the module also proves
+an fpqc-local criterion for representable properties. For each scheme-valued base change, it
+suffices to choose one fppf-sheaf presentation and one fpqc cover of the test scheme on which the
+presented map has the desired étale-local property.
+
 ## Main results
 
+* `RepresentableProperty.of_fpqcLocally`: descend `Spaces.EtaleLocal Q` when one presentation of
+  every scheme-valued base change has the property after some fpqc cover of its test scheme.
 * `AlgebraicGeometry.StackInGroupoids.twoFiberProduct.representableProperty_presheaf_of_fst`:
-  the descent statement above.
+  the fppf descent statement for fully faithful morphisms.
 
 ## References
 
@@ -42,12 +50,94 @@ public section
 
 open CategoryTheory Bicategory Limits Opposite
 open scoped Pseudofunctor.StrongTrans
+universe u
+
+namespace CategoryTheory.Pseudofunctor.StrongTrans
+
+open _root_.AlgebraicGeometry Bicategory Limits Opposite
+open TauCeti.AlgebraicGeometry
+
+variable {X Y : SchPseudofunctor.{u}}
+
+/-- For every scheme-valued base change of `f`, there is an fppf-sheaf presentation whose induced
+morphism to the test scheme satisfies `P` after an fpqc cover of that scheme. This condition does
+not assert that `f` is representable by algebraic spaces. -/
+def HasBaseChangePropertyFpqcLocally (f : X ⟶ Y)
+    (P : MorphismProperty SchemePresheaf.{u}) : Prop :=
+  ∀ ⦃T : Scheme.{u}⦄
+    (y : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶ Y),
+    ∃ (F : Sheaf Scheme.fppfTopology.{u} (Type u))
+      (φ : (StackInGroupoids.ofSheaf F).toSchPseudofunctor ⟶
+        TauCeti.Stack.twoFiberProduct.{u + 1, u} y f)
+      (α : F ⟶ Scheme.fppfTopology.yoneda.obj T),
+      (∀ S, (φ.app S).toFunctor.IsEquivalence) ∧
+        φ ≫ TauCeti.Stack.twoFiberProduct.fst.{u + 1, u} y f = StackInGroupoids.ofSheafMap α ∧
+          ∃ (T' : Scheme.{u}) (q : T' ⟶ T), IsFpqcCover q ∧
+            P (pullback.snd α.hom (yoneda.map q))
+
+/-- The public characterization of `HasBaseChangePropertyFpqcLocally`. -/
+theorem hasBaseChangePropertyFpqcLocally_iff (f : X ⟶ Y)
+    (P : MorphismProperty SchemePresheaf.{u}) :
+    f.HasBaseChangePropertyFpqcLocally P ↔
+      ∀ ⦃T : Scheme.{u}⦄
+        (y : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶ Y),
+        ∃ (F : Sheaf Scheme.fppfTopology.{u} (Type u))
+          (φ : (StackInGroupoids.ofSheaf F).toSchPseudofunctor ⟶
+            TauCeti.Stack.twoFiberProduct.{u + 1, u} y f)
+          (α : F ⟶ Scheme.fppfTopology.yoneda.obj T),
+          (∀ S, (φ.app S).toFunctor.IsEquivalence) ∧
+            φ ≫ TauCeti.Stack.twoFiberProduct.fst.{u + 1, u} y f =
+              StackInGroupoids.ofSheafMap α ∧
+                ∃ (T' : Scheme.{u}) (q : T' ⟶ T), IsFpqcCover q ∧
+                  P (pullback.snd α.hom (yoneda.map q)) :=
+  Iff.rfl
+
+end CategoryTheory.Pseudofunctor.StrongTrans
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+namespace RepresentableProperty
+
+variable {X Y : SchPseudofunctor.{u}} {f : X ⟶ Y}
+
+/-- Fpqc-local criterion for a representable property. Let Q be étale local on the source and
+target, stable under postcomposition with open immersions, and satisfy fpqc descent. If f is
+representable by algebraic spaces and, for every scheme-valued base change, there is an fppf-sheaf
+presentation whose induced map to the test scheme has `Spaces.EtaleLocal Q` after some fpqc cover
+of that scheme, then f has the representable property `Spaces.EtaleLocal Q`.
+
+For Q = Flat, the conclusion is `RepresentableProperty Spaces.FlatSpace f`, the Tau Ceti
+stack-library form of the fpqc test-cover criterion in
+GromovWitten/AlgebraicGeometry/Stacks/FlatDescent.lean at source revision
+f27f369076556f42df6f09bb02cdd802fc0bfa2f. -/
+theorem of_fpqcLocally {Q : MorphismProperty Scheme.{u}}
+    [Q.IsLocalAtSource Scheme.etalePrecoverage] [Q.IsLocalAtTarget Scheme.etalePrecoverage]
+    [Q.RespectsRight @IsOpenImmersion]
+    [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)]
+    (hrep : IsRepresentableBySpaces f)
+    (hcover : f.HasBaseChangePropertyFpqcLocally (Spaces.EtaleLocal Q)) :
+    RepresentableProperty (Spaces.EtaleLocal Q) f := by
+  refine (representableProperty_iff_forall_exists f).2 fun T y ↦ ?_
+  obtain ⟨F, φ, α, hφ, hα, T', q, hq, hflat⟩ := hcover y
+  have hF : Spaces.IsAlgebraicSpace F.obj := by
+    have hP : IsRepresentableBySpace (StackInGroupoids.ofSheaf F).toSchPseudofunctor :=
+      (isRepresentableBySpace_iff_of_isEquivalence φ).2
+        ((isRepresentableBySpaces_iff f).1 hrep y)
+    rw [← isRepresentableBySpace_ofPresheaf_iff, ← StackInGroupoids.ofSheaf_toSchPseudofunctor]
+    exact hP
+  exact ⟨F, φ, α, hF, hφ, hα,
+    @Spaces.EtaleLocal.of_isPullback_yoneda_of_fpqc Q _ _ _ _ T T' q hq _ _ _ _ _
+      (.of_hasPullback α.hom (yoneda.map q)) hF.exists_etaleAtlas hflat⟩
+
+end RepresentableProperty
+
+end TauCeti.AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.StackInGroupoids.twoFiberProduct
 
 open _root_.AlgebraicGeometry
-
-universe u
 
 variable {X Y Y' : StackInGroupoids.{u}} (g : Hom Y' Y) {f : Hom X Y}
 
