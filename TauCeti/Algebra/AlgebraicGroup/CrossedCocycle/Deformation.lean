@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.CrossedCocycle
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
 import TauCeti.Algebra.TrivSqZeroExt.Basic
 import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
-import TauCeti.GroupTheory.CrossedCocycle.Twist
+import TauCeti.GroupTheory.CrossedCocycle.Lift
 
 /-!
 # Infinitesimal deformations of crossed cocycles
@@ -20,7 +20,8 @@ be a crossed cocycle of `Γ` with values in `G(A)`, and let `f : Δ → Γ` be a
 This file describes the crossed cocycles of `Δ` with values in `G(A[ε])` that reduce to the
 restriction of `c` along `f` at `ε = 0`. They have the values `(1 + ε z(w)) c(f w)`, for a unique
 one-cocycle `z` of `Δ` for the adjoint representation of `c`. For the identity of `Γ`, these are the
-deformations of `c`.
+deformations of `c`. This is the description of lifts of crossed cocycles in
+`TauCeti.GroupTheory.CrossedCocycle.Lift`, with the kernel of `G(A[ε]) → G(A)` written as `A ⊗ 𝔤`.
 
 If `Δ` is a free group, then `z` is determined by its values at the generators, which are arbitrary
 elements of `A ⊗ 𝔤`, and the reduction has to be checked only at the generators.
@@ -71,6 +72,13 @@ private theorem mapValue_fstHom_constantDeformation (f : Δ →* Γ)
   rw [constantDeformation_apply, AlgHom.mapValue_mapValue, TrivSqZeroExt.fstHom_comp_inlAlgHom,
     AlgHom.mapValue_id, MonoidHom.id_apply]
 
+/-- The reduction `G(A[ε]) → G(A)` at `ε = 0` is equivariant. -/
+private theorem mapValue_fstHom_pointsAction_comp (f : Δ →* Γ) (w : Δ)
+    (x : WithConv (H →ₐ[k] TrivSqZeroExt A A)) :
+    AlgHom.mapValue (TrivSqZeroExt.fstHom k A A) ((pointsAction ρ _).comp f w x) =
+      (pointsAction ρ A).comp f w (AlgHom.mapValue (TrivSqZeroExt.fstHom k A A) x) := by
+  simp only [MonoidHom.comp_apply, mapValue_pointsAction]
+
 variable [Module.Finite k (CotangentSpace k H)] [Module.Projective k (CotangentSpace k H)]
 
 local notation "𝔤" => Module.Dual k (CotangentSpace k H)
@@ -89,7 +97,7 @@ def infinitesimalDeformation (f : Δ →* Γ) (c : CrossedCocycle (pointsAction 
     (z : Δ → A ⊗[k] 𝔤)
     (hz : ∀ w w', z (w * w') = c.adjointRepresentation.comp f w (z w') + z w) :
     CrossedCocycle ((pointsAction ρ (TrivSqZeroExt A A)).comp f) :=
-  (constantDeformation f c).twistEquiv
+  (constantDeformation f c).divEquiv.symm
     { toFun w := (tangentScalarExtensionEquiv (z w)).dualNumberPoint
       map_mul' w w' := by
         rw [twistAction_constantDeformation, hz, add_comm, map_add, dualNumberPoint_add] }
@@ -104,7 +112,7 @@ theorem infinitesimalDeformation_apply {z : Δ → A ⊗[k] 𝔤}
     (hz : ∀ w w', z (w * w') = c.adjointRepresentation.comp f w (z w') + z w) (w : Δ) :
     infinitesimalDeformation f c z hz w = (tangentScalarExtensionEquiv (z w)).dualNumberPoint *
       AlgHom.mapValue (TrivSqZeroExt.inlAlgHom k A A) (c (f w)) := by
-  rw [infinitesimalDeformation, twistEquiv_apply, coe_mk, constantDeformation_apply]
+  rw [infinitesimalDeformation, divEquiv_symm_apply_apply, coe_mk, constantDeformation_apply]
 
 /-- The deformation reduces to `c` at `ε = 0`. This is not a `simp` lemma, because `simp` unfolds
 `AlgHom.mapValue`. The `simp` form is `fstHom_comp_infinitesimalDeformation`. -/
@@ -143,20 +151,19 @@ theorem exists_infinitesimalDeformation_eq_iff
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨z, hz, rfl⟩ w
     exact mapValue_fstHom_infinitesimalDeformation hz w
-  let n := (constantDeformation f c).twistEquiv.symm c'
-  have hn (w : Δ) : ∃ y, dualNumberPoint y = n w := by
-    rw [← mem_ker_mapValue_fstHom_iff, MonoidHom.mem_ker, twistEquiv_symm_apply, map_mul, map_inv,
-      h, mapValue_fstHom_constantDeformation, mul_inv_cancel]
-  choose y hy using hn
-  have hz (w : Δ) : (tangentScalarExtensionEquiv
-      (tangentScalarExtensionEquiv.symm (y w) : A ⊗[k] 𝔤)).dualNumberPoint = n w := by
-    rw [LinearEquiv.apply_symm_apply, hy]
-  refine ⟨fun w ↦ tangentScalarExtensionEquiv.symm (y w), fun w w' ↦ ?_, ext fun w ↦ ?_⟩
-  · refine tangentScalarExtensionEquiv.injective (dualNumberPoint_injective ?_)
-    rw [hz, n.apply_mul, add_comm, map_add, dualNumberPoint_add, ← twistAction_constantDeformation,
-      hz, hz]
-  · rw [infinitesimalDeformation_apply, hz, ← constantDeformation_apply, twistEquiv_symm_apply,
-      inv_mul_cancel_right]
+  let n := (constantDeformation f c).divEquiv c'
+  have hn : ∀ w, n w ∈ (AlgHom.mapValue (H := H) (TrivSqZeroExt.fstHom k A A)).ker :=
+    (map_eq_map_iff_divEquiv_mem_ker _ (mapValue_fstHom_pointsAction_comp f) _ c').1 <|
+      ext fun w ↦ by rw [map_apply, map_apply, h, mapValue_fstHom_constantDeformation]
+  let z (w : Δ) : A ⊗[k] 𝔤 := tangentScalarExtensionEquiv.symm
+    ((derivationMulEquivKerMapValueFstHom k H A).symm ⟨n w, hn w⟩).toAdd
+  have hz (w : Δ) : (tangentScalarExtensionEquiv (z w)).dualNumberPoint = n w := by
+    rw [LinearEquiv.apply_symm_apply,
+      dualNumberPoint_derivationMulEquivKerMapValueFstHom_symm_apply]
+  refine ⟨z, fun w w' ↦ ?_, (constantDeformation f c).divEquiv.symm_apply_eq.2 (ext hz)⟩
+  refine tangentScalarExtensionEquiv.injective (dualNumberPoint_injective ?_)
+  rw [hz, n.apply_mul, add_comm, map_add, dualNumberPoint_add, ← twistAction_constantDeformation,
+    hz, hz]
 
 section FreeGroup
 
@@ -184,7 +191,7 @@ theorem exists_infinitesimalDeformation_freeCocycle_eq_iff
   · rintro ⟨v, rfl⟩ x
     exact mapValue_fstHom_infinitesimalDeformation _ _
   have h' : c'.map (α' := (pointsAction ρ A).comp f) (AlgHom.mapValue (TrivSqZeroExt.fstHom k A A))
-      (fun w x ↦ by simp only [MonoidHom.comp_apply, mapValue_pointsAction]) = c.comap f :=
+      (mapValue_fstHom_pointsAction_comp f) = c.comap f :=
     ext_freeGroup fun x ↦ by rw [map_apply, h, comap_apply]
   obtain ⟨z, hz, rfl⟩ := exists_infinitesimalDeformation_eq_iff.2 fun w ↦ by
     simpa only [map_apply, comap_apply] using DFunLike.congr_fun h' w
