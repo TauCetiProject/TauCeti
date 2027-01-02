@@ -9,6 +9,8 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Varifold
 
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
+import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
+import TauCeti.MeasureTheory.Measure.Restrict.Indicator
 
 /-!
 # Rectifiable and integral Euclidean varifolds
@@ -219,7 +221,7 @@ theorem IsIntegerRectifiable.add (h₁ : IsIntegerRectifiable V₁) (h₂ : IsIn
 theorem IsRectifiable.smul (c : ℝ≥0∞) (h : IsRectifiable V) : IsRectifiable (c • V) := by
   obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
   exact ⟨S, c • θ, hS, hSm, hθ.const_smul c,
-    (rectifiableVarifold_smul_of_aemeasurable hS hSm hθ c).symm⟩
+    (rectifiableVarifold_smul_of_aemeasurable hθ c).symm⟩
 
 /-- An integer multiple of an integral varifold is integral. -/
 theorem IsIntegerRectifiable.smul (n : ℕ) (h : IsIntegerRectifiable V) :
@@ -227,7 +229,7 @@ theorem IsIntegerRectifiable.smul (n : ℕ) (h : IsIntegerRectifiable V) :
   obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
   refine ⟨S, fun x ↦ n * θ x, hS, hSm,
     (measurable_from_nat (f := fun m : ℕ ↦ n * m)).comp_aemeasurable hθ, ?_⟩
-  rw [← rectifiableVarifold_smul hS hSm (ENNReal.natCast_ne_top n)]
+  rw [← rectifiableVarifold_smul (ENNReal.natCast_ne_top n)]
   congr 1
   ext x
   simp
@@ -264,23 +266,6 @@ theorem IsIntegerRectifiable.restrictOpens (hV : IsIntegerRectifiable V) (h : W'
 
 /-! ### Normalised data -/
 
-/-- A multiplicity whose varifold is finite on compact sets is finite almost everywhere. -/
-private theorem ae_lt_top_of_isFiniteMeasureOnCompacts (hS : CountablyRectifiable k S)
-    (hSm : NullMeasurableSet S μHE[k]) (hθ : AEMeasurable θ (μHE[k].restrict S))
-    [IsFiniteMeasureOnCompacts (rectifiableVarifold k W S θ)] :
-    ∀ᵐ x ∂μHE[k], x ∈ S → x ∈ W → θ x < ∞ := by
-  have hfin := (isFiniteMeasureOnCompacts_rectifiableVarifold_iff hS hSm).1 ‹_›
-  have : LocallyCompactSpace W := W.isOpen.isLocallyClosed.locallyCompactSpace
-  let K (n : ℕ) : Set E := Subtype.val '' compactCovering W n
-  have hK (n : ℕ) : IsCompact (K n) := (isCompact_compactCovering W n).image continuous_subtypeVal
-  have hpiece (n : ℕ) : ∀ᵐ x ∂μHE[k], x ∈ S ∩ K n → θ x < ∞ :=
-    (ae_restrict_iff'₀ (hSm.inter (hK n).measurableSet.nullMeasurableSet)).1 <|
-      ae_lt_top' (hθ.mono_measure (Measure.restrict_mono_set _ inter_subset_left))
-        (hfin _ (hK n) (Subtype.coe_image_subset _ _))
-  filter_upwards [ae_all_iff.2 hpiece] with x hx hxS hxW
-  obtain ⟨n, hn⟩ := mem_iUnion.1 (iUnion_compactCovering W ▸ mem_univ (⟨x, hxW⟩ : W))
-  exact hx n ⟨hxS, mem_image_of_mem _ hn⟩
-
 /-- **Normalised data of a rectifiable varifold.** A rectifiable varifold on `W` that is finite on
 compact sets is `v(S, θ)` for a Borel countably `k`-rectifiable set `S ⊆ W` and a Borel function `θ`
 that is positive and finite on `S` and integrable on the intersection of `S` with every compact
@@ -292,27 +277,23 @@ theorem IsRectifiable.exists_normalized (hV : IsRectifiable V) [IsFiniteMeasureO
       V = rectifiableVarifold k W S θ := by
   obtain ⟨S, θ, hS, hSm, hθ, hVS⟩ := hV
   have : IsFiniteMeasureOnCompacts (rectifiableVarifold k W S θ) := hVS ▸ ‹_›
-  have htop := ae_lt_top_of_isFiniteMeasureOnCompacts (W := W) hS hSm hθ
-  obtain ⟨S₀, hS₀, hS₀m, hS₀ae⟩ := hSm.exists_measurable_subset_ae_eq
-  let S' : Set E := S₀ ∩ W ∩ {x | hθ.mk θ x ≠ 0 ∧ hθ.mk θ x ≠ ∞}
-  have hS'S : S' ⊆ S := fun x hx ↦ hS₀ hx.1.1
-  have hS' : CountablyRectifiable k S' := hS.mono hS'S
-  have hS'm : MeasurableSet S' := (hS₀m.inter W.isOpen.measurableSet).inter
-    (((measurableSet_singleton 0).compl.inter (measurableSet_singleton ∞).compl).preimage
-      hθ.measurable_mk)
-  have hVS' : V = rectifiableVarifold k W S' (hθ.mk θ) := by
-    rw [hVS, rectifiableVarifold_eq_iff hS hSm hθ hS' hS'm.nullMeasurableSet
-      hθ.measurable_mk.aemeasurable]
-    filter_upwards [htop, (ae_restrict_iff'₀ hSm).1 hθ.ae_eq_mk,
-      hS₀ae.mem_iff] with x hxt hxθ hxS₀ hxW
-    by_cases hx : x ∈ S
-    · rw [indicator_of_mem hx]
-      by_cases h0 : hθ.mk θ x = 0
-      · rw [indicator_of_notMem fun h : x ∈ S' ↦ h.2.1 h0, hxθ hx, h0]
-      · rw [indicator_of_mem (by exact ⟨⟨hxS₀.2 hx, hxW⟩, h0, hxθ hx ▸ (hxt hx hxW).ne⟩), hxθ hx]
-    · rw [indicator_of_notMem hx, indicator_of_notMem fun h : x ∈ S' ↦ hx (hS'S h)]
-  have hfin : IsFiniteMeasureOnCompacts (rectifiableVarifold k W S' (hθ.mk θ)) := hVS' ▸ ‹_›
-  exact ⟨S', hθ.mk θ, hS', hS'm, fun x hx ↦ hx.1.2, hθ.measurable_mk, fun x hx ↦ hx.2,
+  -- The multiplicity is finite almost everywhere on `S ∩ W`.
+  have : LocallyCompactSpace W := W.isOpen.locallyCompactSpace
+  have hW : IsSigmaCompact (W : Set E) := isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance
+  have htop := hW.ae_restrict_inter_lt_top hθ
+    ((isFiniteMeasureOnCompacts_rectifiableVarifold_iff hS hSm).1 ‹_›)
+  have hθW : AEMeasurable θ (μHE[k].restrict (S ∩ W)) :=
+    hθ.mono_measure (Measure.restrict_mono_set _ inter_subset_left)
+  obtain ⟨S', θ', hS'S, hS'm, hθ', hpos, hae⟩ := hθW.exists_measurable_indicator_ae_eq
+    (hSm.inter W.isOpen.measurableSet.nullMeasurableSet) (measurableSet_singleton ∞).compl
+    (htop.mono fun x hx ↦ hx.ne)
+  have hS' : CountablyRectifiable k S' := hS.mono (hS'S.trans inter_subset_left)
+  have hVS' : V = rectifiableVarifold k W S' θ' := by
+    rw [hVS, rectifiableVarifold_eq_iff hS hSm hθ hS' hS'm.nullMeasurableSet hθ'.aemeasurable]
+    filter_upwards [hae] with x hx hxW
+    rw [← hx, inter_comm, ← indicator_indicator, indicator_of_mem hxW]
+  have hfin : IsFiniteMeasureOnCompacts (rectifiableVarifold k W S' θ') := hVS' ▸ ‹_›
+  exact ⟨S', θ', hS', hS'm, hS'S.trans inter_subset_right, hθ', hpos,
     (isFiniteMeasureOnCompacts_rectifiableVarifold_iff hS' hS'm.nullMeasurableSet).1 hfin, hVS'⟩
 
 /-! ### Varifolds of immersed pieces -/
