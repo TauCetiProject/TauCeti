@@ -21,7 +21,8 @@ nonarchimedean subgroup `N`, if `H ⊓ N` is closed in `N`.
 
 If a group is the directed union of compact open subgroups of invertible pro-order, every compact
 subset lies in a compact open subgroup of invertible pro-order, and then every compact open subgroup
-has invertible pro-order. This applies to the unipotent radical of a parabolic subgroup.
+has invertible pro-order. Conversely, if compact subsets lie in such subgroups, the group is the
+directed union of them. This applies to the unipotent radical of a parabolic subgroup.
 
 ## Main results
 
@@ -29,6 +30,8 @@ has invertible pro-order. This applies to the unipotent radical of a parabolic s
 * `TauCeti.HasUnitProOrder.infTrace`: the trace on `H ⊓ N` of a compact open subgroup of `N`.
 * `TauCeti.exists_compactOpenSubgroup_hasUnitProOrder_superset`: compact subsets of a directed union
   of compact open subgroups of invertible pro-order.
+* `TauCeti.exists_directed_isOpen_isCompact_hasUnitProOrder_eq_iSup`: conversely, if compact subsets
+  lie in compact open subgroups of invertible pro-order, the group is a directed union of these.
 * `TauCeti.CompactOpenSubgroup.hasUnitProOrder_of_forall_isCompact`: if compact subsets lie in
   compact open subgroups of invertible pro-order, all compact open subgroups have invertible
   pro-order.
@@ -40,7 +43,9 @@ open Set
 
 namespace TauCeti
 
-variable {A G : Type*} [Semiring A] [Group G] [TopologicalSpace G]
+universe v
+
+variable {A : Type*} {G : Type v} [Semiring A] [Group G] [TopologicalSpace G]
 
 /-- The image of a compact open subgroup of invertible pro-order under a continuous automorphism of
 the ambient group has invertible pro-order. For `φ = ContinuousAut.conj g` this is the conjugate
@@ -94,6 +99,33 @@ theorem exists_compactOpenSubgroup_hasUnitProOrder_superset {κ : Type*}
     fun x hx ↦ Subgroup.mem_subgroupOf.2 (Subgroup.mem_subgroupOf.2 (hCi ⟨x, hx, rfl⟩))⟩
   exact (Subgroup.hasUnitProOrder_subgroupOf_iff (Subgroup.comap_mono hKN)).2
     ((Subgroup.hasUnitProOrder_subgroupOf_iff (hKN.trans hNQ)).2 (hKA i))
+
+/-- **A group exhausted by compact open subgroups is their directed union.** If every compact subset
+of the subgroup `N` lies in a compact open subgroup of `N` of invertible pro-order, then `N` is the
+directed union of compact subgroups `K i` of invertible pro-order that are open in `N`. This is the
+converse of `TauCeti.exists_compactOpenSubgroup_hasUnitProOrder_superset`, and it gives the
+hypotheses of the exactness theorems for Jacquet modules. -/
+theorem exists_directed_isOpen_isCompact_hasUnitProOrder_eq_iSup {N : Subgroup G}
+    (h : ∀ C : Set N, IsCompact C →
+      ∃ U : CompactOpenSubgroup N, HasUnitProOrder A U.toSubgroup ∧ C ⊆ U) :
+    ∃ (κ : Type v) (K : κ → Subgroup G), Directed (· ≤ ·) K ∧ N = ⨆ i, K i ∧
+      ∀ i, IsOpen ((K i).subgroupOf N : Set N) ∧ IsCompact (K i : Set G) ∧
+        HasUnitProOrder A (K i) := by
+  refine ⟨{U : CompactOpenSubgroup N // HasUnitProOrder A U.toSubgroup},
+    fun U ↦ U.val.toSubgroup.map N.subtype, fun U V ↦ ?_,
+    le_antisymm (fun n hn ↦ ?_) (iSup_le fun U ↦ Subgroup.map_subtype_le _), fun U ↦ ⟨?_, ?_, ?_⟩⟩
+  · obtain ⟨W, hW, hUV⟩ := h (U.val ∪ V.val) (U.val.isCompact.union V.val.isCompact)
+    exact ⟨⟨W, hW⟩, Subgroup.map_mono fun _ hx ↦ hUV (.inl hx),
+      Subgroup.map_mono fun _ hx ↦ hUV (.inr hx)⟩
+  · obtain ⟨U, hU, hnU⟩ := h {⟨n, hn⟩} isCompact_singleton
+    exact Subgroup.mem_iSup_of_mem ⟨U, hU⟩ ⟨⟨n, hn⟩, hnU rfl, rfl⟩
+  · rw [Subgroup.subgroupOf, Subgroup.comap_map_eq_self_of_injective N.subtype_injective]
+    exact U.val.isOpen
+  · rw [Subgroup.coe_map]
+    exact U.val.isCompact.image continuous_subtypeVal
+  · exact U.property.of_surjective (N.subtype.subgroupMap _)
+      ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _)
+      (N.subtype.subgroupMap_surjective _)
 
 /-- If every compact subset of `G` lies in a compact open subgroup of invertible pro-order, then
 every compact open subgroup of `G` has invertible pro-order. -/

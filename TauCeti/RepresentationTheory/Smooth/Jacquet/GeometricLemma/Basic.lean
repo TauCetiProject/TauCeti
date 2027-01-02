@@ -240,45 +240,6 @@ theorem map_mem_jacquetMackeyFiltration {X Y : SmoothRep.{max v w} A H} (a : X �
 
 end Filtration
 
-section Exhaustion
-
-/-- The subgroups of `Q` that exhaust `N`. -/
-private abbrev exhaustion (U : {U : CompactOpenSubgroup N // HasUnitProOrder A U.toSubgroup}) :
-    Subgroup Q :=
-  U.val.toSubgroup.map N.subtype
-
-omit [N.Normal] in
-private theorem compactSpace_exhaustion
-    (U : {U : CompactOpenSubgroup N // HasUnitProOrder A U.toSubgroup}) :
-    CompactSpace (exhaustion U) :=
-  isCompact_iff_compactSpace.1 (U.val.isCompact.image continuous_subtypeVal)
-
-omit [N.Normal] in
-private theorem hasUnitProOrder_exhaustion
-    (U : {U : CompactOpenSubgroup N // HasUnitProOrder A U.toSubgroup}) :
-    HasUnitProOrder A (exhaustion U) :=
-  U.property.of_surjective (N.subtype.subgroupMap _)
-    ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _)
-    (N.subtype.subgroupMap_surjective _)
-
-variable (hex : ∀ C : Set N, IsCompact C →
-  ∃ U : CompactOpenSubgroup N, HasUnitProOrder A U.toSubgroup ∧ C ⊆ U)
-
-include hex
-
-omit [N.Normal] in
-private theorem directed_exhaustion : Directed (· ≤ ·) (exhaustion (A := A) (N := N)) := fun U V ↦
-  let ⟨W, hW, h⟩ := hex (U.val ∪ V.val) (U.val.isCompact.union V.val.isCompact)
-  ⟨⟨W, hW⟩, Subgroup.map_mono fun _ hx ↦ h (.inl hx), Subgroup.map_mono fun _ hx ↦ h (.inr hx)⟩
-
-omit [N.Normal] in
-private theorem eq_iSup_exhaustion : N = ⨆ U, exhaustion (A := A) (N := N) U := by
-  refine le_antisymm (fun n hn ↦ ?_) (iSup_le fun U ↦ Subgroup.map_subtype_le _)
-  obtain ⟨U, hU, h⟩ := hex {⟨n, hn⟩} isCompact_singleton
-  exact le_iSup (exhaustion (A := A) (N := N)) ⟨U, hU⟩ ⟨⟨n, hn⟩, h rfl, rfl⟩
-
-end Exhaustion
-
 section Graded
 
 variable [NonarchimedeanGroup G] [LocallyCompactSpace G] [SigmaCompactSpace Q]
@@ -330,18 +291,19 @@ private theorem cIndOrbit_map_apply (s : G) {X Y : SmoothRep.{max v w} A H} (a :
       (resFunctor_map_hom_hom_apply (Subgroup.continuousMackeyToH H Q s) a _)).symm
 
 variable (N ι) in
-/-- The graded piece as a Jacquet module. -/
+/-- The graded piece as a Jacquet module. By `gradedEquivJacquet_mk` it does not depend on the
+chosen family of subgroups with union `N`. -/
 private def gradedEquivJacquet (X : SmoothRep.{max v v' w} A H) :
     ((jacquetMackeyFiltration.{u, v, v', max v' w} N ι X s i).comap
       (jacquetMackeyFiltration.{u, v, v', max v' w} N ι X s (i + 1)).subtype).quotient.Equiv
       ((jacquetFunctor A N ι).obj (cIndOrbit.{u, v, max v' w} Q (s i) X)).obj.ρ :=
-  have := compactSpace_exhaustion (A := A) (N := N)
+  have h := (exists_directed_isOpen_isCompact_hasUnitProOrder_eq_iSup hex).choose_spec.choose_spec
+  have := fun j ↦ isCompact_iff_compactSpace.1 (h.2.2 j).2.1
   -- `compactInductionMackeyGradedEquiv` relates the representations that `cIndRes X` and
   -- `cIndOrbit Q (s i) X` have by definition; see the docstrings of the two.
   jacquetImageSubquotientEquiv N ι (V := cIndRes.{u, v, max v' w} X)
     (W := cIndOrbit.{u, v, max v' w} Q (s i) X)
-    (X.obj.ρ.compactInductionMackeyGradedEquiv hH hs hopen i) (directed_exhaustion hex)
-    (eq_iSup_exhaustion hex) hasUnitProOrder_exhaustion
+    (X.obj.ρ.compactInductionMackeyGradedEquiv hH hs hopen i) h.1 h.2.1 fun j ↦ (h.2.2 j).2.2
 
 omit [WeaklyLocallyCompactSpace Q] [SeparatelyContinuousMul L] in
 /-- The class of `[f]` goes to the class of `q ↦ f (sᵢ⁻¹ q)`. -/
@@ -352,12 +314,12 @@ private theorem gradedEquivJacquet_mk (X : SmoothRep.{max v v' w} A H)
         f.val, mk_mem_jacquetMackeyFiltration.{u, v, v', max v' w} N ι f.property⟩) =
       Coinvariants.mk ((cIndOrbit.{u, v, max v' w} Q (s i) X).obj.ρ.comp N.subtype)
         (X.obj.ρ.compactInductionMackeyGradedEquiv hH hs hopen i (Submodule.Quotient.mk f)) :=
-  have := compactSpace_exhaustion (A := A) (N := N)
+  have h := (exists_directed_isOpen_isCompact_hasUnitProOrder_eq_iSup hex).choose_spec.choose_spec
+  have := fun j ↦ isCompact_iff_compactSpace.1 (h.2.2 j).2.1
   -- as in `gradedEquivJacquet`, the two sides are equal to those of the lemma by definition
   jacquetImageSubquotientEquiv_mk (V := cIndRes.{u, v, max v' w} X)
     (W := cIndOrbit.{u, v, max v' w} Q (s i) X)
-    (X.obj.ρ.compactInductionMackeyGradedEquiv hH hs hopen i) (directed_exhaustion hex)
-      (eq_iSup_exhaustion hex) hasUnitProOrder_exhaustion f
+    (X.obj.ρ.compactInductionMackeyGradedEquiv hH hs hopen i) h.1 h.2.1 (fun j ↦ (h.2.2 j).2.2) f
 
 omit [WeaklyLocallyCompactSpace Q] [SeparatelyContinuousMul L] in
 /-- `gradedEquivJacquet` is natural. -/
