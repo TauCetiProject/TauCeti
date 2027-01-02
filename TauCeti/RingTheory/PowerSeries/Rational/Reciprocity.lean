@@ -8,8 +8,11 @@ module
 public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.RingTheory.PowerSeries.Rational.RatFunc
 public import TauCeti.RingTheory.PowerSeries.Reciprocity
+import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.FirstNonzero
 import TauCeti.RingTheory.PowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.PolynomialSequence
 
 /-!
 # Popoviciu's reciprocity as an identity of rational functions
@@ -31,6 +34,8 @@ coefficients `f(n) = (n + 2)(n + 1) / 2` satisfy `f(n) = f(-3 - n)`.
 
 * `TauCeti.isRational_negSeries`: the series `G` is rational. For `F` this is
   `PowerSeries.isRational_mk_natCast_of_sum_coeff_mul_eq_zero`.
+  `TauCeti.isRational_negSeries_of_fwdDiff_iter_eq_zero` is the case of a vanishing iterated forward
+  difference, over every commutative ring.
 * `TauCeti.ratFunc_negSeries`: Popoviciu's reciprocity, `G(X) = -F(1 / X)`.
 * `TauCeti.div_eq_C_mul_X_zpow_mul_branchPointAut_iff`: the functional equation
   `F(X) = c X ^ (r - s) F(1 / X)` is equivalent to the symmetry `f(n) = -c f(r - s - n)`.
@@ -55,9 +60,21 @@ coefficients `f(n) = (n + 2)(n + 1) / 2` satisfy `f(n) = f(-3 - n)`.
 public section
 
 open Equiv Finset PowerSeries
-open scoped Polynomial
+open scoped Polynomial fwdDiff
 
 namespace TauCeti
+
+/-- If the iterated forward difference of order `k` with step `N ≠ 0` of a function `f` on `ℤ`
+vanishes, then `∑_{n ≥ 1} f(-n) Xⁿ` is a rational power series. This holds over every commutative
+ring. -/
+theorem isRational_negSeries_of_fwdDiff_iter_eq_zero {R : Type*} [CommRing R] {f : ℤ → R} {N k : ℕ}
+    (hN : N ≠ 0) (hf : Δ_[(N : ℤ)]^[k] f = 0) : IsRational (negSeries f) := by
+  obtain ⟨P, -, hP⟩ := (exists_one_sub_X_pow_pow_mul_mk_eq_iff (fun n : ℕ ↦ f n) N k).2
+    fun n ↦ by rw [fwdDiff_iter_comp_natCast, hf, Pi.zero_apply]
+  refine isRational_def.2 ⟨(-1) ^ (k + 1) * P.reflect (N * k), (1 - Polynomial.X ^ N) ^ k,
+    by simp [Polynomial.coeff_zero_eq_eval_zero, hN], ?_⟩
+  rw [Polynomial.coe_one_sub_X_pow_pow, mul_comm, one_sub_X_pow_pow_mul_negSeries hf hP]
+  simp
 
 variable {K : Type*} [Field K] {Q : K[X]} {d : ℕ} {f : ℤ → K}
 
