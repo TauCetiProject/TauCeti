@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Frobenius
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Finite
+import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
 import TauCeti.AlgebraicGeometry.GroupScheme.PointCount
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Basic
 import TauCeti.FieldTheory.Finite.Polynomial
@@ -40,6 +41,9 @@ isogenous abelian varieties, because an isogeny intertwines the Frobenius endomo
   arithmetic Frobenius of `L`.
 * `AbelianVariety.Points.range_map_eq_ker_mapHom_one_sub_frobenius_pow`: `A(L)` is the kernel of
   `1 - π ^ r` on `A(Ω)`, for `L ⊆ Ω` of degree `r` over `K`.
+* `AbelianVariety.Points.exact_map_mapHom_frobenius_pow_sub_one` and
+  `AbelianVariety.Points.mapHom_frobenius_pow_sub_one_surjective`: the sequence
+  `0 → A(L) → A(Ω) → A(Ω) → 0` with second map `π ^ r - 1` is exact, for `Ω` separably closed.
 * `AbelianVariety.Points.exists_mapHom_frobenius_pow_eq_self`: a point over an algebraic extension
   of `K` is fixed by `π ^ r` for some `r ≠ 0`.
 * `AbelianVariety.natCard_points_eq_deg_one_sub_frobenius_pow`: `#A(L) = deg (1 - π ^ r)`, for `L`
@@ -128,6 +132,44 @@ theorem range_map_eq_ker_mapHom_one_sub_frobenius_pow (j : L →ₐ[K] Ω) :
       (mapHom Ω (1 - A.frobenius ^ Module.finrank K L).toHom).ker := by
   ext P
   rw [mem_range_map_iff_mapHom_frobenius_pow_eq_self, mem_ker_mapHom_one_sub_iff]
+
+/-- **`A(L)` is the kernel of `π ^ r - 1`**, as an exact sequence: for an extension `L` of degree
+`r` of a finite field `K`, embedded in a domain `Ω`, the sequence `A(L) → A(Ω) → A(Ω)` with second
+map `π ^ r - 1` is exact. The first map is injective (`AbelianVariety.Points.map_injective`), and
+for `Ω` separably closed the second one is surjective
+(`AbelianVariety.Points.mapHom_frobenius_pow_sub_one_surjective`). -/
+theorem exact_map_mapHom_frobenius_pow_sub_one (j : L →ₐ[K] Ω) :
+    Function.Exact (map j : A.Points L →+ A.Points Ω)
+      (mapHom Ω (A.frobenius ^ Module.finrank K L - 1).toHom) := fun P ↦ by
+  rw [← AddMonoidHom.coe_range, SetLike.mem_coe, mem_range_map_iff_mapHom_frobenius_pow_eq_self]
+  simp [sub_eq_zero]
+
+/-- **Lang's theorem for an abelian variety.** Let `π` be the Frobenius endomorphism of an abelian
+variety `A` over a finite field `K`, and `Ω` a separably closed extension of `K`. For `r ≠ 0` the
+endomorphism `π ^ r - 1` is surjective on `A(Ω)`. -/
+theorem mapHom_frobenius_pow_sub_one_surjective (Ω : Type u) [Field Ω] [IsSepClosed Ω]
+    [Algebra K Ω] {r : ℕ} (hr : r ≠ 0) :
+    Function.Surjective (mapHom Ω (A.frobenius ^ r - 1).toHom : A.Points Ω →+ A.Points Ω) := by
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr
+  intro P
+  let G := (CommGrp.forget₂Grp _).obj (CommGrp.mk A.toOver)
+  -- The underlying object `G.X` is `A.toOver`, by unfolding `CommGrp.forget₂Grp`. So `G` has the
+  -- properties of the structure morphism of `A` which Lang's theorem needs, and the points of `A`
+  -- are the points of `G`.
+  have : LocallyOfFinitePresentation G.X.hom :=
+    inferInstanceAs (LocallyOfFinitePresentation A.toOver.hom)
+  have : GeometricallyConnected G.X.hom := inferInstanceAs (GeometricallyConnected A.toOver.hom)
+  obtain ⟨x, hx⟩ : ∃ x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver,
+      x⁻¹ * (x ≫ Hom.toOverHom (A.frobenius ^ (r + 1)).toHom) = P.toMul := by
+    simp only [pow_succ, End.toHom_mul, Hom.toOverHom_comp, frobenius_toOverHom,
+      Scheme.comp_qPowerFrobeniusOver_assoc]
+    rw [toOverHom_eq_forget₂Grp_map]
+    exact GroupScheme.exists_inv_mul_qPowerFrobeniusOver_comp_eq K _
+      (FiniteField.natCard_eq_ringChar_pow_log K) G
+      ((CommGrp.forget₂Grp _).map (A.frobenius ^ r).toHom.hom) Ω P.toMul
+  refine ⟨.ofMul x, Additive.toMul.injective ?_⟩
+  rw [← hx]
+  simp [div_eq_mul_inv, mul_comm]
 
 end Points
 

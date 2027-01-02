@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.GroupTheory.Exponent
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
+import TauCeti.Algebra.Group.Exponent
+import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
@@ -17,9 +20,10 @@ import TauCeti.Algebra.Module.Torsion.Basic
 Let `a` be an element of a commutative ring `R`. An `R`-module `M` has *bounded `a`-power torsion*
 if a single power of `a` kills every element of `M` that is killed by some power of `a`. For `a = p`
 a prime number this is the condition of bounded `p^∞`-torsion. It holds if `a` acts injectively
-on `M`, if a power of `a` kills `M`, and if `M` is noetherian. It passes to submodules and finite
-products, and to the tensor product with a flat module; it fails for infinite products, for instance
-for `p` acting on `∏ n, ℤ/pⁿ`.
+on `M`, if a power of `a` kills `M`, and if `M` is noetherian. An abelian group of finite exponent
+has bounded `n`-power torsion for every natural number `n`. The condition passes to submodules and
+finite products, and to the tensor product with a flat module; it fails for infinite products, for
+instance for `p` acting on `∏ n, ℤ/pⁿ`.
 
 `TauCeti.HasBoundedPowTorsion a` asks this of every finitely generated `R`-module at once. It is a
 condition on `a` alone, stronger than bounded `a`-power torsion of `R`.
@@ -33,6 +37,8 @@ condition on `a` alone, stronger than bounded `a`-power torsion of `R`.
 * `TauCeti.Module.hasBoundedPowTorsion_iff_torsion'_le`: the condition in terms of torsion
   submodules.
 * `TauCeti.Module.HasBoundedPowTorsion.of_isNoetherian`: noetherian modules have bounded power
+  torsion.
+* `AddMonoid.ExponentExists.hasBoundedPowTorsion`: groups of finite exponent have bounded power
   torsion.
 * `TauCeti.Module.HasBoundedPowTorsion.of_forall_eq_zero`: bounded power torsion passes to a module
   that embeds in a finite product of modules having it, and
@@ -123,6 +129,14 @@ natural number or as an element of `R`. -/
 theorem hasBoundedPowTorsion_natCast_iff {n : ℕ} :
     HasBoundedPowTorsion M (n : R) ↔ HasBoundedPowTorsion M n := by
   simp only [hasBoundedPowTorsion_iff, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
+
+/-- **A commutative monoid of finite exponent has bounded `n`-power torsion** for every natural
+number `n`, prime or not. -/
+theorem _root_.AddMonoid.ExponentExists.hasBoundedPowTorsion {M : Type*} [AddCommMonoid M]
+    (hM : AddMonoid.ExponentExists M) (n : ℕ) : HasBoundedPowTorsion M n := by
+  obtain ⟨N, m, hm, h⟩ := hM.exists_coprime_forall_pow_mul_nsmul_eq_zero n
+  exact ⟨N, fun x k hx ↦ AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent hm (h x)
+    (AddCommMonoid.mem_primaryComponent.mpr ⟨k, hx⟩)⟩
 
 end Semiring
 

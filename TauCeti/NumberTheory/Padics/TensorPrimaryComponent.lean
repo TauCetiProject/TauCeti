@@ -15,13 +15,13 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.GroupTheory.OrderOfElement.PPart
 public import TauCeti.Algebra.Group.Primary.Basic
-import Mathlib.Algebra.Module.Shrink
-import TauCeti.Algebra.Group.Primary.Card
+import TauCeti.Algebra.Group.Exponent
+import TauCeti.Algebra.Module.Torsion.BoundedPow
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.NumberTheory.Padics.Module
-import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.AdicCompletion.Nilpotent
 
 /-!
 # Scalar extension to `ℤ_p` of a group of finite exponent
@@ -56,12 +56,11 @@ of its localization at `p`.
   components, as a `ℤ_p`-linear map.
 * `TauCeti.AddCommGroup.tmul_eq_one_tmul_appr`: on an element killed by `p ^ N`, a `p`-adic
   scalar acts through its truncation modulo `p ^ N`.
-* `TauCeti.natCard_adicCompletion_span_singleton`: the `p`-adic completion of a finite abelian
-  group `A` has `p ^ v_p(#A)` elements.
 
 This is the case of finite `ℤ`-modules of the comparison `Â ⊗ M ≅ M̂` between scalar extension
 to a completion and completion (`PadicInt.tensorAdicCompletionEquiv`), since the `p`-adic
-completion of `A` is its `p`-primary component.
+completion of `A` is its `p`-primary component
+(`TauCeti.AddCommGroup.primaryComponentEquivAdicCompletion`).
 
 ## References
 
@@ -81,15 +80,10 @@ variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [AddCommGroup A]
 private theorem exists_idempotent_data (hA : AddMonoid.ExponentExists A) :
     ∃ (N m : ℕ) (c : ℤ), ¬p ∣ m ∧ (∀ x : A, (p ^ N * m) • x = 0) ∧
       ((p : ℤ) ^ N ∣ c - 1) ∧ (m : ℤ) ∣ c := by
-  obtain ⟨N, m, hm, hd⟩ := Nat.exists_eq_pow_mul_and_not_dvd
-    (AddMonoid.exponent_ne_zero.mpr hA) p hp.out.ne_one
-  have hcop : IsCoprime ((p : ℤ) ^ N) (m : ℤ) := by
-    rw [Int.isCoprime_iff_gcd_eq_one]
-    exact_mod_cast ((Nat.Prime.coprime_iff_not_dvd hp.out).mpr hm).pow_left N
-  obtain ⟨u, v, huv⟩ := hcop
-  refine ⟨N, m, v * m, hm, fun x ↦ hd ▸ AddMonoid.exponent_nsmul_eq_zero x, ⟨-u, ?_⟩,
+  obtain ⟨N, m, hm, h⟩ := hA.exists_coprime_forall_pow_mul_nsmul_eq_zero p
+  obtain ⟨u, v, huv⟩ := (Nat.isCoprime_iff_coprime.mpr hm).pow_left (m := N)
+  exact ⟨N, m, v * m, hp.out.coprime_iff_not_dvd.mp hm, h, ⟨-u, by linear_combination huv⟩,
     dvd_mul_left _ _⟩
-  linear_combination huv
 
 /-- On an element killed by `p ^ N`, a `p`-adic scalar acts through its truncation modulo
 `p ^ N`. -/
@@ -258,6 +252,18 @@ theorem _root_.PadicInt.coe_smul_primaryComponent (a : ℤ_[p]) {x : primaryComp
   rw [a.smul_eq_appr_nsmul (by simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul] using hx'),
     PadicInt.val_toZModPow_eq_appr, AddSubgroup.coe_nsmul]
 
+/-- The `p`-primary part of a group of finite exponent is killed by a power of `p`, so it is
+`p`-adically complete. -/
+instance instIsAdicCompletePrimaryComponent :
+    IsAdicComplete (IsLocalRing.maximalIdeal ℤ_[p]) (primaryComponent A p) := by
+  obtain ⟨N, hN⟩ := Module.hasBoundedPowTorsion_iff.mp
+    ((AddMonoid.exponent_ne_zero.mp (NeZero.ne (AddMonoid.exponent A))).hasBoundedPowTorsion p)
+  rw [PadicInt.maximalIdeal_eq_span_p]
+  refine isAdicComplete_of_forall_pow_smul_eq_zero (n := N) fun x ↦ ?_
+  obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent.mp x.property
+  rw [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, Subtype.ext_iff, AddSubgroup.coe_nsmul,
+    AddSubgroup.coe_zero, hN x k hk]
+
 variable (p A) in
 /-- Scalar extension to the p-adic integers is linearly equivalent to the primary component.
 The inverse is the inclusion followed by `x ↦ 1 ⊗ x`. -/
@@ -393,23 +399,3 @@ theorem _root_.AddMonoidHom.primaryComponentLinearMap_apply_proj (f : A →+ B) 
 end TauCeti.AddCommGroup
 
 end
-
-/-! ## The `p`-adic completion of a finite abelian group -/
-
-namespace TauCeti
-
-/-- **The `p`-adic completion of a finite abelian group** has `p ^ v_p(#M)` elements, as many as
-the `p`-primary component of `M`. -/
-theorem natCard_adicCompletion_span_singleton (M : Type*) [AddCommGroup M] [Finite M] {p : ℕ}
-    (hp : p.Prime) :
-    Nat.card (AdicCompletion (Ideal.span {(p : ℤ)}) M) = p ^ (Nat.card M).factorization p := by
-  have : Fact p.Prime := ⟨hp⟩
-  have : Finite (Shrink.{0} M) := .of_equiv _ (equivShrink.{0} M)
-  -- `PadicInt.tensorAdicCompletionEquiv` needs a type in `Type`, so pass to a `Shrink` of `M`
-  rw [← Nat.card_congr
-      (AdicCompletion.congr _ (Shrink.addEquiv : Shrink.{0} M ≃+ M).toIntLinearEquiv).toEquiv,
-    ← Nat.card_congr (PadicInt.tensorAdicCompletionEquiv p (Shrink.{0} M)).toEquiv,
-    ← Nat.card_congr (AddCommGroup.primaryComponentEquivPadicIntTensor p _ .of_finite).toEquiv,
-    AddCommGroup.natCard_primaryComponent _ hp, Nat.card_congr (equivShrink.{0} M).symm]
-
-end TauCeti
