@@ -6,17 +6,15 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Algebra.BigOperators.Group.List.Defs
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Equiv.Fin.Rotate
-public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Order.Shuffle
-import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Algebra.BigOperators.Group.List.Filter
 import TauCeti.Data.Finset.Basic
 import TauCeti.Data.List.Sort
 import TauCeti.Data.List.Zip
@@ -160,11 +158,6 @@ theorem prod_map_sort_eq_of_ne_one (s t : Finset ι) (f : ι → M)
     (h : ∀ i, f i ≠ 1 → (i ∈ s ↔ i ∈ t)) :
     ((s.sort r).map f).prod = ((t.sort r).map f).prod := by
   classical
-  have hprod (l : List ι) :
-      ((l.filter fun i => decide (f i ≠ 1)).map f).prod = (l.map f).prod := by
-    induction l with
-    | nil => rfl
-    | cons i l ih => by_cases hi : f i = 1 <;> simp [hi, ← ih]
   have hfilter : (s.sort r).filter (fun i => decide (f i ≠ 1)) =
       (t.sort r).filter (fun i => decide (f i ≠ 1)) := by
     rw [← sort_val, Multiset.filter_sort, ← filter_val, ← sort_val, Multiset.filter_sort,
@@ -172,7 +165,8 @@ theorem prod_map_sort_eq_of_ne_one (s t : Finset ι) (f : ι → M)
     congr 2
     ext i
     simpa only [mem_filter] using and_congr_left (h i)
-  rw [← hprod, hfilter, hprod]
+  rw [← List.prod_map_filter_of_ne (p := fun i => f i ≠ 1) fun _ _ hi => hi, hfilter,
+    List.prod_map_filter_of_ne fun _ _ hi => hi]
 
 /-- Enlarging an ordered index set by identity factors preserves the product. -/
 @[to_additive /-- Enlarging an ordered index set by zero summands preserves the sum. -/]

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Defs
 public import Mathlib.Data.List.Zip
-import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Data.List.Map2
 
 /-!

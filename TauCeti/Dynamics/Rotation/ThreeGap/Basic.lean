@@ -12,8 +12,6 @@ public import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.Algebra.Order.Floor.Ring
 public import TauCeti.Algebra.Order.Group.List
 public import TauCeti.Data.Finset.Sort
-public import TauCeti.Data.List.Sort
-public import TauCeti.Data.List.Zip
 public import TauCeti.NumberTheory.Real.Irrational
 
 /-!
