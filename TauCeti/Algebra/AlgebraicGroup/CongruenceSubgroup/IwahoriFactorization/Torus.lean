@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Over
 public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 import Mathlib.RingTheory.Flat.TorsionFree
@@ -20,8 +19,8 @@ import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 
 Let `R` be a discrete valuation ring with fraction field `K`, let `G` be an affine group of finite
 type over `R`, and let `T` be a closed subgroup of `G` that is a torus over `R`, that is, smooth
-with geometric fibres that are tori. It need not be split: over a finite extension of discrete
-valuation rings `S / R` it is a split torus.
+with geometric fibres that are tori. It need not be split. It splits over the discrete valuation
+ring `S` of a place above `R` in some finite separable extension of `K`.
 
 Let `Z` be a subgroup of `T(K)`, and let `N` and `N'` be subgroups of `G(K)`. This file proves two
 facts about the submonoid `Z⁺` of `Z` of positive elements for `G(R)`, `N` and `N'`
@@ -70,8 +69,8 @@ local notation "ι" =>
   (AlgHom.mapValue (Algebra.ofId R K) : WithConv (H →ₐ[R] R) →* WithConv (H →ₐ[R] K))
 
 variable (K) in
-/-- A closed subgroup that is a torus over `R` becomes diagonalizable over a finite extension of
-`R`. -/
+/-- A closed subgroup that is a torus over `R` becomes diagonalizable over the discrete valuation
+ring of a place above `R` in some finite separable extension of `K`. -/
 private theorem exists_extension (hT : torusCommHopfAlgPropertyOver R (.quotient (.of R H) I)) :
     ∃ (E : FiniteDVRExtension R K) (X : Type u) (_ : CommGroup X)
       (π : E.localRing ⊗[R] H →ₐc[E.localRing] MonoidAlgebra E.localRing X),

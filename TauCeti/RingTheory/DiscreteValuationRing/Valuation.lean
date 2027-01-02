@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
-import TauCeti.Algebra.Group.Submonoid.Finiteness
 import TauCeti.RingTheory.DedekindDomain.ValuationOfNeZero
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
@@ -43,8 +42,6 @@ its image preserves it; an endomorphism which lifts Frobenius and fixes a unifor
   `Kˣ` of valuation one are the units of `R`.
 * `TauCeti.IsDiscreteValuationRing.toAdd_valuationOfNeZero_nonpos_iff`: the elements of `Kˣ` whose
   valuation has a nonpositive logarithm are those of `R`.
-* `TauCeti.IsDiscreteValuationRing.exists_fg_forall_mem_range_algebraMap`: **Gordan's lemma** for
-  the elements of a group on which finitely many homomorphisms to `Kˣ` have values in `R`.
 * `TauCeti.IsDiscreteValuationRing.quotientUnitsAddEquivInt`: the isomorphism `Kˣ / Rˣ ≃ ℤ` given by
   the logarithm of the normalized valuation, which is `-1` on uniformizers.
 * `TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible`: a homomorphism of discrete
@@ -142,31 +139,6 @@ theorem toAdd_valuationOfNeZero_nonpos_iff {x : Kˣ} :
     ((maximalIdeal R).valuationOfNeZero x).toAdd ≤ 0 ↔ (x : K) ∈ (algebraMap R K).range := by
   rw [mem_range_algebraMap_iff_valuation_le_one, ← HeightOneSpectrum.valuationOfNeZero_eq,
     ← WithZero.coe_one, WithZero.coe_le_coe, ← Multiplicative.toAdd_le, toAdd_one]
-
-variable {K} in
-/-- **Gordan's lemma for homomorphisms to `Kˣ`.** Let `K` be the fraction field of a discrete
-valuation ring `R`, and let `χ i` and `ψ j` be finitely many homomorphisms from a group `Z` to `Kˣ`.
-The monoid of the elements `z` with `χ i z ∈ R` for all `i` is finitely generated modulo the
-subgroup of the elements on which every `ψ j` has values in `Rˣ`. -/
-theorem exists_fg_forall_mem_range_algebraMap {Z ι κ : Type*} [Group Z] [Finite ι] [Finite κ]
-    (χ : ι → Z →* Kˣ) (ψ : κ → Z →* Kˣ) :
-    ∃ T : Submonoid Z, T.FG ∧ (∀ t ∈ T, ∀ i, (χ i t : K) ∈ (algebraMap R K).range) ∧
-      ∀ z, (∀ i, (χ i z : K) ∈ (algebraMap R K).range) → ∃ t ∈ T, ∀ j, ∃ r : Rˣ,
-        Units.map (algebraMap R K : R →* K) r = ψ j (t⁻¹ * z) := by
-  let v := (maximalIdeal R).valuationOfNeZero (K := K)
-  -- The logarithms of the valuations of all `χ i z` and `ψ j z`.
-  let V : Z →* Multiplicative (ι ⊕ κ → ℤ) := (MulEquiv.piMultiplicative _).symm.toMonoidHom.comp
-    (MonoidHom.pi (Sum.elim (fun i ↦ v.comp (χ i)) fun j ↦ v.comp (ψ j)))
-  have hχ (i z) : (V z).toAdd (.inl i) = (v (χ i z)).toAdd := rfl
-  have hψ (j z) : (V z).toAdd (.inr j) = (v (ψ j z)).toAdd := rfl
-  obtain ⟨T, hT, hTχ, hχT⟩ := V.exists_fg_forall_nonneg
-    fun i : ι ↦ -Pi.evalAddMonoidHom (fun _ ↦ ℤ) (Sum.inl i)
-  simp only [neg_apply, Pi.evalAddMonoidHom_apply, hχ, neg_nonneg, v,
-    toAdd_valuationOfNeZero_nonpos_iff] at hTχ hχT
-  refine ⟨T, hT, hTχ, fun z hz ↦ ?_⟩
-  obtain ⟨t, ht, htz⟩ := hχT z hz
-  refine ⟨t, ht, fun j ↦ valuationOfNeZero_eq_one_iff_exists_units_map.1 ?_⟩
-  rw [← toAdd_eq_zero, ← hψ, map_mul, map_inv, htz, inv_mul_cancel, toAdd_one, Pi.zero_apply]
 
 variable (R) in
 /-- The units of a discrete valuation ring `R` are the kernel of the logarithm of the normalized

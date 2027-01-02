@@ -65,7 +65,8 @@ Here `𝒢` is a reductive model of the torus `T`.
 * `TauCeti.IntegralModel.isHyperspecialSubgroup_splitTorus_iff`: the hyperspecial subgroup of the
   split torus is the group of points with coordinates in `Oˣ`.
 * `TauCeti.torusCommHopfAlgPropertyOver.exists_groupLikeSetSpan_localRing_eq_top`: a torus over `O`
-  is diagonalizable over a finite extension of discrete valuation rings.
+  is diagonalizable over the discrete valuation ring of a place above `O` in some finite separable
+  extension of `K`.
 
 ## References
 
@@ -382,9 +383,11 @@ end TauCeti.IntegralModel
 
 namespace TauCeti
 
-/-- **A torus over a discrete valuation ring splits over a finite extension of discrete valuation
-rings.** Let `Q` be the coordinate algebra of a torus over `O`. Over the ring of some finite
-extension of `O` it is spanned by group-like elements. -/
+/-- **Splitting a torus over a discrete valuation ring.** Let `Q` be the coordinate algebra of a
+torus over a discrete valuation ring `O` with fraction field `K`. There are a finite separable
+extension of `K` and a place of it above `O`, with discrete valuation ring `O'`, such that
+`O' ⊗[O] Q` is spanned over `O'` by its group-like elements. The ring `O'` is a localization of the
+integral closure of `O`, and need not be a finite `O`-module. -/
 theorem torusCommHopfAlgPropertyOver.exists_groupLikeSetSpan_localRing_eq_top
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     (K : Type u) [Field K] [Algebra O K] [IsFractionRing O K]

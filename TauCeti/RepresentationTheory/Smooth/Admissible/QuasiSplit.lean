@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition.Hecke
 import TauCeti.Algebra.Ring.Card
 import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.RepresentationTheory.Smooth.Admissible.Uniform
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Uniform admissibility for quasi-split groups with good reduction
@@ -92,7 +93,6 @@ theorem exists_forall_rank_invariants_le {k : Type*} [Field k] [IsAlgClosed k]
     exists_openSubgroup_eq_map_congruenceSubgroup (ringChar 𝓀[E]) (K.isOpen.mem_nhds K.one_mem)
   rw [IsScalarTower.toAlgHom_eq_ofId] at hVm
   have : CompactSpace V := isCompact_iff_compactSpace.1 hVc
-  have : IsTopologicalGroup V := inferInstanceAs (IsTopologicalGroup V.toSubgroup)
   -- The residue characteristic divides the order of the residue field, so it is a unit in `k`.
   have hV' : HasUnitProOrder k V.toSubgroup :=
     hV.hasUnitProOrder (hq.isUnit.natCast_of_dvd (ringChar_dvd_natCard _))

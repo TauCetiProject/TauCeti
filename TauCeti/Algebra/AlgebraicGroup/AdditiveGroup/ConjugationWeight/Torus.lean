@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 
 /-!

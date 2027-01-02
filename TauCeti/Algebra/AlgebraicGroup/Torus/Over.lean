@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
+import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Product
-import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
-import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 
 /-!
 # Tori over a ring
@@ -20,7 +18,9 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 A torus over a commutative ring `R` is a smooth affine group scheme over `R` whose geometric fibres
 are tori. This is the counterpart for tori of `TauCeti.reductiveCommHopfAlgPropertyOver`; both are
 instances of `TauCeti.smoothFiberwiseCommHopfAlgPropertyOver`. The torus need not be split, not even
-over a field.
+over a field. In SGA 3 a torus is defined as a group scheme that is a split torus locally for the
+fpqc topology. This file uses the condition on the geometric fibres instead, as in Conrad's
+definition of a reductive group scheme, and does not compare the two definitions.
 
 ## Main declarations
 
@@ -38,7 +38,8 @@ over a field.
 
 ## References
 
-* B. Conrad, *Reductive Group Schemes* (2014), Definition 3.1.1.
+* B. Conrad, *Reductive Group Schemes* (2014), Definition 3.1.1, for reductive group schemes.
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé IX, Définition 1.3, for tori.
 -/
 
 public section
@@ -71,6 +72,15 @@ instance (R : Type u) [CommRing R] :
   inferInstanceAs <| ObjectProperty.IsClosedUnderIsomorphisms <|
     smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty R
 
+/-- Over a field `k`, a torus over the base is a torus over `k`. -/
+theorem torusCommHopfAlgPropertyOver_iff_torusCommHopfAlgProperty {k : Type u} [Field k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} :
+    torusCommHopfAlgPropertyOver k H ↔ torusCommHopfAlgProperty k H := by
+  refine ⟨fun hH ↦ ?_, fun hH ↦
+    (torusCommHopfAlgPropertyOver_iff k H).2 ⟨hH.reductive.smooth, fun K _ _ _ ↦ hH.baseChange K⟩⟩
+  rw [torusCommHopfAlgProperty_iff, ← splitTorusCommHopfAlgProperty_iff]
+  exact (((torusCommHopfAlgPropertyOver_iff k H).1 hH).2 (AlgebraicClosure k)).split
+
 namespace torusCommHopfAlgPropertyOver
 
 variable {R : Type u} [CommRing R] {H : FiniteTypeCommHopfAlgCat.{u, u} R}
@@ -88,8 +98,7 @@ theorem baseChange (hH : torusCommHopfAlgPropertyOver R H)
 /-- The fibre of a torus over `R` at any field `k` is a torus over `k`, which need not be split. -/
 theorem fiber (hH : torusCommHopfAlgPropertyOver R H) (k : Type u) [Field k] [Algebra R k] :
     torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.baseChange (K := k) H) :=
-  .of_torus_baseChange k (AlgebraicClosure k) _ <|
-    ((torusCommHopfAlgPropertyOver_iff k _).1 (hH.baseChange k)).2 (AlgebraicClosure k)
+  torusCommHopfAlgPropertyOver_iff_torusCommHopfAlgProperty.1 (hH.baseChange k)
 
 /-- The product of two tori over a ring is a torus. The tensor product is the coordinate Hopf
 algebra of the product of the groups. -/
@@ -112,13 +121,6 @@ theorem reductive (hH : torusCommHopfAlgPropertyOver R H) : reductiveCommHopfAlg
   (reductiveCommHopfAlgPropertyOver_iff R H).2 ⟨hH.smooth, fun k _ _ _ ↦ (hH.fiber k).reductive⟩
 
 end torusCommHopfAlgPropertyOver
-
-/-- Over a field `k`, a torus over the base is a torus over `k`. -/
-theorem torusCommHopfAlgPropertyOver_iff_torusCommHopfAlgProperty {k : Type u} [Field k]
-    {H : FiniteTypeCommHopfAlgCat.{u, u} k} :
-    torusCommHopfAlgPropertyOver k H ↔ torusCommHopfAlgProperty k H :=
-  ⟨fun hH ↦ .of_torus_baseChange k k H (hH.fiber k), fun hH ↦
-    (torusCommHopfAlgPropertyOver_iff k H).2 ⟨hH.reductive.smooth, fun K _ _ _ ↦ hH.baseChange K⟩⟩
 
 /-- A split torus over a ring is a torus over that ring. -/
 theorem splitTorusCommHopfAlgProperty.torusOver {R : Type u} [CommRing R]

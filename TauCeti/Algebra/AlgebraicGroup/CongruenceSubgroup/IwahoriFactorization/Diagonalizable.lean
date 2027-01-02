@@ -12,44 +12,50 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Basic
 public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
+import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Conjugation
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.RingTheory.DiscreteValuationRing.Valuation
-import TauCeti.RingTheory.IntegralClosure.IntegralMultiple
+import TauCeti.RingTheory.DiscreteValuationRing.Gordan
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # Positive elements of a torus that splits over an extension
 
-Let `G = Spec H` be an affine group over an integral domain `R` with fraction field `K`. Let `Z` be
-a subgroup of `G(K)` which becomes diagonalizable over a discrete valuation ring `S`, faithfully
-flat over `R`, with fraction field `L`: there is a homomorphism `π : D(X) → G_S`, for a commutative
-group `X`, such that `Z` is contained in the image of `D(X)(L)`. The example to have in mind is the
-group `T(K)` for a torus `T` over `R` that is a closed subgroup of `G`, where `R` is the valuation
-ring of a nonarchimedean local field `K`. The torus need not be split over `K`.
+Let `G = Spec H` be an affine group over a commutative ring `R`, and let `K` be a localization of
+`R`. Let `S` be a faithfully flat `R`-algebra, and let `L` be a common extension of `K` and `S`. Let
+`Z` be a subgroup of `G(K)` which becomes diagonalizable over `S`: there is a homomorphism
+`π : D(X) → G_S`, for a commutative group `X`, such that `Z` is contained in the image of `D(X)(L)`.
+The example to have in mind is the group `T(K)` for a torus `T` over `R` that is a closed subgroup
+of `G`, where `R` is the valuation ring of a nonarchimedean local field `K`. The torus need not be
+split over `K`. Then `S` is the valuation ring of an extension `L` of `K` that splits the torus.
 
 Let `N` and `N'` be subgroups of `G(K)`. This file studies the monoid `Z⁺` of positive elements of
 `Z` for the group `G(R)` and for `N` and `N'` (`Subgroup.positiveSubmonoid`): the elements `z` with
 `z (G(R) ∩ N) z⁻¹ ⊆ G(R) ∩ N` and `z⁻¹ (G(R) ∩ N') z ⊆ G(R) ∩ N'`.
 
-* Positive elements for `G(R)` are positive for every congruence subgroup of `G(R)`
+* Let `S` be noetherian and integrally closed in the domain `L`, of any dimension. Then positive
+  elements for `G(R)` are positive for every congruence subgroup of `G(R)`
   (`BialgHom.positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup`).
-* If `G` is of finite type and `Z` normalizes `N` and `N'`, then there is a finitely generated
-  submonoid `T` of `Z⁺` such that every element of `Z⁺` is a product of an element of `T` and an
-  element of `Z ∩ G(R)` (`BialgHom.exists_fg_le_positiveSubmonoid_range`).
+* Let `S` be a discrete valuation ring with fraction field `L`. If `G` is of finite type and `Z`
+  normalizes `N` and `N'`, then there is a finitely generated submonoid `T` of `Z⁺` such that every
+  element of `Z⁺` is a product of an element of `T` and an element of `Z ∩ G(R)`
+  (`BialgHom.exists_fg_le_positiveSubmonoid_range`).
 
 For the proof, choose generators `f` of the `S`-algebra `S ⊗ H` such that `D(X)` acts on `f` by a
 character `x`, for the conjugation action (`BialgHom.exists_adjoin_eq_top_forall_conj_apply`). Let
 `z ∈ Z` be the image under `π` of a point `t` of `D(X)(L)`. If `z` is positive and `f(u) ≠ 0` for
 some `u` in `G(R) ∩ N`, then `x(t) ^ n * f(u) = f(z ^ n u z⁻ⁿ)` is in `S` for all `n ≥ 0`, so `x(t)`
 is in `S`. Likewise `x(t)⁻¹` is in `S` if `f(u) ≠ 0` for some `u` in `G(R) ∩ N'`. So if `z` is
-positive, then `0 ≤ val (x(t))` for the characters `x` that belong to certain generators `f`, and
-for the inverses of certain others. This gives the first statement.
+positive, then `x(t) ∈ S` for the characters `x` that belong to certain generators `f`, and for the
+inverses of certain others. This gives the first statement.
 
 If `Z` normalizes `N` and `N'`, then these conditions are also sufficient for `z` to be positive. If
-`G` is of finite type, finitely many generators suffice. Moreover `z` is in `G(R)` if
-`0 ≤ val (x(t))` for the finitely many characters `x` that occur in the functions `π f` on `D(X)`.
-So the second statement follows from Gordan's lemma.
+`G` is of finite type, finitely many generators suffice. Moreover `z` is in `G(R)` if `x(t) ∈ S` for
+the finitely many characters `x` that occur in the functions `π f` on `D(X)`. If `S` is a discrete
+valuation ring, these are linear inequalities `0 ≤ val (x(t))`, and the second statement follows
+from Gordan's lemma.
 
 ## Main results
 
@@ -144,7 +150,8 @@ private theorem character_mem_range {s : Set (S ⊗[R] H)} (hs : Algebra.adjoin 
       c * (extendPoints R K S L H g).ofConv f)
     (hu : (extendPoints R K S L H u).ofConv f ≠ 0)
     (h : ∀ n : ℕ, z ^ n * u * (z ^ n)⁻¹ ∈ (ι).range) : (c : L) ∈ (algebraMap S L).range := by
-  refine IsIntegrallyClosedIn.mem_range_of_forall_pow_mul_mem hu fun n ↦ ?_
+  refine IsIntegrallyClosedIn.mem_range_of_forall_pow_mul_mem
+    (mem_nonZeroDivisors_of_ne_zero hu) fun n ↦ ?_
   have hn := (mem_range_iff_extendPoints (S := S) (L := L) M hs).1 (h n) f hf
   convert hn using 1
   clear hn
