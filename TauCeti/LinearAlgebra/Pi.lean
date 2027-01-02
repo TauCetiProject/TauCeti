@@ -77,6 +77,8 @@ weights.
   turn is reindexing along their composite.
 * `LinearEquiv.piFinSnoc`: the linear splitting of a tuple of length `n + 1` into its initial `n`
   coordinates and its last one, with `Fin.snoc` as its inverse.
+* `LinearEquiv.finTupleUncurry`: functions of a head and a tail of length `t` as functions of a
+  tuple of length `t + 1`.
 * `LinearEquiv.piFinAppend`: the linear splitting of a tuple of length `m + n` into its first `m`
   and its last `n` coordinates, with `Fin.append` as its inverse.
 * `LinearEquiv.coprod_linearCombination_comp_piFinAppend`: under `LinearEquiv.piFinAppend`, the
@@ -1051,5 +1053,26 @@ theorem piIcoSplit_symm_apply (hab : a ≤ b) (hbc : b ≤ c)
 end IcoSplit
 
 end
+
+variable {R : Type*} [Semiring R]
+
+variable (R) in
+/-- Uncurry along the splitting of a tuple into its head and tail. -/
+public def finTupleUncurry (J N : Type*) [AddCommMonoid N] [Module R N] (t : ℕ) :
+    (J → (Fin t → J) → N) ≃ₗ[R] ((Fin (t + 1) → J) → N) :=
+  (LinearEquiv.curry R N J (Fin t → J)).symm ≪≫ₗ
+    LinearEquiv.funCongrLeft R N (Fin.consEquiv (fun _ : Fin (t + 1) ↦ J)).symm
+
+/-- The uncurried function evaluates at the head and the tail of the tuple. -/
+@[simp]
+public theorem finTupleUncurry_apply {N J : Type*} [AddCommMonoid N] [Module R N]
+    {t : ℕ} (f : J → (Fin t → J) → N) (w : Fin (t + 1) → J) :
+    finTupleUncurry R J N t f w = f (w 0) (Fin.tail w) := (rfl)
+
+/-- The inverse splitting evaluates at the tuple built from its head and tail. -/
+@[simp]
+public theorem finTupleUncurry_symm_apply {N J : Type*} [AddCommMonoid N] [Module R N]
+    {t : ℕ} (g : (Fin (t + 1) → J) → N) (j : J) (w : Fin t → J) :
+    (finTupleUncurry R J N t).symm g j w = g (Fin.cons j w) := (rfl)
 
 end LinearEquiv
