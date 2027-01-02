@@ -177,8 +177,9 @@ theorem WhittakerCoinvariants.mk_section_eq_zero_iff {x : X} : mk ρ ψ (s x) = 
 include hψ hUo hUψ hsU hs hs0 hK hG hk in
 /-- **The classes of a section exhaust a function space.** In the situation of
 `WhittakerCoinvariants.mk_section_eq_zero_iff`, let `D` be a subrepresentation that contains the
-image of `s`, and whose vectors `v` are determined by the functions `g ↦ e (ρ g v)`. If this
-function vanishes outside a compact subgroup of the family, then `v` has the class of some `s x`.
+image of `s`, and whose vectors `v` are determined by the functions `g ↦ e (ρ g v)`. Suppose that
+`U` is contained in some `K i`. If the function of `v` vanishes outside some `K i`, then `v` has the
+class of some `s x`.
 
 Representations by right translation on spaces of functions `G → X` are of this form, with `e` the
 evaluation at `1` and `s x` the function with value `x` on `U` and `0` outside `U`. -/

@@ -35,8 +35,9 @@ Suppose that `N` is a directed union of compact open subgroups whose pro-orders 
 the commutative coefficient ring `A`. Then for fixed `U` the map `x ↦ [f_{U,x}]` is an isomorphism
 of `X` with the space of classes of vectors `f` with `f 1 = 0` and with compact support modulo `P`.
 The same holds in the Whittaker coinvariants `(Ind_P^G X)_{N,ψ}` of a smooth character `ψ` of `N`
-that is trivial on `U`. If `ψ` is nontrivial and `N` acts trivially on `X`, then every class has a
-representative with `f 1 = 0`, because `n f - f` has this property and the class `(ψ n - 1) [f]`.
+that is trivial on `U`. If `ψ n - 1` is a unit in `A` for some `n`, and `N` acts trivially on `X`,
+then every class has a representative with `f 1 = 0`, because `n f - f` has this property and the
+class `(ψ n - 1) [f]`.
 
 Let `m` be an element of `G` that normalizes `N`, with `m' = w m w⁻¹ ∈ P`. If conjugation by `m` on
 `N` has modulus `q ^ k` for a natural number `q` that is a unit in `A`, then
@@ -506,7 +507,7 @@ variable {ψ : N →* Aˣ} (hψ : IsSmoothCharacter ψ)
 
 include hK hN hKc hKA hψ in
 /-- **The Whittaker class of a cell section determines the vector**: if `N` is a directed union of
-compact open subgroups of invertible pro-order, and the smooth character `ψ` of `N` is trivial on
+compact subgroups of invertible pro-order, and the smooth character `ψ` of `N` is trivial on
 `U`, then `f_{U,x}` has class `0` in the Whittaker coinvariants `(Ind_P^G X)_{N,ψ}` only for
 `x = 0`. -/
 theorem whittakerCoinvariantsMk_cellSection_eq_zero_iff (hUN : U ≤ N)
@@ -549,7 +550,7 @@ theorem exists_whittakerCoinvariantsMk_cellSection_eq (hUN : U ≤ N)
 
 include hK hN hKc hKA in
 /-- **The class of a cell section determines the vector**: if `N` is a directed union of compact
-open subgroups of invertible pro-order, then `[f_{U,x}] = 0` only for `x = 0`. -/
+subgroups of invertible pro-order, then `[f_{U,x}] = 0` only for `x = 0`. -/
 theorem coinvariantsMk_cellSection_eq_zero_iff (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N))
     (hc : IsCompact (U : Set G)) {x : X.obj} :
     Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype)

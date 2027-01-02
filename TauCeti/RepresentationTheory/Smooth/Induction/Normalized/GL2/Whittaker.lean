@@ -74,6 +74,8 @@ theorem nonempty_whittakerCoinvariants_normalizedParabolicIndGL_fin_two_linearEq
       simp [adjacentChar_apply, GeneralLinearGroup.upperRightHom]⟩
   rw [← hn] at hx
   clear hn
+  -- The types of `n` and of the character depend on the subgroup that is rewritten, so both are
+  -- generalized first.
   revert hsm hx
   generalize adjacentChar (n := 1) ψ 1 = θ
   revert θ n

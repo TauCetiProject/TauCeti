@@ -55,8 +55,8 @@ vanishes and the sequence splits. If `M` is commutative, this holds over a field
 * `TauCeti.SmoothRep.finrank_normalizedJacquetFunctor_normalizedParabolicInd_of_hasOpenBigCell`: if
   `W` is free over a nontrivial ring, then the rank of `r_P(i_P^G W)` is twice the rank of `W`.
 * `TauCeti.SmoothRep.nonempty_whittakerCoinvariants_normalizedParabolicInd_linearEquiv_of_hasOpenBigCell`:
-  for a nontrivial smooth character `ψ` of `N`, the Whittaker coinvariants of `i_P^G W` are a copy
-  of the module of `W`.
+  for a smooth character `ψ` of `N` such that `ψ n - 1` is a unit for some `n`, the Whittaker
+  coinvariants of `i_P^G W` are a copy of the module of `W`.
 * `TauCeti.SmoothRep.shortExact_normalizedBigCellHom_counit_smoothRep`: the exact sequence for a
   smooth character of `M`.
 * `TauCeti.SmoothRep.nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_isUnit_sub`,
@@ -425,6 +425,8 @@ theorem nonempty_whittakerCoinvariants_normalizedParabolicInd_linearEquiv_of_has
     Nonempty (WhittakerCoinvariants
       (((normalizedParabolicInd.{u, v, v', w'} A φ hP hq hmod r).obj W).obj.ρ.comp N.subtype) ψ
         ≃ₗ[A] W.obj) :=
+  -- `normalizedParabolicInd` is an abbreviation for the composition of `resFunctor`, `twist` and
+  -- `indFunctor`, and by unfolding the first two functors the module of the twist is that of `W`.
   nonempty_whittakerCoinvariants_indFunctor_linearEquiv_of_hasOpenBigCell.{u, v, w'} h hK hNK hKo
     hKc hKA hψ (twist_modulusChar_obj_resFunctor_obj_ρ_eq_one φ hP hq hmod hK hNK hKo hKc hφ W) hn
 
