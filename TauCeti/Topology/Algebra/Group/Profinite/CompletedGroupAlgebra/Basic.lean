@@ -17,6 +17,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.Topology.InverseSystem
 
 /-!
 # The completed group algebra of a profinite group
@@ -579,28 +580,16 @@ a set `s` as soon as, at every level `V`, some element of `s` has the same proje
 theorem mem_closure_of_forall_exists_proj_eq {s : Set (completedGroupAlgebra R Γ)}
     {x : completedGroupAlgebra R Γ}
     (h : ∀ V : OpenNormalSubgroup Γ, ∃ y ∈ s, proj R Γ V y = proj R Γ V x) : x ∈ closure s := by
-  classical
-  rw [(isInducing_coeffFamily R Γ).closure_eq_preimage_closure_image, Set.mem_preimage,
-    mem_closure_iff_nhds]
-  intro t ht
-  rw [nhds_pi, Filter.mem_pi'] at ht
-  obtain ⟨I, u, hu, hut⟩ := ht
-  -- A level `V` below every level in the finite set `I`.
-  obtain ⟨V, hV⟩ : ∃ V : OpenNormalSubgroup Γ, ∀ U ∈ I, V ≤ U := by
-    clear hut
-    induction I using Finset.induction_on with
-    | empty => exact ⟨⊤, by simp⟩
-    | insert U I _ ih =>
-      obtain ⟨V, hV⟩ := ih
-      exact ⟨V ⊓ U, by
-        simp only [Finset.mem_insert, forall_eq_or_imp]
-        exact ⟨inf_le_right, fun W hW ↦ inf_le_left.trans (hV W hW)⟩⟩
-  obtain ⟨y, hy, hyx⟩ := h V
-  refine ⟨coeffFamily R Γ y, hut fun U hU ↦ ?_, Set.mem_image_of_mem _ hy⟩
-  have : proj R Γ U y = proj R Γ U x := by
-    rw [← mapDomain_mapOfLE_proj (hV U hU) y, hyx, mapDomain_mapOfLE_proj]
-  rw [coeffFamily_apply, this, ← coeffFamily_apply]
-  exact mem_of_mem_nhds (hu U)
+  refine IsInducing.mem_closure_of_forall_exists_proj_eq
+    (p := fun (U : (OpenNormalSubgroup Γ)ᵒᵈ) y ↦ coeffFamily R Γ y (OrderDual.ofDual U))
+    (isInducing_coeffFamily R Γ) ?_ ?_
+  · intro U V hVU y hy
+    simp only [coeffFamily_apply] at hy ⊢
+    have he := MonoidAlgebra.coeff_injective (DFunLike.coe_injective hy)
+    rw [← mapDomain_mapOfLE_proj (OrderDual.ofDual_le_ofDual.mpr hVU) y, he, mapDomain_mapOfLE_proj]
+  · intro U
+    obtain ⟨y, hy, he⟩ := h (OrderDual.ofDual U)
+    exact ⟨y, hy, by rw [coeffFamily_apply, he, coeffFamily_apply]⟩
 
 /-- **The group elements span a dense subspace.** The `R`-span of the group elements is dense in
 the completed group algebra. -/

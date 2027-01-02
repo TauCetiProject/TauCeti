@@ -597,6 +597,52 @@ theorem map_truncate_filtration (h : e ≤ d) (q : ℕ) :
 
 end Truncate
 
+section Augmentation
+
+variable (R X d) in
+/-- The constant term of a truncated series, obtained by killing every variable. -/
+noncomputable def augmentation :
+    TruncatedMagnusAlgebra R X d →ₐ[R] R :=
+  lift ⟨fun _ ↦ 0, fun l hl ↦ by cases l <;> simp_all⟩
+
+@[simp]
+theorem augmentation_mk (x : FreeAlgebra R X) :
+    augmentation R X d (mk R X d x) = FreeAlgebra.algebraMapInv x :=
+  lift_mk _ _
+
+@[simp]
+theorem augmentation_ι (i : X) : augmentation R X d (ι R X d i) = 0 :=
+  lift_ι_apply _ i
+
+/-- Degree truncation preserves the constant term. -/
+@[simp]
+theorem augmentation_truncate {e : ℕ} (h : e ≤ d) (x : TruncatedMagnusAlgebra R X d) :
+    augmentation R X e (truncate h x) = augmentation R X d x := by
+  obtain ⟨y, rfl⟩ := mk_surjective x
+  simp
+
+/-- At degree zero a truncated series is its constant term. -/
+@[simp]
+theorem algebraMap_augmentation (x : TruncatedMagnusAlgebra R X 0) :
+    algebraMap R _ (augmentation R X 0 x) = x := by
+  have h : (Algebra.ofId R (TruncatedMagnusAlgebra R X 0)).comp (augmentation R X 0) =
+      AlgHom.id R _ := by
+    refine algHom_ext fun i ↦ ?_
+    have hi := ι_mem_filtration_one (R := R) (d := 0) i
+    rw [filtration_eq_bot Nat.zero_lt_one, Ideal.mem_bot] at hi
+    simp [hi]
+  exact AlgHom.congr_fun h x
+
+/-- A truncated series has zero constant term exactly in positive filtration. -/
+theorem augmentation_eq_zero_iff {x : TruncatedMagnusAlgebra R X d} :
+    augmentation R X d x = 0 ↔ x ∈ filtration 1 := by
+  rw [← augmentation_truncate (Nat.zero_le d), ← ker_truncate (Nat.zero_le d), RingHom.mem_ker]
+  simp only [RingHom.coe_coe]
+  refine ⟨fun hx ↦ ?_, fun hx ↦ by simp [hx]⟩
+  exact (algebraMap_augmentation _).symm.trans <| by rw [hx, map_zero]
+
+end Augmentation
+
 section MapAlg
 
 variable (S : Type*) [CommRing S] [Algebra R S]
@@ -697,6 +743,14 @@ theorem rename_ι_of_eq_some {f : X → Option Y} {i : X} {j : Y} (h : f i = som
 theorem rename_ι_of_eq_none {f : X → Option Y} {i : X} (h : f i = none) :
     rename f (ι R X d i) = 0 := by
   simp [h]
+
+/-- Relabelling and deletion of variables preserve the constant term. -/
+@[simp]
+theorem augmentation_rename (f : X → Option Y) (x : TruncatedMagnusAlgebra R X d) :
+    augmentation R Y d (rename f x) = augmentation R X d x := by
+  rw [← AlgHom.comp_apply]
+  refine AlgHom.congr_fun (algHom_ext fun i ↦ ?_) x
+  cases h : f i <;> simp [h]
 
 /-- Relabelling along `some` is the identity. -/
 @[simp]
