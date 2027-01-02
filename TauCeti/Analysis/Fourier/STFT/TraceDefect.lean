@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Berezin
 public import TauCeti.Analysis.Fourier.STFT.Concentration
-import TauCeti.Topology.Algebra.InfiniteSum.Order
+import TauCeti.Topology.Algebra.InfiniteSum.Threshold
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -19,6 +19,9 @@ By `hasSum_re_trace_concentration_sub_sq`, each eigenvalue `a` contributes `a * 
 Thus `finite_and_ncard_le_re_trace_concentration_sub_sq_div` bounds the number of
 eigenvalues in `[δ, 1 - δ]`, counted with multiplicity. The theorem
 `concentration_defect` gives all three conclusions for the same eigenbasis.
+
+The same defect bounds the difference between the volume and the number of eigenvalues
+above a threshold in `(0, 1)`. The count can include any subset of the ties.
 
 Compare Abreu–Gröchenig–Romero, *On accumulated spectrograms*, Lemma 2.1,
 (21)–(22), p. 9, for the two traces on compact regions. We only require
@@ -125,5 +128,41 @@ theorem concentration_defect (hg : ‖g‖ = 1) (hΩ : MeasurableSet Ω) (hfin :
           ({i | μ i ∈ Set.Icc δ (1 - δ)}.ncard : ℝ) ≤ D / (δ * (1 - δ)) :=
   ⟨hasSum_re_trace_concentration_sub_sq hΩ hfin he, re_trace_concentration_sub_sq hg hΩ hfin,
     fun _ ↦ finite_and_ncard_le_re_trace_concentration_sub_sq_div hg.le hΩ hfin he⟩
+
+/-- For any choice among eigenvectors tied at the threshold, the count differs from
+the volume by at most the trace defect divided by the distance to the nearer endpoint.
+Compare Abreu–Gröchenig–Romero, *On accumulated spectrograms*, Lemma 3.3, p. 12,
+for the strict count on compact regions with `t = 1 - δ`. -/
+theorem finite_and_abs_ncard_sub_volume_le_of_concentration (hg : ‖g‖ = 1)
+    (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞)
+    (he : ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i)
+    {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) {s : Set ι}
+    (hin : ∀ i ∈ s, t ≤ μ i) (hout : ∀ i ∉ s, μ i ≤ t) :
+    s.Finite ∧ |(s.ncard : ℝ) - volume.real Ω| ≤
+      (concentration g hΩ - concentration g hΩ ^ 2).trace.re / min t (1 - t) :=
+  (hasSum_concentration_eigenvalues hg hΩ hfin he).finite_and_abs_ncard_sub_le_of_threshold
+    (hasSum_re_trace_concentration_sub_sq hΩ hfin he)
+    (fun i ↦ concentration_eigenvalue_mem_Icc hg.le hΩ (b.orthonormal.ne_zero i) (he i))
+    ht hin hout
+
+/-- Strict superlevel count for a concentration operator, with multiplicities. -/
+theorem finite_and_abs_ncard_lt_sub_volume_le_of_concentration (hg : ‖g‖ = 1)
+    (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞)
+    (he : ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i)
+    {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) :
+    {i | t < μ i}.Finite ∧ |({i | t < μ i}.ncard : ℝ) - volume.real Ω| ≤
+      (concentration g hΩ - concentration g hΩ ^ 2).trace.re / min t (1 - t) :=
+  finite_and_abs_ncard_sub_volume_le_of_concentration hg hΩ hfin he ht
+    (fun _ hi ↦ le_of_lt hi) (fun _ hi ↦ le_of_not_gt hi)
+
+/-- Inclusive superlevel count for a concentration operator, with multiplicities. -/
+theorem finite_and_abs_ncard_le_sub_volume_le_of_concentration (hg : ‖g‖ = 1)
+    (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞)
+    (he : ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i)
+    {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) :
+    {i | t ≤ μ i}.Finite ∧ |({i | t ≤ μ i}.ncard : ℝ) - volume.real Ω| ≤
+      (concentration g hΩ - concentration g hΩ ^ 2).trace.re / min t (1 - t) :=
+  finite_and_abs_ncard_sub_volume_le_of_concentration hg hΩ hfin he ht
+    (fun _ hi ↦ hi) (fun _ hi ↦ le_of_not_ge hi)
 
 end TauCeti.TimeFrequencyAnalysis
