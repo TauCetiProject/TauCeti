@@ -27,6 +27,15 @@ extension of simple modules: the scalar extension of a simple module with endomo
 ring `k` still has endomorphism ring of dimension one, over any nonzero commutative
 `k`-algebra.
 
+More precisely, over commutative rings, free scalar extension commutes with the algebra of
+self-intertwiners of a finitely generated representation
+(`Representation.intertwiningMapBaseChangeAlgEquivOfFree`).
+
+## Main definitions
+
+* `Representation.intertwiningMapBaseChangeAlgEquivOfFree`: the isomorphism of `L`-algebras
+  `L ⊗[K] End_G(ρ) ≃ End_G(L ⊗[K] ρ)`.
+
 ## Main results
 
 * `Representation.finrank_end_asModule_baseChange`: the dimension of the endomorphism ring
@@ -40,9 +49,44 @@ ring `k` still has endomorphism ring of dimension one, over any nonzero commutat
 
 public section
 
-open scoped MonoidAlgebra
+open scoped MonoidAlgebra TensorProduct
 
 namespace Representation
+
+section Free
+
+variable {K L G V : Type*} [CommRing K] [CommRing L] [Algebra K L] [Module.Free K L] [Monoid G]
+  [AddCommGroup V] [Module K V]
+
+/-- **Free scalar extension commutes with the algebra of self-intertwiners** of a representation
+that is finitely generated over the group algebra. This is
+`Representation.intertwiningMapBaseChangeEquivOfFree`, which respects composition. -/
+noncomputable def intertwiningMapBaseChangeAlgEquivOfFree (ρ : Representation K G V)
+    [Module.Finite K[G] ρ.asModule] :
+    L ⊗[K] IntertwiningMap ρ ρ ≃ₐ[L] IntertwiningMap (baseChange L ρ) (baseChange L ρ) :=
+  Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct
+    (intertwiningMapBaseChangeEquivOfFree ρ ρ)
+    (fun a b f g ↦ IntertwiningMap.ext <| TensorProduct.AlgebraTensorModule.ext fun c v ↦ by
+      simp [mul_smul, smul_comm a b])
+    (by ext; simp)
+
+/-- Scalar extension of the algebra of self-intertwiners sends a pure tensor `a ⊗ f` to
+`a • (L ⊗ f)`. -/
+@[simp]
+theorem intertwiningMapBaseChangeAlgEquivOfFree_tmul (ρ : Representation K G V)
+    [Module.Finite K[G] ρ.asModule] (a : L) (f : IntertwiningMap ρ ρ) :
+    intertwiningMapBaseChangeAlgEquivOfFree ρ (a ⊗ₜ[K] f) = a • f.baseChange L :=
+  intertwiningMapBaseChangeEquivOfFree_tmul ρ ρ a f
+
+/-- The inverse of the scalar extension of the algebra of self-intertwiners sends a base-changed
+intertwiner `L ⊗ f` to `1 ⊗ f`. -/
+@[simp]
+theorem intertwiningMapBaseChangeAlgEquivOfFree_symm_baseChange (ρ : Representation K G V)
+    [Module.Finite K[G] ρ.asModule] (f : IntertwiningMap ρ ρ) :
+    (intertwiningMapBaseChangeAlgEquivOfFree ρ).symm (f.baseChange L) = 1 ⊗ₜ[K] f := by
+  rw [AlgEquiv.symm_apply_eq, intertwiningMapBaseChangeAlgEquivOfFree_tmul, one_smul]
+
+end Free
 
 variable {k L G V : Type*} [Field k] [CommRing L] [Nontrivial L] [Algebra k L] [Monoid G]
   [AddCommGroup V] [Module k V] [FiniteDimensional k V]

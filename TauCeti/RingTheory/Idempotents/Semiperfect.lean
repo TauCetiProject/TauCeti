@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Module.Projective.Local
 public import TauCeti.RingTheory.Idempotents.Conjugate
 public import TauCeti.Algebra.Group.Idempotent
 
+import TauCeti.RingTheory.Idempotents.Lifting.Jacobson
 import TauCeti.RingTheory.Idempotents.Product
 import TauCeti.RingTheory.Idempotents.Retraction
 
@@ -45,7 +46,9 @@ the left ideal of `ēᵢ` in `A ⧸ J(A)` is simple. Hence `A ⧸ J(A)` is semis
 of `A ⧸ J(A)` is conjugate by a unit to a partial sum of the `ēᵢ`
 (`CompleteOrthogonalIdempotents.exists_units_mul_mul_eq_sum`), and that unit lifts to a unit of `A`
 (`TauCeti.Ring.isLocalHom_mk_jacobson`), which conjugates the corresponding partial sum of the `eᵢ`
-to an idempotent lifting `x`.
+to an idempotent lifting `x`. The same argument shows that every idempotent of `A` itself is
+conjugate to a partial sum of the `eᵢ`, since idempotents congruent modulo the radical are
+conjugate.
 
 **Examples.** In a local ring, `1` alone is such a decomposition. In a finite product of
 semiperfect rings, the decompositions of the factors, extended by zero, together decompose `1`
@@ -63,6 +66,8 @@ semiperfect rings, the decompositions of the factors, extended by zero, together
 * `TauCeti.IsSemiperfectRing.of_isLocalRing_corner`: **such a ring is semiperfect.**
 * `TauCeti.IsSemiperfectRing.of_linearEquiv_pi`: so is a ring that is a finite product of modules
   with local endomorphism rings, as a left module over itself.
+* `CompleteOrthogonalIdempotents.exists_units_mul_mul_eq_sum_of_isLocalRing_corner`: if `1` is a sum
+  of orthogonal idempotents with local corners, every idempotent is conjugate to a partial sum.
 * `TauCeti.isSemiperfectRing_iff_exists_completeOrthogonalIdempotents_isLocalRing_corner`: Lam's
   characterization.
 * `TauCeti.IsSemiperfectRing.of_isLocalRing`: a local ring is semiperfect.
@@ -250,33 +255,45 @@ theorem _root_.CompleteOrthogonalIdempotents.isSemisimpleRing_quotient_jacobson
   rw [← Finset.sup_univ_eq_iSup, ← hsum]
   simpa using congrArg (fun y ↦ (Ideal.span {y} : Ideal _)) hē.complete
 
+/-- If `1` is a sum of orthogonal idempotents `eᵢ` with local corners, an idempotent `x` of the
+radical quotient is the image of a conjugate of a partial sum of the `eᵢ`. Indeed `x` is conjugate
+to a partial sum `∑ i ∈ t, ēᵢ` (`CompleteOrthogonalIdempotents.exists_units_mul_mul_eq_sum`), and
+units lift modulo the radical (`TauCeti.Ring.isLocalHom_mk_jacobson`). -/
+private theorem exists_units_mk_mul_mul_eq (he : CompleteOrthogonalIdempotents e)
+    (hloc : ∀ i, IsLocalRing (he.idem i).Corner) {x : A ⧸ Ring.jacobson A}
+    (hx : IsIdempotentElem x) :
+    ∃ (t : Finset ι) (v : Aˣ), Ideal.Quotient.mk _ ((↑v⁻¹ : A) * (∑ i ∈ t, e i) * v) = x := by
+  have hsimple (i : ι) := have := hloc i; (he.idem i).isSimpleModule_span_singleton_mk_jacobson
+  obtain ⟨t, v, rfl⟩ :=
+    (he.map (Ideal.Quotient.mk (Ring.jacobson A))).exists_units_mul_mul_eq_sum hsimple hx
+  obtain ⟨w, rfl⟩ := IsLocalRing.surjective_units_map_of_local_ringHom
+    (Ideal.Quotient.mk (Ring.jacobson A)) Ideal.Quotient.mk_surjective inferInstance v
+  exact ⟨t, w, by simp⟩
+
 /-- **A ring in which `1` is a sum of orthogonal idempotents with local corners is
 semiperfect** (Lam (23.6), the "if" direction). The radical quotient is semisimple
-(`CompleteOrthogonalIdempotents.isSemisimpleRing_quotient_jacobson`). An idempotent `x` of it is
-conjugate to a partial sum `∑ i ∈ t, ēᵢ` by a unit
-(`CompleteOrthogonalIdempotents.exists_units_mul_mul_eq_sum`); lifting that unit to a unit `w` of
-`A` (`TauCeti.Ring.isLocalHom_mk_jacobson`) gives the idempotent `w⁻¹ (∑ i ∈ t, eᵢ) w` lifting
-`x`. -/
+(`CompleteOrthogonalIdempotents.isSemisimpleRing_quotient_jacobson`), and an idempotent of it lifts
+to a conjugate of a partial sum of the given idempotents. -/
 theorem IsSemiperfectRing.of_isLocalRing_corner (he : CompleteOrthogonalIdempotents e)
     (hloc : ∀ i, IsLocalRing (he.idem i).Corner) : IsSemiperfectRing A where
   isSemisimpleRing := he.isSemisimpleRing_quotient_jacobson hloc
-  exists_isIdempotentElem_eq x hx := by
-    set π := Ideal.Quotient.mk (Ring.jacobson A)
-    have hē := he.map π
-    have hsimple (i : ι) : IsSimpleModule (A ⧸ Ring.jacobson A)
-        (Ideal.span {(π ∘ e) i} : Ideal (A ⧸ Ring.jacobson A)) :=
-      have := hloc i
-      (he.idem i).isSimpleModule_span_singleton_mk_jacobson
-    obtain ⟨t, v, hv⟩ := hē.exists_units_mul_mul_eq_sum hsimple hx
-    -- Lift the unit `v` to a unit `w` of `A`.
-    obtain ⟨u, hu⟩ := Ideal.Quotient.mk_surjective (v : A ⧸ Ring.jacobson A)
-    obtain ⟨w, rfl⟩ := isUnit_of_map_unit π u (hu ▸ v.isUnit)
-    have hw : Units.map π.toMonoidHom w = v := Units.ext hu
-    refine ⟨(↑w⁻¹ : A) * (∑ i ∈ t, e i) * w,
-      IsIdempotentElem.mul_mul_of_mul_eq_one
-        (he.toOrthogonalIdempotents.isIdempotentElem_sum (s := t)) w.mul_inv, ?_⟩
-    rw [← hv, ← hw, map_mul, map_mul, map_sum]
-    simp [π]
+  exists_isIdempotentElem_eq _ hx :=
+    let ⟨_, w, hw⟩ := exists_units_mk_mul_mul_eq he hloc hx
+    ⟨_, .mul_mul_of_mul_eq_one he.toOrthogonalIdempotents.isIdempotentElem_sum w.mul_inv, hw⟩
+
+/-- **Idempotents are conjugate to partial sums of local idempotents**: if `1` is a sum of
+orthogonal idempotents `eᵢ` with local corners, then every idempotent is conjugate to a partial sum
+`∑ i ∈ t, eᵢ`. This holds modulo the radical, and idempotents that are congruent modulo the radical
+are conjugate. -/
+theorem _root_.CompleteOrthogonalIdempotents.exists_units_mul_mul_eq_sum_of_isLocalRing_corner
+    (he : CompleteOrthogonalIdempotents e) (hloc : ∀ i, IsLocalRing (he.idem i).Corner) {x : A}
+    (hx : IsIdempotentElem x) :
+    ∃ (t : Finset ι) (v : Aˣ), (↑v⁻¹ : A) * (∑ i ∈ t, e i) * v = x := by
+  obtain ⟨t, w, hw⟩ := exists_units_mk_mul_mul_eq he hloc (hx.map (Ideal.Quotient.mk _))
+  have hs := he.toOrthogonalIdempotents.isIdempotentElem_sum (s := t)
+  obtain ⟨u, -, -, hu⟩ := (IsIdempotentElem.mul_mul_of_mul_eq_one hs w.mul_inv)
+    |>.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson Ideal.mk_ker.le hx hw
+  exact ⟨t, w * u, by simpa [mul_assoc] using hu⟩
 
 end Converse
 

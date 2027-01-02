@@ -92,8 +92,8 @@ theorem orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom
       (CommAlgCat.ofHom ((HopfAlgebra.antipodeAlgHom R H).comp (orbitAlgHom H q))).op := by
   have h₁ : toUnit 𝐆[R, H] ≫ x = (algSpec (CommRingCat.of R)).map
       (CommAlgCat.ofHom ((Algebra.ofId R H).comp q)).op := by
-    rw [CommAlgCat.ofHom_comp, op_comp, Functor.map_comp, ← hq, ← Category.assoc]
-    exact congrArg (· ≫ x) (toUnit_unique _ _)
+    obtain rfl : x = q.toSection := (cancel_epi _).1 (hq.trans q.toUnit_comp_toSection.symm)
+    exact q.toUnit_algSpec_comp_toSection
   have h₂ := comp_orbitAlgHom (HopfAlgebra.antipodeAlgHom R H) q
   rw [h₂, ← Category.id_comp (orbitMap 𝐆[R, H] x), comp_orbitMap, h₁]
   have h := specModObj_smul_map R H A H (AlgHom.id R H) ((Algebra.ofId R H).comp q)
@@ -208,13 +208,10 @@ theorem _root_.WithConv.toGroupSection_smul_toSection (g : WithConv (H →ₐ[R]
     g.toGroupSection • q.toSection = (q.pointAct g⁻¹).toSection := by
   refine (cancel_epi (toUnit 𝐗[R, R])).1 ?_
   refine (ModObj.comp_smul _ _ _).trans ?_
-  rw [AlgHom.toUnit_comp_toSection, AlgHom.toUnit_comp_toSection, AlgHom.pointAct_def]
-  have hi : (g⁻¹).ofConv = g.ofConv.comp (HopfAlgebra.antipodeAlgHom R H) :=
-    AlgHom.ext fun h ↦ WithConv.algHom_inv_apply g h
-  simp only [g.toUnit_comp_toGroupSection, hi]
-  -- The group object in `specModObj_smul_map` has underlying scheme `(Spec H).asOver`
+  rw [AlgHom.toUnit_comp_toSection, AlgHom.toUnit_comp_toSection, g.toUnit_comp_toGroupSection]
+  -- The group object in `specModObj_smul_map_eq_pointAct` has underlying scheme `(Spec H).asOver`
   -- by definition. The local instance above uses precisely this action.
-  exact specModObj_smul_map R H A R g.ofConv q
+  exact specModObj_smul_map_eq_pointAct R H A R g q
 
 /-- The inverse section acts by the original convolution point. -/
 @[simp]

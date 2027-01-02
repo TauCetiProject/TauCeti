@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.LinearAlgebra.Projection.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.MulLeftRight
+import TauCeti.RingTheory.Idempotents.Semiperfect
+import TauCeti.RingTheory.TensorProduct.LocalRing
 
 /-!
 # Scalar extension of idempotent corners
@@ -23,6 +26,11 @@ The main declaration is `IsIdempotentElem.baseChangeCornerAlgEquiv`. This allows
 changes for algebras defined as idempotent blocks to be inherited from an ambient algebra.
 For two possibly different idempotents, `AlgEquiv.baseChangeCornerSubmoduleEquiv` gives the
 linear comparison for `eAf` along any chosen scalar-extension equivalence of ambient algebras.
+
+If `R = k` is an algebraically closed field, `A` is finite-dimensional and `S = L` is local, then
+a local corner of `A` extends to a local corner of `L ⊗[k] A`. Hence each idempotent of `L ⊗[k] A`
+is conjugate to `1 ⊗ e` for an idempotent `e` of `A`
+(`IsIdempotentElem.exists_units_mul_one_tmul_mul_eq`).
 -/
 
 public section
@@ -211,5 +219,26 @@ theorem baseChangeCornerAlgEquiv_symm_compress_tmul (s : S) (a : A) :
         ((he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).compress
           (s ⊗ₜ[R] a)) = s ⊗ₜ[R] he.compress a := by
   rw [AlgEquiv.symm_apply_eq, baseChangeCornerAlgEquiv_tmul_compress]
+
+/-- **Idempotents are defined over an algebraically closed field, up to conjugacy.** Let `A` be a
+finite-dimensional algebra over an algebraically closed field `k`, and let `L` be a commutative
+local `k`-algebra, for instance a field extension of `k`. Every idempotent of `L ⊗[k] A` is
+conjugate to `1 ⊗ e` for an idempotent `e` of `A`. This fails if `L` has an idempotent other than
+`0` and `1`, already for `A = k`. -/
+theorem exists_units_mul_one_tmul_mul_eq {k A L : Type*} [Field k] [IsAlgClosed k] [Ring A]
+    [Algebra k A] [FiniteDimensional k A] [CommRing L] [IsLocalRing L] [Algebra k L]
+    {x : L ⊗[k] A} (hx : IsIdempotentElem x) :
+    ∃ (e : A) (v : (L ⊗[k] A)ˣ), IsIdempotentElem e ∧
+      (↑v⁻¹ : L ⊗[k] A) * (1 ⊗ₜ[k] e) * (v : L ⊗[k] A) = x := by
+  have : IsArtinianRing A := .of_finite k A
+  obtain ⟨n, f, hf, hloc⟩ :=
+    TauCeti.IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := A)
+  have hf' := hf.map (Algebra.TensorProduct.includeRight (R := k) (A := L) (B := A)).toRingHom
+  obtain ⟨t, v, rfl⟩ := hf'.exists_units_mul_mul_eq_sum_of_isLocalRing_corner (fun i ↦ by
+    have := hloc i
+    have := Algebra.TensorProduct.isLocalRing_of_isAlgClosed (k := k) (A := (hf.idem i).Corner) L
+    exact RingEquiv.isLocalRing (A := L ⊗[k] (hf.idem i).Corner)
+      ((hf.idem i).baseChangeCornerAlgEquiv L).toRingEquiv) hx
+  exact ⟨∑ i ∈ t, f i, v, hf.isIdempotentElem_sum, by simp [TensorProduct.tmul_sum]⟩
 
 end IsIdempotentElem

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.RepresentationTheory.BaseChange.DefinedOver
 public import TauCeti.RepresentationTheory.BaseChange.Invariants
 public import TauCeti.RepresentationTheory.BaseChange.Noetherian
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.RingTheory.Finiteness.Descent
 import Mathlib.RingTheory.TensorProduct.Free
 
 /-!
@@ -38,6 +40,9 @@ exactly when an invertible matrix over `A` intertwines the matrices of `ρ` and 
 * `Representation.nonempty_equiv_baseChange_iff_exists_matrix`: in bases, an equivalence after
   scalar extension is an invertible matrix which intertwines the matrices of the representations.
   The case without scalar extension is `Representation.nonempty_equiv_iff_exists_matrix`.
+* `Representation.isDefinedOver_ofGL_iff`: for a commutative algebra `L` over a field `k`, the
+  representation of a homomorphism `ρ : G →* GL_n(L)` is defined over `k` exactly when `ρ` is
+  conjugate to a homomorphism to `GL_n(k)`.
 * `Representation.ofGLInvariantsBaseChangeMap_injective`,
   `Representation.ofGLInvariantsBaseChangeMap_bijective_of_isNoetherianRing`,
   `Representation.ofGLInvariantsBaseChangeMap_bijective_of_free`: the comparison map is injective
@@ -93,6 +98,39 @@ theorem baseChangeOfGLEquiv_tmul (ρ : G →* GL n R) (a : A) (v : n → R) :
   simp [baseChangeOfGLEquiv]
 
 end Monoid
+
+/-- **Rationality of a matrix representation.** For a commutative algebra `L` over a field `k` and a
+homomorphism `ρ : G →* GL_n(L)` from a monoid, the representation on `L ^ n` is defined over `k`
+exactly when `ρ` is conjugate to a homomorphism with values in `GL_n(k)`. -/
+theorem isDefinedOver_ofGL_iff {k L G n : Type*} [Field k] [CommRing L] [Algebra k L] [Monoid G]
+    [Fintype n] [DecidableEq n] {ρ : G →* GL n L} :
+    (ofGL ρ).IsDefinedOver k ↔ ∃ (ρ₀ : G →* GL n k) (P : GL n L),
+      ∀ g, P * (ρ₀ g).map (algebraMap k L) * P⁻¹ = ρ g := by
+  refine ⟨fun h ↦ ?_, fun ⟨ρ₀, P, hP⟩ ↦ isDefinedOver_of_equiv (ofGL ρ₀) <|
+    (baseChangeOfGLEquiv ρ₀).trans (P.ofGLIntertwiner fun g ↦ by simp [← hP])⟩
+  rcases subsingleton_or_nontrivial L with _ | _
+  · exact ⟨1, 1, fun _ ↦ Subsingleton.elim _ _⟩
+  obtain ⟨W, hW⟩ := isDefinedOver_iff.1 h
+  let ε := W.baseChangeEquivOfIsBaseChange hW
+  have : Module.Finite k W.toSubmodule := .of_isBaseChange_of_faithfullyFlat hW
+  have hn : Module.finrank k W.toSubmodule = Fintype.card n := by
+    simpa using ε.toLinearEquiv.finrank_eq
+  -- The matrices of the `k`-form `W` in a basis.
+  let b := (Module.finBasisOfFinrankEq k W.toSubmodule hn).reindex (Fintype.equivFin n).symm
+  -- The operators of `W` are invertible, because those of `L ⊗ W` are.
+  have hu (g : G) : IsUnit (W.toRepresentation g) := by
+    have hg : IsUnit (ofGL ρ g) := by simp
+    refine (LinearMap.isUnit_baseChange_iff k W.toSubmodule (A := L)).1 ?_
+    rw [← baseChange_apply, ← ε.symm.conj_apply_self, LinearEquiv.conj_apply,
+      LinearMap.comp_assoc, ← LinearEquiv.conjAlgEquiv_apply (R := L)]
+    exact hg.map _
+  let ρ₀ := IsUnit.liftRight ((LinearMap.toMatrixAlgEquiv b).toMulEquiv.toMonoidHom.comp
+    W.toRepresentation) fun g ↦ (hu g).map (LinearMap.toMatrixAlgEquiv b)
+  let e : W.toRepresentation.Equiv (ofGL ρ₀) := .mk b.equivFun fun g ↦ b.ext fun i ↦ by
+    ext j
+    simp [ρ₀, Finsupp.coe_single, IsUnit.coe_liftRight, LinearMap.toMatrixAlgEquiv_apply]
+  exact ⟨ρ₀, (((ε.symm.trans (e.baseChange L)).trans (baseChangeOfGLEquiv ρ₀)).exists_conj_ofGL).imp
+    fun _ h g ↦ (h g).symm⟩
 
 section Invariants
 
