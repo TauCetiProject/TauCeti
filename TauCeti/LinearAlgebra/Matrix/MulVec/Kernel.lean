@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Kernel inclusions of matrix actions
@@ -17,6 +18,8 @@ matrices, as used for the support condition of a relative entropy.
 
 ## Main results
 
+* `Matrix.mem_ker_mulVecLin_blockDiagonal_iff`, `Matrix.ker_mulVecLin_blockDiagonal_le_iff`:
+  kernel membership and kernel inclusion for block-diagonal matrices can be checked blockwise.
 * `Matrix.ker_mulVecLin_diagonal_le_iff`: the kernel of `diagonal d` is contained in that of `A`
   exactly when every column `i` of `A` with `d i = 0` vanishes.
 * `Matrix.ker_mulVecLin_diagonal_kronecker_le_iff`: the inclusion for a diagonal Kronecker
@@ -100,5 +103,34 @@ theorem ker_mulVecLin_mul_mul_conjTranspose_le_iff [Star R] [Fintype κ] {V : Ma
       rw [LinearMap.mem_ker, mulVecLin_apply, ← hl, hw, mulVec_zero])
     rw [LinearMap.mem_ker, mulVecLin_apply] at h'
     rw [← mulVec_mulVec, ← mulVec_mulVec, h', mulVec_zero]
+
+variable {l m n o : Type*} [DecidableEq o] [Fintype n] [Fintype o]
+
+/-- A vector lies in the kernel of a block-diagonal matrix exactly when each of its parts lies in
+the kernel of the corresponding block. -/
+theorem mem_ker_mulVecLin_blockDiagonal_iff
+    (M : o → Matrix m n R) (v : n × o → R) :
+    v ∈ LinearMap.ker (blockDiagonal M).mulVecLin ↔
+      ∀ k, (fun j ↦ v (j, k)) ∈ LinearMap.ker (M k).mulVecLin := by
+  simp only [LinearMap.mem_ker, mulVecLin_apply, funext_iff, Prod.forall,
+    blockDiagonal_mulVec_apply, Pi.zero_apply]
+  exact forall_comm
+
+/-- The kernel of `blockDiagonal σ` is contained in that of `blockDiagonal ρ` exactly when the
+kernel of every block `σ k` is contained in that of `ρ k`. -/
+theorem ker_mulVecLin_blockDiagonal_le_iff
+    {ρ : o → Matrix l n R} {σ : o → Matrix m n R} :
+    LinearMap.ker (blockDiagonal σ).mulVecLin ≤ LinearMap.ker (blockDiagonal ρ).mulVecLin ↔
+      ∀ k, LinearMap.ker (σ k).mulVecLin ≤ LinearMap.ker (ρ k).mulVecLin := by
+  refine ⟨fun h k v hv ↦ ?_, fun h v hv ↦ (mem_ker_mulVecLin_blockDiagonal_iff ρ v).2
+    fun k ↦ h k ((mem_ker_mulVecLin_blockDiagonal_iff σ v).1 hv k)⟩
+  -- Extend `v` by zero to the other blocks.
+  have hw := (mem_ker_mulVecLin_blockDiagonal_iff ρ fun p ↦ if p.2 = k then v p.1 else 0).1
+    (h ((mem_ker_mulVecLin_blockDiagonal_iff σ _).2 fun k' ↦ ?_)) k
+  · simpa using hw
+  · rcases eq_or_ne k' k with rfl | hk
+    · simpa using hv
+    · simp only [hk, ite_false, ← Pi.zero_def]
+      exact Submodule.zero_mem _
 
 end Matrix
