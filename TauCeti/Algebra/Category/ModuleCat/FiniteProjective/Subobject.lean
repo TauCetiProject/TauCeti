@@ -39,6 +39,8 @@ with the subspaces of `V = K ⊗ P`. The inverse sends a subspace `W` to `W ∩ 
   of a submodule with projective quotient is represented by the inclusion `ofSubmoduleι`.
 * `TauCeti.FiniteProjectiveModules.admissibleSubobjectOrderIsoSubmodule_mk`: over a Prüfer domain,
   an admissible subobject corresponds to the subspace which it spans.
+* `TauCeti.FiniteProjectiveModules.admissibleSubobjectOrderIsoSubmodule_symm_apply`: the admissible
+  subobject that corresponds to a subspace `W` is represented by the inclusion of `W ∩ P`.
 * `TauCeti.FiniteProjectiveModules.admissibleSubobjectOrderIsoSubmodule_mk_comp`: naturality of
   the identification with subspaces for inflations, in particular for isomorphisms.
 
@@ -171,17 +173,16 @@ theorem admissibleSubobjectOrderIsoSubmodule_mk {X : (finiteProjectiveModules R)
   exact congrArg _ ((OrderIso.subtypeEquiv_apply_coe _ _ _).trans
     (coe_admissibleSubobjectOrderIso_mk i hi))
 
-/-- The submodule of `P` given by the admissible subobject that corresponds to a subspace `W` of
-`K ⊗ P` is the intersection `W ∩ P`. -/
+/-- The admissible subobject that corresponds to a subspace `W` of `K ⊗ P` is represented by the
+inclusion of the intersection `W ∩ P`. -/
 @[simp]
-theorem coe_admissibleSubobjectOrderIso_admissibleSubobjectOrderIsoSubmodule_symm_apply
-    (W : Submodule K V) :
-    (admissibleSubobjectOrderIso P ((admissibleSubobjectOrderIsoSubmodule K f).symm W) :
-      Submodule R P.obj) = (W.restrictScalars R).comap f := by
-  simp only [admissibleSubobjectOrderIsoSubmodule, OrderIso.symm_trans_apply,
-    OrderIso.apply_symm_apply, OrderIso.symm_symm]
-  exact (OrderIso.subtypeEquiv_symm_apply_coe _ _ _).trans
-    (Submodule.coe_saturatedOrderIso_apply K R⁰ f W)
+theorem admissibleSubobjectOrderIsoSubmodule_symm_apply (W : Submodule K V) :
+    (admissibleSubobjectOrderIsoSubmodule K f).symm W =
+      .mk (ofSubmoduleι ((W.restrictScalars R).comap f) inferInstance)
+        (isInflation_ofSubmoduleι _ inferInstance) := by
+  rw [OrderIso.symm_apply_eq, admissibleSubobjectOrderIsoSubmodule_mk]
+  exact ((congrArg _ (Submodule.range_subtype _)).trans
+    ((Submodule.localized'gi K R⁰ f).l_u_eq W)).symm
 
 end
 

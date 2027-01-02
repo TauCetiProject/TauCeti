@@ -27,8 +27,8 @@ projective.
 * `TauCeti.projective_of_isPruferDomain`: a finitely generated torsion-free module over a Prüfer
   domain is projective.
 * `Submodule.projective_quotient_iff_isClosed_saturation_nonZeroDivisors`: over a Prüfer domain,
-  the quotient of a finitely generated module by a submodule is projective exactly when the
-  submodule is saturated.
+  a finitely generated quotient of a module by a submodule is projective exactly when the submodule
+  is saturated.
 * `TauCeti.IsPruferDomain.of_forall_projective_span_pair`: if every ideal of `R` with two
   generators is projective, then `R` is a Prüfer domain.
 * `TauCeti.isPruferDomain_iff_projective_of_finite_isTorsionFree`: `R` is a Prüfer domain exactly
@@ -56,11 +56,11 @@ instance (priority := 100) projective_of_isPruferDomain [IsPruferDomain R] {M : 
     Module.Projective R M :=
   projective_of_finite_isTorsionFree_of_isUnit_fg_ideals IsPruferDomain.isUnit_coeIdeal M
 
-/-- Over a Prüfer domain, the quotient of a finitely generated module by a submodule `N` is
-projective exactly when `N` is saturated, that is, `x ∈ N` if `r • x ∈ N` for some `r ≠ 0`. -/
+/-- Over a Prüfer domain, a finitely generated quotient `M ⧸ N` is projective exactly when `N` is
+saturated, that is, `x ∈ N` if `r • x ∈ N` for some `r ≠ 0`. -/
 theorem _root_.Submodule.projective_quotient_iff_isClosed_saturation_nonZeroDivisors
-    [IsPruferDomain R] {M : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
-    {N : Submodule R M} :
+    [IsPruferDomain R] {M : Type*} [AddCommGroup M] [Module R M] {N : Submodule R M}
+    [Module.Finite R (M ⧸ N)] :
     Module.Projective R (M ⧸ N) ↔ (Submodule.saturation (nonZeroDivisors R)).IsClosed N := by
   rw [Submodule.isClosed_saturation_nonZeroDivisors_iff]
   exact ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩

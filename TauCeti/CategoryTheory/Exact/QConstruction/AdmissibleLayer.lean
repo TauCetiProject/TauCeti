@@ -329,6 +329,7 @@ theorem layerFunctor_obj_map_obj {Y Z : C} (g : mk E Y ⟶ mk E Z) (f : Over (mk
 instance faithful_layerFunctor (Y : C) : (layerFunctor E Y).Faithful where
   map_injective {f f'} g g' _ := by
     ext1
+    -- Every Q-morphism is a monomorphism, by an instance in `QConstruction/Opposite.lean`.
     rw [← cancel_mono f'.hom, Over.w, Over.w]
 
 instance full_layerFunctor [E.inflations.HasOfPostcompProperty E.inflations] (Y : C) :
