@@ -318,9 +318,9 @@ theorem RingEquiv.conjAbsoluteGaloisGroup_symm {F F' : Type*} [Field F] [Field F
       conjAbsoluteGaloisGroup τ.symm σ.symm (symm_apply_algebraMap_of_compat hσ) :=
   algAutCongrContinuousMulEquiv_symm τ σ hσ
 
-/-- The automorphism of `TopologicalAbelianization Gal(L/K)` induced by
-`RingEquiv.algAutCongrContinuousMulEquiv` sends the class of `g` to the class of
-`RingEquiv.algAutCongr e eL heL g`. -/
+/-- The isomorphism from `TopologicalAbelianization Gal(L/K)` to
+`TopologicalAbelianization Gal(L'/K')` induced by `RingEquiv.algAutCongrContinuousMulEquiv` sends
+the class of `g` to the class of `RingEquiv.algAutCongr e eL heL g`. -/
 theorem RingEquiv.topologicalAbelianizationCongr_algAutCongrContinuousMulEquiv_mk
     {K' L' : Type*} [Field K'] [Field L'] [Algebra K' L']
     (e : K ≃+* K') (eL : L ≃+* L')
