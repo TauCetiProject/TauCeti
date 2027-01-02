@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Chow.Cubical.Complex
 public import TauCeti.AlgebraicGeometry.Chow.Mixed.Face
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Complex
 public import TauCeti.AlgebraicTopology.CubicalModule.Simplicial
-public import TauCeti.AlgebraicTopology.SimplicialObject.TotalComplex
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 /-!
@@ -184,17 +183,15 @@ lemma mixedCycleModule_hom_ext {M : SimplicialObject (CubicalModule.{u} ℤ)}
 @[simp]
 lemma mixedCycleBicomplex_X_X (n m : ℕ) : ((mixedCycleBicomplex k X j).X n).X m =
     ModuleCat.of ℤ ((mixedCubicalCycleModule k X j m).normalized n) :=
-  (rfl)
+  CubicalModule.simplicialBicomplexFunctor_obj_X_X (mixedCycleModule k X j) n m
 
 /-- The differential in the direction of the cube is the cubical boundary. -/
 lemma mixedCycleBicomplex_d_f (n m : ℕ) :
     ((mixedCycleBicomplex k X j).d (n + 1) n).f m =
       ModuleCat.ofHom ((mixedCubicalCycleModule k X j m).normalizedBoundary n) :=
-  -- `mixedCycleBicomplex` is a flipped bicomplex, whose rows are the normalized complexes by
-  -- definition of the whiskering and of the alternating face map complex. `rw` does not see this in
-  -- the types of the morphisms, so the two lemmas are composed up to unfolding these definitions.
-  (HomologicalComplex₂.flip_d_f _ (n + 1) n m).trans
-    ((mixedCubicalCycleModule k X j m).normalizedComplex_d n)
+  -- `mixedCycleBicomplex` is the value of `simplicialBicomplexFunctor` by definition, and the
+  -- `m`-simplices are `mixedCubicalCycleModule k X j m` by `mixedCycleModule_obj`.
+  CubicalModule.simplicialBicomplexFunctor_obj_d_f (mixedCycleModule k X j) n m
 
 /-- On a normalized mixed cycle, the differential in the direction of the cube is the cubical
 boundary. -/
@@ -228,10 +225,7 @@ simplicial cubical abelian group of mixed cycles. -/
 lemma mixedCycleBicomplex_X_d (n m : ℕ) :
     ((mixedCycleBicomplex k X j).X n).d (m + 1) m = ∑ i : Fin (m + 2), (-1 : ℤ) ^ (i : ℕ) •
       (CubicalModule.normalizedComplexFunctor.map ((mixedCycleModule k X j).δ i)).f n :=
-  -- The objects in the types unfold as in `mixedCycleBicomplex_d_f`.
-  (SimplicialObject.alternatingFaceMapComplex_obj_d_f _ m n).trans <|
-    Finset.sum_congr rfl fun i _ ↦ congr(_ • ($(SimplicialObject.whiskering_obj_obj_δ _
-      CubicalModule.normalizedComplexFunctor (mixedCycleModule k X j) i)).f n)
+  CubicalModule.simplicialBicomplexFunctor_obj_X_d (mixedCycleModule k X j) n m
 
 /-- On a normalized mixed cycle, the differential in the direction of the simplex is the alternating
 sum of the faces. -/

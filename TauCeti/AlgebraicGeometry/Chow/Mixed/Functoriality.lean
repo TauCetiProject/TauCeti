@@ -359,8 +359,9 @@ private lemma map_comp_simplicialAxisι
     (AlgebraicTopology.alternatingFaceMapComplex _).map ψ ≫ simplicialAxisι k Y j' =
       simplicialAxisι k X j ≫ simplicialTotalFunctor.map φ := by
   rw [simplicialAxisι_def, simplicialAxisι_def, reassoc_of% w]
-  exact (congrArg _ (HomologicalComplex₂.columnZeroι_naturality (mixedCycleBicomplex k X j)
-    (simplicialBicomplexFunctor.map φ))).trans (Category.assoc ..).symm
+  -- `mixedCycleBicomplex` is the value of `simplicialBicomplexFunctor` by definition.
+  exact (congrArg _ (CubicalModule.simplicialBicomplexFunctor_map_f_comp_columnZeroι φ)).trans
+    (Category.assoc ..).symm
 
 /-- The identification of cubical cycles with the mixed cycles of simplex degree `0` commutes with
 flat pullback. -/

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.AlgebraicTopology.CubicalModule.Normalized
+import TauCeti.AlgebraicTopology.SimplicialObject.TotalComplex
 
 /-!
 # The total complex of a simplicial cubical module
@@ -26,8 +27,12 @@ simplex over a scheme are an example, see `TauCeti.AlgebraicGeometry.Chow.mixedC
 
 * `TauCeti.CubicalModule.simplicialBicomplexFunctor` and
   `TauCeti.CubicalModule.simplicialTotalFunctor`: the bicomplex and its total complex;
-* `TauCeti.CubicalModule.normalizedComplexFunctor_map_app_comp_rowZeroι`: naturality of the
-  inclusion of the row `0`.
+* `TauCeti.CubicalModule.simplicialBicomplexFunctor_obj_d_f` and
+  `TauCeti.CubicalModule.simplicialBicomplexFunctor_obj_X_d`: the two differentials of the
+  bicomplex;
+* `TauCeti.CubicalModule.normalizedComplexFunctor_map_app_comp_rowZeroι` and
+  `TauCeti.CubicalModule.simplicialBicomplexFunctor_map_f_comp_columnZeroι`: naturality of the
+  inclusions of the row `0` and of the column `0`.
 -/
 
 public section
@@ -68,6 +73,37 @@ lemma simplicialTotalFunctor_obj (A : SimplicialObject (CubicalModule.{v} R)) :
       (simplicialBicomplexFunctor.obj A).total (ComplexShape.down ℕ) :=
   (rfl)
 
+/-- The total complex functor sends a morphism of simplicial cubical modules to the map of total
+complexes induced by the map of bicomplexes. -/
+lemma simplicialTotalFunctor_map (φ : A ⟶ B) :
+    simplicialTotalFunctor.map φ =
+      total.map (simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ) :=
+  (rfl)
+
+/-- The term of bidegree `(n, m)` consists of the normalized `n`-cubes in simplicial degree `m`. -/
+@[simp]
+lemma simplicialBicomplexFunctor_obj_X_X (A : SimplicialObject (CubicalModule.{v} R)) (n m : ℕ) :
+    ((simplicialBicomplexFunctor.obj A).X n).X m = ModuleCat.of R ((A _⦋m⦌).normalized n) :=
+  (rfl)
+
+/-- The differential in the cubical direction is the cubical boundary. -/
+lemma simplicialBicomplexFunctor_obj_d_f (A : SimplicialObject (CubicalModule.{v} R)) (n m : ℕ) :
+    ((simplicialBicomplexFunctor.obj A).d (n + 1) n).f m =
+      ModuleCat.ofHom ((A _⦋m⦌).normalizedBoundary n) :=
+  -- The bicomplex is a flipped bicomplex, whose rows are the normalized complexes by definition of
+  -- the whiskering and of the alternating face map complex. `rw` does not see this in the types of
+  -- the morphisms, so the two lemmas are composed up to unfolding these definitions.
+  (flip_d_f _ (n + 1) n m).trans ((A _⦋m⦌).normalizedComplex_d n)
+
+/-- The differential in the simplicial direction is the alternating sum of the simplicial faces. -/
+lemma simplicialBicomplexFunctor_obj_X_d (A : SimplicialObject (CubicalModule.{v} R)) (n m : ℕ) :
+    ((simplicialBicomplexFunctor.obj A).X n).d (m + 1) m =
+      ∑ i : Fin (m + 2), (-1 : ℤ) ^ (i : ℕ) • (normalizedComplexFunctor.map (A.δ i)).f n :=
+  -- The objects in the types unfold as in `simplicialBicomplexFunctor_obj_d_f`.
+  (SimplicialObject.alternatingFaceMapComplex_obj_d_f _ m n).trans <|
+    Finset.sum_congr rfl fun i _ ↦ congr(_ • ($(SimplicialObject.whiskering_obj_obj_δ _
+      normalizedComplexFunctor A i)).f n)
+
 /-- In bidegree `(n, m)`, a morphism of simplicial cubical modules is given by its component on the
 `n`-cubes in simplicial degree `m`. -/
 @[simp]
@@ -95,5 +131,13 @@ lemma normalizedComplexFunctor_map_app_comp_rowZeroι (φ : A ⟶ B) :
       (simplicialBicomplexFunctor.obj A).rowZeroι ≫ simplicialTotalFunctor.map φ :=
   -- The row `0` of the bicomplex is the normalized complex in simplicial degree `0`, by definition.
   rowZeroι_naturality (simplicialBicomplexFunctor.map φ)
+
+/-- The inclusion of the simplicial axis, that is, of the column `0` of the bicomplex, is natural in
+the simplicial cubical module. -/
+@[reassoc]
+lemma simplicialBicomplexFunctor_map_f_comp_columnZeroι (φ : A ⟶ B) :
+    (simplicialBicomplexFunctor.map φ).f 0 ≫ (simplicialBicomplexFunctor.obj B).columnZeroι =
+      (simplicialBicomplexFunctor.obj A).columnZeroι ≫ simplicialTotalFunctor.map φ :=
+  columnZeroι_naturality _ _
 
 end TauCeti.CubicalModule
