@@ -11,11 +11,13 @@ public import TauCeti.RingTheory.Valuation.Ramification.Idx
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
 public import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
+import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Valuation.Algebraic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import TauCeti.RingTheory.Valuation.Henselian
+import TauCeti.RingTheory.Valuation.NontrivialComap
 import TauCeti.RingTheory.Valuation.Ramification.FundamentalEquality
 import TauCeti.RingTheory.Valuation.ValuationRing.AdicComplete
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -44,9 +46,8 @@ When `𝒪[K]` is `𝓂[K]`-adically complete (either trivial or a complete disc
 for every finite compatible extension `L / K`, `𝒪[L]` is a finite free `𝒪[K]`-module
 (`ValuativeExtension.moduleFinite_integer`, `ValuativeExtension.moduleFree_integer`) and is
 `𝓂[L]`-adically complete (`ValuativeExtension.isAdicComplete_maximalIdeal`), so `L` is complete
-for its valuation uniformity (`ValuativeExtension.completeSpace_of_isAdicComplete`), `𝓀[L]` is a
-finite extension of `𝓀[K]` (`ValuativeExtension.moduleFinite_residueField`), and the fundamental
-identity `e(L / K) · [𝓀[L] : 𝓀[K]] = [L : K]` holds
+for its valuation uniformity (`ValuativeExtension.completeSpace_of_isAdicComplete`), and the
+fundamental identity `e(L / K) · [𝓀[L] : 𝓀[K]] = [L : K]` holds
 (`ValuativeExtension.ramificationIdx_mul_finrank_residueField`).
 
 ## Main results
@@ -64,8 +65,7 @@ identity `e(L / K) · [𝓀[L] : 𝓀[K]] = [L : K]` holds
   ring, `𝒪[L]` is a finite free `𝒪[K]`-module and is `𝓂[L]`-adically complete.
 * `ValuativeExtension.completeSpace_of_isAdicComplete`: completeness of `L` for its valuation
   uniformity.
-* `ValuativeExtension.moduleFinite_residueField` and
-  `ValuativeExtension.ramificationIdx_mul_finrank_residueField`: `𝓀[L] / 𝓀[K]` is finite and
+* `ValuativeExtension.ramificationIdx_mul_finrank_residueField`:
   `e(L / K) · [𝓀[L] : 𝓀[K]] = [L : K]`.
 
 ## References
@@ -182,38 +182,6 @@ theorem ValuativeExtension.isRankLeOne (K : Type*) [Field K] [ValuativeRel K] [I
       _ = (valuation L b ^ k) ^ N := by rw [map_pow, map_pow, hs]
       _ = valuation L b ^ (k * N) := (pow_mul _ _ _).symm
 
-/-- An algebraic compatible extension of a field with trivial valuative relation (`∀ δ < 1, δ ≤ 0`)
-is discrete. -/
-private theorem isDiscrete_of_forall_lt_one_le_zero {K L : Type*} [Field K] [ValuativeRel K]
-    [Field L] [Algebra K L] [Algebra.IsAlgebraic K L] [ValuativeRel L] [ValuativeExtension K L]
-    (hmax : ∀ δ : ValueGroupWithZero K, δ < 1 → δ ≤ 0) : IsDiscrete L := by
-  refine ⟨0, zero_lt_one, fun δ hδ ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := valuation_surjective δ
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · obtain ⟨n, r, hn, -, hr⟩ := (valuation L).exists_map_pow_eq_map_algebraMap_of_isAlgebraic
-      (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
-    have hr0 : r ≠ 0 := by
-      rintro rfl
-      simp only [map_zero] at hr
-      exact pow_ne_zero n ((valuation L).ne_zero_iff.2 hx) hr
-    have hr1 : valuation K r = 1 := by
-      rcases lt_trichotomy (valuation K r) 1 with hlt | heq | hgt
-      · exact absurd ((valuation K).zero_iff.1 (nonpos_iff_eq_zero.1 (hmax _ hlt))) hr0
-      · exact heq
-      · have hinv : valuation K r⁻¹ < 1 := by rw [map_inv₀]; exact inv_lt_one_of_one_lt₀ hgt
-        exact absurd (inv_eq_zero.1 ((valuation K).zero_iff.1
-          (nonpos_iff_eq_zero.1 (hmax _ hinv)))) hr0
-    have h1 : valuation L x ^ n = 1 := by
-      rw [hr]
-      have hle := (ValuativeExtension.valuation_algebraMap_le_one_iff (A := K) (B := L) r).2 hr1.le
-      have hge : (1 : ValueGroupWithZero L) ≤ valuation L (algebraMap K L r) := by
-        rw [← map_one (valuation L), ← map_one (algebraMap K L),
-          Valuation.HasExtension.val_map_le_iff (vR := valuation K) (vA := valuation L), map_one]
-        exact hr1.ge
-      exact le_antisymm hle hge
-    exact absurd h1 (pow_lt_one₀ zero_le hδ hn.ne').ne
-
 /-- **Discreteness ascends along finite extensions**, with no rank-one, nontriviality, or Henselian
 hypothesis. -/
 theorem ValuativeExtension.isDiscrete (K : Type*) [Field K] [ValuativeRel K] [IsDiscrete K]
@@ -221,20 +189,24 @@ theorem ValuativeExtension.isDiscrete (K : Type*) [Field K] [ValuativeRel K] [Is
     [ValuativeRel L] [ValuativeExtension K L] : IsDiscrete L := by
   obtain ⟨γ₀, hγ₀_lt, hγ₀_max⟩ := (inferInstance : IsDiscrete K).has_maximal_element
   rcases eq_or_ne γ₀ 0 with rfl | hγ₀
-  · exact isDiscrete_of_forall_lt_one_le_zero hγ₀_max
+  · refine ⟨0, zero_lt_one, fun δ hδ ↦ ?_⟩
+    obtain ⟨x, rfl⟩ := valuation_surjective δ
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · have : (valuation L).IsNontrivial :=
+        (Valuation.isNontrivial_iff_exists_lt_one _).mpr ⟨x, hx, hδ⟩
+      obtain ⟨r, hr0, hr1⟩ := (Valuation.isNontrivial_iff_exists_lt_one _).mp
+        (Valuation.isNontrivial_comap_algebraMap (K := K) (valuation L))
+      rw [Valuation.comap_apply, ValuativeExtension.valuation_algebraMap_lt_one_iff] at hr1
+      exact absurd ((valuation K).zero_iff.1 (nonpos_iff_eq_zero.1 (hγ₀_max _ hr1))) hr0
   · obtain ⟨a, ha⟩ := valuation_surjective γ₀
     have ha0 : a ≠ 0 := by rintro rfl; simp at ha; exact hγ₀ ha.symm
-    have hfa_lt : valuation L (algebraMap K L a) < 1 := by
-      rw [← map_one (valuation L), ← map_one (algebraMap K L),
-        Valuation.HasExtension.val_map_lt_iff (vR := valuation K) (vA := valuation L), map_one, ha]
-      exact hγ₀_lt
+    have hfa_lt : valuation L (algebraMap K L a) < 1 :=
+      (ValuativeExtension.valuation_algebraMap_lt_one_iff a).2 (ha.symm ▸ hγ₀_lt)
     have hfa_max : ∀ x : K, valuation L (algebraMap K L x) < 1 →
         valuation L (algebraMap K L x) ≤ valuation L (algebraMap K L a) := fun x hx ↦ by
-      rw [← map_one (valuation L), ← map_one (algebraMap K L),
-        Valuation.HasExtension.val_map_lt_iff (vR := valuation K) (vA := valuation L),
-        map_one] at hx
       rw [Valuation.HasExtension.val_map_le_iff (vR := valuation K) (vA := valuation L), ha]
-      exact hγ₀_max _ hx
+      exact hγ₀_max _ ((ValuativeExtension.valuation_algebraMap_lt_one_iff x).1 hx)
     have hSfin : (Set.range (valuation L) ∩ Set.Ico (valuation L (algebraMap K L a)) 1).Finite :=
       (valuation L).finite_range_inter_Ico_of_isFiniteRelIndex ha0 hfa_max
     have hSne : hSfin.toFinset.Nonempty :=
@@ -267,54 +239,12 @@ section Complete
 variable {K L : Type*} [Field K] [ValuativeRel K] [IsAdicComplete 𝓂[K] 𝒪[K]]
   [Field L] [Algebra K L] [FiniteDimensional K L] [ValuativeRel L] [ValuativeExtension K L]
 
-/-- When `𝓂[K] = ⊥`, the valuation on `K` is trivial, so every element of `K` lies in `𝒪[K]`, and
-hence every element of an algebraic compatible extension `L / K` lies in `𝒪[L]`. -/
-private theorem mem_integer_of_maximalIdeal_eq_bot (hm : 𝓂[K] = ⊥) :
-    (∀ x : K, x ∈ 𝒪[K]) ∧ (∀ y : L, y ∈ 𝒪[L]) := by
-  have hK : ∀ x : K, x ∈ 𝒪[K] := fun x ↦ by
-    rcases le_or_gt (valuation K x) 1 with hx | hx
-    · exact hx
-    · have hinv : valuation K x⁻¹ < 1 := by rw [map_inv₀]; exact inv_lt_one_of_one_lt₀ hx
-      have hmem : (⟨x⁻¹, hinv.le⟩ : 𝒪[K]) ∈ 𝓂[K] :=
-        (IsLocalRing.mem_maximalIdeal _).2
-          (Valuation.Integer.not_isUnit_iff_valuation_lt_one.2 hinv)
-      rw [hm, Submodule.mem_bot] at hmem
-      have hx0 : x = 0 := inv_eq_zero.1 (congrArg Subtype.val hmem)
-      subst hx0
-      simp at hx
-  refine ⟨hK, fun y ↦ ?_⟩
-  have : IsIntegralClosure 𝒪[L] 𝒪[K] L := ValuativeExtension.isIntegralClosure_integer
-  have htop : 𝒪[K] = ⊤ := eq_top_iff.2 fun x _ ↦ hK x
-  have hy : IsIntegral 𝒪[K] y := by
-    obtain ⟨p, hpm, hpe⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := K) y).isIntegral
-    let eK : 𝒪[K] ≃+* K := (RingEquiv.subringCongr htop).trans Subring.topEquiv
-    refine ⟨p.map (eK.symm : K →+* 𝒪[K]), hpm.map _, ?_⟩
-    rw [Polynomial.eval₂_map]
-    convert hpe using 2
-    ext x
-    simp [eK, IsScalarTower.algebraMap_apply 𝒪[K] K L, Algebra.algebraMap_ofSubsemiring_apply]
-  obtain ⟨z, hz⟩ := this.isIntegral_iff.1 hy
-  exact hz ▸ z.property
-
 /-- A valuation ring whose maximal ideal is adically separated is Noetherian (either a field or a
 discrete valuation ring). -/
 private theorem isNoetherianRing_integer_of_isHausdorff {K : Type*} [Field K] [ValuativeRel K]
     [IsHausdorff 𝓂[K] 𝒪[K]] : IsNoetherianRing 𝒪[K] := by
   by_cases hm : 𝓂[K] = ⊥
-  · have hK : 𝒪[K] = ⊤ := eq_top_iff.2 fun x _ ↦ by
-      rcases le_or_gt (valuation K x) 1 with hx | hx
-      · exact hx
-      · have hinv : valuation K x⁻¹ < 1 := by rw [map_inv₀]; exact inv_lt_one_of_one_lt₀ hx
-        have hmem : (⟨x⁻¹, hinv.le⟩ : 𝒪[K]) ∈ 𝓂[K] :=
-          (IsLocalRing.mem_maximalIdeal _).2
-            (Valuation.Integer.not_isUnit_iff_valuation_lt_one.2 hinv)
-        rw [hm, Submodule.mem_bot] at hmem
-        have hx0 : x = 0 := inv_eq_zero.1 (congrArg Subtype.val hmem)
-        subst hx0
-        simp at hx
-    let eK : 𝒪[K] ≃+* K := (RingEquiv.subringCongr hK).trans Subring.topEquiv
-    have : IsField 𝒪[K] := eK.toMulEquiv.isField (Field.toIsField K)
-    let _ : Field 𝒪[K] := this.toField
+  · let _ : Field 𝒪[K] := (IsLocalRing.isField_iff_maximalIdeal_eq.mpr hm).toField
     infer_instance
   · have : IsDiscreteValuationRing 𝒪[K] :=
       TauCeti.ValuationRing.isDiscreteValuationRing_of_isHausdorff_maximalIdeal hm
@@ -324,27 +254,11 @@ private theorem isNoetherianRing_integer_of_isHausdorff {K : Type*} [Field K] [V
 `𝒪[K]`-module for every finite compatible extension `L / K`, without any separability
 hypothesis. -/
 theorem ValuativeExtension.moduleFinite_integer : Module.Finite 𝒪[K] 𝒪[L] := by
-  classical
   by_cases hm : 𝓂[K] = ⊥
-  · obtain ⟨hK, hL⟩ := mem_integer_of_maximalIdeal_eq_bot (K := K) (L := L) hm
-    let eK : 𝒪[K] ≃+* K := (RingEquiv.subringCongr (eq_top_iff.2 fun x _ ↦ hK x)).trans
-      Subring.topEquiv
-    let eL : 𝒪[L] ≃+* L := (RingEquiv.subringCongr (eq_top_iff.2 fun y _ ↦ hL y)).trans
-      Subring.topEquiv
-    obtain ⟨s, hs⟩ := (inferInstance : Module.Finite K L)
-    refine ⟨⟨s.image eL.symm, eq_top_iff.2 fun y _ ↦ ?_⟩⟩
-    have hy : (y : L) ∈ Submodule.span K (s : Set L) := hs.symm ▸ Submodule.mem_top
-    refine Submodule.span_induction (p := fun z _ ↦ eL.symm z ∈ Submodule.span 𝒪[K]
-      ((s.image eL.symm : Finset 𝒪[L]) : Set 𝒪[L])) ?_ ?_ ?_ ?_ hy
-    · intro z hz
-      exact Submodule.subset_span (Finset.mem_coe.2 (Finset.mem_image_of_mem _ hz))
-    · simp
-    · intro a b _ _ ha hb; rw [map_add]; exact Submodule.add_mem _ ha hb
-    · intro c a _ ha
-      have hsmul : eL.symm (c • a) = eK.symm c • eL.symm a :=
-        Subtype.ext (by simp [eK, eL, Algebra.smul_def, Valuation.HasExtension.val_algebraMap])
-      rw [hsmul]
-      exact Submodule.smul_mem _ _ ha
+  · let _ : Field 𝒪[K] := (IsLocalRing.isField_iff_maximalIdeal_eq.mpr hm).toField
+    refine Module.finite_of_finrank_pos ?_
+    rw [← IsFractionRing.finrank_eq 𝒪[K] K 𝒪[L] L]
+    exact Module.finrank_pos
   · have : IsDiscreteValuationRing 𝒪[K] :=
       TauCeti.ValuationRing.isDiscreteValuationRing_of_isHausdorff_maximalIdeal hm
     have : IsIntegralClosure 𝒪[L] 𝒪[K] L := ValuativeExtension.isIntegralClosure_integer
@@ -355,11 +269,7 @@ theorem ValuativeExtension.moduleFinite_integer : Module.Finite 𝒪[K] 𝒪[L] 
 hypothesis. -/
 theorem ValuativeExtension.moduleFree_integer : Module.Free 𝒪[K] 𝒪[L] := by
   by_cases hm : 𝓂[K] = ⊥
-  · obtain ⟨hK, _⟩ := mem_integer_of_maximalIdeal_eq_bot (K := K) (L := L) hm
-    let eK : 𝒪[K] ≃+* K := (RingEquiv.subringCongr (eq_top_iff.2 fun x _ ↦ hK x)).trans
-      Subring.topEquiv
-    have : IsField 𝒪[K] := eK.toMulEquiv.isField (Field.toIsField K)
-    let _ : DivisionRing 𝒪[K] := this.toField.toDivisionRing
+  · let _ : Field 𝒪[K] := (IsLocalRing.isField_iff_maximalIdeal_eq.mpr hm).toField
     exact Module.Free.of_divisionRing 𝒪[K] 𝒪[L]
   · have : IsDiscreteValuationRing 𝒪[K] :=
       TauCeti.ValuationRing.isDiscreteValuationRing_of_isHausdorff_maximalIdeal hm
@@ -384,12 +294,6 @@ theorem ValuativeExtension.completeSpace_of_isAdicComplete (K : Type*) [Field K]
     [IsUniformAddGroup L] [IsValuativeTopology L] : CompleteSpace L := by
   have : IsAdicComplete 𝓂[L] 𝒪[L] := ValuativeExtension.isAdicComplete_maximalIdeal K
   exact TauCeti.completeSpace_of_isAdicComplete_maximalIdeal L
-
-/-- Over a valued field with `𝓂[K]`-adically complete valuation ring, the residue-field extension
-`𝓀[L] / 𝓀[K]` is finite-dimensional. -/
-theorem ValuativeExtension.moduleFinite_residueField : Module.Finite 𝓀[K] 𝓀[L] := by
-  have : Module.Finite 𝒪[K] 𝒪[L] := ValuativeExtension.moduleFinite_integer
-  exact inferInstance
 
 /-- **The fundamental identity `e · f = [L : K]` for a finite extension of a valued field with
 `𝓂[K]`-adically complete valuation ring**, without any separability hypothesis on `L / K` or on

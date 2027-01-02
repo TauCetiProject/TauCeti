@@ -140,15 +140,7 @@ theorem isAdicComplete_maximalIdeal (h : IsHigherLocalField n F) :
   cases n with
   | zero =>
     have : Finite F := isHigherLocalField_zero_iff.1 h
-    have hbot : 𝓂[F] = ⊥ := by
-      rw [Submodule.eq_bot_iff]
-      intro x hx
-      have hlt : valuation F (x : F) < 1 :=
-        Valuation.Integer.not_isUnit_iff_valuation_lt_one.1 ((IsLocalRing.mem_maximalIdeal _).1 hx)
-      by_contra hx0
-      exact not_isNontrivial_of_finite F
-        ⟨⟨valuation F (x : F), (valuation F).ne_zero_iff.2 (fun h ↦ hx0 (Subtype.ext h)), hlt.ne⟩⟩
-    rw [hbot]
+    rw [IsLocalRing.isField_iff_maximalIdeal_eq.mp (Finite.isField_of_domain 𝒪[F])]
     infer_instance
   | succ n =>
     have := h.isDiscreteValuationRing_integer

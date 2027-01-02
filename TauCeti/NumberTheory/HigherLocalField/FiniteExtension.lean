@@ -17,8 +17,9 @@ import Mathlib.FieldTheory.Finite.Valuation
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.RingTheory.Finiteness.Cardinality
+import Mathlib.RingTheory.Valuation.IsTrivialOn
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
+import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 import TauCeti.RingTheory.Valuation.ValuativeRel.Comap
 import TauCeti.RingTheory.Valuation.ValuativeRel.Finite
 import TauCeti.RingTheory.Valuation.ValuativeRel.Henselian
@@ -112,18 +113,6 @@ namespace IsHigherLocalField
 
 section Algebraic
 
-/-- Every nonzero element of an algebraic extension of a finite field has valuation `1`. -/
-private theorem valuation_eq_one_of_finite_isAlgebraic {F : Type u} [Field F] [Finite F]
-    {L : Type v} [Field L] [ValuativeRel L] [Algebra F L] [Algebra.IsAlgebraic F L]
-    {z : L} (hz : z ≠ 0) : valuation L z = 1 := by
-  let E : IntermediateField F L := IntermediateField.adjoin F {z}
-  have : FiniteDimensional F E :=
-    IntermediateField.adjoin.finiteDimensional (Algebra.IsAlgebraic.isAlgebraic z).isIntegral
-  have : Finite E := Module.finite_of_finite F
-  let zE : E := ⟨z, IntermediateField.mem_adjoin_simple_self F z⟩
-  have hzE : zE ≠ 0 := fun h ↦ hz (congrArg Subtype.val h)
-  exact FiniteField.valuation_algebraMap_eq_one (valuation L) zE hzE
-
 /-- **Automatic valuation compatibility along algebraic extensions of higher local fields.**
 The dimensions are not assumed equal; they are by `TauCeti.IsHigherLocalField.eq_of_isAlgebraic`. -/
 theorem valuativeExtension_of_isAlgebraic {m n : ℕ}
@@ -157,15 +146,7 @@ theorem isAlgebraic_residueField {m n : ℕ}
     haveI := hF.valuativeExtension_of_isAlgebraic hL
     Algebra.IsAlgebraic 𝓀[F] 𝓀[L] := by
   have := hF.valuativeExtension_of_isAlgebraic hL
-  have := hF.henselianRing_integer
-  have hint : IsIntegralClosure 𝒪[L] 𝒪[F] L := ValuativeExtension.isIntegralClosure_integer
-  refine ⟨fun y ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
-  have hx : IsIntegral 𝒪[F] x :=
-    (isIntegral_algebraMap_iff (R := 𝒪[F])).1 (hint.isIntegral_iff.2 ⟨x, rfl⟩)
-  have hy : IsIntegral 𝒪[F] (residue 𝒪[L] x) :=
-    hx.map (IsScalarTower.toAlgHom 𝒪[F] 𝒪[L] 𝓀[L])
-  exact (hy.tower_top (R := 𝒪[F]) (A := 𝓀[F])).isAlgebraic
+  exact Valuation.HasExtension.isAlgebraic_residueField (valuation F) (valuation L)
 
 /-- **Algebraic extensions between higher local fields preserve the dimension.** -/
 theorem eq_of_isAlgebraic {m n : ℕ}
@@ -180,8 +161,8 @@ theorem eq_of_isAlgebraic {m n : ℕ}
       have : Finite F := isHigherLocalField_zero_iff.1 hF
       obtain ⟨x, hx0, hx1⟩ :=
         ((isNontrivial_iff_isNontrivial (valuation L)).1 hL.isNontrivial).exists_val_nontrivial
-      exact absurd (valuation_eq_one_of_finite_isAlgebraic (F := F)
-        ((valuation L).ne_zero_iff.1 hx0)) hx1
+      exact ((valuation L).transcendental_of_ne_one F x ((valuation L).ne_zero_iff.1 hx0) hx1
+        (Algebra.IsAlgebraic.isAlgebraic x)).elim
   | succ m ih =>
     cases n with
     | zero =>
@@ -232,7 +213,8 @@ theorem of_finiteDimensional {n : ℕ}
       let _ := ValuativeRel.uniformSpace L
       have := ValuativeRel.isUniformAddGroup L
       exact ValuativeExtension.completeSpace_of_isAdicComplete F
-    have : Module.Finite 𝓀[F] 𝓀[L] := ValuativeExtension.moduleFinite_residueField
+    have : Module.Finite 𝓀[F] 𝓀[L] :=
+      Valuation.HasExtension.finite_residueField (valuation F) (valuation L)
     let _ := hF.residueValuativeRel
     obtain ⟨v, hv⟩ := TauCeti.exists_valuativeRel_valuativeExtension (K := 𝓀[F]) (L := 𝓀[L])
     exact isHigherLocalField_succ_iff.2 ⟨‹_›, ‹_›, ‹_›, hcomp, v, ih hF.isHigherLocalField_residue⟩
@@ -245,36 +227,6 @@ theorem existsUnique_valuativeRel_of_finiteDimensional {n : ℕ}
     ∃! _ : ValuativeRel L, ValuativeExtension F L ∧ IsHigherLocalField n L := by
   obtain ⟨v, hv, huniq⟩ := hF.existsUnique_valuativeExtension L
   exact ⟨v, ⟨hv, @of_finiteDimensional n F _ _ L _ v _ _ hv hF⟩, fun w hw ↦ huniq w hw.1⟩
-
-/-- An algebraic field extension whose finite subextensions all have degree at most `B` is
-finite-dimensional. -/
-private theorem finiteDimensional_of_finrank_le {F : Type u} [Field F] {L : Type v} [Field L]
-    [Algebra F L] [Algebra.IsAlgebraic F L] {B : ℕ}
-    (hB : ∀ (E : IntermediateField F L) [FiniteDimensional F E], Module.finrank F E ≤ B) :
-    FiniteDimensional F L := by
-  classical
-  let P (d : ℕ) : Prop :=
-    ∃ E : IntermediateField F L, FiniteDimensional F E ∧ Module.finrank F E = d
-  have h1 : P 1 := ⟨⊥, inferInstance, IntermediateField.finrank_bot⟩
-  have h1B : 1 ≤ B := by simpa [IntermediateField.finrank_bot] using hB ⊥
-  let d := Nat.findGreatest P B
-  obtain ⟨E, _, hEd⟩ : P d := Nat.findGreatest_spec h1B h1
-  have htop : E = ⊤ := eq_top_iff.2 fun x _ ↦ by
-    let E' : IntermediateField F L := E ⊔ IntermediateField.adjoin F {x}
-    have : FiniteDimensional F (IntermediateField.adjoin F {x}) :=
-      IntermediateField.adjoin.finiteDimensional (Algebra.IsAlgebraic.isAlgebraic x).isIntegral
-    have : FiniteDimensional F E' := IntermediateField.finiteDimensional_sup E _
-    have hle : Module.finrank F E' ≤ d := Nat.le_findGreatest (hB E') ⟨E', ‹_›, rfl⟩
-    have hsub : E.toSubmodule ≤ E'.toSubmodule := fun _ hy ↦ (le_sup_left : E ≤ E') hy
-    have hge : d ≤ Module.finrank F E' := hEd ▸ Submodule.finrank_mono hsub
-    have heq : E.toSubmodule = E'.toSubmodule :=
-      Submodule.eq_of_le_of_finrank_eq hsub (hEd.trans (le_antisymm hge hle))
-    have hxE' : x ∈ E'.toSubmodule :=
-      (le_sup_right : IntermediateField.adjoin F {x} ≤ E')
-        (IntermediateField.mem_adjoin_simple_self F x)
-    exact (SetLike.ext_iff.1 heq x).2 hxE'
-  exact Module.Finite.equiv ((IntermediateField.equivOfEq htop).trans
-    IntermediateField.topEquiv).toLinearEquiv
 
 /-- **Automatic finiteness of algebraic extensions between higher local fields.** Any algebraic
 extension `L / F` between higher local fields is automatically finite-dimensional. -/
@@ -298,8 +250,10 @@ theorem finiteDimensional_of_isAlgebraic {m n : ℕ}
     let _ := hL.residueValuativeRel
     have : FiniteDimensional 𝓀[F] 𝓀[L] :=
       ih hF.isHigherLocalField_residue hL.isHigherLocalField_residue
-    refine finiteDimensional_of_finrank_le
-      (B := (valuation L).ramificationIdx F * Module.finrank 𝓀[F] 𝓀[L]) fun E _ ↦ ?_
+    by_contra hnfd
+    obtain ⟨E, _, hlt⟩ := IntermediateField.exists_lt_finrank_of_infinite_dimensional hnfd
+      ((valuation L).ramificationIdx F * Module.finrank 𝓀[F] 𝓀[L])
+    refine hlt.not_ge ?_
     let _ : ValuativeRel E := ValuativeRel.comap (algebraMap E L) inferInstance
     have : ValuativeExtension E L :=
       ⟨fun {a b} ↦ (ValuativeRel.comap_vle (algebraMap E L) inferInstance a b).symm⟩
@@ -731,12 +685,9 @@ theorem lastResidueDegree_congr
 theorem lastResidueCard_eq_pow (hF : IsHigherLocalField n F) (hL : IsHigherLocalField n L) :
     hL.lastResidueCard = hF.lastResidueCard ^ hF.lastResidueDegree hL := by
   let _ := hF.iteratedResidueAlgebra hL n le_rfl
-  have := hF.finite_lastResidueField
-  have := hL.finite_lastResidueField
-  let _ := Fintype.ofFinite hF.lastResidueField
-  let _ := Fintype.ofFinite hL.lastResidueField
-  simpa only [lastResidueCard_def, lastResidueDegree, Nat.card_eq_fintype_card] using
-    Module.card_eq_pow_finrank (K := hF.lastResidueField) (V := hL.lastResidueField)
+  have := hF.iteratedResidueField_finiteDimensional hL n le_rfl
+  rw [lastResidueCard_def, lastResidueCard_def]
+  exact Module.natCard_eq_pow_finrank (K := hF.lastResidueField) (V := hL.lastResidueField)
 
 /-- An algebraic extension of higher local fields has the same last residue characteristic. -/
 theorem lastResidueChar_eq (hF : IsHigherLocalField n F) (hL : IsHigherLocalField n L) :
