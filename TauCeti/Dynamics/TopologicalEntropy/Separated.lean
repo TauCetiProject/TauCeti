@@ -16,14 +16,14 @@ import TauCeti.Basic.Rel.Separated
 Let `T` be a self-map of a uniform space, `F` a compact set with `T F ⊆ F` and `U` an entourage. A
 subset of `F` whose distinct points `x`, `y` satisfy `(T^[k] x, T^[k] y) ∉ U` for some `k < n` is
 finite (`Dynamics.finite_of_isSeparated_dynEntourage`). On a metric space, with
-`U = {p | dist p.1 p.2 ≤ δ}`, these are the `(n, δ)`-separated subsets of `F` in the sense of Bowen.
-The map `T` need not be continuous. A maximal one exists and spans `F`
-(`Dynamics.exists_isSeparated_isDynCoverOf`).
+`U = {p | dist p.1 p.2 ≤ δ}`, `δ > 0`, these are the `(n, δ)`-separated subsets of `F` in the sense
+of Bowen. The map `T` need not be continuous. If `U` is symmetric, a maximal one exists and spans
+`F` (`Dynamics.exists_isSeparated_isDynCoverOf`).
 
 Being separated for the dynamical entourage is weaker than being a dynamical net
 (`Dynamics.IsDynNetIn`), whose points have pairwise disjoint Bowen balls
-(`Dynamics.IsDynNetIn.isSeparated`). Conversely, points separated for `U ○ U` form a net for `U`
-(`Dynamics.isDynNetIn_of_isSeparated`).
+(`Dynamics.IsDynNetIn.isSeparated`). Conversely, if `U` is symmetric, points of `F` separated for
+the dynamical entourage of `U ○ U` form a net for `U` (`Dynamics.isDynNetIn_of_isSeparated`).
 -/
 
 public section
@@ -50,14 +50,16 @@ theorem finite_of_isSeparated_dynEntourage {X : Type*} [UniformSpace X] {T : X �
   · obtain ⟨c, hc, hxc⟩ := ht (hsF hx)
     exact mem_iUnion₂.2 ⟨c, hc, hx, hxc⟩
 
-/-- The points of a dynamical net are separated for the dynamical entourage. -/
+/-- The points of a dynamical net for a reflexive relation `U` are separated for the dynamical
+entourage of `U`. -/
 theorem IsDynNetIn.isSeparated {X : Type*} {T : X → X} {F : Set X} {U : SetRel X X} [U.IsRefl]
     {n : ℕ} {s : Set X} (h : IsDynNetIn T F U n s) :
     SetRel.IsSeparated (dynEntourage T U n) s := fun _ hx _ hy hne hxy ↦
   Set.disjoint_left.1 (h.2 hx hy hne) (SetRel.mem_ball.2 (SetRel.mem_inv.2 hxy))
     (SetRel.mem_ball.2 (SetRel.mem_inv.2 (SetRel.rfl _)))
 
-/-- Points separated for the dynamical entourage of `U ○ U` have disjoint Bowen balls for `U`. -/
+/-- Let `U` be symmetric. Points of `F` separated for the dynamical entourage of `U ○ U` have
+pairwise disjoint Bowen balls for `U`, so they form a dynamical net of `F`. -/
 theorem isDynNetIn_of_isSeparated {X : Type*} {T : X → X} {F : Set X} {U : SetRel X X} [U.IsSymm]
     {n : ℕ} {s : Set X} (hsF : s ⊆ F) (h : SetRel.IsSeparated (dynEntourage T (U ○ U) n) s) :
     IsDynNetIn T F U n s :=

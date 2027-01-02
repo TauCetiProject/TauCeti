@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.Grp.DirectLimit
+public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
+import TauCeti.Algebra.Category.Grp.Colimits
 
 /-!
 # Group homology of a directed union of subgroups
@@ -17,8 +20,11 @@ whose union is `G`. Every class of `Hₙ(G, A)` is then the image of a class of 
 (`groupHomology.exists_map_subtype_eq`). In particular, if every `Hₙ(S i, A)` vanishes,
 so does `Hₙ(G, A)` (`TauCeti.groupHomology.isZero_groupHomology_of_directed`). Conversely, a class
 of `Hₙ(S i, A)` whose image in `Hₙ(G, A)` vanishes already vanishes in `Hₙ(S j, A)` for some
-`S j ⊇ S i` (`groupHomology.exists_map_inclusion_eq_zero`). Together these are the elementwise form
-of the statement that `Hₙ(G, A)` is the colimit of the `Hₙ(S i, A)`.
+`S j ⊇ S i` (`groupHomology.exists_map_inclusion_eq_zero`). Together these say that `Hₙ(G, A)` is
+the colimit of the `Hₙ(S i, A)` (`Rep.isColimitSubgroupHomologyCocone`), where the homology of the
+subgroups of `G` is organised as a functor `H ↦ Hₙ(H, A)` (`Rep.subgroupHomologyFunctor`). With
+trivial coefficients, it follows that group homology commutes with direct limits of groups along
+injective homomorphisms (`TauCeti.groupHomology.isColimitMapCoconeDirectLimitCocone`).
 
 This follows from the finiteness of chains. An inhomogeneous chain is a finite combination of
 tuples of elements of `G`, so it involves finitely many elements of `G`, which all lie in one
@@ -37,6 +43,13 @@ acyclic modulo two.
 
 The map from `Hₙ(S i, A)` to `Hₙ(S j, A)` for `S i ≤ S j` is induced along `Subgroup.inclusion`
 by `Rep.resInclusionHom`.
+
+## Main definitions
+
+* `Rep.isColimitSubgroupHomologyCocone`: over an increasing family of subgroups with union `G`,
+  indexed by a directed order, the homology of the subgroups has colimit `Hₙ(G, A)`.
+* `TauCeti.groupHomology.isColimitMapCoconeDirectLimitCocone`: homology with trivial coefficients
+  commutes with the direct limit of a directed system of groups with injective transition maps.
 
 ## Main results
 
@@ -60,7 +73,9 @@ by `Rep.resInclusionHom`.
 `exists_map_subtype_eq` and `exists_map_inclusion_eq_zero` take a class of group homology as an
 explicit argument, so the dot-notation namespace lint keeps them in Mathlib's root
 `groupHomology` namespace rather than in a copy of that namespace nested inside `TauCeti`. The
-other results are in `TauCeti.groupHomology`.
+colimit statement `Rep.isColimitSubgroupHomologyCocone` takes the representation as an explicit
+argument and is in the root namespace `Rep`, like the functor and the cocone it is about. The other
+results are in `TauCeti.groupHomology`.
 -/
 
 public section
@@ -166,6 +181,97 @@ theorem exists_map_inclusion_eq_zero {ι : Type*} {S : ι → Subgroup G}
     (TauCeti.groupHomology.exists_le_chainsMap_subtype_f_eq_of_directed hS hG i) y hy
 
 end groupHomology
+
+namespace Rep
+
+open groupHomology
+
+variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G) (n : ℕ)
+
+/-- **Group homology commutes with directed unions.** Let `S i` be subgroups of `G`, increasing in
+an index `i` which runs through a nonempty directed order, whose union is `G`. Then the maps
+`Hₙ(S i, A) ⟶ Hₙ(G, A)` identify `Hₙ(G, A)` with the colimit of the `Hₙ(S i, A)`, for every
+representation `A` of `G`. -/
+noncomputable def isColimitSubgroupHomologyCocone {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [Nonempty ι] {S : ι → Subgroup G} (hS : Monotone S) (hG : ⨆ i, S i = ⊤) :
+    IsColimit ((subgroupHomologyCocone A n).whisker hS.functor) :=
+  TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero _
+    (exists_map_subtype_eq hS.directed_le hG) fun i y hy ↦ by
+      -- `y` dies in some `S j ⊇ S i`, hence in `S l` for every `l` above both `i` and `j`
+      obtain ⟨j, hij, h⟩ := exists_map_inclusion_eq_zero hS.directed_le hG y hy
+      obtain ⟨l, hil, hjl⟩ := exists_ge_ge i j
+      have h' : (subgroupHomologyFunctor A n).map (homOfLE hij) y = 0 := by
+        rw [subgroupHomologyFunctor_map]
+        exact h
+      refine ⟨l, hil, ?_⟩
+      rw [Functor.comp_map, Subsingleton.elim (hS.functor.map (homOfLE hil))
+        (homOfLE hij ≫ homOfLE (hS hjl)), Functor.map_comp, ConcreteCategory.comp_apply, h',
+        _root_.map_zero]
+
+end Rep
+
+namespace TauCeti.groupHomology
+
+open _root_.groupHomology
+
+section DirectLimit
+
+universe v
+
+variable {ι : Type v} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {G : ι → Type (max u v)}
+  [∀ i, Group (G i)] {f : ∀ i j, i ≤ j → G i →* G j} [DirectedSystem G (f · · ·)]
+  (k V : Type (max u v)) [CommRing k] [AddCommGroup V] [Module k V]
+
+/-- For injective transition maps, the homology of a component of a directed system of groups is
+that of its image in the direct limit, naturally in the index. -/
+private noncomputable def directLimitHomologyIso (hf : ∀ i j h, Function.Injective (f i j h))
+    (n : ℕ) : GrpCat.directLimitDiagram.{u, v} G f ⋙ trivialFunctor k V n ≅
+      (DirectLimit.Monoid.monotone_range_of G f).functor ⋙
+        Rep.subgroupHomologyFunctor (Rep.trivial k (_root_.DirectLimit G f) V) n :=
+  NatIso.ofComponents (fun i ↦ mapIso (A := Rep.trivial k (G i) V)
+      (B := Rep.res (DirectLimit.Monoid.of G f i).range.subtype
+        (Rep.trivial k (_root_.DirectLimit G f) V))
+      (MonoidHom.ofInjective (DirectLimit.Monoid.of_injective hf i)) (LinearEquiv.refl k V)
+      (fun _ ↦ by ext; simp) n) fun {i j} g ↦ by
+    simp only [Functor.comp_map, trivialFunctor_map, Rep.subgroupHomologyFunctor_map]
+    -- `mapIso` has underlying morphism a `groupHomology.map` by definition, so both sides are
+    -- composites of two such maps
+    refine (_root_.groupHomology.map_comp ..).symm.trans
+      (.trans ?_ (_root_.groupHomology.map_comp ..))
+    -- on groups, both composites send `x` to its class in the direct limit, because `GrpCat.ofHom`,
+    -- `MonoidHom.ofInjective` and `Subgroup.inclusion` evaluate by definition
+    refine map_congr (MonoidHom.ext fun x ↦ Subtype.ext (DirectLimit.Monoid.of_f (leOfHom g) x))
+      ?_ n
+    ext x
+    -- all the coefficient maps are the identity of `V`
+    exact (Rep.resInclusionHom_hom_apply (Rep.trivial k (_root_.DirectLimit G f) V)
+      (DirectLimit.Monoid.monotone_range_of G f (leOfHom g)) x).symm
+
+/-- **Group homology commutes with direct limits along injective homomorphisms.** For a directed
+system of groups `G i` with injective transition maps and trivial coefficients in a `k`-module `V`,
+the canonical maps `Hₙ(G i, V) ⟶ Hₙ(DirectLimit G f, V)` identify the homology of the direct limit
+with the colimit of the `Hₙ(G i, V)`. -/
+noncomputable def isColimitMapCoconeDirectLimitCocone
+    (hf : ∀ i j h, Function.Injective (f i j h)) (n : ℕ) :
+    IsColimit ((trivialFunctor k V n).mapCocone (GrpCat.directLimitCocone.{u, v} G f)) :=
+  -- the legs of `directLimitCocone` are, by definition, the canonical maps
+  .ofIsoColimit ((IsColimit.precomposeHomEquiv (directLimitHomologyIso k V hf n) _).symm
+    (Rep.isColimitSubgroupHomologyCocone (Rep.trivial k (_root_.DirectLimit G f) V) n
+      (DirectLimit.Monoid.monotone_range_of G f)
+      (GrpCat.iSup_range_eq_top_of_isColimit (GrpCat.directLimitIsColimit.{u, v} G f)))) <|
+    Cocone.ext (Iso.refl _) fun i ↦ by
+      simp only [Iso.refl_hom, Cocone.precompose_obj_ι, NatTrans.comp_app, Cocone.whisker_ι,
+        Functor.whiskerLeft_app, Rep.subgroupHomologyCocone_ι_app, Functor.mapCocone_ι_app,
+        GrpCat.directLimitCocone_ι_app]
+      -- the component of `directLimitHomologyIso` and the value of `trivialFunctor` on a morphism
+      -- are `groupHomology.map` by definition
+      refine (Category.comp_id _).trans ((_root_.groupHomology.map_comp ..).symm.trans ?_)
+      -- an element goes to its class, and the coefficient maps are the identity of `V`
+      exact map_congr rfl (LinearMap.ext fun _ ↦ rfl) n
+
+end DirectLimit
+
+end TauCeti.groupHomology
 
 namespace TauCeti.groupHomology
 

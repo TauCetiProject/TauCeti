@@ -21,7 +21,7 @@ is the union `S = ⋃ p ∈ C, stableSet φ p` of the points whose forward orbit
 of `C`. For a point `x ∈ S` write `ℓ x` for the limit of its orbit, `limUnder atTop (φ · x)`.
 
 Suppose that near `C` the displacement of an orbit is controlled by the drop of `g`: there are a
-neighbourhood `U` of `C` and a function `Ψ` with `Ψ e → 0` as `e → 0⁺` such that
+neighbourhood `U` of `C` and a function `Ψ` with `Ψ 0 = 0` and `Ψ e → 0` as `e → 0⁺` such that
 
 `dist (φ T x) x ≤ Ψ (g x - b)`
 
@@ -161,8 +161,8 @@ theorem dist_limUnder_apply_le_of_infDist_lt {δ : ℝ} (hδU : thickening δ C 
 
 /-- **Orbits in the stable set of `C` converge locally uniformly.** If near the compact set `C`,
 on which `g = b`, the displacement of orbit segments is bounded by `Ψ` of the drop of `g`, with
-`Ψ e → 0` as `e → 0⁺`, then on the stable set of `C` the time maps `φ t` converge locally
-uniformly to the limit map `x ↦ limUnder atTop (φ · x)` as `t → ∞`. -/
+`Ψ 0 = 0` and `Ψ e → 0` as `e → 0⁺`, then on the stable set of `C` the time maps `φ t` converge
+locally uniformly to the limit map `x ↦ limUnder atTop (φ · x)` as `t → ∞`. -/
 theorem tendstoLocallyUniformlyOn_limUnder_biUnion_stableSet :
     TendstoLocallyUniformlyOn (fun t x ↦ φ t x) (fun x ↦ limUnder atTop fun t ↦ φ t x) atTop
       (⋃ p ∈ C, φ.stableSet p) := by
@@ -302,8 +302,9 @@ private theorem continuousOn_retractionMap :
 /-- **The stable set of a compact set of rest points deformation retracts onto it.** Let `φ` be a
 real flow on a metric space, `g` a continuous function antitone along every orbit, and `C` a
 compact set of rest points of `φ` on which `g = b`. Suppose that near `C` the displacement of
-orbit segments along which `g ≥ b` is bounded by `Ψ` of the drop of `g`, with `Ψ e → 0` as
-`e → 0⁺`. Then the stable set `⋃ p ∈ C, stableSet φ p` strong deformation retracts onto `C`. -/
+orbit segments along which `g ≥ b` is bounded by `Ψ` of the drop of `g`, with `Ψ 0 = 0` and
+`Ψ e → 0` as `e → 0⁺`. Then the stable set `⋃ p ∈ C, stableSet φ p` strong deformation retracts onto
+`C`. -/
 theorem exists_strong_deformation_retraction_biUnion_stableSet
     (hfix : ∀ p ∈ C, ∀ t, φ t p = p) :
     ∃ r : C(↥(⋃ p ∈ C, φ.stableSet p), C),

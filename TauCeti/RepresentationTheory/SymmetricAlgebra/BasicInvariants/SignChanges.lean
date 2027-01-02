@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Pi.External
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Basic
 import Mathlib.LinearAlgebra.Dual.Basis
-import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Algebra.Ring.Int.Units.Order
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Pi.SignChanges
 import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Degrees
@@ -49,11 +49,7 @@ theorem exists_isBasicInvariants_signChanges_dual [NoZeroDivisors K] [NeZero (2 
         SymmetricAlgebra.ι K _ (LinearMap.proj i) ^ 2) ∧
       (externalPi fun _ : σ ↦ ofDistribMulAction K ℤˣ K).dual.IsBasicInvariants f fun _ ↦ 2 := by
   -- The sign character `ℤˣ →* Kˣ` has order two.
-  have h : orderOf (Units.map (Int.castRingHom K : ℤ →* K)) = 2 := by
-    refine orderOf_eq_prime (MonoidHom.ext fun u ↦ ?_) fun h ↦ two_ne_zero (α := K) ?_
-    · rw [pow_apply, ← map_pow, Int.units_sq, map_one, one_apply]
-    · exact ((Int.unitsMap_castRingHom_eq_one_iff (-1)).1 (DFunLike.congr_fun h (-1))).resolve_left
-        (by decide)
+  have h := Int.orderOf_unitsMap_castRingHom K
   rw [← ofLinearCharacter_unitsMap_intCastRingHom]
   simpa only [h] using
     exists_isBasicInvariants_externalPi_ofLinearCharacter_dual (σ := σ)

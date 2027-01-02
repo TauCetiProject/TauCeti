@@ -354,14 +354,19 @@ theorem range_constant (i : ι) :
   exact ⟨fun ⟨⟨α, hi⟩, hk⟩ ↦ hi ▸ hk ▸ α.constant_mem,
     fun hk ↦ ⟨⟨⟨i, k, hk⟩, rfl⟩, rfl⟩⟩
 
+/-- The value of an affine root with gradient `a` at a point `x` is a primed value at `a` of the
+valuation of `x`. -/
+theorem eval_mem_primedValueSet_val (α : AffineRoot φ) (x : Apartment φ) :
+    α.eval x ∈ x.val.primedValueSet α.gradient := by
+  rw [Apartment.val_def, Valuation.primedValueSet_shift, α.eval_def, add_comm]
+  exact ⟨α.constant, α.constant_mem, rfl⟩
+
 /-- Changing the base point to `b` preserves the gradient and uses the value at `b` as the new
 constant. -/
 def transport (α : AffineRoot φ) (b : Apartment φ) : AffineRoot b.val where
   gradient := α.gradient
   constant := α.eval b
-  constant_mem := by
-    rw [Apartment.val_def, Valuation.primedValueSet_shift, α.eval_def, add_comm]
-    exact ⟨α.constant, α.constant_mem, rfl⟩
+  constant_mem := α.eval_mem_primedValueSet_val b
 
 @[simp]
 theorem gradient_transport (α : AffineRoot φ) (b : Apartment φ) :

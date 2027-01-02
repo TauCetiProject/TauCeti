@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Addition
 import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
-import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian.Basic
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!

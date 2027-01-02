@@ -10,7 +10,9 @@ public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Index
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Neat
+public import TauCeti.Algebra.Lie.SpecialLinear.Automorphism
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Neat.Selberg
 
 /-!
@@ -43,6 +45,8 @@ All declarations are in the namespace `TauCeti.Matrix.ProjectiveIndefiniteUnitar
 
 * `isNeat_iff_isMulTorsionFree_closure`, `isNeat_iff_forall_mk_mem`: neatness through the
   eigenvalues of `Ad(γ)`, and through lifts to `U(p, q)`.
+* `isNeat_iff_isMulTorsionFree_closure_restrictSl`: neatness through the eigenvalues of conjugation
+  on the trace-zero matrices.
 * `IsNeat.mono`, `isNeat_conjAct_smul_iff`: subgroups and conjugates of neat subgroups are neat.
 * `isNeat_zpowers_iff`: over an algebraically closed field, a cyclic subgroup is neat exactly when
   its generator acts neatly.
@@ -88,6 +92,22 @@ theorem isNeat_iff_isMulTorsionFree_closure :
   isNeat_def.trans <| forall₂_congr fun γ _ ↦ by
     rw [LinearMap.GeneralLinearGroup.isNeat_def,
       LinearMap.GeneralLinearGroup.eigenvalueSubgroup_def, val_innerAutGL]
+
+/-- **Neatness is detected on `𝔰𝔩`**: a subgroup of `PU(p, q)` is neat exactly when, for each of its
+elements, the eigenvalues of conjugation on the trace-zero matrices generate a torsion-free
+group. -/
+theorem isNeat_iff_isMulTorsionFree_closure_restrictSl :
+    IsNeat Γ ↔ ∀ γ ∈ Γ, IsMulTorsionFree (Subgroup.closure
+      {z : Kˣ | Module.End.HasEigenvalue
+        (AlgEquiv.restrictSl (innerAut γ)).toLinearEquiv.toLinearMap (z : K)}) := by
+  rw [isNeat_iff_isMulTorsionFree_closure]
+  refine forall₂_congr fun γ _ ↦ ?_
+  have h := AlgEquiv.eigenvalueSubgroup_restrictSl (innerAut γ)
+  rw [LinearMap.GeneralLinearGroup.eigenvalueSubgroup_def,
+    LinearMap.GeneralLinearGroup.eigenvalueSubgroup_def] at h
+  rw [LinearMap.GeneralLinearGroup.val_ofLinearEquiv,
+    LinearMap.GeneralLinearGroup.val_ofLinearEquiv, AlgEquiv.toLinearEquiv_toLinearMap] at h
+  rw [h]
 
 /-- **Neatness through lifts**: `Γ` is neat exactly when conjugation by every `g ∈ U(p, q)` whose
 class lies in `Γ` is neat. -/

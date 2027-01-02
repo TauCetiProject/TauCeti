@@ -616,6 +616,19 @@ theorem norm_fderiv_branchDelay_lt_two (a : ℕ × Fin d) {x : Fin d → ℝ}
   rw [div_lt_iff₀ (by positivity)]
   linarith
 
+/-- The within-simplex derivative of a branch delay has norm at most two at every evaluation
+point. Away from the closed simplex the within-derivative is zero. -/
+theorem norm_fderivWithin_branchDelay_le_two (a : ℕ × Fin d) {x : Fin d → ℝ} :
+    ‖fderivWithin ℝ (branchDelay a) (orderedSimplex d) x‖ ≤ 2 := by
+  by_cases hx : x ∈ orderedSimplex d
+  · have h := hasFDerivAt_branchDelay a (branchDenom_pos_of_mem_orderedSimplex a hx).ne'
+    rw [h.hasFDerivWithinAt.fderivWithin (uniqueDiffOn_orderedSimplex d x hx), ← h.fderiv]
+    exact (norm_fderiv_branchDelay_lt_two a (le_one_half_of_mem_orderedSimplex hx a.2)).le
+  · have hnot : x ∉ closure (orderedSimplex d) := by
+      simpa only [(isClosed_orderedSimplex d).closure_eq] using hx
+    rw [fderivWithin_zero_of_notMem_closure hnot, norm_zero]
+    norm_num
+
 /-- The chart-variable derivative of `branchWeight a s` at a point with nonzero denominator,
 expressed using `branchWeight` and the derivative of `branchDelay`. -/
 theorem hasFDerivAt_branchWeight (a : ℕ × Fin d) (s : ℂ) {x : Fin d → ℝ}

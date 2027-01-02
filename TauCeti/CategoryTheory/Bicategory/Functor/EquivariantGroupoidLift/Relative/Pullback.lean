@@ -25,7 +25,13 @@ over `K R` for `R : A'`, so restriction preserves linearity.
   of its total pseudofunctor;
 * `TauCeti.prescribedBaseChange_prescribedParametersPre_comp`,
   `TauCeti.RelativeEquivariantLift.pullback_totalMapIso`: its base change functors, and their
-  comparison with the total pseudofunctor.
+  comparison with the total pseudofunctor;
+* `TauCeti.RelativeEquivariantLift.pullback_ι_lift_comparison_naturality`,
+  `TauCeti.RelativeEquivariantLift.pullback_ι_lift_transportId_hom_app`,
+  `TauCeti.RelativeEquivariantLift.pullback_ι_transportBaseChangeIso_hom_app`,
+  `TauCeti.RelativeEquivariantLift.pullback_ι_transportBaseChangeIsoOfMapEqId_hom_app`: for the
+  restriction to a full subcategory, the naturality isomorphisms of the fiber comparisons, the unit
+  isomorphisms of transport and the isomorphisms of transport with base change.
 
 ## References
 
@@ -180,6 +186,74 @@ theorem pullback_totalMapIso {X Y : PrescribedParameters (K ⋙ Γ) (K ⋙ H)} (
   rw [pullback_comparison_naturality]
   -- The fibre comparisons on the two sides are the same, by `pullback_fiberEquivalence`.
   rfl
+
+section ObjectProperty
+
+/-! For the inclusion `K.ι` of a full subcategory, transport and base change in the restriction
+agree with those in `L` by definition, so their isomorphisms can be compared on objects. -/
+
+variable (K : ObjectProperty A) {R S : K.FullSubcategory} (u : R ⟶ S)
+  {p p' : Γ.obj R.obj} {q q' : Γ.obj S.obj}
+
+/-- The fiber comparisons of the restriction to a full subcategory have the naturality isomorphisms
+of those of `L`. -/
+theorem pullback_ι_lift_comparison_naturality {x y : SingleObj (H.obj R.obj)} (g : x ⟶ y) :
+    (((L.pullback K.ι).lift R).comparison p).naturality g.toLoc =
+      ((L.lift R.obj).comparison p).naturality g.toLoc :=
+  ((L.pullback K.ι).lift_comparison_naturality R p g).trans <|
+    (L.pullback_comparison_naturality K.ι
+      ((monoidInclusion (Γ := K.ι ⋙ Γ) (H := K.ι ⋙ H) R p).map g)).trans
+        (L.lift_comparison_naturality R.obj p g).symm
+
+/-- The unit isomorphisms of transport in the restriction to a full subcategory are those of
+`L`. -/
+theorem pullback_ι_lift_transportId_hom_app
+    (M : P.obj ⟨(monoidInclusion S.obj q).obj (SingleObj.star _)⟩) :
+    (((L.pullback K.ι).lift S).transportId q).hom.app M =
+      ((L.lift S.obj).transportId q).hom.app M :=
+  ((L.pullback K.ι).lift_transportId_hom_app S q M).trans <|
+    (congrArg (fun t ↦ t.hom.toNatTrans.app M) (L.pullback_total_mapId' K.ι _
+      ((parameterInclusion (Γ := K.ι ⋙ Γ) (H := K.ι ⋙ H) S).map_id q))).trans
+        (L.lift_transportId_hom_app S.obj q M).symm
+
+/-- The isomorphisms of transport with base change in the restriction to a full subcategory are
+those of `L`. -/
+theorem pullback_ι_transportBaseChangeIso_hom_app (h : (Γ.map u.hom).toFunctor.obj p = q)
+    (h' : (Γ.map u.hom).toFunctor.obj p' = q') (g : p ⟶ p') (g' : q ⟶ q')
+    (hg : (Γ.map u.hom).toFunctor.map g ≫ eqToHom h' = eqToHom h ≫ g')
+    (M : P.obj ⟨(monoidInclusion R.obj p).obj (SingleObj.star _)⟩) :
+    ((L.pullback K.ι).transportBaseChangeIso u h h' g g' hg).hom.app M =
+      (L.transportBaseChangeIso u.hom h h' g g' hg).hom.app M := by
+  have h₁ := (L.pullback K.ι).transportBaseChangeIso_hom_app u h h' g g' hg M
+  have h₂ := L.transportBaseChangeIso_hom_app u.hom h h' g g' hg M
+  have hsq := congrArg (fun t ↦ t.hom.toNatTrans.app M) (L.pullback_total_isoMapOfCommSq K.ι
+    (CommSq.mk (parameterInclusion_map_comp_prescribedTransport_hom (Γ := K.ι ⋙ Γ) (H := K.ι ⋙ H)
+      u h h' g g' hg)))
+  have hp := congrArg (fun t ↦ ((L.lift S.obj).transport g').map (t.hom.app M))
+    (L.pullback_totalMapIso K.ι (prescribedTransport (Γ := K.ι ⋙ Γ) (H := K.ι ⋙ H) u h))
+  have hp' := congrArg (fun t ↦ t.inv.app (((L.lift R.obj).transport g).obj M))
+    (L.pullback_totalMapIso K.ι (prescribedTransport (Γ := K.ι ⋙ Γ) (H := K.ι ⋙ H) u h'))
+  refine h₁.trans (Eq.trans ?_ h₂.symm)
+  -- The three factors are composed as terms, as their endpoints agree by definition only.
+  exact congrArg₂ (· ≫ ·) hp' (congrArg₂ (· ≫ ·) hsq hp)
+
+/-- For an arrow `g` with trivial image, the isomorphisms of transport with base change in the
+restriction to a full subcategory are those of `L`. -/
+theorem pullback_ι_transportBaseChangeIsoOfMapEqId_hom_app
+    (h : (Γ.map u.hom).toFunctor.obj p = q) (h' : (Γ.map u.hom).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u.hom).toFunctor.map g ≫ eqToHom h' = eqToHom h)
+    (M : P.obj ⟨(monoidInclusion R.obj p).obj (SingleObj.star _)⟩) :
+    ((L.pullback K.ι).transportBaseChangeIsoOfMapEqId u h h' g hg).hom.app M =
+      (L.transportBaseChangeIsoOfMapEqId u.hom h h' g hg).hom.app M :=
+  ((L.pullback K.ι).transportBaseChangeIsoOfMapEqId_hom_app u h h' g hg M).trans <|
+    (congrArg₂ (· ≫ ·)
+      (L.pullback_ι_transportBaseChangeIso_hom_app K u h h' g (𝟙 q)
+        (hg.trans (Category.comp_id _).symm) M)
+      (L.pullback_ι_lift_transportId_hom_app K
+        ((prescribedBaseChange P u.hom h).obj M))).trans
+          (L.transportBaseChangeIsoOfMapEqId_hom_app u.hom h h' g hg M).symm
+
+end ObjectProperty
 
 variable (k : A → Type*) [∀ R, Semiring (k R)]
   [∀ R p, Preadditive (EquivariantGroupoidLift.fiber (prescribedAction P R) p)]

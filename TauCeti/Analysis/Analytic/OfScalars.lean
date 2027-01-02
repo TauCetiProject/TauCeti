@@ -50,8 +50,9 @@ in particular a scalar series whose sum has no zero in such a disk converges on 
 sum is `0` wherever the series diverges. Correspondingly, a series in powers of `z - z₀` that
 converges on the punctured disc `0 < ‖z - z₀‖ < r` has radius at least `r`
 (`TauCeti.le_radius_ofScalars_of_summable_sub`). A scalar series with bounded coefficients has
-radius at least `1` (`FormalMultilinearSeries.one_le_ofScalars_radius_of_bound`), and two scalar
-series of positive radius whose sums agree near `0` have the same coefficients
+radius at least `1` (`FormalMultilinearSeries.one_le_ofScalars_radius_of_bound`), the series with
+coefficients `n!` has radius `0` (`FormalMultilinearSeries.ofScalars_factorial_radius_eq_zero`), and
+two scalar series of positive radius whose sums agree near `0` have the same coefficients
 (`FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq`); over any nontrivially normed
 field, complete or not, two scalar series that converge on a punctured neighbourhood of `0`
 (`FormalMultilinearSeries.ofScalars_coeff_eq_of_hasSum_nhdsNE`), on a disc `‖z‖ < r` with `r > 0`
@@ -532,6 +533,19 @@ theorem one_le_ofScalars_radius_of_bound {𝕜 E : Type*} [NontriviallyNormedFie
     simpa only [ofScalars_norm_eq_mul, NNReal.coe_one, one_pow, mul_one] using
       mul_le_mul (h n) ContinuousMultilinearMap.norm_mkPiAlgebraFin_le
         (ContinuousMultilinearMap.opNorm_nonneg _) ((norm_nonneg (c 0)).trans (h 0))
+
+open Filter in
+/-- The scalar series with factorial coefficients has radius of convergence `0` in every normed
+algebra with `‖1‖ = 1` over the real or complex numbers. -/
+@[simp]
+theorem ofScalars_factorial_radius_eq_zero (𝕂 A : Type*) [RCLike 𝕂] [NormedRing A]
+    [NormOneClass A] [NormedAlgebra 𝕂 A] :
+    (ofScalars A fun n ↦ (n.factorial : 𝕂)).radius = 0 := by
+  refine ofScalars_radius_eq_zero_of_tendsto _ _ ?_
+  refine (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)).congr fun n ↦ ?_
+  have hn : (n.factorial : ℝ) ≠ 0 := by positivity
+  rw [RCLike.norm_natCast, RCLike.norm_natCast, Nat.succ_eq_add_one, Nat.factorial_succ,
+    Nat.cast_mul, mul_div_cancel_right₀ _ hn, Function.comp_apply]
 
 open scoped Topology in
 /-- **Uniqueness of scalar power series coefficients.** Two scalar power series with positive

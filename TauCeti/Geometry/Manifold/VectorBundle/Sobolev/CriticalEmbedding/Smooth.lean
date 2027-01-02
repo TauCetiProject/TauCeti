@@ -100,7 +100,7 @@ theorem exists_eq_ofContMDiffSection_of_forall_exists_chartValueL_ae_eq
     refine contDiffOn_infty.2 fun j ↦ ?_
     rw [← toSection_eq_of_chartValueL_ae_eq (hc j) fun i ↦ (hv j i).trans (hv 0 i).symm]
     exact contDiffOn_coord_toSection_of_finrank_le (Nat.le_add_left _ k) j (v j) i
-  exact exists_contMDiffSection_of_ae_eq_chartValueL A volume p k hs fun i ↦
+  exact exists_contMDiffSection_of_ae_eq_chartValueL A volume p ENat.LEInfty.out hs fun i ↦
     (hv 0 i).symm.trans (chartValueL_ae_eq_coord_toSection (hc 0) (v 0) i)
 
 /-- **`C^∞(V) = ⋂ₖ W^{k,p}(V)`.** An element `w` of `W^{k,p}(V)` is the Sobolev class of a smooth

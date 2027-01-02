@@ -28,12 +28,40 @@ group. For families of isometries it says the same for representations of a grou
 The proof compares the two forms. If `u` is the given equivalence, the form `B'(u x, u y)` is
 `B(A x, y)` for an invertible operator `A`, which is self-adjoint for `B` and commutes with the
 family. A square root `C` of `A` that is a polynomial in `A` has the same two properties, and
-`u ∘ C⁻¹` is an isometry. Both assumptions on the field are used for this square root.
+`u ∘ C⁻¹` is an isometry. Both assumptions on the field are used for this square root. This step
+needs neither the symmetry nor the nondegeneracy of `B`, and it is stated separately, for bilinear
+maps (`LinearMap.IsAdjointPair.exists_linearEquiv_apply_apply_eq`).
+
+## Main results
+
+* `LinearMap.IsAdjointPair.exists_linearEquiv_apply_apply_eq`: if an invertible `f` is self-adjoint
+  for `B`, then `B(x, f y) = B(c x, c y)` for an automorphism `c` that commutes with everything that
+  commutes with `f`.
+* `LinearMap.BilinForm.exists_isometryEquiv_of_intertwine`: isomorphic families of operators with
+  adjoints are carried to each other by an isometry.
 -/
 
 public section
 
 open Module Polynomial
+
+/-- **Square roots of self-adjoint operators.** Over an algebraically closed field in which `2 ≠ 0`,
+let `f` be invertible, integral over the field, and self-adjoint for a bilinear map `B`. Then
+`B (c x) (c y) = B x (f y)` for a linear automorphism `c` that commutes with every endomorphism
+commuting with `f`. -/
+theorem LinearMap.IsAdjointPair.exists_linearEquiv_apply_apply_eq {K V M : Type*} [Field K]
+    [IsAlgClosed K] [AddCommGroup V] [Module K V] [AddCommGroup M] [Module K M]
+    {B : V →ₗ[K] V →ₗ[K] M} {f : End K V} (h : IsAdjointPair B B f f) (hf : IsIntegral K f)
+    (hu : IsUnit f) (h2 : (2 : K) ≠ 0) :
+    ∃ c : V ≃ₗ[K] V, (∀ g : End K V, Commute g f → Commute g c.toLinearMap) ∧
+      ∀ x y, B (c x) (c y) = B x (f y) := by
+  -- A square root of `f` which is a polynomial in `f`.
+  obtain ⟨q, hq⟩ := hf.exists_aeval_pow_eq hu (n := 2) (by exact_mod_cast h2)
+  have hq' : IsUnit (Polynomial.aeval f q) := (isUnit_pow_iff two_ne_zero).mp (by rwa [hq])
+  refine ⟨.ofBijective _ ((Module.End.isUnit_iff _).mp hq'), fun g hg ↦ ?_, fun x y ↦ ?_⟩
+  · exact Algebra.commute_of_mem_adjoin_singleton_of_commute (aeval_mem_adjoin_singleton K f) hg
+  · rw [LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply, h.aeval q,
+      ← mul_apply_eq_comp, ← pow_two, hq]
 
 namespace LinearMap.BilinForm
 
@@ -64,26 +92,16 @@ theorem exists_isometryEquiv_of_intertwine (h2 : (2 : K) ≠ 0) (hB : B.Nondegen
     rw [LinearMap.isUnit_iff_ker_eq_bot, LinearMap.ker_eq_bot']
     refine fun x hx ↦ u.map_eq_zero_iff.mp <| hB'.1 _ fun w ↦ ?_
     rw [← u.apply_symm_apply w, ← hA, hx, map_zero, LinearMap.zero_apply]
-  -- A square root of it which is a polynomial in it.
-  obtain ⟨q, hq⟩ := (Algebra.IsIntegral.isIntegral (R := K) A).exists_aeval_pow_eq hAunit
-    (n := 2) (by exact_mod_cast h2)
-  let C := aeval A q
-  have hCself : IsAdjointPair B B C C := hAself.aeval q
-  have hCX (i : ι) : Commute (X i) C :=
-    Algebra.commute_of_mem_adjoin_singleton_of_commute (aeval_mem_adjoin_singleton K A) (hAX i)
-  let c : V ≃ₗ[K] V := LinearEquiv.ofBijective C <| (Module.End.isUnit_iff C).mp <|
-    (isUnit_pow_iff two_ne_zero).mp (hq ▸ hAunit)
-  have hc (x : V) : C (c.symm x) = x := c.apply_symm_apply x
+  obtain ⟨c, hcX, hc⟩ := hAself.exists_linearEquiv_apply_apply_eq
+    (Algebra.IsIntegral.isIntegral A) hAunit h2
   refine ⟨⟨c.symm.trans u, fun x y ↦ ?_⟩, fun i x ↦ ?_⟩
   -- Both goals only unfold the application of the composite `c.symm.trans u`.
   · change B' (u (c.symm x)) (u (c.symm y)) = B x y
-    rw [← hA, ← hq, pow_two, mul_apply_eq_comp, hCself, hc, hc]
+    rw [← hA, hAself, ← hc, c.apply_symm_apply, c.apply_symm_apply]
   · change u (c.symm (X i x)) = Y i (u (c.symm x))
     rw [← hu]
     congr 1
     refine c.symm_apply_eq.mpr ?_
-    have h := LinearMap.congr_fun (hCX i) (c.symm x)
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, hc] at h
-    exact h
+    simpa using LinearMap.congr_fun (hcX _ (hAX i)) (c.symm x)
 
 end LinearMap.BilinForm

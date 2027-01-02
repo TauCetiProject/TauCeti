@@ -231,10 +231,11 @@ theorem induction_isFinitePresentation [IsNoetherian X] (P : X.Modules → Prop)
   -- Modules supported in `T` whose stalk at some point of `T` vanishes satisfy `P` by induction.
   have hsmall (M : X.Modules) [M.IsFinitePresentation]
       (hM : {x : X | Nontrivial (M.presheaf.stalk x)} ⊆ T) {ξ : X} (hξT : ξ ∈ T)
-      (hξ : ¬ Nontrivial (M.presheaf.stalk ξ)) : P M :=
-    ih ⟨_, M.isClosed_setOf_nontrivial_stalk fun U ↦ M.finite_sections_of_isAffineOpen U U.property⟩
-      (lt_of_le_of_ne hM fun h ↦ hξ (by rw [← SetLike.mem_coe, ← h] at hξT; exact hξT))
-      M inferInstance le_rfl
+      (hξ : ¬ Nontrivial (M.presheaf.stalk ξ)) : P M := by
+    obtain ⟨T', hT', hMT'⟩ := M.exists_closeds_lt_of_subsingleton_stalk
+      (fun U ↦ M.finite_sections_of_isAffineOpen U U.property) hξT hM
+      (not_nontrivial_iff_subsingleton.mp hξ)
+    exact ih T' hT' M inferInstance hMT'
   rcases (T : Set X).eq_empty_or_nonempty with hT | ⟨x₀, hx₀⟩
   · intro M _ hM
     refine hzero M ((isZero_iff_forall_subsingleton_stalk M).mpr fun x ↦ ?_)

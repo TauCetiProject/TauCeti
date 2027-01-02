@@ -43,6 +43,8 @@ factor. The two partial Frobenius maps commute and their composite is the `q`-po
   `S' ×_k X ⟶ S ×_k X` is `AlgebraicGeometry.Scheme.partialFrobenius_comp_baseChangeMap`.
 * `AlgebraicGeometry.Scheme.partialFrobenius_eq_baseChangeMap`: the partial Frobenius
   `Frob × id_X` of `S ×_k X` is the base change of the `q`-power Frobenius of `S`.
+* `AlgebraicGeometry.Scheme.baseChangeMap_comp_baseChangeMap_eq_partialFrobenius`: a factorization
+  of the `q`-power Frobenius of `S` factors the partial Frobenius `Frob × id_X`.
 * `AlgebraicGeometry.Scheme.graphSection_qPowerFrobeniusOver_comp`: the graph of the Frobenius
   twist of an `S`-point `x` is the graph of `x` followed by the partial Frobenius `id_S × Frob`.
 * `AlgebraicGeometry.Scheme.partialFrobenius_comp_partialFrobenius_flip`: the composite of the two
@@ -201,6 +203,15 @@ theorem partialFrobenius_eq_baseChangeMap (S : Over (Spec (.of k))) :
     exact partialFrobenius_snd (IsPullback.of_hasPullback S.hom f).flip ha
   · rw [baseChangeMap_snd]
     exact partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha
+
+open TauCeti.AlgebraicGeometry in
+/-- If the `q`-power Frobenius of `S` is a composite `r ≫ i`, the partial Frobenius `Frob × id_X` of
+`S ×_k X` is the composite of the base changes `r × id_X` and `i × id_X`. -/
+theorem baseChangeMap_comp_baseChangeMap_eq_partialFrobenius {S S₀ : Over (Spec (.of k))}
+    {i : S₀ ⟶ S} {r : S ⟶ S₀} (h : r ≫ i = qPowerFrobeniusOver k a ha S) :
+    baseChangeMap f r ≫ baseChangeMap f i =
+      partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha := by
+  rw [← baseChangeMap_comp, h, partialFrobenius_eq_baseChangeMap]
 
 open TauCeti.AlgebraicGeometry in
 /-- The graph of the composite of the `q`-power Frobenius of `S` with an `S`-point `x` of `X` is the

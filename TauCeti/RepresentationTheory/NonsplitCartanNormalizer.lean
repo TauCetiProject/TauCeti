@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.NonsplitCartan
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Normalizer
+public import TauCeti.RepresentationTheory.AsGroupHom
 import TauCeti.Algebra.Algebra.Subalgebra.Normalizer
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.RingTheory.Adjoin.Unit
@@ -171,8 +172,15 @@ normalizer of the non-split torus `TauCeti.GL2NonSplitTorus k E` of `GL₂(k)`. 
 theorem imageInNonsplitCartanNormalizer_iff_exists_basis [Finite k] (hV : finrank k V = 2)
     (E : Type*) [Field E] [Algebra k E] [Algebra.IsQuadraticExtension k E] :
     ρ.ImageInNonsplitCartanNormalizer ↔ ∃ b : Module.Basis (Fin 2) k V, ∀ g : G,
-      (Matrix.GeneralLinearGroup.toLin' b).symm (ρ.asGroupHom g) ∈
+      ρ.matrixHom b g ∈
         Subgroup.normalizer (TauCeti.GL2NonSplitTorus k E : Set (GL (Fin 2) k)) := by
+  have hρ (b : Module.Basis (Fin 2) k V) (g : G) :
+      ρ.matrixHom b g = (Matrix.GeneralLinearGroup.toLin' b).symm (ρ.asGroupHom g) := by
+    refine (MulEquiv.eq_symm_apply _).mpr (Units.ext (LinearMap.ext fun v ↦ ?_))
+    rw [← LinearMap.GeneralLinearGroup.coe_toLinearEquiv, Matrix.GeneralLinearGroup.toLin'_apply,
+      coe_matrixHom, LinearMap.toMatrix_mulVec_repr, Fintype.linearCombination_apply, b.sum_repr,
+      asGroupHom_apply]
+  simp only [hρ]
   rw [imageInNonsplitCartanNormalizer_iff_exists_linearEquiv hV E]
   constructor
   · rintro ⟨e, h⟩
@@ -180,7 +188,7 @@ theorem imageInNonsplitCartanNormalizer_iff_exists_basis [Finite k] (hV : finran
       (h ⟨_, ⟨g, rfl⟩, rfl⟩)⟩
   · rintro ⟨b, h⟩
     -- the identification of `V` with `E` sending `b` to the basis of the non-split torus
-    let e := b.equiv (TauCeti.nonSplitTorusBasis k E) (Equiv.refl _)
+    let e := b.equiv (TauCeti.nonSplitTorusBasis k E) (_root_.Equiv.refl _)
     have hb : (TauCeti.nonSplitTorusBasis k E).map e.symm = b := by
       rw [Module.Basis.equiv_symm, Module.Basis.map_equiv, Equiv.symm_symm,
         Module.Basis.reindex_refl]

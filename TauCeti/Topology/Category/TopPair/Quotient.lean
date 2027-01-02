@@ -181,10 +181,9 @@ lemma isQuotientMap_ordinaryPairQuotient (P : TopPair.{u}) :
 /-- A subset of the pointed quotient is closed if and only if its preimage in the ambient space is.
 The other summand is a point. -/
 lemma isClosed_ordinaryPairQuotient_iff (P : TopPair.{u}) {S : Set P.ordinaryPairQuotient} :
-    IsClosed S ↔ IsClosed (P.ordinaryPairQuotientπ ⁻¹' S) := by
-  rw [← P.isQuotientMap_ordinaryPairQuotient.isClosed_preimage, isClosed_sum_iff,
-    ← Set.preimage_comp, ← Set.preimage_comp, Sum.elim_comp_inl]
-  exact and_iff_left (isClosed_discrete _)
+    IsClosed S ↔ IsClosed (P.ordinaryPairQuotientπ ⁻¹' S) :=
+  (TauCeti.TopCat.isClosed_iff_of_isPushout P.isPushout_ordinaryPairQuotient S).trans
+    (and_iff_left (isClosed_discrete _))
 
 /-- When the subspace is nonempty, the collapse map alone is a quotient map: the added point is
 then the image of any point of the subspace. -/
@@ -462,18 +461,16 @@ theorem isHomeomorph_ordinaryPairQuotientMap {P Q : TopPair.{u}} (f : P ⟶ Q)
       Q.ordinaryPairQuotientπ (Hom.fst f x) := ordinaryPairQuotientπ_naturality_apply f x
   have hb := ordinaryPairQuotientMap_basepoint f
   have hbQ (y) := Q.ordinaryPairQuotientπ_eq_basepoint_iff y
-  have hw (b : P.snd) : Hom.fst f (P.map b) = Q.map (Hom.snd f b) := by
-    simpa only [ConcreteCategory.comp_apply] using (ConcreteCategory.congr_hom (Hom.w f) b).symm
   have hbij : Function.Bijective (ordinaryPairQuotientMap f) := by
     refine P.ordinaryPairQuotientDesc_bijective (Hom.fst f ≫ Q.ordinaryPairQuotientπ)
       Q.ordinaryPairQuotientBasepoint (fun x ↦ ?_) (fun x x' hx h ↦ ?_) fun z hz ↦ ?_
     · rw [ConcreteCategory.comp_apply, hbQ]
-      exact ⟨hr x, fun ⟨b, hb⟩ ↦ ⟨Hom.snd f b, (hw b).symm.trans (congrArg _ hb)⟩⟩
+      exact ⟨hr x, fun hx ↦ mapsTo_range_map f hx⟩
     · rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at h
       obtain h | h := (Q.ordinaryPairQuotientπ_eq_iff _ _).1 h
       · refine hinj hx (fun hx' ↦ hx (hr x ?_)) h
-        obtain ⟨b, rfl⟩ := hx'
-        exact ⟨Hom.snd f b, (hw b).symm.trans h.symm⟩
+        rw [h]
+        exact mapsTo_range_map f hx'
       · exact (hx (hr x h.1)).elim
     · obtain ⟨y, rfl⟩ := (Q.exists_ordinaryPairQuotientπ_or_eq_basepoint z).resolve_right hz
       obtain ⟨x, rfl⟩ := (hs.superset (Set.mem_univ y)).resolve_right fun hy ↦ hz ((hbQ y).2 hy)

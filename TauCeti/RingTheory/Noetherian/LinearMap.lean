@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.Algebra.Module.LinearMap.Finite
+import TauCeti.LinearAlgebra.Pi.Range
 
 /-!
 # Linear maps into Noetherian modules
@@ -22,6 +23,8 @@ and `A` need not be commutative, unlike Mathlib's `isNoetherian_linearMap`.
 
 For any indexed family `v : ι → M` in a Noetherian `R`-module `M`, finitely many indices already
 generate the full `R`-linear span of the family (`TauCeti.exists_finset_span_image_eq`).
+A product of nontrivial modules which embeds into a Noetherian module has only finitely many
+factors (`LinearMap.finite_of_injective_pi`).
 
 When `R` is a commutative ring, `N` is a finitely generated `R`-module, and `M` is a Noetherian
 `R`-module, `N →ₗ[R] M` is itself Noetherian (`isNoetherian_linearMap`). Applying finite-index
@@ -70,6 +73,17 @@ theorem exists_finset_span_image_eq (R : Type*) {M ι : Type*} [Semiring R] [Add
   obtain ⟨S, -, hST⟩ := Finset.subset_set_image_iff.1 hT
   refine ⟨S, ?_⟩
   simpa only [← hST, Finset.coe_image] using hspan.symm
+
+/-- A product of nontrivial modules which embeds into a Noetherian module has only finitely many
+factors. -/
+theorem _root_.LinearMap.finite_of_injective_pi {R M ι : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [IsNoetherian R M] {T : ι → Type*} [∀ i, AddCommMonoid (T i)]
+    [∀ i, Module R (T i)] [∀ i, Nontrivial (T i)] (e : (∀ i, T i) →ₗ[R] M)
+    (he : Function.Injective e) : Finite ι := by
+  classical
+  refine WellFoundedGT.finite_of_iSupIndep (e.iSupIndep_range_comp_single he) fun i h ↦ ?_
+  have := (e.equivRangeCompSingle he i).symm.toEquiv.nontrivial
+  exact Submodule.nontrivial_iff_ne_bot.1 this h
 
 section LinearMap
 

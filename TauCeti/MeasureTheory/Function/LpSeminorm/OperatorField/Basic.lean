@@ -36,7 +36,9 @@ Bochner spaces `Lᵖ(μ; X)` and `L^q(μ; X⋆)`.
 
 On an inner product space it is enough to test against the vectors of an orthonormal basis, up to
 a sum: for `1 ≤ p`, `eLpNorm G p μ ≤ ∑ i, eLpNorm (fun s ↦ G s (b i)) p μ`
-(`MeasureTheory.AEStronglyMeasurable.eLpNorm_le_sum_eLpNorm_apply`).
+(`MeasureTheory.AEStronglyMeasurable.eLpNorm_le_sum_eLpNorm_apply`). For a field of bilinear maps
+this gives a bound by the double sum over the entries
+(`MeasureTheory.AEStronglyMeasurable.eLpNorm_le_sum_sum_eLpNorm_apply_apply`).
 
 ## References
 
@@ -93,6 +95,17 @@ theorem AEStronglyMeasurable.eLpNorm_le_sum_eLpNorm_apply {G : S → E →L[𝕜
     _ ≤ ∑ i, eLpNorm (fun s ↦ ‖G s (b i)‖) p μ := eLpNorm_sum_le hp
     _ = ∑ i, eLpNorm (fun s ↦ G s (b i)) p μ := Finset.sum_congr rfl fun i _ ↦
         eLpNorm_norm _ (hG.apply_continuousLinearMap (b i))
+
+/-- For `1 ≤ p`, the `Lᵖ` seminorm of an almost everywhere strongly measurable field `G` of bilinear
+maps on inner product spaces is at most the sum of the `Lᵖ` seminorms of its entries
+`G s (b i) (b' j)` in orthonormal bases `b` and `b'`. -/
+theorem AEStronglyMeasurable.eLpNorm_le_sum_sum_eLpNorm_apply_apply {E' ι' : Type*}
+    [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] [Fintype ι'] {G : S → E →L[𝕜] E' →L[𝕜] F}
+    (hG : AEStronglyMeasurable G μ) (b : OrthonormalBasis ι 𝕜 E) (b' : OrthonormalBasis ι' 𝕜 E')
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm G p μ ≤ ∑ i, ∑ j, eLpNorm (fun s ↦ G s (b i) (b' j)) p μ :=
+  (hG.eLpNorm_le_sum_eLpNorm_apply b hp).trans <| Finset.sum_le_sum fun i _ ↦
+    (hG.apply_continuousLinearMap (b i)).eLpNorm_le_sum_eLpNorm_apply b' hp
 
 end OrthonormalBasis
 

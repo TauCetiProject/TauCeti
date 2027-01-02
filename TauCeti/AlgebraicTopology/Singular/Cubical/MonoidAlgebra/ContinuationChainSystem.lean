@@ -337,7 +337,7 @@ private theorem continuation_cancel_left {x : P} {y : Q}
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_eq_zero fun z _ ↦ ?_
   rw [cubicalChainSumPairing_assoc (hκ w z),
-    Int.negOnePow_eq_neg_of_odd_sub (a := ind w - ind x + 1) (b := ind x - ind w)
+    (Int.negOnePow_eq_neg_iff (ind w - ind x + 1) (ind x - ind w)).2
       ⟨ind w - ind x, by ring⟩, Units.neg_smul, add_neg_cancel]
 
 /-- The double sums through `M x w × N w z × M' z y` in the boundary of the continuation sum
@@ -356,8 +356,8 @@ private theorem continuation_cancel_middle {x : P} {y : Q}
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_eq_zero fun z _ ↦ ?_
   rw [cubicalChainSumPairing_assoc (hκκ' w z), smul_smul, ← Int.negOnePow_add,
-    Int.negOnePow_eq_neg_of_odd_sub (a := ind w - ind x + 1 + (ind w - indQ z - 1))
-      (b := ind x - indQ z - 1) ⟨ind w - ind x, by ring⟩, Units.neg_smul, neg_add_cancel]
+    (Int.negOnePow_eq_neg_iff (ind w - ind x + 1 + (ind w - indQ z - 1))
+      (ind x - indQ z - 1)).2 ⟨ind w - ind x, by ring⟩, Units.neg_smul, neg_add_cancel]
 
 omit [Fintype P] in
 /-- The double sums through `N x w × M' w z × M' z y` in the boundary of the continuation sum
@@ -378,8 +378,8 @@ private theorem continuation_cancel_right {x : P} {y : Q}
   refine Finset.sum_eq_zero fun z _ ↦ ?_
   rw [cubicalChainSumPairing_assoc (hκ' w z), smul_smul, smul_smul, smul_smul,
     ← Int.negOnePow_add, ← Int.negOnePow_add, ← Int.negOnePow_add,
-    Int.negOnePow_eq_neg_of_odd_sub (a := ind x - indQ z - 1 + (ind x - indQ w - 1))
-      (b := ind x - indQ w - 1 + (indQ w - ind x) + (indQ w - indQ z))
+    (Int.negOnePow_eq_neg_iff (ind x - indQ z - 1 + (ind x - indQ w - 1))
+      (ind x - indQ w - 1 + (indQ w - ind x) + (indQ w - indQ z))).2
       ⟨ind x - indQ w - 1, by ring⟩, Units.neg_smul, neg_add_cancel]
 
 /-- **The boundary of the continuation sum, up to error terms.** Let the composition maps be
@@ -921,7 +921,7 @@ theorem cubicalChainDifferential_parametrizedChainSum
       continuationChainSum ind indQ κH κH' R S.chain S'.chain δ x y :=
     cubicalChainDifferential_sub_cubicalChainSumMap j₀ j₁ T₀ T₁ hj₀κ hj₀κ' hj₁κ hj₁κ'
   have hε (z : Q) : (ind x - indQ z - 1).negOnePow = -(ind x - indQ z).negOnePow :=
-    Int.negOnePow_eq_neg_of_odd_sub ⟨-1, by ring⟩
+    (Int.negOnePow_eq_neg_iff ..).2 ⟨-1, by ring⟩
   rw [hPS, map_add, map_add, hdδ, continuationChainSum_def, map_sum, map_sum]
   simp only [fun z ↦ cubicalChainDifferential_parametrized_left j₀ j₁ T₀ T₁ hh (hl z),
     fun z ↦ cubicalChainDifferential_parametrized_right j₀ j₁ T₀ T₁ hh (hr z)]

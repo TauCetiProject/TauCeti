@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.Hayman.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Laurent.Darboux
 import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
@@ -112,11 +113,6 @@ section Circle
 
 variable {F : ℝ → ℂ} {g A B t ε : ℝ}
 
-/-- The modulus of the Gaussian approximation `g e^{iθA - θ²B/2}`. -/
-private theorem norm_ofReal_mul_exp_phase (hg : 0 ≤ g) (A B θ : ℝ) :
-    ‖(g : ℂ) * exp (θ * A * I - θ ^ 2 * B / 2)‖ = g * Real.exp (-(θ ^ 2 * B / 2)) := by
-  rw [norm_mul, Complex.norm_of_nonneg hg, norm_exp_ofReal_mul_I_sub_sq_mul_div_two]
-
 /-- Locality and decay at the endpoint `θ = t` make the Gaussian small there. -/
 private theorem exp_neg_sq_mul_le (hg : 0 < g) (ht : 0 < t) (htπ : t < π) (hε : ε ≤ 1 / 2)
     (hloc : ∀ θ : ℝ, |θ| ≤ t → ‖F θ - g * exp (θ * A * I - θ ^ 2 * B / 2)‖ ≤
@@ -127,7 +123,7 @@ private theorem exp_neg_sq_mul_le (hg : 0 < g) (ht : 0 < t) (htπ : t < π) (hε
   have h₁ := hloc t habs.le
   have h₂ := hdec t habs.ge (habs.trans_le htπ.le)
   have h₃ := norm_sub_norm_le ((g : ℂ) * exp (t * A * I - t ^ 2 * B / 2)) (F t)
-  rw [norm_ofReal_mul_exp_phase hg.le, norm_sub_rev] at h₃
+  rw [norm_ofReal_mul_exp_ofReal_mul_I_sub_sq_mul_div_two hg.le, norm_sub_rev] at h₃
   set E := Real.exp (-(t ^ 2 * B / 2))
   have : 0 < E := Real.exp_pos _
   have h₄ : g * ((1 - ε) * E) ≤ g * (ε / √B) := by
@@ -174,7 +170,7 @@ private theorem norm_indicator_sub_le (hg : 0 < g) (hB : 1 ≤ B) (ht : 0 < t) (
       nlinarith
     have hgauss : ‖(g : ℂ) * exp (θ * A * I - θ ^ 2 * B / 2)‖ ≤
         √(2 * ε) * g * Real.exp (-(B / 4) * θ ^ 2) := by
-      rw [norm_ofReal_mul_exp_phase hg.le]
+      rw [norm_ofReal_mul_exp_ofReal_mul_I_sub_sq_mul_div_two hg.le]
       calc g * Real.exp (-(θ ^ 2 * B / 2))
           = Real.exp (-(B / 4) * θ ^ 2) * g * Real.exp (-(B / 4) * θ ^ 2) := by
             rw [mul_comm (Real.exp _) g, mul_assoc, ← Real.exp_add]; congr 2; ring
@@ -247,7 +243,7 @@ private theorem norm_integral_div_sub_gaussian_le (hF : Continuous F) (hg : 0 < 
       exp (-(x * θ * I)) * (g * exp (θ * A * I - θ ^ 2 * B / 2)) := by
     refine ((integrable_exp_neg_mul_sq (half_pos hB₀)).const_mul g).mono'
       (by fun_prop) (.of_forall fun θ ↦ ?_)
-    rw [norm_mul, hphase, one_mul, norm_ofReal_mul_exp_phase hg.le]
+    rw [norm_mul, hphase, one_mul, norm_ofReal_mul_exp_ofReal_mul_I_sub_sq_mul_div_two hg.le]
     exact le_of_eq (by congr 2; ring)
   have hint : (∫ θ in -π..π, exp (-(x * θ * I)) * F θ) -
       g * (2 * π * (Real.exp (-((A - x) ^ 2 / (2 * B))) / √(2 * π * B) : ℝ)) =
@@ -297,6 +293,13 @@ theorem re_eq_self (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
 theorem eventually_lt (hG : IsHaymanAdmissible G R₀ ρ) :
     ∀ᶠ r in leftNhdsRadius ρ, R₀ < r ∧ ENNReal.ofReal r < ρ :=
   eventually_lt_and_ofReal_lt_leftNhdsRadius hG.lt_radius
+
+/-- An admissible function is analytic and nonzero at the real points of `(R₀, ρ)`. -/
+theorem analyticAt_and_ne_zero (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
+    (hrρ : ENNReal.ofReal r < ρ) : AnalyticAt ℂ G r ∧ G r ≠ 0 :=
+  ⟨DifferentiableOn.analyticAt hG.differentiableOn (Metric.isOpen_eball.mem_nhds
+      ((ofReal_mem_eball_zero_iff (hG.nonneg.trans hr.le)).2 hrρ)),
+    fun h ↦ by simpa [h] using (hG.pos r hr hrρ).2⟩
 
 /-- For an admissible function there is an angle `θ₀` with locality and decay for which
 `θ₀(r)² b(r) → ∞`: the arc `|θ| ≤ θ₀(r)` on which `G` is close to a Gaussian of standard deviation

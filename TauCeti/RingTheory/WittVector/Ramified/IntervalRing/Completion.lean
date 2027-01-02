@@ -81,7 +81,7 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
   {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s ρ : ℝ}
   (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s)
-  {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1) (hA'' : ∀ a, f a < 1 → a ∈ A')
+  {A' : Subalgebra O A} (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1) (hA'' : ∀ a, f a < 1 → a ∈ A')
   {ξ : RamifiedWittVector π A'}
 
 local notation "q" => Nat.card (ResidueField O)

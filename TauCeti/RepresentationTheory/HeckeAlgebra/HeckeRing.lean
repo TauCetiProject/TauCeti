@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.DoubleCoset
+import TauCeti.NumberTheory.HeckeRing.Normalizer
 
 /-!
 # Hecke functions and the double-coset Hecke ring
@@ -41,6 +42,8 @@ For a locally profinite group, the corner forms of these isomorphisms are in
   through the Hecke algebra of level `K`.
 * `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset`: the convolution of
   two indicators in terms of multiplicities.
+* `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset_of_mem_normalizer`:
+  multiplication by the double coset of an element that normalizes `K`.
 * `TauCeti.HeckeAlgebraLevel.coe_rightAction_toHeckeRingAlgEquiv_symm_single_mk`: the right
   action of a double coset on invariants as a Hecke operator.
 
@@ -145,6 +148,15 @@ theorem indicatorDoubleCoset_mul_indicatorDoubleCoset (g₁ g₂ : G) :
         (multiplicity K K K g₁ g₂ d.out : A) • indicatorDoubleCoset K A d.out := by
   rw [eq_finsum_smul_indicatorDoubleCoset (indicatorDoubleCoset K A g₁ * _)]
   simp only [indicatorDoubleCoset_mul_indicatorDoubleCoset_apply]
+
+/-- If `z` normalizes `K`, then `1_{K z K} * 1_{K g K} = 1_{K z g K}`. -/
+theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_of_mem_normalizer {z : G}
+    (hz : z ∈ Subgroup.normalizer (K : Set G)) (g : G) :
+    indicatorDoubleCoset K A z * indicatorDoubleCoset K A g = indicatorDoubleCoset K A (z * g) := by
+  apply (toHeckeRingAlgEquiv K A).injective
+  rw [map_mul, toHeckeRingAlgEquiv_indicatorDoubleCoset, toHeckeRingAlgEquiv_indicatorDoubleCoset,
+    toHeckeRingAlgEquiv_indicatorDoubleCoset]
+  exact HeckeCosetModule.single_mul_single_of_mem_normalizer A hz
 
 /-- **The right action of a double coset on invariants.** On a `K`-invariant vector of a
 representation `ρ`, the right action of the element of `H(G, K; A)` given by the double coset

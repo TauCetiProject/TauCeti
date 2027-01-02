@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.CharP
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
+public import TauCeti.RepresentationTheory.AsGroupHom
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -126,43 +127,29 @@ theorem isProtectedAt_inverseTranspose_iff :
   simp only [comp_apply, MonoidHom.coe_ofClass, coe_inverseTranspose, ht,
     Units.isNilpotent_inv_sub_one_iff]
 
-/-- **Protection without a basis.** The matrices of a representation `ρ` in a basis `b` are
+/-- **Protection without a basis.** The matrix form of a representation `ρ` in a basis `b` is
 protected at `I` exactly when `I` acts nontrivially and by unipotent endomorphisms. In particular
 protection does not depend on `b`. -/
-theorem isProtectedAt_unitsMap_toMatrixAlgEquiv_iff {V : Type*} [AddCommGroup V] [Module R V]
+theorem isProtectedAt_matrixHom_iff {V : Type*} [AddCommGroup V] [Module R V]
     (ρ : Representation R G V) (b : Module.Basis n R V) :
-    ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ.asGroupHom).IsProtectedAt I ↔
-      ¬ I ≤ ρ.ker ∧ ∀ σ ∈ I, IsNilpotent (ρ σ - 1) := by
-  have hker : ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ.asGroupHom).ker =
-      ρ.ker := by
-    ext σ
-    rw [mem_ker, comp_apply, map_eq_one_iff _ (Units.map_injective
-      (LinearMap.toMatrixAlgEquiv b).injective), Units.ext_iff, Representation.asGroupHom_apply,
-      Units.val_one, mem_ker]
-  rw [isProtectedAt_iff, hker]
+    (ρ.matrixHom b).IsProtectedAt I ↔ ¬ I ≤ ρ.ker ∧ ∀ σ ∈ I, IsNilpotent (ρ σ - 1) := by
+  rw [isProtectedAt_iff, ρ.ker_matrixHom b]
   refine and_congr_right fun _ ↦ forall₂_congr fun σ _ ↦ ?_
-  rw [← IsNilpotent.map_iff (LinearMap.toMatrixAlgEquiv b).injective, map_sub, map_one]
-  simp [Representation.asGroupHom_apply]
+  rw [← IsNilpotent.map_iff (LinearMap.toMatrixAlgEquiv b).injective, map_sub, map_one,
+    LinearMap.toMatrixAlgEquiv_eq_toMatrix, ρ.coe_matrixHom]
 
 /-- **Protection passes to the dual representation**, in any bases of `V` and of its dual. -/
-theorem isProtectedAt_unitsMap_toMatrixAlgEquiv_dual_iff {V m : Type*} [Fintype m] [DecidableEq m]
+theorem isProtectedAt_matrixHom_dual_iff {V m : Type*} [Fintype m] [DecidableEq m]
     [AddCommGroup V] [Module R V] (ρ : Representation R G V) (b : Module.Basis n R V)
     (b' : Module.Basis m R (Module.Dual R V)) :
-    ((Units.map (LinearMap.toMatrixAlgEquiv b').toMonoidHom).comp
-        ρ.dual.asGroupHom).IsProtectedAt I ↔
-      ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp
-        ρ.asGroupHom).IsProtectedAt I := by
+    (ρ.dual.matrixHom b').IsProtectedAt I ↔ (ρ.matrixHom b).IsProtectedAt I := by
   -- In the dual basis, `σ` acts on the dual by the transpose of the matrix of `σ⁻¹`.
-  have h : (Units.map (LinearMap.toMatrixAlgEquiv b.dualBasis).toMonoidHom).comp
-      ρ.dual.asGroupHom = ((inverseTranspose : GL n R ≃* GL n R) : GL n R →* GL n R).comp
-        ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ.asGroupHom) := by
+  have h : ρ.dual.matrixHom b.dualBasis =
+      ((inverseTranspose : GL n R ≃* GL n R) : GL n R →* GL n R).comp (ρ.matrixHom b) := by
     refine MonoidHom.ext fun σ ↦ Units.ext ?_
-    rw [comp_apply, comp_apply, comp_apply, MonoidHom.coe_ofClass, coe_inverseTranspose,
-      ← map_inv, ← map_inv]
-    simp [-map_inv, Representation.asGroupHom_apply, LinearMap.toMatrixAlgEquiv_eq_toMatrix,
-      LinearMap.toMatrix_transpose]
-  rw [isProtectedAt_unitsMap_toMatrixAlgEquiv_iff,
-    ← isProtectedAt_unitsMap_toMatrixAlgEquiv_iff ρ.dual b.dualBasis, h,
+    rw [comp_apply, MonoidHom.coe_ofClass, coe_inverseTranspose, ← map_inv]
+    simp [-map_inv, LinearMap.toMatrix_transpose]
+  rw [isProtectedAt_matrixHom_iff, ← isProtectedAt_matrixHom_iff ρ.dual b.dualBasis, h,
     isProtectedAt_inverseTranspose_iff]
 
 namespace IsProtectedAt

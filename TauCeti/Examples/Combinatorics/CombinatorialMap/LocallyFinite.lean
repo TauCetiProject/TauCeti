@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 public import TauCeti.Combinatorics.CombinatorialMap.SimpleBoundary
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
 import Mathlib.Logic.Equiv.Bool

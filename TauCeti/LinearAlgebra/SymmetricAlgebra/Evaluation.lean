@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Module.Basic
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -77,7 +78,11 @@ time.
 * `Module.Basis.symmetricAlgebra_funext_set`: two elements of `S(M)` agreeing at every linear
   form whose values on a basis lie in given infinite sets are equal.
 * `TauCeti.SymmetricAlgebra.eq_of_forall_lift_apply_eq`: two elements of `S(M)` on which every
-  evaluation `SymmetricAlgebra.lift f` agrees are equal.
+  evaluation `SymmetricAlgebra.lift f` agrees are equal, and
+  `TauCeti.SymmetricAlgebra.matrix_eq_of_forall_map_lift_eq` is the same for matrices over `S(M)`.
+* `TauCeti.SymmetricAlgebra.map_eq_zero_of_forall_dual_comp_eq`: if every linear form on `N`,
+  pulled back along `g : M → N`, factors through one of the maps `f i : M → Q i`, then an element
+  of `S(M)` killed by every `S(f i)` is killed by `S(g)`.
 * `TauCeti.SymmetricAlgebra.eq_of_forall_lift_eval_eq`: over an infinite field, a polynomial
   function on `M`, that is an element of `S(M*)`, is determined by its values at the points of `M`.
 * `TauCeti.SymmetricAlgebra.exists_eq_lift_eval`: for a finite-dimensional vector space `M`, every
@@ -263,6 +268,14 @@ theorem eq_of_forall_lift_apply_eq [Infinite R] [Module.Free R M] {p q : Symmetr
   (Module.Free.chooseBasis R M).symmetricAlgebra_funext_set (s := fun _ ↦ Set.univ)
     (fun _ ↦ Set.infinite_univ) fun f _ ↦ h f
 
+/-- **Matrices over the symmetric algebra of a free module over an infinite domain are determined by
+their values at all linear forms**, where a matrix is evaluated entry by entry. -/
+theorem matrix_eq_of_forall_map_lift_eq [Infinite R] [Module.Free R M] {m n : Type*}
+    {P Q : Matrix m n (SymmetricAlgebra R M)}
+    (h : ∀ f : Module.Dual R M,
+      P.map (SymmetricAlgebra.lift f) = Q.map (SymmetricAlgebra.lift f)) : P = Q :=
+  Matrix.ext fun i j ↦ eq_of_forall_lift_apply_eq fun f ↦ congr_fun₂ (h f) i j
+
 /-- **A polynomial function on a vector space over an infinite field is determined by its values**:
 if `p, q ∈ S(M*)` take the same value at every point of `M`, then `p = q`. The space `M` may be
 infinite-dimensional. -/
@@ -326,5 +339,29 @@ theorem isPrime_iInf_ker_lift [Infinite R] {Z : Set (M →ₗ[R] R)} (hZ : Z.Non
   rcases mul_eq_zero.1 hPQ with hP0 | hQ0
   · exact hfp (by rw [← hγ0, ← hP, hP0, Polynomial.eval_zero])
   · exact hgq (by rw [← hγ1, ← hQ, hQ0, Polynomial.eval_zero])
+
+/-- **Vanishing on a union of subspaces.** Let `g : M → N` and `f i : M → Q i` be linear maps such
+that the pullback along `g` of every linear form on `N` is the pullback along some `f i` of a linear
+form on `Q i`. Then an element of `S(M)` killed by every `S(f i)` is killed by `S(g)`.
+
+In terms of polynomial functions on `M*`: if the images of the transposes of the `f i` cover the
+image of the transpose of `g`, then a function vanishing on all of the former vanishes on the
+latter. -/
+theorem map_eq_zero_of_forall_dual_comp_eq [Infinite R] {ι' N : Type*} {Q : ι' → Type*}
+    [AddCommMonoid N] [Module R N] [Module.Projective R N] [∀ i, AddCommMonoid (Q i)]
+    [∀ i, Module R (Q i)] (f : ∀ i, M →ₗ[R] Q i) (g : M →ₗ[R] N)
+    (h : ∀ φ : Module.Dual R N, ∃ i, ∃ ψ : Module.Dual R (Q i), φ ∘ₗ g = ψ ∘ₗ f i)
+    {p : SymmetricAlgebra R M} (hp : ∀ i, SymmetricAlgebra.map R (f i) p = 0) :
+    SymmetricAlgebra.map R g p = 0 := by
+  -- Embed `N` as a direct summand of a free module, where linear forms separate the elements of the
+  -- symmetric algebra.
+  obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective R N›
+  suffices hsg : SymmetricAlgebra.map R (s ∘ₗ g) p = 0 by
+    rw [← LinearMap.id_comp g, ← hs, LinearMap.comp_assoc, ← SymmetricAlgebra.map_comp_map,
+      AlgHom.comp_apply, hsg, map_zero]
+  refine eq_of_forall_lift_apply_eq fun φ ↦ ?_
+  obtain ⟨i, ψ, hψ⟩ := h (φ ∘ₗ s)
+  rw [SymmetricAlgebra.lift_map_apply, ← LinearMap.comp_assoc, hψ,
+    ← SymmetricAlgebra.lift_map_apply, hp, map_zero, map_zero]
 
 end TauCeti.SymmetricAlgebra

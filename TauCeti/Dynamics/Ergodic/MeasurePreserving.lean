@@ -20,6 +20,8 @@ import Mathlib.Order.SuccPred.IntervalSucc
 
 ## Main results
 
+* `MeasureTheory.MeasurePreserving.measure_preimage_iterate_emb` — an iterate of a
+  measure-preserving measurable embedding preserves the measure of every set under preimage.
 * `MeasureTheory.MeasurePreserving.restrict_of_preimage_eq` and
   `MeasureTheory.MeasurePreserving.symm_restrict_of_preimage_eq` — a measure-preserving map, and
   the inverse of a measure-preserving measurable equivalence, preserve the measures restricted to
@@ -66,6 +68,14 @@ namespace MeasureTheory.MeasurePreserving
 variable {α β : Type*} {m : MeasurableSpace β}
   [mα : MeasurableSpace α] [mβ : MeasurableSpace β]
   {μ : Measure α} {ν : Measure β} {f g : α → β}
+
+/-- The preimage of any set, measurable or not, under an iterate of a measure-preserving measurable
+embedding of a space into itself has the measure of the set. -/
+theorem measure_preimage_iterate_emb {μ : Measure α} {f : α → α} (hf : MeasurePreserving f μ μ)
+    (hfe : MeasurableEmbedding f) (n : ℕ) (s : Set α) : μ (f^[n] ⁻¹' s) = μ s := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Function.iterate_succ, Set.preimage_comp, hf.measure_preimage_emb hfe, ih]
 
 /-- If `t = f ⁻¹' s` for a measurable `s`, a measure-preserving `f` is measure-preserving between
 the restrictions of the measures to `t` and to `s`. -/
