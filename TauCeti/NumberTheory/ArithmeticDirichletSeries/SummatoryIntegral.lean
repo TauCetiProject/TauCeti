@@ -10,6 +10,7 @@ public import TauCeti.Order.Northcott.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Restrict.Basic
 import TauCeti.Order.Northcott.Countable
 
@@ -69,6 +70,7 @@ private noncomputable def summatoryRay {R E : Type*} [Zero E] [SMul R E] (k : �
 private theorem hasSum_summatoryRay {R E : Type*} [AddCommMonoid E] [TopologicalSpace E]
     [DistribSMul R E] (k : ℝ → R) (w : ι → E) (t : ℝ) :
     HasSum (fun i ↦ summatoryRay N k w i t) (k t • summatory N w t) := by
+  simp only [summatoryRay]
   rw [summatory_apply, Finset.smul_sum, ← Finset.sum_congr rfl fun i hi ↦
     indicator_of_mem (mem_Ici.mpr ((mem_normLE N).mp hi)) fun t : ℝ ↦ k t • w i]
   exact hasSum_sum_of_ne_finset_zero fun i hi ↦
@@ -82,8 +84,8 @@ theorem lintegral_mul_summatory {k : ℝ → ℝ≥0∞}
     ∫⁻ t in Ioi a, k t * summatory N w t ∂μ =
       ∑' i, (∫⁻ t in Ioi (max a (N i)), k t ∂μ) * w i := by
   have := Northcott.countable N
-  have hsum (t : ℝ) : k t * summatory N w t = ∑' i, summatoryRay N k w i t :=
-    (hasSum_summatoryRay N k w t).tsum_eq.symm
+  have hsum (t : ℝ) : k t * summatory N w t = ∑' i, summatoryRay N k w i t := by
+    rw [(hasSum_summatoryRay N k w t).tsum_eq, smul_eq_mul]
   simp_rw [hsum, summatoryRay, smul_eq_mul]
   rw [lintegral_tsum fun i ↦ (aemeasurable_indicator_iff measurableSet_Ici).mpr
     (Measure.restrict_Ioi_restrict_Ici μ a (N i) ▸ (hk i).mul_const (w i))]
@@ -113,10 +115,13 @@ theorem integrableOn_smul_summatory (hk : ∀ i, IntegrableOn k (Ioi (max a (N i
     (h : Summable fun i ↦ (∫ t in Ioi (max a (N i)), ‖k t‖ ∂μ) * ‖w i‖) :
     IntegrableOn (fun t ↦ k t • summatory N w t) (Ioi a) μ := by
   have := Northcott.countable N
+  -- `MeasureTheory.aestronglyMeasurable_of_ae_hasSum` is stated for normed groups only.
   refine ⟨aestronglyMeasurable_of_tendsto_ae Filter.atTop
     (fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun i _ ↦
       (integrableOn_summatoryRay N (hk i) w).aestronglyMeasurable)
-    (.of_forall (hasSum_summatoryRay N k w)), hasFiniteIntegral_iff_eNorm.2 ?_⟩
+    (.of_forall fun t ↦ by
+      simpa only [HasSum, SummationFilter.unconditional_filter] using
+        hasSum_summatoryRay N k w t), hasFiniteIntegral_iff_eNorm.2 ?_⟩
   calc ∫⁻ t in Ioi a, ‖k t • summatory N w t‖ₑ ∂μ
       ≤ ∫⁻ t in Ioi a, ‖k t‖ₑ * summatory N (fun i ↦ ‖w i‖ₑ) t ∂μ := by
         refine lintegral_mono fun t ↦ eNorm_smul_le.trans ?_
@@ -161,8 +166,11 @@ theorem hasSum_integral_Ioi_smul {R E : Type*} [NormedRing R] [NormedSpace ℝ R
   refine key.congr_fun fun i ↦ ?_
   rw [summatoryRay, integral_indicator measurableSet_Ici, Measure.restrict_Ioi_restrict_Ici]
   -- A continuous additive map is real linear, so no compatibility of the two actions is needed.
-  exact ((((smulAddHom R E).flip (w i)).toRealLinearMap
-    (continuous_id.smul continuous_const)).integral_comp_comm (hk i)).symm
+  have hcont : Continuous ((smulAddHom R E).flip (w i)) :=
+    (by fun_prop : Continuous fun r : R ↦ r • w i).congr fun r ↦ by
+      simp only [AddMonoidHom.flip_apply, smulAddHom_apply]
+  simpa only [AddMonoidHom.flip_apply, smulAddHom_apply] using
+    (((smulAddHom R E).flip (w i)).integral_comp_comm hcont (hk i)).symm
 
 /-- Under the hypotheses of `TauCeti.integrableOn_smul_summatory`, the integral of the norm of
 `k t • summatory N w t` over `(a, ∞)` is at most the sum over the indices `i` of the integral of
@@ -177,9 +185,11 @@ theorem integral_norm_smul_summatory_le {R E : Type*} [SeminormedAddCommGroup R]
     (hk i).aestronglyMeasurable.integrable_norm_iff.mpr (hk i)
   have h' : Summable fun i ↦ (∫ t in Ioi (max a (N i)), ‖‖k t‖‖ ∂μ) * ‖‖w i‖‖ := by
     simpa only [norm_norm] using h
-  refine (integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
-    (integrableOn_smul_summatory N hk' h') (.of_forall fun t ↦ ?_)).trans_eq
-      (hasSum_integral_Ioi_smul N hk' h').tsum_eq.symm
+  have hint := integrableOn_smul_summatory N hk' h'
+  have hsum := hasSum_integral_Ioi_smul N hk' h'
+  simp only [smul_eq_mul] at hint hsum
+  refine (integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _) hint
+    (.of_forall fun t ↦ ?_)).trans_eq hsum.tsum_eq.symm
   refine (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
   rw [summatory_apply, summatory_apply]
   exact norm_sum_le _ _
