@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.Bipartite
+public import TauCeti.Combinatorics.CombinatorialMap.Dual
+import TauCeti.Combinatorics.CombinatorialMap.Bipartite
 import TauCeti.Dynamics.PeriodicPts.FinRotate
 import TauCeti.Dynamics.PeriodicPts.Preperiodic
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
+import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -21,11 +24,13 @@ The face of a dart is on its left. So a nonempty simple cycle has faces on its l
 darts, and faces on its right, those of the opposite darts. Call two faces *joined* when a path of
 the dual map leads from one to the other without crossing an edge of the cycle. This file proves
 that in a finite planar map a nonempty simple cycle separates the faces into exactly two classes,
-its left side and its right side. This is a combinatorial form of the Jordan curve theorem.
+its left side and its right side. This is a combinatorial form of the Jordan curve theorem. The
+relation between joined faces is `TauCeti.CombinatorialMap.DualReachableAvoiding`.
 
 * Any two faces on the left of the cycle are joined, by turning around the vertex between two
-  consecutive darts. The same holds on the right. This is true in every finite map.
-* In a finite connected map, every face is joined to the left or to the right of the cycle.
+  consecutive darts. The same holds on the right. This is true in every map, finite or not, if the
+  vertices of the cycle have finite degree.
+* If moreover the map is connected, every face is joined to the left or to the right of the cycle.
 * In a finite planar map, no face on the left is joined to a face on the right. Indeed, the function
   on the darts with value `1` along the cycle, `-1` along the reversed cycle and `0` elsewhere has
   sum zero around each vertex, so it is the difference of a function on the faces. This function is
@@ -35,19 +40,17 @@ The last statement fails on the torus, where a cycle need not separate the faces
 
 ## Main definitions
 
-* `TauCeti.CombinatorialMap.DualReachableAvoiding`: two faces are joined by a path of the dual map
-  that does not cross a given set of edges.
 * `TauCeti.CombinatorialMap.IsSimpleCycle`: the simple cycles of darts.
 
 ## Main statements
 
-* `TauCeti.CombinatorialMap.exists_isSimpleCycle_of_forall_exists_vertexOf_eq`: in a map with
-  finitely many vertices, let `S` be a nonempty set of darts that does not contain both darts of an
-  edge. If every dart of `S` ends where a dart of `S` starts, then `S` contains a nonempty simple
-  cycle.
+* `TauCeti.CombinatorialMap.exists_isSimpleCycle_of_forall_exists_vertexOf_eq`: let `S` be a
+  nonempty set of darts that start at finitely many vertices, and that does not contain both darts
+  of an edge. If every dart of `S` ends where a dart of `S` starts, then `S` contains a nonempty
+  simple cycle.
 * `TauCeti.CombinatorialMap.IsSimpleCycle.dualReachableAvoiding_faceOf`,
   `TauCeti.CombinatorialMap.IsSimpleCycle.dualReachableAvoiding_faceOf_α`: each side of a simple
-  cycle of a finite map is connected.
+  cycle whose vertices have finite degree is connected.
 * `TauCeti.CombinatorialMap.IsSimpleCycle.dualReachableAvoiding_faceOf_α_iff_not`: **a nonempty
   simple cycle of a finite planar map separates its faces into two sides.**
 
@@ -66,71 +69,6 @@ namespace TauCeti
 namespace CombinatorialMap
 
 variable {D : Type*} {M : CombinatorialMap D}
-
-/-! ### Paths of faces that avoid a set of edges -/
-
-variable (M) in
-/-- The faces `f` and `g` are joined by a sequence of faces in which consecutive faces are the two
-sides of an edge that does not belong to `F`. In other words, a path of the dual map leads from `f`
-to `g` without crossing an edge of `F`. -/
-def DualReachableAvoiding (F : Set M.Edge) : M.Face → M.Face → Prop :=
-  Relation.ReflTransGen fun f g ↦ ∃ d, M.edgeOf d ∉ F ∧ M.faceOf d = f ∧ M.faceOf (M.α d) = g
-
-/-- Two faces are joined by a path avoiding `F` iff they are related by the reflexive transitive
-closure of the relation between the two sides of an edge that does not belong to `F`. -/
-theorem dualReachableAvoiding_iff_reflTransGen {F : Set M.Edge} {f g : M.Face} :
-    M.DualReachableAvoiding F f g ↔ Relation.ReflTransGen
-      (fun f g ↦ ∃ d, M.edgeOf d ∉ F ∧ M.faceOf d = f ∧ M.faceOf (M.α d) = g) f g := Iff.rfl
-
-namespace DualReachableAvoiding
-
-variable {F : Set M.Edge} {f g k : M.Face}
-
-/-- Every face is joined to itself. -/
-@[refl, simp]
-protected theorem refl (F : Set M.Edge) (f : M.Face) : M.DualReachableAvoiding F f f :=
-  Relation.ReflTransGen.refl
-
-/-- Two paths of faces avoiding `F` can be composed. -/
-@[trans]
-protected theorem trans (h : M.DualReachableAvoiding F f g) (h' : M.DualReachableAvoiding F g k) :
-    M.DualReachableAvoiding F f k :=
-  Relation.ReflTransGen.trans h h'
-
-/-- A path of faces avoiding `F` can be reversed. -/
-@[symm]
-protected theorem symm (h : M.DualReachableAvoiding F f g) : M.DualReachableAvoiding F g f :=
-  have : Std.Symm fun f g ↦ ∃ d, M.edgeOf d ∉ F ∧ M.faceOf d = f ∧ M.faceOf (M.α d) = g :=
-    ⟨fun _ _ ⟨d, hd, hf, hg⟩ ↦ ⟨M.α d, by rwa [edgeOf_α], hg, by rwa [α_α]⟩⟩
-  Std.Symm.symm (r := Relation.ReflTransGen _) _ _ h
-
-/-- Two faces that are joined are joined to the same faces. -/
-protected theorem congr_right (h : M.DualReachableAvoiding F f g) :
-    M.DualReachableAvoiding F k f ↔ M.DualReachableAvoiding F k g :=
-  ⟨fun h' ↦ h'.trans h, fun h' ↦ h'.trans h.symm⟩
-
-/-- A path of faces that avoids a set of edges avoids every smaller set. -/
-protected theorem anti {F' : Set M.Edge} (hF : F ⊆ F') (h : M.DualReachableAvoiding F' f g) :
-    M.DualReachableAvoiding F f g :=
-  Relation.ReflTransGen.mono (fun _ _ ⟨d, hd, h⟩ ↦ ⟨d, notMem_subset hF hd, h⟩) _ _ h
-
-end DualReachableAvoiding
-
-/-- The two sides of an edge that does not belong to `F` are joined by a path avoiding `F`. -/
-theorem dualReachableAvoiding_of_edgeOf_notMem {F : Set M.Edge} {d : D} (hd : M.edgeOf d ∉ F) :
-    M.DualReachableAvoiding F (M.faceOf d) (M.faceOf (M.α d)) :=
-  .single ⟨d, hd, rfl, rfl⟩
-
-/-- A function on the faces that takes the same value on the two sides of every edge not in `F` is
-constant along the paths of faces avoiding `F`. -/
-theorem DualReachableAvoiding.apply_eq {F : Set M.Edge} {f g : M.Face} {β : Type*} {h : M.Face → β}
-    (hfg : M.DualReachableAvoiding F f g)
-    (hh : ∀ d, M.edgeOf d ∉ F → h (M.faceOf (M.α d)) = h (M.faceOf d)) : h f = h g := by
-  induction hfg with
-  | refl => rfl
-  | tail _ hstep ih =>
-    obtain ⟨d, hd, rfl, rfl⟩ := hstep
-    rw [ih, hh d hd]
 
 /-! ### Simple cycles -/
 
@@ -155,18 +93,20 @@ theorem isSimpleCycle_singleton_iff {d : D} :
   simp [isSimpleCycle_iff, injective_of_subsingleton, (M.α_free d).symm]
 
 /-- The darts opposite to those of `c`, in the reverse order, have the same edges as `c`. -/
+@[simp]
 theorem range_edgeOf_α_rev {n : ℕ} (c : Fin n → D) :
     range (M.edgeOf ∘ fun i : Fin n ↦ M.α (c i.rev)) = range (M.edgeOf ∘ c) := by
   rw [← Fin.rev_surjective.range_comp (M.edgeOf ∘ c)]
   simp [comp_def]
 
-/-- **Existence of a simple cycle.** Let `S` be a nonempty set of darts of a map with finitely many
-vertices that does not contain both darts of an edge. If every dart of `S` ends at a vertex where a
-dart of `S` starts, then there is a nonempty simple cycle of darts of `S`. -/
-theorem exists_isSimpleCycle_of_forall_exists_vertexOf_eq [Finite M.Vertex] {S : Set D}
-    (hS : S.Nonempty) (hα : ∀ d ∈ S, M.α d ∉ S)
+/-- **Existence of a simple cycle.** Let `S` be a nonempty set of darts that start at finitely many
+vertices, and that does not contain both darts of an edge. If every dart of `S` ends at a vertex
+where a dart of `S` starts, then there is a nonempty simple cycle of darts of `S`. -/
+theorem exists_isSimpleCycle_of_forall_exists_vertexOf_eq {S : Set D}
+    (hfin : (M.vertexOf '' S).Finite) (hS : S.Nonempty) (hα : ∀ d ∈ S, M.α d ∉ S)
     (hnext : ∀ d ∈ S, ∃ d' ∈ S, M.vertexOf d' = M.vertexOf (M.α d)) :
     ∃ (n : ℕ) (c : Fin n → D), 0 < n ∧ M.IsSimpleCycle c ∧ ∀ i, c i ∈ S := by
+  have := hfin.to_subtype
   -- Choose one dart of `S` at each of the vertices where `S` has a dart, and follow these darts.
   choose g hgS hg using fun v : M.vertexOf '' S ↦ v.property
   let next (v : M.vertexOf '' S) : M.vertexOf '' S := ⟨M.vertexOf (M.α (g v)), hnext _ (hgS v)⟩
@@ -214,68 +154,80 @@ theorem reverse (hc : M.IsSimpleCycle c) : M.IsSimpleCycle fun i ↦ M.α (c i.r
     rw [α_α, hc.vertexOf_α, hi]
   ne_α i j h := hc.ne_α j.rev i.rev (by rw [h, α_α])
 
-/-- The faces on the left of two consecutive darts of a simple cycle are joined. -/
-private theorem dualReachableAvoiding_faceOf_finRotate [Finite D] (hc : M.IsSimpleCycle c)
-    (i : Fin n) : M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (c i))
+/-- The faces on the left of two consecutive darts of a simple cycle are joined, if the vertex
+between them has finite degree. -/
+private theorem dualReachableAvoiding_faceOf_finRotate (hc : M.IsSimpleCycle c) {i : Fin n}
+    (hσ : c (finRotate n i) ∈ periodicPts M.σ) :
+    M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (c i))
       (M.faceOf (c (finRotate n i))) := by
-  classical
-  -- Turn around the common vertex, from `α (c i)` to the next dart `c (i + 1)`.
-  have hk : ∃ k, 0 < k ∧ (M.σ ^ k) (M.α (c i)) = c (finRotate n i) := by
-    obtain ⟨k, hk, -, h⟩ :=
-      (M.vertexOf_eq_vertexOf_iff.1 (hc.vertexOf_α i)).exists_pow_eq''
-    exact ⟨k, hk, h⟩
-  obtain ⟨hk0, hk1⟩ := Nat.find_spec hk
-  have hmin {j : ℕ} (hj0 : 0 < j) (hj : j < Nat.find hk) :
-      (M.σ ^ j) (M.α (c i)) ≠ c (finRotate n i) := fun h ↦ Nat.find_min hk hj ⟨hj0, h⟩
-  generalize Nat.find hk = k at hk0 hk1 hmin
-  have hv (j : ℕ) : M.vertexOf ((M.σ ^ j) (M.α (c i))) = M.vertexOf (c (finRotate n i)) := by
+  -- Turn around the common vertex, from `a = α (c i)` to the next dart `c (i + 1)`, which is
+  -- reached after `k` steps.
+  set a := M.α (c i) with ha
+  have hcyc : M.σ.SameCycle a (c (finRotate n i)) := M.vertexOf_eq_vertexOf_iff.1 (hc.vertexOf_α i)
+  have hpos : 0 < minimalPeriod M.σ a := by
+    rw [hcyc.minimalPeriod_eq]
+    exact minimalPeriod_pos_of_mem_periodicPts hσ
+  let x : {x // M.σ.SameCycle a x} := ⟨_, hcyc⟩
+  obtain ⟨k, hkdef⟩ : ∃ k : ℕ, k = (M.σ.cycleIterateEquiv a hpos).symm x := ⟨_, rfl⟩
+  have hk1 : (M.σ ^ k) a = c (finRotate n i) :=
+    hkdef ▸ M.σ.pow_cycleIterateEquiv_symm_apply a hpos x
+  have hk0 : 0 < k := Nat.pos_of_ne_zero fun h ↦
+    hc.ne_α _ _ ((M.σ.cycleIterateEquiv_symm_eq_zero_iff a hpos x).1 (hkdef ▸ h))
+  have hkn : k < minimalPeriod M.σ a := hkdef ▸ Fin.isLt _
+  have hv (j : ℕ) : M.vertexOf ((M.σ ^ j) a) = M.vertexOf (c (finRotate n i)) := by
     rw [← hc.vertexOf_α]
     exact M.vertexOf_eq_vertexOf_iff.2 (Equiv.Perm.SameCycle.refl _ _).pow_left
   -- The darts strictly between these two do not belong to edges of the cycle.
   have hedge {j : ℕ} (hj0 : 0 < j) (hj : j < k) :
-      M.edgeOf ((M.σ ^ j) (M.α (c i))) ∉ range (M.edgeOf ∘ c) := by
+      M.edgeOf ((M.σ ^ j) a) ∉ range (M.edgeOf ∘ c) := by
     rintro ⟨l, hl⟩
     rcases M.edgeOf_eq_edgeOf_iff.1 hl with h | h
     · have := hc.injective_vertexOf ((congrArg M.vertexOf h).symm.trans (hv j))
-      exact hmin hj0 hj (h.trans (congrArg c this))
+      have hle := M.σ.cycleIterateEquiv_symm_le_of_pow_apply_eq a hpos x
+        (h.trans (congrArg c this))
+      omega
     · have := (finRotate n).injective <| hc.injective_vertexOf <|
         (hc.vertexOf_α l).symm.trans ((congrArg M.vertexOf h).symm.trans (hv j))
       subst this
-      refine hmin (Nat.sub_pos_of_lt hj) (Nat.sub_lt hk0 hj0) ?_
-      rw [← hk1, ← Nat.sub_add_cancel hj.le, pow_add, Equiv.Perm.mul_apply, h,
-        Nat.sub_add_cancel hj.le]
+      exact Equiv.Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod hj0.ne' (hj.trans hkn) h
   have hreach (j : ℕ) (hj : j < k) : M.DualReachableAvoiding (range (M.edgeOf ∘ c))
-      (M.faceOf (c i)) (M.faceOf ((M.σ ^ (j + 1)) (M.α (c i)))) := by
+      (M.faceOf (c i)) (M.faceOf ((M.σ ^ (j + 1)) a)) := by
     induction j with
-    | zero => simp
+    | zero => simp [ha]
     | succ j ih =>
       rw [pow_succ', Equiv.Perm.mul_apply, faceOf_σ]
       exact (ih (by omega)).trans (dualReachableAvoiding_of_edgeOf_notMem (hedge (by omega) hj))
-  simpa [Nat.sub_add_cancel (show 1 ≤ k from hk0), hk1] using hreach (k - 1) (by omega)
+  simpa [Nat.sub_add_cancel (Nat.one_le_of_lt hk0), hk1] using hreach (k - 1) (by omega)
 
-/-- **The left side of a simple cycle is connected.** The faces of any two darts of a simple cycle
-of a finite map are joined by a path that does not cross the cycle. -/
-theorem dualReachableAvoiding_faceOf [Finite D] (hc : M.IsSimpleCycle c) (i j : Fin n) :
+/-- **The left side of a simple cycle is connected.** If the vertices of a simple cycle have finite
+degree, then the faces of any two of its darts are joined by a path that does not cross the
+cycle. -/
+theorem dualReachableAvoiding_faceOf (hc : M.IsSimpleCycle c) (hσ : ∀ i, c i ∈ periodicPts M.σ)
+    (i j : Fin n) :
     M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (c i)) (M.faceOf (c j)) := by
   have h := Fin.apply_eq_apply_of_forall_apply_finRotate_eq
     (x := fun j ↦ M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (c i)) (M.faceOf (c j)))
-    (fun j ↦ propext (hc.dualReachableAvoiding_faceOf_finRotate j).congr_right.symm) i j
+    (fun j ↦ propext (hc.dualReachableAvoiding_faceOf_finRotate (hσ _)).congr_right.symm) i j
   exact h.mp (.refl _ _)
 
-/-- **The right side of a simple cycle is connected.** The faces of the darts opposite to any two
-darts of a simple cycle of a finite map are joined by a path that does not cross the cycle. -/
-theorem dualReachableAvoiding_faceOf_α [Finite D] (hc : M.IsSimpleCycle c) (i j : Fin n) :
+/-- **The right side of a simple cycle is connected.** If the vertices of a simple cycle have finite
+degree, then the faces of the darts opposite to any two of its darts are joined by a path that does
+not cross the cycle. -/
+theorem dualReachableAvoiding_faceOf_α (hc : M.IsSimpleCycle c) (hσ : ∀ i, c i ∈ periodicPts M.σ)
+    (i j : Fin n) :
     M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (M.α (c i)))
       (M.faceOf (M.α (c j))) := by
-  have h := hc.reverse.dualReachableAvoiding_faceOf i.rev j.rev
-  rw [range_edgeOf_α_rev c] at h
-  simpa using h
+  have h := hc.reverse.dualReachableAvoiding_faceOf (fun i ↦ ?_) i.rev j.rev
+  · simpa using h
+  · rw [← minimalPeriod_pos_iff_mem_periodicPts,
+      (M.vertexOf_eq_vertexOf_iff.1 (hc.vertexOf_α i.rev)).minimalPeriod_eq]
+    exact minimalPeriod_pos_of_mem_periodicPts (hσ _)
 
-/-- **A simple cycle has at most two sides.** In a finite connected map, every face is joined to the
-left side or to the right side of a nonempty simple cycle by a path that does not cross the
-cycle. -/
-theorem dualReachableAvoiding_faceOf_or_faceOf_α [Finite D] (hM : M.IsConnected)
-    (hc : M.IsSimpleCycle c) (i : Fin n) (f : M.Face) :
+/-- **A simple cycle has at most two sides.** In a connected map, if the vertices of a nonempty
+simple cycle have finite degree, then every face is joined to the left side or to the right side of
+the cycle by a path that does not cross it. -/
+theorem dualReachableAvoiding_faceOf_or_faceOf_α (hM : M.IsConnected) (hc : M.IsSimpleCycle c)
+    (hσ : ∀ i, c i ∈ periodicPts M.σ) (i : Fin n) (f : M.Face) :
     M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (c i)) f ∨
       M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (M.α (c i))) f := by
   rw [hM.apply_eq_apply_of_forall_apply_faceOf_α_eq
@@ -285,8 +237,8 @@ theorem dualReachableAvoiding_faceOf_or_faceOf_α [Finite D] (hM : M.IsConnected
   · exact .inl (.refl _ _)
   by_cases hd : M.edgeOf d ∈ range (M.edgeOf ∘ c)
   · obtain ⟨j, hj⟩ := hd
-    have h₁ := hc.dualReachableAvoiding_faceOf i j
-    have h₂ := hc.dualReachableAvoiding_faceOf_α i j
+    have h₁ := hc.dualReachableAvoiding_faceOf hσ i j
+    have h₂ := hc.dualReachableAvoiding_faceOf_α hσ i j
     rcases M.edgeOf_eq_edgeOf_iff.1 hj with rfl | rfl
     · exact iff_of_true (.inr h₂) (.inl h₁)
     · rw [α_α]
@@ -322,7 +274,8 @@ theorem not_dualReachableAvoiding_faceOf_α [Finite D] (hM : M.IsPlanar) (hc : M
   intro hreach
   have hcj : w (c j) = 1 := by
     simp [w, hc.injective.eq_iff, (hc.ne_α _ _).symm, Finset.filter_eq']
-  have hconst := ((hc.dualReachableAvoiding_faceOf j i).trans hreach).apply_eq (h := h)
+  have hleft := hc.dualReachableAvoiding_faceOf (fun _ ↦ M.σ.injective.mem_periodicPts _) j i
+  have hconst := (hleft.trans hreach).apply_eq (h := h)
     fun d hd ↦ by
       have hwd : w d = 0 := by
         refine Finset.sum_eq_zero fun i _ ↦ ?_
@@ -341,9 +294,10 @@ theorem dualReachableAvoiding_faceOf_α_iff_not [Finite D] (hM : M.IsPlanar)
     (hc : M.IsSimpleCycle c) (i j : Fin n) (f : M.Face) :
     M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (M.α (c i))) f ↔
       ¬ M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (c j)) f := by
+  have hσ (i : Fin n) : c i ∈ periodicPts M.σ := M.σ.injective.mem_periodicPts _
   refine ⟨fun h h' ↦ hc.not_dualReachableAvoiding_faceOf_α hM j i (h'.trans h.symm), fun h ↦ ?_⟩
-  exact (hc.dualReachableAvoiding_faceOf_α i j).trans
-    ((hc.dualReachableAvoiding_faceOf_or_faceOf_α hM.isConnected j f).resolve_left h)
+  exact (hc.dualReachableAvoiding_faceOf_α hσ i j).trans
+    ((hc.dualReachableAvoiding_faceOf_or_faceOf_α hM.isConnected hσ j f).resolve_left h)
 
 end IsSimpleCycle
 

@@ -127,50 +127,61 @@ def octahedron : CombinatorialMap (Fin 24) :=
     (isPerfectMatching_iff.2 ⟨by decide +kernel, by decide +kernel⟩)
 
 /-- The dart opposite to each dart of the octahedron. -/
-def octahedronα : Fin 24 → Fin 24 :=
+private def octahedronα : Fin 24 → Fin 24 :=
   ![1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14, 17, 16, 19, 18, 21, 20, 23, 22]
 
 /-- The dart that follows each dart of the octahedron on the boundary of its face. -/
-def octahedronφ : Fin 24 → Fin 24 :=
+private def octahedronφ : Fin 24 → Fin 24 :=
   ![2, 15, 4, 7, 0, 11, 17, 8, 3, 18, 9, 12, 5, 20, 13, 16, 1, 22, 10, 23, 14, 19, 6, 21]
 
 /-- The table of the edge involution of the octahedron. -/
-theorem octahedron_α (d : Fin 24) : octahedron.α d = octahedronα d := by
+private theorem octahedron_α (d : Fin 24) : octahedron.α d = octahedronα d := by
   rw [octahedron, ofFacePerm_α]
   revert d
   decide +kernel
 
 /-- The table of the face permutation of the octahedron. -/
-theorem octahedron_facePerm (d : Fin 24) : octahedron.facePerm d = octahedronφ d := by
+private theorem octahedron_facePerm (d : Fin 24) : octahedron.facePerm d = octahedronφ d := by
   rw [octahedron, facePerm_ofFacePerm]
   revert d
   decide +kernel
 
 /-- The vertex of each dart of the octahedron. The vertices `A`, `B`, `C`, `a`, `b`, `c` are
 numbered from `0` to `5`. -/
-def octahedronVertex : Fin 24 → Fin 6 :=
+private def octahedronVertex : Fin 24 → Fin 6 :=
   ![0, 1, 1, 2, 2, 0, 3, 1, 3, 2, 4, 2, 4, 0, 5, 0, 5, 1, 3, 4, 4, 5, 5, 3]
 
+/-- The face of each dart of the octahedron. The outer face `A B C` is `0`. -/
+private def octahedronFace : Fin 24 → Fin 8 :=
+  ![0, 1, 0, 2, 0, 3, 5, 2, 2, 6, 6, 3, 3, 4, 4, 1, 1, 5, 6, 7, 4, 7, 5, 7]
+
 /-- The rotation of the octahedron in terms of the two tables. -/
-theorem octahedron_σ (d : Fin 24) : octahedron.σ d = octahedronφ (octahedronα d) := by
+private theorem octahedron_σ (d : Fin 24) : octahedron.σ d = octahedronφ (octahedronα d) := by
   rw [← octahedron_α, ← octahedron_facePerm, facePerm_apply, α_α]
 
-/-- Two darts of the octahedron start at the same vertex iff this is the case in the table. -/
-theorem octahedron_vertexOf_eq_iff {d d' : Fin 24} :
-    octahedron.vertexOf d = octahedron.vertexOf d' ↔ octahedronVertex d = octahedronVertex d' := by
-  constructor
-  · intro h
-    refine (octahedron.vertexOf_eq_vertexOf_iff.1 h).apply_eq_of_apply_eq fun x ↦ ?_
-    rw [octahedron_σ]
-    revert x
-    decide +kernel
-  intro h
-  have hk : ∀ d d', octahedronVertex d = octahedronVertex d' →
-      ∃ k : Fin 4, (octahedronφ ∘ octahedronα)^[k] d = d' := by decide +kernel
-  obtain ⟨k, rfl⟩ := hk d d' h
-  have hσ : octahedronφ ∘ octahedronα = octahedron.σ := funext fun x ↦ (octahedron_σ x).symm
-  rw [hσ]
-  exact (congrFun (Function.iterate_invariant (funext octahedron.vertexOf_σ) k) d).symm
+/-- The table of the vertices is invariant under the rotation. -/
+private theorem octahedronVertex_σ (d : Fin 24) :
+    octahedronVertex (octahedron.σ d) = octahedronVertex d := by
+  rw [octahedron_σ]
+  revert d
+  decide +kernel
+
+/-- The table of the faces is invariant under the face permutation. -/
+private theorem octahedronFace_facePerm (d : Fin 24) :
+    octahedronFace (octahedron.facePerm d) = octahedronFace d := by
+  rw [octahedron_facePerm]
+  revert d
+  decide +kernel
+
+/-- The table of the vertices has six values. -/
+private theorem ncard_range_octahedronVertex : (Set.range octahedronVertex).ncard = 6 := by
+  have h : Function.Surjective octahedronVertex := by decide +kernel
+  simp [h.range_eq, Set.ncard_univ]
+
+/-- The table of the faces has eight values. -/
+private theorem ncard_range_octahedronFace : (Set.range octahedronFace).ncard = 8 := by
+  have h : Function.Surjective octahedronFace := by decide +kernel
+  simp [h.range_eq, Set.ncard_univ]
 
 /-- The octahedron is connected. -/
 theorem isConnected_octahedron : octahedron.IsConnected := by
@@ -204,23 +215,44 @@ theorem faceDegree_octahedron (d : Fin 24) : octahedron.faceDegree d = 3 := by
     revert d
     decide +kernel
 
-/-- The octahedron is planar: it has at least `6` vertices, and it has `12` edges and `8` faces. -/
-theorem isPlanar_octahedron : octahedron.IsPlanar := by
-  have hc := isConnected_octahedron
+/-- The octahedron has `8` faces. -/
+theorem faceCount_octahedron : octahedron.faceCount = 8 := by
   have hE := edgeCount_fin (n := 12) octahedron
   have hF := octahedron.mul_faceCount_eq_two_mul_edgeCount faceDegree_octahedron
-  have hV : 6 ≤ octahedron.vertexCount := by
-    obtain ⟨c, hc⟩ : ∃ c : octahedron.Vertex → Fin 6, c ∘ octahedron.vertexOf = octahedronVertex :=
-      octahedron.comp_σ_eq_self_iff.1 <| funext fun d ↦
-      octahedron_vertexOf_eq_iff.1 (octahedron.vertexOf_σ d)
-    rw [← natCard_vertex]
-    have hsurj : Function.Surjective octahedronVertex := by decide +kernel
-    rw [← hc] at hsurj
-    simpa using Nat.card_le_card_of_surjective c hsurj.of_comp
-  have hχ := hc.eulerChar_le_two
-  refine octahedron.isPlanar_iff.2 ⟨hc, hχ.antisymm ?_⟩
-  rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount]
   omega
+
+/-- The octahedron has `6` vertices: it has at least `6` by the table of the vertices, and at most
+`6` by Euler's formula. -/
+theorem vertexCount_octahedron : octahedron.vertexCount = 6 := by
+  have hE := edgeCount_fin (n := 12) octahedron
+  have hF := faceCount_octahedron
+  have hV : 6 ≤ octahedron.vertexCount := by
+    rw [← ncard_range_octahedronVertex, vertexCount_def]
+    exact octahedron.σ.ncard_range_le_orbitCount octahedronVertex_σ
+  have hχ := isConnected_octahedron.eulerChar_le_two
+  rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at hχ
+  omega
+
+/-- The octahedron is planar: it has `6` vertices, `12` edges and `8` faces. -/
+theorem isPlanar_octahedron : octahedron.IsPlanar := by
+  refine octahedron.isPlanar_iff.2 ⟨isConnected_octahedron, ?_⟩
+  rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount, vertexCount_octahedron,
+    edgeCount_fin (n := 12) octahedron, faceCount_octahedron]
+  norm_num
+
+/-- Two darts of the octahedron start at the same vertex iff this is the case in the table. -/
+private theorem octahedron_vertexOf_eq_iff {d d' : Fin 24} :
+    octahedron.vertexOf d = octahedron.vertexOf d' ↔ octahedronVertex d = octahedronVertex d' := by
+  rw [vertexOf_eq_vertexOf_iff]
+  refine octahedron.σ.sameCycle_iff_apply_eq octahedronVertex_σ ?_
+  rw [← vertexCount_def, vertexCount_octahedron, ncard_range_octahedronVertex]
+
+/-- Two darts of the octahedron lie in the same face iff this is the case in the table. -/
+private theorem octahedron_faceOf_eq_iff {d d' : Fin 24} :
+    octahedron.faceOf d = octahedron.faceOf d' ↔ octahedronFace d = octahedronFace d' := by
+  rw [faceOf_eq_faceOf_iff]
+  refine octahedron.facePerm.sameCycle_iff_apply_eq octahedronFace_facePerm ?_
+  rw [← faceCount_def, faceCount_octahedron, ncard_range_octahedronFace]
 
 /-- The octahedron is a simple triangulation. -/
 theorem isSimpleTriangulation_octahedron : octahedron.IsSimpleTriangulation 0 := by
@@ -235,26 +267,10 @@ theorem isSimpleTriangulation_octahedron : octahedron.IsSimpleTriangulation 0 :=
 /-! ### The 3-orientations of the octahedron -/
 
 /-- The inner graph of the octahedron has finitely many edges. -/
-noncomputable local instance : Fintype E(octahedron.innerGraph 0) := Fintype.ofFinite _
-
-/-- The face of each dart of the octahedron. The outer face `A B C` is `0`. -/
-def octahedronFace : Fin 24 → Fin 8 :=
-  ![0, 1, 0, 2, 0, 3, 5, 2, 2, 6, 6, 3, 3, 4, 4, 1, 1, 5, 6, 7, 4, 7, 5, 7]
-
-/-- Two darts of the octahedron lie in the same face iff this is the case in the table. -/
-theorem octahedron_faceOf_eq_iff {d d' : Fin 24} :
-    octahedron.faceOf d = octahedron.faceOf d' ↔ octahedronFace d = octahedronFace d' := by
-  refine ⟨fun h ↦ (octahedron.faceOf_eq_faceOf_iff.1 h).apply_eq_of_apply_eq fun x ↦ ?_, fun h ↦ ?_⟩
-  · rw [octahedron_facePerm]
-    revert x
-    decide +kernel
-  · have hk : ∀ d d', octahedronFace d = octahedronFace d' →
-        ∃ k : Fin 3, octahedronφ^[k] d = d' := by decide +kernel
-    obtain ⟨k, rfl⟩ := hk d d' h
-    rw [← funext octahedron_facePerm, faceOf_iterate_facePerm]
+noncomputable instance : Fintype E(octahedron.innerGraph 0) := Fintype.ofFinite _
 
 /-- The vertices of the outer face are `A`, `B` and `C`. -/
-theorem octahedron_mem_boundaryVertices_iff {d : Fin 24} :
+private theorem octahedron_mem_boundaryVertices_iff {d : Fin 24} :
     octahedron.vertexOf d ∈ octahedron.boundaryVertices (octahedron.faceOf 0) ↔
       octahedronVertex d < 3 := by
   simp only [mem_boundaryVertices, octahedron_faceOf_eq_iff, octahedron_vertexOf_eq_iff]
@@ -274,65 +290,6 @@ instance : (octahedron.innerGraph 0).Loopless :=
   Graph.Loopless.anti (octahedron.innerGraph_le 0)
 
 variable {o : (octahedron.innerGraph 0).Orientation}
-
-/-- In a 3-orientation of the octahedron, the edges between the outer and the inner triangle leave
-the inner triangle. -/
-theorem octahedron_followsOrientation_of_outer (ho : octahedron.IsThreeOrientation 0 o) {d : Fin 24}
-    (hd : 6 ≤ d) (hdα : octahedronVertex (octahedronα d) < 3) :
-    octahedron.FollowsOrientation o d :=
-  ho.followsOrientation_of_vertexOf_α_mem (octahedron_edgeOf_mem_iff.2 hd) <| by
-    rwa [octahedron_α, octahedron_mem_boundaryVertices_iff]
-
-/-- At each vertex of the inner triangle, a 3-orientation of the octahedron has exactly one outgoing
-edge of this triangle. Here `x` and `y` are the darts from the vertex to the outer triangle, and `z`
-and `w` are the other two darts. -/
-theorem octahedron_followsOrientation_iff_not (ho : octahedron.IsThreeOrientation 0 o)
-    {x y z w : Fin 24} (hx : 6 ≤ x ∧ octahedronVertex (octahedronα x) < 3)
-    (hy : 6 ≤ y ∧ octahedronVertex (octahedronα y) < 3) (h3 : 3 ≤ octahedronVertex x)
-    (hd : ∀ d, octahedronVertex d = octahedronVertex x ↔ d = x ∨ d = y ∨ d = z ∨ d = w)
-    (hne : [x, y, z, w].Nodup) :
-    octahedron.FollowsOrientation o z ↔ ¬ octahedron.FollowsOrientation o w := by
-  have hFx := octahedron_followsOrientation_of_outer ho hx.1 hx.2
-  have hFy := octahedron_followsOrientation_of_outer ho hy.1 hy.2
-  have h := ho.outdegree_eq_three ⟨octahedron.vertexOf x, by simp⟩
-    (octahedron_mem_boundaryVertices_iff.not.2 h3.not_gt)
-  rw [outdegree_eq_ncard (octahedron.innerGraph_le 0)] at h
-  simp only [octahedron_vertexOf_eq_iff, hd] at h
-  simp only [List.nodup_cons, List.mem_cons, not_or] at hne
-  -- So exactly three of the darts `x`, `y`, `z`, `w` follow `o`.
-  have hcard (s : Finset (Fin 24)) (hs : ∀ d, d ∈ s ↔
-      (d = x ∨ d = y ∨ d = z ∨ d = w) ∧ octahedron.FollowsOrientation o d) : s.card = 3 := by
-    rw [← Set.ncard_coe_finset, ← h]
-    exact congrArg Set.ncard (Set.ext hs)
-  by_cases hz : octahedron.FollowsOrientation o z <;>
-    by_cases hw : octahedron.FollowsOrientation o w
-  · have := hcard {x, y, z, w} (by grind)
-    grind
-  · simp [hz, hw]
-  · simp [hz, hw]
-  · have := hcard {x, y} (by grind)
-    grind
-
-/-- In a 3-orientation of the octahedron, the three edges of the inner triangle form a directed
-cycle. -/
-theorem octahedron_followsOrientation_inner (ho : octahedron.IsThreeOrientation 0 o) :
-    (octahedron.FollowsOrientation o 20 ↔ ¬ octahedron.FollowsOrientation o 19) ∧
-    (octahedron.FollowsOrientation o 21 ↔ octahedron.FollowsOrientation o 19) ∧
-    (octahedron.FollowsOrientation o 22 ↔ ¬ octahedron.FollowsOrientation o 19) ∧
-    (octahedron.FollowsOrientation o 23 ↔ octahedron.FollowsOrientation o 19) ∧
-    (octahedron.FollowsOrientation o 18 ↔ ¬ octahedron.FollowsOrientation o 19) := by
-  have hα {d : Fin 24} (hd : 6 ≤ d) := followsOrientation_α_iff (o := o)
-    (octahedron.innerGraph_le 0) (octahedron_edgeOf_mem_iff.2 hd)
-  have h₁ := hα (d := 18) (by decide)
-  have h₂ := hα (d := 20) (by decide)
-  have h₃ := hα (d := 22) (by decide)
-  simp only [octahedron_α, show octahedronα 18 = 19 by decide, show octahedronα 20 = 21 by decide,
-    show octahedronα 22 = 23 by decide] at h₁ h₂ h₃
-  have h₄ := octahedron_followsOrientation_iff_not ho (x := 10) (y := 12) (z := 20) (w := 19)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
-  have h₅ := octahedron_followsOrientation_iff_not ho (x := 14) (y := 16) (z := 22) (w := 21)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide)
-  tauto
 
 /-- The darts `23`, `21`, `19` go around the inner triangle of the octahedron with the face of this
 triangle on their left. An orientation that they follow has a counterclockwise cycle. -/
@@ -357,6 +314,73 @@ theorem octahedron_hasCounterclockwiseCycle (h19 : octahedron.FollowsOrientation
     rw [octahedron_α, octahedron_faceOf_eq_iff, octahedron_faceOf_eq_iff, h7]
     tauto
   exact absurd (octahedron_faceOf_eq_iff.1 (h.mp rfl)) (by decide +kernel)
+
+/-- In a 3-orientation of the octahedron, the edges between the outer and the inner triangle leave
+the inner triangle. -/
+private theorem octahedron_followsOrientation_of_outer (ho : octahedron.IsThreeOrientation 0 o)
+    {d : Fin 24} (hd : 6 ≤ d) (hdα : octahedronVertex (octahedronα d) < 3) :
+    octahedron.FollowsOrientation o d :=
+  ho.followsOrientation_of_vertexOf_α_mem (octahedron_edgeOf_mem_iff.2 hd) <| by
+    rwa [octahedron_α, octahedron_mem_boundaryVertices_iff]
+
+/-- At each vertex of the inner triangle, a 3-orientation of the octahedron has exactly one outgoing
+edge of this triangle. Here `x` and `y` are the darts from the vertex to the outer triangle, and `z`
+and `w` are the other two darts. -/
+private theorem octahedron_followsOrientation_iff_not (ho : octahedron.IsThreeOrientation 0 o)
+    {x y z w : Fin 24} (hx : 6 ≤ x ∧ octahedronVertex (octahedronα x) < 3)
+    (hy : 6 ≤ y ∧ octahedronVertex (octahedronα y) < 3)
+    (hd : ∀ d, octahedronVertex d = octahedronVertex x ↔ d = x ∨ d = y ∨ d = z ∨ d = w) :
+    octahedron.FollowsOrientation o z ↔ ¬ octahedron.FollowsOrientation o w := by
+  have hFx := octahedron_followsOrientation_of_outer ho hx.1 hx.2
+  have hFy := octahedron_followsOrientation_of_outer ho hy.1 hy.2
+  have h := ho.outdegree_eq_three ⟨octahedron.vertexOf x, by simp⟩
+    (ho.vertexOf_notMem_boundaryVertices hFx)
+  rw [outdegree_eq_ncard (octahedron.innerGraph_le 0)] at h
+  simp only [octahedron_vertexOf_eq_iff] at h
+  constructor
+  · -- Every vertex has four darts, so they do not all follow `o`.
+    intro hz hw
+    have hall (d : Fin 24) (hdx : octahedronVertex d = octahedronVertex x) :
+        octahedron.FollowsOrientation o d := by
+      obtain rfl | rfl | rfl | rfl := (hd d).1 hdx
+      exacts [hFx, hFy, hz, hw]
+    have h4 : ∀ x, {d | octahedronVertex d = octahedronVertex x}.ncard = 4 := by
+      simp only [Set.ncard_eq_toFinset_card']
+      decide +kernel
+    simp only [and_iff_left_of_imp (hall _), h4] at h
+    omega
+  · -- The darts `x` and `y` are not enough.
+    intro hw
+    by_contra hz
+    have hsub : {d | octahedronVertex d = octahedronVertex x ∧ octahedron.FollowsOrientation o d} ⊆
+        {x, y} := by
+      rintro d ⟨hdx, hdo⟩
+      obtain rfl | rfl | rfl | rfl := (hd d).1 hdx
+      exacts [.inl rfl, .inr rfl, absurd hdo hz, absurd hdo hw]
+    have := (Set.ncard_le_ncard hsub).trans (Set.ncard_insert_le x {y})
+    rw [Set.ncard_singleton] at this
+    omega
+
+/-- In a 3-orientation of the octahedron, the three edges of the inner triangle form a directed
+cycle. -/
+theorem octahedron_followsOrientation_inner (ho : octahedron.IsThreeOrientation 0 o) :
+    (octahedron.FollowsOrientation o 20 ↔ ¬ octahedron.FollowsOrientation o 19) ∧
+    (octahedron.FollowsOrientation o 21 ↔ octahedron.FollowsOrientation o 19) ∧
+    (octahedron.FollowsOrientation o 22 ↔ ¬ octahedron.FollowsOrientation o 19) ∧
+    (octahedron.FollowsOrientation o 23 ↔ octahedron.FollowsOrientation o 19) ∧
+    (octahedron.FollowsOrientation o 18 ↔ ¬ octahedron.FollowsOrientation o 19) := by
+  have hα {d : Fin 24} (hd : 6 ≤ d) := followsOrientation_α_iff (o := o)
+    (octahedron.innerGraph_le 0) (octahedron_edgeOf_mem_iff.2 hd)
+  have h₁ := hα (d := 18) (by decide)
+  have h₂ := hα (d := 20) (by decide)
+  have h₃ := hα (d := 22) (by decide)
+  simp only [octahedron_α, show octahedronα 18 = 19 by decide, show octahedronα 20 = 21 by decide,
+    show octahedronα 22 = 23 by decide] at h₁ h₂ h₃
+  have h₄ := octahedron_followsOrientation_iff_not ho (x := 10) (y := 12) (z := 20) (w := 19)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  have h₅ := octahedron_followsOrientation_iff_not ho (x := 14) (y := 16) (z := 22) (w := 21)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  tauto
 
 /-- Two 3-orientations of the octahedron that the dart `19` does not follow are equal. -/
 theorem octahedron_eq_of_not_followsOrientation {o' : (octahedron.innerGraph 0).Orientation}

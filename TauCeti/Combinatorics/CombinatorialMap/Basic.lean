@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Graph.Simple
+public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.Combinatorics.PermutationTriple.Basic
 import TauCeti.GroupTheory.Perm.Basic
@@ -58,6 +59,8 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
   the count of faces of a given degree.
 * `TauCeti.CombinatorialMap.sum_vertexDegree`, `TauCeti.CombinatorialMap.sum_faceDegree`: the
   vertex degrees and the face degrees both sum to the number of darts.
+* `TauCeti.CombinatorialMap.birkhoffSum_σ_vertexDegree`: the sum of a function along the rotation at
+  a vertex is its sum over the darts of this vertex.
 * `TauCeti.CombinatorialMap.mul_faceCount_eq_two_mul_edgeCount`: if every face has degree `k`, then
   `k` times the number of faces is twice the number of edges;
   `TauCeti.CombinatorialMap.mul_faceCount_le_two_mul_edgeCount` is the inequality for faces of
@@ -501,6 +504,16 @@ theorem faceDegree_σ_α (d : D) : M.faceDegree (M.σ (M.α d)) = M.faceDegree d
 theorem sum_vertexDegree [Fintype D] [Fintype M.Vertex] :
     ∑ v : M.Vertex, M.vertexDegree v.out = Fintype.card D := by
   simpa [vertexDegree_def] using M.σ.sum_quotient_sameCycle_sum_range fun _ ↦ (1 : ℕ)
+
+/-- The sum of a function on the darts along the rotation at a vertex, from one dart of this vertex
+until the rotation comes back to it, is the sum over the darts of this vertex. -/
+theorem birkhoffSum_σ_vertexDegree [Fintype D] [DecidableEq M.Vertex] {K : Type*}
+    [AddCommMonoid K] (w : D → K) (d : D) :
+    birkhoffSum M.σ w (M.vertexDegree d) d = ∑ x with M.vertexOf x = M.vertexOf d, w x := by
+  classical
+  simp only [birkhoffSum, vertexDegree_def, ← Equiv.Perm.coe_pow]
+  rw [Equiv.Perm.sum_range_minimalPeriod]
+  simp only [← vertexOf_eq_vertexOf_iff, eq_comm]
 
 /-- The face degrees sum to the number of darts. -/
 theorem sum_faceDegree [Fintype D] [Fintype M.Face] :

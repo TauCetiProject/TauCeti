@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.CombinatorialMap.SimpleCycle
 public import TauCeti.Combinatorics.Graph.Orientation.Indegree
-import Mathlib.Data.Fintype.Lattice
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -18,23 +17,26 @@ orientation of `H` is determined by the darts of `M` that follow it: of the two 
 `H`, exactly one does.
 
 Choose an outer face, the face of a dart `r`. A directed simple cycle is *counterclockwise* when the
-outer face is not on its left side: no path of the dual map leads from a face on the left of the
-cycle to the outer face without crossing the cycle. On a planar map drawn in the plane with this
-outer face unbounded, the left side of a counterclockwise cycle is its bounded side.
+outer face is not on its left side: for some dart of the cycle, no path of the dual map leads from
+the face on the left of this dart to the outer face without crossing the cycle. If the vertices of
+the cycle have finite degree, as on a finite map, then the choice of the dart does not matter. On a
+finite planar map drawn in the plane with this outer face unbounded, the left side of a
+counterclockwise cycle is its bounded side.
 
 Reversing a directed simple cycle does not change the outdegrees. The main result is Felsner's
 theorem: among the orientations of `H` with given outdegrees on a finite planar map, there is
 exactly one without a counterclockwise cycle, as soon as there is one orientation with these
 outdegrees.
 
-* *Existence* holds on every finite connected map. Reversing a counterclockwise cycle changes the
+* *Existence* holds on every connected map, planar or not, if `H` has finitely many edges and its
+  darts start at vertices of finite degree. Reversing a counterclockwise cycle changes the
   orientation by the difference of a function on the faces, with value `1` on the left side of the
-  cycle and `0` on the other faces. So an orientation for which the sum of such heights is least has
-  no counterclockwise cycle.
-* *Uniqueness* needs planarity. If two orientations have the same outdegrees, then the darts that
-  follow only the first one contain a simple cycle, and the reversed cycle follows the second one.
-  The outer face is not on both sides of this cycle, so the cycle is counterclockwise in one of the
-  two directions.
+  cycle and `0` on the other faces. So an orientation for which such a height function is minimal
+  has no counterclockwise cycle.
+* *Uniqueness* needs planarity. If two distinct orientations have the same outdegrees, then the
+  darts that follow only the first one contain a simple cycle, and the reversed cycle follows the
+  second one. The outer face is not on both sides of this cycle, so the cycle is counterclockwise in
+  one of the two directions.
 
 ## Main definitions
 
@@ -48,8 +50,11 @@ outdegrees.
   darts that follow the orientation.
 * `TauCeti.CombinatorialMap.IsSimpleCycle.outdegree_reverseOn`: reversing a directed simple cycle
   preserves the outdegrees.
+* `TauCeti.CombinatorialMap.IsSimpleCycle.hasCounterclockwiseCycle_or`: on a finite planar map, if a
+  nonempty simple cycle follows `o` and the reversed cycle follows `o'`, then `o` or `o'` has a
+  counterclockwise cycle.
 * `TauCeti.CombinatorialMap.IsConnected.exists_outdegree_eq_and_not_hasCounterclockwiseCycle`:
-  existence, on a finite connected map.
+  existence, on a connected map.
 * `TauCeti.CombinatorialMap.IsPlanar.eq_of_outdegree_eq_of_not_hasCounterclockwiseCycle`:
   uniqueness, on a finite planar map.
 * `TauCeti.CombinatorialMap.IsPlanar.existsUnique_outdegree_eq_and_not_hasCounterclockwiseCycle`:
@@ -77,8 +82,8 @@ variable {D : Type*} {M : CombinatorialMap D} {H : Graph M.Vertex M.Edge}
 
 variable (M) in
 /-- The dart `d` *follows* the orientation `o` of a graph `H` on the vertices and edges of `M`: its
-edge belongs to `H`, and is oriented from the vertex of `d` to that of `α d`. Both darts of a loop
-of `H` follow every orientation. -/
+edge belongs to `H`, and is oriented from the vertex of `d` to that of `α d`. If `H` is a subgraph
+of the multigraph of `M`, then both darts of a loop of `H` follow every orientation. -/
 def FollowsOrientation (o : H.Orientation) (d : D) : Prop :=
   ∃ e : E(H), e.val = M.edgeOf d ∧ (o.tail e).val = M.vertexOf d ∧
     (o.head e).val = M.vertexOf (M.α d)
@@ -132,7 +137,7 @@ theorem followsOrientation_or_followsOrientation_α (hH : H ≤ M.multigraph) (o
   refine h.imp (fun h ↦ ⟨⟨_, hd⟩, rfl, h⟩) fun h ↦ ⟨⟨_, hd⟩, (M.edgeOf_α d).symm, ?_⟩
   rwa [α_α]
 
-/-- Both darts of a loop follow every orientation. -/
+/-- Both darts of a loop of a subgraph of the multigraph of `M` follow every orientation. -/
 theorem followsOrientation_of_vertexOf_α_eq (hH : H ≤ M.multigraph) (o : H.Orientation) {d : D}
     (hd : M.edgeOf d ∈ E(H)) (h : M.vertexOf (M.α d) = M.vertexOf d) :
     M.FollowsOrientation o d := by
@@ -210,9 +215,10 @@ theorem outdegree_eq_ncard [H.Loopless] [Fintype E(H)] (hH : H ≤ M.multigraph)
 
 variable (M) in
 /-- The orientation `o` has a *counterclockwise* cycle, with respect to the outer face, the face of
-`r`. This is a simple cycle of darts that follow `o` such that no path of the dual map leads from a
-face on its left to the outer face without crossing the cycle. On a finite map it does not matter
-which dart of the cycle is used, by
+`r`. This is a simple cycle of darts that follow `o` such that, for some dart of the cycle, no path
+of the dual map leads from the face of this dart, on the left of the cycle, to the outer face
+without crossing the cycle. If the vertices of the cycle have finite degree, as on a finite map,
+then it does not matter which dart of the cycle is used, by
 `TauCeti.CombinatorialMap.IsSimpleCycle.dualReachableAvoiding_faceOf`. -/
 def HasCounterclockwiseCycle (r : D) (o : H.Orientation) : Prop :=
   ∃ (n : ℕ) (c : Fin n → D), M.IsSimpleCycle c ∧ (∀ i, M.FollowsOrientation o (c i)) ∧
@@ -283,6 +289,17 @@ theorem IsSimpleCycle.outdegree_reverseOn [Fintype E(H)] {o : H.Orientation} {n 
 
 /-! ### Existence and uniqueness -/
 
+/-- On a finite planar map, if a nonempty simple cycle follows the orientation `o` and the reversed
+cycle follows the orientation `o'`, then `o` or `o'` has a counterclockwise cycle. Indeed, the outer
+face is not on both sides of the cycle. -/
+theorem IsSimpleCycle.hasCounterclockwiseCycle_or [Finite D] (hM : M.IsPlanar) {n : ℕ}
+    {c : Fin n → D} (hc : M.IsSimpleCycle c) (hn : 0 < n) {o o' : H.Orientation}
+    (ho : ∀ i, M.FollowsOrientation o (c i)) (ho' : ∀ i, M.FollowsOrientation o' (M.α (c i)))
+    (r : D) : M.HasCounterclockwiseCycle r o ∨ M.HasCounterclockwiseCycle r o' := by
+  refine or_iff_not_imp_left.2 fun h ↦ ⟨n, _, hc.reverse, fun i ↦ ho' i.rev, ⟨0, hn⟩, ?_⟩
+  rw [range_edgeOf_α_rev, hc.dualReachableAvoiding_faceOf_α_iff_not hM _ ⟨0, hn⟩]
+  exact not_not.2 (not_not.1 fun h' ↦ h ⟨n, c, hc, ho, ⟨0, hn⟩, h'⟩)
+
 /-- On a finite planar map, a graph with an orientation without counterclockwise cycle has no loops.
 Indeed, both darts of a loop follow the orientation, and the outer face is not on the left of both
 of them. -/
@@ -296,14 +313,10 @@ theorem IsPlanar.loopless_of_not_hasCounterclockwiseCycle [Finite D] (hM : M.IsP
     have hα : M.vertexOf (M.α d) = M.vertexOf d := by
       rcases (h.mono hH).eq_and_eq_or_eq_and_eq (M.isLink_edgeOf d) with h | h
       exacts [h.2.symm.trans h.1, h.1.symm.trans h.2]
-    have hc := isSimpleCycle_singleton_iff.2 hα
-    have hleft := not_not.1 fun h' ↦ ho ⟨1, _, hc, fun i ↦ ?_, 0, h'⟩
-    · refine ho ⟨1, _, hc.reverse, fun i ↦ ?_, 0, ?_⟩
-      · simpa [Subsingleton.elim i.rev 0] using
-          followsOrientation_of_vertexOf_α_eq hH o hdα (by rw [α_α, hα])
-      · rw [range_edgeOf_α_rev, hc.dualReachableAvoiding_faceOf_α_iff_not hM _ 0]
-        exact not_not.2 hleft
-    · simpa [Subsingleton.elim i 0] using followsOrientation_of_vertexOf_α_eq hH o hd hα
+    have h₁ := followsOrientation_of_vertexOf_α_eq hH o hd hα
+    have h₂ := followsOrientation_of_vertexOf_α_eq hH o hdα (by rw [α_α, hα])
+    exact ((isSimpleCycle_singleton_iff.2 hα).hasCounterclockwiseCycle_or hM one_pos
+      (by simpa using h₁) (by simpa using h₂) r).elim ho ho
 
 /-- **Uniqueness of the orientation without counterclockwise cycle.** Let `H` be a graph formed by
 some edges of a finite planar map. If two orientations of `H` have the same
@@ -333,15 +346,10 @@ theorem IsPlanar.eq_of_outdegree_eq_of_not_hasCounterclockwiseCycle [Finite D] [
         {x | M.vertexOf x = M.vertexOf (M.α d) ∧ M.FollowsOrientation o' x} :=
       fun x hx ↦ ⟨hx.1, not_not.1 fun hx' ↦ hsub x ⟨hx.2, hx'⟩ hx.1⟩
     exact hαo ((Set.eq_of_subset_of_ncard_le hsub' hcard.ge).ge ⟨rfl, hαo'⟩).2
-  obtain ⟨n, c, hn, hc, hcS⟩ := exists_isSimpleCycle_of_forall_exists_vertexOf_eq hS
+  obtain ⟨n, c, hn, hc, hcS⟩ := exists_isSimpleCycle_of_forall_exists_vertexOf_eq (toFinite _) hS
     (fun d hd h ↦ hd.1.not_α h.1) hnext
-  -- The outer face is not on both sides of the cycle, so the cycle is counterclockwise for `o`, or
-  -- the reversed cycle is counterclockwise for `o'`.
-  have hleft := not_not.1 fun h ↦ ho ⟨n, c, hc, fun i ↦ (hcS i).1, ⟨0, hn⟩, h⟩
-  refine ho' ⟨n, _, hc.reverse, fun i ↦ ?_, ⟨0, hn⟩, ?_⟩
-  · exact (followsOrientation_α_iff hH (hcS _).1.edgeOf_mem).2 (hcS _).2
-  · rw [range_edgeOf_α_rev, hc.dualReachableAvoiding_faceOf_α_iff_not hM _ ⟨0, hn⟩]
-    exact not_not.2 hleft
+  exact (hc.hasCounterclockwiseCycle_or hM hn (fun i ↦ (hcS i).1)
+    (fun i ↦ (followsOrientation_α_iff hH (hcS i).1.edgeOf_mem).2 (hcS i).2) r).elim ho ho'
 
 variable (M) in
 open Classical in
@@ -350,11 +358,12 @@ private noncomputable def followIndicator (o : H.Orientation) (d : D) : ℤ :=
   if M.FollowsOrientation o d then 1 else 0
 
 open Classical in
-/-- Reversing a counterclockwise cycle changes an orientation by the difference of the indicator
-function of the left side of the cycle. -/
-private theorem IsSimpleCycle.followIndicator_sub [Finite D] [H.Loopless] (hM : M.IsConnected)
+/-- Reversing a counterclockwise cycle whose vertices have finite degree changes an orientation by
+the difference of the indicator function of the left side of the cycle. -/
+private theorem IsSimpleCycle.followIndicator_sub [H.Loopless] (hM : M.IsConnected)
     {o : H.Orientation} {n : ℕ} {c : Fin n → D} (hc : M.IsSimpleCycle c)
-    (ho : ∀ i, M.FollowsOrientation o (c i)) {i : Fin n} {f₀ : M.Face}
+    (hσ : ∀ i, c i ∈ periodicPts M.σ) (ho : ∀ i, M.FollowsOrientation o (c i)) {i : Fin n}
+    {f₀ : M.Face}
     (hi : ¬ M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (c i)) f₀) (d : D) :
     let g (f : M.Face) : ℤ :=
       if M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (c i)) f then 1 else 0
@@ -363,11 +372,11 @@ private theorem IsSimpleCycle.followIndicator_sub [Finite D] [H.Loopless] (hM : 
       g (M.faceOf d) - g (M.faceOf (M.α d)) := by
   intro g
   have hleft (j : Fin n) : g (M.faceOf (c j)) = 1 :=
-    ite_eq_left (hc.dualReachableAvoiding_faceOf i j)
+    ite_eq_left (hc.dualReachableAvoiding_faceOf hσ i j)
   -- The face `f₀` is joined to the right side, so the right side is not joined to the left side.
   have hright (j : Fin n) : g (M.faceOf (M.α (c j))) = 0 := ite_eq_right fun h ↦ hi <|
-    h.trans ((hc.dualReachableAvoiding_faceOf_α j i).trans
-      ((hc.dualReachableAvoiding_faceOf_or_faceOf_α hM i f₀).resolve_left hi))
+    h.trans ((hc.dualReachableAvoiding_faceOf_α hσ j i).trans
+      ((hc.dualReachableAvoiding_faceOf_or_faceOf_α hM hσ i f₀).resolve_left hi))
   by_cases hdc : M.edgeOf d ∈ range (M.edgeOf ∘ c)
   · obtain ⟨j, hj⟩ := hdc
     have hα := (ho j).not_α
@@ -389,13 +398,15 @@ private theorem IsSimpleCycle.followIndicator_sub [Finite D] [H.Loopless] (hM : 
     exact if_congr hfollow.symm rfl rfl
 
 /-- **Existence of an orientation without counterclockwise cycle.** Let `H` be a graph without loops
-on the vertices and edges of a finite connected map, which need not be planar. For every orientation
-of `H`, there is an orientation with the same outdegrees and no counterclockwise cycle. -/
-theorem IsConnected.exists_outdegree_eq_and_not_hasCounterclockwiseCycle [Finite D] [H.Loopless]
-    [Fintype E(H)] (hM : M.IsConnected) (r : D) (o₀ : H.Orientation) :
+on the vertices and edges of a connected map, which need not be planar. Suppose that `H` has
+finitely many edges, whose darts start at vertices of finite degree in the map. This is always the
+case on a finite map. Then for every orientation of `H`, there is an orientation with the same
+outdegrees and no counterclockwise cycle. -/
+theorem IsConnected.exists_outdegree_eq_and_not_hasCounterclockwiseCycle [H.Loopless]
+    [Fintype E(H)] (hM : M.IsConnected) (hσ : ∀ d, M.edgeOf d ∈ E(H) → d ∈ periodicPts M.σ) (r : D)
+    (o₀ : H.Orientation) :
     ∃ o : H.Orientation, o.outdegree = o₀.outdegree ∧ ¬ M.HasCounterclockwiseCycle r o := by
   classical
-  have := Fintype.ofFinite M.Face
   -- Consider the orientations `o` with these outdegrees whose difference with `o₀` is described by
   -- a height function `h o` on the faces, which vanishes on the outer face.
   let S := {o : H.Orientation // o.outdegree = o₀.outdegree ∧ ∃ h : M.Face → ℤ,
@@ -403,11 +414,11 @@ theorem IsConnected.exists_outdegree_eq_and_not_hasCounterclockwiseCycle [Finite
       h (M.faceOf d) - h (M.faceOf (M.α d))}
   choose h hr hh using fun o : S ↦ o.property.2
   have : Nonempty S := ⟨⟨o₀, rfl, 0, by simp⟩⟩
-  -- Take one with the least sum of heights. Reversing a counterclockwise cycle would decrease the
+  -- Take one with a minimal height function. Reversing a counterclockwise cycle would decrease the
   -- height by `1` on the left side of the cycle and keep it on the other faces.
-  obtain ⟨o, homin⟩ := Finite.exists_min fun o : S ↦ ∑ f, h o f
+  obtain ⟨o, -, homin⟩ := (finite_univ (α := S)).exists_minimalFor h _ univ_nonempty
   refine ⟨o.val, o.property.1, fun ⟨n, c, hc, ho, i, hi⟩ ↦ ?_⟩
-  have hflip := hc.followIndicator_sub hM ho hi
+  have hflip := hc.followIndicator_sub hM (fun j ↦ hσ _ (ho j).edgeOf_mem) ho hi
   set g : M.Face → ℤ := fun f ↦
     if M.DualReachableAvoiding (range (M.edgeOf ∘ c)) (M.faceOf (c i)) f then 1 else 0
   have hgr : g (M.faceOf r) = 0 := ite_eq_right hi
@@ -418,13 +429,11 @@ theorem IsConnected.exists_outdegree_eq_and_not_hasCounterclockwiseCycle [Finite
       (fun d ↦ by linarith [hh o d, hh o' d, hflip d]) f (M.faceOf r)
     simp only [hr, hgr] at this
     linarith
-  have hpos : 0 < ∑ f, g f :=
-    Finset.sum_pos' (fun f _ ↦ by simp only [g]; split_ifs <;> norm_num)
-      ⟨M.faceOf (c i), Finset.mem_univ _, by simp [g]⟩
-  have hsum : ∑ f, h o f = ∑ f, h o' f + ∑ f, g f := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun f _ ↦ hg f
-  linarith [homin o']
+  have hle : h o' ≤ h o := fun f ↦ by
+    have : 0 ≤ g f := by simp only [g]; split_ifs <;> norm_num
+    linarith [hg f]
+  have hgi : g (M.faceOf (c i)) = 1 := by simp [g]
+  linarith [homin (mem_univ o') hle (M.faceOf (c i)), hg (M.faceOf (c i))]
 
 /-- **Felsner's theorem.** Let `H` be a graph without loops formed by some edges of a finite planar
 map with an outer face, the face of `r`. Among the orientations of `H` with the same outdegrees as a
@@ -433,7 +442,8 @@ theorem IsPlanar.existsUnique_outdegree_eq_and_not_hasCounterclockwiseCycle [Fin
     [H.Loopless] [Fintype E(H)] (hM : M.IsPlanar) (hH : H ≤ M.multigraph) (r : D)
     (o₀ : H.Orientation) :
     ∃! o : H.Orientation, o.outdegree = o₀.outdegree ∧ ¬ M.HasCounterclockwiseCycle r o := by
-  obtain ⟨o, ho, hr⟩ := hM.isConnected.exists_outdegree_eq_and_not_hasCounterclockwiseCycle r o₀
+  obtain ⟨o, ho, hr⟩ := hM.isConnected.exists_outdegree_eq_and_not_hasCounterclockwiseCycle
+    (fun _ _ ↦ M.σ.injective.mem_periodicPts _) r o₀
   exact ⟨o, ⟨ho, hr⟩, fun o' ⟨ho', hr'⟩ ↦
     hM.eq_of_outdegree_eq_of_not_hasCounterclockwiseCycle hH (ho'.trans ho.symm) hr' hr⟩
 

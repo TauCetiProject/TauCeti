@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Graph.Incidence.Basic
 public import TauCeti.Combinatorics.Graph.Orientation.Basic
+import Mathlib.GroupTheory.Perm.ViaEmbedding
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Indegrees and outdegrees of multigraph orientations
@@ -89,22 +91,18 @@ theorem outdegree_reverseOn_range {ι : Type*} (o : Orientation G) {e : ι → G
     [DecidablePred (· ∈ Set.range e)] :
     (o.reverseOn (· ∈ Set.range e)).outdegree = o.outdegree := by
   classical
-  have := Finite.of_injective e he
-  have := Fintype.ofFinite ι
+  -- The new tails are the old ones, permuted by `π` along the walks.
+  have htail : (o.reverseOn (· ∈ Set.range e)).tail =
+      o.tail ∘ Equiv.Perm.viaEmbedding π ⟨e, he⟩ := by
+    funext x
+    rw [reverseOn_tail, Function.comp_apply]
+    split_ifs with hx
+    · obtain ⟨i, rfl⟩ := hx
+      exact (h i).trans (congrArg o.tail (Equiv.Perm.viaEmbedding_apply π ⟨e, he⟩ i).symm)
+    · rw [Equiv.Perm.viaEmbedding_apply_of_notMem π ⟨e, he⟩ x hx]
   funext v
-  have hsum (t : G.edgeSet → G.vertexSet) : #{x | t x = v} =
-      (∑ x with x ∉ Set.range e, if t x = v then 1 else 0) +
-        ∑ i, if t (e i) = v then 1 else 0 := by
-    rw [card_filter, ← sum_filter_not_add_sum_filter univ (· ∈ Set.range e)]
-    congr 1
-    rw [← sum_image (f := fun x ↦ if t x = v then 1 else 0) he.injOn]
-    exact sum_congr (by ext; simp) fun _ _ ↦ rfl
-  rw [outdegree_def, outdegree_def, hsum, hsum]
-  congr 1
-  · refine sum_congr rfl fun x hx ↦ ?_
-    rw [reverseOn_tail, ite_eq_right (mem_filter.1 hx).2]
-  · simp only [reverseOn_tail, Set.mem_range_self, ↓reduceIte, h]
-    exact Equiv.sum_comp π fun i ↦ if o.tail (e i) = v then 1 else 0
+  rw [outdegree_def, outdegree_def, htail]
+  exact TauCeti.card_filter_comp_perm o.tail _ v
 
 /-- Reversing different edges `e i` that form directed closed walks does not change the indegrees.
 The permutation `π` gives the next edge: the head of `e i` is the tail of `e (π i)`. -/

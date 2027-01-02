@@ -14,7 +14,6 @@ import TauCeti.Combinatorics.CombinatorialMap.Dual
 import TauCeti.Data.ZMod.Two
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PeriodicPts.Bool
-import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.LinearAlgebra.FixedSubmodule.CycleSum
 
 /-!
@@ -106,16 +105,6 @@ theorem IsPlanar.exists_vertex_potential_iff [Finite D] {K : Type*} [Field K] (h
   simp only [hpot, Equiv.Perm.exists_eq_sub_comp_iff hcard, ← facePerm_def, ← faceDegree_def]
   refine and_congr_left' (forall_congr' fun d ↦ ?_)
   simp [M.isPerfectMatching_α, birkhoffSum_succ_apply, eq_neg_iff_add_eq_zero, add_comm]
-
-/-- The sum of a function on the darts along the rotation at a vertex, from one dart of this vertex
-until the rotation comes back to it, is the sum over the darts of this vertex. -/
-theorem birkhoffSum_σ_vertexDegree [Fintype D] [DecidableEq M.Vertex] {K : Type*}
-    [AddCommMonoid K] (w : D → K) (d : D) :
-    birkhoffSum M.σ w (M.vertexDegree d) d = ∑ x with M.vertexOf x = M.vertexOf d, w x := by
-  classical
-  simp only [birkhoffSum, vertexDegree_def, ← Equiv.Perm.coe_pow]
-  rw [Equiv.Perm.sum_range_minimalPeriod]
-  simp only [← vertexOf_eq_vertexOf_iff, eq_comm]
 
 variable {M} in
 /-- **Face potentials on a planar map.** A function `w` on the darts of a planar map, with values in

@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
+public import TauCeti.Combinatorics.Graph.Connectivity.Walk.Basic
 public import TauCeti.Combinatorics.PermutationTriple.BranchPoints
 public import TauCeti.Combinatorics.PermutationTriple.Mirror
+import TauCeti.Combinatorics.Graph.Connectivity.Walk.Maps
+import TauCeti.Combinatorics.Graph.Delete
 import TauCeti.GroupTheory.Perm.Basic
 
 /-!
@@ -20,12 +24,18 @@ It exchanges the vertices with the faces, keeping their degrees, and it preserve
 connectedness. When there are finitely many darts it also preserves the Euler characteristic, the
 genus and planarity. A rooted map and its dual have the same root, since they have the same darts.
 
+A path of the dual map goes from face to face of `M`, crossing an edge at each step. The file also
+studies the relation between two faces that are joined by such a path without crossing a given set
+of edges.
+
 ## Main definitions
 
 * `TauCeti.CombinatorialMap.dual`: the dual map.
 * `TauCeti.CombinatorialMap.dualVertexEquiv`, `TauCeti.CombinatorialMap.dualEdgeEquiv`,
   `TauCeti.CombinatorialMap.dualFaceEquiv`: the bijections from the vertices, edges and faces of a
   map to the faces, edges and vertices of its dual.
+* `TauCeti.CombinatorialMap.DualReachableAvoiding`: two faces are joined by a path of the dual map
+  that does not cross a given set of edges.
 
 ## Main statements
 
@@ -42,6 +52,8 @@ genus and planarity. A rooted map and its dual have the same root, since they ha
   and planarity.
 * `TauCeti.CombinatorialMap.toPermutationTriple_dual`: the triple of the dual is the mirror of the
   triple with the branch points `0` and `∞` exchanged.
+* `TauCeti.CombinatorialMap.DualReachableAvoiding.apply_eq`: a function on the faces that takes the
+  same value on the two sides of every edge outside `F` is constant along the paths avoiding `F`.
 
 ## References
 
@@ -234,6 +246,102 @@ theorem isPlanar_dual_iff : M.dual.IsPlanar ↔ M.IsPlanar := by
   rw [isPlanar_iff, isPlanar_iff, isConnected_dual_iff, eulerChar_dual]
 
 end Finite
+
+/-! ### Paths of faces that avoid a set of edges -/
+
+/-- The faces `f` and `g` are joined by a path of the dual map that does not cross an edge of `F`:
+the corresponding vertices of the dual are reachable from each other in its multigraph after the
+edges of `F` are deleted. -/
+def DualReachableAvoiding (F : Set M.Edge) (f g : M.Face) : Prop :=
+  (M.dual.multigraph.deleteEdges (M.dualEdgeEquiv '' F)).Reachable
+    (M.dualFaceEquiv f) (M.dualFaceEquiv g)
+
+section DualReachableAvoiding
+
+variable {M} {F : Set M.Edge} {f g k : M.Face}
+
+/-- Two faces are joined by a path avoiding `F` iff the corresponding vertices of the dual are
+reachable from each other when the edges of `F` are deleted. -/
+theorem dualReachableAvoiding_iff_reachable :
+    M.DualReachableAvoiding F f g ↔
+      (M.dual.multigraph.deleteEdges (M.dualEdgeEquiv '' F)).Reachable
+        (M.dualFaceEquiv f) (M.dualFaceEquiv g) := Iff.rfl
+
+namespace DualReachableAvoiding
+
+/-- Every face is joined to itself. -/
+@[refl, simp]
+protected theorem refl (F : Set M.Edge) (f : M.Face) : M.DualReachableAvoiding F f f :=
+  Graph.Reachable.refl (by simp)
+
+/-- Two paths of faces avoiding `F` can be composed. -/
+@[trans]
+protected theorem trans (h : M.DualReachableAvoiding F f g) (h' : M.DualReachableAvoiding F g k) :
+    M.DualReachableAvoiding F f k :=
+  Graph.Reachable.trans h h'
+
+/-- A path of faces avoiding `F` can be reversed. -/
+@[symm]
+protected theorem symm (h : M.DualReachableAvoiding F f g) : M.DualReachableAvoiding F g f :=
+  Graph.Reachable.symm h
+
+/-- Two faces that are joined are joined to the same faces. -/
+protected theorem congr_right (h : M.DualReachableAvoiding F f g) :
+    M.DualReachableAvoiding F k f ↔ M.DualReachableAvoiding F k g :=
+  ⟨fun h' ↦ h'.trans h, fun h' ↦ h'.trans h.symm⟩
+
+/-- A path of faces that avoids a set of edges avoids every smaller set. -/
+protected theorem anti {F' : Set M.Edge} (hF : F ⊆ F') (h : M.DualReachableAvoiding F' f g) :
+    M.DualReachableAvoiding F f g :=
+  Graph.Reachable.mono (Graph.deleteEdges_anti_right _ (Set.image_mono hF)) h
+
+end DualReachableAvoiding
+
+/-- The two sides of an edge that does not belong to `F` are joined by a path avoiding `F`. -/
+theorem dualReachableAvoiding_of_edgeOf_notMem {d : D} (hd : M.edgeOf d ∉ F) :
+    M.DualReachableAvoiding F (M.faceOf d) (M.faceOf (M.α d)) := by
+  refine Graph.IsLink.reachable (e := M.dualEdgeEquiv (M.edgeOf d)) ?_
+  rw [Graph.deleteEdges_isLink, M.dualEdgeEquiv.injective.mem_set_image]
+  exact ⟨by simpa using M.dual.isLink_edgeOf d, hd⟩
+
+/-- Two faces are joined by a path avoiding `F` iff they are joined by a sequence of faces in which
+consecutive faces are the two sides of an edge that does not belong to `F`. -/
+theorem dualReachableAvoiding_iff_reflTransGen :
+    M.DualReachableAvoiding F f g ↔ Relation.ReflTransGen
+      (fun f g ↦ ∃ d, M.edgeOf d ∉ F ∧ M.faceOf d = f ∧ M.faceOf (M.α d) = g) f g := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · suffices H : ∀ x y, (M.dual.multigraph.deleteEdges (M.dualEdgeEquiv '' F)).Walk x y →
+        Relation.ReflTransGen
+          (fun f g ↦ ∃ d, M.edgeOf d ∉ F ∧ M.faceOf d = f ∧ M.faceOf (M.α d) = g)
+          (M.dualFaceEquiv.symm x) (M.dualFaceEquiv.symm y) by
+      simpa using (dualReachableAvoiding_iff_reachable.1 h).elim (H _ _)
+    intro x y p
+    induction p with
+    | nil => exact .refl
+    | cons e he _ ih =>
+      rw [Graph.deleteEdges_isLink, multigraph_isLink_iff] at he
+      obtain ⟨⟨d, rfl, rfl, rfl⟩, hd⟩ := he
+      rw [← dualEdgeEquiv_edgeOf, M.dualEdgeEquiv.injective.mem_set_image] at hd
+      exact .head ⟨d, hd, by simp, by simp⟩ ih
+  · induction h with
+    | refl => exact .refl _ _
+    | tail _ hstep ih =>
+      obtain ⟨d, hd, rfl, rfl⟩ := hstep
+      exact ih.trans (dualReachableAvoiding_of_edgeOf_notMem hd)
+
+/-- A function on the faces that takes the same value on the two sides of every edge not in `F` is
+constant along the paths of faces avoiding `F`. -/
+theorem DualReachableAvoiding.apply_eq {β : Type*} {h : M.Face → β}
+    (hfg : M.DualReachableAvoiding F f g)
+    (hh : ∀ d, M.edgeOf d ∉ F → h (M.faceOf (M.α d)) = h (M.faceOf d)) : h f = h g := by
+  rw [dualReachableAvoiding_iff_reflTransGen] at hfg
+  induction hfg with
+  | refl => rfl
+  | tail _ hstep ih =>
+    obtain ⟨d, hd, rfl, rfl⟩ := hstep
+    rw [ih, hh d hd]
+
+end DualReachableAvoiding
 
 /-- **The triple of the dual.** Through a numbering of the darts, the triple of the dual is the
 mirror of the triple of the map with the branch points `0` and `∞` exchanged. The mirror appears
