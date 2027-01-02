@@ -19,13 +19,14 @@ and `sin z`. The local uniformity is expressed by letting `z` converge along the
 
 ## Main results
 
-* `TauCeti.tendsto_jacobiThetaThree_comap_im_atTop`,
-  `TauCeti.tendsto_jacobiThetaFour_comap_im_atTop`: `θ₃(z|τ) → 1` and `θ₄(z|τ) → 1` as
+* `Filter.Tendsto.jacobiThetaThree_comap_im_atTop`,
+  `Filter.Tendsto.jacobiThetaFour_comap_im_atTop`: `θ₃(z|τ) → 1` and `θ₄(z|τ) → 1` as
   `im τ → ∞` and `z → z₀`.
-* `TauCeti.tendsto_jacobiThetaTwo_div_jacobiThetaTwo_zero_comap_im_atTop`,
-  `TauCeti.tendsto_jacobiThetaOne_div_jacobiThetaTwo_zero_comap_im_atTop`:
+* `Filter.Tendsto.jacobiThetaTwo_div_jacobiThetaTwo_zero_comap_im_atTop`,
+  `Filter.Tendsto.jacobiThetaOne_div_jacobiThetaTwo_zero_comap_im_atTop`:
   `θ₂(z|τ)/θ₂(0|τ) → cos z₀` and `θ₁(z|τ)/θ₂(0|τ) → sin z₀` as `im τ → ∞` and `z → z₀`.
-* `TauCeti.tendsto_deriv_deriv_jacobiThetaFour_comap_im_atTop`: `θ₄′′(z|τ) → 0` as `im τ → ∞`.
+* `TauCeti.tendstoLocallyUniformly_deriv_deriv_jacobiThetaFour_comap_im_atTop`: `θ₄′′(z|τ) → 0`
+  locally uniformly in `z` as `im τ → ∞`.
 * `TauCeti.tendsto_jacobiThetaThree_zero_comap_im_atTop`: `θ₃(0|τ) → 1` as `im τ → ∞`.
 * `TauCeti.tendsto_jacobiThetaFour_zero_comap_im_atTop`: `θ₄(0|τ) → 1` as `im τ → ∞`.
 
@@ -52,26 +53,27 @@ variable {α : Type*} {l : Filter α} {z τ : α → ℂ} {z₀ : ℂ}
 /-! ### The theta functions -/
 
 /-- `θ₃(z|τ) → 1` as `im τ → ∞` and `z → z₀`. -/
-theorem tendsto_jacobiThetaThree_comap_im_atTop (hz : Tendsto z l (𝓝 z₀))
+theorem _root_.Filter.Tendsto.jacobiThetaThree_comap_im_atTop (hz : Tendsto z l (𝓝 z₀))
     (hτ : Tendsto τ l (comap im atTop)) :
     Tendsto (fun x ↦ jacobiThetaThree (z x) (τ x)) l (𝓝 1) := by
   simp only [jacobiThetaThree_def]
-  exact tendsto_jacobiTheta₂_comap_im_atTop (hz.div_const _) hτ
+  exact Tendsto.jacobiTheta₂_comap_im_atTop (hz.div_const _) hτ
 
 /-- `θ₄(z|τ) → 1` as `im τ → ∞` and `z → z₀`. -/
-theorem tendsto_jacobiThetaFour_comap_im_atTop (hz : Tendsto z l (𝓝 z₀))
+theorem _root_.Filter.Tendsto.jacobiThetaFour_comap_im_atTop (hz : Tendsto z l (𝓝 z₀))
     (hτ : Tendsto τ l (comap im atTop)) :
     Tendsto (fun x ↦ jacobiThetaFour (z x) (τ x)) l (𝓝 1) := by
   simp only [jacobiThetaFour_def]
-  exact tendsto_jacobiTheta₂_comap_im_atTop ((hz.div_const _).add_const _) hτ
+  exact Tendsto.jacobiTheta₂_comap_im_atTop ((hz.div_const _).add_const _) hτ
 
 /-- `θ₂(z|τ)/θ₂(0|τ) → cos z₀` as `im τ → ∞` and `z → z₀`. -/
-theorem tendsto_jacobiThetaTwo_div_jacobiThetaTwo_zero_comap_im_atTop (hz : Tendsto z l (𝓝 z₀))
+theorem _root_.Filter.Tendsto.jacobiThetaTwo_div_jacobiThetaTwo_zero_comap_im_atTop
+    (hz : Tendsto z l (𝓝 z₀))
     (hτ : Tendsto τ l (comap im atTop)) :
     Tendsto (fun x ↦ jacobiThetaTwo (z x) (τ x) / jacobiThetaTwo 0 (τ x)) l (𝓝 (cos z₀)) := by
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  have hnum := tendsto_jacobiTheta₂_add_div_two_comap_im_atTop (hz.div_const (π : ℂ)) hτ
-  have hden := tendsto_jacobiTheta₂_add_div_two_comap_im_atTop
+  have hnum := Tendsto.jacobiTheta₂_add_div_two_comap_im_atTop (hz.div_const (π : ℂ)) hτ
+  have hden := Tendsto.jacobiTheta₂_add_div_two_comap_im_atTop
     (tendsto_const_nhds (x := (0 : ℂ) / π)) hτ
   have hexp : Tendsto (fun x ↦ cexp (I * z x)) l (𝓝 (cexp (I * z₀))) :=
     (continuous_exp.tendsto _).comp (hz.const_mul I)
@@ -97,39 +99,41 @@ theorem tendsto_jacobiThetaTwo_div_jacobiThetaTwo_zero_comap_im_atTop (hz : Tend
   exact ((hexp.mul hnum).div hden (by simp)).congr fun x ↦ (hquot x).symm
 
 /-- `θ₁(z|τ)/θ₂(0|τ) → sin z₀` as `im τ → ∞` and `z → z₀`. -/
-theorem tendsto_jacobiThetaOne_div_jacobiThetaTwo_zero_comap_im_atTop (hz : Tendsto z l (𝓝 z₀))
+theorem _root_.Filter.Tendsto.jacobiThetaOne_div_jacobiThetaTwo_zero_comap_im_atTop
+    (hz : Tendsto z l (𝓝 z₀))
     (hτ : Tendsto τ l (comap im atTop)) :
     Tendsto (fun x ↦ jacobiThetaOne (z x) (τ x) / jacobiThetaTwo 0 (τ x)) l (𝓝 (sin z₀)) := by
   rw [← cos_sub_pi_div_two]
-  refine (tendsto_jacobiThetaTwo_div_jacobiThetaTwo_zero_comap_im_atTop
+  refine (Tendsto.jacobiThetaTwo_div_jacobiThetaTwo_zero_comap_im_atTop
     (hz.sub_const _) hτ).congr fun x ↦ ?_
   rw [← jacobiThetaOne_add_pi_div_two, sub_add_cancel]
 
-/-- For every `z`, the second derivative of `θ₄(·|τ)` at `z` tends to `0` as `im τ → ∞`. -/
-theorem tendsto_deriv_deriv_jacobiThetaFour_comap_im_atTop (z : ℂ) :
-    Tendsto (fun τ ↦ deriv (deriv (jacobiThetaFour · τ)) z) (comap im atTop) (𝓝 0) := by
+/-- The second derivative of `θ₄(·|τ)` tends to `0` locally uniformly as `im τ → ∞`. -/
+theorem tendstoLocallyUniformly_deriv_deriv_jacobiThetaFour_comap_im_atTop :
+    TendstoLocallyUniformly (fun τ ↦ deriv (deriv (jacobiThetaFour · τ))) (fun _ ↦ 0)
+      (comap im atTop) := by
   have h : TendstoLocallyUniformlyOn (fun τ w ↦ jacobiThetaFour w τ) (fun _ ↦ 1)
       (comap im atTop) Set.univ := by
     rw [isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto]
     exact fun w _ ↦ tendsto_const_nhds.prodMk_nhds
-      (tendsto_jacobiThetaFour_comap_im_atTop tendsto_snd tendsto_fst) |>.mono_right
+      (Tendsto.jacobiThetaFour_comap_im_atTop tendsto_snd tendsto_fst) |>.mono_right
         (nhds_le_uniformity _)
   have hτ : ∀ᶠ τ : ℂ in comap im atTop, 0 < τ.im := tendsto_comap.eventually_gt_atTop 0
   have h' := (h.deriv (hτ.mono fun τ hτ ↦ (differentiable_jacobiThetaFour hτ).differentiableOn)
     isOpen_univ).deriv (hτ.mono fun τ hτ ↦
       ((differentiable_jacobiThetaFour hτ).differentiableOn.deriv isOpen_univ)) isOpen_univ
-  simpa using h'.tendsto_at (Set.mem_univ z)
+  simpa [Function.comp_def] using tendstoLocallyUniformlyOn_univ.mp h'
 
 /-! ### The theta constants -/
 
 /-- `θ₃(0|τ) → 1` as `im τ → ∞`. -/
 theorem tendsto_jacobiThetaThree_zero_comap_im_atTop :
     Tendsto (fun τ ↦ jacobiThetaThree 0 τ) (comap im atTop) (𝓝 1) :=
-  tendsto_jacobiThetaThree_comap_im_atTop tendsto_const_nhds tendsto_id
+  Tendsto.jacobiThetaThree_comap_im_atTop tendsto_const_nhds tendsto_id
 
 /-- `θ₄(0|τ) → 1` as `im τ → ∞`. -/
 theorem tendsto_jacobiThetaFour_zero_comap_im_atTop :
     Tendsto (fun τ ↦ jacobiThetaFour 0 τ) (comap im atTop) (𝓝 1) :=
-  tendsto_jacobiThetaFour_comap_im_atTop tendsto_const_nhds tendsto_id
+  Tendsto.jacobiThetaFour_comap_im_atTop tendsto_const_nhds tendsto_id
 
 end TauCeti
