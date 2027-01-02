@@ -138,7 +138,7 @@ theorem _root_.LipschitzOnWith.ae_isQStronglyDifferentiableWithinAt_of_mem {Q : 
   have hQ1 : (1 : ℝ) ≤ Q := by
     exact_mod_cast (Sym.card_coe (s := u x)) ▸ Multiset.card_pos_iff_exists_mem.2 ⟨a, ha⟩
   obtain ⟨K, L, rfl, g, h, hK, hL, hgh, hne, hg, hh⟩ :=
-    (isBounded_ball.subset inter_subset_right).exists_pos_eq_append_of_lipschitz
+    (isBounded_ball.subset inter_subset_right).exists_pos_eq_append_of_lipschitzOnWith
       (hu.mono inter_subset_left) hxB' ha hb (hrab.trans_le' (by gcongr))
   refine ⟨ball x r, isOpen_ball, mem_ball_self hr, ?_⟩
   filter_upwards [ih K (by omega) hg, ih L (by omega) hh] with y hyg hyh hyB'

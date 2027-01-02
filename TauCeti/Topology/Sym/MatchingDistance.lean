@@ -26,10 +26,11 @@ are far enough apart for an optimal matching to respect them
 (`Sym.qDist_append_append_sq_of_forall_lt`).
 
 For a pseudometric space `α` the matching distance is the distance of a pseudometric on `Sym α n`
-(`Sym.instPseudoMetricSpace`, `Sym.dist_eq_qDist`), pulled back from the orbit space along a
-homeomorphism, so its topology is the quotient topology that `Sym α n` already carries. Lipschitz
-maps into unordered tuples are therefore those of Mathlib's `LipschitzOnWith`. The lemmas at the end
-of the file treat concatenations, `n` copies of one map, and one-point tuples.
+(`Sym.instPseudoMetricSpace`, `Sym.dist_eq_qDist`), pulled back from the orbit space along the
+homeomorphism `Sym.orbitRelQuotientHomeomorph`, so its topology is the quotient topology that
+`Sym α n` already carries. Lipschitz maps into unordered tuples are therefore those of Mathlib's
+`LipschitzOnWith`. The lemmas at the end of the file treat concatenations, `n` copies of one map, and
+one-point tuples.
 -/
 
 public section
@@ -49,6 +50,35 @@ theorem mk_toLp_eq_mk_toLp_iff {p : ℝ≥0∞} {f g : Fin n → α} :
   rw [Quotient.eq, orbitRel_apply, eq_comm (a := ofFn f), ofFn_eq_ofFn_iff,
     ← TauCeti.mem_orbit_domMulAct_iff]
   simp only [mem_orbit_iff, ← toLp_smul, (toLp_injective p).eq_iff]
+
+section Homeomorph
+
+variable [TopologicalSpace α]
+
+variable (p : ℝ≥0∞) (α n) in
+/-- The orbit space of the permutation action on ℓᵖ is the symmetric power: the orbit of an ordered
+tuple corresponds to its underlying unordered tuple. -/
+noncomputable def orbitRelQuotientHomeomorph :
+    orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp p fun _ : Fin n ↦ α) ≃ₜ Sym α n :=
+  (isQuotientMap_ofFn.comp
+    (PiLp.homeomorph p fun _ : Fin n ↦ α).isQuotientMap).orbitRelQuotientHomeomorph fun x y ↦ by
+      rw [← orbitRel_apply, ← Quotient.eq]
+      -- `PiLp.homeomorph` is `ofLp` by definition, and Mathlib has no lemma evaluating it
+      exact (mk_toLp_eq_mk_toLp_iff (f := ofLp x) (g := ofLp y)).symm
+
+/-- The orbit of the ordered tuple `f` corresponds to the unordered tuple of its entries. -/
+@[simp]
+theorem orbitRelQuotientHomeomorph_mk_toLp (p : ℝ≥0∞) (f : Fin n → α) :
+    orbitRelQuotientHomeomorph α n p ⟦toLp p f⟧ = ofFn f :=
+  Topology.IsQuotientMap.orbitRelQuotientHomeomorph_mk _ _ (toLp p f)
+
+/-- The unordered tuple of the entries of `f` corresponds to the orbit of `f`. -/
+@[simp]
+theorem orbitRelQuotientHomeomorph_symm_ofFn (p : ℝ≥0∞) (f : Fin n → α) :
+    (orbitRelQuotientHomeomorph α n p).symm (ofFn f) = ⟦toLp p f⟧ := by
+  rw [Homeomorph.symm_apply_eq, orbitRelQuotientHomeomorph_mk_toLp]
+
+end Homeomorph
 
 section
 
@@ -271,21 +301,16 @@ theorem qDist_self (s : Sym α n) : qDist s s = 0 := by
 /-- The matching distance makes the unordered tuples of points of a pseudometric space a
 pseudometric space. Its topology is the quotient topology of `Sym.instTopologicalSpace`. -/
 noncomputable instance instPseudoMetricSpace : PseudoMetricSpace (Sym α n) :=
-  ((isQuotientMap_ofFn.comp
-    (PiLp.homeomorph 2 fun _ : Fin n ↦ α).isQuotientMap).orbitRelQuotientHomeomorph
-      (G := (Equiv.Perm (Fin n))ᵈᵐᵃ) fun _ _ ↦ by
-        exact (mk_toLp_eq_mk_toLp_iff.symm.trans Quotient.eq).trans
-          orbitRel_apply).symm.isInducing.comapPseudoMetricSpace
+  (orbitRelQuotientHomeomorph α n 2).symm.isEmbedding.comapPseudoMetricSpace
 
-/-- The distance of the pseudometric space `Sym α n` is the matching distance. -/
+/-- The distance of the pseudometric space `Sym α n` is the matching distance, which is the `simp`
+normal form. -/
+@[simp]
 theorem dist_eq_qDist (s t : Sym α n) : dist s t = qDist s t := by
   obtain ⟨f, rfl⟩ := ofFn_surjective s
   obtain ⟨g, rfl⟩ := ofFn_surjective t
-  rw [qDist_ofFn]
-  -- the instance is pulled back, so its distance is by definition that of the images
-  exact congrArg₂ (dist (α := orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp 2 fun _ : Fin n ↦ α)))
-    (Topology.IsQuotientMap.orbitRelQuotientHomeomorph_symm_apply _ _ (toLp 2 f))
-    (Topology.IsQuotientMap.orbitRelQuotientHomeomorph_symm_apply _ _ (toLp 2 g))
+  rw [← (orbitRelQuotientHomeomorph α n 2).symm.isEmbedding.to_isometry.dist_eq,
+    orbitRelQuotientHomeomorph_symm_ofFn, orbitRelQuotientHomeomorph_symm_ofFn, qDist_ofFn]
 
 /-- For a metric space `α` the matching distance makes `Sym α n` a metric space. -/
 noncomputable instance instMetricSpace {β : Type*} [MetricSpace β] : MetricSpace (Sym β n) :=

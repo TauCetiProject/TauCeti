@@ -23,8 +23,8 @@ respects the groups, and the squared matching distances of the two parts add up 
 If any two values of `f` on `B` are at matching distance at most `r`, and one value has two points
 further apart than `3 (N - 1) r`, where `N ≤ Q` is the number of distinct points of this value, this
 additivity holds for all pairs of points of `B` (`TauCeti.exists_pos_eq_append_of_forall_qDist_le`).
-`Bornology.IsBounded.exists_pos_eq_append_of_lipschitz` is the resulting splitting of a Lipschitz
-`Q`-valued map, into parts that are Lipschitz with the same constant, on a bounded set on
+`Bornology.IsBounded.exists_pos_eq_append_of_lipschitzOnWith` is the resulting splitting of a
+Lipschitz `Q`-valued map, into parts that are Lipschitz with the same constant, on a bounded set on
 which one value has two points further apart than `3 (Q - 1) C diam B`, where `C` is the Lipschitz
 constant. It is the step by which statements on `Q`-valued maps are proved by induction on `Q`.
 
@@ -110,8 +110,8 @@ theorem exists_pos_eq_append_of_forall_qDist_le [DecidableEq α] {Q : ℕ} {f : 
 `x₀ ∈ B` has two points further apart than `3 * (Q - 1) * C * diam B`. Then on `B` the map `f` is
 the concatenation of a `K`-valued and an `L`-valued map, `K + L = Q` with `K, L > 0`, which are
 `C`-Lipschitz on `B` and have no point in common at any `x ∈ B`. -/
-theorem _root_.Bornology.IsBounded.exists_pos_eq_append_of_lipschitz [PseudoMetricSpace X] {Q : ℕ}
-    {f : X → Sym α Q} {B : Set X} (hB : Bornology.IsBounded B) {C : ℝ≥0}
+theorem _root_.Bornology.IsBounded.exists_pos_eq_append_of_lipschitzOnWith [PseudoMetricSpace X]
+    {Q : ℕ} {f : X → Sym α Q} {B : Set X} (hB : Bornology.IsBounded B) {C : ℝ≥0}
     (hf : LipschitzOnWith C f B) {x₀ : X} (hx₀ : x₀ ∈ B) {a b : α}
     (ha : a ∈ f x₀) (hb : b ∈ f x₀) (hab : 3 * ((Q : ℝ) - 1) * (C * diam B) < dist a b) :
     ∃ (K L : ℕ) (hKL : K + L = Q) (g : X → Sym α K) (h : X → Sym α L), 0 < K ∧ 0 < L ∧
