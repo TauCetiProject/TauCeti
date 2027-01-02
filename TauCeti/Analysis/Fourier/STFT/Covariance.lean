@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.STFT.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Star
 public import TauCeti.MeasureTheory.Group.Inversion
 public import Mathlib.Analysis.Fourier.LpSpace
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Fourier.LpSpace.Modulation
 import TauCeti.Analysis.InnerProductSpace.L2.Star
 import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -39,6 +40,9 @@ In the last three cases the modulus of the new coefficient is the modulus of a c
 composed with a volume-preserving map of phase space, so integrability and the `L¹` norm carry
 over between the two coefficients.
 
+Similarly, if a bounded operator `A` on `L²` satisfies `A π(z) g = c π(w) g'` with `|c| = 1`,
+then `V_g' f(w) = c V_g (A* f)(z)`.
+
 ## Main declarations
 
 * `TauCeti.TimeFrequencyAnalysis.integrable_stft_shift_iff` and
@@ -58,6 +62,8 @@ over between the two coefficients.
   `TauCeti.TimeFrequencyAnalysis.integral_norm_stft_negLpₗᵢ`,
   `TauCeti.TimeFrequencyAnalysis.integral_norm_stft_star` and
   `TauCeti.TimeFrequencyAnalysis.integral_norm_stft_fourier`.
+* `TauCeti.TimeFrequencyAnalysis.stft_eq_mul_stft_adjoint`: the coefficient against a window moved
+  by a bounded operator.
 
 ## References
 
@@ -158,6 +164,17 @@ theorem star_shift (z : E × E) (g : H) : star (shift z g) = shift (z.1, -z.2) (
 theorem stft_star (g f : H) (z : E × E) :
     stft g (star f) z = conj (stft (star g) f (z.1, -z.2)) := by
   rw [stft_apply, stft_apply, ← star_shift, ← inner_conj_symm, Lp.inner_star_comm]
+
+/-! ### Operators carrying shifted windows to shifted windows -/
+
+/-- If a bounded operator `A` carries `π(z) g` to `c π(w) g'` for a phase `c`, then
+`V_g' f(w) = c V_g (A* f)(z)` for every signal `f`. -/
+theorem stft_eq_mul_stft_adjoint {A : H →L[ℂ] H} {c : Circle} {g g' : H} {z w : E × E}
+    (hA : A (shift z g) = (c : ℂ) • shift w g') (f : H) :
+    stft g' f w = c * stft g (A.adjoint f) z := by
+  rw [stft_apply, stft_apply, ContinuousLinearMap.adjoint_inner_right, hA, inner_smul_left,
+    ← Circle.coe_inv_eq_conj, ← mul_assoc, ← Circle.coe_mul, mul_inv_cancel, Circle.coe_one,
+    one_mul]
 
 /-! ### The Fourier transform -/
 
