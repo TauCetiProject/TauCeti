@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.CovarianceBilin
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.RankOne
 import TauCeti.Probability.Moments.Covariance.Operator
 
@@ -156,11 +157,11 @@ theorem centeredCovariance_trace (X : Ω → H) (hX : AEStronglyMeasurable X μ)
 
 variable [IsFiniteMeasure μ]
 
+omit [TopologicalSpace.SeparableSpace H] [CompleteSpace H] in
 /-- The law of the centered random element `X - E X` has a finite second moment. -/
 theorem memLp_id_map_sub_integral {X : Ω → H} (hX : MemLp X 2 μ) :
     MemLp id 2 (μ.map fun ω ↦ X ω - ∫ ω', X ω' ∂μ) :=
-  (memLp_map_measure_iff aestronglyMeasurable_id
-    hX.sub_integral.aestronglyMeasurable.aemeasurable).2 hX.sub_integral
+  hX.sub_integral.id_map
 
 omit [TopologicalSpace.SeparableSpace H] in
 /-- **The covariance identity**: `⟪C x, y⟫` is the mixed second moment
@@ -201,15 +202,21 @@ theorem inner_centeredCovariance_id_eq_covarianceBilin (ν : Measure H) [IsFinit
     (x y : H) : ⟪centeredCovariance ν id x, y⟫ = covarianceBilin ν x y := by
   rw [inner_centeredCovariance_eq_covarianceBilin ν aemeasurable_id, Measure.map_id]
 
+omit [TopologicalSpace.SeparableSpace H] in
 /-- The centered covariance operator maps `x` to `E ⟪X - m, x⟫ (X - m)`. -/
 theorem centeredCovariance_apply {X : Ω → H} (hX : MemLp X 2 μ) (x : H) :
     centeredCovariance μ X x =
       ∫ ω, ⟪X ω - ∫ ω', X ω' ∂μ, x⟫ • (X ω - ∫ ω', X ω' ∂μ) ∂μ := by
-  have hY := hX.sub_integral.aestronglyMeasurable.aemeasurable
+  have hY := hX.sub_integral.aestronglyMeasurable
+  have hid := hY.aestronglyMeasurable_id_map
+  have hm : AEStronglyMeasurable (fun y ↦ ⟪x, y⟫ • y)
+      (μ.map fun ω ↦ X ω - ∫ ω', X ω' ∂μ) := by
+    simpa only [id] using hid.const_inner.fun_smul hid
   rw [centeredCovariance_def, covarianceOperator_apply (memLp_id_map_sub_integral μ hX),
-    integral_map hY (by fun_prop)]
+    integral_map hY.aemeasurable hm]
   simp_rw [real_inner_comm x]
 
+omit [TopologicalSpace.SeparableSpace H] in
 /-- The centered covariance operator is the integral of the rank-one operators
 `(X - m) ⊗ (X - m)`, that is `x ↦ ⟪X - m, x⟫ • (X - m)`. -/
 theorem integral_rankOne_sub_integral {X : Ω → H} (hX : MemLp X 2 μ) :
@@ -279,6 +286,7 @@ section Probability
 
 variable [IsProbabilityMeasure μ]
 
+omit [TopologicalSpace.SeparableSpace H] [IsFiniteMeasure μ] in
 /-- A constant random element has centered covariance `0`, unlike its uncentered covariance
 operator `x ↦ ⟪x, c⟫ c`. -/
 @[simp]

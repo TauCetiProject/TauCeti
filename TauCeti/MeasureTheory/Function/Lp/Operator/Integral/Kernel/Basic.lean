@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.HilbertSchmidt
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
 /-!
@@ -29,6 +30,8 @@ with given values.
 * `TauCeti.isKernelOperatorL2_zero`, `TauCeti.IsKernelOperatorL2.smul`,
   `TauCeti.IsKernelOperatorL2.neg`, `TauCeti.IsKernelOperatorL2.add`: the predicate is compatible
   with the linear operations, the last for square-integrable functions.
+* `TauCeti.isKernelOperatorL2_integralOperatorL2_toLp_comp`: the composition of the integral
+  operators of two square-integrable functions, with the composed kernel.
 * `TauCeti.IsKernelOperatorL2.congr_kernel`: the predicate depends on `k` only up to
   `μ ⊗ ν`-null sets.
 * `TauCeti.IsKernelOperatorL2.unique`: an operator is determined by a function of which it is the
@@ -141,6 +144,50 @@ theorem isKernelOperatorL2_iff_of_memLp {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 �
 theorem isKernelOperatorL2_integralOperatorL2_toLp {k : α × β → 𝕜} (hk : MemLp k 2 (μ.prod ν)) :
     IsKernelOperatorL2 (integralOperatorL2 μ ν (hk.toLp k)) k :=
   (isKernelOperatorL2_iff_of_memLp hk).2 rfl
+
+section Composition
+
+variable {γ : Type*} {mγ : MeasurableSpace γ} {ρ : Measure γ} [SFinite ρ]
+
+/-- The composition theorem below when the first space is a point. -/
+private theorem isKernelOperatorL2_integralOperatorL2_toLp_comp_unit {k : Unit × β → 𝕜}
+    {l : β × γ → 𝕜} (hk : MemLp k 2 ((Measure.dirac ()).prod ν)) (hl : MemLp l 2 (ν.prod ρ)) :
+    IsKernelOperatorL2
+      (integralOperatorL2 (Measure.dirac ()) ν (hk.toLp k) ∘L integralOperatorL2 ν ρ (hl.toLp l))
+      fun p ↦ ∫ y, k (p.1, y) * l (y, p.2) ∂ν := by
+  rw [← integralOperatorL2_compKernel]
+  refine (isKernelOperatorL2_integralOperatorL2 _).congr_kernel ((coeFn_compKernel _ _).trans ?_)
+  have h₁ := Measure.quasiMeasurePreserving_fst (μ := Measure.dirac ()) (ν := ρ) |>.ae
+    (Measure.ae_ae_of_ae_prod hk.coeFn_toLp)
+  have h₂ := Measure.quasiMeasurePreserving_snd (μ := Measure.dirac ()) (ν := ρ) |>.ae
+    (Measure.ae_ae_of_ae_prod (Measure.measurePreserving_swap.quasiMeasurePreserving.ae
+      hl.coeFn_toLp))
+  filter_upwards [h₁, h₂] with p hp hp'
+  refine integral_congr_ae ?_
+  filter_upwards [hp, hp'] with y hy hy'
+  rw [Prod.swap_prod_mk] at hy'
+  rw [hy, hy']
+
+/-- **Composition.** For square-integrable functions `k` and `l` with integral operators `T_k` and
+`T_l`, the composition `T_k ∘ T_l` is the integral operator of
+`(x, z) ↦ ∫ k (x, y) * l (y, z) dν(y)`. -/
+theorem isKernelOperatorL2_integralOperatorL2_toLp_comp {k : α × β → 𝕜} {l : β × γ → 𝕜}
+    (hk : MemLp k 2 (μ.prod ν)) (hl : MemLp l 2 (ν.prod ρ)) :
+    IsKernelOperatorL2 (integralOperatorL2 μ ν (hk.toLp k) ∘L integralOperatorL2 ν ρ (hl.toLp l))
+      fun p ↦ ∫ y, k (p.1, y) * l (y, p.2) ∂ν := by
+  intro g
+  filter_upwards [isKernelOperatorL2_integralOperatorL2_toLp hk
+    (integralOperatorL2 ν ρ (hl.toLp l) g), hk.ae_memLp_prod_right] with x hx hkx
+  -- For fixed `x`, the section `k (x, ·)` is a square-integrable kernel over a one-point space.
+  have hkx' : MemLp (fun p : Unit × β ↦ k (x, p.2)) 2 ((Measure.dirac ()).prod ν) :=
+    hkx.comp_measurePreserving measurePreserving_snd
+  have h₁ := isKernelOperatorL2_integralOperatorL2_toLp_comp_unit hkx' hl g
+  have h₂ := isKernelOperatorL2_integralOperatorL2_toLp hkx'
+    (integralOperatorL2 ν ρ (hl.toLp l) g)
+  simp only [ae_dirac_eq, Filter.EventuallyEq, Filter.eventually_pure] at h₁ h₂
+  rw [ContinuousLinearMap.comp_apply, hx, ← h₂, ← h₁, ContinuousLinearMap.comp_apply]
+
+end Composition
 
 /-- `T + S` is the integral operator of `k + k'` when `T` and `S` are the integral operators of
 the square-integrable functions `k` and `k'`. -/
