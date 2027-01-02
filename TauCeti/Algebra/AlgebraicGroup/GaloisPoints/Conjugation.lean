@@ -134,6 +134,15 @@ theorem inv_comp_scalarConj_eq_conjIso_iff {σ : L ≃ₐ[k] L}
       e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom := by
   rw [Iso.inv_comp_eq, _root_.CommHopfAlgCat.hom_ext_iff, hom_ofHom]
 
+/-- The relation `σ(ψ) = ψ ∘ Ad(g)` as an equality of isomorphisms, with the conjugate isomorphism
+`TauCeti.CommHopfAlgCat.scalarConjIso`. -/
+theorem scalarConjIso_eq_trans_conjIso_iff {σ : L ≃ₐ[k] L}
+    {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L} :
+    scalarConjIso σ e = e ≪≫ conjIso g ↔
+      e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom := by
+  rw [Iso.ext_iff, scalarConjIso_hom, Iso.trans_hom, _root_.CommHopfAlgCat.hom_ext_iff,
+    _root_.CommHopfAlgCat.hom_ofHom]
+
 /-- In a commutative affine group, conjugation is trivial. -/
 theorem conjIso_of_isCocomm [Coalgebra.IsCocomm k H] (g : GaloisPoints k H L) :
     conjIso g = Iso.refl _ := by

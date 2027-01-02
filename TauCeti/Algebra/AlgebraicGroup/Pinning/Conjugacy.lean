@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.TorusConjugacy
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.Borel.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
+import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Pinning.SimpleRoot
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
@@ -37,6 +40,10 @@ applies because the simple roots are linearly independent and the unit group of 
 closed field is divisible. Over `ℚ` it fails: the pinning of `SL₂` with the root vector `2 E₁₂` is
 not conjugate to the standard one.
 
+An automorphism which is the identity on a maximal torus preserves the Borel subgroups containing
+it, so it changes a pinning with this torus only in the root vectors. By the same argument it is
+then the inner automorphism of a point of the torus.
+
 The statement on the stabilizer holds over every domain of characteristic zero. A point that
 normalizes the torus and the Borel subgroup lies in the torus, so its inner automorphism acts
 trivially on the characters.
@@ -46,6 +53,9 @@ trivially on the characters.
 * `TauCeti.Pinning.exists_comapOfIso_innerConjugationIso_eq_reindex`: any two pinnings over an
   algebraically closed field of characteristic zero are conjugate, up to reindexing.
   `TauCeti.Pinning.exists_comapOfIso_innerAut_eq_reindex` states this for `innerAut`.
+* `TauCeti.SplitMaximalTorus.fixingAut_eq_range_innerAut_comp_mapDomain`: over such a field, the
+  automorphisms which are the identity on a maximal torus are the inner automorphisms of the points
+  of the torus.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_eq_reindex_iff`: the inner automorphism of a point
   carries a pinning to a reindexing of itself exactly when the point is central and the reindexing
   is trivial.
@@ -62,6 +72,7 @@ trivially on the characters.
 * B. Conrad, *Reductive Group Schemes* (2014), Theorem 6.1.17 and Proposition 7.1.6.
 * T. A. Springer, *Reductive groups*, in *Automorphic Forms, Representations and L-functions*
   (1979), Proposition 2.13.
+* J. S. Milne, *Algebraic Groups* (2017), Theorem 23.25.
 -/
 
 public section
@@ -113,6 +124,46 @@ theorem exists_comapOfIso_innerAut_eq_reindex (P P' : Pinning k H r) :
     ∃ x φ, P'.comapOfIso (H.innerAut x).asIso = P.reindex φ := by
   obtain ⟨x, φ, h⟩ := exists_comapOfIso_innerConjugationIso_eq_reindex P' P
   exact ⟨x⁻¹, φ, by rwa [CommHopfAlgCat.innerAut_asIso, inv_inv]⟩
+
+omit [Algebra.Smooth k H] in
+/-- **The automorphisms of a reductive group which are the identity on a maximal torus are inner**:
+over an algebraically closed field of characteristic zero they are the inner automorphisms of the
+points of the torus. Over `ℚ` there are others: conjugation by `diag(2, 1)` on `SL₂` is the identity
+on the diagonal torus, but it is not the inner automorphism of a point of `SL₂(ℚ)`. -/
+theorem _root_.TauCeti.SplitMaximalTorus.fixingAut_eq_range_innerAut_comp_mapDomain
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) :
+    T.fixingAut = (H.innerAut.comp (BialgHom.mapDomain (A := k) T.coordinateMap.hom)).range := by
+  have := hH.smooth
+  refine le_antisymm (fun σ hσ ↦ ?_) ?_
+  · obtain ⟨P, rfl⟩ := T.exists_pinning_torus_eq hH
+    have htorus : (P.comapOfIso σ.asIso).torus = P.torus :=
+      (P.comapOfIso_torus _).trans (P.torus.mem_fixingAut_iff.mp hσ)
+    -- The automorphism preserves the simple roots, so it preserves the Borel subgroup too.
+    have hborel : P.borel = (P.comapOfIso σ.asIso).borel := by
+      refine P.torus.borel_eq_of_isSimpleRoot_imp P.reductive P.isBorel P.borel_le_torus
+        (P.comapOfIso σ.asIso).isBorel (htorus ▸ (P.comapOfIso σ.asIso).borel_le_torus)
+        fun α hα ↦ ?_
+      have h := (P.isSimpleRoot_comapOfIso_iff σ.asIso α).mpr hα
+      rw [htorus] at h
+      exact h.isPositiveRoot
+    obtain ⟨t, ht⟩ := P.forall_exists_comapOfIso_innerConjugationIso_eq_iff.mpr
+      (SplitMaximalTorus.simpleRootValues_surjective <| P.torus.linearIndepOn_isSimpleRoot
+        P.reductive P.isBorel P.borel_le_torus) (P.comapOfIso σ.asIso) htorus.symm hborel
+    refine ⟨t⁻¹, Aut.ext ?_⟩
+    rw [MonoidHom.comp_apply, CommHopfAlgCat.innerAut_asIso, map_inv, inv_inv]
+    exact P.comapOfIso_injective ht
+  · rintro _ ⟨t, rfl⟩
+    exact T.innerAut_mapDomain_mem_fixingAut t
+
+omit [Algebra.Smooth k H] in
+/-- Over an algebraically closed field of characteristic zero, every automorphism of a reductive
+group which is the identity on a maximal torus is inner. -/
+theorem _root_.TauCeti.SplitMaximalTorus.fixingAut_le_range_innerAut
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) : T.fixingAut ≤ H.innerAut.range := by
+  rw [T.fixingAut_eq_range_innerAut_comp_mapDomain hH, MonoidHom.range_comp]
+  exact Subgroup.map_le_range _ _
 
 private theorem eq_refl_of_comapOfIso_innerConjugationIso_eq_reindex_of_isAlgClosed
     (P : Pinning k H r) {g : WithConv (H →ₐ[k] k)} {φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)}

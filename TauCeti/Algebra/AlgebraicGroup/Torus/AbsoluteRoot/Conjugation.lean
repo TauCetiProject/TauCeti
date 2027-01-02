@@ -47,8 +47,8 @@ Here `ψ` is given by its coordinate map `e`, from the coordinate algebra of `G'
   automorphisms.
 * `TauCeti.HopfIdeal.IsCharacterConjugation.apply_mem_absoluteRoots_iff`: they match the absolute
   roots.
-* `TauCeti.HopfIdeal.IsCharacterConjugation.conj_galois`: they are stable under the Galois
-  automorphisms which change `ψ` by an inner automorphism.
+* `TauCeti.HopfIdeal.IsCharacterConjugation.scalarConjIso`: a Galois automorphism `σ` carries those
+  for `ψ` to those for `σ(ψ)`.
 
 ## References
 
@@ -171,17 +171,19 @@ theorem IsCharacterConjugation.apply_mem_absoluteRoots_iff (h : IsCharacterConju
     ← Derivation.nontrivialAdjointWeights_comp_bialgEquiv (_root_.CommHopfAlgCat.ofIso e),
     CommHopfAlgCat.coe_ofIso]
 
-/-- **The absolute Galois group acts on the isomorphisms induced by conjugation**: if `u` is induced
-by conjugation through `ψ`, and `σ(ψ) = ψ ∘ Ad(g)` for a point `g` of `G` over the algebraic
-closure, then `σ ∘ u ∘ σ⁻¹` is induced by conjugation through `ψ` too. The assumption on `ψ` holds
-with `g = 1` if `ψ` is defined over `k`. -/
-theorem IsCharacterConjugation.conj_galois (h : IsCharacterConjugation e hT hT' u)
-    {σ : Field.absoluteGaloisGroup k} {g : GaloisPoints k H.obj (AlgebraicClosure k)}
-    (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso g).hom).hom) :
-    IsCharacterConjugation e hT hT' (((MulDistribMulAction.toMulAut _ _ σ).symm.trans u).trans
-      (MulDistribMulAction.toMulAut _ _ σ)) := by
+/-- **The Galois conjugate of an isomorphism induced by conjugation**: if `u` is induced by
+conjugation through `ψ`, then `σ ∘ u ∘ σ⁻¹` is induced by conjugation through the conjugate `σ(ψ)`,
+for every absolute Galois automorphism `σ`. If `σ(ψ) = ψ ∘ Ad(g)`, for instance if `ψ` is defined
+over `k`, then it is induced by conjugation through `ψ` too, by
+`TauCeti.HopfIdeal.isCharacterConjugation_trans_conjIso_iff`. -/
+theorem IsCharacterConjugation.scalarConjIso (h : IsCharacterConjugation e hT hT' u)
+    (σ : Field.absoluteGaloisGroup k) :
+    IsCharacterConjugation
+      (CommHopfAlgCat.scalarConjIso (Field.absoluteGaloisGroup.toAlgEquiv σ) e) hT hT'
+      (((MulDistribMulAction.toMulAut _ _ σ).symm.trans u).trans
+        (MulDistribMulAction.toMulAut _ _ σ)) := by
   rw [CommHopfAlgCat.toMulAut_absoluteGaloisGroup, CommHopfAlgCat.toMulAut_absoluteGaloisGroup,
-    ← isCharacterConjugation_trans_conjIso_iff g, isCharacterConjugation_iff, Iso.trans_hom, ← hσ]
+    isCharacterConjugation_iff, CommHopfAlgCat.scalarConjIso_hom, _root_.CommHopfAlgCat.hom_ofHom]
   exact (isCharacterConjugation_iff.mp h).conj_toMulAut _
 
 /-- **The characters of maximal tori of isomorphic groups are isomorphic through a conjugation.**
