@@ -37,10 +37,7 @@ theorem eLpNorm_edist_add_div_two_two_uniformMeasure_sq {a b : ℝ} (hab : a ≤
 /-- The exponential function is in `L^p` of the uniform law for every `p`, `∞` included, and every
 pair of endpoints. -/
 theorem memLp_exp_uniformMeasure {a b : ℝ} (p : ℝ≥0∞) : MemLp Real.exp p (uniformMeasure a b) :=
-  memLp_of_bounded (a := Real.exp a) (b := Real.exp b)
-    (ae_mem_Ioc_uniformMeasure.mono fun _ h ↦
-      ⟨Real.exp_le_exp.2 h.1.le, Real.exp_le_exp.2 h.2⟩)
-    Real.continuous_exp.aestronglyMeasurable p
+  memLp_uniformMeasure_of_continuous Real.continuous_exp p
 
 /-- The variance of `e^U` for `U` uniform on `[0, 1]`. -/
 theorem variance_exp_uniformMeasure :

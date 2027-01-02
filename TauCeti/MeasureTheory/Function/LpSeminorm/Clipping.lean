@@ -26,7 +26,8 @@ membership) of an a.e. strongly measurable real function after clipping, and
 integrable on a finite measure.
 `TauCeti.tendsto_eLpNorm_max_min_smul_sub` gives finite-exponent `Lᵖ` convergence of the scalar
 products with the clipped multipliers to `b • f` whenever `b • f` lies in `Lᵖ`, without any
-topology on the domain.
+topology on the domain. For integrable `b • f` their integrals converge to that of `b • f`
+(`MeasureTheory.AEStronglyMeasurable.tendsto_integral_max_min_smul`).
 
 The expression `max (-M) (min M x)` is the real-valued form of `Set.projIcc`.
 
@@ -84,6 +85,24 @@ namespace TauCeti
 open Filter
 open scoped Topology
 
+/-- If `b` and `b • f` are a.e. strongly measurable, so is the product of `f` with the clipped
+multiplier, although `f` need not be. -/
+private theorem aestronglyMeasurable_max_min_smul {X F : Type*} [MeasurableSpace X] {μ : Measure X}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {b : X → ℝ} {f : X → F}
+    (hb : AEStronglyMeasurable b μ) (hbf : AEStronglyMeasurable (fun x ↦ b x • f x) μ) {M : ℝ}
+    (hM : 0 ≤ M) : AEStronglyMeasurable (fun x ↦ max (-M) (min M (b x)) • f x) μ := by
+  have hcont : Continuous (fun t : ℝ ↦ max (-M) (min M t)) := by fun_prop
+  refine (((hcont.comp_aestronglyMeasurable hb).div₀ hb).smul hbf).congr (.of_forall fun x ↦ ?_)
+  by_cases hx : b x = 0
+  · simp [hx, min_eq_right hM, max_eq_right (neg_nonpos.mpr hM)]
+  · simp [smul_smul, div_mul_cancel₀ _ hx]
+
+/-- Clipping the multiplier to `[-M, M]`, `0 ≤ M`, does not increase the norm of the product. -/
+private theorem norm_max_min_smul_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {M : ℝ}
+    (hM : 0 ≤ M) (t : ℝ) (v : F) : ‖max (-M) (min M t) • v‖ ≤ ‖t • v‖ := by
+  simp only [norm_smul, Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_right (abs_max_min_le_abs hM t) (norm_nonneg v)
+
 /-- Scalar products with the clipped multipliers converge to `b • f` in every finite-exponent
 `Lᵖ` space whenever `b • f` lies there. No topology on the domain or integrability of the
 multiplier alone is required, nor is measurability of `f` separately. -/
@@ -93,17 +112,11 @@ theorem tendsto_eLpNorm_max_min_smul_sub {X F : Type*} [MeasurableSpace X] {μ :
     (hbf : MemLp (fun x ↦ b x • f x) p μ) :
     Tendsto (fun M : ℝ ↦ eLpNorm
       (fun x ↦ max (-M) (min M (b x)) • f x - b x • f x) p μ) atTop (𝓝 0) := by
-  have hcont (M : ℝ) : Continuous (fun t : ℝ ↦ max (-M) (min M t)) := by fun_prop
   refine tendsto_eLpNorm_sub_of_ae_tendsto (C := 2) hp
-    ((eventually_ge_atTop 0).mono fun M hM ↦ ?_) hbf
+    ((eventually_ge_atTop 0).mono fun M hM ↦
+      aestronglyMeasurable_max_min_smul hb hbf.aestronglyMeasurable hM) hbf
     ((eventually_ge_atTop 0).mono fun M hM ↦ .of_forall fun x ↦ ?_)
     (.of_forall fun x ↦ tendsto_const_nhds.congr' ?_)
-  · convert (((hcont M).comp_aestronglyMeasurable hb).div₀ hb).smul
-      hbf.aestronglyMeasurable using 1
-    funext x
-    by_cases hx : b x = 0
-    · simp [hx, min_eq_right hM, max_eq_right (neg_nonpos.mpr hM)]
-    · simp [smul_smul, div_mul_cancel₀ _ hx]
   · simp only [ENNReal.coe_ofNat]
     rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_ofNat,
       ← ENNReal.ofReal_mul (by positivity)]
@@ -111,12 +124,21 @@ theorem tendsto_eLpNorm_max_min_smul_sub {X F : Type*} [MeasurableSpace X] {μ :
     calc
       ‖max (-M) (min M (b x)) • f x - b x • f x‖ ≤
           ‖max (-M) (min M (b x)) • f x‖ + ‖b x • f x‖ := norm_sub_le _ _
-      _ ≤ ‖b x • f x‖ + ‖b x • f x‖ := by
-        simp only [norm_smul, Real.norm_eq_abs]
-        exact add_le_add
-          (mul_le_mul_of_nonneg_right (abs_max_min_le_abs hM (b x)) (norm_nonneg (f x))) le_rfl
+      _ ≤ ‖b x • f x‖ + ‖b x • f x‖ := add_le_add (norm_max_min_smul_le hM _ _) le_rfl
       _ = 2 * ‖b x • f x‖ := (two_mul _).symm
   · filter_upwards [eventually_ge_atTop |b x|] with M hM
     rw [max_neg_min_eq_self_of_abs_le hM]
+
+/-- **Clipping a multiplier does not change the integral in the limit**: if `b` is a.e. strongly
+measurable and `b • f` is integrable, the integrals of the products of `f` with the multiplier `b`
+clipped to `[-M, M]` tend to `∫ b • f` as `M → ∞`. Neither `b` nor `f` need be integrable. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.tendsto_integral_max_min_smul {X F : Type*}
+    [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup F] [NormedSpace ℝ F] {b : X → ℝ}
+    {f : X → F} (hb : AEStronglyMeasurable b μ) (hbf : Integrable (fun x ↦ b x • f x) μ) :
+    Tendsto (fun M : ℝ ↦ ∫ x, max (-M) (min M (b x)) • f x ∂μ) atTop (𝓝 (∫ x, b x • f x ∂μ)) :=
+  tendsto_integral_of_L1' _ ((eventually_ge_atTop 0).mono fun _ hM ↦
+    hbf.mono (aestronglyMeasurable_max_min_smul hb hbf.aestronglyMeasurable hM)
+      (.of_forall fun _ ↦ norm_max_min_smul_le hM _ _))
+    (tendsto_eLpNorm_max_min_smul_sub ENNReal.one_ne_top hb (memLp_one_iff_integrable.2 hbf))
 
 end TauCeti
