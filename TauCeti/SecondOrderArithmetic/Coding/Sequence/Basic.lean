@@ -273,8 +273,7 @@ theorem isBinarySeqCode_iff_lt_two {s l : N} :
   refine ⟨fun h => ⟨h.1, fun _ _ _ hj => h.lt_two_of_seqAt hB hI hj⟩,
     fun ⟨hs, hlt⟩ => ⟨hs, fun i j hi hj => ?_⟩⟩
   rcases (le_def j one).mp ((lt_add_one_iff hB).mp (hlt i j hi hj)) with h | rfl
-  · exact .inl (le_antisymm hB hI
-      ((lt_add_one_iff hB).mp (by rwa [zero_add hB hI])) (zero_le hB hI j))
+  · exact .inl ((lt_one_iff_eq_zero hB hI).mp h)
   · exact .inr rfl
 
 end Properties
@@ -441,8 +440,7 @@ theorem concatSeq_one_iff_extendsSeq {s l t j u : N} (ht : IsSeqCode t one)
     fun h => ⟨h.1, ht, h.2.1, fun i y hi => (h.2.2.1 i y hi).symm, fun i y hi => ?_⟩⟩
   · have hz := (h.2.2.2.2 zero j (zero_lt_one hB hI)).mpr hj
     rwa [add_zero hB] at hz
-  · have hi0 : i = zero := le_antisymm hB hI
-      ((lt_add_one_iff hB).mp (by rwa [zero_add hB hI])) (zero_le hB hI i)
+  · have hi0 : i = zero := (lt_one_iff_eq_zero hB hI).mp hi
     subst hi0
     rw [add_zero hB]
     exact ⟨fun hy => h.2.1.eq_of_seqAt hB hI hy h.2.2.2 ▸ hj,
@@ -486,6 +484,13 @@ theorem concatSeq_zero_left {s l : N} (hs : IsSeqCode s l) :
   ⟨isSeqCode_zero_zero hB, hs, by rwa [zero_add hB hI],
     fun i _ hi => absurd hi (not_lt_zero hB i),
     fun i y _ => by rw [zero_add hB hI]⟩
+
+/-- Every coded sequence of length `1` is vacuously strictly increasing. -/
+theorem isIncSeq_one_iff {s : N} : IsIncSeq s one ↔ IsSeqCode s one := by
+  rw [isIncSeq_def]
+  refine ⟨fun h => h.1, fun hs => ⟨hs, fun i₁ i₂ _ _ h12 h2 => ?_⟩⟩
+  rw [(lt_one_iff_eq_zero hB hI).mp h2] at h12
+  exact absurd h12 (not_lt_zero hB i₁)
 
 /-- Any prefix of a strictly increasing sequence is strictly increasing of at most the same
 length. -/
