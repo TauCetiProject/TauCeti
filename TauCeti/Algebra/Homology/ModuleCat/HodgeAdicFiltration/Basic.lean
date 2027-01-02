@@ -51,7 +51,8 @@ filtration.
 * `CochainComplex.isStrictlyGE_hodgeAdicFiltration`: if `f` acts as zero on `C`, then `Fⁱ C`
   vanishes in the degrees `n < i`.
 * `CochainComplex.shortExact_hodgeAdicFiltration`: the short exact sequence
-  `0 ⟶ Fⁱ C ⟶ Fⁱ⁺¹ C ⟶ Fⁱ⁺¹ D ⟶ 0` for a surjection `C ⟶ D` with kernel `f C`.
+  `0 ⟶ Fⁱ C ⟶ Fⁱ⁺¹ C ⟶ Fⁱ⁺¹ D ⟶ 0` for a surjection `C ⟶ D` with kernel `f C`, if `f` is a
+  nonzerodivisor on the terms of `C`.
 
 ## References
 
@@ -430,7 +431,8 @@ theorem shortExact_hodgeAdicFiltration (hC : ∀ n, IsSMulRegular (C.X n) f)
     exact ⟨(⟨_, mem_hodgeAdicSubmodule_iff.2 ⟨y, rfl⟩⟩ : C.hodgeAdicSubmodule f (i + 1) n),
       Subtype.ext (by simp [hy])⟩
 
-/-- The short exact sequence `0 ⟶ Fⁱ C ⟶ Fⁱ⁺¹ C ⟶ Fⁱ⁺¹ (C / f) ⟶ 0` for the reduction `C / f`. -/
+/-- If `f` is a nonzerodivisor on the terms of `C`, multiplication by `f` and the projection to the
+reduction `C / f` form a short exact sequence `0 ⟶ Fⁱ C ⟶ Fⁱ⁺¹ C ⟶ Fⁱ⁺¹ (C / f) ⟶ 0`. -/
 theorem shortExact_hodgeAdicFiltration_quotSMulTop (hC : ∀ n, IsSMulRegular (C.X n) f) (i : ℤ) :
     (ShortComplex.mk _ _ (hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero
       (C.moduleCatToQuotSMulTop f)

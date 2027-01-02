@@ -91,9 +91,10 @@ private lemma smul_d_rescale {i n : ℤ} {x : C.hodgeAdicSubmodule f i n}
   rw [rescale_eq hC (b := (n - i).toNat) (by lia) hy, map_smul, smul_smul, ← pow_succ',
     rescale_eq hC (b := (n - i).toNat + 1) (by lia) hx'.symm]
 
-/-- **The map from step `i` of the filtration to the colimit**: the cochain map from `Fⁱ C` to `C`
-with the differential `f d` that sends `f ^ max (i - n) 0 • y` to `f ^ max (n - i) 0 • y` in
-degree `n` (`CochainComplex.hodgeAdicFiltrationRescale_f_apply_eq`). -/
+/-- **The map from step `i` of the filtration to the colimit**, for a nonzerodivisor `f` on the
+terms of `C`: the cochain map from `Fⁱ C` to `C` with the differential `f d` that sends
+`f ^ max (i - n) 0 • y` to `f ^ max (n - i) 0 • y` in degree `n`
+(`CochainComplex.hodgeAdicFiltrationRescale_f_apply_eq`). -/
 noncomputable def hodgeAdicFiltrationRescale (i : ℤ) :
     C.hodgeAdicFiltration f i ⟶ C.smulDifferential f where
   f n := ModuleCat.ofHom (rescale hC i n)
@@ -128,6 +129,8 @@ lemma hodgeAdicFiltrationLE_comp_hodgeAdicFiltrationRescale {i j : ℤ} (h : j �
   refine (hodgeAdicFiltrationRescale_f_apply_eq hC (b := (i - j).toNat + (n - i).toNat) (by lia)
     (hy.trans (hodgeAdicFiltrationLE_f_apply_val h x).symm)).trans ?_
   rw [pow_add, mul_smul, ← hodgeAdicFiltrationRescale_f_apply_eq hC (by lia) hy]
+  rw [HomologicalComplex.smul_f_apply, ModuleCat.hom_smul, LinearMap.smul_apply]
+  -- The sides differ only in the spelling of the application of a morphism of `ModuleCat`.
   rfl
 
 /-- The maps to the colimit are compatible with multiplication by `f`. -/

@@ -142,10 +142,11 @@ theorem exists_smul_eq_koszulCochainsInt_iff {r : R} {n : ℤ} {ω : koszulCocha
     (∃ ν, r • ν = ω) ↔ ∀ J, ∃ m, r • m = ω.val J := by
   refine ⟨?_, fun H ↦ ?_⟩
   · rintro ⟨ν, rfl⟩ J
-    exact ⟨ν.val J, rfl⟩
+    exact ⟨ν.val J, by rw [Submodule.coe_smul, Pi.smul_apply]⟩
   · choose m hm using H
     obtain ⟨ν, hν⟩ := exists_koszulCochainsInt_apply_eq (R := R) n m
-    exact ⟨ν, koszulCochainsInt_ext fun J hJ ↦ (congrArg (r • ·) (hν J hJ)).trans (hm J)⟩
+    exact ⟨ν, koszulCochainsInt_ext fun J hJ ↦ by
+      rw [Submodule.coe_smul, Pi.smul_apply, hν J hJ, hm]⟩
 
 variable [LinearOrder ι]
 
@@ -336,8 +337,10 @@ noncomputable def koszulCochainComplexSMulDifferentialIso (hDD' : ∀ i, D' i = 
     ext ω : 2
     -- The components are identities, so the two composites are the differentials by definition.
     refine Subtype.ext ((koszulCochainComplex_d_apply _ hD' rfl ω).trans ?_)
-    rw [koszulCochainDifferential_smul, LinearMap.smul_apply]
-    exact (congrArg (h • ·) (koszulCochainComplex_d_apply D hD rfl ω)).symm)
+    rw [koszulCochainDifferential_smul, LinearMap.smul_apply,
+      ← koszulCochainComplex_d_apply D hD rfl ω, ← koszulCochainComplex_X_smul_val]
+    exact congrArg Subtype.val (HomologicalComplex.smulDifferential_d_apply
+      (K := koszulCochainComplex D hD) h ω).symm)
 
 /-- The isomorphism does not change the underlying cochain. -/
 @[simp]
