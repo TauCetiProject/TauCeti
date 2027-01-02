@@ -37,6 +37,12 @@ def torusTheta : CombinatorialMap (Fin 6) where
   α_involutive := by unfold Function.Involutive; decide
   α_free := by decide
 
+/-- The rotation of the three parallel edges is `(0 2 4)(1 3 5)`. -/
+theorem torusTheta_σ : torusTheta.σ = finRotate 6 ^ 2 := (rfl)
+
+/-- The edge involution of the three parallel edges is `(0 1)(2 3)(4 5)`. -/
+theorem torusTheta_α : torusTheta.α = swap 0 1 * swap 2 3 * swap 4 5 := (rfl)
+
 /-- The three parallel edges form a connected map. -/
 theorem isConnected_torusTheta : torusTheta.IsConnected := by
   rw [← isConnected_toPermutationTriple_iff _ (Equiv.refl _), toPermutationTriple_refl]

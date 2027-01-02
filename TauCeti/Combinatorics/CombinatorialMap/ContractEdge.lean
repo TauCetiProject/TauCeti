@@ -26,9 +26,9 @@ faces and the connected components are kept, and so is the total genus. The only
 edge both of whose ends have degree `1`. It is a whole component of the map, and this component
 disappears with its two vertices and its face, because maps have no isolated vertices.
 
-Contracting a loop cuts its vertex into two portions, as deleting an edge with the same face on
-both sides cuts this face. The statements that assume `M.vertexOf r ≠ M.vertexOf (M.α r)` exclude
-this case.
+Contracting a loop cuts its vertex into two portions, either of which can be empty, as deleting an
+edge with the same face on both sides cuts this face. The statements that assume
+`M.vertexOf r ≠ M.vertexOf (M.α r)` exclude this case.
 
 `TauCeti.Combinatorics.RibbonGraph.Contraction` contracts edges of ribbon graphs on a fixed type of
 darts: there the two darts of a contracted edge stay, as fixed points of the edge involution. Here
@@ -50,10 +50,10 @@ they are removed, so that the contraction is again a combinatorial map.
 
 If the edge is not a loop:
 
-* `TauCeti.CombinatorialMap.vertexOf_contractEdge_eq_iff`: its two ends are merged, and no other
-  vertices.
-* `TauCeti.CombinatorialMap.vertexDegree_contractEdge_add_two`: the degree of the merged vertex is
-  the sum of the two degrees minus `2`.
+* `TauCeti.CombinatorialMap.vertexOf_contractEdge_eq_iff`: the remaining darts at its two ends
+  start at the same vertex, and no other vertices are merged.
+* `TauCeti.CombinatorialMap.vertexDegree_contractEdge_add_two`: if a dart remains at one of the two
+  ends, then the degree of the merged vertex is the sum of the two degrees minus `2`.
 * `TauCeti.CombinatorialMap.vertexCount_contractEdge_add_one`,
   `TauCeti.CombinatorialMap.faceCount_contractEdge`: unless both ends have degree `1`, there is one
   vertex fewer and there are as many faces.
@@ -63,6 +63,12 @@ If the edge is not a loop:
 * `TauCeti.CombinatorialMap.IsConnected.contractEdge`,
   `TauCeti.CombinatorialMap.IsPlanar.contractEdge`: a connected or planar map stays so if another
   edge remains.
+
+If the edge is a whole component of the map, a loop or not:
+
+* `TauCeti.CombinatorialMap.card_connectedComponent_contractEdge_add_one_of_σ_mem`,
+  `TauCeti.CombinatorialMap.eulerChar_contractEdge_add_two_of_σ_mem`: contraction removes one
+  component and lowers the Euler characteristic by two.
 
 ## References
 
@@ -82,12 +88,16 @@ variable {D : Type*} [Finite D] (M : CombinatorialMap D) (r : D)
 
 /-- The map obtained from a map on a finite type of darts by *contracting the edge* of the dart `r`:
 its darts are those other than `r` and `α r`, and its face permutation goes to the next remaining
-dart of the face. If the edge is not a loop, then its two ends are merged into one vertex. A
-component consisting of this edge alone, with two different ends, disappears. -/
+dart of the face. It is defined as the dual of the deletion of this edge in the dual map. If the
+edge is not a loop, then the remaining darts at its two ends form one vertex; if no darts remain
+there, then the edge is a whole component, and this component disappears. -/
 noncomputable def contractEdge : CombinatorialMap ({r, M.α r}ᶜ : Set D) :=
-  (M.dual.toLocallyFiniteMap.submap {r, M.α r}ᶜ <| by
-    rw [toCombinatorialMap_toLocallyFiniteMap, dual_α]
-    exact M.mapsTo_α_compl_pair r).toCombinatorialMap.dual
+  ((M.dual.deleteEdge r).transport (Set.equivOfEq (by rw [dual_α]))).dual
+
+/-- **Contraction is deletion in the dual map.** -/
+theorem dual_contractEdge : (M.contractEdge r).dual =
+    (M.dual.deleteEdge r).transport (Set.equivOfEq (by rw [dual_α])) :=
+  dual_dual _
 
 variable {M r}
 
@@ -97,24 +107,14 @@ variable {M r}
 @[simp]
 theorem coe_contractEdge_α_apply (d : ({r, M.α r}ᶜ : Set D)) :
     ((M.contractEdge r).α d : D) = M.α d := by
-  rw [contractEdge, dual_α, LocallyFiniteMap.coe_submap_α_apply,
-    toCombinatorialMap_toLocallyFiniteMap, dual_α]
+  simp [contractEdge]
 
 /-- The face permutation after contracting the edge of `r` is the first return of the face
 permutation to the darts other than `r` and `α r`. -/
 theorem coe_contractEdge_facePerm_apply (d : ({r, M.α r}ᶜ : Set D)) :
     ((M.contractEdge r).facePerm d : D) = inducedMap M.facePerm {r, M.α r}ᶜ d := by
-  rw [contractEdge, facePerm_dual, LocallyFiniteMap.coe_submap_σ_apply,
-    toCombinatorialMap_toLocallyFiniteMap, dual_σ]
-
-variable (M r) in
-/-- **Contraction is deletion in the dual map.** -/
-theorem dual_contractEdge : (M.contractEdge r).dual =
-    (M.dual.deleteEdge r).transport (Set.equivOfEq (by rw [dual_α])) := by
-  refine (transport_eq_iff.2 fun d ↦ ⟨Subtype.ext ?_, Subtype.ext ?_⟩).symm
-  · rw [dual_σ, coe_contractEdge_facePerm_apply]
-    simp [coe_deleteEdge_σ_apply]
-  · simp
+  rw [← dual_σ, dual_contractEdge]
+  simp [coe_deleteEdge_σ_apply]
 
 omit [Finite D] in
 /-- At the remaining darts, `σ τ` agrees with the rotation, where `τ` exchanges `r` and `α r`. -/
@@ -219,8 +219,9 @@ theorem faceOf_contractEdge_eq_iff {d d' : ({r, M.α r}ᶜ : Set D)} :
   rw [← vertexOf_dual_eq_iff, dual_contractEdge]
   simp
 
-/-- **Contracting an edge that is not a loop merges its two ends**, and does not change the other
-vertices. -/
+/-- **Contracting an edge that is not a loop merges its two ends**: two remaining darts start at the
+same vertex after the contraction iff they did before or each of them started at an end of the edge.
+If no darts remain at the two ends, then both ends disappear. -/
 theorem vertexOf_contractEdge_eq_iff (hr : M.vertexOf r ≠ M.vertexOf (M.α r))
     {d d' : ({r, M.α r}ᶜ : Set D)} :
     (M.contractEdge r).vertexOf d = (M.contractEdge r).vertexOf d' ↔
@@ -240,8 +241,9 @@ theorem vertexOf_contractEdge_eq_iff_of_ne {d d' : ({r, M.α r}ᶜ : Set D)}
     faceOf_deleteEdge_eq_iff_of_ne (by simpa using h) (by simpa using h')]
   simp
 
-/-- **The degree of the merged vertex.** After contracting an edge that is not a loop, its two ends
-form one vertex, whose degree is the sum of their degrees minus `2`. -/
+/-- **The degree of the merged vertex.** Contract an edge that is not a loop. If a dart `d` at one
+of its two ends remains, then the degree of the new vertex of `d` is the sum of the degrees of these
+ends minus `2`. -/
 theorem vertexDegree_contractEdge_add_two (hr : M.vertexOf r ≠ M.vertexOf (M.α r))
     {d : ({r, M.α r}ᶜ : Set D)}
     (hd : M.vertexOf d = M.vertexOf r ∨ M.vertexOf d = M.vertexOf (M.α r)) :
@@ -268,7 +270,8 @@ theorem edgeCount_contractEdge_add_one : (M.contractEdge r).edgeCount + 1 = M.ed
     edgeCount_dual]
 
 omit [Finite D] in
-/-- Unless both ends of the edge of `r` have degree `1`, a dart remains in the face of `r`. -/
+/-- If the edge of `r` is not a loop, then a dart other than `r` and `α r` lies in the face of `r`,
+unless both ends of the edge have degree `1`. -/
 private theorem exists_vertexOf_dual_eq (hr : M.vertexOf r ≠ M.vertexOf (M.α r))
     (h : ¬ (M.σ r = r ∧ M.σ (M.α r) = M.α r)) :
     ∃ d : ({r, M.dual.α r}ᶜ : Set D), M.dual.vertexOf d = M.dual.vertexOf r := by
@@ -320,44 +323,48 @@ theorem genus_contractEdge (hr : M.vertexOf r ≠ M.vertexOf (M.α r))
 
 /-! ### A component with one edge
 
-If `r` and `α r` are the only darts at their vertices, then their edge is a component of the map,
-and contracting it removes this component. -/
-
-section SingleEdge
-
-variable (h : M.σ r = r) (h' : M.σ (M.α r) = M.α r)
-include h h'
+If `σ` sends `r` and `α r` to `r` or `α r`, then their edge is a component of the map, and
+contracting it removes this component. The edge has two ends of degree `1` if `σ` fixes `r` and
+`α r`, and it is a loop if `σ` exchanges them. -/
 
 /-- Contracting a component with one edge and two vertices removes both vertices. -/
-theorem vertexCount_contractEdge_add_two_of_σ_eq :
+theorem vertexCount_contractEdge_add_two_of_σ_eq (h : M.σ r = r) (h' : M.σ (M.α r) = M.α r) :
     (M.contractEdge r).vertexCount + 2 = M.vertexCount := by
   rw [← faceCount_dual, dual_contractEdge, faceCount_transport,
     faceCount_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq (by simpa using h') (by simpa using h),
     faceCount_dual]
 
 /-- Contracting a component with one edge and two vertices removes its face. -/
-theorem faceCount_contractEdge_add_one_of_σ_eq :
+theorem faceCount_contractEdge_add_one_of_σ_eq (h : M.σ r = r) (h' : M.σ (M.α r) = M.α r) :
     (M.contractEdge r).faceCount + 1 = M.faceCount := by
   rw [← vertexCount_dual, dual_contractEdge, vertexCount_transport,
     vertexCount_deleteEdge_add_one_of_σ_eq_α_of_σ_α_eq (by simpa using h') (by simpa using h),
     vertexCount_dual]
 
-/-- Contracting a component with one edge and two vertices removes one component. -/
-theorem card_connectedComponent_contractEdge_add_one_of_σ_eq :
+/-- Contracting a component with one edge, a loop or not, removes one component. -/
+theorem card_connectedComponent_contractEdge_add_one_of_σ_mem
+    (h : M.σ r ∈ ({r, M.α r} : Set D)) (h' : M.σ (M.α r) ∈ ({r, M.α r} : Set D)) :
     Nat.card (M.contractEdge r).ConnectedComponent + 1 = Nat.card M.ConnectedComponent := by
   rw [← card_connectedComponent_dual, dual_contractEdge, card_connectedComponent_transport,
-    card_connectedComponent_deleteEdge_add_one_of_σ_mem (by simp [h']) (by simp [h]),
+    card_connectedComponent_deleteEdge_add_one_of_σ_mem (by simpa using h') (by simpa using h),
     card_connectedComponent_dual]
 
-/-- Contracting a component with one edge and two vertices lowers the Euler characteristic by
-two. -/
-theorem eulerChar_contractEdge_add_two_of_σ_eq :
+/-- Contracting a component with one edge, a loop or not, lowers the Euler characteristic by two. -/
+theorem eulerChar_contractEdge_add_two_of_σ_mem
+    (h : M.σ r ∈ ({r, M.α r} : Set D)) (h' : M.σ (M.α r) ∈ ({r, M.α r} : Set D)) :
     (M.contractEdge r).eulerChar + 2 = M.eulerChar := by
-  rw [← eulerChar_dual, dual_contractEdge, eulerChar_transport,
-    eulerChar_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq (by simpa using h') (by simpa using h),
-    eulerChar_dual]
-
-end SingleEdge
+  classical
+  rw [← eulerChar_dual, dual_contractEdge, eulerChar_transport, ← M.eulerChar_dual]
+  obtain hr | hr : M.σ r = r ∨ M.σ r = M.α r := h
+  · have hα : M.σ (M.α r) = M.α r :=
+      h'.resolve_left fun e ↦ M.α_free r (M.σ.injective (e.trans hr.symm))
+    exact eulerChar_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq (by simpa using hα) (by simpa using hr)
+  · have hα : M.σ (M.α r) = r :=
+      h'.resolve_right fun e ↦ M.α_free r (M.σ.injective (e.trans hr.symm))
+    have hv : M.vertexOf r = M.vertexOf (M.α r) := by rw [← hr, vertexOf_σ]
+    have hχ := eulerChar_deleteEdge_add (M := M.dual) (r := r) (by simpa using hv)
+    simp only [dual_σ, dual_α, facePerm_apply, α_α, hr, hα, ite_true] at hχ
+    omega
 
 /-! ### Components, total genus and planarity -/
 

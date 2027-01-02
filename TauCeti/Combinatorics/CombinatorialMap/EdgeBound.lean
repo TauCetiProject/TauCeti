@@ -177,12 +177,10 @@ private theorem IsSimpleOn.simple_multigraph {A : Set D} (h : M.IsSimpleOn A)
 /-- The edge bound in terms of the number of darts: if the edges of the darts in `A` form a graph
 without loops and multiple edges, and `V ≥ 3` vertices are ends of these edges, then `A` has at most
 `6 V - 12` darts. -/
-private theorem IsPlanar.ncard_add_le {n : ℕ} : ∀ {D : Type*} {M : CombinatorialMap D} [Finite D],
-    Nat.card D = n → M.IsPlanar → ∀ A : Set D, M.IsSimpleOn A → 3 ≤ (M.vertexOf '' A).ncard →
-      A.ncard + 12 ≤ 6 * (M.vertexOf '' A).ncard := by
-  induction n using Nat.strong_induction_on with
+private theorem IsPlanar.ncard_add_le [Finite D] (hM : M.IsPlanar) {A : Set D} (hA : M.IsSimpleOn A)
+    (h3 : 3 ≤ (M.vertexOf '' A).ncard) : A.ncard + 12 ≤ 6 * (M.vertexOf '' A).ncard := by
+  induction hn : Nat.card D using Nat.strong_induction_on generalizing D with
   | _ n ih =>
-  intro D M _ hn hM A hA h3
   have hlt (r x : D) : Nat.card ({r, x}ᶜ : Set D) < n := by
     rw [← hn, Nat.card_coe_set_eq]
     exact ncard_lt_card (by simp)
@@ -193,7 +191,7 @@ private theorem IsPlanar.ncard_add_le {n : ℕ} : ∀ {D : Type*} {M : Combinato
     have hsub := hA.subset_compl_pair hr
     have := (hAne.mono hsub).to_subtype
     exact hA.ncard_add_le_of_subset (N := M.deleteEdge r) hsub (by simp) (by simp)
-      (ih _ (hlt _ _) rfl (hM.deleteEdge hf)) h3
+      (fun _ hB h3 ↦ ih _ (hlt _ _) (hM.deleteEdge hf) hB h3 rfl) h3
   -- An edge outside `A` with two different ends, one of which is not an end of an edge in `A`, can
   -- be contracted.
   by_cases hcon : ∃ r ∉ A, M.vertexOf r ≠ M.vertexOf (M.α r) ∧ M.vertexOf r ∉ M.vertexOf '' A
@@ -201,7 +199,8 @@ private theorem IsPlanar.ncard_add_le {n : ℕ} : ∀ {D : Type*} {M : Combinato
     have hsub := hA.subset_compl_pair hr
     have := (hAne.mono hsub).to_subtype
     refine hA.ncard_add_le_of_subset (N := M.contractEdge r) hsub (by simp)
-      (fun d d' hd hd' ↦ ?_) (ih _ (hlt _ _) rfl (hM.contractEdge hv)) h3
+      (fun d d' hd hd' ↦ ?_)
+      (fun _ hB h3 ↦ ih _ (hlt _ _) (hM.contractEdge hv) hB h3 rfl) h3
     have h₁ : M.vertexOf d ≠ M.vertexOf r := fun h ↦ hrA ⟨d, hd, h⟩
     have h₂ : M.vertexOf d' ≠ M.vertexOf r := fun h ↦ hrA ⟨d', hd', h⟩
     rw [vertexOf_contractEdge_eq_iff hv]
@@ -240,7 +239,7 @@ theorem IsPlanar.ncard_edgeSet_add_six_le [Finite D] (hM : M.IsPlanar) {H : Grap
     rintro _ ⟨d, hd, rfl⟩
     exact (hlink d hd).left_mem
   by_cases h3 : 3 ≤ (M.vertexOf '' A).ncard
-  · have := IsPlanar.ncard_add_le rfl hM A hA h3
+  · have := hM.ncard_add_le hA h3
     omega
   -- If at most two vertices are ends of edges of `H`, then `H` has at most two edges.
   have hprod : A.ncard ≤ ((M.vertexOf '' A) ×ˢ (M.vertexOf '' A)).ncard :=
