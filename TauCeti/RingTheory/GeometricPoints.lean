@@ -65,12 +65,12 @@ theorem AlgHom.ext_of_forall_isAlgClosed {R : Type v} {S : Type u} {H : Type w} 
     (IsScalarTower.toAlgHom R S P.ResidueField))) x
 
 /-- A point of an `R`-algebra `H` over an algebraically closed field comes from a point over an
-algebraically closed field in the universe of `H`, namely an algebraic closure of a residue field
-of `H`. -/
+algebraically closed field in the universe of `H`. -/
 theorem AlgHom.exists_isAlgClosed_comp_eq {R : Type v} {H : Type u} {F : Type w} [CommRing R]
     [CommRing H] [Algebra R H] [Field F] [IsAlgClosed F] [Algebra R F] (g : H →ₐ[R] F) :
     ∃ (E : Type u) (_ : Field E) (_ : IsAlgClosed E) (_ : Algebra R E) (x : H →ₐ[R] E)
       (θ : E →ₐ[R] F), θ.comp x = g := by
+  -- Take an algebraic closure of the residue field of `H` at the kernel of the point.
   let 𝔭 := RingHom.ker (g : H →+* F)
   have : 𝔭.IsPrime := RingHom.ker_isPrime _
   let _ : Algebra 𝔭.ResidueField F := g.residueEmbedding.toRingHom.toAlgebra

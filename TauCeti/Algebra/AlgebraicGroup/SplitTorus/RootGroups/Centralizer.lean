@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
+import TauCeti.RingTheory.Idempotents.Connected.Geometric
 
 /-!
 # Centralizers of regular cocharacters in a group with root groups
@@ -132,14 +133,8 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_connectedSp
   -- The fibre of `G` at `p` is connected, because its geometric fibre is.
   have : ConnectedSpace (PrimeSpectrum (p.asIdeal.ResidueField ⊗[R] H)) := by
     have := hconn (AlgebraicClosure p.asIdeal.ResidueField)
-    let c := Algebra.TensorProduct.cancelBaseChange R p.asIdeal.ResidueField
-      (AlgebraicClosure p.asIdeal.ResidueField) (AlgebraicClosure p.asIdeal.ResidueField) H
-    exact (c.toRingEquiv.toRingHom.comp
-      (Algebra.TensorProduct.includeRight (R := p.asIdeal.ResidueField)
-        (A := AlgebraicClosure p.asIdeal.ResidueField)
-        (B := p.asIdeal.ResidueField ⊗[R] H)).toRingHom).connectedSpace_primeSpectrum_of_injective
-          (c.injective.comp (Algebra.TensorProduct.includeRight_injective
-            (FaithfulSMul.algebraMap_injective _ _)))
+    exact connectedSpace_primeSpectrum_tensorProduct_of_fieldHom
+      (IsScalarTower.toAlgHom R p.asIdeal.ResidueField (AlgebraicClosure p.asIdeal.ResidueField))
   have key := D.leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal
     p.asIdeal.ResidueField hψ
   rw [definingIdeal_baseChange, hom_baseChange_coordinateMap,

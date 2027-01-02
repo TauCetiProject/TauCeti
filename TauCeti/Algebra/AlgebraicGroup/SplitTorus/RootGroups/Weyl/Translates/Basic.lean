@@ -414,8 +414,8 @@ private theorem exists_mapValue_mul_mul_eq_of_forall_pos (g : WithConv (H →ₐ
       simp only [mul_assoc, mul_inv_cancel_left]
 
 omit [Finite ι] hψ in
-/-- The case of `exists_mapValue_mul_eq_of_isLocalRing` in which the local ring is an
-algebraically closed field in the universe of the base ring. -/
+/-- The case of `exists_mapValue_mul_mul_eq_of_isAlgClosed` in which the algebraically closed field
+lies in the universe of the base ring. -/
 private theorem exists_mapValue_mul_mul_eq_of_isAlgClosed_small [P.IsReduced]
     (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) (g : WithConv (H →ₐ[R] E)) :
     ∃ w, ∃ p ∈ parabolic E (T.coordinateMap.hom.cocharacter ψ⁻¹),
