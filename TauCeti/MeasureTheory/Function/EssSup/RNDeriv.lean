@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.EssSup
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Function.EssSup.Map
-import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
 # The essential supremum of a density

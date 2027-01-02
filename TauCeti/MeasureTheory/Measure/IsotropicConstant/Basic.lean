@@ -183,7 +183,8 @@ private theorem isotropicConstant_map_affineEquiv_self (μ : Measure E) [IsProba
 private theorem isotropicConstant_map_linearIsometryEquiv (μ : Measure E) [IsProbabilityMeasure μ]
     (U : E ≃ₗᵢ[ℝ] F) : (μ.map U).isotropicConstant = μ.isotropicConstant := by
   have hM := U.toHomeomorph.measurableEmbedding.essSup_rnDeriv_map μ volume (ν' := volume)
-    one_ne_zero ENNReal.one_ne_top (by rw [one_smul]; exact U.measurePreserving.map_eq)
+    one_ne_zero ENNReal.one_ne_top (by
+      rw [one_smul, LinearIsometryEquiv.coe_toHomeomorph, U.measurePreserving.map_eq])
   have hC : (centeredCovariance (μ.map U) id : F →ₗ[ℝ] F) =
       U.toLinearEquiv.toLinearMap ∘ₗ (centeredCovariance μ id : E →ₗ[ℝ] E) ∘ₗ
         U.toLinearEquiv.symm.toLinearMap := by
@@ -192,11 +193,9 @@ private theorem isotropicConstant_map_linearIsometryEquiv (μ : Measure E) [IsPr
     have hlin : U.toLinearEquiv.toAffineEquiv.linear = U.toLinearEquiv := rfl
     rwa [LinearEquiv.coe_toAffineEquiv, LinearIsometryEquiv.coe_toLinearEquiv, hlin,
       U.adjoint_toLinearMap_eq_symm] at h
-  rw [one_mul] at hM
+  rw [LinearIsometryEquiv.coe_toHomeomorph, one_mul] at hM
   rw [isotropicConstant_def, isotropicConstant_def, ← U.toLinearEquiv.finrank_eq, hC,
-    LinearMap.det_conj]
-  congr 2
-  exact congrArg ENNReal.toReal hM
+    LinearMap.det_conj, hM]
 
 /-- **The isotropic constant is affine invariant.** An affine bijection between inner product
 spaces, possibly different, does not change the isotropic constant of a probability measure. The

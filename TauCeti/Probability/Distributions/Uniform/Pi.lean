@@ -39,7 +39,7 @@ theorem cond_euclideanSpace_forall_mem_Icc {ι : Type*} [Fintype ι] (a b : ι �
   have hpi : (volume : Measure (ι → ℝ))[|univ.pi fun i ↦ Icc (a i) (b i)] =
       Measure.pi fun i ↦ uniformMeasure (a i) (b i) := by
     rw [volume_pi, cond_pi_univ_pi _ fun _ ↦ measurableSet_Icc]
-    simp_rw [cond_volume_Icc]
+    simp_rw [Measure.cond_Icc_eq_cond_Ioc volume Real.volume_singleton, ← uniformMeasure_def]
   rw [← hpi, ← hpre, ← hvol.map_eq]
   exact ((MeasurableEquiv.toLp 2 (ι → ℝ)).measurableEmbedding.map_cond_preimage _).symm
 

@@ -50,7 +50,6 @@ probability-normalized statements use `a < b`.
 * `uniformMeasure_Iio` and `uniformMeasure_Ici` — the measures of a lower and an upper tail;
 * `uniformMeasure_def`, `uniformMeasure_eq_smul`, `uniformMeasure_apply` — its description as a
   conditioned measure and as a rescaled restriction, and evaluation on a set;
-* `cond_volume_Icc` — conditioning Lebesgue measure on `Set.Icc a b` gives the same measure;
 * `isUniform_of_hasLaw_uniformMeasure` — a variable with this law is uniform in Mathlib's sense;
 * `uniformMeasure_eq_withDensity` and `rnDeriv_uniformMeasure` — Mathlib's `pdf.uniformPDF` is the
   density of this measure, as a `withDensity` and as the Radon–Nikodym derivative;
@@ -119,12 +118,6 @@ def uniformMeasure (a b : ℝ) : Measure ℝ :=
 /-- The uniform measure is Lebesgue measure conditioned on `Set.Ioc a b`. -/
 theorem uniformMeasure_def (a b : ℝ) :
     uniformMeasure a b = ProbabilityTheory.cond volume (Set.Ioc a b) := (rfl)
-
-/-- Conditioning Lebesgue measure on a closed interval or on the half-open one gives the same
-measure. -/
-theorem cond_volume_Icc (a b : ℝ) : volume[|Set.Icc a b] = uniformMeasure a b := by
-  rw [uniformMeasure_def, ProbabilityTheory.cond, ProbabilityTheory.cond,
-    restrict_Ioc_eq_restrict_Icc, Real.volume_Icc, Real.volume_Ioc]
 
 /-- On a degenerate interval the uniform measure is the zero measure, not a probability measure. -/
 @[simp]

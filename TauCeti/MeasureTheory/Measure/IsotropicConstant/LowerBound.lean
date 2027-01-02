@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Measure.IsotropicConstant.Basic
 public import TauCeti.MeasureTheory.Measure.LogConcave
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Envelope
 import TauCeti.MeasureTheory.Constructions.BorelSpace.AffineEquiv
 import TauCeti.MeasureTheory.Function.EssSup.RNDeriv
@@ -17,6 +16,9 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 import TauCeti.MeasureTheory.Measure.Haar.AffineEquiv
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Uniform.Ball.Moments
 import TauCeti.Probability.Distributions.Uniform.EssSup
 
@@ -30,7 +32,9 @@ For `n ≥ 1` its value is `((n + 2) ^ (1 / 2) * ω_n ^ (1 / n))⁻¹`, where `�
 unit ball (`TauCeti.isotropicConstant_cond_ball`); in dimension zero it is `1`. It is at least
 `1 / √(2πe)` in every dimension and converges to `1 / √(2πe)` as `n → ∞`, so `1 / √(2πe)` is the
 best universal lower bound
-(`MeasureTheory.Measure.AbsolutelyContinuous.inv_sqrt_two_pi_exp_one_le_isotropicConstant`).
+(`MeasureTheory.Measure.AbsolutelyContinuous.inv_sqrt_two_pi_exp_one_le_isotropicConstant`, with
+`TauCeti.inv_sqrt_two_pi_exp_one_le_isotropicConstant_cond` for sets and
+`ConvexBody.inv_sqrt_two_pi_exp_one_le_isotropicConstant` for convex bodies).
 
 The comparison rests on the bathtub principle: a ball `B` centred at `c` minimizes the second moment
 `∫ ‖x - c‖ ^ 2` among the probability measures with a finite second moment and a density at most
@@ -99,9 +103,7 @@ theorem isotropicConstant_cond_closedBall (c : E) (r : ℝ) :
     (volume[|closedBall c r]).isotropicConstant = (volume[|ball c r]).isotropicConstant := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp
-  rw [ProbabilityTheory.cond, ProbabilityTheory.cond,
-    Measure.restrict_closedBall_eq_restrict_ball volume c r,
-    Measure.addHaar_closedBall_eq_addHaar_ball volume c r]
+  rw [cond_congr_ae (volume.addHaar_closedBall_ae_eq_ball c r)]
 
 end TauCeti
 
@@ -142,9 +144,12 @@ private theorem isotropicConstant_cond_ball_le_of_isCenteredWithCovariance [Nont
 finite second moment has an isotropic constant at least that of a ball. -/
 theorem AbsolutelyContinuous.isotropicConstant_cond_ball_le {μ : Measure E} [IsProbabilityMeasure μ]
     (hac : μ ≪ volume) (h2 : MemLp id 2 μ) (hbdd : essSup (μ.rnDeriv volume) volume ≠ ∞) (c : E)
-    {r : ℝ} (hr : 0 < r) : (volume[|ball c r]).isotropicConstant ≤ μ.isotropicConstant := by
+    (r : ℝ) : (volume[|ball c r]).isotropicConstant ≤ μ.isotropicConstant := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ball_eq_empty.2 hr, cond_empty, isotropicConstant_zero]
+    exact μ.isotropicConstant_nonneg
   obtain ⟨T, hT⟩ := (exists_affineEquiv_isCenteredWithCovariance_id_iff h2).2 fun u hu ↦
     variance_inner_pos_of_absolutelyContinuous (ρ := volume) (IsProbabilityMeasure.ne_zero μ)
       aemeasurable_id (by rwa [Measure.map_id]) hu (h2.const_inner u)
@@ -168,23 +173,23 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- **Balls minimize the isotropic constant among sets.** The uniform measure of a set of positive
 volume with a finite second moment has an isotropic constant at least that of a ball. -/
 theorem isotropicConstant_cond_ball_le_cond {K : Set E} (h0 : volume K ≠ 0)
-    (h2 : MemLp id 2 (volume.restrict K)) (c : E) {r : ℝ} (hr : 0 < r) :
+    (h2 : MemLp id 2 (volume.restrict K)) (c : E) (r : ℝ) :
     (volume[|ball c r]).isotropicConstant ≤ (volume[|K]).isotropicConstant := by
   have := cond_isProbabilityMeasure_of_finite h0
     (measure_ne_top_of_memLp_id two_ne_zero ENNReal.ofNat_ne_top h2)
   refine cond_absolutelyContinuous.isotropicConstant_cond_ball_le
-    (h2.smul_measure (ENNReal.inv_ne_top.2 h0)) ?_ c hr
+    (h2.smul_measure (ENNReal.inv_ne_top.2 h0)) ?_ c r
   rw [essSup_rnDeriv_cond h0]
   exact ENNReal.inv_ne_top.2 h0
 
 /-- **Euclidean balls minimize the isotropic constant of convex bodies**: `L_B ≤ L_K` for every
-closed ball `B` of positive radius and every convex body `K` with nonempty interior. -/
+closed ball `B` and every convex body `K` with nonempty interior. -/
 theorem _root_.ConvexBody.isotropicConstant_cond_closedBall_le (K : ConvexBody E)
-    (hK : (interior (K : Set E)).Nonempty) (c : E) {r : ℝ} (hr : 0 < r) :
+    (hK : (interior (K : Set E)).Nonempty) (c : E) (r : ℝ) :
     (volume[|closedBall c r]).isotropicConstant ≤ (volume[|(K : Set E)]).isotropicConstant := by
   rw [isotropicConstant_cond_closedBall]
   exact isotropicConstant_cond_ball_le_cond (Measure.measure_pos_of_nonempty_interior volume hK).ne'
-    (continuous_id.memLp_restrict_of_isBounded K.isBounded 2) c hr
+    (continuous_id.memLp_restrict_of_isBounded K.isBounded 2) c r
 
 /-! ### The universal lower bound -/
 
@@ -199,15 +204,13 @@ private theorem log_isotropicConstant_cond_ball [Nontrivial E] (c : E) {r : ℝ}
   have hn : (0 : ℝ) < finrank ℝ E := Nat.cast_pos.2 finrank_pos
   have hy0 : 0 < y := by rw [hy]; positivity
   have hΓ : 0 < Real.Gamma y := Real.Gamma_pos_of_pos hy0
-  have hω : volume.real (ball (0 : E) 1) = √π ^ finrank ℝ E / Real.Gamma y := by
-    rw [Measure.real, InnerProductSpace.volume_ball, ← hy]
-    simp [ENNReal.toReal_ofReal (show 0 ≤ √π ^ finrank ℝ E / Real.Gamma y by positivity)]
   have hne : (finrank ℝ E : ℝ) = 2 * (y - 1) := by rw [hy]; ring
   -- The logarithm of the volume of the unit ball, and that of the isotropic constant.
   have hlogω : Real.log (volume.real (ball (0 : E) 1)) =
       finrank ℝ E * (Real.log π / 2) - Real.log (Real.Gamma y) := by
-    rw [hω, Real.log_div (by positivity) hΓ.ne', Real.log_pow, Real.log_sqrt pi_pos.le]
-  have hω0 : 0 < volume.real (ball (0 : E) 1) := by rw [hω]; positivity
+    rw [volume_real_unitBall, ← hy, Real.log_div (by positivity) hΓ.ne', Real.log_rpow pi_pos]
+    ring
+  have hω0 : 0 < volume.real (ball (0 : E) 1) := measureReal_ball_pos volume 0 one_pos
   have hlog : Real.log (volume[|ball c r]).isotropicConstant = -(Real.log (2 * y) / 2 +
       (finrank ℝ E : ℝ)⁻¹ * (finrank ℝ E * (Real.log π / 2) - Real.log (Real.Gamma y))) := by
     rw [isotropicConstant_cond_ball c hr, show (finrank ℝ E : ℝ) + 2 = 2 * y by rw [hne]; ring,
@@ -271,11 +274,27 @@ theorem inv_sqrt_two_pi_exp_one_le_isotropicConstant_cond_ball (c : E) {r : ℝ}
     nlinarith [pi_gt_three, Real.add_one_le_exp 1]
   have hpos : 0 < (volume[|ball c r]).isotropicConstant := by
     rw [isotropicConstant_cond_ball c hr]
-    have : 0 < volume.real (ball (0 : E) 1) :=
-      ENNReal.toReal_pos (measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne
+    have : 0 < volume.real (ball (0 : E) 1) := measureReal_ball_pos volume 0 one_pos
     positivity
   rw [← Real.log_le_log_iff (by positivity) hpos, Real.log_inv, Real.log_sqrt (by positivity)]
   exact (log_isotropicConstant_cond_ball_mem_Icc c hr).1
+
+/-- **The universal lower bound for sets.** The uniform measure of a set of positive volume with a
+finite second moment has isotropic constant at least `1 / √(2πe)`, in every dimension. -/
+theorem inv_sqrt_two_pi_exp_one_le_isotropicConstant_cond {K : Set E} (h0 : volume K ≠ 0)
+    (h2 : MemLp id 2 (volume.restrict K)) :
+    (√(2 * π * Real.exp 1))⁻¹ ≤ (volume[|K]).isotropicConstant :=
+  (inv_sqrt_two_pi_exp_one_le_isotropicConstant_cond_ball 0 one_pos).trans
+    (isotropicConstant_cond_ball_le_cond h0 h2 0 1)
+
+/-- **The isotropic constant of convex bodies is bounded below**: `L_K ≥ 1 / √(2πe)` for every
+convex body `K` with nonempty interior, in every dimension. -/
+theorem _root_.ConvexBody.inv_sqrt_two_pi_exp_one_le_isotropicConstant (K : ConvexBody E)
+    (hK : (interior (K : Set E)).Nonempty) :
+    (√(2 * π * Real.exp 1))⁻¹ ≤ (volume[|(K : Set E)]).isotropicConstant :=
+  inv_sqrt_two_pi_exp_one_le_isotropicConstant_cond
+    (Measure.measure_pos_of_nonempty_interior volume hK).ne'
+    (continuous_id.memLp_restrict_of_isBounded K.isBounded 2)
 
 /-- **The isotropic constant of Euclidean balls converges to `1 / √(2πe)`** as the dimension tends
 to infinity. -/
@@ -314,22 +333,22 @@ theorem AbsolutelyContinuous.inv_sqrt_two_pi_exp_one_le_isotropicConstant (hac :
     (h2 : MemLp id 2 μ) (hbdd : essSup (μ.rnDeriv volume) volume ≠ ∞) :
     (√(2 * π * Real.exp 1))⁻¹ ≤ μ.isotropicConstant :=
   (TauCeti.inv_sqrt_two_pi_exp_one_le_isotropicConstant_cond_ball 0 one_pos).trans
-    (hac.isotropicConstant_cond_ball_le h2 hbdd 0 one_pos)
+    (hac.isotropicConstant_cond_ball_le h2 hbdd 0 1)
 
 namespace HasLogConcaveDensity
 
 /-- A log-concave probability measure has an isotropic constant at least that of a ball. -/
-theorem isotropicConstant_cond_ball_le (hμ : μ.HasLogConcaveDensity volume) (c : E) {r : ℝ}
-    (hr : 0 < r) : (volume[|ball c r]).isotropicConstant ≤ μ.isotropicConstant :=
+theorem isotropicConstant_cond_ball_le (hμ : μ.HasLogConcaveDensity volume) (c : E) (r : ℝ) :
+    (volume[|ball c r]).isotropicConstant ≤ μ.isotropicConstant :=
   hμ.absolutelyContinuous.isotropicConstant_cond_ball_le (hμ.memLp_id 2 (by simp))
-    hμ.essSup_rnDeriv_ne_top c hr
+    hμ.essSup_rnDeriv_ne_top c r
 
 /-- **The isotropic constant of log-concave measures is bounded below.** Every log-concave
 probability measure, in every dimension, has isotropic constant at least `1 / √(2πe)`. -/
 theorem inv_sqrt_two_pi_exp_one_le_isotropicConstant (hμ : μ.HasLogConcaveDensity volume) :
     (√(2 * π * Real.exp 1))⁻¹ ≤ μ.isotropicConstant :=
   (TauCeti.inv_sqrt_two_pi_exp_one_le_isotropicConstant_cond_ball 0 one_pos).trans
-    (hμ.isotropicConstant_cond_ball_le 0 one_pos)
+    (hμ.isotropicConstant_cond_ball_le 0 1)
 
 end HasLogConcaveDensity
 
