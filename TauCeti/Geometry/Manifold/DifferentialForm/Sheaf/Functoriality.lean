@@ -40,6 +40,9 @@ de Rham cohomology is natural.
 * `TauCeti.smoothFormSheaf.mapCoeff_id`, `TauCeti.smoothFormSheaf.mapCoeff_comp`,
   `TauCeti.smoothFormSheaf.comap_id`, `TauCeti.smoothFormSheaf.comap_comp`: functoriality, with the
   same statements for `TauCeti.smoothDeRhamSheafComplex`.
+* `TauCeti.smoothFormSheaf.mapCoeff_comp_comap`,
+  `TauCeti.smoothDeRhamSheafComplex.mapCoeff_comp_comap`: change of coefficients commutes with
+  pullback.
 * `TauCeti.smoothFormSheaf.constantSheaf_map_comp_ofConstantSheaf`,
   `TauCeti.smoothFormSheaf.ofConstantSheaf_comp_comap`: compatibility with constants.
 
@@ -257,6 +260,24 @@ theorem d_comp_comap [IsManifold I 2 M] [IsManifold I' 2 N] (k : ℕ) :
   exact (comap_hom_app_apply F hf (k + 1) U.unop _).trans
     (h.symm.trans (congrArg _ (comap_hom_app_apply F hf k U.unop φ).symm))
 
+variable {F} in
+/-- Change of coefficients commutes with pullback. -/
+@[reassoc]
+theorem mapCoeff_comp_comap [IsManifold I 1 M] [IsManifold I' 1 N] {G : Type w}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] (L : F →L[ℝ] G) (k : ℕ) :
+    mapCoeff I' N L k ≫ comap G hf k = comap F hf k ≫
+      (TopCat.Sheaf.pushforward AddCommGrpCat.{max u v w} (TopCat.ofHom ⟨f, hf.continuous⟩)).map
+        (mapCoeff I M L k) := by
+  refine Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun φ ↦ ?_
+  rw [Sheaf.comp_hom_app_apply, Sheaf.comp_hom_app_apply, TopCat.Sheaf.pushforward_map,
+    TopCat.Presheaf.pushforward_map_app']
+  have h := SmoothForm.mpullback_mapCoeff L _ (ContMDiff.restrictPreimage hf (U.unop : Opens N)) φ
+  -- As in `d_comp_comap`, `(Opens.map f).obj U` is `⟨f ⁻¹' U, _⟩` by definition.
+  refine ((congrArg _ (mapCoeff_hom_app_apply I' N L k U φ)).trans ?_).trans
+    (mapCoeff_hom_app_apply I M L k (op ⟨f ⁻¹' (U.unop : Opens N), _⟩) _).symm
+  exact (comap_hom_app_apply G hf k U.unop _).trans
+    (h.trans (congrArg _ (comap_hom_app_apply F hf k U.unop φ).symm))
+
 end smoothFormSheaf
 
 /-- **Pullback of forms as a morphism of complexes of sheaves**: for a smooth map `f : M → N`, the
@@ -298,6 +319,21 @@ theorem smoothDeRhamSheafComplex.comap_comp [IsManifold I 2 M] [IsManifold I' 2 
   HomologicalComplex.hom_ext _ _ fun k ↦ by
     rw [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f, comap_f, comap_f, comap_f]
     exact smoothFormSheaf.comap_comp F hf hg k
+
+variable {F} in
+/-- Change of coefficients on the de Rham complexes of sheaves commutes with pullback. -/
+@[reassoc]
+theorem smoothDeRhamSheafComplex.mapCoeff_comp_comap [IsManifold I 2 M] [IsManifold I' 2 N]
+    {G : Type w} [NormedAddCommGroup G] [NormedSpace ℝ G] (L : F →L[ℝ] G) :
+    smoothDeRhamSheafComplex.mapCoeff I' N L ≫ smoothDeRhamSheafComplex.comap G hf =
+      smoothDeRhamSheafComplex.comap F hf ≫
+        ((TopCat.Sheaf.pushforward AddCommGrpCat.{max u v w}
+          (TopCat.ofHom ⟨f, hf.continuous⟩)).mapHomologicalComplex _).map
+            (smoothDeRhamSheafComplex.mapCoeff I M L) :=
+  HomologicalComplex.hom_ext _ _ fun k ↦ by
+    rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f,
+      comap_f, comap_f, mapCoeff_f, mapCoeff_f]
+    exact smoothFormSheaf.mapCoeff_comp_comap hf L k
 
 /-- On global sections of the de Rham complexes of sheaves, pullback is the pullback along `f` of
 the forms on `N`. Not `@[simp]`: `TauCeti.smoothDeRhamSheafComplex.comap_f` rewrites the left-hand

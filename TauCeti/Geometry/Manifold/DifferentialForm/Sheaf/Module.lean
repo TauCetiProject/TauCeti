@@ -110,6 +110,13 @@ theorem toSheafIso_hom_hom_app_apply (U : Opens M)
     (toSheafIso I M F k).hom.hom.app (op U) s = sectionsEquiv U s :=
   (rfl)
 
+/-- The inverse of `TauCeti.smoothFormModuleSheaf.toSheafIso` sends a form on `U` to the section it
+is. -/
+@[simp]
+theorem toSheafIso_inv_hom_app_apply (U : Opens M) (φ : SmoothForm I U F k) :
+    (toSheafIso I M F k).inv.hom.app (op U) φ = (sectionsEquiv U).symm φ :=
+  (rfl)
+
 /-- A smooth function multiplies a section, seen as a form, pointwise. -/
 @[simp]
 theorem sectionsEquiv_smul (U : Opens M)
