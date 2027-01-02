@@ -69,7 +69,10 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 * `TauCeti.injOn_add_natCast`: if any two elements of a set differ by less than `1`, then the sum
   `x + n` of an element `x` of it and `n : ℕ` determines `x` and `n`.
 * `Function.Periodic.apply_fract`: a `1`-periodic function takes the same value at `t` and at
-  its fractional part `Int.fract t`.
+  its fractional part `Int.fract t`. `Function.Periodic.apply_fract_snd` is the version for the
+  second coordinate of a product.
+* `TauCeti.forall_of_forall_mem_univ_prod_Ico`: a property of the points of a product with period
+  one in the second coordinate holds everywhere if it holds over `[0, 1)`.
 * `TauCeti.apply_eq_apply_zero_of_forall_mem_Icc_intCast_sub_one`: a function constant on every
   interval `[i - 1, i]` with `i : ℤ` is constant.
 * `Int.fract_sub_eq_sub_iff`, `Int.fract_sub_eq_sub_add_one_iff`: the fractional part of
@@ -237,6 +240,21 @@ theorem injOn_add_natCast {R : Type*} [Ring R] [PartialOrder R] [IsStrictOrdered
 theorem _root_.Function.Periodic.apply_fract {R β : Type*} [Ring R] [LinearOrder R]
     [FloorRing R] {f : R → β} (hf : Function.Periodic f 1) (t : R) : f (Int.fract t) = f t := by
   simpa [Int.self_sub_floor] using hf.sub_int_mul_eq (x := t) ⌊t⌋
+
+/-- A function on a product with period one in its second coordinate takes the same value at a point
+and at the point whose second coordinate is replaced by its fractional part. -/
+theorem _root_.Function.Periodic.apply_fract_snd {γ R β : Type*} [AddZeroClass γ] [Ring R]
+    [LinearOrder R] [FloorRing R] {f : γ × R → β} (hf : Function.Periodic f (0, 1)) (z : γ × R) :
+    f (z.1, Int.fract z.2) = f z :=
+  Function.Periodic.apply_fract (f := fun t ↦ f (z.1, t)) (fun t ↦ by simpa using hf (z.1, t)) z.2
+
+/-- A property of the points of a product which has period one in the second coordinate holds
+everywhere if it holds wherever the second coordinate lies in `[0, 1)`. -/
+theorem forall_of_forall_mem_univ_prod_Ico {γ R : Type*} [AddZeroClass γ] [Ring R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [FloorRing R] {P : γ × R → Prop} (hP : ∀ z, P (z + (0, 1)) ↔ P z)
+    (h : ∀ z ∈ (Set.univ : Set γ) ×ˢ Set.Ico (0 : R) 1, P z) (z : γ × R) : P z :=
+  (Function.Periodic.apply_fract_snd (fun z ↦ propext (hP z)) z).mp
+    (h (z.1, Int.fract z.2) ⟨Set.mem_univ _, Int.fract_nonneg _, Int.fract_lt_one _⟩)
 
 /-- Started at a fractional part, the `k`-th iterate of `x ↦ fract (x + c)` adds `k * c` before
 reducing modulo one. -/

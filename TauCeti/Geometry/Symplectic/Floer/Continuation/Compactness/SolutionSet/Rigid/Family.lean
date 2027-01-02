@@ -271,7 +271,7 @@ private theorem forall_pos_eventually_norm_floerLinearization_add_le {ι : Type*
   obtain ⟨δ₁, hδ₁, h₁⟩ :=
     ω.exists_pos_forall_mem_norm_floerLinearization_add_floerParameterDeriv_le (p := p₀) (u := v)
       (J := fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) (Ks := Ks) (Kt := Kt)
-      (ρ := fun _ ↦ 1) ⟨isOpen_univ, continuousOn_const, fun _ _ ↦ one_pos⟩ hL (subset_univ _)
+      (ρ := fun _ ↦ 1) (ConformalSobolev.isWeight_one isOpen_univ) hL (subset_univ _)
       (fun z _ ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
       (fun z _ ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
       (fun z _ ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))

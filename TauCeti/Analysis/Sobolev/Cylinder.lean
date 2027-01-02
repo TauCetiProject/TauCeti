@@ -59,7 +59,9 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   `TauCeti.StripSobolev.translate 2 (testSection V) a` of that file is a linear isometric
   equivalence of `H1 V`. They are also invariant under multiplication by `C²` functions of `s`
   (`TauCeti.CylinderSobolev.smul_fst_mem_testSection`), so the cutoffs
-  `TauCeti.StripSobolev.cutoffL` act on `W1p V p`.
+  `TauCeti.StripSobolev.cutoffL` act on `W1p V p`. A `C²` section of period one in `t` that need
+  not vanish for `|s|` large becomes a test section when multiplied by a `C²` function of `s` that
+  does (`TauCeti.CylinderSobolev.smul_fst_mem_testSection_of_eq_zero`).
 * `TauCeti.CylinderSobolev.H1` is the closure of the jets of test sections: the completion of the
   test sections in the `W^{1,2}` norm, realized inside `L²` as a closed subspace, hence complete.
   It is the case `p = 2` of the closure `TauCeti.CylinderSobolev.W1p V p` of the `Lᵖ` jets, for
@@ -248,6 +250,16 @@ theorem smul_fst_mem_testSection (hξ : ξ ∈ testSection V) {β : ℝ → ℝ}
   obtain ⟨h2, hp, R, hR⟩ := mem_testSection_iff.1 hξ
   exact mem_testSection_iff.2 ⟨(hβ.comp contDiff_fst).smul h2, fun s t ↦ by simp only [hp],
     R, fun s t hs ↦ by simp [hR s t hs]⟩
+
+/-- A `C²` section of period one in `t`, cut off by a `C²` function of `s` vanishing for
+`|s| > R`, is a test section. -/
+theorem smul_fst_mem_testSection_of_eq_zero {ρ : ℝ → ℝ} (hρ : ContDiff ℝ 2 ρ) {R : ℝ}
+    (hρ0 : ∀ s, R < |s| → ρ s = 0) (hξ : ContDiff ℝ 2 ξ)
+    (hper : ∀ s t, ξ (s, t + 1) = ξ (s, t)) :
+    (fun w : ℝ × ℝ ↦ ρ w.1 • ξ w) ∈ testSection V := by
+  refine mem_testSection_iff.2 ⟨(hρ.comp contDiff_fst).smul hξ, fun s t ↦ by simp [hper],
+    R + 1, fun s t hs ↦ ?_⟩
+  rw [hρ0 s (by linarith), zero_smul]
 
 /-- The test sections of the cylinder are invariant under cutoffs in `s`, so multiplication by a
 `C²` function `β(s)` with `β` and `β'` bounded acts on `W1p V p`

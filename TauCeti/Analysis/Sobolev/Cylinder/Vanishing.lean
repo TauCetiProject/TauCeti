@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.JetOperator.Vanishing
+import TauCeti.Analysis.Sobolev.Strip.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
@@ -25,9 +26,9 @@ Sobolev space `W^{1,p}(ℝ × S¹, V)` for some `1 < p < ∞`, then `0` is isola
 uniform convergence: a `C²` solution which is uniformly small vanishes. The solution need not be
 known to decay as `s → ±∞`, nor to be in `W^{1,p}`.
 
-The cutoffs `χ n` are functions of `s` which are equal to `1` for `|s| ≤ n + 1` and to `0` for
-`|s| > 2 (n + 1)`, with derivative of order `1 / n`; their derivatives tend to `0` in `Lᵖ` for
-`p > 1`.
+The cutoffs `χ n` (`TauCeti.CylinderSobolev.exists_cutoff_seq`) are functions of `s` which are equal
+to `1` for `|s| ≤ n + 1` and to `0` for `|s| > 2 (n + 1)`, with derivative of order `1 / n`; their
+derivatives tend to `0` in `Lᵖ` for `p > 1`.
 
 ## Main results
 
@@ -60,44 +61,31 @@ namespace TauCeti.CylinderSobolev
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
   [NormedSpace ℝ W] {p : ℝ≥0∞}
 
-/-- The strip measure of the part `|s| ≤ R` of the strip is `2 R`. -/
-private theorem stripMeasure_abs_fst_le (R : ℝ) :
-    stripMeasure {z : ℝ × ℝ | |z.1| ≤ R} = ENNReal.ofReal (2 * R) := by
-  have h : {z : ℝ × ℝ | |z.1| ≤ R} = Icc (-R) R ×ˢ univ := by
-    ext z
-    simp [abs_le]
-  rw [h, stripMeasure_eq_prod, Measure.prod_prod]
-  simp [two_mul]
-
 /-- **Cutoffs on the cylinder with small derivatives.** For `1 < p < ∞` there are smooth functions
 `χ n` of `s`, equal to `1` near every `s` for large `n` and to `0` for `|s|` large, whose
 derivatives tend to `0` in `Lᵖ` of the strip. -/
 private theorem exists_cutoff_tendsto_eLpNorm (hp : 1 < p) (hpt : p ≠ ∞) :
-    ∃ χ : ℕ → ℝ → ℝ, (∀ n, ContDiff ℝ 2 (χ n)) ∧ (∀ n, ∃ R, ∀ s, R ≤ |s| → χ n s = 0) ∧
+    ∃ χ : ℕ → ℝ → ℝ, (∀ n, ContDiff ℝ 2 (χ n)) ∧ (∀ n, ∃ R, ∀ s, R < |s| → χ n s = 0) ∧
       (∀ s, ∀ᶠ n in atTop, χ n =ᶠ[𝓝 s] fun _ ↦ 1) ∧
       Tendsto (fun n ↦ eLpNorm (fun z : ℝ × ℝ ↦ deriv (χ n) z.1) p stripMeasure) atTop (𝓝 0) := by
-  obtain ⟨C, -, h⟩ := exists_cutoff_fderiv_bound (E := ℝ)
-  have hn (n : ℕ) : (0 : ℝ) < n + 1 := n.cast_add_one_pos
-  choose χ χ' hχ _ h1 h0 hd hb _ hd0 using fun n : ℕ ↦ h 0 (n + 1) (hn n)
-  have hder (n : ℕ) (s : ℝ) : deriv (χ n) s = χ' n s 1 := (hd n s).hasDerivAt.deriv
-  refine ⟨χ, fun n ↦ hχ n 2, fun n ↦ ⟨2 * (n + 1) + 1, fun s hs ↦ h0 n s ?_⟩, fun s ↦ ?_, ?_⟩
-  · rw [Real.dist_0_eq_abs]
-    linarith
-  · filter_upwards [(tendsto_atTop_add_const_right _ 1
-      (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_gt_atTop |s|] with n hns
-    filter_upwards [isOpen_ball.mem_nhds (show s ∈ ball (0 : ℝ) (n + 1) by simpa using hns)]
-      with s' hs' using h1 n s' (ball_subset_closedBall hs')
+  obtain ⟨B, -, χ, χ', hχ, -, h1, h0, hd, hb, hd0⟩ := exists_cutoff_seq
+  have hN : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
+  refine ⟨χ, hχ, fun n ↦ ⟨_, h0 n⟩, fun s ↦ ?_, ?_⟩
+  · filter_upwards [hN.eventually_gt_atTop |s|] with n hns
+    filter_upwards [continuous_abs.continuousAt.eventually (gt_mem_nhds hns)]
+      with s' hs' using h1 n s' hs'.le
   · refine tendsto_eLpNorm_zero_of_norm_le_div_of_measure_le (N := fun n : ℕ ↦ (n : ℝ) + 1)
-      (B := C) (A := ENNReal.ofReal 4) (s := fun n ↦ {z | |z.1| ≤ 2 * ((n : ℝ) + 1)}) hp hpt
-      (fun n ↦ (((hχ n 1).continuous_deriv le_rfl).comp continuous_fst).aestronglyMeasurable)
-      (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop) ENNReal.ofReal_ne_top
+      (B := B) (A := ENNReal.ofReal 4) (s := fun n ↦ {z | |z.1| ≤ 2 * ((n : ℝ) + 1)}) hp hpt
+      (fun n ↦ (((hχ n).continuous_deriv one_le_two).comp continuous_fst).aestronglyMeasurable)
+      hN ENNReal.ofReal_ne_top
       (fun n ↦ measurableSet_le (by fun_prop) measurable_const) (fun n ↦ ?_)
       (fun n ↦ .of_forall fun z _ ↦ ?_) fun n ↦ .of_forall fun z hz ↦ ?_
-    · rw [stripMeasure_abs_fst_le, ← ENNReal.ofReal_mul (hn n).le]
+    · rw [stripMeasure_abs_fst_le, ← ENNReal.ofReal_mul n.cast_add_one_pos.le]
       exact ENNReal.ofReal_le_ofReal (by linarith)
-    · rw [hder, div_eq_mul_inv]
-      simpa using (χ' n z.1).le_of_opNorm_le (hb n z.1) 1
-    · rw [hder, hd0 n z.1 (by simpa [Real.dist_0_eq_abs] using hz), zero_apply]
+    · rw [(hd n z.1).deriv]
+      exact hb n z.1
+    · rw [(hd n z.1).deriv, hd0 n z.1 (not_le.1 hz)]
 
 variable [CompleteSpace V] [CompleteSpace W] [Fact (1 ≤ p)]
 
@@ -131,9 +119,7 @@ theorem exists_pos_forall_eq_zero (hp : 1 < p) (hpt : p ≠ ∞) {M : ℝ × ℝ
       (fun n ↦ (hm n).norm.const_mul R)
       (fun n ↦ .of_forall fun z ↦ ?_) (.of_forall fun z ↦ ?_) ?_
     · obtain ⟨R', hR'⟩ := hχ0 n
-      have hmem : (fun w : ℝ × ℝ ↦ χ n w.1 • ξ w) ∈ testSection V :=
-        mem_testSection_iff.2 ⟨((hχ n).comp contDiff_fst).smul hξ, fun s t ↦ by simp [hper],
-          R', fun s t hs ↦ by simp [hR' s hs]⟩
+      have hmem := smul_fst_mem_testSection_of_eq_zero (hχ n) hR' hξ hper
       exact ⟨memLp_jet hmem p, jetLp_apply (p := p) (S := testSection V) ⟨_, hmem⟩ ▸
         jetLp_mem_jetClosure (S := testSection V) ⟨_, hmem⟩⟩
     · rw [hjet, add_sub_cancel_left, Prod.norm_mk, Prod.norm_mk, norm_zero,

@@ -33,7 +33,7 @@ over the fundamental domain `0 ≤ t < 1`, which outside a compact set is covere
 
 * `TauCeti.Floer.IsUnitaryCylinderFrame.exists_isFloerChart`: the exponential chart in a unitary
   frame along a cylinder has uniform coefficients.
-* `TauCeti.Floer.IsUnitaryCylinderFrame.riemannianExpChart_add`: it has period one.
+* `TauCeti.Floer.IsUnitaryCylinderFrame.riemannianExpChart_add_period`: it has period one.
 
 ## References
 
@@ -57,10 +57,6 @@ namespace TauCeti.Floer
 attribute [local instance] InnerProductSpace.complexToReal
 
 /-! ### The two ends of the cylinder -/
-
-/-- The flat metric on the plane. -/
-private theorem isWeight_one : IsWeight univ fun _ ↦ 1 :=
-  ⟨isOpen_univ, continuousOn_const, fun _ _ ↦ one_pos⟩
 
 /-- The chart `(s, t) ↦ (ε s, t)` of an end of the cylinder, as a linear map. -/
 private def endChart (ε : ℝ) : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
@@ -169,14 +165,6 @@ end End
 
 /-! ### Periodicity -/
 
-/-- A property with period one in the second coordinate holds everywhere if it holds over the
-fundamental domain `0 ≤ t < 1`. -/
-private theorem forall_of_forall_strip {P : ℝ × ℝ → Prop} (hP : ∀ z, P (z + (0, 1)) ↔ P z)
-    (h : ∀ z ∈ (univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1, P z) (z : ℝ × ℝ) : P z := by
-  have hper : Periodic (fun t ↦ P (z.1, t)) 1 := fun t ↦ by simpa using hP (z.1, t)
-  exact (hper.apply_fract z.2).mp (h (z.1, Int.fract z.2)
-    ⟨mem_univ _, Int.fract_nonneg _, Int.fract_lt_one _⟩)
-
 variable (σ) in
 /-- The bounds on the coefficients of the Floer equation in a chart `Φ` at the point `z`. -/
 private def CoeffBound (J : ℝ × ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y))
@@ -214,7 +202,7 @@ namespace IsUnitaryCylinderFrame
 
 omit [T2Space M] in
 /-- The exponential chart in a unitary frame along a cylinder has period one. -/
-theorem riemannianExpChart_add [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+theorem riemannianExpChart_add_period [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
     (hχ : IsUnitaryCylinderFrame σ J u χ) (z : ℝ × ℝ) :
     riemannianExpChart I u (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) (z + (0, 1)) =
@@ -282,7 +270,7 @@ private theorem exists_pos_forall_mul_norm_le :
     (fun b ζ hζ ↦ (hT b ζ hζ).2.2) fun b t ht ↦ by
       obtain ⟨η, hη⟩ := (h b).exists_tendsto_mfderiv_endChart (tendsto_endSign_mul b) hu ht 0
       exact tendsto_base_of_tendsto_mk hη
-  refine ⟨a, ha, b, forall_of_forall_strip (fun z ↦ forall_congr' fun v ↦ ?_) hab⟩
+  refine ⟨a, ha, b, forall_of_forall_mem_univ_prod_Ico (fun z ↦ forall_congr' fun v ↦ ?_) hab⟩
   have hp : ‖χ (z + (0, 1)) v‖ = ‖χ z v‖ :=
     congrArg (fun p : TangentBundle I M ↦ ‖p.snd‖) (hχ.add_period z v)
   simp only [hp]
@@ -313,15 +301,15 @@ private theorem exists_pos_forall_coeffBound :
   obtain ⟨r, hr, D, -, -, C, hC⟩ := hσ.exists_forall_norm_iteratedFDeriv_riemannianExpChart_le
     (m := 2) (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks := Ks) (Kt := Kt)
     (h := H) (j := fun b t y ↦ (J' b t y).toLinearMap.toContinuousLinearMap) (x := x) (Θ := Θ)
-    isWeight_one (fun b ↦ isCylindricalEndChart_endChart (endSign_mul_self b)) (subset_univ _)
-    exists_isCompact_strip_subset ha (fun z _ ↦ hab z)
+    (isWeight_one isOpen_univ) (fun b ↦ isCylindricalEndChart_endChart (endSign_mul_self b))
+    (subset_univ _) exists_isCompact_strip_subset ha (fun z _ ↦ hab z)
     (fun z _ v ↦ ((hχs.comp (contMDiff_id.prodMk contMDiff_const)) z).of_le (by simp))
     (fun z _ y ↦ hJ (z, y)) (fun z _ y ↦ h23 ▸ hKs (z, y)) (fun z _ y ↦ h23 ▸ hKt (z, y))
     (fun b ζ hζ ↦ (hT b ζ hζ).1) (fun b ζ hζ y ↦ by rw [(hT b ζ hζ).2.1])
     (fun b t _ v ↦ h23 ▸ hΘ b t v) (fun b ζ hζ ↦ (hT b ζ hζ).2.2)
     fun b t ht v ↦ (h b).exists_tendsto_mfderiv_endChart (tendsto_endSign_mul b) hu ht v
-  refine ⟨r, hr, C, forall_of_forall_strip (fun z ↦ and_congr
-    (coeffBound_add_iff hJp hKsp hKtp hχ.riemannianExpChart_add z) ?_) fun z hz ↦
+  refine ⟨r, hr, C, forall_of_forall_mem_univ_prod_Ico (fun z ↦ and_congr
+    (coeffBound_add_iff hJp hKsp hKtp hχ.riemannianExpChart_add_period z) ?_) fun z hz ↦
       ⟨⟨(hC z hz).1, fun v hv ↦ ((hC z hz).2.2 v hv).2⟩, fun v hv ↦ ((hC z hz).2.2 v hv).1⟩⟩
   exact forall₂_congr fun v _ ↦ iff_of_eq <|
     congrArg (fun p : TangentBundle I M ↦ p.snd ∈ expDomain I M p.proj) (hχ.add_period z v)
@@ -395,7 +383,7 @@ theorem exists_isFloerChart (hχ : IsUnitaryCylinderFrame σ J u χ)
     (fun q ↦ (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ q.2)
       (univ_mem (f := 𝓝 q.1))).of_le (by simp)) ((hK 1).of_le (by simp))
     ((hK Complex.I).of_le (by simp)) hJp (hKp' 1) (hKp' Complex.I)
-  exact exists_isFloerChart_of_forall_norm_iteratedFDeriv_le isWeight_one hσ
+  exact exists_isFloerChart_of_forall_norm_iteratedFDeriv_le (isWeight_one isOpen_univ) hσ
     (fun z _ x v ↦ hK v (z, x)) hJ hχs.contMDiffOn (fun z _ ↦ hχ.apply_I_smul z) ha
     (fun z _ v ↦ (hab z v).1) ⟨r, hr, C, fun z _ ↦ ⟨(hC z).1.1, fun v hv ↦
       ⟨(hC z).2 v hv, (hC z).1.2 v hv⟩⟩⟩

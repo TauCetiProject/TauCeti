@@ -92,7 +92,7 @@ theorem sup_span_frameHamiltonianVariationsOn_strip_eq_top (hp : 1 < p) (hpt : p
   set Ω : Set (ℝ × ℝ) := univ ×ˢ Ioo (0 : ℝ) 1
   have hΩ : IsOpen Ω := isOpen_univ.prod isOpen_Ioo
   have hρ : ConformalSobolev.IsWeight Ω fun _ ↦ 1 :=
-    ⟨hΩ, continuousOn_const, fun _ _ ↦ one_pos⟩
+    ConformalSobolev.isWeight_one hΩ
   -- The strip measure is the area measure of the flat metric on the open strip.
   have hμ : stripMeasure = ConformalSobolev.areaMeasure Ω fun _ ↦ 1 := by
     simp [ConformalSobolev.areaMeasure_def, StripSobolev.stripMeasure_eq_restrict_univ_prod_Ioo, Ω]

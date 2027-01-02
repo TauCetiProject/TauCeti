@@ -163,6 +163,15 @@ theorem stripMeasure_Icc_prod_Icc (a b : ℝ) :
     Real.volume_Icc, Real.volume_Icc]
   simp
 
+/-- The part `|s| ≤ R` of the strip has strip measure `2 R`. -/
+theorem stripMeasure_abs_fst_le (R : ℝ) :
+    stripMeasure {z : ℝ × ℝ | |z.1| ≤ R} = ENNReal.ofReal (2 * R) := by
+  have h : {z : ℝ × ℝ | |z.1| ≤ R} = Icc (-R) R ×ˢ univ := by
+    ext z
+    simp [abs_le]
+  rw [h, stripMeasure_eq_prod, Measure.prod_prod]
+  simp [two_mul]
+
 /-- A function in `Lᵖ` on the strip lies in `L^q` on `{|s| < R}` for `q ≤ p`, since this set has
 finite measure. -/
 theorem memLp_indicator_abs_fst_lt {E : Type*} [NormedAddCommGroup E] {p q : ℝ≥0∞}

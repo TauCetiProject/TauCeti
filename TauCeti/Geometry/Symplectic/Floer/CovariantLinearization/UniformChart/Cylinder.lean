@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UniformChart.Basic
 import Mathlib.Topology.Metrizable.ContinuousMap
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Sobolev.Cylinder.Vanishing
 
 /-!
@@ -19,13 +20,13 @@ cylinder are maps `u : ℝ × ℝ → M` of period one in the second variable `t
 Floer equation is **nondegenerate** if its linearized Floer operator is an isomorphism
 `W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)`, in a chart along `u` which has period one in `t` and uniform
 coefficients for the flat metric `ds² + dt²` (`TauCeti.SmoothTwoForm.IsFloerChart`). This file shows
-that a nondegenerate solution is isolated among all solutions of period one in the topology of
+that a nondegenerate solution is isolated among all `C²` solutions of period one in the topology of
 uniform convergence on the cylinder.
 
 In the topology of locally uniform convergence, in which moduli spaces are compact up to breaking
-and bubbling, a solution need not be isolated among all solutions, since energy may escape along the
-ends. It is isolated in every class of solutions in which locally uniform convergence to `u` is
-uniform.
+and bubbling, a solution need not be isolated among all these solutions, since energy may escape
+along the ends. It is isolated in every class of `C²` solutions of period one in which locally
+uniform convergence to `u` is uniform.
 
 The corresponding statements for domains in the plane, such as the pair of pants and the plane with
 their cylindrical metrics, are in
@@ -44,11 +45,11 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `IsFloerChart.exists_isOpen_forall_eq_of_periodic`: periodic solutions uniformly near `u` are
+* `IsFloerChart.exists_isOpen_forall_eq_of_periodic`: periodic `C²` solutions uniformly near `u` are
   equal to `u` if the linearized operator is injective with closed range.
 * `HasBijectiveCylinderFloerLinearization.eventually_nhds_eq_of_forall_seq`: nondegenerate solutions
-  are isolated for the topology of locally uniform convergence, in every class of solutions in which
-  locally uniform convergence to `u` is uniform, if `M` is pseudometrizable.
+  are isolated for the topology of locally uniform convergence, in every class of periodic `C²`
+  solutions in which locally uniform convergence to `u` is uniform, if `M` is pseudometrizable.
 
 ## References
 
@@ -123,7 +124,7 @@ theorem hasBijectiveCylinderFloerLinearization_iff :
   Iff.rfl
 
 /-- A map of the cylinder with bijective linearized Floer operator has period one. -/
-theorem HasBijectiveCylinderFloerLinearization.apply_add
+theorem HasBijectiveCylinderFloerLinearization.map_add_period
     (hu : HasBijectiveCylinderFloerLinearization F σ K J u) (z : ℝ × ℝ) : u (z + (0, 1)) = u z := by
   obtain ⟨Φ, r, hΦ, hper, -⟩ := hu
   rw [← hΦ.apply_zero _ (mem_univ _), hper, hΦ.apply_zero _ (mem_univ _)]
@@ -180,11 +181,11 @@ theorem IsFloerChart.exists_isOpen_forall_eq_of_periodic {Φ : ℝ × ℝ → F 
     fun z _ ↦ hvD z
   have hξ' (z) := hξ z (mem_univ z)
   -- The coordinate `ξ` has period one, as `v` and the chart do.
-  have hξp (s t : ℝ) : ξ (s, t + 1) = ξ (s, t) := by
-    have hz : ((s, t + 1) : ℝ × ℝ) = (s, t) + (0, 1) := by simp
-    refine hΦ.injOn (s, t) (mem_univ _) (hξ' _).2.1 (hξ' _).2.1 ?_
-    rw [(hξ' (s, t)).2.2.1, ← hper, ← hvp, ← hz, (hξ' (s, t + 1)).2.2.1]
-  have hξ0 := h (contDiffOn_univ.1 hξc) hξp (fun z ↦ (hξ' z).1) fun z ↦ by
+  have hξp : Periodic ξ (0, 1) := fun z ↦ by
+    refine hΦ.injOn z (mem_univ _) (hξ' _).2.1 (hξ' _).2.1 ?_
+    rw [(hξ' z).2.2.1, ← hper, ← hvp, (hξ' (z + (0, 1))).2.2.1]
+  have hξ0 := h (contDiffOn_univ.1 hξc) (periodic_zero_prodMk_iff.1 hξp)
+    (fun z ↦ (hξ' z).1) fun z ↦ by
     simpa only [orthonormalJet_apply, Real.sqrt_one, inv_one, one_smul] using (hξ' z).2.2.2
   ext z
   rw [← hΦ.apply_zero z (mem_univ z), ← (hξ' z).2.2.1, hξ0, Pi.zero_apply]

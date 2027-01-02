@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Index
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UniformChart.Cylinder
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Symplectic.Floer.Cylinder.UnitaryFrame.Chart
@@ -76,50 +77,12 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1}
   {u : ℝ × ℝ → M}
 
-/-! ### The velocities at the ends -/
-
-section Velocity
-
-variable {hω : σ.IsNondegenerate} {y₀ y₁ : ℝ → M}
-
-/-- The velocity `∂ₛu` of a continuation cylinder converges to `0` as `s → ∞`. -/
-theorem tendsto_curveVelocity_fst_atTop (hD : IsContinuationData hω H₀ H₁ J₀ J₁ H J)
-    (hu : IsFiniteEnergyContinuationCylinder σ H J y₀ y₁ u) (t : ℝ) :
-    Tendsto (fun z : ℝ × ℝ ↦ (⟨u z, curveVelocity I (fun s ↦ u (s, z.2)) z.1⟩ : TangentBundle I M))
-      (atTop ×ˢ 𝓝 t) (𝓝 ⟨y₁ t, 0⟩) := by
-  have h := hu.tendsto_tangentBundle_mfderiv_atTop hD t (1, 0)
-  rw [zero_smul] at h
-  exact h.congr fun z ↦ by
-    rw [curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t))
-      (hu.contMDiff_one.mdifferentiable one_ne_zero _)]
-
-/-- The velocity `∂ₛu` of a continuation cylinder converges to `0` as `s → -∞`. -/
-theorem tendsto_curveVelocity_fst_atBot (hD : IsContinuationData hω H₀ H₁ J₀ J₁ H J)
-    (hu : IsFiniteEnergyContinuationCylinder σ H J y₀ y₁ u) (t : ℝ) :
-    Tendsto (fun z : ℝ × ℝ ↦ (⟨u z, curveVelocity I (fun s ↦ u (s, z.2)) z.1⟩ : TangentBundle I M))
-      (atBot ×ˢ 𝓝 t) (𝓝 ⟨y₀ t, 0⟩) := by
-  have h := hu.tendsto_tangentBundle_mfderiv_atBot hD t (1, 0)
-  rw [zero_smul] at h
-  exact h.congr fun z ↦ by
-    rw [curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t))
-      (hu.contMDiff_one.mdifferentiable one_ne_zero _)]
-
-end Velocity
-
-/-! ### The chart -/
-
 variable (hσ : σ.IsSymplectic)
   (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
   (hF : finrank ℝ F = finrank ℝ E)
   (hD : IsContinuationData hσ.isNondegenerate H₀ H₁ J₀ J₁ H J)
   (hJσ : ∀ z x, (hσ.isNondegenerate.symplecticFormAt x).Compatible (J z x))
   (hu : IsFiniteEnergyContinuationCylinder σ H J x₀.val x₁.val u)
-
-/-- The period one of a map of the cylinder, as invariance under a translation of the plane. -/
-private theorem apply_add_of_forall {X : Type*} {f : ℝ × ℝ → X} (h : ∀ s t, f (s, t + 1) = f (s, t))
-    (z : ℝ × ℝ) : f (z + (0, 1)) = f z := by
-  obtain ⟨s, t⟩ := z
-  simpa using h s t
 
 include hF hD hJσ hu in
 /-- A continuation cylinder has a smooth unitary frame in which its two ends converge to the
@@ -145,12 +108,13 @@ private theorem exists_isUnitaryCylinderFrame :
       (hD.contDiffOn_almostComplex_left q.2) (univ_mem (f := 𝓝 q.1)))
     (fun q ↦ contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt
       (hD.contDiffOn_almostComplex_right q.2) (univ_mem (f := 𝓝 q.1)))
-    (apply_add_of_forall hD.almostComplex_add_one) (apply_add_of_forall hD.apply_add_one)
+    (periodic_zero_prodMk_iff.2 hD.almostComplex_add_one)
+    (periodic_zero_prodMk_iff.2 hD.apply_add_one)
     (hD.eventually_atBot.mono fun _ h t ↦ (h t).2) (hD.eventually_atTop.mono fun _ h t ↦ (h t).2)
     (.of_forall fun _ _ ↦ rfl) (.of_forall fun _ _ ↦ rfl)
     (hD.eventually_atBot.mono fun _ h t ↦ (h t).1) (hD.eventually_atTop.mono fun _ h t ↦ (h t).1)
     (hD.contMDiff_left.of_le (by simp)) (hD.contMDiff_right.of_le (by simp)) (hu.contMDiff hD)
-    (apply_add_of_forall hu.apply_add_one)
+    (periodic_zero_prodMk_iff.2 hu.apply_add_one)
     (.of_forall fun s t ↦ hu.isComplexLinearMap (s, t))
     (.of_forall fun s t ↦ hu.isComplexLinearMap (s, t))
     (fun t _ ↦ (hu.tendsto_curveVelocity_fst_atBot hD t).mono_left
@@ -190,8 +154,8 @@ theorem exists_isFloerChart (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapCl
         (∀ (q : ℝ≥0∞) [Fact (1 ≤ q)], 2 ≤ q → q ≠ ∞ → (D q).IsFredholm) ∧
           (D 2).index = hu.index hσ hc hD.contMDiff_left hD.contMDiff_right κ₀ κ₁ := by
   have hω := hσ.isNondegenerate
-  have hHp := apply_add_of_forall hD.apply_add_one
-  have hJp := apply_add_of_forall hD.almostComplex_add_one
+  have hHp (z : ℝ × ℝ) : H (z + (0, 1)) = H z := periodic_zero_prodMk_iff.2 hD.apply_add_one z
+  have hJp := periodic_zero_prodMk_iff.2 hD.almostComplex_add_one
   have hJs (z : ℝ × ℝ) := contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt
     (hD.contDiffOn_almostComplex (u z)) (univ_mem (f := 𝓝 z))
   have hHz (z : ℝ × ℝ) : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2 (uncurry H) (z, u z) :=
@@ -214,7 +178,7 @@ theorem exists_isFloerChart (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapCl
     (fun t v ↦ (hΘ₁ t v).of_le (by simp)) (hD.contMDiff_left.of_le (by simp))
     (hD.contMDiff_right.of_le (by simp)) (contractiblePeriodicSolutions_subset x₀.property)
     (contractiblePeriodicSolutions_subset x₁.property)
-  refine ⟨_, r, hΦ, hχ.riemannianExpChart_add, fun cov _ htor ↦ ?_⟩
+  refine ⟨_, r, hΦ, hχ.riemannianExpChart_add_period, fun cov _ htor ↦ ?_⟩
   simp only [σ.floerFrameConformalJetCoeff_congr cov (fun _ ↦ 1) _ _ _
     (Φ := fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))
     (totalSpaceMk_fiberChartFrame_riemannianExpChart_zero χ)]

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Energy
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Calculus.StripTranslate
@@ -353,7 +354,7 @@ theorem exists_periodic_hasDerivAt_of_tendsto_setLIntegral_comp_add
   have hxper : Periodic x 1 := fun t ↦ hvper (0, t)
   have hvx : v = fun z ↦ x z.2 := funext fun z ↦
     calc v z = v (z.1, Int.fract z.2) :=
-          (Periodic.apply_fract (f := fun t ↦ v (z.1, t)) (fun t ↦ hvper (z.1, t)) z.2).symm
+          ((periodic_zero_prodMk_iff.2 fun s t ↦ hvper (s, t)).apply_fract_snd z).symm
       _ = x (Int.fract z.2) := hstat z.1 _ ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
       _ = x z.2 := hxper.apply_fract z.2
   -- By periodicity, `x` solves Hamilton's equation everywhere.

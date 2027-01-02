@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.FiniteEnergyCylinder
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Compactness.LowerSemicontinuity
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Uniform
 import TauCeti.Geometry.Symplectic.Floer.Tameness
@@ -206,10 +207,8 @@ private theorem eventually_forall_mem_of_nonneg
     (he.of_le (by simp)) hemb.injective (fun x ↦ injective_mvfderiv_iff.2 (hde x)) hloc hiso) ε hε]
     with k hk z hz
   -- By periodicity it is enough to consider the strip `0 ≤ t ≤ 1`.
-  have hfract {w : ℝ × ℝ → M} (hw : ∀ s t, w (s, t + 1) = w (s, t)) :
-      w z = w (z.1, Int.fract z.2) :=
-    (Periodic.apply_fract (f := fun t ↦ w (z.1, t)) (hw z.1) z.2).symm
-  rw [hfract hv.apply_add_one, hfract (hu k).apply_add_one]
+  rw [← (periodic_zero_prodMk_iff.2 hv.apply_add_one).apply_fract_snd z,
+    ← (periodic_zero_prodMk_iff.2 (hu k).apply_add_one).apply_fract_snd z]
   exact hclose _ _
     (hk (z.1, Int.fract z.2) ⟨hz, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩)
 

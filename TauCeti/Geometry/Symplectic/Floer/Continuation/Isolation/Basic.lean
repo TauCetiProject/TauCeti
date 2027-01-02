@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UniformChart.Cylinder
 import Mathlib.Geometry.Manifold.Metrizable
-import TauCeti.Geometry.Symplectic.Floer.Continuation.UniformConvergence
+import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.UniformConvergence
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
@@ -140,7 +141,7 @@ theorem HasBijectiveCylinderFloerLinearization.eventually_nhds_isFiniteEnergyCon
       PeriodGroup.area _ _ (hg.cylinderClass κ₀ κ₁) =
         PeriodGroup.area _ _ (hf.cylinderClass κ₀ κ₁))
     (fun g ⟨hg, _⟩ ↦ ⟨(hg.contMDiff hD).of_le (by simp),
-      fun z ↦ by obtain ⟨s, t⟩ := z; simpa using hg.apply_add_one s t,
+      periodic_zero_prodMk_iff.2 hg.apply_add_one,
       by simpa only [perturbationOfComponents_one, perturbationOfComponents_I] using
         hg.isComplexLinearMap⟩) fun v hv hlim D hDo hdiag ↦ by
       choose hv' harea using hv

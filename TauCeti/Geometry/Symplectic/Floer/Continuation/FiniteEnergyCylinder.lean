@@ -71,6 +71,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsFiniteEnergyContinuationCylinder.tendsto_tangentBundle_mfderiv_atBot`,
   `IsFiniteEnergyContinuationCylinder.tendsto_tangentBundle_mfderiv_atTop`: convergence to the ends
   in `C¹`.
+* `IsFiniteEnergyContinuationCylinder.tendsto_curveVelocity_fst_atBot`,
+  `IsFiniteEnergyContinuationCylinder.tendsto_curveVelocity_fst_atTop`: the velocity `∂ₛu` tends to
+  `0` at the ends.
 
 ## References
 
@@ -488,6 +491,30 @@ theorem tendsto_tangentBundle_mfderiv_atBot (hD : IsContinuationData hω H₀ H�
       (atBot ×ˢ 𝓝 t) (𝓝 ⟨x₀ t, w.2 • ω.hamiltonianVectorField (H₀ t) (x₀ t)⟩) :=
   tendsto_tangentBundle_mfderiv_atBot_of_comp_neg
     ((hu.comp_neg hD.apply_add_one).asymptotics_atTop hD.comp_neg).2 t w
+
+/-- The velocity `∂ₛu` of a continuation cylinder converges to `0` as `s → ∞`. -/
+theorem tendsto_curveVelocity_fst_atTop (hD : IsContinuationData hω H₀ H₁ J₀ J₁ H J)
+    (hu : IsFiniteEnergyContinuationCylinder ω H J x₀ x₁ u) (t : ℝ) :
+    Tendsto (fun z : ℝ × ℝ ↦
+      (⟨u z, Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1⟩ : TangentBundle I M))
+      (atTop ×ˢ 𝓝 t) (𝓝 ⟨x₁ t, 0⟩) := by
+  have h := hu.tendsto_tangentBundle_mfderiv_atTop hD t (1, 0)
+  rw [zero_smul] at h
+  exact h.congr fun z ↦ by
+    rw [Manifold.curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t))
+      (hu.contMDiff_one.mdifferentiable one_ne_zero _)]
+
+/-- The velocity `∂ₛu` of a continuation cylinder converges to `0` as `s → -∞`. -/
+theorem tendsto_curveVelocity_fst_atBot (hD : IsContinuationData hω H₀ H₁ J₀ J₁ H J)
+    (hu : IsFiniteEnergyContinuationCylinder ω H J x₀ x₁ u) (t : ℝ) :
+    Tendsto (fun z : ℝ × ℝ ↦
+      (⟨u z, Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1⟩ : TangentBundle I M))
+      (atBot ×ˢ 𝓝 t) (𝓝 ⟨x₀ t, 0⟩) := by
+  have h := hu.tendsto_tangentBundle_mfderiv_atBot hD t (1, 0)
+  rw [zero_smul] at h
+  exact h.congr fun z ↦ by
+    rw [Manifold.curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t))
+      (hu.contMDiff_one.mdifferentiable one_ne_zero _)]
 
 end IsFiniteEnergyContinuationCylinder
 

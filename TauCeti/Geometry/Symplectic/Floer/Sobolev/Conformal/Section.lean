@@ -897,7 +897,7 @@ theorem contDiff_two_floerSection_add
   simp only [← floerConformalZerothOrder_one] at hGc hG
   rw [← floerConformalSection_one]
   exact contDiff_two_floerConformalSection_add
-    ⟨isOpen_univ, continuousOn_const, fun _ _ ↦ one_pos⟩ he (.of_forall Set.mem_univ)
+    (isWeight_one isOpen_univ) he (.of_forall Set.mem_univ)
     hJc.continuousOn hGc.continuousOn hJ'c.continuousOn hG'c.continuousOn hJ''c.continuousOn
     hG''c.continuousOn
     aemeasurable_const hw (by simpa using hwB) hJC hJ hJ'K hJ' hJ''K hJ''u hG hG'K hG' hG''K hG''u

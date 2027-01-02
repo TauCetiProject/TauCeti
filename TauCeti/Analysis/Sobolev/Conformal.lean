@@ -119,6 +119,11 @@ structure IsWeight (U : Set (ℝ × ℝ)) (ρ : ℝ × ℝ → ℝ) : Prop where
   continuousOn : ContinuousOn ρ U
   pos : ∀ z ∈ U, 0 < ρ z
 
+/-- The constant `1`, the conformal factor of the flat metric `ds² + dt²`, is a conformal weight on
+every open set. -/
+theorem isWeight_one {U : Set (ℝ × ℝ)} (hU : IsOpen U) : IsWeight U fun _ ↦ 1 :=
+  ⟨hU, continuousOn_const, fun _ _ ↦ one_pos⟩
+
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ}
 
