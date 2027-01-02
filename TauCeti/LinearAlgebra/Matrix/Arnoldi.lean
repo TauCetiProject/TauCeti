@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 public import TauCeti.LinearAlgebra.Matrix.Krylov
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
@@ -432,7 +433,7 @@ theorem lanczosVec_eq_of_mem_krylov {j : ℕ} {v : ι → 𝕜} (hv : v ∈ kryl
   rw [toLp_lanczosVec]
   refine gramSchmidtNormed_eq_of_mem_span ?_ (fun i hi ↦ (hinner i).trans (horth i hi))
     (by rwa [hinner]) ?_
-  · rwa [← Order.Iio_succ, mem_span_krylovSeq_iff]
+  · rwa [← Set.Iio_add_one_eq_Iic, mem_span_krylovSeq_iff]
   · rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, inner_self_eq_norm_sq_to_K] at hnorm
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by exact_mod_cast hnorm)
 

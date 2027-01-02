@@ -132,10 +132,7 @@ theorem charpoly_lanczosMatrix_nilp_one :
   have hχ : (lanczosMatrix nilp ![(0 : 𝕜), 1] 1).charpoly = X := by
     rw [hH, charpoly_zero, Fintype.card_fin, pow_one]
   refine ⟨hχ, fun p hp hpm ↦ ?_⟩
-  have h1 : finrank 𝕜 (krylov nilp ![(0 : 𝕜), 1] 1) = 1 := by
-    rw [finrank_krylov, Fintype.card_fin, finrank_krylov_nilp]
-    rfl
-  have hle := ((charpoly_lanczosMatrix_spec _ _ h1).2 p hp hpm).1
+  have hle := energyNorm_aeval_charpoly_lanczosMatrix_mulVec_le (A := nilp) (b := ![0, 1]) hp hpm
   rw [hχ, aeval_X, nilp_mulVec, energyNorm_one, EuclideanSpace.norm_eq] at hle
   simpa using hle
 
@@ -351,20 +348,16 @@ theorem aeval_charpoly_lanczosMatrix_mat3_mulVec :
     ← mulVec_mulVec, ofNat_mulVec, one_mulVec, mat3_pow_two_mulVec, mat3_pow_three_mulVec]
   refine ⟨?_, ?_, ?_⟩ <;> · ext i; fin_cases i <;> norm_num [mat3_mulVec]
 
-/-- Up to the full grade `3`, the least residual `‖p(A) e₀‖` over monic `p` of degree `m` is
-attained by the characteristic polynomial of `H_m`. -/
-private theorem isLeast_energyNorm_aeval_mat3_mulVec_of_le {m : ℕ} (hm : m ≤ 3) {r : ℝ}
-    (hr : energyNorm 1 (aeval (mat3 (𝕜 := 𝕜)) (lanczosMatrix mat3 ![(1 : 𝕜), 0, 0] m).charpoly *ᵥ
-      ![1, 0, 0]) = r) :
-    IsLeast {s | ∃ p : 𝕜[X], p.Monic ∧ p.natDegree = m ∧
-      s = energyNorm 1 (aeval (mat3 (𝕜 := 𝕜)) p *ᵥ ![1, 0, 0])} r := by
-  have hK : finrank 𝕜 (krylov mat3 ![(1 : 𝕜), 0, 0] m) = m := by
-    rw [finrank_krylov, Fintype.card_fin, finrank_krylov_mat3]
-    exact min_eq_left hm
+/-- The least residual `‖p(A) b‖` over monic `p` of degree `m` is attained by the characteristic
+polynomial of `H_m`, for every `m`. -/
+private theorem isLeast_energyNorm_aeval_mulVec {n : Type*} [Fintype n] [DecidableEq n]
+    {A : Matrix n n 𝕜} {b : n → 𝕜} {m : ℕ} {r : ℝ}
+    (hr : energyNorm 1 (aeval A (lanczosMatrix A b m).charpoly *ᵥ b) = r) :
+    IsLeast {s | ∃ p : 𝕜[X], p.Monic ∧ p.natDegree = m ∧ s = energyNorm 1 (aeval A p *ᵥ b)} r := by
   refine ⟨⟨_, charpoly_monic _, (charpoly_natDegree_eq_dim _).trans (Fintype.card_fin m),
     hr.symm⟩, ?_⟩
   rintro _ ⟨p, hp, hpm, rfl⟩
-  exact hr ▸ ((charpoly_lanczosMatrix_spec _ _ hK).2 p hp hpm).1
+  exact hr ▸ energyNorm_aeval_charpoly_lanczosMatrix_mulVec_le hp hpm
 
 /-- For `[[1, 2, 3], [0, 1, 4], [5, 6, 0]]` and `e₀`, the least values of `‖p(A) e₀‖` over monic
 polynomials `p` of degree `1`, `2` and `3` are `5`, `20` and `0`. -/
@@ -376,9 +369,8 @@ theorem isLeast_energyNorm_aeval_mat3_mulVec :
       IsLeast {s | ∃ p : 𝕜[X], p.Monic ∧ p.natDegree = 3 ∧
         s = energyNorm 1 (aeval (mat3 (𝕜 := 𝕜)) p *ᵥ ![1, 0, 0])} 0 := by
   obtain ⟨h1, h2, h3⟩ := aeval_charpoly_lanczosMatrix_mat3_mulVec (𝕜 := 𝕜)
-  refine ⟨isLeast_energyNorm_aeval_mat3_mulVec_of_le (by norm_num) ?_,
-    isLeast_energyNorm_aeval_mat3_mulVec_of_le (by norm_num) ?_,
-    isLeast_energyNorm_aeval_mat3_mulVec_of_le le_rfl (by rw [h3, energyNorm_zero])⟩
+  refine ⟨isLeast_energyNorm_aeval_mulVec ?_, isLeast_energyNorm_aeval_mulVec ?_,
+    isLeast_energyNorm_aeval_mulVec (by rw [h3, energyNorm_zero])⟩
   · rw [h1, energyNorm_one, EuclideanSpace.norm_eq]
     simp [Fin.sum_univ_three]
   · rw [h2, energyNorm_one, EuclideanSpace.norm_eq]
