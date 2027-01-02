@@ -59,6 +59,9 @@ convex function is at most the multilinear interpolation of its values at the ve
 If a convex function `f` maps its domain into a set on which `g` is convex and monotone, then
 `g ∘ f` is convex (`ConvexOn.comp_of_mapsTo`).
 
+If `f` is convex with values in an ordered semiring and `c ≥ 0` is a constant of that semiring, then
+`c * f` is convex (`ConvexOn.const_mul`).
+
 A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`).
 It is strictly convex if each interior chord inequality is strict for some summand
 (`Convex.strictConvexOn_sum`). In particular, summing a strictly convex function over the
@@ -336,6 +339,15 @@ theorem ConvexOn.map_le_sum_indicator_one {ι 𝕜 β : Type*} [Fintype ι] [Dec
     (by simp [← Fintype.prod_add]) fun s _ ↦
       ⟨indicator_nonneg fun _ _ ↦ zero_le_one, indicator_le_self' fun _ _ ↦ zero_le_one⟩
   rwa [hbary] at h
+
+/-- A multiple of a convex function by a nonnegative constant of the codomain is convex. For a
+constant in the scalars, this is Mathlib's `ConvexOn.smul`. -/
+theorem ConvexOn.const_mul {𝕜 E β : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+    [SMul 𝕜 E] [NonUnitalNonAssocSemiring β] [PartialOrder β] [PosMulMono β] [SMul 𝕜 β]
+    [SMulCommClass 𝕜 β β] {s : Set E} {f : E → β} (hf : ConvexOn 𝕜 s f) {c : β} (hc : 0 ≤ c) :
+    ConvexOn 𝕜 s fun x ↦ c * f x := by
+  refine ⟨hf.1, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  simpa only [mul_add, mul_smul_comm] using mul_le_mul_of_nonneg_left (hf.2 hx hy ha hb hab) hc
 
 namespace TauCeti
 

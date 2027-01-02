@@ -395,6 +395,19 @@ theorem iInf_le_of_monotone_lintegral_map {ι α : Type*} [CompleteLattice α]
   refine iInf₂_le_of_le _ hγ (hF fun i ↦ ?_)
   exact lintegral_map_le (w i) (hf.measurable.prodMap hg.measurable).aemeasurable
 
+/-- For measurable costs, `IsCoupling.iInf_le_of_monotone_lintegral_map` holds for an arbitrary
+function `F` of the integrals: mapping the coupling does not change them. -/
+theorem iInf_le_of_lintegral_map {ι α : Type*} [CompleteLattice α]
+    {μ' : Measure X'} {ν' : Measure Y'} {f : X → X'} {g : Y → Y'}
+    (hπ : IsCoupling π μ ν) (hf : MeasurePreserving f μ μ') (hg : MeasurePreserving g ν ν')
+    {w : ι → X' × Y' → ℝ≥0∞} (hw : ∀ i, Measurable (w i)) (F : (ι → ℝ≥0∞) → α) :
+    ⨅ γ, ⨅ _ : IsCoupling γ μ' ν', F (fun i ↦ ∫⁻ z, w i z ∂γ) ≤
+      F (fun i ↦ ∫⁻ z, w i (f z.1, g z.2) ∂π) := by
+  have hγ := hπ.map hf.measurable hg.measurable
+  rw [hf.map_eq, hg.map_eq] at hγ
+  refine iInf₂_le_of_le _ hγ (congrArg F (funext fun i ↦ ?_)).le
+  exact lintegral_map (hw i) (hf.measurable.prodMap hg.measurable)
+
 /-- Scaling a coupling scales both of its marginals by the same factor. The factor may be any
 scalar acting on measures through `ℝ≥0∞`, such as an `ℝ≥0` or an `ℝ≥0∞`. -/
 protected theorem smul (hπ : IsCoupling π μ ν) {R : Type*} [SMul R ℝ≥0∞]

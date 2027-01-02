@@ -32,7 +32,8 @@ density of `μ` with respect to `μ + ν` and integrated for `μ + ν`, it gives
 `ν`.
 
 The integrated forms say that conditioning decreases `∫⁻ φ(E[X | m])`: this quantity is monotone in
-the sub-σ-algebra `m`, and at most `∫⁻ φ ∘ X`.
+the sub-σ-algebra `m`, and at most `∫⁻ φ ∘ X`. For a probability measure and the trivial
+sub-σ-algebra this is the unconditional inequality `φ (∫⁻ X) ≤ ∫⁻ φ ∘ X`.
 
 ## Main results
 
@@ -40,6 +41,7 @@ the sub-σ-algebra `m`, and at most `∫⁻ φ ∘ X`.
 * `ConvexOn.map_condLExp_le`: the conditional Jensen inequality.
 * `ConvexOn.lintegral_comp_condLExp_le`, `ConvexOn.lintegral_comp_condLExp_mono`: its integrated
   forms.
+* `ConvexOn.map_lintegral_le`: Jensen's inequality for the lower Lebesgue integral.
 
 ## Provenance
 
@@ -125,6 +127,17 @@ theorem lintegral_comp_condLExp_le (hφ : ConvexOn ℝ≥0 s φ) (hlsc : LowerSe
     (hφX : AEMeasurable[m₀] (fun ω ↦ φ (X ω)) P) (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
     ∫⁻ ω, φ (P⁻[X | m] ω) ∂P ≤ ∫⁻ ω, φ (X ω) ∂P :=
   (lintegral_mono_ae (hφ.map_condLExp_le hlsc hs hm hφX hXs)).trans_eq (lintegral_condLExp hm P _)
+
+/-- **Jensen's inequality for the lower Lebesgue integral.** Let `φ` be convex and lower
+semicontinuous on a closed set `s ⊆ [0, ∞]`, and let `X` take its values in `s`. Then
+`φ (∫⁻ X) ≤ ∫⁻ φ ∘ X` for a probability measure. Neither integral has to be finite, and `φ` may take
+the value `∞`. Only `φ ∘ X` has to be almost everywhere measurable. -/
+theorem map_lintegral_le [IsProbabilityMeasure P] (hφ : ConvexOn ℝ≥0 s φ)
+    (hlsc : LowerSemicontinuousOn φ s) (hs : IsClosed s)
+    (hφX : AEMeasurable[m₀] (fun ω ↦ φ (X ω)) P) (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
+    φ (∫⁻ ω, X ω ∂P) ≤ ∫⁻ ω, φ (X ω) ∂P := by
+  simpa only [condLExp_bot, lintegral_const, measure_univ, mul_one] using
+    hφ.lintegral_comp_condLExp_le hlsc hs bot_le hφX hXs
 
 /-- The integral `∫⁻ φ (E[X | m])` of a convex function of a conditional expectation is monotone in
 the sub-σ-algebra `m`: if `m ≤ m₁` and the measure is σ-finite on the smaller σ-algebra `m`, the
