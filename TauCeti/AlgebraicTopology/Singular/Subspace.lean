@@ -42,6 +42,13 @@ lemma mem_range_toSSet_subtypeVal_iff (S : Set X) (n : SimplexCategoryᵒᵖ)
   rw [ConcreteCategory.hom_ofHom,
     show Set.range (⇑(ContinuousMap.subtypeVal S)) = S from Subtype.range_coe]
 
+/-- Enlarging a subspace enlarges its subcomplex of singular simplices. -/
+lemma range_toSSet_subtypeVal_mono {A B : Set X} (h : A ⊆ B) :
+    SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal A))) ≤
+      SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal B))) :=
+  fun n σ hσ ↦ (mem_range_toSSet_subtypeVal_iff _ n σ).2
+    (((mem_range_toSSet_subtypeVal_iff _ n σ).1 hσ).trans h)
+
 /-- A singular simplex of an open set `W` comes from the open subset `V ≤ W` exactly when its image
 lies in `V`. -/
 lemma mem_range_toSSet_map_inclusion_iff {M : Type*} [TopologicalSpace M] {V W : Opens M}

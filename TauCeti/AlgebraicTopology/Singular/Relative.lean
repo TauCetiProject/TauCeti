@@ -164,6 +164,28 @@ lemma mono_toSSetPair_map_ofInclusionMap_inclusion_right :
 
 end ofInclusionMap
 
+/-- On singular simplicial sets of subspaces, the map of pairs induced by `f` is the map induced by
+the restriction of `f`. -/
+lemma toSSetPair_map_ofSubsetMap_left {X Y : TopCat.{w}}
+    (f : X ⟶ Y) {A : Set X} {A' : Set Y}
+    (hA : Set.MapsTo f A A') :
+    (TopPair.toSSetPair.map (TopPair.ofSubsetMap f hA)).left =
+      TopCat.toSSet.map (TopCat.ofHom ⟨hA.restrict, f.hom.continuous.restrict hA⟩) := by
+  rw [TopPair.toSSetPair_map_left]
+  congr 1
+  ext x
+  exact Subtype.ext (TopPair.ofSubsetMap_snd_apply _ _ x)
+
+/-- On subspaces the identity of the ambient space induces the inclusion. -/
+lemma toSSetPair_map_ofSubsetMap_id_left {X : TopCat.{w}} {A B : Set X} (h : A ⊆ B) :
+    (toSSetPair.map (ofSubsetMap (𝟙 X) h)).left =
+      TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.inclusion h)) := by
+  rw [toSSetPair_map_ofSubsetMap_left (𝟙 X) h]
+  apply congrArg TopCat.toSSet.map
+  ext x
+  -- Both maps retain the underlying point of X and change only the membership proof.
+  rfl
+
 section ofInclusionMapRestrict
 
 variable {X Y : TopCat.{w}} (f : X ⟶ Y) {A₁ C₁ : Set X} {A₂ C₂ : Set Y} (h₁ : C₁ ⊆ A₁)

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.CategoryTheory.Subfunctor.Image
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Basic
@@ -277,5 +278,25 @@ lemma exists_ι_comp_eq_of_iSup_eq_top {A : ℕ →o X.Subcomplex} (hA : ⨆ n, 
                rw [Functor.comp_map, toSSetFunctor_map, Functor.const_obj_map]
                exact (hf' a b (leOfHom φ)).trans (Category.comp_id _).symm } }
   exact ⟨(isColimitιCocone hA).desc s, (isColimitιCocone hA).fac s⟩
+
+/-- If a subcomplex `D` of `B` is contained in the range of `f : A ⟶ B`, then the restriction of
+`f` to the preimage of `D` has range `D`. -/
+lemma range_preimage_ι_comp_of_le_range {A B : SSet.{u}} (f : A ⟶ B)
+    {D : B.Subcomplex} (hD : D ≤ range f) : range ((D.preimage f).ι ≫ f) = D := by
+  refine (Subfunctor.range_comp _ _).trans ?_
+  rw [Subfunctor.range_ι, Subcomplex.preimage_eq_subfunctor_preimage,
+    Subfunctor.image_preimage_eq_range_inf]
+  exact inf_eq_right.2 hD
+
+/-- If a subcomplex lies in the range of a monomorphism, its preimage maps isomorphically
+onto it. The comparison with the ambient inclusion is `Subcomplex.fromPreimage_ι`. -/
+lemma isIso_fromPreimage_of_le_range {A B : SSet.{u}} (f : A ⟶ B) [Mono f]
+    {D : B.Subcomplex} (hD : D ≤ range f) : IsIso (D.fromPreimage f) := by
+  have hr : range ((D.preimage f).ι ≫ f) = range D.ι :=
+    (range_preimage_ι_comp_of_le_range f hD).trans (Subfunctor.range_ι D).symm
+  have he : D.fromPreimage f = (isoOfRangeEq ((D.preimage f).ι ≫ f) D.ι hr).hom := by
+    rw [← cancel_mono D.ι, fromPreimage_ι, isoOfRangeEq_hom_comp]
+  rw [he]
+  infer_instance
 
 end SSet.Subcomplex

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.DeformationRetract
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Chains
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excisive
 
 /-!
 # Chains subordinate to a cover are a deformation retract of all singular chains
@@ -31,7 +32,15 @@ The number of iterations depends on the simplex, so the resulting retraction is 
 the space.  The inclusion itself is natural, hence so is the induced isomorphism
 `smallSingularHomologyIso` on homology.
 
+For a family contained in a subset `S` of `X`, one can compare its small chains directly
+with the singular chains of `S` using the image of the inclusion of `S` into `X`.
+
 ## Main definitions and results
+
+* `TopCat.quasiIso_chainComplexMap_smallSingularSubcomplexToSubset_iff_homOfLE`:
+  for any family in `S`, test the quasi-isomorphism by inclusion into that image.
+* `TopCat.quasiIso_chainComplexMap_smallSingularSubcomplexToSubset`:
+  the comparison is a quasi-isomorphism when the family covers `S` and is open in `S`.
 
 * `TauCeti.comp_singularSubdivisionX_mem_chainRange`,
   `TauCeti.comp_singularPrismX_mem_chainRange`: barycentric subdivision and its prism operator
@@ -210,3 +219,54 @@ theorem quasiIso_chainComplexMap_smallSingularSubcomplex_ι [CategoryWithHomolog
   exact isIso_homologyMap_smallSingularChainι R U hU hcov n
 
 end TauCeti
+
+namespace TopCat
+
+/-- For a family `U` of subsets of a subspace `S` of `X`, the chains of the singular simplices of
+`S` lying in a member of `U` include into the singular chains of `S` by a quasi-isomorphism exactly
+when, among the singular simplices of `X`, those lying in a member of `U` include into those lying
+in `S` by a quasi-isomorphism on chains. -/
+lemma quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE
+    {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] (R : C)
+    (X : TopCat.{w}) {ι : Type*} (U : ι → Set X) {S : Set X}
+    [Preadditive C] [CategoryWithHomology C]
+    (h : X.smallSingularSubcomplex U ≤
+      SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal S)))) :
+    QuasiIso (SSet.chainComplexMap
+        ((of S).smallSingularSubcomplex fun i ↦ Subtype.val ⁻¹' U i).ι R) ↔
+      QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE h) R) := by
+  rw [← TauCeti.SSet.quasiIso_chainComplexMap_preimage_ι_iff, preimage_smallSingularSubcomplex]
+  -- The preimage along the subtype inclusion is definitionally the family pulled back by ↑.
+  exact Iff.rfl
+
+/-- The map `TopCat.smallSingularSubcomplexToSubset` is a quasi-isomorphism on chains exactly when,
+among the singular simplices of `X`, those lying in a member of the family include into those lying
+in `S` by a quasi-isomorphism on chains. -/
+lemma quasiIso_chainComplexMap_smallSingularSubcomplexToSubset_iff_homOfLE
+    {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] (R : C)
+    (X : TopCat.{w}) {ι : Type*} (W : ι → Set X) {S : Set X} (hW : ∀ i, W i ⊆ S)
+    [Preadditive C] [CategoryWithHomology C] :
+    QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplexToSubset W hW) R) ↔
+      QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE
+        (X.smallSingularSubcomplex_le_range W hW)) R) := by
+  simp only [smallSingularSubcomplexToSubset_def, SSet.chainComplexMap, Functor.map_comp]
+  exact quasiIso_iff_comp_right _ _
+
+/-- If the traces of a family form an open cover of `S`, the singular simplices of `X` lying
+in members of the family compute the homology of `S`. -/
+lemma quasiIso_chainComplexMap_smallSingularSubcomplexToSubset
+    {C : Type u} [Category.{v} C] [Preadditive C] [HasCoproducts.{w} C] [CategoryWithHomology C]
+    (R : C) (X : TopCat.{w}) {ι : Type*} (W : ι → Set X) {S : Set X}
+    (hS : ⋃ i, W i = S) (hopen : ∀ i, IsOpen ((↑) ⁻¹' W i : Set ↥S)) :
+    QuasiIso (SSet.chainComplexMap
+      (X.smallSingularSubcomplexToSubset W (Set.iUnion_subset_iff.mp hS.subset)) R) := by
+  obtain ⟨e, he⟩ := X.exists_iso_comp_smallSingularSubcomplexToSubset W
+    (Set.iUnion_subset_iff.mp hS.subset)
+  have hq := TauCeti.quasiIso_chainComplexMap_smallSingularSubcomplex_ι R
+    (fun i ↦ ofHom (ContinuousMap.subtypeVal S) ⁻¹' W i) hopen (by
+      rw [← Set.preimage_iUnion, hS]
+      exact Set.eq_univ_of_forall fun x ↦ x.property)
+  rw [← he, SSet.chainComplexMap, Functor.map_comp] at hq
+  exact quasiIso_of_comp_left (SSet.chainComplexMap e.hom R) _
+
+end TopCat
