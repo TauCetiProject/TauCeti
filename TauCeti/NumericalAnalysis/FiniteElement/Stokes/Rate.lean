@@ -22,7 +22,8 @@ is measured in the velocity gradient and the pressure, both in L². We apply
 The projection acts on all H¹₀ velocities and L² pressures. The error estimate
 applies to any pair satisfying the Ritz equations for data with mean-zero pressure
 and the stated higher Sobolev regularity. For a solution of the unit-viscosity Stokes
-equations the projected pair is the discrete solution by `TauCeti.isRitzProjection_stokesForm_iff`.
+equations the projected pair is the discrete solution by
+`TauCeti.isRitzProjection_stokesForm_stokesSpace_iff`.
 
 ## References
 
@@ -83,8 +84,7 @@ theorem existsUnique_stokesProjection_with_error_le [IsFiniteMeasure μ]
   refine ⟨⟨R, hR, fun R' hR' ↦ ContinuousLinearMap.ext fun x ↦
     (hR' x).unique hnd (hR x)⟩, ?_⟩
   intro u w p y hw hp hr
-  rw [Submodule.stokesSpace_def, isRitzProjection_stokesForm_iff, ← Submodule.stokesSpace_def] at hr
-  obtain ⟨hy, hv, hq⟩ := hr
+  obtain ⟨hy, hv, hq⟩ := isRitzProjection_stokesForm_stokesSpace_iff.mp hr
   obtain ⟨hu, ⟨ph, hph, he⟩, hz⟩ := Submodule.mem_stokesSpace_iff.mp hy
   rw [← he] at hz hv
   have hcell (i) : ((T n).cell i).cellDiam ≤ σ * ((T n).cell i).cellInball := by
@@ -92,10 +92,8 @@ theorem existsUnique_stokesProjection_with_error_le [IsFiniteMeasure μ]
       isShapeRegular_iff.mp hσ n i
   rw [← he]
   refine hrate (T n) (hT n) hcell (hstar n) (S n) (Q n) (hS n) (hQ n) ?_
-    u _ w p ph hw hp hu hph (Measure.mem_meanZeroL2_iff.mp hz) hv ?_
-  · simpa only [PiLp.norm_eq_of_L2] using htest n
-  intro q hmem hzero
-  exact hq (W1p.value q) ⟨⟨q, hmem, rfl⟩, Measure.mem_meanZeroL2_iff.mpr hzero⟩
+    u _ w p ph hw hp hu hph (Measure.mem_meanZeroL2_iff.mp hz) hv hq
+  simpa only [PiLp.norm_eq_of_L2] using htest n
 
 end TopologicalSpace.Opens.IsUniformStokesStable
 

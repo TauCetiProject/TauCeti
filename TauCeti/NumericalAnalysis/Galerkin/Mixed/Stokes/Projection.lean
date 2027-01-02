@@ -147,6 +147,25 @@ theorem isRitzProjection_stokesForm_iff {S : Submodule ℝ V} {P : Submodule ℝ
     obtain ⟨hs, hq⟩ := Submodule.mem_prod.mp h
     rw [he, he, hv v (fun i ↦ Submodule.mem_pi.mp hs i (Set.mem_univ i)), hp p hq]
 
+/-- A pair `y` is a Stokes Ritz projection of `x` onto `S.stokesSpace Q` exactly when
+it belongs to that space, its momentum functional agrees with that of `x` on velocity
+tests with components in `S`, and its divergence moments agree with those of `x` against
+mean-zero pressures in `Q`. -/
+theorem isRitzProjection_stokesForm_stokesSpace_iff {S : Submodule ℝ V} {Q : Submodule ℝ H}
+    {x y : Z} :
+    IsRitzProjection Ω.stokesForm (S.stokesSpace Q) x y ↔
+      y ∈ S.stokesSpace Q ∧
+      (∀ v : ι → V, (∀ i, v i ∈ S) →
+        ⟪G(x.1), G(v)⟫ - pair(v, x.2) = ⟪G(y.1), G(v)⟫ - pair(v, y.2)) ∧
+      (∀ q ∈ Q, (∫ t in (Ω : Set E), W1p.value q t) = 0 →
+        pair(x.1, W1p.value q) = pair(y.1, W1p.value q)) := by
+  rw [Submodule.stokesSpace_def, isRitzProjection_stokesForm_iff]
+  refine and_congr Iff.rfl (and_congr Iff.rfl ⟨?_, ?_⟩)
+  · intro h q hq hz
+    exact h (W1p.value q) ⟨⟨q, hq, rfl⟩, Measure.mem_meanZeroL2_iff.mpr hz⟩
+  · rintro h _ ⟨⟨q, hq, rfl⟩, hz⟩
+    exact h q hq (Measure.mem_meanZeroL2_iff.mp hz)
+
 end TauCeti
 
 namespace TopologicalSpace.Opens.IsUniformStokesStable
