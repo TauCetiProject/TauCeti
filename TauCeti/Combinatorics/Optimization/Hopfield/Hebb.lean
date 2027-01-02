@@ -17,7 +17,8 @@ of the outer products `σ^μ σ^μᵀ` of the spin vectors `σ^μ = spin (ξ μ)
 identity, where `p` is the number of patterns. They form a symmetric matrix
 (`TauCeti.isSymm_hebb`) with zero diagonal (`TauCeti.hebb_apply_self`), and with zero thresholds
 the local field of a configuration `x` with spins `s` is
-`h_i(x) = Σ_μ ⟪σ^μ, s⟫ σ^μ_i - p s_i` (`TauCeti.localField_hebb`).
+`h_i(x) = Σ_μ ⟪σ^μ, s⟫ σ^μ_i - p s_i` (`TauCeti.localField_hebb`), while on `n` units its Hopfield
+energy is `p n / 2 - (∑ μ, (∑ i, σ^μ_i s_i) ^ 2) / 2` (`TauCeti.hopfieldEnergy_hebb_zero`).
 
 The patterns are pairwise orthogonal when `⟪σ^μ, σ^ν⟫ = 0` for `μ ≠ ν`. For such patterns, and
 more generally whenever every other pattern is orthogonal to a pattern `ξ ν`, the field at every
@@ -89,6 +90,26 @@ theorem localField_hebb (x : ι → Bool) (i : ι) :
     (hebb ξ).localField 0 x i =
       ∑ μ, spin (ξ μ) ⬝ᵥ spin x * spin (ξ μ) i - Fintype.card κ * spin x i := by
   simp [localField_def, hebb_mulVec, Finset.sum_apply]
+
+/-- With zero thresholds, the Hopfield energy of the zero-diagonal Hebbian weights equals
+`p n / 2 - (∑ μ, (∑ i, spin (ξ μ) i * spin x i) ^ 2) / 2`, where `p = Fintype.card κ` is the
+number of patterns and `n = Fintype.card ι` is the number of units. -/
+theorem hopfieldEnergy_hebb_zero (x : ι → Bool) :
+    (hebb ξ).hopfieldEnergy 0 x =
+      (Fintype.card κ * Fintype.card ι : ℝ) / 2 -
+        (∑ μ, (∑ i, spin (ξ μ) i * spin x i) ^ 2) / 2 := by
+  have hself : spin x ⬝ᵥ spin x = Fintype.card ι := by
+    simp [dotProduct]
+  have hdot :
+      spin x ⬝ᵥ (hebb ξ *ᵥ spin x) =
+        ∑ μ, (∑ i, spin (ξ μ) i * spin x i) ^ 2 - Fintype.card κ * Fintype.card ι := by
+    rw [hebb_mulVec, dotProduct_sub, dotProduct_sum, dotProduct_smul, smul_eq_mul, hself]
+    congr 1
+    refine Finset.sum_congr rfl fun μ _ ↦ ?_
+    rw [dotProduct_smul, smul_eq_mul, dotProduct_comm (spin x), ← sq, dotProduct]
+  rw [Matrix.hopfieldEnergy_def, neg_zero, ising_zero_eq_dotProduct_mulVec, smul_mulVec,
+    dotProduct_smul, smul_eq_mul, hdot]
+  ring
 
 /-- **Alignment margin of the Hebbian weights.** If every other pattern is orthogonal to the
 pattern `ξ ν` (for instance, if the patterns are pairwise orthogonal), then with zero
