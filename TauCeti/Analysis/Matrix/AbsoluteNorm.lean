@@ -79,9 +79,10 @@ theorem abs_sub_le_of_componentwise (hA : IsUnit A) (hx : A *ᵥ x = b)
     rw [hr]
     apply le_trans (b := |ΔA *ᵥ y| + |Δb|) (fun i ↦ abs_sub _ _)
     refine add_le_add ((abs_mulVec_le _ _).trans ?_) hΔb
-    exact (show ΔA.map abs *ᵥ |y| ≤ (ε • E) *ᵥ |y| from fun i ↦
-      dotProduct_le_dotProduct_of_nonneg_right (hΔA i) (abs_nonneg y)).trans
-        (mulVec_mono (fun i j ↦ (abs_nonneg _).trans (hΔA i j)) hy')
+    -- Each coordinate of a matrix-vector product is a dot product with the corresponding row.
+    have hE : ΔA.map abs *ᵥ |y| ≤ (ε • E) *ᵥ |y| := fun i ↦
+      dotProduct_le_dotProduct_of_nonneg_right (fun j ↦ by simpa using hΔA i j) (abs_nonneg y)
+    exact hE.trans (mulVec_mono (fun i j ↦ by simpa using (abs_nonneg _).trans (hΔA i j)) hy')
   calc |x - y| = |A⁻¹ *ᵥ (b - A *ᵥ y)| := by rw [← he]
     _ ≤ A⁻¹.map abs *ᵥ |b - A *ᵥ y| := abs_mulVec_le _ _
     _ ≤ A⁻¹.map abs *ᵥ ((ε • E) *ᵥ (|x| + |x - y|) + ε • f) :=
@@ -132,10 +133,12 @@ theorem norm_symm_sub_le_of_componentwise {F : Type*} [SeminormedAddCommGroup F]
     (hT : ∀ u, e (T u) = (A⁻¹.map abs * E) *ᵥ e u) (hε : ε * ‖T‖ < 1) :
     ‖e.symm (x - y)‖ ≤
       ε / (1 - ε * ‖T‖) * ‖e.symm ((A⁻¹.map abs * E) *ᵥ |x| + A⁻¹.map abs *ᵥ f)‖ := by
-  refine he.apply_sub_le_of_componentwise hA hε₀ hx hy hΔA hΔb (fun v _ ↦ ?_) hε
-  have hv : e.symm ((A⁻¹.map abs * E) *ᵥ v) = T (e.symm v) := by
-    rw [e.symm_apply_eq, hT, e.apply_symm_apply]
-  simpa [hv] using T.le_opNorm (e.symm v)
+  have h := he.apply_sub_le_of_componentwise hA hε₀ hx hy hΔA hΔb (M := ‖T‖) (by
+    intro v _
+    have hv : e.symm ((A⁻¹.map abs * E) *ᵥ v) = T (e.symm v) := by
+      rw [e.symm_apply_eq, hT, e.apply_symm_apply]
+    simpa [hv] using T.le_opNorm (e.symm v)) hε
+  simpa only [Seminorm.comp_apply, coe_normSeminorm, LinearEquiv.coe_toLinearMap] using h
 
 /-- **Componentwise forward error bound in the `ℓᵖ` norm**, `1 ≤ p ≤ ∞` (Higham, Theorem 7.4). Let
 `A` be invertible, `A x = b` and `(A + ΔA) y = b + Δb`, where `|ΔA| ≤ ε E` and `|Δb| ≤ ε f`

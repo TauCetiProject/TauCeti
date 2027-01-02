@@ -139,9 +139,12 @@ theorem norm_sub_le_of_componentwise {A ΔA E : Matrix n n ℝ} {x y b Δb f : n
     (hΔA : ∀ i j, |ΔA i j| ≤ ε * E i j) (hΔb : ∀ i, |Δb i| ≤ ε * f i)
     (hε : ε * ‖A⁻¹.map abs * E‖ < 1) :
     ‖x - y‖ ≤ ε / (1 - ε * ‖A⁻¹.map abs * E‖) *
-      ‖(A⁻¹.map abs * E) *ᵥ |x| + A⁻¹.map abs *ᵥ f‖ :=
-  (Seminorm.isAbsolute_normSeminorm (𝕜 := ℝ) (E := fun _ : n ↦ ℝ)).apply_sub_le_of_componentwise
-    hA hε₀ hx hy hΔA hΔb (fun v _ ↦ linfty_opNorm_mulVec _ v) hε
+      ‖(A⁻¹.map abs * E) *ᵥ |x| + A⁻¹.map abs *ᵥ f‖ := by
+  have hN := Seminorm.isAbsolute_normSeminorm (𝕜 := ℝ) (E := fun _ : n ↦ ℝ)
+  simpa only [coe_normSeminorm] using
+    hN.apply_sub_le_of_componentwise hA hε₀ hx hy hΔA hΔb (M := ‖A⁻¹.map abs * E‖)
+      (fun v _ ↦ by
+        simpa only [coe_normSeminorm] using linfty_opNorm_mulVec (A⁻¹.map abs * E) v) hε
 
 /-- **Invertibility under componentwise perturbations.** If `A` is invertible, `|ΔA| ≤ ε E`
 entrywise, `0 ≤ ε` and `ε ‖ |A⁻¹| E ‖∞ < 1`, then `A + ΔA` is invertible. -/
