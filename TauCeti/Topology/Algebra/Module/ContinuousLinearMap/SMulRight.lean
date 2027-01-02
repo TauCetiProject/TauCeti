@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.LinearAlgebra.Dual.Codimension
 
 /-!
-# Continuous linear maps vanishing on the kernel of a functional
+# Rank one continuous linear maps
 
 A continuous linear map `A` which vanishes on the kernel of a continuous functional `ζ` has the form
 `w ↦ ζ w • y` for some vector `y`, that is, `A = ζ.smulRight y`
@@ -20,11 +20,30 @@ For a linear map `R` on the space of continuous linear maps, it follows that two
 `R A = R A'` which agree on the kernel of `ζ` differ by `ζ.smulRight y` for some `y` with
 `R (ζ.smulRight y) = 0` (`ContinuousLinearMap.exists_sub_eq_smulRight_of_map_eq`). For a first-order
 differential operator `R`, the map `y ↦ R (ζ.smulRight y)` is its symbol at `ζ`.
+
+Scalars move out of the vector of a rank one map, `c.smulRight (a • f) = a • c.smulRight f`
+(`ContinuousLinearMap.smulRight_smul`).
 -/
 
 public section
 
 namespace ContinuousLinearMap
+
+section SMul
+
+variable {R S T M M₂ : Type*} [Semiring R] [Semiring S] [Semiring T] [Module R S]
+  [TopologicalSpace S] [TopologicalSpace M] [AddCommMonoid M] [Module R M]
+  [TopologicalSpace M₂] [AddCommMonoid M₂] [ContinuousAdd M₂] [Module R M₂] [Module S M₂]
+  [Module T M₂] [IsScalarTower R S M₂] [ContinuousSMul S M₂] [ContinuousConstSMul T M₂]
+  [SMulCommClass R T M₂] [SMulCommClass S T M₂]
+
+/-- A scalar can be taken out of the vector of a rank one map. This is the linearity of
+`ContinuousLinearMap.smulRightₗ`, stated for `ContinuousLinearMap.smulRight`. -/
+theorem smulRight_smul (c : M →L[R] S) (a : T) (f : M₂) :
+    c.smulRight (a • f) = a • c.smulRight f :=
+  map_smul (c.smulRightₗ (T := T)) a f
+
+end SMul
 
 variable {𝕜 V F : Type*} [Field 𝕜] [TopologicalSpace 𝕜]
   [TopologicalSpace V] [AddCommGroup V] [Module 𝕜 V]
