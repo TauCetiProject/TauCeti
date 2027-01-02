@@ -381,9 +381,8 @@ theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
     ∃ χ : OpenPartialHomeomorph
         (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction c))
         (orbitRel.Quotient K (hμV.orbitPreimageSubMulAction 0)),
-      (∀ (hp : p ∈ hμM.orbitPreimageSubMulAction c)
-        (h0 : (0 : V) ∈ hμV.orbitPreimageSubMulAction 0),
-        Quotient.mk _ ⟨p, hp⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hp⟩) = Quotient.mk _ ⟨0, h0⟩) ∧
+      (∀ h0 : (0 : V) ∈ hμV.orbitPreimageSubMulAction 0,
+        Quotient.mk _ ⟨p, hpc⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hpc⟩) = Quotient.mk _ ⟨0, h0⟩) ∧
       (∀ (q : orbitRel.Quotient G (hμM.orbitPreimageSubMulAction c))
         (hq : q ∈ χ.source),
         ∃ ε : hμV.reducedSmoothGerms 0 (χ q) ≃ₐ[ℝ] hμM.reducedSmoothGerms c q,
@@ -439,11 +438,11 @@ theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
     isCompact_iff_compactSpace.1 (hK ▸ ProperSMul.isCompact_stabilizer p : IsCompact (K : Set G))
   have : ContinuousSMul K V := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) ∞
   have : ProperSMul K V := properSMul_of_compactSpace K V
-  refine ⟨χ, fun hp h0 ↦ ⟨(hχU p hp).2 hpU, ?_⟩, fun q hq ↦
+  refine ⟨χ, fun h0 ↦ ⟨(hχU p hpc).2 hpU, ?_⟩, fun q hq ↦
     hchart.exists_algEquiv hσs hσ ωV.isSymplectic_constSmooth
       (fun k ↦ ωV.mpullback_smul_constSmooth 𝓘(ℝ, F) (hωK k)) hq,
     fun x v ↦ hstab x x.property v v.property⟩
-  have h := hχψ 0 h0 h0S (hψ0.symm ▸ hp)
+  have h := hχψ 0 h0 h0S (hψ0.symm ▸ hpc)
   simpa only [hψ0] using h
 
 end Chart

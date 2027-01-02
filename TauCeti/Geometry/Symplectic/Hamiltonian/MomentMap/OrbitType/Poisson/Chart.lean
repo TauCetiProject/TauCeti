@@ -402,7 +402,7 @@ include hf hfK hσK hμ in
 open _root_.MulAction in
 /-- **The local charts of a singular reduced space are Poisson** (Bates–Lerman, Theorem 15). Under
 the hypotheses of the Marle–Guillemin–Sternberg normal form at `p`
-(`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), let the
+(`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), let
 `p ∈ μ⁻¹(O)` for the coadjoint orbit `O` of `c`, and let the orbit map `[g] ↦ Ad*_g ν` of the
 momentum value `ν = μ(p)`, read in a basis `b` of `𝔤`, be a topological embedding: for instance `ν`
 is fixed by the coadjoint action, or `O` is locally closed and `G` is σ-compact. Then there are a

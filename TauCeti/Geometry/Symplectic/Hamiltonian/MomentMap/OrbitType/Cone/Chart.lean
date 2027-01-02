@@ -47,8 +47,8 @@ to `K_(u + t w) = K_w`: the orbit type depends only on the point `[w]` of the li
 **At a locally closed coadjoint orbit.** The value `ν` need not be fixed by the coadjoint action:
 when its coadjoint orbit `O` is locally closed in `𝔤*` and `G` is σ-compact, the reduced space
 `μ⁻¹(O) / G` has a slice chart onto an open subset of `μ_V⁻¹(0) / K` with the same two properties
-(`TauCeti.CotangentBundle.`
-`exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_of_isLocallyClosed`),
+(`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`,
+since such an orbit is embedded),
 and composing it with the same homeomorphism gives the conical chart of `μ⁻¹(O) / G` at `G · p`
 (`TauCeti.CotangentBundle.`
 `exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocallyClosed`).
@@ -248,20 +248,24 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone
   have hjν (m : 𝔪) (ζ : GroupLieAlgebra I G) : ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0 :=
     apply_lie_eq_zero_of_lieAnnihilator_eq_top
       (Module.Dual.lieAnnihilator_eq_top_of_mem_invariants hν) (j m) ζ
+  -- The coadjoint orbit of `ν` is the point `ν`, and its orbit map is trivially an embedding.
+  have : Subsingleton (G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer (ν : E →ₗ[ℝ] ℝ)) :=
+    Representation.subsingleton_quotient_stabilizer_of_forall hν
   obtain ⟨χ, hχp, hχ⟩ := exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
     (hf := (contDiff_localModelMap ωV ν P R).contMDiff) (hfK := hfK) (hσK := hσK) (hμ := hμ)
-    hσc hσ hμM hnd hνp hν hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
-  exact exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph (I := I) hω hKc hρ χ hχp
-    hχ
+    hσc hσ hμM hnd hνp ((hμM.mem_orbitPreimageSubMulAction_iff_of_forall_eq hν).2 hνp) hK hj hP𝔮
+    hC hjν e he he𝔪 he𝔮 heK (Module.finBasis ℝ (GroupLieAlgebra I G)) (.of_subsingleton _)
+  exact exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph (I := I) hω hKc hρ χ
+    (fun _ ↦ hχp) hχ
 
 include hfK hσK hμ in
 /-- **Conical charts of a singular reduced space at a locally closed coadjoint orbit**
 (Sjamaar–Lerman, Bates–Lerman). Under the hypotheses of the Marle–Guillemin–Sternberg normal form
 at `p` (`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`),
 with `G` σ-compact, let the coadjoint orbit `O` of the moment value `ν = μ(p)` be locally closed in
-`𝔤*`, let `𝔤_ν + 𝔮 = 𝔤`, and let `R` vanish on `𝔮`; the value `ν` need not be fixed by the
-coadjoint action. Let `ρ` be a cone gauge on the zero level `Z_W` of the normal representation of
-`K = G_p` on the symplectic slice `V`, with link `L = {w ∈ Z_W | ρ w = 1}`. Then there is a
+`𝔤*`; the value `ν` need not be fixed by the coadjoint action. Let `ρ` be a cone gauge on the zero
+level `Z_W` of the normal representation of `K = G_p` on the symplectic slice `V`, with link
+`L = {w ∈ Z_W | ρ w = 1}`. Then there is a
 homeomorphism `χ` from an open neighbourhood of `G · p` in the reduced space `μ⁻¹(O) / G` onto an
 open subset of `V^K × C(L / K)`, with `χ (G · p) = (0, apex)`. For `G · x` in its source,
 `χ (G · x)` lies over the apex exactly when the stabilizer `G_x` is conjugate to `K`, and for
@@ -278,12 +282,10 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocally
     (hμM : σ.IsEquivariantMomentMap μ) (hnd : (σ.bilinFormAt p).Nondegenerate)
     (hνp : μ p = (ν : E →ₗ[ℝ] ℝ))
     (hK : (K : Set G) = stabilizer G p)
-    (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0) (hR𝔮 : ∀ q ∈ 𝔮, R q = 0)
+    (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
       (LinearMap.range (j.coprod 𝔮.subtype)))
     (hjν : ∀ (m : 𝔪) (ζ : GroupLieAlgebra I G), ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0)
-    (h𝔮 : Codisjoint (lieAnnihilator ℝ (GroupLieAlgebra I G)
-      (M := Module.Dual ℝ (GroupLieAlgebra I G)) (ν : E →ₗ[ℝ] ℝ)).toSubmodule 𝔮)
     (hO : IsLocallyClosed (range ((Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ))))
     (e : ((𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ[ℝ] TangentSpace IM p)
     (he : ∀ x y, σ.eval₂ p (e x) (e y) = y.1.2 x.1.1 - x.1.2 y.1.1 +
@@ -313,12 +315,16 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocally
   have hKc : IsCompact (K : Set G) := hK ▸ ProperSMul.isCompact_stabilizer p
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsClosed (K : Set G) := hKc.isClosed
-  obtain ⟨χ, hχp, hχ⟩ :=
-    exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_of_isLocallyClosed
-      (hf := (contDiff_localModelMap ωV ν P R).contMDiff) (hfK := hfK) (hσK := hσK) (hμ := hμ)
-      hσc hσ hμM hnd hνp hK hj hP𝔮 hR𝔮 hC hjν h𝔮 hO e he he𝔪 he𝔮 heK
-  exact exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph (I := I) hω hKc hρ χ hχp
-    hχ
+  -- A locally closed orbit of a σ-compact group is embedded, also in the coordinates of a basis.
+  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
+  obtain ⟨χ, hχp, hχ⟩ := exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
+    (hf := (contDiff_localModelMap ωV ν P R).contMDiff) (hfK := hfK) (hσK := hσK) (hμ := hμ)
+    hσc hσ hμM hnd hνp (hμM.mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction
+      (hμM.mem_levelSubMulAction.2 hνp)) hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK b
+    ((Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_apply_basis_iff b _).2
+      ((Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff _).2 hO))
+  exact exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph (I := I) hω hKc hρ χ
+    (fun _ ↦ hχp) hχ
 
 end Manifold
 

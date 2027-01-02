@@ -56,36 +56,6 @@ noncomputable section
 open Function Module Topology TauCeti TauCeti.Lie
 open scoped Manifold ContDiff
 
-/-- **Embeddedness of an orbit map depends only on the orbit.** Let a group `G` with continuous
-multiplication act linearly on a topological module through `ρ`. If the orbit map `[g] ↦ ρ g v` of
-`G ⧸ G_v` is a topological embedding, then so is the orbit map of every point `w` of the orbit of
-`v`: for `w = ρ g v` the two differ by the homeomorphism `[x] ↦ [x g]` from `G ⧸ G_w` to
-`G ⧸ G_v`. -/
-theorem Representation.isEmbedding_orbitMap_of_mem_range {k G V : Type*} [Semiring k] [Group G]
-    [TopologicalSpace G] [ContinuousMul G] [AddCommMonoid V] [Module k V] [TopologicalSpace V]
-    {ρ : Representation k G V} {v w : V} (hw : w ∈ Set.range (ρ.orbitMap v))
-    (hv : IsEmbedding (ρ.orbitMap v)) : IsEmbedding (ρ.orbitMap w) := by
-  obtain ⟨x, rfl⟩ := hw
-  induction x using QuotientGroup.induction_on with | H g =>
-  rw [orbitMap_mk]
-  let φ : G ⧸ ρ.stabilizer (ρ g v) ≃ₜ G ⧸ ρ.stabilizer v :=
-    { toFun := Quotient.map' (· * g) fun a b hab ↦ by
-        rw [QuotientGroup.leftRel_apply, mem_stabilizer] at hab ⊢
-        simpa [mul_assoc] using congrArg (ρ g⁻¹) hab
-      invFun := Quotient.map' (· * g⁻¹) fun a b hab ↦ by
-        rw [QuotientGroup.leftRel_apply, mem_stabilizer] at hab ⊢
-        simpa [mul_assoc] using congrArg (ρ g) hab
-      left_inv := fun q ↦ by
-        induction q using QuotientGroup.induction_on with | H a => simp [Quotient.map'_mk'']
-      right_inv := fun q ↦ by
-        induction q using QuotientGroup.induction_on with | H a => simp [Quotient.map'_mk'']
-      continuous_toFun := (continuous_mul_const g).quotient_map' _
-      continuous_invFun := (continuous_mul_const g⁻¹).quotient_map' _ }
-  convert hv.comp φ.isEmbedding using 1
-  ext q
-  induction q using QuotientGroup.induction_on with | H a =>
-  simp [φ, Quotient.map'_mk'']
-
 namespace Module.Dual
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField

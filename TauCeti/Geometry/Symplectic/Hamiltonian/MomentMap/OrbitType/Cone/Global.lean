@@ -48,9 +48,7 @@ compactness of `H` gives `Ad(H)`-invariant complements `𝔤_p ⊕ 𝔪 = 𝔤_{
 `𝔤_{μ(p)} ⊕ 𝔮 = 𝔤`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_subrepresentation_complements`), and the symplectic
 slice gives the linear normal form of `σ_p`
-(`TauCeti.CotangentBundle.exists_linearEquiv_symplecticSlice`). The projection of `𝔤` onto the Lie
-algebra of `H` along `𝔪 ⊕ 𝔮` vanishes on `𝔮`, and `𝔤_{μ(p)} + 𝔮 = 𝔤`, which are the two
-conditions needed at a coadjoint orbit `O` that is not a point.
+(`TauCeti.CotangentBundle.exists_linearEquiv_symplecticSlice`).
 
 ## Main results
 
@@ -165,10 +163,8 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocally
       hρ hσc hσG h (hσ.nondegenerate_bilinFormAt p) rfl rfl
       (CotangentBundle.sliceComplementProjection_modelSubmoduleEquiv h𝔪 h𝔪' h𝔮)
       (fun _ ↦ CotangentBundle.sliceComplementProjection_apply_eq_zero_of_mem h𝔪 h𝔪' h𝔮)
-      (fun _ hq ↦ CotangentBundle.sliceIsotropyProjection_apply_eq_zero h𝔪 h𝔪' h𝔮 hι hrange
-        (Submodule.mem_sup_right hq))
       (CotangentBundle.isCompl_range_groupLieAlgebraMap_range_coprod h𝔪 h𝔪' h𝔮 hrange)
-      (CotangentBundle.apply_lie_modelSubmoduleEquiv_eq_zero h𝔪') h𝔮.codisjoint hO
+      (CotangentBundle.apply_lie_modelSubmoduleEquiv_eq_zero h𝔪') hO
       e he he𝔪 he𝔮 heK
   exact ⟨_, _, hρ.compactSpace_orbitRelQuotient_link
     (SymplecticForm.isClosed_normalZeroLevel _ hω), χ, hχp,

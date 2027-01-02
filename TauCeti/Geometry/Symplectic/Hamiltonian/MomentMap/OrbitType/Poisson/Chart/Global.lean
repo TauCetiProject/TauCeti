@@ -164,6 +164,8 @@ theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
     (Module.finBasis ℝ (GroupLieAlgebra I G)) (μ p)).2 <|
       Representation.isEmbedding_orbitMap_of_mem_range
         ((Set.ext_iff.1 h.coe_orbitPreimageSubMulAction p).1 hp) hO
+  -- The normal form is taken at the value `ν = μ(p)`, read as a continuous linear form on `𝔤`;
+  -- its underlying linear form is `μ(p)` by definition, which `rfl` and `hOp` use.
   obtain ⟨χ, hχp, hχ⟩ :=
     CotangentBundle.exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
       (𝔮 := 𝔮.toSubmodule) (𝔪 := Lie.modelSubmodule (I := I) 𝔪.toSubmodule)
@@ -182,6 +184,6 @@ theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
       (fun _ ↦ CotangentBundle.sliceComplementProjection_apply_eq_zero_of_mem h𝔪 h𝔪' h𝔮)
       (CotangentBundle.isCompl_range_groupLieAlgebraMap_range_coprod h𝔪 h𝔪' h𝔮 hrange)
       (CotangentBundle.apply_lie_modelSubmoduleEquiv_eq_zero h𝔪') e he he𝔪 he𝔮 heK _ hOp
-  exact ⟨χ, hχp hp, hχ⟩
+  exact ⟨χ, hχp, hχ⟩
 
 end TauCeti.SmoothTwoForm.IsEquivariantMomentMap
