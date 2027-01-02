@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Integral.LayerCake.PositivePart
+import TauCeti.Probability.Moments.Covariance.Hoeffding
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -36,6 +37,9 @@ The proof writes `Var μ = (1/2) ∫∫ (x - y)² dμ(x) dμ(y)` and, for `x < y
 ## Main results
 
 * `MeasureTheory.Measure.evariance_id_eq_two_mul_lintegral`: Hoeffding's formula, in `[0, ∞]`.
+* `AEMeasurable.integrable_measureReal_le_and_le_sub_mul_self_iff`: the integrand of Hoeffding's
+  covariance identity for a variable paired with itself is integrable on the plane exactly when the
+  variable has a finite second moment.
 
 ## References
 
@@ -87,3 +91,38 @@ theorem evariance_id_eq_two_mul_lintegral (μ : Measure ℝ) [IsProbabilityMeasu
   exact ((ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top).1 hprod).symm
 
 end MeasureTheory.Measure
+
+/-- For a real random variable `X` paired with itself, the joint distribution function minus the
+product of the marginal ones is integrable on the plane exactly when `X` has a finite second moment.
+Integrability of `X` is not assumed. -/
+theorem AEMeasurable.integrable_measureReal_le_and_le_sub_mul_self_iff {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [IsZeroOrProbabilityMeasure P] {X : Ω → ℝ}
+    (hX : AEMeasurable X P) :
+    Integrable (fun p : ℝ × ℝ ↦ P.real {ω | X ω ≤ p.1 ∧ X ω ≤ p.2} -
+      P.real {ω | X ω ≤ p.1} * P.real {ω | X ω ≤ p.2}) ↔ MemLp X 2 P := by
+  rcases eq_zero_or_isProbabilityMeasure P with rfl | _
+  · simp
+  refine ⟨fun h ↦ ?_, fun h ↦ (TauCeti.hoeffding_covariance (h.integrable one_le_two)
+    (h.integrable one_le_two) (h.integrable_mul h)).1⟩
+  have : IsProbabilityMeasure (P.map X) := (Measure.isProbabilityMeasure_map_iff hX).2 ‹_›
+  have hμ : MemLp id 2 (P.map X) := by
+    refine (evariance_lt_top_iff_memLp aestronglyMeasurable_id).1 ?_
+    rw [Measure.evariance_id_eq_two_mul_lintegral]
+    refine ENNReal.mul_lt_top (by simp) (lt_of_le_of_lt ?_ h.2)
+    have hanti : Measurable fun t ↦ P.map X (Ioi t) :=
+      Antitone.measurable fun s t hst ↦ measure_mono (Ioi_subset_Ioi hst)
+    rw [Measure.volume_eq_prod, lintegral_prod _ h.1.eNorm]
+    refine lintegral_mono fun s ↦ ?_
+    rw [← lintegral_const_mul _ hanti]
+    refine (setLIntegral_mono' measurableSet_Ioi fun t ht ↦ ?_).trans
+      (setLIntegral_le_lintegral _ _)
+    -- Above the diagonal the integrand is `F(s) (1 - F(t))`.
+    have hs : {ω | X ω ≤ s ∧ X ω ≤ t} = {ω | X ω ≤ s} := by
+      ext ω
+      exact and_iff_left_of_imp fun h ↦ h.trans (le_of_lt ht)
+    have hF (x : ℝ) : P.real {ω | X ω ≤ x} = (P.map X).real (Iic x) :=
+      (map_measureReal_apply_of_aemeasurable hX measurableSet_Iic).symm
+    have hmul (a b : ℝ) : a - a * b = a * (1 - b) := by ring
+    simp only [hs, hF, hmul, ← probReal_compl_eq_one_sub measurableSet_Iic, compl_Iic]
+    simp [measureReal_def]
+  exact (memLp_map_measure_iff aestronglyMeasurable_id hX).1 hμ
