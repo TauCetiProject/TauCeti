@@ -16,7 +16,8 @@ The coefficient `x ↦ ⟪D x v, u⟫` of a projective unitary lift `D` is conti
 `‖v‖ ‖u‖`. Its absolute value satisfies the identities of a unitary representation, because the
 multiplier has absolute value one. So the integral of its square is symmetric in `v` and `u` for an
 inversion-invariant measure, and does not change when `u` is replaced by `D y u` for a
-left-invariant one.
+left-invariant one. For a measure positive on nonempty open sets it is positive unless `v` and `u`
+are orthogonal.
 
 For a finite measure a coefficient lies in every `Lᵖ`. On a one-dimensional space its norm is
 constant, so a coefficient of two nonzero vectors lies in `Lᵖ` with `p < ∞` only for a finite
