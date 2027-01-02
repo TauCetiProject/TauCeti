@@ -46,4 +46,9 @@ the insertion satisfies the common-face or distinct-component Reidemeister condi
         hface, hpq]
   · simp [isPlanar_insertClasp_iff_of_not_mem_orbit D p q b hqp hqe hpq, hpq]
 
+/-- A code is planar when inserting a clasp between two of its arcs gives a planar code. -/
+theorem IsPlanar.of_insertClasp {D : PDCode n} {p q : Fin (4 * n)} {b : Bool} {hqp : q ≠ p}
+    {hqe : q ≠ D.edgePair.val p} (h : (D.insertClasp p q b hqp hqe).IsPlanar) : D.IsPlanar :=
+  ((D.isPlanar_insertClasp_iff_face_eq_or_not_mem_orbit p q b hqp hqe).1 h).1
+
 end TauCeti.PDCode

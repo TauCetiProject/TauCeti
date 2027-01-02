@@ -51,6 +51,7 @@ All in the namespace `TauCeti.PDCode`:
   `j = j' ± 1`.
 * `adjoinCircleCubeDelete D hD R b hj`: the coefficient of the label `b` on the adjoined circle,
   a map of cubes in the opposite direction.
+* `adjoinCircleCubeSplitting D hD R j`: the two maps as a split short complex of cubes.
 * `khovanovBracketAdjoinCircleIso D hD R j`: the splitting `⟦D ⊔ O⟧ʲ ≅ ⟦D⟧ʲ⁻¹ ⊞ ⟦D⟧ʲ⁺¹`.
 
 ## Main results
@@ -337,6 +338,20 @@ theorem adjoinCircleCubeDelete_comp_adjoinCircleCubeInsert_add {j₀ j₁ : ℤ}
     adjoinCircleCubeDelete_app_comp_resolutionCubeι_assoc, Category.id_comp]
   ext x
   exact D.adjoinCircleInsert_adjoinCircleDelete_add_adjoinCircleInsert_adjoinCircleDelete R _ _
+
+/-- The cube of `D.adjoinCircle` in quantum degree `j` as a split short complex: the cube of `D` in
+quantum degree `j - 1`, included with the adjoined circle labelled `1`, and the cube of `D` in
+quantum degree `j + 1`, onto which it projects by reading off the coefficient of the label `X`. -/
+@[expose, simps]
+def adjoinCircleCubeSplitting (j : ℤ) :
+    (ShortComplex.mk (D.adjoinCircleCubeInsert hD R false (j := j) (j' := j - 1) (by simp))
+      (D.adjoinCircleCubeDelete hD R true (j := j) (j' := j + 1) (by simp))
+      (by simp)).Splitting where
+  r := D.adjoinCircleCubeDelete hD R false (by simp)
+  s := D.adjoinCircleCubeInsert hD R true (by simp)
+  f_r := by simp
+  s_g := by simp
+  id := D.adjoinCircleCubeDelete_comp_adjoinCircleCubeInsert_add hD R (by simp) (by simp)
 
 end Cube
 

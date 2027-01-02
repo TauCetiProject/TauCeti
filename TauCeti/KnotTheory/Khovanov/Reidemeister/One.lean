@@ -8,7 +8,7 @@ module
 public import TauCeti.KnotTheory.Khovanov.Homology
 public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.Circle.Basic
 public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.One.Basic
-import TauCeti.KnotTheory.Khovanov.Resolution.ReidemeisterOne
+import TauCeti.KnotTheory.Khovanov.Resolution.Reidemeister.One
 
 /-!
 # The normalized Khovanov complex under the first Reidemeister move
@@ -19,10 +19,10 @@ Taking homology gives an isomorphism in every bidegree over an arbitrary commuta
 ring. Both signs of kink are covered.
 
 The construction transports the unnormalized arc and isolated-circle cancellations through
-`OrientedPDCode.khovanovComplexShiftIso`. These cancellations use the explicit split skein cone
-and the two loop labels in the Frobenius algebra. A positive crossing contributes the quantum
-correction cancelling the bracket's `+1`; a negative crossing contributes the quantum correction
-cancelling its `-2`, together with the native cochain shift cancelling its `-1`.
+`OrientedPDCode.khovanovComplexHomotopyEquivOfBracket`. These cancellations use the explicit split
+skein cone and the two loop labels in the Frobenius algebra. A positive crossing contributes the
+quantum correction cancelling the bracket's `+1`; a negative crossing contributes the quantum
+correction cancelling its `-2`, together with the native cochain shift cancelling its `-1`.
 
 ## References
 
@@ -42,8 +42,7 @@ namespace TauCeti.OrientedPDCode
 
 universe u
 
-/-- Normalize a bracket cancellation with the crossing-count corrections of a kink. The two
-native shifts are combined before applying the inverse normalization comparison. -/
+/-- Normalize a bracket cancellation with the crossing-count corrections of a kink. -/
 private def normalizedKinkHomotopyEquiv {n m : ℕ}
     (D : OrientedPDCode n) (D' : OrientedPDCode m)
     (hD : D.toPDCode.IsPlanar) (hD' : D'.toPDCode.IsPlanar)
@@ -58,22 +57,15 @@ private def normalizedKinkHomotopyEquiv {n m : ℕ}
       else (D.toPDCode.khovanovBracket hD R
         (j - D'.positiveCrossingCount + 2 * D'.negativeCrossingCount - 2))⟦(-1 : ℤ)⟧)) :
     HomotopyEquiv (D'.khovanovComplex hD' R j) (D.khovanovComplex hD R j) := by
-  refine (HomotopyEquiv.ofIso (D'.khovanovComplexShiftIso hD' R j)).trans
-    (HomotopyEquiv.trans ?_ (HomotopyEquiv.ofIso (D.khovanovComplexShiftIso hD R j).symm))
   cases b
   · simp only [Bool.false_eq_true, ↓reduceIte, Nat.add_zero] at hp hn e
-    exact (e.shift (D'.negativeCrossingCount : ℤ)).trans (HomotopyEquiv.ofIso
-      (((shiftFunctorAdd' (CochainComplex (ModuleCat.{u} R) ℤ) (-1)
-        (D'.negativeCrossingCount : ℤ) (D.negativeCrossingCount : ℤ)
-        (by rw [hn, Nat.cast_add]; simp)).app _).symm ≪≫
-          eqToIso (by congr 2; simp only [hp, hn, Nat.cast_add, Nat.cast_one]; omega)))
+    exact D.khovanovComplexHomotopyEquivOfBracket hD R D' hD' rfl (by rw [hp, hn]; push_cast; ring)
+      (by rw [hn]; push_cast; ring) e
   · simp only [↓reduceIte, Nat.add_zero] at hp hn e
-    exact (e.shift (D'.negativeCrossingCount : ℤ)).trans (HomotopyEquiv.ofIso
-      (eqToIso (by
-        congr 2
-        · exact_mod_cast hn
-        · simp only [hp, hn, Nat.cast_add, Nat.cast_one]
-          omega)))
+    exact D.khovanovComplexHomotopyEquivOfBracket hD R D' hD' rfl (by rw [hp, hn]; push_cast; ring)
+      (by rw [hn, zero_add])
+      (e.trans (HomotopyEquiv.ofIso ((shiftFunctorZero (CochainComplex (ModuleCat.{u} R) ℤ)
+        ℤ).symm.app _)))
 
 variable {n : ℕ} (D : OrientedPDCode n) (h : Fin (4 * n))
   (hD : D.toPDCode.IsPlanar) (R : Type u) [CommRing R]

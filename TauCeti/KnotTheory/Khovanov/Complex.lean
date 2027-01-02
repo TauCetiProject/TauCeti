@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Shift
 public import TauCeti.KnotTheory.Khovanov.Resolution.Support
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 
 /-!
 # The normalized Khovanov complex
@@ -25,7 +26,8 @@ quantum degrees congruent to `D.componentCount` modulo two.
 `khovanovComplexShiftIso` compares this explicit state convention to the native cochain shift
 of the bracket. Its degree-`i` component is `(-1)^(i * n₋)`, since native shifts change the
 differential by `(-1)^n₋`. Quantum shifts raise degrees: the component at `j` uses the bracket
-at `j - (n₊ - 2n₋)`.
+at `j - (n₊ - 2n₋)`. Through this comparison, `khovanovComplexHomotopyEquivOfBracket` carries
+homotopy equivalences of brackets to normalized complexes.
 
 ## References
 
@@ -127,6 +129,24 @@ theorem khovanovComplexShiftIso_inv_f (i : ℤ) :
     _ = _ := by
       rw [khovanovComplexShiftIso_hom_f]
       simp [Units.smul_def, smul_smul, ← Units.val_mul]
+
+/-- A homotopy equivalence of brackets `⟦C⟧ᵏ' ≃ ⟦D⟧ᵏ⟦s⟧` gives one of normalized Khovanov complexes
+in quantum degree `j`, when `k'` and `k` are the bracket degrees which the normalizations assign to
+`j` and the shift `s` accounts for the change of the number of negative crossings. -/
+def khovanovComplexHomotopyEquivOfBracket {m : ℕ} (C : OrientedPDCode m)
+    (hC : C.toPDCode.IsPlanar) {j k k' s : ℤ}
+    (hk' : k' = j - C.positiveCrossingCount + 2 * C.negativeCrossingCount)
+    (hk : k = j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)
+    (hs : s + C.negativeCrossingCount = D.negativeCrossingCount)
+    (e : HomotopyEquiv (C.toPDCode.khovanovBracket hC R k')
+      ((D.toPDCode.khovanovBracket hD R k)⟦s⟧)) :
+    HomotopyEquiv (C.khovanovComplex hC R j) (D.khovanovComplex hD R j) :=
+  (HomotopyEquiv.ofIso (C.khovanovComplexShiftIso hC R j ≪≫
+      eqToIso (congrArg (fun l ↦ (C.toPDCode.khovanovBracket hC R l)⟦_⟧) hk'.symm))).trans <|
+    (e.shift (C.negativeCrossingCount : ℤ)).trans <| HomotopyEquiv.ofIso <|
+      ((shiftFunctorAdd' (CochainComplex (ModuleCat.{u} R) ℤ) s (C.negativeCrossingCount : ℤ)
+        (D.negativeCrossingCount : ℤ) hs).app _).symm ≪≫
+          eqToIso (by rw [hk]) ≪≫ (D.khovanovComplexShiftIso hD R j).symm
 
 /-- The normalized cube vertex is precisely the quantum piece shifted by the state's
 `stateQuantumShift`. -/
