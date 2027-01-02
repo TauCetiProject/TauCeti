@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
 import TauCeti.Algebra.Module.Submodule.Union
 
 /-!
@@ -278,12 +279,10 @@ theorem exists_forall_comp_eq_and_pairing_eq (W : Subgroup (MulAut M)) {x : M}
   swap
   · exact ⟨1, fun _ _ ↦ MonoidHom.one_comp _, by simp⟩
   have := Fintype.ofFinite W
-  refine ⟨∏ w : W, ψ.comp (w : MulAut M).toMonoidHom, fun w hw ↦ ?_, ?_⟩
-  · refine MonoidHom.ext fun y ↦ ?_
-    simp only [MonoidHom.comp_apply, _root_.prod_apply]
-    exact Fintype.prod_equiv (Equiv.mulRight (⟨w, hw⟩ : W)) _ _ fun _ ↦ by simp
-  · have h (w : W) : ψ ((w : MulAut M) x) = ψ x := congrArg ψ (hx w w.property)
-    simp [pairing_def, _root_.prod_apply, h]
+  refine ⟨∏ w : W, ψ.comp (w : MulAut M).toMonoidHom,
+    fun _ ↦ ψ.prod_comp_toMonoidHom_comp_eq_self W, ?_⟩
+  have h (w : W) : ψ ((w : MulAut M) x) = ψ x := congrArg ψ (hx w w.property)
+  simp [pairing_def, _root_.prod_apply, h]
 
 /-- **The pairing is realized as a power endomorphism of `𝔾ₘ`.** Composing the character `m`
 after the cocharacter `ψ` is the `⟨m, ψ⟩`-power endomorphism of `𝔾ₘ`, so on points it is
