@@ -729,6 +729,15 @@ section Algebra
 
 variable {α ι 𝕜 E E₁ E₂ F R : Type*} {m : MeasurableSpace α} {μ : Measure α} {l : Filter ι}
 
+/-- Precomposition preserves convergence in measure if taking preimages does not increase
+outer measure, in particular for a measure-preserving map. -/
+theorem TendstoInMeasure.comp_of_measure_preimage_le [EDist E] {β : Type*} [MeasurableSpace β]
+    {ν : Measure β} {f : ι → α → E} {g : α → E} {T : β → α}
+    (hf : TendstoInMeasure μ f l g) (hT : ∀ s, ν (T ⁻¹' s) ≤ μ s) :
+    TendstoInMeasure ν (fun i ↦ f i ∘ T) l (g ∘ T) :=
+  fun ε hε ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hf ε hε)
+    (fun _ ↦ zero_le) fun i ↦ hT {x | ε ≤ edist (f i x) (g x)}
+
 /-- A constant family of functions converges in measure to itself along any filter. -/
 theorem tendstoInMeasure_const [PseudoEMetricSpace E] (g : α → E) :
     TendstoInMeasure μ (fun _ : ι ↦ g) l g := by

@@ -12,6 +12,7 @@ public import TauCeti.Statistics.Samples.UStatistic
 import Mathlib.Probability.HasLaw
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Data.Nat.Factorial.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 
@@ -39,6 +40,10 @@ kernel are `TauCeti.memLp_integral_finCons`, `TauCeti.integral_integral_finCons`
   of a degenerate kernel whose index sets share at most one index;
   `MeasureTheory.Measure.integral_comp_mul_comp_le_of_degenerate` bounds every product term, and
   `MeasureTheory.Measure.integral_sq_sum_comp_le_of_degenerate` the second moment of their sum.
+* `MeasureTheory.Measure.integral_sq_uStatistic_le_of_degenerate`: the second moment bound
+  after normalization by the number of injections.
+* `MeasureTheory.Measure.eLpNorm_natCast_mul_uStatistic_two_le_of_degenerate`: for a degenerate
+  kernel `r` of order two, `‖n Uₙ‖₂ ≤ 4 ‖r‖₂` for every `n`.
 * `MeasureTheory.Measure.memLp_and_degenerate_uStatistic_kernel`: `r` is square integrable and
   degenerate.
 * `MeasureTheory.Measure.hajekProjection_uStatistic_sub_integral_ae_eq`: for `n ≥ m + 1`,
@@ -344,6 +349,83 @@ theorem integral_sq_sum_comp_le_of_degenerate (P : Measure E)
         push_cast
         ring
 
+/-- The second moment of a degenerate U-statistic of order `k = m + 1` is bounded by
+`k³ (k - 1) n^(k - 2) / (n)ₖ` times the second moment of its kernel. For `n < k` both sides
+vanish. -/
+theorem integral_sq_uStatistic_le_of_degenerate (P : Measure E)
+    [IsProbabilityMeasure P] {m n : ℕ} (r : (Fin (m + 1) → E) → ℝ)
+    (hr : MemLp r 2 (Measure.pi fun _ ↦ P))
+    (hdeg : ∀ j₀ : Fin (m + 1), ∀ᵐ a ∂P,
+      ∫ z, r (j₀.insertNth a z) ∂(Measure.pi fun _ : Fin m ↦ P) = 0) :
+    ∫ x, uStatistic (m + 1) n r x ^ 2 ∂(Measure.pi fun _ ↦ P) ≤
+      ((m + 1 : ℝ) ^ 3 * m * n ^ (m + 1 - 2)) *
+        (∫ z, r z ^ 2 ∂(Measure.pi fun _ ↦ P)) / n.descFactorial (m + 1) := by
+  simp only [uStatistic_def, mul_pow, integral_const_mul]
+  have hb := integral_sq_sum_comp_le_of_degenerate P r hr hdeg (n := n)
+  refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_
+  by_cases hd : (n.descFactorial (m + 1) : ℝ) = 0
+  · rw [hd]; simp
+  field_simp
+
+/-- **Second moment of a degenerate U-statistic of order two.** If both partial integrals of the
+kernel `r` vanish almost everywhere, then `n Uₙ` has `L²` norm at most `4 ‖r‖₂` for every sample
+size `n`. The kernel need not be symmetric, and the bound is trivial if it is not in `L²`. -/
+theorem eLpNorm_natCast_mul_uStatistic_two_le_of_degenerate (P : Measure E)
+    [IsProbabilityMeasure P] {r : E → E → ℝ}
+    (h₁ : ∀ᵐ a ∂P, ∫ b, r a b ∂P = 0) (h₂ : ∀ᵐ b ∂P, ∫ a, r a b ∂P = 0) (n : ℕ) :
+    eLpNorm (fun x ↦ (n : ℝ) * uStatistic 2 n (fun w ↦ r (w 0) (w 1)) x) 2
+      (Measure.pi fun _ : Fin n ↦ P) ≤ 4 * eLpNorm (uncurry r) 2 (P.prod P) := by
+  rcases lt_or_ge n 2 with hn | hn
+  · simp [uStatistic_of_lt _ _ hn]
+  by_cases hr : MemLp (uncurry r) 2 (P.prod P)
+  swap
+  · rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, not_lt_top_iff] at hr
+    simp [hr]
+  have hmp := measurePreserving_finTwoArrow P
+  set R : (Fin 2 → E) → ℝ := fun w ↦ r (w 0) (w 1)
+  have hR : MemLp R 2 (Measure.pi fun _ ↦ P) := hr.comp_measurePreserving hmp
+  have hV : ∫ w, R w ^ 2 ∂(Measure.pi fun _ ↦ P) = ∫ z, uncurry r z ^ 2 ∂(P.prod P) :=
+    hmp.integral_comp' fun z ↦ uncurry r z ^ 2
+  -- Integration over the one remaining coordinate is integration against `P`.
+  have hone (g : E → ℝ) : ∫ z : Fin 1 → E, g (z 0) ∂(Measure.pi fun _ ↦ P) = ∫ b, g b ∂P :=
+    (measurePreserving_funUnique P (Fin 1)).integral_comp' g
+  have hdeg (j₀ : Fin 2) : ∀ᵐ a ∂P,
+      ∫ z, R (j₀.insertNth a z) ∂(Measure.pi fun _ : Fin 1 ↦ P) = 0 := by
+    match j₀ with
+    | 0 =>
+      have hzero (a : E) (z : Fin 1 → E) : R ((0 : Fin 2).insertNth a z) = r a (z 0) := by
+        simp only [R, Fin.insertNth_apply_same]
+        exact congrArg (r a) (Fin.insertNth_apply_succAbove (α := fun _ ↦ E) 0 a z 0)
+      simp_rw [hzero]
+      exact h₁.mono fun a ha ↦ (hone (r a)).trans ha
+    | 1 =>
+      have hlast (a : E) (z : Fin 1 → E) : R ((1 : Fin 2).insertNth a z) = r (z 0) a := by
+        simp only [R, Fin.insertNth_apply_same]
+        exact congrArg (r · a) (Fin.insertNth_apply_succAbove (α := fun _ ↦ E) 1 a z 0)
+      simp_rw [hlast]
+      exact h₂.mono fun a ha ↦ (hone (r · a)).trans ha
+  have hsum := integral_sq_uStatistic_le_of_degenerate (n := n) P R hR hdeg
+  have hD : n.descFactorial 2 = n * (n - 1) := by simp [Nat.descFactorial, mul_comm]
+  have hn1 : (1 : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_sub_one_of_lt hn
+  have hn2 : (n : ℝ) ≤ 2 * ((n - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : n ≤ 2 * (n - 1))
+  have hV0 : 0 ≤ ∫ z, uncurry r z ^ 2 ∂(P.prod P) := integral_nonneg fun _ ↦ sq_nonneg _
+  have hint : ∫ x, ‖(n : ℝ) * uStatistic 2 n R x‖ ^ 2 ∂(Measure.pi fun _ : Fin n ↦ P) ≤
+      4 ^ 2 * ∫ z, uncurry r z ^ 2 ∂(P.prod P) := by
+    simp only [Real.norm_eq_abs, sq_abs, mul_pow, integral_const_mul]
+    rw [hV, hD] at hsum
+    refine (mul_le_mul_of_nonneg_left hsum (by positivity)).trans ?_
+    have hq : (n : ℝ) ^ 2 * 8 / ((n * (n - 1) : ℕ) : ℝ) ≤ 4 ^ 2 := by
+      push_cast
+      field_simp
+      linarith
+    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_right hq hV0)
+    norm_num
+    ring
+  refine (((memLp_uStatistic hR).const_mul _).eLpNorm_two_le_ofReal_mul_sqrt zero_le_four
+    hint).trans_eq ?_
+  rw [hr.eLpNorm_two_eq_ofReal_sqrt_integral, ENNReal.ofReal_mul zero_le_four]
+  simp only [Real.norm_eq_abs, sq_abs, ENNReal.ofReal_ofNat]
+
 /-- **Second moment of the Hájek remainder.** For a symmetric square-integrable kernel `h` of
 order `m + 1` under `P`, with mean `θ` and first projection `g(a) = ∫ h(a, y) dPᵐ(y) - θ`, the
 remainder `Uₙ - θ - ((m + 1)/n) ∑ᵢ g(xᵢ)` has second moment at most `C / n²` under `Pⁿ` for
@@ -371,12 +453,10 @@ theorem exists_integral_sq_uStatistic_sub_sub_mul_sum_integral_finCons_le
     positivity
   have heq (x : Fin n → E) : uStatistic (m + 1) n h x - θ - ((m + 1 : ℕ) / n : ℝ) *
       ∑ i, ((∫ y, h (Fin.cons (x i) y) ∂(Measure.pi fun _ ↦ P)) - θ) =
-        D⁻¹ * ∑ f : Fin (m + 1) → Fin n with Injective f, r (x ∘ f) := by
-    exact (uStatistic_sub_sub_mul_sum_eq_uStatistic hkn h θ g x).trans
-      (uStatistic_def _ _ _ _)
-  simp_rw [heq, mul_pow]
-  rw [integral_const_mul]
-  have hb := integral_sq_sum_comp_le_of_degenerate P r hr hdeg (n := n)
+        uStatistic (m + 1) n r x :=
+    uStatistic_sub_sub_mul_sum_eq_uStatistic hkn h θ g x
+  simp_rw [heq]
+  have hb := integral_sq_uStatistic_le_of_degenerate P r hr hdeg (n := n)
   have hnat : ((m * n ^ (m + 1 - 2) * n ^ 2 : ℕ) : ℝ) ≤
       ((m * 2 ^ (m + 1) * n.descFactorial (m + 1) : ℕ) : ℝ) := by
     have hpow : m * n ^ (m + 1 - 2) * n ^ 2 = m * n ^ (m + 1) := by
@@ -388,10 +468,8 @@ theorem exists_integral_sq_uStatistic_sub_sub_mul_sum_integral_finCons_le
   simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] at hnat
   have hn' : 0 < n := by omega
   have : (0 : ℝ) < n := Nat.cast_pos.2 hn'
-  calc D⁻¹ ^ 2 * ∫ x, (∑ f : Fin (m + 1) → Fin n with Injective f, r (x ∘ f)) ^ 2
-          ∂(Measure.pi fun _ ↦ P)
-      ≤ D⁻¹ ^ 2 * (D * ((m + 1) ^ 3 * m * n ^ (m + 1 - 2)) * V) :=
-        mul_le_mul_of_nonneg_left hb (by positivity)
+  calc ∫ x, uStatistic (m + 1) n r x ^ 2 ∂(Measure.pi fun _ ↦ P)
+      ≤ ((m + 1 : ℝ) ^ 3 * m * n ^ (m + 1 - 2)) * V / D := hb
     _ = ((m + 1 : ℕ) : ℝ) ^ 3 * V * (m * n ^ (m + 1 - 2) * n ^ 2) / (D * n ^ 2) := by
         push_cast
         field_simp
