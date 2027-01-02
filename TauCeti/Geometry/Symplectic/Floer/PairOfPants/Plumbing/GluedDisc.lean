@@ -530,13 +530,14 @@ theorem setIntegral_image_plumbingMap_eq_and_integrableOn_and_measurableSet_and_
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag)) (realChart (q.plumbingMap L) '' B) := by
     refine IntegrableOn.mono_set ?_ hψB
     simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using hA
-  have hAv := (integrableOn_image_iff_of_eq_abs_det_smul (g := fun z ↦ SmoothBundleForm.eval₂ ω
+  have hAv := ((volume.prod volume).integrableOn_image_iff_of_eq_abs_det_smul
+    (g := fun z ↦ SmoothBundleForm.eval₂ ω
       (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag))
     (f := fun w ↦ SmoothBundleForm.eval₂ ω ((u ∘ realChart (q.plumbingMap L)) w)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ realChart (q.plumbingMap L)) w stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ realChart (q.plumbingMap L)) w stdComplexLineImag))
-    hBm hinj hψd fun w hw ↦ by
+    hBm hinj (fun w hw ↦ (hψd w hw).hasFDerivAt.hasFDerivWithinAt) fun w hw ↦ by
       rw [abs_of_nonneg (det_fderiv_realChart_plumbingMap_nonneg q L w), smul_eq_mul,
         ω.eval₂_mfderiv_comp_stdComplexLine (hψd w hw) (hmd w hw)]).1 hAu
   simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] at hAv

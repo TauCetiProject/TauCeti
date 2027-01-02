@@ -261,9 +261,11 @@ private theorem setIntegral_image_endChart_eq_rectangleIntegral [IsManifold I 1 
   have hs : MeasurableSet (P ×ˢ Ico (0 : ℝ) 1) := hP.prod measurableSet_Ico
   have hinj : InjOn (endChart q) (P ×ˢ Ico (0 : ℝ) 1) :=
     (injOn_endChart_univ_prod_Ico q 0).mono (prod_mono (subset_univ _) (by norm_num))
-  rw [integral_image_eq_integral_of_eq_abs_det_smul (f := fun z ↦
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  rw [volume.integral_image_eq_integral_of_eq_abs_det_smul (f := fun z ↦
       mpullback 𝓘(ℝ, ℝ × ℝ) I (u ∘ endClampChart q) φ z ![(1, 0), (0, 1)]) hs hinj
-      (fun z _ ↦ (contDiff_endChart q 1).differentiable one_ne_zero z)
+      (fun z _ ↦ ((contDiff_endChart q 1).differentiable one_ne_zero z).hasFDerivAt
+        |>.hasFDerivWithinAt)
       (fun z hz ↦ mpullback_comp_endClampChart_apply φ hu (hPpos _ hz.1)),
     ← hφ.setIntegral_eq_rectangleIntegral (contMDiff_comp_endClampChart hu q)
       (Prod.mk_le_mk.2 ⟨hlo, zero_le_one⟩)]
@@ -720,13 +722,15 @@ private theorem integrableOn_iff_and_setIntegral_eq_of_image {φ : RoughForm I M
   have hae : s =ᵐ[volume] (Ici 0 ×ˢ Icc 0 1 : Set (ℝ × ℝ)) := by
     rw [Measure.volume_eq_prod]
     exact Measure.set_prod_ae_eq Ioi_ae_eq_Ici Ico_ae_eq_Icc
-  have hvd : ∀ z ∈ s, DifferentiableAt ℝ v z := fun z _ ↦ (hv z).differentiableAt
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  have hvd (z : ℝ × ℝ) (_ : z ∈ s) : HasFDerivWithinAt v (A z) s z :=
+    (hv z).hasFDerivWithinAt
   -- On the half-cylinder, `|det dv|` times the density of `u` at the image point is `±` the
   -- integrand along `u ∘ v`.
   have hf (z : ℝ × ℝ) (hz : z ∈ s) :
       q.endSign • φ (u (v z)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ v) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ v) z (0, 1)] =
-      |(fderiv ℝ v z).det| • φ (u (v z)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u (v z) (1, 0),
+      |(A z).det| • φ (u (v z)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u (v z) (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u (v z) (0, 1)] := by
     have hmem : v z ∈ thricePuncturedSphereReal := (himage ▸ mem_image_of_mem v hz).1
     have hud : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (v z) :=
@@ -739,12 +743,12 @@ private theorem integrableOn_iff_and_setIntegral_eq_of_image {φ : RoughForm I M
         φ (u (v z)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u (v z) (1, 0),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I u (v z) (0, 1)] :=
       mpullback_apply_pair _ φ _ _ _
-    rw [(hv z).fderiv, hdet, mul_smul, ← h₁, ← h₂, mpullback_comp_apply_eq_det_smul φ (hv z) hud]
+    rw [hdet, mul_smul, ← h₁, ← h₂, mpullback_comp_apply_eq_det_smul φ (hv z) hud]
   refine ⟨?_, ?_⟩
-  · rw [← himage, integrableOn_image_iff_of_eq_abs_det_smul hs hinj hvd hf,
+  · rw [← himage, volume.integrableOn_image_iff_of_eq_abs_det_smul hs hinj hvd hf,
       ← integrableOn_congr_set_ae hae]
     exact integrable_smul_iff q.endSign_ne_zero _
-  · rw [← himage, integral_image_eq_integral_of_eq_abs_det_smul hs hinj hvd hf,
+  · rw [← himage, volume.integral_image_eq_integral_of_eq_abs_det_smul hs hinj hvd hf,
       setIntegral_congr_set hae, integral_smul]
 
 /-- For a map `u` differentiable on `S` and a two-form `φ`, the pullback `u^* φ` is integrable

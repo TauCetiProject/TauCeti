@@ -607,7 +607,8 @@ theorem integral_floerEnergyDensity_image (ω : SymplecticForm V) (hs : Measurab
     ∫ z in φ '' s, ω.floerEnergyDensity Ks Kt u z =
       ∫ w in s, ω.floerEnergyDensity (perturbationPullback φ Ks Kt stdComplexLineReal)
         (perturbationPullback φ Ks Kt stdComplexLineImag) (u ∘ φ) w :=
-  integral_image_eq_integral_of_eq_abs_det_smul hs hinj hφ fun w hw ↦ by
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hs hinj
+    (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) fun w hw ↦ by
     rw [abs_of_nonneg (hdet w hw), smul_eq_mul,
       ω.floerEnergyDensity_perturbationPullback (hφ w hw) (hu w hw) (hKs w hw) (hKt w hw)]
 
@@ -622,8 +623,9 @@ theorem integral_hamiltonianCurvature_image (ω : SymplecticForm V) (hs : Measur
     ∫ z in φ '' s, ω.hamiltonianCurvature Ks Kt z (u z) =
       ∫ w in s, ω.hamiltonianCurvature (perturbationPullback φ Ks Kt stdComplexLineReal)
         (perturbationPullback φ Ks Kt stdComplexLineImag) w (u (φ w)) :=
-  integral_image_eq_integral_of_eq_abs_det_smul hs hinj
-    (fun w hw ↦ (hφ w hw).differentiableAt (by norm_num)) fun w hw ↦ by
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hs hinj
+    (fun w hw ↦ ((hφ w hw).differentiableAt (by norm_num)).hasFDerivAt.hasFDerivWithinAt)
+    fun w hw ↦ by
       rw [abs_of_nonneg (hdet w hw), smul_eq_mul, ω.hamiltonianCurvature_perturbationPullback
         (hφ w hw) (hKs w hw) (hKt w hw)]
 
@@ -639,8 +641,9 @@ theorem integral_abs_hamiltonianCurvature_image (ω : SymplecticForm V) (hs : Me
     ∫ z in φ '' s, |ω.hamiltonianCurvature Ks Kt z (u z)| =
       ∫ w in s, |ω.hamiltonianCurvature (perturbationPullback φ Ks Kt stdComplexLineReal)
         (perturbationPullback φ Ks Kt stdComplexLineImag) w (u (φ w))| :=
-  integral_image_eq_integral_of_eq_abs_det_smul hs hinj
-    (fun w hw ↦ (hφ w hw).differentiableAt (by norm_num)) fun w hw ↦ by
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hs hinj
+    (fun w hw ↦ ((hφ w hw).differentiableAt (by norm_num)).hasFDerivAt.hasFDerivWithinAt)
+    fun w hw ↦ by
       rw [ω.hamiltonianCurvature_perturbationPullback (hφ w hw) (hKs w hw) (hKt w hw), abs_mul,
         smul_eq_mul]
 

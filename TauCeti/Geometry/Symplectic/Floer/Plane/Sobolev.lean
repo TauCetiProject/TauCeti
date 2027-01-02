@@ -234,12 +234,13 @@ private theorem setIntegral_cylindricalWeight_mul_add_le (p : PSSPlane) {ξ : �
     (measurableSet_lt measurable_const (measurable_id.const_mul _)) fun ζ hζ hζab ↦
       hN ζ ((le_max_right R N).trans_lt
         (not_le.1 fun h ↦ hζab ((hab ζ.1).2 ⟨le_of_lt hζ, h⟩)))).const_mul (4 * π ^ 2)
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   rw [← p.image_realChart_cylindricalEndLift_prod_Ico,
-    integral_image_eq_integral_of_eq_abs_det_smul hband
+    volume.integral_image_eq_integral_of_eq_abs_det_smul hband
     ((p.injOn_realChart_cylindricalEndLift 0).mono
       (prod_mono (subset_univ _) (by rw [zero_add])))
-    (fun ζ _ ↦ (contDiff_realChart (n := 1) p.contDiff_cylindricalEndLift).differentiable
-      one_ne_zero ζ) (fun ζ _ ↦ rfl), ← integral_const_mul]
+    (fun ζ _ ↦ ((contDiff_realChart (n := 1) p.contDiff_cylindricalEndLift).differentiable
+      one_ne_zero ζ).hasFDerivAt.hasFDerivWithinAt) (fun ζ _ ↦ rfl), ← integral_const_mul]
   -- Pointwise, the pulled-back weighted density is at most `4π²` times the cylinder density.
   refine (integral_mono_of_nonneg (Eventually.of_forall fun ζ ↦ smul_nonneg (abs_nonneg _)
     (add_nonneg (add_nonneg (mul_nonneg (isWeight_cylindricalWeight.pos _ (mem_univ _)).le

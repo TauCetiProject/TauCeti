@@ -410,7 +410,8 @@ theorem integral_apply_mfderiv_image (φ : RoughForm I M F 2) {u : ℝ × ℝ �
     ∫ z in v '' s, φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] =
       ∫ w in s, φ ((u ∘ v) w)
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ v) w (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ v) w (0, 1)] :=
-  integral_image_eq_integral_of_eq_abs_det_smul hs hinj hv fun w hw ↦ by
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hs hinj
+    (fun w hw ↦ (hv w hw).hasFDerivAt.hasFDerivWithinAt) fun w hw ↦ by
     rw [abs_of_nonneg (hdet w hw)]
     exact ((mpullback_apply_pair (u ∘ v) φ w _ _).symm.trans
       (mpullback_comp_apply_eq_det_smul φ (hv w hw).hasFDerivAt (hu w hw))).trans

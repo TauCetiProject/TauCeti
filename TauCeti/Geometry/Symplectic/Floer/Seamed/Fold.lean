@@ -392,15 +392,22 @@ theorem integral_floerEnergyDensity_twistedProd_fold (σ : SmoothTwoForm I M)
             (hv _ (lower_mem_period hw)), foldUpper_apply, foldLower_apply]
           ring
     _ = (∫ w in foldUpper '' S, ρ w) + ∫ w in foldLower '' S, ρ w := by
+        have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+        have hU (w : ℝ × ℝ) (_ : w ∈ S) :
+            HasFDerivWithinAt foldUpper (fderiv ℝ foldUpper w) S w :=
+          foldUpper.differentiableAt.hasFDerivAt.hasFDerivWithinAt
+        have hL (w : ℝ × ℝ) (_ : w ∈ S) :
+            HasFDerivWithinAt foldLower (fderiv ℝ foldLower w) S w :=
+          foldLower.differentiableAt.hasFDerivAt.hasFDerivWithinAt
         rw [integral_add
-          ((integrableOn_image_iff_of_eq_abs_det_smul hS injective_foldUpper.injOn
-            (fun w _ ↦ foldUpper.differentiableAt) hfU).1 hρU)
-          ((integrableOn_image_iff_of_eq_abs_det_smul hS injective_foldLower.injOn
-            (fun w _ ↦ foldLower.differentiableAt) hfL).1 hρL),
-          integral_image_eq_integral_of_eq_abs_det_smul hS injective_foldUpper.injOn
-            (fun w _ ↦ foldUpper.differentiableAt) hfU,
-          integral_image_eq_integral_of_eq_abs_det_smul hS injective_foldLower.injOn
-            (fun w _ ↦ foldLower.differentiableAt) hfL]
+          ((volume.integrableOn_image_iff_of_eq_abs_det_smul hS injective_foldUpper.injOn
+            hU hfU).1 hρU)
+          ((volume.integrableOn_image_iff_of_eq_abs_det_smul hS injective_foldLower.injOn
+            hL hfL).1 hρL),
+          volume.integral_image_eq_integral_of_eq_abs_det_smul hS
+            injective_foldUpper.injOn hU hfU,
+          volume.integral_image_eq_integral_of_eq_abs_det_smul hS
+            injective_foldLower.injOn hL hfL]
     _ = ∫ w in (univ : Set ℝ) ×ˢ Icc (-(1 / 2)) (1 / 2), ρ w := by
         rw [image_foldUpper, image_foldLower, add_comm, ← setIntegral_union₀ hdisj
             (MeasurableSet.univ.prod measurableSet_Icc).nullMeasurableSet

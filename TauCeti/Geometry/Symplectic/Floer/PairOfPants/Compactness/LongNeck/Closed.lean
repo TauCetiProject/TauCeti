@@ -241,9 +241,10 @@ theorem integral_floerEnergyDensity_image_endShift (ω : SmoothTwoForm I M)
         (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I)
         (u ∘ realChart (q.endShift (R - 1))) w :=
-  integral_image_eq_integral_of_eq_abs_det_smul hΩm
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hΩm
     (realChart_injective (q.endShift_injective _)).injOn
-    (fun w _ ↦ (q.contDiff_realChart_endShift (R - 1) (n := 1)).differentiable one_ne_zero w)
+    (fun w _ ↦ ((q.contDiff_realChart_endShift (R - 1) (n := 1)).differentiable one_ne_zero w)
+      |>.hasFDerivAt.hasFDerivWithinAt)
     fun w hw ↦ by
       rw [abs_of_nonneg (det_fderiv_realChart_nonneg (q.hasDerivAt_endShift _ _)), smul_eq_mul]
       exact ω.floerEnergyDensity_comp_realChart_endShift hH hHs hR (hΩ w hw) (hu w hw)
@@ -272,9 +273,10 @@ theorem integrableOn_floerEnergyDensity_image_endShift_iff (ω : SmoothTwoForm I
         (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I)
         (u ∘ realChart (q.endShift (R - 1)))) Ω :=
-  integrableOn_image_iff_of_eq_abs_det_smul hΩm
+  (volume.prod volume).integrableOn_image_iff_of_eq_abs_det_smul hΩm
     (realChart_injective (q.endShift_injective _)).injOn
-    (fun w _ ↦ (q.contDiff_realChart_endShift (R - 1) (n := 1)).differentiable one_ne_zero w)
+    (fun w _ ↦ ((q.contDiff_realChart_endShift (R - 1) (n := 1)).differentiable one_ne_zero w)
+      |>.hasFDerivAt.hasFDerivWithinAt)
     fun w hw ↦ by
       rw [abs_of_nonneg (det_fderiv_realChart_nonneg (q.hasDerivAt_endShift _ _)), smul_eq_mul]
       exact ω.floerEnergyDensity_comp_realChart_endShift hH hHs hR (hΩ w hw) (hu w hw)

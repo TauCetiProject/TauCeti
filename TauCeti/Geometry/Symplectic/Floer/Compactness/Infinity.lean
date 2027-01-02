@@ -179,11 +179,10 @@ theorem integrableOn_and_setIntegral_le_of_eq_comp_inv (ω : SymplecticForm V) (
   -- Change variables along `ι`; the puncture `0` is a null set.
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   have hnull : s =ᵐ[volume] Ω := sdiff_null_ae_eq_self (measure_singleton 0)
-  refine ⟨((integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hso.measurableSet
-    (fun y hy ↦ (hasFDerivAt_realChart (hder y hy)).differentiableAt.hasFDerivAt.hasFDerivWithinAt)
-      hinj _).1
-      (hint.mono_set hmaps.image_subset) |>.congr_fun (fun y hy ↦ (hdens y hy).symm)
-        hso.measurableSet).congr_set_ae hnull.symm, ?_⟩
+  have hι (y : ℝ × ℝ) (hy : y ∈ s) : HasFDerivWithinAt ι (fderiv ℝ ι y) s y :=
+    (hasFDerivAt_realChart (hder y hy)).differentiableAt.hasFDerivAt.hasFDerivWithinAt
+  refine ⟨((volume.integrableOn_image_iff_of_eq_abs_det_smul hso.measurableSet hinj hι hdens).1
+    (hint.mono_set hmaps.image_subset)).congr_set_ae hnull.symm, ?_⟩
   have hnn : ∀ᵐ z ∂(volume.restrict S),
       0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z := by
     refine ae_restrict_of_forall_mem ((isClosed_closedBall.isOpen_compl).preimage
@@ -191,8 +190,8 @@ theorem integrableOn_and_setIntegral_le_of_eq_comp_inv (ω : SymplecticForm V) (
     refine ω.floerEnergyDensity_nonneg hJ₀ ?_
     rw [perturbedFDeriv_const ω (fun _ ↦ 0) (fun _ ↦ 0)]
     exact hhol z hz
-  rw [← setIntegral_congr_set hnull, ← integral_image_eq_integral_of_eq_abs_det_smul
-    hso.measurableSet hinj (fun y hy ↦ (hasFDerivAt_realChart (hder y hy)).differentiableAt) hdens]
+  rw [← setIntegral_congr_set hnull,
+    ← volume.integral_image_eq_integral_of_eq_abs_det_smul hso.measurableSet hinj hι hdens]
   exact setIntegral_mono_set hint hnn (Eventually.of_forall hmaps.image_subset)
 
 /-- **Compactness at infinity.** Let `J₀` be tamed by `ω` and `K ⊆ V` be compact. There is a
@@ -413,18 +412,17 @@ theorem IsNondegenerate.integrableOn_and_setIntegral_le_of_eq_comp_inv (hω : ω
   -- Change variables along `ι`; the puncture `0` is a null set.
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   have hnull : s =ᵐ[volume] Ω := sdiff_null_ae_eq_self (measure_singleton 0)
-  refine ⟨((integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hso.measurableSet
-    (fun y hy ↦ (hasFDerivAt_realChart (hder y hy)).differentiableAt.hasFDerivAt.hasFDerivWithinAt)
-      hinj _).1
-      (hint.mono_set hmaps.image_subset) |>.congr_fun (fun y hy ↦ (hdens y hy).symm)
-        hso.measurableSet).congr_set_ae hnull.symm, ?_⟩
+  have hι (y : ℝ × ℝ) (hy : y ∈ s) : HasFDerivWithinAt ι (fderiv ℝ ι y) s y :=
+    (hasFDerivAt_realChart (hder y hy)).differentiableAt.hasFDerivAt.hasFDerivWithinAt
+  refine ⟨((volume.integrableOn_image_iff_of_eq_abs_det_smul hso.measurableSet hinj hι hdens).1
+    (hint.mono_set hmaps.image_subset)).congr_set_ae hnull.symm, ?_⟩
   have hnn : ∀ᵐ z ∂(volume.restrict S),
       0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z :=
     ae_restrict_of_forall_mem ((isClosed_closedBall.isOpen_compl).preimage
       equivRealProdCLM.symm.continuous).measurableSet fun z hz ↦
         floerEnergyDensity_nonneg hω (hJ₀ _) (hhol z hz)
-  rw [← setIntegral_congr_set hnull, ← integral_image_eq_integral_of_eq_abs_det_smul
-    hso.measurableSet hinj (fun y hy ↦ (hasFDerivAt_realChart (hder y hy)).differentiableAt) hdens]
+  rw [← setIntegral_congr_set hnull,
+    ← volume.integral_image_eq_integral_of_eq_abs_det_smul hso.measurableSet hinj hι hdens]
   exact setIntegral_mono_set hint hnn (Eventually.of_forall hmaps.image_subset)
 
 omit [FiniteDimensional ℝ E] in

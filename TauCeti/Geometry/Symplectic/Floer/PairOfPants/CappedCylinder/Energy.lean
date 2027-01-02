@@ -632,11 +632,13 @@ theorem integrableOn_floerEnergyDensity_plumbedPerturbation_single_inf (ω : Smo
     (MeasurableSet.univ.prod measurableSet_Ico)
   have hinj : InjOn (endChart zero) s :=
     (injOn_endChart_univ_prod_Ico zero 0).mono fun ζ hζ ↦ by simpa using hζ.2
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   rw [← image_endChart_preimage_inter_univ_prod_Ico (q := zero) (Ω := Ω) (by simpa using hΩS),
-    integrableOn_image_iff_of_eq_abs_det_smul (f := ω.floerEnergyDensity
+    volume.integrableOn_image_iff_of_eq_abs_det_smul (f := ω.floerEnergyDensity
       (cappedCylinderComponent Hb L 1) (cappedCylinderComponent Hb L Complex.I)
       (u ∘ endChart zero)) hs hinj
-      (fun ζ _ ↦ (contDiff_endChart zero 1).differentiable one_ne_zero ζ) fun ζ hζ ↦ by
+      (fun ζ _ ↦ ((contDiff_endChart zero 1).differentiable one_ne_zero ζ).hasFDerivAt
+        |>.hasFDerivWithinAt) fun ζ hζ ↦ by
         rw [ω.floerEnergyDensity_cappedCylinderComponent_comp_endChart hHb hHbs hL (hu _ hζ.1),
           abs_of_nonneg (det_fderiv_endChart_nonneg zero ζ), smul_eq_mul]]
   exact hE.mono_set fun ζ hζ ↦ ⟨mem_univ _, Ico_subset_Icc_self hζ.2.2⟩

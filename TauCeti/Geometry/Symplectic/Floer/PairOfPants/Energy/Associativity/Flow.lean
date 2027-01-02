@@ -125,9 +125,10 @@ theorem integrableOn_eval₂_mfderiv_comp_realChart_associativityFlow [IsManifol
         associativityCenter (Real.exp (-(2 * π * L)) / 4) 0 i} := by
   have hφ := (contDiff_realChart_associativityFlow hL τ).differentiable one_ne_zero
   rw [← image_realChart_associativityFlow hL τ] at hA
-  refine (integrableOn_image_iff_of_eq_abs_det_smul
+  refine ((volume.prod volume).integrableOn_image_iff_of_eq_abs_det_smul
     (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).measurableSet
-    (realChart_associativityFlow_injective hL τ).injOn (fun w _ ↦ hφ w) fun w hw ↦ ?_).1 hA
+    (realChart_associativityFlow_injective hL τ).injOn
+    (fun w _ ↦ (hφ w).hasFDerivAt.hasFDerivWithinAt) fun w hw ↦ ?_).1 hA
   rw [abs_of_pos (det_fderiv_realChart_associativityFlow_pos hL τ w), smul_eq_mul,
     ω.eval₂_mfderiv_comp_stdComplexLine (hφ w)
       (hu.mdifferentiableAt_realChart_associativityFlow_apply hL τ hw)]

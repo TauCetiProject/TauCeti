@@ -408,10 +408,10 @@ theorem setIntegral_floerEnergyDensity_image_positiveEndChart_add {q : Puncture}
         (fun w ↦ positiveEndHamiltonian H q w.2) (fun ζ ↦ u (positiveEndChart q ζ + v)) z := by
   have hφ (ζ : ℝ × ℝ) : DifferentiableAt ℝ (positiveEndChart q) ζ :=
     (contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ
-  refine integral_image_eq_integral_of_eq_abs_det_smul hs
+  refine (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hs
     ((add_left_injective _).comp_injOn
       ((injOn_positiveEndChart q t₀).mono (hst.trans (prod_mono (subset_univ _) subset_rfl))))
-    (fun ζ _ ↦ (hφ ζ).add_const _) fun ζ hζ ↦ ?_
+    (fun ζ _ ↦ ((hφ ζ).add_const v).hasFDerivAt.hasFDerivWithinAt) fun ζ hζ ↦ ?_
   -- Read at `w + v`, the datum and the map are cylindrical on the end in its usual position.
   have hub : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (fun z ↦ u (z + v)) (positiveEndChart q ζ) :=
     (hu ζ hζ).comp (positiveEndChart q ζ) (differentiableAt_id.add_const v).mdifferentiableAt

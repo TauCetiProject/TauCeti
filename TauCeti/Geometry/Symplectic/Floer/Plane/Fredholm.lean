@@ -142,11 +142,13 @@ private theorem setIntegral_norm_sq_le_mul_setIntegral_sobolevDensity_covectorPu
   have hIoi : {s : ℝ | R < positive.endSign * s} = Ioi R := by
     ext s
     simp [endSign_positive]
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   rw [← positive.image_realChart_cylindricalEndLift_prod_Ico, hIoi,
-    integral_image_eq_integral_of_eq_abs_det_smul hS
+    volume.integral_image_eq_integral_of_eq_abs_det_smul hS
     ((positive.injOn_realChart_cylindricalEndLift 0).mono
       (prod_mono (subset_univ _) (by rw [zero_add])))
-    (fun ζ _ ↦ (hφ.differentiable (by norm_num)) ζ) (fun ζ _ ↦ rfl), ← integral_const_mul]
+    (fun ζ _ ↦ (hφ.differentiable (by norm_num) ζ).hasFDerivAt.hasFDerivWithinAt)
+    (fun ζ _ ↦ rfl), ← integral_const_mul]
   refine (integral_mono_of_nonneg (ae_of_all _ fun ζ ↦ by positivity)
     (hint'.mono_set (prod_mono subset_rfl Ico_subset_Icc_self))
     ((ae_restrict_iff' hS).2 (ae_of_all _ fun ζ _ ↦ ?_))).trans

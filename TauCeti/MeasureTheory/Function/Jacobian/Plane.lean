@@ -5,26 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.Jacobian
+public import TauCeti.MeasureTheory.Function.Jacobian.Density
 public import TauCeti.Analysis.Complex.RealChart
 
 /-!
 # Change of variables in the plane for densities scaling by the Jacobian
 
-A density `f` on a region `s` of `ℝ × ℝ` that is `|det dφ|` times `g ∘ φ`, for an injective
-differentiable change of coordinates `φ`, is integrable on `s` exactly when `g` is integrable on
-`φ '' s`, and has the same integral over `s` as `g` over `φ '' s`. If
-instead `f` is the signed `det dφ` times `g ∘ φ`, then the lower Lebesgue integral of `‖f‖ₑ` over
-`s` equals that of `‖g‖ₑ` over `φ '' s`, without any orientation assumption. This packages
-Mathlib's change of variables formula
-(`MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul`) for Lebesgue measure on the
-plane, where densities of this kind arise as coefficients of two-forms.
+The change of variables formulas for integrals and integrability in
+`TauCeti.MeasureTheory.Function.Jacobian.Density` give bounds for integrals on the plane.
+For a density `f` on a region `s` of `ℝ × ℝ` that is the signed `det dφ` times `g ∘ φ`, the lower
+Lebesgue integral of `‖f‖ₑ` over `s` equals that of `‖g‖ₑ` over `φ '' s` for an injective
+differentiable change of coordinates `φ`, without any orientation assumption. Such densities
+arise as coefficients of two-forms.
 
 ## Main results
 
-* `TauCeti.integral_image_eq_integral_of_eq_abs_det_smul`,
-  `TauCeti.integrableOn_image_iff_of_eq_abs_det_smul`: the Bochner integral and the integrability
-  of a density scaling by `|det dφ|`.
 * `TauCeti.setIntegral_det_mul_comp_le_integral`: for a nonnegative Jacobian and a nonnegative
   integrable `g`, the integral of `det dφ · g ∘ φ` over `s` is at most the integral of `g`.
 * `TauCeti.setIntegral_Icc_prod_Icc_det_mul_norm_comp_sq_le_integral`: on a rectangle where
@@ -45,32 +40,6 @@ namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : ℝ × ℝ → ℝ × ℝ}
   {s : Set (ℝ × ℝ)} {f g : ℝ × ℝ → F}
-
-/-- **Change of variables for a density.** If a density `f` on a measurable set `s` is
-`|det dφ|` times `g ∘ φ`, for a change of coordinates `φ` that is injective and differentiable on
-`s`, then the integral of `g` over `φ '' s` is the integral of `f` over `s`. -/
-theorem integral_image_eq_integral_of_eq_abs_det_smul (hs : MeasurableSet s) (hinj : InjOn φ s)
-    (hφ : ∀ w ∈ s, DifferentiableAt ℝ φ w)
-    (hf : ∀ w ∈ s, f w = |(fderiv ℝ φ w).det| • g (φ w)) :
-    ∫ z in φ '' s, g z = ∫ w in s, f w := by
-  -- Lebesgue measure on `ℝ × ℝ` is the product measure, an additive Haar measure.
-  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  rw [integral_image_eq_integral_abs_det_fderiv_smul volume hs
-    (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) hinj]
-  exact setIntegral_congr_fun hs fun w hw ↦ (hf w hw).symm
-
-/-- **Change of variables for the integrability of a density.** If a density `f` on a measurable
-set `s` is `|det dφ|` times `g ∘ φ`, for a change of coordinates `φ` that is injective and
-differentiable on `s`, then `g` is integrable on `φ '' s` exactly when `f` is integrable on `s`. -/
-theorem integrableOn_image_iff_of_eq_abs_det_smul (hs : MeasurableSet s) (hinj : InjOn φ s)
-    (hφ : ∀ w ∈ s, DifferentiableAt ℝ φ w)
-    (hf : ∀ w ∈ s, f w = |(fderiv ℝ φ w).det| • g (φ w)) :
-    IntegrableOn g (φ '' s) ↔ IntegrableOn f s := by
-  -- Lebesgue measure on `ℝ × ℝ` is the product measure, an additive Haar measure.
-  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  rw [integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hs
-    (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) hinj]
-  exact integrableOn_congr_fun (fun w hw ↦ (hf w hw).symm) hs
 
 /-- **Change of variables for the size of a density.** If a density `f` on a measurable set `s`
 is `det dφ` times `g ∘ φ`, for a change of coordinates `φ` that is injective and differentiable
@@ -110,8 +79,10 @@ theorem setIntegral_det_mul_comp_le_integral {g : ℝ × ℝ → ℝ} (hs : Meas
     (hinj : InjOn φ s) (hφ : ∀ w ∈ s, DifferentiableAt ℝ φ w)
     (hdet : ∀ w ∈ s, 0 ≤ (fderiv ℝ φ w).det) (hg : ∀ z, 0 ≤ g z) (hgi : Integrable g) :
     ∫ w in s, (fderiv ℝ φ w).det * g (φ w) ≤ ∫ z, g z := by
-  rw [← integral_image_eq_integral_of_eq_abs_det_smul hs hinj hφ fun w hw ↦ by
-    rw [abs_of_nonneg (hdet w hw), smul_eq_mul]]
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  rw [← volume.integral_image_eq_integral_of_eq_abs_det_smul hs hinj
+    (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) fun w hw ↦ by
+      rw [abs_of_nonneg (hdet w hw), smul_eq_mul]]
   exact setIntegral_le_integral hgi (ae_of_all _ hg)
 
 omit [NormedSpace ℝ F] in
@@ -133,7 +104,8 @@ theorem setIntegral_Icc_prod_Icc_det_mul_norm_comp_sq_le_integral {w : ℝ × �
   -- The dominating density `det dφ · (w ‖f‖²) ∘ φ` is integrable on the open rectangle.
   have hint' : IntegrableOn (fun z ↦ (fderiv ℝ φ z).det * (w (φ z) * ‖f (φ z)‖ ^ 2))
       (Ioo a b ×ˢ Ioo c d) :=
-    (integrableOn_image_iff_of_eq_abs_det_smul hs hinj hφ
+    ((volume.prod volume).integrableOn_image_iff_of_eq_abs_det_smul hs hinj
+      (fun z hz ↦ (hφ z hz).hasFDerivAt.hasFDerivWithinAt)
       fun z hz ↦ by rw [abs_of_nonneg (hdet z hz), smul_eq_mul]).1 hint.integrableOn
   -- The boundary of the rectangle is negligible.
   rw [setIntegral_congr_set (s := Icc a b ×ˢ Icc c d) (t := Ioo a b ×ˢ Ioo c d) (by
@@ -154,9 +126,10 @@ theorem integral_image_realChart_inv (hs : MeasurableSet s)
     (hs0 : ∀ w ∈ s, Complex.equivRealProdCLM.symm w ≠ 0) (g : ℝ × ℝ → F) :
     ∫ z in Complex.realChart (·⁻¹) '' s, g z =
       ∫ w in s, (fderiv ℝ (Complex.realChart (·⁻¹)) w).det • g (Complex.realChart (·⁻¹) w) :=
-  integral_image_eq_integral_of_eq_abs_det_smul hs Complex.realChart_inv_involutive.injective.injOn
-    (fun w hw ↦ (Complex.contDiffAt_realChart_inv (hs0 w hw) (n := 1)).differentiableAt
-      one_ne_zero)
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hs
+    Complex.realChart_inv_involutive.injective.injOn
+    (fun w hw ↦ ((Complex.contDiffAt_realChart_inv (hs0 w hw) (n := 1)).differentiableAt
+      one_ne_zero).hasFDerivAt.hasFDerivWithinAt)
     fun w hw ↦ by
       rw [abs_of_nonneg (by rw [Complex.det_fderiv_realChart_inv (hs0 w hw)]; positivity)]
 

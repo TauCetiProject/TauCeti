@@ -183,7 +183,8 @@ theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_endShift_cap
       (isComplexLinearMap_fderiv_realChart (Puncture.inf.hasDerivAt_endShift _ _)) h
     rwa [perturbationPullback_zero, perturbationPullback_zero] at h'
   · -- The area density of `u ∘ χ` is the Jacobian of `χ` times that of `u` at `χ z`.
-    refine (integrableOn_image_iff_of_eq_abs_det_smul hSm hinj (fun z _ ↦ hχd z)
+    refine ((volume.prod volume).integrableOn_image_iff_of_eq_abs_det_smul hSm hinj
+      (fun z _ ↦ (hχd z).hasFDerivAt.hasFDerivWithinAt)
       fun z _ ↦ ?_).1 hA.integrableOn
     rw [abs_of_nonneg (hdet z), smul_eq_mul]
     exact σ.eval₂_mfderiv_comp_stdComplexLine (hχd z) (hum _)

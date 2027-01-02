@@ -583,9 +583,10 @@ theorem integral_floerEnergyDensity_image_plumbingMap_single_inf (ω : SmoothTwo
         (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
         (u ∘ realChart (q.plumbingMap L)) w :=
-  integral_image_eq_integral_of_eq_abs_det_smul hBm
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hBm
     (realChart_injective (q.plumbingMap_injective _)).injOn
-    (fun w _ ↦ (contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w)
+    (fun w _ ↦ ((contDiff_realChart_plumbingMap q L (n := 1)).differentiable
+      one_ne_zero w).hasFDerivAt.hasFDerivWithinAt)
     fun w hw ↦ by
       rw [abs_of_nonneg (det_fderiv_realChart_plumbingMap_nonneg q _ w), smul_eq_mul,
         ω.floerEnergyDensity_comp_realChart_plumbingMap_single_inf hq hHb hHbs hL (hB w hw)

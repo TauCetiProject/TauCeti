@@ -291,12 +291,11 @@ theorem integral_floerEnergyDensity_image_positiveEndChart_add_cappedComparison
         (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
         (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I)
         (fun z ↦ u (positiveEndChart q (z + (R + 3, 0)))) z :=
-  integral_image_eq_integral_of_eq_abs_det_smul hΩm
+  (volume.prod volume).integral_image_eq_integral_of_eq_abs_det_smul hΩm
     ((injOn_positiveEndChart_add q (R + 3) t₀).mono hΩb)
-    (fun z _ ↦ (hasFDerivAt_positiveEndChart_add q _ z).differentiableAt)
+    (fun z _ ↦ (hasFDerivAt_positiveEndChart_add q (R + 3, 0) z).hasFDerivWithinAt)
     fun z hz ↦ by
-      rw [(hasFDerivAt_positiveEndChart_add q _ z).fderiv,
-        abs_of_pos (det_fderiv_positiveEndChart_pos q _), smul_eq_mul]
+      rw [abs_of_pos (det_fderiv_positiveEndChart_pos q _), smul_eq_mul]
       exact ω.floerEnergyDensity_comp_positiveEndChart_add_cappedComparison hH hHs hR (hΩR z hz)
         (hu z hz)
 
@@ -834,11 +833,12 @@ theorem
   refine ⟨fun z hz ↦
     ω.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_cappedComparison h₀ hJp
       hH hHs hR2 (hσ z hz) (hud _) (hfl _),
-    (integrableOn_image_iff_of_eq_abs_det_smul hΩm
+    ((volume.prod volume).integrableOn_image_iff_of_eq_abs_det_smul hΩm
       ((injOn_positiveEndChart_add q (R + 3) 0).mono hΩb)
-      (fun z _ ↦ (hasFDerivAt_positiveEndChart_add q _ z).differentiableAt) fun z hz ↦ by
-        rw [hden z hz, (hasFDerivAt_positiveEndChart_add q _ z).fderiv,
-          abs_of_pos (det_fderiv_positiveEndChart_pos q _), smul_eq_mul]).1 hint.integrableOn,
+      (fun z _ ↦ (hasFDerivAt_positiveEndChart_add q (R + 3, 0) z).hasFDerivWithinAt)
+      fun z hz ↦ by
+        rw [hden z hz, abs_of_pos (det_fderiv_positiveEndChart_pos q _),
+          smul_eq_mul]).1 hint.integrableOn,
     ?_⟩
   -- The energy over the half-strip is the energy of the solution over its image.
   rw [← ω.integral_floerEnergyDensity_image_positiveEndChart_add_cappedComparison hH hHs

@@ -173,4 +173,20 @@ theorem DensityBundle.coordChangeL_trivializationAt [IsManifold I 1 M] {α α' x
   simpa only [Trivialization.densityCoordChange_apply, hcoord, ContinuousLinearEquiv.coe_coe]
     using h
 
+variable {I} in
+/-- Multiplying the coordinate in frame `a` by the absolute tangent determinant from
+`b` to `a` gives the coordinate in frame `b` of the same density. -/
+theorem DensityBundle.symm_trivializationAt_abs_det_mul [IsManifold I 1 M] {a b x : M}
+    (hx : x ∈ (chartAt H a).source ∩ (chartAt H b).source) (t : ℝ) :
+    (trivializationAt ℝ (DensityBundle I M) b).symm x
+      (|(tangentCoordChange I b a x).det| * t) =
+        (trivializationAt ℝ (DensityBundle I M) a).symm x t := by
+  have hm : x ∈ (trivializationAt ℝ (DensityBundle I M) a).baseSet ∩
+      (trivializationAt ℝ (DensityBundle I M) b).baseSet := by
+    simpa only [DensityBundle.baseSet_trivializationAt] using hx
+  have hc := DFunLike.congr_fun (DensityBundle.coordChangeL_trivializationAt (I := I) hx) t
+  rw [ContinuousLinearEquiv.coe_coe, Trivialization.coordChangeL_apply _ _ hm,
+    smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul] at hc
+  rw [← hc, Trivialization.symm_apply_apply_mk _ hm.2]
+
 end TauCeti
