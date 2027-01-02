@@ -98,7 +98,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, §5.2 (the orientations of the
   trajectory spaces).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the spaces of trajectories).
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the spaces of trajectories).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 4 (orientations of the spaces of trajectories).
 -/

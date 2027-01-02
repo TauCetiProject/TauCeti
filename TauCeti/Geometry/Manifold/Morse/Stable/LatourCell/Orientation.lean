@@ -85,7 +85,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   the orientations of the trajectory spaces and of the unstable manifolds, and the representing
   chain systems).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations, and the boundary of the compactified
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations) and §3.2 (the boundary of the compactified
   unstable manifold of a critical point of index `1`).
 -/
 

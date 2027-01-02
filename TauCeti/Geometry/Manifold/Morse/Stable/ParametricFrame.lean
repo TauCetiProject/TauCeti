@@ -44,7 +44,7 @@ the positive vectors of the kernels are those on which it is positive
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.3 (orientations of the descending manifolds) and §4.2
+  pseudoholomorphic curves)*, 2002, §2.2 (orientations of the descending manifolds) and §4.2
   (homotopies of continuations).
 -/
 
