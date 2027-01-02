@@ -7,8 +7,11 @@ module
 
 public import TauCeti.NumberTheory.LocalField.GL2.AveragedConstantTerm
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.StronglyCuspidal.Basic
+public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.TestFunction
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Block
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.GeneralLinear
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 
 /-!
@@ -35,7 +38,9 @@ acting by convolution modulo the centre, on the one-dimensional representation `
 
 * `TauCeti.GL2.isStronglyCuspidal_matrixCoefficient`: the matrix coefficients are strongly cuspidal.
 * `TauCeti.GL2.integral_orbitalMeasure_diagonal_matrixCoefficient_eq_zero`: their orbital integrals
-  at regular diagonal elements vanish.
+  at regular diagonal elements vanish, and
+  `TauCeti.GL2.integral_orbitalMeasure_diagonal_matrixCoefficientMod_eq_zero`: the same for the
+  test functions `g ↦ l(ρ(g⁻¹) v)`.
 * `TauCeti.GL2.unipotentIntegral_matrixCoefficient_apply_zero_eq_zero`: their unipotent integral
   vanishes at `s = 0`.
 
@@ -95,6 +100,32 @@ theorem integral_orbitalMeasure_diagonal_matrixCoefficient_eq_zero
   exact integral_orbitalMeasure_diagonal_eq_zero (addHaar : Measure F) haar ν η
     (ρ.isLocallyConstant_matrixCoefficient l v).continuous hC h ht
     (congrFun ((isStronglyCuspidal_matrixCoefficient _ hρ hl v).averagedConstantTerm_eq_zero _) _)
+
+/-- **The split orbital integrals of a supercuspidal test function vanish.** Let `ρ` be compact
+modulo the centre, with central character `ω`. For `γ = diag(t₀, t₁)` with `t₀ ≠ t₁`, the orbital
+integral at `γ` of the test function `f(g) = l(ρ(g⁻¹) v)` with central character `ω⁻¹` is zero. The
+coinvariants of `ρ` under `N` vanish because `ρ` is compact modulo the centre. -/
+theorem integral_orbitalMeasure_diagonal_matrixCoefficientMod_eq_zero
+    (ν : Measure (diagonalTorus F 2)) [ν.IsHaarMeasure] (η : Measure (GL (Fin 2) F))
+    [η.IsHaarMeasure] {ω : Subgroup.center (GL (Fin 2) F) →* 𝕜ˣ}
+    (hω : ∀ (z : Subgroup.center (GL (Fin 2) F)) v, ρ z v = ω z • v)
+    (l : ρ.dual.smoothVectors.toSubmodule) (v : V) {t : Fin 2 → Fˣ} (ht : Function.Injective t) :
+    ∫ g, (ρ.matrixCoefficientMod hω l v : LocallyConstant (GL (Fin 2) F) 𝕜) g
+      ∂η.orbitalMeasure ν (centralizer_diagGL_of_injective ht).ge = 0 := by
+  have hρ : Coinvariants.ker (ρ.comp (upperUnitriangularGroup (Fin 2) F).subtype) = ⊤ := by
+    rw [upperUnitriangularGroup_eq_unitriangularSubgroup_id]
+    exact HasCompactMatrixCoefficientsModCenter.coinvariantsKer_unitriangularSubgroup_eq_top
+      (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit
+      (unitriangularSubgroup_ne_bot_iff.2 ⟨0, 1, Fin.zero_lt_one⟩)
+  have ht' : Function.Injective t⁻¹ := inv_injective.comp ht
+  have h := integral_orbitalMeasure_diagonal_matrixCoefficient_eq_zero ν η hρ l.property v ht'
+  rw [integral_orbitalMeasure _ _ _
+    (ρ.isLocallyConstant_matrixCoefficient l v).continuous.aestronglyMeasurable] at h
+  rw [integral_orbitalMeasure _ _ _ (LocallyConstant.continuous _).aestronglyMeasurable, ← h]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [matrixCoefficientMod_apply, matrixCoefficient_apply, map_inv]
+  congr 3
+  group
 
 end MatrixCoefficient
 

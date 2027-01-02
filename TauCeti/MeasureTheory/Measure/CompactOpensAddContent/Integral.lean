@@ -44,6 +44,8 @@ holds for every expansion by indicators, with overlaps allowed
 * `TauCeti.CompactOpensAddContent.integral_eq_sum`: the integral computed from any finite family of
   pairwise disjoint compact open sets adapted to `f`.
 * `TauCeti.CompactOpensAddContent.integral_compactOpenIndicator`: `∫ 1_K • m dμ = μ(K) • m`.
+* `TauCeti.CompactOpensAddContent.integral_eq_apply_top_smul`: on a compact space, the integral of
+  a constant function with value `m` is `μ(X) • m`.
 * `TauCeti.CompactOpensAddContent.integral_eq_sum_smul_of_eq_sum_compactOpenIndicator`: the
   integral of a finite sum of indicators `∑ 1_{K_i} • m_i`, with overlaps allowed, is
   `∑ μ(K_i) • m_i`.
@@ -255,6 +257,12 @@ theorem integral_compactOpenIndicator [T2Space X] (K : CompactOpens X) (m : M) :
     (fun _ _ x hx ↦ compactOpenIndicator_of_mem hx m) fun x hx ↦ ⟨(), by simp, by_contra fun h ↦
       hx (compactOpenIndicator_of_notMem h m)⟩]
   simp
+
+/-- On a compact space, the integral of a constant function is the total volume times its value. -/
+theorem integral_eq_apply_top_smul [CompactSpace X] {f : compactlySupported A X M} {m : M}
+    (hf : ∀ x, (f : LocallyConstant X M) x = m) : μ.integral f = μ ⊤ • m := by
+  rw [integral_eq_sum μ f (s := {()}) (K := fun _ ↦ ⊤) (v := fun _ ↦ m) (by simp)
+    (fun _ _ x _ ↦ hf x) fun x _ ↦ ⟨(), by simp, mem_univ x⟩, Finset.sum_singleton]
 
 /-- An `A`-linear map on `C_c^∞(X, M)` sending each indicator `1_K • m` of a compact open set to
 `μ(K) • m` sends any expansion `f = ∑ 1_{K_i} • m_i`, possibly overlapping, to

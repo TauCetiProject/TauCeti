@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
+import Mathlib.Algebra.Polynomial.SpecificDegree
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Polynomial.Vieta
@@ -85,6 +87,9 @@ over `E` into linear factors.
 * `Matrix.GeneralLinearGroup.aroots_charpoly_inv`: for `g : GL n R` over a commutative ring, the
   roots of `χ_{g⁻¹}` in a field are the inverses of those of `χ_g`, and
   `Matrix.GeneralLinearGroup.splits_map_charpoly_inv`: `χ_{g⁻¹}` splits there when `χ_g` does.
+* `Matrix.GeneralLinearGroup.separable_charpoly_inv`: over a field, `χ_{g⁻¹}` is separable when
+  `χ_g` is, and `Matrix.GeneralLinearGroup.irreducible_charpoly_inv_fin_two`: for `g ∈ GL₂`, it is
+  irreducible when `χ_g` is.
 * `Matrix.exists_isRootEnumeration_charpoly`: the characteristic roots of `A` in an algebraically
   closed field, listed by the index type of `A`.
 * `Matrix.exists_charpoly_map_eq_prod_X_sub_C`: over an algebraically closed field, `χ_A` is
@@ -319,6 +324,27 @@ theorem splits_map_charpoly_inv (g : GL n R)
   rw [splits_iff_card_roots, ← aroots_def, aroots_charpoly_inv, Multiset.card_map, aroots_def,
     splits_iff_card_roots.mp hg]
   simp [(charpoly_monic _).natDegree_map, charpoly_natDegree_eq_dim]
+
+/-- If the characteristic polynomial of `g` over a field is separable, then so is that of `g⁻¹`. -/
+theorem separable_charpoly_inv {F : Type*} [Field F] {g : GL n F}
+    (hg : (g : Matrix n n F).charpoly.Separable) : (↑g⁻¹ : Matrix n n F).charpoly.Separable := by
+  have h (x : GL n F) := nodup_aroots_iff_of_splits (K := AlgebraicClosure F)
+    (charpoly_monic (x : Matrix n n F)).ne_zero (IsAlgClosed.splits _)
+  rw [← h, aroots_charpoly_inv]
+  exact ((h g).2 hg).map inv_injective
+
+/-- If the characteristic polynomial of `g ∈ GL₂(F)` over a field `F` is irreducible, then so is
+that of `g⁻¹`. -/
+theorem irreducible_charpoly_inv_fin_two {F : Type*} [Field F] {g : GL (Fin 2) F}
+    (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) :
+    Irreducible (↑g⁻¹ : Matrix (Fin 2) (Fin 2) F).charpoly := by
+  have h (x : GL (Fin 2) F) := (charpoly_monic (x : Matrix (Fin 2) (Fin 2) F))
+    |>.irreducible_iff_roots_eq_zero_of_degree_le_three (by simp [charpoly_natDegree_eq_dim])
+      (by simp [charpoly_natDegree_eq_dim])
+  have hr := aroots_charpoly_inv (Ω := F) g
+  rw [aroots_def, aroots_def, Algebra.algebraMap_self, Polynomial.map_id, Polynomial.map_id,
+    (h g).1 hg, Multiset.map_zero] at hr
+  exact (h g⁻¹).2 hr
 
 end GeneralLinearGroup
 

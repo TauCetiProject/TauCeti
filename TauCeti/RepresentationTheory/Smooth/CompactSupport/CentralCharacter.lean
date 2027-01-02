@@ -38,12 +38,17 @@ induction of `χ⁻¹` from `Z`.
 * `LocallyConstant.compactlySupportedMod.toQuotient`: for the trivial character, the test functions
   are the test functions on `G ⧸ Z`.
 * `LocallyConstant.compactlySupportedMod.mulCharacter`: multiplication by a smooth character of `G`.
+* `LocallyConstant.compactlySupportedMod.orbitalIntegrand g hg`: if `Z` is the centre, the test
+  function `x ↦ f(x⁻¹ g x)` on `G ⧸ Z`, whose integral is the orbital integral of `f` at `g`.
 * `TauCeti.compactlySupportedModRep χ`: the action of `G` by left translation.
 
 ## Main results
 
 * `LocallyConstant.mem_compactlySupportedMod_of_support_subset_mul`: a function with central
   character `χ` and support in `C Z`, for `C` compact, has compact support modulo `Z`.
+* `QuotientGroup.tendsto_mk_conj_of_tendsto_prod`, `QuotientGroup.tendsto_mk_conj_inv`,
+  `QuotientGroup.tendsto_mk_conj_of_compactSpace`: when the conjugates `x⁻¹ g x` tend to infinity
+  modulo a subgroup as `x` does.
 * `TauCeti.isSmooth_compactlySupportedModRep`: left translation is a smooth representation.
 * `TauCeti.toQuotient_compactlySupportedModRep`, `TauCeti.compactlySupportedModRep_mulCharacter`:
   the compatibility of left translation with the two maps above.
@@ -73,6 +78,45 @@ theorem TauCeti.HasCentralCharacter.isClopen_image_support {f : LocallyConstant 
   refine (subset_preimage_image _ _).antisymm' ?_
   rintro g ⟨x, hx, hxg⟩
   simpa using (hf.apply_mul_eq_zero_iff ⟨_, QuotientGroup.eq.1 hxg⟩ x).not.2 hx
+
+/-! ### Conjugation near infinity -/
+
+section Conjugation
+
+open Filter
+
+variable {G : Type*} [Group G] [TopologicalSpace G] {N : Subgroup G} {g : G}
+
+/-- If `G ⧸ N` is compact, then `x⁻¹ g x` tends to infinity in `G ⧸ N` when `x` does, for every `g`:
+nothing tends to infinity in a compact space. -/
+theorem QuotientGroup.tendsto_mk_conj_of_compactSpace [CompactSpace (G ⧸ N)] (g : G) :
+    Tendsto (fun x : G ↦ ((x⁻¹ * g * x : G) : G ⧸ N))
+      (comap ((↑) : G → G ⧸ N) (cocompact (G ⧸ N))) (cocompact (G ⧸ N)) := by
+  simp
+
+/-- If `x⁻¹ h x` tends to infinity in `G ⧸ N` when `h` tends to `g` and `x` tends to infinity in
+`G ⧸ N`, then `x⁻¹ g x` tends to infinity when `x` does. -/
+theorem QuotientGroup.tendsto_mk_conj_of_tendsto_prod
+    (hg : Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ N))
+      (𝓝 g ×ˢ comap (↑) (cocompact (G ⧸ N))) (cocompact (G ⧸ N))) :
+    Tendsto (fun x : G ↦ ((x⁻¹ * g * x : G) : G ⧸ N))
+      (comap ((↑) : G → G ⧸ N) (cocompact (G ⧸ N))) (cocompact (G ⧸ N)) :=
+  hg.comp (tendsto_const_nhds.prodMk tendsto_id)
+
+/-- If `x⁻¹ h x` tends to infinity in `G ⧸ N` when `h` tends to `g` and `x` tends to infinity in
+`G ⧸ N`, then the same holds for `g⁻¹` in place of `g`. -/
+theorem QuotientGroup.tendsto_mk_conj_inv [N.Normal] [IsTopologicalGroup G]
+    (hg : Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ N))
+      (𝓝 g ×ˢ comap (↑) (cocompact (G ⧸ N))) (cocompact (G ⧸ N))) :
+    Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ N))
+      (𝓝 g⁻¹ ×ˢ comap (↑) (cocompact (G ⧸ N))) (cocompact (G ⧸ N)) := by
+  have h : Tendsto (fun h : G ↦ h⁻¹) (𝓝 g⁻¹) (𝓝 g) := by
+    simpa using (continuous_inv (G := G)).tendsto g⁻¹
+  refine ((Homeomorph.inv (G ⧸ N)).isClosedEmbedding.tendsto_cocompact.comp
+    (hg.comp (h.prodMap tendsto_id))).congr fun p ↦ ?_
+  simp [mul_assoc]
+
+end Conjugation
 
 namespace LocallyConstant
 
@@ -183,6 +227,57 @@ theorem compactlySupportedMod.mulCharacter_apply {ψ : G →* Aˣ} (hψ : IsSmoo
   simp [mulCharacter]
 
 end Twist
+
+section OrbitalIntegral
+
+open Filter
+
+variable [IsTopologicalGroup G] {χ : Subgroup.center G →* Aˣ}
+
+omit [CommSemiring A] in
+/-- For central `z`, conjugation of `g` by `a` and by `a z` gives the same element. -/
+private theorem comap_conj_mul_of_mem_center (f : LocallyConstant G A) (g a : G) :
+    ∀ z ∈ Subgroup.center G, f.comap ⟨fun x ↦ x⁻¹ * g * x, by fun_prop⟩ (a * z) =
+      f.comap ⟨fun x ↦ x⁻¹ * g * x, by fun_prop⟩ a := fun z hz ↦ by
+  have h : (a * z)⁻¹ * g * (a * z) = a⁻¹ * g * a := by
+    rw [show (a * z)⁻¹ * g * (a * z) = z⁻¹ * (a⁻¹ * g * a * z) by group,
+      Subgroup.mem_center_iff.1 hz, inv_mul_cancel_left]
+  simp only [coe_comap_apply, ContinuousMap.coe_mk, h]
+
+/-- **The integrand of an orbital integral modulo the centre**: the test function
+`x Z ↦ f(x⁻¹ g x)` on `G ⧸ Z`, for a test function `f` with a central character. The hypothesis is
+that `x⁻¹ g x` leaves every compact set modulo the centre `Z` as `x` does, so that this function has
+compact support. It always holds if `G ⧸ Z` is compact. -/
+def compactlySupportedMod.orbitalIntegrand (g : G)
+    (hg : Tendsto (fun x : G ↦ ((x⁻¹ * g * x : G) : G ⧸ Subgroup.center G))
+      (Filter.comap ((↑) : G → G ⧸ Subgroup.center G) (cocompact (G ⧸ Subgroup.center G)))
+      (cocompact (G ⧸ Subgroup.center G))) :
+    compactlySupportedMod χ →ₗ[A] compactlySupported A (G ⧸ Subgroup.center G) A where
+  toFun f :=
+    ⟨(f.val.comap ⟨fun x ↦ x⁻¹ * g * x, by fun_prop⟩).liftQuotient
+      (comap_conj_mul_of_mem_center f.val g),
+      mem_compactlySupported.2 <| hasCompactSupport_iff_isCompact_support.2 <| by
+      obtain ⟨S, hS, h'⟩ := mem_comap.1
+        (hg (compactlySupportedMod.isCompact_image_support f).compl_mem_cocompact)
+      obtain ⟨C, hC, h⟩ := mem_cocompact.1 hS
+      refine hC.of_isClosed_subset (isClopen_support _).isClosed fun q hq ↦ ?_
+      obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
+      by_contra hx
+      exact h' (h hx) ⟨_, by simpa using hq, rfl⟩⟩
+  map_add' _ _ := by ext q; induction q using QuotientGroup.induction_on; simp
+  map_smul' _ _ := by ext q; induction q using QuotientGroup.induction_on; simp
+
+/-- The value of the integrand at `x` is `f(x⁻¹ g x)`. -/
+@[simp]
+theorem compactlySupportedMod.orbitalIntegrand_apply_mk (g : G)
+    (hg : Tendsto (fun x : G ↦ ((x⁻¹ * g * x : G) : G ⧸ Subgroup.center G))
+      (Filter.comap ((↑) : G → G ⧸ Subgroup.center G) (cocompact (G ⧸ Subgroup.center G)))
+      (cocompact (G ⧸ Subgroup.center G))) (f : compactlySupportedMod χ) (x : G) :
+    (compactlySupportedMod.orbitalIntegrand g hg f : LocallyConstant (G ⧸ Subgroup.center G) A) x =
+      (f : LocallyConstant G A) (x⁻¹ * g * x) :=
+  liftQuotient_mk ..
+
+end OrbitalIntegral
 
 end LocallyConstant
 
