@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
+public import TauCeti.RingTheory.Ideal.Cotangent.Basic
 public import TauCeti.RingTheory.Kaehler.Conormal
 
 /-!
@@ -57,6 +58,44 @@ theorem kerCotangentEquivTensorKaehler_toCotangent
       1 ⊗ₜ[A] KaehlerDifferential.D R A (x : A) := by
   let := s.toAlgebra
   exact KaehlerDifferential.kerCotangentToTensor_toCotangent R A R x
+
+/-- The inverse comparison sends `1 ⊗ d a` to the first-order displacement of `a`. -/
+theorem kerCotangentEquivTensorKaehler_symm_one_tmul_D (a : A) :
+    letI := s.toAlgebra
+    s.kerCotangentEquivTensorKaehler.symm (1 ⊗ₜ[A] KaehlerDifferential.D R A a) =
+      s.kerCotangentMap a := by
+  let := s.toAlgebra
+  rw [kerCotangentMap_apply]
+  apply s.kerCotangentEquivTensorKaehler.injective
+  rw [LinearEquiv.apply_symm_apply, kerCotangentEquivTensorKaehler_toCotangent]
+  simp [coe_augmentationProjection]
+
+/-- The inverse comparison sends `r ⊗ d a` to `r` times the displacement of `a`. -/
+@[simp]
+theorem kerCotangentEquivTensorKaehler_symm_tmul_D (r : R) (a : A) :
+    letI := s.toAlgebra
+    s.kerCotangentEquivTensorKaehler.symm (r ⊗ₜ[A] KaehlerDifferential.D R A a) =
+      r • s.kerCotangentMap a := by
+  let := s.toAlgebra
+  have h : r • (1 ⊗ₜ[A] KaehlerDifferential.D R A a) =
+      r ⊗ₜ[A] KaehlerDifferential.D R A a := by
+    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  rw [← h, map_smul, kerCotangentEquivTensorKaehler_symm_one_tmul_D]
+
+/-- Projectivity of the pulled-back differentials implies projectivity of the conormal. -/
+theorem projective_kerCotangent_of_projective_tensor
+    (h : letI := s.toAlgebra; Module.Projective R (R ⊗[A] Ω[A⁄R])) :
+    Module.Projective R (RingHom.ker (s : A →+* R)).Cotangent := by
+  let := s.toAlgebra
+  let := h
+  exact Module.Projective.of_equiv s.kerCotangentEquivTensorKaehler.symm
+
+/-- Projectivity of relative differentials implies projectivity of the conormal at every
+section. -/
+instance instProjectiveKerCotangent [Module.Projective A Ω[A⁄R]] :
+    Module.Projective R (RingHom.ker (s : A →+* R)).Cotangent := by
+  let := s.toAlgebra
+  exact s.projective_kerCotangent_of_projective_tensor inferInstance
 
 /-- Finiteness of relative differentials implies finiteness of the conormal at every section. -/
 instance instFiniteKerCotangent [Module.Finite A Ω[A⁄R]] :
