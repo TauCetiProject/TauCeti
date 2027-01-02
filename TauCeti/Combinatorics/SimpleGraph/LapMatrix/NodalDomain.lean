@@ -919,11 +919,11 @@ private theorem domainSpan_mem_range_componentSpan [Fintype V]
     (hα : M *ᵥ domainSpan (G.weakDomainOf ψ) ψ α = θ • domainSpan (G.weakDomainOf ψ) ψ α) :
     domainSpan (G.weakDomainOf ψ) ψ α ∈ LinearMap.range (G.componentSpan ψ) := by
   -- The coefficients are constant along edges, so they descend to the connected components.
-  refine ⟨ConnectedComponent.lift (domainCoeff (G.weakDomainOf ψ) α) fun _ _ p _ ↦
-    Reachable.apply_eq_apply (fun _ _ ↦ domainCoeff_eq_of_adj hM hψ hα) p.reachable, ?_⟩
+  refine ⟨(ConnectedComponent.funEquiv G ℝ).symm
+    ⟨domainCoeff (G.weakDomainOf ψ) α, fun _ _ ↦ domainCoeff_eq_of_adj hM hψ hα⟩, ?_⟩
   ext v
   rw [componentSpan_apply, domainSpan_apply, Pi.mul_apply, Pi.mul_apply, Function.comp_apply,
-    ConnectedComponent.lift_mk]
+    ConnectedComponent.funEquiv_symm_apply_mk]
 
 /-- **The weak nodal domain theorem for generalized Laplacians** (Davies, Gladwell, Leydold and
 Stadler). If `M ψ = θ ψ` for a generalized Laplacian `M` of `G`, then the number of weak nodal
