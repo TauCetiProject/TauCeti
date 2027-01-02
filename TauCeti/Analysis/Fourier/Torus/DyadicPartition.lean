@@ -146,6 +146,13 @@ theorem mFourierCoeff_dyadicBlockLp (j : ℕ) (c : (d → ℤ) → ℂ) (n : d �
   · rfl
   · rw [hs n hn, Complex.ofReal_zero, zero_mul]
 
+/-- The frequencies of the block `ψⱼ(D) c` are lattice points at which `ψⱼ` does not vanish. -/
+theorem apply_latticePoint_ne_zero_of_mFourierCoeff_dyadicBlockLp_ne_zero {j : ℕ}
+    {c : (d → ℤ) → ℂ} {n : d → ℤ} (hn : mFourierCoeff (dyadicBlockLp hψ p j c) n ≠ 0) :
+    ψ j (latticePoint n) ≠ 0 := by
+  rw [mFourierCoeff_dyadicBlockLp] at hn
+  exact Complex.ofReal_ne_zero.1 (left_ne_zero_of_mul hn)
+
 /-- The block `ψⱼ(D) c` is the only `Lᵖ` function with the Fourier coefficients `ψⱼ(n) c(n)`. -/
 theorem dyadicBlockLp_eq_iff {j : ℕ} {c : (d → ℤ) → ℂ}
     {f : Lp ℂ p (volume : Measure (UnitAddTorus d))} :

@@ -198,13 +198,6 @@ theorem norm_dyadicBlockLp_heatSemigroup_le (p : ℝ≥0∞) [Fact (1 ≤ p)] (j
     exists_mFourierCoeff_eq_heatSemigroup_and_norm_le t (dyadicBlockLp hψ p j c)
   rwa [eq_of_mFourierCoeff_eq ((mFourierCoeff_dyadicBlockLp_heatSemigroup hψ j t c).trans hg.symm)]
 
-/-- The frequencies of the block `ψⱼ(D) c` are lattice points at which `ψⱼ` does not vanish. -/
-private theorem apply_latticePoint_ne_zero_of_mFourierCoeff_ne_zero {j : ℕ} {c : (d → ℤ) → ℂ}
-    {n : d → ℤ} (hn : mFourierCoeff (dyadicBlockLp hψ p j c) n ≠ 0) :
-    ψ j (latticePoint n) ≠ 0 := by
-  rw [mFourierCoeff_dyadicBlockLp] at hn
-  exact Complex.ofReal_ne_zero.1 (left_ne_zero_of_mul hn)
-
 /-- **The heat flow of the blocks of a dyadic family.** There are `C ≥ 0`, `κ > 0` and `N`,
 depending only on the family `ψ`, such that for every `1 ≤ p ≤ ∞`, every `j ≥ N`, every `t ≥ 0` and
 every formal Fourier series `c`,
@@ -224,7 +217,8 @@ theorem exists_norm_dyadicBlockLp_heatSemigroup_le :
   refine ⟨C, π ^ 2 * (a / 2) ^ 2 / 4, N, hC0, by positivity, fun p _ j hj t c ↦ ?_⟩
   rw [show (4 : ℝ) ^ j = (2 ^ j) ^ 2 by rw [pow_right_comm]; norm_num]
   refine hC p (by positivity) t (fun n hn ↦ ?_) (mFourierCoeff_dyadicBlockLp_heatSemigroup hψ j t c)
-  obtain ⟨h₁, h₂⟩ := hab j _ (apply_latticePoint_ne_zero_of_mFourierCoeff_ne_zero hψ hn)
+  obtain ⟨h₁, h₂⟩ :=
+    hab j _ (apply_latticePoint_ne_zero_of_mFourierCoeff_dyadicBlockLp_ne_zero hψ hn)
   -- For `j ≥ N` the lower support condition `2^j a ≤ 1 + ‖n‖` gives `2^j a / 2 ≤ ‖n‖`.
   have h2 : 2 ≤ 2 ^ j * a :=
     (div_le_iff₀ ha).1 (hN.le.trans (pow_le_pow_right₀ one_le_two hj))
@@ -251,7 +245,7 @@ theorem exists_norm_dyadicBlockLp_succ_heatSemigroup_le_of_isDyadicTelescope {r 
   rw [show (4 : ℝ) ^ j = (2 ^ j) ^ 2 by rw [pow_right_comm]; norm_num]
   refine hC p (by positivity) t (fun n hn ↦ ?_) (mFourierCoeff_dyadicBlockLp_heatSemigroup _ _ t c)
   obtain ⟨h₁, h₂⟩ :=
-    h.support_succ_subset j (apply_latticePoint_ne_zero_of_mFourierCoeff_ne_zero _ hn)
+    h.support_succ_subset j (apply_latticePoint_ne_zero_of_mFourierCoeff_dyadicBlockLp_ne_zero _ hn)
   rw [mem_closedBall_zero_iff, pow_succ, mul_assoc] at h₁
   rw [mem_ball_zero_iff, not_lt] at h₂
   exact ⟨h₂, h₁⟩
