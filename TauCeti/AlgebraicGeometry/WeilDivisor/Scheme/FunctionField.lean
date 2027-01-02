@@ -406,12 +406,10 @@ theorem domCongr_equivPlace_trans_equivOfRingEquiv_principalDivisor {k' F' : Typ
   refine WeilDivisor.ext fun Q ↦ ?_
   obtain ⟨x, rfl⟩ :=
     ((CodimensionOnePoint.equivPlace hex hdim).trans (Place.equivOfRingEquiv σ τ h)).surjective Q
-  simp only [WeilDivisor.coeff, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
-    Equiv.symm_apply_apply]
-  rw [← WeilDivisor.coeff, ← WeilDivisor.coeff, coeff_principalDivisor,
-    Divisor.coeff_principal, Equiv.trans_apply, Place.ord_equivOfRingEquiv, Units.coe_map,
-    MonoidHom.coe_ofClass, RingEquiv.symm_apply_apply, CodimensionOnePoint.equivPlace_apply,
-    CodimensionOnePoint.toPlace_ord, toMul_ofMul]
+  rw [WeilDivisor.coeff_domCongr_apply, coeff_principalDivisor, Divisor.coeff_principal]
+  -- The order of `τ f` at the transported place is the order of `f` at `x`.
+  simp [Place.ord_equivOfRingEquiv, CodimensionOnePoint.equivPlace_apply,
+    CodimensionOnePoint.toPlace_ord]
 
 /-- Linear equivalence of scheme divisors is exactly linear equivalence of the corresponding
 function-field divisors. -/
