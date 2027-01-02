@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Polynomial.Opposites
@@ -72,6 +73,8 @@ every `b : R`, with no centrality assumption on `b`.
   multiplied by `y - x`, is `p(y) - p(x)`.
 * `Polynomial.eval_divByMonic_X_sub_C_comm`: the value at `y` of the quotient of `p` by `X - x`,
   the divided difference `(p(y) - p(x)) / (y - x)`, is symmetric in `x` and `y`.
+* `Polynomial.sum_coeff_modByMonic_smul_pow`: at a root `x` of a monic `q`, the coefficients of
+  `p %ₘ q` in degrees `< deg q` express `p(x)` in the powers of `x`.
 * `Polynomial.C_dvd_modByMonic_of_dvd_sub_mul`: if `q ≡ Φ a` modulo `t`, then `t` divides the
   remainder of `q` modulo `Φ`.
 * `Polynomial.C_dvd_divByMonic_sub_of_dvd_sub_mul`: if `q ≡ Φ a` modulo `t`, then the quotient of
@@ -579,6 +582,15 @@ end Ring
 section CommRing
 
 variable {R : Type*} [CommRing R]
+
+/-- At a root `x` of a monic polynomial `q`, the value `p(x)` is the combination of the powers
+`x ^ i`, for `i < deg q`, with the coefficients of the remainder of `p` modulo `q`. -/
+theorem sum_coeff_modByMonic_smul_pow {A : Type*} [Ring A] [Algebra R A] {q : R[X]} {x : A}
+    (hq : q.Monic) (hx : aeval x q = 0) (p : R[X]) :
+    ∑ i : Fin q.natDegree, (p %ₘ q).coeff i • x ^ (i : ℕ) = aeval x p := by
+  rw [← aeval_modByMonic_eq_self_of_root hx]
+  conv_rhs => rw [← sum_modByMonic_coeff (p := p) hq degree_le_natDegree]
+  simp [aeval_monomial, Algebra.smul_def]
 
 /-- **An element divides the value of `p` at itself exactly when it divides the constant
 coefficient of `p`**, since `a ∣ p(a) - p(0)`. -/
