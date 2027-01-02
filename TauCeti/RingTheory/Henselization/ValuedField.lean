@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Henselian.Quotient
 import TauCeti.RingTheory.Henselization.IndEtale
 import TauCeti.RingTheory.Henselization.Local
+import TauCeti.RingTheory.Valuation.HenselConfiguration
 
 /-!
 # The henselization of a valued field
@@ -59,6 +60,12 @@ exactly when `K → Kʰ` is an isomorphism.
 * `ValuationSubring.henselianLocalRing_iff_bijective_algebraMap`: `V` is henselian exactly when
   `K → Kʰ` is bijective.
 
+* `ValuationSubring.exists_root_henselizationField_of_eval_mem_nonunits`: root existence
+  in `Kʰ` from an approximate simple root over the base valuation ring.
+* `nonempty_algHom_henselizationField_iff_forall_compatible_henselian_nonempty_algHom`:
+  in the `ValuationSubring` namespace, characterizes embeddings into the henselization
+  by compatible henselian extensions in the universe of the base field.
+
 ## References
 
 * [Stacks Project, Lemma 15.127.6](https://stacks.math.columbia.edu/tag/0ASK)
@@ -66,6 +73,8 @@ exactly when `K → Kʰ` is an isomorphism.
   property of the henselization of a local ring.
 * A. J. Engler and A. Prestel, *Valued Fields*, Springer Monographs in Mathematics, 2005, §5.2,
   the henselization of a valued field and its universal property.
+* P. Dittmann and F. Pop, *Characterizing finitely generated fields by a single field axiom*,
+  Lemma 3.9.
 * M. Temkin, *Tame distillation and desingularization by p-alterations*, Annals of Mathematics
   186 (2017), 97–126, §2.2.2.
 -/
@@ -169,6 +178,34 @@ theorem natCard_quotient_span_natCast_henselization (n : ℕ) :
 /-- The henselization `Vʰ`, as a valuation subring of `Kʰ`, is a henselian local ring. -/
 instance henselianLocalRing_henselization : HenselianLocalRing V.henselization :=
   V.henselizationEquiv.henselianLocalRing
+
+open Polynomial in
+/-- **Root existence in the henselization.** Let `W` be a valuation subring of the field `K`.
+If a polynomial with coefficients in `W` has a point `x ∈ W` at which its value lies in the
+maximal ideal of `W` and its derivative has multiplicative valuation one, then it has a root
+in the henselization of `K` at `W`. -/
+theorem exists_root_henselizationField_of_eval_mem_nonunits (W : ValuationSubring K) (p : K[X])
+    (hcoeff : ∀ n, p.coeff n ∈ W) {x : K} (hx : x ∈ W)
+    (hpx : p.eval x ∈ W.nonunits) (hdx : W.valuation ((derivative p).eval x) = 1) :
+    ∃ y : W.HenselizationField, aeval y p = 0 := by
+  let f := algebraMap K W.HenselizationField
+  have h : W.valuation.IsHenselConfiguration p x := by
+    apply W.valuation.isHenselConfiguration_of_valuation_eval_lt_sq
+    · simpa only [valuation_le_one_iff] using hcoeff
+    · simpa only [valuation_le_one_iff] using hx
+    · simpa only [hdx, one_pow, ← mem_nonunits_iff] using hpx
+  have he := W.henselization.isEquiv_comap_valuation f
+  rw [W.comap_henselization] at he
+  have h' : W.henselization.valuation.IsHenselConfiguration (p.map f) (f x) :=
+    (Valuation.isHenselConfiguration_comap_iff f).mp (he.isHenselConfiguration_iff.mpr h)
+  have hv : W.henselization.valuation.Integers W.henselization :=
+    Eq.ndrec
+      (motive := fun A : ValuationSubring W.HenselizationField ↦
+        W.henselization.valuation.Integers A)
+      (Valuation.valuationSubring.integers W.henselization.valuation)
+      W.henselization.valuationSubring_valuation
+  obtain ⟨y, hy, -⟩ := h'.existsUnique_isRoot hv
+  exact ⟨y, by simpa only [f, eval_map_algebraMap] using hy.1.eq_zero⟩
 
 /-- The henselization `Kʰ` of `(K, V)` is algebraic over `K`. -/
 instance isAlgebraic_henselizationField : Algebra.IsAlgebraic K V.HenselizationField :=
@@ -418,5 +455,24 @@ theorem henselianLocalRing_iff_bijective_algebraMap :
     have := e'.henselianLocalRing
     rwa [show (e : K →+* V.HenselizationField) = algebraMap K _ from
       RingHom.ext (RingEquiv.ofBijective_apply _ h), comap_henselization] at this
+
+universe uEmbedding vEmbedding
+
+/-- For a valuation subring `V` of `K`, an extension `E/K` embeds into the henselization at `V`
+if and only if it embeds into every extension `L/K` in the universe of `K` equipped with
+a henselian valuation subring `W` whose
+comap along `algebraMap K L` is `V`. -/
+theorem nonempty_algHom_henselizationField_iff_forall_compatible_henselian_nonempty_algHom
+    {K : Type uEmbedding} [Field K] (V : ValuationSubring K)
+    {E : Type vEmbedding} [Field E] [Algebra K E] :
+    Nonempty (E →ₐ[K] V.HenselizationField) ↔
+      ∀ (L : Type uEmbedding) [Field L] [Algebra K L] (W : ValuationSubring L),
+        HenselianLocalRing W → W.comap (algebraMap K L) = V →
+          Nonempty (E →ₐ[K] L) := by
+  constructor
+  · rintro ⟨e⟩ L _ _ W _ hW
+    exact ⟨(ValuationSubring.henselizationLiftAlgHom hW).comp e⟩
+  · intro h
+    exact h _ _ inferInstance (ValuationSubring.comap_henselization V)
 
 end ValuationSubring
