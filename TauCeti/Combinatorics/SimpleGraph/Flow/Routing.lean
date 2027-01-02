@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-public import Mathlib.Combinatorics.SimpleGraph.Paths
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.Group.Basic
-import Mathlib.Algebra.Order.Group.Unbundled.Int
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Ring
 
@@ -25,6 +23,7 @@ along one path, which uses every edge at most once, so no edge carries more than
 
 ## Main results
 
+* `SimpleGraph.Walk.IsPath.exists_antisymm_sum_eq`: the unit flow along a path, with integer values.
 * `SimpleGraph.exists_antisymm_sum_eq`: the bounded routing of a load to one vertex.
 -/
 
@@ -37,7 +36,7 @@ variable {V R : Type*} [Fintype V] {G : SimpleGraph V}
 
 /-- A path carries a unit flow from its first to its last vertex. The flow vanishes off the
 support of the path, which keeps it bounded by one when an edge is prepended. -/
-private theorem Walk.IsPath.exists_antisymm_sum_eq [DecidableEq V] {u v : V} {p : G.Walk u v}
+theorem Walk.IsPath.exists_antisymm_sum_eq [DecidableEq V] {u v : V} {p : G.Walk u v}
     (hp : p.IsPath) :
     ∃ f : V → V → ℤ, (∀ x y, f y x = -f x y) ∧ (∀ x y, ¬G.Adj x y → f x y = 0) ∧
       (∀ x y, x ∉ p.support → f x y = 0) ∧

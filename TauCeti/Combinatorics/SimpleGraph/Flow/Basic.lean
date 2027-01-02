@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basis
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Combinatorics.SimpleGraph.Flow.Routing
 import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
 /-!
@@ -233,16 +235,12 @@ private lemma exists_sum_eq_of_adj [DecidableEq V] (huv : G.Adj u v) (c : Γ) :
 private lemma exists_sum_eq_of_reachable [DecidableEq V] (h : G.Reachable u v) (c : Γ) :
     ∃ g : V → V → Γ, (∀ x y, ¬G.Adj x y → g x y = 0) ∧ (∀ x y, g y x = -g x y) ∧
       ∀ x, ∑ y, g x y = (if u = x then c else 0) - if v = x then c else 0 := by
-  obtain ⟨p⟩ := h
-  induction p with
-  | nil => exact ⟨0, by simp, by simp, by simp⟩
-  | cons hab _ ih =>
-    obtain ⟨g, hg, hg', hg''⟩ := ih
-    obtain ⟨k, hk, hk', hk'', -⟩ := exists_sum_eq_of_adj hab c
-    refine ⟨fun x y ↦ k x y + g x y, fun x y hxy ↦ ?_, fun x y ↦ ?_, fun x ↦ ?_⟩
-    · simp only [hk x y hxy, hg x y hxy, add_zero]
-    · simp only [hk' x y, hg' x y, neg_add]
-    · simp only [sum_add_distrib, hk'', hg'', sub_add_sub_cancel]
+  obtain ⟨p, hp⟩ := h.exists_isPath
+  obtain ⟨f, hf, hadj, -, hsum, -⟩ := hp.exists_antisymm_sum_eq
+  refine ⟨fun x y ↦ f x y • c, fun x y hxy ↦ ?_, fun x y ↦ ?_, fun x ↦ ?_⟩
+  · simp only [hadj x y hxy, zero_smul]
+  · simp only [hf x y, neg_smul]
+  · simp only [← sum_smul, hsum, sub_smul, ite_smul, one_smul, zero_smul, eq_comm (a := x)]
 
 /-- A flow can take any value on an edge that is not a bridge. -/
 theorem exists_mem_flowGroup_apply_eq (huv : G.Adj u v) (h : ¬G.IsBridge s(u, v)) (c : Γ) :

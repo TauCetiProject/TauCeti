@@ -11,10 +11,12 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
+public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
+import TauCeti.Analysis.MvPolynomial.Divergence
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -57,7 +59,9 @@ gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estima
 (`TauCeti.exists_abs_apply_le_mul_lpNorm`).
 
 At `l = 1`, `m = 0` and `p = q = ∞` this bounds the gradient of a polynomial pointwise by its
-maximum (`TauCeti.exists_norm_gradient_le`).
+maximum (`TauCeti.exists_norm_gradient_le`). At `l = 1`, `m = 0` and `p = q = 2`, applied to the
+components of a polynomial field, it bounds the L² norm of its divergence
+(`TauCeti.exists_sq_cellDiam_mul_setIntegral_polyDivergence_sq_le`).
 
 The same two steps give the **discrete trace inequality** (`TauCeti.exists_discrete_trace`): for
 `1 ≤ p ≤ ∞`, a polynomial `v` of degree at most `k` and a facet `F` of a cell `K` with
@@ -412,5 +416,66 @@ theorem exists_cellDiam_mul_setIntegral_sq_le {d : ℕ} [NeZero d] (k : ℕ) (σ
   refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsq
     (NNReal.coe_nonneg a)) hd.le).trans_eq ?_
   field_simp
+
+/-- **Inverse estimate for the divergence.** On a shape-regular cell the L² norm of the divergence
+of a polynomial field of degree at most `k` is at most a constant times the inverse cell diameter
+times the L² norm of the field. -/
+theorem exists_sq_cellDiam_mul_setIntegral_polyDivergence_sq_le {d : ℕ} [NeZero d] (k : ℕ)
+    (σ : ℝ) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d, K.cellDiam ≤ σ * K.cellInball →
+      ∀ v : Fin d → MvPolynomial (Fin d) ℝ, (∀ l, (v l).totalDegree ≤ k) →
+        K.cellDiam ^ 2 * (∫ x in K.closedInterior,
+            polynomialEvalₗ (Fin d) (polyDivergence v) x ^ 2) ≤
+          B * ∫ x in K.closedInterior, ∑ l, polynomialEvalₗ (Fin d) (v l) x ^ 2 := by
+  obtain ⟨C, hC, hinv⟩ := exists_inverse_estimate (d := d) k (m := 0) (l := 1) (by omega)
+    (p := 2) (q := 2) one_le_two one_le_two σ
+  simp only [Nat.cast_zero, Nat.cast_one, zero_sub, sub_self, mul_zero, add_zero,
+    Real.rpow_neg_one, eLpNorm_iteratedFDeriv_zero] at hinv
+  refine ⟨d * C ^ 2, by positivity, fun K hK v hv ↦ ?_⟩
+  have hh := K.cellDiam_pos
+  have hint {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : Continuous f) :
+      IntegrableOn f K.closedInterior :=
+    hf.continuousOn.integrableOn_compact K.isCompact_closedInterior
+  have hs (l) : ContDiff ℝ 1 (polynomialEvalₗ (Fin d) (v l)) := (v l).contDiff_polynomialEvalₗ
+  have hD (l) : IntegrableOn (fun x ↦ ‖iteratedFDeriv ℝ 1 (polynomialEvalₗ (Fin d) (v l)) x‖ ^ 2)
+      K.closedInterior :=
+    hint (((hs l).continuous_iteratedFDeriv le_rfl).norm.pow 2)
+  have hs₂ (l) : IntegrableOn (fun x ↦ polynomialEvalₗ (Fin d) (v l) x ^ 2) K.closedInterior :=
+    hint ((hs l).continuous.pow 2)
+  -- The inverse estimate for one component, for integrals of squares.
+  have hl (l) : ∫ x in K.closedInterior,
+      ‖iteratedFDeriv ℝ 1 (polynomialEvalₗ (Fin d) (v l)) x‖ ^ 2 ≤
+        (C * K.cellDiam⁻¹) ^ 2 * ∫ x in K.closedInterior,
+          polynomialEvalₗ (Fin d) (v l) x ^ 2 := by
+    have hm : MemLp (polynomialEvalₗ (Fin d) (v l)) (ENNReal.ofReal 2)
+        (volume.restrict K.closedInterior) := by
+      simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
+        K.memLp_euclideanHausdorffMeasure_polynomialEvalₗ (v l) (ENNReal.ofReal 2)
+    have h := integral_rpow_le_mul_integral_rpow_of_eLpNorm_le
+      (μ := volume.restrict K.closedInterior)
+      (u := fun x ↦ ‖iteratedFDeriv ℝ 1 (polynomialEvalₗ (Fin d) (v l)) x‖)
+      (v := fun x ↦ ‖polynomialEvalₗ (Fin d) (v l) x‖) (c := C * K.cellDiam⁻¹)
+      zero_lt_two (by positivity) (ae_of_all _ fun x ↦ norm_nonneg _)
+      (ae_of_all _ fun x ↦ norm_nonneg _) hm.norm (by
+        simpa only [ENNReal.ofReal_ofNat, eLpNorm_norm _ (hs l).continuous.aestronglyMeasurable,
+          eLpNorm_norm _ ((hs l).continuous_iteratedFDeriv le_rfl).aestronglyMeasurable] using
+          hinv K hK _ ((polynomialEvalₗ_mem_polynomialsDegLE_iff (Fin d) k _).mpr (hv l)))
+    simpa only [Real.rpow_two, Real.norm_eq_abs, sq_abs] using h
+  calc
+    _ ≤ K.cellDiam ^ 2 * ∫ x in K.closedInterior,
+        d * ∑ l, ‖iteratedFDeriv ℝ 1 (polynomialEvalₗ (Fin d) (v l)) x‖ ^ 2 := by
+      refine mul_le_mul_of_nonneg_left (setIntegral_mono
+        (hint (((polyDivergence v).contDiff_polynomialEvalₗ (n := 0)).continuous.pow 2))
+        ((integrable_finsetSum _ fun l _ ↦ hD l).const_mul _) fun x ↦ by
+          simpa using sq_polynomialEvalₗ_polyDivergence_le v x)
+        (sq_nonneg _)
+    _ ≤ K.cellDiam ^ 2 * (d * ∑ l, (C * K.cellDiam⁻¹) ^ 2 * ∫ x in K.closedInterior,
+          polynomialEvalₗ (Fin d) (v l) x ^ 2) := by
+      rw [integral_const_mul, integral_finsetSum _ fun l _ ↦ hD l]
+      gcongr with l
+      exact hl l
+    _ = _ := by
+      rw [integral_finsetSum _ fun l _ ↦ hs₂ l, ← Finset.mul_sum]
+      field_simp
 
 end TauCeti

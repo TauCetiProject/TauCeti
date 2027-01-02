@@ -16,13 +16,13 @@ are connected through common facets, the loads can be moved between neighbouring
 facets containing `x`: there are outward fluxes through these facets which cancel on the two sides
 of an interior facet and whose sum over the facets of each cell is the load of the cell. The loads
 must have sum zero, except when `x` lies on a boundary facet, through which the total can leave.
-Every flux is at most the sum of the absolute values of the loads. In dimension one a cell has a
-single facet containing `x`, so there the flux of a cell is bounded by the load of that cell alone.
+Every flux is at most the sum of the absolute values of the loads. In dimension one at most one
+facet of a cell contains `x`, so there the flux of a cell is bounded by the load of that cell alone.
 This matters since in dimension one neighbouring cells need not have comparable sizes.
 
 ## Main results
 
-* `TauCeti.SimplicialMesh.HasConnectedStars.exists_facetFlux`: the balancing fluxes.
+* `TauCeti.SimplicialMesh.exists_facetFlux`: the balancing fluxes.
 
 ## References
 
@@ -37,19 +37,6 @@ open Affine Set
 namespace TauCeti.SimplicialMesh
 
 variable {d : ℕ} [NeZero d] {M : SimplicialMesh d}
-
-/-- Two cells have at most one facet in common. -/
-private theorem eq_of_neighbor_eq_some {i j : Fin M.numCells} {a a' : Fin (d + 1)}
-    (h : M.neighbor i a = some j) (h' : M.neighbor i a' = some j) : a = a' := by
-  rw [neighbor_def, Option.map_eq_some_iff] at h h'
-  obtain ⟨⟨_, b⟩, hb, rfl⟩ := h
-  obtain ⟨⟨_, b'⟩, hb', he⟩ := h'
-  obtain rfl := he
-  have hF := (M.closedInterior_inter_eq_of_neighborFacet_eq_some hb).symm.trans
-    (M.closedInterior_inter_eq_of_neighborFacet_eq_some hb')
-  by_contra hne
-  exact (M.cell i).point_mem_closedInterior_faceOpposite_iff.mp
-    (hF ▸ (M.cell i).point_mem_closedInterior_faceOpposite_iff.mpr hne) rfl
 
 /-- In dimension one a point lies on at most one facet of a cell. -/
 private theorem eq_of_mem_faceOpposite (hd : d < 2) {i : Fin M.numCells} {a a' : Fin (d + 1)}
@@ -89,26 +76,12 @@ private theorem exists_sink {x : EuclideanSpace ℝ (Fin d)} {m : Fin M.numCells
     · simpa using Finset.abs_sum_le_sum_abs m Finset.univ
     · simp [hba, Finset.sum_nonneg]
 
-/-- A sum over the cells sharing a facet with the cell `i` is a sum over the facets of `i`. -/
-private theorem sum_elim_neighbor {i : Fin M.numCells} {f : Fin M.numCells → ℝ}
-    (hf : ∀ j, f j ≠ 0 → M.SharesFacet i j) :
-    ∑ a, (M.neighbor i a).elim 0 f = ∑ j, f j := by
-  classical
-  have he (a) : (M.neighbor i a).elim 0 f = ∑ j, if M.neighbor i a = some j then f j else 0 := by
-    cases M.neighbor i a <;> simp
-  simp only [he]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases hij : f j = 0
-  · simp [hij]
-  · obtain ⟨a, b, hab⟩ := M.sharesFacet_iff_exists_neighborFacet_eq_some.1 (hf j hij)
-    have ha := M.neighbor_eq_some_of_neighborFacet_eq_some hab
-    rw [Finset.sum_eq_single_of_mem a (Finset.mem_univ a) fun b _ hb ↦
-      ite_eq_right fun h ↦ hb (eq_of_neighbor_eq_some h ha), ite_eq_left ha]
-
 /-- The balancing fluxes, with a bound that is the same in every dimension. -/
-private theorem HasConnectedStars.exists_facetFlux_le_sum (hM : M.HasConnectedStars)
-    (x : EuclideanSpace ℝ (Fin d)) (m : Fin M.numCells → ℝ)
+private theorem exists_facetFlux_le_sum {x : EuclideanSpace ℝ (Fin d)}
+    (hM : ∀ i j, x ∈ (M.cell i).closedInterior → x ∈ (M.cell j).closedInterior →
+      Relation.ReflTransGen (fun a b ↦ M.SharesFacet a b ∧ x ∈ (M.cell a).closedInterior ∧
+        x ∈ (M.cell b).closedInterior) i j)
+    (m : Fin M.numCells → ℝ)
     (hm : ∀ i, x ∉ (M.cell i).closedInterior → m i = 0)
     (h0 : (∀ i a, M.IsBoundaryFacet i a → x ∉ ((M.cell i).faceOpposite a).closedInterior) →
       ∑ i, m i = 0) :
@@ -132,10 +105,10 @@ private theorem HasConnectedStars.exists_facetFlux_le_sum (hM : M.HasConnectedSt
   obtain ⟨s, hs, c, hcsum, hcb, hcle⟩ := exists_sink h0 hx
   obtain ⟨f, hf, hadj, hsum, hle⟩ := G.exists_antisymm_sum_eq s m fun i hi ↦
     (SimpleGraph.reachable_iff_reflTransGen i s).2 <| Relation.ReflTransGen.mono
-      (fun _ _ ↦ hG.2) i s (M.hasConnectedStars_iff.1 hM x i s (not_not.1 (mt (hm i) hi)) hs)
+      (fun _ _ ↦ hG.2) i s (hM i s (not_not.1 (mt (hm i) hi)) hs)
   -- The flow from one cell to another passes through their common facet.
   have hfsum (i) : ∑ a, (M.neighbor i a).elim 0 (f i) = ∑ j, f i j :=
-    sum_elim_neighbor fun j hj ↦ (hG.1 (not_not.1 (mt (hadj i j) hj))).1
+    M.sum_elim_neighbor fun j hj ↦ (hG.1 (not_not.1 (mt (hadj i j) hj))).1
   have hcn {a j} (h : M.neighbor s a = some j) : c a = 0 := by
     refine (hcb a).resolve_right fun hb ↦ ?_
     rw [M.neighbor_eq_none_iff.2 hb.1] at h
@@ -168,13 +141,17 @@ private theorem HasConnectedStars.exists_facetFlux_le_sum (hM : M.HasConnectedSt
       have h₁ : (if i = s then c a else 0) = 0 := ite_eq_right_iff.2 fun h ↦ hcn (h ▸ hn)
       simpa [h₁, hn] using hle i j
 
-/-- **Balancing a load on a connected star.** On a mesh with connected stars let `m` be a load on
-the cells containing a point `x`. If `x` lies on no boundary facet, suppose that the total load is
+/-- **Balancing a load on a connected star.** Let the cells containing a point `x` be connected
+through common facets containing `x`, and let `m` be a load on these cells. No other star of the
+mesh has to be connected. If `x` lies on no boundary facet, suppose that the total load is
 zero. Then there are outward facet fluxes `t i a`, vanishing on the facets that do not contain `x`,
 which cancel on the two sides of every interior facet and add up to `m i` on every cell. Each is
 bounded by the sum of all `|m j|`, and in dimension one by `|m i|`. -/
-theorem HasConnectedStars.exists_facetFlux (hM : M.HasConnectedStars)
-    (x : EuclideanSpace ℝ (Fin d)) (m : Fin M.numCells → ℝ)
+theorem exists_facetFlux {x : EuclideanSpace ℝ (Fin d)}
+    (hM : ∀ i j, x ∈ (M.cell i).closedInterior → x ∈ (M.cell j).closedInterior →
+      Relation.ReflTransGen (fun a b ↦ M.SharesFacet a b ∧ x ∈ (M.cell a).closedInterior ∧
+        x ∈ (M.cell b).closedInterior) i j)
+    (m : Fin M.numCells → ℝ)
     (hm : ∀ i, x ∉ (M.cell i).closedInterior → m i = 0)
     (h0 : (∀ i a, M.IsBoundaryFacet i a → x ∉ ((M.cell i).faceOpposite a).closedInterior) →
       ∑ i, m i = 0) :
@@ -183,7 +160,7 @@ theorem HasConnectedStars.exists_facetFlux (hM : M.HasConnectedStars)
       (∀ i a, x ∉ ((M.cell i).faceOpposite a).closedInterior → t i a = 0) ∧
       (∀ i, ∑ a, t i a = m i) ∧
       ∀ i a, |t i a| ≤ ∑ j with i = j ∨ 2 ≤ d, |m j| := by
-  obtain ⟨t, hneg, hzero, hsum, hle⟩ := hM.exists_facetFlux_le_sum x m hm h0
+  obtain ⟨t, hneg, hzero, hsum, hle⟩ := exists_facetFlux_le_sum hM m hm h0
   refine ⟨t, hneg, hzero, hsum, fun i a ↦ ?_⟩
   by_cases hd : 2 ≤ d
   · simpa [hd] using hle i a

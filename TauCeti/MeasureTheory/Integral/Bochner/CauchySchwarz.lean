@@ -37,7 +37,10 @@ to be integrable on `S`. Applied to `|f|`, it bounds the integral of `|f|` over 
 `s ⊆ Q` with `μ s < ∞` and `‖F‖²` integrable on `Q`,
 `∫ x in s, ‖F x‖ ∂μ ≤ √(μ.real s) * √(∫ x in Q, ‖F x‖ ^ 2 ∂μ)`
 (`TauCeti.setIntegral_norm_le_sqrt_mul_sqrt`), hence also the integral of a function dominated by
-`c ‖F‖` (`TauCeti.abs_setIntegral_le_mul_sqrt`). For a measure of total mass at most `1`, such as
+`c ‖F‖` (`TauCeti.abs_setIntegral_le_mul_sqrt`). On a finite measure space the integrals of `f`
+against the members `ψ z` of a finite partition of unity satisfy
+`(∑ z, |∫ f ψ z dμ|)² ≤ μ(X) ∫ f² dμ`, whatever the number of members
+(`TauCeti.sq_sum_abs_integral_mul_le`). For a measure of total mass at most `1`, such as
 a probability measure or its restriction to an event, the set-integral form becomes the
 first-moment bound `|∫ g dμ| ≤ √(∫ g² dμ)` for `g`
 with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_sq`). Its
@@ -157,6 +160,35 @@ theorem sq_setIntegral_le_measureReal_mul_setIntegral_sq {Ω : Type*} [Measurabl
     simpa [mul_comm] using h
   · rw [integral_non_aestronglyMeasurable hf]
     simpa using mul_nonneg measureReal_nonneg (integral_nonneg fun x => sq_nonneg (f x))
+
+/-- **Cauchy–Schwarz for a function localized by a partition of unity.** On a finite measure space
+let the functions `ψ z` be nonnegative with sum at most one, almost everywhere. Then the integrals
+of `f ∈ L²(μ)` against them satisfy `(∑ z, |∫ f ψ z|)² ≤ μ(X) ∫ f²`. The number of functions does
+not enter, and they need not be measurable: an integral that does not exist is zero. -/
+theorem sq_sum_abs_integral_mul_le {X ι : Type*} [Fintype ι] {_ : MeasurableSpace X}
+    {μ : Measure X} [IsFiniteMeasure μ] {f : X → ℝ} (hf : MemLp f 2 μ) {ψ : ι → X → ℝ}
+    (h0 : ∀ z, 0 ≤ᵐ[μ] ψ z) (hs : ∀ᵐ x ∂μ, ∑ z, ψ z x ≤ 1) :
+    (∑ z, |∫ x, f x * ψ z x ∂μ|) ^ 2 ≤ μ.real Set.univ * ∫ x, f x ^ 2 ∂μ := by
+  classical
+  let s := Finset.univ.filter fun z ↦ Integrable (fun x ↦ f x * ψ z x) μ
+  have hi (z) (hz : z ∈ s) : Integrable (fun x ↦ |f x * ψ z x|) μ := (Finset.mem_filter.1 hz).2.abs
+  have hle : ∑ z, |∫ x, f x * ψ z x ∂μ| ≤ ∫ x, |f x| ∂μ := by
+    calc _ = ∑ z ∈ s, |∫ x, f x * ψ z x ∂μ| :=
+          (Finset.sum_subset s.subset_univ fun z _ hz ↦ by
+            rw [integral_undef fun h ↦ hz (Finset.mem_filter.2 ⟨Finset.mem_univ z, h⟩),
+              abs_zero]).symm
+      _ ≤ ∑ z ∈ s, ∫ x, |f x * ψ z x| ∂μ :=
+          Finset.sum_le_sum fun z _ ↦ abs_integral_le_integral_abs
+      _ = ∫ x, ∑ z ∈ s, |f x * ψ z x| ∂μ := (integral_finsetSum s hi).symm
+      _ ≤ _ := by
+          refine integral_mono_ae (integrable_finsetSum s hi) (hf.integrable one_le_two).abs ?_
+          filter_upwards [hs, eventually_all.2 h0] with x hx h0x
+          simp only [abs_mul, abs_of_nonneg (h0x _), ← Finset.mul_sum]
+          exact mul_le_of_le_one_right (abs_nonneg _) ((Finset.sum_le_sum_of_subset_of_nonneg
+            s.subset_univ fun z _ _ ↦ h0x z).trans hx)
+  refine (pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) hle 2).trans ?_
+  simpa only [Measure.restrict_univ, sq_abs] using sq_setIntegral_le_measureReal_mul_setIntegral_sq
+    (fun x ↦ |f x|) Set.univ (measure_ne_top μ _) (by simpa using hf.integrable_sq)
 
 /-- Cauchy–Schwarz on a set of finite measure: for `f ∈ L²(μ)` and a measurable set `s` with
 `μ s < ∞`, the integral of `|f|` over `s` is at most `√(∫ f² dμ) √(μ s)`. -/

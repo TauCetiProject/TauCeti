@@ -9,6 +9,7 @@ public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Trace
+import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
 
 /-!
@@ -27,6 +28,8 @@ evaluation of the formal divergence `polyDivergence v = ∑ₗ ∂ₗ vₗ`.
   `(B.map C) *ᵥ polyGradient q`.
 * `TauCeti.polynomialEvalₗ_polyDivergence_mem_polynomialsDegLE`: the divergence of a field of
   degree at most `k` has degree at most `k - 1`.
+* `TauCeti.sq_polynomialEvalₗ_polyDivergence_le`: the squared divergence is at most the dimension
+  times the sum of the squared norms of the first derivatives of the components.
 -/
 
 public section
@@ -50,6 +53,22 @@ theorem trace_fderiv_toLp_polynomialEvalₗ (v : ι → MvPolynomial ι ℝ) (x 
     ((contDiff_toLp_polynomialEvalₗ (m := 1) v).differentiable one_ne_zero x),
     polyDivergence_apply, map_sum, Finset.sum_apply]
   exact Finset.sum_congr rfl fun l _ ↦ MvPolynomial.fderiv_polynomialEvalₗ_single _ _ _
+
+/-- The squared divergence of a polynomial field is at most the dimension times the sum of the
+squared norms of the first derivatives of its components. -/
+theorem sq_polynomialEvalₗ_polyDivergence_le (v : ι → MvPolynomial ι ℝ) (x : EuclideanSpace ℝ ι) :
+    polynomialEvalₗ ι (polyDivergence v) x ^ 2 ≤
+      Fintype.card ι * ∑ l, ‖iteratedFDeriv ℝ 1 (polynomialEvalₗ ι (v l)) x‖ ^ 2 := by
+  classical
+  rw [polyDivergence_apply, map_sum, Finset.sum_apply]
+  refine (sq_sum_le_card_mul_sum_sq (s := Finset.univ)
+    (f := fun l ↦ polynomialEvalₗ ι (pderiv l (v l)) x)).trans ?_
+  rw [Finset.card_univ]
+  refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun l _ ↦ ?_) (Nat.cast_nonneg _)
+  rw [← sq_abs]
+  refine pow_le_pow_left₀ (abs_nonneg _) ?_ 2
+  rw [← MvPolynomial.fderiv_polynomialEvalₗ_single, ← Real.norm_eq_abs, norm_iteratedFDeriv_one]
+  simpa using (fderiv ℝ (polynomialEvalₗ ι (v l)) x).le_opNorm (EuclideanSpace.single l 1)
 
 /-- The flux `B ∇q` of a real polynomial `q` under a constant matrix `B` is the evaluation of the
 polynomial field `(B.map C) *ᵥ polyGradient q`. -/

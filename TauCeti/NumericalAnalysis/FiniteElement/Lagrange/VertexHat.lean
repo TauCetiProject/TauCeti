@@ -54,7 +54,14 @@ def vertexHat (z : M.globalNodes 1) : M.lagrangeSpace 1 :=
   (M.lagrangeNodesEquiv 1 one_pos).symm (Pi.single z 1)
 
 open scoped Classical in
+/-- The hat function of `z` is the function with the nodal values of `Pi.single z 1`. -/
+theorem vertexHat_def (z : M.globalNodes 1) :
+    M.vertexHat z = (M.lagrangeNodesEquiv 1 one_pos).symm (Pi.single z 1) :=
+  (rfl)
+
+open scoped Classical in
 /-- The nodal values of a hat function. -/
+@[simp]
 theorem vertexHat_apply (z w : M.globalNodes 1) :
     (M.vertexHat z : E → ℝ) w = if w = z then 1 else 0 := by
   rw [vertexHat, lagrangeNodesEquiv_symm_apply, Pi.single_apply]

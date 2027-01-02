@@ -46,7 +46,9 @@ Conformity is what lets the neighbour be characterised by containment of the clo
 meet exactly in their common facet
 (`TauCeti.SimplicialMesh.closedInterior_inter_eq_of_neighborFacet_eq_some`). Two cells share a facet
 in the sense of counting common vertices iff they are neighbours
-(`TauCeti.SimplicialMesh.sharesFacet_iff_exists_neighborFacet_eq_some`).
+(`TauCeti.SimplicialMesh.sharesFacet_iff_exists_neighborFacet_eq_some`). A neighbour lies across
+only one facet (`TauCeti.SimplicialMesh.eq_of_neighbor_eq_some`), so a sum over the cells sharing a
+facet with a cell is a sum over its facets (`TauCeti.SimplicialMesh.sum_elim_neighbor`).
 
 The facet patch `TauCeti.SimplicialMesh.facetPatch` of a cell consists of the cell and its
 neighbours. It is the region on which local a posteriori error bounds are stated. Such bounds are
@@ -373,6 +375,36 @@ theorem sharesFacet_iff_exists_neighborFacet_eq_some {i j : Fin M.numCells} :
     exact ⟨a, b, M.neighborFacet_eq_some_iff.2 ⟨hne, hb.trans ha.symm⟩⟩
   · obtain ⟨hne, hsub⟩ := M.neighbor_eq_some_iff.1 (M.neighbor_eq_some_of_neighborFacet_eq_some h)
     exact M.sharesFacet_of_range_faceOpposite_subset hne hsub
+
+/-- Two cells have at most one facet in common: a neighbour lies across only one facet. -/
+theorem eq_of_neighbor_eq_some {i j : Fin M.numCells} {a a' : Fin (d + 1)}
+    (h : M.neighbor i a = some j) (h' : M.neighbor i a' = some j) : a = a' := by
+  rw [neighbor_def, Option.map_eq_some_iff] at h h'
+  obtain ⟨⟨_, b⟩, hb, rfl⟩ := h
+  obtain ⟨⟨_, b'⟩, hb', he⟩ := h'
+  obtain rfl := he
+  have hF := (M.closedInterior_inter_eq_of_neighborFacet_eq_some hb).symm.trans
+    (M.closedInterior_inter_eq_of_neighborFacet_eq_some hb')
+  by_contra hne
+  exact (M.cell i).point_mem_closedInterior_faceOpposite_iff.mp
+    (hF ▸ (M.cell i).point_mem_closedInterior_faceOpposite_iff.mpr hne) rfl
+
+/-- A sum over the cells sharing a facet with the cell `i` is a sum over the facets of `i`. -/
+theorem sum_elim_neighbor {A : Type*} [AddCommMonoid A] {i : Fin M.numCells}
+    {f : Fin M.numCells → A} (hf : ∀ j, f j ≠ 0 → M.SharesFacet i j) :
+    ∑ a, (M.neighbor i a).elim 0 f = ∑ j, f j := by
+  classical
+  have he (a) : (M.neighbor i a).elim 0 f = ∑ j, if M.neighbor i a = some j then f j else 0 := by
+    cases M.neighbor i a <;> simp
+  simp only [he]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  by_cases hij : f j = 0
+  · simp [hij]
+  · obtain ⟨a, b, hab⟩ := M.sharesFacet_iff_exists_neighborFacet_eq_some.1 (hf j hij)
+    have ha := M.neighbor_eq_some_of_neighborFacet_eq_some hab
+    rw [Finset.sum_eq_single_of_mem a (Finset.mem_univ a) fun b _ hb ↦
+      ite_eq_right fun h ↦ hb (M.eq_of_neighbor_eq_some h ha), ite_eq_left ha]
 
 /-- The facet patch of a cell consists of the cell and the cells sharing a facet with it. -/
 theorem mem_facetPatch_iff_sharesFacet {i j : Fin M.numCells} :

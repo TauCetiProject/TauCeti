@@ -15,6 +15,8 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 /-!
 # L² pairings of polynomial vector fields on a simplex
 
+By the divergence theorem, the integral of the divergence of a polynomial field over a cell is its
+total outward flux (`Affine.Simplex.setIntegral_polyDivergence`).
 Green's formula removes the boundary term for fields with zero normal trace.
 For fields transported by the cell Jacobian, the mass on the physical cell is
 controlled by the reference mass and the cell diameter.
@@ -33,6 +35,18 @@ variable {ι : Type*} [Fintype ι] {d : ℕ} [NeZero d]
 
 local notation "E" => EuclideanSpace ℝ ι
 local notation "P" => MvPolynomial ι ℝ
+
+/-- **Divergence theorem for polynomial fields.** The integral of the divergence over a
+full-dimensional cell is the total outward flux through its facets. -/
+theorem setIntegral_polyDivergence (hE : finrank ℝ E = d) (v : ι → P) :
+    ∫ x in K.closedInterior, polynomialEvalₗ ι (polyDivergence v) x =
+      ∑ a, ∫ x in (K.faceOpposite a).closedInterior,
+        normalComp v (K.facetNormal a) x ∂μHE[d - 1] := by
+  have h := K.setIntegral_trace_fderiv_mul_eq_sum_sub hE
+    (fun _ _ ↦ (contDiff_toLp_polynomialEvalₗ v).contDiffAt) (φ := fun _ ↦ 1)
+    fun _ _ ↦ contDiffAt_const
+  simp only [trace_fderiv_toLp_polynomialEvalₗ, ← normalComp_eq_inner, mul_one] at h
+  simpa using h
 
 /-- Against a field of zero normal trace, testing the divergence is the negative of
 testing the field against the gradient. -/
