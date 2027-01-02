@@ -17,8 +17,8 @@ import TauCeti.Algebra.Module.ZLattice.Basic
 An additive real-valued function on a full lattice `L` of a finite-dimensional complex vector space
 `V` is the restriction to `L` of the imaginary part of a complex linear form on `V`
 (`AddMonoidHom.exists_continuousLinearMap_im_eq_on_lattice`). It first extends to a real linear form
-on `V` (`AddMonoidHom.existsUnique_continuousLinearMap_eq_on_lattice`), and every real linear form is
-the imaginary part of a complex linear one.
+on `V` (`AddMonoidHom.existsUnique_continuousLinearMap_eq_on_lattice`), and every real linear form
+is the imaginary part of a complex linear one.
 -/
 
 public section
