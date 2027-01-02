@@ -185,6 +185,14 @@ def structureSheafCohomologyEquiv :
   sheafCohomologyEquiv (typeFormsSheaf.holomorphicInclusion E M)
     typeFormsSheaf.exact_holomorphicInclusion q
 
+/-- `TauCeti.Dolbeault.structureSheafCohomologyEquiv` is the case `𝒪 ⟶ ℰ^(0,0)` of
+`TauCeti.Dolbeault.sheafCohomologyEquiv`. -/
+theorem structureSheafCohomologyEquiv_eq_sheafCohomologyEquiv :
+    structureSheafCohomologyEquiv E M q =
+      sheafCohomologyEquiv (typeFormsSheaf.holomorphicInclusion E M)
+        typeFormsSheaf.exact_holomorphicInclusion q :=
+  (rfl)
+
 /-- `TauCeti.Dolbeault.structureSheafCohomologyEquiv` sends the class of a closed form in
 `H^q(M, 𝒪)` to its Dolbeault class. -/
 @[simp]
@@ -214,6 +222,14 @@ def kernelDelBarCohomologyEquiv :
         (Limits.kernel (typeFormsSheaf.delBar E M F p 0))).H'.{0} q (⊤ : Opens M) ≃ₗ[ℂ]
           dolbeaultCohomology E M F p q :=
   sheafCohomologyEquiv (Limits.kernel.ι _) (ShortComplex.exact_kernel _) q
+
+/-- `TauCeti.Dolbeault.kernelDelBarCohomologyEquiv` is the case of the kernel of `∂bar` of
+`TauCeti.Dolbeault.sheafCohomologyEquiv`. -/
+theorem kernelDelBarCohomologyEquiv_eq_sheafCohomologyEquiv :
+    kernelDelBarCohomologyEquiv E M F p q =
+      sheafCohomologyEquiv (Limits.kernel.ι (typeFormsSheaf.delBar E M F p 0))
+        (ShortComplex.exact_kernel _) q :=
+  (rfl)
 
 /-- `TauCeti.Dolbeault.kernelDelBarCohomologyEquiv` sends the class of a closed form in
 sheaf cohomology to its Dolbeault class. -/

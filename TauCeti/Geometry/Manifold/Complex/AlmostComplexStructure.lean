@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Chart
@@ -69,6 +70,8 @@ apply to complex manifolds. Two properties tie it to the complex structure:
   `C^n` for every `n`.
 * `TauCeti.isPseudoholomorphic_realContMDiffMap`: the smooth map of underlying real manifolds
   given by a holomorphic map is pseudoholomorphic.
+* `TauCeti.IsPseudoholomorphic.restrictPreimage`: the restriction of such a map to the preimage of
+  an open subset is pseudoholomorphic.
 * `TauCeti.IsPseudoholomorphicOn.differentiableOn_comp`: a composition of pseudoholomorphic maps
   between complex normed spaces through an almost complex manifold is complex differentiable.
 * `MDifferentiableOn.differentiableOn_symm_trans_of_isPseudoholomorphicAt`: pseudoholomorphic
@@ -393,6 +396,17 @@ theorem isPseudoholomorphic_ofComplexManifold_inclusion {U V : TopologicalSpace.
       (TopologicalSpace.Opens.inclusion h) :=
   isPseudoholomorphic_ofComplexManifold_iff.2
     ((contMDiff_inclusion h (n := 1)).mdifferentiable one_ne_zero)
+
+/-- The restriction `f⁻¹(U) → U` of a pseudoholomorphic map `f` between complex manifolds to the
+preimage of an open subset `U` is pseudoholomorphic. -/
+theorem IsPseudoholomorphic.restrictPreimage
+    (hf : IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' N) f)
+    (U : TopologicalSpace.Opens N) :
+    IsPseudoholomorphic
+      (ofComplexManifold E (⟨f ⁻¹' U, U.isOpen.preimage hf.continuous⟩ : TopologicalSpace.Opens M))
+      (ofComplexManifold E' U) ((U : Set N).restrictPreimage f) := by
+  rw [isPseudoholomorphic_ofComplexManifold_iff] at hf ⊢
+  exact Manifold.mdifferentiable_restrictPreimage hf U
 
 /-- A chart of a complex manifold is pseudoholomorphic on its source, for the almost complex
 structure of the manifold and multiplication by `i` on the model space. -/
