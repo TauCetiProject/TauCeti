@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwoSidedTranslation
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.FixedPointIdeal
-
 
 /-!
 # Smoothness of centralizers of diagonalizable subgroups
@@ -34,10 +33,6 @@ to the centralizer of the kernel of a root, and recovers smoothness of the dynam
 
 ## Main declarations
 
-* `BialgHom.conjugationCoactAlgHom`: the coordinate map of the conjugation action of `D(X)` on
-  `G`.
-* `BialgHom.conjugationComoduleAlgebra`: the conjugation action as a comodule algebra structure on
-  `H` over `R[X]`.
 * `BialgHom.centralizerHopfIdeal_toIdeal_eq_fixedPointIdeal`: the centralizer is the fixed-point
   subscheme of the conjugation action.
 * `BialgHom.formallySmooth_quotient_centralizerHopfIdeal`: **the centralizer of a diagonalizable
@@ -66,34 +61,7 @@ variable {R : Type u} {H : Type v} {X : Type w}
 variable [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
 variable (π : H →ₐc[R] MonoidAlgebra R X)
 
-/-! ## The conjugation action of `D(X)` on `G` -/
-
-/-- Precomposing on points with this map inverts the acting point before applying `π`. -/
-private noncomputable def inverseActingMap : H →ₐc[R] MonoidAlgebra R X :=
-  (TauCeti.HopfAlgebra.antipodeBialgHom (R := R) (A := MonoidAlgebra R X)).comp π
-
-/-- The coordinate map `H → H ⊗[R] R[X]` of the conjugation action `(g, t) ↦ π(t) g π(t)⁻¹` of the
-diagonalizable group `D(X)` on `G`. The first tensor factor is the acted-on variable of `G`, the
-second the acting variable of `D(X)`. -/
-noncomputable def conjugationCoactAlgHom : H →ₐ[R] H ⊗[R] MonoidAlgebra R X :=
-  twoSidedTranslationCoactAlgHom (inverseActingMap π) (inverseActingMap π)
-
-/-- **Evaluation of the conjugation action against an arbitrary algebra map out of
-`H ⊗[R] R[X]`**: it conjugates the restriction to `H` by the image in `G` of the restriction to
-`R[X]`. -/
-theorem comp_conjugationCoactAlgHom {B : Type x} [CommRing B] [Algebra R B]
-    (ψ : H ⊗[R] MonoidAlgebra R X →ₐ[R] B) :
-    ψ.comp (conjugationCoactAlgHom π) =
-      (mapDomain π (toConv (ψ.comp Algebra.TensorProduct.includeRight)) *
-          toConv (ψ.comp Algebra.TensorProduct.includeLeft) *
-          (mapDomain π (toConv (ψ.comp Algebra.TensorProduct.includeRight)))⁻¹).ofConv := by
-  have hmap (g : WithConv (MonoidAlgebra R X →ₐ[R] B)) :
-      mapDomain (inverseActingMap π) g = (mapDomain π g)⁻¹ := by
-    rw [inverseActingMap, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-      BialgHom.mapDomain_antipodeBialgHom_apply, map_inv]
-  apply toConv_injective
-  simpa only [conjugationCoactAlgHom, hmap, inv_inv, toConv_ofConv] using
-    toConv_comp_twoSidedTranslationCoactAlgHom (inverseActingMap π) (inverseActingMap π) ψ
+/-! ## The centralizer as a fixed-point subscheme -/
 
 /-- An algebra map out of `H ⊗[R] R[X]` is unchanged by the conjugation action exactly when its
 restriction to `H` commutes with the image in `G` of its restriction to `R[X]`. -/
@@ -104,23 +72,6 @@ private theorem comp_conjugationCoactAlgHom_eq_iff_commute {B : Type x} [CommRin
         (mapDomain π (toConv (ψ.comp Algebra.TensorProduct.includeRight))) := by
   rw [comp_conjugationCoactAlgHom, ← ofConv_toConv (ψ.comp Algebra.TensorProduct.includeLeft),
     ofConv_injective.eq_iff, mul_inv_eq_iff_eq_mul, ofConv_toConv, commute_iff_eq, eq_comm]
-
-/-- **The conjugation action of `D(X)` on `G`, as a comodule algebra structure on `H` over
-`R[X]`.** Its coaction is `BialgHom.conjugationCoactAlgHom`. -/
-@[implicit_reducible]
-noncomputable def conjugationComoduleAlgebra : ComoduleAlgebra R (MonoidAlgebra R X) H :=
-  twoSidedTranslationComoduleAlgebra (inverseActingMap π) (inverseActingMap π)
-
-/-- The coaction of the conjugation comodule algebra is the conjugation action. -/
--- Not `@[simp]`: the instance unfolds to a corestricted biregular comodule, so `simp` already
--- rewrites the left-hand side by `Comodule.corestrict_coact`.
-theorem conjugationComoduleAlgebra_coact_apply (a : H) :
-    letI := conjugationComoduleAlgebra π
-    Comodule.coact (R := R) (C := MonoidAlgebra R X) a = conjugationCoactAlgHom π a := by
-  simpa only [conjugationComoduleAlgebra, conjugationCoactAlgHom] using
-    twoSidedTranslationComoduleAlgebra_coact_apply (inverseActingMap π) (inverseActingMap π) a
-
-/-! ## The centralizer as a fixed-point subscheme -/
 
 /-- **A point of `G` lies in the centralizer exactly when it is a fixed point of the conjugation
 action of `D(X)`.** -/

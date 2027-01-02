@@ -65,6 +65,9 @@ steps, if `T ≤ R₀ ≤ A` with `R₀` integrally closed and `f : R₀ →+* B
   together with some `y ∈ A`, has sum and product in the image of `R` is itself in that image.
 * `IsIntegrallyClosedIn.exists_units_map_eq_of_zpow_eq`: the same for unit groups and integer
   exponents, i.e. `Rˣ` is saturated in `Aˣ`.
+* `IsIntegrallyClosedIn.mem_range_of_forall_pow_mul_mem`: if `R` is Noetherian, an element of
+  `A` whose powers are all multiplied by one nonzerodivisor into the image of `R` is itself in that
+  image.
 * `IsIntegrallyClosedIn.isSquare_algebraMap_iff`: an element of `R` is a square in `A` if and only
   if it is a square in `R`.
 * `IsIntegrallyClosedIn.perfectRing`: a ring integrally closed in a perfect ring is perfect.
@@ -215,6 +218,23 @@ theorem exists_algebraMap_eq_of_add_eq_of_mul_eq {x y : A} {s p : R}
   refine isIntegral_iff.mp ⟨X ^ 2 - C s * X + C p, by monicity!, ?_⟩
   simp only [eval₂_add, eval₂_sub, eval₂_pow, eval₂_X, eval₂_mul, eval₂_C, ← hs, ← hp]
   ring
+
+/-- Let `R` be a Noetherian ring integrally closed in `A`. An element `x` of `A` is in the image of
+`R` as soon as one nonzerodivisor `y` of `A` multiplies all powers of `x` into the image of `R`. -/
+theorem mem_range_of_forall_pow_mul_mem [IsNoetherianRing R] {x y : A} (hy : y ∈ nonZeroDivisors A)
+    (h : ∀ n : ℕ, x ^ n * y ∈ (algebraMap R A).range) : x ∈ (algebraMap R A).range := by
+  -- Multiplication by `y` embeds `R[x]` into the image of `R`, which is a Noetherian module.
+  have hle : (Algebra.adjoin R {x}).toSubmodule ≤
+      (LinearMap.range (Algebra.linearMap R A)).comap (LinearMap.mulRight R y) := by
+    rw [Algebra.adjoin_eq_span, ← Submonoid.powers_eq_closure, Submodule.span_le]
+    rintro _ ⟨n, rfl⟩
+    simpa using h n
+  have : IsNoetherian R (Algebra.adjoin R {x}).toSubmodule :=
+    isNoetherian_of_injective ((LinearMap.mulRight R y).restrict
+      (q := LinearMap.range (Algebra.linearMap R A)) hle) fun a b hab ↦ Subtype.ext <|
+        (mul_cancel_right_mem_nonZeroDivisors hy).1 <| by simpa using congrArg Subtype.val hab
+  exact isIntegral_iff.1 <|
+    isIntegral_of_submodule_noetherian _ this x (Algebra.self_mem_adjoin_singleton R x)
 
 /-- If `R` is integrally closed in `A`, a unit of `A` some nonzero integer power of which comes from
 `Rˣ` itself comes from `Rˣ`: the image of `Rˣ` in `Aˣ` is saturated. This is the unit-group,

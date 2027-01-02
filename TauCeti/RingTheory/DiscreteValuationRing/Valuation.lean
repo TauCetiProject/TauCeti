@@ -40,6 +40,8 @@ its image preserves it; an endomorphism which lifts Frobenius and fixes a unifor
   elements of `K` of valuation at most `1` are those of `R`.
 * `TauCeti.IsDiscreteValuationRing.valuationOfNeZero_eq_one_iff_exists_units_map`: the elements of
   `Kˣ` of valuation one are the units of `R`.
+* `TauCeti.IsDiscreteValuationRing.toAdd_valuationOfNeZero_nonpos_iff`: the elements of `Kˣ` whose
+  valuation has a nonpositive logarithm are those of `R`.
 * `TauCeti.IsDiscreteValuationRing.quotientUnitsAddEquivInt`: the isomorphism `Kˣ / Rˣ ≃ ℤ` given by
   the logarithm of the normalized valuation, which is `-1` on uniformizers.
 * `TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible`: a homomorphism of discrete
@@ -129,6 +131,14 @@ theorem valuationOfNeZero_eq_one_iff_exists_units_map {x : Kˣ} :
   obtain ⟨r, hr⟩ := hv.exists_of_le_one h.le
   have hu : IsUnit r := hv.isUnit_of_one (hr ▸ x.isUnit) (hr ▸ h)
   exact ⟨hu.unit, Units.ext (by rw [Units.coe_map, MonoidHom.coe_ofClass, hu.unit_spec, hr])⟩
+
+variable {K} in
+/-- An element of `Kˣ` is in the discrete valuation ring `R` exactly when the logarithm of its
+normalized multiplicative valuation is at most `0`. -/
+theorem toAdd_valuationOfNeZero_nonpos_iff {x : Kˣ} :
+    ((maximalIdeal R).valuationOfNeZero x).toAdd ≤ 0 ↔ (x : K) ∈ (algebraMap R K).range := by
+  rw [mem_range_algebraMap_iff_valuation_le_one, ← HeightOneSpectrum.valuationOfNeZero_eq,
+    ← WithZero.coe_one, WithZero.coe_le_coe, ← Multiplicative.toAdd_le, toAdd_one]
 
 variable (R) in
 /-- The units of a discrete valuation ring `R` are the kernel of the logarithm of the normalized

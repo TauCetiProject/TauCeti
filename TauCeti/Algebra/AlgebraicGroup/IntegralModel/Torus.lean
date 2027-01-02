@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.SplitTorus
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Over
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.DVRExtension.Basic
 public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 import Mathlib.RingTheory.Flat.TorsionFree
@@ -64,6 +64,9 @@ Here `𝒢` is a reductive model of the torus `T`.
   subgroup.
 * `TauCeti.IntegralModel.isHyperspecialSubgroup_splitTorus_iff`: the hyperspecial subgroup of the
   split torus is the group of points with coordinates in `Oˣ`.
+* `TauCeti.torusCommHopfAlgPropertyOver.exists_groupLikeSetSpan_localRing_eq_top`: a torus over `O`
+  is diagonalizable over the discrete valuation ring of a place above `O` in some finite separable
+  extension of `K`.
 
 ## References
 
@@ -377,3 +380,26 @@ theorem isHyperspecialSubgroup_splitTorus_iff {n : ℕ}
   exact SmoothModel.isHyperspecialSubgroup_splitTorus O K n
 
 end TauCeti.IntegralModel
+
+namespace TauCeti
+
+/-- **Splitting a torus over a discrete valuation ring.** Let `Q` be the coordinate algebra of a
+torus over a discrete valuation ring `O` with fraction field `K`. There are a finite separable
+extension of `K` and a place of it above `O`, with discrete valuation ring `O'`, such that
+`O' ⊗[O] Q` is spanned over `O'` by its group-like elements. The ring `O'` is a localization of the
+integral closure of `O`, and need not be a finite `O`-module. -/
+theorem torusCommHopfAlgPropertyOver.exists_groupLikeSetSpan_localRing_eq_top
+    {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+    (K : Type u) [Field K] [Algebra O K] [IsFractionRing O K]
+    {Q : FiniteTypeCommHopfAlgCat.{u, u} O}
+    (hQ : torusCommHopfAlgPropertyOver O Q) :
+    ∃ E : FiniteDVRExtension O K, Subcoalgebra.groupLikeSetSpan (R := E.localRing)
+      (C := E.localRing ⊗[O] Q) Set.univ = ⊤ := by
+  obtain ⟨E, hE⟩ := (hQ.fiber K).exists_finiteDVRExtension_split O
+  let 𝒬 : IntegralModel.SmoothModel O K (FiniteTypeCommHopfAlgCat.baseChange (K := K) Q) :=
+    ⟨Q, hQ.smooth, Iso.refl _⟩
+  have h𝒬 : 𝒬.IsReductive :=
+    IntegralModel.SmoothModel.isReductive_of_reductiveCommHopfAlgPropertyOver hQ.reductive
+  exact ⟨E, h𝒬.groupLikeSetSpan_localRing_eq_top E hE⟩
+
+end TauCeti
