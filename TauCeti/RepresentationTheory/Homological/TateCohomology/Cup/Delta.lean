@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Produc
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.HomologySequence
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Projective.Lifting
 
 /-!
 # The cup product and the connecting maps of a short exact sequence
@@ -53,8 +54,6 @@ need not split over `k`, and `T ⊗ H` need not be exact.
 * `TauCeti.TateCohomology.δ_cup_of_leftInverse`: the rule in the first variable: for a short exact
   sequence whose first map has a `k`-linear retraction, `δ (x ∪ y) = δ x ∪ y` for `x` and `y` of
   any degrees.
-* `TauCeti.TateCohomology.exists_projective_map_eq`: every Tate cohomology class is the image of a
-  class of a representation that is projective over `k`.
 * `TauCeti.TateCohomology.δ_map_cup`: for short exact sequences `T` and `U` and a morphism of
   sequences `ψᵢ : Tᵢ ⊗ H ⟶ Uᵢ`, `δ (ψ₃ (x ∪ β)) = ψ₁ (δ x ∪ β)` for `x` and `β` of any degrees.
 
@@ -154,12 +153,12 @@ private theorem cup_δ_of_rightInverse_of_neg (M : Rep k G) {S : ShortComplex (R
   -- `(𝟙 S.X₃).hom a` is `a` by definition, so `hs` is the lifting condition for `𝟙 S.X₃`.
   let Φ : ShortComplex.mk (dimensionShiftDownι S.X₃) (indBotCounit S.X₃)
       (dimensionShiftDownι_comp_indBotCounit S.X₃) ⟶ S :=
-    fromDimensionShiftDownSES hS.exact (𝟙 S.X₃) hs
+    hS.exact.fromDimensionShiftDownSES (𝟙 S.X₃) hs
   -- The connecting maps of the dimension-shifting sequence and of `S`, and of their tensor
   -- products with `M`, are related through `Φ`, which is the identity on the last terms.
   let Ψ : (dimensionShiftDownSES S.X₃).map (tensorLeft M) ⟶ S.map (tensorLeft M) :=
     (tensorLeft M).mapShortComplex.map Φ
-  have e : Φ.τ₃ = 𝟙 S.X₃ := fromDimensionShiftDownSES_τ₃ hS.exact (𝟙 S.X₃) hs
+  have e : Φ.τ₃ = 𝟙 S.X₃ := hS.exact.fromDimensionShiftDownSES_τ₃ (𝟙 S.X₃) hs
   have e₁ : (tateCohomologyFunctor q).map Φ.τ₃ = 𝟙 _ :=
     (congrArg (tateCohomologyFunctor q).map e).trans ((tateCohomologyFunctor q).map_id _)
   -- `Ψ.τ₃` is `M ◁ Φ.τ₃` by definition of `tensorLeft`.
@@ -477,74 +476,11 @@ end FirstVariable
 
 /-! ### Pairings of short exact sequences -/
 
-/- Proof of `δ_map_cup`, for a class `x` in the cohomology of the last term of `T`. By dimension
-shifting from degree zero, `x` is the image of a class `y` under a morphism `m : M ⟶ T.X₃` from a
+/- Proof of `δ_map_cup`, for a class `x` in the cohomology of the last term of `T`. By
+`exists_projective_map_eq`, `x` is the image of a class `y` under a morphism `m : M ⟶ T.X₃` from a
 representation `M` which is projective over `k`. Hence `m` lifts `k`-linearly to `T.X₂`, and the
 downward dimension-shifting sequence of `M`, which splits `k`-linearly, maps to `T` with last map
 `m`. The rule for `y` is `δ_cup_of_leftInverse`, and the rule for `x` follows by naturality. -/
-
-/-- The step from degree `p + 1` to degree `p` in the proof of `exists_projective_map_eq`. -/
-private theorem exists_projective_map_eq_of_add_one {p : ℤ}
-    (ih : ∀ (A : Rep k G) (x : tateCohomology A (p + 1)),
-      ∃ (M : Rep k G) (_ : Module.Projective k M.V) (m : M ⟶ A) (y : tateCohomology M (p + 1)),
-        (tateCohomologyFunctor (p + 1)).map m y = x)
-    (A : Rep k G) (x : tateCohomology A p) :
-    ∃ (M : Rep k G) (_ : Module.Projective k M.V) (m : M ⟶ A) (y : tateCohomology M p),
-      (tateCohomologyFunctor p).map m y = x := by
-  -- The class `δ x` for the downward dimension-shifting sequence of `A` comes from some `M`. Extend
-  -- `M ⟶ Ind_⊥^G A` to the upward dimension-shifting sequence of `M`.
-  have hS := dimensionShiftDownSES_shortExact A
-  obtain ⟨M, hM, m, y, hy⟩ := ih _ (_root_.TateCohomology.δ hS p x)
-  have hD := dimensionShiftUpSES_shortExact M
-  obtain ⟨z, rfl⟩ := (δ_bijective_of_isZero_X₂ hD p (isZero_coindBot M.V p)
-    (isZero_coindBot M.V (p + 1))).2 y
-  obtain ⟨τ₂, c₁⟩ := exists_coindBotUnit_comp_eq (m ≫ dimensionShiftDownι A)
-  have := hD.epi_g
-  have c₀ : coindBotUnit M ≫ τ₂ ≫ indBotCounit A = 0 := by
-    rw [← Category.assoc, c₁, Category.assoc, dimensionShiftDownι_comp_indBotCounit, comp_zero]
-  let τ₃ : dimensionShiftUp M ⟶ A := hD.exact.desc (τ₂ ≫ indBotCounit A) c₀
-  have c₂ : dimensionShiftUpπ M ≫ τ₃ = τ₂ ≫ indBotCounit A := hD.exact.g_desc _ _
-  refine ⟨dimensionShiftUp M, inferInstance, τ₃, z, ?_⟩
-  apply (δ_bijective_of_isZero_X₂ hS p (isZero_indBot A.V p) (isZero_indBot A.V (p + 1))).1
-  have h := ConcreteCategory.congr_hom
-    (_root_.TateCohomology.δ_naturality hD hS ⟨m, τ₂, τ₃, c₁.symm, c₂.symm⟩ p) z
-  rw [ModuleCat.comp_apply, ModuleCat.comp_apply] at h
-  exact h.symm.trans hy
-
-/-- Every Tate cohomology class is the image of a class of a representation that is projective
-over `k`. -/
-theorem exists_projective_map_eq (p : ℤ) (A : Rep k G) (x : tateCohomology A p) :
-    ∃ (M : Rep k G) (_ : Module.Projective k M.V) (m : M ⟶ A) (y : tateCohomology M p),
-      (tateCohomologyFunctor p).map m y = x := by
-  induction p using Int.induction_on generalizing A with
-  | zero =>
-    -- The class of an invariant `a` is the image of the class of `1` under `k ⟶ A`, `1 ↦ a`.
-    obtain ⟨a, rfl⟩ := (ModuleCat.epi_iff_surjective (H0π A)).1 inferInstance x
-    let m : Rep.trivial k G k ⟶ A := ofHom ⟨LinearMap.toSpanSingleton k A.V a.val, fun g ↦ by
-      ext; simpa using (a.property g).symm⟩
-    -- The underlying module of `Rep.trivial k G k` is `k` by definition, and `G` fixes `1`.
-    let u : (Rep.trivial k G k).ρ.invariants := ⟨(1 : k), fun _ ↦ rfl⟩
-    refine ⟨Rep.trivial k G k, inferInstanceAs (Module.Projective k k), m, H0π _ u, ?_⟩
-    have h := ConcreteCategory.congr_hom (H0π_comp_tateCohomologyFunctor_map m) u
-    rw [ModuleCat.comp_apply, ModuleCat.comp_apply] at h
-    -- The map on invariants is the restriction of `m`, so it sends `u` to `1 • a`.
-    exact h.trans (congrArg (H0π A) (Subtype.ext
-      ((LinearMap.toSpanSingleton_apply k A.V a.val 1).trans (one_smul k a.val))))
-  | succ i ih =>
-    -- Write `x = δ x'` for the upward dimension-shifting sequence of `A`, and lift `M ⟶ A'`.
-    have hS := dimensionShiftUpSES_shortExact A
-    obtain ⟨x', rfl⟩ := (δ_bijective_of_isZero_X₂ hS i (isZero_coindBot A.V i)
-      (isZero_coindBot A.V (i + 1))).2 x
-    obtain ⟨M, hM, m, y, rfl⟩ := ih _ x'
-    have hD := dimensionShiftDownSES_shortExact M
-    obtain ⟨Φ, rfl⟩ := exists_dimensionShiftDownSES_hom_τ₃_eq hS m
-    refine ⟨dimensionShiftDown M, inferInstance, Φ.τ₁, _root_.TateCohomology.δ hD i y, ?_⟩
-    have h := ConcreteCategory.congr_hom (_root_.TateCohomology.δ_naturality hD hS Φ i) y
-    rw [ModuleCat.comp_apply, ModuleCat.comp_apply] at h
-    exact h
-  | pred i ih =>
-    rw [show -(i : ℤ) = -(i : ℤ) - 1 + 1 by ring] at ih
-    exact exists_projective_map_eq_of_add_one ih A x
 
 /-- **The cup product and connecting maps for a pairing of short exact sequences.** Let `T` and `U`
 be short exact sequences and `ψᵢ : Tᵢ ⊗ H ⟶ Uᵢ` a morphism of sequences. Then
@@ -563,19 +499,12 @@ theorem δ_map_cup {T U : ShortComplex (Rep k G)} (hT : T.ShortExact) (hU : U.Sh
   have := hD.epi_g
   obtain ⟨r, hr, -⟩ := hD.exact.rep_exists_leftInverse_of_rightInverse
     (rightInverse_indBotCounit M)
-  obtain ⟨Θ, rfl⟩ := exists_dimensionShiftDownSES_hom_τ₃_eq hT m
+  obtain ⟨Θ, rfl⟩ := hT.exists_dimensionShiftDownSES_hom_τ₃_eq m
   have hDH := shortExact_map_tensorRight_of_leftInverse hD.exact H hr
   -- `tensorRight H` acts on a morphism `f` by `f ▷ H`, by definition.
+  let ψ : T.map (tensorRight H) ⟶ U := ShortComplex.homMk ψ₁ ψ₂ ψ₃ c₁.symm c₂.symm
   let Φ : (dimensionShiftDownSES M).map (tensorRight H) ⟶ U :=
-    { τ₁ := Θ.τ₁ ▷ H ≫ ψ₁
-      τ₂ := Θ.τ₂ ▷ H ≫ ψ₂
-      τ₃ := Θ.τ₃ ▷ H ≫ ψ₃
-      comm₁₂ := by
-        change (Θ.τ₁ ▷ H ≫ ψ₁) ≫ U.f = (dimensionShiftDownSES M).f ▷ H ≫ Θ.τ₂ ▷ H ≫ ψ₂
-        rw [Category.assoc, ← c₁, ← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc, Θ.comm₁₂]
-      comm₂₃ := by
-        change (Θ.τ₂ ▷ H ≫ ψ₂) ≫ U.g = (dimensionShiftDownSES M).g ▷ H ≫ Θ.τ₃ ▷ H ≫ ψ₃
-        rw [Category.assoc, ← c₂, ← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc, Θ.comm₂₃] }
+    (tensorRight H).mapShortComplex.map Θ ≫ ψ
   have e₁ := ConcreteCategory.congr_hom (_root_.TateCohomology.δ_naturality hD hT Θ p) y
   have e₂ := ConcreteCategory.congr_hom (_root_.TateCohomology.δ_naturality hDH hU Φ n)
     (cup M H p q n h y β)

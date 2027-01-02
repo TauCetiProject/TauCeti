@@ -298,37 +298,22 @@ theorem toCoindBot_hom_apply_coe (A : Rep k G) {X : Type u} [AddCommGroup X] [Mo
 
 /-- Every morphism `f : A ⟶ Coind_⊥^G X` is the morphism `n ↦ (g ↦ r (g • n))` attached to its value
 `r = (n ↦ f n 1)` at `1`. -/
+@[simp]
 theorem toCoindBot_eval_one {A : Rep k G} {X : Type u} [AddCommGroup X] [Module k X]
     (f : A ⟶ coindBot k G X) :
     toCoindBot A (LinearMap.proj 1 ∘ₗ (coindBotEquivPi k G X).toLinearMap ∘ₗ
-      f.hom.toLinearMap) = f := by
-  apply hom_ext
-  apply Representation.IntertwiningMap.ext
-  ext a : 1
-  refine Subtype.ext (funext fun g ↦ ?_)
-  -- Evaluate both sides as functions `G → X`.
-  change ((toCoindBot A _).hom a).val g = (f.hom a).val g
-  rw [toCoindBot_hom_apply_coe]
-  -- The composite of linear maps on the left is the value at `1` of `f`.
-  change coindBotEquivPi k G X (f.hom (A.ρ g a)) 1 = _
-  rw [coindBotEquivPi_apply, hom_comm_apply]
-  -- `G` acts on functions by right translation, so the left side is the value at `1 * g`.
-  exact congrArg (f.hom a).val (one_mul g)
+      f.hom.toLinearMap) = f :=
+  -- By definition, both sides are the two directions of the restriction–coinduction equivalence.
+  (resCoindHomEquiv.{u} (⊥ : Subgroup G).subtype A
+    (Rep.trivial k (⊥ : Subgroup G) X)).apply_symm_apply f
 
 /-- A morphism `f : A ⟶ B` followed by the morphism attached to `r` is the morphism attached to
 `r ∘ f`. -/
 @[reassoc]
 theorem comp_toCoindBot {A B : Rep k G} (f : A ⟶ B) {X : Type u} [AddCommGroup X] [Module k X]
-    (r : B.V →ₗ[k] X) : f ≫ toCoindBot B r = toCoindBot A (r ∘ₗ f.hom.toLinearMap) := by
-  apply hom_ext
-  apply Representation.IntertwiningMap.ext
-  ext a : 1
-  refine Subtype.ext (funext fun g ↦ ?_)
-  -- Evaluate both sides as functions `G → X`.
-  change ((toCoindBot B r).hom (f.hom a)).val g = ((toCoindBot A _).hom a).val g
-  rw [toCoindBot_hom_apply_coe, toCoindBot_hom_apply_coe, ← hom_comm_apply]
-  -- The right side is the value of a composite of linear maps.
-  rfl
+    (r : B.V →ₗ[k] X) : f ≫ toCoindBot B r = toCoindBot A (r ∘ₗ f.hom.toLinearMap) :=
+  (coindBotUnit_naturality_assoc f _).trans
+    (congrArg (coindBotUnit A ≫ ·) ((coindBotFunctor k G).map_comp _ _).symm)
 
 /-- If `r` is a retraction of `f : A ⟶ B`, then `f` followed by `n ↦ (g ↦ r (g • n))` is the
 embedding of `A` into its coinduced representation. -/
@@ -500,17 +485,8 @@ followed by `m`. -/
 theorem fromIndBot_comp_eq {A B C : Rep k G} (g : B ⟶ C) (m : A ⟶ C) {s : A.V →ₗ[k] B.V}
     (hs : ∀ a, g.hom (s a) = m.hom a) : fromIndBot B s ≫ g = indBotCounit A ≫ m :=
   indBot_hom_ext fun a ↦ by
-    rw [hom_comp, hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
-      fromIndBot_hom_mk, indBotCounit_hom_mk, hom_comm_apply, hom_comm_apply, hs a]
-
-/-- If `s` is a section of `f : B ⟶ A`, then `⟦g ⊗ₜ a⟧ ↦ g⁻¹ • s a` followed by `f` is the
-projection of the representation induced from the trivial subgroup onto `A`. -/
-@[reassoc]
-theorem fromIndBot_comp_of_rightInverse {A B : Rep k G} (f : B ⟶ A)
-    {s : A.V →ₗ[k] B.V} (hs : Function.RightInverse s f.hom) :
-    fromIndBot B s ≫ f = indBotCounit A :=
-  -- `(𝟙 A).hom a` is `a` by definition, so `hs` is the lifting condition for `𝟙 A`.
-  (fromIndBot_comp_eq f (𝟙 A) hs).trans (Category.comp_id _)
+    simp only [hom_comp, IntertwiningMap.comp_apply]
+    rw [fromIndBot_hom_mk, indBotCounit_hom_mk, hom_comm_apply, hs, ← hom_comm_apply]
 
 /-- Induction on the underlying module, viewed as an endofunctor of representations. -/
 @[expose] def indBotRepFunctor : Rep k G ⥤ Rep k G :=
@@ -646,17 +622,8 @@ theorem exists_coindBotUnit_comp_eq {M : Rep k G} {X : Type u} [AddCommGroup X] 
   let e : indBot k G X ≅ coindBot k G X := indBotIsoCoindBot X
   let l : M.V →ₗ[k] X :=
     LinearMap.proj 1 ∘ₗ (coindBotEquivPi k G X).toLinearMap ∘ₗ (f ≫ e.hom).hom.toLinearMap
-  let r : (coindBot k G M.V).V →ₗ[k] X :=
-    l ∘ₗ LinearMap.proj 1 ∘ₗ (coindBotEquivPi k G M.V).toLinearMap
-  have hr : r ∘ₗ (coindBotUnit M).hom.toLinearMap = l := LinearMap.ext fun a ↦ by
-    have ha := congrArg l (leftInverse_coindBotUnit M a)
-    -- `r` is, by definition, the value at `1` followed by `l`.
-    exact ha
-  have h : coindBotUnit M ≫ toCoindBot (coindBot k G M.V) r = f ≫ e.hom :=
-    (comp_toCoindBot (coindBotUnit M) r).trans
-      ((congrArg (toCoindBot M) hr).trans (toCoindBot_eval_one (f ≫ e.hom)))
-  exact ⟨toCoindBot (coindBot k G M.V) r ≫ e.inv,
-    (Category.assoc _ _ _).symm.trans ((Iso.comp_inv_eq e).2 h)⟩
+  exact ⟨(coindBotFunctor k G).map (ModuleCat.ofHom l) ≫ e.inv,
+    (Category.assoc _ _ _).symm.trans ((Iso.comp_inv_eq e).2 (toCoindBot_eval_one (f ≫ e.hom)))⟩
 
 /-- For a finite group, the left regular representation `k[G]` is coinduced from the trivial
 subgroup. -/
