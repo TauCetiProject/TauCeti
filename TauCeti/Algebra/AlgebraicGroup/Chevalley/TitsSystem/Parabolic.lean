@@ -71,6 +71,15 @@ private noncomputable def pointsExtendedElementaryMulEquiv :
   (D.baseChangePointsMulEquiv K K).symm.trans <| Subgroup.topEquiv.symm.trans <|
     MulEquiv.subgroupCongr (D.extendedElementarySubgroup_eq_top K).symm
 
+/-- The matrix point of `D.pointsExtendedElementaryMulEquiv K g` is the matrix point of `g`. -/
+private theorem coe_pointsExtendedElementaryMulEquiv
+    (g : WithConv (FiniteTypeCommHopfAlgCat.baseChange (K := K)
+      (FiniteTypeCommHopfAlgCat.of ℤ D.coordinateHopfAlgebra) →ₐ[K] K)) :
+    ((D.pointsExtendedElementaryMulEquiv K g : D.extendedElementarySubgroup K) : D.points K) =
+      (D.baseChangePointsMulEquiv K K).symm g := by
+  rw [pointsExtendedElementaryMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply, Subgroup.topEquiv_symm_apply_coe]
+
 /-- **The Tits system on the rational points of a Chevalley group** over a field `K`: the Tits
 system of the extended elementary subgroup of `D.points K`, which is all of `D.points K`,
 transported to the rational points of the base change of the group scheme to `K`. -/
@@ -93,8 +102,9 @@ theorem pointsTitsSystem_subgroupB :
   ext g
   obtain ⟨g, rfl⟩ := (D.baseChangePointsMulEquiv K K).surjective g
   rw [baseChangePointsMulEquiv_mem_quotientPointsSubgroup_unipotentTorusIdeal_weightDegree_iff]
-  simp [pointsTitsSystem, pointsExtendedElementaryMulEquiv, TitsSystem.comap_subgroupB,
-    titsSystem_subgroupB, Subgroup.mem_subgroupOf]
+  rw [pointsTitsSystem, TitsSystem.comap_subgroupB, Subgroup.mem_comap, titsSystem_subgroupB,
+    Subgroup.mem_subgroupOf, MulEquiv.coe_toMonoidHom, coe_pointsExtendedElementaryMulEquiv,
+    MulEquiv.symm_apply_apply]
 
 /-- The subgroup `N` of the Tits system on the rational points of a Chevalley group is the image of
 `D.weylSubgroup K` under the identification of the matrix points with the rational points. -/
@@ -103,9 +113,9 @@ theorem pointsTitsSystem_subgroupN :
     (D.pointsTitsSystem K).subgroupN =
       (D.weylSubgroup K).map (D.baseChangePointsMulEquiv K K).toMonoidHom := by
   ext g
-  rw [Subgroup.mem_map_equiv]
-  simp [pointsTitsSystem, pointsExtendedElementaryMulEquiv, TitsSystem.comap_subgroupN,
-    titsSystem_subgroupN, Subgroup.mem_subgroupOf]
+  rw [Subgroup.mem_map_equiv, pointsTitsSystem, TitsSystem.comap_subgroupN, Subgroup.mem_comap,
+    titsSystem_subgroupN, Subgroup.mem_subgroupOf, MulEquiv.coe_toMonoidHom,
+    coe_pointsExtendedElementaryMulEquiv]
 
 /-- The matrix point of an element of `(D.pointsTitsSystem K).subgroupN` lies in
 `D.weylSubgroup K`. -/
@@ -118,10 +128,8 @@ theorem baseChangePointsMulEquiv_symm_mem_weylSubgroup_of_mem_pointsTitsSystem_s
 root datum. -/
 noncomputable def pointsTitsWeylGroupMulEquiv :
     (D.pointsTitsSystem K).WeylGroup ≃* (t.simplyConnectedRootDatum ht).weylGroup :=
-  ((D.titsSystem K).comapWeylGroupMulEquiv (D.pointsExtendedElementaryMulEquiv K).toMonoidHom
-    ((D.titsSystem K).exists_mul_eq_of_surjective
-      (D.pointsExtendedElementaryMulEquiv K).surjective)).trans
-    (D.titsWeylGroupMulEquiv K)
+  D.comapTitsWeylGroupMulEquiv K (D.pointsExtendedElementaryMulEquiv K).toMonoidHom
+    ((D.titsSystem K).exists_mul_eq_of_surjective (D.pointsExtendedElementaryMulEquiv K).surjective)
 
 /-- `pointsTitsWeylGroupMulEquiv` sends the class of `n` to `D.weylProjection K` of its matrix
 point. -/
@@ -129,14 +137,12 @@ point. -/
 theorem pointsTitsWeylGroupMulEquiv_mk (n : (D.pointsTitsSystem K).subgroupN) :
     D.pointsTitsWeylGroupMulEquiv K (QuotientGroup.mk n) =
       D.weylProjection K ⟨(D.baseChangePointsMulEquiv K K).symm n,
-        D.baseChangePointsMulEquiv_symm_mem_weylSubgroup_of_mem_pointsTitsSystem_subgroupN K n⟩ :=
-  (congrArg (D.titsWeylGroupMulEquiv K)
-    ((D.titsSystem K).comapWeylGroupMulEquiv_mk
-      (D.pointsExtendedElementaryMulEquiv K).toMonoidHom
-      ((D.titsSystem K).exists_mul_eq_of_surjective
-        (D.pointsExtendedElementaryMulEquiv K).surjective) n)).trans
-    ((D.titsWeylGroupMulEquiv_mk K _).trans (congrArg (D.weylProjection K)
-      (Subtype.ext (D.coe_titsSubgroupNMulEquiv K _))))
+        D.baseChangePointsMulEquiv_symm_mem_weylSubgroup_of_mem_pointsTitsSystem_subgroupN K
+          n⟩ := by
+  unfold pointsTitsSystem pointsTitsWeylGroupMulEquiv at *
+  rw [comapTitsWeylGroupMulEquiv_mk]
+  exact congrArg (D.weylProjection K) (Subtype.ext
+    ((D.coe_titsSubgroupNMulEquiv K _).trans (D.coe_pointsExtendedElementaryMulEquiv K n)))
 
 /-- Under `pointsTitsWeylGroupMulEquiv`, the simple reflections of `D.pointsTitsSystem K` are the
 preimage of the root datum's simple reflections, which are indexed by the Dynkin nodes. -/
@@ -145,13 +151,9 @@ theorem pointsTitsSystem_simple_eq_preimage :
     (D.pointsTitsSystem K).simple =
       D.pointsTitsWeylGroupMulEquiv K ⁻¹'
         Set.range fun i : Fin t.rank =>
-          RootPairing.weylGroup.ofIdx (t.simplyConnectedRootDatum ht) (t.simpleIndex ht i) :=
-  ((D.titsSystem K).comap_simple (D.pointsExtendedElementaryMulEquiv K).toMonoidHom
-    ((D.titsSystem K).exists_mul_eq_of_surjective
-      (D.pointsExtendedElementaryMulEquiv K).surjective)).trans
-    (by
-      rw [D.titsSystem_simple_eq_preimage K, ← Set.preimage_comp]
-      rfl)
+          RootPairing.weylGroup.ofIdx (t.simplyConnectedRootDatum ht) (t.simpleIndex ht i) := by
+  unfold pointsTitsSystem pointsTitsWeylGroupMulEquiv
+  exact D.titsSystem_comap_simple_eq_preimage K _ _
 
 /-- **Parabolic subgroups of a Chevalley group are classified up to conjugacy by their type.** Over
 an algebraically closed field, two parabolic subgroups `P` and `Q` of the Chevalley group have the
