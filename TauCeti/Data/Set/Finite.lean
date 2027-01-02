@@ -42,7 +42,9 @@ that map (`Set.Finite.exists_forall_le_of_forall_mem_image`).
 
 If two families agree with a third one at all but finitely many indices, then they agree with each
 other at all but finitely many indices (`Set.Finite.setOf_ne_trans`). Replacing finitely many
-entries of a family changes it at finitely many indices only (`Set.Finite.setOf_piecewise_ne`).
+entries of a family changes it at finitely many indices only (`Set.Finite.setOf_piecewise_ne`). The
+family with one entry `x` and identities elsewhere is the identity at all but finitely many indices
+(`Pi.finite_setOf_mulSingle_ne_one`).
 A property of the families which agree with a given one at all but finitely many indices can be
 proved by changing one value at a time, until the family becomes a fixed one
 (`Set.Finite.induction_update`).
@@ -198,6 +200,11 @@ theorem induction_update [DecidableEq α] {δ : α → Type*} {f₀ w : ∀ i, �
     obtain rfl | hij := eq_or_ne i j
     · simp [hj]
     · simpa [hij] using hS i
+
+/-- The family `Pi.mulSingle i x` differs from the identity at finitely many indices. -/
+theorem _root_.Pi.finite_setOf_mulSingle_ne_one {ι : Type*} [DecidableEq ι] {M : ι → Type*}
+    [∀ i, One (M i)] (i : ι) (x : M i) : {j | Pi.mulSingle i x j ≠ 1}.Finite :=
+  (Set.finite_singleton i).subset fun _ hj ↦ by_contra fun h ↦ hj (Pi.mulSingle_eq_of_ne h x)
 
 /-- A set of integers is finite if its pullback along each residue-class parametrization
 `q ↦ r + N * q` modulo a nonzero integer `N` is finite. -/

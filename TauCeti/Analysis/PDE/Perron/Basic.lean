@@ -23,18 +23,20 @@ of the functions `v`, continuous on `closure Ω` and subharmonic on `Ω`, with `
 
 `u x = sup {v x | v in the Perron family}`.
 
-This file proves Perron's theorem: if the Perron family is nonempty (for instance, if `g` is
-bounded on `frontier Ω`), then `u` is harmonic in `Ω`, for any bounded open `Ω`, with no
-regularity of `frontier Ω` and no continuity of `g`. Whether `u` attains the boundary values `g`
-is a separate question, decided at each boundary point by the existence of a barrier.
+This file proves Perron's theorem: if `g` is bounded above on `frontier Ω`, then `u` is harmonic
+in `Ω`, for any bounded open `Ω`, with no regularity of `frontier Ω` and no continuity of `g`.
+Whether `u` attains the boundary values `g` is a separate question, decided at each boundary point
+by the existence of a barrier.
 
 ## The argument
 
-By the comparison principle every member of the Perron family is bounded by an upper bound `M`
-of `g` on `frontier Ω`. The family is closed under pointwise maxima, and under **harmonic
-lifting** in a ball `B` with `closure B ⊆ Ω`: replacing `v` inside `B` by the solution of the
-Dirichlet problem on `B` with boundary values `v` gives a member of the family that is harmonic in
-`B` and lies above `v`.
+The core is Perron's theorem for abstract families
+(`TauCeti.harmonicOnNhd_sSup_of_forall_exists_harmonicOnNhd_ball`): the pointwise supremum `u` of
+a family of subharmonic functions, closed under pointwise maxima and under **harmonic lifting** in
+balls, and bounded above at each point, is harmonic. Here harmonic lifting in a ball `B` with
+`closure B ⊆ Ω` replaces `v` inside `B` by the solution of the Dirichlet problem on `B` with
+boundary values `v`; by the comparison principle the result lies above `v`, and lifting is
+monotone.
 
 Fix a ball `B` centred at `c`. Choose members `v n` of the family with `v n c → u c`, replace them
 by their running maxima, and lift each in `B`. The lifts increase, so by Harnack's convergence
@@ -42,6 +44,10 @@ theorem they converge in `B` to a harmonic function `W ≤ u` with `W c = u c`. 
 some `z ∈ B`, a member `v` of the family with `W z < v z` can be added to the running maxima;
 the resulting harmonic limit `W' ≥ W` agrees with `W` at the centre, so by the strong maximum
 principle `W' = W` on `B`, contradicting `W' z ≥ v z > W z`. Hence `u = W` is harmonic in `B`.
+
+The Perron family is such a family: by the comparison principle every member is bounded by an
+upper bound `M` of `g` on `frontier Ω`, it is closed under pointwise maxima, and the harmonic
+lifting of a member in a ball `B` with `closure B ⊆ Ω` is again a member.
 
 ## Main declarations
 
@@ -66,8 +72,11 @@ principle `W' = W` on `B`, contradicting `W' z ≥ v z > W z`. Hence `u = W` is 
   `TauCeti.eqOn_perronSolution_of_tendsto`: for `E` nontrivial, a function harmonic in `Ω` that
   attains the data as boundary limits is the Perron solution, in particular the Perron solution is
   the only solution of the Dirichlet problem continuous on `closure Ω`.
-* `TauCeti.harmonicOnNhd_perronSolution`: **Perron's theorem**, the Perron solution of a
-  nonempty Perron family is harmonic in `Ω`.
+* `TauCeti.harmonicOnNhd_sSup_of_forall_exists_harmonicOnNhd_ball`: **Perron's theorem for
+  families closed under harmonic lifting**, the supremum of such a family of subharmonic functions
+  is harmonic.
+* `TauCeti.harmonicOnNhd_perronSolution`: **Perron's theorem**, the Perron solution is harmonic in
+  `Ω`.
 
 ## References
 
@@ -161,12 +170,11 @@ theorem perronFamily_nonempty (hg : BddBelow (g '' frontier Ω)) :
 
 /-- The **Perron solution** of the Dirichlet problem on `Ω` with boundary data `g`: the pointwise
 supremum of the Perron family `TauCeti.perronFamily Ω g`. It is harmonic in `Ω` when `Ω` is
-bounded and open, `g` is bounded above on `frontier Ω` and the Perron family is nonempty
+bounded and open and `g` is bounded above on `frontier Ω`
 (`TauCeti.harmonicOnNhd_perronSolution`); the family is nonempty when `g` is also bounded below
 on `frontier Ω` (`TauCeti.perronFamily_nonempty`).
 
-If the family is empty, the supremum is the junk value `sSup ∅ = 0`; no result here is stated
-for that case. -/
+If the family is empty, the supremum is the junk value `sSup ∅ = 0`. -/
 def perronSolution (Ω : Set E) (g : E → ℝ) (x : E) : ℝ :=
   sSup ((fun v ↦ v x) '' perronFamily Ω g)
 
@@ -316,20 +324,6 @@ theorem eqOn_perronSolution_of_tendsto (hΩ : IsOpen Ω) (hb : Bornology.IsBound
 
 end Nontrivial
 
-/-- The harmonic lifting is monotone. -/
-private lemma ballLift_mono [Nontrivial E] (hv : ContinuousOn v (sphere c r))
-    (hw : ContinuousOn w (sphere c r)) (hvw : v ≤ w) : ballLift c r v ≤ ballLift c r w := by
-  classical
-  intro x
-  by_cases hx : x ∈ ball c r
-  · obtain ⟨H, hH, hHc, hHv, hlift⟩ := ballLift_spec hv
-    obtain ⟨H', hH', hH'c, hH'w, hlift'⟩ := ballLift_spec hw
-    rw [hlift, hlift', piecewise_eq_of_mem _ _ _ hx, piecewise_eq_of_mem _ _ _ hx]
-    exact hH.subharmonicOn.le_of_le_sphere hHc hH' hH'c
-      (fun y hy ↦ by rw [hHv hy, hH'w hy]; exact hvw y) x (ball_subset_closedBall hx)
-  · rw [ballLift_eqOn_compl hx, ballLift_eqOn_compl hx]
-    exact hvw x
-
 /-- The harmonic lifting of a member of the Perron family lies above it. -/
 private lemma le_ballLift [Nontrivial E] (hrΩ : closedBall c r ⊆ Ω) (hv : v ∈ perronFamily Ω g) :
     v ≤ ballLift c r v := by
@@ -362,97 +356,92 @@ private lemma ballLift_mem_perronFamily [Nontrivial E] (hΩ : IsOpen Ω) (hr : 0
       (hΩ.frontier_eq ▸ hx).2 (hrΩ (ball_subset_closedBall hxb))
     exact (ballLift_eqOn_compl hxb).trans_le (hv.2.2 x hx)
 
-/-! ### Perron's theorem -/
+/-! ### Perron's theorem for families closed under harmonic lifting -/
 
-section Perron
+section Family
 
-variable [Nontrivial E]
+variable {F : Set (E → ℝ)} {L : (E → ℝ) → E → ℝ}
 
-/-- Lifting a monotone sequence of members of the Perron family in a ball whose closure lies in
-`Ω` gives a monotone sequence of harmonic functions in the ball, bounded above; its supremum is
-harmonic in the ball. -/
-private lemma harmonicOnNhd_iSup_ballLift (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
-    (hM : ∀ x ∈ frontier Ω, g x ≤ M) (hr : 0 < r) (hrΩ : closedBall c r ⊆ Ω)
-    {w : ℕ → E → ℝ} (hw : ∀ n, w n ∈ perronFamily Ω g) (hmono : Monotone w) :
-    HarmonicOnNhd (fun x ↦ ⨆ n, ballLift c r (w n) x) (ball c r) ∧
-      ∀ x ∈ ball c r, BddAbove (range fun n ↦ ballLift c r (w n) x) := by
-  have hbdd : ∀ x ∈ ball c r, BddAbove (range fun n ↦ ballLift c r (w n) x) := fun x hx ↦
-    ⟨M, forall_mem_range.2 fun n ↦ le_of_mem_perronFamily hΩ hb hM
-      (ballLift_mem_perronFamily hΩ hr hrΩ (hw n))
-      (subset_closure (hrΩ (ball_subset_closedBall hx)))⟩
-  have hsph : ∀ n, ContinuousOn (w n) (sphere c r) := fun n ↦
-    (hw n).2.1.mono (sphere_subset_closedBall.trans (hrΩ.trans subset_closure))
-  exact ⟨harmonicOnNhd_iSup_of_monotone isOpen_ball (convex_ball c r).isPreconnected
-    (fun n ↦ harmonicOnNhd_ballLift (hsph n))
-    (fun x _ m n hmn ↦ ballLift_mono (hsph m) (hsph n) (hmono hmn) x) (mem_ball_self hr)
-    (hbdd c (mem_ball_self hr)), hbdd⟩
+section Lift
 
-/-- On a ball whose closure lies in `Ω`, there is a monotone sequence of members of the Perron
-family whose lifts to the ball have supremum at the centre at least the Perron solution there. -/
-private lemma exists_monotone_perronFamily_le_iSup_ballLift (hΩ : IsOpen Ω)
-    (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω))
-    (hne : (perronFamily Ω g).Nonempty) (hr : 0 < r) (hrΩ : closedBall c r ⊆ Ω) :
-    ∃ w : ℕ → E → ℝ, (∀ n, w n ∈ perronFamily Ω g) ∧ Monotone w ∧
-      perronSolution Ω g c ≤ ⨆ n, ballLift c r (w n) c := by
-  obtain ⟨M, hM⟩ := hg
-  have hM' : ∀ x ∈ frontier Ω, g x ≤ M := fun x hx ↦ hM (mem_image_of_mem g hx)
+omit [MeasurableSpace E] [BorelSpace E]
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- If `F` is bounded above at each point of `ball c r` and `L` sends members of `F` to members of
+`F`, the lifts of a sequence of members of `F` are bounded above at each point of the ball. -/
+private lemma bddAbove_range_lift (hbdd : ∀ x ∈ ball c r, BddAbove ((fun v ↦ v x) '' F))
+    (hLF : ∀ v ∈ F, L v ∈ F) {w : ℕ → E → ℝ} (hw : ∀ n, w n ∈ F) :
+    ∀ x ∈ ball c r, BddAbove (range fun n ↦ L (w n) x) := fun x hx ↦
+  (hbdd x hx).mono (range_subset_iff.2 fun n ↦ mem_image_of_mem (fun v ↦ v x) (hLF _ (hw n)))
+
+/-- Let `L` send members of `F` to members of `F` harmonic in `ball c r`, monotonically on the
+ball. Lifting a monotone sequence of members of `F` by `L` gives a monotone sequence of harmonic
+functions in the ball, bounded above at each point of the ball; its supremum is harmonic in the
+ball. -/
+private lemma harmonicOnNhd_iSup_lift (hr : 0 < r)
+    (hbdd : ∀ x ∈ ball c r, BddAbove ((fun v ↦ v x) '' F)) (hLF : ∀ v ∈ F, L v ∈ F)
+    (hLh : ∀ v ∈ F, HarmonicOnNhd (L v) (ball c r))
+    (hLmono : ∀ v ∈ F, ∀ w ∈ F, v ≤ w → ∀ x ∈ ball c r, L v x ≤ L w x)
+    {w : ℕ → E → ℝ} (hw : ∀ n, w n ∈ F) (hmono : Monotone w) :
+    HarmonicOnNhd (fun x ↦ ⨆ n, L (w n) x) (ball c r) :=
+  harmonicOnNhd_iSup_of_monotone isOpen_ball (convex_ball c r).isPreconnected
+    (fun n ↦ hLh _ (hw n)) (fun x hx m n hmn ↦ hLmono _ (hw m) _ (hw n) (hmono hmn) x hx)
+    (mem_ball_self hr) (bddAbove_range_lift hbdd hLF hw c (mem_ball_self hr))
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- Let `F` be nonempty, closed under pointwise maxima and bounded above at each point of
+`ball c r`, and let `L` send members of `F` to members of `F` lying above them on the ball. Then
+there is a monotone sequence of members of `F` whose lifts have supremum at the centre at least the
+supremum of `F` there. -/
+private lemma exists_monotone_sSup_le_iSup_lift (hr : 0 < r) (hne : F.Nonempty)
+    (hsup : ∀ v ∈ F, ∀ w ∈ F, v ⊔ w ∈ F) (hbdd : ∀ x ∈ ball c r, BddAbove ((fun v ↦ v x) '' F))
+    (hLF : ∀ v ∈ F, L v ∈ F) (hle : ∀ v ∈ F, ∀ x ∈ ball c r, v x ≤ L v x) :
+    ∃ w : ℕ → E → ℝ, (∀ n, w n ∈ F) ∧ Monotone w ∧
+      sSup ((fun v ↦ v c) '' F) ≤ ⨆ n, L (w n) c := by
   have hc : c ∈ ball c r := mem_ball_self hr
-  have hball : ∀ x ∈ ball c r, x ∈ closure Ω := fun x hx ↦
-    subset_closure (hrΩ (ball_subset_closedBall hx))
-  -- Members `v n` of the Perron family whose values at `c` tend to the Perron solution there,
-  -- and their running maxima `partialSups v n`, again members of the family.
-  obtain ⟨s, -, hs, hsS⟩ := exists_seq_tendsto_sSup (hne.image fun v ↦ v c)
-    ⟨M, forall_mem_image.2 fun v hv ↦
-      (le_of_mem_perronFamily hΩ hb hM' hv (hball c hc) : v c ≤ M)⟩
+  -- Members `v n` of `F` whose values at `c` tend to the supremum there, and their running
+  -- maxima `partialSups v n`, again members of `F`.
+  obtain ⟨s, -, hs, hsS⟩ := exists_seq_tendsto_sSup (hne.image fun v ↦ v c) (hbdd c hc)
   choose v hv hvc using hsS
-  have hw : ∀ n, partialSups v n ∈ perronFamily Ω g := fun n ↦ by
+  have hw : ∀ n, partialSups v n ∈ F := fun n ↦ by
     rw [partialSups_apply]
-    exact Finset.sup'_induction _ _ (fun a ha b hb ↦ sup_mem_perronFamily hΩ ha hb)
-      fun i _ ↦ hv i
-  obtain ⟨-, hWbdd⟩ :=
-    harmonicOnNhd_iSup_ballLift hΩ hb hM' hr hrΩ hw (partialSups v).monotone
+    exact Finset.sup'_induction _ _ (fun a ha b hb ↦ hsup a ha b hb) fun i _ ↦ hv i
   refine ⟨partialSups v, hw, (partialSups v).monotone, le_of_tendsto' hs fun n ↦ ?_⟩
   rw [← hvc n]
-  exact (le_partialSups v n c).trans
-    ((le_ballLift hrΩ (hw n) c).trans (le_ciSup (hWbdd c hc) n))
+  exact (le_partialSups v n c).trans ((hle _ (hw n) c hc).trans
+    (le_ciSup (bddAbove_range_lift hbdd hLF hw c hc) n))
 
-/-- On a ball whose closure lies in `Ω`, the Perron solution agrees with a harmonic function. -/
-private lemma exists_harmonicOnNhd_eqOn_perronSolution (hΩ : IsOpen Ω)
-    (hb : Bornology.IsBounded Ω) (hg : BddAbove (g '' frontier Ω))
-    (hne : (perronFamily Ω g).Nonempty) (hr : 0 < r) (hrΩ : closedBall c r ⊆ Ω) :
-    ∃ W, HarmonicOnNhd W (ball c r) ∧ EqOn (perronSolution Ω g) W (ball c r) := by
-  obtain ⟨M, hM⟩ := hg
-  have hM' : ∀ x ∈ frontier Ω, g x ≤ M := fun x hx ↦ hM (mem_image_of_mem g hx)
+/-- If moreover the lifts are harmonic in the ball and `L` is monotone there, the supremum of `F`
+agrees on the ball with a harmonic function. -/
+private lemma exists_harmonicOnNhd_eqOn_sSup (hr : 0 < r) (hne : F.Nonempty)
+    (hsup : ∀ v ∈ F, ∀ w ∈ F, v ⊔ w ∈ F) (hbdd : ∀ x ∈ ball c r, BddAbove ((fun v ↦ v x) '' F))
+    (hLF : ∀ v ∈ F, L v ∈ F) (hLh : ∀ v ∈ F, HarmonicOnNhd (L v) (ball c r))
+    (hLmono : ∀ v ∈ F, ∀ w ∈ F, v ≤ w → ∀ x ∈ ball c r, L v x ≤ L w x)
+    (hle : ∀ v ∈ F, ∀ x ∈ ball c r, v x ≤ L v x) :
+    ∃ W, HarmonicOnNhd W (ball c r) ∧ EqOn (fun x ↦ sSup ((fun v ↦ v x) '' F)) W (ball c r) := by
   have hc : c ∈ ball c r := mem_ball_self hr
-  have hball : ∀ x ∈ ball c r, x ∈ closure Ω := fun x hx ↦
-    subset_closure (hrΩ (ball_subset_closedBall hx))
-  have hsph : ∀ v ∈ perronFamily Ω g, ContinuousOn v (sphere c r) := fun v hv ↦
-    hv.2.1.mono (sphere_subset_closedBall.trans (hrΩ.trans subset_closure))
-  have hle : ∀ v ∈ perronFamily Ω g, ∀ x ∈ ball c r, v x ≤ perronSolution Ω g x :=
-    fun v hv x hx ↦ le_perronSolution hΩ hb ⟨M, hM⟩ hv (hball x hx)
-  obtain ⟨w, hw, hmono, hcw⟩ :=
-    exists_monotone_perronFamily_le_iSup_ballLift hΩ hb ⟨M, hM⟩ hne hr hrΩ
-  obtain ⟨hW, _⟩ := harmonicOnNhd_iSup_ballLift hΩ hb hM' hr hrΩ hw hmono
-  -- `W`, the limit of the lifts of the monotone sequence, lies below the Perron solution on the
+  have hLu : ∀ v ∈ F, ∀ x ∈ ball c r, L v x ≤ sSup ((fun v ↦ v x) '' F) := fun v hv x hx ↦
+    le_csSup (hbdd x hx) (mem_image_of_mem (fun v ↦ v x) (hLF v hv))
+  obtain ⟨w, hw, hmono, hcw⟩ := exists_monotone_sSup_le_iSup_lift hr hne hsup hbdd hLF hle
+  have hW := harmonicOnNhd_iSup_lift hr hbdd hLF hLh hLmono hw hmono
+  -- `W`, the limit of the lifts of the monotone sequence, lies below the supremum of `F` on the
   -- ball and agrees with it at `c`.
-  set W := fun x ↦ ⨆ n, ballLift c r (w n) x
-  have hWu : ∀ x ∈ ball c r, W x ≤ perronSolution Ω g x := fun x hx ↦
-    ciSup_le fun n ↦ hle _ (ballLift_mem_perronFamily hΩ hr hrΩ (hw n)) x hx
+  set W := fun x ↦ ⨆ n, L (w n) x
+  have hWu : ∀ x ∈ ball c r, W x ≤ sSup ((fun v ↦ v x) '' F) := fun x hx ↦
+    ciSup_le fun n ↦ hLu _ (hw n) x hx
   refine ⟨W, hW, fun z hz ↦ ?_⟩
   by_contra hzne
-  -- Otherwise some member `v'` of the Perron family has `W z < v' z`.
+  -- Otherwise some member `v'` of `F` has `W z < v' z`.
   obtain ⟨_, ⟨v', hv', rfl⟩, hv'z⟩ :=
     exists_lt_of_lt_csSup (hne.image _) (lt_of_le_of_ne (hWu z hz) (Ne.symm hzne))
-  have hw' : ∀ n, w n ⊔ v' ∈ perronFamily Ω g := fun n ↦
-    sup_mem_perronFamily hΩ (hw n) hv'
-  obtain ⟨hW', hW'bdd⟩ := harmonicOnNhd_iSup_ballLift hΩ hb hM' hr hrΩ hw'
+  have hw' : ∀ n, w n ⊔ v' ∈ F := fun n ↦ hsup _ (hw n) _ hv'
+  have hW'bdd := bddAbove_range_lift hbdd hLF hw'
+  have hW' := harmonicOnNhd_iSup_lift hr hbdd hLF hLh hLmono hw'
     fun m n hmn ↦ sup_le_sup_right (hmono hmn) v'
-  set W' := fun x ↦ ⨆ n, ballLift c r (w n ⊔ v') x
+  set W' := fun x ↦ ⨆ n, L (w n ⊔ v') x
   have hWW' : ∀ x ∈ ball c r, W x ≤ W' x := fun x hx ↦
-    ciSup_mono (hW'bdd x hx) fun n ↦
-      ballLift_mono (hsph _ (hw n)) (hsph _ (hw' n)) (fun _ ↦ le_sup_left) x
-  have hW'c : W' c ≤ perronSolution Ω g c :=
-    ciSup_le fun n ↦ hle _ (ballLift_mem_perronFamily hΩ hr hrΩ (hw' n)) c hc
+    ciSup_mono (hW'bdd x hx) fun n ↦ hLmono _ (hw n) _ (hw' n) le_sup_left x hx
+  have hW'c : W' c ≤ sSup ((fun v ↦ v c) '' F) := ciSup_le fun n ↦ hLu _ (hw' n) c hc
   -- The harmonic function `W - W' ≤ 0` vanishes at the centre, so it vanishes on the ball by the
   -- strong maximum principle; but `W' z ≥ v' z > W z`.
   have hmax : IsMaxOn (W - W') (ball c r) c := fun x hx ↦ by
@@ -461,32 +450,82 @@ private lemma exists_harmonicOnNhd_eqOn_perronSolution (hΩ : IsOpen Ω)
     linarith [hWW' c hc]
   have heq := eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen isOpen_ball hc
     (convex_ball c r).isPreconnected (hW.sub hW') hmax hz
-  have hv'W' : v' z ≤ W' z := (le_sup_right.trans (le_ballLift hrΩ (hw' 0) z)).trans
-    (le_ciSup (hW'bdd z hz) 0)
+  have hv'W' : v' z ≤ W' z := (((le_sup_right : v' ≤ w 0 ⊔ v') z).trans
+    (hle _ (hw' 0) z hz)).trans (le_ciSup (hW'bdd z hz) 0)
   simp only [Function.const_apply, Pi.sub_apply] at heq
   linarith [hWW' c hc]
 
-end Perron
+end Lift
 
-/-- **Perron's theorem.** Let `Ω` be a bounded open set, let `g` be bounded above on
-`frontier Ω`, and suppose the Perron family of `g` is nonempty. Then the Perron solution
-`TauCeti.perronSolution Ω g` is harmonic in `Ω`.
+/-- **Perron's theorem for families closed under harmonic lifting.** Let `F` be a family of
+functions subharmonic on the open set `Ω`, closed under pointwise maxima and bounded above at each
+point of `Ω`. Suppose that for every member `v` of `F` and every closed ball of positive radius in
+`Ω`, the family contains a function harmonic in the open ball and equal to `v` on the rest of `Ω`:
+the harmonic lifting of `v` in the ball. Then the pointwise supremum of `F` is harmonic in `Ω`.
 
-In Perron's setting of bounded boundary data the family is nonempty by
-`TauCeti.perronFamily_nonempty`. -/
-theorem harmonicOnNhd_perronSolution (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
-    (hg : BddAbove (g '' frontier Ω)) (hne : (perronFamily Ω g).Nonempty) :
-    HarmonicOnNhd (perronSolution Ω g) Ω := by
+The family may be empty, in which case the supremum is the junk value `sSup ∅ = 0`. -/
+theorem harmonicOnNhd_sSup_of_forall_exists_harmonicOnNhd_ball {F : Set (E → ℝ)} (hΩ : IsOpen Ω)
+    (hsub : ∀ v ∈ F, SubharmonicOn v Ω) (hsup : ∀ v ∈ F, ∀ w ∈ F, v ⊔ w ∈ F)
+    (hlift : ∀ v ∈ F, ∀ c r, 0 < r → closedBall c r ⊆ Ω →
+      ∃ w ∈ F, HarmonicOnNhd w (ball c r) ∧ EqOn w v (Ω \ ball c r))
+    (hbdd : ∀ x ∈ Ω, BddAbove ((fun v ↦ v x) '' F)) :
+    HarmonicOnNhd (fun x ↦ sSup ((fun v ↦ v x) '' F)) Ω := by
   intro y hy
+  rcases F.eq_empty_or_nonempty with rfl | hne
+  · simp
   rcases subsingleton_or_nontrivial E with hE | hE
   · -- In the trivial space every function is constant.
+    have hconst : (fun x ↦ sSup ((fun v : E → ℝ ↦ v x) '' F)) =
+        fun _ ↦ sSup ((fun v : E → ℝ ↦ v y) '' F) :=
+      funext fun z ↦ by rw [Subsingleton.elim z y]
+    rw [hconst]
+    exact harmonicAt_const _
+  obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (hΩ.mem_nhds hy)
+  choose! L hLF hLh hLeq using fun v hv ↦ hlift v hv y r hr hrΩ
+  have hsph : sphere y r ⊆ Ω \ ball y r := fun x hx ↦
+    ⟨hrΩ (sphere_subset_closedBall hx), by simp [mem_sphere.1 hx]⟩
+  have hcont : ∀ v ∈ F, ContinuousOn v (closedBall y r) := fun v hv ↦
+    (hsub v hv).continuousOn.mono hrΩ
+  -- The lifting lies above `v` and is monotone, by the comparison principle on the ball.
+  have hle : ∀ v ∈ F, ∀ x ∈ ball y r, v x ≤ L v x := fun v hv x hx ↦
+    ((hsub v hv).mono (ball_subset_closedBall.trans hrΩ)).le_of_le_sphere (hcont v hv) (hLh v hv)
+      (hcont _ (hLF v hv)) (fun z hz ↦ (hLeq v hv (hsph hz)).ge) x (ball_subset_closedBall hx)
+  have hLmono : ∀ v ∈ F, ∀ w ∈ F, v ≤ w → ∀ x ∈ ball y r, L v x ≤ L w x :=
+    fun v hv w hw hvw x hx ↦ (hLh v hv).subharmonicOn.le_of_le_sphere (hcont _ (hLF v hv))
+      (hLh w hw) (hcont _ (hLF w hw))
+      (fun z hz ↦ by rw [hLeq v hv (hsph hz), hLeq w hw (hsph hz)]; exact hvw z) x
+      (ball_subset_closedBall hx)
+  obtain ⟨W, hW, heq⟩ := exists_harmonicOnNhd_eqOn_sSup hr hne hsup
+    (fun x hx ↦ hbdd x (hrΩ (ball_subset_closedBall hx))) hLF hLh hLmono hle
+  exact (harmonicAt_congr_nhds (eventually_of_mem (ball_mem_nhds y hr) heq)).2
+    (hW y (mem_ball_self hr))
+
+end Family
+
+/-- **Perron's theorem.** Let `Ω` be a bounded open set and let `g` be bounded above on
+`frontier Ω`. Then the Perron solution `TauCeti.perronSolution Ω g` is harmonic in `Ω`.
+
+If the Perron family is empty, the Perron solution is the junk value `0`; in Perron's setting of
+bounded boundary data the family is nonempty by `TauCeti.perronFamily_nonempty`. -/
+theorem harmonicOnNhd_perronSolution (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
+    (hg : BddAbove (g '' frontier Ω)) : HarmonicOnNhd (perronSolution Ω g) Ω := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In the trivial space every function is constant.
+    intro y _
     have hconst : perronSolution Ω g = fun _ ↦ perronSolution Ω g y :=
       funext fun z ↦ congrArg _ (Subsingleton.elim z y)
     rw [hconst]
     exact harmonicAt_const _
-  obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (hΩ.mem_nhds hy)
-  obtain ⟨W, hW, heq⟩ := exists_harmonicOnNhd_eqOn_perronSolution hΩ hb hg hne hr hrΩ
-  exact (harmonicAt_congr_nhds (eventually_of_mem (ball_mem_nhds y hr) heq)).2
-    (hW y (mem_ball_self hr))
+  obtain ⟨M, hM⟩ := hg
+  -- The Perron family is closed under maxima and under harmonic lifting in balls, and bounded by
+  -- `M`.
+  exact harmonicOnNhd_sSup_of_forall_exists_harmonicOnNhd_ball hΩ (fun v hv ↦ hv.1)
+    (fun v hv w hw ↦ sup_mem_perronFamily hΩ hv hw)
+    (fun v hv c r hr hrΩ ↦ ⟨ballLift c r v, ballLift_mem_perronFamily hΩ hr hrΩ hv,
+      harmonicOnNhd_ballLift
+        (hv.2.1.mono (sphere_subset_closedBall.trans (hrΩ.trans subset_closure))),
+      fun x hx ↦ ballLift_eqOn_compl hx.2⟩)
+    fun x hx ↦ ⟨M, forall_mem_image.2 fun v hv ↦ le_of_mem_perronFamily hΩ hb
+      (fun y hy ↦ hM (mem_image_of_mem g hy)) hv (subset_closure hx)⟩
 
 end TauCeti

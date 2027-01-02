@@ -544,4 +544,46 @@ theorem IsRegularlyVarying.isLittleO_rpow_natCast_div_of_natCeil_div
     _ ≤ 2 * (2 * (2 * r i)) := by gcongr
     _ = 8 * r i := by ring
 
+/-- Recover a bound at scale `U n / n` from a bound on the shifted sequence weighted by
+the falling factorial `(n + m)! / n!`. The scale must be eventually positive and bounded
+above by `D * U x` on `[x / 2, x]` for large `x`. -/
+theorem eventually_norm_le_of_descFactorial {E : Type*} [SeminormedAddGroup E] {a : ℕ → E}
+    {C D : ℝ} {U : ℝ → ℝ} {m : ℕ} (hU : ∀ᶠ x in atTop, 0 < U x)
+    (hUD : ∀ᶠ x in atTop, ∀ y ∈ Set.Icc (1 / 2 : ℝ) 1, U (x * y) ≤ D * U x)
+    (h : ∀ᶠ n : ℕ in atTop,
+      ((n + m).descFactorial m : ℝ) * ‖a (n + m)‖ ≤ C * ((n : ℝ) ^ m * U n / n)) :
+    ∀ᶠ n : ℕ in atTop, ‖a n‖ ≤ C * D * 2 * (U n / n) := by
+  rw [← map_add_atTop_eq_nat m, eventually_map]
+  have hlim := tendsto_natCast_atTop_atTop (R := ℝ).comp (tendsto_add_atTop_nat m)
+  filter_upwards [h, hlim.eventually hUD, hlim.eventually hU,
+    tendsto_natCast_atTop_atTop.eventually hU, eventually_ge_atTop (m + 1)]
+    with n hn hnD hU1 hU0 hnm
+  simp only [Function.comp_apply] at hnD hU1
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  have hnm' : (m : ℝ) ≤ n := by exact_mod_cast (by omega : m ≤ n)
+  have hN : ((n + m : ℕ) : ℝ) = n + m := Nat.cast_add n m
+  have hUn : U n ≤ D * U (n + m : ℕ) := by
+    have h := hnD (n / (n + m)) ⟨(div_le_div_iff₀ two_pos (by positivity)).2 (by linarith),
+      (div_le_one (by positivity)).2 (by linarith [Nat.cast_nonneg (α := ℝ) m])⟩
+    rwa [hN, mul_div_cancel₀ _ (by positivity : (n : ℝ) + m ≠ 0), ← hN] at h
+  have hD : 0 ≤ D := nonneg_of_mul_nonneg_left (hU0.le.trans hUn) hU1
+  have hC : 0 ≤ C :=
+    nonneg_of_mul_nonneg_left ((mul_nonneg (Nat.cast_nonneg _) (norm_nonneg _)).trans hn)
+      (by positivity)
+  have hfac : (n : ℝ) ^ m ≤ ((n + m).descFactorial m : ℝ) := by
+    have h := Nat.pow_sub_le_descFactorial (n + m) m
+    exact_mod_cast (Nat.pow_le_pow_left (by omega) m).trans h
+  have hp : (0 : ℝ) < (n : ℝ) ^ m := by positivity
+  refine le_of_mul_le_mul_left ?_ hp
+  calc (n : ℝ) ^ m * ‖a (n + m)‖ ≤ C * ((n : ℝ) ^ m * U n / n) := by
+        refine le_trans ?_ hn
+        gcongr
+    _ = (n : ℝ) ^ m * (C * (U n * (1 / n))) := by ring
+    _ ≤ (n : ℝ) ^ m * (C * (D * U (n + m : ℕ) * (2 / (n + m : ℕ)))) := by
+        have h2 : 1 / (n : ℝ) ≤ 2 / (n + m : ℕ) := by
+          rw [hN, div_le_div_iff₀ hn0 (by positivity)]
+          linarith
+        gcongr
+    _ = (n : ℝ) ^ m * (C * D * 2 * (U (n + m : ℕ) / (n + m : ℕ))) := by ring
+
 end TauCeti
