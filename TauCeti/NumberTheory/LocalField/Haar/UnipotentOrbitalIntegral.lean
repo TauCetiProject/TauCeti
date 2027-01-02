@@ -58,9 +58,9 @@ know it near `1`, where its differential is `1 - Ad(m⁻¹)`; see
   `|det (1 - Ad(m⁻¹) | Lie U(λ))|`.
 * `BialgHom.lintegral_unipotent_inv_mul_mul`, `BialgHom.integral_unipotent_inv_mul_mul`: the
   integral formula.
-* `BialgHom.integral_orbitalMeasure_eq_smul_averagedConstantTerm_unipotent`: given an Iwasawa
-  decomposition of Haar measure, the orbital integral of `f` at `m` is a multiple of the averaged
-  constant term of `f` along `P(λ)` at `m`.
+* `BialgHom.integral_orbitalMeasure_eq_smul_averagedConstantTerm_unipotent`: given the integration
+  formula of an Iwasawa decomposition, the orbital integral of `f` at `m` is a multiple of the
+  averaged constant term of `f` along `P(λ)` at `m`, without the factor `δ_P(m)^{1/2}`.
 
 ## References
 
@@ -239,11 +239,12 @@ end
 
 /-- **Orbital integrals and averaged constant terms** in parabolic descent. Let `m ∈ Z(λ)(K)` with
 `det (1 - Ad(m⁻¹) | Lie U(λ)) ≠ 0`, let `C` be a subgroup of `G(K)` centralizing `m`, and let `Q` be
-a subgroup of `G(K)` such that `dx dn dq` is `c` times Haar measure on `G(K)`, for a constant
-`0 < c < ∞`, in the coordinates `x n q` of an Iwasawa decomposition `G(K) = C U(λ)(K) Q`, with
-`x ∈ C`, `n ∈ U(λ)(K)` and `q ∈ Q`. Then the orbital integral of `f` at `m` is
-`(c |det (1 - Ad(m⁻¹) | Lie U(λ))|)⁻¹` times the average over `Q` of the constant term of `f` along
-`P(λ)` at `m`. -/
+a subgroup of `G(K)`. Let `η` be a measure on `G(K)` with `∫_Q ∫_C ∫_U f(x n q) dn dx dq = c ∫ f dη`
+for `U = U(λ)(K)` and a constant `0 < c < ∞`. In applications `η` is a Haar measure and this is the
+integration formula of an Iwasawa decomposition `G(K) = C U Q`. Then the orbital integral of `f` at
+`m`, for `η`, is `(c |det (1 - Ad(m⁻¹) | Lie U(λ))|)⁻¹` times `∫_Q ∫_U f(q⁻¹ m n q) dn dq`. This is
+the constant term of `f` along `P(λ)` at `m`, averaged over `Q` and without the factor
+`δ_P(m)^{1/2}`. -/
 theorem integral_orbitalMeasure_eq_smul_averagedConstantTerm_unipotent {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace (WithConv (H →ₐ[K] K))]
     [BorelSpace (WithConv (H →ₐ[K] K))] [MeasurableMul₂ (WithConv (H →ₐ[K] K))]

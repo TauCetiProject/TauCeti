@@ -172,12 +172,12 @@ private theorem isHomeomorph_and_map_commutatorMap_normalizerConj {D : N ≃* N}
   let e := quotientPointsSubgroupContinuousMulEquiv K (.of K H) I
   -- conjugation by `m` on `N` is the map of points given by `φ`
   have he (x) : e (BialgHom.mapDomain φ x) =
-      Subgroup.normalizerConj _ m (e x) := by
-    refine Subtype.ext ?_
-    rw [Subgroup.coe_normalizerConj_apply, InvMemClass.coe_inv]
-    simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] using
-      coe_quotientPointsSubgroupContinuousMulEquiv_mapDomain_quotientConjugationEquiv
-        K I I m hI.symm x
+      Subgroup.normalizerConj _ m (e x) :=
+    Subtype.ext <| by
+      simpa only [Subgroup.coe_normalizerConj_apply, InvMemClass.coe_inv, Algebra.ofId_self,
+        AlgHom.mapValue_id, MonoidHom.id_apply] using
+        coe_quotientPointsSubgroupContinuousMulEquiv_mapDomain_quotientConjugationEquiv
+          K I I m hI.symm x
   have hdet' : LinearMap.det (1 - Derivation.dualCotangentMap φ) =
       LinearMap.det (1 - I.stabilizerAdjointRepresentation (B := K) ⟨m, hm⟩) := by
     refine LinearMap.det_eq_of_comp_eq ((Derivation.cotangentLinearEquiv (R := K)
