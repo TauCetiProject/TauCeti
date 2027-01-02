@@ -49,6 +49,8 @@ that of `g` as soon as it does so on the indivisible roots
   moved to a regular one without changing the sign of a root that is nonzero on it.
 * `RootPairing.exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos`: the lexicographic positive system
   of a vector and a regular vector of the coroot space.
+* `RootPairing.pos_apply_root_and_notMem_span_of_root_eq_smul_add_smul`: the positive roots that are
+  not proportional to a simple root `α` are stable under adding multiples of `α`.
 * `RootPairing.subgroup_le_of_forall_mem_simpleSystem`: if the reflections permute a family of
   subgroups indexed by the roots, by conjugation with elements of a subgroup `S`, and `S` contains
   the members for the simple roots, then it contains all of them.
@@ -208,6 +210,23 @@ theorem subgroup_le_of_forall_mem_simpleSystem [P.IsReduced] {G : Type*} [Group 
   exact (key w hw j).mp (h _ hwj)
 
 variable [P.IsCrystallographic]
+
+variable {P} in
+/-- Let `f` be a linear form vanishing on no root, `α` a simple root for `f` of the indivisible
+subsystem, `β` a multiple of `α`, and `γ` a root positive for `f` that is not proportional to `α`.
+Then every root of the form `p β + q γ` with `q > 0` is positive for `f` and not proportional
+to `α`. -/
+theorem pos_apply_root_and_notMem_span_of_root_eq_smul_add_smul {f : Dual K M}
+    (hf : ∀ k, f (P.root k) ≠ 0) {i : {i // P.IsIndivisible i}}
+    (hi : i ∈ P.indivisible.simpleSystem f) {j k l : ι} {c p q : K} (hj : P.root j = c • P.root i)
+    (hk : 0 < f (P.root k)) (hki : P.root k ∉ K ∙ P.root i) (hq : 0 < q)
+    (hl : P.root l = p • P.root j + q • P.root k) :
+    0 < f (P.root l) ∧ P.root l ∉ K ∙ P.root i := by
+  have hl' : P.root l = q • P.root k + (p * c) • P.root i := by rw [hl, hj, mul_smul, add_comm]
+  refine ⟨pos_apply_root_of_root_eq_smul_add_smul hf hi hk hki hq hl', fun hli ↦ hki ?_⟩
+  rw [hl'] at hli
+  exact (Submodule.smul_mem_iff _ hq.ne').mp ((Submodule.add_mem_iff_left _
+    (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))).mp hli)
 
 /-- **A Weyl-group element preserving a positive system is the identity.** If a linear form `f`
 vanishes on no root and `w ∈ W` keeps every root positive for `f` positive, then `w = 1`. The roots

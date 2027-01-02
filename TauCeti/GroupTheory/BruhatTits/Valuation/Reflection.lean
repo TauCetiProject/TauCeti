@@ -45,6 +45,8 @@ the roots at a vector.
 * `TauCeti.BruhatTits.Valuation.reflectionSet_subset_filtration_sup` and
   `TauCeti.BruhatTits.Valuation.eq_of_mem_reflectionSet`: `M (a, k)` lies in the subgroup generated
   by `U (a, k)` and `U (-a, -k)`, and `m ∈ M (a, k)` determines `k`.
+* `TauCeti.BruhatTits.Valuation.exists_eq_mul_mul_of_notMem_filtrationGT`: an element of `U a` of
+  value `k` lies in `U (-a, -k) M (a, k) U (-a, -k)`.
 * `TauCeti.BruhatTits.Valuation.smul_eq_shift_of_mem_reflectionSet`: `m • φ = φ - k a^∨` for
   `m ∈ M (a, k)`.
 * `TauCeti.BruhatTits.Valuation.conjAct_smul_filtration_of_mem_reflectionSet`: `m ∈ M (a, k)`
@@ -156,6 +158,31 @@ theorem reflectionSet_subset_filtration_sup (i : ι) (k : ℝ) :
   exact mul_mem (mul_mem (Subgroup.mem_sup_right ((φ.coe_mem_filtration_iff u').mpr h₁.ge))
     (Subgroup.mem_sup_left ((φ.coe_mem_filtration_iff u).mpr hu.ge)))
       (Subgroup.mem_sup_right ((φ.coe_mem_filtration_iff u'').mpr h₂.ge))
+
+/-- By (DR4) and (V5), an element `z ∈ U a` of value `k` is a product `b m b'` with `m ∈ M (a, k)`
+and `b, b' ∈ U (-a)` of value `-k`. For every valuation `χ` for which `z` has value less than `l`,
+the element `b'` has value at least `-l`. -/
+theorem exists_eq_mul_mul_of_notMem_filtrationGT {z : G} (hz : z ∈ φ.filtration i k)
+    (hz' : z ∉ φ.filtrationGT i k) :
+    ∃ b ∈ φ.filtration (P.reflectionPerm i i) (-k), b ∉ φ.filtrationGT (P.reflectionPerm i i) (-k) ∧
+      ∃ m ∈ φ.reflectionSet i k, ∃ b' ∈ φ.filtration (P.reflectionPerm i i) (-k), z = b * m * b' ∧
+        ∀ (χ : Valuation D) (l : ℝ), z ∉ χ.filtration i l →
+          b' ∈ χ.filtration (P.reflectionPerm i i) (-l) := by
+  obtain ⟨hzU, h0⟩ := φ.mem_filtration_iff.mp hz
+  have hval : φ i ⟨z, hzU⟩ = k :=
+    le_antisymm (not_lt.mp fun h ↦ hz' (φ.mem_filtrationGT_iff.mpr ⟨hzU, h⟩)) h0
+  obtain ⟨b, hb, b', hb', hm⟩ :=
+    D.exists_mul_mul_mem_reflectionCoset hzU fun h ↦ hz' (h ▸ one_mem _)
+  obtain ⟨h₁, h₂⟩ := apply_eq_neg_of_mem_reflectionCoset (u := ⟨z, hzU⟩) (u' := ⟨b, hb⟩)
+    (u'' := ⟨b', hb'⟩) hm hval
+  refine ⟨b⁻¹, inv_mem (φ.mem_filtration_iff.mpr ⟨hb, h₁.ge⟩), fun h ↦ ?_, b * z * b',
+    φ.mem_reflectionSet_iff.mpr ⟨hm, ⟨z, hzU⟩, ⟨b, hb⟩, ⟨b', hb'⟩, rfl, hval⟩, b'⁻¹,
+    inv_mem (φ.mem_filtration_iff.mpr ⟨hb', h₂.ge⟩), by group, fun χ l hχ ↦
+      inv_mem (χ.mem_filtration_of_mul_mul_mem hzU hb hb' hm ?_).2⟩
+  · obtain ⟨_, h⟩ := φ.mem_filtrationGT_iff.mp (inv_mem_iff.mp h)
+    exact h.ne' h₁
+  · rw [neg_neg]
+    exact (not_le.mp fun h ↦ hχ (χ.mem_filtration_iff.mpr ⟨hzU, h⟩)).le
 
 /-- The constant in (V2) for an element `m ∈ M (a, k)` is `-2 k`. -/
 private theorem eq_neg_two_mul_of_mem_reflectionSet (hm : m ∈ φ.reflectionSet i k) {c : ℝ}

@@ -192,16 +192,11 @@ private theorem U_le_normalizer_positiveSubgroupAway
   refine (D.commutator_le j k fun d _ hd ↦ hki ?_).trans (iSup₂_le fun l ⟨p, q, _, hq, hl⟩ ↦ ?_)
   · rw [hd, hj, smul_smul, ← neg_smul]
     exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-  · have hq' : (0 : R) < q := by exact_mod_cast hq
-    have hl' : P.root l = (q : R) • P.root k + (p * c : R) • P.root i := by
-      rw [hl, hj, mul_smul, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, add_comm]
-    refine U_le_positiveSubgroupAway ?_ fun hli ↦ hki ?_
-    · rw [← hf] at hk ⊢
-      exact RootPairing.pos_apply_root_of_root_eq_smul_add_smul
-        (fun j ↦ hf j ▸ D.positiveVector_regular j) hi hk hki hq' hl'
-    · rw [hl'] at hli
-      exact (Submodule.smul_mem_iff _ hq'.ne').mp ((Submodule.add_mem_iff_left _
-        (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))).mp hli)
+  · rw [← hf] at hk
+    have h := RootPairing.pos_apply_root_and_notMem_span_of_root_eq_smul_add_smul
+      (fun j ↦ hf j ▸ D.positiveVector_regular j) hi (p := (p : R)) (q := (q : R)) hj hk hki
+      (by exact_mod_cast hq) (by simpa only [Nat.cast_smul_eq_nsmul] using hl)
+    exact U_le_positiveSubgroupAway (hf l ▸ h.1) h.2
 
 /-- For a simple root `a`, every element of `U⁺` is a product of an element of
 the subgroup away from `a` and an element of `U a`. -/
