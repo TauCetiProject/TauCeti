@@ -41,6 +41,8 @@ process without negative jumps:
   (`TauCeti.Cadlag.continuous_runningInf_of_forall_leftLim_le`).
   The value of `runningInf x` at `τ + t` is the smaller of its value at `τ` and of `x τ` plus the
   running infimum at `t` of the path restarted at `τ` (`TauCeti.Cadlag.runningInf_add`).
+  If the path passes below `-a`, then up to the first-passage time itself, `runningInf x` is below
+  `-a` exactly after this time (`TauCeti.Cadlag.setOf_lt_neg_runningInf_ae_eq_Ioi`).
 * `TauCeti.Cadlag.reflected x` is the path reflected at its running infimum,
   `t ↦ x t - runningInf x t`, the distance of `x` above its running minimum; it is càdlàg,
   nonnegative, vanishes at time `0` and at every first-passage time below a level
@@ -373,6 +375,22 @@ theorem le_firstPassageBelow_of_le_runningInf (h : -a ≤ runningInf x t) :
     (t : ℝ≥0∞) ≤ firstPassageBelow a x := by
   rw [firstPassageBelow_def]
   exact le_firstPassage_of_runningSup_le (by rwa [runningSup_negPath, negPath_apply, neg_le])
+
+variable {x} in
+/-- **The times at which the running infimum is below a level.** If the path passes below `-a`, then
+up to the first-passage time itself, the running infimum is below `-a` exactly at the times after
+the first-passage time. So the two sets agree almost everywhere for every measure on `ℝ≥0` without
+atoms. -/
+theorem setOf_lt_neg_runningInf_ae_eq_Ioi {μ : Measure ℝ≥0} [NullSingletonClass μ]
+    (h : firstPassageBelow a x ≠ ⊤) :
+    {t | a < -runningInf x t} =ᵐ[μ] Ioi (firstPassageBelow a x).toNNReal := by
+  have hT := ENNReal.coe_toNNReal h
+  refine eventuallyEqSet_iff.2 ?_
+  filter_upwards [Measure.ae_ne μ (firstPassageBelow a x).toNNReal] with t ht
+  refine ⟨fun hlt ↦ mem_Ioi.2 (lt_of_le_of_ne (ENNReal.coe_le_coe.1 ?_) ht.symm), fun hlt ↦ ?_⟩
+  · exact hT ▸ firstPassageBelow_le_of_runningInf_lt x (lt_neg.1 hlt)
+  · have hlt' : firstPassageBelow a x < t := hT ▸ ENNReal.coe_lt_coe.2 hlt
+    exact lt_neg.1 (lt_of_not_ge fun h ↦ hlt'.not_ge (le_firstPassageBelow_of_le_runningInf x h))
 
 /-- A path and its running infimum have the same first-passage times below each level. -/
 @[simp] theorem firstPassageBelow_runningInf (a : ℝ) (x : Cadlag ℝ) :

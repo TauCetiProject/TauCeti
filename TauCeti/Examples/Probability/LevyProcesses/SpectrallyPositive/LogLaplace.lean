@@ -9,6 +9,7 @@ public import TauCeti.Examples.Probability.LevyProcesses.SpectrallyPositive.Trip
 public import TauCeti.Probability.BrownianMotion.LogLaplace
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
 import TauCeti.Probability.BrownianMotion.LevyTriplet
+import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Gaussian
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Brownian
 
 /-!
@@ -71,11 +72,7 @@ example [IsProbabilityMeasure P] {c : ℝ} (hc : 0 < c) :
       logLaplace (P.map fun _ ↦ -c * (1 : ℝ≥0)) s = c * s := by
     rw [(hX.logLaplace_map_eq hT 1 hs).2, tripletLogLaplace_def]
     simp
-  refine ⟨hψ, fun q hq ↦ ?_⟩
-  obtain ⟨hΦ, -⟩ := hX.logLaplaceRightInv_spec
-  have h := hΦ q hq
-  rw [hψ _ (logLaplaceRightInv_nonneg _ q)] at h
-  exact eq_div_of_mul_eq hc.ne' (by rw [mul_comm, h])
+  exact ⟨hψ, fun q hq ↦ by simpa using logLaplaceRightInv_dirac_neg hc.le hq⟩
 
 /-- **A Poisson process with negative drift.** Let `N` be a Poisson process of rate `r` with almost
 surely càdlàg paths, and let `c > 0`. For `N t - c t`, `ψ(s) = c s + r (e^{-s} - 1)` for `s ≥ 0`,

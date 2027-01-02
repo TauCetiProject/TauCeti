@@ -48,7 +48,7 @@ exponential density. At a nonpositive rate both measures are zero. -/
 theorem equilibriumExcessLaw_nnrealExpMeasure (r : ℝ) :
     (nnrealExpMeasure r).equilibriumExcessLaw = expMeasure r := by
   rcases le_or_gt r 0 with hr | hr
-  · simp [nnrealExpMeasure_def, expMeasure_of_nonpos hr]
+  · simp [nnrealExpMeasure_of_nonpos hr, expMeasure_of_nonpos hr]
   rw [Measure.equilibriumExcessLaw_def, expMeasure_eq_withDensity_restrict_Ioi]
   refine withDensity_congr_ae ?_
   filter_upwards [self_mem_ae_restrict measurableSet_Ioi] with t (ht : 0 < t)

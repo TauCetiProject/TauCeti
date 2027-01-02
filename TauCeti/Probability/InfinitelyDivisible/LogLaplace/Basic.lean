@@ -60,6 +60,8 @@ Poisson with exponential jumps of mean `1`, the law of `1 - C` has `∫ e^{-s x}
 
 ## Main results
 
+* `TauCeti.analyticOnNhd_logLaplace`: the Laplace exponent is real-analytic on `(0, ∞)` for a
+  measure that integrates `e^{-s x}` for every `s > 0`.
 * `TauCeti.Measure.ext_of_eqOn_logLaplace`: a nonzero measure that integrates `e^{-s x}` for every
   `s > 0` is determined by its Laplace exponent on `(0, ∞)`.
 * `TauCeti.LevyTriplet.integrable_levyLaplaceIntegrand`: the integrand is `ν`-integrable for
@@ -127,6 +129,18 @@ theorem logLaplace_eq_log_mgf (μ : Measure ℝ) (s : ℝ) :
 @[simp]
 theorem logLaplace_zero (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] : logLaplace μ 0 = 0 := by
   rw [logLaplace_def, neg_zero, cgf_zero]
+
+/-- If `e^{-s x}` is `μ`-integrable for every `s > 0`, then the Laplace exponent of `μ` is
+real-analytic on `(0, ∞)`. -/
+theorem analyticOnNhd_logLaplace {μ : Measure ℝ}
+    (hint : ∀ s, 0 < s → Integrable (fun x ↦ Real.exp (-s * x)) μ) :
+    AnalyticOnNhd ℝ (logLaplace μ) (Ioi 0) := by
+  have hsub : Iio 0 ⊆ interior (integrableExpSet id μ) :=
+    interior_maximal (fun t ht ↦ by simpa [integrableExpSet] using hint (-t) (neg_pos.2 ht))
+      isOpen_Iio
+  refine (analyticOnNhd_cgf.comp (analyticOnNhd_id.neg (s := Ioi 0))
+    fun s hs ↦ hsub (neg_lt_zero.2 hs)).congr isOpen_Ioi fun s _ ↦ ?_
+  simp [logLaplace_def]
 
 /-- **A measure on `ℝ` is determined by its Laplace exponent on `(0, ∞)`.** If two nonzero measures
 integrate `e^{-s x}` for every `s > 0` and their Laplace exponents agree on `(0, ∞)`, then they are

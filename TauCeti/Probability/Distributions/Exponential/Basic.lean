@@ -46,6 +46,7 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `integrable_expMeasure_iff`, `integral_expMeasure_eq`,
   `integrable_expMeasure_iff_integrableOn_Ioi`, `integral_expMeasure_eq_integral_Ioi` —
   integrability and integration against the exponential law, transferred to the real density;
+* `lintegral_expMeasure_eq_lintegral_Ioi` — the same for integrals of nonnegative functions;
 * `ae_pos_of_hasLaw_expMeasure`, `pos_of_hasLaw_expMeasure` — an exponential random variable is
   almost surely positive, and on a probability space its rate is positive;
 * `integrable_pow_expMeasure` — every moment is integrable (for `r ≤ 0` the measure is zero);
@@ -89,7 +90,9 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
   rate `d * r`.
 * `nnrealExpMeasure`, `hasLaw_nnrealExpMeasure_iff` — the exponential measure transported to `ℝ≥0`
   and its law equivalence with `expMeasure`; `lintegral_coe_nnrealExpMeasure` — its mean `r⁻¹`;
-  `nnrealExpMeasure_setOf_lt` — its tail probabilities.
+  `nnrealExpMeasure_setOf_lt`, `nnrealExpMeasure_Ioi` — its tail probabilities;
+  `lintegral_nnrealExpMeasure_eq_lintegral_Ioi` — integration against its density;
+  `setLIntegral_Ioi_nnrealExpMeasure` — its memorylessness, for integrals of functions.
 
 ## References
 
@@ -139,6 +142,18 @@ theorem expMeasure_eq_withDensity_restrict_Ioi (r : ℝ) :
   -- Mathlib defines the exponential measure and density as the shape-one Gamma versions.
   change gammaMeasure 1 r = (volume.restrict (Ioi (0 : ℝ))).withDensity (gammaPDF 1 r)
   exact gammaMeasure_eq_withDensity_restrict_Ioi 1 r
+
+/-- The integral of a nonnegative function under the exponential law, as an integral against the
+exponential density on `(0, ∞)`. This holds for every `r`: for `r ≤ 0` both sides are zero. No
+measurability is needed. -/
+theorem lintegral_expMeasure_eq_lintegral_Ioi (r : ℝ) (g : ℝ → ℝ≥0∞) :
+    ∫⁻ x, g x ∂expMeasure r = ∫⁻ x in Ioi 0, ENNReal.ofReal (r * exp (-(r * x))) * g x := by
+  have hm : Measurable (exponentialPDF r) := (measurable_exponentialPDFReal r).ennreal_ofReal
+  rw [expMeasure_eq_withDensity_restrict_Ioi,
+    lintegral_withDensity_eq_lintegral_mul_non_measurable _ hm
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
+  rw [Pi.mul_apply, exponentialPDF_eq, ite_eq_left (le_of_lt hx)]
 
 /-- The measure `expMeasure r` is concentrated on the positive reals, for every `r`. For `0 < r`
 this says an exponential random variable is almost surely positive; for `r ≤ 0` the measure is
@@ -637,6 +652,11 @@ noncomputable def nnrealExpMeasure (r : ℝ) : Measure ℝ≥0 :=
 theorem nnrealExpMeasure_def (r : ℝ) :
     nnrealExpMeasure r = (expMeasure r).map Real.toNNReal := (rfl)
 
+/-- The exponential measure of nonpositive rate on `ℝ≥0` is zero. -/
+@[simp]
+theorem nnrealExpMeasure_of_nonpos {r : ℝ} (hr : r ≤ 0) : nnrealExpMeasure r = 0 := by
+  rw [nnrealExpMeasure_def, expMeasure_of_nonpos hr, Measure.map_zero]
+
 /-- At unit rate, `nnrealExpMeasure` is the measure with density `e⁻ˣ` on the nonnegative real
 half-line, transported to `ℝ≥0`.  The displayed `if` makes the zero density on negative reals
 explicit before the transport. -/
@@ -662,7 +682,7 @@ theorem isProbabilityMeasure_nnrealExpMeasure {r : ℝ} (hr : 0 < r) :
 positive rate and the zero measure otherwise. -/
 instance isFiniteMeasure_nnrealExpMeasure (r : ℝ) : IsFiniteMeasure (nnrealExpMeasure r) := by
   rcases le_or_gt r 0 with hr | hr
-  · rw [nnrealExpMeasure_def, expMeasure_of_nonpos hr, Measure.map_zero]
+  · rw [nnrealExpMeasure_of_nonpos hr]
     infer_instance
   · have := isProbabilityMeasure_nnrealExpMeasure hr
     infer_instance
@@ -674,8 +694,7 @@ integral. This holds for every rate: for `r ≤ 0` the measure is zero and so is
 theorem lintegral_coe_nnrealExpMeasure (r : ℝ) :
     ∫⁻ x, (x : ℝ≥0∞) ∂nnrealExpMeasure r = ENNReal.ofReal r⁻¹ := by
   rcases le_or_gt r 0 with hr | hr
-  · simp [nnrealExpMeasure_def, expMeasure_of_nonpos hr,
-      ENNReal.ofReal_of_nonpos (inv_nonpos.2 hr)]
+  · simp [nnrealExpMeasure_of_nonpos hr, ENNReal.ofReal_of_nonpos (inv_nonpos.2 hr)]
   have := isProbabilityMeasure_expMeasure hr
   rw [nnrealExpMeasure_def, lintegral_map (by fun_prop) measurable_real_toNNReal,
     ← integral_id_expMeasure hr, ofReal_integral_eq_lintegral_ofReal (f := fun x ↦ x)
@@ -700,6 +719,60 @@ theorem nnrealExpMeasure_setOf_lt {r : ℝ} (hr : 0 < r) (t : ℝ) :
   rw [← measure_Ioi_expMeasure hr, ← nnrealExpMeasure_map_coe,
     Measure.map_apply measurable_coe_nnreal_real measurableSet_Ioi]
   simp only [preimage, mem_Ioi]
+
+/-- The integral of a function under the exponential law on `ℝ≥0`, as an integral against the
+exponential density on `(0, ∞)`. This holds for every rate: for a nonpositive rate both sides are
+zero. No measurability is needed. -/
+theorem lintegral_nnrealExpMeasure_eq_lintegral_Ioi (r : ℝ) (g : ℝ≥0 → ℝ≥0∞) :
+    ∫⁻ t, g t ∂nnrealExpMeasure r =
+      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (r * exp (-(r * t))) * g t.toNNReal := by
+  have hemb : MeasurableEmbedding ((↑) : ℝ≥0 → ℝ) :=
+    NNReal.isClosedEmbedding_coe.measurableEmbedding
+  have hcoe : ∫⁻ t, g t ∂nnrealExpMeasure r = ∫⁻ t, g t.toNNReal ∂expMeasure r := by
+    rw [← nnrealExpMeasure_map_coe, hemb.lintegral_map]
+    simp only [Real.toNNReal_coe]
+  rw [hcoe, lintegral_expMeasure_eq_lintegral_Ioi]
+
+/-- The tail probability of the exponential law of positive rate on `ℝ≥0`, above a threshold in
+`ℝ≥0`. For a real threshold, see `nnrealExpMeasure_setOf_lt`. -/
+@[simp]
+theorem nnrealExpMeasure_Ioi {r : ℝ} (hr : 0 < r) (s : ℝ≥0) :
+    nnrealExpMeasure r (Ioi s) = ENNReal.ofReal (exp (-(r * s))) := by
+  simpa only [NNReal.coe_lt_coe, NNReal.coe_nonneg, ↓reduceIte, Ioi_def] using
+    nnrealExpMeasure_setOf_lt hr s
+
+/-- Every singleton of `ℝ≥0` has zero exponential measure, for every rate. -/
+instance nullSingletonClass_nnrealExpMeasure (r : ℝ) :
+    NullSingletonClass (nnrealExpMeasure r) where
+  measure_singleton x := by
+    rw [← measure_singleton (μ := expMeasure r) (x : ℝ), ← nnrealExpMeasure_map_coe,
+      Measure.map_apply measurable_coe_nnreal_real (measurableSet_singleton _)]
+    congr 1
+    ext y
+    simp
+
+/-- **Memorylessness on `ℝ≥0`, in integral form.** Under the exponential law on `ℝ≥0`, the integral
+of a function beyond a threshold `s` is the probability of exceeding `s` times the integral of the
+function translated by `s`. This holds for every rate: for a nonpositive rate the measure is
+zero. -/
+theorem setLIntegral_Ioi_nnrealExpMeasure (r : ℝ) (s : ℝ≥0) (g : ℝ≥0 → ℝ≥0∞) :
+    ∫⁻ x in Ioi s, g x ∂nnrealExpMeasure r =
+      nnrealExpMeasure r (Ioi s) * ∫⁻ x, g (s + x) ∂nnrealExpMeasure r := by
+  have hemb : MeasurableEmbedding ((↑) : ℝ≥0 → ℝ) :=
+    NNReal.isClosedEmbedding_coe.measurableEmbedding
+  have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' Ioi (s : ℝ) = Ioi s := by
+    ext
+    simp
+  -- The excess over `s` is a nonnegative real number, so translate back through `Real.toNNReal`.
+  have h := setLIntegral_Ioi_comp_sub_expMeasure (r := r) s.coe_nonneg
+    fun y ↦ g (s + y.toNNReal)
+  rw [← nnrealExpMeasure_map_coe, hemb.restrict_map, hemb.lintegral_map, hemb.lintegral_map,
+    hemb.map_apply, hpre] at h
+  simp only [Real.toNNReal_coe] at h
+  rw [← h]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
+  rw [← NNReal.coe_sub (mem_Ioi.1 hx).le, Real.toNNReal_coe,
+    add_tsub_cancel_of_le (mem_Ioi.1 hx).le]
 
 /-- Coercing `nnrealExpMeasure r` to `ℝ≥0∞` agrees with pushing `expMeasure r` forward by
 `ENNReal.ofReal`, for every rate `r`. -/
@@ -781,6 +854,11 @@ theorem integrable_exp_mul_expMeasure_iff (hX : HasLaw X (expMeasure r) P)
   rw [← TauCeti.Probability.integrable_exp_mul_expMeasure_iff (t := t) hr, ← hX.map_eq,
     integrable_map_measure (by fun_prop) hX.aemeasurable]
   simp only [Function.comp_def]
+
+/-- A measure under which some random variable has the exponential law of nonpositive rate is zero,
+because that law is the zero measure. -/
+theorem eq_zero_of_expMeasure_of_nonpos (hX : HasLaw X (expMeasure r) P) (hr : r ≤ 0) : P = 0 :=
+  (Measure.map_eq_zero_iff hX.aemeasurable).1 (by rw [hX.map_eq, expMeasure_of_nonpos hr])
 
 /-- The moment-generating function of an exponential random variable on its integrability
 domain. -/
