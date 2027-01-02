@@ -898,14 +898,17 @@ theorem ker_mfderiv_delzantQuotientMk_eq_comap (x : delzantLevel i u c) :
   (hΔ.ker_mfderiv_delzantQuotientMk hi x).trans
     (Toric.orbitTangent_fundamental_kernelTorus _ _ hi x)
 
+omit [FiniteDimensional ℝ V] in
 /-- **The Delzant quotient has dimension `2 dim V`.** At each point `x` of the level, the projection
 `Z → M_Δ` is a submersion whose vertical tangent vectors are carried by the inclusion
 isomorphically onto the orbit directions `𝔫 · x`, of dimension `dim 𝔫 = d - n` since the
 infinitesimal action of the kernel torus is free on the level. As `Z` has dimension `d + n`, the
 model space of `M_Δ` has dimension `2n`, where `n = dim V`. -/
 theorem finrank_delzantQuotientModelSpace :
+    haveI := hΔ.finiteDimensional
     finrank ℝ (ProperSMul.QuotientModelSpace (kernelTorusLieAlgebra i u)
       (Fin (Fintype.card ι + finrank ℝ V) → ℝ)) = 2 * finrank ℝ V := by
+  have := hΔ.finiteDimensional
   -- The level is nonempty, since its image under the moment map is the polytope `Δ`.
   obtain ⟨y, hy⟩ := hΔ.nonempty
   rw [← setOf_exists_mem_delzantLevel i u c] at hy

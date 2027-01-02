@@ -449,13 +449,14 @@ end DelzantQuotient
 `(ℝ / 2πℤ)^ι / N_Δ` that fixes every point of the Delzant quotient is trivial; indeed it already
 acts freely over the interior of `Δ`. Equivalently, an element of `(ℝ / 2πℤ)^ι` acts trivially on
 `M_Δ` exactly when it lies in the kernel torus `N_Δ`. -/
-theorem IsDelzant.faithfulVAdd_delzantQuotient [FiniteDimensional ℝ V] (hΔ : IsDelzant i u c)
-    (hi : IsIntegralLattice i) :
+theorem IsDelzant.faithfulVAdd_delzantQuotient (hΔ : IsDelzant i u c)
+    (hi : Function.Injective i) :
     FaithfulVAdd ((ι → AddCircle (2 * π)) ⧸ (facetTorusHom i u (2 * π)).ker)
       (DelzantQuotient i u c) := by
-  have hβ := surjective_linearCombination_real hi.span_range_eq_top hΔ.surjective_linearCombination
+  have hβ := surjective_linearCombination_real_of_isBounded hΔ.isBounded hΔ.nonempty
+  have := hΔ.finiteDimensional
   -- A point of `M_Δ` over an interior point of `Δ`.
-  obtain ⟨y, hy, hy₀⟩ := hΔ.exists_activeSet_eq_empty hi.injective
+  obtain ⟨y, hy, hy₀⟩ := hΔ.exists_activeSet_eq_empty hi
   rw [← DelzantQuotient.range_reducedMomentMap hβ] at hy
   obtain ⟨q, rfl⟩ := hy
   refine ⟨fun {θ θ'} h ↦ sub_eq_zero.1 ?_⟩

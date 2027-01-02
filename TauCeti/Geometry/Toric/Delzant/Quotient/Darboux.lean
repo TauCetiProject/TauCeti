@@ -260,7 +260,7 @@ theorem eval₂_delzantQuotientSymplecticForm_mfderiv_vertexChart_symm
   simp only [ContinuousLinearMap.coe_comp, Function.comp_apply]
   exact (stdSymplecticForm_fderiv_vertexLift hv hi hvP hw _ _).symm
 
-omit [Fintype (activeSet (facetPairing i u) c v)] in
+omit [FiniteDimensional ℝ V] [Fintype (activeSet (facetPairing i u) c v)] in
 include hΔ hi hv in
 /-- The source and target model spaces of a vertex chart have the same dimension `2 dim V`: the
 active normals at a smooth vertex form a basis of the lattice, of rank `dim V`. -/
