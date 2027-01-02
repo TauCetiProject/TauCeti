@@ -24,6 +24,7 @@ algebra maps does.
   maps the rational point of `p'` to the rational point of `p`.
 * `AlgHom.toSection`, `AlgHom.toUnit_comp_toSection` and `AlgHom.toSection_bijective` identify
   the sections of `Spec A` over `Spec R` with the algebra maps `A → R`.
+* `AlgHom.toUnit_algSpec_comp_toSection`: the base change of such a section to an `R`-algebra.
 -/
 
 public section
@@ -99,6 +100,14 @@ theorem toUnit_comp_toSection (q : A →ₐ[R] R) :
     toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ q.toSection =
       (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op := by
   rw [toSection, IsIso.hom_inv_id_assoc]
+
+/-- The base change of the section of `q` to an `R`-algebra `B` is the spectrum of `A → R → B`. For
+`B = R`, `simp` uses `AlgHom.toUnit_comp_toSection` instead. -/
+@[reassoc (attr := simp low)]
+theorem toUnit_algSpec_comp_toSection {B : Type u} [CommRing B] [Algebra R B] (q : A →ₐ[R] R) :
+    toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R B))) ≫ q.toSection =
+      (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom ((Algebra.ofId R B).comp q)).op := by
+  rw [CommAlgCat.ofHom_comp, op_comp, Functor.map_comp, ← toUnit_comp_toSection, comp_toUnit_assoc]
 
 /-- Each section of `Spec A` over `Spec R` is the section of exactly one homomorphism `A → R`. -/
 theorem toSection_bijective :

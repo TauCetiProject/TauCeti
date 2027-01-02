@@ -58,6 +58,8 @@ elements has no proper subgroup of index less than `p`.
   centre already lies inside `Γ`.
 * `Subgroup.relIndex_sup_of_le_normalizer`: if `H` normalises `N`, the relative index of `H` in
   `H ⊔ N` is that in `N`.
+* `Subgroup.relIndex_sup_dvd_card`: if `H` normalises `N`, the relative index of `H` in `H ⊔ N`
+  divides the order of `N`.
 * `Subgroup.relIndex_sup_left_of_le`: a subgroup containing a normal subgroup `N` has the same
   relative index in `N ⊔ H` as in `H`.
 * `Subgroup.index_sup_eq_mul_index_sup_subgroupOf`: for a normal subgroup `N` and `H' ≤ H`, the
@@ -481,6 +483,14 @@ theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer 
   relIndex_eq_relIndex_of_subset_mul le_sup_right
     (by rw [sup_comm, coe_mul_of_right_le_normalizer_left N H hH])
 
+/-- If `H` normalises `N`, the relative index of `H` in `H ⊔ N` divides the order of `N`. -/
+@[to_additive
+  /-- If an additive subgroup `H` normalises `N`, the relative index of `H` in `H ⊔ N` divides the
+  order of `N`. -/]
+theorem relIndex_sup_dvd_card {H N : Subgroup G} (hH : H ≤ normalizer N) :
+    H.relIndex (H ⊔ N) ∣ Nat.card N :=
+  relIndex_sup_of_le_normalizer hH ▸ relIndex_dvd_card H N
+
 /-- A normal subgroup `N` has the same index in a supplement `M` (a subgroup with `N ⊔ M = ⊤`) as
 in the whole group. -/
 @[to_additive
@@ -605,8 +615,7 @@ forces `H.index = 1`). -/
 theorem le_of_coprime_index {H N : Subgroup G} (hH : H ≤ normalizer N)
     (hcop : Nat.Coprime H.index (Nat.card N)) : N ≤ H :=
   le_sup_right.trans <| relIndex_eq_one.mp <| Nat.eq_one_of_dvd_coprimes hcop
-    (relIndex_dvd_index_of_le le_sup_left)
-    ((relIndex_sup_of_le_normalizer hH).symm ▸ relIndex_dvd_card H N)
+    (relIndex_dvd_index_of_le le_sup_left) (relIndex_sup_dvd_card hH)
 
 /-- If `N` normalizes `H`, then `[H ⊔ N : H] = [N : H ⊓ N]`, even if `H` is not normal in
 the ambient group. This is the index form of the second isomorphism theorem. -/
