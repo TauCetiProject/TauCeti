@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+import TauCeti.CategoryTheory.Functor.OfSequence
 
 /-!
 # Adic thickening systems
@@ -54,6 +55,8 @@ this functor is fully faithful with adic image morphisms.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.levelMap_eq_map`: for a diagram `ℕ ⥤ Scheme`, the level maps of the
+  tower of successor transitions are the maps from level zero.
 * `TauCeti.AlgebraicGeometry.AdicThickeningSystem.ker_levelMap_pow_succ_eq_bot`: the ideal sheaf of
   `X 0` in `X n` has `(n + 1)`-st power zero.
 * `TauCeti.AlgebraicGeometry.AdicThickeningSystem.isFirstOrderThickening_ι`: every step transition
@@ -90,6 +93,15 @@ theorem levelMap_zero (X : ℕ → Scheme.{u}) (ι : ∀ n, X n ⟶ X (n + 1)) :
 theorem levelMap_succ (X : ℕ → Scheme.{u}) (ι : ∀ n, X n ⟶ X (n + 1)) (n : ℕ) :
     levelMap X ι (n + 1) = levelMap X ι n ≫ ι n :=
   (rfl)
+
+/-- The level maps of the tower of successor transitions of a diagram `D` are the maps of `D` from
+level zero. -/
+theorem levelMap_eq_map (D : ℕ ⥤ Scheme.{u}) (n : ℕ) :
+    levelMap D.obj (fun i ↦ D.map (homOfLE (Nat.le_succ i))) n =
+      D.map (homOfLE (Nat.zero_le n)) :=
+  D.eq_map_homOfLE_of_succ
+    (fun k _ ↦ levelMap D.obj (fun i ↦ D.map (homOfLE (Nat.le_succ i))) k)
+    (levelMap_zero _ _) (fun k _ ↦ levelMap_succ _ _ k) (Nat.zero_le n)
 
 /-- If every transition of a tower is a thickening, then every level map `X 0 ⟶ X n` is a
 thickening. -/

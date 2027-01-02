@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FormalScheme.Thickening
+public import TauCeti.AlgebraicGeometry.FormalScheme.Thickening.Basic
 
 /-!
 # A formal scheme as the colimit of its thickenings
