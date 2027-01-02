@@ -24,8 +24,8 @@ connecting homomorphisms (`TauCeti.groupHomology.iteratedδ`) map `Hₙ(GL_n(R),
 coinvariants `Sₙ(R)` of its homology in degree `n`. This file defines the resulting homomorphism
 `TauCeti.topFrameδ k R n`, Suslin's `Hₙ(GL_n(R)) → Sₙ(R)`. It vanishes on the image of
 `Hₙ(GL_m(R))` for `m < n`, because `GL_m(R)` fixes a vector of the standard basis. For commutative
-`R` it is natural in the ring, its values for `n ≤ 1` are computed, and `δ₂` is computed on the class
-of `[diag(a, 1) | diag(1, b)] - [diag(1, b) | diag(a, 1)]` for units `a` and `b`.
+`R` it is natural in the ring, its values for `n ≤ 1` are computed, and `δ₂` is computed on the
+class of `[diag(a, 1) | diag(1, b)] - [diag(1, b) | diag(a, 1)]` for units `a` and `b`.
 
 ## The sign
 
@@ -203,7 +203,7 @@ theorem topFrameCoinvariantsMap_topFrameδ
     topFrameCoinvariantsMap k f n (topFrameδ k R n x) =
       topFrameδ k S n
         (map (GeneralLinearGroup.map f) (𝟙 (Rep.trivial k (GL (Fin n) R) k)) n x) := by
-  let Φ := (frameSystem_mapsTo (m := Fin n) f).chainComplexMap k
+  let Φ := (mapsTo_frameSystem (m := Fin n) f).chainComplexMap k
   have h0 : ((frameSystem R (Fin n)).chainComplexXZeroIso k
       (zero_mem_frameSystem_carrier_zero R (Fin n))).inv ≫ Φ.f 0 =
         𝟙 (Rep.trivial k (GL (Fin n) R) k) ≫ (Rep.resFunctor (GeneralLinearGroup.map f)).map
@@ -302,7 +302,7 @@ private def conePosition (a b : Rˣ) : (generalPositionSystem R (Fin 2)).carrier
 /-- The matrix of `(a⁻¹ e₁, b⁻¹ e₂, e₁ + e₂)`. -/
 private theorem coe_conePosition (a b : Rˣ) :
     (conePosition a b : Matrix (Fin 2) (Fin 3) R) = !![(↑a⁻¹ : R), 0, 1; 0, (↑b⁻¹ : R), 1] := by
-  rw [conePosition, ← map_inv, ColumnSystem.coe_smul, coe_standardGeneralPosition,
+  simp only [conePosition, ← map_inv, ColumnSystem.coe_smul, coe_standardGeneralPosition,
     MonoidHom.id_apply, GeneralLinearGroup.coe_diagonal_apply, mul_snocCol, Matrix.mul_one]
   ext i j
   induction j using Fin.lastCases with
@@ -404,7 +404,8 @@ theorem topFrameδ_two_homologicalCommutator [IsSemilocalRing R] (a b : Rˣ)
     fin_cases i <;> simp
   have h11 : (GeneralLinearGroup.diagonal ![(1 : Rˣ), 1])⁻¹ • E = E := by
     rw [show ![(1 : Rˣ), 1] = 1 by ext i; fin_cases i <;> simp, map_one, inv_one, one_smul]
-  obtain ⟨x, hx, hxt⟩ := exists_homologyπ_eq_of_topFrameHomologyι_eq k (B 1 b + B a 1 - B a b - B 1 1)
+  obtain ⟨x, hx, hxt⟩ := exists_homologyπ_eq_of_topFrameHomologyι_eq k
+    (B 1 b + B a 1 - B a b - B 1 1)
     (MonoidAlgebra.single (g'⁻¹ • E) 1 - MonoidAlgebra.single E 1 -
       (MonoidAlgebra.single ((g * g')⁻¹ • E) 1 - MonoidAlgebra.single E 1) +
         (MonoidAlgebra.single (g⁻¹ • E) 1 - MonoidAlgebra.single E 1)) (by

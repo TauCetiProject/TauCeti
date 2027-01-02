@@ -54,7 +54,7 @@ Over a commutative ring these terms are described up to the action of `GL_n(R)`:
 
 ## Main results
 
-* `TauCeti.generalPositionSystem_mapsTo`: homomorphisms of commutative rings preserve tuples in
+* `TauCeti.mapsTo_generalPositionSystem`: homomorphisms of commutative rings preserve tuples in
   general position.
 * `TauCeti.face_last_standardGeneralPosition`: the last face of `(e₁, …, eₙ, ∑ aᵢ eᵢ)` is the
   standard frame.
@@ -102,14 +102,15 @@ theorem mem_generalPositionSystem_carrier_iff {A : Matrix m (Fin p) R} :
         A.submatrix id s ∈ unimodularFrames R m (Fin r) :=
   Iff.rfl
 
-/-- A homomorphism of commutative rings sends vectors in general position to vectors in general position. -/
-theorem generalPositionSystem_mapsTo {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) :
+/-- A homomorphism of commutative rings sends vectors in general position to vectors in general
+position. -/
+theorem mapsTo_generalPositionSystem {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) :
     (generalPositionSystem R m).MapsTo (generalPositionSystem S m) f
       (GeneralLinearGroup.map f) where
   map_mem _ A hA := mem_generalPositionSystem_carrier_iff.2 fun _ hr s hs ↦ by
     rw [submatrix_map]
     exact f.map_mem_unimodularFrames (mem_generalPositionSystem_carrier_iff.1 hA hr s hs)
-  coe_apply_comp _ := (rfl)
+  coe_apply_comp _ := by ext; simp
 
 /-- At most `card m` vectors of `Rᵐ` are in general position exactly when they form a frame. -/
 theorem generalPositionSystem_carrier_eq_frameSystem_carrier_of_le (hp : p ≤ Fintype.card m) :

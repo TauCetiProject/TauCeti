@@ -92,7 +92,7 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
   every finite set of members with `p` columns has a vector prepending to each of them as a member,
   the cone on that vector contracting the cycles supported there.
-* `TauCeti.frameSystem_mapsTo`: homomorphisms of commutative rings preserve unimodular frames.
+* `TauCeti.mapsTo_frameSystem`: homomorphisms of commutative rings preserve unimodular frames.
 * `TauCeti.isZero_frameSystem_chainComplex_X_of_card_lt`: over a ring satisfying the
   rank condition, for instance a nontrivial commutative ring, the complex of frames of `Rᵐ` vanishes
   in the degrees above `card m`.
@@ -456,13 +456,11 @@ def MapsTo.chainComplexMap : F.chainComplex k ⟶
   comm' := by
     rintro _ p rfl
     have h1 := (Rep.resFunctor g).congr_map (F'.chainComplex_d k p)
-    have h2 : (Rep.resFunctor g).map (F'.chainComplexXIso k (p + 1)).inv ≫
-        (Rep.resFunctor g).map (F'.chainComplexXIso k (p + 1)).hom = 𝟙 _ := by
-      rw [← Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id]
     rw [Functor.map_comp, Functor.map_comp] at h1
     rw [Functor.mapHomologicalComplex_obj_d, h1, chainComplex_d]
     simp only [Category.assoc, Iso.inv_hom_id_assoc]
-    rw [reassoc_of% h2, h.toRepRes_map_comp_d_assoc k p]
+    rw [Iso.inv_hom_id_map_assoc (F'.chainComplexXIso k (p + 1)) (Rep.resFunctor g),
+      h.toRepRes_map_comp_d_assoc k p]
 
 /-- The chain map which applies `f` to the entries, through the identifications
 `chainComplexXIso`. -/
@@ -741,12 +739,12 @@ theorem zero_mem_frameSystem_carrier_zero : 0 ∈ (frameSystem R m).carrier 0 :=
   exact mem_unimodularFrames_iff.2 ⟨0, Subsingleton.elim _ _⟩
 
 /-- A homomorphism of commutative rings sends unimodular frames to unimodular frames. -/
-theorem frameSystem_mapsTo {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) :
+theorem mapsTo_frameSystem {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) :
     (frameSystem R m).MapsTo (frameSystem S m) f (GeneralLinearGroup.map f) where
   map_mem _ _ hA := by
     rw [frameSystem_carrier] at hA ⊢
     exact f.map_mem_unimodularFrames hA
-  coe_apply_comp _ := (rfl)
+  coe_apply_comp _ := by ext; simp
 
 /-- Over a ring satisfying the rank condition, for instance a nontrivial commutative ring, the
 augmented complex of frames of `Rᵐ` vanishes in the degrees above the rank `card m`, there being no
