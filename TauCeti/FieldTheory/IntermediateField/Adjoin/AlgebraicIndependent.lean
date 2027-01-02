@@ -320,10 +320,8 @@ theorem isIntegrallyClosedIn_adjoin (hx : AlgebraicIndependent k x) :
     (MvPolynomial.map (algebraMap k A) p - MvPolynomial.C c * MvPolynomial.map (algebraMap k A) q)
     (by simp [MvPolynomial.aeval_map_algebraMap, c, hpq, hq, IntermediateField.algebraMap_apply])
   obtain ⟨m, hm⟩ := MvPolynomial.exists_coeff_ne_zero (p := q) fun h ↦ hq (by rw [h, map_zero])
-  have hcoeff := congrArg (fun p ↦ p.coeff m) h
-  simp only [AddMonoidAlgebra.coeff_sub, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map,
-    AddMonoidAlgebra.coeff_zero, FunLike.coe_sub, FunLike.coe_zero, Pi.sub_apply, Pi.zero_apply,
-    sub_eq_zero] at hcoeff
+  have hcoeff := congrArg (fun p ↦ p.coeff m) (sub_eq_zero.1 h)
+  simp only [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map] at hcoeff
   refine ⟨p.coeff m / q.coeff m, Subtype.ext ?_⟩
   have := congrArg (algebraMap A E) (eq_div_of_mul_eq ((map_ne_zero _).2 hm) hcoeff.symm)
   rw [← map_div₀, ← IsScalarTower.algebraMap_apply] at this

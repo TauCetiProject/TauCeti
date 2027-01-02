@@ -8,10 +8,14 @@ module
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.Algebra.Algebra.SMulDistribClass
+import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
+import TauCeti.Algebra.Ring.Action.End
 import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # Function fields in which given elements become norms
@@ -50,7 +54,10 @@ statements on the cyclic extension `E / F` to the case in which given units are 
   coordinates, and the action of `G` on them.
 * `TauCeti.NormTorsor.isTranscendenceBasis_coord`, `TauCeti.NormTorsor.adjoin_coord`: `L` is purely
   transcendental over `E` in the `z_{i,g}` with `g ≠ 1`.
+* `TauCeti.NormTorsor.liftAlgHom`: independent elements with the same relations in an extension `M`
+  of `E` define an embedding of `L` into `M`.
 * `TauCeti.NormTorsor.exists_algEquiv`: these properties characterize `L` and its action.
+* `TauCeti.NormTorsor.functionField_def`: `K` is the fixed field of `G`.
 * `TauCeti.NormTorsor.norm_coord`: the norm of `z_{i,g}` from `L` to `K` is `b i`.
 * `TauCeti.NormTorsor.isIntegrallyClosedIn_functionField`: `F` is algebraically closed in `K`.
 * `TauCeti.NormTorsor.trdeg_functionField`: `K` has transcendence degree `#ι (#G - 1)` over `F`.
@@ -112,48 +119,29 @@ omit [Group G] in
 private theorem liftPoint_mk_X [Fintype G] {R : Type*} [CommRing R] [Algebra E R] [Algebra F R]
     [IsScalarTower F E R] (z : ι → G → R) (hz : ∀ i, ∏ g, z i g = algebraMap F R (b i))
     (p : ι × G) : liftPoint G E b z hz (Ideal.Quotient.mk _ (X p)) = z p.1 p.2 := by
-  exact aeval_X _ p
+  rw [← Ideal.Quotient.mkₐ_eq_mk E, ← AlgHom.comp_apply, liftPoint, Ideal.Quotient.liftₐ_comp,
+    aeval_X]
 
 /-! ### Comparison with Laurent polynomials -/
 
-section Laurent
-
-/-- The monomials in the variables `z_{i,g}` for `g ≠ 1`. -/
-private noncomputable abbrev monomials (ι : Type x) :
-    Submonoid (MvPolynomial (ι × {g : G // g ≠ 1}) E) :=
-  Submonoid.closure (Set.range X)
-
-/-- Laurent polynomials over `E` in the variables `z_{i,g}` for `g ≠ 1`. -/
-private abbrev Laurent (ι : Type x) : Type (max v w x) :=
-  Localization (monomials G E ι)
-
-variable (ι) in
-private theorem monomials_le_nonZeroDivisors : monomials G E ι ≤ nonZeroDivisors _ := by
-  rw [Submonoid.closure_le]
-  rintro _ ⟨p, rfl⟩
-  exact mem_nonZeroDivisors_of_ne_zero (X_ne_zero p)
-
-/-- The variable `z_{i,g}` for `g ≠ 1`, as a unit of the ring of Laurent polynomials. -/
-private noncomputable def varUnit (p : ι × {g : G // g ≠ 1}) : (Laurent G E ι)ˣ :=
-  (IsLocalization.map_units (M := monomials G E ι) (Laurent G E ι)
-    ⟨X p, Submonoid.subset_closure ⟨p, rfl⟩⟩).unit
-
-/-- The coordinates `z_{i,g}` as Laurent polynomials: `z_{i,1} = b_i / ∏_{g ≠ 1} z_{i,g}`. -/
+/-- The coordinates `z_{i,g}` as Laurent polynomials over `E` in the `z_{i,g}` with `g ≠ 1`:
+`z_{i,1} = b_i / ∏_{g ≠ 1} z_{i,g}`. -/
 private noncomputable def laurentCoord [Fintype G] [DecidableEq G] (i : ι) (g : G) :
-    (Laurent G E ι)ˣ :=
+    (LaurentRing E (ι × {g : G // g ≠ 1}))ˣ :=
   if h : g = 1 then
-    Units.map (algebraMap F (Laurent G E ι)).toMonoidHom (b i) /
-      ∏ k : {g : G // g ≠ 1}, varUnit G E (i, k)
-  else varUnit G E (i, ⟨g, h⟩)
+    Units.map (algebraMap F (LaurentRing E (ι × {g : G // g ≠ 1}))).toMonoidHom (b i) /
+      ∏ k : {g : G // g ≠ 1}, LaurentRing.unitX (R := E) (i, k)
+  else LaurentRing.unitX (R := E) (i, ⟨g, h⟩)
 
 private theorem laurentCoord_of_ne [Fintype G] [DecidableEq G] (i : ι) (g : {g : G // g ≠ 1}) :
-    laurentCoord G E b i g = varUnit G E (i, g) := by
+    laurentCoord G E b i g = LaurentRing.unitX (R := E) (i, g) := by
   simp [laurentCoord, g.property]
 
 private theorem prod_laurentCoord [Fintype G] [DecidableEq G] (i : ι) :
-    ∏ g, (laurentCoord G E b i g : Laurent G E ι) = algebraMap F (Laurent G E ι) (b i) := by
+    ∏ g, (laurentCoord G E b i g : LaurentRing E (ι × {g : G // g ≠ 1})) =
+      algebraMap F (LaurentRing E (ι × {g : G // g ≠ 1})) (b i) := by
   have : ∏ g, laurentCoord G E b i g =
-      Units.map (algebraMap F (Laurent G E ι)).toMonoidHom (b i) := by
+      Units.map (algebraMap F (LaurentRing E (ι × {g : G // g ≠ 1}))).toMonoidHom (b i) := by
     rw [Fintype.prod_eq_mul_prod_subtype_ne _ 1]
     simp_rw [laurentCoord_of_ne]
     rw [laurentCoord, dite_eq_left rfl, div_mul_cancel]
@@ -170,38 +158,21 @@ private theorem isUnit_mk_X [Finite G] (p : ι × G) :
 
 /-- The coordinate ring is the ring of Laurent polynomials in the variables `z_{i,g}`, `g ≠ 1`. -/
 private theorem exists_algEquiv_laurent [Finite G] :
-    ∃ e : CoordRing G E b ≃ₐ[E] Laurent G E ι, ∀ i (g : {g : G // g ≠ 1}),
-      e (Ideal.Quotient.mk _ (X (i, (g : G)))) =
-        algebraMap (MvPolynomial (ι × {g : G // g ≠ 1}) E) _ (X (i, g)) := by
+    ∃ e : LaurentRing E (ι × {g : G // g ≠ 1}) ≃ₐ[E] CoordRing G E b, ∀ p,
+      e (LaurentRing.X p) = Ideal.Quotient.mk _ (X (p.1, (p.2 : G))) := by
   classical
   have := Fintype.ofFinite G
-  let f : CoordRing G E b →ₐ[E] Laurent G E ι :=
+  let f : CoordRing G E b →ₐ[E] LaurentRing E (ι × {g : G // g ≠ 1}) :=
     liftPoint G E b (fun i g ↦ laurentCoord G E b i g) (prod_laurentCoord G E b)
-  let g₀ : MvPolynomial (ι × {g : G // g ≠ 1}) E →ₐ[E] CoordRing G E b :=
-    aeval fun p ↦ Ideal.Quotient.mk _ (X (p.1, (p.2 : G)))
-  have hg₀ (y : monomials G E ι) : IsUnit (g₀ y) := by
-    obtain ⟨y, hy⟩ := y
-    induction hy using Submonoid.closure_induction with
-    | mem _ h =>
-      obtain ⟨p, rfl⟩ := h
-      simpa [g₀] using isUnit_mk_X G E b _
-    | one => simp
-    | mul x y _ _ hx hy => simpa using ⟨hx, hy⟩
-  let g : Laurent G E ι →ₐ[E] CoordRing G E b :=
-    IsLocalization.liftAlgHom (M := monomials G E ι) (f := g₀) hg₀
-  have hf (i : ι) (k : {g : G // g ≠ 1}) : f (Ideal.Quotient.mk _ (X (i, (k : G)))) =
-      algebraMap (MvPolynomial (ι × {g : G // g ≠ 1}) E) _ (X (i, k)) := by
-    simp only [f, liftPoint_mk_X, laurentCoord_of_ne]
-    rfl
-  have hg (i : ι) (k : {g : G // g ≠ 1}) :
-      g (varUnit G E (i, k)) = Ideal.Quotient.mk _ (X (i, (k : G))) := by
-    change g (algebraMap (MvPolynomial (ι × {g : G // g ≠ 1}) E) _ (X (i, k))) = _
-    simp [g, g₀]
-  refine ⟨.ofAlgHom f g ?_ ?_, hf⟩
-  · refine IsLocalization.algHom_ext (monomials G E ι) (MvPolynomial.algHom_ext fun p ↦ ?_)
-    change f (g (varUnit G E p)) = _
-    rw [hg, hf]
-    rfl
+  let g : LaurentRing E (ι × {g : G // g ≠ 1}) →ₐ[E] CoordRing G E b :=
+    LaurentRing.aeval fun p ↦ (isUnit_mk_X G E b (p.1, (p.2 : G))).unit
+  have hf (i : ι) (k : {g : G // g ≠ 1}) :
+      f (Ideal.Quotient.mk _ (X (i, (k : G)))) = LaurentRing.X (i, k) := by
+    simp only [f, liftPoint_mk_X, laurentCoord_of_ne, LaurentRing.val_unitX]
+  have hg (p : ι × {g : G // g ≠ 1}) :
+      g (LaurentRing.X p) = Ideal.Quotient.mk _ (X (p.1, (p.2 : G))) := by
+    simp only [g, LaurentRing.aeval_X, IsUnit.unit_spec]
+  refine ⟨.ofAlgHom g f ?_ ?_, hg⟩
   · refine Ideal.Quotient.algHom_ext _ (MvPolynomial.algHom_ext fun ⟨i, k⟩ ↦ ?_)
     obtain rfl | hk := eq_or_ne k 1
     · -- The product over all of `G` is `b_i` on both sides.
@@ -209,15 +180,14 @@ private theorem exists_algEquiv_laurent [Finite G] :
       rw [← AlgHom.commutes (g.restrictScalars F), ← prod_laurentCoord, map_prod,
         Fintype.prod_eq_mul_prod_subtype_ne _ 1,
         Fintype.prod_eq_mul_prod_subtype_ne (fun k ↦ g.restrictScalars F _) 1] at h
-      simp_rw [laurentCoord_of_ne, AlgHom.restrictScalars_apply, hg] at h
+      simp_rw [laurentCoord_of_ne, AlgHom.restrictScalars_apply, LaurentRing.val_unitX, hg] at h
       simpa [f] using ((IsUnit.prod_univ_iff.2 fun k ↦ isUnit_mk_X G E b _).mul_right_cancel h).symm
-    · simpa [f, laurentCoord_of_ne G E b i ⟨k, hk⟩] using hg i ⟨k, hk⟩
-
-end Laurent
+    · simpa [f, laurentCoord_of_ne G E b i ⟨k, hk⟩] using hg (i, ⟨k, hk⟩)
+  · exact LaurentRing.algHom_ext fun ⟨i, k⟩ ↦ by
+      rw [AlgHom.comp_apply, hg, hf, AlgHom.id_apply]
 
 private theorem isDomain_coordRing [Finite G] : IsDomain (CoordRing G E b) :=
-  have := IsLocalization.isDomain_localization (monomials_le_nonZeroDivisors G E ι)
-  (exists_algEquiv_laurent G E b).choose.toMulEquiv.isDomain _
+  (exists_algEquiv_laurent G E b).choose.symm.toMulEquiv.isDomain _
 
 /-! ### The action of the Galois group -/
 
@@ -246,20 +216,16 @@ private theorem relations_le_comap (g : G) :
 /-- The action of `G` on the coordinate ring. -/
 @[instance_reducible]
 private noncomputable def action : MulSemiringAction G (CoordRing G E b) :=
-  let φ (g : G) : CoordRing G E b →+* CoordRing G E b :=
+  let φ₀ (g : G) : CoordRing G E b →+* CoordRing G E b :=
     Ideal.quotientMap _ (polyHom G E ι g) (relations_le_comap G E b g)
-  have hone : φ 1 = RingHom.id _ := by
-    refine Ideal.Quotient.ringHom_ext (MvPolynomial.ringHom_ext ?_ ?_) <;> simp [φ, polyHom]
-  have hmul (g h : G) : φ (g * h) = (φ g).comp (φ h) := by
+  have hone : φ₀ 1 = 1 := by
+    refine Ideal.Quotient.ringHom_ext (MvPolynomial.ringHom_ext ?_ ?_) <;> simp [φ₀, polyHom]
+  have hmul (g h : G) : φ₀ (g * h) = φ₀ g * φ₀ h := by
     refine Ideal.Quotient.ringHom_ext (MvPolynomial.ringHom_ext ?_ ?_) <;>
-      simp [φ, polyHom, mul_smul, mul_assoc]
-  { smul g x := φ g x
-    one_smul x := congrArg (· x) hone
-    mul_smul g h x := congrArg (· x) (hmul g h)
-    smul_zero g := map_zero (φ g)
-    smul_add g := map_add (φ g)
-    smul_one g := map_one (φ g)
-    smul_mul g := map_mul (φ g) }
+      simp [φ₀, polyHom, mul_assoc]
+  let : SMul G (CoordRing G E b) := ⟨fun g x ↦ φ₀ g x⟩
+  TauCeti.MulSemiringAction.ofMonoidHom
+    { toFun := φ₀, map_one' := hone, map_mul' := hmul } fun _ _ ↦ rfl
 
 end Action
 
@@ -299,8 +265,8 @@ private instance : IsScalarTower F (CoordRing G E b) (SplitFunctionField G E b) 
 private instance : IsFractionRing (CoordRing G E b) (SplitFunctionField G E b) := by
   exact inferInstanceAs (IsFractionRing (CoordRing G E b) (FractionRing (CoordRing G E b)))
 
-/-- The coordinate `z_{i,g}` on the torsor `N_{E/F}(z_i) = b i` over `E`. It is the conjugate by `g`
-of the solution `z_i = z_{i,1}`. -/
+/-- The coordinate `z_{i,g}` in the function field over `E`. If `G` is the Galois group of `E / F`,
+it is the conjugate by `g` of the solution `z_i = z_{i,1}` of `N_{E/F}(z_i) = b i`. -/
 noncomputable def coord (i : ι) (g : G) : SplitFunctionField G E b :=
   algebraMap (CoordRing G E b) _ (Ideal.Quotient.mk _ (X (i, g)))
 
@@ -319,29 +285,14 @@ theorem coord_ne_zero (i : ι) (g : G) : coord G E b i g ≠ 0 := by
     exact (_root_.map_ne_zero _).2 (b i).ne_zero
   exact Finset.prod_ne_zero_iff.1 h g (Finset.mem_univ g)
 
-/-- The inclusion of the polynomials in the `z_{i,g}`, `g ≠ 1`, into the coordinate ring. -/
-private noncomputable def polyInclusion :
-    MvPolynomial (ι × {g : G // g ≠ 1}) E →ₐ[E] CoordRing G E b :=
-  aeval fun p ↦ Ideal.Quotient.mk _ (X (p.1, (p.2 : G)))
-
-private theorem polyInclusion_injective : Function.Injective (polyInclusion G E b) := by
-  obtain ⟨e, he⟩ := exists_algEquiv_laurent G E b
-  have h : (e : CoordRing G E b →ₐ[E] Laurent G E ι).comp (polyInclusion G E b) =
-      IsScalarTower.toAlgHom E _ _ :=
-    MvPolynomial.algHom_ext fun p ↦ by simp [polyInclusion, he]
-  refine .of_comp (f := e) ?_
-  convert IsLocalization.injective (Laurent G E ι) (monomials_le_nonZeroDivisors G E ι)
-  exact congrArg DFunLike.coe h
-
 private theorem algebraicIndependent_coord :
     AlgebraicIndependent E fun p : ι × {g : G // g ≠ 1} ↦ coord G E b p.1 p.2 := by
-  have h : aeval (fun p : ι × {g : G // g ≠ 1} ↦ coord G E b p.1 p.2) =
-      (IsScalarTower.toAlgHom E (CoordRing G E b) (SplitFunctionField G E b)).comp
-        (polyInclusion G E b) :=
-    MvPolynomial.algHom_ext fun p ↦ by simp [polyInclusion, coord]
-  rw [AlgebraicIndependent, h]
-  exact (IsFractionRing.injective (CoordRing G E b) (SplitFunctionField G E b)).comp
-    (polyInclusion_injective G E b)
+  obtain ⟨e, he⟩ := exists_algEquiv_laurent G E b
+  have h := (LaurentRing.injective_iff_algebraicIndependent
+    ((IsScalarTower.toAlgHom E (CoordRing G E b) (SplitFunctionField G E b)).comp
+      (e : LaurentRing E (ι × {g : G // g ≠ 1}) →ₐ[E] CoordRing G E b))).1
+    ((IsFractionRing.injective (CoordRing G E b) (SplitFunctionField G E b)).comp e.injective)
+  simpa [he, coord] using h
 
 /-- The coordinates `z_{i,g}` with `g ≠ 1` generate the function field over `E`. -/
 theorem adjoin_coord :
@@ -362,18 +313,11 @@ theorem adjoin_coord :
       rw [eq_div_of_mul_eq h0 h]
       exact div_mem (M.algebraMap_mem _) (prod_mem fun g _ ↦ hne i g)
     · exact hne i ⟨g, hg⟩
-  have hring (x : CoordRing G E b) : algebraMap _ (SplitFunctionField G E b) x ∈ M := by
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    induction x using MvPolynomial.induction_on with
-    | C a =>
-      convert M.algebraMap_mem a
-      rw [IsScalarTower.algebraMap_apply E (CoordRing G E b)]
-      rfl
-    | add x y hx hy => simpa using add_mem hx hy
-    | mul_X x p hx => simpa [coord] using mul_mem hx (hmem p.1 p.2)
-  refine eq_top_iff.2 fun x _ ↦ ?_
-  obtain ⟨x, y, -, rfl⟩ := IsFractionRing.div_surjective (CoordRing G E b) x
-  exact div_mem (hring x) (hring y)
+  rw [eq_top_iff, ← IntermediateField.adjoin_image_eq_top_of_algebra_adjoin_eq_top (K := E)
+    (L := SplitFunctionField G E b) (relations G E b).adjoin_range_quotient_mk_X_eq_top,
+    IntermediateField.adjoin_le_iff]
+  rintro _ ⟨_, ⟨p, rfl⟩, rfl⟩
+  exact hmem p.1 p.2
 
 /-- The coordinates `z_{i,g}` with `g ≠ 1` are a transcendence basis of the function field
 over `E`. -/
@@ -416,15 +360,14 @@ theorem smul_coord (g : G) (i : ι) (h : G) : g • coord G E b i h = coord G E 
 instance : SMulDistribClass G E (SplitFunctionField G E b) where
   smul_distrib_smul g a x := by
     have h (a : E) : algebraMap E (SplitFunctionField G E b) a =
-        algebraMap (CoordRing G E b) _ (Ideal.Quotient.mk _ (C a)) :=
-      IsScalarTower.algebraMap_apply E (CoordRing G E b) _ a
+        algebraMap (CoordRing G E b) _ (Ideal.Quotient.mk _ (C a)) := by
+      rw [IsScalarTower.algebraMap_apply E (CoordRing G E b), ← MvPolynomial.algebraMap_eq,
+        Ideal.Quotient.mk_algebraMap]
     rw [Algebra.smul_def, Algebra.smul_def, smul_mul', h, h, smul_algebraMap_mk]
     simp [polyHom]
 
-instance : SMulCommClass G F (SplitFunctionField G E b) where
-  smul_comm g a x := by
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', IsScalarTower.algebraMap_apply F E,
-      ← algebraMap.coe_smul', smul_algebraMap]
+instance : SMulCommClass G F (SplitFunctionField G E b) :=
+  MulSemiringAction.smulCommClass_of_smulDistribClass F E G (SplitFunctionField G E b)
 
 instance [FaithfulSMul G E] : FaithfulSMul G (SplitFunctionField G E b) :=
   ⟨fun h ↦ eq_of_smul_eq_smul fun a : E ↦
@@ -459,24 +402,54 @@ private theorem liftPoint_injective [Fintype G] (hz : ∀ i, ∏ g, z i g = alge
     (hind : AlgebraicIndependent E fun p : ι × {g : G // g ≠ 1} ↦ z p.1 p.2) :
     Function.Injective (liftPoint G E b z hz) := by
   obtain ⟨e, he⟩ := exists_algEquiv_laurent G E b
-  have h : ((liftPoint G E b z hz).comp (e.symm : Laurent G E ι →ₐ[E] CoordRing G E b)).comp
-      (IsScalarTower.toAlgHom E (MvPolynomial (ι × {g : G // g ≠ 1}) E) (Laurent G E ι)) =
-      aeval fun p : ι × {g : G // g ≠ 1} ↦ z p.1 p.2 :=
-    MvPolynomial.algHom_ext fun p ↦ by simp [← he]
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  obtain ⟨y, rfl⟩ := e.symm.surjective x
-  obtain ⟨⟨p, s⟩, hp⟩ := IsLocalization.surj (monomials G E ι) y
-  have hp0 : p = 0 := hind <| by
-    rw [map_zero, ← h]
-    simpa [hx] using (congrArg (fun y ↦ liftPoint G E b z hz (e.symm y)) hp).symm
-  rw [hp0, map_zero, (IsLocalization.map_units _ s).mul_left_eq_zero] at hp
-  rw [hp, map_zero]
+  refine .of_comp_right (f := liftPoint G E b z hz) (g := e) ?_ e.surjective
+  refine (LaurentRing.injective_iff_algebraicIndependent ((liftPoint G E b z hz).comp
+    (e : LaurentRing E (ι × {g : G // g ≠ 1}) →ₐ[E] CoordRing G E b))).2 ?_
+  simpa [he] using hind
 
-/-- **Recognition of the function field of norm torsors.** Let `M` be an extension of `E` with an
-action of `G` compatible with the one on `E`. Suppose that `z i g`, for `i ∈ ι` and `g ∈ G`, are
-elements of `M` with `∏_g z i g = b i` that `G` permutes by `h • z i g = z i (h g)`, and that those
-with `g ≠ 1` are algebraically independent over `E` and generate `M`. Then `M` is the function field
-over `E` of the torsors `N_{E/F}(z_i) = b i`, compatibly with the coordinates and the action. -/
+/-- **Embeddings of the function field over `E`.** Let `M` be an extension of `E`. Elements `z i g`
+of `M` with `∏_g z i g = b i`, such that those with `g ≠ 1` are algebraically independent over `E`,
+define an embedding of the function field over `E` into `M` that sends the coordinate `z_{i,g}` to
+`z i g`. -/
+noncomputable def liftAlgHom (hz : ∀ i, ∏ᶠ g, z i g = algebraMap F M (b i))
+    (hind : AlgebraicIndependent E fun p : ι × {g : G // g ≠ 1} ↦ z p.1 p.2) :
+    SplitFunctionField G E b →ₐ[E] M :=
+  let := Fintype.ofFinite G
+  IsFractionRing.liftAlgHom (A := CoordRing G E b)
+    (g := liftPoint G E b z fun i ↦ (finprod_eq_prod_of_fintype _).symm.trans (hz i))
+    (liftPoint_injective G E b _ hind)
+
+@[simp]
+theorem liftAlgHom_coord (hz : ∀ i, ∏ᶠ g, z i g = algebraMap F M (b i))
+    (hind : AlgebraicIndependent E fun p : ι × {g : G // g ≠ 1} ↦ z p.1 p.2) (i : ι) (g : G) :
+    liftAlgHom G E b hz hind (coord G E b i g) = z i g := by
+  simp [liftAlgHom, coord]
+
+/-- The embedding defined by the elements `z i g` is equivariant for an action of `G` on `M`
+compatible with the one on `E`, if `h • z i g = z i (h g)`. -/
+theorem liftAlgHom_smul [MulSemiringAction G E] [SMulCommClass G F E] [MulSemiringAction G M]
+    [SMulDistribClass G E M] (hz : ∀ i, ∏ᶠ g, z i g = algebraMap F M (b i))
+    (hind : AlgebraicIndependent E fun p : ι × {g : G // g ≠ 1} ↦ z p.1 p.2)
+    (hsmul : ∀ g i h, g • z i h = z i (g * h)) (g : G) (x : SplitFunctionField G E b) :
+    liftAlgHom G E b hz hind (g • x) = g • liftAlgHom G E b hz hind x := by
+  -- Both sides are ring homomorphisms, which agree on `E` and on the coordinates.
+  have h : (liftAlgHom G E b hz hind : SplitFunctionField G E b →+* M).comp
+      (MulSemiringAction.toRingHom G _ g) = (MulSemiringAction.toRingHom G M g).comp
+        (liftAlgHom G E b hz hind : SplitFunctionField G E b →+* M) := by
+    refine IntermediateField.ringHom_ext_of_adjoin_eq_top (adjoin_coord G E b) ?_ ?_
+    · ext a
+      simp [← algebraMap.coe_smul']
+    · rintro _ ⟨p, rfl⟩
+      simp [hsmul]
+  simpa using congr($h x)
+
+/-- **Recognition of the function field over `E`.** Let `M` be an extension of `E` with an action of
+`G` compatible with the one on `E`. Suppose that `z i g`, for `i ∈ ι` and `g ∈ G`, are elements of
+`M` with `∏_g z i g = b i` that `G` permutes by `h • z i g = z i (h g)`, and that those with `g ≠ 1`
+are algebraically independent over `E` and generate `M`. Then `M` is the field of fractions of the
+coordinate ring with the relations `∏_g z_{i,g} = b i`, compatibly with the coordinates and the
+action. If `G` is the Galois group of `E / F`, this is the function field over `E` of the torsors
+`N_{E/F}(z_i) = b i`. -/
 theorem exists_algEquiv [MulSemiringAction G E] [SMulCommClass G F E] [MulSemiringAction G M]
     [SMulDistribClass G E M] (hz : ∀ i, ∏ᶠ g, z i g = algebraMap F M (b i))
     (hsmul : ∀ g i h, g • z i h = z i (g * h))
@@ -485,31 +458,12 @@ theorem exists_algEquiv [MulSemiringAction G E] [SMulCommClass G F E] [MulSemiri
       (Set.range fun p : ι × {g : G // g ≠ 1} ↦ z p.1 p.2) = ⊤) :
     ∃ e : SplitFunctionField G E b ≃ₐ[E] M, (∀ i g, e (coord G E b i g) = z i g) ∧
       ∀ (g : G) x, e (g • x) = g • e x := by
-  have := Fintype.ofFinite G
-  simp_rw [finprod_eq_prod_of_fintype] at hz
-  let f : SplitFunctionField G E b →ₐ[E] M :=
-    IsFractionRing.liftAlgHom (A := CoordRing G E b) (g := liftPoint G E b z hz)
-      (liftPoint_injective G E b hz hind)
-  have hf (i : ι) (g : G) : f (coord G E b i g) = z i g := by
-    simp [f, coord]
-  have hsurj : Function.Surjective f := by
+  have hsurj : Function.Surjective (liftAlgHom G E b hz hind) := by
     rw [← AlgHom.fieldRange_eq_top, ← top_le_iff, ← hgen, IntermediateField.adjoin_le_iff]
     rintro _ ⟨p, rfl⟩
-    exact ⟨_, hf p.1 p.2⟩
-  refine ⟨.ofBijective f ⟨f.injective, hsurj⟩, hf, fun g x ↦ ?_⟩
-  -- Both sides are ring homomorphisms, which agree on `E` and on the coordinates.
-  have h : ((f : SplitFunctionField G E b →+* M).comp (MulSemiringAction.toRingHom G _ g)).comp
-      (algebraMap (CoordRing G E b) _) =
-      ((MulSemiringAction.toRingHom G M g).comp (f : SplitFunctionField G E b →+* M)).comp
-      (algebraMap (CoordRing G E b) _) := by
-    refine Ideal.Quotient.ringHom_ext (MvPolynomial.ringHom_ext (fun a ↦ ?_) fun p ↦ ?_)
-    · have ha : algebraMap (CoordRing G E b) (SplitFunctionField G E b)
-          (Ideal.Quotient.mk _ (C a)) = algebraMap E _ a :=
-        (IsScalarTower.algebraMap_apply E (CoordRing G E b) _ a).symm
-      simp [ha, ← algebraMap.coe_smul']
-    · change f (g • coord G E b p.1 p.2) = g • f (coord G E b p.1 p.2)
-      rw [smul_coord, hf, hf, hsmul]
-  exact congrArg (· x) (IsLocalization.ringHom_ext (nonZeroDivisors (CoordRing G E b)) h)
+    exact ⟨_, liftAlgHom_coord G E b hz hind p.1 p.2⟩
+  exact ⟨.ofBijective _ ⟨(liftAlgHom G E b hz hind).injective, hsurj⟩,
+    liftAlgHom_coord G E b hz hind, liftAlgHom_smul G E b hz hind hsmul⟩
 
 end Recognition
 
@@ -519,11 +473,16 @@ section FunctionField
 
 variable [MulSemiringAction G E] [SMulCommClass G F E]
 
-/-- The function field over `F` of the product of the torsors `N_{E/F}(z_i) = b i`, as the subfield
-of invariants of the Galois group `G` in the function field over `E`. If `G` is cyclic and there is
+/-- The subfield of invariants of `G` in the field of fractions of the coordinate ring over `E` with
+the relations `∏_g z_{i,g} = b i`. If `G` is the Galois group of `E / F`, it is the function field
+over `F` of the product of the torsors `N_{E/F}(z_i) = b i`. If moreover `G` is cyclic and there is
 one unit `b`, it is the function field of a Severi–Brauer variety split by `E`. -/
 noncomputable def FunctionField : IntermediateField F (SplitFunctionField G E b) :=
   FixedPoints.intermediateField G
+
+/-- The function field over `F` is the fixed field of `G`. -/
+theorem functionField_def : FunctionField G E b = FixedPoints.intermediateField G := by
+  rw [FunctionField]
 
 variable {G E b} in
 /-- The function field over `F` consists of the invariants of `G`. -/
@@ -531,10 +490,13 @@ variable {G E b} in
 theorem mem_functionField_iff {x : SplitFunctionField G E b} :
     x ∈ FunctionField G E b ↔ ∀ g : G, g • x = x := Iff.rfl
 
-instance : SMulCommClass G (FunctionField G E b) (SplitFunctionField G E b) where
-  smul_comm g a x := by
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul']
-    exact congrArg (· * _) (a.property g)
+instance : SMulCommClass G (FunctionField G E b) (SplitFunctionField G E b) :=
+  inferInstanceAs (SMulCommClass G (FixedPoints.subfield G (SplitFunctionField G E b)) _)
+
+/-- The function field over `E` is finite over the one over `F`, whether or not `G` acts
+faithfully. -/
+instance : FiniteDimensional (FunctionField G E b) (SplitFunctionField G E b) :=
+  inferInstanceAs (FiniteDimensional (FixedPoints.subfield G (SplitFunctionField G E b)) _)
 
 /-- `G` is the Galois group of the extension of function fields, if it acts faithfully on `E` or if
 there is at least one torsor. -/
@@ -555,27 +517,13 @@ theorem norm_coord (i : ι) (g : G) :
   rw [← IsScalarTower.algebraMap_apply, ← prod_coord (G := G) E b i]
   exact Equiv.prod_comp (Equiv.mulRight g) _
 
-/-- Generators along a tower: independent families that generate `L / E` and `M / L` give one that
-generates `M / E`. The index sets are written as they occur for two families of norm torsors. -/
-private theorem algebraicIndependent_sumElim_and_adjoin_eq_top {L M κ S : Type*} [Field L] [Field M]
-    [Algebra E L] [Algebra L M] [Algebra E M] [IsScalarTower E L M] {s : ι × S → L} {t : κ × S → M}
-    (hs : AlgebraicIndependent E s) (hs' : IntermediateField.adjoin E (Set.range s) = ⊤)
-    (ht : AlgebraicIndependent L t) (ht' : IntermediateField.adjoin L (Set.range t) = ⊤) :
-    AlgebraicIndependent E (Sum.elim (algebraMap L M ∘ s) t ∘ Equiv.sumProdDistrib ι κ S) ∧
-      IntermediateField.adjoin E
-        (Set.range (Sum.elim (algebraMap L M ∘ s) t ∘ Equiv.sumProdDistrib ι κ S)) = ⊤ := by
-  constructor
-  · rw [algebraicIndependent_equiv, ← algebraicIndependent_equiv (Equiv.sumComm _ _)]
-    convert hs.sumElim_comp ht
-    ext (_ | _) <;> rfl
-  · rw [(Equiv.sumProdDistrib _ _ _).surjective.range_comp, Set.Sum.elim_range, Set.range_comp]
-    exact IntermediateField.adjoin_image_union_eq_top hs' ht'
-
-/-- **Norm torsors can be treated in two steps.** The function field over `E` for two families `b`
-and `c` of units of `F` is that for the family `c`, over the function field `K` of the torsors of
-`b` and its extension `L` with Galois group `G`. The isomorphism is compatible with the coordinates
-and with the action of `G`, so it also identifies the function fields over `F`. By induction, the
-function field for a finite family is obtained by adding one torsor at a time. -/
+/-- **The units can be treated in two steps.** The function field over `E` for two families `b` and
+`c` of units of `F` is that for the family `c`, over the fixed field `K` of `G` in the function
+field `L` for the family `b`. If `G` is the Galois group of `E / F`, these are function fields of
+norm torsors, and `G` is again the Galois group of `L / K`, because it acts faithfully on `L`. The
+isomorphism is compatible with the coordinates and with the action of `G`, so it also identifies the
+fixed fields. By induction, the function field for a finite family is obtained by adding one unit at
+a time. -/
 theorem exists_ringEquiv_sumElim {κ : Type y} (c : κ → Fˣ) :
     ∃ e : SplitFunctionField G E (Sum.elim b c) ≃+*
         SplitFunctionField G (SplitFunctionField G E b)
@@ -594,24 +542,30 @@ theorem exists_ringEquiv_sumElim {κ : Type y} (c : κ → Fˣ) :
   let : Algebra F M := ((algebraMap L M).comp (algebraMap F L)).toAlgebra
   have : IsScalarTower E L M := .of_algebraMap_eq' rfl
   have : IsScalarTower F L M := .of_algebraMap_eq' rfl
-  have : IsScalarTower F E M := .of_algebraMap_eq fun a ↦ by
-    rw [IsScalarTower.algebraMap_apply F L M, IsScalarTower.algebraMap_apply F E L,
-      ← IsScalarTower.algebraMap_apply E L M]
-  have : SMulDistribClass G E M := ⟨fun g a x ↦ by
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', IsScalarTower.algebraMap_apply E L M,
-      IsScalarTower.algebraMap_apply E L M, ← algebraMap.coe_smul', ← algebraMap.coe_smul']⟩
+  have : IsScalarTower F E M := .to₁₂₄ F E L M
+  have : SMulDistribClass G E M :=
+    MulSemiringAction.smulDistribClass_of_isScalarTower E L G M
   let z : ι ⊕ κ → G → M :=
     Sum.elim (fun i g ↦ algebraMap L M (coord G E b i g)) (coord G L c')
-  have hz := algebraicIndependent_sumElim_and_adjoin_eq_top E (M := M)
-    (algebraicIndependent_coord G E b) (adjoin_coord G E b)
-    (algebraicIndependent_coord G L c') (adjoin_coord G L c')
-  rw [show _ ∘ _ = fun p : (ι ⊕ κ) × {g : G // g ≠ 1} ↦ z p.1 p.2 by
-    ext ⟨_ | _, _⟩ <;> rfl] at hz
+  -- The coordinates with `g ≠ 1` are independent and generate `L / E` and `M / L`, hence `M / E`.
+  let f := Sum.elim (algebraMap L M ∘ fun p : ι × {g : G // g ≠ 1} ↦ coord G E b p.1 p.2)
+    fun p : κ × {g : G // g ≠ 1} ↦ coord G L c' p.1 p.2
+  have hf : f ∘ Equiv.sumProdDistrib ι κ _ = fun p ↦ z p.1 p.2 := by
+    ext ⟨_ | _, _⟩ <;> rfl
+  have hind : AlgebraicIndependent E fun p : (ι ⊕ κ) × {g : G // g ≠ 1} ↦ z p.1 p.2 := by
+    rw [← hf, algebraicIndependent_equiv, ← algebraicIndependent_equiv (Equiv.sumComm _ _)]
+    convert (algebraicIndependent_coord G E b).sumElim_comp (algebraicIndependent_coord G L c')
+    ext (_ | _) <;> rfl
+  have hgen : IntermediateField.adjoin E
+      (Set.range fun p : (ι ⊕ κ) × {g : G // g ≠ 1} ↦ z p.1 p.2) = ⊤ := by
+    rw [← hf, (Equiv.sumProdDistrib _ _ _).surjective.range_comp, Set.Sum.elim_range,
+      Set.range_comp]
+    exact IntermediateField.adjoin_image_union_eq_top (adjoin_coord G E b) (adjoin_coord G L c')
   suffices ∃ e : SplitFunctionField G E (Sum.elim b c) ≃ₐ[E] M,
       (∀ i g, e (coord G E (Sum.elim b c) i g) = z i g) ∧ ∀ (g : G) x, e (g • x) = g • e x by
     obtain ⟨e, he, heq⟩ := this
     exact ⟨e.toRingEquiv, e.commutes, fun i ↦ he (.inl i), fun k ↦ he (.inr k), heq⟩
-  refine exists_algEquiv G E (Sum.elim b c) ?_ ?_ hz.1 hz.2
+  refine exists_algEquiv G E (Sum.elim b c) ?_ ?_ hind hgen
   · rintro (i | k) <;> rw [finprod_eq_prod_of_fintype]
     · exact (map_prod (algebraMap L M) _ _).symm.trans <|
         (congrArg (algebraMap L M) (prod_coord E b i)).trans
@@ -622,13 +576,11 @@ theorem exists_ringEquiv_sumElim {κ : Type y} (c : κ → Fˣ) :
     · exact (algebraMap.coe_smul' g _ M).symm.trans (congrArg (algebraMap L M) (smul_coord ..))
     · exact smul_coord ..
 
-/-- The function field over `F` of the torsors `N_{E/F}(z_i) = b i` has transcendence degree
-`#ι (#G - 1)`, the dimension of the product of the torsors. -/
+/-- The function field over `F` has transcendence degree `#ι (#G - 1)`. If `G` is the Galois group
+of `E / F`, this is the dimension of the product of the torsors `N_{E/F}(z_i) = b i`. -/
 theorem trdeg_functionField [Algebra.IsAlgebraic F E] :
     Algebra.trdeg F (FunctionField G E b) =
       Cardinal.lift.{max v w} (Cardinal.mk ι) * (Nat.card G - 1 : ℕ) := by
-  have : FiniteDimensional (FunctionField G E b) (SplitFunctionField G E b) :=
-    inferInstanceAs (FiniteDimensional (FixedPoints.subfield G (SplitFunctionField G E b)) _)
   have hcard : Cardinal.mk {g : G // g ≠ 1} = (Nat.card G - 1 : ℕ) := by
     classical
     have := Fintype.ofFinite G
@@ -639,21 +591,16 @@ theorem trdeg_functionField [Algebra.IsAlgebraic F E] :
   rw [Cardinal.mk_prod, hcard] at h
   exact Cardinal.lift_injective.{max w x} (by simpa using h.symm)
 
-end FunctionField
-
-section Constants
-
-variable [MulSemiringAction G E] [IsGaloisGroup G F E]
-
-/-- **`F` is algebraically closed in the function field over `F`.** -/
-theorem isIntegrallyClosedIn_functionField :
+/-- **`F` is algebraically closed in the function field over `F`**, if it is the field of invariants
+of `G` in `E`. The action on `E` need not be faithful. -/
+theorem isIntegrallyClosedIn_functionField [Algebra.IsInvariant F E G] :
     IsIntegrallyClosedIn F (FunctionField G E b) := by
   refine isIntegrallyClosedIn_iff.2 ⟨(algebraMap F _).injective, fun {x} hx ↦ ?_⟩
   have := isIntegrallyClosedIn_splitFunctionField G E b
   -- `x` is algebraic over `E`, so it lies in `E`, and there it is fixed by `G`.
   obtain ⟨a, ha⟩ := IsIntegrallyClosedIn.isIntegral_iff.1
     ((hx.map (FunctionField G E b).val).tower_top (A := E))
-  obtain ⟨r, hr⟩ := (IsGaloisGroup.isInvariant (G := G) (A := F)).isInvariant a fun g ↦
+  obtain ⟨r, hr⟩ := Algebra.IsInvariant.isInvariant (A := F) (G := G) a fun g ↦
     (algebraMap E (SplitFunctionField G E b)).injective <|
       (algebraMap.coe_smul' g a _).trans <| (congrArg (g • ·) ha).trans <|
         (x.property g).trans ha.symm
@@ -661,6 +608,6 @@ theorem isIntegrallyClosedIn_functionField :
   rw [← hr, ← IsScalarTower.algebraMap_apply] at ha
   exact ha
 
-end Constants
+end FunctionField
 
 end TauCeti.NormTorsor
