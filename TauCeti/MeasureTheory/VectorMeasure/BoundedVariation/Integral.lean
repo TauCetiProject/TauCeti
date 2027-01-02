@@ -44,9 +44,10 @@ densely ordered: on `ℕ` the integral is the sum `∑ k ∈ (0, n], B (v k) (f 
   of `‖v‖` against the variation of `df`.
 * `TauCeti.eNorm_stieltjesIntegral_le_mul_eVariationOn`: for a bounded integrand, the norm of the
   integral up to `t` is controlled by the variation of `f` on `Iic t`.
-* `LocallyBoundedVariationOn.eVariationOn_stieltjesIntegral_univ_le`: for a bounded integrand which
-  is integrable up to every point, the total variation of the integral is controlled by the total
-  variation of `f`.
+* `LocallyBoundedVariationOn.eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn` and
+  `LocallyBoundedVariationOn.eVariationOn_stieltjesIntegral_univ_le`: for a bounded integrable
+  integrand, the variation of the integral, on an interval or in total, is controlled by that of
+  `f`.
 * `TauCeti.tendsto_stieltjesIntegral_of_dominated_convergence` and
   `LocallyBoundedVariationOn.tendstoUniformlyOn_stieltjesIntegral_of_dominated_convergence`:
   dominated convergence, at a point and uniformly on `Iic T`.
@@ -90,7 +91,8 @@ assume that `f` is right-continuous; the uniform convergence theorem does.
 `eNorm_stieltjesIntegral_le_mul_eVariationOn` and `eVariationOn_stieltjesIntegral_univ_le` are
 adapted from the declarations `HasFiniteVariation.enorm_stieltjesIntegral_le` and
 `eVariationOn_stieltjesIntegralProcess_le` of `BrownianMotion/FiniteVariation/Integral.lean` at the
-same commit. Here they are statements about one path, and the integrand may have any bound.
+same commit. Here they are statements about one path, and the integrand may have any bound. The
+bound on an interval `eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn` localizes the latter.
 -/
 
 public section
@@ -495,6 +497,28 @@ theorem locallyBoundedVariationOn_stieltjesIntegral (hf : LocallyBoundedVariatio
     (hf.eVariationOn_stieltjesIntegral_Icc_le_variation_withDensity hf_rc (hv b) le_rfl)
 
 /-- Let `f` be right-continuous and of locally bounded variation. If `v` is integrable against `df`
+up to `b` and bounded by `C` on `(a, b]`, the variation on `[a, b]` of the Stieltjes integral of
+`v`, as a function of its upper bound, is at most `‖B‖ * C` times the variation of `f` on
+`[a, b]`. -/
+theorem eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn
+    (hf : LocallyBoundedVariationOn f univ) (hf_rc : IsRightContinuous f)
+    (hv : (stieltjesMeasureIic f b).Integrable v) {C : ℝ} (hC : ∀ s ∈ Ioc a b, ‖v s‖ ≤ C) :
+    eVariationOn (stieltjesIntegral B v f) (Icc a b) ≤
+      ‖B‖ₑ * ENNReal.ofReal C * eVariationOn f (Icc a b) := by
+  refine (hf.eVariationOn_stieltjesIntegral_Icc_le hf_rc hv le_rfl).trans ?_
+  rw [mul_assoc]
+  gcongr
+  calc ∫⁻ x in Ioc a b, ‖v x‖ₑ ∂(stieltjesMeasureIic f b).variation
+      ≤ ∫⁻ _ in Ioc a b, ENNReal.ofReal C ∂(stieltjesMeasureIic f b).variation :=
+        setLIntegral_mono measurable_const fun x hx ↦ by
+          rw [← ofReal_norm]
+          exact ENNReal.ofReal_le_ofReal (hC x hx)
+    _ ≤ ENNReal.ofReal C * eVariationOn f (Icc a b) := by
+        rw [setLIntegral_const]
+        gcongr
+        exact variation_stieltjesMeasureIic_Ioc_le f a b
+
+/-- Let `f` be right-continuous and of locally bounded variation. If `v` is integrable against `df`
 up to every point and bounded by `C` after `⊥`, the Stieltjes integral of `v`, as a function of its
 upper bound, has total variation at most `‖B‖ * C` times the total variation of `f`. -/
 theorem eVariationOn_stieltjesIntegral_univ_le (hf : LocallyBoundedVariationOn f univ)
@@ -505,19 +529,10 @@ theorem eVariationOn_stieltjesIntegral_univ_le (hf : LocallyBoundedVariationOn f
   rw [eVariationOn.eq_biSup_inter_Icc]
   refine iSup₂_le fun p _ ↦ ?_
   rw [univ_inter]
-  refine (hf.eVariationOn_stieltjesIntegral_Icc_le hf_rc (hv p.2) le_rfl).trans ?_
-  rw [mul_assoc]
+  refine (hf.eVariationOn_stieltjesIntegral_Icc_le_mul_eVariationOn hf_rc (hv p.2)
+    fun s hs ↦ hC s (bot_le.trans_lt hs.1)).trans ?_
   gcongr
-  calc ∫⁻ x in Ioc p.1 p.2, ‖v x‖ₑ ∂(stieltjesMeasureIic f p.2).variation
-      ≤ ∫⁻ _ in Ioc p.1 p.2, ENNReal.ofReal C ∂(stieltjesMeasureIic f p.2).variation :=
-        setLIntegral_mono measurable_const fun x hx ↦ by
-          rw [← ofReal_norm]
-          exact ENNReal.ofReal_le_ofReal (hC x (bot_le.trans_lt hx.1))
-    _ ≤ ENNReal.ofReal C * eVariationOn f univ := by
-        rw [setLIntegral_const]
-        gcongr
-        exact (variation_stieltjesMeasureIic_Ioc_le f p.1 p.2).trans
-          (eVariationOn.mono f (subset_univ _))
+  exact eVariationOn.mono f (subset_univ _)
 
 /-- Auxiliary version of `stieltjesMeasureIic_stieltjesIntegral`, for a function `v` which is
 integrable up to every point. -/

@@ -321,14 +321,9 @@ theorem _root_.ProbabilityTheory.Locally.locally_martingale_setIntegral_stieltje
   obtain ⟨τ, hτ, hAτ⟩ := locally_iff_stopIndicator.1 hA
   refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
   -- these integrals are Stieltjes integral processes, for which stopping is stopping the integrator
-  have h (Y : ι → Ω → F) (hY : ∀ ω, LocallyBoundedVariationOn (Y · ω) univ) :
-      (fun t ω ↦ ∫ᵛ s in Ioc ⊥ t, K s ω
-        ∂[B; ((hY ω).boundedVariationOn_comp_min t).stieltjesMeasure]) =
-        TauCeti.stieltjesIntegralProcess B K Y := by
-    ext t ω
-    rw [TauCeti.stieltjesIntegralProcess_apply, TauCeti.stieltjesIntegral_def,
-      (hY ω).stieltjesMeasureIic_eq]
-  rw [h A hv, TauCeti.stopIndicator_stieltjesIntegralProcess, ← h _ fun ω ↦ (hv ω).stopIndicator]
+  rw [← TauCeti.stieltjesIntegralProcess_eq_setIntegral hv,
+    TauCeti.stopIndicator_stieltjesIntegralProcess,
+    TauCeti.stieltjesIntegralProcess_eq_setIntegral fun ω ↦ (hv ω).stopIndicator]
   exact (hAτ n).1.martingale_setIntegral_stieltjesMeasure (fun ω ↦ (hv ω).stopIndicator)
     (fun ω ↦ (hc ω).stopIndicator) (hAτ n).2 hK hKC B
 
