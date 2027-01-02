@@ -70,9 +70,19 @@ is not proved here.
   components.
 * `TauCeti.OrientedPDCode.reidemeisterEquiv_of_crossingSlot_rotations`: reading each
   crossing from a chosen slot gives a Reidemeister equivalent code.
-* `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_unknot` and
-  `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_mirror`: the right-handed
-  trefoil is neither Reidemeister equivalent to the unknot nor to its mirror image.
+* `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_unknot`: the
+  right-handed trefoil is not Reidemeister equivalent to the unknot.
+* `TauCeti.OrientedPDCode`'s
+  `not_reidemeisterEquiv_rightHandedTrefoilPDCode_of_jonesPolynomial_eq_invert`: no diagram whose
+  Jones polynomial is the inverted trefoil polynomial is Reidemeister equivalent to the
+  right-handed trefoil. Its specializations are
+  `not_reidemeisterEquiv_rightHandedTrefoilPDCode_mirror` and
+  `not_reidemeisterEquiv_rightHandedTrefoilPDCode_reflectPlane`.
+* `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_mirror`: the right-handed
+  trefoil is not Reidemeister equivalent to its mirror image.
+* `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_reflectPlane`: the
+  right-handed trefoil is not Reidemeister equivalent to the reflection of the plane of its
+  diagram.
 
 ## References
 
@@ -370,14 +380,34 @@ theorem not_reidemeisterEquiv_rightHandedTrefoilPDCode_unknot (o : Bool) :
   have h0 := congrArg (fun f : ℤ[T;T⁻¹] ↦ f.coeff 0) h.jonesPolynomial_eq
   simp [← T_zero] at h0
 
+/-- **The inverted trefoil polynomial obstructs equivalence with the right-handed trefoil**: no
+chain of Reidemeister moves turns the right-handed trefoil, whose Jones polynomial is
+`t + t³ - t⁴`, into any diagram whose Jones polynomial is `t⁻¹ + t⁻³ - t⁻⁴`. The chirality and
+plane-reflection statements below are its specializations along the respective Jones inversion
+lemmas. -/
+theorem not_reidemeisterEquiv_rightHandedTrefoilPDCode_of_jonesPolynomial_eq_invert
+    {D : OrientedPDCode n}
+    (hD : D.jonesPolynomial = invert rightHandedTrefoilPDCode.jonesPolynomial) :
+    ¬ ReidemeisterEquiv rightHandedTrefoilPDCode D := by
+  intro h
+  have h2 := congrArg (fun f : ℤ[T;T⁻¹] ↦ f.coeff 2) (h.jonesPolynomial_eq.trans hD)
+  simp at h2
+
 /-- **The right-handed trefoil is chiral**: no chain of Reidemeister moves turns its diagram into
 its mirror image, since mirroring substitutes `t⁻¹` for `t` in its Jones polynomial
 `t + t³ - t⁴`. -/
 theorem not_reidemeisterEquiv_rightHandedTrefoilPDCode_mirror :
-    ¬ ReidemeisterEquiv rightHandedTrefoilPDCode rightHandedTrefoilPDCode.mirror := by
-  intro h
-  have h2 := congrArg (fun f : ℤ[T;T⁻¹] ↦ f.coeff 2) h.jonesPolynomial_eq
-  simp at h2
+    ¬ ReidemeisterEquiv rightHandedTrefoilPDCode rightHandedTrefoilPDCode.mirror :=
+  not_reidemeisterEquiv_rightHandedTrefoilPDCode_of_jonesPolynomial_eq_invert
+    (jonesPolynomial_mirror _)
+
+/-- **The right-handed trefoil is not equivalent to the reflection of its diagram in a line of
+the plane**: reflecting the plane, like the crossing change, substitutes `t⁻¹` for `t` in its
+Jones polynomial `t + t³ - t⁴`. -/
+theorem not_reidemeisterEquiv_rightHandedTrefoilPDCode_reflectPlane :
+    ¬ ReidemeisterEquiv rightHandedTrefoilPDCode rightHandedTrefoilPDCode.reflectPlane :=
+  not_reidemeisterEquiv_rightHandedTrefoilPDCode_of_jonesPolynomial_eq_invert
+    (jonesPolynomial_reflectPlane _)
 
 end OrientedPDCode
 

@@ -260,7 +260,27 @@ theorem oppositeCrossingSlot_ne (slot : Fin 4) :
     TauCeti.PDCode.oppositeCrossingSlot slot ≠ slot := by
   fin_cases slot <;> decide
 
+/-- Reading a crossing clockwise commutes with passing to the opposite slot. -/
+@[simp] theorem neg_oppositeCrossingSlot (slot : Fin 4) :
+    -TauCeti.PDCode.oppositeCrossingSlot slot = TauCeti.PDCode.oppositeCrossingSlot (-slot) := by
+  rw [TauCeti.PDCode.oppositeCrossingSlot_apply, TauCeti.PDCode.oppositeCrossingSlot_apply]
+  revert slot
+  decide
+
 end Fin
+
+namespace Bool
+
+/-- Reading a crossing clockwise exchanges its two local smoothings. -/
+theorem neg_slotSmoothing (c : Bool) (slot : Fin 4) :
+    -TauCeti.PDCode.slotSmoothing c slot = TauCeti.PDCode.slotSmoothing (!c) (-slot) := by
+  revert slot
+  cases c <;>
+    simp only [Bool.not_false, Bool.not_true, TauCeti.PDCode.slotSmoothing_true,
+      TauCeti.PDCode.slotSmoothing_false] <;>
+    decide
+
+end Bool
 
 namespace TauCeti
 

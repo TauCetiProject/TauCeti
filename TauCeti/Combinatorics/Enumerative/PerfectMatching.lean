@@ -184,6 +184,11 @@ variable {a b : α} {D : PerfectMatching α}
 @[simp]
 theorem apply_apply (D : PerfectMatching α) (x : α) : D.val (D.val x) = x := D.prop.1 x
 
+/-- The permutation underlying a perfect matching is its own inverse. -/
+@[simp]
+theorem val_inv (M : PerfectMatching α) : M.val⁻¹ = M.val :=
+  Function.Involutive.symm_eq_self_of_involutive M.val M.prop.1
+
 /-- A perfect matching moves every point. -/
 @[simp]
 theorem apply_ne (D : PerfectMatching α) (x : α) : D.val x ≠ x := D.prop.2 x

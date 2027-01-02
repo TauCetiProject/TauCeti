@@ -13,6 +13,7 @@ public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.Two.Basic
 public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.Two.Circles
 public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.One.Basic
 public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.Three.Basic
+public import TauCeti.KnotTheory.PDCode.ReflectPlane
 public import TauCeti.KnotTheory.PDCode.RotateCrossing
 public import TauCeti.KnotTheory.PDCode.Trefoil
 
@@ -63,6 +64,8 @@ trefoil has `t + t³ - t⁴`.
   `TauCeti.OrientedPDCode.jonesPolynomial_relabel` and
   `TauCeti.OrientedPDCode.jonesPolynomial_rotateCrossing`: behaviour under reflection, reversal,
   relabelling and reading a crossing from another slot.
+* `TauCeti.OrientedPDCode.jonesPolynomial_reflectPlane`: reflecting the plane of the diagram
+  substitutes `t⁻¹` for `t`, as the crossing change does.
 * `TauCeti.OrientedPDCode.jonesPolynomial_eq_pow`: a code with no crossings and `c` circles has
   Jones polynomial `(-(t^(1/2) + t^(-1/2))) ^ (c - 1)`, and
   `TauCeti.OrientedPDCode.jonesPolynomial_unknot`: the unknot has Jones polynomial `1`.
@@ -273,6 +276,14 @@ theorem jonesPolynomial_relabel {m : ℕ} (D : OrientedPDCode n)
 theorem jonesPolynomial_rotateCrossing (D : OrientedPDCode n) (i : Fin n) :
     (D.rotateCrossing i).jonesPolynomial = D.jonesPolynomial := by
   simp [jonesPolynomial_def, jonesStateWeight_def]
+
+/-- **Reflecting the plane substitutes `t⁻¹` for `t`** in the Jones polynomial: the reflected
+code has the Jones polynomial of the crossing change `TauCeti.OrientedPDCode.mirror`. -/
+@[simp]
+theorem jonesPolynomial_reflectPlane (D : OrientedPDCode n) :
+    D.reflectPlane.jonesPolynomial = invert D.jonesPolynomial := by
+  rw [← jonesPolynomial_mirror, jonesPolynomial_def, jonesPolynomial_def]
+  simp [jonesStateWeight_def]
 
 /-- A code with no crossings and `c` crossing-free circles has Jones polynomial
 `(-(t^(1/2) + t^(-1/2))) ^ (c - 1)`, the counterpart of

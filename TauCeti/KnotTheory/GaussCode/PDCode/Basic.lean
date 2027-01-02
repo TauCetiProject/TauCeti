@@ -176,6 +176,17 @@ theorem crossingVisit_oppositeCrossingSlot (D : BasedOrientedGaussCode n) (c : F
   rw [PDCode.oppositeCrossingSlot_apply]
   fin_cases slot <;> decide
 
+/-- Reading a crossing clockwise keeps the visit occupying each slot: the slots `0` and `2` of the
+over visit are fixed and the slots `1` and `3` of the under visit are exchanged. -/
+@[simp]
+theorem crossingVisit_neg (D : BasedOrientedGaussCode n) (c : Fin n) (slot : Fin 4) :
+    D.crossingVisit c (-slot) = D.crossingVisit c slot := by
+  apply D.visitDataEquiv.injective
+  simp only [visitDataEquiv_apply, visit_crossingVisit, over_crossingVisit, Prod.mk.injEq,
+    true_and]
+  revert slot
+  decide
+
 /-- Opposite slots at a crossing have opposite incoming/outgoing directions. -/
 @[simp]
 theorem crossingOutgoing_oppositeCrossingSlot (D : BasedOrientedGaussCode n) (c : Fin n)
