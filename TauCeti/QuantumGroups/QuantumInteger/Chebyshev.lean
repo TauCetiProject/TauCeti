@@ -47,6 +47,8 @@ computes the same values from the three-term recurrence.
 * `TauCeti.qInt_two_left`, `TauCeti.qInt_neg_two_left`: at `δ = 2` and `δ = -2`, `[n]` is `n` and
   `(-1)^(n+1) n`; in characteristic zero these never vanish for `n ≥ 1`, while in characteristic
   `p` they vanish at `n = p`.
+* `TauCeti.isUnit_qInt_one_left`: at `δ = 1`, `[1]` and `[2]` are units.
+* `TauCeti.qInt_five_of_sq_eq_add_one`: if `δ ^ 2 = δ + 1`, as at the golden ratio, then `[5] = 0`.
 * `TauCeti.qInt_six_of_mul_self_eq_three`: if `δ * δ = 3`, as at `δ = √3`, then `[6] = 0`; the
   lemmas `qInt_three_of_mul_self_eq_three` to `qInt_five_of_mul_self_eq_three` give
   `[3], [4], [5] = 2, δ, 1`.
@@ -168,12 +170,25 @@ theorem qInt_neg_two_left (n : ℕ) : qInt R (-2) n = (-1) ^ (n + 1) * n := by
   · simp
   · simp [qInt_def, pow_succ]
 
+/-- At the loop parameter `δ = 1` the quantum integers `[1]` and `[2]` are units. -/
+theorem isUnit_qInt_one_left : ∀ k ∈ Finset.Icc 1 2, IsUnit (qInt R 1 k) := by
+  intro k hk
+  obtain ⟨h1, h2⟩ := Finset.mem_Icc.mp hk
+  obtain rfl | rfl : k = 1 ∨ k = 2 := by lia
+  · simp
+  · simp
+
 /-- At the loop parameter `δ = -2` the quantum integers `[1], …, [n]` are units if `n !` is. -/
 theorem isUnit_qInt_neg_two_of_isUnit_factorial {n j : ℕ} (hn : IsUnit (n.factorial : R))
     (hj : j ∈ Finset.Icc 1 n) : IsUnit (qInt R (-2) j) := by
   obtain ⟨h1, h2⟩ := Finset.mem_Icc.mp hj
   rw [qInt_neg_two_left]
   exact (isUnit_one.neg.pow _).mul (hn.natCast_of_natCast_factorial h1 h2)
+
+/-- If `δ ^ 2 = δ + 1`, as at the golden ratio `δ = 2 cos (π / 5)`, then `[5] = 0`. -/
+theorem qInt_five_of_sq_eq_add_one {δ : R} (h : δ ^ 2 = δ + 1) : qInt R δ 5 = 0 := by
+  simp only [qInt_add_two, zero_add, qInt_one, qInt_zero]
+  linear_combination (δ ^ 2 + δ - 1) * h
 
 /-- If `δ * δ = 3`, as at `δ = √3 = 2 cos (π / 6)`, then `[3] = 2`. -/
 theorem qInt_three_of_mul_self_eq_three {δ : R} (h : δ * δ = 3) : qInt R δ 3 = 2 := by
