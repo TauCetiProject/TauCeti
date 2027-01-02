@@ -90,17 +90,15 @@ theorem invariants_rightTranslation_restrict_le {S N : Subgroup G} [S.Normal] [N
   rw [← sub_eq_zero]
   refine ContRepresentation.map_eq_zero_of_forall_map_integratedOperatorCc_apply_eq_zero _ hcont
     haar (rightTranslation G E ω ρ y - 1) fun φ ↦ ?_
-  -- The vector `R(φ) u` is fixed by `S`, since `S` is normal.
-  have hfix (s : G) (hs : s ∈ S) :
-      rightTranslation G E ω ρ s (∫ g, φ g • rightTranslation G E ω ρ g u ∂haar) =
-        ∫ g, φ g • rightTranslation G E ω ρ g u ∂haar := by
-    rw [← ContinuousLinearMap.integral_comp_comm _
-      (ContRepresentation.integrable_compactlySupported_smul _ hcont haar φ u)]
-    refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
-    simp only [map_smul]
-    rw [ContRepresentation.mem_invariants_restrict.1
-      (ContRepresentation.apply_mem_invariants_restrict _ S g u hu) s hs]
-  rw [ContRepresentation.integratedOperatorCc_apply]
+  -- The vectors fixed by the normal subgroup `S` form a closed subrepresentation, which contains
+  -- `R(φ) u` with `u`.
+  have hinv := (rightTranslation G E ω ρ).apply_mem_invariants_restrict S
+  have : CompleteSpace ((rightTranslation G E ω ρ).restrict S.subtype).invariants :=
+    (ContRepresentation.isClosed_invariants _).completeSpace_coe
+  have hfix := ContRepresentation.mem_invariants_restrict.1 <|
+    ContRepresentation.coe_integratedOperatorCc_subrepresentation _ hcont haar hinv φ ⟨u, hu⟩ ▸
+      Subtype.property _
+  rw [ContRepresentation.integratedOperatorCc_apply] at hfix ⊢
   induction u using induction_on with | h f hf => ?_
   have hF := hf.integral_smul_apply_mul (μ := haar) φ.continuous φ.hasCompactSupport
   have hFc := continuous_integral_smul_apply_mul_of_hasCompactSupport φ.continuous

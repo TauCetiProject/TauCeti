@@ -14,7 +14,6 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.Quaternion.Adelic.StrongApproximation
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Factorization
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.NormalSubgroup
-import TauCeti.RepresentationTheory.Continuous.Unitary.ExternalTensor.Factorization
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Commutator
 import TauCeti.Topology.Algebra.Quaternion.NoSmallSubgroups

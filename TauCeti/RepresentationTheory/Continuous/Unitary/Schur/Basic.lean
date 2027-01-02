@@ -18,6 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Scalar
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Invariants
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.LinHom
 
 /-!
@@ -76,6 +77,10 @@ invariant subspace lies in the commutant.
 * `ContRepresentation.IsTopologicallyIrreducible.unitarilyEquivalent_of_ne_zero`: irreducible
   unitary representations with a nonzero bounded intertwining map between them are unitarily
   equivalent.
+* `ContRepresentation.IsTopologicallyIrreducible.unitarilyEquivalent_of_ne_zero_restrict`: if every
+  element of `G` is the product of an element commuting with `j(K)` and an element of `j(K)`, then
+  the irreducible unitary representations of `K` that occur in the restriction of an irreducible
+  unitary representation of `G` along `j : K → G` are unitarily equivalent.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_unitarilyEquivalent_subrepresentation`: an
   irreducible unitary representation with a nonzero bounded intertwining map to a unitary
   representation `σ` is unitarily equivalent to a closed subrepresentation of `σ`.
@@ -364,6 +369,42 @@ theorem exists_unitarilyEquivalent_le_of_ne_zero (hirr : π.IsTopologicallyIrred
   exact (hT' v).symm ▸ (T v).property
 
 end Intertwining
+
+/-- **Uniqueness of the component at a factor.** Let `π` be an irreducible unitary representation of
+`G`, and let `j : K → G` be a homomorphism such that every element of `G` is the product of an
+element that commutes with the image of `j` and an element of this image; for instance the inclusion
+of a factor of a product. Then any two irreducible unitary representations of `K` that occur in the
+restriction of `π` along `j` are unitarily equivalent. -/
+theorem unitarilyEquivalent_of_ne_zero_restrict {G K V X Y : Type*} [Group G] [Group K]
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+    [NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X]
+    [NormedAddCommGroup Y] [InnerProductSpace ℂ Y] [CompleteSpace Y]
+    {π : ContRepresentation ℂ G V} (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
+    {j : K →* G} (hj : ∀ g, ∃ k, ∀ l, Commute (g * j k) (j l))
+    {σ : ContRepresentation ℂ K X} {τ : ContRepresentation ℂ K Y}
+    (hirrσ : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
+    (hirrτ : τ.IsTopologicallyIrreducible) (hτ : τ.IsUnitary)
+    {A : σ →ⁱL π.restrict j} (hA : A ≠ 0) {B : τ →ⁱL π.restrict j} (hB : B ≠ 0) :
+    σ.UnitarilyEquivalent τ := by
+  let B' := B.adjoint hτ (hπ.restrict j)
+  obtain ⟨y, hy⟩ := ContIntertwiningMap.exists_adjoint_apply_ne_zero hτ (hπ.restrict j) hB
+  obtain ⟨x, hx⟩ : ∃ x, A x ≠ 0 := by simpa using DFunLike.ne_iff.1 hA
+  -- As `π` is irreducible, the adjoint of `B` does not kill all the translates of `A x`.
+  obtain ⟨g, hg⟩ : ∃ g, B' (π g (A x)) ≠ 0 := by
+    by_contra! h
+    refine hy (DFunLike.congr_fun (ContinuousLinearMap.ext_on (f := B'.toContinuousLinearMap)
+      (g := 0) (hirr.dense_span hx) ?_) y)
+    rintro _ ⟨g, rfl⟩
+    exact h g
+  obtain ⟨k, hk⟩ := hj g
+  -- The operator `C` of `g * j k` commutes with the image of `j`, and `B† C A` is not zero.
+  let C : π.restrict j →ⁱL π.restrict j := ⟨π (g * j k), fun l ↦ by
+    simp only [restrict_apply, ← ContinuousLinearMap.mul_def, ← map_mul, (hk l).eq]⟩
+  have hC (v : V) : C v = π (g * j k) v := ContIntertwiningMap.toContinuousLinearMap_apply C v
+  refine hirrσ.unitarilyEquivalent_of_ne_zero hσ hirrτ hτ (T := B'.comp (C.comp A)) fun h ↦ hg ?_
+  have hz : B' (C (A (σ k⁻¹ x))) = 0 := by simpa using DFunLike.congr_fun h (σ k⁻¹ x)
+  rwa [hC, A.isIntertwining, restrict_apply, ← mul_apply_eq_comp, ← map_mul, map_inv,
+    mul_inv_cancel_right] at hz
 
 end IsTopologicallyIrreducible
 
