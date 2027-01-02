@@ -70,6 +70,14 @@ theorem augmentation_eq_bot_of_kernelHopfIdeal_eq_bot (p : H ⟶ K)
     HopfIdeal.augmentation R H = ⊥ :=
   (eq_augmentation_of_kernelHopfIdeal_le_map p hp (J := ⊥) (h ▸ bot_le)).symm
 
+/-- A closed subgroup of `Spec G` which contains the inverse image along `π : Q ⟶ G` of a closed
+subgroup of `Spec Q` contains the kernel. Here the subgroups are cut out by `I` and `J`. -/
+theorem le_ker_mkQuotient_kernelHopfIdeal_of_le_map {Q G : _root_.CommHopfAlgCat.{v} R} {π : Q ⟶ G}
+    {J : HopfIdeal R Q} {I : HopfIdeal R G} (h : I ≤ J.map π.hom) :
+    I.toIdeal ≤ RingHom.ker (mkQuotient G (kernelHopfIdeal π)).hom.toAlgHom.toRingHom := by
+  rw [mkQuotient_ker, kernelHopfIdeal_def]
+  exact h.trans (HopfIdeal.map_mono _ (HopfIdeal.le_augmentation _ _ _))
+
 /-- **The inverse image of a closed subgroup is an extension by the kernel.** Let `Spec G → Spec Q`
 be a faithfully flat homomorphism of affine groups with kernel `N`, in coordinates `π : Q ⟶ G`, and
 let the Hopf ideal `J` of `Q` cut out a closed subgroup `M` of `Spec Q`. Its inverse image `E`, cut
@@ -77,9 +85,8 @@ out by the extension of `J`, is an extension `1 → N → E → M → 1`. -/
 theorem isShortExact_quotientMap {Q G : _root_.CommHopfAlgCat.{v} R} (π : Q ⟶ G)
     (hπ : π.hom.toAlgHom.toRingHom.FaithfullyFlat) (J : HopfIdeal R Q) :
     IsShortExact (quotientMap J (J.map π.hom) π le_rfl)
-      (liftQuotient (J.map π.hom) (mkQuotient G (kernelHopfIdeal π)) (by
-        rw [mkQuotient_ker, kernelHopfIdeal_def]
-        exact HopfIdeal.map_mono _ (HopfIdeal.le_augmentation _ _ _))) := by
+      (liftQuotient (J.map π.hom) (mkQuotient G (kernelHopfIdeal π))
+        (le_ker_mkQuotient_kernelHopfIdeal_of_le_map le_rfl)) := by
   refine ⟨?_, liftQuotient_surjective_of_surjective _ _ _ (mkQuotient_surjective _ _), ?_⟩
   · exact quotientMap_property_of_eq_map RingHom.FaithfullyFlat.isStableUnderBaseChange
       J (J.map π.hom) π rfl hπ
@@ -93,21 +100,13 @@ theorem isShortExact_quotientMap {Q G : _root_.CommHopfAlgCat.{v} R} (π : Q ⟶
       exact fun y hy ↦ (liftQuotient_mk (J.map π.hom) (mkQuotient G (kernelHopfIdeal π)) _ y).trans
         ((mkQuotient_eq_zero_iff G _ _).mpr hy)
 
-/-- The inverse image of a closed subgroup contains the kernel. Here `I` is the extension along
-`π : Q ⟶ G` of the Hopf ideal `J` of a closed subgroup of `Spec Q`. -/
-theorem le_ker_mkQuotient_kernelHopfIdeal_of_map_eq {Q G : _root_.CommHopfAlgCat.{v} R} {π : Q ⟶ G}
-    {J : HopfIdeal R Q} {I : HopfIdeal R G} (h : J.map π.hom = I) :
-    I.toIdeal ≤ RingHom.ker (mkQuotient G (kernelHopfIdeal π)).hom.toAlgHom.toRingHom := by
-  rw [mkQuotient_ker, kernelHopfIdeal_def, ← h]
-  exact HopfIdeal.map_mono _ (HopfIdeal.le_augmentation _ _ _)
-
 /-- The extension `TauCeti.CommHopfAlgCat.isShortExact_quotientMap` of a closed subgroup of `Spec Q`
 by the kernel, for a Hopf ideal `I` which is known to cut out the inverse image. -/
 theorem isShortExact_quotientMap_of_map_eq {Q G : _root_.CommHopfAlgCat.{v} R} {π : Q ⟶ G}
     (hπ : π.hom.toAlgHom.toRingHom.FaithfullyFlat) {J : HopfIdeal R Q} {I : HopfIdeal R G}
     (h : J.map π.hom = I) :
     IsShortExact (quotientMap J I π h.le) (liftQuotient I (mkQuotient G (kernelHopfIdeal π))
-      (le_ker_mkQuotient_kernelHopfIdeal_of_map_eq h)) := by
+      (le_ker_mkQuotient_kernelHopfIdeal_of_le_map h.ge)) := by
   subst h
   exact isShortExact_quotientMap π hπ J
 

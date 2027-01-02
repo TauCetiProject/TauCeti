@@ -5,17 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.FundamentalGroup
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.ZExtension
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Extension
 public import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
 public import TauCeti.LinearAlgebra.RootSystem.Sublattice
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Normal
 import TauCeti.Algebra.AlgebraicGroup.Reductive.TorusQuotient
 import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Homomorphism
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Exact
-import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Extension
 import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
@@ -106,20 +106,6 @@ theorem split_of_map_eq : splitTorusCommHopfAlgProperty D.splittingField
     (CommHopfAlgCat.baseChangeMap_injective _
       (CommHopfAlgCat.isShortExact_quotientMap_of_map_eq hf hJ).faithfullyFlat.injective)
 
-include hker D in
-/-- **The kernel `Z` of `Gt → G` is central**: it is a normal torus in a connected smooth group. -/
-theorem isCentral_kernelHopfIdeal_of_torus : (CommHopfAlgCat.kernelHopfIdeal f.hom).IsCentral := by
-  have := D.reductive.smooth
-  exact (CommHopfAlgCat.isNormal_kernelHopfIdeal f.hom).isCentral_of_multiplicativeType
-    D.reductive.geometricallyConnected (hker.multiplicativeType k _)
-
-include hf hker D in
-/-- The group `G` is reductive, as the quotient of the reductive group `Gt` by a torus. -/
-theorem reductive_of_torus_kernel : reductiveCommHopfAlgProperty k H :=
-  .of_isShortExact_of_torus
-    (N := FiniteTypeCommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f.hom))
-    (CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal f.hom hf) D.reductive hker
-
 include hf hker hJ in
 /-- The closed subgroup of `G` whose inverse image is the torus of `D` is a torus which is maximal
 over the algebraic closure. -/
@@ -188,10 +174,13 @@ theorem image_absoluteRoots_of_map_eq :
       D.torus.absoluteRoots D.isTorus := by
   have hsmooth : Algebra.Smooth k (CommHopfAlgCat.quotient K.obj
     (CommHopfAlgCat.kernelHopfIdeal f.hom)) := (smoothCommHopfAlgProperty_iff _).1 (hker.smooth k _)
+  -- The kernel is central, as a normal torus in a connected smooth group.
+  have := D.reductive.smooth
   exact HopfIdeal.image_absoluteRoots_of_isShortExact _ D.isTorus hJ.le
     (HopfIdeal.geometricCharacterMap_quotientMap_injective hf hJ)
     (CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal f.hom hf)
-    (D.isCentral_kernelHopfIdeal_of_torus hker)
+    ((CommHopfAlgCat.isNormal_kernelHopfIdeal f.hom).isCentral_of_multiplicativeType
+      D.reductive.geometricallyConnected (hker.multiplicativeType k _))
 
 include hf hker in
 /-- Every root of `D` is the pullback of a character of `T`. -/
@@ -253,7 +242,10 @@ noncomputable def descend : AbsoluteRootData H ι
   have := D.finite_index
   have := hlat.1
   have := hlat.2
-  { reductive := D.reductive_of_torus_kernel hf hker
+  { reductive := by
+      exact .of_isShortExact_of_torus
+        (N := FiniteTypeCommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f.hom))
+        (CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal f.hom hf) D.reductive hker
     torus := J
     isMaximalTorus_baseChange := hT
     rootDatum := D.rootDatum.comapWeight _ hinj _ hroot
@@ -334,6 +326,12 @@ and `G` given by a homomorphism `Gt → G` which maps `Tt` to `T`. -/
 noncomputable def torusMap (h : D'.torus.map f.hom.hom ≤ D.torus) : D'.torusObj ⟶ D.torusObj :=
   ObjectProperty.homMk (ObjectProperty.homMk
     (CommHopfAlgCat.quotientMap D'.torus D.torus f.hom h))
+
+/-- The Hopf algebra morphism underlying `Tt → T` is the one induced by `f` on the quotients. -/
+@[simp]
+theorem hom_hom_torusMap (h : D'.torus.map f.hom.hom ≤ D.torus) :
+    (D.torusMap D' h).hom.hom = CommHopfAlgCat.quotientMap D'.torus D.torus f.hom h :=
+  (rfl)
 
 include hf hker in
 /-- The pullback of characters is the weight map of a morphism of root data. -/
@@ -416,15 +414,25 @@ noncomputable def extensionKernel : TorusCommHopfAlgCat k :=
 noncomputable def extensionKernelι : D.torusObj ⟶ extensionKernel hker :=
   ObjectProperty.homMk (ObjectProperty.homMk (CommHopfAlgCat.liftQuotient D.torus
     (CommHopfAlgCat.mkQuotient K.obj (CommHopfAlgCat.kernelHopfIdeal f.hom))
-    (CommHopfAlgCat.le_ker_mkQuotient_kernelHopfIdeal_of_map_eq
-      (D.isMaximalTorus.map_comap hf hker))))
+    (CommHopfAlgCat.le_ker_mkQuotient_kernelHopfIdeal_of_le_map
+      (D.isMaximalTorus.map_comap hf hker).ge)))
+
+/-- The Hopf algebra morphism underlying `Z → Tt` is the factorization of the coordinate map of
+`Z → Gt` through the coordinate ring of `Tt`. -/
+@[simp]
+theorem hom_hom_extensionKernelι :
+    (D.extensionKernelι hf hker).hom.hom = CommHopfAlgCat.liftQuotient D.torus
+      (CommHopfAlgCat.mkQuotient K.obj (CommHopfAlgCat.kernelHopfIdeal f.hom))
+      (CommHopfAlgCat.le_ker_mkQuotient_kernelHopfIdeal_of_le_map
+        (D.isMaximalTorus.map_comap hf hker).ge) :=
+  (rfl)
 
 /-- **The maximal tori form a short exact sequence** `1 → Z → Tt → T → 1`. -/
 theorem isShortExact_torusMap_extensionKernelι :
-    CommHopfAlgCat.IsShortExact (D.torusMap D' h.le).hom.hom (D.extensionKernelι hf hker).hom.hom :=
-  -- The morphisms underlying `torusMap` and `extensionKernelι` are `quotientMap` and
-  -- `liftQuotient`.
-  CommHopfAlgCat.isShortExact_quotientMap_of_map_eq hf h
+    CommHopfAlgCat.IsShortExact (D.torusMap D' h.le).hom.hom
+      (D.extensionKernelι hf hker).hom.hom := by
+  rw [hom_hom_torusMap, hom_hom_extensionKernelι]
+  exact CommHopfAlgCat.isShortExact_quotientMap_of_map_eq hf h
 
 include h in
 /-- **The sequence `0 → X_*(Z) → X_*(Tt) → X_*(T) → 0` is exact.** Its maps commute with the Galois
@@ -514,6 +522,7 @@ noncomputable def extensionKernelToFundamentalGroup :
     (TorusCommHopfAlgCat.toMultiplicativeTypeMap (D.extensionKernelι hf hker))
 
 /-- The map `X_*(Z) → π₁(Gt)` is the map `X_*(Z) → X_*(Tt)` followed by the projection. -/
+@[simp]
 theorem extensionKernelToFundamentalGroup_apply (y) :
     D.extensionKernelToFundamentalGroup hf hker y =
       D.cocharacterToFundamentalGroup (MultiplicativeTypeCommHopfAlgCat.cocharacterMap

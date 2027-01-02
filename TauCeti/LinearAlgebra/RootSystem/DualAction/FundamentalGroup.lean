@@ -39,9 +39,11 @@ fundamental group with Galois action.
 
 * `RootPairing.fundamentalGroupRepresentation_eq_of_forall_mul_inv_mem`: actions which differ by
   Weyl-group elements induce the same representation.
-* `RootPairing.Hom.exact_mkQ_comp_fundamentalGroupMap` and `RootPairing.Hom.mkQ_comp_injective`: if
-  `0 → L → N₂ → N` is exact for the coweight map `N₂ → N` of a morphism, then `L` is the kernel of
-  the map of algebraic fundamental groups.
+* `RootPairing.Hom.exact_mkQ_comp_fundamentalGroupMap`: if `L → N₂ → N` is exact for the coweight
+  map `N₂ → N` of a morphism, then the image of `L` is the kernel of the map of algebraic
+  fundamental groups.
+* `RootPairing.Hom.mkQ_comp_injective`: if moreover `L → N₂` is injective, there are finitely many
+  roots and `N₂` is torsion-free, then `L` maps injectively to the algebraic fundamental group.
 * `RootPairing.Hom.fundamentalGroupMap_fundamentalGroupRepresentation`: the map induced by a
   morphism which intertwines two actions intertwines the actions on the algebraic fundamental
   groups.
@@ -156,33 +158,22 @@ theorem fundamentalGroupMap_surjective (hf : Function.Surjective f.coweightMap) 
   rw [← LinearMap.range_eq_top, fundamentalGroupMap, Submodule.range_mapQ,
     LinearMap.range_eq_top.mpr hf, Submodule.map_top, Submodule.range_mkQ]
 
-/-- The coweight map of a morphism maps the span of the coroots onto the span of the coroots. -/
-theorem map_coweightMap_corootSpan :
-    (Q.corootSpan R).map f.coweightMap = P.corootSpan R := by
-  rw [corootSpan, corootSpan, Submodule.map_span, ← Set.range_comp, f.coroot_coweightMap,
-    EquivLike.range_comp]
-
 /-- The kernel of the induced map consists of the classes of the coweights in the kernel of the
 coweight map. -/
 theorem ker_fundamentalGroupMap :
     LinearMap.ker f.fundamentalGroupMap =
       (LinearMap.ker f.coweightMap).map (Q.corootSpan R).mkQ := by
-  rw [fundamentalGroupMap, Submodule.ker_mapQ, ← f.map_coweightMap_corootSpan,
-    Submodule.comap_map_eq, Submodule.map_sup, Submodule.mkQ_map_self, bot_sup_eq]
-
-/-- Every root vanishes on the coweights in the kernel of the coweight map of a morphism. -/
-theorem ker_coweightMap_le_corootKer_flip :
-    LinearMap.ker f.coweightMap ≤ Q.flip.corootKer := fun y hy ↦ by
-  rw [LinearMap.mem_ker] at hy
-  refine mem_corootKer.mpr (f.indexEquiv.forall_congr_right.mp fun i ↦ ?_)
-  have h := LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q y) (P.root i)
-  simpa [hy, f.root_weightMap_apply, root'] using h
+  rw [fundamentalGroupMap, Submodule.ker_mapQ, ← f.map_coweightMap_corootSpan R,
+    LinearMap.restrictScalars_self, Submodule.comap_map_eq, Submodule.map_sup,
+    Submodule.mkQ_map_self, bot_sup_eq]
 
 /-- For finitely many roots and torsion-free coweights, no nonzero combination of coroots is in the
 kernel of the coweight map of a morphism. -/
 theorem disjoint_ker_coweightMap_corootSpan [Finite ι₂] [HasUniqueDiv N₂] :
-    Disjoint (LinearMap.ker f.coweightMap) (Q.corootSpan R) :=
-  (Q.flip.disjoint_rootSpan_corootKer.mono_right f.ker_coweightMap_le_corootKer_flip).symm
+    Disjoint (LinearMap.ker f.coweightMap) (Q.corootSpan R) := by
+  rw [← f.flip_weightMap, ← rootSpan_flip]
+  exact (Q.flip.disjoint_rootSpan_corootKer.mono_right <|
+    (LinearMap.ker_le_comap _).trans f.flip.comap_corootKer.le).symm
 
 variable {L : Type*} [AddCommGroup L] [Module R L] {j : L →ₗ[R] N₂}
 

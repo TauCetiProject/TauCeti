@@ -29,8 +29,10 @@ the two pairs.
   pullbacks of those of `S`: the Lie algebra of `G` is an extension of that of `G'` by a vector
   space on which `T` acts trivially.
 
-For a maximal torus `T` of a reductive group `G` and the quotient `G'` by a central torus, this is
-the statement that `G` and `G'` have the same roots and the same Weyl group.
+For a maximal torus `T` of a reductive group `G` and the quotient `G'` by a central torus, this says
+that `G` and `G'` have the same roots, and that an element of the Weyl group of `T` which restricts
+to `X^*(S)` gives an element of the Weyl group of `S`. The converse for Weyl groups is not proved
+here.
 
 ## Main results
 

@@ -312,8 +312,8 @@ theorem mem_nontrivialAdjointWeights_mapDomainBialgHom_comp_iff {N : Type*} [Com
       ∃ α ∈ nontrivialAdjointWeights π, q α = β := by
   have h (α : M) : adjointWeightSpace ((MonoidAlgebra.mapDomainBialgHom R q).comp π) (q α) =
       adjointWeightSpace π α := by
-    rw [adjointWeightSpace_mapDomainBialgHom_comp, ← Set.image_singleton,
-      Set.preimage_image_eq _ hq, iSup_singleton]
+    simpa only [adjointWeightSpace, BialgHom.comp_toCoalgHom] using
+      DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ π.toCoalgHom hq α
   simp only [mem_nontrivialAdjointWeights]
   refine ⟨fun ⟨h1, h2⟩ ↦ ?_, ?_⟩
   · obtain ⟨α, rfl⟩ : ∃ α, q α = β := by

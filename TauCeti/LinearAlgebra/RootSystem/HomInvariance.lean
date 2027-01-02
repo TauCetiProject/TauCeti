@@ -42,6 +42,8 @@ weight-space vectors.
 * `RootPairing.Hom.weightMap_mem_rootSpan` and `RootPairing.Hom.coweightMap_mem_corootSpan`:
   the weight map carries the `S`-span of roots into that of the target, and the coweight map
   carries the `S`-span of target coroots into that of the source.
+* `RootPairing.Hom.map_weightMap_rootSpan` and `RootPairing.Hom.map_coweightMap_corootSpan`: these
+  maps between the spans are surjective.
 * `RootPairing.Hom.weightMap_mem_corootKer_iff` and `RootPairing.Hom.comap_corootKer`: the central
   kernel is the preimage of the target central kernel under the weight map.
 * `RootPairing.Equiv.map_corootKer`: an equivalence of root pairings maps the central kernel onto
@@ -125,14 +127,28 @@ theorem pairingIn_indexEquiv (f : P.Hom P₂) (S : Type*) [CommRing S] [Algebra 
     P₂.pairingIn S (f.indexEquiv i) (f.indexEquiv j) = P.pairingIn S i j := by
   simp only [pairingIn, f.pairing]
 
+/-- The weight map of a root-pairing homomorphism maps the `S`-span of the roots onto the `S`-span
+of the target roots, for any scalar ring `S` compatible with `R`. -/
+theorem map_weightMap_rootSpan (S : Type*) [CommRing S] [Module S M] [Module S M₂]
+    [LinearMap.CompatibleSMul M M₂ S R] (f : P.Hom P₂) :
+    (P.rootSpan S).map (f.weightMap.restrictScalars S) = P₂.rootSpan S := by
+  rw [rootSpan, rootSpan, Submodule.map_span, LinearMap.coe_restrictScalars, ← range_comp,
+    f.root_weightMap, EquivLike.range_comp]
+
+/-- The contravariant coweight map of a root-pairing homomorphism maps the `S`-span of the target
+coroots onto the `S`-span of the source coroots, for any scalar ring `S` compatible with `R`. -/
+theorem map_coweightMap_corootSpan (S : Type*) [CommRing S] [Module S N] [Module S N₂]
+    [LinearMap.CompatibleSMul N₂ N S R] (f : P.Hom P₂) :
+    (P₂.corootSpan S).map (f.coweightMap.restrictScalars S) = P.corootSpan S := by
+  rw [corootSpan, corootSpan, Submodule.map_span, LinearMap.coe_restrictScalars, ← range_comp,
+    f.coroot_coweightMap, EquivLike.range_comp]
+
 /-- The weight map of a root-pairing homomorphism carries the `S`-span of the roots into the
 `S`-span of the target roots, for any scalar ring `S` compatible with `R`. -/
 theorem weightMap_mem_rootSpan {S : Type*} [CommRing S] [Module S M] [Module S M₂]
     [LinearMap.CompatibleSMul M M₂ S R] (f : P.Hom P₂) {x : M} (hx : x ∈ P.rootSpan S) :
     f.weightMap x ∈ P₂.rootSpan S :=
-  Submodule.mapsTo_span (f := f.weightMap.restrictScalars S) (by
-    rintro _ ⟨i, rfl⟩
-    exact ⟨f.indexEquiv i, (f.root_weightMap_apply P P₂ i).symm⟩) hx
+  (f.map_weightMap_rootSpan S).le (Submodule.mem_map_of_mem hx)
 
 /-- The contravariant coweight map of a root-pairing homomorphism carries the `S`-span of the
 target coroots into the `S`-span of the source coroots, for any scalar ring `S` compatible with
@@ -140,9 +156,7 @@ target coroots into the `S`-span of the source coroots, for any scalar ring `S` 
 theorem coweightMap_mem_corootSpan {S : Type*} [CommRing S] [Module S N] [Module S N₂]
     [LinearMap.CompatibleSMul N₂ N S R] (f : P.Hom P₂) {y : N₂} (hy : y ∈ P₂.corootSpan S) :
     f.coweightMap y ∈ P.corootSpan S :=
-  Submodule.mapsTo_span (f := f.coweightMap.restrictScalars S) (by
-    rintro _ ⟨j, rfl⟩
-    exact ⟨f.indexEquiv.symm j, (f.coroot_coweightMap_apply P P₂ j).symm⟩) hy
+  (f.map_coweightMap_corootSpan S).le (Submodule.mem_map_of_mem hy)
 
 /-- The index bijection of a homomorphism of root pairings commutes with root reflections. -/
 @[simp]
