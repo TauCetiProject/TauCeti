@@ -5,20 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.HomogeneousDyadicPartition
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 
 /-!
 # Littlewood–Paley reconstruction in `L²`
 
-The partial sums of the inhomogeneous Littlewood–Paley blocks converge to the identity in
-`L²`. On a nontrivial space, every function in `L²` is the unconditional sum of its blocks for any
-smooth homogeneous dyadic partition (`TauCeti.IsHomogeneousDyadicPartition`), such as the
-homogeneous Littlewood–Paley cutoffs of a bump function, since the symbols sum to one off the origin
-and the origin has measure zero. On the zero-dimensional space every homogeneous Littlewood–Paley
-block of a bump function vanishes (`ContDiffBump.fourierMultiplierCLM_littlewoodPaley_eq_zero`).
+The frequency blocks of an `L²` function for any smooth inhomogeneous dyadic partition
+(`TauCeti.IsDyadicPartition`) sum to the function, unconditionally in `L²`
+(`MeasureTheory.Lp.hasSum_fourierMultiplierCLM_of_isDyadicPartition`). In particular, the partial
+sums of the inhomogeneous Littlewood–Paley blocks of a bump function converge to the identity. On a
+nontrivial space, the same holds for any smooth homogeneous dyadic partition
+(`TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM`), such as the homogeneous
+Littlewood–Paley cutoffs of a bump function, since the symbols sum to one off the origin and the
+origin has measure zero. On the zero-dimensional space every homogeneous Littlewood–Paley block of a
+bump function vanishes (`ContDiffBump.fourierMultiplierCLM_littlewoodPaley_eq_zero`).
 
 Both reconstruction theorems apply `MeasureTheory.Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto`
 to the partial sums of the symbols, which are uniformly bounded. Lower semicontinuity then bounds
@@ -38,6 +41,23 @@ variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F]
 
+/-- **Reconstruction in `L²` from the blocks of a dyadic partition.** Let `ψ` be a smooth
+inhomogeneous dyadic partition and let `Δⱼ` be the `L²` Fourier multipliers with symbols `ψⱼ`. Then
+`f = ∑ⱼ Δⱼ f`, unconditionally in `L²`, for every `f ∈ L²(V, F)`. Each symbol enters as any element
+of `L^∞` almost everywhere equal to `ψⱼ`. -/
+theorem hasSum_fourierMultiplierCLM_of_isDyadicPartition {ψ : ℕ → V → ℝ}
+    (hψ : TauCeti.IsDyadicPartition ψ) {m : ℕ → Lp ℂ ∞ (volume : Measure V)}
+    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (ψ j ξ : ℂ)) (f : Lp F 2 (volume : Measure V)) :
+    HasSum (fun j ↦ fourierMultiplierCLM F (m j) f) f := by
+  obtain ⟨C, hC⟩ := hψ.exists_sum_norm_iteratedFDeriv_le 0
+  simp only [norm_iteratedFDeriv_zero] at hC
+  have hsum (ξ : V) : HasSum (fun j ↦ (ψ j ξ : ℂ)) 1 := by
+    simpa using Complex.hasSum_ofReal.2 (hψ.hasSum ξ)
+  refine tendsto_sum_fourierMultiplierCLM_of_tendsto hm (fun t ↦ t) (C := C)
+    (.of_forall fun t ↦ .of_forall fun ξ ↦ ?_) (.of_forall hsum) f
+  refine (norm_sum_le _ _).trans ?_
+  simpa only [Complex.norm_real] using hC t ξ
+
 /-- **Littlewood–Paley reconstruction in `L²`.** The partial sums `∑_{j < N} Δⱼ f` of the
 Littlewood–Paley blocks of `f ∈ L²(V, F)` converge to `f` in `L²`. Each symbol enters as any
 element of `L^∞` almost everywhere equal to the piece `ψⱼ` of the inhomogeneous partition. -/
@@ -45,19 +65,9 @@ theorem tendsto_sum_fourierMultiplierCLM_inhomogeneousLittlewoodPaley
     (φ : ContDiffBump (0 : V)) {m : ℕ → Lp ℂ ∞ (volume : Measure V)}
     (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ))
     (f : Lp F 2 (volume : Measure V)) :
-    Tendsto (fun N ↦ ∑ j ∈ Finset.range N, fourierMultiplierCLM F (m j) f) atTop (𝓝 f) := by
-  -- The partial sums of the symbols are `∑_{j < N} ψⱼ = φ (2^{1-N} ·)`, with values in `[0, 1]`,
-  -- and tend to `1` at every frequency.
-  refine tendsto_sum_fourierMultiplierCLM_of_tendsto hm _ (C := 1) (fun N ξ ↦ ?_)
-    (.of_forall fun ξ ↦ ?_) f
-  · rw [← Complex.ofReal_sum, Complex.norm_real, Real.norm_eq_abs]
-    rcases N with _ | N
-    · simp
-    · rw [φ.sum_inhomogeneousLittlewoodPaley_range, abs_of_nonneg φ.nonneg]
-      exact φ.le_one
-  · simpa only [Function.comp_def, Complex.ofReal_sum, Complex.ofReal_one] using
-      (Complex.continuous_ofReal.tendsto _).comp
-        (φ.hasSum_inhomogeneousLittlewoodPaley ξ).tendsto_sum_nat
+    Tendsto (fun N ↦ ∑ j ∈ Finset.range N, fourierMultiplierCLM F (m j) f) atTop (𝓝 f) :=
+  (hasSum_fourierMultiplierCLM_of_isDyadicPartition
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley hm f).tendsto_sum_nat
 
 end MeasureTheory.Lp
 
@@ -74,15 +84,15 @@ theorem TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM {V F : 
     (f : Lp F 2 (volume : Measure V)) :
     HasSum (fun j ↦ Lp.fourierMultiplierCLM F (m j) f) f := by
   obtain ⟨C, -, hC⟩ := hψ.exists_sum_abs_le
-  -- It suffices to sum along sequences of finite sets. The partial sums of the symbols are bounded
-  -- by `C` and tend to `1` away from the origin, which is a null set.
-  refine tendsto_of_seq_tendsto fun t ht ↦
-    Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto hm t (C := C) (fun N ξ ↦ ?_) ?_ f
+  -- The partial sums of the symbols are bounded by `C` and tend to `1` away from the origin,
+  -- which is a null set.
+  refine Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto hm (fun t ↦ t) (C := C)
+    (.of_forall fun t ↦ .of_forall fun ξ ↦ ?_) ?_ f
   · refine (norm_sum_le _ _).trans ?_
-    simpa only [Complex.norm_real, Real.norm_eq_abs] using hC (t N) ξ
+    simpa only [Complex.norm_real, Real.norm_eq_abs] using hC t ξ
   · filter_upwards [Measure.ae_ne volume 0] with ξ hξ
     simpa only [Function.comp_def, Complex.ofReal_sum, Complex.ofReal_one] using
-      (Complex.continuous_ofReal.tendsto _).comp ((hψ.hasSum hξ).comp ht)
+      (Complex.continuous_ofReal.tendsto _).comp (hψ.hasSum hξ)
 
 namespace ContDiffBump
 

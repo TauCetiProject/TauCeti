@@ -150,9 +150,9 @@ theorem exists_sum_abs_le (hψ : IsHomogeneousDyadicFamily ψ) :
 /-- **The sums of the squares of the pieces are bounded.** There is `C` with
 `∑_{j ∈ s} ψⱼ ξ ² ≤ C` for every finite set `s` of indices and every `ξ`. -/
 theorem exists_sum_sq_le (hψ : IsHomogeneousDyadicFamily ψ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (s : Finset ℤ) (ξ : E), ∑ j ∈ s, ψ j ξ ^ 2 ≤ C := by
+    ∃ C : ℝ, ∀ (s : Finset ℤ) (ξ : E), ∑ j ∈ s, ψ j ξ ^ 2 ≤ C := by
   obtain ⟨C, -, hC⟩ := hψ.exists_sum_abs_le
-  refine ⟨C ^ 2, by positivity, fun s ξ ↦ ?_⟩
+  refine ⟨C ^ 2, fun s ξ ↦ ?_⟩
   calc ∑ j ∈ s, ψ j ξ ^ 2 = ∑ j ∈ s, |ψ j ξ| ^ 2 := by simp only [sq_abs]
     _ ≤ (∑ j ∈ s, |ψ j ξ|) ^ 2 := Finset.sum_sq_le_sq_sum_of_nonneg fun j _ ↦ abs_nonneg _
     _ ≤ C ^ 2 := by gcongr; exact hC s ξ

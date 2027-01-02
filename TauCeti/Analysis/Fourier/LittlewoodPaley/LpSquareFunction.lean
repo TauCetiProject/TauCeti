@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+public import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousDyadicPartition
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.MeasureTheory.Function.Lp.SquareFunction
@@ -17,14 +17,20 @@ Let `E` be a finite-dimensional real inner product space, `H` a complex Hilbert 
 `1 < p < ∞`. This file proves the Littlewood–Paley theorem for every function in `Lᵖ(E, H)`, for
 two kinds of smooth dyadic partitions of the frequency space.
 
-* **The inhomogeneous partition** `ψ₀ = φ, ψ₁, ψ₂, …` of a smooth bump function `φ`. The
-  Littlewood–Paley blocks `Δⱼ`, the Fourier multipliers with symbols `ψⱼ` on tempered
-  distributions, are the bounded operators `TemperedDistribution.littlewoodPaleyBlockLp` on `Lᵖ`,
-  `1 ≤ p ≤ ∞`. There is a constant `C`, depending on `φ`, `p` and `H`, such that the square function
-  `S f = (∑ⱼ ‖Δⱼ f‖²)^{1/2}` satisfies `‖S f‖_p ≤ C ‖f‖_p` and `‖f‖_p ≤ C ‖S f‖_p` for every
-  `f ∈ Lᵖ(E, H)`
-  (`TemperedDistribution.exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le` and
-  `TemperedDistribution.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow`).
+* **Any smooth inhomogeneous dyadic partition** `ψ₀, ψ₁, ψ₂, …` (`TauCeti.IsDyadicPartition`),
+  such as the partition `χ, χ (2⁻¹ ·) - χ, χ (2⁻² ·) - χ (2⁻¹ ·), …` of a smooth compactly supported
+  `χ` equal to `1` near the origin (`TauCeti.IsDyadicTelescope.isDyadicPartition`), in particular
+  the inhomogeneous Littlewood–Paley partition of a bump function
+  (`ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`). Its frequency blocks `Δⱼ`, the
+  Fourier multipliers with symbols `ψⱼ` on tempered distributions, are the bounded operators
+  `TauCeti.IsDyadicFamily.blockLp` on `Lᵖ`, `1 ≤ p ≤ ∞`. There is a constant `C`, depending on `ψ`,
+  `p` and `H`, such that the square function `S f = (∑ⱼ ‖Δⱼ f‖²)^{1/2}` satisfies
+  `‖S f‖_p ≤ C ‖f‖_p` and `‖f‖_p ≤ C ‖S f‖_p` for every `f ∈ Lᵖ(E, H)`
+  (`TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_le`, where the pieces need not
+  sum to `1`, and
+  `TauCeti.IsDyadicPartition.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_blockLp_sq_rpow`).
+  So the square functions of two partitions have equivalent norms
+  (`TauCeti.IsDyadicPartition.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_le_mul`).
 * **Any smooth homogeneous dyadic partition** `ψⱼ`, `j ∈ ℤ`
   (`TauCeti.IsHomogeneousDyadicPartition`), such as the dilates of `χ (2⁻¹ ·) - χ` for a smooth
   cutoff function `χ` (`TauCeti.isHomogeneousDyadicPartition_telescope`). The blocks `ψⱼ(D)` are the
@@ -40,10 +46,11 @@ So `‖f‖_p` and `‖S f‖_p` are equivalent norms on `Lᵖ`.
 
 The inequalities are known for `f ∈ L²` with the blocks taken as `L²` Fourier multipliers
 (`TauCeti.Analysis.Fourier.LittlewoodPaley`). On a function in `Lᵖ ∩ L²` the two kinds of blocks
-agree almost everywhere: both are the Fourier multiplier with symbol `ψⱼ` applied to the same
-tempered distribution. The theorems for `Lᵖ` follow by density of the Schwartz functions in `Lᵖ`,
-`p < ∞`, since both inequalities extend from a dense subset
-(`TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_of_dense` and
+agree almost everywhere (`TauCeti.IsDyadicFamily.blockLp_ae_eq_fourierMultiplierCLM` and
+`TauCeti.IsHomogeneousDyadicFamily.blockLp_ae_eq_fourierMultiplierCLM`): both are the Fourier
+multiplier with symbol `ψⱼ` applied to the same tempered distribution. The theorems for `Lᵖ` follow
+by density of the Schwartz functions in `Lᵖ`, `p < ∞`, since both inequalities extend from a dense
+subset (`TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_of_dense` and
 `TauCeti.enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense`).
 
 ## References
@@ -59,11 +66,11 @@ public section
 open MeasureTheory Filter Topology
 open scoped ENNReal NNReal SchwartzMap
 
-namespace TemperedDistribution
+namespace TauCeti
 
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-  [CompleteSpace H] (φ : ContDiffBump (0 : E)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  [CompleteSpace H] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-! ### From `L²` to `Lᵖ` -/
 
@@ -116,67 +123,83 @@ private theorem eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_ae_eq (hp_top : p �
 
 end Transfer
 
-/-! ### The inhomogeneous blocks -/
+/-! ### The blocks of an inhomogeneous dyadic partition -/
 
-/-- On a Schwartz function, the blocks in `Lᵖ` agree almost everywhere with the `L²` Fourier
-multipliers. -/
-private theorem littlewoodPaleyBlockLp_toLp_ae_eq (j : ℕ) (g : 𝓢(E, H)) :
-    littlewoodPaleyBlockLp H φ p j (g.toLp p) =ᵐ[volume] Lp.fourierMultiplierCLM H
-      ((φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).toLp _) (g.toLp 2) :=
-  littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM φ j
-    (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).coeFn_toLp
+section Inhomogeneous
+
+variable {ψ ψ' : ℕ → E → ℝ}
+
+/-- On a Schwartz function, the blocks of a dyadic family in `Lᵖ` agree almost everywhere with the
+`L²` Fourier multipliers. -/
+private theorem IsDyadicFamily.blockLp_toLp_ae_eq (hψ : IsDyadicFamily ψ) (j : ℕ) (g : 𝓢(E, H)) :
+    hψ.blockLp H p j (g.toLp p) =ᵐ[volume]
+      Lp.fourierMultiplierCLM H ((hψ.memLp_top_ofReal j volume).toLp _) (g.toLp 2) :=
+  hψ.blockLp_ae_eq_fourierMultiplierCLM j (hψ.memLp_top_ofReal j volume).coeFn_toLp
     ((g.coeFn_toLp (ne_zero_of_fact_one_le p) volume).trans
       (g.coeFn_toLp two_ne_zero volume).symm)
 
-/-- **The Littlewood–Paley square function inequality on `Lᵖ`.** Let `E` be a finite-dimensional
-real inner product space, let `φ` be a smooth bump function on `E`, let `1 < p < ∞`, and let `Δⱼ`
-be the Littlewood–Paley blocks on `Lᵖ` with the pieces `ψ₀ = φ`,
-`ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)` of the inhomogeneous partition as symbols. For every complex
-Hilbert space `H` there is a constant `C` such that for every `f ∈ Lᵖ(E, H)`,
+/-- **The square function inequality on `Lᵖ` for a smooth dyadic family.** Let `E` be a
+finite-dimensional real inner product space, let `ψ₀, ψ₁, …` be a smooth dyadic family on `E`, whose
+pieces need not sum to `1`, let `1 < p < ∞`, and let `Δⱼ` be the Fourier multipliers with symbols
+`ψⱼ` on `Lᵖ`. For every complex Hilbert space `H` there is a constant `C` such that for every
+`f ∈ Lᵖ(E, H)`,
 
 `‖(∑ⱼ ‖Δⱼ f‖²)^{1/2}‖_p ≤ C ‖f‖_p`. -/
-theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
-    (hp_top : p ≠ ∞) :
+theorem IsDyadicFamily.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_le (hψ : IsDyadicFamily ψ)
+    (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ f : Lp H p (volume : Measure E),
-      eLpNorm (fun x ↦ (∑' j, ‖littlewoodPaleyBlockLp H φ p j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
+      eLpNorm (fun x ↦ (∑' j, ‖hψ.blockLp H p j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
         C * eLpNorm f p volume := by
-  obtain ⟨C, hC⟩ :=
-    TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le (F := H) φ hp hp_top
-  exact ⟨C, eLpNorm_tsum_enorm_sq_rpow_le_of_ae_eq hp_top (littlewoodPaleyBlockLp_toLp_ae_eq φ)
+  obtain ⟨C, hC⟩ := hψ.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le (F := H) hp hp_top
+  exact ⟨C, eLpNorm_tsum_enorm_sq_rpow_le_of_ae_eq hp_top hψ.blockLp_toLp_ae_eq
     (hC _ fun _ ↦ MemLp.coeFn_toLp _)⟩
 
-/-- **The reverse Littlewood–Paley square function inequality on `Lᵖ`.** Let `E` be a
-finite-dimensional real inner product space, let `φ` be a smooth bump function on `E`, let
-`1 < p < ∞`, and let `Δⱼ` be the Littlewood–Paley blocks on `Lᵖ` with the pieces `ψ₀ = φ`,
-`ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)` of the inhomogeneous partition as symbols. For every complex
-Hilbert space `H` there is a constant `C` such that for every `f ∈ Lᵖ(E, H)`,
+/-- **The reverse square function inequality on `Lᵖ` for a smooth dyadic partition.** Let `E` be a
+finite-dimensional real inner product space, let `ψ₀, ψ₁, …` be a smooth inhomogeneous dyadic
+partition on `E`, let `1 < p < ∞`, and let `Δⱼ` be the Fourier multipliers with symbols `ψⱼ` on
+`Lᵖ`. For every complex Hilbert space `H` there is a constant `C` such that for every
+`f ∈ Lᵖ(E, H)`,
 
 `‖f‖_p ≤ C ‖(∑ⱼ ‖Δⱼ f‖²)^{1/2}‖_p`. -/
-theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow (hp : 1 < p)
-    (hp_top : p ≠ ∞) :
+theorem IsDyadicPartition.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_blockLp_sq_rpow
+    (hψ : IsDyadicPartition ψ) (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ f : Lp H p (volume : Measure E),
       eLpNorm f p volume ≤ C *
-        eLpNorm (fun x ↦ (∑' j, ‖littlewoodPaleyBlockLp H φ p j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
+        eLpNorm (fun x ↦ (∑' j, ‖hψ.blockLp H p j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
           volume := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (H := H) φ hp
-    hp_top
+  obtain ⟨C, hC⟩ := hψ.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_le (H := H) hp hp_top
   obtain ⟨K, hK⟩ :=
-    TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow (F := H) φ hp
-      hp_top
-  exact ⟨K, eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_ae_eq hp_top
-    (littlewoodPaleyBlockLp_toLp_ae_eq φ) hC (hK _ fun _ ↦ MemLp.coeFn_toLp _)⟩
+    hψ.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow (F := H) hp hp_top
+  exact ⟨K, eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_ae_eq hp_top hψ.blockLp_toLp_ae_eq hC
+    (hK _ fun _ ↦ MemLp.coeFn_toLp _)⟩
 
-end TemperedDistribution
+/-- **The `Lᵖ` norm of the square function does not depend on the dyadic partition.** For
+`1 < p < ∞`, a smooth dyadic partition `ψ` and a smooth dyadic family `ψ'`, such as another
+partition, there is a constant `C` such that for every `f ∈ Lᵖ(E, H)`,
+
+`‖(∑ⱼ ‖ψ'ⱼ(D) f‖²)^{1/2}‖_p ≤ C ‖(∑ⱼ ‖ψⱼ(D) f‖²)^{1/2}‖_p`.
+
+For two partitions the two sides are therefore equivalent. -/
+theorem IsDyadicPartition.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_le_mul
+    (hψ : IsDyadicPartition ψ) (hψ' : IsDyadicFamily ψ') (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ C : ℝ≥0, ∀ f : Lp H p (volume : Measure E),
+      eLpNorm (fun x ↦ (∑' j, ‖hψ'.blockLp H p j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
+        C * eLpNorm (fun x ↦ (∑' j, ‖hψ.blockLp H p j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
+  obtain ⟨C₁, hC₁⟩ := hψ'.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_le (H := H) hp hp_top
+  obtain ⟨C₂, hC₂⟩ :=
+    hψ.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_blockLp_sq_rpow (H := H) hp hp_top
+  refine ⟨C₁ * C₂, fun f ↦ (hC₁ f).trans ?_⟩
+  rw [ENNReal.coe_mul, mul_assoc]
+  gcongr
+  exact hC₂ f
+
+end Inhomogeneous
 
 /-! ### The blocks of a homogeneous dyadic partition -/
 
-namespace TauCeti
+section Homogeneous
 
-open TemperedDistribution
-
-variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-  [CompleteSpace H] {p : ℝ≥0∞} [Fact (1 ≤ p)] {ψ ψ' : ℤ → E → ℝ}
+variable {ψ ψ' : ℤ → E → ℝ}
 
 /-- On a Schwartz function, the blocks of a homogeneous dyadic family in `Lᵖ` agree almost
 everywhere with the `L²` Fourier multipliers. -/
@@ -244,5 +267,7 @@ theorem IsHomogeneousDyadicPartition.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_l
   rw [ENNReal.coe_mul, mul_assoc]
   gcongr
   exact hK f
+
+end Homogeneous
 
 end TauCeti

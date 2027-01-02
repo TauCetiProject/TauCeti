@@ -66,6 +66,8 @@ set, the zero set is near each of its points an embedded `J`-holomorphic disc
   reparametrization of a `C^(k+1)` `J`-holomorphic immersion.
 * `TauCeti.exists_openPartialHomeomorph_fderiv_comp_symm_I_mul_of_contDiffAt_infty`: the same with
   smooth reparametrization and smooth `J`-holomorphic immersion, when `φ` and `J` are smooth.
+* `TauCeti.exists_openPartialHomeomorph_target_eq_ball`: a chart in which an immersion solves the
+  Cauchy–Riemann equation can be normalized to have the unit disc as its target.
 * `TauCeti.exists_isEmbedding_image_ball_eq_inter_preimage_zero`: a regular zero set of `g : E → ℂ`
   with `J`-invariant tangent planes is locally an embedded `J`-holomorphic disc.
 
@@ -131,7 +133,7 @@ theorem exists_contDiffAt_fderiv_apply_eq_apply_fderiv {φ : U → E} {c : U} {m
 /-- If `e` is an isothermal chart at `e⁻¹ w` for a structure `j` that `dφ` carries to `J`, then
 `φ ∘ e⁻¹` solves the Cauchy–Riemann equation at `w`, and it is an immersion there when `φ` is one
 at `e⁻¹ w`. -/
-private theorem fderiv_comp_symm_I_mul_of_fderiv_apply_eq {e : OpenPartialHomeomorph ℂ ℂ}
+theorem fderiv_comp_symm_I_mul_of_fderiv_apply_eq {e : OpenPartialHomeomorph ℂ ℂ}
     {φ : ℂ → E} {j : ℂ → ℂ →L[ℝ] ℂ} {w : ℂ} (hw : w ∈ e.target)
     (hφ : DifferentiableAt ℝ φ (e.symm w)) (he : DifferentiableAt ℝ e (e.symm w))
     (hes : DifferentiableAt ℝ e.symm w) (hinj : Function.Injective (fderiv ℝ φ (e.symm w)))
@@ -270,32 +272,28 @@ theorem exists_openPartialHomeomorph_fderiv_comp_symm_I_mul_of_contDiffAt_infty 
   obtain ⟨-, hφw, -⟩ := hsrc (e.map_target hw)
   exact (hφw.comp w (hes'.contDiffAt (e.open_target.mem_nhds hw))).contDiffWithinAt
 
-/-! ### Level sets -/
-
-section LevelSet
-
-open Function Metric Module
-
-/-- The chart of `TauCeti.exists_openPartialHomeomorph_fderiv_comp_symm_I_mul` at `0`, normalized by
-an affine change of parameter so that its target is the unit disc and it fixes `0`. -/
-private theorem exists_openPartialHomeomorph_target_eq_ball (k : ℕ) {φ : ℂ → E}
-    (hφ : ContDiffAt ℝ (k + 2 : ℕ) φ 0) (hinj : Injective (fderiv ℝ φ 0))
-    (hJ : ContDiffAt ℝ (k + 1 : ℕ) J (φ 0)) (hJJ : ∀ᶠ z in 𝓝 0, ∀ v, J (φ z) (J (φ z) v) = -v)
-    (hinv : ∀ᶠ z in 𝓝 0, ∀ v,
-      J (φ z) (fderiv ℝ φ z v) ∈ LinearMap.range (fderiv ℝ φ z : ℂ →ₗ[ℝ] E))
-    {s : Set ℂ} (hs : s ∈ 𝓝 0) :
-    ∃ e : OpenPartialHomeomorph ℂ ℂ, e.symm 0 = 0 ∧ e.source ⊆ s ∧ e.target = ball 0 1 ∧
-      ContDiffOn ℝ (k + 1 : ℕ) (φ ∘ e.symm) (ball 0 1) ∧ ∀ w ∈ ball (0 : ℂ) 1,
-        Injective (fderiv ℝ (φ ∘ e.symm) w) ∧
-        ∀ v, fderiv ℝ (φ ∘ e.symm) w (I * v) = J (φ (e.symm w)) (fderiv ℝ (φ ∘ e.symm) w v) := by
-  obtain ⟨e, he0, hes, -, -, hu, hCR⟩ :=
-    exists_openPartialHomeomorph_fderiv_comp_symm_I_mul k hφ hinj hJ hJJ hinv hs
+open Function Metric in
+/-- **Normalizing a holomorphic reparametrization to the unit disc.** Let `e` be a chart of `ℂ`
+defined at `c`, such that `φ ∘ e⁻¹` is of class `C^n`, `n ≠ 0`, immersive and solves the
+Cauchy–Riemann equation on the target of `e`. An affine change of parameter gives a chart with the
+same properties whose target is the unit disc and whose inverse sends `0` to `c`, with source inside
+that of `e`. -/
+theorem exists_openPartialHomeomorph_target_eq_ball {n : WithTop ℕ∞} (hn : n ≠ 0) {φ : ℂ → E}
+    {c : ℂ} {e : OpenPartialHomeomorph ℂ ℂ} (he0 : c ∈ e.source)
+    (hu : ContDiffOn ℝ n (φ ∘ e.symm) e.target)
+    (hCR : ∀ w ∈ e.target, Injective (fderiv ℝ (φ ∘ e.symm) w) ∧
+      ∀ v, fderiv ℝ (φ ∘ e.symm) w (I * v) = J (φ (e.symm w)) (fderiv ℝ (φ ∘ e.symm) w v)) :
+    ∃ e' : OpenPartialHomeomorph ℂ ℂ, e'.symm 0 = c ∧ e'.source ⊆ e.source ∧
+      e'.target = ball 0 1 ∧ ContDiffOn ℝ n (φ ∘ e'.symm) (ball 0 1) ∧
+      ∀ w ∈ ball (0 : ℂ) 1, Injective (fderiv ℝ (φ ∘ e'.symm) w) ∧
+        ∀ v, fderiv ℝ (φ ∘ e'.symm) w (I * v) =
+          J (φ (e'.symm w)) (fderiv ℝ (φ ∘ e'.symm) w v) := by
   obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 e.open_target _ (e.map_source he0)
-  -- Compose with the affine map `a z = e 0 + ρ z` from the unit disc onto a disc about `e 0`.
-  set a : ℂ ≃ₜ ℂ := (Homeomorph.smulOfNeZero ρ hρ.ne').trans (Homeomorph.addLeft (e 0))
-  have ha' : ⇑a = fun z ↦ e 0 + ρ • z := funext fun z ↦ by simp [a]
-  have ha (z : ℂ) : a z = e 0 + ρ • z := congrFun ha' z
-  have hab (z : ℂ) : a z ∈ ball (e 0) ρ ↔ z ∈ ball (0 : ℂ) 1 := by
+  -- Compose with the affine map `a z = e c + ρ z` from the unit disc onto a disc about `e c`.
+  set a : ℂ ≃ₜ ℂ := (Homeomorph.smulOfNeZero ρ hρ.ne').trans (Homeomorph.addLeft (e c))
+  have ha' : ⇑a = fun z ↦ e c + ρ • z := funext fun z ↦ by simp [a]
+  have ha (z : ℂ) : a z = e c + ρ • z := congrFun ha' z
+  have hab (z : ℂ) : a z ∈ ball (e c) ρ ↔ z ∈ ball (0 : ℂ) 1 := by
     rw [ha, mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hρ.le,
       mem_ball_zero_iff, mul_lt_iff_lt_one_right hρ]
   have hae (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) := hball ((hab z).2 hz)
@@ -304,10 +302,10 @@ private theorem exists_openPartialHomeomorph_target_eq_ball (k : ℕ) {φ : ℂ 
     have hda : HasFDerivAt a (ρ • ContinuousLinearMap.id ℝ ℂ) z := by
       rw [ha']
       exact ((hasFDerivAt_id z).const_smul ρ).const_add _
-    have h := ((hu.differentiableOn (by simp)).differentiableAt
+    have h := ((hu.differentiableOn hn).differentiableAt
       (e.open_target.mem_nhds (hae z hz))).hasFDerivAt.comp z hda
     rw [h.fderiv, ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_id]
-  set e' := (a.toOpenPartialHomeomorph.trans (e.symm.restrOpen (ball (e 0) ρ) isOpen_ball)).symm
+  set e' := (a.toOpenPartialHomeomorph.trans (e.symm.restrOpen (ball (e c) ρ) isOpen_ball)).symm
   have he' : ⇑e'.symm = e.symm ∘ a := by simp [e']
   -- The source of `e'` lies in that of `e`, and its target is the unit disc.
   have hsrc : e'.source ⊆ e.source := by
@@ -322,7 +320,7 @@ private theorem exists_openPartialHomeomorph_target_eq_ball (k : ℕ) {φ : ℂ 
       univ_inter]
     ext z
     exact ⟨fun hz ↦ (hab z).1 hz.2, fun hz ↦ ⟨hae z hz, (hab z).2 hz⟩⟩
-  refine ⟨e', ?_, hsrc.trans hes, htgt, ?_, fun z hz ↦ ⟨?_, fun v ↦ ?_⟩⟩
+  refine ⟨e', ?_, hsrc, htgt, ?_, fun z hz ↦ ⟨?_, fun v ↦ ?_⟩⟩
   · rw [he', comp_apply, ha, smul_zero, add_zero, e.left_inv he0]
   · rw [he', ← comp_assoc, ha']
     exact hu.comp ((contDiff_const.add (contDiff_id.const_smul ρ)).contDiffOn)
@@ -331,6 +329,12 @@ private theorem exists_openPartialHomeomorph_target_eq_ball (k : ℕ) {φ : ℂ 
     exact (smul_right_injective E hρ.ne').comp (hCR _ (hae z hz)).1
   · rw [he', ← comp_assoc, comp_apply]
     simp only [hdu z hz, FunLike.coe_smul, Pi.smul_apply, map_smul, (hCR _ (hae z hz)).2]
+
+/-! ### Level sets -/
+
+section LevelSet
+
+open Function Metric Module
 
 /-- The tangent planes `range dφ = ker dg` of a parametrized zero set are `J`-invariant when the
 kernels of `dg` are. -/
@@ -375,10 +379,13 @@ theorem exists_isEmbedding_image_ball_eq_inter_preimage_zero
     rw [hφ']
     exact Subtype.val_injective.comp (ContinuousLinearEquiv.injective _)
   have hφt : Tendsto φ (𝓝 0) (𝓝 p) := hφ0 ▸ hφ.continuousAt
-  obtain ⟨e, he0, hes, het, hu, hCR⟩ := exists_openPartialHomeomorph_target_eq_ball k hφ
-    hinj (hφ0.symm ▸ hJ) (hφt.eventually hJJ)
+  obtain ⟨e₀, he₀, hes₀, -, -, hu₀, hCR₀⟩ := exists_openPartialHomeomorph_fderiv_comp_symm_I_mul k
+    hφ hinj (hφ0.symm ▸ hJ) (hφt.eventually hJJ)
     (eventually_apply_fderiv_mem_range hinv hφt (hev.mono fun z hz ↦ ⟨hz.2.1, hz.2.2.2⟩))
     (inter_mem hev (hφt.eventually (interior_mem_nhds.2 hs)))
+  obtain ⟨e, he0, hes, het, hu, hCR⟩ :=
+    exists_openPartialHomeomorph_target_eq_ball (by simp) he₀ hu₀ hCR₀
+  replace hes := hes.trans hes₀
   -- The piece of the zero set covered by the disc is cut out by the coordinate `ψ`.
   set V := (V₀ ∩ interior s) ∩ ψ ⁻¹' e.source
   have hVo : IsOpen V := (hψ.mono inter_subset_left).isOpen_inter_preimage

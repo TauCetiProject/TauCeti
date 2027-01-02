@@ -23,28 +23,21 @@ matrices, on which the unipotent radical acts trivially. Inducing that character
 is the **principal series**. Over a finite field with `q` elements the Borel subgroup has index
 `q + 1`, so the principal series has dimension `q + 1`.
 
-This file builds the characters of `B`, the one-dimensional representations carrying them, the
-principal series itself, and its dimension. The irreducibility criterion `α ≠ β` is proved in
+This file builds the one-dimensional representations carrying the characters of `B`, the principal
+series itself, and its dimension. The irreducibility criterion `α ≠ β` is proved in
 `TauCeti/RepresentationTheory/CharacterTable/GL2/PrincipalSeries/Irreducible.lean`; the
 decomposition of the boundary case `α = β` into a linear character and the Steinberg
 representation is not proved here.
 
 ## Main definitions
 
-* `TauCeti.GL2Borel.linearChar`: the character `b ↦ α b₁₁ · β b₂₂` of the Borel subgroup obtained
-  by inflating a pair of characters through the split torus.
-* `TauCeti.GL2Borel.linearRep`: the one-dimensional representation carrying that character.
+* `TauCeti.GL2Borel.linearRep`: the one-dimensional representation carrying the character
+  `TauCeti.GL2Borel.linearChar`, `b ↦ α b₁₁ · β b₂₂`, of the Borel subgroup.
 * `TauCeti.GL2BorelRep`: the same representation as an object of `FDRep ℂ B`.
 * `TauCeti.GL2PrincipalSeries`: the principal series `Ind_B^{GL₂}(α ⊗ β)`.
 
 ## Main statements
 
-* `TauCeti.GL2Borel.linearChar_unipotentHom`: the character is trivial on the unipotent radical, so
-  it is genuinely inflated from the split torus (`TauCeti.GL2Borel.linearChar_torusHom`).
-* `TauCeti.GL2Borel.linearChar_inj`: the pair `(α, β)` is recovered from the character it
-  inflates to, so distinct pairs give distinct one-dimensional representations of `B`.
-* `TauCeti.GL2Borel.linearChar_self`: for `α = β` the Borel character is the determinant twisted by
-  `α`; this is the boundary case whose principal series is reducible.
 * `TauCeti.GL2Borel.character_linearRep`: the character of a one-dimensional representation is the
   scalar it acts by.
 * `TauCeti.GL2Borel.linearRep_def`: the representation is the generic one-dimensional
@@ -58,14 +51,14 @@ representation is not proved here.
 
 ## Implementation notes
 
-`TauCeti.GL2Borel.linearChar` and `TauCeti.GL2Borel.linearRep` are stated over an arbitrary
-commutative ring `R` for the group — the Borel subgroup itself is defined over any commutative
-ring — and over the weakest coefficients each needs: the character only multiplies values in `kˣ`,
-so it lives over a `CommMonoid k`, while the representation needs a module structure on the line
-and so lives over a `CommSemiring k`. Nothing in the inflation uses finiteness or the complex
-numbers, and neither does its bundled form `TauCeti.GL2BorelRep`, which is therefore stated over a
-`CommRing F`; the field and finiteness hypotheses enter only with `TauCeti.GL2PrincipalSeries`,
-where they supply the finite index that makes induction finite-dimensional.
+The character `TauCeti.GL2Borel.linearChar` is defined with the Borel subgroup in
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Borel.lean`. The representation
+`TauCeti.GL2Borel.linearRep` is stated over an arbitrary commutative ring `R` for the group, like
+the Borel subgroup itself, and over a `CommSemiring k`, since it needs a module structure on the
+line. Its bundled form `TauCeti.GL2BorelRep` has complex coefficients but uses no finiteness, and is
+therefore stated over a `CommRing F`; the field and finiteness hypotheses enter only with
+`TauCeti.GL2PrincipalSeries`, where they supply the finite index that makes induction
+finite-dimensional.
 
 The construction is universe-polymorphic in `F`. Although Mathlib's raw induced representation
 has a carrier in the universe of the group, `TauCeti.indFDRep` transports it to an equivalent small
@@ -88,57 +81,6 @@ open CategoryTheory Matrix
 namespace TauCeti
 
 namespace GL2Borel
-
-section CommMonoid
-
-variable {R : Type*} [CommRing R] {k : Type*} [CommMonoid k]
-
-/-! ### The linear characters of the Borel subgroup -/
-
-/-- **The linear character of the Borel subgroup attached to a pair of characters.** The two
-diagonal entries of an upper-triangular matrix are units, and `TauCeti.GL2Borel.diag` reads them
-off; the character `α ⊗ β` sends `b` to `α b₁₁ · β b₂₂`. It is inflated from the split torus,
-being trivial on the unipotent radical. -/
-def linearChar (α β : Rˣ →* kˣ) : GL2Borel R →* kˣ :=
-  (α.comp (MonoidHom.fst Rˣ Rˣ) * β.comp (MonoidHom.snd Rˣ Rˣ)).comp diag
-
-@[simp]
-theorem linearChar_apply (α β : Rˣ →* kˣ) (g : GL2Borel R) :
-    linearChar α β g = α (diag g).1 * β (diag g).2 :=
-  (rfl)
-
-/-- On the split torus the character is literally `α ⊗ β`. -/
-theorem linearChar_torusHom (α β : Rˣ →* kˣ) (p : Rˣ × Rˣ) :
-    linearChar α β (torusHom p) = α p.1 * β p.2 := by
-  simp
-
-/-- **The character is trivial on the unipotent radical**, which is what makes it an inflation from
-the split torus rather than a general character of the Borel subgroup. -/
-theorem linearChar_unipotentHom (α β : Rˣ →* kˣ) (b : R) :
-    linearChar α β (unipotentHom b) = 1 := by
-  simp [diag_unipotentHom]
-
-/-- **The pair of characters is recovered from the character it inflates to.** Restricting along
-the two coordinate embeddings of the split torus returns `α` and `β`, so distinct pairs inflate to
-distinct characters of `B`, hence to non-isomorphic one-dimensional representations. -/
-theorem linearChar_inj {α β α' β' : Rˣ →* kˣ} :
-    linearChar (R := R) α β = linearChar α' β' ↔ α = α' ∧ β = β' := by
-  refine ⟨fun h => ⟨MonoidHom.ext fun a => ?_, MonoidHom.ext fun d => ?_⟩, ?_⟩
-  · have := congrArg (fun χ => χ (torusHom (a, 1))) h
-    simpa [linearChar_torusHom] using this
-  · have := congrArg (fun χ => χ (torusHom (1, d))) h
-    simpa [linearChar_torusHom] using this
-  · rintro ⟨rfl, rfl⟩
-    rfl
-
-/-- **The equal-character case is a determinant twist.** When the two characters agree, the Borel
-character is the restriction of `α ∘ det`, the linear character of `GL₂` whose principal series is
-the reducible one. -/
-theorem linearChar_self (α : Rˣ →* kˣ) (g : GL2Borel R) :
-    linearChar α α g = α (Matrix.GeneralLinearGroup.det (g : GL (Fin 2) R)) := by
-  rw [det_diag, map_mul, linearChar_apply]
-
-end CommMonoid
 
 section CommSemiring
 

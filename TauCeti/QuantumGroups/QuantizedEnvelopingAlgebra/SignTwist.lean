@@ -39,6 +39,8 @@ The signs are defined on the whole of `Y`, not only on the coroots. A character 
 * `TauCeti.QuantizedEnvelopingAlgebra.signTwist_mul`: `τ_(σσ') = τ_σ τ_σ'`.
 * `TauCeti.QuantizedEnvelopingAlgebra.signTwist_symm`,
   `TauCeti.QuantizedEnvelopingAlgebra.signTwist_signTwist`: `τ_σ` is an involution.
+* `TauCeti.QuantizedEnvelopingAlgebra.signTwist_positiveHalf`: on the positive half `τ_σ` is a
+  diagonal scaling of the generators.
 
 ## References
 
@@ -189,6 +191,28 @@ product. -/
   have h : (signCharacter D q σ).comp (signTwist D q τ).toAlgHom = signCharacter D q (σ * τ) :=
     hom_ext (by simp) (by simp) (by simp [mul_comm])
   exact DFunLike.congr_fun h u
+
+/-- The diagonal scaling of the generators by the signs `σ(dᵢ hᵢ)` is an involution. With this
+lemma, `simp` still proves `τ_σ(τ_σ(x⁺)) = x⁺` after rewriting with `signTwist_positiveHalf`. -/
+@[simp]
+theorem halfScale_sign_halfScale_sign (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    halfScale _ _ (fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K))
+      (halfScale _ _ (fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K)) x) = x := by
+  rw [← AlgHom.comp_apply, halfScale_comp_halfScale,
+    show ((fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K)) *
+      fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K)) = 1 from
+        funext fun _ => Int.cast_units_mul_self _, halfScale_one, AlgHom.id_apply]
+
+/-- On the positive half, the sign twist is the diagonal scaling of the generators by the signs
+`σ(dᵢ hᵢ)`. -/
+@[simp]
+theorem signTwist_positiveHalf (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    signTwist D q σ (positiveHalf D q x) = positiveHalf D q
+      (halfScale _ _ (fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K)) x) := by
+  have h : (signTwist D q σ).toAlgHom.comp (positiveHalf D q) = (positiveHalf D q).comp
+      (halfScale _ _ fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K)) :=
+    half_algHom_ext_generators _ _ (by simp)
+  exact DFunLike.congr_fun h x
 
 /-! ### Checks -/
 
