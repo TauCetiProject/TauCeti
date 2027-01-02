@@ -67,7 +67,7 @@ namespace ContRepresentation
 section Hilbert
 
 variable {G H : Type*} [AddGroup G] [TopologicalSpace G] [MeasurableSpace G]
-  [R1Space G] [BorelSpace G] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  [BorelSpace G] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   (π : ContRepresentation ℂ (Multiplicative G) H)
   (hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v)
   (hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C) (μ : Measure G) [μ.InnerRegularCompactLTTop]
@@ -196,7 +196,7 @@ end Hilbert
 section Convolution
 
 variable {G H : Type*} [AddCommGroup G] [TopologicalSpace G] [MeasurableSpace G]
-  [R1Space G] [BorelSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
+  [BorelSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   [SecondCountableTopologyEither G H]
   {π : ContRepresentation ℂ (Multiplicative G) H}
@@ -234,7 +234,7 @@ end Convolution
 section Abelian
 
 variable {G H : Type*} [AddCommGroup G] [TopologicalSpace G] [MeasurableSpace G]
-  [R1Space G] [BorelSpace G] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  [BorelSpace G] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {π : ContRepresentation ℂ (Multiplicative G) H}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v}
   {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C} {μ : Measure G} [μ.InnerRegularCompactLTTop]

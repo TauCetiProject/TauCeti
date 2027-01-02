@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Series
+public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Trace tests of weak operator integrals
 
-For an operator-valued family dominated in norm by an integrable function, testing
-the integral on matrix coefficients suffices to test it against any trace-class
-operator. Neither the Hilbert spaces nor the range in operator norm need be separable.
+Let `K` be a family of bounded operators and `g` an integrable function such that, for each
+vector `v`, the bound `‖K x v‖ ≤ g x * ‖v‖` holds for almost every `x`. Then testing the
+integral of `K` on matrix coefficients suffices to test it against any trace-class operator.
+Neither the Hilbert spaces nor the range in operator norm need be separable, and the operator
+norms `‖K x‖` need not be dominated by `g`.
 -/
 
 public section
@@ -29,13 +31,16 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
   {T : F →L[𝕜] E}
 
-/-- Matrix testing of a weak integral extends to trace testing under an integrable
-operator-norm bound. The pairing is bilinear and the inner product is linear on the right. -/
+/-- **Trace testing of a weak integral.** Let `A` be the weak integral of a family `K` of bounded
+operators, `⟪u, A v⟫ = ∫ ⟪u, K x v⟫ dμ(x)`, with a.e. strongly measurable matrix coefficients.
+Suppose `g` is integrable and for each vector `v` the bound `‖K x v‖ ≤ g x * ‖v‖` holds for almost
+every `x`, where the exceptional null set may depend on `v`. Then for a trace-class operator `T`
+the function `x ↦ Tr (T K x)` is integrable with integral `Tr (T A)`. -/
 theorem trace_comp_eq_integral_of_inner_eq_integral {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {K : X → E →L[𝕜] F} {A : E →L[𝕜] F} {g : X → ℝ}
     (hT : T ∈ ((traceClass 𝕜).operatorGauge F E).finiteSubmodule)
     (hm : ∀ u v, AEStronglyMeasurable (fun x ↦ ⟪u, K x v⟫_𝕜) μ)
-    (hg : Integrable g μ) (hb : ∀ᵐ x ∂μ, ‖K x‖ ≤ g x)
+    (hg : Integrable g μ) (hb : ∀ v, ∀ᵐ x ∂μ, ‖K x v‖ ≤ g x * ‖v‖)
     (hA : ∀ u v, ⟪u, A v⟫_𝕜 = ∫ x, ⟪u, K x v⟫_𝕜 ∂μ) :
     Integrable (fun x ↦ (T ∘L K x).trace) μ ∧
       (T ∘L A).trace = ∫ x, (T ∘L K x).trace ∂μ := by
@@ -52,11 +57,10 @@ theorem trace_comp_eq_integral_of_inner_eq_integral {X : Type*} [MeasurableSpace
   simp only [trace_comp_comm _ hT] at htr
   let b (i : s) (x : X) := ‖u i‖ * ‖v i‖ * g x
   have hbd (i : s) : ∀ᵐ x ∂μ, ‖⟪u i, K x (v i)⟫_𝕜‖ ≤ b i x := by
-    filter_upwards [hb] with x hx
+    filter_upwards [hb (v i)] with x hx
     unfold b
     rw [mul_assoc, mul_comm ‖v i‖]
-    exact (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left
-      ((K x).le_of_opNorm_le hx _) (norm_nonneg _))
+    exact (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left hx (norm_nonneg _))
   have hbs (x : X) : Summable fun i ↦ b i x := (hs.subtype (· ∈ s)).mul_right (g x)
   have hbi : Integrable (fun x ↦ ∑' i, b i x) μ := by
     simp only [b, tsum_mul_right]

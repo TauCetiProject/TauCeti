@@ -43,7 +43,8 @@ theorem trace_comp_integratedConjugation (f : G →₁[μ] ℂ) (A : H →L[ℂ]
       simp only [smul_apply, inner_smul_right]
       exact (D.integrable_mul_inner_conjStarAlgAut_apply (L1.integrable_coeFn f) A v u).1)
     ((L1.integrable_coeFn f).norm.mul_const ‖A‖)
-    (.of_forall fun x ↦ by rw [norm_smul, norm_conjStarAlgAut_apply])
+    (fun v ↦ .of_forall fun x ↦ (f x • D.conjStarAlgAut x A).le_of_opNorm_le
+      (by rw [norm_smul, norm_conjStarAlgAut_apply]) v)
     (fun u v ↦ by simpa only [smul_apply, inner_smul_right] using
       D.inner_integratedConjugation_apply f A v u)
   simpa only [comp_smul, trace_smul] using h

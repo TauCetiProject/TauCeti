@@ -28,7 +28,7 @@ abstract `L¹` completion `UniformSpace.Completion (ConvolutionAlgebra α μ)`.
 Here we specialize `NonUnitalStarAlgHom.integratedOperatorBochnerL1` to obtain the integrated
 form directly on the Bochner space `Lp A 1 μ` by Hilbert-space vector integration,
 `(P.integratedOperatorBochnerL1 μ f) v = ∫ g, P.coefficient (f g) (P.group g v) ∂μ`,
-for any inner-regular Borel measure (`[R1Space G] [BorelSpace G] [μ.InnerRegularCompactLTTop]`), and
+for any inner-regular Borel measure (`[BorelSpace G] [μ.InnerRegularCompactLTTop]`), and
 prove that it matches `P.integratedOperatorL1 μ` across `ConvolutionAlgebra.completionEquivL1`. The
 vector-integral operator construction, covariance identities, and elementary-tensor comparison
 closely adapt the scalar integrated representation `ContRepresentation.integratedOperatorL1` in
@@ -93,7 +93,7 @@ namespace TauCeti.CStarAction.CovariantRepresentation
 
 section IntegratedOperatorBochnerL1
 
-variable {G A H : Type*} [Group G] [TopologicalSpace G] [R1Space G] [MeasurableSpace G]
+variable {G A H : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
   [BorelSpace G] [NonUnitalCStarAlgebra A] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   [CompleteSpace H] {α : CStarAction G A} (P : CovariantRepresentation α H)
 
@@ -353,7 +353,7 @@ end CompletionComparison
 
 section ScalarComparison
 
-variable {G A H : Type*} [Group G] [TopologicalSpace G] [R1Space G] [MeasurableSpace G]
+variable {G A H : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
   [BorelSpace G] [NonUnitalCStarAlgebra A] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   [CompleteSpace H] {α : CStarAction G A} (P : CovariantRepresentation α H)
   {μ : Measure G} [μ.InnerRegularCompactLTTop]

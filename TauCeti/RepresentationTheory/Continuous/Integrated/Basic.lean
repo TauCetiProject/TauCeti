@@ -126,7 +126,7 @@ end Action
 section Normed
 
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddMonoid G] [TopologicalSpace G]
-  [MeasurableSpace G] [R1Space G] [BorelSpace G]
+  [MeasurableSpace G] [BorelSpace G]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
 
@@ -188,7 +188,7 @@ end Normed
 section Translate
 
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddGroup G] [TopologicalSpace G]
-  [MeasurableSpace G] [R1Space G] [BorelSpace G]
+  [MeasurableSpace G] [BorelSpace G]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
@@ -239,7 +239,7 @@ end Translate
 section Commute
 
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddCommMonoid G] [TopologicalSpace G]
-  [MeasurableSpace G] [R1Space G] [BorelSpace G]
+  [MeasurableSpace G] [BorelSpace G]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
@@ -296,7 +296,7 @@ end Commute
 section Convolution
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddCommGroup G] [TopologicalSpace G] [MeasurableSpace G]
-  [R1Space G] [BorelSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
+  [BorelSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   [SecondCountableTopologyEither G E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] [SFinite μ] [μ.IsAddRightInvariant]
@@ -350,7 +350,7 @@ end Convolution
 section InnerProduct
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddMonoid G] [TopologicalSpace G] [MeasurableSpace G]
-  [R1Space G] [BorelSpace G]
+  [BorelSpace G]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
@@ -369,7 +369,7 @@ end InnerProduct
 section Adjoint
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddGroup G] [TopologicalSpace G] [MeasurableSpace G]
-  [R1Space G] [BorelSpace G]
+  [BorelSpace G]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
@@ -398,7 +398,7 @@ end Adjoint
 section Unitary
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddCommGroup G] [TopologicalSpace G]
-  [MeasurableSpace G] [R1Space G] [BorelSpace G] [MeasurableNeg G]
+  [MeasurableSpace G] [BorelSpace G] [MeasurableNeg G]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] [μ.IsNegInvariant]
@@ -421,7 +421,7 @@ end Unitary
 section ApproximateIdentity
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddMonoid G] [TopologicalSpace G] [MeasurableSpace G]
-  [R1Space G] [BorelSpace G]
+  [BorelSpace G]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}

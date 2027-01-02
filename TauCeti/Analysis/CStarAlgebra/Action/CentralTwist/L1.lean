@@ -365,7 +365,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 section Integrability
 
-variable [R1Space G] [μ.InnerRegularCompactLTTop]
+variable [μ.InnerRegularCompactLTTop]
 
 /-- Integrable coefficients give integrable Hilbert-space orbits for a twisted covariant pair. -/
 theorem integrable_integrand_of_integrable {f : G → A} (hf : Integrable f μ) (v : H) :
@@ -463,7 +463,7 @@ preserves its integrated operator on Bochner L¹. -/
 @[simp]
 theorem CovariantRepresentation.toCentralCovariantPair_integratedOperatorBochnerL1
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    [R1Space G] [μ.InnerRegularCompactLTTop] (P : CovariantRepresentation α H)
+    [μ.InnerRegularCompactLTTop] (P : CovariantRepresentation α H)
     (hπ : P.coefficient.IsNondegenerate) :
     (P.toCentralCovariantPair hπ).integratedOperatorBochnerL1 μ =
       P.integratedOperatorBochnerL1 μ := by

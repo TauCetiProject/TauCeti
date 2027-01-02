@@ -8,8 +8,6 @@ module
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.Unitary
 public import TauCeti.MeasureTheory.Function.Lp.GroupConvolution
 import TauCeti.MeasureTheory.Integral.PeakFunction
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.FullMeasure
 
 /-!
 # Integrated conjugation by a projective unitary lift
@@ -57,15 +55,9 @@ private theorem conjStarAlgAut_bound (A : H →L[ℂ] H) (u : H) :
 /-- The weighted conjugation orbit of each vector is Bochner integrable. -/
 theorem integrable_smul_conjStarAlgAut_apply {f : G → ℂ} (hf : Integrable f μ)
     (A : H →L[ℂ] H) (u : H) :
-    Integrable (fun x ↦ f x • D.conjStarAlgAut x A u) μ := by
-  refine (hf.norm.mul_const (‖A‖ * ‖u‖)).mono' ?_ ?_
-  · refine hf.aefinStronglyMeasurable.aestronglyMeasurable_of_restrict
-      (hf.1.restrict.smul ?_) (.of_forall fun x hx ↦ by simp [hx])
-    exact (D.continuous_conjStarAlgAut_apply A u).continuousOn.aestronglyMeasurable_of_ae_mem
-      (.of_forall fun _ ↦ Set.mem_univ _)
-  · filter_upwards [D.conjStarAlgAut_bound (μ := μ) A u] with x hx
-    rw [norm_smul]
-    exact mul_le_mul_of_nonneg_left hx (norm_nonneg _)
+    Integrable (fun x ↦ f x • D.conjStarAlgAut x A u) μ :=
+  hf.smul_bdd_of_continuous (‖A‖ * ‖u‖) (D.continuous_conjStarAlgAut_apply A u)
+    (D.conjStarAlgAut_bound A u)
 
 omit [μ.InnerRegularCompactLTTop] in
 /-- Matrix tests of the weighted orbit are integrable. -/
@@ -181,6 +173,7 @@ theorem integratedConjugation_eq_integral {f : G →₁[μ] ℂ} {A : H →L[ℂ
   simp only [smul_apply]
 
 /-- Taking the adjoint conjugates the weight pointwise, with no inversion of the argument. -/
+@[simp]
 theorem adjoint_integratedConjugation (f : G →₁[μ] ℂ) (A : H →L[ℂ] H) :
     ContinuousLinearMap.adjoint (D.integratedConjugation μ f A) =
       D.integratedConjugation μ (star f) (ContinuousLinearMap.adjoint A) := by
@@ -245,10 +238,8 @@ For left Haar `μ`, the measure `μ.inv` is right Haar. -/
 theorem integrable_smul_conjStarAlgAut_inv_apply [MeasurableInv G]
     {f : G → ℂ} (hf : Integrable f μ.inv) (A : H →L[ℂ] H) (u : H) :
     Integrable (fun x ↦ f x • D.conjStarAlgAut x⁻¹ A u) μ.inv := by
-  have hf' := (integrable_map_equiv (μ := μ) (MeasurableEquiv.inv G) f).mp hf
-  refine (integrable_map_equiv (μ := μ) (MeasurableEquiv.inv G) _).mpr ?_
-  simpa only [Function.comp_def, MeasurableEquiv.inv_apply, inv_inv] using
-    D.integrable_smul_conjStarAlgAut_apply hf' A u
+  rw [Measure.inv_def, measurableEmbedding_inv.integrable_map_iff] at hf ⊢
+  simpa only [Function.comp_def, inv_inv] using D.integrable_smul_conjStarAlgAut_apply hf A u
 
 /-- Inversion turns a right average of `β x A = (U x)⋆ * A * U x = α x⁻¹ A` into a
 left average with the reflected weight. Pushing the measure forward introduces no
@@ -258,13 +249,11 @@ theorem integratedConjugation_comp_inv_apply [MeasurableInv G] (f : G →₁[μ.
     D.integratedConjugation μ
       (Lp.compMeasurePreserving Inv.inv ⟨measurable_inv, μ.inv_def.symm⟩ f) A u =
       ∫ x, f x • D.conjStarAlgAut x⁻¹ A u ∂μ.inv := by
-  rw [integratedConjugation_apply]
-  refine Eq.trans ?_ (integral_map_equiv (μ := μ) (MeasurableEquiv.inv G)
-    (fun x ↦ f x • D.conjStarAlgAut x⁻¹ A u)).symm
+  rw [integratedConjugation_apply, integral_inv_measure]
   refine integral_congr_ae ?_
   filter_upwards [Lp.coeFn_compMeasurePreserving f
     (show MeasurePreserving Inv.inv μ μ.inv from ⟨measurable_inv, μ.inv_def.symm⟩)] with x hx
-  simp only [hx, Function.comp_apply, MeasurableEquiv.inv_apply, inv_inv]
+  simp only [hx, Function.comp_apply, inv_inv]
 
 variable [μ.IsMulLeftInvariant]
 
