@@ -36,7 +36,7 @@ the refinement `J` is arbitrary, except that it can be made to keep a second rel
 subcomplex `L'` whose vertices are not vertices of `L`: the faces of `J` over `|L'|` are then
 exactly the relabelled faces of `L'`
 (`AbstractSimplicialComplex.exists_comp_realizationMap_edgewiseSubdivision_eq_of_disjoint`, from
-`Geometry.SimplicialComplex.IsSubdivision.exists_comp_realizationMap_ofMapLE_eq_of_disjoint`).
+`IsSubdivision.exists_comp_realizationMap_ofMapLE_eq_and_comp_eq_of_disjoint`).
 
 In the construction of a smooth triangulation of a non-compact manifold
 (Munkres, *Elementary Differential Topology*, proof of Theorem 10.6), each chart step must change
@@ -159,66 +159,6 @@ section Relative
 variable {ι α : Type*} {K : AbstractSimplicialComplex ι} {L : AbstractSimplicialComplex α}
   {f : α ↪ ι}
 
-/-- Let `JL` be a geometric subdivision of the coordinate complex of `L` spanned by vertex data
-`p` of a complex `L₀`, with refinement homeomorphism read on `|L₀|` equal to `π`. A copy of `JL`
-in a subdivision `J` of the coordinate complex of `K`, along a vertex map `g₀`, is a copy of `L₀`
-along `g₀ ∘ (v ↦ p v)`, with `π` in place of the refinement homeomorphism of `JL`. -/
-private theorem exists_embedding_trans {γ : Type*} {L₀ : AbstractSimplicialComplex γ}
-    (hL : L.toPreAbstractSimplicialComplex.map f ≤ K.toPreAbstractSimplicialComplex)
-    {p : γ → α → ℝ} {hp : Injective (L₀.linearExtension p)}
-    (hJL : (L₀.imageComplex p hp).IsSubdivision
-      (L.imageComplex _ (injective_linearExtension_single L)))
-    (hJLf : (L₀.imageComplex p hp).faces.Finite) {J : Geometry.SimplicialComplex ℝ (ι → ℝ)}
-    {hJ : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K))}
-    {hJf : J.faces.Finite} {π : Realization L₀ → Realization L}
-    (hπ : hJL.coordinateRealizationHomeomorph hJLf ∘
-      (SimplicialMap.ofMapLE _ map_imageComplexVertexEmbedding_le).realizationMap = π)
-    (h : ∃ (g₀ : (L₀.imageComplex p hp).vertices ↪ J.vertices)
-      (hg₀ : (L₀.imageComplex p hp).vertexScheme.toPreAbstractSimplicialComplex.map g₀ ≤
-        J.vertexScheme.toPreAbstractSimplicialComplex),
-      hJ.coordinateRealizationHomeomorph hJf ∘ (SimplicialMap.ofMapLE g₀ hg₀).realizationMap =
-          (SimplicialMap.ofMapLE f hL).realizationMap ∘ hJL.coordinateRealizationHomeomorph hJLf ∧
-      (∀ v, v ∈ range g₀ ↔ hJ.coordinateRealizationHomeomorph hJf (vertex _ v) ∈
-          range (SimplicialMap.ofMapLE f hL).realizationMap) ∧
-      ∀ ρ ∈ J.vertexScheme, (ρ : Set J.vertices) ⊆ range g₀ →
-        ρ ∈ (L₀.imageComplex p hp).vertexScheme.toPreAbstractSimplicialComplex.map g₀) :
-    ∃ (g : γ ↪ J.vertices)
-      (hg : L₀.toPreAbstractSimplicialComplex.map g ≤
-        J.vertexScheme.toPreAbstractSimplicialComplex),
-      hJ.coordinateRealizationHomeomorph hJf ∘ (SimplicialMap.ofMapLE g hg).realizationMap =
-          (SimplicialMap.ofMapLE f hL).realizationMap ∘ π ∧
-      (∀ v, v ∈ range g ↔ hJ.coordinateRealizationHomeomorph hJf (vertex _ v) ∈
-          range (SimplicialMap.ofMapLE f hL).realizationMap) ∧
-      ∀ ρ ∈ J.vertexScheme, (ρ : Set J.vertices) ⊆ range g →
-        ρ ∈ L₀.toPreAbstractSimplicialComplex.map g := by
-  obtain ⟨g₀, hg₀, hsq, hv, hface⟩ := h
-  set q := imageComplexVertexEmbedding L₀ hp
-  have hq : L₀.toPreAbstractSimplicialComplex.map q ≤ _ := map_imageComplexVertexEmbedding_le
-  -- Relabelling along `q.trans g₀` is relabelling along `q` and then along `g₀`.
-  set φ := (SimplicialMap.ofMapLE g₀ hg₀).comp (SimplicialMap.ofMapLE q hq)
-  have hφ : ⇑φ = ⇑(q.trans g₀) := by
-    rw [SimplicialMap.coe_comp, SimplicialMap.coe_ofMapLE, SimplicialMap.coe_ofMapLE,
-      Embedding.coe_trans]
-  have hg : L₀.toPreAbstractSimplicialComplex.map (q.trans g₀) ≤
-      J.vertexScheme.toPreAbstractSimplicialComplex := by
-    rw [← hφ]
-    exact φ.map_le
-  have hcomp : (SimplicialMap.ofMapLE (q.trans g₀) hg).realizationMap =
-      (SimplicialMap.ofMapLE g₀ hg₀).realizationMap ∘
-        (SimplicialMap.ofMapLE q hq).realizationMap := by
-    rw [show SimplicialMap.ofMapLE (q.trans g₀) hg = φ from
-      DFunLike.coe_injective (by rw [SimplicialMap.coe_ofMapLE, hφ]),
-      SimplicialMap.realizationMap_comp, ContinuousMap.coe_comp]
-  have hrange : range (q.trans g₀) = range g₀ := by
-    rw [Embedding.coe_trans, imageComplexVertexEmbedding_surjective.range_comp]
-  refine ⟨q.trans g₀, hg, ?_, fun v => ?_, fun ρ hρ hρg => ?_⟩
-  · rw [hcomp, ← comp_assoc, hsq, comp_assoc, hπ]
-  · rw [hrange, hv v]
-  · obtain ⟨τ, hτ, rfl⟩ := hface ρ hρ (hrange ▸ hρg)
-    obtain ⟨ρ', hρ', rfl⟩ := mem_vertexScheme_imageComplex_iff.mp hτ
-    exact PreAbstractSimplicialComplex.mem_map_iff.mpr
-      ⟨ρ', hρ', by rw [Embedding.coe_trans, ← Finset.image_image]⟩
-
 variable [LinearOrder α] {k : ℕ}
 
 /-- **Edgewise refinement over a subcomplex.** Let `L` be relabelled into a complex `K` on a
@@ -256,7 +196,7 @@ theorem exists_comp_realizationMap_edgewiseSubdivision_eq [Finite ι]
       (injective_linearExtension_edgewisePoint L k)).faces.Finite :=
     finite_faces_imageComplex_iff.2 (toFinite _)
   obtain ⟨J, hJ, hJf, h⟩ := hJL.exists_comp_realizationMap_ofMapLE_eq hL hJLf
-  exact ⟨J, hJ, hJf, exists_embedding_trans hL hJL hJLf
+  exact ⟨J, hJ, hJf, hJL.exists_comp_realizationMap_ofMapLE_eq_of_imageComplex hJLf hL
     (coordinateRealizationHomeomorph_comp_realizationMap_imageComplexVertexEmbedding hk hJLf) h⟩
 
 /-- **Edgewise refinement over a subcomplex, keeping a disjoint subcomplex.** Let `L` and `L'` be
@@ -302,31 +242,14 @@ theorem exists_comp_realizationMap_edgewiseSubdivision_eq_of_disjoint [Finite ι
         ∀ ρ ∈ J.vertexScheme, (ρ : Set J.vertices) ⊆ range g' →
           ρ ∈ L'.toPreAbstractSimplicialComplex.map g' := by
   have : Finite α := Finite.of_injective f f.injective
-  have : Finite β := Finite.of_injective f' f'.injective
   have hJL := isSubdivision_imageComplex_edgewisePoint (K := L) hk
   have hJLf : ((L.edgewiseSubdivision k).imageComplex _
       (injective_linearExtension_edgewisePoint L k)).faces.Finite :=
     finite_faces_imageComplex_iff.2 (toFinite _)
-  have hJL'f : (L'.imageComplex _ (injective_linearExtension_single L')).faces.Finite :=
-    finite_faces_imageComplex_iff.2 (toFinite _)
-  have hJL' := Geometry.SimplicialComplex.IsSubdivision.refl
-    (L'.imageComplex _ (injective_linearExtension_single L'))
   obtain ⟨J, hJ, hJf, h, h'⟩ :=
-    hJL.exists_comp_realizationMap_ofMapLE_eq_of_disjoint hL hJLf hL' hff' hJL' hJL'f
-  -- The refinement homeomorphism of the coordinate complex of `L'` onto itself, read on `|L'|`,
-  -- is the identity.
-  have hid : hJL'.coordinateRealizationHomeomorph hJL'f ∘
-      (SimplicialMap.ofMapLE _ map_imageComplexVertexEmbedding_le).realizationMap = id := by
-    funext x
-    refine Subtype.ext (DFunLike.coe_injective ?_)
-    rw [comp_apply,
-      Geometry.SimplicialComplex.IsSubdivision.coe_coordinateRealizationHomeomorph_apply,
-      realizationToAmbient_realizationMap_imageComplexVertexEmbedding,
-      linearExtension_single_apply, id]
-  obtain ⟨g', hg', hsq', hv', hface'⟩ := exists_embedding_trans hL' hJL' hJL'f hid h'
-  exact ⟨J, hJ, hJf, exists_embedding_trans hL hJL hJLf
-    (coordinateRealizationHomeomorph_comp_realizationMap_imageComplexVertexEmbedding hk hJLf) h,
-    g', hg', hsq'.trans (comp_id _), hv', hface'⟩
+    hJL.exists_comp_realizationMap_ofMapLE_eq_and_comp_eq_of_disjoint hL hJLf hL' hff'
+  exact ⟨J, hJ, hJf, hJL.exists_comp_realizationMap_ofMapLE_eq_of_imageComplex hJLf hL
+    (coordinateRealizationHomeomorph_comp_realizationMap_imageComplexVertexEmbedding hk hJLf) h, h'⟩
 
 /-- **Injectivity of a relabelling with an edgewise copy.** Let `L` be relabelled into `K` along
 a vertex map `fL`, with realization map `j`, and let the `k`-th edgewise subdivision of `L`,

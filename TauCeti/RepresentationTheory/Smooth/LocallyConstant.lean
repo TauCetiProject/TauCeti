@@ -48,6 +48,8 @@ functions is `TauCeti.compactlySupportedRep`.
 ## Main results
 
 * `TauCeti.locallyConstantRep_apply_const`: constant functions are fixed.
+* `TauCeti.locallyConstantRep_apply_mk`: on `G ⧸ H`, the translate by `a` of a function `f` has the
+  value `f (a⁻¹ g)` at the class of `g`.
 * `TauCeti.locallyConstantRep_apply_mk_one_of_mem`: on `G ⧸ H`, translation by `h ∈ H` does not
   change the value at the basepoint.
 * `TauCeti.isTrivial_locallyConstantRep`: on a subsingleton space such as `G ⧸ G`, the translation
@@ -212,12 +214,18 @@ theorem locallyConstantRepQuotientComap_apply_mk {H K : Subgroup G} (h : H ≤ K
     locallyConstantRepQuotientComap R M h f (g : G ⧸ H) = f (g : G ⧸ K) :=
   (rfl)
 
+/-- On `G ⧸ H`, translation by `a` sends the value at the class of `g` to the value at the class of
+`a⁻¹ g`. -/
+theorem locallyConstantRep_apply_mk {H : Subgroup G} (a : G) (f : LocallyConstant (G ⧸ H) M)
+    (g : G) : locallyConstantRep R G (G ⧸ H) M a f (g : G ⧸ H) = f ((a⁻¹ * g : G) : G ⧸ H) := by
+  rw [locallyConstantRep_apply, MulAction.Quotient.smul_mk, smul_eq_mul]
+
 /-- On `G ⧸ H`, translation by an element `h ∈ H` does not change the value at the basepoint
 `H`, which `h` fixes. -/
 theorem locallyConstantRep_apply_mk_one_of_mem {H : Subgroup G} {h : G} (hh : h ∈ H)
     (f : LocallyConstant (G ⧸ H) M) :
     locallyConstantRep R G (G ⧸ H) M h f ((1 : G) : G ⧸ H) = f ((1 : G) : G ⧸ H) := by
-  rw [locallyConstantRep_apply, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
+  rw [locallyConstantRep_apply_mk, mul_one]
   exact congrArg f (QuotientGroup.eq.2 (by simpa using hh))
 
 /-- Pullback along `G ⧸ H → G ⧸ K` sends constant functions to constant functions. -/

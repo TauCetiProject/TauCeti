@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Level
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
+import TauCeti.RepresentationTheory.Smooth.Irreducible
+import TauCeti.RepresentationTheory.Smooth.UOperator.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Core
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
@@ -287,18 +289,17 @@ theorem isSimpleModule_invariants [ρ.IsIrreducible] [Nontrivial (invariants (ρ
   obtain ⟨n, hnN, hn0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
   let N' : Submodule k V := (N.restrictScalars k).map (invariants (ρ.comp U.subtype)).subtype
   have hN' {w : invariants (ρ.comp U.subtype)} : (w : V) ∈ N' ↔ w ∈ N := by simp [N']
-  -- The largest subrepresentation whose averages lie in `N` contains `n`, so it is everything.
-  have htop : averageComap hU ρ N' = ⊤ := by
-    refine (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun hbot ↦ hn0 (Subtype.ext ?_)
-    have hn : (n : V) ∈ averageComap hU ρ N' := (mem_averageComap hU).2 fun g ↦ by
-      -- `e_U (ρ g n) = n * averageCoeff [g U]` lies in `N`.
-      have h := coe_rightAction_averageCoeff hUo hU n (MonoidAlgebra.single (g : G ⧸ U) 1)
-      rw [ofMulActionQuotientMapEquiv_symm_apply_single, one_smul, ← smul_def] at h
-      exact h ▸ hN'.2 (N.smul_mem _ hnN)
-    rwa [hbot, Subrepresentation.mem_bot] at hn
-  refine eq_top_iff.2 fun w _ ↦ hN'.1 (mem_of_mem_averageComap hU ?_ w.property)
-  rw [htop]
-  exact Subrepresentation.mem_top
+  have h : N' = invariants (ρ.comp U.subtype) := by
+    refine IsIrreducible.eq_invariants_of_forall_uOperator_mem (hC := hU)
+      ((Submodule.ne_bot_iff _).2 ⟨n, hN'.2 hnN, fun h0 ↦ hn0 (Subtype.ext h0)⟩)
+      (Submodule.map_subtype_le _ _) ?_
+    rintro g _ ⟨x, hx, rfl⟩
+    -- `U_g x = e_U (ρ g x) = x * averageCoeff [g U]` lies in `N`.
+    have h := coe_rightAction_averageCoeff hUo hU x (MonoidAlgebra.single (g : G ⧸ U) 1)
+    rw [ofMulActionQuotientMapEquiv_symm_apply_single, one_smul, ← smul_def] at h
+    rw [Submodule.subtype_apply, uOperator_apply, ← h]
+    exact hN'.2 (N.smul_mem _ hx)
+  exact eq_top_iff.2 fun w _ ↦ hN'.1 (h.ge w.property)
 
 omit [TopologicalSpace G] [SeparatelyContinuousMul G] [CompactSpace U] [IsSmooth ρ] in
 variable (ρ) in
@@ -399,53 +400,21 @@ theorem exists_isIrreducible_invariants_equiv (M : Type w) [AddCommGroup M] [Mod
   exact ⟨_, _, _, _, inferInstance, hirr, ⟨((tensorRepUnitEquiv hUo hU M).trans
     (LinearEquiv.ofBijective _ (bijective_invariantsMap_mkQ_averageComap hU))).symm⟩⟩
 
-omit [FiniteStabilizerOrbits G (G ⧸ U)] in
-include hU in
-/-- An intertwining map `f` into an irreducible smooth representation with nonzero `U`-invariants
-kills the kernel of every intertwining map `h` that is injective on `U`-invariants: the image under
-`f` of the kernel of `h` is a subrepresentation without nonzero `U`-invariants. -/
-private theorem apply_eq_zero_of_apply_eq_zero [ρ.IsIrreducible]
-    [Nontrivial (invariants (ρ.comp U.subtype))] {X W : Type*} [AddCommGroup X] [Module k X]
-    [AddCommGroup W] [Module k W] {τ : Representation k G X} [IsSmooth τ]
-    {σ : Representation k G W} [IsSmooth σ] (f : τ.IntertwiningMap ρ) (h : τ.IntertwiningMap σ)
-    (hh : ∀ x ∈ invariants (τ.comp U.subtype), h x = 0 → x = 0) {x : X} (hx : h x = 0) :
-    f x = 0 := by
-  let S : Subrepresentation ρ :=
-    ⟨(LinearMap.ker h.toLinearMap).map f.toLinearMap, fun g v ⟨z, hz, hzv⟩ ↦
-      ⟨τ g z, by simp_all [IntertwiningMap.isIntertwining]⟩⟩
-  have hS : S ≠ ⊤ := fun hS ↦ by
-    obtain ⟨w, hw⟩ := exists_ne (0 : invariants (ρ.comp U.subtype))
-    have hwS : (w : V) ∈ S := hS ▸ Subrepresentation.mem_top
-    obtain ⟨z, hz, hzw⟩ := Submodule.mem_map.1 (Subrepresentation.mem_toSubmodule.2 hwS)
-    rw [LinearMap.mem_ker, IntertwiningMap.toLinearMap_apply] at hz
-    rw [IntertwiningMap.toLinearMap_apply] at hzw
-    refine hw (Subtype.ext ?_)
-    have hez : smoothAverage (τ.comp U.subtype) hU z = 0 := by
-      refine hh _ (smoothAverage_apply_mem_invariants _ hU z) ?_
-      simpa only [IntertwiningMap.coe_res, hz, map_zero] using
-        (h.res U.subtype).map_smoothAverage _ hU z
-    have := (f.res U.subtype).map_smoothAverage _ hU z
-    simp only [IntertwiningMap.coe_res, hez, map_zero] at this
-    rw [ZeroMemClass.coe_zero, ← smoothAverage_apply_of_mem_invariants _ hU w.property, ← hzw]
-    exact this.symm
-  have hx' : f x ∈ S := Subrepresentation.mem_toSubmodule.1 (Submodule.mem_map.2
-    ⟨x, LinearMap.mem_ker.2 hx, IntertwiningMap.toLinearMap_apply _ _ f x⟩)
-  rwa [(IsSimpleOrder.eq_bot_or_eq_top S).resolve_right hS, Subrepresentation.mem_bot] at hx'
-
+omit [IsSmooth ρ] in
 include hUo hU in
 /-- **Irreducible smooth representations are determined by their invariants.** For a compact open
-subgroup `U` of invertible pro-order, two irreducible smooth representations with nonzero
-`U`-invariants are equivalent if and only if their `U`-invariants are isomorphic right
+subgroup `U` of invertible pro-order, two irreducible representations with nonzero `U`-invariants,
+which are then smooth, are equivalent if and only if their `U`-invariants are isomorphic right
 `H(G, U; k)`-modules. -/
 theorem nonempty_equiv_iff_nonempty_invariants_equiv [ρ.IsIrreducible]
     [Nontrivial (invariants (ρ.comp U.subtype))] {W : Type*} [AddCommGroup W] [Module k W]
-    {σ : Representation k G W} [IsSmooth σ] [σ.IsIrreducible] :
+    {σ : Representation k G W} [σ.IsIrreducible] :
     Nonempty (ρ.Equiv σ) ↔ Nonempty (invariants (ρ.comp U.subtype) ≃ₗ[(HeckeAlgebraLevel G U k)ᵐᵒᵖ]
       invariants (σ.comp U.subtype)) := by
   refine ⟨fun ⟨e⟩ ↦ ⟨LinearEquiv.ofLinearMap (invariantsMap U e.toIntertwiningMap)
     (invariantsMap U e.symm.toIntertwiningMap) (LinearMap.ext fun w ↦ Subtype.ext (by simp))
     (LinearMap.ext fun w ↦ Subtype.ext (by simp))⟩, fun ⟨φ⟩ ↦ ?_⟩
-  -- Both representations are quotients of `X = V^U ⊗_{H(G, U; k)} k[G ⧸ U]` by the same kernel.
+  -- Both representations are quotients of `X = V^U ⊗_{H(G, U; k)} k[G ⧸ U]`.
   have : Nontrivial (invariants (σ.comp U.subtype)) := φ.symm.toEquiv.nontrivial
   set M := invariants (ρ.comp U.subtype)
   have := isSmooth_tensorRep (A := k) hUo M
@@ -467,16 +436,11 @@ theorem nonempty_equiv_iff_nonempty_invariants_equiv [ρ.IsIrreducible]
     obtain ⟨m, rfl⟩ := hunit x hx
     rw [hχ, ZeroMemClass.coe_eq_zero, LinearEquiv.map_eq_zero_iff] at h0
     simp [h0]
-  -- Both are nonzero maps onto irreducible representations, hence surjective, with equal kernels.
+  -- So `V` and `W` are irreducible quotients of `X` seen by the same `U`-invariants.
   obtain ⟨m, hm⟩ := exists_ne (0 : M)
-  have hψs : Function.Surjective ψ := (IsIrreducible.surjective_or_eq_zero ψ).resolve_right
-    fun h ↦ hm (Subtype.ext (by simpa [h] using (hψ m).symm))
-  have hχs : Function.Surjective χ := (IsIrreducible.surjective_or_eq_zero χ).resolve_right
-    fun h ↦ hm (φ.injective (Subtype.ext (by simpa [h] using (hχ m).symm)))
-  have hker : ψ.ker = χ.ker := SetLike.ext fun x ↦ by
-    rw [IntertwiningMap.mem_ker, IntertwiningMap.mem_ker]
-    exact ⟨apply_eq_zero_of_apply_eq_zero hU χ ψ hψinj, apply_eq_zero_of_apply_eq_zero hU ψ χ hχinj⟩
-  exact ⟨IntertwiningMap.equivOfSurjectiveOfKerEq ψ χ hψs hχs hker⟩
+  exact IsIrreducible.nonempty_equiv_of_forall_mem_invariants hU ψ χ hψinj hχinj <|
+    (Submodule.ne_bot_iff _).2 ⟨_, (tensorRepUnit k U M m).property, fun h0 ↦
+      hm <| Subtype.ext <| by rw [← hψ m, h0, map_zero, ZeroMemClass.coe_zero]⟩
 
 end Irreducible
 
