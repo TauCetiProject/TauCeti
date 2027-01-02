@@ -44,7 +44,8 @@ with `R` the curvature of `∇`. As `c(T)` commutes with `∇_T` at such a point
 the transverse Dirac operator `B_T σ = D σ - c(T) ∇_T σ`
 (`CovariantDerivative.covariantDerivative_transverseDiracOperator_sub_eq_sum`), and with the
 splitting of `CovariantDerivative.diracOperator_diracOperator_eq` it gives the square
-`D² σ = -∇_T ∇_T σ + B_T² σ + c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ` for a unit field `T`
+`D² σ = -∇_T ∇_T σ + B_T² σ + c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ` for `T` of unit length at `x`, if also
+`c(u) c(T) + c(T) c(u) = -2 ⟪u, T⟫` at `x` for every `u ∈ T_x M`
 (`CovariantDerivative.diracOperator_diracOperator_eq_sum_curvatureTensor`).
 
 If moreover the torsion of `∇ᵀ` vanishes at `x` (for instance, `∇ᵀ` is the Levi-Civita connection)
@@ -106,7 +107,7 @@ Laplacian `∇*∇` need the Clifford relation there.
   `∇_T (B_T σ) - B_T (∇_T σ) = ∑ᵢ c(eᵢ) R(T, eᵢ) σ` for the transverse Dirac operator.
 * `CovariantDerivative.diracOperator_diracOperator_eq_sum_curvatureTensor`:
   `D² σ = -∇_T ∇_T σ + B_T² σ + c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ` for a unit field `T` parallel at the
-  point.
+  point with `c(u) c(T) + c(T) c(u) = -2 ⟪u, T⟫` there for every `u`.
 * `CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add`: the Weitzenböck
   formula, in every orthonormal basis.
 * `CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add_sum_lt`: the same, with
