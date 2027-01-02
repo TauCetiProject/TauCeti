@@ -18,11 +18,9 @@ public import TauCeti.Algebra.Lie.AdjointAction.InvariantZeroLocus
 public import TauCeti.Algebra.Lie.TracePowerPolynomial
 public import TauCeti.Algebra.Lie.Reductive.InvariantZeroLocus
 public import TauCeti.Algebra.Lie.Killing.NilpotentCone
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
-import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 
 /-!
@@ -824,16 +822,9 @@ coefficients are invariant polynomial functions vanishing at the origin. -/
 theorem charpoly_map_genericActionMatrix_eq_X_pow_of_nilpotentConeIdeal_le_ker {B : Type*}
     [CommRing B] {f : SymmetricAlgebra k (Module.Dual k 𝔤) →+* B}
     (hf : nilpotentConeIdeal k H ≤ RingHom.ker f) (c : Module.Basis κ k M) :
-    ((genericActionMatrix k 𝔤 c).map f).charpoly = Polynomial.X ^ Fintype.card κ := by
-  set A := genericActionMatrix k 𝔤 c
-  have hcoeff (i : ℕ) (hi : i < Fintype.card κ) : f (A.charpoly.coeff i) = 0 := by
-    refine hf (mem_nilpotentConeIdeal_of_mem_adjointInvariantPolynomials ?_
-      (algebraMapInv_charpoly_coeff_genericActionMatrix_of_lt k 𝔤 c hi))
-    rw [adjointInvariantPolynomials_eq_lieInvariants]
-    exact charpoly_coeff_genericActionMatrix_mem_lieInvariants k 𝔤 c i
-  rw [Matrix.charpoly_map, ← Matrix.charpoly_natDegree_eq_dim A]
-  exact (Matrix.charpoly_monic A).map_eq_X_pow_of_map_coeff_eq_zero fun i hi ↦
-    hcoeff i (A.charpoly_natDegree_eq_dim ▸ hi)
+    ((genericActionMatrix k 𝔤 c).map f).charpoly = Polynomial.X ^ Fintype.card κ :=
+  charpoly_map_genericActionMatrix_eq_X_pow_of_symmetricAlgebraHilbertIdeal_le_ker
+    (by rwa [← nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal_lieInvariants]) c
 
 end GenericActionMatrix
 

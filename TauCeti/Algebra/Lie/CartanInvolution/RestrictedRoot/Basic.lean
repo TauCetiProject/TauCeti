@@ -9,12 +9,15 @@ public import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
 public import TauCeti.Algebra.Lie.MaximalCommuting
 public import TauCeti.Algebra.Lie.Weights.Eigenvector
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+public import Mathlib.Algebra.Lie.InvariantForm
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.Order.CompactlyGenerated.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Module.Submodule.AddSubMem
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Restricted root spaces and maximal abelian subspaces of `𝔭`
@@ -50,8 +53,9 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
   `x ∈ 𝔤_μ ↔ [H, x] = μ(H) x`.
 * `Submodule.mem_restrictedRootSpace_iff_of_span_eq_top`: membership in `𝔤_μ` can be tested on a
   family that spans `𝔞`.
-* `Submodule.killingForm_eq_zero_of_mem_restrictedRootSpace`: `B(𝔤_λ, 𝔤_μ) = 0` unless
-  `λ + μ = 0`.
+* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_restrictedRootSpace`: `B(𝔤_λ, 𝔤_μ) = 0`
+  unless `λ + μ = 0`, for every invariant bilinear form `B`;
+  `Submodule.killingForm_eq_zero_of_mem_restrictedRootSpace` is the case of the Killing form.
 * `Submodule.iSupIndep_restrictedRootSpace`, `Submodule.finite_restrictedRoots`: the restricted
   root spaces are independent, and there are finitely many restricted roots.
 * `Submodule.isNilpotent_ad_of_mem_restrictedRootSpace`: if the restricted root spaces span a
@@ -220,19 +224,23 @@ theorem pow_ad_apply_mem_restrictedRootSpace (hx : x ∈ 𝔞.restrictedRootSpac
     rw [succ_nsmul]
     abel
 
+/-- An invariant bilinear form pairs `𝔤_λ` and `𝔤_μ` trivially unless `λ + μ = 0`. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_restrictedRootSpace
+    [NoZeroDivisors R] {B : LinearMap.BilinForm R L} (hB : B.lieInvariant L)
+    (hx : x ∈ 𝔞.restrictedRootSpace μ) (hy : y ∈ 𝔞.restrictedRootSpace ν) (h : μ + ν ≠ 0) :
+    B x y = 0 := by
+  obtain ⟨H, hH⟩ := not_forall.mp fun h' ↦ h (LinearMap.ext h')
+  have hskew := hB.isSkewAdjoint_toEnd (H : L)
+  rw [← ad_eq_toEnd] at hskew
+  rw [LinearMap.add_apply] at hH
+  exact hskew.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero hH)
+    (restrictedRootSpace_le_eigenspace_ad H μ hx) (restrictedRootSpace_le_eigenspace_ad H ν hy)
+
 /-- The Killing form pairs `𝔤_λ` and `𝔤_μ` trivially unless `λ + μ = 0`. -/
 theorem killingForm_eq_zero_of_mem_restrictedRootSpace [NoZeroDivisors R]
     (hx : x ∈ 𝔞.restrictedRootSpace μ) (hy : y ∈ 𝔞.restrictedRootSpace ν) (h : μ + ν ≠ 0) :
-    killingForm R L x y = 0 := by
-  obtain ⟨H, hH⟩ := not_forall.mp fun h' ↦ h (LinearMap.ext h')
-  rw [mem_restrictedRootSpace] at hx hy
-  have key : (μ + ν) H * killingForm R L x y = 0 := by
-    have := traceForm_apply_lie_apply' R L L (H : L) x y
-    rw [hx, hy] at this
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul] at this
-    rw [LinearMap.add_apply, killingForm]
-    linear_combination this
-  exact (mul_eq_zero.mp key).resolve_left hH
+    killingForm R L x y = 0 :=
+  (traceForm_lieInvariant R L L).apply_eq_zero_of_mem_restrictedRootSpace hx hy h
 
 /-- The restricted root spaces of `𝔞` are independent. -/
 theorem iSupIndep_restrictedRootSpace [IsDomain R] [IsTorsionFree R L] :

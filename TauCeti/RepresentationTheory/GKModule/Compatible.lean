@@ -48,6 +48,8 @@ harmonic analysis is a `TauCeti.GKModule` `M` with `M.IsCompatible ι` and
   `(𝔤, K)`-module is continuous and locally finite.
 * `TauCeti.GKModule.isCompatible_iff_derivedAction`: compatibility says that the derived action of
   `Lie K` is the action through `ι`.
+* `TauCeti.GKModule.IsCompatible.lie_mem_of_forall_ρ_apply_mem`: a subspace containing the `K`-orbit
+  of a vector `v` contains the images of `v` under `Lie K`.
 * `TauCeti.GKModule.IsCompatible.map_lie`: a `K`-equivariant map between compatible modules commutes
   with the action of `Lie K`.
 * `TauCeti.GKModule.isCompatible_glStd`: `glStd V` is compatible with the differentiated inclusion
@@ -99,6 +101,20 @@ theorem IsCompatible.mvfderiv_apply {M : GKModule Ad V} {ι : GroupLieAlgebra I 
     mvfderiv I (fun g ↦ f (M.ρ g v)) 1 X = f ⁅ι X, v⁆ := by
   rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     hM.mfderiv_apply]
+
+omit [IsScalarTower ℝ k 𝔤] in
+/-- If a subspace `W` of a compatible `(𝔤, K)`-module contains the `K`-orbit of `v`, then it
+contains `⁅ι X, v⁆` for every `X ∈ Lie K`. In particular a `K`-stable subspace is stable under
+`Lie K`. -/
+theorem IsCompatible.lie_mem_of_forall_ρ_apply_mem {M : GKModule Ad V}
+    {ι : GroupLieAlgebra I K →ₗ[ℝ] 𝔤} (hM : M.IsCompatible ι) {W : Submodule k V} {v : V}
+    (h : ∀ g, M.ρ g v ∈ W) (X : GroupLieAlgebra I K) : ⁅ι X, v⁆ ∈ W := by
+  by_contra hmem
+  obtain ⟨f, hf, hWf⟩ := Submodule.exists_le_ker_of_notMem hmem
+  have h0 : (fun g ↦ f (M.ρ g v)) = fun _ ↦ 0 := funext fun g ↦ hWf (h g)
+  refine hf ?_
+  rw [← hM.mvfderiv_apply, h0, mvfderiv_const]
+  simp
 
 omit [IsScalarTower ℝ k 𝔤] in
 /-- **A `K`-equivariant map between compatible `(𝔤, K)`-modules commutes with `Lie K`.** -/

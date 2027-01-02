@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Units.TraceForm
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
+public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Algebra.Lie.Faithful
 import TauCeti.Geometry.Lie.Adjoint.Units.StarInverse
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 
@@ -24,7 +26,9 @@ Cartan datum (`TauCeti.Lie.ReductiveCartanDatum.ofTraceForm`). Its inner product
 The covering homomorphism of the model of a datum satisfies these conditions. So every Cartan
 involution datum has a compatible form (`TauCeti.Lie.CartanInvolution.reductiveCartanDatum`), and a
 Lie group is real reductive exactly when it has a reductive Cartan datum
-(`TauCeti.Lie.isRealReductive_iff_nonempty_reductiveCartanDatum`).
+(`TauCeti.Lie.isRealReductive_iff_nonempty_reductiveCartanDatum`). This form is the trace form of a
+Lie module for the tangent space at the identity
+(`TauCeti.Lie.CartanInvolution.exists_traceForm_eq_congr_form_reductiveCartanDatum`).
 -/
 
 public section
@@ -40,6 +44,7 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRat
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 namespace TauCeti.Lie
 
@@ -134,6 +139,30 @@ theorem innerForm_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G)
       (D.model.lieHom I X * (D.model.lieHom I Y)ᵀ).trace := by
   rw [FiniteCartanMatrixModel.lieHom_eq_unitsLieMap]
   exact ReductiveCartanDatum.innerForm_ofTraceForm_apply ..
+
+/-- **The form of `reductiveCartanDatum` is the trace form of a Lie module.** The Lie algebra acts
+on some `ℝᴺ` with this form as its trace form. Here the Lie algebra is the tangent space at the
+identity, to which the form is carried from the left-invariant derivations. -/
+theorem exists_traceForm_eq_congr_form_reductiveCartanDatum :
+    ∃ (N : ℕ) (_ : LieRingModule (GroupLieAlgebra I G) (Fin N → ℝ))
+      (_ : LieModule ℝ (GroupLieAlgebra I G) (Fin N → ℝ)),
+      LieModule.traceForm ℝ (GroupLieAlgebra I G) (Fin N → ℝ) = LinearMap.BilinForm.congr
+        (leftInvariantDerivationLieEquivGroupLieAlgebra
+          BoundarylessManifold.isInteriorPoint).toLinearEquiv D.reductiveCartanDatum.form := by
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  let φ : GroupLieAlgebra I G →ₗ⁅ℝ⁆ Module.End ℝ (Fin D.model.N → ℝ) :=
+    (lieEquivMatrix'.symm.toLieHom.comp (D.model.lieHom I)).comp e.symm.toLieHom
+  let : LieRingModule (GroupLieAlgebra I G) (Fin D.model.N → ℝ) := .compLieHom _ φ
+  let : LieModule ℝ (GroupLieAlgebra I G) (Fin D.model.N → ℝ) := .compLieHom _ φ
+  have he (X) : e.toLinearEquiv.symm X = e.symm X := by
+    rw [LinearEquiv.symm_apply_eq, LieEquiv.coe_toLinearEquiv, LieEquiv.apply_symm_apply]
+  refine ⟨D.model.N, inferInstance, inferInstance, ?_⟩
+  ext X Y
+  rw [LinearMap.BilinForm.congr_apply, form_reductiveCartanDatum_apply, he, he,
+    LieModule.traceForm_apply_apply, LieModule.toEnd_compLieHom_moduleEnd φ,
+    ← Matrix.trace_mulVecLin_eq, Matrix.mulVecLin_mul]
+  simp only [φ, LieHom.comp_apply, LieEquiv.coe_toLieHom, lieEquivMatrix'_symm_apply]
 
 end CartanInvolution
 

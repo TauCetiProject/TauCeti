@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Solvable
 public import TauCeti.Geometry.Lie.RealReductive.Basic
+public import Mathlib.Algebra.Lie.InvariantForm
 public import Mathlib.Geometry.Convex.Cone.Pointed
 import Mathlib.Analysis.Convex.Cone.Dual
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Center
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.RealReductive.Iwasawa.ExpSubgroup
@@ -58,6 +60,8 @@ valid for every admissible `N`.
   smooth map from `G` to `𝔫`.
 * `TauCeti.Lie.IwasawaData.isSolvable_supOfLieMem`: the Lie subalgebra `𝔞 + 𝔫` is solvable.
 * `TauCeti.Lie.IwasawaData.lieRing_isNilpotent_𝔫`: the Lie algebra `𝔫` of `N` is nilpotent.
+* `TauCeti.Lie.IwasawaData.apply_eq_zero_of_mem_𝔞_of_mem_𝔫`: `𝔞` is orthogonal to `𝔫` for every
+  invariant bilinear form.
 
 ## References
 
@@ -220,6 +224,14 @@ theorem lieRing_isNilpotent_𝔫 : LieRing.IsNilpotent D.𝔫 :=
     BoundarylessManifold.isInteriorPoint
   LieSubalgebra.lieRing_isNilpotent_of_disjoint_restrictedRootSpace_zero
     D.iSup_restrictedRootSpace_eq_top D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫
+
+/-- **`𝔞` is orthogonal to `𝔫`** for every invariant bilinear form on `𝔤`. -/
+theorem apply_eq_zero_of_mem_𝔞_of_mem_𝔫 {B : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)}
+    (hB : B.lieInvariant (LeftInvariantDerivation I G)) {X Y : LeftInvariantDerivation I G}
+    (hX : X ∈ D.𝔞) (hY : Y ∈ D.𝔫) : B X Y = 0 :=
+  hB.apply_eq_zero_of_disjoint_restrictedRootSpace_zero D.iSup_restrictedRootSpace_eq_top
+    D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫
+    (D.isMaximalAbelianInP.le_restrictedRootSpace_zero hX) hY
 
 /-! ### Positive restricted roots -/
 
