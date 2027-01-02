@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
-public import TauCeti.Analysis.SpecialFunctions.Lame.Hermite
+public import TauCeti.Analysis.SpecialFunctions.Lame.Hermite.Basic
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
@@ -45,7 +45,6 @@ degree at most `2n` in `B`. For the criterion, the invariant of a square `Λ²` 
 * `PeriodPair.finite_setOf_lameHermiteInvariant_eq_zero`,
   `PeriodPair.ncard_setOf_lameHermiteInvariant_eq_zero_le`: `R` has finitely many zeros, at most
   `2n + 1`.
-* `PeriodPair.lameInvariant_sq`: the invariant of the square of an analytic function.
 * `PeriodPair.lameHermiteInvariant_eq_zero_iff`: `R(B) = 0` if and only if a solution of Lamé's
   equation on some nonempty open set off the lattice has the square `F(℘)`.
 
@@ -172,24 +171,6 @@ theorem exists_eval_eq_coeff_lameHermitePoly {j : ℕ} (hj : j ≤ n) :
 
 /-! ### The invariant as a polynomial -/
 
-/-- The constant term of the invariant polynomial of `F` is
-`4B f₀² + 4g₃ f₀f₂ + g₂ f₀f₁ - g₃ f₁²`, where `f₀, f₁, f₂` are the lowest coefficients of `F`. -/
-theorem coeff_zero_lameInvariantPoly (F : ℂ[X]) :
-    (L.lameInvariantPoly n B F).coeff 0 = 4 * (B * F.coeff 0 ^ 2) +
-      (4 * L.g₃ * (F.coeff 0 * F.coeff 2) + L.g₂ * (F.coeff 0 * F.coeff 1) -
-        L.g₃ * F.coeff 1 ^ 2) := by
-  have h₀ : F.eval 0 = F.coeff 0 := (coeff_zero_eq_eval_zero F).symm
-  have h₁ : (derivative F).eval 0 = F.coeff 1 := by
-    rw [← coeff_zero_eq_eval_zero, coeff_derivative]
-    norm_num
-  have h₂ : (derivative (derivative F)).eval 0 = 2 * F.coeff 2 := by
-    rw [← coeff_zero_eq_eval_zero, coeff_derivative, coeff_derivative]
-    norm_num
-    ring
-  rw [coeff_zero_eq_eval_zero, lameInvariantPoly_def]
-  simp only [eval_add, eval_sub, eval_mul, eval_pow, eval_C, eval_X, eval_ofNat, h₀, h₁, h₂]
-  ring
-
 private theorem exists_eval_eq_lameHermiteInvariant :
     ∃ R : ℂ[X], R.natDegree = 2 * n + 1 ∧ R.leadingCoeff = 4 / ((2 * n - 1)‼ : ℂ) ^ 4 ∧
       ∀ B, R.eval B = L.lameHermiteInvariant n B := by
@@ -296,28 +277,6 @@ theorem ncard_setOf_lameHermiteInvariant_eq_zero_le :
   exact ncard_rootSet_le _ _
 
 /-! ### The zeros of the invariant -/
-
-/-- The invariant at `u` depends only on the germ of the function at `u`. -/
-theorem lameInvariant_congr {X Y : ℂ → ℂ} {u : ℂ} (h : X =ᶠ[𝓝 u] Y) :
-    L.lameInvariant n B X u = L.lameInvariant n B Y u := by
-  rw [lameInvariant_def, lameInvariant_def, h.deriv.deriv_eq, h.deriv_eq, h.eq_of_nhds]
-
-/-- **The invariant of a square**: for `Λ` analytic at `u`, the invariant
-`X′² - 2XX′′ + 4(n(n + 1)℘ + B)X²` of `X = Λ²` is `4Λ³((n(n + 1)℘ + B)Λ - Λ′′)` at `u`. -/
-theorem lameInvariant_sq {Λ : ℂ → ℂ} {u : ℂ} (hΛ : AnalyticAt ℂ Λ u) :
-    L.lameInvariant n B (fun v ↦ Λ v ^ 2) u =
-      4 * Λ u ^ 3 * (((n * (n + 1) : ℂ) * ℘[L] u + B) * Λ u - deriv (deriv Λ) u) := by
-  have h₁ : deriv (fun v ↦ Λ v ^ 2) =ᶠ[𝓝 u] fun v ↦ 2 * (Λ v * deriv Λ v) := by
-    filter_upwards [hΛ.eventually_analyticAt] with v hv
-    rw [(hv.differentiableAt.hasDerivAt.fun_pow 2).deriv]
-    push_cast
-    ring
-  have h₂ : deriv (fun v ↦ 2 * (Λ v * deriv Λ v)) u =
-      2 * (deriv Λ u * deriv Λ u + Λ u * deriv (deriv Λ) u) :=
-    ((hΛ.differentiableAt.hasDerivAt.fun_mul
-      hΛ.deriv.differentiableAt.hasDerivAt).const_mul 2).deriv
-  rw [lameInvariant_def, h₁.deriv_eq, h₁.eq_of_nhds, h₂]
-  ring
 
 /-- **The zeros of Hermite's invariant** (Whittaker–Watson §23.7, p. 571, case (I)). Hermite's
 invariant vanishes at `B` if and only if on some nonempty open set off the lattice Lamé's equation
