@@ -8,9 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
-import Mathlib.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.BilinearMap.Saturation
 import TauCeti.LinearAlgebra.Dual.DoubleDual
+import TauCeti.LinearAlgebra.Dual.LinearIndependent
 
 /-!
 # Sets of weights and the weights killed by every coroot
@@ -99,28 +98,15 @@ add up to the rank of the weights**, over a domain. The roots and these weights 
 all weights. -/
 theorem Base.card_support_add_finrank_corootKer [IsDomain R] [Module.Finite R M] (b : P.Base) :
     b.support.card + finrank R P.corootKer = finrank R M := by
-  classical
   -- `L` records the values of the simple coroots; its kernel is `P.corootKer`.
   let L : M →ₗ[R] b.support → R := LinearMap.pi fun i ↦ P.coroot' i
   have hL : P.corootKer = LinearMap.ker L := b.corootKer_eq_ker_pi
   -- The simple coroots are linearly independent, so the cokernel of `L` is torsion.
-  have hq : finrank R ((b.support → R) ⧸ LinearMap.range L) = 0 := by
-    obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin (R := R) (M := M)
-    rw [finrank_eq_zero_iff_isTorsion]
-    intro x
-    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-    obtain ⟨m, hm, hx⟩ := (dotProductBilin R R).exists_smul_mem_span_range_of_forall_eq_zero
-      (v := L ∘ g) (x := x) (fun _ _ h ↦ dotProduct_eq _ _ (LinearMap.congr_fun h)) fun y hy ↦ by
-        have h : (dotProductBilin R R).flip y ∘ₗ L = 0 :=
-          LinearMap.ext_on_range hg fun i ↦ by simpa using hy i
-        have h0 : ∑ i : b.support, y i • P.coroot i = 0 := by
-          refine P.flip.toPerfPair.injective (LinearMap.ext fun z ↦ ?_)
-          simpa [L, dotProduct, mul_comm] using LinearMap.congr_fun h z
-        have : y = 0 := funext <|
-          Fintype.linearIndependent_iff.1 b.linearIndepOn_coroot.linearIndependent y h0
-        simp [this]
-    refine ⟨⟨m, mem_nonZeroDivisors_of_ne_zero hm⟩, (Submodule.Quotient.mk_eq_zero _).2 ?_⟩
-    exact Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ L.mem_range_self (g i)) hx
+  have hli : LinearIndependent R fun i : b.support ↦ P.coroot' i :=
+    b.linearIndepOn_coroot.linearIndependent.map' P.flip.toPerfPair.toLinearMap
+      P.flip.toPerfPair.ker
+  have hq : finrank R ((b.support → R) ⧸ LinearMap.range L) = 0 :=
+    finrank_eq_zero_iff_isTorsion.2 hli.isTorsion_quotient_range_pi
   have h1 := (LinearMap.range L).finrank_quotient_add_finrank
   have h2 := L.finrank_range_add_finrank_ker
   rw [hq, finrank_fintype_fun_eq_card, Fintype.card_coe] at h1

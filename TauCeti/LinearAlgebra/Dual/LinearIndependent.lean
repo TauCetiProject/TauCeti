@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
@@ -25,6 +26,7 @@ is linearly independent, but `2` takes no value `1`. There is one up to a common
 The proof: the map `ρ : M → R^ι`, `x ↦ (fⱼ x)ⱼ` has torsion cokernel, since a functional on `R^ι`
 killing its range is `c ↦ Σ cⱼ φⱼ` with `Σ φⱼ fⱼ = 0`, so it is zero
 (`Submodule.isTorsion_quotient_of_forall_dual_eq_zero`, in `TauCeti.LinearAlgebra.Dual.DoubleDual`).
+This is `LinearIndependent.isTorsion_quotient_range_pi`.
 A finite torsion module is annihilated by a single `a ≠ 0`, so every `a eⱼ` lies in the range of
 `ρ`.
 
@@ -36,6 +38,8 @@ the values at any vector give a relation: `l(v) l' = l'(v) l`.
 
 ## Main results
 
+* `LinearIndependent.isTorsion_quotient_range_pi`: the map `M → R^ι`, `x ↦ (fⱼ x)ⱼ` has torsion
+  cokernel.
 * `LinearIndependent.exists_forall_apply_eq_ite`: a family `x` in `M` and `a ≠ 0` with
   `fⱼ(xᵢ) = a δᵢⱼ`.
 * `Module.Dual.apply_smul_eq_apply_smul_of_rank_le_one`: functionals `l`, `l'` in a space of rank
@@ -46,29 +50,35 @@ public section
 
 variable {R M ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
 
+/-- The values of a finite linearly independent family `f` of functionals over a domain give a map
+`M → R^ι`, `x ↦ (fⱼ x)ⱼ`, with torsion cokernel. -/
+theorem LinearIndependent.isTorsion_quotient_range_pi [Finite ι] {f : ι → Module.Dual R M}
+    (hf : LinearIndependent R f) :
+    Module.IsTorsion R ((ι → R) ⧸ LinearMap.range (LinearMap.pi f)) := by
+  classical
+  cases nonempty_fintype ι
+  refine Submodule.isTorsion_quotient_of_forall_dual_eq_zero fun φ hφ => ?_
+  have h0 : ∑ j, φ (fun k => if j = k then 1 else 0) • f j = 0 := by
+    ext x
+    have := hφ (LinearMap.pi f x) (LinearMap.mem_range_self _ x)
+    rw [LinearMap.pi_apply_eq_sum_univ] at this
+    simpa [mul_comm] using this
+  have hc := Fintype.linearIndependent_iff.1 hf _ h0
+  refine LinearMap.ext fun y => ?_
+  rw [LinearMap.pi_apply_eq_sum_univ]
+  simp [hc]
+
 /-- A finite linearly independent family `f` of functionals over a domain has a dual family up to
 a common nonzero scalar `a`: `fⱼ(xᵢ) = a δᵢⱼ`. -/
 theorem LinearIndependent.exists_forall_apply_eq_ite [Finite ι] [DecidableEq ι]
     {f : ι → Module.Dual R M} (hf : LinearIndependent R f) :
     ∃ a : R, a ≠ 0 ∧ ∃ x : ι → M, ∀ i j, f j (x i) = if i = j then a else 0 := by
-  cases nonempty_fintype ι
-  let ρ : M →ₗ[R] ι → R := LinearMap.pi f
   let e : ι → ι → R := fun i j => if i = j then 1 else 0
-  have htors : Module.IsTorsion R ((ι → R) ⧸ LinearMap.range ρ) :=
-    Submodule.isTorsion_quotient_of_forall_dual_eq_zero fun φ hφ => by
-      have h0 : ∑ j, φ (e j) • f j = 0 := by
-        ext x
-        have := hφ (ρ x) (LinearMap.mem_range_self ρ x)
-        rw [LinearMap.pi_apply_eq_sum_univ] at this
-        simpa [ρ, mul_comm] using this
-      have hc := Fintype.linearIndependent_iff.1 hf _ h0
-      refine LinearMap.ext fun y => ?_
-      rw [LinearMap.pi_apply_eq_sum_univ]
-      simp [e, hc]
-  obtain ⟨a, ha, hta⟩ := Module.IsTorsion'.exists_isTorsionBy_of_finite htors
+  obtain ⟨a, ha, hta⟩ :=
+    Module.IsTorsion'.exists_isTorsionBy_of_finite hf.isTorsion_quotient_range_pi
   choose x hx using fun i => (Module.isTorsionBy_quotient_iff _ a).1 hta (e i)
   refine ⟨a, nonZeroDivisors.ne_zero ha, x, fun i j => ?_⟩
-  simpa [ρ, e] using congr_fun (hx i) j
+  simpa [e] using congr_fun (hx i) j
 
 /-- Two functionals `l`, `l'` in a space of rank at most one over a domain are proportional, with
 their values at any vector `v` as factors. For functionals on a vector space of dimension one see
