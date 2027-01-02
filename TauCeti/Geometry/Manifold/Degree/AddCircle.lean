@@ -30,14 +30,16 @@ precomposed with the covering map of the period circles
 that `coverMap` carries the fundamental class of `ℝ / pℤ` to `k` times that of `ℝ / qℤ`, is
 `AddCircle.singularHomologyMap_coverMap_fundamentalClass`.
 
-The rotated double cover `x ↦ 2 • x + c` of one circle (`AddCircle.doubleCover c`) preserves every
-orientation used on both sides (`AddCircle.orientationSign_doubleCover`), and has mapping degree
-`2` (`AddCircle.continuousDegree_doubleCover`).
+The map `x ↦ k • x + c` of one circle (`AddCircle.zsmulAdd k c`) preserves, for `k > 0`, every
+orientation used on both sides (`AddCircle.orientationSign_zsmulAdd_of_pos`), reverses it for
+`k < 0` (`AddCircle.orientationSign_zsmulAdd_of_neg`), and has mapping degree `k`
+(`AddCircle.continuousDegree_zsmulAdd`).
 
 ## Main results
 
-* `AddCircle.orientationSign_doubleCover`, `AddCircle.continuousDegree_doubleCover`: the double
-  cover `x ↦ 2 • x + c` preserves orientations and has mapping degree `2`.
+* `AddCircle.orientationSign_zsmulAdd_of_pos`, `AddCircle.orientationSign_zsmulAdd_of_neg`: the
+  orientation sign of `x ↦ k • x + c` is the sign of `k`.
+* `AddCircle.continuousDegree_zsmulAdd`: the map `x ↦ k • x + c` has mapping degree `k`.
 * `AddCircle.degree_coverMap`: the covering map `ℝ / (k q)ℤ → ℝ / qℤ` has degree `k`.
 * `AddCircle.degree_prodMap_id_coverMap`: so does its product with the identity of a connected
   oriented manifold.
@@ -88,46 +90,64 @@ theorem degree_prodMap_id_coverMap (o : Manifold.Orientation I X (Fin m))
     ← singleton_prod_singleton, preimage_prod_map_prod, preimage_id, ncard_prod,
     ncard_singleton, one_mul, ncard_preimage_coverMap_singleton h hp]
 
-/-! ### The rotated double covers -/
+/-! ### The maps `x ↦ k • x + c` -/
 
-section DoubleCover
+section ZSMulAdd
 
-variable {p : ℝ} [Fact (0 < p)] {n : ℕ}
+variable {p : ℝ} [Fact (0 < p)] {n : ℕ} {k : ℤ}
 
-/-- The double cover preserves every orientation of the circle, used on both sides, at every
-point. -/
-@[simp]
-theorem orientationSign_doubleCover
-    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle p) (Fin n)) (c x : AddCircle p) :
-    Manifold.Orientation.orientationSign o o (doubleCover c) x = 1 := by
+/-- For `k > 0`, the map `x ↦ k • x + c` preserves every orientation of the circle, used on both
+sides, at every point. -/
+theorem orientationSign_zsmulAdd_of_pos
+    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle p) (Fin n)) (hk : 0 < k) (c x : AddCircle p) :
+    Manifold.Orientation.orientationSign o o (zsmulAdd k c) x = 1 := by
   obtain rfl : n = 1 := by simpa using o.card_eq
   have h : Manifold.Orientation.orientationSign (AddCircle.orientation p)
-      (AddCircle.orientation p) (doubleCover c) x = 1 :=
+      (AddCircle.orientation p) (zsmulAdd k c) x = 1 :=
     Manifold.Orientation.orientationSign_of_isOrientationPreservingAt
-      (isOrientationPreservingAt_of_mfderiv_eq_smul two_pos (mfderiv_doubleCover c x))
+      (isOrientationPreservingAt_of_mfderiv_eq_smul (Int.cast_pos.mpr hk) (mfderiv_zsmulAdd k c x))
   exact (Manifold.Orientation.orientationSign_self_eq o (AddCircle.orientation p)).trans h
 
-/-- **The double cover of the circle has mapping degree `2`**, for every orientation `o` of the
-circle used on both sides. The point `c` is a regular value with the two preimages `0` and `p / 2`,
-at both of which the double cover preserves `o`. -/
-@[simp]
-theorem continuousDegree_doubleCover
-    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle p) (Fin n)) (c : AddCircle p) :
-    continuousDegree o o (doubleCover c) = 2 := by
-  classical
+/-- For `k < 0`, the map `x ↦ k • x + c` reverses every orientation of the circle, used on both
+sides, at every point. -/
+theorem orientationSign_zsmulAdd_of_neg
+    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle p) (Fin n)) (hk : k < 0) (c x : AddCircle p) :
+    Manifold.Orientation.orientationSign o o (zsmulAdd k c) x = -1 := by
   obtain rfl : n = 1 := by simpa using o.card_eq
+  have h : Manifold.Orientation.orientationSign (AddCircle.orientation p)
+      (AddCircle.orientation p) (zsmulAdd k c) x = -1 :=
+    Manifold.Orientation.orientationSign_of_isOrientationReversingAt
+      (isOrientationReversingAt_of_mfderiv_eq_smul (Int.cast_lt_zero.mpr hk)
+        (mfderiv_zsmulAdd k c x))
+  exact (Manifold.Orientation.orientationSign_self_eq o (AddCircle.orientation p)).trans h
+
+/-- **The map `x ↦ k • x + c` of the circle has mapping degree `k`**, for every orientation `o` of
+the circle used on both sides. For `k ≠ 0` the point `c` is a regular value with `|k|` preimages,
+at each of which the orientation sign is the sign of `k`. -/
+@[simp]
+theorem continuousDegree_zsmulAdd
+    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle p) (Fin n)) (k : ℤ) (c : AddCircle p) :
+    continuousDegree o o (zsmulAdd k c) = k := by
+  obtain rfl : n = 1 := by simpa using o.card_eq
+  have : NeZero p := ⟨(Fact.out : 0 < p).ne'⟩
+  rcases eq_or_ne k 0 with rfl | hk
+  · rw [show zsmulAdd 0 c = ContinuousMap.const (AddCircle p) c from
+      ContinuousMap.ext fun x ↦ by simp, continuousDegree_const]
+  have hcard := ncard_preimage_zsmulAdd_singleton k c
+  have hfin : (zsmulAdd k c ⁻¹' {c}).Finite :=
+    finite_of_ncard_ne_zero (hcard.trans_ne (Int.natAbs_ne_zero.mpr hk))
   rw [continuousDegree_eq_degreeAtRegularValue_of_isRegularValue o o (y := c)
       (isRegularValue_iff.2 fun x _ ↦
-        isRegularPoint_iff.2 (mfderiv_doubleCover_surjective c x)),
-    degreeAtRegularValue_eq_sum (s := {0, ((p / 2 : ℝ) : AddCircle p)})
-      fun x ↦ by simp [doubleCover_eq_iff, -doubleCover_apply]]
-  rw [Finset.sum_eq_card_nsmul fun x _ ↦ orientationSign_doubleCover o c x]
-  have h0 : (0 : AddCircle p) ≠ ((p / 2 : ℝ) : AddCircle p) := fun h ↦ by
-    have h2 := addOrderOf_period_div (p := p) (n := 2) two_pos
-    rw [Nat.cast_ofNat, ← h, addOrderOf_zero] at h2
+        isRegularPoint_iff.2 (mfderiv_zsmulAdd_surjective hk c x)),
+    degreeAtRegularValue_eq_sum (s := hfin.toFinset) fun x ↦ hfin.mem_toFinset]
+  rcases lt_or_gt_of_ne hk with h | h
+  · rw [Finset.sum_eq_card_nsmul fun x _ ↦ orientationSign_zsmulAdd_of_neg o h c x,
+      ← ncard_eq_toFinset_card _ hfin, hcard, nsmul_eq_mul]
     omega
-  simp [Finset.card_insert_of_notMem, h0]
+  · rw [Finset.sum_eq_card_nsmul fun x _ ↦ orientationSign_zsmulAdd_of_pos o h c x,
+      ← ncard_eq_toFinset_card _ hfin, hcard, nsmul_eq_mul]
+    omega
 
-end DoubleCover
+end ZSMulAdd
 
 end AddCircle

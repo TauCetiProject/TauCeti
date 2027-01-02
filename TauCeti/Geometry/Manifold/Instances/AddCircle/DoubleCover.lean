@@ -5,71 +5,46 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AddCircle
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
+public import TauCeti.Topology.Instances.AddCircle.ZSMulAdd
 
 /-!
-# The rotated double covers of a circle
+# The derivative of the maps `x ↦ k • x + c` of a circle
 
-On the circle `AddCircle p = ℝ ⧸ pℤ`, the map `x ↦ 2 • x + c` is the doubling map followed by the
-rotation by `c` (`AddCircle.doubleCover c`). This file computes its derivative, which is `2` at
-every point, and its fiber over `c`, which is `{0, p / 2}`.
-
-## Main definitions
-
-* `AddCircle.doubleCover`: the map `x ↦ 2 • x + c`.
+On the circle `AddCircle p = ℝ ⧸ pℤ`, the map `x ↦ k • x + c` with `k : ℤ`
+(`AddCircle.zsmulAdd k c`) has derivative `k` at every point.
 
 ## Main results
 
-* `AddCircle.mfderiv_doubleCover`, `AddCircle.mfderiv_doubleCover_surjective`: its derivative is
-  `2`, hence surjective.
-* `AddCircle.doubleCover_eq_iff`: its fiber over `c` is `{0, p / 2}`.
+* `AddCircle.mfderiv_zsmulAdd`: its derivative is `k`.
+* `AddCircle.mfderiv_zsmulAdd_surjective`: for `k ≠ 0` its derivative is surjective.
 -/
 
 public section
 
-open scoped Manifold
+open scoped Manifold ContDiff
 
 namespace AddCircle
 
-variable {p : ℝ}
+variable {p : ℝ} [Fact (0 < p)]
 
-/-- The **double cover** `x ↦ 2 • x + c` of the circle `ℝ ⧸ pℤ`, the doubling map followed by the
-rotation by `c`. -/
-noncomputable def doubleCover (c : AddCircle p) : C(AddCircle p, AddCircle p) :=
-  ⟨fun x ↦ (2 : ℤ) • x + c, (continuous_zsmul 2).add continuous_const⟩
-
+/-- The map `x ↦ k • x + c` has derivative `k` at every point. -/
 @[simp]
-theorem doubleCover_apply (c x : AddCircle p) : doubleCover c x = (2 : ℤ) • x + c :=
-  (rfl)
+theorem mfderiv_zsmulAdd (k : ℤ) (c x : AddCircle p) :
+    mfderiv 𝓘(ℝ) 𝓘(ℝ) (zsmulAdd k c) x = (k : ℝ) • ContinuousLinearMap.id ℝ ℝ := by
+  have hk : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ) (fun y : AddCircle p ↦ k • y) x :=
+    (TauCeti.contMDiff_zsmul (n := 1) k x).mdifferentiableAt one_ne_zero
+  have hc : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ) (· + c) (k • x) :=
+    ((contMDiff_id.add contMDiff_const : ContMDiff 𝓘(ℝ) 𝓘(ℝ) 1 _) _).mdifferentiableAt
+      one_ne_zero
+  rw [coe_zsmulAdd, show (fun y : AddCircle p ↦ k • y + c) = (· + c) ∘ (k • ·) from rfl,
+    mfderiv_comp x hc hk, mfderiv_add_right, mfderiv_zsmul]
+  exact (ContinuousLinearMap.id_comp _).trans (Int.cast_smul_eq_zsmul ℝ k _).symm
 
-/-- The fiber of the double cover over `c` is `{0, p / 2}`. -/
-theorem doubleCover_eq_iff {c x : AddCircle p} :
-    doubleCover c x = c ↔ x = 0 ∨ x = ((p / 2 : ℝ) : AddCircle p) := by
-  rw [doubleCover_apply, add_eq_right]
-  refine ⟨eq_zero_or_eq_coe_period_div_two p two_ne_zero, ?_⟩
-  rintro (rfl | rfl)
-  · exact smul_zero _
-  · rw [← coe_zsmul, zsmul_eq_mul, Int.cast_ofNat, mul_div_cancel₀ p two_ne_zero, coe_period]
-
-variable [Fact (0 < p)]
-
-/-- The double cover has derivative `2` at every point. -/
-@[simp]
-theorem mfderiv_doubleCover (c x : AddCircle p) :
-    mfderiv 𝓘(ℝ) 𝓘(ℝ) (doubleCover c) x = (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ := by
-  obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective c
-  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective x
-  -- The double cover lifts `u ↦ 2 u + s` on `ℝ`.
-  refine (hasMFDerivAt_of_comp_coe_eq (f := fun u : ℝ ↦ (2 : ℝ) • u + s) ?_
-    (((hasFDerivAt_id t).const_smul (2 : ℝ)).add_const s)).mfderiv
-  funext u
-  simp only [Function.comp_apply, doubleCover_apply, two_smul, coe_add]
-
-/-- The derivative of the double cover is surjective at every point. -/
-theorem mfderiv_doubleCover_surjective (c x : AddCircle p) :
-    Function.Surjective (mfderiv 𝓘(ℝ) 𝓘(ℝ) (doubleCover c) x) := by
-  rw [mfderiv_doubleCover]
-  exact (isUnit_iff_ne_zero.mpr (two_ne_zero : (2 : ℝ) ≠ 0)).smul_bijective.surjective
+/-- For `k ≠ 0`, the derivative of `x ↦ k • x + c` is surjective at every point. -/
+theorem mfderiv_zsmulAdd_surjective {k : ℤ} (hk : k ≠ 0) (c x : AddCircle p) :
+    Function.Surjective (mfderiv 𝓘(ℝ) 𝓘(ℝ) (zsmulAdd k c) x) := by
+  rw [mfderiv_zsmulAdd]
+  exact (isUnit_iff_ne_zero.mpr (Int.cast_ne_zero.mpr hk : (k : ℝ) ≠ 0)).smul_bijective.surjective
 
 end AddCircle

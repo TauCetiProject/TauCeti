@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Degree.AddCircle
+public import TauCeti.Geometry.Manifold.Instances.AddCircle.DoubleCover
 public import TauCeti.Geometry.Manifold.Morse.Examples.Circle.PseudoGradient
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.OfFinrankEqOne
 
@@ -13,15 +13,15 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.OfFinrankEqOne
 # The double cover of the circle as a Morse–Smale map
 
 On the circle `S¹ = ℝ ⧸ 2πℤ`, let `φ_c` be the double cover `x ↦ 2 • x + c`
-(`AddCircle.doubleCover c`). This file proves that `φ_c` is Morse–Smale for the height function on
-both sides. Together with its mapping degree `2` (`AddCircle.continuousDegree_doubleCover`), these
+(`AddCircle.zsmulAdd 2 c`). This file proves that `φ_c` is Morse–Smale for the height function on
+both sides. Together with its mapping degree `2` (`AddCircle.continuousDegree_zsmulAdd`), these
 are the facts needed to apply the degree formula `φ_* φ_! = deg(φ) · Id` of DG Morse homology to
 `φ_c`.
 
 Let `X₀` and `X₁` be pseudo-gradients adapted to the height function `circleCos`, with its maximum
 at `0` and its minimum at `π`. When `c ≠ 0`, `φ_c` is a Morse–Smale map for `(X₀, X₁)`
-(`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_doubleCover`). When `c ≠ π`, it is one for
-`(-X₀, -X₁)` (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_doubleCover_neg`).
+(`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_zsmulAdd_two`). When `c ≠ π`, it is one for
+`(-X₀, -X₁)` (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_zsmulAdd_two_neg`).
 
 Both conditions hold for `c = π / 2`. Without a rotation, `φ_0` sends the minimum `π` of the
 source to the maximum `0` of the target. There the unstable manifold `{π}` and the stable manifold
@@ -29,8 +29,8 @@ source to the maximum `0` of the target. There the unstable manifold `{π}` and 
 
 ## Main results
 
-* `TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_doubleCover` and
-  `TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_doubleCover_neg`: the double cover is
+* `TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_zsmulAdd_two` and
+  `TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_zsmulAdd_two_neg`: the double cover is
   Morse–Smale for the height function on both sides, and for the negated pseudo-gradients.
 
 ## References
@@ -49,9 +49,9 @@ namespace TauCeti
 local instance morseExamplesCircleDoubleCoverTwoPiPos : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
 /-- The double cover sends the minimum `π` of the height function to `c`. -/
-private theorem doubleCover_pi (c : AddCircle (2 * π)) :
-    AddCircle.doubleCover c ((π : ℝ) : AddCircle (2 * π)) = c :=
-  AddCircle.doubleCover_eq_iff.2 (.inr (by rw [mul_div_cancel_left₀ π two_ne_zero]))
+private theorem zsmulAdd_two_pi (c : AddCircle (2 * π)) :
+    AddCircle.zsmulAdd 2 c ((π : ℝ) : AddCircle (2 * π)) = c :=
+  (AddCircle.zsmulAdd_two_eq_iff two_ne_zero).2 (.inr (by rw [mul_div_cancel_left₀ π two_ne_zero]))
 
 namespace IsAdaptedPseudoGradient
 
@@ -63,15 +63,15 @@ include hX₀ hX₁ in
 adapted to the height function `circleCos` of the circle, the double cover `x ↦ 2 • x + c` is a
 Morse–Smale map for `(X₀, X₁)` when `c ≠ 0`: it does not send the minimum `π`, whose unstable
 manifold is a point, to the maximum `0`, whose stable manifold is a point. -/
-theorem isMorseSmaleMap_doubleCover {c : AddCircle (2 * π)} (hc : c ≠ 0) :
-    IsMorseSmaleMap hX₀ hX₁ (AddCircle.doubleCover c) := by
+theorem isMorseSmaleMap_zsmulAdd_two {c : AddCircle (2 * π)} (hc : c ≠ 0) :
+    IsMorseSmaleMap hX₀ hX₁ (AddCircle.zsmulAdd 2 c) := by
   refine IsMorseSmaleMap.of_finrank_eq_one hX₀ hX₁ isMorse_circleCos (finrank_self ℝ)
-    (finrank_self ℝ) (AddCircle.mfderiv_doubleCover_surjective c)
+    (finrank_self ℝ) (AddCircle.mfderiv_zsmulAdd_surjective two_ne_zero c)
     fun a b ha hai hb hbi hab ↦ ?_
   rcases mfderiv_circleCos_eq_zero_iff.1 ha with rfl | rfl
   · simp [manifoldMorseIndex_circleCos_zero] at hai
   rcases mfderiv_circleCos_eq_zero_iff.1 hb with rfl | rfl
-  · exact hc ((doubleCover_pi c).symm.trans hab)
+  · exact hc ((zsmulAdd_two_pi c).symm.trans hab)
   · simp [manifoldMorseIndex_circleCos_pi] at hbi
 
 include hX₀ hX₁ in
@@ -80,12 +80,12 @@ include hX₀ hX₁ in
 `x ↦ 2 • x + c` is a Morse–Smale map for `(-X₀, -X₁)` when `c ≠ π`: it does not send the maximum
 `0`, whose stable manifold for `X₀` is a point, to the minimum `π`, whose unstable manifold for `X₁`
 is a point. -/
-theorem isMorseSmaleMap_doubleCover_neg {c : AddCircle (2 * π)}
+theorem isMorseSmaleMap_zsmulAdd_two_neg {c : AddCircle (2 * π)}
     (hc : c ≠ ((π : ℝ) : AddCircle (2 * π))) :
     IsMorseSmaleMap (hX₀.neg isMorse_circleCos) (hX₁.neg isMorse_circleCos)
-      (AddCircle.doubleCover c) := by
+      (AddCircle.zsmulAdd 2 c) := by
   refine IsMorseSmaleMap.of_finrank_eq_one _ _ isMorse_circleCos.neg (finrank_self ℝ)
-    (finrank_self ℝ) (AddCircle.mfderiv_doubleCover_surjective c)
+    (finrank_self ℝ) (AddCircle.mfderiv_zsmulAdd_surjective two_ne_zero c)
     fun a b ha hai hb hbi hab ↦ ?_
   rw [mfderiv_neg_eq_zero_iff] at ha hb
   -- The indices of a critical point for `circleCos` and `-circleCos` add up to `1`.
