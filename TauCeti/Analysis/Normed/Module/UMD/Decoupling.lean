@@ -10,6 +10,7 @@ public import TauCeti.Probability.Martingale.Difference.OperatorField
 public import TauCeti.Probability.IdentDistrib.Independent
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Apply
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.SimpleFunc.OperatorField
 import TauCeti.Probability.IdentDistrib.OperatorField
 
@@ -110,10 +111,15 @@ theorem CubeBound.eLpNorm_sum_clm_apply_le_of_exchangeable
       exact (B i k).stronglyMeasurable
     exact (StronglyMeasurable.apply_continuousLinearMap (hBk.mono (F.le i)) x).aestronglyMeasurable
   have hBae := fun i k ↦ Filter.Eventually.of_forall (f := MeasureTheory.ae μ) (hB i k)
-  have hdt := tendsto_eLpNorm_sum_clm_apply hptop hBm hBae hlim
+  have hdlim := tendsto_eLpNorm_sum_clm_apply_sub hptop hBm hBae hlim
     (fun i ↦ (lpDifferences_iff.mp hd i).2.1) (fun i ↦ hmem (.inl i))
-  have het := tendsto_eLpNorm_sum_clm_apply hptop hBm hBae hlim
+  have helim := tendsto_eLpNorm_sum_clm_apply_sub hptop hBm hBae hlim
     (fun i ↦ (lpDifferences_iff.mp he i).2.1) (fun i ↦ hmem (.inr i))
+  have hdt := tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
+    (hdlim.congr fun k ↦ eLpNorm_sub_comm _ _ _ _)
+  have het := tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
+    (helim.congr fun k ↦ eLpNorm_sub_comm _ _ _ _)
+  simp only [sub_zero] at hdt het
   exact le_of_tendsto_of_tendsto het (ENNReal.Tendsto.const_mul hdt (.inr ENNReal.coe_ne_top))
     (.of_forall fun k ↦ hC.eLpNorm_sum_simpleFunc_apply_le_of_exchangeable hd he hswap
       (fun i ↦ B i k) hp hptop)
