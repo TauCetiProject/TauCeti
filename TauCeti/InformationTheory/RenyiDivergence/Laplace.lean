@@ -82,15 +82,12 @@ theorem hellingerIntegral_laplaceMeasure_gaussianReal_eq_top {α b : ℝ} (hα :
         obtain ⟨hμx, hx⟩ := hR x (le_of_lt hx)
         have hp := laplacePDFReal_pos hb μ x
         have hq := gaussianPDFReal_pos m v x hv
-        have hlogp : Real.log (laplacePDFReal μ b x) = -Real.log (2 * b) - (x - μ) / b := by
-          rw [laplacePDFReal_of_pos hb, Real.log_mul (by positivity) (Real.exp_ne_zero _),
-            Real.log_inv, Real.log_exp, abs_of_nonneg (sub_nonneg.2 hμx), neg_div,
-            ← sub_eq_add_neg]
         have hpα := Real.rpow_pos_of_pos hp α
         have hqα := Real.rpow_pos_of_pos hq (1 - α)
         have hpq : 1 ≤ laplacePDFReal μ b x ^ α * gaussianPDFReal m v x ^ (1 - α) := by
           rwa [← Real.log_nonneg_iff (mul_pos hpα hqα), Real.log_mul hpα.ne' hqα.ne',
-            Real.log_rpow hp, Real.log_rpow hq, hlogp, log_gaussianPDFReal]
+            Real.log_rpow hp, Real.log_rpow hq, log_laplacePDFReal hb.le,
+            abs_of_nonneg (sub_nonneg.2 hμx), log_gaussianPDFReal]
         rw [laplacePDF_eq_ofReal, gaussianPDF, ENNReal.ofReal_rpow_of_pos hp,
           ENNReal.ofReal_rpow_of_pos hq, ← ENNReal.ofReal_mul hpα.le]
         exact ENNReal.one_le_ofReal.2 hpq
