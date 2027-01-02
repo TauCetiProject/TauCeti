@@ -38,6 +38,10 @@ locally integrable on `(0, ∞)` and `t ↦ e^{-σt} q(t)` is integrable on `(1,
 (`TauCeti.integrableOn_exp_neg_mul_smul_iff`). This is the second form of the integrability
 hypothesis of Watson's lemma `Asymptotics.hasAsymptoticExpansion_laplace`.
 
+If `g` is integrable near `0` from the right and `t^{-ν} g(t) → A` as `t → 0+` with `Re ν ≤ -1`,
+then `A = 0` (`MeasureTheory.IntegrableAtFilter.eq_zero_of_tendsto_cpow_neg_smul`), since
+`t^{Re ν}` is not integrable near `0`.
+
 A function `h` locally integrable on `(0, ∞)` with `h(τ) = O(τ^(-b))` at `+∞` gives integrable
 tails `τ ↦ (τ - u)^i h(τ)` on `(s, ∞)`, `s > 0`, whenever `i + 1 < b`
 (`TauCeti.integrableOn_Ioi_sub_pow_smul`).
@@ -172,6 +176,25 @@ theorem integrableOn_exp_neg_mul_smul_iff {E : Type*} [NormedAddCommGroup E] [No
     ⟨Ioi 0, self_mem_nhdsWithin, hloc'.aestronglyMeasurable⟩
     ⟨Ioc 0 1, Ioc_mem_nhdsGT one_pos,
       (intervalIntegral.intervalIntegrable_rpow' (r := a - 1) (by linarith)).1⟩
+
+/-- If `g` is integrable near `0` from the right and `t^{-ν} g(t)` converges as `t → 0+` for a
+complex `ν` with `Re ν ≤ -1`, then the limit is `0`. -/
+theorem _root_.MeasureTheory.IntegrableAtFilter.eq_zero_of_tendsto_cpow_neg_smul {E : Type*}
+    [NormedAddCommGroup E] [SMul ℂ E] [NormSMulClass ℂ E] {g : ℝ → E} {ν : ℂ} {A : E}
+    (hg : IntegrableAtFilter g (𝓝[>] 0)) (hν : ν.re ≤ -1)
+    (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • g t) (𝓝[>] 0) (𝓝 A)) : A = 0 := by
+  by_contra hA0
+  -- Compare norms so cancellation needs no associativity of the scalar action.
+  have hO : (fun t : ℝ ↦ t ^ ν.re) =O[𝓝[>] 0] g := by
+    refine isBigO_norm_right.mp ((hA.norm.isTheta_smul (f := fun t : ℝ ↦ t ^ ν.re)
+      (norm_ne_zero_iff.mpr hA0)).2.congr' EventuallyEq.rfl ?_)
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    rw [smul_eq_mul, norm_smul, Complex.norm_cpow_eq_rpow_re_of_pos ht, Complex.neg_re,
+      Real.rpow_neg ht.le, mul_inv_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
+  obtain ⟨s, hs, hint⟩ := hO.integrableAtFilter
+    (measurable_id.pow_const _).stronglyMeasurable.stronglyMeasurableAtFilter hg
+  obtain ⟨ε, hε, hεs⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp hs
+  exact hν.not_gt ((intervalIntegral.integrableOn_Ioo_rpow_iff hε).mp (hint.mono_set hεs))
 
 /-- A function locally integrable on `(0, ∞)` and `O(t^(-b))` at `+∞`, times `(τ - u)^i` with
 `i + 1 < b`, is integrable on `(s, ∞)` for `s > 0`. -/
