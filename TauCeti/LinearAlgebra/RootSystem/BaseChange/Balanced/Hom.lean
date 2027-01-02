@@ -22,8 +22,8 @@ span.
 
 * `RootPairing.Hom.coe_rootSpanProj_weightMap` and `RootPairing.coe_rootSpanProj_smul`:
   morphisms and automorphisms of balanced root pairings commute with `rootSpanProj`.
-* `RootPairing.Hom.eq_of_weightMap_eq`: for finitely many roots and a torsion-free weight group,
-  weights with the same image which differ by an element of the root span are equal.
+* `RootPairing.Hom.eq_of_sub_mem_of_weightMap_eq`: for finitely many roots and a torsion-free
+  weight group, weights with the same image which differ by an element of the root span are equal.
 
 ## References
 
@@ -53,7 +53,7 @@ theorem Hom.coe_rootSpanProj_weightMap [P.IsBalanced] [Q.IsBalanced] (f : P.Hom 
 
 /-- **The weight map of a morphism is injective on the cosets of the root span**, for finitely many
 roots and a torsion-free additive weight group. The weight map itself need not be injective. -/
-theorem Hom.eq_of_weightMap_eq [Finite ι] [HasUniqueDiv M] (f : P.Hom Q) {x y : M}
+theorem Hom.eq_of_sub_mem_of_weightMap_eq [Finite ι] [HasUniqueDiv M] (f : P.Hom Q) {x y : M}
     (hxy : x - y ∈ P.rootSpan R) (h : f.weightMap x = f.weightMap y) : x = y := by
   refine sub_eq_zero.mp (Submodule.disjoint_def.mp P.disjoint_rootSpan_corootKer _ hxy ?_)
   rw [← f.weightMap_mem_corootKer_iff, map_sub, h, sub_self]

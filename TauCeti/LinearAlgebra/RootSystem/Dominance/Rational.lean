@@ -49,9 +49,9 @@ coefficient ring, so over `ℤ` it is integral dominance and not this relation.
   dominance.
 * `RootPairing.Base.rootConeLE_baseChange_one_tmul_iff`: for a root datum, rational dominance is
   cone dominance after base change to `ℚ`.
-* `RootPairing.Hom.rootConeLE_baseChange_coweightMap_iff`: a morphism of root data which carries
-  simple roots to simple roots preserves and reflects cone dominance between rational coweights
-  which differ by a combination of coroots.
+* `RootPairing.Hom.rootConeLE_baseChange_coweightMap_iff_of_sub_mem`: a morphism of root data
+  which carries simple roots to simple roots preserves and reflects cone dominance between rational
+  coweights which differ by a combination of coroots.
 
 ## References
 
@@ -241,7 +241,7 @@ end RootPairing.Base
 to simple roots. For vectors `x` and `y` of `ℚ ⊗ N₂` which differ by a rational combination of
 coroots, `y` is above `x` in the rational cone of the simple coroots exactly when this holds for
 their images in `ℚ ⊗ N`. -/
-theorem RootPairing.Hom.rootConeLE_baseChange_coweightMap_iff {ι ι₂ M N M₂ N₂ : Type*}
+theorem RootPairing.Hom.rootConeLE_baseChange_coweightMap_iff_of_sub_mem {ι ι₂ M N M₂ N₂ : Type*}
     [AddCommGroup M] [AddCommGroup N] [AddCommGroup M₂] [AddCommGroup N₂] [Module.Free ℤ M]
     [Module.Finite ℤ M] [Module.Free ℤ M₂] [Module.Finite ℤ M₂] {P : RootPairing ι ℤ M N}
     {Q : RootPairing ι₂ ℤ M₂ N₂} (f : P.Hom Q) {b : P.Base} {c : Q.Base}
@@ -253,7 +253,7 @@ theorem RootPairing.Hom.rootConeLE_baseChange_coweightMap_iff {ι ι₂ M N M₂
   have hmap : f.coweightMap.baseChange ℚ = (f.flip.baseChange ℚ).weightMap := by
     rw [Hom.weightMap_baseChange, Hom.flip_weightMap]
   rw [hmap]
-  refine (f.flip.baseChange ℚ).rootConeLE_weightMap_iff (b := c.flip.baseChange ℚ)
+  refine (f.flip.baseChange ℚ).rootConeLE_weightMap_iff_of_sub_mem (b := c.flip.baseChange ℚ)
     (b.flip.baseChange ℚ) (fun i hi ↦ ?_) hxy
   obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
   rw [Base.support_baseChange, Base.flip_support] at hi ⊢

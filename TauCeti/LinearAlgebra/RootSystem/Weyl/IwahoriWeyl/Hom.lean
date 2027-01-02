@@ -242,7 +242,7 @@ theorem rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff
   rw [← f.baseChange_coweightMap_dominantNewtonPoint hbase hστ hw,
     ← f.baseChange_coweightMap_hodgeDiamond hf hbase]
   -- Both invariants of `w` and `y` agree, so the two vectors agree modulo the span of the coroots.
-  exact f.rootConeLE_baseChange_coweightMap_iff hbase <|
+  exact f.rootConeLE_baseChange_coweightMap_iff_of_sub_mem hbase <|
     (c.hodgeDiamond_sub_dominantNewtonPoint_mem_rootSpan_iff hφ' hτ hw).mpr <| by
       rw [hκ, sub_self]
       exact .zero
@@ -265,7 +265,8 @@ theorem dominantNewtonPoint_extendedAffineWeylGroupMap_eq_hodgeDiamond_iff
   have hle := (f.rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff hf hbase hφ' hτ hστ
     hw hκ).mp (heq ▸ rootConeLE_refl _ _ _)
   have := HasUniqueDiv.of_isTorsionFree ℚ (ℚ ⊗[ℤ] N₂)
-  exact ((f.flip.baseChange ℚ).eq_of_weightMap_eq (sub_mem_rootSpan_of_rootConeLE _ _ hle)
+  exact ((f.flip.baseChange ℚ).eq_of_sub_mem_of_weightMap_eq
+    (sub_mem_rootSpan_of_rootConeLE _ _ hle)
     (by rw [Hom.weightMap_baseChange, flip_weightMap, hy, hν, heq])).symm
 
 include hf hbase hφ' hτ hστ in
@@ -298,7 +299,7 @@ theorem bijOn_acceptableNewtonPoints (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (
     replace hν := (Base.mem_acceptableNewtonPoints.mp hν).1
     replace hν' := (Base.mem_acceptableNewtonPoints.mp hν').1
     have := HasUniqueDiv.of_isTorsionFree ℚ (ℚ ⊗[ℤ] N₂)
-    refine (f.flip.baseChange ℚ).eq_of_weightMap_eq ?_
+    refine (f.flip.baseChange ℚ).eq_of_sub_mem_of_weightMap_eq ?_
       (by rwa [Hom.weightMap_baseChange, flip_weightMap])
     rw [← sub_sub_sub_cancel_left _ _ (c.hodgeDiamond μ' y)]
     exact sub_mem (sub_mem_rootSpan_of_rootConeLE _ _ hν') (sub_mem_rootSpan_of_rootConeLE _ _ hν)

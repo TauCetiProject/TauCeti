@@ -265,7 +265,8 @@ def extendedAffineWeylGroupToQuotient :
   map_mul' f g := by
     rw [← ofAdd_add, ← Submodule.Quotient.mk_add, Multiplicative.ofAdd.injective.eq_iff,
       Submodule.Quotient.eq]
-    exact P.mul_apply_zero_sub_add_mem_corootSpan f g
+    simpa only [Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_sub,
+      Submodule.coe_add] using P.mul_apply_zero_sub_add_mem_corootSpan f g
 
 @[simp]
 lemma extendedAffineWeylGroupToQuotient_apply (f : P.extendedAffineWeylGroup) :
@@ -408,8 +409,9 @@ def latticeAffineWeylGroupToQuotient :
     rw [← ofAdd_add, ← Submodule.Quotient.mk_add, Multiplicative.ofAdd.injective.eq_iff,
       Submodule.Quotient.eq, Submodule.mem_comap]
     have hle := P.latticeAffineWeylGroup_le_extendedAffineWeylGroup hQ hP
-    exact P.mul_apply_zero_sub_add_mem_corootSpan (Subgroup.inclusion hle f)
-      (Subgroup.inclusion hle g)
+    simpa only [Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_sub, Submodule.coe_add,
+      ← map_mul, Subgroup.coe_inclusion] using
+      P.mul_apply_zero_sub_add_mem_corootSpan (Subgroup.inclusion hle f) (Subgroup.inclusion hle g)
 
 @[simp]
 lemma latticeAffineWeylGroupToQuotient_apply (f : P.latticeAffineWeylGroup Y hQ hP) :

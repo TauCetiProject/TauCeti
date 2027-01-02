@@ -54,7 +54,7 @@ by another one (`RootPairing.not_rootConeLE_zero_smul_root_add_smul_root`).
 
 A morphism of root pairings which carries simple roots to simple roots preserves and reflects the
 comparison of two weights in the same coset of the span of the roots
-(`RootPairing.Hom.rootConeLE_weightMap_iff`).
+(`RootPairing.Hom.rootConeLE_weightMap_iff_of_sub_mem`).
 
 ## References
 
@@ -578,7 +578,7 @@ variable {P b} in
 /-- **Cone dominance along a morphism of root pairings.** Let `f` carry the simple roots of `b` to
 simple roots of `c`. Then `f` preserves and reflects cone dominance between weights which differ by
 an element of the span of the roots. The weight map of `f` need not be injective. -/
-theorem Hom.rootConeLE_weightMap_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+theorem Hom.rootConeLE_weightMap_iff_of_sub_mem {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
     [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} (f : P.Hom Q) (c : Q.Base)
     (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support) {x y : M}
     (hxy : y - x ∈ P.rootSpan R) :
