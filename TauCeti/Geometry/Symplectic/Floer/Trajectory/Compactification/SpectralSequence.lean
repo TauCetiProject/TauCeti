@@ -344,6 +344,10 @@ theorem dgFloerClassicalComplex_d_apply (k q : ℤ)
                   (Subtype.coe_ne_coe.2 (ne_of_apply_ne ind (by simp [x.property, y.property])))
                   v)))⁻¹ (b x) := by
   let m := floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S
+  -- The goal is checked against `m.indexCohomologyComplex_d_hom_apply` by unfolding the exposed
+  -- `dgFloerClassicalComplex` and the terms `X` of the complex, which are the modules of families.
+  -- A `rw [dgFloerClassicalComplex_def]` is rejected: the statement types `b` as a family, not as
+  -- an element of the term `X (q + 1)` of the complex, so the rewrite motive is not type-correct.
   refine ((congrFun (m.indexCohomologyComplex_d_hom_apply 𝓕.isDGRightModule k q b) y).trans
     (m.indexCohomologyD_apply_eq_smul_sum 𝓕.isDGRightModule k q b y)).trans ?_
   refine congrArg _ (Finset.sum_congr rfl fun x _ ↦ ?_)
