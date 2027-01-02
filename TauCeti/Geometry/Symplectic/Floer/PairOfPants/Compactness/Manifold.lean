@@ -466,7 +466,7 @@ theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart
       ((hu.contMDiffAt (hU.mem_nhds (hS z hz))).mdifferentiableAt (by norm_num)) h
   -- The energy of `v` over `Ω` is at most the energy of `u` over `U`.
   have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le_of_isOpen q hKH hH hHd
-    hU (hu.mdifferentiableOn (by norm_num)) (le_max_left T₀ 0) hUq R hΩ.measurableSet
+    hU (hu.mdifferentiableOn (by norm_num)) (le_max_left T₀ 0) R hS hΩ.measurableSet
     fun z hz ↦ prod_mono subset_rfl Ioo_subset_Ico_self (hΩT z hz)).trans hE
   -- The Hamiltonian vector fields of `0` and of `H'_q(t)` are continuous, so the energy bound
   -- over `Ω` is one for the Bochner integral.

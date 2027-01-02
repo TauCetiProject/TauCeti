@@ -521,7 +521,7 @@ theorem eventually_ofReal_le_withDensity_image_positiveEndChart_add
     (image_subset_iff.2 (inter_subset_left.trans hεN)) ?_
   rw [← SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq_of_isOpen q
     (T₀ := T) (fun w x hw ↦ hKH (φ n) w x (hT.trans hw)) hH hHd (hU _)
-    (hu _) (le_max_left T 0) (hUq _) m hs
+    (hu _) (le_max_left T 0) m (fun y hy ↦ hgsS (mem_image_of_mem g hy)) hs
     fun y hy ↦ prod_mono subset_rfl Ioo_subset_Ico_self (hΩT y hy.2)]
   exact (ENNReal.ofReal_le_ofReal hn).trans
     TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal

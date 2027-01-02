@@ -455,20 +455,22 @@ include hH hHper hJ hJper hB hJt hL hnd
 `TauCeti.SymplecticForm.IsFloerNeck.reflTransGen_isActionIncreasingConnection`, and let `w_n` be
 Floer necks in `B` of energy at most `E` over `(S - R_n, R_n - S)`, with `R_n → ∞`. Suppose that
 `w_n(s - R_n, 0) → u(s, 0)` and that the actions of the loops `w_n(s - R_n, ·)` tend to those of
-`u(s, ·)`, for every `s`, where `u(s, 0) → y(0)` and the actions of the loops of `u` tend to
+`u(s, ·)`, for every `s > S`, where `u(s, 0) → y(0)` and the actions of the loops of `u` tend to
 `A_H(y)` as `s → ∞`, for a one-periodic orbit `y` in `B`. Suppose the same of the translates
-`w_n(s + R_n, ·)` and a map `v`, with a one-periodic orbit `y'` in `B` at `s → -∞`. Then `y` and
-`y'` are joined by a finite, possibly empty, chain of connecting trajectories in `B`, along each of
-which the action increases strictly. -/
+`w_n(s + R_n, ·)` and a map `v`, for every `s < -S`, with a one-periodic orbit `y'` in `B` at
+`s → -∞`. Then `y` and `y'` are joined by a finite, possibly empty, chain of connecting trajectories
+in `B`, along each of which the action increases strictly. -/
 theorem reflTransGen_isActionIncreasingConnection_of_tendsto
     (hw : ∀ n, ω.IsFloerNeck H J B E (Ioo (S - R n) (R n - S)) (w n)) (hR : Tendsto R atTop atTop)
     (y y' : ω.periodicOrbitsIn H B)
-    (hwu : ∀ s, Tendsto (fun n ↦ w n (s - R n, 0)) atTop (𝓝 (u (s, 0))))
-    (hAwu : ∀ s, Tendsto (fun n ↦ ω.hamiltonianAction H fun t ↦ w n (s - R n, t)) atTop
-      (𝓝 (ω.hamiltonianAction H fun t ↦ u (s, t))))
-    (hwv : ∀ s, Tendsto (fun n ↦ w n (s + R n, 0)) atTop (𝓝 (v (s, 0))))
-    (hAwv : ∀ s, Tendsto (fun n ↦ ω.hamiltonianAction H fun t ↦ w n (s + R n, t)) atTop
-      (𝓝 (ω.hamiltonianAction H fun t ↦ v (s, t))))
+    (hwu : ∀ s, S < s → Tendsto (fun n ↦ w n (s - R n, 0)) atTop (𝓝 (u (s, 0))))
+    (hAwu : ∀ s, S < s →
+      Tendsto (fun n ↦ ω.hamiltonianAction H fun t ↦ w n (s - R n, t)) atTop
+        (𝓝 (ω.hamiltonianAction H fun t ↦ u (s, t))))
+    (hwv : ∀ s, s < -S → Tendsto (fun n ↦ w n (s + R n, 0)) atTop (𝓝 (v (s, 0))))
+    (hAwv : ∀ s, s < -S →
+      Tendsto (fun n ↦ ω.hamiltonianAction H fun t ↦ w n (s + R n, t)) atTop
+        (𝓝 (ω.hamiltonianAction H fun t ↦ v (s, t))))
     (huy : Tendsto (fun s ↦ u (s, 0)) atTop (𝓝 (y.val 0)))
     (hAuy : Tendsto (fun s ↦ ω.hamiltonianAction H fun t ↦ u (s, t)) atTop
       (𝓝 (ω.hamiltonianAction H y.val)))
@@ -479,13 +481,14 @@ theorem reflTransGen_isActionIncreasingConnection_of_tendsto
   have hmono (n : ℕ) := (hw n).monotoneOn_hamiltonianAction isOpen_Ioo (hH.of_le (by simp)) hJt
   -- Heights `ρ_n - R_n` at which the necks are close to `y`, and `R_n - ρ'_n` close to `y'`.
   obtain ⟨ρ, hρ, hRρ, hρy, hAρ⟩ := exists_tendsto_atTop_tendsto_apply_and_tendsto_apply_add
-    (b := S) hR (fun s _ ↦ hwu s) (fun s _ ↦ hAwu s)
+    (b := S) hR hwu hAwu
     (by
       filter_upwards [hR.eventually_ge_atTop S] with n hn s hs s' hs' hss'
       exact hmono n ⟨by linarith [hs.1], by linarith [hs.2]⟩
         ⟨by linarith [hs'.1], by linarith [hs'.2]⟩ (by linarith)) huy hAuy
   obtain ⟨ρ', hρ', hRρ', hρy', hAρ'⟩ := exists_tendsto_atTop_tendsto_apply_and_tendsto_apply_add
-    (b := S) hR (fun s _ ↦ hwv (-s)) (fun s _ ↦ (hAwv (-s)).neg)
+    (b := S) hR (fun s hs ↦ hwv (-s) (neg_lt_neg hs))
+    (fun s hs ↦ (hAwv (-s) (neg_lt_neg hs)).neg)
     (by
       filter_upwards [hR.eventually_ge_atTop S] with n hn s hs s' hs' hss'
       exact neg_le_neg (hmono n ⟨by linarith [hs'.2], by linarith [hs'.1]⟩
