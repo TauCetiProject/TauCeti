@@ -49,6 +49,8 @@ arcs to a Jordan curve. The proofs translate the corresponding facts about injec
   of a closed set and points outside it meets its frontier in at least two points.
 * `TauCeti.existsUnique_isArcBetween_iff`: in a Hausdorff space without Jordan curves, two points
   are the endpoints of exactly one arc if and only if they are distinct and joined by a path.
+* `TauCeti.forall_not_isJordanCurve_iff_forall_isArcBetween_eq`: a Hausdorff space contains no
+  Jordan curve if and only if any two arcs in it with the same endpoints are equal.
 * `TauCeti.IsJordanCurve.exists_ne_minimal_isClosed_isPreconnected`: in a Hausdorff space, these are
   two different minimal closed preconnected sets that contain both points.
 -/
@@ -293,6 +295,26 @@ theorem existsUnique_isArcBetween_iff [T2Space X] (h : ∀ C : Set X, ¬ IsJorda
     refine ⟨range γ, isArcBetween_range hγ, ?_⟩
     rintro _ ⟨δ, hδ, rfl⟩
     exact range_eq_of_forall_not_isJordanCurve (fun C _ ↦ h C) hδ hγ
+
+/-- A space in which any two arcs with the same endpoints are equal contains no Jordan curve. The
+space need not be Hausdorff. -/
+theorem not_isJordanCurve_of_forall_isArcBetween_eq
+    (h : ∀ ⦃x y : X⦄ ⦃σ τ : Set X⦄, IsArcBetween x y σ → IsArcBetween x y τ → σ = τ)
+    (C : Set X) : ¬ IsJordanCurve C := by
+  intro hC
+  obtain ⟨x, hx, y, hy, hxy⟩ := not_subsingleton_iff.1 hC.not_subsingleton
+  obtain ⟨σ, τ, hσ, hτ, -, hi⟩ := hC.exists_isArcBetween hx hy hxy
+  rw [← h hσ hτ, inter_self] at hi
+  simpa [hi] using hσ.isConnected_sdiff.nonempty
+
+/-- A Hausdorff space contains no Jordan curve if and only if any two arcs in it with the same
+endpoints are equal. -/
+theorem forall_not_isJordanCurve_iff_forall_isArcBetween_eq [T2Space X] :
+    (∀ C : Set X, ¬ IsJordanCurve C) ↔
+      ∀ ⦃x y : X⦄ ⦃σ τ : Set X⦄, IsArcBetween x y σ → IsArcBetween x y τ → σ = τ := by
+  refine ⟨fun h x y σ τ hσ hτ ↦ ?_, not_isJordanCurve_of_forall_isArcBetween_eq⟩
+  have hj : Joined x y := (isArcBetween_iff.1 hσ).nonempty
+  exact ((existsUnique_isArcBetween_iff h).2 ⟨hj, hσ.ne⟩).unique hσ hτ
 
 /-- **Irreducible subcontinua are not unique.** In a Hausdorff space, a Jordan curve is the union of
 two different sets, each of which is minimal among the closed preconnected sets that contain two

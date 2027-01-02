@@ -55,6 +55,11 @@ transporting the property back to a compact set from an image already known to b
 * `TauCeti.IsJordanCurve.image_homeomorph` and `TauCeti.isJordanCurve_image_homeomorph_iff` — being
   a Jordan curve is invariant under a homeomorphism of the ambient spaces; no separation axiom is
   needed.
+* `Topology.IsInducing.isJordanCurve_range` — the range of an inducing map from `Circle` into any
+  topological space is a Jordan curve.
+* `Topology.IsInducing.forall_not_isJordanCurve_iff` — for a surjective inducing map, such as the
+  map to the separation quotient, one of the two spaces contains no Jordan curve if and only if the
+  other contains none.
 * `Homeomorph.isJordanCurve_range` — the range of a continuous injection from a space
   homeomorphic to `Circle` into a Hausdorff space is a Jordan curve.
 * `TauCeti.continuous_jordanParam`, `TauCeti.jordanParam_injective`,
@@ -246,6 +251,25 @@ rather than a coerced parameter. -/
 lemma jordanParam_apply_apply (e : C ≃ₜ Circle) (hp : p ∈ C) :
     jordanParam e (e ⟨p, hp⟩) = p := by
   simp
+
+/-- The range of an inducing map from the circle is a Jordan curve. The codomain need not be
+Hausdorff, in contrast to `Homeomorph.isJordanCurve_range`. -/
+theorem _root_.Topology.IsInducing.isJordanCurve_range {f : Circle → X} (hf : IsInducing f) :
+    IsJordanCurve (range f) :=
+  isJordanCurve_iff.2 ⟨hf.isEmbedding.toHomeomorph.symm⟩
+
+/-- **Jordan curves and inducing surjections.** If `g : X → Y` is surjective and `X` carries the
+topology induced by `g`, then `Y` contains no Jordan curve if and only if `X` contains none. The map
+need not be injective: it applies to the map from a space to its separation quotient. -/
+theorem _root_.Topology.IsInducing.forall_not_isJordanCurve_iff {g : X → Y} (hg : IsInducing g)
+    (hgs : Function.Surjective g) :
+    (∀ C : Set Y, ¬ IsJordanCurve C) ↔ ∀ C : Set X, ¬ IsJordanCurve C := by
+  refine ⟨fun h C hC ↦ ?_, fun h C hC ↦ ?_⟩ <;> obtain ⟨e⟩ := isJordanCurve_iff.1 hC
+  · exact h _ (hg.comp (isInducing_jordanParam e)).isJordanCurve_range
+  · -- lift the parametrization of the curve along a right inverse of `g`
+    have hr : g ∘ Function.surjInv hgs ∘ jordanParam e = jordanParam e := by
+      rw [← Function.comp_assoc, (Function.rightInverse_surjInv hgs).comp_eq_id, Function.id_comp]
+    exact h _ (hg.of_comp_iff.1 (hr ▸ isInducing_jordanParam e)).isJordanCurve_range
 
 /-! ## The model curve: a circle in `ℂ` -/
 

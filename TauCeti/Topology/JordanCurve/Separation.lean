@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.JordanCurve.Basic
+import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Circle.Arc
 
 /-!
@@ -42,9 +43,19 @@ curve, not a circle — on the image side.
 
 ## Generality
 
-The Jordan-curve statements are for a subset of an arbitrary topological space, as in
-`TauCeti/Topology/JordanCurve/Basic.lean`; no separation axiom is needed, because the curve carries
-the subspace topology of a space homeomorphic to the circle and every hypothesis is checked there.
+The results on cutting a Jordan curve, `TauCeti.IsJordanCurve.isPathConnected_sdiff_singleton` to
+`TauCeti.IsJordanCurve.not_isPreconnected_sdiff_pair`, are for a subset of an arbitrary topological
+space, as in `TauCeti/Topology/JordanCurve/Basic.lean`; no separation axiom is needed, because the
+curve carries the subspace topology of a space homeomorphic to the circle and every hypothesis is
+checked there. In particular the two arcs are compact, and closed in the curve, but they need not be
+closed in the ambient space.
+
+The two criteria for a space to contain no Jordan curve do restrict the ambient space. In
+`TauCeti.not_isJordanCurve_of_forall_isClosed_isPreconnected_inter` it is an R₁ space: its
+separation quotient is then Hausdorff, so that the two arcs of a Jordan curve in the quotient are
+closed there. In `Set.not_isJordanCurve_of_linearOrder` it is a linear order in which `≤` is closed,
+and such a space is Hausdorff.
+
 The corollaries for a circle `Metric.sphere c r` of `ℂ` are the case the conformal layers consume.
 
 ## Main results
@@ -61,6 +72,8 @@ The corollaries for a circle `Metric.sphere c r` of `ℂ` are the case the confo
   is the union of two closed arcs meeting exactly in two given points.
 * `TauCeti.IsJordanCurve.not_isPreconnected_sdiff_pair` — consequently two points always separate a
   Jordan curve.
+* `TauCeti.not_isJordanCurve_of_forall_isClosed_isPreconnected_inter` — an R₁ space in which
+  the intersection of any two closed preconnected sets is preconnected contains no Jordan curve.
 * `Set.not_isJordanCurve_of_linearOrder` — a linear order with a topology in which `≤` is
   closed, such as the real line or the unit interval, contains no Jordan curve.
 * `TauCeti.isPathConnected_sphere_sdiff_singleton`,
@@ -204,6 +217,25 @@ theorem IsJordanCurve.exists_isCompact_isConnected_union_eq_inter_eq_pair (h : I
   · rw [← image_union, Circle.range_path_union_range_path hzw, image_univ, range_jordanParam]
   · rw [← image_inter (jordanParam_injective e), Circle.range_path_inter_range_path hzw,
       image_pair, jordanParam_apply_apply, jordanParam_apply_apply]
+
+/-- An R₁ space, for instance a Hausdorff space, in which the intersection of any two closed
+preconnected sets is preconnected contains no Jordan curve. -/
+theorem not_isJordanCurve_of_forall_isClosed_isPreconnected_inter [R1Space X]
+    (h : ∀ ⦃s t : Set X⦄, IsClosed s → IsClosed t → IsPreconnected s → IsPreconnected t →
+      IsPreconnected (s ∩ t)) (C : Set X) : ¬ IsJordanCurve C := by
+  have hmk : IsInducing (SeparationQuotient.mk : X → _) := SeparationQuotient.isInducing_mk
+  -- it is enough to consider a Jordan curve in the separation quotient, which is Hausdorff
+  refine (hmk.forall_not_isJordanCurve_iff SeparationQuotient.surjective_mk).1 (fun D hD ↦ ?_) C
+  obtain ⟨p, hp, q, hq, hpq⟩ := not_subsingleton_iff.1 hD.not_subsingleton
+  obtain ⟨A, B, hA, hB, hAc, hBc, -, hAB⟩ :=
+    hD.exists_isCompact_isConnected_union_eq_inter_eq_pair hp hq
+  have hpre (s : Set (SeparationQuotient X)) :
+      IsPreconnected (SeparationQuotient.mk ⁻¹' s) ↔ IsPreconnected s := by
+    rw [← hmk.isPreconnected_image, image_preimage_eq s SeparationQuotient.surjective_mk]
+  have hc := h (hA.isClosed.preimage hmk.continuous) (hB.isClosed.preimage hmk.continuous)
+    ((hpre A).2 hAc.isPreconnected) ((hpre B).2 hBc.isPreconnected)
+  rw [← preimage_inter, hpre, hAB] at hc
+  exact hc.infinite_of_nontrivial (nontrivial_pair hpq) (toFinite _)
 
 /-! ## Linear orders -/
 

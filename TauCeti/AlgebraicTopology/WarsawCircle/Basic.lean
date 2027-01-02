@@ -64,6 +64,12 @@ Loeffler).
 
 * `TauCeti.closure_warsawCircleSineGraph`: the closure of the sine graph on `(0, 1]` is its union
   with the vertical limit segment `{0} × [-1, 1]`.
+* `TauCeti.warsawCircleSineCurve_inter_preimage_fst_zero` and
+  `TauCeti.warsawCircleSineCurve_inter_preimage_fst_of_mem_Ioc`: the fibres of the projection of the
+  closed sine curve to the first coordinate. The fibre over `0` is the limit segment, and the fibre
+  over a point of `(0, 1]` is a single point.
+* `TauCeti.isConnected_warsawCircleSineCurve` and `TauCeti.isCompact_warsawCircleSineCurve`: the
+  closed sine curve is connected and compact.
 * `TauCeti.isCompact_warsawCircleSet` and `CompactSpace TauCeti.WarsawCircle`: compactness of the
   Warsaw circle.
 * `TauCeti.WarsawCircle.ofHalfLine_bijective` and `PathConnectedSpace TauCeti.WarsawCircle`:
@@ -79,7 +85,10 @@ Loeffler).
   (2009), 1585--1622.
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 1.3 and Section 4.1.
 * D. Bolla and D. Loeffler, `Counterexamples.TopologistsSineCurve` in the Mathlib repository, for
-  the oscillation argument on `sin x⁻¹`.
+  the oscillation argument on `sin x⁻¹` and for the proof that the closed sine curve is connected,
+  as the closure of the graph.
+* [Tau Ceti PR #73254](https://github.com/TauCetiProject/TauCeti/pull/73254), for the form of this
+  proof for the curve over `(0, 1]`.
 -/
 
 public section
@@ -133,6 +142,37 @@ theorem mem_warsawCircleSineGraph_iff {p : ℝ × ℝ} :
 theorem mem_warsawCircleSineCurve_iff {p : ℝ × ℝ} :
     p ∈ warsawCircleSineCurve ↔ p ∈ warsawCircleLimitSegment ∨ p ∈ warsawCircleSineGraph :=
   Iff.rfl
+
+/-- A point of the closed sine curve off the vertical axis lies on the oscillatory sine graph. -/
+theorem mem_warsawCircleSineGraph_of_mem_warsawCircleSineCurve {p : ℝ × ℝ}
+    (hp : p ∈ warsawCircleSineCurve) (hp₀ : p.1 ≠ 0) : p ∈ warsawCircleSineGraph :=
+  (mem_warsawCircleSineCurve_iff.1 hp).resolve_left
+    fun h ↦ hp₀ (mem_warsawCircleLimitSegment_iff.1 h).1
+
+/-- The projection to the first coordinate is injective on the oscillatory sine graph. -/
+theorem injOn_fst_warsawCircleSineGraph : InjOn Prod.fst warsawCircleSineGraph :=
+  fst_injOn_graph
+
+/-- The fibre over `0` of the projection of the closed sine curve to the first coordinate is the
+vertical limit segment. -/
+theorem warsawCircleSineCurve_inter_preimage_fst_zero :
+    warsawCircleSineCurve ∩ Prod.fst ⁻¹' {0} = warsawCircleLimitSegment := by
+  refine Subset.antisymm (fun p ⟨hp, hp₀⟩ ↦ ?_) fun p hp ↦ ?_
+  · refine (mem_warsawCircleSineCurve_iff.1 hp).resolve_right fun h ↦ ?_
+    exact (mem_warsawCircleSineGraph_iff.1 h).1.1.ne' (mem_singleton_iff.1 (mem_preimage.1 hp₀))
+  · exact ⟨mem_warsawCircleSineCurve_iff.2 (.inl hp),
+      mem_preimage.2 (mem_singleton_iff.2 (mem_warsawCircleLimitSegment_iff.1 hp).1)⟩
+
+/-- The fibre over `x ∈ (0, 1]` of the projection of the closed sine curve to the first coordinate
+consists of the point `(x, sin x⁻¹)`. -/
+theorem warsawCircleSineCurve_inter_preimage_fst_of_mem_Ioc {x : ℝ} (hx : x ∈ Ioc 0 1) :
+    warsawCircleSineCurve ∩ Prod.fst ⁻¹' {x} = {(x, Real.sin x⁻¹)} := by
+  have hxg : (x, Real.sin x⁻¹) ∈ warsawCircleSineGraph := mem_warsawCircleSineGraph_iff.2 ⟨hx, rfl⟩
+  refine Subset.antisymm (fun p ⟨hp, hpx⟩ ↦ ?_) (singleton_subset_iff.2
+    ⟨mem_warsawCircleSineCurve_iff.2 (.inr hxg), mem_preimage.2 (mem_singleton x)⟩)
+  rw [mem_preimage, mem_singleton_iff] at hpx
+  exact mem_singleton_iff.2 (injOn_fst_warsawCircleSineGraph
+    (mem_warsawCircleSineGraph_of_mem_warsawCircleSineCurve hp (hpx ▸ hx.1.ne')) hxg hpx)
 
 /-- Membership characterization for `warsawCircleClosingArc`. -/
 @[simp]
@@ -211,9 +251,19 @@ theorem closure_warsawCircleSineGraph :
 theorem isClosed_warsawCircleLimitSegment : IsClosed warsawCircleLimitSegment :=
   isClosed_singleton.prod isClosed_Icc
 
+/-- The vertical limit segment is connected. -/
+theorem isConnected_warsawCircleLimitSegment : IsConnected warsawCircleLimitSegment :=
+  isConnected_singleton.prod (isConnected_Icc (by norm_num))
+
 /-- The closed topologist's sine curve on `[0, 1]` is closed in `ℝ × ℝ`. -/
 theorem isClosed_warsawCircleSineCurve : IsClosed warsawCircleSineCurve :=
   closure_warsawCircleSineGraph ▸ isClosed_closure
+
+/-- The closed topologist's sine curve on `[0, 1]` is connected. -/
+theorem isConnected_warsawCircleSineCurve : IsConnected warsawCircleSineCurve := by
+  rw [← closure_warsawCircleSineGraph]
+  refine ((isConnected_Ioc zero_lt_one).image _ (continuousOn_id.prodMk ?_)).closure
+  exact Real.continuous_sin.comp_continuousOn (continuousOn_id.inv₀ fun x hx ↦ hx.1.ne')
 
 /-- The polygonal closing arc is closed in `ℝ × ℝ`. -/
 theorem isClosed_warsawCircleClosingArc : IsClosed warsawCircleClosingArc :=
@@ -281,6 +331,11 @@ theorem warsawCircleSet_subset_box : warsawCircleSet ⊆ Icc 0 1 ×ˢ Icc (-2) 1
 theorem isCompact_warsawCircleSet : IsCompact warsawCircleSet :=
   (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset isClosed_warsawCircleSet
     warsawCircleSet_subset_box
+
+/-- The closed topologist's sine curve on `[0, 1]` is compact. -/
+theorem isCompact_warsawCircleSineCurve : IsCompact warsawCircleSineCurve :=
+  isCompact_warsawCircleSet.of_isClosed_subset isClosed_warsawCircleSineCurve
+    (warsawCircleSet_eq_union ▸ subset_union_left)
 
 /-! ### The space `WarsawCircle` and its half-line parameterization -/
 
