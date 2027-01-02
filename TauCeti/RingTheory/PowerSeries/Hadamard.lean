@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.PowerSeries.Cartier
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
+public import Mathlib.Data.Nat.Choose.Central
+import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
@@ -65,6 +67,8 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
 * `MvPowerSeries.diagonal_toMvPowerSeries_mul`: the diagonal of `f(x) g(y)` is `hadamard f g`.
 * `MvPowerSeries.diagonal_subst_prod_X`, `MvPowerSeries.diagonal_subst_X_mul_X`: the diagonal of
   `f(x₁ ⋯ x_d)` is `f`.
+* `MvPowerSeries.diagonal_eq_mk_centralBinom_of_mul_eq_one`: the diagonal of
+  `(1 - x - y)⁻¹ = ∑ (i + j).choose i xⁱ yʲ` is `∑ₙ (2n).choose n Xⁿ`.
 
 ## References
 
@@ -74,6 +78,12 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
   2024, §6.1, p. 182 (Hadamard products) and Definition 6.3.1, p. 194 (diagonals).
 * P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
   Appendix B.4, p. 748.
+
+The diagonal of `(1 - x - y)⁻¹` is also computed, by Pascal's rule, in
+`EnumerativeCombinatorics/AlgebraicSeries/Diagonal.lean` of AxiomMath/EnumerativeCombinatorics
+(<https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
+`21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache 2.0, by Colin Defant); here it follows from
+Mathlib's formula `PowerSeries.coeff_subst_X_zero_add_X_one` for the coefficients of `f(x + y)`.
 -/
 
 public section
@@ -430,6 +440,23 @@ theorem diagonal_subst_prod_X (f : R⟦X⟧) :
 theorem diagonal_subst_X_mul_X (f : R⟦X⟧) :
     diagonal (f.subst (X 0 * X 1 : MvPowerSeries (Fin 2) R)) = f := by
   simpa [Fin.prod_univ_two] using diagonal_subst_prod_X (σ := Fin 2) f
+
+/-- The diagonal of `(1 - x - y)⁻¹ = ∑ (i + j).choose i xⁱ yʲ` is the generating series
+`∑ₙ (2n).choose n Xⁿ` of the central binomial coefficients. -/
+theorem diagonal_eq_mk_centralBinom_of_mul_eq_one {F : MvPowerSeries (Fin 2) R}
+    (h : (1 - (X 0 + X 1)) * F = 1) :
+    diagonal F = PowerSeries.mk fun n ↦ (n.centralBinom : R) := by
+  -- `F` is the geometric series `∑ₖ (x + y)ᵏ`, since `1 - x - y` is a unit.
+  have hs : PowerSeries.HasSubst (X 0 + X 1 : MvPowerSeries (Fin 2) R) :=
+    .of_constantCoeff_zero (by simp)
+  have hG : (1 - (X 0 + X 1)) *
+      (PowerSeries.mk 1 : R⟦X⟧).subst (X 0 + X 1 : MvPowerSeries (Fin 2) R) = 1 := by
+    have := congrArg (PowerSeries.substAlgHom hs) (PowerSeries.mk_one_mul_one_sub_eq_one R)
+    rw [map_mul, map_sub, map_one, PowerSeries.substAlgHom_X, PowerSeries.coe_substAlgHom] at this
+    simpa [mul_comm] using this
+  rw [(IsUnit.of_mul_eq_one _ hG).mul_left_cancel (h.trans hG.symm)]
+  ext n
+  simp [PowerSeries.coeff_subst_X_zero_add_X_one, Fin.sum_univ_two, Nat.centralBinom, two_mul]
 
 end Subst
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Algebraic.Defs
+public import TauCeti.RingTheory.MvPowerSeries.Rational
 public import TauCeti.RingTheory.PowerSeries.Hadamard
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.RingTheory.MvPowerSeries.MonomialChart
@@ -14,16 +15,21 @@ import TauCeti.RingTheory.Polynomial.DegreeLT
 import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
 import TauCeti.RingTheory.PowerSeries.Algebraic.Weierstrass
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.CentralBinom
 
 /-!
 # The diagonal of a rational power series in two variables is algebraic
 
 Let `R` be a domain, of any characteristic, and let `F = ∑ a(i, j) xⁱ yʲ` be a power series over `R`
-which is rational: `Q * F = P` for polynomials `P` and `Q ≠ 0` in `x` and `y`. This file proves that
-the diagonal `∑ₙ a(n, n) Xⁿ` of `F` is algebraic over `R[X]`. For example, the diagonal of
-`1 / (1 - x - y)` is the generating series `∑ₙ (2n).choose n Xⁿ` of the central binomial
-coefficients. In characteristic `0` this example shows that the diagonal of a rational series need
-not be rational; there, with more than two variables, it need not even be algebraic.
+which is rational (`MvPowerSeries.IsRational`): `Q * F = P` for polynomials `P` and `Q ≠ 0` in `x`
+and `y`. This file proves that the diagonal `∑ₙ a(n, n) Xⁿ` of `F` is algebraic over `R[X]`. For
+example, the diagonal of `1 / (1 - x - y)` is the generating series `y = ∑ₙ (2n).choose n Xⁿ` of
+the central binomial coefficients (`MvPowerSeries.diagonal_eq_mk_centralBinom_of_mul_eq_one`), which
+satisfies `(1 - 4X) y² = 1` (`PowerSeries.one_sub_four_mul_X_mul_mk_centralBinom_sq`). In
+characteristic `0` this example shows that the diagonal of a rational series need not be rational;
+there, with more than two variables, it need not even be algebraic. In characteristic `2` the same
+diagonal is `1`, and in characteristic `3` it satisfies `(1 - X) y² = 1`. The diagonal of
+`1 / (1 - x y)` is the rational series `1 / (1 - X)`.
 
 Stanley's proof, over a field of characteristic `0`, expands `F(s, t / s)` by partial fractions over
 the field of Puiseux series in `t`. Here, over any field `K`, Weierstrass preparation over `K⟦t⟧`
@@ -40,7 +46,7 @@ is algebraic, and hence so is the diagonal of `F`. A domain is embedded into its
 
 ## Main results
 
-* `MvPowerSeries.isAlgebraic_diagonal_of_mul_eq`: over a domain, the diagonal of a rational power
+* `MvPowerSeries.IsRational.isAlgebraic_diagonal`: over a domain, the diagonal of a rational power
   series in two variables is algebraic.
 
 ## References
@@ -62,8 +68,7 @@ The theorem is also formalized, over a field and by another proof, through serie
 variables, in `EnumerativeCombinatorics/AlgebraicSeries/Diagonal.lean` of
 AxiomMath/EnumerativeCombinatorics (<https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
 `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache 2.0, by Colin Defant). The example of the central
-binomial coefficients is taken from that file, where it is proved by Pascal's rule; here it follows
-from Mathlib's formula for the coefficients of `f(x + y)`.
+binomial coefficients is taken from that file.
 -/
 
 public section
@@ -264,7 +269,7 @@ private theorem isAlgebraic_diagonal_of_polyChart_mul_eq {F : MvPowerSeries (Fin
   rw [hdiag, hw0]
   exact (c.coeff 0).property.mul (PowerSeries.isAlgebraic_inv (h.coeff 0).property)
 
-/-- The diagonal theorem `isAlgebraic_diagonal_of_mul_eq` over a field. -/
+/-- The diagonal theorem `MvPowerSeries.IsRational.isAlgebraic_diagonal` over a field. -/
 private theorem isAlgebraic_diagonal_of_mul_eq_of_field {F : MvPowerSeries (Fin 2) K}
     {P Q : MvPolynomial (Fin 2) K} (hQ : Q ≠ 0) (h : (Q : MvPowerSeries (Fin 2) K) * F = P) :
     IsAlgebraic K[X] (diagonal F) := by
@@ -296,12 +301,13 @@ private theorem isAlgebraic_diagonal_of_mul_eq_of_field {F : MvPowerSeries (Fin 
 end Field
 
 /-- **The diagonal of a rational series in two variables is algebraic.** Let `R` be a domain, of any
-characteristic, and let `F` be a power series in two variables over `R` with `Q * F = P` for
-polynomials `P` and `Q ≠ 0`. Then the diagonal `∑ₙ a(n, n) Xⁿ` of `F = ∑ a(i, j) xⁱ yʲ` is algebraic
-over `R[X]`. The constant coefficient of `Q` may be zero. -/
-theorem isAlgebraic_diagonal_of_mul_eq {R : Type*} [CommRing R] [IsDomain R]
-    {F : MvPowerSeries (Fin 2) R} {P Q : MvPolynomial (Fin 2) R} (hQ : Q ≠ 0)
-    (h : (Q : MvPowerSeries (Fin 2) R) * F = P) : IsAlgebraic R[X] (diagonal F) := by
+characteristic, and let `F` be a rational power series in two variables over `R`, so that
+`Q * F = P` for polynomials `P` and `Q ≠ 0` (`MvPowerSeries.isRational_iff_exists_ne_zero`), where
+the constant coefficient of `Q` may be zero. Then the diagonal `∑ₙ a(n, n) Xⁿ` of
+`F = ∑ a(i, j) xⁱ yʲ` is algebraic over `R[X]`. -/
+theorem IsRational.isAlgebraic_diagonal {R : Type*} [CommRing R] [IsDomain R]
+    {F : MvPowerSeries (Fin 2) R} (hF : IsRational F) : IsAlgebraic R[X] (diagonal F) := by
+  obtain ⟨P, Q, hQ, h⟩ := isRational_iff_exists_ne_zero.mp hF
   let φ := algebraMap R (FractionRing R)
   have hφ : Function.Injective φ := FaithfulSMul.algebraMap_injective R (FractionRing R)
   rw [← PowerSeries.isAlgebraic_map_algebraMap_iff (S := FractionRing R), map_diagonal]
@@ -309,24 +315,62 @@ theorem isAlgebraic_diagonal_of_mul_eq {R : Type*} [CommRing R] [IsDomain R]
     ((MvPolynomial.map_injective φ hφ).ne_iff' (map_zero _) |>.mpr hQ)
     (by rw [MvPolynomial.coe_map, MvPolynomial.coe_map, ← map_mul, h])
 
-/-! ### Example: central binomial coefficients -/
+/-! ### Examples -/
 
-/-- The generating series of the central binomial coefficients is the diagonal of
-`1 / (1 - x - y)`, the geometric series at `x + y`, so it is algebraic over every domain. -/
-example (R : Type*) [CommRing R] [IsDomain R] :
-    IsAlgebraic R[X] (PowerSeries.mk fun n ↦ (n.centralBinom : R)) := by
-  have hs : PowerSeries.HasSubst (X 0 + X 1 : MvPowerSeries (Fin 2) R) :=
+section Examples
+
+/-- The diagonal of `(1 - x - y)⁻¹` is algebraic over every domain, by the diagonal theorem. -/
+example {R : Type*} [CommRing R] [IsDomain R] {F : MvPowerSeries (Fin 2) R}
+    (h : (1 - (X 0 + X 1)) * F = 1) : IsAlgebraic R[X] (diagonal F) := by
+  refine IsRational.isAlgebraic_diagonal <| isRational_iff_exists_ne_zero.mpr
+    ⟨1, 1 - (.X 0 + .X 1), fun h0 ↦ ?_, by simpa using h⟩
+  simpa using congrArg MvPolynomial.constantCoeff h0
+
+/-- Explicitly, the diagonal `y = ∑ₙ (2n).choose n Xⁿ` of `(1 - x - y)⁻¹` satisfies
+`(1 - 4X) y² = 1` over every commutative ring; in characteristic `0` it is not rational. -/
+example {R : Type*} [CommRing R] {F : MvPowerSeries (Fin 2) R}
+    (h : (1 - (X 0 + X 1)) * F = 1) : (1 - 4 * PowerSeries.X) * diagonal F ^ 2 = 1 := by
+  rw [diagonal_eq_mk_centralBinom_of_mul_eq_one h]
+  exact PowerSeries.one_sub_four_mul_X_mul_mk_centralBinom_sq R
+
+/-- In characteristic `2` the diagonal of `(1 - x - y)⁻¹` is `1`, since `(2n).choose n` is even for
+`n ≥ 1`. -/
+example {F : MvPowerSeries (Fin 2) (ZMod 2)} (h : (1 - (X 0 + X 1)) * F = 1) :
+    diagonal F = 1 := by
+  rw [diagonal_eq_mk_centralBinom_of_mul_eq_one h]
+  ext (_ | n)
+  · simp
+  · simpa [ZMod.natCast_eq_zero_iff] using Nat.two_dvd_centralBinom_succ n
+
+/-- In characteristic `3` the diagonal `y` of `(1 - x - y)⁻¹` satisfies `(1 - X) y² = 1`. -/
+example {F : MvPowerSeries (Fin 2) (ZMod 3)} (h : (1 - (X 0 + X 1)) * F = 1) :
+    (1 - PowerSeries.X) * diagonal F ^ 2 = 1 := by
+  have h4 : (4 : (ZMod 3)⟦X⟧) = 1 := by
+    rw [← map_ofNat PowerSeries.C 4, show (4 : ZMod 3) = 1 from rfl, map_one]
+  rw [diagonal_eq_mk_centralBinom_of_mul_eq_one h]
+  simpa [h4] using PowerSeries.one_sub_four_mul_X_mul_mk_centralBinom_sq (ZMod 3)
+
+/-- The diagonal of `(1 - x - y - x y)⁻¹`, the generating series `1 + 3X + 13X² + ⋯` of the
+central Delannoy numbers, is algebraic over every domain. -/
+example {R : Type*} [CommRing R] [IsDomain R] {F : MvPowerSeries (Fin 2) R}
+    (h : (1 - (X 0 + X 1 + X 0 * X 1)) * F = 1) : IsAlgebraic R[X] (diagonal F) := by
+  refine IsRational.isAlgebraic_diagonal <| isRational_iff_exists_ne_zero.mpr
+    ⟨1, 1 - (.X 0 + .X 1 + .X 0 * .X 1), fun h0 ↦ ?_, by simpa using h⟩
+  simpa using congrArg MvPolynomial.constantCoeff h0
+
+/-- A rational diagonal: the diagonal of `(1 - x y)⁻¹` is `(1 - X)⁻¹`. -/
+example {R : Type*} [CommRing R] {F : MvPowerSeries (Fin 2) R} (h : (1 - X 0 * X 1) * F = 1) :
+    (1 - PowerSeries.X) * diagonal F = 1 := by
+  have hs : PowerSeries.HasSubst (X 0 * X 1 : MvPowerSeries (Fin 2) R) :=
     .of_constantCoeff_zero (by simp)
-  have h : diagonal ((PowerSeries.mk 1 : R⟦X⟧).subst (X 0 + X 1 : MvPowerSeries (Fin 2) R)) =
-      PowerSeries.mk fun n ↦ (n.centralBinom : R) := by
-    ext n
-    simp [PowerSeries.coeff_subst_X_zero_add_X_one, Fin.sum_univ_two, Nat.centralBinom, two_mul]
-  rw [← h]
-  refine isAlgebraic_diagonal_of_mul_eq (P := 1) (Q := 1 - (.X 0 + .X 1)) (fun h0 ↦ ?_) ?_
-  · simpa using congrArg MvPolynomial.constantCoeff h0
-  · have := congrArg (PowerSeries.substAlgHom hs) (PowerSeries.mk_one_mul_one_sub_eq_one R)
+  have hG : (1 - X 0 * X 1) *
+      (PowerSeries.mk 1 : R⟦X⟧).subst (X 0 * X 1 : MvPowerSeries (Fin 2) R) = 1 := by
+    have := congrArg (PowerSeries.substAlgHom hs) (PowerSeries.mk_one_mul_one_sub_eq_one R)
     rw [map_mul, map_sub, map_one, PowerSeries.substAlgHom_X, PowerSeries.coe_substAlgHom] at this
-    rw [← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_sub, map_add, mul_comm]
-    simpa using this
+    simpa [mul_comm] using this
+  rw [(IsUnit.of_mul_eq_one _ hG).mul_left_cancel (h.trans hG.symm), diagonal_subst_X_mul_X,
+    mul_comm, PowerSeries.mk_one_mul_one_sub_eq_one]
+
+end Examples
 
 end MvPowerSeries
