@@ -35,6 +35,8 @@ Hecke character coming from a ray class character has finite order.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.HeckeCharacter.exists_forall_apply_mk_eq_iff`: the Hecke characters
+  are the continuous characters of the ideles that are trivial on the principal ideles.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.ofRayClassCharacter_injective`: distinct ray class
   characters give distinct Hecke characters.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.mem_range_ofRayClassCharacter_iff`: a Hecke
@@ -77,6 +79,21 @@ variable {K}
 namespace HeckeCharacter
 
 variable {𝔪 𝔫 : Modulus K}
+
+/-- A Hecke character is determined by its values at the classes of the ideles. -/
+theorem ext_mk {χ φ : HeckeCharacter K}
+    (h : ∀ x : IdeleGroup (𝓞 K) K, χ (QuotientGroup.mk x) = φ (QuotientGroup.mk x)) : χ = φ :=
+  ContinuousMonoidHom.ext fun c ↦ QuotientGroup.induction_on c h
+
+/-- A continuous character `ψ` of the ideles comes from a Hecke character exactly when it is trivial
+on the principal ideles. The Hecke character is unique by
+`TauCeti.GlobalNumberFields.HeckeCharacter.ext_mk`. -/
+theorem exists_forall_apply_mk_eq_iff {ψ : IdeleGroup (𝓞 K) K →* ℂˣ} (hψ : Continuous ψ) :
+    (∃ χ : HeckeCharacter K, ∀ x : IdeleGroup (𝓞 K) K, χ (QuotientGroup.mk x) = ψ x) ↔
+      IdeleGroup.principalSubgroup (𝓞 K) K ≤ ψ.ker := by
+  refine ⟨fun ⟨χ, hχ⟩ x hx ↦ ?_, fun h ↦ ⟨.quotientLift ⟨ψ, hψ⟩ _ h, fun x ↦ ?_⟩⟩
+  · rw [MonoidHom.mem_ker, ← hχ, (QuotientGroup.eq_one_iff x).2 hx, map_one]
+  · rw [ContinuousMonoidHom.quotientLift_mk, ContinuousMonoidHom.coe_mk]
 
 /-- A Hecke character has **finite order** when it has finite order as an element of the
 commutative group of continuous idele-class characters. -/

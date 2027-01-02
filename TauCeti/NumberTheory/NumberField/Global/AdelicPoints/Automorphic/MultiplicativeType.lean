@@ -21,7 +21,9 @@ Let `T` be a smooth group of multiplicative type over a number field `K`, for in
 split or not. This file proves that the automorphic representations of `T`, which are the
 irreducible admissible subquotients of the space of automorphic forms on `T(K) \ T(𝔸_K)`, are the
 one-dimensional modules of the characters of `T(𝔸_K)` that are automorphic forms. Each comes from
-exactly one such character, and it occurs in the space of automorphic forms with multiplicity one.
+exactly one such character, and it embeds in the space of automorphic forms with multiplicity one:
+the space of joint homomorphisms from it to the automorphic forms is one-dimensional. This counts
+embeddings, not occurrences as a subquotient.
 
 The group `T(𝔸_K)` is commutative, so the point is that an automorphic form generates a
 finite-dimensional space under `T(𝔸_{K,f})`. It is fixed by an open subgroup `J` of `T(𝔸_{K,f})`,
@@ -41,7 +43,8 @@ In the namespace `TauCeti.AdelicPoints.AutomorphicData`:
 
 * `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_iff_of_multiplicativeType`: the
   automorphic representations of `T` are the characters of `T(𝔸_K)` that are automorphic forms.
-* `multiplicity_automorphicFormsAction_eq_one_of_multiplicativeType`: multiplicity one.
+* `multiplicity_automorphicFormsAction_eq_one_of_multiplicativeType`: every automorphic
+  representation of `T` embeds in the space of automorphic forms with multiplicity one.
 * `cuspForms_eq_automorphicForms_of_torus`: every automorphic form on a torus is a cusp form.
 
 ## References
@@ -112,7 +115,9 @@ theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_iff_of_multi
     (finiteIndex_map_snd_rationalSubgroup_sup hT)
 
 /-- **Multiplicity one for groups of multiplicative type**: every automorphic representation of `T`
-occurs in the space of automorphic forms on `T(K) \ T(𝔸_K)` with multiplicity one. -/
+embeds in the space of automorphic forms on `T(K) \ T(𝔸_K)` with multiplicity one, that is, the
+joint intertwiners from it to the automorphic forms form a one-dimensional space. This counts
+embeddings, not occurrences as a subquotient. -/
 theorem multiplicity_automorphicFormsAction_eq_one_of_multiplicativeType
     (hT : multiplicativeTypeCommHopfAlgProperty K T)
     (hB : B.IsIrreducibleAdmissibleSubquotientOf (d.automorphicFormsAction hd)) :

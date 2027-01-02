@@ -68,7 +68,8 @@ In the namespace `TauCeti.adelicSmoothFunctions`:
   groups there are no other automorphic representations, if the projection of `Γ` to `D` has finite
   index modulo every open subgroup of `D`.
 * `multiplicity_automorphicFormsAction_eq_one_of_isIrreducibleAdmissibleSubquotientOf`: under the
-  same hypotheses every automorphic representation has multiplicity one.
+  same hypotheses every automorphic representation embeds in the space of automorphic forms with
+  multiplicity one.
 
 ## References
 
@@ -630,7 +631,9 @@ theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_iff_existsUn
 
 /-- **Multiplicity one for commutative groups.** Let `G` and `D` be commutative, and let the
 projection of `Γ` to `D` have finite index modulo every open subgroup of `D`. Then every automorphic
-representation occurs in the space of automorphic forms with multiplicity one. -/
+representation embeds in the space of automorphic forms with multiplicity one, that is, the joint
+intertwiners from it to the automorphic forms form a one-dimensional space. This counts embeddings,
+not occurrences as a subquotient. -/
 theorem multiplicity_automorphicFormsAction_eq_one_of_isIrreducibleAdmissibleSubquotientOf
     [IsMulCommutative G] [IsMulCommutative D]
     (hΓ : ∀ J : OpenSubgroup D, (Γ.map (MonoidHom.snd G D) ⊔ J).FiniteIndex)

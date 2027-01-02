@@ -12,7 +12,6 @@ import TauCeti.Logic.Function.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.CartanDatum
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.MultiplicativeType
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.RealReductive
-import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Automorphic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TotallyDisconnected
 import TauCeti.Topology.Algebra.PointTopology.Separation
@@ -46,8 +45,10 @@ every choice of `K_∞`, since the groups `K_wˣ` are real reductive.
   the namespace `TauCeti.AdelicPoints.AutomorphicData`: every automorphic representation of `GL₁` is
   the one-dimensional module of a unique Hecke character.
 
-Each of them has multiplicity one in the space of automorphic forms, by
+Each of them embeds in the space of automorphic forms with multiplicity one, that is, the space of
+joint homomorphisms from it to the automorphic forms is one-dimensional, by
 `multiplicity_automorphicFormsAction_ofCharacter_heckeCharacterComp_eq_one`, in the same namespace.
+This counts embeddings, not occurrences as a subquotient.
 
 ## References
 
