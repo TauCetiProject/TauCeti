@@ -60,6 +60,12 @@ coordinates have. The global Weil group of a number field is a limit of this kin
 * `TauCeti.GroupTower.exists_forall_proj_eq_conj`,
   `TauCeti.GroupTower.exists_eq_conj_of_forall_proj_eq_conj`: the universal property of the limit
   for homomorphisms that are compatible only up to conjugation by elements of compact subgroups.
+* `TauCeti.GroupTower.exists_forall_proj_eq_conj_of_le_map`: the existence part for subgroups that
+  need not be compact, if each of them is contained in the image of the next one.
+* `TauCeti.GroupTower.exists_continuousMulEquiv_lim`: for a tower of groups over `Γ` with
+  commutative kernels and transition maps that are surjective on the kernels, a topological
+  extension of `Γ` that maps to the tower up to conjugation is isomorphic to the limit, if it is
+  embedded in the product and its kernel is the limit of the kernels.
 -/
 
 public section
@@ -340,7 +346,88 @@ theorem coe_limContinuousMulEquivConj_symm_apply [∀ n, SeparatelyContinuousMul
 
 section Conj
 
-variable [∀ n, SeparatelyContinuousMul (G n)] [∀ n, T2Space (G n)] {A : ∀ n, Subgroup (G n)}
+variable [∀ n, SeparatelyContinuousMul (G n)] {A : ∀ n, Subgroup (G n)}
+
+/-- Let `fₙ : M → Gₙ` be compatible with the transition maps up to conjugation by `aₙ`. If
+`yₙ rₙ(yₙ₊₁)⁻¹ = aₙ⁻¹`, then the conjugates of the `fₙ` by the `yₙ⁻¹` are the coordinates of a
+homomorphism to the limit. -/
+private theorem exists_forall_proj_eq_conj_of_mul_map_inv_eq {M : Type*} [Monoid M]
+    [TopologicalSpace M] (f : ∀ n, M →ₜ* G n) {a y : ∀ n, G n}
+    (ha : ∀ n x, r n (f (n + 1) x) = a n * f n x * (a n)⁻¹)
+    (hy : ∀ n, y n * (r n (y (n + 1)))⁻¹ = (a n)⁻¹) :
+    ∃ φ : M →ₜ* r.lim, ∀ n x, r.proj n (φ x) = (y n)⁻¹ * f n x * (y n)⁻¹⁻¹ := by
+  -- The `fₙ` are compatible with the transition maps conjugated by the `aₙ⁻¹`.
+  have hlift (n : ℕ) (x : M) : r.conj (fun n ↦ (a n)⁻¹) n (f (n + 1) x) = f n x := by
+    rw [conj_apply, ha]
+    group
+  let ψ : M →ₜ* (r.conj fun n ↦ (a n)⁻¹).lim :=
+    ⟨lift _ (fun n ↦ (f n : M →* G n)) hlift, continuous_lift _ _ hlift fun n ↦ (f n).continuous⟩
+  refine ⟨(r.limContinuousMulEquivConj hy).symm.toContinuousMonoidHom.comp ψ, fun n x ↦ ?_⟩
+  rw [inv_inv, proj_apply]
+  exact (r.coe_limContinuousMulEquivConj_symm_apply hy (ψ x) n).trans <|
+    congrArg (fun g ↦ (y n)⁻¹ * g * y n) (coe_lift_apply _ _ hlift x n)
+
+/-- Let `Aₙ ≤ Gₙ` be subgroups such that `rₙ` maps `Aₙ₊₁` onto a group that contains `Aₙ`. Let
+`fₙ : M → Gₙ` be continuous homomorphisms that are compatible with the transition maps up to
+conjugation by elements of the `Aₙ`. Then there is a continuous homomorphism from `M` to the limit
+whose coordinates are the `fₙ`, up to conjugation by elements of the `Aₙ`. The `Aₙ` need not be
+compact, in contrast to `TauCeti.GroupTower.exists_forall_proj_eq_conj`. -/
+theorem exists_forall_proj_eq_conj_of_le_map (hA : ∀ n, A n ≤ (A (n + 1)).map (r n))
+    {M : Type*} [Monoid M] [TopologicalSpace M] (f : ∀ n, M →ₜ* G n)
+    (hf : ∀ n, ∃ a ∈ A n, ∀ x, r n (f (n + 1) x) = a * f n x * a⁻¹) :
+    ∃ φ : M →ₜ* r.lim, ∀ n, ∃ a ∈ A n, ∀ x, r.proj n (φ x) = a * f n x * a⁻¹ := by
+  choose a haA ha using hf
+  obtain ⟨y, hyA, hy⟩ := r.exists_mem_mul_map_inv_eq hA fun n ↦ inv_mem (haA n)
+  obtain ⟨φ, hφ⟩ := r.exists_forall_proj_eq_conj_of_mul_map_inv_eq f ha hy
+  exact ⟨φ, fun n ↦ ⟨(y n)⁻¹, inv_mem (hyA n), hφ n⟩⟩
+
+/-- **Uniqueness of the limit of a tower of extensions with commutative kernels.** Let the `Gₙ` be
+groups over `Γ` by homomorphisms `pₙ` whose kernels are commutative, such that `rₙ` maps the kernel
+of `pₙ₊₁` onto the kernel of `pₙ`. Let
+`E` be a group with a surjective homomorphism `q` to `Γ`, and let `fₙ : E → Gₙ` be homomorphisms
+over `Γ` that are compatible with the transition maps up to conjugation by elements of the kernels.
+Suppose that the `fₙ` embed `E` into the product of the `Gₙ`, and that every element of the limit
+over `1 ∈ Γ` comes from `E`. Then there is an isomorphism of topological groups from `E` to the
+limit whose coordinates are the `fₙ`, up to conjugation by elements of the kernels. -/
+theorem exists_continuousMulEquiv_lim {Γ E : Type*} [Group Γ] [Group E] [TopologicalSpace E]
+    {p : ∀ n, G n →* Γ} [∀ n, IsMulCommutative (p n).ker]
+    (hker : ∀ n, (p n).ker ≤ (p (n + 1)).ker.map (r n)) {q : E →* Γ}
+    (hq : Function.Surjective q) (f : ∀ n, E →* G n) (hpf : ∀ n e, p n (f n e) = q e)
+    (hf : ∀ n, ∃ a ∈ (p n).ker, ∀ e, r n (f (n + 1) e) = a * f n e * a⁻¹)
+    (hemb : IsEmbedding fun e n ↦ f n e)
+    (hlim : ∀ g : r.lim, p 0 (r.proj 0 g) = 1 → ∃ e, ∀ n, f n e = r.proj n g) :
+    ∃ φ : E ≃ₜ* r.lim, ∀ n, ∃ a ∈ (p n).ker, ∀ e, r.proj n (φ e) = a * f n e * a⁻¹ := by
+  obtain ⟨φ, hφ⟩ := r.exists_forall_proj_eq_conj_of_le_map hker
+    (fun n ↦ ⟨f n, (continuous_apply n).comp hemb.continuous⟩) hf
+  choose a ha hφ using hφ
+  replace hφ (n : ℕ) (e : E) : r.proj n (φ e) = a n * f n e * (a n)⁻¹ := hφ n e
+  have hφq (e : E) : p 0 (r.proj 0 (φ e)) = q e := by
+    rw [hφ]
+    simp [MonoidHom.mem_ker.1 (ha 0), hpf]
+  -- Over `1 ∈ Γ` the coordinates of `φ` are the `fₙ`, because the kernels are commutative.
+  have hφ1 (e : E) (he : q e = 1) (n : ℕ) : r.proj n (φ e) = f n e := by
+    have h : a n * f n e = f n e * a n :=
+      congrArg Subtype.val (mul_comm' (⟨a n, ha n⟩ : (p n).ker) ⟨f n e, (hpf n e).trans he⟩)
+    rw [hφ, h, mul_inv_cancel_right]
+  have hsurj : Function.Surjective φ := fun g ↦ by
+    obtain ⟨e₀, he₀⟩ := hq (p 0 (r.proj 0 g))
+    have h1 : p 0 (r.proj 0 (g * (φ e₀)⁻¹)) = 1 := by
+      simp only [map_mul, map_inv, hφq, he₀, mul_inv_cancel]
+    obtain ⟨e, he⟩ := hlim _ h1
+    have hqe : q e = 1 := by rw [← hpf 0, he, h1]
+    refine ⟨e * e₀, ?_⟩
+    rw [map_mul, ← eq_mul_inv_iff_mul_eq]
+    exact r.lim_ext fun n ↦ by rw [hφ1 e hqe, he]
+  have hind : IsEmbedding φ := by
+    refine .of_comp (g := fun g n ↦ (a n)⁻¹ * r.proj n g * a n) φ.continuous
+      (continuous_pi fun n ↦ ((r.continuous_proj n).const_mul _).mul_const _) ?_
+    convert hemb using 1
+    ext e n
+    simp only [Function.comp_apply, hφ]
+    group
+  exact ⟨.mk' (hind.toHomeomorphOfSurjective hsurj) (map_mul φ), fun n ↦ ⟨a n, ha n, hφ n⟩⟩
+
+variable [∀ n, T2Space (G n)]
 
 /-- Let the `Gₙ` be Hausdorff and the transition maps continuous, and let `Aₙ ≤ Gₙ` be compact
 subgroups that the transition maps preserve. Let `fₙ : M → Gₙ` be continuous homomorphisms that are
@@ -353,18 +440,9 @@ theorem exists_forall_proj_eq_conj (hr : ∀ n, Continuous (r n))
     (hf : ∀ n, ∃ a ∈ A n, ∀ x, r n (f (n + 1) x) = a * f n x * a⁻¹) :
     ∃ φ : M →ₜ* r.lim, ∀ n, ∃ a ∈ A n, ∀ x, r.proj n (φ x) = a * f n x * a⁻¹ := by
   choose a haA ha using hf
-  -- The `fₙ` are compatible with the transition maps conjugated by the `aₙ⁻¹`.
   obtain ⟨y, hyA, hy⟩ := r.exists_mul_map_inv_eq_of_isCompact hr hA hrA fun n ↦ inv_mem (haA n)
-  have hlift (n : ℕ) (x : M) : r.conj (fun n ↦ (a n)⁻¹) n (f (n + 1) x) = f n x := by
-    rw [conj_apply, ha]
-    group
-  let ψ : M →ₜ* (r.conj fun n ↦ (a n)⁻¹).lim :=
-    ⟨lift _ (fun n ↦ (f n : M →* G n)) hlift, continuous_lift _ _ hlift fun n ↦ (f n).continuous⟩
-  refine ⟨(r.limContinuousMulEquivConj hy).symm.toContinuousMonoidHom.comp ψ,
-    fun n ↦ ⟨(y n)⁻¹, inv_mem (hyA n), fun x ↦ ?_⟩⟩
-  rw [inv_inv, proj_apply]
-  exact (r.coe_limContinuousMulEquivConj_symm_apply hy (ψ x) n).trans <|
-    congrArg (fun g ↦ (y n)⁻¹ * g * y n) (coe_lift_apply _ _ hlift x n)
+  obtain ⟨φ, hφ⟩ := r.exists_forall_proj_eq_conj_of_mul_map_inv_eq f ha hy
+  exact ⟨φ, fun n ↦ ⟨(y n)⁻¹, inv_mem (hyA n), hφ n⟩⟩
 
 /-- Let the `Gₙ` be Hausdorff and the transition maps continuous, and let `Aₙ ≤ Gₙ` be compact
 subgroups that the transition maps preserve. If the coordinates of two maps to the limit are
