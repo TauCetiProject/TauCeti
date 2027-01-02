@@ -68,7 +68,8 @@ namespace EvenWallForm
 
 variable {q : ℕ} (F G K : EvenWallForm q)
 
-/-- The diagonal identity for the refinement follows from polarization. -/
+/-- In `WallQuadraticValue q`, the self-pairing of `x` is `μ(x) + (-1)^q μ(x)`,
+where `μ` is the quadratic refinement of `F`. -/
 theorem diagonal (x : WallLattice F.rank) :
     (F.pairing x x : WallQuadraticValue q) =
       F.quadratic x + ((-1 : ℤ) ^ q : WallQuadraticValue q) * F.quadratic x := by

@@ -173,13 +173,14 @@ abbrev binary (hq : Odd q) (a b : ℤ) : EvenWallForm q where
 @[simp]
 theorem binary_rank (hq : Odd q) (a b : ℤ) : (binary hq a b).rank = 2 := (rfl)
 
-/-- The standard hyperbolic plane represents the zero relation. -/
+/-- The binary plane with refinement `xy` modulo two is hyperbolic. -/
 theorem isHyperbolicPlane_binary_zero (hq : Odd q) : (binary hq 0 0).IsHyperbolicPlane := by
   rw [isHyperbolicPlane_iff]
   refine ⟨LinearEquiv.refl ℤ _, fun x y ↦ ?_, fun x ↦ ?_⟩ <;>
     simp [hq.neg_one_pow, sub_eq_add_neg]
 
-/-- The binary plane with both refinements odd detects the nonzero Arf value. -/
+/-- The binary plane with refinement `a x² + xy + b y²` has Arf invariant `a * b` modulo two.
+This invariant is nonzero exactly when both `a` and `b` are odd. -/
 @[simp]
 theorem arf_modTwo_binary (hq : Odd q) (a b : ℤ) :
     (binary hq a b).modTwo.arf = (a : ZMod 2) * b := by
