@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LConvolution
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
@@ -40,6 +41,9 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 ## Main declarations
 
 * `MeasureTheory.mconvolution`: the convolution `f ⋆ₘ[μ] g`.
+* `MeasureTheory.mlconvolution_apply_le_of_forall_le`,
+  `MeasureTheory.lconvolution_apply_le_of_forall_le`: convolving a function with values in `[0, ∞]`
+  with a weight of total mass at most `1` keeps upper bounds.
 * `MeasureTheory.add_mconvolution_apply`, `MeasureTheory.mconvolution_add_apply` and their
   subtraction versions: additivity in each argument at a point where both integrands are
   integrable.
@@ -116,6 +120,27 @@ variable {G 𝕜 : Type*} {mG : MeasurableSpace G} [RCLike 𝕜]
 section Def
 
 variable [Mul G] [Inv G]
+
+open scoped ENNReal in
+/-- Convolving with a weight of total mass at most `1` averages the values `g (y⁻¹ * x)` over the
+points `y` where the weight is nonzero, so the result is at most any bound `S` for these values. No
+measurability is assumed. -/
+@[to_additive /-- Convolving with a weight of total mass at most `1` averages the values
+`g (-y + x)` over the points `y` where the weight is nonzero, so the result is at most any bound `S`
+for these values. No measurability is assumed. -/]
+theorem mlconvolution_apply_le_of_forall_le {f g : G → ℝ≥0∞} {μ : Measure G} {x : G} {S : ℝ≥0∞}
+    (hf : ∫⁻ y, f y ∂μ ≤ 1) (hg : ∀ y, f y ≠ 0 → g (y⁻¹ * x) ≤ S) : (f ⋆ₘₗ[μ] g) x ≤ S := by
+  rcases eq_or_ne S ∞ with rfl | hS
+  · exact le_top
+  rw [mlconvolution_def]
+  calc ∫⁻ y, f y * g (y⁻¹ * x) ∂μ ≤ ∫⁻ y, f y * S ∂μ := by
+        refine lintegral_mono fun y ↦ ?_
+        rcases eq_or_ne (f y) 0 with h0 | h0
+        · simp [h0]
+        · gcongr
+          exact hg y h0
+    _ = (∫⁻ y, f y ∂μ) * S := lintegral_mul_const' _ _ hS
+    _ ≤ S := mul_le_of_le_one_left' hf
 
 /-- The convolution of scalar functions on a group with respect to a measure `μ`:
 `(f ⋆ₘ[μ] g) x = ∫ y, f y * g (y⁻¹ * x) ∂μ`. It is the Bochner counterpart of

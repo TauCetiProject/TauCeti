@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Antilipschitz
 import Mathlib.Analysis.Normed.Group.Lemmas
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import Mathlib.Tactic.Linarith
+import Mathlib.Topology.Algebra.Module.Equiv.Prod
 
 /-!
 # Lower bounds for continuous linear maps
@@ -36,6 +37,12 @@ range of `S` lies in that of `T`, then `‖Q ∘ S‖ ≤ ‖Q‖ ‖T - T'‖ K
 comparison with `S` when `T` and `T'` are close to a common map which is bounded below: the ranges
 of `T` and `T'` are close, and `Q` almost vanishes on that of `T`.
 
+## Regrouping components
+
+A bound below survives regrouping the components of the target. If `q ↦ (L₁ q, L₂ q)` is bounded
+below and `e` identifies the target of `L₁` with a product `Y₀ × Y₁`, then so is
+`q ↦ ((e (L₁ q)).1, ((e (L₁ q)).2, L₂ q))`.
+
 ## Main results
 
 * `ContinuousLinearMap.norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot`: the lower bound of an
@@ -47,6 +54,7 @@ of `T` and `T'` are close, and `Q` almost vanishes on that of `T`.
   `S`, for families `T` and `T'` with the same limit.
 * `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset_prod`: the same for a family
   `T (y, z)` on a product, compared with its restriction to the slice `z = z₀`.
+* `ContinuousLinearEquiv.exists_antilipschitzWith_prod_of_components`: regrouping the components.
 -/
 
 public section
@@ -190,3 +198,26 @@ theorem eventually_norm_comp_le_of_range_subset_prod {Y Z : Type*} [TopologicalS
 end ContinuousLinearMap
 
 end Perturbation
+
+section Regroup
+
+variable {𝕜 Y Y₀ Y₁ Y₃ Y₄ : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] [SeminormedAddCommGroup Y₀] [NormedSpace 𝕜 Y₀]
+  [SeminormedAddCommGroup Y₁] [NormedSpace 𝕜 Y₁] [SeminormedAddCommGroup Y₃] [NormedSpace 𝕜 Y₃]
+  [SeminormedAddCommGroup Y₄] [NormedSpace 𝕜 Y₄]
+
+/-- **Regrouping the components of a map bounded below.** If `L = (L₁, L₂)` is bounded below and
+`e` identifies the target of `L₁` with `Y₀ × Y₁`, then `q ↦ (S q, D q)` is bounded below, where
+`S q = (e (L₁ q)).1` and `D q = ((e (L₁ q)).2, L₂ q)`. -/
+theorem ContinuousLinearEquiv.exists_antilipschitzWith_prod_of_components (e : Y₃ ≃L[𝕜] Y₀ × Y₁)
+    {L : Y →L[𝕜] Y₃ × Y₄} {S : Y → Y₀} {D : Y → Y₁ × Y₄} (hL : ∃ K, AntilipschitzWith K L)
+    (hS : ∀ q, (e (L q).1).1 = S q) (hD : ∀ q, D q = ((e (L q).1).2, (L q).2)) :
+    ∃ K, AntilipschitzWith K fun q ↦ (S q, D q) := by
+  obtain ⟨K, hK⟩ := hL
+  let e' : (Y₃ × Y₄) ≃L[𝕜] Y₀ × Y₁ × Y₄ := (e.prodCongr (.refl 𝕜 Y₄)).trans (.prodAssoc 𝕜 _ _ _)
+  -- An isomorphism is bounded below, since its inverse is Lipschitz.
+  have h := (e'.symm : Y₀ × Y₁ × Y₄ →L[𝕜] Y₃ × Y₄).lipschitzWith.to_rightInverse e'.left_inv
+  have heq : (fun q ↦ (S q, D q)) = ⇑e' ∘ ⇑L := funext fun q ↦ by simp [e', hD, ← hS]
+  exact ⟨_, heq ▸ h.comp hK⟩
+
+end Regroup

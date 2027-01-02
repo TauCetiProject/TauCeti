@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+public import Mathlib.RingTheory.Nilpotent.Basic
 import TauCeti.Algebra.Group.Submonoid.Units
 
 /-!
@@ -17,6 +18,7 @@ Supplements to `Mathlib.LinearAlgebra.GeneralLinearGroup.Basic`.
 
 ## Main statements
 
+* `IsNilpotent.oneAddLinearEquiv`: the automorphism `1 + n` attached to a nilpotent endomorphism.
 * `LinearMap.GeneralLinearGroup.val_ofLinearEquiv`: the endomorphism underlying
   `ofLinearEquiv f` is `f`.
 * `LinearMap.GeneralLinearGroup.ofLinearEquiv_one`: `ofLinearEquiv` sends the identity equivalence
@@ -118,3 +120,22 @@ theorem map_units_congrLinearEquiv (C : Subalgebra R (Module.End R M)) (e : M �
   rfl
 
 end Subalgebra
+
+namespace IsNilpotent
+
+variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] {n : Module.End R M}
+
+/-- A nilpotent endomorphism `n` gives the automorphism `1 + n`. -/
+noncomputable def oneAddLinearEquiv (hn : IsNilpotent n) : M ≃ₗ[R] M :=
+  LinearMap.GeneralLinearGroup.toLinearEquiv hn.isUnit_one_add.unit
+
+@[simp] theorem oneAddLinearEquiv_apply (hn : IsNilpotent n) (x : M) :
+    hn.oneAddLinearEquiv x = x + n x := by
+  rw [oneAddLinearEquiv, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+    IsUnit.unit_spec, LinearMap.add_apply, one_apply_eq_self]
+
+@[simp] theorem oneAddLinearEquiv_toLinearMap (hn : IsNilpotent n) :
+    hn.oneAddLinearEquiv.toLinearMap = 1 + n :=
+  LinearMap.ext fun x => hn.oneAddLinearEquiv_apply x
+
+end IsNilpotent

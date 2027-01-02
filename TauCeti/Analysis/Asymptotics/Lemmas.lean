@@ -121,6 +121,10 @@ coefficients are polynomials in a slowly growing function `f`, such as a logarit
   `f(σ) = O((σ - a)⁻¹)` along it.
 * `Asymptotics.isBigO_norm_pow_norm_pow_nhds_zero_of_le`: `‖x‖ ^ m = O(‖x‖ ^ n)` at the origin
   whenever `n ≤ m`.
+* `Asymptotics.isBigO_norm_sub_pow_norm_sub_pow_nhds_of_le`: `‖x - p‖ ^ m = O(‖x - p‖ ^ n)` at a
+  point `p` whenever `n ≤ m`.
+* `Asymptotics.eq_of_isLittleO_sub`: if `f - g = o(k)` at a point within a set containing it, then
+  `f` and `g` have the same value there.
 * `Asymptotics.isBigO_pow_pow_nhds_zero_of_le`: `x ^ m = O(x ^ n)` at the origin of a
   seminormed ring whenever `n ≤ m`.
 * `Asymptotics.isBigO_inv_one_add_norm_div`: `g⁻¹ = O((1 + ‖f‖) / g)` for all `f` and `g`.
@@ -266,6 +270,22 @@ theorem isBigO_norm_pow_norm_pow_nhds_zero_of_le {E : Type*} [SeminormedAddGroup
   filter_upwards [Metric.closedBall_mem_nhds (0 : E) one_pos] with x hx
   simp only [one_mul, norm_pow, Real.norm_of_nonneg (norm_nonneg x)]
   exact pow_le_pow_of_le_one (norm_nonneg x) (by simpa [Metric.mem_closedBall] using hx) h
+
+/-- At a point `p` a higher power of the distance is dominated by a lower one:
+`‖x - p‖ ^ m = O(‖x - p‖ ^ n)` whenever `n ≤ m`. For `n < m` Mathlib's
+`Asymptotics.isLittleO_pow_sub_pow_sub` gives little-o. -/
+theorem isBigO_norm_sub_pow_norm_sub_pow_nhds_of_le {E : Type*} [SeminormedAddCommGroup E] (p : E)
+    {m n : ℕ} (h : n ≤ m) : (fun x ↦ ‖x - p‖ ^ m) =O[𝓝 p] fun x ↦ ‖x - p‖ ^ n :=
+  (isBigO_norm_pow_norm_pow_nhds_zero_of_le h).comp_tendsto
+    (tendsto_sub_nhds_zero_iff.2 tendsto_id)
+
+/-- Two functions whose difference is `o(k)` at a point within a set containing it have the same
+value there. The comparison function `k` is arbitrary; it need not vanish at the point. -/
+theorem eq_of_isLittleO_sub {α E F : Type*} [TopologicalSpace α] [NormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {s : Set α} {p : α} {f g : α → E} {k : α → F}
+    (h : (fun x ↦ f x - g x) =o[𝓝[s] p] k) (hp : p ∈ s) : f p = g p := by
+  have h₀ := isLittleO_pure.1 (h.norm_right.mono (pure_le_nhdsWithin hp))
+  exact sub_eq_zero.1 h₀
 
 /-- In a seminormed ring, `x ^ m = O(x ^ n)` at the origin whenever `n ≤ m`. For `n < m` in a
 normed division ring Mathlib's `Asymptotics.isLittleO_pow_pow` gives little-o. -/

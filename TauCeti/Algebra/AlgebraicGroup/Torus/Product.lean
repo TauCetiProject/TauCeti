@@ -6,16 +6,19 @@ Authors: Robert
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
+import TauCeti.Algebra.Bialgebra.Equiv
 
 /-!
 # Products of tori
 
 Products of split tori are split over any commutative base ring: the product of their character
 groups is still finitely generated and torsion-free. After extending scalars to an algebraic
-closure, this also proves that products of tori over a field are tori.
+closure, this also proves that products of tori over a field are tori. By induction the same holds
+for the product of a finite family.
 -/
 
 public section
@@ -55,5 +58,16 @@ theorem torusCommHopfAlgProperty.tensorProduct (k : Type u) [Field k]
   exact (splitTorusCommHopfAlgProperty_iff _ _).1 <|
     (splitTorusCommHopfAlgProperty (AlgebraicClosure k)).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTensorProductIso (AlgebraicClosure k) H K).symm h
+
+/-- The product of a finite family of tori over a field is a torus. -/
+theorem torusCommHopfAlgProperty.iteratedTensorProduct {k : Type u} [Field k] {ι : Type*} [Finite ι]
+    {H : ι → FiniteTypeCommHopfAlgCat.{u, u} k} (hH : ∀ i, torusCommHopfAlgProperty k (H i)) :
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H) :=
+  FiniteTypeCommHopfAlgCat.iteratedTensorProduct_induction
+    (fun _ e ↦ (torusCommHopfAlgProperty k).prop_of_iso
+      (ObjectProperty.isoMk _ (CommHopfAlgCat.isoMk <|
+        Bialgebra.counitBialgEquivOfSurjective fun x ↦ ⟨e x, e.injective (e.commutes _)⟩).symm)
+      (splitTorusCommHopfAlgProperty_trivial k).torus)
+    (tensorProduct k) hH
 
 end TauCeti

@@ -60,6 +60,9 @@ reflection once the finite index and square inclusion are known.
 * `Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_of_isCosetSystem`,
   `Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_eq_doubleCoset_pow`: exact support
   of `(1_{K g K}) ^ m` over a characteristic-zero commutative semiring.
+* `Representation.isUnit_invariantsDoubleCosetOperator_of_isUnit_indicatorDoubleCoset`: if
+  `1_{K g K}` is invertible in the Hecke algebra, then `[K g K]` is invertible on the
+  `K`-invariants of every representation.
 
 ## References
 
@@ -351,3 +354,16 @@ theorem Subgroup.HeckeFunctionAlgebra.finsum_indicatorDoubleCoset_out {G A : Typ
     (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 (by simp))
   rw [← Representation.heckeOp_indicatorDoubleCoset, Representation.heckeOp_def] at h
   simpa using h
+
+open Subgroup.HeckeFunctionAlgebra in
+/-- If the indicator of `K g K` is invertible in the Hecke algebra of `(G, K)`, then the double
+coset operator `[K g K]` is invertible on the `K`-invariants of every representation. -/
+theorem Representation.isUnit_invariantsDoubleCosetOperator_of_isUnit_indicatorDoubleCoset
+    {G A V : Type*} [Group G] [CommRing A] [AddCommGroup V] [Module A V]
+    (π : Representation A G V) {K : Subgroup G} {g : G}
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] (hg : IsUnit (indicatorDoubleCoset K A g)) :
+    IsUnit (π.invariantsDoubleCosetOperator K g) := by
+  convert (hg.map (π.heckeAction K)).map
+    (LinearEquiv.ofEq _ _ (weightSpace_one (π.comp K.subtype))).conjRingEquiv
+  ext v
+  simp [heckeOp_indicatorDoubleCoset]

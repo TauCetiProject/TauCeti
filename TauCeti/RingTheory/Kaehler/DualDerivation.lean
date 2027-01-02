@@ -43,6 +43,7 @@ coordinates.
   `b.dualDerivation i` induces is the `i`-th coordinate.
 * `Module.Basis.dualDerivation_apply_algHom`: naturality along an algebra homomorphism that carries
   one basis of differentials to the other.
+* `Module.Basis.kaehlerD_eq_zero_iff_dualDerivation`: `da = 0` iff every dual derivation kills `a`.
 * `KaehlerDifferential.exists_basis_D`: over a field `k`, `Ω[k⁄R]` has a basis of exact
   differentials.
 * `Module.Basis.lie_dualDerivation_eq_zero`: the derivations dual to a basis of exact
@@ -140,6 +141,12 @@ theorem dualDerivation_apply_algHom {A' : Type*} [CommRing A'] [Algebra R A'] {f
   rw [dualDerivation_apply, dualDerivation_apply, ← KaehlerDifferential.mapSemilinear_D,
     LinearMap.repr_apply_of_forall_apply_eq_smul (a := 1) (b := b) (by simpa using h)]
   simp
+
+/-- The universal differential of `a` vanishes if and only if every derivation dual to a basis
+of `Ω[A⁄R]` kills `a`. -/
+theorem kaehlerD_eq_zero_iff_dualDerivation (b : Basis ι A Ω[A⁄R]) (a : A) :
+    KaehlerDifferential.D R A a = 0 ↔ ∀ i, b.dualDerivation i a = 0 := by
+  simp [b.ext_elem_iff]
 
 variable {b : Basis ι A Ω[A⁄R]} {s : ι → A}
 
