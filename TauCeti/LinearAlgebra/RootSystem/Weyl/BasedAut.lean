@@ -260,9 +260,9 @@ theorem rootLE_smul_smul_iff_of_mem_basedAut (h : g ∈ b.basedAut) {x y : M} :
 /-- **A based automorphism preserves the sum of the positive coroots**, as a functional on the
 weights: it permutes the positive coroots. -/
 theorem posCorootSum_smul_of_mem_basedAut [CharZero R] [Finite ι] (h : g ∈ b.basedAut) (x : M) :
-    posCorootSum P b (g • x) = posCorootSum P b x :=
-  -- `g • x` is `g.weightMap x` by the definition of the action of `P.Aut` on weights.
-  g.toHom.posCorootSum_weightMap (mem_basedAut_iff_forall_mem_support.mp h) x
+    posCorootSum P b (g • x) = posCorootSum P b x := by
+  rw [← Equiv.weightMap_apply_eq_smul]
+  exact g.toHom.posCorootSum_weightMap (mem_basedAut_iff_forall_mem_support.mp h) x
 
 /-- A based automorphism preserves cone dominance. -/
 theorem rootConeLE_smul_smul_iff_of_mem_basedAut [PartialOrder R] [IsOrderedRing R]

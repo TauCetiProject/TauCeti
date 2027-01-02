@@ -47,8 +47,6 @@ subgroup of `G'` and the image of `T(B)`, which can be smaller than the points o
 * `Derivation.existsUnique_isOper_derivationComp_eq`: the unique lift of an oper with a fixed
   trivialization.
 * `Derivation.isOper_left_mapDomainFiber_iff`: lifts of opers in the gauge groupoid.
-* `BialgHom.mapDomain_mem_operGaugeGroup_comp`: `G → G'` maps the gauge group of opers to that
-  of `G'`.
 
 ## References
 
@@ -63,26 +61,6 @@ public section
 open CategoryTheory TauCeti RootPairing WithConv
 
 universe u v w
-
-section GaugeGroup
-
-variable {R H H' ι M N : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing H']
-  [HopfAlgebra R H'] [AddCommGroup M] [AddCommGroup N]
-  {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)} {φ : H' →ₐc[R] H} {P : RootDatum ι M N}
-  {b : P.Base} {B : Type*} [CommRing B] [Algebra R B]
-
-/-- A homomorphism `G → G'` carries the gauge group `T(B) N(B)` of opers of `G` into that of `G'`,
-for the composite homomorphism `T → G → G'`. -/
-theorem BialgHom.mapDomain_mem_operGaugeGroup_comp [Finite ι] {g : WithConv (H →ₐ[R] B)}
-    (hg : g ∈ π.operGaugeGroup b B) :
-    BialgHom.mapDomain φ g ∈ (π.comp φ).operGaugeGroup b B := by
-  obtain ⟨t, n, hn, rfl⟩ := mem_operGaugeGroup_iff.mp hg
-  refine mem_operGaugeGroup_iff.mpr ⟨t, BialgHom.mapDomain φ n, ?_, ?_⟩
-  · rw [← cocharacter_comp]
-    exact mapDomain_mem_unipotent φ _ hn
-  · rw [map_mul, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-
-end GaugeGroup
 
 variable {R H H' M : Type u} {ι : Type v} {N : Type w} [CommRing R]
   [CommRing H] [HopfAlgebra R H] [CommRing H'] [HopfAlgebra R H'] [AddCommGroup M]

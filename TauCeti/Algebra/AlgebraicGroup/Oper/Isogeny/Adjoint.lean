@@ -29,9 +29,10 @@ image in `PGL₂` are classified by the units of `B` modulo squares. Opers whose
 not isomorphic to the constant one are not covered, even if the underlying `SL₂`-torsor is trivial:
 a nontrivial line bundle whose square is trivial can give such opers with the same image in `PGL₂`.
 
-The hypotheses are stated for a based homomorphism (`BialgHom.IsBasedHom`) such that the roots of
-`G'` span the characters of `T'` and the sum of the chosen negative simple root vectors of `G'`
-belongs to an `sl₂` triple with neutral element `2ρ^∨`. The groups themselves need not be reductive.
+The hypotheses are stated for a based tangent isomorphism (`BialgHom.IsBasedTangentIso`) such that
+the roots of `G'` span the characters of `T'` and the sum of the chosen negative simple root vectors
+of `G'` belongs to an `sl₂` triple with neutral element `2ρ^∨`. The groups themselves need not be
+reductive.
 
 ## Main definitions
 
@@ -78,7 +79,7 @@ variable {e' : ∀ i : b'.support,
         ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))
     e₀ (∑ i, (e' i 1 : Module.Dual k (Bialgebra.CotangentSpace k H'))))
   (hspan : P'.rootSpan ℤ = ⊤) (D : Derivation k B B)
-  (h : φ.IsBasedHom π π' b b' f)
+  (h : φ.IsBasedTangentIso π π' b b' f)
 
 include hspan in
 omit [CharZero k] [Algebra.FiniteType k H'] [Finite ι'] in
@@ -208,7 +209,8 @@ noncomputable def operClassEquivProdQuotient :
           f.weightMap.toAddMonoidHom.toMultiplicative).range :=
   ((Equiv.sigmaEquivProd _ _).symm.trans ((Equiv.sigmaCongrRight fun q ↦
     (isoClassesMapDomainFiberEquiv (c := (t.operOfCoordsFunctor D p).obj ⟨q⟩)
-      (surjective_of_negSimpleFrame hspan e') h.bijOn_mapDomain_unipotent.surjOn).symm).trans
+      (surjective_of_negSimpleFrame hspan e')
+      (h.bijOn_mapDomain_unipotent h.bijective_dualCotangentMap).surjOn).symm).trans
     (Equiv.ofBijective _ (t.operClassOfLiftClass_bijective hspan D h p)))).symm
 
 /-- The class of opers with invariants `q` and `s` is that of the lift attached to `s` of the oper
@@ -240,7 +242,8 @@ theorem operClassEquivProdQuotient_mk
       ⟨s, u, hu, rfl⟩) (by rw [hA, operOfCoordsFunctor_obj, Equiv.symm_apply_apply])
   obtain ⟨i⟩ := (isIsomorphic_mapDomainFiber_iff_of_gauge_eq (a := a)
     (a' := torusLift e h ((t.operOfCoordsFunctor D p).obj ⟨q⟩) s)
-    (surjective_of_negSimpleFrame hspan e') h.bijOn_mapDomain_unipotent.surjOn hu (one_mem _)
+    (surjective_of_negSimpleFrame hspan e')
+    (h.bijOn_mapDomain_unipotent h.bijective_dualCotangentMap).surjOn hu (one_mem _)
     (gauge_mapDomainFiberMk_hom _ _ _ _) (by rw [gauge_torusLift_hom, mul_one])).mpr rfl
   have ha : a.left = objEquiv D e A := mapDomainFiberMk_left _ _ _ _
   rw [← ha]

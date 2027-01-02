@@ -24,14 +24,20 @@ coroots: a homomorphism of root data `f : P' → P` in the sense of `RootPairing
 base of `P'` and `b` is the matching base of `P`, then the notions of an oper for `G` and for `G'`
 correspond.
 
-`BialgHom.IsBasedHom` records the part of this structure that is used. Here `G → G'` is given by
+The part of this structure that is used is recorded in two steps. Here `G → G'` is given by
 `φ : H' →ₐc[R] H`, and `T → G` and `T' → G'` are homomorphisms of affine groups given by `π` and
-`π'`. In this generality the two cocharacters `2ρ^∨` correspond
-(`BialgHom.IsBasedHom.cocharacter_comp`), the homomorphism maps the gauge group `T(B) N(B)` of
-opers of `G` into that of `G'` (`BialgHom.IsBasedHom.mapDomain_mem_operGaugeGroup`), and a
-connection on the trivial `G`-torsor is an oper exactly when its image on the trivial `G'`-torsor is
-one (`BialgHom.IsBasedHom.isOper_derivationComp_iff`). As in `Derivation.IsOper`, the Borel
-reduction of the trivial torsor is always the constant one.
+`π'`.
+
+* `BialgHom.IsBasedHom` is the compatibility with tori, root data and bases. It makes the two
+  cocharacters `2ρ^∨` correspond (`BialgHom.IsBasedHom.cocharacter_comp`), and the homomorphism maps
+  the gauge group `T(B) N(B)` of opers of `G` into that of `G'`
+  (`BialgHom.IsBasedHom.mapDomain_mem_operGaugeGroup`). The kernel need not be étale: the projection
+  `SL_p → PGL_p` in characteristic `p` is included.
+* `BialgHom.IsBasedTangentIso`, a **based tangent isomorphism**, adds that `G → G'` is bijective on
+  tangent vectors at the identity and that `M' → M` is injective. Then a connection on the trivial
+  `G`-torsor is an oper exactly when its image on the trivial `G'`-torsor is one
+  (`BialgHom.IsBasedTangentIso.isOper_derivationComp_iff`). As in `Derivation.IsOper`, the Borel
+  reduction of the trivial torsor is always the constant one.
 
 This complements `TauCeti.Algebra.AlgebraicGroup.Oper.MapDomain`, where the torus of `G'` is taken
 to be `T` itself, acting through `T → G → G'`. The gauge group of opers of `G'` is then
@@ -42,18 +48,21 @@ to be `T` itself, acting through `T → G → G'`. The gauge group of opers of `
 
 * `BialgHom.IsBasedHom`: the compatibility of `G → G'` with the tori, the root data and the
   bases.
-* `BialgHom.IsBasedHom.mapNegSimpleFrame`: the images in `𝔤'` of generators `fᵢ` of the weight
-  spaces `𝔤_{-αᵢ}`, as generators of the weight spaces `𝔤'_{-α'ᵢ}`.
+* `BialgHom.IsBasedTangentIso`: a based homomorphism which is bijective on tangent vectors and
+  injective on characters.
+* `BialgHom.IsBasedTangentIso.mapNegSimpleFrame`: the images in `𝔤'` of generators `fᵢ` of the
+  weight spaces `𝔤_{-αᵢ}`, as generators of the weight spaces `𝔤'_{-α'ᵢ}`.
 
 ## Main results
 
-* `BialgHom.IsBasedHom.comp`: based homomorphisms compose.
+* `BialgHom.IsBasedHom.comp` and `BialgHom.IsBasedTangentIso.comp`: both notions are stable under
+  composition.
 * `BialgHom.IsBasedHom.operGaugeGroup_inf_ker_mapDomain`: the elements of `T(B) N(B)` which
   become trivial in `G'(B)` are the points of the kernel of `T → T'`.
 * `BialgHom.IsBasedHom.bijOn_mapDomain_unipotent`: for groups of finite type over a field of
   characteristic zero `N(B) → N'(B)` is bijective.
-* `BialgHom.IsBasedHom.hasOperSymbol_derivationComp_iff`: the symbol can be computed in `G'`.
-* `BialgHom.IsBasedHom.isOper_derivationComp_iff`: the oper condition can be checked in `G'`.
+* `BialgHom.IsBasedTangentIso.hasOperSymbol_derivationComp_iff`: the symbol can be computed in `G'`.
+* `BialgHom.IsBasedTangentIso.isOper_derivationComp_iff`: the oper condition can be checked in `G'`.
 
 ## References
 
@@ -82,24 +91,30 @@ and `T' → G'` from the split tori of root data `P` and `P'` with bases `b` and
 and `π'`, and to a homomorphism of root data `f : P' → P`:
 
 * `G → G'` restricts to the homomorphism `T → T'` given by the map `M' → M` of `f` on characters;
-* this map on characters is injective, and it carries the simple roots of `b'` to simple roots
-  of `b`;
-* the differential of `G → G'` is bijective.
+* `f` carries the simple roots of `b'` to simple roots of `b`.
 
-A central isogeny of split reductive groups with étale kernel satisfies these conditions for split
-maximal tori and matching bases. Neither the surjectivity of `G → G'` nor the finiteness or the
-centrality of its kernel is part of the definition, as they play no role for opers on the trivial
-torsor with its constant Borel reduction. -/
+A central isogeny of split reductive groups satisfies these conditions for split maximal tori and
+matching bases. Neither the surjectivity of `G → G'` nor the finiteness or the centrality of its
+kernel is part of the definition. -/
 structure IsBasedHom (φ : H' →ₐc[R] H) (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M))
     (π' : H' →ₐc[R] MonoidAlgebra R (Multiplicative M')) (b : P.Base) (b' : P'.Base)
     (f : P'.Hom P) : Prop where
   /-- `G → G'` restricts to the homomorphism `T → T'` given by `f` on characters. -/
   comp_eq : π.comp φ = (MonoidAlgebra.mapDomainBialgHom R
     f.weightMap.toAddMonoidHom.toMultiplicative).comp π'
-  /-- The map on characters is injective. -/
-  injective_weightMap : Function.Injective f.weightMap
   /-- The simple roots of `b'` correspond to simple roots of `b`. -/
   indexEquiv_mem_support : ∀ i ∈ b'.support, f.indexEquiv i ∈ b.support
+
+/-- A **based tangent isomorphism**: a based homomorphism `G → G'` whose differential is bijective
+and whose map `M' → M` on characters is injective. A central isogeny of split reductive groups with
+étale kernel satisfies these conditions for split maximal tori and matching bases. Surjectivity of
+`G → G'` and finiteness or centrality of its kernel play no role for opers on the trivial torsor
+with its constant Borel reduction. -/
+structure IsBasedTangentIso (φ : H' →ₐc[R] H) (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M))
+    (π' : H' →ₐc[R] MonoidAlgebra R (Multiplicative M')) (b : P.Base) (b' : P'.Base)
+    (f : P'.Hom P) : Prop extends φ.IsBasedHom π π' b b' f where
+  /-- The map on characters is injective. -/
+  injective_weightMap : Function.Injective f.weightMap
   /-- The differential `𝔤 → 𝔤'` is bijective. -/
   bijective_dualCotangentMap : Function.Bijective (dualCotangentMap φ)
 
@@ -109,8 +124,13 @@ theorem IsBasedHom.id (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)) (b 
   comp_eq := by
     ext
     simp
-  injective_weightMap := fun _ _ hxy ↦ by simpa using hxy
   indexEquiv_mem_support _ hi := by simpa using hi
+
+/-- The identity is a based tangent isomorphism. -/
+theorem IsBasedTangentIso.id (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)) (b : P.Base) :
+    (BialgHom.id R H).IsBasedTangentIso π π b b (RootPairing.Hom.id P) where
+  toIsBasedHom := .id π b
+  injective_weightMap _ _ hxy := by simpa using hxy
   bijective_dualCotangentMap := by
     rw [dualCotangentMap_id]
     exact Function.bijective_id
@@ -132,10 +152,21 @@ theorem IsBasedHom.comp {H'' : Type v} {ι'' M'' N'' : Type*} [CommRing H'']
       simp
     rw [← BialgHom.comp_assoc, h.comp_eq, BialgHom.comp_assoc, h'.comp_eq, ← BialgHom.comp_assoc,
       ← MonoidAlgebra.mapDomainBialgHom_comp, hf]
-  injective_weightMap _ _ hxy :=
-    h'.injective_weightMap (h.injective_weightMap (by simpa using hxy))
   indexEquiv_mem_support i hi := by
     simpa using h.indexEquiv_mem_support _ (h'.indexEquiv_mem_support i hi)
+
+/-- The composite of based tangent isomorphisms is a based tangent isomorphism. -/
+theorem IsBasedTangentIso.comp {H'' : Type v} {ι'' M'' N'' : Type*} [CommRing H'']
+    [HopfAlgebra R H''] [AddCommGroup M''] [AddCommGroup N''] {P'' : RootDatum ι'' M'' N''}
+    {φ : H' →ₐc[R] H} {φ' : H'' →ₐc[R] H'} {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
+    {π' : H' →ₐc[R] MonoidAlgebra R (Multiplicative M')}
+    {π'' : H'' →ₐc[R] MonoidAlgebra R (Multiplicative M'')} {b : P.Base} {b' : P'.Base}
+    {b'' : P''.Base} {f : P'.Hom P} {f' : P''.Hom P'} (h : φ.IsBasedTangentIso π π' b b' f)
+    (h' : φ'.IsBasedTangentIso π' π'' b' b'' f') :
+    (φ.comp φ').IsBasedTangentIso π π'' b b'' (f.comp f') where
+  toIsBasedHom := h.toIsBasedHom.comp h'.toIsBasedHom
+  injective_weightMap _ _ hxy :=
+    h'.injective_weightMap (h.injective_weightMap (by simpa using hxy))
   bijective_dualCotangentMap := by
     rw [dualCotangentMap_comp]
     exact h'.bijective_dualCotangentMap.comp h.bijective_dualCotangentMap
@@ -183,37 +214,36 @@ theorem mapDomain_mem_operGaugeGroup {g : WithConv (H →ₐ[R] B)} (hg : g ∈ 
   exact mapDomain_mem_unipotent φ _ hn
 
 /-- **The elements of `T(B) N(B)` which become trivial in `G'(B)`** are the points of the kernel of
-`T → T'`, if `T' → G'` is a closed immersion. -/
-theorem operGaugeGroup_inf_ker_mapDomain [Module.Finite R (Bialgebra.CotangentSpace R H)]
-    [Module.Projective R (Bialgebra.CotangentSpace R H)]
-    [Module.Finite R (Bialgebra.CotangentSpace R H')]
-    [Module.Projective R (Bialgebra.CotangentSpace R H')] (hπ' : Function.Surjective π') :
+`T → T'`, if `T' → G'` is a closed immersion and `G → G'` is injective on `B`-valued tangent vectors
+at the identity. -/
+theorem operGaugeGroup_inf_ker_mapDomain (hφ : Function.Injective (derivationComp (B := B) φ))
+    (hπ' : Function.Surjective π') :
     π.operGaugeGroup b B ⊓ (BialgHom.mapDomain φ).ker =
       (DiagonalizableGroup.pointsMap (R := R) (A := B)
         f.weightMap.toAddMonoidHom.toMultiplicative).ker.map (BialgHom.mapDomain π) := by
   ext g
   constructor
-  · rintro ⟨hg, hφ : BialgHom.mapDomain φ g = 1⟩
+  · rintro ⟨hg, hg' : BialgHom.mapDomain φ g = 1⟩
     obtain ⟨t, u, hu, rfl⟩ := mem_operGaugeGroup_iff.mp hg
-    rw [map_mul, h.mapDomain_mapDomain] at hφ
+    rw [map_mul, h.mapDomain_mapDomain] at hg'
     have hu' : BialgHom.mapDomain φ u = 1 := by
       refine Subgroup.disjoint_def.mp (π'.disjoint_range_mapDomain_unipotent_cocharacter
         (P'.twoWeylCocharacter b')) ?_ (h.cocharacter_comp ▸ mapDomain_mem_unipotent φ _ hu)
-      rw [eq_inv_of_mul_eq_one_right hφ]
+      rw [eq_inv_of_mul_eq_one_right hg']
       exact inv_mem ⟨_, rfl⟩
-    obtain rfl : u = 1 := injOn_mapDomain_unipotent
-      (derivationComp_bijective_of_dualCotangentMap_bijective B h.bijective_dualCotangentMap).1 _
-      hu (one_mem _) (by rw [hu', map_one])
-    rw [hu', mul_one] at hφ
-    exact ⟨t, mapDomain_injective_of_surjective π' hπ' (by rw [hφ, map_one]), (mul_one _).symm⟩
+    obtain rfl : u = 1 :=
+      injOn_mapDomain_unipotent hφ _ hu (one_mem _) (by rw [hu', map_one])
+    rw [hu', mul_one] at hg'
+    exact ⟨t, mapDomain_injective_of_surjective π' hπ' (by rw [hg', map_one]), (mul_one _).symm⟩
   · rintro ⟨t, ht, rfl⟩
     exact ⟨BialgHom.mapDomain_mem_operGaugeGroup b t, MonoidHom.mem_ker.mpr <| by
       rw [h.mapDomain_mapDomain, MonoidHom.mem_ker.mp ht, map_one]⟩
 
 end GaugeGroup
 
-/-- **The unipotent radicals of the Borel subgroups do not change along a based homomorphism** of
-groups of finite type over a field of characteristic zero: `N(B) → N'(B)` is bijective. -/
+/-- **The unipotent radicals of the Borel subgroups do not change along a based homomorphism with
+bijective differential**, for groups of finite type over a field of characteristic zero:
+`N(B) → N'(B)` is bijective. -/
 theorem bijOn_mapDomain_unipotent {k H H' : Type u} {ι ι' M M' N N' : Type*} [Field k] [CharZero k]
     [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
     [CommRing H'] [HopfAlgebra k H'] [Algebra.FiniteType k H']
@@ -221,11 +251,16 @@ theorem bijOn_mapDomain_unipotent {k H H' : Type u} {ι ι' M M' N N' : Type*} [
     {P : RootDatum ι M N} {P' : RootDatum ι' M' N'} {φ : H' →ₐc[k] H}
     {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
     {π' : H' →ₐc[k] MonoidAlgebra k (Multiplicative M')} {b : P.Base} {b' : P'.Base}
-    {f : P'.Hom P} (h : φ.IsBasedHom π π' b b' f) {B : Type*} [CommRing B] [Algebra k B] :
+    {f : P'.Hom P} (h : φ.IsBasedHom π π' b b' f)
+    (hφ : Function.Bijective (dualCotangentMap φ)) {B : Type*} [CommRing B] [Algebra k B] :
     Set.BijOn (BialgHom.mapDomain (A := B) φ)
       (Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)))
       (Cocharacter.unipotent B (π'.cocharacter (P'.twoWeylCocharacter b'))) :=
-  h.cocharacter_comp ▸ BialgHom.bijOn_mapDomain_unipotent h.bijective_dualCotangentMap _ B
+  h.cocharacter_comp ▸ BialgHom.bijOn_mapDomain_unipotent hφ _ B
+
+end IsBasedHom
+
+namespace IsBasedTangentIso
 
 section Oper
 
@@ -235,7 +270,7 @@ variable {R H H' M M' : Type u} {ι : Type v} {ι' : Type v'} {N : Type w} {N' :
   {P : RootDatum ι M N} {P' : RootDatum ι' M' N'} {φ : H' →ₐc[R] H}
   {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
   {π' : H' →ₐc[R] MonoidAlgebra R (Multiplicative M')} {b : P.Base} {b' : P'.Base} {f : P'.Hom P}
-  (h : φ.IsBasedHom π π' b b' f) {B : Type*} [CommRing B] [Algebra R B]
+  (h : φ.IsBasedTangentIso π π' b b' f) {B : Type*} [CommRing B] [Algebra R B]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   [Module.Finite R (Bialgebra.CotangentSpace R H')]
@@ -252,18 +287,15 @@ private theorem adjointWeightSpace_comp (i : b'.support) :
     adjointWeightSpace (π.comp φ)
         (Multiplicative.ofAdd (-(P.root (f.supportEquiv h.indexEquiv_mem_support i)))) =
       adjointWeightSpace π' (Multiplicative.ofAdd (-(P'.root i))) := by
-  let _ : Comodule R H' (Module.Dual R (Bialgebra.CotangentSpace R H')) := adjointComodule
   have hq : Function.Injective f.weightMap.toAddMonoidHom.toMultiplicative :=
     (AddMonoidHom.toMultiplicative_injective_iff _).mpr h.injective_weightMap
   have hi : Multiplicative.ofAdd (-(P.root (f.supportEquiv h.indexEquiv_mem_support i))) =
       f.weightMap.toAddMonoidHom.toMultiplicative (Multiplicative.ofAdd (-(P'.root i))) := by
     simp [Hom.root_weightMap_apply]
-  rw [h.comp_eq, hi, adjointWeightSpace_eq_weightSpace, adjointWeightSpace_eq_weightSpace,
-    BialgHom.comp_toCoalgHom]
-  exact DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _ hq _
+  rw [h.comp_eq, hi, adjointWeightSpace_mapDomainBialgHom_comp_of_injective _ hq]
 
-/-- **The images of the generators `fᵢ`** of the weight spaces `𝔤_{-αᵢ}` under a based homomorphism,
-as generators of the weight spaces `𝔤'_{-α'ᵢ}`. -/
+/-- **The images of the generators `fᵢ`** of the weight spaces `𝔤_{-αᵢ}` under a based tangent
+isomorphism, as generators of the weight spaces `𝔤'_{-α'ᵢ}`. -/
 noncomputable def mapNegSimpleFrame (i : b'.support) :
     R ≃ₗ[R] adjointWeightSpace π' (Multiplicative.ofAdd (-(P'.root i))) :=
   (Derivation.mapNegSimpleFrame h.bijective_dualCotangentMap e
@@ -292,8 +324,8 @@ theorem derivationComp_negSimpleTangent (ψ : b.support → B) :
 
 variable {e} [Finite ι] [Finite ι'] {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
 
-/-- **The symbol does not change along a based homomorphism**: with respect to the images of the
-generators `fᵢ`, the image of a connection has the symbol of the connection. -/
+/-- **The symbol does not change along a based tangent isomorphism**: with respect to the images of
+the generators `fᵢ`, the image of a connection has the symbol of the connection. -/
 @[simp]
 theorem hasOperSymbol_derivationComp_iff {ψ : b.support → B} :
     HasOperSymbol (h.mapNegSimpleFrame e) (derivationComp (B := B) φ A)
@@ -303,8 +335,8 @@ theorem hasOperSymbol_derivationComp_iff {ψ : b.support → B} :
     Derivation.derivationComp_negSimpleTangent h.bijective_dualCotangentMap, ← h.cocharacter_comp,
     BialgHom.cocharacter_comp]
 
-/-- **The oper condition can be checked after a based homomorphism** `G → G'`: a connection on the
-trivial `G`-torsor is an oper exactly when its image on the trivial `G'`-torsor is one. The
+/-- **The oper condition can be checked after a based tangent isomorphism** `G → G'`: a connection
+on the trivial `G`-torsor is an oper exactly when its image on the trivial `G'`-torsor is one. The
 generators `e'` of the weight spaces of `G'` need not be related to those of `G`. -/
 theorem isOper_derivationComp_iff (e' : ∀ i : b'.support,
     R ≃ₗ[R] adjointWeightSpace π' (Multiplicative.ofAdd (-(P'.root i)))) :
@@ -317,6 +349,6 @@ theorem isOper_derivationComp_iff (e' : ∀ i : b'.support,
 
 end Oper
 
-end IsBasedHom
+end IsBasedTangentIso
 
 end BialgHom

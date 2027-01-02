@@ -181,6 +181,7 @@ theorem exists_unipotentFiltration_eq_bot [Algebra.FiniteType R H]
 
 /-- The filtration is separated: its terms intersect in the trivial group. No finiteness of `H` is
 needed, in contrast to `TauCeti.Cocharacter.exists_unipotentFiltration_eq_bot`. -/
+@[simp]
 theorem iInf_unipotentFiltration (l : H →ₐc[R] LaurentPolynomial R) :
     ⨅ n, unipotentFiltration A l n = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).mpr fun g hg ↦ ?_
