@@ -71,35 +71,12 @@ theorem appellF1_shift_induction_on {P : ℂ → ℂ → ℂ → ℂ → Prop} (
       P a b b' (c + 1) → P (a + 1) (b + 1) b' (c + 2) →
       P (a + 1) b (b' + 1) (c + 2) → P a b b' c) :
     P a b b' c := by
-  -- First raise Re a. Only then choose how many shifts of c - a are needed.
-  suffices pos : ∀ a b b' c : ℂ, 0 < a.re → P a b b' c by
-    obtain ⟨m, hm⟩ := exists_nat_gt (-a.re)
-    induction m generalizing a b b' c with
-    | zero => exact pos a b b' c (by simpa using hm)
-    | succ m ih =>
-      rcases lt_or_ge 0 a.re with ha | ha
-      · exact pos a b b' c ha
-      rw [Nat.cast_succ] at hm
-      have ha₁ : -(a + 1).re < m := by
-        simp only [add_re, one_re]
-        linarith
-      apply shift_a a b b' c ha <;> exact ih _ _ _ _ ha₁
-  intro a b b' c ha
-  obtain ⟨n, hn⟩ := exists_nat_gt (a.re - c.re)
-  induction n generalizing a b b' c with
-  | zero => exact strip a b b' c ha (by simpa using hn)
-  | succ n ih =>
-    rcases lt_or_ge a.re c.re with hac | hac
-    · exact strip a b b' c ha hac
-    rw [Nat.cast_succ] at hn
-    have ha₁ : 0 < (a + 1).re := by simpa using add_pos ha zero_lt_one
-    have hac₁ : (a + 1).re - (c + 2).re < n := by
-      simp only [add_re, one_re, re_ofNat]
-      linarith
-    refine shift_c_sub_a a b b' c ha hac (ih _ _ _ _ ha ?_)
-      (ih _ _ _ _ ha₁ hac₁) (ih _ _ _ _ ha₁ hac₁)
-    simp only [add_re, one_re]
-    linarith
+  induction a, c using appell_shift_induction_on generalizing b b' with
+  | strip a c ha hac => exact strip a b b' c ha hac
+  | shift_b a c ha h₀ h₁ =>
+    exact shift_a a b b' c ha (h₀ b b') (h₁ (b + 1) b') (h₁ b (b' + 1))
+  | shift_c_sub_b a c ha hac h₀ h₁ =>
+    exact shift_c_sub_a a b b' c ha hac (h₀ b b') (h₁ (b + 1) b') (h₁ b (b' + 1))
 
 /-- For all complex parameters, the regularized Appell `F₁` series agrees throughout
 `appellBidisc` with a function analytic on the principal domain `appellDomain1`. -/

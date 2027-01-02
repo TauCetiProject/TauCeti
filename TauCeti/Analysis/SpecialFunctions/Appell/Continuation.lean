@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Uniqueness
 public import TauCeti.Analysis.SpecialFunctions.Appell.PrincipalDomains
+import Mathlib.Analysis.Analytic.Constructions
 
 /-!
 # Analytic continuations of the Appell series
@@ -44,6 +45,39 @@ open Set Topology
 
 namespace Complex
 
+/-- Induction for Appell contiguous relations that raise `b` and `c - b`. First raise
+`Re b` until positive, then raise `Re (c - b)` until the pair lies in Euler's strip. -/
+theorem appell_shift_induction_on {P : ℂ → ℂ → Prop} (b c : ℂ)
+    (strip : ∀ b c : ℂ, 0 < b.re → b.re < c.re → P b c)
+    (shift_b : ∀ b c : ℂ, b.re ≤ 0 →
+      P (b + 1) c → P (b + 1) (c + 1) → P b c)
+    (shift_c_sub_b : ∀ b c : ℂ, 0 < b.re → c.re ≤ b.re →
+      P b (c + 1) → P (b + 1) (c + 2) → P b c) :
+    P b c := by
+  -- first raise `re b`; only then choose how many shifts of `c - b` are needed
+  suffices pos : ∀ b c : ℂ, 0 < b.re → P b c by
+    obtain ⟨m, hm⟩ := exists_nat_gt (-b.re)
+    induction m generalizing b c with
+    | zero => exact pos b c (by simpa using hm)
+    | succ m ih =>
+      rcases lt_or_ge 0 b.re with hb | hb
+      · exact pos b c hb
+      have hb₁ : -(b + 1).re < m := by
+        rw [Nat.cast_succ] at hm
+        simp only [add_re, one_re]
+        linarith
+      exact shift_b b c hb (ih _ _ hb₁) (ih _ _ hb₁)
+  intro b c hb
+  obtain ⟨n, hn⟩ := exists_nat_gt (b.re - c.re)
+  induction n generalizing b c with
+  | zero => exact strip b c hb (by simpa using hn)
+  | succ n ih =>
+    rcases lt_or_ge b.re c.re with hbc | hbc
+    · exact strip b c hb hbc
+    rw [Nat.cast_succ] at hn
+    refine shift_c_sub_b b c hb hbc (ih _ _ hb ?_) (ih _ _ ?_ ?_) <;>
+      simp only [add_re, one_re, re_ofNat] <;> linarith
+
 /-- `f` continues `s` analytically from the simplex `‖x‖ + ‖y‖ < 1` to `D`: it is analytic on `D`
 and equals `s` on `appellSimplex`. When `D` is preconnected and contains the origin, such a
 continuation is unique on `D` (`Complex.IsAppellContinuation.eqOn`). -/
@@ -62,6 +96,16 @@ theorem isAppellContinuation_iff {D : Set (ℂ × ℂ)} {s f : ℂ × ℂ → �
 namespace IsAppellContinuation
 
 variable {D : Set (ℂ × ℂ)} {s f g : ℂ × ℂ → ℂ}
+
+/-- A two-term linear relation on the simplex extends to any domain on which both
+coefficients are analytic and both terms admit continuations. -/
+theorem linearCombination {s₀ s₁ u v : ℂ × ℂ → ℂ}
+    (hf : IsAppellContinuation D s₀ f) (hg : IsAppellContinuation D s₁ g)
+    (hu : AnalyticOnNhd ℂ u D) (hv : AnalyticOnNhd ℂ v D)
+    (hs : EqOn s (fun p => u p * s₀ p + v p * s₁ p) appellSimplex) :
+    IsAppellContinuation D s (fun p => u p * f p + v p * g p) := by
+  refine ⟨(hu.mul hf.analyticOnNhd).add (hv.mul hg.analyticOnNhd), fun p hp => ?_⟩
+  simpa only [hf.eqOn_appellSimplex hp, hg.eqOn_appellSimplex hp] using (hs hp).symm
 
 /-- A function that agrees on `D` with a continuation to `D` is a continuation to `D`, when `D`
 is open and contains the simplex. -/
