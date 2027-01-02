@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.BigOperators.Group.List.Filter
 import TauCeti.Algebra.HopfAlgebra.Milnor.ReducedPower
-import TauCeti.Algebra.SteenrodAlgebra.OddPrime.MilnorExterior
+import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Milnor.Exterior
 import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!

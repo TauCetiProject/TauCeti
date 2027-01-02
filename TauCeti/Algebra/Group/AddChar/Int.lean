@@ -60,6 +60,11 @@ theorem TauCeti.koszulBichar_apply_mul_self (j i : ι) :
     TauCeti.koszulBichar R j i * TauCeti.koszulBichar R j i = 1 := by
   simp [← Int.cast_mul, ← Units.val_mul]
 
+/-- Elements of even degree give no sign. -/
+theorem TauCeti.koszulBichar_two_mul (j : ι) : TauCeti.koszulBichar R (2 * j) = 1 := by
+  ext i
+  rw [two_mul, AddChar.map_add_eq_mul, mul_apply, koszulBichar_apply_mul_self, one_apply]
+
 /-- The Koszul bicharacter is its own inverse. -/
 @[simp] theorem TauCeti.koszulBichar_mul_self :
     TauCeti.koszulBichar R * TauCeti.koszulBichar R = (1 : AddChar ι (AddChar ι R)) := by

@@ -41,6 +41,8 @@ Bockstein `Sq^1` satisfies `Sq^2 Sq^2 = Sq^3 Sq^1`, whereas here `P^1 P^1 = 0`.
 ## Main definitions
 
 * `TauCeti.OddPrimeSteenrodAlgebra`: the mod `p` Steenrod algebra.
+* `TauCeti.OddPrimeSteenrodAlgebra.milnorPrimitive`: Milnor's elements `Q₀ = β` and
+  `Qₖ₊₁ = P^(p^k) Qₖ - Qₖ P^(p^k)`.
 * `TauCeti.OddPrimeSteenrodAlgebra.lift`: its universal property.
 * `TauCeti.OddPrimeSteenrodAlgebra.counit`: the augmentation, which kills `β` and `P^i` for `i > 0`.
 * `TauCeti.OddPrimeSteenrodAlgebra.moduleOfOperations`: the module structure defined by operators
@@ -62,6 +64,7 @@ Bockstein `Sq^1` satisfies `Sq^2 Sq^2 = Sq^3 Sq^1`, whereas here `P^1 P^1 = 0`.
 
 * N. E. Steenrod and D. B. A. Epstein, *Cohomology Operations*, Annals of Mathematics Studies 50,
   Princeton University Press, 1962, Chapter VI.
+* J. Milnor, *The Steenrod algebra and its dual*, Ann. of Math. (2) 67 (1958), 150–171, §6.
 -/
 
 public section
@@ -201,6 +204,29 @@ theorem reducedPower_one_mul_reducedPower [NeZero p] (j : ℕ) :
     rw [reducedPower_mul_reducedPower (by nlinarith), Nat.div_eq_of_lt (by lia), zero_add,
       sum_range_one, ← Int.cast_smul_eq_zsmul (ZMod p), ← Nat.cast_smul_eq_nsmul (ZMod p)]
     simp [hcoeff, add_comm, add_left_comm]
+
+/-! ### Milnor's primitive elements -/
+
+section MilnorPrimitive
+
+variable (p)
+
+/-- **Milnor's primitive elements** of the Steenrod algebra at an odd prime, defined by `Q₀ = β` and
+`Qₖ₊₁ = P^(p^k) Qₖ - Qₖ P^(p^k)`. -/
+noncomputable def milnorPrimitive : ℕ → OddPrimeSteenrodAlgebra p
+  | 0 => bockstein
+  | k + 1 => reducedPower (p ^ k) * milnorPrimitive k - milnorPrimitive k * reducedPower (p ^ k)
+
+@[simp]
+theorem milnorPrimitive_zero : milnorPrimitive p 0 = bockstein := by
+  rw [milnorPrimitive]
+
+/-- Milnor's recursion `Qₖ₊₁ = P^(p^k) Qₖ - Qₖ P^(p^k)`. -/
+theorem milnorPrimitive_succ (k : ℕ) : milnorPrimitive p (k + 1) =
+    reducedPower (p ^ k) * milnorPrimitive p k - milnorPrimitive p k * reducedPower (p ^ k) := by
+  rw [milnorPrimitive]
+
+end MilnorPrimitive
 
 section Lift
 

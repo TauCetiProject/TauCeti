@@ -69,6 +69,7 @@ comultiplication depends on it; as a commutative `R`-algebra the type is the pol
 * `TauCeti.MilnorHopfAlgebra.comul_xi_pow`:
   `Δ (ξₙ ^ p ^ k) = ∑_{i + j = n} ξᵢ ^ p ^ (j + k) ⊗ ξⱼ ^ p ^ k`.
 * `TauCeti.MilnorHopfAlgebra.counit_xi_succ`: the counit vanishes on `ξ (n + 1)`.
+* `TauCeti.MilnorHopfAlgebra.counit_xi_pow`: the counit of `ξₙ ^ p ^ k`.
 * `TauCeti.MilnorHopfAlgebra.counit_eq_coeff_zero`: the counit is the constant coefficient.
 * `TauCeti.MilnorHopfAlgebra.comul_xi_one`: `ξ₁` is primitive.
 * `TauCeti.MilnorHopfAlgebra.sum_xi_pow_mul_antipode_xi`,
@@ -341,6 +342,13 @@ theorem counit_xi_succ (n : ℕ) :
     Coalgebra.counit (R := R) (xi (n + 1) : MilnorHopfAlgebra R p) = 0 := by
   rw [← counitAlgHom_toLinearMap, AlgHom.toLinearMap_apply, counitAlgHom_xi,
     ite_eq_right n.succ_ne_zero]
+
+/-- The counit on the `p`-power powers of the generators. -/
+theorem counit_xi_pow (n k : ℕ) :
+    Coalgebra.counit (R := R) (xi n ^ p ^ k : MilnorHopfAlgebra R p) = if n = 0 then 1 else 0 := by
+  cases n with
+  | zero => simp
+  | succ n => simp [Bialgebra.counit_pow, (expChar_pos R p).ne']
 
 /-- The counit is the constant coefficient. -/
 theorem counit_eq_coeff_zero (x : MilnorHopfAlgebra R p) :

@@ -49,6 +49,9 @@ the sequences are ordered lexicographically. This is Milnor's argument.
 
 * `TauCeti.MilnorHopfAlgebra.reducedPower_eq_toConv_coord`: `P^i` is a coordinate functional of the
   monomial basis.
+* `TauCeti.MilnorHopfAlgebra.ofConv_reducedPower_xi_one_pow_mul`,
+  `TauCeti.MilnorHopfAlgebra.ofConv_reducedPower_xi_mul`: the values of `P^i` on multiples of
+  `ξ₁ ^ k` and of `ξₙ` for `n > 1`.
 * `TauCeti.MilnorHopfAlgebra.ofConv_reducedPower_mul`: left multiplication by `P^i` is composition
   with the coefficient of `X ^ i` of `totalPower`.
 * `TauCeti.MilnorHopfAlgebra.ofConv_reducedPower_mul_reducedPower`: the products `P^i P^j`.
@@ -100,6 +103,10 @@ theorem totalPower_xi_succ (n : ℕ) :
     totalPower R p (xi (n + 1)) = C (xi (n + 1)) + C (xi n) * X ^ p ^ n :=
   lift_xi_succ _ n
 
+private theorem toPolynomial_xi_succ (n : ℕ) :
+    toPolynomial R p (xi (n + 1)) = if n = 0 then X else 0 := by
+  rw [toPolynomial, lift_xi_succ]
+
 private theorem ofConv_reducedPower (i : ℕ) (x : MilnorHopfAlgebra R p) :
     (reducedPower R p i).ofConv x = (toPolynomial R p x).coeff i := rfl
 
@@ -132,6 +139,19 @@ theorem reducedPower_eq_toConv_coord (i : ℕ) :
   rw [monomialBasis_apply, ofConv_reducedPower_prod, ← monomialBasis_apply, WithConv.ofConv_toConv,
     Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
   exact if_congr eq_comm rfl rfl
+
+/-- The value of `P^i` at `ξ₁ ^ k x` is the value of `P^(i - k)` at `x`, or zero if `i < k`. -/
+theorem ofConv_reducedPower_xi_one_pow_mul (i k : ℕ) (x : MilnorHopfAlgebra R p) :
+    (reducedPower R p i).ofConv (xi 1 ^ k * x) =
+      if k ≤ i then (reducedPower R p (i - k)).ofConv x else 0 := by
+  have h : toPolynomial R p (xi 1) = X := by simpa using toPolynomial_xi_succ 0
+  simp [ofConv_reducedPower, h, coeff_X_pow_mul']
+
+/-- `P^i` vanishes on the multiples of `ξₙ` for `n > 1`. -/
+theorem ofConv_reducedPower_xi_mul {n : ℕ} (hn : 1 < n) (i : ℕ) (x : MilnorHopfAlgebra R p) :
+    (reducedPower R p i).ofConv (xi n * x) = 0 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hn
+  simp [ofConv_reducedPower, toPolynomial_xi_succ]
 
 /-! ### Monomials and degrees -/
 
