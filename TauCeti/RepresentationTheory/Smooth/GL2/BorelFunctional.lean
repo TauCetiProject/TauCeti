@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subgroups
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
 import TauCeti.NumberTheory.LocalField.AddChar.TranslationInvariant
 import TauCeti.NumberTheory.LocalField.Topology
 
@@ -154,7 +154,9 @@ theorem apply_upperRightHom_eq_one_of_sq_eq_zero [IsSmooth σ] {y : F}
 of `GL₂(F)` on a torsion-free group, then the matrices of determinant one act trivially. -/
 theorem apply_eq_one_of_det_eq_one_of_sq_eq_zero [IsSmooth σ] {y : F} (hy : y ≠ 0)
     (h : (σ (upperRightHom y) - 1) ^ 2 = 0) {g : GL (Fin 2) F} (hg : g.det = 1) : σ g = 1 :=
-  Subgroup.ker_det_le_of_upperRightHom_mem (N := MonoidHom.ker σ) hy
+  ker_det_le_of_isNilpotent_sub_one_of_mem (N := MonoidHom.ker σ)
+    ⟨2, by ext i j; fin_cases i <;> fin_cases j <;> simp [sq, Matrix.mul_apply]⟩
+    (fun h1 ↦ hy (injective_upperRightHom (h1.trans (AddChar.map_zero_eq_one _).symm)))
     (apply_upperRightHom_eq_one_of_sq_eq_zero h) hg
 
 end Unipotent
