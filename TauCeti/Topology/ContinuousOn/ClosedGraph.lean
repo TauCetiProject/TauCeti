@@ -15,8 +15,9 @@ containing its values on `s`, is continuous on `s`. This is the relative form of
 `continuous_of_isClosed_graph`; it identifies a bounded single-valued closure of a graph with a
 continuous function. For Hausdorff `Y` and closed `s`, `TauCeti.isClosed_graphOn_iff_continuousOn`
 turns this into a characterisation: a map sending `s` into a compact set is continuous on `s`
-exactly when its graph over `s` is closed.
-In the other direction, `TauCeti.isClosed_graphOn_of_continuousOn` shows that the graph of a map
+exactly when its graph over `s` is closed. Continuity on `s` gives the closed graph without any
+compactness (`ContinuousOn.isClosed_graphOn`).
+More generally, `TauCeti.isClosed_graphOn_of_continuousOn` shows that the graph of a map
 `f` on `s` is closed when `j ∘ f` extends, for a continuous injection `j` into a Hausdorff space,
 to a map continuous on a closed set `F ⊇ s` that sends `F \ s` outside the range of `j`.
 Conversely, `ContinuousOn.closure_graphOn_inter` recovers a continuous function's graph from its
@@ -53,20 +54,6 @@ theorem continuousOn_of_closure_graphOn_inter_subset {f : X → Y} {s : Set X} {
     exact hf ⟨closure_mono (image_preimage_subset e _) hp, p.1.property, p.2.property⟩
   exact continuousOn_iff_continuous_domRestrict.mpr (continuous_subtypeVal.comp hF)
 
-/-- For Hausdorff `Y`, a function sending a closed set `s` into a compact set `K` is continuous on
-`s` exactly when its graph over `s` is closed. This is the relative form of Mathlib's
-`continuous_iff_isClosed_graph`; the forward direction is
-`TauCeti.continuousOn_of_closure_graphOn_inter_subset`. -/
-theorem isClosed_graphOn_iff_continuousOn [T2Space Y] {f : X → Y} {s : Set X} {K : Set Y}
-    (hs : IsClosed s) (hK : IsCompact K) (hfK : MapsTo f s K) :
-    IsClosed (s.graphOn f) ↔ ContinuousOn f s := by
-  refine ⟨fun hf ↦ continuousOn_of_closure_graphOn_inter_subset
-    (hf.closure_eq.symm ▸ inter_subset_left) hK hfK, fun hf ↦ ?_⟩
-  convert (hs.prod isClosed_univ).isClosed_eq (hf.comp continuousOn_fst fun _ hp ↦ hp.1)
-    continuousOn_snd using 1
-  ext p
-  simp
-
 /-- **The graph of a map that extends beyond its domain is closed.** Let `j : Y → Z` be a
 continuous injection into a Hausdorff space, and `F` a closed subset of `X` containing `s`. If `f`
 followed by `j` extends from `s` to a map `c` continuous on `F` which sends the points of `F`
@@ -97,6 +84,25 @@ theorem isClosed_graphOn_of_continuousOn {Z : Type*} [TopologicalSpace Z] [T2Spa
   -- The point `p.1` lies in `F` and `c` sends it into the image of `j`, so it lies in `s`.
   have hps : p.1 ∈ s := of_not_not fun h ↦ hcF p.1 ⟨hpF, h⟩ ⟨p.2, hpc'.symm⟩
   exact mem_graphOn.2 ⟨hps, hj' ((hce p.1 hps).symm.trans hpc')⟩
+
+/-- For Hausdorff `Y`, a function continuous on a closed set `s` has a closed graph over `s`. This
+is the relative form of Mathlib's `Continuous.isClosed_graph`, and the special case of
+`TauCeti.isClosed_graphOn_of_continuousOn` in which `s` itself is closed and `j` is the identity. -/
+theorem _root_.ContinuousOn.isClosed_graphOn [T2Space Y] {f : X → Y} {s : Set X}
+    (hf : ContinuousOn f s) (hs : IsClosed s) : IsClosed (s.graphOn f) :=
+  isClosed_graphOn_of_continuousOn continuous_id Function.injective_id hs hf Subset.rfl
+    (fun _ _ ↦ rfl) (by simp)
+
+/-- For Hausdorff `Y`, a function sending a closed set `s` into a compact set `K` is continuous on
+`s` exactly when its graph over `s` is closed. This is the relative form of Mathlib's
+`continuous_iff_isClosed_graph`. Compactness is used only to deduce continuity, by
+`TauCeti.continuousOn_of_closure_graphOn_inter_subset`; the other direction is
+`ContinuousOn.isClosed_graphOn`. -/
+theorem isClosed_graphOn_iff_continuousOn [T2Space Y] {f : X → Y} {s : Set X} {K : Set Y}
+    (hs : IsClosed s) (hK : IsCompact K) (hfK : MapsTo f s K) :
+    IsClosed (s.graphOn f) ↔ ContinuousOn f s :=
+  ⟨fun hf ↦ continuousOn_of_closure_graphOn_inter_subset
+    (hf.closure_eq.symm ▸ inter_subset_left) hK hfK, fun hf ↦ hf.isClosed_graphOn hs⟩
 
 end TauCeti
 

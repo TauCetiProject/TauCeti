@@ -144,7 +144,7 @@ theorem exists_isFixedPt_of_continuousOn {K : Set E} (hK : IsCompact K) (hconv :
     ∃ x ∈ K, Function.IsFixedPt h x := by
   -- The graph of `x ↦ {h x}` over `K` is the graph of `h` on `K`.
   have hgraph : IsClosed {p : E × E | p.1 ∈ K ∧ p.2 ∈ ({h p.1} : Set E)} := by
-    convert (isClosed_graphOn_iff_continuousOn hK.isClosed hK hm).2 hh using 1
+    convert hh.isClosed_graphOn hK.isClosed using 1
     ext p
     simp [eq_comm]
   obtain ⟨x, hxK, hx⟩ := kakutani_fixedPoint (φ := fun x ↦ {h x}) hK hconv hne
