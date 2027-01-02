@@ -77,6 +77,9 @@ the closed Tau Ceti PR #50128 by chrisflav.
 
 ## Main results
 
+* `ContRepresentation.mem_coindV_trivial_subgroupSubtype_iff`: the coinduction of the trivial
+  representation from a subgroup `S` consists of the functions invariant under left translation by
+  `S`.
 * `ContRepresentation.mem_invariants_restrict_coind₁_trivial_iff`: a function on `G` is invariant
   under left translation by `Z` exactly when it factors through `G ⧸ Z`.
 * `ContRepresentation.coind₁Lift_apply_one`: the lift of `φ` evaluates at `1` to `φ`.
@@ -173,6 +176,15 @@ theorem comp_coindEvalOne (φ : J →ₜ* H) {π₁ : ContRepresentation R J V}
   simp
 
 end Basic
+
+/-- The coinduction to `H` of the trivial representation on `V` of a subgroup `S` of `H` consists of
+the continuous functions `f : H → V` that are invariant under left translation by `S`. -/
+theorem mem_coindV_trivial_subgroupSubtype_iff {R H V : Type*} [Ring R] [TopologicalSpace R]
+    [Group H] [TopologicalSpace H] [AddCommGroup V] [Module R V] [TopologicalSpace V]
+    [IsTopologicalAddGroup V] [ContinuousSMul R V] (S : Subgroup H) (f : C(H, V)) :
+    f ∈ (trivial R S V).coindV (TauCeti.ContinuousMonoidHom.subgroupSubtype S) ↔
+      ∀ (s : S) (h : H), f ((s : H) * h) = f h := by
+  simp only [mem_coindV, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply, trivial_apply]
 
 section SectionAndEquiv
 

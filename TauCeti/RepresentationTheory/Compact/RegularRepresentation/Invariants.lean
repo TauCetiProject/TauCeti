@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Compact.RegularRepresentation
+public import TauCeti.RepresentationTheory.Continuous.Coinduced
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
@@ -42,16 +43,7 @@ open MeasureTheory Set
 namespace TauCeti
 
 variable {𝕜 G : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G]
-
-/-- The coinduction of the trivial representation of a subgroup `H` consists of the continuous left
-`H`-invariant functions. -/
-theorem mem_coindV_trivial_subgroupSubtype_iff (H : Subgroup G) (f : C(G, 𝕜)) :
-    f ∈ (ContRepresentation.trivial 𝕜 H 𝕜).coindV (ContinuousMonoidHom.subgroupSubtype H) ↔
-      ∀ (h : H) (x : G), f ((h : G) * x) = f x := by
-  simp only [ContRepresentation.mem_coindV, ContinuousMonoidHom.subgroupSubtype_apply,
-    ContRepresentation.trivial_apply]
-
-variable [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
+  [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
   (H : Subgroup G)
 
 /-- An element of `L²(G)` is fixed by left translation by a subgroup `H` if and only if it is almost
@@ -87,7 +79,7 @@ noncomputable def invariantsToLp :
   ((ContinuousMap.toLp 2 (haarProb G) 𝕜).comp (Submodule.subtypeL _)).codRestrict _ fun f ↦ by
     rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
     exact toLp_mem_invariants_restrict_leftRegularLp H _
-      ((mem_coindV_trivial_subgroupSubtype_iff H _).mp f.property)
+      ((ContRepresentation.mem_coindV_trivial_subgroupSubtype_iff H _).mp f.property)
 
 /-- As an element of `L²(G)`, the image of `f` is the class of `f`. -/
 @[simp]
@@ -140,7 +132,7 @@ theorem denseRange_invariantsToLp : DenseRange (invariantsToLp 𝕜 H) := by
     have h := ((isUnitary_leftRegularLp 𝕜 G).isometry (l : G)).dist_eq (T f) v.val
     rw [leftRegularLp_toLp, hv l.property, ← hσ_apply] at h
     exact h.le
-  refine ⟨⟨F, (mem_coindV_trivial_subgroupSubtype_iff H F).mpr hF⟩, ?_⟩
+  refine ⟨⟨F, (ContRepresentation.mem_coindV_trivial_subgroupSubtype_iff H F).mpr hF⟩, ?_⟩
   rw [Subtype.dist_eq, coe_invariantsToLp, dist_comm]
   exact hball.trans_lt (dist_comm v.val _ ▸ hf)
 

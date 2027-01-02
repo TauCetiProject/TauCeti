@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Automorphic.HarishChandraXi.Basic
-public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced.TrivialNormalized
+public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced.NormalizedCharacter
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
@@ -15,12 +15,12 @@ import TauCeti.Algebra.Group.Subgroup.Pointwise
 Let `G` be a unimodular Hausdorff second countable locally compact group with `G = P K`, where `P`
 is a locally compact subgroup and `K` a compact subgroup. This file proves that Harish-Chandra's
 function `Ξ` (`Subgroup.harishChandraXi`) is the matrix coefficient of the unitary normalized
-induction `π` of the trivial character from `P` to `G` (`Subgroup.trivialNormalizedInduction`) at
-its `K`-fixed unit vector `e_K` (`Subgroup.trivialNormalizedInductionSphericalVector`).
+induction `π` of the trivial character from `P` to `G` (`Subgroup.normalizedInduction`) at
+its `K`-fixed unit vector `e_K` (`Subgroup.normalizedInductionSphericalVector`).
 
 ## Main results
 
-* `Subgroup.inner_trivialNormalizedInductionSphericalVector`: `⟪e_K, π(g) e_K⟫_ℂ = Ξ(g)`.
+* `Subgroup.inner_normalizedInduction_one_sphericalVector`: `⟪e_K, π(g) e_K⟫_ℂ = Ξ(g)`.
 
 ## References
 
@@ -38,22 +38,23 @@ namespace Subgroup
 
 /-- **Harish-Chandra's `Ξ` function is a matrix coefficient** ([BP15], §1.5, pp. 29–30):
 `⟪e_K, π(g) e_K⟫_ℂ = Ξ(g)` for all `g ∈ G`. -/
-theorem inner_trivialNormalizedInductionSphericalVector {G : Type*} [Group G] [TopologicalSpace G]
+theorem inner_normalizedInduction_one_sphericalVector {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] [LocallyCompactSpace G] [T2Space G]
     [SecondCountableTopology G] (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
     (hG : (modularCharacter : G →* ℝ≥0) = 1) (hPK : (P : Set G) * (K : Set G) = univ) (g : G) :
-    ⟪P.trivialNormalizedInductionSphericalVector K,
-      P.trivialNormalizedInduction K hG hPK g (P.trivialNormalizedInductionSphericalVector K)⟫_ℂ =
+    ⟪P.normalizedInductionSphericalVector K,
+      P.normalizedInduction K 1 (fun _ _ ↦ rfl) hG hPK g
+        (P.normalizedInductionSphericalVector K)⟫_ℂ =
       P.harishChandraXi K g := by
   have hone (m : P.subgroupOf K) (k : ↥K) : (1 : C(↥K, ℂ)) ((m : ↥K) * k) = (1 : C(↥K, ℂ)) k := by
     rw [one_apply, one_apply]
-  have he : P.trivialNormalizedInductionSphericalVector K =
+  have he : P.normalizedInductionSphericalVector K =
       ⟨ContinuousMap.toLp 2 (TauCeti.haarProb ↥K) ℂ 1,
-        P.toLp_mem_trivialNormalizedInductionSpace K 1 hone⟩ :=
-    Subtype.ext (P.coe_trivialNormalizedInductionSphericalVector K)
+        P.toLp_mem_normalizedInductionSpace K 1 hone⟩ :=
+    Subtype.ext (P.coe_normalizedInductionSphericalVector K)
   rw [Submodule.coe_inner, L2.inner_def, harishChandraXi_def, ← integral_complex_ofReal]
   refine integral_congr_ae ?_
-  filter_upwards [P.coeFn_trivialNormalizedInduction_apply_toLp K hG hPK g 1 hone,
+  filter_upwards [P.coeFn_normalizedInduction_apply_toLp K 1 (fun _ _ ↦ rfl) hG hPK g 1 hone,
     ContinuousMap.coeFn_toLp (p := 2) (TauCeti.haarProb ↥K) (𝕜 := ℂ) (1 : C(↥K, ℂ))] with k hπ h1
   obtain ⟨p, l, h⟩ := exists_mul_eq_of_mul_eq_univ hPK ((k : G) * g)
   rw [he, hπ p l h.symm, h1, ← h, P.harishChandraRho_mul K p l.property]

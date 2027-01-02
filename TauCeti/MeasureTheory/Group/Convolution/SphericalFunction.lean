@@ -9,7 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Group.Integral
 public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.RepresentationTheory.Compact.Haar
 
 /-!
 # Spherical functions and the spherical transform
@@ -34,6 +37,9 @@ It is the value `(f ⋆ₘ[μ] φ) 1` of a convolution
   right invariant probability measure on `K`, a continuous `φ` is spherical exactly when it is
   not identically zero and satisfies the functional equation: bi-invariance and `φ 1 = 1`
   follow. No compactness of `K` is needed.
+* `Subgroup.isSphericalFunction_integral_mul`: **Harish-Chandra's integral formula.** If
+  `G = P K` with `K` compact, and `f` is continuous and right `K`-invariant with `f 1 = 1` and
+  `f (p * g) = f p * f g` for `p ∈ P`, then `g ↦ ∫ k, f (k * g) ∂ν` is spherical.
 * `Subgroup.IsSphericalFunction.mconvolution_eq_smul`: a spherical function is an eigenfunction
   of convolution on the left by continuous compactly supported left `K`-invariant functions `f`:
   `f ⋆ₘ[μ] φ = μ.sphericalTransform φ f • φ`, for compact `K` and a left invariant `μ`.
@@ -128,6 +134,43 @@ theorem isSphericalFunction_iff [MeasurableMul G] [IsProbabilityMeasure ν]
   -- `φ x₀ * φ 1 = ∫ k, φ (x₀ * k) ∂ν = φ x₀`.
   rw [← hfe, mul_one]
   simp [hright]
+
+open scoped Pointwise in
+/-- **Harish-Chandra's integral formula for spherical functions.** Let `G = P K` with `K` compact,
+and let `f` be a continuous right `K`-invariant function with `f 1 = 1` and `f (p * g) = f p * f g`
+for `p ∈ P`; so `f (p * k) = ψ p` for a character `ψ` of `P` that is trivial on `P ∩ K`. Then
+`g ↦ ∫ k, f (k * g) ∂ν` is a spherical function, for every left invariant probability measure `ν`
+on `K`. -/
+theorem isSphericalFunction_integral_mul [IsTopologicalGroup G] {P : Subgroup G} [CompactSpace K]
+    [BorelSpace K] (hPK : (P : Set G) * (K : Set G) = univ) (ν : Measure K)
+    [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant] {f : G → 𝕜} (hf : Continuous f)
+    (hf_one : f 1 = 1) (hfK : ∀ g, ∀ k ∈ K, f (g * k) = f g)
+    (hfP : ∀ p ∈ P, ∀ g, f (p * g) = f p * f g) :
+    K.IsSphericalFunction ν fun g ↦ ∫ k : K, f (k * g) ∂ν := by
+  have : ν.IsMulRightInvariant := by
+    rw [TauCeti.eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure K ν]
+    infer_instance
+  refine ⟨TauCeti.continuous_parametric_integral_of_compactSpace ν
+      (f := fun g (k : K) ↦ f (k * g)) (by unfold Function.uncurry; fun_prop),
+    biInvariant_iff.2 fun a b g ↦ ?_, ?_, fun x y ↦ ?_⟩
+  · rw [← integral_mul_right_eq_self (fun k : K ↦ f (k * g)) a]
+    simp only [← mul_assoc, hfK _ _ b.property, coe_mul]
+  · have h (k : K) : f k = 1 := by
+      rw [← one_mul (k : G), hfK 1 k k.property, hf_one]
+    simp [h]
+  -- If `x = p * m` with `p ∈ P` and `m ∈ K`, then `f (x * k * y) = f x * f (m * k * y)`.
+  have hint (x : G) : ∫ k : K, f (x * (k * y)) ∂ν = f x * ∫ k : K, f (k * y) ∂ν := by
+    obtain ⟨p, m, rfl⟩ := exists_mul_eq_of_mul_eq_univ hPK x
+    rw [hfK _ _ m.property, ← integral_mul_left_eq_self (fun k : K ↦ f (k * y)) m,
+      ← integral_const_mul]
+    simp only [mul_assoc, hfP _ p.property, coe_mul]
+  have hc : Continuous (Function.uncurry fun k l : K ↦ f (l * x * (k * y))) := by
+    unfold Function.uncurry; fun_prop
+  calc ∫ k : K, ∫ l : K, f (l * (x * k * y)) ∂ν ∂ν
+      = ∫ k : K, ∫ l : K, f (l * x * (k * y)) ∂ν ∂ν := by simp only [mul_assoc]
+    _ = _ := by
+      rw [integral_integral_swap_of_hasCompactSupport hc (.of_compactSpace _)]
+      simp only [hint, integral_mul_const]
 
 /-- For the trivial subgroup, the spherical functions are the continuous multiplicative
 functions `φ` with `φ 1 = 1`. -/
