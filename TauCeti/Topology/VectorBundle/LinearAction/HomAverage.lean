@@ -180,8 +180,9 @@ moved maps are integrable as operators on the fibre over `y`.
 theorem averageHom_apply {s : ∀ y, E₁ y →L[𝕜] E₂ y} {y : M}
     (hint : Integrable (fun g ↦ (Φ₂ g y : E₂ (g⁻¹ • y) →L[𝕜] E₂ y).comp
       ((s (g⁻¹ • y)).comp ((Φ₁ g y).symm : E₁ y →L[𝕜] E₁ (g⁻¹ • y)))) μ) (v : E₁ y) :
-    Φ₁.averageHom Φ₂ μ s y v = ∫ g, Φ₂ g y (s (g⁻¹ • y) ((Φ₁ g y).symm v)) ∂μ :=
-  ContinuousLinearMap.integral_apply hint v
+    Φ₁.averageHom Φ₂ μ s y v = ∫ g, Φ₂ g y (s (g⁻¹ • y) ((Φ₁ g y).symm v)) ∂μ := by
+  simp only [averageHom_def, ContinuousLinearMap.integral_apply hint,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
 
 /-- The average of a sum of two bundle maps at `y` is the sum of their averages, when the maps
 obtained by moving each of them are integrable as operators on the fibre over `y`. -/
@@ -347,8 +348,10 @@ theorem continuous_averageHom [ContinuousInv G] {s : ∀ y, E₁ y →L[𝕜] E�
       · exact Subsingleton.elim _ _
       · exact integral_of_not_completeSpace <|
           mt (SeparatingDual.completeSpace_continuousLinearMap_iff 𝕜 _ _).1 (mt (hcomplete y).1 hF₂)
-    simpa only [h₀] using! Trivialization.continuous_zeroSection 𝕜 (F := F₁ →L[𝕜] F₂)
+    have hzero := Trivialization.continuous_zeroSection 𝕜 (F := F₁ →L[𝕜] F₂)
       (E := fun y ↦ E₁ y →L[𝕜] E₂ y)
+    unfold zeroSection at hzero
+    simpa only [h₀] using hzero
   have hs' := (continuous_hom_bundle_iff s).1 hs
   refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
   rw [continuousAt_hom_bundle]

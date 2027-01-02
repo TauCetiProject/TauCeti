@@ -226,6 +226,7 @@ is a ring isomorphism from `K_G(X)` onto the continuous representation ring
 `TauCeti.contRepRing 𝕜 G`. -/
 noncomputable def ringEquivContRepRingOfHomotopicWithConst :
     EquivariantTopologicalKZero 𝕜 G X ≃+* contRepRing 𝕜 G :=
+  -- The composite self-map of the point is the identity by definition, hence homotopic to it.
   (pullbackRingEquiv 𝕜 (.const PUnit.{u + 1} x₀)
     (fun g _ ↦ by simp [MulAction.mem_fixedPoints.1 h.mem_fixedPoints g])
     (.const X PUnit.unit) (fun _ _ ↦ rfl) (.refl _ fun _ _ ↦ rfl) h.symm).trans

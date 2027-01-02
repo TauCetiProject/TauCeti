@@ -85,14 +85,16 @@ private theorem eventually_nonempty_pullback_iso_slice {T : Type z} [Topological
     (hT : ∀ (g : G) (t : T), g • t = t) (B : EquivariantFiniteRankAtlas 𝕜 G (X × T)) (s : T) :
     ∀ᶠ t in 𝓝 s, Nonempty
       (B.pullback ((ContinuousMap.id X).prodMk (.const X s))
-          (fun g x ↦ Prod.ext rfl (hT g s).symm) ≅
+          (fun g x ↦ by simp [hT]) ≅
         B.pullback ((ContinuousMap.id X).prodMk (.const X t))
-          (fun g x ↦ Prod.ext rfl (hT g t).symm)) := by
+          (fun g x ↦ by simp [hT])) := by
   let e (t : T) : C(X, X × T) := (ContinuousMap.id X).prodMk (.const X t)
-  have he (t : T) (g : G) (x : X) : e t (g • x) = g • e t x := Prod.ext rfl (hT g t).symm
+  have he (t : T) (g : G) (x : X) : e t (g • x) = g • e t x := by simp [e, hT]
   -- Extend the restriction `E` of `B` to `X × {s}` constantly along `T`.
   let E := B.pullback (e s) (he s)
-  let Q := E.pullback (ContinuousMap.fst : C(X × T, X)) fun _ _ ↦ rfl
+  let Q := E.pullback (ContinuousMap.fst : C(X × T, X)) fun _ _ ↦ by simp
+  -- The composite of `e t` with the projection to `X` is the identity by definition. Using this
+  -- avoids an isomorphism between the pullbacks along two equal maps.
   let α (t : T) : Q.pullback (e t) (he t) ≅ E := pullbackCompIso _ _ E ≪≫ pullbackIdIso E
   -- The identity of `E` over `X × {s}` extends to an equivariant bundle map `ψ : Q ⟶ B`.
   have := full_pullbackFunctor_of_isClosedEmbedding (𝕜 := 𝕜) (i := e s)
@@ -104,6 +106,7 @@ private theorem eventually_nonempty_pullback_iso_slice {T : Type z} [Topological
       (α s).isIso_hom
   have hopen := isOpen_forall_prodMk_mem (ι := id) continuous_id
     ((FiniteRankAtlas.isOpen_setOf_bijective_fiberMap ψ.hom).preimage continuous_swap)
+  -- Here `hs` and `ht` are used through `e t x = (x, t)`, which holds by definition of `e`.
   filter_upwards [hopen.mem_nhds hs] with t ht
   have := (isIso_pullbackMap_iff (he t) ψ).2 ht
   exact ⟨(α t).symm ≪≫ asIso (pullbackMap (e t) (he t) ψ)⟩
@@ -122,20 +125,23 @@ theorem nonempty_pullback_iso_pullback_of_homotopicWith [R1Space X] {Y : Type z}
   -- Let `G` act trivially on `[0, 1]`, so that `H` is an equivariant map on `X × [0, 1]`.
   let _ : MulAction G unitInterval :=
     { smul := fun _ t ↦ t, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl }
+  have hT (g : G) (t : unitInterval) : g • t = t := rfl
   have : ContinuousSMul G unitInterval := ⟨continuous_snd⟩
   let K : C(X × unitInterval, Y) := H.toContinuousMap.comp .prodSwap
-  have hK (g : G) (p : X × unitInterval) : K (g • p) = g • K p := H.prop p.2 g p.1
+  have hK (g : G) (p : X × unitInterval) : K (g • p) = g • K p := by
+    simpa [K, hT] using H.prop p.2 g p.1
   let e (t : unitInterval) : C(X, X × unitInterval) := (ContinuousMap.id X).prodMk (.const X t)
+  have he (t : unitInterval) (g : G) (x : X) : e t (g • x) = g • e t x := by simp [e, hT]
   let P (s t : unitInterval) : Prop := Nonempty
-    ((A.pullback K hK).pullback (e s) (fun _ _ ↦ rfl) ≅
-      (A.pullback K hK).pullback (e t) (fun _ _ ↦ rfl))
+    ((A.pullback K hK).pullback (e s) (he s) ≅
+      (A.pullback K hK).pullback (e t) (he t))
   -- The slices of `K* A` over `X × {t}` are locally constant in `t`, hence constant.
   have : Std.Symm P := ⟨fun _ _ ↦ fun ⟨i⟩ ↦ ⟨i.symm⟩⟩
   obtain ⟨i⟩ : P 0 1 := PreconnectedSpace.induction₂ P
-    (eventually_nonempty_pullback_iso_slice (fun _ _ ↦ rfl) _)
+    (eventually_nonempty_pullback_iso_slice hT _)
     ⟨fun _ _ _ ⟨i⟩ ⟨j⟩ ↦ ⟨i ≪≫ j⟩⟩ 0 1
-  have h₀ : K.comp (e 0) = f₀ := ContinuousMap.ext H.apply_zero
-  have h₁ : K.comp (e 1) = f₁ := ContinuousMap.ext H.apply_one
+  have h₀ : K.comp (e 0) = f₀ := by ext; simp [K, e]
+  have h₁ : K.comp (e 1) = f₁ := by ext; simp [K, e]
   simpa only [h₀, h₁] using
     Nonempty.intro ((pullbackCompIso _ hK A).symm ≪≫ i ≪≫ pullbackCompIso _ hK A)
 
