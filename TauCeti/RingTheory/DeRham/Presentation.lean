@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.Algebra.DirectSum.Module
-import TauCeti.LinearAlgebra.Span.Semilinear
 
 /-!
 # The differential-symbol presentation of differential forms
@@ -572,14 +571,32 @@ private lemma wedgeDerivation_apply (b : B) : wedgeDerivation A B b = wedgeTot A
 private lemma wedgeOmega_D (b : B) : wedgeOmega A B (D A B b) = wedgeTot A b := by
   rw [wedgeOmega, Derivation.liftKaehlerDifferential_comp_D, wedgeDerivation_apply]
 
-private lemma wedgeOmega_mul_self (ω : Ω[B⁄A]) : wedgeOmega A B ω * wedgeOmega A B ω = 0 :=
-  LinearMap.mul_self_eq_zero_of_span_range_eq_top (f := algebraMap B (Module.End B (Tot A B)))
-    { toFun := wedgeOmega A B
-      map_add' := map_add _
-      map_smul' b ω := by rw [map_smul, Algebra.smul_def, smul_eq_mul] }
-    (span_range_derivation A B) (fun b _ ↦ Algebra.commute_algebraMap_left b _)
-    (fun b ↦ by simp [wedgeOmega_D, wedgeTot_mul_self])
-    (fun b b' _ ↦ by simp [wedgeOmega_D, wedgeTot_anticomm]) ω
+private lemma wedgeOmega_anticomm (ω ω' : Ω[B⁄A]) :
+    wedgeOmega A B ω * wedgeOmega A B ω' + wedgeOmega A B ω' * wedgeOmega A B ω = 0 := by
+  have h₁ (b : B) (ω' : Ω[B⁄A]) :
+      wedgeOmega A B (D A B b) * wedgeOmega A B ω' +
+        wedgeOmega A B ω' * wedgeOmega A B (D A B b) = 0 := by
+    refine LinearMap.congr_fun (f := (LinearMap.mulLeft B (wedgeOmega A B (D A B b)) +
+      LinearMap.mulRight B (wedgeOmega A B (D A B b))) ∘ₗ wedgeOmega A B) (g := 0)
+      (LinearMap.ext_on_range (span_range_derivation A B) fun b' => ?_) ω'
+    simp [wedgeOmega_D, wedgeTot_anticomm]
+  refine LinearMap.congr_fun (f := (LinearMap.mulRight B (wedgeOmega A B ω') +
+    LinearMap.mulLeft B (wedgeOmega A B ω')) ∘ₗ wedgeOmega A B) (g := 0)
+    (LinearMap.ext_on_range (span_range_derivation A B) fun b => ?_) ω
+  simpa using h₁ b ω'
+
+private lemma wedgeOmega_mul_self (ω : Ω[B⁄A]) : wedgeOmega A B ω * wedgeOmega A B ω = 0 := by
+  have hω : ω ∈ Submodule.span B (Set.range (D A B)) := by
+    rw [span_range_derivation]
+    trivial
+  induction hω using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨b, rfl⟩ := h
+    rw [wedgeOmega_D, wedgeTot_mul_self]
+  | zero => simp
+  | add x y _ _ hx hy =>
+    rw [map_add, add_mul, mul_add, mul_add, hx, hy, zero_add, add_zero, wedgeOmega_anticomm]
+  | smul b x _ hx => rw [map_smul, smul_mul_smul_comm, hx, smul_zero]
 
 variable (A B) in
 /-- The action of the exterior algebra `⋀[B] Ω[B⁄A]` on `⨁ₙ Sₙ ⧸ Rₙ` by prepending slots. -/

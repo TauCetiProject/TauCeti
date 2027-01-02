@@ -271,7 +271,8 @@ theorem inductionOn {motive : LogKaehlerDifferential R β T → Prop}
     (fun s _ _ ↦ smul s _) (span_range_D_union_range_dlog (R := R) (β := β) (T := T) ▸
       Submodule.mem_top : ω ∈ Submodule.span S _)
   rintro _ (⟨s, rfl⟩ | ⟨n, rfl⟩)
-  exacts [D s, dlog n.toMul]
+  · exact D s
+  · simpa only [ofMul_toMul] using dlog n.toMul
 
 end LogKaehlerDifferential
 
@@ -451,8 +452,10 @@ variable (R β T) in
 /-- The logarithmic Kähler differentials are spanned by the family consisting of the `d s` and the
 `dlog n`. -/
 theorem span_range_sumElim_D_dlog :
-    Submodule.span S (Set.range (Sum.elim (D R β T) (dlog R β T))) = ⊤ := by
-  rw [Set.Sum.elim_range, span_range_D_union_range_dlog]
+    Submodule.span S (Set.range (Sum.elim (D R β T) fun n ↦ dlog R β T (.ofMul n))) = ⊤ := by
+  have h : Set.range (fun n ↦ dlog R β T (.ofMul n)) = Set.range (dlog R β T) :=
+    Additive.ofMul.surjective.range_comp _
+  rw [Set.Sum.elim_range, h, span_range_D_union_range_dlog]
 
 variable {E Q : Type*} [Semiring E] [AddCommGroup Q] [Module E Q] {g : S →+* E}
 

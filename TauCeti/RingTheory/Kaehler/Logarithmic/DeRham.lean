@@ -116,7 +116,7 @@ theorem inductionOn {motive : LogDeRham R β T → Prop} (x : LogDeRham R β T)
     (add : ∀ x y, motive x → motive y → motive (x + y)) : motive x :=
   ExteriorAlgebra.induction_of_span_eq_top
     (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T) algebraMap
-    (Sum.rec ι_D fun n ↦ ι_dlog n.toMul) mul add x
+    (Sum.rec ι_D ι_dlog) mul add x
 
 /-- Ring homomorphisms out of the logarithmic de Rham algebra agree if they agree on functions and
 on the one-forms `d s` and `dlog n`. -/
@@ -127,13 +127,14 @@ theorem ringHom_ext {A : Type*} [Semiring A] {f g : LogDeRham R β T →+* A}
       g (ExteriorAlgebra.ι S (dlog R β T (.ofMul n)))) : f = g :=
   ExteriorAlgebra.ringHom_ext_of_span_eq_top
     (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T) h_algebraMap
-    (Sum.rec h_ι_D fun n ↦ h_ι_dlog n.toMul)
+    (Sum.rec h_ι_D h_ι_dlog)
 
 /-! ### The exterior derivative -/
 
 variable (R β T) in
 private theorem exists_isExtDeriv : ∃ d : LogDeRham R β T →ₗ[R] LogDeRham R β T,
-    (D R β T).IsExtDeriv d ∧ ∀ i, d (ExteriorAlgebra.ι S (Sum.elim (D R β T) (dlog R β T) i)) = 0 :=
+    (D R β T).IsExtDeriv d ∧ ∀ i, d (ExteriorAlgebra.ι S
+      (Sum.elim (D R β T) (fun n ↦ dlog R β T (.ofMul n)) i)) = 0 :=
   let G : LogKaehlerDifferential R β T →ₛₗ[(D R β T).leibnizAction]
       LogKaehlerDifferential R β T × LogDeRham R β T :=
     LogKaehlerDifferential.liftSemilinear
@@ -179,8 +180,9 @@ theorem extDeriv_ι_D (s : S) : extDeriv R β T (ExteriorAlgebra.ι S (D R β T 
 /-- The logarithmic differentials `dlog n` are closed. -/
 @[simp]
 theorem extDeriv_ι_dlog (n : Additive N) :
-    extDeriv R β T (ExteriorAlgebra.ι S (dlog R β T n)) = 0 :=
-  (exists_isExtDeriv R β T).choose_spec.2 (.inr n)
+    extDeriv R β T (ExteriorAlgebra.ι S (dlog R β T n)) = 0 := by
+  simpa only [extDeriv, Sum.elim_inr, ofMul_toMul] using
+    (exists_isExtDeriv R β T).choose_spec.2 (.inr n.toMul)
 
 /-- The exterior derivative kills `1`. -/
 @[simp]
@@ -231,7 +233,7 @@ theorem extDeriv_unique {d : LogDeRham R β T →ₗ[R] LogDeRham R β T}
   _root_.ExteriorAlgebra.linearMap_ext_of_span_eq_top
     (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T) h_mul extDeriv_mul
     (by simp [h_algebraMap])
-    (Sum.rec (fun s ↦ by simp [h_ι_D]) fun n ↦ by simpa using h_ι_dlog n.toMul)
+    (Sum.rec (fun s ↦ by simp [h_ι_D]) fun n ↦ by simp [h_ι_dlog])
 
 /-- `extDeriv R β T` is the only exterior derivative on `ω*` extending the universal derivation
 `S → ω¹` which kills the logarithmic differentials. -/
@@ -359,38 +361,37 @@ private def oneForms (hB : IsDGAlgebra ℬ dB) :
     (fun n ↦ by simpa using δ.d_eq_mul_dlog n) fun _ ht ↦ δ.dlog_of_mem ht
 
 /-- The values of `oneForms` on the spanning family of the `d s` and the `dlog n`. -/
-private def generator : S ⊕ Additive N → B :=
-  Sum.elim (fun s ↦ dB (δ.toAlgHom s)) δ.dlog
+private def generator : S ⊕ N → B :=
+  Sum.elim (fun s ↦ dB (δ.toAlgHom s)) fun n ↦ δ.dlog (.ofMul n)
 
 omit [GradedAlgebra ℬ] in
 private theorem generator_inl (s : S) : δ.generator (.inl s) = dB (δ.toAlgHom s) := rfl
 
 omit [GradedAlgebra ℬ] in
-private theorem generator_inr (n : Additive N) : δ.generator (.inr n) = δ.dlog n := rfl
+private theorem generator_inr (n : N) : δ.generator (.inr n) = δ.dlog (.ofMul n) := rfl
 
-private theorem oneForms_elim (hB : IsDGAlgebra ℬ dB) (i : S ⊕ Additive N) :
+private theorem oneForms_elim (hB : IsDGAlgebra ℬ dB) (i : S ⊕ N) :
     δ.oneForms hB
-      (Sum.elim (LogKaehlerDifferential.D R β T) (LogKaehlerDifferential.dlog R β T) i) =
+      (Sum.elim (LogKaehlerDifferential.D R β T)
+        (fun n ↦ LogKaehlerDifferential.dlog R β T (.ofMul n)) i) =
       δ.generator i := by
   cases i <;> simp [oneForms, generator_inl, generator_inr]
 
-private theorem generator_mul_add_mul_swap (hB : IsDGAlgebra ℬ dB) (i j : S ⊕ Additive N) :
+private theorem generator_mul_add_mul_swap (hB : IsDGAlgebra ℬ dB) (i j : S ⊕ N) :
     δ.generator i * δ.generator j + δ.generator j * δ.generator i = 0 := by
-  have hd (s : S) (n : Additive N) :
-      dB (δ.toAlgHom s) * δ.dlog n + δ.dlog n * dB (δ.toAlgHom s) = 0 :=
-    hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_eq_zero_of_commute odd_one (δ.dlog_mem n.toMul)
-      (δ.d_dlog n.toMul) (δ.commute_dlog s n.toMul)
+  have hd (s : S) (n : N) :
+      dB (δ.toAlgHom s) * δ.dlog (.ofMul n) + δ.dlog (.ofMul n) * dB (δ.toAlgHom s) = 0 :=
+    hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_eq_zero_of_commute odd_one (δ.dlog_mem n)
+      (δ.d_dlog n) (δ.commute_dlog s n)
   rcases i with s | m <;> rcases j with t | n <;> simp only [generator_inl, generator_inr]
   · exact hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_eq_zero_of_commute odd_one
       (by simpa using hB.map_mem (δ.toAlgHom_mem t)) (hB.sq_zero _) (δ.commute_d s t)
   · exact hd s n
   · rw [add_comm]
     exact hd t m
-  · have h := δ.dlog_mul_self (m + n).toMul
-    have hm := δ.dlog_mul_self m.toMul
-    have hn := δ.dlog_mul_self n.toMul
-    simp only [ofMul_toMul, map_add, add_mul, mul_add] at h hm hn
-    simpa [hm, hn, add_comm] using h
+  · have h := δ.dlog_mul_self (m * n)
+    simp only [ofMul_mul, map_add, add_mul, mul_add] at h
+    simpa [δ.dlog_mul_self, add_comm] using h
 
 /-- **The morphism from the logarithmic de Rham complex** to a logarithmic differential graded
 algebra, extending the given maps on functions and on logarithmic differentials. -/
@@ -400,10 +401,16 @@ def liftLogDeRham (hB : IsDGAlgebra ℬ dB) : DGAlgHom (LogDeRham.isDGAlgebra R 
       (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T)
       (fun s i ↦ by
         rw [oneForms_elim]
-        exact i.rec (δ.commute_d s) (δ.commute_dlog s ·.toMul))
+        rcases i with t | n
+        · rw [generator_inl]
+          exact δ.commute_d s t
+        · rw [generator_inr]
+          exact δ.commute_dlog s n)
       (fun i ↦ by
         rw [oneForms_elim]
-        exact i.rec δ.d_mul_self (δ.dlog_mul_self ·.toMul))
+        rcases i with s | n
+        · rw [generator_inl, δ.d_mul_self]
+        · rw [generator_inr, δ.dlog_mul_self])
       (fun i j _ ↦ by
         rw [oneForms_elim, oneForms_elim]
         exact δ.generator_mul_add_mul_swap hB i j))
@@ -411,14 +418,16 @@ def liftLogDeRham (hB : IsDGAlgebra ℬ dB) : DGAlgHom (LogDeRham.isDGAlgebra R 
     (fun s ↦ by simpa using δ.toAlgHom_mem s)
     (fun i ↦ by
       rw [ExteriorAlgebra.liftSemilinear_ι, oneForms_elim]
-      exact i.rec (fun s ↦ by simpa [generator_inl] using hB.map_mem (δ.toAlgHom_mem s))
-        (δ.dlog_mem ·.toMul))
+      rcases i with s | n
+      · simpa [generator_inl] using hB.map_mem (δ.toAlgHom_mem s)
+      · rw [generator_inr]
+        exact δ.dlog_mem n)
     (fun s ↦ by simp [oneForms])
     (fun i ↦ by
       rw [ExteriorAlgebra.liftSemilinear_ι, oneForms_elim]
       rcases i with s | n
       · simp [generator_inl, hB.sq_zero]
-      · simpa [generator_inr] using δ.d_dlog n.toMul)
+      · simp [generator_inr, δ.d_dlog])
 
 /-- `liftLogDeRham` is the given homomorphism on functions. -/
 @[simp]

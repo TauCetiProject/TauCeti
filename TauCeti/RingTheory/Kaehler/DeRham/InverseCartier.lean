@@ -165,19 +165,50 @@ private theorem powSubOneClass_mul (b c : S) :
   rw [← pow_sub_one_mul hp.out.ne_zero b, ← pow_sub_one_mul hp.out.ne_zero c]
   congr 2 <;> ring
 
-/-- The Frobenius-semilinear map `Ω[S⁄R] → H(Ω•)`, `c db ↦ [c ^ p b ^ (p - 1) db]`. -/
-private noncomputable def oneFormClass :
-    Ω[S⁄R] →ₛₗ[frobeniusClass p R S] (isDGAlgebra R S).Cohomology :=
-  liftSemilinear (AddMonoidHom.mk' (powSubOneClass p R S) (powSubOneClass_add p R S))
-    (powSubOneClass_mul p R S) fun _ ↦ quotientMk_eq_zero_of_coe_eq_zero (by simp)
+/-- The additive map `S →₀ S → H(Ω•)` sending `single b c` to `[c ^ p b ^ (p - 1) db]`. -/
+private noncomputable def preOneFormClass : (S →₀ S) →+ (isDGAlgebra R S).Cohomology :=
+  Finsupp.liftAddHom fun b ↦
+    (AddMonoidHom.mulRight (powSubOneClass p R S b)).comp (frobeniusClass p R S).toAddMonoidHom
+
+private theorem preOneFormClass_single (b c : S) :
+    preOneFormClass p R S (Finsupp.single b c) = frobeniusClass p R S c * powSubOneClass p R S b :=
+  Finsupp.liftAddHom_apply_single _ _ _
+
+private theorem preOneFormClass_smul (s : S) (v : S →₀ S) :
+    preOneFormClass p R S (s • v) = frobeniusClass p R S s * preOneFormClass p R S v := by
+  induction v using Finsupp.induction_linear with
+  | zero => simp
+  | add v w hv hw => rw [smul_add, map_add, map_add, hv, hw, mul_add]
+  | single b c => rw [Finsupp.smul_single, smul_eq_mul, preOneFormClass_single,
+      preOneFormClass_single, map_mul, mul_assoc]
+
+/-- The additive map `Ω[S⁄R] → H(Ω•)`, `c db ↦ [c ^ p b ^ (p - 1) db]`. -/
+private noncomputable def oneFormClass : Ω[S⁄R] →ₗ[ℤ] (isDGAlgebra R S).Cohomology :=
+  TauCeti.KaehlerDifferential.liftOfKerTotal R (preOneFormClass p R S).toIntLinearMap
+    fun _ hv ↦ TauCeti.KaehlerDifferential.map_eq_zero_of_mem_kerTotal (preOneFormClass p R S)
+      (fun b c ↦ by
+        simp [preOneFormClass_single, powSubOneClass_add])
+      (fun b c ↦ by
+        simp [preOneFormClass_single, powSubOneClass_mul])
+      (fun r ↦ by
+        rw [preOneFormClass_single, map_one, one_mul, powSubOneClass]
+        exact quotientMk_eq_zero_of_coe_eq_zero (by simp))
+      (fun s v _ hv ↦ by rw [preOneFormClass_smul, hv, mul_zero])
+      hv
+
+private theorem oneFormClass_linearCombination (v : S →₀ S) :
+    oneFormClass p R S (Finsupp.linearCombination S (D R S) v) = preOneFormClass p R S v :=
+  TauCeti.KaehlerDifferential.liftOfKerTotal_linearCombination _ _ v
 
 private theorem oneFormClass_D (b : S) :
-    oneFormClass p R S (D R S b) = powSubOneClass p R S b :=
-  liftSemilinear_D ..
+    oneFormClass p R S (D R S b) = powSubOneClass p R S b := by
+  simpa [preOneFormClass_single] using oneFormClass_linearCombination p R S (Finsupp.single b 1)
 
 private theorem oneFormClass_smul (s : S) (ω : Ω[S⁄R]) :
-    oneFormClass p R S (s • ω) = frobeniusClass p R S s * oneFormClass p R S ω :=
-  (oneFormClass p R S).map_smulₛₗ s ω
+    oneFormClass p R S (s • ω) = frobeniusClass p R S s * oneFormClass p R S ω := by
+  obtain ⟨v, rfl⟩ := linearCombination_surjective R S ω
+  rw [← LinearMap.map_smul, oneFormClass_linearCombination, oneFormClass_linearCombination,
+    preOneFormClass_smul]
 
 /-- Every value of `oneFormClass` is the class of a closed `1`-form. -/
 private theorem exists_oneFormClass_eq (ω : Ω[S⁄R]) :
