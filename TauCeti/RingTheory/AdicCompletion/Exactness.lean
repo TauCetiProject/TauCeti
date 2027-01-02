@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Exactness
 public import TauCeti.RingTheory.QuotSMulTop
+import Mathlib.RingTheory.Regular.IsSMulRegular
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Quotient.BoundedTorsion
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Exactness and kernel comparison for adic completion
@@ -55,6 +58,13 @@ and all `n`, then the cokernel of `ψ` is separated (`IsHausdorff.of_exact_of_su
 packages injectivity of the completed kernel inclusion
 and middle exactness as the canonical kernel comparison over the completed ring: apply it to
 the exact pair of completed maps and the injectivity of the completed inclusion.
+
+An adically complete module is a quotient of a completed free module
+(`AdicCompletion.exists_surjective_of_isAdicComplete`). For a principal ideal `(r)`,
+`AdicCompletion.bijective_smul_quotient_range_of` gives a criterion for `r` to act bijectively on
+the cokernel of the map from a module to its completion. These two results are adapted from
+LogPrismatic (https://github.com/NicolasDiaz-WahlMath/LogPrismatic, Apache 2.0) by Nicolas Diaz-Wahl
+and Claude.
 
 The compatible-residue model of `AdicCompletion` and its residue evaluations are due to
 Kenny Lau. Judith Ludwig and Christian Merten refactored the construction and supplied its
@@ -416,5 +426,45 @@ theorem coe_kerEquiv_apply [IsNoetherianRing R] [Module.Finite R M] [Module.Fini
     (f : M →ₗ[R] N) (k : AdicCompletion I (LinearMap.ker f)) :
     (kerEquiv I f k : AdicCompletion I M) = map I (LinearMap.ker f).subtype k := by
   simp [kerEquiv]
+
+/-- **Completed free presentations.** An `I`-adically complete module is a quotient of the
+completion of a free module. -/
+theorem exists_surjective_of_isAdicComplete (I : Ideal R) (M : Type*) [AddCommGroup M] [Module R M]
+    [IsAdicComplete I M] :
+    ∃ π : AdicCompletion I (M →₀ R) →ₗ[R] M, Function.Surjective π :=
+  ⟨(ofLinearEquiv I M).symm ∘ₗ (map I (Finsupp.linearCombination R id)).restrictScalars R,
+    (ofLinearEquiv I M).symm.surjective.comp
+      (map_surjective I (Finsupp.linearCombination_id_surjective R M))⟩
+
+/-- Let `H` be the `(r)`-adic completion of a module `M`. If every element of `H` killed by `r` is a
+combination of multiples `a • z` with `a r = 0`, then `r` acts bijectively on the quotient of `H` by
+the image of `M`. -/
+theorem bijective_smul_quotient_range_of {r : R}
+    (h : Submodule.torsionBy R (AdicCompletion (Ideal.span {r}) M) r ≤
+      (Ideal.span {r}).annihilator • ⊤) :
+    Function.Bijective fun c : AdicCompletion (Ideal.span {r}) M ⧸
+      LinearMap.range (of (Ideal.span {r}) M) ↦ r • c := by
+  have hr : (Ideal.span {r}).FG := Submodule.fg_span_singleton r
+  refine ⟨(isSMulRegular_quotient_iff_mem_of_smul_mem _ r).mpr ?_,
+    Submodule.surjective_smul_quotient_iff_sup_smul_top_eq_top.mpr <| by
+      rw [← Submodule.ideal_span_singleton_smul]
+      exact range_of_sup_smul_top_eq_top hr M⟩
+  rintro x ⟨m, hm⟩
+  -- `r x = of m` forces `m = r m'`, so `x - of m'` is killed by `r`.
+  have hm' : m ∈ Ideal.span {r} • (⊤ : Submodule R M) := comap_of_smul_top_le hr M <| by
+    rw [Submodule.mem_comap, Submodule.ideal_span_singleton_smul, hm]
+    exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
+  rw [Submodule.ideal_span_singleton_smul] at hm'
+  obtain ⟨m', -, rfl⟩ := hm'
+  have hx : x - of _ M m' ∈ Submodule.torsionBy R _ r := by
+    rw [Submodule.mem_torsionBy_iff, smul_sub, ← map_smul]
+    exact sub_eq_zero.mpr hm.symm
+  -- If `a r = 0`, then `a H = a M`, since `H = M + r H`.
+  have hle : (Ideal.span {r}).annihilator • ⊤ ≤ LinearMap.range (of (Ideal.span {r}) M) := by
+    refine Submodule.smul_le.mpr fun a ha z _ ↦ ?_
+    obtain ⟨m₁, w, rfl⟩ := exists_eq_of_add_smul z
+    rw [Submodule.mem_annihilator_span_singleton, smul_eq_mul] at ha
+    exact ⟨a • m₁, by rw [smul_add, smul_smul, ha, zero_smul, add_zero, map_smul]⟩
+  simpa using add_mem (hle (h hx)) (LinearMap.mem_range_self _ m')
 
 end AdicCompletion
