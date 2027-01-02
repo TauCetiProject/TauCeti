@@ -8,10 +8,14 @@ module
 public import TauCeti.RingTheory.Affinoid.NoetherNormalization
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.KrullDimension
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.IntegralClosure.GoingDown
+import Mathlib.RingTheory.Jacobson.Artinian
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.RingTheory.Affinoid.FiniteQuotient
+import TauCeti.RingTheory.Affinoid.MaximalSpectrum
+import TauCeti.RingTheory.Jacobson.Ring
 import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Groebner
@@ -42,6 +46,10 @@ component `V(P)` of `Spec A` through `m`. Components of different dimensions may
 maximal ideal can have height smaller than `dim A`: in `K⟨T⟩ × K` the maximal ideal `K⟨T⟩ × 0` has
 height zero although the ring has dimension one.
 
+An affinoid algebra is a finite `K`-module exactly when its Krull dimension is at most zero: in
+dimension zero the Tate algebra of a normalisation is `K`. Since `A` is a Jacobson ring, this also
+happens exactly when `A` has finitely many maximal ideals.
+
 ## Main results
 
 * `TauCeti.IsAffinoidAlgebra.exists_ringKrullDim_eq_finite_injective`: a nonzero affinoid algebra
@@ -54,6 +62,10 @@ height zero although the ring has dimension one.
   of a maximal ideal `m` is the dimension of an irreducible component through `m`, and it bounds
   the dimension of every such component by
   `TauCeti.IsAffinoidAlgebra.ringKrullDim_quotient_le_height`.
+* `TauCeti.IsAffinoidAlgebra.finite_iff_krullDimLE_zero`: an affinoid algebra is finite over `K`
+  if and only if its Krull dimension is at most zero.
+* `TauCeti.IsAffinoidAlgebra.finite_iff_finite_maximalSpectrum`: an affinoid algebra is finite
+  over `K` if and only if it has finitely many maximal ideals.
 
 ## References
 
@@ -143,5 +155,30 @@ theorem exists_mem_minimalPrimes_height_eq_ringKrullDim_quotient (hA : IsAffinoi
   obtain ⟨P, hP, hPm, h⟩ := m.exists_mem_minimalPrimes_height_map_quotientMk_eq
   have : P.IsPrime := hP.1.1
   exact ⟨P, hP, hPm, h ▸ hA.height_map_quotientMk_eq_ringKrullDim_quotient hPm⟩
+
+/-- An affinoid algebra is finite over the ground field if and only if its Krull dimension is at
+most zero. -/
+theorem finite_iff_krullDimLE_zero (hA : IsAffinoidAlgebra K A) :
+    Module.Finite K A ↔ Ring.KrullDimLE 0 A := by
+  refine ⟨fun h ↦ (Module.finite_iff_krullDimLE_zero ..).mp h, fun h ↦ ?_⟩
+  cases subsingleton_or_nontrivial A
+  · infer_instance
+  obtain ⟨n, hn, g, -, hg⟩ := hA.exists_ringKrullDim_eq_finite_injective
+  obtain rfl : n = 0 := by
+    have h0 : ((n : ℕ) : WithBot ℕ∞) ≤ ((0 : ℕ) : WithBot ℕ∞) := hn ▸ Ring.krullDimLE_iff.mp h
+    exact Nat.le_zero.mp (by exact_mod_cast h0)
+  rw [← RingHom.finite_algebraMap, ← g.comp_algebraMap]
+  exact RingHom.Finite.comp hg
+    (RingHom.Finite.of_surjective _ algebraMap_isRestrictedSubring_surjective)
+
+/-- An affinoid algebra is finite over the ground field if and only if it has finitely many
+maximal ideals. -/
+theorem finite_iff_finite_maximalSpectrum (hA : IsAffinoidAlgebra K A) :
+    Module.Finite K A ↔ Finite (MaximalSpectrum A) := by
+  refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
+  · have := IsArtinianRing.of_finite K A
+    infer_instance
+  · have := hA.isJacobsonRing
+    exact hA.finite_iff_krullDimLE_zero.mpr (krullDimLE_zero_of_finite_maximalSpectrum A)
 
 end TauCeti.IsAffinoidAlgebra
