@@ -461,6 +461,15 @@ lemma ker_map_simplexMap_succAbove (ι : Type u) (i : Fin (n + 2)) :
     ker_simplexMap_succAbove, Scheme.IdealSheafData.comap_ofIdealTop, Ideal.map_span,
     Set.image_singleton, mixedSimplexCoord_def]
 
+/-- For affine spaces over the simplex, the points over the face opposite to the vertex `i` are the
+zeros of the barycentric coordinate `t_i`. -/
+lemma mem_range_map_simplexMap_succAbove_iff {ι : Type u} {i : Fin (n + 2)}
+    {y : 𝔸(ι; 𝔸(ULift.{u} (Fin (n + 1)); S))} :
+    y ∈ Set.range (map ι (simplexMap S i.succAbove)) ↔
+      y ∉ 𝔸(ι; 𝔸(ULift.{u} (Fin (n + 1)); S)).basicOpen (mixedSimplexCoord ι S (n + 1) i) :=
+  (map ι (simplexMap S i.succAbove)).mem_range_iff_of_ker_eq_ofIdealTop_span_singleton
+    (ker_map_simplexMap_succAbove ι i)
+
 /-- **Inverse images of faces.** If the vertex `j` has only the preimage `i` under a map `φ` of
 vertices, then the face opposite to `i` is the inverse image of the face opposite to `j`, as a
 scheme pullback. -/

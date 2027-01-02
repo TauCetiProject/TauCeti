@@ -11,7 +11,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
 import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Section
@@ -30,7 +32,10 @@ quotient is exactly flatness of the restricted subscheme morphism
 (`TauCeti.flat_resLE_subschemeι_iff`).
 
 The ideal sheaf of a closed immersion pulled back along any pullback square is the inverse image
-of its ideal sheaf (`AlgebraicGeometry.Scheme.IdealSheafData.ker_eq_comap_of_isPullback`). Pulling
+of its ideal sheaf (`AlgebraicGeometry.Scheme.IdealSheafData.ker_eq_comap_of_isPullback`). If the
+equation of a closed subscheme pulls back to a product `a b`, its inverse image away from the zeros
+of `b` is the closed subscheme with equation `a`
+(`AlgebraicGeometry.isPullback_morphismRestrict_of_associated_mul`). Pulling
 back along a monomorphism `j` recovers the original ideal sheaf when its subscheme has closed
 composite with `j` (`AlgebraicGeometry.Scheme.IdealSheafData.comap_map_of_isClosedImmersion_comp`).
 Along a closed immersion, this applies to kernel ideal sheaves
@@ -145,6 +150,31 @@ the inverse image of the ideal sheaf of `i`. -/
 theorem ker_eq_comap_of_isPullback {P Y Z : Scheme.{u}} {i' : P ⟶ X} {g : P ⟶ Z} {f : X ⟶ Y}
     (i : Z ⟶ Y) [IsClosedImmersion i] (h : IsPullback i' g f i) : i'.ker = i.ker.comap f := by
   rw [← h.isoPullback_hom_fst, Scheme.Hom.ker_comp_of_isIso, ker_fst_of_isClosedImmersion]
+
+/-- **Inverse images of a divisor away from a residual divisor.** Let `i : D ⟶ X` and `i' : D' ⟶ Y`
+be the closed subschemes with equations `f` and `a`, and let `g : Y ⟶ X` be a morphism that
+restricts to a morphism `g' : D' ⟶ D`. If the pullback of `f` along `g` is, up to a unit, the
+product of `a` and a function `b`, then away from the zeros of `b` the inverse image of `D` is `D'`,
+as a scheme pullback. -/
+theorem _root_.AlgebraicGeometry.isPullback_morphismRestrict_of_associated_mul
+    {X Y D D' : Scheme.{u}} {i : D ⟶ X} {i' : D' ⟶ Y} [IsClosedImmersion i]
+    [IsClosedImmersion i'] {g : Y ⟶ X} {g' : D' ⟶ D}
+    (w : i' ≫ g = g' ≫ i) {f : Γ(X, ⊤)} {a b : Γ(Y, ⊤)}
+    (hi : i.ker = ofIdealTop (Ideal.span {f})) (hi' : i'.ker = ofIdealTop (Ideal.span {a}))
+    (h : Associated (g.appTop f) (a * b)) :
+    IsPullback (i' ∣_ Y.basicOpen b) ((i' ⁻¹ᵁ Y.basicOpen b).ι ≫ g') ((Y.basicOpen b).ι ≫ g) i := by
+  have H := isPullback_morphismRestrict i' (Y.basicOpen b)
+  have hu : IsUnit ((Y.basicOpen b).ι.appTop b) := by
+    rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
+    exact ((Y.basicOpen b).ι.isUnit_appLE_iff_le_preimage_basicOpen le_rfl _).mpr
+      (Y.basicOpen b).ι_preimage_self.ge
+  refine isPullback_of_isClosedImmersion _ _ _ _ (by rw [H.w_assoc, w, Category.assoc]) ?_
+  rw [ker_eq_comap_of_isPullback _ H, comap_comp, hi, hi']
+  simp only [comap_ofIdealTop, Ideal.map_span, Set.image_singleton]
+  have h' := h.map (Y.basicOpen b).ι.appTop.hom
+  rw [← Ideal.span_singleton_mul_right_unit hu ((Y.basicOpen b).ι.appTop a), ← map_mul]
+  exact congrArg _ (le_antisymm (Ideal.span_singleton_le_span_singleton.mpr h'.symm.dvd)
+    (Ideal.span_singleton_le_span_singleton.mpr h'.dvd))
 
 /-- A morphism between two closed immersions over the same base is an isomorphism
 over any open where the two defining ideal sheaves agree. -/
@@ -426,7 +456,7 @@ end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace TauCeti
 
-open AlgebraicGeometry AlgebraicGeometry.Scheme.IdealSheafData
+open _root_.AlgebraicGeometry AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {S X : Scheme.{u}}
 

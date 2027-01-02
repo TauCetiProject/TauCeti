@@ -20,7 +20,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.RingHom.StandardSyntomic
@@ -509,6 +508,19 @@ theorem height_eq_height_cubeForget_add_one [IsLocallyNoetherian S] (i : Fin (n 
   exact Order.height_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hsp)
     fun h ↦ hne (hsp.antisymm (Scheme.le_iff_specializes.mp h)).eq.symm)
 
+/-- Over a locally Noetherian base, a point `y` which is not generic in its fibre under a cubical
+coordinate projection `π` satisfies `dim {y}⁻ ≤ dim {π y}⁻`. -/
+theorem height_le_height_cubeForget_of_not_isFiberGenericPoint [IsLocallyNoetherian S]
+    (i : Fin (n + 1)) {y : 𝔸(ULift.{u} (Fin (n + 1)); S)}
+    (hy : ¬ (cubeForget S i).IsFiberGenericPoint y) :
+    Order.height y ≤ Order.height (cubeForget S i y) := by
+  obtain ⟨z, hz, hzy, hπ⟩ := (cubeForget S i).exists_isFiberGenericPoint_specializes y
+  have hlt : y < z := lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hzy) fun h ↦
+    hy ((hzy.antisymm (Scheme.le_iff_specializes.mp h)).eq ▸ hz)
+  have h := Order.height_add_one_le hlt
+  rw [height_eq_height_cubeForget_add_one i hz, hπ] at h
+  exact (ENat.add_le_add_iff_right ENat.one_ne_top).mp h
+
 /-- The exchange of the two affine factors identifies the map induced by a coordinate projection on
 affine spaces over the cubes with the coordinate projection of the cubes over an affine space. -/
 lemma isPullback_commIso_hom_map_cubeForget (σ : Type u) (i : Fin (n + 1)) :
@@ -750,29 +762,6 @@ lemma cubeConn_castSucc_appTop_cubeFaceEquation {j : Fin (n + 2)} {i : Fin (n + 
     (cubeConn S i.castSucc).appTop (cubeFaceEquation S j a) = cubeFaceEquation S j.succ a := by
   rw [cubeConn_appTop_cubeFaceEquation_of_ne h.ne', Fin.succAbove_succ_of_lt _ _ h]
 
-/-- Let `l` and `l'` be the two combined coordinates of a connection map `z = x + y - x y`. Away
-from the face at `1` in the coordinate `l'`, the inverse image of the face `z = 1` is the face at
-`1` in the coordinate `l`, as a scheme pullback. -/
-private lemma isPullback_morphismRestrict_cubeFace_one_cubeConn_aux {i : Fin (n + 1)}
-    {l l' : Fin (n + 2)}
-    (w : cubeFace S l 1 ≫ cubeConn S i = cubeForget S i ≫ cubeFace S i 1)
-    (h : (cubeConn S i).appTop (cubeFaceEquation S i 1) =
-      -(cubeFaceEquation S l 1 * cubeFaceEquation S l' 1)) :
-    letI U := 𝔸(ULift.{u} (Fin (n + 2)); S).basicOpen (cubeFaceEquation S l' 1)
-    IsPullback (cubeFace S l 1 ∣_ U) ((cubeFace S l 1 ⁻¹ᵁ U).ι ≫ cubeForget S i)
-      (U.ι ≫ cubeConn S i) (cubeFace S i 1) := by
-  set U := 𝔸(ULift.{u} (Fin (n + 2)); S).basicOpen (cubeFaceEquation S l' 1)
-  have H := isPullback_morphismRestrict (cubeFace S l 1) U
-  have hu : IsUnit (U.ι.appTop (cubeFaceEquation S l' 1)) := by
-    rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
-    exact (U.ι.isUnit_appLE_iff_le_preimage_basicOpen le_rfl _).mpr U.ι_preimage_self.ge
-  -- On `U` the equations `z - 1` and `x - 1` differ by a unit, so they generate the same ideal.
-  refine isPullback_of_isClosedImmersion _ _ _ _ (by rw [H.w_assoc, w, Category.assoc]) ?_
-  rw [Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ H, Scheme.IdealSheafData.comap_comp,
-    ker_cubeFace, ker_cubeFace]
-  simp only [Scheme.IdealSheafData.comap_ofIdealTop, Ideal.map_span, Set.image_singleton]
-  rw [h, map_neg, map_mul, Ideal.span_singleton_neg, Ideal.span_singleton_mul_right_unit hu]
-
 /-- Away from the face `y = 1`, the inverse image of the face `z = 1` under a connection map
 `z = x + y - x y` is the face `x = 1`, as a scheme pullback. -/
 lemma isPullback_morphismRestrict_cubeFace_castSucc_one_cubeConn (i : Fin (n + 1)) :
@@ -780,8 +769,10 @@ lemma isPullback_morphismRestrict_cubeFace_castSucc_one_cubeConn (i : Fin (n + 1
     IsPullback (cubeFace S i.castSucc 1 ∣_ U)
       ((cubeFace S i.castSucc 1 ⁻¹ᵁ U).ι ≫ cubeForget S i)
       (U.ι ≫ cubeConn S i) (cubeFace S i 1) :=
-  isPullback_morphismRestrict_cubeFace_one_cubeConn_aux (cubeFace_castSucc_one_cubeConn i)
-    (cubeConn_appTop_cubeFaceEquation_self_one i)
+  isPullback_morphismRestrict_of_associated_mul (cubeFace_castSucc_one_cubeConn i)
+    (ker_cubeFace i 1) (ker_cubeFace _ 1) (by
+      rw [cubeConn_appTop_cubeFaceEquation_self_one]
+      exact (Associated.refl _).neg_left)
 
 /-- Away from the face `x = 1`, the inverse image of the face `z = 1` under a connection map
 `z = x + y - x y` is the face `y = 1`, as a scheme pullback. -/
@@ -790,8 +781,10 @@ lemma isPullback_morphismRestrict_cubeFace_succ_one_cubeConn (i : Fin (n + 1)) :
     IsPullback (cubeFace S i.succ 1 ∣_ U)
       ((cubeFace S i.succ 1 ⁻¹ᵁ U).ι ≫ cubeForget S i)
       (U.ι ≫ cubeConn S i) (cubeFace S i 1) :=
-  isPullback_morphismRestrict_cubeFace_one_cubeConn_aux (cubeFace_succ_one_cubeConn i)
-    (by rw [cubeConn_appTop_cubeFaceEquation_self_one, mul_comm])
+  isPullback_morphismRestrict_of_associated_mul (cubeFace_succ_one_cubeConn i)
+    (ker_cubeFace i 1) (ker_cubeFace _ 1) (by
+      rw [cubeConn_appTop_cubeFaceEquation_self_one, mul_comm]
+      exact (Associated.refl _).neg_left)
 
 /-- Two connection maps commute, up to reindexing. For `i = j` this is the associativity of
 `x + y - x y`. -/
