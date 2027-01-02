@@ -53,10 +53,76 @@ theorem root'_eq_zero_of_root_eq_smul_add_smul {i j k : ι} (hi : P.root' i v = 
   simp only [root'] at hi hj ⊢
   simp [h, hi, hj]
 
-/-- The root pairing of the roots that vanish on the vector `v` of the coweight space. -/
-abbrev leviPairing : RootPairing {i // P.root' i v = 0} R M N :=
+/-- The root pairing of the roots that vanish on the vector `v` of the coweight space: the root
+pairing on the same weight and coweight spaces, with the same pairing, whose roots are the roots
+that vanish on `v` and whose coroots are their coroots. -/
+def leviPairing : RootPairing {i // P.root' i v = 0} R M N :=
   P.restrictIdx (fun i ↦ P.root' i v = 0) fun _ hi j ↦ by
     rw [root'_reflectionPerm_apply_of_root'_eq_zero hi j]
+
+/-- The root pairing of the roots that vanish on `v` is the restriction of `P` to these roots. -/
+theorem leviPairing_def : P.leviPairing v =
+    P.restrictIdx (fun i ↦ P.root' i v = 0) fun _ hi j ↦ by
+      rw [root'_reflectionPerm_apply_of_root'_eq_zero hi j] :=
+  (rfl)
+
+@[simp]
+theorem leviPairing_toLinearMap : (P.leviPairing v).toLinearMap = P.toLinearMap :=
+  P.restrictIdx_toLinearMap _ _
+
+@[simp]
+theorem leviPairing_root (i : {i // P.root' i v = 0}) : (P.leviPairing v).root i = P.root i :=
+  P.restrictIdx_root _ _ i
+
+@[simp]
+theorem leviPairing_coroot (i : {i // P.root' i v = 0}) :
+    (P.leviPairing v).coroot i = P.coroot i :=
+  P.restrictIdx_coroot _ _ i
+
+@[simp]
+theorem coe_leviPairing_reflectionPerm (i j : {i // P.root' i v = 0}) :
+    ((P.leviPairing v).reflectionPerm i j : ι) = P.reflectionPerm i j :=
+  P.coe_restrictIdx_reflectionPerm _ _ i j
+
+@[simp]
+theorem leviPairing_pairing (i j : {i // P.root' i v = 0}) :
+    (P.leviPairing v).pairing i j = P.pairing i j :=
+  P.restrictIdx_pairing _ _ i j
+
+@[simp]
+theorem leviPairing_root' (i : {i // P.root' i v = 0}) :
+    (P.leviPairing v).root' i = P.root' i :=
+  P.restrictIdx_root' _ _ i
+
+@[simp]
+theorem leviPairing_coroot' (i : {i // P.root' i v = 0}) :
+    (P.leviPairing v).coroot' i = P.coroot' i :=
+  P.restrictIdx_coroot' _ _ i
+
+@[simp]
+theorem leviPairing_reflection (i : {i // P.root' i v = 0}) :
+    (P.leviPairing v).reflection i = P.reflection i :=
+  P.restrictIdx_reflection _ _ i
+
+@[simp]
+theorem leviPairing_coreflection (i : {i // P.root' i v = 0}) :
+    (P.leviPairing v).coreflection i = P.coreflection i :=
+  P.restrictIdx_coreflection _ _ i
+
+instance {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S] :
+    (P.leviPairing v).IsValuedIn S :=
+  inferInstanceAs ((P.restrictIdx _ _).IsValuedIn S)
+
+@[simp]
+theorem leviPairing_pairingIn {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S]
+    (i j : {i // P.root' i v = 0}) : (P.leviPairing v).pairingIn S i j = P.pairingIn S i j :=
+  P.restrictIdx_pairingIn _ _ i j
+
+instance [P.IsReduced] : (P.leviPairing v).IsReduced :=
+  inferInstanceAs (P.restrictIdx _ _).IsReduced
+
+instance [P.flip.IsReduced] : (P.leviPairing v).flip.IsReduced :=
+  inferInstanceAs (P.restrictIdx _ _).flip.IsReduced
 
 variable {P v} in
 /-- A root that vanishes on `v` is indivisible among the roots that vanish on `v` if and only if it
