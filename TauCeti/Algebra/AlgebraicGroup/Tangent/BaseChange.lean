@@ -46,6 +46,11 @@ along an arbitrary affine `S' = Spec S → Spec R`, including the reduction maps
   class of `w ∈ S ⊗[R] A` to the base change of the universal displacement applied to `w`.
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv_baseChange_cotangentSpaceMap`: naturality in
   bialgebra morphisms `A → A'`.
+* `BialgHom.dualCotangentMap_comp_cotangentSpaceBaseChangeEquiv_symm`: the same for the
+  differentials of a morphism and of its base change, on duals of cotangent spaces.
+* `BialgHom.dualCotangentMap_baseChange_injective_of_cotangentSpaceMap_surjective`: if a
+  morphism is surjective on cotangent spaces, for instance a closed immersion, then its differential
+  is injective after every base change.
 * `TauCeti.Bialgebra.baseChange_cotangentMap_mul`: the base change of the universal displacement
   satisfies the Leibniz rule for the action through the counit of `S ⊗[R] A`.
 
@@ -231,6 +236,38 @@ theorem cotangentSpaceBaseChangeEquiv_baseChange_cotangentSpaceMap (φ : A →�
   | tmul s c =>
     obtain ⟨a, rfl⟩ := cotangentMap_surjective R A c
     simp [_root_.Bialgebra.TensorProduct.map_tmul]
+
+/-- Under the identification of the cotangent space of a base change with the base change of the
+cotangent space, the differential of the base change of `φ` is precomposition with the base change
+of the map that `φ` induces on cotangent spaces. -/
+theorem _root_.BialgHom.dualCotangentMap_comp_cotangentSpaceBaseChangeEquiv_symm (φ : A →ₐc[R] A')
+    (ψ : S ⊗[R] CotangentSpace R A' →ₗ[S] S) :
+    Derivation.dualCotangentMap (_root_.Bialgebra.TensorProduct.map (.id S S) φ)
+        (ψ ∘ₗ (cotangentSpaceBaseChangeEquiv R S A').symm.toLinearMap) =
+      (ψ ∘ₗ (cotangentSpaceMap φ).baseChange S) ∘ₗ
+        (cotangentSpaceBaseChangeEquiv R S A).symm.toLinearMap := by
+  refine LinearMap.ext fun z ↦ ?_
+  obtain ⟨z, rfl⟩ := (cotangentSpaceBaseChangeEquiv R S A).surjective z
+  rw [Derivation.dualCotangentMap_eq_dualMap, LinearMap.dualMap_apply]
+  simp [← cotangentSpaceBaseChangeEquiv_baseChange_cotangentSpaceMap]
+
+variable (S) in
+/-- If a morphism is surjective on cotangent spaces, for instance a closed immersion
+(`TauCeti.Bialgebra.cotangentSpaceMap_surjective`), then its differential is injective after every
+base change. -/
+theorem _root_.BialgHom.dualCotangentMap_baseChange_injective_of_cotangentSpaceMap_surjective
+    (φ : A →ₐc[R] A') (hφ : Function.Surjective (cotangentSpaceMap φ)) : Function.Injective
+      (Derivation.dualCotangentMap (_root_.Bialgebra.TensorProduct.map (.id S S) φ)) := by
+  rw [Derivation.dualCotangentMap_eq_dualMap]
+  refine LinearMap.dualMap_injective_of_surjective
+    (.of_comp (g := cotangentSpaceBaseChangeEquiv R S A) ?_)
+  have h : cotangentSpaceMap (_root_.Bialgebra.TensorProduct.map (.id S S) φ) ∘
+      cotangentSpaceBaseChangeEquiv R S A =
+        cotangentSpaceBaseChangeEquiv R S A' ∘ (cotangentSpaceMap φ).baseChange S :=
+    funext fun z ↦ (cotangentSpaceBaseChangeEquiv_baseChange_cotangentSpaceMap φ z).symm
+  rw [h]
+  exact (cotangentSpaceBaseChangeEquiv R S A').surjective.comp
+    (LinearMap.lTensor_surjective S hφ)
 
 end Map
 

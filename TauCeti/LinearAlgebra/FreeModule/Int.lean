@@ -18,6 +18,7 @@ import Mathlib.LinearAlgebra.FreeModule.ModN
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.Algebra.Module.Torsion.Finite
 import Mathlib.RingTheory.Int.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.OneAddSmul
 
@@ -49,6 +50,10 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 
 * `LinearMap.finiteIndex_range_of_injective`: the image of an injective map between finitely
   generated abelian groups of equal rank has finite index.
+* `LinearMap.finite_quotient_range_toMultiplicative_of_injective`: so the cokernel, written
+  multiplicatively, is finite.
+* `LinearMap.injective_of_finiteIndex_range`: conversely, a map from a finitely generated free
+  abelian group to one of equal rank is injective if its image has finite index.
 * `LinearMap.exists_comp_eq_nsmul_id_of_injective`: an injective map between finitely generated
   abelian groups of equal rank has an inverse up to multiplication by a nonzero natural
   number.
@@ -125,6 +130,30 @@ theorem finiteIndex_range_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] 
   have : Finite (N ⧸ (range f).toAddSubgroup) := ‹Finite (N ⧸ range f)›
   exact AddSubgroup.finiteIndex_of_finite_quotient
 
+/-- The cokernel of an injective `ℤ`-linear map into a finitely generated abelian group of the same
+rank is finite. Here the cokernel is written multiplicatively, as for the characters of
+diagonalizable groups. -/
+theorem finite_quotient_range_toMultiplicative_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] N}
+    (hf : Function.Injective f) (hrank : Module.finrank ℤ M = Module.finrank ℤ N) :
+    Finite (Multiplicative N ⧸ f.toAddMonoidHom.toMultiplicative.range) := by
+  rw [← Subgroup.finiteIndex_iff_finite_quotient, MonoidHom.coe_toMultiplicative_range,
+    AddSubgroup.finiteIndex_toSubgroup_iff, ← range_toAddSubgroup]
+  exact finiteIndex_range_of_injective hf hrank
+
+/-- A `ℤ`-linear map from a finitely generated free abelian group to an abelian group of the same
+rank is injective if its image has finite index. -/
+theorem injective_of_finiteIndex_range [Module.Free ℤ M] [Module.Finite ℤ M]
+    {f : M →ₗ[ℤ] N} (hf : (range f).toAddSubgroup.FiniteIndex)
+    (hrank : Module.finrank ℤ M = Module.finrank ℤ N) : Function.Injective f := by
+  -- The quotient module is by definition the quotient by the underlying additive subgroup.
+  have : Finite (N ⧸ range f) := (range f).toAddSubgroup.finite_quotient_of_finiteIndex
+  have : Module.Finite ℤ N := .of_submodule_quotient (range f)
+  have h₀ : Module.finrank ℤ (N ⧸ range f) = 0 :=
+    Module.finrank_eq_zero_iff_isTorsion.mpr Module.isTorsion_of_finite
+  have h₁ := (range f).finrank_quotient_add_finrank
+  have h₂ := f.finrank_range_add_finrank_ker
+  exact ker_eq_bot.mp (Submodule.finrank_eq_zero.mp (by lia))
+
 /-- An injective `ℤ`-linear map into a finitely generated abelian group of the same rank
 has an inverse up to multiplication by a nonzero natural number `c`. -/
 theorem exists_comp_eq_nsmul_id_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] N}
@@ -154,19 +183,13 @@ theorem index_range_eq_natAbs_det_toMatrix {ι : Type*} [Fintype ι] [DecidableE
       rw [← Matrix.exists_mulVec_eq_zero_iff]
       refine ⟨fun i ↦ b.repr v i, by simpa, ?_⟩
       simpa [toMatrix_mulVec_repr] using hv
-    rw [hdet, Int.natAbs_zero, AddSubgroup.index_eq_zero_iff_infinite]
-    refine not_finite_iff_infinite.mp fun h ↦ ?_
+    rw [hdet, Int.natAbs_zero]
+    by_contra h
     have := Module.Finite.of_basis b
     have := Module.Finite.of_basis c
-    have := Module.Free.of_basis c
     have := Module.Free.of_basis b
-    have h1 := (Submodule.finiteQuotient_iff (range f)).mp h
-    have h2 := (ker f).finrank_quotient_add_finrank
-    rw [f.quotKerEquivRange.finrank_eq] at h2
-    have h3 : 0 < Module.finrank ℤ (ker f) :=
-      Module.finrank_pos_iff_exists_ne_zero.mpr ⟨⟨v, hv⟩, by simpa using hv0⟩
-    rw [h1, Module.finrank_eq_card_basis b, Module.finrank_eq_card_basis c] at h2
-    lia
+    exact hf (injective_of_finiteIndex_range ⟨h⟩
+      (by rw [Module.finrank_eq_card_basis b, Module.finrank_eq_card_basis c]))
   rw [AddSubgroup.index_eq_natAbs_det c (range f).toAddSubgroup
     (b.map (LinearEquiv.ofInjective f hf)), Module.Basis.det_apply]
   congr 2

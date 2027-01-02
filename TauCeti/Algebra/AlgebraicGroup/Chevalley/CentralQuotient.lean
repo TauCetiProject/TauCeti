@@ -6,13 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ConjugationWeight
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.RootGroups
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.HopfBaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Central.Quotient
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Flat
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cover
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Generation
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
 # Central quotients of the Chevalley group schemes over `ℤ`
@@ -32,6 +39,13 @@ weight lattice. The kernels are group schemes over `ℤ`, such as `μₙ`, which
 primes dividing their orders. The quotient represents the fppf quotient, and it commutes with base
 change to every commutative ring.
 
+If `Q` is a root datum with a morphism to the root datum of `D`, where both have the same rank, then
+such a quotient is a split reductive group scheme over `ℤ` with root datum `Q`. The morphism is
+injective on characters, as the root datum of `D` is semisimple. For a lattice between the root
+lattice and `X`, the root datum `Q` and the morphism are constructed in
+`TauCeti.LinearAlgebra.RootSystem.Sublattice` (`RootPairing.comapWeight`,
+`RootPairing.comapWeightHom`).
+
 ## Main results
 
 * `TauCeti.DynkinType.ChevalleyDatum.isCentral_torusLatticeKernel_iff`,
@@ -47,10 +61,13 @@ change to every commutative ring.
 * `TauCeti.DynkinType.ChevalleyDatum.coinvariantsι_comp_rootSubgroupCoordinateMap_surjective`,
   `hasConjugationWeight_coinvariantsι_comp_rootSubgroupCoordinateMap`: the root subgroups of the
   quotient.
+* `TauCeti.DynkinType.ChevalleyDatum.exists_reductive_rootGroups`: a split reductive group scheme
+  over `ℤ` with root datum `Q`, and a central isogeny to it from `G_D` that is compatible with the
+  tori and the root groups.
 
 ## References
 
-* B. Conrad, *Reductive group schemes*, §3.3 and Theorem 6.1.16(1).
+* B. Conrad, *Reductive group schemes*, §3.3, Theorem 6.1.16(1) and §6.3.
 * M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXII, §4, and Exposé XXV.
 * R. Steinberg, *Lectures on Chevalley Groups*, Chapter 3.
 -/
@@ -225,5 +242,34 @@ theorem hasConjugationWeight_coinvariantsι_comp_rootSubgroupCoordinateMap
   rw [_root_.CommHopfAlgCat.hom_comp]
   exact BialgHom.hasConjugationWeight_quotientDiagonalizableMap _ _ p hp h
     (hβ ▸ D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
+
+/-- **Split reductive groups over `ℤ` for the root data that map to a Chevalley datum.** Let `Q` be
+a root datum with a morphism `φ` to the root datum of the Chevalley datum `D`, where both have the
+same rank. Then there are a reductive group scheme over `ℤ`, a split maximal torus of it with a
+system of root groups for `Q`, and a central isogeny `f` to it from the group scheme of `D`. The
+isogeny restricts to the homomorphism of tori given by `φ` and has the same kernel, and the root
+groups for `Q` are those of `D` followed by `f`. -/
+theorem exists_reductive_rootGroups {ι Y : Type*} [AddCommGroup Y]
+    {Q : RootDatum ι (ULift.{0} (Fin t.rank) →₀ ℤ) Y} (φ : Q.Hom D.coordinateRootDatum) :
+    ∃ (K : FiniteTypeCommHopfAlgCat.{0, 0} ℤ) (T : SplitMaximalTorus ℤ K.obj t.rank)
+      (f : K.obj ⟶ D.coordinateHopfAlgebra), reductiveCommHopfAlgPropertyOver ℤ K ∧
+        CommHopfAlgCat.IsCentralIsogeny f ∧
+        CommHopfAlgCat.kernelHopfIdeal f = D.splitMaximalTorus.torusKernel φ ∧
+        (MonoidAlgebra.mapDomainBialgHom ℤ φ.weightMap.toAddMonoidHom.toMultiplicative).comp
+          T.coordinateMap.hom = D.splitMaximalTorus.coordinateMap.hom.comp f.hom ∧
+        ∃ E : T.RootGroups Q, ∀ i, E.rootHom i = f ≫ D.rootGroups.rootHom (φ.indexEquiv i) :=
+  have hφ : Function.Injective φ.weightMap :=
+    φ.injective_weightMap_of_finite_quotient_rootSpan rfl <|
+      D.coordinateRootDatum.finite_quotient_rootSpan_of_corootKer_eq_bot
+        D.corootKer_coordinateRootDatum
+  ⟨_, _, _,
+    D.rootGroups.reductiveCommHopfAlgPropertyOver_centralQuotient
+      (fun k _ _ _ ↦
+        D.reductiveCommHopfAlgPropertyOver_coordinateHopfAlgebra.connectedSpace_baseChange k) φ hφ,
+    D.rootGroups.isCentralIsogeny_centralQuotientι _ φ hφ,
+    D.rootGroups.kernelHopfIdeal_centralQuotientι _ φ hφ,
+    D.rootGroups.mapDomainBialgHom_comp_centralQuotientTorus_coordinateMap _ φ hφ,
+    D.rootGroups.centralQuotientRootGroups _ φ hφ,
+    D.rootGroups.centralQuotientRootGroups_rootHom _ φ hφ⟩
 
 end TauCeti.DynkinType.ChevalleyDatum

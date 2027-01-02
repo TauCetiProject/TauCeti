@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
@@ -13,6 +15,7 @@ import Mathlib.RingTheory.Spectrum.Prime.Chevalley
 import Mathlib.Topology.Connected.CardComponents
 import TauCeti.Algebra.TensorProduct.CommonOverfield
 import TauCeti.RingTheory.Idempotents.Connected.ScalarExtension
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.ConnectedComponents
@@ -60,6 +63,10 @@ The scheme-theoretic counterparts, for schemes in a single universe, are
   rational point is geometrically connected.
 * `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_forall_field`: the tensor product of a
   connected algebra and a geometrically connected algebra is connected.
+* `TauCeti.connectedSpace_primeSpectrum_tensorProduct_of_tower`: connectedness of
+  `K ⊗[R] A` descends to `k ⊗[R] A` for a faithfully flat algebra `K` over `k`.
+* `AlgHom.connectedSpace_primeSpectrum_tensorProduct_of_faithfullyFlat`: connectedness of
+  `k ⊗[R] B` descends to `k ⊗[R] A` along a faithfully flat homomorphism `A → B` of `R`-algebras.
 
 ## References
 
@@ -200,5 +207,28 @@ theorem connectedSpace_primeSpectrum_tensorProduct_of_forall_field
     exact TopologicalSpace.Opens.ext (Set.image_eq_empty.mp (by rw [← hcompl, h, Set.compl_univ]))
 
 end TensorProduct
+
+/-- Let `R → k → K` be a tower of commutative rings with `K` faithfully flat over `k`, for instance
+an extension of fields, and let `A` be a commutative `R`-algebra. If the spectrum of `K ⊗[R] A` is
+connected, then so is that of `k ⊗[R] A`. -/
+theorem connectedSpace_primeSpectrum_tensorProduct_of_tower (R k K A : Type*) [CommRing R]
+    [CommRing k] [CommRing K] [CommRing A] [Algebra R k] [Algebra R K] [Algebra k K]
+    [IsScalarTower R k K] [Module.FaithfullyFlat k K] [Algebra R A]
+    [ConnectedSpace (PrimeSpectrum (K ⊗[R] A))] :
+    ConnectedSpace (PrimeSpectrum (k ⊗[R] A)) :=
+  (Algebra.TensorProduct.map (Algebra.ofId k K) (.id R A)).toRingHom
+    |>.connectedSpace_primeSpectrum_of_injective
+      (RingHom.FaithfullyFlat.tensorProductMap (RingHom.faithfullyFlat_algebraMap_iff.mpr ‹_›)
+        (.of_bijective Function.bijective_id)).injective
+
+/-- **Connected base changes descend along faithfully flat algebra homomorphisms.** Let `f : A → B`
+be a faithfully flat homomorphism of commutative `R`-algebras, and let `k` be a commutative
+`R`-algebra. If the spectrum of `k ⊗[R] B` is connected, then so is that of `k ⊗[R] A`. -/
+theorem _root_.AlgHom.connectedSpace_primeSpectrum_tensorProduct_of_faithfullyFlat
+    {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (f : A →ₐ[R] B) (hf : f.toRingHom.FaithfullyFlat) (k : Type*) [CommRing k] [Algebra R k]
+    [ConnectedSpace (PrimeSpectrum (k ⊗[R] B))] : ConnectedSpace (PrimeSpectrum (k ⊗[R] A)) :=
+  (Algebra.TensorProduct.lTensor (S := k) k f).toRingHom
+    |>.connectedSpace_primeSpectrum_of_injective (hf.lTensor (S := k) k).injective
 
 end TauCeti

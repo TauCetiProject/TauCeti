@@ -7,15 +7,22 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Fiberwise
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
+import TauCeti.RingTheory.Idempotents.Connected.Geometric
+import TauCeti.RingTheory.LocalRing.Card
 
 /-!
 # Centralizers of regular cocharacters in a group with root groups
@@ -34,6 +41,10 @@ compared with `T_k` on Lie algebras. There the weights of `T_k` are `1`, with we
 Over `R` the torus `T` is a flat closed subgroup of the centralizer, and the two have the same
 fibres. The group is not assumed to be flat or reductive.
 
+On points, the centralizer of a regular cocharacter in `G(A)` is `T(A)` for every commutative
+`k`-algebra `A`. If `k` is infinite, then a regular cocharacter exists and is determined by its
+values at the points of `𝔾ₘ`, so `T(k)` is its own centralizer in `G(k)`.
+
 If `G` is itself a connected group of finite type over a field, then it is smooth, and `T` is the
 centralizer in `G` of its regular cocharacters. There is no condition on the characteristic.
 
@@ -46,8 +57,12 @@ In the namespace `TauCeti.SplitMaximalTorus.RootGroups`:
 * `leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_connectedSpace`: if the
   geometric fibres of `G` are connected, then `T` is the centralizer of its regular cocharacters
   over `R`.
-* `leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: the same for a connected group over a
-  field.
+* `levi_cocharacter_eq_range_of_forall_pairing_ne_zero`: if `G_k` is connected, then the
+  centralizer of a regular cocharacter in `G(A)` is `T(A)`, for every commutative `k`-algebra `A`.
+* `mem_range_mapDomain_of_forall_commute`: if `G_k` is connected and `k` is infinite, then `T(k)`
+  is its own centralizer in `G(k)`.
+* `leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: if `G` is a connected group of finite type
+  over a field, then `T` is the centralizer in `G` of its regular cocharacters.
 
 ## References
 
@@ -130,21 +145,63 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_connectedSp
   refine HopfIdeal.eq_of_le_of_forall_residueField
     (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ) fun p ↦ ?_
   -- The fibre of `G` at `p` is connected, because its geometric fibre is.
-  have : ConnectedSpace (PrimeSpectrum (p.asIdeal.ResidueField ⊗[R] H)) := by
-    have := hconn (AlgebraicClosure p.asIdeal.ResidueField)
-    let c := Algebra.TensorProduct.cancelBaseChange R p.asIdeal.ResidueField
-      (AlgebraicClosure p.asIdeal.ResidueField) (AlgebraicClosure p.asIdeal.ResidueField) H
-    exact (c.toRingEquiv.toRingHom.comp
-      (Algebra.TensorProduct.includeRight (R := p.asIdeal.ResidueField)
-        (A := AlgebraicClosure p.asIdeal.ResidueField)
-        (B := p.asIdeal.ResidueField ⊗[R] H)).toRingHom).connectedSpace_primeSpectrum_of_injective
-          (c.injective.comp (Algebra.TensorProduct.includeRight_injective
-            (FaithfulSMul.algebraMap_injective _ _)))
+  have := hconn (AlgebraicClosure p.asIdeal.ResidueField)
+  have : ConnectedSpace (PrimeSpectrum (p.asIdeal.ResidueField ⊗[R] H)) :=
+    connectedSpace_primeSpectrum_tensorProduct_of_tower R _
+      (AlgebraicClosure p.asIdeal.ResidueField) H
   have key := D.leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal
     p.asIdeal.ResidueField hψ
   rw [definingIdeal_baseChange, hom_baseChange_coordinateMap,
     BialgHom.cocharacter_monoidAlgebraBaseChange] at key
   exact (Cocharacter.baseChangeHopfIdeal_leviDefiningHopfIdeal _).trans key
+
+/-- **The centralizer of a regular cocharacter on points.** Let `G` be of finite type over `R` with
+projective cotangent space, `k` a field over `R` with `G_k` connected, and `ψ` a cocharacter of `T`
+with `⟨α, ψ⟩ ≠ 0` for every root `α`. Then the centralizer of `ψ` in `G(A)` is `T(A)`, for every
+commutative `k`-algebra `A`. -/
+theorem levi_cocharacter_eq_range_of_forall_pairing_ne_zero
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+    (hψ : ∀ i, DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ≠ 0)
+    {A : Type*} [CommRing A] [Algebra k A] [Algebra R A] [IsScalarTower R k A] :
+    Cocharacter.levi A (T.coordinateMap.hom.cocharacter ψ) =
+      (T.coordinateMap.hom.mapDomain (A := A)).range := by
+  have hk : Cocharacter.levi A ((T.baseChange k).coordinateMap.hom.cocharacter ψ) =
+      CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.baseChange (K := k) H)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := k) T.definingIdeal) (CommAlgCat.of k A) := by
+    rw [← definingIdeal_baseChange,
+      ← D.leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal k hψ]
+    exact (Cocharacter.quotientPointsSubgroup_leviDefiningHopfIdeal _ (CommAlgCat.of k A)).symm
+  have hT := quotientPointsSubgroup_kerOfSurjective_eq_range T.coordinateMap.hom T.surjective
+    (CommAlgCat.of R A)
+  rw [← T.definingIdeal_eq_kerOfSurjective] at hT
+  ext g
+  rw [← Cocharacter.baseChangePointsMulEquiv_mem_levi_iff (S := k),
+    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap, hk]
+  exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem (K := k)
+    T.definingIdeal g).symm.trans (SetLike.ext_iff.mp hT g)
+
+variable {k}
+
+/-- **The torus is its own centralizer on points.** Let `G` be of finite type over `R` with
+projective cotangent space, and let `k` be an infinite field over `R` with `G_k` connected. Then a
+point of `G` over `k` which commutes with the points of `T` over `k` is a point of `T`. -/
+theorem mem_range_mapDomain_of_forall_commute [Infinite k] {g : WithConv (H →ₐ[R] k)}
+    (hg : ∀ t, Commute (T.coordinateMap.hom.mapDomain t) g) :
+    g ∈ (T.coordinateMap.hom.mapDomain (A := k)).range := by
+  have := (algebraMap R k).domain_nontrivial
+  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
+    D.nontrivialAdjointWeights_eq_range_root.ge
+  -- No root kills the cocharacter `ψ`.
+  obtain ⟨ψ, hψ⟩ := SplitTorus.exists_forall_pairing_ne_zero
+    (Set.finite_range fun i ↦ Multiplicative.ofAdd (P.root i))
+      (by rintro ⟨i, hi⟩; exact P.ne_zero i (ofAdd_eq_one.mp hi))
+  rw [← D.levi_cocharacter_eq_range_of_forall_pairing_ne_zero k fun i ↦ hψ _ ⟨i, rfl⟩]
+  refine BialgHom.mem_levi_of_infinite_commute_pointsHom _ ?_
+  have hc (c : kˣ) :
+      Commute g (Cocharacter.pointsHom k (T.coordinateMap.hom.cocharacter ψ) c) := by
+    rw [BialgHom.pointsHom_cocharacter]
+    exact (hg _).symm
+  simpa only [hc, Set.ofPred_true] using Set.infinite_univ (α := kˣ)
 
 end BaseChange
 

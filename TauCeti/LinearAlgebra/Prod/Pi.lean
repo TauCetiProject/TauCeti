@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Linear maps into the product of a module and a finite family of modules
@@ -18,6 +20,9 @@ each composed with `f` or `g i`.
 ## Main results
 
 * `LinearMap.comp_prod_pi`: this formula.
+* `LinearMap.comp_baseChange_prod_pi`, `LinearMap.ext_baseChange_prod_pi`: a linear map on a base
+  change of `W × ∀ i, U i`, composed with the base change of `f.prod (pi g)`, is the sum of its
+  components, and it is determined by these components.
 * `LinearMap.range_dualMap_prod_pi`: over a commutative semiring, the range of the dual of
   `f.prod (pi g)` is the sum of the ranges of the duals of `f` and of the `g i`.
 * `LinearMap.injective_comp_add_sum_comp_of_smul`: let a monoid `S` act on an additive group `M`
@@ -46,6 +51,42 @@ theorem comp_prod_pi [DecidableEq ι] (ψ : W × (∀ i, U i) →ₗ[R] M) (f : 
   conv_lhs => rw [← coprod_comp_inl_inr ψ, coprod_comp_prod, h, lsum_apply]
   ext v
   simp
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable {R S V W M ι : Type*} {U : ι → Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+  [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W] [∀ i, AddCommMonoid (U i)]
+  [∀ i, Module R (U i)] [AddCommMonoid M] [Module S M] [DecidableEq ι]
+
+/-- A linear map on a base change of `W × ∀ i, U i`, composed with the base change of
+`f.prod (pi g)`, is the sum of its components, each composed with the base change of `f` or `g i`.
+-/
+theorem comp_baseChange_prod_pi [Fintype ι] (ψ : S ⊗[R] (W × ∀ i, U i) →ₗ[S] M) (f : V →ₗ[R] W)
+    (g : ∀ i, V →ₗ[R] U i) :
+    ψ ∘ₗ (f.prod (pi g)).baseChange S =
+      (ψ ∘ₗ (inl R W (∀ i, U i)).baseChange S) ∘ₗ f.baseChange S +
+        ∑ i, (ψ ∘ₗ (inr R W (∀ i, U i) ∘ₗ single R U i).baseChange S) ∘ₗ (g i).baseChange S := by
+  have h : f.prod (pi g) = inl R W (∀ i, U i) ∘ₗ f +
+      ∑ i, (inr R W (∀ i, U i) ∘ₗ single R U i) ∘ₗ g i := by
+    simpa only [id_comp, comp_assoc] using comp_prod_pi id f g
+  ext v
+  simp [h, baseChange_comp, baseChange_sum]
+
+/-- Linear maps on a base change of `W × ∀ i, U i` are equal if their components are. -/
+theorem ext_baseChange_prod_pi [Finite ι] {φ ψ : S ⊗[R] (W × ∀ i, U i) →ₗ[S] M}
+    (h₁ : φ ∘ₗ (inl R W (∀ i, U i)).baseChange S = ψ ∘ₗ (inl R W (∀ i, U i)).baseChange S)
+    (h₂ : ∀ i, φ ∘ₗ (inr R W (∀ i, U i) ∘ₗ single R U i).baseChange S =
+      ψ ∘ₗ (inr R W (∀ i, U i) ∘ₗ single R U i).baseChange S) : φ = ψ := by
+  let := Module.compHom M (algebraMap R S)
+  have := IsScalarTower.of_compHom R S M
+  refine TensorProduct.AlgebraTensorModule.curry_injective
+    (ext_ring (prod_ext (LinearMap.ext fun w ↦ ?_) (pi_ext' fun i ↦ LinearMap.ext fun w ↦ ?_)))
+  · simpa using congr($h₁ (1 ⊗ₜ w))
+  · simpa using congr($(h₂ i) (1 ⊗ₜ w))
+
+end BaseChange
 
 /-- For a finite family of linear maps over a commutative semiring, the range of the dual of
 `f.prod (pi g)` is the sum of the ranges of the duals of `f` and of the `g i`. -/

@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
+import TauCeti.RingTheory.Finiteness.FiniteProjectiveDescent
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -34,6 +35,8 @@ finitely presented or quasi-compact.
 * `AlgebraicGeometry.Smooth.of_comp_surjective`: smoothness descends along a flat surjection
   on the source when the resulting morphism is locally of finite presentation.
 * `Algebra.Smooth.of_smooth_of_faithfullyFlat`: a finitely presented algebra is smooth if a
+  faithfully flat algebra over it is smooth over the base.
+* `Algebra.Smooth.of_finite_of_faithfullyFlat`: an algebra of finite type is smooth if a finite
   faithfully flat algebra over it is smooth over the base.
 * `AlgHom.smooth_range_of_faithfullyFlat`: over a Noetherian ring, the range of an algebra map from
   an algebra of finite type into a smooth algebra is smooth if the target is faithfully flat over
@@ -146,6 +149,19 @@ theorem _root_.Algebra.Smooth.of_smooth_of_faithfullyFlat (R : Type u) (A : Type
   exact ((RingHom.Smooth.of_bijective ULift.ringEquiv.symm.bijective).comp
     (smooth_of_smooth_comp_of_faithfullyFlat hf hg h)).comp
       (.of_bijective ULift.ringEquiv.bijective)
+
+/-- **Smoothness descends along finite faithfully flat extensions of the algebra.** Let `A` be an
+`R`-algebra of finite type and `B` a finite faithfully flat `A`-algebra. If `B` is smooth over `R`,
+then so is `A`. Here the finite presentation of `A` follows from that of `B`. -/
+theorem _root_.Algebra.Smooth.of_finite_of_faithfullyFlat (R : Type u) (A : Type v) (B : Type w)
+    [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra A B] [Algebra R B]
+    [IsScalarTower R A B] [Algebra.FiniteType R A] [Algebra.Smooth R B] [Module.Finite A B]
+    [Module.FaithfullyFlat A B] : Algebra.Smooth R A := by
+  have : Algebra.FinitePresentation A B := .of_restrict_scalars_finitePresentation R A B
+  have : Module.FinitePresentation A B := .of_finite_of_finitePresentation A B
+  have : Module.Projective A B := Module.Flat.projective_of_finitePresentation
+  have : Algebra.FinitePresentation R A := .of_finite_projective_of_faithfullyFlat (B := B)
+  exact .of_smooth_of_faithfullyFlat R A B
 
 /-- **The range of an algebra map into a smooth algebra is smooth if the target is faithfully flat
 over it.** Here the source is of finite type over a Noetherian ring. -/
