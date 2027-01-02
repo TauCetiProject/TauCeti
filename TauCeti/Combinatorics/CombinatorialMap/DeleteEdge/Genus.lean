@@ -20,6 +20,9 @@ Euler's formula, including when a whole single-edge component is lost.
 * `isPlanar_component_deleteEdge` shows that deletion preserves componentwise planarity.
 * `IsPlanar.deleteEdge_of_σ_eq` gives planarity after deleting a pendant edge when another
   edge remains.
+* `IsSubmapOn.totalGenus_le` extends monotonicity to arbitrary submaps by deleting the
+  omitted edges one at a time. In particular, connected submaps of planar maps are planar
+  (`IsSubmapOn.isPlanar`).
 -/
 
 public section
@@ -77,5 +80,47 @@ theorem IsPlanar.deleteEdge_of_σ_eq (hM : M.IsPlanar) {a : D} (ha : a = r ∨ a
   rw [(eulerChar_eq_two_mul_card_connectedComponent_iff _).2 hM.isPlanar_component_deleteEdge,
     (isConnected_iff_card_connectedComponent_eq_one _).1 hN]
   simp
+
+namespace IsSubmapOn
+
+open Set
+
+variable {E : Type*} [Finite E] {N : CombinatorialMap E} {S : Set D} {e : E → D}
+
+/-- **A submap has at most the total genus of the ambient map.** Both maps may be
+disconnected, as may the intermediate maps obtained by deleting the omitted edges. -/
+theorem totalGenus_le (h : M.IsSubmapOn S N e) : N.totalGenus ≤ M.totalGenus := by
+  induction hn : M.edgeCount using Nat.strong_induction_on generalizing D with
+  | ind n ih =>
+    by_cases hS : S = univ
+    · subst S
+      obtain ⟨g, -, hg⟩ := h.exists_equiv M.isSubmapOn_univ
+      rw [← transport_eq_iff.2 hg, totalGenus_transport]
+    obtain ⟨d, hd⟩ := (ne_univ_iff_exists_notMem S).1 hS
+    -- Since S is closed under reversal, both darts of the chosen edge can be deleted.
+    have hsub : S ⊆ ({d, M.α d} : Set D)ᶜ := by
+      rintro x hx (rfl | rfl)
+      · exact hd hx
+      · exact hd (M.α_α d ▸ h.mapsTo_α hx)
+    have hrange : range e ⊆ range (Subtype.val : ({d, M.α d}ᶜ : Set D) → D) := by
+      rwa [h.range_eq, Subtype.range_val]
+    obtain ⟨f, rfl⟩ := range_subset_range_iff_exists_comp.1 hrange
+    have hf : (M.deleteEdge d).IsSubmapOn (range f) N f := by
+      rw [← (M.isSubmapOn_deleteEdge d).isSubmapOn_image_comp_iff, ← range_comp, h.range_eq]
+      exact h
+    have hlt : (M.deleteEdge d).edgeCount < n := by
+      rw [← hn, ← M.edgeCount_deleteEdge_add_one d]
+      exact Nat.lt_succ_self _
+    exact (ih _ hlt hf rfl).trans (M.totalGenus_deleteEdge_bounds d).1
+
+/-- **Every connected submap of a finite planar map is planar.** -/
+theorem isPlanar (h : M.IsSubmapOn S N e) (hM : M.IsPlanar) (hN : N.IsConnected) :
+    N.IsPlanar := by
+  refine isPlanar_iff_genus_eq_zero.2 ⟨hN, ?_⟩
+  rw [← hN.totalGenus_eq_genus]
+  exact Nat.eq_zero_of_le_zero (h.totalGenus_le.trans_eq
+    (hM.isConnected.totalGenus_eq_genus.trans hM.genus_eq_zero))
+
+end IsSubmapOn
 
 end TauCeti.CombinatorialMap

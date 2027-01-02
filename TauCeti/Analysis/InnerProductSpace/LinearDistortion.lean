@@ -49,6 +49,8 @@ both at least `σ₁ / σₙ = ‖A‖ / ℓ(A) ≥ 1`.
   least `‖A‖ / ℓ(A)`, and so is the inner distortion when `J(A) > 0`.
 * `Orientation.one_le_outerDistortion`, `Orientation.one_le_innerDistortion`: both distortions are
   at least `1` when `J(A) > 0`.
+* `Orientation.le_mul_of_orientedJacobian_pos_imp`: a bound `q(B ∘ A) ≤ q(B) q(A)` for
+  distortions need only be proved when `J(A)` and `J(B)` are positive.
 * `Orientation.outerDistortion_linearIsometry_comp`,
   `Orientation.outerDistortion_comp_linearIsometryEquiv`, `Orientation.outerDistortion_smul`
   and their inner analogues: invariance under orientation-preserving isometries on either side and
@@ -191,6 +193,28 @@ theorem one_le_outerDistortion {A : V →ₗ[ℝ] W} (h : 0 < oV.orientedJacobia
 theorem outerDistortion_neg_neg (A : V →ₗ[ℝ] W) :
     (-oV).outerDistortion (-oW) A = oV.outerDistortion oW A := by
   simp [outerDistortion_def]
+
+/-! ### Bounds for a composition -/
+
+omit [FiniteDimensional ℝ V] in
+/-- A bound `qBA ≤ qB * qA` for distortions of `B ∘ A`, `B` and `A` need only be proved when `J(A)`
+and `J(B)` are positive, if `qBA` vanishes for `B ∘ A = 0` and each of `qA` and `qB` is nonzero for
+a nonzero map and infinite for a nonzero map with nonpositive Jacobian. -/
+theorem le_mul_of_orientedJacobian_pos_imp {A : V →ₗ[ℝ] W} {B : W →ₗ[ℝ] X}
+    {qBA qB qA : ℝ≥0∞} (hBA : B ∘ₗ A = 0 → qBA = 0) (hA : A ≠ 0 → qA ≠ 0) (hB : B ≠ 0 → qB ≠ 0)
+    (hA' : oV.orientedJacobian oW A ≤ 0 → A ≠ 0 → qA = ⊤)
+    (hB' : oW.orientedJacobian oX B ≤ 0 → B ≠ 0 → qB = ⊤)
+    (h : 0 < oV.orientedJacobian oW A → 0 < oW.orientedJacobian oX B → qBA ≤ qB * qA) :
+    qBA ≤ qB * qA := by
+  by_cases h₀ : B ∘ₗ A = 0
+  · simp [hBA h₀]
+  have hA₀ : A ≠ 0 := by rintro rfl; simp at h₀
+  have hB₀ : B ≠ 0 := by rintro rfl; simp at h₀
+  rcases le_or_gt (oV.orientedJacobian oW A) 0 with hJA | hJA
+  · simp [hA' hJA hA₀, ENNReal.mul_top (hB hB₀)]
+  rcases le_or_gt (oW.orientedJacobian oX B) 0 with hJB | hJB
+  · simp [hB' hJB hB₀, ENNReal.top_mul (hA hA₀)]
+  exact h hJA hJB
 
 /-! ### The inner distortion -/
 

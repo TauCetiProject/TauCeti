@@ -264,20 +264,10 @@ theorem exists_continuousOn_update_inter_of_finite_energy
   obtain ⟨q, hlim, -⟩ := exists_continuousOn_update_inter_of_integrableOn_radial_deriv_of_tendsto
     hx₀ hε hdiff hrad' (tendsto_norm_sub_mul_norm_fderivWithin_nhdsWithin hW hJ hK hKW hJsq hL hJL
       hx₀ hR hu hCR huL huK henergy)
-  have hnear : ∀ᶠ z in 𝓝[H \ {x₀}] x₀, z ∈ H ∩ (ball x₀ R \ {x₀}) := by
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds x₀ hR)] with z hz hzR
-    exact ⟨hz.1, hzR, hz.2⟩
-  -- Along the real radius the values lie in `K ∩ L`, so the limit does too.
-  have hray : Tendsto (fun t : ℝ ↦ x₀ + (t : ℂ)) (𝓝[>] 0) (𝓝[H \ {x₀}] x₀) :=
-    tendsto_nhdsWithin_iff.2 ⟨tendsto_nhdsWithin_of_tendsto_nhds
-      ((by fun_prop : Continuous fun t : ℝ ↦ x₀ + (t : ℂ)).tendsto' 0 x₀ (by simp)),
-      eventually_mem_nhdsWithin.mono fun t ht ↦
-        ⟨by simp [H, hx₀], by simpa using (mem_Ioi.1 ht).ne'⟩⟩
-  have hqK : q ∈ K :=
-    hK.isClosed.mem_of_tendsto (hlim.comp hray) (hray.eventually (hnear.mono fun _ hz ↦ huK hz))
-  have hqL : q ∈ (L : Set V) := hL.mem_of_tendsto (hlim.comp hray) (by
-    filter_upwards [hray.eventually hnear] with t ht
-    exact huL _ ht.2 (by simp [hx₀]))
+  -- Along the real axis the values lie in `K ∩ L`, so the limit does too.
+  obtain ⟨hqK, hqL⟩ : q ∈ K ∩ (L : Set V) :=
+    mem_of_tendsto_nhdsWithin_setOf_im_nonneg_diff_singleton hx₀ hR hlim (hK.isClosed.inter hL)
+      fun z hz hz0 ↦ ⟨huK ⟨hz0.ge, hz⟩, huL z hz hz0⟩
   refine ⟨q, ⟨hqK, hqL⟩, hlim, continuousOn_update_iff.2 ⟨?_, fun _ ↦ ?_⟩, ?_⟩
   · rw [inter_sdiff_assoc]
     exact hu.continuousOn

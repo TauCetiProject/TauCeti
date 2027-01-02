@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.Fourier.HaagerupZsido.Basic
-import TauCeti.Analysis.Fourier.ExpNegAbs
+import TauCeti.Analysis.Fourier.Exp.NegAbs
 import TauCeti.Analysis.Fourier.HaagerupZsido.Mass
 import TauCeti.Analysis.Fourier.HaagerupZsido.OddPole
 

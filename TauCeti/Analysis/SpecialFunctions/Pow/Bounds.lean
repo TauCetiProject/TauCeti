@@ -50,10 +50,17 @@ as `a + b` with `b ≤ 0` bounds the product of powers by `t ^ b` times the prod
 The pointwise bound `TauCeti.one_add_abs_rpow_mul_exp_neg_le` controls an exponential weight
 under a logarithmic lower bound by a real power of `1 + |x|`.
 
+A quantity that is bounded near `t = 0` and of order `t ^ (-a)` away from it, with `a ≥ 0`, is of
+order `(1 + t) ^ (-a)` for all `t ≥ 0`. This joins a uniform bound to a homogeneous decay estimate.
+
 For any `θ < 1` and any exponent `β`, some base `τ ∈ (0, 1)` has `θ < τ ^ β`. This is how a
 geometric ratio is chosen in iteration arguments, such as the absorption lemma. Dually, for any
 `ρ < 1` and any base `b`, some exponent `θ ∈ (0, 1)` has `b ^ θ * ρ < 1`: the factor `b ^ θ` lost
 by interpolating with a small parameter `θ` does not destroy a contraction constant `ρ`.
+
+For `0 < w < 1` and exponents `a < b` with `0 < b`, some base `δ > 0` has `δ ^ b < w < δ ^ a`. This
+is how a threshold is chosen when a function is split by the size of its coordinates, so that two
+error terms with different exponents are both small on a prescribed scale.
 
 A real number `A < √x` is at most `x ^ a` for some exponent `0 < a < 1 / 2`, since `x ^ a` is
 continuous in `a` at `1 / 2` for `x ≠ 0`. This turns a strict gain over a square-root bound into a
@@ -179,6 +186,8 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.finsetProd_rpow_add_le`: a positive lower bound for a product of nonnegative factors
   bounds the nonpositive part of a split exponent.
 * `Real.exists_pos_lt_one_lt_rpow`: for `θ < 1` and any `β`, some `τ ∈ (0, 1)` has `θ < τ ^ β`.
+* `Real.exists_rpow_lt_and_lt_rpow`: for `0 < w < 1`, `0 < b` and `a < b`, some `δ > 0` has
+  `δ ^ b < w < δ ^ a`.
 * `Real.exists_mem_Ioo_rpow_mul_lt_one`: for `ρ < 1` and any `b`, some `θ ∈ (0, 1)` has
   `b ^ θ * ρ < 1`.
 * `Real.exists_pos_lt_one_half_le_rpow_of_lt_sqrt`: for `A < √x`, some `a ∈ (0, 1 / 2)` has
@@ -216,6 +225,8 @@ a bound on a product of ordered successive minima bounds each minimum.
   `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε` for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`.
 * `Real.rpow_mul_add_mul_le`: `(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α` for
   `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`.
+* `Real.le_mul_one_add_rpow_neg`: `u ≤ ((M + A) 2 ^ a + B) (1 + t) ^ (-a)` if `u ≤ M` and, for
+  `t ≠ 0`, `u ≤ A t ^ (-a) + B (1 + t) ^ (-a)`, where `0 ≤ t` and `0 ≤ a`, `A`, `B`, `M`.
 * `Real.antitoneOn_rpow_inv_log_div_log`: `t ^ (1 / log z) / log t` is antitone on `(1, z]`.
 * `TauCeti.log_rpow_le_div_rpow_mul_rpow` and `TauCeti.log_pow_le_div_pow_mul_rpow`:
   `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε` and a real `p ≥ 0` or a natural `p`.
@@ -385,6 +396,19 @@ theorem exists_pos_lt_one_lt_rpow {θ : ℝ} (hθ : θ < 1) (β : ℝ) :
     refine ⟨c ^ β⁻¹, rpow_pos_of_pos hc0 _, rpow_lt_one hc0.le hc1 (inv_pos.2 hβ), ?_⟩
     rw [← rpow_mul hc0.le, inv_mul_cancel₀ hβ.ne', rpow_one]
     exact lt_max_of_lt_left (by linarith)
+
+/-- **Separating two powers.** For `0 < w < 1` and exponents `a < b` with `0 < b`, some `δ > 0` has
+`δ ^ b < w < δ ^ a`. -/
+theorem exists_rpow_lt_and_lt_rpow {w a b : ℝ} (hw : 0 < w) (hw1 : w < 1) (hb : 0 < b)
+    (hab : a < b) : ∃ δ : ℝ, 0 < δ ∧ δ ^ b < w ∧ w < δ ^ a := by
+  -- Take `δ = w ^ (1 / s)` for an exponent `s > 0` between `a` and `b`.
+  obtain ⟨s, hs, hsb⟩ := exists_between (max_lt hab hb)
+  obtain ⟨has, hs0⟩ := max_lt_iff.1 hs
+  refine ⟨w ^ s⁻¹, rpow_pos_of_pos hw _, ?_, ?_⟩
+  · rw [← rpow_mul hw.le, inv_mul_eq_div]
+    exact rpow_lt_self_of_lt_one hw hw1 ((one_lt_div hs0).2 hsb)
+  · rw [← rpow_mul hw.le, inv_mul_eq_div]
+    exact self_lt_rpow_of_lt_one hw hw1 ((div_lt_one hs0).2 has)
 
 /-- For `ρ < 1` and any real base `b`, some exponent `θ ∈ (0, 1)` has `b ^ θ * ρ < 1`. For `b ≠ 0`
 this holds for all small `θ > 0`, since `b ^ θ → 1` as `θ → 0`; for `b = 0` the product is `0`. -/
@@ -845,6 +869,28 @@ theorem rpow_mul_add_mul_le {a b l α : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
   simp only [Pi.neg_apply, Real.mul_rpow hl.1 (hb.trans hba), Real.mul_rpow hl.1 hb] at h
   rw [show l * a + (1 - l) * b = l * a + b - l * b by ring]
   linarith
+
+/-- A quantity bounded by `M`, and off `t = 0` by `A t ^ (-a) + B (1 + t) ^ (-a)`, is at most a
+multiple of `(1 + t) ^ (-a)`. -/
+theorem le_mul_one_add_rpow_neg {a A B M t u : ℝ} (ha : 0 ≤ a) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hM : 0 ≤ M) (ht : 0 ≤ t) (hu : u ≤ M)
+    (hu' : t ≠ 0 → u ≤ A * t ^ (-a) + B * (1 + t) ^ (-a)) :
+    u ≤ ((M + A) * 2 ^ a + B) * (1 + t) ^ (-a) := by
+  have h2 : (2 : ℝ) ^ a * (1 + t) ^ (-a) = ((1 + t) / 2) ^ (-a) := by
+    rw [div_rpow (by positivity) zero_le_two, rpow_neg zero_le_two, div_inv_eq_mul,
+      mul_comm]
+  rw [add_mul, mul_assoc, h2]
+  rcases le_total t 1 with h1 | h1
+  · have hle : 1 ≤ ((1 + t) / 2) ^ (-a) :=
+      one_le_rpow_of_pos_of_le_one_of_nonpos (by positivity) (by linarith) (by linarith)
+    calc u ≤ (M + A) * 1 := by linarith
+      _ ≤ (M + A) * ((1 + t) / 2) ^ (-a) := by gcongr
+      _ ≤ _ := le_add_of_nonneg_right (by positivity)
+  · have hle : t ^ (-a) ≤ ((1 + t) / 2) ^ (-a) :=
+      rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by linarith)
+    refine (hu' (by linarith)).trans (add_le_add_left ?_ _)
+    calc A * t ^ (-a) ≤ A * ((1 + t) / 2) ^ (-a) := by gcongr
+      _ ≤ _ := by gcongr; exact le_add_of_nonneg_left hM
 
 end Real
 

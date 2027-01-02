@@ -38,7 +38,7 @@ namespace TauCeti
 /-- The inverse-left Cauchy decomposition over a field of characteristic zero: for
 `P(Z) ↦ P(g⁻¹ * Z * h)`, the summands are the matching-shape Schur tensor products with the
 first factor dualized, indexed by partitions of `d` with at most `min m n` rows. -/
-theorem nonempty_equiv_rectangularHomogeneousMatrixRepInvLeft (k : Type) [Field k] [CharZero k]
+theorem nonempty_equiv_rectangularHomogeneousMatrixRepInvLeft (k : Type*) [Field k] [CharZero k]
     (m n d : ℕ) :
     Nonempty (Representation.Equiv
       (rectangularHomogeneousMatrixRepInvLeft (m := Fin m) (n := Fin n) (R := k) d)

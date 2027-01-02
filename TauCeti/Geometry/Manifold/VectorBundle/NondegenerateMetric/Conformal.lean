@@ -45,6 +45,8 @@ rescaling of the nondegenerate metric.
 * `isStrong_rescale_iff`, `isStrong_conformal_iff`: strongness.
 * `Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_rescale`: compatibility with the
   rescaling of Riemannian metrics.
+* `Bundle.ContMDiffRiemannianMetric.conformal_ofRiemannianBundle_apply`: the conformal change by
+  `φ` of a Riemannian metric `g`, read as a nondegenerate metric, is `f g` for `f = e^{2φ}`.
 -/
 
 public section
@@ -258,5 +260,20 @@ theorem toNondegenerateMetric_rescale
     (g.rescale f hf hf_pos).toNondegenerateMetric =
       g.toNondegenerateMetric.rescale f hf fun x ↦ (hf_pos x).ne' :=
   TauCeti.Manifold.ContMDiffNondegenerateMetric.ext fun _ _ _ ↦ by simp
+
+/-- The conformal change by `φ` of `g`, regarded as a nondegenerate metric, is `f g` for
+`f = e^(2φ)`. -/
+theorem conformal_ofRiemannianBundle_apply
+    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+    {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf_pos : ∀ x, 0 < f x) {φ : M → ℝ}
+    (hfφ : ∀ x, f x = Real.exp (2 * φ x)) (hφ : ContMDiff I 𝓘(ℝ) ∞ φ) (x : M)
+    (v w : TangentSpace I x) :
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
+      (TauCeti.Manifold.ContMDiffNondegenerateMetric.ofRiemannianBundle I M).conformal φ hφ) x v w =
+    (g.rescale f hf hf_pos).inner x v w := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  rw [TauCeti.Manifold.ContMDiffNondegenerateMetric.conformal_apply,
+    TauCeti.Manifold.ContMDiffNondegenerateMetric.ofRiemannianBundle_apply,
+    inner_riemannianBundle, rescale_inner, hfφ]
 
 end Bundle.ContMDiffRiemannianMetric

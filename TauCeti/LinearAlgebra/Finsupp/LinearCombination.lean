@@ -99,11 +99,14 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
   preserves the bijectivity of the linear combination map, and induces an equivalence on kernels.
   `Fintype.ker_linearCombination_eq_map_comp_equiv` states the last one as an equality of
   submodules.
+* `LinearMap.map_fintypeLinearCombination`: a linear map commutes with a finite linear combination.
 * `Finsupp.mapRange_linearCombination`: applying a ring homomorphism `f` coefficientwise sends
   `∑ᵢ gᵢ • vᵢ` to `∑ᵢ f gᵢ • (f ∘ vᵢ)`, for finitely supported vectors `vᵢ`.
 * `Finsupp.apply_linearCombinationₛₗ`: a `σ`-semilinear map `f` sends `∑ᵢ lᵢ • vᵢ` to
   `∑ᵢ σ lᵢ • f vᵢ`. For a linear map and a finite family this is
   `LinearMap.comp_fintypeLinearCombination`.
+* `LinearMap.map_sum_smul_eq_sum_sum_mul_smul`: if `f vᵢ = ∑ⱼ aᵢⱼ • wⱼ`, then `f` sends
+  `∑ᵢ cᵢ • vᵢ` to `∑ⱼ (∑ᵢ σ cᵢ * aᵢⱼ) • wⱼ`.
 * `Finsupp.linearCombination_mapRange_algebraMap`: `∑ᵢ algebraMap R A θᵢ • vᵢ = ∑ᵢ θᵢ • vᵢ`.
 * `Finsupp.exists_linearCombination_mapRange_algebraMap_eq`: an element of the `R`-span of `v`
   is `∑ᵢ algebraMap R A θᵢ • vᵢ` for some finitely supported `θ`.
@@ -615,6 +618,30 @@ theorem LinearMap.comp_fintypeLinearCombination {ι S N₁ N₂ : Type*} [Fintyp
     (v : ι → N₁) :
     f ∘ₗ Fintype.linearCombination S v = Fintype.linearCombination S (f ∘ v) :=
   LinearMap.ext fun c ↦ by simp [Fintype.linearCombination_apply]
+
+/-- If a semilinear map `f : M →ₛₗ[σ] N` has the values `f vᵢ = ∑ⱼ aᵢⱼ • wⱼ` at the vectors `vᵢ`
+with `cᵢ ≠ 0`, then it sends the linear combination `∑ᵢ cᵢ • vᵢ` to `∑ⱼ (∑ᵢ σ cᵢ * aᵢⱼ) • wⱼ`.
+The families `v` and `w` need not be linearly independent. For an
+endomorphism of a module over a commutative ring, `v = w` and sums over a finite type,
+`Matrix.Represents.congr_fun` is the case in which the condition holds for all `i`. -/
+theorem LinearMap.map_sum_smul_eq_sum_sum_mul_smul {ι κ R S M N : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] {σ : R →+* S}
+    (f : M →ₛₗ[σ] N) {s : Finset ι} {t : Finset κ} {c : ι → R} {v : ι → M} {a : ι → κ → S}
+    {w : κ → N} (h : ∀ i ∈ s, c i ≠ 0 → f (v i) = ∑ j ∈ t, a i j • w j) :
+    f (∑ i ∈ s, c i • v i) = ∑ j ∈ t, (∑ i ∈ s, σ (c i) * a i j) • w j := by
+  simp only [map_sum, Finset.sum_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  by_cases hc : c i = 0
+  · simp [hc]
+  · simp only [mul_smul, ← Finset.smul_sum, h i hi hc, map_smulₛₗ]
+
+/-- A linear map commutes with a finite linear combination. -/
+theorem LinearMap.map_fintypeLinearCombination {R M N κ : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Fintype κ]
+    (f : M →ₗ[R] N) (v : κ → M) (u : κ → R) :
+    f (Fintype.linearCombination R v u) = Fintype.linearCombination R (f ∘ v) u :=
+  LinearMap.congr_fun (f.comp_fintypeLinearCombination v) u
 
 /-- A linear combination with coefficients in `R` is the linear combination over an `R`-algebra
 `A` with the coefficients moved along `algebraMap R A`. -/

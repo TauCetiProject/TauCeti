@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
+public import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
@@ -36,7 +37,8 @@ and keeping the component through `y` gives a curve over `k` through `y`.
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.denseRange_rationalSections`: rational points are dense on a
-  smooth scheme over a separably closed field.
+  smooth scheme over a separably closed field. `CategoryTheory.Over.denseRange_pointValue_of_smooth`
+  states this for the rational points of an object of `Over (Spec k)`.
 * `AlgebraicGeometry.Scheme.Hom.infinite_range_rationalSections`: there are infinitely many of them
   if the scheme has positive Krull dimension, and so
   `AlgebraicGeometry.Scheme.Hom.exists_injective_rationalSections` gives any finite number of
@@ -83,21 +85,12 @@ of `X` which are images of rational points is infinite. -/
 theorem infinite_range_rationalSections {k : Type u} [Field k] [IsSepClosed k]
     {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) [Smooth f] (hdim : 0 < topologicalKrullDim X) :
     (Set.range fun s : {s : Spec (.of k) ⟶ X // s ≫ f = 𝟙 _} ↦ s.val default).Infinite := by
-  intro hfin
-  set A := Set.range fun s : {s : Spec (.of k) ⟶ X // s ≫ f = 𝟙 _} ↦ s.val default
-  have hcl : A ⊆ closedPoints X := by
-    rintro _ ⟨s, rfl⟩
-    have h : s.val default = s.val (IsLocalRing.closedPoint k) :=
-      congrArg s.val (Subsingleton.elim _ _)
-    simpa only [mem_closedPoints_iff, h] using
-      TauCeti.AlgebraicGeometry.isClosed_singleton_of_section s.property
-  -- A finite set of closed points is closed and discrete, and `A` is dense, so `X` is discrete.
-  have huniv : A = Set.univ := (hfin.isClosed_of_subset_closedPoints hcl).closure_eq.symm.trans
-    (denseRange_rationalSections f).closure_range
-  have hdisc := hfin.isDiscrete_of_subset_closedPoints hcl
-  rw [huniv, isDiscrete_univ_iff] at hdisc
-  have h0 := topologicalKrullDim_zero_of_discreteTopology X
-  exact hdim.not_ge h0
+  refine (denseRange_rationalSections f).infinite_of_subset_closedPoints ?_ hdim
+  rintro _ ⟨s, rfl⟩
+  have h : s.val default = s.val (IsLocalRing.closedPoint k) :=
+    congrArg s.val (Subsingleton.elim _ _)
+  simpa only [mem_closedPoints_iff, h] using
+    TauCeti.AlgebraicGeometry.isClosed_singleton_of_section s.property
 
 /-- A smooth scheme of positive Krull dimension over a separably closed field has, for every `n`,
 `n` rational points with distinct images. -/
@@ -113,6 +106,24 @@ theorem exists_injective_rationalSections {k : Type u} [Field k] [IsSepClosed k]
   exact Subtype.ext ((hq i).symm.trans (hij.trans (hq j)))
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace CategoryTheory.Over
+
+open MonoidalCategory
+
+universe u
+
+/-- Over a separably closed field, the underlying points of the rational points of a smooth scheme
+are dense. -/
+theorem denseRange_pointValue_of_smooth {k : Type u} [Field k] [IsSepClosed k]
+    (X : Over (Spec (.of k))) [Smooth X.hom] :
+    DenseRange (pointValue : (𝟙_ (Over (Spec (.of k))) ⟶ X) → X.left) := by
+  refine X.hom.denseRange_rationalSections.mono ?_
+  rintro _ ⟨s, rfl⟩
+  -- The unit of `Over (Spec k)` is `Spec k` over itself, whose only point is the closed point.
+  exact ⟨Over.homMk s.val s.property, congrArg s.val (Subsingleton.elim _ _)⟩
+
+end CategoryTheory.Over
 
 namespace AlgebraicGeometry
 

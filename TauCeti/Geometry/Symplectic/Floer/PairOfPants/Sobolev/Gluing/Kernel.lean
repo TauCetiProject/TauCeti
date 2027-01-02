@@ -129,10 +129,9 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective (q : Puncture)
               ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R))),
         ‖Q‖ ≤ C → Function.Injective
           ((positiveEndBandChart q).endGluingKerMap (farEndTransfer q) M N hQ) := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
   simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_forall_endGluingKerMap_injective
-    (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
+    (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl)
     (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
     (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
     (by simpa only [positiveEndBandChart_chart] using hMG) hNG hι₂ B C
@@ -190,10 +189,9 @@ theorem exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing (q : Punct
       Module.finrank ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
           ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)).ker := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
   simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
-    (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
+    (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl)
     (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
     (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
     (by simpa only [positiveEndBandChart_chart] using hMG) hNG hι₂ hQ₁ hQ₂ B

@@ -60,6 +60,7 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
   invertibility (`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_one`);
 * `FiniteLocallyFreeSheaf.FixedRank.ofIsVectorBundleOfRank`: such a module as a sheaf of fixed
   rank `n`.
+* `AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_zero_iff` characterizes rank zero.
 -/
 
 public section
@@ -886,6 +887,17 @@ theorem FiniteLocallyFreeSheaf.isVectorBundleOfRank_obj_iff (E : FiniteLocallyFr
     Scheme.Modules.isVectorBundleOfRank X n E.obj ↔ ∀ x, E.rank x = n := by
   rw [Scheme.Modules.isVectorBundleOfRank_iff, ← FiniteLocallyFreeSheaf.isConstantRank_iff]
   exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨E.property, h⟩⟩
+
+/-- The vector bundles of rank zero are the zero modules. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_zero_iff {M : X.Modules} :
+    Scheme.Modules.isVectorBundleOfRank X 0 M ↔ Limits.IsZero M := by
+  suffices hM : Scheme.Modules.isFiniteLocallyFree X M →
+      (Scheme.Modules.isVectorBundleOfRank X 0 M ↔ Limits.IsZero M) from
+    ⟨fun h ↦ (hM (Scheme.isVectorBundleOfRank_le_isFiniteLocallyFree X 0 _ h)).1 h,
+      fun h ↦ (hM ((Scheme.Modules.isFiniteLocallyFree X).prop_of_isZero h)).2 h⟩
+  exact fun hM ↦ (FiniteLocallyFreeSheaf.isVectorBundleOfRank_obj_iff ⟨M, hM⟩).trans
+    (FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero ⟨M, hM⟩).symm
 
 /-- The pullback of a vector bundle of rank `n` is a vector bundle of rank `n`. -/
 lemma _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_pullback {Y : Scheme.{u}}

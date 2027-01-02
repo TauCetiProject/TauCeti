@@ -43,9 +43,9 @@ the continuous map on the topological `n`-simplex that underlies a singular `n`-
 * `SimplexCategory.toTopInitialVertex`: the initial vertex of the topological `n`-simplex, and
   `SimplexCategory.toTop_map_toTopInitialVertex_down`: its image under a morphism of simplices.
 * `SimplexCategory.exists_mono_stdSimplex_map_eq`, `SimplexCategory.eq_of_mono_stdSimplex_map_eq`,
-  `SimplexCategory.eq_of_stdSimplex_map_eq_of_weights_ne_zero`: unique face decomposition and
-  pushforward injectivity of interior points of `Convexity.StdSimplex` along `SimplexCategory`
-  morphisms.
+  `SimplexCategory.eq_of_stdSimplex_map_eq_of_weights_ne_zero`: unique face decomposition of the
+  points of `Convexity.StdSimplex`, and a morphism of `SimplexCategory` is determined by the
+  pushforward of any one interior point.
 * `TauCeti.TopCat.simplexMap`: the continuous map underlying a singular simplex, with its
   behaviour under reindexing, pushforward and the lax monoidal structure of `TopCat.toSSet`, and
   the endpoints of the parametrization `SSet.stdSimplex.toSSetObjI` of the unit interval.
@@ -534,9 +534,9 @@ noncomputable abbrev simplexModel (n : ℕ) : TopCat.{u} := SimplexCategory.toTo
 noncomputable def idSimplex (n : ℕ) : (TopCat.toSSet.obj (simplexModel.{u} n)) _⦋n⦌ :=
   ULift.up (𝟙 _)
 
-/-- A singular simplex, as a map from the model simplex.  The type of the underlying map of a
-singular simplex is only propositionally the type of maps out of `simplexModel n`; this
-declaration fixes the type for use in instance and rewrite problems. -/
+/-- A singular simplex, as a map from the model simplex.  The type of the underlying map `σ.down` is
+the type of maps out of `simplexModel n` only after unfolding definitions; this declaration states
+that type, for use in instance and rewrite problems. -/
 abbrev simplexToHom {X : TopCat.{u}} {n : ℕ} (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
     simplexModel.{u} n ⟶ X := σ.down
 

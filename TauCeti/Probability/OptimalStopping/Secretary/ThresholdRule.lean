@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Harmonic.Defs
 public import TauCeti.Probability.Distributions.Bernoulli.UniqueSuccess
 public import TauCeti.Probability.OptimalStopping.Secretary.Rank.Rule
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Algebra.Field.Basic
+import TauCeti.NumberTheory.Harmonic.Basic
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.OptimalStopping.Odds.LastSuccess
 
@@ -51,6 +53,8 @@ probability; in particular `p (n + 1) = 0`.
   `r - 1 ≤ i < n` to be null-measurable.
 * `TauCeti.thresholdWinProb_add_one_eq_oneSuccessProb` expresses the winning probability
   after skipping `k < n` candidates as the probability of exactly one subsequent record.
+* `TauCeti.thresholdWinProb_add_two` writes the formula at `a + 2` as a multiple of the harmonic
+  difference `H_b - H_a`, for `b + 1` candidates.
 * `TauCeti.thresholdWinProb_of_lt` gives zero for the formula when `n < r`.
 * `TauCeti.thresholdWinProb_add_one_sub`: the increments of `TauCeti.thresholdWinProb n`.
 
@@ -111,6 +115,18 @@ theorem thresholdWinProb_eq_sum_Ico (hr : 2 ≤ r) :
     ← Finset.sum_Ico_add', Nat.add_sub_cancel]
   push_cast
   simp
+
+/-- The threshold formula as a harmonic difference: for `a ≤ b`, its value for `b + 1` candidates
+at `a + 2` is `(a + 1) / (b + 1) * (H_b - H_a)`. For `a < b` this is the winning probability of the
+threshold `a + 2`; for `a = b` the threshold exceeds the number of candidates and both sides are
+zero. -/
+theorem thresholdWinProb_add_two {a b : ℕ} (hab : a ≤ b) :
+    thresholdWinProb (b + 1) (a + 2) =
+      ((a : ℝ) + 1) / (b + 1) * ((harmonic b : ℝ) - harmonic a) := by
+  rw [thresholdWinProb_eq_sum_Ico (by omega), cast_harmonic_sub_harmonic_eq_sum_Ioc hab,
+    show a + 2 - 1 = a + 1 by omega, Finset.Ico_add_one_add_one_eq_Ioc]
+  push_cast
+  ring
 
 /-- The threshold formula vanishes beyond the last admissible threshold. -/
 @[simp]

@@ -47,7 +47,7 @@ the mod-two Morse homology `H_{-q}(f; ZMod 2)` for `q ≤ 0`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.augmentedHomologyIsoMorseHomology`). This is a
 Künneth-type splitting of DG Morse homology. Neither the identification of the DG Morse homology of
 the trivial fibration with `H_*(Y × F)` nor that of Morse homology with singular homology is made
-here.
+here; the latter is in `TauCeti.Geometry.Manifold.Morse.DG.SingularHomology`.
 
 ## Main definitions
 

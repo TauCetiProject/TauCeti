@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.Lp.LowerBound
 public import TauCeti.MeasureTheory.Function.Lp.Submodule
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
@@ -479,20 +480,13 @@ private theorem norm_tensorToLp_rTensor_le_of_antilipschitz (h : T.HasTensorExte
     {J : X →L[𝕜] Y} {L : ℝ≥0} (hJ : AntilipschitzWith L J) (t : Lp 𝕜 p μ ⊗[𝕜] X) :
     ‖Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)‖ ≤
       L * ‖J‖ * ‖T.tensorExtension Y‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖ := by
-  set g := Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)
-  have hg : ‖g‖ ≤ L * ‖J.compLp g‖ :=
-    Lp.norm_le_mul_norm_of_ae_le_mul (by
-      filter_upwards [J.coeFn_compLp g] with r hr
-      rw [hr]
-      exact J.bound_of_antilipschitz hJ _)
-  calc ‖g‖ ≤ L * ‖J.compLp g‖ := hg
-    _ = L * ‖T.tensorExtension Y (J.compLp (Lp.tensorToLp 𝕜 X p μ t))‖ := by
-        rw [compLp_tensorToLp, compLp_tensorToLp, h.tensorExtension_tensorToLp,
-          LinearMap.lTensor_rTensor_comm]
-    _ ≤ L * (‖T.tensorExtension Y‖ * (‖J‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖)) := by
-        gcongr
-        exact (le_opNorm _ _).trans (by gcongr; exact J.norm_compLp_le _)
-    _ = L * ‖J‖ * ‖T.tensorExtension Y‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖ := by ring
+  have hcomp : J.compLp
+      (Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)) =
+      T.tensorExtension Y (J.compLp (Lp.tensorToLp 𝕜 X p μ t)) := by
+    rw [compLp_tensorToLp, compLp_tensorToLp, h.tensorExtension_tensorToLp,
+      LinearMap.lTensor_rTensor_comm]
+  simpa only [mul_assoc, mul_left_comm, mul_comm] using
+    J.norm_le_mul_norm_of_compLp_eq hJ (T.tensorExtension Y) hcomp
 
 /-- **Extension to closed subspaces and isomorphic copies.** For `p < ∞`, if `T` has a tensor
 extension to `Y` and `J : X → Y` is an antilipschitz bounded operator on a Banach space `X`
