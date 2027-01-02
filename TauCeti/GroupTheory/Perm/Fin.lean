@@ -60,8 +60,9 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
   dimension, including the empty tail missing from the primed Mathlib decomposition.
 * `Equiv.Perm.insertLastEquiv`: order-preserving insertion of `Fin.last n` at a prescribed
   position, obtained by conjugating `snocFinEquiv n` with permutation inversion.
-* `TauCeti.sum_sign_smul_eq_sum_consFin`: reindex a signed permutation sum through ordered
-  first-coordinate insertion, including dimension zero.
+* `TauCeti.sum_sign_smul_eq_sum_consFin`, `TauCeti.sum_sign_smul_eq_sum_snocFin`: reindex a signed
+  permutation sum through ordered first-coordinate or last-coordinate insertion, including dimension
+  zero.
 * `Equiv.Perm.card_filter_val_lt`: a permutation of `Fin n` maps `min n m` indices below `m`.
 * `Equiv.Perm.IsSwap.two_le`: if `Fin n` admits a transposition, then `2 ≤ n`.
 * `Equiv.Perm.finRotatePowEquiv`: every permutation of `Fin (n + 1)` is uniquely an inverse power
@@ -621,6 +622,16 @@ theorem sum_sign_smul_eq_sum_consFin {A : Type*} [AddCommGroup A] (n : ℕ)
         ∑ π : Perm (Fin n), π.sign • F (Perm.consFin j π) := by
   rw [← (Perm.consFinEquiv n).sum_comp, Fintype.sum_prod_type]
   simp only [Perm.consFinEquiv_apply, Perm.sign_consFin, mul_smul, Finset.smul_sum,
+    Units.smul_def, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
+
+/-- Reindex a signed permutation sum by the last coordinate and the remaining ordering. -/
+theorem sum_sign_smul_eq_sum_snocFin {A : Type*} [AddCommGroup A] (n : ℕ)
+    (F : Perm (Fin (n + 1)) → A) :
+    ∑ π : Perm (Fin (n + 1)), π.sign • F π =
+      ∑ j : Fin (n + 1), ((-1 : ℤ) ^ ((j : ℕ) + n)) •
+        ∑ π : Perm (Fin n), π.sign • F (Perm.snocFin j π) := by
+  rw [← (Perm.snocFinEquiv n).sum_comp, Fintype.sum_prod_type]
+  simp only [Perm.snocFinEquiv_apply, Perm.sign_snocFin, mul_smul, Finset.smul_sum,
     Units.smul_def, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
 
 end TauCeti

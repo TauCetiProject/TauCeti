@@ -7,21 +7,19 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Lemmas
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Topology.Algebra.MvPolynomial
-import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.RingTheory.MvPolynomial.Line.Restriction
-import TauCeti.Topology.Compactness.Normed
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Dilations of a multivariate polynomial
 
 Let `P` be a multivariate polynomial over a normed field `𝕜` of total degree at most `m`. Along
-the dilations `r • w` of a point `w`, the top component dominates:
+the dilations `r • w` of a point `w`, the degree-`m` component gives the limit:
 `P(r • w) / r ^ m → P_m(w)` as `r → ∞`, where `P_m = homogeneousComponent m P`
-(`MvPolynomial.tendsto_eval_smul_div_pow`). Indeed `r ↦ P(r • w)` is a polynomial of degree at
-most `m` whose `k`-th coefficient is `P_k(w)`, so `P(r • w) / r ^ m` is its reflection in degree
-`m` evaluated at `r⁻¹`, which tends to `P_m(w)` as `r⁻¹ → 0`.
+(`MvPolynomial.tendsto_eval_smul_div_pow`). The limit persists for varying directions and
+translations converging to fixed vectors
+(`MvPolynomial.tendsto_eval_add_smul_div_pow`).
 
 Writing `P` of total degree `m` in the same way along lines gives a uniform bound on their zeros:
 if `P_m(u) ≠ 0` for every direction `u` of a compact family, then the zeros `τ` of
@@ -39,73 +37,56 @@ namespace MvPolynomial
 
 variable {ι 𝕜 : Type*} [NormedField 𝕜]
 
+/-- The rescaled values tend to the degree-`m` component evaluated at the limiting direction,
+even when the starting point varies. The limit is zero if the total degree is less than `m`. -/
+theorem tendsto_eval_add_smul_div_pow {P : MvPolynomial ι 𝕜} {m : ℕ} (hm : P.totalDegree ≤ m)
+    {α : Type*} {l : Filter α} {r : α → 𝕜} {w u : α → ι → 𝕜} {a b : ι → 𝕜}
+    (hr : Tendsto r l (cobounded 𝕜)) (hw : Tendsto w l (𝓝 a)) (hu : Tendsto u l (𝓝 b)) :
+    Tendsto (fun x ↦ eval (w x + r x • u x) P / r x ^ m) l
+      (𝓝 (eval b (homogeneousComponent m P))) := by
+  have hi := tendsto_inv₀_cobounded.comp hr
+  have hv : Tendsto (fun x ↦ u x + (r x)⁻¹ • w x) l (𝓝 b) := by
+    simpa using hu.add (hi.smul hw)
+  have hsum : Tendsto (fun x ↦ ∑ k ∈ Finset.range (m + 1),
+      (r x)⁻¹ ^ (m - k) * eval (u x + (r x)⁻¹ • w x) (homogeneousComponent k P)) l
+      (𝓝 (∑ k ∈ Finset.range (m + 1),
+        (0 : 𝕜) ^ (m - k) * eval b (homogeneousComponent k P))) :=
+    tendsto_finsetSum _ fun k _ ↦ (hi.pow _).mul ((continuous_eval _).continuousAt.tendsto.comp hv)
+  have hlower : ∑ k ∈ Finset.range m,
+      (0 : 𝕜) ^ (m - k) * eval b (homogeneousComponent k P) = 0 := by
+    refine Finset.sum_eq_zero fun k hk ↦ ?_
+    rw [zero_pow (Nat.sub_ne_zero_of_lt (Finset.mem_range.mp hk)), zero_mul]
+  rw [Finset.sum_range_succ, hlower, Nat.sub_self, pow_zero, one_mul, zero_add] at hsum
+  refine hsum.congr' ?_
+  filter_upwards [hr.eventually (eventually_ne_cobounded 0)] with x hx
+  rw [eval_add_smul_eq_pow_mul_sum hm _ _ hx, mul_div_cancel_left₀ _ (pow_ne_zero _ hx)]
+
 /-- If `P` has total degree at most `m`, then `P(r • w) / r ^ m` tends to the degree-`m`
 component `P_m(w)` as `r → ∞`. -/
 theorem tendsto_eval_smul_div_pow {P : MvPolynomial ι 𝕜} {m : ℕ} (hm : P.totalDegree ≤ m)
     (w : ι → 𝕜) :
     Tendsto (fun r : 𝕜 ↦ eval (r • w) P / r ^ m) (cobounded 𝕜)
       (𝓝 (eval w (homogeneousComponent m P))) := by
-  -- `R(r) = P(r • w)` has coefficients `P_k(w)`; its reflection `S` in degree `m` satisfies
-  -- `S(r⁻¹) = P(r • w) / r ^ m` and `S(0) = P_m(w)`.
-  set R := aeval (fun i ↦ Polynomial.C (w i) * Polynomial.X) P
-  have hR : R.natDegree ≤ m := Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun k hk ↦ by
-    simp [R, homogeneousComponent_eq_zero k P (hm.trans_lt (by exact_mod_cast hk))]
-  set S := Polynomial.reflect m R
-  have hS0 : S.eval 0 = eval w (homogeneousComponent m P) := by
-    rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_reflect,
-      Polynomial.revAt_le (Nat.zero_le _), Nat.sub_zero, coeff_aeval_C_mul_X]
-  have hSr : ∀ᶠ r : 𝕜 in cobounded 𝕜, S.eval r⁻¹ = eval (r • w) P / r ^ m := by
-    filter_upwards [eventually_ne_cobounded 0] with r hr
-    let : Invertible r := invertibleOfNonzero hr
-    have := Polynomial.eval₂_reflect_mul_pow (RingHom.id 𝕜) r m R hR
-    rw [invOf_eq_inv, Polynomial.eval₂_id, Polynomial.eval₂_id, eval_aeval_C_mul_X] at this
-    rw [← this, mul_div_cancel_right₀ _ (pow_ne_zero m hr)]
-  rw [← hS0]
-  exact ((S.continuous.tendsto 0).comp tendsto_inv₀_cobounded).congr' hSr
+  simpa using tendsto_eval_add_smul_div_pow hm (tendsto_id (x := cobounded 𝕜))
+    (tendsto_const_nhds (x := (0 : ι → 𝕜))) (tendsto_const_nhds (x := w))
 
-/-- If `P` has total degree `m`, then `P(w + τ • u) = τ ^ m Σₖ τ⁻¹ ^ (m - k) P_k(u + τ⁻¹ • w)`
-for `τ ≠ 0`, the sum running over the homogeneous components `P_k`, `k ≤ m`. -/
-private theorem eval_add_smul_eq_pow_mul_sum (P : MvPolynomial ι 𝕜) (w u : ι → 𝕜) {τ : 𝕜}
-    (hτ : τ ≠ 0) :
-    eval (w + τ • u) P = τ ^ P.totalDegree *
-      ∑ k ∈ Finset.range (P.totalDegree + 1),
-        τ⁻¹ ^ (P.totalDegree - k) * eval (u + τ⁻¹ • w) (homogeneousComponent k P) := by
-  have hpt : w + τ • u = τ • (u + τ⁻¹ • w) := by
-    rw [smul_add, smul_smul, mul_inv_cancel₀ hτ, one_smul, add_comm]
-  conv_lhs => rw [hpt, ← sum_homogeneousComponent P, map_sum]
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
-  rw [(homogeneousComponent_isHomogeneous k P).eval_smul, hj, Nat.add_sub_cancel_left, pow_add,
-    mul_assoc, inv_pow, mul_inv_cancel_left₀ (pow_ne_zero j hτ)]
-
-/-- **Uniformly bounded zeros along lines.** Let `w` and `u` be continuous families of points,
-indexed by a compact set `K`, such that the top homogeneous component `P_m` of `P` does not
+/-- **Uniformly bounded zeros along lines.** Let `w` and `u` be continuous on a compact set `K`,
+and suppose the top homogeneous component `P_m` of `P` does not
 vanish at any `u x`, `x ∈ K`. Then the zeros `τ` of `τ ↦ P(w x + τ • u x)` are bounded uniformly
 in `x ∈ K`. -/
 theorem exists_forall_eval_add_smul_ne_zero_of_isCompact {X : Type*} [TopologicalSpace X]
-    {P : MvPolynomial ι 𝕜} {K : Set X} (hK : IsCompact K) {w u : X → ι → 𝕜} (hw : Continuous w)
-    (hu : Continuous u) (h : ∀ x ∈ K, eval (u x) (homogeneousComponent P.totalDegree P) ≠ 0) :
+    {P : MvPolynomial ι 𝕜} {K : Set X} (hK : IsCompact K) {w u : X → ι → 𝕜}
+    (hw : ContinuousOn w K) (hu : ContinuousOn u K)
+    (h : ∀ x ∈ K, eval (u x) (homogeneousComponent P.totalDegree P) ≠ 0) :
     ∃ R : ℝ, ∀ x ∈ K, ∀ τ : 𝕜, R < ‖τ‖ → eval (w x + τ • u x) P ≠ 0 := by
-  set m := P.totalDegree
-  -- `H(r, x) = Σₖ r ^ (m - k) P_k(u x + r • w x)` is continuous, with `H(0, x) = P_m(u x)`.
-  set H : 𝕜 × X → 𝕜 := fun q ↦ ∑ k ∈ Finset.range (m + 1),
-    q.1 ^ (m - k) * eval (u q.2 + q.1 • w q.2) (homogeneousComponent k P)
-  have hH : Continuous H := continuous_finsetSum _ fun k _ ↦
-    (continuous_fst.pow _).mul ((continuous_eval _).comp (by fun_prop))
-  have hH0 (x : X) : H (0, x) = eval (u x) (homogeneousComponent m P) := by
-    simp only [H]
-    rw [Finset.sum_eq_single_of_mem m (Finset.self_mem_range_succ m) fun k hk hkm ↦ ?_]
-    · simp
-    · rw [zero_pow (Nat.sub_ne_zero_of_lt (lt_of_le_of_ne
-        (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hkm)), zero_mul]
-  obtain ⟨ε, hε, hball⟩ := hK.exists_pos_forall_norm_lt (Q := fun r x ↦ H (r, x) ≠ 0)
-    fun x hx ↦ hH.continuousAt.eventually_ne ((hH0 x).trans_ne (h x hx))
-  refine ⟨ε⁻¹, fun x hx τ hτ ↦ ?_⟩
-  have hτ0 : τ ≠ 0 := norm_pos_iff.1 ((inv_pos.2 hε).trans hτ)
-  rw [eval_add_smul_eq_pow_mul_sum P (w x) (u x) hτ0]
-  refine mul_ne_zero (pow_ne_zero _ hτ0) (hball ?_ x hx)
-  rw [norm_inv]
-  exact inv_lt_of_inv_lt₀ hε hτ
+  have hev : ∀ᶠ τ in cobounded 𝕜, ∀ x ∈ K,
+      eval (w x + τ • u x) P / τ ^ P.totalDegree ∈ ({0} : Set 𝕜)ᶜ := by
+    refine hK.eventually_forall_mem_of_tendsto_prod_nhdsWithin
+      (g := fun x ↦ eval (u x) (homogeneousComponent P.totalDegree P))
+      isClosed_singleton.isOpen_compl (fun x hx ↦ ?_) h
+    exact tendsto_eval_add_smul_div_pow le_rfl tendsto_fst
+      ((hw x hx).tendsto.comp tendsto_snd) ((hu x hx).tendsto.comp tendsto_snd)
+  obtain ⟨R, -, hR⟩ := hasBasis_cobounded_norm.eventually_iff.mp hev
+  exact ⟨R, fun x hx τ hτ ↦ (div_ne_zero_iff.mp (hR hτ.le x hx)).1⟩
 
 end MvPolynomial
