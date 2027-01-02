@@ -185,8 +185,8 @@ theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
 
 /-- If `z` normalizes `K`, the product of the indicator functions of `K z K = z K` and of `K g K` is
 the indicator function of `K z g K = z K g K`. -/
-theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_of_mem_normalizer {z g : G}
-    (hz : z ∈ normalizer (K : Set G)) [(ConjAct.toConjAct z • K).IsFiniteRelIndex K]
+theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_of_mem_normalizer {z : G}
+    (hz : z ∈ normalizer (K : Set G)) (g : G) [(ConjAct.toConjAct z • K).IsFiniteRelIndex K]
     [(ConjAct.toConjAct g • K).IsFiniteRelIndex K]
     [(ConjAct.toConjAct (z * g) • K).IsFiniteRelIndex K] :
     indicatorDoubleCoset K A z * indicatorDoubleCoset K A g = indicatorDoubleCoset K A (z * g) := by
