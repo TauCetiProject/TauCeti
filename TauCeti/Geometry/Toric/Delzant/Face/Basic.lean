@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Intrinsic
 public import TauCeti.Geometry.Toric.Delzant.TangentCone
-public import TauCeti.Analysis.Convex.Polyhedron.Boundary
 public import TauCeti.Analysis.Convex.Polyhedron.Direction
 import TauCeti.Analysis.Convex.Polyhedron.SignCell.Interior
 import TauCeti.Analysis.Normed.Module.FiniteDimension
