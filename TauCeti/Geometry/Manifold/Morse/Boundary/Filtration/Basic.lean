@@ -59,10 +59,11 @@ sequence, for any such coefficients.
   `TauCeti.MorseBoundaryCoeffs.filtrationAbutmentIso`).
 
 The singular counterpart, the spectral sequence of the filtration of `M` by the sublevels
-`{f ≤ a q}`, is `TauCeti.Geometry.Manifold.Morse.SpectralSequence`. For a critical-band cut its
-first page is also free on the critical points in each band; comparing the two spectral sequences
-through a filtered chain map is not attempted here. The regrading of the filtration and the
-identification of its graded pieces and abutment follow the singular construction
+`{f ≤ a q}`, is `TauCeti.Geometry.Manifold.Morse.SpectralSequence.Basic`.
+For a critical-band cut its first page is also free on the critical points in each band;
+comparing the two spectral sequences through a filtered chain map is not attempted here.
+The regrading of the filtration and the identification of its graded pieces and abutment follow
+the singular construction
 `TauCeti.chainFiltration` in `TauCeti.AlgebraicTopology.Singular.FilteredSpace.ChainFunctor`.
 
 ## Main declarations

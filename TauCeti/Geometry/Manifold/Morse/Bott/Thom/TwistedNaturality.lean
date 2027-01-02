@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Naturality
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.DiscSpherePair
-public import TauCeti.Geometry.Manifold.Morse.SpectralSequence
+public import TauCeti.Geometry.Manifold.Morse.SpectralSequence.Basic
 import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Family
 
 /-!

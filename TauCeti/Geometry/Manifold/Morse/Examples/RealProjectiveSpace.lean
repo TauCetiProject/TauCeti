@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Contractible
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
-public import TauCeti.Geometry.Manifold.Morse.SpectralSequence
+public import TauCeti.Geometry.Manifold.Morse.SpectralSequence.Basic
 import TauCeti.Order.Fin.Basic
 import TauCeti.Order.Monotone.Basic
 
