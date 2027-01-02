@@ -153,8 +153,8 @@ theorem isCompact_tsupport_mpullback [ContinuousAdd F] [ContinuousConstSMul ℝ 
     (tsupport_mpullback_subset_preimage hf.continuous φ)
 
 /-- Along a continuous open map whose manifold derivative is invertible at every point, for
-instance a homeomorphism or an open embedding, the topological support of a pullback is the
-preimage of the support of the form. -/
+instance a smooth local diffeomorphism, the topological support of a pullback is the preimage of the
+support of the form. -/
 theorem tsupport_mpullback_eq_preimage [ContinuousAdd F] [ContinuousConstSMul ℝ F]
     (φ : RoughForm I' Y F k) {f : X → Y} (hf : Continuous f)
     (hfo : IsOpenMap f) (hd : ∀ x, (mfderiv I I' f x).IsInvertible) :
