@@ -13,8 +13,8 @@ import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 
 Whether a subspace `s` of a topological space has a chart at a point `a` depends only on `s` near
 `a`: if the sets `s` and `t` agree near `a`, a chart of `t` at `a` gives a chart of `s` at `a` with
-values in the same space (`OpenPartialHomeomorph.exists_mem_source_of_eventually_mem_iff`). So a
-subset which is described near `a` by an equation, such as the set of small solutions of a nonlinear
+the same values (`OpenPartialHomeomorph.exists_mem_source_of_eventually_mem_iff`). So a subset
+which is described near `a` by an equation, such as the set of small solutions of a nonlinear
 problem, has the charts of the zero set of the equation.
 -/
 
@@ -27,11 +27,12 @@ namespace OpenPartialHomeomorph
 variable {X E : Type*} [TopologicalSpace X] [TopologicalSpace E]
 
 /-- **Charts of a subspace depend on its germ.** If two sets `s` and `t` agree near a point `a`, a
-chart of the subspace `t` at `a` gives a chart of the subspace `s` at `a` with values in the same
-space. -/
+chart of the subspace `t` at `a` gives a chart of the subspace `s` at `a`, whose source consists of
+points of `t` and which takes the same values. -/
 theorem exists_mem_source_of_eventually_mem_iff {s t : Set X} {a : X}
     (h : ∀ᶠ x in 𝓝 a, x ∈ s ↔ x ∈ t) (has : a ∈ s) (hat : a ∈ t) (φ : OpenPartialHomeomorph t E)
-    (ha : ⟨a, hat⟩ ∈ φ.source) : ∃ ψ : OpenPartialHomeomorph s E, ⟨a, has⟩ ∈ ψ.source := by
+    (ha : ⟨a, hat⟩ ∈ φ.source) : ∃ ψ : OpenPartialHomeomorph s E, ⟨a, has⟩ ∈ ψ.source ∧
+      ∀ x ∈ ψ.source, ∃ hx : x.val ∈ t, ψ x = φ ⟨x, hx⟩ := by
   obtain ⟨U, hUst, hU, haU⟩ := mem_nhds_iff.1 h
   have hs : U ∩ t ⊆ s := fun x hx ↦ (hUst hx.1).2 hx.2
   have hi : IsOpenEmbedding (inclusion hs) := .inclusion hs <| by
@@ -43,7 +44,10 @@ theorem exists_mem_source_of_eventually_mem_iff {s t : Set X} {a : X}
       exact ext fun x ↦ ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, x.property⟩⟩
   have : Nonempty ↥(U ∩ t) := ⟨⟨a, haU, hat⟩⟩
   have : Nonempty E := ⟨φ ⟨a, hat⟩⟩
-  exact ⟨((hj.toOpenPartialHomeomorph _).trans φ).liftOpenEmbedding hi,
-    by simpa using ⟨⟨haU, hat⟩, ha⟩⟩
+  refine ⟨((hj.toOpenPartialHomeomorph _).trans φ).liftOpenEmbedding hi,
+    by simpa using ⟨⟨haU, hat⟩, ha⟩, ?_⟩
+  rintro _ ⟨x, -, rfl⟩
+  exact ⟨x.property.2, by rw [liftOpenEmbedding_apply, trans_apply,
+    IsOpenEmbedding.toOpenPartialHomeomorph_apply]⟩
 
 end OpenPartialHomeomorph

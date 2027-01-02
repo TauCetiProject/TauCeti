@@ -30,8 +30,10 @@ This file proves that it is compact up to once-broken solutions
 (`TauCeti.SymplecticForm.BrokenCylinderFamilySpace`).
 
 For `P = ℝ` and `C = [0, 1]` these are the solutions of a path of homotopies between orbits of the
-same degree. Their space is expected to be a one-manifold whose boundary points are the solutions
-for the data at `0` and at `1`. Together with its ends, these are the boundary points counted in
+same degree. For a regular path their space is a one-manifold whose boundary points are the
+solutions for the data at `0` and at `1`, if `B` is a neighbourhood of compact sets that contain the
+solutions (`TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.Chart`). Together with
+its ends, these are the boundary points counted in
 `TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap.Homotopy`, whose parity decides whether the
 matrix of the path is a chain homotopy between two continuation maps.
 

@@ -18,7 +18,6 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.En
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ZeroSet
 import TauCeti.Geometry.Symplectic.Floer.QuadraticEstimate.Cylinder
-import TauCeti.Topology.ContinuousMap.Bounded.ToContinuousMap
 import TauCeti.Topology.OpenPartialHomeomorph.CompactImage
 import TauCeti.Topology.OpenPartialHomeomorph.SubspaceGerm
 
@@ -96,8 +95,7 @@ private theorem exists_openPartialHomeomorph_of_parameters {E : Type*} [Topologi
     (hnear : ∀ ρ > 0, ∃ η > 0, ∀ v ∈ ω.connectingCylinderSet J Ks Kt B xm xp,
       (∀ z, ‖v z - w.val z‖ ≤ η) → ∃ ξ : CylinderSobolev.W1p V q, ‖ξ‖ ≤ ρ ∧
         ∀ z, v z = w.val z + continuousValue q ξ z)
-    (hunif : ∀ u : ω.connectingCylinderSpace J Ks Kt B xm xp, ∀ ε > 0,
-      ∀ᶠ v in 𝓝 u, ∀ z, ‖v.val z - u.val z‖ ≤ ε) :
+    (hunif : ∀ ε > 0, ∀ᶠ v in 𝓝 w, ∀ z, ‖v.val z - w.val z‖ ≤ ε) :
     ∃ ψ : OpenPartialHomeomorph (ω.connectingCylinderSpace J Ks Kt B xm xp) E, w ∈ ψ.source := by
   -- The parameters inject continuously into the moduli space.
   let X : Set (CylinderSobolev.W1p V q) := {ξ | (fun z ↦ w.val z + continuousValue q ξ z) ∈
@@ -105,26 +103,23 @@ private theorem exists_openPartialHomeomorph_of_parameters {E : Type*} [Topologi
   let G (ξ : X) : ω.connectingCylinderSpace J Ks Kt B xm xp :=
     ⟨w.val + (continuousValue q ξ.val).toContinuousMap, mem_connectingCylinderSpace.2 ξ.property⟩
   have hGz (ξ : X) (z : ℝ × ℝ) : (G ξ).val z = w.val z + continuousValue q ξ.val z := by simp [G]
-  have hG : Continuous G := .subtype_mk (continuous_const.add
-    (BoundedContinuousFunction.continuous_toContinuousMap.comp
-      ((continuousValue q).continuous.comp continuous_subtypeVal))) _
-  have hGi : Injective G := fun ξ ζ h ↦ Subtype.ext <| continuousValue_injective hq hqt <|
-    DFunLike.ext _ _ fun z ↦ by simpa [hGz] using congrArg (fun v ↦ v.val z) h
+  have hG : Continuous G :=
+    ((continuous_add_toContinuousMap_continuousValue w.val).comp continuous_subtypeVal).subtype_mk _
+  have hGi : Injective G := fun _ _ h ↦ Subtype.ext <|
+    add_toContinuousMap_continuousValue_injective hq hqt w.val (congrArg Subtype.val h)
   have hG0 : G ⟨0, h0⟩ = w := Subtype.ext (ContinuousMap.ext fun z ↦ by simp [hGz])
-  refine hG0 ▸ φ.exists_mem_source_of_continuous_of_eventually_image_mem_nhds hG univ_mem
-    hGi.injOn (fun C hC ↦ ?_) hφ
-  -- The cylinders near `w + ξ`, for small `ξ`, are near `w`, so they are `w + ζ` with `ζ ∈ C`.
+  suffices h : ∀ C ∈ 𝓝 (⟨0, h0⟩ : X), G '' C ∈ 𝓝 (G ⟨0, h0⟩) by
+    obtain ⟨ψ, hψ, -⟩ := φ.exists_mem_source_of_continuous_of_image_mem_nhds hG univ_mem hGi.injOn h
+      hφ
+    exact ⟨ψ, hG0 ▸ hψ⟩
+  intro C hC
+  -- The cylinders near `w` are `w + ζ` with `ζ ∈ C`.
   obtain ⟨ρ, hρ, hρC⟩ := Metric.mem_nhds_iff.1 hC
   obtain ⟨η, hη, hnear⟩ := hnear _ (half_pos hρ)
-  filter_upwards [(continuous_subtypeVal.tendsto (⟨0, h0⟩ : X)).eventually
-    (eventually_forall_norm_continuousValue_lt (half_pos hη))] with ξ hξ
-  filter_upwards [hunif (G ξ) _ (half_pos hη)] with v hv
+  rw [hG0]
+  filter_upwards [hunif _ hη] with v hv
   have hvs := mem_connectingCylinderSpace.1 v.property
-  obtain ⟨ζ, hζ, hvζ⟩ := hnear v.val hvs fun z ↦ by
-    have h := norm_sub_le_norm_sub_add_norm_sub (v.val z) ((G ξ).val z) (w.val z)
-    rw [show (G ξ).val z - w.val z = continuousValue q ξ.val z by
-      rw [hGz, add_sub_cancel_left]] at h
-    linarith [hv z, hξ z]
+  obtain ⟨ζ, hζ, hvζ⟩ := hnear v.val hvs hv
   exact ⟨⟨ζ, by rwa [funext hvζ] at hvs⟩,
     hρC (by simpa [Subtype.dist_eq] using hζ.trans_lt (half_lt_self hρ)),
     Subtype.ext (ContinuousMap.ext fun z ↦ (hvζ z).symm)⟩
@@ -233,7 +228,7 @@ theorem exists_openPartialHomeomorph_connectingCylinderSpace (hB₀ : IsCompact 
   -- The set of the `ξ` for which `w + ξ` is a cylinder has a chart at `0`.
   have h0 : (0 : CylinderSobolev.W1p V q) ∈ {ξ | (fun z ↦ w.val z + continuousValue q ξ z) ∈
       ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp} := by simpa using hw
-  obtain ⟨φ, hφ⟩ := OpenPartialHomeomorph.exists_mem_source_of_eventually_mem_iff
+  obtain ⟨φ, hφ, -⟩ := OpenPartialHomeomorph.exists_mem_source_of_eventually_mem_iff
     (t := {ξ | S ξ = 0}) (hSiff.mono fun ξ h ↦ h.symm) h0 hS0
     (levelSetChartModel hS (LinearMap.range_eq_top.2 hs) hF.closedComplemented_ker hfin
       ((ContinuousLinearMap.finrank_ker_eq_iff_index_eq _ hs).2 hd) hS0)
@@ -241,8 +236,8 @@ theorem exists_openPartialHomeomorph_connectingCylinderSpace (hB₀ : IsCompact 
   obtain ⟨ψ, hψ⟩ := exists_openPartialHomeomorph_of_parameters hq hqt w φ h0 hφ
     (fun ρ hρ ↦ exists_pos_forall_exists_eq_add_continuousValue_of_mem_connectingCylinderSet hq hqt
       hcyl hH hHper hJ hJper hB hJt hLm hLp hxm hxp hndm₀ hndp₀ hw hF.isClosed_range hρ)
-    fun u ε hε ↦ eventually_nhds_connectingCylinderSpace_forall_norm_sub_le hcyl hH hHper hJ hJper
-      hB hJt hLm hLp hndm hndp hxm hxp u hε
+    fun ε hε ↦ eventually_nhds_connectingCylinderSpace_forall_norm_sub_le hcyl hH hHper hJ hJper
+      hB hJt hLm hLp hndm hndp hxm hxp w hε
   exact ⟨ψ.transHomeomorph (EuclideanSpace.equiv (Fin d) ℝ).symm.toHomeomorph, by simpa using hψ⟩
 
 /-- **A regular moduli space of continuation cylinders is a manifold.** Let `H` be a smooth homotopy

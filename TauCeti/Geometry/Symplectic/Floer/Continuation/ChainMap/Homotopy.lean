@@ -47,9 +47,12 @@ Only solutions with values in `B` are counted. The numbers of boundary points ar
 even when `B` satisfies an a priori bound: every finite-energy solution of the path between orbits
 in `B`, and every connecting trajectory of its ends between such orbits, has its values in `B`. For
 an arbitrary compact set `B` a one-dimensional family of solutions may leave `B`, and the numbers
-need not be even. The results here do not assume the bound, and evenness is not proved here. That
-the pairs of a solution and a connecting trajectory account for all the ends of the one-dimensional
-spaces of solutions is proved in
+need not be even. The results here do not assume the bound, and evenness is not proved here. For a
+regular path, if `B` is a neighbourhood of compact sets that contain the solutions, the
+one-dimensional spaces of solutions are manifolds whose boundary points are the Floer cylinders for
+the data at `0` and at `1`
+(`TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.Chart`). That the pairs of a
+solution and a connecting trajectory account for all the ends of these spaces is proved in
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.Breaking`.
 
 ## References

@@ -53,6 +53,11 @@ of `D_M` on `W^{1,p}` and on `W^{1,q}` are those of `D_M` on `W^{1,p} ∩ W^{1,q
   `TauCeti.CylinderSobolev.index_jetOperator_eq_of_isInvertible`: the dimension of the kernel,
   surjectivity and the Fredholm index do not depend on the exponent.
 
+If `D_M`, extended by a normed space of parameters `Λ`, is onto at `p` and has closed range at `q`,
+it is onto at `q` (`TauCeti.CylinderSobolev.surjective_coprod_jetOperator_of_isInvertible`). The
+closed range at `q` holds for instance when `Λ` is finite-dimensional and `D_M` itself has closed
+range at `q`.
+
 ## References
 
 * R. B. Lockhart and R. C. McOwen, *Elliptic differential operators on noncompact manifolds*, Ann.
@@ -278,5 +283,43 @@ theorem index_jetOperator_eq_of_isInvertible :
     (exists_coker_jetOperator_linearEquiv hle hq hpq hM hGp hGq hMG hMp hMq).choose.finrank_eq]
 
 end Common
+
+/-- **Surjectivity of an extended operator passes to larger exponents.** Let `1 ≤ p ≤ q < ∞` with
+`1 / p ≤ 1 / q + 1 / 2`, let `M` be an essentially bounded coefficient field, and let `G` be a
+coefficient field with the same principal part whose operator is an isomorphism from `W^{1,p}` onto
+`Lᵖ` and surjective from `W^{1,q}` onto `L^q`. Let `S_p : Λ → Lᵖ` and `S_q : Λ → L^q` be given by
+the same functions. If `(μ, x) ↦ S_p μ + D_M x` is onto on `Λ × W^{1,p}`, and the range of
+`(μ, x) ↦ S_q μ + D_M x` on `Λ × W^{1,q}` is closed, the latter is onto too. -/
+theorem surjective_coprod_jetOperator_of_isInvertible {Λ : Type*} [NormedAddCommGroup Λ]
+    [NormedSpace ℝ Λ] (hle : p ≤ q) (hq : q ≠ ∞) (hpq : p⁻¹ ≤ q⁻¹ + 2⁻¹)
+    (hM : MemLp M ∞ stripMeasure)
+    (hGp : ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL).IsInvertible)
+    (hGq : Function.Surjective ((jetOperator q stripMeasure G).comp (W1p V q).subtypeL))
+    (hMG : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = G z (0, a, b))
+    {Sp : Λ →L[ℝ] Lp W p stripMeasure} {Sq : Λ →L[ℝ] Lp W q stripMeasure}
+    (hS : ∀ μ, Sp μ =ᵐ[stripMeasure] Sq μ)
+    (hsurj : Function.Surjective
+      (Sp.coprod ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL)))
+    (hcl : IsClosed (range (Sq.coprod ((jetOperator q stripMeasure M).comp (W1p V q).subtypeL)))) :
+    Function.Surjective (Sq.coprod ((jetOperator q stripMeasure M).comp (W1p V q).subtypeL)) := by
+  have hd := (CompatibleCouple.isRegular_lebesgue (𝕜 := ℝ) (E := W) (μ := stripMeasure)
+    (ne_top_of_le_ne_top hq hle) hq).denseRange_interSnd
+  -- It is enough to solve the equation for right-hand sides in `Lᵖ ∩ L^q`.
+  refine range_eq_univ.1 (hcl.closure_eq ▸ (hd.mono ?_).closure_eq)
+  rintro _ ⟨y, rfl⟩
+  have hy := CompatibleCouple.mem_lebesgue_inter_iff.1 y.property
+  obtain ⟨⟨μ, x⟩, hx⟩ := hsurj y.val.1
+  rw [ContinuousLinearMap.coprod_apply, ← eq_sub_iff_add_eq'] at hx
+  have hx' : jetOperator p stripMeasure M (x : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure]
+      (y.val.2 - Sq μ : Lp W q stripMeasure) := by
+    refine (Filter.EventuallyEq.of_eq (congrArg (⇑) hx)).trans ?_
+    filter_upwards [Lp.coeFn_sub y.val.1 (Sp μ), Lp.coeFn_sub y.val.2 (Sq μ), hy, hS μ]
+      with z h₁ h₂ h₃ h₄
+    rw [h₁, h₂, Pi.sub_apply, Pi.sub_apply, h₃, h₄]
+  obtain ⟨x', hxx'⟩ := exists_mem_W1p_ae_eq_of_isInvertible hle hq hpq hM hGp hGq hMG x
+    ((Lp.memLp _).ae_eq hx'.symm)
+  refine ⟨(μ, x'), ?_⟩
+  rw [ContinuousLinearMap.coprod_apply, ← eq_sub_iff_add_eq', CompatibleCouple.interSnd_apply]
+  exact Lp.ext ((jetOperator_ae_eq_of_ae_eq M hxx').trans hx')
 
 end TauCeti.CylinderSobolev

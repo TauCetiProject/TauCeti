@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Implicit
+public import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 -- Mathlib does not export equations relating the two implicit functions to the data.
@@ -32,6 +33,8 @@ through `pt` shows that `rightFun` is a chart of that level set at `pt`
   kernel of the derivative.
 * `HasStrictFDerivAt.implicitFunctionDataOfProj`: the implicit-function data of a map with
   surjective derivative and a given continuous projection onto the kernel of the derivative.
+* `HasStrictFDerivAt.exists_openPartialHomeomorph_eq_fst`: on a level set of a function of two
+  variables whose derivative in the second variable is invertible, the first variable is a chart.
 -/
 
 public section
@@ -198,6 +201,8 @@ theorem implicitFunctionDataOfProj_rightDeriv :
 
 end Proj
 
+section FiniteDimensional
+
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
 
 /-- The implicit function for a finite-dimensional target uses the complement
@@ -219,5 +224,29 @@ theorem exists_mem_nhds_injOn_implicitFunction (hd : HasStrictFDerivAt f D a)
   rw [hd.implicitFunction_eq_implicitFunctionOfComplemented]
   exact hd.exists_mem_nhds_injOn_implicitFunctionOfComplemented hr
     D.ker_closedComplemented_of_finiteDimensional_range
+
+end FiniteDimensional
+
+section ProdDomain
+
+variable {E₁ E₂ G : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [CompleteSpace E₁]
+  [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [CompleteSpace E₂]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G]
+
+/-- **The first variable is a chart of a level set.** If `g : E₁ × E₂ → G` is strictly
+differentiable at `u` and its derivative in the second variable is invertible, then the first
+projection is a homeomorphism from a neighbourhood of `u` in the level set of `g` through `u` onto
+an open subset of `E₁`. -/
+theorem exists_openPartialHomeomorph_eq_fst {g : E₁ × E₂ → G} {g' : E₁ × E₂ →L[𝕜] G}
+    {u : E₁ × E₂} {c : G} (hg : HasStrictFDerivAt g g' u)
+    (hg' : (g' ∘L .inr 𝕜 E₁ E₂).IsInvertible) (hu : g u = c) :
+    ∃ φ : OpenPartialHomeomorph {x | g x = c} E₁, ⟨u, hu⟩ ∈ φ.source ∧ ∀ x, φ x = x.val.1 := by
+  obtain ⟨Φ, rfl, hΦ, rfl⟩ : ∃ Φ : ImplicitFunctionData 𝕜 (E₁ × E₂) G E₁,
+      Φ.leftFun = g ∧ Φ.rightFun = Prod.fst ∧ Φ.pt = u :=
+    ⟨hg.implicitFunctionDataOfProdDomain hg', by simp, by simp, by simp⟩
+  exact ⟨Φ.levelSetChart hu, Φ.mem_levelSetChart_source hu, fun x ↦ by
+    rw [Φ.levelSetChart_apply, hΦ]⟩
+
+end ProdDomain
 
 end HasStrictFDerivAt
