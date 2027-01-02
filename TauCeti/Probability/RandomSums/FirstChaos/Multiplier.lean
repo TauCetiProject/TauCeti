@@ -65,17 +65,11 @@ theorem jointSumNorm_conj_le_enorm_truncation_mul_jointDualNorm (h : Biorthogona
       ‖h.truncation E Finset.univ‖ₑ * jointDualNorm a p μ f := by
   have : q.HolderConjugate p := (inferInstance : p.HolderConjugate q).symm
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  have hnorm (G : Lp (StrongDual 𝕜 E) q μ) : ‖bochnerDualMap 𝕜 E μ p q G‖ = ‖G‖ := by
-    rcases eq_or_ne p 1 with rfl | hp
-    · obtain rfl : q = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
-      exact norm_bochnerDualMap_one (hμ.resolve_left (not_not.2 rfl)) G
-    · exact norm_bochnerDualMap_of_ne_top ((ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp) G
   obtain rfl := ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)
   have hG := h.memLp_sum_conj_smul f
-  have hD : jointDualNorm a p μ f ≠ ∞ := ne_top_of_le_ne_top hG.eLpNorm_ne_top
-    (jointDualNorm_le_eLpNorm h.memLp_left hG (h.integral_smul_sum_conj_smul f))
   -- The dual sum has the norm of the functional `F ↦ ∑ i, f i (∫ conj (b i) • F)` on `Lᵖ(μ; E)`.
-  rw [jointSumNorm_def, ← Lp.eNorm_toLp hG, ← ofReal_norm, ← hnorm, ofReal_norm]
+  rw [jointSumNorm_def, ← Lp.eNorm_toLp hG, ← ofReal_norm,
+    ← norm_bochnerDualMap_of_ne_one_or_semifinite (p := p) hμ, ofReal_norm]
   refine ContinuousLinearMap.opENorm_le_bound _ fun F ↦ ?_
   have hint (i : ι) := h.integrable_conj_smul i (Lp.memLp F)
   have hpair : bochnerDualMap 𝕜 E μ p p.conjExponent (hG.toLp _) F =
@@ -89,7 +83,8 @@ theorem jointSumNorm_conj_le_enorm_truncation_mul_jointDualNorm (h : Biorthogona
   calc ‖bochnerDualMap 𝕜 E μ p p.conjExponent (hG.toLp _) F‖ₑ
       ≤ jointDualNorm a p μ f * ‖h.truncation E Finset.univ F‖ₑ := by
         rw [hpair, ← hP]
-        exact enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm hD (hP ▸ eNorm_ne_top)
+        exact enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (h.jointDualNorm_ne_top f)
+          (hP ▸ eNorm_ne_top)
     _ ≤ jointDualNorm a p μ f * (‖h.truncation E Finset.univ‖ₑ * ‖F‖ₑ) := by
         gcongr
         exact ContinuousLinearMap.le_opENorm _ _

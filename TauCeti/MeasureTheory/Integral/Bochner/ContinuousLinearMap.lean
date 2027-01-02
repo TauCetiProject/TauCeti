@@ -257,6 +257,19 @@ theorem integral_smul_mem_topologicalClosure_span {E 𝕜 α ι : Type*} [RCLike
     (ae_of_all _ fun _ => Submodule.le_topologicalClosure _
       (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))))
 
+/-- A scalar-weighted integral of a finite-range function lies in any submodule containing
+its values almost everywhere. The submodule need not be closed. -/
+theorem integral_smul_mem_of_finite_range {X E 𝕜 : Type*} [MeasurableSpace X] [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] {μ : Measure X}
+    {f : X → E} (hfin : (Set.range f).Finite) {P : Submodule 𝕜 E} (hP : ∀ᵐ x ∂μ, f x ∈ P)
+    (c : X → 𝕜) : ∫ x, c x • f x ∂μ ∈ P := by
+  let S := Submodule.span 𝕜 (Set.range f ∩ P)
+  have : FiniteDimensional 𝕜 S :=
+    FiniteDimensional.span_of_finite 𝕜 (hfin.subset Set.inter_subset_left)
+  refine (Submodule.span_le (p := P)).2 Set.inter_subset_right
+    (integral_mem_of_isClosed S.isClosed_of_finiteDimensional ?_)
+  exact hP.mono fun x hx ↦ S.smul_mem _ (Submodule.subset_span ⟨Set.mem_range_self x, hx⟩)
+
 /-- The Bochner integral of a function with finite range taking values almost everywhere in an
 `R`-submodule `P` lies in `P`, for any measure `μ` and any `[SMul ℝ R]` with
 `[IsScalarTower ℝ R E]`. The integral lies in the finite-dimensional, hence closed, real span of
@@ -265,12 +278,8 @@ theorem integral_mem_of_finite_range {X E R : Type*} [MeasurableSpace X] [Normed
     [NormedSpace ℝ E] {μ : Measure X} [Semiring R] [Module R E] [SMul ℝ R] [IsScalarTower ℝ R E]
     {f : X → E} (hfin : (Set.range f).Finite) {P : Submodule R E} (hP : ∀ᵐ x ∂μ, f x ∈ P) :
     ∫ x, f x ∂μ ∈ P := by
-  set S := Submodule.span ℝ (Set.range f ∩ P)
-  have : FiniteDimensional ℝ S :=
-    FiniteDimensional.span_of_finite ℝ (hfin.subset Set.inter_subset_left)
-  have hS : ∫ x, f x ∂μ ∈ S := integral_mem_of_isClosed (𝕜 := ℝ) S.isClosed_of_finiteDimensional
-    (hP.mono fun x hx ↦ Submodule.subset_span ⟨Set.mem_range_self x, hx⟩)
-  exact (Submodule.span_le (p := P.restrictScalars ℝ)).2 Set.inter_subset_right hS
+  simpa only [one_smul, Submodule.restrictScalars_mem] using
+    integral_smul_mem_of_finite_range hfin (P := P.restrictScalars ℝ) hP (fun _ ↦ 1)
 
 end MeasureTheory
 

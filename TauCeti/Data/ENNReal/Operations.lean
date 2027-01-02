@@ -27,7 +27,8 @@ the factor `c⁻¹` (`ENNReal.iSup_ofReal_eq_ofReal_inv_mul`, `ENNReal.iInf_ofRe
 
 An optimal constant is often the infimum of the constants `B` satisfying estimates `u ≤ B * v`. A
 finite infimum satisfies the same estimates when the quantities `v` are finite, so the optimal
-constant is attained (`ENNReal.le_mul_of_iInf_le`).
+constant is attained (`ENNReal.le_mul_of_iInf_le`). The least admissible constant is the supremum
+of the corresponding ratios (`ENNReal.eq_iSup_div_of_le_iff`).
 
 A random time with values in `ℝ≥0∞` can be a stopping time, whose finite value is read by
 `WithTop.untopA`. For a finite value this is `ENNReal.toNNReal` (`ENNReal.untopA_eq_toNNReal`).
@@ -121,6 +122,19 @@ theorem le_mul_of_iInf_le {ι : Sort*} {f : ι → ℝ≥0∞} {a u v : ℝ≥0�
   calc u ≤ ⨅ i, f i * v := le_iInf hf
     _ = (⨅ i, f i) * v := (iInf_mul fun hv' ↦ absurd hv' hv).symm
     _ ≤ a * v := by gcongr
+
+/-- The least constant in a family of multiplicative bounds is the supremum of the ratios. A zero
+denominator forces a zero numerator and contributes zero. The denominators may be infinite. -/
+theorem eq_iSup_div_of_le_iff {ι : Sort*} {f g : ι → ℝ≥0∞} {C : ℝ≥0∞}
+    (h : ∀ K, C ≤ K ↔ ∀ i, f i ≤ K * g i) :
+    C = ⨆ i, f i / g i := by
+  have hC := (h C).1 le_rfl
+  refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun K hK ↦ (h K).2 fun i ↦ ?_)
+    (iSup_le fun i ↦ ENNReal.div_le_of_le_mul (hC i))
+  rcases eq_or_ne (g i) 0 with h0 | h0
+  · simpa [h0] using hC i
+  · exact (ENNReal.div_le_iff_le_mul (.inl h0) (.inr hK.ne_bot)).1
+      ((le_iSup (fun j ↦ f j / g j) i).trans hK.le)
 
 /-- The finite value of `x ≠ ∞`, read in `WithTop ℝ≥0`, is `x.toNNReal`. At `∞` the left side is an
 arbitrary element of `ℝ≥0`. -/
