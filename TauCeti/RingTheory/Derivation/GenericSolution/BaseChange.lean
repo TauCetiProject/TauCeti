@@ -106,19 +106,9 @@ theorem genericSolutionsBaseChange_tmul_tmul (c : L) (f : genericSolutions S D) 
 restriction on their values. -/
 theorem genericSolutionsBaseChange_injective [Module.Finite F V] [Module.Flat F L] :
     Function.Injective (hD.genericSolutionsBaseChange L S) := by
-  -- Pull back along a finite free cover, where evaluation is an equivalence.
-  have heval : Function.Injective
-      (Module.Dual.baseChangeEvaluation (R := F) (M := V) (A := L)) := by
-    obtain ⟨n, q, hq⟩ := Module.Finite.exists_fin' F V
-    apply Function.Injective.of_comp (f := (q.baseChange L).dualMap)
-    rw [← LinearMap.coe_comp, ← q.baseChangeEvaluation_comp_baseChange_dualMap,
-      ← Module.Dual.baseChangeEvaluationEquiv_toLinearMap, LinearMap.coe_comp,
-      LinearMap.baseChange_eq_lTensor]
-    exact Module.Dual.baseChangeEvaluationEquiv.injective.comp
-      (Module.Flat.lTensor_preserves_injective_linearMap _
-        (LinearMap.dualMap_injective_of_surjective hq))
   simp only [genericSolutionsBaseChange, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
-  refine Subtype.val_injective.comp (LinearEquiv.injective _ |>.comp (heval.comp ?_))
+  refine Subtype.val_injective.comp (LinearEquiv.injective _ |>.comp
+    (Module.Dual.baseChangeEvaluation_injective.comp ?_))
   rw [LinearMap.baseChange_eq_lTensor]
   exact Module.Flat.lTensor_preserves_injective_linearMap _ initialValue_domRestrict_injective
 
@@ -126,19 +116,8 @@ private theorem range_genericSolutionsBaseChange_top_of_surjective
     (hsurj : Function.Surjective (dualTensorHom F V L)) :
     LinearMap.range (hD.genericSolutionsBaseChange L ⊤) =
       genericSolutions ⊤ (hD.baseChangeMap L) := by
-  have heval : LinearMap.range
-      (Module.Dual.baseChangeEvaluation (R := F) (M := V) (A := L)) = ⊤ := by
-    apply LinearMap.range_eq_top.2
-    intro f
-    obtain ⟨x, rfl⟩ := ((LinearMap.liftBaseChangeEquiv L).surjective.comp hsurj) f
-    refine ⟨TensorProduct.comm F _ _ x, ?_⟩
-    simp only [Function.comp_apply]
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul φ a =>
-      apply LinearMap.ext_one_tmul
-      intro v
-      simp [Algebra.smul_def, mul_comm]
+  have heval := LinearMap.range_eq_top.2
+    (Module.Dual.baseChangeEvaluation_surjective_of_dualTensorHom hsurj)
   have hinit : initialValue.domRestrict (genericSolutions (⊤ : Submodule F F⟦X⟧) D) =
       hD.formalSolutionsEquivDual.toLinearMap :=
     LinearMap.ext fun f ↦ (hD.formalSolutionsEquivDual_apply f).symm
