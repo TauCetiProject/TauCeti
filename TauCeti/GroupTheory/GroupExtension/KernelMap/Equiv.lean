@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.Basic
-import TauCeti.GroupTheory.GroupExtension.KernelMap.Lift
 import TauCeti.GroupTheory.GroupExtension.KernelMap.Range
 import Mathlib.GroupTheory.GroupExtension.Basic
+import Mathlib.GroupTheory.SemidirectProduct
 
 /-!
 # Uniqueness of the pushout of a group extension
@@ -49,29 +49,52 @@ theorem existsUnique_equiv_of_comp_inl_eq {j : E →* E₁} {k : E →* E₂} {f
     ∃! e : T.Equiv U, ∀ x, e (j x) = k x := by
   have hj' (x : E) : T.rightHom (j x) = S.rightHom x := DFunLike.congr_fun hj x
   have hk' (x : E) : U.rightHom (k x) = S.rightHom x := DFunLike.congr_fun hk x
-  have hsurj : Function.Surjective (T.rightHom ∘ j) := by
-    rw [← MonoidHom.coe_comp, hj]
-    exact S.rightHom_surjective
-  -- `T` is the push-out of `S` along `f`, so `U.inl` and `k` glue to a homomorphism on `T`.
-  have hc (x : E) (n : N) : U.inl (T.conjAct (j x) n) * k x = k x * U.inl n := by
-    rw [hconj, inl_conjAct_comm, inv_mul_cancel_right]
-  let F : E₁ →* E₂ := T.liftOfKernelMap hj hjf.symm U.inl k hkf hc
-  have hFinl : F.comp T.inl = U.inl := MonoidHom.ext fun _ ↦ liftOfKernelMap_inl ..
-  have hFj (y : E) : F (j y) = k y := liftOfKernelMap_apply ..
+  have hjf' (m : M) : T.inl (f m) = j (S.inl m) := DFunLike.congr_fun hjf m
+  have hkf' (m : M) : U.inl (f m) = k (S.inl m) := DFunLike.congr_fun hkf m
+  have hsurj : Function.Surjective (T.rightHom.comp j) := hj ▸ S.rightHom_surjective
+  -- Both `T` and `U` receive a map from the semidirect product of `N` and the middle group of `S`.
+  let p : N ⋊[T.conjAct.comp j] E →* E₁ := SemidirectProduct.lift T.inl j fun x ↦ by
+    ext n
+    simp [inl_conjAct_comm]
+  let q : N ⋊[T.conjAct.comp j] E →* E₂ := SemidirectProduct.lift U.inl k fun x ↦ by
+    ext n
+    simp [hconj, inl_conjAct_comm]
+  have hp : Function.Surjective p := fun t ↦ by
+    obtain ⟨_, ⟨n, rfl⟩, _, ⟨x, rfl⟩, rfl⟩ :=
+      (T.range_inl_mul_range_eq_univ j hsurj).symm ▸ Set.mem_univ t
+    exact ⟨.inl n * .inr x, by simp [p]⟩
+  have hpq : p.ker ≤ q.ker := by
+    rintro ⟨n, x⟩ hnx
+    rw [SemidirectProduct.mk_eq_inl_mul_inr] at hnx ⊢
+    have h : T.inl n * j x = 1 := by simpa [p] using hnx
+    have hx : S.rightHom x = 1 := by simpa [hj'] using congr(T.rightHom $h)
+    obtain ⟨m, rfl⟩ : x ∈ S.inl.range := S.range_inl_eq_ker_rightHom ▸ hx
+    have hn : n * f m = 1 := T.inl_injective <| by simpa [hjf'] using h
+    simpa [q, hkf'] using congr(U.inl $hn)
+  -- The first map is surjective, so the second one descends to `T`.
+  let F : E₁ →* E₂ := p.liftOfSurjective hp ⟨q, hpq⟩
+  have hF (a : N) (y : E) : F (T.inl a * j y) = U.inl a * k y := by
+    simpa [p, q] using p.liftOfRightInverse_comp_apply _ (Function.rightInverse_surjInv hp)
+      ⟨q, hpq⟩ (.inl a * .inr y)
+  have hFinl : F.comp T.inl = U.inl := by
+    ext a
+    simpa using hF a 1
   have hFright : U.rightHom.comp F = T.rightHom := by
-    refine T.hom_ext_of_surjective_comp j hsurj ?_ fun y ↦ ?_
-    · ext a
-      simp [← MonoidHom.comp_apply F, hFinl]
-    · simp [hFj, hj', hk']
+    ext t
+    obtain ⟨_, ⟨n, rfl⟩, _, ⟨x, rfl⟩, rfl⟩ :=
+      (T.range_inl_mul_range_eq_univ j hsurj).symm ▸ Set.mem_univ t
+    rw [MonoidHom.comp_apply, hF]
+    simp [hj', hk']
   -- `Equiv.ofMonoidHom` has no evaluation lemma; its underlying function is `F` by definition.
   obtain ⟨e₀, he₀⟩ : ∃ e₀ : T.Equiv U, ∀ t, e₀ t = F t :=
     ⟨Equiv.ofMonoidHom F hFinl hFright, fun _ ↦ rfl⟩
-  have he₀j (y : E) : e₀ (j y) = k y := (he₀ _).trans (hFj y)
+  have he₀j (y : E) : e₀ (j y) = k y := by simpa [he₀] using hF 1 y
   refine ⟨e₀, he₀j, fun e he ↦ DFunLike.ext _ _ <| DFunLike.congr_fun (F := E₁ →* E₂)
-    (f := e) (g := e₀) <| T.hom_ext_of_surjective_comp j hsurj ?_ fun y ↦ ?_⟩
+    (f := e) (g := e₀) <| T.hom_ext_of_surjective_comp j hsurj ?_ ?_⟩
   · ext a
     simp
-  · simp [he, he₀j]
+  · ext y
+    simp [he, he₀j]
 
 /-- **Uniqueness of the pushout extension for a given action.** Let `T` and `U` be extensions that
 induce the given action of `G` on `N`. If homomorphisms `j` and `k` from `S` to `T` and to `U` over
