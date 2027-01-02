@@ -76,7 +76,6 @@ the series `∑ⱼ ψⱼ f` converges unconditionally to `f` in `𝓢(E, F)`. -/
 theorem IsDyadicPartition.hasSum_smulLeftCLM (hψ : IsDyadicPartition ψ) (f : 𝓢(E, F)) :
     HasSum (fun j ↦ SchwartzMap.smulLeftCLM F (ψ j) f) f := by
   choose C hC using hψ.exists_sum_norm_iteratedFDeriv_le
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
   refine SchwartzMap.hasSum_smulLeftCLM_of_sum_eq_one hψ.contDiff
     (B := fun i ↦ C i + 1) (fun t i y ↦ ?_) (fun R ↦ ?_) f
   · have hs (j : ℕ) : ContDiffAt ℝ i (ψ j) y := ((hψ.contDiff j).of_le (mod_cast le_top)).contDiffAt
@@ -86,15 +85,9 @@ theorem IsDyadicPartition.hasSum_smulLeftCLM (hψ : IsDyadicPartition ψ) (f : �
     rcases i with _ | i
     · simp
     · simp [iteratedFDeriv_succ_const]
-  · -- Below `‖y‖ < R`, only the pieces with `2^j a < 1 + R` are active.
-    obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt ((1 + R) / a) (one_lt_two (α := ℝ))
-    rw [div_lt_iff₀ ha] at hN
+  · obtain ⟨N, hN⟩ := hψ.exists_sum_eq_one R
     filter_upwards [Filter.eventually_ge_atTop (Finset.range N)] with t ht y hy
-    refine (hasSum_sum_of_ne_finset_zero fun j hj ↦ ?_).unique (hψ.hasSum y)
-    by_contra h
-    have hj : N ≤ j := by simpa using fun h ↦ hj (ht h)
-    have : 2 ^ N * a ≤ 2 ^ j * a := by gcongr; exact one_le_two
-    linarith [(hab j y h).2]
+    exact hN t ht y hy.le
 
 namespace IsDyadicTelescope
 

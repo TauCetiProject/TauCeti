@@ -40,8 +40,10 @@ These are the periodic counterparts of the results on `ℝᵈ` in
   off from the blocks of any dyadic partition.
 * `TauCeti.UnitAddTorus.BesovSpace.weightedDyadicBlocks`: the weighted blocks `(2^{js} ψⱼ(D) u)ⱼ` of
   a dyadic family as a continuous linear map `B^s_{p,q}(𝕋ᵈ) → ℓ^q(ℕ, Lᵖ(𝕋ᵈ))`.
+* `TauCeti.UnitAddTorus.BesovSpace.exists_norm_weightedDyadicBlocks_le`: the weighted blocks of a
+  dyadic family are bounded uniformly in the exponents.
 * `TauCeti.UnitAddTorus.BesovSpace.exists_norm_weightedDyadicBlocks_le_and_norm_le`: the equivalence
-  of norms.
+  of norms for a dyadic partition.
 * `TauCeti.UnitAddTorus.BesovSpace.exists_norm_weightedDyadicBlocks_apply_le` and
   `TauCeti.UnitAddTorus.BesovSpace.tendsto_norm_weightedDyadicBlocks_iff`: the comparison of single
   blocks, and the independence of their decay from the partition.
@@ -169,6 +171,25 @@ theorem weightedDyadicBlocks_inhomogeneousLittlewoodPaley (u : BesovSpace φ s p
       u.weightedBlocks :=
   weightedDyadicBlocksₗ_inhomogeneousLittlewoodPaley u
 
+/-- **The weighted blocks of a dyadic family are bounded on periodic Besov spaces,** uniformly in
+the exponents: there is a constant `C`, depending on the dyadic family `ψ`, on `φ` and on `s` but
+not on `1 ≤ p, q ≤ ∞`, such that `‖(2^{js} ψⱼ(D) u)ⱼ‖ ≤ C ‖u‖` for all `u ∈ B^s_{p,q}(𝕋ᵈ)`. -/
+theorem exists_norm_weightedDyadicBlocks_le (hψ : IsDyadicFamily ψ)
+    (φ : ContDiffBump (0 : EuclideanSpace ℝ d)) (s : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (u : BesovSpace φ s p q),
+      ‖weightedDyadicBlocks hψ u‖ ≤ C * ‖u‖ := by
+  obtain ⟨C, hC, h⟩ :=
+    exists_norm_weightedDyadicBlocksₗ_le φ.isDyadicPartition_inhomogeneousLittlewoodPaley hψ φ s
+  refine ⟨C, hC, fun {p q} _ _ u ↦ (h u).trans_eq ?_⟩
+  rw [weightedDyadicBlocksₗ_inhomogeneousLittlewoodPaley, norm_weightedBlocks]
+
+/-- **A single weighted block is bounded by the sequence of weighted blocks:**
+`2^{js} ‖ψⱼ(D) u‖_p ≤ ‖(2^{ks} ψₖ(D) u)ₖ‖`. -/
+theorem rpow_mul_norm_dyadicBlockLp_le (hψ : IsDyadicFamily ψ) (u : BesovSpace φ s p q) (j : ℕ) :
+    2 ^ (s * j) * ‖dyadicBlockLp hψ p j u.coeff‖ ≤ ‖weightedDyadicBlocks hψ u‖ :=
+  (norm_weightedDyadicBlocks_apply hψ u j).symm.trans_le
+    (lp.norm_apply_le_norm (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' _ j)
+
 /-- **Every smooth dyadic partition defines the periodic Besov norm.** There is a constant `C`,
 depending on the dyadic partition `ψ`, on `φ` and on `s` but not on `1 ≤ p, q ≤ ∞`, such that
 `‖(2^{js} ψⱼ(D) u)ⱼ‖ ≤ C ‖u‖` and `‖u‖ ≤ C ‖(2^{js} ψⱼ(D) u)ⱼ‖` for all `u ∈ B^s_{p,q}(𝕋ᵈ)`, where
@@ -178,14 +199,13 @@ theorem exists_norm_weightedDyadicBlocks_le_and_norm_le (hψ : IsDyadicPartition
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (u : BesovSpace φ s p q),
       ‖weightedDyadicBlocks hψ.toIsDyadicFamily u‖ ≤ C * ‖u‖ ∧
         ‖u‖ ≤ C * ‖weightedDyadicBlocks hψ.toIsDyadicFamily u‖ := by
-  have hφ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley
-  obtain ⟨C₁, h₁, hC₁⟩ := exists_norm_weightedDyadicBlocksₗ_le hφ hψ.toIsDyadicFamily φ s
-  obtain ⟨C₂, -, hC₂⟩ := exists_norm_weightedDyadicBlocksₗ_le hψ hφ.toIsDyadicFamily φ s
+  obtain ⟨C₁, h₁, hC₁⟩ := exists_norm_weightedDyadicBlocks_le hψ.toIsDyadicFamily φ s
+  obtain ⟨C₂, -, hC₂⟩ := exists_norm_weightedDyadicBlocksₗ_le hψ
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily φ s
   refine ⟨max C₁ C₂, le_max_of_le_left h₁, fun {p q} _ _ u ↦ ?_⟩
-  have h₁' := hC₁ u
   have h₂' := hC₂ u
-  rw [weightedDyadicBlocksₗ_inhomogeneousLittlewoodPaley, norm_weightedBlocks] at h₁' h₂'
-  exact ⟨h₁'.trans (by gcongr; exact le_max_left _ _),
+  rw [weightedDyadicBlocksₗ_inhomogeneousLittlewoodPaley, norm_weightedBlocks] at h₂'
+  exact ⟨(hC₁ u).trans (by gcongr; exact le_max_left _ _),
     h₂'.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))⟩
 
 omit [Fact (1 ≤ q)] in
