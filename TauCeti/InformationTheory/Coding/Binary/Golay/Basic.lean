@@ -7,13 +7,10 @@ module
 
 public import TauCeti.InformationTheory.Coding.Binary.Generators
 public import TauCeti.InformationTheory.Coding.Binary.TypeII
-public import TauCeti.InformationTheory.Coding.Weight.Enumerator
 
 import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Data.ZMod.Two
 import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.NormNum
 
 /-!
 # The extended binary Golay code
@@ -25,11 +22,14 @@ coordinates recover the message. The generator is also a parity-check matrix.
 This doubly-even self-dual binary code has parameters `[24, 12, 8]`. Its self-duality and
 divisibility of weights by four make it an input to Construction A, which associates an even
 unimodular lattice to such a code. The weight distribution and homogeneous weight enumerator
-describe the numbers of codewords of each weight, and every one of the twenty-four coordinates
-is met by a codeword of weight eight, an *octad*. The octads generate the code.
+describe the numbers of codewords of each weight. They follow from the absence of words of weight
+four by `TauCeti.BinaryCode.IsTypeII.weightDistribution_of_card_eq_twentyFour`.
+Every one of the twenty-four coordinates is met by a codeword of weight eight, an *octad*. The
+octads generate the code.
 
-The matrix convention is that of Huffman and Pless, *Fundamentals of Error-Correcting
-Codes*, §1.9.1 and Chapter 9.
+The matrix convention, and the argument that no codeword has weight four (exchange the halves, then
+check the combinations of at most two rows of the generator), follow Huffman and Pless,
+*Fundamentals of Error-Correcting Codes*, §1.9.1; see also Chapter 9.
 
 Since the code is its own dual and has minimum distance eight, any seven coordinates are
 independent: the code punctured to them is the whole word space
@@ -64,6 +64,11 @@ theorem block_apply (i j : Fin 12) :
     block i j = if i = 0 then (if j = 0 then 0 else 1) else if j = 0 then 1 else
       if (i.val + j.val - 2) % 11 ∈ ({0, 1, 3, 4, 5, 9} : Finset ℕ) then 1 else 0 := by
   fin_cases i <;> fin_cases j <;> decide +kernel
+
+/-- The block of the generator is its own inverse. -/
+@[simp]
+theorem block_mul_self : block * block = 1 := by
+  decide +kernel
 
 /-- The systematic generator `[I₁₂ | B]`, in the conventional coordinate order. -/
 def generator : Matrix (Fin 12) (Fin 24) (ZMod 2) :=
@@ -178,403 +183,6 @@ theorem euclideanDual_code : code.euclideanDual = code :=
 theorem checkedBy_generator : generator.checkedBy = code := by
   rw [Matrix.checkedBy_eq_euclideanDual_generatedBy, ← code_def, euclideanDual_code]
 
-private def messageEquiv : Fin 16 × Fin 256 ≃ (Fin 12 → ZMod 2) :=
-  (Equiv.prodCongr finFunctionFinEquiv.symm finFunctionFinEquiv.symm).trans
-    ((Fin.appendEquiv 4 8).trans (Equiv.piCongrRight fun _ ↦ (ZMod.finEquiv 2).toEquiv))
-
--- Rows `0` to `7` of `weightTable`.
-private def weightTableLow : Array (Array (Array ℕ)) :=
-  #[
-    #[
-      #[0, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 12, 8, 12],
-      #[8, 8, 8, 8, 8, 8, 8, 8, 8, 12, 12, 8, 8, 8, 12, 12],
-      #[8, 8, 8, 12, 8, 8, 8, 12, 8, 12, 8, 8, 8, 8, 8, 12],
-      #[8, 8, 12, 8, 12, 12, 8, 12, 8, 8, 8, 12, 12, 8, 12, 12],
-      #[8, 8, 8, 8, 8, 12, 12, 8, 8, 8, 8, 8, 8, 8, 12, 12],
-      #[8, 8, 12, 12, 8, 12, 8, 12, 8, 12, 8, 12, 8, 12, 12, 8],
-      #[8, 8, 8, 12, 12, 8, 8, 8, 12, 8, 12, 12, 8, 12, 12, 12],
-      #[8, 8, 8, 12, 8, 12, 12, 12, 12, 12, 8, 12, 12, 12, 12, 16],
-      #[8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 12, 12, 12, 8, 8, 12],
-      #[8, 8, 8, 8, 8, 8, 8, 16, 8, 12, 8, 12, 12, 12, 12, 12],
-      #[8, 12, 8, 8, 12, 8, 12, 12, 8, 8, 12, 8, 8, 12, 12, 12],
-      #[8, 12, 12, 12, 8, 12, 12, 12, 8, 12, 12, 12, 12, 12, 8, 12],
-      #[8, 12, 8, 12, 8, 8, 12, 12, 12, 8, 8, 12, 8, 12, 8, 12],
-      #[12, 8, 8, 12, 12, 12, 12, 12, 8, 8, 12, 12, 12, 12, 12, 12],
-      #[8, 8, 8, 12, 8, 12, 12, 12, 8, 12, 12, 12, 12, 16, 12, 12],
-      #[12, 12, 12, 8, 8, 12, 12, 12, 12, 12, 12, 16, 12, 12, 16, 12]],
-    #[
-      #[12, 8, 8, 8, 8, 8, 8, 12, 8, 8, 8, 12, 8, 8, 12, 8],
-      #[8, 8, 8, 12, 8, 12, 12, 12, 8, 8, 8, 12, 12, 12, 8, 12],
-      #[8, 8, 8, 8, 8, 12, 12, 8, 8, 8, 12, 12, 12, 12, 12, 12],
-      #[8, 12, 8, 12, 8, 8, 12, 12, 12, 12, 12, 12, 8, 16, 12, 12],
-      #[8, 8, 8, 12, 8, 8, 8, 12, 8, 12, 12, 12, 12, 12, 8, 12],
-      #[8, 12, 8, 8, 12, 8, 12, 12, 12, 8, 12, 12, 12, 12, 12, 16],
-      #[8, 12, 12, 8, 8, 12, 12, 16, 8, 12, 8, 12, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 8, 12, 16, 12, 12, 12, 12, 12],
-      #[8, 8, 8, 12, 8, 12, 12, 12, 8, 12, 8, 8, 8, 12, 12, 12],
-      #[8, 12, 12, 12, 12, 12, 12, 8, 12, 8, 12, 12, 8, 12, 12, 12],
-      #[8, 8, 12, 12, 8, 12, 8, 12, 12, 12, 8, 16, 12, 12, 12, 12],
-      #[12, 8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16],
-      #[8, 8, 12, 8, 12, 12, 8, 12, 8, 12, 12, 12, 12, 12, 16, 12],
-      #[8, 12, 12, 12, 8, 12, 12, 12, 12, 16, 12, 12, 12, 12, 12, 16],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 8, 12, 16],
-      #[8, 12, 12, 16, 16, 12, 12, 16, 12, 12, 12, 12, 12, 16, 12, 16]],
-    #[
-      #[8, 8, 8, 12, 8, 12, 8, 8, 8, 8, 8, 12, 8, 8, 8, 12],
-      #[8, 8, 8, 12, 12, 8, 12, 12, 12, 8, 8, 8, 8, 12, 12, 12],
-      #[8, 8, 8, 8, 8, 12, 8, 12, 8, 12, 8, 12, 8, 12, 16, 12],
-      #[8, 8, 12, 12, 8, 12, 12, 8, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[8, 8, 12, 8, 8, 8, 8, 12, 12, 12, 8, 12, 12, 8, 12, 12],
-      #[8, 8, 8, 12, 12, 12, 8, 12, 8, 12, 12, 12, 12, 12, 12, 16],
-      #[8, 8, 12, 12, 12, 12, 12, 12, 8, 12, 12, 8, 12, 12, 12, 12],
-      #[8, 16, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 8, 12, 12, 16],
-      #[8, 8, 12, 8, 8, 12, 12, 12, 8, 8, 8, 12, 12, 12, 12, 8],
-      #[12, 12, 8, 12, 8, 12, 12, 12, 8, 12, 12, 12, 8, 12, 12, 12],
-      #[12, 8, 8, 12, 8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[8, 12, 8, 12, 12, 12, 12, 12, 12, 8, 12, 16, 12, 16, 12, 16],
-      #[8, 12, 8, 8, 8, 12, 12, 12, 8, 12, 12, 12, 12, 12, 12, 16],
-      #[8, 12, 12, 12, 12, 8, 12, 12, 12, 12, 16, 12, 12, 16, 12, 12],
-      #[12, 12, 12, 12, 12, 12, 8, 16, 8, 12, 12, 16, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 12, 12, 16, 16, 12, 12, 12, 12, 16, 12, 12, 16]],
-    #[
-      #[8, 8, 8, 8, 8, 8, 12, 12, 8, 12, 12, 8, 12, 12, 12, 12],
-      #[8, 12, 12, 8, 8, 12, 8, 12, 8, 12, 12, 16, 12, 12, 12, 12],
-      #[8, 12, 12, 12, 12, 8, 12, 12, 12, 8, 12, 12, 12, 12, 8, 12],
-      #[12, 12, 8, 12, 12, 12, 12, 16, 8, 12, 12, 12, 12, 12, 12, 16],
-      #[8, 12, 8, 12, 12, 12, 12, 12, 8, 8, 12, 12, 8, 16, 12, 12],
-      #[12, 12, 12, 12, 8, 12, 16, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[12, 12, 8, 12, 8, 12, 12, 12, 12, 12, 12, 16, 12, 12, 12, 16],
-      #[12, 8, 12, 12, 12, 12, 12, 16, 12, 12, 12, 16, 16, 16, 16, 12],
-      #[8, 12, 8, 12, 12, 8, 8, 12, 12, 12, 12, 12, 8, 12, 12, 16],
-      #[8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 12, 12, 16],
-      #[8, 12, 12, 12, 12, 16, 12, 12, 8, 12, 12, 12, 12, 12, 12, 16],
-      #[12, 12, 16, 12, 12, 12, 12, 16, 12, 16, 12, 12, 12, 12, 16, 12],
-      #[12, 8, 12, 16, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 12, 16, 12, 16, 12, 12, 8, 16, 12, 12, 16, 16],
-      #[8, 12, 12, 12, 12, 12, 16, 12, 16, 12, 12, 12, 12, 16, 16, 16],
-      #[12, 12, 12, 16, 12, 16, 12, 12, 12, 16, 16, 16, 12, 16, 16, 16]],
-    #[
-      #[8, 8, 8, 12, 8, 8, 12, 8, 8, 8, 12, 8, 8, 12, 8, 8],
-      #[8, 12, 8, 8, 8, 12, 12, 12, 8, 8, 8, 12, 8, 12, 12, 12],
-      #[8, 8, 8, 8, 8, 8, 12, 12, 12, 8, 8, 12, 12, 12, 12, 12],
-      #[12, 8, 8, 12, 8, 12, 8, 12, 8, 12, 12, 16, 12, 12, 12, 12],
-      #[8, 12, 8, 8, 8, 8, 8, 12, 8, 12, 12, 12, 8, 12, 12, 12],
-      #[8, 8, 12, 8, 8, 12, 12, 12, 8, 12, 12, 12, 16, 12, 12, 12],
-      #[8, 12, 8, 12, 12, 12, 12, 12, 8, 8, 12, 12, 12, 12, 8, 16],
-      #[12, 12, 12, 12, 12, 8, 12, 16, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[8, 8, 8, 12, 12, 12, 8, 12, 8, 8, 8, 12, 8, 12, 12, 12],
-      #[12, 8, 12, 12, 8, 12, 12, 12, 12, 12, 8, 12, 12, 8, 12, 12],
-      #[8, 12, 8, 12, 8, 12, 12, 8, 12, 12, 12, 12, 8, 12, 12, 16],
-      #[8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16, 12],
-      #[8, 8, 8, 12, 12, 8, 12, 12, 12, 12, 12, 8, 12, 12, 12, 16],
-      #[8, 12, 12, 12, 12, 12, 8, 12, 12, 12, 12, 16, 12, 12, 12, 16],
-      #[8, 12, 16, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 12, 16, 12, 16, 8, 16, 12, 12, 12, 12, 16, 16]],
-    #[
-      #[8, 8, 8, 8, 8, 12, 8, 12, 8, 12, 8, 12, 12, 8, 12, 16],
-      #[8, 8, 12, 12, 12, 8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[8, 12, 12, 12, 12, 12, 8, 12, 8, 12, 12, 12, 8, 12, 12, 12],
-      #[8, 12, 12, 12, 12, 12, 16, 12, 12, 12, 12, 8, 12, 12, 12, 16],
-      #[8, 8, 12, 12, 12, 12, 12, 12, 12, 8, 8, 12, 12, 12, 12, 12],
-      #[12, 12, 8, 16, 12, 12, 12, 12, 12, 12, 12, 12, 8, 12, 12, 16],
-      #[12, 8, 12, 12, 8, 12, 12, 12, 12, 16, 12, 12, 12, 12, 16, 12],
-      #[8, 12, 12, 12, 12, 16, 12, 12, 12, 12, 12, 16, 12, 16, 16, 16],
-      #[8, 12, 12, 8, 8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[8, 12, 8, 12, 12, 12, 12, 12, 8, 12, 16, 12, 12, 16, 12, 16],
-      #[12, 8, 12, 12, 12, 12, 12, 16, 8, 12, 12, 12, 16, 12, 12, 12],
-      #[12, 16, 12, 12, 12, 12, 12, 16, 12, 12, 12, 16, 12, 12, 12, 16],
-      #[12, 12, 12, 12, 8, 16, 12, 12, 8, 12, 12, 16, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 12, 12, 16, 16, 12, 12, 12, 12, 12, 16, 16, 12],
-      #[12, 12, 8, 12, 12, 12, 12, 16, 12, 12, 12, 16, 12, 16, 16, 16],
-      #[12, 12, 12, 16, 12, 12, 16, 12, 16, 12, 16, 16, 16, 16, 12, 16]],
-    #[
-      #[8, 8, 8, 8, 12, 8, 8, 12, 8, 8, 12, 12, 12, 12, 12, 12],
-      #[8, 12, 8, 12, 8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 8, 16],
-      #[12, 12, 12, 8, 8, 12, 12, 12, 8, 12, 12, 12, 12, 8, 12, 12],
-      #[8, 12, 12, 12, 12, 12, 12, 16, 8, 12, 12, 12, 12, 16, 12, 12],
-      #[12, 8, 8, 12, 8, 12, 12, 16, 8, 12, 8, 12, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 12, 8, 12, 16, 12, 12, 12, 12],
-      #[8, 12, 12, 12, 8, 12, 12, 12, 12, 12, 12, 16, 12, 16, 12, 12],
-      #[12, 12, 8, 12, 12, 12, 16, 12, 12, 12, 16, 12, 12, 16, 16, 16],
-      #[8, 8, 12, 12, 8, 12, 8, 12, 8, 16, 12, 12, 12, 12, 12, 12],
-      #[8, 12, 12, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16],
-      #[8, 12, 12, 12, 12, 12, 12, 16, 12, 12, 8, 12, 12, 12, 12, 16],
-      #[12, 12, 12, 16, 16, 12, 12, 12, 12, 12, 16, 12, 12, 12, 12, 16],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 8, 12, 16, 12],
-      #[8, 12, 12, 16, 12, 16, 16, 12, 12, 12, 12, 12, 12, 16, 12, 16],
-      #[12, 8, 12, 12, 12, 16, 12, 12, 12, 12, 12, 16, 16, 12, 16, 16],
-      #[12, 12, 12, 16, 12, 12, 12, 16, 16, 16, 12, 16, 12, 16, 16, 16]],
-    #[
-      #[8, 12, 12, 12, 8, 12, 12, 12, 12, 12, 8, 12, 8, 12, 12, 12],
-      #[12, 8, 12, 12, 12, 16, 12, 12, 8, 12, 12, 12, 12, 12, 16, 12],
-      #[8, 8, 8, 16, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 12, 16],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 16, 12, 12, 16, 12, 12, 16, 16],
-      #[8, 12, 12, 12, 12, 12, 12, 8, 12, 12, 16, 12, 12, 12, 12, 16],
-      #[8, 12, 12, 12, 12, 12, 12, 16, 12, 16, 12, 12, 12, 16, 16, 16],
-      #[12, 12, 12, 12, 16, 12, 12, 16, 12, 12, 12, 12, 12, 12, 16, 16],
-      #[12, 12, 16, 16, 12, 16, 12, 16, 12, 16, 12, 16, 16, 12, 12, 16],
-      #[12, 12, 8, 12, 12, 12, 16, 12, 12, 8, 12, 12, 12, 12, 12, 16],
-      #[12, 12, 12, 16, 12, 12, 12, 16, 12, 12, 12, 16, 12, 16, 12, 12],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16, 12, 16, 16, 12],
-      #[12, 12, 12, 12, 8, 16, 16, 16, 12, 16, 12, 16, 16, 16, 16, 16],
-      #[8, 12, 12, 12, 12, 12, 12, 16, 12, 12, 12, 16, 16, 16, 12, 16],
-      #[16, 12, 12, 12, 12, 12, 12, 16, 12, 16, 16, 16, 16, 12, 16, 16],
-      #[12, 16, 12, 16, 12, 12, 16, 16, 12, 16, 16, 12, 12, 16, 12, 16],
-      #[12, 16, 16, 12, 16, 16, 16, 16, 12, 12, 16, 16, 16, 16, 16, 16]]]
-
--- Rows `8` to `15` of `weightTable`.
-private def weightTableHigh : Array (Array (Array ℕ)) :=
-  #[
-    #[
-      #[8, 8, 8, 8, 8, 8, 12, 12, 8, 8, 8, 8, 12, 8, 8, 12],
-      #[8, 12, 8, 12, 12, 8, 8, 12, 8, 8, 12, 12, 8, 12, 8, 12],
-      #[8, 8, 12, 8, 8, 8, 8, 12, 8, 12, 12, 12, 12, 12, 12, 8],
-      #[8, 12, 8, 8, 8, 12, 12, 12, 8, 12, 12, 12, 12, 12, 12, 16],
-      #[8, 8, 8, 8, 8, 12, 8, 12, 8, 8, 8, 16, 12, 12, 12, 12],
-      #[12, 8, 8, 12, 8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[12, 12, 8, 12, 8, 12, 12, 12, 8, 12, 12, 12, 8, 12, 12, 12],
-      #[8, 12, 12, 12, 12, 12, 16, 12, 12, 8, 12, 12, 12, 16, 12, 12],
-      #[8, 12, 12, 8, 8, 12, 8, 12, 8, 12, 8, 12, 8, 8, 12, 12],
-      #[8, 8, 12, 12, 12, 12, 12, 12, 8, 12, 12, 8, 12, 12, 12, 12],
-      #[8, 8, 8, 12, 12, 12, 8, 12, 8, 12, 12, 12, 12, 12, 12, 16],
-      #[8, 12, 12, 12, 12, 8, 12, 12, 16, 12, 12, 12, 12, 12, 12, 16],
-      #[8, 8, 12, 12, 8, 12, 12, 8, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[8, 12, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 8, 16, 16, 16],
-      #[12, 8, 12, 12, 12, 12, 12, 16, 12, 12, 8, 12, 12, 12, 16, 12],
-      #[12, 12, 12, 16, 12, 16, 12, 12, 12, 12, 12, 16, 12, 12, 12, 16]],
-    #[
-      #[8, 8, 8, 12, 8, 12, 8, 8, 8, 12, 12, 12, 8, 12, 12, 12],
-      #[8, 8, 12, 8, 8, 12, 12, 12, 12, 12, 8, 12, 12, 12, 16, 12],
-      #[8, 12, 8, 12, 12, 12, 12, 12, 12, 8, 8, 12, 8, 12, 12, 16],
-      #[12, 8, 12, 16, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[8, 12, 12, 12, 12, 8, 12, 12, 12, 12, 12, 8, 8, 12, 12, 12],
-      #[8, 12, 12, 12, 12, 16, 12, 12, 8, 12, 12, 12, 12, 12, 12, 16],
-      #[8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 12, 12, 16],
-      #[12, 12, 12, 12, 12, 12, 8, 16, 12, 16, 12, 16, 12, 12, 16, 16],
-      #[8, 8, 8, 12, 12, 8, 12, 12, 12, 8, 12, 12, 12, 16, 12, 12],
-      #[12, 12, 8, 12, 8, 12, 12, 12, 12, 12, 12, 16, 12, 12, 12, 16],
-      #[12, 12, 12, 12, 8, 12, 16, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 12, 16, 12, 16, 8, 12, 12, 16, 12, 16, 16, 12],
-      #[12, 12, 8, 12, 12, 12, 12, 16, 8, 12, 12, 12, 12, 12, 12, 16],
-      #[12, 12, 16, 12, 12, 12, 12, 16, 12, 12, 12, 16, 16, 12, 12, 12],
-      #[8, 16, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16, 12, 16, 12, 16],
-      #[12, 12, 12, 12, 12, 12, 16, 16, 12, 16, 16, 12, 16, 16, 16, 16]],
-    #[
-      #[8, 12, 8, 8, 8, 8, 12, 8, 12, 8, 12, 12, 8, 12, 12, 12],
-      #[8, 8, 8, 12, 8, 12, 12, 12, 8, 12, 12, 12, 12, 16, 12, 12],
-      #[12, 8, 8, 12, 12, 12, 12, 12, 8, 8, 12, 12, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 8, 12, 12, 16, 12, 12, 8, 16, 12, 12, 12, 12],
-      #[8, 12, 12, 12, 8, 12, 12, 12, 8, 12, 12, 12, 12, 12, 8, 12],
-      #[12, 12, 12, 8, 12, 12, 12, 16, 8, 12, 12, 12, 12, 12, 16, 12],
-      #[8, 12, 8, 12, 12, 8, 12, 16, 12, 12, 12, 12, 12, 16, 12, 16],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16, 16, 12, 12, 16],
-      #[8, 8, 8, 12, 8, 12, 12, 12, 12, 12, 8, 12, 12, 12, 12, 16],
-      #[12, 8, 12, 12, 12, 12, 8, 12, 12, 12, 12, 16, 12, 12, 16, 12],
-      #[8, 12, 12, 16, 12, 12, 12, 12, 12, 12, 12, 12, 8, 16, 12, 12],
-      #[12, 12, 12, 12, 12, 16, 16, 12, 12, 12, 12, 12, 12, 12, 16, 16],
-      #[8, 12, 12, 12, 16, 12, 12, 12, 12, 8, 12, 12, 12, 12, 12, 16],
-      #[12, 12, 12, 16, 12, 12, 12, 16, 12, 16, 12, 12, 12, 12, 12, 16],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16, 12, 12, 12, 16, 16],
-      #[8, 12, 16, 12, 12, 16, 12, 16, 12, 16, 12, 16, 16, 16, 16, 16]],
-    #[
-      #[8, 8, 12, 12, 12, 12, 8, 16, 8, 12, 8, 12, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 8, 12, 16],
-      #[8, 12, 12, 12, 8, 12, 12, 12, 12, 16, 12, 12, 12, 12, 12, 16],
-      #[8, 12, 12, 12, 16, 12, 12, 12, 12, 12, 16, 12, 12, 16, 16, 16],
-      #[12, 8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16],
-      #[8, 12, 12, 16, 12, 12, 12, 12, 16, 12, 12, 16, 12, 16, 12, 16],
-      #[12, 12, 16, 12, 12, 16, 12, 12, 12, 12, 12, 16, 12, 12, 16, 12],
-      #[12, 12, 12, 16, 12, 16, 16, 16, 12, 16, 12, 12, 12, 16, 16, 16],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 8, 12, 16, 12, 12, 12, 12, 12],
-      #[8, 16, 12, 12, 12, 12, 16, 16, 12, 12, 12, 12, 12, 16, 12, 16],
-      #[12, 12, 12, 8, 12, 12, 12, 16, 12, 12, 12, 16, 16, 12, 16, 16],
-      #[12, 12, 12, 16, 12, 12, 12, 16, 12, 16, 16, 16, 16, 16, 12, 16],
-      #[12, 12, 12, 12, 8, 12, 12, 16, 12, 16, 12, 16, 12, 16, 16, 12],
-      #[12, 12, 12, 12, 12, 16, 16, 12, 12, 12, 16, 16, 16, 16, 16, 16],
-      #[12, 12, 12, 16, 12, 16, 16, 16, 12, 12, 12, 16, 16, 16, 12, 16],
-      #[16, 16, 12, 16, 16, 12, 16, 16, 16, 12, 16, 16, 12, 16, 16, 16]],
-    #[
-      #[8, 8, 8, 12, 8, 8, 8, 12, 12, 12, 8, 12, 8, 12, 12, 12],
-      #[8, 8, 8, 12, 12, 12, 12, 8, 12, 8, 12, 12, 12, 12, 12, 16],
-      #[8, 8, 12, 12, 8, 16, 12, 12, 8, 12, 8, 12, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 8, 12, 16, 12],
-      #[12, 8, 12, 12, 12, 12, 8, 12, 8, 12, 12, 12, 12, 8, 12, 12],
-      #[8, 12, 12, 12, 12, 12, 12, 16, 12, 12, 8, 12, 12, 12, 12, 16],
-      #[8, 12, 12, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16],
-      #[8, 12, 12, 16, 12, 12, 12, 12, 12, 16, 16, 12, 12, 16, 12, 16],
-      #[12, 8, 8, 8, 8, 12, 12, 12, 8, 12, 12, 12, 12, 12, 16, 12],
-      #[8, 12, 12, 12, 8, 12, 12, 12, 12, 12, 12, 16, 12, 16, 12, 12],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 12, 8, 12, 16, 12, 12, 12, 12],
-      #[12, 12, 8, 16, 12, 12, 16, 16, 12, 12, 12, 12, 12, 16, 12, 16],
-      #[8, 12, 12, 12, 12, 12, 12, 16, 8, 12, 12, 12, 12, 16, 12, 12],
-      #[12, 16, 12, 12, 12, 12, 16, 12, 12, 12, 16, 12, 12, 12, 12, 16],
-      #[12, 12, 12, 12, 8, 12, 12, 16, 12, 16, 12, 16, 16, 12, 12, 16],
-      #[12, 12, 12, 12, 16, 12, 12, 16, 12, 12, 16, 16, 16, 16, 16, 16]],
-    #[
-      #[8, 12, 12, 8, 12, 12, 12, 12, 8, 8, 12, 12, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 8, 12, 12, 16, 8, 16, 12, 12, 12, 12, 12, 12],
-      #[12, 12, 8, 12, 12, 8, 12, 12, 12, 12, 16, 12, 12, 12, 12, 16],
-      #[8, 12, 12, 12, 12, 12, 12, 16, 12, 12, 12, 16, 16, 16, 12, 16],
-      #[8, 12, 8, 12, 8, 12, 16, 12, 12, 12, 12, 12, 12, 16, 12, 16],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16, 12, 16, 16, 12],
-      #[12, 12, 12, 16, 12, 12, 12, 16, 12, 12, 12, 16, 12, 16, 12, 12],
-      #[16, 12, 12, 12, 12, 16, 16, 16, 12, 12, 12, 16, 16, 12, 16, 16],
-      #[8, 12, 12, 16, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 8, 16],
-      #[12, 12, 12, 12, 16, 12, 12, 16, 12, 12, 12, 12, 12, 12, 16, 16],
-      #[8, 12, 12, 12, 12, 12, 12, 16, 12, 16, 12, 12, 12, 16, 16, 16],
-      #[12, 12, 16, 12, 12, 16, 12, 12, 12, 16, 16, 16, 16, 12, 16, 16],
-      #[12, 12, 12, 12, 12, 12, 12, 12, 16, 12, 12, 16, 12, 12, 16, 16],
-      #[12, 8, 12, 16, 12, 16, 12, 16, 12, 16, 12, 16, 16, 16, 16, 16],
-      #[12, 12, 12, 16, 16, 16, 16, 12, 12, 12, 16, 12, 12, 16, 16, 16],
-      #[12, 16, 16, 16, 12, 16, 16, 16, 16, 16, 12, 16, 12, 16, 16, 16]],
-    #[
-      #[8, 12, 8, 12, 12, 12, 12, 12, 8, 12, 12, 8, 8, 12, 12, 16],
-      #[8, 12, 16, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[8, 12, 12, 12, 12, 12, 8, 12, 12, 12, 12, 16, 12, 12, 12, 16],
-      #[12, 8, 12, 12, 12, 12, 12, 16, 12, 16, 12, 12, 16, 12, 16, 16],
-      #[8, 8, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16, 12],
-      #[12, 12, 12, 12, 8, 16, 12, 12, 12, 16, 12, 16, 12, 12, 16, 16],
-      #[12, 12, 12, 16, 12, 12, 16, 12, 16, 12, 12, 12, 12, 12, 12, 16],
-      #[12, 12, 12, 16, 16, 16, 12, 16, 12, 12, 12, 16, 12, 16, 16, 16],
-      #[12, 12, 12, 12, 12, 8, 12, 16, 12, 12, 12, 12, 12, 12, 12, 12],
-      #[12, 12, 12, 12, 12, 16, 12, 16, 8, 12, 12, 16, 16, 12, 12, 16],
-      #[8, 12, 12, 12, 12, 12, 16, 12, 12, 12, 16, 12, 16, 16, 12, 16],
-      #[12, 16, 12, 12, 12, 12, 12, 16, 12, 16, 16, 16, 12, 16, 16, 16],
-      #[12, 12, 8, 16, 12, 12, 12, 12, 12, 12, 16, 16, 12, 16, 12, 16],
-      #[12, 12, 12, 12, 12, 12, 16, 16, 16, 12, 12, 16, 16, 16, 16, 16],
-      #[12, 16, 12, 12, 12, 16, 16, 16, 12, 12, 12, 16, 12, 16, 16, 16],
-      #[16, 12, 16, 16, 12, 16, 16, 16, 12, 16, 16, 16, 16, 16, 16, 12]],
-    #[
-      #[12, 8, 12, 12, 8, 12, 12, 12, 12, 12, 12, 16, 16, 12, 12, 12],
-      #[12, 12, 8, 12, 12, 12, 12, 16, 12, 12, 12, 16, 12, 16, 16, 16],
-      #[12, 12, 12, 12, 12, 12, 16, 16, 12, 12, 12, 12, 12, 16, 16, 12],
-      #[12, 16, 12, 16, 12, 16, 16, 12, 12, 12, 16, 16, 12, 16, 12, 16],
-      #[12, 16, 12, 12, 12, 12, 12, 16, 12, 12, 12, 16, 12, 12, 12, 16],
-      #[12, 12, 12, 16, 16, 12, 16, 16, 12, 12, 16, 12, 16, 16, 12, 16],
-      #[12, 12, 12, 12, 12, 16, 12, 16, 8, 16, 16, 16, 16, 16, 16, 16],
-      #[12, 16, 16, 12, 12, 12, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16],
-      #[8, 12, 12, 12, 12, 16, 12, 12, 12, 12, 12, 16, 12, 16, 16, 16],
-      #[12, 12, 12, 16, 12, 12, 16, 12, 16, 16, 16, 12, 12, 16, 16, 16],
-      #[16, 12, 12, 16, 12, 16, 12, 16, 12, 16, 12, 16, 12, 12, 16, 16],
-      #[12, 12, 16, 16, 16, 16, 16, 16, 16, 12, 12, 16, 16, 16, 16, 16],
-      #[12, 12, 16, 12, 12, 16, 16, 16, 12, 16, 12, 12, 16, 12, 16, 16],
-      #[12, 16, 16, 16, 16, 16, 12, 16, 12, 16, 16, 16, 12, 16, 16, 16],
-      #[12, 12, 16, 16, 16, 12, 12, 16, 16, 16, 16, 16, 16, 16, 16, 16],
-      #[12, 16, 12, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 24]]]
-
-private def weightTable (i : Fin 16) (j : Fin 256) : ℕ :=
-  let row := if i.val < 8 then weightTableLow[i.val]! else weightTableHigh[i.val - 8]!
-  (row[j.val / 16]!)[j.val % 16]!
-
--- Separate certificates keep each kernel computation within the default resource limits.
-private theorem weightTable_correct_0 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (0, j) ᵥ* generator) = weightTable 0 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_1 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (1, j) ᵥ* generator) = weightTable 1 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_2 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (2, j) ᵥ* generator) = weightTable 2 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_3 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (3, j) ᵥ* generator) = weightTable 3 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_4 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (4, j) ᵥ* generator) = weightTable 4 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_5 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (5, j) ᵥ* generator) = weightTable 5 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_6 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (6, j) ᵥ* generator) = weightTable 6 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_7 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (7, j) ᵥ* generator) = weightTable 7 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_8 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (8, j) ᵥ* generator) = weightTable 8 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_9 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (9, j) ᵥ* generator) = weightTable 9 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_10 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (10, j) ᵥ* generator) = weightTable 10 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_11 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (11, j) ᵥ* generator) = weightTable 11 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_12 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (12, j) ᵥ* generator) = weightTable 12 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_13 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (13, j) ᵥ* generator) = weightTable 13 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_14 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (14, j) ᵥ* generator) = weightTable 14 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct_15 :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (15, j) ᵥ* generator) = weightTable 15 j := by
-  simp only [vecMul_generator]
-  decide +kernel
-
-private theorem weightTable_correct (i : Fin 16) :
-    ∀ j : Fin 256, hammingNorm (messageEquiv (i, j) ᵥ* generator) = weightTable i j := by
-  fin_cases i
-  · exact weightTable_correct_0
-  · exact weightTable_correct_1
-  · exact weightTable_correct_2
-  · exact weightTable_correct_3
-  · exact weightTable_correct_4
-  · exact weightTable_correct_5
-  · exact weightTable_correct_6
-  · exact weightTable_correct_7
-  · exact weightTable_correct_8
-  · exact weightTable_correct_9
-  · exact weightTable_correct_10
-  · exact weightTable_correct_11
-  · exact weightTable_correct_12
-  · exact weightTable_correct_13
-  · exact weightTable_correct_14
-  · exact weightTable_correct_15
-
-/-- The only weights of the extended binary Golay code are `0`, `8`, `12`, `16`, and `24`. -/
-theorem hammingNorm_mem {x : Fin 24 → ZMod 2} (hx : x ∈ code) :
-    hammingNorm x ∈ ({0, 8, 12, 16, 24} : Finset ℕ) := by
-  obtain ⟨a, rfl⟩ := Matrix.mem_generatedBy_iff.mp (code_def ▸ hx)
-  obtain ⟨⟨i, j⟩, rfl⟩ := messageEquiv.surjective a
-  rw [weightTable_correct]
-  exact (by decide +kernel : ∀ i j, weightTable i j ∈ ({0, 8, 12, 16, 24} : Finset ℕ)) i j
-
 /-- The extended binary Golay code is doubly even. -/
 @[simp]
 theorem isDoublyEven_code : BinaryCode.IsDoublyEven code := by
@@ -585,25 +193,35 @@ theorem isDoublyEven_code : BinaryCode.IsDoublyEven code := by
 theorem isTypeII_code : BinaryCode.IsTypeII code :=
   isDoublyEven_code.isTypeII isSelfDual_code
 
-private theorem weightDistribution_eq_card (w : ℕ) :
-    (code : Set (Fin 24 → ZMod 2)).weightDistribution w =
-      Fintype.card {p : Fin 16 × Fin 256 // weightTable p.1 p.2 = w} := by
-  rw [Set.weightDistribution_def, ← Nat.card_eq_fintype_card]
-  symm
-  apply Nat.card_congr
-  let e := messageEquiv.trans encodingEquiv.toEquiv
-  refine (e.subtypeEquiv (q := fun x : code ↦ hammingNorm (x : Fin 24 → ZMod 2) = w)
-    (fun p ↦ ?_)).trans (Equiv.subtypeSubtypeEquivSubtypeInter (fun x : Fin 24 → ZMod 2 ↦ x ∈ code)
-      (fun x ↦ hammingNorm x = w))
-  rcases p with ⟨i, j⟩
-  simp only [e, Equiv.trans_apply, LinearEquiv.coe_toEquiv, encodingEquiv_apply,
-    ← vecMul_generator, weightTable_correct]
-
-private theorem weightTable_counts :
-    ∀ w : Fin 25, Fintype.card {p : Fin 16 × Fin 256 // weightTable p.1 p.2 = w.val} =
-      if w.val = 0 ∨ w.val = 24 then 1 else
-      if w.val = 8 ∨ w.val = 16 then 759 else if w.val = 12 then 2576 else 0 := by
+/-- No combination of two rows of the generator has weight four. -/
+private theorem hammingNorm_smul_add_smul_ne_four :
+    ∀ (i j : Fin 12) (c d : ZMod 2), hammingNorm (c • generator i + d • generator j) ≠ 4 := by
   decide +kernel
+
+/-- No codeword has weight four: one of its halves would have weight at most two, and exchanging
+the halves gives a codeword again, because `block` is its own inverse. -/
+private theorem hammingNorm_ne_four {x : Fin 24 → ZMod 2} (hx : x ∈ code) :
+    hammingNorm x ≠ 4 := by
+  -- The encoding of a message of weight at most two is a combination of two rows of the generator.
+  have hlight {a : Fin 12 → ZMod 2} (ha : hammingNorm a ≤ 2) :
+      hammingNorm (Fin.append a (a ᵥ* block)) ≠ 4 := by
+    rw [hammingNorm] at ha
+    obtain ⟨s, hs, hcard⟩ := Finset.exists_superset_card_eq ha (by simp)
+    obtain ⟨i, j, hij, rfl⟩ := Finset.card_eq_two.mp hcard
+    rw [← vecMul_generator, Matrix.vecMul_eq_sum,
+      ← Finset.sum_subset (Finset.subset_univ {i, j}) fun k _ hk ↦ ?_, Finset.sum_pair hij]
+    · exact hammingNorm_smul_add_smul_ne_four i j _ _
+    · have hk0 : a k = 0 := by_contra fun h ↦ hk (hs (by simpa using h))
+      rw [hk0, zero_smul]
+  obtain ⟨a, rfl⟩ := mem_code_iff.mp hx
+  intro h
+  have hadd := h
+  rw [hammingNorm_append] at hadd
+  by_cases ha : hammingNorm a ≤ 2
+  · exact hlight ha h
+  · refine hlight (a := a ᵥ* block) (by omega) ?_
+    rw [Matrix.vecMul_vecMul, block_mul_self, Matrix.vecMul_one, hammingNorm_append]
+    omega
 
 /-- The full weight distribution of the extended binary Golay code. -/
 @[simp]
@@ -611,16 +229,21 @@ theorem weightDistribution_code (w : ℕ) :
     (code : Set (Fin 24 → ZMod 2)).weightDistribution w =
       if w = 0 ∨ w = 24 then 1 else
       if w = 8 ∨ w = 16 then 759 else if w = 12 then 2576 else 0 := by
-  by_cases hw : w < 25
-  · rw [weightDistribution_eq_card]
-    exact weightTable_counts ⟨w, hw⟩
-  · rw [Set.weightDistribution_eq_zero_of_card_lt (by simpa using (by omega : 24 < w))]
-    have h0 : w ≠ 0 := by omega
-    have h24 : w ≠ 24 := by omega
-    have h8 : w ≠ 8 := by omega
-    have h16 : w ≠ 16 := by omega
-    have h12 : w ≠ 12 := by omega
-    simp only [h0, h24, h8, h16, h12, or_self, ite_false]
+  have h4 : (code : Set (Fin 24 → ZMod 2)).weightDistribution 4 = 0 := by
+    by_contra h
+    obtain ⟨x, hx, hx4⟩ := (Set.weightDistribution_ne_zero_iff (Set.toFinite _)).mp h
+    exact hammingNorm_ne_four hx hx4
+  have h := isTypeII_code.weightDistribution_of_card_eq_twentyFour (by simp) w
+  rw [h4] at h
+  split_ifs at h ⊢ <;> omega
+
+/-- The only weights of the extended binary Golay code are `0`, `8`, `12`, `16`, and `24`. -/
+theorem hammingNorm_mem {x : Fin 24 → ZMod 2} (hx : x ∈ code) :
+    hammingNorm x ∈ ({0, 8, 12, 16, 24} : Finset ℕ) := by
+  have h := (Set.weightDistribution_ne_zero_iff (Set.toFinite _)).mpr ⟨x, hx, rfl⟩
+  rw [weightDistribution_code] at h
+  simp only [Finset.mem_insert, Finset.mem_singleton]
+  split_ifs at h <;> omega
 
 /-- The homogeneous weight enumerator is
 `X²⁴ + 759 X¹⁶Y⁸ + 2576 X¹²Y¹² + 759 X⁸Y¹⁶ + Y²⁴`. -/

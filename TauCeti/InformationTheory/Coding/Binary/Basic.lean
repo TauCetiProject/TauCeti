@@ -16,7 +16,9 @@ import Mathlib.Tactic.FinCases
 # Even and doubly-even binary codes
 
 Binary Hamming weights detect Euclidean orthogonality: the dot product is the parity of the
-intersection of supports, and the weight of a sum subtracts twice that intersection. Consequently,
+intersection of supports, and the weight of a sum subtracts twice that intersection. In particular,
+adding the all-ones word exchanges the zero and the nonzero coordinates
+(`TauCeti.hammingNorm_add_one_add_hammingNorm`). Consequently,
 a binary linear code whose weights are all divisible by four is self-orthogonal, and two codewords
 in a binary additive code of minimum nonzero weight at least `d` coincide whenever they share
 enough nonzero coordinates (`TauCeti.eq_of_mem_of_hammingNorm_add_lt`).
@@ -59,6 +61,16 @@ theorem hammingNorm_add_add_two_mul_card_support_inter (x y : ι → ZMod 2) :
         (if a ≠ 0 then 1 else 0) + (if b ≠ 0 then 1 else 0 : ℕ) := by
     fin_cases a <;> fin_cases b <;> decide
   exact h (x i) (y i)
+
+/-- The weights of a binary word and of its complement, the sum with the all-ones word, add up to
+the length. -/
+theorem hammingNorm_add_one_add_hammingNorm (x : ι → ZMod 2) :
+    hammingNorm (x + 1) + hammingNorm x = Fintype.card ι := by
+  have h := hammingNorm_add_add_two_mul_card_support_inter x 1
+  have h1 : hammingNorm (1 : ι → ZMod 2) = Fintype.card ι := by simp [hammingNorm]
+  have hx : (Finset.univ.filter fun i ↦ x i ≠ 0 ∧ (1 : ι → ZMod 2) i ≠ 0).card = hammingNorm x := by
+    simp [hammingNorm]
+  omega
 
 /-- The binary dot product is the cardinality of the support intersection, reduced modulo two. -/
 theorem dotProduct_eq_card_support_inter (x y : ι → ZMod 2) :

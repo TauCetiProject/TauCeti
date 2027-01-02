@@ -8,8 +8,6 @@ module
 public import TauCeti.InformationTheory.Coding.Binary.Basic
 public import TauCeti.InformationTheory.Coding.MacWilliams.Basic
 
-import Mathlib.Basic.Complex.Basic
-
 /-!
 # Weight-enumerator symmetries of binary codes
 
@@ -18,8 +16,13 @@ by a fourth root of unity. For a self-dual binary code, the MacWilliams substitu
 `W_C(X + Y, X - Y) = 2^(n/2) W_C(X, Y)` in `ℤ[X, Y]`. Together these symmetries give the
 length restriction for Type II codes.
 
+The weight distribution of a doubly-even code vanishes at the weights not divisible by four, and
+that of an additive code containing the all-ones word is symmetric.
+
 ## Main statements
 
+* `IsDoublyEven.weightDistribution_eq_zero_of_not_four_dvd`: the vanishing for doubly-even codes.
+* `weightDistribution_card_sub`: the symmetry for additive codes containing the all-ones word.
 * `IsDoublyEven.aeval_weightEnumerator_mul_second`: the fourth-root symmetry over any
   commutative ring.
 * `IsDoublyEven.aeval_weightEnumerator_mul_I`: its polynomial identity over `ℂ`.
@@ -36,6 +39,27 @@ namespace TauCeti.BinaryCode
 open MvPolynomial
 
 variable {ι : Type*} [Fintype ι] {C : LinearCode (ZMod 2) ι}
+
+/-- A doubly-even code has no words of a weight that is not divisible by four. -/
+theorem IsDoublyEven.weightDistribution_eq_zero_of_not_four_dvd (hC : IsDoublyEven C) {w : ℕ}
+    (hw : ¬ 4 ∣ w) :
+    (C : Set (ι → ZMod 2)).weightDistribution w = 0 := by
+  by_contra h
+  obtain ⟨x, hx, rfl⟩ := (Set.weightDistribution_ne_zero_iff (Set.toFinite _)).mp h
+  exact hw (isDoublyEven_iff.mp hC x hx)
+
+/-- In a binary additive code of length `n` containing the all-ones word, such as a self-dual linear
+code, there are for `w ≤ n` as many words of weight `n - w` as of weight `w`: adding the all-ones
+word exchanges them. -/
+theorem weightDistribution_card_sub {S : Type*} [SetLike S (ι → ZMod 2)]
+    [AddSubgroupClass S (ι → ZMod 2)] {C : S} (hC : 1 ∈ C) {w : ℕ} (hw : w ≤ Fintype.card ι) :
+    (C : Set (ι → ZMod 2)).weightDistribution (Fintype.card ι - w) =
+      (C : Set (ι → ZMod 2)).weightDistribution w := by
+  rw [Set.weightDistribution_def, Set.weightDistribution_def]
+  refine Nat.card_congr ((Equiv.addRight 1).subtypeEquiv fun x ↦ ?_)
+  have := hammingNorm_add_one_add_hammingNorm x
+  simp only [Equiv.coe_addRight, SetLike.mem_coe, add_mem_cancel_right hC]
+  exact and_congr_right fun _ ↦ by omega
 
 /-- The weight enumerator of a doubly-even code is unchanged when its second argument is
 multiplied by a fourth root of unity. Taking `R = ℂ[X,Y]` gives the polynomial symmetry. -/
