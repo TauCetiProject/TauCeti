@@ -66,6 +66,8 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.chainComplex`: the augmented chain complex, in `Rep k G`.
 * `TauCeti.ColumnSystem.chainComplexInclusion`: the chain map induced by an inclusion of column
   systems.
+* `TauCeti.ColumnSystem.wordChain`: the passage from chains on the members to chains on words, a
+  member being replaced by the list of its columns.
 * `TauCeti.ColumnSystem.Adjacent`: two members with one column are the faces of a member with two.
 * `TauCeti.frameSystem`, `TauCeti.affineFrameSystem`: the complexes `F_n^0` and `F_n^1`.
 * `TauCeti.standardUnimodularFrame`: the standard frame `(e₁, …, e_p)` of `Rⁿ`, and
@@ -82,6 +84,7 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
   connects all members with one column.
 * `TauCeti.ColumnSystem.exact_map_sc'_chainComplex_iff`: exactness of the image of the complex
   under a functor, in terms of the images of the differentials `d`.
+* `TauCeti.ColumnSystem.wordChain_d`: the differential corresponds to the boundary of words.
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_isWordExactAt`: exactness from that of the complex
   of the words formed by the columns of the members.
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
@@ -467,24 +470,55 @@ private theorem columnWord_injective (p : ℕ) :
     Function.Injective (F.columnWord : F.carrier p → List (m → R)) := fun _ _ h ↦
   Subtype.ext (Matrix.col_injective (List.ofFn_injective h))
 
+/-- The chain on words in the alphabet `m → R` attached to a chain on the members with `p` columns:
+each member is replaced by the list of its columns. -/
+def wordChain (p : ℕ) : MonoidAlgebra k (F.carrier p) →ₗ[k] (List (m → R) →₀ k) :=
+  Finsupp.lmapDomain k k (F.columnWord (p := p)) ∘ₗ
+    (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
+
+@[simp]
+theorem wordChain_single {p : ℕ} (A : F.carrier p) (r : k) :
+    F.wordChain k p (MonoidAlgebra.single A r) =
+      Finsupp.single (List.ofFn (A : Matrix m (Fin p) R).col) r := by
+  simp [wordChain, Finsupp.mapDomain_single]
+
+private theorem wordChain_apply {p : ℕ} (z : MonoidAlgebra k (F.carrier p)) :
+    F.wordChain k p z = z.coeff.mapDomain F.columnWord :=
+  (rfl)
+
+/-- A chain on the members is determined by the corresponding chain on words. -/
+theorem wordChain_injective (p : ℕ) : Function.Injective (F.wordChain k p) := fun _ _ h ↦
+  MonoidAlgebra.coeff_injective (Finsupp.mapDomain_injective (F.columnWord_injective p) h)
+
+/-- The words of a chain on the members with `p` columns have length `p`. -/
+theorem wordChain_mem_supported {p : ℕ} (z : MonoidAlgebra k (F.carrier p)) :
+    F.wordChain k p z ∈ Finsupp.supported k k {l | l.length = p} :=
+  Finsupp.mapDomain_mem_supported k (s := Set.univ) (by simp) fun _ _ ↦ List.length_ofFn
+
 /-- Under the passage to words of columns, the differential is the boundary of words. -/
-private theorem mapDomain_columnWord_d {p : ℕ} (z : MonoidAlgebra k (F.carrier (p + 1))) :
-    ((F.d k p).hom z).coeff.mapDomain F.columnWord =
-      wordBoundary k (m → R) (z.coeff.mapDomain F.columnWord) := by
+theorem wordChain_d {p : ℕ} (z : MonoidAlgebra k (F.carrier (p + 1))) :
+    F.wordChain k p ((F.d k p).hom z) = wordBoundary k (m → R) (F.wordChain k (p + 1) z) := by
   induction z using MonoidAlgebra.induction_linear with
   | zero => simp
-  | add x y hx hy =>
-    simp only [map_add, MonoidAlgebra.coeff_add, Finsupp.mapDomain_add, hx, hy]
+  | add x y hx hy => simp only [map_add, hx, hy]
   | single A r =>
-    rw [d_hom_single, MonoidAlgebra.coeff_single, Finsupp.mapDomain_single, wordBoundary_single,
-      List.length_ofFn, Finset.sum_range, MonoidAlgebra.coeff_sum, Finsupp.mapDomain_finsetSum]
+    rw [d_hom_single, wordChain_single, wordBoundary_single, List.length_ofFn, Finset.sum_range,
+      map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hface : (F.face i A : Matrix m (Fin p) R).col =
         fun j ↦ (A : Matrix m (Fin (p + 1)) R).col (i.succAbove j) := by
       ext j r
       simp
-    rw [MonoidAlgebra.coeff_smul, Finsupp.mapDomain_smul, MonoidAlgebra.coeff_single,
-      Finsupp.mapDomain_single, columnWord, List.eraseIdx_ofFn, hface]
+    rw [map_zsmul, wordChain_single, List.eraseIdx_ofFn, hface]
+
+/-- A chain on the members with no columns has no boundary. -/
+@[simp]
+theorem wordBoundary_wordChain_zero (z : MonoidAlgebra k (F.carrier 0)) :
+    wordBoundary k (m → R) (F.wordChain k 0 z) = 0 := by
+  induction z using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, hx, hy, add_zero]
+  | single A r => simp
 
 /-- **Exactness of a column system from its words of columns.** If `S` is the set of the lists of
 columns of the members of a column system, then the augmented chain complex of the column system is
@@ -493,12 +527,12 @@ theorem chainComplex_exactAt_of_isWordExactAt {S : Set (List (m → R))}
     (hS : ∀ {q : ℕ} (A : Matrix m (Fin q) R), List.ofFn A.col ∈ S ↔ A ∈ F.carrier q) {p : ℕ}
     (h : IsWordExactAt k S p) : (F.chainComplex k).ExactAt p := by
   have hmem {q : ℕ} (z : MonoidAlgebra k (F.carrier q)) :
-      z.coeff.mapDomain F.columnWord ∈ Finsupp.supported k k {l ∈ S | l.length = q} :=
+      F.wordChain k q z ∈ Finsupp.supported k k {l ∈ S | l.length = q} :=
     Finsupp.mapDomain_mem_supported k (s := Set.univ) (by simp)
       fun A _ ↦ ⟨(hS _).2 A.property, List.length_ofFn⟩
   -- a cycle bounds a chain on the words of `S`, which comes from a chain on the members
   have key (z : MonoidAlgebra k (F.carrier p))
-      (hz : wordBoundary k (m → R) (z.coeff.mapDomain F.columnWord) = 0) :
+      (hz : wordBoundary k (m → R) (F.wordChain k p z) = 0) :
       ∃ y, (F.d k p).hom y = z := by
     obtain ⟨y, hy, hyz⟩ := isWordExactAt_iff.1 h _ (hmem z) hz
     have hrange : (y.support : Set (List (m → R))) ⊆ Set.range (F.columnWord (p := p + 1)) := by
@@ -512,21 +546,16 @@ theorem chainComplex_exactAt_of_isWordExactAt {S : Set (List (m → R))}
           simp
       exact ⟨⟨_, (hS _).1 (hl'.symm ▸ hlS)⟩, hl'⟩
     refine ⟨.ofCoeff (y.comapDomain F.columnWord (F.columnWord_injective _).injOn), ?_⟩
-    refine MonoidAlgebra.coeff_injective
-      (Finsupp.mapDomain_injective (F.columnWord_injective p) ?_)
-    rw [mapDomain_columnWord_d, MonoidAlgebra.coeff_ofCoeff,
+    refine F.wordChain_injective k p ?_
+    rw [wordChain_d, wordChain_apply, MonoidAlgebra.coeff_ofCoeff,
       Finsupp.mapDomain_comapDomain _ (F.columnWord_injective _) y hrange, hyz]
   cases p with
   | zero =>
-    refine F.chainComplex_exactAt_zero_of_surjective k fun z ↦ key z ?_
-    induction z using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy => simp only [MonoidAlgebra.coeff_add, Finsupp.mapDomain_add, map_add, hx, hy,
-        add_zero]
-    | single A r => simp [columnWord]
+    exact F.chainComplex_exactAt_zero_of_surjective k fun z ↦
+      key z (F.wordBoundary_wordChain_zero k z)
   | succ p =>
     refine F.chainComplex_exactAt_succ k fun z hz ↦ key z ?_
-    rw [← mapDomain_columnWord_d, hz, MonoidAlgebra.coeff_zero, Finsupp.mapDomain_zero]
+    rw [← wordChain_d, hz, map_zero]
 
 /-- **Coning off cycles.** If every finite set of members with `p` columns has a column `v` which
 prepends to each of them as a member, then the augmented chain complex is exact in degree `p`:

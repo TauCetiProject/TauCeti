@@ -66,9 +66,15 @@ right exact.
 * `TauCeti.exact_topFrameHomologyι_d`: for `R` satisfying the rank condition and `n ≠ 0`, the top
   homology is the group of cycles; for `n = 0` it consists of all chains
   (`TauCeti.isIso_topFrameHomologyι_zero`).
+* `TauCeti.mem_range_topFrameHomologyι_iff`: for all `n` at once, the top homology consists of the
+  chains whose chain on words of columns has no boundary.
 * `TauCeti.topFrameBoundary_surjective`, `TauCeti.exact_d_topFrameBoundary`: the presentation of the
   top homology by tuples in general position, if these have common extensions and, for the
   relations, `R` satisfies the rank condition.
+* `TauCeti.mk_eq_sum_smul_topFrameClass`: the class of a cycle `∑ cᵢ Aᵢ` in the coinvariants is
+  `(-1)ⁿ ∑ cᵢ ⟨aᵢ⟩`, for `aᵢ` the coordinates in the basis `Aᵢ` of a vector independent of `i`, if
+  these are units. Every class comes from such a cycle, if tuples in general position have common
+  extensions (`TauCeti.exists_mk_eq_and_forall_mulVec_eq`).
 * `TauCeti.span_range_topFrameClass`: if tuples in general position have common extensions, the
   classes `⟨a⟩` generate the coinvariants, so that linear maps
   (`TauCeti.topFrameCoinvariants_hom_ext`) and, for `k = ℤ`, additive maps
@@ -227,6 +233,25 @@ theorem exact_topFrameHomologyι_d : Function.Exact
   exact (Rep.exact_iff_function_exact S).1 ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).2
     (S'.exact_of_f_is_kernel (K.cyclesIsKernel _ _ (by simp))))
 
+/-- A chain on the `n`-tuples of vectors of `Rⁿ` in general position comes from the top homology
+exactly when the corresponding chain on words of columns has no boundary. Unlike
+`TauCeti.exact_topFrameHomologyι_d`, this covers all `n` at once. -/
+theorem mem_range_topFrameHomologyι_iff
+    {z : MonoidAlgebra k ((generalPositionSystem R (Fin n)).carrier n)} :
+    z ∈ LinearMap.range (topFrameHomologyι k R n).hom.toLinearMap ↔
+      wordBoundary k (Fin n → R) (ColumnSystem.wordChain _ k n z) = 0 := by
+  cases n with
+  | zero =>
+    have hsurj := (Rep.epi_iff_surjective (topFrameHomologyι k R 0)).1 inferInstance
+    exact iff_of_true (hsurj z) (ColumnSystem.wordBoundary_wordChain_zero _ k z)
+  | succ n =>
+    rw [← ColumnSystem.wordChain_d, map_eq_zero_iff _ (ColumnSystem.wordChain_injective _ k n)]
+    exact (exact_topFrameHomologyι_d k R n z).symm
+
+/-- The top homology embeds in the chains. -/
+theorem topFrameHomologyι_injective : Function.Injective (topFrameHomologyι k R n).hom :=
+  (Rep.mono_iff_injective _).1 inferInstance
+
 /-- The cycle attached to an `(n + 1)`-tuple in general position is its boundary. -/
 @[reassoc (attr := simp)]
 theorem topFrameBoundary_comp_topFrameHomologyι :
@@ -305,6 +330,12 @@ def topFrameClass (a : Fin n → Rˣ) : topFrameCoinvariants k R n :=
   Representation.Coinvariants.mk _
     ((topFrameBoundary k R n).hom (MonoidAlgebra.single (standardGeneralPosition a) 1))
 
+/-- Unfolding `TauCeti.topFrameClass` as the class of the boundary of `(e₁, …, eₙ, ∑ aᵢ eᵢ)`. -/
+theorem topFrameClass_def (a : Fin n → Rˣ) :
+    topFrameClass k a = Representation.Coinvariants.mk (topFrameHomology k R n).ρ
+      ((topFrameBoundary k R n).hom (MonoidAlgebra.single (standardGeneralPosition a) 1)) :=
+  (rfl)
+
 /-- The class of the alternating sum of the faces of an `(n + 1)`-tuple in general position is
 `⟨a₁, …, aₙ⟩`, for `aᵢ` the coordinates of its last vector in the basis formed by the others. -/
 @[simp]
@@ -339,6 +370,68 @@ theorem topFrameClass_mul_sub_topFrameClass (a l : Fin n → Rˣ) (u : Fin n →
   rw [ColumnSystem.d_hom_single] at h
   have h' := congrArg (Representation.Coinvariants.mk (topFrameHomology k R n).ρ) h
   simpa only [map_sum, map_zsmul, mk_topFrameBoundary_hom_single, one_smul, map_zero] using h'
+
+/-- **Coning off a cycle.** Write a class `x` in the top homology as a combination `∑ cᵢ Aᵢ` of
+frames with `n` columns, and let `v` be a vector whose coordinates in the basis of the columns of
+each `Aᵢ` are units `aᵢ`. Then the class of `x` in the coinvariants is `(-1)ⁿ ∑ cᵢ ⟨aᵢ⟩`. -/
+theorem mk_eq_sum_smul_topFrameClass [Nontrivial R] {κ : Type*} {s : Finset κ} {c : κ → k}
+    {A : κ → (generalPositionSystem R (Fin n)).carrier n} {a : κ → Fin n → Rˣ} {v : Fin n → R}
+    {x : topFrameHomology k R n}
+    (hx : (topFrameHomologyι k R n).hom x = ∑ i ∈ s, MonoidAlgebra.single (A i) (c i))
+    (ha : ∀ i ∈ s, (A i : Matrix (Fin n) (Fin n) R) *ᵥ (fun r ↦ (a i r : R)) = v) :
+    Representation.Coinvariants.mk (topFrameHomology k R n).ρ x =
+      (-1 : ℤ) ^ n • ∑ i ∈ s, c i • topFrameClass k (a i) := by
+  have hunit (i : κ) : ∃ g : GL (Fin n) R, (g : Matrix (Fin n) (Fin n) R) = A i :=
+    mem_unimodularFrames_iff_isUnit.1
+      ((mem_generalPositionSystem_carrier_iff_of_le (by simp)).1 (A i).property)
+  choose g hg using hunit
+  -- the cone `∑ cᵢ (Aᵢ, v)`, whose boundary is `(-1)ⁿ x`
+  let y : MonoidAlgebra k ((generalPositionSystem R (Fin n)).carrier (n + 1)) :=
+    ∑ i ∈ s, MonoidAlgebra.single (g i • standardGeneralPosition (a i)) (c i)
+  have hword : ColumnSystem.wordChain _ k (n + 1) y =
+      (ColumnSystem.wordChain _ k n ((topFrameHomologyι k R n).hom x)).mapDomain (· ++ [v]) := by
+    rw [hx, map_sum, map_sum, Finsupp.mapDomain_finsetSum]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [ColumnSystem.wordChain_single, ColumnSystem.wordChain_single, Finsupp.mapDomain_single,
+      List.ofFn_succ', List.concat_eq_append]
+    congr
+    · ext j r
+      simp [mul_snocCol, hg]
+    · ext r
+      simp [mul_snocCol, hg, ha i hi]
+  have hy : (topFrameBoundary k R n).hom y = (-1 : ℤ) ^ n • x := by
+    refine topFrameHomologyι_injective k R n (ColumnSystem.wordChain_injective _ k n ?_)
+    have hcycle : wordBoundary k (Fin n → R)
+        (ColumnSystem.wordChain _ k n ((topFrameHomologyι k R n).hom x)) = 0 :=
+      (mem_range_topFrameHomologyι_iff k R n).1 ⟨x, rfl⟩
+    rw [← Representation.IntertwiningMap.comp_apply, ← Rep.hom_comp,
+      topFrameBoundary_comp_topFrameHomologyι, ColumnSystem.wordChain_d, hword,
+      wordBoundary_mapDomain_append k (ColumnSystem.wordChain_mem_supported _ k _), map_zsmul,
+      map_zsmul, hcycle]
+    simp
+  have h := congrArg (Representation.Coinvariants.mk (topFrameHomology k R n).ρ) hy
+  simp only [y, map_sum, map_zsmul, mk_topFrameBoundary_hom_single,
+    generalPositionCoord_smul_standardGeneralPosition] at h
+  rw [h, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
+
+variable {k} in
+/-- Every class in the coinvariants comes from a cycle `∑ cᵢ Aᵢ` to which
+`TauCeti.mk_eq_sum_smul_topFrameClass` applies, if tuples in general position have common
+extensions: some vector `v` has units `aᵢ` as coordinates in the basis of the columns of each
+`Aᵢ`. -/
+theorem exists_mk_eq_and_forall_mulVec_eq [Nontrivial R] [HasGeneralPositionVector R (Fin n)]
+    (x : topFrameCoinvariants k R n) :
+    ∃ (y : topFrameHomology k R n) (s : Finset ((generalPositionSystem R (Fin n)).carrier n))
+      (c : (generalPositionSystem R (Fin n)).carrier n → k)
+      (a : (generalPositionSystem R (Fin n)).carrier n → Fin n → Rˣ) (v : Fin n → R),
+      Representation.Coinvariants.mk _ y = x ∧
+      (topFrameHomologyι k R n).hom y = ∑ A ∈ s, MonoidAlgebra.single A (c A) ∧
+      ∀ A ∈ s, (A : Matrix (Fin n) (Fin n) R) *ᵥ (fun i ↦ (a A i : R)) = v := by
+  obtain ⟨y, rfl⟩ := Representation.Coinvariants.mk_surjective _ x
+  let z : MonoidAlgebra k ((generalPositionSystem R (Fin n)).carrier n) :=
+    (topFrameHomologyι k R n).hom y
+  obtain ⟨v, a, ha⟩ := exists_forall_mulVec_eq z.coeff.support
+  exact ⟨y, z.coeff.support, z.coeff, a, v, rfl, (MonoidAlgebra.sum_coeff_single z).symm, ha⟩
 
 /-- For `n = 1` the classes are additive: `⟨a b⟩ = ⟨a⟩ + ⟨b⟩`. -/
 theorem topFrameClass_singleton_mul (a b : Rˣ) :
