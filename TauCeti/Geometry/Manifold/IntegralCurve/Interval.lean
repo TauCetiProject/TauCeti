@@ -9,11 +9,9 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 import TauCeti.Geometry.Manifold.Lipschitz.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.OpenPartialHomeomorph.Basic
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import Mathlib.Topology.Connected.Clopen
