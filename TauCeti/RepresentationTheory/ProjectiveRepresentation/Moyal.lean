@@ -73,21 +73,13 @@ theorem moyal_iff [OpensMeasurableSpace G] :
   have hi := (memLp_two_iff_integrable_sq_norm hm.aestronglyMeasurable).mp hm
   rw [hi.lintegral_enorm_pow_eq_ofReal_integral, he]
 
-/-- The conjugate phase on the coefficient disappears in its norm. -/
+/-- Rephasing by a continuous normalized phase preserves and reflects Moyal normalization
+for the same measure. -/
 @[simp]
 theorem moyal_rephase_iff [ContinuousMul G] (c : G → Circle) (hc : Continuous c)
     (hc₁ : c 1 = 1) : (D.rephase c hc hc₁).Moyal μ ↔ D.Moyal μ := by
   simp only [Moyal, rephase_apply, StrongUnitary.circle_smul_apply, inner_smul_left,
     ← ofReal_norm, norm_mul, RCLike.norm_conj, Circle.norm_coe, one_mul]
-
-/-- A genuine lift is Moyal precisely at formal degree one. -/
-@[simp]
-theorem moyal_ofContRepresentation_iff (π : ContRepresentation ℂ G H) (hπ : π.IsUnitary)
-    (hcont : ∀ v, Continuous fun x ↦ π x v) :
-    (ofContRepresentation π hπ hcont).Moyal μ ↔ π.HasFormalDegree μ 1 := by
-  simp only [Moyal, ofContRepresentation_apply]
-  exact ⟨fun h ↦ ⟨one_pos, fun v u ↦ by simpa using h v u⟩,
-    fun h v u ↦ by simpa using h.lintegral_enorm_inner_sq v u⟩
 
 /-- On a nonzero space no second regular left Haar scale can also be Moyal. -/
 theorem Moyal.measure_eq [Nontrivial H] [IsTopologicalGroup G] [LocallyCompactSpace G]
@@ -105,3 +97,21 @@ theorem Moyal.measure_eq [Nontrivial H] [IsTopologicalGroup G] [LocallyCompactSp
   exact hν.symm
 
 end TauCeti.ProjectiveUnitaryLift
+
+namespace ContRepresentation
+
+open TauCeti
+
+variable {G H : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
+  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {μ : Measure G}
+
+/-- A genuine lift is Moyal precisely at formal degree one. -/
+@[simp]
+theorem moyal_ofContRepresentation_iff (π : ContRepresentation ℂ G H) (hπ : π.IsUnitary)
+    (hcont : ∀ v, Continuous fun x ↦ π x v) :
+    (ProjectiveUnitaryLift.ofContRepresentation π hπ hcont).Moyal μ ↔ π.HasFormalDegree μ 1 := by
+  simp only [ProjectiveUnitaryLift.Moyal, ProjectiveUnitaryLift.ofContRepresentation_apply]
+  exact ⟨fun h ↦ ⟨one_pos, fun v u ↦ by simpa using h v u⟩,
+    fun h v u ↦ by simpa using h.lintegral_enorm_inner_sq v u⟩
+
+end ContRepresentation
