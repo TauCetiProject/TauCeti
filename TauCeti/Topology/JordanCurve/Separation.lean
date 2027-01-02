@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.JordanCurve.Basic
 import TauCeti.Topology.Circle.Arc
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Two points cut a Jordan curve into two arcs
@@ -45,6 +46,8 @@ curve, not a circle — on the image side.
 The Jordan-curve statements are for a subset of an arbitrary topological space, as in
 `TauCeti/Topology/JordanCurve/Basic.lean`; no separation axiom is needed, because the curve carries
 the subspace topology of a space homeomorphic to the circle and every hypothesis is checked there.
+The exception is the statement that the common point of two curves disconnects their union, which
+needs the curves to be closed in the union and assumes that the union is Hausdorff as a subspace.
 The corollaries for a circle `Metric.sphere c r` of `ℂ` are the case the conformal layers consume.
 
 ## Main results
@@ -52,6 +55,11 @@ The corollaries for a circle `Metric.sphere c r` of `ℂ` are the case the confo
 * `TauCeti.IsJordanCurve.isPathConnected_sdiff_singleton` — a Jordan curve minus a point is path
   connected; for a point of the curve it is an *open* arc — homeomorphic to a punctured circle, not
   to a closed interval — and in particular one point never separates the curve.
+* `TauCeti.IsJordanCurve.isPathConnected_union_sdiff_singleton` — the union of two Jordan curves
+  with a common point remains path connected when any other point is removed.
+* `TauCeti.IsJordanCurve.isConnected_union_sdiff_singleton_iff` — two Jordan curves with exactly one
+  common point form a figure eight; if it is Hausdorff as a subspace, removing a point from it
+  leaves a connected set exactly when the point is not the common one.
 * `TauCeti.exists_isOpen_isPathConnected_union_eq_compl_pair_circle` — two distinct points cut the
   circle into two disjoint nonempty open path-connected arcs.
 * `TauCeti.IsJordanCurve.exists_isPathConnected_union_eq_sdiff_pair` — the same for an arbitrary
@@ -123,6 +131,29 @@ theorem IsJordanCurve.isPathConnected_sdiff_singleton (h : IsJordanCurve C) (p :
       (continuous_jordanParam e).continuousOn
   · rw [sdiff_singleton_eq_self hp]
     exact h.isPathConnected
+
+/-- **A figure eight without a point other than the double point is path connected.** If `p` is a
+common point of two Jordan curves, their union without a point `z ≠ p` is path connected. The curves
+may have further common points, and no separation axiom is needed. -/
+theorem IsJordanCurve.isPathConnected_union_sdiff_singleton {D : Set X} {z : X}
+    (hC : IsJordanCurve C) (hD : IsJordanCurve D) (hp : p ∈ C ∩ D) (hz : z ≠ p) :
+    IsPathConnected ((C ∪ D) \ {z}) := by
+  rw [union_sdiff_distrib]
+  exact (hC.isPathConnected_sdiff_singleton z).union (hD.isPathConnected_sdiff_singleton z)
+    ⟨p, ⟨hp.1, hz.symm⟩, hp.2, hz.symm⟩
+
+/-- **The double point is the only point that disconnects a figure eight.** If two Jordan curves
+have exactly one common point `p` and their union is Hausdorff as a subspace, for example in a
+Hausdorff space, then the union without a point `z` is connected exactly when `z ≠ p`. -/
+theorem IsJordanCurve.isConnected_union_sdiff_singleton_iff {D : Set X} [T2Space ↥(C ∪ D)] {z : X}
+    (hC : IsJordanCurve C) (hD : IsJordanCurve D) (h : C ∩ D = {p}) :
+    IsConnected ((C ∪ D) \ {z}) ↔ z ≠ p := by
+  refine ⟨?_, fun hz ↦
+    (hC.isPathConnected_union_sdiff_singleton hD (h ▸ mem_singleton p) hz).isConnected⟩
+  rintro hconn rfl
+  exact hC.isCompact.not_isPreconnected_union_sdiff hD.isCompact h.subset
+    (hC.isPathConnected_sdiff_singleton z).nonempty
+    (hD.isPathConnected_sdiff_singleton z).nonempty hconn.isPreconnected
 
 /-- **Two distinct points cut a Jordan curve into two arcs.** For `p ≠ q` on a Jordan curve `C`
 there are two disjoint path-connected sets `A` and `B` with `A ∪ B = C \ {p, q}`, and they are the
