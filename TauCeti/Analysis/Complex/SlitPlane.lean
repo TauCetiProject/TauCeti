@@ -1041,6 +1041,16 @@ theorem one_sub_sq_mem_slitPlane_iff {z : ℂ} :
     neg_ne_zero, sub_pos, ← neg_lt_iff_pos_add']
   tauto
 
+/-- For `r` in the doubly cut plane, the segment from `1 - r` to `1 + r` lies in the slit plane. -/
+theorem one_add_mul_ofReal_mem_slitPlane {r : ℂ} (hr : 1 - r ^ 2 ∈ slitPlane)
+    {t : ℝ} (ht : |t| ≤ 1) : 1 + r * t ∈ slitPlane := by
+  obtain ⟨h₁, h₂⟩ := one_sub_sq_mem_slitPlane_iff.1 hr
+  rcases le_total 0 t with h | h
+  · simpa [sub_eq_add_neg] using one_sub_mul_ofReal_mem_slitPlane (z := -r)
+      (by simpa using h₂) ⟨h, (abs_le.mp ht).2⟩
+  · simpa using one_sub_mul_ofReal_mem_slitPlane h₁ (t := -t)
+      ⟨neg_nonneg.2 h, neg_le.1 (abs_le.mp ht).1⟩
+
 /-- The Möbius map `z ↦ (1 + z) / (1 - z)` takes a value in the slit plane exactly on the doubly
 cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`. -/
 theorem one_add_div_one_sub_mem_slitPlane_iff {z : ℂ} :

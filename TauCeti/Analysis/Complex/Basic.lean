@@ -1004,6 +1004,20 @@ theorem norm_le_norm_add_ofReal_mul_I (z : ℂ) (hz : 0 ≤ z.im) {s : ℝ} (hs 
   exact (norm_le_norm_iff_abs_im_le_abs_im_of_abs_re_eq z (by simp)).2
     (abs_le_abs (by linarith) (by linarith))
 
+/-- If `Re z > 0` and `w² = z² - 1`, then `|Re w| < Re z`. -/
+theorem abs_re_lt_re_of_sq_eq {z w : ℂ} (hz : 0 < z.re) (hw : w ^ 2 = z ^ 2 - 1) :
+    |w.re| < z.re := by
+  have h₁ := congrArg re hw
+  have h₂ := congrArg im hw
+  simp only [sq, mul_re, mul_im, sub_re, sub_im, one_re, one_im] at h₁ h₂
+  refine abs_lt_of_sq_lt_sq ?_ hz.le
+  by_contra! h
+  have hprod : z.re ^ 2 * (z.im ^ 2 + 1) ≤ w.re ^ 2 * w.im ^ 2 :=
+    mul_le_mul h (by linarith) (by positivity) (sq_nonneg _)
+  have heq : w.re ^ 2 * w.im ^ 2 = z.re ^ 2 * z.im ^ 2 := by
+    rw [← mul_pow, ← mul_pow, show w.re * w.im = z.re * z.im by linarith]
+  linarith [pow_pos hz 2]
+
 /-- For a vertical shift `s * I` leading away from the real axis, `0 ≤ s * z.im`, the squared
 distance of `z + s * I` from the origin is at least `s ^ 2 + ‖z‖ ^ 2`. -/
 theorem sq_add_sq_norm_le_sq_norm_add_ofReal_mul_I (z : ℂ) {s : ℝ} (hs : 0 ≤ s * z.im) :
