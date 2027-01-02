@@ -46,8 +46,6 @@ exactly the multiples of the least one. The uniqueness fails in positive charact
   `n ↦ g (k * n + m)` has quasiperiod `M`.
 * `TauCeti.quasipolynomials.constituent_unique`: uniqueness of the constituents, over a domain of
   characteristic zero.
-* `TauCeti.IsQuasipolynomial.eq_of_eventually_eq`: over a domain of characteristic zero, two
-  quasipolynomials that agree at all large natural numbers are equal.
 * `TauCeti.mem_quasipolynomials_iff_leastQuasiperiod_dvd`: over a domain of
   characteristic zero, the quasiperiods are the multiples of the least one.
 
@@ -61,9 +59,7 @@ exactly the multiples of the least one. The uniqueness fails in positive charact
   coefficients, the case of quasiperiod `1`, the multiples of a quasiperiod and the uniqueness of
   the constituents are adapted from `isQuasipolynomial_iff_exists_periodic_coeffs`,
   `isQuasipolynomial_one_iff`, `IsQuasipolynomial.mul_quasiperiod` and
-  `constituents_eq_of_forall_eval_mod_eq` there, which treat functions on `ℕ`. That a
-  quasipolynomial on `ℤ` is determined by its values on `ℕ` is the uniqueness in
-  `IsQuasipolynomial.existsUnique_isQuasipolynomialInt` there.
+  `constituents_eq_of_forall_eval_mod_eq` there, which treat functions on `ℕ`.
 -/
 
 public section
@@ -347,7 +343,7 @@ end CommRing
 
 section Domain
 
-variable {R : Type*} [CommRing R] [IsDomain R] [CharZero R] {f g : ℤ → R} {N M : ℕ}
+variable {R : Type*} [CommRing R] [IsDomain R] [CharZero R] {g : ℤ → R} {N M : ℕ}
 
 /-- Over a domain of characteristic zero, if two quasipolynomials, possibly of different
 quasiperiods, agree at all large natural numbers, then their constituents at the residue classes of
@@ -381,20 +377,6 @@ quasiperiod are unique. -/
 theorem quasipolynomials.constituent_unique [NeZero N] {c d : ZMod N → R[X]}
     (h : ∀ n : ℤ, (c n).eval (n : R) = (d n).eval (n : R)) : c = d :=
   quasipolynomials.constituent_unique_of_eventually (.of_forall fun n ↦ by simpa using h n)
-
-/-- Over a domain of characteristic zero, two quasipolynomials that agree at all large natural
-numbers are equal. In particular a quasipolynomial is determined by its restriction to `ℕ`. -/
-theorem IsQuasipolynomial.eq_of_eventually_eq (hf : IsQuasipolynomial f)
-    (hg : IsQuasipolynomial g) (h : ∀ᶠ n : ℕ in atTop, f n = g n) : f = g := by
-  obtain ⟨N, hN, hf⟩ := hf
-  obtain ⟨M, hM, hg⟩ := hg
-  have : NeZero N := ⟨hN⟩
-  have : NeZero M := ⟨hM⟩
-  obtain ⟨c, hc⟩ := mem_quasipolynomials_iff.1 hf
-  obtain ⟨d, hd⟩ := mem_quasipolynomials_iff.1 hg
-  have hcd := quasipolynomials.constituent_apply_eq_of_eventually (c := c) (d := d)
-    (h.mono fun n hn ↦ by simpa [hc, hd] using hn)
-  exact funext fun n ↦ by rw [hc, hd, hcd]
 
 /-- Over a domain of characteristic zero, the greatest common divisor of two quasiperiods is a
 quasiperiod. -/
