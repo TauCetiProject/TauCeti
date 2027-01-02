@@ -190,10 +190,7 @@ theorem integrableOn_cot_smul_comp_sub (hf : Integrable f AddCircle.haarAddCircl
     (x : AddCircle (1 : ℝ)) {ε : ℝ} (hε : 0 < ε) :
     IntegrableOn (fun t : ℝ ↦ Real.cot (π * t) • f (x - (t : AddCircle (1 : ℝ))))
       {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} :=
-  integrableOn_cot_smul (by
-    have h := hf.integrableOn_comp_sub_coe_Icc x (-(1 / 2))
-    norm_num at h
-    exact h) hε
+  integrableOn_cot_smul (hf.integrableOn_comp_sub_coe_Icc x (by norm_num)) hε
 
 /-! ### Almost-everywhere congruence -/
 
@@ -442,11 +439,9 @@ theorem hasCircleConjugateAt_of_holderOnWith (hf : Integrable f AddCircle.haarAd
       (f (x - (t : AddCircle (1 : ℝ))) - f (x + (t : AddCircle (1 : ℝ))))) x := by
   refine hasCircleConjugateAt_of_integrableOn hf ?_
   have hδ₀ : 0 < min δ (1 / 2) := lt_min hδ (by norm_num)
-  have hsub : IntegrableOn (fun t : ℝ ↦ f (x - t) - f (x + t)) (Icc (-(1 / 2)) (1 / 2)) := by
-    have h1 := hf.integrableOn_comp_sub_coe_Icc x (-(1 / 2))
-    have h2 := hf.integrableOn_comp_add_coe_Icc x (-(1 / 2))
-    norm_num at h1 h2
-    exact h1.sub h2
+  have hsub : IntegrableOn (fun t : ℝ ↦ f (x - t) - f (x + t)) (Icc (-(1 / 2)) (1 / 2)) :=
+    (hf.integrableOn_comp_sub_coe_Icc x (a := -(1 / 2)) (b := 1 / 2) (by norm_num)).sub
+      (hf.integrableOn_comp_add_coe_Icc x (a := -(1 / 2)) (b := 1 / 2) (by norm_num))
   rw [← Ioo_union_Icc_eq_Ioc hδ₀ (min_le_right _ _)]
   refine IntegrableOn.union ?_ ((integrableOn_cot_smul hsub (half_pos hδ₀)).mono_set
     fun t ht ↦ ?_)

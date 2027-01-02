@@ -398,22 +398,22 @@ theorem integrableOn_comp_coe_Icc {E : Type*} [NormedAddCommGroup E] {f : AddCir
   exact ((AddCircle.measurePreserving_mk T a).integrable_comp hv.aestronglyMeasurable).2 hv
 
 /-- A function integrable for the normalized Haar measure of `AddCircle T` lifts after left
-translation `t ↦ f (x + t)` to a function integrable on every closed period `[a, a + T]` of the
-real line. -/
+translation `t ↦ f (x + t)` to a function integrable on every closed period `[a, b]`
+(`b = a + T`) of the real line. -/
 theorem _root_.MeasureTheory.Integrable.integrableOn_comp_add_coe_Icc {E : Type*}
     [NormedAddCommGroup E] {f : AddCircle T → E}
-    (hf : Integrable f haarAddCircle) (x : AddCircle T) (a : ℝ) :
-    IntegrableOn (fun t : ℝ ↦ f (x + t)) (Icc a (a + T)) :=
-  AddCircle.integrableOn_comp_coe_Icc (hf.comp_add_left x) a
+    (hf : Integrable f haarAddCircle) (x : AddCircle T) {a b : ℝ} (hab : b = a + T) :
+    IntegrableOn (fun t : ℝ ↦ f (x + t)) (Icc a b) :=
+  hab ▸ AddCircle.integrableOn_comp_coe_Icc (hf.comp_add_left x) a
 
 /-- A function integrable for the normalized Haar measure of `AddCircle T` lifts after
-reflection-translation `t ↦ f (x - t)` to a function integrable on every closed period `[a, a + T]`
-of the real line. -/
+reflection-translation `t ↦ f (x - t)` to a function integrable on every closed period `[a, b]`
+(`b = a + T`) of the real line. -/
 theorem _root_.MeasureTheory.Integrable.integrableOn_comp_sub_coe_Icc {E : Type*}
     [NormedAddCommGroup E] {f : AddCircle T → E}
-    (hf : Integrable f haarAddCircle) (x : AddCircle T) (a : ℝ) :
-    IntegrableOn (fun t : ℝ ↦ f (x - t)) (Icc a (a + T)) :=
-  AddCircle.integrableOn_comp_coe_Icc (hf.comp_sub_left x) a
+    (hf : Integrable f haarAddCircle) (x : AddCircle T) {a b : ℝ} (hab : b = a + T) :
+    IntegrableOn (fun t : ℝ ↦ f (x - t)) (Icc a b) :=
+  hab ▸ AddCircle.integrableOn_comp_coe_Icc (hf.comp_sub_left x) a
 
 /-- A property that holds almost everywhere on `AddCircle T` for the normalized Haar measure holds
 at the image of almost every point of each closed period `[a, a + T]` of the real line. -/

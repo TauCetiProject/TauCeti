@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.MeasureTheory.Group.Circle
 import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
 # The volume on the unit torus
@@ -38,6 +39,10 @@ those results can be read for `volume`.
   `TauCeti.UnitAddCircle.measurePreserving_equivIoc`: the covering map restricted to the
   fundamental domain `[0, 1]`, and its inverse reading a point of the circle in `(0, 1]`,
   identify Lebesgue measure on `[0, 1]` with the Haar probability measure.
+* `TauCeti.UnitAddCircle.measurePreserving_coe_Ioo` and
+  `TauCeti.UnitAddCircle.measurePreserving_coe_equivIco_Ioo`: the covering map restricted to any
+  open fundamental interval `(a, b)` of length `1`, and the chart reading a circle point in
+  `[a, b)`, identify Lebesgue measure on `(a, b)` with the Haar probability measure.
 * `open scoped TauCeti.UnitAddTorus.Haar` makes the Haar probability measure the volume on the
   unit circle, as in Mathlib's own proofs, so that results such as
   `UnitAddTorus.orthonormal_mFourier` apply to `volume` directly;
@@ -129,6 +134,23 @@ theorem measurePreserving_equivIoc :
   rw [hI, ← volume_eq_haarAddCircle]
   exact (measurePreserving_subtypeVal measurableSet_Ioc).comp
     (AddCircle.measurePreserving_equivIoc (T := 1) (a := 0))
+
+/-- The covering map `ℝ → ℝ / ℤ` carries Lebesgue measure on any open fundamental interval
+`(a, b)` of length `1` (`b = a + 1`) to the Haar probability measure. -/
+theorem measurePreserving_coe_Ioo {a b : ℝ} (hab : b = a + 1) :
+    MeasurePreserving ((↑) : ℝ → UnitAddCircle) (volume.restrict (Ioo a b))
+      AddCircle.haarAddCircle := by
+  subst hab
+  simpa only [volume_eq_haarAddCircle] using AddCircle.measurePreserving_mk_Ioo (T := 1) a
+
+/-- Reading a point of the unit circle `ℝ / ℤ` in `[a, b)` (`b = a + 1`) carries the Haar
+probability measure to Lebesgue measure restricted to the open interval `(a, b)`. -/
+theorem measurePreserving_coe_equivIco_Ioo {a b : ℝ} (hab : b = a + 1) :
+    MeasurePreserving (fun θ : UnitAddCircle ↦ (AddCircle.equivIco 1 a θ : ℝ))
+      AddCircle.haarAddCircle (volume.restrict (Ioo a b)) := by
+  subst hab
+  simpa only [volume_eq_haarAddCircle] using
+    AddCircle.measurePreserving_coe_equivIco_Ioo (T := 1) a
 
 end UnitAddCircle
 

@@ -14,7 +14,11 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Group.Prod
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
@@ -119,6 +123,12 @@ defining `f ⋆[L] g` therefore converges almost everywhere
   for the convolution `f ⋆ₘ[ν] g` of scalar functions.
 * `MeasureTheory.eNorm_mconvolution_le_eLpNorm_mul_eLpNorm`: the pointwise Young inequality
   `‖(f ⋆ₘ[μ] g) x‖ ≤ ‖f‖_p ‖g‖_q` for Hölder conjugate exponents.
+* `AEMeasurable.eLpNorm_lintegral_mul_eNorm_comp_sub_le`: weighted lower-integral Young inequality
+  for averages of translates along an a.e. measurable map `π : E → G`.
+* `MeasureTheory.AEStronglyMeasurable.integral_smul_comp_sub_comp`: averages of translates are a.e.
+  strongly measurable.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_integral_smul_comp_sub_comp_le`: Young's `Lᵖ` bound
+  for averages of translates, `1 ≤ p ≤ ∞`.
 * `MeasureTheory.enorm_convolution_le_lintegral`: the pointwise bound for `f ⋆[L, μ] g`.
 * `MeasureTheory.convolutionExistsAt_of_lintegral_lt_top`: the integrand of the convolution at
   `x` is integrable when `∫⁻ t, ‖f t‖ₑ ‖g (x - t)‖ₑ ∂μ` is finite.
@@ -209,6 +219,75 @@ theorem lintegral_lconvolution_sq_le (hf : AEMeasurable f μ) (hg : AEMeasurable
 
 end LConvolution
 
+section TranslateAverage
+
+/-- **Weighted lower-integral Young inequality for averages of translates.** For an a.e.
+measurable weight `w : E → ℝ≥0∞`, an a.e. measurable map `π : E → G`, an a.e. strongly
+measurable `g : G → F`, a right-invariant measure `μ` on `G`, and `1 ≤ p ≤ ∞`,
+`‖x ↦ ∫⁻ y, w y * ‖g (x - π y)‖ₑ ∂ν‖_p ≤ (∫⁻ y, w y ∂ν) * ‖g‖_p`. -/
+theorem _root_.AEMeasurable.eLpNorm_lintegral_mul_eNorm_comp_sub_le {G E F : Type*}
+    [AddGroup G] [MeasurableSpace G] [MeasurableSub₂ G] [MeasurableSpace E]
+    [TopologicalSpace F] [ContinuousENorm F] {μ : Measure G} {ν : Measure E}
+    [SFinite μ] [SFinite ν] [μ.IsAddRightInvariant]
+    {w : E → ℝ≥0∞} {π : E → G} {g : G → F}
+    (hw : AEMeasurable w ν) (hπ : AEMeasurable π ν)
+    (hg : AEStronglyMeasurable g μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ ∫⁻ y, w y * ‖g (x - π y)‖ₑ ∂ν) p μ ≤
+      (∫⁻ y, w y ∂ν) * eLpNorm g p μ := by
+  have : MeasurableAdd G := TauCeti.measurableAdd_of_measurableSub
+  have hg' : AEStronglyMeasurable (fun z : G × E ↦ g (z.1 - π z.2)) (μ.prod ν) :=
+    (hg.comp_prod_sub hπ).prod_swap
+  refine TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le hw hg'.eNorm hp (.of_forall fun y ↦ ?_)
+  rw [eLpNorm_comp_sub_right (fun x ↦ ‖g x‖ₑ) (π y), eLpNorm_eNorm _ hg]
+
+/-- For a.e. strongly measurable `k` on `(E, ν)` and `g` on `(G, μ)`, an a.e. measurable
+`π : E → G`, and a right-invariant measure `μ`, the average of translates
+`x ↦ ∫ y, k y • g (x - π y) ∂ν` is a.e. strongly measurable. -/
+theorem AEStronglyMeasurable.integral_smul_comp_sub_comp {𝕜 G E F : Type*}
+    [TopologicalSpace 𝕜] [AddGroup G] [MeasurableSpace G] [MeasurableSub₂ G]
+    [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [SMul 𝕜 F] [ContinuousSMul 𝕜 F]
+    {μ : Measure G} {ν : Measure E} [SFinite μ] [SFinite ν] [μ.IsAddRightInvariant]
+    {k : E → 𝕜} {π : E → G} {g : G → F}
+    (hk : AEStronglyMeasurable k ν) (hπ : AEMeasurable π ν)
+    (hg : AEStronglyMeasurable g μ) :
+    AEStronglyMeasurable (fun x ↦ ∫ y, k y • g (x - π y) ∂ν) μ := by
+  have : MeasurableAdd G := TauCeti.measurableAdd_of_measurableSub
+  exact (hk.comp_snd.smul (hg.comp_prod_sub hπ).prod_swap).integral_prod_right'
+
+/-- **Young's inequality for averages of translates.** For a kernel `k` on `(E, ν)` acting with a
+bounded scalar multiplication, an a.e. measurable map `π : E → G`, a right-invariant measure `μ` on
+`G`, and `1 ≤ p ≤ ∞`, `‖x ↦ ∫ y, k y • g (x - π y) ∂ν‖_p ≤ (∫⁻ y, ‖k y‖ₑ ∂ν) * ‖g‖_p`. -/
+theorem AEStronglyMeasurable.eLpNorm_integral_smul_comp_sub_comp_le {𝕜 G E F : Type*}
+    [SeminormedAddGroup 𝕜] [AddGroup G] [MeasurableSpace G] [MeasurableSub₂ G]
+    [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [SMulZeroClass 𝕜 F]
+    [IsBoundedSMul 𝕜 F] {μ : Measure G} {ν : Measure E} [SFinite μ] [SFinite ν]
+    [μ.IsAddRightInvariant] {k : E → 𝕜} {π : E → G} {g : G → F}
+    (hk : AEStronglyMeasurable k ν) (hπ : AEMeasurable π ν) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ ∫ y, k y • g (x - π y) ∂ν) p μ ≤
+      (∫⁻ y, ‖k y‖ₑ ∂ν) * eLpNorm g p μ := by
+  by_cases hg : AEStronglyMeasurable g μ
+  · calc eLpNorm (fun x ↦ ∫ y, k y • g (x - π y) ∂ν) p μ
+        ≤ eLpNorm (fun x ↦ ∫⁻ y, ‖k y‖ₑ * ‖g (x - π y)‖ₑ ∂ν) p μ :=
+          eLpNorm_mono_eNorm (hk.integral_smul_comp_sub_comp hπ hg) fun x ↦ by
+            simpa only [eNorm_eq_self] using
+              (eNorm_integral_le_lintegral_eNorm (fun y ↦ k y • g (x - π y))).trans
+                (lintegral_mono fun y ↦ eNorm_smul_le)
+      _ ≤ (∫⁻ y, ‖k y‖ₑ ∂ν) * eLpNorm g p μ :=
+          hk.eNorm.eLpNorm_lintegral_mul_eNorm_comp_sub_le hπ hg hp
+  · rw [eLpNorm_of_not_aestronglyMeasurable hg]
+    by_cases hk0 : ∫⁻ y, ‖k y‖ₑ ∂ν = 0
+    · have hk_zero : ∀ᵐ y ∂ν, ‖k y‖ₑ = 0 := (lintegral_eq_zero_iff' hk.eNorm).1 hk0
+      have hzero : (fun x ↦ ∫ y, k y • g (x - π y) ∂ν) = 0 := funext fun x ↦ by
+        have hae : ∀ᵐ y ∂ν, k y • g (x - π y) = 0 := hk_zero.mono fun y hy ↦
+          eNorm_eq_zero.1 <| le_antisymm
+            (eNorm_smul_le.trans_eq (by rw [hy, zero_mul])) zero_le
+        simp [integral_congr_ae hae]
+      simp [hzero]
+    · rw [ENNReal.mul_top hk0]
+      exact le_top
+
+end TranslateAverage
+
 section Convolution
 
 open Measure
@@ -253,12 +332,8 @@ the norm of the convolution `f ⋆[L, μ] g`, has `Lᵖ` norm at most `‖f‖�
 theorem eLpNorm_lintegral_convolution_le (hf : AEStronglyMeasurable f μ)
     (hg : AEStronglyMeasurable g μ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (fun x ↦ ∫⁻ t, ‖f t‖ₑ * ‖g (x - t)‖ₑ ∂μ) p μ ≤ eLpNorm f 1 μ * eLpNorm g p μ := by
-  have htr (t : G) : MeasurePreserving (· - t) μ μ := measurePreserving_sub_right μ t
   rw [eLpNorm_one_eq_lintegral_eNorm hf]
-  exact TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le (K := fun x t ↦ ‖g (x - t)‖ₑ) hf.eNorm
-    (hg.comp_quasiMeasurePreserving (quasiMeasurePreserving_sub_of_right_invariant μ μ)).eNorm hp
-    (.of_forall fun t ↦ ((eLpNorm_eNorm _ (hg.comp_measurePreserving (htr t))).trans
-      (eLpNorm_comp_measurePreserving hg (htr t))).le)
+  exact hf.eNorm.eLpNorm_lintegral_mul_eNorm_comp_sub_le aemeasurable_id hg hp
 
 /-- **Young's inequality** for convolution with an integrable function: for `1 ≤ p ≤ ∞`,
 `‖f ⋆[L] g‖_p ≤ ‖L‖ ‖f‖₁ ‖g‖_p`. -/
