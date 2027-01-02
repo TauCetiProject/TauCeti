@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
 public import TauCeti.Geometry.MeasureTheory.Varifold.Euclidean
+import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Parametrization
 
 /-!
 # Regular and singular sets of a varifold on an open subset of a Euclidean space
@@ -23,9 +24,12 @@ the support only, not on the planes or on the multiplicity that `V` carries.
 * `reg^{r'} V ⊆ reg^r V` for `r ≤ r'` (`Euclidean.regularSet_antitone`).
 * For open `W' ⊆ W`, the regular set of the restriction of `V` to `W'` is `reg^r V ∩ W'`
   (`Euclidean.regularSet_restrictOpens`), and likewise for the singular set.
+* Every regular point has arbitrarily small open neighbourhoods in which the support is a connected
+  submanifold (`Euclidean.exists_opens_isConnected_support_inter`).
 
-The same notions for varifolds on a manifold are in
-`TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Regular`.
+For a stationary `V`, the multiplicity is locally constant on `reg^2 V`: see
+`TauCeti.Geometry.MeasureTheory.Varifold.Constancy`. The same notions for varifolds on a manifold
+are in `TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Regular`.
 
 ## References
 
@@ -41,7 +45,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set TopologicalSpace TauCeti
-open scoped ContDiff ENNReal Manifold
+open scoped ContDiff ENNReal Manifold Topology
 
 namespace Euclidean
 
@@ -97,6 +101,18 @@ theorem regularSet_antitone (V : Measure (W × grassmannian ℝ E k)) :
 theorem singularSet_monotone (V : Measure (W × grassmannian ℝ E k)) :
     Monotone fun r ↦ singularSet r V :=
   singularLocus_monotone _ _ _
+
+/-- Every neighbourhood of a regular point `x` contains an open `U ∋ x` in which the support of the
+weight is connected and consists of regular points. -/
+theorem exists_opens_isConnected_support_inter (hx : x ∈ regularSet r V) {N : Set E}
+    (hN : N ∈ 𝓝 x) : ∃ U ≤ W, x ∈ U ∧ (U : Set E) ⊆ N ∧ IsConnected ((weight V).support ∩ U) ∧
+      (weight V).support ∩ U ⊆ regularSet r V := by
+  obtain ⟨hxV, hxW, h⟩ := mem_regularSet.1 hx
+  obtain ⟨U, hU, hxU, hUN, hc⟩ := h.exists_isOpen_isConnected_inter hxV
+    (Filter.inter_mem hN (Filter.inter_mem (W.isOpen.mem_nhds hxW)
+      ((isOpen_setOf_isEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k (weight V).support).mem_nhds h)))
+  exact ⟨⟨U, hU⟩, fun y hy ↦ (hUN hy).2.1, hxU, fun y hy ↦ (hUN hy).1, hc,
+    fun y hy ↦ mem_regularSet.2 ⟨hy.1, (hUN hy.2).2⟩⟩
 
 /-- The regular set is open in the support of the weight in `W`. -/
 theorem isOpen_preimage_subtypeVal_regularSet (r : ℕ∞ω) (V : Measure (W × grassmannian ℝ E k)) :

@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Dynamics.Flow.BowenProperty
 public import TauCeti.Topology.Instances.AddCircle.Flow
-import TauCeti.Dynamics.Flow.OrbitIntegral
+import TauCeti.Dynamics.Flow.Orbit.Integral
 
 /-!
 # Checks: the Bowen property of potentials for flows

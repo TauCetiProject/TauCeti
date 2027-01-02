@@ -158,6 +158,17 @@ theorem isReduced : P.IsReduced := by
   have := M.finite_index
   exact b.isReduced
 
+/-- **Proper multiples of a root are not weights.** For a root `α_i` of a root model and `n ≥ 2` the
+character `n α_i` is not a weight of the torus on `Lie G`. -/
+theorem adjointWeightSpace_ofAdd_root_pow_eq_bot (i : ι) {n : ℕ} (hn : 2 ≤ n) :
+    Derivation.adjointWeightSpace T.coordinateMap.hom
+      (.ofAdd (M.characterEquiv (P.root i)) ^ n) = ⊥ := by
+  have := M.finite_index
+  have := M.isReduced
+  exact Derivation.adjointWeightSpace_ofAdd_map_root_pow_eq_bot
+    (f := M.characterEquiv.toLinearMap.toAddMonoidHom) M.characterEquiv.injective
+    (fun χ h ↦ (M.mem_nontrivialAdjointWeights_iff χ).mp h) i hn
+
 include M in
 /-- The weight lattice of a root datum with a root model has the same rank as the torus,
 even when there are no roots. -/
