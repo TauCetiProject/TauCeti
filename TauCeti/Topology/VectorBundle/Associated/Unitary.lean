@@ -171,7 +171,9 @@ theorem mk_neg {b : B} (p : P b) (z : Fin n → ℂ) : mk ρ p (-z) = -mk ρ p z
   letI := ρ.distribMulActionUnitary
   AssociatedBundle.mk_neg p z
 
-/-- The classes `[p, z]` for a fixed point `p` are `ℂ`-linear in `z`. -/
+/-- The classes `[p, z]` for a fixed point `p` respect multiplication of `z` by complex scalars.
+For the full `ℂ`-linearity of `z ↦ [p, z]` see
+`TauCeti.UnitaryAssociatedBundle.mkContinuousLinearEquiv`. -/
 theorem mk_smul_scalar {b : B} (p : P b) (c : ℂ) (z : Fin n → ℂ) :
     mk ρ p (c • z) = c • mk ρ p z :=
   letI := ρ.distribMulActionUnitary
