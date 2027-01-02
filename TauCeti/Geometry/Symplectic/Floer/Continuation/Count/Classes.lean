@@ -109,9 +109,8 @@ private theorem exists_forall_norm_rectangleIntegral_le {hω : σ.IsNondegenerat
     (s₀ := -r) (s₁ := r) (by linarith) (fun p hp s t hs ↦ hr₀ p hp (s, t) hs)
     (fun p hp s t hs ↦ hr₁ p hp (s, t) hs) (hDq.contMDiff_left.of_le (by simp)) hDq.periodic_left
     (fun α ↦ hsnd (hDq.contDiffOn_almostComplex_left α)) hDq.periodic_almostComplex_left
-    hDq.tames_left (hDq.contMDiff_right.of_le (by simp)) hDq.periodic_right
+    (hDq.contMDiff_right.of_le (by simp)) hDq.periodic_right
     (fun α ↦ hsnd (hDq.contDiffOn_almostComplex_right α)) hDq.periodic_almostComplex_right
-    hDq.tames_right
     (fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
       (hDq.contMDiff_left.of_le (by simp)) hx (hnd₀ x hx))
     (fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
@@ -173,7 +172,7 @@ Let `a` be the integral of `σ` on spherical classes, and let the one-periodic o
 orbits `x₀`, `x₁` with cap classes `κ₀`, `κ₁` and every `L`, only finitely many classes of area less
 than `L` in the period group are the class of a continuation cylinder from `x₀` to `x₁` for one of
 the data of the family. The areas of the spherical classes may be dense in `ℝ`. -/
-theorem finite_setOf_exists_continuationCylinderClass_eq_and_area_lt [FiniteDimensional ℝ P]
+theorem finite_setOf_exists_continuationCylinderClass_eq_and_area_lt
     (hσ : σ.IsSymplectic)
     (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
     (hD : IsContinuationDataFamily hσ.isNondegenerate H₀ H₁ J₀ J₁ C H J) (hC : IsCompact C)

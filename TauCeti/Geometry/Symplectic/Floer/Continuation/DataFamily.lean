@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.FiniteEnergyCylinder
+import TauCeti.Geometry.Manifold.ContMDiff.Family
+import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 
@@ -102,8 +104,7 @@ theorem IsContinuationData.isContinuationDataFamily {H : ℝ × ℝ → M → �
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hD : IsContinuationData hω H₀ H₁ J₀ J₁ H J) (C : Set P) :
     IsContinuationDataFamily hω H₀ H₁ J₀ J₁ C (fun _ ↦ H) fun _ ↦ J where
-  contMDiffAt _ _ _ _ :=
-    (hD.contMDiff.comp (contMDiff_fst.snd.prodMk contMDiff_snd)).contMDiffAt
+  contMDiffAt _ _ z x := (hD.contMDiff (z, x)).contMDiffAt_prod_prod_const
   apply_add_one _ _ := hD.apply_add_one
   contDiffOn_almostComplex α := contDiffOn_almostComplexInChartAt_uncurry_const
     (hD.contDiffOn_almostComplex α) fun _ hp ↦ ⟨mem_univ _, hp.2⟩
@@ -123,10 +124,7 @@ theorem isContinuationDataFamily_lineMap {H H' : ℝ × ℝ → M → ℝ}
   contMDiffAt p hp z x := by
     have h := (hD.isContinuationDataFamily C).contMDiffAt p hp z x
     have h' := (hD'.isContinuationDataFamily C).contMDiffAt p hp z x
-    have hfst : ContMDiffAt ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
-        (fun q : (ℝ × (ℝ × ℝ)) × M ↦ q.1.1) ((p, z), x) := contMDiff_fst.fst.contMDiffAt
-    refine ((hfst.mul (h'.sub h)).add h).congr_of_eventuallyEq (.of_forall fun q ↦ ?_)
-    simp [AffineMap.lineMap_apply]
+    simpa only [AffineMap.pi_lineMap_apply] using h.lineMap h' contMDiff_fst.fst.contMDiffAt
   apply_add_one p _ s t := by
     simp only [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, Pi.add_apply, Pi.smul_apply,
       Pi.sub_apply, hD.apply_add_one, hD'.apply_add_one]
@@ -195,25 +193,15 @@ parameters of the family run over a compact set `C`. The integral of the curvatu
 cylinder, along a continuous map `u` to a closed manifold, is bounded independently of `u` and of
 `p ∈ C`. -/
 theorem exists_forall_abs_setIntegral_hamiltonianCurvature_le [CompactSpace M]
-    [FiniteDimensional ℝ P] (hD : IsContinuationDataFamily hω H₀ H₁ J₀ J₁ C H J)
-    (hC : IsCompact C) :
+    (hD : IsContinuationDataFamily hω H₀ H₁ J₀ J₁ C H J) (hC : IsCompact C) :
     ∃ B : ℝ, ∀ p ∈ C, ∀ u : ℝ × ℝ → M, Continuous u →
       |∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature (fun _ _ ↦ 0) (H p) z (u z)| ≤ B := by
   obtain ⟨r, -, hr₀, hr₁⟩ := hD.exists_forall_eq
-  have : IsManifold I 1 M := IsManifold.of_le (n := (⊤ : ℕ∞)) (by simp)
-  -- The family is `C¹` over an open set `W` of pairs `(p, z)`, so the curvature is continuous.
-  let f : (P × (ℝ × ℝ)) × M → ℝ := fun q ↦ H q.1.1 q.1.2 q.2
-  let W : Set (P × (ℝ × ℝ)) :=
-    {q | ∀ x ∈ univ, ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1 f (q, x)}
-  have hW : IsOpen W := isOpen_iff_eventually.2 fun q hq ↦
-    isCompact_univ.eventually_forall_of_forall_eventually fun x hx ↦
-      (isOpen_setOfPred_contMDiffAt (by simp)).mem_nhds (hq x hx)
-  have hsub : C ×ˢ (Icc (-r) r ×ˢ Icc (0 : ℝ) 1) ⊆ W :=
-    fun q hq x _ ↦ (hD.contMDiffAt q.1 hq.1 q.2 x).of_le (by simp)
+  -- The family is `C¹` at the parameters in `C`, so the curvature is continuous there.
   obtain ⟨B, hB⟩ := ((hC.prod (isCompact_Icc.prod isCompact_Icc)).prod
-    isCompact_univ).exists_bound_of_continuousOn
-      ((hω.continuousOn_hamiltonianCurvature_family hW (Ks := fun _ _ _ ↦ 0)
-        (fun _ _ _ ↦ contMDiffAt_const) fun q hq x ↦ hq x (mem_univ x)).mono (prod_mono_left hsub))
+    isCompact_univ).exists_bound_of_continuousOn fun q hq ↦
+      (continuousAt_hamiltonianCurvature_zero_left_family (ω := ω)
+        ((hD.contMDiffAt q.1.1 hq.1.1 q.1.2 q.2).of_le (by simp))).continuousWithinAt
   exact ⟨_, fun p hp u hu ↦
     (ω.integrableOn_and_abs_setIntegral_hamiltonianCurvature_le_of_forall_abs_le
       ((hD.isContinuationData hp).contMDiff.of_le (by simp)) (fun z hz ↦ (hr₀ p hp z hz).1)

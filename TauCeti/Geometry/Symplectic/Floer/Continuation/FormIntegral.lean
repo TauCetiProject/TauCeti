@@ -154,8 +154,8 @@ the cylinder for the parameters `p` in a compact set `C`, such that the Hamilton
 `X_{H_p(s, t)}` and the almost complex structures `J_p(s, t)` are continuous in the charts of `M`,
 jointly in `p`, `(s, t)` and the point, and with `J_p` tamed by `ω`. Suppose that all of them are
 `H₀(t)`, `J₀(t)` for `s ≤ s₀` and `H₁(t)`, `J₁(t)` for `s ≥ s₁`, where `H₀` and `H₁` are `C³` and
-of period one with isolated one-periodic orbits, and `J₀` and `J₁` are `C²` in charts, of period one
-and tamed by `ω`. For every closed `C¹` two-form `φ` on `M` and every `E₀` there is a constant `B`
+of period one with isolated one-periodic orbits, and `J₀` and `J₁` are `C²` in charts and of period
+one. For every closed `C¹` two-form `φ` on `M` and every `E₀` there is a constant `B`
 such that `‖∫_{[x, y] × [0, 1]} u^* φ‖ ≤ B` for every `p ∈ C`, every solution `u` of the Floer
 equation of `H_p` and `J_p` on a band `(a, b) × ℝ`, periodic in `t` and of energy at most `E₀`, and
 all heights `x ≤ y` in `(a, b)`. The constant does not depend on `p`, on the band or on the length
@@ -172,11 +172,9 @@ theorem IsNondegenerate.exists_forall_norm_rectangleIntegral_le_of_floer_of_ends
     (hH₀ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 3 (uncurry H₀)) (hH₀p : Periodic H₀ 1)
     (hJ₀ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J₀ z.2)
       (univ ×ˢ (extChartAt I α).target)) (hJ₀p : Periodic J₀ 1)
-    (hJ₀t : ∀ t x, (hω.symplecticFormAt x).Tames (J₀ t x))
     (hH₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 3 (uncurry H₁)) (hH₁p : Periodic H₁ 1)
     (hJ₁ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J₁ z.2)
       (univ ×ˢ (extChartAt I α).target)) (hJ₁p : Periodic J₁ 1)
-    (hJ₁t : ∀ t x, (hω.symplecticFormAt x).Tames (J₁ t x))
     (hiso₀ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1,
       ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1,
         x' 0 = y → x' = x)
@@ -191,11 +189,13 @@ theorem IsNondegenerate.exists_forall_norm_rectangleIntegral_le_of_floer_of_ends
       ∫⁻ z in Ioo a b ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (H p) u z) ≤ ENNReal.ofReal E₀ →
       ∀ x ∈ Ioo a b, ∀ y ∈ Ioo a b, x ≤ y → ‖rectangleIntegral φ u (x, 0) (y, 1)‖ ≤ B := by
+  rcases C.eq_empty_or_nonempty with rfl | ⟨q, hq⟩
+  · exact ⟨0, fun p hp ↦ absurd hp (notMem_empty p)⟩
   have hφ₀ : IsSmoothForm I 0 φ := hφ.of_le (by norm_num)
   obtain ⟨B₀, hB₀⟩ := hω.exists_forall_norm_rectangleIntegral_le_of_eqOn hφ hdφ hH₀ hH₀p hJ₀ hJ₀p
-    hJ₀t hiso₀ E₀
+    (fun t x ↦ (h₀ q hq s₀ t le_rfl).2 ▸ hJt q hq (s₀, t) x) hiso₀ E₀
   obtain ⟨B₁, hB₁⟩ := hω.exists_forall_norm_rectangleIntegral_le_of_eqOn hφ hdφ hH₁ hH₁p hJ₁ hJ₁p
-    hJ₁t hiso₁ E₀
+    (fun t x ↦ (h₁ q hq s₁ t le_rfl).2 ▸ hJt q hq (s₁, t) x) hiso₁ E₀
   obtain ⟨B, hB⟩ := hω.exists_forall_norm_rectangleIntegral_le_of_mem_Icc hφ₀ hC hX hJ hJt
     (s₀ - 1) (s₁ + 1) E₀
   refine ⟨max B₀ 0 + max B 0 + max B₁ 0, fun p' hp' u a b hu hper hfl hE x hx y hy hxy ↦ ?_⟩
@@ -293,7 +293,7 @@ theorem IsNondegenerate.exists_forall_norm_rectangleIntegral_le_of_floer_of_ends
         fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
       (fun _ _ ↦ hJt) hs (fun _ _ s t h ↦ ⟨hH₀ s t h, hJ₀ s t h⟩)
       (fun _ _ s t h ↦ ⟨hH₁ s t h, hJ₁ s t h⟩) (hHr s₀) (hHper s₀) (hJr s₀) (hJper s₀)
-      (fun _ ↦ hJt _) (hHr s₁) (hHper s₁) (hJr s₁) (hJper s₁) (fun _ ↦ hJt _) hiso₀ hiso₁ E₀
+      (hHr s₁) (hHper s₁) (hJr s₁) (hJper s₁) hiso₀ hiso₁ E₀
   exact ⟨C, hC () (mem_univ _)⟩
 
 end TauCeti.SmoothTwoForm

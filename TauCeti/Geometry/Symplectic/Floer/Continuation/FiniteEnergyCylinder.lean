@@ -175,14 +175,13 @@ theorem integrableOn_and_abs_setIntegral_hamiltonianCurvature_le_of_forall_abs_l
     IntegrableOn (fun z ↦ ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z)) (univ ×ˢ Icc 0 1) ∧
       |∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z)| ≤
         B * volume.real (Icc (-r) r ×ˢ Icc (0 : ℝ) 1) := by
-  -- With no `ds`-component the curvature is `∂ₛH`, which is continuous since `H` is `C¹`.
-  have hcont : Continuous fun q : (ℝ × ℝ) × M ↦ ω.hamiltonianCurvature (fun _ _ ↦ 0) H q.1 q.2 := by
-    simp only [hamiltonianCurvature_zero_left]
-    have hd : ContMDiff (I.prod 𝓘(ℝ, ℝ × ℝ)) 𝓘(ℝ, ℝ × ℝ →L[ℝ] ℝ) 0
-        (fun q : M × (ℝ × ℝ) ↦ fderiv ℝ (fun z ↦ H z q.1) q.2) := fun q ↦
-      ((hH.comp (contMDiff_snd.prodMk contMDiff_fst)).contMDiffAt (x := q)).fderiv_right
-        (g := fun (x : M) (z : ℝ × ℝ) ↦ H z x) (by simp)
-    exact (hd.continuous.clm_apply continuous_const).comp (continuous_snd.prodMk continuous_fst)
+  -- With no `ds`-component the curvature is continuous since `H` is `C¹`. Regard `H` as a family
+  -- which does not depend on a parameter in `ℝ`.
+  have hcont : Continuous fun q : (ℝ × ℝ) × M ↦ ω.hamiltonianCurvature (fun _ _ ↦ 0) H q.1 q.2 :=
+    continuous_iff_continuousAt.2 fun q ↦
+      (continuousAt_hamiltonianCurvature_zero_left_family (J := 𝓘(ℝ, ℝ)) (Kt := fun _ : ℝ ↦ H)
+        (hH.comp (contMDiff_fst.snd.prodMk contMDiff_snd) (((0 : ℝ), q.1), q.2))).comp
+          (f := fun q : (ℝ × ℝ) × M ↦ (((0 : ℝ), q.1), q.2)) (by fun_prop)
   set D : Set (ℝ × ℝ) := Icc (-r) r ×ˢ Icc 0 1
   have hDc : IsCompact D := isCompact_Icc.prod isCompact_Icc
   have hDsub : D ⊆ univ ×ˢ Icc 0 1 := prod_mono_left (subset_univ _)

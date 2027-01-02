@@ -19,7 +19,7 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
 
 Let `(M, σ)` be a closed connected symplectic manifold of dimension `2n`, and let `(H_p, J_p)` be a
 family of continuation data from `(H₀, J₀)` to `(H₁, J₁)` over a compact set `C` of parameters in a
-finite-dimensional space `P` (`TauCeti.SmoothTwoForm.IsContinuationDataFamily`), where the
+normed space `P` (`TauCeti.SmoothTwoForm.IsContinuationDataFamily`), where the
 one-periodic orbits of `H₀` and of `H₁` are nondegenerate. This file defines the operator
 
 `(S f)(p₀) = ∑ f(p₁) #{(p, u)}`
@@ -229,7 +229,7 @@ theorem hamiltonianAction_le_of_floerContinuationFamilyKernel_ne_zero {B : ℝ}
 `TauCeti.SmoothTwoForm.hamiltonianAction_le_of_floerContinuationFamilyKernel_ne_zero` for some
 `B`. -/
 theorem exists_hamiltonianAction_le_of_floerContinuationFamilyKernel_ne_zero
-    [FiniteDimensional ℝ P] (hC : IsCompact C) :
+    (hC : IsCompact C) :
     ∃ B : ℝ, ∀ (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H₁ t))
       (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H₀ t)),
       floerContinuationFamilyKernel hσ hc hH₀ hH₁ H J C p₁ p₀ ≠ 0 →
@@ -285,7 +285,7 @@ variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
   {H₀ H₁ : ℝ → M → ℝ} {J₀ J₁ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] {C : Set P}
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {C : Set P}
   {H : P → ℝ × ℝ → M → ℝ} {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   (hσ : σ.IsSymplectic)
   (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
