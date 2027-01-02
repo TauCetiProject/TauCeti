@@ -10,7 +10,6 @@ public import TauCeti.Probability.PointProcess.Temporal.Basic
 public import TauCeti.Probability.Process.Predictable.Integrand
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Compensators and stochastic intensities of temporal point processes
@@ -20,7 +19,8 @@ compensator of `N` is a random marked locally finite measure `A` on `ℝ≥0 × 
 `t ↦ A((0, t] × B)` is predictable for every measurable set of marks `B`, and such that
 `𝔼 ∫ H dN = 𝔼 ∫ H dA` for every nonnegative predictable integrand `H(t, ω, z)`. When the
 compensator has a predictable density `lam` with respect to `dt ⊗ Q(dz)` for σ-finite `Q`, this
-density is a stochastic intensity of `N`. General existence and uniqueness are not treated here.
+density is a stochastic intensity of `N`. General existence is not treated here; uniqueness is in
+`TauCeti.Probability.PointProcess.Temporal.Compensator.Unique`.
 
 ## Main definitions
 
@@ -135,6 +135,19 @@ theorem IsCompensator.lintegral_eq (h : IsCompensator P 𝓕 N A) (hH : IsPredic
     ∫⁻ ω, ∫⁻ p, H (p.1, ω, p.2) ∂(N ω : Measure (ℝ≥0 × E)) ∂P =
       ∫⁻ ω, ∫⁻ p, H (p.1, ω, p.2) ∂(A ω : Measure (ℝ≥0 × E)) ∂P :=
   h.2.2.2 H hH
+
+/-- A compensator almost surely has no mass at time `0`. -/
+theorem IsCompensator.ae_measure_zero_prod_univ (h : IsCompensator P 𝓕 N A) :
+    ∀ᵐ ω ∂P, (A ω : Measure (ℝ≥0 × E)) ({0} ×ˢ univ) = 0 := by
+  have hS : MeasurableSet (({0} : Set ℝ≥0) ×ˢ (univ : Set E)) :=
+    (measurableSet_singleton 0).prod .univ
+  have heq := h.lintegral_eq
+    (H := fun q ↦ (({0} : Set ℝ≥0) ×ˢ (univ : Set E)).indicator 1 (q.1, q.2.2))
+    (measurable_one.indicator hS).isPredictableIntegrand_deterministic
+  simp only [Prod.mk.eta, lintegral_indicator_one hS, TemporalPointMeasure.measure_zero_prod_univ,
+    lintegral_zero] at heq
+  exact (lintegral_eq_zero_iff ((Measure.measurable_coe hS).comp
+    (MarkedLocallyFiniteMeasure.measurable_iff.1 h.measurable))).1 heq.symm
 
 /-- A stochastic intensity is predictable. -/
 theorem HasStochasticIntensity.isPredictableIntegrand (h : HasStochasticIntensity P 𝓕 N Q lam) :
