@@ -6,22 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Differential.Pluricanonical
-public import TauCeti.FieldTheory.FunctionField.Consequences.LinearSystem.Separation
-public import TauCeti.FieldTheory.FunctionField.Automorphism.Rigidity
 public import TauCeti.LinearAlgebra.Projectivization.Action
+import TauCeti.FieldTheory.FunctionField.Consequences.LinearSystem.Generation
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Faithfulness of the tricanonical projective action
 
-Over algebraically closed constants, automorphisms of a function field of genus at least two
-act faithfully on the projective space of tricanonical sections. This holds in every
-characteristic, including when the Weierstrass gaps coincide in the constant field.
+Automorphisms of a function field of genus at least two, with exact constants, act faithfully
+on the projective space of tricanonical sections. This holds in every characteristic, and the
+constant field need not be algebraically closed.
 
 More generally, the projective action on `L(nW)` is faithful when `deg(nW) ≥ 2g + 1`.
 The representation uses the rational frame given by a nonzero Weil differential.
-Only the identity automorphism acts by a scalar: such an action preserves the vanishing of
-every section at every place, and sections of this degree separate distinct places. Rigidity
-then detects the automorphism itself. The projective action is expressed as a homomorphism
+Only the identity automorphism acts by a scalar: if `ρₙ(σ)` multiplies every section by the
+same constant, then `σ` fixes every ratio of two sections, and such ratios generate the
+function field in this degree. The projective action is expressed as a homomorphism
 into permutations of projective space, using Mathlib's action of the general linear group.
 This supplies a faithful projective realization of the automorphism group for the
 tricanonical model of the curve.
@@ -46,38 +46,42 @@ variable (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
   {ω : Module.Dual k ↥(repartitionSpace k F)}
   (hmem : ω ∈ weilDifferentialSpace k F) (hω : ω ≠ 0)
 
-/-- Only the identity automorphism acts by a scalar on `n`-canonical sections over
-algebraically closed constants, provided the divisor has degree at least `2g + 1`. -/
-theorem eq_one_of_pluricanonicalRepresentation_eq_smul [IsAlgClosed k] (n : ℕ)
+/-- Only the identity automorphism acts by a scalar on `n`-canonical sections, provided the
+divisor has degree at least `2g + 1`. -/
+theorem eq_one_of_pluricanonicalRepresentation_eq_smul (n : ℕ)
     (hdeg : 2 * (genus k F : ℤ) <
       (n : ℤ) * Divisor.degree (weilDifferentialDivisor hF hex hmem hω))
     (σ : F ≃ₐ[k] F) (a : k)
     (hσ : ∀ f, pluricanonicalRepresentation hF hex hmem hω n σ f = a • f) : σ = 1 := by
-  have hfix (P : Place k F) : σ • P = P := by
-    by_contra hP
-    obtain ⟨f, hf, hf0, hfP, hfQ⟩ :=
-      Divisor.exists_mem_ord_eq_and_lt_ord_of_ne hF hex (Ne.symm hP)
-        (D := n • weilDifferentialDivisor hF hex hmem hω)
-        (by simpa only [(σ • P).degree_eq_one_of_isAlgClosed_of_isFunctionField hF,
-          Nat.cast_one, map_nsmul, nsmul_eq_mul, Order.add_one_le_iff] using hdeg)
-    have ha : a ≠ 0 := by
-      intro ha
-      have hz := hσ ⟨f, hf⟩
-      rw [ha, zero_smul] at hz
-      have this := (map_eq_zero_iff _
-        ((pluricanonicalRepresentation hF hex hmem hω n).apply_bijective σ).injective).mp hz
-      exact hf0 (congrArg Subtype.val this)
-    have heq := ord_pluricanonicalRepresentation_apply_add_coeff hF hex hmem hω n σ P
-      ⟨f, hf⟩ hf0
-    rw [hσ] at heq
-    simp only [Submodule.coe_smul, Algebra.smul_def] at heq
-    rw [(σ • P).ord_mul (by simpa using (algebraMap k F).injective.ne ha) hf0,
-      Place.ord_algebraMap] at heq
+  have hdeg' : 2 * (genus k F : ℤ) + 1 ≤
+      Divisor.degree (n • weilDifferentialDivisor hF hex hmem hω) := by
+    rw [map_nsmul, nsmul_eq_mul]
     omega
-  have : Infinite (Place k F) := Place.infinite hF
-  obtain ⟨S, hS⟩ := Finset.exists_card_eq (α := Place k F) (2 * genus k F + 3)
-  exact eq_one_of_two_mul_genus_add_three_le_card hF hex
-    (fun P _ ↦ ⟨P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF, hfix P⟩) hS.ge
+  obtain ⟨t, ht, ht0⟩ := (Submodule.ne_bot_iff _).mp
+    (Divisor.riemannRochSpace_ne_bot_of_genus_le_degree hF
+      (D := n • weilDifferentialDivisor hF hex hmem hω) (by omega))
+  -- the scalar is nonzero, since `ρₙ(σ)` does not kill the nonzero section `t`
+  have ha : a ≠ 0 := by
+    rintro rfl
+    have hz := hσ ⟨t, ht⟩
+    rw [zero_smul] at hz
+    exact ht0 (congrArg Subtype.val ((map_eq_zero_iff _
+      ((pluricanonicalRepresentation hF hex hmem hω n).apply_bijective σ).injective).mp hz))
+  -- The common multiplier cancels in ratios, which generate the function field.
+  let c := algebraMap k F a⁻¹ * weilDifferentialMultiplier hF hex hmem hω σ ^ n
+  have hc : c ≠ 0 := mul_ne_zero (by simpa using ha)
+    (pow_ne_zero n (weilDifferentialMultiplier_ne_zero hF hex hmem hω σ))
+  have hmul (f : riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :
+      c * σ (f : F) = f := by
+    have hf := congrArg Subtype.val (hσ f)
+    simp only [Submodule.coe_smul, coe_pluricanonicalRepresentation_apply,
+      Algebra.smul_def] at hf
+    rw [mul_assoc, hf, ← mul_assoc, ← map_mul, inv_mul_cancel₀ ha, map_one, one_mul]
+  exact IntermediateField.algEquiv_eq_one_of_adjoin_eq_top
+    (Divisor.adjoin_div_riemannRochSpace_eq_top hF hex hdeg' ht0) (by
+      rintro _ ⟨f, hf, rfl⟩
+      dsimp only
+      rw [map_div₀, ← mul_div_mul_left _ _ hc, hmul ⟨f, hf⟩, hmul ⟨t, ht⟩])
 
 /-- The `n`-canonical representation induces projective transformations on its section space.
 It sends the line of a section `f` to the line of `c(σ)^n σ(f)`. -/
@@ -97,9 +101,9 @@ theorem pluricanonicalProjectiveHom_apply (n : ℕ) (σ : F ≃ₐ[k] F)
       (pluricanonicalRepresentation hF hex hmem hω n).asGroupHom σ • p := (rfl)
 
 /-- The only automorphism acting trivially on projective `n`-canonical sections is the identity,
-over algebraically closed constants when the divisor has degree at least `2g + 1`. -/
+when the divisor has degree at least `2g + 1`. -/
 @[simp]
-theorem pluricanonicalProjectiveHom_eq_one_iff [IsAlgClosed k] (n : ℕ)
+theorem pluricanonicalProjectiveHom_eq_one_iff (n : ℕ)
     (hdeg : 2 * (genus k F : ℤ) <
       (n : ℤ) * Divisor.degree (weilDifferentialDivisor hF hex hmem hω))
     (σ : F ≃ₐ[k] F) : pluricanonicalProjectiveHom hF hex hmem hω n σ = 1 ↔ σ = 1 := by
@@ -115,9 +119,9 @@ theorem pluricanonicalProjectiveHom_eq_one_iff [IsAlgClosed k] (n : ℕ)
   intro f
   simpa only [Units.smul_def, Representation.asGroupHom_apply, Module.End.smul_def] using ha f
 
-/-- The projective `n`-canonical action is faithful over algebraically closed constants
-when the divisor has degree at least `2g + 1`, in every characteristic. -/
-theorem pluricanonicalProjectiveHom_injective [IsAlgClosed k] (n : ℕ)
+/-- The projective `n`-canonical action is faithful when the divisor has degree at least
+`2g + 1`, in every characteristic. -/
+theorem pluricanonicalProjectiveHom_injective (n : ℕ)
     (hdeg : 2 * (genus k F : ℤ) <
       (n : ℤ) * Divisor.degree (weilDifferentialDivisor hF hex hmem hω)) :
     Function.Injective (pluricanonicalProjectiveHom hF hex hmem hω n) :=
@@ -125,8 +129,8 @@ theorem pluricanonicalProjectiveHom_injective [IsAlgClosed k] (n : ℕ)
     (pluricanonicalProjectiveHom_eq_one_iff hF hex hmem hω n hdeg)
 
 /-- The projective tricanonical action of the automorphism group is faithful in genus at least
-two over algebraically closed constants, with no restriction on the characteristic. -/
-theorem pluricanonicalProjectiveHom_three_injective [IsAlgClosed k] (hg : 2 ≤ genus k F) :
+two, with no restriction on the characteristic. -/
+theorem pluricanonicalProjectiveHom_three_injective (hg : 2 ≤ genus k F) :
     Function.Injective (pluricanonicalProjectiveHom hF hex hmem hω 3) := by
   apply pluricanonicalProjectiveHom_injective hF hex hmem hω 3
   rw [degree_weilDifferentialDivisor hF hex hmem hω]
