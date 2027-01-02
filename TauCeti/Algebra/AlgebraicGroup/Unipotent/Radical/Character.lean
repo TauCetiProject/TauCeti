@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterKernel
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
-import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.NoCharacters
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Morphism
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Reduced
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Points and characters of the unipotent radical
@@ -27,14 +27,11 @@ equalities; see
 `TauCeti.FiniteTypeCommHopfAlgCat.mem_quotientPointsSubgroup_unipotentRadical_iff` and
 `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_characterKernelIdeal`.
 
-The second fact is a case of a statement about every homomorphism from a smooth unipotent group to
-an affine group: its image lies in the common kernel of the characters.
+The second fact is a case of a statement about every homomorphism from a unipotent group to an
+affine group: `TauCeti.unipotentCommHopfAlgProperty.characterKernelIdeal_toIdeal_le_ker`.
 
 ## Main declarations
 
-* `smoothUnipotentCommHopfAlgProperty.characterKernelIdeal_toIdeal_le_ker`: the image of a
-  homomorphism from a smooth unipotent group lies in the common kernel of the characters of its
-  target.
 * `FiniteTypeCommHopfAlgCat.isUnipotentPoint_of_mem_quotientPointsSubgroup_unipotentRadical`:
   rational points of `R_u(G)` are unipotent.
 * `FiniteTypeCommHopfAlgCat.characterKernelIdeal_le_unipotentRadicalDefiningIdeal`: the
@@ -45,27 +42,9 @@ public section
 
 open CategoryTheory WithConv
 
-namespace TauCeti
+namespace TauCeti.FiniteTypeCommHopfAlgCat
 
 universe u
-
-/-- **The image of a homomorphism from a smooth unipotent group lies in the common kernel of the
-characters of its target**, scheme-theoretically: its coordinate map `f` kills the character kernel
-ideal, because a smooth unipotent group has no nontrivial characters. -/
-theorem smoothUnipotentCommHopfAlgProperty.characterKernelIdeal_toIdeal_le_ker
-    {k : Type u} [Field k] {K : FiniteTypeCommHopfAlgCat.{u, u} k}
-    (hK : smoothUnipotentCommHopfAlgProperty k K) {H : CommHopfAlgCat.{u} k} (f : H ⟶ K.obj) :
-    (_root_.CommHopfAlgCat.characterKernelIdeal H).toIdeal ≤
-      RingHom.ker f.hom.toAlgHom.toRingHom := by
-  have hK' := (smoothUnipotentCommHopfAlgProperty_iff k K).mp hK
-  let _ : Algebra.Smooth k K := hK'.1
-  let _ : IsReduced K := isReduced_of_smooth k K
-  refine (_root_.CommHopfAlgCat.characterKernelIdeal_toIdeal_le_ker_iff H f.hom.toAlgHom).mpr
-    fun x ↦ ?_
-  rw [BialgHom.coe_toAlgHom, ← BialgHom.val_mapGroupLike,
-    groupLike_eq_one_of_forall_isUnipotentPoint hK'.2 (f.hom.mapGroupLike x), GroupLike.val_one]
-
-namespace FiniteTypeCommHopfAlgCat
 
 variable {k : Type u} [Field k]
 variable (G : FiniteTypeCommHopfAlgCat.{u, u} k)
@@ -86,9 +65,7 @@ theorem characterKernelIdeal_le_unipotentRadicalDefiningIdeal :
     _root_.CommHopfAlgCat.characterKernelIdeal G.obj ≤ unipotentRadicalDefiningIdeal G := by
   rw [← HopfIdeal.toIdeal_le_toIdeal,
     ← CommHopfAlgCat.mkQuotient_ker G.obj (unipotentRadicalDefiningIdeal G)]
-  exact (isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal G).smoothUnipotent
-    |>.characterKernelIdeal_toIdeal_le_ker (CommHopfAlgCat.mkQuotient G.obj _)
+  exact (isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal G).unipotent
+    |>.characterKernelIdeal_toIdeal_le_ker (CommHopfAlgCat.mkQuotient G.obj _).hom
 
-end FiniteTypeCommHopfAlgCat
-
-end TauCeti
+end TauCeti.FiniteTypeCommHopfAlgCat

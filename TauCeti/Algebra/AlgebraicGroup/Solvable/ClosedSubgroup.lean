@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
@@ -22,7 +23,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical.Basic
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Character
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Morphism
 import TauCeti.Algebra.Lie.Basic
 
 /-!
@@ -47,8 +48,8 @@ closed subgroup of `B` of multiplicative type that it normalizes, in particular 
   `Lie N + Lie T = Lie G` when `G` itself is smooth, connected and solvable.
 * `TauCeti.HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra`:
   `Lie N + Lie T = Lie B`.
-* `TauCeti.HopfIdeal.unipotentRadical_le_of_smoothUnipotent`: `N` contains every smooth unipotent
-  closed subgroup of `B`.
+* `TauCeti.HopfIdeal.unipotentRadical_le_of_unipotent`: `N` contains every unipotent closed
+  subgroup of `B`, smooth or not.
 * `BialgHom.mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPointsSubgroup`:
   `N_B(D) = Z_B(D)` on rational points.
 * `TauCeti.HopfIdeal.conjugate_eq_self_iff_mem_centralizerPoints_of_multiplicativeType`: over any
@@ -115,16 +116,17 @@ theorem IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
   rw [hN, hT, hB, LieSubalgebra.map_toSubmodule, LieSubalgebra.map_toSubmodule,
     ← Submodule.map_sup, h, Submodule.map_top, LieHom.range_toSubmodule]
 
-/-- **The unipotent radical of a smooth connected solvable closed subgroup contains every smooth
-unipotent closed subgroup of it.** In Hopf ideal order, `B ≤ J` says that the subgroup cut out by
-`J` lies in the one cut out by `B`. -/
-theorem unipotentRadical_le_of_smoothUnipotent
+/-- **The unipotent radical of a smooth connected solvable closed subgroup contains every
+unipotent closed subgroup of it**, smooth or not. In Hopf ideal order, `B ≤ J` says that the
+subgroup cut out by `J` lies in the one cut out by `B`. -/
+theorem unipotentRadical_le_of_unipotent
     [IsReduced (quotient G B)] [ConnectedSpace (PrimeSpectrum (quotient G B))]
     [Group.IsSolvable (WithConv (quotient G B →ₐ[k] k))] (hBJ : B ≤ J)
-    (hJ : smoothUnipotentCommHopfAlgProperty k (quotient G J)) : B.unipotentRadical ≤ J := by
+    (hJ : unipotentCommHopfAlgProperty k (quotient G J).obj) : B.unipotentRadical ≤ J := by
   intro x hx
   rw [mem_unipotentRadical, unipotentRadicalDefiningIdeal_eq_characterKernelIdeal] at hx
-  have h := hJ.characterKernelIdeal_toIdeal_le_ker (CommHopfAlgCat.quotientMapOfLe G.obj hBJ) hx
+  have h := hJ.characterKernelIdeal_toIdeal_le_ker
+    (CommHopfAlgCat.quotientMapOfLe G.obj hBJ).hom hx
   rw [← mem_toIdeal, ← CommHopfAlgCat.mkQuotient_ker G.obj J, RingHom.mem_ker]
   simpa using h
 

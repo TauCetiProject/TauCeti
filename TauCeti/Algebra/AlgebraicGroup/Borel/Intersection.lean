@@ -20,6 +20,7 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
 
@@ -200,14 +201,16 @@ theorem exists_isMaximalTorus_le_le (hH : reductiveCommHopfAlgProperty k H)
     ext d
     exact HopfIdeal.mem_lieSubalgebra_sup_iff B C d
   have hsum := hSD.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra hDS
+  have hDu := ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
+    D.smoothUnipotent_unipotentRadical).2
   have hU : (D.unipotentRadical.lieSubalgebra (B := k)).toSubmodule ≤
       (B.unipotentRadical.lieSubalgebra (B := k)).toSubmodule ⊓
         (C.unipotentRadical.lieSubalgebra (B := k)).toSubmodule :=
     le_inf
-      (HopfIdeal.lieSubalgebra_antitone (HopfIdeal.unipotentRadical_le_of_smoothUnipotent
-        (hBD.trans D.le_unipotentRadical) D.smoothUnipotent_unipotentRadical))
-      (HopfIdeal.lieSubalgebra_antitone (HopfIdeal.unipotentRadical_le_of_smoothUnipotent
-        (hCD.trans D.le_unipotentRadical) D.smoothUnipotent_unipotentRadical))
+      (HopfIdeal.lieSubalgebra_antitone (HopfIdeal.unipotentRadical_le_of_unipotent
+        (hBD.trans D.le_unipotentRadical) hDu))
+      (HopfIdeal.lieSubalgebra_antitone (HopfIdeal.unipotentRadical_le_of_unipotent
+        (hCD.trans D.le_unipotentRadical) hDu))
   have h₁ := hH.finrank_lieSubalgebra_add_finrank_inf_le hB hC hJ
   have h₂ := Submodule.finrank_mono hU
   have h₃ := Submodule.finrank_add_le_finrank_add_finrank
