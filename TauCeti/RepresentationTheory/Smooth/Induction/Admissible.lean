@@ -23,6 +23,8 @@ The coefficient ring may be any commutative ring.
 
 * `TauCeti.SmoothRep.isAdmissible_indFunctor_obj`: smooth induction from `H` to `G`
   preserves admissibility.
+* `TauCeti.SmoothRep.free_invariants_indFunctor_obj`: if the invariants of a representation under
+  the compact open subgroups of `H` are free modules, so are those of its smooth induction.
 * `TauCeti.SmoothRep.isAdmissible_parabolicInd_obj`: unnormalised parabolic induction
   preserves admissibility when the continuous homomorphism from `H` is open.
 
@@ -65,6 +67,23 @@ theorem isAdmissible_indFunctor_obj (σ : SmoothRep.{max v w} A H) [IsAdmissible
         (K.isCompact_mackeySubgroup_subgroupOf H hH hU q.out)
     exact Module.Finite.equiv
       (σ.obj.ρ.invariantsSmoothVectorsCoindEquiv K hK DoubleCoset.out_eq').symm
+
+/-- **Freeness of the invariants of an induced representation.** Let `H` be closed with compact
+quotient `G ⧸ H`. If the invariants of `σ` under every compact open subgroup of `H` are free
+modules, then so are the invariants of the smooth induction of `σ` under every compact open
+subgroup of `G`. -/
+theorem free_invariants_indFunctor_obj (σ : SmoothRep.{max v w} A H) (hH : IsClosed (H : Set G))
+    (hσ : ∀ U : OpenSubgroup H, IsCompact (U : Set H) →
+      Module.Free A (invariants (σ.obj.ρ.comp (U : Subgroup H).subtype)))
+    (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) :
+    Module.Free A (invariants
+      (((indFunctor.{u, v, w} A H).obj σ).obj.ρ.comp (K : Subgroup G).subtype)) :=
+  have := H.finite_doubleCoset_of_compactSpace_quotient (K : Subgroup G) K.isOpen
+  have (q : DoubleCoset.Quotient (H : Set G) (K : Subgroup G)) := hσ
+    ⟨_, (K : Subgroup G).isOpen_mackeySubgroup_subgroupOf H K.isOpen q.out⟩
+    ((K : Subgroup G).isCompact_mackeySubgroup_subgroupOf H hH hK q.out)
+  Module.Free.of_equiv
+    (σ.obj.ρ.invariantsSmoothVectorsCoindEquiv (K : Subgroup G) K.isOpen DoubleCoset.out_eq').symm
 
 /-- Unnormalised parabolic induction from a closed subgroup with compact quotient preserves
 admissibility when the continuous homomorphism to the inducing group is open. -/

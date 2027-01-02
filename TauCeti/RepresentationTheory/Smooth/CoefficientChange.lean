@@ -57,7 +57,7 @@ open CategoryTheory Representation
 
 open scoped TensorProduct
 
-universe w u v
+universe w u v v'
 
 namespace TauCeti
 
@@ -215,26 +215,26 @@ noncomputable def extendScalarsId :
     ((extendScalarsId A).inv.app V).hom = (Rep.extendScalarsId A).inv.app V.obj :=
   (rfl)
 
-variable {A} (B : Type v) [CommRing B] [Algebra A B] (C : Type v) [CommRing C] [Algebra A C]
+variable {A} (B : Type v) [CommRing B] [Algebra A B] (C : Type v') [CommRing C] [Algebra A C]
   [Algebra B C] [IsScalarTower A B C]
 
 /-- **Base change is compatible with composition**: `Rep.extendScalarsComp`,
-`C ⊗_B (B ⊗_A V) ≅ C ⊗_A V`, on smooth representations. The rings `B` and `C` are taken in one
-universe, so that both functors act on `SmoothRep.{max v w}`. -/
+`C ⊗_B (B ⊗_A V) ≅ C ⊗_A V`, on smooth representations. -/
 noncomputable def extendScalarsComp :
-    (extendScalars B ⋙ extendScalars C : SmoothRep.{max v w} A G ⥤ SmoothRep.{max v w} C G) ≅
-      extendScalars C :=
-  NatIso.ofComponents (fun V ↦ ObjectProperty.isoMk _ ((Rep.extendScalarsComp B C).app V.obj))
-    fun f ↦ ObjectProperty.hom_ext _ <| (Rep.extendScalarsComp B C).hom.naturality f.hom
+    (extendScalars.{max v' w} B ⋙ extendScalars.{max v w} C :
+      SmoothRep.{max v v' w} A G ⥤ SmoothRep.{max v v' w} C G) ≅ extendScalars.{max v w} C :=
+  NatIso.ofComponents
+    (fun V ↦ ObjectProperty.isoMk _ ((Rep.extendScalarsComp.{w} B C).app V.obj))
+    fun f ↦ ObjectProperty.hom_ext _ <| (Rep.extendScalarsComp.{w} B C).hom.naturality f.hom
 
 /-- The components of `extendScalarsComp` are those of `Rep.extendScalarsComp`. -/
-@[simp] lemma extendScalarsComp_hom_app_hom (V : SmoothRep.{max v w} A G) :
-    ((extendScalarsComp B C).hom.app V).hom = (Rep.extendScalarsComp B C).hom.app V.obj :=
+@[simp] lemma extendScalarsComp_hom_app_hom (V : SmoothRep.{max v v' w} A G) :
+    ((extendScalarsComp.{w} B C).hom.app V).hom = (Rep.extendScalarsComp.{w} B C).hom.app V.obj :=
   (rfl)
 
 /-- The inverse components of `extendScalarsComp` are those of `Rep.extendScalarsComp`. -/
-@[simp] lemma extendScalarsComp_inv_app_hom (V : SmoothRep.{max v w} A G) :
-    ((extendScalarsComp B C).inv.app V).hom = (Rep.extendScalarsComp B C).inv.app V.obj :=
+@[simp] lemma extendScalarsComp_inv_app_hom (V : SmoothRep.{max v v' w} A G) :
+    ((extendScalarsComp.{w} B C).inv.app V).hom = (Rep.extendScalarsComp.{w} B C).inv.app V.obj :=
   (rfl)
 
 end IdComp

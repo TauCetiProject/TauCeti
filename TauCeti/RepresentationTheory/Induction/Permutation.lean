@@ -40,8 +40,9 @@ inducing a restricted representation, `Ind_H^G (Res_H^G Y) ≅ k[G ⧸ H] ⊗ Y`
   `Ind_C^G k[C ⧸ (D ⊓ C)] ≃ k[G ⧸ D]`.
 * `TauCeti.quotientHomEquivInvariants`: morphisms `k[G ⧸ H] ⟶ Y` correspond to the
   `H`-invariant vectors of `Y`, by evaluation at the identity coset.
-* `TauCeti.indResProjection`: the corollary `Ind_H^G (Res_H^G Y) ≅ k[G ⧸ H] ⊗ Y` of the projection
-  formula `TauCeti.indProjection`.
+* `TauCeti.indResEquiv`: the corollary `Ind_H^G (Res_H^G π) ≅ k[G ⧸ H] ⊗ π` of the projection
+  formula `TauCeti.indProjectionEquiv`, for unbundled representations.
+* `TauCeti.indResProjection`: the same statement in `Rep k G`.
 * `TauCeti.indTrivialIsoOfIsPretransitive`, `TauCeti.indResIsoOfIsPretransitive`: for a point `x`
   of a transitive `G`-set `X`, `Ind_{Stab x}^G (trivial) ≅ k[X]` and
   `Ind_{Stab x}^G (Res_{Stab x}^G Y) ≅ k[X] ⊗ Y`.
@@ -347,19 +348,46 @@ theorem quotientHomEquivInvariants_symm_apply_single (y : (Rep.res H.subtype Y).
 
 end HomEquivInvariants
 
+section ResEquiv
+
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V] {H : Subgroup G}
+  (π : Representation k G V)
+
+/-- **Induction of a restriction**, for unbundled representations: restricting a representation `π`
+of `G` to a subgroup `H` and inducing back up gives the tensor product of the permutation
+representation on the cosets with `π`, `Ind_H^G (Res_H^G π) ≅ k[G ⧸ H] ⊗ π`. This is
+`TauCeti.indProjectionEquiv` applied to the trivial representation of `H`, followed by
+`TauCeti.indTrivialEquiv`. -/
+noncomputable def indResEquiv :
+    (Representation.ind H.subtype (π.comp H.subtype)).Equiv
+      ((Representation.ofMulAction k G (G ⧸ H)).tprod π) :=
+  ((Representation.TensorProduct.lid k (π.comp H.subtype)).symm.ind H.subtype).trans <|
+    (indProjectionEquiv H.subtype (Representation.trivial k H k) π).trans <|
+      (indTrivialEquiv k H).tprod (.refl π)
+
+/-- `TauCeti.indResEquiv` on generators: the coset orientation is the one inherited from
+`TauCeti.indTrivialEquiv`. This is not a `simp` lemma, because `simp` unfolds the reducible
+`Representation.IndV.mk` on its left side. -/
+theorem indResEquiv_apply_mk (x : G) (v : V) :
+    indResEquiv π (IndV.mk H.subtype (π.comp H.subtype) x v) =
+      MonoidAlgebra.single (QuotientGroup.mk x⁻¹ : G ⧸ H) (1 : k) ⊗ₜ[k] π x⁻¹ v := by
+  rw [indResEquiv, Representation.Equiv.trans_apply, Representation.Equiv.trans_apply,
+    Representation.Equiv.ind_mk, Representation.TensorProduct.lid_symm_apply,
+    indProjectionEquiv_apply, indProjectionHom_apply_mk, Representation.Equiv.tprod_tmul,
+    indTrivialEquiv_apply_mk, Representation.Equiv.refl_apply]
+
+end ResEquiv
+
 section Projection
 
 variable {k : Type u} {G : Type u} [CommRing k] [Group G] {H : Subgroup G} (Y : Rep k G)
 
 /-- **Induction of a restriction.** For a subgroup `H ≤ G`, restricting a `G`-representation to `H`
 and inducing back up tensors it with the permutation representation on the cosets,
-`Ind_H^G (Res_H^G Y) ≅ k[G ⧸ H] ⊗ Y`. This is `TauCeti.indProjection` applied to the trivial
-`H`-representation, followed by `TauCeti.indTrivialIso`. -/
+`Ind_H^G (Res_H^G Y) ≅ k[G ⧸ H] ⊗ Y`. This is `TauCeti.indResEquiv` in `Rep k G`. -/
 noncomputable def indResProjection :
     Rep.ind H.subtype (Rep.res H.subtype Y) ≅ Rep.ofMulAction k G (G ⧸ H) ⊗ Y :=
-  (Rep.indFunctor k H.subtype).mapIso (λ_ (Rep.res H.subtype Y)).symm ≪≫
-    indProjection H.subtype (𝟙_ (Rep k H)) Y ≪≫
-    (indTrivialIso k H ⊗ᵢ Iso.refl Y)
+  Rep.mkIso (indResEquiv Y.ρ)
 
 /-- `TauCeti.indResProjection` on generators: the coset orientation is the one inherited from
 `TauCeti.indTrivialIso`, which sends `⟦x ⊗ₜ a⟧` to `single ⟦x⁻¹⟧ a`. -/
@@ -367,10 +395,8 @@ noncomputable def indResProjection :
 theorem indResProjection_hom_hom_apply (x : G) (y : Y) :
     (indResProjection Y).hom.hom (IndV.mk H.subtype (Rep.res H.subtype Y).ρ x y)
       = MonoidAlgebra.single (QuotientGroup.mk x⁻¹ : G ⧸ H) (1 : k) ⊗ₜ[k] Y.ρ x⁻¹ y := by
-  refine Eq.trans ?_ (congrArg (· ⊗ₜ[k] Y.ρ x⁻¹ y) (indTrivialIso_hom_hom_apply_mk k H x 1))
-  refine Eq.trans ?_ (congrArg (Rep.Hom.hom (indTrivialIso k H ⊗ᵢ Iso.refl Y).hom)
-    (indProjection_hom_hom_apply H.subtype (𝟙_ (Rep k H)) Y x 1 y))
-  simp [indResProjection, Rep.indMap]
+  rw [indResProjection, Rep.mkIso_hom_hom_apply]
+  exact indResEquiv_apply_mk Y.ρ x y
 
 end Projection
 
