@@ -635,20 +635,17 @@ private theorem exists_isTorsor_pullback_iso_allStages {i : I} (G : Grp (Over (D
   -- The given action, as an action of the base change of `G.X`, the form taken by
   -- `exists_modObj_pullback_iso_of_cone`; it is the same object by `Functor.mapGrp_obj_X`.
   let _ : ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj G.X) X := ‹_›
-  -- The torsor `X` inherits finite presentation, flatness and surjectivity from `G`.
+  -- The torsor `X` is of finite presentation, quasi-compact and quasi-separated, as `G` is.
   have hbc (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange] (hP : P G.X.hom) :
       P ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G).X.hom :=
     P.pullback_snd _ _ hP
   have := hbc @QuasiCompact ‹_›
   have := hbc @QuasiSeparated ‹_›
-  have := hbc @Flat ‹_›
   have := hbc @LocallyOfFinitePresentation ‹_›
   have := TauCeti.GroupScheme.quasiCompact_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hX
   have := TauCeti.GroupScheme.quasiSeparated_of_isIso_leftSMul hX.isIso_leftSMul
   have := TauCeti.GroupScheme.locallyOfFinitePresentation_of_isTorsor
     Scheme.fppfTopology_le_fpqcTopology hX
-  have := TauCeti.GroupScheme.flat_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hX
-  have := TauCeti.GroupScheme.surjective_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hX
   obtain ⟨j, g, Y, T, e₀, _, _, _, hT⟩ := hc.exists_modObj_pullback_iso_of_cone G.X X
   -- The transported action makes `Y ×_{Dⱼ} S` a torsor, as `e₀` is equivariant.
   let G' := (Over.pullback (D.map g)).mapGrp.obj G
@@ -657,17 +654,18 @@ private theorem exists_isTorsor_pullback_iso_allStages {i : I} (G : Grp (Over (D
       ((Over.pullback (c.π.app j)).obj Y) := T
   have hY : (Scheme.fppfTopology.over c.pt).IsTorsor ((Over.pullback (c.π.app j)).mapGrp.obj G')
       ((Over.pullback (c.π.app j)).obj Y) := by
-    have : Flat ((Over.pullback (c.π.app j)).obj Y).hom := by
-      rw [← Over.w e₀.hom]; infer_instance
-    have : Surjective ((Over.pullback (c.π.app j)).obj Y).hom := by
-      rw [← Over.w e₀.hom]; infer_instance
-    have : LocallyOfFinitePresentation ((Over.pullback (c.π.app j)).obj Y).hom := by
-      rw [← Over.w e₀.hom]; infer_instance
     let eG : (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj G.X) ≅
         (Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj G.X :=
       (Over.pullbackCompIsoOfEq (c.w g)).app G.X
-    exact TauCeti.GroupScheme.isTorsor_of_isIso_leftSMul
-      ((TauCeti.isIso_leftSMul_iff_of_tensorHom_comp_smul eG e₀ hT).mpr hX.isIso_leftSMul)
+    -- `hT` in terms of `eG`, whose components are those of `Over.pullbackCompIsoOfEq`.
+    have hT' : (eG.hom ⊗ₘ e₀.hom) ≫
+        γ[(Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj G.X,X] =
+          ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj G.X))
+            (X := (Over.pullback (c.π.app j)).obj Y) ≫ e₀.hom := hT
+    refine hX.of_tensorHom_comp_smul eG.symm e₀.symm ((Iso.eq_comp_inv _).2 ?_)
+    refine (Category.assoc _ _ _).trans ((congrArg ((eG.inv ⊗ₘ e₀.inv) ≫ ·) hT'.symm).trans ?_)
+    exact (tensorHom_comp_tensorHom_assoc _ _ _ _ _).trans (by
+      rw [Iso.inv_hom_id, Iso.inv_hom_id, id_tensorHom_id]; exact Category.id_comp _)
   have : QuasiCompact G'.X.hom := inferInstanceAs (QuasiCompact (pullback.snd G.X.hom _))
   have : QuasiSeparated G'.X.hom := inferInstanceAs (QuasiSeparated (pullback.snd G.X.hom _))
   -- Spread the torsor `Y ×_{Dⱼ} S` out to `Y ×_{Dⱼ} Dₖ`, then change the group to `G ×_{Dᵢ} Dₖ`.

@@ -64,6 +64,9 @@ additive group objects.
   object with an action of `G`, with the action of the sheaf of points of `G`, represented by the
   object (`uliftYonedaMulActionSheafRepresentableBy`).
 * `CategoryTheory.GrothendieckTopology.IsTorsor`: a torsor of `C` under a group object.
+* `CategoryTheory.GrothendieckTopology.IsTorsor.of_tensorHom_comp_smul`: transport of torsors along
+  compatible isomorphisms of the group object and of the torsor. In particular a torsor under `G` is
+  one under every group object isomorphic to `G` (`IsTorsor.exists_modObj_of_iso`).
 * `CategoryTheory.GrothendieckTopology.IsTorsor.ofArrows_hom_mem`: the structure morphism of a
   torsor over `S` is a covering.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.toTorsor`: its functor of points, a torsor under
@@ -506,6 +509,35 @@ omit [J.Subcanonical] in
 lemma existsUnique_smul_eq (h : J.IsTorsor G X) {T : C} (x y : T ⟶ X) :
     ∃! g : T ⟶ G.X, g • x = y :=
   (ModObj.isIso_leftSMul_iff (M := G.X) (X := X)).1 h.isIso_leftSMul T x y
+
+omit [J.Subcanonical] in
+/-- **Transport of torsors.** Let `e : G ≅ G'` be an isomorphism in `C` and `f : X ≅ Y` an
+isomorphism which carries the action of `G` on `X` to the action of `G'` on `Y`. If `X` is a torsor
+under `G`, then `Y` is a torsor under `G'`. -/
+theorem of_tensorHom_comp_smul {G' : Grp C} {Y : C} [ModObj G'.X Y] (h : J.IsTorsor G X)
+    (e : G.X ≅ G'.X) (f : X ≅ Y) (hf : (e.hom ⊗ₘ f.hom) ≫ ModObj.smul (M := G'.X) (X := Y) =
+      ModObj.smul (M := G.X) (X := X) ≫ f.hom) : J.IsTorsor G' Y where
+  isIso_leftSMul := (TauCeti.isIso_leftSMul_iff_of_tensorHom_comp_smul e f hf).1 h.isIso_leftSMul
+  coversTop Z := J.superset_covering (Sieve.ofObjects_mono (Set.range_subset_iff.2
+    fun ⟨T, ⟨x⟩⟩ ↦ ⟨⟨T, ⟨x ≫ f.hom⟩⟩, rfl⟩)) (h.coversTop Z)
+
+omit [J.Subcanonical] in
+/-- A torsor under `G` is a torsor under every group object `G'` isomorphic to `G`, for the action
+of `G'` through the isomorphism. -/
+theorem exists_modObj_of_iso {G' : Grp C} (h : J.IsTorsor G X) (e : G ≅ G') :
+    ∃ _ : ModObj G'.X X, (∀ {T : C} (g : T ⟶ G.X) (x : T ⟶ X), (g ≫ e.hom.hom.hom) • x = g • x) ∧
+      J.IsTorsor G' X := by
+  let i : G.X ≅ G'.X := (Grp.forget C).mapIso e
+  -- `i.hom` is the morphism underlying the homomorphism `e.hom`
+  have : IsMonHom i.hom := inferInstanceAs (IsMonHom e.hom.hom.hom)
+  let : ModObj G'.X X := .ofIso i (.refl X)
+  have hi : (i.hom ⊗ₘ (Iso.refl X).hom) ≫ ModObj.smul (M := G'.X) (X := X) =
+      ModObj.smul (M := G.X) (X := X) ≫ (Iso.refl X).hom := by simp [ModObj.ofIso_smul]
+  refine ⟨‹_›, fun g x ↦ ?_, h.of_tensorHom_comp_smul i (.refl X) hi⟩
+  rw [Iso.refl_hom, Category.comp_id] at hi
+  rw [Hom.smul_def, Hom.smul_def, ← hi, lift_map_assoc, Category.comp_id]
+  -- `e.hom.hom.hom` is `i.hom`
+  rfl
 
 omit [CartesianMonoidalCategory C] [J.Subcanonical] in
 /-- The structure morphism of a torsor over `S`, for the topology on `Over S` induced by `J`, is a

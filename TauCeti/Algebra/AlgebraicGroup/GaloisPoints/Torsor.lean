@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Cofree
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.ContinuousDescent
 public import TauCeti.FieldTheory.Galois.Algebra.Form
@@ -32,12 +32,14 @@ The group `G` need not be commutative, smooth or of finite type.
 
 ## Main results
 
-* `TauCeti.NonabelianH1.Cocycle.productMap_torsorTwistedAction`: on the points in `G(L)` the
-  twisted action is
-  `x ↦ c_σ σ(x)`.
+* `TauCeti.NonabelianH1.Cocycle.productMap_mapValue_mul_torsorTwistedAction`: on the points in
+  `G(L)` the twisted action is `x ↦ c_σ σ(x)`, and similarly on points with values in an
+  extension of `L`.
 * `TauCeti.NonabelianH1.Cocycle.isTorsor_torsorAlgebra`: the invariants are a torsor over `k`.
 * `TauCeti.NonabelianH1.Cocycle.coact_torsorTwistedAction_baseChangeEquiv`: the trivialization
   over `L` commutes with the coactions.
+* `TauCeti.GaloisH1.baseChange_mk_eq_one_iff`: the class of a cocycle becomes trivial over an
+  extension field `K` if and only if its torsor has a point over `K`.
 
 ## References
 
@@ -140,26 +142,25 @@ theorem torsorTwistedAction_ρ_tmul (σ : L ≃ₐ[k] L) (a : L) (h : H) :
     Algebra.smul_def, Algebra.TensorProduct.algebraMap_apply, AlgEquiv.toAlgHom_apply,
     Algebra.algebraMap_self_apply]
 
-/-- **The twisted action on points.** The function `ρ_σ f` has the value `σ (f x)` at the point
-`c_σ σ(x)`, for `f` in `L ⊗[k] H` and `x` in `G(L)`. -/
-theorem productMap_torsorTwistedAction (σ : L ≃ₐ[k] L) (x : GaloisPoints k H L) (f : L ⊗[k] H) :
-    Algebra.TensorProduct.productMap (AlgHom.id k L)
-        ((GaloisPoints.equiv k H L).symm (c σ * σ • x)).ofConv
+/-- **The twisted action on points with values in an extension.** Let `τ : L →ₐ[k] M` intertwine
+`σ` with an endomorphism `ψ` of `M`. The function `ρ_σ f` has the value `ψ (f x)` at the point
+`τ(c_σ) ψ(x)`, for `f` in `L ⊗[k] H` and `x` in `G(M)`. For `M = L`, with `τ := AlgHom.id k L` and
+`ψ := σ.toAlgHom`, this says that `ρ_σ f` has the value `σ (f x)` at the point `c_σ σ(x)` of
+`G(L)`. -/
+theorem productMap_mapValue_mul_torsorTwistedAction {M : Type*} [CommSemiring M] [Algebra k M]
+    {τ : L →ₐ[k] M} {σ : L ≃ₐ[k] L} {ψ : M →ₐ[k] M} (h : ψ.comp τ = τ.comp σ.toAlgHom)
+    (x : WithConv (H →ₐ[k] M)) (f : L ⊗[k] H) :
+    Algebra.TensorProduct.productMap τ
+        (AlgHom.mapValue τ ((GaloisPoints.equiv k H L).symm (c σ)) * AlgHom.mapValue ψ x).ofConv
         (c.torsorTwistedAction.ρ σ f) =
-      σ (Algebra.TensorProduct.productMap (AlgHom.id k L) ((GaloisPoints.equiv k H L).symm x).ofConv
-        f) := by
-  rw [torsorTwistedAction_ρ_apply]
-  have key := lift_comp_translate (AlgHom.id k L) ((GaloisPoints.equiv k H L).symm (c σ * σ • x))
+      ψ (Algebra.TensorProduct.productMap τ x.ofConv f) := by
+  have key := lift_comp_translate τ
+    (AlgHom.mapValue τ ((GaloisPoints.equiv k H L).symm (c σ)) * AlgHom.mapValue ψ x)
     σ.toAlgHom ((GaloisPoints.equiv k H L).symm (c σ)⁻¹)
-  rw [AlgHom.id_comp, AlgHom.mapValue_id, MonoidHom.id_apply, ← _root_.map_mul,
-    inv_mul_cancel_left, GaloisPoints.equiv_symm_smul, AlgHom.mapValue_apply, ofConv_toConv,
-    ← Algebra.TensorProduct.productMap_eq_lift, ← Algebra.TensorProduct.productMap_eq_lift] at key
-  have he : σ.toAlgHom.comp (Algebra.TensorProduct.productMap (AlgHom.id k L)
-      ((GaloisPoints.equiv k H L).symm x).ofConv) =
-      Algebra.TensorProduct.productMap σ.toAlgHom
-        (σ.toAlgHom.comp ((GaloisPoints.equiv k H L).symm x).ofConv) := by
-    rw [Algebra.TensorProduct.comp_productMap, AlgHom.comp_id]
-  exact DFunLike.congr_fun (key.trans he.symm) f
+  simp only [_root_.map_inv, inv_mul_cancel_left, ← Algebra.TensorProduct.productMap_eq_lift,
+    AlgHom.mapValue_apply ψ x, ofConv_toConv, ← h, ← Algebra.TensorProduct.comp_productMap] at key
+  rw [torsorTwistedAction_ρ_apply, _root_.map_inv, AlgHom.mapValue_apply ψ x]
+  exact DFunLike.congr_fun key f
 
 /-- The twisted action commutes with the coaction by right translation. -/
 theorem coact_torsorTwistedAction (σ : L ≃ₐ[k] L) (x : L ⊗[k] H) :
@@ -206,5 +207,86 @@ theorem isTorsor_torsorAlgebra : IsTorsor k B k c.torsorAlgebra := by
     (isTorsor_cofree k B L)
 
 end NonabelianH1.Cocycle
+
+namespace GaloisH1
+
+variable {k B : Type*} [Field k] [Semiring B] [_root_.HopfAlgebra k B] (K : Type*) [Field K]
+  [Algebra k K]
+  (c : NonabelianH1.Cocycle (AbsoluteGaloisGroup k) (GaloisPoints k B (SeparableClosure k)))
+  (τ : SeparableClosure k →ₐ[k] SeparableClosure K)
+
+/-- A point of the torsor of `c` over `K` gives a point `y` of `G` over the separable closure of `K`
+at which the functions invariant under the twisted action take values in `K`. Evaluation at `y` is
+then equivariant for the twisted action. -/
+private theorem exists_productMap_torsorTwistedAction_eq (p : c.torsorAlgebra →ₐ[k] K) :
+    ∃ y : WithConv (B →ₐ[k] SeparableClosure K), ∀ (g : AbsoluteGaloisGroup K)
+      (f : SeparableClosure k ⊗[k] B),
+        Algebra.TensorProduct.productMap τ y.ofConv
+          (c.torsorTwistedAction.ρ (absoluteGaloisGroupMap τ g) f) =
+            g (Algebra.TensorProduct.productMap τ y.ofConv f) := by
+  -- Instance search does not find this within its limit when `B` is only a semiring.
+  let : NonUnitalNonAssocSemiring c.torsorAlgebra :=
+    c.torsorAlgebra.toSemiring.toNonAssocSemiring.toNonUnitalNonAssocSemiring
+  let P : SeparableClosure k ⊗[k] c.torsorAlgebra →ₐ[k] SeparableClosure K :=
+    Algebra.TensorProduct.productMap τ ((IsScalarTower.toAlgHom k K _).comp p)
+  let Q : SeparableClosure k ⊗[k] B →ₐ[k] SeparableClosure K :=
+    P.comp (c.torsorTwistedAction.baseChangeEquiv.symm.toAlgHom.restrictScalars k)
+  have hQ (x) : Q (c.torsorTwistedAction.baseChangeEquiv x) = P x :=
+    congrArg P (c.torsorTwistedAction.baseChangeEquiv.symm_apply_apply x)
+  have hQτ : Q.comp Algebra.TensorProduct.includeLeft = τ := AlgHom.ext fun s ↦ by
+    have h := hQ (s ⊗ₜ 1)
+    rw [c.torsorTwistedAction.baseChangeEquiv_tmul, OneMemClass.coe_one,
+      ← Algebra.algebraMap_eq_smul_one] at h
+    simpa [P] using h
+  have hQy : Algebra.TensorProduct.productMap τ
+      (Q.comp Algebra.TensorProduct.includeRight) = Q := by
+    conv_lhs => rw [← hQτ]
+    exact AlgHom.productMap_comp_includeLeft_includeRight Q
+  -- `P` is equivariant, as `τ` is and the values of `p` lie in `K`.
+  have hP (g : AbsoluteGaloisGroup K) :
+      P.comp (Algebra.TensorProduct.map (absoluteGaloisGroupMap τ g).toAlgHom (.id k _)) =
+        (g.toAlgHom.restrictScalars k).comp P := by
+    rw [AlgHom.productMap_comp_map, Algebra.TensorProduct.comp_productMap]
+    congr 1
+    · exact AlgHom.ext fun s ↦ absoluteGaloisGroupMap_commutes τ g s
+    · exact AlgHom.ext fun b ↦ (g.commutes (p b)).symm
+  refine ⟨toConv (Q.comp Algebra.TensorProduct.includeRight), fun g f ↦ ?_⟩
+  rw [ofConv_toConv, hQy]
+  obtain ⟨x, rfl⟩ := c.torsorTwistedAction.baseChangeEquiv.surjective f
+  rw [c.torsorTwistedAction.ρ_baseChangeEquiv, hQ, hQ, ← ScalarAut.algebraTensorProductMap_eq_smul]
+  exact DFunLike.congr_fun (hP g) x
+
+/-- **A Galois cohomology class becomes trivial over `K` exactly when its torsor has a `K`-point.**
+Here `K` is any extension field of `k`, and the torsor of the class of a cocycle `c` has the
+coordinate algebra `c.torsorAlgebra`. -/
+theorem baseChange_mk_eq_one_iff :
+    baseChange k B K (.mk c) = 1 ↔ Nonempty (c.torsorAlgebra →ₐ[k] K) := by
+  let τ : SeparableClosure k →ₐ[k] SeparableClosure K := IsSepClosed.lift
+  have key (g : AbsoluteGaloisGroup K) := c.productMap_mapValue_mul_torsorTwistedAction
+    (τ := τ) (σ := absoluteGaloisGroupMap τ g) (ψ := g.toAlgHom.restrictScalars k)
+    (AlgHom.ext fun x ↦ (absoluteGaloisGroupMap_commutes τ g x).symm)
+  rw [baseChange_mk_eq_one_iff_exists_mul_eq K τ c]
+  constructor
+  · -- The values of invariant functions at `y` are fixed by the Galois group of `K`.
+    rintro ⟨y, hy⟩
+    let P := (Algebra.TensorProduct.productMap τ y.ofConv).comp c.torsorAlgebra.val
+    have hP (b : c.torsorAlgebra) :
+        P b ∈ (IsScalarTower.toAlgHom k K (SeparableClosure K)).range := by
+      refine (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := K) (P b)).2 fun g ↦ ?_
+      have h := key g y b
+      rw [hy g, c.torsorTwistedAction.ρ_coe_invariants] at h
+      exact h.symm
+    exact ⟨(AlgEquiv.ofInjective _ (algebraMap K (SeparableClosure K)).injective).symm.toAlgHom.comp
+      (P.codRestrict _ hP)⟩
+  · -- Both sides give the same homomorphism on `kˢ ⊗ B`, as `ρ_σ` is surjective.
+    rintro ⟨p⟩
+    obtain ⟨y, hy⟩ := exists_productMap_torsorTwistedAction_eq K c τ p
+    refine ⟨y, fun g ↦ WithConv.ext (AlgHom.ext fun b ↦ ?_)⟩
+    obtain ⟨f, hf⟩ := (c.torsorTwistedAction.ρ (absoluteGaloisGroupMap τ g)).surjective (1 ⊗ₜ b)
+    have h := (key g y f).trans (hy g f).symm
+    rw [hf] at h
+    simpa using h
+
+end GaloisH1
 
 end TauCeti

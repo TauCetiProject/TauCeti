@@ -33,6 +33,8 @@ For commutative coefficients, Mathlib has the group `ContinuousCohomology.tateSh
 * `TauCeti.GaloisH1.map_id` and `TauCeti.GaloisH1.map_comp`: the identity and composition laws.
 * `TauCeti.GaloisH1.baseChange_mk`: the restriction map can be computed with any embedding of
   separable closures.
+* `TauCeti.GaloisH1.baseChange_mk_eq_one_iff_exists_mul_eq`: the class of a cocycle becomes trivial
+  over an extension field if and only if a twisted action on points has a fixed point.
 * `TauCeti.GaloisH1.map_baseChange`: the restriction map is natural in `G`.
 * `TauCeti.GaloisH1.map_mem_tateShafarevich`: `ker¹(k, G)` is functorial in `G`.
 * `BialgEquiv.subsingleton_nonabelianH1_galoisPoints`: triviality of the continuous nonabelian first
@@ -141,6 +143,33 @@ theorem baseChange_mk (τ : SeparableClosure k →ₐ[k] SeparableClosure K)
       fun g x ↦ GaloisPoints.baseChange_smul K
         (fun y ↦ (absoluteGaloisGroupMap_commutes τ g y).symm) x) := by
   rw [baseChange_eq_map K τ, NonabelianH1.map_mk]
+
+/-- **A Galois cohomology class becomes trivial over `K` exactly when a twisted action on points has
+a fixed point.** Let `τ` be an embedding of separable closures. The class of a cocycle `c` becomes
+trivial over `K` if and only if there is a point `y` of `G` over the separable closure of `K` with
+`τ(c_σ) g(y) = y` for every `g` in the Galois group of `K`, where `σ` is the restriction of `g`
+along `τ`. -/
+theorem baseChange_mk_eq_one_iff_exists_mul_eq (τ : SeparableClosure k →ₐ[k] SeparableClosure K)
+    (c : NonabelianH1.Cocycle (AbsoluteGaloisGroup k) (GaloisPoints k A (SeparableClosure k))) :
+    baseChange k A K (.mk c) = 1 ↔ ∃ y : WithConv (A →ₐ[k] SeparableClosure K),
+      ∀ g : AbsoluteGaloisGroup K,
+        AlgHom.mapValue τ ((GaloisPoints.equiv k A _).symm (c (absoluteGaloisGroupMap τ g))) *
+          AlgHom.mapValue (g.toAlgHom.restrictScalars k) y = y := by
+  let E : WithConv (A →ₐ[k] SeparableClosure K) ≃*
+      GaloisPoints K (K ⊗[k] A) (SeparableClosure K) :=
+    AlgHom.baseChangePointsMulEquiv.trans (GaloisPoints.equiv K (K ⊗[k] A) _)
+  have hE (g : AbsoluteGaloisGroup K) (y : WithConv (A →ₐ[k] SeparableClosure K)) :
+      E (AlgHom.mapValue (g.toAlgHom.restrictScalars k) y) = g • E y :=
+    GaloisPoints.ext_one_tmul K fun b ↦ by simp [E]
+  rw [baseChange_mk K τ, NonabelianH1.mk_eq_one_iff,
+    (E.toEquiv.trans (Equiv.inv _)).surjective.exists]
+  refine exists_congr fun y ↦ forall_congr' fun g ↦ ?_
+  rw [← E.injective.eq_iff, _root_.map_mul, hE, NonabelianH1.Cocycle.map_apply,
+    GaloisPoints.baseChange_apply]
+  simp only [Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, Equiv.inv_apply,
+    inv_inv, smul_inv', eq_mul_inv_iff_mul_eq]
+  -- `E` is the composite in `GaloisPoints.baseChange_apply`
+  exact Iff.rfl
 
 /-- The restriction map preserves the base point. -/
 @[simp]
