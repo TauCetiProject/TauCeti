@@ -48,6 +48,8 @@ sections given by finite bundle atlases.
 * `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_ofContMDiffSection` and
   `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_symm_ofContMDiffSection`: the values of the
   isomorphism and of its inverse on smooth sections.
+* `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_inclusion`: the isomorphism commutes with
+  lowering the order.
 * `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_sobolevSpaceComplexStructure` and
   `TauCeti.SquareChartPartition.sobolevSpaceProdEquiv_sobolevSpaceComplexStructure_ofComplexModule`:
   the isomorphism is complex linear.
@@ -67,6 +69,8 @@ sections given by finite bundle atlases.
 * `TauCeti.IsSectionElliptic.exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM`: an
   elliptic operator between direct sums which is injective on smooth sections is bounded below on
   pairs of Sobolev sections.
+* `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_prod_eq_of_forall_exists_inclusion_eq`: the
+  elliptic bootstrap, for a pair `u` such that `P u` is always as regular as `u`.
 
 ## References
 
@@ -156,6 +160,16 @@ theorem sobolevSpaceProdEquiv_symm_ofContMDiffSection (u : Cₛ^∞⟮𝓘(ℝ, 
       C.ofContMDiffSection s ((prodLinearEquiv ℝ 𝓘(ℝ, E) F G ∞ V W).symm (u, v)) := by
   rw [ContinuousLinearEquiv.symm_apply_eq]
   simp
+
+/-- Lowering the order commutes with the isomorphism `H^s(V ⊕ W) ≃ H^s(V) × H^s(W)`. -/
+@[simp]
+theorem sobolevSpaceProdEquiv_inclusion {r : ℝ} (hrs : r ≤ s) (u : C.sobolevSpace s) :
+    A.sobolevSpaceProdEquiv B C r (C.inclusion hrs u) =
+      (A.inclusion hrs (A.sobolevSpaceProdEquiv B C s u).1,
+        B.inclusion hrs (A.sobolevSpaceProdEquiv B C s u).2) := by
+  induction u using (C.denseRange_ofContMDiffSection s).induction_on with
+  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+  | ih u => simp
 
 /-! ### Operators between direct sums -/
 
@@ -470,5 +484,47 @@ theorem exists_antilipschitzWith_sobolevDifferentialOperatorProdCLM
   rw [hC]
   exact ⟨_, (A'.sobolevSpaceProdEquiv B' C' t).antilipschitzWith.comp
     (hK.comp (A.sobolevSpaceProdEquiv B C s).symm.antilipschitzWith)⟩
+
+/-- **The elliptic bootstrap on pairs of Sobolev sections.** Let `P` be an elliptic operator between
+direct sums, of positive order at most `m`, and let `u` be a pair of sections of class `H^s`,
+`t + m ≤ s`. Suppose that `P u` is as regular as `u`: whenever `u` is of class `H^k`, `k ≥ s`, so is
+`P u`. Then `u` is smooth. In applications `P u` is a nonlinear expression of order zero in `u`, and
+the spaces `H^k` are closed under products. -/
+theorem exists_ofContMDiffSection_prod_eq_of_forall_exists_inclusion_eq
+    (hPe : IsSectionElliptic ⟨P, hP⟩) (hm : 0 < m) (h : t + m ≤ s)
+    {u : A.sobolevSpace s × B.sobolevSpace s}
+    (hu : ∀ (k : ℝ) (hk : s ≤ k) (w : A.sobolevSpace k × B.sobolevSpace k),
+      (A.inclusion hk w.1, B.inclusion hk w.2) = u →
+        ∃ (htk : t ≤ k) (g : A'.sobolevSpace k × B'.sobolevSpace k),
+          A.sobolevDifferentialOperatorProdCLM B A' B' hP h u =
+            (A'.inclusion htk g.1, B'.inclusion htk g.2)) :
+    ∃ v w, (A.ofContMDiffSection s v, B.ofContMDiffSection s w) = u := by
+  obtain ⟨_, _, C, C', hC⟩ :=
+    exists_sobolevDifferentialOperatorProdCLM_eq_comp A B A' B' (hP := hP) h
+  obtain ⟨u, rfl⟩ := (A.sobolevSpaceProdEquiv B C s).surjective u
+  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  -- Elliptic regularity gains `m ≥ 1` derivatives at each step.
+  have hstep (j : ℕ) : ∃ (k : ℝ) (_ : s + j ≤ k) (hk : s ≤ k) (w : C.sobolevSpace k),
+      C.inclusion hk w = u := by
+    induction j with
+    | zero => exact ⟨s, by simp, le_rfl, u, C.toDistribution_injective s (by simp)⟩
+    | succ j ih =>
+      obtain ⟨k, hjk, hk, w, rfl⟩ := ih
+      obtain ⟨htk, g, hg⟩ := hu k hk (A.sobolevSpaceProdEquiv B C k w)
+        (A.sobolevSpaceProdEquiv_inclusion B C hk w).symm
+      obtain ⟨g, rfl⟩ := (A'.sobolevSpaceProdEquiv B' C' k).surjective g
+      rw [← A'.sobolevSpaceProdEquiv_inclusion B' C' htk, hC, ContinuousLinearMap.comp_apply,
+        ContinuousLinearMap.comp_apply] at hg
+      have hg' := (A'.sobolevSpaceProdEquiv B' C' t).injective hg
+      simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply] at hg'
+      obtain ⟨w', hw', -⟩ := hPe.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq C C' h
+        htk rfl (by linarith) hg'
+      exact ⟨k + m, by push_cast; linarith, by linarith, w', hw'⟩
+  obtain ⟨v, rfl⟩ :=
+    C.exists_ofContMDiffSection_eq_of_forall_exists_inclusion_eq (u := u) fun q ↦ by
+      obtain ⟨j, hj⟩ := exists_nat_ge (q - s)
+      obtain ⟨k, hjk, hk, w, hw⟩ := hstep j
+      exact ⟨k, by linarith, hk, w, hw⟩
+  exact ⟨_, _, (A.sobolevSpaceProdEquiv_ofContMDiffSection B C v).symm⟩
 
 end TauCeti.IsSectionElliptic

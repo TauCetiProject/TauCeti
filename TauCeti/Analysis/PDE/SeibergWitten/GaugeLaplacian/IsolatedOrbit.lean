@@ -28,6 +28,11 @@ injective is the gauge-fixed derivative `(d₀*, Φ')` at a configuration `p₀`
 `Φ` near `p₀` is gauge equivalent to `p₀`. So if `p₀` is itself a zero, its gauge orbit is isolated
 in the zero set of `Φ`.
 
+The same holds for equations `Φ_l p = 0` depending on a parameter `l`, if near `p₀` the only zero
+of `Φ_l` in the slice at `p₀` is a point `q_l`, which depends on `l`: the zeros of `Φ_l` near `p₀`
+are then gauge equivalent to `q_l`. This is the form in which a solution is followed when the
+equation is perturbed.
+
 For the proof, move a zero `p` near `p₀` into the slice `d₀*(p - p₀) = 0` by a gauge transformation
 `e^{i f}` which depends continuously on `p`. The result `q = e^{i f} · p` is again a zero of `Φ`,
 and it is close to `p₀`. So `q` is a zero of `q ↦ (d₀*(q - p₀), Φ q)` close to `p₀`. Since the
@@ -45,6 +50,11 @@ smooth gauge transformations.
 
 ## Main results
 
+* `TauCeti.SeibergWitten.eventually_exists_sobolevGaugeTransform_eq_of_slice`: if `q_l` is the only
+  point of `S l` near `p₀` in the slice at `p₀`, the points near `p₀` whose smooth gauge transforms
+  lie in `S l` are gauge equivalent to `q_l`.
+* `TauCeti.SeibergWitten.eventually_exists_sobolevGaugeTransform_eq_of_slice_of_equiv`: the same for
+  the zeros of maps `F l`, and with one-forms in an isomorphic space.
 * `TauCeti.SeibergWitten.eventually_exists_sobolevGaugeTransform_eq`: the zeros near `p₀` are gauge
   equivalent to `p₀`.
 * `TauCeti.SeibergWitten.eventually_exists_sobolevCircleTransform_circleExp_eq`: the zeros near
@@ -94,7 +104,85 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F W] [PreconnectedSpace M]
   (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {p₀ : B.sobolevSpace s × C.sobolevSpace s}
-  {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+
+/-- **Gauge orbits near a slice.** Let `S l` be closed sets of configurations of class `H^s`
+depending on a parameter `l`. Suppose that for `p` near `p₀` and `l` far along the filter `ℓ`, the
+only point `p` of `S l` in the slice `d₀*(p - p₀) = 0` at `p₀` is `q l`. Then for `p` near `p₀` and
+`l` far along `ℓ`, if `S l` contains `e^{i g} · p` for all smooth `g`, then `p` is gauge equivalent
+to `q l`. -/
+theorem eventually_exists_sobolevGaugeTransform_eq_of_slice {Λ : Type*} {ℓ : Filter Λ}
+    {S : Λ → Set (B.sobolevSpace s × C.sobolevSpace s)} (hS : ∀ l, IsClosed (S l))
+    {q : Λ → B.sobolevSpace s × C.sobolevSpace s}
+    (hq : ∀ᶠ x : (B.sobolevSpace s × C.sobolevSpace s) × Λ in 𝓝 p₀ ×ˢ ℓ, x.1 ∈ S x.2 →
+      sobolevGaugeAdjoint A B C hs p₀.2 (x.1 - p₀) = 0 → x.1 = q x.2) :
+    ∀ᶠ x : (B.sobolevSpace s × C.sobolevSpace s) × Λ in 𝓝 p₀ ×ˢ ℓ,
+      (∀ g : C^∞⟮I₀, M; ℝ⟯,
+        sobolevGaugeTransform A B C hs (smoothToSobolev A (s + 1) g) x.1 ∈ S x.2) →
+      ∃ f, sobolevGaugeTransform A B C hs f x.1 = q x.2 := by
+  have hT := (contDiff_sobolevGaugeTransform (k := 0) A B C hs).continuous
+  obtain ⟨f, hf₀, hf, hslice⟩ := exists_continuousAt_sobolevGaugeTransform_sub_mem_ker A B C hs p₀
+  -- The map which moves `p` into the slice is continuous at `p₀`, and it fixes `p₀`.
+  have hlim : Tendsto (fun p ↦ sobolevGaugeTransform A B C hs (f p) p) (𝓝 p₀) (𝓝 p₀) := by
+    have h := hT.continuousAt.comp (hf.prodMk continuousAt_id)
+    rw [ContinuousAt] at h
+    simpa only [Function.comp_def, hf₀, id, sobolevGaugeTransform_zero] using h
+  filter_upwards [hslice.prod_inl ℓ, (hlim.prodMap tendsto_id).eventually hq] with x hx hx' hS'
+  -- By density, `S l` contains `e^{i f} · p` for all `f` of class `H^(s + 1)`.
+  exact ⟨f x.1, hx' ((denseRange_smoothToSobolev A (s + 1)).induction_on
+    (p := fun f ↦ sobolevGaugeTransform A B C hs f x.1 ∈ S x.2) (f x.1)
+    ((hS x.2).preimage (hT.comp (.prodMk_left x.1))) hS') hx⟩
+
+/-- Change of coordinates in the first component, by a continuous linear equivalence `J`, in a
+uniqueness statement for the zeros of `F l` in the slice `G (J p.1, p.2) = 0` at `q₀`. -/
+private theorem eventually_eq_of_slice_of_equiv {Λ E₁ E₁' E₂ K K₀ : Type*} {ℓ : Filter Λ}
+    [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [NormedAddCommGroup E₁'] [NormedSpace ℝ E₁']
+    [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [NormedAddCommGroup K₀] [NormedSpace ℝ K₀] [Zero K]
+    (J : E₁ ≃L[ℝ] E₁')
+    (G : E₁' × E₂ →L[ℝ] K₀) {F : Λ → E₁ × E₂ → K} {q₀ : E₁ × E₂} {p : Λ → E₁ × E₂}
+    (h : ∀ᶠ x : (E₁ × E₂) × Λ in 𝓝 0 ×ˢ ℓ,
+      G (J x.1.1, x.1.2) = 0 → F x.2 (q₀ + x.1) = 0 → x.1 = p x.2) :
+    ∀ᶠ x : (E₁' × E₂) × Λ in 𝓝 (J q₀.1, q₀.2) ×ˢ ℓ,
+      x.1 ∈ {y | F x.2 (J.symm y.1, y.2) = 0} → G (x.1 - (J q₀.1, q₀.2)) = 0 →
+        x.1 = (J (q₀ + p x.2).1, (q₀ + p x.2).2) := by
+  have hT : Tendsto (fun y : E₁' × E₂ ↦ (J.symm y.1, y.2) - q₀) (𝓝 (J q₀.1, q₀.2)) (𝓝 0) := by
+    have h : Continuous fun y : E₁' × E₂ ↦ (J.symm y.1, y.2) - q₀ :=
+      ((J.symm.continuous.comp continuous_fst).prodMk continuous_snd).sub continuous_const
+    simpa using h.tendsto (J q₀.1, q₀.2)
+  filter_upwards [(hT.prodMap tendsto_id).eventually h] with x hx hF hG
+  have h₁ : (J.symm x.1.1, x.1.2) - q₀ = p x.2 :=
+    hx (by simpa [Prod.sub_def] using hG) (by simpa using hF)
+  rw [← h₁, add_sub_cancel, J.apply_symm_apply]
+
+/-- **Gauge orbits near a slice, in other coordinates.** Let `J` be a linear change of coordinates
+on one-forms, and let `F l` be continuous maps depending on a parameter `l`. Suppose that for `p'`
+near `0` and `l` far along the filter `ℓ`, the only zero `q₀ + p'` of `F l` with `p'` in the slice
+`d₀* p' = 0` at `q₀` is `q₀ + p l`. Then for `q` near `q₀` and `l` far along `ℓ`, if `F l` vanishes
+at `e^{i g} · q` for all smooth `g`, then `q` is gauge equivalent to `q₀ + p l`. -/
+theorem eventually_exists_sobolevGaugeTransform_eq_of_slice_of_equiv {Λ E K : Type*}
+    {ℓ : Filter Λ} [NormedAddCommGroup E] [NormedSpace ℝ E] (J : E ≃L[ℝ] B.sobolevSpace s)
+    [TopologicalSpace K] [T1Space K] [Zero K] {F : Λ → E × C.sobolevSpace s → K}
+    (hF : ∀ l, Continuous (F l)) {q₀ : E × C.sobolevSpace s} {p : Λ → E × C.sobolevSpace s}
+    (h : ∀ᶠ x : (E × C.sobolevSpace s) × Λ in 𝓝 0 ×ˢ ℓ,
+      sobolevGaugeAdjoint A B C hs q₀.2 (J x.1.1, x.1.2) = 0 → F x.2 (q₀ + x.1) = 0 →
+        x.1 = p x.2) :
+    ∀ᶠ x : (E × C.sobolevSpace s) × Λ in 𝓝 q₀ ×ˢ ℓ,
+      (∀ g : C^∞⟮I₀, M; ℝ⟯,
+        F x.2 (J.symm (sobolevGaugeTransform A B C hs (smoothToSobolev A (s + 1) g)
+          (J x.1.1, x.1.2)).1, (sobolevGaugeTransform A B C hs (smoothToSobolev A (s + 1) g)
+            (J x.1.1, x.1.2)).2) = 0) →
+      ∃ f, sobolevGaugeTransform A B C hs f (J x.1.1, x.1.2) =
+        (J (q₀ + p x.2).1, (q₀ + p x.2).2) := by
+  have hcl (l : Λ) : IsClosed {y : B.sobolevSpace s × C.sobolevSpace s |
+      F l (J.symm y.1, y.2) = 0} := isClosed_singleton.preimage
+    ((hF l).comp ((J.symm.continuous.comp continuous_fst).prodMk continuous_snd))
+  have hJ : Tendsto (fun q : E × C.sobolevSpace s ↦ (J q.1, q.2)) (𝓝 q₀) (𝓝 (J q₀.1, q₀.2)) :=
+    ((J.continuous.comp continuous_fst).prodMk continuous_snd).tendsto q₀
+  exact (hJ.prodMap tendsto_id).eventually
+    (eventually_exists_sobolevGaugeTransform_eq_of_slice A B C hs hcl
+      (q := fun l ↦ (J (q₀ + p l).1, (q₀ + p l).2))
+      (eventually_eq_of_slice_of_equiv J _ h))
+
+variable {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
   {Φ : B.sobolevSpace s × C.sobolevSpace s → Z}
   {Φ' : B.sobolevSpace s × C.sobolevSpace s →L[ℝ] Z}
 
@@ -109,8 +197,6 @@ theorem eventually_exists_sobolevGaugeTransform_eq (hΦc : Continuous Φ) (hΦ :
       (∀ g : C^∞⟮I₀, M; ℝ⟯,
         Φ (sobolevGaugeTransform A B C hs (smoothToSobolev A (s + 1) g) p) = 0) →
       ∃ f, sobolevGaugeTransform A B C hs f p = p₀ := by
-  have hT := (contDiff_sobolevGaugeTransform (k := 0) A B C hs).continuous
-  obtain ⟨f, hf₀, hf, hslice⟩ := exists_continuousAt_sobolevGaugeTransform_sub_mem_ker A B C hs p₀
   -- The gauge-fixed map takes the value `0` at no point near `p₀` other than possibly `p₀`.
   have hG : HasFDerivAt (fun q ↦ (sobolevGaugeAdjoint A B C hs p₀.2 (q - p₀), Φ q))
       ((sobolevGaugeAdjoint A B C hs p₀.2).prod Φ') p₀ := by
@@ -118,18 +204,14 @@ theorem eventually_exists_sobolevGaugeTransform_eq (hΦc : Continuous Φ) (hΦ :
     simpa only [map_sub] using
       (sobolevGaugeAdjoint A B C hs p₀.2).hasFDerivAt.sub_const
         (sobolevGaugeAdjoint A B C hs p₀.2 p₀)
-  have hiso := eventually_nhdsWithin_iff.1 (hG.eventually_ne hΦ' (c := 0))
-  -- The map which moves `p` into the slice is continuous at `p₀`, and it fixes `p₀`.
-  have hlim : Tendsto (fun p ↦ sobolevGaugeTransform A B C hs (f p) p) (𝓝 p₀) (𝓝 p₀) := by
-    have h := hT.continuousAt.comp (hf.prodMk continuousAt_id)
-    rw [ContinuousAt] at h
-    simpa only [Function.comp_def, hf₀, id, sobolevGaugeTransform_zero] using h
-  filter_upwards [hslice, hlim.eventually hiso] with p hp hp' hzero
-  refine ⟨f p, by_contra fun hne ↦ hp' hne (Prod.ext hp ?_)⟩
-  -- By density, `Φ` vanishes at `e^{i f} · p` for all `f` of class `H^(s + 1)`.
-  exact (denseRange_smoothToSobolev A (s + 1)).induction_on
-    (p := fun f ↦ Φ (sobolevGaugeTransform A B C hs f p) = 0) (f p)
-    (isClosed_eq (hΦc.comp (hT.comp (.prodMk_left p))) continuous_const) hzero
+  have hiso : ∀ᶠ x : (B.sobolevSpace s × C.sobolevSpace s) × Unit in 𝓝 p₀ ×ˢ pure (),
+      x.1 ∈ {q | Φ q = 0} → sobolevGaugeAdjoint A B C hs p₀.2 (x.1 - p₀) = 0 → x.1 = p₀ := by
+    rw [prod_pure, eventually_map]
+    filter_upwards [eventually_nhdsWithin_iff.1 (hG.eventually_ne hΦ' (c := 0))] with q hq hΦq hadj
+    exact by_contra fun hne ↦ hq hne (Prod.ext hadj hΦq)
+  have h := eventually_exists_sobolevGaugeTransform_eq_of_slice A B C hs (q := fun _ ↦ p₀)
+    (fun _ ↦ isClosed_eq hΦc continuous_const) hiso
+  rwa [prod_pure, eventually_map] at h
 
 /-- **Isolated smooth gauge orbits.** In the situation of
 `TauCeti.SeibergWitten.eventually_exists_sobolevGaugeTransform_eq`, let the one-form of `p₀` be

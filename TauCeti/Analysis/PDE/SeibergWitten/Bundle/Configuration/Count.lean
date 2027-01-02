@@ -40,8 +40,11 @@ solution. For connected `X`, and positive half-spinors of complex dimension two,
 quotient is then finite
 (`TauCeti.SpinCStructure.finite_monopoleModuli_of_canonicalSign_ne_zero`, in
 `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Finite`). In general, the definition
-uses a sum which is zero by convention when infinitely many classes have nonzero sign. This file
-does not prove that the count is independent of the metric and of the perturbation.
+uses a sum which is zero by convention when infinitely many classes have nonzero sign. The count is
+constant along connected families of perturbations all of whose solutions are nondegenerate
+(`TauCeti.SpinCStructure.canonicalMonopoleCount_eq_of_preconnectedSpace`, in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.CountInvariance`). Its independence
+of the metric is not proved here.
 
 ## Main definitions
 

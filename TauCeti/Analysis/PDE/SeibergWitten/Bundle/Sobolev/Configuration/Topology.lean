@@ -38,6 +38,8 @@ positive spinors. The space is not complete: it consists of smooth configuration
 
 ## Main results
 
+* `TauCeti.SpinCStructure.MonopoleConfiguration.exists_sobolevCoordinates_eq`: every pair of a
+  smooth one-form and a smooth spinor gives the coordinates of a configuration.
 * `TauCeti.SpinCStructure.MonopoleConfiguration.isInducing_sobolevCoordinates`: the topology is
   induced by the `H^r` classes of `θ` and `ψ`, for every reference connection.
 * `TauCeti.SpinCStructure.MonopoleConfiguration.tendsto_withSobolevTopologyEquiv_iff`: convergence
@@ -180,6 +182,22 @@ theorem sobolevCoordinates_injective (A₀ : s.DetConnection 𝓘(ℝ, E)) :
   refine MonopoleConfiguration.ext (Subtype.ext ?_) (P₂.ofContMDiffSection_injective r h.2)
   rw [coe_eq_add_mpullback_relativeOneForm (A₀ := A₀) (A := c.connection), h₁,
     ← coe_eq_add_mpullback_relativeOneForm]
+
+/-- Every pair of a smooth one-form and a smooth spinor is the pair of coordinates of a smooth
+configuration. -/
+theorem exists_sobolevCoordinates_eq (A₀ : s.DetConnection 𝓘(ℝ, E))
+    (θ : Cₛ^∞⟮𝓘(ℝ, E); E [⋀^Fin 1]→L[ℝ] ℝ,
+      fun x : X ↦ TangentSpace 𝓘(ℝ, E) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x⟯)
+    (ψ : Cₛ^∞⟮𝓘(ℝ, E); o.HalfSpinModel hQ b ρ hρ 1, s.halfSpinorBundle o hQ b ρ hρ 1⟯) :
+    ∃ c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E),
+      sobolevCoordinates P₁ P₂ r A₀ c =
+        (P₁.ofContMDiffSection r θ, P₂.ofContMDiffSection r ψ) := by
+  obtain ⟨θ, rfl⟩ :=
+    (SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, E) ℝ (Trivial X ℝ) 1).surjective θ
+  refine ⟨⟨⟨_, mem_connectionForms_iff.2 (A₀.isConnectionForm.add_mpullback_proj
+    (SmoothForm.mapCoeff realToCircleLieAlgebra θ))⟩, ψ⟩, Prod.ext ?_ (sobolevCoordinates_snd ..)⟩
+  rw [sobolevCoordinates_fst, relativeOneForm_eq_iff.2 rfl,
+    SmoothBundleForm.toContMDiffSectionEquiv_apply]
 
 /-- Changing the reference connection translates the `H^r` coordinates. -/
 theorem sobolevCoordinates_eq_add (A₀ A₁ : s.DetConnection 𝓘(ℝ, E))

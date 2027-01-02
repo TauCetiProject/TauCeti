@@ -42,6 +42,9 @@ is counted to a vanishing theorem along a segment of operators on smooth section
 * `TauCeti.IsSectionElliptic.detLineSign_sobolevCanonicalDetLineOrientation_of_forall_bijective`,
   `TauCeti.IsSectionElliptic.detLineSign_sobolevCanonicalDetLineOrientation_of_forall_injective`:
   the sign is `1` along an invertible segment.
+* `TauCeti.IsSectionElliptic.detLineSign_sobolevCanonicalDetLineOrientation_eq_of_forall_bijective`:
+  the sign is constant along segments of invertible operators with the same complex-linear leading
+  part.
 
 ## References
 
@@ -138,6 +141,25 @@ theorem sobolevCanonicalDetLineOrientation_congr
   IsComplexLinearMap.canonicalDetLineOrientation_congr
     (E := A.sobolevSpace s) (F := B.sobolevSpace t)
     (A.continuous_sobolevSpaceComplexStructure hJ s) _ _ _ _ _ _
+
+/-- **The sign of the canonical orientation is constant along invertible segments.** Let `D` and
+`D'` differ from the complex-linear reference operator `D₁` in lower order. If on the Sobolev spaces
+`H^(t + m)(V) → H^t(W)` every operator `D + r (D' - D)`, `0 ≤ r ≤ 1`, is bijective, then the
+canonical orientations of the determinant lines of `D` and `D'` have the same sign. -/
+theorem detLineSign_sobolevCanonicalDetLineOrientation_eq_of_forall_bijective
+    {D' : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯}
+    (hD' : D' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m) {k' : ℕ}
+    (hsub' : D' - D₁ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k')
+    (hk' : k' < m)
+    (hb : ∀ r ∈ Icc (0 : ℝ) 1, Function.Bijective (A.sobolevDifferentialOperatorCLM B hD h.le +
+      r • (A.sobolevDifferentialOperatorCLM B hD' h.le -
+        A.sobolevDifferentialOperatorCLM B hD h.le))) :
+    (hD₁e.sobolevCanonicalDetLineOrientation A B hJ hJ' hD₁J hD' hsub' hk' h).detLineSign =
+      (hD₁e.sobolevCanonicalDetLineOrientation A B hJ hJ' hD₁J hD hsub hk h).detLineSign := by
+  rw [sobolevCanonicalDetLineOrientation_def, sobolevCanonicalDetLineOrientation_def]
+  exact IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_forall_bijective
+    (E := A.sobolevSpace s) (F := B.sobolevSpace t)
+    (A.continuous_sobolevSpaceComplexStructure hJ s) _ _ _ _ hb
 
 /-- **The canonical orientation along an invertible segment.** If every operator `D₁ + r (D - D₁)`,
 `0 ≤ r ≤ 1`, is bijective on smooth sections, the canonical orientation of the determinant line of

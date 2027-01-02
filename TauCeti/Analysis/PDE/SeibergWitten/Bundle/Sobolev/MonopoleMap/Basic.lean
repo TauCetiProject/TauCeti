@@ -199,6 +199,13 @@ theorem sobolevHalfCliffordOneFormL_ofContMDiffSection
   (P₁.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection P₂ P₄ _ hr α ψ).trans <|
     congrArg _ <| ContMDiffSection.ext fun x ↦ by simp only [ContMDiffSection.clmApply_apply]; rfl
 
+/-- Lowering the order commutes with half Clifford multiplication. -/
+theorem inclusion_sobolevHalfCliffordOneFormL {r' : ℝ} (hr' : finrank ℝ EX < 2 * r') (h : r' ≤ r)
+    (α : P₁.sobolevSpace r) (ψ : P₂.sobolevSpace r) :
+    P₄.inclusion h (sobolevHalfCliffordOneFormL hs P₁ hr hε P₂ P₄ α ψ) =
+      sobolevHalfCliffordOneFormL hs P₁ hr' hε P₂ P₄ (P₁.inclusion h α) (P₂.inclusion h ψ) :=
+  P₁.inclusion_sobolevBilinOfFinrankLtTwoMulL P₂ P₄ _ hr' hr h α ψ
+
 /-- **The Dirac operator on Sobolev spaces** `D_{A'} : H^r(W^ε) → H^t(W^{ε'})`, for `t + 1 ≤ r` and
 `ε' = -ε`: the continuous extension of `TauCeti.SpinCStructure.halfSpinorDiracSection`
 (`TauCeti.SpinCStructure.sobolevDiracL_ofContMDiffSection`). -/
