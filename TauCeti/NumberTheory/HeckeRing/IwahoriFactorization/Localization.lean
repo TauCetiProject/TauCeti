@@ -27,7 +27,8 @@ Let `z ∈ Δ` normalize `K_M`, for instance a central element of `M`, and suppo
 `m ∈ M` some `zⁿ m` with `n ≥ 0` lies in `Δ`. In the main case, with `K` compact and open and `Δ`
 the monoid of all positive elements of `M`, a strictly positive element of the centre of `M` has
 these properties. This is `Subgroup.IsStrictlyPositive.exists_pow_mul_mem_positiveSubmonoid`, which
-needs `K` open, `K ∩ N` compact, and that conjugation by `M` maps `N` and `N'` into themselves.
+needs `K` open, `K ∩ N` compact, and that conjugation by `M` maps `K ∩ N` into `N` and `K ∩ N'` into
+`N'`.
 
 This file proves that the localization of the Hecke ring of `(K φ(Δ) K, K)` at the powers of
 `[K φ(z) K]` is the Hecke ring of `(M, K_M)`. If `z` is central in `Δ`, then `[K φ(z) K]` is central
@@ -197,15 +198,9 @@ theorem pow_mul_oreLocalizationRingEquiv_heckeRingHom (h : K.HasIwahoriFactoriza
         h.oreLocalizationRingEquiv R hN hNM hΔ hz hpow
           (h.heckeRingHom R hN hNM hΔ le_sup_right x /ₒ Submonoid.pow _ n) =
       HeckeCosetModule.mapSubmonoidRingHom R le_top x := by
-  have := mul_universalHomRingEquiv_oreDiv (h.supHeckeRingHom R hN hNM hΔ)
-    (h.isUnit_supHeckeRingHom R hN hNM hΔ hz).powersHom
-    (fun s ↦ ((h.isUnit_supHeckeRingHom R hN hNM hΔ hz).coe_powersHom s).symm)
-    (h.supHeckeRingHom_injective R hN hNM hΔ)
-    (h.exists_supHeckeRingHom_mul_mem_range R hN hNM hΔ hz hpow)
-    (h.heckeRingHom R hN hNM hΔ le_sup_right x) (Submonoid.pow _ n)
-  rw [oreLocalizationRingEquiv]
-  rwa [Submonoid.pow_coe, map_pow, supHeckeRingHom_single_map, supHeckeRingHom_heckeRingHom,
-    HeckeCosetModule.mapSubmonoidRingHom_single_mk] at this
+  rw [← HeckeCosetModule.mapSubmonoidRingHom_single_mk R le_top z,
+    ← h.supHeckeRingHom_single_map R hN hNM hΔ, ← map_pow, ← Submonoid.pow_coe,
+    oreLocalizationRingEquiv, mul_universalHomRingEquiv_oreDiv, supHeckeRingHom_heckeRingHom]
 
 /-- The inverse of `oreLocalizationRingEquiv` sends an element `x` of the Hecke ring of `(Δ, K_M)`
 to its image, as a fraction with denominator one. -/
@@ -516,7 +511,8 @@ theorem eq_monoidAlgebraHeckeAlgHomLift_iff (h : K.HasIwahoriFactorization N N' 
     refine (hu.pow n).mul_left_cancel ?_
     rw [h.pow_mul_monoidAlgebraHeckeAlgHomLift_single R hN hNM hΔ hpow hΔ' hu hn, ← hψ z,
       ← map_pow, ← map_mul]
-    simpa [MonoidAlgebra.single_pow, MonoidAlgebra.single_mul_single] using hψ ⟨_, hn⟩
+    simpa only [MonoidAlgebra.single_pow, MonoidAlgebra.single_mul_single, one_pow, mul_one,
+      QuotientGroup.mk_mul, QuotientGroup.mk_pow] using hψ ⟨_, hn⟩
 
 /-- **`monoidAlgebraHeckeAlgHomLift` is injective.** -/
 theorem monoidAlgebraHeckeAlgHomLift_injective (h : K.HasIwahoriFactorization N N' φ) :

@@ -225,7 +225,8 @@ theorem mapSubmonoid_ringHom_ext {φ ψ : 𝕋 Δ₂ H R →+* S}
   let e := oreLocalizationRingEquiv R hΔ hz hzi hpow
   refine (RingHom.cancel_right (f := e.toRingHom) e.surjective).1
     (OreLocalization.ringHom_ext (RingHom.ext fun x ↦ ?_))
-  simpa [e] using RingHom.congr_fun h x
+  simpa only [e, RingHom.comp_apply, numeratorRingHom_apply, RingEquiv.toRingHom_eq_coe,
+    RingHom.coe_coe, oreLocalizationRingEquiv_oreDiv_one] using RingHom.congr_fun h x
 
 variable (f : 𝕋 Δ₁ H R →+* S) (hf : IsUnit (f (single R (HeckeCoset.mk H H z) 1)))
 
