@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.RatFunc.Basic
 public import TauCeti.Analysis.Polynomial.BestApproximation
 import TauCeti.FieldTheory.RatFunc.NumDenom
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Rational functions of type `(m, n)` on an interval
@@ -31,6 +32,8 @@ Unlike the polynomials of degree at most `m` (`TauCeti.polyDegLE`), the rational
 
 * `TauCeti.mem_rationalSet_iff_exists_polynomial`: membership may be tested on any quotient of
   polynomials of the right degrees, not only on quotients in lowest terms.
+* `TauCeti.exists_eq_div_forall_eval_pos_of_mem_rationalSet`: such a quotient may be chosen with
+  a denominator positive on `[a, b]`.
 * `TauCeti.rationalSet_mono`: `rationalSet a b m n` increases with `m` and `n`.
 * `TauCeti.rationalSet_zero_right`: the functions of type `(m, 0)` are the polynomials of degree at
   most `m`.
@@ -108,6 +111,26 @@ theorem mem_rationalSet_iff_exists_polynomial {g : C(Icc a b, ℝ)} :
   refine ⟨_, isRationalOn_div hp hq hq₀, fun x ↦ ?_⟩
   rw [hg x, ← RatFunc.eval_id_eq_div, RingHom.eval_algebraMap_div_algebraMap _
     (by simpa using hq₀ x x.property), eval₂_id, eval₂_id]
+
+/-- A rational function of type `(m, n)` without poles on `[a, b]` is a quotient `p / q` of
+polynomials of degrees at most `m` and `n` with `q` positive on `[a, b]`. -/
+theorem exists_eq_div_forall_eval_pos_of_mem_rationalSet {g : C(Icc a b, ℝ)}
+    (hg : g ∈ rationalSet a b m n) :
+    ∃ p q : ℝ[X], p.natDegree ≤ m ∧ q.natDegree ≤ n ∧ (∀ x ∈ Icc a b, 0 < q.eval x) ∧
+      ∀ x : Icc a b, g x = p.eval (x : ℝ) / q.eval (x : ℝ) := by
+  rcases lt_or_ge b a with hba | hab
+  · -- `[a, b]` is empty.
+    have hx (x : ℝ) (hx : x ∈ Icc a b) : False := (hx.1.trans hx.2).not_gt hba
+    exact ⟨0, 1, by simp, by simp, fun x h ↦ (hx x h).elim, fun x ↦ (hx x x.property).elim⟩
+  obtain ⟨p, q, hp, hq, hq₀, hpq⟩ := mem_rationalSet_iff_exists_polynomial.1 hg
+  have ha : a ∈ Icc a b := left_mem_Icc.2 hab
+  -- Having no zero on `[a, b]`, `q` has the sign of `q a` there.
+  have hpos : ∀ x ∈ Icc a b, 0 < q.eval a * q.eval x :=
+    isPreconnected_Icc.forall_lt_of_lt continuousOn_const (by fun_prop)
+      (.inr fun x hx ↦ (mul_ne_zero (hq₀ a ha) (hq₀ x hx)).symm) ha (mul_self_pos.2 (hq₀ a ha))
+  refine ⟨C (q.eval a) * p, C (q.eval a) * q, (natDegree_C_mul_le _ _).trans hp,
+    (natDegree_C_mul_le _ _).trans hq, fun x hx ↦ by simpa using hpos x hx, fun x ↦ ?_⟩
+  rw [hpq x, eval_mul, eval_mul, eval_C, mul_div_mul_left _ _ (hq₀ a ha)]
 
 /-- The set of rational functions of type `(m, n)` increases with `m` and with `n`. -/
 theorem rationalSet_mono (hm : m ≤ m') (hn : n ≤ n') :

@@ -32,16 +32,18 @@ errors of approximation of `|x|` and of the exponential.
 
 ## Main statements
 
+* `TauCeti.IsRationalOn.eq_of_apply_eq`: a rational function of type `(m, n)` without poles on
+  `[a, b]` which agrees with `g` at `m + n + 1 - d` distinct points of `[a, b]` is equal to `g`.
 * `TauCeti.le_infDist_rationalSet_of_alternating`: de la Vallée Poussin's lower bound.
 
 ## Implementation notes
 
-The bound is an instance of `TauCeti.le_infDist_of_alternating`, whose hypothesis is that a rational
-function `h = p / q` of type `(m, n)` which agrees with `g` at `m + n + 1 - d` increasing points of
-`[a, b]` is equal to `g`. At these points the polynomial `p q̂ - p̂ q`, with `r = p̂ / q̂` in lowest
-terms, vanishes; its degree is at most `m + n - d` (`RatFunc.natDegree_mul_denom_sub_num_mul_le`),
-so it is zero, and `h = g`. In a Haar space (`TauCeti.inf'_abs_le_infDist_of_isHaarSpace`) the
-difference of two elements plays the role of `p q̂ - p̂ q`.
+For `h = p / q` of type `(m, n)` agreeing with `g` at `m + n + 1 - d` points, the polynomial
+`p q̂ - p̂ q`, with `r = p̂ / q̂` in lowest terms, vanishes at these points; its degree is at most
+`m + n - d` (`RatFunc.natDegree_mul_denom_sub_num_mul_le`), so it is zero, and `h = g`. The bound is
+then an instance of `TauCeti.le_infDist_of_alternating`. In a Haar space
+(`TauCeti.inf'_abs_le_infDist_of_isHaarSpace`) the difference of two elements plays the role of
+`p q̂ - p̂ q`.
 
 ## References
 
@@ -58,6 +60,32 @@ namespace TauCeti
 
 variable {a b : ℝ} {m n : ℕ}
 
+/-- **Uniqueness of rational interpolation.** Let `r` be a rational function of type `(m, n)`
+without poles on `[a, b]`, with defect `d` in `R_{mn}`, and let `g` be the function it induces on
+`[a, b]`. A rational function `h` of type `(m, n)` without poles on `[a, b]` which agrees with `g`
+at `k ≥ m + n + 1 - d` distinct points of `[a, b]` is equal to `g`. -/
+theorem IsRationalOn.eq_of_apply_eq {r : RatFunc ℝ} (hr : IsRationalOn a b m n r)
+    {g : C(Icc a b, ℝ)} (hg : ∀ x : Icc a b, g x = r.num.eval (x : ℝ) / r.denom.eval (x : ℝ))
+    {h : C(Icc a b, ℝ)} (hh : h ∈ rationalSet a b m n) {k : ℕ}
+    (hk : m + n + 1 - rationalDefect m n r ≤ k) {z : Fin k → Icc a b}
+    (hz : Function.Injective z) (hhg : ∀ i, h (z i) = g (z i)) : h = g := by
+  obtain ⟨hnum, hden, hden₀⟩ := isRationalOn_iff.1 hr
+  obtain ⟨p, q, hp, hq, hq₀, hpq⟩ := mem_rationalSet_iff_exists_polynomial.1 hh
+  -- At a point of `[a, b]`, `h = g` exactly when `p q̂ - p̂ q` vanishes.
+  have heq (y : Icc a b) : h y = g y ↔ (p * r.denom - r.num * q).eval (y : ℝ) = 0 := by
+    rw [hpq, hg, div_eq_div_iff (hq₀ _ y.property) (hden₀ _ y.property),
+      eval_sub, eval_mul, eval_mul, sub_eq_zero]
+  -- The polynomial `p q̂ - p̂ q` has degree at most `m + n - d < k` and vanishes at the `k` points
+  -- `zᵢ`, so it is zero.
+  have hpoly : p * r.denom - r.num * q = 0 := by
+    refine eq_zero_of_natDegree_lt_card_of_eval_eq_zero _ (f := fun i ↦ (z i : ℝ))
+      (Subtype.val_injective.comp hz) (fun i ↦ (heq (z i)).1 (hhg i)) ?_
+    have := natDegree_mul_denom_sub_num_mul_le hnum hden hp hq
+    have := rationalDefect_le m n r
+    rw [Fintype.card_fin]
+    omega
+  exact ContinuousMap.ext fun y ↦ (heq y).2 (by simp [hpoly])
+
 /-- **de la Vallée Poussin's lower bound for rational approximation.** Let `r` be a rational
 function of type `(m, n)` without poles on `[a, b]`, with defect `d` in `R_{mn}`, and let `g` be
 the function it induces on `[a, b]`. Let `x₀ ≤ x₁ ≤ ⋯ ≤ x_k` be points of `[a, b]`, where
@@ -71,23 +99,8 @@ theorem le_infDist_rationalSet_of_alternating (f : C(Icc a b, ℝ)) {r : RatFunc
     (hk : m + n + 1 - rationalDefect m n r ≤ k) (x : Fin (k + 1) → Icc a b) (hx : Monotone x)
     (hsign : ∀ i : Fin k, (f - g) (x i.castSucc) * (f - g) (x i.succ) ≤ 0) {c : ℝ}
     (hc : ∀ i, c ≤ |(f - g) (x i)|) :
-    c ≤ infDist f (rationalSet a b m n) := by
-  obtain ⟨hnum, hden, hden₀⟩ := isRationalOn_iff.1 hr
-  refine le_infDist_of_alternating rationalSet_nonempty f (fun h hh z hz hhg ↦ ?_) x hx hsign hc
-  obtain ⟨p, q, hp, hq, hq₀, hpq⟩ := mem_rationalSet_iff_exists_polynomial.1 hh
-  -- At a point of `[a, b]`, `h = g` exactly when `p q̂ - p̂ q` vanishes.
-  have heq (y : Icc a b) : h y = g y ↔ (p * r.denom - r.num * q).eval (y : ℝ) = 0 := by
-    rw [hpq, hg, div_eq_div_iff (hq₀ _ y.property) (hden₀ _ y.property),
-      eval_sub, eval_mul, eval_mul, sub_eq_zero]
-  -- The polynomial `p q̂ - p̂ q` has degree at most `m + n - d < k` and vanishes at the `k` points
-  -- `zᵢ`, so it is zero.
-  have hpoly : p * r.denom - r.num * q = 0 := by
-    refine eq_zero_of_natDegree_lt_card_of_eval_eq_zero _ (f := fun i ↦ (z i : ℝ))
-      (Subtype.val_injective.comp hz.injective) (fun i ↦ (heq (z i)).1 (hhg i)) ?_
-    have := natDegree_mul_denom_sub_num_mul_le hnum hden hp hq
-    have := rationalDefect_le m n r
-    rw [Fintype.card_fin]
-    omega
-  exact ContinuousMap.ext fun y ↦ (heq y).2 (by simp [hpoly])
+    c ≤ infDist f (rationalSet a b m n) :=
+  le_infDist_of_alternating rationalSet_nonempty f
+    (fun _ hh _ hz hhg ↦ hr.eq_of_apply_eq hg hh hk hz.injective hhg) x hx hsign hc
 
 end TauCeti
