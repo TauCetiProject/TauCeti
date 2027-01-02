@@ -272,8 +272,13 @@ def unitGaussian : FeichtingerAlgebra E :=
 theorem norm_unitGaussian : ‖unitGaussian E‖ = 2 ^ finrank ℝ E := by
   rw [norm_eq_integral_norm_stft, toL2_unitGaussian, integral_norm_stft_unitGaussian]
 
+variable (E) in
+/-- The unit Gaussian window is a nonzero element of Feichtinger's algebra. -/
+theorem unitGaussian_ne_zero : unitGaussian E ≠ 0 := fun h ↦ by
+  simpa [norm_unitGaussian] using congrArg norm h
+
 instance : Nontrivial (FeichtingerAlgebra E) :=
-  ⟨⟨unitGaussian E, 0, fun h ↦ by simpa [norm_unitGaussian] using congrArg norm h⟩⟩
+  ⟨⟨unitGaussian E, 0, unitGaussian_ne_zero E⟩⟩
 
 end FeichtingerAlgebra
 
