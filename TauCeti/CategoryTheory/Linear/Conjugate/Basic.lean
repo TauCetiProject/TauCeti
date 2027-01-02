@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
@@ -44,8 +45,8 @@ The monoidal, braided and rigid structures of the conjugate are in
 
 ## Main definitions
 
-* `TauCeti.CategoryTheory.Conjugate γ C`: the conjugate category, with its `Preadditive` and
-  `Linear k` instances.
+* `TauCeti.CategoryTheory.Conjugate γ C`: the conjugate category, with its `Preadditive`,
+  `Abelian` and `Linear k` instances.
 * `TauCeti.CategoryTheory.Conjugate.of`, `TauCeti.CategoryTheory.Conjugate.unof`: the passage of
   objects between `C` and its conjugate.
 * `TauCeti.CategoryTheory.Conjugate.homEquiv`: the identity on morphisms, an equivalence that is
@@ -108,6 +109,11 @@ objects `of γ C X`. -/
 protected def rec {motive : Conjugate γ C → Sort*} (of : ∀ X : C, motive (of γ C X))
     (X : Conjugate γ C) : motive X :=
   of (unof γ C X)
+
+@[simp]
+theorem rec_of {motive : Conjugate γ C → Sort*} (f : ∀ X : C, motive (of γ C X)) (X : C) :
+    Conjugate.rec γ C f (of γ C X) = f X :=
+  (rfl)
 
 end Objects
 
@@ -265,6 +271,14 @@ instance : (equivalence γ C).inverse.Additive where
   map_add := (rfl)
 
 end Preadditive
+
+section Abelian
+
+variable (C : Type u₁) [Category.{v₁} C] [Abelian C]
+
+instance : Abelian (Conjugate γ C) := inferInstanceAs (Abelian C)
+
+end Abelian
 
 section Linear
 
@@ -463,9 +477,11 @@ theorem conjugate_map (F : C ⥤ D) (γ : k ≃+* k) {X Y : C} (f : X ⟶ Y) :
 
 variable (C) in
 /-- Conjugation of functors preserves identities. -/
+@[simp]
 theorem conjugate_id (γ : k ≃+* k) : (𝟭 C).conjugate γ = 𝟭 (Conjugate γ C) := (rfl)
 
 /-- Conjugation of functors preserves composition. -/
+@[simp]
 theorem conjugate_comp (F : C ⥤ D) (G : D ⥤ E) (γ : k ≃+* k) :
     (F ⋙ G).conjugate γ = F.conjugate γ ⋙ G.conjugate γ :=
   (rfl)
