@@ -31,6 +31,8 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 
 * `Subgroup.HasIwahoriFactorization`: the unique factorization `K = (K ∩ N) φ(K_M) (K ∩ N')`.
 * `Subgroup.positiveSubmonoid`: the submonoid of positive elements of `M`.
+* `Subgroup.positiveIndex`: the index character `a ↦ [K ∩ N : a (K ∩ N) a⁻¹]` of the positive
+  elements.
 
 ## Main results
 
@@ -59,6 +61,10 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
   `Subgroup.HasIwahoriFactorization.relIndex_conjAct_mul_smul`: this index is multiplicative on the
   elements `g` with these properties that also conjugate `K ∩ N` into itself, as `φ(a)` does for
   `a` positive.
+* `Subgroup.relIndex_conjAct_mul_smul_of_le`: the index `[L : g L g⁻¹]` is multiplicative on the
+  elements `g` that conjugate a subgroup `L` into itself.
+* `Subgroup.HasIwahoriFactorization.positiveIndex_eq_relIndex`: the index character is the number of
+  left cosets of `K` in `K φ(a) K` if `a⁻¹` conjugates `N` and `K_M` into themselves.
 
 ## References
 
@@ -386,6 +392,16 @@ theorem subset_mul_conjAct_mul_smul {g g' : G}
   · have hx' : x = g * (n' * y) * g⁻¹ := by simp [show n' * y = _ from hxy, mul_assoc]
     simp [hx', mul_assoc]
 
+/-- **Multiplicativity of the index.** If conjugation by `g` and by `g'` maps the subgroup `L` into
+itself, then `[L : g g' L (g g')⁻¹] = [L : g L g⁻¹] [L : g' L g'⁻¹]`. -/
+theorem relIndex_conjAct_mul_smul_of_le {L : Subgroup G} {g g' : G}
+    (hg : ConjAct.toConjAct g • L ≤ L) (hg' : ConjAct.toConjAct g' • L ≤ L) :
+    (ConjAct.toConjAct (g * g') • L).relIndex L =
+      (ConjAct.toConjAct g • L).relIndex L * (ConjAct.toConjAct g' • L).relIndex L := by
+  rw [ConjAct.toConjAct_mul, mul_smul,
+    ← relIndex_mul_relIndex _ _ _ (pointwise_smul_le_pointwise_smul_iff.2 hg') hg,
+    relIndex_pointwise_smul, mul_comm]
+
 /-- **Multiplicativity of the index.** Let `K ⊆ (K ∩ N) (g K g⁻¹)`, and let conjugation by `g` map
 `K ∩ N` into itself and conjugation by `g⁻¹` map `N` into itself, and let the same hold for `g'`.
 Then `[K : K ∩ g g' K (g g')⁻¹] = [K : K ∩ g K g⁻¹] [K : K ∩ g' K g'⁻¹]`. -/
@@ -398,13 +414,9 @@ theorem relIndex_conjAct_mul_smul_eq_of_subset_mul {g g' : G}
       (ConjAct.toConjAct g • K).relIndex K * (ConjAct.toConjAct g' • K).relIndex K := by
   have hN (n : G) (hn : n ∈ N) : (g * g')⁻¹ * n * (g * g') ∈ N := by
     simpa only [mul_inv_rev, mul_assoc] using hgN' _ (hgN n hn)
-  have hle : ConjAct.toConjAct g • ConjAct.toConjAct g' • (K ⊓ N) ≤
-      ConjAct.toConjAct g • (K ⊓ N) :=
-    pointwise_smul_le_pointwise_smul_iff.2 hgK'
   rw [relIndex_conjAct_smul_eq_of_subset_mul (subset_mul_conjAct_mul_smul hg hgK hg') hN,
-    ConjAct.toConjAct_mul, mul_smul, ← relIndex_mul_relIndex _ _ _ hle hgK, relIndex_pointwise_smul,
-    relIndex_conjAct_smul_eq_of_subset_mul hg hgN, relIndex_conjAct_smul_eq_of_subset_mul hg' hgN',
-    mul_comm]
+    relIndex_conjAct_mul_smul_of_le hgK hgK', relIndex_conjAct_smul_eq_of_subset_mul hg hgN,
+    relIndex_conjAct_smul_eq_of_subset_mul hg' hgN']
 
 /-- **The index is multiplicative on positive elements.** If `K` has an Iwahori factorization, then
 `[K : K ∩ ab K (ab)⁻¹] = [K : K ∩ a K a⁻¹] [K : K ∩ b K b⁻¹]` for positive elements `a` and `b`
@@ -419,5 +431,41 @@ theorem HasIwahoriFactorization.relIndex_conjAct_mul_smul (h : K.HasIwahoriFacto
   exact relIndex_conjAct_mul_smul_eq_of_subset_mul (h.subset_mul_conjAct_smul ha haK)
     (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha) haN (h.subset_mul_conjAct_smul hb hbK)
     (conjAct_smul_inf_le_of_mem_positiveSubmonoid hb) hbN
+
+variable (K N N' φ) in
+/-- **The index character** of the positive elements: the index `[K ∩ N : a (K ∩ N) a⁻¹]`, which is
+multiplicative in the positive element `a`. For the unipotent radical `N` of a parabolic subgroup
+over a nonarchimedean local field and a compact open subgroup `K`, this is the inverse of the
+modulus character, by `Subgroup.conjModulus_mul_positiveIndex`. -/
+noncomputable def positiveIndex : K.positiveSubmonoid N N' φ →* ℕ where
+  toFun a := (ConjAct.toConjAct (φ a) • (K ⊓ N)).relIndex (K ⊓ N)
+  map_one' := by simp
+  map_mul' a b := by
+    rw [Submonoid.coe_mul, map_mul]
+    exact relIndex_conjAct_mul_smul_of_le (conjAct_smul_inf_le_of_mem_positiveSubmonoid a.property)
+      (conjAct_smul_inf_le_of_mem_positiveSubmonoid b.property)
+
+/-- The defining formula of the index character. -/
+theorem positiveIndex_apply (a : K.positiveSubmonoid N N' φ) :
+    K.positiveIndex N N' φ a = (ConjAct.toConjAct (φ a) • (K ⊓ N)).relIndex (K ⊓ N) :=
+  (rfl)
+
+/-- The index character is trivial on the elements of `K_M` that normalize `N`. -/
+theorem positiveIndex_eq_one {a : K.positiveSubmonoid N N' φ} (ha : (a : M) ∈ K.comap φ)
+    (haN : φ a ∈ normalizer (N : Set G)) : K.positiveIndex N N' φ a = 1 := by
+  rw [positiveIndex_apply, relIndex_eq_one]
+  intro n hn
+  rw [mem_conjAct_smul_iff]
+  exact ⟨K.mul_mem (K.mul_mem (K.inv_mem ha) hn.1) ha, (mem_normalizer_iff''.1 haN n).1 hn.2⟩
+
+/-- If conjugation by the inverse of the positive element `a` maps `N` and `φ⁻¹(K)` into themselves,
+then the index character at `a` is `[K : K ∩ a K a⁻¹]`, the number of left cosets of `K` in
+`K φ(a) K`. -/
+theorem HasIwahoriFactorization.positiveIndex_eq_relIndex (h : K.HasIwahoriFactorization N N' φ)
+    (a : K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, (a : M)⁻¹ * m * a ∈ K.comap φ)
+    (haN : ∀ n ∈ N, (φ a)⁻¹ * n * φ a ∈ N) :
+    K.positiveIndex N N' φ a = (ConjAct.toConjAct (φ a) • K).relIndex K := by
+  rw [positiveIndex_apply,
+    relIndex_conjAct_smul_eq_of_subset_mul (h.subset_mul_conjAct_smul a.property haK) haN]
 
 end Subgroup
