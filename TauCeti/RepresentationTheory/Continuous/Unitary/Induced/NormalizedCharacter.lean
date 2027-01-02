@@ -83,7 +83,7 @@ probability measure on `K`. It is the space of the compact picture of the unitar
 induction of any unitary character of `P` that is trivial on `P ∩ K`. -/
 abbrev normalizedInductionSpace (P K : Subgroup G) [CompactSpace ↥K] [BorelSpace ↥K] :
     Submodule ℂ (Lp ℂ 2 (haarProb ↥K)) :=
-  ((leftRegularLp ℂ ↥K).restrict (P.subgroupOf K).subtype).invariants
+  (((haarProb ↥K).leftRegular ℂ ℂ 2).restrict (P.subgroupOf K).subtype).invariants
 
 /-- An element of `L²(K)` lies in `Subgroup.normalizedInductionSpace P K` if and only if it
 is almost everywhere invariant under left multiplication by each element of `P ∩ K`. -/
@@ -91,14 +91,14 @@ theorem mem_normalizedInductionSpace_iff (P K : Subgroup G) [CompactSpace ↥K] 
     (v : Lp ℂ 2 (haarProb ↥K)) :
     v ∈ P.normalizedInductionSpace K ↔
       ∀ m : P.subgroupOf K, (fun k ↦ v ((m : ↥K) * k)) =ᵐ[haarProb ↥K] v :=
-  mem_invariants_restrict_leftRegularLp_iff _ v
+  (haarProb ↥K).mem_invariants_restrict_leftRegular_iff 2 _
 
 /-- The class of a continuous left `(P ∩ K)`-invariant function on `K` lies in
 `Subgroup.normalizedInductionSpace P K`. -/
 theorem toLp_mem_normalizedInductionSpace (P K : Subgroup G) [CompactSpace ↥K] [BorelSpace ↥K]
     (f : C(↥K, ℂ)) (hf : ∀ (m : P.subgroupOf K) (k : ↥K), f ((m : ↥K) * k) = f k) :
     ContinuousMap.toLp 2 (haarProb ↥K) ℂ f ∈ P.normalizedInductionSpace K :=
-  toLp_mem_invariants_restrict_leftRegularLp _ f hf
+  toLp_mem_invariants_restrict_leftRegular 2 _ f hf
 
 /-- The classes of the continuous left `(P ∩ K)`-invariant functions on `K` are dense in
 `Subgroup.normalizedInductionSpace P K`. With
@@ -109,10 +109,10 @@ theorem denseRange_toLp_normalizedInductionSpace (P K : Subgroup G) [CompactSpac
       (⟨ContinuousMap.toLp 2 (haarProb ↥K) ℂ f.val,
         P.toLp_mem_normalizedInductionSpace K f.val f.property⟩ :
         P.normalizedInductionSpace K) := by
-  refine (denseRange_invariantsToLp ℂ (P.subgroupOf K)).mono ?_
+  refine (denseRange_invariantsToLp ℂ ℂ (p := 2) (P.subgroupOf K) ENNReal.ofNat_ne_top).mono ?_
   rintro _ ⟨f, rfl⟩
   exact ⟨⟨f, (ContRepresentation.mem_coindV_trivial_subgroupSubtype_iff _ _).mp f.property⟩,
-    Subtype.ext (coe_invariantsToLp _ f).symm⟩
+    Subtype.ext (coe_invariantsToLp _ _ f).symm⟩
 
 /-! ### Continuous invariant functions on `K` -/
 
@@ -135,9 +135,13 @@ private theorem invContinuousSubmodule_apply_mul (f : invContinuousSubmodule P K
 
 variable [CompactSpace ↥K] [BorelSpace ↥K]
 
+private theorem denseRange_invariantsToLp_two :
+    DenseRange (invariantsToLp ℂ ℂ 2 (P.subgroupOf K)) :=
+  denseRange_invariantsToLp ℂ ℂ (P.subgroupOf K) ENNReal.ofNat_ne_top
+
 private theorem inner_invariantsToLp (f₁ f₂ : invContinuousSubmodule P K) :
-    ⟪invariantsToLp ℂ (P.subgroupOf K) f₁,
-        invariantsToLp ℂ (P.subgroupOf K) f₂⟫_ℂ =
+    ⟪invariantsToLp ℂ ℂ 2 (P.subgroupOf K) f₁,
+        invariantsToLp ℂ ℂ 2 (P.subgroupOf K) f₂⟫_ℂ =
       ∫ k : ↥K, f₂.val k * starRingEnd ℂ (f₁.val k) ∂haarProb ↥K := by
   rw [Submodule.coe_inner, coe_invariantsToLp, coe_invariantsToLp,
     ContinuousMap.inner_toLp]
@@ -172,7 +176,8 @@ private theorem trivial_eq_normalizedCharacter (x : ↥(P ⊓ K)) :
       normalizedCharacter P χ (inclusion inf_le_left x) := by
   have h : modularCharacter (inclusion inf_le_left x : ↥P) = 1 :=
     modularCharacter_eq_one_of_coe_mem_topologicalClosure
-      (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›) (K.le_topologicalClosure x.property.2)
+      (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›).closure
+      (K.le_topologicalClosure x.property.2)
   ext
   simp [normalizedCharacter_apply, h, hχ (inclusion inf_le_left x) x.property.2]
 
@@ -225,7 +230,7 @@ private def act (g : G) : invContinuousSubmodule P K →ₗ[ℂ] invContinuousSu
     (ContRepresentation.mem_coindV_trivial_subgroupSubtype_iff _ _).mpr fun m k ↦ by
       have h := extend_mul_left P K χ hχ hPK f ⟨(m : ↥K), m.property⟩ ((k : G) * g)
       rw [hχ _ (m : ↥K).property, modularCharacter_eq_one_of_coe_mem_topologicalClosure (H := P)
-        (a := ⟨(m : ↥K), m.property⟩) (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›)
+        (a := ⟨(m : ↥K), m.property⟩) (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›).closure
         (K.le_topologicalClosure (m : ↥K).property)] at h
       simpa [mul_assoc] using h⟩
   map_add' _ _ := by ext; simp
@@ -260,8 +265,8 @@ private theorem norm_invariantsToLp_act [BorelSpace G] [LocallyCompactSpace G] [
     (hχ : ∀ p : ↥P, (p : G) ∈ K → χ p = 1) (hG : (modularCharacter : G →* ℝ≥0) = 1)
     (hPK : (P : Set G) * (K : Set G) = univ) (g : G)
     (f : invContinuousSubmodule P K) :
-    ‖invariantsToLp ℂ (P.subgroupOf K) (act P K χ hχ hPK g f)‖ =
-      ‖invariantsToLp ℂ (P.subgroupOf K) f‖ := by
+    ‖invariantsToLp ℂ ℂ 2 (P.subgroupOf K) (act P K χ hχ hPK g f)‖ =
+      ‖invariantsToLp ℂ ℂ 2 (P.subgroupOf K) f‖ := by
   have hc := continuous_extend P K χ hχ hPK f
   -- The function `|F|²` on `G` transforms under `P` by `δ_P`.
   have h := P.integral_mul_right_eq_of_modularCharacter_smul K hG hPK (haarProb ↥K)
@@ -290,7 +295,7 @@ private def invOne : invContinuousSubmodule P K := ⟨1,
 
 /-- The spherical vector `e_K`: the constant function `1` on `K`. -/
 def normalizedInductionSphericalVector : P.normalizedInductionSpace K :=
-  invariantsToLp ℂ (P.subgroupOf K) (invOne P K)
+  invariantsToLp ℂ ℂ 2 (P.subgroupOf K) (invOne P K)
 
 /-- As an element of `L²(K)`, the vector `e_K` is the class of the constant function `1`. -/
 @[simp]
@@ -321,15 +326,15 @@ private def actLp (χ : ↥P →ₜ* Circle)
     (hχ : ∀ p : ↥P, (p : G) ∈ K → χ p = 1) (hG : (modularCharacter : G →* ℝ≥0) = 1)
     (hPK : (P : Set G) * (K : Set G) = univ) (g : G) :
     P.normalizedInductionSpace K →ₗᵢ[ℂ] P.normalizedInductionSpace K :=
-  ((invariantsToLp ℂ (P.subgroupOf K)).toLinearMap.comp (act P K χ hχ hPK g)).extendOfIsometry
-    (denseRange_invariantsToLp ℂ (P.subgroupOf K)) (norm_invariantsToLp_act P K χ hχ hG hPK g)
+  ((invariantsToLp ℂ ℂ 2 (P.subgroupOf K)).toLinearMap.comp (act P K χ hχ hPK g)).extendOfIsometry
+    (denseRange_invariantsToLp_two P K) (norm_invariantsToLp_act P K χ hχ hG hPK g)
 
 private theorem actLp_invariantsToLp (χ : ↥P →ₜ* Circle)
     (hχ : ∀ p : ↥P, (p : G) ∈ K → χ p = 1) (hG : (modularCharacter : G →* ℝ≥0) = 1)
     (hPK : (P : Set G) * (K : Set G) = univ) (g : G) (f : invContinuousSubmodule P K) :
-    actLp P K χ hχ hG hPK g (invariantsToLp ℂ (P.subgroupOf K) f) =
-      invariantsToLp ℂ (P.subgroupOf K) (act P K χ hχ hPK g f) :=
-  LinearMap.extendOfIsometry_eq _ (denseRange_invariantsToLp ℂ (P.subgroupOf K))
+    actLp P K χ hχ hG hPK g (invariantsToLp ℂ ℂ 2 (P.subgroupOf K) f) =
+      invariantsToLp ℂ ℂ 2 (P.subgroupOf K) (act P K χ hχ hPK g f) :=
+  LinearMap.extendOfIsometry_eq _ (denseRange_invariantsToLp_two P K)
     (norm_invariantsToLp_act P K χ hχ hG hPK g) f
 
 /-- **The unitary normalized induction `π` from `P` to `G` of a unitary character `χ`** that is
@@ -344,12 +349,12 @@ def normalizedInduction (χ : ↥P →ₜ* Circle)
     { toFun g := (actLp P K χ hχ hG hPK g).toContinuousLinearMap
       map_one' := by
         refine ContinuousLinearMap.ext <| congrFun <|
-          (denseRange_invariantsToLp ℂ (P.subgroupOf K)).equalizer (by fun_prop) (by fun_prop) <|
+          (denseRange_invariantsToLp_two P K).equalizer (by fun_prop) (by fun_prop) <|
             funext fun f ↦ ?_
         simp [actLp_invariantsToLp, act_one]
       map_mul' g₁ g₂ := by
         refine ContinuousLinearMap.ext <| congrFun <|
-          (denseRange_invariantsToLp ℂ (P.subgroupOf K)).equalizer (by fun_prop) (by fun_prop) <|
+          (denseRange_invariantsToLp_two P K).equalizer (by fun_prop) (by fun_prop) <|
             funext fun f ↦ ?_
         simp [actLp_invariantsToLp, act_mul] }
 
@@ -364,8 +369,8 @@ private theorem normalizedInduction_invariantsToLp
     (hχ : ∀ p : ↥P, (p : G) ∈ K → χ p = 1) (hG : (modularCharacter : G →* ℝ≥0) = 1)
     (hPK : (P : Set G) * (K : Set G) = univ) (g : G)
     (f : invContinuousSubmodule P K) :
-    P.normalizedInduction K χ hχ hG hPK g (invariantsToLp ℂ (P.subgroupOf K) f) =
-      invariantsToLp ℂ (P.subgroupOf K) (act P K χ hχ hPK g f) := by
+    P.normalizedInduction K χ hχ hG hPK g (invariantsToLp ℂ ℂ 2 (P.subgroupOf K) f) =
+      invariantsToLp ℂ ℂ 2 (P.subgroupOf K) (act P K χ hχ hPK g f) := by
   rw [normalizedInduction_apply, actLp_invariantsToLp]
 
 /-- The formula for `π(g)` on a continuous left `(P ∩ K)`-invariant function `f` on `K`: for almost
@@ -384,8 +389,8 @@ theorem coeFn_normalizedInduction_apply_toLp (χ : ↥P →ₜ* Circle)
     ⟨f, (ContRepresentation.mem_coindV_trivial_subgroupSubtype_iff _ _).mpr hf⟩
   have hf' : (⟨ContinuousMap.toLp 2 (haarProb ↥K) ℂ f,
       P.toLp_mem_normalizedInductionSpace K f hf⟩ : P.normalizedInductionSpace K) =
-      invariantsToLp ℂ (P.subgroupOf K) f' :=
-    Subtype.ext (coe_invariantsToLp _ f').symm
+      invariantsToLp ℂ ℂ 2 (P.subgroupOf K) f' :=
+    Subtype.ext (coe_invariantsToLp _ _ f').symm
   rw [hf', normalizedInduction_invariantsToLp, coe_invariantsToLp]
   filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (haarProb ↥K) (𝕜 := ℂ)
     (act P K χ hχ hPK g f').val] with k hk p l hkl
@@ -406,7 +411,7 @@ theorem continuous_normalizedInduction_apply (χ : ↥P →ₜ* Circle)
     (hPK : (P : Set G) * (K : Set G) = univ) (v : P.normalizedInductionSpace K) :
     Continuous fun g : G ↦ P.normalizedInduction K χ hχ hG hPK g v := by
   refine (P.normalizedInduction K χ hχ hG hPK).continuous_apply_of_dense
-    (denseRange_invariantsToLp ℂ (P.subgroupOf K)) (forall_mem_range.mpr fun f ↦ ?_) v
+    (denseRange_invariantsToLp_two P K) (forall_mem_range.mpr fun f ↦ ?_) v
   simp only [normalizedInduction_invariantsToLp]
   let F : C(G × ↥K, ℂ) :=
     ⟨fun x ↦ (extend P K χ hχ hPK f).val ((x.2 : G) * x.1),

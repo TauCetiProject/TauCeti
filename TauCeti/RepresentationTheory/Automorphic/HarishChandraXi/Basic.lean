@@ -164,7 +164,7 @@ private theorem cosetCompatible_modularRepresentation :
     (modularRepresentation P).CosetCompatible P.subtype (fun _ : Unit ↦ 1) K fun _ ↦ 1 :=
   (Representation.cosetCompatible_iff _ _ _ _ _).mpr fun p _ _ hp ↦ by
     have h := modularCharacter_eq_one_of_coe_mem_topologicalClosure (a := p)
-      (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›)
+      (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›).closure
       (K.le_topologicalClosure (by simpa using hp))
     rw [modularRepresentation_apply, h, NNReal.coe_one, one_mul]
 
@@ -231,7 +231,7 @@ theorem continuousOn_harishChandraRho :
     rw [eq_mul_inv_of_mul_eq (hpk g)]
     simpa [mul_assoc] using K.mul_mem l.property (K.inv_mem (k g).property)
   rw [Set.domRestrict_apply, hρ g, modularCharacter_eq_of_inv_mul_mem_topologicalClosure
-    (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›) hmem]
+    (isCompact_iff_compactSpace.mpr ‹CompactSpace ↥K›).closure hmem]
   exact (((NNReal.continuous_coe.comp TauCeti.continuous_modularCharacter).tendsto q).comp
     hq).congr fun x ↦ (hρ x).symm
 

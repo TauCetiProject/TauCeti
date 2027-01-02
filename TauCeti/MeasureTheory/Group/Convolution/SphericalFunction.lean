@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Group.Integral
 public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
-import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.RepresentationTheory.Compact.Haar
@@ -138,11 +137,12 @@ theorem isSphericalFunction_iff [MeasurableMul G] [IsProbabilityMeasure ν]
 open scoped Pointwise in
 /-- **Harish-Chandra's integral formula for spherical functions.** Let `G = P K` with `K` compact,
 and let `f` be a continuous right `K`-invariant function with `f 1 = 1` and `f (p * g) = f p * f g`
-for `p ∈ P`; so `f (p * k) = ψ p` for a character `ψ` of `P` that is trivial on `P ∩ K`. Then
+for `p ∈ P`. If `P` is a subgroup, this means that `f (p * k) = ψ p` for a character `ψ` of `P` that
+is trivial on `P ∩ K`; but `P` can be any subset of `G`. Then
 `g ↦ ∫ k, f (k * g) ∂ν` is a spherical function, for every left invariant probability measure `ν`
 on `K`. -/
-theorem isSphericalFunction_integral_mul [IsTopologicalGroup G] {P : Subgroup G} [CompactSpace K]
-    [BorelSpace K] (hPK : (P : Set G) * (K : Set G) = univ) (ν : Measure K)
+theorem isSphericalFunction_integral_mul [IsTopologicalGroup G] {P : Set G} [CompactSpace K]
+    [BorelSpace K] (hPK : P * (K : Set G) = univ) (ν : Measure K)
     [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant] {f : G → 𝕜} (hf : Continuous f)
     (hf_one : f 1 = 1) (hfK : ∀ g, ∀ k ∈ K, f (g * k) = f g)
     (hfP : ∀ p ∈ P, ∀ g, f (p * g) = f p * f g) :
@@ -160,10 +160,10 @@ theorem isSphericalFunction_integral_mul [IsTopologicalGroup G] {P : Subgroup G}
     simp [h]
   -- If `x = p * m` with `p ∈ P` and `m ∈ K`, then `f (x * k * y) = f x * f (m * k * y)`.
   have hint (x : G) : ∫ k : K, f (x * (k * y)) ∂ν = f x * ∫ k : K, f (k * y) ∂ν := by
-    obtain ⟨p, m, rfl⟩ := exists_mul_eq_of_mul_eq_univ hPK x
-    rw [hfK _ _ m.property, ← integral_mul_left_eq_self (fun k : K ↦ f (k * y)) m,
+    obtain ⟨p, hp, m, hm, rfl⟩ := Set.mem_mul.mp (hPK ▸ mem_univ x)
+    rw [hfK _ _ hm, ← integral_mul_left_eq_self (fun k : K ↦ f (k * y)) ⟨m, hm⟩,
       ← integral_const_mul]
-    simp only [mul_assoc, hfP _ p.property, coe_mul]
+    simp only [mul_assoc, hfP _ hp, coe_mul]
   have hc : Continuous (Function.uncurry fun k l : K ↦ f (l * x * (k * y))) := by
     unfold Function.uncurry; fun_prop
   calc ∫ k : K, ∫ l : K, f (l * (x * k * y)) ∂ν ∂ν

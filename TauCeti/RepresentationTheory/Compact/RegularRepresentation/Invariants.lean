@@ -16,87 +16,103 @@ import TauCeti.RepresentationTheory.Continuous.Average
 /-!
 # Functions on a compact group invariant under a subgroup
 
-Let `G` be a compact group and `H` a subgroup of `G`. This file describes the space `L²(G)^H` of
-left `H`-invariant functions in `L²(G)`, for the normalized Haar measure, as the invariants of the
-restriction to `H` of the left regular representation `TauCeti.leftRegularLp`. The main result is
-that the continuous left `H`-invariant functions are dense in it. The subgroup `H` need not be
-closed.
+Let `G` be a compact group, `H` a subgroup of `G` and `E` a normed space. This file describes the
+space `Lᵖ(G, E)^H` of left `H`-invariant functions in `Lᵖ(G, E)`, for the normalized Haar measure,
+as the invariants of the restriction to `H` of the left regular representation
+`MeasureTheory.Measure.leftRegular`. The main result is that the continuous left `H`-invariant
+functions are dense in it, for `1 ≤ p < ∞` and `E` complete. The subgroup `H` need not be closed.
 
-The space `C(G)^H` of continuous left `H`-invariant functions is Mathlib's
-`ContRepresentation.coindV`, for the trivial representation of `H` and the inclusion of `H` in `G`.
+The space `C(G, E)^H` of continuous left `H`-invariant functions is Mathlib's
+`ContRepresentation.coindV`, for the trivial representation of `H` on `E` and the inclusion of `H`
+in `G`.
+
+For `p = 2` and scalar values, `MeasureTheory.Measure.leftRegular` is `TauCeti.leftRegularLp`
+(`TauCeti.leftRegularLp_eq_leftRegular`).
 
 ## Main definitions
 
-* `TauCeti.invariantsToLp`: the map from `C(G)^H` to `L²(G)^H`.
+* `TauCeti.invariantsToLp`: the map from `C(G, E)^H` to `Lᵖ(G, E)^H`.
 
 ## Main results
 
 * `TauCeti.mem_invariants_restrict_leftRegularLp_iff`: an element `v` of `L²(G)` lies in `L²(G)^H`
-  if and only if, for every `h ∈ H`, `v (h * x) = v x` for almost every `x`.
-* `TauCeti.denseRange_invariantsToLp`: the image of `C(G)^H` is dense in `L²(G)^H`.
+  if and only if, for every `h ∈ H`, `v (h * x) = v x` for almost every `x`. The criterion for
+  `Lᵖ(G, E)` is `MeasureTheory.Measure.mem_invariants_restrict_leftRegular_iff`.
+* `TauCeti.denseRange_invariantsToLp`: the image of `C(G, E)^H` is dense in `Lᵖ(G, E)^H`.
 -/
 
 public section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace TauCeti
 
-variable {𝕜 G : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G]
-  [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
-  (H : Subgroup G)
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [MeasurableSpace G] [BorelSpace G]
 
 /-- An element of `L²(G)` is fixed by left translation by a subgroup `H` if and only if it is almost
 everywhere invariant under left multiplication by each element of `H`. -/
-theorem mem_invariants_restrict_leftRegularLp_iff (v : Lp 𝕜 2 (haarProb G)) :
+theorem mem_invariants_restrict_leftRegularLp_iff {𝕜 : Type*} [RCLike 𝕜] (H : Subgroup G)
+    (v : Lp 𝕜 2 (haarProb G)) :
     v ∈ ((leftRegularLp 𝕜 G).restrict H.subtype).invariants ↔
       ∀ h : H, (fun x ↦ v ((h : G) * x)) =ᵐ[haarProb G] v := by
   rw [leftRegularLp_eq_leftRegular]
   exact (haarProb G).mem_invariants_restrict_leftRegular_iff 2 H.subtype
 
-/-- The class in `L²(G)` of a continuous left `H`-invariant function is fixed by left translation by
-`H`. -/
-theorem toLp_mem_invariants_restrict_leftRegularLp (f : C(G, 𝕜))
-    (hf : ∀ (h : H) (x : G), f ((h : G) * x) = f x) :
-    ContinuousMap.toLp 2 (haarProb G) 𝕜 f ∈
-      ((leftRegularLp 𝕜 G).restrict H.subtype).invariants := by
+variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  [SecondCountableTopologyEither G E] (p : ℝ≥0∞) [Fact (1 ≤ p)]
+
+/-- The class in `Lᵖ(G, E)` of a continuous function that is invariant under left multiplication by
+each `φ h`, for a homomorphism `φ : H →* G`, is fixed by left translation by each `φ h`. -/
+theorem toLp_mem_invariants_restrict_leftRegular {H : Type*} [Monoid H] (φ : H →* G) (f : C(G, E))
+    (hf : ∀ (h : H) (x : G), f (φ h * x) = f x) :
+    ContinuousMap.toLp p (haarProb G) 𝕜 f ∈
+      (((haarProb G).leftRegular 𝕜 E p).restrict φ).invariants := by
   refine (ContRepresentation.mem_invariants _).mpr fun h ↦ ?_
-  rw [ContRepresentation.restrict_apply_apply, H.coe_subtype, leftRegularLp_toLp]
+  rw [ContRepresentation.restrict_apply_apply, Measure.leftRegular_apply]
+  refine (Lp.compMeasurePreserving_toLp 𝕜 f (.mulLeft (φ h)⁻¹)
+    (measurePreserving_mul_left (haarProb G) (φ h)⁻¹)).trans ?_
   congr 1
   ext x
-  rw [ContinuousMap.comp_apply, ContinuousMap.coe_mulLeft, ← H.coe_inv, hf]
+  rw [ContinuousMap.comp_apply, ContinuousMap.coe_mulLeft, ← hf h, mul_inv_cancel_left]
 
-variable (𝕜) in
-/-- The map from the space `C(G)^H` of continuous left `H`-invariant functions to `L²(G)^H`. -/
+variable (H : Subgroup G)
+
+variable (𝕜 E) in
+/-- The map from the space `C(G, E)^H` of continuous left `H`-invariant functions to
+`Lᵖ(G, E)^H`. -/
 noncomputable def invariantsToLp :
-    (ContRepresentation.trivial 𝕜 H 𝕜).coindV (ContinuousMonoidHom.subgroupSubtype H) →L[𝕜]
-      ((leftRegularLp 𝕜 G).restrict H.subtype).invariants :=
-  ((ContinuousMap.toLp 2 (haarProb G) 𝕜).comp (Submodule.subtypeL _)).codRestrict _ fun f ↦ by
+    (ContRepresentation.trivial 𝕜 H E).coindV (ContinuousMonoidHom.subgroupSubtype H) →L[𝕜]
+      (((haarProb G).leftRegular 𝕜 E p).restrict H.subtype).invariants :=
+  ((ContinuousMap.toLp p (haarProb G) 𝕜).comp (Submodule.subtypeL _)).codRestrict _ fun f ↦ by
     rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
-    exact toLp_mem_invariants_restrict_leftRegularLp H _
+    exact toLp_mem_invariants_restrict_leftRegular p H.subtype _
       ((ContRepresentation.mem_coindV_trivial_subgroupSubtype_iff H _).mp f.property)
 
-/-- As an element of `L²(G)`, the image of `f` is the class of `f`. -/
+/-- As an element of `Lᵖ(G, E)`, the image of `f` is the class of `f`. -/
 @[simp]
 theorem coe_invariantsToLp
-    (f : (ContRepresentation.trivial 𝕜 H 𝕜).coindV (ContinuousMonoidHom.subgroupSubtype H)) :
-    (invariantsToLp 𝕜 H f : Lp 𝕜 2 (haarProb G)) = ContinuousMap.toLp 2 (haarProb G) 𝕜 f := by
+    (f : (ContRepresentation.trivial 𝕜 H E).coindV (ContinuousMonoidHom.subgroupSubtype H)) :
+    (invariantsToLp 𝕜 E p H f : Lp E p (haarProb G)) =
+      ContinuousMap.toLp p (haarProb G) 𝕜 f := by
   rw [invariantsToLp, ContinuousLinearMap.coe_codRestrict_apply, ContinuousLinearMap.comp_apply,
     Submodule.subtypeL_apply]
 
-variable (𝕜) in
-/-- **The continuous left `H`-invariant functions are dense in `L²(G)^H`**, for every subgroup `H`
-of the compact group `G`. -/
-theorem denseRange_invariantsToLp : DenseRange (invariantsToLp 𝕜 H) := by
+variable (𝕜 E) {p} in
+/-- **The continuous left `H`-invariant functions are dense in `Lᵖ(G, E)^H`**, for every subgroup
+`H` of the compact group `G`, every Banach space `E` and `1 ≤ p < ∞`. -/
+theorem denseRange_invariantsToLp [NormedSpace ℝ E] [CompleteSpace E] (hp : p ≠ ∞) :
+    DenseRange (invariantsToLp 𝕜 E p H) := by
   refine Metric.denseRange_iff.mpr fun v ε hε ↦ ?_
   obtain ⟨f, hf⟩ := Metric.denseRange_iff.mp
-    (ContinuousMap.toLp_denseRange (E := 𝕜) (haarProb G) 𝕜 (by norm_num)) v.val ε hε
-  let T := ContinuousMap.toLp (E := 𝕜) 2 (haarProb G) 𝕜
-  -- `L` is the closure of `H`, and `σ` is its representation on `C(G)` by left translation.
+    (ContinuousMap.toLp_denseRange E (haarProb G) ℝ hp) v.val ε hε
+  let T := ContinuousMap.toLp (E := E) p (haarProb G) ℝ
+  -- `L` is the closure of `H`, and `σ` is its representation on `C(G, E)` by left translation.
   let L := H.topologicalClosure
   have : CompactSpace L := isCompact_iff_compactSpace.mp H.isClosed_topologicalClosure.isCompact
-  let σ := (ContRepresentation.trivial 𝕜 G 𝕜).coind₁.restrict L.subtype
-  have hσ_apply (l : L) (φ : C(G, 𝕜)) : σ l φ = φ.comp (.mulLeft (l : G)⁻¹) := by
+  let σ := (ContRepresentation.trivial ℝ G E).coind₁.restrict L.subtype
+  have hσ_apply (l : L) (φ : C(G, E)) : σ l φ = φ.comp (.mulLeft (l : G)⁻¹) := by
     ext x
     rw [ContRepresentation.restrict_apply_apply, ContRepresentation.coind₁_apply_apply,
       ContRepresentation.trivial_apply, L.coe_subtype, ContinuousMap.comp_apply,
@@ -114,9 +130,10 @@ theorem denseRange_invariantsToLp : DenseRange (invariantsToLp 𝕜 H) := by
     rw [hσ_apply, L.coe_inv, inv_inv] at hinv
     exact congr($hinv x)
   -- By strong continuity, the vector `v` is invariant under `L`.
-  have hv {g : G} (hg : g ∈ L) : leftRegularLp 𝕜 G g v.val = v.val := by
-    refine closure_minimal (t := {g : G | leftRegularLp 𝕜 G g v.val = v.val}) (fun h hh ↦ ?_)
-      (isClosed_eq (continuous_leftRegularLp_apply _) continuous_const) hg
+  have hv {g : G} (hg : g ∈ L) : (haarProb G).leftRegular 𝕜 E p g v.val = v.val := by
+    refine closure_minimal (t := {g : G | (haarProb G).leftRegular 𝕜 E p g v.val = v.val})
+      (fun h hh ↦ ?_)
+      (isClosed_eq ((haarProb G).continuous_leftRegular_apply p hp _) continuous_const) hg
     have hvh := (ContRepresentation.mem_invariants _).mp v.property ⟨h, hh⟩
     rwa [ContRepresentation.restrict_apply_apply, H.coe_subtype] at hvh
   -- The average `F` of `f` over `L` is as close to `v` as `f` is.
@@ -124,9 +141,11 @@ theorem denseRange_invariantsToLp : DenseRange (invariantsToLp 𝕜 H) := by
     rw [← T.integral_comp_comm hσ.integrable_of_compactSpace]
     refine (convex_closedBall _ _).integral_mem Metric.isClosed_closedBall (.of_forall fun l ↦ ?_)
       (T.continuous.comp hσ).integrable_of_compactSpace
-    have h := ((isUnitary_leftRegularLp 𝕜 G).isometry (l : G)).dist_eq (T f) v.val
-    rw [leftRegularLp_toLp, hv l.property, ← hσ_apply] at h
-    exact h.le
+    have h : T (σ l f) = (haarProb G).leftRegular 𝕜 E p l (T f) := by
+      rw [hσ_apply, Measure.leftRegular_apply]
+      exact (Lp.compMeasurePreserving_toLp ℝ f (.mulLeft (l : G)⁻¹) _).symm
+    rw [Metric.mem_closedBall, h, dist_eq_norm, ← hv l.property, ← map_sub,
+      Measure.norm_leftRegular_apply, hv l.property, dist_eq_norm]
   refine ⟨⟨F, (ContRepresentation.mem_coindV_trivial_subgroupSubtype_iff H F).mpr hF⟩, ?_⟩
   rw [Subtype.dist_eq, coe_invariantsToLp, dist_comm]
   exact hball.trans_lt (dist_comm v.val _ ▸ hf)
