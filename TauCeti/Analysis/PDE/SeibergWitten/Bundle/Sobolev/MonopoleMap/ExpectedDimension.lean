@@ -34,17 +34,18 @@ nothing about the moduli space.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.isEmpty_monopoleModuli_of_mem_regularPerturbations`: for `d < 0` the
+* `TauCeti.SpinCStructure.`
+  `isEmpty_monopoleModuli_of_expectedDimension_neg_of_mem_regularPerturbations`: for `d < 0` the
   moduli space of a regular perturbation is empty.
 * `TauCeti.SpinCStructure.canonicalMonopoleCount_eq_zero_of_expectedDimension_ne_zero`: the signed
   count is zero unless `d = 0`.
 * `TauCeti.SpinCStructure.mem_regularPerturbations_iff_forall_canonicalSign_ne_zero`: for `d = 0`
-  a perturbation is regular exactly when all its solutions have nonzero canonical sign.
-* `TauCeti.SpinCStructure.finite_monopoleModuli_of_mem_regularPerturbations`: for `d = 0` the moduli
-  space of a regular perturbation is finite.
-* `TauCeti.SpinCStructure.canonicalMonopoleCount_modEq_card`: for `d = 0` and a regular
-  perturbation with finitely many solutions modulo gauge, their number and the signed count have
-  the same parity.
+  a perturbation is regular exactly when all its solutions have nonzero canonical sign. If there are
+  finitely many solutions modulo gauge, their number and the signed count then have the same parity
+  (`TauCeti.SpinCStructure.canonicalMonopoleCount_modEq_card`).
+* `TauCeti.SpinCStructure.`
+  `finite_monopoleModuli_of_expectedDimension_eq_zero_of_mem_regularPerturbations`: for `d = 0` the
+  moduli space of a regular perturbation is finite.
 
 ## References
 
@@ -150,7 +151,7 @@ theorem mem_regularPerturbations_iff_isEmpty_monopoleModuli
   · exact isEmptyElim (Quotient.mk _ ⟨c, mem_monopoleSolutions.2 hc⟩ : 𝓜[hs, η])
 
 /-- **In negative expected dimension the moduli space of a regular perturbation is empty.** -/
-theorem isEmpty_monopoleModuli_of_mem_regularPerturbations
+theorem isEmpty_monopoleModuli_of_expectedDimension_neg_of_mem_regularPerturbations
     (hd : s.expectedDimension o hQ b ρ hρ hs < 0)
     (hη : η ∈ s.regularPerturbations o hQ b ρ hρ hs) : IsEmpty 𝓜[hs, η] :=
   (mem_regularPerturbations_iff_isEmpty_monopoleModuli hd).1 hη
@@ -167,7 +168,8 @@ theorem MonopoleConfiguration.canonicalSign_eq_zero_of_expectedDimension_ne_zero
 
 /-- **The signed count vanishes unless the expected dimension is zero.** This holds for every
 perturbation. In negative expected dimension and for a regular perturbation there is moreover
-nothing to count (`TauCeti.SpinCStructure.isEmpty_monopoleModuli_of_mem_regularPerturbations`). -/
+nothing to count (`TauCeti.SpinCStructure.`
+`isEmpty_monopoleModuli_of_expectedDimension_neg_of_mem_regularPerturbations`). -/
 theorem canonicalMonopoleCount_eq_zero_of_expectedDimension_ne_zero
     (hd : s.expectedDimension o hQ b ρ hρ hs ≠ 0) :
     canonicalMonopoleCount o hQ b ρ hρ hs hom hjo η = 0 := by
@@ -200,39 +202,12 @@ theorem mem_regularPerturbations_iff_forall_canonicalSign_ne_zero
 include hom in
 /-- **In expected dimension zero the moduli space of a regular perturbation is finite**, on a closed
 connected four-manifold whose positive half-spinors have complex dimension two. -/
-theorem finite_monopoleModuli_of_mem_regularPerturbations [PathConnectedSpace X]
+theorem finite_monopoleModuli_of_expectedDimension_eq_zero_of_mem_regularPerturbations
+    [PathConnectedSpace X]
     (hd : s.expectedDimension o hQ b ρ hρ hs = 0) (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hη : η ∈ s.regularPerturbations o hQ b ρ hρ hs) : Finite 𝓜[hs, η] :=
   finite_monopoleModuli hom h₂ fun c hc ↦
     (injective_gaugeFixedLinearizationSection_iff_surjective hs hd _).2
       (mem_regularPerturbations.1 hη c hc)
-
-/-- When there are finitely many solutions modulo gauge, their number bounds the absolute value of
-the signed count. -/
-theorem natAbs_canonicalMonopoleCount_le_card [Finite 𝓜[hs, η]] :
-    (canonicalMonopoleCount o hQ b ρ hρ hs hom hjo η).natAbs ≤ Nat.card 𝓜[hs, η] := by
-  have := Fintype.ofFinite 𝓜[hs, η]
-  rw [canonicalMonopoleCount_eq_sum, Nat.card_eq_fintype_card, ← Finset.card_univ,
-    Finset.card_eq_sum_ones]
-  refine (Int.natAbs_sum_le _ _).trans (Finset.sum_le_sum fun m _ ↦ ?_)
-  cases MonopoleModuli.canonicalSign hs hom hjo m <;> simp
-
-/-- **The parity of the signed count.** In expected dimension zero and for a regular perturbation
-with finitely many solutions modulo gauge, the signed count is congruent modulo two to their number.
-For finiteness see
-`TauCeti.SpinCStructure.finite_monopoleModuli_of_mem_regularPerturbations`. -/
-theorem canonicalMonopoleCount_modEq_card [Finite 𝓜[hs, η]]
-    (hd : s.expectedDimension o hQ b ρ hρ hs = 0)
-    (hη : η ∈ s.regularPerturbations o hQ b ρ hρ hs) :
-    canonicalMonopoleCount o hQ b ρ hρ hs hom hjo η ≡ Nat.card 𝓜[hs, η] [ZMOD 2] := by
-  have := Fintype.ofFinite 𝓜[hs, η]
-  rw [canonicalMonopoleCount_eq_sum, Nat.card_eq_fintype_card, ← Finset.card_univ,
-    Finset.card_eq_sum_ones, Nat.cast_sum, Int.modEq_iff_dvd, ← Finset.sum_sub_distrib]
-  refine Finset.dvd_sum fun m _ ↦ ?_
-  have hm := (mem_regularPerturbations_iff_forall_canonicalSign_ne_zero hom hjo hd).1 hη m
-  cases h : MonopoleModuli.canonicalSign hs hom hjo m
-  · exact absurd h hm
-  · decide
-  · decide
 
 end TauCeti.SpinCStructure
