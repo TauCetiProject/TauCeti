@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.NK1
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+public import TauCeti.LinearAlgebra.Matrix.Polynomial.Subst
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Polynomial.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.RingTheory.Polynomial.Nilpotent
@@ -19,7 +20,8 @@ import TauCeti.RingTheory.Polynomial.Nilpotent
 
 Let `A` be an algebra over a commutative ring `R`, and `f` a nonempty square matrix over `R`, of
 size `κ`. Since the entries of `f` are central in `A`, there is a ring homomorphism from `A[X]` to
-the `κ × κ` matrices over `A[X]` which sends `a ∈ A` to the scalar matrix `a` and `X` to `f X`.
+the `κ × κ` matrices over `A[X]` which sends `a ∈ A` to the scalar matrix `a` and `X` to `f X`
+(`Matrix.polynomialSubst`).
 Together with the Morita isomorphism it induces an endomorphism of `K₁(A[X])`, which preserves
 `NK₁(A)`. This is the operator of `f` on `NK₁(A)`.
 
@@ -35,6 +37,8 @@ matrices into compositions, and block triangular matrices into products.
 
 ## Main results
 
+* `TauCeti.algebraicNK1.coe_matrixOperator_apply`: the operator on an arbitrary class, in terms of
+  the substitution and the Morita isomorphism.
 * `TauCeti.algebraicNK1.matrixOperator_ofNilpotent`: `[1 - νX]` goes to `[1 - (ν ⊗ f)X]`.
 * `TauCeti.algebraicNK1.coe_matrixOperator_ofNilpotent`: `[1 - νX]` goes to the class of
   `det(1 - t f)` evaluated at `t = νX`.
@@ -71,50 +75,20 @@ variable {A : Type*} [Ring A] [Algebra R A]
 
 /-! ### The operator of a matrix -/
 
-variable (A) in
-/-- The substitution `X ↦ fX` of a matrix `f` over `R` for the variable, as a ring homomorphism
-from `A[X]` to the matrices over `A[X]`. -/
-private def substHom (f : Matrix κ κ R) : A[X] →+* Matrix κ κ A[X] :=
-  eval₂RingHom' ((Matrix.scalar κ).comp C) (f.map fun r ↦ monomial 1 (algebraMap R A r)) fun a ↦ by
-    rw [commute_iff_eq]
-    ext i j : 1
-    simp [C_mul_monomial, monomial_mul_C, Algebra.commutes]
-
-private theorem substHom_C (f : Matrix κ κ R) (a : A) :
-    substHom A f (C a) = diagonal fun _ ↦ C a := by
-  rw [substHom, eval₂RingHom'_apply, eval₂_C, RingHom.comp_apply, scalar_apply]
-
-private theorem substHom_X (f : Matrix κ κ R) :
-    substHom A f X = f.map fun r ↦ monomial 1 (algebraMap R A r) := by
-  rw [substHom, eval₂RingHom'_apply, eval₂_X]
-
-private theorem substHom_monomial (f : Matrix κ κ R) (a : A) :
-    substHom A f (monomial 1 a) = f.map fun r ↦ monomial 1 (r • a) := by
-  ext i j : 1
-  simp [← C_mul_X_eq_monomial, substHom_C, substHom_X, Algebra.smul_def, Algebra.commutes,
-    ← mul_assoc]
-
-private theorem mapMatrix_constantCoeff_comp_substHom (f : Matrix κ κ R) :
-    (constantCoeff (R := A)).mapMatrix.comp (substHom A f) =
-      (Matrix.scalar κ).comp constantCoeff := by
-  refine Polynomial.ringHom_ext (fun a ↦ ?_) ?_
-  · ext i j
-    obtain rfl | hij := eq_or_ne i j <;> simp [substHom_C, *]
-  · ext i j
-    simp [substHom_X]
-
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem coe_compGL_map_substHom (f : Matrix κ κ R) {ν : Matrix ι ι A} {u : GL ι A[X]}
+private theorem coe_compGL_map_polynomialSubst (f : Matrix κ κ R) {ν : Matrix ι ι A} {u : GL ι A[X]}
     (hu : (u : Matrix ι ι A[X]) = 1 - ν.map (monomial 1)) :
-    (compGL ι κ A[X] (Units.map (substHom A f).mapMatrix.toMonoidHom u) :
+    (compGL ι κ A[X] (Units.map
+      (polynomialSubst A f : A[X] →+* Matrix κ κ A[X]).mapMatrix.toMonoidHom u) :
       Matrix (ι × κ) (ι × κ) A[X]) =
       1 - (kroneckerMap (fun a r ↦ r • a) ν f).map (monomial 1) := by
   ext ⟨i, k⟩ ⟨j, l⟩ : 1
-  have h : substHom A f ((1 - ν.map (monomial 1) : Matrix ι ι A[X]) i j) k l =
+  have h : polynomialSubst A f ((1 - ν.map (monomial 1) : Matrix ι ι A[X]) i j) k l =
       (1 - (kroneckerMap (fun a r ↦ r • a) ν f).map (monomial 1) :
         Matrix (ι × κ) (ι × κ) A[X]) (i, k) (j, l) := by
-    rw [Matrix.sub_apply, map_sub, Matrix.map_apply, substHom_monomial, Matrix.sub_apply]
+    rw [Matrix.sub_apply, map_sub, Matrix.map_apply, polynomialSubst_monomial, pow_one,
+      Matrix.sub_apply]
     obtain rfl | hij := eq_or_ne i j
     · simp [Matrix.one_apply]
     · simp [hij]
@@ -129,12 +103,23 @@ the substitution `X ↦ f X`, as a ring homomorphism from `A[X]` to the matrices
 the Morita isomorphism. On symbols it sends `[1 - νX]` to `[1 - (ν ⊗ f)X]`
 (`TauCeti.algebraicNK1.matrixOperator_ofNilpotent`). -/
 def matrixOperator (f : Matrix κ κ R) : algebraicNK1 A →* algebraicNK1 A :=
-  (((AlgebraicK1.matrixEquiv A[X] κ).toMonoidHom.comp (AlgebraicK1.map (substHom A f))).comp
+  (((AlgebraicK1.matrixEquiv A[X] κ).toMonoidHom.comp
+    (AlgebraicK1.map (polynomialSubst A f : A[X] →+* Matrix κ κ A[X]))).comp
     (algebraicNK1 A).subtype).codRestrict _ fun x ↦ by
+      have h : (constantCoeff (R := A)).mapMatrix.comp
+          (polynomialSubst A f : A[X] →+* Matrix κ κ A[X]) =
+          (Matrix.scalar κ).comp constantCoeff := RingHom.ext fun p ↦ by simp
       simp only [mem_algebraicNK1_iff, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-        AlgebraicK1.map_matrixEquiv, AlgebraicK1.map_map, mapMatrix_constantCoeff_comp_substHom]
+        AlgebraicK1.map_matrixEquiv, AlgebraicK1.map_map, h]
       rw [← AlgebraicK1.map_map, Subgroup.coe_subtype, mem_algebraicNK1_iff.1 x.property, map_one,
         map_one]
+
+/-- The operator of `f` is the homomorphism of `K₁` induced by the substitution `X ↦ f X`, followed
+by the Morita isomorphism. -/
+theorem coe_matrixOperator_apply (f : Matrix κ κ R) (x : algebraicNK1 A) :
+    (matrixOperator A f x : AlgebraicK1 A[X]) = AlgebraicK1.matrixEquiv A[X] κ
+      (AlgebraicK1.map (polynomialSubst A f : A[X] →+* Matrix κ κ A[X]) x) :=
+  (rfl)
 
 /-- The operator of `f` sends `[1 - νX]` to `[1 - (ν ⊗ f)X]`. -/
 @[simp]
@@ -143,10 +128,8 @@ theorem matrixOperator_ofNilpotent (f : Matrix κ κ R) {ν : Matrix ι ι A} (h
       ofNilpotent (kroneckerMap (fun a r ↦ r • a) ν f) (hν.kroneckerMap_smul f) := by
   obtain ⟨u, hu⟩ := Matrix.isUnit_one_sub_map_monomial_one_iff.2 hν
   ext
-  rw [matrixOperator, MonoidHom.codRestrict_apply]
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype]
-  rw [coe_ofNilpotent hν hu, AlgebraicK1.map_mkOfFintype, AlgebraicK1.matrixEquiv_mkOfFintype,
-    coe_ofNilpotent _ (coe_compGL_map_substHom f hu)]
+  rw [coe_matrixOperator_apply, coe_ofNilpotent hν hu, AlgebraicK1.map_mkOfFintype, AlgebraicK1.matrixEquiv_mkOfFintype,
+    coe_ofNilpotent _ (coe_compGL_map_polynomialSubst f hu)]
 
 /-- **The symbol law.** The operator of `f` sends `[1 - νX]` to the class of the determinant
 `det(1 - tf)` evaluated at `t = νX`. -/
