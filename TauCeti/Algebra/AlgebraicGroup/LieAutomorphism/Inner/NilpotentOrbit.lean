@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LieAutomorphism.Inner.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Basic
+public import Mathlib.RingTheory.KrullDimension.Basic
+import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Basic
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Orbit
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.WeightedDiagram
 
 /-!
@@ -25,6 +28,11 @@ type whose Lie algebra has nondegenerate Killing form
 adjoint action on it with the action of `Int(L)` on `L`, in
 `TauCeti.Algebra.AlgebraicGroup.LieAutomorphism.Inner.Tangent`. So rational adjoint orbits of `G`
 are `Int(L)`-orbits in `L` (`TauCeti.LieAutomorphism.mk_innerTangentLieEquiv_eq_mk_iff`).
+
+In the same way, finiteness bounds the dimension of an irreducible closed subset `Z` of `L` that
+consists of nilpotent elements: `Z` lies in the closure of the orbit of one of its elements `x`, so
+its dimension is at most that of the orbit, the rank of `ad x`
+(`TauCeti.exists_ringKrullDim_quotient_le_finrank_range_ad`).
 
 ## References
 
@@ -97,5 +105,55 @@ theorem finite_orbits_isNilpotent_ad :
   · ext y
     rw [Set.mem_ofPred_eq, eq_comm]
     exact LieAutomorphism.mk_innerTangentLieEquiv_eq_mk_iff b x y
+
+omit [LieAlgebra ℚ L] [FiniteDimensional k L] in
+/-- **The dimension of an irreducible closed set of nilpotent elements.** Let `L` be a Lie algebra
+with nondegenerate Killing form over an algebraically closed field of characteristic zero, and let
+`P` be a prime ideal of polynomial functions on `L` all of whose zeros are `ad`-nilpotent. Then
+`S(L*) ⧸ P` has Krull dimension at most the rank of `ad x` for some zero `x` of `P`. -/
+theorem exists_ringKrullDim_quotient_le_finrank_range_ad
+    {P : Ideal (SymmetricAlgebra k (Module.Dual k L))} [P.IsPrime]
+    (hP : ∀ x : L, P ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k L x) : _ →+* k) →
+      IsNilpotent (ad k L x)) :
+    ∃ x : L, P ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k L x) : _ →+* k) ∧
+      ringKrullDim (SymmetricAlgebra k (Module.Dual k L) ⧸ P) ≤
+        Module.finrank k (LinearMap.range (ad k L x)) := by
+  have : FiniteDimensional k L := finite_of_isKilling
+  let := ratLieAlgebra k L
+  let b := Module.finBasis k L
+  let H := CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k (Module.finrank k L))
+    (LieAutomorphism.innerHopfIdeal b)
+  let _ := Derivation.adjointComodule (R := k) (H := H)
+  let e := LieAutomorphism.innerTangentLieEquiv b
+  have := isKilling_of_equiv e
+  -- Transport `P` to the Lie algebra of the inner automorphism group scheme.
+  let F := SymmetricAlgebra.mapEquiv k e.toLinearEquiv.dualMap
+  let P' := P.comap F.toRingEquiv.toRingHom
+  have hF (x : L) (p) : SymmetricAlgebra.lift (Module.Dual.eval k L x) (F p) =
+      SymmetricAlgebra.lift (Module.Dual.eval k _ (e x)) p := by
+    rw [SymmetricAlgebra.mapEquiv_apply]
+    exact SymmetricAlgebra.lift_eval_map_dualMap k e.toLinearEquiv.toLinearMap x p
+  have hP' (x : L) : P' ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k _ (e x)) :
+      _ →+* k) ↔ P ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k L x) : _ →+* k) := by
+    refine ⟨fun h p hp ↦ ?_, fun h p hp ↦ (hF x p).symm.trans (h hp)⟩
+    obtain ⟨q, rfl⟩ := F.surjective p
+    exact (hF x q).trans (h hp)
+  obtain ⟨y, hy, hdim⟩ :=
+    Set.Finite.exists_ringKrullDim_quotient_le_topologicalKrullDim_vectorOrbit_image (k := k)
+      (H := H) (P := P') <| (Comodule.VectorOrbit.finite_setOf_isNilpotentAd (k := k)
+        (H := H)).subset <| by
+        rintro _ ⟨y, hy, rfl⟩
+        obtain ⟨x, rfl⟩ := EquivLike.surjective e y
+        rw [Set.mem_ofPred_eq, Comodule.VectorOrbit.isNilpotentAd_mk_iff,
+          e.isNilpotent_ad_apply_iff]
+        exact hP x ((hP' x).mp hy)
+  obtain ⟨x, rfl⟩ := EquivLike.surjective e y
+  refine ⟨x, (hP' x).mp hy, ?_⟩
+  have horbit := topologicalKrullDim_range_projectiveOrbitMap_mk_one_eq_finrank_range_ad
+    (k := k) (H := H) (e x)
+  rw [e.finrank_range_ad_apply, ← Comodule.VectorOrbit.image_mk] at horbit
+  refine (ringKrullDim_eq_of_ringEquiv (Ideal.quotientEquiv P' P F.toRingEquiv ?_)).ge.trans
+    (hdim.trans_eq horbit)
+  exact (Ideal.map_comap_of_surjective _ F.surjective P).symm
 
 end TauCeti

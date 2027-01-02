@@ -45,7 +45,7 @@ namespace AlgebraicGeometry.Proj
 
 universe u
 
-variable {A B σ : Type u} [CommRing A] [CommRing B] [SetLike σ A]
+variable {A B : Type u} {σ : Type*} [CommRing A] [CommRing B] [SetLike σ A]
   [AddSubgroupClass σ A] {𝒜 : ℕ → σ} [GradedRing 𝒜]
 
 variable {X : Scheme.{u}}

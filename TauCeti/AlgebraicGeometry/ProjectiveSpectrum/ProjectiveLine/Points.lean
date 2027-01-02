@@ -86,11 +86,8 @@ lemma pointCoordinates_ι (f : R →+* A) (i : Fin 2) (a : A) (m : Fin 2 → R) 
 
 /-- Normalized homogeneous coordinates map the irrelevant ideal to the unit ideal. -/
 lemma pointCoordinates_irrelevant (f : R →+* A) (i : Fin 2) (a : A) :
-    (HomogeneousIdeal.irrelevant 𝒜).toIdeal.map (pointCoordinates R f i a) = ⊤ := by
-  rw [Ideal.eq_top_iff_one]
-  simpa only [pointCoordinates_coord_self] using
-    Ideal.mem_map_of_mem (pointCoordinates R f i a)
-      (HomogeneousIdeal.mem_irrelevant_of_mem 𝒜 one_pos (coord_mem R i))
+    (HomogeneousIdeal.irrelevant 𝒜).toIdeal.map (pointCoordinates R f i a) = ⊤ :=
+  HomogeneousIdeal.map_irrelevant_eq_top_of_isUnit 𝒜 one_pos (coord_mem R i) (by simp)
 
 /-- Evaluated homogeneous coordinates commute with coefficient extension. -/
 lemma pointCoordinates_comp_coefficientMap (f : S →+* A) (i : Fin 2) (a : A) :

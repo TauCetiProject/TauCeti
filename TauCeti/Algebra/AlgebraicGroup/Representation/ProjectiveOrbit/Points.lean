@@ -72,51 +72,50 @@ theorem comp_orbitCoordinates_eq_lift_flip_baseChange {A : Type*} [CommSemiring 
 
 end Bialgebra
 
-variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
-variable [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
+section KernelPoint
 
-/-- A homogeneous polynomial vanishes at the image of a rational group point precisely when it
-vanishes on the translated vector. -/
-theorem mem_projectiveOrbitMap_kernelPoint_iff (m : M) (hm : Module.IsUnimodular k m)
-    (g : WithConv (H →ₐ[k] k)) {s : SymmetricAlgebra k (Module.Dual k M)} {n : ℕ}
-    (hs : s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M) n) :
+variable {R H M : Type u} [CommRing R] [IsDomain R] [CommRing H] [HopfAlgebra R H]
+variable [AddCommMonoid M] [Module R M] [Comodule R H M]
+variable [Module.Finite R M] [Module.Projective R M]
+
+/-- Over an integral domain `R`, a homogeneous polynomial vanishes at the image of an `R`-valued
+group point precisely when it vanishes on the translated vector. -/
+theorem mem_projectiveOrbitMap_kernelPoint_iff (m : M) (hm : Module.IsUnimodular R m)
+    (g : WithConv (H →ₐ[R] R)) {s : SymmetricAlgebra R (Module.Dual R M)} {n : ℕ}
+    (hs : s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M) n) :
     s ∈ (projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g.ofConv)).asHomogeneousIdeal ↔
-      SymmetricAlgebra.lift (Module.Dual.eval k M (basePointsRepresentation M g m)) s = 0 := by
-  rcases n with _ | n
-  · obtain ⟨r, rfl⟩ : ∃ r : k, algebraMap k (SymmetricAlgebra k (Module.Dual k M)) r = s :=
-      ⟨TauCeti.SymmetricAlgebra.homogeneousSubmoduleZeroEquiv k (Module.Dual k M) ⟨s, hs⟩,
-        TauCeti.SymmetricAlgebra.algebraMap_homogeneousSubmoduleZeroEquiv_apply _ _ _⟩
-    rw [AlgHom.commutes, Algebra.algebraMap_self_apply]
-    rcases eq_or_ne r 0 with rfl | hr
-    · simp
-    · refine iff_of_false (fun hx ↦ ?_) hr
-      exact (projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g.ofConv)).isPrime.ne_top
-        (Ideal.eq_top_of_isUnit_mem _ hx ((isUnit_iff_ne_zero.mpr hr).map _))
-  · rw [mem_projectiveOrbitMap_iff m hm _ n.succ_pos hs]
-    simp only [AlgHom.kernelPoint_asIdeal, RingHom.mem_ker, AlgHom.coe_toRingHom,
-      ← AlgHom.comp_apply, comp_orbitCoordinates]
+      SymmetricAlgebra.lift (Module.Dual.eval R M (basePointsRepresentation M g m)) s = 0 := by
+  rw [mem_projectiveOrbitMap_iff m hm _ hs]
+  simp only [AlgHom.kernelPoint_asIdeal, RingHom.mem_ker, AlgHom.coe_toRingHom,
+    ← AlgHom.comp_apply, comp_orbitCoordinates]
 
 /-- A homogeneous polynomial vanishes at the identity orbit image, the line through `m`, precisely
 when it vanishes at `m`. -/
-theorem mem_projectiveOrbitMap_counit_iff (m : M) (hm : Module.IsUnimodular k m)
-    {s : SymmetricAlgebra k (Module.Dual k M)} {n : ℕ}
-    (hs : s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M) n) :
+theorem mem_projectiveOrbitMap_counit_iff (m : M) (hm : Module.IsUnimodular R m)
+    {s : SymmetricAlgebra R (Module.Dual R M)} {n : ℕ}
+    (hs : s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M) n) :
     s ∈ (projectiveOrbitMap (H := H) m hm
-        (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H))).asHomogeneousIdeal ↔
-      SymmetricAlgebra.lift (Module.Dual.eval k M m) s = 0 := by
+        (AlgHom.kernelPoint (Bialgebra.counitAlgHom R H))).asHomogeneousIdeal ↔
+      SymmetricAlgebra.lift (Module.Dual.eval R M m) s = 0 := by
   simpa [TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom] using
     mem_projectiveOrbitMap_kernelPoint_iff (H := H) m hm 1 hs
 
-/-- A linear homogeneous coordinate vanishes at a rational orbit image exactly when the
-corresponding functional annihilates the translated vector. -/
+/-- Over an integral domain `R`, a linear homogeneous coordinate vanishes at the orbit image of an
+`R`-valued group point exactly when the corresponding functional annihilates the translated
+vector. -/
 @[simp]
-theorem ι_mem_projectiveOrbitMap_kernelPoint_iff (m : M) (hm : Module.IsUnimodular k m)
-    (g : WithConv (H →ₐ[k] k)) (φ : Module.Dual k M) :
-    SymmetricAlgebra.ι k (Module.Dual k M) φ ∈
+theorem ι_mem_projectiveOrbitMap_kernelPoint_iff (m : M) (hm : Module.IsUnimodular R m)
+    (g : WithConv (H →ₐ[R] R)) (φ : Module.Dual R M) :
+    SymmetricAlgebra.ι R (Module.Dual R M) φ ∈
         (projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g.ofConv)).asHomogeneousIdeal ↔
       φ (basePointsRepresentation M g m) = 0 := by
   simpa using mem_projectiveOrbitMap_kernelPoint_iff m hm g
-    (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule k (Module.Dual k M) φ)
+    (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule R (Module.Dual R M) φ)
+
+end KernelPoint
+
+variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+variable [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
 
 /-- Two rational projective orbit images coincide exactly when their translated vectors
 generate the same line. The vectors may be chosen independently. -/

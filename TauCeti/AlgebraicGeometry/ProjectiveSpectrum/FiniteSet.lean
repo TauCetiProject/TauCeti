@@ -52,6 +52,8 @@ group orbits in projective and quasi-projective quotients.
   `AlgebraicGeometry.Proj.exists_homogeneous_basicOpen_superset_le`: a positive-degree homogeneous
   basic open around a finite set inside a prescribed open. The singleton case gives
   `AlgebraicGeometry.Proj.isBasis_basicOpen_pos` via Mathlib's `Opens.isBasis_iff_nbhd`.
+* `IsClosed.exists_homogeneous_mem_notMem`: a positive-degree homogeneous element vanishing on a
+  closed set but not at a given point outside it.
 * `TauCeti.ProjectiveSpectrum.exists_isHomogeneous_aeval_ne_zero_and_preimage_subset`
   gives a positive-degree homogeneous polynomial vanishing on the preimage of a closed set
   and nonzero at a chosen point outside that preimage.
@@ -195,6 +197,18 @@ theorem exists_basicOpen_superset_le
 
 end ProjectiveSpectrum
 
+/-- **Homogeneous elements separate points from closed sets.** If `x` does not lie in the closed
+subset `Z` of `Proj 𝒜`, some homogeneous element of positive degree vanishes on `Z` but not at
+`x`. -/
+theorem IsClosed.exists_homogeneous_mem_notMem {Z : Set (ProjectiveSpectrum 𝒜)} (hZ : IsClosed Z)
+    {x : ProjectiveSpectrum 𝒜} (hx : x ∉ Z) :
+    ∃ n > 0, ∃ s ∈ 𝒜 n, (∀ z ∈ Z, s ∈ z.asHomogeneousIdeal) ∧ s ∉ x.asHomogeneousIdeal := by
+  obtain ⟨n, hn, s, hs, hxs, hsZ⟩ := ProjectiveSpectrum.exists_basicOpen_superset_le
+    (W := ⟨Zᶜ, hZ.isOpen_compl⟩) (Set.finite_singleton x) (Set.singleton_subset_iff.mpr hx)
+  refine ⟨n, hn, s, hs, fun z hz ↦ ?_, (ProjectiveSpectrum.mem_basicOpen 𝒜 s x).mp (hxs rfl)⟩
+  by_contra hzs
+  exact hsZ ((ProjectiveSpectrum.mem_basicOpen 𝒜 s z).mpr hzs) hz
+
 end
 
 section
@@ -218,18 +232,8 @@ theorem TauCeti.ProjectiveSpectrum.exists_isHomogeneous_aeval_ne_zero_and_preima
       aeval (v t) p ≠ 0 ∧
       Φ ⁻¹' Z ⊆ {u | aeval (v u) p = 0} := by
   obtain ⟨W, hW, rfl⟩ := hj.isClosed_iff.mp hZ
-  let U : TopologicalSpace.Opens (ProjectiveSpectrum (homogeneousSubmodule ι R)) :=
-    ⟨Wᶜ, hW.isOpen_compl⟩
-  have htU : {j (Φ t)} ⊆ (U : Set _) := Set.singleton_subset_iff.mpr ht
-  obtain ⟨n, hn, p, hp, hx, hu⟩ :=
-    exists_basicOpen_superset_le (Set.finite_singleton _) htU
-  refine ⟨n, p, hn, hp, ?_, ?_⟩
-  · exact (hv t p n hp).not.mp ((mem_basicOpen _ _ _).mp
-      (hx (Set.mem_singleton _)))
-  · intro u huZ
-    apply (hv u p n hp).mp
-    by_contra h
-    exact hu ((mem_basicOpen _ _ _).mpr h) huZ
+  obtain ⟨n, hn, p, hp, hpW, hpt⟩ := hW.exists_homogeneous_mem_notMem ht
+  exact ⟨n, p, hn, hp, (hv t p n hp).not.mp hpt, fun u hu ↦ (hv u p n hp).mp (hpW _ hu)⟩
 
 end
 

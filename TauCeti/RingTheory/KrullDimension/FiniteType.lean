@@ -114,6 +114,9 @@ irreducible components `V(q)` through `p`, and each of these satisfies the dimen
   irreducible closed subset has the dimension of that subset.
 * `Ideal.height_add_ringKrullDim_quotient_of_finiteType`: the dimension formula
   `ht p + dim (A ⧸ p) = dim A` for a finitely generated algebra `A` with irreducible spectrum.
+* `Ideal.le_height_of_ringKrullDim_quotient_comap_add_le`: a prime of such an algebra has height at
+  least `m` if its zero locus, computed in a ring surjecting onto the algebra, has codimension at
+  least `m`.
 * `TauCeti.height_eq_ringKrullDim_of_isMaximal`: every maximal ideal of a finitely generated
   algebra `A` with irreducible spectrum over `k` has height `dim A`.
 * `Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField`: `dim (A ⧸ p) = trdeg_k κ(p)`.
@@ -600,6 +603,23 @@ theorem _root_.Ideal.height_add_ringKrullDim_quotient_of_finiteType {A : Type*} 
   rw [← Ideal.height_map_quotientMk_nilradical p, ← ringKrullDim_quotient_nilradical A,
     ← ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotOfLE hIp)]
   exact height_add_ringKrullDim_quotient_of_isDomain k _
+
+variable (k) in
+/-- **Codimension bounds height.** Let `A` be a finitely generated algebra with irreducible spectrum
+over a field, and `f : R → A` a surjective ring homomorphism. A prime `p` of `A` has height at least
+`m` if its zero locus, the spectrum of `R` modulo the preimage of `p`, has dimension at most
+`dim A - m`. -/
+theorem _root_.Ideal.le_height_of_ringKrullDim_quotient_comap_add_le {R A : Type*} [CommRing R]
+    [CommRing A] [Algebra k A] [Algebra.FiniteType k A] [IrreducibleSpace (PrimeSpectrum A)]
+    {f : R →+* A} (hf : Function.Surjective f) (p : Ideal A) [p.IsPrime] {m : ℕ}
+    (h : ringKrullDim (R ⧸ p.comap f) + m ≤ ringKrullDim A) : m ≤ p.height := by
+  have hquot : ringKrullDim (R ⧸ p.comap f) = ringKrullDim (A ⧸ p) :=
+    (RingEquiv.ofBijective (Ideal.quotientMap p f le_rfl)
+      ⟨Ideal.quotientMap_injective, Ideal.quotientMap_surjective hf⟩).ringKrullDim
+  have := finiteRingKrullDim_of_finiteType k (A ⧸ p)
+  rw [hquot, ← Ideal.height_add_ringKrullDim_quotient_of_finiteType k p, add_comm] at h
+  exact WithBot.coe_le_coe.mp
+    ((WithBot.add_le_add_iff_right' ringKrullDim_ne_bot ringKrullDim_ne_top).mp h)
 
 variable (k) in
 /-- Every maximal ideal of a finitely generated algebra with irreducible spectrum over a field

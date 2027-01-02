@@ -216,10 +216,9 @@ theorem exists_eq_eval₂_sectionRatio {j : I}
 so the coordinates have no common zero on the chart. -/
 theorem map_irrelevant_coordinateRingHom_eq_top (i : I) :
     (HomogeneousIdeal.irrelevant (MvPolynomial.homogeneousSubmodule I R)).toIdeal.map
-        (L.coordinateRingHom s c i) = ⊤ := by
-  rw [MvPolynomial.irrelevant_eq_span_X, Ideal.map_span, ← Set.range_comp]
-  exact Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨i, rfl⟩)
-    (L.isUnit_coordinateRingHom_X s c i)
+        (L.coordinateRingHom s c i) = ⊤ :=
+  HomogeneousIdeal.map_irrelevant_eq_top_of_isUnit _ one_pos
+    (MvPolynomial.X_mem_homogeneousSubmodule i) (L.isUnit_coordinateRingHom_X s c i)
 
 /-- The morphism to projective space on a chart is defined by its ratios. -/
 def localProjectiveMap (i : I) :

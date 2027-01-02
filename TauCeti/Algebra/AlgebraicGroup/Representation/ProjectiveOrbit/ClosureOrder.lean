@@ -10,6 +10,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Boundary
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dimension
 import TauCeti.AlgebraicGeometry.AugmentationPoint.Dense
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
 
 /-!
 # The closure relation between projective orbits
@@ -64,25 +65,12 @@ theorem projectiveOrbitMap_mem_closure_range_of_forall
       SymmetricAlgebra.lift (Module.Dual.eval k M n) P = 0) :
     projectiveOrbitMap (H := H) n hn (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)) ∈
       closure (Set.range (projectiveOrbitMap (H := H) m hm)) := by
-  let 𝒜 := TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M)
-  -- Otherwise a homogeneous basic open set around the line through `n` avoids the orbit.
+  -- Otherwise some homogeneous polynomial vanishes on the orbit but not at the line through `n`.
   by_contra hnot
-  obtain ⟨_, ⟨f, rfl⟩, hnf, hf⟩ :=
-    TopologicalSpace.Opens.isBasis_iff_nbhd.mp (Proj.isBasis_basicOpen 𝒜)
-      (U := ⟨_, isClosed_closure.isOpen_compl⟩)
-      (TopologicalSpace.Opens.mem_mk.mpr (Set.mem_compl_iff _ _ |>.mpr hnot))
-  rw [Proj.basicOpen_eq_iSup_proj] at hnf hf
-  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp hnf
-  have hP : GradedRing.proj 𝒜 i f ∈ 𝒜 i := by
-    rw [GradedRing.proj_apply]
-    exact SetLike.coe_mem _
-  refine (Proj.mem_basicOpen 𝒜 _ _).mp hi ((mem_projectiveOrbitMap_counit_iff n hn hP).mpr
-    (h i _ hP fun g ↦ ?_))
-  refine (mem_projectiveOrbitMap_kernelPoint_iff m hm g hP).mp ?_
-  by_contra hg
-  have hx := (le_iSup _ i).trans hf ((Proj.mem_basicOpen 𝒜 _ _).mpr hg)
-  rw [TopologicalSpace.Opens.mem_mk, Set.mem_compl_iff] at hx
-  exact hx (subset_closure (Set.mem_range_self _))
+  obtain ⟨i, -, P, hP, hvanish, hPn⟩ := isClosed_closure.exists_homogeneous_mem_notMem hnot
+  exact hPn ((mem_projectiveOrbitMap_counit_iff n hn hP).mpr (h i P hP fun g ↦
+    (mem_projectiveOrbitMap_kernelPoint_iff m hm g hP).mp
+      (hvanish _ (subset_closure (Set.mem_range_self _)))))
 
 /-- **The closure of a projective orbit is cut out by homogeneous polynomials.** The line `[n]` lies
 in the closure of the orbit of `[m]` exactly when every homogeneous polynomial `P ∈ Sym(M*)`
