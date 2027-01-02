@@ -8,8 +8,8 @@ module
 public import Mathlib.Order.TransfiniteIteration
 public import TauCeti.SetTheory.Descriptive.LocalGZero.Approximation
 import Mathlib.Data.Fintype.Vector
-import Mathlib.SetTheory.Cardinal.Regular
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
+import TauCeti.SetTheory.Cardinal.AlephOne
 import TauCeti.SetTheory.Descriptive.InvariantSeparation
 
 /-!
@@ -367,14 +367,7 @@ theorem exists_forall_le_terminalSet_eq (S : Data X)
       S.terminalSet (f a).1 (f a).2 = S.terminalSet (f b).1 (f b).2 := by
   let T (a : Iio (ω₁ : Ordinal.{0})) := S.terminalSet (f a).1 (f a).2
   have hT : Monotone T := fun _ _ hab => terminalSet_anti (hf hab).1 (hf hab).2
-  -- Choose one witnessing stage for each approximation that ever becomes terminal.
-  choose r hr using fun p : ↥(⋃ a, T a) => mem_iUnion.1 p.property
-  let a : Iio (ω₁ : Ordinal.{0}) := ⟨⨆ p, (r p).val, iSup_lt_omega_one fun p => (r p).property⟩
-  refine ⟨a, fun b hab => Subset.antisymm (hT hab) ?_⟩
-  intro p hp
-  let q : ↥(⋃ a, T a) := ⟨p, mem_iUnion.2 ⟨b, hp⟩⟩
-  have hqa : r q ≤ a := Ordinal.le_iSup (fun p => (r p).val) q
-  exact hT hqa (hr q)
+  exact hT.exists_forall_le_eq_of_countable_iUnion (Set.to_countable _)
 
 /-- The nonterminal branch of the stable stage. Miller's Lemma 10 ensures that a
 nonterminal approximation has a nonterminal one-step extension. -/

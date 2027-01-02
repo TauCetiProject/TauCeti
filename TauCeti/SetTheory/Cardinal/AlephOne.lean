@@ -39,6 +39,8 @@ Most results specialize general cardinal-ordinal theorems from
 * `TauCeti.mk_eq_aleph_one_of_mk_preimage_le`: if moreover `X` is uncountable, `#X = ℵ₁`.
 * `Set.Countable.exists_lt_omega_one_forall_lt`: on a countable set, a rank below `ω₁` is bounded
   below `ω₁`.
+* `Monotone.exists_forall_le_eq_of_countable_iUnion`: an increasing family indexed by the
+  countable ordinals stabilizes if its union is countable.
 * `TauCeti.countable_preimage_Iio_iff`: below a countable ordinal, `r ⁻¹' Iio β` is countable iff
   every fibre below `β` is countable.
 * `TauCeti.countable_iff_exists_lt_omega_one_forall_lt`: with countable fibres on `s`, `s` is
@@ -89,6 +91,20 @@ theorem Set.Countable.exists_lt_omega_one_forall_lt {s : Set X} (hs : s.Countabl
     (hr : ∀ x ∈ s, r x < ω₁) : ∃ β < ω₁, ∀ x ∈ s, r x < β := by
   simpa using HasCardinalLT.exists_lt_forall_lt (f := fun x : s ↦ r x.val)
     (by simpa [Set.countable_coe_iff] using hs) fun x ↦ hr x x.property
+
+/-- An increasing family of sets indexed by the countable ordinals is constant from some
+countable ordinal onward if its union is countable. -/
+theorem Monotone.exists_forall_le_eq_of_countable_iUnion {T : Iio (ω₁ : Ordinal.{w}) → Set X}
+    (hT : Monotone T) (h : (⋃ i, T i).Countable) : ∃ a, ∀ b, a ≤ b → T a = T b := by
+  have := h.to_subtype
+  -- Bound one witnessing index for each point in the union.
+  choose r hr using fun x : ↥(⋃ i, T i) ↦ mem_iUnion.1 x.property
+  let a : Iio (ω₁ : Ordinal.{w}) := ⟨⨆ x, (r x).val, iSup_lt_omega_one fun x ↦ (r x).property⟩
+  refine ⟨a, fun b hab ↦ Subset.antisymm (hT hab) ?_⟩
+  intro x hx
+  let p : ↥(⋃ i, T i) := ⟨x, mem_iUnion.2 ⟨b, hx⟩⟩
+  have hp : r p ≤ a := Ordinal.le_iSup (fun y ↦ (r y).val) p
+  exact hT hp (hr p)
 
 namespace TauCeti
 
