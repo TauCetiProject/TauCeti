@@ -40,6 +40,7 @@ coordinates.
 * `Module.Basis.dualDerivation`: the derivation dual to an element of a basis of `Ω[A⁄R]`.
 * `Module.Basis.liftKaehlerDifferential_dualDerivation`: the linear form on `Ω[A⁄R]` that
   `b.dualDerivation i` induces is the `i`-th coordinate.
+* `Module.Basis.kaehlerD_eq_zero_iff_dualDerivation`: `da = 0` iff every dual derivation kills `a`.
 * `KaehlerDifferential.exists_basis_D`: over a field `k`, `Ω[k⁄R]` has a basis of exact
   differentials.
 * `Module.Basis.lie_dualDerivation_eq_zero`: the derivations dual to a basis of exact
@@ -127,6 +128,12 @@ coordinate. -/
 theorem liftKaehlerDifferential_dualDerivation (b : Basis ι A Ω[A⁄R]) (i : ι) :
     (b.dualDerivation i).liftKaehlerDifferential = b.coord i :=
   Derivation.liftKaehlerDifferential_unique _ _ (Derivation.liftKaehlerDifferential_comp _)
+
+/-- The universal differential of `a` vanishes if and only if every derivation dual to a basis
+of `Ω[A⁄R]` kills `a`. -/
+theorem kaehlerD_eq_zero_iff_dualDerivation (b : Basis ι A Ω[A⁄R]) (a : A) :
+    KaehlerDifferential.D R A a = 0 ↔ ∀ i, b.dualDerivation i a = 0 := by
+  simp [b.ext_elem_iff]
 
 variable {b : Basis ι A Ω[A⁄R]} {s : ι → A}
 

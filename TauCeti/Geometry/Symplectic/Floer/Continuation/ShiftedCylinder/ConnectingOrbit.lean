@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation.ModuliSpace
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.EReal
 import TauCeti.Dynamics.Flow.LevelCrossing
-import TauCeti.Dynamics.Flow.OrbitType
+import TauCeti.Dynamics.Flow.Orbit.Type
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 
 /-!

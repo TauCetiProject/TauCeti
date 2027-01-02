@@ -40,6 +40,8 @@ the same value when `A` is complex-linear.
 
 ## Main declarations
 
+* `TauCeti.BundleDistribution.realKernelCLM`: the real kernel of a complex kernel, a distributional
+  section of `V ⊠ Hom_ℝ(W, |Λ|_N)` with the same operator.
 * `TauCeti.BundleDistribution.sectionKernelOperatorComplex`: the operator with a given kernel. It is
   complex-linear (`TauCeti.BundleDistribution.sectionKernelOperatorComplex_apply_smul`) and depends
   complex-linearly on the kernel
@@ -48,7 +50,8 @@ the same value when `A` is complex-linear.
   output in terms of the supports of the kernel and of the input.
 * `ContinuousLinearMap.existsUnique_schwartzKernel_dualDensityProdComplex`: the **Schwartz kernel
   theorem**, with its operator form
-  `ContinuousLinearMap.existsUnique_sectionKernelOperatorComplex_eq`.
+  `ContinuousLinearMap.existsUnique_sectionKernelOperatorComplex_eq`, also for weakly continuous
+  operators (`LinearMap.existsUnique_sectionKernelOperatorComplex_eq`).
 * `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex`: the kernel of a continuous
   complex-linear map between bundle tests. It depends complex-linearly on the map
   (`ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_add`,
@@ -89,10 +92,41 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace (TotalSpace G W)] [FiberBundle G W] [VectorBundle ℝ G W] [VectorBundle ℂ G W]
   [ContMDiffVectorBundle ∞ G W J]
 
+local notation "KerB" => KernelCoeff J V W
 local notation "KerC" => KernelCoeffComplex J V W
+local notation "PK" => ProjectiveTensor ℝ F (G →L[ℝ] ℝ)
 local notation "PKC" => ProjectiveTensor ℂ F (ComplexDualModel G)
 
 namespace TauCeti.BundleDistribution
+
+/-! ### The real kernel of a complex kernel -/
+
+variable (I J F V G W) in
+/-- **The real kernel of a complex kernel.** An operator with a complex Schwartz kernel `K`, a
+distributional section of `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)`, is also a real-linear operator between the
+underlying real bundles, and its real Schwartz kernel is this distributional section of
+`V ⊠ Hom_ℝ(W, |Λ|_N)` (`TauCeti.BundleDistribution.realKernelCLM_dualDensityProd`). -/
+def realKernelCLM :
+    BundleDistribution (I.prod J) (M × N) PKC KerC →L[ℝ]
+      BundleDistribution (I.prod J) (M × N) PK KerB :=
+  (2 : ℝ) • (toKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ
+
+omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
+/-- The real kernel of `K` is `2 K` composed with the comparison map of tests
+`TauCeti.BundleTest.toKernelCoeffComplexCLM`. -/
+theorem realKernelCLM_apply (K : BundleDistribution (I.prod J) (M × N) PKC KerC)
+    (τ : DualDensityTest (I.prod J) (M × N) PK KerB) :
+    realKernelCLM I J F V G W K τ = 2 * K (toKernelCoeffComplexCLM I J F V G W τ) := by
+  rw [realKernelCLM, _root_.smul_apply, _root_.smul_apply,
+    ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, smul_eq_mul]
+
+/-- The real kernel of `K` takes the value `K (φ ⊗ t)` on the real product of the tests `φ` and
+`t`. -/
+@[simp]
+theorem realKernelCLM_dualDensityProd (K : BundleDistribution (I.prod J) (M × N) PKC KerC)
+    (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
+    realKernelCLM I J F V G W K (φ.dualDensityProd t) = K (φ.dualDensityProdComplex t) := by
+  rw [realKernelCLM_apply, dualDensityProdComplex_eq_smul, map_smul, smul_eq_mul]
 
 /-! ### The operator with a given kernel -/
 
@@ -109,8 +143,7 @@ bundle `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)` over `M × N` defines the continuous l
 def sectionKernelOperatorComplex :
     BundleDistribution (I.prod J) (M × N) PKC KerC →ₗ[ℝ]
       BundleTest J G W →L[ℝ] BundleDistribution I M F V :=
-  sectionKernelOperatorCLM ∘ₗ
-    ((2 : ℝ) • (toKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ).toLinearMap
+  sectionKernelOperatorCLM ∘ₗ (realKernelCLM I J F V G W).toLinearMap
 
 /-- The operator with kernel `K` pairs the test `t` with the dual-density test `φ` to
 `K (φ ⊗ t)`. -/
@@ -119,9 +152,7 @@ theorem sectionKernelOperatorComplex_apply (K : BundleDistribution (I.prod J) (M
     (t : BundleTest J G W) (φ : DualDensityTest I M F V) :
     sectionKernelOperatorComplex I J F V G W K t φ = K (φ.dualDensityProdComplex t) := by
   rw [sectionKernelOperatorComplex, LinearMap.comp_apply, sectionKernelOperatorCLM_apply,
-    ContinuousLinearMap.coe_coe, _root_.smul_apply, _root_.smul_apply,
-    ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, dualDensityProdComplex_eq_smul,
-    map_smul]
+    ContinuousLinearMap.coe_coe, realKernelCLM_dualDensityProd]
 
 /-- The operator with kernel `K` is the continuous linear map `A` exactly when
 `K (φ ⊗ t) = ⟨A t, φ⟩` for all tests `t` of `W` and dual-density tests `φ` of `V`. -/
@@ -247,6 +278,23 @@ theorem ContinuousLinearMap.existsUnique_sectionKernelOperatorComplex_eq
     ∃! K, sectionKernelOperatorComplex I J F V G W K = A := by
   simpa only [sectionKernelOperatorComplex_eq_iff] using
     A.existsUnique_schwartzKernel_dualDensityProdComplex hA
+
+/-- **The Schwartz kernel theorem for complex bundles, weakly continuous operators.** A
+complex-linear map `A` from the tests of `W` to the distributional sections of `V` which is
+continuous for the weak topology of distributional sections, that is, with `t ↦ ⟨A t, φ⟩` continuous
+for every dual-density test `φ` of `V`, is the operator with exactly one Schwartz kernel, a
+distributional section of `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)`. -/
+theorem LinearMap.existsUnique_sectionKernelOperatorComplex_eq
+    (A : BundleTest J G W →ₗ[ℝ] BundleDistribution I M F V) (hAc : ∀ φ, Continuous fun t ↦ A t φ)
+    (hA : ∀ t, A (Complex.I • t) = constSMulCLM Complex.I (A t)) :
+    ∃! K, (sectionKernelOperatorComplex I J F V G W K).toLinearMap = A := by
+  -- By the real kernel theorem, `A` is continuous for the topology of compact convergence.
+  obtain ⟨K₀, hK₀, -⟩ := A.existsUnique_sectionKernelOperator_eq hAc
+  let A' : BundleTest J G W →L[ℝ] BundleDistribution I M F V :=
+    ⟨A, hK₀ ▸ continuous_sectionKernelOperator K₀⟩
+  have hA' : A'.toLinearMap = A := ContinuousLinearMap.coe_mk _ _
+  simpa only [← hA', ContinuousLinearMap.coe_inj] using
+    A'.existsUnique_sectionKernelOperatorComplex_eq hA
 
 /-- **Schwartz kernels of complex-linear operators.** A continuous real-linear map `A` from the
 tests of `W` to the distributional sections of `V` has a Schwartz kernel which is a distributional

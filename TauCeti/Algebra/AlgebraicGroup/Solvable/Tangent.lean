@@ -104,12 +104,10 @@ theorem geometricallySolvablePointsCommHopfAlgProperty.isSolvable_lieAlgebra
   let _ : Group.IsSolvable (WithConv (HK →ₐ[K] K)) :=
     Group.isSolvable_of_isSolvable_injective (f := e.toMonoidHom) e.injective
   have hHK := isSolvable_lieAlgebra_of_isSolvable_points (H := HK)
-  let eLie := Derivation.tangentScalarExtensionLieEquiv.trans
-    (tangentBaseChangeLieEquiv (R := k) (K := K) (H := H))
-  have htensor := (LieAlgebra.solvable_iff_equiv_solvable eLie).mpr hHK
-  have hdual := (LieAlgebra.isSolvable_tensorProduct_iff
-    (R := k) (A := K) (L := Module.Dual k (Bialgebra.CotangentSpace k H))).mp htensor
-  exact (LieAlgebra.solvable_iff_equiv_solvable Derivation.cotangentDualLieEquiv).mp hdual
+  exact (LieAlgebra.isSolvable_tensorProduct_iff (R := k) (A := K)
+    (L := Derivation k H (Bialgebra.CounitAlgebra k H k))).mp
+    ((LieAlgebra.solvable_iff_equiv_solvable
+      (Derivation.tangentBaseChangeScalarLieEquiv k K H)).mpr hHK)
 
 /-- A geometrically connected finite-type affine group in characteristic zero is geometrically
 solvable exactly when its Lie algebra is solvable. Smoothness follows from Cartier's theorem. -/
@@ -140,12 +138,10 @@ theorem Comodule.exists_ne_zero_forall_differential_lie_eq_zero {k : Type*} [Fie
     (hV : ∀ z ∈ L, ∀ v ∈ V, Comodule.differential (R := k) (H := H) z v ∈ V) :
     ∃ v ∈ V, v ≠ 0 ∧ ∀ x ∈ L, ∀ y ∈ L,
       Comodule.differential (R := k) (H := H) ⁅x, y⁆ v = 0 := by
-  let ρ := (Comodule.differential (R := k) (H := H) (M := M)).comp L.incl
-  let _ : LieRingModule L M := LieRingModule.compLieHom M ρ
-  have : LieModule k L M := LieModule.compLieHom M ρ
+  let _ := differentialLieRingModule k H M
+  have _ := differentialLieModule k H M
   have hρ (z : L) (v : M) : ⁅z, v⁆ = Comodule.differential (R := k) (H := H) z v := by
-    rw [LieRingModule.compLieHom_apply, Module.End.lie_apply, LieHom.comp_apply,
-      LieSubalgebra.coe_incl]
+    rw [LieSubalgebra.coe_bracket_of_module, lie_eq_differential]
   -- Replace `V` by its intersection with a finite-dimensional subrepresentation that meets it.
   obtain ⟨w, hwV, hw0⟩ := (Submodule.ne_bot_iff V).mp hV0
   obtain ⟨N, hN, hwN⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) w

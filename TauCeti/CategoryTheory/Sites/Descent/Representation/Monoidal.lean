@@ -7,7 +7,7 @@ module
 
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Monoidal
 public import TauCeti.CategoryTheory.Sites.Descent.Monoidal
-public import TauCeti.CategoryTheory.Sites.Descent.Representation.Basic
+public import TauCeti.CategoryTheory.Sites.Descent.Representation.Pullback
 
 /-!
 # Tensor products of representations
@@ -28,6 +28,8 @@ action is strong monoidal.
 * `CategoryTheory.Pseudofunctor.Representation.pullHom_δ_comp_tensorHom_comp_μ_comp_action_hom`: if
   a section carries one pair of morphisms to another, then it carries the tensor product of the
   first pair to that of the second.
+* `CategoryTheory.Pseudofunctor.Representation.monoidalPullback`: pullback along a base morphism
+  and a compatible homomorphism of presheaves of groups is strong monoidal.
 
 The diagonal action is adapted from Richard Eager's unpublished Lean formalization of
 Grassmannians. The equivariance proofs use the monoidal structure on categorical pullbacks,
@@ -270,5 +272,82 @@ variable {D : Type*} [Category* D] [MonoidalCategory D] (H : F.obj (.mk (op S)) 
   exact (congrArg (· ≫ _) (H.map_id _)).trans (Category.id_comp _)
 
 end ForgetComp
+
+section Pullback
+
+variable {S' : C} {G' : (Over S')ᵒᵖ ⥤ GrpCat.{v'}} (p : S' ⟶ S)
+  (φ : G' ⟶ (Over.map p).op ⋙ G)
+
+/-- The unit representation of `G'` is the pullback of the unit representation of `G`. -/
+private def pullbackUnitIso :
+    𝟙_ (F.Representation G') ≅ (pullback p φ).obj (𝟙_ (F.Representation G)) :=
+  isoMk (εIso (F.map p.op.toLoc).toFunctor) fun Y q g ↦ by
+    simp only [pullback_obj_action_hom, overMapCompPresheafHomIso_hom_app_mk,
+      tensorUnit_action, Iso.refl_hom, Category.id_comp, Iso.inv_hom_id]
+    exact (Category.comp_id _).symm
+
+/-- The pullback of a tensor product of representations is the tensor product of the pullbacks. -/
+private def pullbackTensorIso (V W : F.Representation G) :
+    (pullback p φ).obj V ⊗ (pullback p φ).obj W ≅ (pullback p φ).obj (V ⊗ W) :=
+  isoMk (μIso (F.map p.op.toLoc).toFunctor V.obj W.obj) fun Y q g ↦ by
+    rw [tensorObj_action_hom, pullback_obj_action_hom, pullback_obj_action_hom,
+      pullback_obj_action_hom]
+    rw [overMapCompPresheafHomIso_hom_app_mk, overMapCompPresheafHomIso_hom_app_mk,
+      overMapCompPresheafHomIso_hom_app_mk, tensorObj_action_hom]
+    simp only [compIso_inv, compIso_hom, μIso_hom, tensorObj_obj, pullback_obj_obj, Category.assoc]
+    rw [map_μ_comp_mapComp'_inv_app_assoc, μ_δ_assoc, μ_comp_mapComp'_hom_app]
+    simp only [tensorHom_comp_tensorHom_assoc]
+
+@[simp]
+private lemma pullbackUnitIso_hom_hom : (pullbackUnitIso (F := F) p φ).hom.hom =
+    ε (F.map p.op.toLoc).toFunctor :=
+  isoMk_hom_hom _ _
+
+@[simp]
+private lemma pullbackTensorIso_hom_hom (V W : F.Representation G) :
+    (pullbackTensorIso p φ V W).hom.hom = μ (F.map p.op.toLoc).toFunctor V.obj W.obj :=
+  isoMk_hom_hom _ _
+
+/-- **Pullback of representations respects tensor products.** The functor `V ↦ p^* V` from
+representations of `G` to representations of `G'` is strong monoidal, with the comparison morphisms
+of `F.map p`. -/
+@[no_expose]
+instance monoidalPullback : (pullback p φ : F.Representation G ⥤ F.Representation G').Monoidal :=
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := pullbackUnitIso p φ
+      μIso := pullbackTensorIso p φ
+      μIso_hom_natural_left _ _ := by ext; simp
+      μIso_hom_natural_right _ _ := by ext; simp
+      associativity _ _ _ := by ext; simp
+      left_unitality _ := by ext; simp
+      right_unitality _ := by ext; simp }
+
+/-- The unit comparison of the pullback of representations is that of the pullback of objects. -/
+@[simp]
+lemma pullback_ε_hom : (ε (pullback p φ : F.Representation G ⥤ _)).hom =
+    ε (F.map p.op.toLoc).toFunctor :=
+  pullbackUnitIso_hom_hom p φ
+
+/-- The tensor comparison of the pullback of representations is that of the pullback of objects. -/
+@[simp]
+lemma pullback_μ_hom (V W : F.Representation G) : (μ (pullback p φ) V W).hom =
+    μ (F.map p.op.toLoc).toFunctor V.obj W.obj :=
+  pullbackTensorIso_hom_hom p φ V W
+
+/-- The inverse unit comparison of the pullback of representations is that of the pullback of
+objects. -/
+@[simp]
+lemma pullback_η_hom : (η (pullback p φ : F.Representation G ⥤ _)).hom =
+    η (F.map p.op.toLoc).toFunctor :=
+  isoMk_inv_hom _ _
+
+/-- The inverse tensor comparison of the pullback of representations is that of the pullback of
+objects. -/
+@[simp]
+lemma pullback_δ_hom (V W : F.Representation G) : (δ (pullback p φ) V W).hom =
+    δ (F.map p.op.toLoc).toFunctor V.obj W.obj :=
+  isoMk_inv_hom _ _
+
+end Pullback
 
 end CategoryTheory.Pseudofunctor.Representation

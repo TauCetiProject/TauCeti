@@ -121,7 +121,7 @@ theorem continuousOn_exitTime_verticalFlow :
     ContinuousOn (verticalFlow.exitTime cylinder) cylinder := by
   rw [cylinder_eq_preimage]
   exact Flow.continuousOn_exitTime_preimage_Icc continuous_height antitone_height
-    (fun y hy ↦ height_lt y hy) (fun y hy ↦ height_lt y hy)
+    (fun y hy ↦ height_lt y hy)
 
 /-- **Check.** Every point leaves the cylinder: the maximal invariant subset
 `Inv(P) = {z | ∀ t, ϕ t z ∈ P}` of `P = S¹ × [0, 1]` is empty. -/

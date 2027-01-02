@@ -113,30 +113,14 @@ theorem exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator
     (hest : ∀ u, firstOrder 1 u ∈ w1p0Submodule mu U p → ‖u‖ ≤ D * (‖T u‖ + ‖value 2 u‖))
     (hinj : ∀ u, firstOrder 1 u ∈ w1p0Submodule mu U p → T u = 0 → u = 0) :
     ∃ κ : ℝ, 0 < κ ∧ ∀ u, firstOrder 1 u ∈ w1p0Submodule mu U p → κ * ‖u‖ ≤ ‖T u‖ := by
-  set M := firstOrderW1p0Submodule mu U p 1
-  -- On `M`, `‖u‖ ≤ D' ‖T u‖ + ‖K u‖` with `K = D' • valueL 2` compact, `D' = max D 0`.
-  have hK : IsCompactOperator ((max D 0 • valueL 2).comp M.subtypeL) :=
-    (hK.smul (max D 0)).comp_clm _
-  have hbound : ∀ w : M,
-      ‖w‖ ≤ max D 0 * ‖T.comp M.subtypeL w‖ + ‖(max D 0 • valueL 2).comp M.subtypeL w‖ :=
-    fun w => by
-      have hn := mul_le_mul_of_nonneg_right (le_max_left D 0) (add_nonneg (norm_nonneg (T w))
-        (norm_nonneg (value 2 (w : Wkp mu U p 2))))
-      simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, smul_apply,
-        valueL_apply 2 (w : Wkp mu U p 2), norm_smul, Real.norm_of_nonneg (le_max_right D 0),
-        ← Submodule.norm_coe]
-      linarith [hest w (mem_firstOrderW1p0Submodule.1 w.property)]
-  have hker : Disjoint (T.comp M.subtypeL).ker ⊤ := by
-    rw [disjoint_top, LinearMap.ker_eq_bot']
-    intro w hw
-    rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-      Submodule.subtypeL_apply] at hw
-    exact Subtype.ext (hinj w (mem_firstOrderW1p0Submodule.1 w.property) hw)
-  obtain ⟨κ, hκ, hκb⟩ := (T.comp M.subtypeL).exists_pos_mul_norm_le_of_compact_estimate hK hbound
-    isClosed_univ hker
-  refine ⟨κ, hκ, fun u hu0 => ?_⟩
-  simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe]
-    using hκb ⟨u, mem_firstOrderW1p0Submodule.2 hu0⟩ trivial
+  obtain ⟨κ, hκ, hκb⟩ := T.exists_pos_mul_norm_le_of_forall_mem_compact_estimate (C := D) hK
+    (isClosed_firstOrderW1p0Submodule mu U p 1)
+    (fun u hu ↦ by
+      rw [valueL_apply 2 u]
+      exact hest u (mem_firstOrderW1p0Submodule.1 hu))
+    (Submodule.disjoint_def.2 fun u hT hu ↦
+      hinj u (mem_firstOrderW1p0Submodule.1 hu) (LinearMap.mem_ker.1 hT))
+  exact ⟨κ, hκ, fun u hu0 ↦ hκb u (mem_firstOrderW1p0Submodule.2 hu0)⟩
 
 /-- **The method of continuity on `W^{k+1,p}(Ω) ∩ W^{1,p}_0(Ω)`** (Gilbarg–Trudinger,
 Theorem 5.2). Let `T₀, T₁ : W^{k+1,p}(Ω) → Y` be bounded operators such that each

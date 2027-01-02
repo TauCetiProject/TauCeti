@@ -27,11 +27,13 @@ representations of the first power of `G`.
 * `CommHopfAlgCat.repDiagonalRestrictProjective`: the restriction from `G^I` to `N`.
 * `CommHopfAlgCat.diagonalVectorEquiv` and `CommHopfAlgCat.diagonalFunctionalEquiv` identify maps
   from and to the unit after diagonal restriction with invariant vectors and functionals.
-* `TauCeti.PowerRep.exists_coefficient_hom_eq_of_mem_diagonalBiInvariants`: over a Dedekind domain,
+* `TauCeti.PowerRep.exists_coefficient_hom_eq_of_mem_diagonalBiInvariants`: over a Prüfer domain,
   for projective `H` and flat `N`, bi-invariant functions are coefficient functions of maps from and
   to the unit.
 * `TauCeti.PowerRep.coefficient_δ_tensorHom_μ`: these coefficient functions multiply under the
-  tensor product.
+  tensor product. `TauCeti.PowerRep.coefficient_η_ε` is the value `1` at the unit.
+* `TauCeti.PowerRep.coefficient_diagonalComp`: they are pulled back along `G^J → G^I` when the pair
+  of maps is transported along `f : I → J`.
 -/
 
 public section
@@ -360,10 +362,10 @@ open _root_.CommHopfAlgCat
 
 variable {R : Type u} [CommRing R] {H N : CommHopfAlgCat.{u} R} (n : H ⟶ N) {I : Type*} [Finite I]
 
-/-- Over a Dedekind domain, for projective `H` and flat `N`, each bi-invariant function is the
+/-- Over a Prüfer domain, for projective `H` and flat `N`, each bi-invariant function is the
 coefficient function of maps from and to the unit after diagonal restriction. -/
-theorem exists_coefficient_hom_eq_of_mem_diagonalBiInvariants [IsDedekindDomain R]
-    [Module.Projective R H] [Module.Flat R N] {c : tensorPower R H I}
+theorem exists_coefficient_hom_eq_of_mem_diagonalBiInvariants [IsDomain R]
+    [IsPruferDomain R] [Module.Projective R H] [Module.Flat R N] {c : tensorPower R H I}
     (hc : c ∈ diagonalBiInvariants n I) :
     ∃ (V : PowerRep R H I) (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
       (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _),
@@ -406,5 +408,49 @@ theorem coefficient_δ_tensorHom_μ (V W : PowerRep R H I)
       (TensorProduct.lid_symm_apply (1 : R)))).trans ?_
     exact (LinearMap.congr_fun (FGComoduleCat.tensorHom_toLinearMap a.hom c.hom)
       ((1 : R) ⊗ₜ[R] (1 : R))).trans (TensorProduct.map_tmul _ _ _ _)
+
+/-- The coefficient function of the unit representation with the unit map and the inverse unit map
+of the restriction is the constant function `1`. -/
+@[simp↓]
+theorem coefficient_η_ε :
+    (𝟙_ (PowerRep R H I)).coefficient
+      (η (repDiagonalRestrictProjective n I)).hom.hom.toLinearMap
+      ((ε (repDiagonalRestrictProjective n I)).hom.hom.toLinearMap (1 : R)) = 1 := by
+  refine (coefficient_tensorUnit _ _).trans ?_
+  exact (congrArg (· • (1 : tensorPower R H I))
+    ((repDiagonalRestrictProjective_η_apply (I := I) n _).trans
+      (repDiagonalRestrictProjective_ε_apply n 1))).trans (one_smul R _)
+
+/-- **Reindexing of a pair of maps.** Let `f : I → J`, and let `a` and `b` be maps from and to the
+unit for the representation `V` of `G^I`. Transport them to the pullback of `V` along `f` with the
+comparison `diagonalComp`. The coefficient function of the two transported maps is the pullback of
+the coefficient function of `a` and `b` along `G^J → G^I`. -/
+@[simp↓]
+theorem coefficient_diagonalComp {J : Type*} [Finite J] (f : I → J) (V : PowerRep R H I)
+    (a : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
+    (b : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) :
+    PowerRep.coefficient (H := H) (I := J) ((repPullbackProjective R H f).obj V)
+      ((repRestrictProjective n).map ((diagonalComp R H f).hom.app V) ≫ b).hom.hom.toLinearMap
+      ((a ≫ (repRestrictProjective n).map
+        ((diagonalComp R H f).inv.app V)).hom.hom.toLinearMap (1 : R)) =
+      (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom
+        (V.coefficient b.hom.hom.toLinearMap (a.hom.hom.toLinearMap (1 : R))) := by
+  refine Eq.trans ?_ (coefficient_repPullbackProjective f V b.hom.hom.toLinearMap
+    (a.hom.hom.toLinearMap (1 : R)))
+  refine congrArg₂ (fun φ m ↦ PowerRep.coefficient (H := H) (I := J)
+    ((repPullbackProjective R H f).obj V) φ m) (LinearMap.ext fun x ↦ ?_) ?_
+  -- The restrictions keep the modules, so the two comparison maps are identities.
+  · let g := (repRestrictProjective n).map ((diagonalComp R H f).hom.app V)
+    have hg : g.hom.hom.toLinearMap x = x :=
+      (LinearMap.congr_fun (repRestrictProjective_map_toLinearMap n
+        ((diagonalComp R H f).hom.app V)) x).trans
+          (LinearMap.congr_fun (diagonalComp_hom_app_toLinearMap R H f V) x)
+    exact (LinearMap.congr_fun (FGComoduleCat.toLinearMap_comp g.hom b.hom) x).trans
+      (congrArg b.hom.hom.toLinearMap hg)
+  · let g := (repRestrictProjective n).map ((diagonalComp R H f).inv.app V)
+    exact (LinearMap.congr_fun (FGComoduleCat.toLinearMap_comp a.hom g.hom) (1 : R)).trans
+      ((LinearMap.congr_fun (repRestrictProjective_map_toLinearMap n
+        ((diagonalComp R H f).inv.app V)) _).trans
+          (LinearMap.congr_fun (diagonalComp_inv_app_toLinearMap R H f V) _))
 
 end TauCeti.PowerRep
