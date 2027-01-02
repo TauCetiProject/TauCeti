@@ -39,6 +39,8 @@ At a nonnegative argument, `sinh x` is at least `x + x ^ 3 / 6`
 `x ^ 2 ≤ (2 n + 1) (n + 1)`, the sum of the first `n` terms of the power series of `cosh x` plus
 twice the next term bounds `cosh x` from above (`Real.cosh_le_sum_range_add`).
 
+For `|s| ≤ 1`, `sinh t * s < cosh t` (`Real.sinh_mul_lt_cosh`).
+
 For the complex hyperbolic functions on the imaginary axis,
 `Complex.cosh_pi_mul_I_div_ne_zero` and `Complex.sinh_ofReal_mul_pi_mul_I_div_ne_zero` give
 nonvanishing at rational multiples of `π * I` from the corresponding trigonometric positivity
@@ -74,6 +76,12 @@ theorem add_pow_three_div_six_le_sinh {x : ℝ} (hx : 0 ≤ x) : x + x ^ 3 / 6 �
   have h := sum_le_hasSum (Finset.range 2) (fun n _ ↦ by positivity) (hasSum_sinh x)
   norm_num [Finset.sum_range_succ, Nat.factorial] at h
   exact h
+
+/-- `sinh t * s < cosh t` for `|s| ≤ 1`, so that `cosh t - sinh t * s` is positive. -/
+theorem sinh_mul_lt_cosh {s : ℝ} (hs : |s| ≤ 1) (t : ℝ) : sinh t * s < cosh t :=
+  calc sinh t * s ≤ |sinh t| * |s| := (le_abs_self _).trans (abs_mul _ _).le
+    _ ≤ |sinh t| := mul_le_of_le_one_right (abs_nonneg _) hs
+    _ < cosh t := abs_sinh_lt_cosh t
 
 /-- The even Taylor polynomials of `cosh` with twice the first omitted term added are upper bounds
 for `cosh x`, as long as `x ^ 2 ≤ (2 n + 1) (n + 1)`: from there on the terms of the power series at

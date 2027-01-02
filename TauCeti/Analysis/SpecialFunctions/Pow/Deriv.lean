@@ -30,6 +30,8 @@ Gaussian exponential has derivative `(s + 2 * b * x ^ 2) * x ^ (s - 1) * exp (b 
 We also differentiate a complex power `(a - x) ^ s` along the real line, for complex `a`, and the
 product `x ^ γ (b - x) ^ δ (c - x) ^ ε` of three such powers, a weight of Jacobi type.
 
+For a real power of a function times a vector-valued function, one factor of the power is split off.
+
 For a complex differentiable function `f`, we differentiate `e^{δw/2} w^p f(w)` on the slit plane
 and use the substitution `s = x²` to recover derivatives of scaled compositions.
 
@@ -39,6 +41,9 @@ and use the substitution `s = x²` to recover derivatives of scaled compositions
 * `Complex.hasDerivAt_of_eq_mul_comp_sq_div` gives the derivative of `C F(x²)/x` for `x > 0`
   from the derivative of `e^{δs/2} s^{-μ-1/2} F(s)` at `s = x²`.
 
+* `HasDerivAt.rpow_const_smul`: derivative of `y ↦ f y ^ p • g y` where `f x ≠ 0` or
+  `1 ≤ p`, with the factor `f x ^ (p - 1)` taken out.
+* `HasDerivAt.one_sub_sq_rpow_smul` specializes this rule to the symmetric weight `(1 - x²) ^ p`.
 * `Real.hasDerivAt_rpow_mul_log`: derivative of `y ↦ y ^ r * Real.log y` for any `r : ℝ` and
   `x ≠ 0`.
 * `Complex.hasDerivAt_ofReal_cpow_mul_log`: derivative of `y ↦ (y : ℂ) ^ r * Real.log y` for any
@@ -56,6 +61,32 @@ and use the substitution `s = x²` to recover derivatives of scaled compositions
 -/
 
 public section
+
+/-- The derivative of a real power of a function times a vector-valued function, at a point where
+the base `f` of the power does not vanish or for an exponent `p ≥ 1`, with the factor
+`f x ^ (p - 1)` taken out. -/
+theorem HasDerivAt.rpow_const_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ → ℝ} {g : ℝ → F} {f' x p : ℝ} {g' : F} (hf : HasDerivAt f f' x)
+    (hg : HasDerivAt g g' x) (hx : f x ≠ 0 ∨ 1 ≤ p) :
+    HasDerivAt (fun y ↦ f y ^ p • g y) (f x ^ (p - 1) • (f x • g' + (p * f') • g x)) x := by
+  refine ((hf.rpow_const hx).smul hg).congr_deriv ?_
+  have hpow : f x ^ p = f x ^ (p - 1) * f x := by
+    rcases eq_or_ne (f x) 0 with h0 | h0
+    · have hp : p ≠ 0 := (one_pos.trans_le (hx.resolve_left (not_not.mpr h0))).ne'
+      rw [h0, mul_zero, Real.zero_rpow hp]
+    · rw [← Real.rpow_add_one h0, sub_add_cancel]
+  rw [hpow]
+  module
+
+/-- Differentiate a vector-valued function with symmetric weight `(1 - s²) ^ p`, factoring out
+`(1 - s²) ^ (p - 1)`. The formula also holds at the endpoints for `p ≥ 1`. -/
+theorem HasDerivAt.one_sub_sq_rpow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {g : ℝ → F} {g' : F} {s : ℝ} (hg : HasDerivAt g g' s) (p : ℝ)
+    (hs : 1 - s ^ 2 ≠ 0 ∨ 1 ≤ p) :
+    HasDerivAt (fun s ↦ (1 - s ^ 2) ^ p • g s)
+      ((1 - s ^ 2) ^ (p - 1) • ((1 - s ^ 2) • g' - (2 * p * s) • g s)) s := by
+  refine (((hasDerivAt_pow 2 s).const_sub 1).rpow_const_smul hg hs).congr_deriv ?_
+  module
 
 namespace Real
 

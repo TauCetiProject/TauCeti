@@ -230,7 +230,7 @@ theorem exists_smul_orbitMap_boost_hyperbolicDist_eq (n : ℕ) {x : Fin (n + 1 +
     (hx : x ∈ hyperboloid (n + 1 + 1)) :
     ∃ k ∈ rotationSubgroup (n + 1 + 1),
       k • orbitMap (n + 1 + 1) (boost (n + 1) (hyperbolicDist (basePoint (n + 1 + 1)) x)) = x := by
-  have h1 : 1 ≤ x 0 := by simpa using one_le_lorentz (basePoint_mem_hyperboloid _) hx
+  have h1 := one_le_apply_zero hx
   have hxx := (mem_hyperboloid.mp hx).1
   rw [lorentz_def] at hxx
   -- a rotation of the spatial coordinates `(sinh t, 0, …, 0)` onto those of `x`
