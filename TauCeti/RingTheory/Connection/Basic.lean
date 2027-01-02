@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.RingTheory.Derivation.Basic
 import TauCeti.LinearAlgebra.Span.AddMonoidHom
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Connections on modules
@@ -86,6 +87,11 @@ theorem ext {c c' : ModuleConnection d M} (h : ∀ m, c m = c' m) : c = c' :=
 theorem leibniz (c : ModuleConnection d M) (a : A) (m : M) :
     c (a • m) = a • c m + m ⊗ₜ[A] d a :=
   c.leibniz' a m
+
+/-- If `(n : A) = 0`, a connection commutes with scalar multiplication by `a ^ n`. -/
+theorem map_pow_smul_of_natCast_eq_zero (c : ModuleConnection d M) {n : ℕ} (hn : (n : A) = 0)
+    (a : A) (m : M) : c (a ^ n • m) = a ^ n • c m := by
+  rw [leibniz, d.map_pow_eq_zero_of_natCast_eq_zero hn, TensorProduct.tmul_zero, add_zero]
 
 /-- A connection as a linear map over the base semiring. -/
 def toLinearMap [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) :

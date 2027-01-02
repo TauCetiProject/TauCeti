@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Etale.Kaehler
 public import TauCeti.RingTheory.Connection.BaseChange.Basic
-import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -23,6 +22,9 @@ over `A`.
 
 ## Main results
 
+* `TauCeti.ModuleConnection.baseChange_one_tmul_eq_zero_iff_of_isLocalization`: for a pullback
+  connection with a compatible isomorphism `B ⊗[A] Ω ≃ₗ[B] Ω'` over a localization at `S`,
+  `1 ⊗ m` is horizontal iff some `s ∈ S` kills `c m`.
 * `TauCeti.ModuleConnection.baseChange_apply_eq_zero_iff_of_isLocalization`: the statement for
   derivations `d : A → Ω` and `d' : B → Ω'` with `B ⊗[A] Ω ≃ Ω'`.
 * `TauCeti.ModuleConnection.baseChange_kaehlerD_apply_eq_zero_iff_of_isLocalization`: the statement
@@ -40,6 +42,31 @@ open TensorProduct
 
 namespace TauCeti.ModuleConnection
 
+/-- Over a localization `B` of `A` at `S`, for a pullback connection with a compatible isomorphism
+`φ : B ⊗[A] Ω ≃ₗ[B] Ω'`, the section `1 ⊗ m` is horizontal if and only if some `s ∈ S` annihilates
+`c m`. -/
+theorem baseChange_one_tmul_eq_zero_iff_of_isLocalization {R A T B Ω Ω' M : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A] [CommSemiring T] [CommSemiring B] [Algebra T B] [Algebra A B]
+    [AddCommMonoid Ω] [Module A Ω] [Module R Ω] [AddCommMonoid Ω'] [Module B Ω'] [Module T Ω']
+    [AddCommMonoid M] [Module A M] {d : Derivation R A Ω} (c : ModuleConnection d M)
+    (d' : Derivation T B Ω') (φ : B ⊗[A] Ω ≃ₗ[B] Ω')
+    (hφ : ∀ a, φ.toLinearMap ((1 : B) ⊗ₜ[A] d a) = d' (algebraMap A B a))
+    (S : Submonoid A) [IsLocalization S B] (m : M) :
+    c.baseChange d' φ.toLinearMap hφ ((1 : B) ⊗ₜ[A] m) = 0 ↔ ∃ s ∈ S, s • c m = 0 := by
+  rw [baseChange_tmul, d'.map_one_eq_zero, tmul_zero, add_zero]
+  constructor
+  · intro h
+    have h0 : (1 : B) ⊗ₜ[A] c m = 0 := by
+      rw [← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap] at h
+      simpa using (φ.lTensor (B ⊗[A] M)).map_eq_zero_iff.mp h
+    obtain ⟨⟨s, hs⟩, hsm⟩ :=
+      (IsLocalizedModule.eq_zero_iff S (TensorProduct.mk A B (M ⊗[A] Ω) 1)).mp h0
+    exact ⟨s, hs, hsm⟩
+  · rintro ⟨s, hs, hsm⟩
+    have h0 : (1 : B) ⊗ₜ[A] c m = 0 :=
+      (IsLocalizedModule.eq_zero_iff S (TensorProduct.mk A B (M ⊗[A] Ω) 1)).mpr ⟨⟨s, hs⟩, hsm⟩
+    simp [h0]
+
 /-- Let `d : A → Ω` and `d' : B → Ω'` be derivations with a compatible isomorphism
 `φ : B ⊗[A] Ω ≃ₗ[B] Ω'`, where `B` is a localization of `A` at `S`. If `n ≠ 0` is zero in `A`, a
 section of the pullback connection on `B ⊗[A] M` is horizontal if and only if it is `m / s ^ n` for
@@ -53,26 +80,20 @@ theorem baseChange_apply_eq_zero_iff_of_isLocalization {R A T B Ω Ω' M : Type*
     (S : Submonoid A) [IsLocalization S B] {n : ℕ} (hn : n ≠ 0) (hnA : (n : A) = 0)
     {x : B ⊗[A] M} : c.baseChange d' φ.toLinearMap hφ x = 0 ↔
       ∃ m, c m = 0 ∧ ∃ s ∈ S, s ^ n • x = (1 : B) ⊗ₜ[A] m := by
-  have hs (s : A) (y : B ⊗[A] M) : c.baseChange d' φ.toLinearMap hφ (s ^ n • y) =
-      algebraMap A B (s ^ n) • c.baseChange d' φ.toLinearMap hφ y := by
-    rw [← algebraMap_smul B (s ^ n) y, leibniz, ← hφ, d.map_pow_eq_zero_of_natCast_eq_zero hnA,
-      tmul_zero, map_zero, tmul_zero, add_zero]
+  have hnB : (n : B) = 0 := by rw [← map_natCast (algebraMap A B), hnA, map_zero]
+  have hs := baseChange_pow_smul_of_natCast_eq_zero c d' φ.toLinearMap hφ hnB
   constructor
   · intro hx
     obtain ⟨⟨m, s, hsS⟩, h⟩ := IsLocalizedModule.surj S (TensorProduct.mk A B M 1) x
     simp only [Submonoid.mk_smul, TensorProduct.mk_apply] at h
     have hm : s ^ n • x = (1 : B) ⊗ₜ[A] (s ^ (n - 1) • m) := by
       rw [← pow_sub_one_mul hn, mul_smul, tmul_smul, h]
-    have h0 : (1 : B) ⊗ₜ[A] c (s ^ (n - 1) • m) = 0 := by
-      have h1 := hs s x
-      rw [hx, smul_zero, hm, baseChange_tmul, d'.map_one_eq_zero, tmul_zero, add_zero] at h1
-      simpa using (φ.lTensor (B ⊗[A] M)).map_eq_zero_iff.mp h1
-    obtain ⟨⟨t, htS⟩, ht⟩ :=
-      (IsLocalizedModule.eq_zero_iff S (TensorProduct.mk A B (M ⊗[A] Ω) 1)).mp h0
-    rw [Submonoid.mk_smul] at ht
+    have h1 := hs s x
+    rw [hx, smul_zero, hm] at h1
+    obtain ⟨t, htS, ht⟩ :=
+      (c.baseChange_one_tmul_eq_zero_iff_of_isLocalization d' φ hφ S _).mp h1
     refine ⟨t ^ n • s ^ (n - 1) • m, ?_, t * s, S.mul_mem htS hsS, ?_⟩
-    · rw [leibniz, d.map_pow_eq_zero_of_natCast_eq_zero hnA, tmul_zero, add_zero,
-        ← pow_sub_one_mul hn, mul_smul, ht, smul_zero]
+    · rw [c.map_pow_smul_of_natCast_eq_zero hnA, ← pow_sub_one_mul hn, mul_smul, ht, smul_zero]
     · rw [mul_pow, mul_smul, hm, ← tmul_smul]
   · rintro ⟨m, hm, s, hsS, h⟩
     have h1 := hs s x
