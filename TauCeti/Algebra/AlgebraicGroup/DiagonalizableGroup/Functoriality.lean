@@ -85,6 +85,11 @@ homomorphism of convolution groups of points `D(G')(A) → D(G)(A)`. -/
     WithConv (MonoidAlgebra R G' →ₐ[R] A) →* WithConv (MonoidAlgebra R G →ₐ[R] A) :=
   BialgHom.mapDomain (MonoidAlgebra.mapDomainBialgHom R φ)
 
+/-- `pointsMap φ` is the map on points given by the induced bialgebra map. -/
+theorem pointsMap_def (φ : G →* G') : pointsMap (R := R) (A := A) φ =
+    BialgHom.mapDomain (MonoidAlgebra.mapDomainBialgHom R φ) :=
+  rfl
+
 /-- `pointsMap φ` acts by pre-composition with the induced bialgebra map. -/
 @[simp]
 theorem pointsMap_apply (φ : G →* G') (f : WithConv (MonoidAlgebra R G' →ₐ[R] A)) :

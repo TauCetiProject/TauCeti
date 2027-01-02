@@ -64,6 +64,7 @@ any algebra, `w` is given, and `D(X) → G` need not be a closed immersion. The 
 * `BialgHom.ConjugatesBy.mapDomainBialgHom_comp`: if `q : X → X'` satisfies `q ∘ w = w' ∘ q` and `n`
   acts through `w` along `D(X) → G`, then it acts through `w'` along the composite
   `D(X') → D(X) → G`. For an isomorphism `q` this relabels the characters.
+* `BialgHom.conjugatesBy_mapDomainBialgHom_comp_iff`: the converse also holds if `q` is injective.
 * `BialgHom.conjugatesBy_baseChangePointsMulEquiv_iff`: for a point with values in an `S`-algebra,
   the action can be tested after base change to `S`.
 * `BialgHom.conjugatesBy_iff_comp_pointConjugationAlgHom`,
@@ -226,6 +227,31 @@ theorem ConjugatesBy.mapDomainBialgHom_comp {X' : Type*} [CommGroup X'] (h : π.
     simpa only [pointsMap_comp, MonoidHom.comp_apply] using congrArg (pointsMap · t) hq
   rw [hπ, hπ, h.mapValue_mul_mapDomain, hqt]
 
+/-- Let `q : X → X'` be injective with `q ∘ w = w' ∘ q`. Then `n` acts through `w'` along the
+composite `D(X') → D(X) → G` if and only if it acts through `w` along `D(X) → G`. -/
+theorem conjugatesBy_mapDomainBialgHom_comp_iff {X' : Type*} [CommGroup X'] {q : X →* X'}
+    (hinj : Function.Injective q) {w' : X' →* X'} (hq : q.comp w = w'.comp q) :
+    ((MonoidAlgebra.mapDomainBialgHom R q).comp π).ConjugatesBy n w' ↔ π.ConjugatesBy n w := by
+  refine ⟨fun h ↦ conjugatesBy_iff_groupLikePoint.mpr ?_, fun h ↦ h.mapDomainBialgHom_comp q hq⟩
+  -- Compare the universal point of `D(X)` with that of `D(X')` in `B[X'] ⊇ B[X]`.
+  let φ := (MonoidAlgebra.mapDomainAlgHom B B q).restrictScalars R
+  have hφ : Function.Injective φ := fun a b hab ↦ MonoidAlgebra.mapDomain_injective hinj <| by
+    simpa only [φ, AlgHom.restrictScalars_apply, MonoidAlgebra.mapDomainAlgHom_apply] using hab
+  have hpt (f : X →* X) :
+      AlgHom.mapValue φ (groupLikePoint R B f) = groupLikePoint R B (q.comp f) :=
+    WithConv.ofConv_injective (by ext; simp [φ])
+  have hφn : AlgHom.mapValue φ
+      (AlgHom.mapValue (IsScalarTower.toAlgHom R B (MonoidAlgebra B X)) n) =
+        AlgHom.mapValue (IsScalarTower.toAlgHom R B (MonoidAlgebra B X')) n := by
+    rw [AlgHom.mapValue_mapValue]
+    congr 2
+    exact AlgHom.ext fun b ↦ by simp [φ]
+  have h' := (conjugatesBy_iff _).mp h (groupLikePoint R B (.id X'))
+  simp only [mapDomain_comp, MonoidHom.comp_apply, ← pointsMap_def, pointsMap_groupLikePoint,
+    MonoidHom.id_comp, ← hq] at h'
+  refine AlgHom.mapValue_injective hφ ?_
+  simpa only [map_mul, hφn, ← mapDomain_mapValue_apply, hpt, MonoidHom.comp_id] using h'
+
 section Comp
 
 variable {H' : Type*} [Semiring H'] [Bialgebra R H'] {π' : H' →ₐc[R] MonoidAlgebra R X}
@@ -327,7 +353,7 @@ theorem ConjugatesBy.mul_mul_mapDomain_mul_inv {σ : H →ₐc[R] H} {f w : X �
   have hσu : σ.mapDomain (π.mapDomain (pointsMulEquiv.symm u)) =
       π.mapDomain (pointsMulEquiv.symm (u.comp f)) := by
     rw [← MonoidHom.comp_apply, ← mapDomain_comp, hσ, mapDomain_comp, MonoidHom.comp_apply,
-      ← pointsMap, pointsMap_pointsMulEquiv_symm_apply]
+      ← pointsMap_def, pointsMap_pointsMulEquiv_symm_apply]
   have hχ : n * π.mapDomain (pointsMulEquiv.symm χ) =
       π.mapDomain (pointsMulEquiv.symm (χ.comp w)) * n := by
     rw [hw.mul_mapDomain, pointsMap_pointsMulEquiv_symm_apply]

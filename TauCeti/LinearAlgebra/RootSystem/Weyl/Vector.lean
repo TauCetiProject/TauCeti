@@ -82,7 +82,9 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.coroot'_twoWeylVector_eq_two_mul_height_flip` and
   `TauCeti.coroot'_weylVector_eq_height_flip`: `⟨2ρ, α^∨⟩ = 2 ht(α^∨)` and `⟨ρ, α^∨⟩ = ht(α^∨)` for
   an arbitrary root `α`, the general form of the two preceding identities.
-  `TauCeti.coroot'_two_smul_add_twoWeylVector` is the pairing of `α^∨` with `2x + 2ρ`.
+  `RootPairing.Base.two_mul_height_flip_eq_toLinearMap_twoWeylVector` is the first of these
+  for a root datum, and `TauCeti.coroot'_two_smul_add_twoWeylVector` is the pairing of `α^∨`
+  with `2x + 2ρ`.
 * `TauCeti.isRegularWeight_twoWeylVector` and `TauCeti.isRegularWeight_weylVector`: `2ρ` and `ρ`
   are regular weights, needing no order on the coefficient ring, with
   `TauCeti.coroot'_twoWeylVector_ne_zero` and `TauCeti.coroot'_weylVector_ne_zero` the pairings
@@ -214,6 +216,16 @@ theorem coroot'_twoWeylVector_eq_two_mul_height_flip (i : ι) :
   rw [hpair i]
   have hval := b.flip.apply_root_eq_height_zsmul (P.toLinearMap (twoWeylVector P b)) hg i
   rwa [zsmul_eq_mul, mul_comm] at hval
+
+omit [P.IsReduced] in
+/-- For a based root datum, twice the height of a coroot is its pairing with `2ρ`. This is
+`TauCeti.coroot'_twoWeylVector_eq_two_mul_height_flip` over `ℤ`, as an equality of integers without
+casts. -/
+theorem _root_.RootPairing.Base.two_mul_height_flip_eq_toLinearMap_twoWeylVector {X Y : Type*}
+    [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X Y} (b : P.Base) (i : ι) :
+    2 * b.flip.height i = P.toLinearMap (twoWeylVector P b) (P.coroot i) := by
+  have := b.isReduced
+  simpa [RootPairing.coroot'] using (coroot'_twoWeylVector_eq_two_mul_height_flip P b i).symm
 
 omit [P.IsReduced] in
 /-- For a weight `x`, the coroot of `α` pairs with `2x + 2ρ` to `2 (⟨x, α^∨⟩ + ht(α^∨))`, the height

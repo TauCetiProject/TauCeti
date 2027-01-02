@@ -52,7 +52,9 @@ roots `(αᵢ, dᵢ)` and coroots `(αᵢ∨, 0)`. It is the flip of `extendCoro
 * `RootPairing.extendCoroot_toLinearMap_coroot_of_eq_neg`: `υ + 2ε₀` pairs to zero with every
   coroot.
 * `RootPairing.Base.extendCoroot` and `RootPairing.Base.extendRoot`: a base of `P` is a base of
-  each extension, on the same support.
+  each extension, on the same support. The heights of the roots and coroots do not change
+  (`RootPairing.Base.height_extendCoroot`, `RootPairing.Base.height_flip_extendCoroot`,
+  `RootPairing.Base.height_extendRoot`, `RootPairing.Base.height_flip_extendRoot`).
 
 ## References
 
@@ -272,6 +274,27 @@ variable {P} in
 theorem Base.extendCoroot_support (b : P.Base) : (b.extendCoroot δ d hd).support = b.support :=
   (rfl)
 
+variable {P} in
+/-- A root of the extension on the coroots has the height of the corresponding root of `P`. -/
+@[simp]
+theorem Base.height_extendCoroot (b : P.Base) (i : ι) :
+    (b.extendCoroot δ d hd).height i = b.height i := by
+  obtain ⟨f, -, -, hf⟩ := b.exists_root_eq_sum_int i
+  rw [Base.height_eq_sum hf, Base.height_eq_sum (b := b.extendCoroot δ d hd) (f := f)]
+  · rw [extendCoroot_support]
+  · rw [extendCoroot_support, extendCoroot_root, hf]
+    simp [Prod.ext_iff, Prod.fst_sum, Prod.snd_sum]
+
+variable {P} in
+/-- A coroot of the extension on the coroots has the height of the corresponding coroot of `P`. -/
+@[simp]
+theorem Base.height_flip_extendCoroot (b : P.Base) (i : ι) :
+    (b.extendCoroot δ d hd).flip.height i = b.flip.height i := by
+  obtain ⟨f, -, -, hf⟩ := (b.extendCoroot δ d hd).flip.exists_root_eq_sum_int i
+  rw [Base.height_eq_sum hf, Base.height_eq_sum (b := b.flip) (f := f)]
+  · simp
+  · simpa [Prod.fst_sum] using congrArg Prod.fst hf
+
 /-! ### The extension on the roots -/
 
 variable (hd' : ∀ i, 2 * d i = δ' (P.root i))
@@ -339,5 +362,19 @@ variable {P} in
 @[simp]
 theorem Base.extendRoot_support (b : P.Base) : (b.extendRoot δ' d hd').support = b.support :=
   (rfl)
+
+variable {P} in
+/-- A root of the extension on the roots has the height of the corresponding root of `P`. -/
+@[simp]
+theorem Base.height_extendRoot (b : P.Base) (i : ι) :
+    (b.extendRoot δ' d hd').height i = b.height i :=
+  b.flip.height_flip_extendCoroot δ' d hd' i
+
+variable {P} in
+/-- A coroot of the extension on the roots has the height of the corresponding coroot of `P`. -/
+@[simp]
+theorem Base.height_flip_extendRoot (b : P.Base) (i : ι) :
+    (b.extendRoot δ' d hd').flip.height i = b.flip.height i :=
+  b.flip.height_extendCoroot δ' d hd' i
 
 end RootPairing
