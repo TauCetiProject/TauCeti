@@ -38,6 +38,8 @@ of the opening are constant around its vertices and change by at most `1` along 
   `TauCeti.CombinatorialMap.α_mem_openingDarts_iff`: the descending darts are the opposite
   darts of the ascending ones, and under `hα` a dart is opposite an ascending dart iff it is not
   ascending itself. `TauCeti.CombinatorialMap.image_α_openingDarts` says this for the sets of darts.
+* `TauCeti.CombinatorialMap.α_notMem_openingDarts_of_mem`: for arbitrary labels, the opposite dart
+  of an ascending dart is not ascending.
 * `TauCeti.CombinatorialMap.notMem_openingDarts_iff`: under `hα`, the label goes down by `1` along
   the darts that are not ascending.
 * `TauCeti.CombinatorialMap.existsUnique_facePerm_iterate_mem_openingDarts`: after an ascending
@@ -47,7 +49,12 @@ of the opening are constant around its vertices and change by at most `1` along 
   opening.
 * `TauCeti.CombinatorialMap.coe_cvsOpening_α_apply_of_facePerm_iterate_mem`: the edge
   involution of the opening sends a dart to the other ascending dart of its face.
+* `TauCeti.CombinatorialMap.openingDarts_transport`: the ascending darts of a transported map.
+* `TauCeti.CombinatorialMap.apply_facePerm_iterate_add_of_mem_openingDarts`: the labels along a
+  face, from an ascending dart to the next one.
 * `TauCeti.CombinatorialMap.natCard_openingDarts`: each edge has exactly one ascending dart.
+* `TauCeti.CombinatorialMap.two_mul_ncard_inter_openingDarts`: half of the darts of each finite face
+  are ascending.
 * `TauCeti.CombinatorialMap.edgeCount_cvsOpening`: the opening has as many edges as the
   quadrangulation has faces.
 * `TauCeti.CombinatorialMap.vertexOf_cvsOpening_eq_iff`: two darts of the opening start at the
@@ -85,6 +92,14 @@ def openingDarts : Set D := {x | ℓ (Q.α x) = ℓ x + 1}
 theorem mem_openingDarts_iff (x : D) :
     x ∈ openingDarts Q ℓ ↔ ℓ (Q.α x) = ℓ x + 1 := Iff.rfl
 
+/-- The ascending darts of a transported map are the images of the ascending darts of the map, with
+the labels read through the bijection. -/
+@[simp]
+theorem openingDarts_transport {D' : Type*} (Q : CombinatorialMap D) (e : D ≃ D') (ℓ : D' → ℤ) :
+    openingDarts (Q.transport e) ℓ = e.symm ⁻¹' openingDarts Q (ℓ ∘ e) := by
+  ext x
+  simp
+
 private lemma face_perm_apply_label (hσ : ∀ x, ℓ (Q.σ x) = ℓ x) (x : D) :
     ℓ (Q.facePerm x) = ℓ (Q.α x) := by
   rw [facePerm_apply]
@@ -106,6 +121,14 @@ label of its opposite dart. -/
 theorem mem_image_α_openingDarts_iff (x : D) :
     x ∈ Q.α '' openingDarts Q ℓ ↔ ℓ x = ℓ (Q.α x) + 1 := by
   rw [Set.mem_image_equiv, Q.α_symm, mem_openingDarts_iff, Q.α_α]
+
+variable {Q ℓ} in
+/-- The opposite dart of an ascending dart is not ascending. The labels are arbitrary. -/
+theorem α_notMem_openingDarts_of_mem {x : D} (hx : x ∈ openingDarts Q ℓ) :
+    Q.α x ∉ openingDarts Q ℓ := by
+  rw [mem_openingDarts_iff] at hx ⊢
+  rw [Q.α_α]
+  omega
 
 /-- Under `hα`, a dart is the opposite of an ascending dart iff it is not ascending itself. -/
 theorem α_mem_openingDarts_iff (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) (x : D) :
@@ -153,6 +176,22 @@ private lemma face_step_iterate_eq_neg_one_of_notMem (hσ : ∀ x, ℓ (Q.σ x) 
     ℓ (Q.facePerm^[k + 1] x) - ℓ (Q.facePerm^[k] x) = -1 := by
   rw [Function.iterate_succ_apply']
   exact face_step_eq_neg_one_of_notMem Q ℓ hσ hα hx
+
+/-- Let the labels be constant around each vertex and change by exactly `1` along each edge, and let
+`y` be an ascending dart. Along the face of `y`, the label goes up by `1` at the first step, and
+then down by `1` at each step until the next ascending dart. So it is `ℓ y + 1 - i` after `i + 1`
+steps, if the darts after `1, …, i` steps are not ascending. -/
+theorem apply_facePerm_iterate_add_of_mem_openingDarts (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
+    (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) {y : D} (hy : y ∈ openingDarts Q ℓ) {i : ℕ}
+    (hi : ∀ j, 0 < j → j ≤ i → Q.facePerm^[j] y ∉ openingDarts Q ℓ) :
+    ℓ (Q.facePerm^[i + 1] y) + i = ℓ y + 1 := by
+  induction i with
+  | zero => simpa [facePerm_apply, hσ] using hy
+  | succ i IH =>
+    have h := face_step_iterate_eq_neg_one_of_notMem Q ℓ hσ hα y (i + 1) (hi _ (by omega) le_rfl)
+    have := IH fun j hj hji ↦ hi j hj (by omega)
+    push_cast
+    omega
 
 private lemma face_step_sum (hQ : Q.IsQuadrangulation) (x : D) :
     (ℓ (Q.facePerm x) - ℓ x) + (ℓ (Q.facePerm^[2] x) - ℓ (Q.facePerm x)) +
@@ -336,6 +375,31 @@ theorem natCard_openingDarts (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) :
   have hbool : Nat.card Bool = 2 := by simp
   rw [Nat.card_prod, hbool, ← Q.two_mul_edgeCount] at hcard
   rw [hsub] at hcard
+  omega
+
+/-- **Half of the darts of a finite face are ascending**, if the labels are constant around each
+vertex and change by exactly `1` along each edge. The hypothesis `hx` says that the face of
+`x` is finite. An infinite face has degree `0`, but it can have a single ascending dart. -/
+theorem two_mul_ncard_inter_openingDarts (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
+    (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1) {x : D} (hx : x ∈ periodicPts Q.facePerm) :
+    2 * (Q.faceOf ⁻¹' {Q.faceOf x} ∩ openingDarts Q ℓ).ncard = Q.faceDegree x := by
+  classical
+  have hfin := Q.finite_preimage_faceOf hx
+  set S := hfin.toFinset with hS
+  have hsum : ∑ z ∈ S, (ℓ (Q.facePerm z) - ℓ z) = 0 := by
+    rw [Finset.sum_sub_distrib, sub_eq_zero]
+    exact Finset.sum_equiv Q.facePerm (by simp [hS]) fun _ _ ↦ rfl
+  have hstep (z : D) : ℓ (Q.facePerm z) - ℓ z = if z ∈ openingDarts Q ℓ then 1 else -1 := by
+    split_ifs with hz
+    · exact (mem_openingDarts_iff_step Q ℓ hσ z).1 hz
+    · exact face_step_eq_neg_one_of_notMem Q ℓ hσ hα hz
+  have hinter : Q.faceOf ⁻¹' {Q.faceOf x} ∩ openingDarts Q ℓ =
+      (S.filter (· ∈ openingDarts Q ℓ) : Set D) := by
+    ext z
+    simp [hS]
+  have hcard := S.card_filter_add_card_filter_not (· ∈ openingDarts Q ℓ)
+  rw [hinter, ncard_coe_finset, ← Q.ncard_preimage_faceOf, ncard_eq_toFinset_card _ hfin, ← hS]
+  simp only [hstep, Finset.sum_ite, Finset.sum_const, nsmul_eq_mul] at hsum
   omega
 
 section Finite

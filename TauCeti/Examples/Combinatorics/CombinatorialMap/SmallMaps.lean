@@ -16,8 +16,9 @@ Maps on `Fin n` are read through the identity numbering, whose triple is compute
 evaluation: the single edge and the loop on two darts, two parallel edges (the digon), two disjoint
 edges, two loops side by side (the figure eight), the map on the torus with one vertex and one
 face, and a single edge beside that torus map, which has Euler characteristic `2` without being
-planar. For the figure eight, the numbers of cells and the degrees of the faces are also computed.
-For the single edge, the face permutation and the degree of the face are computed.
+planar. For the digon and the figure eight, the numbers of cells are also computed, and for the
+figure eight the degrees of the faces. For the single edge, the face permutation and the degree of
+the face are computed.
 -/
 
 public section
@@ -91,6 +92,13 @@ and `2` and that of the darts `1` and `3`. -/
 /-- The digon is planar. -/
 theorem isPlanar_digon : digon.IsPlanar := by
   rw [isPlanar_iff_ofTwo]
+  decide +kernel
+
+/-- The digon has two vertices, two edges and two faces. -/
+theorem cellCounts_digon :
+    (digon.vertexCount, digon.edgeCount, digon.faceCount) = (2, 2, 2) := by
+  rw [← cycleCounts_toPermutationTriple digon (Equiv.refl _), toPermutationTriple_refl,
+    ← PermutationTriple.computedCycleCounts_eq]
   decide +kernel
 
 /-- Two disjoint edges `{0, 1}` and `{2, 3}`, with four vertices. -/
