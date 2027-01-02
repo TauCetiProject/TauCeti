@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
-public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Conjugacy
 
 /-!
 # The normalizer action on characters
@@ -26,9 +27,8 @@ The coordinate map is assumed surjective, expressing that `D(X) → G` is a clos
 The base has connected prime spectrum, as required to recover characters from group-like
 elements. Neither smoothness nor finite generation is required.
 
-The construction transports the restricted conjugation `HopfIdeal.quotientPointConjugation`
-along `HopfIdeal.kerLiftBialgEquiv` and uses `TauCeti.MonoidAlgebra.groupLikeEquiv` to recover the
-character automorphism.
+The construction specializes `BialgHom.characterEquivOfConjugate`
+to two copies of the same closed subgroup and the inverse of the normalizing element.
 
 For points with values in any algebra, the predicate `BialgHom.ConjugatesBy` says through which
 endomorphism of `X` a point acts on `D(X)`. By `BialgHom.conjugatesBy_normalizerCharacterHom` a
@@ -99,98 +99,24 @@ noncomputable def mapDomainToNormalizer :
 theorem coe_mapDomainToNormalizer (t : WithConv (MonoidAlgebra R X →ₐ[R] R)) :
     (mapDomainToNormalizer π hπ t : WithConv (H →ₐ[R] R)) = BialgHom.mapDomain π t := (rfl)
 
-/-- A normalizing point's inverse also normalizes the subgroup. -/
-private theorem le_conjugate_inv (g : normalizerPoints π hπ) :
-    HopfIdeal.kerOfSurjective π hπ ≤
-      (HopfIdeal.kerOfSurjective π hπ).conjugate (g : WithConv (H →ₐ[R] R))⁻¹ := by
-  have hg := (mem_normalizerPoints π hπ _).mp (g⁻¹).property
-  rw [Subgroup.coe_inv] at hg
-  exact hg.ge
-
-/-- Pullback on the subgroup's coordinate algebra along inverse conjugation. -/
-private noncomputable def normalizerCoordinateMap (g : normalizerPoints π hπ) :
-    MonoidAlgebra R X →ₐc[R] MonoidAlgebra R X :=
-  ((HopfIdeal.kerLiftBialgEquiv π hπ).toBialgHom.comp
-    ((HopfIdeal.kerOfSurjective π hπ).quotientPointConjugation _ (le_conjugate_inv π hπ g))).comp
-      (HopfIdeal.kerLiftBialgEquiv π hπ).symm.toBialgHom
-
-private theorem normalizerCoordinateMap_apply (g : normalizerPoints π hπ) (x : H) :
-    normalizerCoordinateMap π hπ g (π x) =
-      π (HopfAlgebra.pointConjugationAlgHom (g : WithConv (H →ₐ[R] R))⁻¹ x) := by
-  have he : (HopfIdeal.kerLiftBialgEquiv π hπ).symm (π x) =
-      Ideal.Quotient.mk (HopfIdeal.kerOfSurjective π hπ).toIdeal x := by
-    apply EquivLike.injective (HopfIdeal.kerLiftBialgEquiv π hπ)
-    rw [(HopfIdeal.kerLiftBialgEquiv π hπ).apply_symm_apply,
-      HopfIdeal.kerLiftBialgEquiv_apply, HopfIdeal.kerLiftBialgHom_mk]
-  simp only [normalizerCoordinateMap, BialgHom.comp_apply,
-    BialgEquiv.coe_toBialgHom, he, HopfIdeal.quotientPointConjugation_mk,
-    HopfIdeal.kerLiftBialgEquiv_apply, HopfIdeal.kerLiftBialgHom_mk]
-
-private theorem normalizerCoordinateMap_one :
-    normalizerCoordinateMap π hπ 1 = BialgHom.id R (MonoidAlgebra R X) := by
-  apply BialgHom.ext
-  intro y
-  obtain ⟨x, rfl⟩ := hπ y
-  simp [normalizerCoordinateMap_apply]
-
-private theorem normalizerCoordinateMap_mul (g h : normalizerPoints π hπ) :
-    normalizerCoordinateMap π hπ (g * h) =
-      (normalizerCoordinateMap π hπ g).comp (normalizerCoordinateMap π hπ h) := by
-  apply BialgHom.ext
-  intro y
-  obtain ⟨x, rfl⟩ := hπ y
-  simp only [normalizerCoordinateMap_apply, BialgHom.comp_apply, Subgroup.coe_mul,
-    mul_inv_rev, HopfAlgebra.pointConjugationAlgHom_mul, AlgHom.comp_apply]
-
 variable [ConnectedSpace (PrimeSpectrum R)]
 
-/-- The automorphism of the character group induced by inverse conjugation by a normalizing
-rational point. -/
-private noncomputable def normalizerCharacterEquiv (g : normalizerPoints π hπ) : X ≃* X where
-  toFun := MonoidAlgebra.mapDomainBialgHomPreimage R (normalizerCoordinateMap π hπ g)
-  invFun := MonoidAlgebra.mapDomainBialgHomPreimage R (normalizerCoordinateMap π hπ g⁻¹)
-  left_inv x := by
-    simp [← MonoidHom.comp_apply, ← MonoidAlgebra.mapDomainBialgHomPreimage_comp,
-      ← normalizerCoordinateMap_mul, normalizerCoordinateMap_one]
-  right_inv x := by
-    simp [← MonoidHom.comp_apply, ← MonoidAlgebra.mapDomainBialgHomPreimage_comp,
-      ← normalizerCoordinateMap_mul, normalizerCoordinateMap_one]
-  map_mul' := (MonoidAlgebra.mapDomainBialgHomPreimage R
-    (normalizerCoordinateMap π hπ g)).map_mul
-
-private theorem normalizerCharacterEquiv_single (g : normalizerPoints π hπ) (x : X) :
-    normalizerCoordinateMap π hπ g (MonoidAlgebra.single x 1) =
-      MonoidAlgebra.single (normalizerCharacterEquiv π hπ g x) 1 :=
-  (MonoidAlgebra.single_mapDomainBialgHomPreimage R _ x 1).symm
-
-private theorem normalizerCoordinateMap_eq_domCongr (g : normalizerPoints π hπ) :
-    (normalizerCoordinateMap π hπ g).toAlgHom =
-      (MonoidAlgebra.domCongr R R (normalizerCharacterEquiv π hπ g)).toAlgHom := by
-  apply MonoidAlgebra.algHom_ext (R := R) (A := R) (M := X)
-  · intro x
-    simpa only [AlgEquiv.coe_toAlgHom, MonoidAlgebra.domCongr_single,
-      BialgHom.coe_toAlgHom] using normalizerCharacterEquiv_single π hπ g x
-  · ext
+/-- Pull characters back along conjugation by the inverse of a normalizing point. -/
+private noncomputable def normalizerCharacterEquiv (g : normalizerPoints π hπ) : X ≃* X :=
+  characterEquivOfConjugate π π hπ hπ (g : WithConv (H →ₐ[R] R))⁻¹
+    ((mem_normalizerPoints π hπ _).mp (g⁻¹).property).symm
 
 /-- Inverse conjugation defines the normalizer's action on the character group. -/
 noncomputable def normalizerCharacterHom : normalizerPoints π hπ →* MulAut X where
   toFun := normalizerCharacterEquiv π hπ
   map_one' := by
-    let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-    ext x
-    apply MonoidAlgebra.single_left_injective (R := R) (M := X) one_ne_zero
-    dsimp only
-    rw [← normalizerCharacterEquiv_single]
-    simp [normalizerCoordinateMap_one]
+    simp only [normalizerCharacterEquiv, Subgroup.coe_one, inv_one,
+      characterEquivOfConjugate_one, MulAut.one_def]
   map_mul' g h := by
-    let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-    ext x
-    apply MonoidAlgebra.single_left_injective (R := R) (M := X) one_ne_zero
-    dsimp only
-    simp only [MulAut.mul_apply]
-    rw [← normalizerCharacterEquiv_single, ← normalizerCharacterEquiv_single,
-      ← normalizerCharacterEquiv_single]
-    exact BialgHom.congr_fun (normalizerCoordinateMap_mul π hπ g h) _
+    simp only [normalizerCharacterEquiv, Subgroup.coe_mul, mul_inv_rev, MulAut.mul_def]
+    exact characterEquivOfConjugate_mul π π hπ hπ _
+      ((mem_normalizerPoints π hπ _).mp (g⁻¹).property).symm π hπ _
+      ((mem_normalizerPoints π hπ _).mp (h⁻¹).property).symm
 
 /-- The induced character automorphism is characterized by the coordinate equation for
 inverse conjugation on the closed subgroup. -/
@@ -198,12 +124,10 @@ inverse conjugation on the closed subgroup. -/
 theorem normalizerCharacterHom_comp (g : normalizerPoints π hπ) :
     π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom (g : WithConv (H →ₐ[R] R))⁻¹) =
       (MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom.comp π.toAlgHom := by
-  -- The homomorphism packages the private character equivalence; only this projection is unfolded.
-  dsimp only [normalizerCharacterHom, MonoidHom.coe_mk, OneHom.coe_mk]
-  rw [← normalizerCoordinateMap_eq_domCongr]
-  apply AlgHom.ext
-  intro x
-  exact (normalizerCoordinateMap_apply π hπ g x).symm
+  -- A normalizing element acts on characters by pulling back along its inverse.
+  dsimp only [normalizerCharacterHom, MonoidHom.coe_mk, OneHom.coe_mk, normalizerCharacterEquiv]
+  exact characterEquivOfConjugate_comp π π hπ hπ _
+    ((mem_normalizerPoints π hπ _).mp (g⁻¹).property).symm
 
 variable {π} in
 /-- Let `D(X)` be a closed subgroup of `G` over a base with connected spectrum. A rational point `n`
