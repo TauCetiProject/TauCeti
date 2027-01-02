@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Ideal
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Completion.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.TensorProduct
-import TauCeti.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.Localization.Monoidal.Basic
-import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 
 /-!
 # The completed tensor product along an ideal
@@ -61,20 +58,13 @@ public section
 
 noncomputable section
 
-open CategoryTheory DerivedCategory MonoidalCategory Opposite
+open CategoryTheory DerivedCategory MonoidalCategory
 
 universe w u
 
 namespace TauCeti
 
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)] (I : Ideal A)
-
-/-- The derived tensor–Hom adjunction for the tensor product of the monoidal category `D(A)`. -/
-private def tensorLeftDerivedHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
-    tensorLeft L ⊣ (TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L) :=
-  (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).ofNatIsoLeft
-    (((flipFunctor _ _ _).mapIso (derivedTensorIsoCurriedTensor (ModuleCat.{u} A))).app L ≪≫
-      (BraidedCategory.tensorLeftIsoTensorRight L).symm)
 
 /-- The maps inducing bijections into all derived `I`-complete objects are stable under tensor
 products in `D(A)`. -/

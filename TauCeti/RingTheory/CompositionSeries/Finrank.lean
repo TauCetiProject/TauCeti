@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Ideal.Maximal
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Artinian.Module
-public import TauCeti.RingTheory.CompositionSeries.Multiplicity
+public import TauCeti.RingTheory.CompositionSeries.Multiplicity.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.RingTheory.CompositionSeries.AdditiveFunctions

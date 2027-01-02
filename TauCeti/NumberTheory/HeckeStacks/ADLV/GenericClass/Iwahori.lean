@@ -48,6 +48,8 @@ also the class of `m_x` for an element `x ≤ w`. On the other hand the greatest
   occur for `w` are those of the ends of the reduction paths from `w`.
 * `TauCeti.ADLV.exists_iwahoriWeylBruhatLE_mk_eq_of_mem_occurringClasses`: every class which occurs
   for `w` is the class of the lift of an element `x ≤ w`.
+* `TauCeti.ADLV.isGenericClass_mk_iwahoriWeylLift_of_hasReductionPath`: a reduction path from `w` to
+  a terminal element `x` in which no step lowers the length by two ends in the generic class.
 * `TauCeti.ADLV.exists_isGenericClass_iwahoriWeylLift`: **the generic class exists**. There are
   versions for the fraction field of the Witt vectors of an algebraically closed field
   (`TauCeti.ADLV.exists_isGenericClass_iwahoriWeylLift_wittVector`), and for the completion
@@ -149,6 +151,33 @@ theorem exists_iwahoriWeylBruhatLE_mk_eq_of_mem_occurringClasses
   obtain ⟨x, rfl⟩ := (diagonalExtendedAffineWeylGroupMulEquiv _).surjective x
   exact ⟨x, hxw, mk_iwahoriWeylLift_eq_of_mk_eq (by rw [hu, hσ, hφπ]) hyx.mk_eq_mk⟩
 
+/-- **Reduction paths to the generic class.** Suppose that there is a reduction path from `w` to
+`x`, that no reduction of `x` is shorter than `x`, and that the number `m` of steps `f ↦ s f` of the
+path is `ℓ(w) - ℓ(x)`, so that no step lowers the length by two. Then the class of the lift of `x`
+is the generic class of `w`. -/
+theorem isGenericClass_mk_iwahoriWeylLift_of_hasReductionPath {m : ℕ}
+    (hwx : (MonoidHom.id _).HasReductionPath (diagonalRootBase n).iwahoriWeylLength
+      (fun s ↦ Subgroup.inclusion (affineWeylGroup_le_extendedAffineWeylGroup _)
+        ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple s)) m
+      (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w)
+      (diagonalExtendedAffineWeylGroupMulEquiv _ x))
+    (hx : (MonoidHom.id _).IsTwistedTerminal (diagonalRootBase n).iwahoriWeylLength
+      (fun s ↦ Subgroup.inclusion (affineWeylGroup_le_extendedAffineWeylGroup _)
+        ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple s))
+      (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ x))
+    (hm : (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ x) + m =
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w)) :
+    IsGenericClass σ (u : L) I (iwahoriWeylLift u w) (.mk _ (iwahoriWeylLift u x)) := by
+  refine isGenericClass_iff.2 ⟨(mem_occurringClasses_iwahoriWeylLift_iff_exists_hasReductionPath
+    hσ hf hφ hπ hφπ hu).2 ⟨m, x, hwx, rfl⟩, fun d hd ↦ ?_⟩
+  obtain ⟨y, hyw, rfl⟩ :=
+    exists_iwahoriWeylBruhatLE_mk_eq_of_mem_occurringClasses.{v} hσ hf hφ hπ hφπ hu hd
+  exact (newtonLE_mk_iwahoriWeylLift_iff (by rw [hu, hσ, hφπ])
+    (IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ (hφπ.symm ▸ hπ))
+    (by simp [hu, IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ])).2
+      (hyw.rootConeLE_dominantNewtonPoint_of_hasReductionPath hwx hx hm)
+
 /-- **The generic class of an Iwahori double coset exists**, for every element `w` of the
 Iwahori–Weyl group of `GL_(n+1)`. It is the class of the lift of an element `x ≤ w` in the Bruhat
 order, and the classes of the lifts of all `y ≤ w` lie below it in the Newton order. -/
@@ -167,24 +196,20 @@ theorem exists_isGenericClass_iwahoriWeylLift
   have hv := IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ (hφπ.symm ▸ hπ)
   have hvu : (IsDiscreteValuationRing.maximalIdeal O).valuation L u ≠ 1 := by
     simp [hu, IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ]
-  obtain ⟨m, y, hwy, -, hy⟩ :=
+  obtain ⟨m, y, hwy, hyt, hm, hy⟩ :=
     (diagonalRootBase n).exists_hasReductionPath_forall_rootConeLE_dominantNewtonPoint
       (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w)
   obtain ⟨y, rfl⟩ := (diagonalExtendedAffineWeylGroupMulEquiv _).surjective y
-  have hc := (mem_occurringClasses_iwahoriWeylLift_iff_exists_hasReductionPath
-    hσ hf hφ hπ hφπ hu).2 ⟨m, y, hwy, rfl⟩
-  obtain ⟨x, hxw, hxy⟩ :=
-    exists_iwahoriWeylBruhatLE_mk_eq_of_mem_occurringClasses.{v} hσ hf hφ hπ hφπ hu hc
+  have hc := isGenericClass_mk_iwahoriWeylLift_of_hasReductionPath hσ hf hφ hπ hφπ hu hwy hyt hm
+  obtain ⟨x, hxw, hxy⟩ := exists_iwahoriWeylBruhatLE_mk_eq_of_mem_occurringClasses.{v}
+    hσ hf hφ hπ hφπ hu (isGenericClass_iff.1 hc).1
   have hle (z) (hz : (diagonalRootBase n).IwahoriWeylBruhatLE
       (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ z)
       (diagonalExtendedAffineWeylGroupMulEquiv _ w)) :
       (TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u z)).NewtonLE (u : L)
         (.mk _ (iwahoriWeylLift u x)) :=
     hxy ▸ (newtonLE_mk_iwahoriWeylLift_iff hσu hv hvu).2 (hy _ hz)
-  refine ⟨x, hxw, isGenericClass_iff.2 ⟨hxy ▸ hc, fun d hd ↦ ?_⟩, hle⟩
-  obtain ⟨z, hz, rfl⟩ :=
-    exists_iwahoriWeylBruhatLE_mk_eq_of_mem_occurringClasses.{v} hσ hf hφ hπ hφπ hu hd
-  exact hle z hz
+  exact ⟨x, hxw, hxy ▸ hc, hle⟩
 
 /-- **The generic class bounds the classes in the closure of the double coset**: if `x ≤ w` in the
 Bruhat order, then every class which occurs for `x` lies below the generic class of `w` in the

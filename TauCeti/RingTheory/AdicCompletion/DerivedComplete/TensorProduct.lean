@@ -11,9 +11,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.KFlat.RestrictScalars
 public import TauCeti.CategoryTheory.Adjunction.ReflectedBifunctor
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.RestrictScalars
-import TauCeti.Algebra.Homology.Monoidal.Linear
 import TauCeti.CategoryTheory.Linear.Endomorphism
-import TauCeti.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
 
 /-!
