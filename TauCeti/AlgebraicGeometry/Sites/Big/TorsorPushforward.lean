@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Big.Pushforward
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.CompositeRestriction
 
 /-!
 # Direct images of torsors on big sites
@@ -21,20 +20,17 @@ instance if `f` is finite étale and `J` is the étale or the fppf topology
 the big `J`-site of `Y` have sheafifications (`HasWeakSheafify`) and the morphisms which become
 isomorphisms after sheafification are the locally bijective ones (`WEqualsLocallyBijective`).
 
-This file also shows that the equivalence is compatible with composition of morphisms, and that it
-is the identity when `f` is. Its compatibility with base change in `X`, and the resulting bijection
-on isomorphisms over a base change, such as the modifications away from a closed subscheme, hold on
-the slices of any site with pullbacks. They are
-`CategoryTheory.Sheaf.Torsor.overPushforwardBaseChangeIso` and
-`CategoryTheory.Sheaf.Torsor.overPushforwardIsoEquiv`, and apply to `f.torsorPushforward J G`, which
-is the restriction of torsors along `Over.pullback f`.
+The functor `f.torsorPushforward J G` is the restriction of torsors along `Over.pullback f`, so the
+results of `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.OverPushforward` on the slices
+of any site with pullbacks apply to it. They show that direct images of torsors are compatible with
+composition of morphisms and with base change in `X`, and that the direct image along an identity is
+the identity. They also give a bijection on isomorphisms over a base change, such as the
+modifications away from a closed subscheme.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.torsorPushforward`: the direct image functor on torsors.
 * `AlgebraicGeometry.Scheme.Hom.torsorPushforwardEquivalence`: it is an equivalence.
-* `AlgebraicGeometry.Scheme.Hom.torsorPushforwardCompIso` and
-  `AlgebraicGeometry.Scheme.torsorPushforwardIdIso`: direct images along composites and identities.
 
 ## References
 
@@ -44,7 +40,7 @@ is the restriction of torsors along `Over.pullback f`.
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory
 
 universe w u
 
@@ -78,66 +74,5 @@ theorem Hom.torsorPushforwardEquivalence_functor [HasWeakSheafify (J.over Y) (Ty
     [(J.over Y).WEqualsLocallyBijective (Type w)] (G : Sheaf (J.over Y) GrpCat.{w}) :
     (f.torsorPushforwardEquivalence J G).functor = f.torsorPushforward J G :=
   (rfl)
-
-section Comp
-
-variable {Z : Scheme.{u}} (g : Z ⟶ Y)
-  [Functor.PreservesLocallyNonempty.{w} (Over.pullback g) (J.over Y) (J.over Z)]
-
-/-- Direct images of torsors along `g : Z ⟶ Y` and then along `f : Y ⟶ X` are direct images along
-`g ≫ f`, once the groups `f_* (g_* G)` and `(g ≫ f)_* G` are identified. -/
-noncomputable def Hom.torsorPushforwardCompIso (G : Sheaf (J.over Z) GrpCat.{w}) :
-    letI := Functor.PreservesLocallyNonempty.overPullback_comp.{w} J f g
-    g.torsorPushforward J G ⋙ f.torsorPushforward J _ ⋙
-        Sheaf.Torsor.ofIsoFunctor ((Functor.sheafPushforwardContinuousComp'
-          (Over.pullbackComp g f).symm GrpCat.{w} (J.over X) (J.over Y) (J.over Z)).app G) ≅
-      (g ≫ f).torsorPushforward J G :=
-  Sheaf.Torsor.restrictFunctorCompIso (J.over X) (J.over Y) (Over.pullbackComp g f).symm G
-
-/-- Over `T`, the comparison of direct images along a composite restricts the sections of `Q` along
-the identification `T ×_X Z ≅ (T ×_X Y) ×_Y Z` of schemes over `Z`. -/
-@[simp]
-theorem Hom.torsorPushforwardCompIso_hom_app_hom_hom_app {G : Sheaf (J.over Z) GrpCat.{w}}
-    (Q : Sheaf.Torsor G) (T : (Over X)ᵒᵖ) :
-    ((f.torsorPushforwardCompIso J g G).hom.app Q).hom.hom.app T =
-      Q.sheaf.obj.map ((Over.pullbackComp g f).hom.app T.unop).op :=
-  Sheaf.Torsor.restrictFunctorCompIso_hom_app_hom_hom_app _ _ (Over.pullbackComp g f).symm G Q T
-
-/-- Over `T`, the inverse of the comparison of direct images along a composite restricts the
-sections of `Q` along the identification `(T ×_X Y) ×_Y Z ≅ T ×_X Z` of schemes over `Z`. -/
-@[simp]
-theorem Hom.torsorPushforwardCompIso_inv_app_hom_hom_app {G : Sheaf (J.over Z) GrpCat.{w}}
-    (Q : Sheaf.Torsor G) (T : (Over X)ᵒᵖ) :
-    ((f.torsorPushforwardCompIso J g G).inv.app Q).hom.hom.app T =
-      Q.sheaf.obj.map ((Over.pullbackComp g f).inv.app T.unop).op :=
-  Sheaf.Torsor.restrictFunctorCompIso_inv_app_hom_hom_app _ _ (Over.pullbackComp g f).symm G Q T
-
-end Comp
-
-/-- The direct image of torsors along the identity of `X` is the identity, once the groups
-`(𝟙 X)_* G` and `G` are identified. -/
-noncomputable def torsorPushforwardIdIso (G : Sheaf (J.over X) GrpCat.{w}) :
-    Hom.torsorPushforward J (𝟙 X) G ⋙ Sheaf.Torsor.ofIsoFunctor
-        ((Functor.sheafPushforwardContinuousId' Over.pullbackId GrpCat.{w} (J.over X)).app G) ≅
-      𝟭 _ :=
-  Sheaf.Torsor.restrictFunctorIdIso (J.over X) Over.pullbackId G
-
-/-- Over `T`, the comparison of the direct image along the identity of `X` with the identity
-restricts the sections of `Q` along the identification `T ≅ T ×_X X` of schemes over `X`. -/
-@[simp]
-theorem torsorPushforwardIdIso_hom_app_hom_hom_app {G : Sheaf (J.over X) GrpCat.{w}}
-    (Q : Sheaf.Torsor G) (T : (Over X)ᵒᵖ) :
-    ((torsorPushforwardIdIso J G).hom.app Q).hom.hom.app T =
-      Q.sheaf.obj.map (Over.pullbackId.inv.app T.unop).op :=
-  Sheaf.Torsor.restrictFunctorIdIso_hom_app_hom_hom_app _ Over.pullbackId G Q T
-
-/-- Over `T`, the inverse of the comparison of the direct image along the identity of `X` with the
-identity restricts the sections of `Q` along the projection `T ×_X X ≅ T` of schemes over `X`. -/
-@[simp]
-theorem torsorPushforwardIdIso_inv_app_hom_hom_app {G : Sheaf (J.over X) GrpCat.{w}}
-    (Q : Sheaf.Torsor G) (T : (Over X)ᵒᵖ) :
-    ((torsorPushforwardIdIso J G).inv.app Q).hom.hom.app T =
-      Q.sheaf.obj.map (Over.pullbackId.hom.app T.unop).op :=
-  Sheaf.Torsor.restrictFunctorIdIso_inv_app_hom_hom_app _ Over.pullbackId G Q T
 
 end AlgebraicGeometry.Scheme

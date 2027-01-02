@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Pushforward
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
 public import TauCeti.AlgebraicGeometry.Sites.Big.TorsorPushforward
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalence
 import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 
 /-!
@@ -23,8 +24,8 @@ affine over `X`, this file shows that the fppf `G'`-torsors over `Y` are equival
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.weilRestrictionTorsorEquivalence`: the equivalence of categories.
-* `AlgebraicGeometry.Scheme.Hom.weilRestrictionTorsorEquivalenceCompIso`: on sheaves of
-  points, it is the direct image along `f`.
+* `AlgebraicGeometry.Scheme.Hom.weilRestrictionTorsorEquivalenceCompToTorsorFunctorIso`: on sheaves
+  of points, it is the direct image along `f`.
 -/
 
 public section
@@ -55,7 +56,7 @@ noncomputable def weilRestrictionTorsorEquivalence :
 
 /-- The torsor of points of the `G`-torsor attached to a `G'`-torsor `P'` is the direct image of the
 torsor of points of `P'`, on which `G` acts through `α`. -/
-noncomputable def weilRestrictionTorsorEquivalenceCompIso :
+noncomputable def weilRestrictionTorsorEquivalenceCompToTorsorFunctorIso :
     (f.weilRestrictionTorsorEquivalence α).functor ⋙
         (Scheme.fppfTopology.over X).toTorsorFunctor.{u} G ≅
       (Scheme.fppfTopology.over Y).toTorsorFunctor.{u} G' ⋙

@@ -10,22 +10,26 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Composite
 public import TauCeti.CategoryTheory.Sites.Over.Pullback
 
 /-!
-# Base change for direct images of torsors on slice sites
+# Direct images of torsors on slice sites
 
 Let `(C, J)` be a site with pullbacks, `f : Y ⟶ X` a morphism of `C`, and `G` a sheaf of groups on
 the slice site over `Y`. If base change along `f` preserves locally nonempty sheaves, restriction of
 torsors along `Over.pullback f` is the direct image functor `Q ↦ f_* Q` from `G`-torsors to
 `f_* G`-torsors, where the sections of `f_* Q` over `T` are `Q(T ×_X Y)`.
 
-This file shows that direct images of torsors commute with restriction along every base change
-`X' ⟶ X`. This yields a bijection between the isomorphisms of two `G`-torsors over the preimage `Y'`
-of `X'` and the isomorphisms of their direct images over `X'`. For this bijection the direct image
-along `Y' ⟶ X'` has to be fully faithful, which is known if presheaves of sets on the slice site
-over `Y'` have sheafifications (`HasWeakSheafify`) and the morphisms which become isomorphisms after
-sheafification are the locally bijective ones (`WEqualsLocallyBijective`).
+This file shows that direct images of torsors are compatible with composition of morphisms, that the
+direct image along an identity is the identity, and that direct images commute with restriction
+along every base change `X' ⟶ X`. Base change yields a bijection between the isomorphisms of two
+`G`-torsors over the preimage `Y'` of `X'` and the isomorphisms of their direct images over `X'`.
+For this bijection the direct image along `Y' ⟶ X'` has to be fully faithful, which is known if
+presheaves of sets on the slice site over `Y'` have sheafifications (`HasWeakSheafify`) and the
+morphisms which become isomorphisms after sheafification are the locally bijective ones
+(`WEqualsLocallyBijective`).
 
 ## Main declarations
 
+* `CategoryTheory.Sheaf.Torsor.overPushforwardCompIso` and
+  `CategoryTheory.Sheaf.Torsor.overPushforwardIdIso`: direct images along composites and identities.
 * `CategoryTheory.Sheaf.Torsor.overPushforwardBaseChangeIso`: compatibility with base change.
 * `CategoryTheory.Sheaf.Torsor.overPushforwardIsoEquiv`: the bijection on isomorphisms over a base
   change.
@@ -40,7 +44,79 @@ universe w v u
 namespace CategoryTheory.Sheaf.Torsor
 
 variable {C : Type u} [Category.{v} C] [HasPullbacks C] (J : GrothendieckTopology C)
-  {X Y X' Y' : C} {f : Y ⟶ X} {f' : Y' ⟶ X'} {g' : Y' ⟶ Y} {g : X' ⟶ X}
+
+section Comp
+
+variable {X Y Z : C} (f : Y ⟶ X) (g : Z ⟶ Y)
+  [Functor.PreservesLocallyNonempty.{w} (Over.pullback f) (J.over X) (J.over Y)]
+  [Functor.PreservesLocallyNonempty.{w} (Over.pullback g) (J.over Y) (J.over Z)]
+
+/-- Direct images of torsors along `g : Z ⟶ Y` and then along `f : Y ⟶ X` are direct images along
+`g ≫ f`, once the groups `f_* (g_* G)` and `(g ≫ f)_* G` are identified. -/
+noncomputable def overPushforwardCompIso (G : Sheaf (J.over Z) GrpCat.{w}) :
+    letI := Functor.PreservesLocallyNonempty.overPullback_comp.{w} J f g
+    restrictFunctor (J.over Y) (Over.pullback g) G ⋙
+        restrictFunctor (J.over X) (Over.pullback f) _ ⋙
+          ofIsoFunctor ((Functor.sheafPushforwardContinuousComp' (Over.pullbackComp g f).symm
+            GrpCat.{w} (J.over X) (J.over Y) (J.over Z)).app G) ≅
+      restrictFunctor (J.over X) (Over.pullback (g ≫ f)) G :=
+  restrictFunctorCompIso (J.over X) (J.over Y) (Over.pullbackComp g f).symm G
+
+/-- Over `T`, the comparison of direct images along a composite restricts the sections of `Q` along
+the identification `T ×_X Z ≅ (T ×_X Y) ×_Y Z` of objects over `Z`. -/
+@[simp]
+theorem overPushforwardCompIso_hom_app_hom_hom_app {G : Sheaf (J.over Z) GrpCat.{w}}
+    (Q : Torsor G) (T : (Over X)ᵒᵖ) :
+    ((overPushforwardCompIso J f g G).hom.app Q).hom.hom.app T =
+      Q.sheaf.obj.map ((Over.pullbackComp g f).hom.app T.unop).op :=
+  restrictFunctorCompIso_hom_app_hom_hom_app _ _ (Over.pullbackComp g f).symm G Q T
+
+/-- Over `T`, the inverse of the comparison of direct images along a composite restricts the
+sections of `Q` along the identification `(T ×_X Y) ×_Y Z ≅ T ×_X Z` of objects over `Z`. -/
+@[simp]
+theorem overPushforwardCompIso_inv_app_hom_hom_app {G : Sheaf (J.over Z) GrpCat.{w}}
+    (Q : Torsor G) (T : (Over X)ᵒᵖ) :
+    ((overPushforwardCompIso J f g G).inv.app Q).hom.hom.app T =
+      Q.sheaf.obj.map ((Over.pullbackComp g f).inv.app T.unop).op :=
+  restrictFunctorCompIso_inv_app_hom_hom_app _ _ (Over.pullbackComp g f).symm G Q T
+
+end Comp
+
+section Id
+
+variable {X : C}
+
+/-- The direct image of torsors along the identity of `X` is the identity, once the groups
+`(𝟙 X)_* G` and `G` are identified. -/
+noncomputable def overPushforwardIdIso (G : Sheaf (J.over X) GrpCat.{w}) :
+    restrictFunctor (J.over X) (Over.pullback (𝟙 X)) G ⋙ ofIsoFunctor
+        ((Functor.sheafPushforwardContinuousId' Over.pullbackId GrpCat.{w} (J.over X)).app G) ≅
+      𝟭 _ :=
+  restrictFunctorIdIso (J.over X) Over.pullbackId G
+
+/-- Over `T`, the comparison of the direct image along the identity of `X` with the identity
+restricts the sections of `Q` along the identification `T ≅ T ×_X X` of objects over `X`. -/
+@[simp]
+theorem overPushforwardIdIso_hom_app_hom_hom_app {G : Sheaf (J.over X) GrpCat.{w}}
+    (Q : Torsor G) (T : (Over X)ᵒᵖ) :
+    ((overPushforwardIdIso J G).hom.app Q).hom.hom.app T =
+      Q.sheaf.obj.map (Over.pullbackId.inv.app T.unop).op :=
+  restrictFunctorIdIso_hom_app_hom_hom_app _ Over.pullbackId G Q T
+
+/-- Over `T`, the inverse of the comparison of the direct image along the identity of `X` with the
+identity restricts the sections of `Q` along the projection `T ×_X X ≅ T` of objects over `X`. -/
+@[simp]
+theorem overPushforwardIdIso_inv_app_hom_hom_app {G : Sheaf (J.over X) GrpCat.{w}}
+    (Q : Torsor G) (T : (Over X)ᵒᵖ) :
+    ((overPushforwardIdIso J G).inv.app Q).hom.hom.app T =
+      Q.sheaf.obj.map (Over.pullbackId.hom.app T.unop).op :=
+  restrictFunctorIdIso_inv_app_hom_hom_app _ Over.pullbackId G Q T
+
+end Id
+
+section BaseChange
+
+variable {X Y X' Y' : C} {f : Y ⟶ X} {f' : Y' ⟶ X'} {g' : Y' ⟶ Y} {g : X' ⟶ X}
   [Functor.PreservesLocallyNonempty.{w} (Over.pullback f) (J.over X) (J.over Y)]
   [Functor.PreservesLocallyNonempty.{w} (Over.pullback f') (J.over X') (J.over Y')]
 
@@ -188,5 +264,7 @@ theorem overPushforwardIsoEquiv_mapIso {Q R : Torsor G} (θ : Q ≅ R) :
   exact ((overPushforwardBaseChangeIso J sq G).hom.naturality θ.hom).symm
 
 end IsoEquiv
+
+end BaseChange
 
 end CategoryTheory.Sheaf.Torsor
