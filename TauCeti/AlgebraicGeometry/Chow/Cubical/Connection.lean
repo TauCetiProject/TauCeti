@@ -233,8 +233,8 @@ private lemma pullbackMultiplicity_cubeConn_cubeFace_one {i : Fin (n + 1)} {l l'
       𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (cubeFaceEquation X l' 1)).ι z = y := ⟨⟨y, hy⟩, rfl⟩
   have h := AlgebraicCycle.pullbackMultiplicity_of_isPullback H z
   rw [AlgebraicCycle.pullbackMultiplicity_comp, AlgebraicCycle.pullbackMultiplicity_comp,
-    AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion (Scheme.Opens.ι _),
-    AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion (Scheme.Opens.ι _), mul_one,
+    AlgebraicCycle.pullbackMultiplicity_eq_one_of_unramified (Scheme.Opens.ι _),
+    AlgebraicCycle.pullbackMultiplicity_eq_one_of_unramified (Scheme.Opens.ι _), mul_one,
     mul_one, ← Scheme.Hom.comp_apply, morphismRestrict_ι, Scheme.Hom.comp_apply] at h
   exact h.symm
 

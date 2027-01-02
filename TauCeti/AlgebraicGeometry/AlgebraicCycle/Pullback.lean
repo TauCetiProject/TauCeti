@@ -10,7 +10,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
+public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 public import TauCeti.Topology.LocallyFinsupp.Comap
+import TauCeti.AlgebraicGeometry.Fibers.Finite
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Field
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.Length
@@ -36,10 +40,11 @@ fixed dimension is `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
   `AlgebraicCycle Y R →+ AlgebraicCycle X R`, for `X` locally Noetherian.
 * `AlgebraicGeometry.AlgebraicCycle.pullback_single_genericPoint_apply_of_notMem_genericPoints`:
   the pullback of the fundamental cycle of an irreducible scheme is supported at generic points.
-* `AlgebraicGeometry.AlgebraicCycle.pullback_eq_comap_of_isOpenImmersion`: along an open
-  immersion the multiplicities are one
-  (`AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion`), and the
-  pullback is the restriction `α ↦ α ∘ f`
+* Along an unramified
+  morphism the multiplicities are one
+  (`AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_eq_one_of_unramified`), and the
+  coefficient at `x` is the coefficient at `f x`. For an open immersion this is restriction
+  (`AlgebraicGeometry.AlgebraicCycle.pullback_eq_comap_of_isOpenImmersion`).
 * `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_pos_iff`: for `X` locally Noetherian,
   `m_f(x)` is positive exactly at the generic points of the fibres, where the local ring of the
   fibre has finite length
@@ -121,21 +126,21 @@ lemma pullbackMultiplicity_SpecMap_eq_one {K L : Type u} [Field K] [Field L]
     (isSimpleModule_iff _ _).mpr this
   rw [Module.length_eq_one, ENat.toNat_one]
 
-/-- Along an open immersion every multiplicity is one. -/
+/-- Along an unramified morphism every multiplicity is one. Local quasi-finiteness makes
+every point generic in its fibre, and the stalk map identifies the fibre ideal with the
+maximal ideal.
+
+Pullback along an unramified morphism, in particular an étale morphism, takes the
+coefficient at `x` from `f x`. Adapted from the GromovWitten contributors'
+[EtalePullback.lean](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/IntersectionTheory/EtalePullback.lean#L108-L130)
+under Apache 2.0, using the existing multiplicity-weighted pullback. -/
 @[simp]
-lemma pullbackMultiplicity_eq_one_of_isOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f]
+lemma pullbackMultiplicity_eq_one_of_unramified (f : X ⟶ Y)
+    [TauCeti.AlgebraicGeometry.Unramified f]
     (x : X) : pullbackMultiplicity f x = 1 := by
-  -- The fibre over `f x` is the single point `x`, and the stalk map is an isomorphism, so the
-  -- local ring of the fibre is the residue field.
-  rw [pullbackMultiplicity_of_isFiberGenericPoint f (f.isFiberGenericPoint_of_isPreimmersion x)]
-  have hmap : (IsLocalRing.maximalIdeal (Y.presheaf.stalk (f x))).map (f.stalkMap x).hom =
-      IsLocalRing.maximalIdeal (X.presheaf.stalk x) :=
-    IsLocalRing.eq_maximalIdeal
-      (Ideal.map_isMaximal_of_equiv (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv)
-  have : IsSimpleModule (X.presheaf.stalk x)
-      (X.presheaf.stalk x ⧸ IsLocalRing.maximalIdeal (X.presheaf.stalk x)) :=
-    isSimpleModule_iff_isCoatom.mpr (Ideal.isMaximal_def.mp inferInstance)
-  rw [hmap, Module.length_eq_one, ENat.toNat_one]
+  rw [pullbackMultiplicity_of_isFiberGenericPoint f (f.isFiberGenericPoint_of_locallyQuasiFinite x),
+    f.map_maximalIdeal_stalkMap_of_formallyUnramified x]
+  rw [Ideal.length_quotient_eq_one, ENat.toNat_one]
 
 /-- At a generic point `x` of its fibre, every prime of `O_{X,x}` containing `m_{f x} O_{X,x}` is
 the maximal ideal: it is a generization of `x` in the fibre of `f`, hence `x` itself. -/
@@ -254,8 +259,7 @@ lemma pullback_eq_comap_of_isOpenImmersion [IsLocallyNoetherian X] (f : X ⟶ Y)
     pullback f α =
       Function.locallyFinsupp.comap f f.continuous f.isOpenEmbedding.injective α := by
   ext x
-  rw [pullback_apply, pullbackMultiplicity_eq_one_of_isOpenImmersion, Nat.cast_one,
-    mul_one, Function.locallyFinsupp.comap_apply]
+  simp
 
 /-- Pulling back along the identity does nothing. -/
 @[simp]

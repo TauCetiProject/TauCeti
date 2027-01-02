@@ -141,7 +141,7 @@ lemma coe_cubicalCyclesPullback_eq_coe_cubicalCyclesRestrict (f : Y ⟶ X) [IsOp
       (cubicalCyclesRestrict k f j n α).val := by
   ext y
   rw [cubicalCyclesPullback_apply, cubicalCyclesRestrict_apply,
-    AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion, Nat.cast_one, mul_one]
+    AlgebraicCycle.pullbackMultiplicity_eq_one_of_unramified, Nat.cast_one, mul_one]
 
 /-- Pulling back cubical cycles along the identity does nothing. This is not a simp lemma: `simp`
 rewrites the cast `((0 : ℕ) : ℤ)` in the grading `j + 0` of its left-hand side. -/
