@@ -21,8 +21,9 @@ symplectomorphisms, with coadjoint-equivariant moment map `μ : M → 𝔤*`. Th
 `x` to `g • x`. Reduction by this groupoid action at `c ∈ 𝔤*` is the orbit space `Z_c / Γ_c` of the
 isotropy group `Γ_c` of the groupoid at `c` acting on the fibre `Z_c` of the anchor over `c`
 (`TauCeti.GroupoidAction.IsotropyQuotient`), with the form descended from the restriction `i^* σ` of
-`σ` to the fibre. This file shows that it recovers the Marsden–Weinstein–Meyer reduced space
-`μ⁻¹(c) / G_c` of the coadjoint stabilizer `G_c`: the two reduced spaces are diffeomorphic
+`σ` to the fibre. This file shows that, when `c` is a regular value of `μ` and the coadjoint
+stabilizer `G_c` acts freely on the level `μ⁻¹(c)`, it recovers the Marsden–Weinstein–Meyer reduced
+space `μ⁻¹(c) / G_c`: the two reduced spaces are diffeomorphic
 (`isotropyQuotientDiffeomorphOrbitRelQuotient`, in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), and the groupoid reduced space carries a unique
 symplectic form descending `i^* σ`
@@ -71,9 +72,9 @@ obtained from the Marsden–Weinstein–Meyer theorem
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). So the diffeomorphism of reduced spaces matches
   the two reduced forms.
 
-The naive orbit space `μ⁻¹(c) / G` is not defined when `c` is not coadjoint-invariant, since then
-`μ⁻¹(c)` is not `G`-invariant; it is the isotropy of the groupoid at `c`, not the whole group, that
-acts on the fibre.
+The naive orbit space `μ⁻¹(c) / G` is not defined when `μ⁻¹(c)` is nonempty and `c` is not
+coadjoint-invariant, since then `μ⁻¹(c)` is not `G`-invariant; it is the isotropy of the groupoid at
+`c`, not the whole group, that acts on the fibre.
 
 ## Main definitions
 
@@ -92,9 +93,11 @@ acts on the fibre.
   is a regular value of the anchor.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.properSMul_isotropy`,
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isCancelSMul_isotropy`: the isotropy group acts
-  properly and freely on the fibre.
+  properly on the fibre when `G` acts properly on `M`, and freely when `G_c` acts freely on the
+  level.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.finrank_quotientModelSpace_isotropy_eq`: the
-  model spaces of the two reduced spaces have the same dimension.
+  model spaces of the two reduced spaces have the same dimension when the level `μ⁻¹(c)` is
+  nonempty.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_quotientMk_isotropy_eq_iff`: the
   diffeomorphism matches the descent equations of the two reduced forms.
 * `existsUnique_isSymplectic_mpullback_quotientMk_isotropy_eq_mpullback`, in the namespace
