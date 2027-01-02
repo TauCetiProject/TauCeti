@@ -43,10 +43,10 @@ estimates made without observation, and its joint law is `π.prod ζ`. If `0 < R
 loss bounded by `1`,
 `R(P, π) ≥ 1 - (klDiv (π ⊗ₘ P) (π.prod ζ) + log 2) / (-log (1 - R₀))`.
 The best choice of `ζ` is the law `P ∘ₘ π` of the observation, for which the divergence is the
-mutual information `I` of the parameter and the observation, so that `klBin (R(P, π)) R₀ ≤ I`. For
-the uniform prior on `M ≥ 2` hypotheses and the 0–1 loss, `1 - R₀` is `1 / M`, and this is the
-classical inequality, which `TauCeti.fano_average_of_klDiv_ne_top` states for the average error of a
-test.
+mutual information `I` of the parameter and the observation, so that
+`ENNReal.ofReal (klBin (R(P, π)) R₀) ≤ I`; the left side is `0` if `R₀` is `0` or `1`. For the
+uniform prior on `M ≥ 2` hypotheses and the 0–1 loss, `1 - R₀` is `1 / M`, and this is the classical
+inequality, which `TauCeti.fano_average_of_klDiv_ne_top` states for the average error of a test.
 
 ## Main statements
 
@@ -60,8 +60,9 @@ test.
 * `MeasureTheory.Measure.ofReal_klBin_bayesRisk_bayesRisk_discard_le_klDiv`,
   `MeasureTheory.Measure.ofReal_klBin_bayesRisk_discard_bayesRisk_le_klDiv`: comparison with the
   risk without observation, with the two orders of the arguments.
-* `MeasureTheory.Measure.ofReal_klBin_bayesRisk_le_mutualInfo`: **Fano's inequality** in binary
-  relative entropy form, with the mutual information of the parameter and the observation.
+* `MeasureTheory.Measure.ofReal_klBin_bayesRisk_le_mutualInfo`: **Fano's inequality** with the
+  mutual information of the parameter and the observation, for `ENNReal.ofReal` of the real-valued
+  `klBin`, which vanishes at the reference endpoints `0` and `1`.
 * `MeasureTheory.Measure.one_sub_div_neg_log_le_toReal_bayesRisk`: Fano's inequality for a loss
   bounded by `1`.
 
@@ -204,9 +205,11 @@ theorem _root_.MeasureTheory.Measure.ofReal_klBin_bayesRisk_discard_bayesRisk_le
   rw [bayesRisk_discard hℓ, ← bayesRisk_const hℓ ζ, ← Measure.compProd_const]
   exact Measure.ofReal_klBin_bayesRisk_le_klDiv π π P (Kernel.const Θ ζ) hℓ hℓ1
 
-/-- **Fano's inequality**: for a loss bounded by `1`, the binary relative entropy of the Bayes risk
-from the Bayes risk without observation is at most the mutual information of the parameter and the
-observation. -/
+/-- **Fano's inequality**: for a loss bounded by `1`, the real-valued binary divergence `klBin` of
+the Bayes risk from the Bayes risk without observation, converted by `ENNReal.ofReal`, is at most
+the mutual information of the parameter and the observation. If the Bayes risk without observation
+is `0` or `1` the left side is `0`, even where the divergence of the two Bernoulli laws is infinite,
+and `Measurable.klDiv_bernoulliMeasure_bayesRisk_le` says more. -/
 theorem _root_.MeasureTheory.Measure.ofReal_klBin_bayesRisk_le_mutualInfo
     (hℓ : Measurable (uncurry ℓ)) (hℓ1 : ∀ θ y, ℓ θ y ≤ 1) :
     ENNReal.ofReal (klBin (bayesRisk ℓ P π).toReal (bayesRisk ℓ (Kernel.discard Θ) π).toReal) ≤
