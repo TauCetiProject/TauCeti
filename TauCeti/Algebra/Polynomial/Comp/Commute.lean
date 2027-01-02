@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.Polynomial.Decomposition.Basic
 import TauCeti.Algebra.Polynomial.Degree.Comp
+import TauCeti.Algebra.Polynomial.Taylor
 
 /-!
 # Polynomials commuting under composition
@@ -46,11 +48,18 @@ The hypothesis on `n` is needed: over a field with `p` elements every polynomial
 * `Polynomial.eq_of_comp_comm_of_natDegree_eq_two`: at most one polynomial of each positive degree
   commutes with a given quadratic polynomial.
 * `Polynomial.comp_X_pow_eq_iff`: the nonconstant polynomials commuting with `X ^ n`.
+* `Polynomial.natDegree_eq_one_of_comp_X_add_C_eq`: a polynomial that commutes with a nontrivial
+  translation, of degree nonzero in the ring, has degree one.
+
+* `Polynomial.exists_eval_eq_self_of_comp_comm_of_natDegree_eq_one`: over an algebraically
+  closed field, a polynomial of degree at least two and nonzero in the field shares a fixed
+  point with each linear polynomial commuting with it.
 
 ## References
 
 * T. J. Rivlin, *Chebyshev Polynomials*, 2nd ed., Wiley, 1990, Theorems 4.2 and 4.3, pp. 194–195,
-  where the last two results are proved over `ℝ`.
+  where `Polynomial.eq_of_comp_comm_of_natDegree_eq_two` and `Polynomial.comp_X_pow_eq_iff` are
+  proved over `ℝ`.
 -/
 
 public section
@@ -173,5 +182,51 @@ theorem comp_X_pow_eq_iff {n k : ℕ} (hn : 2 ≤ n) (hn' : (n : R) ≠ 0) (hk :
     (by rwa [natDegree_X_pow]) (hg ▸ hk) ?_ ?_ h (hcomm hε)⟩
   · rw [natDegree_C_mul_X_pow k _ hlc, hg]
   · rw [leadingCoeff_C_mul_X_pow]
+
+/-- **Polynomials commuting with a translation.** Over a ring without zero divisors, let `f` commute
+with the translation `X + b`, where `b ≠ 0`. If `deg f` is nonzero in the ring, then `f` has degree
+one. The hypothesis on the degree is needed: over a field with `p` elements, `X ^ p` commutes with
+every translation. -/
+theorem natDegree_eq_one_of_comp_X_add_C_eq {S : Type*} [Ring S] [NoZeroDivisors S] {f : S[X]}
+    {b : S} (hb : b ≠ 0) (hf : (f.natDegree : S) ≠ 0)
+    (h : f.comp (X + C b) = (X + C b).comp f) : f.natDegree = 1 := by
+  by_contra h1
+  have h0 : f.natDegree ≠ 0 := fun h0 ↦ hf (by rw [h0, Nat.cast_zero])
+  have hlc : f.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr fun hf0 ↦ h0 (by simp [hf0])
+  -- Compare the coefficients of degree `deg f - 1 ≥ 1`.
+  have hnext := congrArg nextCoeff h
+  rw [← taylor_apply, nextCoeff_taylor, add_comp, X_comp, C_comp,
+    nextCoeff_of_natDegree_pos (p := f + C b) (by rw [natDegree_add_C]; omega), natDegree_add_C,
+    coeff_add, coeff_C_of_ne_zero (by omega), add_zero,
+    ← nextCoeff_of_natDegree_pos (Nat.pos_of_ne_zero h0), add_eq_left] at hnext
+  exact mul_ne_zero (mul_ne_zero hf hlc) hb hnext
+
+/-- A polynomial `f` of degree at least two, nonzero in the algebraically closed field `K`, and a
+linear polynomial `g` commuting with `f` have a common fixed point. -/
+theorem exists_eval_eq_self_of_comp_comm_of_natDegree_eq_one {K : Type*} [Field K]
+    [IsAlgClosed K] {f g : K[X]} (hf : 2 ≤ f.natDegree)
+    (hf' : (f.natDegree : K) ≠ 0) (hg : g.natDegree = 1) (hfg : f.comp g = g.comp f) :
+    ∃ z, g.eval z = z ∧ f.eval z = z := by
+  obtain ⟨a, ha, b, rfl⟩ := natDegree_eq_one.mp hg
+  by_cases ha1 : a = 1
+  · -- `g` is a translation commuting with `f`, so it is `X`.
+    subst ha1
+    rw [C_1, one_mul] at hfg
+    have hb : b = 0 := by
+      by_contra hb
+      exact absurd (natDegree_eq_one_of_comp_X_add_C_eq hb hf' hfg) (by omega)
+    have hdeg : (f - X).natDegree = f.natDegree :=
+      natDegree_sub_eq_left_of_natDegree_lt (by rw [natDegree_X]; omega)
+    obtain ⟨z, hz⟩ := IsAlgClosed.exists_root (f - X)
+      (fun h0 ↦ by have := natDegree_eq_zero_iff_degree_le_zero.mpr h0.le; omega)
+    exact ⟨z, by simp [hb], by simpa [sub_eq_zero] using hz⟩
+  · -- `g` has a unique fixed point `z`, and `f z` is a fixed point of `g`.
+    have ha1' : a - 1 ≠ 0 := sub_ne_zero.mpr ha1
+    obtain ⟨z, hz⟩ : ∃ z, z * (a - 1) = -b := ⟨_, div_mul_cancel₀ _ ha1'⟩
+    have hgz : a * z + b = z := by linear_combination hz
+    refine ⟨z, by simpa using hgz, mul_right_cancel₀ ha1' (?_ : _ = z * (a - 1))⟩
+    have := congrArg (eval z) hfg
+    simp only [eval_comp, eval_add, eval_mul, eval_C, eval_X, hgz] at this
+    linear_combination -this - hz
 
 end Polynomial
