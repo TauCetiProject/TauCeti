@@ -51,6 +51,8 @@ open.
   reaches the section is unique and continuous on the flow box.
 * `Flow.IsSection.isClosed_preimage_val`: a section is closed in its flow box.
 * `Flow.IsSection.mono`: an open piece of a section is a section of every smaller length.
+* `Flow.IsSection.exists_isSection_inter_image2_subset`: a section can be cut down to one whose
+  flow box lies in a given neighbourhood of a point.
 * `Flow.IsSection.reverse`: a section of a flow is a section of the reversed flow.
 * `Flow.IsSection.apply_ne_self`: no point of a section returns to itself within the length of the
   section; in particular a fixed point lies on no section.
@@ -152,6 +154,28 @@ theorem mono (h : φ.IsSection S ε) {S' : Set X} {ε' : ℝ} (hS' : S' ⊆ S)
   exact ⟨hε', h.isOpenEmbedding.comp <|
     (IsOpenEmbedding.inclusion hI (isOpen_Ioo.preimage continuous_subtypeVal)).prodMap
       (IsOpenEmbedding.inclusion hS' hS'S)⟩
+
+/-- **Small flow boxes.** A section `S` of length `ε` can be cut down to `S ∩ G`, for an open set
+`G` containing a given point `p`, and its length to some `δ ≤ ε`, so that the flow box of the
+resulting section lies in a given neighbourhood `O` of `p`. -/
+theorem exists_isSection_inter_image2_subset (h : φ.IsSection S ε) {p : X} {O : Set X}
+    (hO : O ∈ 𝓝 p) :
+    ∃ G, IsOpen G ∧ p ∈ G ∧ ∃ δ ≤ ε, φ.IsSection (S ∩ G) δ ∧
+      image2 φ (Ioo (-δ) δ) (S ∩ G) ⊆ O := by
+  have : {q : ℝ × X | φ q.1 q.2 ∈ O} ∈ 𝓝 ((0 : ℝ), p) :=
+    φ.cont'.continuousAt.preimage_mem_nhds (by simpa using hO)
+  obtain ⟨u, hu, v, hv, huv⟩ := mem_nhds_prod_iff.1 this
+  obtain ⟨r, hr, hru⟩ := Metric.mem_nhds_iff.1 hu
+  obtain ⟨G, hGv, hGo, hpG⟩ := mem_nhds_iff.1 hv
+  have hSG : IsOpen (((↑) : S → X) ⁻¹' (S ∩ G)) := by
+    rw [preimage_inter, Subtype.coe_preimage_self, univ_inter]
+    exact hGo.preimage continuous_subtypeVal
+  refine ⟨G, hGo, hpG, min r ε, min_le_right _ _,
+    h.mono inter_subset_left hSG (lt_min hr h.pos) (min_le_right _ _), ?_⟩
+  rintro _ ⟨t, ht, x, hx, rfl⟩
+  refine @huv (t, x) ⟨hru ?_, hGv hx.2⟩
+  rw [Real.ball_eq_Ioo, zero_sub, zero_add]
+  exact ⟨(neg_le_neg (min_le_left _ _)).trans_lt ht.1, ht.2.trans_le (min_le_left _ _)⟩
 
 /-- A section of a flow is a section, of the same length, of the reversed flow. -/
 theorem reverse (h : φ.IsSection S ε) : φ.reverse.IsSection S ε := by
