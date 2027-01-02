@@ -141,11 +141,6 @@ theorem two_mul_eq_polar_of_baseChange_tateModuleMap_eq_smul [IsSepClosed K] [Co
     (hf : (f.tateModuleMap ℓ).baseChange L = c • LinearMap.id) :
     2 * c = (QuadraticMap.polar (fun h : Hom W.toAffine W.toAffine ↦ (h.degree : ℤ)) f 1 : ℤ) := by
   nontriviality L
-  -- The rank of the Tate module is stated with classical decidable equality on `K`.
-  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
-  classical
-  have := W.free_tateModule hℓ
-  have := W.finite_tateModule hℓ
   have h2V : finrank L (TensorProduct ℤ_[ℓ] L (TateModule ℓ W.toAffine.Point)) = 2 := by
     rw [finrank_baseChange, W.finrank_tateModule hℓ]
   -- compare the determinants of `T_ℓ f` and `T_ℓ (f + 1)`
@@ -175,12 +170,6 @@ theorem tateModuleMap_mem_range_algebraMap_iff [IsSepClosed K] (hℓ : (ℓ : K)
     have htr := two_mul_eq_polar_of_baseChange_tateModuleMap_eq_smul W ℓ hℓ f hf
     -- the determinant of `T_ℓ f = c` gives `deg f = c²`, so `t² = 4 deg f`
     have hdet : c ^ 2 = f.degree := by
-      -- The rank of the Tate module is stated with classical decidable equality on `K`.
-      obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) :=
-        Subsingleton.elim _ _
-      classical
-      have := W.free_tateModule hℓ
-      have := W.finite_tateModule hℓ
       rw [← Hom.det_tateModuleMap hℓ, ← hc, Module.algebraMap_end_eq_smul_id, LinearMap.det_smul,
         LinearMap.det_id, mul_one, W.finrank_tateModule hℓ]
     refine Hom.sq_polar_degree_eq_four_mul_degree_iff.mp (Int.cast_injective (α := ℤ_[ℓ]) ?_)
@@ -200,11 +189,6 @@ theorem finrank_eigenspace_baseChange_tateModuleMap [IsSepClosed K] [Field L] [A
       (QuadraticMap.polar (fun h : Hom W.toAffine W.toAffine ↦ (h.degree : ℤ)) f 1 : ℤ))
     (hmul : μ * ν = f.degree) (hne : μ ≠ ν) :
     finrank L (End.eigenspace ((f.tateModuleMap ℓ).baseChange L) μ) = 1 := by
-  -- The rank of the Tate module is stated with classical decidable equality on `K`.
-  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
-  classical
-  have := W.free_tateModule hℓ
-  have := W.finite_tateModule hℓ
   have h2V : finrank L (TensorProduct ℤ_[ℓ] L (TateModule ℓ W.toAffine.Point)) = 2 := by
     rw [finrank_baseChange, W.finrank_tateModule hℓ]
   -- if `T_ℓ f` is a scalar `c`, then `2c = t = μ + ν`
@@ -254,9 +238,6 @@ theorem commute_tateModuleGaloisRepresentation_of_galoisConj_eq_self [IsSepClose
     (hf : f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine)) {σ τ : K ≃ₐ[F] K}
     (hσ : f.galoisConj W W σ = f) (hτ : f.galoisConj W W τ = f) :
     Commute (W.tateModuleGaloisRepresentation ℓ σ) (W.tateModuleGaloisRepresentation ℓ τ) := by
-  -- The basis of the Tate module is stated with classical decidable equality on `K`.
-  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
-  classical
   -- both commute with `T_ℓ f`, whose matrix is not a scalar, so its commutant is commutative
   obtain ⟨e⟩ := (W⁄K).nonempty_linearEquiv_tateModule hℓ
   let m := LinearMap.toMatrixAlgEquiv (Basis.ofEquivFun e)

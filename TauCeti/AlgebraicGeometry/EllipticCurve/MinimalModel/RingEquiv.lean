@@ -31,6 +31,10 @@ numbers.
   `WeierstrassCurve.hasAdditiveReduction_map_ringEquiv_iff`: so do good, multiplicative and
   additive reduction.
 * `WeierstrassCurve.reduction_map_ringEquiv`: so does the reduction.
+* `WeierstrassCurve.hasMultiplicativeReduction_minimal_congr`: for an elliptic curve, so does
+  multiplicative reduction of the chosen minimal equations. In particular two presentations of the
+  same valuation ring, such as `ℤ_[p]` and `𝒪[ℚ_[p]]`, give the same notion of multiplicative
+  reduction.
 
 ## References
 
@@ -114,6 +118,24 @@ theorem reduction_map_ringEquiv (W : WeierstrassCurve K) [IsMinimal R W]
   refine congrArg _ (RingHom.ext fun x ↦ ?_)
   obtain ⟨r, rfl⟩ := residue_surjective x
   simp [RingHom.algebraMap_toAlgebra]
+
+omit hσ in
+/-- **Multiplicative reduction of the chosen minimal equations is unchanged by `σ`.** For an
+elliptic curve `W` over `K`, the minimal equation of `W` over `R` has multiplicative reduction
+exactly when the minimal equation over `R'` of its image under `σ` does. For `σ` the identity this
+compares two presentations of the same valuation ring, such as `ℤ_[p]` and `𝒪[ℚ_[p]]`; for good
+reduction that case is `WeierstrassCurve.hasGoodReduction_minimal_congr`. -/
+theorem hasMultiplicativeReduction_minimal_congr (W : WeierstrassCurve K) [W.IsElliptic]
+    (e : R ≃+* R') {σ : K ≃+* K'} (hσ : ∀ r, σ (algebraMap R K r) = algebraMap R' K' (e r)) :
+    (W.minimal R).HasMultiplicativeReduction R ↔
+      ((W.map (σ : K →+* K')).minimal R').HasMultiplicativeReduction R' := by
+  obtain ⟨C, hC⟩ := W.exists_smul_eq_minimal R
+  obtain ⟨D, hD⟩ := exists_smul_minimal_eq_of_smul_eq R' (C.map (σ : K →+* K'))
+    (show C.map (σ : K →+* K') • W.map (σ : K →+* K') = (W.minimal R).map (σ : K →+* K') by
+      rw [map_variableChange, hC])
+  have : IsMinimal R' ((W.minimal R).map (σ : K →+* K')) := .map_ringEquiv e hσ _
+  rw [← hasMultiplicativeReduction_map_ringEquiv_iff e hσ]
+  exact hasMultiplicativeReduction_iff_of_isMinimal_smul R' D hD
 
 end WeierstrassCurve
 

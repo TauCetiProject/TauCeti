@@ -62,6 +62,9 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   (`TauCeti.TateModule.exact_levelMap`).
 * `TauCeti.TateModule.mem_range_map_iff`: if each level map `A[pⁿ] → B[pⁿ]` has finite kernel, a
   point of `T_p B` comes from `T_p A` exactly when each of its components comes from `A[pⁿ]`.
+* `TauCeti.TateModule.map_bijective`: a homomorphism bijective on every torsion level induces a
+  bijection of Tate modules (`TauCeti.TateModule.mapLinearMap_bijective_of_levelMap_bijective` for
+  the `ℤ_p`-linear map).
 * `TauCeti.TateModule.continuous_iff`: a map into the Tate module is continuous exactly when
   all its finite-level components are locally constant.
 * `TauCeti.TateModule.continuous_map_apply`: a family of homomorphisms moving each torsion point
@@ -339,6 +342,16 @@ theorem mem_range_map_iff (f : A →+ B) [∀ n, Finite (levelMap (p := p) f n).
         (proj_succ x) hx fun n ↦ Set.finite_coe_iff.1 ((levelMap f n).finite_fiber (proj n x))
     exact ⟨mk y hcompat, ext fun n ↦ by simpa only [proj_map, proj_mk] using hy n⟩
 
+/-- A map bijective on every torsion level induces a bijective map on Tate modules. -/
+theorem map_bijective (f : A →+ B)
+    (hf : ∀ n, Function.Bijective (levelMap (p := p) f n)) :
+    Function.Bijective (map (p := p) f) := by
+  have (n : ℕ) : Finite (levelMap (p := p) f n).ker := by
+    rw [(AddMonoidHom.ker_eq_bot_iff _).2 (hf n).1]
+    infer_instance
+  exact ⟨map_injective f fun n ↦ (hf n).1, fun y ↦ AddMonoidHom.mem_range.1 <|
+    (mem_range_map_iff f y).2 fun n ↦ AddMonoidHom.mem_range.2 ((hf n).2 (proj n y))⟩
+
 variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
 
 /-- For an exact sequence `0 → A → B → C`, the sequence `A[pⁿ] → B[pⁿ] → C[pⁿ]` of torsion levels
@@ -441,6 +454,14 @@ theorem mapLinearMap_injective {f : A →+ B} (hf : Function.Injective f) :
     Function.Injective (mapLinearMap (p := p) f) := by
   simpa only [Function.Injective, mapLinearMap_apply] using
     map_injective_of_injective (p := p) hf
+
+/-- The linear map induced on Tate modules by a homomorphism that is bijective on every torsion
+level is bijective. -/
+theorem mapLinearMap_bijective_of_levelMap_bijective {f : A →+ B}
+    (hf : ∀ n, Function.Bijective (levelMap (p := p) f n)) :
+    Function.Bijective (mapLinearMap (p := p) f) := by
+  simpa only [Function.Bijective, Function.Injective, Function.Surjective, mapLinearMap_apply]
+    using map_bijective f hf
 
 variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
 

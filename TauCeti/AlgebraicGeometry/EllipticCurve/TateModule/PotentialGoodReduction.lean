@@ -86,7 +86,7 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 section GoodReductionOverExtension
 
 variable {L : Type*} [Field L] [ValuativeRel L] [TopologicalSpace L]
-  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [FiniteDimensional K L]
+  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
   (ι : L →ₐ[K] AlgebraicClosure K)
 
 /-- **Inertia over a field of good reduction fixes the division points prime to `p`.** Let `L` be
@@ -102,6 +102,7 @@ theorem Affine.Point.map_eq_self_of_mem_inertiaSubgroup_of_mem_fixingSubgroup
     (hσL : σ ∈ ι.fieldRange.fixingSubgroup) {P : (W⁄(AlgebraicClosure K)).toAffine.Point}
     (hP : Affine.Point.map σ.toAlgHom (n • P) = n • P) :
     Affine.Point.map σ.toAlgHom P = P := by
+  have : FiniteDimensional K L := finite_of_valuativeExtension K L
   -- `P` and `ι(L)` lie in the normal closure `M` of the field they generate.
   set E := ι.fieldRange ⊔
     IntermediateField.adjoin K {Affine.Point.xCoord P, Affine.Point.yCoord P}
@@ -130,8 +131,7 @@ theorem Affine.Point.map_eq_self_of_mem_inertiaSubgroup_of_mem_fixingSubgroup
     (AlgEquiv.restrictNormal_commutes σ M (algebraMap L M x)).trans
       ((IntermediateField.mem_fixingSubgroup_iff _ _).1 hσL _ ⟨x, rfl⟩)
   -- `τ` and `ρ` have the same underlying map.
-  have hτρ (x : M) : τ x = ρ x := by
-    rw [AlgEquiv.ofCommutes_apply, AlgEquiv.coe_toRingEquiv]
+  have hτρ (x : M) : τ x = ρ x := by rw [AlgEquiv.ofCommutes_apply, AlgEquiv.coe_toRingEquiv]
   have hτρ' : τ.restrictScalars K = ρ := AlgEquiv.ext hτρ
   have hτ : τ ∈ LocalFieldsRamification.lowerRamificationGroup L M 0 :=
     (LocalFieldsRamification.comap_restrictScalarsHom_lowerRamificationGroup K M L 0).le
@@ -146,12 +146,13 @@ theorem Affine.Point.map_eq_self_of_mem_inertiaSubgroup_of_mem_fixingSubgroup
         (IntermediateField.subset_adjoin K _ (Set.mem_insert_of_mem _ rfl)))⟩, rfl⟩⟩
   rw [← hQP, ← map_nsmul, Affine.Point.map_map, hcomm, ← Affine.Point.map_map] at hP
   have hQ := Affine.Point.map_injective M.val hP
+  have hnL : (n : 𝓀[L]) ≠ 0 := by
+    rwa [← map_natCast (algebraMap 𝓀[K] 𝓀[L]), map_ne_zero_iff _ (algebraMap 𝓀[K] 𝓀[L]).injective]
   have hQ' := Affine.Point.map_restrictScalars_eq_self_of_mem_lowerRamificationGroup_zero
-    (W := W) C hn hτ (Q := Q) (by rwa [hτρ'])
+    (W := W) C hnL hτ (Q := Q) (by rwa [hτρ'])
   rw [hτρ'] at hQ'
   rw [← hQP, Affine.Point.map_map, hcomm, ← Affine.Point.map_map, hQ']
 
-omit [FiniteDimensional K L] in
 /-- **The Tate module is unramified over a field of good reduction.** Let `L` be a finite
 extension of `K`, embedded in `K^{alg}` by `ι`, over which `W` acquires good reduction: for a
 change of variables `C` over `L`, the equation `C • W` has coefficients in `𝒪[L]` and unit
@@ -164,7 +165,6 @@ theorem tateModuleGaloisRepresentation_eq_one_of_mem_inertiaSubgroup_of_mem_fixi
     {σ : Gal(AlgebraicClosure K/K)} (hσ : σ ∈ inertiaSubgroup K)
     (hσL : σ ∈ ι.fieldRange.fixingSubgroup) :
     W.tateModuleGaloisRepresentation ℓ σ = 1 := by
-  have : FiniteDimensional K L := finite_of_valuativeExtension K L
   refine LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext ?_
   rw [coe_proj_tateModuleGaloisRepresentation, one_apply_eq_self]
   refine Affine.Point.map_eq_self_of_mem_inertiaSubgroup_of_mem_fixingSubgroup ι C (n := ℓ ^ n)

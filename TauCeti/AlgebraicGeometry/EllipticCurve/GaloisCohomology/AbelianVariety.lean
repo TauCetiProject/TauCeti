@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Nu
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety.Points
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChangeTower
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChange.Tower
 
 /-!
 # Selmer and Shafarevich–Tate groups of an elliptic curve and of its abelian variety
@@ -171,7 +171,7 @@ theorem toAbelianVarietyPointCoeffEquivOver_pointCoeffBaseChange
   refine congrArg _ (Eq.trans (congrArg _ ?_)
     ((Points.map_congr (fun _ ↦ AlgHom.restrictScalars_apply ..) _).trans
       (W.map_toAbelianVarietyPointsEquiv τ P)).symm)
-  simp only [AddEquiv.cast_apply, cast_cast, cast_eq]
+  simp only [pointBaseChange_apply, AddEquiv.cast_apply, cast_cast, cast_eq]
 
 end Extension
 

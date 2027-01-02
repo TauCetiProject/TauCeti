@@ -76,9 +76,6 @@ theorem hasRankOneCoinvariants_tateModuleGaloisRepresentation_iff (hℓ : (ℓ :
     Module.End.HasRankOneCoinvariants (W.tateModuleGaloisRepresentation ℓ σ) ↔
       W.torsionGaloisRepresentation K ℓ σ ≠ 1 := by
   rw [Ne, ← range_tateModuleGaloisRepresentation_sub_one_le_maximalIdeal_smul_top_iff hℓ]
-  -- The rank of `T_ℓ E` is stated with the classical decidable equality on `K`.
-  obtain rfl : ‹DecidableEq K› = fun _ _ ↦ Classical.propDecidable _ := Subsingleton.elim _ _
-  have := (W⁄K).free_tateModule hℓ
   exact Module.End.hasRankOneCoinvariants_iff_not_range_sub_one_le_maximalIdeal_smul_top
     ((W⁄K).finrank_tateModule hℓ) hsq
 
