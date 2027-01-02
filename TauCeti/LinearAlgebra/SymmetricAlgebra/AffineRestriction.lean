@@ -48,8 +48,12 @@ the coordinate form of the affine chart `M` of the projective completion `P(M ×
 * `SymmetricAlgebra.affineComap_ι`, `SymmetricAlgebra.lift_eval_affineComap` and
   `SymmetricAlgebra.affineComap_surjective`: the value of a pullback on a linear form and at a
   point, and its surjectivity when every linear form on `N` is the pullback of one on `M`.
+* `SymmetricAlgebra.lift_affineComap`: the value of a pullback at a point with values in any
+  commutative `R`-algebra.
 * `SymmetricAlgebra.affineComap_zero` and `SymmetricAlgebra.affineComap_comp_affineComap`: the
   pullback along a linear map, and the pullback along a composition of affine maps.
+* `SymmetricAlgebra.restrictAffine_eq_affineComap`: the restriction to `e + V` is the pullback along
+  `v ↦ e + v`.
 * `SymmetricAlgebra.restrictAffine_ι`: its value on a linear form.
 * `SymmetricAlgebra.restrictAffine_zero`: for `e = 0` it is the map induced by the restriction of
   linear forms to `V`.
@@ -95,13 +99,32 @@ theorem affineComap_ι (e : M) (f : N →ₗ[R] M) (φ : Dual R M) :
     affineComap e f (ι R (Dual R M) φ) = ι R (Dual R N) (φ ∘ₗ f) + algebraMap R _ (φ e) := by
   simp [affineComap_def, LinearMap.dualMap_apply']
 
+/-- **Evaluation after pullback**, bundled: a point of `N` with values in a commutative `R`-algebra
+`A`, given as a linear map `g : N* → A`, pulls back along `v ↦ e + f v` to the point
+`g ∘ f.dualMap + e` of `M`. -/
+theorem lift_comp_affineComap {A : Type*} [CommSemiring A] [Algebra R A] (e : M) (f : N →ₗ[R] M)
+    (g : Dual R N →ₗ[R] A) :
+    (lift g).comp (affineComap e f) =
+      lift (g ∘ₗ f.dualMap + Algebra.linearMap R A ∘ₗ Dual.eval R M e) :=
+  algHom_ext <| LinearMap.ext fun φ ↦ by simp [LinearMap.dualMap_apply']
+
+/-- **Evaluation after pullback**: evaluating `affineComap e f p` at a point `g` of `N` with values
+in a commutative `R`-algebra `A` is evaluating `p` at the image `g ∘ f.dualMap + e` of that point
+in `M`. -/
+theorem lift_affineComap {A : Type*} [CommSemiring A] [Algebra R A] (e : M) (f : N →ₗ[R] M)
+    (g : Dual R N →ₗ[R] A) (p : SymmetricAlgebra R (Dual R M)) :
+    lift g (affineComap e f p) =
+      lift (g ∘ₗ f.dualMap + Algebra.linearMap R A ∘ₗ Dual.eval R M e) p :=
+  DFunLike.congr_fun (lift_comp_affineComap e f g) p
+
 /-- **The value of a pullback**: `affineComap e f p` takes the value `p (e + f v)` at `v`. -/
 @[simp]
 theorem lift_eval_affineComap (e : M) (f : N →ₗ[R] M) (v : N)
     (p : SymmetricAlgebra R (Dual R M)) :
     lift (Dual.eval R N v) (affineComap e f p) = lift (Dual.eval R M (e + f v)) p := by
-  refine DFunLike.congr_fun (f := (lift (Dual.eval R N v)).comp (affineComap e f))
-    (algHom_ext <| LinearMap.ext fun φ ↦ ?_) p
+  rw [lift_affineComap]
+  congr 2
+  ext φ
   simp [add_comm]
 
 /-- The pullback along a linear map `f` is the map induced by the transpose of `f`. -/
@@ -118,6 +141,13 @@ theorem affineComap_comp_affineComap {P : Type*} [AddCommMonoid P] [Module R P] 
     (affineComap d g).comp (affineComap e f) = affineComap (e + f d) (f ∘ₗ g) := by
   ext φ
   simp [LinearMap.comp_assoc, add_assoc, add_comm (algebraMap R _ (φ e))]
+
+/-- **Pullbacks compose**, applied to a polynomial function. -/
+@[simp]
+theorem affineComap_affineComap {P : Type*} [AddCommMonoid P] [Module R P] (e : M)
+    (f : N →ₗ[R] M) (d : N) (g : P →ₗ[R] N) (p : SymmetricAlgebra R (Dual R M)) :
+    affineComap d g (affineComap e f p) = affineComap (e + f d) (f ∘ₗ g) p :=
+  DFunLike.congr_fun (affineComap_comp_affineComap e f d g) p
 
 /-- If every linear form on `N` is the pullback of one on `M` along `f`, for instance if `f` is a
 split injection, then every polynomial function on `N` is the pullback of one on `M` along
@@ -138,23 +168,30 @@ noncomputable def restrictAffine (e : M) (V : Submodule R M) :
     SymmetricAlgebra R (Dual R M) →ₐ[R] SymmetricAlgebra R (Dual R V) :=
   affineComap e V.subtype
 
+/-- The restriction to `e + V` is the pullback along the inclusion of `V` translated by `e`, so the
+laws of `SymmetricAlgebra.affineComap` apply to it. -/
+theorem restrictAffine_eq_affineComap (e : M) (V : Submodule R M) :
+    restrictAffine e V = affineComap e V.subtype :=
+  (rfl)
+
 /-- The restriction to `e + V` is the translation by `e` followed by the map induced by
 `Submodule.dualRestrict V`. -/
 theorem restrictAffine_def (e : M) (V : Submodule R M) :
     restrictAffine e V = (map R V.dualRestrict).comp (translation (Dual.eval R M e)).toAlgHom := by
-  rw [restrictAffine, affineComap_def, Submodule.dualRestrict_def]
+  rw [restrictAffine_eq_affineComap, affineComap_def, Submodule.dualRestrict_def]
 
 /-- Restriction to a linear subspace `V` is the map induced by `Submodule.dualRestrict V`. -/
 @[simp]
 theorem restrictAffine_zero (V : Submodule R M) : restrictAffine 0 V = map R V.dualRestrict := by
-  rw [restrictAffine, affineComap_zero, Submodule.dualRestrict_def]
+  rw [restrictAffine_eq_affineComap, affineComap_zero, Submodule.dualRestrict_def]
 
 /-- **Restriction of a linear form** `φ` to `e + V`: the affine function `φ e + φ|_V`. -/
 @[simp]
 theorem restrictAffine_ι (e : M) (V : Submodule R M) (φ : Dual R M) :
     restrictAffine e V (ι R (Dual R M) φ) =
       ι R (Dual R V) (V.dualRestrict φ) + algebraMap R _ (φ e) := by
-  rw [restrictAffine, affineComap_ι, Submodule.dualRestrict_def, LinearMap.dualMap_apply']
+  rw [restrictAffine_eq_affineComap, affineComap_ι, Submodule.dualRestrict_def,
+    LinearMap.dualMap_apply']
 
 /-- **Evaluation after restriction**, bundled: a point of `V` with values in a commutative
 `R`-algebra `A`, given as a linear map `g : V* → A`, pulls back along the restriction to the
@@ -162,8 +199,8 @@ point `g ∘ dualRestrict + e` of `M`. -/
 theorem lift_comp_restrictAffine {A : Type*} [CommSemiring A] [Algebra R A] (e : M)
     (V : Submodule R M) (g : Dual R V →ₗ[R] A) :
     (lift g).comp (restrictAffine e V) =
-      lift (g ∘ₗ V.dualRestrict + Algebra.linearMap R A ∘ₗ Dual.eval R M e) :=
-  algHom_ext <| LinearMap.ext fun φ ↦ by simp
+      lift (g ∘ₗ V.dualRestrict + Algebra.linearMap R A ∘ₗ Dual.eval R M e) := by
+  rw [restrictAffine_eq_affineComap, lift_comp_affineComap, Submodule.dualRestrict_def]
 
 /-- **Evaluation after restriction**: evaluating `restrictAffine e V p` at a point `g` of `V` with
 values in a commutative `R`-algebra `A` is evaluating `p` at the translated point
@@ -180,7 +217,7 @@ theorem lift_restrictAffine {A : Type*} [CommSemiring A] [Algebra R A] (e : M)
 theorem lift_eval_restrictAffine (e : M) (V : Submodule R M) (v : V)
     (p : SymmetricAlgebra R (Dual R M)) :
     lift (Dual.eval R V v) (restrictAffine e V p) = lift (Dual.eval R M (e + v)) p := by
-  rw [restrictAffine, lift_eval_affineComap, Submodule.subtype_apply]
+  rw [restrictAffine_eq_affineComap, lift_eval_affineComap, Submodule.subtype_apply]
 
 /-- **The value at the base point**: the restriction of `p` to `e + V` takes the value `p e` at
 `v = 0`. -/

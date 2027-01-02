@@ -288,9 +288,8 @@ theorem projectiveOrbitMap_one_comp_symmetricAlgebraMapIso_hom :
     simp [f, AlgebraicGeometry.projectiveLine.dehomogenize_coord_self]
   have hirr : (HomogeneousIdeal.irrelevant
       (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k))).toIdeal.map f = ⊤ :=
-    Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _
-      (HomogeneousIdeal.mem_irrelevant_of_mem _ one_pos
-        (AlgebraicGeometry.projectiveLine.coord_mem k 1))) hu
+    HomogeneousIdeal.map_irrelevant_eq_top_of_isUnit _ one_pos
+      (AlgebraicGeometry.projectiveLine.coord_mem k 1) hu
   rw [Proj.symmetricAlgebraMapIso_hom, projectiveOrbitMap_def, Proj.fromOfGlobalSections_map,
     hcongr _ ((Scheme.ΓSpecIso (.of k[T;T⁻¹])).inv.hom.comp f) _
       (by rw [← Ideal.map_map, hirr, Ideal.map_top]) (by rw [RingHom.comp_assoc, ← hθ]),
