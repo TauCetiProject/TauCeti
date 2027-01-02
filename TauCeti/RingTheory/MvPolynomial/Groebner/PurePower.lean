@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Finset.Finsupp
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
-public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
+public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced.Basic
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Data.Finsupp.Interval

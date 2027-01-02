@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.GraverBasis
 public import TauCeti.RingTheory.MvPolynomial.Binomial.Move
-public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
+public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced.Basic
 public import TauCeti.RingTheory.MvPolynomial.ToricIdeal.IntegerProgramming
 import TauCeti.Algebra.Order.Sub.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.LinearCombination
