@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Normalization
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.DrinfeldSokolov
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Coconnected
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!

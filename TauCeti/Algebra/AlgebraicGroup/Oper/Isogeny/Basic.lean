@@ -59,8 +59,8 @@ to be `T` itself, acting through `T → G → G'`. The gauge group of opers of `
   composition.
 * `BialgHom.IsBasedHom.operGaugeGroup_inf_ker_mapDomain`: the elements of `T(B) N(B)` which
   become trivial in `G'(B)` are the points of the kernel of `T → T'`.
-* `BialgHom.IsBasedHom.bijOn_mapDomain_unipotent`: for groups of finite type over a field of
-  characteristic zero `N(B) → N'(B)` is bijective.
+* `BialgHom.IsBasedHom.bijOn_mapDomain_unipotent`: over a field of characteristic zero
+  `N(B) → N'(B)` is bijective if the differential is.
 * `BialgHom.IsBasedTangentIso.hasOperSymbol_derivationComp_iff`: the symbol can be computed in `G'`.
 * `BialgHom.IsBasedTangentIso.isOper_derivationComp_iff`: the oper condition can be checked in `G'`.
 
@@ -242,11 +242,11 @@ theorem operGaugeGroup_inf_ker_mapDomain (hφ : Function.Injective (derivationCo
 end GaugeGroup
 
 /-- **The unipotent radicals of the Borel subgroups do not change along a based homomorphism with
-bijective differential**, for groups of finite type over a field of characteristic zero:
-`N(B) → N'(B)` is bijective. -/
+bijective differential** over a field of characteristic zero: `N(B) → N'(B)` is bijective. The
+cotangent spaces of `G` and `G'` at the identity are finite-dimensional. -/
 theorem bijOn_mapDomain_unipotent {k H H' : Type u} {ι ι' M M' N N' : Type*} [Field k] [CharZero k]
-    [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
-    [CommRing H'] [HopfAlgebra k H'] [Algebra.FiniteType k H']
+    [CommRing H] [HopfAlgebra k H] [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    [CommRing H'] [HopfAlgebra k H'] [Module.Finite k (Bialgebra.CotangentSpace k H')]
     [AddCommGroup M] [AddCommGroup N] [AddCommGroup M'] [AddCommGroup N'] [Finite ι] [Finite ι']
     {P : RootDatum ι M N} {P' : RootDatum ι' M' N'} {φ : H' →ₐc[k] H}
     {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}

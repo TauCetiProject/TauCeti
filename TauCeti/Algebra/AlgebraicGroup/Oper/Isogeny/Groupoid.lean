@@ -37,7 +37,8 @@ it is an object of `CostructuredArrow`. The arrow `k` is given by an element `t 
 * The automorphisms of a lift are horizontal: their gauge transformations are annihilated by the
   derivation of `B`.
 
-For `G` and `G'` of finite type over a field of characteristic zero, `N(B) → N'(B)` is bijective.
+Over a field of characteristic zero `N(B) → N'(B)` is bijective
+(`BialgHom.IsBasedHom.bijOn_mapDomain_unipotent`).
 
 The classification does not cover all lifts on the trivial `G`-torsor. A nontrivial `T`-torsor can
 become trivial both as a `T'`-torsor and as a `G`-torsor, and then the oper of `G'` has further
@@ -393,10 +394,9 @@ theorem isIsomorphic_mapDomainFiber_iff_of_gauge_eq (hπ' : Function.Surjective 
 /-- **The lifts of an oper along a based tangent isomorphism** `G → G'`, up to isomorphism, are the
 cosets of the image of `T(B) → T'(B)`. All opers have the constant Borel reduction of the trivial
 torsor; lifts with another reduction are not counted. Here `T' → G'` is a closed immersion and
-`N(B) → N'(B)` is surjective, which holds for `G` and `G'` of finite type over a field of
-characteristic zero by `BialgHom.IsBasedHom.bijOn_mapDomain_unipotent`. A lift with gauge
-transformation `t u`, where `t` is a point of `T'` and `u` one of `N'`, belongs to the coset of
-`t`. -/
+`N(B) → N'(B)` is surjective, which holds over a field of characteristic zero by
+`BialgHom.IsBasedHom.bijOn_mapDomain_unipotent`. A lift with gauge transformation `t u`, where `t`
+is a point of `T'` and `u` one of `N'`, belongs to the coset of `t`. -/
 noncomputable def isoClassesMapDomainFiberEquiv (hπ' : Function.Surjective π')
     (hN : Set.SurjOn (BialgHom.mapDomain (A := B) φ)
       (Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)))

@@ -91,8 +91,6 @@ private theorem surjective_of_negSimpleFrame [Module.Finite k (Bialgebra.Cotange
   BialgHom.surjective_of_rootSpan_eq_top
     (fun i hi ↦ Submodule.nontrivial_iff_ne_bot.mp (e' ⟨i, hi⟩).symm.toEquiv.nontrivial) hspan
 
-section Aut
-
 variable [Module.Finite k (Bialgebra.CotangentSpace k H)]
   {e : ∀ i : b.support,
     k ≃ₗ[k] adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
@@ -149,14 +147,9 @@ theorem comp_gauge_operGroupoid_hom_eq_zero {a : D.OperGroupoid e} (g : a ⟶ a)
   exact comp_gauge_left_eq_zero (a := .mk (𝟙 ((mapDomain e e' D h).obj a)))
     (CostructuredArrow.homMk g (Subsingleton.elim _ _))
 
-end Aut
-
 section IsoClass
 
-variable [Algebra.FiniteType k H]
-  {e : ∀ i : b.support,
-    k ≃ₗ[k] adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
-  {κ : Type*} [Fintype κ]
+variable {κ : Type*} [Fintype κ]
   (p : Module.Basis κ k (ad k (Module.Dual k (Bialgebra.CotangentSpace k H')) e₀).ker)
 
 /-- The class of the oper of `G` underlying a class of lifts of `∑ᵢ f'ᵢ + ∑ⱼ qⱼ pⱼ`. -/
