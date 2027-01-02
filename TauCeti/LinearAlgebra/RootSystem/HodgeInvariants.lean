@@ -567,11 +567,8 @@ theorem _root_.RootPairing.Hom.baseChange_coweightMap_hodgeDiamond {ι₂ M₂ N
     (hasUnitProOrder_of_algebra ℚ) (F.baseChange ℚ) (1 ⊗ₜ Q.flip.dominantRepresentative c.flip y)
   rw [IntertwiningMap.baseChange_tmul, ← IntertwiningMap.coe_toLinearMap,
     IntertwiningMap.toLinearMap_baseChange] at h
-  have hdom := f.flip.weightMap_dominantRepresentative (b := c.flip) (c := b.flip)
-    (by simpa using hbase) y
-  rw [Hom.flip_weightMap] at hdom
-  rw [hodgeDiamond, hodgeDiamond, ← hdom]
-  exact h
+  rw [hodgeDiamond, hodgeDiamond, ← f.coweightMap_dominantRepresentative hbase]
+  simpa only [F, IntertwiningMap.coe_mk, IntertwiningMap.toLinearMap_mk] using h
 
 /-- **Transport of structure**: an equivalence `e` of root pairings which intertwines the actions of
 `Γ` carries the rational Hodge invariant for the base `b` to the one for the transported base

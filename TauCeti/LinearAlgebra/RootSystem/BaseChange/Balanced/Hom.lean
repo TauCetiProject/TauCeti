@@ -15,14 +15,15 @@ import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 This file records that morphisms and automorphisms of balanced root pairings commute with
 `RootPairing.rootSpanProj`, and that the weight map of a morphism of root pairings with finitely
-many roots is injective on the cosets of the root span.
+many roots and a torsion-free weight group at the source is injective on the cosets of the root
+span.
 
 ## Main results
 
 * `RootPairing.Hom.coe_rootSpanProj_weightMap` and `RootPairing.coe_rootSpanProj_smul`:
   morphisms and automorphisms of balanced root pairings commute with `rootSpanProj`.
-* `RootPairing.Hom.eq_of_weightMap_eq`: weights with the same image which differ by an element of
-  the root span are equal.
+* `RootPairing.Hom.eq_of_weightMap_eq`: for finitely many roots and a torsion-free weight group,
+  weights with the same image which differ by an element of the root span are equal.
 
 ## References
 

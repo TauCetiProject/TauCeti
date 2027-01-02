@@ -49,8 +49,9 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
   pairings.
 * `RootPairing.dominantRepresentative_map_smul`: equivariance under automorphisms, and
   `RootPairing.dominantRepresentative_smul_of_mem_basedAut` for those preserving the base.
-* `RootPairing.Hom.weightMap_dominantRepresentative`: a morphism of root pairings compatible with
-  the bases commutes with taking the dominant representative.
+* `RootPairing.Hom.weightMap_dominantRepresentative` and
+  `RootPairing.Hom.coweightMap_dominantRepresentative`: a morphism of root pairings compatible with
+  the bases commutes with taking the dominant representative of a weight and of a coweight.
 * `RootPairing.mk_rootSpan_dominantRepresentative`: a weight and its dominant representative agree
   modulo the span of the roots.
 * `RootPairing.dominantRepresentative_neg`: the representative of `-x` is `-w₀` applied to that of
@@ -178,6 +179,23 @@ theorem Hom.weightMap_dominantRepresentative {ι₂ M₂ N₂ : Type*} [Finite �
   · rw [← f.indexEquiv.apply_symm_apply i, f.coroot'_weightMap]
     exact (mem_dominantChamber _ _ _).mp (P.dominantRepresentative_mem_dominantChamber b x) _
       (hbase i hi)
+
+omit [P.IsReduced] in
+variable {P b} in
+/-- **Morphisms commute with taking the dominant representative of a coweight**, if they carry
+simple roots to simple roots. This is `RootPairing.Hom.weightMap_dominantRepresentative` for the
+flipped morphism. The coweight map need be neither injective nor surjective. -/
+theorem Hom.coweightMap_dominantRepresentative {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂}
+    [Q.IsCrystallographic] [P.flip.IsReduced] [Q.flip.IsReduced] (f : P.Hom Q) {c : Q.Base}
+    (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support) (y : N₂) :
+    f.coweightMap (Q.flip.dominantRepresentative c.flip y) =
+      P.flip.dominantRepresentative b.flip (f.coweightMap y) := by
+  rw [← f.flip_weightMap]
+  refine f.flip.weightMap_dominantRepresentative (fun i hi ↦ ?_) y
+  rw [Base.flip_support] at hi ⊢
+  rw [f.flip_indexEquiv, _root_.Equiv.symm_symm]
+  exact hbase i hi
 
 variable {P} in
 /-- **Transport of structure**: an equivalence `e` of root pairings carries the representative

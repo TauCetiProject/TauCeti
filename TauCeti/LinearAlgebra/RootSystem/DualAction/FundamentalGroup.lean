@@ -154,9 +154,9 @@ theorem Hom.fundamentalGroupIntertwiningMap_id
       IntertwiningMap.id (P.fundamentalGroupRepresentation μ) :=
   IntertwiningMap.ext <| Submodule.linearMap_qext _ <| LinearMap.ext fun y ↦ by simp
 
+-- Not a `simp` lemma: the left side does not determine the action `μ'` on the middle pairing.
 /-- A composite of morphisms induces the composite of the maps of algebraic fundamental groups, in
 the opposite order. -/
-@[simp]
 theorem Hom.fundamentalGroupIntertwiningMap_comp {ι₂ M₂ N₂ ι₃ M₃ N₃ : Type*} [AddCommGroup M₂]
     [Module R M₂] [AddCommGroup N₂] [Module R N₂] [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃]
     [Module R N₃] {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃} {μ' : Γ →* Q.Aut}

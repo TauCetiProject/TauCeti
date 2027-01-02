@@ -77,7 +77,7 @@ theorem eq_of_forall_apply_coweightMap_eq {g h : P.extendedAffineWeylGroup}
     have hi := hu (Q.coroot (f.indexEquiv i))
     rw [AffineEquiv.apply_eq_linear_add, h0, add_zero, coroot_coweightMap_apply,
       Equiv.symm_apply_apply, ← hw] at hi
-    exact hi
+    simpa only [flip_root] using hi
   refine (inv_mul_eq_one.mp (Subtype.ext <| AffineEquiv.ext fun x ↦ ?_)).symm
   rw [AffineEquiv.apply_eq_linear_add, h0, add_zero, ← hw, hw1]
   simp
@@ -211,8 +211,7 @@ theorem extendedAffineWeylGroupMap_eq_one_iff {w : Q.extendedAffineWeylGroup} :
         obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
         have hi := f.indexEquiv_weylGroupToPerm_extendedAffineWeylGroupMap w i
         rw [h, map_one, map_one] at hi
-        rw [Subgroup.smul_def, ← Equiv.root_indexEquiv_eq_smul]
-        exact congrArg _ hi.symm
+        rw [weylGroup_apply_root, ← hi, _root_.Equiv.Perm.one_apply]
     refine Subtype.ext <| AffineEquiv.ext fun y ↦ ?_
     simp [w.val.apply_eq_linear_add y, Q.extendedAffineWeylGroupToWeylGroup_eq_one_iff.mp hw,
       add_comm]

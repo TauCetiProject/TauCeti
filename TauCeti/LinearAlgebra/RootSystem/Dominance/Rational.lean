@@ -256,4 +256,6 @@ theorem RootPairing.Hom.rootConeLE_baseChange_coweightMap_iff {ι ι₂ M N M₂
   refine (f.flip.baseChange ℚ).rootConeLE_weightMap_iff (b := c.flip.baseChange ℚ)
     (b.flip.baseChange ℚ) (fun i hi ↦ ?_) hxy
   obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
-  simpa using (f.mem_support_indexEquiv_iff hbase i).mp (by simpa using hi)
+  rw [Base.support_baseChange, Base.flip_support] at hi ⊢
+  rw [Hom.indexEquiv_baseChange, Hom.flip_indexEquiv, Equiv.symm_apply_apply]
+  exact (f.mem_support_indexEquiv_iff hbase i).mp hi

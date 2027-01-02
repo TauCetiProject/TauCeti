@@ -152,10 +152,8 @@ theorem baseChange_coweightMap_dominantNewtonPoint
     f.coweightMap.baseChange ℚ (c.dominantNewtonPoint τ w) =
       b.dominantNewtonPoint σ (f.extendedAffineWeylGroupMap w) := by
   obtain ⟨n, y, h⟩ := hw
-  have hdom := f.flip.weightMap_dominantRepresentative (b := c.flip) (c := b.flip)
-    (by simpa using hbase) y
-  rw [flip_weightMap] at hdom
-  rw [c.dominantNewtonPoint_eq_tmul h, LinearMap.baseChange_tmul, hdom,
+  rw [c.dominantNewtonPoint_eq_tmul h, LinearMap.baseChange_tmul,
+    f.coweightMap_dominantRepresentative hbase,
     b.dominantNewtonPoint_eq_tmul (f.isNormTranslation_extendedAffineWeylGroupMap hστ h)]
 
 /-- **Functoriality of the dominant Newton point of a twisted conjugacy class.** Let `f` carry
