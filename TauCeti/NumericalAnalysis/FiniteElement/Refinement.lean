@@ -71,6 +71,7 @@ theorem refl (M : SimplicialMesh d) : M.IsRefinement M :=
   ⟨rfl, fun i ↦ ⟨i, subset_rfl⟩⟩
 
 /-- A refinement of a refinement is a refinement. -/
+@[trans]
 theorem trans (h : M.IsRefinement M') (h' : M'.IsRefinement M'') : M.IsRefinement M'' where
   domain_eq := h'.domain_eq.trans h.domain_eq
   exists_closedInterior_subset l :=
@@ -132,7 +133,7 @@ theorem parent_trans (h : M.IsRefinement M') (h' : M'.IsRefinement M'') :
   · -- In dimension zero all cells are equal, so the same parent is chosen for all of them.
     have hl : M''.cell l = M'.cell (h'.parent l) :=
       Affine.Simplex.ext fun _ ↦ Subsingleton.elim _ _
-    change Exists.choose _ = Exists.choose _
+    rw [Function.comp_apply, parent, parent]
     congr 1
     rw [hl]
   · exact (parent_eq_iff _).2
@@ -269,12 +270,7 @@ private theorem euclideanHausdorffMeasure_inter_faceOpposite_eq_zero (h : M.IsRe
       (((M'.cell j).faceOpposite b).closedInterior ∩
         ((M'.cell j').faceOpposite b').closedInterior) = 0 := by
   rcases eq_or_ne j' j with rfl | hne
-  · have hbb' : b ≠ b' := fun hb ↦ hp (by rw [hb])
-    refine measure_mono_null (fun x hx ↦ ?_)
-      ((M'.cell j').euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero
-        (M'.affineSpan_cell_eq_top j') hbb')
-    exact ⟨(M'.cell j').coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite _ hx.1,
-      (M'.cell j').coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite _ hx.2⟩
+  · exact (M'.cell j').aedisjoint_closedInterior_faceOpposite fun hb ↦ hp (by rw [hb])
   · refine measure_mono_null (inter_subset_inter_right _
       ((M'.cell j').closedInterior_faceOpposite_subset_closedInterior b')) ?_
     exact (M'.neighbor_eq_some_or_euclideanHausdorffMeasure_inter_eq_zero hne b).resolve_left
@@ -301,13 +297,11 @@ theorem sum_setIntegral_faceOpposite (h : M.IsRefinement M') {F : Type*} [Normed
       ((M.cell i).faceOpposite a).closedInterior := iUnion₂_subset fun p hp ↦ ((hS p).1 hp).2
   -- Almost no point of the facet lies in two different facets of a subcell.
   have hnull : ∀ᵐ x ∂μHE[d - 1], ∀ (j : Fin M'.numCells) (b c : Fin (d + 1)), b ≠ c →
-      ¬(((M'.cell j).affineBasis (M'.affineSpan_cell_eq_top j)).coord b x = 0 ∧
-        ((M'.cell j).affineBasis (M'.affineSpan_cell_eq_top j)).coord c x = 0) := by
+      x ∉ ((M'.cell j).faceOpposite b).closedInterior ∩
+        ((M'.cell j).faceOpposite c).closedInterior := by
     simp only [ae_all_iff]
-    exact fun j b c hbc ↦ ae_iff.2 (by
-      simpa only [not_not] using
-        (M'.cell j).euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero
-          (M'.affineSpan_cell_eq_top j) hbc)
+    exact fun j b c hbc ↦ measure_eq_zero_iff_ae_notMem.1
+      ((M'.cell j).aedisjoint_closedInterior_faceOpposite hbc)
   -- A subcell spans the space, so it does not lie in the facet.
   have hnot (j : Fin M'.numCells) :
       ¬ (M'.cell j).closedInterior ⊆ ((M.cell i).faceOpposite a).closedInterior := fun hj ↦ by
@@ -324,9 +318,7 @@ theorem sum_setIntegral_faceOpposite (h : M.IsRefinement M') {F : Type*} [Normed
     rcases exists_mem_closedInterior_faceOpposite_of_subset (h.closedInterior_subset_parent j)
       (hnot j) hxj hxa with ⟨b, hb, hxb⟩ | ⟨b, c, hbc, hxb, hxc⟩
     · exact mem_iUnion₂.2 ⟨(j, b), (hS _).2 ⟨rfl, hb⟩, hxb⟩
-    · exact (hx j b c hbc
-        ⟨(M'.cell j).coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite _ hxb,
-          (M'.cell j).coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite _ hxc⟩).elim
+    · exact (hx j b c hbc ⟨hxb, hxc⟩).elim
   rw [← setIntegral_congr_set hae]
   refine (TauCeti.MeasureTheory.integral_biUnion_finset₀ S ?_
     (fun p _ ↦ (isClosed_closedInterior _).measurableSet.nullMeasurableSet)

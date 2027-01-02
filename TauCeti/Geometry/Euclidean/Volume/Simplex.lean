@@ -23,14 +23,14 @@ For an `n`-simplex spanning a real normed space and distinct indices `i ≠ j`, 
 `i`-th and `j`-th barycentric coordinates both vanish form the affine span of the other `n - 1`
 vertices. This affine subspace has dimension at most `n - 2`, so it is null for the
 `(n - 1)`-dimensional Euclidean Hausdorff measure `Hⁿ⁻¹ = μHE[n - 1]`
-(`Affine.Simplex.euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero`). Since the
-closed facet opposite a vertex `vᵢ` lies where the `i`-th coordinate vanishes, two distinct closed
-facets meet in an `Hⁿ⁻¹`-null set, which is what makes the boundary integral over a simplex the sum
-of its facet integrals. The normalized Hausdorff measure on each closed facet is dominated by
-the corresponding measure on the cell frontier. For a full-dimensional simplex, normalized
-Hausdorff measure restricted to the closed simplex agrees with volume restricted to its interior.
-In a Euclidean affine space every closed `n`-simplex, for instance a closed facet, has positive
-`n`-dimensional measure (`Affine.Simplex.euclideanHausdorffMeasure_closedInterior_pos`).
+(`Affine.Simplex.euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero`). For the same
+reason two distinct closed facets of an `n`-simplex, spanning or not, meet in an `Hⁿ⁻¹`-null set
+(`Affine.Simplex.aedisjoint_closedInterior_faceOpposite`), which is what makes the boundary integral
+over a simplex the sum of its facet integrals. The normalized Hausdorff measure on each closed facet
+is dominated by the corresponding measure on the cell frontier. For a full-dimensional simplex,
+normalized Hausdorff measure restricted to the closed simplex agrees with volume restricted to its
+interior. In a Euclidean affine space every closed `n`-simplex, for instance a closed facet, has
+positive `n`-dimensional measure (`Affine.Simplex.euclideanHausdorffMeasure_closedInterior_pos`).
 -/
 
 public section
@@ -63,32 +63,19 @@ theorem euclideanHausdorffMeasure_closedInterior_pos {V P : Type*} [NormedAddCom
   rw [volume_eq_euclideanHausdorffMeasure_real_closedInterior] at h
   exact (ENNReal.toReal_pos_iff.1 h).1
 
-variable (K : Simplex ℝ E n) (hK : affineSpan ℝ (range K.points) = ⊤)
-
-/-- **Faces of codimension two are surface-null.** For an `n`-simplex spanning the space and
-distinct indices `i ≠ j`, the points whose `i`-th and `j`-th barycentric coordinates vanish form the
-affine span of the other `n - 1` vertices, of dimension `n - 2`, which is `Hⁿ⁻¹`-null. Since the
-closed facet opposite `vᵢ` lies where the `i`-th coordinate vanishes, two distinct closed facets
-meet in an `Hⁿ⁻¹`-null set. -/
-theorem euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero {i j : Fin (n + 1)}
-    (hij : i ≠ j) :
-    μHE[n - 1] {x | (K.affineBasis hK).coord i x = 0 ∧ (K.affineBasis hK).coord j x = 0} = 0 := by
+/-- The affine span of all but two vertices of an `n`-simplex is null for the `(n - 1)`-dimensional
+Hausdorff measure. -/
+private theorem euclideanHausdorffMeasure_affineSpan_image_compl_pair (K : Simplex ℝ E n)
+    {i j : Fin (n + 1)} (hij : i ≠ j) :
+    μHE[n - 1] (affineSpan ℝ (K.points '' {i, j}ᶜ) : Set E) = 0 := by
   classical
-  set b := K.affineBasis hK
-  have : FiniteDimensional ℝ E := b.finiteDimensional
   set S : Finset (Fin (n + 1)) := {i, j}ᶜ
-  have hsub : {x | b.coord i x = 0 ∧ b.coord j x = 0} ⊆
-      affineSpan ℝ (K.points '' (S : Set (Fin (n + 1)))) := by
-    intro x hx
-    rw [SetLike.mem_coe, ← K.coe_affineBasis hK]
-    refine b.mem_affineSpan_image_iff.2 fun k hk => ?_
-    simp only [S, Finset.coe_compl, mem_compl_iff, not_not, Finset.coe_insert,
-      Finset.coe_singleton, mem_insert_iff, mem_singleton_iff] at hk
-    rcases hk with rfl | rfl
-    exacts [hx.1, hx.2]
-  rcases (affineSpan ℝ (K.points '' (S : Set (Fin (n + 1)))) : Set E).eq_empty_or_nonempty
-    with h | h
-  · exact measure_mono_null (hsub.trans h.subset) measure_empty
+  have hS : ({i, j}ᶜ : Set (Fin (n + 1))) = S := by
+    simp only [S, Finset.coe_compl, Finset.coe_insert, Finset.coe_singleton]
+  rw [hS]
+  set A := affineSpan ℝ (K.points '' (S : Set (Fin (n + 1))))
+  rcases (A : Set E).eq_empty_or_nonempty with h | h
+  · rw [h, measure_empty]
   -- The span is nonempty, so `S` has `n - 1 ≥ 1` elements and the span has dimension `≤ n - 2`.
   obtain ⟨-, k, hk, -⟩ := (affineSpan_nonempty ℝ).1 h
   have hcard : S.card = n - 1 := by
@@ -97,11 +84,55 @@ theorem euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero {i j : F
   have hn : 2 ≤ n := by
     have := Finset.card_pos.2 ⟨k, hk⟩
     omega
-  refine measure_mono_null hsub
-    (TauCeti.euclideanHausdorffMeasure_eq_zero_of_finrank_vectorSpan_lt ?_)
-  rw [← AffineSubspace.direction_eq_vectorSpan, direction_affineSpan, ← Finset.coe_image]
-  have := finrank_vectorSpan_image_finset_le ℝ K.points S (n := n - 2) (by omega)
+  have hdim : finrank ℝ A.direction ≤ n - 2 := by
+    rw [direction_affineSpan, ← Finset.coe_image]
+    exact finrank_vectorSpan_image_finset_le ℝ K.points S (by omega)
+  -- The span is an isometric image of its direction, which is finite-dimensional though `E` need
+  -- not be.
+  have : FiniteDimensional ℝ A.direction := by
+    rw [direction_affineSpan]
+    exact finite_vectorSpan_of_finite ℝ (toFinite _)
+  obtain ⟨p, hp⟩ := h
+  have hf : Isometry fun v : A.direction ↦ (v : E) +ᵥ p :=
+    (IsometryEquiv.vaddConst p).isometry.comp isometry_subtypeVal
+  have hA : (A : Set E) = (fun v : A.direction ↦ (v : E) +ᵥ p) '' univ := by
+    ext x
+    rw [image_univ, mem_range, SetLike.mem_coe, ← A.vsub_right_mem_direction_iff_mem hp]
+    exact ⟨fun hx ↦ ⟨⟨x -ᵥ p, hx⟩, vsub_vadd x p⟩, fun ⟨v, hv⟩ ↦ by simp [← hv]⟩
+  rw [hA, hf.euclideanHausdorffMeasure_image]
+  refine TauCeti.euclideanHausdorffMeasure_eq_zero_of_finrank_vectorSpan_lt
+    ((Submodule.finrank_le _).trans_lt ?_)
   omega
+
+/-- **Two closed facets of a simplex overlap in a null set.** Two distinct closed facets of an
+`n`-simplex meet in the affine span of the other `n - 1` vertices, which is null for the
+`(n - 1)`-dimensional Hausdorff measure. The simplex need not span the space. -/
+theorem aedisjoint_closedInterior_faceOpposite [NeZero n] (K : Simplex ℝ E n) {i j : Fin (n + 1)}
+    (hij : i ≠ j) :
+    AEDisjoint μHE[n - 1] (K.faceOpposite i).closedInterior (K.faceOpposite j).closedInterior := by
+  refine measure_mono_null (fun x hx ↦ ?_)
+    (K.euclideanHausdorffMeasure_affineSpan_image_compl_pair hij)
+  have hi := closedInterior_subset_affineSpan hx.1
+  have hj := closedInterior_subset_affineSpan hx.2
+  rw [range_faceOpposite_points] at hi hj
+  rw [insert_eq, compl_union, ← K.independent.inf_affineSpan_eq_affineSpan_inter]
+  exact ⟨hi, hj⟩
+
+variable (K : Simplex ℝ E n) (hK : affineSpan ℝ (range K.points) = ⊤)
+
+/-- **Faces of codimension two are surface-null.** For an `n`-simplex spanning the space and
+distinct indices `i ≠ j`, the points whose `i`-th and `j`-th barycentric coordinates vanish form the
+affine span of the other `n - 1` vertices, of dimension `n - 2`, which is `Hⁿ⁻¹`-null. -/
+theorem euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero {i j : Fin (n + 1)}
+    (hij : i ≠ j) :
+    μHE[n - 1] {x | (K.affineBasis hK).coord i x = 0 ∧ (K.affineBasis hK).coord j x = 0} = 0 := by
+  refine measure_mono_null (fun x hx ↦ ?_)
+    (K.euclideanHausdorffMeasure_affineSpan_image_compl_pair hij)
+  rw [SetLike.mem_coe, ← K.coe_affineBasis hK]
+  refine (K.affineBasis hK).mem_affineSpan_image_iff.2 fun k hk ↦ ?_
+  rw [mem_compl_iff, not_not, mem_insert_iff, mem_singleton_iff] at hk
+  rcases hk with rfl | rfl
+  exacts [hx.1, hx.2]
 
 /-- On a full-dimensional simplex in a real inner product space, normalized Hausdorff
 measure on the closed simplex equals volume restricted to the open cell. -/

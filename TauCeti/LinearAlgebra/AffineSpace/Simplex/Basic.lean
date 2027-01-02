@@ -29,7 +29,9 @@ dimension are parallel (`Affine.Simplex.vectorSpan_range_points_eq_of_closedInte
 the smaller simplex does not lie in a facet of the larger one, then each of its points in that facet
 lies in one of its facets contained there, or in two different ones of its facets
 (`Affine.Simplex.exists_mem_closedInterior_faceOpposite_of_subset`). Hence it lies in the facet as
-soon as its centroid does (`Affine.Simplex.closedInterior_subset_faceOpposite_of_centroid_mem`).
+soon as one of its interior points does
+(`Affine.Simplex.closedInterior_subset_faceOpposite_of_mem_interior`), for instance its centroid
+(`Affine.Simplex.closedInterior_subset_faceOpposite_of_centroid_mem`).
 -/
 
 public section
@@ -141,6 +143,16 @@ theorem closedInterior_subset_iff_forall_points_mem {k V P : Type*} [Ring k] [Pa
   refine ⟨fun j ↦ ∑ i, w i * W i j, hsum,
     fun j ↦ ⟨h0 j, (single_le_sum (fun l _ ↦ h0 l) (mem_univ j)).trans_eq hsum⟩, hcomb.symm⟩
 
+/-- An affine combination of the vertices of a simplex with nonnegative weights lies in a closed
+facet iff the weight of the opposite vertex vanishes. -/
+theorem affineCombination_mem_closedInterior_faceOpposite_iff {k V P : Type*} [Ring k]
+    [PartialOrder k] [IsOrderedAddMonoid k] [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ}
+    [NeZero n] (s : Simplex k P n) {w : Fin (n + 1) → k} (hw1 : ∑ i, w i = 1) (hw : ∀ i, 0 ≤ w i)
+    (i : Fin (n + 1)) :
+    univ.affineCombination k s.points w ∈ (s.faceOpposite i).closedInterior ↔ w i = 0 := by
+  rw [faceOpposite, s.affineCombination_mem_closedInterior_face_iff_nonneg _ hw1]
+  simp [hw]
+
 /-- **Facets of nested simplices.** Let the closed simplex `s` lie in the closed simplex `t`, but
 not in the facet of `t` opposite `a`. Then a point of `s` on this facet lies in a facet of `s` that
 is contained in the facet of `t`, or in two different facets of `s`. -/
@@ -154,12 +166,6 @@ theorem exists_mem_closedInterior_faceOpposite_of_subset {k V P : Type*} [Ring k
         x ∈ (s.faceOpposite b).closedInterior) ∨
       ∃ b c, b ≠ c ∧ x ∈ (s.faceOpposite b).closedInterior ∧
         x ∈ (s.faceOpposite c).closedInterior := by
-  -- An affine combination of vertices lies in a closed facet iff the opposite weight vanishes.
-  have hface {l : ℕ} [NeZero l] (u : Simplex k P l) {w : Fin (l + 1) → k} (hw1 : ∑ i, w i = 1)
-      (hw : ∀ i, 0 ≤ w i) (i : Fin (l + 1)) :
-      univ.affineCombination k u.points w ∈ (u.faceOpposite i).closedInterior ↔ w i = 0 := by
-    rw [faceOpposite, u.affineCombination_mem_closedInterior_face_iff_nonneg _ hw1]
-    simp [hw]
   choose W hW1 hW hWs using fun i ↦ h (s.point_mem_closedInterior i)
   obtain ⟨w, hw1, hw, rfl⟩ := hxs
   obtain ⟨hsum, h0, hcomb⟩ :=
@@ -167,13 +173,14 @@ theorem exists_mem_closedInterior_faceOpposite_of_subset {k V P : Type*} [Ring k
   -- At `x` the weights of the vertices of `s` off the facet of `t` vanish.
   have hzero (i : Fin (m + 1)) (hi : W i a ≠ 0) :
       univ.affineCombination k s.points w ∈ (s.faceOpposite i).closedInterior := by
-    rw [hcomb, hface t hsum h0,
+    rw [hcomb, t.affineCombination_mem_closedInterior_faceOpposite_iff hsum h0,
       sum_eq_zero_iff_of_nonneg fun i _ ↦ mul_nonneg (hw i).1 (hW i a).1] at hx
-    rw [hface s hw1 fun i ↦ (hw i).1]
+    rw [s.affineCombination_mem_closedInterior_faceOpposite_iff hw1 fun i ↦ (hw i).1]
     by_contra hwi
     exact (mul_pos ((hw i).1.lt_of_ne' hwi) ((hW i a).1.lt_of_ne' hi)).ne' (hx i (mem_univ i))
   have hmem (i : Fin (m + 1)) : s.points i ∈ (t.faceOpposite a).closedInterior ↔ W i a = 0 := by
-    rw [← hWs i, hface t (hW1 i) fun j ↦ (hW i j).1]
+    rw [← hWs i,
+      t.affineCombination_mem_closedInterior_faceOpposite_iff (hW1 i) fun j ↦ (hW i j).1]
   simp only [closedInterior_subset_iff_forall_points_mem, hmem, not_forall] at hs
   obtain ⟨b, hb⟩ := hs
   by_cases hc : ∃ c, b ≠ c ∧ W c a ≠ 0
@@ -183,6 +190,24 @@ theorem exists_mem_closedInterior_faceOpposite_of_subset {k V P : Type*} [Ring k
     refine .inl ⟨b, closedInterior_subset_iff_forall_points_mem.2 fun i ↦ ?_, hzero b hb⟩
     obtain ⟨l, hl, hli⟩ := (s.range_faceOpposite_points b).subset (Set.mem_range_self i)
     exact hli ▸ (hmem l).2 (hc l (Ne.symm hl))
+
+/-- If a closed simplex `s` lies in the closed simplex `t` and an interior point of `s` lies in a
+closed facet of `t`, then so does all of `s`. The dimensions may differ. -/
+theorem closedInterior_subset_faceOpposite_of_mem_interior {k V P : Type*} [Ring k]
+    [PartialOrder k] [IsStrictOrderedRing k] [AddCommGroup V] [Module k V] [AddTorsor V P]
+    {m n : ℕ} [NeZero n] {s : Simplex k P m} {t : Simplex k P n} {a : Fin (n + 1)} {x : P}
+    (h : s.closedInterior ⊆ t.closedInterior) (hxs : x ∈ s.interior)
+    (hx : x ∈ (t.faceOpposite a).closedInterior) :
+    s.closedInterior ⊆ (t.faceOpposite a).closedInterior := by
+  rcases eq_zero_or_neZero m with rfl | _
+  · simp at hxs
+  · -- Otherwise the interior point `x` would lie in a facet of `s`.
+    by_contra hst
+    obtain ⟨b, hb⟩ : ∃ b, x ∈ (s.faceOpposite b).closedInterior := by
+      rcases exists_mem_closedInterior_faceOpposite_of_subset h hst
+        (s.interior_subset_closedInterior hxs) hx with ⟨b, -, hb⟩ | ⟨b, -, -, hb, -⟩
+      exacts [⟨b, hb⟩, ⟨b, hb⟩]
+    exact Set.disjoint_left.1 (s.disjoint_interior_closedInterior_faceOpposite b) hxs hb
 
 /-- If a closed simplex `s` lies in the closed simplex `t` and the centroid of `s` lies in a closed
 facet of `t`, then so does all of `s`. The dimensions may differ; in particular `s` may be a facet
@@ -197,14 +222,7 @@ theorem closedInterior_subset_faceOpposite_of_centroid_mem {𝕜 V P : Type*} [F
   · have hc := s.centroid_mem_closedInterior
     rw [closedInterior_eq_singleton, Set.mem_singleton_iff] at hc
     rwa [closedInterior_eq_singleton, Set.singleton_subset_iff, ← hc]
-  · -- Otherwise the centroid lies in a facet of `s`, but it is an interior point.
-    by_contra hst
-    obtain ⟨b, hb⟩ : ∃ b, s.centroid ∈ (s.faceOpposite b).closedInterior := by
-      rcases exists_mem_closedInterior_faceOpposite_of_subset h hst
-        s.centroid_mem_closedInterior hs with ⟨b, -, hb⟩ | ⟨b, -, -, hb, -⟩
-      exacts [⟨b, hb⟩, ⟨b, hb⟩]
-    exact Set.disjoint_left.1 (s.disjoint_interior_closedInterior_faceOpposite b)
-      s.centroid_mem_interior hb
+  · exact closedInterior_subset_faceOpposite_of_mem_interior h s.centroid_mem_interior hs
 
 /-- Nested simplices of the same dimension are parallel: their vertices span the same direction. -/
 theorem vectorSpan_range_points_eq_of_closedInterior_subset {𝕜 V P : Type*} [DivisionRing 𝕜]

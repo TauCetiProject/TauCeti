@@ -130,24 +130,11 @@ against the facet normal, in units of the height `hᵢ`. -/
 theorem coord_affineBasis_eq_inner (hs : affineSpan ℝ (range s.points) = ⊤) (i : Fin (n + 1))
     (x : P) :
     (s.affineBasis hs).coord i x = ⟪s.altitudeFoot i -ᵥ x, s.facetNormal i⟫ / s.height i := by
-  -- Both sides are affine in `x` and agree at the vertices.
-  let g : P →ᵃ[ℝ] ℝ := (s.height i)⁻¹ • (innerₛₗ ℝ (s.facetNormal i)).toAffineMap.comp
-    (AffineMap.const ℝ P (s.altitudeFoot i) -ᵥ AffineMap.id ℝ P)
-  have hg (x : P) : g x = ⟪s.altitudeFoot i -ᵥ x, s.facetNormal i⟫ / s.height i := by
-    simp [g, real_inner_comm, div_eq_inv_mul]
-  rw [← hg]
-  congr 1
-  refine AffineMap.ext_on hs ?_
-  rintro - ⟨j, rfl⟩
-  conv_lhs => rw [← s.coe_affineBasis hs]
-  rw [hg]
-  rcases eq_or_ne j i with rfl | hji
-  · rw [AffineBasis.coord_apply_eq, ← neg_vsub_eq_vsub_rev, inner_neg_left,
-      s.inner_points_vsub_facetNormal (s.altitudeFoot_mem_affineSpan_image_compl j), neg_neg,
-      div_self (s.height_pos j).ne']
-  · rw [AffineBasis.coord_apply_ne _ hji.symm, ← neg_vsub_eq_vsub_rev, inner_neg_left,
-      s.inner_vsub_facetNormal_eq_zero (s.mem_affineSpan_image_iff.2 hji)
-        (s.altitudeFoot_mem_affineSpan_image_compl i), neg_zero, zero_div]
+  have h := s.inner_affineCombination_vsub_facetNormal (s.altitudeFoot_mem_affineSpan_image_compl i)
+    ((s.affineBasis hs).sum_coord_apply_eq_one x)
+  rw [s.affineCombination_coord_affineBasis hs] at h
+  rw [← neg_vsub_eq_vsub_rev, inner_neg_left, h, neg_neg,
+    mul_div_cancel_right₀ _ (s.height_pos i).ne']
 
 /-- An affine map carrying the vertices of one simplex to those of another
 scales the normal component of each vector parallel to the first simplex by the

@@ -347,8 +347,8 @@ theorem neighbor_eq_some_iff_closedInterior_subset {i j : Fin M.numCells} {a : F
 
 /-- **A facet meets another cell in all of itself or in a null set.** Another cell `j` either lies
 across the facet of the cell `i` opposite `a`, or meets it in a null set for the
-`(d - 1)`-dimensional Hausdorff measure: by conformity it then meets it in faces of codimension
-two. -/
+`(d - 1)`-dimensional Hausdorff measure: by conformity the intersection, which may be empty, is then
+contained in a face of codimension two. -/
 theorem neighbor_eq_some_or_euclideanHausdorffMeasure_inter_eq_zero {i j : Fin M.numCells}
     (hij : j ≠ i) (a : Fin (d + 1)) :
     M.neighbor i a = some j ∨
@@ -361,12 +361,9 @@ theorem neighbor_eq_some_or_euclideanHausdorffMeasure_inter_eq_zero {i j : Fin M
     by_contra! hall
     exact h ⟨hij, hall⟩
   refine measure_mono_null (fun x hx ↦ ?_)
-    ((M.cell i).euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero
-      (M.affineSpan_cell_eq_top i) hla)
-  refine ⟨(M.cell i).coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite _
-    (M.closedInterior_inter_subset_faceOpposite_of_points_notMem hl
-      ⟨(M.cell i).closedInterior_faceOpposite_subset_closedInterior a hx.1, hx.2⟩),
-    (M.cell i).coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite _ hx.1⟩
+    ((M.cell i).aedisjoint_closedInterior_faceOpposite hla)
+  exact ⟨M.closedInterior_inter_subset_faceOpposite_of_points_notMem hl
+    ⟨(M.cell i).closedInterior_faceOpposite_subset_closedInterior a hx.1, hx.2⟩, hx.1⟩
 
 open Classical in
 /-- The facet patch of a cell: the cell itself and its neighbours across facets. -/
