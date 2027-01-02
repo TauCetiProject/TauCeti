@@ -13,7 +13,9 @@ import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 /-!
 # Products of local diffeomorphisms
 
-The product of two partial diffeomorphisms has product source and target. Applying this to local
+The product of two partial diffeomorphisms has product source and target
+(`PartialDiffeomorph.prod`). Between normed spaces it is also a partial diffeomorphism of the
+product normed spaces (`PartialDiffeomorph.prodSpace`). Applying the first statement to local
 representatives shows that the product of two local diffeomorphisms is a local diffeomorphism.
 Conversely, the factors of a product map that is a local diffeomorphism are local diffeomorphisms
 (`IsLocalDiffeomorphAt.snd_of_prodMap`, stated for the second factor).
@@ -66,6 +68,55 @@ theorem PartialDiffeomorph.prod_apply (e : PartialDiffeomorph I I' M M' n)
 @[simp]
 theorem PartialDiffeomorph.prod_symm (e : PartialDiffeomorph I I' M M' n)
     (f : PartialDiffeomorph J J' N N' n) : (e.prod f).symm = e.symm.prod f.symm := (rfl)
+
+/-! ### Products over normed spaces
+
+The model with corners of `E × F` as a normed space and the product of those of `E` and `F` are
+equal, but not by definition. -/
+
+/-- The product of partial diffeomorphisms of normed spaces, as a partial diffeomorphism of the
+normed space `E × F`. It is `PartialDiffeomorph.prod`, read in the model with corners of the normed
+space `E × F` instead of the product model. -/
+def PartialDiffeomorph.prodSpace (e : PartialDiffeomorph 𝓘(𝕜, E) 𝓘(𝕜, E') E E' n)
+    (f : PartialDiffeomorph 𝓘(𝕜, F) 𝓘(𝕜, F') F F' n) :
+    PartialDiffeomorph 𝓘(𝕜, E × F) 𝓘(𝕜, E' × F') (E × F) (E' × F') n where
+  toPartialEquiv := e.toPartialEquiv.prod f.toPartialEquiv
+  open_source := e.open_source.prod f.open_source
+  open_target := e.open_target.prod f.open_target
+  contMDiffOn_toFun := by
+    rw [modelWithCornersSelf_prod, modelWithCornersSelf_prod, ← chartedSpaceSelf_prod,
+      ← chartedSpaceSelf_prod]
+    exact e.contMDiffOn.prodMap f.contMDiffOn
+  contMDiffOn_invFun := by
+    rw [modelWithCornersSelf_prod, modelWithCornersSelf_prod, ← chartedSpaceSelf_prod,
+      ← chartedSpaceSelf_prod]
+    exact e.symm.contMDiffOn.prodMap f.symm.contMDiffOn
+
+/-- The source of a product of partial diffeomorphisms of normed spaces. -/
+@[simp]
+theorem PartialDiffeomorph.prodSpace_source (e : PartialDiffeomorph 𝓘(𝕜, E) 𝓘(𝕜, E') E E' n)
+    (f : PartialDiffeomorph 𝓘(𝕜, F) 𝓘(𝕜, F') F F' n) :
+    (e.prodSpace f).source = e.source ×ˢ f.source := (rfl)
+
+/-- The target of a product of partial diffeomorphisms of normed spaces. -/
+@[simp]
+theorem PartialDiffeomorph.prodSpace_target (e : PartialDiffeomorph 𝓘(𝕜, E) 𝓘(𝕜, E') E E' n)
+    (f : PartialDiffeomorph 𝓘(𝕜, F) 𝓘(𝕜, F') F F' n) :
+    (e.prodSpace f).target = e.target ×ˢ f.target := (rfl)
+
+/-- A product of partial diffeomorphisms of normed spaces acts componentwise. -/
+@[simp]
+theorem PartialDiffeomorph.prodSpace_apply (e : PartialDiffeomorph 𝓘(𝕜, E) 𝓘(𝕜, E') E E' n)
+    (f : PartialDiffeomorph 𝓘(𝕜, F) 𝓘(𝕜, F') F F' n) (z : E × F) :
+    (e.prodSpace f) z = (e z.1, f z.2) := (rfl)
+
+/-- The inverse of a product is the product of the inverses. -/
+@[simp]
+theorem PartialDiffeomorph.prodSpace_symm (e : PartialDiffeomorph 𝓘(𝕜, E) 𝓘(𝕜, E') E E' n)
+    (f : PartialDiffeomorph 𝓘(𝕜, F) 𝓘(𝕜, F') F F' n) :
+    (e.prodSpace f).symm = e.symm.prodSpace f.symm := (rfl)
+
+/-! ### Products of local diffeomorphisms -/
 
 /-- The product map is a local diffeomorphism at a pair of points where its factors are. -/
 theorem IsLocalDiffeomorphAt.prodMap {f : M → M'} {g : N → N'} {x : M} {y : N}

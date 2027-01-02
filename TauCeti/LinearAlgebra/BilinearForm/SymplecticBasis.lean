@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Alternating.Curry
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
@@ -15,6 +16,7 @@ import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Modular
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
+import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
@@ -85,6 +87,8 @@ any commutative ring and are stated at that level.
   vector at `inl 0` of some symplectic basis.
 * `LinearMap.IsAlt.even_finrank_of_injective`: a space carrying an injective alternating map into
   a line has even dimension.
+* `AlternatingMap.even_finrank_range_curryLeft`: an alternating map in two variables with values in
+  the field has even rank.
 * `LinearMap.even_finrank_range_of_skew`: in characteristic different from two, a linear map `f`
   has even rank if some pairing separating its range makes `(x, y) ↦ P (f x) y` skew-symmetric.
 
@@ -543,3 +547,29 @@ theorem even_finrank_range_of_skew {K V W : Type*} [Field K] [NeZero (2 : K)] [A
     exact hP (mem_range_self f x) (zero_mem _) ((mem_ker.mp hx).trans (map_zero P).symm)
 
 end LinearMap
+
+namespace AlternatingMap
+
+/-- The kernel of `x ↦ f ![x, ·]`, for an alternating map `f` in two variables, consists of the `x`
+with `f ![x, y] = 0` for all `y`. -/
+theorem mem_ker_curryLeft_iff {R V N : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
+    [AddCommMonoid N] [Module R N] {f : V [⋀^Fin 2]→ₗ[R] N} {x : V} :
+    x ∈ LinearMap.ker f.curryLeft ↔ ∀ y, f ![x, y] = 0 := by
+  rw [LinearMap.mem_ker, AlternatingMap.ext_iff]
+  simp only [curryLeft_apply_apply, zero_apply]
+  refine ⟨fun h y ↦ h ![y], fun h v ↦ ?_⟩
+  rw [show v = ![v 0] from funext fun i ↦ by rw [Subsingleton.elim i 0, Matrix.cons_val_zero]]
+  exact h (v 0)
+
+/-- **The rank of an alternating map in two variables is even.** No finiteness is assumed: if the
+rank is infinite, the `finrank` of the range is zero. -/
+theorem even_finrank_range_curryLeft {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    (f : V [⋀^Fin 2]→ₗ[K] K) : Even (Module.finrank K (LinearMap.range f.curryLeft)) := by
+  let B : LinearMap.BilinForm K V := f.toMultilinearMap.toBilinMap
+  have hker : LinearMap.ker B = LinearMap.ker f.curryLeft := by
+    ext x
+    rw [mem_ker_curryLeft_iff, LinearMap.mem_ker, LinearMap.ext_iff]
+    simp [B]
+  exact LinearMap.BilinForm.IsAlt.even_finrank_range_of_ker_eq f.isAlt_toBilinMap hker
+
+end AlternatingMap

@@ -28,8 +28,9 @@ Let `π` be a Poisson bivector field on a manifold `M` and let `x` be an interio
 `π = ∂_p ∧ ∂_q + θ(y)`
 
 for a Poisson bivector field `θ` in the coordinates `y`. This is the step from which Weinstein's
-splitting theorem follows by induction: as long as `θ` does not vanish at the origin, another
-canonical pair can be split off from it.
+splitting theorem follows by induction
+(`TauCeti.Geometry.Manifold.Multivector.Splitting.Weinstein`): as long as `θ` does not vanish at the
+origin, another canonical pair can be split off from it.
 
 The functions `p` and `q` are chosen with `{p, q} = 1` near `x`. Their Hamiltonian vector fields
 commute by the Jacobi identity and are linearly independent, so they can be straightened
@@ -475,19 +476,15 @@ private theorem IsFlowBox.isSplittingChart [Unique ι] [DecidableEq ι]
     {p q : C^∞⟮I, M; ℝ⟯}
     {Φ : PartialDiffeomorph I 𝓘(ℝ, ((ι → ℝ) × (ι → ℝ)) × F) M (((ι → ℝ) × (ι → ℝ)) × F) ∞}
     (hΦ : IsFlowBox π p q Φ) {θ : MultivectorField 𝓘(ℝ, F) F 2}
-    (hθ : ∀ f g : C^∞⟮𝓘(ℝ, F), F; ℝ⟯, ∀ x ∈ Φ.source, θ.poissonBracket f g (Φ x).2 =
-      π x ![mvfderiv I (f ∘ fun z ↦ (Φ z).2) x, mvfderiv I (g ∘ fun z ↦ (Φ z).2) x]) :
+    (hθ : ∀ α β : F →L[ℝ] ℝ, ∀ x ∈ Φ.source, θ (Φ x).2 ![α, β] =
+      π x ![mvfderiv I (α ∘ fun z ↦ (Φ z).2) x, mvfderiv I (β ∘ fun z ↦ (Φ z).2) x]) :
     IsSplittingChart π Φ θ := by
   refine isSplittingChart_iff.2 fun y hy α β ↦ ?_
   -- The restriction of a covector of the model space to `F`, as a linear function on `F`.
   let ℓ (γ : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ) : C^∞⟮𝓘(ℝ, F), F; ℝ⟯ :=
     .ofContDiff _ (γ.comp (.inr ℝ _ F)).contDiff
-  have hℓ (γ : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ) (w : F) :
-      mvfderiv 𝓘(ℝ, F) (ℓ γ) w = γ.comp (.inr ℝ _ F) :=
-    ContinuousLinearMap.ext fun u ↦ (mvfderiv_eq_fderiv_apply _ w u).trans (by
-      rw [ContMDiffMap.coe_ofContDiff, ContinuousLinearMap.fderiv]
-      -- `u` is a tangent vector of `F` on both sides, read on the model space.
-      rfl)
+  have hcoe (γ : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ) : ⇑(ℓ γ) = γ.comp (.inr ℝ _ F) :=
+    ContMDiffMap.coe_ofContDiff _ _
   have hzero (γ : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ) :
       π y ![mvfderiv I p y, mvfderiv I (ℓ γ ∘ fun z ↦ (Φ z).2) y] = 0 ∧
         π y ![mvfderiv I q y, mvfderiv I (ℓ γ ∘ fun z ↦ (Φ z).2) y] = 0 := by
@@ -498,11 +495,8 @@ private theorem IsFlowBox.isSplittingChart [Unique ι] [DecidableEq ι]
       (π.apply_mvfderiv_eq_poissonBracket_apply .rfl hA).trans h2.eq_of_nhds⟩
   have hθy : π y ![mvfderiv I (ℓ α ∘ fun z ↦ (Φ z).2) y, mvfderiv I (ℓ β ∘ fun z ↦ (Φ z).2) y] =
       θ (Φ y).2 ![α.comp (.inr ℝ _ F), β.comp (.inr ℝ _ F)] := by
-    rw [← hθ _ _ y hy, poissonBracket_apply, hℓ, hℓ]
-    -- The covectors are those of `F`, read on its tangent space.
-    rfl
-  have hcoe (γ : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ) : ⇑(ℓ γ) = γ.comp (.inr ℝ _ F) :=
-    ContMDiffMap.coe_ofContDiff _ _
+    rw [hcoe, hcoe]
+    exact (hθ _ _ y hy).symm
   have hpq : (π y).toAlternatingMap ![mvfderiv I p y, mvfderiv I q y] = 1 :=
     (π.poissonBracket_apply p q y).symm.trans (hΦ.bracket y hy)
   rw [hΦ.comp_mvfderiv_eq hy α, hΦ.comp_mvfderiv_eq hy β, Fintype.sum_unique, ← hcoe, ← hcoe]
@@ -526,17 +520,12 @@ theorem IsPoisson.exists_isSplittingChart [Unique ι] [DecidableEq ι] [FiniteDi
   obtain ⟨p, q, hp, hq, hpq⟩ := hx.exists_poissonBracket_eventuallyEq_one hπx
   obtain ⟨Φ₀, hxΦ₀, hΦ₀x, hΦ₀⟩ := hπ.exists_isFlowBox (ι := ι) (F := F) hx hp hq hpq hF
   obtain ⟨Φ, r, hr, hxΦ, hΦx, hΦt, hΦ⟩ := hΦ₀.exists_target_eq hxΦ₀ hΦ₀x
-  have hmem (w : F) : ((0 : (ι → ℝ) × (ι → ℝ)), w) ∈ Φ.target :=
-    hΦt ▸ ⟨Metric.mem_ball_self hr, mem_univ w⟩
-  have hs (w : F) : (Φ (Φ.symm (0, w))).2 = w := congrArg Prod.snd (Φ.right_inv (hmem w))
-  have hsnd := ((contMDiffOn_prod_module_iff _).1 Φ.contMDiffOn).2
-  obtain ⟨θ, hθ, -⟩ := π.existsUnique_poissonBracket_apply_eq_apply_mvfderiv_comp hsnd Φ.open_source
-    (fun w ↦ ⟨fun w ↦ Φ.symm (0, w),
-      (Φ.symm.contMDiffOn.comp_contMDiff (contMDiff_const.prodMk_space contMDiff_id)
-        hmem).contMDiffAt, .of_forall fun w ↦ ⟨Φ.map_target (hmem w), hs w⟩⟩)
+  have hsurj : SurjOn (fun z ↦ (Φ z).2) Φ.source univ := fun w _ ↦
+    have hw : (0, w) ∈ Φ.target := hΦt ▸ ⟨Metric.mem_ball_self hr, mem_univ w⟩
+    ⟨_, Φ.map_target hw, congrArg Prod.snd (Φ.right_inv hw)⟩
+  obtain ⟨θ, hθπ, hθ⟩ := hπ.exists_apply_snd_eq_apply_mvfderiv_comp Φ hsurj
     fun f g y hy z hz hyz ↦ hΦ.apply_mvfderiv_eq_of_snd_eq hπ hΦt f g hy hz hyz
-  exact ⟨Φ, θ, hxΦ, hΦx, hπ.of_poissonBracket_apply_eq_apply_mvfderiv_comp hsnd Φ.open_source
-    (fun w _ ↦ ⟨_, Φ.map_target (hmem w), hs w⟩) hθ, hΦ.isSplittingChart hθ⟩
+  exact ⟨Φ, θ, hxΦ, hΦx, hθπ, hΦ.isSplittingChart hθ⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **The nonvanishing case on a surface.** Near an interior point `x` with `π x ≠ 0` of a

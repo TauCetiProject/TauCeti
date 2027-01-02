@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.Multivector.Bivector
+public import TauCeti.Geometry.Manifold.Multivector.Rank
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -30,7 +32,9 @@ canonical, `{pᵢ, qⱼ} = δᵢⱼ` (`TauCeti.MultivectorField.IsSplittingChart
 
 A bivector field with a splitting chart and `ι` nonempty does not vanish on the chart domain
 (`TauCeti.MultivectorField.IsSplittingChart.apply_ne_zero`); the zero bivector field has splitting
-charts with `ι` empty (`PartialDiffeomorph.isSplittingChart_zero`).
+charts with `ι` empty (`PartialDiffeomorph.isSplittingChart_zero`). In general the rank of `π` on
+the chart domain is twice the number of canonical pairs plus the rank of `θ`
+(`TauCeti.MultivectorField.IsSplittingChart.rank_eq`).
 
 ## References
 
@@ -143,6 +147,116 @@ theorem apply_ne_zero [Nonempty ι] (h : IsSplittingChart π Φ θ) {x : M} (hx 
   have h1 := h.apply_mvfderiv_fst_snd hx i i
   rw [h0, ite_eq_left rfl] at h1
   exact zero_ne_one h1
+
+omit [Fintype ι] in
+/-- A covector of the model space that vanishes on the coordinate directions of `(p, q)` is the
+pullback of its restriction to `F`. -/
+private theorem comp_inr_comp_snd [Finite ι] {α : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ}
+    (hp : ∀ i, α ((Pi.single i 1, 0), 0) = 0) (hq : ∀ i, α ((0, Pi.single i 1), 0) = 0) :
+    (α.comp (.inr ℝ _ F)).comp (.snd ℝ _ F) = α := by
+  have h1 : (α.comp (.inl ℝ _ F)).comp (.inl ℝ (ι → ℝ) (ι → ℝ)) = 0 :=
+    ContinuousLinearMap.coe_injective <| LinearMap.pi_ext' fun i ↦ LinearMap.ext_ring (hp i)
+  have h2 : (α.comp (.inl ℝ _ F)).comp (.inr ℝ (ι → ℝ) (ι → ℝ)) = 0 :=
+    ContinuousLinearMap.coe_injective <| LinearMap.pi_ext' fun i ↦ LinearMap.ext_ring (hq i)
+  have h12 : α.comp (.inl ℝ _ F) = 0 := ContinuousLinearMap.prod_ext (by simp [h1]) (by simp [h2])
+  refine ContinuousLinearMap.prod_ext ?_ (by ext; simp)
+  rw [h12]
+  ext <;> exact map_zero α
+
+/-- In a splitting chart, the covectors `η` with `π_x(η, ·) = 0` are the pullbacks of the covectors
+`γ` of `F` with `θ(γ, ·) = 0`. -/
+private theorem forall_apply_eq_zero_iff (h : IsSplittingChart π Φ θ) {x : M} (hx : x ∈ Φ.source)
+    {η : TangentSpace I x →L[ℝ] ℝ} :
+    (∀ ζ : TangentSpace I x →L[ℝ] ℝ, π x ![η, ζ] = 0) ↔
+      ∃ γ : F →L[ℝ] ℝ, (∀ δ : F →L[ℝ] ℝ, θ (Φ x).2 ![γ, δ] = 0) ∧
+        (γ.comp (.snd ℝ _ F)).comp (mvfderiv I Φ x) = η := by
+  have hinr (γ : F →L[ℝ] ℝ) : (γ.comp (.snd ℝ ((ι → ℝ) × (ι → ℝ)) F)).comp (.inr ℝ _ F) = γ :=
+    ContinuousLinearMap.ext fun _ ↦ rfl
+  obtain ⟨e, he⟩ := Φ.isInvertible_mvfderiv (by simp) hx
+  have hcomp (ζ : TangentSpace I x →L[ℝ] ℝ) :
+      (ζ.comp (e.symm : _ →L[ℝ] TangentSpace I x)).comp (mvfderiv I Φ x) = ζ := by
+    ext v
+    simp [← he]
+  refine ⟨fun hη ↦ ?_, ?_⟩
+  · let α : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ := η.comp (e.symm : _ →L[ℝ] TangentSpace I x)
+    have hα : α.comp (mvfderiv I Φ x) = η := hcomp η
+    have hβ (β : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ) := (h x hx α β).symm.trans
+      (hα ▸ hη (β.comp (mvfderiv I Φ x)))
+    -- Pairing with `dqᵢ` and `dpᵢ` gives the components of `α` along `∂_{pᵢ}` and `∂_{qᵢ}`.
+    have hzero (β : (ι → ℝ) × (ι → ℝ) →L[ℝ] ℝ) :
+        θ (Φ x).2 ![α.comp (.inr ℝ _ F), (β.comp (.fst ℝ _ F)).comp (.inr ℝ _ F)] = 0 :=
+      (θ (Φ x).2).map_coord_zero 1
+        (ContinuousLinearMap.ext fun v ↦ by simp : (β.comp (.fst ℝ _ F)).comp (.inr ℝ _ F) = 0)
+    have hp (i : ι) : α ((Pi.single i 1, 0), 0) = 0 := by
+      let β := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).comp (.snd ℝ (ι → ℝ) _)
+      have := hβ (β.comp (.fst ℝ _ F))
+      rw [hzero β] at this
+      simpa [β, Pi.single_apply] using this
+    have hq (i : ι) : α ((0, Pi.single i 1), 0) = 0 := by
+      let β := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).comp (.fst ℝ _ (ι → ℝ))
+      have := hβ (β.comp (.fst ℝ _ F))
+      rw [hzero β] at this
+      simpa [β, Pi.single_apply] using this
+    refine ⟨α.comp (.inr ℝ _ F), fun γ ↦ ?_, ?_⟩
+    · have h0 : θ (Φ x).2 ![α.comp (.inr ℝ _ F),
+          (γ.comp (.snd ℝ ((ι → ℝ) × (ι → ℝ)) F)).comp (.inr ℝ _ F)] = 0 := by
+        simpa [hp, hq] using hβ (γ.comp (.snd ℝ _ F))
+      exact (congrArg (fun δ : F →L[ℝ] ℝ ↦ θ (Φ x).2 ![α.comp (.inr ℝ _ F), δ])
+        (hinr γ)).symm.trans h0
+    · exact (congrArg (·.comp (mvfderiv I Φ x)) (comp_inr_comp_snd hp hq)).trans hα
+  · rintro ⟨γ, hγ, rfl⟩ ζ
+    -- The covector `γ ∘ snd` has no components along `∂_{pᵢ}` and `∂_{qᵢ}`, so only `θ` remains.
+    have hθ (δ' : F →L[ℝ] ℝ) :
+        θ (Φ x).2 ![(γ.comp (.snd ℝ ((ι → ℝ) × (ι → ℝ)) F)).comp (.inr ℝ _ F), δ'] = 0 :=
+      (congrArg (fun δ : F →L[ℝ] ℝ ↦ θ (Φ x).2 ![δ, _]) (hinr γ)).trans (hγ _)
+    rw [← hcomp ζ]
+    exact (h x hx _ _).trans ((congrArg₂ (· + ·) (Finset.sum_eq_zero fun i _ ↦ by simp)
+      (hθ _)).trans (add_zero 0))
+
+/-- **The rank in a splitting chart.** On the domain of a splitting chart, the rank of the bivector
+field is twice the number of canonical pairs plus the rank of the transverse bivector field. -/
+theorem rank_eq [FiniteDimensional ℝ F] (h : IsSplittingChart π Φ θ) {x : M}
+    (hx : x ∈ Φ.source) : π.rank x = 2 * Fintype.card ι + θ.rank (Φ x).2 := by
+  obtain ⟨e, -⟩ := Φ.isInvertible_mvfderiv (by simp) hx
+  have : FiniteDimensional ℝ E := Module.Finite.equiv e.symm.toLinearEquiv
+  have hE : Module.finrank ℝ E = 2 * Fintype.card ι + Module.finrank ℝ F := by
+    rw [show Module.finrank ℝ E = _ from e.toLinearEquiv.finrank_eq]
+    simp [Module.finrank_prod]
+    omega
+  -- Pulling back covectors of `F` is injective and identifies the kernels of `θ` and `π`.
+  let L : (F →L[ℝ] ℝ) →ₗ[ℝ] (TangentSpace I x →L[ℝ] ℝ) :=
+    (ContinuousLinearMap.precomp ℝ ((ContinuousLinearMap.snd ℝ _ F).comp
+      (mvfderiv I Φ x))).toLinearMap
+  have hL : Function.Injective L := by
+    intro γ γ' hγ
+    ext w
+    obtain ⟨v, hv⟩ := (Φ.bijective_mvfderiv (by simp) hx).2 (0, w)
+    have := congr($hγ v)
+    simpa [L, hv] using this
+  let K : Submodule ℝ (F →L[ℝ] ℝ) := LinearMap.ker (θ (Φ x).2).toAlternatingMap.curryLeft
+  have hker : LinearMap.ker (π x).toAlternatingMap.curryLeft = K.map L := by
+    ext η
+    exact mem_ker_curryLeft_iff.trans ((h.forall_apply_eq_zero_iff hx).trans
+      (exists_congr fun γ ↦ and_congr_left' mem_ker_curryLeft_iff.symm))
+  have hπ := π.finrank_ker_curryLeft_add_rank x
+  have hθ : Module.finrank ℝ K + θ.rank (Φ x).2 = Module.finrank ℝ F :=
+    θ.finrank_ker_curryLeft_add_rank (Φ x).2
+  rw [hker, ← (Submodule.equivMapOfInjective L hL K).finrank_eq] at hπ
+  omega
+
+/-- The transverse bivector field vanishes at the transverse coordinate of a point of the chart
+domain exactly when the rank of the bivector field there is twice the number of canonical pairs. -/
+theorem apply_snd_eq_zero_iff [FiniteDimensional ℝ F] (h : IsSplittingChart π Φ θ) {x : M}
+    (hx : x ∈ Φ.source) : θ (Φ x).2 = 0 ↔ π.rank x = 2 * Fintype.card ι := by
+  rw [h.rank_eq hx, Nat.add_eq_left, rank_eq_zero_iff]
+
+/-- **The regular case.** If the rank of the bivector field is twice the number of canonical pairs
+on the whole domain of a splitting chart, the chart is a splitting chart with transverse bivector
+field zero. -/
+theorem zero_of_rank_eq [FiniteDimensional ℝ F] (h : IsSplittingChart π Φ θ)
+    (hr : ∀ x ∈ Φ.source, π.rank x = 2 * Fintype.card ι) : IsSplittingChart π Φ 0 := by
+  refine isSplittingChart_iff.2 fun x hx α β ↦ (h x hx α β).trans ?_
+  simp [(h.apply_snd_eq_zero_iff hx).2 (hr x hx)]
 
 end IsSplittingChart
 

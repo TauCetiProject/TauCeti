@@ -26,6 +26,9 @@ near every point of `N`, then there is exactly one bivector field `θ` on `N` wi
 bivector field `θ` with this property is Poisson
 (`TauCeti.MultivectorField.IsPoisson.of_poissonBracket_apply_eq_apply_mvfderiv_comp`).
 
+In particular this applies to one coordinate `y` of a chart `(a, y)`
+(`TauCeti.MultivectorField.IsPoisson.exists_apply_snd_eq_apply_mvfderiv_comp`).
+
 This is the statement that a Poisson structure descends along a surjective submersion when the
 brackets of the functions pulled back from the base are pulled back from the base.
 
@@ -143,5 +146,46 @@ theorem IsPoisson.of_poissonBracket_apply_eq_apply_mvfderiv_comp [IsManifold I �
   simpa only [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_zero, Pi.zero_apply,
     (hbr hF (hbr hG hK)).eq_of_nhds, (hbr hG (hbr hK hF)).eq_of_nhds,
     (hbr hK (hbr hF hG)).eq_of_nhds, Function.comp_apply] using hJ
+
+/-- **Descent to a coordinate of a partial diffeomorphism.** Let `Φ = (a, y)` be a partial
+diffeomorphism from `M` to a product `V × F` of normed spaces, such that `y` takes every value in
+`F`, and let `π` be a Poisson bivector field on `M`. If the brackets of functions of `y` are
+functions of `y`, they are the brackets of a Poisson bivector field `θ` on `F`. The conclusion is
+stated for the values of `θ` on covectors, which are brackets of linear functions. -/
+theorem IsPoisson.exists_apply_snd_eq_apply_mvfderiv_comp [IsManifold I ∞ M]
+    [FiniteDimensional ℝ E] [T2Space M] {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {π : MultivectorField I M 2}
+    (hπ : π.IsPoisson) (Φ : PartialDiffeomorph I 𝓘(ℝ, V × F) M (V × F) ∞)
+    (hΦ : Set.SurjOn (fun z ↦ (Φ z).2) Φ.source Set.univ)
+    (h : ∀ f g : C^∞⟮𝓘(ℝ, F), F; ℝ⟯, ∀ x ∈ Φ.source, ∀ y ∈ Φ.source, (Φ x).2 = (Φ y).2 →
+      π x ![mvfderiv I (f ∘ fun z ↦ (Φ z).2) x, mvfderiv I (g ∘ fun z ↦ (Φ z).2) x] =
+        π y ![mvfderiv I (f ∘ fun z ↦ (Φ z).2) y, mvfderiv I (g ∘ fun z ↦ (Φ z).2) y]) :
+    ∃ θ : MultivectorField 𝓘(ℝ, F) F 2, θ.IsPoisson ∧
+      ∀ α β : F →L[ℝ] ℝ, ∀ x ∈ Φ.source, θ (Φ x).2 ![α, β] =
+        π x ![mvfderiv I (α ∘ fun z ↦ (Φ z).2) x, mvfderiv I (β ∘ fun z ↦ (Φ z).2) x] := by
+  have hsnd : ContMDiffOn I 𝓘(ℝ, F) ∞ (fun z ↦ (Φ z).2) Φ.source :=
+    ((contMDiffOn_prod_module_iff _).1 Φ.contMDiffOn).2
+  -- The sections `w ↦ Φ⁻¹(a, w)`, with `a` constant, are defined near every point of `F`.
+  obtain ⟨θ, hθ, -⟩ := π.existsUnique_poissonBracket_apply_eq_apply_mvfderiv_comp hsnd Φ.open_source
+    (fun w ↦ by
+      obtain ⟨x, hx, rfl⟩ := hΦ (Set.mem_univ w)
+      have hc : Continuous fun w : F ↦ ((Φ x).1, w) := by fun_prop
+      have hmem : ((Φ x).1, (Φ x).2) ∈ Φ.target := Φ.map_source hx
+      refine ⟨fun w ↦ Φ.symm ((Φ x).1, w), ((Φ.symm.contMDiffOn.contMDiffAt
+        (Φ.open_target.mem_nhds hmem)).comp (Φ x).2
+          (contMDiff_const.prodMk_space contMDiff_id).contMDiffAt), ?_⟩
+      filter_upwards [hc.continuousAt.preimage_mem_nhds (Φ.open_target.mem_nhds hmem)] with w hw
+      exact ⟨Φ.map_target hw, congrArg Prod.snd (Φ.right_inv hw)⟩) h
+  refine ⟨θ, hπ.of_poissonBracket_apply_eq_apply_mvfderiv_comp hsnd Φ.open_source hΦ hθ,
+    fun α β x hx ↦ ?_⟩
+  -- A covector of `F` is the differential of the linear function it defines.
+  have hd (γ : F →L[ℝ] ℝ) :
+      mvfderiv 𝓘(ℝ, F) (.ofContDiff γ γ.contDiff : C^∞⟮𝓘(ℝ, F), F; ℝ⟯) (Φ x).2 = γ :=
+    ContinuousLinearMap.ext fun u ↦ (mvfderiv_eq_fderiv_apply _ _ u).trans (by
+      rw [ContMDiffMap.coe_ofContDiff, ContinuousLinearMap.fderiv]
+      -- `u` is a tangent vector of `F` on both sides, read on the model space.
+      rfl)
+  have h := hθ (.ofContDiff α α.contDiff) (.ofContDiff β β.contDiff) x hx
+  rwa [poissonBracket_apply, hd, hd, ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff] at h
 
 end TauCeti.MultivectorField
