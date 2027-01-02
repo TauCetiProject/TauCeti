@@ -81,6 +81,10 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   `ψ_∞ (ξ y_∞) · ψ_f (ξ y_f)`.
 * `TauCeti.GlobalNumberFields.adeleAddChar_algebraMap`: `ψ` is trivial on `K`.
 * `TauCeti.GlobalNumberFields.continuous_adeleAddChar`: `ψ` is continuous.
+* `TauCeti.GlobalNumberFields.continuous_coeHom_compAddChar_adeleAddChar_mulShift` and
+  `TauCeti.GlobalNumberFields.coeHom_compAddChar_adeleAddChar_mulShift_algebraMap`: the
+  complex-valued shifted character `x ↦ (ψ (a x) : ℂ)` is continuous and, for `a ∈ K`, trivial
+  on `K`.
 * `TauCeti.GlobalNumberFields.adeleAddChar_apply_of_isTotallyComplex`: the formula for `ψ` over a
   totally complex field.
 * `TauCeti.GlobalNumberFields.infiniteAdeleAddChar_half_mul`: over a totally complex field,
@@ -442,6 +446,22 @@ theorem adeleAddChar_algebraMap (x : K) : adeleAddChar K (algebraMap K 𝔸[K] x
 theorem continuous_adeleAddChar : Continuous (adeleAddChar K) :=
   ((continuous_infiniteAdeleAddChar.comp continuous_fst).mul
     (continuous_finiteAdeleAddChar.comp continuous_snd)).congr fun x ↦ (adeleAddChar_apply x).symm
+
+/-- The complex-valued shifted standard character `x ↦ (ψ (a x) : ℂ)` of the adeles is
+continuous. -/
+@[continuity, fun_prop]
+theorem continuous_coeHom_compAddChar_adeleAddChar_mulShift (a : 𝔸[K]) :
+    Continuous (Circle.coeHom.compAddChar ((adeleAddChar K).mulShift a)) :=
+  continuous_subtypeVal.comp (continuous_adeleAddChar.comp (continuous_const.mul continuous_id))
+
+/-- The complex-valued shifted standard character `x ↦ (ψ (a x) : ℂ)` for `a ∈ K` is trivial on
+the diagonal copy of `K`. -/
+@[simp]
+theorem coeHom_compAddChar_adeleAddChar_mulShift_algebraMap (a x : K) :
+    Circle.coeHom.compAddChar ((adeleAddChar K).mulShift (algebraMap K 𝔸[K] a))
+      (algebraMap K 𝔸[K] x) = 1 := by
+  simp only [MonoidHom.coe_compAddChar, Function.comp_apply, AddChar.mulShift_apply,
+    ← map_mul, adeleAddChar_algebraMap, map_one]
 
 /-- **The standard character of the adeles of a totally complex field**:
 `ψ (x) = exp (-2πi ∑_w 2 Re x_w) · ψ_f (x_f)`, with `x_w` read in `ℂ` through the embedding of the

@@ -25,6 +25,8 @@ string from which the string map and the constant term are built.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainGrading`: the grading of `Y_j`, presenting its
   basis as the definite block (grade `0`) and the string of length `m - 1 - j`. The constant `c` of
   the generic character is an arbitrary parameter.
+* `TauCeti.OneSidedBound.AdmissibleData.sourceGrading`: the grading of `Y₀` with definite block
+  `Fin (3 ^ D.e' + 1 - 2 ^ D.e)`, matching `D.sourceForms`.
 
 ## Main results
 
@@ -36,6 +38,12 @@ string from which the string map and the constant term are built.
 * `TauCeti.OneSidedBound.AdmissibleData.besselGroup_lowerChainGrading_eq_top_of_le`: from the
   penultimate stage on (`m - 1 ≤ j`), where the string of `Y_j` is empty, the Bessel subgroup of
   `Y_j` is the whole adelic unitary group.
+* `TauCeti.OneSidedBound.AdmissibleData.grade_sourceGrading`,
+  `TauCeti.OneSidedBound.AdmissibleData.besselGroup_sourceGrading_eq`,
+  `TauCeti.OneSidedBound.AdmissibleData.besselGroup_sourceGrading_eq_lowerChainGrading`, and
+  `TauCeti.OneSidedBound.AdmissibleData.besselRationalPoints_sourceGrading_eq_lowerChainGrading`:
+  `sourceGrading` has the same grades, Bessel subgroup `R₀`, and rational points `R₀(E)` as
+  `lowerChainGrading W 0 c'`.
 
 ## References
 
@@ -63,6 +71,7 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 
 local notation "m" => (2 ^ D.e : ℕ)
 local notation "E" => P.hostField (22 * D.e)
+local notation "n₀" => (3 ^ D.e' + 1 - 2 ^ D.e : ℕ)
 
 /-- **The grading of `Y_j`**: the lower space `Y_j` of the theta chain, presented as its definite
 block (of grade `0`) and a string of length `m - 1 - j`, under which its Gram matrix is the graded
@@ -111,5 +120,62 @@ theorem besselGroup_lowerChainGrading_eq_top_of_le (W : WeilData (P.hostCMType (
     (D.lowerChainSpace W j).besselGroup (D.lowerChainGrading W j c) = ⊤ :=
   (D.lowerChainSpace W j).besselGroup_eq_top_of_eq_zero _
     (D.lowerChainStringLength_eq_zero_iff.mpr hj)
+
+/-! ### The source grading of `Y₀` -/
+
+/-- **The grading of `Y₀` aligned with the source space**: the initial lower space
+`D.lowerChainSpace W 0`, presented as the definite source block `Fin (3 ^ D.e' + 1 - 2 ^ D.e)`
+and the string of odd length `2 ^ D.e - 1`.
+
+The constant `c` is the parameter of the generic unipotent character `ψ_U(u) = ψ(½ W.j tr(𝔢 u))`
+of `Y₀` (where `𝔢` is the shift of the grading), so `c` enters the Bessel period and Poincaré map
+although the Bessel subgroup `R₀` does not depend on it (`besselGroup_sourceGrading_eq`). -/
+noncomputable def sourceGrading (W : WeilData (P.hostCMType (22 * D.e))) (c : E) :
+    (D.lowerChainSpace W 0).gram.Grading (Fin n₀) (D.lowerChainStringLength 0) (D.N : E) c where
+  indexEquiv := Equiv.sumCongr (finCongr D.lowerChainDefiniteRank_zero) (Equiv.refl _)
+  gram_eq := by
+    rw [D.gram_lowerChainSpace W 0, D.lowerChainGram_def E 0,
+      gradedGram_submatrix_sumCongr (finCongr D.lowerChainDefiniteRank_zero)]
+
+/-- The index identification of `sourceGrading` reindexes the definite block by
+`lowerChainDefiniteRank_zero` and keeps the string. -/
+@[simp]
+theorem sourceGrading_indexEquiv (W : WeilData (P.hostCMType (22 * D.e))) (c : E) :
+    (D.sourceGrading W c).indexEquiv =
+      Equiv.sumCongr (finCongr D.lowerChainDefiniteRank_zero) (Equiv.refl _) :=
+  (rfl)
+
+/-- `sourceGrading` assigns the same grade as `lowerChainGrading W 0 c` to every basis index of
+`Y₀`. -/
+@[simp]
+theorem grade_sourceGrading (W : WeilData (P.hostCMType (22 * D.e))) (c : E) :
+    (D.sourceGrading W c).grade = (D.lowerChainGrading W 0 c).grade := by
+  ext (i | i) <;> simp [Matrix.Grading.grade_def]
+
+/-- The Bessel subgroup `R₀` of `Y₀` for `sourceGrading` agrees with that of
+`lowerChainGrading W 0 c'`. -/
+theorem besselGroup_sourceGrading_eq_lowerChainGrading (W : WeilData (P.hostCMType (22 * D.e)))
+    (c c' : E) :
+    (D.lowerChainSpace W 0).besselGroup (D.sourceGrading W c) =
+      (D.lowerChainSpace W 0).besselGroup (D.lowerChainGrading W 0 c') :=
+  (D.lowerChainSpace W 0).besselGroup_congr_of_symm_inr (D.sourceGrading W c)
+    (D.lowerChainGrading W 0 c') fun _ ↦ rfl
+
+/-- The rational points `R₀(E)` of the Bessel subgroup of `Y₀` for `sourceGrading` agree with
+those of `lowerChainGrading W 0 c'`. -/
+theorem besselRationalPoints_sourceGrading_eq_lowerChainGrading
+    (W : WeilData (P.hostCMType (22 * D.e))) (c c' : E) :
+    (D.lowerChainSpace W 0).besselRationalPoints (D.sourceGrading W c) =
+      (D.lowerChainSpace W 0).besselRationalPoints (D.lowerChainGrading W 0 c') := by
+  rw [FramedHermitianSpace.besselRationalPoints_def, FramedHermitianSpace.besselRationalPoints_def,
+    D.besselGroup_sourceGrading_eq_lowerChainGrading W c c']
+
+/-- The Bessel subgroup `R₀` of `Y₀` for `sourceGrading` does not depend on the grading
+constant `c`. -/
+theorem besselGroup_sourceGrading_eq (W : WeilData (P.hostCMType (22 * D.e))) (c c' : E) :
+    (D.lowerChainSpace W 0).besselGroup (D.sourceGrading W c) =
+      (D.lowerChainSpace W 0).besselGroup (D.sourceGrading W c') :=
+  (D.lowerChainSpace W 0).besselGroup_congr (D.sourceGrading W c) (D.sourceGrading W c')
+    (by rw [sourceGrading_indexEquiv, sourceGrading_indexEquiv])
 
 end TauCeti.OneSidedBound.AdmissibleData

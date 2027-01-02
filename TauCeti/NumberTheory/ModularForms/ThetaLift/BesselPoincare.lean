@@ -47,7 +47,9 @@ theta lifts, whose levels vary.
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.peterssonForm_besselPoincareMap`: `⟨y, 𝒫φ⟩` is the Bessel period of
-  `φ` against `y`, and `TauCeti.FramedHermitianSpace.eq_besselPoincareMap_iff`: this determines `𝒫`.
+  `φ` against `y`, and `TauCeti.FramedHermitianSpace.eq_besselPoincareMap_iff` /
+  `TauCeti.FramedHermitianSpace.eq_besselPoincareMap_apply_iff`: this determines `𝒫` (and each
+  value `𝒫φ`).
 * `TauCeti.FramedHermitianSpace.besselPoincareMap_smul`: `𝒫` is homogeneous in the linear form `t`.
 * `TauCeti.FramedHermitianSpace.relIndex_mul_integral_mul_besselPoincareMap`: the integral of `𝒫φ`
   against a form of the conjugate type and any level.
@@ -218,6 +220,22 @@ theorem peterssonForm_besselPoincareMap
         (V.besselPoincareMap Y η hm hψc hψ ht g μ e K ν φ).val =
       V.besselPeriod Y η hm hψc hψ ht g φ y.val :=
   (V.eq_besselPoincareMap_iff Y η hm hψc hψ ht g μ e K ν _).1 rfl φ y
+
+/-- A form `F` of type `e` and level `K` equals `𝒫φ` if and only if `⟨y, F⟩` is the Bessel
+period of `φ` against `y` for every `y` of type `e` and level `K`. -/
+theorem eq_besselPoincareMap_apply_iff
+    (φ : ((standard E X).algebraicModularForms ρ).toSubmodule) (F : V.formsOfTypeOfLevel μ e K) :
+    F = V.besselPoincareMap Y η hm hψc hψ ht g μ e K ν φ ↔
+      ∀ y : V.formsOfTypeOfLevel μ e K,
+        V.peterssonForm (V.rationalPoints.cutoffMeasure ν) y.val F.val =
+          V.besselPeriod Y η hm hψc hψ ht g φ y.val := by
+  refine ⟨fun h y ↦ h ▸ V.peterssonForm_besselPoincareMap Y η hm hψc hψ ht g μ e K ν φ y,
+    fun h ↦ Subtype.ext <| sub_eq_zero.mp <|
+      (V.peterssonForm_cutoffMeasure_self_eq_zero_iff (μ := ν) _).1 ?_⟩
+  have hsub := h (F - V.besselPoincareMap Y η hm hψc hψ ht g μ e K ν φ)
+  have hP := V.peterssonForm_besselPoincareMap Y η hm hψc hψ ht g μ e K ν φ
+    (F - V.besselPoincareMap Y η hm hψc hψ ht g μ e K ν φ)
+  rw [map_sub, ← Submodule.coe_sub, hsub, hP, sub_self]
 
 /-- **Scaling the linear form scales the Poincaré map**: `𝒫_{g, a t} = a 𝒫_{g, t}`. In particular a
 change of the Haar measure on `R(𝔸)` can be absorbed in `t`. -/
