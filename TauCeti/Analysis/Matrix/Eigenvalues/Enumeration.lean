@@ -18,9 +18,9 @@ import TauCeti.Analysis.SpecialFunctions.Log.Base
 An eigenvalue enumeration lists the roots of a matrix's characteristic polynomial with algebraic
 multiplicity, as defined in `TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration`. Over a normed
 field, the spectral radius is the largest modulus of its values. The real eigenvalues of a
-Hermitian matrix, read in the scalar field, form an enumeration. The logarithms of the absolute
-values of the eigenvalues of a `k`-th symmetric power are bounded by `k` times the bound for the
-matrix itself.
+Hermitian matrix, read in the scalar field, form an enumeration. If the characteristic polynomial of
+a matrix splits, the logarithms of the absolute values of the eigenvalues of its `k`-th symmetric
+power are bounded by `k` times the bound for the matrix itself.
 
 See L. N. Trefethen and D. Bau, *Numerical Linear Algebra*, SIAM, 1997, Lecture 24.
 
@@ -30,9 +30,9 @@ See L. N. Trefethen and D. Bau, *Numerical Linear Algebra*, SIAM, 1997, Lecture 
   modulus of the values of an enumeration, and is zero for a matrix with no rows.
 * `Matrix.eNorm_det_le_spectralRadius_pow`: if the characteristic polynomial of an `n × n` matrix
   splits, the norm of its determinant is at most the `n`-th power of its spectral radius.
-* `Matrix.forall_mem_spectrum_symmetricPower_abs_logb_norm_le_iff`: for `k ≠ 0`, the eigenvalues
-  `z` of the `k`-th symmetric power of `A` satisfy `|log_b |z|| ≤ k c` exactly if those of `A`
-  satisfy `|log_b |z|| ≤ c`.
+* `Matrix.forall_mem_spectrum_symmetricPower_abs_logb_norm_le_iff`: if the characteristic
+  polynomial of `A` splits and `k ≠ 0`, the eigenvalues `z` of the `k`-th symmetric power of `A`
+  satisfy `|log_b |z|| ≤ k c` exactly if those of `A` satisfy `|log_b |z|| ≤ c`.
 * `Matrix.IsHermitian.isEigenvalueEnumeration_eigenvalues`,
   `Matrix.IsHermitian.isEigenvalueEnumeration_eigenvalues₀`: the eigenvalues of a Hermitian
   matrix enumerate its spectrum.

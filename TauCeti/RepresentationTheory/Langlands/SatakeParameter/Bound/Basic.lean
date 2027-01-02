@@ -42,12 +42,14 @@ then the lower bound follows from the upper bound, but not in general.
   test a bound, also in the form `|log_q |z|| ≤ θ`, and in the form `|z| = 1` for `θ = 0`.
 * `Representation.isSatakeBoundedAt_iff_forall_gt`, `Representation.isSatakeBoundedAt_zero_iff`,
   `Representation.isSatakeBoundedAt_zero_of_frequently_div`: bounds with varying `θ`, and `θ = 0`.
-* `Representation.isSatakeBoundedAt_smoothDual_iff`: the contragredient satisfies the same bounds.
+* `Representation.isSatakeBoundedAt_smoothDual_iff`: the contragredient of a smooth representation
+  satisfies the same bounds.
 * `Representation.HasSatakeParameterAt.isSatakeBoundedAt_iff_of_pow_inertiaDeg`: a base change
   satisfies the same bounds, because both the logarithms of the eigenvalues and that of the order of
   the residue field are multiplied by the residue degree.
 * `Representation.IsWeakBaseChange.eventually_isSatakeBoundedAt_iff`: a representation satisfies the
-  bound `θ` at almost all places exactly if a weak base change does.
+  bound `θ` at almost all places exactly if a weak base change does, provided that the map `O → O'`
+  of the base change is injective.
 
 ## References
 
@@ -221,7 +223,8 @@ theorem IsWeakBaseChange.eventually_forall_isSatakeBoundedAt_iff (h : π.IsWeakB
   (isWeakBaseChange_iff.1 h).mono fun _ ⟨_, ht, ht'⟩ _ ↦
     ht.isSatakeBoundedAt_iff_of_pow_inertiaDeg ht'
 
-/-- A weak base change of `π` satisfies the bound `θ` at almost all places exactly if `π` does. -/
+/-- If `O → O'` is injective, then a weak base change of `π` to `O'` satisfies the bound `θ` at
+almost all places exactly if `π` does. -/
 theorem IsWeakBaseChange.eventually_isSatakeBoundedAt_iff [FaithfulSMul O O']
     (h : π.IsWeakBaseChange π') :
     (∀ᶠ w in cofinite, π'.IsSatakeBoundedAt w θ) ↔ ∀ᶠ v in cofinite, π.IsSatakeBoundedAt v θ := by

@@ -33,7 +33,8 @@ The lifts may exist only after a base change, to an extension that depends on `k
 difference: at a place `w` above `v` of residue degree `f`, the parameter is `t ^ f` and the order
 of the residue field is `q ^ f`, so `f` cancels in `|α| ^ (f k) ≤ q ^ (f θ)`.
 
-*Weak* symmetric power lifts match the parameters at almost all places, and the exceptional places
+*Weak* symmetric power lifts match the parameters at almost all places, provided that the given sets
+of Frobenius elements are nonempty at almost all places, as we assume here. The exceptional places
 may depend on `k`. If weak lifts of arbitrarily large degree satisfy one common bound `θ` at almost
 all places, one gets less: for every `ε > 0` the eigenvalues lie between `q_v ^ (-ε)` and `q_v ^ ε`
 for almost all `v`. If a single weak lift of degree `k ≠ 0` satisfies the bound `θ` at almost all
@@ -55,12 +56,13 @@ exponent is `k / 2`, and that of `μ ∘ det` is `1 / 2`, not `0`
   allows a base change.
 * `Representation.HasSatakeParameterAt.isSatakeBoundedAt_zero_of_frequently_symmetricPower`:
   **Langlands' argument** at a place, for lifts of arbitrarily large degree with one common bound.
-* `TauCeti.Langlands.LHom.IsWeakLift.eventually_isSatakeBoundedAt_div_of_symmetricPower`: if a weak
-  lift of degree `k ≠ 0` satisfies the bound `θ` at almost all places, then `π` satisfies the bound
-  `θ / k` at almost all places.
+* `TauCeti.Langlands.LHom.IsWeakLift.eventually_isSatakeBoundedAt_div_of_symmetricPower`: if there
+  are Frobenius elements at almost all places and a weak lift of degree `k ≠ 0` satisfies the bound
+  `θ` at almost all places, then `π` satisfies the bound `θ / k` at almost all places.
 * `TauCeti.Langlands.LHom.eventually_isSatakeBoundedAt_of_frequently_isWeakLift_symmetricPower`:
-  weak lifts of arbitrarily large degree that satisfy one common bound `θ` at almost all places give
-  every positive exponent at almost all places.
+  if there are Frobenius elements at almost all places, weak lifts of arbitrarily large degree that
+  satisfy one common bound `θ` at almost all places give every positive exponent at almost all
+  places.
 
 ## References
 
@@ -186,9 +188,9 @@ theorem IsWeakLift.eventually_forall_isSatakeBoundedAt_mul_iff_of_symmetricPower
   rw [coe_generalLinearHom_symmetricPower_apply, charpoly_reindex]
 
 /-- **One weak symmetric power lift divides the exponent by its degree.** Let `π'` be a weak base
-change of `π`, for instance `π` itself, and let `P` be a weak lift of `π'` along `Sym^k` with
-`k ≠ 0`, with Frobenius elements at almost all places. If `P` satisfies the bound `θ` at almost all
-places, then `π` satisfies the bound `θ / k` at almost all places. -/
+change of `π` to an extension `O'` of `O`, for instance `π` itself, and let `P` be a weak lift of
+`π'` along `Sym^k` with `k ≠ 0`, with Frobenius elements at almost all places. If `P` satisfies the
+bound `θ` at almost all places, then `π` satisfies the bound `θ / k` at almost all places. -/
 theorem IsWeakLift.eventually_isSatakeBoundedAt_div_of_symmetricPower [Algebra O O']
     [Algebra.IsIntegral O O'] [FaithfulSMul O O'] (hk : k ≠ 0)
     (h : (symmetricPower ℂ W e).IsWeakLift Ψ π' P) (hΨ : ∀ᶠ w in cofinite, (Ψ w).Nonempty)
