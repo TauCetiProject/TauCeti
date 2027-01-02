@@ -12,7 +12,7 @@ public import Mathlib.GroupTheory.FreeGroup.Reduce
 public import TauCeti.Data.List.CommonPrefix
 public import TauCeti.Data.List.Unsplit
 import TauCeti.Data.List.Infix
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 import TauCeti.GroupTheory.FreeGroup.Basic
 import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 

@@ -30,12 +30,16 @@ let `t` be the sum of the arrows occurring in path representatives. Unique conti
 expresses these elements as polynomials in `t` applied to the generator. No independence
 of surviving paths in the quotient is assumed.
 
-For distinct arrows `a` and `b`, write `x = r a = s b`. Every arrow kills `x` on the right,
-since it cannot be followed by both `a` and `b`. For an arrow `c`, the two expressions for
-`c x` in the right ideal `c A` give expansions with disjoint supports. At each length at
-most one initial arrow is possible. As `c x` is killed on the right, the comparison of
-coefficients in `TauCeti.RingTheory.Uniserial.PowerSpan` forces `c x = 0`. The same
-comparison in `Aa` makes any two nonzero elements of the intersection proportional.
+For distinct arrows `a` and `b`, suppose `x ∈ Aa`, `y ∈ Ab` and `c x = c y` for an arrow
+`c`. Every arrow kills this common product on the right, since it cannot be followed
+by both `a` and `b`. The two expressions in the right ideal `c A` give expansions with
+disjoint supports, since at each length at most one initial arrow is possible.
+Comparing coefficients as in `TauCeti.RingTheory.Uniserial.PowerSpan` forces `c x = 0`.
+
+Consequently, if every arrow kills `x + y` on the left, each kills both summands.
+In each branch, the same coefficient comparison makes any two nonzero elements
+killed by all arrows proportional. Thus a nonzero common vector spans the entire
+subspace of the sum killed by all arrows.
 
 ## References
 
@@ -263,6 +267,23 @@ section Intersection
 
 variable {k A ι : Type*} [Semifield k] [Semiring A] [Algebra k A] {f : ι → A}
 
+-- In a single branch the vectors killed by every arrow form at most one line.
+private theorem exists_smul_of_killed (h : HasExpansions k f)
+    {i : ι} {x y : A} (hx : x ∈ Ideal.span {f i}) (hy : y ∈ Ideal.span {f i})
+    (hx' : ∀ l, f l * x = 0) (hy' : ∀ l, f l * y = 0) (hx0 : x ≠ 0) :
+    ∃ c : k, c • x = y := by
+  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp hx
+  obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp hy
+  obtain ⟨T, -, n, c, d, hc, hd⟩ := common_expansion h i r s ∅
+  rw [hr] at hc
+  rw [hs] at hd
+  refine exists_smul_eq_of_sum_pow_smul_of_smul_eq_zero (t := ∑ l ∈ T, f l)
+    (p := f i) hc hd ?_ ?_ hx0
+  · rw [smul_eq_mul, Finset.sum_mul]
+    exact Finset.sum_eq_zero fun l _ ↦ hx' l
+  · rw [smul_eq_mul, Finset.sum_mul]
+    exact Finset.sum_eq_zero fun l _ ↦ hy' l
+
 private theorem inf_eq_bot_or_isAtom_of_killed (h : HasExpansions k f)
     (i j : ι) (hz : ∀ x ∈ Ideal.span {f i} ⊓ Ideal.span {f j}, ∀ l, f l * x = 0) :
     Ideal.span {f i} ⊓ Ideal.span {f j} = ⊥ ∨ IsAtom (Ideal.span {f i} ⊓ Ideal.span {f j}) := by
@@ -271,19 +292,29 @@ private theorem inf_eq_bot_or_isAtom_of_killed (h : HasExpansions k f)
   obtain ⟨x, hx, hx0⟩ := V.ne_bot_iff.mp hv
   apply hV.not_ge
   intro y hy
-  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp (hV.le hx).1
-  obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp hy.1
-  obtain ⟨T, -, n, c, d, hc, hd⟩ := common_expansion h i r s ∅
-  rw [hr] at hc
-  rw [hs] at hd
-  have hsum (w : A) (hw : w ∈ Ideal.span {f i} ⊓ Ideal.span {f j}) :
-      (∑ l ∈ T, f l) * w = 0 := by
-    rw [Finset.sum_mul]
-    exact Finset.sum_eq_zero fun l _ ↦ hz w hw l
-  obtain ⟨z, hz⟩ := exists_smul_eq_of_sum_pow_smul_of_smul_eq_zero (t := ∑ l ∈ T, f l)
-    (p := f i) hc hd (hsum _ (hV.le hx)) (hsum _ hy) hx0
+  obtain ⟨z, hz⟩ := exists_smul_of_killed h (hV.le hx).1 hy.1
+    (hz _ (hV.le hx)) (hz _ hy) hx0
   rw [← hz, Algebra.smul_def]
   exact Ideal.mul_mem_left _ _ hx
+
+-- There is no cancellation between the two summands after multiplying by an arrow.
+private theorem mem_span_of_mem_sup_of_killed {R : Type*} [Ring R] [Algebra k R]
+    {g : ι → R} (h : HasExpansions k g) {a b : ι}
+    (hsep : ∀ x ∈ Ideal.span {g a}, ∀ y ∈ Ideal.span {g b}, ∀ i,
+      g i * x = g i * y → g i * x = 0) {z x : R}
+    (hz : z ∈ Ideal.span {g a} ⊓ Ideal.span {g b}) (hne : z ≠ 0)
+    (hx : x ∈ Ideal.span {g a} ⊔ Ideal.span {g b}) (hk : ∀ i, g i * x = 0) :
+    x ∈ Submodule.span k {z} := by
+  have hz' := fun i ↦ hsep z hz.1 z hz.2 i rfl
+  obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp hx
+  have hu' (i : ι) : g i * u = 0 := by
+    refine hsep u hu (-v) (Submodule.neg_mem _ hv) i ?_
+    rw [mul_neg, eq_neg_iff_add_eq_zero, ← mul_add, hk]
+  have hv' (i : ι) : g i * v = 0 := by
+    simpa only [mul_add, hu', zero_add] using hk i
+  exact Submodule.add_mem _ (Submodule.mem_span_singleton.mpr
+    (exists_smul_of_killed h hz.1 hu hz' hu' hne)) (Submodule.mem_span_singleton.mpr
+    (exists_smul_of_killed h hz.2 hv hz' hv' hne))
 
 end Intersection
 
@@ -304,22 +335,24 @@ private theorem mul_arrow_eq_zero_of_mem_inf
     (fun hb ↦ h (by rw [← hs, mul_assoc, hb, mul_zero])))
 
 -- For the other side, read the two expressions for the product in the opposite branch.
-private theorem arrow_mul_eq_zero_of_mem_inf
+private theorem arrow_mul_eq_zero_of_eq
     (rev : A → B) (hzero : ∀ x, rev x = 0 ↔ x = 0)
     (hmul : ∀ x y, rev (x * y) = rev y * rev x)
     (hu : ∀ i a b, f a * f i ≠ 0 → f b * f i ≠ 0 → a = b)
     {g : ι → B} (hg : ∀ l, rev (f l) = g l)
     (h : HasExpansions k g) (hv : ∀ i a b, g a * g i ≠ 0 → g b * g i ≠ 0 → a = b)
-    {a b : ι} (hab : a ≠ b) {x : A} (hx : x ∈ Ideal.span {f a} ⊓ Ideal.span {f b})
-    (i : ι) : f i * x = 0 := by
-  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp hx.1
-  obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp hx.2
+    {a b : ι} (hab : a ≠ b) {x y : A} (hx : x ∈ Ideal.span {f a})
+    (hy : y ∈ Ideal.span {f b}) (i : ι) (he : f i * x = f i * y) : f i * x = 0 := by
+  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp hx
+  obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp hy
+  have hm : f i * x ∈ Ideal.span {f a} ⊓ Ideal.span {f b} :=
+    ⟨Ideal.mul_mem_left _ _ hx, he.symm ▸ Ideal.mul_mem_left _ _ hy⟩
   apply (hzero _).mp
   refine eq_zero_of_two_multipliers h hv hab i (rev r) (rev s) ?_ ?_ ?_
   · rw [← hr, hmul, hmul, hg, hg, mul_assoc]
-  · rw [← hs, hmul, hmul, hg, hg, mul_assoc]
+  · rw [he, ← hs, hmul, hmul, hg, hg, mul_assoc]
   · intro l
-    rw [← hg, ← hmul, hzero, mul_assoc, mul_arrow_eq_zero_of_mem_inf hu hab hx, mul_zero]
+    rw [← hg, ← hmul, hzero, mul_arrow_eq_zero_of_mem_inf hu hab hm]
 
 end Apply
 
@@ -447,25 +480,47 @@ variable [CommRing k] [IsCancelMulZero k] {I : Ideal (pathAlgebra k Q)} [I.IsTwo
 
 include h
 
-/-- Every arrow kills the intersection of the left ideals of two distinct arrows on the left. -/
-theorem ofArrow_mul_eq_zero_of_mem_inf (hab : a ≠ b) {x : pathAlgebra k Q ⧸ I}
-    (hx : x ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow a.2.2)} ⊓
-      Ideal.span {Ideal.Quotient.mk I (ofArrow b.2.2)}) {i j : Q} (c : i ⟶ j) :
+/-- Assume unique continuation, cancellation by nonzero scalars in `k` and a
+torsion-free quotient over `k`. Left multiplication by a fixed arrow sends
+distinct left branches to submodules with zero intersection. -/
+theorem ofArrow_mul_eq_zero_of_eq (hab : a ≠ b) {x y : pathAlgebra k Q ⧸ I}
+    (hx : x ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow a.2.2)})
+    (hy : y ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow b.2.2)}) {i j : Q} (c : i ⟶ j)
+    (he : Ideal.Quotient.mk I (ofArrow c) * x = Ideal.Quotient.mk I (ofArrow c) * y) :
     Ideal.Quotient.mk I (ofArrow c) * x = 0 := by
   have : Module.IsTorsionFree k (pathAlgebra k Q ⧸ I)ᵐᵒᵖ :=
     unop_injective.moduleIsTorsionFree unop unop_smul
-  exact arrow_mul_eq_zero_of_mem_inf op op_eq_zero_iff op_mul
+  exact arrow_mul_eq_zero_of_eq op op_eq_zero_iff op_mul
     (unique_arrow_mul h.successor) (fun _ ↦ rfl) (arrow_expansions_op h.predecessor)
-    (unique_arrow_mul_op h.predecessor) hab hx ⟨i, j, c⟩
+    (unique_arrow_mul_op h.predecessor) hab hx hy ⟨i, j, c⟩ he
 
-/-- Every arrow kills the intersection of the right ideals of two distinct arrows on the right. -/
+/-- Assume unique continuation, cancellation by nonzero scalars in `k` and a
+torsion-free quotient over `k`. Right multiplication by a fixed arrow sends
+distinct right branches to submodules with zero intersection. -/
+theorem ofArrow_mul_eq_zero_of_eq_op (hab : a ≠ b) {x y : (pathAlgebra k Q ⧸ I)ᵐᵒᵖ}
+    (hx : x ∈ Ideal.span {op (Ideal.Quotient.mk I (ofArrow a.2.2))})
+    (hy : y ∈ Ideal.span {op (Ideal.Quotient.mk I (ofArrow b.2.2))}) {i j : Q} (c : i ⟶ j)
+    (he : op (Ideal.Quotient.mk I (ofArrow c)) * x = op (Ideal.Quotient.mk I (ofArrow c)) * y) :
+    op (Ideal.Quotient.mk I (ofArrow c)) * x = 0 :=
+  arrow_mul_eq_zero_of_eq unop unop_eq_zero_iff unop_mul
+    (unique_arrow_mul_op h.predecessor) (fun _ ↦ rfl) (arrow_expansions h.successor)
+    (unique_arrow_mul h.successor) hab hx hy ⟨i, j, c⟩ he
+
+/-- Under the hypotheses of `ofArrow_mul_eq_zero_of_eq`, every arrow kills the
+intersection of two distinct left branches by left multiplication. -/
+theorem ofArrow_mul_eq_zero_of_mem_inf (hab : a ≠ b) {x : pathAlgebra k Q ⧸ I}
+    (hx : x ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow a.2.2)} ⊓
+      Ideal.span {Ideal.Quotient.mk I (ofArrow b.2.2)}) {i j : Q} (c : i ⟶ j) :
+    Ideal.Quotient.mk I (ofArrow c) * x = 0 :=
+  h.ofArrow_mul_eq_zero_of_eq hab hx.1 hx.2 c rfl
+
+/-- Under the hypotheses of `ofArrow_mul_eq_zero_of_eq_op`, every arrow kills the
+intersection of two distinct right branches by right multiplication. -/
 theorem ofArrow_mul_eq_zero_of_mem_inf_op (hab : a ≠ b) {x : (pathAlgebra k Q ⧸ I)ᵐᵒᵖ}
     (hx : x ∈ Ideal.span {op (Ideal.Quotient.mk I (ofArrow a.2.2))} ⊓
       Ideal.span {op (Ideal.Quotient.mk I (ofArrow b.2.2))}) {i j : Q} (c : i ⟶ j) :
     op (Ideal.Quotient.mk I (ofArrow c)) * x = 0 :=
-  arrow_mul_eq_zero_of_mem_inf unop unop_eq_zero_iff unop_mul
-    (unique_arrow_mul_op h.predecessor) (fun _ ↦ rfl) (arrow_expansions h.successor)
-    (unique_arrow_mul h.successor) hab hx ⟨i, j, c⟩
+  h.ofArrow_mul_eq_zero_of_eq_op hab hx.1 hx.2 c rfl
 
 end Annihilation
 
@@ -491,6 +546,34 @@ theorem inf_span_ofArrow_eq_bot_or_isAtom_op (hab : a ≠ b) :
       Ideal.span {op (Ideal.Quotient.mk I (ofArrow b.2.2))}) :=
   inf_eq_bot_or_isAtom_of_killed (arrow_expansions_op h.predecessor) a b
     fun _ hx l ↦ h.ofArrow_mul_eq_zero_of_mem_inf_op hab hx l.2.2
+
+/-- Over a field with unique continuation, a nonzero vector common to two distinct
+left branches spans the subspace of their sum killed on the left by every arrow. -/
+theorem mem_span_of_mem_sup_of_forall_ofArrow_mul_eq_zero (hab : a ≠ b)
+    {z x : pathAlgebra k Q ⧸ I}
+    (hz : z ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow a.2.2)} ⊓
+      Ideal.span {Ideal.Quotient.mk I (ofArrow b.2.2)}) (hne : z ≠ 0)
+    (hx : x ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow a.2.2)} ⊔
+      Ideal.span {Ideal.Quotient.mk I (ofArrow b.2.2)})
+    (hk : ∀ {i j : Q} (c : i ⟶ j), Ideal.Quotient.mk I (ofArrow c) * x = 0) :
+    x ∈ Submodule.span k {z} :=
+  mem_span_of_mem_sup_of_killed (arrow_expansions h.successor) (a := a) (b := b)
+    (fun _ hu _ hv i ↦ h.ofArrow_mul_eq_zero_of_eq hab hu hv i.2.2) hz hne hx
+    (fun i ↦ hk i.2.2)
+
+/-- Over a field with unique continuation, a nonzero vector common to two distinct
+right branches spans the subspace of their sum killed on the right by every arrow. -/
+theorem mem_span_of_mem_sup_of_forall_ofArrow_mul_eq_zero_op (hab : a ≠ b)
+    {z x : (pathAlgebra k Q ⧸ I)ᵐᵒᵖ}
+    (hz : z ∈ Ideal.span {op (Ideal.Quotient.mk I (ofArrow a.2.2))} ⊓
+      Ideal.span {op (Ideal.Quotient.mk I (ofArrow b.2.2))}) (hne : z ≠ 0)
+    (hx : x ∈ Ideal.span {op (Ideal.Quotient.mk I (ofArrow a.2.2))} ⊔
+      Ideal.span {op (Ideal.Quotient.mk I (ofArrow b.2.2))})
+    (hk : ∀ {i j : Q} (c : i ⟶ j), op (Ideal.Quotient.mk I (ofArrow c)) * x = 0) :
+    x ∈ Submodule.span k {z} :=
+  mem_span_of_mem_sup_of_killed (arrow_expansions_op h.predecessor) (a := a) (b := b)
+    (fun _ hu _ hv i ↦ h.ofArrow_mul_eq_zero_of_eq_op hab hu hv i.2.2) hz hne hx
+    (fun i ↦ hk i.2.2)
 
 end HasUniqueContinuation
 

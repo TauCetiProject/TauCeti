@@ -164,6 +164,7 @@ with the corresponding integral of `q`-th powers.
   `∏ j ∈ s, p ^ r j ≤ p ^ ∑ j ∈ s, r j`, the finite form of `Real.le_rpow_add`; for `0 < p` it is
   the equality `Real.rpow_sum_of_pos`. Adapted from Tau Ceti PR #49183 by sqrt-of-2.
 
+* `Real.rpow_neg_mul_inv_pow`: `t ^ (-s) * (t ^ d)⁻¹ = t ^ (-(d + s))` for `t ≠ 0` and natural `d`.
 * `Real.inv_sqrt_eq_rpow`: `(√x)⁻¹ = x ^ (-1 / 2)` for every real `x`.
 * `Real.inv_sqrt_pow_eq_rpow`: `(√t)⁻¹ ^ n = t ^ (-n/2)` for `0 ≤ t`.
 * `Real.inv_sqrt_rpow_eq_rpow`: `(√t)⁻¹ ^ x = t ^ (-x/2)` for `0 ≤ t` and real `x`.
@@ -352,6 +353,12 @@ theorem prod_rpow_le_rpow_sum {ι : Type*} {p : ℝ} (hp : 0 ≤ p) (r : ι → 
 the base is negative or zero. -/
 theorem rpow_neg_natCast_eq_inv_pow (x : ℝ) (n : ℕ) : x ^ (-(n : ℝ)) = (x ^ n)⁻¹ := by
   rw [rpow_neg_natCast, zpow_neg, zpow_natCast]
+
+/-- For `t ≠ 0`, `t ^ (-s) * (t ^ d)⁻¹ = t ^ (-(d + s))` for real `s` and natural `d`. This combines
+the amplitude `t ^ (-s)` and the Jacobian `(t ^ d)⁻¹` of a dilation in dimension `d`. -/
+theorem rpow_neg_mul_inv_pow {t : ℝ} (ht : t ≠ 0) (s : ℝ) (d : ℕ) :
+    t ^ (-s) * (t ^ d)⁻¹ = t ^ (-(d + s)) := by
+  rw [← div_eq_mul_inv, ← rpow_sub_natCast ht, neg_add_rev, sub_eq_add_neg]
 
 /-- The inverse square root is the real power with exponent `-1 / 2`: `(√x)⁻¹ = x ^ (-1 / 2)`,
 for every real `x`. -/

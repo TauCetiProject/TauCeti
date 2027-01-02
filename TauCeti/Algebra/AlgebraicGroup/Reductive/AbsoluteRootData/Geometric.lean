@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.GeometricModel
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.InnerTwist
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PointAction
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Realization
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
@@ -27,6 +28,8 @@ import TauCeti.Algebra.MonoidAlgebra.CharEval.Basic
 ground field. To compare with a local group by scalar extension one also wants a
 Borel pair over the algebraic closure on which to read off this action. The pair
 need not descend. Its character identification must be induced by conjugation.
+In characteristic zero, `GeometricAbsoluteRootData.ofDatum` uses the original
+torus over the algebraic closure and chooses a Borel realizing the given base.
 For each Galois element, `GeometricAbsoluteRootData.compatible` produces one
 conjugation returning the Borel subgroup and realizing the prescribed action on
 every point of the torus.
@@ -110,6 +113,55 @@ open Field.absoluteGaloisGroup
 
 local notation "C" => AlgebraicClosure k
 local notation "F" => CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj.obj
+
+section OfDatum
+
+variable [CharZero k] {ι : Type v} {X : Type w} {Y : Type z} [AddCommGroup X] [AddCommGroup Y]
+  (D : AbsoluteRootData G.obj ι X Y)
+
+/-- Realize a given absolute root datum over a field of characteristic zero on the
+geometric fiber itself. The maximal torus is the scalar extension of the original one,
+and the chosen Borel has the prescribed simple roots. -/
+@[expose] noncomputable def ofDatum : GeometricAbsoluteRootData.{u, v, w, z} G :=
+  have := D.module_free
+  have := D.module_finite
+  let e : X ≃ₗ[ℤ] (ULift.{u} (Fin (Module.finrank ℤ X)) →₀ ℤ) :=
+    ((Module.finBasis ℤ X).reindex _root_.Equiv.ulift.symm).repr
+  let h := D.exists_isBorel_geometricTorus e
+  { fiber := ⟨F, Iso.refl F⟩
+    index := ι
+    character := X
+    cocharacter := Y
+    datum := D
+    rank := Module.finrank ℤ X
+    torus := D.geometricTorus e
+    borel := h.choose
+    isBorel := h.choose_spec.1
+    borel_le_torus := h.choose_spec.2.1
+    model := h.choose_spec.2.2.choose
+    isConjugationEquiv := by
+      rw [h.choose_spec.2.2.choose_spec]
+      change (D.torusRestriction.comp (_root_.CommHopfAlgCat.Hom.hom (𝟙 F))).IsConjugationEquiv
+        (D.geometricTorus e).coordinateMap.hom (D.geometricCoordinates e)
+      rw [CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.comp_id]
+      exact D.isConjugationEquiv_geometricTorus e }
+
+@[simp]
+theorem ofDatum_datum : (ofDatum D).datum = D := rfl
+
+@[simp]
+theorem ofDatum_fiber : (ofDatum D).fiber = ⟨F, Iso.refl F⟩ := rfl
+
+@[simp]
+theorem ofDatum_rank : (ofDatum D).rank = Module.finrank ℤ X := rfl
+
+@[simp]
+theorem definingIdeal_ofDatum :
+    (ofDatum D).torus.definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := C) D.torus := by
+  unfold ofDatum
+  exact D.definingIdeal_geometricTorus _
+
+end OfDatum
 
 private noncomputable abbrev standardTorus : SplitMaximalTorus C F A.rank :=
   A.torus.comapOfIso A.fiber.identify.symm
