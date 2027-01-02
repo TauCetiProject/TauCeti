@@ -33,7 +33,8 @@ injectivity survive base change; it is the condition in the direct summand theor
 * `RingHom.IsPure.injective`, `RingHom.IsPure.id`, `RingHom.IsPure.comp`,
   `RingHom.IsPure.of_comp`: pure ring maps are injective, contain the identities, are closed
   under composition, and if `g ∘ f` is pure then so is `f`.
-* `RingHom.IsPure.algebraMap_tensorProduct`: purity is stable under base change.
+* `RingHom.IsPure.algebraMap_tensorProduct`, `RingHom.IsPure.includeRight_tensorProduct`: purity is
+  stable under base change.
 * `RingHom.IsPure.comap_map_eq_self`: along a pure map, every ideal is contracted from its
   extension.
 * `RingHom.IsPure.isNoetherianRing`: a ring with a pure map to a Noetherian ring is Noetherian.
@@ -180,6 +181,20 @@ theorem of_bijective {f : R →+* S} (hf : Function.Bijective f) : f.IsPure := b
   algebraize [f]
   rw [← algebraMap_toAlgebra f, isPure_algebraMap_iff]
   exact (LinearEquiv.ofBijective (Algebra.linearMap R S) hf).isPure
+
+/-- If `R → S` is pure, then so is its base change `R' → S ⊗[R] R'`, with `R'` on the right. This is
+`RingHom.IsPure.algebraMap_tensorProduct` up to the symmetry of the tensor product. -/
+theorem includeRight_tensorProduct [Algebra R S] (h : (algebraMap R S).IsPure) (R' : Type*)
+    [CommRing R'] [Algebra R R'] :
+    ((Algebra.TensorProduct.includeRight : R' →ₐ[R] S ⊗[R] R') : R' →+* S ⊗[R] R').IsPure := by
+  have hcomp : ((Algebra.TensorProduct.includeRight : R' →ₐ[R] S ⊗[R] R') : R' →+* S ⊗[R] R') =
+      (Algebra.TensorProduct.comm R R' S : R' ⊗[R] S →+* S ⊗[R] R').comp
+        (algebraMap R' (R' ⊗[R] S)) := by
+    ext x
+    simp [Algebra.TensorProduct.algebraMap_apply]
+  rw [hcomp]
+  exact (h.algebraMap_tensorProduct R').comp
+    (of_bijective (Algebra.TensorProduct.comm R R' S).bijective)
 
 /-- Identities are pure. -/
 theorem containsIdentities : ContainsIdentities IsPure := RingHom.IsPure.id

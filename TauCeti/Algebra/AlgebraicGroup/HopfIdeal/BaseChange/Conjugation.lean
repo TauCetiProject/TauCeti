@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
-import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Conjugation of closed subgroups and base change
@@ -19,15 +18,15 @@ operation with a change of the scalar ring.
 
 * For `g ∈ G(k)` and a commutative `k`-algebra `K`, the base change of `g N g⁻¹` is the conjugate
   of `N_K` by the base change of `g`.
-* For an isomorphism `e : K₁ ≃ K₂` of `k`-algebras and `g ∈ G(K₁)`, the transport along `e` of a
-  conjugate `g N g⁻¹` of a closed subgroup `N` of `G_{K₁}` is the conjugate of the transport of `N`
-  by `e(g)`. For an automorphism of a field extension this is the semilinearity used to descend a
+* For a homomorphism `f : S → S'` of `k`-algebras and `g ∈ G(S)`, the base change along `f` of a
+  conjugate `g N g⁻¹` of a closed subgroup `N` of `G_S` is the conjugate of the base change of `N`
+  by `f(g)`. For an automorphism of a field extension this is the semilinearity used to descend a
   conjugate of a closed subgroup to the base field.
 
 ## Main results
 
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_conjugate`
-* `TauCeti.CommHopfAlgCat.mapBaseChangeHopfIdeal_conjugate`
+* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_conjugate`
 
 ## References
 
@@ -64,25 +63,26 @@ theorem baseChangeHopfIdeal_conjugate {K : Type w} [CommRing K] [Algebra k K] (I
   rw [HopfIdeal.conjugate_le_iff_le_conjugate_inv, ← map_inv]
   simpa only [HopfIdeal.conjugate_inv_conjugate] using hle (I.conjugate g) g⁻¹
 
-/-- **Transport of a conjugate.** Along an isomorphism `e : K₁ ≃ₐ[k] K₂` of scalar rings, the
-conjugate of a closed subgroup of `G_{K₁}` by `g ∈ G(K₁)` is carried to the conjugate by `e(g)` of
-the transported subgroup. -/
+/-- **Base change along a homomorphism commutes with conjugation.** The base change along
+`f : S →ₐ[k] S'` of the conjugate of a closed subgroup of `G_S` by `g ∈ G(S)` is the conjugate of
+its base change by `f(g) ∈ G(S')`. -/
 @[simp]
-theorem mapBaseChangeHopfIdeal_conjugate {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂]
-    [Algebra k K₁] [Algebra k K₂] (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (baseChange (K := K₁) H))
-    (g : WithConv (H →ₐ[k] K₁)) :
-    mapBaseChangeHopfIdeal e (I.conjugate (AlgHom.baseChangePointsMulEquiv g)) =
-      (mapBaseChangeHopfIdeal e I).conjugate
-        (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue (e : K₁ →ₐ[k] K₂) g)) := by
-  refine HopfIdeal.ext fun y ↦ ?_
-  have h := HopfAlgebra.pointConjugationAlgHom_baseChangePointsMulEquiv_map (e.symm : K₂ →ₐ[k] K₁)
-    (AlgHom.mapValue (e : K₁ →ₐ[k] K₂) g) y
-  have hg : AlgHom.mapValue (e.symm : K₂ →ₐ[k] K₁) (AlgHom.mapValue (e : K₁ →ₐ[k] K₂) g) = g := by
-    ext a
-    simp
-  rw [hg, Algebra.TensorProduct.map_apply_eq_map, Algebra.TensorProduct.map_apply_eq_map,
-    AlgHom.toLinearMap_id, AlgEquiv.toAlgHom_toLinearMap] at h
-  rw [mem_mapBaseChangeHopfIdeal_iff, HopfIdeal.mem_conjugate, HopfIdeal.mem_conjugate,
-    mem_mapBaseChangeHopfIdeal_iff, h]
+theorem mapScalarsHopfIdeal_conjugate {S : Type w} {S' : Type x} [CommRing S] [CommRing S']
+    [Algebra k S] [Algebra k S'] (f : S →ₐ[k] S') (I : HopfIdeal S (S ⊗[k] H))
+    (g : WithConv (H →ₐ[k] S)) :
+    mapScalarsHopfIdeal f (I.conjugate (AlgHom.baseChangePointsMulEquiv g)) =
+      (mapScalarsHopfIdeal f I).conjugate
+        (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue f g)) := by
+  have hle (I : HopfIdeal S (S ⊗[k] H)) (g : WithConv (H →ₐ[k] S)) :
+      mapScalarsHopfIdeal f (I.conjugate (AlgHom.baseChangePointsMulEquiv g)) ≤
+        (mapScalarsHopfIdeal f I).conjugate
+          (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue f g)) :=
+    mapScalarsHopfIdeal_le_iff.mpr fun x hx ↦ by
+      rw [HopfIdeal.mem_conjugate, HopfAlgebra.pointConjugationAlgHom_baseChangePointsMulEquiv_map]
+      exact map_mem_mapScalarsHopfIdeal f (HopfIdeal.mem_conjugate.mp hx)
+  refine le_antisymm (hle I g) ?_
+  rw [HopfIdeal.conjugate_le_iff_le_conjugate_inv, ← map_inv, ← map_inv]
+  simpa only [map_inv, HopfIdeal.conjugate_inv_conjugate] using
+    hle (I.conjugate (AlgHom.baseChangePointsMulEquiv g)) g⁻¹
 
 end TauCeti.CommHopfAlgCat

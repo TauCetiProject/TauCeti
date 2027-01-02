@@ -22,7 +22,8 @@ unfolding the chosen defining ideals.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.comapOfIso`: transport a radical candidate
+* `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.comapOfIso` and
+  `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.comapOfIso_iff`: transport a radical candidate
   across an ambient isomorphism.
 * `TauCeti.FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal`: the defining
   ideal of the unipotent radical is invariant under isomorphism.
@@ -73,6 +74,18 @@ theorem comapOfIso (hI : IsUnipotentRadicalCandidate K I) (e : H ≅ K) :
       ((forget₂ (FiniteTypeCommHopfAlgCat.{u, u} k)
         (_root_.CommHopfAlgCat.{u} k)).mapIso qIso.symm) hI.geometricallyConnected
   · exact (smoothUnipotentCommHopfAlgProperty k).prop_of_iso qIso.symm hI.smoothUnipotent
+
+/-- A Hopf ideal is a unipotent-radical candidate exactly when its pullback across an ambient
+isomorphism is one. -/
+theorem comapOfIso_iff (e : H ≅ K) :
+    IsUnipotentRadicalCandidate H
+        (I.comapOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom e.hom)
+          (ConcreteCategory.bijective_of_isIso e.hom).2) ↔
+      IsUnipotentRadicalCandidate K I := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comapOfIso e⟩
+  simpa only [comapOfSurjective_comapOfSurjective, ← FiniteTypeCommHopfAlgCat.toBialgHom_comp,
+    Iso.symm_hom, e.inv_hom_id, FiniteTypeCommHopfAlgCat.toBialgHom_id, comapOfSurjective_id]
+    using h.comapOfIso e.symm
 
 end HopfIdeal.IsUnipotentRadicalCandidate
 

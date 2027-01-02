@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Normal closed subgroups under base change
@@ -28,9 +29,9 @@ Conjugation therefore carries subgroup points to subgroup points after base chan
   Hopf ideals.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_normalCore_le`: extending the normal core of a Hopf
   ideal is contained in the normal core of its extension.
-* `TauCeti.CommHopfAlgCat.isNormal_mapBaseChangeHopfIdeal_iff`: transport of Hopf ideals along a
-  `k`-algebra equivalence preserves and reflects normality.
-* `TauCeti.CommHopfAlgCat.mapBaseChangeHopfIdeal_normalCore`: transport of Hopf ideals along a
+* `TauCeti.CommHopfAlgCat.isNormal_mapScalarsHopfIdeal`: base change along a homomorphism of
+  `k`-algebras preserves normal Hopf ideals.
+* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_algEquiv_normalCore`: transport of Hopf ideals along a
   `k`-algebra equivalence commutes with taking the normal core.
 
 ## References
@@ -82,46 +83,36 @@ theorem baseChangeHopfIdeal_normalCore_le (J : HopfIdeal k H) :
     (isNormal_baseChangeHopfIdeal (HopfIdeal.isNormal_normalCore J))).mpr
   exact baseChangeHopfIdeal_mono J.normalCore_le
 
-private theorem isNormal_mapBaseChangeHopfIdeal
+/-- Base change along a homomorphism of `k`-algebras preserves normal Hopf ideals. -/
+theorem isNormal_mapScalarsHopfIdeal
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
-    (e : K₁ ≃ₐ[k] K₂) {I : HopfIdeal K₁ (baseChange (K := K₁) H)} (hI : I.IsNormal) :
-    (mapBaseChangeHopfIdeal e I).IsNormal := by
-  let _ : Algebra K₁ K₂ := e.toRingHom.toAlgebra
-  let _ : IsScalarTower k K₁ K₂ :=
-    IsScalarTower.of_algebraMap_eq fun c ↦ (e.commutes c).symm
-  rw [mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e (fun _ ↦ rfl)]
+    (f : K₁ →ₐ[k] K₂) {I : HopfIdeal K₁ (baseChange (K := K₁) H)} (hI : I.IsNormal) :
+    (mapScalarsHopfIdeal f I).IsNormal := by
+  let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
+  let _ : IsScalarTower k K₁ K₂ := .of_algHom f
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f f.algebraMap_toAlgebra_apply]
   exact (isNormal_baseChangeHopfIdeal hI).comapOfSurjective_of_bijective _
     (EquivLike.injective
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm)
     (EquivLike.surjective
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm)
 
-/-- Transport of Hopf ideals along a `k`-algebra equivalence preserves and reflects normality. -/
-@[simp]
-theorem isNormal_mapBaseChangeHopfIdeal_iff
-    {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
-    (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
-    (mapBaseChangeHopfIdeal e I).IsNormal ↔ I.IsNormal :=
-  ⟨fun h ↦ by simpa only [mapBaseChangeHopfIdeal_symm_mapBaseChangeHopfIdeal] using
-    isNormal_mapBaseChangeHopfIdeal e.symm h, isNormal_mapBaseChangeHopfIdeal e⟩
-
 /-- Transport along a `k`-algebra equivalence commutes with taking the normal core. -/
 @[simp]
-theorem mapBaseChangeHopfIdeal_normalCore
+theorem mapScalarsHopfIdeal_algEquiv_normalCore
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
     (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
-    mapBaseChangeHopfIdeal e I.normalCore = (mapBaseChangeHopfIdeal e I).normalCore := by
+    mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I.normalCore =
+      (mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I).normalCore := by
   refine le_antisymm ?_ ?_
   · refine (HopfIdeal.le_normalCore_iff_of_isNormal _ _ ?_).mpr ?_
-    · exact (isNormal_mapBaseChangeHopfIdeal_iff e _).mpr (HopfIdeal.isNormal_normalCore I)
-    · exact mapBaseChangeHopfIdeal_mono e I.normalCore_le
-  · rw [← mapBaseChangeHopfIdeal_mapBaseChangeHopfIdeal_symm e
-        (mapBaseChangeHopfIdeal e I).normalCore,
-      mapBaseChangeHopfIdeal_le_mapBaseChangeHopfIdeal_iff]
+    · exact isNormal_mapScalarsHopfIdeal _ (HopfIdeal.isNormal_normalCore I)
+    · exact mapScalarsHopfIdeal_mono _ I.normalCore_le
+  · rw [← mapScalarsHopfIdealOrderIso_apply e I.normalCore, ← OrderIso.symm_apply_le,
+      mapScalarsHopfIdealOrderIso_symm, mapScalarsHopfIdealOrderIso_apply]
     refine (HopfIdeal.le_normalCore_iff_of_isNormal _ _ ?_).mpr ?_
-    · exact (isNormal_mapBaseChangeHopfIdeal_iff e.symm _).mpr (HopfIdeal.isNormal_normalCore _)
-    · simpa only [mapBaseChangeHopfIdeal_symm_mapBaseChangeHopfIdeal] using
-        mapBaseChangeHopfIdeal_mono e.symm
-          (HopfIdeal.normalCore_le (mapBaseChangeHopfIdeal e I))
+    · exact isNormal_mapScalarsHopfIdeal _ (HopfIdeal.isNormal_normalCore _)
+    · simpa using mapScalarsHopfIdeal_mono (e.symm : K₂ →ₐ[k] K₁)
+        (HopfIdeal.normalCore_le (mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I))
 
 end TauCeti.CommHopfAlgCat

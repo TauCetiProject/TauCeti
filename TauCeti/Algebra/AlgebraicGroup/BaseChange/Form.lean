@@ -237,15 +237,15 @@ theorem existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective
       (baseChangeHopfIdeal (K := L) I).comapOfSurjective e.hom.hom
         (ConcreteCategory.bijective_of_isIso e.hom).2 := by
   have hσ (σ : Gal(L/k)) (J : CommHopfAlgCat.{v} k) (I' : HopfIdeal L (baseChange (K := L) J))
-      (x : L ⊗[k] J) : σ • x ∈ mapBaseChangeHopfIdeal σ I' ↔ x ∈ I' := by
-    rw [← ScalarAut.tensorProductMap_eq_smul]
-    exact mem_mapBaseChangeHopfIdeal_map_iff σ I' x
+      (x : L ⊗[k] J) : σ • x ∈ mapScalarsHopfIdeal (σ : L →ₐ[k] L) I' ↔ x ∈ I' := by
+    rw [← ScalarAut.algebraTensorProductMap_eq_smul]
+    exact map_mem_mapScalarsHopfIdeal_iff (.of_bijective σ.bijective)
   -- The preimage of `I` is stable under `σ`, as `e (σ • z)` is the value of the cocycle at
   -- `σ • e z`.
   have h (σ : Gal(L/k)) (z : L ⊗[k] H₁) (hz : e.hom.hom z ∈ baseChangeHopfIdeal (K := L) I) :
       e.hom.hom (σ • z : L ⊗[k] H₁) ∈ baseChangeHopfIdeal (K := L) I := by
     have hI' := hI σ (σ • (e.hom.hom z : L ⊗[k] H)) <| by
-      rwa [← mapBaseChangeHopfIdeal_baseChangeHopfIdeal σ I, hσ]
+      rwa [← mapScalarsHopfIdeal_baseChangeHopfIdeal (σ : L →ₐ[k] L) I, hσ]
     rw [formCocycle_asIso_hom_apply, ScalarAut.inv_smul_smul_tensor] at hI'
     exact congrArg (fun w : L ⊗[k] H₁ ↦ e.hom.hom (σ • w)) (e.hom_inv_id_apply z) ▸ hI'
   refine (existsUnique_baseChangeHopfIdeal_eq_iff _).2 fun σ ↦ HopfIdeal.ext fun y ↦ ?_

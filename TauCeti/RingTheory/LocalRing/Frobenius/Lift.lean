@@ -17,8 +17,10 @@ import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
+import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 import TauCeti.RingTheory.Teichmuller
@@ -40,6 +42,10 @@ semilinear map `u⁻¹ φ` (`LinearMap.exists_basis_isFixedPt_of_residue_eq_pow`
 ## Main results
 
 * `TauCeti.IsLocalRing.prime_of_residue_eq_pow`: the existence of a lift `φ` forces `p` to be prime.
+* `TauCeti.IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow`: a lift `φ` preserves the
+  powers of the maximal ideal.
+* `TauCeti.IsLocalRing.exists_linearMap_surjective_sub_id_of_residue_eq_pow`: if the maximal ideal
+  `𝔪` is finitely generated, `φ - 1` is surjective on `𝔪 ^ n / 𝔪 ^ (n + 1)`.
 * `TauCeti.IsLocalRing.exists_minimalPeriod_eq`: if the residue field is algebraically closed, `φ`
   has elements of every minimal period `n ≥ 1`.
 * `TauCeti.IsLocalRing.exists_minimalPeriod_eq_of_injective`: so does every extension of `φ` to a
@@ -79,6 +85,62 @@ theorem prime_of_residue_eq_pow {O : Type*} [CommRing O] [IsLocalRing O] {p f : 
   -- if `p = 0`, then `φ 0` reduces to `0 ^ 0 = 1`
   rintro rfl
   simpa [hf] using hφ 0
+
+/-- If an endomorphism `φ` of a local ring lifts the `q`-power map of the residue field, then `φ`
+maps every power of the maximal ideal into itself. -/
+theorem maximalIdeal_pow_le_comap_of_residue_eq_pow {O F : Type*} [CommRing O] [IsLocalRing O]
+    [FunLike F O O] [RingHomClass F O O] {φ : F} {q : ℕ}
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ q) (n : ℕ) :
+    maximalIdeal O ^ n ≤ (maximalIdeal O ^ n).comap φ :=
+  -- if `q = 0`, then `φ 0` reduces to `0 ^ 0 = 1`
+  have hq : q ≠ 0 := fun h ↦ by simpa [h] using hφ 0
+  Ideal.pow_le_comap_pow_of_le_comap φ (fun x hx ↦ by
+    rw [Ideal.mem_comap, ← residue_eq_zero_iff, RingHom.coe_coe, hφ,
+      (residue_eq_zero_iff x).2 hx, zero_pow hq]) n
+
+/-- **`φ - 1` is surjective on the graded pieces.** Let `O` be a local ring with finitely generated
+maximal ideal `𝔪` and separably closed residue field of characteristic `p`, and let `φ` be an
+endomorphism of the `R`-algebra `O` which lifts the `p ^ f`-power Frobenius, with `f ≠ 0`. Then `φ`
+induces an `R`-linear endomorphism `Φ` of `𝔪 ^ n / 𝔪 ^ (n + 1)`, viewed as an ideal of
+`O / 𝔪 ^ (n + 1)`, and `Φ - 1` is surjective. -/
+theorem exists_linearMap_surjective_sub_id_of_residue_eq_pow {R O : Type*} [CommRing R] [CommRing O]
+    [IsLocalRing O] [Algebra R O] {p f : ℕ} [CharP (ResidueField O) p]
+    [IsSepClosed (ResidueField O)] {φ : O →ₐ[R] O} (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (n : ℕ) :
+    ∃ Φ : (maximalIdeal O ^ n).map (Ideal.Quotient.mk (maximalIdeal O ^ (n + 1))) →ₗ[R]
+        (maximalIdeal O ^ n).map (Ideal.Quotient.mk (maximalIdeal O ^ (n + 1))),
+      (∀ z, (Φ z : O ⧸ maximalIdeal O ^ (n + 1)) = Ideal.quotientMapₐ _ φ
+        (maximalIdeal_pow_le_comap_of_residue_eq_pow hφ (n + 1)) z) ∧
+          Surjective (Φ - LinearMap.id : _ →ₗ[R] _) := by
+  have : Fact p.Prime := ⟨prime_of_residue_eq_pow (φ := φ.toRingHom) hf hφ⟩
+  set I := maximalIdeal O ^ n
+  set J := maximalIdeal O ^ (n + 1)
+  let φJ : O ⧸ J →ₐ[R] O ⧸ J :=
+    Ideal.quotientMapₐ J φ (maximalIdeal_pow_le_comap_of_residue_eq_pow hφ (n + 1))
+  have hφJ (a : O) : φJ (Ideal.Quotient.mk J a) = Ideal.Quotient.mk J (φ a) := by simp [φJ]
+  have hN (z : I.map (Ideal.Quotient.mk J)) : φJ z ∈ I.map (Ideal.Quotient.mk J) := by
+    obtain ⟨a, ha, haz⟩ :=
+      (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1 z.property
+    rw [← haz, hφJ]
+    exact Ideal.mem_map_of_mem _ (maximalIdeal_pow_le_comap_of_residue_eq_pow hφ n ha)
+  -- `φJ` is a `φ`-semilinear endomorphism of the `O`-module `O / J`, which is killed by `J`
+  let Ψ : O ⧸ J →ₛₗ[(φ : O →+* O)] O ⧸ J :=
+    { toFun := φJ
+      map_add' := map_add φJ
+      map_smul' a z := by simp [Algebra.smul_def, φJ] }
+  have : IsAdicComplete (maximalIdeal O) (O ⧸ J) := isAdicComplete_of_pow_smul_eq_bot
+    (k := n + 1) (by simp [Ideal.smul_top_eq_map, J])
+  have hI (z : O ⧸ J) :
+      z ∈ (I • ⊤ : Submodule O (O ⧸ J)) ↔ z ∈ I.map (Ideal.Quotient.mk J) := by
+    rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.Quotient.algebraMap_eq]
+  let N : Submodule R (O ⧸ J) := (I.map (Ideal.Quotient.mk J)).restrictScalars R
+  -- `N` has the elements and the `R`-module structure of the ideal `I.map _` by definition, so its
+  -- endomorphisms are those of that ideal
+  refine ⟨(φJ.toLinearMap.comp N.subtype).codRestrict N hN, fun _ ↦ rfl, fun z ↦ ?_⟩
+  obtain ⟨b, hb, hbz⟩ :=
+    LinearMap.surjOn_sub_id_pow_smul_top_of_residue_eq_pow h𝔪 hf hφ Ψ n ((hI z).mpr z.property)
+  -- the values of `Φ` and of `Ψ` are those of `φJ` by definition
+  exact ⟨⟨b, (hI b).mp hb⟩, Subtype.ext hbz⟩
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {p f : ℕ} [Fact p.Prime]
   [CharP (ResidueField O) p] [IsAdicComplete (maximalIdeal O) O]

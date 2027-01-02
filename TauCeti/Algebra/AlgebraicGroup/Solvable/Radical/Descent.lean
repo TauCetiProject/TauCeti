@@ -35,7 +35,7 @@ every extension of a perfect field:
    scalar extensions. In particular, passing from an algebraically closed field to its algebraic
    closure introduces no new radical candidates.
 2. A `k`-algebra equivalence `φ : K ≃ₐ[k] E` of extension fields is a surjective field map, so by
-   step 1 and isomorphism invariance of the radical, `mapBaseChangeHopfIdeal φ` carries
+   step 1 and isomorphism invariance of the radical, `mapScalarsHopfIdeal φ` carries
    `solvableRadicalDefiningIdeal (K ⊗[k] H)` to `solvableRadicalDefiningIdeal (E ⊗[k] H)`. Along a
    Galois extension the solvable radical is therefore Galois stable, so it descends, and step 1
    identifies the descended Hopf ideal with `solvableRadicalDefiningIdeal H`.
@@ -69,7 +69,7 @@ Candidate descent reuses Borel-candidate descent together with normality descent
   invariance of solvable-radical candidates.
 * `TauCeti.FiniteTypeCommHopfAlgCat.isRadicalFamily_solvableRadicalDefiningIdeal`: the defining
   ideals of the solvable radicals form a radical family.
-* `TauCeti.FiniteTypeCommHopfAlgCat.mapBaseChangeHopfIdeal_solvableRadicalDefiningIdeal`:
+* `TauCeti.FiniteTypeCommHopfAlgCat.mapScalarsHopfIdeal_algEquiv_solvableRadicalDefiningIdeal`:
   algebra equivalences of extension fields preserve the solvable radical.
 * `TauCeti.FiniteTypeCommHopfAlgCat.
     exists_baseChangeHopfIdeal_eq_solvableRadicalDefiningIdeal_iff`:
@@ -180,12 +180,12 @@ theorem baseChangeHopfIdeal_solvableRadicalDefiningIdeal_of_surjective
 /-- A `k`-algebra equivalence between extension fields transports the defining ideal of the
 solvable radical to the defining ideal of the solvable radical over the target field. -/
 @[simp]
-theorem mapBaseChangeHopfIdeal_solvableRadicalDefiningIdeal
+theorem mapScalarsHopfIdeal_algEquiv_solvableRadicalDefiningIdeal
     (e : K ≃ₐ[k] E) (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
-    CommHopfAlgCat.mapBaseChangeHopfIdeal e
+    CommHopfAlgCat.mapScalarsHopfIdeal (e : K →ₐ[k] E)
         (solvableRadicalDefiningIdeal (baseChange (K := K) H)) =
       solvableRadicalDefiningIdeal (baseChange (K := E) H) :=
-  isRadicalFamily_solvableRadicalDefiningIdeal.mapBaseChangeHopfIdeal_eq e H
+  isRadicalFamily_solvableRadicalDefiningIdeal.mapScalarsHopfIdeal_algEquiv_eq e H
 
 end ArbitraryExtension
 

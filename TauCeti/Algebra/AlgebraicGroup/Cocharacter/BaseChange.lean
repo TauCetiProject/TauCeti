@@ -243,6 +243,15 @@ theorem scalarConjCocharacter_one_tmul (h : H) :
       AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (l (1 ⊗ₜ h)) :=
   scalarConjCoeff_one_tmul σ l h
 
+/-- On the original coordinate algebra, `σ` acts on the coefficients of a cocharacter. This is
+`BialgHom.scalarConjCocharacter_one_tmul` with `σ` read as a homomorphism `S →ₐ[R] S`. -/
+theorem scalarConjCocharacter_one_tmul_eq_mapAlgHom (h : H) :
+    l.scalarConjCocharacter σ (1 ⊗ₜ h) =
+      AddMonoidAlgebra.mapAlgHom ℤ (σ : S →ₐ[R] S) (l (1 ⊗ₜ h)) := by
+  rw [scalarConjCocharacter_one_tmul]
+  ext n
+  simp
+
 /-- **Evaluation is equivariant** under simultaneous transport of the cocharacter and its
 argument: the value of `σ l` at `σ • x` is `σ` applied to the coefficients of the value of `l`
 at `x`. -/

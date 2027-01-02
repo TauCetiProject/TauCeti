@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
+public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -54,6 +55,8 @@ Galois extension be recognised over an algebraic closure.
 * `TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_naturality`: the comparison is
   natural in the bialgebra.
 * `TensorProduct.baseChangeTowerBialgEquiv_symm_map`: its inverse is natural in the outer ring.
+* `TauCeti.Bialgebra.TensorProduct.comap_baseChangeTowerBialgEquiv_map_tensorProductMap`: the
+  comparison identifies the extensions of an ideal of `L ⊗[k] H` to the two sides.
 * `BialgHom.ofBaseChange`: an algebra map `H →ₐ[R] G` into a flat bialgebra is a bialgebra map
   as soon as its scalar extension along an injective map `R → T` is one.
 * `BialgHom.existsUnique_one_tmul_eq_of_adjoin_eq_top`: a bialgebra map between scalar extensions
@@ -334,6 +337,22 @@ theorem baseChangeTowerBialgEquiv_symm_tmul (s : K) (h : H) :
     (baseChangeTowerBialgEquiv k L H K).symm (s ⊗ₜ[k] h) = s ⊗ₜ[L] (1 ⊗ₜ[k] h) := by
   apply EquivLike.injective (baseChangeTowerBialgEquiv k L H K)
   simp only [BialgEquiv.apply_symm_apply, baseChangeTowerBialgEquiv_tmul, one_smul]
+
+/-- The pullback along the tower comparison of the extension of an ideal `𝔞` of `L ⊗[k] H` to
+`K ⊗[k] H` is the extension of `𝔞` along `x ↦ 1 ⊗ x ∈ K ⊗[L] (L ⊗[k] H)`. -/
+theorem comap_baseChangeTowerBialgEquiv_map_tensorProductMap (𝔞 : Ideal (L ⊗[k] H)) :
+    (𝔞.map (Algebra.TensorProduct.map (IsScalarTower.toAlgHom k L K) (AlgHom.id k H))).comap
+        ((baseChangeTowerBialgEquiv k L H K).toBialgHom :
+          K ⊗[L] (L ⊗[k] H) →+* K ⊗[k] H) =
+      𝔞.map (Algebra.TensorProduct.includeRight : L ⊗[k] H →ₐ[L] K ⊗[L] (L ⊗[k] H)) := by
+  let t : K ⊗[L] (L ⊗[k] H) →+* K ⊗[k] H := (baseChangeTowerBialgEquiv k L H K).toBialgHom
+  have ht : Function.Bijective t := (baseChangeTowerBialgEquiv k L H K).bijective
+  have hcomp : t.comp
+      (Algebra.TensorProduct.includeRight : L ⊗[k] H →ₐ[L] K ⊗[L] (L ⊗[k] H)).toRingHom =
+        (Algebra.TensorProduct.map (IsScalarTower.toAlgHom k L K) (AlgHom.id k H)).toRingHom :=
+    RingHom.ext fun x ↦ by simp [t]
+  refine Eq.trans (congrArg (Ideal.comap _) ?_) (Ideal.comap_map_of_bijective _ ht)
+  exact ((Ideal.map_map _ _).trans (congrArg (Ideal.map · 𝔞) hcomp)).symm
 
 variable {k H} {H' : Type*} [Semiring H'] [_root_.Bialgebra k H'] in
 /-- Extending a bialgebra map in stages commutes with the tower comparison. -/

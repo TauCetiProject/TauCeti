@@ -104,10 +104,10 @@ private theorem exists_isBorel_isMaximalTorus_baseChange :
     ((isBorelOverAlgClosed_iff _ _ _).mp
       hC).2.prop.baseChangeHopfIdeal_identityComponent_reduction_le
   -- The pair `(T, B)` and its transform by `σ` are conjugate by a `K`-point of `(G_red)°`.
-  have hσB := hB.mapBaseChangeHopfIdeal σ
+  have hσB := hB.mapScalarsHopfIdeal (σ : K →ₐ[k] K)
   obtain ⟨g, hg, hgB, hgT⟩ :=
     hB.exists_mem_quotientPointsSubgroup_conjugate_eq_and_conjugate_eq hσB (hS hB) (hS hσB) hT
-      (hT.mapBaseChangeHopfIdeal σ) hBT (CommHopfAlgCat.mapBaseChangeHopfIdeal_mono σ hBT)
+      (hT.mapScalarsHopfIdeal_algEquiv σ) hBT (CommHopfAlgCat.mapScalarsHopfIdeal_mono _ hBT)
   obtain ⟨x, -, J, hJ⟩ := FiniteField.exists_baseChangeHopfIdeal_eq_conjugate
     (reduction k H).geometricallyConnected_identityComponent (I := ![B, T]) hg
     (Fin.forall_fin_two.mpr ⟨hgB, hgT⟩)

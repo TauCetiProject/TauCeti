@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 
 /-!
 # Base change of Hopf ideals of finite-type Hopf algebras
@@ -26,8 +26,8 @@ known only up to an equality with the base change of the Hopf ideal over the gro
   compatibly with the quotient morphisms.
 * `TauCeti.FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal`,
   `TauCeti.FiniteTypeCommHopfAlgCat.comapOfSurjective_baseChangeTowerIso_inv` and
-  `TauCeti.FiniteTypeCommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso`:
-  base change of Hopf ideals in stages, and transport along an equivalence of extension rings, as
+  `TauCeti.FiniteTypeCommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso`:
+  base change of Hopf ideals in stages, and base change along a homomorphism of extension rings, as
   pullbacks along the finite-type tower comparison
   `TauCeti.FiniteTypeCommHopfAlgCat.baseChangeTowerIso`.
 
@@ -127,21 +127,21 @@ theorem comapOfSurjective_baseChangeTowerIso_inv (H : FiniteTypeCommHopfAlgCat.{
 
 end Tower
 
-/-- When `K₂` carries a `K₁`-algebra structure agreeing with `e : K₁ ≃ₐ[k] K₂`, transport of a
-Hopf ideal along `e` is the pullback of its base change along the inverse finite-type tower
-comparison. This is `CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso`
-with the pullback taken along `baseChangeTowerIso` in `FiniteTypeCommHopfAlgCat`. -/
-theorem mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso
+/-- When `K₂` carries a `K₁`-algebra structure with structure map `f`, the base change of a Hopf
+ideal along `f` is the pullback of its base change along the inverse finite-type tower comparison.
+This is `CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso` with the
+pullback taken along `baseChangeTowerIso` in `FiniteTypeCommHopfAlgCat`. -/
+theorem mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso
     {K₁ : Type v} {K₂ : Type w} [CommRing K₁] [CommRing K₂]
     [Algebra k K₁] [Algebra k K₂] [Algebra K₁ K₂] [IsScalarTower k K₁ K₂]
     {H : FiniteTypeCommHopfAlgCat.{u, v} k}
-    (e : K₁ ≃ₐ[k] K₂) (he : ∀ s : K₁, algebraMap K₁ K₂ s = e s)
+    (f : K₁ →ₐ[k] K₂) (hf : ∀ s : K₁, algebraMap K₁ K₂ s = f s)
     (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
-    CommHopfAlgCat.mapBaseChangeHopfIdeal e I =
+    CommHopfAlgCat.mapScalarsHopfIdeal f I =
       (CommHopfAlgCat.baseChangeHopfIdeal (K := K₂) I).comapOfSurjective
         (toBialgHom (baseChangeTowerIso (E := K₁) k K₂ H).inv)
         (ConcreteCategory.bijective_of_isIso (baseChangeTowerIso (E := K₁) k K₂ H).inv).2 := by
-  rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso e he]
+  rw [CommHopfAlgCat.mapScalarsHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso f hf]
   simp only [toBialgHom, baseChangeTowerIso_inv_hom]
 
 end

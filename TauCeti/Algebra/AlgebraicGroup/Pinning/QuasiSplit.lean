@@ -125,7 +125,7 @@ root vector at `σ α`. The characteristic of `L` is arbitrary. -/
 theorem Pinning.exists_pinning_scalarConj_eq_reindex
     (P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r)
     (hT : ∀ σ : L ≃ₐ[k] L, ∃ φ, P.torus.scalarConj σ = P.torus.reindex φ)
-    (hB : ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.mapBaseChangeHopfIdeal σ P.borel = P.borel) :
+    (hB : ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.mapScalarsHopfIdeal (σ : L →ₐ[k] L) P.borel = P.borel) :
     ∃ Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r,
       Q.torus = P.torus ∧ Q.borel = P.borel ∧
         ∀ σ : L ≃ₐ[k] L, Q.scalarConj σ = Q.reindex (P.torus.scalarAction hT σ).toAdd.symm := by
@@ -169,7 +169,7 @@ theorem SplitMaximalTorus.exists_pinning_scalarConj_eq_reindex [CharZero L]
       (FiniteTypeCommHopfAlgCat.of L (CommHopfAlgCat.baseChange (K := L) H)))
     (hT : ∀ σ : L ≃ₐ[k] L, ∃ φ, T.scalarConj σ = T.reindex φ)
     (hBorel : B.IsBorelOver L (CommHopfAlgCat.baseChange (K := L) H)) (hBT : B ≤ T.definingIdeal)
-    (hB : ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.mapBaseChangeHopfIdeal σ B = B) :
+    (hB : ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.mapScalarsHopfIdeal (σ : L →ₐ[k] L) B = B) :
     ∃ P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r, P.torus = T ∧ P.borel = B ∧
       ∀ σ : L ≃ₐ[k] L, P.scalarConj σ = P.reindex (T.scalarAction hT σ).toAdd.symm := by
   obtain ⟨P, rfl, rfl⟩ := T.exists_pinning hH hBorel hBT
@@ -201,7 +201,7 @@ theorem IsBorel.exists_pinning_scalarConj_eq_reindex [Finite (L ≃ₐ[k] L)]
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap k L).injective
   T.exists_pinning_scalarConj_eq_reindex hH.baseChange _ (hB.isBorelOver.baseChange L)
     (hT ▸ CommHopfAlgCat.baseChangeHopfIdeal_mono hBI)
-    fun σ ↦ CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal σ B
+    fun σ ↦ CommHopfAlgCat.mapScalarsHopfIdeal_baseChangeHopfIdeal (σ : L →ₐ[k] L) B
 
 /-- **A Borel subgroup over `k` containing a geometrically maximal torus gives a Galois-stable
 pinning over a finite Galois extension.** Let `G` be a reductive group over a field `k` of

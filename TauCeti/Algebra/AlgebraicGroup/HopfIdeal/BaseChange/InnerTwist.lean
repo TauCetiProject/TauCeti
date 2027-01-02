@@ -24,7 +24,7 @@ In coordinates `ψ` is an isomorphism `e` from the coordinate algebra of `G'_L` 
 
 ## Main results
 
-* `TauCeti.GaloisPoints.mapBaseChangeHopfIdeal_comapOfSurjective_inv`: if `σ(ψ) = ψ ∘ Ad(g)`, then
+* `TauCeti.GaloisPoints.mapScalarsHopfIdeal_comapOfSurjective_inv`: if `σ(ψ) = ψ ∘ Ad(g)`, then
   `σ(ψ⁻¹(P)) = g⁻¹ ψ⁻¹(σ(P)) g`.
 * `TauCeti.GaloisPoints.IsInnerTwist.hasGaloisStableConjugacyClass_comapOfSurjective_inv_iff`: an
   inner twist preserves and reflects Galois stability of conjugacy classes of closed subgroups.
@@ -49,12 +49,12 @@ variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {H H' : _root_.C
 
 /-- If an isomorphism `ψ : G_L ≃ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then
 `σ(ψ⁻¹(P)) = g⁻¹ ψ⁻¹(σ(P)) g` for every closed subgroup `P` of `G'_L`. -/
-theorem mapBaseChangeHopfIdeal_comapOfSurjective_inv {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}
+theorem mapScalarsHopfIdeal_comapOfSurjective_inv {σ : L ≃ₐ[k] L} {g : GaloisPoints k H L}
     (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom)
     (P : HopfIdeal L (baseChange (K := L) H')) :
-    mapBaseChangeHopfIdeal σ
+    mapScalarsHopfIdeal (σ : L →ₐ[k] L)
         (P.comapOfSurjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2) =
-      ((mapBaseChangeHopfIdeal σ P).comapOfSurjective e.inv.hom
+      ((mapScalarsHopfIdeal (σ : L →ₐ[k] L) P).comapOfSurjective e.inv.hom
         (ConcreteCategory.bijective_of_isIso e.inv).2).conjugate (baseChangeEquiv k L H g⁻¹) := by
   -- In coordinates, `σ(ψ⁻¹) = Ad(g⁻¹) ∘ ψ⁻¹`.
   have hinv : e.inv.hom.scalarConj σ = e.inv.hom.comp
@@ -65,7 +65,7 @@ theorem mapBaseChangeHopfIdeal_comapOfSurjective_inv {σ : L ≃ₐ[k] L} {g : G
     have h₂ := congrArg _root_.CommHopfAlgCat.Hom.hom h₁
     rwa [_root_.CommHopfAlgCat.hom_ofHom, _root_.CommHopfAlgCat.hom_comp,
       _root_.CommHopfAlgCat.innerConjugationIso_hom_hom] at h₂
-  rw [HopfIdeal.mapBaseChangeHopfIdeal_comapOfSurjective]
+  rw [HopfIdeal.mapScalarsHopfIdeal_algEquiv_comapOfSurjective]
   ext x
   rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.conjugate_eq_comapOfSurjective,
     HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_comapOfSurjective, hinv, BialgHom.comp_apply]
@@ -82,6 +82,6 @@ theorem IsInnerTwist.hasGaloisStableConjugacyClass_comapOfSurjective_inv_iff (he
   refine forall_congr' fun σ ↦ ?_
   obtain ⟨g, hg⟩ := isInnerTwist_iff.mp he σ
   exact P.exists_conjugate_comapOfSurjective_inv_eq_iff_of_conjugate_eq e
-    (mapBaseChangeHopfIdeal_comapOfSurjective_inv hg P).symm
+    (mapScalarsHopfIdeal_comapOfSurjective_inv hg P).symm
 
 end TauCeti.GaloisPoints

@@ -16,7 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 Let `G` be an affine group over a commutative ring `k` with coordinate Hopf algebra `H`, and let `L`
 be a commutative `k`-algebra. An automorphism `σ` of `L` over `k` carries a closed subgroup `P` of
 the extended group `G_L` to its conjugate `σ(P)`, whose defining Hopf ideal is
-`TauCeti.CommHopfAlgCat.mapBaseChangeHopfIdeal σ` of the one of `P`. Conjugation by `σ` commutes
+`TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal σ` of the one of `P`. Conjugation by `σ` commutes
 with direct images: `σ(f(P)) = σ(f)(σ(P))` for a closed immersion `f` of affine groups over `L`,
 which is given by a surjective coordinate map. In particular `σ(g P g⁻¹) = σ(g) σ(P) σ(g)⁻¹` for
 `g ∈ G(L)`.
@@ -35,12 +35,12 @@ and needs hypotheses on `G` and `P`.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.mapBaseChangeHopfIdeal_comapOfSurjective`: scalar automorphisms and the
+* `TauCeti.HopfIdeal.mapScalarsHopfIdeal_algEquiv_comapOfSurjective`: scalar automorphisms and the
   direct image of a closed subgroup under a closed immersion.
 * `TauCeti.HopfIdeal.hasGaloisStableConjugacyClass_conjugate_iff`: Galois stability depends only on
   the conjugacy class.
-* `TauCeti.HopfIdeal.hasGaloisStableConjugacyClass_mapBaseChangeHopfIdeal_iff`: the class of `P` is
-  Galois-stable exactly when the class of `σ(P)` is.
+* `TauCeti.HopfIdeal.hasGaloisStableConjugacyClass_mapScalarsHopfIdeal_algEquiv_iff`: the class of
+  `P` is Galois-stable exactly when the class of `σ(P)` is.
 * `TauCeti.HopfIdeal.hasGaloisStableConjugacyClass_iff_forall_mem_orbit`: Galois stability of the
   class as a set of closed subgroups.
 * `TauCeti.HopfIdeal.hasGaloisStableConjugacyClass_baseChangeHopfIdeal`: the class of a closed
@@ -70,55 +70,57 @@ variable {k L : Type*} [CommRing k] [CommRing L] [Algebra k L] {H : _root_.CommH
 /-- **Scalar automorphisms commute with direct images under closed immersions.** In coordinates, `f`
 is surjective and the inverse image under `f` of a Hopf ideal `I` satisfies
 `σ(f⁻¹(I)) = σ(f)⁻¹(σ(I))`. -/
-theorem mapBaseChangeHopfIdeal_comapOfSurjective {H' : _root_.CommHopfAlgCat k}
+theorem mapScalarsHopfIdeal_algEquiv_comapOfSurjective {H' : _root_.CommHopfAlgCat k}
     (I : HopfIdeal L (baseChange (K := L) H)) (σ : L ≃ₐ[k] L)
     (f : L ⊗[k] H' →ₐc[L] L ⊗[k] H) (hf : Function.Surjective f) :
-    mapBaseChangeHopfIdeal (H := H') σ (I.comapOfSurjective f hf) =
-      (mapBaseChangeHopfIdeal σ I).comapOfSurjective (f.scalarConj σ)
+    mapScalarsHopfIdeal (H := H') (σ : L →ₐ[k] L) (I.comapOfSurjective f hf) =
+      (mapScalarsHopfIdeal (σ : L →ₐ[k] L) I).comapOfSurjective (f.scalarConj σ)
         ((f.scalarConj_surjective_iff σ).mpr hf) := by
   ext y
-  rw [mem_mapBaseChangeHopfIdeal_iff, mem_comapOfSurjective, mem_comapOfSurjective,
-    BialgHom.scalarConj_apply, mem_mapBaseChangeHopfIdeal_iff, ScalarAut.tensorProductMap_eq_smul,
-    ScalarAut.tensorProductMap_eq_smul, ← AlgEquiv.aut_inv, ScalarAut.inv_smul_smul_tensor]
+  rw [mem_mapScalarsHopfIdeal_algEquiv_iff, mem_comapOfSurjective, mem_comapOfSurjective,
+    BialgHom.scalarConj_apply, mem_mapScalarsHopfIdeal_algEquiv_iff,
+    ScalarAut.algebraTensorProductMap_eq_smul, ScalarAut.algebraTensorProductMap_eq_smul,
+    ← AlgEquiv.aut_inv, ScalarAut.inv_smul_smul_tensor]
 
 /-- The conjugacy class of a closed subgroup `P` of `G_L` under `G(L)` is *Galois-stable*, that is,
 stable under the automorphisms of `L` over `k`: for every `σ`, the subgroup `σ(P)` is conjugate to
 `P`. -/
 def HasGaloisStableConjugacyClass (P : HopfIdeal L (baseChange (K := L) H)) : Prop :=
   ∀ σ : L ≃ₐ[k] L, ∃ g : WithConv (baseChange (K := L) H →ₐ[L] L),
-    P.conjugate g = mapBaseChangeHopfIdeal σ P
+    P.conjugate g = mapScalarsHopfIdeal (σ : L →ₐ[k] L) P
 
 /-- The conjugacy class of `P` is Galois-stable exactly when every `σ(P)` is conjugate to `P`. -/
 theorem hasGaloisStableConjugacyClass_iff {P : HopfIdeal L (baseChange (K := L) H)} :
     P.HasGaloisStableConjugacyClass ↔
       ∀ σ : L ≃ₐ[k] L, ∃ g : WithConv (baseChange (K := L) H →ₐ[L] L),
-        P.conjugate g = mapBaseChangeHopfIdeal σ P :=
+        P.conjugate g = mapScalarsHopfIdeal (σ : L →ₐ[k] L) P :=
   Iff.rfl
 
 /-- The conjugacy class of a closed subgroup defined over `k` is Galois-stable. -/
 @[simp]
 theorem hasGaloisStableConjugacyClass_baseChangeHopfIdeal (J : HopfIdeal k H) :
     (baseChangeHopfIdeal (K := L) J).HasGaloisStableConjugacyClass := fun σ ↦
-  ⟨1, by rw [conjugate_one, mapBaseChangeHopfIdeal_baseChangeHopfIdeal]⟩
+  ⟨1, by rw [conjugate_one, mapScalarsHopfIdeal_baseChangeHopfIdeal]⟩
 
 /-- Galois stability of the conjugacy class of `P` passes to `σ(P)`, since `τ(σ(P))` and `σ(P)` are
 both conjugate to `P`. -/
-theorem HasGaloisStableConjugacyClass.mapBaseChangeHopfIdeal
+theorem HasGaloisStableConjugacyClass.mapScalarsHopfIdeal_algEquiv
     {P : HopfIdeal L (baseChange (K := L) H)} (hP : P.HasGaloisStableConjugacyClass)
-    (σ : L ≃ₐ[k] L) : (mapBaseChangeHopfIdeal σ P).HasGaloisStableConjugacyClass := fun τ ↦ by
+    (σ : L ≃ₐ[k] L) :
+    (mapScalarsHopfIdeal (σ : L →ₐ[k] L) P).HasGaloisStableConjugacyClass := fun τ ↦ by
   obtain ⟨g, hg⟩ := hP σ
   obtain ⟨h, hh⟩ := hP (σ.trans τ)
   exact ⟨h * g⁻¹, by
-    rw [← mapBaseChangeHopfIdeal_trans, ← hh, ← hg, conjugate_mul, conjugate_inv_conjugate]⟩
+    rw [← mapScalarsHopfIdeal_algEquiv_trans, ← hh, ← hg, conjugate_mul, conjugate_inv_conjugate]⟩
 
 /-- The conjugacy class of `σ(P)` is Galois-stable exactly when the class of `P` is. -/
 @[simp]
-theorem hasGaloisStableConjugacyClass_mapBaseChangeHopfIdeal_iff
+theorem hasGaloisStableConjugacyClass_mapScalarsHopfIdeal_algEquiv_iff
     (P : HopfIdeal L (baseChange (K := L) H)) (σ : L ≃ₐ[k] L) :
-    (mapBaseChangeHopfIdeal σ P).HasGaloisStableConjugacyClass ↔
+    (mapScalarsHopfIdeal (σ : L →ₐ[k] L) P).HasGaloisStableConjugacyClass ↔
       P.HasGaloisStableConjugacyClass :=
-  ⟨fun hP ↦ by simpa only [mapBaseChangeHopfIdeal_symm_mapBaseChangeHopfIdeal] using
-    hP.mapBaseChangeHopfIdeal σ.symm, fun hP ↦ hP.mapBaseChangeHopfIdeal σ⟩
+  ⟨fun hP ↦ by simpa using hP.mapScalarsHopfIdeal_algEquiv σ.symm,
+    fun hP ↦ hP.mapScalarsHopfIdeal_algEquiv σ⟩
 
 end Definition
 
@@ -140,7 +142,7 @@ theorem HasGaloisStableConjugacyClass.conjugate (hP : P.HasGaloisStableConjugacy
   refine ⟨GaloisPoints.baseChangeEquiv k L H (σ • t) * g *
     (GaloisPoints.baseChangeEquiv k L H t)⁻¹, ?_⟩
   rw [conjugate_mul, conjugate_inv_conjugate, conjugate_mul, hg, conjugate_eq_comapOfSurjective,
-    conjugate_eq_comapOfSurjective, mapBaseChangeHopfIdeal_comapOfSurjective]
+    conjugate_eq_comapOfSurjective, mapScalarsHopfIdeal_algEquiv_comapOfSurjective]
   congr 1
   exact hσ.symm
 
@@ -157,7 +159,7 @@ mapped into itself by every automorphism of the scalars. -/
 theorem hasGaloisStableConjugacyClass_iff_forall_mem_orbit :
     P.HasGaloisStableConjugacyClass ↔
       ∀ σ : L ≃ₐ[k] L, ∀ I ∈ MulAction.orbit (WithConv (baseChange (K := L) H →ₐ[L] L)) P,
-        mapBaseChangeHopfIdeal σ I ∈
+        mapScalarsHopfIdeal (σ : L →ₐ[k] L) I ∈
           MulAction.orbit (WithConv (baseChange (K := L) H →ₐ[L] L)) P := by
   refine ⟨fun hP σ ↦ ?_, fun hP σ ↦
     mem_orbit_iff_exists_conjugate_eq.mp (hP σ P (MulAction.mem_orbit_self P))⟩
