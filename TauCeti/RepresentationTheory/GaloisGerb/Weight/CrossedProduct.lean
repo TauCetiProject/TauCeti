@@ -149,6 +149,32 @@ theorem coe_pieceCrossedProductMap_apply {V W : GerbRep.{f, k, x, e, v} S rho} (
   let := MulSemiringAction.compHom K S.rightHom
   simp [pieceCrossedProductMap]
 
+/-- The identity morphism gives the identity map of the weight space. -/
+theorem pieceCrossedProductMap_id (V : GerbRep.{f, k, x, e, v} S rho) :
+    letI := (pieceSemilinearAction hact i s hs V).module
+    pieceCrossedProductMap hact i s hs (𝟙 V) = LinearMap.id := by
+  let := MulSemiringAction.compHom K S.rightHom
+  let := (pieceSemilinearAction hact i s hs V).module
+  refine LinearMap.ext fun w ↦ Subtype.ext ?_
+  rw [coe_pieceCrossedProductMap_apply, id_hom, EquivariantModuleCat.id_hom, LinearMap.id_apply,
+    LinearMap.id_apply]
+
+/-- A composition of morphisms gives the composition of the maps of weight spaces. -/
+theorem pieceCrossedProductMap_comp {U V W : GerbRep.{f, k, x, e, v} S rho} (f : U ⟶ V)
+    (g : V ⟶ W) :
+    letI := (pieceSemilinearAction hact i s hs U).module
+    letI := (pieceSemilinearAction hact i s hs V).module
+    letI := (pieceSemilinearAction hact i s hs W).module
+    pieceCrossedProductMap hact i s hs (f ≫ g) =
+      (pieceCrossedProductMap hact i s hs g).comp (pieceCrossedProductMap hact i s hs f) := by
+  let := MulSemiringAction.compHom K S.rightHom
+  let := (pieceSemilinearAction hact i s hs U).module
+  let := (pieceSemilinearAction hact i s hs V).module
+  let := (pieceSemilinearAction hact i s hs W).module
+  refine LinearMap.ext fun w ↦ Subtype.ext ?_
+  rw [LinearMap.comp_apply, coe_pieceCrossedProductMap_apply, coe_pieceCrossedProductMap_apply,
+    coe_pieceCrossedProductMap_apply, comp_hom, EquivariantModuleCat.comp_hom, LinearMap.comp_apply]
+
 /-- Take the weight space at `i` as a module over the crossed product of `weightCrossedSystem`. -/
 -- Expose the carrier so that the action and map lemmas apply to vectors of the piece.
 @[expose] noncomputable def pieceCrossedProductFunctor :
@@ -163,17 +189,14 @@ theorem coe_pieceCrossedProductMap_apply {V W : GerbRep.{f, k, x, e, v} S rho} (
     ModuleCat.ofHom (pieceCrossedProductMap hact i s hs f)
   map_id V := by
     let := (pieceSemilinearAction hact i s hs V).module
-    exact ModuleCat.hom_ext <| LinearMap.ext fun w ↦ Subtype.ext <|
-      coe_pieceCrossedProductMap_apply hact i s hs (𝟙 V) w
+    rw [pieceCrossedProductMap_id]
+    exact ModuleCat.ofHom_id
   map_comp {U V W} f g := by
-    let := MulSemiringAction.compHom K S.rightHom
     let := (pieceSemilinearAction hact i s hs U).module
     let := (pieceSemilinearAction hact i s hs V).module
     let := (pieceSemilinearAction hact i s hs W).module
-    refine ModuleCat.hom_ext <| LinearMap.ext fun w ↦ Subtype.ext ?_
-    exact (coe_pieceCrossedProductMap_apply hact i s hs (f ≫ g) w).trans <| .symm <|
-      (coe_pieceCrossedProductMap_apply hact i s hs g _).trans <|
-        congrArg g.hom.hom (coe_pieceCrossedProductMap_apply hact i s hs f w)
+    rw [pieceCrossedProductMap_comp]
+    exact ModuleCat.ofHom_comp _ _
 
 /-- The functor sends a gerb representation to its weight space, with the module structure of
 `pieceSemilinearAction`. -/
