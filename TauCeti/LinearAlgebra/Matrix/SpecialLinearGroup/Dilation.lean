@@ -49,13 +49,21 @@ by hyperbolic distance `|s|`, upward for `s > 0` and downward for `s < 0`.
   a dilation is diagonal.
 * `Matrix.SpecialLinearGroup.exists_dilation_conj_le`: conjugating by a suitable integer power of
   a dilation balances the two off-diagonal entries of a matrix of `SL(2, ℝ)`.
-* `Matrix.SpecialLinearGroup.trace_dilation`, `trace_commutatorElement_dilation`: the trace of a
-  dilation and of its commutator with any matrix of `SL(2, ℝ)`.
+* `Matrix.SpecialLinearGroup.trace_dilation`, `trace_dilation_mul` and
+  `trace_commutatorElement_dilation` give the traces of a dilation, its product with a matrix of
+  `SL(2, ℝ)`, and their commutator.
+* `Matrix.SpecialLinearGroup.off_diag_mul_neg_of_trace_nonneg_of_trace_dilation_mul_nonpos`
+  gives opposite signs for the off-diagonal entries from trace inequalities.
 
 The projective frame-shift identity follows the dilation calculation in
 PaperLib's CollarInequality.lean, distributed under Apache 2.0.
 [Public adaptation](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/Geometry/Hyperbolic/CollarInequality.lean#L471),
 [original file](https://github.com/google-deepmind/formal-papers/blob/e40841e338ca701766205118b02a9f4339ceef94/PaperLib/Geometry/Hyperbolic/CollarInequality.lean).
+
+The trace sign criterion is inspired by the diagonal sign calculation in the public
+low-dimensional topology formalization.
+[Contraction diagonal signs](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Hyperbolic/Reflection/PantsPeripheralDiagonalNormalization.lean#L41-L67),
+[Apache 2.0 license](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE).
 -/
 
 public section
@@ -301,6 +309,13 @@ theorem trace_dilation (s : ℝ) :
       Real.exp (s / 2) + Real.exp (-(s / 2)) := by
   simp [Matrix.trace_fin_two]
 
+/-- The trace of `dilation s * X` is the weighted sum of the diagonal entries of `X`. -/
+theorem trace_dilation_mul (s : ℝ) (X : SL(2, ℝ)) :
+    ((dilation s * X : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace =
+      Real.exp (s / 2) * X 0 0 + Real.exp (-(s / 2)) * X 1 1 := by
+  rw [coe_mul, coe_dilation, ← Matrix.diagonal_vec2, Matrix.trace_fin_two]
+  simp only [Matrix.diagonal_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
+
 open scoped commutatorElement in
 /-- The trace of the commutator of `dilation s` with `X = !![a, b; c, d]` is
 `2 - (exp (s / 2) - exp (-(s / 2))) ^ 2 * (b * c)`. -/
@@ -318,6 +333,21 @@ theorem trace_commutatorElement_dilation (s : ℝ) (X : SL(2, ℝ)) :
     mul_neg]
   linear_combination 2 * h + X 0 1 * X 1 0 * hu + X 0 1 * X 1 0 * hv -
     2 * (X 0 1 * X 1 0) * huv
+
+/-- If `X` has nonnegative trace and `dilation s * X` has nonpositive trace, then the
+off-diagonal entries of `X` have opposite signs. -/
+theorem off_diag_mul_neg_of_trace_nonneg_of_trace_dilation_mul_nonpos {s : ℝ}
+    {X : SL(2, ℝ)} (hX : 0 ≤ (X : Matrix (Fin 2) (Fin 2) ℝ).trace)
+    (hDX : ((dilation s * X : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace ≤ 0) :
+    X 0 1 * X 1 0 < 0 := by
+  rw [Matrix.trace_fin_two] at hX
+  rw [trace_dilation_mul] at hDX
+  have hdiag : X 0 0 * X 1 1 ≤ 0 := by
+    refine le_of_not_gt fun hpos ↦ ?_
+    rcases mul_pos_iff.mp hpos with ⟨ha, hd⟩ | ⟨ha, hd⟩
+    · exact hDX.not_gt (add_pos (mul_pos (Real.exp_pos _) ha) (mul_pos (Real.exp_pos _) hd))
+    · exact hX.not_gt (add_neg ha hd)
+  linarith only [hdiag, X.fin_two_mul_sub_mul_eq_one]
 
 end Matrix.SpecialLinearGroup
 

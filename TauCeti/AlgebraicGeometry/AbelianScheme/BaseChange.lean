@@ -31,14 +31,16 @@ any `f : T ⟶ S`:
   definition. The base change of an equivariant homomorphism is equivariant
   (`TauCeti.AlgebraicGeometry.AbelianScheme.endBaseChange_comp_map`).
 
-It also shows that a regular function on the base change `A ×_K T` of an abelian scheme `A` over a
-field `K` takes equal values at any two points of `A ×_K T` with the same image in `T`
+It also shows that the regular functions on the base change `A ×_K T` of an abelian scheme `A` over
+a field `K` are the regular functions on `T`
+(`TauCeti.AlgebraicGeometry.AbelianScheme.isIso_app_baseChange_toOver_hom`), and that a regular
+function on the base change `A ×_K T` of an abelian scheme `A` over a field `K` takes equal values
+at any two points of `A ×_K T` with the same image in `T`
 (`TauCeti.AlgebraicGeometry.AbelianScheme.appTop_eq_of_comp_snd_eq`). This is the case of
-`TauCeti.AlgebraicGeometry.appTop_eq_of_comp_snd_eq`, for quasi-compact quasi-separated schemes
-over a field with constant global functions: the structure morphism of `A` is proper, and smooth
-with geometrically connected fibres, hence geometrically integral, so the global functions of `A`
-are constant
-(`AlgebraicGeometry.Scheme.Hom.isIso_app_of_universallyClosed_of_geometricallyIntegral`).
+`TauCeti.AlgebraicGeometry.appTop_eq_of_comp_snd_eq`, for quasi-compact quasi-separated schemes over
+a field with constant global functions: the structure morphism of `A` is proper, and smooth with
+geometrically connected fibres, hence geometrically integral, so the global functions of `A` are
+constant (`AlgebraicGeometry.Scheme.Hom.isIso_app_of_universallyClosed_of_geometricallyIntegral`).
 
 ## References
 
@@ -123,6 +125,15 @@ theorem endBaseChange_comp_map {R : Type*} [Semiring R] {ρ : R →+* End (CommG
   exact mapCommGrp_map_comp_eq_comp_of_eq s (hu r)
 
 end Hom
+
+/-- For an abelian scheme `A` over a field `K` and a scheme `T` over `K`, the functions on `A_T`
+over an open subset `U` of `T` are the functions on `U`. -/
+theorem isIso_app_baseChange_toOver_hom {K : Type u} [Field K] (A : AbelianScheme (Spec (.of K)))
+    {T : Scheme.{u}} (q : T ⟶ Spec (.of K)) (U : T.Opens) :
+    IsIso ((A.baseChange q).toOver.hom.app U) :=
+  have : IsIso A.toOver.hom.appTop :=
+    A.toOver.hom.isIso_app_of_universallyClosed_of_geometricallyIntegral ⊤
+  isIso_app_of_isPullback_of_isIso_appTop (A.isPullback_baseChangeπ q) U
 
 /-- **Regular functions on the base change of an abelian scheme over a field are constant along
 the fibres.** For an abelian scheme `A` over a field `K` and a scheme `T` over `K`, a regular

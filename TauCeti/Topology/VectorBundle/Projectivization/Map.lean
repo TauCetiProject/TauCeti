@@ -431,12 +431,9 @@ theorem singularCohomologyMap_modTwoLineClass_of_continuous_tautologicalEquiv
       modTwoLineClass F' E' V' := by
   obtain ⟨u, hu⟩ := (existsUnique_isThomClass_of_subsingleton_units (F := Fin 1 → ℝ)
     (E := TautologicalBundle ℝ F E V) (ZMod 2)).exists
-  have key := (ConcreteCategory.comp_apply _ _ _).symm.trans
-    ((ConcreteCategory.congr_hom (eulerClass_thomPairMapOfFiberwise
-      (R := ModuleCat.of (ZMod 2) (ZMod 2)) (k := ZMod 2) (M := ModuleCat.of (ZMod 2) (ZMod 2))
-      (g := g) hψ (finrank ℝ (Fin 1 → ℝ))) u).trans (ConcreteCategory.comp_apply _ _ _))
   rw [singularCohomologyMap_modTwoLineClass _ hu,
-    modTwoLineClass_eq (hu.thomPairMapOfFiberwise (g := g) hψ), key]
+    modTwoLineClass_eq (hu.thomPairMapOfFiberwise (g := g) hψ),
+    eulerClass_thomPairMapOfFiberwise_apply (g := g) hψ]
   -- Both sides are now the same `finrank_fin_fun ▸` cast of the same class. They differ only in
   -- implicit arguments of the cast, elaborated separately in
   -- `singularCohomologyMap_modTwoLineClass` and in `modTwoLineClass_eq`, which agree by unfolding

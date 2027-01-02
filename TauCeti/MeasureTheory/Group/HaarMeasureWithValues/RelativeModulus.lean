@@ -43,6 +43,8 @@ unimodular it is the modular character of `H`, and then
 * `TauCeti.HaarMeasureWithValues.coe_relativeModulus_apply_eq_relIndex`: the index formula when
   `G` is unimodular.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relativeModulus`: it is a smooth character.
+* `TauCeti.HaarMeasureWithValues.relativeModulus_apply_of_modulus_conj_eq_zpow`: for unimodular
+  `G`, it is `u ^ k` at `x` if conjugation by `x` has modulus `q ^ k` on `H` and `u = q` in `A`.
 * `TauCeti.HaarMeasureWithValues.relativeModulus_eq_modulusChar`: for a parabolic subgroup it is the
   modulus character `δ_P`, if `G` and the Levi quotient are unimodular.
 * `TauCeti.HaarMeasureWithValues.sq_modulusChar_eq_relativeModulus`: under the same
@@ -150,6 +152,18 @@ theorem coe_relativeModulus_apply_eq_relIndex (hG : rightTranslationCharacter A 
   rw [inv_inv, hW] at key
   rw [relativeModulus_eq_inv hU₀ h hH hG, inv_apply, ← map_inv, key]
 
+/-- **The relative modulus in a unimodular group is the modulus of conjugation.** If the character
+of right translation of `G` is trivial at the element `x` of the closed subgroup `H`, for instance
+if `G` is unimodular, the inner automorphism `y ↦ x y x⁻¹` of `H` has modulus `q ^ k`, and the unit
+`u` of `A` is the image of `q`, then the relative modulus of `H` is `u ^ k` at `x`. -/
+theorem relativeModulus_apply_of_modulus_conj_eq_zpow [NonarchimedeanGroup H]
+    [WeaklyLocallyCompactSpace H] {x : H} (hG : rightTranslationCharacter A hU₀ h x = 1) {q : ℕ}
+    {u : Aˣ} (hu : (u : A) = q) {k : ℤ}
+    (hk : ContinuousAut.modulus H (ContinuousAut.conj x) = (q : ℚ≥0) ^ k) :
+    relativeModulus A hU₀ h hH x = u ^ k := by
+  rw [relativeModulus_apply, hG, one_mul, rightTranslationCharacter_apply_eq_zpow _ _ hu hk,
+    zpow_neg, inv_inv]
+
 /-- **The relative modulus of a parabolic subgroup** is its modulus character `δ_P`. Let `P` be a
 closed subgroup of `G`, and let `φ : P → M` be a continuous open homomorphism with kernel `N`, such
 as the projection of a parabolic subgroup onto its Levi quotient. Suppose that the character of
@@ -182,8 +196,7 @@ theorem relativeModulus_eq_modulusChar {P N : Subgroup G} [NonarchimedeanGroup N
     ext n
     rw [Subgroup.inclusion_range, Subgroup.mem_subgroupOf, MonoidHom.mem_ker]
     exact hN n
-  rw [relativeModulus_apply, hG, one_mul,
-    rightTranslationCharacter_apply_eq_zpow _ _ hu hp, zpow_neg, inv_inv,
+  rw [relativeModulus_apply_of_modulus_conj_eq_zpow hU₀ h hP (hG p) hu hp,
     Subgroup.modulusChar_apply_of_conjModulus_eq hPN hq hmod u hk]
 
 /-- **The square of `δ_P^{1/2}` is the relative modulus** `δ_P / δ_G`, for a unit `r` with `r² = q`.

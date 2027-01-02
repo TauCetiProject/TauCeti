@@ -22,9 +22,9 @@ finite projective with its coefficient bidual, using `TauCeti.exists_sum_dual_sm
 The transpose `formTranspose` exchanges the arguments of a pairing and applies `J`;
 its fixed points are the symmetric pairings `symmetricPairings`. On free modules,
 `pairingBasisEquiv` describes the pairings by their values on basis vectors.
-These constructions allow comparison with duality over the opposite ring. For the identity
-involution on a commutative semiring, the coefficient dual is the ordinary dual
-(`formDualTrivialEquiv`).
+These constructions allow comparison with duality over the opposite ring. For an involution of a
+commutative semiring whose second action is multiplication, such as the identity involution, the
+coefficient dual is the ordinary dual (`formDualEquivDual`).
 
 A nonsingular pairing `b : P ≃ D P` has an inverse form `inverseForm` on `D P`, which is symmetric
 and nonsingular when `b` is symmetric, and corresponds to `b` under `b`. The orthogonal sum of two
@@ -574,13 +574,16 @@ theorem inverseForm_prodForm (b : P ≃ₗ[R] J.FormDual P) (b' : Q ≃ₗ[R] J.
 
 end Nonsingular
 
-section Trivial
+section OrdinaryDual
 
 variable {S : Type*} [CommSemiring S] (P : Type*) [AddCommMonoid P] [Module S P]
+  {J : ModuleWithInvolution S S}
 
-/-- For the identity involution on a commutative semiring `S`, the coefficient dual of `P` is the
-ordinary dual `Module.Dual S P`. -/
-def formDualTrivialEquiv : (trivial S S).FormDual P ≃ₗ[S] Module.Dual S P where
+/-- For an involution `J` of a commutative semiring `S` whose second action is multiplication, the
+coefficient dual of `P` is the ordinary dual `Module.Dual S P`. This applies to the identity
+involution, by `secondAction_trivial`. -/
+def formDualEquivDual (hJ : J.secondAction = Module.toModuleEnd S S) :
+    J.FormDual P ≃ₗ[S] Module.Dual S P where
   toFun f := (ofLinearMap _).symm f
   invFun f := ofLinearMap _ f
   left_inv := (ofLinearMap _).apply_symm_apply
@@ -588,20 +591,20 @@ def formDualTrivialEquiv : (trivial S S).FormDual P ≃ₗ[S] Module.Dual S P wh
   map_add' := map_add _
   map_smul' r f := by
     ext x
-    simp
+    simp [hJ]
 
 variable {P}
 
 @[simp]
-theorem formDualTrivialEquiv_apply (f : (trivial S S).FormDual P) (x : P) :
-    formDualTrivialEquiv P f x = f x :=
+theorem formDualEquivDual_apply (hJ : J.secondAction = Module.toModuleEnd S S) (f : J.FormDual P)
+    (x : P) : formDualEquivDual P hJ f x = f x :=
   ofLinearMap_symm_apply f x
 
 @[simp]
-theorem formDualTrivialEquiv_symm_apply (f : Module.Dual S P) (x : P) :
-    (formDualTrivialEquiv P).symm f x = f x :=
+theorem formDualEquivDual_symm_apply (hJ : J.secondAction = Module.toModuleEnd S S)
+    (f : Module.Dual S P) (x : P) : (formDualEquivDual P hJ).symm f x = f x :=
   ofLinearMap_apply f x
 
-end Trivial
+end OrdinaryDual
 
 end TauCeti.ModuleWithInvolution

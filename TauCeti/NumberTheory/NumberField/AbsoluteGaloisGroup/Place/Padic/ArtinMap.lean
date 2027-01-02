@@ -5,35 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Decomposition
-public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.AdicCompletion
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Basic
-import TauCeti.NumberTheory.LocalField.PowerSubgroup.Continuous
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 
 /-!
-# The local Artin map at a place of an algebraic closure
+# The local Artin map at a place of a solvably closed extension
 
-Let `K` be a number field, `Ω` an algebraically closed normal extension of `K`,
+Let `K` be a number field, `Ω` a solvably closed normal extension of `K`,
 `e : Ω →+* ℚ_pᵃˡᵍ` an embedding, and `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` the place of `Ω` it induces, above the
 finite place `v` of `K` induced by `e` on `K`. For `Ω = AlgebraicClosure K`, every place of `Ω`
 above `p` is of this form (`ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`).
 
-The embedding `e` extends to a continuous `ℚ_p`-embedding `K_v → ℚ_pᵃˡᵍ`
-(`RingHom.adicCompletionAlgHom`), over which `ℚ_pᵃˡᵍ` is an algebraic closure of
-`K_v`; this gives a `ℚ_p`-isomorphism `ι : K_vᵃˡᵍ ≃ ℚ_pᵃˡᵍ` extending it
-(`TauCeti.PadicAlgCl.algebraicClosureEquiv`). Conjugation by `ι` identifies `G_{K_v}` with the
-subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `ι(K_v)`, which is the subgroup fixing `e(K)` since `K` is
-dense in `K_v`; and `TauCeti.PadicAlgCl.decompositionSubgroupEquiv` identifies that subgroup with
-the decomposition group `D_A`. The composite is an isomorphism of topological groups
-`G_{K_v} ≃ D_A` (`TauCeti.PadicAlgCl.absoluteGaloisGroupEquivDecompositionSubgroup`), intertwined
-with `e` and `ι`.
+Write `ι : K_vᵃˡᵍ ≃ ℚ_pᵃˡᵍ` for the isomorphism `TauCeti.PadicAlgCl.algebraicClosureEquiv` extending
+`e` on `K`, and `D_A` for the decomposition group of `A`. Conjugation by `ι` gives an isomorphism of
+topological groups `G_{K_v} ≃ D_A`
+(`TauCeti.PadicAlgCl.absoluteGaloisGroupEquivDecompositionSubgroup`).
 
 Transporting the geometric local Artin map of `K_v` along it gives
 
@@ -74,23 +65,11 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
 
 ## Main definitions
 
-* `TauCeti.PadicAlgCl.algebraicClosureEquiv K e`: a `ℚ_p`-isomorphism `K_vᵃˡᵍ ≃ ℚ_pᵃˡᵍ` extending
-  the extension `RingHom.adicCompletionAlgHom` of `e` to `K_v`.
-* `TauCeti.PadicAlgCl.toAlgebraicClosureAdicCompletion K e`: the `K`-embedding
-  `ι⁻¹ ∘ e : Ω → K_vᵃˡᵍ`.
-* `TauCeti.PadicAlgCl.absoluteGaloisGroupEquivDecompositionSubgroup K e`: the isomorphism of
-  topological groups `G_{K_v} ≃ D_A`.
 * `TauCeti.PadicAlgCl.geometricArtinMapAt K e`: the local Artin map `K_vˣ →* D_A^ab` at the place
   `A`, in the geometric normalization.
 
 ## Main results
 
-* `TauCeti.PadicAlgCl.fixingSubgroup_fieldRange_algebraicClosureEquiv`: the subgroup of
-  `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `ι(K_v)` is the subgroup fixing `e(K)`.
-* `TauCeti.PadicAlgCl.apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply`: the image of
-  `τ ∈ G_{K_v}` in `D_A` acts on `Ω` as `ι ∘ τ ∘ ι⁻¹` acts on `e(Ω)`.
-* `toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply`:
-  `ι⁻¹ ∘ e` carries the action of `D_A` on `Ω` to the action of `G_{K_v}` on `K_vᵃˡᵍ`.
 * `TauCeti.PadicAlgCl.geometricArtinMapAt_eq_mk`: `Art_A(x)` is the class of the image in `D_A` of
   any representative of the geometric local Artin symbol of `x`.
 * `TauCeti.PadicAlgCl.residue_absoluteGaloisGroupEquivDecompositionSubgroup_smul_eq_pow`,
@@ -103,6 +82,8 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
 * `TauCeti.PadicAlgCl.restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow`: an
   element of `G_{K_v}` acting at `A` as `y ↦ y ^ (q_v ^ n)` is an `n`-th Frobenius power on the
   maximal unramified extension.
+* `TauCeti.PadicAlgCl.isArithFrobeniusLift_iff_residue_smul_eq_pow`: the arithmetic Frobenius lifts
+  in `G_{K_v}` are the elements acting at `A` as `y ↦ y ^ q_v`.
 * `TauCeti.PadicAlgCl.exists_normalizedValuation_eq_and_geometricArtinMapAt_eq`,
   `TauCeti.PadicAlgCl.exists_valuation_eq_one_and_geometricArtinMapAt_eq`,
   `TauCeti.PadicAlgCl.exists_isUniformizer_and_geometricArtinMapAt_eq`: if `g⁻¹` acts at `A` as
@@ -111,9 +92,6 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
   symbols of units, inverse Frobenius elements symbols of uniformizers.
 * `TauCeti.PadicAlgCl.continuous_geometricArtinMapAt`,
   `TauCeti.PadicAlgCl.denseRange_geometricArtinMapAt`: `Art_A` is continuous with dense image.
-* `MonoidHom.continuous_topologicalAbelianization_decompositionSubgroup`: every group
-  homomorphism `K_vˣ →* D_A^ab` is continuous
-  (`MonoidHom.continuous_of_isNonarchimedeanLocalField`).
 
 ## Provenance
 
@@ -124,8 +102,7 @@ and Tau Ceti's geometric local Artin map, of `New.artinAt` and
 `New.IsPlaceOver.exists_mem_inertiaGroup_localArtin_eq`, with converses
 `New.IsPlaceOver.exists_localArtin_eq_of_isFrob_pow`,
 `New.IsPlaceOver.exists_localArtin_eq_of_mem_inertiaGroup` and
-`New.IsPlaceOver.exists_localArtin_eq_of_isFrob`, and the automatic continuity is that of
-`New.continuous_hom_locField_units`, in
+`New.IsPlaceOver.exists_localArtin_eq_of_isFrob`, in
 `grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The map is transported here along
@@ -142,130 +119,6 @@ open IsDedekindDomain IntermediateField NumberField PadicAlgCl
 namespace TauCeti.PadicAlgCl
 
 attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver
-
-section Galois
-
-variable {p : ℕ} [Fact p.Prime] (K : Type*) [Field K] [NumberField K] {Ω : Type*} [Field Ω]
-  [Algebra K Ω] (e : Ω →+* PadicAlgCl p)
-
-local notation "Kᵥ" =>
-  HeightOneSpectrum.adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p)
-
-/-- `ℚ_pᵃˡᵍ` as an algebra over `K_v` through the extension of `e` to `K_v`. -/
-private abbrev adicCompletionAlgebra : Algebra Kᵥ (PadicAlgCl p) :=
-  ((e.comp (algebraMap K Ω)).adicCompletionAlgHom p).toRingHom.toAlgebra
-
-private theorem isScalarTower_adicCompletionAlgebra :
-    letI := adicCompletionAlgebra K e
-    IsScalarTower ℚ_[p] Kᵥ (PadicAlgCl p) :=
-  letI := adicCompletionAlgebra K e
-  IsScalarTower.of_algebraMap_eq fun x ↦
-    (((e.comp (algebraMap K Ω)).adicCompletionAlgHom p).commutes x).symm
-
-private theorem isAlgClosure_adicCompletionAlgebra :
-    letI := adicCompletionAlgebra K e
-    IsAlgClosure Kᵥ (PadicAlgCl p) :=
-  letI := adicCompletionAlgebra K e
-  haveI := isScalarTower_adicCompletionAlgebra K e
-  ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := ℚ_[p]) _⟩
-
-/-- **`ℚ_pᵃˡᵍ` as an algebraic closure of `K_v`.** A `ℚ_p`-isomorphism from the algebraic closure
-of `K_v` onto `ℚ_pᵃˡᵍ` that restricts to the extension `RingHom.adicCompletionAlgHom` of `e` on
-`K_v` (`TauCeti.PadicAlgCl.algebraicClosureEquiv_algebraMap`). -/
-def algebraicClosureEquiv : AlgebraicClosure Kᵥ ≃ₐ[ℚ_[p]] PadicAlgCl p :=
-  letI := adicCompletionAlgebra K e
-  haveI := isScalarTower_adicCompletionAlgebra K e
-  haveI := isAlgClosure_adicCompletionAlgebra K e
-  (IsAlgClosure.equiv Kᵥ (AlgebraicClosure Kᵥ) (PadicAlgCl p)).restrictScalars ℚ_[p]
-
-/-- `algebraicClosureEquiv K e` restricts to the extension of `e` on `K_v`. -/
-@[simp]
-theorem algebraicClosureEquiv_algebraMap (x : Kᵥ) :
-    algebraicClosureEquiv K e (algebraMap Kᵥ (AlgebraicClosure Kᵥ) x) =
-      (e.comp (algebraMap K Ω)).adicCompletionAlgHom p x := by
-  unfold algebraicClosureEquiv
-  -- the `K_v`-algebra structure of the definition, whose `algebraMap` is the extension of `e`
-  let := adicCompletionAlgebra K e
-  exact AlgEquiv.commutes _ x
-
-/-- **`Ω` inside the algebraic closure of `K_v`.** The `K`-embedding `ι⁻¹ ∘ e : Ω → K_vᵃˡᵍ`, where
-`ι = algebraicClosureEquiv K e`. -/
-def toAlgebraicClosureAdicCompletion : Ω →ₐ[K] AlgebraicClosure Kᵥ where
-  toRingHom := (algebraicClosureEquiv K e).symm.toRingEquiv.toRingHom.comp e
-  commutes' k := (AlgEquiv.symm_apply_eq _).mpr <| by
-    rw [IsScalarTower.algebraMap_apply K Kᵥ (AlgebraicClosure Kᵥ),
-      algebraicClosureEquiv_algebraMap, RingHom.adicCompletionAlgHom_algebraMap, RingHom.comp_apply]
-
-/-- `toAlgebraicClosureAdicCompletion K e` is `ι⁻¹ ∘ e`, where `ι = algebraicClosureEquiv K e`. -/
-@[simp]
-theorem toAlgebraicClosureAdicCompletion_apply (x : Ω) :
-    toAlgebraicClosureAdicCompletion K e x = (algebraicClosureEquiv K e).symm (e x) :=
-  (rfl)
-
-/-- **The Galois group over `ι(K_v)` is the Galois group over `e(K)`.** The subgroup of
-`Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing the image of `K_v` under `algebraicClosureEquiv K e` is the subgroup
-fixing `e(K)`. -/
-theorem fixingSubgroup_fieldRange_algebraicClosureEquiv :
-    ((algebraicClosureEquiv K e : AlgebraicClosure Kᵥ →ₐ[ℚ_[p]] PadicAlgCl p).comp
-        (IsScalarTower.toAlgHom ℚ_[p] Kᵥ (AlgebraicClosure Kᵥ))).fieldRange.fixingSubgroup =
-      (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))).fixingSubgroup := by
-  ext g
-  rw [mem_fixingSubgroup_adjoin_range_iff_of_denseRange K e
-    (HeightOneSpectrum.denseRange_algebraMap K _)
-    ((e.comp (algebraMap K Ω)).continuous_adicCompletionAlgHom p)
-    ((e.comp (algebraMap K Ω)).adicCompletionAlgHom_algebraMap p),
-    IntermediateField.mem_fixingSubgroup_iff]
-  simp
-
-variable [Normal K Ω] [IsAlgClosed Ω]
-
-/-- **The decomposition group at a place of `Ω` as the absolute Galois group of the completion.**
-For the place `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` of `Ω` above the place `v` of `K` induced by `e`, the
-isomorphism of topological groups `G_{K_v} ≃ D_A` sending `τ` to the automorphism of `Ω` that
-`e` intertwines with `ι ∘ τ ∘ ι⁻¹`, where `ι = algebraicClosureEquiv K e`
-(`TauCeti.PadicAlgCl.apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply`). -/
-def absoluteGaloisGroupEquivDecompositionSubgroup :
-    Field.absoluteGaloisGroup Kᵥ ≃ₜ*
-      ((integerValuationSubring p).comap e).decompositionSubgroup K :=
-  ((algebraicClosureEquiv K e).restrictScalarsAutCongr Kᵥ).trans <|
-    ({ MulEquiv.subgroupCongr (fixingSubgroup_fieldRange_algebraicClosureEquiv K e) with
-        continuous_toFun := continuous_subtypeVal.subtype_mk _
-        continuous_invFun := continuous_subtypeVal.subtype_mk _ } :
-      _ ≃ₜ* _).trans (decompositionSubgroupEquiv K e).symm
-
-/-- `decompositionSubgroupEquiv K e` takes the image of `τ ∈ G_{K_v}` in `D_A` to the conjugate
-`ι ∘ τ ∘ ι⁻¹`, where `ι = algebraicClosureEquiv K e`. -/
-@[simp]
-theorem coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup
-    (τ : Field.absoluteGaloisGroup Kᵥ) :
-    (decompositionSubgroupEquiv K e (absoluteGaloisGroupEquivDecompositionSubgroup K e τ) :
-      PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) =
-      ((algebraicClosureEquiv K e).restrictScalarsAutCongr Kᵥ τ : _) :=
-  congrArg Subtype.val ((decompositionSubgroupEquiv K e).apply_symm_apply _)
-
-/-- The image in `D_A` of `τ ∈ G_{K_v}` acts on `Ω` as `ι ∘ τ ∘ ι⁻¹` acts on `e(Ω)`, where
-`ι = algebraicClosureEquiv K e`. -/
-@[simp]
-theorem apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply
-    (τ : Gal(AlgebraicClosure Kᵥ/Kᵥ)) (x : Ω) :
-    e ((absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) x) =
-      algebraicClosureEquiv K e (τ ((algebraicClosureEquiv K e).symm (e x))) := by
-  rw [← decompositionSubgroupEquiv_apply_apply,
-    coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup K e τ]
-  exact AlgEquiv.restrictScalarsAutCongr_apply_apply _ (algebraicClosureEquiv K e) τ (e x)
-
-/-- The embedding `ι⁻¹ ∘ e : Ω → K_vᵃˡᵍ` carries the action of `D_A` on `Ω` to the action of
-`G_{K_v}` on `K_vᵃˡᵍ`, along `absoluteGaloisGroupEquivDecompositionSubgroup`. -/
-theorem toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply
-    (τ : Gal(AlgebraicClosure Kᵥ/Kᵥ)) (x : Ω) :
-    toAlgebraicClosureAdicCompletion K e
-        ((absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) x) =
-      τ (toAlgebraicClosureAdicCompletion K e x) := by
-  rw [toAlgebraicClosureAdicCompletion_apply, toAlgebraicClosureAdicCompletion_apply,
-    AlgEquiv.symm_apply_eq]
-  exact apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ x
-
-end Galois
 
 section FrobeniusInertia
 
@@ -323,7 +176,7 @@ private theorem apply_eq_pow_of_isFrob_restrictScalarsAutCongr {τ : Field.absol
     (by rw [ι.symm_apply_apply])).symm.trans ((hτ.smul_eq_pow_of_pow_eq_one _ _ hN hy).trans
       (map_pow ι x n).symm))
 
-variable [Normal K Ω] [IsAlgClosed Ω]
+variable [Normal K Ω] [IsSolvablyClosed Ω]
 
 /-- **Frobenius lifts go to Frobenius elements at `A`.** The image in `D_A` of an arithmetic
 Frobenius lift `τ ∈ G_{K_v}` acts on the residue field of `A` as `y ↦ y ^ q_v`, where `q_v` is the
@@ -365,12 +218,23 @@ theorem restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow
   rw [← coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup]
   exact (isFrob_decompositionSubgroupEquiv_iff K e _ _).mpr hτ
 
+/-- **Frobenius lifts are the Frobenius elements at `A`.** An element `τ ∈ G_{K_v}` is an arithmetic
+Frobenius lift exactly when its image in `D_A` acts on the residue field of `A` as `y ↦ y ^ q_v`. -/
+theorem isArithFrobeniusLift_iff_residue_smul_eq_pow {τ : Field.absoluteGaloisGroup Kᵥ} :
+    IsArithFrobeniusLift Kᵥ τ ↔ ∀ y : (integerValuationSubring p).comap e,
+      IsLocalRing.residue _ (absoluteGaloisGroupEquivDecompositionSubgroup K e τ • y) =
+        IsLocalRing.residue _ y ^ Nat.card 𝓀[Kᵥ] :=
+  ⟨residue_absoluteGaloisGroupEquivDecompositionSubgroup_smul_eq_pow K e, fun h ↦
+    isArithFrobeniusLift_def.2 <| by
+      simpa using restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow K e (n := 1)
+        (by simpa using h)⟩
+
 end FrobeniusInertia
 
 section ArtinMap
 
 variable {p : ℕ} [Fact p.Prime] (K : Type) [Field K] [NumberField K] {Ω : Type*} [Field Ω]
-  [Algebra K Ω] [Normal K Ω] [IsAlgClosed Ω] (e : Ω →+* PadicAlgCl p)
+  [Algebra K Ω] [Normal K Ω] [IsSolvablyClosed Ω] (e : Ω →+* PadicAlgCl p)
 
 local notation "Kᵥ" =>
   HeightOneSpectrum.adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p)
@@ -423,17 +287,6 @@ theorem continuous_geometricArtinMapAt : Continuous (geometricArtinMapAt K e) :=
 theorem denseRange_geometricArtinMapAt : DenseRange (geometricArtinMapAt K e) :=
   let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
   j.surjective.denseRange.comp (ClassFieldTheory.denseRange_geometricArtinMap Kᵥ) j.continuous
-
-/-- **Automatic continuity at a place.** Every group homomorphism `K_vˣ →* D_A^ab` is continuous.
--/
-theorem _root_.MonoidHom.continuous_topologicalAbelianization_decompositionSubgroup
-    (f : (Kᵥ)ˣ →* TopologicalAbelianization
-      (((integerValuationSubring p).comap e).decompositionSubgroup K)) :
-    Continuous f := by
-  -- transport to `G_{K_v}^ab`, the abelianization of a profinite group
-  let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
-  exact j.symm.toHomeomorph.comp_continuous_iff.mp
-    (j.symm.toMulEquiv.toMonoidHom.comp f).continuous_of_isNonarchimedeanLocalField
 
 open _root_.ValuativeRel in
 /-- **Uniformizers go to inverse Frobenius elements.** For a uniformizer `π` of `K_v`, `Art_A(π)`
