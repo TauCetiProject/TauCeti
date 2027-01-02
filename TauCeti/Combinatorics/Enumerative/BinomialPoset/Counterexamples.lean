@@ -254,28 +254,6 @@ theorem not_isReducedFun_zeta_sq_prod_nat (K : Type*) [Semiring K] [IsLeftCancel
 
 /-! ### Products and Segre products of finite subsets -/
 
-/-- For every pair of types `α` and `β`, the product order on `Finset α × Finset β`, graded by the
-sum of cardinalities, is not binomial with factorial function `n ↦ (n!) ^ 2` (compare
-`isBinomialPoset_prod_finset`, which gives factorial function `n ↦ n!`). -/
-theorem not_isBinomialPoset_prod_finset_factorial_sq (α β : Type*) [DecidableEq α]
-    [DecidableEq β] :
-    ¬ IsBinomialPoset (Finset α × Finset β) fun n => n.factorial ^ 2 := by
-  intro hs
-  by_cases hαβ : Infinite (α ⊕ β)
-  · -- When `α ⊕ β` is infinite, the product is binomial with factorial function `n ↦ n!`, and
-    -- `2! ≠ (2!) ^ 2`.
-    have hfun := (isBinomialPoset_prod_finset α β).unique hs
-    have h2 := congrFun hfun 2
-    norm_num at h2
-  · -- When `α ⊕ β` is finite, the product is finite and has no infinite chain.
-    have hfin : Finite (α ⊕ β) := not_infinite_iff_finite.1 hαβ
-    have hα : Finite α := hfin.of_injective Sum.inl Sum.inl_injective
-    have hβ : Finite β := hfin.of_injective Sum.inr Sum.inr_injective
-    let : Fintype α := Fintype.ofFinite α
-    let : Fintype β := Fintype.ofFinite β
-    obtain ⟨f⟩ := hs.infinite_chain
-    exact not_injective_infinite_finite f f.injective
-
 /-- In the product order on `Finset α × Finset β`, every interval `[s, t]` has
 `(grade ℕ t - grade ℕ s)!` maximal chains. -/
 theorem natCard_flag_Icc_prod_finset (α β : Type*)
@@ -291,6 +269,18 @@ theorem natCard_flag_Icc_prod_finset (α β : Type*)
   have hs : #(e.symm s) = grade ℕ s := by
     rw [← Finset.grade_eq, ← e.grade_apply (e.symm s), e.apply_symm_apply]
   rw [ht, hs]
+
+/-- For every pair of types `α` and `β`, the product order on `Finset α × Finset β`, graded by the
+sum of cardinalities, is not binomial with factorial function `n ↦ (n!) ^ 2` (compare
+`isBinomialPoset_prod_finset`, which gives factorial function `n ↦ n!`). -/
+theorem not_isBinomialPoset_prod_finset_factorial_sq (α β : Type*) [DecidableEq α]
+    [DecidableEq β] :
+    ¬ IsBinomialPoset (Finset α × Finset β) fun n => n.factorial ^ 2 := by
+  intro hs
+  have h : IsBinomialPoset (Finset α × Finset β) Nat.factorial :=
+    ⟨hs.infinite_chain, fun _ _ hst => natCard_flag_Icc_prod_finset α β hst⟩
+  have h2 := congrFun (h.unique hs) 2
+  norm_num at h2
 
 /-- In the product order on `Finset α × Finset β`, every interval of length two has two maximal
 chains: one in which the first component grows first, and one in which the second component does. -/

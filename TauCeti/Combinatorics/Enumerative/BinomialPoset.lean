@@ -49,6 +49,8 @@ closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s`
 * `TauCeti.isBinomialPoset_iff_card_atoms_mul`: a poset is binomial with factorial function `B`
   exactly when it contains an infinite chain, `B 0 = 1`, and for every `n`-interval with `n > 0` the
   number of atoms times `B (n - 1)` is `B n`.
+* `TauCeti.natCard_flag_Icc_eq_of_card_atoms_mul`: a locally finite `ℕ`-graded partial order with
+  `B 0 = 1` and the same atom recurrence has `B n` flags on every `n`-interval.
 * `TauCeti.isBinomialPoset_nat`: `ℕ` is a binomial poset with factorial function `1`.
 * `TauCeti.isBinomialPoset_finset`: the finite subsets of an infinite type form a binomial poset
   with factorial function `n!`.
@@ -59,7 +61,6 @@ closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s`
 * `TauCeti.isBinomialPoset_prod_finset`: the product of the finite subsets of two types whose
   disjoint sum is infinite is a binomial poset with factorial function `n ↦ n!`.
 * `Finset.natCard_flag_Icc`: an interval `[s, t]` of finite subsets has `(#t - #s)!` flags.
-* `Finset.natCard_flag_Icc_eq_two`: a length-two interval of finite subsets has two flags.
 
 ## References
 
@@ -253,6 +254,38 @@ theorem factorial_pow_dvd_factorial_mul (h : IsBinomialPoset P B) (k n : ℕ) :
 
 end IsBinomialPoset
 
+/-- If `B 0 = 1` and every non-degenerate interval `[s, t]` of a locally finite order graded by
+`ℕ` satisfies the atom recurrence
+`#{u ∈ [s, t] | s ⋖ u} * B (length - 1) = B length`, then every interval `[s, t]` has
+`B (grade ℕ t - grade ℕ s)` flags. -/
+theorem natCard_flag_Icc_eq_of_card_atoms_mul {P : Type*} [PartialOrder P]
+    [LocallyFiniteOrder P] [GradeOrder ℕ P] [∀ s : P, DecidablePred (s ⋖ ·)] {B : ℕ → ℕ}
+    (h0 : B 0 = 1)
+    (hB : ∀ s t : P, s < t →
+      #{u ∈ Finset.Icc s t | s ⋖ u} * B (grade ℕ t - grade ℕ s - 1) =
+        B (grade ℕ t - grade ℕ s))
+    {s t : P} (hst : s ≤ t) :
+    Nat.card (Flag (Set.Icc s t)) = B (grade ℕ t - grade ℕ s) := by
+  classical
+  induction hn : grade ℕ t - grade ℕ s using Nat.strong_induction_on generalizing s with
+  | ind n ih =>
+    obtain rfl | hlt := hst.eq_or_lt
+    · rw [(WCovBy.refl s).natCard_flag_Icc, ← hn, Nat.sub_self, h0]
+    rw [hlt.natCard_flag_Icc_eq_sum_covBy]
+    have hterm : ∀ u ∈ (Finset.Icc s t).filter (fun u => s ⋖ u),
+        Nat.card (Flag (Set.Icc u t)) = B (grade ℕ t - grade ℕ s - 1) := by
+      intro u hu
+      obtain ⟨huIcc, hsu⟩ := Finset.mem_filter.1 hu
+      have hut := (Finset.mem_Icc.1 huIcc).2
+      have hsub : grade ℕ t - grade ℕ u < n := by
+        rw [← hn]
+        have := hsu.grade_eq_add_one
+        have hle : grade ℕ u ≤ grade ℕ t := grade_mono hut
+        omega
+      rw [ih _ hsub hut rfl, hsu.grade_eq_add_one, Nat.sub_sub]
+    rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul, ← hn]
+    exact hB s t hlt
+
 /-- A locally finite poset with a least element, graded by `ℕ`, is a binomial poset with factorial
 function `B` exactly when it contains an infinite chain, `B 0 = 1`, and for every interval `[s, t]`
 of length `n > 0` the number of atoms, the elements covering `s`, times `B (n - 1)` is `B n`. -/
@@ -262,19 +295,7 @@ theorem isBinomialPoset_iff_card_atoms_mul {P : Type*} [PartialOrder P] [OrderBo
       #{u ∈ Icc s t | s ⋖ u} * B (grade ℕ t - grade ℕ s - 1) = B (grade ℕ t - grade ℕ s) := by
   refine ⟨fun h ↦ ⟨h.infinite_chain, h.factorial_zero, fun s t ↦ h.card_atoms_mul⟩,
     fun ⟨hchain, h0, hB⟩ ↦ ⟨hchain, fun s t hst ↦ ?_⟩⟩
-  -- Induction on the length of `[s, t]`: count the flags of `[s, t]` by the atom they contain.
-  induction hn : grade ℕ t - grade ℕ s using Nat.strong_induction_on generalizing s with
-  | ind n ih =>
-    obtain rfl | hlt := hst.eq_or_lt
-    · rw [(WCovBy.refl s).natCard_flag_Icc, ← hn, Nat.sub_self, h0]
-    have hgrade := grade_strictMono (𝕆 := ℕ) hlt
-    rw [hst.natCard_flag_Icc_eq_sum (Nat.le_succ _) hgrade, ← hn, ← hB s t hlt,
-      ← filter_congr fun u hu ↦ (mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one]
-    refine sum_const_nat fun u hu ↦ ?_
-    obtain ⟨hu, hsu⟩ := mem_filter.1 hu
-    have hu' := hsu.grade_eq_add_one
-    rw [hsu.wcovBy.natCard_flag_Icc, one_mul, ih _ (by lia) u (mem_Icc.1 hu).2 rfl,
-      hu', Nat.sub_sub]
+  exact natCard_flag_Icc_eq_of_card_atoms_mul h0 hB hst
 
 /-- The natural numbers form a binomial poset, in which every interval has one maximal chain. -/
 theorem isBinomialPoset_nat : IsBinomialPoset ℕ fun _ ↦ 1 where
@@ -289,40 +310,24 @@ namespace Finset
 theorem natCard_flag_Icc {α : Type*} {s t : Finset α} (hst : s ≤ t) :
     Nat.card (Flag (Set.Icc s t)) = (#t - #s).factorial := by
   classical
-  suffices ∀ n (s t : Finset α), #t - #s = n → s ≤ t →
-      Nat.card (Flag (Set.Icc s t)) = n.factorial by
-    exact this _ s t rfl hst
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro s t hn hst
-    obtain rfl | hlt := hst.eq_or_lt
-    · have hn0 : n = 0 := by simpa using hn.symm
-      subst n
-      rw [(WCovBy.refl s).natCard_flag_Icc, Nat.sub_self, Nat.factorial_zero]
-    · have hcard_lt : #s < #t := Finset.card_lt_card hlt
-      have hpos : 0 < n := by rw [← hn]; exact Nat.sub_pos_of_lt hcard_lt
-      have hgrade_lt : grade ℕ s < grade ℕ t := by
-        simpa only [Finset.grade_eq] using hcard_lt
-      rw [hst.natCard_flag_Icc_eq_sum_covBy hgrade_lt]
-      have hcard : #{u ∈ Finset.Icc s t | s ⋖ u} = n := by
-        have hisfilter : {u ∈ Finset.Icc s t | s ⋖ u} =
-            {u ∈ Finset.Icc s t | #u = #s + 1} := by
-          refine Finset.filter_congr fun u hu => ?_
-          rw [(Finset.mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one, Finset.grade_eq, Finset.grade_eq]
-        rw [hisfilter, Finset.card_filter_Icc_card_eq hst (n := #s + 1) (Nat.le_succ _),
-          Nat.add_sub_cancel_left, Nat.choose_one_right, ← hn]
-      have hterm : ∀ u ∈ (Finset.Icc s t).filter (fun u => s ⋖ u),
-          Nat.card (Flag (Set.Icc u t)) = (n - 1).factorial := by
-        intro u hu
-        obtain ⟨huIcc, hsu⟩ := Finset.mem_filter.1 hu
-        have hut := (Finset.mem_Icc.1 huIcc).2
-        have hucard : #u = #s + 1 := by
-          have := hsu.grade_eq_add_one
-          simpa only [Finset.grade_eq] using this
-        have hsub : #t - #u = n - 1 := by omega
-        rw [ih (#t - #u) (by omega) u t rfl hut, hsub]
-      rw [Finset.sum_const_nat hterm, hcard, Nat.mul_factorial_pred hpos.ne']
+  have hB : ∀ s t : Finset α, s < t →
+      #{u ∈ Finset.Icc s t | s ⋖ u} * (grade ℕ t - grade ℕ s - 1).factorial =
+        (grade ℕ t - grade ℕ s).factorial := by
+    intro s t hst
+    have hcard_lt : #s < #t := Finset.card_lt_card hst
+    have hpos : 0 < #t - #s := Nat.sub_pos_of_lt hcard_lt
+    have hgrade : grade ℕ t - grade ℕ s = #t - #s := by simp only [Finset.grade_eq]
+    have hcard : #{u ∈ Finset.Icc s t | s ⋖ u} = #t - #s := by
+      have hisfilter : {u ∈ Finset.Icc s t | s ⋖ u} =
+          {u ∈ Finset.Icc s t | #u = #s + 1} := by
+        refine Finset.filter_congr fun u hu => ?_
+        rw [(Finset.mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one, Finset.grade_eq, Finset.grade_eq]
+      rw [hisfilter, Finset.card_filter_Icc_card_eq hst.le (n := #s + 1) (Nat.le_succ _),
+        Nat.add_sub_cancel_left, Nat.choose_one_right]
+    rw [hgrade, hcard, Nat.mul_factorial_pred hpos.ne']
+  rw [TauCeti.natCard_flag_Icc_eq_of_card_atoms_mul (B := fun n => n.factorial)
+    Nat.factorial_zero hB hst]
+  simp only [Finset.grade_eq]
 
 end Finset
 
@@ -405,17 +410,3 @@ theorem isBinomialPoset_prod_finset (α β : Type*) [DecidableEq α] [DecidableE
   (Finset.sumEquiv (α := α) (β := β)).isBinomialPoset (isBinomialPoset_finset (α ⊕ β))
 
 end TauCeti
-
-namespace Finset
-
-/-- Every length-two interval `[s, t]` of finite subsets of a type has two flags: the two maximal
-chains through the two sets of size `#s + 1` in the interval. -/
-theorem natCard_flag_Icc_eq_two {α : Type*} {s t : Finset α}
-    (hst : s ≤ t) (hgrade : grade ℕ t = grade ℕ s + 2) :
-    Nat.card (Flag (Set.Icc s t)) = 2 := by
-  rw [Finset.natCard_flag_Icc hst]
-  have ht : #t = #s + 2 := by simpa only [Finset.grade_eq] using hgrade
-  rw [ht, Nat.add_sub_cancel_left]
-  decide
-
-end Finset

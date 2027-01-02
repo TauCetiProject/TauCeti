@@ -206,6 +206,7 @@ theorem WCovBy.natCard_flag_Icc {α : Type*} [Preorder α] {a b : α} (h : a ⩿
   exact Nat.card_unique
 
 /-- An order isomorphism preserves the number of flags of a closed interval. -/
+@[simp]
 theorem OrderIso.natCard_flag_Icc {P Q : Type*} [Preorder P] [Preorder Q] (e : P ≃o Q)
     (a b : P) :
     Nat.card (Flag (Set.Icc (e a) (e b))) = Nat.card (Flag (Set.Icc a b)) := by

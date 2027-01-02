@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.Grade
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Order.Flag.Grade
 
 /-!
@@ -140,103 +139,324 @@ theorem card_filter_covBy_Icc [LocallyFiniteOrder P] [LocallyFiniteOrder Q]
   simp only [Finset.mem_product, Finset.mem_filter] at hu
   rw [hu.1.2.grade_eq_add_one, hu.2.2.grade_eq_add_one, s.property]
 
-private theorem sum_filter_covBy_Icc_mul [LocallyFiniteOrder P] [LocallyFiniteOrder Q]
-    [LocallyFiniteOrder (SegreProduct P Q)]
-    (s t : SegreProduct P Q) (f : P → ℕ) (g : Q → ℕ)
-    [DecidablePred (s ⋖ ·)]
-    [DecidablePred ((s : P × Q).1 ⋖ ·)]
-    [DecidablePred ((s : P × Q).2 ⋖ ·)] :
-    (∑ u ∈ (Finset.Icc s t).filter (fun u => s ⋖ u),
-        f ((u : P × Q).1) * g ((u : P × Q).2)) =
-      (∑ u ∈ (Finset.Icc (s : P × Q).1 (t : P × Q).1).filter
-          (fun u => (s : P × Q).1 ⋖ u), f u) *
-        (∑ v ∈ (Finset.Icc (s : P × Q).2 (t : P × Q).2).filter
-          (fun v => (s : P × Q).2 ⋖ v), g v) := by
-  classical
-  have h : (∑ u ∈ (Finset.Icc s t).filter (fun u => s ⋖ u),
-        f ((u : P × Q).1) * g ((u : P × Q).2)) =
-      ∑ p ∈ (Finset.Icc (s : P × Q).1 (t : P × Q).1).filter
-          (fun u => (s : P × Q).1 ⋖ u) ×ˢ
-        (Finset.Icc (s : P × Q).2 (t : P × Q).2).filter
-          (fun v => (s : P × Q).2 ⋖ v), f p.1 * g p.2 := by
-    refine Finset.sum_bij (fun (u : SegreProduct P Q) _ => ((u : P × Q).1, (u : P × Q).2))
-      ?_ ?_ ?_ ?_
-    · intro u hu
-      obtain ⟨huIcc, hcov⟩ := Finset.mem_filter.1 hu
-      obtain ⟨hsu, hut⟩ := Finset.mem_Icc.1 huIcc
-      have hsu₁ := (SegreProduct.le_iff.1 hsu).1
-      have hsu₂ := (SegreProduct.le_iff.1 hsu).2
-      have hut₁ := (SegreProduct.le_iff.1 hut).1
-      have hut₂ := (SegreProduct.le_iff.1 hut).2
-      have hcov₁ := (SegreProduct.covBy_iff.1 hcov).1
-      have hcov₂ := (SegreProduct.covBy_iff.1 hcov).2
-      exact Finset.mem_product.2
-        ⟨Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨hsu₁, hut₁⟩, hcov₁⟩,
-          Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨hsu₂, hut₂⟩, hcov₂⟩⟩
-    · intro u _ v _ huv
-      exact Subtype.ext (Prod.ext (congrArg Prod.fst huv) (congrArg Prod.snd huv))
-    · intro p hp
-      obtain ⟨hp1, hp2⟩ := Finset.mem_product.1 hp
-      obtain ⟨hp1Icc, hp1cov⟩ := Finset.mem_filter.1 hp1
-      obtain ⟨hp2Icc, hp2cov⟩ := Finset.mem_filter.1 hp2
-      have hgrade_eq : grade ℕ p.1 = grade ℕ p.2 := by
-        rw [hp1cov.grade_eq_add_one, hp2cov.grade_eq_add_one, s.property]
-      have hp1le := Finset.mem_Icc.1 hp1Icc
-      have hp2le := Finset.mem_Icc.1 hp2Icc
-      refine ⟨⟨p, hgrade_eq⟩,
-        Finset.mem_filter.2 ⟨Finset.mem_Icc.2
-          ⟨SegreProduct.le_iff.2 ⟨hp1le.1, hp2le.1⟩,
-            SegreProduct.le_iff.2 ⟨hp1le.2, hp2le.2⟩⟩,
-          SegreProduct.covBy_iff.2 ⟨hp1cov, hp2cov⟩⟩, rfl⟩
-    · intro u _
-      rfl
-  rw [h, Finset.sum_product, Finset.sum_mul_sum]
+private def projFst {s t : SegreProduct P Q} (x : Set.Icc s t) :
+    Set.Icc (s : P × Q).1 (t : P × Q).1 :=
+  ⟨((x.val : SegreProduct P Q) : P × Q).1, by
+    have hx := x.property
+    exact ⟨(le_iff.1 hx.1).1, (le_iff.1 hx.2).1⟩⟩
+
+private lemma projFst_mono {s t : SegreProduct P Q} :
+    Monotone (projFst (P := P) (Q := Q) (s := s) (t := t)) := by
+  intro x y h
+  have h' : x.val ≤ y.val := h
+  exact (le_iff.1 h').1
+
+private def projSnd {s t : SegreProduct P Q} (x : Set.Icc s t) :
+    Set.Icc (s : P × Q).2 (t : P × Q).2 :=
+  ⟨((x.val : SegreProduct P Q) : P × Q).2, by
+    have hx := x.property
+    exact ⟨(le_iff.1 hx.1).2, (le_iff.1 hx.2).2⟩⟩
+
+private lemma projSnd_mono {s t : SegreProduct P Q} :
+    Monotone (projSnd (P := P) (Q := Q) (s := s) (t := t)) := by
+  intro x y h
+  have h' : x.val ≤ y.val := h
+  exact (le_iff.1 h').2
+
+private lemma isChain_fstFlag {s t : SegreProduct P Q} (F : Flag (Set.Icc s t)) :
+    IsChain (· ≤ ·) (projFst '' (F : Set (Set.Icc s t))) :=
+  F.chain_le.image ({ toFun := projFst, monotone' := projFst_mono } : OrderHom _ _)
+
+private lemma isChain_sndFlag {s t : SegreProduct P Q} (F : Flag (Set.Icc s t)) :
+    IsChain (· ≤ ·) (projSnd '' (F : Set (Set.Icc s t))) :=
+  F.chain_le.image ({ toFun := projSnd, monotone' := projSnd_mono } : OrderHom _ _)
+
+
+private noncomputable def fstFlag {s t : SegreProduct P Q} (hst : s ≤ t)
+    (F : Flag (Set.Icc s t)) : Flag (Set.Icc (s : P × Q).1 (t : P × Q).1) := by
+  refine Flag.ofIsChain (projFst '' (F : Set (Set.Icc s t))) (isChain_fstFlag F) ?_
+  · intro y hy
+    have hk1 : grade ℕ s ≤ grade ℕ y.val := by
+      simpa only [grade_eq_fst] using grade_mono y.property.1
+    have hk2 : grade ℕ y.val ≤ grade ℕ t := by
+      simpa only [grade_eq_fst] using grade_mono y.property.2
+    obtain ⟨u, ⟨huF, hgrade⟩, -⟩ := F.existsUnique_mem_Icc_grade_eq hst hk1 hk2
+    have hgrade' : grade ℕ y.val = grade ℕ (projFst u).val := by
+      rw [show (projFst u).val = ((u.val : SegreProduct P Q) : P × Q).1 from rfl,
+        ← grade_eq_fst u.val]
+      exact hgrade.symm
+    rcases hy (projFst u) ⟨u, huF, rfl⟩ with h | h
+    · have hyu : y = projFst u := by
+        apply Subtype.ext
+        have h' : y.val ≤ (projFst u).val := h
+        refine le_antisymm h' ?_
+        by_contra hnot
+        have hne : y.val ≠ (projFst u).val := fun heq => hnot (le_of_eq heq.symm)
+        have hlt : y.val < (projFst u).val := h'.lt_of_ne hne
+        exact (grade_strictMono hlt).ne hgrade'
+      exact ⟨u, huF, hyu.symm⟩
+    · have hyu : projFst u = y := by
+        apply Subtype.ext
+        have h' : (projFst u).val ≤ y.val := h
+        refine le_antisymm h' ?_
+        by_contra hnot
+        have hne : (projFst u).val ≠ y.val := fun heq => hnot (le_of_eq heq.symm)
+        have hlt : (projFst u).val < y.val := h'.lt_of_ne hne
+        exact (grade_strictMono hlt).ne hgrade'.symm
+      exact ⟨u, huF, hyu⟩
+
+private noncomputable def sndFlag {s t : SegreProduct P Q} (hst : s ≤ t)
+    (F : Flag (Set.Icc s t)) : Flag (Set.Icc (s : P × Q).2 (t : P × Q).2) := by
+  refine Flag.ofIsChain (projSnd '' (F : Set (Set.Icc s t))) (isChain_sndFlag F) ?_
+  · intro y hy
+    have hk1 : grade ℕ s ≤ grade ℕ y.val := by
+      simpa only [grade_eq_snd] using grade_mono y.property.1
+    have hk2 : grade ℕ y.val ≤ grade ℕ t := by
+      simpa only [grade_eq_snd] using grade_mono y.property.2
+    obtain ⟨u, ⟨huF, hgrade⟩, -⟩ := F.existsUnique_mem_Icc_grade_eq hst hk1 hk2
+    have hgrade' : grade ℕ y.val = grade ℕ (projSnd u).val := by
+      rw [show (projSnd u).val = ((u.val : SegreProduct P Q) : P × Q).2 from rfl,
+        ← grade_eq_snd u.val]
+      exact hgrade.symm
+    rcases hy (projSnd u) ⟨u, huF, rfl⟩ with h | h
+    · have hyu : y = projSnd u := by
+        apply Subtype.ext
+        have h' : y.val ≤ (projSnd u).val := h
+        refine le_antisymm h' ?_
+        by_contra hnot
+        have hne : y.val ≠ (projSnd u).val := fun heq => hnot (le_of_eq heq.symm)
+        have hlt : y.val < (projSnd u).val := h'.lt_of_ne hne
+        exact (grade_strictMono hlt).ne hgrade'
+      exact ⟨u, huF, hyu.symm⟩
+    · have hyu : projSnd u = y := by
+        apply Subtype.ext
+        have h' : (projSnd u).val ≤ y.val := h
+        refine le_antisymm h' ?_
+        by_contra hnot
+        have hne : (projSnd u).val ≠ y.val := fun heq => hnot (le_of_eq heq.symm)
+        have hlt : (projSnd u).val < y.val := h'.lt_of_ne hne
+        exact (grade_strictMono hlt).ne hgrade'.symm
+      exact ⟨u, huF, hyu⟩
+
+private lemma mem_fstFlag {s t : SegreProduct P Q} {hst : s ≤ t}
+    {F : Flag (Set.Icc s t)} {y : Set.Icc (s : P × Q).1 (t : P × Q).1} :
+    y ∈ fstFlag hst F ↔ ∃ x ∈ F, projFst x = y := by
+  unfold fstFlag
+  rw [Flag.mem_ofIsChain]
+  rfl
+
+private lemma mem_sndFlag {s t : SegreProduct P Q} {hst : s ≤ t}
+    {F : Flag (Set.Icc s t)} {y : Set.Icc (s : P × Q).2 (t : P × Q).2} :
+    y ∈ sndFlag hst F ↔ ∃ x ∈ F, projSnd x = y := by
+  unfold sndFlag
+  rw [Flag.mem_ofIsChain]
+  rfl
+
+private noncomputable def pairOf {s t : SegreProduct P Q}
+    (y₁ : Set.Icc (s : P × Q).1 (t : P × Q).1)
+    (y₂ : Set.Icc (s : P × Q).2 (t : P × Q).2)
+    (hgrade : grade ℕ y₁.val = grade ℕ y₂.val) : Set.Icc s t :=
+  ⟨⟨(y₁.val, y₂.val), hgrade⟩, by
+    exact ⟨le_iff.2 ⟨y₁.property.1, y₂.property.1⟩,
+      le_iff.2 ⟨y₁.property.2, y₂.property.2⟩⟩⟩
+
+private lemma projFst_pairOf {s t : SegreProduct P Q}
+    (y₁ : Set.Icc (s : P × Q).1 (t : P × Q).1)
+    (y₂ : Set.Icc (s : P × Q).2 (t : P × Q).2)
+    (hgrade : grade ℕ y₁.val = grade ℕ y₂.val) :
+    projFst (pairOf y₁ y₂ hgrade) = y₁ := by
+  apply Subtype.ext
+  rfl
+
+private lemma projSnd_pairOf {s t : SegreProduct P Q}
+    (y₁ : Set.Icc (s : P × Q).1 (t : P × Q).1)
+    (y₂ : Set.Icc (s : P × Q).2 (t : P × Q).2)
+    (hgrade : grade ℕ y₁.val = grade ℕ y₂.val) :
+    projSnd (pairOf y₁ y₂ hgrade) = y₂ := by
+  apply Subtype.ext
+  rfl
+
+private lemma exists_pair_fst {s t : SegreProduct P Q} (hst : s ≤ t)
+    (F₂ : Flag (Set.Icc (s : P × Q).2 (t : P × Q).2))
+    (y₁ : Set.Icc (s : P × Q).1 (t : P × Q).1) :
+    ∃ y₂ : Set.Icc (s : P × Q).2 (t : P × Q).2,
+      y₂ ∈ F₂ ∧ grade ℕ y₁.val = grade ℕ y₂.val := by
+  have hst₂ : (s : P × Q).2 ≤ (t : P × Q).2 := (le_iff.1 hst).2
+  have hk1 : grade ℕ (s : P × Q).2 ≤ grade ℕ y₁.val := by
+    rw [s.property.symm]
+    exact grade_mono y₁.property.1
+  have hk2 : grade ℕ y₁.val ≤ grade ℕ (t : P × Q).2 := by
+    rw [← t.property]
+    exact grade_mono y₁.property.2
+  obtain ⟨y₂, ⟨hy₂, hgrade₂⟩, -⟩ := F₂.existsUnique_mem_Icc_grade_eq hst₂ hk1 hk2
+  exact ⟨y₂, hy₂, hgrade₂.symm⟩
+
+private lemma exists_pair_snd {s t : SegreProduct P Q} (hst : s ≤ t)
+    (F₁ : Flag (Set.Icc (s : P × Q).1 (t : P × Q).1))
+    (y₂ : Set.Icc (s : P × Q).2 (t : P × Q).2) :
+    ∃ y₁ : Set.Icc (s : P × Q).1 (t : P × Q).1,
+      y₁ ∈ F₁ ∧ grade ℕ y₁.val = grade ℕ y₂.val := by
+  have hst₁ : (s : P × Q).1 ≤ (t : P × Q).1 := (le_iff.1 hst).1
+  have hk1 : grade ℕ (s : P × Q).1 ≤ grade ℕ y₂.val := by
+    rw [s.property]
+    exact grade_mono y₂.property.1
+  have hk2 : grade ℕ y₂.val ≤ grade ℕ (t : P × Q).1 := by
+    rw [t.property]
+    exact grade_mono y₂.property.2
+  obtain ⟨y₁, ⟨hy₁, hgrade₁⟩, -⟩ := F₁.existsUnique_mem_Icc_grade_eq hst₁ hk1 hk2
+  exact ⟨y₁, hy₁, hgrade₁⟩
+
+private lemma comparable_of_proj_comparable {x y : SegreProduct P Q}
+    (h₁ : ((x : P × Q).1 ≤ (y : P × Q).1 ∨ (y : P × Q).1 ≤ (x : P × Q).1))
+    (h₂ : ((x : P × Q).2 ≤ (y : P × Q).2 ∨ (y : P × Q).2 ≤ (x : P × Q).2)) :
+    x ≤ y ∨ y ≤ x := by
+  rcases h₁ with h₁ | h₁ <;> rcases h₂ with h₂ | h₂
+  · exact Or.inl (le_iff.2 ⟨h₁, h₂⟩)
+  · have hle : grade ℕ x ≤ grade ℕ y := by
+      rw [grade_eq_fst, grade_eq_fst]
+      exact grade_mono h₁
+    have hge : grade ℕ y ≤ grade ℕ x := by
+      rw [grade_eq_snd, grade_eq_snd]
+      exact grade_mono h₂
+    have hgrade : grade ℕ x = grade ℕ y := le_antisymm hle hge
+    have h2' : (x : P × Q).2 ≤ (y : P × Q).2 := by
+      by_contra hnot
+      have hne : (y : P × Q).2 ≠ (x : P × Q).2 := fun heq => hnot (le_of_eq heq.symm)
+      have hlt : (y : P × Q).2 < (x : P × Q).2 := h₂.lt_of_ne hne
+      have hltg : grade ℕ (y : P × Q).2 < grade ℕ (x : P × Q).2 := grade_strictMono hlt
+      rw [← grade_eq_snd, ← grade_eq_snd] at hltg
+      exact hltg.ne hgrade.symm
+    exact Or.inl (le_iff.2 ⟨h₁, h2'⟩)
+  · have hle : grade ℕ y ≤ grade ℕ x := by
+      rw [grade_eq_fst, grade_eq_fst]
+      exact grade_mono h₁
+    have hge : grade ℕ x ≤ grade ℕ y := by
+      rw [grade_eq_snd, grade_eq_snd]
+      exact grade_mono h₂
+    have hgrade : grade ℕ x = grade ℕ y := le_antisymm hge hle
+    have h2' : (y : P × Q).2 ≤ (x : P × Q).2 := by
+      by_contra hnot
+      have hne : (x : P × Q).2 ≠ (y : P × Q).2 := fun heq => hnot (le_of_eq heq.symm)
+      have hlt : (x : P × Q).2 < (y : P × Q).2 := h₂.lt_of_ne hne
+      have hltg : grade ℕ (x : P × Q).2 < grade ℕ (y : P × Q).2 := grade_strictMono hlt
+      rw [← grade_eq_snd, ← grade_eq_snd] at hltg
+      exact hltg.ne hgrade
+    exact Or.inr (le_iff.2 ⟨h₁, h2'⟩)
+  · exact Or.inr (le_iff.2 ⟨h₁, h₂⟩)
+
+private lemma isChain_pairSet {s t : SegreProduct P Q}
+    (F₁ : Flag (Set.Icc (s : P × Q).1 (t : P × Q).1))
+    (F₂ : Flag (Set.Icc (s : P × Q).2 (t : P × Q).2)) :
+    IsChain (· ≤ ·) {x : Set.Icc s t | projFst x ∈ F₁ ∧ projSnd x ∈ F₂} := by
+  intro x hx y hy _
+  exact comparable_of_proj_comparable (F₁.le_or_le hx.1 hy.1) (F₂.le_or_le hx.2 hy.2)
+
+private noncomputable def pairFlag {s t : SegreProduct P Q} (hst : s ≤ t)
+    (F₁ : Flag (Set.Icc (s : P × Q).1 (t : P × Q).1))
+    (F₂ : Flag (Set.Icc (s : P × Q).2 (t : P × Q).2)) : Flag (Set.Icc s t) := by
+  refine Flag.ofIsChain {x : Set.Icc s t | projFst x ∈ F₁ ∧ projSnd x ∈ F₂}
+    (isChain_pairSet F₁ F₂) ?_
+  · intro x hx
+    constructor
+    · rw [Flag.mem_iff_forall_le_or_ge]
+      intro y₁ hy₁
+      obtain ⟨y₂, hy₂, hgrade⟩ := exists_pair_fst hst F₂ y₁
+      let y := pairOf y₁ y₂ hgrade
+      have hyS : y ∈ {z : Set.Icc s t | projFst z ∈ F₁ ∧ projSnd z ∈ F₂} :=
+        ⟨by rw [projFst_pairOf]; exact hy₁, by rw [projSnd_pairOf]; exact hy₂⟩
+      rcases hx y hyS with h | h
+      · exact Or.inl (by simpa [y, projFst_pairOf] using projFst_mono h)
+      · exact Or.inr (by simpa [y, projFst_pairOf] using projFst_mono h)
+    · rw [Flag.mem_iff_forall_le_or_ge]
+      intro y₂ hy₂
+      obtain ⟨y₁, hy₁, hgrade⟩ := exists_pair_snd hst F₁ y₂
+      let y := pairOf y₁ y₂ hgrade
+      have hyS : y ∈ {z : Set.Icc s t | projFst z ∈ F₁ ∧ projSnd z ∈ F₂} :=
+        ⟨by rw [projFst_pairOf]; exact hy₁, by rw [projSnd_pairOf]; exact hy₂⟩
+      rcases hx y hyS with h | h
+      · exact Or.inl (by simpa [y, projSnd_pairOf] using projSnd_mono h)
+      · exact Or.inr (by simpa [y, projSnd_pairOf] using projSnd_mono h)
+
+private lemma mem_pairFlag {s t : SegreProduct P Q} {hst : s ≤ t}
+    {F₁ : Flag (Set.Icc (s : P × Q).1 (t : P × Q).1)}
+    {F₂ : Flag (Set.Icc (s : P × Q).2 (t : P × Q).2)} {x : Set.Icc s t} :
+    x ∈ pairFlag hst F₁ F₂ ↔ projFst x ∈ F₁ ∧ projSnd x ∈ F₂ := by
+  unfold pairFlag
+  rw [Flag.mem_ofIsChain]
+  rfl
+
+private theorem pairFlag_fstFlag_sndFlag {s t : SegreProduct P Q} (hst : s ≤ t)
+    (F : Flag (Set.Icc s t)) :
+    pairFlag hst (fstFlag hst F) (sndFlag hst F) = F := by
+  apply SetLike.ext
+  intro x
+  constructor
+  · intro hx
+    have hpair := (mem_pairFlag.1 hx)
+    have hx1 := hpair.1
+    have hx2 := hpair.2
+    rw [Flag.mem_iff_forall_le_or_ge]
+    intro w hw
+    have hw1 : projFst w ∈ fstFlag hst F := (mem_fstFlag.2 ⟨w, hw, rfl⟩)
+    have hw2 : projSnd w ∈ sndFlag hst F := (mem_sndFlag.2 ⟨w, hw, rfl⟩)
+    exact comparable_of_proj_comparable ((fstFlag hst F).le_or_le hx1 hw1)
+      ((sndFlag hst F).le_or_le hx2 hw2)
+  · intro hx
+    rw [mem_pairFlag]
+    exact ⟨(mem_fstFlag.2 ⟨x, hx, rfl⟩), (mem_sndFlag.2 ⟨x, hx, rfl⟩)⟩
+
+private theorem fstFlag_pairFlag {s t : SegreProduct P Q} (hst : s ≤ t)
+    (F₁ : Flag (Set.Icc (s : P × Q).1 (t : P × Q).1))
+    (F₂ : Flag (Set.Icc (s : P × Q).2 (t : P × Q).2)) :
+    fstFlag hst (pairFlag hst F₁ F₂) = F₁ := by
+  apply SetLike.ext
+  intro y
+  rw [mem_fstFlag]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact (mem_pairFlag.1 hx).1
+  · intro hy
+    obtain ⟨y₂, hy₂, hgrade⟩ := exists_pair_fst hst F₂ y
+    refine ⟨pairOf y y₂ hgrade, ?_, projFst_pairOf y y₂ hgrade⟩
+    rw [mem_pairFlag]
+    exact ⟨by rw [projFst_pairOf]; exact hy,
+      by rw [projSnd_pairOf]; exact hy₂⟩
+
+private theorem sndFlag_pairFlag {s t : SegreProduct P Q} (hst : s ≤ t)
+    (F₁ : Flag (Set.Icc (s : P × Q).1 (t : P × Q).1))
+    (F₂ : Flag (Set.Icc (s : P × Q).2 (t : P × Q).2)) :
+    sndFlag hst (pairFlag hst F₁ F₂) = F₂ := by
+  apply SetLike.ext
+  intro y
+  rw [mem_sndFlag]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact (mem_pairFlag.1 hx).2
+  · intro hy
+    obtain ⟨y₁, hy₁, hgrade⟩ := exists_pair_snd hst F₁ y
+    refine ⟨pairOf y₁ y hgrade, ?_, projSnd_pairOf y₁ y hgrade⟩
+    rw [mem_pairFlag]
+    exact ⟨by rw [projFst_pairOf]; exact hy₁,
+      by rw [projSnd_pairOf]; exact hy⟩
+
+private noncomputable def flagIccEquiv {s t : SegreProduct P Q} (hst : s ≤ t) :
+    Flag (Set.Icc s t) ≃
+      Flag (Set.Icc (s : P × Q).1 (t : P × Q).1) ×
+        Flag (Set.Icc (s : P × Q).2 (t : P × Q).2) :=
+  { toFun := fun F => (fstFlag hst F, sndFlag hst F)
+    invFun := fun p => pairFlag hst p.1 p.2
+    left_inv := pairFlag_fstFlag_sndFlag hst
+    right_inv := fun p => Prod.ext (fstFlag_pairFlag hst p.1 p.2)
+      (sndFlag_pairFlag hst p.1 p.2) }
 
 /-- An interval `[s, t]` of the Segre product `P ∗ Q` has as many flags as the product of the
 numbers of flags of the two component intervals. -/
-theorem natCard_flag_Icc_eq_mul [LocallyFiniteOrder P] [LocallyFiniteOrder Q]
-    {s t : SegreProduct P Q} (hst : s ≤ t) :
+theorem natCard_flag_Icc_eq_mul {s t : SegreProduct P Q} (hst : s ≤ t) :
     Nat.card (Flag (Set.Icc s t)) =
       Nat.card (Flag (Set.Icc (s : P × Q).1 (t : P × Q).1)) *
         Nat.card (Flag (Set.Icc (s : P × Q).2 (t : P × Q).2)) := by
-  classical
-  suffices ∀ n (s t : SegreProduct P Q), grade ℕ t - grade ℕ s = n → s ≤ t →
-      Nat.card (Flag (Set.Icc s t)) =
-        Nat.card (Flag (Set.Icc (s : P × Q).1 (t : P × Q).1)) *
-          Nat.card (Flag (Set.Icc (s : P × Q).2 (t : P × Q).2)) by
-    exact this _ s t rfl hst
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro s t hn hst
-    obtain rfl | hlt := hst.eq_or_lt
-    · rw [(WCovBy.refl s).natCard_flag_Icc,
-        (WCovBy.refl ((s : P × Q).1)).natCard_flag_Icc,
-        (WCovBy.refl ((s : P × Q).2)).natCard_flag_Icc, mul_one]
-    · have hgrade_lt : grade ℕ s < grade ℕ t := grade_strictMono hlt
-      have hst₁ : (s : P × Q).1 ≤ (t : P × Q).1 := (SegreProduct.le_iff.1 hst).1
-      have hst₂ : (s : P × Q).2 ≤ (t : P × Q).2 := (SegreProduct.le_iff.1 hst).2
-      have hgrade_lt₁ : grade ℕ (s : P × Q).1 < grade ℕ (t : P × Q).1 := by
-        simpa only [SegreProduct.grade_eq_fst] using hgrade_lt
-      have hgrade_lt₂ : grade ℕ (s : P × Q).2 < grade ℕ (t : P × Q).2 := by
-        simpa only [SegreProduct.grade_eq_snd] using hgrade_lt
-      rw [hst.natCard_flag_Icc_eq_sum_covBy hgrade_lt,
-        hst₁.natCard_flag_Icc_eq_sum_covBy hgrade_lt₁,
-        hst₂.natCard_flag_Icc_eq_sum_covBy hgrade_lt₂]
-      have hterm : ∀ u ∈ (Finset.Icc s t).filter (fun u => s ⋖ u),
-          Nat.card (Flag (Set.Icc u t)) =
-          Nat.card (Flag (Set.Icc ((u : P × Q).1) (t : P × Q).1)) *
-            Nat.card (Flag (Set.Icc ((u : P × Q).2) (t : P × Q).2)) := by
-        intro u hu
-        obtain ⟨huIcc, hsu⟩ := Finset.mem_filter.1 hu
-        have hut := (Finset.mem_Icc.1 huIcc).2
-        have hgu : grade ℕ u = grade ℕ s + 1 := hsu.grade_eq_add_one
-        have hsub : grade ℕ t - grade ℕ u < n := by omega
-        exact ih (grade ℕ t - grade ℕ u) hsub u t rfl hut
-      rw [Finset.sum_congr rfl hterm]
-      exact sum_filter_covBy_Icc_mul s t
-        (fun u => Nat.card (Flag (Set.Icc u (t : P × Q).1)))
-        (fun v => Nat.card (Flag (Set.Icc v (t : P × Q).2)))
+  rw [← Nat.card_prod]
+  exact Nat.card_congr (flagIccEquiv hst)
 
 /-- If `P` and `Q` contain infinite ascending chains, then so does their Segre product. -/
 theorem nonempty_nat_orderEmbedding (hP : Nonempty (ℕ ↪o P)) (hQ : Nonempty (ℕ ↪o Q)) :
