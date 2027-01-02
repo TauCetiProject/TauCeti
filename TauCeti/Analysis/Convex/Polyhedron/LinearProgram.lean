@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Order.Filter.Extr
 import Mathlib.Data.Set.Finite.Lemmas
+import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.Convex.Polyhedron.Extreme
 import TauCeti.Analysis.Convex.Polyhedron.IntegralVertex
-import TauCeti.Geometry.Convex.Cone.Farkas
 
 /-!
 # Maximising a linear objective over `{x | M x ≤ r}`
@@ -68,31 +69,28 @@ theorem exists_nonneg_vecMul_eq_of_isMaxOn [Fintype ι] {r : ι → 𝕜} {φ x 
     (hx : M *ᵥ x ≤ r) (hmax : IsMaxOn (φ ⬝ᵥ ·) {x | M *ᵥ x ≤ r} x) :
     ∃ y : ι → 𝕜, 0 ≤ y ∧ (∀ i, y i ≠ 0 → (M *ᵥ x) i = r i) ∧ y ᵥ* M = φ := by
   classical
-  -- The matrix of the active rows, with the inactive rows replaced by zero.
-  set M' : Matrix ι κ 𝕜 := of fun i k ↦ if (M *ᵥ x) i = r i then M i k else 0
-  have hM' (u : κ → 𝕜) (i : ι) :
-      (M' *ᵥ u) i = if (M *ᵥ x) i = r i then (M *ᵥ u) i else 0 := by
-    simp only [M', mulVec, dotProduct, of_apply]
-    split_ifs <;> simp
-  -- No direction that does not increase the active rows increases the objective.
-  have hdual : ∀ u, M' *ᵥ u ≤ 0 → φ ⬝ᵥ u ≤ 0 := by
-    intro u hu
-    obtain ⟨t, ht, hmem⟩ := exists_pos_mulVec_add_smul_le hx fun i hi ↦ by
-      simpa [hM', hi] using hu i
-    have := isMaxOn_iff.1 hmax _ hmem
-    rw [dotProduct_add, dotProduct_smul, smul_eq_mul] at this
-    nlinarith
-  obtain ⟨y, hy, hyM⟩ := (forall_dotProduct_nonpos_iff_exists_vecMul_eq M' φ).1 hdual
-  refine ⟨fun i ↦ if (M *ᵥ x) i = r i then y i else 0, fun i ↦ ?_, fun i hi ↦ ?_, ?_⟩
-  · dsimp only
-    split_ifs
-    exacts [hy i, le_rfl]
+  rw [setOf_mulVec_le_eq_polyhedron] at hmax
+  have hxP : x ∈ TauCeti.polyhedron (fun i ↦ -(LinearMap.proj i ∘ₗ M.mulVecLin)) (-r) := by
+    rw [← setOf_mulVec_le_eq_polyhedron]
+    exact hx
+  -- Minimizing `-φ` over the polyhedron gives the multipliers.
+  have hmin : IsMinOn (-dotProductBilin 𝕜 𝕜 φ)
+      (TauCeti.polyhedron (fun i ↦ -(LinearMap.proj i ∘ₗ M.mulVecLin)) (-r)) x :=
+    isMinOn_iff.2 fun z hz ↦ by
+      rw [LinearMap.neg_apply, LinearMap.neg_apply, dotProductBilin_apply_apply,
+        dotProductBilin_apply_apply, neg_le_neg_iff]
+      exact isMaxOn_iff.1 hmax z hz
+  obtain ⟨y, hy, hyact, hyφ⟩ := TauCeti.exists_nonneg_sum_smul_eq_of_isMinOn hxP hmin
+  refine ⟨y, hy, fun i hi ↦ ?_, ?_⟩
   · by_contra h
-    simp [h] at hi
-  · rw [← hyM]
-    ext k
-    simp only [vecMul, dotProduct, M', of_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
+    exact hi (hyact i (by simpa using h))
+  · -- Test both sides against every `z`: `(y ᵥ* M) ⬝ᵥ z = y ⬝ᵥ (M *ᵥ z) = φ ⬝ᵥ z`.
+    refine dotProduct_eq _ _ fun z ↦ ?_
+    have h := LinearMap.congr_fun hyφ z
+    simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.neg_apply,
+      LinearMap.comp_apply, mulVecLin_apply, LinearMap.proj_apply, dotProductBilin_apply_apply,
+      smul_neg, smul_eq_mul, Finset.sum_neg_distrib, neg_inj] at h
+    rw [← dotProduct_mulVec, dotProduct, h]
 
 /-- One step towards a vertex. Let `v` be a common zero of the rows active at a point `z` of a
 fibre, along which some row increases. Moving from `z` along `v` up to the first row that becomes

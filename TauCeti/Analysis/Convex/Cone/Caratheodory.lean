@@ -45,9 +45,9 @@ into the orthant form a finitely generated cone.
   combination of the `g k` (the cone is pointed and no `g k` is zero).
 * `TauCeti.exists_forall_exists_nonneg_sum_smul_eq_and_le`: nonnegative combinations with
   coefficients bounded by a multiple of the norm.
-* `LinearMap.exists_forall_exists_map_eq_sub_and_norm_le`: from a point `s` of the orthant, every
-  difference `L u - L s` with `u` in the orthant is the image of a vector of size `O(‖L u - L s‖)`
-  pointing into the orthant at `s`.
+* `LinearMap.exists_forall_exists_map_eq_sub_and_norm_le`: every difference `L u - L s`, with `u`
+  nonnegative where `s` vanishes, is the image of a vector of size `O(‖L u - L s‖)`, uniformly in
+  `s` and `u`, pointing into the orthant at `s`.
 * `LinearMap.image_inter_Ici_mem_nhdsWithin`: a linear map on `ℝ^κ` is relatively open from the
   nonnegative orthant onto its image.
 
@@ -148,11 +148,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Bounded coefficients in a finitely generated cone.** For finitely many vectors `g k` in a
 normed space there is a constant `M ≥ 0` such that every nonnegative combination
-`w = ∑ k, c k • g k` is also a nonnegative combination `∑ k, c' k • g k` with every `c' k ≤ M ‖w‖`.
--/
+`w = ∑ k, c k • g k` is also a nonnegative combination `∑ k, c' k • g k` with every `c' k ≤ M ‖w‖`,
+and with `c' k = 0` wherever `c k = 0`. -/
 theorem exists_forall_exists_nonneg_sum_smul_eq_and_le (g : κ → E) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ c : κ → ℝ, 0 ≤ c → ∃ c' : κ → ℝ, 0 ≤ c' ∧
-      ∑ k, c' k • g k = ∑ k, c k • g k ∧ ∀ k, c' k ≤ M * ‖∑ k, c k • g k‖ := by
+      (∀ k, c k = 0 → c' k = 0) ∧ ∑ k, c' k • g k = ∑ k, c k • g k ∧
+      ∀ k, c' k ≤ M * ‖∑ k, c k • g k‖ := by
   classical
   -- A bound for each linearly independent subfamily, and the junk value `0` for the others.
   have hbound (s : Set κ) : ∃ K : ℝ, 0 ≤ K ∧ (LinearIndepOn ℝ g s → ∀ a : κ → ℝ,
@@ -163,8 +164,8 @@ theorem exists_forall_exists_nonneg_sum_smul_eq_and_le (g : κ → E) :
     · exact ⟨0, le_rfl, fun h ↦ absurd h hs⟩
   choose K hK0 hK using hbound
   refine ⟨∑ s : Set κ, K s, Finset.sum_nonneg fun s _ ↦ hK0 s, fun c hc ↦ ?_⟩
-  obtain ⟨c', hc', -, hsum, hli⟩ := exists_nonneg_sum_smul_eq_and_linearIndepOn g hc
-  refine ⟨c', hc', hsum, fun k ↦ ?_⟩
+  obtain ⟨c', hc', hzero, hsum, hli⟩ := exists_nonneg_sum_smul_eq_and_linearIndepOn g hc
+  refine ⟨c', hc', hzero, hsum, fun k ↦ ?_⟩
   calc c' k ≤ ‖c'‖ := (Real.le_norm_self _).trans (norm_le_pi_norm c' k)
     _ ≤ K (support c') * ‖∑ k, c' k • g k‖ :=
       hK _ hli c' fun k hk ↦ by simpa using hk
@@ -181,53 +182,54 @@ namespace LinearMap
 
 variable {κ E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Bounded directions into the orthant.** For a linear map `L` on `ℝ^κ` and a point `s` of the
-closed orthant, there is a constant `M ≥ 0` such that for every `u` in the orthant, `L u - L s` is
-the image of a vector `d` with `‖d‖ ≤ M ‖L u - L s‖` that is nonnegative in every coordinate where
-`s` vanishes. -/
-theorem exists_forall_exists_map_eq_sub_and_norm_le [Fintype κ] (L : (κ → ℝ) →ₗ[ℝ] E)
-    (s : κ → ℝ) :
-    ∃ M : ℝ, 0 ≤ M ∧ ∀ u : κ → ℝ, 0 ≤ u → ∃ d : κ → ℝ, L d = L u - L s ∧
-      ‖d‖ ≤ M * ‖L u - L s‖ ∧ ∀ k, s k = 0 → 0 ≤ d k := by
+/-- **Bounded directions into the orthant.** For a linear map `L` on `ℝ^κ` there is a constant
+`M ≥ 0` such that for all `s` and `u` in `ℝ^κ`, with `u` nonnegative in every coordinate where `s`
+vanishes, `L u - L s` is the image of a vector `d` with `‖d‖ ≤ M ‖L u - L s‖` that is nonnegative in
+every coordinate where `s` vanishes. The constant does not depend on `s` or `u`. -/
+theorem exists_forall_exists_map_eq_sub_and_norm_le [Fintype κ] (L : (κ → ℝ) →ₗ[ℝ] E) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ s u : κ → ℝ, (∀ k, s k = 0 → 0 ≤ u k) → ∃ d : κ → ℝ,
+      L d = L u - L s ∧ ‖d‖ ≤ M * ‖L u - L s‖ ∧ ∀ k, s k = 0 → 0 ≤ d k := by
   classical
-  -- Generators of the directions from `s` into the orthant: `±` the coordinate vectors, with the
-  -- negative ones dropped where `s` vanishes.
+  -- Generators of the directions from `s` into the orthant: `±` the coordinate vectors.
   let e : κ → E := fun k ↦ L (Pi.single k 1)
-  let g : κ ⊕ κ → E := Sum.elim e fun k ↦ if s k = 0 then 0 else -e k
+  let g : κ ⊕ κ → E := Sum.elim e (-e)
   have hL (x : κ → ℝ) : L x = ∑ k, x k • e k := by
     rw [L.pi_apply_eq_sum_univ x]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     congr 2
     ext j
     simp [Pi.single_apply, eq_comm]
+  -- A combination of the generators is the image of the difference of its two halves.
+  have hg (d : κ ⊕ κ → ℝ) : ∑ j, d j • g j = L fun k ↦ d (Sum.inl k) - d (Sum.inr k) := by
+    rw [hL, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [sub_smul]
+    simp only [g, Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, smul_neg, sub_eq_add_neg]
   obtain ⟨M, hM0, hM⟩ := TauCeti.exists_forall_exists_nonneg_sum_smul_eq_and_le g
-  refine ⟨M, hM0, fun u hu ↦ ?_⟩
+  refine ⟨M, hM0, fun s u hu ↦ ?_⟩
   -- Write `L u - L s = L (u - s)` as a nonnegative combination of the generators.
   set c : κ ⊕ κ → ℝ := Sum.elim (fun k ↦ max (u k - s k) 0) fun k ↦ max (s k - u k) 0
   have hc : 0 ≤ c := fun j ↦ by cases j <;> simp [c]
   have hcsum : ∑ j, c j • g j = L u - L s := by
-    rw [← map_sub, hL, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hk : s k = 0
-    · have hu' : 0 ≤ u k := hu k
-      simp [c, g, hk, max_eq_left hu']
-    · simp only [c, g, Sum.elim_inl, Sum.elim_inr, hk, ite_false, smul_neg, Pi.sub_apply]
-      rw [← sub_eq_add_neg, ← sub_smul, ← neg_sub (u k) (s k), max_zero_sub_max_neg_zero_eq_self]
-  obtain ⟨c', hc', hsum, hle⟩ := hM c hc
-  rw [hcsum] at hsum hle
-  -- The bounded coefficients give the vector `d`.
-  refine ⟨fun k ↦ c' (Sum.inl k) - if s k = 0 then 0 else c' (Sum.inr k), ?_, ?_, fun k hk ↦ ?_⟩
-  · rw [← hsum, hL, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hk : s k = 0 <;> simp [g, hk, sub_eq_add_neg, add_smul]
+    rw [hg, ← map_sub]
+    congr 1
+    funext k
+    simp only [c, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply]
+    rw [← neg_sub (u k) (s k), max_zero_sub_max_neg_zero_eq_self]
+  -- Bounded coefficients, which keep the negative generator unused where `s` vanishes.
+  obtain ⟨c', hc', hzero, hsum, hle⟩ := hM c hc
+  rw [hcsum] at hle
+  refine ⟨fun k ↦ c' (Sum.inl k) - c' (Sum.inr k), by rw [← hg, hsum, hcsum], ?_,
+    fun k hk ↦ ?_⟩
   · refine (pi_norm_le_iff_of_nonneg (mul_nonneg hM0 (norm_nonneg _))).2 fun k ↦ ?_
     rw [Real.norm_eq_abs, abs_le]
     have h1 := hle (Sum.inl k)
     have h2 := hle (Sum.inr k)
     have h3 : 0 ≤ c' (Sum.inl k) := hc' _
     have h4 : 0 ≤ c' (Sum.inr k) := hc' _
-    by_cases hk : s k = 0 <;> simp only [hk, ite_true, ite_false] <;> constructor <;> linarith
-  · simpa [hk] using hc' (Sum.inl k)
+    constructor <;> linarith
+  · have hck : c (Sum.inr k) = 0 := by simpa [c, hk] using hu k hk
+    simpa [hzero _ hck] using hc' (Sum.inl k)
 
 /-- **A linear map is relatively open on the nonnegative orthant.** For a linear map `L` on `ℝ^κ`
 and a point `s` of the closed orthant `Ici 0`, the image of every neighbourhood of `s` in the
@@ -235,7 +237,7 @@ orthant is a neighbourhood of `L s` in the image cone `L '' Ici 0`. -/
 theorem image_inter_Ici_mem_nhdsWithin [Finite κ] (L : (κ → ℝ) →ₗ[ℝ] E) {s : κ → ℝ}
     (hs : 0 ≤ s) {N : Set (κ → ℝ)} (hN : N ∈ 𝓝 s) : L '' (N ∩ Ici 0) ∈ 𝓝[L '' Ici 0] (L s) := by
   have := Fintype.ofFinite κ
-  obtain ⟨M, -, hM⟩ := L.exists_forall_exists_map_eq_sub_and_norm_le s
+  obtain ⟨M, -, hM⟩ := L.exists_forall_exists_map_eq_sub_and_norm_le
   obtain ⟨ε, hε, hεN⟩ := Metric.mem_nhds_iff.1 hN
   -- Close to `L s`, the bound `M ‖t - L s‖` is below `ε` and below every positive `s k`.
   have hsmall : ∀ᶠ t in 𝓝 (L s), M * ‖t - L s‖ < ε ∧ ∀ k, s k ≠ 0 → M * ‖t - L s‖ < s k := by
@@ -249,7 +251,7 @@ theorem image_inter_Ici_mem_nhdsWithin [Finite κ] (L : (κ → ℝ) →ₗ[ℝ]
   rw [mem_nhdsWithin_iff_eventually]
   filter_upwards [hsmall] with t ⟨htε, hts⟩ ⟨u, hu, hut⟩
   -- Move from `s` by a small vector `d` with `L d = t - L s`.
-  obtain ⟨d, hLd, hd, hd0⟩ := hM u hu
+  obtain ⟨d, hLd, hd, hd0⟩ := hM s u fun k _ ↦ hu k
   rw [hut] at hLd hd
   refine ⟨s + d, ⟨hεN ?_, fun k ↦ ?_⟩, by rw [map_add, hLd, add_sub_cancel]⟩
   · rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left]
