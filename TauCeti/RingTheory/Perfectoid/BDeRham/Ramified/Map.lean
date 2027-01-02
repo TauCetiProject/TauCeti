@@ -8,6 +8,9 @@ module
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Basic
 
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Localization.Away.Basic
+import TauCeti.RingTheory.Localization.Reduced
+import TauCeti.RingTheory.Perfectoid.Integral.Reduced
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Uniqueness
 
 /-!
@@ -22,6 +25,10 @@ on `Q`: take `g` to be the identity in `TauCeti.RamifiedWittVector.bDeRhamPlusMa
 If the ideal of the untilt `R` generates that of `S`, a local equation of the untilt stays one after
 base change, and the map extends to `B_dR`. This holds for every isomorphism `R ≃ S`, so `B_dR` does
 not depend on `Q` either, and for every map of integral perfectoid rings.
+
+For a jointly injective family of maps `R → S i` of integral perfectoid rings, the order of
+vanishing along the untilt is detected on the `S i`: an element of `B_dR⁺` of `R` lies in the `n`-th
+power of the ideal of the untilt if and only if its images do.
 
 ## Main definitions
 
@@ -39,6 +46,9 @@ not depend on `Q` either, and for every map of integral perfectoid rings.
   the untilt onto the ideal of the untilt.
 * `TauCeti.RamifiedWittVector.map_bDeRhamPlusIdeal`: for integral perfectoid rings, the ideal of the
   untilt commutes with base change.
+* `TauCeti.RamifiedWittVector.mem_bDeRhamPlusIdeal_pow_iff_forall`,
+  `TauCeti.RamifiedWittVector.bDeRhamPlusMap_mem_bDeRhamPlusIdeal_pow_iff`: the powers of the ideal
+  of the untilt are detected by jointly injective families, and by injective maps.
 
 ## References
 
@@ -258,6 +268,14 @@ theorem map_bDeRhamPlusIdeal_le (g : R →ₐ[O] S) :
     (Ideal.map_le_iff_le_comap.2 (untiltIdeal_le_comap_mapAway π p f Q Q' g)) _
       (bDeRhamPlusMap_algebraMap_away π p f Q Q' g)
 
+/-- The map induced by `g : R → S` carries the powers of the ideal of the untilt `R` into those of
+the ideal of the untilt `S`. -/
+theorem bDeRhamPlusMap_mem_bDeRhamPlusIdeal_pow (g : R →ₐ[O] S) {n : ℕ}
+    {x : BDeRhamPlus π R p f Q} (hx : x ∈ bDeRhamPlusIdeal π R p f Q ^ n) :
+    bDeRhamPlusMap π p f Q Q' g x ∈ bDeRhamPlusIdeal π S p f Q' ^ n :=
+  Ideal.map_mem_pow_of_le_comap _
+    (Ideal.map_le_iff_le_comap.1 (map_bDeRhamPlusIdeal_le π p f Q Q' g)) hx
+
 /-- The map induced by the identity of `R` carries the ideal of the untilt onto itself. -/
 theorem map_bDeRhamPlusIdeal_id :
     (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q (AlgHom.id O R)) =
@@ -394,5 +412,82 @@ theorem map_bDeRhamPlusIdeal [IsIntegralPerfectoid p R] [IsIntegralPerfectoid p 
   rw [bDeRhamPlusIdeal_eq_span π R p f Q hξ, bDeRhamPlusIdeal_eq_span π S p f Q' hξ'.symm,
     Ideal.map_span, Set.image_singleton, RingHom.coe_coe, bDeRhamPlusMap_algebraMap,
     RingHom.coe_coe]
+
+omit [CommRing S] [Algebra O S] [CharP (S ⧸ Ideal.span {algebraMap O S π}) p]
+  [IsAdicComplete (Ideal.span {algebraMap O S π}) S] in
+/-- **The order of vanishing along the untilt is detected by jointly injective families.** Let
+`g i : R → A i` be a jointly injective family of `O`-algebra maps of integral perfectoid rings. An
+element of `B_dR⁺` of `R` lies in the `n`-th power of the ideal of the untilt if and only if its
+image in `B_dR⁺` of `A i` does for every `i`. -/
+theorem mem_bDeRhamPlusIdeal_pow_iff_forall [IsIntegralPerfectoid p R] {ι : Type*} {A : ι → Type*}
+    [∀ i, CommRing (A i)] [∀ i, Algebra O (A i)]
+    [∀ i, CharP (A i ⧸ Ideal.span {algebraMap O (A i) π}) p]
+    [∀ i, IsAdicComplete (Ideal.span {algebraMap O (A i) π}) (A i)]
+    [∀ i, IsIntegralPerfectoid p (A i)] (g : ∀ i, R →ₐ[O] A i)
+    (hg : ∀ r, (∀ i, g i r = 0) → r = 0) {n : ℕ} {x : BDeRhamPlus π R p f Q} :
+    x ∈ bDeRhamPlusIdeal π R p f Q ^ n ↔
+      ∀ i, bDeRhamPlusMap π p f Q Q' (g i) x ∈ bDeRhamPlusIdeal π (A i) p f Q' ^ n := by
+  refine ⟨fun hx i ↦ bDeRhamPlusMap_mem_bDeRhamPlusIdeal_pow π p f Q Q' (g i) hx, fun h ↦ ?_⟩
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨ξ, -, hξ⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (O := O) (π := π)
+      (R := R) (p := p) (f := f) (Q := Q)
+    have ht := bDeRhamPlusIdeal_eq_span π R p f Q hξ
+    have hx := ih fun i ↦ Ideal.pow_le_pow_right n.le_succ (h i)
+    rw [ht, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hx
+    obtain ⟨b, rfl⟩ := hx
+    rw [pow_mul_mem_bDeRhamPlusIdeal_pow_succ_iff ht,
+      mem_bDeRhamPlusIdeal_iff π R p f Q (Localization.Away (algebraMap O R π))]
+    have (i : ι) := IsIntegralPerfectoid.isReduced p (A := A i)
+    have (i : ι) : IsLocalization.Away ((g i : R →+* A i) (algebraMap O R π))
+        (Localization.Away (algebraMap O (A i) π)) := by
+      rw [RingHom.coe_coe, AlgHom.commutes]
+      infer_instance
+    refine IsLocalization.Away.eq_zero_of_forall_map_eq_zero (g := fun i ↦ (g i : R →+* A i)) hg
+      (algebraMap O R π) (T := fun i ↦ Localization.Away (algebraMap O (A i) π)) fun i ↦ ?_
+    have hti := bDeRhamPlusIdeal_eq_span_bDeRhamPlusMap (map_bDeRhamPlusIdeal π p f Q Q' (g i)) ht
+    have hb := h i
+    rwa [map_mul, map_pow, pow_mul_mem_bDeRhamPlusIdeal_pow_succ_iff hti,
+      mem_bDeRhamPlusIdeal_iff π (A i) p f Q' (Localization.Away (algebraMap O (A i) π)),
+      fontaineThetaBDeRhamPlus_bDeRhamPlusMap π p f Q Q' (g i)
+        (IsLocalization.Away.map (Localization.Away (algebraMap O R π)) _ (g i : R →+* A i)
+          (algebraMap O R π)) (IsLocalization.Away.map_eq _ _ _ _)] at hb
+
+/-- **Injective maps preserve the order of vanishing along the untilt.** For an injective
+`O`-algebra map `g : R → S` of integral perfectoid rings, an element of `B_dR⁺` of `R` lies in
+the `n`-th power of the ideal of the untilt if and only if its image does. -/
+theorem bDeRhamPlusMap_mem_bDeRhamPlusIdeal_pow_iff [IsIntegralPerfectoid p R]
+    [IsIntegralPerfectoid p S] {g : R →ₐ[O] S} (hg : Function.Injective g) {n : ℕ}
+    {x : BDeRhamPlus π R p f Q} :
+    bDeRhamPlusMap π p f Q Q' g x ∈ bDeRhamPlusIdeal π S p f Q' ^ n ↔
+      x ∈ bDeRhamPlusIdeal π R p f Q ^ n := by
+  rw [mem_bDeRhamPlusIdeal_pow_iff_forall π p f Q Q' (fun _ : Unit ↦ g)
+    fun r hr ↦ (injective_iff_map_eq_zero g).1 hg r (hr ()), forall_const]
+
+/-- **The order of vanishing along the untilt passes to limits.** Let `g i : S → A i`
+be a jointly injective family, `q : S → T` any map, for example the one to a quotient of a product
+`S = ∏ A i`, and let `ψ : U → T` be injective. Suppose that `α : R → U` and `β : R → S` agree in
+`T`. If an element of `B_dR⁺` of `R` vanishes to order `n` along the untilts `A i`, then it does so
+along the untilt `U`. All rings but `R` are integral perfectoid. -/
+theorem bDeRhamPlusMap_mem_bDeRhamPlusIdeal_pow_of_forall [IsIntegralPerfectoid p S]
+    [IsIntegralPerfectoid p U] {T : Type*} [CommRing T] [Algebra O T]
+    [CharP (T ⧸ Ideal.span {algebraMap O T π}) p]
+    [IsAdicComplete (Ideal.span {algebraMap O T π}) T] [IsIntegralPerfectoid p T]
+    {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)] [∀ i, Algebra O (A i)]
+    [∀ i, CharP (A i ⧸ Ideal.span {algebraMap O (A i) π}) p]
+    [∀ i, IsAdicComplete (Ideal.span {algebraMap O (A i) π}) (A i)]
+    [∀ i, IsIntegralPerfectoid p (A i)] {g : ∀ i, S →ₐ[O] A i} (hg : ∀ s, (∀ i, g i s = 0) → s = 0)
+    {q : S →ₐ[O] T} {ψ : U →ₐ[O] T} (hψ : Function.Injective ψ) {α : R →ₐ[O] U}
+    {β : R →ₐ[O] S} (h : ψ.comp α = q.comp β) {n : ℕ} {x : BDeRhamPlus π R p f Q}
+    (hx : ∀ i, bDeRhamPlusMap π p f Q Q ((g i).comp β) x ∈ bDeRhamPlusIdeal π (A i) p f Q ^ n) :
+    bDeRhamPlusMap π p f Q Q α x ∈ bDeRhamPlusIdeal π U p f Q ^ n := by
+  have hS : bDeRhamPlusMap π p f Q Q β x ∈ bDeRhamPlusIdeal π S p f Q ^ n :=
+    (mem_bDeRhamPlusIdeal_pow_iff_forall π p f Q Q g hg).2 fun i ↦ by
+      rw [← AlgHom.comp_apply, ← bDeRhamPlusMap_comp]
+      exact hx i
+  rw [← bDeRhamPlusMap_mem_bDeRhamPlusIdeal_pow_iff π p f Q Q hψ, ← AlgHom.comp_apply,
+    ← bDeRhamPlusMap_comp, h, bDeRhamPlusMap_comp π p f Q Q Q, AlgHom.comp_apply]
+  exact bDeRhamPlusMap_mem_bDeRhamPlusIdeal_pow π p f Q Q q hS
 
 end TauCeti.RamifiedWittVector
