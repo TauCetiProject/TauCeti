@@ -49,7 +49,7 @@ proper, and `J ≤ I` says that the subgroup of `I` is contained in the subgroup
   `TauCeti.IsSmoothCharacter.isCuspidal_charTwist_iff`: invariance under twists by smooth
   characters that are trivial on the unipotent radicals of the proper parabolic subgroups. Over a
   nonarchimedean local field, this covers the characters that are trivial on every compact subgroup,
-  by `MonoidHom.apply_eq_one_of_mem_unipotentRadicalPoints`.
+  by `TauCeti.HopfIdeal.unipotentRadicalPoints_le_generatedByCompactSubgroups`.
 * `Representation.isQuasiCuspidal_iff_forall_mem_of_forall_exists_conjugate_le`: it suffices to test
   a set of proper parabolic subgroups such that every proper parabolic subgroup is contained in a
   conjugate of a member.
