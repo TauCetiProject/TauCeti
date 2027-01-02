@@ -454,14 +454,16 @@ theorem topologicalClosure_span_image2_tmul {s : Set E} {t : Set F}
   set M := (Submodule.span ℂ (Set.image2 (tmul E φ) s t)).topologicalClosure
   have hMc : IsClosed (M : Set (InteriorTensorProduct E φ)) :=
     Submodule.isClosed_topologicalClosure _
-  have h (x : E) (y : F) : tmul E φ x y ∈ M :=
-    (TensorProduct.curry (ofTensor E φ)).apply_apply_mem_of_mem_topologicalClosure_span
+  have h (x : E) (y : F) : tmul E φ x y ∈ M := by
+    have := (TensorProduct.curry (ofTensor E φ)).apply_apply_mem_of_mem_topologicalClosure_span
       (fun x ↦ (continuous_tmul.comp (continuous_const.prodMk continuous_id :
         Continuous fun y : F ↦ (x, y))).congr fun y ↦ by simp)
       (fun y ↦ (tmulRight E φ y).continuous.congr fun x ↦ by simp) hMc
-      (fun x hx y hy ↦ Submodule.le_topologicalClosure _
-        (Submodule.subset_span (Set.mem_image2_of_mem hx hy)))
+      (fun x hx y hy ↦ by
+        simpa only [TensorProduct.curry_apply, ofTensor_tmul] using
+          Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_image2_of_mem hx hy)))
       (hs ▸ Submodule.mem_top (x := x)) (ht ▸ Submodule.mem_top (x := y))
+    simpa only [TensorProduct.curry_apply, ofTensor_tmul] using this
   rw [eq_top_iff, ← topologicalClosure_span_range_tmul E φ]
   exact Submodule.topologicalClosure_minimal _
     (Submodule.span_le.mpr (Set.range_subset_iff.2 fun p ↦ h p.1 p.2)) hMc
