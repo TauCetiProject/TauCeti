@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.GroupTheory.Index
 import Mathlib.Algebra.GroupWithZero.Basic
-import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!

@@ -163,15 +163,23 @@ theorem actionSum_smul_eq_actionSum_comp_smul {H : Subgroup G} [Finite (H.map (t
 
 section RelIndex
 
-variable {H P : Subgroup G} [Finite (H.map (toPermHom G X))] [Finite (P.map (toPermHom G X))]
+variable {H P : Subgroup G} [Finite (P.map (toPermHom G X))]
+
+omit [AddCommMonoid V] in
+/-- A subgroup of a group which acts through finitely many permutations does so, too. -/
+theorem finite_map_toPermHom_of_le (hHP : H ≤ P) : Finite (H.map (toPermHom G X)) :=
+  .of_injective _ (inclusion_injective (map_mono hHP))
 
 /-- If `H ≤ P` and the sum of `f` over `H` at `x` does not change when `f` is translated by `P`,
 then the sum of `f` over `P` at `x` is a multiple of the one over `H`. The factor is the index in
 the groups of permutations. -/
 theorem actionSum_eq_relIndex_nsmul_of_actionSum_comp_smul (hHP : H ≤ P) {f : X → V} {x : X}
-    (hf : ∀ p ∈ P, H.actionSum (fun y ↦ f (p • y)) x = H.actionSum f x) :
+    (hf : haveI : Finite (H.map (toPermHom G X)) := finite_map_toPermHom_of_le hHP
+      ∀ p ∈ P, H.actionSum (fun y ↦ f (p • y)) x = H.actionSum f x) :
+    haveI : Finite (H.map (toPermHom G X)) := finite_map_toPermHom_of_le hHP
     P.actionSum f x =
       (H.map (toPermHom G X)).relIndex (P.map (toPermHom G X)) • H.actionSum f x := by
+  have : Finite (H.map (toPermHom G X)) := finite_map_toPermHom_of_le hHP
   have := Fintype.ofFinite (H.map (toPermHom G X))
   have := Fintype.ofFinite (P.map (toPermHom G X))
   simp only [actionSum_apply] at hf ⊢
@@ -183,9 +191,12 @@ theorem actionSum_eq_relIndex_nsmul_of_actionSum_comp_smul (hHP : H ≤ P) {f : 
 over `P` at `x` is a multiple of the one over `H`. The factor is the index in the groups of
 permutations. -/
 theorem actionSum_eq_relIndex_nsmul_of_actionSum_smul (hHP : H ≤ P) {f : X → V} {x : X}
-    (hf : ∀ p ∈ P, H.actionSum f (p • x) = H.actionSum f x) :
+    (hf : haveI : Finite (H.map (toPermHom G X)) := finite_map_toPermHom_of_le hHP
+      ∀ p ∈ P, H.actionSum f (p • x) = H.actionSum f x) :
+    haveI : Finite (H.map (toPermHom G X)) := finite_map_toPermHom_of_le hHP
     P.actionSum f x =
       (H.map (toPermHom G X)).relIndex (P.map (toPermHom G X)) • H.actionSum f x := by
+  have : Finite (H.map (toPermHom G X)) := finite_map_toPermHom_of_le hHP
   have := Fintype.ofFinite (H.map (toPermHom G X))
   have := Fintype.ofFinite (P.map (toPermHom G X))
   -- sum over the inverses, which exchanges left and right cosets
@@ -234,8 +245,7 @@ theorem actionSum_smul_eq_of_forall_exists_eq_mul {J H : Subgroup G}
     (hH : ∀ h ∈ H, ∃ j ∈ J, ∃ u, h = j * u ∧ u • x = x ∧ ∀ y, f (u • y) = f y)
     (hf : H.actionSum (fun y ↦ f (s • y)) x = H.actionSum f x) :
     H.actionSum f (s • x) = H.actionSum f x := by
-  have : Finite (J.map (toPermHom G X)) :=
-    .of_injective _ (inclusion_injective (map_mono hJH))
+  have : Finite (J.map (toPermHom G X)) := finite_map_toPermHom_of_le hJH
   rw [← hf, actionSum_eq_relIndex_nsmul_of_actionSum_comp_smul hJH fun h hh ↦ ?_,
     actionSum_eq_relIndex_nsmul_of_actionSum_smul hJH fun h hh ↦ ?_,
     actionSum_smul_eq_actionSum_comp_smul hs]

@@ -16,29 +16,29 @@ import TauCeti.RingTheory.DiscreteValuationRing.Sphere
 # The rank one step in the evaluation of spherical averages
 
 Let `R` be a discrete valuation ring with fraction field `K`, uniformizer `ϖ` and a residue field
-with `q` elements. Let `Ψ` be a function on `GL_m(K)`, with values in a field, which is left
-invariant under the upper unitriangular matrices and right invariant under `GL_m(R)`. Fix
+with `q` elements. Let `Ψ` be a function on `GL_m(K)`, with values in an abelian group, which is
+left invariant under the upper unitriangular matrices and right invariant under `GL_m(R)`. Fix
 consecutive indices `i < j`, and let `s` be the permutation matrix of their transposition, `u(x)`
 the transvection with entry `x` at `(i, j)` and `v(x)` the one with entry `x` at `(j, i)`. Suppose
 that `Ψ` satisfies the *rank one relation*
 
-`∑_{k < d} q ^ (-k) (Ψ (ϖ ^ (μ + (k + 1) α)) - Ψ (ϖ ^ (μ + k α))) = 0`, where `α = e_j - e_i`,
+`∑_{k < d} q ^ (d - k) (Ψ (ϖ ^ (μ + (k + 1) α)) - Ψ (ϖ ^ (μ + k α))) = 0`, where `α = e_j - e_i`,
 
 whenever `μ_i - μ_j = d ≥ 0`. Then for every `y` in `GL_m(K)` the sums
 
 `∑_e Ψ (s u(e) y)` and `∑_e Ψ (v(ϖ e) y)`, over representatives `e` of `R ⧸ ϖ ^ M`,
 
 agree if `M` is large
-(`HeckeRing.GLn.exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_eq`). If `q`
-is not zero in the field of values, then it follows that the averages of `Ψ` over the pro-`p`
-Iwahori subgroup do not change when `Ψ` is translated by `s`.
+(`HeckeRing.GLn.exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_eq`). If
+multiplication by `q` is injective on the group of values, then it follows that the averages of `Ψ`
+over the pro-`p` Iwahori subgroup do not change when `Ψ` is translated by `s`.
 
 By the Iwasawa decomposition relative to `i` and `j`
 (`HeckeRing.GLn.exists_eq_mul_transvectionUnit_mul_diagonal_mul`) one can take `y = u(c) ϖ ^ μ` or
 `y = v(ϖ c) ϖ ^ μ`. For `c ≠ 0` of valuation `k < μ_i - μ_j`, the factorization
 `s u(c) = u(c⁻¹) diag(-c⁻¹, c) v(c⁻¹)` gives `Ψ (s u(c) ϖ ^ μ) = Ψ (ϖ ^ (μ + k α))`. The number of
 residue classes `e` modulo `ϖ ^ M` for which `e + c` is divisible by `ϖ ^ k`, where `k ≤ M`, is
-`q ^ (M - k)` (`TauCeti.card_filter_pow_dvd_out_add`). So both sums are weighted sums of values
+`q ^ (M - k)` (`TauCeti.sum_sum_ite_pow_dvd_out_add`). So both sums are weighted sums of values
 `Ψ (ϖ ^ ν)`, and by the rank one relation both are `q ^ M` times the value of `Ψ` at one and the
 same matrix `ϖ ^ μ'`.
 
@@ -61,44 +61,34 @@ namespace HeckeRing.GLn
 
 section Count
 
-variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] {ϖ : R}
+variable {R V : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [AddCommMonoid V]
+  {ϖ : R}
 
-/-- If `d < M` and `∑_{k < d} q ^ (-k) g k = 0`, then the sum of `g k` over the classes `e` modulo
-`ϖ ^ M` and the `k < d` such that `ϖ ^ (k + 1)` divides `ϖ ^ ε (e + c)` vanishes, for `ε = 0` and
-`ε = 1`. -/
-private theorem sum_sum_ite_pow_dvd_eq_zero (hϖ : Irreducible ϖ)
-    {L : Type*} [Field L] {M d ε : ℕ} (hd : d < M) (hε : ε ≤ 1)
-    [Fintype (R ⧸ maximalIdeal R ^ M)] [DecidableRel (α := R) (· ∣ ·)] (c : R) {g : ℕ → L}
-    (hg : ∑ k ∈ range d, (Nat.card (ResidueField R) : L)⁻¹ ^ k * g k = 0) :
+/-- If `d < M` and `∑_{k < d} q ^ (d - k) g k = 0`, then the sum of `g k` over the classes `e`
+modulo `ϖ ^ M` and the `k < d` such that `ϖ ^ (k + 1)` divides `ϖ ^ ε (e + c)` vanishes, for `ε = 0`
+and `ε = 1`. -/
+private theorem sum_sum_ite_pow_dvd_eq_zero (hϖ : Irreducible ϖ) {M d ε : ℕ} (hd : d < M)
+    (hε : ε ≤ 1) [Fintype (R ⧸ maximalIdeal R ^ M)] [DecidableRel (α := R) (· ∣ ·)] (c : R)
+    {g : ℕ → V} (hg : ∑ k ∈ range d, Nat.card (ResidueField R) ^ (d - k) • g k = 0) :
     ∑ e : R ⧸ maximalIdeal R ^ M, ∑ k ∈ range d,
       (if ϖ ^ (k + 1) ∣ ϖ ^ ε * (e.out + c) then g k else 0) = 0 := by
-  rw [sum_comm]
-  have h (k : ℕ) (hk : k ∈ range d) : ∑ e : R ⧸ maximalIdeal R ^ M,
-      (if ϖ ^ (k + 1) ∣ ϖ ^ ε * (e.out + c) then g k else 0) =
-        (Nat.card (ResidueField R) : L) ^ M * (Nat.card (ResidueField R) : L)⁻¹ ^ (1 - ε) *
-          ((Nat.card (ResidueField R) : L)⁻¹ ^ k * g k) := by
-    have hkd := mem_range.1 hk
-    have hiff (e : R ⧸ maximalIdeal R ^ M) :
-        ϖ ^ (k + 1) ∣ ϖ ^ ε * (e.out + c) ↔ ϖ ^ (k + 1 - ε) ∣ e.out + c := by
-      conv_lhs => rw [show k + 1 = ε + (k + 1 - ε) by omega, pow_add]
-      exact mul_dvd_mul_iff_left (pow_ne_zero _ hϖ.ne_zero)
-    simp only [hiff]
-    rw [← sum_filter, sum_const, nsmul_eq_mul]
-    rw [card_filter_pow_dvd_out_add hϖ (by omega), Nat.cast_pow]
-    obtain hq | hq := eq_or_ne (Nat.card (ResidueField R) : L) 0
-    · rw [hq, zero_pow (by omega), zero_pow (by omega)]
-      simp
-    · rw [pow_sub₀ _ hq (by omega), show k + 1 - ε = (1 - ε) + k by omega, pow_add, mul_inv,
-        ← inv_pow, ← inv_pow]
-      ring
-  rw [sum_congr rfl h, ← mul_sum, hg, mul_zero]
+  have hiff (e : R ⧸ maximalIdeal R ^ M) (k : ℕ) :
+      ϖ ^ (k + 1) ∣ ϖ ^ ε * (e.out + c) ↔ ϖ ^ (k + 1 - ε) ∣ e.out + c := by
+    conv_lhs => rw [show k + 1 = ε + (k + 1 - ε) by omega, pow_add]
+    exact mul_dvd_mul_iff_left (pow_ne_zero _ hϖ.ne_zero)
+  simp only [hiff]
+  rw [sum_sum_ite_pow_dvd_out_add hϖ (fun k hk ↦ by have := mem_range.1 hk; omega),
+    ← smul_zero (Nat.card (ResidueField R) ^ (M - d - 1 + ε)), ← hg, smul_sum]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have := mem_range.1 hk
+  rw [smul_smul, ← pow_add, show M - (k + 1 - ε) = M - d - 1 + ε + (d - k) by omega]
 
 end Count
 
 section Matrix
 
-variable {R K V m : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K]
-  [Algebra R K] [Fintype m] [LinearOrder m] {ϖ : R} {π : Kˣ} {i j : m}
+variable {R K V m : Type*} [CommRing R] [CommRing K] [Algebra R K] [Fintype m] [LinearOrder m]
+  {ϖ : R} {π : Kˣ} {i j : m}
 
 /-- The diagonal matrix with entries `π ^ μ l`. -/
 local notation "𝐃(" μ ")" => GeneralLinearGroup.diagonal fun l ↦ π ^ (μ : m → ℤ) l
@@ -108,7 +98,6 @@ local notation "𝐬" => permutationGL (k := K) (Equiv.swap i j)
 
 variable {Ψ : GL m K → V}
 
-omit [IsDomain R] [IsDiscreteValuationRing R] in
 /-- The value at `s u(c) ϖ ^ μ` if `ϖ ^ (μ_i - μ_j)` divides `c`. -/
 private theorem apply_permutationGL_swap_mul_transvectionUnit_of_dvd (hπ : algebraMap R K ϖ = π)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i ≠ j) {μ : m → ℤ} {d : ℕ}
@@ -122,7 +111,6 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit_of_dvd (hπ : alge
     permutationGL_mul_diagGL, hK _ _ (permutationGL_mem_integralGL _)]
   simp only [Equiv.swap_inv, Function.comp_apply]
 
-omit [IsDomain R] [IsDiscreteValuationRing R] in
 /-- The value at `s u(c) ϖ ^ μ` if `c` has valuation `k ≤ μ_i - μ_j`. -/
 private theorem apply_permutationGL_swap_mul_transvectionUnit_of_eq (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
@@ -135,8 +123,12 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit_of_eq (hπ : algeb
     exists_permutationGL_swap_mul_transvectionUnit_mul_diagonal_eq hπ hij.ne hk v
   rw [hc, h, hK _ _ hκ, hN _ (transvectionUnit_mem_upperUnitriangularGroup hij _)]
 
+section DiscreteValuationRing
+
+variable [IsDomain R] [IsDiscreteValuationRing R] [AddCommGroup V]
+
 /-- The value at `s u(c) ϖ ^ μ` as a telescoping sum, for all `c`. -/
-private theorem apply_permutationGL_swap_mul_transvectionUnit_eq_add_sum [AddCommGroup V]
+private theorem apply_permutationGL_swap_mul_transvectionUnit_eq_add_sum
     [DecidableRel (α := R) (· ∣ ·)] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i < j) {μ : m → ℤ} {d : ℕ}
@@ -174,7 +166,7 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit_eq_add_sum [AddCom
       apply_permutationGL_swap_mul_transvectionUnit_of_eq hπ hN hK hij (by omega)]
 
 /-- The value at `s u(c) ϖ ^ μ` does not change when `c` is multiplied by a unit. -/
-private theorem apply_permutationGL_swap_mul_transvectionUnit_units_mul [AddCommGroup V]
+private theorem apply_permutationGL_swap_mul_transvectionUnit_units_mul
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i < j) (μ : m → ℤ)
@@ -195,12 +187,12 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit_units_mul [AddComm
 /-- Let `|μ_i - μ_j| < M` and `ε ∈ {0, 1}`. The sum of the values at `s u(ϖ ^ ε (e + c)) ϖ ^ μ` over
 the classes `e` modulo `ϖ ^ M` is their number times the value at `ϖ ^ ν`, where `ν` is obtained
 from `μ` by arranging the entries `μ_i` and `μ_j` in decreasing order. -/
-private theorem sum_apply_permutationGL_swap_mul_transvectionUnit [Field V]
+private theorem sum_apply_permutationGL_swap_mul_transvectionUnit
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i < j)
     (hrel : ∀ (μ : m → ℤ) (d : ℕ), μ i = μ j + d →
-      ∑ k ∈ range d, (Nat.card (ResidueField R) : V)⁻¹ ^ k *
+      ∑ k ∈ range d, Nat.card (ResidueField R) ^ (d - k) •
         (Ψ (𝐃(μ + ((k : ℤ) + 1) • (Pi.single j 1 - Pi.single i 1))) -
           Ψ (𝐃(μ + (k : ℤ) • (Pi.single j 1 - Pi.single i 1)))) = 0)
     {μ ν : m → ℤ} (hν : ν = μ ∨ ν = μ ∘ Equiv.swap i j) (hνij : ν j ≤ ν i) {M ε : ℕ}
@@ -220,12 +212,13 @@ private theorem sum_apply_permutationGL_swap_mul_transvectionUnit [Field V]
     exact sum_eq_card_nsmul fun e _ ↦ apply_permutationGL_swap_mul_transvectionUnit_of_dvd (d := 0)
       hπ hK hij.ne (by simpa using hνij) (by simp)
 
+end DiscreteValuationRing
+
 section Adjacent
 
 variable (hij : i ⋖ j)
 include hij
 
-omit [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] in
 /-- An upper unitriangular matrix with vanishing entry at `(i, j)` can be dropped after `s u(x)`. -/
 private theorem apply_permutationGL_swap_mul_transvectionUnit_mul_mul
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g) {n : GL m K}
@@ -244,7 +237,6 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit_mul_mul
   simp only [← mul_assoc]
   rw [mul_assoc _ 𝐬 𝐬, permutationGL_swap_mul_self, mul_one, inv_mul_cancel_right]
 
-omit [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] in
 /-- An upper unitriangular matrix with vanishing entry at `(i, j)` can be dropped after `v(x)`. -/
 private theorem apply_transvectionUnit_symm_mul_mul
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g) {n : GL m K}
@@ -263,8 +255,8 @@ private theorem apply_transvectionUnit_symm_mul_mul
 
 end Adjacent
 
-omit [IsDomain R] [IsDiscreteValuationRing R] in
-/-- A lower transvection at `ϖ ^ μ` as an upper one at the permuted diagonal matrix. -/
+/-- The value at `v(x) ϖ ^ μ` is the one at `s u(x) ϖ ^ μ'`, where `μ'` is obtained from `μ` by
+exchanging the entries `μ_i` and `μ_j`. -/
 private theorem apply_transvectionUnit_symm_mul_diagonal
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i ≠ j) (μ : m → ℤ) (x : K) :
     Ψ (transvectionUnit hij.symm x * 𝐃(μ)) =
@@ -275,7 +267,7 @@ private theorem apply_transvectionUnit_symm_mul_diagonal
 
 section Opposite
 
-variable [AddCommGroup V]
+variable [IsDomain R] [IsDiscreteValuationRing R] [AddCommGroup V]
 
 /-- A lower transvection with parameter in `ϖ R`, moved past an upper one with integral
 parameter. -/
@@ -287,7 +279,7 @@ private theorem apply_transvectionUnit_symm_mul_transvectionUnit (hϖ : Irreduci
       Ψ (𝐬 * transvectionUnit hij.ne (algebraMap R K (ϖ * e)) * 𝐃(μ ∘ Equiv.swap i j)) := by
   obtain ⟨γ, hγ⟩ := Ring.mem_jacobson_iff.1
     ((ringJacobson_eq_maximalIdeal R).ge ((mem_maximalIdeal ϖ).2 hϖ.not_isUnit)) (e * c)
-  obtain ⟨κ, hκ, h⟩ := exists_transvectionUnit_mul_opposite_mul_diagonal (π := π) (K := K)
+  obtain ⟨κ, hκ, h⟩ := exists_transvectionUnit_mul_opposite_mul_diagonal (K := K)
     hij.ne' (γ := γ) (a := ϖ * e) (b := c) (by rw [hγ]; ring)
   rw [h, hK _ _ hκ, hN _ (transvectionUnit_mem_upperUnitriangularGroup hij _),
     apply_transvectionUnit_symm_mul_diagonal hK hij.ne,
@@ -304,7 +296,7 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit_mul_transvectionUn
       Ψ (𝐬 * transvectionUnit hij.ne (algebraMap R K e) * 𝐃(μ)) := by
   obtain ⟨γ, hγ⟩ := Ring.mem_jacobson_iff.1
     ((ringJacobson_eq_maximalIdeal R).ge ((mem_maximalIdeal ϖ).2 hϖ.not_isUnit)) (e * c)
-  obtain ⟨κ, hκ, h⟩ := exists_transvectionUnit_mul_opposite_mul_diagonal (π := π) (K := K)
+  obtain ⟨κ, hκ, h⟩ := exists_transvectionUnit_mul_opposite_mul_diagonal (K := K)
     hij.ne (γ := γ) (a := e) (b := ϖ * c) (by rw [hγ]; ring)
   rw [mul_assoc, h, ← mul_assoc, hK _ _ hκ,
     ← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hij.ne,
@@ -315,6 +307,20 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit_mul_transvectionUn
 
 end Opposite
 
+end Matrix
+
+section Field
+
+variable {R K V m : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K]
+  [Algebra R K] [IsFractionRing R K] [AddCommGroup V] [Fintype m] [LinearOrder m] {ϖ : R} {π : Kˣ}
+  {Ψ : GL m K → V} {i j : m}
+
+/-- The diagonal matrix with entries `π ^ μ l`. -/
+local notation "𝐃(" μ ")" => GeneralLinearGroup.diagonal fun l ↦ π ^ (μ : m → ℤ) l
+
+/-- The permutation matrix of the transposition of `i` and `j`. -/
+local notation "𝐬" => permutationGL (k := K) (Equiv.swap i j)
+
 /-- **The rank one step.** Let the residue field be finite, and let `Ψ` be left invariant under
 the upper unitriangular matrices, right invariant under `GL_m(R)`, and suppose that its values at
 the matrices `ϖ ^ μ` satisfy the rank one relation `hrel` for the covering pair `i ⋖ j`. For every
@@ -322,12 +328,11 @@ the matrices `ϖ ^ μ` satisfy the rank one relation `hrel` for the covering pai
 `M` is large. Here `s` is the permutation matrix of the transposition of `i` and `j`, and `u` and
 `v` are the transvections at `(i, j)` and `(j, i)`. -/
 theorem exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_eq
-    [IsFractionRing R K] [Finite (ResidueField R)] [Field V]
-    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    [Finite (ResidueField R)] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) (hij : i ⋖ j)
     (hrel : ∀ (μ : m → ℤ) (d : ℕ), μ i = μ j + d →
-      ∑ k ∈ range d, (Nat.card (ResidueField R) : V)⁻¹ ^ k *
+      ∑ k ∈ range d, Nat.card (ResidueField R) ^ (d - k) •
         (Ψ (𝐃(μ + ((k : ℤ) + 1) • (Pi.single j 1 - Pi.single i 1))) -
           Ψ (𝐃(μ + (k : ℤ) • (Pi.single j 1 - Pi.single i 1)))) = 0)
     (y : GL m K) :
@@ -386,6 +391,6 @@ theorem exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_e
           simp only [← apply_transvectionUnit_symm_mul_diagonal hK hlt.ne]
           simp only [mul_add, map_add, transvectionUnit_add, mul_assoc]
 
-end Matrix
+end Field
 
 end HeckeRing.GLn

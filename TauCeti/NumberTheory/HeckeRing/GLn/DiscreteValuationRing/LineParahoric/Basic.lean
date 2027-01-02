@@ -353,9 +353,9 @@ private theorem inv_mul_map_mul_mem_lineParahoric (hϖ : Irreducible ϖ)
       GeneralLinearGroup.map (algebraMap R K) γ * GeneralLinearGroup.diagonal (Pi.mulSingle i π) ∈
         integralGL R K ι := by
     rw [mulSingle_eq_ite]
-    exact diagGL_inv_mul_map_mul_mem_integralGL hϖ hπ (· = i) fun a b ha hb ↦ by
+    exact diagGL_inv_mul_map_mul_mem_integralGL hπ (· = i) fun a b ha hb ↦ by
       subst ha
-      exact hrow b hb
+      exact Ideal.mem_span_singleton.1 (hϖ.maximalIdeal_eq ▸ hrow b hb)
   obtain ⟨γ', hγ'⟩ := hint
   rw [← hγ', map_mem_lineParahoric_iff]
   -- the entry `(a, i)` of `t⁻¹ γ t` is `γ_{a i} π`
@@ -396,10 +396,10 @@ private theorem exists_map_eq_mul_map_mul_inv (hϖ : Irreducible ϖ) (hπ : alge
       mul_assoc, inv_mul_cancel_left]
   have hint : t * GeneralLinearGroup.map (algebraMap R K) γ * t⁻¹ ∈ integralGL R K ι := by
     rw [hconj]
-    exact diagGL_inv_mul_map_mul_mem_integralGL hϖ hπ (· ≠ i) fun a b ha hb ↦ by
+    exact diagGL_inv_mul_map_mul_mem_integralGL hπ (· ≠ i) fun a b ha hb ↦ by
       rw [not_not] at hb
       subst hb
-      exact hcol a ha
+      exact Ideal.mem_span_singleton.1 (hϖ.maximalIdeal_eq ▸ hcol a ha)
   obtain ⟨γ', hγ'⟩ := hint
   refine ⟨γ', hγ', fun b hb ↦ ?_⟩
   -- the entry `(i, b)` of `t γ t⁻¹` is `π γ_{i b}`

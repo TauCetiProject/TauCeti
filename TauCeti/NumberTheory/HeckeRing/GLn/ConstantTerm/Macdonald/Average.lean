@@ -12,28 +12,27 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.A
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Spherical averages of functions invariant under unitriangular matrices
 
 Let `R` be a discrete valuation ring with fraction field `K`, uniformizer `ϖ` and a residue field
-with `q` elements. Let `Ψ` be a function on `GL_n(K)`, with values in a field in which `q` is not
-zero, which is left invariant under the upper unitriangular matrices `N(K)` and right invariant
-under `GL_n(R)`, so that it is determined by its values at the matrices `ϖ ^ μ`. Suppose that for
-every pair of consecutive indices `i < j` and every `μ` with `μ_i - μ_j = d ≥ 0` these values
-satisfy the *rank one relation*
+with `q` elements. Let `Ψ` be a function on `GL_n(K)`, with values in an abelian group on which
+multiplication by `q` is injective, which is left invariant under the upper unitriangular matrices
+`N(K)` and right invariant under `GL_n(R)`, so that it is determined by its values at the matrices
+`ϖ ^ μ`. Suppose that for every pair of consecutive indices `i < j` and every `μ` with
+`μ_i - μ_j = d ≥ 0` these values satisfy the *rank one relation*
 
-`∑_{k < d} q ^ (-k) (Ψ (ϖ ^ (μ + (k + 1) α)) - Ψ (ϖ ^ (μ + k α))) = 0`, where `α = e_j - e_i`.
+`∑_{k < d} q ^ (d - k) (Ψ (ϖ ^ (μ + (k + 1) α)) - Ψ (ϖ ^ (μ + k α))) = 0`, where `α = e_j - e_i`.
 
 Then for a decreasing `λ` the sum of `Ψ` over the left cosets of `GL_n(R)` in the double coset
 `GL_n(R) ϖ ^ λ GL_n(R)` is the number of these cosets times `Ψ (ϖ ^ λ)`
 (`HeckeRing.GLn.finsum_mem_apply_out_eq_card_nsmul`).
 
 In the proof `Ψ` is first summed over the pro-`p` Iwahori subgroup `I₁`, which acts on the finite
-set of these cosets through a `p`-group, so that the orders which have to be cancelled are powers of
-`p` and hence not zero in the field of values. Let `A x` be the sum at a coset `x`, and let `s` be
-the permutation matrix of the transposition of `i` and `j`. By the relation, which is used in the
+set of these cosets through a `p`-group, so that the orders which have to be cancelled divide powers
+of `q`. Let `A x` be the sum at a coset `x`, and let `s` be the permutation matrix of the
+transposition of `i` and `j`. By the relation, which is used in the
 form of `HeckeRing.GLn.exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_eq`,
 the translate of `Ψ` by `s` has the same sums over `I₁` as `Ψ`. If `x` is fixed by the transvections
 at `(i, j)`, it follows that `A (s x) = A x`. The coset `x₀` of `ϖ ^ λ` is fixed by the lower
@@ -68,12 +67,13 @@ variable {R K V : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [
 /-- If `Ψ` satisfies the rank one relation for `i ⋖ j`, and `f` is given by `Ψ` on a finite
 `GL_n(R)`-set, then the translate of `f` by the permutation matrix of the transposition of `i` and
 `j` has the same sums over the pro-`p` Iwahori subgroup as `f`. -/
-private theorem actionSum_comp_swap_smul [Field V] (hq : (Nat.card (ResidueField R) : V) ≠ 0)
+private theorem actionSum_comp_swap_smul [AddCommGroup V]
+    (hq : IsSMulRegular V (Nat.card (ResidueField R))) [Finite (ResidueField R)]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup (Fin n) K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K (Fin n), Ψ (g * κ) = Ψ g) {i j : Fin n} (hij : i ⋖ j)
     (hrel : ∀ (μ : Fin n → ℤ) (d : ℕ), μ i = μ j + d →
-      ∑ k ∈ range d, (Nat.card (ResidueField R) : V)⁻¹ ^ k *
+      ∑ k ∈ range d, Nat.card (ResidueField R) ^ (d - k) •
         (Ψ (GeneralLinearGroup.diagonal fun l ↦
             π ^ (μ + ((k : ℤ) + 1) • (Pi.single j 1 - Pi.single i 1) : Fin n → ℤ) l) -
           Ψ (GeneralLinearGroup.diagonal fun l ↦
@@ -84,18 +84,16 @@ private theorem actionSum_comp_swap_smul [Field V] (hq : (Nat.card (ResidueField
         (fun y ↦ f (permutationGL (k := R) (Equiv.swap i j) • y)) x =
       (iwahoriOne (Fin n) R).actionSum f x := by
   have := Fintype.ofFinite X
-  have : Finite (ResidueField R) := finite_of_natCast_card_ne_zero hq
   have hlt := hij.1
   choose M hM using fun y : X ↦
     exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_eq hϖ hπ hN hK hij
       hrel (r y)
   have := Fintype.ofFinite (R ⧸ maximalIdeal R ^ univ.sup M)
-  refine Subgroup.actionSum_comp_smul_of_sum_eq _ (isRegular_natCast.1 (.of_ne_zero ?_))
+  refine Subgroup.actionSum_comp_smul_of_sum_eq _ ?_
     (u := fun e : R ⧸ maximalIdeal R ^ univ.sup M ↦ transvectionUnit hlt.ne e.out)
     (v := fun e ↦ transvectionUnit hlt.ne' (ϖ * e.out)) (fun e ↦ ?_) (fun e ↦ ?_) (fun y ↦ ?_) x
-  · rw [← Nat.card_eq_fintype_card, IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow,
-      Nat.cast_pow]
-    exact pow_ne_zero _ hq
+  · rw [← Nat.card_eq_fintype_card, IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow]
+    exact hq.pow _
   · exact (transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff _ _).2 (.inl hlt)
   · exact (transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff _ _).2
       (.inr (Ideal.mul_mem_right _ _ ((mem_maximalIdeal _).2 hϖ.not_isUnit)))
@@ -110,17 +108,19 @@ private theorem finite_of_mk_mem_iff [Finite (ResidueField R)] {D : GL (Fin n) K
   refine ((Subgroup.isCosetSystem_out_mul _ _ D).finite_iff.1 inferInstance).subset fun x hx ↦
     ⟨x.out, (hX _).1 (by rwa [QuotientGroup.out_eq']), QuotientGroup.out_eq' x⟩
 
-/-- Let `Ψ` have values in a field in which the number of elements of the residue field of `R` is
-not zero. Suppose that `Ψ` is left invariant under the upper unitriangular matrices and right
-invariant under `GL_n(R)`, and that its values at the matrices `ϖ ^ μ` satisfy the rank one relation
-`hrel` for all pairs of consecutive indices. For a decreasing `λ`, the sum of `Ψ` over the finite
-set `X` of left cosets of `GL_n(R)` in `GL_n(R) ϖ ^ λ GL_n(R)` is `|X| Ψ (ϖ ^ λ)`. -/
-theorem finsum_mem_apply_out_eq_card_nsmul [Field V] (hq : (Nat.card (ResidueField R) : V) ≠ 0)
-    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+/-- Let `Ψ` have values in an abelian group on which multiplication by the number `q` of elements of
+the residue field of `R` is injective, for example in a commutative ring in which `q` is a unit.
+Suppose that `Ψ` is left invariant under the upper unitriangular matrices and right invariant under
+`GL_n(R)`, and that its values at the matrices `ϖ ^ μ` satisfy the rank one relation `hrel` for all
+pairs of consecutive indices. For a decreasing `λ`, the sum of `Ψ` over the finite set `X` of left
+cosets of `GL_n(R)` in `GL_n(R) ϖ ^ λ GL_n(R)` is `|X| Ψ (ϖ ^ λ)`. -/
+theorem finsum_mem_apply_out_eq_card_nsmul [AddCommGroup V]
+    (hq : IsSMulRegular V (Nat.card (ResidueField R))) (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup (Fin n) K, ∀ g, Ψ (u * g) = Ψ g)
     (hK : ∀ g, ∀ κ ∈ integralGL R K (Fin n), Ψ (g * κ) = Ψ g)
     (hrel : ∀ i j : Fin n, i ⋖ j → ∀ (μ : Fin n → ℤ) (d : ℕ), μ i = μ j + d →
-      ∑ k ∈ range d, (Nat.card (ResidueField R) : V)⁻¹ ^ k *
+      ∑ k ∈ range d, Nat.card (ResidueField R) ^ (d - k) •
         (Ψ (GeneralLinearGroup.diagonal fun l ↦
             π ^ (μ + ((k : ℤ) + 1) • (Pi.single j 1 - Pi.single i 1) : Fin n → ℤ) l) -
           Ψ (GeneralLinearGroup.diagonal fun l ↦
@@ -132,7 +132,9 @@ theorem finsum_mem_apply_out_eq_card_nsmul [Field V] (hq : (Nat.card (ResidueFie
       (integralGL R K (Fin n) : Set (GL (Fin n) K)) (integralGL R K (Fin n))) :
     ∑ᶠ x ∈ X, Ψ x.out = Nat.card X • Ψ (GeneralLinearGroup.diagonal fun l ↦ π ^ lam l) := by
   set D : GL (Fin n) K := GeneralLinearGroup.diagonal fun l ↦ π ^ lam l
-  have : Finite (ResidueField R) := finite_of_natCast_card_ne_zero hq
+  rcases finite_or_infinite (ResidueField R) with _ | _
+  swap
+  · exact (⟨fun a b ↦ hq (by simp)⟩ : Subsingleton V).elim _ _
   have hmk (g : GL (Fin n) K) :
       Ψ (QuotientGroup.mk g : GL (Fin n) K ⧸ integralGL R K (Fin n)).out = Ψ g :=
     QuotientGroup.apply_out_mk hK g
@@ -166,12 +168,12 @@ theorem finsum_mem_apply_out_eq_card_nsmul [Field V] (hq : (Nat.card (ResidueFie
       l • y₀ = y₀ :=
     hfix l (mem_diagonalLatticeStabilizer_of_isLowerTriangular hlam hl)
   obtain ⟨N, hker⟩ := exists_ker_map_quotientMk_le_diagonalLatticeStabilizer lam ϖ
-  have hcard := (isUnit_natCast_card_map_toPermHom_iwahoriOne hq.isUnit
+  obtain ⟨M, c, hM⟩ := exists_natCard_map_toPermHom_iwahoriOne_dvd_pow
     (by rw [hϖ.maximalIdeal_eq]; exact fun a ha ↦ ⟨N, Ideal.pow_mem_pow ha N⟩)
-      fun g hg ↦ hfix g (hker hg)).ne_zero
+      fun g hg ↦ hfix g (hker hg)
   rw [← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card, ← hmk D]
   refine (iwahoriOne (Fin n) R).sum_eq_card_nsmul_of_actionSum_eq (f := f) (x₀ := y₀)
-    (isRegular_natCast.1 (.of_ne_zero hcard)) (fun x ↦ ?_) fun g hg ↦ ?_
+    (.of_mul (a := c) (by rw [mul_comm, ← hM]; exact hq.pow M)) (fun x ↦ ?_) fun g hg ↦ ?_
   · obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (GL (Fin n) R) y₀ x
     exact actionSum_iwahoriOne_smul_eq hfu (fun i j hij ↦
       actionSum_comp_swap_smul hq hϖ hπ hN hK hij (hrel i j hij) hf) hlow g

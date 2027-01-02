@@ -8,8 +8,8 @@ module
 public import TauCeti.GroupTheory.GroupAction.SubgroupSum
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Data.Finset.Inversions
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence.PGroup
@@ -43,8 +43,8 @@ radical contains the maximal ideal, then the permutations which come from `I₁`
 * `TauCeti.actionSum_upperUnitriangularCongruenceSubgroup_permutationGL_swap_smul`:
   `A (s x) = A x`, also for the upper-unitriangular congruence subgroup modulo any ideal.
 * `TauCeti.actionSum_iwahoriOne_smul_eq`: `A` is constant on the orbit of `x₀`.
-* `TauCeti.isUnit_natCast_card_map_toPermHom_iwahoriOne`: the number of the permutations which come
-  from `I₁` is a unit in every semiring in which the residue cardinality is a unit.
+* `TauCeti.exists_natCard_map_toPermHom_iwahoriOne_dvd_pow`: the number of the permutations which
+  come from `I₁` divides a power of the residue cardinality.
 -/
 
 public section
@@ -91,29 +91,26 @@ theorem actionSum_upperUnitriangularCongruenceSubgroup_permutationGL_swap_smul [
 
 /-- Let `GL_m(R)` act transitively on `X`, and let a point `x₀` be fixed by the principal congruence
 subgroup of a level `J` whose radical contains the maximal ideal. If the permutations of `X` which
-come from the pro-`p` Iwahori subgroup are finitely many, then their number is a unit in every
-semiring in which the number of elements of the residue field is a unit. -/
-theorem isUnit_natCast_card_map_toPermHom_iwahoriOne [IsLocalRing R] [Semiring V]
-    (hq : IsUnit (Nat.card (ResidueField R) : V)) [IsPretransitive (GL m R) X]
-    [Finite ((iwahoriOne m R).map (toPermHom (GL m R) X))] {J : Ideal R}
-    (hJ : maximalIdeal R ≤ J.radical) {x₀ : X}
+come from the pro-`p` Iwahori subgroup are finitely many, then their number divides a power of the
+number of elements of the residue field. So it can be cancelled wherever the latter can. If the
+residue field is infinite, then this power is `0`. -/
+theorem exists_natCard_map_toPermHom_iwahoriOne_dvd_pow [IsLocalRing R]
+    [IsPretransitive (GL m R) X] [Finite ((iwahoriOne m R).map (toPermHom (GL m R) X))]
+    {J : Ideal R} (hJ : maximalIdeal R ≤ J.radical) {x₀ : X}
     (hx₀ : ∀ g ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk J)).ker, g • x₀ = x₀) :
-    IsUnit (Nat.card ((iwahoriOne m R).map (toPermHom (GL m R) X)) : V) := by
+    ∃ N : ℕ, Nat.card ((iwahoriOne m R).map (toPermHom (GL m R) X)) ∣
+      Nat.card (ResidueField R) ^ N := by
   cases finite_or_infinite (ResidueField R) with
-  | inr h =>
-    have : Subsingleton V :=
-      subsingleton_of_zero_eq_one (isUnit_zero_iff.1 (by simpa using hq))
-    exact isUnit_of_subsingleton _
+  | inr h => exact ⟨1, by simp⟩
   | inl h =>
-    have := Fintype.ofFinite (ResidueField R)
-    obtain ⟨p, hp⟩ := CharP.exists (ResidueField R)
-    obtain ⟨k, hprime, hk⟩ := FiniteField.card (ResidueField R) p
-    have := Fact.mk hprime
-    have hpR : (p : R) ∈ maximalIdeal R := by
+    have := Fact.mk (CharP.prime_ringChar (ResidueField R))
+    have hpR : (ringChar (ResidueField R) : R) ∈ maximalIdeal R := by
       rw [← residue_eq_zero_iff, map_natCast, CharP.cast_eq_zero]
-    rw [Nat.card_eq_fintype_card, hk, Nat.cast_pow, isUnit_pow_iff k.ne_zero] at hq
-    have h := isPGroup_map_toPermHom_upperUnitriangularCongruenceSubgroup hJ (hJ hpR) hx₀
-    exact h.isUnit_natCard hq
+    obtain ⟨N, hN⟩ := (isPGroup_map_toPermHom_upperUnitriangularCongruenceSubgroup hJ (hJ hpR)
+      hx₀).exists_card_eq
+    refine ⟨N, ?_⟩
+    rw [hN]
+    exact pow_dvd_pow_of_dvd (ringChar.dvd (FiniteField.natCast_natCard_eq_zero _ _)) N
 
 end General
 

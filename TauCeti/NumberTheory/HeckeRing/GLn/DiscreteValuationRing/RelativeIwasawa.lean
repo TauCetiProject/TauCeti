@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Transvection
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Opposite
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
@@ -21,15 +20,9 @@ unitriangular and `κ` in `GL_m(R)`, the entry of `n` at `(i, j)` is arbitrary i
 moves it into a transvection with entry in `R`: every `y` is a product `n z κ`, where `n` has the
 entry `0` at `(i, j)` and `z` is `u(c) ϖ ^ μ` or `v(ϖ c) ϖ ^ μ` with `c ∈ R`.
 
-The file also has the relation between opposite transvections with entries in `R`, moved past a
-matrix `π ^ μ`, modulo `GL_m(R)` on the right. It holds for every commutative ring `R` and every
-commutative `R`-algebra `K` in which `ϖ` has a unit `π` as its image.
-
 ## Main results
 
 * `HeckeRing.GLn.exists_eq_mul_transvectionUnit_mul_diagonal_mul`: the decomposition above.
-* `HeckeRing.GLn.exists_transvectionUnit_mul_opposite_mul_diagonal`: the relation between opposite
-  transvections with entries in `R`.
 -/
 
 public section
@@ -37,75 +30,6 @@ public section
 open Matrix TauCeti
 
 namespace HeckeRing.GLn
-
-section CommRing
-
-variable {R K m : Type*} [CommRing R] [CommRing K] [Algebra R K] [Fintype m] [DecidableEq m]
-  {ϖ : R} {π : Kˣ} {i j : m}
-
-/-- Let `x = π ^ k w` with `k < 0` for a unit `w` of `R`. Then `u(x) π ^ μ` is a product
-`v(ϖ c) π ^ ν κ` with `c ∈ R` and `κ` in `GL_m(R)`, for the transvections `u` at `(i, j)` and `v` at
-`(j, i)`. -/
-private theorem exists_transvectionUnit_mul_diagonal_eq (hπ : algebraMap R K ϖ = π) (hij : i ≠ j)
-    (μ : m → ℤ) {k : ℤ} (hk : k < 0) (v : Rˣ) :
-    ∃ ν : m → ℤ, ∃ κ ∈ integralGL R K m, ∃ c : R,
-      transvectionUnit hij (((π ^ k : Kˣ) : K) * algebraMap R K v) *
-          GeneralLinearGroup.diagonal (fun l ↦ π ^ μ l) =
-        transvectionUnit hij.symm (algebraMap R K (ϖ * c)) *
-          GeneralLinearGroup.diagonal (fun l ↦ π ^ ν l) * κ := by
-  by_cases hkμ : μ i ≤ k + μ j
-  · -- the transvection can be moved to the right of `π ^ μ`
-    obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hkμ)
-    refine ⟨μ, _, transvectionUnit_algebraMap_mem_integralGL hij (ϖ ^ d * v), 0, ?_⟩
-    rw [transvectionUnit_zpow_mul_algebraMap_mul_diagGL_zpow hπ hij μ (d := d) (by omega)]
-    simp
-  obtain ⟨r, hr⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ -k - 1 by omega)
-  obtain ⟨κ, hκ, h⟩ := exists_permutationGL_swap_mul_transvectionUnit_mul_diagonal_eq hπ hij.symm
-    (μ := μ ∘ Equiv.swap j i) (k := k) (by simp; omega) v
-  have hc : ((π ^ (-k) : Kˣ) : K) * algebraMap R K (v⁻¹ : Rˣ) =
-      algebraMap R K (ϖ * (ϖ ^ r * (v⁻¹ : Rˣ))) := by
-    rw [show -k = ((r + 1 : ℕ) : ℤ) by push_cast; omega, zpow_natCast, pow_succ']
-    simp [hπ, mul_assoc]
-  rw [hc] at h
-  refine ⟨μ ∘ Equiv.swap j i + k • (Pi.single i 1 - Pi.single j 1),
-    κ * permutationGL (Equiv.swap j i), mul_mem hκ (permutationGL_mem_integralGL _),
-    ϖ ^ r * (v⁻¹ : Rˣ), ?_⟩
-  rw [← mul_assoc, ← h, ← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hij.symm]
-  simp only [mul_assoc]
-  rw [permutationGL_mul_diagGL]
-  simp
-
-/-- The relation between opposite transvections with entries in `R`, moved past a diagonal matrix:
-if `γ = 1 + a b` is a unit, then `x_{pq}(a) x_{qp}(b) π ^ μ` is `x_{qp}(γ⁻¹ b) x_{pq}(γ a) π ^ μ` up
-to an element of `GL_m(R)` which does not depend on `μ`. -/
-theorem exists_transvectionUnit_mul_opposite_mul_diagonal {p q : m} (hpq : p ≠ q) {a b : R}
-    {γ : Rˣ} (hγ : (γ : R) = 1 + a * b) :
-    ∃ κ ∈ integralGL R K m, ∀ μ : m → ℤ,
-      transvectionUnit hpq (algebraMap R K a) * (transvectionUnit hpq.symm (algebraMap R K b) *
-          GeneralLinearGroup.diagonal (fun l ↦ π ^ μ l)) =
-        transvectionUnit hpq.symm (algebraMap R K ((γ⁻¹ : Rˣ) * b)) *
-          (transvectionUnit hpq (algebraMap R K (γ * a)) *
-            GeneralLinearGroup.diagonal (fun l ↦ π ^ μ l)) * κ := by
-  refine ⟨_, diagonal_unitsMap_mem_integralGL (Pi.mulSingle p γ * Pi.mulSingle q γ⁻¹), fun μ ↦ ?_⟩
-  set d : m → Kˣ := fun l ↦ Units.map (algebraMap R K : R →* K)
-    ((Pi.mulSingle p γ * Pi.mulSingle q γ⁻¹ : m → Rˣ) l)
-  have h := transvectionUnit_mul_opposite hpq (algebraMap R K a) (algebraMap R K b)
-    (Units.map (algebraMap R K : R →* K) γ) (by simp [hγ]) d (by simp [d, hpq])
-    (by simp [d, hpq.symm]) fun l hlp hlq ↦ by simp [d, hlp, hlq]
-  have hconj : GeneralLinearGroup.diagonal d * transvectionUnit hpq
-      (((Units.map (algebraMap R K : R →* K) γ)⁻¹ : Kˣ) * algebraMap R K a) =
-        transvectionUnit hpq (algebraMap R K (γ * a)) * GeneralLinearGroup.diagonal d := by
-    rw [transvectionUnit_mul_diagGL]
-    congr 2
-    simp [d, hpq, hpq.symm, mul_assoc, mul_comm, ← map_mul]
-  have hcomm : GeneralLinearGroup.diagonal d * GeneralLinearGroup.diagonal (fun l ↦ π ^ μ l) =
-      GeneralLinearGroup.diagonal (fun l ↦ π ^ μ l) * GeneralLinearGroup.diagonal d := by
-    rw [← map_mul, ← map_mul, mul_comm]
-  rw [← mul_assoc, h, mul_assoc (transvectionUnit _ _) (GeneralLinearGroup.diagonal d), hconj]
-  simp only [mul_assoc, hcomm]
-  simp
-
-end CommRing
 
 /-- **The Iwasawa decomposition relative to a pair `i ≠ j`.** Every matrix is a product `n * z * κ`,
 where `n` is upper unitriangular with vanishing entry at `(i, j)`, `κ` lies in `GL_m(R)`, and `z` is
@@ -143,7 +67,7 @@ theorem exists_eq_mul_transvectionUnit_mul_diagonal_mul {R K m : Type*} [CommRin
     rw [hk]
     simp [hπ, mul_assoc]
   obtain ⟨ν, κ', hκ', c, h⟩ :=
-    exists_transvectionUnit_mul_diagonal_eq hπ hij μ (not_le.1 h₀) v
+    exists_transvectionUnit_mul_diagonal_eq_transvectionUnit_symm_mul hπ hij μ (not_le.1 h₀) v
   refine ⟨ν, κ' * κ, mul_mem hκ' hκ, c, .inr ?_⟩
   rw [hk, mul_assoc n, h]
   simp only [mul_assoc]

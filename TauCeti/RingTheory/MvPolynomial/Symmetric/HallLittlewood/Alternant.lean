@@ -45,6 +45,8 @@ cardinality `q`.
 
 * `TauCeti.hallLittlewoodAlternant_comp_perm_left`: a permutation of the `x_i` multiplies the sum
   by its sign.
+* `TauCeti.hallLittlewoodAlternant_eq_zero_of_apply_eq`: the sum vanishes if two of the `x_i` agree,
+  in every characteristic.
 * `TauCeti.hallLittlewoodAlternant_add_const`: adding a constant `c` to the exponents multiplies the
   sum by `(∏ i, x_i) ^ c`, at nonzero `x_i`.
 * `TauCeti.mul_hallLittlewoodAlternant_add_eq`: the relation for a covering pair `i ⋖ j`, at nonzero
@@ -91,6 +93,16 @@ theorem hallLittlewoodAlternant_comp_perm_left (t : R) (x : Fin n → L) (a : Fi
   simp only [hallLittlewoodAlternant_def, smul_sum]
   refine Fintype.sum_equiv (Equiv.mulLeft σ) _ _ fun w ↦ ?_
   simp [smul_smul, ← mul_assoc]
+
+/-- The alternating sum vanishes if two of the points `x_i` agree. In characteristic two this does
+not follow from `TauCeti.hallLittlewoodAlternant_comp_perm_left`. -/
+theorem hallLittlewoodAlternant_eq_zero_of_apply_eq (t : R) {x : Fin n → L} (a : Fin n → ℤ)
+    {i j : Fin n} (hij : i ≠ j) (hx : x i = x j) : hallLittlewoodAlternant t x a = 0 := by
+  have hswap (k : Fin n) : x (swap i j k) = x k := congrFun (comp_swap_eq_self_iff.2 hx) k
+  -- in terms of `w⁻¹`, the terms at `w` and at `w * swap i j` agree
+  rw [hallLittlewoodAlternant_def, ← Equiv.sum_comp (Equiv.inv (Perm (Fin n)))]
+  simp only [Equiv.inv_apply, Perm.sign_inv]
+  exact sum_sign_smul_eq_zero_of_mul_swap _ i j hij fun w ↦ by simp [_root_.mul_inv_rev, hswap]
 
 /-- At nonzero points `x_i`, adding a constant `c` to the exponents multiplies the alternating sum
 by `(∏ i, x_i) ^ c`. -/

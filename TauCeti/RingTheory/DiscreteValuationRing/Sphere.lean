@@ -25,7 +25,9 @@ isomorphism theorem and the cardinality of the quotient by an ideal power.
 
 The classes in a translate of an ideal power are counted in the same way: for a uniformizer `ϖ` and
 `s ≤ r`, there are `q ^ (r - s)` classes `e` modulo `𝓂 ^ r` such that `ϖ ^ s` divides `e + c`
-(`TauCeti.card_filter_pow_dvd_out_add`).
+(`TauCeti.card_filter_pow_dvd_out_add`). So a sum over the classes `e` of weights `g i`, each
+counted if `ϖ ^ (s i)` divides `e + c`, is `∑ i, q ^ (r - s i) g i`
+(`TauCeti.sum_sum_ite_pow_dvd_out_add`).
 
 ## References
 
@@ -90,6 +92,19 @@ theorem card_filter_pow_dvd_out_add {ϖ : A} (hϖ : Irreducible ϖ) {s r : ℕ} 
   rw [Finset.mem_coe, Finset.mem_filter_univ, he, SetLike.mem_coe,
     Ideal.mem_quotient_iff_mem (Ideal.pow_le_pow_right hsr), ← Ideal.mem_span_singleton,
     hϖ.span_pow_eq_maximalIdeal_pow]
+
+omit [Finite (ResidueField A)] in
+/-- Let `ϖ` be a uniformizer and `s i ≤ r` for all `i ∈ I`. The sum over the classes `e` modulo `𝓂 ^
+r` of those `g i` for which `ϖ ^ (s i)` divides `e + c` is the sum of the `g i` with the weights `q
+^ (r - s i)`. -/
+theorem sum_sum_ite_pow_dvd_out_add {ι V : Type*} [AddCommMonoid V] {ϖ : A} (hϖ : Irreducible ϖ)
+    {r : ℕ} [Fintype (A ⧸ maximalIdeal A ^ r)] [DecidableRel (α := A) (· ∣ ·)] {I : Finset ι}
+    {s : ι → ℕ} (hs : ∀ i ∈ I, s i ≤ r) (c : A) (g : ι → V) :
+    ∑ e : A ⧸ maximalIdeal A ^ r, ∑ i ∈ I, (if ϖ ^ s i ∣ e.out + c then g i else 0) =
+      ∑ i ∈ I, Nat.card (ResidueField A) ^ (r - s i) • g i := by
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [← Finset.sum_filter, Finset.sum_const, card_filter_pow_dvd_out_add hϖ (hs i hi)]
 
 /-- There are `q ^ (r - s) - q ^ (r - (s + 1))` classes of valuation exactly `s` modulo
 `𝓂 ^ r`. The assumption `s < r` makes valuation `s` independent of the representative. -/
