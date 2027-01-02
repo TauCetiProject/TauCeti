@@ -67,15 +67,16 @@ The case `n = p` prime is the linear algebra of the `𝔽_p`-vector space `M`.
   `M` killed by `n` to its double dual is bijective, for values in any additive commutative group
   whose `n`-torsion is isomorphic to `ZMod n`.
 
+`Function.Injective.internalHom_eval_injective` deduces from
+`Function.Injective.addMonoidHom_eval_injective` the injectivity of evaluation for internal homs
+with a group action. `TauCeti.InternalHom.eval_bijective_of_addEquiv_zmod` is the corresponding
+bijectivity for values in a group isomorphic to `ZMod n`.
+
 ## References
 
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
   arXiv:2102.13459 (2021), the proof of Proposition VII.1.6, for double duality with values in the
   circle.
-
-The two double duality theorems generalize the coefficients of
-`TauCeti.InternalHom.eval_bijective_of_addEquiv_zmod` and of the injectivity in its proof, where the
-group of values is itself isomorphic to `ZMod n`, and follow the same argument.
 -/
 
 public section

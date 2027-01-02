@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Length
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 public import TauCeti.RingTheory.MatlisDuality.Basic
-import TauCeti.Algebra.Module.Injective.DivisionRing
+import TauCeti.Algebra.Module.Injective.Semisimple
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.RingTheory.Idempotents.Matrix
 import TauCeti.RingTheory.Idempotents.Projective
