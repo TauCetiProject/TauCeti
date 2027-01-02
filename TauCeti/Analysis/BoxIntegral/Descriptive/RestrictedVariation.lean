@@ -226,8 +226,8 @@ theorem ediam_image_Icc_le_eVariationStarOn {c d : ℝ} (hc : c ∈ E) (hd : d �
 
 /-- **The restricted variation is superadditive.** If no point of `s` is greater than a point of
 `t`, the restricted variations on `s` and on `t` add up to at most the restricted variation on
-`s ∪ t`. The inequality can be strict: intervals with one endpoint in `s` and the other in `t`
-contribute only to the restricted variation on `s ∪ t`. -/
+`s ∪ t`. For the identity function on `s = {0}` and `t = {1}`, each singleton has zero
+restricted variation while the union admits the interval `[0, 1]` of oscillation one. -/
 theorem eVariationStarOn_add_le_union {s t : Set ℝ} (h : ∀ x ∈ s, ∀ y ∈ t, x ≤ y) :
     eVariationStarOn F s + eVariationStarOn F t ≤ eVariationStarOn F (s ∪ t) := by
   have hne (E : Set ℝ) : Nonempty {p // IsIntervalFamilyIn E p} :=
@@ -250,6 +250,40 @@ theorem eVariationStarOn_add_le_union {s t : Set ℝ} (h : ∀ x ∈ s, ∀ y �
     · exact hpq i (by simpa using hi) j (by simpa using hj)
     · exact (hpq j (by simpa using hj) i (by simpa using hi)).symm
     · exact hq.2 (by simpa using hi) (by simpa using hj) (by simpa using hij)
+
+/-- If `F` has finite restricted variation on `E`, there is a monotone function `w` on the line
+such that `|F y - F x| ≤ w x - w y` for `x ∈ E` and `y ≤ x`, unless `y` lies to the left of all
+of `E`. -/
+theorem exists_monotone_abs_sub_le_of_eVariationStarOn_ne_top (h : eVariationStarOn F E ≠ ∞) :
+    ∃ w : ℝ → ℝ, Monotone w ∧
+      ∀ u ∈ E, ∀ x ∈ E, ∀ y ∈ Icc u x, |F y - F x| ≤ w x - w y := by
+  let W (y : ℝ) : ℝ≥0∞ := ⨆ u ∈ E ∩ Iic y, eVariationStarOn F (E ∩ Iic u)
+  have hfin (y : ℝ) : W y ≠ ∞ :=
+    ne_top_of_le_ne_top h (iSup₂_le fun _ _ ↦ eVariationStarOn_mono inter_subset_left)
+  have hmono : Monotone W := fun y z hyz ↦ biSup_mono fun _ hu ↦ ⟨hu.1, hu.2.trans hyz⟩
+  refine ⟨fun y ↦ (W y).toReal, fun y z hyz ↦ ENNReal.toReal_mono (hfin z) (hmono hyz),
+    fun u₀ hu₀ x hx y hy ↦ ?_⟩
+  have hW : W y + edist (F y) (F x) ≤ W x := by
+    rw [ENNReal.biSup_add (show (E ∩ Iic y).Nonempty from ⟨u₀, hu₀, hy.1⟩)]
+    refine iSup₂_le fun u hu ↦ ?_
+    have hux : u ≤ x := hu.2.trans hy.2
+    calc eVariationStarOn F (E ∩ Iic u) + edist (F y) (F x)
+        ≤ eVariationStarOn F (E ∩ Iic u) + eVariationStarOn F {u, x} := by
+          gcongr
+          exact (Metric.edist_le_ediam_of_mem (mem_image_of_mem F (mem_Icc.2 ⟨hu.2, hy.2⟩))
+            (mem_image_of_mem F (right_mem_Icc.2 hux))).trans
+              (ediam_image_Icc_le_eVariationStarOn (by simp) (by simp))
+      _ ≤ eVariationStarOn F (E ∩ Iic u ∪ {u, x}) :=
+          eVariationStarOn_add_le_union <| by
+            rintro a ha b (rfl | rfl)
+            exacts [ha.2, ha.2.trans hux]
+      _ ≤ eVariationStarOn F (E ∩ Iic x) := eVariationStarOn_mono <| by
+          rintro a (ha | rfl | rfl)
+          exacts [⟨ha.1, ha.2.trans hux⟩, ⟨hu.1, hux⟩, ⟨hx, le_rfl⟩]
+      _ ≤ W x := le_iSup₂_of_le x ⟨hx, le_rfl⟩ le_rfl
+  have := ENNReal.toReal_mono (hfin x) hW
+  rw [ENNReal.toReal_add (hfin y) (edist_ne_top _ _), ← dist_edist, Real.dist_eq] at this
+  exact le_sub_iff_add_le'.2 this
 
 /-- The variation of `F` on `E`, which only sees the values on `E`, is at most the restricted
 variation. -/
