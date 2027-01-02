@@ -74,8 +74,12 @@ theorem pow_mod_pow_le_pow_mul_mod_pow {p r u i : ℕ} (hpu : ¬ p ∣ u) :
 
 /-- For `¬ p ∣ u` and `p ^ r * u ≤ n`,
 `(n.choose (p ^ r)).factorization p ≤ (n.choose (p ^ r * u)).factorization p`. This comparison of
-binomial coefficients is used for inequalities between coefficient valuations of ramification
-polynomials attached to Eisenstein polynomials, such as Greve–Pauli, Lemma 4.1 (c). -/
+binomial coefficients is used in `TauCeti.normalizedRealAddVal_valuation_coeff_pow_le_coeff_pow_mul`
+to show `v_L(ρ_{p^r}) ≤ v_L(ρ_{p^r u})`, where `p` is the residue characteristic and `ρ` is the
+ramification polynomial of an Eisenstein polynomial. Compare Greve–Pauli, Lemma 4.1 (c), which has
+this inequality of valuations with `p ^ s` in place of `p ^ r` and, in place of `p ^ r * u`, every
+index `i` with `p ^ s ≤ i < p ^ (s + 1)`, also those which `p ^ s` does not divide; there `p ^ s`
+runs over the powers of `p` below the `p`-part of the degree. -/
 theorem factorization_choose_pow_le_choose_pow_mul {p r u n : ℕ} (hpu : ¬ p ∣ u)
     (hle : p ^ r * u ≤ n) :
     (n.choose (p ^ r)).factorization p ≤ (n.choose (p ^ r * u)).factorization p := by
