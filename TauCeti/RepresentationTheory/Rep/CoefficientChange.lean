@@ -50,7 +50,7 @@ The declarations follow Mathlib's change-of-rings API for modules,
 
 open CategoryTheory TensorProduct Representation
 
-universe w u v
+universe w u v v'
 
 namespace Rep
 
@@ -291,16 +291,15 @@ lemma extendScalarsId_inv_app_hom_apply (V : Rep.{max u w} A G) (v : V) :
     ((extendScalarsId A).inv.app V).hom v = (1 : A) ⊗ₜ[A] v :=
   V.ρ.baseChangeSelfEquiv_symm_apply v
 
-variable {A} (B : Type v) [CommRing B] [Algebra A B] (C : Type v) [CommRing C] [Algebra A C]
+variable {A} (B : Type v) [CommRing B] [Algebra A B] (C : Type v') [CommRing C] [Algebra A C]
   [Algebra B C] [IsScalarTower A B C]
 
 /-- **Base change is compatible with composition**: for `A → B → C`, base change to `B` and then
 to `C` is base change to `C`, through `C ⊗_B (B ⊗_A V) ≅ C ⊗_A V`, `c ⊗ (b ⊗ v) ↦ (b • c) ⊗ v`
-(Mathlib's `TensorProduct.AlgebraTensorModule.cancelBaseChange`). The rings `B` and `C` are taken
-in one universe, so that both functors act on `Rep.{max v w}`. -/
+(Mathlib's `TensorProduct.AlgebraTensorModule.cancelBaseChange`). -/
 noncomputable def extendScalarsComp :
-    (extendScalars B ⋙ extendScalars C : Rep.{max v w} A G ⥤ Rep.{max v w} C G) ≅
-      extendScalars C :=
+    (extendScalars.{max v' w} B ⋙ extendScalars.{max v w} C :
+      Rep.{max v v' w} A G ⥤ Rep.{max v v' w} C G) ≅ extendScalars.{max v w} C :=
   NatIso.ofComponents
     (fun V ↦ mkIso (V.ρ.baseChangeTowerEquiv (A := B) (B := C)))
     fun f ↦ by
@@ -310,14 +309,14 @@ noncomputable def extendScalarsComp :
       simp
 
 /-- `extendScalarsComp` sends `c ⊗ (b ⊗ v)` to `(b • c) ⊗ v`. -/
-lemma extendScalarsComp_hom_app_hom_tmul_tmul (V : Rep.{max v w} A G) (c : C) (b : B)
+lemma extendScalarsComp_hom_app_hom_tmul_tmul (V : Rep.{max v v' w} A G) (c : C) (b : B)
     (v : V) :
-    ((extendScalarsComp B C).hom.app V).hom (c ⊗ₜ[B] (b ⊗ₜ[A] v)) = (b • c) ⊗ₜ[A] v :=
+    ((extendScalarsComp.{w} B C).hom.app V).hom (c ⊗ₜ[B] (b ⊗ₜ[A] v)) = (b • c) ⊗ₜ[A] v :=
   V.ρ.baseChangeTowerEquiv_tmul c b v
 
 /-- The inverse of `extendScalarsComp` sends `c ⊗ v` to `c ⊗ (1 ⊗ v)`. -/
-lemma extendScalarsComp_inv_app_hom_tmul (V : Rep.{max v w} A G) (c : C) (v : V) :
-    ((extendScalarsComp B C).inv.app V).hom (c ⊗ₜ[A] v) = c ⊗ₜ[B] ((1 : B) ⊗ₜ[A] v) :=
+lemma extendScalarsComp_inv_app_hom_tmul (V : Rep.{max v v' w} A G) (c : C) (v : V) :
+    ((extendScalarsComp.{w} B C).inv.app V).hom (c ⊗ₜ[A] v) = c ⊗ₜ[B] ((1 : B) ⊗ₜ[A] v) :=
   V.ρ.baseChangeTowerEquiv_symm_tmul c v
 
 end IdComp

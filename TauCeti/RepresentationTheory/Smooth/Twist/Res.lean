@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Res
 public import TauCeti.RepresentationTheory.Smooth.Twist
+import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # Twists and restriction of smooth representations
@@ -26,6 +27,8 @@ restriction of `V` by the character `χ ∘ φ` of `H`. Both are the module of `
 * `TauCeti.SmoothRep.twist_obj_resFunctor_obj_ρ_apply`,
   `TauCeti.SmoothRep.twist_map_resFunctor_map_hom_hom_apply`: the action on a twist of a
   restriction, and the twist of a restricted morphism.
+* `TauCeti.SmoothRep.invariants_twist_obj_resFunctor_obj`: the invariants of a twist of a
+  restriction under a subgroup on which the character is trivial.
 -/
 
 public section
@@ -89,5 +92,19 @@ theorem twistCompResIso_hom_app_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj
 theorem twistCompResIso_inv_app_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj.V) :
     ((twistCompResIso hχ φ hψ h).inv.app V).hom.hom v = v :=
   (rfl)
+
+/-- **Invariants of a twist of a restriction.** If `ψ` is trivial on a subgroup `U` of `H`, the
+invariants under `U` of the twist by `ψ` of the restriction of `V` along `φ` are the invariants of
+`V` under `φ(U)`. -/
+theorem invariants_twist_obj_resFunctor_obj {A : Type u} [CommRing A] {G : Type v₁} [Group G]
+    [TopologicalSpace G] {H : Type v₂} [Group H] [TopologicalSpace H] [SeparatelyContinuousMul H]
+    {ψ : H →* Aˣ} (hψ : IsSmoothCharacter ψ) (φ : H →ₜ* G) (V : SmoothRep.{w} A G) {U : Subgroup H}
+    (hU : U ≤ ψ.ker) :
+    invariants (((twist ψ hψ).obj ((resFunctor A φ).obj V)).obj.ρ.comp U.subtype) =
+      invariants (V.obj.ρ.comp (U.map (φ : H →* G)).subtype) :=
+  -- On the underlying representations the two functors are, by definition, the character twist and
+  -- the composition with `φ`.
+  (congrArg invariants <| charTwist_comp_subtype_of_le_ker _ (V.obj.ρ.comp (φ : H →* G)) hU).trans
+    (invariants_comp_comp_subtype ..)
 
 end TauCeti.SmoothRep

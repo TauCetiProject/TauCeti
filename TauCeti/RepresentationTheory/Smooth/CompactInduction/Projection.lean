@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Induction.Permutation
 public import TauCeti.RepresentationTheory.Induction.Projection
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.AlgebraicInduction
 
@@ -26,6 +27,9 @@ induction.
 
 * `Representation.compactInductionProjectionEquiv`: the projection formula, as an equivalence of
   representations of `G`.
+* `Representation.compactInductionResEquiv`: the case of the trivial representation of `H`, the
+  equivalence `c-Ind_H^G (π|_H) ≅ A[G ⧸ H] ⊗ π`, natural in `π`
+  (`Representation.compactInductionResEquiv_natural`).
 
 ## Main results
 
@@ -167,5 +171,61 @@ theorem compactInductionProjectionEquiv_natural (hH : IsOpen (H : Set G)) (φ : 
       compactInductionMap_apply_apply, compactInductionMap_apply_apply,
       compactInductionProjectionEquiv_tmul_val_val, IntertwiningMap.tensor_apply,
       IntertwiningMap.coe_res, IntertwiningMap.isIntertwining]
+
+section Restriction
+
+variable (π) (hH : IsOpen (H : Set G))
+
+/-- **Compact induction of a restriction.** For an open subgroup `H` of `G` and a smooth
+representation `π` of `G`, the compact induction of `π|_H` is the tensor product of the permutation
+representation `A[G ⧸ H]` with `π`. -/
+noncomputable def compactInductionResEquiv :
+    (compactInduction (π.comp H.subtype)).toRepresentation.Equiv
+      ((ofMulAction A G (G ⧸ H)).tprod π) :=
+  (compactInductionEquivInd hH).trans π.indResEquiv
+
+/-- The equivalence `c-Ind_H^G (π|_H) ≅ A[G ⧸ H] ⊗ π` sends the identity-coset vector of `w` to
+`H ⊗ w`. -/
+@[simp]
+theorem compactInductionResEquiv_compactInductionUnit (w : W) :
+    compactInductionResEquiv π hH (compactInductionUnit hH w) =
+      MonoidAlgebra.single ((1 : G) : G ⧸ H) 1 ⊗ₜ[A] w := by
+  simp only [compactInductionResEquiv, Equiv.trans_apply, coe_compactInductionEquivInd,
+    compactInductionToInd_compactInductionUnit, indResEquiv_apply_mk]
+  simp
+
+/-- The inverse of `c-Ind_H^G (π|_H) ≅ A[G ⧸ H] ⊗ π` sends `a g H ⊗ w` to the translate by `g` of
+the identity-coset vector of `a π(g⁻¹) w`. -/
+@[simp]
+theorem compactInductionResEquiv_symm_apply_single_tmul (g : G) (a : A) (w : W) :
+    (compactInductionResEquiv π hH).symm (MonoidAlgebra.single (g : G ⧸ H) a ⊗ₜ[A] w) =
+      (compactInduction (π.comp H.subtype)).toRepresentation g
+        (compactInductionUnit hH (a • π g⁻¹ w)) := by
+  have h : compactInductionResEquiv π hH
+      ((compactInduction (π.comp H.subtype)).toRepresentation g
+        (compactInductionUnit hH (a • π g⁻¹ w))) =
+      MonoidAlgebra.single (g : G ⧸ H) a ⊗ₜ[A] w := by
+    rw [← Equiv.coe_toIntertwiningMap, IntertwiningMap.isIntertwining,
+      Equiv.coe_toIntertwiningMap, compactInductionResEquiv_compactInductionUnit]
+    simp [ofMulAction_single, TensorProduct.smul_tmul']
+  rw [← h, Equiv.symm_apply_apply]
+
+variable {π}
+
+/-- The equivalence `c-Ind_H^G (π|_H) ≅ A[G ⧸ H] ⊗ π` is natural in `π`. -/
+theorem compactInductionResEquiv_natural (ψ : π.IntertwiningMap π')
+    (f : (compactInduction (π.comp H.subtype)).toSubmodule) :
+    compactInductionResEquiv π' hH (compactInductionMap (ψ.res H.subtype) f) =
+      ψ.toLinearMap.lTensor _ (compactInductionResEquiv π hH f) := by
+  have h : (compactInductionResEquiv π' hH).toIntertwiningMap.comp
+      (compactInductionMap (ψ.res H.subtype)) =
+        (ψ.lTensor (ofMulAction A G (G ⧸ H))).comp
+          (compactInductionResEquiv π hH).toIntertwiningMap :=
+    IntertwiningMap.compactInduction_ext hH fun w hw ↦ by
+      rw [← compactInductionUnit_apply hH w hw]
+      simp [compactInductionMap_compactInductionUnit]
+  exact DFunLike.congr_fun h f
+
+end Restriction
 
 end Representation

@@ -40,8 +40,9 @@ inducing a restricted representation, `Ind_H^G (Res_H^G Y) ≅ k[G ⧸ H] ⊗ Y`
   `Ind_C^G k[C ⧸ (D ⊓ C)] ≃ k[G ⧸ D]`.
 * `TauCeti.quotientHomEquivInvariants`: morphisms `k[G ⧸ H] ⟶ Y` correspond to the
   `H`-invariant vectors of `Y`, by evaluation at the identity coset.
-* `TauCeti.indResProjection`: the corollary `Ind_H^G (Res_H^G Y) ≅ k[G ⧸ H] ⊗ Y` of the projection
-  formula `TauCeti.indProjection`.
+* `Representation.indResEquiv`: the corollary `Ind_H^G (Res_H^G π) ≅ k[G ⧸ H] ⊗ π` of the projection
+  formula `TauCeti.indProjectionEquiv`, for unbundled representations.
+* `TauCeti.indResProjection`: the same statement in `Rep k G`.
 * `TauCeti.indTrivialIsoOfIsPretransitive`, `TauCeti.indResIsoOfIsPretransitive`: for a point `x`
   of a transitive `G`-set `X`, `Ind_{Stab x}^G (trivial) ≅ k[X]` and
   `Ind_{Stab x}^G (Res_{Stab x}^G Y) ≅ k[X] ⊗ Y`.
@@ -77,9 +78,9 @@ public section
 open CategoryTheory MonoidalCategory Representation TensorProduct
 open scoped MonoidAlgebra
 
-namespace TauCeti
-
 universe u v w
+
+namespace TauCeti
 
 section Induced
 
@@ -347,19 +348,60 @@ theorem quotientHomEquivInvariants_symm_apply_single (y : (Rep.res H.subtype Y).
 
 end HomEquivInvariants
 
+end TauCeti
+
+namespace Representation
+
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V] {H : Subgroup G}
+  (π : Representation k G V)
+
+/-- **Induction of a restriction**, for unbundled representations: restricting a representation `π`
+of `G` to a subgroup `H` and inducing back up gives the tensor product of the permutation
+representation on the cosets with `π`, `Ind_H^G (Res_H^G π) ≅ k[G ⧸ H] ⊗ π`. This is
+`TauCeti.indProjectionEquiv` applied to the trivial representation of `H`, followed by
+`TauCeti.indTrivialEquiv`. -/
+noncomputable def indResEquiv :
+    (ind H.subtype (π.comp H.subtype)).Equiv ((ofMulAction k G (G ⧸ H)).tprod π) :=
+  ((TensorProduct.lid k (π.comp H.subtype)).symm.ind H.subtype).trans <|
+    (TauCeti.indProjectionEquiv H.subtype (trivial k H k) π).trans <|
+      (TauCeti.indTrivialEquiv k H).tprod (.refl π)
+
+-- Pre-order simplification evaluates the map before `simp` unfolds `Representation.IndV.mk`.
+/-- `Representation.indResEquiv` on generators: the coset orientation is the one inherited from
+`TauCeti.indTrivialEquiv`. -/
+@[simp↓]
+theorem indResEquiv_apply_mk (x : G) (v : V) :
+    π.indResEquiv (IndV.mk H.subtype (π.comp H.subtype) x v) =
+      MonoidAlgebra.single (QuotientGroup.mk x⁻¹ : G ⧸ H) (1 : k) ⊗ₜ[k] π x⁻¹ v := by
+  simp only [indResEquiv, Equiv.trans_apply, Equiv.ind_mk, TensorProduct.lid_symm_apply,
+    TauCeti.indProjectionEquiv_apply, TauCeti.indProjectionHom_apply_mk, Equiv.tprod_tmul,
+    TauCeti.indTrivialEquiv_apply_mk, Equiv.refl_apply]
+
+/-- The generator computation rule for the inverse of `Representation.indResEquiv`. -/
+@[simp]
+theorem indResEquiv_symm_apply_single_tmul (g : G) (a : k) (v : V) :
+    π.indResEquiv.symm (MonoidAlgebra.single (QuotientGroup.mk g : G ⧸ H) a ⊗ₜ[k] v) =
+      IndV.mk H.subtype (π.comp H.subtype) g⁻¹ (a • π g⁻¹ v) := by
+  have h : π.indResEquiv (IndV.mk H.subtype (π.comp H.subtype) g⁻¹ (a • π g⁻¹ v)) =
+      MonoidAlgebra.single (QuotientGroup.mk g : G ⧸ H) a ⊗ₜ[k] v := by
+    rw [indResEquiv_apply_mk]
+    simp [TensorProduct.smul_tmul']
+  rw [← h, Equiv.symm_apply_apply]
+
+end Representation
+
+namespace TauCeti
+
 section Projection
 
 variable {k : Type u} {G : Type u} [CommRing k] [Group G] {H : Subgroup G} (Y : Rep k G)
 
 /-- **Induction of a restriction.** For a subgroup `H ≤ G`, restricting a `G`-representation to `H`
 and inducing back up tensors it with the permutation representation on the cosets,
-`Ind_H^G (Res_H^G Y) ≅ k[G ⧸ H] ⊗ Y`. This is `TauCeti.indProjection` applied to the trivial
-`H`-representation, followed by `TauCeti.indTrivialIso`. -/
+`Ind_H^G (Res_H^G Y) ≅ k[G ⧸ H] ⊗ Y`. This is `Representation.indResEquiv` in `Rep k G`. -/
 noncomputable def indResProjection :
     Rep.ind H.subtype (Rep.res H.subtype Y) ≅ Rep.ofMulAction k G (G ⧸ H) ⊗ Y :=
-  (Rep.indFunctor k H.subtype).mapIso (λ_ (Rep.res H.subtype Y)).symm ≪≫
-    indProjection H.subtype (𝟙_ (Rep k H)) Y ≪≫
-    (indTrivialIso k H ⊗ᵢ Iso.refl Y)
+  Rep.mkIso Y.ρ.indResEquiv
 
 /-- `TauCeti.indResProjection` on generators: the coset orientation is the one inherited from
 `TauCeti.indTrivialIso`, which sends `⟦x ⊗ₜ a⟧` to `single ⟦x⁻¹⟧ a`. -/
@@ -367,10 +409,19 @@ noncomputable def indResProjection :
 theorem indResProjection_hom_hom_apply (x : G) (y : Y) :
     (indResProjection Y).hom.hom (IndV.mk H.subtype (Rep.res H.subtype Y).ρ x y)
       = MonoidAlgebra.single (QuotientGroup.mk x⁻¹ : G ⧸ H) (1 : k) ⊗ₜ[k] Y.ρ x⁻¹ y := by
-  refine Eq.trans ?_ (congrArg (· ⊗ₜ[k] Y.ρ x⁻¹ y) (indTrivialIso_hom_hom_apply_mk k H x 1))
-  refine Eq.trans ?_ (congrArg (Rep.Hom.hom (indTrivialIso k H ⊗ᵢ Iso.refl Y).hom)
-    (indProjection_hom_hom_apply H.subtype (𝟙_ (Rep k H)) Y x 1 y))
-  simp [indResProjection, Rep.indMap]
+  rw [indResProjection, Rep.mkIso_hom_hom_apply]
+  exact Y.ρ.indResEquiv_apply_mk x y
+
+-- As for `indTrivialIso_inv_hom_apply_single`, the left-hand side is stated in `simp`-normal form;
+-- here `simp` also rewrites the carrier and the action of the tensor product in `Rep k G`.
+/-- The computation rule for the inverse of `TauCeti.indResProjection` on coset tensors. -/
+@[simp]
+theorem indResProjection_inv_hom_apply (g : G) (a : k) (y : Y) :
+    (dsimp% only [Rep.tensor_V, Rep.tensor_ρ] ((indResProjection Y).inv.hom
+        (MonoidAlgebra.single (QuotientGroup.mk g : G ⧸ H) a ⊗ₜ[k] y))) =
+      IndV.mk H.subtype (Rep.res H.subtype Y).ρ g⁻¹ (a • Y.ρ g⁻¹ y) := by
+  rw [indResProjection, Rep.mkIso_inv_hom_apply]
+  exact Y.ρ.indResEquiv_symm_apply_single_tmul g a y
 
 end Projection
 

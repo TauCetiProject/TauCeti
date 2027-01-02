@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
+public import TauCeti.Algebra.MonoidAlgebra.TautologicalCharacter
 public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 
 /-!
@@ -31,6 +32,9 @@ diagonalizable group is a split torus.
 
 * `Function.Surjective.pointsUnramifiedCharactersEquiv_apply_apply`: the value of the character of a
   point.
+* `Function.Surjective.coe_pointsUnramifiedCharactersEquiv_apply`: the character of a point is its
+  composite with the tautological character `MonoidHom.tautologicalCharacter`, which is therefore
+  the universal unramified character.
 * `Function.Surjective.pointsUnramifiedCharactersEquiv_mapValue`: naturality in `A`.
 
 ## References
@@ -64,6 +68,13 @@ theorem pointsUnramifiedCharactersEquiv_apply_apply (s : WithConv (MonoidAlgebra
     (g : G) :
     (hφ.pointsUnramifiedCharactersEquiv hker s : G →* Aˣ) g = pointsMulEquiv s (φ g) := by
   simp [pointsUnramifiedCharactersEquiv]
+
+/-- **The tautological character is the universal unramified character**: the character of a point
+`s` is the composite of `s` with the tautological character `g ↦ [φ(g)]`. -/
+theorem coe_pointsUnramifiedCharactersEquiv_apply (s : WithConv (MonoidAlgebra R Λ →ₐ[R] A)) :
+    (hφ.pointsUnramifiedCharactersEquiv hker s : G →* Aˣ) =
+      (Units.map (s.ofConv : MonoidAlgebra R Λ →* A)).comp (φ.tautologicalCharacter R) :=
+  MonoidHom.ext fun g ↦ Units.ext <| by simp
 
 /-- The point of an unramified character `θ` sends the basis element `φ(g)` of the group algebra to
 `θ(g)`. -/
