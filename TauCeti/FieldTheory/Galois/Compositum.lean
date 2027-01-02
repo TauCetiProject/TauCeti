@@ -22,8 +22,9 @@ import TauCeti.FieldTheory.Normal.Closure
 /-!
 # Restriction from a compositum
 
-For two towers over a common base, restriction from one side to a normal subextension
-on the other side detects the intersection of the two fields. These forms of Mathlib's
+For two towers `L / K / F` and `L / H / F` over a common base, with `H / F` normal, restriction
+`Gal(L/K) → Gal(H/F)` detects the intersection of the two fields if `K` is the fixed field of
+`Gal(L/K)`, for instance if `L / K` is Galois. These forms of Mathlib's
 `IntermediateField.restrictRestrictAlgEquivMapHom_injective` and
 `IntermediateField.restrictRestrictAlgEquivMapHom_surjective` use the given algebra
 maps, so they apply directly to Artin symbols over the original fields. In the same form,
