@@ -422,8 +422,8 @@ private theorem exists_surjective_intertwiningMap_comp_leviProjection {β : Type
   have hψ : (ψ : P →* leviSubgroup c' F) =
       (leviProjection c' F).comp (Subgroup.subgroupOfEquivOfLe hle).toMonoidHom := by
     rw [ContinuousMonoidHom.toMonoidHom_comp, toMonoidHom_continuousLeviProjection]
-    -- `e` is defined as `Subgroup.subgroupOfEquivOfLe hle` with its topology.
-    rfl
+    exact MonoidHom.ext fun p ↦ congrArg (leviProjection c' F)
+      (DFunLike.congr_fun (Subgroup.subgroupOfContinuousMulEquivOfLe_toMulEquiv hle) p)
   have hker : (ψ : P →* leviSubgroup c' F).ker = ((unitriangularSubgroup c' F).subgroupOf
       (blockTriangularGroup F c')).map (Subgroup.subgroupOfEquivOfLe hle).symm.toMonoidHom := by
     rw [hψ, ← ker_leviProjection]
@@ -479,9 +479,9 @@ private theorem isAdmissible_of_monotone [IsAlgClosed k] [Uncountable k] [σ.IsI
         q.toMonoidHom_comp_toMonoidHom_symm
       rw [hq', Subgroup.map_id] at h
       exact h.symm
-  have : IsAdmissible ((σ'.obj.ρ.comp (leviProjection c' F)).comp q.toMonoidHom) :=
-    (isAdmissible_comp_continuousMulEquiv_iff (Subgroup.subgroupOfContinuousMulEquivOfLe hle)).2
-      this
+  have h := (isAdmissible_comp_continuousMulEquiv_iff
+    (Subgroup.subgroupOfContinuousMulEquivOfLe hle)).2 this
+  rw [Subgroup.subgroupOfContinuousMulEquivOfLe_toMulEquiv, ← MulEquiv.toMonoidHom_eq_coe] at h
   have := hσ'.nontrivial
   obtain ⟨w, hw⟩ := exists_ne (0 : σ'.obj)
   obtain ⟨v, rfl⟩ := hf w
@@ -520,15 +520,15 @@ theorem IsIrreducible.isAdmissible_leviSubgroup {I α : Type*} [Fintype I] [Deci
     [σ.IsIrreducible] [IsSmooth σ] (hq : IsUnit (Nat.card 𝓀[F] : k)) : IsAdmissible σ := by
   -- Order the labels arbitrarily, and inflate `σ` to the standard parabolic subgroup.
   let _ : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
-  have hφ := isOpenQuotientMap_continuousLeviProjection (b := c) (R := F)
-  let φ : blockTriangularGroup F c →* leviSubgroup c F := continuousLeviProjection c F
-  have : IsIrreducible (σ.comp φ) :=
-    (MonoidHom.isIrreducible_comp_surjective_iff φ hφ.surjective σ).2 inferInstance
-  have : IsSmooth (σ.comp φ) := IsSmooth.comp hφ.continuous
-  have : IsAdmissible (σ.comp φ) := isAdmissible_blockTriangularGroup hq fun u hu ↦ by
-    have h : φ u = 1 := (continuousLeviProjection_eq_one_iff u).2 hu
-    rw [MonoidHom.comp_apply, h, map_one]
-  exact IsAdmissible.of_comp_isCoinducing (φ := φ) hφ.isQuotientMap.isCoinducing
+  have hl := isOpenQuotientMap_continuousLeviProjection (b := c) (R := F)
+  rw [coe_continuousLeviProjection] at hl
+  have : IsIrreducible (σ.comp (leviProjection c F)) :=
+    (MonoidHom.isIrreducible_comp_surjective_iff _ hl.surjective σ).2 inferInstance
+  have : IsSmooth (σ.comp (leviProjection c F)) := IsSmooth.comp hl.continuous
+  have : IsAdmissible (σ.comp (leviProjection c F)) :=
+    isAdmissible_blockTriangularGroup hq fun u hu ↦ by
+      rw [MonoidHom.comp_apply, (leviProjection_eq_one_iff u).2 hu, map_one]
+  exact IsAdmissible.of_comp_isCoinducing (φ := leviProjection c F) hl.isQuotientMap.isCoinducing
     NonarchimedeanGroup.isCoinitial_isCompact_openSubgroup
 
 /-- **Irreducible smooth representations of `GL_n(F)` are admissible.** Let `F` be a nonarchimedean

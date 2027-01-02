@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.UnitriangularP
+import TauCeti.Order.Extension.Refine
 import TauCeti.RepresentationTheory.Coinvariants.Semisimple
 
 /-!
@@ -153,20 +154,11 @@ theorem exists_monotone_coinvariantsKer_unitriangularSubgroup_ne_top [Preorder m
       ∀ c' : m → β, Monotone c' → (∀ i j, c i < c j → c' i < c' j) →
         (∃ i j, c i = c j ∧ c' i < c' j) →
         Coinvariants.ker (σ.comp ((unitriangularSubgroup c' R).subgroupOf H).subtype) = ⊤ := by
-  -- Minimize the number of pairs `(i, j)` with `c j ≤ c i`.
-  obtain ⟨c, ⟨hc, hc₀c, hctop⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
-    (fun c : m → β ↦ Monotone c ∧ (∀ i j, c₀ i < c₀ j → c i < c j) ∧
-      Coinvariants.ker (σ.comp ((unitriangularSubgroup c R).subgroupOf H).subtype) ≠ ⊤)
-    (fun c ↦ (Finset.univ.filter fun p : m × m ↦ c p.2 ≤ c p.1).card)
-    ⟨c₀, hc₀, fun _ _ ↦ id, h₀⟩
-  refine ⟨c, hc, hc₀c, hctop, fun c' hc' hcc' ⟨i, j, hij, hij'⟩ ↦ ?_⟩
-  by_contra h
-  have hlt : (Finset.univ.filter fun p : m × m ↦ c' p.2 ≤ c' p.1).card <
-      (Finset.univ.filter fun p : m × m ↦ c p.2 ≤ c p.1).card := by
-    refine Finset.card_lt_card <| Finset.ssubset_iff_of_subset
-      (Finset.monotone_filter_right _ fun p _ hp ↦ not_lt.1 fun h ↦ (hcc' _ _ h).not_ge hp) |>.2
-      ⟨(i, j), by simp [hij], by simpa using hij'⟩
-  exact hlt.not_ge (hmin ⟨hc', fun i j h ↦ hcc' i j (hc₀c i j h), h⟩ hlt.le)
+  obtain ⟨c, ⟨hc, hctop⟩, hc₀c, hmax⟩ := exists_maximal_refinement
+    (p := fun c : m → β ↦ Monotone c ∧
+      Coinvariants.ker (σ.comp ((unitriangularSubgroup c R).subgroupOf H).subtype) ≠ ⊤) ⟨hc₀, h₀⟩
+  exact ⟨c, hc, hc₀c, hctop, fun c' hc' hcc' ⟨i, j, hij, hij'⟩ ↦
+    not_not.1 fun h ↦ hmax c' hcc' ⟨i, j, hij.not_lt, hij'⟩ ⟨hc', h⟩⟩
 
 end Parabolic
 
