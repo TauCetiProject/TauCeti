@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Quiver.Representation.Comparison
 public import TauCeti.RepresentationTheory.Quiver.Representation.FiniteDimensional
 import TauCeti.CategoryTheory.Functor.Indecomposable
+import TauCeti.CategoryTheory.Simple.FullSubcategory
 import TauCeti.RepresentationTheory.Quiver.Representation.Indecomposable
 
 /-!
@@ -71,10 +72,7 @@ def simpleFinDimRep : ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, u} k Q)
 theorem simpleFinDimRep_obj : (simpleFinDimRep k Q i).obj = simpleRep k Q i := (rfl)
 
 instance : Simple (simpleFinDimRep k Q i) :=
-  have : Simple ((ObjectProperty.ι _).obj (simpleFinDimRep k Q i)) := by
-    rw [ObjectProperty.ι_obj, simpleFinDimRep_obj]
-    infer_instance
-  Functor.simple_of_simple_obj (ObjectProperty.ι _) _
+  ObjectProperty.simple_mk _
 
 end Simple
 

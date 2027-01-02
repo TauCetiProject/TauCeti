@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Abelian
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Category
-import TauCeti.CategoryTheory.Subobject.FullSubcategory
+import TauCeti.CategoryTheory.Simple.FullSubcategory
 
 /-!
 # The category of finite-dimensional type-1 modules is abelian

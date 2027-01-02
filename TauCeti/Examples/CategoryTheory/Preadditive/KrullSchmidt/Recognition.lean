@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Preadditive.Mat
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 public import TauCeti.Algebra.Category.FGModuleCat.Residue.Indecomposable
 public import TauCeti.Algebra.Category.ModuleCat.FreeFinite
+public import TauCeti.CategoryTheory.Linear.FullSubcategory.Finite
 public import TauCeti.CategoryTheory.Linear.FullyFaithful
 public import TauCeti.CategoryTheory.Linear.Karoubi
 public import TauCeti.CategoryTheory.Linear.Mat
@@ -183,8 +184,9 @@ example : HasFiniteBiproducts (isFreeFiniteModule.{u} (k × k)).FullSubcategory 
 over the commutative Artinian ring `k × k`. -/
 example (X Y : (isFreeFiniteModule.{u} (k × k)).FullSubcategory) :
     Module.Finite (k × k) (X ⟶ Y) :=
-  Module.Finite.equiv (M := X.obj →ₗ[k × k] Y.obj)
-    (((ObjectProperty.ι _).homLinearEquiv (k × k) X Y).trans ModuleCat.homLinearEquiv).symm
+  have : Module.Finite (k × k) (X.obj ⟶ Y.obj) :=
+    Module.Finite.equiv (M := X.obj →ₗ[k × k] Y.obj) ModuleCat.homLinearEquiv.symm
+  ObjectProperty.finite_hom (k × k) X Y
 
 /-- **The free modules over `k × k` are not closed under direct summands and not Krull-Schmidt**,
 since they are not idempotent complete. So the recognition theorem needs idempotent completeness. -/

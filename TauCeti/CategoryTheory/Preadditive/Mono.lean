@@ -10,11 +10,18 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 public import Mathlib.CategoryTheory.Preadditive.Basic
 
 /-!
-# Monomorphisms and kernels into preadditive categories
+# Functors to preadditive categories preserving monomorphisms or epimorphisms
 
 A functor to a preadditive category that preserves zero morphisms and kernels preserves
-monomorphisms (`CategoryTheory.Functor.preservesMonomorphisms_of_preservesKernels`). In
-particular, a monomorphism of functors to a preadditive category with equalizers is a
+monomorphisms, if its source has kernels
+(`CategoryTheory.Functor.preservesMonomorphisms_of_preservesKernels`). Dually, one that preserves
+zero morphisms and cokernels preserves epimorphisms, if its source has cokernels
+(`CategoryTheory.Functor.preservesEpimorphisms_of_preservesCokernels`). Mathlib's
+`CategoryTheory.NormalEpiCategory.preservesMonomorphisms_of_preservesKernels` and
+`CategoryTheory.NormalMonoCategory.preservesEpimorphisms_of_preservesCokernels` assume normality
+of the target instead of preadditivity.
+
+In particular, a monomorphism of functors to a preadditive category with equalizers is a
 monomorphism at each object (`CategoryTheory.NatTrans.mono_app_of_hasEqualizers`).
 -/
 
@@ -35,6 +42,16 @@ theorem Functor.preservesMonomorphisms_of_preservesKernels {E : Type*} [Category
   preserves f _ :=
     Preadditive.mono_of_isZero_kernel' _ (KernelFork.mapIsLimit _ (kernelIsKernel f) F)
       (F.map_isZero (isZero_kernel_of_mono f))
+
+/-- A functor to a preadditive category that preserves zero morphisms and cokernels preserves
+epimorphisms: it sends the zero cokernel of an epimorphism to a zero cokernel. -/
+theorem Functor.preservesEpimorphisms_of_preservesCokernels {E : Type*} [Category* E]
+    [HasZeroMorphisms E] [HasCokernels E] (F : E ⥤ D) [F.PreservesZeroMorphisms]
+    [∀ {X Y : E} (f : X ⟶ Y), PreservesColimit (parallelPair f 0) F] :
+    F.PreservesEpimorphisms where
+  preserves f _ :=
+    Preadditive.epi_of_isZero_cokernel' _ (CokernelCofork.mapIsColimit _ (cokernelIsCokernel f) F)
+      (F.map_isZero (isZero_cokernel_of_epi f))
 
 /-- A monomorphism of functors to a preadditive category with equalizers is a monomorphism at
 each object: evaluation preserves kernels. -/

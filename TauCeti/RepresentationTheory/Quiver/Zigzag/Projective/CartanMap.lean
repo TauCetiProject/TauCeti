@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Proj
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Matrix
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Admissible
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Projective.Graded
+import TauCeti.CategoryTheory.Linear.FullSubcategory.Finite
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 /-!
@@ -495,7 +496,7 @@ theorem indecomposable_zigzagGradedProjective (i : V) :
   apply indecomposable_of_finrank_end_eq_one (k := k)
   calc
     Module.finrank k (Q ⟶ Q) = Module.finrank k (P ⟶ P) :=
-      (InducedCategory.homLinearEquiv (R := k) (X := Q) (Y := Q)).finrank_eq
+      ObjectProperty.finrank_hom k Q Q
     _ = Module.finrank k (P ⟶ P.shiftObj 0) :=
       (Linear.homCongr k (Iso.refl P) hzero).finrank_eq
     _ = 1 := by

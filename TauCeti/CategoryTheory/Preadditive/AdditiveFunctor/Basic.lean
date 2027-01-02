@@ -25,6 +25,7 @@ public import TauCeti.CategoryTheory.Preadditive.Mono
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
+import TauCeti.CategoryTheory.Simple.FullSubcategory
 
 /-!
 # Closure properties and linear structures of additive functors
@@ -39,12 +40,12 @@ coproduct, of additive functors is additive. Conversely, an additive functor pre
 indexed by any finite type. A quotient of an additive functor `C ⥤ AddCommGrpCat` is additive, since
 every element of its values lifts to the additive functor.
 
-Kernels, cokernels and (co)limits in a functor category are computed pointwise, so a (co)limit
-of additive functors is again additive. Hence the additive functors `D ⥤ A` into a preadditive
-category `A` contain zero and are closed under kernels, cokernels, and all limits and colimits
-that exist in `A`. They are also closed under every finite product that exists in `D ⥤ A`, since
-such a product is a biproduct and the additive evaluation functors preserve it.
-In particular, additive functors have filtered colimits when the target does.
+Kernels, cokernels and (co)limits in a functor category are computed pointwise, so a (co)limit of
+additive functors is again additive. Hence the additive functors `D ⥤ A` into a preadditive category
+`A` contain zero and are closed under subobjects, hence under kernels, under cokernels, and under
+all limits and colimits that exist in `A`. They are also closed under every finite product that
+exists in `D ⥤ A`, since such a product is a biproduct and the additive evaluation functors preserve
+it. In particular, additive functors have filtered colimits when the target does.
 
 Colimits of a shape `J` are exact in `D ⥤+ A` when they are exact in a target `A` with finite
 limits. For the ordinary functor category `D ⥤ A` this is Mathlib's instance in
@@ -90,7 +91,7 @@ target is different.
   functor category.
 * `TauCeti.additiveFunctor_isClosedUnderLimitsOfShape`,
   `TauCeti.additiveFunctor_isClosedUnderColimitsOfShape`: additive functors are closed under the
-  limits and colimits of the target, together with instances for zero, kernels, cokernels and
+  limits and colimits of the target, together with instances for zero, subobjects, cokernels and
   all existing finite products.
 * `CategoryTheory.AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd`: in `sourceLinear R`, the
   scalar `r` acts on `φ : F ⟶ G` as `φ ≫ smulEnd R r G`.
@@ -254,9 +255,13 @@ noncomputable instance [HasFiniteLimits A] [HasFilteredColimitsOfSize.{w, w'} A]
 instance [HasZeroObject A] : (additiveFunctor D A).ContainsZero where
   exists_zero := ⟨0, isZero_zero _, (inferInstance : (0 : D ⥤ A).Additive)⟩
 
-/-- A kernel of a morphism of additive functors is additive. -/
-instance [HasEqualizers A] : (additiveFunctor D A).IsClosedUnderKernels :=
-  ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape _
+/-- A subfunctor of an additive functor is additive. In particular, so is a kernel of a morphism of
+additive functors. -/
+instance [HasEqualizers A] : (additiveFunctor D A).IsClosedUnderSubobjects where
+  prop_of_mono i _ hG :=
+    have : Functor.Additive _ := hG
+    have := NatTrans.mono_app_of_hasEqualizers i
+    Functor.additive_of_mono i
 
 /-- A cokernel of a morphism of additive functors is additive. -/
 instance [HasCoequalizers A] : (additiveFunctor D A).IsClosedUnderCokernels where
@@ -299,30 +304,15 @@ section Simple
 variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
   [HasEqualizers D]
 
-/-- The inclusion of additive functors into all functors preserves monomorphisms, because it
-preserves kernels. -/
+/-- The inclusion of additive functors into all functors preserves monomorphisms, because additive
+functors are closed under kernels. -/
 instance preservesMonomorphisms_forget : (forget C D).PreservesMonomorphisms :=
-  have := (additiveFunctor C D).preservesKernels_ι
-  Functor.preservesMonomorphisms_of_preservesKernels _
+  (additiveFunctor C D).preservesMonomorphisms_ι
 
 /-- Simplicity of an additive functor is equivalent to simplicity in the ambient functor category.
 Every subfunctor of an additive functor is additive. -/
-theorem simple_obj_iff (F : C ⥤+ D) : Simple F.obj ↔ Simple F := by
-  constructor
-  · intro hF
-    have : Simple ((forget C D).obj F) := by simpa only [forget_obj] using hF
-    exact (forget C D).simple_of_simple_obj F
-  · intro hF
-    refine ⟨fun {G} i _ ↦ ?_⟩
-    have (Y : C) : Mono (i.app Y) := NatTrans.mono_app_of_hasEqualizers i Y
-    let G' : C ⥤+ D := ⟨G, (additiveFunctor_iff G).mpr (Functor.additive_of_mono i)⟩
-    let j : G' ⟶ F := ObjectProperty.homMk i
-    have hmap : (forget C D).map j = i := by
-      simp only [forget_map, j, ObjectProperty.homMk_hom]
-    have : Mono j :=
-      (forget C D).mono_of_mono_map (f := j) (by simpa only [hmap] using (inferInstance : Mono i))
-    rw [← hmap, isIso_iff_of_reflects_iso j (forget C D), ne_eq, Functor.map_eq_zero_iff]
-    exact Simple.mono_isIso_iff_nonzero j
+theorem simple_obj_iff (F : C ⥤+ D) : Simple F.obj ↔ Simple F :=
+  ObjectProperty.simple_obj_iff F
 
 end Simple
 

@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.Algebra.Category.ModuleCat.Simple
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.CategoryTheory.Semisimple.Basic
+import TauCeti.Algebra.Category.FGModuleCat.Basic
+import TauCeti.CategoryTheory.Simple.FullSubcategory
 
 /-!
 # Finite-dimensional vector spaces are finite semisimple
@@ -43,8 +45,8 @@ noncomputable instance instIsFiniteSemisimpleCategoryFGModuleCat :
     let f : ι → FGModuleCat.{u} K := fun _ ↦ FGModuleCat.of K K
     let F := forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)
     have hf (j : ι) : Simple (f j) := by
-      let _ : Simple (F.obj (f j)) := simple_of_isSimpleModule (R := K) (M := K)
-      exact F.simple_of_simple_obj (f j)
+      have : Simple (ModuleCat.of K K) := simple_of_isSimpleModule
+      exact ObjectProperty.simple_mk _
     let _ : ∀ j, Simple (f j) := hf
     let _ : HasFiniteBiproducts (FGModuleCat.{u} K) := Abelian.hasFiniteBiproducts
     let _ : HasBiproduct f := inferInstance

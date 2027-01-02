@@ -7,17 +7,20 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.LocallyFinite
+public import TauCeti.CategoryTheory.Linear.FullSubcategory.Finite
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
 import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
-# Hom-finiteness and the Krull–Schmidt property for finite graded projectives
+# The Krull–Schmidt property for finite graded projectives
 
-Over a graded algebra with finitely generated homogeneous pieces, graded maps between finite
-projectives form a finitely generated module over the coefficient ring. Projectivity splits a
-finite graded free cover, so no Noetherian hypothesis on the coefficient ring is needed.
-Over an Artinian coefficient ring, finite endomorphism modules make the category of finite graded
-projectives Krull–Schmidt.
+Over an Artinian coefficient ring, the category of finite graded projectives is Krull–Schmidt if its
+endomorphism modules are finitely generated.
+
+This holds over a graded algebra with finitely generated homogeneous pieces: graded maps between
+finite projectives then form a finitely generated module over the coefficient ring, by
+`TauCeti.Algebra.Category.GradedModuleCat.LocallyFinite`, and this passes to the full subcategory of
+finite graded projectives by `CategoryTheory.ObjectProperty.finite_hom`.
 
 ## References
 
@@ -33,15 +36,6 @@ namespace TauCeti
 open CategoryTheory
 
 universe uk uA
-
-/-! ### Hom-finiteness -/
-
-/-- Finiteness of graded Hom modules passes to the full subcategory of finite graded
-projectives. -/
-instance {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
-    {𝒜 : ℤ → Submodule k A} (X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory)
-    [Module.Finite k (X.obj ⟶ Y.obj)] : Module.Finite k (X ⟶ Y) :=
-  Module.Finite.equiv InducedCategory.homLinearEquiv.symm
 
 /-! ### The Krull–Schmidt property -/
 

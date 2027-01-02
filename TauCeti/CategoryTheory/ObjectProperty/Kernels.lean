@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import Mathlib.CategoryTheory.Preadditive.LeftExact
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
+import TauCeti.CategoryTheory.Preadditive.Mono
 
 /-!
 # Full subcategories closed under kernels or cokernels
@@ -36,13 +37,18 @@ exact sequence whose first two terms satisfy `P`. Then `P` is closed under isomo
 (`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_prop_X₃`), and it holds for `0` as soon
 as it holds for some object (`CategoryTheory.ObjectProperty.prop_zero_of_prop_X₃`).
 
+When `C` is preadditive with kernels and `P` is closed under kernels, the inclusion
+`P.ι : P.FullSubcategory ⥤ C` preserves monomorphisms
+(`CategoryTheory.ObjectProperty.preservesMonomorphisms_ι`). Dually, when `C` has cokernels and `P`
+is closed under cokernels, `P.ι` preserves epimorphisms
+(`CategoryTheory.ObjectProperty.preservesEpimorphisms_ι`).
+
 When `C` is preadditive with a zero object and finite products and `P` contains zero and is closed
-under finite products, closure under kernels implies that `P.ι : P.FullSubcategory ⥤ C` preserves
-finite limits; dually, closure under cokernels implies that `P.ι` preserves finite colimits. Thus
-finite limits and colimits in the full subcategory are computed in `C`. In particular, when `C` is
-abelian and `P` is closed under kernels, cokernels and finite products, `P.ι` is exact for
-Mathlib's inherited abelian structure on `P.FullSubcategory`
-(`Mathlib.CategoryTheory.Abelian.Subcategory`).
+under finite products, closure under kernels implies that `P.ι` preserves finite limits; dually,
+closure under cokernels implies that `P.ι` preserves finite colimits. Thus finite limits and
+colimits in the full subcategory are computed in `C`. In particular, when `C` is abelian and `P` is
+closed under kernels, cokernels and finite products, `P.ι` is exact for Mathlib's inherited abelian
+structure on `P.FullSubcategory` (`Mathlib.CategoryTheory.Abelian.Subcategory`).
 
 These combine Mathlib's preservation of kernels and cokernels by `P.ι`
 (`ObjectProperty.preservesKernels_ι`, `ObjectProperty.preservesCokernels_ι`) with the fact that an
@@ -177,6 +183,26 @@ instance (priority := 100) isStableUnderRetracts_of_isClosedUnderKernels {C : Ty
       (Preadditive.isLimitKernelForkOfFork (isSplitMonoEqualizes r.i)) hY hY
 
 end IsStableUnderRetracts
+
+section PreservesMono
+
+variable {C : Type*} [Category* C] [Preadditive C] (P : ObjectProperty C)
+
+/-- In a preadditive category with kernels, the inclusion of the full subcategory of a property
+closed under kernels preserves monomorphisms. -/
+instance preservesMonomorphisms_ι [HasKernels C] [P.IsClosedUnderKernels] :
+    P.ι.PreservesMonomorphisms :=
+  have := P.preservesKernels_ι
+  Functor.preservesMonomorphisms_of_preservesKernels P.ι
+
+/-- In a preadditive category with cokernels, the inclusion of the full subcategory of a property
+closed under cokernels preserves epimorphisms. -/
+instance preservesEpimorphisms_ι [HasCokernels C] [P.IsClosedUnderCokernels] :
+    P.ι.PreservesEpimorphisms :=
+  have := P.preservesCokernels_ι
+  Functor.preservesEpimorphisms_of_preservesCokernels P.ι
+
+end PreservesMono
 
 section ExactInclusion
 

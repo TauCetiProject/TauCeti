@@ -15,6 +15,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
 public import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 public import TauCeti.CategoryTheory.Simple.Basic
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.IrreducibleMorphism
 import TauCeti.CategoryTheory.Retract.Basic
 import TauCeti.CategoryTheory.Simple.Biproduct
@@ -70,6 +71,8 @@ finite-dimensionality of morphism spaces are separate hypotheses when they are n
   injective.
 * `TauCeti.IsFiniteSemisimpleCategory.splitMonoCategory`: every monomorphism of a finite
   semisimple category splits.
+* `TauCeti.IsFiniteSemisimpleCategory.splitEpiCategory`: every epimorphism of a finite semisimple
+  category splits.
 * `CategoryTheory.Functor.hom_ext_of_simple`: a morphism out of the image of a semisimple object
   under a functor preserving finite coproducts is determined by its composites with the images of
   morphisms from simple objects.
@@ -372,6 +375,11 @@ instance injective (X : C) : Injective X := by
 /-- Every monomorphism of a finite semisimple category splits. -/
 instance splitMonoCategory : SplitMonoCategory C :=
   ⟨fun f _ ↦ (injective_iff_forall_isSplitMono _).1 inferInstance f⟩
+
+/-- Every epimorphism of a finite semisimple category splits. -/
+instance splitEpiCategory : SplitEpiCategory C :=
+  ⟨fun f _ ↦ (kernelSequence_shortExact f).isSplitMono_f_iff_isSplitEpi_g.1
+    (isSplitMono_of_mono (kernel.ι f))⟩
 
 end IsFiniteSemisimpleCategory
 

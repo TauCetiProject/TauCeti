@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
 -- Non-public: these are used only inside proofs.
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.CategoryTheory.Linear.FullSubcategory.Finite
 import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
@@ -138,6 +139,6 @@ variable {R : Type u} {A : Type v} [CommRing R] [IsNoetherianRing R] [Ring A] [A
 /-- Morphisms in `FGModuleCat A`, for a finite algebra `A` over a Noetherian ring, form a finitely
 generated module over the base ring. -/
 instance finite_hom (X Y : FGModuleCat.{w} A) : Module.Finite R (X ⟶ Y) :=
-  Module.Finite.equiv (InducedCategory.homLinearEquiv (R := R)).symm
+  ObjectProperty.finite_hom R X Y
 
 end FGModuleCat
