@@ -12,8 +12,8 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Evalua
 
 For representations `M`, `X`, `A` of a finite group `G`, the cup product followed by the evaluation
 `(M ⊗ X) ⊗ Hom(X, A) ⟶ M ⊗ A` is a pairing
-`Ĥᵖ(G, M ⊗ X) × Ĥ^q(G, Hom(X, A)) → Ĥ^{p+q}(G, M ⊗ A)`. It is natural in `M`, and for `M = k` it is
-`TauCeti.TateCohomology.cupEv`.
+`Ĥᵖ(G, M ⊗ X) × Ĥ^q(G, Hom(X, A)) → Ĥ^{p+q}(G, M ⊗ A)`. It is natural in `M`, `X` and `A`, and for
+`M = k` it is `TauCeti.TateCohomology.cupEv`.
 
 ## Main definitions
 
@@ -59,6 +59,31 @@ theorem cupEvTensor_map_whiskerRight {M M' : Rep k G} (g : M ⟶ M') (X A : Rep 
   rw [Functor.map_comp, Functor.map_comp] at e
   rw [cupEvTensor_apply, cupEvTensor_apply, cup_map_left]
   exact ConcreteCategory.congr_hom e _
+
+/-- The pairing `cupEvTensor` is natural in the target `A` of the evaluation. -/
+theorem cupEvTensor_map_right (M X : Rep k G) {A A' : Rep k G} (φ : A ⟶ A') (p q r : ℤ)
+    (h : p + q = r) (x : tateCohomology (M ⊗ X) p) (y : tateCohomology ((ihom X).obj A) q) :
+    cupEvTensor M X A' p q r h x ((tateCohomologyFunctor q).map ((ihom X).map φ) y) =
+      (tateCohomologyFunctor r).map (M ◁ φ) (cupEvTensor M X A p q r h x y) := by
+  have e := congrArg (tateCohomologyFunctor r).map
+    (MonoidalClosed.whiskerLeft_ihom_map_comp_tensorEv M X φ)
+  rw [Functor.map_comp, Functor.map_comp] at e
+  rw [cupEvTensor_apply, cupEvTensor_apply, cup_map_right]
+  exact ConcreteCategory.congr_hom e _
+
+/-- The pairing `cupEvTensor` is natural in the source `X` of the evaluation: a morphism
+`f : X ⟶ X'` and precomposition with `f` are adjoint. -/
+theorem cupEvTensor_map_whiskerLeft (M : Rep k G) {X X' : Rep k G} (f : X ⟶ X') (A : Rep k G)
+    (p q r : ℤ) (h : p + q = r) (x : tateCohomology (M ⊗ X) p)
+    (y : tateCohomology ((ihom X').obj A) q) :
+    cupEvTensor M X' A p q r h ((tateCohomologyFunctor p).map (M ◁ f) x) y =
+      cupEvTensor M X A p q r h x
+        ((tateCohomologyFunctor q).map ((MonoidalClosed.pre f).app A) y) := by
+  have e := congrArg (tateCohomologyFunctor r).map
+    (MonoidalClosed.whiskerLeft_pre_app_comp_tensorEv M f A)
+  rw [Functor.map_comp, Functor.map_comp] at e
+  rw [cupEvTensor_apply, cupEvTensor_apply, cup_map_right, cup_map_left]
+  exact (ConcreteCategory.congr_hom e _).symm
 
 /-- For `M = k` the pairing `cupEvTensor` is the pairing `cupEv`. -/
 theorem map_leftUnitor_cupEvTensor (X A : Rep k G) (p q r : ℤ) (h : p + q = r)

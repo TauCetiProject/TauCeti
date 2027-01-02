@@ -12,7 +12,8 @@ public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 
 Let `X` be a closed object of a monoidal category. The evaluation `X ⊗ (X ⟶[C] A) ⟶ A` has a
 version with an additional tensor factor on the left, `(M ⊗ X) ⊗ (X ⟶[C] A) ⟶ M ⊗ A`. This file
-defines it and proves that it is natural in `M` and that it is the evaluation for `M = 𝟙_ C`.
+defines it and proves that it is natural in `M`, `A` and `X` and that it is the evaluation for
+`M = 𝟙_ C`.
 
 ## Main definitions
 
@@ -21,6 +22,8 @@ defines it and proves that it is natural in `M` and that it is the evaluation fo
 ## Main statements
 
 * `CategoryTheory.MonoidalClosed.whiskerRight_comp_tensorEv`: naturality in the additional factor.
+* `CategoryTheory.MonoidalClosed.whiskerLeft_ihom_map_comp_tensorEv`: naturality in the target.
+* `CategoryTheory.MonoidalClosed.whiskerLeft_pre_app_comp_tensorEv`: naturality in the source.
 * `CategoryTheory.MonoidalClosed.tensorEv_tensorUnit_comp_leftUnitor_hom`: the case of the unit.
 -/
 
@@ -50,6 +53,24 @@ theorem whiskerRight_comp_tensorEv {M M' : C} (g : M ⟶ M') (X A : C) [Closed X
     (g ▷ X) ▷ (ihom X).obj A ≫ tensorEv M' X A = tensorEv M X A ≫ g ▷ A := by
   simp only [tensorEv_def, Category.assoc, associator_naturality_left_assoc]
   exact congrArg ((α_ M X ((ihom X).obj A)).hom ≫ ·) (whisker_exchange g ((ihom.ev X).app A)).symm
+
+/-- The evaluation with an additional tensor factor is natural in the target `A`. -/
+@[reassoc]
+theorem whiskerLeft_ihom_map_comp_tensorEv (M X : C) [Closed X] {A A' : C} (φ : A ⟶ A') :
+    (M ⊗ X) ◁ (ihom X).map φ ≫ tensorEv M X A' = tensorEv M X A ≫ M ◁ φ := by
+  rw [tensorEv_def, tensorEv_def, associator_naturality_right_assoc, Category.assoc,
+    ← whiskerLeft_comp, ← whiskerLeft_comp, ihom.ev_naturality]
+
+/-- The evaluation with an additional tensor factor is natural in the source: a morphism
+`f : X ⟶ X'` and precomposition with `f` are adjoint. -/
+@[reassoc]
+theorem whiskerLeft_pre_app_comp_tensorEv (M : C) {X X' : C} [Closed X] [Closed X'] (f : X ⟶ X')
+    (A : C) :
+    (M ⊗ X) ◁ (pre f).app A ≫ tensorEv M X A =
+      (M ◁ f) ▷ (ihom X').obj A ≫ tensorEv M X' A := by
+  rw [tensorEv_def, tensorEv_def, associator_naturality_right_assoc,
+    associator_naturality_middle_assoc, ← whiskerLeft_comp, ← whiskerLeft_comp,
+    id_tensor_pre_app_comp_ev]
 
 /-- For `M = 𝟙_ C` the evaluation with an additional tensor factor is the evaluation, up to the left
 unitors. -/
