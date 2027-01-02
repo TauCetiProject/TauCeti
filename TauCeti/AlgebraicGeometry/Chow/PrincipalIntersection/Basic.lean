@@ -61,7 +61,7 @@ lengths over the two-dimensional local ring `𝒪_z`
 * `Chow.principalIntersection_single_apply`: the coefficients of `f · [W]` are the orders of
   vanishing of `f|_W`;
 * `Chow.principalIntersection_mul_of_isUnit_left`: `(u f) · α = f · α` for a unit `u`, and
-  `Chow.principalIntersection_mul_apply_of_mem_basicOpen`: the same at the points where `u` is
+  `Chow.principalIntersection_mul_apply_of_mem_basicOpen_left`: the same at the points where `u` is
   invertible;
 * `Chow.principalIntersection_indicator_specializes_apply`: the coefficient of `f · α` at `x` only
   depends on the points of `α` specializing to `x`;
@@ -400,7 +400,7 @@ theorem principalIntersection_zero : principalIntersection (0 : Γ(X, ⊤)) = 0 
   exact principalIntersection_eq_zero fun v _ ↦ by simp
 
 /-- At a point where `u` is invertible, `(u f) · α` and `f · α` have the same coefficient. -/
-theorem principalIntersection_mul_apply_of_mem_basicOpen {u : Γ(X, ⊤)} (f : Γ(X, ⊤))
+theorem principalIntersection_mul_apply_of_mem_basicOpen_left {u : Γ(X, ⊤)} (f : Γ(X, ⊤))
     (α : AlgebraicCycle X ℤ) {x : X} (hx : x ∈ X.basicOpen u) :
     principalIntersection (u * f) α x = principalIntersection f α x := by
   classical
@@ -426,7 +426,7 @@ theorem principalIntersection_mul_apply_of_mem_basicOpen {u : Γ(X, ⊤)} (f : �
 theorem principalIntersection_mul_of_isUnit_left {u : Γ(X, ⊤)} (hu : IsUnit u) (f : Γ(X, ⊤)) :
     principalIntersection (u * f) = principalIntersection f := by
   ext α x
-  exact principalIntersection_mul_apply_of_mem_basicOpen f α
+  exact principalIntersection_mul_apply_of_mem_basicOpen_left f α
     (by rw [X.basicOpen_of_isUnit hu]; trivial)
 
 /-- The projection formula `map_principalIntersection` for a single point. -/

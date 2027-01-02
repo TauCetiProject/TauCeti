@@ -153,12 +153,9 @@ lemma preimage_cubeHomotopy_mergeHomotopy
   · have hφ (i) (hi : i ≠ 0) : φ i ≠ 0 := fun h ↦ hi (φ.injective (h.trans h₀.symm))
     rw [map_simplexMap_mergeHomotopy_of_eq h₀ hφ, ← cubeHomotopy_map]
     let χ : Fin (l + 2) →o Fin (m + 2) :=
-      ⟨Fin.cons 0 (Fin.succAbove 0 ∘ Fin.predAbove 0 ∘ φ), fun a b hab ↦ by
-        cases a using Fin.cases with
-        | zero => exact Fin.zero_le _
-        | succ a =>
-          obtain ⟨b, rfl⟩ := Fin.exists_succ_eq.mpr ((Fin.succ_pos a).trans_le hab).ne'
-          simpa using Fin.predAbove_right_monotone 0 (φ.monotone (Fin.succ_le_succ_iff.mp hab))⟩
+      ⟨Fin.cons 0 (Fin.succAbove 0 ∘ Fin.predAbove 0 ∘ φ), monotone_vecCons.mpr ⟨Fin.zero_le _,
+        (Fin.strictMono_succAbove 0).monotone.comp
+          ((Fin.predAbove_right_monotone 0).comp φ.monotone)⟩⟩
     exact (hZ.preimage_simplexMap χ).isAdmissibleCubeSupport_preimage_cubeHomotopy_faceHomotopy
   · have hφ (i) : φ i ≠ 0 := fun h ↦ h₀ (Fin.le_zero_iff.mp (h ▸ φ.monotone i.zero_le))
     rw [map_simplexMap_mergeHomotopy_of_ne hφ, cubeHomotopy_over_comp]

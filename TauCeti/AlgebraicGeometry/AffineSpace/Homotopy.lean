@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Algebraic homotopies of cubes and simplices
@@ -358,6 +359,35 @@ lemma mergeHomotopy_appTop_simplexCoord_zero :
     CommRingCat.comp_apply, simplexMap_appTop_simplexCoord, mixedSimplexCoord_def]
   simp
 
+/-- The barycentric coordinate `t₁` pulls back to `t₁ + s t₀`. -/
+@[simp]
+lemma mergeHomotopy_appTop_simplexCoord_one :
+    (mergeHomotopy S n).appTop (simplexCoord S (n + 1) 1) =
+      mixedSimplexCoord (ULift.{u} (Fin 1)) S (n + 1) 1 +
+        coord _ (ULift.up 0) * mixedSimplexCoord (ULift.{u} (Fin 1)) S (n + 1) 0 := by
+  have h : ({l | Fin.predAbove 0 l = 0} : Finset (Fin (n + 2))) = {0, 1} := by
+    ext l
+    cases l using Fin.cases <;> simp [Fin.succ_eq_one_iff]
+  rw [mergeHomotopy, lineHomotopy_appTop_simplexCoord, Scheme.Hom.comp_appTop,
+    CommRingCat.comp_apply,
+    simplexMap_appTop_simplexCoord_of_iff (j := 0) fun l ↦ by simp [Fin.succ_eq_one_iff],
+    ← simplexMap_predAbove, simplexMap_appTop_simplexCoord, h, Finset.sum_pair zero_ne_one,
+    mixedSimplexCoord_def, mixedSimplexCoord_def, map_add, Scheme.Hom.id_appTop,
+    CommRingCat.id_apply]
+  ring
+
+/-- The barycentric coordinates `t₂, t₃, …` are constant along the homotopy. -/
+@[simp]
+lemma mergeHomotopy_appTop_simplexCoord_succ_succ (i : Fin n) :
+    (mergeHomotopy S n).appTop (simplexCoord S (n + 1) i.succ.succ) =
+      mixedSimplexCoord (ULift.{u} (Fin 1)) S (n + 1) i.succ.succ := by
+  rw [mergeHomotopy, lineHomotopy_appTop_simplexCoord, Scheme.Hom.comp_appTop,
+    CommRingCat.comp_apply, simplexMap_appTop_simplexCoord_of_iff (j := i.succ) fun l ↦ by simp,
+    ← simplexMap_predAbove, simplexMap_appTop_simplexCoord_of_iff (j := i.succ.succ) fun l ↦ by
+      cases l using Fin.cases <;> simp [(Fin.succ_ne_zero _).symm],
+    mixedSimplexCoord_def, Scheme.Hom.id_appTop, CommRingCat.id_apply]
+  ring
+
 /-- The equation of the face opposite to the vertex `0` pulls back along the homotopy of cubes given
 by `AlgebraicGeometry.AffineSpace.mergeHomotopy` to minus the product of `s - 1`, for `s` the
 homotopy parameter, and of the equation itself. -/
@@ -433,6 +463,10 @@ lemma faceHomotopy_def (S : Scheme.{u}) (n : ℕ) : faceHomotopy S n =
     lineHomotopy (simplexMap S (Fin.succAbove 1)) (simplexMap S (Fin.succAbove 0)) :=
   (rfl)
 
+instance (B : Scheme.{u}) [S.Over B] : (faceHomotopy S n).IsOver B := by
+  unfold faceHomotopy
+  infer_instance
+
 /-- The homotopy starts at the face opposite to the vertex `1`. -/
 @[reassoc (attr := simp)]
 lemma homOfVector_zero_faceHomotopy :
@@ -444,6 +478,37 @@ lemma homOfVector_zero_faceHomotopy :
 lemma homOfVector_one_faceHomotopy :
     homOfVector (𝟙 _) (fun _ ↦ 1) ≫ faceHomotopy S n = simplexMap S (Fin.succAbove 0) :=
   homOfVector_one_lineHomotopy (by simp)
+
+/-- The barycentric coordinate `t₀` pulls back to `(1 - s) t₀`. -/
+@[simp]
+lemma faceHomotopy_appTop_simplexCoord_zero :
+    (faceHomotopy S n).appTop (simplexCoord S (n + 1) 0) =
+      (1 - coord _ (ULift.up 0)) * mixedSimplexCoord (ULift.{u} (Fin 1)) S n 0 := by
+  rw [faceHomotopy, lineHomotopy_appTop_simplexCoord,
+    simplexMap_appTop_simplexCoord_of_iff fun _ ↦ Fin.succAbove_eq_zero_iff one_ne_zero,
+    simplexMap_appTop_simplexCoord, mixedSimplexCoord_def]
+  simp
+
+/-- The barycentric coordinate `t₁` pulls back to `s t₀`. -/
+@[simp]
+lemma faceHomotopy_appTop_simplexCoord_one :
+    (faceHomotopy S n).appTop (simplexCoord S (n + 1) 1) =
+      coord _ (ULift.up 0) * mixedSimplexCoord (ULift.{u} (Fin 1)) S n 0 := by
+  rw [faceHomotopy, lineHomotopy_appTop_simplexCoord, simplexMap_appTop_simplexCoord,
+    simplexMap_appTop_simplexCoord_of_iff (j := 0) fun l ↦ by simp [Fin.succ_eq_one_iff],
+    mixedSimplexCoord_def]
+  simp [Fin.succAbove_ne]
+
+/-- The barycentric coordinates `t₂, t₃, …` pull back to `t₁, t₂, …`. -/
+@[simp]
+lemma faceHomotopy_appTop_simplexCoord_succ_succ (i : Fin n) :
+    (faceHomotopy S n).appTop (simplexCoord S (n + 1) i.succ.succ) =
+      mixedSimplexCoord (ULift.{u} (Fin 1)) S n i.succ := by
+  have h (l) : Fin.succAbove 1 l = i.succ.succ ↔ l = i.succ := by
+    rw [← Fin.one_succAbove_succ, Fin.succAbove_right_inj]
+  rw [faceHomotopy, lineHomotopy_appTop_simplexCoord, simplexMap_appTop_simplexCoord_of_iff h,
+    simplexMap_appTop_simplexCoord_of_iff (j := i.succ) fun l ↦ by simp, mixedSimplexCoord_def]
+  ring
 
 /-- The homotopy between the two faces is constant after merging the vertices `0` and `1`. -/
 @[reassoc (attr := simp)]
@@ -518,9 +583,8 @@ homotopy `AlgebraicGeometry.AffineSpace.mergeHomotopy` is constant on them. -/
 lemma map_simplexMap_mergeHomotopy_of_ne {φ : Fin (l + 1) → Fin (n + 2)} (hφ : ∀ i, φ i ≠ 0) :
     map (ULift.{u} (Fin 1)) (simplexMap S φ) ≫ mergeHomotopy S n =
       𝔸(ULift.{u} (Fin 1); 𝔸(ULift.{u} (Fin l); S)) ↘ _ ≫ simplexMap S φ := by
-  have h : Fin.succAbove 0 ∘ Fin.predAbove 0 ∘ φ = φ := funext fun i ↦ by
-    obtain ⟨k, hk⟩ := Fin.exists_succ_eq.mpr (hφ i)
-    simp [← hk]
+  have h : Fin.succAbove 0 ∘ Fin.predAbove 0 ∘ φ = φ :=
+    funext fun i ↦ Fin.succ_predAbove_zero (hφ i)
   rw [mergeHomotopy, map_lineHomotopy, Category.comp_id, ← simplexMap_predAbove, simplexMap_comp,
     simplexMap_comp, Function.comp_assoc, h, lineHomotopy_self]
 
@@ -533,9 +597,8 @@ lemma map_simplexMap_mergeHomotopy_of_eq {φ : Fin (l + 1) → Fin (n + 2)} (h�
     map (ULift.{u} (Fin 1)) (simplexMap S φ) ≫ mergeHomotopy S n =
       faceHomotopy S l ≫
         simplexMap S (Fin.cons 0 (Fin.succAbove 0 ∘ Fin.predAbove 0 ∘ φ) : Fin (l + 2) → _) := by
-  have h (i) (hi : i ≠ 0) : Fin.succAbove 0 (Fin.predAbove 0 (φ i)) = φ i := by
-    obtain ⟨k, hk⟩ := Fin.exists_succ_eq.mpr (hφ i hi)
-    simp [← hk]
+  have h (i) (hi : i ≠ 0) : Fin.succAbove 0 (Fin.predAbove 0 (φ i)) = φ i :=
+    Fin.succ_predAbove_zero (hφ i hi)
   rw [mergeHomotopy, map_lineHomotopy, Category.comp_id, ← simplexMap_predAbove, simplexMap_comp,
     simplexMap_comp, faceHomotopy, lineHomotopy_simplexMap, simplexMap_comp, simplexMap_comp]
   congr 2
@@ -546,7 +609,6 @@ lemma map_simplexMap_mergeHomotopy_of_eq {φ : Fin (l + 1) → Fin (n + 2)} (h�
     cases l with
     | zero => exact i.elim0
     | succ l =>
-      have : (1 : Fin (l + 3)).succAbove i.succ = i.succ.succ := Fin.succ_succAbove_succ 0 i
-      simp only [Function.comp_apply, this, Fin.cons_succ, h _ i.succ_ne_zero]
+      simp only [Function.comp_apply, Fin.one_succAbove_succ, Fin.cons_succ, h _ i.succ_ne_zero]
 
 end AlgebraicGeometry.AffineSpace

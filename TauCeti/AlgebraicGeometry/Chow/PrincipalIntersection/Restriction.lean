@@ -276,7 +276,7 @@ theorem principalRestriction_pullback_of_associated_mul {Y D' : Scheme.{u}} [IsL
   have hmul : principalIntersection (g.appTop f) (AlgebraicCycle.pullback g α) (i' y) =
       principalIntersection a (AlgebraicCycle.pullback g α) (i' y) := by
     rw [← hc, mul_comm, principalIntersection_mul_of_isUnit_left c.isUnit, mul_comm,
-      principalIntersection_mul_apply_of_mem_basicOpen _ _ hy]
+      principalIntersection_mul_apply_of_mem_basicOpen_left _ _ hy]
   -- The fibres of `g` and `g'` at `y` have the same multiplicity, since `y` lies on no zero of `b`.
   have hm : AlgebraicCycle.pullbackMultiplicity g (i' y) =
       AlgebraicCycle.pullbackMultiplicity g' y := by

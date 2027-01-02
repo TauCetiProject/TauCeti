@@ -48,14 +48,9 @@ cubes
 
 A connection on cubical cycles comes from the maps `AlgebraicGeometry.AffineSpace.cubeConn`, which
 replace two adjacent coordinates `x` and `y` by `x + y - x y`. We prove their identities with the
-faces, the projections and each other. Away from the face `y = 1`, the inverse image of the face
-`z = 1` in the combined coordinate `z = x + y - x y` is the face `x = 1`, as a scheme pullback
-(`AlgebraicGeometry.AffineSpace.isPullback_morphismRestrict_cubeFace_castSucc_one_cubeConn`), and
-away from the face `x = 1` it is the face `y = 1`
-(`AlgebraicGeometry.AffineSpace.isPullback_morphismRestrict_cubeFace_succ_one_cubeConn`). The
-connection maps are syntomic of relative dimension one, because they factor as a finite map, which
-adjoins a root of a monic quadratic polynomial, followed by a coordinate projection. The dimension
-formula at the generic points of the fibres follows
+faces, the projections and each other. The connection maps are syntomic of relative dimension one,
+because they factor as a finite map, which adjoins a root of a monic quadratic polynomial, followed
+by a coordinate projection. The dimension formula at the generic points of the fibres follows
 (`AlgebraicGeometry.AffineSpace.height_eq_height_cubeConn_add_one`).
 
 The cube and its indexing conventions in the cycle construction are described in
@@ -747,30 +742,6 @@ lemma cubeConn_castSucc_appTop_cubeFaceEquation {j : Fin (n + 2)} {i : Fin (n + 
     (h : i.castSucc < j) (a : Γ(S, ⊤)) :
     (cubeConn S i.castSucc).appTop (cubeFaceEquation S j a) = cubeFaceEquation S j.succ a := by
   rw [cubeConn_appTop_cubeFaceEquation_of_ne h.ne', Fin.succAbove_succ_of_lt _ _ h]
-
-/-- Away from the face `y = 1`, the inverse image of the face `z = 1` under a connection map
-`z = x + y - x y` is the face `x = 1`, as a scheme pullback. -/
-lemma isPullback_morphismRestrict_cubeFace_castSucc_one_cubeConn (i : Fin (n + 1)) :
-    letI U := 𝔸(ULift.{u} (Fin (n + 2)); S).basicOpen (cubeFaceEquation S i.succ 1)
-    IsPullback (cubeFace S i.castSucc 1 ∣_ U)
-      ((cubeFace S i.castSucc 1 ⁻¹ᵁ U).ι ≫ cubeForget S i)
-      (U.ι ≫ cubeConn S i) (cubeFace S i 1) :=
-  isPullback_morphismRestrict_of_associated_mul (cubeFace_castSucc_one_cubeConn i)
-    (ker_cubeFace i 1) (ker_cubeFace _ 1) (by
-      rw [cubeConn_appTop_cubeFaceEquation_self_one]
-      exact (Associated.refl _).neg_left)
-
-/-- Away from the face `x = 1`, the inverse image of the face `z = 1` under a connection map
-`z = x + y - x y` is the face `y = 1`, as a scheme pullback. -/
-lemma isPullback_morphismRestrict_cubeFace_succ_one_cubeConn (i : Fin (n + 1)) :
-    letI U := 𝔸(ULift.{u} (Fin (n + 2)); S).basicOpen (cubeFaceEquation S i.castSucc 1)
-    IsPullback (cubeFace S i.succ 1 ∣_ U)
-      ((cubeFace S i.succ 1 ⁻¹ᵁ U).ι ≫ cubeForget S i)
-      (U.ι ≫ cubeConn S i) (cubeFace S i 1) :=
-  isPullback_morphismRestrict_of_associated_mul (cubeFace_succ_one_cubeConn i)
-    (ker_cubeFace i 1) (ker_cubeFace _ 1) (by
-      rw [cubeConn_appTop_cubeFaceEquation_self_one, mul_comm]
-      exact (Associated.refl _).neg_left)
 
 /-- Two connection maps commute, up to reindexing. For `i = j` this is the associativity of
 `x + y - x y`. -/
