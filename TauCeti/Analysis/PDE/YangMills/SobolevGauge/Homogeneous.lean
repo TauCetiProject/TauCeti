@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.HomotopyClass
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.MaurerCartan
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
@@ -36,6 +37,8 @@ Maps are total functions into the matrices, and their value at the origin is irr
   (`ClosedSubgroup.IsSmoothHomogeneous.mul`) and inverses
   (`ClosedSubgroup.IsSmoothHomogeneous.inv`) and containing the constants
   (`ClosedSubgroup.isSmoothHomogeneous_const`).
+* `ClosedSubgroup.IsSmoothHomogeneous.memWkpLoc`: these maps are of class `G^{k,p}_loc` away from
+  the origin.
 * `ClosedSubgroup.IsSmoothHomogeneous.sphereRestriction`: the restriction to the unit sphere.
 * `ClosedSubgroup.IsSmoothHomogeneous.eq_of_eqOn_sphere`: the restriction determines the map
   away from the origin.
@@ -55,7 +58,7 @@ public section
 noncomputable section
 
 open MeasureTheory Metric Module Set TauCeti
-open scoped ContDiff Matrix.Norms.Frobenius NNReal Topology
+open scoped ContDiff ENNReal Matrix.Norms.Frobenius NNReal Topology
 
 namespace ClosedSubgroup
 
@@ -107,6 +110,15 @@ theorem inv (h : G.IsSmoothHomogeneous O) : G.IsSmoothHomogeneous (fun x ↦ (O 
 theorem eventually_mem (h : G.IsSmoothHomogeneous O) {x : E} (hx : x ≠ 0) :
     ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G :=
   (isOpen_ne.eventually_mem hx).mono h.mem
+
+/-- A smooth homogeneous map lies in every class `G^{k,p}_loc(Ω)`, for `Ω` in the complement of the
+origin. -/
+theorem memWkpLoc [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] {k : ℕ} {p : ℝ≥0∞} {Ω : TopologicalSpace.Opens E}
+    (h : G.IsSmoothHomogeneous O) (hΩ : Ω ≤ puncturedSpace E) : G.MemWkpLoc k p Ω O μ :=
+  memWkpLoc_of_contDiffOn
+    ((h.contDiffOn.of_le (by exact_mod_cast le_top)).mono fun _ hx ↦ mem_puncturedSpace.1 (hΩ hx))
+    fun x hx ↦ h.mem x (mem_puncturedSpace.1 (hΩ hx))
 
 /-- **A smooth homogeneous map is determined by its restriction to the unit sphere**, except for its
 value at the origin. -/

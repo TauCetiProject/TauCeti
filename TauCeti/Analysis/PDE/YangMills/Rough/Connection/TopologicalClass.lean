@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Connection.Equivalence
 public import TauCeti.Analysis.PDE.YangMills.Rough.GoodRepresentative
+import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAtInfinity.Uniqueness
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 
 /-!
 # Topological classes of rough connections on Euclidean space
@@ -16,16 +18,17 @@ space of finite dimension `d ≥ 3` with unit sphere `S^{d-1}`. If a rough conne
 equivalent to the one of a global potential `A` with a gauge at infinity `O`, the free homotopy
 class of `O : S^{d-1} → G` describes its topology.
 
-Oh and Tataru prove that every connection of finite energy has such an `A`, and that the class of
-`O` is determined up to multiplication on both sides by constants. The set of classes modulo these
-constants is their `Top(d, G)`, and the element obtained in this way is the *topological class* of
-the connection. Neither theorem is proved here, so this file does not define a map from connections
-to `Top(d, G)`. It defines the relation `D.HasTopologicalClass c` between a rough connection `D` and
-a class `c ∈ [S^{d-1}, G]`, and proves that
+The class of `O` is determined up to multiplication on both sides by constants. The set of classes
+modulo these constants is denoted `Top(d, G)` by Oh and Tataru, and the element obtained in this way
+is the *topological class* of the connection. They also prove that every connection of finite energy
+has such an `A`. This existence theorem is not proved here, so this file does not define a map from
+connections to `Top(d, G)`. It defines the relation `D.HasTopologicalClass c` between a rough
+connection `D` and a class `c ∈ [S^{d-1}, G]`, and proves that
 
 * it depends only on the equivalence class of `D`, that is, it is gauge invariant;
-* the classes of a given `D` are closed under multiplication on both sides by classes of constants,
-  so they form a union of elements of `Top(d, G)`.
+* the classes of a given `D` are an orbit of the action of `G × G` by multiplication on both sides
+  by classes of constants, that is, a single element of `Top(d, G)`, unless there are none;
+* if `G` is connected, `D` has at most one class.
 
 A connection is *topologically trivial* if it is equivalent to the one of a global potential in
 `\dot W^{1,d/2}(E)`. Then every class of a constant is one of its topological classes. The converse
@@ -38,6 +41,10 @@ is a theorem of Oh and Tataru that is not proved here.
   `TauCeti.CompactMatrixStructureGroup.RoughConnection.HasTopologicalClass.const_mul_mul_const`
   and, for a global potential,
   `TauCeti.CompactMatrixStructureGroup.RoughConnection.hasTopologicalClass_ofPotential_iff`.
+* `TauCeti.CompactMatrixStructureGroup.RoughConnection.HasTopologicalClass.hasTopologicalClass_iff`:
+  the classes of a connection are an orbit of `G × G`, with
+  `TauCeti.CompactMatrixStructureGroup.RoughConnection.HasTopologicalClass.unique` for connected
+  `G`.
 * `TauCeti.CompactMatrixStructureGroup.RoughConnection.IsTopologicallyTrivial`: topological
   triviality, with the corresponding statements.
 * `TauCeti.CompactMatrixStructureGroup.RoughConnection.IsTopologicallyTrivial.hasTopologicalClass`:
@@ -46,7 +53,8 @@ is a theorem of Oh and Tataru that is not proved here.
 ## References
 
 * S.-J. Oh and D. Tataru, *The hyperbolic Yang–Mills equation for connections in an arbitrary
-  topological class*, Comm. Math. Phys. 365 (2019), arXiv:1709.08604, Section 1.
+  topological class*, Comm. Math. Phys. 365 (2019), arXiv:1709.08604, Section 1, in particular
+  Proposition 1.6 and Remark 1.7.
 -/
 
 public section
@@ -80,7 +88,7 @@ def HasTopologicalClass (D : RoughConnection.{w} S ⊤ μ)
       S.group.sphereClass 0 1 O μ = c
 
 variable {D : RoughConnection.{w₁} S ⊤ μ} {D' : RoughConnection.{w₂} S ⊤ μ}
-  {c : HomotopyClassGroup (sphere (0 : E) 1) S.group}
+  {c c' : HomotopyClassGroup (sphere (0 : E) 1) S.group}
   {A : E → E →L[ℝ] S.NormedLieAlgebra}
 
 /-- The constructor-and-eliminator form of
@@ -136,6 +144,39 @@ theorem HasTopologicalClass.const_mul_mul_const (hD : D.HasTopologicalClass c)
   rw [hs.sphereClass_eq le_rfl zero_lt_one, mul_assoc]
   exact ((ClosedSubgroup.hasSphereClass_const g).mul ((hs.hasSphereClass le_rfl zero_lt_one).mul
     (ClosedSubgroup.hasSphereClass_const h))).sphereClass_eq zero_lt_one
+
+/-- **Uniqueness of the topological class.** Two topological classes `c` and `c'` of a rough
+connection satisfy `c' = [g] c [h]` for some constants `g, h ∈ G`. -/
+theorem HasTopologicalClass.exists_eq_const_mul_mul_const (hD : D.HasTopologicalClass c)
+    (hD' : D.HasTopologicalClass c') (hd : 3 ≤ finrank ℝ E) :
+    ∃ g h : S.group, c' = HomotopyClassGroup.mk _ S.group (ContinuousMap.const _ g) * c *
+      HomotopyClassGroup.mk _ S.group (ContinuousMap.const _ h) := by
+  obtain ⟨A, hA, O, hDA, hO, rfl⟩ := hD
+  obtain ⟨A', hA', O', hDA', hO', rfl⟩ := hD'
+  obtain ⟨P, hP, hPA⟩ := (isEquivalent_ofPotential_iff hA hA' hd).1 ((hDA.symm hd).trans hDA' hd)
+  exact hO.exists_sphereClass_eq hO' (by omega)
+    (ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two (by omega) (by exact_mod_cast hP))
+    hPA
+
+/-- **The topological classes of a connection are an orbit of `G × G`.** If `c` is a topological
+class of `D`, the topological classes of `D` are exactly the classes `[g] c [h]` with `g, h ∈ G`.
+This orbit is the element of `Top(d, G)` attached to `D`. -/
+theorem HasTopologicalClass.hasTopologicalClass_iff (hD : D.HasTopologicalClass c)
+    (hd : 3 ≤ finrank ℝ E) : D.HasTopologicalClass c' ↔
+      ∃ g h : S.group, c' = HomotopyClassGroup.mk _ S.group (ContinuousMap.const _ g) * c *
+        HomotopyClassGroup.mk _ S.group (ContinuousMap.const _ h) :=
+  ⟨fun hD' ↦ hD.exists_eq_const_mul_mul_const hD' hd,
+    fun ⟨g, h, hc⟩ ↦ hc ▸ hD.const_mul_mul_const hd g h⟩
+
+/-- **Uniqueness of the topological class for connected `G`**: then a rough connection has at most
+one topological class. -/
+theorem HasTopologicalClass.unique [ConnectedSpace S.group] (hD : D.HasTopologicalClass c)
+    (hD' : D.HasTopologicalClass c') (hd : 3 ≤ finrank ℝ E) : c = c' := by
+  obtain ⟨A, hA, O, hDA, hO, rfl⟩ := hD
+  obtain ⟨A', hA', O', hDA', hO', rfl⟩ := hD'
+  obtain ⟨P, hP, hPA⟩ := (isEquivalent_ofPotential_iff hA hA' hd).1 ((hDA.symm hd).trans hDA' hd)
+  exact (hO.sphereClass_eq_of_connectedSpace hO' (ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank
+    one_le_two (by omega) (by exact_mod_cast hP)) hPA).symm
 
 /-! ### Topologically trivial connections -/
 

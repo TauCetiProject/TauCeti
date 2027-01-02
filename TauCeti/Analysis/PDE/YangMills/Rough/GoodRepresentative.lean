@@ -35,8 +35,10 @@ immaterial: another choice changes `B` by a smooth compactly supported form. The
 is not determined by `A` pointwise: `O` may be multiplied on the right by a constant in `G`, and a
 constant gauge transformation `g ∈ G` of `A` multiplies it on the left by `g`.
 
-That every connection of finite energy has a good representative, and that the homotopy class of
-`O` is determined by `A` up to constants, are theorems of Oh and Tataru that are not proved here.
+For `d ≠ 1` the homotopy class of `O` is determined by the gauge equivalence class of `A` up to
+multiplication by constants; this is in
+`TauCeti.Analysis.PDE.YangMills.Rough.GaugeAtInfinity.Uniqueness`. That every connection of finite
+energy has a good representative is a theorem of Oh and Tataru that is not proved here.
 
 ## Main declarations
 
