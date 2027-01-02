@@ -14,7 +14,7 @@ public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Average.Indicator
 import TauCeti.Topology.UniformSpace.Equicontinuity
 
 /-!
@@ -56,9 +56,7 @@ on bounded uniformly continuous functions with invariant means on `L∞` of a Ha
 * `MeasureTheory.Lp.integral_leftTranslation_smul`: pairing `L_g f` with a function `F` is pairing
   `f` with `t ↦ F (g * t)`.
 * `MeasureTheory.Lp.integral_leftTranslation_indicatorConstLp_inv_smul`: pairing `F` with the left
-  translate by `g` of the normalized indicator of `V` averages `y ↦ F (g * y)` over `V`;
-  `MeasureTheory.integral_indicatorConstLp_inv_smul` is the untranslated statement, on any measure
-  space.
+  translate by `g` of the normalized indicator of `V` averages `y ↦ F (g * y)` over `V`.
 * `MeasureTheory.Lp.leftTranslation_star`: left translation commutes with pointwise `star`.
 * `MeasureTheory.Lp.castLpₗᵢ_leftTranslation`: transporting along an equality of measures commutes
   with left translation.
@@ -81,25 +79,6 @@ noncomputable section
 
 open Filter
 open scoped ENNReal NNReal BoundedContinuousFunction
-
-namespace MeasureTheory
-
-/-- Pairing a function `F` with the normalized indicator of `V` averages `F` over `V`. -/
-theorem integral_indicatorConstLp_inv_smul {α 𝕜 E : Type*} [MeasurableSpace α] {μ : Measure α}
-    [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [Module 𝕜 E] [IsScalarTower ℝ 𝕜 E]
-    {p : ℝ≥0∞} {V : Set α} (hV : MeasurableSet V) (hμV : μ V ≠ ∞) (F : α → E) :
-    ∫ x, indicatorConstLp p hV hμV ((μ.real V)⁻¹ : 𝕜) x • F x ∂μ =
-      ∫ x, F x ∂(ProbabilityTheory.cond μ V) := by
-  have hsmul : ∫ x, indicatorConstLp p hV hμV ((μ.real V)⁻¹ : 𝕜) x • F x ∂μ =
-      ∫ x, (μ.real V)⁻¹ • (indicatorConstLp p hV hμV (1 : 𝕜) x • F x) ∂μ := by
-    rw [TauCeti.indicatorConstLp_eq_smul_one]
-    refine integral_congr_ae ?_
-    filter_upwards [Lp.coeFn_smul ((μ.real V)⁻¹ : 𝕜) (indicatorConstLp p hV hμV (1 : 𝕜))] with x hx
-    rw [hx, Pi.smul_apply, smul_assoc, RCLike.real_smul_eq_coe_smul (K := 𝕜), RCLike.ofReal_inv]
-  rw [hsmul, integral_smul, TauCeti.integral_indicatorConstLp_one_smul hV hμV,
-    ProbabilityTheory.cond, integral_smul_measure, ENNReal.toReal_inv, measureReal_def]
-
-end MeasureTheory
 
 namespace MeasureTheory.Lp
 

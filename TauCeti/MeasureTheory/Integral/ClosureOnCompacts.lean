@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Regular
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
+import TauCeti.MeasureTheory.Integral.InnerRegular
 
 /-!
 # Integrals and uniform approximation on compact sets
@@ -31,8 +32,6 @@ rest.
 
 * `MeasureTheory.Integrable.integral_smul_eq_zero_of_mem_closureOnCompacts`:
   an integral identity `∫ g • ψ = 0` passes from `S` to the functions in `closureOnCompacts S`.
-* `MeasureTheory.Integrable.exists_isCompact_isClosed_setIntegral_compl_norm_lt`: an integrable
-  `a` has `∫_{Kᶜ} ‖a‖ < ε` for some closed compact `K`.
 * `TauCeti.tendsto_integral_smul_of_tendsto_of_norm_le`: for uniformly bounded continuous
   functions `F i → f` in the compact-open topology, `∫ a • F i → ∫ a • f` for every integrable
   `a`.
@@ -80,30 +79,6 @@ theorem _root_.MeasureTheory.Integrable.integral_smul_eq_zero_of_mem_closureOnCo
   specialize ht (Eventually.of_forall fun n => (hS _ (hg n)).1) hψ hfψ
   simp_rw [fun n => (hS _ (hg n)).2] at ht
   exact tendsto_nhds_unique ht tendsto_const_nhds
-
-/-- The integral of an integrable function is concentrated on a compact set, up to an arbitrarily
-small error: for a measure inner regular for compact sets on sets of finite measure, every
-integrable `a` has `∫_{Kᶜ} ‖a‖ < ε` for some closed compact `K`. -/
-theorem _root_.MeasureTheory.Integrable.exists_isCompact_isClosed_setIntegral_compl_norm_lt
-    {E : Type*} [NormedAddCommGroup E] [R1Space X] [BorelSpace X] [μ.InnerRegularCompactLTTop]
-    {a : X → E} (ha : Integrable a μ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ K, IsCompact K ∧ IsClosed K ∧ ∫ x in Kᶜ, ‖a x‖ ∂μ < ε := by
-  have hε2 : ENNReal.ofReal (ε / 2) ≠ 0 := by simpa using hε
-  -- Cut off first to a set `s` of finite measure, then to a compact `K ⊆ s`.
-  obtain ⟨s, hs, hμs, hsa⟩ :=
-    (memLp_one_iff_integrable.2 ha).exists_eLpNorm_indicator_compl_lt ENNReal.one_ne_top hε2
-  obtain ⟨δ, hδ, hδa⟩ := exists_pos_setLIntegral_lt_of_measure_lt ha.2.ne hε2
-  obtain ⟨K, -, hK, hKc, hKδ⟩ := hs.exists_isCompact_isClosed_sdiff_lt hμs.ne hδ.ne'
-  refine ⟨K, hK, hKc, ?_⟩
-  rw [eLpNorm_one_eq_lintegral_eNorm (ha.aestronglyMeasurable.indicator hs.compl)] at hsa
-  simp_rw [eNorm_indicator_eq_indicator_eNorm] at hsa
-  rw [lintegral_indicator hs.compl] at hsa
-  rw [← ENNReal.ofReal_lt_ofReal_iff hε, ofReal_integral_norm_eq_lintegral_eNorm ha.restrict]
-  calc ∫⁻ x in Kᶜ, ‖a x‖ₑ ∂μ ≤ ∫⁻ x in sᶜ ∪ s \ K, ‖a x‖ₑ ∂μ :=
-        lintegral_mono_set fun x hx ↦ by by_cases hxs : x ∈ s <;> simp_all
-    _ ≤ ∫⁻ x in sᶜ, ‖a x‖ₑ ∂μ + ∫⁻ x in s \ K, ‖a x‖ₑ ∂μ := lintegral_union_le _ _ _
-    _ < ENNReal.ofReal (ε / 2) + ENNReal.ofReal (ε / 2) := ENNReal.add_lt_add hsa (hδa _ hKδ)
-    _ = ENNReal.ofReal ε := by rw [← ENNReal.ofReal_add (by positivity) (by positivity), add_halves]
 
 /-- Integrals against an integrable weight `a` pass to limits, in the compact-open topology, of
 continuous functions eventually bounded by a common constant: if `F i → f` in `C(X, E)` and

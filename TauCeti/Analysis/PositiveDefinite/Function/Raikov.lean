@@ -15,6 +15,8 @@ import Mathlib.Analysis.Convex.Mul
 import Mathlib.Probability.ConditionalProbability
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.MeasureTheory.Integral.Average.Continuous
+import TauCeti.MeasureTheory.Integral.Average.Indicator
 import TauCeti.MeasureTheory.Integral.ClosureOnCompacts
 import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
 
@@ -44,9 +46,10 @@ family, by `TauCeti.tendsto_integral_smul_of_tendsto_of_norm_le`. For the conver
 function `χ` of positive type is compared with its smoothing `x ↦ ∫ χ (x * y) dν(y)`, where `ν` is
 normalized Haar measure on a compact neighbourhood `V` of `1`. The integrated estimate bounds their
 distance, uniformly on `G`, by `√(2 (1 - re ∫ χ dν))`, and the average `∫ χ dν` is close to `1` for
-the limit and hence eventually for the members of a convergent family. The smoothings are the
-pairings of `χ` with the left translates of the normalized indicator of `V`, so they converge
-uniformly on compact sets by `MeasureTheory.Lp.tendstoUniformlyOn_integral_leftTranslation_smul`.
+the limit, by `ContinuousAt.tendsto_setAverage_shrinkingCompactNhds`, and hence eventually for the
+members of a convergent family. The smoothings are the pairings of `χ` with the left translates of
+the normalized indicator of `V`, so they converge uniformly on compact sets by
+`MeasureTheory.Lp.tendstoUniformlyOn_integral_leftTranslation_smul`.
 
 ## References
 
@@ -132,38 +135,7 @@ private theorem norm_sub_integral_leftTranslation_mul_sq_le [TopologicalSpace G]
 end LeftInvariant
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] [BorelSpace G]
-  [μ.IsHaarMeasure]
-
-/-- For a continuous `ψ` with `ψ 1 = 1`, the average of `ψ` over a small enough compact
-neighbourhood `V` of `1`, which is its pairing with the normalized indicator of `V`, is `η`-close to
-`1`. -/
-private theorem exists_norm_integral_indicatorConstLp_mul_sub_one_le {ψ : G → 𝕜}
-    (hψ : Continuous ψ) (hψ1 : ψ 1 = 1) {η : ℝ} (hη : 0 < η) :
-    ∃ (V : Set G) (hV : MeasurableSet V) (hμV : μ V ≠ ∞), μ V ≠ 0 ∧
-      ‖∫ z, indicatorConstLp 1 hV hμV ((μ.real V)⁻¹ : 𝕜) z * ψ z ∂μ - 1‖ ≤ η := by
-  have hW : {y | ‖ψ y - 1‖ ≤ η} ∈ 𝓝 (1 : G) := by
-    filter_upwards [(hψ1 ▸ hψ.tendsto 1) (Metric.closedBall_mem_nhds 1 hη)] with y hy
-    simpa [dist_eq_norm] using hy
-  obtain ⟨V, ⟨hV1, hVc, hVcl⟩, hVψ⟩ := (isCompact_isClosed_basis_nhds (1 : G)).mem_iff.mp hW
-  have hV0 : μ V ≠ 0 := (μ.measure_pos_of_mem_nhds hV1).ne'
-  refine ⟨V, hVcl.measurableSet, hVc.measure_lt_top.ne, hV0, ?_⟩
-  have : IsProbabilityMeasure (ProbabilityTheory.cond μ V) :=
-    ProbabilityTheory.cond_isProbabilityMeasure_of_finite hV0 hVc.measure_lt_top.ne
-  simp_rw [← smul_eq_mul]
-  rw [integral_indicatorConstLp_inv_smul]
-  have hint : Integrable ψ (ProbabilityTheory.cond μ V) := by
-    rw [ProbabilityTheory.cond]
-    exact (hψ.continuousOn.integrableOn_compact' hVc hVcl.measurableSet).smul_measure
-      (ENNReal.inv_ne_top.mpr hV0)
-  calc ‖∫ y, ψ y ∂ProbabilityTheory.cond μ V - 1‖
-      = ‖∫ y, (ψ y - 1) ∂ProbabilityTheory.cond μ V‖ := by
-        rw [integral_sub hint (integrable_const _), integral_const, probReal_univ, one_smul]
-    _ ≤ η * (ProbabilityTheory.cond μ V).real Set.univ :=
-        norm_integral_le_of_norm_le_const
-          ((ProbabilityTheory.ae_cond_mem hVcl.measurableSet).mono fun y hy ↦ hVψ hy)
-    _ = η := by simp
-
-variable [μ.InnerRegularCompactLTTop]
+  [μ.IsHaarMeasure] [μ.InnerRegularCompactLTTop]
 
 /-- The substantial half of Raikov's theorem: convergence in `P₁(G)` against every `L¹` function
 implies uniform convergence on compact sets. -/
@@ -172,18 +144,25 @@ private theorem tendsto_of_forall_tendsto_integral_mul_of_mem_positiveTypeOne {�
     (hφ : ∀ᶠ i in l, ⇑(φ i) ∈ positiveTypeOne 𝕜 G) (hψ : ⇑ψ ∈ positiveTypeOne 𝕜 G)
     (h : ∀ f : Lp 𝕜 1 μ, Tendsto (fun i ↦ ∫ g, f g * φ i g ∂μ) l (𝓝 (∫ g, f g * ψ g ∂μ))) :
     Tendsto φ l (𝓝 ψ) := by
-  rw [ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn]
-  intro K hK
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
+  refine ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.mpr fun K hK ↦
+    Metric.tendstoUniformlyOn_iff.mpr fun ε hε ↦ ?_
   set η : ℝ := (ε / 3) ^ 2 / 4 with hη_def
   have hη : 0 < η := by positivity
   -- Smooth with the normalized indicator `F₀` of a neighbourhood `V` of `1` over which the
   -- average of `ψ` is `η`-close to `1`.
-  obtain ⟨V, hVm, hVtop, hV0, hψF⟩ :=
-    exists_norm_integral_indicatorConstLp_mul_sub_one_le (μ := μ) ψ.continuous
-      (mem_positiveTypeOne.mp hψ).2.2 hη
-  set F₀ : Lp 𝕜 1 μ := indicatorConstLp 1 hVm hVtop ((μ.real V)⁻¹ : 𝕜)
+  obtain ⟨U, hU, hUψ⟩ := eventually_shrinkingCompactNhds.mp <| Metric.tendsto_nhds.mp
+    (ψ.continuous.continuousAt.tendsto_setAverage_shrinkingCompactNhds (x := 1) (m := μ)
+      ψ.continuous.aestronglyMeasurable.stronglyMeasurableAtFilter) η hη
+  obtain ⟨V, ⟨hV1, hVc, hVcl⟩, hVU⟩ := (isCompact_isClosed_basis_nhds (1 : G)).mem_iff.mp hU
+  have hVm : MeasurableSet V := hVcl.measurableSet
+  have hV0 : μ V ≠ 0 := (μ.measure_pos_of_mem_nhds hV1).ne'
+  have hVtop : μ V ≠ ∞ := hVc.measure_lt_top.ne
+  set F₀ : Lp 𝕜 1 μ := indicatorConstLp 1 hVm hVtop ((μ.real V)⁻¹ : 𝕜) with hF₀
+  have hψF : ‖∫ z, F₀ z * ψ z ∂μ - 1‖ < η := by
+    have h := hUψ V hVU hVc hV1
+    rw [(mem_positiveTypeOne.mp hψ).2.2, dist_eq_norm, average, Measure.restrict_apply_univ] at h
+    simp_rw [← smul_eq_mul, hF₀]
+    rwa [integral_indicatorConstLp_inv_smul, ProbabilityTheory.cond]
   have hunif := Lp.tendstoUniformlyOn_integral_leftTranslation_smul (C := 1)
     (.of_forall fun i ↦ (φ i).continuous.aestronglyMeasurable)
     (hφ.mono fun i hi ↦ .of_forall fun z ↦ by
@@ -200,7 +179,7 @@ private theorem tendsto_of_forall_tendsto_integral_mul_of_mem_positiveTypeOne {�
     have := RCLike.one_sub_re_le_norm_sub_one (∫ z, F₀ z * χ z ∂μ)
     rw [hη_def] at hχF
     linarith
-  have hψx := hclose hψ (hψF.trans_lt (by linarith))
+  have hψx := hclose hψ (hψF.trans (by linarith))
   have hφx := hclose hi (by
     rw [dist_eq_norm] at hiF
     linarith [norm_sub_le_norm_sub_add_norm_sub (∫ z, F₀ z * φ i z ∂μ) (∫ z, F₀ z * ψ z ∂μ) 1])
