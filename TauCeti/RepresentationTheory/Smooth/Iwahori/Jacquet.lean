@@ -348,10 +348,13 @@ theorem coe_iwahoriInvariantsEquivJacquetInvariants_apply {N : ℕ} [MulArchimed
   simp only [iwahoriInvariantsEquivJacquetInvariants, LinearEquiv.ofBijective_apply,
     coe_iwahoriInvariantsToJacquetInvariants_apply]
 
-/-- **Iwahori invariants and the Jacquet module.** For a smooth representation of `GL_N(K)`, the
-projection `pr_𝒩` maps the vectors of `V` fixed by the full Iwahori subgroup `Iw` bijectively onto
-the vectors of the Jacquet module `V_𝒩` fixed by the torus `𝒯 ∩ Iw` of integral unit diagonal
-matrices. Only the pro-order of the pro-`p` Iwahori subgroup `I₁` has to be invertible. -/
+/-- **Iwahori invariants and the Jacquet module.** Let `K` be a valued field with multiplicatively
+Archimedean value group and an element `ϖ` of largest valuation less than `1`, such that the
+pro-`p` Iwahori subgroup `I₁` of `GL_N(K)` is compact and its pro-order is invertible in `R`. For a
+smooth representation of `GL_N(K)` over `R`, the projection `pr_𝒩` maps the vectors of `V` fixed by
+the full Iwahori subgroup `Iw` bijectively onto the vectors of the Jacquet module `V_𝒩` fixed by the
+torus `𝒯 ∩ Iw` of integral unit diagonal matrices. The pro-order of `Iw` itself need not be
+invertible. -/
 theorem bijOn_coinvariantsMk_invariants_iwahori {N : ℕ} [MulArchimedean Γ₀ˣ]
     (ρ : Representation R (GL (Fin N) K) V) [IsSmooth ρ]
     [CompactSpace ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
@@ -513,11 +516,12 @@ section LocalField
 
 open HeckeRing.GLn ValuativeRel
 
-/-- **Iwahori invariants and the Jacquet module over a local field.** For a smooth representation of
-`GL_n(F)`, where `F` is a nonarchimedean local field, the projection `pr_𝒩` maps the vectors fixed
+/-- **Iwahori invariants and the Jacquet module over a local field.** Let `F` be a nonarchimedean
+local field such that the pro-order of the pro-`p` Iwahori subgroup of `GL_n(F)` is invertible in
+`R`. For a smooth representation of `GL_n(F)` over `R`, the projection `pr_𝒩` maps the vectors fixed
 by the Iwahori subgroup `Iw` bijectively onto the vectors of the Jacquet module `V_𝒩` fixed by the
-group `𝒯 ∩ Iw` of integral points of the torus. Only the pro-order of the pro-`p` Iwahori subgroup
-has to be invertible. -/
+group `𝒯 ∩ Iw` of integral points of the torus. The pro-order of `Iw` itself need not be
+invertible. -/
 theorem bijOn_coinvariantsMk_invariants_iwahori_integer {F R V : Type*} [Field F] [ValuativeRel F]
     [TopologicalSpace F] [IsNonarchimedeanLocalField F] [CommRing R] [AddCommGroup V] [Module R V]
     {n : ℕ} (ρ : Representation R (GL (Fin n) F) V) [IsSmooth ρ]
