@@ -58,16 +58,18 @@ private theorem comp_piInclusion_eq_iff {k : κ}
     w.comp (SplitTorus.piInclusion φ k).hom.hom =
         (SplitTorus.piInclusion φ k).hom.hom.comp v ↔
       ∀ χ, w (.ofAdd (φ (Pi.single k χ))) = .ofAdd (φ (Pi.single k (v (.ofAdd χ)).toAdd)) := by
+  have hχ (χ : ULift.{u} (Fin (r k)) →₀ ℤ) := SplitTorus.piInclusion_ofAdd φ k χ
   have hl (ψ : Multiplicative (ULift.{u} (Fin (r k)) →₀ ℤ)) :
       (SplitTorus.piInclusion φ k).hom.hom ψ = .ofAdd (φ (Pi.single k ψ.toAdd)) := by
     obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective ψ
     rw [toAdd_ofAdd]
-    exact SplitTorus.piInclusion_ofAdd φ k χ
+    exact hχ χ
   -- The characters are typed by the carrier of the bundled character group here, so `rw` does not
-  -- find `hl`.
+  -- find `hl` and `hχ`.
   refine ⟨fun h χ ↦ ?_, fun h ↦ MonoidHom.ext fun χ ↦ ?_⟩
-  · exact (congrArg w (hl (.ofAdd χ))).symm.trans ((DFunLike.congr_fun h (.ofAdd χ)).trans (hl _))
-  · exact (congrArg w (hl χ)).trans ((h _).trans (hl _).symm)
+  · exact (congrArg w (hχ χ)).symm.trans ((DFunLike.congr_fun h (.ofAdd χ)).trans (hl _))
+  · obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective (α := _ →₀ ℤ) χ
+    exact (congrArg w (hχ χ)).trans ((h χ).trans (hl _).symm)
 
 omit [Finite κ] in
 /-- If `w` maps the characters of the factor `k` to themselves, then a left inverse of `w` induces a
@@ -155,9 +157,11 @@ private theorem comp_piInclusion_eq [Nontrivial B]
     (hg : (pi T φ).coordinateMap.hom.ConjugatesBy g w) (k : κ) :
     w.comp (SplitTorus.piInclusion φ k).hom.hom = (SplitTorus.piInclusion φ k).hom.hom.comp
       (((SplitTorus.piProjection φ k).hom.hom.comp w).comp
-        (SplitTorus.piInclusion φ k).hom.hom) :=
-  hg.comp_eq_comp_of_mapDomain (T k).surjective
-    (congrArg (·.hom) (includeFactor_pi_coordinateMap T φ k)) (conjugatesBy_includeFactor T φ hg k)
+        (SplitTorus.piInclusion φ k).hom.hom) := by
+  refine hg.comp_eq_comp_of_mapDomain (T k).surjective ?_ (conjugatesBy_includeFactor T φ hg k)
+  rw [← CommHopfAlgCat.hom_comp, includeFactor_pi_coordinateMap, CommHopfAlgCat.hom_comp]
+  -- `toBialgHom_coordinateMap` is stated through the `toBialgHom` abbreviation.
+  exact congrArg (BialgHom.comp · _) (toBialgHom_coordinateMap R (SplitTorus.piInclusion φ k))
 
 end Points
 
@@ -182,6 +186,8 @@ theorem mem_weylGroup_pi_iff {w : MulAut (Multiplicative (ULift.{u} (Fin n) →�
       MonoidHom.toMulEquiv _ _
         (comp_comp_eq_id φ k (hw k) (MonoidHom.ext w.symm_apply_apply))
         (comp_comp_eq_id φ k (hw' k) (MonoidHom.ext w.apply_symm_apply))
+    -- The homomorphism underlying `v k` is the composite in `hw k`, by the definition of
+    -- `MonoidHom.toMulEquiv`.
     have hv (k : κ) := (comp_piInclusion_eq_iff φ (v := (v k).toMonoidHom)).1 (hw k)
     exact ⟨fun k ↦ ⟨v k, (BialgHom.mem_weylGroup_iff_exists_conjugatesBy _ _).2
       ⟨_, (conjugatesBy_pi_iff T φ hv).1 hg k⟩⟩, hv⟩

@@ -98,14 +98,15 @@ theorem iteratedTensorProductMap_mem_pi {f : ∀ i, H i ⟶ H' i} {I : ∀ i, Ho
     {x : iteratedTensorProduct.{u, w} R H} (hx : x ∈ pi.{u, w} I) :
     (iteratedTensorProductMap.{u, w} R f).hom x ∈ pi.{u, w} J := by
   suffices hle : (pi.{u, w} I).toIdeal ≤
-      (pi.{u, w} J).toIdeal.comap (iteratedTensorProductMap.{u, w} R f).hom from hle hx
+      (pi.{u, w} J).toIdeal.comap (iteratedTensorProductMap.{u, w} R f).hom from
+    mem_toIdeal.1 (Ideal.mem_comap.1 (hle (mem_toIdeal.2 hx)))
   rw [pi_def I, iSup_toIdeal]
   refine iSup_le fun i ↦ ?_
   rw [map_toIdeal, Ideal.map_le_iff_le_comap]
   intro y hy
-  rw [Ideal.mem_comap, Ideal.mem_comap]
+  rw [Ideal.mem_comap, Ideal.mem_comap, mem_toIdeal]
   exact (iteratedTensorProductMap_includeFactor_apply.{u, w} R f i y).symm ▸
-    includeFactor_mem_pi (h i y hy)
+    includeFactor_mem_pi (h i y (mem_toIdeal.1 hy))
 
 /-- **A product of closed immersions is the closed immersion of the product**: the ideal of the
 product of the closed subgroups given by surjective maps `f i` is the kernel of the map of the

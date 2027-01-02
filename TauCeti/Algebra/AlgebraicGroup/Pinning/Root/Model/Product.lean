@@ -191,6 +191,9 @@ protected def pi : (SplitMaximalTorus.pi T φ).RootModel (HopfIdeal.pi.{u, u} B)
     have h := e.weylGroupEquiv_smul (e.weylGroupEquiv.symm (f w)) x
     rw [MulEquiv.apply_symm_apply] at h
     simp only [e, RootPairing.equivMapDual_weightEquiv] at h
+    rw [MulEquiv.trans_apply]
+    -- The Weyl group of the torus acts on the carrier of the bundled character group, so the lattice
+    -- has to be given, and `rw` does not find `BialgHom.weylGroupEquiv_smul`.
     exact h.symm.trans (BialgHom.weylGroupEquiv_smul (M := ULift.{u} (Fin n) →₀ ℤ)
       (weylGroup_pi_eq M φ) w _)
 
