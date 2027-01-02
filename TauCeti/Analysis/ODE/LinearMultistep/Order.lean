@@ -11,6 +11,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Taylor.Basic
@@ -24,6 +25,8 @@ A linear `k`-step method `m` with coefficients `α` and `β` satisfies the *orde
 most `p` (`LinearMultistepMethod.orderConditions_iff_forall_natDegree_le`). The method is
 *consistent* (`LinearMultistepMethod.IsConsistent`) when `ρ(1) = 0` and `ρ'(1) = σ(1)`, which is
 the order conditions up to `1` (`LinearMultistepMethod.isConsistent_iff_orderConditions_one`).
+For given `α` the order conditions up to `k + 1`, or up to `k` for an explicit method, determine `β`
+(`LinearMultistepMethod.OrderConditions.eq_of_α_eq`).
 Prefixing a zero coefficient to `α` and to `β` (`LinearMultistepMethod.shift`) shifts the
 generated sequences by one index and does not change the order conditions.
 
@@ -108,6 +111,38 @@ theorem OrderConditions.pos_of_ne_zero {p : ℕ} (h : m.OrderConditions p)
   refine Nat.pos_of_ne_zero fun hk ↦ hα ?_
   subst hk
   simpa using h.rho_eval_one
+
+/-- **The order conditions determine the field coefficients.** Let two `k`-step methods with the
+same state coefficients `α` satisfy the order conditions up to `p`. If their field coefficients
+`β j` agree for `p ≤ j`, then the methods are equal. For `p = k + 1` the last hypothesis is empty,
+and for `p = k` it holds for two explicit methods. -/
+theorem OrderConditions.eq_of_α_eq {m' : LinearMultistepMethod k} {p : ℕ}
+    (h : m.OrderConditions p) (h' : m'.OrderConditions p) (hα : m.α = m'.α)
+    (hβ : ∀ j : Fin (k + 1), p ≤ (j : ℕ) → m.β j = m'.β j) : m = m' := by
+  set D := m.sigma - m'.sigma with hD
+  have hcoeff (j : Fin (k + 1)) : D.coeff j = m.β j - m'.β j := by simp [hD]
+  have hk : D.degree < ((k + 1 : ℕ) : WithBot ℕ) := (degree_lt_iff_coeff_zero _ _).2 fun j hj ↦ by
+    simp [hD, coeff_sigma_eq_zero_of_lt _ (Nat.lt_of_succ_le hj)]
+  have hp : D.degree < (p : WithBot ℕ) := (degree_lt_iff_coeff_zero _ _).2 fun j hj ↦ by
+    rcases lt_or_ge j (k + 1) with hjk | hjk
+    · exact (hcoeff ⟨j, hjk⟩).trans (sub_eq_zero.2 (hβ ⟨j, hjk⟩ hj))
+    · exact (degree_lt_iff_coeff_zero _ _).1 hk j hjk
+  have hsum {n : ℕ} (hn : D.degree < (n : WithBot ℕ)) (q : ℕ) :
+      ∑ j : Fin n, D.coeff j * ((j : ℕ) : ℝ) ^ q = D.sum fun j a ↦ a * (j : ℝ) ^ q :=
+    sum_fin (fun j a ↦ a * (j : ℝ) ^ q) (by simp) hn
+  -- the coefficients of `D` of index below `p` have vanishing moments of order below `p`
+  have hzero := Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero
+    (f := fun j : Fin p ↦ ((j : ℕ) : ℝ)) (v := fun j ↦ D.coeff j)
+    (Nat.cast_injective.comp Fin.val_injective) fun q ↦ by
+      have hq := h (q + 1) q.isLt
+      rw [hα, h' (q + 1) q.isLt, Nat.add_sub_cancel] at hq
+      have hq' := mul_left_cancel₀ (Nat.cast_ne_zero.2 q.val.succ_ne_zero) hq
+      rw [hsum hp, ← hsum hk]
+      simp [hcoeff, sub_mul, hq']
+  refine LinearMultistepMethod.ext hα (funext fun j ↦ sub_eq_zero.1 ((hcoeff j).symm.trans ?_))
+  rcases lt_or_ge (j : ℕ) p with hj | hj
+  · exact congrFun hzero ⟨j, hj⟩
+  · exact (degree_lt_iff_coeff_zero _ _).1 hp j hj
 
 variable (m)
 
