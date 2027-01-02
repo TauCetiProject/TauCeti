@@ -82,6 +82,14 @@ theorem torusVector_apply (v : X →ₗ[ℤ] R) :
     LinearMap.ext fun _ ↦ LinearEquiv.congrLeft_apply_apply ..
   rw [torusVector, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h]
 
+/-- The tangent vector of the torus that differentiates the characters by `c` is `M.torusVector v`
+for the composite `v` of `c` with the identification of weights and characters. -/
+@[simp]
+theorem torusVector_comp_characterEquiv (c : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] R) :
+    M.torusVector (c ∘ₗ M.characterEquiv.toLinearMap) =
+      BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom c := by
+  rw [torusVector_apply, LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.comp_id]
+
 /-- The vector `M.torusVector v` of `Lie T` determines the additive map `v` of derivatives of the
 weights. -/
 theorem torusVector_injective : Function.Injective M.torusVector :=
@@ -130,7 +138,7 @@ theorem exists_isSl2Triple_of_mem_adjointWeightSpace
     ∃ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
       (Multiplicative.ofAdd (-M.characterEquiv (P.root i))),
       IsSl2Triple (M.torusVector (Algebra.linearMap ℤ k ∘ₗ P.coroot' i)) x y := by
-  have hα : M.characterEquiv (P.root i) ≠ 0 := by simpa using P.ne_zero i
+  have hα := M.characterEquiv_root_ne_zero i
   obtain ⟨h, -, y, hy, t⟩ := T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα hx hx₀
   obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
   have hh := T.eq_tangentVector_of_isSl2Triple hH

@@ -16,7 +16,7 @@ public import Mathlib.Probability.Distributions.Cauchy
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.CharacteristicFunction
 public import Mathlib.Probability.Moments.Variance
-public import TauCeti.Analysis.Fourier.ExpNegAbs
+public import TauCeti.Analysis.Fourier.Exp.NegAbs
 public import TauCeti.Probability.Distributions.Dirac
 
 /-!

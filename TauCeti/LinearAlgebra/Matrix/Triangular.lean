@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.Order.Extension.Linear
+import Mathlib.RingTheory.Nilpotent.Basic
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.GroupWithZero.Basic
@@ -145,6 +146,8 @@ business importing Lie-algebra theory.
 * `Matrix.isNilpotent_of_weight_lt`: a strict increase of weights implies nilpotency.
 * `Matrix.isNilpotent_of_apply_eq_zero_of_le` — a matrix that is strictly block triangular for a
   ranking of its indices, not necessarily injective, is nilpotent.
+* `Matrix.isUnit_of_apply_eq_one_of_le` — a matrix that is block unitriangular for a ranking of
+  its indices, the Kronecker symbol on the pairs `b i ≤ b j`, is a unit.
 * `Matrix.StrictBlockTriangular.mul_eq_zero` — the product of two strictly block triangular
   matrices for the same partition of the indices into two blocks vanishes.
 * `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` and
@@ -579,6 +582,18 @@ theorem isNilpotent_of_apply_eq_zero_of_le [Fintype m] [DecidableEq m] {α : Typ
     [LinearOrder α] {b : m → α} {M : Matrix m m S} (hM : ∀ i j, b j ≤ b i → M i j = 0) :
     _root_.IsNilpotent M :=
   ⟨Fintype.card m, pow_card_eq_zero_of_apply_eq_zero_of_le hM⟩
+
+/-- **A block-unitriangular matrix is a unit.** If `N i j` is the Kronecker symbol whenever
+`b i ≤ b j`, for a ranking `b` of the indices, then `N - 1` is strictly block triangular for `b`,
+hence nilpotent, and `N` is a unit. Neither commutativity of the entries nor injectivity of `b` is
+needed. -/
+theorem isUnit_of_apply_eq_one_of_le [Fintype m] [DecidableEq m] {T α : Type*} [Ring T]
+    [LinearOrder α] (b : m → α) {N : Matrix m m T}
+    (hN : ∀ i j, b i ≤ b j → N i j = (1 : Matrix m m T) i j) : IsUnit N := by
+  have hM : _root_.IsNilpotent (N - 1) :=
+    isNilpotent_of_apply_eq_zero_of_le (b := fun i ↦ OrderDual.toDual (b i)) fun i j hij ↦ by
+      rw [Matrix.sub_apply, hN i j (OrderDual.toDual_le_toDual.1 hij), sub_self]
+  simpa using hM.isUnit_add_one
 
 /-- A matrix is nilpotent if its nonzero entries strictly increase a weight in a preorder. -/
 theorem isNilpotent_of_weight_lt [Fintype m] [DecidableEq m] {A : Type*} [Preorder A]

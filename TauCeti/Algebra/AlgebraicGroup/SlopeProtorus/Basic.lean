@@ -58,6 +58,8 @@ homomorphisms `D → 𝔾ₘ`, which are the slopes.
 * `TauCeti.SlopeProtorus.scale_apply_bijective`: `D` is uniquely divisible, that is, multiplication
   by `r ≠ 0` is an automorphism. So `ν` is determined by `r ν`
   (`TauCeti.SlopeProtorus.scale_comp_injective`).
+* `TauCeti.SlopeProtorus.coeff_character_mem`: the coefficients of the image of a Laurent polynomial
+  `p` under a character lie in every additive submonoid that contains the coefficients of `p`.
 * `TauCeti.SlopeProtorus.character_injective`: over a nonzero base, characters of different slopes
   are different.
 * `TauCeti.SlopeProtorus.val_pointsMulEquiv_apply_eq_character`: the `n`-th root in the system of a
@@ -268,6 +270,19 @@ theorem character_single (q : ℚ) (n : ℤ) (a : R) :
 theorem character_T (q : ℚ) (n : ℤ) :
     character R q (LaurentPolynomial.T n) = MonoidAlgebra.single (ofAdd (n * q)) 1 :=
   character_single R q n 1
+
+variable {R} in
+/-- If the coefficients of a Laurent polynomial `p` lie in an additive submonoid `s` of `R`, so do
+those of its image under the character of slope `q`. -/
+theorem coeff_character_mem {S : Type*} [SetLike S R] [AddSubmonoidClass S R] {s : S}
+    {p : R[T;T⁻¹]} (hp : ∀ n, p.coeff n ∈ s) (q : ℚ) (x : Multiplicative ℚ) :
+    (character R q p).coeff x ∈ s := by
+  rw [← AddMonoidAlgebra.sum_coeff_single p, Finsupp.sum, map_sum, MonoidAlgebra.coeff_sum,
+    sum_apply]
+  refine sum_mem fun n _ ↦ ?_
+  rw [character_single, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  split_ifs
+  exacts [hp n, zero_mem s]
 
 /-- The character of slope `0` is the trivial homomorphism. -/
 @[simp]

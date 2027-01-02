@@ -15,6 +15,8 @@ import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 
 The product of two partial diffeomorphisms has product source and target. Applying this to local
 representatives shows that the product of two local diffeomorphisms is a local diffeomorphism.
+Conversely, the factors of a product map that is a local diffeomorphism are local diffeomorphisms
+(`IsLocalDiffeomorphAt.snd_of_prodMap`, stated for the second factor).
 -/
 
 public noncomputable section
@@ -78,3 +80,44 @@ theorem IsLocalDiffeomorph.prodMap {f : M → M'} {g : N → N'}
     (hf : IsLocalDiffeomorph I I' n f) (hg : IsLocalDiffeomorph J J' n g) :
     IsLocalDiffeomorph (I.prod J) (I'.prod J') n (Prod.map f g) :=
   fun z ↦ (hf z.1).prodMap (hg z.2)
+
+/-- **The second factor of a local diffeomorphism of products is a local diffeomorphism.** If
+`Prod.map f g` is a `C^n` local diffeomorphism at `(x, y)`, then `g` is one at `y`. -/
+theorem IsLocalDiffeomorphAt.snd_of_prodMap {f : M → M'} {g : N → N'} {x : M} {y : N}
+    (h : IsLocalDiffeomorphAt (I.prod J) (I'.prod J') n (Prod.map f g) (x, y)) :
+    IsLocalDiffeomorphAt J J' n g y := by
+  obtain ⟨Ψ, hxy, hΨ⟩ := h
+  have hg {z : N} (hz : (x, z) ∈ Ψ.source) : Ψ (x, z) = (f x, g z) := (hΨ hz).symm
+  have hi : ContMDiff J (I.prod J) n fun z : N ↦ (x, z) := contMDiff_const.prodMk contMDiff_id
+  have hi' : ContMDiff J' (I'.prod J') n fun z : N' ↦ (f x, z) :=
+    contMDiff_const.prodMk contMDiff_id
+  have hsymm {z : N} (hz : (x, z) ∈ Ψ.source) : Ψ.symm (f x, g z) = (x, z) := by
+    rw [← hg hz]
+    exact Ψ.left_inv hz
+  -- The local inverse of `g` sends `y'` to the second component of the local inverse of
+  -- `Prod.map f g` at `(f x, y')`; it is defined where its lift to `{x} × N` stays in the source
+  -- of `Ψ`.
+  have hr : ContMDiffOn J' J n (fun z ↦ (Ψ.symm (f x, z)).2) ((fun z ↦ (f x, z)) ⁻¹' Ψ.target) :=
+    contMDiff_snd.comp_contMDiffOn
+      (Ψ.symm.contMDiffOn.comp hi'.contMDiffOn fun _ hz ↦ hz)
+  let e : PartialDiffeomorph J J' N N' n :=
+    { toFun := g
+      invFun := fun z ↦ (Ψ.symm (f x, z)).2
+      source := (fun z ↦ (x, z)) ⁻¹' Ψ.source
+      target := (fun z ↦ (f x, z)) ⁻¹' Ψ.target ∩
+        (fun z ↦ (Ψ.symm (f x, z)).2) ⁻¹' ((fun z ↦ (x, z)) ⁻¹' Ψ.source)
+      map_source' := fun z hz ↦ ⟨mem_preimage.2 (hg hz ▸ Ψ.map_source hz), by
+        rw [mem_preimage, hsymm hz]
+        exact hz⟩
+      map_target' := fun z hz ↦ hz.2
+      left_inv' := fun z hz ↦ congrArg Prod.snd (hsymm hz)
+      right_inv' := fun z hz ↦
+        congrArg Prod.snd ((hΨ (Ψ.map_target hz.1)).trans (Ψ.right_inv hz.1))
+      open_source := Ψ.open_source.preimage hi.continuous
+      open_target := hr.continuousOn.isOpen_inter_preimage
+        (Ψ.open_target.preimage hi'.continuous) (Ψ.open_source.preimage hi.continuous)
+      contMDiffOn_toFun := (contMDiff_snd.comp_contMDiffOn
+        (Ψ.contMDiffOn.comp hi.contMDiffOn fun _ hz ↦ hz)).congr fun z hz ↦
+          (congrArg Prod.snd (hg hz)).symm
+      contMDiffOn_invFun := hr.mono Set.inter_subset_left }
+  exact ⟨e, hxy, fun z _ ↦ rfl⟩

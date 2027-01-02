@@ -12,8 +12,8 @@ public import Mathlib.Order.Filter.Defs
 # Eventually periodic sequences on `ℕ`
 
 A sequence `a : ℕ → α` with `a (n + p) = a n` for all `n ≥ N` is periodic of period `p` beyond
-the preperiod `N`. This file reduces its values beyond `N` to the window `[N, N + p)`, the
-eventually periodic variant of Mathlib's `Function.Periodic.map_mod_nat`.
+the preperiod `N`. For `p > 0` this file reduces its values beyond `N` to the window `[N, N + p)`,
+the eventually periodic variant of Mathlib's `Function.Periodic.map_mod_nat`.
 
 ## Main results
 
@@ -27,8 +27,9 @@ public section
 
 namespace TauCeti.Nat
 
-/-- Beyond the preperiod `N`, an eventually periodic sequence takes at `n` its value at the
-representative of `n` modulo `p` in `[N, N + p)`. -/
+/-- Beyond the preperiod `N`, an eventually periodic sequence takes at `n` its value at
+`N + (n - N) % p`. For `p > 0` this is the representative of `n` modulo `p` in `[N, N + p)`; for
+`p = 0` it is `n` itself. -/
 theorem apply_eq_apply_add_sub_mod {α : Type*} {a : ℕ → α} {N p : ℕ}
     (h : ∀ n, N ≤ n → a (n + p) = a n) {n : ℕ} (hn : N ≤ n) : a n = a (N + (n - N) % p) := by
   have hper : Function.Periodic (fun m ↦ a (N + m)) p := fun m ↦

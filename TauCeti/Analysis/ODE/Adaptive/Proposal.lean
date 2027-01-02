@@ -30,6 +30,7 @@ the bounds that the termination theory of adaptive step selection uses.
 ## Main results
 
 * `TauCeti.le_proposalFactor`, `TauCeti.proposalFactor_le`: `gmin ≤ G w ≤ gmax`.
+* `TauCeti.proposalFactor_of_le`: for `gmax ≤ gmin` the factor is constantly `gmax`.
 * `TauCeti.one_le_proposalFactor`: for `σ > 0`, `gmax ≥ 1` and `0 ≤ w ≤ σ ^ r`, the factor is at
   least one, so the proposal does not shrink the step.
 * `TauCeti.mul_mul_proposalFactor_pow`: if the normalised indicator is exactly the power law
@@ -78,6 +79,14 @@ theorem proposalFactor_of_mem_Icc (hw : w ≠ 0)
     (hG : σ * w ^ (-(r : ℝ)⁻¹) ∈ Set.Icc gmin gmax) :
     proposalFactor σ gmin gmax r w = σ * w ^ (-(r : ℝ)⁻¹) := by
   rw [proposalFactor_of_ne_zero σ gmin gmax r hw, max_eq_right hG.1, min_eq_right hG.2]
+
+/-- If the limits are in the reverse order, `gmax ≤ gmin`, the proposal factor is constantly
+`gmax`. -/
+theorem proposalFactor_of_le (σ : ℝ) (r : ℕ) (w : ℝ) (hg : gmax ≤ gmin) :
+    proposalFactor σ gmin gmax r w = gmax := by
+  unfold proposalFactor
+  split_ifs
+  exacts [rfl, min_eq_left (hg.trans (le_max_left _ _))]
 
 /-- The proposal factor is at most `gmax`. -/
 theorem proposalFactor_le (σ gmin gmax : ℝ) (r : ℕ) (w : ℝ) :

@@ -137,10 +137,9 @@ theorem IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one [FiniteDimen
     {ρ : Representation k G V}
     (hρ : ρ.IsIrreducible) (h : Module.finrank k (Module.End k[G] ρ.asModule) = 1) :
     ρ.IsAbsolutelyIrreducible :=
-  hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective fun f ↦
-    let ⟨c, hc⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h).2
-      (IntertwiningMap.equivAlgEnd ρ f)
-    ⟨c, (IntertwiningMap.equivAlgEnd ρ).injective (by rw [AlgEquiv.commutes, hc])⟩
+  hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective <|
+    IntertwiningMap.algebraMap_end_asModule_surjective_iff.1
+      (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h).2
 
 /-- The image of an absolutely irreducible representation under an equivalence is absolutely
 irreducible: the operators `σ g` are the conjugates of the `ρ g` by the equivalence. -/
