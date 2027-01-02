@@ -55,6 +55,8 @@ blocks of a bump function are the case of
 
 * `TauCeti.UnitAddTorus.dyadicBlockLp`: the blocks, as elements of `Lᵖ(𝕋ᵈ)`, with Fourier
   coefficients `ψⱼ(n) c(n)` (`TauCeti.UnitAddTorus.mFourierCoeff_dyadicBlockLp`).
+* `TauCeti.UnitAddTorus.mFourierCoeff_dyadicBlockLp_succ_eq_zero`: the blocks for the partition of a
+  cutoff function have frequencies in dyadic annuli.
 * `TauCeti.UnitAddTorus.norm_dyadicBlockLp_le_of_mul_eq`: a block whose coefficients are those of a
   Schwartz multiplier `σ(D) f` has `Lᵖ` norm at most `‖𝓕⁻ σ‖_{L¹(ℝᵈ)} ‖f‖_p`.
 * `TauCeti.UnitAddTorus.exists_norm_dyadicBlockLp_mFourierCoeff_le`: the uniform `Lᵖ` bound.
@@ -159,6 +161,21 @@ theorem mFourierCoeff_dyadicBlockLp (j : ℕ) (c : (d → ℤ) → ℂ) (n : d �
   split_ifs with hn
   · rfl
   · rw [hs n hn, Complex.ofReal_zero, zero_mul]
+
+/-- **The frequencies of the blocks of a cutoff function lie in dyadic annuli.** For the dyadic
+partition of a cutoff function with radii `ρ` and `R`, the Fourier coefficients of the block of
+index `j + 1` vanish at the frequencies outside the annulus `2^j ρ ≤ ‖n‖ ≤ 2^{j+1} R`. -/
+theorem mFourierCoeff_dyadicBlockLp_succ_eq_zero {χ : EuclideanSpace ℝ d → ℝ} {ρ R : ℝ}
+    (h : IsDyadicTelescope χ ρ R ψ) {j : ℕ} (c : (d → ℤ) → ℂ) {n : d → ℤ}
+    (hn : ‖latticePoint n‖ < 2 ^ j * ρ ∨ 2 ^ (j + 1) * R < ‖latticePoint n‖) :
+    mFourierCoeff (dyadicBlockLp h.isDyadicPartition.toIsDyadicFamily p (j + 1) c) n = 0 := by
+  have h0 : ψ (j + 1) (latticePoint n) = 0 := by
+    by_contra h0
+    obtain ⟨h₁, h₂⟩ := h.support_succ_subset j h0
+    rw [Metric.mem_closedBall, dist_zero_right] at h₁
+    rw [Metric.mem_ball, dist_zero_right, not_lt] at h₂
+    exact hn.elim h₂.not_gt h₁.not_gt
+  rw [mFourierCoeff_dyadicBlockLp, h0, Complex.ofReal_zero, zero_mul]
 
 /-- The block `ψⱼ(D) c` is the only `Lᵖ` function with the Fourier coefficients `ψⱼ(n) c(n)`. -/
 theorem dyadicBlockLp_eq_iff {j : ℕ} {c : (d → ℤ) → ℂ}
