@@ -63,8 +63,8 @@ vectors, are proved over a field.
   `Representation.whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly_shape`: the same for `λ` with
   nonnegative entries, in terms of the Schur polynomial of the Young diagram of `λ`.
 * `Representation.whittakerMap_apply_eq_zero_of_apply_eq_zero`: `W_v = 0` if `W_v(1) = 0`.
-* `Representation.coind_eq_of_apply_one_eq`: a spherical Whittaker function with given Hecke
-  eigenvalues is determined by its value at `1`.
+* `Representation.coindWhittaker_eq_of_apply_one_eq_of_spherical`: a spherical Whittaker
+  function with given Hecke eigenvalues is determined by its value at `1`.
 * `Representation.whittakerFunctionals_apply_ne_zero`: `W_v(1) ≠ 0` for `ρ` irreducible.
 * `Representation.whittakerFunctionals_apply_smul_eq`: in an irreducible generic representation the
   spherical vectors with given Hecke eigenvalues are proportional.
@@ -369,7 +369,8 @@ theorem whittakerMap_apply_eq_zero_of_apply_eq_zero [CommRing k] [NoZeroDivisors
 on `ϖ⁻¹ R`. Two Whittaker functions for `ψ` (functions with `W (u g) = ψ (∑ᵢ uᵢ,ᵢ₊₁) W(g)` for `u`
 upper unitriangular) that are right invariant under `K₀ = GLₙ₊₁(R)` and eigenfunctions of the Hecke
 operators `[K₀ η_j K₀]` with the same eigenvalues are equal as soon as they agree at `1`. -/
-theorem coind_eq_of_apply_one_eq [CommRing k] [NoZeroDivisors k] {ψ : AddChar K kˣ}
+theorem coindWhittaker_eq_of_apply_one_eq_of_spherical [CommRing k] [NoZeroDivisors k]
+    {ψ : AddChar K kˣ}
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
     (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1)
     {W W' : coindV (upperUnitriangularGroup (Fin (n + 1)) K).subtype

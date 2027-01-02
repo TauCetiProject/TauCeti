@@ -48,7 +48,7 @@ for `u = !![1, x; 0, 1]`: these are the vectors of the representation coinduced 
 `ψ` of the upper unitriangular group, with evaluation at `1` as Whittaker functional
 (`Representation.coindWhittakerFunctional`). A function of this kind that is right invariant under
 `K₀` and an eigenfunction of `T₁` and `T₂` is determined by its value `W(1)`; this is the rank-two
-case of `Representation.coind_eq_of_apply_one_eq`.
+case of `Representation.coindWhittaker_eq_of_apply_one_eq_of_spherical`.
 
 ## Main results
 
@@ -56,9 +56,10 @@ case of `Representation.coind_eq_of_apply_one_eq`.
   `m < 0`.
 * `Representation.whittakerMap_apply_diagonal_pow_one`:
   `W_v(diag(ϖ^m, 1)) = q^{-m/2} h_m(α, β) ℓ(v)` for `m ≥ 0`.
-* `Representation.coind_apply_diagonal_pow_one_of_spherical`: the same for a Whittaker function `W`
-  that is spherical with the same Hecke eigenvalues, with `W(1)` in place of `ℓ(v)`.
-* `Representation.coind_eq_of_apply_one_eq_of_spherical`: such a function is determined by `W(1)`.
+* `Representation.coindWhittaker_apply_diagonal_pow_one_of_spherical`: the same for a Whittaker
+  function `W` that is spherical with the same Hecke eigenvalues, with `W(1)` in place of `ℓ(v)`.
+* `Representation.coindWhittaker_eq_of_apply_one_eq_of_spherical_fin_two`: such a function is
+  determined by its `T₁` and `T₂` eigenvalues and `W(1)`.
 
 ## References
 
@@ -262,7 +263,8 @@ Let `s² = q` be the size of the residue field, and suppose that `T₁ = [K₀ d
 `W` by `s (α + β)` and `T₂ = [K₀ diag(ϖ, ϖ) K₀]` by `α β`. Then for `m ≥ 0`,
 
 `W(diag(ϖ^m, 1)) = s^{-m} h_m(α, β) W(1)`, with `h_m(α, β) = ∑_{i ≤ m} α^i β^{m-i}`. -/
-theorem coind_apply_diagonal_pow_one_of_spherical (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+theorem coindWhittaker_apply_diagonal_pow_one_of_spherical (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π)
     (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
     (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1)
     {W : coindV (upperUnitriangularGroup (Fin 2) K).subtype (ofLinearCharacter (adjacentChar ψ 1))}
@@ -286,7 +288,8 @@ theorem coind_apply_diagonal_pow_one_of_spherical (hϖ : Irreducible ϖ) (hπ : 
 on `ϖ⁻¹ R`. Two Whittaker functions for `ψ` that are right invariant under `K₀ = GL₂(R)` and
 eigenfunctions of `T₁ = [K₀ diag(ϖ, 1) K₀]` and `T₂ = [K₀ diag(ϖ, ϖ) K₀]` with the same eigenvalues
 are equal as soon as they agree at `1`. -/
-theorem coind_eq_of_apply_one_eq_of_spherical [Finite (ResidueField R)] [IsFractionRing R K]
+theorem coindWhittaker_eq_of_apply_one_eq_of_spherical_fin_two [Finite (ResidueField R)]
+    [IsFractionRing R K]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
     (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1)
@@ -310,8 +313,8 @@ theorem coind_eq_of_apply_one_eq_of_spherical [Finite (ResidueField R)] [IsFract
       (upperUnitriangularGroup (Fin 2) K).subtype).doubleCosetOperator (integralGL R K (Fin 2))
         (minusculeDiag π 2 2) W' = c₂ • W')
     (h1 : W 1 = W' 1) : W = W' := by
-  refine coind_eq_of_apply_one_eq (n := 1) (c := ![1, c₁, c₂] ∘ Fin.ofNat 3) hϖ hπ hψ hψ' hW hW'
-    (fun j hj ↦ ?_) (fun j hj ↦ ?_) h1
+  refine coindWhittaker_eq_of_apply_one_eq_of_spherical (n := 1)
+    (c := ![1, c₁, c₂] ∘ Fin.ofNat 3) hϖ hπ hψ hψ' hW hW' (fun j hj ↦ ?_) (fun j hj ↦ ?_) h1
   all_goals interval_cases j
   · simp [doubleCosetOperator_apply_of_mem_normalizer (one_mem _) hW]
   · exact hT₁
