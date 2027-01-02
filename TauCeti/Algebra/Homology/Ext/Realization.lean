@@ -19,7 +19,8 @@ with end terms `Y` and `X`. No projective or injective objects are needed: a mon
 A pair of maps on the endpoints of two short exact sequences extends to a map of
 sequences exactly when it respects their extension classes. In particular, equal
 extension classes give isomorphic sequences with the identity on both endpoints, and a short
-exact sequence has zero extension class exactly when its epimorphism has a section.
+exact sequence has zero extension class exactly when its epimorphism has a section, that is, when it
+splits.
 
 This uses `CategoryTheory.Abelian.Ext.exists_mono_comp_mk₀_eq_zero` to express a class as a
 boundary, and `ShortComplex.ShortExact.extClass_pull` to identify the pullback class. In
@@ -116,5 +117,12 @@ that is, if and only if it splits. -/
 theorem extClass_eq_zero_iff_exists_section (hS : S.ShortExact) :
     hS.extClass = 0 ↔ ∃ s : S.X₃ ⟶ S.X₂, s ≫ S.g = 𝟙 S.X₃ := by
   rw [← hS.mk₀_comp_extClass_eq_zero_iff (𝟙 S.X₃), Ext.mk₀_id_comp]
+
+/-- A short exact sequence has zero extension class if and only if it has a splitting. In
+particular, it splits if `Ext¹(X₃, X₁)` vanishes. -/
+theorem extClass_eq_zero_iff_nonempty_splitting (hS : S.ShortExact) :
+    hS.extClass = 0 ↔ Nonempty S.Splitting :=
+  hS.extClass_eq_zero_iff_exists_section.trans
+    ⟨fun ⟨s, hs⟩ ↦ ⟨.ofExactOfSection S hS.exact s hs hS.mono_f⟩, fun ⟨σ⟩ ↦ ⟨σ.s, σ.s_g⟩⟩
 
 end CategoryTheory.ShortComplex.ShortExact

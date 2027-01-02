@@ -125,6 +125,7 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
   `0 < t` and `0 < r ≤ ρ`.
 * `TauCeti.min_one_mul_max_one_inv`: `min 1 y * max 1 y⁻¹ = 1` for `0 < y`.
 * `TauCeti.mul_le_one_of_le_inv_one_add`: `a * b ≤ 1` for `0 ≤ b` and `a ≤ (1 + b)⁻¹`.
+* `TauCeti.abs_mul_le_of_abs_le_mul_inv`: `|s * a| ≤ C` for `|a| ≤ C * (1 + |s|)⁻¹`.
 * `TauCeti.pow_five_lt_of_mul_div_le`: `ε ^ 5 < g` from `0 < ε`, `ε * n ^ 2 < M`,
   `0 < D ≤ n ^ 2` and `ε ^ 2 * ε ^ 2 * (M / D) ≤ g`.
 * `TauCeti.sub_mul_mul_one_add_sq_neg_of_lt`: the strict inequality
@@ -166,6 +167,9 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
   admits `δ ∈ (0, 1)` such that `r - δ` is not an integer.
 * `TauCeti.ne_intCast_of_mem_Ioo_zero_one`, `TauCeti.neg_ne_intCast_of_mem_Ioo_zero_one`: neither
   an element of `(0, 1)` nor its negation is an integer.
+* `TauCeti.ne_intCast_of_mem_Ioo_sub_one_intCast`: no integer lies in `(m - 1, m)` for integer `m`.
+* `TauCeti.lt_of_eq_imp_intCast_of_mem_Ioo`: a nondecreasing step that fixes only integers
+  strictly increases every value in this interval.
 * `TauCeti.ne_intCast_of_mem_Ioo_neg_one_zero`: an element of `(-1, 0)` is never an integer.
 * `TauCeti.ne_mul_intCast_of_mem_Ioo`: for `0 < p`, an element of `(p m, p (m + 1))` is not an
   integer multiple of `p`.
@@ -205,11 +209,27 @@ It records that `K * (ε / (K + 1)) ≤ ε` for nonnegative `ε` and `K` (`TauCe
 
 It records that `n (1 / ((n + 1) c)) c < 1` for a natural number `n` and any `c`
 (`TauCeti.mul_one_div_mul_lt_one`).
+
+It also records that in a linearly ordered field, distinct fractions `a/q ≠ a'/q'` with integer
+denominators satisfy `1/(q q') ≤ |a/q - a'/q'|` (`TauCeti.one_div_mul_le_abs_div_sub_div`).
 -/
 
 public section
 
 namespace TauCeti
+
+/-- For `0 < x` there is `e > 0` with `e * p ≤ x` and, if `0 < y`, also `e * q ≤ y`.
+The factors `p` and `q` may have either sign. -/
+theorem exists_pos_mul_le {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K]
+    {x y p q : K} (hx : 0 < x) : ∃ e > 0, e * p ≤ x ∧ (0 < y → e * q ≤ y) := by
+  obtain ⟨r, hr, hrx, hry⟩ : ∃ r > 0, r ≤ x ∧ (0 < y → r ≤ y) := by
+    by_cases hy : 0 < y
+    · exact ⟨min x y, lt_min hx hy, min_le_left _ _, fun _ ↦ min_le_right _ _⟩
+    · exact ⟨x, hx, le_rfl, fun h ↦ absurd h hy⟩
+  obtain ⟨e, he, h⟩ := exists_pos_mul_lt hr (max p q)
+  rw [mul_comm] at h
+  exact ⟨e, he, (mul_le_mul_of_nonneg_left (le_max_left _ _) he.le).trans (h.le.trans hrx),
+    fun hy ↦ (mul_le_mul_of_nonneg_left (le_max_right _ _) he.le).trans (h.le.trans (hry hy))⟩
 
 /-- Translating by `a⁻¹ - 1` and scaling by a positive `a` preserves the strict unit bound. -/
 theorem mul_add_inv_sub_one_lt_one_iff {R : Type*} [Field R] [LinearOrder R]
@@ -448,6 +468,16 @@ theorem mul_le_one_of_le_inv_one_add {α : Type*} [Semifield α] [LinearOrder α
   refine (mul_le_mul_of_nonneg_right ha hb).trans ?_
   rw [inv_mul_eq_div, div_le_one (add_pos_of_pos_of_nonneg zero_lt_one hb)]
   exact le_add_of_nonneg_left zero_le_one
+
+/-- If `|a| ≤ C * (1 + |s|)⁻¹`, then `|s * a| ≤ C`. -/
+theorem abs_mul_le_of_abs_le_mul_inv {α : Type*} [Field α] [LinearOrder α]
+    [IsStrictOrderedRing α] {a s C : α} (h : |a| ≤ C * (1 + |s|)⁻¹) : |s * a| ≤ C := by
+  have hp : 0 < 1 + |s| := add_pos_of_pos_of_nonneg zero_lt_one (abs_nonneg s)
+  calc |s * a| = |s| * |a| := abs_mul _ _
+    _ ≤ (1 + |s|) * |a| :=
+      mul_le_mul_of_nonneg_right (le_add_of_nonneg_left zero_le_one) (abs_nonneg _)
+    _ ≤ (1 + |s|) * (C * (1 + |s|)⁻¹) := mul_le_mul_of_nonneg_left h hp.le
+    _ = C := by rw [mul_left_comm, mul_inv_cancel₀ hp.ne', mul_one]
 
 /-- The barrier `ε * (c * (1 + n ^ 2))` dominates an upper bound `r ≤ M` once the radius `n`
 exceeds `M / ε`, for `c ≥ 1` and `ε > 0`. -/
@@ -761,6 +791,28 @@ theorem ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [Part
   have h2 : m < (1 : ℤ) := Int.cast_lt (R := R).mp (by rw [Int.cast_one, ← hm]; exact hδ.2)
   omega
 
+/-- An element strictly between consecutive integers `m - 1` and `m` is never an integer. -/
+theorem ne_intCast_of_mem_Ioo_sub_one_intCast {A : Type*} [AddCommGroupWithOne A]
+    [PartialOrder A] [AddLeftMono A] {x : A} {m : ℤ} (hx : x ∈ Set.Ioo ((m : A) - 1) m)
+    (k : ℤ) : x ≠ k := by
+  intro hk
+  have hgap : (m : A) - x ∈ Set.Ioo 0 1 :=
+    ⟨sub_pos.mpr hx.2, sub_lt_comm.mp hx.1⟩
+  have h01 := hgap.1.trans hgap.2
+  let : ZeroLEOneClass A := ⟨h01.le⟩
+  let : NeZero (1 : A) := ⟨h01.ne'⟩
+  exact ne_intCast_of_mem_Ioo_zero_one hgap (m - k) (by rw [hk, Int.cast_sub])
+
+/-- A nondecreasing step that can fix only integral values strictly increases a
+coordinate lying between consecutive integers. -/
+theorem lt_of_eq_imp_intCast_of_mem_Ioo {A : Type*} [AddCommGroupWithOne A]
+    [PartialOrder A] [AddLeftMono A] {x y : A} {m : ℤ} (h : x ≤ y)
+    (hrigid : x = y → ∃ k : ℤ, x = k)
+    (hx : x ∈ Set.Ioo ((m : A) - 1) m) : x < y := by
+  refine h.lt_of_ne fun heq ↦ ?_
+  obtain ⟨k, hk⟩ := hrigid heq
+  exact ne_intCast_of_mem_Ioo_sub_one_intCast hx k hk
+
 /-- The negation of an element of `(0, 1)` is never an integer. -/
 theorem neg_ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
     [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (0 : R) 1)
@@ -972,6 +1024,30 @@ theorem mul_one_div_mul_lt_one {K : Type*} [Field K] [LinearOrder K]
   rw [show n * (1 / ((n + 1) * c)) * c = (n / (n + 1) : K) by field_simp,
     div_lt_iff₀ (by positivity)]
   linarith
+
+/-- In a linearly ordered field, distinct fractions `a/q ≠ a'/q'` with integer denominators are
+at distance at least `1/(q q')`. When both denominators are nonzero, this holds because
+`a q' - q a'` is a nonzero integer. -/
+theorem one_div_mul_le_abs_div_sub_div {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a a' q q' : ℤ}
+    (h : (a : K) / q ≠ a' / q') : 1 / ((q : K) * q') ≤ |(a : K) / q - a' / q'| := by
+  by_cases hq : q = 0
+  · simp [hq]
+  by_cases hq' : q' = 0
+  · simp [hq']
+  have hq0 : (q : K) ≠ 0 := Int.cast_ne_zero.2 hq
+  have hq0' : (q' : K) ≠ 0 := Int.cast_ne_zero.2 hq'
+  have hne : a * q' - q * a' ≠ 0 := by
+    refine fun h' => h ?_
+    rw [div_eq_div_iff hq0 hq0', mul_comm (a' : K)]
+    exact_mod_cast sub_eq_zero.1 h'
+  have hone : (1 : K) ≤ |((a * q' - q * a' : ℤ) : K)| := by
+    exact_mod_cast Int.one_le_abs hne
+  push_cast at hone
+  rw [div_sub_div _ _ hq0 hq0', abs_div]
+  calc 1 / ((q : K) * q') ≤ |1 / ((q : K) * q')| := le_abs_self _
+    _ = 1 / |(q : K) * q'| := by rw [abs_div, abs_one]
+    _ ≤ _ := div_le_div_of_nonneg_right hone (abs_nonneg _)
 
 end TauCeti
 

@@ -102,10 +102,14 @@ variable {α : ℝ≥0} {E : Type u} {F : Type v}
   [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
+-- The bodies of the next two instances are hidden from other modules, because the kernel ignores
+-- the `irreducible` attribute further down in this file and would unfold them.
+@[no_expose]
 instance instNormedAddCommGroup : NormedAddCommGroup (C1HolderSpace α E F) := by
   unfold C1HolderSpace
   infer_instance
 
+@[no_expose]
 instance instNormedSpace : NormedSpace ℝ (C1HolderSpace α E F) := by
   unfold C1HolderSpace
   infer_instance
@@ -291,6 +295,15 @@ theorem add_apply (f g : C1HolderSpace α E F) (x : E) :
   rw [← toBoundedContinuousFunction_apply, toBoundedContinuousFunction_add,
     _root_.add_apply, toBoundedContinuousFunction_apply,
     toBoundedContinuousFunction_apply]
+
+@[simp]
+theorem neg_apply (f : C1HolderSpace α E F) (x : E) : (-f) x = -f x := by
+  rw [eq_neg_iff_add_eq_zero, ← add_apply, neg_add_cancel, zero_apply]
+
+@[simp]
+theorem sub_apply (f g : C1HolderSpace α E F) (x : E) :
+    (f - g) x = f x - g x := by
+  rw [sub_eq_add_neg, add_apply, neg_apply, sub_eq_add_neg]
 
 @[simp]
 theorem smul_apply (c : ℝ) (f : C1HolderSpace α E F) (x : E) :

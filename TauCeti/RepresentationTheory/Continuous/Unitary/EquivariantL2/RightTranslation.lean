@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
-import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Continuous.Unitary.Borel
 
@@ -250,11 +249,7 @@ theorem continuous_rightTranslation_apply_of_isClosed [TopologicalSpace G] [IsTo
     [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [BorelSpace G]
     [IsClosed (H : Set G)] [IsFiniteMeasureOnCompacts ρ] (u : EquivariantL2 ω ρ E) :
     Continuous fun g ↦ rightTranslation G E ω ρ g u := by
-  have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
-  let ν : Measure H := (Measure.haar : Measure H).inv
-  have : HasOrbitCutoff ν G := Subgroup.hasOrbitCutoff_of_isClosed ν
-  have hm := Measure.measurePreserving_quotient_mk_quotientMeasure ν (ν.orbitUnfold ρ)
-  rw [Measure.quotientMeasure_orbitUnfold] at hm
+  obtain ⟨m, _, hm⟩ := H.exists_measurePreserving_quotient_mk ρ
   exact continuous_rightTranslation_apply hm u
 
 end Subgroup
