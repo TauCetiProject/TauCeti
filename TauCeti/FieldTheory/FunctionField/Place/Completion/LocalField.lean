@@ -45,14 +45,15 @@ also gives it for the adic completions of Dedekind domains in
   and the steps of its order filtration are compact.
 * `TauCeti.Place.valuativeResidueFieldEquiv`: the residue field of the valuative relation on `F_P`
   is the residue field of `P`, with its value on residues (`valuativeResidueFieldEquiv_residue`);
-  `natCard_valuativeResidueField` computes its cardinality.
-* `TauCeti.Place.normalizedValuation_completion`: the normalized valuation of `F_P` is the order of
-  the completed place; `normalizedValuation_unitsMap_completionEmbedding` reads it on `Fˣ` as
-  `ord_P`, and `isUniformizer_unitsMap_completionEmbedding_iff` characterizes uniformizers.
+  `natCard_valuativeResidueField` computes its cardinality when it is finite-dimensional over `k`.
+* `TauCeti.Place.normalizedValuation_completion`: when the residue field is finite, the normalized
+  valuation of `F_P` is the order of the completed place;
+  `normalizedValuation_unitsMap_completionEmbedding` reads it on `Fˣ` as `ord_P`, and
+  `isUniformizer_unitsMap_completionEmbedding_iff` characterizes uniformizers.
 
 ## References
 
-* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Section I.7.
+* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Section IV.2.
 * J.-P. Serre, *Local Fields*, Chapter II, §1.
 -/
 
@@ -166,15 +167,16 @@ theorem natCard_valuativeResidueField [Module.Finite k P.ResidueField] :
 
 variable [Finite P.ResidueField]
 
-/-- The zero-preserving normalized valuation of `P.Completion` is the inverse of its completed
-valuation `Valued.v`. -/
+/-- At a place with finite residue field, the zero-preserving normalized valuation of `P.Completion`
+is the inverse of its completed valuation `Valued.v`. -/
 @[simp]
 theorem normalizedValuationWithZero_completion (x : P.Completion) :
     normalizedValuationWithZero P.Completion x = (Valued.v x)⁻¹ :=
   Valuation.normalizedValuationWithZero_eq_inv_of_surjective _
     (P.completionPlace_valuation_eq ▸ P.completionPlace.valuation_surjective) x
 
-/-- **The normalized valuation of the completion is the order of the completed place.** -/
+/-- **The normalized valuation of the completion is the order of the completed place**, at a place
+with finite residue field. -/
 theorem normalizedValuation_completion (x : P.Completionˣ) :
     normalizedValuation P.Completion x = Multiplicative.ofAdd (P.completionPlace.ord x) := by
   rw [← WithZero.coe_inj, ← normalizedValuationWithZero_coe,
@@ -182,16 +184,18 @@ theorem normalizedValuation_completion (x : P.Completionˣ) :
     P.completionPlace.valuation_eq_exp_neg_ord x.ne_zero, ← WithZero.exp_neg, neg_neg,
     WithZero.exp_eq_coe_ofAdd]
 
-/-- **The normalized valuation on functions.** The normalized valuation of the local field
-`P.Completion` at the image of a nonzero function is its order at `P`. -/
+/-- **The normalized valuation on functions.** If the residue field of `P` is finite, the normalized
+valuation of the local field `P.Completion` at the image of a nonzero function is its order at `P`.
+-/
 @[simp]
 theorem normalizedValuation_unitsMap_completionEmbedding (a : Fˣ) :
     normalizedValuation P.Completion (Units.map (P.completionEmbedding : F →* P.Completion) a) =
       Multiplicative.ofAdd (P.ord a) := by
   rw [normalizedValuation_completion, Units.coe_map, MonoidHom.coe_ofClass, ord_completionEmbedding]
 
-/-- **Uniformizers from functions.** The image of a nonzero function is a uniformizer of the local
-field `P.Completion` exactly when the function has order one at `P`. -/
+/-- **Uniformizers from functions.** If the residue field of `P` is finite, the image of a nonzero
+function is a uniformizer of the local field `P.Completion` exactly when the function has order one
+at `P`. -/
 theorem isUniformizer_unitsMap_completionEmbedding_iff (a : Fˣ) :
     IsUniformizer P.Completion (Units.map (P.completionEmbedding : F →* P.Completion) a) ↔
       P.ord a = 1 := by

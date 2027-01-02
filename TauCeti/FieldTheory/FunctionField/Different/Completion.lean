@@ -53,7 +53,7 @@ structures `TauCeti.Place.completionExtensionAlgebra` and `completionIntegersExt
 ## References
 
 * J.-P. Serre, *Local Fields*, GTM 67, Springer, 1979, Chapter II, §3 and Chapter III, §§2–4.
-* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, 2009, I.7 and III.4–5.
+* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, 2009, III.4–5 and IV.2.
 * J. Neukirch, *Algebraic Number Theory*, Chapter III, Proposition (2.2).
 -/
 
