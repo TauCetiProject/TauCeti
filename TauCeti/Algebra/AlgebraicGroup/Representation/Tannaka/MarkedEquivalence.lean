@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Morphism
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.FiberFunctor
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Functoriality
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.SemimoduleCat
 public import TauCeti.Algebra.Category.SemimoduleCat.Iso
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 
 /-!
-# Points and uniqueness of marked comodule equivalences
+# Points and uniqueness of marked functors to comodules
 
 Let `K` be a field, `C` a monoidal category with a lax monoidal functor `ω : C ⥤ ModuleCat K`,
 and `H` a commutative Hopf algebra over `K` with a lax monoidal functor `F : C ⥤ FGComoduleCat K H`
@@ -24,8 +25,8 @@ monoidal functors to `ModuleCat R` for every commutative `K`-algebra `R`. The ma
 `F = E.functor` for a monoidal equivalence `E : C ≌ FGComoduleCat K H`. This file shows that `H`
 represents the group functor `R ↦ Aut^⊗(ω_R)` of monoidal automorphisms of the scalar extensions
 of `ω` to the commutative `K`-algebras `R`. The resulting Hopf algebra isomorphism between two
-such realizations is unique among maps preserving the two identifications of points, and it
-respects the functors if these are equivalences.
+such realizations respects the functors and is unique among maps preserving the two
+identifications of points.
 
 The points are transported from finite comodules. For a commutative Hopf algebra over a field,
 Tannakian reconstruction identifies the points of `H` with the tensor automorphisms of the fibre
@@ -42,16 +43,13 @@ Two such Hopf algebras `H₁` and `H₂` with `(F₁, ι₁)` and `(F₂, ι₂)
 functors of points, and the functor of points of commutative Hopf algebras is fully faithful
 (`TauCeti.CommHopfAlgCat.pointsFunctor`), which gives the isomorphism of Hopf algebras
 `CategoryTheory.Functor.bialgEquivOfIso`. It is the unique bialgebra map along which the two
-identifications of points agree (`CategoryTheory.Functor.eq_bialgEquivOfIso_iff`).
-If `F₁` and `F₂` are the functors of equivalences `E₁` and `E₂`, it is compatible with them: the
-fibre comparisons `ι₂⁻¹ ∘ ι₁` are comodule maps once the coactions of `H₁` are pushed forward to
-`H₂`, and form a natural isomorphism
-`E₁.functor ⋙ FGComoduleCat.corestrict _ ≅ E₂.functor`
-(`CategoryTheory.Equivalence.corestrictIsoOfIso`). Both follow from the functoriality of Tannakian
-reconstruction: `bialgEquivOfIso` is the bialgebra map `TauCeti.Tannaka.bialgHomOfFunctor` of the
-composite `E₁⁻¹ ⋙ E₂`, whose fibre comparisons are colinear
-(`TauCeti.Tannaka.fiberIsoCorestrict`). Both fibre comparisons are monoidal, so the natural
-isomorphism is monoidal as well.
+identifications of points agree (`CategoryTheory.Functor.eq_bialgEquivOfIso_iff`), and it is
+compatible with the two functors: the fibre comparisons `ι₂⁻¹ ∘ ι₁` are comodule maps once the
+coactions of `H₁` are pushed forward to `H₂`, and form a natural isomorphism
+`F₁ ⋙ FGComoduleCat.corestrict _ ≅ F₂` (`CategoryTheory.Functor.corestrictIsoOfIso`). This holds
+because the comparisons intertwine the actions of all points
+(`TauCeti.HopfAlgebra.PointRepresentation.map_coact_iff_baseChange_comp_endOfPoint`). Both fibre
+comparisons are monoidal, so the natural isomorphism is monoidal as well.
 
 ## Main definitions
 
@@ -61,7 +59,7 @@ isomorphism is monoidal as well.
   isomorphism of group functors on `CommAlgCat K`.
 * `CategoryTheory.Functor.bialgEquivOfIso`: the isomorphism of Hopf algebras between two Hopf
   algebras whose finite comodules receive such a functor from `C` compatibly with `ω`.
-* `CategoryTheory.Equivalence.corestrictIsoOfIso`: its compatibility with two equivalences.
+* `CategoryTheory.Functor.corestrictIsoOfIso`: its compatibility with the two functors.
 
 ## Main results
 
@@ -75,9 +73,9 @@ isomorphism is monoidal as well.
   `CategoryTheory.Functor.bialgEquivOfIso_symm` and
   `CategoryTheory.Functor.bialgEquivOfIso_trans`: `bialgEquivOfIso` is compatible with
   identities, inverses and composition.
-* `CategoryTheory.Equivalence.rTensor_lTensor_coact_bialgEquivOfIso`: the fibre comparisons are
+* `CategoryTheory.Functor.rTensor_lTensor_coact_bialgEquivOfIso`: the fibre comparisons are
   comodule maps along `bialgEquivOfIso`.
-* `CategoryTheory.Equivalence.bialgEquivOfIso_matrixCoefficient`: `bialgEquivOfIso` on matrix
+* `CategoryTheory.Functor.bialgEquivOfIso_matrixCoefficient`: `bialgEquivOfIso` on matrix
   coefficients.
 
 ## References
@@ -324,8 +322,8 @@ precomposition is fully faithful on lax monoidal functors to `ModuleCat R` for e
 and `H₂` are isomorphic. This applies to monoidal equivalences `F₁` and `F₂`. The isomorphism is
 recovered by the full faithfulness of the functor of points from the isomorphism between their
 points through the tensor automorphisms of `ω`
-(`pointsEquivTensorAutOfIso_mapDomain_bialgEquivOfIso` and `eq_bialgEquivOfIso_iff`). For
-equivalences it is compatible with them (`CategoryTheory.Equivalence.corestrictIsoOfIso`). -/
+(`pointsEquivTensorAutOfIso_mapDomain_bialgEquivOfIso` and `eq_bialgEquivOfIso_iff`), and it is
+compatible with `F₁` and `F₂` (`corestrictIsoOfIso`). -/
 noncomputable def bialgEquivOfIso : H₁ ≃ₐc[K] H₂ :=
   CommHopfAlgCat.ofIso ((CommHopfAlgCat.pointsFunctor (R := K)).preimageIso
     (X := .op (CommHopfAlgCat.of K H₂)) (Y := .op (CommHopfAlgCat.of K H₁))
@@ -421,190 +419,83 @@ theorem bialgEquivOfIso_trans {H₃ : Type u} [CommRing H₃] [HopfAlgebra K H�
         pointsEquivTensorAutOfIso_mapDomain_bialgEquivOfIso,
         pointsEquivTensorAutOfIso_mapDomain_bialgEquivOfIso]
 
-end Uniqueness
+/-- The fibre comparison `ι₂⁻¹ ∘ ι₁ : F₁ X → F₂ X` intertwines the action of a point `g` of `H₂`
+restricted along `bialgEquivOfIso` with the action of `g`. -/
+private theorem baseChange_comp_endOfPoint_comp_bialgEquivOfIso (X : C) (R : CommAlgCat.{u} K)
+    (g : WithConv (H₂ →ₐ[K] R)) :
+    ((ι₂.inv.app X).hom ∘ₗ (ι₁.hom.app X).hom).baseChange R ∘ₗ Comodule.endOfPoint (F₁.obj X)
+        (g.ofConv.comp ((bialgEquivOfIso F₁ ι₁ F₂ ι₂).toBialgHom : H₁ →ₐ[K] H₂)) =
+      Comodule.endOfPoint (F₂.obj X) g.ofConv ∘ₗ
+        ((ι₂.inv.app X).hom ∘ₗ (ι₁.hom.app X).hom).baseChange R := by
+  refine LinearMap.ext fun s ↦ ?_
+  have h₁ := extendScalarsAlgebraMapIso_conj_pointsEquivTensorAutOfIso F₁ ι₁ R
+    ((bialgEquivOfIso F₁ ι₁ F₂ ι₂).toBialgHom.mapDomain g) X s
+  rw [pointsEquivTensorAutOfIso_mapDomain_bialgEquivOfIso, BialgHom.mapDomain_apply,
+    WithConv.ofConv_toConv] at h₁
+  rw [LinearMap.baseChange_comp]
+  -- Both actions are read on `R ⊗ ω X` as the same automorphism.
+  exact (congrArg ((ι₂.inv.app X).hom.baseChange R) (h₁.symm.trans
+    (extendScalarsAlgebraMapIso_conj_pointsEquivTensorAutOfIso_apply F₂ ι₂ R g X _))).trans
+      ((ι₂.app X).baseChange_inv_baseChange_hom_apply R _)
 
-end CategoryTheory.Functor
+/-- **Compatibility with the functors.** The fibre comparisons `ι₂⁻¹ ∘ ι₁ : F₁ X → F₂ X` are
+comodule maps once the coaction of `F₁ X` is pushed forward along `bialgEquivOfIso`. -/
+theorem rTensor_lTensor_coact_bialgEquivOfIso (X : C) (x : F₁.obj X) :
+    ((ι₂.inv.app X).hom ∘ₗ (ι₁.hom.app X).hom).rTensor H₂
+        (((bialgEquivOfIso F₁ ι₁ F₂ ι₂).toBialgHom : H₁ →ₗ[K] H₂).lTensor _
+          (Comodule.coact (R := K) (C := H₁) (M := F₁.obj X) x)) =
+      Comodule.coact (R := K) (C := H₂) (M := F₂.obj X)
+        ((ι₂.inv.app X).hom ((ι₁.hom.app X).hom x)) := by
+  let φ := (bialgEquivOfIso F₁ ι₁ F₂ ι₂).toBialgHom
+  -- A linear map is colinear if its scalar extensions intertwine the actions of all points. The
+  -- pushed-forward coaction is that of the corestriction along `φ`, by definition.
+  exact LinearMap.congr_fun
+    ((HopfAlgebra.PointRepresentation.map_coact_iff_baseChange_comp_endOfPoint
+      (V := F₁.obj X) (W := F₂.obj X) (Comodule.Corestrict φ.toCoalgHom) inferInstance
+      ((ι₂.inv.app X).hom ∘ₗ (ι₁.hom.app X).hom)).2 fun R g ↦
+        (congrArg (((ι₂.inv.app X).hom ∘ₗ (ι₁.hom.app X).hom).baseChange R ∘ₗ ·)
+          (Comodule.endOfPoint_corestrict (V := F₁.obj X) φ g.ofConv)).trans
+            (baseChange_comp_endOfPoint_comp_bialgEquivOfIso F₁ ι₁ F₂ ι₂ X R g)) x
 
-namespace CategoryTheory.Equivalence
-
-section Uniqueness
-
-variable {K : Type u} [Field K] {C : Type v} [Category.{w} C] [MonoidalCategory C]
-  {ω : C ⥤ ModuleCat.{u} K} [ω.LaxMonoidal]
-  {H₁ : Type u} [CommRing H₁] [HopfAlgebra K H₁] {H₂ : Type u} [CommRing H₂] [HopfAlgebra K H₂]
-  (E₁ : C ≌ FGComoduleCat.{u, u, u} K H₁) [E₁.functor.Monoidal]
-  (ι₁ : E₁.functor ⋙ forget₂ (FGComoduleCat.{u, u, u} K H₁) (SemimoduleCat.{u} K) ≅
-    ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor) [hι₁ : NatTrans.IsMonoidal ι₁.hom]
-  (E₂ : C ≌ FGComoduleCat.{u, u, u} K H₂) [E₂.functor.Monoidal]
-  (ι₂ : E₂.functor ⋙ forget₂ (FGComoduleCat.{u, u, u} K H₂) (SemimoduleCat.{u} K) ≅
-    ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor) [NatTrans.IsMonoidal ι₂.hom]
-
-/-- The fibre comparison `E₂ (E₁⁻¹ M) → ω (E₁⁻¹ M) → E₁ (E₁⁻¹ M) → M` of `E₁⁻¹ ⋙ E₂`. -/
-private noncomputable def inverseCompFiberIso :
-    (E₁.inverse ⋙ E₂.functor) ⋙ forget₂ (FGComoduleCat.{u, u, u} K H₂) (SemimoduleCat.{u} K) ≅
-      forget₂ (FGComoduleCat.{u, u, u} K H₁) (SemimoduleCat.{u} K) :=
-  Functor.associator _ _ _ ≪≫ Iso.inverseCompIso (G := E₁) (ι₂ ≪≫ ι₁.symm)
-
-omit [MonoidalCategory C] [ω.LaxMonoidal] [E₁.functor.Monoidal] [E₂.functor.Monoidal]
-  hι₁ [NatTrans.IsMonoidal ι₂.hom] in
-/-- At `E₁ X`, the fibre comparison of `E₁⁻¹ ⋙ E₂` is `ι₁⁻¹ ∘ ι₂` up to the unit of `E₁`. -/
-private theorem fiberLinearEquiv_comp_map_unit_app (X : C) :
-    (Tannaka.fiberLinearEquiv (E₁.inverse ⋙ E₂.functor) (inverseCompFiberIso E₁ ι₁ E₂ ι₂)
-        (E₁.functor.obj X)).toLinearMap ∘ₗ (E₂.functor.map (E₁.unit.app X)).hom.toLinearMap =
-      (ι₁.inv.app X).hom ∘ₗ (ι₂.hom.app X).hom := by
-  rw [Tannaka.fiberLinearEquiv_toLinearMap]
-  suffices (forget₂ (FGComoduleCat.{u, u, u} K H₂) (SemimoduleCat.{u} K)).map
-        (E₂.functor.map (E₁.unit.app X)) ≫
-        (inverseCompFiberIso E₁ ι₁ E₂ ι₂).hom.app (E₁.functor.obj X) =
-      ι₂.hom.app X ≫ ι₁.inv.app X by
-    simpa only [SemimoduleCat.hom_comp, FGComoduleCat.forget₂_semimoduleCat_map,
-      ComoduleCat.forget₂_map, SemimoduleCat.hom_ofHom] using congrArg SemimoduleCat.Hom.hom this
-  have h₂ := ι₂.hom.naturality (E₁.unit.app X)
-  have h₁ := ι₁.inv.naturality (E₁.unit.app X)
-  have h := congrArg (forget₂ (FGComoduleCat.{u, u, u} K H₁) (SemimoduleCat.{u} K)).map
-    (E₁.functor_unit_comp X)
-  simp only [Functor.comp_map, Functor.map_comp, Functor.map_id] at h₁ h₂ h
-  simp only [inverseCompFiberIso, Iso.trans_hom, NatTrans.comp_app, Functor.associator_hom_app,
-    Iso.inverseCompIso_hom_app, Iso.symm_hom, Category.id_comp, Category.assoc]
-  rw [reassoc_of% h₂, reassoc_of% h₁]
-  exact congrArg (fun k ↦ ι₂.hom.app X ≫ ι₁.inv.app X ≫ k) h |>.trans (by simp)
-
-section InverseMonoidal
-
-variable [E₁.inverse.Monoidal] [E₁.IsMonoidal]
-
-/-- The fibre comparison of `E₁⁻¹ ⋙ E₂` is monoidal since `ι₁`, `ι₂` and the counit of `E₁` are. -/
-private instance inverseCompFiberIso_isMonoidal :
-    NatTrans.IsMonoidal (inverseCompFiberIso E₁ ι₁ E₂ ι₂).hom := by
-  have : NatTrans.IsMonoidal E₁.counitIso.hom :=
-    inferInstanceAs (NatTrans.IsMonoidal E₁.counit)
-  have : NatTrans.IsMonoidal (ι₂ ≪≫ ι₁.symm).hom :=
-    inferInstanceAs (NatTrans.IsMonoidal (ι₂.hom ≫ ι₁.inv))
-  simp only [inverseCompFiberIso, Iso.inverseCompIso, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
-    Functor.isoWhiskerRight_hom, Iso.symm_hom]
-  infer_instance
-
-/-- The fibre comparisons `ι₁⁻¹ ∘ ι₂` are comodule maps along the bialgebra map induced by
-`E₁⁻¹ ⋙ E₂`. -/
-private theorem rTensor_coact_bialgHomOfFunctor (X : C) (x : E₂.functor.obj X) :
-    ((ι₁.inv.app X).hom ∘ₗ (ι₂.hom.app X).hom).rTensor H₂
-        (Comodule.coact (R := K) (C := H₂) (M := E₂.functor.obj X) x) =
-      ((Tannaka.bialgHomOfFunctor (E₁.inverse ⋙ E₂.functor) (inverseCompFiberIso E₁ ι₁ E₂ ι₂) :
-          H₁ →ₐc[K] H₂) : H₁ →ₗ[K] H₂).lTensor _
-        (Comodule.coact (R := K) (C := H₁) (M := E₁.functor.obj X)
-          ((ι₁.inv.app X).hom ((ι₂.hom.app X).hom x))) := by
-  let u := (E₂.functor.map (E₁.unit.app X)).hom
-  rw [← LinearMap.comp_apply (ι₁.inv.app X).hom, ← fiberLinearEquiv_comp_map_unit_app,
-    LinearMap.rTensor_comp, LinearMap.comp_apply]
-  exact (congrArg (LinearMap.rTensor H₂ _) (Comodule.Hom.map_coact_apply u x)).trans
-    (Tannaka.rTensor_coact_fiberLinearEquiv _ _ _ _)
-
-/-- `bialgEquivOfIso` is the bialgebra map induced by the functor `E₁⁻¹ ⋙ E₂`. -/
-private theorem bialgHomOfFunctor_inverseCompFiberIso :
-    Tannaka.bialgHomOfFunctor (E₁.inverse ⋙ E₂.functor) (inverseCompFiberIso E₁ ι₁ E₂ ι₂) =
-      (Functor.bialgEquivOfIso E₁.functor ι₁ E₂.functor ι₂).toBialgHom := by
-  refine (Functor.eq_bialgEquivOfIso_iff E₁.functor ι₁ E₂.functor ι₂ _).2 fun R g ↦ ?_
-  set φ := Tannaka.bialgHomOfFunctor (E₁.inverse ⋙ E₂.functor) (inverseCompFiberIso E₁ ι₁ E₂ ι₂)
-  ext X : 5
-  let A := ModuleCat.extendScalarsAlgebraMapIso (S := R) (ω.obj X)
-  refine (cancel_epi A.inv).1 ((cancel_mono A.hom).1 (ModuleCat.hom_ext (LinearMap.ext fun t ↦ ?_)))
-  -- Read on `R ⊗ ω X`, the two components are the actions of `g ∘ φ` on `R ⊗ E₁ X` and of `g` on
-  -- `R ⊗ E₂ X`, conjugated by `ι₁` and `ι₂`.
-  refine (Functor.extendScalarsAlgebraMapIso_conj_pointsEquivTensorAutOfIso_apply E₁.functor ι₁ R
-    (φ.mapDomain g) X t).trans (Eq.trans ?_
-      (Functor.extendScalarsAlgebraMapIso_conj_pointsEquivTensorAutOfIso_apply E₂.functor ι₂ R
-        g X t).symm)
-  let f : E₂.functor.obj X →ₗ[K] E₁.functor.obj X := (ι₁.inv.app X).hom ∘ₗ (ι₂.hom.app X).hom
-  have hact (z : R ⊗[K] E₂.functor.obj X) := LinearMap.congr_fun
-    (Comodule.baseChange_comp_endOfPoint_of_coact f (φ : H₁ →ₐ[K] H₂)
-      (rTensor_coact_bialgHomOfFunctor E₁ ι₁ E₂ ι₂ X) g.ofConv) z
-  simp only [f, LinearMap.baseChange_comp, LinearMap.comp_apply] at hact
-  have h := hact ((ι₂.inv.app X).hom.baseChange R t)
-  have h₂ := (ι₂.app X).baseChange_hom_baseChange_inv_apply R t
-  have h₁ := (ι₁.app X).baseChange_hom_baseChange_inv_apply R
-    ((ι₂.hom.app X).hom.baseChange R (Comodule.endOfPoint (E₂.functor.obj X) g.ofConv
-      ((ι₂.inv.app X).hom.baseChange R t)))
-  simp only [Iso.app_hom, Iso.app_inv] at h₁ h₂
-  rw [h₂] at h
-  rw [BialgHom.mapDomain_apply, WithConv.ofConv_toConv, ← h₁]
-  exact congrArg _ h.symm
-
-end InverseMonoidal
-
-/-- **Compatibility with the equivalences.** The fibre comparisons `ι₂⁻¹ ∘ ι₁` form a natural
-isomorphism from `E₁` followed by corestriction along `bialgEquivOfIso` to `E₂`
-(`corestrictIsoOfIso_hom_app_toLinearMap`). It is the comparison `Tannaka.fiberIsoCorestrict` of
-the functor `E₁⁻¹ ⋙ E₂`, precomposed with `E₁`. -/
+/-- **Compatibility with the functors.** The fibre comparisons `ι₂⁻¹ ∘ ι₁` form a natural
+isomorphism from `F₁` followed by corestriction along `bialgEquivOfIso` to `F₂`
+(`corestrictIsoOfIso_hom_app_toLinearMap`). -/
 noncomputable def corestrictIsoOfIso :
-    E₁.functor ⋙ FGComoduleCat.corestrict
-        (Functor.bialgEquivOfIso E₁.functor ι₁ E₂.functor ι₂).toBialgHom.toCoalgHom ≅
-      E₂.functor :=
-  letI := E₁.inverseMonoidal
-  Iso.inverseCompIso (G := E₁.symm)
-    (FGComoduleCat.corestrictCongr (congrArg BialgHom.toCoalgHom
-        (bialgHomOfFunctor_inverseCompFiberIso E₁ ι₁ E₂ ι₂).symm) ≪≫
-      (Tannaka.fiberIsoCorestrict (E₁.inverse ⋙ E₂.functor)
-        (inverseCompFiberIso E₁ ι₁ E₂ ι₂)).symm)
+    F₁ ⋙ FGComoduleCat.corestrict (bialgEquivOfIso F₁ ι₁ F₂ ι₂).toBialgHom.toCoalgHom ≅ F₂ :=
+  NatIso.ofComponents
+    (fun X ↦ FGComoduleCat.isoOfLinearEquiv
+      (M := (FGComoduleCat.corestrict _).obj (F₁.obj X)) ((ι₁ ≪≫ ι₂.symm).app X).toLinearEquivₛ
+      (LinearMap.ext fun x ↦ rTensor_lTensor_coact_bialgEquivOfIso F₁ ι₁ F₂ ι₂ X x))
+    (fun f ↦ FGComoduleCat.hom_ext_toLinearMap
+      (congrArg SemimoduleCat.Hom.hom ((ι₁ ≪≫ ι₂.symm).hom.naturality f)))
+
+/-- The components of `corestrictIsoOfIso` are the fibre comparisons `ι₂⁻¹ ∘ ι₁`. -/
+@[simp]
+theorem corestrictIsoOfIso_hom_app_toLinearMap (X : C) :
+    ((corestrictIsoOfIso F₁ ι₁ F₂ ι₂).hom.app X).hom.toLinearMap =
+      (ι₂.inv.app X).hom ∘ₗ (ι₁.hom.app X).hom := by
+  simp only [corestrictIsoOfIso, NatIso.ofComponents_hom_app, FGComoduleCat.isoOfLinearEquiv]
+  -- Evaluate the linear equivalence of the isomorphism `ι₁ ≪≫ ι₂.symm` at `X`.
+  rfl
 
 /-- The components of the inverse of `corestrictIsoOfIso` are the fibre comparisons
 `ι₁⁻¹ ∘ ι₂`. -/
 @[simp]
 theorem corestrictIsoOfIso_inv_app_toLinearMap (X : C) :
-    ((corestrictIsoOfIso E₁ ι₁ E₂ ι₂).inv.app X).hom.toLinearMap =
+    ((corestrictIsoOfIso F₁ ι₁ F₂ ι₂).inv.app X).hom.toLinearMap =
       (ι₁.inv.app X).hom ∘ₗ (ι₂.hom.app X).hom := by
-  let := E₁.inverseMonoidal
-  simp only [corestrictIsoOfIso, Iso.inverseCompIso_inv_app, Iso.trans_inv, Iso.symm_inv,
-    NatTrans.comp_app, Equivalence.symm_inverse, Equivalence.symm_counitIso,
-    FGComoduleCat.toLinearMap_comp, FGComoduleCat.corestrictCongr_inv_app_toLinearMap,
-    Tannaka.fiberIsoCorestrict_hom_app_toLinearMap]
-  exact fiberLinearEquiv_comp_map_unit_app E₁ ι₁ E₂ ι₂ X
-
-/-- On underlying modules, `corestrictIsoOfIso` is the comparison `ι₂⁻¹ ∘ ι₁` of fibre functors. -/
-private theorem isoWhiskerRight_corestrictIsoOfIso :
-    Functor.isoWhiskerRight (corestrictIsoOfIso E₁ ι₁ E₂ ι₂)
-        (forget₂ (FGComoduleCat.{u, u, u} K H₂) (SemimoduleCat.{u} K)) =
-      ι₁ ≪≫ ι₂.symm := by
-  refine Iso.ext_inv (NatTrans.ext (funext fun X ↦ SemimoduleCat.hom_ext ?_))
-  rw [Functor.isoWhiskerRight_inv, Functor.whiskerRight_app,
-    FGComoduleCat.forget₂_semimoduleCat_map, ComoduleCat.forget₂_map]
-  -- Corestriction keeps the carrier, so the component is a linear map to `E₁ X` by definition.
-  exact corestrictIsoOfIso_inv_app_toLinearMap E₁ ι₁ E₂ ι₂ X
-
-/-- The components of `corestrictIsoOfIso` are the fibre comparisons `ι₂⁻¹ ∘ ι₁`. -/
-@[simp]
-theorem corestrictIsoOfIso_hom_app_toLinearMap (X : C) :
-    ((corestrictIsoOfIso E₁ ι₁ E₂ ι₂).hom.app X).hom.toLinearMap =
-      (ι₂.inv.app X).hom ∘ₗ (ι₁.hom.app X).hom := by
-  have h := congrArg (fun α ↦ (α.hom.app X).hom) (isoWhiskerRight_corestrictIsoOfIso E₁ ι₁ E₂ ι₂)
-  simp only [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
-    FGComoduleCat.forget₂_semimoduleCat_map, ComoduleCat.forget₂_map, SemimoduleCat.hom_ofHom,
-    Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app] at h
-  -- Corestriction keeps the carrier, so by definition `h` is an equality of linear maps from
-  -- `E₁ X`.
-  exact h
-
-/-- **Compatibility with the equivalences.** The fibre comparisons `ι₂⁻¹ ∘ ι₁ : E₁ X → E₂ X` are
-comodule maps once the coaction of `E₁ X` is pushed forward along `bialgEquivOfIso`. -/
-theorem rTensor_lTensor_coact_bialgEquivOfIso (X : C) (x : E₁.functor.obj X) :
-    ((ι₂.inv.app X).hom ∘ₗ (ι₁.hom.app X).hom).rTensor H₂
-        (((Functor.bialgEquivOfIso E₁.functor ι₁ E₂.functor ι₂).toBialgHom : H₁ →ₗ[K] H₂).lTensor _
-          (Comodule.coact (R := K) (C := H₁) (M := E₁.functor.obj X) x)) =
-      Comodule.coact (R := K) (C := H₂) (M := E₂.functor.obj X)
-        ((ι₂.inv.app X).hom ((ι₁.hom.app X).hom x)) := by
-  have h := LinearMap.congr_fun
-    (Comodule.Hom.map_coact_eq ((corestrictIsoOfIso E₁ ι₁ E₂ ι₂).hom.app X).hom) x
-  rw [corestrictIsoOfIso_hom_app_toLinearMap] at h
-  -- The coaction of a corestricted comodule is the pushed-forward coaction by definition.
-  exact h
+  simp only [corestrictIsoOfIso, NatIso.ofComponents_inv_app, FGComoduleCat.isoOfLinearEquiv]
+  -- Evaluate the linear equivalence of the isomorphism `ι₁ ≪≫ ι₂.symm` at `X`.
+  rfl
 
 /-- **`bialgEquivOfIso` on matrix coefficients.** The coefficient of `φ` and `x` in the
-`H₁`-comodule `E₁ X` is sent to the coefficient of the corresponding functional and vector in the
-`H₂`-comodule `E₂ X`, transported along the fibre comparison `ι₂⁻¹ ∘ ι₁ : E₁ X → E₂ X`. -/
+`H₁`-comodule `F₁ X` is sent to the coefficient of the corresponding functional and vector in the
+`H₂`-comodule `F₂ X`, transported along the fibre comparison `ι₂⁻¹ ∘ ι₁ : F₁ X → F₂ X`. -/
 @[simp]
-theorem bialgEquivOfIso_matrixCoefficient (X : C) (φ : Module.Dual K (E₁.functor.obj X))
-    (x : E₁.functor.obj X) :
-    Functor.bialgEquivOfIso E₁.functor ι₁ E₂.functor ι₂ (Comodule.matrixCoefficient (C := H₁) φ x) =
-      Comodule.matrixCoefficient (C := H₂) (M := E₂.functor.obj X)
+theorem bialgEquivOfIso_matrixCoefficient (X : C) (φ : Module.Dual K (F₁.obj X))
+    (x : F₁.obj X) :
+    bialgEquivOfIso F₁ ι₁ F₂ ι₂ (Comodule.matrixCoefficient (C := H₁) φ x) =
+      Comodule.matrixCoefficient (C := H₂) (M := F₂.obj X)
         (φ ∘ₗ (ι₁.inv.app X).hom ∘ₗ (ι₂.hom.app X).hom)
         ((ι₂.inv.app X).hom ((ι₁.hom.app X).hom x)) := by
   -- The transported functional, composed with the fibre comparison `ι₂⁻¹ ∘ ι₁`, is `φ`.
@@ -613,15 +504,15 @@ theorem bialgEquivOfIso_matrixCoefficient (X : C) (φ : Module.Dual K (E₁.func
     rw [LinearMap.comp_assoc, ← SemimoduleCat.hom_comp, ← SemimoduleCat.hom_comp,
       ← SemimoduleCat.hom_comp, Category.assoc, Iso.inv_hom_id_app_assoc, Iso.hom_inv_id_app,
       SemimoduleCat.hom_id, LinearMap.comp_id]
-  let f := (Functor.bialgEquivOfIso E₁.functor ι₁ E₂.functor ι₂).toBialgHom.toCoalgHom
-  let N := (FGComoduleCat.corestrict f).obj (E₁.functor.obj X)
-  let c := ((corestrictIsoOfIso E₁ ι₁ E₂ ι₂).hom.app X).hom
-  let ψ : Module.Dual K (E₂.functor.obj X) := φ ∘ₗ (ι₁.inv.app X).hom ∘ₗ (ι₂.hom.app X).hom
+  let f := (bialgEquivOfIso F₁ ι₁ F₂ ι₂).toBialgHom.toCoalgHom
+  let N := (FGComoduleCat.corestrict f).obj (F₁.obj X)
+  let c := ((corestrictIsoOfIso F₁ ι₁ F₂ ι₂).hom.app X).hom
+  let ψ : Module.Dual K (F₂.obj X) := φ ∘ₗ (ι₁.inv.app X).hom ∘ₗ (ι₂.hom.app X).hom
   have hc : c.toLinearMap = (ι₂.inv.app X).hom ∘ₗ (ι₁.hom.app X).hom :=
-    corestrictIsoOfIso_hom_app_toLinearMap E₁ ι₁ E₂ ι₂ X
+    corestrictIsoOfIso_hom_app_toLinearMap F₁ ι₁ F₂ ι₂ X
   have hψ : ψ ∘ₗ c.toLinearMap = φ := (congrArg (ψ ∘ₗ ·) hc).trans hφ
-  -- `c` is a map of `H₂`-comodules from the corestriction `N` of `E₁ X`, whose carrier is that of
-  -- `E₁ X` only by definition, so the steps are chained with `trans` rather than rewritten.
+  -- `c` is a map of `H₂`-comodules from the corestriction `N` of `F₁ X`, whose carrier is that of
+  -- `F₁ X` only by definition, so the steps are chained with `trans` rather than rewritten.
   exact (f.matrixCoefficient_corestrict φ x).symm.trans <|
     (congrArg (fun χ : Module.Dual K N ↦
       Comodule.matrixCoefficient (R := K) (C := H₂) (M := N) χ x) hψ.symm).trans <|
@@ -630,14 +521,17 @@ theorem bialgEquivOfIso_matrixCoefficient (X : C) (φ : Module.Dual K (E₁.func
 
 /-- The corestriction comparison is monoidal since both fibre comparisons are monoidal. -/
 instance corestrictIsoOfIso_isMonoidal :
-    NatTrans.IsMonoidal (corestrictIsoOfIso E₁ ι₁ E₂ ι₂).hom := by
+    NatTrans.IsMonoidal (corestrictIsoOfIso F₁ ι₁ F₂ ι₂).hom := by
   let G := forget₂ (FGComoduleCat.{u, u, u} K H₂) (SemimoduleCat.{u} K)
+  have h : Functor.whiskerRight (corestrictIsoOfIso F₁ ι₁ F₂ ι₂).hom G = ι₁.hom ≫ ι₂.inv :=
+    NatTrans.ext (funext fun X ↦ SemimoduleCat.hom_ext
+      (corestrictIsoOfIso_hom_app_toLinearMap F₁ ι₁ F₂ ι₂ X))
   have : NatTrans.IsMonoidal
-      (Functor.whiskerRight (corestrictIsoOfIso E₁ ι₁ E₂ ι₂).hom G) := by
-    rw [← Functor.isoWhiskerRight_hom, isoWhiskerRight_corestrictIsoOfIso]
+      (Functor.whiskerRight (corestrictIsoOfIso F₁ ι₁ F₂ ι₂).hom G) := by
+    rw [h]
     exact inferInstanceAs (NatTrans.IsMonoidal (ι₁.hom ≫ ι₂.inv))
   exact NatTrans.IsMonoidal.of_whiskerRight _ G
 
 end Uniqueness
 
-end CategoryTheory.Equivalence
+end CategoryTheory.Functor
