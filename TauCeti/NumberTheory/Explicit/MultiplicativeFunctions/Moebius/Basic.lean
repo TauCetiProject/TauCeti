@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.NumberTheory.AbelSummation
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Order.BigOperators.Sum.ApplyDiv
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.AbelSummation.Basic
@@ -187,18 +188,13 @@ theorem abs_moebiusSum_le (hx : 0 ≤ x) : |moebiusSum x| ≤ x := by
 theorem abs_sum_mul_moebiusSum_div_le {A X D : ℝ} {K : ℕ} (a : ℕ → ℝ)
     (hM : ∀ x, X ≤ x → |moebiusSum x| ≤ x / A) (hD0 : 0 ≤ D) (hD : K * X ≤ D) :
     |∑ k ∈ Icc 1 K, a k * moebiusSum (D / k)| ≤ (∑ k ∈ Icc 1 K, |a k| / k) / A * D := by
-  rw [sum_div, sum_mul]
-  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k hk ↦ ?_)
-  obtain ⟨hk1, hkK⟩ := mem_Icc.mp hk
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk1
-  have hkK' : (k : ℝ) ≤ K := by exact_mod_cast hkK
-  have hX : X ≤ D / k := by
-    rw [le_div_iff₀ hk0]
-    rcases le_total 0 X with h | h <;> nlinarith
-  calc |a k * moebiusSum (D / k)| ≤ |a k| * (D / k / A) := by
-        rw [abs_mul]
-        exact mul_le_mul_of_nonneg_left (hM _ hX) (abs_nonneg _)
-    _ = |a k| / k / A * D := by ring
+  calc |∑ k ∈ Icc 1 K, a k * moebiusSum (D / k)|
+      ≤ ∑ k ∈ Icc 1 K, |a k| * |moebiusSum (D / k)| :=
+        (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun _ _ ↦ abs_mul _ _)
+    _ ≤ A⁻¹ * D * ∑ k ∈ Icc 1 K, |a k| / k :=
+        sum_Icc_mul_apply_div_le (g := fun y ↦ |moebiusSum y|) (fun _ _ ↦ abs_nonneg _)
+          (fun y hy ↦ (hM y hy).trans_eq (div_eq_inv_mul y A)) hD0 hD
+    _ = (∑ k ∈ Icc 1 K, |a k| / k) / A * D := by ring
 
 /-- `m(1) = μ(1) = 1`. -/
 @[simp]

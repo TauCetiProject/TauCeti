@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.SelbergRemainder.Basic
+import TauCeti.Algebra.Order.BigOperators.Sum.ApplyDiv
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.NumberTheory.AbelSummation.MonotoneWeight
 
@@ -160,19 +161,11 @@ private theorem sum_moebius_sq_mul_abs_selbergRemainder_le {ρ Y cᵤ D : ℝ} (
   have hρ0 : 0 ≤ ρ := by
     have := (abs_nonneg _).trans (hρ Y le_rfl)
     exact nonneg_of_mul_nonneg_left this hY
-  calc _ ≤ ∑ ℓ ∈ Icc 1 ⌊D / Y⌋₊, ρ * D * ((μ ℓ : ℝ) ^ 2 / ℓ) := by
-        refine sum_le_sum fun ℓ hℓ ↦ ?_
-        obtain ⟨hℓ1, hℓT⟩ := mem_Icc.mp hℓ
-        have hℓ0 : (0 : ℝ) < ℓ := by exact_mod_cast hℓ1
-        have hℓT' : (ℓ : ℝ) ≤ D / Y := (Nat.le_floor_iff (div_pos hD0 hY).le).mp hℓT
-        have hy : Y ≤ D / ℓ := by
-          rw [le_div_iff₀ hℓ0]
-          rw [le_div_iff₀ hY] at hℓT'
-          linarith
-        calc (μ ℓ : ℝ) ^ 2 * |selbergRemainder (D / ℓ)| ≤ (μ ℓ : ℝ) ^ 2 * (ρ * (D / ℓ)) :=
-              mul_le_mul_of_nonneg_left (hρ _ hy) (sq_nonneg _)
-          _ = _ := by ring
-    _ = ρ * D * ∑ ℓ ∈ Icc 1 ⌊D / Y⌋₊, (μ ℓ : ℝ) ^ 2 / ℓ := (mul_sum _ _ _).symm
+  have hYD : ⌊D / Y⌋₊ * Y ≤ D :=
+    (le_div_iff₀ hY).mp (Nat.floor_le (div_pos hD0 hY).le)
+  calc _ ≤ ρ * D * ∑ ℓ ∈ Icc 1 ⌊D / Y⌋₊, (μ ℓ : ℝ) ^ 2 / ℓ :=
+        sum_Icc_mul_apply_div_le (g := fun y ↦ |selbergRemainder y|) (fun _ _ ↦ sq_nonneg _) hρ
+          hD0.le hYD
     _ ≤ ρ * D * (6 / Real.pi ^ 2 * Real.log (D / Y) + cᵤ) :=
         mul_le_mul_of_nonneg_left hQ (mul_nonneg hρ0 hD0.le)
     _ = _ := by ring
@@ -235,15 +228,17 @@ private theorem sum_Ioc_moebius_sq_div_mul_le {c p q D cₗ cᵤ : ℝ} (hc : 0 
     have h1 : D / t ≠ 0 := (div_pos hD (hpos t ht)).ne'
     have h2 : √(D / t) ≠ 0 := (Real.sqrt_pos.2 (div_pos hD (hpos t ht))).ne'
     fun_prop (disch := assumption)
+  have hderiv (t : ℝ) (ht : t ∈ Set.Icc p q) :=
+    (Real.hasDerivAt_log_div_div_sqrt_div D (hpos t ht).ne').const_mul c
   have huIcc : Set.uIcc p q = Set.Icc p q := Set.uIcc_of_le hpq
   have habel := sum_Ioc_mul_le_integral_div_add (a := fun k ↦ (μ k : ℝ) ^ 2 / k)
     (w := fun s ↦ c * (Real.log (D / s) / √(D / s)))
     (w' := fun t ↦ c * ((Real.log (D / t) - 2) / (2 * t * √(D / t)))) (κ := 6 / Real.pi ^ 2)
-    hp0 hpq (fun t ht ↦
-      (Real.hasDerivAt_log_div_div_sqrt_div D (hpos t ht).ne').const_mul c)
+    hp0 hpq (fun t ht ↦ (hderiv t ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ hderiv t (Set.Ioo_subset_Icc_self ht))
     (ContinuousOn.intervalIntegrable (huIcc ▸ fun t ht ↦ (hcont t ht).continuousWithinAt))
-    (fun t ht ↦ mul_nonneg hc (div_nonneg (by linarith [hlog t ht]) (by
-      have := hpos t ht
+    (fun t ht ↦ mul_nonneg hc (div_nonneg (by linarith [hlog t (Set.Ioo_subset_Icc_self ht)]) (by
+      have := hpos t (Set.Ioo_subset_Icc_self ht)
       positivity)))
     (mul_nonneg hc (div_nonneg (by linarith [hlog p ⟨le_rfl, hpq⟩]) (Real.sqrt_nonneg _)))
     hQl hQu
