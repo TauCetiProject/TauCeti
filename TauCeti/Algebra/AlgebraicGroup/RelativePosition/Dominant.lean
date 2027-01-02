@@ -137,7 +137,9 @@ private theorem HasRelativePosition.eq_of_parabolicDefiningHopfIdeal_le_self [Ho
       parabolicDefiningHopfIdeal l.oppositeCocharacter) : m = m' := by
   obtain ⟨X, _, π, ψ, φ, rfl, hφ⟩ := BialgHom.exists_cocharacter_eq_of_leviDefiningHopfIdeal_le
     (l := l) (m := fun i : Bool ↦ cond i m m') fun i ↦ by
-      cases i <;> simpa [leviDefiningHopfIdeal_def] using sup_le_sup ‹_› ‹_›
+      cases i with
+      | false => simpa [leviDefiningHopfIdeal_def] using sup_le_sup hm' hm'₀
+      | true => simpa [leviDefiningHopfIdeal_def] using sup_le_sup hm hm₀
   obtain rfl : π.cocharacter (φ true) = m := hφ true
   obtain rfl : π.cocharacter (φ false) = m' := hφ false
   exact BialgHom.cocharacter_eq_of_hasRelativePosition
@@ -162,7 +164,7 @@ theorem HasRelativePosition.eq_of_parabolicDefiningHopfIdeal_le {g : WithConv (H
     (hm'₀ : parabolicDefiningHopfIdeal m'.oppositeCocharacter ≤
       parabolicDefiningHopfIdeal l.oppositeCocharacter) : m = m' := by
   have : ConnectedSpace (PrimeSpectrum (K ⊗[O] (O ⊗[R] H))) :=
-    PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mpr ‹_›
+    PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mpr inferInstance
   have hO {m : H →ₐc[R] LaurentPolynomial R}
       (h : parabolicDefiningHopfIdeal m.oppositeCocharacter ≤
         parabolicDefiningHopfIdeal l.oppositeCocharacter) :

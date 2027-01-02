@@ -18,9 +18,9 @@ with a cocharacter `l` when it factors through the dynamic Levi `Z(l)`, which is
 `l`. In terms of the coordinate rings, `m` kills the functions which vanish on `Z(l)`.
 
 A finite family of pairwise commuting cocharacters comes from one homomorphism `D(X) → G` from a
-split torus. So statements about the cocharacters `π.cocharacter ψ` of a fixed diagonalizable group
-apply to commuting cocharacters of `G`, without a maximal torus that contains them. The
-homomorphism need not be a closed immersion.
+diagonalizable group. So statements about the cocharacters `π.cocharacter ψ` of a fixed
+diagonalizable group apply to commuting cocharacters of `G`, without a maximal torus that contains
+them. The homomorphism need not be a closed immersion.
 
 ## Main results
 

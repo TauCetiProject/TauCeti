@@ -183,7 +183,8 @@ theorem eq_of_mem_doubleCoset_integralPoints [IsFractionRing O K]
   let e := CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso)
   have : ConnectedSpace (PrimeSpectrum (K ⊗[O] 𝒢.coord)) :=
     (PrimeSpectrum.homeomorphOfRingEquiv
-      (BialgEquiv.toAlgEquiv e).toRingEquiv).connectedSpace_iff.mpr ‹_›
+      (BialgEquiv.toAlgEquiv e).toRingEquiv).connectedSpace_iff.mpr
+        ‹ConnectedSpace (PrimeSpectrum H)›
   exact ((mem_doubleCoset_integralPoints_iff_hasRelativePosition hϖ ht).mp
     hg).eq_of_parabolicDefiningHopfIdeal_le
       ((mem_doubleCoset_integralPoints_iff_hasRelativePosition hϖ ht).mp hg') hm hm₀ hm' hm'₀
