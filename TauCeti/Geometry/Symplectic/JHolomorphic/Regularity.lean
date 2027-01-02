@@ -26,6 +26,9 @@ needs `J(u)² = -1` along the image (`TauCeti.contDiffOn_of_fderiv_apply_I_eq`).
 on the target, the bootstrapping applies to any weak solution along whose image `J² = -1`
 (`TauCeti.contDiffOn_of_isWeakCauchyRiemannOn_of_sq_eq_neg_one`). These two statements about maps
 `ℂ → V` live with the bootstrapping in `TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap`.
+The joint regularity in the parameter and the point of families of such maps
+(`TauCeti.contDiffOn_uncurry_of_fderiv_apply_I_eq`) is in
+`TauCeti.Analysis.Complex.CauchyRiemann.ParameterRegularity`.
 
 Limits of rescaled solutions of the Floer equation, the bubbles of Gromov–Floer compactness, are
 `C¹` solutions of this equation for the structure frozen at the bubbling point, and their area is
