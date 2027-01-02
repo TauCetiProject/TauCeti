@@ -17,6 +17,8 @@ import Mathlib.CategoryTheory.Linear.Basic
 
 * `nonempty_iso_rightDualIterate_card` gives a semilinear isomorphism
   `rightDual^[m] M ≅ M` for `m = Nat.card (M.IndecomposableClasses h)`.
+* `isRankTwoCertificate_op_of_isDimensionSequence` recovers the semilinear return
+  from a finite prefix of left ranks forming a dimension sequence.
 * `finite_indecomposable_iff_exists_isRankTwoCertificate_op` characterizes finite
   representation type of `M` by the existence of a rank-two certificate for `M.op`.
 
@@ -292,6 +294,19 @@ theorem nonempty_iso_rightDualIterate_card :
   rw [Nat.card_congr (rightDualIndecomposableEquiv h hr), ← ix,
     Function.iterate_succ_apply, Function.iterate_succ_apply]
   exact compare_consecutive h₂ hf₂ _ (injectivePresentation h hr hs) hx hy rfl (Nat.succ.inj iy')
+
+/-- A dimension sequence of finite left ranks along the right-dual orbit gives the
+full certificate on the opposite arrow. The sequence length counts indecomposables,
+so semilinear periodicity follows without a separate return isomorphism as input. -/
+theorem isRankTwoCertificate_op_of_isDimensionSequence {l : List ℕ}
+    (hl : DimensionSequence.IsDimensionSequence l)
+    (hd : ∀ (i : ℕ) (hi : i < l.length), (rightDual^[i] M).FiniteLeft ∧
+      l[i] = Module.finrank (rightDual^[i] M).left (rightDual^[i] M).carrier) :
+    M.op.IsRankTwoCertificate l := by
+  have hc := (isReflectionSequence_tensorFunctor hl.length_pos hd).card_indecomposable hl
+  have he := nonempty_iso_rightDualIterate_card (M := M) (hd 0 hl.length_pos).1
+  rw [hc] at he
+  exact (isRankTwoCertificate_op_iff M l).mpr ⟨hl, he, hd⟩
 
 /-- The arrow `M` has finite representation type exactly when the opposite arrow
 `M.op` admits a rank-two certificate. -/
