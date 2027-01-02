@@ -75,8 +75,9 @@ theorem isIso_singularHomologyδ_triple [T2Space X] [HasExactColimitsOfShape (Di
     IsIso ((triple γ).singularHomologyδ R 3 2 rfl) := by
   -- The ambient space of `triple γ` is `X⁺`, by definition.
   have : T2Space (triple γ).fst := inferInstanceAs (T2Space (PlusConstruction γ))
-  refine isIso_singularHomologyδ_of_cancelling_cells (n := 0) R (TwoCellAttachment.attachCells γ)
-    (attachCells γ) (TwoCellAttachment.attachCellsEquiv γ).symm (attachCellsEquiv γ).symm
+  refine (TwoCellAttachment.attachCells γ).isIso_singularHomologyδ_of_ofHomotopyGroup_mul_eq
+    (n := 0) R (T := triple γ) (attachCells γ)
+    (TwoCellAttachment.attachCellsEquiv γ).symm (attachCellsEquiv γ).symm
     (b := fun _ ↦ x) (TwoCellAttachment.cellRelGenLoop γ) (attachingSphere γ) (fun i ↦ ?_)
     (fun i ↦ ?_) (exists_ofHomotopyGroup_attachingSphere_mul_eq γ)
   -- The pairs and maps of `triple γ` are those of the two cell attachments, by definition.

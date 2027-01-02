@@ -231,7 +231,8 @@ private theorem isZero_singularHomology_topPairOf_comp (hq : IsCoveringMap q)
   have hT : TopTriple.totalPair.obj T = TopPair.of (i ≫ j) (hj.comp hi) := rfl
   rw [← hT]
   exact c₂.isZero_singularHomology_totalPair_of_isIso_singularHomologyδ R (T := T) c₃
-    (isIso_singularHomologyδ_of_cancelling_cells (n := 0) R (T := T) c₂ c₃ e₂ e₃ ρ ω hc₂ hc₃ h) n
+    (c₂.isIso_singularHomologyδ_of_ofHomotopyGroup_mul_eq (n := 0) R (T := T) c₃ e₂ e₃ ρ ω
+      hc₂ hc₃ h) n
 
 /-- **The plus construction does not change the homology of coverings**: if `X` is Hausdorff, then
 for every covering map `q : E ⟶ X⁺` the base change `X ×_{X⁺} E ⟶ E` of `X ⟶ X⁺` is an isomorphism
@@ -291,7 +292,8 @@ theorem isPlusConstruction_incl_subgroupLoops (P : Subgroup (FundamentalGroup X 
   ⟨isAcyclicMap_incl _, ker_map_incl_subgroupLoops P⟩
 
 /-- **The plus construction preserves homology with local coefficients**: if `X` is a path-connected
-Hausdorff space of CW type, `X → X⁺` induces isomorphisms `Hₙ(X; i⁎L) ≅ Hₙ(X⁺; L)` for every local coefficient system `L` on `X⁺`. -/
+Hausdorff space of CW type, `X → X⁺` induces isomorphisms `Hₙ(X; i⁎L) ≅ Hₙ(X⁺; L)` for every local
+coefficient system `L` on `X⁺`. -/
 theorem isIso_twistedHomologyMap_incl [PathConnectedSpace X] (γ : ι → Path x x)
     [Group.IsPerfect (TwoCellAttachment.loopNormalClosure γ)] {R : Type v} [Ring R]
     (L : LocalCoefficientSystem.{v, u, u} R (TopCat.of (PlusConstruction γ))) (n : ℕ) :

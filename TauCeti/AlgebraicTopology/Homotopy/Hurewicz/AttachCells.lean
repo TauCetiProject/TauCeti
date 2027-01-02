@@ -27,8 +27,9 @@ that the attaching sphere of each `(n + 3)`-cell agrees in `π_{n+2}(Y, X)` with
 `(n + 2)`-cell up to an element of the commutator subgroup, which is trivial for `n > 0`. The
 relative Hurewicz map kills commutators, so the connecting morphism
 `Hₙ₊₃(Z, Y; R) ⟶ Hₙ₊₂(Y, X; R)` sends each `(n + 3)`-cell to its `(n + 2)`-cell. So it is an
-isomorphism (`TauCeti.isIso_singularHomologyδ_of_cancelling_cells`), and the homology of `(Z, X)`
-vanishes
+isomorphism
+(`HomotopicalAlgebra.AttachCells.isIso_singularHomologyδ_of_ofHomotopyGroup_mul_eq`), and the
+homology of `(Z, X)` vanishes
 (`HomotopicalAlgebra.AttachCells.isZero_singularHomology_totalPair_of_isIso_singularHomologyδ`).
 For `n = 0` this is how the plus construction preserves homology. The condition on the attaching
 spheres passes to coverings (`IsCoveringMap.exists_lift_ofHomotopyGroup_mul_eq`), and so the cells
@@ -40,8 +41,8 @@ cancel there too.
   cells form a basis of the relative homology.
 * `TauCeti.singularHomologyMap_comp_singularHomologyδ_eq_hurewicz`: the connecting morphism sends an
   `(n + 3)`-cell to the `(n + 2)`-cell which it cancels.
-* `TauCeti.isIso_singularHomologyδ_of_cancelling_cells`: for cancelling cells, the connecting
-  morphism of the triple is an isomorphism.
+* `HomotopicalAlgebra.AttachCells.isIso_singularHomologyδ_of_ofHomotopyGroup_mul_eq`: for
+  cancelling cells, the connecting morphism of the triple is an isomorphism.
 
 ## References
 
@@ -137,7 +138,7 @@ sphere `ω k` based at the same point. If the classes of `ω k` and `ρ k` in `�
 agree up to an element of the commutator subgroup, and coproducts indexed by the cells are exact in
 the coefficient category, then the connecting morphism `Hₙ₊₃(Z, Y; R) ⟶ Hₙ₊₂(Y, X; R)` is an
 isomorphism. -/
-theorem isIso_singularHomologyδ_of_cancelling_cells
+theorem _root_.HomotopicalAlgebra.AttachCells.isIso_singularHomologyδ_of_ofHomotopyGroup_mul_eq
     {T : TopTriple.{w}} [T2Space T.fst]
     (c : AttachCells.{w} (TopCat.RelativeCWComplex.basicCell (n + 2)) T.innerMap)
     (c' : AttachCells.{w} (TopCat.RelativeCWComplex.basicCell (n + 3)) T.outerMap)

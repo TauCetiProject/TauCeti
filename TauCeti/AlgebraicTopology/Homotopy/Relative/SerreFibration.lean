@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Basic
 public import TauCeti.Topology.Homotopy.SerreFibration.RelativeCube
+import TauCeti.AlgebraicTopology.Homotopy.Relative.HomotopyFiber
+import TauCeti.Topology.Category.TopCat.Pullback
 
 /-!
 # Relative homotopy sets of preimage pairs under a Serre fibration
@@ -22,20 +24,16 @@ which the exact sequence of the pair `(E, F)` becomes the homotopy exact sequenc
 
 The subspaces need not be given as subsets: the same holds for every morphism of based pairs
 `(E, E', e) ⟶ (B, B', b)` whose ambient map is a Serre fibration and for which `E'` contains every
-point of `E` over `B'` (`TauCeti.RelHomotopyGroup.map_bijective_of_mem_serreFibrations`). Both
-halves are proved by relative cube lifting:
+point of `E` over `B'` (`TauCeti.RelHomotopyGroup.map_bijective_of_mem_serreFibrations`). The square
+of such a morphism is a pullback along a Serre fibration, so it is homotopy-cartesian, and
+homotopy-cartesian squares induce bijections of relative homotopy sets
+(`TauCeti.TopPair.bijective_relHomotopyGroupMap_of_isHomotopyCartesian`).
 
-* **surjectivity**: a relative cube `q : I × Iⁿ → B` of `(B, B', b)` is constant at `b` on the
-  face `{1} × Iⁿ` and on the sides. Lifting it from the constant map at `e` there gives a cube of
-  `E` that is constant at `e` there, and whose free face `{0} × Iⁿ` lies over `B'`, that is, in
-  `E'`. So `q` itself, and not only its class, lifts to a relative cube of `(E, E', e)`
-  (`TauCeti.RelGenLoop.map_surjective_of_mem_serreFibrations`);
-* **injectivity**: if the images of two relative cubes `γ₀`, `γ₁` of `(E, E', e)` are
-  homotopic through relative cubes, the homotopy lifts to one from `γ₀` to `γ₁` that stays at `e`
-  on the face `{1} × Iⁿ` and on the sides
-  (`TauCeti.TopCat.exists_lift_homotopy_of_mem_serreFibrations`). On the free face it lies over
-  `B'`, so it is a homotopy through relative cubes of `(E, E', e)`
-  (`TauCeti.RelHomotopyGroup.map_injective_of_mem_serreFibrations`).
+Surjectivity holds for the relative cubes themselves, and not only for their classes
+(`TauCeti.RelGenLoop.map_surjective_of_mem_serreFibrations`). A relative cube `q : I × Iⁿ → B` of
+`(B, B', b)` is constant at `b` on the face `{1} × Iⁿ` and on the sides. Lifting it from the
+constant map at `e` there gives a cube of `E` that is constant at `e` there, and whose free face
+`{0} × Iⁿ` lies over `B'`, that is, in `E'`. So it is a relative cube of `(E, E', e)` over `q`.
 
 So for every `n ≥ 0`, `π_{n+1}(E, p⁻¹(A), e)` is trivial exactly when `π_{n+1}(B, A, p e)` is;
 the direction from `B` to `E` is
@@ -122,36 +120,6 @@ theorem RelGenLoop.map_surjective_of_mem_serreFibrations
   have hpy : p y = G (σ y.1, y.2) := RelGenLoop.mk_apply ..
   rw [RelGenLoop.map_apply, hpy, hpG, symm_symm]
 
-/-- **A Serre fibration induces injections of relative homotopy sets**, for a morphism of based
-pairs `(E, E', e) ⟶ (B, B', b)` whose ambient map is a Serre fibration and for which `E'` contains
-every point of `E` over `B'`. -/
-theorem RelHomotopyGroup.map_injective_of_mem_serreFibrations
-    (hp : serreFibrations (TopPair.Hom.fst φ.toTopPairHom))
-    (hφ : ∀ y, TopPair.Hom.fst φ.toTopPairHom y ∈ range Q.pair.map → y ∈ range P.pair.map) :
-    Function.Injective (RelHomotopyGroup.map (N := N) φ) := by
-  intro a b hab
-  obtain ⟨γ₀, rfl⟩ := RelHomotopyGroup.mk_surjective a
-  obtain ⟨γ₁, rfl⟩ := RelHomotopyGroup.mk_surjective b
-  rw [RelHomotopyGroup.map_mk, RelHomotopyGroup.map_mk] at hab
-  obtain ⟨F⟩ := RelGenLoop.homotopic_iff.1 (RelHomotopyGroup.mk_eq_mk.1 hab)
-  -- Lift the homotopy `F` of the images from `γ₀` and `γ₁` at its ends, staying at the base point
-  -- on the face `{1} × Iᴺ` and on the sides.
-  obtain ⟨L, hL, hL₀, hL₁, hLe⟩ := exists_lift_homotopy_of_mem_serreFibrations hp
-    (x₀ := P.pair.map P.basepoint) (G₀ := γ₀.val) (G₁ := γ₁.val)
-    (RelGenLoop.mem_iff.1 γ₀.property).2 (RelGenLoop.mem_iff.1 γ₁.property).2 F.toContinuousMap
-    (fun y ↦ (F.apply_zero y).trans (RelGenLoop.map_apply φ γ₀ y))
-    (fun y ↦ (F.apply_one y).trans (RelGenLoop.map_apply φ γ₁ y))
-    fun r s t h ↦ ((RelGenLoop.mem_iff.1 (F.prop r)).2 s t h).trans
-      (BasedTopPair.Hom.fst_map_basepoint φ).symm
-  -- On the free face the lift lies over the subspace, so its stages are relative cubes.
-  refine RelHomotopyGroup.mk_eq_mk.2 <| RelGenLoop.homotopic_iff.2 ⟨{
-    toFun := L
-    continuous_toFun := L.continuous
-    map_zero_left := hL₀
-    map_one_left := hL₁
-    prop' := fun r ↦ RelGenLoop.mem_iff.2 ⟨fun t ↦ hφ _ ?_, hLe r⟩ }⟩
-  exact (hL (r, 0, t)).symm ▸ (RelGenLoop.mem_iff.1 (F.prop r)).1 t
-
 /-- **A Serre fibration induces bijections of relative homotopy sets** (Hatcher, Theorem 4.41), for
 a morphism of based pairs `(E, E', e) ⟶ (B, B', b)` whose ambient map is a Serre fibration and for
 which `E'` contains every point of `E` over `B'`. -/
@@ -159,10 +127,15 @@ theorem RelHomotopyGroup.map_bijective_of_mem_serreFibrations
     (hp : serreFibrations (TopPair.Hom.fst φ.toTopPairHom))
     (hφ : ∀ y, TopPair.Hom.fst φ.toTopPairHom y ∈ range Q.pair.map → y ∈ range P.pair.map) :
     Function.Bijective (RelHomotopyGroup.map (N := N) φ) := by
-  refine ⟨map_injective_of_mem_serreFibrations hp hφ, fun a ↦ ?_⟩
-  obtain ⟨q, rfl⟩ := RelHomotopyGroup.mk_surjective a
-  obtain ⟨q, rfl⟩ := RelGenLoop.map_surjective_of_mem_serreFibrations hp hφ q
-  exact ⟨.mk q, RelHomotopyGroup.map_mk φ q⟩
+  have hw := TopPair.Hom.w φ.toTopPairHom
+  have hrange : range P.pair.map = TopPair.Hom.fst φ.toTopPairHom ⁻¹' range Q.pair.map :=
+    Subset.antisymm (range_subset_iff.2 fun y ↦ ⟨_, ConcreteCategory.congr_hom hw y⟩) hφ
+  -- The square of `φ` is a pullback along a Serre fibration, so it is homotopy-cartesian.
+  have sq := (isPullback_of_isEmbedding_of_range_eq_preimage P.pair.isEmbedding_map
+    Q.pair.isEmbedding_map.injective hw.symm hrange).flip
+  exact (BasedTopPair.Hom.bijective_relHomotopyGroupMap_toBased_iff φ).1
+    (TopPair.bijective_relHomotopyGroupMap_of_isHomotopyCartesian
+      (sq.isHomotopyCartesian_of_bot hp) P.basepoint N)
 
 end BasedTopPair
 
