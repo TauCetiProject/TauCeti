@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Basic.ENNReal.Real
+public import Mathlib.Topology.Instances.ENNReal.Lemmas
+import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Basic.ENNReal.BigOperators
 
 /-!
@@ -21,15 +23,17 @@ removed from an estimate between `ℝ≥0∞`-valued quantities.
 * `ENNReal.ofReal_exp_add`: `exp (a + b) = exp a * exp b` in `ℝ≥0∞`.
 * `ENNReal.ofReal_exp_neg_mul_ofReal_exp_mul`: `exp (-a) * (exp a * b) = b` for `b : ℝ≥0∞`, which
   may be infinite.
+* `ENNReal.tendsto_ofReal_exp_mul_nhdsGT`: the weight `exp (L s)` tends to `1` as `s ↓ 0`, so it
+  drops out of the limits at `0⁺` of weighted quantities.
 * `ENNReal.prod_ofReal_exp_le_pow_mul_of_sum_le`: converting an additive upper bound on a finite
   sum of exponents into a multiplicative bound on the product of `ENNReal.ofReal (Real.exp _)`.
 -/
 
 public section
 
-open Real
+open Filter Real
 
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace ENNReal
 
@@ -42,6 +46,13 @@ theorem ofReal_exp_add (a b : ℝ) :
 theorem ofReal_exp_neg_mul_ofReal_exp_mul (a : ℝ) (b : ℝ≥0∞) :
     ENNReal.ofReal (exp (-a)) * (ENNReal.ofReal (exp a) * b) = b := by
   rw [← mul_assoc, ← ofReal_exp_add, neg_add_cancel, exp_zero, ENNReal.ofReal_one, one_mul]
+
+/-- The weight `exp (L s)` tends to `1` in `ℝ≥0∞` as `s ↓ 0`. -/
+theorem tendsto_ofReal_exp_mul_nhdsGT (L : ℝ) :
+    Tendsto (fun s : ℝ ↦ ENNReal.ofReal (exp (L * s))) (𝓝[>] 0) (𝓝 1) := by
+  have hc : Continuous fun s : ℝ ↦ ENNReal.ofReal (exp (L * s)) :=
+    ENNReal.continuous_ofReal.comp (by fun_prop)
+  simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
 
 /-- An additive bound `∑ i ∈ s, a i ≤ s.card * c + b` converts into a product bound on
 `ENNReal.ofReal (Real.exp (a i))`. -/

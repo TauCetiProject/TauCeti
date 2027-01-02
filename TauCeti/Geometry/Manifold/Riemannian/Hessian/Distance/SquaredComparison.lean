@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Bounds
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.SquaredDistance
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Bound
 
 /-!
@@ -188,8 +187,8 @@ theorem _root_.IsCompact.exists_pos_isNormalDomain_ball_sub_mul_le_laplaceBeltra
   -- The sectional curvatures are bounded near `K`.
   obtain ⟨K', hK', hKK'⟩ := exists_compact_superset hK
   obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open isOpen_interior hKK'
-  obtain ⟨C₀, -, hC₀⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
-    (V := fun x : M ↦ TangentSpace I x) (leviCivitaConnection I M) hK'
+  obtain ⟨C₀, -, hC₀⟩ :=
+    exists_sectionalCurvature_le_of_isCompact (isMetricCompatible_leviCivitaConnection I) hK'
   set κ := max C₀ 1
   have hκ : 0 < κ := one_pos.trans_le (le_max_right _ _)
   have : 0 < √κ := Real.sqrt_pos.2 hκ
@@ -205,10 +204,7 @@ theorem _root_.IsCompact.exists_pos_isNormalDomain_ball_sub_mul_le_laplaceBeltra
     (fun y hy _ a ha ↦ ?_) hq ?_⟩
   · have hy' : y ∈ K' := interior_subset (hthick (mem_thickening_iff.2 ⟨p, hp,
       (mem_ball.1 hy).trans_le ((min_le_left _ _).trans (min_le_right _ _))⟩))
-    refine sectionalCurvature_le_of_norm_curvatureTensor_le _ (fun u v w ↦ ?_) _ _ ha
-    refine (hC₀ y hy' u v w).trans ?_
-    gcongr
-    exact le_max_left _ _
+    exact (hC₀ y hy' _ _ ha).trans (le_max_left _ _)
   · have hdR : dist p q < π / (2 * √κ) := (mem_ball'.1 hq).trans_le (min_le_right _ _)
     rw [lt_div_iff₀ (by positivity)] at hdR
     linarith

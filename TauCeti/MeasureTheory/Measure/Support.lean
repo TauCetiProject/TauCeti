@@ -25,7 +25,9 @@ Finite sums have the union of their summands' supports, and finite products, as 
 of two measures, have the product of the supports of their factors. A measurable map that is
 continuous at a source support point sends that point into the support of the pushforward;
 global continuity is unnecessary for this inclusion. Two continuous functions that agree almost
-everywhere agree on the support, and in a hereditarily Lindelöf space the converse holds.
+everywhere agree on the support, and in a hereditarily Lindelöf space the converse holds. A lower
+bound holding almost everywhere near a point of the support holds at the point for a function that
+is upper semicontinuous there.
 Likewise, an almost everywhere monovariance of two continuous observables of a random variable
 holds pointwise on the support of its law.
 In a partially ordered T₁ space, concentration on `[a, b]` forces `a < b` whenever the support
@@ -62,6 +64,8 @@ contains two distinct points.
   is the image of the original support.
 * `MeasureTheory.Measure.eqOn_support_of_ae_eq` — continuous functions that agree almost
   everywhere agree on the support.
+* `MeasureTheory.Measure.le_of_mem_support_of_ae_le_of_limsup_le` — a lower bound holding almost
+  everywhere near a support point holds at the point for a function with `limsup f ≤ f` there.
 * `MeasureTheory.Measure.ae_eq_iff_eqOn_support` — in a hereditarily Lindelöf space, continuous
   functions agree almost everywhere exactly when they agree on the support.
 * `MeasureTheory.Measure.instCompactSpaceSupport`, `MeasureTheory.Measure.instNonemptySupport` —
@@ -233,6 +237,21 @@ theorem eqOn_support_of_ae_eq {X Y : Type*} [TopologicalSpace X] [MeasurableSpac
     (hg : Continuous g) (h : f =ᵐ[μ] g) : EqOn f g μ.support := fun x hx ↦ by_contra fun hne ↦
   -- the open set where `f` and `g` differ is a null neighbourhood of the support point `x`
   ((mem_support_iff_forall x).mp hx _ ((isOpen_ne_fun hf hg).mem_nhds hne)).ne' (ae_iff.mp h)
+
+/-- A lower bound that holds almost everywhere on a neighbourhood `U` of a point `x` of the support
+holds at `x` for a function `f` with `limsup_{y → x} f y ≤ f x`, such as an upper semicontinuous
+function: `x` is a limit of points of `U` where the bound holds. -/
+theorem le_of_mem_support_of_ae_le_of_limsup_le {X α : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [CompleteLinearOrder α] {μ : Measure X} {f : X → α} {c : α} {U : Set X}
+    {x : X} (hx : x ∈ μ.support) (hU : U ∈ 𝓝 x) (hc : ∀ᵐ y ∂μ, y ∈ U → c ≤ f y)
+    (hf : Filter.limsup f (𝓝 x) ≤ f x) : c ≤ f x := by
+  refine le_trans (Filter.le_limsup_of_frequently_le ?_ (by isBoundedDefault)) hf
+  -- Every neighbourhood `s` of `x` meets `U` in a set of positive measure, so it contains a
+  -- point of `U` where the bound holds.
+  refine Filter.frequently_iff.2 fun {s} hs ↦ ?_
+  have hpos : μ (s ∩ U) ≠ 0 := ((mem_support_iff_forall x).1 hx _ (Filter.inter_mem hs hU)).ne'
+  obtain ⟨y, hy, hyc⟩ := exists_mem_of_measure_ne_zero_of_ae hpos (ae_restrict_of_ae hc)
+  exact ⟨y, hy.1, hyc hy.2⟩
 
 /-- In a hereditarily Lindelöf space, such as `ℝ`, two continuous functions to a Hausdorff space
 agree almost everywhere exactly when they agree on the support of the measure. -/
