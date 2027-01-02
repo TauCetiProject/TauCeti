@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import Mathlib.GroupTheory.Divisible
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Group.FreeAbelianCharacter.Separation
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.GroupTheory.Divisible.Extension
 
@@ -54,13 +54,10 @@ theorem eq_one_of_forall_monoidHom_apply_map_eq_one {K M U : Type*}
     [CommRing K] [NoZeroDivisors K] [CommGroup M] [Module.Projective ℤ (Additive M)]
     [Group U] (σ : U →* Kˣ) (hσ : Set.Infinite (Set.range σ)) {α : M}
     (h : ∀ χ : M →* U, σ (χ α) = 1) : α = 1 := by
-  apply Additive.ofMul.injective
-  apply Module.eval_apply_injective ℤ
-  refine LinearMap.ext fun f ↦ ?_
-  apply Units.val_zpow_injective_of_infinite_range σ hσ
-  refine funext fun u ↦ ?_
-  have hu := h ((zpowersHom U u).comp f.toAddMonoidHom.toMultiplicativeRight)
-  simpa using congrArg Units.val hu
+  refine TauCeti.eq_one_of_forall_monoidHom_apply_map_eq_one σ ?_ h
+  refine Nat.cast_eq_zero.mp (Units.val_zpow_injective_of_infinite_range σ hσ (funext fun u ↦ ?_))
+  have hu : σ u ∈ σ.range := ⟨u, rfl⟩
+  simp only [zpow_natCast, Subgroup.pow_exponent_eq_one hu, zpow_zero]
 
 /-- **The points of a split torus separate characters.** Let `K` be a domain with infinitely many
 units, for instance an infinite field, and let `M` be projective over `ℤ`. A character `α` in `M`
