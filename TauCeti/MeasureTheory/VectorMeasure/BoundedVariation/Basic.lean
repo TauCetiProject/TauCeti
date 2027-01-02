@@ -22,10 +22,11 @@ The comparison uses the existing interval formulas for both constructions and un
 vector measures from their values on the intervals `(a, b]` and on a bottom element.
 
 If `g.leftLim t = g.rightLim t` at every point `t` of `(a, b]` without a predecessor, then
-indefinite Stieltjes integrals of L¹ integrands against a BV integrator `g` are continuous on the
-finite horizon `[a, b]`. A point with a predecessor is isolated from the left, so no condition is
-needed there. The integral may still take different values at `s` and `t` when `s ⋖ t`; it does not
-if `g.rightLim s = g.rightLim t`, by `CovBy.setIntegral_Ioc_vectorMeasure_eq` and
+indefinite Stieltjes integrals of L¹ integrands against a BV integrator `g` are continuous on
+`Iic b`, and in particular on the finite horizon `[a, b]`. A point with a predecessor is isolated
+from the left, so no condition is needed there. The integral may still take different values at `s`
+and `t` when `s ⋖ t`; it does not if `g.rightLim s = g.rightLim t`, by
+`CovBy.setIntegral_Ioc_vectorMeasure_eq` and
 `BoundedVariationOn.variation_stieltjesMeasure_singleton_eq_zero`.
 
 The derivative vector measure of a difference is the difference of the derivative vector measures
@@ -86,20 +87,22 @@ variable {α F : Type*} [LinearOrder α] [TopologicalSpace α]
   {g : α → F}
 
 /-- An L¹ Stieltjes integrand against a BV path `g`, such that `g.leftLim t = g.rightLim t` at the
-points `t` of `(a,b]` without a predecessor, has a continuous accumulated integral on the whole
-closed horizon. Jumps of `g` at `a`, outside the horizon or across gaps are allowed. The integrand
-need only be integrable on `(a,b]`, and need not be continuous or bounded. The pairing can in
-particular be real scalar multiplication. -/
-theorem continuousOn_Icc_primitive_Ioc_stieltjesMeasure [NormedSpace ℝ F]
+points `t` of `(a,b]` without a predecessor, has a continuous accumulated integral on all of
+`Iic b`. Jumps of `g` at `a`, outside the horizon or across gaps are allowed. The integrand need
+only be integrable on `(a,b]`, and need not be continuous or bounded. The pairing can in particular
+be real scalar multiplication. -/
+theorem continuousOn_Iic_primitive_Ioc_stieltjesMeasure [NormedSpace ℝ F]
     {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup G] [NormedSpace ℝ G]
     (hg : BoundedVariationOn g univ) {a b : α}
     (hleft : ∀ t ∈ Ioc a b, (∀ s, ¬ s ⋖ t) → g.leftLim t = g.rightLim t)
     {f : α → E} (hf : hg.stieltjesMeasure.IntegrableOn f (Ioc a b))
     (B : E →L[ℝ] F →L[ℝ] G) :
-    ContinuousOn (fun t ↦ ∫ᵛ x in Ioc a t, f x ∂[B; hg.stieltjesMeasure]) (Icc a b) :=
-  hf.continuousOn_Icc_primitive_Ioc fun t ht h ↦
-    hg.variation_stieltjesMeasure_singleton_eq_zero (fun _ ↦ hleft t ht h) fun s hs ↦ (h s hs).elim
+    ContinuousOn (fun t ↦ ∫ᵛ x in Ioc a t, f x ∂[B; hg.stieltjesMeasure]) (Iic b) :=
+  hf.continuousOn_Iic_primitive_Ioc fun t ht h ↦
+    have h' (s : α) (hs : s ⋖ t) : False := h.ne hs.nhdsLT
+    hg.variation_stieltjesMeasure_singleton_eq_zero (fun _ ↦ hleft t ht h')
+      fun s hs ↦ (h' s hs).elim
 
 variable [DenselyOrdered α]
 

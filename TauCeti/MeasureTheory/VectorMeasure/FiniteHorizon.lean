@@ -160,12 +160,10 @@ theorem vectorMeasureIcc_Icc_of_forall_not_covBy (hf : BoundedVariationOn f (Icc
     (leftLim_eq_of_tendsto ((hF.tendsto_leftLim c).congr' heq)).symm
   rw [vectorMeasureIcc_def, VectorMeasure.restrict_eq_self _ measurableSet_Ioc measurableSet_Icc
       fun x hx ↦ ⟨hac.trans_le hx.1, hx.2.trans hdb⟩,
-    ← Ioc_union_left hcd,
-    VectorMeasure.of_union (by simp) measurableSet_Ioc (measurableSet_singleton c),
-    hF.stieltjesMeasure_Ioc hcd, hF.stieltjesMeasure_singleton_of_forall_not_covBy hc, hlim,
+    hF.stieltjesMeasure_Icc_of_forall_not_covBy hcd hc, hlim,
     (TauCeti.continuousWithinAt_IccExtend_Ici hab (fun _ ↦ hfd)).rightLim_eq,
     IccExtend_of_mem hab _ ⟨hac.le.trans hcd, hdb⟩]
-  exact sub_add_sub_cancel _ _ _
+  rfl
 
 /-- The mass of a closed interval `[c,d]` contained in `(a,b]` is `f d - f c`, provided the path is
 right-continuous within the horizon at `d` and does not jump from the left at `c`: it is continuous

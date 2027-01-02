@@ -74,7 +74,8 @@ theorem setIntegral_Ioc_vectorMeasureIcc_eq_sub
       B (f d) (g d) - B (f c) (g c) -
         ∫ᵛ x in Ioc c d, g x ∂[B.flip; hf.vectorMeasureIcc hab] := by
   have hgc := hgr c (left_mem_Icc.2 hcd)
-  refine VectorMeasure.setIntegral_Ioc_eq_sub_of_apply _ _ B hcd
+  refine VectorMeasure.setIntegral_Ioc_eq_sub_of_apply _ _ B (measure_ne_top _ _)
+    (measure_ne_top _ _) hcd
     (fun y hy ↦ hf.vectorMeasureIcc_Icc hab hfd (hfl y hy) (fun x hx ↦ hfcov x y hx hy)
       (hc.1.trans_lt hy.1) hy.2 hd.2)
     (fun x hx ↦ ?_) (hf.vectorMeasureIcc_Ioc hab hfc hfd hc hd hcd)

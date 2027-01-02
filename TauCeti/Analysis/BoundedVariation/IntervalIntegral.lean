@@ -81,7 +81,7 @@ open scoped ENNReal
 /-- A function of bounded variation on `[a, b]` is integrable on `[a, b]` for every measure which
 gives `[a, b]` finite mass. No regularity of the function outside `[a, b]` is required. -/
 theorem BoundedVariationOn.integrableOn_Icc {α E : Type*} [LinearOrder α] [TopologicalSpace α]
-    [OrderTopology α] [MeasurableSpace α] [BorelSpace α] [NormedAddCommGroup E]
+    [OrderTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] [NormedAddCommGroup E]
     [SecondCountableTopologyEither α E] {f : α → E} {a b : α} {μ : Measure α}
     (hf : BoundedVariationOn f (Icc a b)) (hμ : μ (Icc a b) ≠ ∞) : IntegrableOn f (Icc a b) μ := by
   rcases le_or_gt a b with hab | hba
@@ -90,7 +90,14 @@ theorem BoundedVariationOn.integrableOn_Icc {α E : Type*} [LinearOrder α] [Top
   have : IsFiniteMeasure (μ.restrict (Icc a b)) := isFiniteMeasure_restrict.2 hμ
   have hf' : BoundedVariationOn (IccExtend hab (f ∘ Subtype.val)) univ :=
     (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
-  exact hf'.integrable.congr
+  -- Integrate the extension against the trace of the measure on the Borel σ-algebra.
+  have hint : Integrable (IccExtend hab (f ∘ Subtype.val)) (μ.restrict (Icc a b)) := by
+    have hle : borel α ≤ ‹MeasurableSpace α› := OpensMeasurableSpace.borel_le
+    refine integrable_of_integrable_trim hle ?_
+    let : MeasurableSpace α := borel α
+    have : BorelSpace α := ⟨rfl⟩
+    exact hf'.integrable
+  exact hint.congr
     ((ae_restrict_mem measurableSet_Icc).mono fun x hx ↦ IccExtend_of_mem hab _ hx)
 
 namespace LocallyBoundedVariationOn

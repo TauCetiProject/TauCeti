@@ -43,6 +43,8 @@ measure on `(a, b]` is the variation of `f.rightLim` on the closed interval `[a,
   `BoundedVariationOn.stieltjesMeasure_singleton_of_covBy`,
   `BoundedVariationOn.stieltjesMeasure_singleton_of_forall_not_covBy`: the mass of a point which is
   a bottom element, which has a predecessor, or which has none.
+* `BoundedVariationOn.stieltjesMeasure_Icc_of_forall_not_covBy`: the mass of `[a, b]` when `a` has
+  no predecessor.
 * `BoundedVariationOn.eq_stieltjesMeasure_of_apply_Ioc`: the Stieltjes vector measure is the only
   vector measure with these masses on the intervals `(a, b]` and on a bottom element.
 * `BoundedVariationOn.stieltjesMeasure_add`, `BoundedVariationOn.stieltjesMeasure_neg`,
@@ -230,6 +232,15 @@ theorem stieltjesMeasure_singleton_of_forall_not_covBy (hf : BoundedVariationOn 
   rw [← leftLim_rightLim (hf.tendsto_leftLim a)]
   refine ((hf.rightLim.tendsto_leftLim a).const_sub (f.rightLim a)).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with x hx using (hf.stieltjesMeasure_Ioc (le_of_lt hx)).symm
+
+/-- The Stieltjes vector measure of `f` gives mass `f.rightLim b - f.leftLim a` to `[a, b]` when `a`
+has no predecessor. -/
+theorem stieltjesMeasure_Icc_of_forall_not_covBy (hf : BoundedVariationOn f univ) (hab : a ≤ b)
+    (ha : ∀ y, ¬ y ⋖ a) : hf.stieltjesMeasure (Icc a b) = f.rightLim b - f.leftLim a := by
+  rw [← Ioc_union_left hab,
+    VectorMeasure.of_union (by simp) measurableSet_Ioc (measurableSet_singleton a),
+    hf.stieltjesMeasure_Ioc hab, hf.stieltjesMeasure_singleton_of_forall_not_covBy ha,
+    sub_add_sub_cancel]
 
 /-- A vector measure which gives mass `f.rightLim b - f.rightLim a` to each interval `(a, b]` and
 mass `f.rightLim a - f a` to a bottom element `a`, if any, is the Stieltjes vector measure of
