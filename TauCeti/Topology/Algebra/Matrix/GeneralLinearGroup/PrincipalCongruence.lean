@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.IwahoriFactorization
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.Order.Pi
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
@@ -31,11 +32,16 @@ centre of the Levi subgroup contains an element that is strictly positive for al
 ## Main results
 
 * `TauCeti.hasBasis_nhds_one_map_ker_map_quotientMk`: the neighbourhood basis.
+* `TauCeti.HasCofinalUnitProOrder.exists_map_ker_map_quotientMk_subset`: a neighbourhood of `1`
+  contains such a subgroup of invertible pro-order, if the pro-orders of small compact open
+  subgroups are invertible.
 * `TauCeti.isOpen_map_ker_map_quotientMk`, `TauCeti.isCompact_map_ker_map_quotientMk`: these
   subgroups are open, and compact over a nonarchimedean local field.
 * `TauCeti.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by multiples of a
   strictly antitone cocharacter contracts block unitriangular matrices.
 * `TauCeti.isStrictlyPositive_blockCocharacter`: strictly positive cocharacters.
+* `TauCeti.eventually_fundamentalCocharacter_pow_mul_mul_inv_mem_map_ker`: the powers of a
+  fundamental cocharacter contract the unipotent radical of its maximal standard parabolic subgroup.
 * `TauCeti.exists_mem_center_leviSubgroup_forall_isStrictlyPositive`: a strictly positive element in
   the centre of the Levi subgroup, for every ranking of the indices.
 
@@ -85,6 +91,20 @@ theorem isOpen_map_ker_map_quotientMk (r : ℕ) :
     ((hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_of_mem r.succ_ne_zero)
     (SetLike.coe_subset_coe.2 <| Subgroup.map_mono <|
       GeneralLinearGroup.ker_map_quotientMk_mono (Ideal.pow_le_pow_right r.le_succ))
+
+/-- If the compact open subgroups of `GL_m(F)` of pro-order invertible in `A` form a neighbourhood
+basis of `1`, then every neighbourhood of `1` contains a principal congruence subgroup of level
+`𝓂[F] ^ r`, with `r ≥ 1`, of pro-order invertible in `A`. -/
+theorem HasCofinalUnitProOrder.exists_map_ker_map_quotientMk_subset {A : Type*} [Semiring A]
+    (hA : HasCofinalUnitProOrder A (GL I F)) {s : Set (GL I F)} (hs : s ∈ 𝓝 1) :
+    ∃ r ≠ 0, HasUnitProOrder A ((GeneralLinearGroup.map (n := I)
+        (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) ∧
+      ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+        (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) : Set (GL I F)) ⊆ s := by
+  obtain ⟨K, hKc, hK, hKs⟩ := hA.exists_openSubgroup_subset hs
+  obtain ⟨r, hr, h⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_iff.1 K.mem_nhds_one
+  exact ⟨r, hr, hK.mono_openSubgroup (H := ⟨_, isOpen_map_ker_map_quotientMk r⟩) hKc h,
+    h.trans hKs⟩
 
 /-- Let `ϖ ≠ 0` lie in the maximal ideal and let `a` be strictly antitone on the values of `b`. Then
 conjugation by `ν_{n a}(ϖ)`, for some `n`, carries a given block unitriangular matrix into the
@@ -148,6 +168,29 @@ theorem isStrictlyPositive_blockCocharacter {b : I → β} {π : 𝒪[F]}
       (fun i j ↦ ha.natCast_le_nsmul_sub_nsmul n ⟨i, rfl⟩ ⟨j, rfl⟩) hu.2 hu.1
     rw [blockCocharacter_nsmul] at h
     exact Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono hle) h
+
+/-- Let `ϖ ≠ 0` lie in the maximal ideal. Conjugation by all large powers of the `j`-th fundamental
+cocharacter carries a given element of the unipotent radical of the maximal standard parabolic
+subgroup, whose first diagonal block consists of the first `j + 1` blocks of `b`, into the principal
+congruence subgroup of level `𝓂[F] ^ r`. -/
+theorem eventually_fundamentalCocharacter_pow_mul_mul_inv_mem_map_ker {n : ℕ} {b : I → Fin (n + 1)}
+    {π : 𝒪[F]} (hπ : π ∈ 𝓂[F]) {ϖ : Fˣ} (hϖ : (π : F) = ϖ) (r : ℕ) (j : Fin n) {u : GL I F}
+    (hu : u ∈ unitriangularSubgroup (fun i ↦ decide (j.succ ≤ b i)) F) :
+    ∀ᶠ m : ℕ in atTop,
+      fundamentalCocharacter b ϖ j ^ m * u * (fundamentalCocharacter b ϖ j ^ m)⁻¹ ∈
+        (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+          (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) := by
+  -- The cocharacter is strictly antitone for the two blocks of the parabolic subgroup.
+  let c : I → Bool := fun i ↦ decide (j.succ ≤ b i)
+  have ha : StrictAnti fun x : Bool ↦ if x then (0 : ℤ) else 1 := by decide
+  have h : blockCocharacter c ϖ (fun x ↦ if x then 0 else 1) = fundamentalCocharacter b ϖ j := by
+    rw [fundamentalCocharacter, blockCocharacter_def, blockCocharacter_def]
+    refine congrArg GeneralLinearGroup.diagonal (funext fun i ↦ ?_)
+    by_cases hi : b i < j.succ <;> simp [c, hi, not_le.2, not_lt.1]
+  have := (isStrictlyPositive_blockCocharacter (b := c) hπ hϖ (ha.strictAntiOn _)
+    r).eventually_pow_mul_mul_inv_mem hu
+  simp only [Subgroup.subtype_apply, h] at this
+  exact this.mono fun m hm ↦ (Subgroup.mem_inf.1 hm).1
 
 variable (F) in
 /-- **Strictly positive central elements.** For every ranking `b` of the indices, the centre of the

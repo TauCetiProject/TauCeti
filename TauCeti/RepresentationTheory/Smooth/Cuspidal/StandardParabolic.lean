@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.BlockWeight
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.Basic
+import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Borel
@@ -34,6 +35,8 @@ the topologies on the points and on `GL_{n+1}(F)`.
   representation of the points of the coordinate Hopf algebra of `GL_{n+1}`, for any topology.
 * `Representation.isQuasiCuspidal_comp_pointsMulEquiv_iff`: the criterion for a representation of
   the group of invertible matrices over a topological ring.
+* `TauCeti.IsSmoothCharacter.isQuasiCuspidal_charTwist_comp_det_iff`: twisting by a smooth character
+  of the determinant preserves and reflects quasi-cuspidality.
 
 ## References
 
@@ -111,5 +114,26 @@ theorem isQuasiCuspidal_comp_pointsMulEquiv_iff [IsTopologicalRing F]
       rw [map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal,
         unitriangularSubgroup_standardWeight_compl_singleton]
       exact h _ j.succ_ne_zero
+
+/-- **Twists by characters of the determinant.** Let the field `F` be a topological ring and `χ` a
+smooth character of `Fˣ`. A representation `σ` of `GL_{n+1}(F)` is quasi-cuspidal exactly when its
+twist by `χ ∘ det` is. -/
+@[simp]
+theorem _root_.TauCeti.IsSmoothCharacter.isQuasiCuspidal_charTwist_comp_det_iff
+    [IsTopologicalRing F] {χ : Fˣ →* Aˣ} (hχ : IsSmoothCharacter χ)
+    {σ : Representation A (GL (Fin (n + 1)) F) V} :
+    IsQuasiCuspidal (G := .of F (coordinateHopfAlgebra F (n + 1)))
+        ((charTwist (χ.comp GeneralLinearGroup.det) σ).comp
+          (pointsMulEquiv (R := F) (A := F) (n + 1) : _ →* GL (Fin (n + 1)) F)) ↔
+      IsQuasiCuspidal (G := .of F (coordinateHopfAlgebra F (n + 1)))
+        (σ.comp (pointsMulEquiv (R := F) (A := F) (n + 1) : _ →* GL (Fin (n + 1)) F)) := by
+  rw [← MulEquiv.toMonoidHom_eq_coe, isQuasiCuspidal_comp_pointsMulEquiv_iff,
+    isQuasiCuspidal_comp_pointsMulEquiv_iff,
+    (hχ.comp GeneralLinearGroup.continuous_det).isSmooth_charTwist_iff]
+  refine and_congr_right fun _ ↦ forall₂_congr fun i _ ↦ ?_
+  rw [charTwist_comp_subtype_of_le_ker]
+  intro u hu
+  rw [MonoidHom.mem_ker, MonoidHom.comp_apply,
+    MonoidHom.mem_ker.1 (unitriangularSubgroup_le_ker_det _ hu), map_one]
 
 end Representation
