@@ -20,6 +20,8 @@ gives the cocharacter `P.coweightCocharacter y`, which pairs with a character `m
 
 * `RootPairing.coweightCocharacter`: the cocharacter of `D(M)` given by a coweight.
 * `RootPairing.pairing_ofAdd_coweightCocharacter`: its pairings with the characters.
+* `RootPairing.pairing_ofAdd_root_reflectionPerm_of_pairing_eq_zero`: the reflection in a root that
+  pairs to zero with a cocharacter preserves the pairings of the roots with that cocharacter.
 * `RootPairing.coweightCocharacter_bijective`: every cocharacter comes from exactly one coweight.
 * `RootPairing.pairing_ofAdd_root_ne_zero_of_forall_mem_support`: a cocharacter which is positive on
   the simple roots is regular.
@@ -54,6 +56,15 @@ theorem pairing_ofAdd_coweightCocharacter (m : M) (y : N) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.coweightCocharacter y) =
       P.toLinearMap m y := by
   simp [coweightCocharacter]
+
+/-- Let `ψ` be a cocharacter that pairs to zero with the root `α_i`. Then the reflection in `α_i`
+does not change the pairings of the roots with `ψ`. -/
+theorem pairing_ofAdd_root_reflectionPerm_of_pairing_eq_zero
+    (ψ : Multiplicative M →* Multiplicative ℤ) {i : ι}
+    (hi : DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0) (j : ι) :
+    DiagonalizableGroup.pairing (.ofAdd (P.root (P.reflectionPerm i j))) ψ =
+      DiagonalizableGroup.pairing (.ofAdd (P.root j)) ψ := by
+  simp [P.reflection_apply_root, hi]
 
 /-- **A cocharacter which is positive on the simple roots is regular**: it pairs to a nonzero
 integer with every root. -/

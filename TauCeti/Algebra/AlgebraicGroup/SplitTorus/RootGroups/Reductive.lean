@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
@@ -15,10 +15,12 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange.Range
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.BaseChange
 import TauCeti.Algebra.Group.OneParameterGauss
 import TauCeti.Algebra.Ring.Card
 import TauCeti.LinearAlgebra.RootSystem.Basic
@@ -52,6 +54,9 @@ those of `SL₂`, and the root groups of `±1` are the images of those of `PGL�
 * `TauCeti.SplitMaximalTorus.RootGroups.reductiveCommHopfAlgPropertyOver_iff`: a group with a system
   of root groups for a reduced root datum is reductive if and only if it is smooth with connected
   geometric fibres.
+* `TauCeti.SplitMaximalTorus.RootGroups.unipotentRadicalDefiningIdeal_eq_augmentation`: over a
+  field, a group with a system of root groups for a reduced root datum has trivial unipotent
+  radical.
 
 ## References
 
@@ -200,9 +205,9 @@ private theorem baseChange_rootHom_comp_ne (i : ι) {Q : CommHopfAlgCat.{u} k}
 
 include D in
 /-- Let `G` be an affine group of finite type over `R` with projective cotangent space and with a
-system of root groups for a reduced root datum. Then a quotient map from a geometric fibre of `G`
-with smooth connected unipotent kernel has trivial kernel. -/
-private theorem kernelHopfIdeal_eq_augmentation [IsAlgClosed k] [P.IsReduced]
+system of root groups for a reduced root datum. Then a quotient map from the fibre of `G` over a
+field with smooth connected unipotent kernel has trivial kernel. -/
+private theorem kernelHopfIdeal_eq_augmentation [P.IsReduced]
     [Module.Projective R (Bialgebra.CotangentSpace R H)] {Q : CommHopfAlgCat.{u} k}
     (p : Q ⟶ CommHopfAlgCat.baseChange (K := k) H) (hp : Function.Injective p.hom)
     (hconn : geometricallyConnectedCommHopfAlgProperty k
@@ -246,6 +251,24 @@ private theorem kernelHopfIdeal_eq_augmentation [IsAlgClosed k] [P.IsReduced]
     simpa only [Derivation.dualCotangentMap_comp, LinearMap.range_comp_of_range_eq_top _
       (LinearMap.range_eq_top.mpr (BialgEquiv.dualCotangentMap_bijective _).2)] using h
 
+open FiniteTypeCommHopfAlgCat in
+/-- **A group over a field with root groups has trivial unipotent radical.** Here `G` is an affine
+group of finite type over a field `k` with a system of root groups for a reduced root datum. The
+group `G` need not be connected, and `k` need not be perfect. -/
+theorem unipotentRadicalDefiningIdeal_eq_augmentation {k : Type u} [Field k]
+    {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {T : SplitMaximalTorus k H r}
+    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [P.IsReduced] (D : T.RootGroups P) :
+    FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal (FiniteTypeCommHopfAlgCat.of k H) =
+      HopfIdeal.augmentation k _ := by
+  refine unipotentRadicalDefiningIdeal_eq_augmentation_of_baseChange_eq_augmentation
+    (K := AlgebraicClosure k)
+    ((unipotentRadicalDefiningIdeal_eq_augmentation_iff _).mpr fun I hI ↦ ?_)
+  have h := D.kernelHopfIdeal_eq_augmentation (AlgebraicClosure k)
+    (CommHopfAlgCat.coinvariantsι hI.isNormal)
+    (CommHopfAlgCat.hopfSubalgebraι_injective hI.isNormal.isHopfSubalgebra_coinvariants)
+  rw [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι] at h
+  exact h hI.geometricallyConnected hI.smoothUnipotent
+
 include D in
 /-- **A group with a system of root groups is reductive exactly when it is smooth with connected
 geometric fibres.** Here `G` is an affine group scheme of finite type over a commutative ring, and
@@ -256,14 +279,9 @@ theorem reductiveCommHopfAlgPropertyOver_iff [P.IsReduced] :
         geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.baseChange (K := k) H) := by
   refine (TauCeti.reductiveCommHopfAlgPropertyOver_iff R _).trans ⟨fun h ↦
     ⟨h.1, fun k _ _ _ ↦ (h.2 k).geometricallyConnected⟩, fun ⟨hs, hconn⟩ ↦ ⟨hs, fun k _ _ _ ↦ ?_⟩⟩
-  refine (reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_eq_augmentation k _).mpr
+  exact (reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_eq_augmentation k _).mpr
     ⟨inferInstanceAs (Algebra.Smooth k (k ⊗[R] H)), hconn k,
-      (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_augmentation_iff _).mpr
-        fun I hI ↦ ?_⟩
-  have h := D.kernelHopfIdeal_eq_augmentation k (CommHopfAlgCat.coinvariantsι hI.isNormal)
-    (CommHopfAlgCat.hopfSubalgebraι_injective hI.isNormal.isHopfSubalgebra_coinvariants)
-  rw [CommHopfAlgCat.kernelHopfIdeal_coinvariantsι] at h
-  exact h hI.geometricallyConnected hI.smoothUnipotent
+      (D.baseChange k).unipotentRadicalDefiningIdeal_eq_augmentation⟩
 
 end RootGroups
 
