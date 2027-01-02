@@ -55,6 +55,9 @@ as the positive (negative) index.
 * `QuadraticForm.exists_submodule_finrank_eq_sigPos_and_posDef` and
   `QuadraticForm.exists_submodule_finrank_eq_sigNeg_and_negDef`: a definite subspace of dimension
   the corresponding index of inertia exists, without finite-dimensionality.
+* `QuadraticForm.finrank_le_sigPos_of_posDef` and `QuadraticForm.finrank_le_sigNeg_of_negDef`: the
+  `finrank` of a positive (negative) definite submodule is at most the positive (negative) index of
+  inertia, as soon as it is at most the `finrank` of the module, which need not be finite.
 * `QuadraticForm.sigPos_eq_zero_of_not_finite` and `QuadraticForm.sigNeg_eq_zero_of_not_finite`:
   both indices of inertia vanish when the space is not finite.
 * `QuadraticForm.sigPos_restrict_le`: restriction to a subspace cannot increase the
@@ -208,12 +211,21 @@ theorem sigNeg_eq_zero_of_finrank_eq_zero (Q : _root_.QuadraticForm R M)
 /-- The `finrank` of a positive-definite submodule is at most the positive index of inertia, as soon
 as it is at most the `finrank` of the module. Mathlib's `le_sigPos_of_posDef` derives that bound
 from finiteness of the module. -/
-private theorem finrank_le_sigPos_of_posDef {Q : _root_.QuadraticForm R M} {V : Submodule R M}
+theorem finrank_le_sigPos_of_posDef {Q : _root_.QuadraticForm R M} {V : Submodule R M}
     (hV : (Q.restrict V).PosDef) (hVM : Module.finrank R V ≤ Module.finrank R M) :
     Module.finrank R V ≤ sigPos Q := by
   classical
   unfold sigPos
   exact Finset.le_max' _ _ <| Finset.mem_filter.2 ⟨Finset.mem_Iic.2 hVM, V, rfl, hV⟩
+
+/-- The `finrank` of a negative-definite submodule is at most the negative index of inertia, as soon
+as it is at most the `finrank` of the module. Mathlib's `le_sigNeg_of_negDef` derives that bound
+from finiteness of the module. -/
+theorem finrank_le_sigNeg_of_negDef {Q : _root_.QuadraticForm R M} {V : Submodule R M}
+    (hV : ((-Q).restrict V).PosDef) (hVM : Module.finrank R V ≤ Module.finrank R M) :
+    Module.finrank R V ≤ sigNeg Q := by
+  rw [← sigPos_neg]
+  exact finrank_le_sigPos_of_posDef hV hVM
 
 /-- A positive-definite quadratic form has positive index of inertia the `finrank` of the
 module. -/
