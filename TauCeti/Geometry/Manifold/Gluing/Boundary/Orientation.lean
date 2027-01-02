@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Orientation
 public import TauCeti.Geometry.Manifold.Orientation.Glue
 public import TauCeti.Geometry.Manifold.Orientation.Interior
+import TauCeti.Geometry.Manifold.Orientation.Sum
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
 import TauCeti.Geometry.Manifold.Gluing.Boundary.Diffeomorph
@@ -214,14 +215,6 @@ theorem isOrientationPreservingAt_seamOrientation_collar_of_reversing
 
 /-! ### The orientation of the glued manifold -/
 
-/-- The orientation of the disjoint union of the interiors of `M` and `N`. -/
-private def interiorsOrientation :
-    Manifold.Orientation (𝓡 (n + 1)) ((𝓡∂ (n + 1)).interior M ⊕ (𝓡∂ (n + 1)).interior N)
-      (Fin (n + 1)) :=
-  glue (n := 1) (o₁ := o₁.interior) (o₂ := o₂.interior)
-    isLocalDiffeomorph_sumInl isLocalDiffeomorph_sumInr Sum.inl_injective Sum.inr_injective
-    (by ext (x | y) <;> simp) (fun _ _ h ↦ (Sum.inl_ne_inr h).elim)
-
 /-- The inclusions of the interiors of `M` and `N` into `M ∪_e N`. -/
 private def interiorsMap :
     (𝓡∂ (n + 1)).interior M ⊕ (𝓡∂ (n + 1)).interior N → BoundaryPushout e.toHomeomorph :=
@@ -292,7 +285,7 @@ private theorem map_orientationAt_interiorsMap_inl_eq :
     ∀ (x : (𝓡∂ (n + 1)).interior M) p, interiorsMap e (.inl x) = seamCollar c d e p →
       _root_.Orientation.map (Fin (n + 1))
           ((isLocalDiffeomorph_interiorsMap c d e hk (.inl x)).mfderivToContinuousLinearEquiv
-            one_ne_zero).toLinearEquiv ((interiorsOrientation o₁ o₂).orientationAt (.inl x)) =
+            one_ne_zero).toLinearEquiv ((o₁.interior.sum o₂.interior).orientationAt (.inl x)) =
         _root_.Orientation.map (Fin (n + 1))
           ((IsLocalDiffeomorph.of_le (isLocalDiffeomorph_seamCollar c d e) hk p
             ).mfderivToContinuousLinearEquiv
@@ -317,8 +310,8 @@ private theorem map_orientationAt_interiorsMap_inl_eq :
   have hρ : interiorsMap e ∘ (Sum.inl ∘ ψ) =ᶠ[𝓝 ⟨p, hp⟩] seamCollar c d e ∘ Subtype.val :=
     Eventually.of_forall fun q ↦ (seamCollar_eq_inl_depthPos c d e q.property.le).symm
   have hρ₁ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U)
-      (interiorsOrientation o₁ o₂) (Sum.inl ∘ ψ) ⟨p, hp⟩ :=
-    (isOrientationPreservingAt_glue_left _ _ _ _ _ _ _).comp
+      (o₁.interior.sum o₂.interior) (Sum.inl ∘ ψ) ⟨p, hp⟩ :=
+    (isOrientationPreservingAt_inl _ _ _).comp
       (isOrientationPreservingAt_interior_of_val (hval := hval))
   have hρ₂ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) (seamOrientation o₁)
       Subtype.val ⟨p, hp⟩ :=
@@ -338,7 +331,7 @@ private theorem map_orientationAt_interiorsMap_inr_eq
     ∀ (y : (𝓡∂ (n + 1)).interior N) p, interiorsMap e (.inr y) = seamCollar c d e p →
       _root_.Orientation.map (Fin (n + 1))
           ((isLocalDiffeomorph_interiorsMap c d e hk (.inr y)).mfderivToContinuousLinearEquiv
-            one_ne_zero).toLinearEquiv ((interiorsOrientation o₁ o₂).orientationAt (.inr y)) =
+            one_ne_zero).toLinearEquiv ((o₁.interior.sum o₂.interior).orientationAt (.inr y)) =
         _root_.Orientation.map (Fin (n + 1))
           ((IsLocalDiffeomorph.of_le (isLocalDiffeomorph_seamCollar c d e) hk p
             ).mfderivToContinuousLinearEquiv
@@ -363,8 +356,8 @@ private theorem map_orientationAt_interiorsMap_inr_eq
   have hρ : interiorsMap e ∘ (Sum.inr ∘ ψ) =ᶠ[𝓝 ⟨p, hp⟩] seamCollar c d e ∘ Subtype.val :=
     Eventually.of_forall fun q ↦ (seamCollar_eq_inr_depthNeg c d e (le_of_lt q.property)).symm
   have hρ₁ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U)
-      (interiorsOrientation o₁ o₂) (Sum.inr ∘ ψ) ⟨p, hp⟩ :=
-    (isOrientationPreservingAt_glue_right _ _ _ _ _ _ _).comp
+      (o₁.interior.sum o₂.interior) (Sum.inr ∘ ψ) ⟨p, hp⟩ :=
+    (isOrientationPreservingAt_inr _ _ _).comp
       (isOrientationPreservingAt_interior_of_val (hval := hval))
   have hρ₂ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) (seamOrientation o₁)
       Subtype.val ⟨p, hp⟩ :=
@@ -383,7 +376,7 @@ private theorem map_orientationAt_interiorsMap_eq
     ∀ a p, interiorsMap e a = seamCollar c d e p →
       _root_.Orientation.map (Fin (n + 1))
           ((isLocalDiffeomorph_interiorsMap c d e hk a).mfderivToContinuousLinearEquiv
-            one_ne_zero).toLinearEquiv ((interiorsOrientation o₁ o₂).orientationAt a) =
+            one_ne_zero).toLinearEquiv ((o₁.interior.sum o₂.interior).orientationAt a) =
         _root_.Orientation.map (Fin (n + 1))
           ((IsLocalDiffeomorph.of_le (isLocalDiffeomorph_seamCollar c d e) hk p
             ).mfderivToContinuousLinearEquiv
@@ -437,7 +430,7 @@ private theorem isOrientationPreservingAt_orientation_inl_of_mem_interior {x : M
     (isOrientationPreservingAt_glue_left _ _ _ _ _ _
       (Sum.inl (⟨x, hx⟩ : (𝓡∂ (n + 1)).interior M) :
         (𝓡∂ (n + 1)).interior M ⊕ (𝓡∂ (n + 1)).interior N)).comp
-      (isOrientationPreservingAt_glue_left _ _ _ _ _ _ (⟨x, hx⟩ : (𝓡∂ (n + 1)).interior M))
+      (isOrientationPreservingAt_inl _ _ (⟨x, hx⟩ : (𝓡∂ (n + 1)).interior M))
   exact h.of_comp_right (f := Subtype.val) (isOrientationPreservingAt_interior o₁ _)
     (((contMDiff_inl c d e).of_le hk).mdifferentiable one_ne_zero x)
 
@@ -470,7 +463,7 @@ private theorem isOrientationPreservingAt_orientation_inr_of_mem_interior {y : N
     (isOrientationPreservingAt_glue_left _ _ _ _ _ _
       (Sum.inr (⟨y, hy⟩ : (𝓡∂ (n + 1)).interior N) :
         (𝓡∂ (n + 1)).interior M ⊕ (𝓡∂ (n + 1)).interior N)).comp
-      (isOrientationPreservingAt_glue_right _ _ _ _ _ _ (⟨y, hy⟩ : (𝓡∂ (n + 1)).interior N))
+      (isOrientationPreservingAt_inr _ _ (⟨y, hy⟩ : (𝓡∂ (n + 1)).interior N))
   exact h.of_comp_right (f := Subtype.val) (isOrientationPreservingAt_interior o₂ _)
     (((contMDiff_inr c d e).of_le hk).mdifferentiable one_ne_zero y)
 
