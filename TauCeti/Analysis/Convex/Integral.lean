@@ -26,6 +26,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.CompletelyMonotone.Power
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Monotone
 import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 
@@ -102,6 +103,8 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
   `ConcaveOn.le_map_integral_of_upperSemicontinuousOn`: the concave counterparts.
 * `Convex.integral_mem_of_isOpen`: an integral against a probability measure of a function with
   values almost everywhere in an open convex set lies in that set.
+* `Convex.setAverage_mem_interior`: the barycenter of a convex set of positive finite Haar measure
+  is an interior point of the set.
 * `ConvexOn.map_integral_le_of_isOpen`, `ConcaveOn.le_map_integral_of_isOpen`: Jensen's
   inequality for integrals against a probability measure, for functions convex (or concave) and
   continuous on an open convex set.
@@ -255,6 +258,26 @@ theorem Convex.integral_mem_of_isOpen [IsProbabilityMeasure μ] (hs : Convex ℝ
   obtain ⟨x, hx, hx0⟩ := (hpos.and ((integral_eq_zero_iff_of_nonneg_ae
     (hpos.mono fun _ h ↦ h.le) ((integrable_const _).sub (φ.integrable_comp hfi))).1 hzero)).exists
   exact hx.ne' hx0
+
+/-- **The barycenter of a convex set is an interior point.** For an additive Haar measure `μ` on a
+finite-dimensional real normed space, the barycenter of a convex set of positive finite measure
+lies in its interior. The set need not be closed or Borel measurable. -/
+theorem Convex.setAverage_mem_interior {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] {s : Set E} (hs : Convex ℝ s) (h0 : μ s ≠ 0) (htop : μ s ≠ ∞) :
+    ⨍ x in s, x ∂μ ∈ interior s := by
+  have hb : Bornology.IsBounded s := (Measure.isBounded_iff_measure_ne_top_of_convex μ hs
+    (hs.addHaar_pos_iff_interior_nonempty.1 (pos_iff_ne_zero.2 h0))).2 htop
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 htop
+  have : NeZero (μ.restrict s) := ⟨by simpa using h0⟩
+  have hint : Integrable (fun x ↦ x) (μ.restrict s) := by
+    obtain ⟨R, hR⟩ := hb.exists_norm_le
+    exact .of_bound measurable_id.aestronglyMeasurable R
+      ((ae_restrict_mem₀ (hs.nullMeasurableSet μ)).mono hR)
+  rw [average_eq']
+  exact hs.interior.integral_mem_of_isOpen isOpen_interior
+    (Measure.ae_smul_measure (hs.ae_restrict_mem_interior μ) _)
+    (hint.smul_measure (by simpa using h0))
 
 /-- **Jensen's inequality** on open convex sets: if `g` is concave and continuous on an open convex
 set `s` and `f` sends `μ`-almost every point to `s`, then `∫ g ∘ f ≤ g (∫ f)` for a probability

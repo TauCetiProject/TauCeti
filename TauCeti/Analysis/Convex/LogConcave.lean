@@ -9,8 +9,11 @@ public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
--- Proof-only: convexity of powers and upgrading midpoint convexity via boundedness.
+-- Proof-only: continuity of concave functions, convexity of powers and upgrading midpoint
+-- convexity via boundedness.
+import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Convex.Intrinsic
@@ -56,6 +59,8 @@ the slices of a convex body, and are the objects of Vaaler's cube-slicing theore
   where the function is positive and finite.
 * `TauCeti.LogConcave.eq_top_of_mem_interior_support`: a log-concave function which takes the
   value `∞` is infinite on the interior of its support.
+* `TauCeti.LogConcave.continuousOn_interior_support`: a log-concave function on a
+  finite-dimensional space is continuous on the interior of its support.
 * `TauCeti.LogConcave.apply_le_apply_zero`: an even log-concave function is largest at the
   origin.
 * `TauCeti.LogConcave.mul_le_mul_add_sub`: on `ℝ`, `f s * f t ≤ f u * f (s + t - u)` for
@@ -183,6 +188,24 @@ theorem eq_top_of_mem_interior_support {G : Type*} [AddCommGroup G] [Module ℝ 
   · exact top_le_iff.1 h
   · simp only [ne_eq, ENNReal.rpow_eq_zero_iff, not_or, not_and]
     exact ⟨fun h0 ↦ absurd h0 hz, fun _ ↦ hb.le.not_gt⟩
+
+/-- A log-concave function on a finite-dimensional real normed space is continuous on the interior
+of its support, as a function with values in `[0, ∞]`. -/
+theorem continuousOn_interior_support {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [FiniteDimensional ℝ G] {f : G → ℝ≥0∞} (hf : LogConcave f) :
+    ContinuousOn f (interior (Function.support f)) := by
+  -- Either `f = ∞` on the whole interior, or `f` is finite there.
+  by_cases hinf : ∃ x ∈ interior (Function.support f), f x = ∞
+  · obtain ⟨x₀, -, hx₀⟩ := hinf
+    exact (continuousOn_const (c := ∞)).congr fun z hz ↦ hf.eq_top_of_mem_interior_support hx₀ hz
+  · push Not at hinf
+    -- `log f` is concave, hence continuous, so `f = ofReal (exp (log f))` is too.
+    have hlog := (hf.concaveOn_log_toReal hf.convex_support.interior
+      (fun _ hx ↦ interior_subset hx) hinf).continuousOn isOpen_interior
+    refine (ENNReal.continuous_ofReal.comp_continuousOn
+      (Real.continuous_exp.comp_continuousOn hlog)).congr fun x hx ↦ ?_
+    simp [Real.exp_log (ENNReal.toReal_pos (interior_subset hx) (hinf x hx)),
+      ENNReal.ofReal_toReal (hinf x hx)]
 
 end LogConcave
 
