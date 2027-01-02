@@ -95,16 +95,16 @@ theorem exists_forall_tsum_norm_comp_vecMul_le_dualAugmentedHeight
   have hH := dualAugmentedHeight_pos g
   calc B * ((ideleNorm (a * s) : ℝ≥0) : ℝ) ^ (-α)
       = B * ((((ideleNorm s : ℝ≥0) : ℝ)⁻¹) ^ α * ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α)) := by
-        rw [map_mul, Units.val_mul, NNReal.coe_mul, Real.mul_rpow ha.le hs0.le,
-          Real.rpow_neg hs0.le, Real.inv_rpow hs0.le, mul_comm (_ ^ (-α))]
+        simp only [map_mul, Units.val_mul, NNReal.coe_mul, Real.mul_rpow ha.le hs0.le,
+          Real.rpow_neg hs0.le, Real.inv_rpow hs0.le]
+        ring
     _ ≤ max B 0 * ((2 ^ finrank ℚ K * dualAugmentedHeight g ^ (2 * finrank ℚ K)) ^ α *
           ((ideleNorm a : ℝ≥0) : ℝ) ^ (-α)) := by
         gcongr
         exact le_max_left _ _
     _ = _ := by
-        rw [Real.mul_rpow (by positivity) (by positivity),
-          ← Real.rpow_natCast (dualAugmentedHeight g), ← Real.rpow_mul hH.le, Nat.cast_mul,
-          Nat.cast_ofNat]
+        rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_natCast_mul hH.le]
+        push_cast
         ring
 
 /-- For `f ∈ S(𝔸^ι)` and a real `α > #ι` there is `B` such that the theta function of `x ↦ f (x g)`

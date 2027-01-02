@@ -165,15 +165,20 @@ theorem mirabolicEisensteinContinuation_inverseTranspose (hΦ : Φ ∈ adelePiSc
       mirabolicEisensteinContinuation ν η Φ s g := by
   have hd : (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.2 (coe_ideleNorm_pos _).ne'
-  rw [mirabolicEisensteinContinuation_def ν η, ← adelePiThetaMellin_adelePiFourier ν
-    (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ), adelePiFourier_comp_vecMul_eq_const_mul,
-    adelePiThetaMellin_const_mul ν _ fun y ↦ adelePiFourier K ι Φ
-      (y ᵥ* (GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K])),
-    mul_normPow_inv_mul_normPow, ← mul_one_sub,
-    mirabolicEisensteinContinuation_def, GeneralLinearGroup.ideleNorm_det_inverseTranspose_cpow,
-    ← mul_assoc]
-  congr 1
-  rw [neg_sub, Complex.cpow_sub _ _ hd, Complex.cpow_one, div_eq_mul_inv]
+  have hχ : (η * normPow K (Fintype.card ι * s))⁻¹ * normPow K (Fintype.card ι) =
+      η⁻¹ * normPow K (Fintype.card ι * (1 - s)) := by
+    rw [mul_normPow_inv_mul_normPow, mul_one_sub]
+  -- the functional equation of the Mellin transform, with the Fourier transform taken out of `g`
+  have hF := adelePiThetaMellin_adelePiFourier ν (comp_vecMul_mem_adelePiSchwartzBruhat g hΦ)
+    (η * normPow K (Fintype.card ι * s))
+  rw [hχ, adelePiFourier_comp_vecMul_eq_const_mul, adelePiThetaMellin_const_mul ν _ fun y ↦
+    adelePiFourier K ι Φ (y ᵥ* (GeneralLinearGroup.inverseTranspose g : Matrix ι ι 𝔸[K]))] at hF
+  have hdet : (((ideleNorm (GeneralLinearGroup.det (GeneralLinearGroup.inverseTranspose g)) :
+      ℝ≥0) : ℝ) : ℂ) ^ (1 - s) = (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ) ^ s *
+        (((ideleNorm (GeneralLinearGroup.det g) : ℝ≥0) : ℝ) : ℂ)⁻¹ := by
+    rw [GeneralLinearGroup.ideleNorm_det_inverseTranspose_cpow, neg_sub, Complex.cpow_sub _ _ hd,
+      Complex.cpow_one, div_eq_mul_inv]
+  simp only [mirabolicEisensteinContinuation_def, ← hF, hdet, mul_assoc]
 
 end Algebra
 

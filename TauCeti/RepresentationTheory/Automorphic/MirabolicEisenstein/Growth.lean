@@ -47,6 +47,8 @@ vertical strips.
   `TauCeti.GlobalNumberFields.continuous_mirabolicEisensteinTail`,
   `TauCeti.GlobalNumberFields.exists_forall_norm_mirabolicEisensteinTail_le`: `T` is entire in `s`,
   continuous in `g`, and at most `C H(g) ^ N` uniformly for `s` in a vertical strip.
+* `TauCeti.GlobalNumberFields.exists_forall_norm_mirabolicEisensteinTail_add_tail_le`: the same
+  bound for the sum of the two functions `T` in the decomposition.
 * `TauCeti.GlobalNumberFields.continuous_mirabolicEisensteinContinuation`: `E` is continuous in `g`.
 * `TauCeti.GlobalNumberFields.exists_forall_norm_mirabolicEisensteinContinuation_le`: `E` is at most
   `C H(g) ^ N`, locally uniformly in `s` away from the possible poles.
@@ -106,13 +108,22 @@ theorem mirabolicEisensteinContinuation_eq_tail_add_tail_add
           (Φ 0 * polarTerm ν (η * normPow K (Fintype.card ι * s)))) := by
   have hd : (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.2 (coe_ideleNorm_pos _).ne'
-  rw [mirabolicEisensteinContinuation_def, adelePiThetaMellin_def,
-    adelePiFourier_comp_vecMul_eq_const_mul, mul_normPow_inv_mul_normPow, ← mul_one_sub,
-    adelePiThetaMellinTail_const_mul ν _ fun y ↦ adelePiFourier K ι Φ
-      (y ᵥ* (inverseTranspose g : Matrix ι ι 𝔸[K])), mirabolicEisensteinTail_def,
-    mirabolicEisensteinTail_def, ideleNorm_det_inverseTranspose_cpow, neg_sub, mul_assoc η,
-    ← normPow_add, ← sub_eq_add_neg, Complex.cpow_sub _ _ hd, Complex.cpow_one]
-  simp only [zero_vecMul]
+  have hχ : (η * normPow K (Fintype.card ι * s))⁻¹ * normPow K (Fintype.card ι) =
+      η⁻¹ * normPow K (Fintype.card ι * (1 - s)) := by
+    rw [mul_normPow_inv_mul_normPow, mul_one_sub]
+  have hχ' : η * normPow K (Fintype.card ι * s) * normPow K (-Fintype.card ι) =
+      η * normPow K (Fintype.card ι * s - Fintype.card ι) := by
+    rw [sub_eq_add_neg, normPow_add, mul_assoc η]
+  -- the part for the Fourier transform of `x ↦ Φ (x g)`, in terms of `𝓕 Φ`
+  have hF := adelePiThetaMellinTail_const_mul ν (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ)⁻¹
+    (fun y ↦ adelePiFourier K ι Φ (y ᵥ* (inverseTranspose g : Matrix ι ι 𝔸[K])))
+    (η⁻¹ * normPow K (Fintype.card ι * (1 - s)))
+  have hdet : (((ideleNorm (det (inverseTranspose g)) : ℝ≥0) : ℝ) : ℂ) ^ (1 - s) =
+      (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ (s - 1) := by
+    rw [ideleNorm_det_inverseTranspose_cpow, neg_sub]
+  simp only [mirabolicEisensteinContinuation_def, adelePiThetaMellin_def,
+    mirabolicEisensteinTail_def, adelePiFourier_comp_vecMul_eq_const_mul, hχ, hχ', hF, hdet,
+    Complex.cpow_sub _ _ hd, Complex.cpow_one, zero_vecMul]
   ring
 
 section Haar
@@ -155,6 +166,28 @@ theorem exists_forall_norm_mirabolicEisensteinTail_le (hΦ : Φ ∈ adelePiSchwa
     rw [shift_mul, shift_normPow]
     simpa using mul_le_mul_of_nonneg_left hs.2 (Nat.cast_nonneg _)
 
+/-- The sum of the two parts over `‖c‖ ≥ 1` in the decomposition
+`mirabolicEisensteinContinuation_eq_tail_add_tail_add` is at most `C H(g) ^ N` on every vertical
+strip `a ≤ Re s ≤ b`, for constants `C` and `N` which do not depend on `s` or `g`. -/
+theorem exists_forall_norm_mirabolicEisensteinTail_add_tail_le
+    (hΦ : Φ ∈ adelePiSchwartzBruhat K ι) (a b : ℝ) :
+    ∃ (C : ℝ) (N : ℕ), 0 ≤ C ∧ ∀ s : ℂ, s.re ∈ Set.Icc a b → ∀ g : GL ι 𝔸[K],
+      ‖mirabolicEisensteinTail ν η Φ s g +
+          mirabolicEisensteinTail ν η⁻¹ (adelePiFourier K ι Φ) (1 - s) (inverseTranspose g)‖ ≤
+        C * dualAugmentedHeight g ^ N := by
+  obtain ⟨C, N, hC, h⟩ := exists_forall_norm_mirabolicEisensteinTail_le ν η hΦ a b
+  obtain ⟨C', N', hC', h'⟩ := exists_forall_norm_mirabolicEisensteinTail_le ν η⁻¹
+    (adelePiFourier_mem_adelePiSchwartzBruhat hΦ) (1 - b) (1 - a)
+  refine ⟨C + C', N + N', by positivity, fun s hs g ↦ (norm_add_le _ _).trans ?_⟩
+  have hH := one_le_dualAugmentedHeight g
+  have hs' : (1 - s).re ∈ Set.Icc (1 - b) (1 - a) := by
+    rw [Complex.sub_re, Complex.one_re]
+    exact ⟨sub_le_sub_left hs.2 1, sub_le_sub_left hs.1 1⟩
+  have h2 := h' (1 - s) hs' (inverseTranspose g)
+  rw [dualAugmentedHeight_inverseTranspose] at h2
+  rw [add_mul]
+  exact add_le_add ((h s hs g).trans (by gcongr; omega)) (h2.trans (by gcongr; omega))
+
 /-! ### The Eisenstein series -/
 
 /-- **The continued mirabolic Eisenstein series is continuous in `g`.** -/
@@ -175,27 +208,20 @@ private theorem exists_forall_norm_mirabolicEisensteinContinuation_le_of_bounded
     (h1 : ∀ s ∈ S, ‖polarTerm ν (η * normPow K (Fintype.card ι * s - Fintype.card ι))‖ ≤ B) :
     ∃ (C : ℝ) (N : ℕ), 0 ≤ C ∧ ∀ s ∈ S, ∀ g : GL ι 𝔸[K],
       ‖mirabolicEisensteinContinuation ν η Φ s g‖ ≤ C * dualAugmentedHeight g ^ N := by
-  obtain ⟨C₁, N₁, hC₁, h₁⟩ := exists_forall_norm_mirabolicEisensteinTail_le ν η hΦ a b
-  obtain ⟨C₂, N₂, hC₂, h₂⟩ := exists_forall_norm_mirabolicEisensteinTail_le ν η⁻¹
-    (adelePiFourier_mem_adelePiSchwartzBruhat hΦ) (1 - b) (1 - a)
-  obtain ⟨C₃, N₃, hC₃, h₃⟩ := exists_forall_ideleNorm_det_rpow_le K ι (a - 1) b
-  refine ⟨C₁ + C₂ + (C₃ * (‖adelePiFourier K ι Φ 0‖ * max B 0) + C₃ * (‖Φ 0‖ * max B 0)),
-    N₁ + N₂ + N₃, by positivity, fun s hs g ↦ ?_⟩
+  obtain ⟨C₁, N₁, hC₁, h₁⟩ := exists_forall_norm_mirabolicEisensteinTail_add_tail_le ν η hΦ a b
+  obtain ⟨C₂, N₂, hC₂, h₂⟩ := exists_forall_ideleNorm_det_rpow_le K ι (a - 1) b
+  refine ⟨C₁ + (C₂ * (‖adelePiFourier K ι Φ 0‖ * max B 0) + C₂ * (‖Φ 0‖ * max B 0)),
+    N₁ + N₂, by positivity, fun s hs g ↦ ?_⟩
   have hH := one_le_dualAugmentedHeight g
   have hdet (t : ℂ) (ht : t.re ∈ Set.Icc (a - 1) b) :
       ‖(((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ t‖ ≤
-        C₃ * dualAugmentedHeight g ^ (N₁ + N₂ + N₃) := by
+        C₂ * dualAugmentedHeight g ^ (N₁ + N₂) := by
     rw [Complex.norm_cpow_eq_rpow_re_of_pos (coe_ideleNorm_pos _)]
-    exact (h₃ _ ht g).trans (by gcongr; omega)
+    exact (h₂ _ ht g).trans (by gcongr; omega)
   obtain ⟨hsa, hsb⟩ := hS s hs
-  rw [mirabolicEisensteinContinuation_eq_tail_add_tail_add, add_mul, add_mul, add_mul]
-  refine (norm_add₃_le ..).trans (add_le_add (add_le_add ?_ ?_) ((norm_sub_le _ _).trans
-    (add_le_add ?_ ?_)))
+  rw [mirabolicEisensteinContinuation_eq_tail_add_tail_add, add_mul, add_mul]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ((norm_sub_le _ _).trans (add_le_add ?_ ?_)))
   · exact (h₁ s ⟨hsa, hsb⟩ g).trans (by gcongr; omega)
-  · have h := h₂ (1 - s) (by
-      constructor <;> rw [Complex.sub_re, Complex.one_re] <;> linarith) (inverseTranspose g)
-    rw [dualAugmentedHeight_inverseTranspose] at h
-    exact h.trans (by gcongr; omega)
   · rw [norm_mul, norm_mul, mul_right_comm]
     gcongr
     · exact hdet _ ⟨by simpa using hsa, by rw [Complex.sub_re, Complex.one_re]; linarith⟩

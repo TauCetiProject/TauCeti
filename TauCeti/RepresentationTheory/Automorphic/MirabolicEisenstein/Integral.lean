@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Meromorphic.Order
 public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
 public import TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Continuation
-import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.Analysis.Meromorphic.Order
+import TauCeti.MeasureTheory.Integral.ModerateGrowth
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 import TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Growth
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
@@ -32,9 +32,9 @@ that of cusp forms. Here `F` and `μ` are arbitrary.
 
 Since `E(g, s)` has moderate growth in `g`, locally uniformly in `s`, the integral converges for
 every `s`, and inherits the analytic properties of `E`. It is meromorphic in `s`, and satisfies
-`I(1 - s; 𝓕 Φ, η⁻¹, F') = I(s; Φ, η, F)` with `F'(g) = F(ᵗg⁻¹)`. If `η` is nontrivial on the
-norm-one idele classes it is entire. If `η = ‖·‖ ^ w`, the only possible poles are simple poles at
-`-w / n` and `1 - w / n`, with residues
+`I(1 - s; 𝓕 Φ, η⁻¹, F', μ') = I(s; Φ, η, F, μ)` with `F'(g) = F(ᵗg⁻¹)` and `μ'` the image of `μ`
+under `g ↦ ᵗg⁻¹`. If `η` is nontrivial on the norm-one idele classes it is entire. If
+`η = ‖·‖ ^ w`, the only possible poles are simple poles at `-w / n` and `1 - w / n`, with residues
 
 `-κ Φ(0) / n ∫ F(g) |det g| ^ (-w / n) dμ(g)` and `κ 𝓕 Φ(0) / n ∫ F(g) |det g| ^ (-w / n) dμ(g)`,
 
@@ -65,8 +65,9 @@ contragredient of `π'`.
 * `TauCeti.GlobalNumberFields.tendsto_sub_mul_mirabolicEisensteinIntegral_neg_div`,
   `TauCeti.GlobalNumberFields.tendsto_sub_mul_mirabolicEisensteinIntegral_one_sub_div`: the
   residues.
-* `TauCeti.GlobalNumberFields.meromorphicOrderAt_mirabolicEisensteinIntegral_lt_zero_iff`: the
-  criterion for a pole at `1 - w / n`.
+* `TauCeti.GlobalNumberFields.meromorphicOrderAt_mirabolicEisensteinIntegral_neg_div_lt_zero_iff`,
+  `meromorphicOrderAt_mirabolicEisensteinIntegral_one_sub_div_lt_zero_iff` in the same namespace:
+  the criteria for a pole at `-w / n` and at `1 - w / n`.
 
 ## References
 
@@ -126,71 +127,36 @@ theorem mirabolicEisensteinIntegral_inverseTranspose (ν : Measure (IdeleClassGr
 
 variable {μ : Measure (GL ι 𝔸[K])} {F : GL ι 𝔸[K] → ℂ}
 
-/-! ### Integrals against functions of moderate growth -/
-
-omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [MeasurableSpace (GL ι 𝔸[K])]
-  [BorelSpace (GL ι 𝔸[K])] in
-private theorem norm_mul_le_const_mul_norm_height_pow_smul {g : GL ι 𝔸[K]} {y : ℂ} {C : ℝ} {N : ℕ}
-    (h : ‖y‖ ≤ C * dualAugmentedHeight g ^ N) (z : ℂ) :
-    ‖z * y‖ ≤ C * ‖dualAugmentedHeight g ^ N • z‖ := by
-  rw [norm_mul, norm_smul, Real.norm_of_nonneg (pow_nonneg (dualAugmentedHeight_pos g).le N),
-    mul_comm, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right h (norm_nonneg _)
-
-omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] in
-/-- If `F` times every power of the height is integrable, then `F` times every continuous function
-of moderate growth is integrable. -/
-private theorem integrable_mul_of_hasModerateGrowth
-    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) {G : GL ι 𝔸[K] → ℂ}
-    (hG : Continuous G) (h : HasModerateGrowth (dualAugmentedHeight : GL ι 𝔸[K] → ℝ) G) :
-    Integrable (fun g ↦ F g * G g) μ := by
-  obtain ⟨C, N, hCN⟩ := (HasModerateGrowth.iff_nat one_le_dualAugmentedHeight).1 h
-  have hFm : AEStronglyMeasurable F μ := by simpa using (hF 0).aestronglyMeasurable
-  exact ((hF N).norm.const_mul C).mono' (hFm.mul hG.aestronglyMeasurable) (.of_forall fun g ↦
-    norm_mul_le_const_mul_norm_height_pow_smul (hCN g) (F g))
-
-omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] in
-/-- If `F` times every power of the height is integrable, and `G s` is an entire family of
-continuous functions which is of moderate growth uniformly for `s` in vertical strips, then
-`∫ F G(s) dμ` is an entire function of `s`. -/
-private theorem differentiable_integral_mul
-    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ)
-    {G : ℂ → GL ι 𝔸[K] → ℂ} (hG : ∀ s, Continuous (G s)) (hd : ∀ g, Differentiable ℂ (G · g))
-    (h : ∀ a b : ℝ, ∃ (C : ℝ) (N : ℕ), 0 ≤ C ∧ ∀ s : ℂ, s.re ∈ Set.Icc a b → ∀ g,
-      ‖G s g‖ ≤ C * dualAugmentedHeight g ^ N) :
-    Differentiable ℂ fun s ↦ ∫ g, F g * G s g ∂μ := by
-  have hFm : AEStronglyMeasurable F μ := by simpa using (hF 0).aestronglyMeasurable
-  refine fun s ↦ (analyticOnNhd_integral_of_dominated (F := fun s g ↦ F g * G s g) isOpen_univ
-    (fun s _ ↦ hFm.mul (hG s).aestronglyMeasurable) (fun s _ ↦ ?_)
-    (.of_forall fun g ↦ ((hd g).const_mul _).differentiableOn) s trivial).differentiableAt
-  obtain ⟨C, N, -, hCN⟩ := h (s.re - 1) (s.re + 1)
-  exact ⟨Complex.re ⁻¹' Set.Icc (s.re - 1) (s.re + 1), Complex.continuous_re.continuousAt
-    (Icc_mem_nhds (by linarith) (by linarith)), _, (hF N).norm.const_mul C,
-    .of_forall fun g t ht ↦ norm_mul_le_const_mul_norm_height_pow_smul (hCN t ht g) (F g)⟩
+/-! ### The integrals of `F |det| ^ s` -/
 
 omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] in
 /-- If `F` times every power of the height is integrable, then `F |det| ^ s` is integrable for
 every `s`. -/
 theorem integrable_mul_ideleNorm_det_cpow
     (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) (s : ℂ) :
-    Integrable (fun g ↦ F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s) μ :=
-  integrable_mul_of_hasModerateGrowth hF (continuous_ideleNorm_det_cpow s)
-    ((hasModerateGrowth_ideleNorm_det_rpow s.re).of_norm_le fun g ↦ by
+    Integrable (fun g ↦ F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s) μ := by
+  have h : HasModerateGrowth (dualAugmentedHeight : GL ι 𝔸[K] → ℝ)
+      fun g ↦ (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s :=
+    (hasModerateGrowth_ideleNorm_det_rpow s.re).of_norm_le fun g ↦ by
       rw [Complex.norm_cpow_eq_rpow_re_of_pos (coe_ideleNorm_pos _)]
-      exact Real.le_norm_self _)
+      exact Real.le_norm_self _
+  simpa only [smul_eq_mul] using
+    h.integrable_smul (continuous_ideleNorm_det_cpow s).aestronglyMeasurable hF
 
 omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] in
 /-- If `F` times every power of the height is integrable, then `∫ F |det| ^ s dμ` is an entire
 function of `s`. -/
 theorem differentiable_integral_mul_ideleNorm_det_cpow
     (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) :
-    Differentiable ℂ fun s : ℂ ↦ ∫ g, F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s ∂μ :=
-  differentiable_integral_mul hF continuous_ideleNorm_det_cpow
-    (fun g ↦ differentiable_ideleNorm_cpow (det g)) fun a b ↦ by
-      obtain ⟨C, N, hC, h⟩ := exists_forall_ideleNorm_det_rpow_le K ι a b
-      refine ⟨C, N, hC, fun s hs g ↦ ?_⟩
-      rw [Complex.norm_cpow_eq_rpow_re_of_pos (coe_ideleNorm_pos _)]
-      exact h _ hs g
+    Differentiable ℂ fun s : ℂ ↦ ∫ g, F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s ∂μ := by
+  simp only [← smul_eq_mul]
+  refine differentiable_integral_smul_of_moderateGrowth hF
+    (fun s ↦ (continuous_ideleNorm_det_cpow s).aestronglyMeasurable) (fun a b ↦ ?_)
+    fun g ↦ differentiable_ideleNorm_cpow (det g)
+  obtain ⟨C, N, -, h⟩ := exists_forall_ideleNorm_det_rpow_le K ι a b
+  refine ⟨C, N, fun s hs g ↦ ?_⟩
+  rw [Complex.norm_cpow_eq_rpow_re_of_pos (coe_ideleNorm_pos _)]
+  exact h _ hs g
 
 /-! ### Continuation -/
 
@@ -202,9 +168,10 @@ Eisenstein series, if `F` times every power of the height is integrable. -/
 theorem integrable_mul_mirabolicEisensteinContinuation (η : HeckeCharacter K)
     (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)
     (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) (s : ℂ) :
-    Integrable (fun g ↦ F g * mirabolicEisensteinContinuation ν η Φ s g) μ :=
-  integrable_mul_of_hasModerateGrowth hF (continuous_mirabolicEisensteinContinuation ν η hΦ s)
-    (hasModerateGrowth_mirabolicEisensteinContinuation ν η hΦ s)
+    Integrable (fun g ↦ F g * mirabolicEisensteinContinuation ν η Φ s g) μ := by
+  simpa only [smul_eq_mul] using
+    (hasModerateGrowth_mirabolicEisensteinContinuation ν η hΦ s).integrable_smul
+      (continuous_mirabolicEisensteinContinuation ν η hΦ s).aestronglyMeasurable hF
 
 omit [BorelSpace (GL ι 𝔸[K])] in
 /-- In the range of absolute convergence `n < σ + n Re s` of the mirabolic Eisenstein series, where
@@ -241,24 +208,19 @@ theorem differentiable_mirabolicEisensteinIntegral_sub (η : HeckeCharacter K)
   have hT' (s : ℂ) := (continuous_mirabolicEisensteinTail ν η⁻¹ hΦ' (1 - s)).comp
     (continuous_inverseTranspose (n := ι) (R := 𝔸[K]))
   -- the two parts of `E` over `‖c‖ ≥ 1` are entire and grow moderately, uniformly in strips
-  have h := differentiable_integral_mul hF (G := fun s g ↦ mirabolicEisensteinTail ν η Φ s g +
+  have h := differentiable_integral_smul_of_moderateGrowth hF
+    (G := fun s g ↦ mirabolicEisensteinTail ν η Φ s g +
       mirabolicEisensteinTail ν η⁻¹ (adelePiFourier K ι Φ) (1 - s) (inverseTranspose g))
-    (fun s ↦ (hT s).add (hT' s))
-    (fun g ↦ (differentiable_mirabolicEisensteinTail ν η hΦ g).add
+    (fun s ↦ ((hT s).add (hT' s)).aestronglyMeasurable)
+    (fun a b ↦ by
+      obtain ⟨C, N, -, h⟩ := exists_forall_norm_mirabolicEisensteinTail_add_tail_le ν η hΦ a b
+      exact ⟨C, N, h⟩)
+    fun g ↦ (differentiable_mirabolicEisensteinTail ν η hΦ g).add
       ((differentiable_mirabolicEisensteinTail ν η⁻¹ hΦ' (inverseTranspose g)).fun_comp
-        (by fun_prop : Differentiable ℂ fun s : ℂ ↦ 1 - s))) fun a b ↦ by
-      obtain ⟨C, N, hC, h⟩ := exists_forall_norm_mirabolicEisensteinTail_le ν η hΦ a b
-      obtain ⟨C', N', hC', h'⟩ :=
-        exists_forall_norm_mirabolicEisensteinTail_le ν η⁻¹ hΦ' (1 - b) (1 - a)
-      refine ⟨C + C', N + N', by positivity, fun s hs g ↦ (norm_add_le _ _).trans ?_⟩
-      have hH := one_le_dualAugmentedHeight g
-      have h2 := h' (1 - s) (by
-        constructor <;> rw [Complex.sub_re, Complex.one_re] <;> linarith [hs.1, hs.2])
-          (inverseTranspose g)
-      rw [dualAugmentedHeight_inverseTranspose] at h2
-      rw [add_mul]
-      exact add_le_add ((h s hs g).trans (by gcongr; omega)) (h2.trans (by gcongr; omega))
-  convert h using 2 with s
+        (by fun_prop : Differentiable ℂ fun s : ℂ ↦ 1 - s))
+  simp only [smul_eq_mul] at h
+  convert h using 1
+  funext s
   have i1 := integrable_mul_ideleNorm_det_cpow hF (s - 1)
   have i2 := integrable_mul_ideleNorm_det_cpow hF s
   rw [mirabolicEisensteinIntegral_def, ← integral_const_mul, ← integral_const_mul,
@@ -391,11 +353,27 @@ theorem tendsto_sub_mul_mirabolicEisensteinIntegral_one_sub_div (w : ℂ)
   rw [h1] at h
   exact h.congr fun s ↦ by rw [hIA]; ring
 
-/-- **The criterion for a pole.** For `η = ‖·‖ ^ w` and `n = #ι`, the integral
+/-- **The criterion for a pole at `-w / n`.** For `η = ‖·‖ ^ w` and `n = #ι`, the integral
+`∫ F(g) E(g, s) dμ(g)` has a pole at `s = -w / n` if and only if `Φ(0) ≠ 0` and the period
+`∫ F |det| ^ (-w / n) dμ` is not zero. The pole is then simple, by
+`tendsto_sub_mul_mirabolicEisensteinIntegral_neg_div`. For empty `ι` the integral is zero. -/
+theorem meromorphicOrderAt_mirabolicEisensteinIntegral_neg_div_lt_zero_iff [Nonempty ι] (w : ℂ)
+    (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)
+    (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) :
+    meromorphicOrderAt (mirabolicEisensteinIntegral ν μ (normPow K w) Φ F)
+        (-w / Fintype.card ι) < 0 ↔
+      Φ 0 ≠ 0 ∧
+        ∫ g, F g * (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ (-w / Fintype.card ι) ∂μ ≠ 0 := by
+  have hI := meromorphic_mirabolicEisensteinIntegral ν (normPow K w) hΦ hF (-w / Fintype.card ι)
+  rw [hI.meromorphicOrderAt_lt_zero_iff_of_tendsto_sub_smul
+    (tendsto_sub_mul_mirabolicEisensteinIntegral_neg_div ν w hΦ hF)]
+  simp [ν.ideleClassNormOneVolume_pos.ne', not_or]
+
+/-- **The criterion for a pole at `1 - w / n`.** For `η = ‖·‖ ^ w` and `n = #ι`, the integral
 `∫ F(g) E(g, s) dμ(g)` has a pole at `s = 1 - w / n` if and only if `𝓕 Φ(0) ≠ 0` and the period
 `∫ F |det| ^ (-w / n) dμ` is not zero. The pole is then simple, by
 `tendsto_sub_mul_mirabolicEisensteinIntegral_one_sub_div`. For empty `ι` the integral is zero. -/
-theorem meromorphicOrderAt_mirabolicEisensteinIntegral_lt_zero_iff [Nonempty ι] (w : ℂ)
+theorem meromorphicOrderAt_mirabolicEisensteinIntegral_one_sub_div_lt_zero_iff [Nonempty ι] (w : ℂ)
     (hΦ : Φ ∈ adelePiSchwartzBruhat K ι)
     (hF : ∀ N : ℕ, Integrable (fun g ↦ dualAugmentedHeight g ^ N • F g) μ) :
     meromorphicOrderAt (mirabolicEisensteinIntegral ν μ (normPow K w) Φ F)

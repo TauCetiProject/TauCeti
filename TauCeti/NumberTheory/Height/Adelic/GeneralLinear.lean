@@ -250,9 +250,7 @@ theorem hasModerateGrowth_ideleNorm_det_rpow (r : ℝ) :
   · have h2 := (h1.comp (φ := fun g ↦ g⁻¹) (F := dualAugmentedHeight)
       (by simpa only [Function.comp_def, dualAugmentedHeight_inv] using .height h0) h0).rpow_const
         h0 (neg_nonneg.2 hr)
-    refine h2.of_norm_le fun g ↦ le_of_eq ?_
-    rw [Function.comp_apply, map_inv, map_inv, Units.val_inv_eq_inv_val, NNReal.coe_inv,
-      Real.inv_rpow (NNReal.coe_nonneg _), ← Real.rpow_neg (NNReal.coe_nonneg _), neg_neg]
+    exact h2.of_norm_le fun g ↦ by simp [Real.rpow_neg, Real.inv_rpow]
 
 variable (K ι) in
 /-- The powers `|det g| ^ r` with `r` in a bounded interval are at most `C H(g) ^ N`, with the same

@@ -280,9 +280,13 @@ theorem differentiable_adelePiThetaMellin_sub (hf : f ∈ adelePiSchwartzBruhat 
     ((differentiable_adelePiThetaMellinTail ν (adelePiFourier_mem_adelePiSchwartzBruhat hf)
       (χ⁻¹ * normPow K (Fintype.card ι))).comp differentiable_neg)
   convert h using 2 with s
-  rw [adelePiThetaMellin, mul_normPow_inv_mul_normPow, mul_assoc χ, ← normPow_add, ← sub_eq_add_neg,
-    add_sub_cancel_right]
-  simp only [Pi.add_apply, Function.comp_apply, mul_assoc χ⁻¹, ← normPow_add, ← sub_eq_add_neg]
+  have h1 : (χ * normPow K s)⁻¹ * normPow K (Fintype.card ι) =
+      χ⁻¹ * normPow K (Fintype.card ι) * normPow K (-s) := by
+    rw [mul_normPow_inv_mul_normPow, sub_eq_add_neg, normPow_add, mul_assoc χ⁻¹]
+  have h2 : χ * normPow K s * normPow K (-Fintype.card ι) =
+      χ * normPow K (s - Fintype.card ι) := by
+    rw [sub_eq_add_neg, normPow_add, mul_assoc χ]
+  simp only [Pi.add_apply, Function.comp_apply, adelePiThetaMellin, h1, h2, add_sub_cancel_right]
 
 /-- `Λ(f, χ ‖·‖ ^ s)` is a meromorphic function of `s`. -/
 theorem meromorphic_adelePiThetaMellin (hf : f ∈ adelePiSchwartzBruhat K ι)
