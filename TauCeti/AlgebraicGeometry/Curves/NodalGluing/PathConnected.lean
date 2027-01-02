@@ -67,7 +67,7 @@ private lemma exists_path_of_flag [∀ i, PathConnectedSpace (X i)] (f : Flag)
 
 /-- **Any two points of the glued curve are joined by a path** when the components are
 path-connected and the dual graph (with undirected edges) is connected. -/
-theorem exists_path_gluedCurve [Nonempty ι] [∀ i, PathConnectedSpace (X i)]
+theorem exists_path_gluedCurve [∀ i, PathConnectedSpace (X i)]
     (hconn : ∀ i j, Relation.EqvGen (componentRel d) i j)
     (x y : GluedCurve d) : Nonempty (Path x y) := by
   induction x using Quotient.inductionOn with

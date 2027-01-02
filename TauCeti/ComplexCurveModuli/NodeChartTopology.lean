@@ -47,22 +47,22 @@ namespace TauCeti.ComplexCurveModuli
 
 /-- The underlying points of the node chart `xy = s(b)` over a base `B`: the points
 `(b, x, y) ∈ B × ℂ × ℂ` with `x * y = s b`. -/
-abbrev NodeChart (B : Type*) [TopologicalSpace B] (s : B → ℂ) :=
+abbrev NodeChart (B : Type*) (s : B → ℂ) :=
   {p : B × (ℂ × ℂ) // p.2.1 * p.2.2 = s p.1}
 
 /-- Projection of the node chart to its base. -/
-def nodeProjection {B : Type*} [TopologicalSpace B] {s : B → ℂ} (p : NodeChart B s) : B :=
+def nodeProjection {B : Type*} {s : B → ℂ} (p : NodeChart B s) : B :=
   p.val.1
 
 /-- The projection of the node chart to its base, as a function equality. -/
 @[simp]
-theorem nodeProjection_apply {B : Type*} [TopologicalSpace B] {s : B → ℂ}
+theorem nodeProjection_apply {B : Type*} {s : B → ℂ}
     (p : NodeChart B s) : nodeProjection p = p.val.1 :=
   (rfl)
 
 /-- The projection of the node chart to its base is continuous. -/
 theorem continuous_nodeProjection {B : Type*} [TopologicalSpace B] {s : B → ℂ} :
-    Continuous (@nodeProjection B _ s) :=
+    Continuous (@nodeProjection B s) :=
   continuous_fst.comp continuous_subtypeVal
 
 /-- The equation defining `NodeChart` is closed when `s` is continuous (the target `ℂ` is
@@ -76,11 +76,11 @@ theorem isClosed_nodeEquation {B : Type*} [TopologicalSpace B]
   exact isClosed_eq hxy hbase
 
 /-- The fibre of `NodeChart` over `b`: the plane curve `xy = s(b)`. -/
-abbrev NodeFiber {B : Type*} [TopologicalSpace B] (s : B → ℂ) (b : B) :=
+abbrev NodeFiber {B : Type*} (s : B → ℂ) (b : B) :=
   {z : ℂ × ℂ // z.1 * z.2 = s b}
 
 /-- The points of the node chart over `b` are the points of the plane curve `xy = s(b)`. -/
-def nodeFiberEquiv {B : Type*} [TopologicalSpace B] {s : B → ℂ} (b : B) :
+def nodeFiberEquiv {B : Type*} {s : B → ℂ} (b : B) :
     {p : NodeChart B s // nodeProjection p = b} ≃ NodeFiber s b where
   toFun p := by
     rcases p with ⟨⟨⟨b', z⟩, hz⟩, hp⟩
@@ -99,11 +99,11 @@ def nodeFiberEquiv {B : Type*} [TopologicalSpace B] {s : B → ℂ} (b : B) :
 
 /-- The topological fibre product of a base map `f : C → B` with the projection of the node chart
 over `B`. -/
-abbrev NodePullback {B C : Type*} [TopologicalSpace B] [TopologicalSpace C]
+abbrev NodePullback {B C : Type*}
     (s : B → ℂ) (f : C → B) :=
   {q : C × NodeChart B s // f q.1 = nodeProjection q.2}
 
-private def nodePullbackToFun {B C : Type*} [TopologicalSpace B] [TopologicalSpace C]
+private def nodePullbackToFun {B C : Type*}
     {s : B → ℂ} (f : C → B) : NodePullback s f → NodeChart C (s ∘ f) :=
   fun q => by
     refine ⟨(q.val.1, q.val.2.val.2), ?_⟩
@@ -114,7 +114,7 @@ private def nodePullbackToFun {B C : Type*} [TopologicalSpace B] [TopologicalSpa
     rw [← hb] at hz
     exact hz
 
-private def nodePullbackInvFun {B C : Type*} [TopologicalSpace B] [TopologicalSpace C]
+private def nodePullbackInvFun {B C : Type*}
     {s : B → ℂ} (f : C → B) : NodeChart C (s ∘ f) → NodePullback s f :=
   fun p => by
     refine ⟨(p.val.1, ⟨(f p.val.1, p.val.2), ?_⟩), rfl⟩
@@ -187,17 +187,17 @@ abbrev nodePullbackEquiv {B C : Type*} [TopologicalSpace B] [TopologicalSpace C]
   (nodePullbackHomeomorph f hf).toEquiv
 
 /-- The first branch of the fibre over `b`: its points on the axis `y = 0`. -/
-def leftNodeBranch {B : Type*} [TopologicalSpace B] {s : B → ℂ} (b : B) :
+def leftNodeBranch {B : Type*} {s : B → ℂ} (b : B) :
     Set (NodeFiber s b) :=
   {z | z.val.2 = 0}
 
 /-- The second branch of the fibre over `b`: its points on the axis `x = 0`. -/
-def rightNodeBranch {B : Type*} [TopologicalSpace B] {s : B → ℂ} (b : B) :
+def rightNodeBranch {B : Type*} {s : B → ℂ} (b : B) :
     Set (NodeFiber s b) :=
   {z | z.val.1 = 0}
 
 /-- Over a zero of the smoothing function, the two branches cover the fibre. -/
-theorem centralNodeBranches_cover {B : Type*} [TopologicalSpace B] {s : B → ℂ}
+theorem centralNodeBranches_cover {B : Type*} {s : B → ℂ}
     (b : B) (hs : s b = 0) :
     leftNodeBranch (s := s) b ∪ rightNodeBranch (s := s) b = Set.univ := by
   ext z
@@ -209,7 +209,7 @@ theorem centralNodeBranches_cover {B : Type*} [TopologicalSpace B] {s : B → �
   · exact Or.inl hy
 
 /-- The two branches meet only in the node `(0, 0)`. -/
-theorem centralNodeBranches_inter {B : Type*} [TopologicalSpace B] {s : B → ℂ}
+theorem centralNodeBranches_inter {B : Type*} {s : B → ℂ}
     (b : B) :
     leftNodeBranch (s := s) b ∩ rightNodeBranch (s := s) b =
       {z : NodeFiber s b | z.val = (0, 0)} := by
@@ -224,14 +224,14 @@ theorem centralNodeBranches_inter {B : Type*} [TopologicalSpace B] {s : B → �
     · exact congrArg Prod.fst h
 
 /-- Compatible maps to the two legs induce a map to the topological fibre product. -/
-def nodePullbackLift {B C P : Type*} [TopologicalSpace B] [TopologicalSpace C]
+def nodePullbackLift {B C P : Type*}
     {s : B → ℂ} {f : C → B} (g : P → C) (h : P → NodeChart B s)
     (comm : ∀ p, f (g p) = nodeProjection (h p)) : P → NodePullback s f :=
   fun p => ⟨(g p, h p), comm p⟩
 
 /-- The lift to the fibre product is the pair of its two components. -/
 @[simp]
-theorem nodePullbackLift_apply {B C P : Type*} [TopologicalSpace B] [TopologicalSpace C]
+theorem nodePullbackLift_apply {B C P : Type*}
     {s : B → ℂ} {f : C → B} (g : P → C) (h : P → NodeChart B s)
     (comm : ∀ p, f (g p) = nodeProjection (h p)) (p : P) :
     nodePullbackLift g h comm p = ⟨(g p, h p), comm p⟩ :=
@@ -247,7 +247,7 @@ theorem continuous_nodePullbackLift {B C P : Type*} [TopologicalSpace B]
   (hg.prodMk hh).subtype_mk _
 
 /-- The induced map is the only map with the two given projections. -/
-theorem nodePullbackLift_unique {B C P : Type*} [TopologicalSpace B] [TopologicalSpace C]
+theorem nodePullbackLift_unique {B C P : Type*}
     {s : B → ℂ} {f : C → B} (g : P → C) (h : P → NodeChart B s)
     (comm : ∀ p, f (g p) = nodeProjection (h p))
     (q : P → NodePullback s f)

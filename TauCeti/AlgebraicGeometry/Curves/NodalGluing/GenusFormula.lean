@@ -86,7 +86,6 @@ theorem arithmeticGenus_dualGraphSurfaceGenus_add_card (m : Marking d L) :
 
 /-- **Smoothing preserves the genus formula**: smoothing a set of edges of the dual graph labelled
 by topological component genera does not change the arithmetic genus. -/
-@[simp]
 theorem arithmeticGenus_smoothing_dualGraphSurfaceGenus (m : Marking d L)
     (S : Finset (dualGraphSurfaceGenus m).Edge) :
     ((dualGraphSurfaceGenus m).smoothing S).arithmeticGenus =
