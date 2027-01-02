@@ -58,9 +58,8 @@ law in `Quadratic/Ramification.lean`: a prime coprime to `2` divides it exactly 
 * `TauCeti.Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one`:
   `2 ∤ fundamentalDiscriminant d ↔ d ≡ 1 (mod 4)` (`2` is unramified exactly then).
 * `TauCeti.Multiquadratic.dvd_fundamentalDiscriminant`: `d ∣ fundamentalDiscriminant d`.
-* `TauCeti.Multiquadratic.dvd_fundamentalDiscriminant_or_of_dvd_squarefreePart_mul`: a prime
-  dividing the fundamental discriminant of the squarefree part of `d e` divides that of `d` or that
-  of `e`.
+* `Prime.dvd_fundamentalDiscriminant_or_of_dvd_squarefreePart_mul`: a prime dividing the fundamental
+  discriminant of the squarefree part of `d e` divides that of `d` or that of `e`.
 * `TauCeti.Multiquadratic.not_dvd_of_isCoprime_fundamentalDiscriminant`,
   `TauCeti.Multiquadratic.emod_four_eq_one_of_isCoprime_fundamentalDiscriminant`: if the
   fundamental discriminants of `a` and `c` are coprime, then `a` and `c` have no common prime
@@ -282,8 +281,8 @@ theorem dvd_fundamentalDiscriminant (d : ℤ) : d ∣ fundamentalDiscriminant d 
 /-- A prime dividing the fundamental discriminant of the squarefree part of `d e` divides the
 fundamental discriminant of `d` or that of `e`. For squarefree `d` and `e`, this says that a prime
 that ramifies in `ℚ(√(d e))` ramifies in `ℚ(√d)` or in `ℚ(√e)`. -/
-theorem dvd_fundamentalDiscriminant_or_of_dvd_squarefreePart_mul {d e p : ℤ} (hp : Prime p)
-    (h : p ∣ fundamentalDiscriminant ((d : ℚ) * e).squarefreePart) :
+theorem _root_.Prime.dvd_fundamentalDiscriminant_or_of_dvd_squarefreePart_mul {d e p : ℤ}
+    (hp : Prime p) (h : p ∣ fundamentalDiscriminant ((d : ℚ) * e).squarefreePart) :
     p ∣ fundamentalDiscriminant d ∨ p ∣ fundamentalDiscriminant e := by
   obtain ⟨b, -, hb⟩ := Rat.exists_intCast_eq_squarefreePart_mul_sq (d * e)
   rw [Int.cast_mul] at hb

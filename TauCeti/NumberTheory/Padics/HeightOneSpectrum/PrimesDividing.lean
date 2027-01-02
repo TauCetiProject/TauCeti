@@ -19,10 +19,11 @@ products over the nonzero prime ideals dividing `(p)`, such as products of local
 In a Dedekind domain, `PrimesDividingNat.equivLiesOver` lets us reindex these products by
 the nonzero primes above `p` when `p` is prime. If this prime is nonzero in `R`,
 `card_primesDividingNat` counts all the primes above it, including when the map from `ℤ`
-to `R` has a kernel. In the other direction, for `R` integral over `ℤ`,
-`finprod_primes_finprod_natCast_mem_asIdeal` groups a product over all nonzero prime ideals of `R`
-by the rational primes below them. For a rational prime `p` and any ring of integers `R` of `ℚ`,
-`PrimesDividingNat.ratPrimePlace R p` is the unique prime divisor of `(p)` in `R`.
+to `R` has a kernel. In the other direction, for a domain `R` integral over `ℤ`,
+`finprod_primes_finprod_natCast_mem_asIdeal` groups a finitely supported product over the nonzero
+prime ideals of `R` by the rational primes below them. For a rational prime `p` and any ring of
+integers `R` of `ℚ`, `PrimesDividingNat.ratPrimePlace R p` is the unique prime divisor of `(p)` in
+`R`.
 
 The rational prime construction adapts the Tau Ceti contributors' work in
 [Tau Ceti #65190](https://github.com/TauCetiProject/TauCeti/pull/65190).

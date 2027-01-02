@@ -48,8 +48,9 @@ property of the Hilbert symbol of a local field, not of the conic sign over an a
 * `TauCeti.conicSymbol_zero_left_eq_one_iff`, `TauCeti.conicSymbol_zero_right_eq_one_iff`: over a
   field, a conic with one coefficient zero has a point exactly when the other is a nonzero square.
 * `TauCeti.conicSymbol_eq_one_iff_exists_eq_sq_sub_mul_sq`: the norm criterion.
-* `TauCeti.conicSymbol_mul_right_eq_one`: over a field with `2 ≠ 0`, if the signs at `(r, s)` and
-  `(r, t)` are `1`, so is the sign at `(r, st)`.
+* `TauCeti.conicSymbol_mul_right_eq_one`, `TauCeti.conicSymbol_mul_left_eq_one`: over a field with
+  `2 ≠ 0`, if the signs at `(r, s)` and `(r, t)` are `1`, so is the sign at `(r, st)`, and likewise
+  in the first coefficient.
 * `TauCeti.conicSymbol_eq_hilbertSymbol`: agreement with the norm-equation Hilbert symbol on units.
 * `TauCeti.conicSymbol_neg_self_mul`: over a field with `2 ≠ 0`, the signs at `(r, -rs)` and
   `(r, s)` agree for `r ≠ 0`.
@@ -215,6 +216,13 @@ theorem conicSymbol_mul_right_eq_one (h2 : (2 : F) ≠ 0) {r s t : F} (hs : coni
   obtain ⟨x, y, rfl⟩ := hs
   obtain ⟨x', y', rfl⟩ := ht
   exact ⟨x * x' + r * y * y', x * y' + x' * y, by ring⟩
+
+/-- In a field with `2 ≠ 0`, if the conics `r x² + t y² = 1` and `s x² + t y² = 1` have points, so
+does `r s x² + t y² = 1`. -/
+theorem conicSymbol_mul_left_eq_one (h2 : (2 : F) ≠ 0) {r s t : F} (hr : conicSymbol F r t = 1)
+    (hs : conicSymbol F s t = 1) : conicSymbol F (r * s) t = 1 := by
+  rw [conicSymbol_comm] at hr hs ⊢
+  exact conicSymbol_mul_right_eq_one h2 hr hs
 
 /-- On units of a field with `2 ≠ 0`, the conic sign is the norm-equation Hilbert symbol. -/
 theorem conicSymbol_eq_hilbertSymbol (h2 : (2 : F) ≠ 0) (r s : Fˣ) :

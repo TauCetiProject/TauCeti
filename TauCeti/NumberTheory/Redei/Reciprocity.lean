@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Redei.MinimalRamification
 public import TauCeti.NumberTheory.Redei.Symbol
 import TauCeti.Data.ZMod.IntUnitsPower
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.PrimesDividing
 import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
@@ -43,10 +44,9 @@ depends only on `(a, b, c)`. The symbol is additive in `c` by definition
   the symbol is invariant under all permutations of `(a, b, c)`.
 * `TauCeti.IsRedeiAdmissible.redeiValue_eq_of_isMinRamified`: the symbol does not depend on the
   minimally ramified field.
-* `TauCeti.IsRedeiAdmissible.squarefreePart_mul`: if `(a, b, c)` and `(a, b', c)` are admissible, so
-  is `(a, b'', c)`, for the squarefree part `b'' ≠ 1` of `b b'`.
-* `TauCeti.IsRedeiAdmissible.redeiValue_eq_add`: linearity in the middle
-  argument, `[a, b'', c] = [a, b, c] + [a, b', c]`.
+* `TauCeti.IsRedeiAdmissible.redeiValue_eq_add`: linearity in the middle argument,
+  `[a, b'', c] = [a, b, c] + [a, b', c]` for the squarefree part `b'' ≠ 1` of `b b'`. The triple
+  `(a, b'', c)` is admissible by `TauCeti.IsRedeiAdmissible.squarefreePart_mul`.
 
 ## References
 
@@ -91,17 +91,14 @@ private theorem finprod_neg_one_uzpow_localDefect (F F' : Type*) [Field F] [Fiel
     have hpb : ¬(p : ℤ) ∣ b := fun h ↦ hdvd (h.mul_right c)
     have hpc : ¬(p : ℤ) ∣ c := fun h ↦ hdvd (h.mul_left b)
     exact hp (by simp [localDefect, hpb, hpc])
-  have hsum {d : ℤ} (hd : d ≠ 0) (hds : d ∣ b * c) (g : ℕ → ZMod 2) :
+  have hsum {d : ℤ} (hds : d ∣ b * c) (g : ℕ → ZMod 2) :
       ∑ p ∈ s, (if (p : ℤ) ∣ d then g p else 0) = ∑ p ∈ d.natAbs.primeFactors, g p := by
-    rw [← Finset.sum_filter]
-    refine Finset.sum_congr (Finset.ext fun p ↦ ?_) fun _ _ ↦ rfl
-    have h := Int.natAbs_dvd_natAbs.mpr hds
-    simp only [s, Finset.mem_filter, Nat.mem_primeFactors, Int.natCast_dvd]
-    exact ⟨fun h ↦ ⟨h.1.1, h.2, by simpa⟩,
-      fun h' ↦ ⟨⟨h'.1, h'.2.1.trans h, by simp [hb, hc]⟩, h'.2.1⟩⟩
+    simp_rw [Int.natCast_dvd]
+    rw [← Finset.sum_filter, Nat.primeFactors_filter_dvd_of_dvd (by simp [hb, hc])
+      (Int.natAbs_dvd_natAbs.mpr hds)]
   rw [hs, Finset.prod_uzpow_eq_uzpow_sum, ← uzpow_add]
-  simp only [localDefect, Finset.sum_add_distrib, hsum hc (dvd_mul_left c b),
-    hsum hb (dvd_mul_right b c), redeiValue_def]
+  simp only [localDefect, Finset.sum_add_distrib, hsum (dvd_mul_left c b),
+    hsum (dvd_mul_right b c), redeiValue_def]
   congr 1
   ring
 
@@ -128,7 +125,8 @@ theorem redeiValue_eq_swap_right (h : IsRedeiAdmissible a b c) (hF : IsMinRamifi
   have hL : Module.finrank ℚ ℚ⟮sa⟯ = 2 :=
     TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare hsa ha
   let α : ℚ⟮sa⟯ := AdjoinSimple.gen ℚ sa
-  have hα : α ^ 2 = algebraMap ℚ ℚ⟮sa⟯ a := Subtype.ext hsa
+  have hα : α ^ 2 = algebraMap ℚ ℚ⟮sa⟯ a :=
+    _root_.IntermediateField.AdjoinSimple.gen_pow_eq_algebraMap_iff.mpr hsa
   let β : ℚ⟮sa⟯ˣ := Units.mk0 _ (algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq hα ha
     (Int.cast_ne_zero.mpr h.squarefree₂.ne_zero) (hF.isConicFieldOf.z_ne_zero ha) hpt)
   let γ : ℚ⟮sa⟯ˣ := Units.mk0 _ (algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq hα ha
@@ -175,41 +173,6 @@ theorem redeiValue_eq_of_isMinRamified (h : IsRedeiAdmissible a b c) (hF : IsMin
   rw [h.redeiValue_eq_swap_right hF hM, h.redeiValue_eq_swap_right hF' hM]
 
 /-! ### Linearity -/
-
-/-- **Admissibility is multiplicative in the middle argument.** If `(a, b, c)` and `(a, b', c)` are
-admissible and the squarefree part `b''` of `b b'` is not `1`, then `(a, b'', c)` is admissible. -/
-theorem squarefreePart_mul {b' : ℤ} (h : IsRedeiAdmissible a b c) (h' : IsRedeiAdmissible a b' c)
-    (hbb' : ((b : ℚ) * b').squarefreePart ≠ 1) :
-    IsRedeiAdmissible a ((b : ℚ) * b').squarefreePart c := by
-  have h0 : (b : ℚ) * b' ≠ 0 :=
-    mul_ne_zero (Int.cast_ne_zero.mpr h.squarefree₂.ne_zero)
-      (Int.cast_ne_zero.mpr h'.squarefree₂.ne_zero)
-  have hsymbol {r : ℚ} (hb : conicSymbol ℚ r b = 1) (hb' : conicSymbol ℚ r b' = 1) :
-      conicSymbol ℚ r ((b : ℚ) * b').squarefreePart = 1 := by
-    obtain ⟨t, ht, hbt⟩ := Rat.exists_eq_squarefreePart_mul_sq h0
-    have hsq : conicSymbol ℚ r (t⁻¹ ^ 2) = 1 :=
-      conicSymbol_eq_one_of_isSquare_right r (pow_ne_zero 2 (inv_ne_zero ht)) (.sq t⁻¹)
-    have := conicSymbol_mul_right_eq_one two_ne_zero
-      (conicSymbol_mul_right_eq_one two_ne_zero hb hb') hsq
-    rwa [hbt, mul_assoc, ← mul_pow, mul_inv_cancel₀ ht, one_pow, mul_one] at this
-  refine ⟨h.squarefree₁, Rat.squarefree_squarefreePart h0, h.squarefree₃, h.ne_one₁, hbb',
-    h.ne_one₃, hsymbol h.conicSymbol_eq_one₁₂ h'.conicSymbol_eq_one₁₂, h.conicSymbol_eq_one₁₃,
-    ?_, ?_⟩
-  · rw [conicSymbol_comm]
-    exact hsymbol (by rw [conicSymbol_comm, h.conicSymbol_eq_one₂₃])
-      (by rw [conicSymbol_comm, h'.conicSymbol_eq_one₂₃])
-  · -- A common prime factor of the discriminants would be one for `(a, b, c)` or `(a, b', c)`.
-    by_contra hgcd
-    obtain ⟨p, hp, hpdvd⟩ := Nat.exists_prime_and_dvd hgcd
-    obtain ⟨hpab, hpc⟩ := Int.dvd_coe_gcd_iff.mp (Int.natCast_dvd_natCast.mpr hpdvd)
-    obtain ⟨hpa, hpb⟩ := Int.dvd_coe_gcd_iff.mp hpab
-    have key {d : ℤ} (hd : IsRedeiAdmissible a d c)
-        (hpd : (p : ℤ) ∣ Multiquadratic.fundamentalDiscriminant d) : False := by
-      have := Int.dvd_coe_gcd (Int.dvd_coe_gcd hpa hpd) hpc
-      rw [hd.gcd_fundamentalDiscriminant_eq_one] at this
-      exact hp.one_lt.ne' (Nat.dvd_one.mp (Int.natCast_dvd_natCast.mp this))
-    exact (Multiquadratic.dvd_fundamentalDiscriminant_or_of_dvd_squarefreePart_mul
-      (Nat.prime_iff_prime_int.mp hp) hpb).elim (key h) (key h')
 
 /-- **Linearity of the Rédei symbol in the middle argument.** Let `(a, b, c)` and `(a, b', c)` be
 admissible, let the squarefree part `b''` of `b b'` be different from `1`, and let `F₁`, `F₂`, `F₃`
