@@ -199,6 +199,24 @@ theorem mapEquiv_symm (e : H ≃ₐc[k] K) :
 
 end Map
 
+/-- Tensors with a finite projective module's dual are determined by contracting the
+dual factor against evaluations at elements of the module. -/
+theorem tensor_eq_of_forall_tensorComponent_eval_eq {k H M : Type*} [CommSemiring k]
+    [AddCommMonoid H] [Module k H] [Module.Finite k H] [Module.Projective k H]
+    [AddCommMonoid M] [Module k M] {x y : M ⊗[k] ConvolutionDual k H}
+    (h : ∀ a : H,
+      let ev := Module.Dual.eval k H a ∘ₗ (WithConv.linearEquiv k _).toLinearMap
+      LinearMap.tensorComponent ev x = LinearMap.tensorComponent ev y) :
+    x = y := by
+  let e := (Module.evalEquiv k H).trans (WithConv.linearEquiv k (Module.Dual k H)).dualMap
+  have he (x : H) : e x = Module.Dual.eval k H x ∘ₗ (WithConv.linearEquiv k _).toLinearMap := by
+    ext φ
+    simp [e]
+  refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
+  obtain ⟨a, rfl⟩ := e.surjective φ
+  rw [he]
+  exact h a
+
 section AlgebraEvaluation
 
 variable (k : Type u) [CommSemiring k]
@@ -221,13 +239,29 @@ theorem tensor_eq_of_forall_tensorComponent_evalAlgEquiv_eq {M : Type*} [AddComm
     (h : ∀ a : H, LinearMap.tensorComponent (evalAlgEquiv k H a).ofConv x =
       LinearMap.tensorComponent (evalAlgEquiv k H a).ofConv y) :
     x = y := by
-  refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ => ?_
-  have hφ : (evalAlgEquiv k H ((evalAlgEquiv k H).symm (WithConv.toConv φ))).ofConv = φ := by
-    simp
-  rw [← hφ]
-  exact h _
+  apply tensor_eq_of_forall_tensorComponent_eval_eq
+  simpa only [ofConv_evalAlgEquiv] using h
 
 end AlgebraEvaluation
+
+open LinearMap (tensorComponent) in
+/-- Triple tensors of finite duals are determined by pairing with all triples of elements
+of the original module. -/
+theorem triple_ext {k H : Type*} [CommSemiring k] [AddCommMonoid H] [Module k H]
+    [Module.Finite k H] [Module.Projective k H]
+    {s t : ConvolutionDual k H ⊗[k] (ConvolutionDual k H ⊗[k] ConvolutionDual k H)}
+    (h : ∀ a b c : H,
+      let ev := fun x ↦ Module.Dual.eval k H x ∘ₗ (WithConv.linearEquiv k _).toLinearMap
+      let pair := ev a ∘ₗ tensorComponent (ev b) ∘ₗ (tensorComponent (ev c)).lTensor
+        (ConvolutionDual k H)
+      pair s = pair t) : s = t := by
+  apply (TensorProduct.assoc k _ _ _).symm.injective
+  refine tensor_eq_of_forall_tensorComponent_eval_eq fun c ↦ ?_
+  refine tensor_eq_of_forall_tensorComponent_eval_eq fun b ↦ ?_
+  apply WithConv.ofConv_injective
+  ext a
+  simpa only [LinearMap.comp_apply, Module.Dual.eval_apply, LinearEquiv.coe_toLinearMap,
+    WithConv.linearEquiv_apply, LinearMap.tensorComponent_assoc_symm] using h a b c
 
 section Evaluation
 
