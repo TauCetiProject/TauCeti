@@ -31,7 +31,8 @@ permits the construction of the Banach space of classes with finite norm.
 
 Conversely, the `L∞` norm dominates the extended norm at `p = ∞`, and for a countable linearly
 ordered index set and `1 < p ≤ ∞` Doob's inequality bounds the extended norm by `p'` times the `Lᵖ`
-norm, where `p' = ENNReal.conjExponent p` is the conjugate exponent.
+norm, where `p' = ENNReal.conjExponent p` is the conjugate exponent. In both cases every `Lᵖ` class
+has finite extended norm.
 
 ## References
 
@@ -160,10 +161,17 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.eNorm_le_eMartingaleHardyNorm 
 
 /-- On a countable filtration with σ-finite levels, the extended martingale Hardy norm of an `L∞`
 class is at most its `L∞` norm. -/
-theorem eMartingaleHardyNorm_top_le (f : Lp E ∞ μ) : eMartingaleHardyNorm ℱ f ≤ ‖f‖ₑ := by
+theorem _root_.MeasureTheory.Lp.eMartingaleHardyNorm_top_le (f : Lp E ∞ μ) :
+    eMartingaleHardyNorm ℱ f ≤ ‖f‖ₑ := by
   rw [eMartingaleHardyNorm_def, Lp.eNorm_def]
   exact eLpNorm_top_iSup_eNorm_le_of_isRelativeCondExp fun i ↦
     isRelativeCondExp_relativeCondExpLpCLM (𝕜 := ℝ) (ℱ.le i) f
+
+/-- On a countable filtration with σ-finite levels, every `L∞` class has finite extended martingale
+Hardy norm. -/
+theorem _root_.MeasureTheory.Lp.eMartingaleHardyNorm_top_lt_top (f : Lp E ∞ μ) :
+    eMartingaleHardyNorm ℱ f < ∞ :=
+  (Lp.eMartingaleHardyNorm_top_le f).trans_lt eNorm_lt_top
 
 /-- **Doob's inequality for the martingale Hardy norm.** Let `1 < p ≤ ∞`. On a filtration with
 σ-finite levels indexed by a countable linear order, the extended martingale Hardy norm of an `Lᵖ`
@@ -172,7 +180,7 @@ theorem eMartingaleHardyNorm_le_conjExponent_mul {κ : Type*} [LinearOrder κ] [
     {𝒢 : Filtration κ m} [SigmaFiniteFiltration μ 𝒢] (hp : 1 < p) (f : Lp E p μ) :
     eMartingaleHardyNorm 𝒢 f ≤ p.conjExponent * ‖f‖ₑ := by
   rcases eq_or_ne p ∞ with rfl | hp_top
-  · simpa [ENNReal.conjExponent] using eMartingaleHardyNorm_top_le (ℱ := 𝒢) f
+  · simpa [ENNReal.conjExponent] using Lp.eMartingaleHardyNorm_top_le (ℱ := 𝒢) f
   have hp1 : 1 < p.toReal := by
     simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
   obtain ⟨g, hg, hgf, -⟩ := (Lp.memLp f).exists_martingaleOnCover_ae_eq (ℱ := 𝒢) Fact.out fun i ↦
@@ -183,6 +191,14 @@ theorem eMartingaleHardyNorm_le_conjExponent_mul {κ : Type*} [LinearOrder κ] [
   refine h.trans ?_
   gcongr
   exact iSup_le fun i ↦ (hgf i).eLpNorm_le Fact.out
+
+/-- Let `1 < p ≤ ∞`. On a filtration with σ-finite levels indexed by a countable linear order, every
+`Lᵖ` class has finite extended martingale Hardy norm. -/
+theorem eMartingaleHardyNorm_lt_top_of_one_lt {κ : Type*} [LinearOrder κ] [Countable κ]
+    {𝒢 : Filtration κ m} [SigmaFiniteFiltration μ 𝒢] (hp : 1 < p) (f : Lp E p μ) :
+    eMartingaleHardyNorm 𝒢 f < ∞ :=
+  (eMartingaleHardyNorm_le_conjExponent_mul hp f).trans_lt
+    (ENNReal.mul_lt_top (ENNReal.conjExponent_ne_top hp).lt_top eNorm_lt_top)
 
 /-- On a countable filtration with σ-finite levels, the extended martingale Hardy norm of an
 absolutely convergent series in `Lᵖ` is at most the sum of the extended martingale Hardy norms of
