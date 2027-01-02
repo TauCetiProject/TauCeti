@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.AtkinLehner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.NumberTheory.LocalField.Uniformizer
+public import TauCeti.NumberTheory.LocalField.Unramified.Character
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.GroupTheory.Subgroup.CyclicExtension
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
@@ -45,6 +46,10 @@ characteristic polynomial being an Eisenstein polynomial up to scaling.
 * `TauCeti.GL2.extendedIwahori_le_iff`: `H` is the smallest subgroup which contains `I` and `w_ϖ`.
 * `TauCeti.GL2.atkinLehnerUnitGL_mem_normalizer_map_iwahori_of_isUniformizer`,
   `TauCeti.GL2.extendedIwahori_le_normalizer_map_iwahori`: `w_ϖ` and `H` normalize `I`.
+* `TauCeti.GL2.unramifiedCharacter_det_atkinLehnerUnitGL`,
+  `TauCeti.GL2.center_sup_map_iwahori_le_ker_unramifiedCharacter_comp_det`: for
+  the unramified character `μ_a` with value `a` at the uniformizers, `μ_a ∘ det` is `a` at their
+  Atkin–Lehner elements, and it is trivial on `Z` and on the Iwahori subgroup if `a² = 1`.
 * `TauCeti.GL2.relIndex_center_sup_map_iwahori_extendedIwahori`: `[H : Z I] = 2`.
 * `TauCeti.GL2.inv_mul_mul_mem_extendedIwahori_iff_mem_center_sup_map_iwahori`: a conjugate of
   an upper triangular matrix lies in `H` only if it lies in `Z I`.
@@ -195,6 +200,27 @@ theorem even_normalizedValuation_det_of_mem_center_sup_map_iwahori {g : GL (Fin 
 theorem normalizedValuation_det_atkinLehnerUnitGL {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
     (normalizedValuation F (GeneralLinearGroup.det (atkinLehnerUnitGL ϖ))).toAdd = 1 := by
   rw [det_atkinLehnerUnitGL, normalizedValuation_neg, (isUniformizer_def ϖ).1 hϖ, toAdd_ofAdd]
+
+section UnramifiedCharacter
+
+variable {A : Type*} [Group A] [TopologicalSpace A]
+
+/-- The unramified character with value `a` at the uniformizers takes the value `a` at the
+determinant of the Atkin–Lehner element of a uniformizer. -/
+theorem unramifiedCharacter_det_atkinLehnerUnitGL (a : A) {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
+    unramifiedCharacter F a (GeneralLinearGroup.det (atkinLehnerUnitGL ϖ)) = a := by
+  rw [unramifiedCharacter_apply, normalizedValuation_det_atkinLehnerUnitGL hϖ, zpow_one]
+
+/-- If `a² = 1`, the composition of the determinant and the unramified character with value `a` at
+the uniformizers is trivial on the centre and on the Iwahori subgroup. -/
+theorem center_sup_map_iwahori_le_ker_unramifiedCharacter_comp_det {a : A} (ha : a ^ 2 = 1) :
+    𝓩 ⊔ 𝓘 ≤ ((unramifiedCharacter F a : Fˣ →* A).comp GeneralLinearGroup.det).ker :=
+  fun g hg ↦ by
+    obtain ⟨n, hn⟩ := even_normalizedValuation_det_of_mem_center_sup_map_iwahori hg
+    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.coe_ofClass, unramifiedCharacter_apply,
+      hn, ← two_mul, _root_.zpow_mul, zpow_ofNat, ha, _root_.one_zpow]
+
+end UnramifiedCharacter
 
 /-- The group `Z I` has index two in the extended Iwahori subgroup. -/
 theorem relIndex_center_sup_map_iwahori_extendedIwahori :
