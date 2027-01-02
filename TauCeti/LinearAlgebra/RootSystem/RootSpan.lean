@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
+import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
 # The root span and the coweights killed by every root
@@ -53,14 +54,14 @@ theorem toLinearMap_apply_eq_zero_of_mem_rootSpan (hz : z ∈ P.flip.corootKer) 
 theorem corootKer_eq_bot_of_isTorsion_quotient_corootSpan (P : RootPairing ι R M N)
     (hN : Module.IsTorsion R (N ⧸ P.corootSpan R)) : P.corootKer = ⊥ := by
   refine (Submodule.eq_bot_iff _).mpr fun x hx ↦
-    (LinearMap.IsPerfPair.bijective_left P.toLinearMap).1 (LinearMap.ext fun y ↦ ?_)
-  obtain ⟨a, ha⟩ := @hN (Submodule.Quotient.mk y)
-  have hy : a.val • y ∈ P.flip.rootSpan R := by
-    rwa [rootSpan_flip, ← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
-  have h := P.flip.toLinearMap_apply_eq_zero_of_mem_rootSpan (z := x) (by rwa [flip_flip]) hy
-  rw [map_zero, LinearMap.zero_apply]
-  refine (isRegular_iff_mem_nonZeroDivisors.mpr a.property).left.mul_left_eq_zero_iff.mp ?_
-  simpa using h
+    (LinearMap.IsPerfPair.bijective_left P.toLinearMap).1 <| Eq.trans ?_ (map_zero _).symm
+  refine (P.corootSpan R).dualRestrict_injective_of_forall_exists_smul_mem (fun y ↦ ?_) ?_
+  · obtain ⟨a, ha⟩ := @hN (Submodule.Quotient.mk y)
+    exact ⟨a, (isRegular_iff_mem_nonZeroDivisors.mpr a.property).left,
+      (Submodule.Quotient.mk_eq_zero _).mp (by rwa [Submodule.Quotient.mk_smul])⟩
+  · ext y
+    simpa using P.flip.toLinearMap_apply_eq_zero_of_mem_rootSpan (z := x)
+      (by rwa [flip_flip]) (by simp [rootSpan_flip])
 
 /-- **If the coroots span `N`, then only `0` pairs to zero with every coroot.** -/
 theorem corootKer_eq_bot_of_corootSpan_eq_top (P : RootPairing ι R M N)
