@@ -151,7 +151,6 @@ theorem flatModuliStabilizerType_mk_eq_flatModuliStabilizerType_mk_iff_of_gaugeS
     flatModuliStabilizerType hβ x₀ (Quotient.mk'' A) =
         flatModuliStabilizerType hβ x₀ (Quotient.mk'' A') ↔
       gaugeStabilizer A.val = gaugeStabilizer A'.val := by
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have : CompleteSpace EB := FiniteDimensional.completeSpace ℝ EB
   have hA' := ((mem_flatConnectionForms_iff hβ).1 A'.property).1
   refine ⟨fun ht ↦ ?_, fun ht ↦ ?_⟩

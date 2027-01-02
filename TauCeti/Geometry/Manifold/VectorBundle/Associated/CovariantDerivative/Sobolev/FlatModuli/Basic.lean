@@ -44,6 +44,8 @@ class `H^(s + 1)` is a remark not formalized here.
 * `TauCeti.AssociatedBundle.weaklyFlatConnectionsOfSmooth_mem_orbit_iff`: smooth flat connections
   are related by `TauCeti.AssociatedBundle.sobolevGaugeTransformationGroup` if and only if they are
   equivalent under smooth gauge transformations.
+* `TauCeti.AssociatedBundle.exists_weaklyFlatConnectionsOfSmooth_eq`: a weakly flat connection
+  whose one-form is the class of a smooth one-form is a smooth flat connection.
 * `TauCeti.AssociatedBundle.exists_sobolevGaugeExp_eq_weaklyFlatConnectionsOfSmooth`,
   `TauCeti.AssociatedBundle.exists_smul_eq_weaklyFlatConnectionsOfSmooth`: a weakly flat connection
   is moved to a smooth flat connection by the exponential of an arbitrarily small section. So
@@ -206,6 +208,31 @@ theorem coe_weaklyFlatConnectionsOfSmooth (α : flatConnectionForms G P I₀ IG 
         (((mem_flatConnectionForms_iff hβ).1 α.property).1.isAdTensorialForm_sub hΘ)⟩) :=
   (rfl)
 
+/-- A flat smooth connection form `Θ + η` is a smooth flat connection form `α` whose weakly flat
+connection is the class of `η`. -/
+theorem exists_coe_weaklyFlatConnectionsOfSmooth_eq {η : adTensorialForms G P I₀ IG 1}
+    (hF : gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = 0) :
+    ∃ α : flatConnectionForms G P I₀ IG hβ, α.val = Θ + η.val ∧
+      (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α : B.sobolevSpace s) =
+        B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) := by
+  refine ⟨⟨_, (mem_flatConnectionForms_iff hβ).2
+    ⟨hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property), hF⟩⟩, rfl, ?_⟩
+  rw [coe_weaklyFlatConnectionsOfSmooth]
+  exact congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
+    (Subtype.ext (add_sub_cancel_left _ _))
+
+/-- A weakly flat connection `Θ + b` for which `b` is the class of a smooth one-form `η` is the
+smooth flat connection `Θ + η`. -/
+theorem exists_weaklyFlatConnectionsOfSmooth_eq {η : adTensorialForms G P I₀ IG 1}
+    {b : weaklyFlatConnections hβ hΘ A B C hs ht}
+    (hb : b.val = B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) :
+    ∃ α : flatConnectionForms G P I₀ IG hβ, α.val = Θ + η.val ∧
+      weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α = b := by
+  have hF := (mem_weaklyFlatConnections_iff hβ hΘ A B C hs ht).1 b.property
+  rw [hb, sobolevCurvature_ofContMDiffSection_eq_zero_iff] at hF
+  obtain ⟨α, hα, hα'⟩ := exists_coe_weaklyFlatConnectionsOfSmooth_eq hβ hΘ A B C hs ht hF
+  exact ⟨α, hα, Subtype.ext (hα'.trans hb.symm)⟩
+
 /-- Distinct smooth flat connections are distinct as weakly flat connections. -/
 theorem weaklyFlatConnectionsOfSmooth_injective :
     Function.Injective (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht) := fun α α' h ↦ by
@@ -268,11 +295,8 @@ theorem exists_sobolevGaugeExp_eq_weaklyFlatConnectionsOfSmooth
   obtain ⟨ξ, hξ, η, hη, hF⟩ :=
     exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq_zero hβ hΘ A B C hs ht
       ((mem_weaklyFlatConnections_iff hβ hΘ A B C hs ht).1 a.property) hU
-  refine ⟨ξ, hξ, ⟨Θ + η.val, (mem_flatConnectionForms_iff hβ).2
-    ⟨hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property), hF⟩⟩, ?_⟩
-  rw [hη, coe_weaklyFlatConnectionsOfSmooth]
-  exact congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
-    (Subtype.ext (add_sub_cancel_left _ _))
+  obtain ⟨α, -, hα⟩ := exists_coe_weaklyFlatConnectionsOfSmooth_eq hβ hΘ A B C hs ht hF
+  exact ⟨ξ, hξ, α, hα.trans hη.symm⟩
 
 /-- **Every weakly flat connection has smooth flat connections in its orbit, arbitrarily close to
 it.** -/

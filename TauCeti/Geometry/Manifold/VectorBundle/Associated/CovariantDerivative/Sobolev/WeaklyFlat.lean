@@ -131,26 +131,6 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
 
-/-- The slice at `a`: connections `c` near `a` are put in Coulomb gauge relative to `a` by small
-gauge transformations. -/
-private theorem exists_tendsto_sobolevGaugeExp_sub_mem_ker
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (a : B.sobolevSpace s) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    ∃ ξ : B.sobolevSpace s → A.sobolevSpace (s + 1), Tendsto ξ (𝓝 a) (𝓝 0) ∧
-      ∀ᶠ c in 𝓝 a,
-        (covariantDerivative (F := AdjointModule IG G) Θ).sobolevFormalAdjointAddCLM A B B
-        (oneFormAction I₀ IG P (AdjointModule IG G)) (sub_add_cancel s 1).le hs le_rfl
-        (sub_one_lt s).le a ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
-          (oneFormAction I₀ IG P (AdjointModule IG G)) hs (ξ c) c - a) = 0 := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨N, hN⟩ := (isMetricCompatible_covariantDerivative (F := AdjointModule IG G)
-    hΘ).exists_isTopCompl_ker_sobolevCovariantDerivativeAddCLM A B
-      (oneFormAction I₀ IG P (AdjointModule IG G)) hs a
-  obtain ⟨ξ, hξ₀, hξ, hslice, -⟩ := exists_contDiffAt_sobolevGaugeExp_sub_mem_ker A B hΘ hs a hN
-  refine ⟨fun c ↦ (ξ c).val, ?_, hslice⟩
-  have h := (continuous_subtypeVal.tendsto (ξ a)).comp hξ.continuousAt.tendsto
-  rwa [hξ₀, Submodule.coe_zero] at h
-
 /-- If `exp(ξ) · c` is in Coulomb gauge relative to `a`, then `exp(-ξ) · a` is so relative to
 `c`. -/
 private theorem sobolevFormalAdjointAddCLM_sobolevGaugeExp_neg_sub
@@ -184,7 +164,8 @@ private theorem exists_sobolevFormalAdjointAddCLM_sobolevGaugeExp_sub_eq_zero
         (sub_one_lt s).le (B.ofContMDiffSection s α)
         ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
           (oneFormAction I₀ IG P (AdjointModule IG G)) hs ξ a - B.ofContMDiffSection s α) = 0 := by
-  obtain ⟨ξ, hξ, hslice⟩ := exists_tendsto_sobolevGaugeExp_sub_mem_ker hΘ A B hs a
+  obtain ⟨ξ, hξ₀, hξ, hslice⟩ := exists_contDiffAt_sobolevGaugeExp_sub_mem_ker' A B hΘ hs a
+  replace hξ : Tendsto ξ (𝓝 a) (𝓝 0) := hξ₀ ▸ hξ.continuousAt.tendsto
   have hU' : ∀ᶠ c in 𝓝 a, -ξ c ∈ U := by
     refine hξ.neg.eventually_mem ?_
     rwa [neg_zero]
@@ -305,7 +286,8 @@ theorem eventually_exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvat
           (CovariantDerivative.leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
         gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = ζ := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨ξ, hξ, hslice⟩ := exists_tendsto_sobolevGaugeExp_sub_mem_ker hΘ A B hs 0
+  obtain ⟨ξ, hξ₀, hξ, hslice⟩ := exists_contDiffAt_sobolevGaugeExp_sub_mem_ker' A B hΘ hs 0
+  replace hξ : Tendsto ξ (𝓝 0) (𝓝 0) := hξ₀ ▸ hξ.continuousAt.tendsto
   have hcont : Tendsto (fun a ↦ (covariantDerivative (F := AdjointModule IG G)
       Θ).sobolevGaugeExp A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs (ξ a) a)
       (𝓝 0) (𝓝 0) := by

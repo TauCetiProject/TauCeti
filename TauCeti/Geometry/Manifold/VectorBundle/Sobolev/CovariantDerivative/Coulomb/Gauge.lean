@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterio
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Exterior
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Quadratic
+import TauCeti.Analysis.Calculus.Bilinear
 
 /-!
 # Regularity of one-forms in Coulomb gauge
@@ -48,6 +49,8 @@ The action of `d_∇` on Sobolev spaces of distributional sections is
 * `CovariantDerivative.inclusion_sobolevCurvature`: the curvature does not depend on the order in
   which it is taken.
 * `CovariantDerivative.continuous_sobolevCurvature`: the curvature is continuous.
+* `CovariantDerivative.hasFDerivAt_sobolevCurvature`: the curvature is differentiable, with
+  derivative `b ↦ d_∇ b + ½ [a ∧ b] + ½ [b ∧ a]` at `a`.
 * `CovariantDerivative.exists_ofContMDiffSection_eq_of_coulombGauge`: regularity of solutions of
   `d_∇ a + Q (a, a) = f`, `∇* a = g`.
 * `CovariantDerivative.exists_ofContMDiffSection_eq_of_sobolevCurvature_eq`: a perturbation with
@@ -156,6 +159,22 @@ theorem continuous_sobolevCurvature (hs : finrank ℝ E < 2 * s) (ht : t + 1 ≤
     Continuous (cov.sobolevCurvature B C Ω μ hs ht) := by
   unfold sobolevCurvature
   fun_prop
+
+/-- **The linearized curvature.** The derivative at `a` of the curvature
+`a ↦ Ω + d_∇ a + ½ [a ∧ a]`, from `H^s` to `H^t`, is `b ↦ d_∇ b + ½ [a ∧ b] + ½ [b ∧ a]`. -/
+theorem hasFDerivAt_sobolevCurvature (hs : finrank ℝ E < 2 * s) (ht : t + 1 ≤ s)
+    (a : B.sobolevSpace s) :
+    letI q := B.sobolevBilinOfFinrankLtTwoMulL B C
+      (SmoothBundleForm.wedgeOneSection ((2⁻¹ : ℝ) • μ)) hs
+    HasFDerivAt (cov.sobolevCurvature B C Ω μ hs ht)
+      (cov.sobolevExteriorCovDerivCLM B C ht +
+        C.inclusion (by linarith : t ≤ s) ∘L (q a + q.flip a)) a := by
+  set q := B.sobolevBilinOfFinrankLtTwoMulL B C
+    (SmoothBundleForm.wedgeOneSection ((2⁻¹ : ℝ) • μ)) hs
+  have hq : HasFDerivAt (fun a ↦ q a a) (q a + q.flip a) a :=
+    (q.hasFDerivAt_apply_self a).congr_fderiv (add_comm _ _)
+  exact ((cov.sobolevExteriorCovDerivCLM B C ht).hasFDerivAt.const_add _).add
+    ((C.inclusion _).hasFDerivAt.comp a hq)
 
 end Operator
 

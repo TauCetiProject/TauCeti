@@ -145,22 +145,22 @@ theorem gaugeStabilizerEquivCentralizer_symm_apply_apply (hA : IsConnectionForm 
       ManifoldTotalSpace G P → G) x₀ = g := by
   rw [← gaugeStabilizerEquivCentralizer_apply hA, MulEquiv.apply_symm_apply]
 
-/-- **A smaller stabilizer is not conjugate to a larger one.** Let `G` be a compact Lie group
-modelled on a finite-dimensional space, `A'` a connection form, and `A` a one-form such that every
-gauge transformation fixing `A` fixes `A'`. If the values at `x₀` of the gauge transformations
-fixing `A` form a conjugate in `G` of those fixing `A'`, then the two stabilizers are equal: the
-values of the stabilizer of `A'` form a closed, hence compact, subgroup of `G`, and a compact
-subgroup of a Lie group is conjugate to no proper subgroup of itself. -/
-theorem gaugeStabilizer_eq_of_le_of_range_evalGaugeStabilizer_eq_map_conj
-    [FiniteDimensional ℝ EG] [CompactSpace G]
-    {A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-    (hA' : IsConnectionForm A') (h : gaugeStabilizer A ≤ gaugeStabilizer A')
-    {x₀ : ManifoldTotalSpace G P} {g : G}
+omit [CompleteSpace EG] in
+/-- **The stabilizer of a connection is not conjugate to a smaller stabilizer.** Let `G` be compact,
+let `A'` be a connection form, and let `A` be a one-form whose stabilizer is contained in the
+stabilizer of `A'`. If the values at `x₀` of the two stabilizers are conjugate in `G`, then the
+stabilizers are equal, because a compact subgroup of `G` is not conjugate to a proper subgroup of
+itself. -/
+theorem gaugeStabilizer_eq_of_le_of_range_evalGaugeStabilizer_eq_map_conj [CompactSpace G]
+    {A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA' : IsConnectionForm A')
+    (h : gaugeStabilizer A ≤ gaugeStabilizer A') {x₀ : ManifoldTotalSpace G P} {g : G}
     (hg : (evalGaugeStabilizer A x₀).range =
       (evalGaugeStabilizer A' x₀).range.map (MulAut.conj g).toMonoidHom) :
     gaugeStabilizer A = gaugeStabilizer A' := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
   have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have : FiniteDimensional ℝ EG := .of_locallyCompact_manifold (M := G) IG
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have hle : (evalGaugeStabilizer A x₀).range ≤ (evalGaugeStabilizer A' x₀).range := by
     rintro _ ⟨u, rfl⟩
     exact ⟨⟨u, h u.property⟩, by simp⟩

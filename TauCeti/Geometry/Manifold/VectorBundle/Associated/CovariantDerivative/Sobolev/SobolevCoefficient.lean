@@ -41,6 +41,8 @@ affine Coulomb slice at `Θ + a`.
 * `AssociatedBundle.sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq_covariantDerivative`:
   for a smooth coefficient the operator is the covariant derivative induced by a smooth connection
   form.
+* `AssociatedBundle.sobolevCovariantDerivativeAddCLM_eq_sobolevCovariantDerivativeCLM`: so it is
+  that covariant derivative on all sections of Sobolev class.
 * `TauCeti.AssociatedBundle.isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM`: the splitting
   at a connection of class `H^s`.
 * `AssociatedBundle.sobolevFormalAdjointAddCLM_ofContMDiffSection_eq_covariantDerivative`: for a
@@ -136,6 +138,30 @@ theorem sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq_covariantDerivati
   congr 1
   ext x X
   simp [ha, covariantDerivative_apply_eq_add_infinitesimalAction hΘ hΘ' σ.mdifferentiableAt]
+
+/-- **Smooth coefficients, on all sections of class `H^r`.** Let `Θ` and `Θ'` be connection forms on
+`P` and `a` the smooth one-form with values in `ad P` given by the tensorial form `Θ' - Θ`. Then the
+operator `d_Θ + a · ` from `H^r` to `H^t` is the covariant derivative induced by `Θ'`. -/
+theorem sobolevCovariantDerivativeAddCLM_eq_sobolevCovariantDerivativeCLM
+    (hΘ : PrincipalBundle.IsConnectionForm Θ)
+    {Θ' : SmoothForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hΘ' : PrincipalBundle.IsConnectionForm Θ')
+    (a : Cₛ^∞⟮𝓘(ℝ, E); E →L[ℝ] AdjointModule IG G,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] AdjointBundle IG G P x⟯)
+    (ha : ∀ x X, a x X = PrincipalBundle.adjointBundleForm 𝓘(ℝ, E) (Θ' - Θ) x ![X])
+    {r t : ℝ} (h : t + 1 ≤ r) (hs : finrank ℝ E < 2 * s) (hsr : s ≤ r) (hts : t ≤ s) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ' ⊤
+    (covariantDerivative (F := F) Θ).sobolevCovariantDerivativeAddCLM A B C
+        (oneFormAction 𝓘(ℝ, E) IG P F) h hs hsr hts (C.ofContMDiffSection s a) =
+      (covariantDerivative (F := F) Θ').sobolevCovariantDerivativeCLM A B h := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
+  have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ' ⊤
+  refine ContinuousLinearMap.ext (congrFun ((A.denseRange_ofContMDiffSection r).equalizer
+    (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) (funext fun σ ↦ ?_)))
+  rw [Function.comp_apply, Function.comp_apply,
+    sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq_covariantDerivative A B C hΘ hΘ' a ha,
+    CovariantDerivative.sobolevCovariantDerivativeCLM_ofContMDiffSection]
 
 end SmoothCoefficient
 

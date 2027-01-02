@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff.Section
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Adjoint
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.AdjointSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
 
 /-!
@@ -26,6 +28,8 @@ operation, so it also acts on sections which are not smooth.
   `a` and `b`.
 * `TauCeti.AssociatedBundle.adPairing_val_apply`: `κ(a ∧ b)` is the pointwise wedge of the sections
   of `a` and `b`.
+* `TauCeti.AssociatedBundle.mapCoeffSection_adPairingSection_apply`: for a symmetric `κ`, the
+  pairing `κ(c, ξ)` of a `k`-form and a zero-form is the fibrewise pairing of their sections.
 
 ## References
 
@@ -94,5 +98,38 @@ theorem _root_.TauCeti.AssociatedBundle.adPairing_val_apply [FiniteDimensional �
   have hu : u = ![u 0, u 1] := by ext i; fin_cases i <;> rfl
   rw [hu, SmoothBundleForm.wedgeOneSection_apply_apply]
   exact adPairing_apply_one_one hκ a b x (u 0) (u 1)
+
+/-- The pairing `κ(c, ξ)` of a tensorial `k`-form `c` and a tensorial zero-form `ξ`, for a
+symmetric `κ`, is the fibrewise pairing of the corresponding sections of `Λᵏ T*B ⊗ ad(P)` and
+`ad(P)`. -/
+theorem _root_.TauCeti.AssociatedBundle.mapCoeffSection_adPairingSection_apply
+    [FiniteDimensional ℝ EB] [T2Space B]
+    [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
+    (hκs : ∀ u v, κ u v = κ v u) {k : ℕ} (c : adTensorialForms G P IB IG k)
+    (ξ : adTensorialForms G P IB IG 0) (x : B) :
+    SmoothBundleForm.mapCoeffSection k (adPairingSection P IB κ hκ) x
+        (adTensorialZeroFormsEquivSection ξ x)
+        ((adTensorialFormsEquivAdjointBundleForms G P IB IG k c).toContMDiffSection x) =
+      (adPairing κ hκ c ξ).val x := by
+  refine ContinuousAlternatingMap.ext fun w ↦ ?_
+  obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P x
+  obtain ⟨v, hv⟩ : ∃ v : Fin k → TangentSpace (IB.prod IG)
+      (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩),
+      (fun i ↦ mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) _ (v i)) = w := by
+    choose v hv using fun i ↦
+      (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp)
+        (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩) (w i)
+    exact ⟨v, funext hv⟩
+  rw [SmoothBundleForm.mapCoeffSection_apply_apply,
+    SmoothBundleForm.toContMDiffSection_apply, coe_adTensorialFormsEquivAdjointBundleForms, ← hv]
+  refine (congrArg₂ (fun u v ↦ adPairingSection P IB κ hκ x u v)
+    (adTensorialZeroFormsEquivSection_apply_eq_mk ξ p)
+    (adjointBundleForm_apply_mfderiv (mem_adTensorialForms.1 c.property) p v)).trans ?_
+  have h := adPairing_apply_mfderiv (hκ := hκ) (η := c) (η' := ξ)
+    (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩) v
+  rw [ManifoldTotalSpace.proj_homeomorph] at h
+  refine .trans ?_ h.symm
+  rw [SmoothForm.wedgeWith_apply_zero_right, hκs]
+  exact adPairingSection_mk_mk _ _ _ _
 
 end TauCeti.PrincipalBundle
