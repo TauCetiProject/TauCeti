@@ -297,7 +297,8 @@ theorem ClosedImmersion.exists_forall_star_mem_map_conj_range_onPoints {k : Type
       ((matrixHom φ ℝ a).val *ᵥ (algebraMap k ℝ ∘ w))
     rw [IsScalarTower.coe_toAlgHom, IsScalarTower.coe_toAlgHom', Complex.coe_algebraMap] at h
     rw [← h, Complex.ofReal_injective.comp_left.eq_iff]
-    exact mem_map_conj_iff_matrixHom_mulVec_eq φ (hG ℝ) a g
+    exact mem_map_conj_iff_matrixHom_mulVec_eq φ
+      (fun g ↦ by rw [← SetLike.mem_coe, MonoidHom.coe_range, hG]) a g
   refine ⟨a, fun g hg ↦ (hmem _).2 ?_⟩
   have hstar : map (algebraMap ℝ ℂ) (star g) = star (map (algebraMap ℝ ℂ) g) := by
     ext; simp

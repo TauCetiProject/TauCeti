@@ -97,7 +97,8 @@ theorem exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ {u t : �
         (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ
           (matrixHom φ ℝ a : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w) =
             (matrixHom φ ℝ a : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w) :=
-    GeneralLinear.mem_map_conj_iff_matrixHom_mulVec_eq φ (hG ℝ) a g
+    GeneralLinear.mem_map_conj_iff_matrixHom_mulVec_eq φ
+      (fun g ↦ by rw [← SetLike.mem_coe, MonoidHom.coe_range, hG]) a g
   obtain ⟨C, hC, h⟩ := exists_finite_forall_exists_map_mul_mem_smul_adelicDomain hu ht hw
     fun g hg ↦ by
       rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv]

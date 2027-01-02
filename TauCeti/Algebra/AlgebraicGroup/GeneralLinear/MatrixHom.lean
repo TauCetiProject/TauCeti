@@ -146,8 +146,8 @@ theorem matrixHom_map_mulVec_algebraMap_comp_eq {B : Type*} [CommRing B] [Algebr
     funext fun i ↦ f.commutes (u i)
   rw [← hf, ← hf, ← comp_matrixHom_mulVec, h]
 
-/-- Let `GLₙ(A)` act on `Aᵐ` through `matrixHom φ A`, and let the subgroup `S` be the stabilizer of a
-vector `v`. Then the conjugate `a S a⁻¹` is the stabilizer of the translate of `v` by `a`. -/
+/-- Let `GLₙ(A)` act on `Aᵐ` through `matrixHom φ A`, and let the subgroup `S` be the stabilizer of
+a vector `v`. Then the conjugate `a S a⁻¹` is the stabilizer of the translate of `v` by `a`. -/
 theorem mem_map_conj_iff_matrixHom_mulVec_eq {S : Subgroup (GL (Fin n) A)} {v : Fin m → A}
     (hS : ∀ g, g ∈ S ↔ (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ v = v)
     (a g : GL (Fin n) A) :
