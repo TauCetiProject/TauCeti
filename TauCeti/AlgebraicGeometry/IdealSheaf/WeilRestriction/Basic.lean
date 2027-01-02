@@ -144,6 +144,16 @@ theorem IsWeilRestriction.le_ker_iff_of_isPullback {I : Y.IdealSheafData} {J : S
   rw [h.le_ker_iff, ← H.isoPullback_hom_snd, Scheme.Hom.ker_comp_of_isIso]
 
 variable {g} in
+/-- A Weil restriction represented after base change by `f` tests a map `t` by pulling
+back the original family along `t ≫ f`. This does not require representability along `g`. -/
+theorem IsWeilRestriction.le_ker_iff_comp {I : Y.IdealSheafData} {V : Scheme.{u}} {f : V ⟶ S}
+    {J : V.IdealSheafData} (h : J.IsWeilRestriction (pullback.fst f g)
+      (I.comap (pullback.snd f g))) {T : Scheme.{u}} (t : T ⟶ V) :
+    J ≤ t.ker ↔ I ≤ (pullback.snd (t ≫ f) g).ker := by
+  rw [h.le_ker_iff, ← le_map_iff_comap_le, map_ker, ← pullbackRightPullbackFstIso_hom_snd,
+    Scheme.Hom.ker_comp_of_isIso]
+
+variable {g} in
 /-- A represented Weil restriction tests a family's factorization in any pullback square. -/
 theorem IsWeilRestriction.comap_le_ker_iff_of_isPullback {X : Scheme.{u}}
     {I : X.IdealSheafData} {J : S.IdealSheafData} {k : Y ⟶ X}
