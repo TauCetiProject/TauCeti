@@ -19,7 +19,7 @@ import TauCeti.Topology.Algebra.IsOpenUnits
 # Continuity of the inverse of an elliptic operator
 
 Let `E`, `F` be smooth complex vector bundles, with finite-dimensional model fibres, over a compact
-manifold `M` modelled on `ℝⁿ`, `n ≠ 0`. The classical pseudodifferential operators `Γ(E) → Γ(F)` of
+manifold `M` modelled on `ℝⁿ`. The classical pseudodifferential operators `Γ(E) → Γ(F)` of
 order `m` carry the topology of the coefficient and remainder seminorms of their local symbols
 (`TauCeti.sectionClassicalPseudodifferentialOperators.instTopologicalSpace`). The inverse of an
 elliptic operator of order `m` that is bijective on smooth sections is a classical operator of order
@@ -30,7 +30,8 @@ are again continuous in the parameter.
 
 ## Main results
 
-All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
+All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`. All but `isUnit_iff`
+assume `n ≠ 0`.
 
 * `isOpen_setOf_isSectionClassicalElliptic_and_bijective`: the elliptic operators that are bijective
   on smooth sections form an open set.

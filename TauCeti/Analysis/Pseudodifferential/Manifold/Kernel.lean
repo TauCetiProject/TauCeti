@@ -272,16 +272,23 @@ private theorem measureReal_singleton_ne_zero_of_dim_eq_zero [MeasurableSingleto
   have : DiscreteTopology M := ChartedSpace.discreteTopology (CoordinateSpace 0) M
   let e := chartAt (CoordinateSpace 0) w
   obtain ⟨ρ, -, hρ0, hρ⟩ := hμ e (IsManifold.chart_mem_maximalAtlas w)
-  have h0 : 0 ∈ e.target := Subsingleton.elim (e w) 0 ▸ mem_chart_target _ w
-  have hw : e.symm 0 = w := Subsingleton.elim (e w) 0 ▸ e.left_inv (mem_chart_source _ w)
+  -- The chart maps `w` to the only point `0` of `ℝ⁰`, so its target is everything.
+  have hew : e w = 0 := Subsingleton.elim _ _
+  have h0 : 0 ∈ e.target := by
+    rw [← hew]
+    exact mem_chart_target _ w
+  have htarget : e.target = univ := Subsingleton.eq_univ_of_nonempty ⟨0, h0⟩
+  have hw : e.symm 0 = w := by
+    rw [← hew]
+    exact e.left_inv (mem_chart_source _ w)
   have h := hρ (({w} : Set M).indicator 1) continuous_of_discreteTopology
     (.intro isCompact_singleton fun z hz ↦ indicator_of_notMem hz _) (by
       rw [tsupport, closure_discrete]
       exact support_indicator_subset.trans (singleton_subset_iff.2 (mem_chart_source _ w)))
-  rw [Subsingleton.eq_univ_of_nonempty ⟨0, h0⟩, setIntegral_univ, volume_euclideanSpace_eq_dirac,
-    integral_dirac, hw, integral_indicator (measurableSet_singleton w), integral_singleton] at h
-  have hw' : μ.real {w} = ρ 0 := by simpa using h
-  exact hw' ▸ hρ0 0 h0
+  have hμw : μ.real {w} = ρ 0 := by
+    simpa [htarget, hw, volume_euclideanSpace_eq_dirac, integral_indicator, measureReal_def] using h
+  rw [hμw]
+  exact hρ0 0 h0
 
 /-- **Smooth kernels in dimension `0`.** On a manifold modelled on `ℝ⁰`, a properly supported
 operator `P` is a matrix `(a x y)` with finite rows, and `f P g` is the integral operator with

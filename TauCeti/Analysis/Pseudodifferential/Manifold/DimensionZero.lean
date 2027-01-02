@@ -16,8 +16,8 @@ on `C^∞(M, ℂ)` is a classical pseudodifferential operator of every order. Th
 operators as matrices: `TauCeti.IsProperlySupported.exists_forall_apply_eq_sum_of_discreteTopology`
 writes the value `P u x` as a finite linear combination `∑ a(y) u(y)` of values of `u`, with points
 `y` and coefficients `a(y)` that do not depend on `u`. The manifold need not be compact: proper
-support makes the rows of the matrix finite. Consequently `P v x` depends continuously on
-parameters in `v` and `x` (`TauCeti.IsProperlySupported.continuous_apply_of_discreteTopology`).
+support makes the rows of the matrix finite. The value `P v x` depends continuously on parameters
+in `v` and `x` (`TauCeti.IsProperlySupported.continuous_apply_of_discreteTopology`).
 
 Such a matrix replaces the chart symbols in dimension `0`, where a chart contains only one point and
 does not see how `P` connects two points.
@@ -41,8 +41,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-- **On a discrete manifold, a properly supported operator is a matrix with finite rows.** For a
 properly supported operator `P` and a point `x` there are finitely many points `y` and coefficients
-`a y`, independent of `u`, with `P u x = ∑ a(y) u(y)` for every smooth function `u`. Here `a y` is
-the value at `x` of `P` on the indicator function of `y`. -/
+`a y`, independent of `u`, with `P u x = ∑ a(y) u(y)` for every smooth function `u`. -/
 theorem IsProperlySupported.exists_forall_apply_eq_sum_of_discreteTopology [DiscreteTopology M]
     (hP : IsProperlySupported P) (x : M) :
     ∃ (s : Finset M) (a : M → ℂ), ∀ u, P u x = ∑ y ∈ s, a y * u y := by
@@ -53,6 +52,7 @@ theorem IsProperlySupported.exists_forall_apply_eq_sum_of_discreteTopology [Disc
     ⟨fun z ↦ if z = y then 1 else 0, contMDiff_of_discreteTopology⟩
   have hδ (y z : M) : δ y z = if z = y then 1 else 0 :=
     congrFun (ContMDiffMap.coeFn_mk _ contMDiff_of_discreteTopology) z
+  -- The coefficient `a y` is the value at `x` of `P` on the indicator function of `y`.
   refine ⟨hK.finite_of_discrete.toFinset, fun y ↦ P (δ y) x, fun u ↦ ?_⟩
   have h := hPK u (∑ y ∈ hK.finite_of_discrete.toFinset, u y • δ y)
     (fun z hz ↦ by simp [hδ, hz]) rfl
@@ -61,12 +61,12 @@ theorem IsProperlySupported.exists_forall_apply_eq_sum_of_discreteTopology [Disc
 /-- **Continuity in parameters on a discrete manifold.**
 If the functions `v t` depend on `t` so that every value `v t y` is continuous in `t`, and the
 point `x t` depends continuously on `t`, then so does `P (v t) (x t)`, for a properly supported
-operator `P`. No continuity of `P` is assumed: near `t₀` the point `x t` is constant, and there `P`
-is a finite linear combination of values. -/
+operator `P`. No continuity of `P` is assumed. -/
 theorem IsProperlySupported.continuous_apply_of_discreteTopology [DiscreteTopology M]
     (hP : IsProperlySupported P) {T : Type*} [TopologicalSpace T]
     {v : T → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hv : ∀ y, Continuous fun t ↦ v t y)
     {x : T → M} (hx : Continuous x) : Continuous fun t ↦ P (v t) (x t) := by
+  -- Near `t₀` the point `x t` is constant, and there `P` is a finite linear combination of values.
   refine continuous_iff_continuousAt.2 fun t₀ ↦ ?_
   obtain ⟨s, a, ha⟩ := hP.exists_forall_apply_eq_sum_of_discreteTopology (x t₀)
   refine (continuous_finsetSum s fun y _ ↦

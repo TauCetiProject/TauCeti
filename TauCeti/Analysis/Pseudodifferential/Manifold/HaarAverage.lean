@@ -20,11 +20,11 @@ import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.DimensionZero
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
 import TauCeti.Geometry.Diffeomorphism.Action
-import TauCeti.Geometry.Diffeomorphism.Discrete
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Covector
+import TauCeti.Topology.Discrete
 
 /-!
 # Averaging pseudodifferential operators over a compact group of diffeomorphisms
@@ -1164,7 +1164,8 @@ private theorem exists_mem_classical_integral_of_dim_eq_zero (hn : n = 0)
     exact ChartedSpace.discreteTopology (CoordinateSpace 0) M
   have hint (u x) : Integrable (fun g ↦ c g x * (ρ g).pushforwardOperator P (D g * u) x) ν := by
     have hv (y : M) : Continuous fun g ↦ (ρ g).compRightComplexAlgEquiv (D g * u) y := by
-      have hy := continuous_apply_of_discreteTopology (fun z ↦ hρ.comp (.prodMk_left z)) y
+      have hy : Continuous fun g ↦ ρ g y := continuous_equiv_symm_apply
+        (f := fun g ↦ (ρ g).toEquiv.symm) (fun z ↦ hρ.comp (.prodMk_left z)) y
       simp only [compRightComplexAlgEquiv_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
       exact (hD.comp (continuous_id.prodMk hy)).mul (u.contMDiff.continuous.comp hy)
     simp only [pushforwardOperator_apply_apply]
