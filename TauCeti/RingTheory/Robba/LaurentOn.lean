@@ -57,6 +57,8 @@ derivative.
   exactly when its residue vanishes.
 * `TauCeti.LaurentOn.exists_eq_residue_smul_add_derivative`: every series on an open set of radii
   is its residue times `t⁻¹` plus a derivative.
+* `TauCeti.LaurentOn.residue_pullback`: a substitution satisfying the chain rule scales residues
+  by the residue of the pullback of `dt / t`.
 
 ## References
 
@@ -373,20 +375,19 @@ theorem residue_mul_monomial_neg_one (f : LaurentOn R I) (c : R) :
 /-! ### Inversion of the coordinate -/
 
 /-- **The substitution `t ↦ t⁻¹`**, which reverses the orientation of an annulus. It sends series
-converging on `I` to series converging on every set `J` of radii whose inverses lie in `I`, and
+converging on `I` to series converging on any `J` whose positive radii have inverses in `I`, and
 moves the coefficient of `t⁻ⁿ` to `tⁿ`. For `I = (r, s)` with `0 < r < s` it maps the functions on
 the annulus `r < |t| < s` to those on `s⁻¹ < |t| < r⁻¹`. -/
-noncomputable def invert (h : ∀ ρ ∈ J, ρ⁻¹ ∈ I) : LaurentOn R I →ₐ[R] LaurentOn R J where
+noncomputable def invert (h : ∀ ρ ∈ J, 0 < ρ → ρ⁻¹ ∈ I) : LaurentOn R I →ₐ[R] LaurentOn R J where
   toFun f := ⟨fun n ↦ (f : ℤ → R) (-n), fun ρ hρ h₀ ↦ laurentConvergesAt_iff.2 <| by
     simpa [Function.comp_def, inv_zpow'] using (laurentConvergesAt_iff.1 (mem_laurentOnCoeff.1
-      f.property _ (h ρ hρ) (inv_pos.2 h₀))).comp neg_injective.tendsto_cofinite⟩
+      f.property _ (h ρ hρ h₀) (inv_pos.2 h₀))).comp neg_injective.tendsto_cofinite⟩
   map_one' := IsConvolutionRing.ext fun n ↦ by
     by_cases hn : n = 0 <;> simp [hn]
   map_mul' f g := IsConvolutionRing.ext fun n ↦ by
-    refine ((Equiv.neg ℤ).hasSum_iff.2 (hasSum_coeff_mul f g (-n))).unique ?_
-    convert hasSum_coeff_mul (S := laurentOnCoeff R J) _ _ n using 2 with y
-    dsimp only [Function.comp_apply]
-    rw [Equiv.neg_apply, neg_sub_neg, neg_sub]
+    rw [mul_comm f g]
+    simp only [coe_mul]
+    exact DiscreteConvolution.addRingConvolution_apply_neg (g : ℤ → R) (f : ℤ → R) n
   map_zero' := IsConvolutionRing.ext fun n ↦ by simp
   map_add' f g := IsConvolutionRing.ext fun n ↦ by simp
   commutes' c := IsConvolutionRing.ext fun n ↦ by
@@ -394,7 +395,7 @@ noncomputable def invert (h : ∀ ρ ∈ J, ρ⁻¹ ∈ I) : LaurentOn R I →�
 
 section Invert
 
-variable (h : ∀ ρ ∈ J, ρ⁻¹ ∈ I)
+variable (h : ∀ ρ ∈ J, 0 < ρ → ρ⁻¹ ∈ I)
 
 @[simp]
 theorem coe_invert_apply (f : LaurentOn R I) (n : ℤ) :
@@ -409,10 +410,9 @@ theorem invert_monomial (n : ℤ) (c : R) :
 
 /-- Inverting the coordinate twice is restriction. -/
 @[simp]
-theorem invert_invert {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' : ∀ ρ ∈ I', ρ⁻¹ ∈ J)
-    (f : LaurentOn R I) :
-    invert h' (invert h f) =
-      restrict (show I' ⊆ I from fun ρ hρ ↦ by simpa using h _ (h' ρ hρ)) f :=
+theorem invert_invert {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty]
+    (h' : ∀ ρ ∈ I', 0 < ρ → ρ⁻¹ ∈ J) (f : LaurentOn R I) (hsub : I' ⊆ I) :
+    invert h' (invert h f) = restrict hsub f :=
   IsConvolutionRing.ext fun n ↦ by
     rw [coe_invert_apply, coe_invert_apply, neg_neg, coe_restrict]
 
@@ -427,8 +427,9 @@ theorem restrict_invert {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' : 
 @[simp]
 theorem invert_restrict {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' : I ⊆ I')
     (f : LaurentOn R I') :
-    invert h (restrict h' f) = invert (fun ρ hρ ↦ h' (h ρ hρ)) f :=
-  (rfl)
+    invert h (restrict h' f) = invert (fun ρ hρ h₀ ↦ h' (h ρ hρ h₀)) f :=
+  IsConvolutionRing.ext fun n ↦ by
+    rw [coe_invert_apply, coe_restrict, coe_invert_apply]
 
 /-- The substitution `t ↦ t⁻¹` commutes with extension of coefficients. -/
 theorem map_invert {σ : R →+* S} (hσ : Isometry σ) (f : LaurentOn R I) :
@@ -582,6 +583,19 @@ theorem exists_eq_residue_smul_add_derivative (hI : IsOpen I) (f : LaurentOn K I
   obtain ⟨g, hg⟩ := (exists_derivative_eq_iff hI
     (f := f - residue K I f • monomial (-1) 1)).2 (by simp)
   exact ⟨g, by rw [hg, add_sub_cancel]⟩
+
+/-- Over a characteristic-zero field, if the source radii `I` form an open set and the
+substitution satisfies the chain rule, the pullback of `dt / t` determines the residue factor. -/
+theorem residue_pullback {ψ : LaurentOn K I →ₐ[K] LaurentOn K J} {d : LaurentOn K J}
+    (hI : IsOpen I)
+    (hψ : ∀ f, derivative K J (ψ f) = ψ (derivative K I f) * d) (w : LaurentOn K I) :
+    residue K J (ψ w * d) = residue K J (ψ (monomial (-1) 1) * d) * residue K I w := by
+  obtain ⟨g, hg⟩ := exists_eq_residue_smul_add_derivative hI w
+  calc
+    _ = residue K J (residue K I w • (ψ (monomial (-1) 1) * d) + derivative K J (ψ g)) := by
+      conv_lhs => rw [hg]
+      simp only [map_add, map_smul, add_mul, Algebra.smul_mul_assoc (residue K I w) _ d, hψ]
+    _ = _ := by simp [mul_comm]
 
 end Field
 

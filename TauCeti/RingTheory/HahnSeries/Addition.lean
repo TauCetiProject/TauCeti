@@ -46,6 +46,13 @@ theorem TauCeti.hahnSeries_single_smul {Γ R V : Type*} [PartialOrder Γ] [Zero 
 
 namespace HahnSeries
 
+/-- Evaluate the additive monomial map, in particular after simplifying
+`HahnSeries.single.linearMap`. -/
+@[simp]
+theorem single.addMonoidHom_apply {Γ R : Type*} [PartialOrder Γ] [AddMonoid R] (a : Γ) (r : R) :
+    single.addMonoidHom a r = single a r := by
+  simp [single.addMonoidHom]
+
 /-- Multiplication by a nonzero scalar preserves the support of a Hahn series. -/
 @[simp]
 theorem support_smul_of_ne_zero {Γ R V : Type*} [PartialOrder Γ] [Zero R] [Zero V]

@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # Products of bilinear forms
@@ -142,6 +143,18 @@ theorem isAlt_prod_iff {B : LinearMap.BilinForm R M} {C : LinearMap.BilinForm R 
     (B.prod C).IsAlt ↔ B.IsAlt ∧ C.IsAlt :=
   ⟨fun h ↦ ⟨fun x ↦ by simpa using h (x, 0), fun x ↦ by simpa using h (0, x)⟩,
     fun ⟨hB, hC⟩ x ↦ by simp [hB.self_eq_zero, hC.self_eq_zero]⟩
+
+/-- An alternating form on `M × R` is determined by its values with first argument in
+`M × {0}`. Alternation determines the reversed pairs and the value at `(0, 1)` twice. -/
+theorem IsAlt.prod_ext {B C : LinearMap.BilinForm R (M × R)} (hB : B.IsAlt) (hC : C.IsAlt)
+    (h : ∀ m y, B (m, 0) y = C (m, 0) y) : B = C := by
+  have hswap (m : M) : B (0, 1) (m, 0) = C (0, 1) (m, 0) := by
+    have hsum : B (m, 0) (0, 1) + B (0, 1) (m, 0) = 0 := by
+      simpa using LinearMap.congr_fun₂ hB.add_flip_eq_zero (m, 0) (0, 1)
+    rw [h] at hsum
+    apply neg_unique hsum
+    simpa using LinearMap.congr_fun₂ hC.add_flip_eq_zero (m, 0) (0, 1)
+  ext <;> simp [h, hswap, hB.self_eq_zero, hC.self_eq_zero]
 
 /-- Curried, the product form is the product of the two curried forms followed by the
 identification of a product of duals with the dual of the product. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.Degree.LinearCoeffs
 public import TauCeti.RingTheory.LaurentSeries.LocalIndex
 import TauCeti.RingTheory.Derivation.MapCoeffs
 import TauCeti.RingTheory.HahnSeries.Addition
@@ -58,7 +59,7 @@ Primitives of this kind are the auxiliary data of local triple indices.
 * `TauCeti.coeff_logLaurentDerivation`: the coefficient formula for the differential.
 * `TauCeti.logLaurentDerivation_logLaurentToPolynomial`: the embedding intertwines the
   differentials.
-* `TauCeti.logLaurentToPolynomial_injective` and `TauCeti.mem_range_logLaurentToPolynomial_iff`:
+* `TauCeti.logLaurentToPolynomial_injective` and `LinearMap.mem_range_toLinearPolynomial_iff`:
   the embedding is injective onto the polynomials `f + c L` with `c` constant.
 * `TauCeti.logLaurentDerivation_eq_zero_iff`: without additive torsion the kernel of the
   differential is the constants.
@@ -88,69 +89,28 @@ variable {R : Type*} [Semiring R]
 
 variable (R) in
 /-- The germ `f + a L` with at most one logarithmic term, as a polynomial in the logarithm `L`. -/
-noncomputable def logLaurentToPolynomial : R⸨X⸩ × R →ₗ[R] R⸨X⸩[X] :=
-  ((monomial 0).restrictScalars R).coprod
-    (((monomial 1).restrictScalars R).comp (HahnSeries.single.linearMap 0))
+noncomputable abbrev logLaurentToPolynomial : R⸨X⸩ × R →ₗ[R] R⸨X⸩[X] :=
+  LinearMap.toLinearPolynomial (HahnSeries.single.linearMap 0)
 
 theorem logLaurentToPolynomial_apply (F : R⸨X⸩ × R) :
     logLaurentToPolynomial R F = C F.1 + C (single 0 F.2) * X := by
-  simp [logLaurentToPolynomial, single.addMonoidHom, C_mul_X_eq_monomial]
-
-/-- The constant coefficient of `f + a L` is `f`. -/
-@[simp]
-theorem coeff_zero_logLaurentToPolynomial (F : R⸨X⸩ × R) :
-    (logLaurentToPolynomial R F).coeff 0 = F.1 := by
-  simp [logLaurentToPolynomial_apply]
-
-/-- The coefficient of `L` in `f + a L` is the constant `a`. -/
-@[simp]
-theorem coeff_one_logLaurentToPolynomial (F : R⸨X⸩ × R) :
-    (logLaurentToPolynomial R F).coeff 1 = single 0 F.2 := by
-  simp [logLaurentToPolynomial_apply]
-
-/-- A germ with at most one logarithmic term has degree at most one in `L`. -/
-theorem natDegree_logLaurentToPolynomial_le (F : R⸨X⸩ × R) :
-    (logLaurentToPolynomial R F).natDegree ≤ 1 := by
-  rw [logLaurentToPolynomial_apply, add_comm]
-  exact natDegree_linear_le
-
-/-- A Laurent series is embedded as a constant polynomial. -/
-@[simp]
-theorem logLaurentToPolynomial_mk_zero (f : R⸨X⸩) :
-    logLaurentToPolynomial R (f, 0) = C f := by
-  simp [logLaurentToPolynomial_apply]
-
-/-- The logarithm `L` is embedded as the polynomial variable. -/
-@[simp]
-theorem logLaurentToPolynomial_zero_mk_one :
-    logLaurentToPolynomial R ((0 : R⸨X⸩), (1 : R)) = X := by
-  simp [logLaurentToPolynomial_apply]
+  simp [logLaurentToPolynomial, LinearMap.toLinearPolynomial_apply]
 
 /-- **The embedding of germs is injective**: `f + a L` determines `f` and `a`. -/
 theorem logLaurentToPolynomial_injective :
     Function.Injective (logLaurentToPolynomial R) := by
-  intro F G h
-  refine Prod.ext ?_ ?_
-  · simpa using congrArg (fun p : R⸨X⸩[X] ↦ p.coeff 0) h
-  · simpa using congrArg (fun p : R⸨X⸩[X] ↦ (p.coeff 1).coeff 0) h
-
-/-- **The image of the embedding**: the germs with at most one logarithmic term are the
-polynomials of degree at most one in `L` whose `L`-coefficient is a constant. -/
-theorem mem_range_logLaurentToPolynomial_iff {p : R⸨X⸩[X]} :
-    p ∈ Set.range (logLaurentToPolynomial R) ↔
-      p.natDegree ≤ 1 ∧ ∃ a : R, p.coeff 1 = single 0 a := by
-  refine ⟨?_, fun ⟨hp, a, ha⟩ ↦ ⟨(p.coeff 0, a), ?_⟩⟩
-  · rintro ⟨F, rfl⟩
-    exact ⟨natDegree_logLaurentToPolynomial_le F, F.2, coeff_one_logLaurentToPolynomial F⟩
-  · rw [logLaurentToPolynomial_apply, ← ha, add_comm]
-    exact (eq_X_add_C_of_natDegree_le_one hp).symm
+  apply LinearMap.toLinearPolynomial_injective
+  intro a b hab
+  apply single_injective (0 : ℤ)
+  simpa using hab
 
 /-- **Coefficient extension of the embedding.** Mapping the coefficients of `f + a L` along a ring
 homomorphism maps `f` and `a`. -/
 theorem map_logLaurentToPolynomial {S : Type*} [Semiring S] (φ : R →+* S) (F : R⸨X⸩ × R) :
     (logLaurentToPolynomial R F).map (HahnSeries.mapRingHom φ) =
       logLaurentToPolynomial S (Prod.map (HahnSeries.mapRingHom φ) φ F) := by
-  simp [logLaurentToPolynomial_apply]
+  apply LinearMap.map_toLinearPolynomial
+  simp
 
 end Embedding
 
@@ -269,7 +229,7 @@ polynomial in the logarithm is a Laurent series, with no logarithmic terms, exac
 polynomial is a germ `f + a L` with at most one logarithmic term. -/
 theorem logLaurentDerivation_mem_range_C_iff [IsAddTorsionFree R] {p : R⸨X⸩[X]} :
     logLaurentDerivation R p ∈ Set.range (C : R⸨X⸩ →+* R⸨X⸩[X]) ↔
-      p ∈ Set.range (logLaurentToPolynomial R) := by
+      p ∈ LinearMap.range (logLaurentToPolynomial R) := by
   refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun ⟨F, hF⟩ ↦ ⟨logLaurentDerivative R F, by simp [← hF]⟩⟩
   rw [logLaurentDerivation_eq_implicitDeriv, eq_comm, Derivation.implicitDeriv_eq_C_iff
     eq_zero_of_derivation_add_mul_single_neg_one] at hw
