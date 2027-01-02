@@ -184,9 +184,11 @@ variable {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG
   {Θ : SmoothForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1} (hΘ : IsConnectionForm Θ)
   (hκs : ∀ u v, κ u v = κ v u)
 
-/-- **The stabilizer of `Θ` preserves the Atiyah–Bott form on `H^s`**: the gauge action of a gauge
-transformation fixing `Θ` is symplectic, as it is on smooth one-forms
-(`TauCeti.PrincipalBundle.atiyahBottForm_gaugePullback`). -/
+/-- **The stabilizer of `Θ` preserves the Atiyah–Bott form on `H^s`**: for an `Ad`-invariant
+bilinear form `κ`, the gauge action of a gauge transformation fixing `Θ` leaves the bilinear form
+`∫_Σ κ(a ∧ b)` invariant, as it does on smooth one-forms
+(`TauCeti.PrincipalBundle.atiyahBottForm_gaugePullback`). If `κ` is symmetric and nondegenerate,
+this says that the gauge action is symplectic. -/
 theorem sobolevAtiyahBottForm_sobolevGaugeTransform {u : gaugeGroup G P I₀ IG}
     (hu : u ∈ gaugeStabilizer Θ) (a b : B.sobolevSpace s) :
     sobolevAtiyahBottForm hκ o B hs (sobolevGaugeTransform hΘ B s u a)

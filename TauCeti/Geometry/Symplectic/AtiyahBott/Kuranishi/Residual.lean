@@ -17,8 +17,9 @@ import TauCeti.Geometry.Symplectic.AtiyahBott.Harmonic
 # Symplectic charts of Kuranishi's thickening and the residual stabilizer
 
 Let `P` be a principal `G`-bundle over a closed connected oriented surface with a Riemannian metric,
-and `Θ` a connection form on `P` with central curvature, for instance a flat one. The symplectic
-charts of Kuranishi's thickening at `Θ`
+where the Lie algebra `𝔤` of `G` has an `Ad`-invariant inner product, and let `κ` be a symmetric
+nondegenerate `Ad`-invariant bilinear form on `𝔤`. Let `Θ` be a connection form on `P` with central
+curvature, for instance a flat one. The symplectic charts of Kuranishi's thickening at `Θ`
 (`TauCeti.AssociatedBundle.KuranishiSymplecticChart`) are embeddings of open subsets of the space
 `ℋ¹_Θ` of harmonic one-forms. The quotient of the stabilizer `Z_Θ` of `Θ` by the ineffective kernel
 `I_P` of the gauge action acts linearly on `ℋ¹_Θ`, and by gauge transformations on the thickening.
@@ -36,7 +37,8 @@ chart the residual group `Z_Θ / I_P` acts by symplectic maps. Under the isomorp
 * `TauCeti.AssociatedBundle.KuranishiSymplecticChart.exists_isResidualEquivariant`: existence of
   small equivariant symplectic charts.
 * `TauCeti.AssociatedBundle.KuranishiSymplecticChart.IsResidualEquivariant.isSymplecticSelfMap`:
-  the residual group acts on an equivariant chart by symplectic maps.
+  the residual group acts on an equivariant chart by symplectic maps. Its domain is invariant by
+  `IsResidualEquivariant.residualHarmonicRepresentation_apply_mem_source`.
 * `sobolevAtiyahBottForm_eq_atiyahBottForm_sobolevHarmonicOneFormsEquiv`, in the namespace
   `TauCeti.AssociatedBundle`: the symplectic form at `0` is the pairing on `H¹_Θ`.
 
@@ -104,17 +106,6 @@ abbrev IsResidualEquivariant (D : KuranishiSymplecticChart (P := P) hΘ B hκ o 
     (stabilizerHarmonicOperator hΘ B s)
     fun u ↦ sobolevGaugeTransform hΘ B s u
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] [IG.Boundaryless] in
-/-- The stabilizer of `Θ` has arbitrarily small invariant open neighbourhoods of `0` in `H^s`. -/
-private theorem exists_isOpen_invariant_subset
-    [PreconnectedSpace M] [IsIsometricSMul G (AdjointModule IG G)] {V : Set (B.sobolevSpace s)}
-    (hV : V ∈ 𝓝 0) : ∃ O, IsOpen O ∧ 0 ∈ O ∧
-      (∀ u : gaugeStabilizer Θ, ∀ a ∈ O, sobolevGaugeTransform hΘ B s u a ∈ O) ∧ O ⊆ V := by
-  obtain ⟨O, hO, h0, hOu, hOV⟩ := exists_isOpen_forall_sobolevGaugeTransform_mem_subset hΘ B s hV
-  exact ⟨O, hO, h0, fun u ↦ hOu u u.property, hOV⟩
-
 include hβ in
 /-- Kuranishi's chart is an equivariant straightening of the thickening. -/
 private theorem exists_isEquivariantStraightening
@@ -148,7 +139,10 @@ theorem exists_isResidualEquivariant [PreconnectedSpace M] [IsIsometricSMul G (A
   exact SymplecticSubspaceChart.exists_isEquivariant_of_isEquivariantStraightening
     (sobolevAtiyahBottForm_self hκ o B hs hκs)
     (eq_zero_of_forall_sobolevHarmonicOneForms_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ')
-    (coe_stabilizerHarmonicOperator_apply hΘ B s) hφ (fun _ ↦ exists_isOpen_invariant_subset) hN
+    (coe_stabilizerHarmonicOperator_apply hΘ B s) hφ
+    (fun V hV ↦ by
+      simpa only [SetLike.forall] using
+        exists_isOpen_forall_sobolevGaugeTransform_mem_subset hΘ B s hV) hN
 
 /-- On an equivariant chart an element `u` of the stabilizer of `Θ` carries the connection
 `Θ + η(y)` to `Θ + η(y')` if and only if its linear action on harmonic one-forms carries `y` to
@@ -162,8 +156,18 @@ theorem IsResidualEquivariant.smul_add_oneForm_eq_iff
     sobolevGaugeTransform_ofContMDiffSection, eq_comm (b := D y'), ← oneForm_eq_iff,
     ← add_coe_gaugeTransform hΘ, add_right_inj, Subtype.coe_inj, eq_comm]
 
-/-- **The residual group acts on an equivariant chart by symplectic maps.** -/
-theorem IsResidualEquivariant.isSymplecticSelfMap
+/-- The domain of an equivariant chart is invariant under the residual group. -/
+theorem IsResidualEquivariant.residualHarmonicRepresentation_apply_mem_source
+    {D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs} (hD : IsResidualEquivariant D)
+    (q : gaugeStabilizer Θ ⧸ (gaugeIneffectiveKernel G P I₀ IG).subgroupOf (gaugeStabilizer Θ))
+    {y : sobolevHarmonicOneForms hΘ B s} (hy : y ∈ D.source) :
+    residualHarmonicRepresentation hΘ B s q y ∈ D.source := by
+  induction q using QuotientGroup.induction_on with
+  | H u => simpa only [residualHarmonicRepresentation_mk] using hD.apply_mem_source u hy
+
+/-- An element of the stabilizer of `Θ` acts on an equivariant chart by a symplectic map. This is
+separate from the statement for the residual group, since a single proof times out. -/
+private theorem IsResidualEquivariant.isSymplecticSelfMap_stabilizerHarmonicOperator
     {D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs} (hD : IsResidualEquivariant D)
     (u : gaugeStabilizer Θ) :
     SymplecticSubspaceChart.IsSymplecticSelfMap D fun y ↦
@@ -175,10 +179,22 @@ theorem IsResidualEquivariant.isSymplecticSelfMap
     (sobolevAtiyahBottForm_sobolevGaugeTransform hκ o B hs hΘ u.property)
   exact h
 
+/-- **The residual group acts on an equivariant chart by symplectic maps.** -/
+theorem IsResidualEquivariant.isSymplecticSelfMap
+    {D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs} (hD : IsResidualEquivariant D)
+    (q : gaugeStabilizer Θ ⧸ (gaugeIneffectiveKernel G P I₀ IG).subgroupOf (gaugeStabilizer Θ)) :
+    SymplecticSubspaceChart.IsSymplecticSelfMap D fun y ↦
+      ⟨residualHarmonicRepresentation hΘ B s q y,
+        hD.residualHarmonicRepresentation_apply_mem_source q y.property⟩ := by
+  obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q
+  simpa only [residualHarmonicRepresentation_mk] using
+    hD.isSymplecticSelfMap_stabilizerHarmonicOperator u
+
 end KuranishiSymplecticChart
 
 /-- **The Atiyah–Bott form on harmonic one-forms in `H^s` is the pairing on `H¹_Θ`.** Let `Θ` have
-central curvature. Under the Hodge isomorphism `ℋ¹_Θ ≃ H¹_Θ(Σ; ad P)` the Atiyah–Bott form is the
+central curvature, and let the inner product on the Lie algebra be `Ad`-invariant. Under the Hodge
+isomorphism `ℋ¹_Θ ≃ H¹_Θ(Σ; ad P)` the Atiyah–Bott form of a symmetric `Ad`-invariant `κ` is the
 pairing `([a], [b]) ↦ ∫_Σ κ(a ∧ b)`, given by the cup product, `κ` and integration. By
 `TauCeti.SymplecticSubspaceChart.eval₂_form_zero` this is the symplectic form at `0` of every chart
 of Kuranishi's thickening. -/

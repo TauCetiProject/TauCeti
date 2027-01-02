@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.AtiyahBott.Kuranishi.Residual
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient
 import TauCeti.Geometry.Symplectic.AtiyahBott.LocalModel
-import TauCeti.Geometry.Symplectic.AtiyahBott.RegularLevel
+import TauCeti.Topology.Algebra.GroupAction.Quotient.OpenEmbedding
 import TauCeti.Topology.Maps.IsEmbedding
 
 /-!
@@ -22,8 +22,9 @@ surface `Σ`, and `κ` a symmetric nondegenerate `Ad`-invariant bilinear form on
 Let `Θ` be a flat connection form on `P` with `H⁰_Θ([𝔤, 𝔤], P) = 0`: there are no parallel sections
 of `ad(P)` with values in the derived algebra. Then the quotient `Γ = Z_Θ / I_P` of the stabilizer
 of `Θ` by the ineffective kernel of the gauge action is finite, and every connection in Kuranishi's
-thickening at `Θ` is flat. So a symplectic chart of the thickening that is equivariant for `Γ` is an
-orbifold chart of the moduli space of flat connections at the class of `Θ`. It consists of
+thickening at `Θ` is flat. So a symplectic chart of the thickening that is equivariant for `Γ`, and
+whose range is open in the thickening and contained in a sufficiently small neighbourhood of `0`, is
+an orbifold chart of the moduli space of flat connections at the class of `Θ`. It consists of
 
 * an open neighbourhood `U` of `0` in the harmonic one-forms `ℋ¹_Θ ≃ H¹_Θ(Σ; ad P)`, invariant under
   the linear action of `Γ`;
@@ -32,9 +33,10 @@ orbifold chart of the moduli space of flat connections at the class of `Θ`. It 
 * the map `y ↦ [Θ + η(y)]` from `U` to the moduli space, which is continuous and open and whose
   fibres are the orbits of `Γ`.
 
-If `Γ` acts trivially on `ℋ¹_Θ`, this map is an open embedding, and the moduli space is a symplectic
-manifold near the class of `Θ`. If `Σ` has genus `g`, the dimension of the chart is
-`(2g - 2) dim 𝔤 + 2 dim H⁰(Σ; 𝔷_P)`, for the bundle `𝔷_P` of centres of the fibres of `ad(P)`.
+If `Γ` acts trivially on `ℋ¹_Θ`, this map is an open embedding for such a small chart, and the
+moduli space is a symplectic manifold near the class of `Θ`. If `Σ` has genus `g`, the dimension of
+the chart is `(2g - 2) dim 𝔤 + 2 dim H⁰(Σ; 𝔷_P)`, for the bundle `𝔷_P` of centres of the fibres of
+`ad(P)`.
 
 ## Main definitions
 
@@ -74,16 +76,6 @@ namespace TauCeti.AssociatedBundle
 open PrincipalBundle SmoothBundleForm
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- An open embedding of an orbit space, as a map on the space itself, is continuous and open. The
-action is an implicit argument, not an instance argument, since instance search times out for the
-action of a stabilizer on a subset of a Sobolev space. -/
-private theorem continuous_and_isOpenMap_comp_mk {H X Y : Type*} [Group H] [TopologicalSpace X]
-    [TopologicalSpace Y] {_ : MulAction H X} (ha : ∀ g : H, Continuous fun x : X ↦ g • x)
-    {φ : MulAction.orbitRel.Quotient H X → Y} (hφ : IsOpenEmbedding φ) :
-    Continuous (fun x ↦ φ (Quotient.mk'' x)) ∧ IsOpenMap fun x ↦ φ (Quotient.mk'' x) :=
-  have : ContinuousConstSMul H X := ⟨ha⟩
-  ⟨hφ.continuous.comp continuous_quotient_mk', hφ.isOpenMap.comp isOpenMap_quotient_mk'_mul⟩
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
@@ -140,8 +132,8 @@ private theorem exists_isOpenMap_flatModuli [PathConnectedSpace M]
   -- `g.val.val` of `H^s`: `SubMulAction.val_smul`, `Subgroup.smul_def` and
   -- `sobolevGaugeTransformationGroup_smul_def` hold by `rfl`. Rewriting with them instead would
   -- need instance search for this action, which times out.
-  obtain ⟨hc, ho⟩ := continuous_and_isOpenMap_comp_mk
-    (fun g ↦ (g.val.val.continuous.comp continuous_subtypeVal).subtype_mk _) hφ
+  obtain ⟨hc, ho⟩ := hφ.continuous_and_isOpenMap_comp_quotientMk
+    fun g ↦ (g.val.val.continuous.comp continuous_subtypeVal).subtype_mk _
   exact ⟨U, hU.mem_nhds h0U, Z, hZ, _, hc, ho, hφZ⟩
 
 include o in
@@ -158,8 +150,8 @@ private theorem ofContMDiffSection_mem_sobolevKuranishiThickening_iff_flat
         gaugeCurvature β (Θ + η.val) = 0 := by
   have hc : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0 := fun x v z ↦ by simp [hF]
   rw [ofContMDiffSection_mem_sobolevKuranishiThickening_iff,
-    adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff_of_range_adCovariantExtDeriv_eq
-      hβ hΘ ((range_adCovariantExtDeriv_eq_comap_adCenterExactForms_iff hβ o hΘ hc).2 hss), hF]
+    adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff_of_adDerivedCohomologyZero_eq_bot
+      hβ hΘ o hc hss, hF]
 
 namespace KuranishiSymplecticChart
 
@@ -170,9 +162,8 @@ theorem gaugeCurvature_add_oneForm_eq (D : KuranishiSymplecticChart (P := P) hΘ
     (hF : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0)
     (hss : adDerivedCohomologyZero hβ hΘ = ⊥) (y : D.source) :
     gaugeCurvature β (Θ + (D.oneForm y).val) = gaugeCurvature β Θ :=
-  ((adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff_of_range_adCovariantExtDeriv_eq
-    hβ hΘ ((range_adCovariantExtDeriv_eq_comap_adCenterExactForms_iff hβ o hΘ hF).2 hss) _).1
-      (D.oneForm_mem_kuranishiThickening y)).2
+  ((adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff_of_adDerivedCohomologyZero_eq_bot
+    hβ hΘ o hF hss _).1 (D.oneForm_mem_kuranishiThickening y)).2
 
 /-- **The map from a symplectic chart to the moduli space of flat connections**, at a flat
 connection `Θ` with `H⁰_Θ([𝔤, 𝔤], P) = 0`: it sends the point with the one-form `η` to the class
@@ -381,12 +372,12 @@ end Main
 
 section Dimension
 
-/-- **The dimension of the symplectic charts.** Let `Θ` be a connection form with central curvature
-and `H⁰_Θ([𝔤, 𝔤], P) = 0`, for instance a flat one, over a closed connected oriented surface of
-genus `g`. The space of harmonic one-forms in `H^s`, on which the symplectic charts of Kuranishi's
-thickening are modelled, has dimension `(2g - 2) dim 𝔤 + 2 dim H⁰(Σ; 𝔷_P)`, stated here without
-subtraction. The surface enters through an isomorphism of its fundamental group with the surface
-group of genus `g`. -/
+/-- **The dimension of the symplectic charts.** Let `Θ` be a connection form with central curvature,
+for instance a flat one, over a closed connected oriented surface of genus `g`, and suppose that
+`H⁰_Θ([𝔤, 𝔤], P) = 0`. The space of harmonic one-forms in `H^s`, on which the symplectic charts of
+Kuranishi's thickening are modelled, has dimension `(2g - 2) dim 𝔤 + 2 dim H⁰(Σ; 𝔷_P)`, stated here
+without subtraction. The surface enters through an isomorphism of its fundamental group with the
+surface group of genus `g`. -/
 theorem finrank_sobolevHarmonicOneForms_add_two_mul_finrank_of_adDerivedCohomologyZero_eq_bot
     {ι : Type*} [Fintype ι]
     {n : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]

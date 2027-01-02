@@ -20,9 +20,10 @@ on `P`. The stabilizer `Z_Θ` of `Θ` in the gauge group acts linearly on the ha
 `ℋ¹_Θ`, the finite-dimensional space on which Kuranishi's method models the connections near `Θ`.
 The ineffective kernel `I_P`, the group of the gauge transformations that fix every connection, acts
 trivially. This file defines the resulting representation of the residual group `Z_Θ / I_P` on
-`ℋ¹_Θ`, as a subspace of `H^s(T^*M ⊗ ad P)`. If the curvature of `Θ` is central, Hodge theory
-identifies `ℋ¹_Θ` with the first cohomology `H¹_Θ(M; ad P)` of the deformation complex, and the
-representation with the action of `Z_Θ` on `H¹_Θ`.
+`ℋ¹_Θ`, as a subspace of `H^s(T^*M ⊗ ad P)`. If the curvature of `Θ` is central and the inner
+product on the Lie algebra of `G` is `Ad`-invariant, Hodge theory identifies `ℋ¹_Θ` with the first
+cohomology `H¹_Θ(M; ad P)` of the deformation complex, and the representation with the action of
+`Z_Θ` on `H¹_Θ`.
 
 ## Main definitions
 
@@ -154,11 +155,22 @@ variable [IsIsometricSMul G (AdjointModule IG G)]
   (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
 
 /-- **The Hodge isomorphism `ℋ¹_Θ ≃ H¹_Θ` in `H^s`.** At a connection form `Θ` with central
-curvature, for instance a flat one, the harmonic one-forms, as a subspace of `H^s`, are isomorphic
-to the first cohomology of the deformation complex of `Θ`. -/
+curvature, for instance a flat one, and for an `Ad`-invariant inner product on the Lie algebra, the
+harmonic one-forms, as a subspace of `H^s`, are isomorphic to the first cohomology of the
+deformation complex of `Θ`. -/
 def sobolevHarmonicOneFormsEquiv :
     sobolevHarmonicOneForms hΘ B s ≃ₗ[ℝ] adCohomologyOne hβ hΘ :=
   (adHarmonicOneFormsEquivSobolev hΘ B s).symm.trans (adHarmonicOneFormsEquiv hβ hΘ hF)
+
+/-- The Hodge isomorphism in `H^s` extends the one on smooth harmonic one-forms: composed with
+`TauCeti.AssociatedBundle.adHarmonicOneFormsEquivSobolev` it is
+`TauCeti.AssociatedBundle.adHarmonicOneFormsEquiv`. -/
+@[simp]
+theorem sobolevHarmonicOneFormsEquiv_adHarmonicOneFormsEquivSobolev
+    (η : adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)) :
+    sobolevHarmonicOneFormsEquiv hΘ B s hβ hF (adHarmonicOneFormsEquivSobolev hΘ B s η) =
+      adHarmonicOneFormsEquiv hβ hΘ hF η :=
+  congrArg (adHarmonicOneFormsEquiv hβ hΘ hF) (LinearEquiv.symm_apply_apply _ η)
 
 /-- The Hodge isomorphism sends the class in `H^s` of a harmonic one-form to its cohomology
 class. -/
@@ -169,8 +181,8 @@ theorem sobolevHarmonicOneFormsEquiv_ofContMDiffSection
         ⟨B.ofContMDiffSection s (adTensorialOneFormsEquivSection η.val),
           (ofContMDiffSection_mem_sobolevHarmonicOneForms_iff hΘ B).2 η.property⟩ =
       adHarmonicOneFormsEquiv hβ hΘ hF η := by
-  refine congrArg (adHarmonicOneFormsEquiv hβ hΘ hF) ((LinearEquiv.symm_apply_eq _).2 ?_)
-  exact Subtype.ext (coe_adHarmonicOneFormsEquivSobolev_apply hΘ B (s := s) η).symm
+  rw [← sobolevHarmonicOneFormsEquiv_adHarmonicOneFormsEquivSobolev hΘ B s]
+  exact congrArg _ (Subtype.ext (coe_adHarmonicOneFormsEquivSobolev_apply hΘ B (s := s) η).symm)
 
 /-- **The Hodge isomorphism commutes with the stabilizer of `Θ`**, which acts on `H¹_Θ` by pullback
 of forms. -/

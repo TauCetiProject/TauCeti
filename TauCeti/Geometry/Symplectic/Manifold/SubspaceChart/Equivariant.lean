@@ -13,10 +13,16 @@ public import TauCeti.Geometry.Symplectic.Manifold.SubspaceChart
 Let `S` be a subset of a normed space `X` with a continuous bilinear form `Ω`, and let `D` be a
 symplectic chart of `S` at `0` by a subspace `ℋ`. Suppose that the elements `g` of a type `K`, for
 instance a group, act by maps `T g` on `X` and by linear maps `L g` on `ℋ`. The chart is equivariant
-if its domain is invariant and `D (L g y) = T g (D y)`. If a local diffeomorphism `φ` of `X` with
-`S = φ⁻¹(ℋ)` commutes with the `T g`, and `0` has small invariant neighbourhoods in `X`, then there
-are arbitrarily small equivariant charts of `S`. If moreover `T g` is linear and preserves `Ω`, then
-`L g` preserves the symplectic form of an equivariant chart.
+if its domain is invariant and `D (L g y) = T g (D y)`.
+
+Equivariant charts exist under the following hypotheses. The subspace `ℋ` is finite-dimensional, and
+`Ω` is alternating and nondegenerate on `ℋ`. Each `T g` restricts to `L g` on `ℋ`. There is a local
+diffeomorphism `φ` of `X` with `S = φ⁻¹(ℋ)` that fixes `0`, is tangent to the identity there, has an
+invariant domain and commutes with the `T g`. Finally, `0` has arbitrarily small invariant open
+neighbourhoods in `X`. Then there are arbitrarily small equivariant charts of `S`.
+
+On any equivariant chart, if `T g` is linear and preserves `Ω`, then `L g` preserves the symplectic
+form.
 
 ## Main definitions
 
