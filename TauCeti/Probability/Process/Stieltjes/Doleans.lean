@@ -41,7 +41,8 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
 * `MeasureTheory.Measure.doleansMeasureOfMono_apply`, `lintegral_doleansMeasureOfMono`,
   `integral_doleansMeasureOfMono`: the Doléans measure of a set, and the integral of a function for
   the Doléans measure, are iterated integrals. `setLIntegral_doleansMeasureOfMono` is the version
-  for the integral over a measurable rectangle.
+  for the integral over a measurable rectangle, and `setIntegral_doleansMeasureOfMono` that for the
+  integral over a measurable set.
 * `AEMeasurable.lintegral_stieltjesMeasureOfMono`: the inner integrals of these iterated integrals
   are almost everywhere measurable functions of `ω`.
 * `MeasureTheory.Measure.doleansMeasureOfMono_mono`,
@@ -231,6 +232,28 @@ theorem integral_doleansMeasureOfMono {E : Type*} [NormedAddCommGroup E] [Normed
       = ∫ ω, ∫ t, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
   rw [doleansMeasureOfMono] at hf ⊢
   simp only [integral_swapCompProd hf, stieltjesKernelOfMono_apply hA]
+
+/-- If `P` is s-finite and the Stieltjes measures of the paths of `A` depend measurably on `ω`, the
+integral over a measurable set `C` of a function which is integrable on it for the Doléans measure
+is the iterated integral `E[∫ 1_C(t, ω) f(t, ω) dA_t(ω)]`. -/
+theorem setIntegral_doleansMeasureOfMono {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ι × Ω → E} {C : Set (ι × Ω)} (hC : MeasurableSet C)
+    (hf : IntegrableOn f C (P.doleansMeasureOfMono A)) :
+    ∫ p in C, f p ∂P.doleansMeasureOfMono A
+      = ∫ ω, ∫ t in (fun t ↦ (t, ω)) ⁻¹' C, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
+  rw [doleansMeasureOfMono] at hf ⊢
+  simp only [setIntegral_swapCompProd hC hf, stieltjesKernelOfMono_apply hA]
+
+/-- If the closed intervals of `ι` are compact and `P` is s-finite, the total mass of the Doléans
+measure of a process with nondecreasing right-continuous paths, whose Stieltjes measures depend
+measurably on `ω`, is the expected total variation of the paths, which may be infinite. The process
+need not be adapted. -/
+theorem doleansMeasureOfMono_univ_eq_lintegral_eVariationOn [CompactIccSpace ι]
+    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) :
+    P.doleansMeasureOfMono A univ = ∫⁻ ω, eVariationOn (A · ω) univ ∂P := by
+  rw [doleansMeasureOfMono_apply hA .univ]
+  exact lintegral_congr fun ω ↦
+    (hA_mono ω).stieltjesMeasureOfMono_univ_eq_eVariationOn (hA_rc ω)
 
 end Apply
 
@@ -513,15 +536,6 @@ theorem doleansMeasureOfMono_univ_eq_iSup [OrderBot ι] :
   rw [doleansMeasureOfMono_prod (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc)
     measurableSet_Iic .univ, setLIntegral_univ]
   simp only [(hA_mono _).stieltjesMeasureOfMono_Iic (hA_rc _)]
-
-/-- If the closed intervals of `ι` are compact and `P` is s-finite, the total mass of the Doléans
-measure of a process with measurable values and nondecreasing right-continuous paths is the expected
-total variation of the paths, which may be infinite. The process need not be adapted. -/
-theorem doleansMeasureOfMono_univ_eq_lintegral_eVariationOn :
-    P.doleansMeasureOfMono A univ = ∫⁻ ω, eVariationOn (A · ω) univ ∂P := by
-  rw [doleansMeasureOfMono_apply (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc) .univ]
-  exact lintegral_congr fun ω ↦
-    (hA_mono ω).stieltjesMeasureOfMono_univ_eq_eVariationOn (hA_rc ω)
 
 /-- If the expectations of the increments `A t - A ⊥` are at most `C`, then so is the total mass of
 the Doléans measure. -/
