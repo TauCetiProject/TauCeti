@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.LaurentCover.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
+import TauCeti.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.RingTheory.Affinoid.Subdomain.Flat
 import Mathlib.RingTheory.Flat.Equalizer
 
@@ -66,24 +67,6 @@ theorem moduleDiff_apply (f : A) (u : L(f) ⊗[A] M) (v : G(f) ⊗[A] M) :
     moduleDiff M f (u, v) =
       (geToOverlap f).toLinearMap.rTensor M v - (leToOverlap f).toLinearMap.rTensor M u := (rfl)
 
-private theorem moduleAugmentation_lid (f : A) :
-    (moduleAugmentation M f).comp (TensorProduct.lid A M).toLinearMap =
-      (TensorProduct.prodLeft A A (L(f)) (G(f)) M).toLinearMap.comp
-        ((Algebra.linearMap A (L(f) × G(f))).rTensor M) := by
-  apply TensorProduct.ext'
-  intro a m
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
-    moduleAugmentation_apply, LinearMap.rTensor_tmul, Algebra.linearMap_apply,
-    Prod.algebraMap_apply, TensorProduct.prodLeft_tmul]
-  simp [Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul']
-
-private theorem moduleDiff_prodLeft (f : A) :
-    (moduleDiff M f).comp (TensorProduct.prodLeft A A (L(f)) (G(f)) M).toLinearMap =
-      (diff f).rTensor M := by
-  apply TensorProduct.ext'
-  rintro ⟨u, v⟩ m
-  simp [sub_tmul]
-
 /-- Restriction to the Laurent pieces commutes with every algebraic module map. -/
 theorem moduleAugmentation_natural {N : Type*} [AddCommGroup N] [Module A N]
     (f : A) (ψ : M →ₗ[A] N) (m : M) :
@@ -96,31 +79,21 @@ theorem moduleDiff_natural {N : Type*} [AddCommGroup N] [Module A N]
     (f : A) (ψ : M →ₗ[A] N)
     (z : (L(f) ⊗[A] M) × (G(f) ⊗[A] M)) :
     ψ.lTensor (O(f)) (moduleDiff M f z) =
-      moduleDiff N f (((ψ.lTensor (L(f))).prodMap (ψ.lTensor (G(f)))) z) := by
-  rcases z with ⟨u, v⟩
-  simp only [moduleDiff_apply, map_sub, LinearMap.prodMap_apply]
-  simp only [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
-    LinearMap.rTensor_comp_lTensor]
+      moduleDiff N f (((ψ.lTensor (L(f))).prodMap (ψ.lTensor (G(f)))) z) :=
+  LinearMap.congr_fun (TensorProduct.lTensor_comp_sub_rTensor _ _ ψ) z
 
 variable [CompleteSpace A]
 
 /-- The kernel of the module Laurent differential is exactly the image of the module
 augmentation; `M` need not be flat or finite. -/
 theorem exact_moduleAugmentation_moduleDiff (f : A) :
-    Function.Exact (moduleAugmentation M f) (moduleDiff M f) := by
-  apply Function.Exact.of_ladder_linearEquiv_of_exact
-    (e₁ := TensorProduct.lid A M)
-    (e₂ := TensorProduct.prodLeft A A (L(f)) (G(f)) M)
-    (e₃ := LinearEquiv.refl A (O(f) ⊗[A] M))
-    (moduleAugmentation_lid M f) (by simpa using moduleDiff_prodLeft M f)
-  exact rTensor_exact M (exact_algebraMap_diff f) (diff_surjective f)
+    Function.Exact (moduleAugmentation M f) (moduleDiff M f) :=
+  TensorProduct.exact_prod_mk_one_sub_rTensor M (diff_apply f) (exact_algebraMap_diff f)
+    (diff_surjective f)
 
 /-- Every module section on the Laurent overlap is a difference of restrictions. -/
-theorem moduleDiff_surjective (f : A) : Function.Surjective (moduleDiff M f) := by
-  apply Function.Surjective.of_comp
-    (g := TensorProduct.prodLeft A A (L(f)) (G(f)) M)
-  rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, moduleDiff_prodLeft]
-  exact LinearMap.rTensor_surjective M (diff_surjective f)
+theorem moduleDiff_surjective (f : A) : Function.Surjective (moduleDiff M f) :=
+  TensorProduct.sub_rTensor_surjective M (diff_apply f) (diff_surjective f)
 
 section Affinoid
 
@@ -140,7 +113,8 @@ theorem moduleAugmentation_injective (f : A) :
     α (algebraMap_injective hA f) (exact_algebraMap_diff f) M
   have hr := (α.lTensor_inj_iff_rTensor_inj M).mp hi
   apply (EquivLike.injective_comp (TensorProduct.lid A M) _).mp
-  rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, moduleAugmentation_lid]
+  rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, moduleAugmentation,
+    TensorProduct.prod_mk_one_comp_lid]
   exact (TensorProduct.prodLeft A A (L(f)) (G(f)) M).injective.comp hr
 
 include hA in
