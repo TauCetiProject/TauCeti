@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Archimedean.DecompositionMap
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Archimedean.Absolute
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.AlgebraicClosure
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Reductive
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Reductive.Basic
 
 /-!
 # The L-group of a reductive group at a place

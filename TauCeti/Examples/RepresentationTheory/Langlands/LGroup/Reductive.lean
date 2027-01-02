@@ -11,7 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.DualCenter
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.AbsoluteRootData
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Pinning.RootModel
 import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
-import TauCeti.RepresentationTheory.Langlands.LGroup.Reductive
+import TauCeti.RepresentationTheory.Langlands.LGroup.Reductive.Basic
 
 /-!
 # Checks for the L-group of a reductive group
