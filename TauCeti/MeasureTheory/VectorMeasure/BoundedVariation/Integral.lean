@@ -42,6 +42,9 @@ densely ordered: on `ℕ` the integral is the sum `∑ k ∈ (0, n], B (v k) (f 
   step functions.
 * `TauCeti.norm_stieltjesIntegral_le`: the norm of the integral is at most `‖B‖` times the integral
   of `‖v‖` against the variation of `df`.
+* `TauCeti.eNorm_stieltjesIntegral_le_mul_eVariationOn` and
+  `LocallyBoundedVariationOn.eVariationOn_stieltjesIntegral_univ_le`: for a bounded integrand, the
+  norm and the total variation of the integral are controlled by the total variation of `f`.
 * `TauCeti.tendsto_stieltjesIntegral_of_dominated_convergence` and
   `LocallyBoundedVariationOn.tendstoUniformlyOn_stieltjesIntegral_of_dominated_convergence`:
   dominated convergence, at a point and uniformly on `Iic T`.
@@ -81,6 +84,11 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 continuous linear maps. Here the convergence theorems are stated along countably generated filters.
 The convergence theorems at a point, the linearity in `f` and `stieltjesIntegral_comp_min` do not
 assume that `f` is right-continuous; the uniform convergence theorem does.
+
+`eNorm_stieltjesIntegral_le_mul_eVariationOn` and `eVariationOn_stieltjesIntegral_univ_le` are
+adapted from the declarations `HasFiniteVariation.enorm_stieltjesIntegral_le` and
+`eVariationOn_stieltjesIntegralProcess_le` of `BrownianMotion/FiniteVariation/Integral.lean` at the
+same commit. Here they are statements about one path, and the integrand may have any bound.
 -/
 
 public section
@@ -308,6 +316,23 @@ theorem tendsto_stieltjesIntegral_of_norm_le {κ : Type*} {l : Filter κ} [l.IsC
   · exact hK.mono fun n hn ↦ ae_restrict_of_forall_mem measurableSet_Ioc hn
   · exact ae_restrict_of_forall_mem measurableSet_Ioc h_lim
 
+/-- If `v` is bounded by `C` on `(⊥, t]`, the Stieltjes integral of `v` up to `t` has norm at most
+`‖B‖ * C` times the total variation of `f`. No assumption on `f` is needed. -/
+theorem eNorm_stieltjesIntegral_le_mul_eVariationOn {C : ℝ} (hv : ∀ s ∈ Ioc ⊥ t, ‖v s‖ ≤ C) :
+    ‖stieltjesIntegral B v f t‖ₑ ≤ ‖B‖ₑ * ENNReal.ofReal C * eVariationOn f univ := by
+  refine eNorm_stieltjesIntegral_le.trans ?_
+  rw [mul_assoc]
+  gcongr
+  calc ∫⁻ x in Ioc ⊥ t, ‖v x‖ₑ ∂(stieltjesMeasureIic f t).variation
+      ≤ ∫⁻ _ in Ioc ⊥ t, ENNReal.ofReal C ∂(stieltjesMeasureIic f t).variation :=
+        setLIntegral_mono measurable_const fun x hx ↦ by
+          rw [← ofReal_norm]
+          exact ENNReal.ofReal_le_ofReal (hv x hx)
+    _ ≤ ENNReal.ofReal C * eVariationOn f univ := by
+        rw [setLIntegral_const]
+        gcongr
+        exact variation_stieltjesMeasureIic_Ioc_bot_le f t
+
 end TauCeti
 
 namespace LocallyBoundedVariationOn
@@ -468,6 +493,30 @@ theorem locallyBoundedVariationOn_stieltjesIntegral (hf : LocallyBoundedVariatio
   rw [univ_inter]
   exact ne_top_of_le_ne_top (measure_ne_top _ _)
     (hf.eVariationOn_stieltjesIntegral_Icc_le_variation_withDensity hf_rc (hv b) le_rfl)
+
+/-- If `v` is bounded by `C` after `⊥`, the Stieltjes integral of `v`, as a function of its upper
+bound, has total variation at most `‖B‖ * C` times the total variation of `f`. -/
+theorem eVariationOn_stieltjesIntegral_univ_le (hf : LocallyBoundedVariationOn f univ)
+    (hf_rc : IsRightContinuous f) (hv : ∀ t, (stieltjesMeasureIic f t).Integrable v) {C : ℝ}
+    (hC : ∀ s, ⊥ < s → ‖v s‖ ≤ C) :
+    eVariationOn (stieltjesIntegral B v f) univ ≤
+      ‖B‖ₑ * ENNReal.ofReal C * eVariationOn f univ := by
+  rw [eVariationOn.eq_biSup_inter_Icc]
+  refine iSup₂_le fun p _ ↦ ?_
+  rw [univ_inter]
+  refine (hf.eVariationOn_stieltjesIntegral_Icc_le hf_rc (hv p.2) le_rfl).trans ?_
+  rw [mul_assoc]
+  gcongr
+  calc ∫⁻ x in Ioc p.1 p.2, ‖v x‖ₑ ∂(stieltjesMeasureIic f p.2).variation
+      ≤ ∫⁻ _ in Ioc p.1 p.2, ENNReal.ofReal C ∂(stieltjesMeasureIic f p.2).variation :=
+        setLIntegral_mono measurable_const fun x hx ↦ by
+          rw [← ofReal_norm]
+          exact ENNReal.ofReal_le_ofReal (hC x (bot_le.trans_lt hx.1))
+    _ ≤ ENNReal.ofReal C * eVariationOn f univ := by
+        rw [setLIntegral_const]
+        gcongr
+        exact (measure_mono (Ioc_subset_Ioc_left bot_le)).trans
+          (variation_stieltjesMeasureIic_Ioc_bot_le f p.2)
 
 /-- Auxiliary version of `stieltjesMeasureIic_stieltjesIntegral`, for a function `v` which is
 integrable up to every point. -/
