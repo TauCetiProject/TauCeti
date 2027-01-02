@@ -21,7 +21,9 @@ A cocharacter `𝔾ₘ → G` of an affine group `G = Spec H` over `R` is given 
 scalars and identifying `S ⊗[R] R[T;T⁻¹]` with `S[T;T⁻¹]`. It is compatible with composition with a
 homomorphism `G → G'` (`BialgHom.baseChangeCocharacter_comp`), and the base change of the trivial
 cocharacter is trivial (`BialgHom.baseChangeCocharacter_trivialCocharacter`). It commutes with
-passing to the opposite cocharacter (`BialgHom.oppositeCocharacter_baseChangeCocharacter`).
+passing to the opposite cocharacter (`BialgHom.oppositeCocharacter_baseChangeCocharacter`). If
+`R → S` is injective, a cocharacter is determined by its base change
+(`BialgHom.baseChangeCocharacter_injective`).
 
 When Laurent polynomials are read as the group algebra of `Multiplicative ℤ`, the coefficients of
 the base-changed cocharacter at `1 ⊗ h` are the images in `S` of those of `l` at `h`
@@ -105,6 +107,14 @@ theorem oppositeCocharacter_baseChangeCocharacter (l : H →ₐc[R] LaurentPolyn
   refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
   ext n
   simp
+
+/-- If `R → S` is injective, a cocharacter over `R` is determined by its base change to `S`. -/
+theorem baseChangeCocharacter_injective (hS : Function.Injective (algebraMap R S)) :
+    Function.Injective fun l : H →ₐc[R] LaurentPolynomial R ↦ l.baseChangeCocharacter S := by
+  intro l l' h
+  ext x n
+  apply hS
+  simpa [Algebra.ofId_apply] using congrArg (fun p ↦ p.coeff n) (DFunLike.congr_fun h (1 ⊗ₜ x))
 
 /-- After relabelling the exponents by `Multiplicative ℤ`, the coefficients of the base-changed
 cocharacter at `1 ⊗ h` are the images in `S` of the coefficients of the cocharacter at `h`. -/
