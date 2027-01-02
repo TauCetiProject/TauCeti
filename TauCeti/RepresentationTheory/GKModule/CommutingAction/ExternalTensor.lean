@@ -103,6 +103,16 @@ instance instIsSmoothExternalTensor [Group D] [TopologicalSpace D]
   have := (σ.transportEquiv (TrivialLieModule.equiv k L U).symm).isSmooth_iff.mp ‹σ.IsSmooth›
   exact Representation.IsSmooth.trivial_tprod _
 
+variable {M} in
+/-- Smoothness can be read on the second factor if the first factor is nonzero. -/
+theorem isSmooth_right_of_externalTensor [Group D] [TopologicalSpace D]
+    {σ : Representation k D U} [Nontrivial V] [(M.externalTensor σ).ρ.IsSmooth] :
+    σ.IsSmooth := by
+  have hs := ‹(M.externalTensor σ).ρ.IsSmooth›
+  rw [externalTensor_ρ] at hs
+  exact (σ.transportEquiv (TrivialLieModule.equiv k L U).symm).isSmooth_iff.mpr
+    (Representation.IsSmooth.of_trivial_tprod (M := V))
+
 variable {M}
   {V' : Type*} [AddCommGroup V'] [Module k V'] [LieRingModule L V'] [LieModule k L V']
   {N : GKModule Ad V'} {U' : Type*} [AddCommGroup U'] [Module k U']

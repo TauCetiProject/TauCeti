@@ -35,7 +35,7 @@ variable {k L K D V : Type*} [Field k] [LieRing L] [LieAlgebra k L] [Monoid K]
 variable (M σ) in
 /-- A vector fixed by a finite level gives a `K`-intertwiner into the joint
 module at that level by tensoring on the right with that vector. -/
-def tensorFixed (J : Subgroup D) :
+def invariantsTmulRight (J : Subgroup D) :
     Representation.invariants (σ.comp J.subtype) →ₗ[k]
       M.ρ.IntertwiningMap ((M.tensor (GKModule.trivial Ad U)).submodule
         ((M.externalTensor σ).invariants J)).ρ :=
@@ -65,32 +65,24 @@ def tensorFixed (J : Subgroup D) :
       simp only [hf, Submodule.coe_smul, map_smul, TensorProduct.tmul_smul] }
 
 @[simp]
-theorem tensorFixed_apply_apply_coe {J : Subgroup D}
+theorem invariantsTmulRight_apply_apply_coe {J : Subgroup D}
     (u : Representation.invariants (σ.comp J.subtype)) (v : V) :
-    (M.tensorFixed σ J u v).val = v ⊗ₜ[k] (TrivialLieModule.equiv k L U).symm u.val := by
-  simp [tensorFixed]
+    (M.invariantsTmulRight σ J u v).val = v ⊗ₜ[k] (TrivialLieModule.equiv k L U).symm u.val := by
+  simp [invariantsTmulRight]
 
 /-- Fixing a nonzero invariant vector makes the pure-tensor map injective. -/
-theorem tensorFixed_injective {J : Subgroup D}
+theorem invariantsTmulRight_injective {J : Subgroup D}
     {u : Representation.invariants (σ.comp J.subtype)} (hu : u ≠ 0) :
-    Function.Injective (M.tensorFixed σ J u) := by
+    Function.Injective (M.invariantsTmulRight σ J u) := by
   have h := (TrivialLieModule.equiv k L U).symm.map_ne_zero_iff.mpr
     (show u.val ≠ 0 from fun e ↦ hu (Subtype.ext e))
   intro x y he
   apply Hom.tmulRight_injective M h
   rw [Hom.tmulRight_apply, Hom.tmulRight_apply]
-  exact (tensorFixed_apply_apply_coe (M := M) (σ := σ) u x).symm.trans
-    ((congrArg Subtype.val he).trans (tensorFixed_apply_apply_coe (M := M) (σ := σ) u y))
+  exact (invariantsTmulRight_apply_apply_coe (M := M) (σ := σ) u x).symm.trans
+    ((congrArg Subtype.val he).trans (invariantsTmulRight_apply_apply_coe (M := M) (σ := σ) u y))
 
 variable [TopologicalSpace D]
-
-/-- Smoothness can be read on the second factor if the first factor is nonzero. -/
-theorem isSmooth_right_of_externalTensor [Nontrivial V] [(M.externalTensor σ).ρ.IsSmooth] :
-    σ.IsSmooth := by
-  have hs := ‹(M.externalTensor σ).ρ.IsSmooth›
-  rw [externalTensor_ρ] at hs
-  exact (σ.transportEquiv (TrivialLieModule.equiv k L U).symm).isSmooth_iff.mpr
-    (Representation.IsSmooth.of_trivial_tprod (M := V))
 
 /-- Joint admissibility implies admissibility of the second factor as a smooth
 representation, provided the first factor is nonzero. -/
@@ -107,18 +99,18 @@ theorem CommutingAction.IsAdmissible.of_externalTensor_right [Nontrivial V]
   let R := ((M.tensor (GKModule.trivial Ad U)).submodule
     ((M.externalTensor σ).invariants J.toSubgroup)).ρ
   let F := ((Representation.IntertwiningMap.llcomp P.toRepresentation M.ρ R).flip
-    P.subtype).comp (M.tensorFixed σ J.toSubgroup)
+    P.subtype).comp (M.invariantsTmulRight σ J.toSubgroup)
   apply Module.Finite.of_injective F
   rw [injective_iff_map_eq_zero]
   intro u hu
   obtain ⟨x, hx⟩ := exists_ne (0 : P.toSubmodule)
-  have hxu : M.tensorFixed σ J.toSubgroup u (P.subtype x) = 0 := by
+  have hxu : M.invariantsTmulRight σ J.toSubgroup u (P.subtype x) = 0 := by
     simpa only [F, LinearMap.comp_apply, LinearMap.flip_apply,
       ← Representation.IntertwiningMap.comp_def, Representation.IntertwiningMap.comp_apply,
       Representation.IntertwiningMap.coe_zero, Pi.zero_apply] using DFunLike.congr_fun hu x
   by_contra hn
   apply hx
-  have hzero := tensorFixed_injective hn (hxu.trans (map_zero _).symm)
+  have hzero := invariantsTmulRight_injective hn (hxu.trans (map_zero _).symm)
   exact P.subtype_injective (hzero.trans (map_zero _).symm)
 
 /-- A nonzero finite-place factor detects finite multiplicities on the first factor
@@ -137,7 +129,7 @@ theorem CommutingAction.IsAdmissible.hasFiniteMultiplicities_of_externalTensor_l
     ⟨u, Representation.mem_invariants_comp_subtype_iff.mpr hJu⟩
   have hw : w ≠ 0 := fun e ↦ hu (congrArg Subtype.val e)
   exact (ha.hasFiniteMultiplicities_invariants J hJ).of_injective
-    (M.tensorFixed σ J.toSubgroup w) (tensorFixed_injective hw)
+    (M.invariantsTmulRight σ J.toSubgroup w) (invariantsTmulRight_injective hw)
 
 /-- For an irreducible admissible external tensor product, the first factor
 is a Harish-Chandra module if every open subgroup of the second group
