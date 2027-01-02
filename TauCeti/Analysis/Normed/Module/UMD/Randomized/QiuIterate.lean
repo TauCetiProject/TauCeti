@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate.Basic
 public import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Basic
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Coordinates
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Lp.ProdLp.FinTwo
 import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Norm
+import TauCeti.Analysis.Normed.Module.SteinConstant.Tensor
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Process.Filtration.TruncTop
@@ -29,6 +31,15 @@ two-point space. The two averaged coordinates come first and are conditioned on 
 the two rows are interchanged, which does not change any mixed norm. Consequently `c(p, q)` is at
 most the upper randomized UMD constant of `ℓ^p_2(ℓ^q_2)`. Since `c(p, q) > 1` when `p ≠ q`,
 that constant then exceeds one.
+
+The coordinates of depth `n + 1` form the tensor family of the first-block coordinates and the
+coordinates of depth `n`, so their Stein constant is at least the product of those two Stein
+constants (`TauCeti.steinConstant_mul_steinConstant_le`). Hence the Stein constant of the
+coordinates of depth `n + 1` is at least `c(p, q) ^ (n + 1)`, and the upper randomized UMD
+constant of the iterate of depth `n` is at least `c(p, q) ^ n`. Off the diagonal these grow
+geometrically, so the ℓˢ sum of all iterates has infinite upper randomized UMD constant at every
+finite exponent `r ≥ 1`. For `1 < s < ∞` this sum is reflexive, so it is a reflexive space
+without UMD.
 
 ## References
 
@@ -197,5 +208,70 @@ theorem one_lt_betaRandom_of_ne (hpq : p ≠ q) {r : ℝ≥0∞} (hr : 1 ≤ r) 
     (ofReal_norm_qiuProjection_le_betaRandom p q hr hr_top)
 
 end FirstBlock
+
+section Tensor
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- **Stein constants along Qiu's iterates.** The Stein constant of the coordinates of depth
+`n + 1` is at least the product of the Stein constants of the first-block coordinates and of the
+coordinates of depth `n`. -/
+theorem steinConstant_basis_one_mul_le (n : ℕ) :
+    steinConstant 𝕜 (basis (p := p) (q := q) 𝕜 1) * steinConstant 𝕜 (basis (p := p) (q := q) 𝕜 n) ≤
+      steinConstant 𝕜 (basis (p := p) (q := q) 𝕜 (n + 1)) := by
+  rw [← steinConstant_comp_equiv (indexSuccEquiv n)]
+  exact steinConstant_mul_steinConstant_le (norm_sum_ofReal_norm_smul_basis 1)
+    (norm_sum_sum_smul_basis_indexSuccEquiv n)
+
+/-- **Geometric growth of Stein constants** (Qiu). The Stein constant of the coordinates of the
+iterate of depth `n + 1` is at least the `(n + 1)`th power of the norm `c(p, q)` of Qiu's
+two-point projection. -/
+theorem ofReal_norm_qiuProjection_pow_le_steinConstant_basis (n : ℕ) :
+    ENNReal.ofReal ‖qiuProjection p q 𝕜‖ ^ (n + 1) ≤
+      steinConstant 𝕜 (basis (p := p) (q := q) 𝕜 (n + 1)) := by
+  induction n with
+  | zero =>
+    simpa using ofReal_norm_qiuProjection_le_steinConstant_basis (p := p) (q := q) (𝕜 := 𝕜)
+  | succ n ih =>
+    rw [pow_succ']
+    exact (mul_le_mul' ofReal_norm_qiuProjection_le_steinConstant_basis ih).trans
+      (steinConstant_basis_one_mul_le (n + 1))
+
+variable (p q) in
+/-- **Geometric growth of the upper randomized UMD constants of the iterates** (Qiu). At every
+finite exponent `r ≥ 1`, the optimal upper randomized UMD constant of the iterate of depth `n` is
+at least `c(p, q) ^ n`. -/
+theorem ofReal_norm_qiuProjection_pow_le_betaRandom (n : ℕ) {r : ℝ≥0∞} (hr : 1 ≤ r)
+    (hr_top : r ≠ ∞) :
+    ENNReal.ofReal ‖qiuProjection p q 𝕜‖ ^ n ≤ UMD.betaRandom (QiuIterate p q 𝕜 n) true r := by
+  rcases n with _ | n
+  · have : Nontrivial (QiuIterate p q 𝕜 0) := inferInstanceAs (Nontrivial 𝕜)
+    simpa using UMD.one_le_betaRandom (E := QiuIterate p q 𝕜 0) (upper := true)
+      (zero_lt_one.trans_le hr).ne'
+  · exact (ofReal_norm_qiuProjection_pow_le_steinConstant_basis n).trans
+      (steinConstant_basis_le_betaRandom p q (n + 1) hr hr_top)
+
+variable (𝕜) in
+/-- **The ℓˢ sum of Qiu's iterates fails UMD** (Qiu). Off the diagonal `p ≠ q`, the ℓˢ sum of
+the iterates has infinite optimal upper randomized UMD constant at every finite exponent
+`r ≥ 1`, for every sum exponent `s ≥ 1`. For `1 < s < ∞` this sum is reflexive by
+`TauCeti.QiuIterate.surjective_inclusionInDoubleDual_lp`, so it is then a reflexive space
+without UMD. -/
+theorem betaRandom_lp_eq_top_of_ne (hpq : p ≠ q) {s : ℝ≥0∞} [Fact (1 ≤ s)] {r : ℝ≥0∞}
+    (hr : 1 ≤ r) (hr_top : r ≠ ∞) :
+    UMD.betaRandom (lp (fun n ↦ QiuIterate p q 𝕜 n) s) true r = ∞ := by
+  have hle (n : ℕ) : UMD.betaRandom (QiuIterate p q 𝕜 n) true r ≤
+      UMD.betaRandom (lp (fun n ↦ QiuIterate p q 𝕜 n) s) true r := by
+    classical
+    -- Each iterate sits isometrically in the ℓˢ sum as its `n`th coordinate.
+    let T : QiuIterate p q 𝕜 n →ₗᵢ[ℝ] lp (fun n ↦ QiuIterate p q 𝕜 n) s :=
+      { toLinearMap := lp.lsingle s n
+        norm_map' := lp.norm_single (zero_lt_one.trans_le (Fact.out : 1 ≤ s)) n }
+    exact T.finitelyRepresentable.betaRandom_le true r
+  refine top_unique (le_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_top_iff.2
+    (ENNReal.one_lt_ofReal.mpr (one_lt_norm_qiuProjection (𝕜 := 𝕜) hpq))) fun n ↦ ?_)
+  exact (ofReal_norm_qiuProjection_pow_le_betaRandom p q n hr hr_top).trans (hle n)
+
+end Tensor
 
 end TauCeti.QiuIterate
