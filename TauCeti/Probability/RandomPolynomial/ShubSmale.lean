@@ -45,6 +45,8 @@ stated separately.
 
 * `TauCeti.shubSmaleIntensity_eq_mul_sqrt_prod_mul_det`: in terms of the Fubini–Study metric `M`,
   the intensity is `π^{-(m+1)/2} Γ((m+1)/2) (d₁ ⋯ dₘ det M(t))^{1/2}`.
+* `TauCeti.commonZeroIntensity_diagonal_kostlanWeight_monomial`: for equal degrees it is the
+  Edelman–Kostlan intensity of common zeros `Matrix.commonZeroIntensity` of the Kostlan system.
 * `TauCeti.shubSmaleIntensity_eq_sqrt_prod_mul_euclideanPoissonKernel`: it is `(d₁ ⋯ dₘ)^{1/2}`
   times the Euclidean Poisson kernel at height `1`.
 * `TauCeti.lintegral_shubSmaleIntensity`: its integral over `ℝᵐ` is `(d₁ ⋯ dₘ)^{1/2}`.
@@ -98,6 +100,19 @@ theorem shubSmaleIntensity_eq_mul_sqrt_prod_mul_det (d : Fin m → ℕ)
       √((∏ i, (d i : ℝ)) * (fubiniStudyMetric t).det) := by
   rw [sqrt_mul (by positivity), EuclideanSpace.sqrt_det_fubiniStudyMetric, Fintype.card_fin,
     shubSmaleIntensity_def, mul_assoc _ √_]
+
+/-- **The Edelman–Kostlan intensity of a Kostlan system of equal degrees.** For `m` Kostlan
+polynomials in `m` variables, all of degree `d`, the intensity of common zeros
+`Matrix.commonZeroIntensity` of the covariance `diag w` of the Kostlan weights and the monomials is
+the Shub–Smale intensity. -/
+@[simp]
+theorem commonZeroIntensity_diagonal_kostlanWeight_monomial (d : ℕ)
+    (t : EuclideanSpace ℝ (Fin m)) :
+    (diagonal (kostlanWeight (m := m) (d := d))).commonZeroIntensity (fun j ↦ j.monomial) t =
+      shubSmaleIntensity (fun _ ↦ d) t := by
+  rw [commonZeroIntensity_def, fubiniStudyPullback_diagonal_kostlanWeight_monomial, det_smul,
+    shubSmaleIntensity_eq_mul_sqrt_prod_mul_det, Finset.prod_const, Finset.card_univ,
+    Fintype.card_fin]
 
 /-- The Shub–Smale intensity is `(d₁ ⋯ dₘ)^{1/2}` times the Euclidean Poisson kernel at height
 `1`. -/
