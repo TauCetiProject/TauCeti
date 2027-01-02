@@ -50,8 +50,7 @@ The last five rest on `RootDatum.eq_one_of_mem_normalizer`: an element of `U a` 
 
 For a finite crystallographic root system, a subgroup that contains `U a` and `U (-a)` for the
 simple roots `a` of the indivisible subsystem contains every root subgroup
-(`RootDatum.U_le_of_forall_mem_simpleSystem`). This is a case of a statement on families of
-subgroups that the reflections permute (`RootPairing.subgroup_le_of_forall_mem_simpleSystem`).
+(`RootDatum.U_le_of_forall_mem_simpleSystem`).
 
 ## Main definitions
 
@@ -255,10 +254,13 @@ theorem U_le_of_forall_mem_simpleSystem [IsStrictOrderedRing R] [Finite ι] [P.I
     (h' : ∀ i ∈ P.indivisible.simpleSystem f, D.U (P.reflectionPerm i i) ≤ S) (j : ι) :
     D.U j ≤ S := by
   obtain ⟨k, hk⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul j
-  have hkS : D.U k ≤ S := RootPairing.subgroup_le_of_forall_mem_simpleSystem
-    (P := P.indivisible) (V := fun i ↦ D.U i) (by simpa using fun i _ ↦ hf i) h (fun i hi ↦ by
-      obtain ⟨m, hm, hmS⟩ := D.exists_mem_reflectionCoset_mem_of_le (h i hi) (h' i hi)
-      exact ⟨m, hmS, fun k ↦ by simpa using D.reflection_conjugates i m hm k⟩) k
+  have hkS : D.U k ≤ S := by
+    refine RootPairing.induction_simpleSystem (P := P.indivisible) (p := fun i ↦ D.U i ≤ S)
+      (by simpa using fun i _ ↦ hf i) h (fun i hi k hk ↦ ?_) k
+    obtain ⟨m, hm, hmS⟩ := D.exists_mem_reflectionCoset_mem_of_le (h i hi) (h' i hi)
+    rw [RootPairing.coe_indivisible_reflectionPerm, ← D.reflection_conjugates i m hm k,
+      ← Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.le_normalizer hmS)]
+    exact Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr hk
   rcases hk with hk | hk
   · rwa [P.root.injective hk]
   · exact (D.le_of_root_eq_two_smul k j hk).trans hkS

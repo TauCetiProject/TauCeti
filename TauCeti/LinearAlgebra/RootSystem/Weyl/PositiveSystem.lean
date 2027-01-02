@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Pointwise
-public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 import TauCeti.Algebra.Order.Field.Pi
@@ -51,9 +49,8 @@ that of `g` as soon as it does so on the indivisible roots
   of a vector and a regular vector of the coroot space.
 * `RootPairing.pos_apply_root_and_notMem_span_of_root_eq_smul_add_smul`: the positive roots that are
   not proportional to a simple root `α` are stable under adding multiples of `α`.
-* `RootPairing.subgroup_le_of_forall_mem_simpleSystem`: if the reflections permute a family of
-  subgroups indexed by the roots, by conjugation with elements of a subgroup `S`, and `S` contains
-  the members for the simple roots, then it contains all of them.
+* `RootPairing.induction_simpleSystem`: a property that holds for the simple roots and is preserved
+  by the simple reflections holds for every root.
 
 ## References
 
@@ -64,7 +61,6 @@ that of `g` as soon as it does so on the indivisible roots
 public section
 
 open Module Set
-open scoped Pointwise
 
 namespace RootPairing
 
@@ -182,26 +178,21 @@ theorem exists_dual_forall_pos_iff_pos_or_eq_zero_and_pos (v : N) {p : N}
     exact ⟨fun hi ↦ not_not.mp fun hi' ↦ (hneg i hi').not_gt hi, h i⟩
 
 variable {P} in
-/-- Let `f` be a linear form vanishing on no root of a finite reduced root pairing, and `V` a family
-of subgroups of a group indexed by the roots. Let `S` be a subgroup that contains `V a` for every
-simple root `a` for `f`, and that contains for each of these roots an element which conjugates every
-`V b` onto `V (s_a b)`. Then `S` contains every `V b`. -/
-theorem subgroup_le_of_forall_mem_simpleSystem [P.IsReduced] {G : Type*} [Group G] {f : Dual K M}
-    (hf : ∀ i, f (P.root i) ≠ 0) {V : ι → Subgroup G} {S : Subgroup G}
-    (h : ∀ i ∈ P.simpleSystem f, V i ≤ S)
-    (hS : ∀ i ∈ P.simpleSystem f, ∃ m ∈ S, ∀ j,
-      ConjAct.toConjAct m • V j = V (P.reflectionPerm i j)) (j : ι) : V j ≤ S := by
+/-- **Induction on the roots along simple reflections.** Let `f` be a linear form vanishing on no
+root of a finite reduced root pairing. A property of roots that holds for the simple roots for `f`
+and is preserved by the reflections in them holds for every root. -/
+theorem induction_simpleSystem [P.IsReduced] {f : Dual K M} (hf : ∀ i, f (P.root i) ≠ 0)
+    {p : ι → Prop} (h : ∀ i ∈ P.simpleSystem f, p i)
+    (hr : ∀ i ∈ P.simpleSystem f, ∀ k, p k → p (P.reflectionPerm i k)) (j : ι) : p j := by
   have key : ∀ w ∈ Subgroup.closure (weylGroup.ofIdx P '' P.simpleSystem f),
-      ∀ k, V (P.weylGroupToPerm w k) ≤ S ↔ V k ≤ S := by
+      ∀ k, p (P.weylGroupToPerm w k) ↔ p k := by
     intro w hw
     induction hw using Subgroup.closure_induction with
     | mem w hw =>
       obtain ⟨i, hi, rfl⟩ := hw
       intro k
-      obtain ⟨m, hmS, hm⟩ := hS i hi
-      rw [weylGroupToPerm_ofIdx_apply, ← hm k]
-      nth_rw 1 [← Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.le_normalizer hmS)]
-      exact Subgroup.pointwise_smul_le_pointwise_smul_iff
+      rw [weylGroupToPerm_ofIdx_apply]
+      exact ⟨fun hk ↦ P.reflectionPerm_involutive i k ▸ hr i hi _ hk, hr i hi k⟩
     | one => simp
     | mul v w _ _ hv hw => exact fun k ↦ by rw [map_mul, Equiv.Perm.mul_apply, hv, hw]
     | inv w _ hw => exact fun k ↦ by rw [← hw, map_inv, ← Equiv.Perm.mul_apply,
