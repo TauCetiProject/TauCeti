@@ -36,6 +36,8 @@ filtration.
 * `CochainComplex.hodgeAdicSubmodule C f i n`: the submodule `f ^ max (i - n) 0 • Cⁿ` of `Cⁿ`.
 * `CochainComplex.hodgeAdicFiltration C f i`: the step `Fⁱ C`, with its inclusion
   `CochainComplex.hodgeAdicFiltrationι` into `C`.
+* `CochainComplex.hodgeAdicFiltrationIsoStupidTrunc`: if `f` acts as zero on `C`, then `Fⁱ C` is
+  isomorphic to the brutal truncation of `C` in degrees at least `i`.
 * `CochainComplex.hodgeAdicFiltrationLE`: the inclusion `Fⁱ C ⟶ Fʲ C` for `j ≤ i`.
 * `CochainComplex.hodgeAdicFiltrationSMul`: multiplication by `f` as a map `Fⁱ C ⟶ Fʲ C` for
   `j ≤ i + 1`.
@@ -203,9 +205,8 @@ lemma isIso_hodgeAdicFiltrationι {i : ℤ} (m : ℤ) [C.IsStrictlyGE m] (h : i 
 
 variable {C f} in
 /-- **The Hodge filtration.** If `f` acts as zero on `C` in the degrees `n < i`, then `Fⁱ C`
-vanishes in these degrees. Since it is `C` in the other degrees
-(`CochainComplex.isIso_hodgeAdicFiltrationι_f`), it is the brutal truncation of `C` in degrees at
-least `i`. -/
+vanishes in these degrees. So it is the brutal truncation of `C` in degrees at least `i`
+(`CochainComplex.hodgeAdicFiltrationIsoStupidTrunc`). -/
 lemma isStrictlyGE_hodgeAdicFiltration {i : ℤ} (hf : ∀ n < i, ∀ x : C.X n, f • x = 0) :
     (C.hodgeAdicFiltration f i).IsStrictlyGE i :=
   (isStrictlyGE_iff _ _).2 fun n hn ↦
@@ -213,6 +214,36 @@ lemma isStrictlyGE_hodgeAdicFiltration {i : ℤ} (hf : ∀ n < i, ∀ x : C.X n,
       rw [hodgeAdicSubmodule_eq_bot (hf n hn) hn]
       infer_instance
     ModuleCat.isZero_of_subsingleton (ModuleCat.of R (C.hodgeAdicSubmodule f i n))
+
+variable {C f} in
+/-- If `f` acts as zero on `C` in the degrees `n < i`, then `Fⁱ C` is the brutal truncation of `C`
+in degrees at least `i`. -/
+noncomputable def hodgeAdicFiltrationIsoStupidTrunc {i : ℤ}
+    (hf : ∀ n < i, ∀ x : C.X n, f • x = 0) :
+    C.hodgeAdicFiltration f i ≅ C.stupidTrunc (ComplexShape.embeddingUpIntGE i) :=
+  have := isStrictlyGE_hodgeAdicFiltration hf
+  have (n : ℤ) : IsIso ((HomologicalComplex.stupidTruncMap (C.hodgeAdicFiltrationι f i)
+      (ComplexShape.embeddingUpIntGE i)).f n) := by
+    by_cases hn : ∃ k, (ComplexShape.embeddingUpIntGE i).f k = n
+    · obtain ⟨k, hk⟩ := hn
+      have := isIso_hodgeAdicFiltrationι_f C f (i := i) (n := n) (by simp at hk; lia)
+      rw [← isIso_comp_right_iff _ (C.stupidTruncXIso _ hk).hom,
+        HomologicalComplex.stupidTruncMap_stupidTruncXIso_hom]
+      infer_instance
+    · have h (K : CochainComplex (ModuleCat.{v} R) ℤ) :=
+        K.isZero_stupidTrunc_X (ComplexShape.embeddingUpIntGE i) n (not_exists.1 hn)
+      exact (h _).isIso (h _) _
+  have := HomologicalComplex.Hom.isIso_of_components (HomologicalComplex.stupidTruncMap
+    (C.hodgeAdicFiltrationι f i) (ComplexShape.embeddingUpIntGE i))
+  (asIso ((C.hodgeAdicFiltration f i).ιStupidTrunc (ComplexShape.embeddingUpIntGE i))).symm ≪≫
+    asIso (HomologicalComplex.stupidTruncMap (C.hodgeAdicFiltrationι f i) _)
+
+/-- The isomorphism with the brutal truncation is compatible with the inclusions into `C`. -/
+@[reassoc (attr := simp)]
+lemma hodgeAdicFiltrationIsoStupidTrunc_hom_ι {i : ℤ} (hf : ∀ n < i, ∀ x : C.X n, f • x = 0) :
+    (hodgeAdicFiltrationIsoStupidTrunc hf).hom ≫ C.ιStupidTrunc _ =
+      C.hodgeAdicFiltrationι f i := by
+  simp [hodgeAdicFiltrationIsoStupidTrunc]
 
 /-- The inclusion `Fⁱ C ⟶ Fʲ C` for `j ≤ i`. -/
 noncomputable def hodgeAdicFiltrationLE {i j : ℤ} (h : j ≤ i) :
@@ -271,6 +302,12 @@ lemma hodgeAdicFiltrationSMul_f_apply_val {i j : ℤ} (h : j ≤ i + 1) {n : ℤ
 lemma hodgeAdicFiltrationSMul_ι {i j : ℤ} (h : j ≤ i + 1) :
     C.hodgeAdicFiltrationSMul f h ≫ C.hodgeAdicFiltrationι f j =
       f • C.hodgeAdicFiltrationι f i :=
+  (rfl)
+
+/-- For `j ≤ i`, multiplication by `f` from `Fⁱ C` to `Fʲ C` is `f` times the inclusion. -/
+lemma hodgeAdicFiltrationSMul_eq_smul_hodgeAdicFiltrationLE {i j : ℤ} (h : j ≤ i) :
+    C.hodgeAdicFiltrationSMul f (h.trans (Int.le_add_one le_rfl)) =
+      f • C.hodgeAdicFiltrationLE f h :=
   (rfl)
 
 /-- Multiplication by `f` is compatible with the inclusions of the steps. -/
@@ -384,9 +421,9 @@ theorem shortExact_hodgeAdicFiltration (hC : ∀ n, IsSMulRegular (C.X n) f)
       · exact (hodgeAdicSubmodule_eq_top (C := C) hn.le).ge Submodule.mem_top
     exact ⟨(⟨y, hmem⟩ : C.hodgeAdicSubmodule f i n), Subtype.ext (by simp [hy])⟩
   · rintro ⟨y, rfl⟩
-    exact ConcreteCategory.congr_hom (HomologicalComplex.congr_hom
-      (hodgeAdicFiltrationSMul_comp_hodgeAdicFiltrationMap_eq_zero φ
-        (fun n x ↦ (hker n _).2 ⟨x, rfl⟩) le_rfl) n) y
+    -- The maps of the short complex in degree `n` are those of the filtrations by definition.
+    exact Subtype.ext ((hodgeAdicFiltrationMap_f_apply_val φ _).trans
+      ((hker n _).2 ⟨_, (hodgeAdicFiltrationSMul_f_apply_val le_rfl y).symm⟩))
   · simpa using congrArg Subtype.val h
   · obtain ⟨y, hy⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
     obtain ⟨y, rfl⟩ := hsurj n y

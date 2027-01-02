@@ -23,13 +23,15 @@ proves three properties of it.
   a short exact sequence from step `i` to step `i + 1`, and to step `i + 1` of the Hodge filtration
   of the Koszul complex of the reduced derivations `∂_s` on `E / (q - 1)`
   (`TauCeti.QFraming.shortExact_qHodgeFiltration`). So the filtration is a `q`-deformation of the
-  Hodge filtration of the de Rham complex in coordinates.
+  Hodge filtration of this Koszul complex. If the `∂_s` are dual to a basis `dx_s` of the Kähler
+  differentials, for instance for étale coordinates, this is the de Rham complex in coordinates.
 * **Rational comparison.** Over a `ℚ`-algebra `S`, the comparison of the `q`-de Rham complex of
   `S⟦X⟧` with the Koszul complex of the derivations `∂_s` identifies the `q`-Hodge filtration with
   the combination of the Hodge and the `X`-adic filtration
   (`TauCeti.QFraming.ofDerivationsQHodgeFiltrationIso`).
-* **The `q`-Hodge complex before completion.** The colimit of the steps `F⁰ → F¹ → ⋯` along
-  multiplication by `q - 1` is the Koszul complex of the operators `(q - 1) ∇_s`
+* **The `q`-Hodge complex before completion.** If `q - 1` is a nonzerodivisor on `E`, the colimit of
+  the steps `F⁰ → F¹ → ⋯` along multiplication by `q - 1` is the Koszul complex of the operators
+  `(q - 1) ∇_s`
   (`TauCeti.QFraming.isColimitQHodgeCocone`). The `q`-Hodge complex is its `(q - 1)`-completion,
   which is not formed here.
 
@@ -74,8 +76,8 @@ variable {J : Ideal D} (hq : q - 1 ∈ J)
 
 /-- **The Hodge filtration in coordinates.** For the Koszul complex of the reduced derivations
 modulo `J` and `a ∈ J`, for instance `a = q - 1`, the Hodge-adic filtration is the Hodge filtration:
-step `i` vanishes in the degrees `n < i`, and it is everything in the degrees `n ≥ i` by
-`CochainComplex.isIso_hodgeAdicFiltrationι_f`. -/
+step `i` vanishes in the degrees `n < i`, and it is the brutal truncation in degrees at least `i`
+by `CochainComplex.hodgeAdicFiltrationIsoStupidTrunc`. -/
 theorem isStrictlyGE_hodgeAdicFiltration_reducedKoszulComplex {a : D} (ha : a ∈ J) (i : ℤ) :
     ((F.reducedKoszulComplex J hq).hodgeAdicFiltration a i).IsStrictlyGE i :=
   isStrictlyGE_hodgeAdicFiltration fun _ _ ↦ F.smul_reducedKoszulComplex_eq_zero hq ha
@@ -107,9 +109,10 @@ abbrev qHodgeCocone : Cocone (F.koszulComplex.hodgeAdicFiltrationSequence (q - 1
   koszulHodgeAdicCocone F.pairwise_commute_qDeriv F.toModified.pairwise_commute_qDeriv hE
     F.toModified_qDeriv
 
-/-- **The coordinate `q`-Hodge complex before `(q - 1)`-completion.** The colimit of the `q`-Hodge
-filtration along multiplication by `q - 1` is the Koszul complex of the operators `(q - 1) ∇_s`,
-the modified `q`-derivatives of `F.toModified`. -/
+/-- **The coordinate `q`-Hodge complex before `(q - 1)`-completion.** If `q - 1` is a nonzerodivisor
+on `E`, the colimit of the `q`-Hodge filtration along multiplication by `q - 1` is the Koszul
+complex of the operators `(q - 1) ∇_s`, the modified `q`-derivatives of `F.toModified`. If there is
+a coordinate, the hypothesis holds by `TauCeti.QFraming.isSMulRegular_sub_one`. -/
 def isColimitQHodgeCocone : IsColimit (F.qHodgeCocone hE) :=
   isColimitKoszulHodgeAdicCocone ..
 
@@ -128,10 +131,11 @@ variable {ι : Type w} [LinearOrder ι] (t : ι → S) (d : ι → Derivation A 
   (ht : ∀ i, t i ∈ S⁰)
 
 /-- **The rational comparison is filtered.** Let `S` be a `ℚ`-algebra with commuting derivations
-`∂_i` dual to coordinates `T_i`. Multiplication of the coefficient of `dT_J` by `∏_{i ∈ J} u_i`, the
-isomorphism `TauCeti.QFraming.ofDerivationsKoszulIso` from the Koszul complex of the `∂_i` on
-`S⟦X⟧` to the framed `q`-de Rham complex for `q = 1 + X`, identifies the combination of the Hodge
-and the `X`-adic filtration with the `q`-Hodge filtration. -/
+`∂_i` dual to coordinates `T_i` that are nonzerodivisors, and let `u_i` be the invertible operator
+`Derivation.qDerivUnit (d i) (t i)`, so that `∇_i = u_i ∂_i`. Applying `∏_{i ∈ J} u_i` to the
+coefficient of `dT_J` is the isomorphism `TauCeti.QFraming.ofDerivationsKoszulIso` from the Koszul
+complex of the `∂_i` on `S⟦X⟧` to the framed `q`-de Rham complex for `q = 1 + X`. It identifies the
+combination of the Hodge and the `X`-adic filtration with the `q`-Hodge filtration. -/
 def ofDerivationsQHodgeFiltrationIso (i : ℤ) :
     (koszulCochainComplex (fun i ↦ endEquiv A S (C (d i : Module.End A S)))
       (Derivation.pairwise_commute_endEquiv_C hd)).hodgeAdicFiltration X i ≅

@@ -113,8 +113,22 @@ private lemma hodgeAdicFiltrationRescale_f (i n : ℤ) :
 `f ^ max (i - n) 0 • y` to `f ^ max (n - i) 0 • y`. -/
 lemma hodgeAdicFiltrationRescale_f_apply_eq {i n : ℤ} {a b : ℕ} (hab : (a : ℤ) - b = i - n)
     {x : C.hodgeAdicSubmodule f i n} {y : C.X n} (h : f ^ a • y = x.val) :
-    (hodgeAdicFiltrationRescale hC i).f n x = f ^ b • y :=
-  rescale_eq hC hab h
+    (hodgeAdicFiltrationRescale hC i).f n x = f ^ b • y := by
+  rw [hodgeAdicFiltrationRescale_f]
+  exact rescale_eq hC hab h
+
+/-- The maps to the colimit are compatible with the inclusions of the steps up to a power of `f`. -/
+@[reassoc]
+lemma hodgeAdicFiltrationLE_comp_hodgeAdicFiltrationRescale {i j : ℤ} (h : j ≤ i) :
+    C.hodgeAdicFiltrationLE f h ≫ hodgeAdicFiltrationRescale hC j =
+      f ^ (i - j).toNat • hodgeAdicFiltrationRescale hC i := by
+  ext n x
+  obtain ⟨y, hy⟩ := mem_hodgeAdicSubmodule_iff.1 x.property
+  -- The composite is evaluated by definition, for the reason given in `hodgeAdicFiltrationRescale`.
+  refine (hodgeAdicFiltrationRescale_f_apply_eq hC (b := (i - j).toNat + (n - i).toNat) (by lia)
+    (hy.trans (hodgeAdicFiltrationLE_f_apply_val h x).symm)).trans ?_
+  rw [pow_add, mul_smul, ← hodgeAdicFiltrationRescale_f_apply_eq hC (by lia) hy]
+  rfl
 
 /-- The maps to the colimit are compatible with multiplication by `f`. -/
 @[reassoc (attr := simp)]
@@ -197,8 +211,8 @@ lemma hodgeAdicFiltrationCocone_ι_app (i : ℕ) :
     (hodgeAdicFiltrationCocone hC).ι.app i = hodgeAdicFiltrationRescale hC i :=
   (rfl)
 
-/-- **The colimit of the Hodge-adic filtration along multiplication by `f`** is `C` with its
-differential multiplied by `f`. -/
+/-- **The colimit of the Hodge-adic filtration along multiplication by `f`**, for a nonzerodivisor
+`f` on the terms of `C`, is `C` with its differential multiplied by `f`. -/
 noncomputable def isColimitHodgeAdicFiltrationCocone :
     IsColimit (hodgeAdicFiltrationCocone hC) :=
   HomologicalComplex.isColimitOfEval _ _ fun n ↦ by

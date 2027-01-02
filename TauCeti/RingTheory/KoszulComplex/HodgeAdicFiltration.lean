@@ -102,8 +102,8 @@ theorem koszulHodgeAdicCocone_ι_app_f_val {i : ℕ} {n : ℤ}
       h ^ (n - i).toNat • Subtype.val ν :=
     (koszulCochainComplexSMulDifferentialIso_hom_f_apply_val hD hD' hDD' _).trans
       (congrArg Subtype.val (hodgeAdicFiltrationRescale_f_apply_eq _ (by lia) hν))
-  have hνJ : h ^ (i - n).toNat • Subtype.val ν J = Subtype.val ω.val J :=
-    congrFun (congrArg Subtype.val hν) J
+  have hνJ : h ^ (i - n).toNat • Subtype.val ν J = Subtype.val ω.val J := by
+    rw [← hν, koszulCochainComplex_X_smul_val, Pi.smul_apply]
   rw [koszulHodgeAdicCocone_ι_app]
   refine (congrFun key J).trans ?_
   rw [Pi.smul_apply]
@@ -114,8 +114,8 @@ theorem koszulHodgeAdicCocone_ι_app_f_val {i : ℕ} {n : ℤ}
     rw [mem_koszulCochainsInt.1 ν.property J hJ, hM.pow _ (hm.trans (smul_zero _).symm),
       smul_zero, smul_zero]
 
-/-- **The colimit of the Hodge-adic filtration of `K_M(D)` along multiplication by `h`** is the
-Koszul complex of the family `h D`. -/
+/-- **The colimit of the Hodge-adic filtration of `K_M(D)` along multiplication by `h`**, for a
+nonzerodivisor `h` on `M`, is the Koszul complex of the family `h D`. -/
 noncomputable def isColimitKoszulHodgeAdicCocone :
     IsColimit (koszulHodgeAdicCocone hD hD' hM hDD') :=
   -- The source of the isomorphism is the point of the cocone by definition.
