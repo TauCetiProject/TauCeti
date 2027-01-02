@@ -109,9 +109,9 @@ structure IsDiscreteTorsor (J : GrothendieckTopology C) (ρ : H →* End (op X))
   /-- The morphism `p` is a covering. -/
   ofArrows_mem : Sieve.ofArrows (fun _ : PUnit.{1} ↦ X) (fun _ ↦ p) ∈ J Y
 
-/-- **A criterion for pseudo-torsors.** Let `p : X ⟶ Y` be an invariant morphism such that two points
-of `X` with the same image in `Y` differ locally by an element of `H`. If an element `h ≠ 1` fixes
-no point `T ⟶ X`, unless `T` is covered by the empty family, then `p` is a pseudo-torsor. -/
+/-- **A criterion for pseudo-torsors.** Let `p : X ⟶ Y` be an invariant morphism such that two
+points of `X` with the same image in `Y` differ locally by an element of `H`. If an element `h ≠ 1`
+fixes no point `T ⟶ X`, unless `T` is covered by the empty family, then `p` is a pseudo-torsor. -/
 lemma IsDiscretePseudoTorsor.of_bot_mem_of_fixed_by_ne_one {ρ : H →* End (op X)} {p : X ⟶ Y}
     {J : GrothendieckTopology C} (comp_eq : ∀ h, (ρ h).asHom.unop ≫ p = p)
     (translateSieve_mem : ∀ {T : C} {a b : T ⟶ X}, a ≫ p = b ≫ p → ρ.translateSieve a b ∈ J T)
