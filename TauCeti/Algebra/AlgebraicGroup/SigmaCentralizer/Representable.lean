@@ -60,6 +60,8 @@ If `L` is finite over `K`, the twisted centralizer is also the closed subgroup
   points over one algebra this is `TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv`.
 * `TauCeti.CommHopfAlgCat.twistedCentralizerPoint`: the universal point, with values in
   `K[J_b] ⊗[K] L`.
+* `TauCeti.CommHopfAlgCat.twistedCentralizerRationalPointsMulEquiv`: `J_b(K)` is the group of all
+  `g ∈ G(L)` with `g b = b σ(g)`.
 * `TauCeti.CommHopfAlgCat.toBaseChangeTwistedCentralizer`: the homomorphism `(J_b)_L → G_L`, as a
   map of coordinate rings.
 
@@ -397,6 +399,31 @@ instance finiteType_twistedCentralizer [Algebra.FiniteType K H] :
     exact AlgHom.mem_range_self _ _
   exact this (hs ▸ Algebra.mem_top)
 
+/-- The points of `J_b` over `K` are the elements `g` of `G(L)` with `g b = b σ(g)`. -/
+noncomputable def twistedCentralizerRationalPointsMulEquiv :
+    WithConv (twistedCentralizer hσ b →ₐ[K] K) ≃* AlgHom.twistedCentralizer σ b :=
+  (twistedCentralizerPointsMulEquiv hσ b K).trans (AlgHom.twistedCentralizerBaseChangeSelfEquiv σ b)
+
+/-- The element of `G(L)` that corresponds to a rational point of `J_b` is the image of its value in
+`G(K ⊗[K] L)` under `K ⊗[K] L ≃ L`. -/
+theorem coe_twistedCentralizerRationalPointsMulEquiv
+    (x : WithConv (twistedCentralizer hσ b →ₐ[K] K)) :
+    (twistedCentralizerRationalPointsMulEquiv hσ b x : WithConv (H →ₐ[K] L)) =
+      AlgHom.mapValue (Algebra.TensorProduct.lid K L : K ⊗[K] L →ₐ[K] L)
+        (twistedCentralizerPointsMulEquiv hσ b K x) :=
+  AlgHom.coe_twistedCentralizerBaseChangeSelfEquiv_apply σ b _
+
+/-- The rational point of `J_b` that corresponds to an element `g ∈ G(L)` with `g b = b σ(g)` has
+the value `g` in `G(K ⊗[K] L)`, through the right tensor factor. -/
+@[simp]
+theorem twistedCentralizerPointsMulEquiv_twistedCentralizerRationalPointsMulEquiv_symm
+    (g : AlgHom.twistedCentralizer σ b) :
+    (twistedCentralizerPointsMulEquiv hσ b K
+        ((twistedCentralizerRationalPointsMulEquiv hσ b).symm g) : WithConv (H →ₐ[K] K ⊗[K] L)) =
+      AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] K ⊗[K] L) g := by
+  rw [twistedCentralizerRationalPointsMulEquiv, MulEquiv.symm_trans_apply,
+    MulEquiv.apply_symm_apply, AlgHom.coe_twistedCentralizerBaseChangeSelfEquiv_symm_apply]
+
 end Representability
 
 section BaseChange
@@ -495,6 +522,23 @@ theorem mapDomain_toBaseChangeTwistedCentralizer {A : Type u} [CommRing A] [Alge
           (twistedCentralizerPointsMulEquiv hσ b A
             ((AlgHom.baseChangePointsMulEquiv (k := K)).symm x))) :=
   mapDomain_toBaseChangeTwistedCentralizer_eq hσ b x
+
+/-- The embedding `(J_b)_L → G_L` sends the extension to `L` of a rational point of `J_b` to the
+point of `G_L` of the corresponding element of `G(L)`. -/
+theorem mapDomain_toBaseChangeTwistedCentralizer_pointsBaseChange
+    (x : WithConv (twistedCentralizer hσ b →ₐ[K] K)) :
+    BialgHom.mapDomain (toBaseChangeTwistedCentralizer hσ b).hom (AlgHom.pointsBaseChange L x) =
+      AlgHom.baseChangePointsMulEquiv (k := K) (K := L)
+        (twistedCentralizerRationalPointsMulEquiv hσ b x : WithConv (H →ₐ[K] L)) := by
+  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply]
+  refine (mapDomain_toBaseChangeTwistedCentralizer hσ b _).trans (congrArg _ ?_)
+  have h : (Algebra.TensorProduct.productMap (.id K L) (IsScalarTower.toAlgHom K L L)).comp
+      (Algebra.TensorProduct.map (Algebra.ofId K L) (.id K L)) =
+        (Algebra.TensorProduct.lid K L : K ⊗[K] L →ₐ[K] L) := by
+    ext; simp
+  rw [coe_twistedCentralizerRationalPointsMulEquiv, MulEquiv.coe_toMonoidHom,
+    MulEquiv.symm_apply_apply, ← mapValue_twistedCentralizerPointsMulEquiv,
+    AlgHom.mapValue_mapValue, h]
 
 /-- The map `toBaseChangeTwistedCentralizer hσ b` is the `L`-linear extension of the universal point
 of the twisted centralizer. -/
