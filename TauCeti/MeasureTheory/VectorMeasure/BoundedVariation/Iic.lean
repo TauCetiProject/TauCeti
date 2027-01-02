@@ -53,8 +53,8 @@ function `f`.
 * `LocallyBoundedVariationOn.stieltjesMeasureIic_add`, `TauCeti.stieltjesMeasureIic_neg`,
   `TauCeti.stieltjesMeasureIic_const_smul`, `TauCeti.stieltjesMeasureIic_add_const`,
   `TauCeti.stieltjesMeasureIic_const`: linearity in `f`.
-* `TauCeti.stieltjesMeasureIic_continuousLinearMap_comp`: composing `f` with a continuous linear
-  map pushes forward the values of the measure.
+* `BoundedVariationOn.stieltjesMeasureIic_continuousLinearMap_comp`: composing `f` with a
+  continuous linear map pushes forward the values of the measure.
 * `Monotone.stieltjesMeasureIic_eq_toSignedMeasure`: for a nondecreasing real function, the measure
   up to `t` is the restriction to `Iic t` of the positive Stieltjes measure.
 * `TauCeti.stieltjesMeasureIic_nat_singleton`: the masses of the points of `ℕ`.
@@ -224,19 +224,6 @@ theorem stieltjesMeasureIic_add_const (f : ι → F) (c : F) (t : ι) :
     refine stieltjesMeasureIic_of_not_boundedVariationOn fun h ↦ hf ?_
     simpa [Pi.sub_def] using h.sub hc
 
-/-- The Stieltjes vector measure of `L ∘ f` up to `t`, for a continuous linear map `L`, is the
-image by `L` of that of `f`, when `f` stopped at `t` has bounded variation. No right continuity is
-needed. -/
-theorem stieltjesMeasureIic_continuousLinearMap_comp {𝕜 F' : Type*} [NontriviallyNormedField 𝕜]
-    [NormedSpace 𝕜 F] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [CompleteSpace F']
-    (hf : BoundedVariationOn (fun s ↦ f (min s t)) univ) (L : F →L[𝕜] F') :
-    stieltjesMeasureIic (fun s ↦ L (f s)) t = mapRangeL L (stieltjesMeasureIic f t) := by
-  have hLf : BoundedVariationOn (fun s ↦ L (f (min s t))) univ :=
-    L.lipschitzWith.comp_boundedVariationOn hf
-  rw [stieltjesMeasureIic_of_boundedVariationOn hf,
-    stieltjesMeasureIic_of_boundedVariationOn (f := fun s ↦ L (f s)) hLf]
-  exact hf.stieltjesMeasure_addMonoidHom_comp (L : F →+ F') L.continuous hLf
-
 end TauCeti
 
 /-- If `f` has bounded variation on `[⊥, t]` and is right-continuous at `⊥`, then its Stieltjes
@@ -250,6 +237,20 @@ theorem BoundedVariationOn.stieltjesMeasureIic_eq_vectorMeasureIcc [OrderBot ι]
   rw [hf.vectorMeasureIcc_eq_stieltjesMeasure_IccExtend bot_le hf_bot,
     stieltjesMeasureIic_of_boundedVariationOn (h ▸ h_bv)]
   simp only [h]
+
+/-- The Stieltjes vector measure of `L ∘ f` up to `t`, for a continuous linear map `L`, is the
+image by `L` of that of `f`, when `f` stopped at `t` has bounded variation. No right continuity is
+needed. -/
+theorem BoundedVariationOn.stieltjesMeasureIic_continuousLinearMap_comp {𝕜 F' : Type*}
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [CompleteSpace F']
+    (hf : BoundedVariationOn (fun s ↦ f (min s t)) univ) (L : F →L[𝕜] F') :
+    stieltjesMeasureIic (fun s ↦ L (f s)) t = mapRangeL L (stieltjesMeasureIic f t) := by
+  have hLf : BoundedVariationOn (fun s ↦ L (f (min s t))) univ :=
+    L.lipschitzWith.comp_boundedVariationOn hf
+  rw [stieltjesMeasureIic_of_boundedVariationOn hf,
+    stieltjesMeasureIic_of_boundedVariationOn (f := fun s ↦ L (f s)) hLf]
+  exact hf.stieltjesMeasure_addMonoidHom_comp (L : F →+ F') L.continuous hLf
 
 namespace LocallyBoundedVariationOn
 
