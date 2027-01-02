@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Minimal
 public import TauCeti.Algebra.Bialgebra.Hom.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 
@@ -209,6 +210,26 @@ theorem comapOfSurjective_bialgEquiv_symm_apply (I : HopfIdeal R H) (e : H ≃�
   ext h
   refine mem_comapOfSurjective.trans (mem_comapOfSurjective.trans ?_)
   simp only [BialgEquiv.coe_toBialgHom, e.symm_apply_apply]
+
+/-- A bijective map of Hopf algebras transports minimal Hopf ideals for any
+pair of predicates that correspond under inverse image. -/
+theorem _root_.BialgHom.minimal_comapOfSurjective_iff (f : H →ₐc[R] K)
+    (hf : Function.Bijective f) {P : HopfIdeal R H → Prop} {Q : HopfIdeal R K → Prop}
+    {I : HopfIdeal R K} (h : ∀ J, P (J.comapOfSurjective f hf.2) ↔ Q J) :
+    Minimal P (I.comapOfSurjective f hf.2) ↔ Minimal Q I := by
+  let c := OrderEmbedding.ofMapLEIff (fun J : HopfIdeal R K ↦ J.comapOfSurjective f hf.2)
+    (fun _ _ ↦ comapOfSurjective_le_comapOfSurjective_iff f hf.2)
+  have he : (BialgEquiv.ofBijective f hf).toBialgHom = f := by
+    ext x
+    simp
+  have hs : {J | P J} ⊆ Set.range c := by
+    intro J _
+    let e := BialgEquiv.ofBijective f hf
+    refine ⟨J.comapOfSurjective e.symm.toBialgHom e.symm.surjective, ?_⟩
+    simpa only [c, OrderEmbedding.coe_ofMapLEIff, e, he] using
+      comapOfSurjective_bialgEquiv_symm_apply J e
+  simpa only [c, OrderEmbedding.coe_ofMapLEIff, Set.mem_ofPred_eq, h] using
+    c.minimal_apply_mem_iff hs (x := I)
 
 section Flat
 

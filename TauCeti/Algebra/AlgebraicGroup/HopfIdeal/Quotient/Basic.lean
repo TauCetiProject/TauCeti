@@ -1029,28 +1029,10 @@ theorem minimal_quotientProperty_comapOfIso
     Minimal (fun J : HopfIdeal R H ↦ P (quotient H J))
       (I.comapOfSurjective (toBialgHom e.hom)
         (ConcreteCategory.bijective_of_isIso e.hom).2) := by
-  let f := toBialgHom e.hom
-  let hf := (ConcreteCategory.bijective_of_isIso e.hom).2
-  let g := toBialgHom e.inv
-  let hg := (ConcreteCategory.bijective_of_isIso e.inv).2
-  refine ⟨P.prop_of_iso (quotientIsoOfIso e I).symm hI.prop, ?_⟩
-  intro J hJ hJpulled
-  let J' := J.comapOfSurjective g hg
-  have hJ' : P (quotient K J') :=
-    P.prop_of_iso (quotientIsoOfIso e.symm J).symm hJ
-  have hJ'comap : J'.comapOfSurjective f hf = J :=
-    HopfIdeal.comapOfSurjective_bialgEquiv_symm_apply J
-      (_root_.CommHopfAlgCat.ofIso <|
-        (forget₂ (FiniteTypeCommHopfAlgCat.{u, v} R)
-          (_root_.CommHopfAlgCat.{v} R)).mapIso e)
-  have hJ'I : J' ≤ I := by
-    rw [← HopfIdeal.comapOfSurjective_le_comapOfSurjective_iff f hf, hJ'comap]
-    exact hJpulled
-  have hIJ' : I ≤ J' := hI.le_of_le hJ' hJ'I
-  calc
-    I.comapOfSurjective f hf ≤ J'.comapOfSurjective f hf :=
-      HopfIdeal.comapOfSurjective_mono f hf hIJ'
-    _ = J := hJ'comap
+  exact ((toBialgHom e.hom).minimal_comapOfSurjective_iff
+    (ConcreteCategory.bijective_of_isIso e.hom)
+    (P := fun J ↦ P (quotient H J)) (Q := fun J ↦ P (quotient K J))
+    fun J ↦ P.prop_iff_of_iso (quotientIsoOfIso e J)).mpr hI
 
 /-- Transporting a finite-type quotient object along an equality of Hopf ideals transports its
 quotient morphism. -/
