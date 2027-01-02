@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Asymptotics.ExpGrowth
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 import TauCeti.Topology.Instances.EReal
 
@@ -56,6 +57,14 @@ restriction to natural horizons.
   `ExpGrowth.liminf_log_div_eq_expGrowthInf_of_le_exp_mul` — if `f : ℝ → ℝ≥0∞` satisfies
   `f a ≤ exp (K * (b - a)) * f b` for `0 ≤ a ≤ b`, its upper and lower growth rates over real
   horizons equal those of its restriction to natural horizons.
+* `ExpGrowth.expGrowthSup_ofReal_lt_log_iff` — for a real sequence `u` (with negative values
+  clamped to `0` by `ENNReal.ofReal`) and `b > 0`, `expGrowthSup (ofReal ∘ u) < log b` holds
+  exactly when `u n ≤ C * ρ ^ n` for some `C` and `0 ≤ ρ < b`.
+* `ExpGrowth.liminf_neg_logb_div_eq`, `ExpGrowth.lt_liminf_neg_logb_div_iff` — for an eventually
+  nonnegative real sequence `u` and base `b > 1`, the lower exponential decay rate
+  `liminf (-log_b (u n) / n)` in `EReal` (taking the value `⊤` when `u n = 0`) equals
+  `-expGrowthSup (ofReal ∘ u) / log b`, and strictly exceeds `c` exactly when
+  `u n ≤ C * ρ ^ n` for some `C` and `0 ≤ ρ < b ^ (-c)`.
 -/
 
 public section
@@ -320,5 +329,91 @@ theorem expGrowthSup_comp_add (u : ℕ → ℝ≥0∞) (k : ℕ) :
   apply limsup_congr
   filter_upwards [eventually_ne_atTop 0] with n hn
   exact EReal.div_mul_div_cancel (natCast_ne_bot n) (natCast_ne_top n) (by exact_mod_cast hn)
+
+section RealDecay
+
+/-- For a real sequence `u` (whose negative values are sent to `0` by `ENNReal.ofReal`) and
+`b > 0`, the upper exponential growth of `ofReal ∘ u` is strictly below `log b` exactly when
+`u n ≤ C * ρ ^ n` for some `C` and `0 ≤ ρ < b`. -/
+theorem expGrowthSup_ofReal_lt_log_iff {u : ℕ → ℝ} {b : ℝ} (hb : 0 < b) :
+    expGrowthSup (fun n ↦ ENNReal.ofReal (u n)) < Real.log b ↔
+      ∃ C ρ : ℝ, 0 ≤ ρ ∧ ρ < b ∧ ∀ n, u n ≤ C * ρ ^ n := by
+  constructor
+  · intro h
+    obtain ⟨a, ha, hab⟩ := EReal.exists_between_coe_real h
+    let ρ := Real.exp a
+    have hρ₀ : 0 < ρ := Real.exp_pos a
+    have hρb : ρ < b := by
+      simpa only [ρ, Real.exp_log hb] using Real.exp_lt_exp.2 (EReal.coe_lt_coe_iff.1 hab)
+    have hev : ∀ᶠ n : ℕ in atTop, u n / ρ ^ n ≤ 1 := by
+      filter_upwards [eventually_le_exp ha] with n hn
+      have hn' : ENNReal.ofReal (u n) ≤ ENNReal.ofReal (ρ ^ n) := by
+        simpa only [ρ, ← Real.exp_natCast_mul, ← EReal.coe_coe_eq_natCast, ← EReal.coe_mul,
+          EReal.exp_coe, mul_comm (n : ℝ) a] using hn
+      exact (div_le_one (pow_pos hρ₀ n)).2 ((ENNReal.ofReal_le_ofReal_iff (pow_pos hρ₀ n).le).1 hn')
+    obtain ⟨C, hC⟩ := (isBoundedUnder_of_eventually_le hev).bddAbove_range
+    exact ⟨C, ρ, hρ₀.le, hρb, fun n ↦ (div_le_iff₀ (pow_pos hρ₀ n)).1 (hC ⟨n, rfl⟩)⟩
+  · rintro ⟨C, ρ, hρ₀, hρb, hC⟩
+    have hle : ∀ᶠ n in atTop,
+        ENNReal.ofReal (u n) ≤ ENNReal.ofReal C * ENNReal.ofReal ρ ^ n :=
+      Eventually.of_forall fun n ↦ by
+        rw [← ENNReal.ofReal_pow hρ₀, ← ENNReal.ofReal_mul' (pow_nonneg hρ₀ n)]
+        exact ENNReal.ofReal_le_ofReal (hC n)
+    calc expGrowthSup (fun n ↦ ENNReal.ofReal (u n))
+        ≤ expGrowthSup (fun n ↦ ENNReal.ofReal ρ ^ n) :=
+          expGrowthSup_le_of_eventually_le ENNReal.ofReal_ne_top hle
+      _ = ENNReal.log (ENNReal.ofReal ρ) := expGrowthSup_pow
+      _ < ENNReal.log (ENNReal.ofReal b) :=
+          ENNReal.log_lt_log ((ENNReal.ofReal_lt_ofReal_iff hb).2 hρb)
+      _ = (Real.log b : EReal) := ENNReal.log_ofReal_of_pos hb
+
+/-- For an eventually nonnegative real sequence `u` and base `b > 1`, the lower exponential decay
+rate `liminf (-log_b (u n) / n)` in `EReal` (with value `⊤` when `u n = 0`, ignoring `n = 0`)
+equals `-expGrowthSup (ofReal ∘ u) / log b`. -/
+theorem liminf_neg_logb_div_eq {b : ℝ} (hb : 1 < b) {u : ℕ → ℝ} (hu : ∀ᶠ n in atTop, 0 ≤ u n) :
+    liminf (fun n : ℕ ↦
+        if u n = 0 then (⊤ : EReal) else ((-Real.logb b (u n) / n : ℝ) : EReal)) atTop =
+      -expGrowthSup (fun n ↦ ENNReal.ofReal (u n)) / (Real.log b : EReal) := by
+  have hlog : 0 < Real.log b := Real.log_pos hb
+  have hc_coe : (-(Real.log b : EReal)⁻¹) = ((-(Real.log b)⁻¹ : ℝ) : EReal) := by
+    simp only [EReal.coe_neg, EReal.coe_inv]
+  have hc_neg : (-(Real.log b : EReal)⁻¹) < 0 := by
+    rw [hc_coe, ← EReal.coe_zero, EReal.coe_lt_coe_iff]
+    exact neg_neg_of_pos (inv_pos.2 hlog)
+  have hc_ne_bot : (-(Real.log b : EReal)⁻¹) ≠ ⊥ := hc_coe ▸ EReal.coe_ne_bot _
+  rw [EReal.div_eq_inv_mul, mul_neg, ← neg_mul, expGrowthSup,
+    ← EReal.liminf_const_mul_of_nonpos_of_ne_bot hc_neg.le hc_ne_bot]
+  refine liminf_congr ?_
+  filter_upwards [eventually_ge_atTop 1, hu] with n hn hun
+  have hn_pos : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  rcases eq_or_lt_of_le hun with hzero | hpos
+  · simp only [← hzero, ↓reduceIte, ENNReal.ofReal_zero, ENNReal.log_zero]
+    rw [EReal.bot_div_of_pos_ne_top (by exact_mod_cast hn) (EReal.natCast_ne_top n),
+      EReal.mul_bot_of_neg hc_neg]
+  · simp only [hpos.ne', ↓reduceIte, ENNReal.log_ofReal_of_pos hpos, hc_coe]
+    simp only [← EReal.coe_natCast, ← EReal.coe_div, ← EReal.coe_mul, EReal.coe_eq_coe_iff,
+      Real.logb]
+    field_simp [hn_pos.ne', hlog.ne']
+
+/-- For an eventually nonnegative real sequence `u`, base `b > 1` and real `c`, the lower
+exponential decay rate `liminf (-log_b (u n) / n)` in `EReal` (with value `⊤` when `u n = 0`,
+ignoring `n = 0`) strictly exceeds `c` exactly when `u n ≤ C * ρ ^ n` for some `C` and
+`0 ≤ ρ < b ^ (-c)`. -/
+theorem lt_liminf_neg_logb_div_iff {b c : ℝ} (hb : 1 < b) {u : ℕ → ℝ}
+    (hu : ∀ᶠ n in atTop, 0 ≤ u n) :
+    (c : EReal) < liminf (fun n : ℕ ↦
+        if u n = 0 then (⊤ : EReal) else ((-Real.logb b (u n) / n : ℝ) : EReal)) atTop ↔
+      ∃ C ρ : ℝ, 0 ≤ ρ ∧ ρ < b ^ (-c) ∧ ∀ n, u n ≤ C * ρ ^ n := by
+  have hb₀ : 0 < b := zero_lt_one.trans hb
+  have hlog : 0 < Real.log b := Real.log_pos hb
+  have hlog_eq : -(c * Real.log b) = Real.log (b ^ (-c)) := by
+    rw [Real.log_rpow hb₀ (-c), neg_mul]
+  rw [liminf_neg_logb_div_eq hb hu,
+    EReal.lt_div_iff (EReal.coe_pos.2 hlog) (EReal.coe_ne_top _),
+    EReal.lt_neg_comm]
+  simp only [← EReal.coe_mul, ← EReal.coe_neg, hlog_eq]
+  exact expGrowthSup_ofReal_lt_log_iff (Real.rpow_pos_of_pos hb₀ _)
+
+end RealDecay
 
 end ExpGrowth
