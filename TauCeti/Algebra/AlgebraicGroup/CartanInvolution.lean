@@ -220,10 +220,10 @@ theorem IsCartanInvolution.of_forall_exists_comp_eq {θ : H ≅ H} {ψ : K ≅ K
     exact hψ.isCompact.image (continuous_pi fun x ↦ continuous_apply (f.hom x))
 
 open scoped PointTopology in
-/-- **Cartan involutions transport along equivalences of coordinate Hopf algebras**, which may lie in
-different universes: if `θ` is a Cartan involution of `H` and `e` is an equivalence from `H` to `K`,
-then `K` has a Cartan involution `ψ` with `ψ ∘ e = e ∘ θ`. Within one universe `ψ` is the conjugate
-of `θ` by an isomorphism, see `TauCeti.isCartanInvolution_conj_iff`. -/
+/-- **Cartan involutions transport along equivalences of coordinate Hopf algebras**, which may lie
+in different universes: if `θ` is a Cartan involution of `H` and `e` is an equivalence from `H` to
+`K`, then `K` has a Cartan involution `ψ` with `ψ ∘ e = e ∘ θ`. Within one universe `ψ` is the
+conjugate of `θ` by an isomorphism, see `TauCeti.isCartanInvolution_conj_iff`. -/
 theorem IsCartanInvolution.exists_of_bialgEquiv {K : CommHopfAlgCat.{u} ℝ} {θ : H ≅ H}
     (hθ : IsCartanInvolution θ) (e : H ≃ₐc[ℝ] K) :
     ∃ ψ : K ≅ K, IsCartanInvolution ψ ∧ ∀ x : H, ψ.hom.hom (e x) = e (θ.hom.hom x) := by
