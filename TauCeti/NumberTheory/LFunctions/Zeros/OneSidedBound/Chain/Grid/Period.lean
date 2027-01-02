@@ -24,8 +24,9 @@ path periods.
 * `GridTypes` fixes a Haar measure and type kernel at every node `(z, a, b)` of the two grids,
   giving the form spaces `GridForm` and finite quotient measures `gridMeasure`;
   `GridTypes.ofPlaceHaar` supplies the product Haar measures.
-* `GridThetaFunctionals` fixes lattice-invariant theta functionals on every horizontal and vertical
-  edge of the two grids; `nonempty_gridThetaFunctionals` constructs an instance from
+* `GridThetaFunctionals` fixes normalized theta functionals and right-invariant quotient
+  probability measures on every horizontal and vertical edge of the two grids;
+  `nonempty_gridThetaFunctionals` constructs an instance from
   `WeilData.exists_isProbabilityMeasure_isThetaFunctional`.
 * `gridLiftMove` and `gridTransposedMove` are the theta lift `(z, a, b) → (z, a + 1, b)` and
   transposed lift `(z, a, b + 1) → (z, a, b)` for a single matrix modulo `D.twistModulus ξ D.b`,
@@ -124,26 +125,53 @@ theorem GridTypes.ofPlaceHaar_e
     (GridTypes.ofPlaceHaar D e).e z a b = e z a b :=
   (rfl)
 
-/-- Lattice-invariant theta functionals on every horizontal edge `(z, a, b) → (z, a + 1, b)` and
-every vertical edge `(z, a, b) → (z, a, b + 1)` of the two grids. -/
+/-- Normalized theta functionals and right-invariant quotient probability measures on every
+horizontal edge `(z, a, b) → (z, a + 1, b)` and every vertical edge `(z, a, b) → (z, a, b + 1)`
+of the two grids. -/
 @[ext]
 structure GridThetaFunctionals (W : WeilData (P.hostCMType (22 * D.e))) where
+  /-- The quotient probability measure on the horizontal edge `(z, a, b) → (z, a + 1, b)`. -/
+  horMeasure (z : Bool) (a b : ℕ) :
+    Measure (((D.GridIndex z (a + 1) b × D.GridIndex z a b → InfiniteAdeleRing E) ×
+        (D.GridIndex z (a + 1) b × D.GridIndex z a b → 𝔸ᶠ[E])) ⧸
+      ((D.gridSpace W 0 z a b).hom (D.gridSpace W 0 z (a + 1) b)).rationalVectors.range)
+  /-- The quotient probability measure on the vertical edge `(z, a, b) → (z, a, b + 1)`. -/
+  verMeasure (z : Bool) (a b : ℕ) :
+    Measure (((D.GridIndex z a (b + 1) × D.GridIndex z a b → InfiniteAdeleRing E) ×
+        (D.GridIndex z a (b + 1) × D.GridIndex z a b → 𝔸ᶠ[E])) ⧸
+      ((D.gridSpace W 0 z a b).hom (D.gridSpace W 0 z a (b + 1))).rationalVectors.range)
   /-- The theta functional on the horizontal edge `(z, a, b) → (z, a + 1, b)`. -/
   hor (z : Bool) (a b : ℕ) :
     W.spaceOfData (pairSigns (D.gridSign z 0 (a + 1) b) (D.gridSign z 0 a b)) →L[ℂ] ℂ
   /-- The theta functional on the vertical edge `(z, a, b) → (z, a, b + 1)`. -/
   ver (z : Bool) (a b : ℕ) :
     W.spaceOfData (pairSigns (D.gridSign z 0 a (b + 1)) (D.gridSign z 0 a b)) →L[ℂ] ℂ
-  /-- Lattice invariance of `hor`. -/
-  isLatticeInvariant_hor (z : Bool) (a b : ℕ) :
-    ReproducingModel.IsLatticeInvariant
-      ((D.gridSpace W 0 z a b).hom (D.gridSpace W 0 z (a + 1) b)).rationalVectors (hor z a b)
-  /-- Lattice invariance of `ver`. -/
-  isLatticeInvariant_ver (z : Bool) (a b : ℕ) :
-    ReproducingModel.IsLatticeInvariant
-      ((D.gridSpace W 0 z a b).hom (D.gridSpace W 0 z a (b + 1))).rationalVectors (ver z a b)
+  /-- Each horizontal edge measure is a probability measure. -/
+  isProbabilityMeasure_horMeasure (z : Bool) (a b : ℕ) : IsProbabilityMeasure (horMeasure z a b)
+  /-- Each horizontal edge measure is right-invariant. -/
+  isAddRightInvariant_horMeasure (z : Bool) (a b : ℕ) : (horMeasure z a b).IsAddRightInvariant
+  /-- Each vertical edge measure is a probability measure. -/
+  isProbabilityMeasure_verMeasure (z : Bool) (a b : ℕ) : IsProbabilityMeasure (verMeasure z a b)
+  /-- Each vertical edge measure is right-invariant. -/
+  isAddRightInvariant_verMeasure (z : Bool) (a b : ℕ) : (verMeasure z a b).IsAddRightInvariant
+  /-- `hor` is a normalized theta functional for `horMeasure`. -/
+  isThetaFunctional_hor (z : Bool) (a b : ℕ) :
+    ReproducingModel.IsThetaFunctional
+      ((D.gridSpace W 0 z a b).hom (D.gridSpace W 0 z (a + 1) b)).rationalVectors
+      (horMeasure z a b) (hor z a b)
+  /-- `ver` is a normalized theta functional for `verMeasure`. -/
+  isThetaFunctional_ver (z : Bool) (a b : ℕ) :
+    ReproducingModel.IsThetaFunctional
+      ((D.gridSpace W 0 z a b).hom (D.gridSpace W 0 z a (b + 1))).rationalVectors
+      (verMeasure z a b) (ver z a b)
 
-/-- Every Weil datum admits a family of lattice-invariant theta functionals on the grid edges. -/
+attribute [instance]
+  GridThetaFunctionals.isProbabilityMeasure_horMeasure
+  GridThetaFunctionals.isAddRightInvariant_horMeasure
+  GridThetaFunctionals.isProbabilityMeasure_verMeasure
+  GridThetaFunctionals.isAddRightInvariant_verMeasure
+
+/-- Every Weil datum admits a family of normalized theta functionals on the grid edges. -/
 theorem nonempty_gridThetaFunctionals (W : WeilData (P.hostCMType (22 * D.e))) :
     Nonempty (D.GridThetaFunctionals W) := by
   have hhor (z : Bool) (a b : ℕ) := W.exists_isProbabilityMeasure_isThetaFunctional
@@ -151,12 +179,16 @@ theorem nonempty_gridThetaFunctionals (W : WeilData (P.hostCMType (22 * D.e))) :
   have hver (z : Bool) (a b : ℕ) := W.exists_isProbabilityMeasure_isThetaFunctional
     ((D.gridSpace W 0 z a b).hom (D.gridSpace W 0 z a (b + 1)))
   exact ⟨{
+    horMeasure := fun z a b ↦ (hhor z a b).choose
+    verMeasure := fun z a b ↦ (hver z a b).choose
     hor := fun z a b ↦ (hhor z a b).choose_spec.choose
     ver := fun z a b ↦ (hver z a b).choose_spec.choose
-    isLatticeInvariant_hor := fun z a b ↦
-      (hhor z a b).choose_spec.choose_spec.2.2.isLatticeInvariant
-    isLatticeInvariant_ver := fun z a b ↦
-      (hver z a b).choose_spec.choose_spec.2.2.isLatticeInvariant }⟩
+    isProbabilityMeasure_horMeasure := fun z a b ↦ (hhor z a b).choose_spec.choose_spec.1
+    isAddRightInvariant_horMeasure := fun z a b ↦ (hhor z a b).choose_spec.choose_spec.2.1
+    isProbabilityMeasure_verMeasure := fun z a b ↦ (hver z a b).choose_spec.choose_spec.1
+    isAddRightInvariant_verMeasure := fun z a b ↦ (hver z a b).choose_spec.choose_spec.2.1
+    isThetaFunctional_hor := fun z a b ↦ (hhor z a b).choose_spec.choose_spec.2.2
+    isThetaFunctional_ver := fun z a b ↦ (hver z a b).choose_spec.choose_spec.2.2 }⟩
 
 variable {D} (W : WeilData (P.hostCMType (22 * D.e))) (T : D.GridTypes)
 
@@ -233,7 +265,7 @@ abbrev gridHorKernel {m : ℕ} (υ : U →ₜ* Circle)
       (fun y hy ↦ D.gridChar_apply_eq_one_of_mem_principalSubgroup ξ z a _ hy (hυ y hy)))
     (D.gridAutChar υ ξ z a (Fintype.card (D.GridIndex z (a + 1) b))
       (fun y hy ↦ D.gridChar_apply_eq_one_of_mem_principalSubgroup ξ z a _ hy (hυ y hy)))
-    h₄ h₇ (Θ.isLatticeInvariant_hor z a b)
+    h₄ h₇ (Θ.isThetaFunctional_hor z a b).isLatticeInvariant
 
 /-- The pair theta kernel on the vertical edge `(z, a, b) → (z, a, b + 1)` of the grid `z`. -/
 abbrev gridVerKernel {m : ℕ} (υ : U →ₜ* Circle)
@@ -245,7 +277,7 @@ abbrev gridVerKernel {m : ℕ} (υ : U →ₜ* Circle)
       (fun y hy ↦ D.gridChar_apply_eq_one_of_mem_principalSubgroup ξ (!z) b _ hy (hυ y hy)))
     (D.gridAutChar υ ξ (!z) b (Fintype.card (D.GridIndex z a (b + 1)))
       (fun y hy ↦ D.gridChar_apply_eq_one_of_mem_principalSubgroup ξ (!z) b _ hy (hυ y hy)))
-    h₄ h₇ (Θ.isLatticeInvariant_ver z a b)
+    h₄ h₇ (Θ.isThetaFunctional_ver z a b).isLatticeInvariant
 
 /-- The **horizontal lift move** from `(z, a, b)` to `(z, a + 1, b)` for a matrix `y` modulo
 `D.twistModulus ξ D.b`: the `arrowLift` of `gridHorKernel` at the point-mass datum `gridEdgeDatum`
