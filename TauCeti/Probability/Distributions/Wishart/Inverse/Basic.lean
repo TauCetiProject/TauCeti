@@ -497,12 +497,15 @@ theorem map_symmetricCongruence_inverseWishartMeasure (n : ℝ) (S : Matrix (Fin
   have hfun : (Matrix.GeneralLinearGroup.symmetricCongruence C) ∘ hermInv =
       hermInv ∘ (Matrix.GeneralLinearGroup.symmetricCongruence D) := by
     funext A
+    -- inversion turns the congruence by `D = (M⁻¹)ᵀ` into the congruence by `(D⁻¹)ᵀ = M`
+    have h := congrArg Subtype.val
+      (SelfAdjointMatrix.hermInv_selfAdjointConjugate (D : Matrix (Fin p) (Fin p) ℝ) A)
     refine Subtype.ext ?_
-    have hMt : IsUnit (Mᵀ).det := by rwa [Matrix.det_transpose]
     simp only [Function.comp_apply, Matrix.GeneralLinearGroup.coe_symmetricCongruence_apply,
-      coe_hermInv, hDcoe, Matrix.transpose_transpose]
-    rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, Matrix.nonsing_inv_nonsing_inv M hMdet,
-      Matrix.transpose_nonsing_inv, Matrix.nonsing_inv_nonsing_inv _ hMt, Matrix.mul_assoc]
+      coe_hermInv, Matrix.coe_selfAdjointConjugate_apply,
+      Matrix.conjTranspose_eq_transpose_of_trivial, hDcoe, Matrix.transpose_nonsing_inv,
+      Matrix.transpose_transpose, Matrix.nonsing_inv_nonsing_inv M hMdet] at h ⊢
+    exact h.symm
   have hscale : (D : Matrix (Fin p) (Fin p) ℝ) * S⁻¹ * (D : Matrix (Fin p) (Fin p) ℝ)ᵀ =
       (M * S * Mᵀ)⁻¹ := by
     rw [hDcoe, hDt, Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.transpose_nonsing_inv,

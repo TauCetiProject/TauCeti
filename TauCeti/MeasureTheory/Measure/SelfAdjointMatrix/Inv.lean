@@ -87,6 +87,17 @@ theorem hermInv_hermInv {X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
     (hX : (X : Matrix ι ι 𝕜).det ≠ 0) : hermInv (hermInv X) = X :=
   Subtype.ext <| by rw [coe_hermInv, coe_hermInv, nonsing_inv_nonsing_inv _ hX.isUnit]
 
+/-- Inversion turns the congruence by `C` into the congruence by `(C⁻¹)ᴴ`:
+`(C * X * Cᴴ)⁻¹ = (C⁻¹)ᴴ * X⁻¹ * C⁻¹`. No invertibility is needed, since Mathlib's totalized
+inverse reverses every product. -/
+theorem hermInv_selfAdjointConjugate (C : Matrix ι ι 𝕜)
+    (X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
+    hermInv (selfAdjointConjugate ℝ C X) = selfAdjointConjugate ℝ (C⁻¹)ᴴ (hermInv X) :=
+  Subtype.ext <| by
+    rw [coe_hermInv, coe_selfAdjointConjugate_apply, coe_selfAdjointConjugate_apply, coe_hermInv,
+      Matrix.mul_inv_rev, Matrix.mul_inv_rev, conjTranspose_conjTranspose,
+      conjTranspose_nonsing_inv, Matrix.mul_assoc]
+
 /-- The inverse is positive definite exactly when the matrix is. -/
 theorem hermInv_mem_posCone_iff {X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)} :
     hermInv X ∈ posCone 𝕜 ι ↔ X ∈ posCone 𝕜 ι := by
