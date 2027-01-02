@@ -24,6 +24,13 @@ This applies, for example, to every matrix.
 * `TauCeti.tendsto_cfc_smul_nhds_one_of_finite_spectrum` — at an element `a` of finite real
   spectrum, `cfc f (c • a) → cfc f a` as `c → 1` for `f` continuous at the nonzero points of the
   spectrum.
+
+An algebra carrying a continuous functional calculus over `R` has a continuous algebra map from `R`.
+If addition is separately continuous, scalar shifts are continuous without `ContinuousSMul R A`:
+
+* `TauCeti.continuous_algebraMap_of_cfc` — `algebraMap R A` is continuous.
+* `TauCeti.continuous_add_smul_one_of_cfc` — `r ↦ a + r • 1` is continuous.
+* `TauCeti.tendsto_add_smul_one` — `a + ε • 1` tends to `a` as `ε` decreases to zero.
 -/
 
 public section
@@ -35,6 +42,30 @@ namespace TauCeti
 variable {X R A : Type*} {p : A → Prop} [CommSemiring R] [StarRing R] [MetricSpace R]
   [IsTopologicalSemiring R] [ContinuousStar R] [Ring A] [StarRing A] [TopologicalSpace A]
   [Algebra R A] [ContinuousFunctionalCalculus R A p]
+
+/-- In an algebra carrying a continuous functional calculus over `R`, the algebra map from `R` is
+continuous. -/
+theorem continuous_algebraMap_of_cfc {p : A → Prop} [ContinuousFunctionalCalculus R A p] :
+    Continuous (algebraMap R A) := by
+  obtain ⟨φ, hφ, -⟩ :=
+    ContinuousFunctionalCalculus.exists_cfc_of_predicate (R := R) (0 : A) (cfc_predicate_zero R)
+  refine (hφ.comp ContinuousMap.continuous_const').congr fun r ↦ ?_
+  have hr : ContinuousMap.const (spectrum R (0 : A)) r = algebraMap R _ r := by ext; simp
+  rw [Function.comp_apply, hr, AlgHomClass.commutes]
+
+/-- In an algebra carrying a continuous functional calculus over `R` with separately continuous
+addition, the shift `a + r • 1` depends continuously on `r` without `ContinuousSMul R A`. -/
+theorem continuous_add_smul_one_of_cfc {p : A → Prop} [ContinuousFunctionalCalculus R A p]
+    [SeparatelyContinuousAdd A] (a : A) : Continuous fun r : R ↦ a + r • (1 : A) := by
+  simpa only [← Algebra.algebraMap_eq_smul_one] using
+    (continuous_algebraMap_of_cfc (R := R) (p := p)).const_add a
+
+/-- The regularizations `a + ε • 1` tend to `a` as `ε > 0` tends to `0`. -/
+theorem tendsto_add_smul_one [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
+    [SeparatelyContinuousAdd A] (a : A) :
+    Tendsto (fun ε : ℝ ↦ a + ε • (1 : A)) (𝓝[>] 0) (𝓝 a) := by
+  simpa using ((continuous_add_smul_one_of_cfc (R := ℝ) (p := IsSelfAdjoint) a).tendsto 0).mono_left
+    nhdsWithin_le_nhds
 
 /-- If the spectrum of `a` is finite and `F x → f` pointwise on it along a filter `l`, then
 `cfc (F x) a → cfc f a`. No continuity of `F x` or `f` is needed. -/
