@@ -95,15 +95,9 @@ theorem qaoaLayer_zero (C : (ι → Bool) → ℝ) : qaoaLayer C 0 = 1 := by
 
 /-- Every QAOA layer is unitary. -/
 theorem qaoaLayer_mem_unitary (C : (ι → Bool) → ℝ) (a : ℝ × ℝ) :
-    qaoaLayer C a ∈ unitary (Matrix (ι → Bool) (ι → Bool) ℂ) := by
-  -- both exponents are imaginary multiples of Hermitian matrices, hence skew-adjoint
-  have hI (t : ℝ) : -(t * Complex.I) ∈ skewAdjoint ℂ := by
-    simp [skewAdjoint.mem_iff, Complex.conj_ofReal]
-  exact mul_mem
-    (exp_mem_unitary_of_mem_skewAdjoint (isHermitian_mixer.isSelfAdjoint.smul_mem_skewAdjoint
-      (hI _)))
-    (exp_mem_unitary_of_mem_skewAdjoint
-      ((isHermitian_diagHam C).isSelfAdjoint.smul_mem_skewAdjoint (hI _)))
+    qaoaLayer C a ∈ unitary (Matrix (ι → Bool) (ι → Bool) ℂ) :=
+  mul_mem (isHermitian_mixer.exp_neg_mul_I_smul_mem_unitary a.2)
+    ((isHermitian_diagHam C).exp_neg_mul_I_smul_mem_unitary a.1)
 
 /-- Shifting the angle `β` of a layer by `π` multiplies it by `(-1) ^ n`, `n` the number of
 qubits. -/
