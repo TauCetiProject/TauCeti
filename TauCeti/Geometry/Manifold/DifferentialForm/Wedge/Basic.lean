@@ -300,6 +300,18 @@ theorem wedgeWith_add_right (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
   simpa only [wedgeWith] using
     (bundleWedgeWith_add_right (fun _ ↦ μ) (fun _ ↦ μ.continuous₂) φ ψ ψ')
 
+/-- The paired rough-form wedge distributes over finite sums in its first form. -/
+theorem wedgeWith_sum_left {ι : Type*} (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (s : Finset ι)
+    (φ : ι → RoughForm I M F₁ k) (ψ : RoughForm I M F₂ l) :
+    (∑ i ∈ s, φ i).wedgeWith μ ψ = ∑ i ∈ s, (φ i).wedgeWith μ ψ :=
+  _root_.map_sum (AddMonoidHom.mk' (wedgeWith μ · ψ) (wedgeWith_add_left μ · · ψ)) φ s
+
+/-- The paired rough-form wedge distributes over finite sums in its second form. -/
+theorem wedgeWith_sum_right {ι : Type*} (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (s : Finset ι)
+    (φ : RoughForm I M F₁ k) (ψ : ι → RoughForm I M F₂ l) :
+    φ.wedgeWith μ (∑ i ∈ s, ψ i) = ∑ i ∈ s, φ.wedgeWith μ (ψ i) :=
+  _root_.map_sum (AddMonoidHom.mk' (wedgeWith μ φ ·) (wedgeWith_add_right μ φ)) ψ s
+
 /-- The paired rough-form wedge respects scalar multiplication in its first form. -/
 @[simp]
 theorem wedgeWith_smul_left (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (c : ℝ)
@@ -496,6 +508,16 @@ theorem wedge_add_left (φ φ' : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l)
 theorem wedge_add_right (φ : RoughForm I M ℝ k) (ψ ψ' : RoughForm I M ℝ l) :
     φ.wedge (ψ + ψ') = φ.wedge ψ + φ.wedge ψ' := by
   exact wedgeWith_add_right (ContinuousLinearMap.mul ℝ ℝ) φ ψ ψ'
+
+/-- The real wedge distributes over finite sums in its first form. -/
+theorem wedge_sum_left {ι : Type*} (s : Finset ι) (φ : ι → RoughForm I M ℝ k)
+    (ψ : RoughForm I M ℝ l) : (∑ i ∈ s, φ i).wedge ψ = ∑ i ∈ s, (φ i).wedge ψ :=
+  wedgeWith_sum_left (ContinuousLinearMap.mul ℝ ℝ) s φ ψ
+
+/-- The real wedge distributes over finite sums in its second form. -/
+theorem wedge_sum_right {ι : Type*} (s : Finset ι) (φ : RoughForm I M ℝ k)
+    (ψ : ι → RoughForm I M ℝ l) : φ.wedge (∑ i ∈ s, ψ i) = ∑ i ∈ s, φ.wedge (ψ i) :=
+  wedgeWith_sum_right (ContinuousLinearMap.mul ℝ ℝ) s φ ψ
 
 /-- The real wedge respects scalar multiplication in its first form. -/
 @[simp]

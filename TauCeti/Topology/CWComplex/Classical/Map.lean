@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
+import TauCeti.Topology.CWComplex.Classical.Subcomplex
 import TauCeti.Topology.Category.TopCat.Subspace
 
 /-!
@@ -272,23 +273,15 @@ cell of the same dimension preserves and reflects the skeleta. -/
 theorem _root_.Set.MapsTo.mem_skeletonLT_iff (hD : Set.MapsTo f D E)
     (hf : ∀ (n : ℕ) (i : cell C n), ∃ j : cell C' n, Set.MapsTo f (openCell n i) (openCell n j))
     {n : ℕ∞} {x : X} (hx : x ∈ C) : f x ∈ skeletonLT C' n ↔ x ∈ skeletonLT C n := by
-  simp only [RelCWComplex.mem_skeletonLT_iff]
-  constructor
-  · intro h
-    refine or_iff_not_imp_left.2 fun hxD ↦ ?_
-    obtain ⟨m, i, hi⟩ : ∃ m, ∃ i : cell C m, x ∈ openCell m i := by
-      simpa [hxD] using (RelCWComplex.union_iUnion_openCell_eq_complex (C := C)).superset hx
-    -- The image of `x` lies in an open cell of the same dimension, so in no other one, and not in
-    -- the base.
+  have h : x ∈ D ∨ ∃ m, ∃ i : cell C m, x ∈ openCell m i := by
+    simpa using (RelCWComplex.union_iUnion_openCell_eq_complex (C := C)).superset hx
+  obtain hxD | ⟨m, i, hi⟩ := h
+  · exact iff_of_true ((skeletonLT C' n).base_subset (hD hxD)) ((skeletonLT C n).base_subset hxD)
+  · -- Whether a point of an open cell lies in a skeleton depends only on the dimension of the cell.
     obtain ⟨i', hi'⟩ := hf m i
-    obtain h | ⟨k, hk, j, hj⟩ := h
-    · exact (Set.disjoint_left.1 (disjointBase m i') (hi' hi) h).elim
-    · cases eq_of_not_disjoint_openCell (Set.not_disjoint_iff.2 ⟨_, hi' hi, hj⟩)
-      exact ⟨_, hk, i, hi⟩
-  · refine Or.imp (@hD x) ?_
-    rintro ⟨k, hk, i, hi⟩
-    obtain ⟨i', hi'⟩ := hf k i
-    exact ⟨k, hk, i', hi' hi⟩
+    rw [← (skeletonLT C' n).mem_I_iff_of_mem_openCell (hi' hi),
+      ← (skeletonLT C n).mem_I_iff_of_mem_openCell hi]
+    simp only [RelCWComplex.skeletonLT_I, Set.mem_ofPred_eq]
 
 /-- A map of relative CW complexes carrying the base into the base and each characteristic map onto
 one of the same dimension on the closed ball preserves and reflects the skeleta. -/

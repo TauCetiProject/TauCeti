@@ -103,6 +103,44 @@ theorem isClosed_weakExtDerivPMap : (weakExtDerivPMap μ Ω p k).IsClosed := by
   exact ContinuousLinearMap.isClosed_domainOperator_of_norm_le (C := 1) fun u ↦ by
     simpa only [one_mul] using WpForm.norm_le_norm_value_add_norm_extDeriv u
 
+open Filter in
+open scoped Topology in
+/-- The weak exterior derivative passes to simultaneous `Lᵖ` limits of representatives.
+Only the differences need to be eventually in `Lᵖ`, as follows from convergence. -/
+theorem hasWeakExtDerivOn_of_tendsto_eLpNorm {ι : Type*} {l : Filter ι} [l.NeBot]
+    {a : ι → V → Covector V k} {b : ι → V → Covector V (k + 1)}
+    {u : V → Covector V k} {w : V → Covector V (k + 1)}
+    (hd : ∀ᶠ i in l, HasWeakExtDerivOn μ Ω (a i) (b i))
+    (hu : Tendsto (fun i ↦ eLpNorm (a i - u) p (μ.restrict Ω)) l (𝓝 0))
+    (hw : Tendsto (fun i ↦ eLpNorm (b i - w) p (μ.restrict Ω)) l (𝓝 0)) :
+    HasWeakExtDerivOn μ Ω u w := by
+  have hp : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have htail : ∀ᶠ i in l, HasWeakExtDerivOn μ Ω (a i) (b i) ∧
+      MemLp (a i - u) p (μ.restrict Ω) ∧ MemLp (b i - w) p (μ.restrict Ω) := by
+    simp only [memLp_iff_eLpNorm_of_ne_zero hp]
+    exact hd.and ((hu.eventually (gt_mem_nhds ENNReal.zero_lt_top)).and
+      (hw.eventually (gt_mem_nhds ENNReal.zero_lt_top)))
+  -- Translate the graph by one weak pair to cancel any common nonintegrable part.
+  obtain ⟨j, hj, ha, hb⟩ := htail.exists
+  have hc := isClosed_weakExtDerivPMap (μ := μ) (Ω := Ω) (p := p) (k := k)
+  rw [LinearPMap.IsClosed] at hc
+  have h : (ha.toLp _, hb.toLp _) ∈ (weakExtDerivPMap μ Ω p k).graph := by
+    rw [← SetLike.mem_coe, ← hc.closure_eq, EMetric.mem_closure_iff]
+    intro ε hε
+    obtain ⟨i, ⟨hi, hai, hbi⟩, hu', hw'⟩ := (htail.and
+      ((hu.eventually (gt_mem_nhds hε)).and (hw.eventually (gt_mem_nhds hε)))).exists
+    have hA : MemLp (a j - a i) p (μ.restrict Ω) := by
+      simpa only [sub_sub_sub_cancel_right] using ha.sub hai
+    have hB : MemLp (b j - b i) p (μ.restrict Ω) := by
+      simpa only [sub_sub_sub_cancel_right] using hb.sub hbi
+    refine ⟨(hA.toLp _, hB.toLp _), mem_graph_weakExtDerivPMap_iff.mpr
+      (((hj.sub hi).congr_ae hA.coeFn_toLp.symm).congr_ae_deriv hB.coeFn_toLp.symm), ?_⟩
+    simpa only [Prod.edist_eq, Lp.edist_toLp_toLp, sub_sub_sub_cancel_left, max_lt_iff]
+      using And.intro hu' hw'
+  have hdiff := ((mem_graph_weakExtDerivPMap_iff.mp h).congr_ae
+    ha.coeFn_toLp).congr_ae_deriv hb.coeFn_toLp
+  simpa only [sub_sub_cancel] using hj.sub hdiff
+
 /-- Every weak exterior derivative belongs to the next maximal domain and is closed there. -/
 theorem range_weakExtDerivPMap_le_ker :
     (weakExtDerivPMap μ Ω p k).toFun.range ≤ (weakExtDerivPMap μ Ω p (k + 1)).ker := by

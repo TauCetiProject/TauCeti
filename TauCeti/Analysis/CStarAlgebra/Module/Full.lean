@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Basic
-public import TauCeti.Analysis.CStarAlgebra.Module.Quotient
+public import TauCeti.Analysis.CStarAlgebra.Module.Quotient.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 import TauCeti.LinearAlgebra.Span.Basic

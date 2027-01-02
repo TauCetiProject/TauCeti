@@ -16,12 +16,10 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.MayerVietoris
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
+import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Manifold
 import TauCeti.Geometry.Manifold.ContMDiff.Contraction
-import TauCeti.Geometry.Manifold.SmoothSingular.Additivity
 import TauCeti.Geometry.Manifold.SmoothSingular.ChainMap
 import TauCeti.Geometry.Manifold.SmoothSingular.Homotopy
-import TauCeti.Geometry.Manifold.Topology
-import TauCeti.Topology.MayerVietoris
 
 /-!
 # The smoothing theorem for smooth singular chains
@@ -38,24 +36,19 @@ or in any projective module over a ring.
 Because `M` may have boundary or corners, relative Whitney approximation simplex-by-simplex over
 the skeleta is unavailable: a continuous simplex into `[0, ∞)` whose coordinate faces are smooth
 need not be homotopic relative to its boundary to a smooth simplex. Instead, the proof proceeds by
-two stages of Mayer–Vietoris induction (`TauCeti.mayerVietoris_induction`):
+Mayer–Vietoris induction over convex chart domains:
 
 1. **Smoothly contractible spaces.** Whenever `M` admits a smooth contraction `F : ℝ × M → M` from
    the identity to a constant map, `TauCeti.Geometry.Manifold.SmoothSingular.Homotopy` gives an
    explicit chain homotopy equivalence `TauCeti.smoothSingularChainHomotopyEquivOfContMDiff`
    between smooth and continuous singular chains in all degrees simultaneously.
-2. **Extended chart domains.** For each `x : M`, the open subsets of `(extChartAt I x).source`
-   whose image under `extChartAt I x` is convex in `E` form an intersection-stable basis
-   (`ModelWithCorners.isBasis_convex_image_extChartAt`). Every nonempty member of this basis is
-   smoothly contractible via straight-line interpolation in chart coordinates reparametrized by
-   `Real.smoothTransition` (`TauCeti.exists_contMDiff_contraction_of_starConvex_image_extChartAt`).
-   Mayer–Vietoris induction on `(extChartAt I x).source`, combining the binary-union step from
-   `TauCeti.Geometry.Manifold.SmoothSingular.MayerVietoris` and the countable disjoint-union step
-   from `TauCeti.Geometry.Manifold.SmoothSingular.Additivity`, proves the quasi-isomorphism on all
-   open subsets of `(extChartAt I x).source`.
-3. **Global manifold.** The open subsets of `M` contained in some `(extChartAt I x).source` form a
-   second intersection-stable basis of `M`, and a second Mayer–Vietoris induction extends the
-   quasi-isomorphism to all open subsets of `M` and hence to `M` itself.
+2. **Convex chart domains.** A nonempty open subset of `(extChartAt I x).source` whose image under
+   `extChartAt I x` is convex in `E` is smoothly contractible via straight-line interpolation in
+   chart coordinates reparametrized by `Real.smoothTransition`
+   (`TauCeti.exists_contMDiff_contraction_of_starConvex_image_extChartAt`).
+3. **Global manifold.** The smooth singular simplices are an affinely stable subcomplex of the
+   singular simplices, so the comparison on convex chart domains implies it on every open subset of
+   `M` (`TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_extChartAt`), hence on `M`.
 
 When `R` is projective in `C`, every term of both chain complexes is projective
 (`SSet.projective_chainComplex_X_of_projective`), so the quasi-isomorphism upgrades to a chosen
@@ -103,7 +96,7 @@ universe u v w
 
 namespace TauCeti
 
-/-! ### Mayer–Vietoris induction on extended charts and on manifolds -/
+/-! ### The smoothing quasi-isomorphism -/
 
 section QuasiIso
 
@@ -114,100 +107,18 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {C : Type v} [Category.{w} C] [Abelian C] [HasCoproducts.{u} C]
   [HasExactColimitsOfShape (Discrete ℕ) C]
 
-omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] [IsManifold I ∞ M] in
-private lemma quasiIso_iSup_nat {X : Type u} [TopologicalSpace X] [ChartedSpace H X]
-    (R : C) (s : ℕ → Opens X) (hs : ∀ i j, i ≠ j → Disjoint (s i) (s j))
-    (h : ∀ n, QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I (s n)).ι R)) :
-    QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I ↥(⨆ n, s n)).ι R) := by
-  have : HasCoproducts.{0} C := hasCoproducts_shrink
-  have : HasExactColimitsOfShape (Discrete (ULift.{u} ℕ)) C :=
-    HasExactColimitsOfShape.of_domain_equivalence C
-      (Discrete.equivalence (Equiv.ulift.symm : ℕ ≃ ULift.{u} ℕ))
-  let s' : ULift.{u} ℕ → Opens X := fun i ↦ s i.down
-  have heq : (⨆ n, s n) = ⨆ i, s' i :=
-    le_antisymm (iSup_le fun n ↦ le_iSup s' (ULift.up n)) (iSup_le fun i ↦ le_iSup s i.down)
-  rw [heq]
-  exact quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_iSup s' C R
-    (fun i j hij ↦ hs i.down j.down fun hd ↦ hij (ULift.ext hd))
-    (fun i ↦ h i.down)
-
-omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] [IsManifold I ∞ M]
-    [HasExactColimitsOfShape (Discrete ℕ) C] in
-private lemma quasiIso_iff_of_opens_subset {S U : Opens M} (hU : (U : Set M) ⊆ (S : Set M))
-    {V : Opens S} (hUV : ∀ y : S, y ∈ V ↔ y.val ∈ U) (R : C) :
-    QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I V).ι R) ↔
-      QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I U).ι R) := by
-  let f : U → V := fun z ↦ ⟨⟨z.val, hU z.property⟩, (hUV _).2 z.property⟩
-  let g : V → U := fun z ↦ ⟨z.val.val, (hUV z.val).1 z.property⟩
-  have hf : ContMDiff I I ∞ f := by
-    rw [← ContMDiff.subtypeVal_comp_iff, ← ContMDiff.subtypeVal_comp_iff]
-    exact contMDiff_subtypeVal (I := I) (U := U)
-  have hg : ContMDiff I I ∞ g := by
-    rw [← ContMDiff.subtypeVal_comp_iff]
-    exact (contMDiff_subtypeVal (I := I) (U := S)).comp
-      (contMDiff_subtypeVal (I := I) (U := V))
-  exact ⟨quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_homotopy R hf hg contMDiff_snd
-      (fun _ ↦ rfl) (fun _ ↦ rfl),
-    quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_homotopy R hg hf contMDiff_snd
-      (fun _ ↦ rfl) (fun _ ↦ rfl)⟩
-
 omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
     [HasExactColimitsOfShape (Discrete ℕ) C] in
-private lemma quasiIso_of_convex_image_extChartAt (R : C) (x : M)
-    {V : Opens (I.extChartAtOpens x)}
-    (hV : Convex ℝ ((fun y : I.extChartAtOpens x ↦ extChartAt I x y.val) '' (V : Set _))) :
+/-- The comparison holds on a nonempty open set in the domain of an extended chart with convex
+image, because such a set is smoothly contractible. -/
+private lemma quasiIso_of_convex_image_extChartAt (R : C) (x : M) {V : Opens M}
+    (hV : (V : Set M) ⊆ (extChartAt I x).source) (hc : Convex ℝ (extChartAt I x '' V))
+    (hne : (V : Set M).Nonempty) :
     QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I V).ι R) := by
-  rcases (V : Set (I.extChartAtOpens x)).eq_empty_or_nonempty with hempty | ⟨c₀, hc₀⟩
-  · have : IsEmpty V :=
-      ⟨fun z ↦ by
-          have hz : z.val ∈ (V : Set (I.extChartAtOpens x)) := z.property; rwa [hempty] at hz⟩
-    infer_instance
-  · let W : Opens M :=
-      ⟨Subtype.val '' (V : Set (I.extChartAtOpens x)),
-        (I.extChartAtOpens x).isOpen.isOpenMap_subtypeVal _ V.isOpen⟩
-    have hW_sub : (W : Set M) ⊆ (extChartAt I x).source := by
-      rintro _ ⟨y, -, rfl⟩
-      exact y.property
-    have hWV : ∀ y : I.extChartAtOpens x, y ∈ V ↔ y.val ∈ W := fun y ↦
-      ⟨fun hy ↦ ⟨y, hy, rfl⟩, fun ⟨z, hz, hzy⟩ ↦ Subtype.ext hzy ▸ hz⟩
-    have hW_im : extChartAt I x '' (W : Set M) =
-        (fun y : I.extChartAtOpens x ↦ extChartAt I x y.val) '' (V : Set _) := by
-      rw [Opens.coe_mk, Set.image_image]
-    let cW : W := ⟨c₀.val, c₀, hc₀, rfl⟩
-    obtain ⟨F, hF, h₀, h₁⟩ := exists_contMDiff_contraction_of_starConvex_image_extChartAt
-      (n := ⊤) hW_sub cW ((hW_im.symm ▸ hV).starConvex (Set.mem_image_of_mem _ cW.property))
-    exact (quasiIso_iff_of_opens_subset hW_sub hWV R).2
-      (quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff R hF cW h₀ h₁)
-
-omit [FiniteDimensional ℝ E] [SigmaCompactSpace M] in
-private lemma quasiIso_of_subset_extChartAt_source [LocallyCompactSpace M]
-    [SecondCountableTopology M] (R : C) (x : M) {U : Opens M}
-    (hU : (U : Set M) ⊆ (extChartAt I x).source) :
-    QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I U).ι R) := by
-  have : LocallyCompactSpace (I.extChartAtOpens x) :=
-    (I.extChartAtOpens x).isOpen.locallyCompactSpace
-  have hφ_inj : Function.Injective (fun y : I.extChartAtOpens x ↦ extChartAt I x y.val) :=
-    fun y₁ y₂ h ↦ Subtype.ext ((extChartAt I x).injOn y₁.property y₂.property h)
-  have hW : ∀ V : Opens (I.extChartAtOpens x),
-      QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I V).ι R) :=
-    mayerVietoris_induction
-      (fun V ↦ QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I V).ι R))
-      {V | Convex ℝ ((fun y : I.extChartAtOpens x ↦ extChartAt I x y.val) '' (V : Set _))}
-      (I.isBasis_convex_image_extChartAt x)
-      (fun V₁ h₁ V₂ h₂ _ ↦ by
-        rw [Set.mem_ofPred_eq, Opens.coe_inf, Set.image_inter hφ_inj]
-        exact h₁.inter h₂)
-      (by
-        have : IsEmpty ↥(⊥ : Opens (I.extChartAtOpens x)) := Subtype.isEmpty_false
-        infer_instance)
-      (fun V hV _ ↦ quasiIso_of_convex_image_extChartAt R x hV)
-      (fun V₁ V₂ ↦ quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_sup I R V₁ V₂)
-      (fun s hs h ↦ quasiIso_iSup_nat R s hs h)
-  let U' : Opens (I.extChartAtOpens x) :=
-    Opens.comap (ContinuousMap.subtypeVal ((I.extChartAtOpens x : Opens M) : Set M)) U
-  have hUU' (y : I.extChartAtOpens x) : y ∈ U' ↔ y.val ∈ U := by
-    rw [Opens.mem_comap, ContinuousMap.subtypeVal_apply]
-  exact (quasiIso_iff_of_opens_subset hU hUU' R).1 (hW U')
+  obtain ⟨c, hcV⟩ := hne
+  obtain ⟨F, hF, h₀, h₁⟩ := exists_contMDiff_contraction_of_starConvex_image_extChartAt
+    (n := ⊤) hV ⟨c, hcV⟩ (hc.starConvex (Set.mem_image_of_mem _ hcV))
+  exact quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff R hF ⟨c, hcV⟩ h₀ h₁
 
 /-- **The smoothing theorem on open subsets.** For any open subset `U` of a Hausdorff `σ`-compact
 smooth manifold `M` modelled on a finite-dimensional real model with corners `I`, the inclusion of
@@ -218,24 +129,11 @@ theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_opens (R : C) (U : 
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact H M
-  exact mayerVietoris_induction
-    (fun V ↦ QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I V).ι R))
-    {V : Opens M | ∃ x : M, (V : Set M) ⊆ (extChartAt I x).source}
-    (Opens.isBasis_iff_nbhd.2 fun {W x} hx ↦
-      ⟨W ⊓ I.extChartAtOpens x, ⟨x, Set.inter_subset_right⟩,
-        ⟨hx, mem_extChartAt_source x⟩, inf_le_left⟩)
-    (by
-      rintro V₁ ⟨x, hx⟩ V₂ - -
-      exact ⟨x, Set.inter_subset_left.trans hx⟩)
-    (by
-      have : IsEmpty ↥(⊥ : Opens M) := Subtype.isEmpty_false
-      infer_instance)
-    (by
-      rintro V ⟨x, hx⟩ -
-      exact quasiIso_of_subset_extChartAt_source R x hx)
-    (fun V₁ V₂ ↦ quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_sup I R V₁ V₂)
-    (fun s hs h ↦ quasiIso_iSup_nat R s hs h)
-    U
+  rw [← smoothSingularSubcomplex_preimage_subtypeVal]
+  refine quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_extChartAt I R _
+    (fun x V hV hc hne ↦ ?_) U
+  rw [smoothSingularSubcomplex_preimage_subtypeVal]
+  exact quasiIso_of_convex_image_extChartAt R x hV hc hne
 
 /-- **The smoothing theorem (quasi-isomorphism form, Lee Theorem 18.7).** On a Hausdorff
 `σ`-compact smooth manifold `M` modelled on a finite-dimensional real model with corners `I`, the
