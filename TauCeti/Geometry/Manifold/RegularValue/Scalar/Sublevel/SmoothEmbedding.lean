@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Manifold.SmoothEmbedding.RangeChart
 
 /-!
 # Smooth embeddings onto a regular sublevel
@@ -20,6 +21,10 @@ boundary, then `j` is a `C^m` diffeomorphism from `N` onto the sublevel
 (`Manifold.IsSmoothEmbedding.scalarRegularSublevelDiffeomorph`). So the smooth structure of the
 sublevel is the only one for which its inclusion into `M` is a smooth embedding, and a manifold
 with boundary that is described as a regular sublevel keeps its own smooth structure.
+
+The inclusion of the sublevel is itself a smooth embedding
+(`TauCeti.isSmoothEmbedding_subtypeVal_scalarRegularSublevel`), as for every regular domain
+(`TauCeti.isSmoothEmbedding_subtypeVal_of_forall_mem_atlas_halfSpaceChart`).
 
 ## References
 
@@ -73,3 +78,24 @@ theorem apply_scalarRegularSublevelDiffeomorph_symm (y : {x | f x ≤ a}) :
   Equiv.apply_ofInjective_symm hj.isEmbedding.injective ((Set.equivOfEq hrange).symm y)
 
 end Manifold.IsSmoothEmbedding
+
+namespace TauCeti
+
+open _root_.Manifold
+
+variable {n : ℕ} {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] {f : M → ℝ} {a : ℝ} {m : ℕ∞ω} [IsManifold I m M]
+
+/-- **The inclusion of a regular sublevel is a smooth embedding.** If `a` is a regular value of a
+`C^m` function `f`, `m ≥ 1`, on a manifold of dimension `n + 1` without boundary, then the inclusion
+of `{f ≤ a}`, with its atlas `TauCeti.scalarRegularSublevelChartedSpace`, is a `C^m` embedding. -/
+theorem isSmoothEmbedding_subtypeVal_scalarRegularSublevel (hreg : IsRegularValue I 𝓘(ℝ) f a)
+    (hn : finrank ℝ E = n + 1) (hm : 1 ≤ m) (hf : ContMDiff I 𝓘(ℝ) m f) :
+    letI := scalarRegularSublevelChartedSpace (hf.of_le hm) hreg hn
+    IsSmoothEmbedding (𝓡∂ (n + 1)) I m (Subtype.val : {x | f x ≤ a} → M) :=
+  letI := scalarRegularSublevelChartedSpace (hf.of_le hm) hreg hn
+  isSmoothEmbedding_subtypeVal_of_forall_mem_atlas_halfSpaceChart hn
+    (forall_mem_atlas_scalarRegularSublevel hreg hn hm hf)
+
+end TauCeti
