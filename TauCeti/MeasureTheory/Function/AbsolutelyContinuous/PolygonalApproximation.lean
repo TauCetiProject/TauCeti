@@ -132,7 +132,7 @@ private theorem exists_polygonal_error_le [FiniteDimensional ℝ E] {γ : ℝ �
   -- The mean correction costs at most the original velocity approximation error.
   have hD : ‖D‖ ≤ ε := norm_sub_integral_le hγ hab.le hsi hg
   have herror : (∫ t in Ioc a b, ‖v t - deriv γ t‖) ≤ 2 * ε := by
-    refine (TauCeti.integral_norm_add_const_sub_le c measure_Ioc_lt_top.ne hsi' hγi').trans ?_
+    refine (TauCeti.integral_norm_add_const_sub_le c (hsi'.sub hγi').norm).trans ?_
     rw [TauCeti.setIntegral_norm_inv_smul hab D]
     linarith
   -- Velocity convergence implies uniform convergence through the AC fundamental theorem.

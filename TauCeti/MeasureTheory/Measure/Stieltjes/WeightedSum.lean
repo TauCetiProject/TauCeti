@@ -10,7 +10,7 @@ import Mathlib.Topology.Order.ProjIcc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.BoundedVariation.OneDimensional.IntegrationByParts
 import TauCeti.MeasureTheory.Measure.Continuity
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.VectorMeasure.Integral
 import Mathlib.MeasureTheory.VectorMeasure.Order
 

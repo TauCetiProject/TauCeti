@@ -43,7 +43,7 @@ theorem edist_tsum_integral_le_tsum_lintegral_edist {α V I : Type*} [Measurable
   by_cases hE : (∑' i, ∫⁻ x, ‖K i x - L i x‖ₑ ∂μ) = ∞
   · rw [hE]
     exact le_top
-  have hterm (i : I) := enorm_integral_sub_integral_le_lintegral_enorm_sub (hK i) (hL i)
+  have hterm (i : I) := enorm_integral_sub_integral_le_lintegral_enorm_sub ((hK i).sub (hL i))
   have he : Summable fun i ↦ (∫ x, K i x ∂μ) - ∫ x, L i x ∂μ :=
     .of_eNorm (ne_top_of_le_ne_top hE (tsum_le_tsum hterm))
   by_cases hk : Summable fun i ↦ ∫ x, K i x ∂μ

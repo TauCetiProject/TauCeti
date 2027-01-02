@@ -43,8 +43,8 @@ theorem AEStronglyMeasurable.norm_integral_sub_integral_le_of_norm_sub_le {α E 
   have hg0 : 0 ≤ᵐ[μ] g := h.mono fun x hx ↦ (norm_nonneg _).trans hx
   rw [← ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hg0), ofReal_norm,
     ofReal_integral_eq_lintegral_ofReal hg hg0]
-  refine (TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub hu hv).trans
-    (lintegral_mono_ae (h.mono fun x hx ↦ ?_))
+  refine (TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
+    (hu.sub hv)).trans (lintegral_mono_ae (h.mono fun x hx ↦ ?_))
   rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal hx
 

@@ -18,7 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 -- Proof-only: transfer a lower integral bound to the Bochner integral.
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 -- Proof-only: the integrability of indicators of bounded intervals.
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 -- Proof-only: a subsequence of functions with vanishing integrals tends to `0` a.e.
 import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
 -- Proof-only: the Lebesgue measure of the levels `s > 0` with `ofReal s < a`.

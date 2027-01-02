@@ -9,7 +9,7 @@ public import TauCeti.Probability.Distributions.FreePoisson.Basic
 public import TauCeti.Probability.FreeProbability.Law.AdditiveConvolution
 public import TauCeti.Probability.FreeProbability.Law.Convergence
 public import TauCeti.Probability.FreeProbability.PoissonLimit
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Probability.Distributions.FreePoisson.Moments
 
 /-!

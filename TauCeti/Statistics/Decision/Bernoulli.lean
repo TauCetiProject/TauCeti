@@ -11,7 +11,7 @@ public import TauCeti.Statistics.Decision.Criteria
 public import TauCeti.Statistics.LinearModel.OneWay
 import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
 import TauCeti.Data.Fintype.BoolFun
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Probability.Distributions.BetaBinomial.Posterior
 import TauCeti.Probability.Distributions.Binomial.Basic

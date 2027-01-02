@@ -173,10 +173,15 @@ private theorem integrableOn_and_sign_mul_integral_chart_piece [MeasurableSpace 
   have hZs : B.addHaar (extChartAt I α '' (s ∩ Z)) = 0 := by
     refine measure_mono_null (image_mono fun x hx ↦ ?_) (hZ.chartwise α B.addHaar)
     exact ⟨hx.2, hsrc hx.1⟩
-  exact ⟨fun i ↦ (hpiece i).1, mul_integral_image_eq_sum_pieces himage hdisj
-    ((extChartAt I α).injOn.mono hsrc) B.addHaar hZs hC.integrableOn _ V
-    (fun i ↦ measurable_image_of_fderivWithin (hS i) (hderiv i) (hΨinj i))
-    fun i ↦ (hpiece i).2⟩
+  refine ⟨fun i ↦ (hpiece i).1, ?_⟩
+  have hT (i : ι) : MeasurableSet (extChartAt I α '' (Q i '' D ∩ s)) := by
+    simpa only [image_comp, image_inter_preimage] using
+      measurable_image_of_fderivWithin (hS i) (hderiv i) (hΨinj i)
+  rw [setIntegral_image_eq_tsum (P := fun i ↦ Q i '' D) (fun x hx ↦ himage.symm.subset hx.2) hdisj
+    ((extChartAt I α).injOn.mono hsrc) B.addHaar hZs hC.integrableOn
+    (fun i ↦ (hT i).nullMeasurableSet), tsum_fintype, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simpa only [image_comp, image_inter_preimage] using (hpiece i).2
 
 end TauCeti
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Haar.Basic
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Algebra.Order.Module.Basic

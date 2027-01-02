@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.SliceMoment
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Basic.ENNReal.Real
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -461,8 +461,10 @@ theorem norm_integral_posSliceMeasure_sub_integral_negSliceMeasure_le {F : Type*
   have := isFiniteMeasure_negSliceMeasure hf
   rw [← measureReal_posSliceMeasure_add_measureReal_negSliceMeasure hf, mul_add]
   exact (norm_sub_le _ _).trans (add_le_add
-    (norm_integral_le_of_measure_compl_eq_zero posSliceMeasure_compl_closedBall hC)
-    (norm_integral_le_of_measure_compl_eq_zero negSliceMeasure_compl_closedBall hC))
+    (norm_integral_le_of_norm_le_const
+      (Filter.mem_of_superset (mem_ae_iff.2 posSliceMeasure_compl_closedBall) hC))
+    (norm_integral_le_of_norm_le_const
+      (Filter.mem_of_superset (mem_ae_iff.2 negSliceMeasure_compl_closedBall) hC)))
 
 /-- **A bound for the moments of a slice.** For a density `f` integrable on the closed disc of
 radius `R`, if the positive and negative slice measures have masses differing by `m` and the
@@ -533,7 +535,8 @@ theorem integral_posSliceMeasure_le_integral_posSliceMeasure_add
     simp [d]
   rw [← hmass]
   exact (Real.le_norm_self _).trans
-    (norm_integral_le_of_measure_compl_eq_zero posSliceMeasure_compl_closedBall hbd)
+    (norm_integral_le_of_norm_le_const
+      (Filter.mem_of_superset (mem_ae_iff.2 posSliceMeasure_compl_closedBall) hbd))
 
 /-! ### The compact moment lemma for slices -/
 

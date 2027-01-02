@@ -10,7 +10,7 @@ public import TauCeti.Probability.FreeProbability.FreePoisson.Law
 public import TauCeti.Probability.FreeProbability.Law.PoissonLimit
 import TauCeti.Combinatorics.NoncrossingPartition.Norm
 import TauCeti.LinearAlgebra.Matrix.Hankel.Hamburger
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.Support.Bounded

@@ -16,7 +16,7 @@ import TauCeti.Analysis.PDE.C2Domain.GreenIdentity
 import TauCeti.Analysis.PDE.FundamentalSolution.InnerProductSpace.DistributionalLaplacian
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.InteriorCone
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!

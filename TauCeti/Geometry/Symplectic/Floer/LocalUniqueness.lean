@@ -199,14 +199,14 @@ private theorem setIntegral_sq_mul_sobolev_le {P : (ℝ × ℝ → E) → ℝ ×
   have hI0 : 0 ≤ I := setIntegral_nonneg hrect fun z _ ↦ by positivity
   -- The weighted energy of `ξ` against that of `η`.
   have hIS : I ≤ 2 * S + 2 * m ^ 2 * L :=
-    setIntegral_le_mul_add_mul_of_le hrect (fun z _ ↦ by positivity)
+    setIntegral_le_mul_add_mul_of_le (fun z _ ↦ by positivity)
       hsη.integrableOn_Icc_prod_Icc (Continuous.integrableOn_Icc_prod_Icc (by fun_prop))
       fun z _ ↦ hpt₁ z
   -- The injectivity estimate for `η` and the smallness of `P ξ`.
   have hSP : S ≤ C * (4 * ε ^ 2 * I + 2 * (m * ‖σ‖) ^ 2 * L) := by
     refine (hest hη (fun s t ↦ by simp only [η, hper]) hab fun s t hs ↦ by
       simp only [η, hβ₀ s hs, zero_smul]).trans (mul_le_mul_of_nonneg_left ?_ hC)
-    exact setIntegral_le_mul_add_mul_of_le hrect (fun z _ ↦ sq_nonneg _)
+    exact setIntegral_le_mul_add_mul_of_le (fun z _ ↦ sq_nonneg _)
       (Continuous.integrableOn_Icc_prod_Icc (by fun_prop))
       (Continuous.integrableOn_Icc_prod_Icc (by fun_prop)) fun z _ ↦ hpt₂ z
   -- Absorb `8 C ε² I ≤ I / 2`.

@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.GaussIntegral
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Integrable
 import TauCeti.Topology.MetricSpace.Bounded

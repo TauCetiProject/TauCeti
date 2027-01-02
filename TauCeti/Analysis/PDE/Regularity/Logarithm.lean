@@ -251,7 +251,8 @@ theorem exists_setIntegral_ball_norm_gradient_div_value_sq_le_lowerOrder :
       rwa [div_div_eq_mul_div, mul_comm c₀ 2] at this
   -- The cutoff itself takes values in `[0, 1]` and is supported in `closedBall x₀ (3r/2)`.
   have hsq : ∫ x in Omega, ψ x ^ 2 ∂mu ≤ 1 ^ 2 * mu.real (Metric.closedBall x₀ (3 * r / 2)) :=
-    setIntegral_sq_le_of_support_subset_closedBall ((subset_tsupport ψ).trans hψts) fun x _ => by
+    setIntegral_sq_le_of_support_subset measure_closedBall_lt_top
+      ((subset_tsupport ψ).trans hψts) fun x _ => by
       obtain ⟨h0, h1⟩ := hψr (mem_range_self x)
       rwa [Real.norm_eq_abs, abs_of_nonneg h0]
   rw [one_pow, one_mul] at hsq

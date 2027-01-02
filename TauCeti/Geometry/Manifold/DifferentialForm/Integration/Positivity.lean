@@ -158,7 +158,8 @@ private theorem setIntegral_signBasis_mul_signedInChartAt_pos [NeZero k] [Measur
     simp only [g, h]
     exact mul_pos hr hφ₀
   exact setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target (μ := b.addHaar) α
-    (signBasis_mul_signedInChartAt_nonneg l hnn b α) hint.integrableOn hcont hy₀ hg₀
+    (Filter.Eventually.of_forall (signBasis_mul_signedInChartAt_nonneg l hnn b α))
+    hint.integrableOn (hcont.continuousWithinAt hy₀) hy₀ hg₀
 
 /-- **Nonnegativity of integration.** On an oriented manifold of positive dimension, a top form
 that is nonnegative on every positively oriented tangent basis has nonnegative integral. No

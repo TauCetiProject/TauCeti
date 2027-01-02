@@ -126,8 +126,8 @@ theorem enorm_integral_sub_integral_le_of_hormander {K : X → X → E →L[ℝ]
   have hmeas (z : X) (hKz : AEStronglyMeasurable (K z) μ) :
       AEStronglyMeasurable (fun y => K z y (b y)) μ := by
     simpa using (ContinuousLinearMap.apply ℝ F).aestronglyMeasurable_comp₂ hb hKz
-  refine (MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub (hmeas x hKx)
-    (hmeas x' hKx')).trans (le_of_eq_of_le ?_ hlint)
+  refine (MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub ((hmeas x hKx).sub
+    (hmeas x' hKx'))).trans (le_of_eq_of_le ?_ hlint)
   simp
 
 end Kernel

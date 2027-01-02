@@ -12,7 +12,7 @@ import TauCeti.Analysis.Sobolev.TestFunctionLp.Representation
 import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 
 /-!
 # Mean-zero functions on a ball are divergences
@@ -128,15 +128,12 @@ private theorem abs_integral_mul_le_of_integral_eq_zero {p r : ℝ≥0∞} [Fact
   rw [hsN] at hSP
   have hgrad : eLpNorm (∇ (φ : E → ℝ)) q μ ≠ ⊤ :=
     (φ.hasCompactSupport.memLp_gradient (φ.contDiff.of_le (by simp))).eLpNorm_ne_top
-  have hφs : MemLp (fun x => (φ : E → ℝ) x - c) s (μ.restrict B) :=
-    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero s r)).2 <| hSP.trans_lt (by
-      refine ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_) ?_
-      · exact (ENNReal.rpow_ne_top_of_ne_zero hB0 hBt).lt_top
-      · exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt hgrad.lt_top)
   have hhB : MemLp h r (μ.restrict B) := hh.restrict B
-  have hint1 : Integrable (fun x => ((φ : E → ℝ) x - c) * h x) (μ.restrict B) :=
-    hφs.integrable_mul hhB
-  have heq := integral_mul_eq_setIntegral_sub_mul (hhB.integrable hr1) hsupp hmean c hint1
+  have heq : ∫ x, h x * (φ : E → ℝ) x ∂μ = ∫ x in B, ((φ : E → ℝ) x - c) * h x ∂μ := by
+    rw [integral_sub_const_mul_of_integral_eq_zero (hhB.integrable hr1)
+        ((setIntegral_eq_integral_of_ae_compl_eq_zero hsupp).trans hmean),
+      setIntegral_eq_integral_of_ae_compl_eq_zero (hsupp.mono fun x hx hxB => by simp [hx hxB])]
+    simp only [mul_comm (h _)]
   have hHolder := enorm_integral_smul_le (μ := μ.restrict B) (p := s) (q := r)
     (a := fun x => (φ : E → ℝ) x - c) (f := h)
   have hfin : ENNReal.ofReal (K * t) * μ B ^ (-δ) * eLpNorm h r μ ≠ ⊤ := by

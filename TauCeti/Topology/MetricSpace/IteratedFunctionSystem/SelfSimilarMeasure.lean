@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
 import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Ext
 import TauCeti.Probability.ProbabilityMassFunction.Finite
 import TauCeti.Probability.ProductMeasure

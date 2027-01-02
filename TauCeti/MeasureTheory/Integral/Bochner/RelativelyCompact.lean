@@ -89,7 +89,7 @@ theorem Integrable.totallyBounded_range_setIntegral (hh : Integrable h μ) :
   calc edist (∫ s in A, h s ∂μ) y ≤ edist (∫ s in A, h s ∂μ) (∫ s in A, g s ∂μ) + edist _ y :=
         edist_triangle _ _ _
     _ < ε / 2 + ε / 2 := ENNReal.add_lt_add
-        ((edist_setIntegral_le_eLpNorm_sub hh hg A).trans_lt hhg) (Metric.mem_eball.mp hy)
+        ((edist_setIntegral_le_eLpNorm_sub h g A).trans_lt hhg) (Metric.mem_eball.mp hy)
     _ = ε := ENNReal.add_halves ε
 
 /-- The set integrals `∫ s in A, h s ∂μ` of an integrable function `h`, over all sets `A`, form a

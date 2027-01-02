@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SierpinskiGasket.PiecewiseHarmonic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.SierpinskiGasket.Dirichlet
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Integrals of products of harmonic functions on the Sierpiński gasket
@@ -133,7 +133,8 @@ private theorem FollowsRule.exists_abs_integral_wordMap_sub_massForm_le
     integrable_mul hK hμ (hgc.comp hwc hw) (hhc.comp hwc hw)
   have hconst (c : ℝ) : ∫ _, c ∂μ = c := by simp
   rw [← hconst (massForm _ _), ← integral_sub hint (integrable_const _), ← Real.norm_eq_abs]
-  refine (norm_integral_le_of_measure_compl_eq_zero hμK fun x hx ↦ ?_).trans_eq
+  refine (norm_integral_le_of_norm_le_const
+    (Filter.mem_of_superset (mem_ae_iff.2 hμK) fun x hx ↦ ?_)).trans_eq
     (by rw [probReal_univ, mul_one])
   refine abs_sub_massForm_le fun i j ↦ ?_
   set a := g (sierpinskiIFS.wordMap w x)

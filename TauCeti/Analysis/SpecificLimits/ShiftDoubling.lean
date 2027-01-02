@@ -102,12 +102,13 @@ theorem eq_zero_of_two_mul_le_add_of_sub_le_two_mul {g : ℝ → ℝ} {K : ℝ}
   linarith
 
 /-- **Doubling over one step from an integral control.** Let `A` be nondecreasing on `[s, s + K]`,
-with `K > 0`, and let its distance to `a₀` be controlled by a density `σ`, `|A(r) - a₀| ≤ K σ(r)`
-for `r ∈ [s, s + K]`, whose integral over `[s, s + K]` is the increment `A(s + K) - A(s)`. Then
-over this step the positive part of `A - a₀` at least doubles forwards and its negative part at
-least doubles backwards: `2 (A(s) - a₀) ≤ A(s + K) - a₀` and `A(s) - a₀ ≤ 2 (A(s + K) - a₀)`. -/
+with `K ≥ 0`, and let its distance to `a₀` be controlled by an integrable density `σ`,
+`|A(r) - a₀| ≤ K σ(r)` for `r ∈ [s, s + K]`, whose integral over `[s, s + K]` is the increment
+`A(s + K) - A(s)`. Then over this step the positive part of `A - a₀` at least doubles forwards and
+its negative part at least doubles backwards: `2 (A(s) - a₀) ≤ A(s + K) - a₀` and
+`A(s) - a₀ ≤ 2 (A(s + K) - a₀)`. -/
 theorem two_mul_sub_le_and_sub_le_two_mul_of_abs_sub_le_mul {A σ : ℝ → ℝ} {a₀ s K : ℝ}
-    (hK : 0 < K) (hmono : MonotoneOn A (Icc s (s + K)))
+    (hK : 0 ≤ K) (hmono : MonotoneOn A (Icc s (s + K)))
     (hσ : ∀ r ∈ Icc s (s + K), |A r - a₀| ≤ K * σ r) (hint : IntegrableOn σ (Icc s (s + K)))
     (heq : ∫ r in Icc s (s + K), σ r = A (s + K) - A s) :
     2 * (A s - a₀) ≤ A (s + K) - a₀ ∧ A s - a₀ ≤ 2 * (A (s + K) - a₀) := by
@@ -122,11 +123,11 @@ theorem two_mul_sub_le_and_sub_le_two_mul_of_abs_sub_le_mul {A σ : ℝ → ℝ}
   constructor <;> linarith
 
 /-- A monotone bounded function `A` whose distance to `a₀` is controlled by a density `σ`,
-`|A(s) - a₀| ≤ K σ(s)` with `K > 0`, whose integral over `[a, a + K]` is the increment
+`|A(s) - a₀| ≤ K σ(s)` with `K ≥ 0`, whose integral over `[a, a + K]` is the increment
 `A(a + K) - A(a)`, is the constant `a₀`. Integrating the control over `[s, s + K]` and `[s - K, s]`
 shows that `A - a₀` at least doubles under the shift by `K` in both directions
 (`TauCeti.eq_zero_of_two_mul_le_add_of_sub_le_two_mul`). -/
-theorem eq_of_monotone_of_abs_sub_le_mul {A σ : ℝ → ℝ} {a₀ K : ℝ} (hK : 0 < K)
+theorem eq_of_monotone_of_abs_sub_le_mul {A σ : ℝ → ℝ} {a₀ K : ℝ} (hK : 0 ≤ K)
     (hmono : Monotone A) (hup : BddAbove (range A)) (hlow : BddBelow (range A))
     (hσ : ∀ s, |A s - a₀| ≤ K * σ s)
     (hint : ∀ a, IntegrableOn σ (Icc a (a + K)) ∧ ∫ r in Icc a (a + K), σ r = A (a + K) - A a)

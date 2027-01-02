@@ -183,7 +183,7 @@ theorem exists_pos_forall_setIntegral_floerEnergyDensity_le_mul_exp_add_exp
     obtain ⟨hint, heq⟩ := ω.integrableOn_and_integral_setIntegral_floerEnergyDensity_eq hH1 hU hu
       (by linarith : s ≤ s + K) (hrect hs hsK) fun r hr ↦ hper r ⟨hs.trans hr.1, hr.2.trans hsK⟩
     simpa only [sub_zero] using two_mul_sub_le_and_sub_le_two_mul_of_abs_sub_le_mul (a₀ := 0)
-      (σ := fun r ↦ ∫ t in Icc (0 : ℝ) 1, e (r, t)) hK (hmono.mono (Icc_subset_Icc hs hsK))
+      (σ := fun r ↦ ∫ t in Icc (0 : ℝ) 1, e (r, t)) hK.le (hmono.mono (Icc_subset_Icc hs hsK))
       (fun r hr ↦ by simpa only [sub_zero] using hg r ⟨hs.trans hr.1, hr.2.trans hsK⟩) hint
       (heq.trans (by simp only [g]; ring))
   have hab' : a ≤ b := h₁.trans (h₁₂.trans h₂)

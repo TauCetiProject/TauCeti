@@ -63,7 +63,8 @@ private theorem continuousAt_setIntegral_annulus_toReal_gasKernel_sub (hs : 0 < 
   simp only [toReal_gasKernel_of_ne_zero hs.ne']
   have hK : IsCompact (closure (gasAnnulus E 1)) := isCompact_closure_preimage_norm_Ioo
   refine (continuousOn_setIntegral_of_isCompact_of_subset (A := ball (0 : E) 1) hK
-    isClosed_closure.measurableSet subset_closure ?_).continuousAt (ball_mem_nhds _ zero_lt_one)
+    isClosed_closure.measurableSet subset_closure (measure_gasAnnulus_ne_top 1) ?_).continuousAt
+    (ball_mem_nhds _ zero_lt_one)
   have hk : Continuous (fun p : E × E ↦ ‖p.2 - p.1‖) :=
     (continuous_snd.sub continuous_fst).norm
   refine (hk.continuousOn.rpow_const fun p hp ↦ Or.inl ?_).div_const s

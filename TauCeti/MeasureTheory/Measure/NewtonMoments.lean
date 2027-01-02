@@ -15,7 +15,7 @@ import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Holder
 import TauCeti.Analysis.Polynomial.PrescribedPowerSums
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.Bochner.Dirac
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
@@ -156,7 +156,7 @@ theorem norm_integral_pow_sub_le {μ ν : Measure ℂ} [IsFiniteMeasure μ]
     (k : ℕ) : ‖∫ w, w ^ k ∂μ - ∫ w, w ^ k ∂ν‖ ≤ (μ.real univ + ν.real univ) * R ^ k := by
   have hbound {ρ : Measure ℂ} [IsFiniteMeasure ρ] (hρ : ρ (closedBall 0 R)ᶜ = 0) :
       ‖∫ w, w ^ k ∂ρ‖ ≤ R ^ k * ρ.real univ :=
-    norm_integral_le_of_measure_compl_eq_zero hρ fun _ hw =>
+    norm_integral_le_of_norm_le_const <| Filter.mem_of_superset (mem_ae_iff.2 hρ) fun _ hw =>
       norm_pow_le_of_mem_closedBall hw k
   calc ‖∫ w, w ^ k ∂μ - ∫ w, w ^ k ∂ν‖ ≤ ‖∫ w, w ^ k ∂μ‖ + ‖∫ w, w ^ k ∂ν‖ := norm_sub_le _ _
     _ ≤ R ^ k * μ.real univ + R ^ k * ν.real univ := add_le_add (hbound hμR) (hbound hνR)

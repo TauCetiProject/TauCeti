@@ -60,8 +60,8 @@ for set and probability integrals.
 ## Differences of integrals
 
 * `TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub` bounds the difference
-  of two integrals by the integral of the norm of the difference, with no integrability
-  assumption.
+  of two integrals by the integral of the norm of the difference whenever the difference is almost
+  everywhere strongly measurable, with no integrability assumption.
 * `TauCeti.MeasureTheory.norm_integral_le_of_eLpNorm_one_le` bounds the norm of an integral by any
   real bound on the `L¹` norm of the integrand.
 * `TauCeti.MeasureTheory.eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero`: a function `g` of
@@ -102,6 +102,10 @@ for set and probability integrals.
 
 * `ofReal_integral_le_lintegral_ofReal` bounds the positive part of a real-valued
   function's integral by the integral of its pointwise positive part.
+* `integral_le_mul_add_mul_of_lintegral_ofReal_le`: if `f` and `g₁` are integrable, `c₂ ≥ 0`,
+  `f ≤ c₁ * g₁ + c₂ * g₂` almost everywhere, and
+  `∫⁻ x, ENNReal.ofReal (g₂ x) ∂μ ≤ ENNReal.ofReal E` with `E ≥ 0`, then
+  `∫ f ≤ c₁ * ∫ g₁ + c₂ * E`.
 * `integrable_and_integral_le_of_lintegral_ofReal_le`: an almost everywhere nonnegative and
   strongly measurable real-valued function whose lower integral is at most `E` is integrable, with
   integral at most `E`.
@@ -650,22 +654,22 @@ theorem integral_exp_neg_le_one_of_ae_nonneg {Ω : Type*} [MeasurableSpace Ω] {
   (integral_mono_of_nonneg (ae_of_all _ fun x ↦ (Real.exp_pos _).le) (integrable_const 1)
     (hf0.mono fun x hx ↦ Real.exp_le_one_iff.2 (neg_nonpos.2 hx))).trans_eq (by simp)
 
-/-- The difference of the integrals of two almost everywhere strongly measurable functions is at
-most the integral of the norm of their difference. No integrability is assumed: when `u - v` is
-integrable, `u` and `v` are either both integrable or both not, and in the latter case both
-integrals vanish. -/
+/-- The difference of the integrals of two functions whose difference is almost everywhere strongly
+measurable is at most the integral of the norm of their difference. No integrability is assumed:
+when `u - v` is integrable, `u` and `v` are either both integrable or both not, and in the latter
+case both integrals vanish. -/
 theorem enorm_integral_sub_integral_le_lintegral_enorm_sub {α E : Type*} [MeasurableSpace α]
     {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {u v : α → E}
-    (hu : AEStronglyMeasurable u μ) (hv : AEStronglyMeasurable v μ) :
+    (huv : AEStronglyMeasurable (u - v) μ) :
     ‖∫ x, u x ∂μ - ∫ x, v x ∂μ‖ₑ ≤ ∫⁻ x, ‖u x - v x‖ₑ ∂μ := by
   rcases eq_or_ne (∫⁻ x, ‖u x - v x‖ₑ ∂μ) ∞ with h | h
   · simp [h]
-  have huv : Integrable (fun x => u x - v x) μ := ⟨hu.sub hv, lt_top_iff_ne_top.2 h⟩
+  have hint : Integrable (fun x => u x - v x) μ := ⟨huv, lt_top_iff_ne_top.2 h⟩
   by_cases hvi : Integrable v μ
-  · rw [← integral_sub ((huv.add hvi).congr (.of_forall fun x => by simp)) hvi]
+  · rw [← integral_sub ((hint.add hvi).congr (.of_forall fun x => by simp)) hvi]
     exact eNorm_integral_le_lintegral_eNorm _
   · have hui : ¬Integrable u μ := fun hui =>
-      hvi ((hui.sub huv).congr (.of_forall fun x => by simp))
+      hvi ((hui.sub hint).congr (.of_forall fun x => by simp))
     simp [integral_undef hui, integral_undef hvi]
 
 /-- An integral is bounded in norm by any real bound on the `L¹` norm of the integrand. -/
@@ -935,6 +939,31 @@ theorem ofReal_integral_le_lintegral_ofReal {Ω : Type*} [MeasurableSpace Ω]
       _ = ∫⁻ x, ENNReal.ofReal (f x) ∂μ := by simp
   · rw [integral_undef hf]
     simp
+
+/-- **Integrating a bound whose second part is only controlled in lower integral.** If
+`f` and `g₁` are integrable, `c₂ ≥ 0`, `f ≤ c₁ * g₁ + c₂ * g₂` almost everywhere, and
+`∫⁻ x, ENNReal.ofReal (g₂ x) ∂μ ≤ ENNReal.ofReal E` with `E ≥ 0`, then
+`∫ f ≤ c₁ * ∫ g₁ + c₂ * E`. No integrability of `g₂` is needed. -/
+theorem integral_le_mul_add_mul_of_lintegral_ofReal_le {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f g₁ g₂ : α → ℝ} {c₁ c₂ E : ℝ} (hc₂ : 0 ≤ c₂)
+    (hf : Integrable f μ) (hg₁ : Integrable g₁ μ)
+    (h : ∀ᵐ x ∂μ, f x ≤ c₁ * g₁ x + c₂ * g₂ x) (hE0 : 0 ≤ E)
+    (hE : ∫⁻ x, ENNReal.ofReal (g₂ x) ∂μ ≤ ENNReal.ofReal E) :
+    ∫ x, f x ∂μ ≤ c₁ * (∫ x, g₁ x ∂μ) + c₂ * E := by
+  have hsub : ∫ x, (f x - c₁ * g₁ x) ∂μ ≤ c₂ * E := by
+    refine (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hc₂ hE0)).1 ?_
+    calc ENNReal.ofReal (∫ x, (f x - c₁ * g₁ x) ∂μ)
+        ≤ ∫⁻ x, ENNReal.ofReal (f x - c₁ * g₁ x) ∂μ := ofReal_integral_le_lintegral_ofReal
+      _ ≤ ∫⁻ x, ENNReal.ofReal c₂ * ENNReal.ofReal (g₂ x) ∂μ :=
+          lintegral_mono_ae <| h.mono fun x hx ↦ by
+            rw [← ENNReal.ofReal_mul hc₂]
+            exact ENNReal.ofReal_le_ofReal (sub_le_iff_le_add'.mpr hx)
+      _ = ENNReal.ofReal c₂ * ∫⁻ x, ENNReal.ofReal (g₂ x) ∂μ :=
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+      _ ≤ ENNReal.ofReal c₂ * ENNReal.ofReal E := by gcongr
+      _ = ENNReal.ofReal (c₂ * E) := (ENNReal.ofReal_mul hc₂).symm
+  rw [integral_sub hf (hg₁.const_mul c₁), integral_const_mul] at hsub
+  linarith
 
 /-- An almost everywhere nonnegative and strongly measurable real-valued function whose lower
 integral is at most `E` is integrable, with integral at most `E`. -/

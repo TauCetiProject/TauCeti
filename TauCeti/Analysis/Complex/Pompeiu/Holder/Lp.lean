@@ -76,7 +76,7 @@ theorem exists_nonneg_norm_cauchyTransform_sub_le {p : ℝ} (hp : 2 < p) :
     ((measurable_const.sub measurable_id).inv.aestronglyMeasurable).smul hf.aestronglyMeasurable
   have hk := memLp_sub_inv_sub_inv hpq.symm.lt (Real.conjExponent_lt_two hp) z w
   have hsub := TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
-    (hmeas z) (hmeas w)
+    ((hmeas z).sub (hmeas w))
   simp only [← sub_smul] at hsub
   have hLp : eLpNorm (fun x : ℂ ↦ ((z - x)⁻¹ - (w - x)⁻¹) • f x) 1 volume ≤
       eLpNorm (fun x : ℂ ↦ (z - x)⁻¹ - (w - x)⁻¹) (ENNReal.ofReal q) volume *

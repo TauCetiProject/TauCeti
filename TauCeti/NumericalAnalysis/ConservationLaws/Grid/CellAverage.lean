@@ -255,7 +255,7 @@ theorem gridTV_cellAverage_le (hΔx : 0 < Δx) {u₀ : ℝ → ℝ} (hu₀ : Loc
           intervalIntegral.integral_of_le zero_le_one,
           intervalIntegral.integral_of_le zero_le_one]
         exact TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
-          (hm (j + 1)) (hm j)
+          ((hm (j + 1)).sub (hm j))
     _ = ∫⁻ s in Ioc 0 1, gridTV (fun j : ℤ ↦ u₀ (Δx * s + j * Δx)) := by
         rw [← lintegral_tsum (f := fun (j : ℤ) (s : ℝ) ↦
           ‖u₀ (Δx * s + ↑(j + 1) * Δx) - u₀ (Δx * s + j * Δx)‖ₑ)

@@ -14,6 +14,7 @@ import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Order.Filter.Basic
 import TauCeti.Topology.MetricSpace.Holder
@@ -242,7 +243,7 @@ theorem abs_add_setIntegral_inv_mul_div_le (hx : x₀ < x₁) {lam M : ℝ} (hla
   have : (ae (volume.restrict (Ioo x₀ x₁))).NeBot := ae_restrict_neBot.2 hI0
   have hM : 0 < M := hlam.trans_le (le_of_eventually_le_and_le haM)
   have hD0 := setIntegral_inv_pos hI0 measure_Ioo_lt_top.ne hlam ha (haM.mono fun _ ht => ht.1)
-  have hD := div_le_setIntegral_inv measure_Ioo_lt_top.ne hlam ha haM
+  have hD := div_le_setIntegral_inv hlam ha haM
   rw [Real.volume_real_Ioo_of_le hx.le] at hD
   have hN := abs_setIntegral_inv_mul_le hlam (haM.mono fun _ ht => ht.1) hG
   rw [abs_div, abs_of_pos hD0, div_le_iff₀ hD0]
@@ -270,7 +271,7 @@ theorem mul_setIntegral_inv_eq (hx : x₀ < x₁) {lam : ℝ} (hlam : 0 < lam)
     field_simp
     linarith
   have h1 : Integrable (fun t => k * (a t)⁻¹) (volume.restrict (Ioo x₀ x₁)) :=
-    (Integrable.of_bound ha.aemeasurable.inv.aestronglyMeasurable _ hinv).const_mul k
+    (integrable_inv_of_ae_le hlam ha hlama).const_mul k
   have h2 : Integrable (fun t => (a t)⁻¹ * (Φ t + F t)) (volume.restrict (Ioo x₀ x₁)) :=
     (hΦ.add hF).bdd_mul ha.aemeasurable.inv.aestronglyMeasurable hinv
   rw [W1p.intervalTraceL_apply,
@@ -721,7 +722,7 @@ theorem exists_abs_intervalRepresentativeL_sub_mem_Icc (hx : x₀ < x₁) {lam M
     rw [← W1p.setIntegral_Ioo_gradient_eq_intervalRepresentativeL_sub hx u hyz,
       ← integral_const_mul]
     exact integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hs hg)
-  have hlo := div_le_setIntegral_inv measure_Ioo_lt_top.ne hlam ha' haM'
+  have hlo := div_le_setIntegral_inv hlam ha' haM'
   have hhi := setIntegral_inv_le_div measure_Ioo_lt_top.ne hlam (haM'.mono fun _ ht => ht.1)
   have hnn : 0 ≤ ∫ t in Ioo (y : ℝ) z, (a t)⁻¹ :=
     integral_nonneg_of_ae (haM'.mono fun t ht => (inv_pos.2 (hlam.trans_le ht.1)).le)

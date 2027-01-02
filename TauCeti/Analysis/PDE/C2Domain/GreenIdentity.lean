@@ -18,7 +18,7 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.InteriorCone
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!

@@ -72,9 +72,9 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   everywhere inequality.
 * `TauCeti.setAverage_const_add`: on a set of positive finite measure, adding a constant `c` to an
   integrable function adds `c` to its average.
-* `ContinuousOn.setAverage_pos_of_mem_closure_interior`: a real function continuous, almost
-  everywhere nonnegative and integrable on a set of finite measure, and positive at one of its
-  points adherent to the interior of the set, has positive average over it.
+* `ContinuousWithinAt.setAverage_pos_of_mem_closure_interior`: a real function almost
+  everywhere nonnegative and integrable on a set of finite measure, and continuous within the set
+  and positive at a point adherent to its interior, has positive average over it.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
   integrable function over a set is the `ENNReal.ofReal` of the mean of its norm.
 * `TauCeti.ofReal_setAverage_norm_le_setLAverage_enorm`: without integrability, the
@@ -259,14 +259,16 @@ theorem average_mono_ae {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrabl
   rw [average_eq, average_eq, smul_eq_mul, smul_eq_mul]
   exact mul_le_mul_of_nonneg_left (integral_mono_ae hf hg h) (inv_nonneg.2 measureReal_nonneg)
 
-/-- A real function continuous, almost everywhere nonnegative and integrable on a set `s` of
-finite measure has positive average over `s` once it is positive at a point of `s` adherent to
-the interior of `s`, as is every point of an open set. -/
-theorem _root_.ContinuousOn.setAverage_pos_of_mem_closure_interior [TopologicalSpace X]
-    [μ.IsOpenPosMeasure] {s : Set X} {g : X → ℝ} {y : X} (hg : ContinuousOn g s)
-    (hfin : μ s ≠ ⊤) (hi : IntegrableOn g s μ) (hnn : 0 ≤ᵐ[μ.restrict s] g) (hy : y ∈ s)
+/-- Against a measure positive on nonempty open sets, a real function almost everywhere
+nonnegative and integrable on a set `s` of finite measure has positive average over `s` once it is
+continuous within `s` and positive at a point adherent to the interior of `s`, as is every point of
+an open set. -/
+theorem _root_.ContinuousWithinAt.setAverage_pos_of_mem_closure_interior [TopologicalSpace X]
+    [μ.IsOpenPosMeasure] {s : Set X} {g : X → ℝ} {y : X} (hg : ContinuousWithinAt g s y)
+    (hfin : μ s ≠ ⊤) (hi : IntegrableOn g s μ) (hnn : 0 ≤ᵐ[μ.restrict s] g)
     (hy' : y ∈ closure (interior s)) (hpos : 0 < g y) : 0 < ⨍ z in s, g z ∂μ := by
-  have hint : 0 < ∫ z in s, g z ∂μ := hg.setIntegral_pos_of_mem_closure_interior hi hnn hy hy' hpos
+  have hint : 0 < ∫ z in s, g z ∂μ :=
+    hg.setIntegral_pos_of_mem_closure_interior hi hnn hy' hpos
   have hμ : 0 < μ s := (isOpen_interior.measure_pos μ (closure_nonempty_iff.1 ⟨y, hy'⟩)).trans_le
     (measure_mono interior_subset)
   rw [setAverage_eq, smul_eq_mul]

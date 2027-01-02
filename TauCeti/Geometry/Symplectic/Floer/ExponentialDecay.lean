@@ -820,7 +820,7 @@ theorem exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_forall_norm_le
       ω.integrableOn_and_integral_setIntegral_floerEnergyDensity_eq_of_integral_eq hH1
         (isOpen_Ioi.prod isOpen_univ) hu hsK (prod_mono hIcc (subset_univ _))
         (hside s (s + K) (hs₀a.trans_le hs) hsK)
-    exact two_mul_sub_le_and_sub_le_two_mul_of_abs_sub_le_mul hKpos (hmono.mono hIcc)
+    exact two_mul_sub_le_and_sub_le_two_mul_of_abs_sub_le_mul hKpos.le (hmono.mono hIcc)
       (fun r hr ↦ hfle r (hs.trans hr.1)) hint heq
   -- By the finite energy, `A` is bounded above beyond `s₀`, so the excess vanishes.
   have hle (s : ℝ) (hs : s₀ ≤ s) : A s ≤ a₀ :=

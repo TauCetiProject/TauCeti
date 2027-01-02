@@ -85,9 +85,9 @@ theorem integralDensity_pos_of_continuousOn_inChartAt [IsManifold I 1 M]
     exact mul_pos (abs_pos.mpr (c₀.is_basis_iff_det.mp
       ⟨b₀.linearIndependent, b₀.span_eq⟩).ne_zero) hpos
   exact setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target (μ := b₀.addHaar) x₀
-    (RoughDensity.inChartAt_nonneg hnn b₀ x₀)
+    (Filter.Eventually.of_forall (RoughDensity.inChartAt_nonneg hnn b₀ x₀))
     (hi.integrable_inChartAt b₀ x₀).integrableOn
-    hcont (mem_extChartAt_target x₀) hg₀
+    (hcont.continuousWithinAt (mem_extChartAt_target x₀)) (mem_extChartAt_target x₀) hg₀
 
 /-- **Strict positivity for continuous density sections** [Lee, Prop. 16.42(b)]: a compactly
 supported continuous section nonnegative everywhere and positive at some point satisfies

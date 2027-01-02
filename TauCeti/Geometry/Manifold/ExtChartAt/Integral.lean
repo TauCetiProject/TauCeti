@@ -38,10 +38,10 @@ pieces of an open cover of that set (`TauCeti.integrable_of_isCompact_of_open_co
 A finite open chart cover of a set, `TauCeti.ChartCover`, is chosen for each compact set by
 `TauCeti.chooseChartCover`; the integrals of top forms and of densities are defined through it.
 
-A nonnegative function that is integrable and continuous on a chart target and positive at one
-target point—including boundary points—has positive integral there
-(`TauCeti.setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target`). This is the positivity step for
-integrals of top forms and of densities.
+An almost everywhere nonnegative function that is integrable on a chart target and continuous
+within the target and positive at one target point—including boundary points—has positive integral
+there (`TauCeti.setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target`). This is the positivity step
+for integrals of top forms and of densities.
 -/
 
 public section
@@ -378,17 +378,18 @@ theorem integrableOn_image_extChartAt_comp_changeChart [MeasurableSpace E] [Bore
     rintro _ ⟨x, hx, rfl⟩
     exact (extChartAt I β).mem_symm_trans_source (hs hx).2 (hs hx).1
 
-/-- A nonnegative function continuous on a chart target has positive integral on that target
-for any measure positive on nonempty open sets, if it is integrable there and positive at one
-target point. This also applies at boundary points, since the interior of the target is dense
-in the target. -/
+/-- An almost everywhere nonnegative function integrable on a chart target has positive integral on
+that target for any measure positive on nonempty open sets, if it is continuous within the target
+and positive at one target point. This also applies at boundary points, since the interior of the
+target is dense in the target. -/
 theorem setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target
     [MeasurableSpace E] {μ : Measure E} [μ.IsOpenPosMeasure] (α : M) {g : E → ℝ}
-    (hnn : ∀ y, 0 ≤ g y) (hint : IntegrableOn g (extChartAt I α).target μ)
-    (hcont : ContinuousOn g (extChartAt I α).target) {y₀ : E}
+    (hnn : 0 ≤ᵐ[μ.restrict (extChartAt I α).target] g)
+    (hint : IntegrableOn g (extChartAt I α).target μ) {y₀ : E}
+    (hcont : ContinuousWithinAt g (extChartAt I α).target y₀)
     (hy₀ : y₀ ∈ (extChartAt I α).target) (hg₀ : 0 < g y₀) :
     0 < ∫ y in (extChartAt I α).target, g y ∂μ :=
-  hcont.setIntegral_pos_of_mem_closure_interior hint (Filter.Eventually.of_forall hnn) hy₀
+  hcont.setIntegral_pos_of_mem_closure_interior hint hnn
     (extChartAt_target_subset_closure_interior hy₀) hg₀
 
 end TauCeti

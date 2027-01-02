@@ -64,7 +64,7 @@ theorem holderOnWith_integral_of_eNorm_sub_le {S : Set X} {f : X → Y → V} {g
       _ ≤ C * edist x x' ^ (β : ℝ) * (M + M) := by gcongr <;> exact hM _ ‹_›
       _ = _ := by push_cast; ring
   rw [eDist_eq_eNorm_sub]
-  exact (TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub (hf x hx)
-    (hf x' hx')).trans hle
+  exact (TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub ((hf x hx).sub
+    (hf x' hx'))).trans hle
 
 end TauCeti
