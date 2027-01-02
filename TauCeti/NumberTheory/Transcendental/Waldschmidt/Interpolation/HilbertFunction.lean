@@ -63,12 +63,19 @@ cosets, and `r!` times the leading coefficient is its normalized multidegree `�
 bounds it, multiplied by the multiplicity factor `(S₀ + ℓ choose ℓ)`, by the normalized
 multidegree `H(G; T)` of the ambient group.
 
+Translations and the invariant derivation preserve the bidegree filtration, so the
+differential-translation ideal has generators in the bidegree of its initial polynomial.
+The ambient coefficient is `𝓗(G; T) = (n + 2) T₀^(n+1) T₁`, including zero bidegrees. These
+results feed Philippon's upper bound in
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Degree`.
+
 The stabilizer argument producing `G*` (W00 §8.4.1) and the final full-rank assembly of the
 interpolation matrix are not treated here.
 
 ## Main definitions
 
 * `TauCeti.waldschmidtWeight`: the bidegree weights on `K[z₀, …, zₙ, Y]`.
+* `Submodule.waldschmidtMultidegree`: the normalized multidegree of `U × μ_N`.
 
 ## Main results
 
@@ -79,6 +86,22 @@ interpolation matrix are not treated here.
 * `TauCeti.natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`,
   `TauCeti.leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`: the degree and
   leading coefficient of the Hilbert–Samuel polynomial of a finite intersection of coset ideals.
+* `Submodule.coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`: the coefficient at
+  the coset dimension for a finite family with repetitions, including the empty family.
+* `Submodule.factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`:
+  for `T` with positive entries, its factorial normalization is the number of distinct coset
+  ideals times their multidegree.
+* `AffineMap.optionCompMvPolynomial_mem_multiWeightFiltration`: the restriction along an affine
+  map does not raise the bidegree.
+* `Submodule.waldschmidtMultidegree_top_zero`: the multidegree of the ambient group.
+* `Submodule.waldschmidtMultidegree_map`: the multidegree is preserved by injective linear maps.
+* `TauCeti.factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot`: the ambient
+  coefficient `𝓗(G; T)`, including zero entries of `T`.
+* `TauCeti.waldschmidtGroupTranslate_mem_multiWeightFiltration`,
+  `TauCeti.waldschmidtDerivation_mem_multiWeightFiltration`: translations and the invariant
+  derivation preserve the bidegree filtration.
+* `TauCeti.exists_le_multiWeightFiltration_waldschmidtDifferentialTranslateIdeal_eq_span`: the
+  differential-translation ideals have generators in the same bidegree as the initial polynomial.
 
 ## References
 
@@ -88,7 +111,8 @@ interpolation matrix are not treated here.
 
 public section
 
-open MvPolynomial Module
+open MvPolynomial Module Set
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -122,6 +146,11 @@ theorem exists_waldschmidtWeight_ne_zero (i : Option ι) : ∃ k, waldschmidtWei
   | none => exact ⟨1, by simp⟩
   | some i => exact ⟨0, by simp⟩
 
+/-- The torus coordinate `Y` is the only variable of the second entry of the bidegree. -/
+theorem waldschmidtWeight_one_ne_zero_iff (i : Option ι) :
+    waldschmidtWeight ι 1 i ≠ 0 ↔ i = none := by
+  cases i <;> simp
+
 /-- The first entry of the multidegree of a monomial is its total degree in the `zᵢ`. -/
 @[simp] theorem weight_waldschmidtWeight_zero (v : Option ι →₀ ℕ) :
     Finsupp.weight (waldschmidtWeight ι 0) v = v.some.degree := by
@@ -136,66 +165,21 @@ theorem exists_waldschmidtWeight_ne_zero (i : Option ι) : ∃ k, waldschmidtWei
 
 section Subst
 
-variable {K : Type*} [Field K] {σ τ : Type*} [Fintype σ] [DecidableEq σ]
+variable {R : Type*} [CommRing R] {σ τ : Type*} [Fintype σ] [DecidableEq σ]
 
-/-- The substitution `Y ↦ Y`, `zⱼ ↦ (A x)ⱼ` along an affine map `A`. -/
-private noncomputable def optionCompMvPolynomial (A : (σ → K) →ᵃ[K] (τ → K)) :
-    _root_.MvPolynomial (Option τ) K →ₐ[K] _root_.MvPolynomial (Option σ) K :=
-  aeval fun i ↦ i.elim (X none) fun j ↦ rename some (A.compMvPolynomial (X j))
-
-private theorem optionCompMvPolynomial_apply (A : (σ → K) →ᵃ[K] (τ → K))
-    (p : _root_.MvPolynomial (Option τ) K) :
-    optionCompMvPolynomial A p =
-      aeval (fun i ↦ i.elim (X none) fun j ↦ rename some (A.compMvPolynomial (X j))) p :=
-  (rfl)
-
-private theorem optionCompMvPolynomial_X_none (A : (σ → K) →ᵃ[K] (τ → K)) :
-    optionCompMvPolynomial A (X none) = X none := by
-  simp [optionCompMvPolynomial]
-
-private theorem optionCompMvPolynomial_rename_some (A : (σ → K) →ᵃ[K] (τ → K))
-    (p : _root_.MvPolynomial τ K) :
-    optionCompMvPolynomial A (rename some p) = rename some (A.compMvPolynomial p) := by
-  have : (optionCompMvPolynomial A).comp (rename some) =
-      (rename some).comp A.compMvPolynomial := by
-    ext j
-    simp [optionCompMvPolynomial]
-  exact congr($this p)
-
-private theorem optionCompMvPolynomial_comp {ρ : Type*} [Fintype τ] [DecidableEq τ]
-    (A : (σ → K) →ᵃ[K] (τ → K)) (B : (τ → K) →ᵃ[K] (ρ → K)) (p : _root_.MvPolynomial (Option ρ) K) :
-    optionCompMvPolynomial A (optionCompMvPolynomial B p) =
-      optionCompMvPolynomial (B.comp A) p := by
-  have : (optionCompMvPolynomial A).comp (optionCompMvPolynomial B) =
-      optionCompMvPolynomial (B.comp A) := by
-    ext (_ | j)
-    · simp [optionCompMvPolynomial_X_none]
-    · simp only [AlgHom.comp_apply]
-      rw [show (X (some j) : _root_.MvPolynomial (Option ρ) K) = rename some (X j) by simp,
-        optionCompMvPolynomial_rename_some, optionCompMvPolynomial_rename_some,
-        optionCompMvPolynomial_rename_some, AffineMap.compMvPolynomial_comp_apply]
-  exact congr($this p)
-
-private theorem optionCompMvPolynomial_id (p : _root_.MvPolynomial (Option σ) K) :
-    optionCompMvPolynomial (AffineMap.id K (σ → K)) p = p := by
-  have : optionCompMvPolynomial (AffineMap.id K (σ → K)) = AlgHom.id K _ := by
-    ext (_ | j)
-    · simp [optionCompMvPolynomial_X_none]
-    · rw [show (X (some j) : _root_.MvPolynomial (Option σ) K) = rename some (X j) by simp,
-        optionCompMvPolynomial_rename_some]
-      simp
-  exact congr($this p)
-
-private theorem optionCompMvPolynomial_mem_multiWeightFiltration (A : (σ → K) →ᵃ[K] (τ → K))
-    {D : Fin 2 → ℕ} {p : _root_.MvPolynomial (Option τ) K}
-    (hp : p ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight τ) D) :
-    optionCompMvPolynomial A p ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight σ) D := by
+/-- **The restriction along an affine map does not raise the bidegree.** -/
+theorem _root_.AffineMap.optionCompMvPolynomial_mem_multiWeightFiltration
+    (A : (σ → R) →ᵃ[R] (τ → R)) {D : Fin 2 → ℕ} {p : _root_.MvPolynomial (Option τ) R}
+    (hp : p ∈ MvPolynomial.multiWeightFiltration R (waldschmidtWeight τ) D) :
+    A.optionCompMvPolynomial p ∈
+      MvPolynomial.multiWeightFiltration R (waldschmidtWeight σ) D := by
+  rw [AffineMap.optionCompMvPolynomial_apply]
   refine MvPolynomial.aeval_mem_multiWeightFiltration (fun i ↦ ?_) hp
   cases i with
   | none => exact MvPolynomial.X_mem_multiWeightFiltration none
   | some j =>
-    have hX (l : σ) : (X (some l) : _root_.MvPolynomial (Option σ) K) ∈
-        MvPolynomial.multiWeightFiltration K (waldschmidtWeight σ)
+    have hX (l : σ) : (X (some l) : _root_.MvPolynomial (Option σ) R) ∈
+        MvPolynomial.multiWeightFiltration R (waldschmidtWeight σ)
           fun k ↦ waldschmidtWeight τ k (some j) :=
       MvPolynomial.X_mem_multiWeightFiltration (some l)
     simp only [Option.elim_some, AffineMap.compMvPolynomial_X, AffineMap.toMvPolynomial_eq_sum,
@@ -267,7 +251,7 @@ private theorem eq_zero_of_mem_restrictSupport_of_mem_span {N : ℕ} {a : K} {D 
   have hlt : degreeOf none p < N :=
     (degreeOf_lt_iff (Nat.pos_of_ne_zero hN)).2 fun m hm ↦ (hp hm).2.2 hN
   have hdvd := map_dvd (optionEquivLeft K ι) (Ideal.mem_span_singleton.1 hJ)
-  rw [map_sub, map_pow, optionEquivLeft_X_none, optionEquivLeft_C] at hdvd
+  rw [optionEquivLeft_X_none_pow_sub_C] at hdvd
   simpa using Polynomial.eq_zero_of_dvd_of_natDegree_lt hdvd
     (by rwa [Polynomial.natDegree_X_pow_sub_C, natDegree_optionEquivLeft])
 
@@ -335,19 +319,20 @@ theorem exists_waldschmidtCosetIdeal_eq_comap (U : Submodule K (Fin (n + 1) → 
           (Ψ : _root_.MvPolynomial (Option (Fin (n + 1))) K →+*
             _root_.MvPolynomial (Option (Fin (finrank K U))) K) := by
   obtain ⟨A, B, hBA, hA, hAB⟩ := U.exists_affineMap_coordinates u
-  set Ψ := optionCompMvPolynomial A
-  set Φ := optionCompMvPolynomial B
+  set Ψ := A.optionCompMvPolynomial
+  set Φ := B.optionCompMvPolynomial
   have hΨΦ (p : _root_.MvPolynomial (Option (Fin (finrank K U))) K) : Ψ (Φ p) = p := by
-    rw [optionCompMvPolynomial_comp, hBA, optionCompMvPolynomial_id]
+    rw [← AffineMap.optionCompMvPolynomial_comp_apply, hBA, AffineMap.optionCompMvPolynomial_id,
+      AlgHom.id_apply]
   refine ⟨Ψ, fun D ↦ le_antisymm ?_ fun p hp ↦ ?_, le_antisymm ?_ fun p hp ↦ ?_⟩
   · exact Submodule.map_le_iff_le_comap.2 fun p hp ↦
-      optionCompMvPolynomial_mem_multiWeightFiltration A hp
-  · exact ⟨Φ p, optionCompMvPolynomial_mem_multiWeightFiltration B hp, hΨΦ p⟩
+      A.optionCompMvPolynomial_mem_multiWeightFiltration hp
+  · exact ⟨Φ p, B.optionCompMvPolynomial_mem_multiWeightFiltration hp, hΨΦ p⟩
   · refine Submodule.waldschmidtCosetIdeal_le_iff.2 ⟨fun L hL ↦ ?_, ?_⟩
     · rw [Ideal.mem_comap]
-      simp [Ψ, optionCompMvPolynomial_rename_some, hA L hL]
+      simp [Ψ, hA L hL]
     · rw [Ideal.mem_comap]
-      simp [Ψ, optionCompMvPolynomial_X_none]
+      simp [Ψ]
   · -- `Φ` maps the ideal of `Y^N = a^N` into the coset ideal, and `Φ ∘ Ψ` moves every variable
     -- by an element of the coset ideal.
     rw [Ideal.mem_comap, RingHom.coe_coe] at hp
@@ -355,13 +340,13 @@ theorem exists_waldschmidtCosetIdeal_eq_comap (U : Submodule K (Fin (n + 1) → 
       obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.1 hp
       rw [← hr, map_mul]
       refine Ideal.mul_mem_left _ _ ?_
-      simpa [Φ, optionCompMvPolynomial_X_none] using
+      simpa [Φ] using
         Submodule.X_none_pow_sub_C_mem_waldschmidtCosetIdeal (U := U) (N := N) (u := u) (a := a)
     have h₂ : p - Φ (Ψ p) ∈ U.waldschmidtCosetIdeal N u a := by
       have h := aeval_sub_aeval_mem p (I := U.waldschmidtCosetIdeal N u a) (x := X)
         (t := fun i ↦ i.elim (X none) fun j ↦ rename some ((A.comp B).compMvPolynomial (X j)))
       rw [aeval_X_left_apply] at h
-      rw [optionCompMvPolynomial_comp, optionCompMvPolynomial_apply]
+      rw [← AffineMap.optionCompMvPolynomial_comp_apply, AffineMap.optionCompMvPolynomial_apply]
       refine h fun i ↦ ?_
       cases i with
       | none => simp
@@ -392,7 +377,7 @@ theorem multiWeightHilbertFunction_waldschmidtCosetIdeal (U : Submodule K (Fin (
 /-- The Hilbert–Samuel polynomial of a coset ideal along `t • D`. -/
 private theorem multiWeightHilbertPolynomial_waldschmidtCosetIdeal
     (U : Submodule K (Fin (n + 1) → K)) (N : ℕ) (u : Fin (n + 1) → K) (a : K) {D : Fin 2 → ℕ}
-    (hD : D 1 ≠ 0) :
+    (hD : N ≠ 0 → D 1 ≠ 0) :
     MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1)))
         (U.waldschmidtCosetIdeal N u a) D =
       (Polynomial.preHilbertPoly ℚ (finrank K U) 0).comp (Polynomial.C (D 0 : ℚ) * Polynomial.X) *
@@ -414,7 +399,7 @@ private theorem multiWeightHilbertPolynomial_waldschmidtCosetIdeal
     push_cast
     ring
   · have hmin : min (t * D 1 + 1) N = N :=
-      min_eq_right (ht.trans (Nat.le_mul_of_pos_right t (Nat.pos_of_ne_zero hD)) |>.trans
+      min_eq_right (ht.trans (Nat.le_mul_of_pos_right t (Nat.pos_of_ne_zero (hD hN))) |>.trans
         (Nat.le_succ _))
     simp only [hN, ite_false, Pi.smul_apply, smul_eq_mul, hmin, Polynomial.eval_C]
     push_cast
@@ -432,7 +417,7 @@ private theorem sum_multiWeightHilbertPolynomial_waldschmidtCosetIdeal (hD : D 1
           (Polynomial.C (D 0 : ℚ) * Polynomial.X) *
           if N = 0 then Polynomial.C (D 1 : ℚ) * Polynomial.X + Polynomial.C 1
           else Polynomial.C (N : ℚ)) := by
-  simp_rw [multiWeightHilbertPolynomial_waldschmidtCosetIdeal U N _ _ hD]
+  simp_rw [multiWeightHilbertPolynomial_waldschmidtCosetIdeal U N _ _ (fun _ ↦ hD)]
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Polynomial.C_eq_natCast]
 
 omit [Fintype ι] in
@@ -497,5 +482,204 @@ theorem leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal
     ring
 
 end Coset
+
+variable {n : ℕ}
+
+section Filtration
+
+variable {K : Type*} [CommRing K]
+
+/-- Translation by a point `(u, a)` of the additive group times the torus does not raise the
+bidegree. -/
+theorem waldschmidtGroupTranslate_mem_multiWeightFiltration (u : Fin (n + 1) → K) (a : K)
+    {T : Fin 2 → ℕ} {F : MvPolynomial (Option (Fin (n + 1))) K}
+    (hF : F ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T) :
+    waldschmidtGroupTranslate u a F ∈
+      MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T := by
+  rw [aeval_unique (waldschmidtGroupTranslate u a)]
+  refine MvPolynomial.aeval_mem_multiWeightFiltration (fun i ↦ ?_) hF
+  cases i with
+  | none =>
+    rw [Function.comp_apply, waldschmidtGroupTranslate_X_none, ← smul_eq_C_mul]
+    exact Submodule.smul_mem _ a (MvPolynomial.X_mem_multiWeightFiltration none)
+  | some j =>
+    rw [Function.comp_apply, waldschmidtGroupTranslate_X_some]
+    exact add_mem (MvPolynomial.X_mem_multiWeightFiltration (some j))
+      (MvPolynomial.C_mem_multiWeightFiltration _ _)
+
+/-- The invariant derivation `D = ∂/∂z₀ + Y ∂/∂Y` does not raise the bidegree. -/
+theorem waldschmidtDerivation_mem_multiWeightFiltration {T : Fin 2 → ℕ}
+    {F : MvPolynomial (Option (Fin (n + 1))) K}
+    (hF : F ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T) :
+    waldschmidtDerivation F ∈
+      MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T := by
+  rw [waldschmidtDerivation_apply]
+  exact add_mem (MvPolynomial.pderiv_mem_multiWeightFiltration _ hF)
+    (MvPolynomial.X_mul_pderiv_mem_multiWeightFiltration _ hF)
+
+/-- If `F` has bidegree at most `T`, the differential-translation ideal `I(A, N)` is generated by a
+space of polynomials of bidegree at most `T`. -/
+theorem exists_le_multiWeightFiltration_waldschmidtDifferentialTranslateIdeal_eq_span
+    (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K) {T : Fin 2 → ℕ}
+    {F : MvPolynomial (Option (Fin (n + 1))) K}
+    (hF : F ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T)
+    (A : Set (Fin (n + 1) → ℤ)) (N : ℕ) :
+    ∃ V : Submodule K (MvPolynomial (Option (Fin (n + 1))) K),
+      V ≤ MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T ∧
+        waldschmidtDifferentialTranslateIdeal α b F A N = Ideal.span (V : Set _) := by
+  set gens := {Q | ∃ s ∈ A, ∃ k ≤ N, Q = waldschmidtTranslate α b s (waldschmidtDerivation^[k] F)}
+  refine ⟨Submodule.span K gens, Submodule.span_le.mpr ?_, ?_⟩
+  · rintro _ ⟨s, -, k, -, rfl⟩
+    have hk : waldschmidtDerivation^[k] F ∈
+        MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T := by
+      induction k with
+      | zero => exact hF
+      | succ k ih =>
+        rw [Function.iterate_succ_apply']
+        exact waldschmidtDerivation_mem_multiWeightFiltration ih
+    rw [waldschmidtTranslate_eq_waldschmidtGroupTranslate]
+    exact waldschmidtGroupTranslate_mem_multiWeightFiltration _ _ hk
+  · rw [Ideal.span, Submodule.span_span_of_tower]
+    refine le_antisymm ((waldschmidtDifferentialTranslateIdeal_le_iff α b F A N _).mpr
+      fun s hs k hk ↦ Submodule.subset_span ⟨s, hs, k, hk, rfl⟩) (Submodule.span_le.mpr ?_)
+    rintro _ ⟨s, hs, k, hk, rfl⟩
+    exact waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b F hs hk
+
+end Filtration
+
+end TauCeti
+
+namespace Submodule
+
+open TauCeti
+
+variable {n : ℕ} {K : Type*} [Field K]
+
+/-- **The Hilbert–Samuel polynomial of a finite union of cosets.** For a finite family of coset
+ideals `J(u i, a i)` of `U × μ_N`, not necessarily distinct, and a bidegree `T` with positive
+entries, the coefficient of `t^e` in the Hilbert–Samuel polynomial of their intersection along
+`t • T`, where `e = dim U + 1` if `N = 0` and `e = dim U` otherwise, is `c T₀^(dim U) T₁ / (dim U)!`
+if `N = 0` and `c T₀^(dim U) N / (dim U)!` otherwise, where `c` is the number of distinct coset
+ideals in the family. -/
+theorem coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal {ι : Type*} [Finite ι]
+    (U : Submodule K (Fin (n + 1) → K)) (N : ℕ) (u : ι → Fin (n + 1) → K) (a : ι → K)
+    {T : Fin 2 → ℕ} (hT : ∀ k, T k ≠ 0) :
+    (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1)))
+        (⨅ i, U.waldschmidtCosetIdeal N (u i) (a i)) T).coeff
+        (finrank K U + if N = 0 then 1 else 0) =
+      (range fun i ↦ U.waldschmidtCosetIdeal N (u i) (a i)).ncard * T 0 ^ finrank K U *
+        (if N = 0 then T 1 else N) / (finrank K U).factorial := by
+  classical
+  set J := fun i ↦ U.waldschmidtCosetIdeal N (u i) (a i)
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [J, range_eq_empty]
+  -- index the intersection by the distinct ideals of the family
+  set S := range J
+  have : Fintype S := (finite_range J).fintype
+  have : Nonempty S := (range_nonempty J).to_subtype
+  choose rep hrep using fun y : S ↦ y.property
+  have hinf : ⨅ i, J i = ⨅ y : S, U.waldschmidtCosetIdeal N ((u ∘ rep) y) ((a ∘ rep) y) := by
+    -- by definition of `J`, the ideal indexed by `y` on the right is `J (rep y)`
+    change ⨅ i, J i = ⨅ y : S, J (rep y)
+    simp_rw [hrep]
+    rw [← sInf_range, sInf_eq_iInf']
+  have hJ : Pairwise fun y y' : S ↦ U.waldschmidtCosetIdeal N ((u ∘ rep) y) ((a ∘ rep) y) ≠
+      U.waldschmidtCosetIdeal N ((u ∘ rep) y') ((a ∘ rep) y') := fun y y' hyy' h ↦ hyy' <|
+    Subtype.ext ((hrep y).symm.trans (h.trans (hrep y')))
+  rw [hinf, ← natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal (u := u ∘ rep)
+    (a := a ∘ rep) hT, Polynomial.coeff_natDegree]
+  rw [leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal (u := u ∘ rep)
+    (a := a ∘ rep) hJ hT, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
+
+/-- The normalized multidegree `𝓗(U × μ_N; T)` of the algebraic subgroup `U × μ_N` of the
+additive group times the torus for the bidegree `T`: `(dim U + 1) T₀^(dim U) T₁` if `N = 0`, when
+the subgroup is `U × 𝔾ₘ`, and `T₀^(dim U) N` otherwise. For `U = Kⁿ⁺¹` and `N = 0` this is
+`𝓗(G; T) = (n + 2) T₀^(n+1) T₁`. -/
+noncomputable def waldschmidtMultidegree (U : Submodule K (Fin (n + 1) → K)) (N : ℕ)
+    (T : Fin 2 → ℕ) : ℕ :=
+  if N = 0 then (finrank K U + 1) * T 0 ^ finrank K U * T 1 else T 0 ^ finrank K U * N
+
+/-- The normalized multidegree of `U × 𝔾ₘ` is `(dim U + 1) T₀^(dim U) T₁`. -/
+@[simp]
+theorem waldschmidtMultidegree_zero (U : Submodule K (Fin (n + 1) → K)) (T : Fin 2 → ℕ) :
+    waldschmidtMultidegree U 0 T = (finrank K U + 1) * T 0 ^ finrank K U * T 1 :=
+  ite_eq_left rfl
+
+/-- The normalized multidegree of `U × μ_N`, `N ≥ 1`, is `T₀^(dim U) N`. -/
+@[simp]
+theorem waldschmidtMultidegree_of_ne_zero (U : Submodule K (Fin (n + 1) → K)) {N : ℕ}
+    (hN : N ≠ 0) (T : Fin 2 → ℕ) : waldschmidtMultidegree U N T = T 0 ^ finrank K U * N :=
+  ite_eq_right hN
+
+/-- The normalized multidegree of the full additive group times the torus. -/
+theorem waldschmidtMultidegree_top_zero (T : Fin 2 → ℕ) :
+    (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtMultidegree 0 T =
+      (n + 2) * T 0 ^ (n + 1) * T 1 := by
+  simp only [waldschmidtMultidegree_zero, finrank_top, Module.finrank_fin_fun]
+
+/-- The normalized multidegree depends only on the dimension of `U`, so it is preserved by
+injective linear maps. -/
+theorem waldschmidtMultidegree_map {n' : ℕ} (U : Submodule K (Fin (n' + 1) → K))
+    {ψ : (Fin (n' + 1) → K) →ₗ[K] Fin (n + 1) → K} (hψ : Function.Injective ψ) (N : ℕ)
+    (T : Fin 2 → ℕ) : (U.map ψ).waldschmidtMultidegree N T = U.waldschmidtMultidegree N T := by
+  simp only [waldschmidtMultidegree, (Submodule.equivMapOfInjective ψ hψ U).finrank_eq.symm]
+
+/-- **The normalized multidegree of a finite union of cosets.** For a finite family of coset
+ideals `J(u i, a i)` of `U × μ_N`, not necessarily distinct, and a bidegree `T` with positive
+entries, `e!` times the coefficient of `t^e` in the Hilbert–Samuel polynomial of their
+intersection along `t • T`, where `e = dim U + 1` if `N = 0` and `e = dim U` otherwise, is the
+number of distinct coset ideals in the family times `𝓗(U × μ_N; T)`. Both sides are `0` for the
+empty family. -/
+theorem factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal
+    {ι : Type*} [Finite ι] (U : Submodule K (Fin (n + 1) → K)) (N : ℕ)
+    (u : ι → Fin (n + 1) → K) (a : ι → K) {T : Fin 2 → ℕ} (hT : ∀ k, T k ≠ 0) :
+    ((finrank K U + if N = 0 then 1 else 0).factorial : ℚ) *
+        (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1)))
+          (⨅ i, U.waldschmidtCosetIdeal N (u i) (a i)) T).coeff
+          (finrank K U + if N = 0 then 1 else 0) =
+      (range fun i ↦ U.waldschmidtCosetIdeal N (u i) (a i)).ncard *
+        U.waldschmidtMultidegree N T := by
+  rw [coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal U N u a hT]
+  have hf : ((finrank K U).factorial : ℚ) ≠ 0 := by positivity
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp only [↓reduceIte, waldschmidtMultidegree_zero, Nat.factorial_succ]
+    push_cast
+    field_simp
+  · simp only [hN, ↓reduceIte, add_zero, waldschmidtMultidegree_of_ne_zero U hN]
+    push_cast
+    field_simp
+
+end Submodule
+
+namespace TauCeti
+
+variable {n : ℕ} {K : Type*} [Field K]
+
+/-- The coefficient of `t^(n+2)` in the Hilbert–Samuel polynomial of the zero ideal of
+`K[z₀, …, zₙ, Y]` along `t • T`, multiplied by `(n+2)!`, is
+`𝓗(G; T) = (n + 2) T₀^(n+1) T₁`. This holds also when an entry of `T` is zero. -/
+theorem factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot (T : Fin 2 → ℕ) :
+    ((n + 2).factorial : ℚ) * (MvPolynomial.multiWeightHilbertPolynomial
+        (waldschmidtWeight (Fin (n + 1))) (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K))
+        T).coeff (n + 2) = (n + 2) * T 0 ^ (n + 1) * T 1 := by
+  have hbot : (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K)) =
+      (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtCosetIdeal 0 0 1 :=
+    (Submodule.waldschmidtCosetIdeal_top_zero 0 1).symm
+  have hpoly : MvPolynomial.multiWeightHilbertPolynomial
+      (waldschmidtWeight (Fin (n + 1))) (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K)) T =
+      (Polynomial.preHilbertPoly ℚ (n + 1) 0).comp (Polynomial.C (T 0 : ℚ) * Polynomial.X) *
+        (Polynomial.C (T 1 : ℚ) * Polynomial.X + 1) := by
+    rw [hbot, multiWeightHilbertPolynomial_waldschmidtCosetIdeal _ 0 _ _ (absurd rfl ·)]
+    simp only [finrank_top, Module.finrank_fin_fun, ↓reduceIte, Polynomial.C_1]
+  have hcoeff : (Polynomial.preHilbertPoly ℚ (n + 1) 0).coeff (n + 2) = 0 :=
+    Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [Polynomial.natDegree_preHilbertPoly]; omega)
+  rw [hpoly, mul_add, mul_one, ← mul_assoc]
+  simp only [Polynomial.coeff_add, Polynomial.coeff_mul_X, Polynomial.coeff_mul_C,
+    Polynomial.comp_C_mul_X_coeff, Polynomial.coeff_preHilbertPoly_self, hcoeff, zero_mul,
+    add_zero]
+  rw [Nat.factorial_succ]
+  push_cast
+  field_simp
+  ring
 
 end TauCeti

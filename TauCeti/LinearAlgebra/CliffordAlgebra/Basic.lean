@@ -9,10 +9,10 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.Algebra.Module.Projective
+import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.QuadraticForm.Projective
 import Mathlib.LinearAlgebra.BilinearForm.Properties
-import Mathlib.Tactic.NoncommRing
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
 
 /-!
@@ -23,7 +23,9 @@ linear equivalence with the exterior algebra, and the commutation rule
 `CliffordAlgebra.ι_mul_ι_eq_ι_smul_sub_mul_ι` moving a vector past another, together with the
 square of a scalar plus a vector (`CliffordAlgebra.algebraMap_add_ι_mul_self`) and the
 extensionality of algebra equivalences on generators (`CliffordAlgebra.algEquiv_ext_ι`) and of
-ring homomorphisms on scalars and generators (`CliffordAlgebra.ringHom_ext`).
+ring homomorphisms on scalars and generators (`CliffordAlgebra.ringHom_ext`), as well as
+induction and ring-homomorphism extensionality from a spanning family
+(`CliffordAlgebra.induction_of_span_eq_top`, `CliffordAlgebra.ringHom_ext_of_span_eq_top`).
 A vector squares to its scalar inside a product (`CliffordAlgebra.ι_mul_ι_mul_eq_algebraMap_mul`),
 and `(e f) (f e) = Q e Q f` (`CliffordAlgebra.ι_mul_ι_mul_ι_mul_ι_swap`).
 Rescaling the factors of a product of vectors pulls the scalars out in front
@@ -39,6 +41,9 @@ scalars (`CliffordAlgebra.exists_leftInverse_ι_of_projective`,
 scalars (`CliffordAlgebra.ι_injective_of_projective`,
 `CliffordAlgebra.algebraMap_injective_of_projective`), and invertibility of `Q(m)` for an
 invertible vector `ι(m)` (`CliffordAlgebra.isUnit_of_isUnit_ι_of_projective`).
+
+An element annihilated by the contractions with the coordinate forms of a basis is a scalar
+(`CliffordAlgebra.exists_eq_algebraMap_of_contractLeft_coord_eq_zero`).
 
 Twisted conjugation `ι m ↦ involute x * ι m * x⁻¹` by a unit preserves the square of a vector
 (`CliffordAlgebra.algebraMap_apply_eq_of_ι_eq_involute_mul_ι_mul_inv`), in every characteristic.
@@ -124,6 +129,36 @@ theorem ringHom_ext {Q : QuadraticForm R M} {S : Type*} [Semiring S]
   refine RingHom.ext fun x ↦ ?_
   induction x using CliffordAlgebra.induction <;> simp_all
 
+/-- Induction principle for a Clifford algebra `CliffordAlgebra Q` from a family `v` spanning `M`:
+it suffices to treat scalars, the generators `ι Q (v i)`, products and sums. -/
+theorem induction_of_span_eq_top {Q : QuadraticForm R M} {σ : Type*} {v : σ → M}
+    (hv : Submodule.span R (Set.range v) = ⊤) {motive : CliffordAlgebra Q → Prop}
+    (algebraMap : ∀ r : R, motive (algebraMap R _ r))
+    (ι : ∀ i, motive (CliffordAlgebra.ι Q (v i)))
+    (mul : ∀ x y, motive x → motive y → motive (x * y))
+    (add : ∀ x y, motive x → motive y → motive (x + y)) (x : CliffordAlgebra Q) :
+    motive x := by
+  refine CliffordAlgebra.induction algebraMap (fun m ↦ ?_) mul add x
+  induction (hv ▸ Submodule.mem_top : m ∈ Submodule.span R (Set.range v)) using
+    Submodule.span_induction with
+  | mem m hm =>
+    obtain ⟨i, rfl⟩ := hm
+    exact ι i
+  | zero => simpa using algebraMap 0
+  | add m m' _ _ hm hm' => simpa using add _ _ hm hm'
+  | smul r m _ hm => simpa [Algebra.smul_def] using mul _ _ (algebraMap r) hm
+
+/-- A ring homomorphism out of a Clifford algebra is determined by its values on scalars and on
+the generators `ι Q (v i)`, for a family `v` spanning the module. -/
+theorem ringHom_ext_of_span_eq_top {Q : QuadraticForm R M} {S : Type*} [Semiring S] {σ : Type*}
+    {v : σ → M} (hv : Submodule.span R (Set.range v) = ⊤) {f g : CliffordAlgebra Q →+* S}
+    (h_scalar : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (h_gen : ∀ i, f (CliffordAlgebra.ι Q (v i)) = g (CliffordAlgebra.ι Q (v i))) :
+    f = g :=
+  RingHom.ext <| induction_of_span_eq_top hv h_scalar h_gen
+    (fun _ _ hx hy ↦ by rw [map_mul, map_mul, hx, hy])
+    (fun _ _ hx hy ↦ by rw [map_add, map_add, hx, hy])
+
 /-- Rescaling every factor of a product of vectors collects the product of the scalars in front
 of the product. -/
 theorem prod_map_ι_smul (Q : QuadraticForm R M) (c : M → R) (l : List M) :
@@ -132,94 +167,6 @@ theorem prod_map_ι_smul (Q : QuadraticForm R M) (c : M → R) (l : List M) :
   | nil => simp
   | cons a l ih =>
     simp only [List.map_cons, List.prod_cons, map_smul, ih, smul_mul_smul_comm]
-
-private theorem two_smul_contractLeft_associated [Invertible (2 : R)]
-    (Q : QuadraticForm R M) (v : M) (x : CliffordAlgebra Q) :
-    (2 : R) • contractLeft (Q.associated v) x =
-      ι Q v * x - involute x * ι Q v := by
-  induction x using CliffordAlgebra.left_induction with
-  | algebraMap r => simp [Algebra.commutes]
-  | add x y hx hy =>
-      rw [map_add, smul_add, hx, hy, map_add, mul_add, add_mul]
-      abel
-  | ι_mul a x hx =>
-      rw [contractLeft_ι_mul, smul_sub, smul_smul, ← mul_smul_comm, hx, map_mul, involute_ι]
-      simp only [neg_mul, sub_neg_eq_add]
-      have hpolar := LinearMap.congr_fun (LinearMap.congr_fun
-        (QuadraticMap.two_nsmul_associated R Q) v) x
-      simp only [LinearMap.smul_apply, nsmul_eq_mul, QuadraticMap.polarBilin_apply_apply] at hpolar
-      have hpolar' : (2 : R) * Q.associated v x = QuadraticMap.polar (⇑Q) v x := by
-        simpa only [Nat.cast_ofNat] using hpolar
-      rw [hpolar', Algebra.smul_def, ← ι_mul_ι_add_swap]
-      noncomm_ring
-
-section Exterior
-
-variable {I : Type*} [LinearOrder I]
-
-private noncomputable def exteriorCoordProj
-    (b : Module.Basis I R M) (i : I) :
-    ExteriorAlgebra R M →ₗ[R] ExteriorAlgebra R M :=
-  (LinearMap.mulLeft R (ExteriorAlgebra.ι R (b i))).comp
-    (contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i))
-
-private theorem exteriorCoordProj_basis_of_not_mem
-    (b : Module.Basis I R M) (i : I) (s : Finset I) (hi : i ∉ s) :
-    exteriorCoordProj b i (b.ExteriorAlgebra s) = 0 := by
-  rw [exteriorCoordProj, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-    TauCeti.ExteriorAlgebra.ι_mul_contractLeft_coord_basis]
-  simp only [hi, ↓reduceIte]
-
-private theorem exteriorCoordProj_basis_of_mem
-    (b : Module.Basis I R M) (i : I) (s : Finset I) (hi : i ∈ s) :
-    exteriorCoordProj b i (b.ExteriorAlgebra s) = b.ExteriorAlgebra s := by
-  rw [exteriorCoordProj, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-    TauCeti.ExteriorAlgebra.ι_mul_contractLeft_coord_basis]
-  simp only [hi, ↓reduceIte]
-
-private theorem exteriorCoordProj_repr_of_mem
-    (b : Module.Basis I R M) (i : I) (s : Finset I) (hi : i ∈ s)
-    (x : ExteriorAlgebra R M) :
-    b.ExteriorAlgebra.repr (exteriorCoordProj b i x) s =
-      b.ExteriorAlgebra.repr x s := by
-  have hmap : (b.ExteriorAlgebra.coord s).comp (exteriorCoordProj b i) =
-      b.ExteriorAlgebra.coord s := by
-    apply b.ExteriorAlgebra.ext
-    intro t
-    by_cases hit : i ∈ t
-    · rw [LinearMap.comp_apply, exteriorCoordProj_basis_of_mem b i t hit]
-    · rw [LinearMap.comp_apply, exteriorCoordProj_basis_of_not_mem b i t hit, map_zero]
-      simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-      split_ifs with hts
-      · subst t
-        exact (hit hi).elim
-      · rfl
-  exact LinearMap.congr_fun hmap x
-
-private theorem eq_algebraMap_of_all_contractLeft_eq_zero
-    (b : Module.Basis I R M) (x : ExteriorAlgebra R M)
-    (hx : ∀ d : Module.Dual R M,
-      contractLeft (Q := (0 : QuadraticForm R M)) d x = 0) :
-    x = algebraMap R (ExteriorAlgebra R M) (b.ExteriorAlgebra.repr x ∅) := by
-  have hbempty : b.ExteriorAlgebra (∅ : Finset I) = 1 := by
-    rw [ExteriorAlgebra.basis_apply]
-    simp
-  apply b.ExteriorAlgebra.repr.injective
-  ext s
-  rw [Algebra.algebraMap_eq_smul_one, ← hbempty, map_smul,
-    Module.Basis.repr_self, Finsupp.smul_single, Finsupp.single_apply]
-  by_cases hs : s = ∅
-  · subst s
-    simp
-  · obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.1 hs
-    have hproject : exteriorCoordProj b i x = 0 := by
-      rw [exteriorCoordProj, LinearMap.comp_apply, hx, LinearMap.mulLeft_apply, mul_zero]
-    have hcoord := exteriorCoordProj_repr_of_mem b i s hi x
-    rw [hproject, map_zero, zero_apply] at hcoord
-    rw [← hcoord]
-    simp [hs]
-
-end Exterior
 
 /-- **Twisted conjugation preserves the square of a vector.** If the twisted conjugate
 `involute x * ι m * x⁻¹` of `ι m` by a unit `x` is the vector `ι w`, then `Q w` and `Q m` agree as
@@ -329,27 +276,27 @@ theorem isUnit_of_isUnit_ι_of_projective {Q : QuadraticForm R M} {m : M} (h : I
 
 end Projective
 
+/-- **A Clifford element annihilated by the contractions with the coordinate forms of a basis is a
+scalar.** The basis may be infinite. -/
+theorem exists_eq_algebraMap_of_contractLeft_coord_eq_zero {I : Type*} (b : Module.Basis I R M)
+    {Q : QuadraticForm R M} {x : CliffordAlgebra Q} (hx : ∀ i, contractLeft (b.coord i) x = 0) :
+    ∃ r : R, x = algebraMap R (CliffordAlgebra Q) r := by
+  -- the exterior basis needs a linear order on the index type; any classical one will do
+  classical
+  let _ : LinearOrder I := linearOrderOfSTO WellOrderingRel
+  have := Module.Free.of_basis b
+  obtain ⟨B, h⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (0 - Q)
+  refine ⟨b.ExteriorAlgebra.repr (changeForm h x) ∅, (changeFormEquiv h).injective ?_⟩
+  simpa only [changeFormEquiv_apply, changeForm_algebraMap] using
+    b.eq_algebraMap_of_contractLeft_coord_eq_zero (changeForm h x) fun i ↦ by
+      rw [← changeForm_contractLeft h, hx, map_zero]
+
 /-- A Clifford element annihilated by every left contraction is a scalar. -/
 theorem exists_eq_algebraMap_of_contractLeft_eq_zero [Module.Free R M]
     (Q : QuadraticForm R M) (x : CliffordAlgebra Q)
     (hx : ∀ d : Module.Dual R M, contractLeft d x = 0) :
-    ∃ r : R, x = algebraMap R (CliffordAlgebra Q) r := by
-  -- the exterior basis needs a linear order on the index type; any classical one will do
-  classical
-  let _ : LinearOrder (Module.Free.ChooseBasisIndex R M) :=
-    linearOrderOfSTO WellOrderingRel
-  let b := Module.Free.chooseBasis R M
-  obtain ⟨B, h⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (0 - Q)
-  let y : ExteriorAlgebra R M := changeForm h x
-  have hycontract (d : Module.Dual R M) :
-      contractLeft (Q := (0 : QuadraticForm R M)) d y = 0 := by
-    dsimp only [y]
-    rw [← changeForm_contractLeft h d x, hx, map_zero]
-  let r := b.ExteriorAlgebra.repr y ∅
-  refine ⟨r, ?_⟩
-  apply (changeFormEquiv h).injective
-  simpa only [y, r, changeFormEquiv_apply, changeForm_algebraMap] using
-    eq_algebraMap_of_all_contractLeft_eq_zero b y hycontract
+    ∃ r : R, x = algebraMap R (CliffordAlgebra Q) r :=
+  exists_eq_algebraMap_of_contractLeft_coord_eq_zero (Module.Free.chooseBasis R M) fun _ ↦ hx _
 
 variable {K : Type u} [Field K] [Module K M] [FiniteDimensional K M]
   [Invertible (2 : K)]
@@ -371,7 +318,8 @@ theorem exists_eq_algebraMap_of_involute_mul_ι_eq_ι_mul
     LinearMap.ext fun w ↦ (LinearMap.BilinForm.toDual_def hB).trans (by rfl)
   rw [htoDual]
   apply (isUnit_of_invertible (2 : K)).smul_eq_zero.mp
-  rw [two_smul_contractLeft_associated Q, hx v, sub_self]
+  rw [ofNat_smul_eq_nsmul K 2, ← LinearMap.smul_apply, ← map_nsmul, ← LinearMap.smul_apply,
+    QuadraticMap.two_nsmul_associated, contractLeft_polarBilin_eq_zero_iff.mpr (hx v)]
 
 /-- An even Clifford element that commutes with every generating vector is a scalar. -/
 theorem exists_eq_algebraMap_of_mem_even_of_commute

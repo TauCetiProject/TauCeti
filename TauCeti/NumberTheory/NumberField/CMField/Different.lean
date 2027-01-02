@@ -53,7 +53,9 @@ different `𝔇_{L/E}⁻¹` is invariant under conjugation.
 * `TauCeti.NumberField.IsCMField.conjugateFractionalIdeal_dual_one`: for an extension `L / E` of
   CM fields, the relative inverse different `𝔇_{L/E}⁻¹` is invariant under conjugation.
 * `TauCeti.NumberField.IsCMField.conjInverseDifferent`: complex conjugation on the absolute inverse
-  different `TauCeti.NumberField.inverseDifferent` of a CM field, as a semilinear map.
+  different `TauCeti.NumberField.inverseDifferent` of a CM field, as a semilinear map, and
+  `TauCeti.NumberField.IsCMField.traceInverseDifferent_conjInverseDifferent`: the trace is invariant
+  under it.
 
 ## Provenance
 
@@ -237,6 +239,13 @@ noncomputable def conjInverseDifferent : inverseDifferent K →ₗ⋆[𝓞 K] in
 theorem coe_conjInverseDifferent_apply (x : inverseDifferent K) :
     (conjInverseDifferent K x : K) = complexConj K x :=
   (rfl)
+
+variable {K} in
+/-- The trace on the inverse different of a CM field is invariant under complex conjugation. -/
+@[simp]
+theorem traceInverseDifferent_conjInverseDifferent (x : inverseDifferent K) :
+    traceInverseDifferent K (conjInverseDifferent K x) = traceInverseDifferent K x :=
+  Int.cast_injective (α := ℚ) (by simp)
 
 end InverseDifferent
 

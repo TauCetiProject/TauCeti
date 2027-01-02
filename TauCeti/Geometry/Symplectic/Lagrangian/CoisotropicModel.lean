@@ -47,6 +47,10 @@ does not depend on the projection `P` up to symplectomorphisms fixing the zero s
 * `LinearMap.BilinForm.IsAlt.orthogonal_range_inl_coisotropicModel`,
   `LinearMap.BilinForm.IsAlt.isCoisotropic_range_inl_coisotropicModel`: the zero section is
   coisotropic, with orthogonal `ker B × 0`.
+* `LinearMap.BilinForm.IsAlt.isCoisotropic_map_inl_coisotropicModel`: so is `C × 0` for every
+  subspace `C` which contains its orthogonal for `B`.
+* `LinearMap.BilinForm.IsAlt.snd_apply_inl_eq_zero_of_isSymplectomorphism`: a symplectomorphism of
+  two models preserves the zero sections if it matches the kernels of the forms.
 * `LinearMap.BilinForm.IsAlt.exists_isSymplectomorphism_coisotropicModel`: uniqueness of
   coisotropic embeddings inducing `B`.
 
@@ -146,12 +150,43 @@ theorem orthogonal_range_inl_coisotropicModel :
   · rintro ⟨k, hk, rfl, rfl⟩ w'
     simpa using hB.isRefl.apply_eq_zero_of_mem_ker w' hk
 
+/-- **Coisotropic subspaces of the zero section.** If a subspace `C` of `W` contains every vector
+orthogonal to it for `B`, then `C × 0` is a coisotropic subspace of the coisotropic model. -/
+theorem isCoisotropic_map_inl_coisotropicModel {C : Submodule ℝ W} (hC : B.orthogonal C ≤ C) :
+    (hB.coisotropicModel P hP).IsCoisotropic (C.map (LinearMap.inl ℝ W _)) := by
+  rw [SymplecticForm.isCoisotropic_iff_le]
+  rintro ⟨w, a⟩ hw
+  have h (c : W) (hc : c ∈ C) : B c w + a (P c) = 0 := by
+    simpa using SymplecticForm.mem_orthogonal_iff.1 hw _ ⟨c, hc, rfl⟩
+  -- The kernel of `B` lies in `C`, so pairing with it gives `a = 0`.
+  obtain rfl : a = 0 := LinearMap.ext fun k ↦ by
+    simpa [LinearMap.mem_ker.1 k.property, hP] using
+      h k (hC (mem_orthogonal_iff.2 fun c _ ↦ hB.isRefl.apply_eq_zero_of_mem_ker _ k.property))
+  exact ⟨w, hC (mem_orthogonal_iff.2 fun c hc ↦ by simpa using h c hc), rfl⟩
+
 /-- The zero section `W × 0` of the coisotropic model is coisotropic. -/
 theorem isCoisotropic_range_inl_coisotropicModel :
     (hB.coisotropicModel P hP).IsCoisotropic (LinearMap.range (LinearMap.inl ℝ W _)) := by
-  rw [SymplecticForm.isCoisotropic_iff_le, orthogonal_range_inl_coisotropicModel,
-    LinearMap.range_eq_map]
-  exact Submodule.map_mono le_top
+  rw [LinearMap.range_eq_map]
+  exact hB.isCoisotropic_map_inl_coisotropicModel hP le_top
+
+/-- **Symplectomorphisms preserving the zero sections.** The zero section of a coisotropic model is
+the orthogonal of `K × 0`, where `K` is the kernel of the form. So a symplectomorphism `e` between
+two coisotropic models maps the zero section into the zero section if every vector of `K' × 0` is
+the image of a vector of `K × 0`. -/
+theorem snd_apply_inl_eq_zero_of_isSymplectomorphism {W' : Type*} [AddCommGroup W'] [Module ℝ W']
+    {B' : LinearMap.BilinForm ℝ W'} (hB' : B'.IsAlt) {P' : W' →ₗ[ℝ] LinearMap.ker B'}
+    (hP' : ∀ k : LinearMap.ker B', P' k = k)
+    {e : (W × Module.Dual ℝ (LinearMap.ker B)) ≃ₗ[ℝ] (W' × Module.Dual ℝ (LinearMap.ker B'))}
+    (he : SymplecticForm.IsSymplectomorphism (hB.coisotropicModel P hP)
+      (hB'.coisotropicModel P' hP') e)
+    (hker : ∀ k' ∈ LinearMap.ker B', ∃ k ∈ LinearMap.ker B, e (k, 0) = (k', 0)) (w : W) :
+    (e (w, 0)).2 = 0 := by
+  refine LinearMap.ext fun k' ↦ ?_
+  obtain ⟨k, hk, hek⟩ := hker k' k'.property
+  have h := he.apply (k, 0) (w, 0)
+  rw [hek] at h
+  simpa [LinearMap.mem_ker.1 hk, LinearMap.mem_ker.1 k'.property, hP'] using h
 
 /-- **Uniqueness of the linear coisotropic embedding.** Let `ι : W → V` be an injective linear map
 into a finite-dimensional symplectic vector space `(V, ω)` with coisotropic image, pulling `ω`

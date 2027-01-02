@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -39,6 +40,10 @@ from its principal root is `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc`.
   `0 ≤ β < 1`.
 * `TauCeti.cos_mul_norm_rpow_le_re_cpow` bounds the real part of `z ^ y` below by
   `cos (y π) ‖z‖ ^ y` on the whole plane, for `|y| ≤ 1`.
+* `TauCeti.div_cpow_of_arg_sub_arg_mem` splits a principal power across `x / y` when
+  `arg x - arg y` lies in the principal range.
+* `TauCeti.div_cpow_of_re_nonneg_of_re_pos`: `(x / y) ^ w = x ^ w / y ^ w` for `x` in the closed
+  and `y` in the open right half-plane.
 * `TauCeti.mul_exp_mul_I_cpow_of_arg_eq`: `(z e^{iφ})^s = e^{iφs} z^s` when the principal phase
   of `z e^{iφ}` is `arg z + φ`.
 * `TauCeti.neg_cpow_of_arg_nonpos`, `TauCeti.neg_cpow_of_arg_pos`: `(-z)^s = e^{±iπs} z^s`, with
@@ -251,6 +256,30 @@ theorem eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I {z : ℂ} {m :
     rintro rfl
     simp only [zero_mul, arg_zero, zero_add] at h
     linarith [Real.pi_pos]
+
+/-- A principal power splits across a quotient when the difference of the arguments lies
+in `(-π, π]`. Either base may be zero. -/
+theorem div_cpow_of_arg_sub_arg_mem {x y : ℂ}
+    (h : arg x - arg y ∈ Set.Ioc (-Real.pi) Real.pi) (w : ℂ) :
+    (x / y) ^ w = x ^ w / y ^ w := by
+  rw [div_eq_mul_inv (x ^ w), ← cpow_neg]
+  apply div_cpow_of_arg_div_add_arg_mem
+  rcases eq_or_ne x 0 with rfl | hx
+  · simpa using arg_mem_Ioc y
+  rcases eq_or_ne y 0 with rfl | hy
+  · simpa using arg_mem_Ioc (0 : ℂ)
+  rw [(arg_div_eq_sub_arg_iff hx hy).2 h, sub_add_cancel]
+  exact arg_mem_Ioc x
+
+/-- A principal power splits across a quotient `x / y` with `Re x ≥ 0` and `Re y > 0`: the
+arguments of `x` and `y⁻¹` add without crossing the branch cut. The corresponding rule for products
+is `TauCeti.mul_cpow_of_re_pos`. -/
+theorem div_cpow_of_re_nonneg_of_re_pos {x y : ℂ} (hx : 0 ≤ x.re) (hy : 0 < y.re) (w : ℂ) :
+    (x / y) ^ w = x ^ w / y ^ w := by
+  have hax := abs_le.mp (abs_arg_le_pi_div_two_iff.mpr hx)
+  have hay := abs_lt.mp (abs_arg_lt_pi_div_two_iff.mpr (Or.inl hy))
+  apply div_cpow_of_arg_sub_arg_mem
+  constructor <;> linarith
 
 end TauCeti
 

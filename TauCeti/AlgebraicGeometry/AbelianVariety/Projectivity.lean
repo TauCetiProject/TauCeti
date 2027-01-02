@@ -6,9 +6,9 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineCoverProjectivity
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Translation
-import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 import TauCeti.AlgebraicGeometry.Descent.Ample
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineComplement
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
@@ -33,14 +33,17 @@ Over an arbitrary field `k` there may be too few rational points to translate by
 is run after extending scalars to an algebraic closure `K` of `k`. The pullback of an effective
 Cartier divisor with affine complement along the flat affine projection `A_K ⟶ A` is again an
 effective Cartier divisor with affine complement, so its divisor line bundle is ample on `A_K`;
-ampleness descends along the faithfully flat extension `k → K`. Hence the divisor line bundle of an
-affine Cartier complement is ample on `A` itself
+ampleness descends along the faithfully flat extension `k → K`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isAmple_pullback_baseChangeπ_iff`). Hence the divisor
+line bundle of an affine Cartier complement is ample on `A` itself
 (`TauCeti.AlgebraicGeometry.AbelianVariety.isAmple_of_isAffineOpen_support_compl`). The reduced
 complement of an affine open neighbourhood of the identity is such a divisor, because `A` is smooth,
 separated and integral, so every abelian variety carries an ample line bundle
 (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isAmple`) and is projective
-(`TauCeti.AlgebraicGeometry.AbelianVariety.isProjectiveOver`). No rational point beyond the identity
-and no perfectness of `k` is used.
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isProjectiveOver`). Multiplying an ample class by its
+pullback along `[-1]` gives a symmetric one
+(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isAmple_and_pullback_inv_eq`). No rational point
+beyond the identity and no perfectness of `k` is used.
 
 ## References
 
@@ -150,6 +153,14 @@ private theorem isAmple_of_isAffineOpen_support_compl_of_isAlgClosed
 
 end IsAlgClosed
 
+/-- **Ampleness on an abelian variety can be checked after extending the base field**: the pullback
+of a line-bundle class to `A_K` is ample exactly when the class is. -/
+@[simp]
+theorem isAmple_pullback_baseChangeπ_iff (K : Type u) [Field K] [Algebra k K]
+    {c : LineBundleClass A.toScheme} :
+    (LineBundleClass.pullback (A.baseChangeπ K) c).IsAmple ↔ c.IsAmple :=
+  (A.isPullback_baseChangeπ K).isAmple_pullback_iff_of_faithfullyFlat
+
 open LineBundleClass hiding mk in
 /-- **An affine Cartier complement on an abelian variety has ample divisor line bundle.** If an
 effective Cartier divisor on an abelian variety over any field has affine complement, then its
@@ -167,8 +178,8 @@ theorem isAmple_of_isAffineOpen_support_compl {I : A.toScheme.IdealSheafData}
   have hU' : IsAffineOpen (I.comap g).support.compl := by
     rw [compl_support_comap]
     exact hU.preimage g
-  refine IsAmple.of_isPullback_of_faithfullyFlat H ?_
-  rw [← inv_mk, pullback_inv, hI.pullback_mk_toInvertibleSheaf hI', inv_mk]
+  rw [← A.isAmple_pullback_baseChangeπ_iff K, ← inv_mk, pullback_inv,
+    hI.pullback_mk_toInvertibleSheaf hI', inv_mk]
   exact (A.baseChange K).isAmple_of_isAffineOpen_support_compl_of_isAlgClosed hI' hU'
 
 /-- **Every abelian variety carries an ample line bundle**, over any field. -/
@@ -178,6 +189,14 @@ theorem exists_isAmple : ∃ c : LineBundleClass A.toScheme, c.IsAmple := by
   exact ⟨_, A.isAmple_of_isAffineOpen_support_compl
     (A.toOver.hom.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU ⟨A.zeroPoint, h₀⟩)
     (hcom.symm ▸ hU)⟩
+
+/-- **Every abelian variety carries a symmetric ample line bundle**, over any field: there is an
+ample class `c` with `[-1]^* c = c`. -/
+theorem exists_isAmple_and_pullback_inv_eq :
+    ∃ c : LineBundleClass A.toScheme, c.IsAmple ∧
+      LineBundleClass.pullback ι[A.toOver].left c = c := by
+  obtain ⟨c, hc⟩ := A.exists_isAmple
+  exact ⟨_, hc.mul_pullback hc, LineBundleClass.pullback_inv_left_mul_pullback_inv_left c⟩
 
 /-- **Every abelian variety is projective**, over any field. -/
 theorem isProjectiveOver :

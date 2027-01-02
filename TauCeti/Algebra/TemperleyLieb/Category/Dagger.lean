@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
 public import TauCeti.Algebra.TemperleyLieb.Category.Symmetry
-public import TauCeti.CategoryTheory.Dagger.Monoidal
+public import TauCeti.CategoryTheory.Dagger.Monoidal.Basic
 public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.Glue
 import Mathlib.LinearAlgebra.Basis.Bilinear
 import TauCeti.CategoryTheory.Monoidal.Linear

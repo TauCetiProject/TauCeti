@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.RingTheory.Polynomial.Wronskian
+import Mathlib.Algebra.Polynomial.CancelLeads
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Derivative
@@ -14,12 +15,13 @@ import TauCeti.Algebra.Polynomial.Derivative
 /-!
 # Further properties of the Wronskian of two polynomials
 
-This file adds six facts about Mathlib's Wronskian `W(a, b) = a b' - a' b` of two polynomials:
+This file adds seven facts about Mathlib's Wronskian `W(a, b) = a b' - a' b` of two polynomials:
 it commutes with coefficient ring maps, it is unchanged when a constant multiple of `a` is
 subtracted from `b`, a root of multiplicity `n` of `b` is a root of multiplicity at least
 `n - 1` of `W(a, b)`, its coefficient in degree `deg a + deg b - 1` is
 `(deg b - deg a) · leadingCoeff a · leadingCoeff b`, it has degree at most `2 d - 2` when
-`a` and `b` have degree at most `d`, and over a domain, away from the roots of `W(a, b)` every
+`a` and `b` have degree at most `d`, over a domain of characteristic zero `a` and `b` have degree at
+most `deg W(a, b) + 1` when `W(a, b) ≠ 0`, and over a domain, away from the roots of `W(a, b)` every
 combination of `a` and `b` has at most simple roots.
 
 The first three are the steps of Thue's argument that transport vanishing of a polynomial pair
@@ -34,6 +36,8 @@ at a point to its Wronskian.
   degree `deg a + deg b - 1` is `(deg b - deg a) · leadingCoeff a · leadingCoeff b`.
 * `Polynomial.natDegree_wronskian_le`: if `deg a ≤ d` and `deg b ≤ d`, then
   `deg W(a, b) ≤ 2 d - 2`.
+* `Polynomial.max_natDegree_le_natDegree_wronskian_add_one`: in characteristic zero, if
+  `W(a, b) ≠ 0`, then `max (deg a) (deg b) ≤ deg W(a, b) + 1`.
 * `Polynomial.rootMultiplicity_smul_add_smul_le_one`: at a point `x` with `W(a, b)(x) ≠ 0`, every
   combination `c • a + d • b` has root multiplicity at most one.
 -/
@@ -95,6 +99,45 @@ theorem natDegree_wronskian_le {a b : R[X]} {d : ℕ} (ha : a.natDegree ≤ d)
       hw (leadingCoeff_eq_zero.1 (by rw [leadingCoeff, h, hc]))
     omega
   · omega
+
+/-- **The Wronskian bounds the degrees.** Over a domain of characteristic zero, if `W(a, b) ≠ 0`,
+then `a` and `b` have degree at most `deg W(a, b) + 1`. For example, a rational function `P / Q` in
+characteristic zero with `W(Q, P)` a nonzero constant has degree at most one: a map of degree
+`d ≥ 2` has at most `d - 1` of its `2 d - 2` critical points at `∞`. -/
+theorem max_natDegree_le_natDegree_wronskian_add_one [IsDomain R] [CharZero R] {a b : R[X]}
+    (hw : wronskian a b ≠ 0) :
+    max a.natDegree b.natDegree ≤ (wronskian a b).natDegree + 1 := by
+  -- If the degrees differ, the coefficient of `W(a, b)` in degree `deg a + deg b - 1` is nonzero.
+  have key {b : R[X]} (hw : wronskian a b ≠ 0) (hab : a.natDegree ≠ b.natDegree) :
+      a.natDegree + b.natDegree - 1 ≤ (wronskian a b).natDegree := by
+    have ha : a ≠ 0 := by rintro rfl; simp at hw
+    have hb : b ≠ 0 := by rintro rfl; simp at hw
+    refine le_natDegree_of_ne_zero ?_
+    rw [coeff_wronskian_natDegree_add_natDegree_sub_one]
+    exact mul_ne_zero (sub_ne_zero.2 (Nat.cast_injective.ne hab.symm))
+      (mul_ne_zero (leadingCoeff_ne_zero.2 ha) (leadingCoeff_ne_zero.2 hb))
+  by_cases hab : a.natDegree = b.natDegree
+  · rcases Nat.eq_zero_or_pos a.natDegree with h0 | hpos
+    · omega
+    have ha : a.leadingCoeff ≠ 0 := by
+      rw [leadingCoeff_ne_zero]
+      rintro rfl
+      simp at hpos
+    -- If the degrees agree, cancel the leading term of `b` against that of `a`.
+    set b' := C a.leadingCoeff * b - C b.leadingCoeff * a with hb'
+    have hW : wronskian a b' = C a.leadingCoeff * wronskian a b := by
+      rw [hb', wronskian_sub_C_mul_right]
+      simp only [wronskian, derivative_mul, derivative_C, zero_mul, zero_add]
+      ring
+    have hW0 : wronskian a b' ≠ 0 := hW ▸ mul_ne_zero (C_ne_zero.2 ha) hw
+    have hlt : b'.natDegree < b.natDegree := by
+      have hc : a.cancelLeads b = b' := by simp [cancelLeads, hab, hb']
+      exact hc ▸ natDegree_cancelLeads_lt_of_natDegree_le_natDegree hab.le (hab ▸ hpos)
+    have := key hW0 (by omega)
+    rw [hW, natDegree_C_mul ha] at this
+    omega
+  · have := key hw hab
+    omega
 
 /-- **Away from the roots of the Wronskian, combinations have simple roots.** Over a domain, at a
 point `x` that is not a root of `W(a, b)`, every combination `c • a + d • b` has root multiplicity

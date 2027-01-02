@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.Determinantal.Kernel.Matrix
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Bochner.CharFun.PosDef
 import TauCeti.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
@@ -144,22 +144,8 @@ Fourier transform of the indicator of the frequency band `[-π, π]`, divided by
 theorem ofReal_sineKernel_eq_integral (x y : ℝ) :
     (sineKernel x y : ℂ) =
       (2 * Real.pi : ℂ)⁻¹ * ∫ t in -Real.pi..Real.pi, exp ((x - y : ℝ) * t * I) := by
-  rcases eq_or_ne x y with rfl | h
-  · have hπ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-    simp only [sineKernel_self, ofReal_one, sub_self, ofReal_zero, zero_mul, exp_zero,
-      intervalIntegral.integral_const, sub_neg_eq_add, real_smul, ofReal_add, mul_one]
-    field_simp
-    ring
-  have hu : x - y ≠ 0 := sub_ne_zero.2 h
-  have hc := intervalIntegral.integral_comp_mul_left (fun s : ℝ ↦ exp (s * I)) hu
-    (a := -Real.pi) (b := Real.pi)
-  simp only [mul_neg, ofReal_mul] at hc
-  rw [hc, integral_exp_mul_I_eq_sinc, sineKernel_def, mul_comm Real.pi]
-  have hu' : (x : ℂ) - y ≠ 0 := by exact_mod_cast hu
-  have hπ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  rw [real_smul, ofReal_inv]
-  push_cast
-  field_simp
+  rw [Real.integral_exp_mul_mul_I_eq_sinc, sineKernel_def,
+    inv_mul_cancel_left₀ (by exact_mod_cast Real.two_pi_pos.ne')]
 
 /-- **The sine kernel as a characteristic function**: `K(x, y)` is `(2π)⁻¹` times the
 characteristic function at `x - y` of Lebesgue measure restricted to `(-π, π]`. -/

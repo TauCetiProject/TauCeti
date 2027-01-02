@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.Analysis.Fourier.Multiplier.Duality
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 
 /-!
 # Fourier multipliers on the embedded dual Bochner space
@@ -125,8 +126,7 @@ theorem FourierMultiplierBound.exists_adjoint_extension {m : V → X →L[ℂ] Y
           (precomp ℂ T).comp (bochnerDualMap ℂ Y volume p q) := by
   obtain ⟨B, hb⟩ := (isFourierSymbol_iff.mp h.isFourierSymbol).1
   have hbound := fun a ha hap ↦ (h.memLp_and_eLpNorm_le (a := a) ha hap).2
-  obtain ⟨T, hTnorm, hT, _⟩ := exists_fourierMultiplier_extension hp
-    (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha) hbound
+  obtain ⟨T, hTnorm, hT, _⟩ := h.exists_continuousLinearMap hp
   obtain ⟨S, hSnorm, hS, _⟩ := exists_fourierMultiplier_extension (p := q) hq
     (fun _ ha _ ↦ ha.precomp_neg hm hb)
     (fun _ ha haq ↦ eLpNorm_fourierInv_precomp_le hp hq hm hb hbound ha haq)

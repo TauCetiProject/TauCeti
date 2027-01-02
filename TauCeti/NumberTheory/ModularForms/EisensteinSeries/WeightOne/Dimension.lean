@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm
-public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.Subspace
+public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.Raising
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.Nat.Factorization.GcdSplit
 import TauCeti.NumberTheory.DirichletCharacter.Basic
@@ -626,6 +626,24 @@ theorem isCompl_span_range_weightOneForm_cuspFormSubmodule :
   have h4 := Submodule.finrank_sup_add_finrank_inf_eq V S
   rw [disjoint_iff.mp hVS, finrank_bot] at h4
   omega
+
+/-- Every system of cusp constants of a weight-one form on `Γ₁(N)` is realized
+by a weighted lattice series modulo `N`, simultaneously at all scaling matrices. -/
+theorem _root_.ModularForm.exists_constantTerms_weightedE1MF_eq
+    (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) 1) :
+    ∃ W : (Fin 2 → ZMod N) → ℂ, ModularForm.constantTerms (weightedE1MF W) =
+      ModularForm.constantTerms f := by
+  have h := isCompl_span_range_weightOneForm_cuspFormSubmodule (N := N)
+  obtain ⟨g, hg, s, hs, rfl⟩ := Submodule.mem_sup.mp
+    (h.sup_eq_top.symm ▸ (Submodule.mem_top : f ∈ ⊤))
+  obtain ⟨W, hW⟩ := span_range_weightOneForm_le_comap_range_weightedE1MFₗ hg
+  rw [weightedE1MFₗ_apply, ModularForm.restrictₗ_apply] at hW
+  rw [← ModularForm.ker_constantTerms, LinearMap.mem_ker] at hs
+  refine ⟨W, ?_⟩
+  rw [hW, map_add, hs, add_zero]
+  funext γ
+  simp only [ModularForm.constantTerms_apply, ModularForm.constantTermAt_eq_valueAtInfty,
+    ModularForm.coe_translate, ModularForm.coe_restrict]
 
 end TauCeti.EisensteinSeries
 

@@ -22,6 +22,8 @@ Frobenius.
 
 * `AlgebraicGeometry.Scheme.isPullback_partialFrobenius_of_comp_eq_qPowerFrobenius`: the square
   formed by `F` and the partial Frobenius of `P` is cartesian.
+* `AlgebraicGeometry.Scheme.isPullback_partialFrobenius_of_etale`: the square formed by the partial
+  Frobenius maps of two products is cartesian for an étale product of morphisms.
 
 ## References
 
@@ -53,5 +55,18 @@ theorem isPullback_partialFrobenius_of_comp_eq_qPowerFrobenius {T : Scheme.{u}} 
     ((partialFrobenius_comp_partialFrobenius_flip h ha).trans (qPowerFrobenius_eq_iterated ..))
     hF (hFG.trans (qPowerFrobenius_eq_iterated ..))
     (hcomm.symm.trans (hFG.trans (qPowerFrobenius_eq_iterated ..)))
+
+/-- **Partial Frobenius maps of étale products.** Let `π : X' ×_k Y' ⟶ X ×_k Y` be an étale morphism
+of products over a finite field which lies over morphisms `X' ⟶ X` and `Y' ⟶ Y`. The square formed
+by `π` and the partial Frobenius maps `id × Frob` of the two products is cartesian. -/
+theorem isPullback_partialFrobenius_of_etale {P' X' Y' : Scheme.{u}} {fst' : P' ⟶ X'}
+    {snd' : P' ⟶ Y'} {f' : X' ⟶ Spec (.of k)} {g' : Y' ⟶ Spec (.of k)}
+    (h' : IsPullback fst' snd' f' g') {π : P' ⟶ P} [Etale π] {u : X' ⟶ X} {v : Y' ⟶ Y}
+    (hu : π ≫ fst = fst' ≫ u) (hv : π ≫ snd = snd' ≫ v) :
+    IsPullback (partialFrobenius h' ha) π π (partialFrobenius h ha) := by
+  refine isPullback_partialFrobenius_of_comp_eq_qPowerFrobenius h ha π
+    (partialFrobenius_naturality h ha h' hu hv) (partialFrobenius_comm h' ha) ?_
+  rw [partialFrobenius_comp_partialFrobenius_flip, qPowerFrobenius_eq_iterated,
+    qPowerFrobenius_eq_iterated]
 
 end AlgebraicGeometry.Scheme

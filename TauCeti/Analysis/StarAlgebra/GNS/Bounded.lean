@@ -327,6 +327,36 @@ theorem hilbertLeftMul_mul {a b : A} (ha : Continuous (φ.leftMul a))
       φ.hilbertLeftMul ha * φ.hilbertLeftMul hb :=
   φ.hilbertClassMap_clm_ext fun c => by simp [mul_assoc]
 
+omit [StarModule ℂ A] [IsScalarTower ℂ A A] in
+/-- The GNS quadratic form of left multiplication by a star partial isometry is bounded
+by the quadratic form of the original element. -/
+theorem apply_star_mul_self_le_of_isStarPartialIsometry {a : A} (ha : IsStarPartialIsometry a)
+    (b : A) : φ (star b * star a * a * b) ≤ φ (star b * b) := by
+  let p := star a * a
+  have hp : IsStarProjection p := ha.isStarProjection_star_mul_self
+  have hzero : p * (b - p * b) = 0 := by
+    simp only [mul_sub, ← mul_assoc p p b, hp.isIdempotentElem.eq, sub_self]
+  have heq : star (b - p * b) * (b - p * b) = star b * b - star b * (p * b) := by
+    simp only [star_sub, star_mul, hp.isSelfAdjoint.star_eq, sub_mul, mul_assoc, hzero,
+      mul_zero, sub_zero]
+    rw [mul_sub]
+  have h := φ.square_nonneg (b - p * b)
+  rw [heq, toLinearMap_apply, map_sub, sub_nonneg] at h
+  simpa only [p, mul_assoc] using h
+
+/-- A star partial isometry acts continuously on the algebraic GNS space.
+See `apply_star_mul_self_le_of_isStarPartialIsometry` for the quadratic-form bound. -/
+theorem continuous_leftMul_of_isStarPartialIsometry {a : A} (ha : IsStarPartialIsometry a) :
+    Continuous (φ.leftMul a) :=
+  (φ.continuous_leftMul_iff a).mpr ⟨1, zero_le_one, fun b => by
+    simpa only [Complex.ofReal_one, one_pow, one_mul] using
+      φ.apply_star_mul_self_le_of_isStarPartialIsometry ha b⟩
+
+/-- A star projection acts continuously on the algebraic GNS space. -/
+theorem continuous_leftMul_of_isStarProjection {p : A} (hp : IsStarProjection p) :
+    Continuous (φ.leftMul p) :=
+  φ.continuous_leftMul_of_isStarPartialIsometry hp.isStarPartialIsometry
+
 end NonUnital
 
 /-- Any realization of `φ` through a multiplicative star-preserving map `f` into a C⋆-algebra `C`
@@ -386,6 +416,11 @@ theorem continuous_leftMul_of_cstar_source {C : Type*} [CStarAlgebra C]
     (f : C →⋆ₐ[ℂ] A) (a : C) : Continuous (φ.leftMul (f a)) :=
   (φ.continuous_leftMul_iff _).mpr
     ⟨‖a‖, norm_nonneg _, φ.apply_star_mul_self_le_of_cstar_source f a⟩
+
+/-- A unitary element acts continuously on the algebraic GNS space. -/
+theorem continuous_leftMul_of_mem_unitary {u : A} (hu : u ∈ unitary A) :
+    Continuous (φ.leftMul u) :=
+  φ.continuous_leftMul_of_isStarPartialIsometry (.of_mem_unitary hu)
 
 theorem continuous_leftMul_one : Continuous (φ.leftMul (1 : A)) := by
   have h : φ.leftMul (1 : A) = LinearMap.id := by

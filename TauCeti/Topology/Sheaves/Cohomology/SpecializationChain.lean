@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.AlgebraicTopology.DoldKan.Cosimplicial.Normalized
 public import TauCeti.Topology.Sheaves.Stalks.Specialization
-public import TauCeti.Topology.Spectral.SpecializationChain
+public import TauCeti.Topology.Spectral.SpecializationChain.Basic
 
 /-!
 # Sections of a sheaf on the spaces of specialization chains
@@ -27,10 +27,15 @@ exactly when it is supported on the nondegenerate chains.
 
 ## Main declarations
 
+* `TauCeti.specializationChainSpace.cosimplicialSectionsAugmentation`: the natural monomorphism
+  from global sections in every degree.
+
 * `TauCeti.specializationChainSpace.cosimplicialSections`: the cosimplicial object
   `Γ(sp(X) _⦋n⦌, γₙ⁻¹ F)`, as a functor of the sheaf `F`.
 * `TauCeti.specializationChainSpace.germ_cosimplicialSections_obj_map_apply`: the simplicial
   operators on germs.
+* `TauCeti.specializationChainSpace.cosimplicialSections_δ_eq_iff`: a degree-zero section equalizes
+  the two cofaces exactly when its germs respect specialization.
 * `TauCeti.specializationChainSpace.sectionSupport_cosimplicialSections_obj_map`: an operator that
   fixes the first vertex pulls back supports.
 * `TauCeti.specializationChainSpace.mem_normalizedCochains_cosimplicialSections_iff`: the
@@ -115,6 +120,48 @@ theorem cosimplicialSections_map_app {F G : (TopCat.of X).Sheaf A} (φ : F ⟶ G
       ((TopCat.Sheaf.pullback A (firstVertex X (op n))).map φ).hom.app (op ⊤) :=
   (rfl)
 
+variable (A) in
+/-- Global sections augment the cosimplicial sections on specialization chains, naturally in the
+sheaf. In each degree the map pulls a section back along the first vertex. -/
+def cosimplicialSectionsAugmentation :
+    (TopCat.Sheaf.forget A (TopCat.of X) ⋙ (evaluation _ A).obj (op ⊤)) ⋙
+      Functor.const SimplexCategory ⟶ cosimplicialSections A where
+  app F :=
+    { app n := ((TopCat.Sheaf.pullbackPushforwardAdjunction A
+        (firstVertex X (op n))).unit.app F).hom.app (op ⊤)
+      naturality m n α := by
+        -- Over the top open the restriction in the specialization formula is the identity.
+        refine (Category.id_comp _).trans (Eq.symm ?_)
+        refine (TopCat.Sheaf.unit_app_hom_app_comp_pullbackToPushforwardOfSpecializes_app_hom_app
+          ((specializationChainSpace X).map α.op)
+          (firstVertex_specializes_firstVertex_map α.op) F ⊤).trans ?_
+        exact (congrArg (_ ≫ ·) (((TopCat.Sheaf.pullback A
+          (firstVertex X (op n))).obj F).presheaf.map_id (op ⊤))).trans (Category.comp_id _) }
+  naturality {F G} φ := NatTrans.ext <| funext fun n ↦
+    congr(($((TopCat.Sheaf.pullbackPushforwardAdjunction A
+      (firstVertex X (op n))).unit.naturality φ)).hom.app (op ⊤))
+
+/-- The augmentation in degree `n` is the adjunction unit evaluated on the top open. -/
+@[simp]
+theorem cosimplicialSectionsAugmentation_app_app (F : (TopCat.of X).Sheaf A)
+    (n : SimplexCategory) :
+    ((cosimplicialSectionsAugmentation A).app F).app n =
+      ((TopCat.Sheaf.pullbackPushforwardAdjunction A
+        (firstVertex X (op n))).unit.app F).hom.app (op ⊤) :=
+  (rfl)
+
+/-- Constant chains witness surjectivity of the first vertex, so the augmentation is monic in
+every degree. -/
+instance mono_cosimplicialSectionsAugmentation_app_app (F : (TopCat.of X).Sheaf A)
+    (n : SimplexCategory) : Mono (((cosimplicialSectionsAugmentation A).app F).app n) := by
+  rw [cosimplicialSectionsAugmentation_app_app]
+  have := TopCat.Sheaf.mono_pullbackPushforwardAdjunction_unit_app A (firstVertex X (op n))
+    (fun x ↦ ⟨⟨fun _ ↦ WithTopology.toTopology _ x,
+      mem_specializationChains_iff.mpr fun _ _ _ ↦ specializes_rfl⟩,
+      firstVertex_apply _⟩) F
+  exact (sheafToPresheaf _ A ⋙ (evaluation _ A).obj (op ⊤)).map_mono
+    ((TopCat.Sheaf.pullbackPushforwardAdjunction A (firstVertex X (op n))).unit.app F)
+
 /-- **The simplicial operators on germs.** The germ at a chain `x` of the image of a section `s`
 under a simplicial operator `α` is the specialization to the first vertex of `x` of the germ of `s`
 at the chain `α^* x`. -/
@@ -132,6 +179,67 @@ theorem germ_cosimplicialSections_obj_map_apply (F : (TopCat.of X).Sheaf A) {m n
   TopCat.Sheaf.germ_pullbackToPushforwardOfSpecializes_apply
     ((specializationChainSpace X).map α.op) (firstVertex_specializes_firstVertex_map α.op) F
     (V := ⊤) x trivial s
+
+/-- A degree-zero section on the chain space of a prespectral space equalizes the two cofaces
+exactly when its germs, viewed in the original stalks of the sheaf, respect every specialization.
+For a specialization of vertices, the stalk map sends the later germ to the earlier one. -/
+-- This expands an equation of sections to a family of stalk equations, so is not a simp lemma.
+theorem cosimplicialSections_δ_eq_iff (F : (TopCat.of X).Sheaf A)
+    (s : ToType (((cosimplicialSections A).obj F).obj ⦋0⦌)) :
+    ((cosimplicialSections A).obj F).δ (n := 0) 0 s = ((cosimplicialSections A).obj F).δ 1 s ↔
+      ∀ a b : (specializationChainSpace X) _⦋0⦌,
+        ∀ h : firstVertex X (op ⦋0⦌) a ⤳ firstVertex X (op ⦋0⦌) b,
+          let g := fun z : (specializationChainSpace X) _⦋0⦌ ↦
+            (TopCat.Sheaf.stalkPullbackIso A (firstVertex X (op ⦋0⦌)) F z).inv
+              (((TopCat.Sheaf.pullback A (firstVertex X (op ⦋0⦌))).obj F).presheaf.germ
+                ⊤ z trivial s)
+          F.presheaf.stalkSpecializes h (g b) = g a := by
+  let g := fun z : (specializationChainSpace X) _⦋0⦌ ↦
+      (TopCat.Sheaf.stalkPullbackIso A (firstVertex X (op ⦋0⦌)) F z).inv
+        (((TopCat.Sheaf.pullback A (firstVertex X (op ⦋0⦌))).obj F).presheaf.germ ⊤ z trivial s)
+  let G := (TopCat.Sheaf.pullback A (firstVertex X (op ⦋1⦌))).obj F
+  let C := (cosimplicialSections A).obj F
+  let face (i : Fin 2) := (specializationChainSpace X).δ i
+  let v := firstVertex X (op ⦋0⦌)
+  -- The stalks depend on their points. Identify the source of face one before comparing germs.
+  have cancel {x a b : TopCat.of X} (ha : a = x) (h₀ : x ⤳ b) (h₁ : x ⤳ a) (h : a ⤳ b)
+      (u : ToType (F.presheaf.stalk b)) (w : ToType (F.presheaf.stalk a)) :
+      F.presheaf.stalkSpecializes h₀ u = F.presheaf.stalkSpecializes h₁ w ↔
+        F.presheaf.stalkSpecializes h u = w := by
+    subst a
+    have hr : F.presheaf.stalkSpecializes h₁ = 𝟙 _ := F.presheaf.stalkSpecializes_refl x
+    rw [hr, ConcreteCategory.id_apply]
+  have first (e : (specializationChainSpace X) _⦋1⦌) :
+      v (face 1 e) = firstVertex X (op ⦋1⦌) e :=
+    firstVertex_map_of_apply_zero (SimplexCategory.δ (1 : Fin 2)).op (by decide) e
+  have edge (e : (specializationChainSpace X) _⦋1⦌) (h : v (face 1 e) ⤳ v (face 0 e)) :
+      G.presheaf.germ ⊤ e trivial (C.δ 0 s) = G.presheaf.germ ⊤ e trivial (C.δ 1 s) ↔
+        F.presheaf.stalkSpecializes h (g (face 0 e)) = g (face 1 e) := by
+    simp only [CosimplicialObject.δ]
+    have h₀ := germ_cosimplicialSections_obj_map_apply F (SimplexCategory.δ (0 : Fin 2)) e s
+    have h₁ := germ_cosimplicialSections_obj_map_apply F (SimplexCategory.δ (1 : Fin 2)) e s
+    have inj := (ConcreteCategory.bijective_of_isIso
+      (TopCat.Sheaf.stalkPullbackIso A (firstVertex X (op ⦋1⦌)) F e).hom).1
+    refine ((congrArg₂ Eq h₀ h₁).to_iff).trans (inj.eq_iff.trans ?_)
+    exact cancel (first e)
+      (firstVertex_specializes_firstVertex_map (SimplexCategory.δ (0 : Fin 2)).op e)
+      (firstVertex_specializes_firstVertex_map (SimplexCategory.δ (1 : Fin 2)).op e)
+      h (g (face 0 e)) (g (face 1 e))
+  constructor
+  · intro h a b hab
+    have hab' := hab
+    rw [firstVertex_apply, firstVertex_apply] at hab'
+    obtain ⟨e, ha, hb⟩ := exists_edge_of_specializes a b hab'
+    have he := edge e
+    dsimp only [face] at he
+    rw [ha, hb] at he
+    exact (he hab).mp (congrArg (G.presheaf.germ ⊤ e trivial) h)
+  · intro h
+    refine TopCat.Presheaf.section_ext G ⊤ _ _ fun e _ ↦ ?_
+    have he : v (face 1 e) ⤳ v (face 0 e) := by
+      rw [first e]
+      exact firstVertex_specializes_firstVertex_map (SimplexCategory.δ (0 : Fin 2)).op e
+    exact (edge e he).mpr (h _ _ he)
 
 end Concrete
 

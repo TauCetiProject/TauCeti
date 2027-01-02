@@ -80,15 +80,6 @@ theorem uniformIntegrable_polynomialGrowth_geometricBrownianMotion {ι : Type*}
   -- The absolute-spot process controls real powers even when the original spot is negative.
   let M : Ω → ℝ≥0∞ := fun ω ↦ ⨆ t ≤ T,
     ENNReal.ofReal (geometricBrownianMotion |s| μ σ W t ω ^ (q * p.toReal))
-  have hM : AEMeasurable M P := by
-    refine aemeasurable_iSup_le_ofReal
-      (fun t ↦ (hW.integrable_rpow_geometricBrownianMotion |s| μ σ
-        (q * p.toReal) t).aestronglyMeasurable.aemeasurable) ?_
-    filter_upwards [hcont] with ω hω t ht
-    simp_rw [rpow_geometricBrownianMotion, exponentialMartingale_def]
-    exact ((NNReal.continuous_coe.const_mul _).rexp.continuousWithinAt.const_mul _).mul
-      (((hω t ht).const_mul _).sub
-        ((NNReal.continuous_coe.const_mul _).div_const _).continuousWithinAt).rexp
   have hmax : ∫⁻ ω, M ω ∂P < ∞ :=
     hW.lintegral_iSup_rpow_geometricBrownianMotion_lt_top hcont |s| μ σ (q * p.toReal)
   let K : ℝ≥0∞ := ENNReal.ofReal |A| ^ p.toReal * 2 ^ p.toReal
@@ -96,29 +87,22 @@ theorem uniformIntegrable_polynomialGrowth_geometricBrownianMotion {ι : Type*}
     (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top)
     (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg (by norm_num))
   refine uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top
-    (G := fun ω ↦ K * (1 + M ω)) hp hp_top hV
-    (aemeasurable_const.mul (aemeasurable_const.add hM)) ?_ ?_
+    (G := fun ω ↦ K * (1 + M ω)) hp hp_top hV ?_ ?_
   · -- Only the constant factor and the known maximal moment remain to be integrated.
     rw [lintegral_const_mul' _ _ hK.ne, lintegral_add_left measurable_const]
     exact ENNReal.mul_lt_top hK (ENNReal.add_lt_top.2 ⟨by simp, hmax⟩)
   -- Dominate each sampled value separately; no countability of the family is needed.
   · intro i
     filter_upwards [hτ i, hbound i] with ω ht hb
-    have hS : 0 ≤ geometricBrownianMotion |s| μ σ W (τ i ω) ω := by
-      rw [← abs_geometricBrownianMotion]
-      exact abs_nonneg _
-    have hb' : |V i ω| ≤ |A| *
-        (1 + geometricBrownianMotion |s| μ σ W (τ i ω) ω ^ q) := by
-      calc
-        _ ≤ |A * (1 + geometricBrownianMotion s μ σ W (τ i ω) ω ^ q)| :=
-          hb.trans (le_abs_self _)
-        _ ≤ _ := by
-          rw [abs_mul]
-          gcongr
-          refine (abs_add_le _ _).trans ?_
-          simpa only [abs_one, abs_geometricBrownianMotion] using
-            add_le_add_right (Real.abs_rpow_le_abs_rpow
-              (geometricBrownianMotion s μ σ W (τ i ω) ω) q) 1
+    have hS : 0 ≤ geometricBrownianMotion |s| μ σ W (τ i ω) ω :=
+      abs_geometricBrownianMotion s μ σ W (τ i ω) ω ▸ abs_nonneg _
+    have hb' : |V i ω| ≤ |A| * (1 + geometricBrownianMotion |s| μ σ W (τ i ω) ω ^ q) := by
+      refine (hb.trans ((le_abs_self _).trans_eq (abs_mul _ _))).trans ?_
+      gcongr
+      refine (abs_add_le _ _).trans ?_
+      simpa only [abs_one, abs_geometricBrownianMotion] using
+        add_le_add_right (Real.abs_rpow_le_abs_rpow
+          (geometricBrownianMotion s μ σ W (τ i ω) ω) q) 1
     have he : ‖V i ω‖ₑ ≤ ENNReal.ofReal |A| *
         (1 + ENNReal.ofReal (geometricBrownianMotion |s| μ σ W (τ i ω) ω ^ q)) := by
       simpa only [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_mul (abs_nonneg A),

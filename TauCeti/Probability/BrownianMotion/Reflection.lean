@@ -21,6 +21,7 @@ import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Process.DyadicGrid.Continuous
 import TauCeti.Probability.Process.HittingTime
+import TauCeti.Topology.Order.Interval.Compact
 
 /-!
 # The reflection principle and running extrema of Brownian motion
@@ -37,7 +38,8 @@ equivalence, and level-hitting distributions on native `ProbabilityTheory.IsBrow
   value `y` by time `t` with probability `P(|y| ≤ |Z|)`, where `Z` is centred Gaussian of variance
   `t`.
 * `ProbabilityTheory.IsBrownianReal.measure_exists_le_ge_le_ofReal_exp`: the Gaussian bound
-  `exp (-a² / (2 t))` on the probability that the running maximum up to `t` reaches `a > 0`.
+  `exp (-a² / (2 t))` on the probability that the running maximum up to `t` reaches `a > 0`, and
+  `measure_exists_le_abs_ge_le_ofReal_exp`: twice this bound for the running maximum of `|B|`.
 * `ProbabilityTheory.IsBrownianReal.hittingAfter_Ioi_zero_ae_eq_zero` and
   `hittingAfter_Iio_zero_ae_eq_zero`: immediate positive and negative crossings after `0`.
 * `ProbabilityTheory.IsBrownianReal.hasLaw_iSup_Iic_map_abs` and `hasLaw_iSup_Iic`: the running
@@ -337,6 +339,23 @@ theorem measure_exists_le_ge_le_ofReal_exp (hB : IsBrownianReal B P) (t : ℝ≥
   refine ENNReal.ofReal_le_ofReal ?_
   linarith [TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two hr]
 
+/-- **Two-sided Gaussian maximal tail bound.** The absolute value of a standard real Brownian motion
+reaches a level `a ≥ 0` by time `t` with probability at most `2 exp (-a² / (2 t))`. -/
+theorem measure_exists_le_abs_ge_le_ofReal_exp (hB : IsBrownianReal B P) (t : ℝ≥0) {a : ℝ}
+    (ha : 0 ≤ a) :
+    P {ω | ∃ s ≤ t, a ≤ |B s ω|} ≤ ENNReal.ofReal (2 * exp (-a ^ 2 / (2 * t))) := by
+  rcases ha.eq_or_lt with rfl | ha
+  · have := (hB.hasLaw_eval 0).isProbabilityMeasure
+    exact prob_le_one.trans (by simp)
+  have hsub : {ω | ∃ s ≤ t, a ≤ |B s ω|} ⊆
+      {ω | ∃ s ≤ t, a ≤ B s ω} ∪ {ω | ∃ s ≤ t, a ≤ (-B) s ω} := by
+    rintro ω ⟨s, hs, h⟩
+    exact (le_abs.1 h).imp (⟨s, hs, ·⟩) (⟨s, hs, ·⟩)
+  refine (measure_mono hsub).trans ((measure_union_le _ _).trans ?_)
+  rw [two_mul, ENNReal.ofReal_add (by positivity) (by positivity)]
+  exact add_le_add (hB.measure_exists_le_ge_le_ofReal_exp t ha)
+    (hB.neg.measure_exists_le_ge_le_ofReal_exp t ha)
+
 /-- Real-valued form of the Brownian reflection principle for `a > 0`. -/
 theorem measureReal_exists_le_ge (hB : IsBrownianReal B P) (t : ℝ≥0) {a : ℝ} (ha : 0 < a) :
     P.real {ω | ∃ s ≤ t, a ≤ B s ω} = 2 * P.real {ω | a ≤ B t ω} := by
@@ -446,7 +465,6 @@ theorem hasLaw_iSup_Iic_map_abs (hB : IsBrownianReal B P) (t : ℝ≥0) :
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   have : Nonempty (Iic t) := ⟨⟨0, mem_Iic.mpr bot_le⟩⟩
-  have : CompactSpace (Iic t) := isCompact_iff_compactSpace.mp (Icc_bot (a := t) ▸ isCompact_Icc)
   let M : Ω → ℝ := fun ω ↦ ⨆ s : Iic t, W s ω
   have hbdd (ω : Ω) : BddAbove (range fun s : Iic t ↦ W s ω) :=
     (isCompact_range ((hWc ω).comp continuous_subtypeVal)).bddAbove

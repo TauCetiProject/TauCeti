@@ -93,30 +93,8 @@ theorem mul_norm_le_mul_norm_tikhonov_sub (α : ℝ) (x : X) :
     simp only [tikhonov_def, Ring.inverse_non_unit _ hA, zero_comp, zero_apply, zero_sub, norm_neg]
     nlinarith [norm_nonneg x, sq_nonneg ‖K‖]
   have hw := smul_add_adjoint_apply_tikhonov_sub K hA x
-  set w := tikhonov K α (K x) - x
-  have hKw : ‖K w‖ ≤ ‖K‖ * ‖w‖ := K.le_opNorm w
-  rcases le_or_gt 0 α with hα | hα
-  · have h1 : ‖adjoint K (K w)‖ ≤ ‖K‖ ^ 2 * ‖w‖ :=
-      ((adjoint K ∘L K).le_opNorm w).trans_eq (by rw [norm_adjoint_comp_self, sq])
-    have h2 := norm_add_le ((α : 𝕜) • w) (adjoint K (K w))
-    rw [hw, norm_neg, norm_smul, norm_smul, RCLike.norm_ofReal, abs_of_nonneg hα] at h2
-    rw [add_mul]
-    linarith
-  -- For `α < 0`, testing the equation against `w` gives
-  -- `α ‖x‖ ‖w‖ ≤ re ⟪-α x, w⟫ = α ‖w‖² + ‖K w‖² ≤ (α + ‖K‖²) ‖w‖²`.
-  have hre := K.re_inner_smul_add_adjoint_apply α w w
-  rw [hw, inner_self_eq_norm_sq, inner_self_eq_norm_sq] at hre
-  have hlow := (abs_le.1 ((RCLike.abs_re_le_norm _).trans
-    (norm_inner_le_norm (𝕜 := 𝕜) (-((α : 𝕜) • x)) w))).1
-  rw [norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_neg hα] at hlow
-  have hKw2 : ‖K w‖ ^ 2 ≤ ‖K‖ ^ 2 * ‖w‖ ^ 2 := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) hKw 2
-  rcases (norm_nonneg w).eq_or_lt with h0 | h0
-  · rw [← h0, mul_zero]
-    nlinarith [norm_nonneg x]
-  · refine le_of_mul_le_mul_right ?_ h0
-    nlinarith
+  rw [← zero_sub] at hw
+  simpa only [norm_zero, zero_add] using K.bias_le_of_normal_eq hw
 
 /-- **Saturation of Tikhonov regularization**: an exact-data error `‖R_α K x - x‖ = o(α)` as
 `α → 0⁺` forces `x = 0`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Pullback.MayerVietoris.Basic
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Sum
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Sum
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Orthogonal
 
 /-!
 # The sign of the Mayer–Vietoris boundary maps
@@ -76,7 +76,7 @@ theorem map_swap_comp_exponentialBoundary (hφ : Function.Surjective φ)
     (exact_kerProd φ ψ) x).toMul with hy
   have hy₀ : UnitizationKOne.map (kerProd φ ψ) y = 1 :=
     UnitizationKZero.map_toMul_exponentialMap_eq_one _ _ _ x
-  have key := DFunLike.congr_fun (UnitizationKOne.map_eq_mul_of_orthogonal
+  have key := DFunLike.congr_fun (UnitizationKOne.map_eq_mul_of_mul_eq_zero
     (swap_kerProd_apply φ ψ) (swap_inl_mul_inl φ ψ)) y
   rw [UnitizationKOne.map_comp, MonoidHom.comp_apply, hy₀, map_one] at key
   rw [exponentialBoundary_eq (TwoSidedIdeal.starAlgHom_injective _) hφ φ.exact_starAlgHom_ker,

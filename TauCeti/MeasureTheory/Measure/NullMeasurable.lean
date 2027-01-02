@@ -9,7 +9,7 @@ public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 /-!
-# Maps and atoms of completed measures
+# Null-measurable maps, and maps and atoms of completed measures
 
 The completion `μ.completion` of a measure lives on the type synonym `NullMeasurableSpace α μ`,
 whose measurable sets are the `μ`-null-measurable sets. This file records how maps and atoms
@@ -21,8 +21,14 @@ between the completed measures. The completion has the same atoms as the measure
 sets, so a measure has no atoms exactly when its completion has none. The identity carries the
 completion of a measure to the measure, and conversely when the measure is already complete.
 
+A map is null-measurable exactly when it is measurable on the completed space, so null-measurability
+of a map into a product can be checked on coordinates, over any index set. For almost everywhere
+measurability this needs a countable index set.
+
 ## Main declarations
 
+* `MeasureTheory.nullMeasurable_pi_iff`: a map into a product is null-measurable iff its
+  coordinates are.
 * `MeasureTheory.QuasiMeasurePreserving.measurable_completion`: quasi-measure-preserving
   maps are measurable between completed σ-algebras.
 * `MeasureTheory.MeasurePreserving.completion`: measure preservation passes to completions.
@@ -41,6 +47,13 @@ namespace MeasureTheory
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
   {f : α → β}
+
+/-- A map into a product, over an index set of any size, is null-measurable if and only if each of
+its coordinates is. -/
+theorem nullMeasurable_pi_iff {ι : Type*} {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    {g : α → ∀ i, X i} : NullMeasurable g μ ↔ ∀ i, NullMeasurable (fun a ↦ g a i) μ :=
+  -- `NullMeasurable` unfolds to measurability on the completed space `NullMeasurableSpace α μ`.
+  measurable_pi_iff (α := NullMeasurableSpace α μ)
 
 /-- A quasi-measure-preserving map is measurable between the completed σ-algebras: it pulls
 null-measurable sets back to null-measurable sets. -/

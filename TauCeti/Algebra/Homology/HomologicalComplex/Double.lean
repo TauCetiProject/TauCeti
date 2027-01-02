@@ -45,8 +45,9 @@ isomorphism, need a preadditive category with a zero object.
 * `HomologicalComplex.doubleHomologyIso₀` and `HomologicalComplex.doubleHomologyIso₁`: the
   homology of `X₀ ⟶ X₁` in degree `i₀` is the point of any limit kernel fork of `g`, and in degree
   `i₁` the point of any colimit cokernel cofork of `g`, compatibly with the inclusion into `X₀`
-  and the projection from `X₁` (`HomologicalComplex.homologyπ_doubleHomologyIso₀_hom_ι` and
-  `HomologicalComplex.π_doubleHomologyIso₁_inv_homologyι`).
+  and the projection from `X₁` (`HomologicalComplex.homologyπ_doubleHomologyIso₀_hom_ι`,
+  `HomologicalComplex.π_doubleHomologyIso₁_inv_homologyι` and
+  `HomologicalComplex.homologyπ_doubleHomologyIso₁_hom`).
 * `HomologicalComplex.isZero_double_homology`: the homology vanishes in every other degree.
 * `HomologicalComplex.acyclic_double_of_isIso`: the two-term complex of an isomorphism is acyclic.
 * `HomologicalComplex.doubleHomotopy`: the homotopy of two maps of two-term complexes given by a
@@ -57,6 +58,8 @@ isomorphism, need a preadditive category with a zero object.
   (`HomologicalComplex.doubleHomotopyToZero_hom_eq_zero`).
 * `HomologicalComplex.double_zero_d`: the two-term complex of the zero morphism has zero
   differential.
+* `HomologicalComplex.double_d_eq_zero_iff`: the differential of the two-term complex of `g`
+  between the degrees `i₀ ≠ i₁` vanishes exactly when `g` does.
 * `HomologicalComplex.double_smul_d`: in a linear category, the differential of `X₀ --f • g--> X₁`
   is `f` times that of `X₀ --g--> X₁`, the two complexes having the same terms.
 -/
@@ -130,6 +133,16 @@ theorem double_zero_d (i j : ι) : (double (0 : X₀ ⟶ X₁) hi₀₁).d i j =
     simp [double_d _ hi₀₁ h]
   · -- The differential of `double` vanishes by definition outside this case.
     exact dite_eq_right h
+
+include h in
+/-- The differential of the two-term complex of `g` between the degrees `i₀ ≠ i₁` vanishes exactly
+when `g` does. -/
+@[simp]
+theorem double_d_eq_zero_iff : (double g hi₀₁).d i₀ i₁ = 0 ↔ g = 0 := by
+  rw [double_d _ hi₀₁ h]
+  refine ⟨fun hg ↦ ?_, fun hg ↦ by rw [hg, zero_comp, comp_zero]⟩
+  rwa [← cancel_epi (doubleXIso₀ g hi₀₁).hom, ← cancel_mono (doubleXIso₁ g hi₀₁ h).inv,
+    Category.assoc, comp_zero, zero_comp]
 
 variable (g) [DecidableEq ι]
 
@@ -258,6 +271,17 @@ theorem π_doubleHomologyIso₁_inv_homologyι [(double g hi₀₁).HasHomology 
   rw [doubleHomologyIso₁, Iso.trans_inv, Category.assoc, isoHomologyι_inv_hom_id,
     Category.comp_id]
   exact IsColimit.comp_coconePointUniqueUpToIso_inv _ _ WalkingParallelPair.one
+
+/-- Under `doubleHomologyIso₁`, the projection of the cycles in degree `i₁` onto the homology is
+their projection onto the cokernel of `g`. -/
+@[reassoc (attr := simp)]
+theorem homologyπ_doubleHomologyIso₁_hom [(double g hi₀₁).HasHomology i₁] (h : i₀ ≠ i₁)
+    {cc : CokernelCofork g} (hcc : IsColimit cc) :
+    (double g hi₀₁).homologyπ i₁ ≫ (doubleHomologyIso₁ h hcc).hom =
+      (double g hi₀₁).iCycles i₁ ≫ (doubleXIso₁ g hi₀₁ h).hom ≫ cc.π := by
+  rw [← cancel_mono (doubleHomologyIso₁ (hi₀₁ := hi₀₁) h hcc).inv,
+    ← cancel_mono ((double g hi₀₁).homologyι i₁)]
+  simp
 
 variable (g hi₀₁) in
 /-- The homology of the two-term complex `X₀ ⟶ X₁` vanishes outside degrees `i₀` and `i₁`. -/

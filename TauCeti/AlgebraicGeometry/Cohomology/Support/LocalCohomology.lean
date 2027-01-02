@@ -420,6 +420,25 @@ lemma cohomologyWithSupportTildeAddEquiv_apply
         ((Sheaf.supportedModuleHForgetAddEquiv ((tildeSheafFunctor A).obj M) Z ⊤ q).symm x) :=
   (rfl)
 
+/-- The inverse comparison first realizes local cohomology as supported cohomology with
+module coefficients and then forgets the module structure of the sheaf. -/
+lemma cohomologyWithSupportTildeAddEquiv_symm_apply
+    (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (M : ModuleCat.{u} A) (q : ℕ)
+    (x : (localCohomology I q).obj M) :
+    (cohomologyWithSupportTildeAddEquiv I Z hZ M q).symm x =
+      Sheaf.supportedModuleHForgetAddEquiv ((tildeSheafFunctor A).obj M) Z ⊤ q
+        ((localCohomologyIsoSupportedModuleH I Z hZ q).hom.app M x) := by
+  apply (AddEquiv.symm_apply_eq _).2
+  symm
+  refine (cohomologyWithSupportTildeAddEquiv_apply I Z hZ M q _).trans ?_
+  calc
+    _ = (localCohomologyIsoSupportedModuleH I Z hZ q).inv.app M
+        ((localCohomologyIsoSupportedModuleH I Z hZ q).hom.app M x) :=
+      congrArg ((localCohomologyIsoSupportedModuleH I Z hZ q).inv.app M)
+        ((Sheaf.supportedModuleHForgetAddEquiv ((tildeSheafFunctor A).obj M) Z ⊤ q).symm_apply_apply
+          _)
+    _ = x := ((localCohomologyIsoSupportedModuleH I Z hZ q).app M).hom_inv_id_apply x
+
 /-- The comparison `H^q_Z(Spec A, M~) ≃+ H^q_I(M)` is natural in `M`: it carries the map induced
 on cohomology with supports by `f~ : M~ ⟶ N~` to the map induced on local cohomology by
 `f : M ⟶ N`. -/

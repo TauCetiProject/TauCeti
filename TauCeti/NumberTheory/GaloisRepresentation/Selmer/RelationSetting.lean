@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.CharacterModule
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Group
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.Algebra.Module.CharacterModule
 

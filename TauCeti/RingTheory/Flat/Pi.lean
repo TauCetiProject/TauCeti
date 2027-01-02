@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Coherent.Basic
 
 import Mathlib.Algebra.DirectSum.Module
+import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Prod
-import Mathlib.RingTheory.Flat.Tensor
-import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+import TauCeti.RingTheory.Flat.Balanced.Pi
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -20,10 +20,9 @@ import TauCeti.RingTheory.Ideal.Operations
 Mathlib knows that an arbitrary direct sum of flat modules is flat (`Module.Flat.directSum`), but
 `∀ i, M i` is not definitionally a direct sum, so nothing fires for a product. Over a finite index
 the two agree. Over a coherent ring, in particular over a noetherian ring, an *arbitrary* product
-of flat modules is flat (Chase): flatness is tested on the inclusions `I → R` of finitely generated
-ideals, these are finitely presented, and tensoring with a finitely presented module commutes with
-arbitrary products (`TensorProduct.piRightHom_bijective_of_finitePresentation`), so `I ⊗ ∏ M i`
-embeds in `∏ (I ⊗ M i)`, which embeds in `∏ M i`.
+of flat modules is flat (Chase). This is the commutative case of
+`TauCeti.Module.BalancedFlat.pi_of_isCoherentRing_mulOpposite`, for modules over a possibly
+noncommutative ring.
 
 Mathlib defines `Module.FaithfullyFlat` as flatness plus `m • ⊤ ≠ ⊤` for every maximal ideal `m`,
 so the criterion is about locating a single component that keeps `m` proper — the factorwise half
@@ -35,6 +34,10 @@ factors may all fail to be faithfully flat.
 ## Main results
 
 * `Module.Flat.pi`: a finite product of flat modules is flat.
+* `Module.Flat.of_pi`: every factor of a flat product is flat.
+* `Module.flat_tensorProduct_pi_iff`, `Module.faithfullyFlat_tensorProduct_pi_iff`: flatness and
+  faithful flatness of the base change `S ⊗ ∏ i, M i` of a finite product, in terms of the base
+  changes `S ⊗ M i`.
 * `Module.Flat.prod`: the product `N × P` of two flat modules is flat.
 * `Module.Flat.pi_of_isCoherentRing`: over a coherent ring, an arbitrary product of flat modules is
   flat.
@@ -63,6 +66,8 @@ statement fails outright for a large enough index.
 
 public section
 
+open TensorProduct
+
 variable {R : Type*} {ι : Type*} {M : ι → Type*}
 
 namespace Module
@@ -76,6 +81,23 @@ dropped; over a coherent ring see `Module.Flat.pi_of_isCoherentRing`. -/
 instance Flat.pi [Finite ι] [∀ i, Flat R (M i)] : Flat R (∀ i, M i) := by
   have := Fintype.ofFinite ι
   exact Flat.of_linearEquiv (DirectSum.linearEquivFunOnFintype R ι M).symm
+
+/-- **Every factor of a flat product is flat.** No finiteness of the index is needed. -/
+theorem Flat.of_pi [Flat R (∀ i, M i)] (i : ι) : Flat R (M i) := by
+  classical
+  -- The factor `M i` is a retract of the product.
+  exact .of_retract (LinearMap.single R M i) (LinearMap.proj i)
+    (LinearMap.proj_comp_single_same R M i)
+
+/-- The base change `S ⊗ ∏ i, M i` of a finite product of `R`-modules to an `R`-algebra `S` is flat
+over `S` exactly when every base change `S ⊗ M i` is. -/
+theorem flat_tensorProduct_pi_iff [Finite ι] {S : Type*} [CommSemiring S] [Algebra R S] :
+    Flat S (S ⊗[R] ∀ i, M i) ↔ ∀ i, Flat S (S ⊗[R] M i) := by
+  classical
+  have := Fintype.ofFinite ι
+  let e := TensorProduct.piRight R S S M
+  exact ⟨fun _ ↦ have := Flat.of_linearEquiv e.symm; Flat.of_pi (M := fun i ↦ S ⊗[R] M i),
+    fun _ ↦ .of_linearEquiv e⟩
 
 /-- The product of two flat modules is flat. -/
 instance Flat.prod {N P : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
@@ -101,16 +123,10 @@ variable [CommRing R] [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
 /-- **Chase's theorem: over a coherent ring, an arbitrary product of flat modules is flat.** This
 covers every noetherian ring (`IsNoetherianRing.isCoherentRing`). -/
 instance Flat.pi_of_isCoherentRing [TauCeti.IsCoherentRing R] [∀ i, Flat R (M i)] :
-    Flat R (∀ i, M i) := by
-  refine Flat.iff_rTensor_injective.mpr fun I hI ↦ ?_
-  have : FinitePresentation R I := (TauCeti.isCoherentRing_iff_ideal_finitePresentation R).mp ‹_› hI
-  -- Up to the injective comparison map, `I ⊗ ∏ M i → R ⊗ ∏ M i` is `∏ (I ⊗ M i) → ∏ (R ⊗ M i)`.
-  refine Function.Injective.of_comp (f := TensorProduct.piRightHom R R R M) ?_
-  rw [← LinearMap.coe_comp, TensorProduct.piRightHom_comp_rTensor, LinearMap.coe_comp,
-    LinearMap.coe_piMap]
-  exact (Function.Injective.piMap fun i ↦ Flat.rTensor_preserves_injective_linearMap _
-    I.injective_subtype).comp
-      (TensorProduct.piRightHom_bijective_of_finitePresentation R).injective
+    Flat R (∀ i, M i) :=
+  have := (RingEquiv.toOpposite R).isCoherentRing_iff.mp ‹_›
+  TauCeti.Module.balancedFlat_iff_flat.mp
+    TauCeti.Module.BalancedFlat.pi_of_isCoherentRing_mulOpposite
 
 end Coherent
 
@@ -143,6 +159,15 @@ docstring. -/
 instance FaithfullyFlat.pi [Nonempty ι] [∀ i, FaithfullyFlat R (M i)] [Flat R (∀ i, M i)] :
     FaithfullyFlat R (∀ i, M i) :=
   FaithfullyFlat.pi_of_faithfullyFlat (Classical.arbitrary ι)
+
+/-- The base change `S ⊗ ∏ i, M i` of a finite product of `R`-modules to an `R`-algebra `S` is
+faithfully flat over `S` exactly when the product of the base changes `S ⊗ M i` is. -/
+theorem faithfullyFlat_tensorProduct_pi_iff [Finite ι] {S : Type*} [CommRing S] [Algebra R S] :
+    FaithfullyFlat S (S ⊗[R] ∀ i, M i) ↔ FaithfullyFlat S (∀ i, S ⊗[R] M i) := by
+  classical
+  have := Fintype.ofFinite ι
+  let e := TensorProduct.piRight R S S M
+  exact ⟨fun _ ↦ .of_linearEquiv _ _ e.symm, fun _ ↦ .of_linearEquiv _ _ e⟩
 
 end FaithfullyFlat
 

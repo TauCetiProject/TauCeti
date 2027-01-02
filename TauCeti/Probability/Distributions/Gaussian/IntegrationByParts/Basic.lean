@@ -21,7 +21,8 @@ values in a Banach space. For a differentiable test function, it assumes only th
 and the centered first moment are integrable; integrability of the function itself follows.
 Real-valued and standard-normal forms are recorded as corollaries, as is a parametric form that
 integrates the identity against an s-finite measure in an auxiliary variable.
-It also records the identity for affine test functions.
+It also records the identity for affine test functions, and the first moments about the mean over
+half-lines, which are the identity for the indicator functions of half-lines.
 For continuously differentiable functions `Φ` (bounded, with bounded derivative) and `g` (with
 bounded derivative), it also proves a Gaussian integration-by-parts identity under a
 trigonometric rotation.
@@ -86,6 +87,41 @@ theorem integral_sub_smul_eq_smul_integral_deriv_gaussianReal {E : Type*}
     _ = (-(v : ℝ)) • ∫ x, (-(x - μ) / (v : ℝ) * p x) • f x := integral_smul _ _
     _ = (v : ℝ) • ∫ x, p x • deriv f x := by rw [hparts, smul_neg, neg_smul]
     _ = (v : ℝ) • ∫ x, deriv f x ∂(gaussianReal μ v) := by rw [hgauss (deriv f)]
+
+/-- The first moment of `N(m, v)` about its mean over a right half-line:
+`∫ x in Ioi t, (x - m) ∂N(m, v) = v φ(t)`, with `φ` the density. This is Gaussian integration by
+parts for the indicator function of the half-line. At zero variance both sides vanish. -/
+theorem setIntegral_Ioi_sub_gaussianReal (m : ℝ) (v : ℝ≥0) (t : ℝ) :
+    ∫ x in Set.Ioi t, (x - m) ∂gaussianReal m v = v * gaussianPDFReal m v t := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · rw [gaussianReal_zero_var, ← integral_indicator measurableSet_Ioi, integral_dirac]
+    simp [Set.indicator_apply]
+  have hint := integrable_sub_gaussianReal m v
+  rw [setIntegral_gaussianReal_eq_setIntegral_smul hv measurableSet_Ioi]
+  have hv' : (v : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hv
+  have hderiv (x : ℝ) : HasDerivAt (fun x ↦ -(v * gaussianPDFReal m v x))
+      (gaussianPDFReal m v x • (x - m)) x := by
+    convert ((hasDerivAt_gaussianPDFReal m v x).const_mul (v : ℝ)).neg using 1
+    rw [smul_eq_mul]
+    field_simp
+  have hlim : Filter.Tendsto (fun x ↦ -(v * gaussianPDFReal m v x)) Filter.atTop (nhds 0) := by
+    simpa using (((tendsto_gaussianPDFReal_cocompact m v).mono_left
+      atTop_le_cocompact).const_mul (v : ℝ)).neg
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' (fun x _ ↦ hderiv x)
+    ((integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul hv).1 hint).integrableOn hlim]
+  ring
+
+/-- The first moment of `N(m, v)` about its mean over a left half-line:
+`∫ x in Iic t, (x - m) ∂N(m, v) = -v φ(t)`, with `φ` the density. At zero variance both sides
+vanish. -/
+theorem setIntegral_Iic_sub_gaussianReal (m : ℝ) (v : ℝ≥0) (t : ℝ) :
+    ∫ x in Set.Iic t, (x - m) ∂gaussianReal m v = -(v * gaussianPDFReal m v t) := by
+  have hzero : (∫ x, x - m ∂gaussianReal m v) = 0 := by
+    simpa using integral_sub_pow_two_mul_add_one_gaussianReal m v 0
+  have hint := integrable_sub_gaussianReal m v
+  have hsum := intervalIntegral.integral_Iic_add_Ioi (b := t) hint.integrableOn hint.integrableOn
+  rw [setIntegral_Ioi_sub_gaussianReal, hzero] at hsum
+  linarith
 
 /-- **Gaussian integration by parts with a parameter.** For a family of differentiable test
 functions `g y`, Gaussian integration by parts in the second variable holds after integrating

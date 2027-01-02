@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Heisenberg.Representation
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.OfEnd
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 public import TauCeti.RingTheory.Derivation.FirstOrder
+import TauCeti.Data.Finsupp.Nat
 
 /-!
 # The Fock module of the Heisenberg Lie algebra
@@ -387,11 +388,8 @@ theorem exists_forall_modeOperator_eq_zero (p : HeisenbergFockSpace R H) :
   induction p using SymmetricAlgebra.induction with
   | algebraMap r => exact ⟨0, fun j _ h ↦ by simp⟩
   | ι v =>
-    refine ⟨v.support.sup (· + 1), fun j hj h ↦ ?_⟩
-    have hv : v j = 0 := Finsupp.notMem_support_iff.mp fun hjv ↦ by
-      have := Finset.le_sup (f := (· + 1)) hjv
-      omega
-    simp [hv]
+    obtain ⟨N, hN⟩ := v.exists_forall_le_eq_zero
+    exact ⟨N, fun j hj h ↦ by simp [hN j hj]⟩
   | mul a b ha hb =>
     obtain ⟨M, hM⟩ := ha
     obtain ⟨N, hN⟩ := hb

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.IntervalExtension
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -52,6 +53,8 @@ smooth loop vanishes is exact, with primitive the integral along smooth curves f
   meet is `C^n`.
 * `ContinuousOn.curveConcatIcc`: concatenating two continuous families of curves gives a
   continuous family.
+* `ContMDiffOn.comp_neg`: precomposing a `C^n` map on a normed space with `x ↦ -x`, for instance
+  reversing a `C^n` curve, gives a `C^n` map.
 * `ContMDiff.curveConcat_reverse`: the loop out along one `C^n` curve and back along another is
   `C^n`.
 * `ContMDiff.comp_smoothTransition`: reparametrizing a `C^n` curve by a smooth transition between
@@ -217,6 +220,26 @@ theorem eqOn_curveConcatIcc_right (h : γ₁ 1 = γ₂ 0) :
     (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.one_of_one_le ht])
     (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.zero_of_nonpos ht, h])
 
+/-- Concatenating a curve after the constant curve at its starting point reparametrizes it by
+`t ↦ Real.smoothTransition (3 * t - 2)`. -/
+theorem curveConcatIcc_const_left (γ : ℝ → X) :
+    curveConcatIcc (fun _ ↦ γ 0) γ = γ ∘ fun t ↦ Real.smoothTransition (3 * t - 2) := by
+  ext t
+  rcases le_or_gt t 2⁻¹ with ht | ht
+  · rw [curveConcatIcc_of_le ht, Function.comp_apply,
+      Real.smoothTransition.zero_of_nonpos (by linarith)]
+  · rw [curveConcatIcc_of_lt ht, Function.comp_apply]
+
+/-- Concatenating the constant curve at the end point of a curve after it reparametrizes the curve
+by `t ↦ Real.smoothTransition (3 * t)`. -/
+theorem curveConcatIcc_const_right (γ : ℝ → X) :
+    curveConcatIcc γ (fun _ ↦ γ 1) = γ ∘ fun t ↦ Real.smoothTransition (3 * t) := by
+  ext t
+  rcases le_or_gt t 2⁻¹ with ht | ht
+  · rw [curveConcatIcc_of_le ht, Function.comp_apply]
+  · rw [curveConcatIcc_of_lt ht, Function.comp_apply,
+      Real.smoothTransition.one_of_one_le (by linarith)]
+
 /-- **Concatenation of continuous families of curves.** Let `f z` and `g z` be families of
 curves, jointly continuous on `U × [0, 1]`, such that `f z` ends where `g z` starts for every
 `z ∈ U`. Then the concatenations `curveConcatIcc (f z) (g z)` form a family that is jointly
@@ -262,6 +285,16 @@ theorem _root_.ContMDiffOn.mdifferentiableOn_uIoo_of_le {n : WithTop ℕ∞} {γ
     MDifferentiableOn 𝓘(ℝ) I γ (uIoo a b) := by
   rw [uIoo_of_le hab]
   exact hγ.mdifferentiableOn hn
+
+open scoped Pointwise in
+/-- **Precomposition with negation.** If a map `f` from a normed space to a manifold is `C^n` on
+`s`, then `x ↦ f (-x)` is `C^n` on `-s`. For a curve `f`, this is reversal in time. -/
+theorem _root_.ContMDiffOn.comp_neg {𝕜 V E H M : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+    {n : WithTop ℕ∞} {f : V → M} {s : Set V} (hf : ContMDiffOn 𝓘(𝕜, V) I n f s) :
+    ContMDiffOn 𝓘(𝕜, V) I n (fun x ↦ f (-x)) (-s) :=
+  hf.comp contDiff_neg.contMDiff.contMDiffOn fun _ hx ↦ hx
 
 /-- The concatenation of two `C^n` curves, the first resting at `y` from time `1` on and the
 second resting at `y` up to time `0`, is `C^n`. -/
@@ -484,9 +517,8 @@ theorem _root_.ContMDiffOn.exists_contMDiffAt_Icc [I.Boundaryless] {k : ℕ} [Is
     ∃ δ : ℝ → M, (∀ t ∈ Icc a b, ContMDiffAt 𝓘(ℝ, ℝ) I k δ t) ∧ EqOn δ γ (Icc a b) := by
   rcases lt_trichotomy a b with hab | rfl | hba
   · obtain ⟨δ₁, hδ₁a, hδ₁, hEq₁⟩ := exists_contMDiffAt_left_Icc hab hγ
-    have hrev : ContMDiffOn 𝓘(ℝ, ℝ) I k (fun t ↦ δ₁ (-t)) (Icc (-b) (-a)) :=
-      hδ₁.comp contDiff_neg.contMDiff.contMDiffOn fun t ht ↦
-        ⟨by linarith [ht.2], by linarith [ht.1]⟩
+    have hrev : ContMDiffOn 𝓘(ℝ, ℝ) I k (fun t ↦ δ₁ (-t)) (Icc (-b) (-a)) := by
+      simpa only [neg_Icc] using hδ₁.comp_neg
     obtain ⟨δ₂, hδ₂b, -, hEq₂⟩ := exists_contMDiffAt_left_Icc (neg_lt_neg hab) hrev
     let m := (a + b) / 2
     let δ : ℝ → M := fun t ↦ if t < m then δ₁ t else δ₂ (-t)

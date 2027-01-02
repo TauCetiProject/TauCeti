@@ -81,11 +81,8 @@ theorem index_upperUnitriangularGroup :
       simp only [UpperUnitriangularGroup.mem_iff, Matrix.isUpperUnitriangular_def]
       exact ⟨fun i => isEmptyElim i, fun i => isEmptyElim i⟩
     | inr h =>
-      have hle : upperUnitriangularGroup ι 𝔽 ≤ Matrix.GeneralLinearGroup.det.ker := by
-        intro g hg
-        exact Units.ext <| by
-          rw [Matrix.GeneralLinearGroup.val_det_apply,
-            (UpperUnitriangularGroup.mem_iff.1 hg).det_eq_one, Units.val_one]
+      have hle : upperUnitriangularGroup ι 𝔽 ≤ Matrix.GeneralLinearGroup.det.ker :=
+        fun g hg ↦ MonoidHom.mem_ker.2 (UpperUnitriangularGroup.det_coe ⟨g, hg⟩)
       have hdvd := Subgroup.index_dvd_of_le hle
       rw [Subgroup.index_ker, MonoidHom.range_eq_top.mpr Matrix.GeneralLinearGroup.det_surjective,
         Subgroup.card_top, Nat.card_units, Nat.card_eq_zero_of_infinite] at hdvd

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Coordinate
+public import TauCeti.RingTheory.HahnSeries.DualNumber
 public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.RingTheory.Derivation.Basic
 
 /-!
@@ -46,9 +48,14 @@ field**. It is tangent to the gauge classes: its first-order flow is a gauge tra
 
 * `TauCeti.ProjectiveGeneralLinear.eq_operGaugeGenerator_iff`: the traceless matrices whose
   infinitesimal gauge transformation preserves the canonical form are the `x_a`.
+* `TauCeti.ProjectiveGeneralLinear.lie_operGaugeGenerator`: the commutator of `x_a` and `x_b` is
+  `x_(a' b - a b')`, up to the upper right entry.
 * `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_eq_add_operLieDeriv`: the gauge
   transformation `1 - e x_a` sends the oper with coordinate `q` to that with coordinate
   `q + e P_q(a)`.
+* `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_eq_dualNumber`: over the dual
+  numbers, the oper with coordinate `q + ε P_q(a)` is gauge equivalent to the constant deformation
+  of the oper with coordinate `q`.
 * `TauCeti.ProjectiveGeneralLinear.residueProductPairing_operLieDeriv_eq_neg_swap`: `P_q` is skew.
 * `TauCeti.ProjectiveGeneralLinear.coeff_neg_one_trace_matrixAdConnection_operMatrix_mul`: the
   residue of `tr((∇x) y)`.
@@ -124,6 +131,63 @@ theorem operGaugeGenerator_apply_one_one (q a : B) :
 @[simp]
 theorem trace_operGaugeGenerator (q a : B) : (operGaugeGenerator D q a).trace = 0 := by
   simp [operGaugeGenerator_def, Matrix.trace_fin_two]
+
+@[simp]
+theorem operGaugeGenerator_zero (q : B) : operGaugeGenerator D q 0 = 0 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- `x_a` is additive in `a`. -/
+@[simp]
+theorem operGaugeGenerator_add (q a b : B) :
+    operGaugeGenerator D q (a + b) = operGaugeGenerator D q a + operGaugeGenerator D q b := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp <;> ring
+
+@[simp]
+theorem operGaugeGenerator_neg (q a : B) :
+    operGaugeGenerator D q (-a) = -operGaugeGenerator D q a := by
+  rw [eq_neg_iff_add_eq_zero, ← operGaugeGenerator_add, neg_add_cancel, operGaugeGenerator_zero]
+
+/-- `x_a` is affine in the coordinate `q`, which enters the upper right entry only. -/
+theorem operGaugeGenerator_add_left (q r a : B) :
+    operGaugeGenerator D (q + r) a = operGaugeGenerator D q a + !![0, r * a; 0, 0] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [add_mul, sub_add_eq_add_sub]
+
+/-- `x_a` is linear in `a` over the constants of `D`. -/
+theorem operGaugeGenerator_mul {s : B} (hs : D s = 0) (q a : B) :
+    operGaugeGenerator D q (s * a) = s • operGaugeGenerator D q a := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [hs, mul_sub, mul_left_comm]
+
+/-- `x_a` is natural in the differential ring. -/
+theorem map_operGaugeGenerator {R' C F : Type*} [CommSemiring R'] [CommRing C] [Algebra R' C]
+    [Invertible (2 : C)] [FunLike F B C] [RingHomClass F B C] {D' : Derivation R' C C} (φ : F)
+    (hφ : ∀ b, D' (φ b) = φ (D b)) (q a : B) :
+    (operGaugeGenerator D q a).map φ = operGaugeGenerator D' (φ q) (φ a) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [hφ, map_invOf_ofNat]
+
+/-- **The commutator of `x_a` and `x_b`** is `x_(a' b - a b')`, up to the upper right entry
+`a P_q(b) - b P_q(a)`. -/
+theorem lie_operGaugeGenerator (q a b : B) :
+    ⁅operGaugeGenerator D q a, operGaugeGenerator D q b⁆ =
+      operGaugeGenerator D q (D a * b - a * D b) +
+        !![0, a * (b * D q + 2 * (D b * q) - ⅟(2 : B) * D (D (D b))) -
+          b * (a * D q + 2 * (D a * q) - ⅟(2 : B) * D (D (D a))); 0, 0] := by
+  have h2 := invOf_mul_self (2 : B)
+  rw [Ring.lie_def]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Matrix.sub_apply, Matrix.add_apply, Matrix.mul_apply,
+      Fin.sum_univ_two, operGaugeGenerator_def, of_apply, cons_val', cons_val_zero, cons_val_one,
+      cons_val_fin_one, map_sub, map_add, D.leibniz, smul_eq_mul]
+  · ring
+  · linear_combination
+      (D b * (q * a - ⅟(2 : B) * D (D a)) - D a * (q * b - ⅟(2 : B) * D (D b))) * h2
+  · linear_combination (D a * b - a * D b) * h2
+  · ring
 
 /-- **The Hamiltonian operator**: `∇x_a = D x_a + [A_q, x_a]` has only the upper right entry
 `P_q(a) = 2 q a' + q' a - (1/2) a'''`. -/
@@ -236,6 +300,24 @@ theorem exists_pointGauge_operTangent_eq_add_operLieDeriv {e : R} (he : e ^ 2 = 
       operGaugeGenerator (laurentSeriesAlgebraDerivation R) q a) :=
     IsNilpotent.isUnit_one_sub ⟨2, by rw [smul_pow, ← map_pow, he, map_zero, zero_smul]⟩
   exact ⟨hu.unit, hu.unit_spec, pointGauge_operTangent_eq_add_operLieDeriv he a q hu.unit_spec⟩
+
+open _root_.TrivSqZeroExt in
+/-- **The vectors `P_q(a)` are isomonodromic.** Over the dual numbers, the oper with coordinate
+`q + ε P_q(a)` is gauge equivalent to the constant deformation of the oper with coordinate `q`. -/
+theorem exists_pointGauge_operTangent_eq_dualNumber (a q : R⸨X⸩) :
+    ∃ g : GL (Fin 2) (DualNumber R)⸨X⸩,
+      (laurentSeriesAlgebraDerivation (DualNumber R)).pointGauge (pointOfMatrix 2 g)
+          (operTangent (DualNumber R) (HahnSeries.mapRingHom (inlHom R R) q)) =
+        operTangent (DualNumber R)
+          ((HahnSeries.dualNumberEquiv (A := R) R).symm (inl q + inr (operLieDeriv a q))) := by
+  let _ : Invertible (2 : DualNumber R) :=
+    (Invertible.map (inlHom R R) 2).copy _ (map_ofNat (inlHom R R) 2).symm
+  obtain ⟨g, -, hg⟩ := exists_pointGauge_operTangent_eq_add_operLieDeriv
+    (e := (DualNumber.eps : DualNumber R)) (by rw [pow_two, DualNumber.eps_mul_eps])
+    (HahnSeries.mapRingHom (inlHom R R) a) (HahnSeries.mapRingHom (inlHom R R) q)
+  refine ⟨g, hg.trans (congrArg _ ?_)⟩
+  rw [← mapRingHom_operLieDeriv]
+  ext j <;> simp
 
 /-- The pairing of `P_q(a)` with `b` is
 `Res(b P_q(a) dX) = Res(q (a' b - a b') dX) - (1/2) Res(b d(a''))`. The first term is linear in `q`,

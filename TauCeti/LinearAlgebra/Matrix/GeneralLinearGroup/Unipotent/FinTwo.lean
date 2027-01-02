@@ -9,14 +9,17 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Commute.Single
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.EuclideanDomain
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
 
 /-!
 # Unipotent elements and their normalizers in dimension two
 
 A nonidentity unipotent on a plane is conjugate to the standard transvection. In this basis
-a normalizer acts on the transvection parameter by the ratio of the diagonal entries.
-This computes the residual Frobenius constraint for tame unipotent inertia.
+a normalizer acts on the transvection parameter by the ratio of the diagonal entries, and a
+unipotent upper triangular matrix is a transvection. This computes the residual Frobenius
+constraint for tame unipotent inertia. As the transvections generate the special linear group, a
+normal subgroup containing a nonidentity unipotent contains every matrix of determinant one.
 
 We use `TauCeti.isConj_jordanGL_one_of_trace_of_det` for the normal form.
 -/
@@ -42,6 +45,43 @@ theorem isConj_upperRightHom_one_of_isNilpotent_sub_one
   rw [hu]
   exact TauCeti.isConj_jordanGL_one_of_trace_of_det hns
     (by simp [hc.1]) (by simp [hc.2])
+
+/-- Over any field, a normal subgroup of `GL₂` containing a nonidentity unipotent contains every
+matrix of determinant one. If `SL₂` is perfect, this follows from
+`Subgroup.normal_iff_le_center_or_ker_det_le`; over the fields with two and three elements it is
+not. -/
+theorem ker_det_le_of_isNilpotent_sub_one_of_mem {N : Subgroup (GL (Fin 2) k)} [N.Normal]
+    (hg : IsNilpotent (g.val - 1)) (hne : g ≠ 1) (hgN : g ∈ N) :
+    (det : GL (Fin 2) k →* kˣ).ker ≤ N := by
+  -- every elementary matrix is conjugate to `g`, and these generate `SL₂`
+  rw [← TauCeti.elementarySubgroup_eq_ker_det_of_euclideanDomain,
+    TauCeti.elementarySubgroup_le_iff]
+  intro i j hij a
+  rcases eq_or_ne (TauCeti.transvectionUnit hij a) 1 with ha | ha
+  · rw [ha]
+    exact one_mem _
+  have ha2 : IsNilpotent ((TauCeti.transvectionUnit hij a).val - 1) :=
+    ⟨2, by rw [TauCeti.coe_transvectionUnit_eq_one_add_single, add_sub_cancel_left, pow_two,
+      Matrix.single_mul_single_of_ne _ _ _ _ hij.symm]⟩
+  obtain ⟨c, hc⟩ := isConj_iff.1 <| (isConj_upperRightHom_one_of_isNilpotent_sub_one hg hne).trans
+    (isConj_upperRightHom_one_of_isNilpotent_sub_one ha2 ha).symm
+  exact hc ▸ ‹N.Normal›.conj_mem g hgN c
+
+/-- A unipotent upper triangular matrix in dimension two is an upper transvection. -/
+theorem eq_upperRightHom_of_isNilpotent_sub_one {R : Type*} [CommRing R] [IsReduced R]
+    {g : GL (Fin 2) R} (hg : IsNilpotent (g.val - 1)) (h : g 1 0 = 0) :
+    g = upperRightHom (g 0 1) := by
+  nontriviality R
+  have hc := Matrix.charpoly_add_of_commute_of_isNilpotent (Commute.one_left _) hg
+  rw [add_sub_cancel, charpoly_eq_charpoly_iff_fin_two] at hc
+  obtain ⟨htr, hdet⟩ := hc
+  rw [trace_fin_two, trace_one, Fintype.card_fin] at htr
+  rw [det_fin_two, det_one, h, mul_zero, sub_zero] at hdet
+  have h0 : g 0 0 = 1 := sub_eq_zero.1 <| pow_eq_zero_iff two_ne_zero |>.1 <| by
+    linear_combination g 0 0 * htr - hdet
+  have h1 : g 1 1 = 1 := by simpa [h0] using hdet
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [upperRightHom_apply, h, h0, h1]
 
 /-- Conjugation takes the standard transvection to the transvection with parameter `q`
 exactly for upper triangular matrices of diagonal ratio `q`. -/

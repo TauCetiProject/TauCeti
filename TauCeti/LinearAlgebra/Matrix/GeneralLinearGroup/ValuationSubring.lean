@@ -10,7 +10,11 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.LinearAlgebra.Matrix.Valuation.Integer
 
 /-!
 # General linear groups over valuation subrings
@@ -23,6 +27,14 @@ or more generally for the ring `A` of integers of a valuation of a commutative r
 * `Valuation.Integers.mem_range_map_algebraMap_iff`: for the ring `O` of integers of a valuation of
   `K`, the image of `GL m O` in `GL m K` consists of the matrices with integral entries and
   determinant of valuation `1`.
+* `Valuation.Integers.range_map_algebraMap_integer`: this image is the same for all rings of
+  integers of the valuation.
+* `Valuation.exists_map_mul_map_mul_apply_eq_sq`: if `g i j` is an entry of `g` of largest
+  valuation, then some `k ∈ GL m O` makes the `(i, j)` entry of `g k g` of valuation
+  `v (g i j) ^ 2`.
+* `Valuation.Integers.forall_map_mulVec_le_iff`, `Valuation.Integers.forall_map_mulVec_lt_iff`:
+  the image of `GL n O` in `GL n K` preserves the closed and open balls
+  `{u | ∀ i, v (u i) ≤ γ}` and `{u | ∀ i, v (u i) < γ}` of `n → K`.
 * `ValuationSubring.exists_map_matrix_eq_of_valuation_le_one`: any matrix over `K` whose entries
   have valuation at most `1` lifts to a matrix over `A`.
 * `ValuationSubring.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one`: an element of
@@ -67,6 +79,84 @@ theorem Valuation.Integers.mem_range_map_algebraMap_iff {K Γ₀ O m : Type*} [C
     · rw [RingHom.map_det, hM', hdet]
     · rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'', ← RingHom.mapMatrix_apply,
         hM']
+
+/-- The integral matrices over the integer subring of a valuation `v` and over any other ring of
+integers `O` of `v` form the same subgroup of `GL m K`. -/
+theorem Valuation.Integers.range_map_algebraMap_integer {K Γ₀ O m : Type*} [CommRing K]
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} [CommRing O] [Algebra O K]
+    [Fintype m] [DecidableEq m] (hv : v.Integers O) :
+    (GeneralLinearGroup.map (n := m) (algebraMap v.integer K)).range =
+      (GeneralLinearGroup.map (algebraMap O K)).range := by
+  ext g
+  rw [(Valuation.integer.integers v).mem_range_map_algebraMap_iff, hv.mem_range_map_algebraMap_iff]
+
+/-- **An entry of largest valuation can be squared.** Let `v` be a valuation of a commutative ring
+`K`, let `g` be a square matrix over `K`, and let `g i j` be an entry of largest valuation. For any
+commutative ring `O` mapping to `K` there is `k ∈ GL m O` such that the `(i, j)` entry of `g k g`
+has valuation `v (g i j) ^ 2`.
+
+So if a subgroup of `GL m K` contains the image of `GL m O` and the valuations of the entries of its
+elements have a largest value, then this value is at most `1`. -/
+theorem Valuation.exists_map_mul_map_mul_apply_eq_sq {K Γ₀ O m : Type*} [CommRing K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) [CommRing O] (f : O →+* K)
+    [Fintype m] [DecidableEq m] (g : Matrix m m K) {i j : m} (h : ∀ p q, v (g p q) ≤ v (g i j)) :
+    ∃ k : GL m O, v ((g * (GeneralLinearGroup.map f k : Matrix m m K) * g) i j) =
+      v (g i j) ^ 2 := by
+  have hle (p q r s : m) : v (g p q * g r s) ≤ v (g i j) ^ 2 := by
+    rw [map_mul, sq]
+    exact mul_le_mul' (h p q) (h r s)
+  by_contra! hne
+  have hS : v (∑ r, g i r * g r j) < v (g i j) ^ 2 :=
+    lt_of_le_of_ne (v.map_sum_le fun r _ ↦ hle _ _ _ _)
+      (by simpa [Matrix.mul_apply] using hne 1)
+  -- Inserting the transvection `1 + E_{pq}` adds the single product `g i p * g q j` to the entry.
+  have key {p q : m} (hpq : p ≠ q) : v (g i p * g q j) < v (g i j) ^ 2 := by
+    refine lt_of_le_of_ne (hle _ _ _ _) fun he ↦ hne (TauCeti.transvectionUnit hpq 1) ?_
+    rw [TauCeti.map_transvectionUnit, TauCeti.coe_transvectionUnit_eq_one_add_single, map_one,
+      Matrix.mul_add, Matrix.mul_one, Matrix.add_mul, Matrix.add_apply, mul_single_mul_apply,
+      mul_one, Matrix.mul_apply, v.map_add_eq_of_lt_right (by rwa [he]), he]
+  have haa : v (g i j * g i j) = v (g i j) ^ 2 := by rw [map_mul, sq]
+  rcases eq_or_ne i j with rfl | hij
+  · have hrest : v (∑ r ∈ Finset.univ.erase i, g i r * g r i) < v (g i i) ^ 2 := by
+      refine v.map_sum_lt (ne_zero_of_lt hS) fun r hr ↦ ?_
+      refine lt_of_le_of_lt ?_ (key (Finset.ne_of_mem_erase hr).symm)
+      simpa only [map_mul] using mul_le_mul_left (h i r) _
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at hS
+    refine haa.not_lt ?_
+    simpa using v.map_sub_lt hS hrest
+  · exact (key hij.symm).ne haa
+
+section Integers
+
+variable {K Γ₀ O n : Type*} [CommRing K] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀}
+  [CommRing O] [Algebra O K] [Fintype n] [DecidableEq n]
+
+/-- **Integral invertible matrices preserve closed balls.** For `O` the ring of integers of `v`,
+an element of `GL n O` maps a vector of `n → K` into the closed ball
+`{u | ∀ i, v (u i) ≤ γ}` exactly when the vector already lies in it. -/
+theorem Valuation.Integers.forall_map_mulVec_le_iff (hv : v.Integers O) (g : GL n O)
+    {u : n → K} {γ : Γ₀} :
+    (∀ i, v ((((GeneralLinearGroup.map (algebraMap O K) g : GL n K) : Matrix n n K) *ᵥ u) i) ≤
+      γ) ↔ ∀ i, v (u i) ≤ γ := by
+  have hle (h : GL n O) := (hv.mem_range_map_algebraMap_iff.1 ⟨h, rfl⟩).1
+  refine ⟨fun hu i ↦ ?_, fun hu i ↦ one_mul γ ▸ v.map_mulVec_le (hle g i) hu⟩
+  have := v.map_mulVec_le (hle g⁻¹ i) hu
+  rwa [_root_.map_inv, GeneralLinearGroup.inv_mulVec_mulVec, one_mul] at this
+
+/-- **Integral invertible matrices preserve open balls.** For `O` the ring of integers of `v`,
+an element of `GL n O` maps a vector of `n → K` into the open ball `{u | ∀ i, v (u i) < γ}`
+exactly when the vector already lies in it. -/
+theorem Valuation.Integers.forall_map_mulVec_lt_iff (hv : v.Integers O) (g : GL n O)
+    {u : n → K} {γ : Γ₀} :
+    (∀ i, v ((((GeneralLinearGroup.map (algebraMap O K) g : GL n K) : Matrix n n K) *ᵥ u) i) <
+      γ) ↔ ∀ i, v (u i) < γ := by
+  have hle (h : GL n O) := (hv.mem_range_map_algebraMap_iff.1 ⟨h, rfl⟩).1
+  -- a strict bound at any coordinate forces `γ ≠ 0`
+  refine ⟨fun hu i ↦ ?_, fun hu i ↦ v.map_mulVec_lt (hle g i) (zero_le.trans_lt (hu i)).ne' hu⟩
+  have := v.map_mulVec_lt (hle g⁻¹ i) (zero_le.trans_lt (hu i)).ne' hu
+  rwa [_root_.map_inv, GeneralLinearGroup.inv_mulVec_mulVec] at this
+
+end Integers
 
 namespace ValuationSubring
 

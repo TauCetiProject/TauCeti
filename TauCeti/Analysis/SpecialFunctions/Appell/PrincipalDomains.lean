@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Convex.Star
 public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Convex.PathConnected
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
@@ -32,7 +31,9 @@ vanishing outside `appellDomain1` vanish there too.
 
 * `Complex.isOpen_appellDomain1`, `Complex.starConvex_appellDomain1`,
   `Complex.isConnected_appellDomain1`: `appellDomain1` is open, star-shaped about `0` and
-  connected. It is invariant under exchange of the variables (`Complex.mem_appellDomain1_swap`).
+  connected. It is invariant under exchange of the variables (`Complex.mem_appellDomain1_swap`)
+  and under `(x, y) ↦ (x / (x - 1), y / (y - 1))` (`Complex.mem_appellDomain1_div_sub_one`);
+  `Complex.mem_appellDomain1_sub_div_one_sub` is a criterion for `(x / (x - 1), (y - x) / (1 - x))`.
 * `Complex.appellBidisc_subset_appellDomain1`, `Complex.appellSimplex_subset_appellDomain1`:
   the bidisc `max(‖x‖, ‖y‖) < 1`, and hence the simplex `‖x‖ + ‖y‖ < 1`, lie in `appellDomain1`.
 * `Complex.frequently_notMem_appellDomain1` gives nearby points outside the domain along a
@@ -75,6 +76,22 @@ def appellDomain1 : Set (ℂ × ℂ) := {p | 1 - p.1 ∈ slitPlane ∧ 1 - p.2 �
 /-- `appellDomain1` is invariant under exchange of the variables. -/
 theorem mem_appellDomain1_swap {x y : ℂ} (h : (x, y) ∈ appellDomain1) : (y, x) ∈ appellDomain1 :=
   mem_appellDomain1.2 (mem_appellDomain1.1 h).symm
+
+/-- `appellDomain1` is invariant under `(x, y) ↦ (x / (x - 1), y / (y - 1))`, since
+`1 - x / (x - 1) = 1 / (1 - x)`. -/
+theorem mem_appellDomain1_div_sub_one {x y : ℂ} (h : (x, y) ∈ appellDomain1) :
+    (x / (x - 1), y / (y - 1)) ∈ appellDomain1 :=
+  mem_appellDomain1.2 ⟨one_sub_div_sub_one_mem_slitPlane (mem_appellDomain1.1 h).1,
+    one_sub_div_sub_one_mem_slitPlane (mem_appellDomain1.1 h).2⟩
+
+/-- For `1 - x` and `(1 - y) / (1 - x)` in the slit plane, the map
+`(x, y) ↦ (x / (x - 1), (y - x) / (1 - x))` takes `(x, y)` into `appellDomain1`, since
+`1 - x / (x - 1) = 1 / (1 - x)` and `1 - (y - x) / (1 - x) = (1 - y) / (1 - x)`. -/
+theorem mem_appellDomain1_sub_div_one_sub {x y : ℂ} (hx : 1 - x ∈ slitPlane)
+    (hxy : (1 - y) / (1 - x) ∈ slitPlane) :
+    (x / (x - 1), (y - x) / (1 - x)) ∈ appellDomain1 := by
+  refine mem_appellDomain1.2 ⟨one_sub_div_sub_one_mem_slitPlane hx, ?_⟩
+  rwa [one_sub_div (slitPlane_ne_zero hx), sub_sub_sub_cancel_right]
 
 /-- `appellDomain1` is the square of the principal cut plane `{z | 1 - z ∈ slitPlane}`. -/
 theorem appellDomain1_eq_prod :
@@ -188,17 +205,10 @@ open Filter in
 principal domain is a limit of other such points with the same `y`. -/
 theorem frequently_notMem_appellDomain1 {x y : ℂ} (h : (x, y) ∉ appellDomain1) :
     ∃ᶠ s in 𝓝[≠] x, (s, y) ∉ appellDomain1 := by
-  have hlim : Tendsto (fun r : ℝ => x + r) (𝓝[>] 0) (𝓝[≠] x) := by
-    have ht : Tendsto (Homeomorph.addLeft x) (𝓝[≠] (0 : ℂ)) (𝓝[≠] x) := by
-      simp [Tendsto]
-    exact ht.comp (by simpa using tendsto_ofReal_nhdsGT_nhdsNE 0 :
-      Tendsto (fun r : ℝ => (r : ℂ)) (𝓝[>] 0) (𝓝[≠] (0 : ℂ)))
-  refine hlim.frequently (Eventually.frequently ?_)
-  filter_upwards [self_mem_nhdsWithin] with r hr h'
-  refine h (mem_appellDomain1.2 ⟨?_, (mem_appellDomain1.1 h').2⟩)
-  have h₁ := (mem_appellDomain1.1 h').1
-  simpa only [← sub_sub, sub_add_cancel] using
-    TauCeti.add_ofReal_mem_slitPlane h₁ (Set.mem_Ioi.1 hr).le
+  by_cases hy : 1 - y ∈ slitPlane
+  · exact (frequently_one_sub_notMem_slitPlane fun hx => h ⟨hx, hy⟩).mono fun _ hs hs' =>
+      hs hs'.1
+  · exact (Eventually.of_forall fun _ hs => hy hs.2).frequently
 
 /-- If `G` is `0` off `appellDomain1`, so is `∂ₓG`. -/
 theorem deriv_fst_eq_zero_of_notMem_appellDomain1 {G : ℂ → ℂ → ℂ}

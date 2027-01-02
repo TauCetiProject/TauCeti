@@ -11,7 +11,8 @@ public import Mathlib.MeasureTheory.Integral.CircleAverage
 public import TauCeti.MeasureTheory.Group.Circle
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.MeasureTheory.Measure.CayleyAngle
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Probability.Distributions.Cauchy.CayleyAngle
 
 /-!
 # The Poisson integral at `i` as a circle average
@@ -116,29 +117,16 @@ theorem integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable {h : ℝ →
 @[simp]
 theorem map_boundaryCayley_cauchyMeasure :
     (ProbabilityTheory.cauchyMeasure 0 1).map boundaryCayley = normalizedCircleArcLength := by
-  have hexp := (measurePreserving_circleExp_restrict_Ioo 0).map_eq
-  rw [zero_add] at hexp
-  have hd : ProbabilityTheory.cauchyMeasure 0 1 = ENNReal.ofReal (2 * π)⁻¹ •
-      volume.withDensity fun x ↦ ENNReal.ofReal (2 * (1 + x ^ 2)⁻¹) := by
-    rw [cauchyMeasure_zero_one_eq_smul_upperHalfPlanePoissonMeasure,
-      upperHalfPlanePoissonMeasure_eq_withDensity, ← withDensity_smul _ (by fun_prop),
-      ← withDensity_smul _ (by fun_prop)]
-    congr 1
-    ext x
-    rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
-      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    field_simp
-  calc (ProbabilityTheory.cauchyMeasure 0 1).map boundaryCayley
-      = ENNReal.ofReal (2 * π)⁻¹ • ((volume.withDensity fun x ↦
-          ENNReal.ofReal (2 * (1 + x ^ 2)⁻¹)).map cayleyAngle).map Circle.exp := by
-        rw [hd, Measure.map_smul _ continuous_boundaryCayley.aemeasurable,
-          Measure.map_map Circle.exp.continuous.measurable
-            measurableEmbedding_cayleyAngle.measurable]
-        congr 2
-        exact funext fun x ↦ (exp_cayleyAngle x).symm
-    _ = normalizedCircleArcLength := by
-        rw [measurePreserving_cayleyAngle.map_eq, hexp, normalizedCircleArcLength_def]
+  let : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+  have h := measurePreserving_coe_cayleyAngle
+  have he : boundaryCayley = AddCircle.homeomorphCircle' ∘
+      (fun x : ℝ ↦ (cayleyAngle x : AddCircle (2 * π))) := by
+    funext x
+    rw [Function.comp_apply, AddCircle.homeomorphCircle'_apply_mk, exp_cayleyAngle]
+  have hm := AddCircle.homeomorphCircle'.continuous.measurable
+  rw [he, ← Measure.map_map hm h.measurable, h.map_eq, AddCircle.haarAddCircle_eq_smul_volume,
+    Measure.map_smul _ hm.aemeasurable, normalizedCircleArcLength_def, circleArcLength_def,
+    ENNReal.ofReal_inv_of_pos two_pi_pos]
 
 /-- A property holds almost everywhere for normalised arc length exactly when it holds at `C(x)`
 for almost every real `x`, for the boundary Cayley map `C`. -/

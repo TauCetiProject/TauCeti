@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BlockDet
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetConjLinear
+public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Det.ConjLinear
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.Matrix.StdBasis
@@ -114,3 +115,19 @@ theorem blockDet_toLin'_mem_polynomialsDegLEVia {D : Submodule K (ι → K)}
 end InvariantDeterminants
 
 end TauCeti
+
+open TauCeti
+
+/-- For a matrix representation `ρ`, the projected determinant of scaled conjugation
+has degree at most `determinantTestDegree ι` in the entries of `ρ`. -/
+theorem MonoidHom.blockDet_detConjLinear_mem_polynomialsDegLEVia {G ι K : Type*}
+    [MulOne G] [Fintype ι] [DecidableEq ι] [CommRing K] (ρ : G →* GeneralLinearGroup ι K)
+    {D : Submodule K (Matrix ι ι K)} (π : Matrix ι ι K →ₗ[K] D) :
+    (fun g ↦ LinearMap.blockDet π (detConjLinear (ρ g))) ∈
+      polynomialsDegLEVia (matrixCoordinates ρ) (determinantTestDegree ι) := by
+  rw [← Nat.mul_one (determinantTestDegree ι)]
+  refine comp_mem_polynomialsDegLEVia
+    (InvariantDeterminants.blockDet_detConjLinear_mem_polynomialsDegLEVia π) ρ ?_
+  intro i
+  simpa only [matrixCoordinates_def] using
+    coord_mem_polynomialsDegLEVia (c := matrixCoordinates ρ) i

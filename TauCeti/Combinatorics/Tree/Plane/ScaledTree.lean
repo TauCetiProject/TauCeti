@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Combinatorics.Tree.Plane.Graph.Basic
-public import TauCeti.Data.List.AddressDist
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
@@ -37,6 +36,8 @@ quotient: for `a ≠ 0` it is the set of vertices, and for `a = 0` it is a point
   between them.
 * `TauCeti.ScaledTree.vertex_eq_vertex_iff`: two vertices give the same point exactly when they are
   equal or `a = 0`.
+* `TauCeti.ScaledTree.iSup_dist_root`, `TauCeti.ScaledTree.diam_univ`: the largest distance to the
+  root is `|a|` times the height of `t`, and the diameter is `|a|` times that of the graph of `t`.
 
 ## References
 
@@ -153,6 +154,22 @@ theorem injective_vertex (t : PlaneTree α) {a : ℝ} (ha : a ≠ 0) :
     Function.Injective (vertex t a) :=
   fun _ _ h ↦ (vertex_eq_vertex_iff.1 h).resolve_left ha
 
+/-- The childless vertices in the unit-edge realization of a plane tree. -/
+def leafSet (s : PlaneTree α) : Set (ScaledTree s 1) :=
+  vertex s 1 '' {v : TreeVertex s | s.degreeAt v.val = 0}
+
+/-- Membership in the leaf set is tested by the plane outdegree. -/
+@[simp] theorem vertex_mem_leafSet_iff {s : PlaneTree α} {v : TreeVertex s} :
+    vertex s 1 v ∈ leafSet s ↔ s.degreeAt v.val = 0 := by
+  rw [leafSet, (injective_vertex s one_ne_zero).mem_set_image]
+  rfl
+
+/-- The leaf set of every plane tree is nonempty. -/
+theorem leafSet_nonempty (s : PlaneTree α) : (leafSet s).Nonempty := by
+  obtain ⟨v, hv, h⟩ := s.exists_mem_vertices_length_eq_height
+  exact ⟨vertex s 1 ⟨v, hv⟩, vertex_mem_leafSet_iff.mpr
+    (PlaneTree.degreeAt_eq_zero_of_height_le_length h.ge)⟩
+
 /-- With edges of length `0`, a plane tree is a point. -/
 instance (t : PlaneTree α) : Subsingleton (ScaledTree t 0) :=
   ⟨(surjective_vertex t 0).forall₂.2 fun _ _ ↦ vertex_eq_vertex_iff.2 (.inl rfl)⟩
@@ -185,6 +202,34 @@ theorem lift_unique (t : PlaneTree α) (a : ℝ) {β : Type*} (f : TreeVertex t 
 
 instance (t : PlaneTree α) (a : ℝ) : Finite (ScaledTree t a) :=
   Finite.of_surjective _ (surjective_vertex t a)
+
+/-- The largest distance of a vertex to the root is `|a|` times the height of the tree. -/
+@[simp]
+theorem iSup_dist_root (t : PlaneTree α) (a : ℝ) : ⨆ x, dist (root t a) x = |a| * t.height := by
+  obtain ⟨u, hu, h⟩ := t.exists_mem_vertices_length_eq_height
+  have hmax : IsGreatest (Set.range (dist (root t a))) (|a| * t.height) := by
+    refine ⟨⟨vertex t a ⟨u, hu⟩, by simp [h]⟩, Set.forall_mem_range.2 ?_⟩
+    refine (surjective_vertex t a).forall.2 fun v ↦ ?_
+    rw [dist_root_vertex]
+    gcongr
+    exact PlaneTree.length_le_height v.property
+  exact hmax.isLUB.iSup_eq
+
+/-- The diameter of the plane tree `t` with edges of length `|a|` is `|a|` times the diameter of its
+graph. -/
+@[simp]
+theorem diam_univ (t : PlaneTree α) (a : ℝ) :
+    Metric.diam (Set.univ : Set (ScaledTree t a)) = |a| * t.graph.diam := by
+  apply le_antisymm
+  · refine Metric.diam_le_of_forall_dist_le (by positivity) fun x _ y _ ↦ ?_
+    obtain ⟨u, rfl⟩ := surjective_vertex t a x
+    obtain ⟨v, rfl⟩ := surjective_vertex t a y
+    rw [dist_vertex, ← PlaneTree.dist_graph]
+    gcongr
+    exact SimpleGraph.dist_le_diam t.ediam_graph_ne_top
+  · obtain ⟨u, v, h⟩ := t.graph.exists_dist_eq_diam
+    rw [← h, PlaneTree.dist_graph, ← dist_vertex]
+    exact Metric.dist_le_diam_of_mem (Bornology.IsBounded.all _) (Set.mem_univ _) (Set.mem_univ _)
 
 instance (t : PlaneTree α) (a : ℝ) : MeasurableSpace (ScaledTree t a) :=
   borel _

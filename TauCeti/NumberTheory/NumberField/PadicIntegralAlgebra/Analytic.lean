@@ -147,19 +147,12 @@ noncomputable abbrev orbitChar {R : Type*} [Monoid R] [TopologicalSpace R]
     ((Units.coeHom R).comp ((κ : (PadicIntegralAlgebra K p)ˣ →* Rˣ).comp
       (principalUnits K p 1).subtype)) u
 
-omit [NumberField K] in
-/-- The restriction of a continuous weight to `H_s`, with values in `R`, is continuous. -/
-private theorem continuous_restrict {R : Type*} [Monoid R] [TopologicalSpace R]
-    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) {s : ℕ} :
-    Continuous ((Units.coeHom R).comp ((κ : (PadicIntegralAlgebra K p)ˣ →* Rˣ).comp
-      (principalUnits K p s).subtype)) :=
-  Units.continuous_val.comp (κ.continuous.comp continuous_subtypeVal)
-
 /-- The orbit character of a continuous weight is continuous. -/
 theorem continuous_orbitChar {R : Type*} [Monoid R] [TopologicalSpace R]
     (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) (u : principalUnits K p 1) :
     Continuous (orbitChar κ u) :=
-  (isProP_principalUnits K p one_ne_zero).continuous_orbitChar (continuous_restrict κ) u
+  (isProP_principalUnits K p one_ne_zero).continuous_orbitChar
+    κ.continuous_unitsVal_comp_subtype u
 
 /-- **A common radius on the principal units.** If the seminorm of `R` is power-multiplicative,
 as on a uniform Banach `ℚ_p`-algebra, and `‖p‖ < 1` in `R`, then for every continuous weight `κ`
@@ -192,7 +185,7 @@ theorem eval_addCharExpansion_eq_orbitChar (κ : (PadicIntegralAlgebra K p)ˣ �
     (u : principalUnits K p 1) {h : ℕ} (hu : ‖((κ u : Rˣ) : R) - 1‖ < amiceRadius p h) :
     ⇑(AnalyticStage.eval S (AnalyticStage.addCharExpansion p h _ hu)) = orbitChar κ u :=
   (isProP_principalUnits K p one_ne_zero).eval_addCharExpansion_eq_orbitChar S
-    (continuous_restrict κ) u hu
+    κ.continuous_unitsVal_comp_subtype u hu
 
 variable [NormOneClass R]
 
@@ -202,7 +195,7 @@ theorem exists_eval_eq_orbitChar_of_norm_sub_one_lt (κ : (PadicIntegralAlgebra 
     (u : principalUnits K p 1) {h : ℕ} (hu : ‖((κ u : Rˣ) : R) - 1‖ < amiceRadius p h) :
     ∃ f : AnalyticStage p h R, ‖f‖ = 1 ∧ ⇑(AnalyticStage.eval S f) = orbitChar κ u :=
   (isProP_principalUnits K p one_ne_zero).exists_eval_eq_orbitChar_of_norm_sub_one_lt S
-    (continuous_restrict κ) u hu
+    κ.continuous_unitsVal_comp_subtype u hu
 
 /-- **Eventual analyticity of the orbit characters of a continuous weight.** For a continuous
 character `κ` of `O_pˣ` with values in a complete ultrametric normed `ℚ_p`-algebra `R`, every
@@ -215,7 +208,7 @@ theorem eventually_exists_eval_eq_orbitChar (κ : (PadicIntegralAlgebra K p)ˣ �
     ∀ᶠ u in 𝓝 (1 : principalUnits K p 1),
       ∀ h, ∃ f : AnalyticStage p h R, ‖f‖ = 1 ∧ ⇑(AnalyticStage.eval S f) = orbitChar κ u :=
   (isProP_principalUnits K p one_ne_zero).eventually_exists_eval_eq_orbitChar S
-    (continuous_restrict κ)
+    κ.continuous_unitsVal_comp_subtype
 
 /-- **A common level from the principal character radius.** If the principal character radius
 `T(κ)` of a continuous weight `κ` is less than `r_h`, then for every `u ∈ H_depth` the orbit
@@ -264,7 +257,7 @@ theorem exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt
       fun x ↦ ((κ ((isProP_principalUnits K p one_ne_zero).padicPowProd u x) : Rˣ) : R) := by
   obtain ⟨f, hf, he⟩ :=
     (isProP_principalUnits K p one_ne_zero).exists_eval_eq_comp_padicPowProd_of_norm_sub_one_lt S
-      (continuous_restrict κ) u hu
+      κ.continuous_unitsVal_comp_subtype u hu
   exact ⟨f, hf, he.trans (funext fun x ↦ by simp)⟩
 
 /-- **Eventual analyticity of a weight in ordered coordinates on the principal units.** For a
@@ -280,7 +273,7 @@ theorem exists_forall_exists_eval_eq_apply_padicPowProd
           fun x ↦ ((κ ((isProP_principalUnits K p one_ne_zero).padicPowProd u x) : Rˣ) : R) := by
   obtain ⟨U, hU, hUf⟩ :=
     (isProP_principalUnits K p one_ne_zero).exists_nhds_one_forall_exists_eval_eq_comp_padicPowProd
-      S (continuous_restrict κ)
+      S κ.continuous_unitsVal_comp_subtype
   -- The `H_s` are a basis of neighbourhoods of `1` in `O_pˣ`, hence one of them lies in `U`.
   obtain ⟨V, hV, hVU⟩ := (mem_nhds_subtype _ _ _).mp hU
   obtain ⟨s, -, hs⟩ := (hasBasis_nhds_one_principalUnits K p).mem_iff.mp hV
@@ -335,7 +328,7 @@ theorem exists_eval_eq_apply_padicPowProdHomeomorph_of_norm_sub_one_lt
           Rˣ) : R) := by
   obtain ⟨f, hf, he⟩ :=
     (isUniform_principalUnits hs).isProP.exists_eval_eq_comp_padicPowProd_of_norm_sub_one_lt S
-      (continuous_restrict κ) u hκ
+      κ.continuous_unitsVal_comp_subtype u hκ
   exact ⟨f, hf, he.trans (funext fun x ↦ by simp)⟩
 
 /-- **Eventual analyticity of a weight on a uniform principal unit group.** For a continuous

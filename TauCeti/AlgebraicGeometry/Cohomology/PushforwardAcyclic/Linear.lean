@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -50,6 +51,33 @@ lemma cohomologyPushforwardIsoOfIsZeroHigherDirectImage_hom_smul (M : X.Modules)
   simp only [pushforward_map_globalSectionsSmul] at h
   erw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply] at h
   exact h
+
+/-- The inverse of the acyclic direct-image comparison is natural in the coefficient module. -/
+theorem cohomologyPushforwardIsoOfIsZeroHigherDirectImage_inv_cohomologyMap {M N : X.Modules}
+    (φ : M ⟶ N) (hM : ∀ q, IsZero ((f.higherDirectImage (q + 1)).obj M))
+    (hN : ∀ q, IsZero ((f.higherDirectImage (q + 1)).obj N)) (n : ℕ) (x : Cohomology M n) :
+    (cohomologyPushforwardIsoOfIsZeroHigherDirectImage f N hN n).inv (cohomologyMap φ n x) =
+      cohomologyMap ((pushforward f).map φ) n
+        ((cohomologyPushforwardIsoOfIsZeroHigherDirectImage f M hM n).inv x) := by
+  have h := ConcreteCategory.congr_hom (CommSq.mk
+    (cohomologyPushforwardIsoOfIsZeroHigherDirectImage_naturality f φ hM hN n).symm).horiz_inv.w x
+  -- The composites are formed in `AddCommGrpCat` over objects of `SheafOfModules`, which
+  -- `rw` does not identify with `X.Modules`, so the evaluation lemma is applied with `erw`.
+  erw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply] at h
+  rw [cohomologyFunctor_map, cohomologyFunctor_map] at h
+  exact h.symm
+
+/-- The inverse of the acyclic direct-image comparison is semilinear along
+`f^♯ : Γ(Y, 𝒪_Y) ⟶ Γ(X, 𝒪_X)`. -/
+lemma cohomologyPushforwardIsoOfIsZeroHigherDirectImage_inv_smul (M : X.Modules)
+    (hM : ∀ q, IsZero ((f.higherDirectImage (q + 1)).obj M)) (n : ℕ) (r : Γ(Y, ⊤))
+    (x : Cohomology M n) :
+    (cohomologyPushforwardIsoOfIsZeroHigherDirectImage f M hM n).inv (f.appTop r • x) =
+      r • (cohomologyPushforwardIsoOfIsZeroHigherDirectImage f M hM n).inv x := by
+  obtain ⟨y, rfl⟩ : ∃ y, (cohomologyPushforwardIsoOfIsZeroHigherDirectImage f M hM n).hom y = x :=
+    ⟨_, Iso.inv_hom_id_apply (cohomologyPushforwardIsoOfIsZeroHigherDirectImage f M hM n) x⟩
+  rw [← cohomologyPushforwardIsoOfIsZeroHigherDirectImage_hom_smul, Iso.hom_inv_id_apply,
+    Iso.hom_inv_id_apply]
 
 variable (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
   [f.IsOver (Spec (.of R))]

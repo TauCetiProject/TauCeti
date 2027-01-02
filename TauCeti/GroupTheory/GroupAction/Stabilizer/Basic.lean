@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.GroupAction.Basic
+public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -156,6 +157,10 @@ faithfully and transitively, normality of that pullback is equivalent to freenes
   conjugation by `g` is the bijection.
 * `MulAction.normal_stabilizer_iff_isCancelSMul`: for a faithful transitive action, a point
   stabiliser is normal if and only if the action is free.
+* `MulAction.stabilizer_filter_mem`: a subgroup `H` of a finite group, as a finset, has stabilizer
+  `H` under left translation.
+* `MulAction.mem_orbit_filter_mem`: in a finite commutative group, a finset of `|H|` elements stable
+  under translation by a subgroup `H` is a translate of `H`.
 * `MonoidHom.comap_stabilizer_rangeRestrict`, `MonoidHom.comap_stabilizer_eq_ker_iff`, and
   `MonoidHom.normal_comap_stabilizer_iff_isCancelSMul`: the pullback of a point stabiliser along
   `ρ : G →* H` agrees with pulling back the stabiliser in `ρ.range` along `ρ.rangeRestrict`,
@@ -505,6 +510,38 @@ theorem normal_stabilizer_iff_isCancelSMul [FaithfulSMul G α] [IsPretransitive 
     exact hx
   · rw [IsCancelSMul.stabilizer_eq_bot]
     infer_instance
+
+section Finset
+
+variable [Fintype G] [DecidableEq G]
+
+open scoped Pointwise
+
+/-- A subgroup `H` of a finite group, as a finset, has stabilizer `H` under left translation. This
+is `MulAction.stabilizer_subgroup` for finsets. -/
+@[to_additive (attr := simp) /-- An additive subgroup `H` of a finite additive group, as a finset,
+has stabilizer `H` under left translation. This is `AddAction.stabilizer_addSubgroup` for
+finsets. -/]
+theorem stabilizer_filter_mem (H : Subgroup G) [DecidablePred (· ∈ H)] :
+    stabilizer G (Finset.univ.filter (· ∈ H)) = H := by
+  rw [← stabilizer_coe_finset, Finset.coe_filter_univ]
+  exact stabilizer_subgroup H
+
+/-- In a finite commutative group, a finset of `|H|` elements stable under translation by a subgroup
+`H` is a translate of `H`. -/
+@[to_additive /-- In a finite commutative additive group, a finset of `|H|` elements stable under
+translation by an additive subgroup `H` is a translate of `H`. -/]
+theorem mem_orbit_filter_mem [IsMulCommutative G] {H : Subgroup G} [DecidablePred (· ∈ H)]
+    {S : Finset G} (hS : ∀ h ∈ H, h • S = S) (hcard : S.card = Nat.card H) :
+    S ∈ orbit G (Finset.univ.filter (· ∈ H)) := by
+  obtain ⟨r, hr⟩ := Finset.card_pos.1 (hcard ▸ Nat.card_pos)
+  refine ⟨r, Finset.eq_of_subset_of_card_le (fun c hc ↦ ?_) ?_⟩
+  · obtain ⟨h, hh, rfl⟩ := Finset.mem_smul_finset.1 hc
+    rw [← hS h (Finset.mem_filter.1 hh).2, smul_eq_mul, mul_comm' r h]
+    exact Finset.smul_mem_smul_finset hr
+  · rw [Finset.card_smul_finset, hcard, Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+end Finset
 
 end MulAction
 
@@ -884,3 +921,22 @@ theorem coe_stabilizerEquivTransporter_symm_apply {G X : Type*} [Group G] [MulAc
 end MulAction
 
 end
+
+open MulAction
+open scoped Pointwise
+
+/-- If an element swaps two distinct points, their pointwise stabilizer has index two
+in their setwise stabilizer. -/
+public theorem Ne.relIndex_fixingSubgroup_pair_stabilizer {G X : Type*} [Group G] [MulAction G X]
+    {x y : X} (hxy : x ≠ y) (hswap : ∃ g : G, g • x = y ∧ g • y = x) :
+    (fixingSubgroup G {x, y}).relIndex (stabilizer G ({x, y} : Set X)) = 2 := by
+  obtain ⟨g, hsx, hsy⟩ := hswap
+  refine Subgroup.relIndex_eq_two_iff_exists_notMem_and.mpr ⟨g, ?_, ?_, ?_⟩
+  · rw [mem_stabilizer_iff, Set.smul_set_insert, Set.smul_set_singleton, hsx, hsy, Set.pair_comm]
+  · intro h
+    exact hxy ((mem_fixingSubgroup_iff _).mp h x (by simp) |>.symm.trans hsx)
+  · intro b hb
+    rw [mem_stabilizer_iff, Set.smul_set_insert, Set.smul_set_singleton, Set.pair_eq_pair_iff] at hb
+    simp only [mem_fixingSubgroup_iff, Set.forall_mem_insert, Set.forall_mem_singleton,
+      mul_smul, hsx, hsy]
+    exact hb.elim Or.inr fun h ↦ Or.inl h.symm

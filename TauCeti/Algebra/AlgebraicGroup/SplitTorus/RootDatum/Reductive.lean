@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
-import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 import TauCeti.LinearAlgebra.RootSystem.FiniteReflectionGroup
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
@@ -301,8 +300,7 @@ theorem weylGroup_baseChange_eq_map_weylGroup_rootDatum :
   have hK := hH.baseChange (K := AlgebraicClosure k)
   have := hK.smooth
   have := hK.geometricallyConnected.connectedSpace
-  obtain ⟨b⟩ := (T.rootDatum hH).nonempty_base_int
-  exact BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b
+  exact BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ)
     ((T.nontrivialAdjointWeights_baseChange _).trans (T.range_ofAdd_rootDatum_root hH).symm)
     (T.toMulAut_reflection_rootDatum_mem_weylGroup_baseChange hH)
 
@@ -331,8 +329,7 @@ theorem weylGroup_eq_map_weylGroup_rootDatum [IsAlgClosed k] :
         (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) := by
   have := hH.smooth
   have := hH.geometricallyConnected.connectedSpace
-  obtain ⟨b⟩ := (T.rootDatum hH).nonempty_base_int
-  refine BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b
+  refine BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ)
     (T.range_ofAdd_rootDatum_root hH).symm fun α ↦ ?_
   -- The reflection found over `k` stays a reflection over the algebraic closure, so by uniqueness
   -- it is the reflection of the root datum.
