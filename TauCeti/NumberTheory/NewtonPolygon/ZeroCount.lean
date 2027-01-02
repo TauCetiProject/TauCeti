@@ -24,8 +24,8 @@ multiplicity of `a` in `P` (`PowerSeries.isGoodZero_iff_rootMultiplicity_eq_of_i
 has degree at most the degree in which `f` is distinguished, every root of `P` lies in that closed
 disc (`TauCeti.PowerSeries.IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul`), so over a complete
 algebraically closed `K` the zeros of `f` there number the degree in which `f` is distinguished
-(`TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`). Reading the roots of `P` off its Newton polygon turns this into
-exact counts with multiplicity on spheres and open discs:
+(`TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`). Reading the roots of `P` off its
+Newton polygon turns this into exact counts with multiplicity on spheres and open discs:
 
 * when the Newton polygon of `f` has a finite face of slope `σ` and `P` splits, the multiplicity
   of the slope `σ` is the number of roots of `P` on the sphere `‖a‖ = b ^ σ`, counted with
@@ -38,17 +38,15 @@ exact counts with multiplicity on spheres and open discs:
   (`PowerSeries.exists_card_eq_isGoodZero_of_isFiniteFace`).
 
 The sphere count also holds in any algebraically closed complete normed field extension `L` (here
-`K` itself need not be complete), in
-terms of the multiset of zeros of `f` in `L`: the endpoints `l ≤ u` of the face
-are the lowest dominant and distinguished degrees of `f` at `b ^ σ`
+`K` itself need not be complete), in terms of the multiset of zeros of `f` in `L`: the endpoints
+`l ≤ u` of the face are the lowest dominant and distinguished degrees of `f` at `b ^ σ`
 (`PowerSeries.isLowestDominant_and_isDistinguished_of_isFiniteFace_newtonPolygon`), the slope
 multiplicity is the width `u - l` of the face, and there are exactly `u - l` zeros on the sphere
 (`TauCeti.PowerSeries.card_filter_zeroMultiset_norm_eq_eq`), giving
 `PowerSeries.newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq`.
 
 A nonzero entire series has a finite face of every slope, so over a complete algebraically closed
-field
-the multiplicity of each slope `σ` of its Newton polygon is the number of its zeros of norm
+field the multiplicity of each slope `σ` of its Newton polygon is the number of its zeros of norm
 `b ^ σ`, counted with multiplicity
 (`PowerSeries.IsEntire.exists_card_eq_newtonSlopeMultiplicity_isGoodZero`, and
 `PowerSeries.IsEntire.newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq` in an
