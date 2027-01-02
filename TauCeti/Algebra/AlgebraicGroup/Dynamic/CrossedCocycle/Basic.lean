@@ -145,6 +145,11 @@ theorem IsCocharacterLimit.unique (h : IsCocharacterLimit l c d) (h' : IsCochara
     obtain ⟨F', hF', hd'⟩ := h' γ
     rw [← hd, ← hd', ofPolyPoint_injective A (hF.trans hF'.symm)]
 
+/-- The restriction along a homomorphism of monoids commutes with limits along cocharacters. -/
+theorem IsCocharacterLimit.comap {Δ : Type*} [Monoid Δ] (h : IsCocharacterLimit l c d)
+    (f : Δ →* Γ) : IsCocharacterLimit (η := η.comp f) l (c.comap f) (d.comap f) :=
+  fun δ ↦ by simpa only [comap_apply, MonoidHom.comp_apply] using h (f δ)
+
 /-- The gauge transforms `λ(t) • c` form a crossed cocycle with values in the points over
 `A[T;T⁻¹]`. -/
 private theorem exists_forall_apply_eq (l : H →ₐc[k] LaurentPolynomial k)

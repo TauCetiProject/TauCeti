@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.DeterminesStabilizer
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Coaction
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
 import TauCeti.CategoryTheory.Yoneda.Cofan
@@ -74,6 +75,10 @@ with a closed orbit that satisfies this condition.
   values at generators.
 * `TauCeti.crossedCocycleFunctor.hasClosedGaugeOrbit_iff`: `HasClosedGaugeOrbit` does not depend on
   the representing scheme.
+* `TauCeti.crossedCocycleFunctor.hasClosedGaugeOrbit_congr`: the property depends only on the action
+  of `Δ` on `N`.
+* `Function.Surjective.hasClosedGaugeOrbit_comap_iff`: the property is preserved and reflected by
+  the restriction along a surjective homomorphism.
 * `TauCeti.crossedCocycleFunctor.HasClosedGaugeOrbit.of_forall_smul_eq`: the criterion with the
   stabilizer.
 * `TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_determinesStabilizer`: the
@@ -378,6 +383,42 @@ theorem hasClosedGaugeOrbit_iff {A : CommAlgCat.{u} k}
   exact (isClosed_orbit_iff_of_surjective_comapHom N φ hφ ν (f := MonoidHom.id Δ) e₀ e
     (fun _ ↦ rfl) hx₀ hx hsurj).1 h
 
+/-- The closed orbits for the action of `Δ` through `θ` are those for the action of `Δ` itself. -/
+private theorem hasClosedGaugeOrbit_iff_id {ψ : ∀ R, Δ →* MulAut (N.obj R)}
+    (hψ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (δ : Δ) (n : N.obj R),
+      N.map f (ψ R δ n) = ψ T δ (N.map f n))
+    (h : (fun R ↦ (φ R).comp θ) = ψ)
+    {c : CrossedCocycle ((φ (.of k k)).comp θ)}
+    {d : CrossedCocycle ((ψ (.of k k)).comp (MonoidHom.id Δ))} (hc : ∀ δ, c δ = d δ) :
+    HasClosedGaugeOrbit N φ hφ ν c ↔ HasClosedGaugeOrbit N ψ hψ ν d := by
+  subst h
+  -- The action `((φ R).comp θ).comp (.id Δ)` is `(φ R).comp θ` by definition (`MonoidHom.comp_id`).
+  -- So `c` and `d` have the same type, and `e` corepresents the same functor for both actions.
+  obtain rfl : c = d := CrossedCocycle.ext hc
+  refine exists_congr fun A ↦ exists_congr fun e ↦ exists_congr fun x ↦ and_congr_right' ?_
+  have he : gaugeAction N φ hφ ν θ e =
+      gaugeAction N (fun R ↦ (φ R).comp θ) hψ ν (MonoidHom.id Δ) e := by
+    refine ComoduleAlgebra.NaturalAction.ext_coactAlgHom ?_
+    have h₁ := gaugeAction_coactAlgHom_of_homEquiv_symm_eq_id N φ hφ ν θ e
+      ((e.homEquiv (Y := A)).symm_apply_apply (𝟙 A))
+    exact h₁.trans (gaugeAction_coactAlgHom_of_homEquiv_symm_eq_id N _ hψ ν (MonoidHom.id Δ) e
+      ((e.homEquiv (Y := A)).symm_apply_apply (𝟙 A))).symm
+  rw [he]
+
+variable {N φ hφ ν} in
+/-- Whether a crossed cocycle of `Δ` has a closed gauge orbit depends only on its values and on the
+action of `Δ` on `N`, and not on the monoid `Q` through which `Δ` acts. -/
+theorem hasClosedGaugeOrbit_congr {Q' : Type*} [Monoid Q'] {φ' : ∀ R, Q' →* MulAut (N.obj R)}
+    {hφ' : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q') (n : N.obj R),
+      N.map f (φ' R q n) = φ' T q (N.map f n)}
+    {θ' : Δ →* Q'} (h : ∀ R, (φ R).comp θ = (φ' R).comp θ')
+    {c : CrossedCocycle ((φ (.of k k)).comp θ)} {c' : CrossedCocycle ((φ' (.of k k)).comp θ')}
+    (hc : ∀ δ, c δ = c' δ) :
+    HasClosedGaugeOrbit N φ hφ ν c ↔ HasClosedGaugeOrbit N φ' hφ' ν c' :=
+  (hasClosedGaugeOrbit_iff_id N φ hφ ν (fun _ _ f δ n ↦ hφ' f (θ' δ) n) (funext h)
+    (d := c'.comap (.id Δ)) fun δ ↦ by simp [hc]).trans
+      (hasClosedGaugeOrbit_iff_id N φ' hφ' ν _ rfl fun δ ↦ by simp).symm
+
 /-- A gauge transformation that comes from a point of `Spec H` preserves and reflects closed gauge
 orbits. -/
 @[simp]
@@ -467,6 +508,43 @@ section Tuples
 
 /-- The functor of points of the affine group `Spec H`, on commutative `k`-algebras. -/
 local notation "𝐏[" k ", " H "]" => HopfAlgebra.pointsFunctor (R := k) (H := H)
+
+section Surjective
+
+variable {k H K : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H] [CommRing K]
+  [_root_.HopfAlgebra k K] {Q : Type v} [Monoid Q]
+  {φ : ∀ R, Q →* MulAut (𝐏[k, H].obj R)}
+  {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (n : 𝐏[k, H].obj R),
+    𝐏[k, H].map f (φ R q n) = φ T q (𝐏[k, H].map f n)}
+  {ν : HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K) ⟶ 𝐏[k, H]}
+
+/-- **Closed gauge orbits and restriction.** Let `f : Δ →* Δ'` be a surjective homomorphism, and let
+`Spec K` act by gauge transformations through a homomorphism `ν` to `Spec H`. The restriction along
+`f` of a crossed cocycle with values in the rational points of `Spec H` has a closed gauge orbit if
+and only if the crossed cocycle has one. If `Δ` is small relative to the universe of `H`, then its
+crossed cocycles are represented by an affine scheme in this universe. Without this condition, such
+a scheme does not always exist. -/
+theorem _root_.Function.Surjective.hasClosedGaugeOrbit_comap_iff {Δ : Type w} [Monoid Δ]
+    [Small.{u} Δ] {Δ' : Type w'} [Monoid Δ'] {θ : Δ' →* Q} {f : Δ →* Δ'}
+    (hf : Function.Surjective f) {c : CrossedCocycle ((φ (.of k k)).comp θ)} :
+    HasClosedGaugeOrbit 𝐏[k, H] φ hφ ν (θ := θ.comp f) (c.comap f) ↔
+      HasClosedGaugeOrbit 𝐏[k, H] φ hφ ν c := by
+  have : Small.{u} Δ' := small_of_surjective hf
+  obtain ⟨A, ⟨e⟩⟩ := CommHopfAlgCat.isCorepresentable_crossedCocycleFunctor_pointsFunctor
+    (fun R ↦ (φ R).comp (θ.comp f)) fun _ _ g δ n ↦ hφ g _ n
+  obtain ⟨A', ⟨e'⟩⟩ := CommHopfAlgCat.isCorepresentable_crossedCocycleFunctor_pointsFunctor
+    (fun R ↦ (φ R).comp θ) fun _ _ g δ n ↦ hφ g _ n
+  -- The formula for the section uses `CommAlgCat.ofHom x.hom`, which is the classifying map itself
+  -- by definition (`CommAlgCat.ofHom_hom`). The map `𝐏[k, H].map g` is `AlgHom.mapValue g.hom` by
+  -- definition of the functor of points, so it is injective if `g` is.
+  let x := ((e.homEquiv (Y := .of k k)).symm (c.comap f)).hom
+  let x' := ((e'.homEquiv (Y := .of k k)).symm c).hom
+  rw [hasClosedGaugeOrbit_iff _ φ hφ _ e x.toUnit_comp_toSection,
+    hasClosedGaugeOrbit_iff _ φ hφ _ e' x'.toUnit_comp_toSection]
+  exact isClosed_orbit_iff_of_surjective _ (fun _ _ g hg ↦ AlgHom.mapValue_injective hg) φ hφ _
+    e e' hf (fun _ ↦ rfl) (c.comap_apply f) x.toUnit_comp_toSection x'.toUnit_comp_toSection
+
+end Surjective
 
 section Noetherian
 

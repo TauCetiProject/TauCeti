@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Polystable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.ClosedOrbit
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.Polystable
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.CartanDecomposition
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.GL2.Subgroups
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Semisimplification
 
 /-!
 # Semisimple crossed cocycles with values in `GL_n`
@@ -25,12 +28,18 @@ semisimple. This example works over every commutative ring `k`.
 If a finitely generated group acts on `GL_n` through a finite group, in any way, then the semisimple
 crossed cocycles over an algebraically closed field have closed gauge orbits.
 
+For a group `Γ` that does not have to be finitely generated, a polystable homomorphism
+`r : Γ → GL_n(k)` over an algebraically closed field is semisimple, because its semisimple limit
+along a cocharacter is conjugate to it.
+
 ## Main results
 
 * `TauCeti.CrossedCocycle.isSemisimple_iff_isSemisimpleRepresentation_ofGL`: the comparison.
 * `TauCeti.CrossedCocycle.not_isSemisimple_of_upperRightHom`: the unipotent example.
 * `TauCeti.CrossedCocycle.IsSemisimple.hasClosedGaugeOrbit_generalLinear`: semisimple crossed
   cocycles with values in `GL_n` have closed gauge orbits.
+* `TauCeti.crossedCocycleFunctor.IsPolystable.isSemisimpleRepresentation_ofGL`: polystable
+  homomorphisms to `GL_n(k)` are semisimple.
 
 ## References
 
@@ -102,5 +111,40 @@ theorem IsSemisimple.hasClosedGaugeOrbit_generalLinear [Field k] [IsAlgClosed k]
     HasClosedGaugeOrbit 𝐏[k, coordinateHopfAlgebra k n]
       (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) (θ := η) c :=
   hc.hasClosedGaugeOrbit (hasCartanDecomposition_diagonalTorusCoordinateMap k n)
+
+/-- **Polystable homomorphisms to `GL_n` are semisimple.** Let `k` be an algebraically closed field,
+and let a monoid `M` act on `GL_n` such that the group `Γ` acts trivially through `q`. If the
+crossed cocycle given by a homomorphism `r : Γ →* GL_n(k)` is polystable, then the representation of
+`Γ` on `k ^ n` is semisimple, since `r` is conjugate to its semisimple limit along a cocharacter. -/
+theorem _root_.TauCeti.crossedCocycleFunctor.IsPolystable.isSemisimpleRepresentation_ofGL [Field k]
+    [IsAlgClosed k] {M : Type*} [Monoid M] {q : Γ →* M} {n : ℕ}
+    {φ : ∀ R, M →* MulAut (𝐏[k, coordinateHopfAlgebra k n].obj R)}
+    {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (a : M)
+      (x : 𝐏[k, coordinateHopfAlgebra k n].obj R),
+      𝐏[k, coordinateHopfAlgebra k n].map f (φ R a x) =
+        φ T a (𝐏[k, coordinateHopfAlgebra k n].map f x)}
+    {c : CrossedCocycle ((φ (.of k k)).comp q)} (hc : IsPolystable φ hφ c)
+    (h : ∀ R, (φ R).comp q = 1) {r : Γ →* Matrix.GeneralLinearGroup (Fin n) k}
+    (hr : ∀ γ, c γ = (pointsMulEquiv n).symm (r γ)) :
+    (Representation.ofGL r).IsSemisimpleRepresentation := by
+  obtain ⟨l, hl, s, hs, hss⟩ := r.exists_isSemisimpleRepresentation_limit
+  -- The crossed cocycle of a homomorphism, for the action on points of the trivial action of `Γ`.
+  let d (t : Γ →* Matrix.GeneralLinearGroup (Fin n) k) : CrossedCocycle
+      ((pointsAction (1 : Γ →* Aut (coordinateHopfAlgebra k n)) k).comp (.id Γ)) :=
+    .ofMonoidHom ((pointsMulEquiv n).symm.toMonoidHom.comp t) fun _ _ ↦ by
+      simp [pointsAction_one]
+  have hd (t : Γ →* Matrix.GeneralLinearGroup (Fin n) k) (γ : Γ) :
+      d t γ = (pointsMulEquiv n).symm (t γ) := CrossedCocycle.ofMonoidHom_apply _ _ _
+  have hlim : IsCocharacterLimit l (d r) (d s) :=
+    (isCocharacterLimit_iff_of_comp_eq fun γ ↦ by ext; simp).2 fun γ ↦ by
+      simpa only [hd] using ⟨hl γ, hs γ⟩
+  obtain ⟨g, hg⟩ := hlim.exists_smul_eq_of_isPolystable <|
+    (isPolystable_congr (fun R ↦ (h R).trans ((MonoidHom.comp_id _).trans
+      (pointsAction_one (H := coordinateHopfAlgebra k n) R)).symm)
+      fun γ ↦ (hr γ).trans (hd r γ).symm).1 hc
+  have hconj (γ : Γ) : pointsMulEquiv n g * r γ = s γ * pointsMulEquiv n g := by
+    simpa [hd, pointsAction_one] using
+      congrArg (pointsMulEquiv n) (CrossedCocycle.eq_smul_iff.1 hg.symm γ).symm
+  exact (Matrix.GeneralLinearGroup.ofGLIntertwiner _ hconj).isSemisimpleRepresentation_iff.2 hss
 
 end TauCeti.CrossedCocycle
