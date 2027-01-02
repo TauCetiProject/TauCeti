@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Geometry.Euclidean.Volume.Simplex
@@ -15,10 +16,12 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 # Refinements of simplicial meshes
 
 A mesh `M'` is a refinement of a mesh `M` if both cover the same region and every cell of `M'` lies
-in a cell of `M` (`TauCeti.SimplicialMesh.IsRefinement`). Meshes produced by bisection or by uniform
-subdivision of cells are of this kind, and piecewise polynomials on `M` are then piecewise
-polynomials on `M'`. In positive dimension the cell of `M` containing a given cell `K'` of `M'` is
-unique; it is the parent of `K'` (`TauCeti.SimplicialMesh.IsRefinement.parent`).
+in a cell of `M` (`TauCeti.SimplicialMesh.IsRefinement`). Equivalently, the simplicial complex of
+`M'` is a subdivision of that of `M` (`TauCeti.SimplicialMesh.isRefinement_iff_isSubdivision`).
+Meshes produced by bisection or by uniform subdivision of cells are of this kind, and piecewise
+polynomials on `M` are then piecewise polynomials on `M'`. In positive dimension the cell of `M`
+containing a given cell `K'` of `M'` is unique; it is the parent of `K'`
+(`TauCeti.SimplicialMesh.IsRefinement.parent`).
 
 To compare quantities on the two meshes, such as the residual indicators of adaptive finite element
 methods, one splits integrals over the cells and the facets of `M` into integrals over those of
@@ -61,23 +64,44 @@ structure IsRefinement (M M' : SimplicialMesh d) : Prop where
   /-- Every cell of the refinement lies in a cell of the original mesh. -/
   exists_closedInterior_subset : ∀ j, ∃ i, (M'.cell j).closedInterior ⊆ (M.cell i).closedInterior
 
-namespace IsRefinement
-
 variable {M M' M'' : SimplicialMesh d}
+
+/-- A mesh refines another one iff its simplicial complex is a subdivision of the other complex. It
+suffices to compare cells, since every simplex of the complexes is a face of a cell. -/
+theorem isRefinement_iff_isSubdivision :
+    M.IsRefinement M' ↔ M'.toSimplicialComplex.IsSubdivision M.toSimplicialComplex := by
+  have hull (N : SimplicialMesh d) (i : Fin N.numCells) :
+      convexHull ℝ (N.cellVertices i : Set (EuclideanSpace ℝ (Fin d))) =
+        (N.cell i).closedInterior := by
+    rw [coe_cellVertices, convexHull_eq_closedInterior]
+  have hface (N : SimplicialMesh d) (i : Fin N.numCells) :
+      N.cellVertices i ∈ N.toSimplicialComplex.faces :=
+    (N.mem_toSimplicialComplex_faces _).2
+      ⟨Finset.card_pos.1 (by rw [card_cellVertices]; exact d.succ_pos), i, subset_rfl⟩
+  refine ⟨fun h ↦ ⟨by simpa using h.domain_eq, fun s hs ↦ ?_⟩,
+    fun h ↦ ⟨by simpa using h.space_eq, fun j ↦ ?_⟩⟩
+  · obtain ⟨-, j, hj⟩ := (M'.mem_toSimplicialComplex_faces s).1 hs
+    obtain ⟨i, hi⟩ := h.exists_closedInterior_subset j
+    refine ⟨M.cellVertices i, hface M i, (convexHull_mono (Finset.coe_subset.2 hj)).trans ?_⟩
+    rwa [hull, hull]
+  · obtain ⟨t, ht, hjt⟩ := h.exists_convexHull_subset (hface M' j)
+    obtain ⟨-, i, hi⟩ := (M.mem_toSimplicialComplex_faces t).1 ht
+    refine ⟨i, ?_⟩
+    rw [← hull, ← hull]
+    exact hjt.trans (convexHull_mono (Finset.coe_subset.2 hi))
+
+namespace IsRefinement
 
 /-- A mesh refines itself. -/
 @[refl]
 theorem refl (M : SimplicialMesh d) : M.IsRefinement M :=
-  ⟨rfl, fun i ↦ ⟨i, subset_rfl⟩⟩
+  isRefinement_iff_isSubdivision.2 (.refl _)
 
 /-- A refinement of a refinement is a refinement. -/
 @[trans]
-theorem trans (h : M.IsRefinement M') (h' : M'.IsRefinement M'') : M.IsRefinement M'' where
-  domain_eq := h'.domain_eq.trans h.domain_eq
-  exists_closedInterior_subset l :=
-    let ⟨j, hj⟩ := h'.exists_closedInterior_subset l
-    let ⟨i, hi⟩ := h.exists_closedInterior_subset j
-    ⟨i, hj.trans hi⟩
+theorem trans (h : M.IsRefinement M') (h' : M'.IsRefinement M'') : M.IsRefinement M'' :=
+  isRefinement_iff_isSubdivision.2
+    ((isRefinement_iff_isSubdivision.1 h').trans (isRefinement_iff_isSubdivision.1 h))
 
 /-- A refinement has the same open mesh domain. -/
 theorem domainOpens_eq (h : M.IsRefinement M') : M'.domainOpens = M.domainOpens := by

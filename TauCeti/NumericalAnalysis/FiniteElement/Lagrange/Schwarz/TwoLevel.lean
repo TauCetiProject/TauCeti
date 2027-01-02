@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Schwarz.Basic
+public import TauCeti.NumericalAnalysis.FiniteElement.Refinement
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.Normed.Ring.StableSequence
 import TauCeti.Analysis.InnerProductSpace.ConditionNumber
@@ -22,11 +23,11 @@ and the local gradient spaces, restricted to the gradient space of the fine mesh
 constructs this operator (`TauCeti.SimplicialMesh.lagrangeTwoLevelSchwarz`) and bounds its condition
 number, which governs the convergence of the preconditioned conjugate gradient method.
 
-Let the fine mesh refine a coarse mesh of size `H` of the same open domain, both with
-`h_K ≤ σ ρ_K`, and let the coarse mesh have connected stars. Let the Lagrange degrees of the coarse
-and the fine space be positive. Let every fine cell belong to at most `N` of the finitely many
-subdomains, and let the subdomains carry a nodal partition of unity with Lipschitz constant `L`.
-Then
+Let the fine mesh refine a coarse mesh of size `H` (`TauCeti.SimplicialMesh.IsRefinement`), both
+with `h_K ≤ σ ρ_K`, and let the coarse mesh have connected stars. Let the Lagrange degrees of the
+coarse and the fine space be positive. Let every fine cell belong to at most `N` of the finitely
+many subdomains, and let the subdomains carry a nodal partition of unity with Lipschitz constant
+`L`. Then
 
 * every fine function `u` splits as `u₀ + ∑_j u_j`, with `u₀` in the coarse space and `u_j` in the
   local spaces, so that `‖∇u₀‖² + ∑_j ‖∇u_j‖² ≤ C (N + 1) (1 + L H)² ‖∇u‖²`
@@ -199,8 +200,7 @@ functions `u_j` in the local spaces with `‖∇u₀‖² + ∑_j ‖∇u_j‖²
 `H` is the mesh size of `M₀`. -/
 theorem exists_add_sum_eq_and_norm_gradient_sq_add_sum_le [NeZero d] {l : ℕ} (hl : 0 < l)
     (hk : 0 < k) (σ : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (M₀ M : SimplicialMesh d), M₀.domainOpens = M.domainOpens →
-      (∀ i, ∃ j, (M.cell i).closedInterior ⊆ (M₀.cell j).closedInterior) →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (M₀ M : SimplicialMesh d), M₀.IsRefinement M →
       (∀ i, (M₀.cell i).cellDiam ≤ σ * (M₀.cell i).cellInball) → M₀.HasConnectedStars →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       ∀ {ι : Type*} [Fintype ι] (S : ι → Set (Fin M.numCells)) (N : ℕ),
@@ -219,12 +219,12 @@ theorem exists_add_sum_eq_and_norm_gradient_sq_add_sum_le [NeZero d] {l : ℕ} (
     (d := d) (p := 2) (by simp) (lt_min hl hk) σ
   obtain ⟨B, hB, hsplit⟩ := exists_sum_eq_and_sum_norm_gradient_sq_le (d := d) hk σ
   refine ⟨(1 + A) ^ 2 + B * A ^ 2, by positivity,
-    fun M₀ M hdom href hσ₀ hM₀ hσ ι _ S N hN θ L hθ u hu ↦ ?_⟩
+    fun M₀ M href hσ₀ hM₀ hσ ι _ S N hN θ L hθ u hu ↦ ?_⟩
   have hle : M₀.lagrangeSpace (min l k) ≤ M.lagrangeSpace k :=
-    (lagrangeSpace_le_of_closedInterior_subset _
-      (by rw [← closure_domainOpens, ← closure_domainOpens, hdom]) href).trans
+    (lagrangeSpace_le_of_closedInterior_subset _ href.domain_eq.ge
+      href.exists_closedInterior_subset).trans
         (M.lagrangeSpace_mono (min_le_right l k))
-  obtain ⟨u₀, hu₀, hval, hgrad⟩ := happrox M₀ hdom hσ₀ hM₀ u
+  obtain ⟨u₀, hu₀, hval, hgrad⟩ := happrox M₀ href.domainOpens_eq.symm hσ₀ hM₀ u
   obtain ⟨w, hw, hsum, hwle⟩ := hsplit M hσ S N hN θ L hθ (u - u₀)
     (sub_mem hu (M₀.lagrangeSubmoduleW1p0_le_of_lagrangeSpace_le hle hu₀))
   refine ⟨u₀, M₀.lagrangeSubmoduleW1p0_le_of_lagrangeSpace_le
@@ -266,8 +266,7 @@ most `C (N + 1)² (1 + L H)²`. For `l ≤ k` the coarse space lies in the fine 
 the sum of the coarse and the local energy projections. -/
 theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le [NeZero d] {l : ℕ} (hl : 0 < l)
     (hk : 0 < k) (σ : ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (M₀ M : SimplicialMesh d), M₀.domainOpens = M.domainOpens →
-      (∀ i, ∃ j, (M.cell i).closedInterior ⊆ (M₀.cell j).closedInterior) →
+    ∃ C : ℝ, 0 < C ∧ ∀ (M₀ M : SimplicialMesh d), M₀.IsRefinement M →
       (∀ i, (M₀.cell i).cellDiam ≤ σ * (M₀.cell i).cellInball) → M₀.HasConnectedStars →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       ∀ {ι : Type*} [Fintype ι] (S : ι → Set (Fin M.numCells)) (N : ℕ),
@@ -278,7 +277,7 @@ theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le [NeZero d] {l : ℕ} (
           spectrum ℝ P ⊆ Icc (C * (N + 1) * (1 + L * M₀.meshSize) ^ 2)⁻¹ (N + 1) ∧
           conditionNumber P ≤ C * (N + 1) ^ 2 * (1 + L * M₀.meshSize) ^ 2 := by
   obtain ⟨C, hC, hdec⟩ := exists_add_sum_eq_and_norm_gradient_sq_add_sum_le (d := d) hl hk σ
-  refine ⟨C + 1, by positivity, fun M₀ M hdom href hσ₀ hM₀ hσ ι _ S N hN θ L hθ ↦ ?_⟩
+  refine ⟨C + 1, by positivity, fun M₀ M href hσ₀ hM₀ hσ ι _ S N hN θ L hθ ↦ ?_⟩
   have hH := M₀.meshSize_nonneg
   set K : ℝ := (C + 1) * (N + 1) * (1 + L * M₀.meshSize) ^ 2 with hKdef
   have hK : 0 < K := by positivity
@@ -286,7 +285,7 @@ theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le [NeZero d] {l : ℕ} (
   have hcoer (g : M.lagrangeGradientSpace k M.domainOpens) : K⁻¹ * ‖g‖ ^ 2 ≤
       ⟪M.lagrangeTwoLevelSchwarz k (M₀.lagrangeGradientSpace l M.domainOpens) S g, g⟫_ℝ := by
     obtain ⟨u, hu, hug⟩ := M.mem_lagrangeGradientSpace_iff.1 g.property
-    obtain ⟨u₀, hu₀, w, hw, hsum, hle'⟩ := hdec M₀ M hdom href hσ₀ hM₀ hσ S N hN θ L hθ u hu
+    obtain ⟨u₀, hu₀, w, hw, hsum, hle'⟩ := hdec M₀ M href hσ₀ hM₀ hσ S N hN θ L hθ u hu
     refine (inv_mul_le_iff₀ hK).2 (M.norm_sq_le_mul_inner_lagrangeTwoLevelSchwarz
       (M₀.mem_lagrangeGradientSpace_iff.2 ⟨u₀, hu₀, rfl⟩)
       (fun j ↦ M.mem_localLagrangeGradientSpace_iff.2 ⟨w j, hw j, rfl⟩) ?_ ?_)
@@ -319,8 +318,7 @@ number at most `C (N + 1)² (1 + H/δ)²`. The constant `C` depends only on the 
 `σ` and `c`. -/
 theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le_div [NeZero d] {l : ℕ} (hl : 0 < l)
     (hk : 0 < k) (σ : ℝ) (c : ℝ≥0) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (M₀ M : SimplicialMesh d), M₀.domainOpens = M.domainOpens →
-      (∀ i, ∃ j, (M.cell i).closedInterior ⊆ (M₀.cell j).closedInterior) →
+    ∃ C : ℝ, 0 < C ∧ ∀ (M₀ M : SimplicialMesh d), M₀.IsRefinement M →
       (∀ i, (M₀.cell i).cellDiam ≤ σ * (M₀.cell i).cellInball) → M₀.HasConnectedStars →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       ∀ {ι : Type*} [Fintype ι] (S : ι → Set (Fin M.numCells)) (N : ℕ),
@@ -332,8 +330,8 @@ theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le_div [NeZero d] {l : �
   obtain ⟨C, hC, h⟩ :=
     exists_conditionNumber_lagrangeTwoLevelSchwarz_le (d := d) hl hk σ
   refine ⟨C * (1 + c) ^ 2, by positivity,
-    fun M₀ M hdom href hσ₀ hM₀ hσ ι _ S N hN θ δ hθ ↦ ?_⟩
-  obtain ⟨hunit, -, hκ⟩ := h M₀ M hdom href hσ₀ hM₀ hσ S N hN θ (c / δ) hθ
+    fun M₀ M href hσ₀ hM₀ hσ ι _ S N hN θ δ hθ ↦ ?_⟩
+  obtain ⟨hunit, -, hκ⟩ := h M₀ M href hσ₀ hM₀ hσ S N hN θ (c / δ) hθ
   refine ⟨hunit, hκ.trans ?_⟩
   have hq : 0 ≤ M₀.meshSize / δ := div_nonneg M₀.meshSize_nonneg δ.coe_nonneg
   have hbase : 1 + ((c / δ : ℝ≥0) : ℝ) * M₀.meshSize ≤ (1 + c) * (1 + M₀.meshSize / δ) := by

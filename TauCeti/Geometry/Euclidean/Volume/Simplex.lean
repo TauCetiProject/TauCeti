@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Geometry.Euclidean.Volume.Convex
+import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 
 /-!
@@ -92,14 +93,9 @@ private theorem euclideanHausdorffMeasure_affineSpan_image_compl_pair (K : Simpl
   have : FiniteDimensional ℝ A.direction := by
     rw [direction_affineSpan]
     exact finite_vectorSpan_of_finite ℝ (toFinite _)
+  have : Nonempty A := h.to_subtype
   obtain ⟨p, hp⟩ := h
-  have hf : Isometry fun v : A.direction ↦ (v : E) +ᵥ p :=
-    (IsometryEquiv.vaddConst p).isometry.comp isometry_subtypeVal
-  have hA : (A : Set E) = (fun v : A.direction ↦ (v : E) +ᵥ p) '' univ := by
-    ext x
-    rw [image_univ, mem_range, SetLike.mem_coe, ← A.vsub_right_mem_direction_iff_mem hp]
-    exact ⟨fun hx ↦ ⟨⟨x -ᵥ p, hx⟩, vsub_vadd x p⟩, fun ⟨v, hv⟩ ↦ by simp [← hv]⟩
-  rw [hA, hf.euclideanHausdorffMeasure_image]
+  rw [← univ_inter (A : Set E), ← A.euclideanHausdorffMeasure_preimage_coe_vadd ⟨p, hp⟩]
   refine TauCeti.euclideanHausdorffMeasure_eq_zero_of_finrank_vectorSpan_lt
     ((Submodule.finrank_le _).trans_lt ?_)
   omega
