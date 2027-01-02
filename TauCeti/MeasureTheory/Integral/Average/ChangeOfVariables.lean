@@ -18,7 +18,10 @@ affine homothety of a finite-dimensional space with its Haar measure: if a measu
 with respect to `μ` is the average of `f` over `s` with respect to `ν`. Similarly, for a measurable
 set `s`, the average of `g` over `s` with respect to the push-forward of `μ` by a measurable map `f`
 is the average of `g ∘ f` over `f ⁻¹' s` with respect to `μ`. The average of an integrable function
-over a rectangle `s ×ˢ t` with respect to a product measure is an iterated average.
+over a rectangle `s ×ˢ t` with respect to a product measure is an iterated average. If `s` and `t`
+have positive finite measure, `f` is integrable on `s` and `g` is integrable on `t`, then the
+average of `f x - g y` over `s ×ˢ t` is the average of `f` over `s` minus the average of `g` over
+`t`.
 
 ## Main results
 
@@ -34,7 +37,11 @@ over a rectangle `s ×ˢ t` with respect to a product measure is an iterated ave
 * `TauCeti.laverage_smul_measure`, `TauCeti.average_smul_measure`,
   `TauCeti.setLAverage_smul_measure`, `TauCeti.setAverage_smul_measure`: averages are unchanged
   when the measure is multiplied by a positive finite scalar.
-* `TauCeti.setAverage_prod`: the average over a rectangle is an iterated average.
+* `TauCeti.setAverage_prod`: the average of an integrable function over a rectangle is an iterated
+  average.
+* `TauCeti.setAverage_prod_fst_sub_snd`: the average of `f x - g y` over a rectangle `s ×ˢ t` is the
+  difference of the averages, for `s` and `t` of positive finite measure, `f` integrable on `s` and
+  `g` integrable on `t`.
 -/
 
 public section
@@ -173,6 +180,22 @@ theorem setAverage_prod {f : X × Y → F} {s : Set X} {t : Set Y}
     ⨍ z in s ×ˢ t, f z ∂μ.prod ν = ⨍ x in s, ⨍ y in t, f (x, y) ∂ν ∂μ := by
   simp only [setAverage_eq, setIntegral_prod f hf, measureReal_prod_prod, integral_smul, smul_smul,
     mul_inv]
+
+/-- The average of `f x - g y` over a product of two sets of positive finite measure is the
+difference of the averages of `f` and `g`, for `f` and `g` integrable on these sets. -/
+theorem setAverage_prod_fst_sub_snd {f : X → F} {g : Y → F} {s : Set X} {t : Set Y}
+    (hs₀ : μ s ≠ 0) (hs : μ s ≠ ∞) (ht₀ : ν t ≠ 0) (ht : ν t ≠ ∞) (hf : IntegrableOn f s μ)
+    (hg : IntegrableOn g t ν) :
+    ⨍ z in s ×ˢ t, (f z.1 - g z.2) ∂μ.prod ν = ⨍ x in s, f x ∂μ - ⨍ y in t, g y ∂ν := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
+  have : IsFiniteMeasure (ν.restrict t) := isFiniteMeasure_restrict.2 ht
+  have hs' : μ.real s ≠ 0 := (ENNReal.toReal_pos hs₀ hs).ne'
+  have ht' : ν.real t ≠ 0 := (ENNReal.toReal_pos ht₀ ht).ne'
+  rw [setAverage_eq, ← Measure.prod_restrict, measureReal_prod_prod,
+    integral_sub (hf.integrable.comp_fst _) (hg.integrable.comp_snd _), integral_fun_fst,
+    integral_fun_snd]
+  simp only [setAverage_eq, measureReal_restrict_apply_univ, smul_sub, smul_smul]
+  congr 2 <;> field_simp
 
 end Prod
 

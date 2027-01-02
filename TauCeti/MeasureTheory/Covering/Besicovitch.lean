@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
+import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 /-!
@@ -45,7 +46,9 @@ an open subset of a finite-dimensional real normed space has it too. This lets d
 theorems apply to measures that are only locally finite on an open set, such as derivative
 measures of functions of locally bounded variation. For such measures, the Besicovitch Vitali
 family gives the Lebesgue differentiation theorem along concentric closed balls,
-`Besicovitch.ae_tendsto_average_closedBall`.
+`Besicovitch.ae_tendsto_average_closedBall`. Since an open ball is exhausted by the closed balls of
+smaller radius, almost every point is also a Lebesgue point along concentric open balls,
+`Besicovitch.ae_tendsto_average_ball_norm_sub`, even if spheres have positive measure.
 
 For two locally finite measures `μ` and `ρ`, the ratio `μ (closedBall x r) / ρ (closedBall x r)`
 tends, at `μ`-almost every point, to the inverse of the Radon–Nikodym derivative of `ρ` with
@@ -175,24 +178,34 @@ theorem exists_countable_disjoint_covering_families {N : ℕ} {τ : ℝ} (hτ : 
 
 end Besicovitch
 
-/-! ### Differentiation along concentric closed balls -/
+/-! ### Differentiation along concentric balls -/
 
 namespace Besicovitch
 
 variable {β F : Type*} [MetricSpace β] [MeasurableSpace β] [BorelSpace β]
-  [SecondCountableTopology β] [HasBesicovitchCovering β] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [CompleteSpace F]
+  [SecondCountableTopology β] [HasBesicovitchCovering β] [NormedAddCommGroup F]
 
 open MeasureTheory
 
 /-- **Lebesgue's differentiation theorem** for a locally finite measure in a space with the
 Besicovitch covering property: for a locally integrable function `f`, at almost every point `x`
 the averages of `f` over the closed balls around `x` tend to `f x`. -/
-theorem ae_tendsto_average_closedBall (μ : Measure β) [IsLocallyFiniteMeasure μ] {f : β → F}
-    (hf : LocallyIntegrable f μ) :
+theorem ae_tendsto_average_closedBall [NormedSpace ℝ F] [CompleteSpace F] (μ : Measure β)
+    [IsLocallyFiniteMeasure μ] {f : β → F} (hf : LocallyIntegrable f μ) :
     ∀ᵐ x ∂μ, Tendsto (fun r => ⨍ y in closedBall x r, f y ∂μ) (𝓝[>] 0) (𝓝 (f x)) := by
   filter_upwards [(Besicovitch.vitaliFamily μ).ae_tendsto_average hf] with x hx
     using hx.comp (Besicovitch.tendsto_filterAt μ x)
+
+/-- **Lebesgue's differentiation theorem along concentric open balls** for a locally finite measure
+in a space with the Besicovitch covering property: for a locally integrable function `f`, almost
+every point `x` is a Lebesgue point, that is, the averages of `‖f y - f x‖` over the open balls
+around `x` tend to zero. The measure may charge spheres. -/
+theorem ae_tendsto_average_ball_norm_sub (μ : Measure β) [IsLocallyFiniteMeasure μ] {f : β → F}
+    (hf : LocallyIntegrable f μ) :
+    ∀ᵐ x ∂μ, Tendsto (fun r => ⨍ y in ball x r, ‖f y - f x‖ ∂μ) (𝓝[>] 0) (𝓝 0) := by
+  filter_upwards [(Besicovitch.vitaliFamily μ).ae_tendsto_average_norm_sub hf] with x hx
+  exact TauCeti.tendsto_setAverage_ball_of_tendsto_setAverage_closedBall
+    (hx.comp (Besicovitch.tendsto_filterAt μ x))
 
 end Besicovitch
 

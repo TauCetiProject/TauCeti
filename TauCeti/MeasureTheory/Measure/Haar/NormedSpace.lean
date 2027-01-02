@@ -80,6 +80,8 @@ gives a set of measure one.
 * `MeasureTheory.Measure.addHaar_real_ball_rpow`: `μ (ball x r) ^ e = r ^ (n e) μ (ball 0 1) ^ e` in
   dimension `n`, and `MeasureTheory.Measure.addHaar_real_ball_rpow_of_finrank_mul_eq`, the same
   with the exponent `s = n e` of `r` given.
+* `MeasureTheory.Measure.addHaar_ball_rpow_of_finrank_mul_eq`: its extended form, for the measure
+  with values in `ℝ≥0∞`.
 * `MeasureTheory.Measure.ofReal_mul_addHaar_ball_rpow_neg_inv`: `r μ (ball x r) ^ (-1/q)` is
   `r ^ (1 - n/q) μ (ball 0 1) ^ (-1/q)` in dimension `n`.
 * `MeasureTheory.Measure.addHaar_ball_rpow_ne_top`: `μ (ball x r) ^ q` is finite for `r > 0` and
@@ -345,6 +347,17 @@ theorem addHaar_real_ball_rpow_of_finrank_mul_eq
     (x : E) {r : ℝ} (hr : 0 < r) {e s : ℝ} (hs : (finrank ℝ E : ℝ) * e = s) :
     mu.real (ball x r) ^ e = r ^ s * mu.real (ball 0 1) ^ e := by
   rw [addHaar_real_ball_rpow _ _ hr, hs]
+
+/-- A real power `e` of the measure of a ball of radius `r > 0` is the extended nonnegative number
+`r ^ s μ(B(0, 1)) ^ e`, for the exponent `s = n e`, where `n` is the dimension. -/
+theorem addHaar_ball_rpow_of_finrank_mul_eq
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
+    (x : E) {r : ℝ} (hr : 0 < r) {e s : ℝ} (hs : (finrank ℝ E : ℝ) * e = s) :
+    mu (ball x r) ^ e = ENNReal.ofReal (r ^ s * mu.real (ball 0 1) ^ e) := by
+  rw [← ofReal_measureReal measure_ball_lt_top.ne,
+    ENNReal.ofReal_rpow_of_pos (Metric.measureReal_ball_pos mu x hr),
+    addHaar_real_ball_rpow_of_finrank_mul_eq mu x hr hs]
 
 /-- The factor `r μ (ball x r) ^ (-1 / q)` scales as `r ^ (1 - n / q)`, where `n` is the
 dimension. -/
