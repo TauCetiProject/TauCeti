@@ -159,11 +159,11 @@ theorem exists_quasipolynomial_of_prod_mul_mk_eq [Algebra ℚ R]
 end CommRing
 
 /-- **The degree of a quasipolynomial from the poles**: over a field of characteristic zero in which
-`X ^ N - 1` splits, let `∑ f(n) Xⁿ` be the fraction of `P` by `Q` in lowest terms, and let `f` agree
-at all large `n` with the quasipolynomial of quasiperiod `N` with constituents `c`. Then the
-constituents have degree less than `k` if and only if every root of `Q` has multiplicity at most
-`k`. So the largest multiplicity of a root of `Q` is one more than the degree of the
-quasipolynomial, and `Q` has no roots if the quasipolynomial is zero. -/
+`X ^ N - 1` splits, with `N ≠ 0`, let `∑ f(n) Xⁿ` be the fraction of `P` by `Q` in lowest terms, and
+let `f` agree at all large `n` with the quasipolynomial of quasiperiod `N` with constituents `c`.
+Then the constituents have degree less than `k` if and only if every root of `Q` has multiplicity at
+most `k`. So if the quasipolynomial is nonzero, the largest multiplicity of a root of `Q` is one
+more than its degree, and if it is zero, `Q` has no roots. -/
 theorem _root_.IsCoprime.forall_degree_constituent_lt_iff {K : Type*} [Field K] [CharZero K]
     {N : ℕ} [NeZero N] {f : ℕ → K} {P Q : K[X]} {c : ZMod N → K[X]} (hPQ : IsCoprime P Q)
     (hK : (Polynomial.X ^ N - 1 : K[X]).Splits) (hf : mk f * (Q : K⟦X⟧) = P)
