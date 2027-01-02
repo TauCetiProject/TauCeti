@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ei
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -49,6 +50,8 @@ integrals are eventually constant, and for `0 < ε < x` they are
 * `TauCeti.hasHilbertTransformAt_indicator_exp_neg`: both signs together, with the value written
   through `Ei` for `x > 0` and through `E₁` for `x < 0`.
 * `TauCeti.hasHilbertTransformAt_indicator_inv_one_add`: the one-sided reciprocal.
+* `TauCeti.integrableOn_inv_sub_smul_indicator_inv_one_add`: its truncated integrals converge
+  absolutely.
 
 ## References
 
@@ -142,6 +145,19 @@ theorem hasHilbertTransformAt_indicator_exp_neg {a : ℝ} (ha : 0 < a) :
     fun _ hx => hasHilbertTransformAt_indicator_exp_neg_of_neg ha hx⟩
 
 /-! ### The one-sided reciprocal -/
+
+/-- The truncated Hilbert integrals with `ε > 0` of the one-sided reciprocal converge absolutely at
+every point, since the one-sided reciprocal is square integrable. -/
+theorem integrableOn_inv_sub_smul_indicator_inv_one_add {ε : ℝ} (hε : 0 < ε) (x : ℝ) :
+    IntegrableOn (fun y ↦ (x - y)⁻¹ • (Ici (0 : ℝ)).indicator (fun t ↦ (1 + t)⁻¹) y)
+      {y : ℝ | ε < |x - y|} := by
+  have h := (memLp_two_one_add_norm_rpow_neg (V := ℝ) volume (r := 1) (by simp)).indicator
+    measurableSet_Ici.nullMeasurableSet (s := Ici 0)
+  have heq : (Ici (0 : ℝ)).indicator (fun t ↦ (1 + ‖t‖) ^ (-1 : ℝ)) =
+      (Ici (0 : ℝ)).indicator fun t ↦ (1 + t)⁻¹ :=
+    indicator_congr fun t ht ↦ by rw [Real.norm_of_nonneg ht, Real.rpow_neg_one]
+  rw [heq] at h
+  exact integrableOn_inv_sub_smul_of_memLp one_le_two ENNReal.ofNat_ne_top h x hε
 
 /-- The truncated Hilbert integral of the one-sided reciprocal is `π⁻¹` times the integral of
 `y ↦ (x - y)⁻¹ (1 + y)⁻¹` over `{y ≥ 0 | ε < |x - y|}`. -/

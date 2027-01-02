@@ -49,6 +49,12 @@ the principal value commutes with continuous linear maps
 agreeing on a punctured neighbourhood of `x` whose truncations converge absolutely for all
 sufficiently small positive cutoffs (`Filter.EventuallyEq.exists_hasHilbertTransformAt`).
 
+Two cases involve no cancellation at `x`. If `f(y) / (x - y)` is integrable over the line, the
+principal value is the absolutely convergent integral
+(`MeasureTheory.Integrable.hasHilbertTransformAt_of_inv_sub_smul`). If some truncated integral with
+`ε > 0` does not converge absolutely, the principal value is `0` by the convention for Bochner
+integrals (`TauCeti.hasHilbertTransformAt_zero_of_not_integrableOn`).
+
 For `0 ≤ ε`, folding the truncated integral along `y = x ∓ t` writes it as an integral of the
 odd difference of `f` around `x`:
 
@@ -383,6 +389,17 @@ theorem hasHilbertTransformAt_zero_of_not_completeSpace (hE : ¬CompleteSpace E)
   simp [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_def,
     integral_of_not_completeSpace hE]
 
+/-- If one truncated integral at `x` with `ε > 0` does not converge absolutely, then none with a
+smaller radius does. All of them are then `0` by the convention for Bochner integrals, and so is the
+principal value at `x`. -/
+theorem hasHilbertTransformAt_zero_of_not_integrableOn (hε : 0 < ε)
+    (hf : ¬IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) :
+    HasHilbertTransformAt f 0 x := by
+  refine hasHilbertTransformAt_iff_tendsto.2 (tendsto_const_nhds.congr' ?_)
+  filter_upwards [Ioo_mem_nhdsGT hε] with δ hδ
+  rw [hilbertTruncated_def, integral_undef fun h ↦ hf (IntegrableOn.mono_set h fun y hy ↦
+    hδ.2.trans hy), smul_zero]
+
 /-- The truncated Hilbert transform is additive on functions whose truncated integrals at `x`
 converge absolutely. -/
 theorem hilbertTruncated_add
@@ -463,13 +480,9 @@ theorem _root_.Filter.EventuallyEq.exists_hasHilbertTransformAt (hfg : f =ᶠ[�
     refine ⟨_, sub_add_cancel f g ▸ hsub.add hL ?_ hgi⟩
     filter_upwards [hf, hgi] with ε hfε hgε
     simpa only [Pi.sub_apply, Pi.sub_def, smul_sub] using hfε.sub hgε
-  · -- One divergent truncation makes all truncations at smaller `ε` divergent.
-    refine ⟨0, hasHilbertTransformAt_iff_tendsto.2 (tendsto_const_nhds.congr' ?_)⟩
-    obtain ⟨ε₀, hε₀, hpos⟩ :=
+  · obtain ⟨ε₀, hε₀, hpos⟩ :=
       ((not_eventually.1 hf).and_eventually (self_mem_nhdsWithin (a := (0 : ℝ)))).exists
-    filter_upwards [Ioo_mem_nhdsGT hpos] with ε hε
-    rw [hilbertTruncated_def, integral_undef fun h ↦ hε₀ (IntegrableOn.mono_set h fun y hy ↦
-      hε.2.trans hy), smul_zero]
+    exact ⟨0, hasHilbertTransformAt_zero_of_not_integrableOn hpos hε₀⟩
 
 /-! ### Continuous linear maps -/
 
@@ -510,6 +523,14 @@ theorem _root_.MeasureTheory.Integrable.tendsto_integral_hilbertTruncation
     simp [Real.dist_eq, abs_sub_comm y x]
   simp only [hset, setIntegral_univ] at hlim
   exact hlim
+
+/-- **The absolutely convergent case.** If `f(y) / (x - y)` is integrable over the line, the
+principal value at `x` is the absolutely convergent integral `π⁻¹ ∫ f(y) / (x - y) dy`. -/
+theorem _root_.MeasureTheory.Integrable.hasHilbertTransformAt_of_inv_sub_smul
+    (hf : Integrable fun y ↦ (x - y)⁻¹ • f y) :
+    HasHilbertTransformAt f (Real.pi⁻¹ • ∫ y, (x - y)⁻¹ • f y) x := by
+  simpa only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_def] using
+    (hf.tendsto_integral_hilbertTruncation x).const_smul Real.pi⁻¹
 
 /-- The Hilbert kernel preserves integrability on a positive truncation set. -/
 theorem _root_.MeasureTheory.IntegrableOn.inv_sub_smul_of_pos {ε : ℝ}
