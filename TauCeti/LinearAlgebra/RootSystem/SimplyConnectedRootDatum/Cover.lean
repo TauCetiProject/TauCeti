@@ -363,7 +363,8 @@ theorem corootSpan_sup_corootKer_flip_simplyConnectedProdTorus_eq_top :
   rintro ⟨y, z⟩ -
   have hy : ((y, 0) : _ × P.flip.corootKer) ∈ b.simplyConnectedProdTorus.corootSpan ℤ := by
     simpa [simplyConnectedProdTorus_def] using (b.simplyConnectedCover.prodTorusFst
-      (.id : Dual ℤ P.flip.corootKer →ₗ[ℤ] _)).coweightMap_mem_corootSpan (S := ℤ) (y := y) (by simp)
+      (.id : Dual ℤ P.flip.corootKer →ₗ[ℤ] _)).coweightMap_mem_corootSpan
+        (S := ℤ) (y := y) (by simp)
   have hz : ((0, z) : _ × P.flip.corootKer) ∈ b.simplyConnectedProdTorus.flip.corootKer :=
     mem_corootKer.2 fun i ↦ by simp [flip_coroot', root']
   simpa using Submodule.add_mem_sup hy hz

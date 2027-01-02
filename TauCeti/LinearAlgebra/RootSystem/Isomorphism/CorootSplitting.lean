@@ -13,7 +13,6 @@ import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrix
 import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.Flip
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.SimpleRoots
 
 /-!
