@@ -350,9 +350,12 @@ instance : NonAssocCommRing (operatorCommutant K a) :=
   NonUnitalSubringClass.nonAssocCommRingOfUnit (operatorCommutant K a)
     (one_mem_operatorCommutant K a) fun _ _ ↦ one_mul _
 
-/-- The unit of the operator commutant is the unit of the ambient algebra. -/
-@[simp]
-theorem coe_one_operatorCommutant : ((1 : operatorCommutant K a) : J) = 1 := (rfl)
+/-- The unit of the operator commutant is the unit of the ambient algebra.
+The general `NonUnitalSubringClass.coe_one_nonAssocCommRingOfUnit` already handles `simp`. -/
+@[norm_cast]
+theorem coe_one_operatorCommutant : ((1 : operatorCommutant K a) : J) = 1 :=
+  NonUnitalSubringClass.coe_one_nonAssocCommRingOfUnit (operatorCommutant K a)
+    (one_mem_operatorCommutant K a) fun _ _ ↦ one_mul _
 
 /-- The operator commutant of `a = ∑ i, a i • c i` with distinct `a i` is the sum of the spaces
 `J_1(c i)`. -/
