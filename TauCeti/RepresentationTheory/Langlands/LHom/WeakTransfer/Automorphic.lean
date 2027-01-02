@@ -143,8 +143,9 @@ theorem conj_automorphicSatakeSystems {j' : Langlands.LocalEmbeddings F}
       u v * ((j v).localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F) w *
         (u v)⁻¹) :
     (fun c v ↦ (c v).conj (hu v)) '' d.automorphicSatakeSystems hd j =
-      d.automorphicSatakeSystems hd j' :=
-  conj_satakeSystems hu
+      d.automorphicSatakeSystems hd j' := by
+  rw [automorphicSatakeSystems_def, automorphicSatakeSystems_def]
+  exact conj_satakeSystems hu
 
 end AdelicPoints.AutomorphicData
 
@@ -190,8 +191,8 @@ theorem glFunctorialityW_iff : φ.GLFunctorialityW hd hd' j ↔
 /-- **Functoriality depends only on the equivalence class** of the L-homomorphism. -/
 @[simp]
 theorem glFunctorialityW_smul_iff (g : WithConv (coordinateHopfAlgebra ℂ m →ₐ[ℂ] ℂ)) :
-    (g • φ).GLFunctorialityW hd hd' j ↔ φ.GLFunctorialityW hd hd' j :=
-  isWeaklyFunctorial_smul_iff g
+    (g • φ).GLFunctorialityW hd hd' j ↔ φ.GLFunctorialityW hd hd' j := by
+  rw [glFunctorialityW_iff, glFunctorialityW_iff, isWeaklyFunctorial_smul_iff]
 
 /-- **Functoriality does not depend on the embeddings `j v`** of separable closures, because the
 local Weil maps of two embeddings are conjugate by elements of `W_F`. -/
@@ -210,14 +211,15 @@ theorem glFunctorialityW_localEmbeddings_iff (j j' : LocalEmbeddings F) :
 along `ψ ∘ φ`. -/
 theorem GLFunctorialityW.comp (hψ : ψ.GLFunctorialityW hd' hd'' j)
     (hφ : φ.GLFunctorialityW hd hd' j) : (ψ.comp φ).GLFunctorialityW hd hd'' j :=
-  IsWeaklyFunctorial.comp hψ hφ
+  glFunctorialityW_iff.2 <| (glFunctorialityW_iff.1 hψ).comp (glFunctorialityW_iff.1 hφ)
 
 /-- **Functoriality along the identity of `GL_n`** holds, with `Π = π`, because an automorphic
 representation is spherical at almost all places. -/
 theorem glFunctorialityW_id :
     (LHom.id (1 : GlobalWeilGroup F →* Aut (coordinateHopfAlgebra ℂ n))).GLFunctorialityW
-      hd hd j :=
-  isWeaklyFunctorial_id_iff.2 fun _ hc ↦ eventually_nonempty_of_mem_satakeSystems hc
+      hd hd j := by
+  rw [glFunctorialityW_iff, isWeaklyFunctorial_id_iff, automorphicSatakeSystems_def]
+  exact fun _ hc ↦ eventually_nonempty_of_mem_satakeSystems hc
 
 /-- **The image of a Satake class along a functorial L-homomorphism is semisimple** at almost all
 places, because it is the Satake class of an automorphic representation. An admissible
@@ -227,10 +229,11 @@ theorem GLFunctorialityW.eventually_isSemisimple_mapConjClass (h : φ.GLFunctori
     {c : GLLocalClasses n j} (hc : c ∈ d.automorphicSatakeSystems hd j) :
     ∀ᶠ v in cofinite, ∃ hσ hτ hφ, (c v hσ).Nonempty ∧
       ∀ x ∈ c v hσ, ((φ.atPlace hσ hτ hφ).mapConjClass x).IsSemisimple := by
-  obtain ⟨_, hd, hcd⟩ := isWeaklyFunctorial_iff.1 (glFunctorialityW_iff.1 h) c hc
-  filter_upwards [isWeakTransfer_iff.1 hcd] with v hv
+  obtain ⟨c', hc', hcc'⟩ := isWeaklyFunctorial_iff.1 (glFunctorialityW_iff.1 h) c hc
+  rw [automorphicSatakeSystems_def] at hc'
+  filter_upwards [isWeakTransfer_iff.1 hcc'] with v hv
   obtain ⟨hσ, hτ, hφ, hne, hm⟩ := isLocalTransfer_iff_exists.1 hv
-  exact ⟨hσ, hτ, hφ, hne, fun x hx ↦ isSemisimple_of_mem_satakeSystems hd (hm hx)⟩
+  exact ⟨hσ, hτ, hφ, hne, fun x hx ↦ isSemisimple_of_mem_satakeSystems hc' (hm hx)⟩
 
 /-- **Functoriality for general linear groups is the existence of weak lifts.** It holds along `φ`
 exactly if for every automorphic representation `π` of `GL_n(𝔸_F)` there is an automorphic
@@ -256,7 +259,8 @@ theorem glFunctorialityW_iff_forall_exists_isWeakLift :
             (((d'.automorphicFormsAction hd').submodule U' hU').quotient
               T' hT').matrixRepresentation := by
   simp only [← mk_eq_weilFrobenius_iff, ← isWeakTransfer_satakeClasses_iff]
-  rw [glFunctorialityW_iff, isWeaklyFunctorial_iff]
+  rw [glFunctorialityW_iff, isWeaklyFunctorial_iff, automorphicSatakeSystems_def,
+    automorphicSatakeSystems_def]
   constructor
   · intro h U hU T hT hX
     obtain ⟨_, hc, hXY⟩ := h _ (mem_satakeSystems_iff.2 ⟨U, hU, T, hT, hX, rfl⟩)
