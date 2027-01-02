@@ -188,24 +188,31 @@ theorem exists_forall_add_continuousValue_mem_floerPairsOfPants
     (by simpa using hyper 0)
     (tendstoUniformly_add_continuousValue_comp_positiveEndChart hp hpt x r (hwy r))
 
-/-- **Small Sobolev perturbations of Floer pairs of pants.** Let `K` be equal to `H_q(t) dt` beyond
-`T₀` on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the perturbation and `J(z, x)` be
-smooth on `S × V`, for `S = ℂ ∖ {0, 1}`, with `J(z, x)` tamed by `ω` for `x` in the compact set `B`.
-Suppose that beyond `T₀` the structures `J(z, x)` read in the positive end chart `φ'_r` of every end
-are `J_r(t, x)`, that the suspended Hamiltonian vector field of every end Hamiltonian `H'_r`
-(`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschitz, so that its evolution is defined,
-and that every `1`-periodic orbit in `B` of every `H'_r` is nondegenerate.
+/-- **Small Sobolev perturbations of Floer pairs of pants.** Let `(K₀, J₀)` and `(K, J)` be two
+data on `S = ℂ ∖ {0, 1}` with the same ends. That is, let `K₀` and `K` both be equal to `H_q(t) dt`
+beyond `T₀` on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the structures
+`J₀(z, x)` and `J(z, x)` read in the positive end chart `φ'_r` of every end both be `J_r(t, x)`
+beyond `T₀`. Let the perturbations and structures be smooth on `S × V`, with `J(z, x)` tamed by
+`ω` for `x` in the compact set `B`. Suppose that the suspended Hamiltonian vector field of every
+end Hamiltonian `H'_r` (`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschitz, so that its
+evolution is defined, and that every `1`-periodic orbit in `B` of every `H'_r` is nondegenerate.
+Only the taming of `J` is needed: on the ends, where `w` is used, `J₀` agrees with `J`.
 
-Let `w` be a Floer pair of pants in `B` whose loops along every end `r` converge uniformly to `y_r`,
-and let `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_0(S, V)`, `2 < p < ∞`. If `w + ξ` takes values in `B` on `S`
-and solves the Floer equation in the orthonormal frame almost everywhere, then `w + ξ` is a Floer
-pair of pants in `B` with the same actions at the ends as `w`, of some finite energy, and its loops
-along every end `r` converge uniformly to `y_r`. -/
-theorem exists_add_continuousValue_mem_floerPairsOfPants
+Let `w` be a Floer pair of pants for `(K₀, J₀)` in `B` whose loops along every end `r` converge
+uniformly to `y_r`, and let `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_0(S, V)`, `2 < p < ∞`. If `w + ξ` takes
+values in `B` on `S` and solves the Floer equation of `(K, J)` in the orthonormal frame almost
+everywhere, then `w + ξ` is a Floer pair of pants for `(K, J)` in `B` with the same actions at the
+ends as `w`, of some finite energy, and its loops along every end `r` converge uniformly to `y_r`.
+The two data may agree: then `w` and `w + ξ` solve the same equation. -/
+theorem exists_add_continuousValue_mem_floerPairsOfPants {K₀ : ℂ → V → ℂ →L[ℝ] ℝ}
+    {J₀ : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hKH₀ : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K₀ w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
     (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x))
+    (hJeq₀ : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J₀ (positiveEndChart r ζ) = Je r ζ.2)
     (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
     {L : Puncture → ℝ≥0}
     (hL : ∀ r, LipschitzWith (L r)
@@ -214,6 +221,14 @@ theorem exists_add_continuousValue_mem_floerPairsOfPants
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
       (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
         (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
+    (hKs₀ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K₀ (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt₀ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K₀ (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ₀ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J₀ p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
     (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (thricePuncturedSphereReal ×ˢ univ))
     (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
@@ -223,7 +238,7 @@ theorem exists_add_continuousValue_mem_floerPairsOfPants
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
-    {E : ℝ} {a : Puncture → ℝ} {w : ℝ × ℝ → V} (hw : w ∈ ω.floerPairsOfPants K J H B E a)
+    {E : ℝ} {a : Puncture → ℝ} {w : ℝ × ℝ → V} (hw : w ∈ ω.floerPairsOfPants K₀ J₀ H B E a)
     {y : Puncture → ℝ → V}
     (hwy : ∀ r, TendstoUniformly (fun s t ↦ (w ∘ positiveEndChart r) (s, t)) (y r) atTop)
     {x : W1p V thricePuncturedSphereReal cylindricalWeight p}
@@ -247,8 +262,8 @@ theorem exists_add_continuousValue_mem_floerPairsOfPants
         ((fun z ↦ w z + continuousValue p hasBoundedGeometry_cylindricalWeight x z) ∘
           positiveEndChart r) (s, t)) (y r) atTop := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hws := (contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ
-    hw).of_le (hle (n := 1))
+  have hws := (contDiffOn_of_mem_floerPairsOfPants (hKs₀.of_le (by simp)) (hKt₀.of_le (by simp))
+    hJ₀ hw).of_le (hle (n := 1))
   -- By elliptic regularity `w + ξ` is a smooth solution.
   obtain ⟨hus, hufl⟩ :=
     contDiffOn_and_floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal
@@ -259,17 +274,18 @@ theorem exists_add_continuousValue_mem_floerPairsOfPants
       (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t)) t) ∧
         ω.hamiltonianAction (positiveEndHamiltonian H r) (y r) = a r := by
     obtain ⟨⟨y', -, hy, -, hwy', hya⟩, -⟩ :=
-      exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
-        (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hw
+      exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH₀ r) (hH r) hB
+        (hJet r) (hJeq₀ r) (hL r) (hnd r) hKs₀ hKt₀ hJ₀ hw
     obtain rfl : y r = y' :=
       funext fun t ↦ tendsto_nhds_unique ((hwy r).tendsto_at t) (hwy'.tendsto_at t)
     exact ⟨hy, hya⟩
   obtain ⟨E', hE'⟩ := exists_forall_add_continuousValue_mem_floerPairsOfPants hKH hH hB hJt hJeq
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
     fun r ↦ (hya r).1
+  -- The derivative of `w` converges along the ends, where the two data agree.
   obtain ⟨κ, hκ, C, hC⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants
-      hKH hH hB hJet hJeq hL hnd hKs hKt hJ hw hwy
+      hKH₀ hH hB hJet hJeq₀ hL hnd hKs₀ hKt₀ hJ₀ hw hwy
   have hmem := hE' hp hpt hws hwy (fun r ↦ Metric.tendstoUniformly_iff.2 fun ε hε ↦
     (hC.and ((Real.tendsto_const_mul_exp_neg_mul_atTop C hκ).eventually_lt_const hε)).mono
       fun s hs t ↦ (dist_zero_left _).trans_lt <|

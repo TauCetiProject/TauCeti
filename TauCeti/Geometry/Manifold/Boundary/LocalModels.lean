@@ -163,24 +163,14 @@ theorem exists_chartedSpace_euclideanHalfSpace_one_boundary_eq (hF : Module.finr
       (e ⟨0, left_mem_Ico.2 hε⟩ : X) = x)
     (hX : ∀ x ∉ B, ∃ N ∈ 𝓝 x, ∃ V : Set F, IsOpen V ∧ Nonempty (V ≃ₜ N)) :
     ∃ _ : ChartedSpace (EuclideanHalfSpace 1) X, (𝓡∂ 1).boundary X = B := by
-  have hc (x : X) : ∃ c : OpenPartialHomeomorph X (EuclideanHalfSpace 1),
-      x ∈ c.source ∧ ((c x).val 0 = 0 ↔ x ∈ B) := by
-    by_cases hxB : x ∈ B
-    · obtain ⟨N, hN, ε, hε, e, hex⟩ := hB x hxB
-      obtain ⟨c, hxc, hcx⟩ := exists_openPartialHomeomorph_coord_eq_zero hN hε e hex
-      exact ⟨c, hxc, iff_of_true hcx hxB⟩
-    · obtain ⟨N, hN, V, hV, ⟨e⟩⟩ := hX x hxB
-      obtain ⟨c, hxc, hcx⟩ := exists_openPartialHomeomorph_coord_pos hF hN hV e
-      exact ⟨c, hxc, iff_of_false hcx.ne' hxB⟩
-  choose c hxc hcB using hc
-  let C : ChartedSpace (EuclideanHalfSpace 1) X :=
-    { atlas := range c
-      chartAt := c
-      mem_chart_source := hxc
-      chart_mem_atlas := mem_range_self }
-  refine ⟨C, Set.ext fun x ↦ ?_⟩
-  rw [ModelWithCorners.mem_boundary_euclideanHalfSpace_one_iff (hxc x)]
-  exact hcB x
+  refine TauCeti.exists_chartedSpace_euclideanHalfSpace_boundary_eq fun x ↦ ?_
+  by_cases hxB : x ∈ B
+  · obtain ⟨N, hN, ε, hε, e, hex⟩ := hB x hxB
+    obtain ⟨c, hxc, hcx⟩ := exists_openPartialHomeomorph_coord_eq_zero hN hε e hex
+    exact ⟨c, hxc, iff_of_true hcx hxB⟩
+  · obtain ⟨N, hN, V, hV, ⟨e⟩⟩ := hX x hxB
+    obtain ⟨c, hxc, hcx⟩ := exists_openPartialHomeomorph_coord_pos hF hN hV e
+    exact ⟨c, hxc, iff_of_false hcx.ne' hxB⟩
 
 /-- A homeomorphism `[0, ε) ≃ₜ N` sending `0` to `x` gives an injective path from `x` on
 `[0, ε / 2]`. At each positive time `s` it is the homeomorphism, so a function strictly monotone

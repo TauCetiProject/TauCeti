@@ -231,6 +231,12 @@ theorem orthonormalJet_eq_inv_sqrt_smul_jet {z : ℝ × ℝ} (hz : 0 < ρ z) (ξ
   rw [orthonormalJet_apply, jet_apply, Prod.smul_mk, Prod.smul_mk,
     inv_smul_smul₀ (Real.sqrt_pos.2 hz).ne']
 
+/-- The orthonormal jet of the zero map vanishes. -/
+@[simp]
+theorem orthonormalJet_zero (ρ : ℝ × ℝ → ℝ) : orthonormalJet ρ (0 : ℝ × ℝ → V) = 0 := by
+  funext z
+  simp [orthonormalJet]
+
 variable {ξ η : ℝ × ℝ → V}
 
 /-- The orthonormal jet is additive on differentiable maps. -/

@@ -108,20 +108,12 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 data on the pair of pants: reference maps in a bounded set suffice, and the regularity of the
 conformal Floer section of the data at one parameter comes from uniform `C^n` bounds. -/
 private theorem frequently_nhds_zero_forall_surjective_of_truncated [FiniteDimensional ℝ P]
-    {O : Set P} (hO : IsOpen O) {p₀ : P} (hp₀ : p₀ ∈ O) {χ : P → ℝ}
-    (hχ : ContDiffOn ℝ (⊤ : ℕ∞) χ O)
+    {O : Set P} {p₀ : P} {χ : P → ℝ} (hχ : ContDiffOn ℝ (⊤ : ℕ∞) χ O)
     {C : Compacts ((ℝ × ℝ) × F)} (hCS : (C : Set ((ℝ × ℝ) × F)) ⊆ thricePuncturedSphereReal ×ˢ univ)
     {J' : P → ℝ × ℝ → F → F →L[ℝ] F} {Ks' Kt' : P → ℝ × ℝ → F → ℝ}
-    (hJ' : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry J'))
-      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    (hKs' : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Ks'))
-      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    (hKt' : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Kt'))
-      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    (h0 : ∀ z ∉ thricePuncturedSphereReal, J' p₀ z = 0 ∧ Ks' p₀ z = 0 ∧ Kt' p₀ z = 0)
-    {Z : Set (ℝ × ℝ)} (hZ : IsCompact Z) (hZS : Z ⊆ thricePuncturedSphereReal)
-    (heq : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, z ∉ Z →
-      J' p z = J' p₀ z ∧ Ks' p z = Ks' p₀ z ∧ Kt' p z = Kt' p₀ z)
+    {Z : Set (ℝ × ℝ)}
+    (hfam : ∀ n, IsCompactlyVaryingFloerFamily ω thricePuncturedSphereReal cylindricalWeight Z O
+      p₀ n J' Ks' Kt')
     (hJJ : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ y,
       J' p z y ∘L J' p z y = -ContinuousLinearMap.id ℝ F)
     {M : ℝ} (hM : ∀ z y, ‖J' p₀ z y‖ ≤ M)
@@ -131,8 +123,7 @@ private theorem frequently_nhds_zero_forall_surjective_of_truncated [FiniteDimen
     {ι : Type*} [Countable ι] {w : ι → ℝ × ℝ → F} (hB : IsCompact B)
     (hwB : ∀ i, MapsTo (w i) thricePuncturedSphereReal B)
     (hw : ∀ i, ContDiffOn ℝ 1 (w i) thricePuncturedSphereReal)
-    (hwd : ∀ i, ∃ C, ∀ z ∈ thricePuncturedSphereReal,
-      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (w i) z (0, 1)‖ ≤ C)
+    (hwd : ∀ i, ∃ C, ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (w i) z (0, 1)‖ ≤ C)
     {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 2 < r) (hrt : r ≠ ∞)
     (hwF : ∀ i, MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ •
       ω.floerOperator (J' p₀) (Ks' p₀) (Kt' p₀) (w i) z) r
@@ -150,37 +141,7 @@ private theorem frequently_nhds_zero_forall_surjective_of_truncated [FiniteDimen
   set S := thricePuncturedSphereReal
   have hSo : IsOpen S := isOpen_thricePuncturedSphereReal
   have hle (n : ℕ) : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨hJd, ⟨K, hK⟩, -⟩ := ((hJu 1).isUniformlyC1On one_ne_zero)
-    |>.forall_hasFDerivAt_and_exists_norm_fderiv_le_and_uniformEquicontinuous fun z hz ↦ (h0 z hz).1
-  obtain ⟨hGd, ⟨L, hL⟩, -⟩ := ((hGu 1).isUniformlyC1On one_ne_zero)
-    |>.forall_hasFDerivAt_and_exists_norm_fderiv_le_and_uniformEquicontinuous fun z hz ↦ by
-      ext1 y
-      simp [floerConformalZerothOrder_def, floerZerothOrder_def, h0 z hz]
-  have hfam (m : ℕ) :
-      IsCompactlyVaryingFloerFamily ω S cylindricalWeight Z O p₀ m J' Ks' Kt' :=
-    { isOpen := hO
-      base_mem := hp₀
-      isCompact := hZ
-      subset := hZS
-      contDiffOn_structure := hJ'.of_le (mod_cast hle (m + 1))
-      contDiffOn_ds := hKs'.of_le (mod_cast hle (m + 2))
-      contDiffOn_dt := hKt'.of_le (mod_cast hle (m + 2))
-      eq_base := heq
-      exists_norm_le := ⟨M, hM⟩
-      exists_lipschitzWith_structure := ⟨K, fun z ↦
-        lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJd z y).differentiableAt) (hK z)⟩
-      exists_lipschitzWith_zerothOrder := ⟨L, fun z ↦
-        lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hGd z y).differentiableAt) (hL z)⟩ }
-  -- The complement of the pair of pants is finite.
-  have hwd' (i : ι) : ∃ C, ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (w i) z (0, 1)‖ ≤ C := by
-    obtain ⟨C, hC⟩ := hwd i
-    obtain ⟨C', hC'⟩ := (finite_compl_thricePuncturedSphereReal.image
-      fun z ↦ ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (w i) z (0, 1)‖).bddAbove
-    refine ⟨C ⊔ C', fun z ↦ ?_⟩
-    by_cases hz : z ∈ S
-    · exact (hC z hz).trans le_sup_left
-    · exact (hC' (mem_image_of_mem _ hz)).trans le_sup_right
-  choose C' hC' using hwd'
+  choose C' hC' using hwd
   obtain ⟨R, hR⟩ := hB.isBounded.exists_norm_le
   have hρ := hasBoundedGeometry_cylindricalWeight
   exact frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator_of_ne_zero
@@ -199,33 +160,24 @@ private theorem frequently_nhds_zero_forall_surjective_of_truncated [FiniteDimen
 over a compact set only, then the Floer operator of the unperturbed data at another parameter `p₀`
 vanishes along `w` off a compact set, so it lies in every `Lᵖ` in the orthonormal frame. -/
 private theorem memLp_inv_sqrt_smul_floerOperator_of_forall_floerOperator_eq_zero {O : Set P}
-    {p₀ p : P} (hp₀ : p₀ ∈ O) (hp : p ∈ O) {C : Compacts ((ℝ × ℝ) × F)}
+    {p₀ p : P} (hp : p ∈ O) {C : Compacts ((ℝ × ℝ) × F)}
     (hCS : (C : Set ((ℝ × ℝ) × F)) ⊆ thricePuncturedSphereReal ×ˢ univ)
     {J' : P → ℝ × ℝ → F → F →L[ℝ] F} {Ks' Kt' : P → ℝ × ℝ → F → ℝ}
-    (hJ' : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry J'))
-      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    (hKs' : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Ks'))
-      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    (hKt' : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Kt'))
-      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    {Z : Set (ℝ × ℝ)} (hZ : IsCompact Z) (hZS : Z ⊆ thricePuncturedSphereReal)
-    (heq : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, z ∉ Z →
-      J' p z = J' p₀ z ∧ Ks' p z = Ks' p₀ z ∧ Kt' p z = Kt' p₀ z)
+    {Z : Set (ℝ × ℝ)}
+    (hfam : IsCompactlyVaryingFloerFamily ω thricePuncturedSphereReal cylindricalWeight Z O p₀ 0
+      J' Ks' Kt')
     {c : ℝ} {h : 𝓓_{C}((ℝ × ℝ) × F, ℝ)} {w : ℝ × ℝ → F}
     (hw : ContDiffOn ℝ 1 w thricePuncturedSphereReal)
     (hw0 : ∀ z ∈ thricePuncturedSphereReal,
       ω.floerOperator (J' p) (fun z y ↦ Ks' p z y + c * h (z, y)) (Kt' p) w z = 0) (r : ℝ≥0∞) :
     MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator (J' p₀) (Ks' p₀) (Kt' p₀) w z) r
       (areaMeasure thricePuncturedSphereReal cylindricalWeight) := by
-  have hs : MapsTo (Prod.mk p₀) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
-    fun _ ↦ mk_mem_prod hp₀
+  obtain ⟨hJ', hKs', hKt'⟩ := hfam.contDiffOn_apply hfam.base_mem
   refine ω.memLp_inv_sqrt_smul_floerOperator_of_eq_zero_of_notMem isWeight_cylindricalWeight
-    (hZ.union (C.isCompact.image continuous_fst))
-    (union_subset hZS (image_subset_iff.2 fun _ hz ↦ (hCS hz).1))
-    (hJ'.comp_prodMap_prodMk_right hs).continuousOn
-    ((hKs'.comp_prodMap_prodMk_right hs).of_le (mod_cast le_top))
-    ((hKt'.comp_prodMap_prodMk_right hs).of_le (mod_cast le_top)) hw (fun z hz hzZ ↦ ?_) r
-  obtain ⟨h₁, h₂, h₃⟩ := heq p hp z hz fun h ↦ hzZ (.inl h)
+    (hfam.isCompact.union (C.isCompact.image continuous_fst))
+    (union_subset hfam.subset (image_subset_iff.2 fun _ hz ↦ (hCS hz).1)) hJ'.continuousOn
+    (hKs'.of_le (by norm_num)) (hKt'.of_le (by norm_num)) hw (fun z hz hzZ ↦ ?_) r
+  obtain ⟨h₁, h₂, h₃⟩ := hfam.eq_base p hp z hz fun h ↦ hzZ (.inl h)
   rw [← hw0 z hz]
   refine ω.floerOperator_congr_data w h₁.symm (funext fun y ↦ ?_) h₃.symm
   rw [h.zero_on_compl fun hy ↦ hzZ (.inr ⟨_, hy, rfl⟩), ← h₂]
@@ -237,25 +189,6 @@ section Solutions
 
 variable {K₁ K₂ : ℂ → F → ℂ →L[ℝ] ℝ} {J J₂ : ℝ × ℝ → F → AlmostComplexStructure F}
   {J' : ℝ × ℝ → F → F →L[ℝ] F} {Ks' Kt' : ℝ × ℝ → F → ℝ}
-
-/-- Floer data that agree near `B` with the data `(J, K₁)` have the same Floer operator along maps
-into `B`, so Floer pairs of pants in `B` solve the Floer equation of either. -/
-private theorem floerOperator_eq_zero_of_mem_floerPairsOfPants
-    (hag : ∀ᶠ y in 𝓝ˢ B, ∀ z ∈ thricePuncturedSphereReal,
-      J' z y = (J z y).toLinearMap.toContinuousLinearMap ∧
-        Ks' z y = K₁ (Complex.equivRealProdCLM.symm z) y 1 ∧
-        Kt' z y = K₁ (Complex.equivRealProdCLM.symm z) y Complex.I)
-    {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → F} (hu : u ∈ ω.floerPairsOfPants K₁ J H B E a)
-    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) : ω.floerOperator J' Ks' Kt' u z = 0 := by
-  have hy := (eventually_nhdsSet_iff_forall.1 hag _ (mapsTo_of_mem_floerPairsOfPants hu hz)).mono
-    fun y h ↦ h z hz
-  rw [ω.floerOperator_congr_data_of_eventuallyEq u
-    (J' := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (Ks' := fun z x ↦ K₁ (Complex.equivRealProdCLM.symm z) x 1)
-    (Kt' := fun z x ↦ K₁ (Complex.equivRealProdCLM.symm z) x Complex.I)
-    hy.self_of_nhds.1 (hy.mono fun y h ↦ h.2.1) (hy.mono fun y h ↦ h.2.2),
-    floerOperator_eq_zero_iff]
-  exact isComplexLinearMap_of_mem_floerPairsOfPants hu hz
 
 variable
   (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
@@ -284,15 +217,10 @@ include hH hB hJeq hL hnd hJ hJc hKH₁ hKs₁ hKt₁
 `∂t`. -/
 private theorem exists_forall_norm_inv_sqrt_smul_fderiv_apply_le {E : ℝ} {a : Puncture → ℝ}
     {u : ℝ × ℝ → F} (hu : u ∈ ω.floerPairsOfPants K₁ J H B E a) :
-    ∃ C, ∀ z ∈ thricePuncturedSphereReal,
-      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ C := by
-  obtain ⟨C, hC⟩ :=
-    exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPairsOfPants hKH₁ hH hB
-      (fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames
-        (fun z hz x _ ↦ (hJc z hz x).tames) (hJeq r)) hJeq hL hnd hKs₁ hKt₁ hJ hu
-  refine ⟨C, fun z hz ↦ (ContinuousLinearMap.le_opNorm
-    ((√(cylindricalWeight z))⁻¹ • fderiv ℝ u z) (0, 1)).trans ?_⟩
-  simpa using hC z hz
+    ∃ C, ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ C :=
+  exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_apply_le_of_mem_floerPairsOfPants hKH₁
+    hH hB (fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames
+      (fun z hz x _ ↦ (hJc z hz x).tames) (hJeq r)) hJeq hL hnd hKs₁ hKt₁ hJ hu (0, 1)
 
 /-- Let `(J', Ks', Kt')` be data that agree with `(J, K₁)` near `B`. A Floer pair of pants `u` in
 `B` for `(J, K₁)` is a conformal Floer solution of these data at finite `W^{1,p}` distance from a
@@ -333,9 +261,10 @@ private theorem isConformalFloerSolution_of_mem_floerPairsOfPants
     { contDiffAt := fun z hz ↦ hu₂.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
       exists_ae_eq_orthonormalJet := ⟨⟨_, toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt
         (hu₂.sub hw₂) hj⟩, hj.coeFn_toLp⟩
-      exists_bound := exists_forall_norm_inv_sqrt_smul_fderiv_apply_le hH hB hJeq hL hnd hJ hJc hKH₁
-        hKs₁ hKt₁ hu
-      floerOperator_eq_zero := fun z hz ↦ floerOperator_eq_zero_of_mem_floerPairsOfPants hag hu hz }
+      exists_bound := (exists_forall_norm_inv_sqrt_smul_fderiv_apply_le hH hB hJeq hL hnd hJ hJc
+        hKH₁ hKs₁ hKt₁ hu).imp fun _ h z _ ↦ h z
+      floerOperator_eq_zero := fun z hz ↦
+        floerOperator_eq_zero_of_eventually_nhdsSet_eq_of_mem_floerPairsOfPants hag hu hz }
 
 /-- Along the ends, a Floer pair of pants converges to one-periodic orbits in `B`. -/
 private theorem exists_periodicOrbitsIn_tendstoUniformly_of_mem_floerPairsOfPants {E : ℝ}
@@ -524,44 +453,6 @@ private theorem surjective_floerPairOfPantsExtendedOperator_of_isConformalFloerS
         (hag.mono fun y h ↦ h p₁) (hJeq p₂ hp₂) (hJ.comp_prodMap_prodMk_right (hs hp₂))
         (hJc p₂ hp₂) hKH₂ hKs₂ hKt₂ hqt hu hw huy hwy
 
-omit hω hO hL hnd hJc in
-/-- The truncation of a family of data: the almost complex structures are again almost complex
-structures, and the truncated data vary with the parameter only over the compact core of the pair of
-pants. -/
-private theorem exists_truncated_family :
-    ∃ (J' : P → ℝ × ℝ → F → F →L[ℝ] F) (Ks' Kt' : P → ℝ × ℝ → F → ℝ),
-      (ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry J')) ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ) ∧
-        ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Ks'))
-          ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ) ∧
-        ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Kt'))
-          ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ)) ∧
-      (∀ p, ∀ z ∉ thricePuncturedSphereReal, J' p z = 0 ∧ Ks' p z = 0 ∧ Kt' p z = 0) ∧
-      (∀ᶠ y in 𝓝ˢ B, ∀ p, ∀ z ∈ thricePuncturedSphereReal,
-        J' p z y = (J p z y).toLinearMap.toContinuousLinearMap ∧
-          Ks' p z y = K p (Complex.equivRealProdCLM.symm z) y 1 ∧
-          Kt' p z y = K p (Complex.equivRealProdCLM.symm z) y Complex.I) ∧
-      (∀ p₀ ∈ O, ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal,
-        z ∉ Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2) →
-          J' p z = J' p₀ z ∧ Ks' p z = Ks' p₀ z ∧ Kt' p z = Kt' p₀ z) ∧
-      (∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ y,
-        J' p z y ∘L J' p z y = -ContinuousLinearMap.id ℝ F) ∧
-      ∀ p ∈ O, (∃ C, ∀ z y, ‖J' p z y‖ ≤ C) ∧
-        ∀ n, IsUniformlyContDiffOn n thricePuncturedSphereReal univ (J' p) ∧
-          IsUniformlyContDiffOn n thricePuncturedSphereReal univ
-            (ω.floerConformalZerothOrder cylindricalWeight (J' p) (Ks' p) (Kt' p)) := by
-  obtain ⟨J', Ks', Kt', hJ', hKs', hKt', h0, hag, hJr, hJK, hu⟩ :=
-    ω.exists_pairOfPantsFamily_eventually_nhdsSet_eq_and_isUniformlyContDiffOn hKH hH
-      (J := fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
-      (Je := fun r t y ↦ (Je r t y).toLinearMap.toContinuousLinearMap)
-      (fun p hp r ζ hζ ↦ by simp only [hJeq p hp r ζ hζ]) hKs hKt hJ hB
-  refine ⟨J', Ks', Kt', ⟨hJ', hKs', hKt'⟩, h0, hag, fun p₀ hp₀ p hp z hz hzT ↦ ?_,
-    fun p _ z hz y ↦ ?_, hu⟩
-  · obtain ⟨h₁, h₂⟩ := pairOfPantsFamily_eq_of_notMem_truncation hKH hJeq hp hp₀ hz hzT
-    exact hJK p p₀ z (by simp only [h₁]) h₂
-  · obtain ⟨y', hy'⟩ := hJr p z hz (mem_range_self y)
-    simpa only [← hy', ContinuousLinearMap.mul_def, ContinuousLinearMap.one_def] using
-      (J p z y').toContinuousLinearMap_mul_self
-
 variable [FiniteDimensional ℝ P] {χ : P → ℝ} (hχ : ContDiffOn ℝ (⊤ : ℕ∞) χ O)
   {C : Compacts ((ℝ × ℝ) × F)} (hCS : (C : Set ((ℝ × ℝ) × F)) ⊆ thricePuncturedSphereReal ×ˢ univ)
   {z₀ : ℝ × ℝ} (hz₀ : z₀ ∈ thricePuncturedSphereReal)
@@ -580,8 +471,8 @@ private theorem frequently_nhds_zero_forall_surjective_of_ne_zero :
   obtain ⟨T₁, hT, hT₁⟩ :=
     exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm_and_contDiffOn hKH hKs hKt
       hχ hCS
-  obtain ⟨J', Ks', Kt', ⟨hJ', hKs', hKt'⟩, h0, hag, heq, hJJ, hu⟩ :=
-    exists_truncated_family hKH hH hB hJeq hKs hKt hJ
+  obtain ⟨J', Ks', Kt', hag, hJJ, hfam, hu⟩ :=
+    ω.exists_isCompactlyVaryingFloerFamily_eventually_nhdsSet_eq hO hKH hH hJeq hKs hKt hJ hB
   let Kh (h : 𝓓_{C}((ℝ × ℝ) × F, ℝ)) : P → ℂ → F → ℂ →L[ℝ] ℝ := fun p w x ↦
     K p w x + perturbationOfComponents (fun z x ↦ χ p * h (z, x)) 0 w x
   have hagh (h) : ∀ᶠ y in 𝓝ˢ B, ∀ p, ∀ z ∈ thricePuncturedSphereReal,
@@ -606,19 +497,18 @@ private theorem frequently_nhds_zero_forall_surjective_of_ne_zero :
         hnd (hJ₁ hp) (hJc p hp) (hKHh h p hp) (hKs₁ h hp) (hKt₁ h hp) hu)
   have := hRc.to_subtype
   choose g p' hp' E₀ a₀ hw using fun i : R ↦ hR i.property
-  have hZ := isCompact_preimage_truncation (max T₀ 2)
-  have hZS := preimage_truncation_subset_thricePuncturedSphereReal (max T₀ 2)
-  refine (frequently_nhds_zero_forall_surjective_of_truncated hO hp₀ hχ hCS hJ' hKs' hKt' (h0 p₀)
-    hZ hZS (heq p₀ hp₀) hJJ (hu p₀ hp₀).1.choose_spec (fun n ↦ ((hu p₀ hp₀).2 n).1)
+  refine (frequently_nhds_zero_forall_surjective_of_truncated hχ hCS (hfam p₀ hp₀) hJJ
+    (hu p₀ hp₀).1.choose_spec (fun n ↦ ((hu p₀ hp₀).2 n).1)
     (fun n ↦ ((hu p₀ hp₀).2 n).2) hB (fun i ↦ mapsTo_of_mem_floerPairsOfPants (hw i))
     (fun i ↦ contDiffOn_one_of_mem_floerPairsOfPants (hw i))
     (fun i ↦ exists_forall_norm_inv_sqrt_smul_fderiv_apply_le hH hB (hJeq₁ _ (hp' i)) hL hnd
       (hJ₁ (hp' i)) (hJc _ (hp' i)) (hKHh _ _ (hp' i)) (hKs₁ _ (hp' i)) (hKt₁ _ (hp' i)) (hw i))
     (r := 4) (by norm_num) ENNReal.ofNat_ne_top
-    (fun i ↦ memLp_inv_sqrt_smul_floerOperator_of_forall_floerOperator_eq_zero hp₀ (hp' i) hCS hJ'
-      hKs' hKt' hZ hZS (heq p₀ hp₀) (contDiffOn_one_of_mem_floerPairsOfPants (hw i)) (fun z hz ↦
-        floerOperator_eq_zero_of_mem_floerPairsOfPants ((hagh (g i)).mono fun y h ↦ h (p' i)) (hw i)
-          hz) 4) fun i ↦ n i).mono fun h hh p hp hχp E a u hu ↦ ?_
+    (fun i ↦ memLp_inv_sqrt_smul_floerOperator_of_forall_floerOperator_eq_zero (hp' i) hCS
+      (hfam p₀ hp₀ 0) (contDiffOn_one_of_mem_floerPairsOfPants (hw i)) (fun z hz ↦
+        floerOperator_eq_zero_of_eventually_nhdsSet_eq_of_mem_floerPairsOfPants
+          ((hagh (g i)).mono fun y h ↦ h (p' i)) (hw i) hz) 4)
+    fun i ↦ n i).mono fun h hh p hp hχp E a u hu ↦ ?_
   obtain ⟨w, hwR, y, hy, huy, hwy, hny⟩ := hn u ⟨h, p, hp, E, a, hu⟩
   exact surjective_floerPairOfPantsExtendedOperator_of_isConformalFloerSolution_imp hω hO (hKHh h)
     hH hB hJeq₁ hL hnd (hKsh h) (hKth h) hJ hJc hHs (hagh h) (q := 4) (by norm_num)

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSp
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Sobolev.Conformal.Decay
+import TauCeti.Analysis.Sobolev.Conformal.Increment
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence.SameEnds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Perturbation
@@ -104,23 +105,17 @@ private theorem exists_continuous_ae_eq_orthonormalJet_sub
   have hj (f) := memLp_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hKH hH hB hJt hJt hJeq hJeq
     hL hnd hKs hKt hKs hKt hJ hJ hpt (hu f) hw (huy f) hwy
   refine ⟨fun f ↦ ⟨(hj f).toLp _, toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt
-    ((hsm (hu f)).sub (hsm hw)) (hj f)⟩, ?_, fun f v hfv ↦ (hj f).coeFn_toLp.trans
-      (orthonormalJet_ae_eq_of_eqOn hS fun z hz ↦ ?_)⟩
+    ((hsm (hu f)).sub (hsm hw)) (hj f)⟩, (continuous_toLp_orthonormalJet_sub hS
+      (fun f ↦ (hsm (hu f)).differentiableOn two_ne_zero) ((hsm hw).differentiableOn two_ne_zero) hj
+      fun g ↦ tendsto_of_seq_tendsto fun f hfg ↦ ?_).subtype_mk _, fun f v hfv ↦
+        (hj f).coeFn_toLp.trans (orthonormalJet_ae_eq_of_eqOn hS fun z hz ↦ ?_)⟩
   · -- Pairs of pants converging locally uniformly converge in `W^{1,p}`.
-    refine Continuous.subtype_mk (continuous_iff_seqContinuous.2 fun f g hfg ↦ ?_) _
-    refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun n ↦ hj (f n)) _ (hj g)).2 ?_
-    refine (tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB hJt hJeq hL hnd
-      hKs hKt hJ hpt (fun n ↦ ⟨_, hu (f n)⟩) ⟨_, hu g⟩ fun z hz ↦ ?_).congr fun n ↦
-        eLpNorm_congr_ae ?_
-    · have h := ((ContinuousEvalConst.continuous_eval_const (⟨z, hz⟩ :
-        thricePuncturedSphereReal)).comp continuous_subtypeVal).tendsto g |>.comp hfg
-      rw [← hfu g ⟨z, hz⟩]
-      exact h.congr fun n ↦ hfu (f n) ⟨z, hz⟩
-    · filter_upwards [ae_areaMeasure_mem (ρ := cylindricalWeight) hS.measurableSet] with z hz
-      have hd (f) := ((hsm (hu f)).contDiffAt (hS.mem_nhds hz)).differentiableAt two_ne_zero
-      have hdw := ((hsm hw).contDiffAt (hS.mem_nhds hz)).differentiableAt two_ne_zero
-      simp only [Pi.sub_apply, orthonormalJet_apply, fderiv_sub (hd _) (hd _),
-        fderiv_sub (hd _) hdw, sub_apply, Prod.mk_sub_mk, ← smul_sub, sub_sub_sub_cancel_right]
+    refine tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB hJt hJeq hL hnd
+      hKs hKt hJ hpt (fun n ↦ ⟨_, hu (f n)⟩) ⟨_, hu g⟩ fun z hz ↦ ?_
+    have h := ((ContinuousEvalConst.continuous_eval_const (⟨z, hz⟩ :
+      thricePuncturedSphereReal)).comp continuous_subtypeVal).tendsto g |>.comp hfg
+    rw [← hfu g ⟨z, hz⟩]
+    exact h.congr fun n ↦ hfu (f n) ⟨z, hz⟩
   · simp only [Pi.sub_apply, ← hfu f ⟨z, hz⟩, hfv ⟨z, hz⟩]
 
 /-- **The moduli space of Floer pairs of pants is a set of weak solutions in `W^{1,p}`.** Let the
@@ -185,16 +180,11 @@ theorem exists_isEmbedding_floerPairOfPantsSpace
   have hev (f) (z : thricePuncturedSphereReal) : continuousValue p hρ (Ψ f) z = f.val z - w z := by
     obtain ⟨u, hfu, ⟨E', hu⟩, -⟩ := mem_floerPairOfPantsSpace.1 f.property
     rw [hfu]
-    exact eqOn_continuousValue_of_ae_eq hρ hp hpt ((hsm hu).sub (hsm hw)).continuousOn
-      ((hΨj f u hfu).mono fun z hz ↦ by rw [hz, orthonormalJet_apply, Pi.sub_apply]) z.property
+    exact eq_sub_of_add_eq' (eqOn_add_continuousValue hρ hp hpt
+      ((hsm hu).sub (hsm hw)).continuousOn (hΨj f u hfu) z.property)
   -- The inverse, `x ↦ w + ξ`, is continuous.
-  let w' : C(thricePuncturedSphereReal, V) := ⟨_, (hsm hw).continuousOn.domRestrict⟩
-  let G (x : W1p V thricePuncturedSphereReal cylindricalWeight p) :
-      C(thricePuncturedSphereReal, V) := w' + (continuousValue p hρ x).toContinuousMap.restrict _
-  have hGx (x) (z : thricePuncturedSphereReal) : G x z = w z + continuousValue p hρ x z := rfl
-  have hG : Continuous G := continuous_const.add <|
-    (ContinuousMap.continuous_restrict _).comp <| ContinuousMap.continuous_of_continuous_uncurry _
-      (((continuousValue p hρ).continuous.comp continuous_fst).eval continuous_snd)
+  obtain ⟨G, hG, hGx⟩ :=
+    exists_continuous_forall_apply_eq_add_continuousValue p hρ (hsm hw).continuousOn
   refine ⟨Ψ, .of_comp hΨ hG ?_, hev, Subset.antisymm ?_ fun x ⟨hxB, hx⟩ ↦ ?_⟩
   · convert IsEmbedding.subtypeVal using 1
     exact funext fun f ↦ ContinuousMap.ext fun z ↦ by simp [hGx, hev]
@@ -209,15 +199,11 @@ theorem exists_isEmbedding_floerPairOfPantsSpace
         (fun z hz ↦ (ω.floerOperator_eq_zero_iff J _ _ u z).2
           (isComplexLinearMap_of_mem_floerPairsOfPants hu hz)) (hΨj f u hfu)
   · -- A weak solution `w + ξ` is a Floer pair of pants with the same ends.
-    obtain ⟨⟨E', hu⟩, huy⟩ := exists_add_continuousValue_mem_floerPairsOfPants hKH hH hB hJt hJeq hL
-      hnd hKs hKt hJ hp hpt hw hwy hxB hx
+    obtain ⟨⟨E', hu⟩, huy⟩ := exists_add_continuousValue_mem_floerPairsOfPants hKH hKH hH hB hJt
+      hJeq hJeq hL hnd hKs hKt hJ hKs hKt hJ hp hpt hw hwy hxB hx
     let f : ω.floerPairOfPantsSpace K J H B y :=
       ⟨G x, (mem_floerPairOfPantsSpace_iff_of_forall_apply_eq (hGx x)).2 ⟨⟨E', hu⟩, huy⟩⟩
-    refine ⟨f, Subtype.ext (Lp.ext ?_)⟩
-    have hξ : ContDiffOn ℝ 1 (continuousValue p hρ x) thricePuncturedSphereReal :=
-      ((hsm hu).sub (hsm hw)).congr fun z _ ↦ (add_sub_cancel_left (w z) _).symm
-    refine (hΨj f (fun z ↦ w z + continuousValue p hρ x z) (hGx x)).trans (.trans (.of_eq ?_)
-      (ae_eq_orthonormalJet_continuousValue hρ hp hpt hξ).symm)
-    exact congrArg _ (funext fun z ↦ add_sub_cancel_left (w z) _)
+    exact ⟨f, eq_of_eqOn_continuousValue hρ hp hpt fun z hz ↦ by
+      rw [hev f ⟨z, hz⟩, hGx, add_sub_cancel_left]⟩
 
 end TauCeti.SymplecticForm
