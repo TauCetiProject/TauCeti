@@ -70,10 +70,10 @@ private theorem W1p.isCompactOperator_value_restrictL_of_isBounded (hp : p ≠ �
         (W1p.restrictL (SetLike.coe_subset_coe.mp (Subset.trans subset_closure hVO)))) := by
   have hV : V ≤ Omega :=
     SetLike.coe_subset_coe.mp (Subset.trans subset_closure hVO)
-  obtain ⟨psi, M, hpsi, _, hpsiOne, hcpt, hts, hM, hpsiM, hgradM⟩ :=
+  obtain ⟨psi, M, hpsi, _, hpsiOne, hcpt, hts, _, hpsiM, hgradM⟩ :=
     hVc.exists_contDiff_cutoff_with_bounds Omega.isOpen hVO
   obtain ⟨cutoff, cutoff_apply⟩ := W1p.exists_clm_w1p0_apply_eq_contDiffSMul (mu := mu)
-    (Omega := Omega) (p := p) hp hpsi hM (fun x _ => hpsiM x) (fun x _ => hgradM x) hcpt hts
+    (Omega := Omega) (p := p) hp hpsi (fun x _ => hpsiM x) (fun x _ => hgradM x) hcpt hts
   have hmeasure : mu.restrict (V : Set E) ≤ (1 : ENNReal) • mu.restrict (Omega : Set E) := by
     simpa only [one_smul] using Measure.restrict_mono_set mu
       (SetLike.coe_subset_coe.mpr hV)
@@ -84,7 +84,7 @@ private theorem W1p.isCompactOperator_value_restrictL_of_isBounded (hp : p ≠ �
     ((W1p0.isCompactOperator_valueL hp hOmega).clm_comp res).comp_clm cutoff
   have hOne : ∀ x ∈ (V : Set E), psi x = 1 := fun x hx =>
     interior_subset (s := psi ⁻¹' {1}) (hpsiOne (subset_closure hx))
-  rw [W1p.value_comp_restrictL_eq_comp_cutoff hV hpsi hM (fun x _ => hpsiM x)
+  rw [W1p.value_comp_restrictL_eq_comp_cutoff hV hpsi (fun x _ => hpsiM x)
     (fun x _ => hgradM x) hOne cutoff cutoff_apply res
     (fun f => Lp.coeFn_LpToLpOfMeasureLeSMul (by simp) hmeasure f)]
   exact hcompact

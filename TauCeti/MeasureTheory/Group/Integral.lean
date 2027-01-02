@@ -72,6 +72,8 @@ for `ν K = 1` this computes the integral of `f`.
 ## Main declarations
 
 * `TauCeti.integral_sq_neg_measure`: reflecting a law on `ℝ` preserves its second moment.
+* `MeasureTheory.Integrable.integral_smul_comp_add_sub_eq` transfers a right translation from
+  a vector-valued function to its scalar factor when the translated pairing is integrable.
 * `TauCeti.setIntegral_ball_eq_setIntegral_ball_zero_add`: translating a ball integral to the
   origin.
 * `TauCeti.setIntegral_ball_comp_add_right`: the integral of a translate over a ball is the
@@ -414,6 +416,33 @@ theorem setIntegral_smul_set {g : G} {f : α → E} (hf : ∀ x, f (g • x) = f
   simp_rw [hf]
 
 end SMulSet
+
+section Translation
+
+variable {G : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableConstVAdd Gᵃᵒᵖ G]
+  {μ : Measure G} [μ.IsAddRightInvariant]
+
+/-- Pairing an increment with a scalar function transfers the translation to the scalar
+function with the opposite step. It suffices that the translated pairing is integrable.
+If the untranslated pairing is not integrable, both integrals vanish by convention. -/
+theorem _root_.MeasureTheory.Integrable.integral_smul_comp_add_sub_eq
+    {R F : Type*} [Ring R] [NormedAddCommGroup F] [NormedSpace ℝ F] [Module R F]
+    {f : G → F} {φ : G → R} {v : G}
+    (h₁ : Integrable (fun y => φ (y - v) • f y) μ) :
+    ∫ x, φ x • (f (x + v) - f x) ∂μ = ∫ y, (φ (y - v) - φ y) • f y ∂μ := by
+  have hadd : MeasurePreserving (· + v) μ μ := measurePreserving_vadd (AddOpposite.op v) μ
+  have h₂ : Integrable (fun x => φ x • f (x + v)) μ := by
+    simpa [Function.comp_def] using (hadd.integrable_comp h₁.1).2 h₁
+  simp only [smul_sub, sub_smul]
+  by_cases h₀ : Integrable (fun y => φ y • f y) μ
+  · rw [integral_sub h₂ h₀, integral_sub h₁ h₀]
+    congr 1
+    simpa using integral_vadd_eq_self (μ := μ) (fun y => φ (y - v) • f y) (g := AddOpposite.op v)
+  · rw [integral_undef, integral_undef]
+    · exact fun h => h₀ (by simpa [Pi.sub_def] using h₁.sub h)
+    · exact fun h => h₀ (by simpa [Pi.sub_def] using h₂.sub h)
+
+end Translation
 
 /-- Translating by `s ∈ [c, d]` bounds the set Lebesgue integral of `t ↦ g (t - s)` over
 `(a, b]` by the integral of `g` over `[a - d, b - c]`, for any right-invariant measure on an

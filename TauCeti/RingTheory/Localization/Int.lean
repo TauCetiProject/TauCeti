@@ -23,11 +23,12 @@ import Mathlib.Tactic.Ring
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.Ideal.Int
 import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Localization.Away.Units
 import TauCeti.RingTheory.Localization.Defs
 
 /-!
-# Integer and natural-number units in localizations at submonoids of `ℤ`
+# Localizations at submonoids of `ℤ`
 
 Let `A` be a commutative ring, let `M` be a submonoid of `ℤ`, and let `S` be a localization of `A`
 at `Algebra.algebraMapSubmonoid A M`. Every integer `m ∈ M` casts to an element of that submonoid
@@ -42,6 +43,10 @@ For a natural number `Δ`, the localization away from `Δ` is `ℤ[1/Δ]`, in wh
 `Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are the prime factors of `Δ`. For a nonzero integer `Δ`,
 the ring `ℤ[1/Δ]` has characteristic zero. More generally every nontrivial localization of `ℤ` has
 characteristic zero, and its units satisfy Fermat's little theorem modulo every prime number.
+
+For an integer `m`, the additive group of `ℤ[1/m]` is the increasing union of the cyclic
+subgroups `m⁻ʳ ℤ`, infinite cyclic when `m ≠ 0`. We use multiplicative notation for this
+group so that the cover applies directly to results about directed unions of subgroups.
 
 ## Main results
 
@@ -62,6 +67,10 @@ characteristic zero, and its units satisfy Fermat's little theorem modulo every 
 * `TauCeti.isUnit_natCast_localizationAway_iff`: for `Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are
   the prime factors of `Δ`.
 * `TauCeti.charZero_localizationAway`: for `Δ ≠ 0`, `ℤ[1/Δ]` has characteristic zero.
+* `TauCeti.monotone_zpowers_ofAdd_invSelf_pow`, `TauCeti.iSup_zpowers_ofAdd_invSelf_pow`:
+  the cyclic subgroups `m⁻ʳ ℤ` increase and exhaust `ℤ[1/m]`.
+* `TauCeti.not_isOfFinOrder_ofAdd_invSelf_pow`: for `m ≠ 0`, each `m⁻ʳ` has infinite additive
+  order in `ℤ[1/m]`.
 * `TauCeti.charZero_of_isLocalization_int`: a nontrivial localization of `ℤ` has characteristic
   zero.
 * `TauCeti.natCast_dvd_units_pow_sub_one_of_isLocalization_int`: Fermat's little theorem for the
@@ -193,6 +202,48 @@ theorem charZero_localizationAway {Δ : ℤ} (hΔ : Δ ≠ 0) (S : Type*) [CommR
     [Algebra ℤ S] [IsLocalization.Away Δ S] : CharZero S :=
   charZero_of_injective_algebraMap
     (IsLocalization.injective S (powers_le_nonZeroDivisors_of_noZeroDivisors hΔ))
+
+section CyclicCover
+
+open _root_.IsLocalization.Away
+
+variable {m : ℤ} {L : Type*} [CommRing L] [Algebra ℤ L] [IsLocalization.Away m L]
+
+private theorem toAdd_ofAdd_invSelf_pow_zpow (r : ℕ) (a : ℤ) :
+    (Multiplicative.ofAdd (invSelf (S := L) m ^ r) ^ a).toAdd =
+      algebraMap ℤ L a * invSelf (S := L) m ^ r := by
+  rw [toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul, eq_intCast]
+
+/-- The cyclic subgroups `m⁻ʳ ℤ` of the additive group of `ℤ[1/m]` increase with `r`. -/
+theorem monotone_zpowers_ofAdd_invSelf_pow :
+    Monotone fun r : ℕ ↦ Subgroup.zpowers (Multiplicative.ofAdd (invSelf (S := L) m ^ r)) := by
+  refine monotone_nat_of_le_succ fun r ↦ Subgroup.zpowers_le.2 ?_
+  refine Subgroup.mem_zpowers_iff.2 ⟨m, Multiplicative.toAdd.injective ?_⟩
+  rw [toAdd_ofAdd_invSelf_pow_zpow, toAdd_ofAdd, pow_succ', ← mul_assoc, mul_invSelf, one_mul]
+
+/-- The cyclic subgroups `m⁻ʳ ℤ` exhaust the additive group of `ℤ[1/m]`. -/
+theorem iSup_zpowers_ofAdd_invSelf_pow :
+    ⨆ r : ℕ, Subgroup.zpowers (Multiplicative.ofAdd (invSelf (S := L) m ^ r)) = ⊤ := by
+  refine eq_top_iff.2 fun y _ ↦ ?_
+  obtain ⟨r, a, h⟩ := surj m y.toAdd
+  refine Subgroup.mem_iSup_of_mem r <| Subgroup.mem_zpowers_iff.2
+    ⟨a, Multiplicative.toAdd.injective ?_⟩
+  rw [toAdd_ofAdd_invSelf_pow_zpow]
+  exact (eq_mul_invSelf_pow_iff.mpr h).symm
+
+/-- For `m ≠ 0`, the generator `m⁻ʳ` has infinite additive order in `ℤ[1/m]`. -/
+theorem not_isOfFinOrder_ofAdd_invSelf_pow (hm : m ≠ 0) (r : ℕ) :
+    ¬IsOfFinOrder (Multiplicative.ofAdd (invSelf (S := L) m ^ r)) := by
+  intro h
+  obtain ⟨n, hn, hn1⟩ := isOfFinOrder_iff_zpow_eq_one.1 h
+  replace hn1 := congrArg Multiplicative.toAdd hn1
+  rw [toAdd_ofAdd_invSelf_pow_zpow, toAdd_one] at hn1
+  have hn0 : algebraMap ℤ L n = 0 := by
+    simpa only [zero_mul] using (eq_mul_invSelf_pow_iff.mp hn1.symm).symm
+  exact hn ((IsLocalization.to_map_eq_zero_iff L
+    (powers_le_nonZeroDivisors_of_noZeroDivisors hm)).mp hn0)
+
+end CyclicCover
 
 section IsLocalization
 

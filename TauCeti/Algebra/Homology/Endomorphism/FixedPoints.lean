@@ -311,6 +311,12 @@ theorem isZero_fixedPoints_iff (M : Algebra (𝟭 (CochainComplex C ℤ))) :
     (Functor.map_sub DerivedCategory.Q).trans (congrArg (_ - ·) (DerivedCategory.Q.map_id M.a))
   exact Iff.of_eq (congrArg IsIso (M.fixedPointsTriangle_mor₂.trans h.symm))
 
+/-- Derived fixed points vanish when the underlying complex is zero in the derived category. -/
+theorem isZero_fixedPoints_of_isZero (M : Algebra (𝟭 (CochainComplex C ℤ)))
+    (hM : IsZero (DerivedCategory.Q.obj M.a)) : IsZero M.fixedPoints := by
+  rw [← fixedPointsTriangle_obj₁]
+  exact M.fixedPointsTriangle.isZero₁_of_isZero₂₃ M.fixedPointsTriangle_distinguished hM hM
+
 /-- Derived fixed points preserve a lower cohomological bound. -/
 theorem isGE_fixedPoints (M : Algebra (𝟭 (CochainComplex C ℤ))) (a : ℤ)
     [(DerivedCategory.Q.obj M.a).IsGE a] : M.fixedPoints.IsGE a := by

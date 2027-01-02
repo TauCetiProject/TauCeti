@@ -414,12 +414,13 @@ theorem intMatrix_toGL (A : Sigma0 N) :
     intMatrix 2 ⟨toGL N A, toGL_mem_intEntries A⟩ = A :=
   intMatrix_ofIntMatrix (det_ne_zero_of_mem_Sigma0 A.property)
 
-/-- The image of `A ∈ Σ₀(N)` lies in `Δ₀(N)` exactly when `det A > 0`. -/
+/-- The image of `A ∈ Σ₀(N)` lies in `Δ₀(N)` exactly when `det A > 0`. The `high` priority
+makes `simp` use this test before the existential `HeckeRing.GL2.mem_Delta0_iff`. -/
+@[simp high]
 theorem toGL_mem_Delta0_iff (A : Sigma0 N) :
     toGL N A ∈ Delta0 N ↔ 0 < (A : Matrix (Fin 2) (Fin 2) ℤ).det := by
-  obtain ⟨-, hAN, hAu⟩ := A.property
-  rw [mem_Delta0_iff, coe_toGL, ← Int.cast_det, Int.cast_pos]
-  refine ⟨fun ⟨_, _, h, _⟩ ↦ h, fun h ↦ ⟨A, rfl, h, hAN, hAu⟩⟩
+  obtain ⟨-, hAN, hAu⟩ := mem_Sigma0_iff.mp A.property
+  simp [mem_Delta0_iff_of_coe_eq N (coe_toGL A), hAN, hAu]
 
 end Sigma0
 

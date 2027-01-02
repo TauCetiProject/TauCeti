@@ -17,7 +17,9 @@ point off the frontier of `s` (`ContinuousOn.continuousAt_indicator`), hence con
 set disjoint from the frontier. Applied to a spectrum, this is the continuity of the indicator
 that the continuous functional calculus needs to define a spectral projection. At a point of the
 frontier, the indicator of a function continuous there is still continuous there if the function
-vanishes at that point (`ContinuousAt.indicator`).
+vanishes at that point (`ContinuousAt.indicator`). For an open set `s`, a function continuous on `s`
+that tends to `0` at the frontier of `s` from inside `s` has a continuous indicator, whatever its
+values outside `s` (`ContinuousOn.continuous_indicator_of_tendsto_frontier`).
 
 The frontier of `s` may also meet `t`, as long as `s` lies in a set `u` whose frontier avoids `t`
 and which meets `t` in finitely many points: then every point of `t ∩ u` is isolated in `t`, and
@@ -39,6 +41,10 @@ Along any filter, the indicators of varying sets `S u` at a point `p` tend to th
 * `ContinuousOn.continuousOn_mulIndicator_of_disjoint_frontier`,
   `ContinuousOn.continuousOn_indicator_of_disjoint_frontier`: the indicator `s.indicator f` is
   continuous on every set disjoint from `frontier s`.
+* `ContinuousOn.continuous_mulIndicator_of_tendsto_frontier`,
+  `ContinuousOn.continuous_indicator_of_tendsto_frontier`: the indicator `s.indicator f` of a
+  function continuous on an open set `s` is continuous if `f` tends to `0` at `frontier s` from
+  inside `s`.
 * `Set.Finite.continuousOn_mulIndicator`, `Set.Finite.continuousOn_indicator`: the indicator
   `s.indicator f` is continuous on `t` if `s ⊆ u`, the frontier of `u` avoids `t`, and `t ∩ u` is
   finite.
@@ -85,6 +91,24 @@ theorem ContinuousOn.continuousOn_mulIndicator_of_disjoint_frontier
     (hf : ContinuousOn f (interior s)) (ht : Disjoint (frontier s) t) :
     ContinuousOn (s.mulIndicator f) t := fun _ hx ↦
   (hf.continuousAt_mulIndicator (ht.notMem_of_mem_right hx)).continuousWithinAt
+
+/-- The multiplicative indicator `s.mulIndicator f` of a function continuous on the open set `s` is
+continuous if `f` tends to `1` at every frontier point of `s` from inside `s`. Nothing is assumed of
+`f` outside `s`. -/
+@[to_additive /-- The indicator `s.indicator f` of a function continuous on the open set `s` is
+continuous if `f` tends to `0` at every frontier point of `s` from inside `s`. Nothing is assumed of
+`f` outside `s`. -/]
+theorem ContinuousOn.continuous_mulIndicator_of_tendsto_frontier (hf : ContinuousOn f s)
+    (hs : IsOpen s) (h : ∀ x ∈ frontier s, Tendsto f (𝓝[s] x) (𝓝 1)) :
+    Continuous (s.mulIndicator f) := by
+  classical
+  rw [← Set.piecewise_eq_mulIndicator, ← continuousOn_univ]
+  refine ContinuousOn.piecewise' (fun x hx ↦ ?_) (fun x hx ↦ ?_) (by simpa using hf)
+    continuousOn_const
+  · rw [Set.univ_inter, Set.piecewise_eq_of_notMem _ _ _ (hs.frontier_eq ▸ hx.2).2]
+    exact h x hx.2
+  · rw [Set.piecewise_eq_of_notMem _ _ _ (hs.frontier_eq ▸ hx.2).2]
+    exact tendsto_const_nhds
 
 /-- The multiplicative indicator `s.mulIndicator f` is continuous on `t` if `s` lies in a set `u`
 whose frontier avoids `t` and which meets `t` in finitely many points. -/

@@ -23,11 +23,14 @@ restriction gives an `H`-equivariant linear projection `π` of `V` onto `W`
 (`Subrepresentation.exists_equivariant_projection`). Its relative norm
 `∑_{q ∈ G ⧸ H} ρ(q) π ρ(q)⁻¹` over coset representatives (`Representation.relNorm` of the
 conjugation action) is `G`-equivariant, maps into `W`, and is
-`[G : H]` on `W`; dividing by the index gives a `G`-equivariant projection onto `W`, whose kernel is
-a `G`-stable complement of `W`.
+`[G : H]` on `W`; dividing by the index gives a `G`-equivariant projection onto `W`
+(`Subrepresentation.exists_equivariant_projection_of_neZero_index`), whose kernel is a `G`-stable
+complement of `W`.
 
 ## Main results
 
+* `Subrepresentation.exists_equivariant_projection_of_neZero_index`: an `H`-equivariant projection
+  onto a subrepresentation can be averaged to a `G`-equivariant one.
 * `Representation.isSemisimpleRepresentation_of_comp_subtype`: a representation whose restriction
   to a subgroup of finite index invertible in `k` is semisimple is itself semisimple.
 
@@ -43,35 +46,44 @@ public section
 
 namespace Representation
 
-variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+variable {k G V : Type*} [Group G]
 
-/-- **The relative Maschke theorem.** If `H` has finite index in `G` that is invertible in `k`, and
-the restriction of `ρ` to `H` is semisimple, then `ρ` is semisimple. -/
-theorem isSemisimpleRepresentation_of_comp_subtype (ρ : Representation k G V) (H : Subgroup G)
-    [NeZero (H.index : k)] [IsSemisimpleRepresentation (ρ.comp H.subtype)] :
-    IsSemisimpleRepresentation ρ := by
+/-- **Averaging a projection.** Let `W` be a subrepresentation of a representation of `G`, and `H` a
+subgroup of finite index invertible in `k`. If there is an `H`-equivariant linear projection onto
+`W`, then there is a `G`-equivariant one. -/
+theorem _root_.Subrepresentation.exists_equivariant_projection_of_neZero_index
+    [Semifield k] [AddCommMonoid V] [Module k V] {ρ : Representation k G V}
+    (W : Subrepresentation ρ) (H : Subgroup G) [NeZero (H.index : k)]
+    (π₀ : V →ₗ[k] W.toSubmodule) (hπid₀ : ∀ x : W.toSubmodule, π₀ x = x)
+    (hπH₀ : ∀ h ∈ H, ∀ x, (π₀ (ρ h x) : V) = ρ h (π₀ x)) :
+    ∃ P : V →ₗ[k] W.toSubmodule, (∀ x : W.toSubmodule, P x = x) ∧
+      ∀ g x, (P (ρ g x) : V) = ρ g (P x) := by
   classical
   -- An infinite index is `0`, which is not invertible.
   have : H.FiniteIndex := ⟨fun h ↦ NeZero.ne (H.index : k) (by simp [h])⟩
   have : Fintype (G ⧸ H) := Subgroup.fintypeQuotientOfFiniteIndex
-  refine ⟨fun W ↦ ?_⟩
-  -- An `H`-equivariant projection `π` of `V` onto `W`.
-  obtain ⟨π₀, hπid₀, hπH₀⟩ := Subrepresentation.exists_equivariant_projection (W.res H.subtype)
   let π : V →ₗ[k] V := W.toSubmodule.subtype ∘ₗ π₀
   have hπW (x : V) : π x ∈ W.toSubmodule := (π₀ x).property
   have hπid (x : V) (hx : x ∈ W.toSubmodule) : π x = x := congrArg Subtype.val (hπid₀ ⟨x, hx⟩)
-  have hπH (h : H) (x : V) : π (ρ h x) = ρ h (π x) := hπH₀ h x
+  have hπH (h : H) (x : V) : π (ρ h x) = ρ h (π x) := hπH₀ h h.property x
   -- The averaged projection `P = [G : H]⁻¹ ∑ ρ(q) π ρ(q)⁻¹`.
   let P : V →ₗ[k] V := (H.index : k)⁻¹ • relNorm (linHom ρ ρ) H π
   have hP : LinearMap.IsProj W.toSubmodule P :=
     isProj_inv_index_smul_relNorm_linHom ρ (fun g _ hx ↦ W.apply_mem_toSubmodule g hx)
       ⟨hπW, hπid⟩ (NeZero.ne _)
-  have hPG (g : G) (x : V) : P (ρ g x) = ρ g (P x) := by
-    rw [LinearMap.smul_apply, relNorm_linHom_apply_comm ρ ρ hπH, LinearMap.smul_apply, map_smul]
-  -- Its kernel is a `G`-stable complement of `W`.
-  let K : Subrepresentation ρ :=
-    ⟨LinearMap.ker P, fun g x hx ↦ by
-      rw [LinearMap.mem_ker, hPG, LinearMap.mem_ker.mp hx, map_zero]⟩
-  exact ⟨K, Subrepresentation.isCompl_toSubmodule.mp hP.isCompl⟩
+  refine ⟨P.codRestrict W.toSubmodule hP.map_mem, fun x ↦ Subtype.ext (hP.map_id x x.property),
+    fun g x ↦ ?_⟩
+  rw [LinearMap.codRestrict_apply, LinearMap.codRestrict_apply, LinearMap.smul_apply,
+    relNorm_linHom_apply_comm ρ ρ hπH, LinearMap.smul_apply, map_smul]
+
+/-- **The relative Maschke theorem.** If `H` has finite index in `G` that is invertible in `k`, and
+the restriction of `ρ` to `H` is semisimple, then `ρ` is semisimple. -/
+theorem isSemisimpleRepresentation_of_comp_subtype [Field k] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) (H : Subgroup G) [NeZero (H.index : k)]
+    [IsSemisimpleRepresentation (ρ.comp H.subtype)] :
+    IsSemisimpleRepresentation ρ := by
+  refine isSemisimpleRepresentation_iff_forall_exists_equivariant_projection.2 fun W ↦ ?_
+  obtain ⟨π, hπ, hπH⟩ := Subrepresentation.exists_equivariant_projection (W.res H.subtype)
+  exact W.exists_equivariant_projection_of_neZero_index H π hπ fun h hh ↦ hπH ⟨h, hh⟩
 
 end Representation

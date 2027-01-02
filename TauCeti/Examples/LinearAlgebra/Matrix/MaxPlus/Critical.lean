@@ -28,7 +28,9 @@ Max-plus matrices over `ℝ` that test the theorems on the critical graph and th
   different weights, and the second uses the non-critical arc `0 → 1`. The eigenvector
   `(0, -1, -2, -2)` of the book, p. 144, is the maximum of the critical columns of the Kleene plus
   at `0`, `2` and `3`, shifted by its entries there. The columns at `2` and `3` coincide, while the
-  column at `0` is not a shift of them.
+  column at `0` is not a shift of them. The powers are constant from the exponent `3` on, so the
+  critical cyclicity is `1` (`Matrix.criticalCyclicity_dvd`), as the gcds `1` of the two critical
+  components predict.
 * `singleCriticalLoop = [[-2, -2], [-2, 0]]` is irreducible with maximum cycle mean `0` and the
   single critical node `1`. The column of its Kleene plus at the non-critical node `0` is not an
   eigenvector, so the criticality hypothesis of `Matrix.isEigenpair_kleenePlus_col` is needed.
@@ -232,6 +234,15 @@ theorem kleenePlus_bcoqExample_col_zero_ne (a : ℝ) :
     (∃ l, kleenePlus bcoqExample l 0 ≠ kleenePlus bcoqExample l 2 + a) ∧
       ∃ l, kleenePlus bcoqExample l 2 ≠ kleenePlus bcoqExample l 0 + a :=
   ⟨⟨0, by simp [kleenePlus_bcoqExample]⟩, ⟨0, by simp [kleenePlus_bcoqExample]⟩⟩
+
+/-- The critical cyclicity of `bcoqExample` is `1`: its powers are constant from the exponent `3`
+on, so `1` is an eventual period (`Matrix.criticalCyclicity_dvd`). -/
+theorem criticalCyclicity_bcoqExample : bcoqExample.criticalCyclicity = 1 :=
+  Nat.dvd_one.mp <| criticalCyclicity_dvd (p := 1) (μ := 0) <|
+    Filter.eventually_atTop.mpr ⟨3, fun k hk ↦ by
+      rw [bcoqExample.mpPow_add_eq_of_le mpPow_bcoqExample_four hk]
+      ext
+      simp⟩
 
 /-! ### A matrix with a single critical node -/
 

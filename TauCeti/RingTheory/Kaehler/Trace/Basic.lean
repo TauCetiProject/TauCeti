@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Algebra.Module.LinearMap.Precomp
+public import TauCeti.RingTheory.Kaehler.LieDeriv
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.Trace.Defs
@@ -34,6 +35,8 @@ precomposition with multiplication. By the universal property of Kähler differe
 
 ## Main statements
 
+- `Derivation.liftKaehlerDifferential_traceDerivForm`, `Derivation.kaehlerLieDeriv_traceDerivForm`:
+  contraction and Lie derivative of the one-form `Tr(X · dY)`.
 - `Derivation.traceDerivOfBasis_eq`: independence of the basis.
 - `Derivation.traceLin_smul_D`: `traceLin D (c • D a) = traceDeriv D a c`.
 - `Derivation.traceLin_D`: `traceLin D (d a) = D (Tr(a))`.
@@ -74,6 +77,19 @@ lemma traceDerivForm_add_right (X : Matrix m n R) (Y Y' : Matrix n m R) :
 lemma traceDerivForm_smul_left (r : R) (X : Matrix m n R) (Y : Matrix n m R) :
     traceDerivForm D (r • X) Y = r • traceDerivForm D X Y := by
   simp only [traceDerivForm, Matrix.smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum]
+
+/-- The trace derivation form is linear over the constants in the differentiated matrix. -/
+lemma traceDerivForm_smul_right [IsScalarTower k R M] (x : k) (X : Matrix m n R)
+    (Y : Matrix n m R) : traceDerivForm D X (x • Y) = x • traceDerivForm D X Y := by
+  simp only [traceDerivForm, Matrix.smul_apply, D.map_smul, Finset.smul_sum, smul_comm x]
+
+lemma traceDerivForm_sub_left (X X' : Matrix m n R) (Y : Matrix n m R) :
+    traceDerivForm D (X - X') Y = traceDerivForm D X Y - traceDerivForm D X' Y := by
+  simp only [traceDerivForm, Matrix.sub_apply, sub_smul, Finset.sum_sub_distrib]
+
+lemma traceDerivForm_sub_right (X : Matrix m n R) (Y Y' : Matrix n m R) :
+    traceDerivForm D X (Y - Y') = traceDerivForm D X Y - traceDerivForm D X Y' := by
+  simp only [traceDerivForm, Matrix.sub_apply, map_sub, smul_sub, Finset.sum_sub_distrib]
 
 @[simp]
 lemma traceDerivForm_zero_left (Y : Matrix n m R) :
@@ -122,6 +138,24 @@ lemma traceDerivForm_one_left [DecidableEq m] (Y : Matrix m m R) :
 lemma traceDerivForm_eq_trace_mul (D : Derivation k R R) (X : Matrix m n R) (Y : Matrix n m R) :
     traceDerivForm D X Y = (X * Y.map D).trace := by
   simp [traceDerivForm_def, Matrix.trace, diag, Matrix.mul_apply]
+
+/-- The Kähler lift of `D` sends the one-form `Tr(X · dY)` to `Tr(X · D(Y))`. -/
+@[simp]
+lemma liftKaehlerDifferential_traceDerivForm [IsScalarTower k R M] (X : Matrix m n R)
+    (Y : Matrix n m R) :
+    D.liftKaehlerDifferential (traceDerivForm (KaehlerDifferential.D k R) X Y) =
+      traceDerivForm D X Y := by
+  simp [traceDerivForm_def]
+
+/-- The Lie derivative acts on the one-form `Tr(X · dY)` through the entries of `X` and `Y`. -/
+lemma kaehlerLieDeriv_traceDerivForm (δ : Derivation k R R) (X : Matrix m n R)
+    (Y : Matrix n m R) :
+    δ.kaehlerLieDeriv δ.D_apply_algebraMap_eq_zero
+        (traceDerivForm (KaehlerDifferential.D k R) X Y) =
+      traceDerivForm (KaehlerDifferential.D k R) (X.map δ) Y +
+        traceDerivForm (KaehlerDifferential.D k R) X (Y.map δ) := by
+  simp only [traceDerivForm_def, map_sum, kaehlerLieDeriv_smul, kaehlerLieDeriv_D,
+    Finset.sum_add_distrib, Matrix.map_apply]
 
 /-- `Tr(X · D(c · 1)) = Tr(X) • D(c)`. -/
 lemma traceDerivForm_scalar_right [DecidableEq m] (X : Matrix m m R) (c : R) :
@@ -253,10 +287,7 @@ variable {k R B M : Type*} [CommRing k] [CommRing R] [CommRing B] [Algebra k R] 
 lemma traceDeriv_smul_left (x : k) (a c : B) :
     traceDeriv D (x • a) c = x • traceDeriv D a c := by
   rw [traceDeriv, traceDeriv, traceDerivOfBasis, traceDerivOfBasis,
-    ← algebraMap_smul R x a, _root_.map_smul]
-  simp only [traceDerivForm, Matrix.smul_apply, algebraMap_smul, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-    rw [D.map_smul, smul_comm]
+    ← algebraMap_smul R x a, _root_.map_smul, algebraMap_smul, traceDerivForm_smul_right]
 
 /-- The trace derivation `a ↦ (c ↦ Tr(C · D(A)))` of `B` into `Hom_R(B, M)`. -/
 noncomputable def traceDerivation : Derivation k B (PrecompLinearMap R B M) :=

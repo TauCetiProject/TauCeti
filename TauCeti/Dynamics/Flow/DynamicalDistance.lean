@@ -41,6 +41,8 @@ time-`t` map.
 * `Flow.dynamicalDistance_add`: the cocycle formula at a sum of horizons.
 * `Flow.dynamicalDistance_natCast_mul_lt`: closeness for the dynamical distance of the time-`t` map
   over `n ≥ 1` steps gives closeness for the flow over the time `n * t`.
+* `Flow.flowBowenEntourage_dist_le_eq`: for `0 ≤ r`, the closed flow Bowen entourage over `[0, r]`
+  equals that of the dynamical distance.
 * `Flow.uniformity_eq_iInf_dynamicalDistance`: on a compact space, the dynamical distance over a
   horizon `t ≥ 0` generates the uniformity.
 * `Flow.mem_twoSidedBowenBall_iff_dynamicalDistance_le`,
@@ -237,6 +239,18 @@ theorem exists_forall_dynamicalDistance_natCast_mul_lt [CompactSpace X] (t : ℝ
   obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1 hV
   exact ⟨δ, hδ, fun n hn x y ↦ g.dynamicalDistance_natCast_mul_lt hn hε
     fun y z hyz s hs ↦ hVε y z (hδV hyz) s hs⟩
+
+/-- For `0 ≤ r`, the flow Bowen entourage of `{p | dist p.1 p.2 ≤ ε}` over `[0, r]` equals the
+closed `ε`-entourage of the dynamical distance over `[0, r]`, for every real `ε`. -/
+theorem flowBowenEntourage_dist_le_eq {r : ℝ} (hr : 0 ≤ r) (ε : ℝ) :
+    g.flowBowenEntourage {p | dist p.1 p.2 ≤ ε} r =
+      {p | g.dynamicalDistance r p.1 p.2 ≤ ε} := by
+  ext ⟨x, y⟩
+  rcases lt_or_ge ε 0 with hε | hε
+  · simp only [mem_flowBowenEntourage_iff, mem_ofPred_eq]
+    exact iff_of_false (fun h ↦ hε.not_ge (dist_nonneg.trans (h 0 ⟨le_rfl, hr⟩)))
+      (fun h ↦ hε.not_ge ((g.dynamicalDistance_nonneg r x y).trans h))
+  · exact g.mem_flowBowenEntourage_iff_dynamicalDistance_le hε
 
 /-! ### The dynamical distance as a pseudometric -/
 

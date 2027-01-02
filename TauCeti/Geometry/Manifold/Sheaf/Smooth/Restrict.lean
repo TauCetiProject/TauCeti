@@ -41,6 +41,8 @@ No manifold axioms are needed: only the charted space structures enter.
 
 ## Main declarations
 
+* `TauCeti.smoothSheafRing.forget₂SectionsEquiv`: the sections over `U` of the sheaf of rings
+  underlying `smoothSheafCommRing IM I M R` are the smooth functions `U → R`.
 * `TauCeti.smoothSheafRing.restrictIso`: `U.sheafRestrict.obj (smoothSheafRing IM I M R)` is the
   sheaf of smooth ring-valued functions on `U`.
 * `TauCeti.smoothSheafRing.overIso`: the same for the restriction to the over site of `U`.
@@ -113,6 +115,38 @@ theorem sheafCompose_forget₂_smoothSheafCommRing [CommRing R] [ContMDiffRing I
     (sheafCompose (Opens.grothendieckTopology (TopCat.of M)) (forget₂ CommRingCat RingCat)).obj
       (smoothSheafCommRing IM I M R) = smoothSheafRing IM I M R :=
   (rfl)
+
+section CommRing
+
+variable [CommRing R] [ContMDiffRing I ∞ R] {M}
+
+/-- The sections over `U` of the sheaf of rings underlying `smoothSheafCommRing IM I M R` are the
+smooth functions `U → R`. This sheaf of rings is the one over which sheaves of modules over the
+smooth functions are defined. -/
+def forget₂SectionsEquiv (U : Opens M) :
+    ((sheafCompose (Opens.grothendieckTopology (TopCat.of M)) (forget₂ CommRingCat RingCat)).obj
+      (smoothSheafCommRing IM I M R)).obj.obj (op U) ≃+* C^∞⟮IM, U; I, R⟯ :=
+  RingEquiv.refl _
+
+-- The next lemma is for rewriting and not for `simp`, which first simplifies the type of sections
+-- in its left-hand side (by `CategoryTheory.sheafCompose_obj_obj`).
+/-- The smooth function corresponding to a section `g`, given as a smooth function on `U`, has the
+values of `g`. -/
+theorem forget₂SectionsEquiv_apply (U : Opens M) (g : C^∞⟮IM, U; I, R⟯) (x : U) :
+    forget₂SectionsEquiv IM I R U g x = g x :=
+  (rfl)
+
+variable {IM I R} in
+/-- Restriction of sections is restriction of functions. -/
+theorem forget₂SectionsEquiv_map_apply {U V : Opens M} (h : V ⟶ U)
+    (g : ((sheafCompose (Opens.grothendieckTopology (TopCat.of M))
+      (forget₂ CommRingCat RingCat)).obj (smoothSheafCommRing IM I M R)).obj.obj (op U)) (x : V) :
+    forget₂SectionsEquiv IM I R V (((sheafCompose (Opens.grothendieckTopology (TopCat.of M))
+      (forget₂ CommRingCat RingCat)).obj (smoothSheafCommRing IM I M R)).obj.map h.op g) x =
+        forget₂SectionsEquiv IM I R U g (Opens.inclusion h.le x) :=
+  (rfl)
+
+end CommRing
 
 variable [Ring R] [ContMDiffRing I ∞ R] {M}
 

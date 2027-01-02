@@ -34,6 +34,8 @@ so that the explicit groups, not a copy of them, carry the `R`-module structure.
   as the coefficient map of `r • ·`.
 * `TauCeti.ContCohomology.H1.smul_mk` and `TauCeti.ContCohomology.H2.smul_mk`: a scalar acts on
   the class of a cocycle as on the cocycle.
+* `TauCeti.ContCohomology.explicitMap1_smul_eq_explicitCoeff1`: pullback along a compatible pair
+  carries a scalar to the coefficient map of a matching endomorphism.
 * `TauCeti.ContCohomology.H1.isScalarTower`: first cohomology inherits a coefficient scalar tower.
 * `TauCeti.ContCohomology.smul_mem_Z1`, `smul_mem_B1`, `smul_mem_Z2`, `smul_mem_B2`: cocycles and
   coboundaries are stable under the scalars. They are proved from the cocycle and coboundary
@@ -177,6 +179,20 @@ theorem H1.smul_mk (r : R) (z : Z1 G M) :
   (explicitMap1_mk G M G M _ _ _ _ z).trans
     (congrArg _ (Subtype.ext ((coe_cocyclesMap1 G M G M _ _ _ _ z).trans
       (cochainsMap1_smul r (z : G → M)))))
+
+/-- **Pullback and scalars.** Let `(φ, f)` be a compatible pair from `(G, M)` to `(H, N)`. If the
+scalar `r` acts on `M` as the equivariant endomorphism `B` of `N` does through `f`, then the
+pullback of `r • x` is the image of the pullback of `x` under the coefficient map of `B`. -/
+theorem explicitMap1_smul_eq_explicitCoeff1 {H N : Type*} [Monoid H] [TopologicalSpace H]
+    [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] [DistribMulAction H N]
+    [ContinuousSMul H N] (φ : H →ₜ* G) (f : M →+ N) (hf : Continuous f)
+    (hequiv : ∀ (h : H) (m : M), f (φ h • m) = h • f m) {r : R} {B : N →+[H] N} (hB : Continuous B)
+    (hr : ∀ m, f (r • m) = B (f m)) (x : H1 G M) :
+    explicitMap1 G M H N φ f hf hequiv (r • x) =
+      explicitCoeff1 H N B hB (explicitMap1 G M H N φ f hf hequiv x) := by
+  rw [H1.smul_def, explicitCoeff1_eq_explicitMap1]
+  exact explicitMap1_explicitMap1_of_comp_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    (ContinuousMonoidHom.ext fun h ↦ by simp) (AddMonoidHom.ext fun m ↦ by simpa using hr m) x
 
 variable [ContinuousMul G]
 

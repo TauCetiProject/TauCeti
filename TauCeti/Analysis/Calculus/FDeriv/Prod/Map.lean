@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
 
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Changing the first variable of a function on a product
@@ -24,6 +27,8 @@ parameter and in the point.
 * `HasFDerivAt.comp_prodMap`: the chain rule for `w ↦ f (g w.1, w.2)`.
 * `TauCeti.fderiv_comp_prodMap_comp_inr`, `TauCeti.fderiv_comp_prodMap_comp_inl`: its derivatives
   along the second and the first factor.
+* `TauCeti.fderiv_comp_prodMap_apply_mk_one_zero`: for a scalar first variable, the partial
+  derivative in it is `g' • ∂₁ f`.
 -/
 
 public section
@@ -62,5 +67,15 @@ theorem fderiv_comp_prodMap_comp_inl (hg : DifferentiableAt 𝕜 g z.1)
   rw [(hf.hasFDerivAt.comp_prodMap hg.hasFDerivAt).fderiv]
   ext w
   simp
+
+/-- **The chain rule for a reparametrization of a scalar first variable.** The partial derivative
+of `w ↦ f (g w.1, w.2)` in the first variable is `g'` times that of `f`. -/
+theorem fderiv_comp_prodMap_apply_mk_one_zero {f : 𝕜 × F → G} {g : 𝕜 → 𝕜} {z : 𝕜 × F}
+    (hg : DifferentiableAt 𝕜 g z.1) (hf : DifferentiableAt 𝕜 f (g z.1, z.2)) :
+    fderiv 𝕜 (fun w : 𝕜 × F ↦ f (g w.1, w.2)) z (1, 0) =
+      deriv g z.1 • deriv (fun s ↦ f (s, z.2)) (g z.1) := by
+  rw [fderiv_apply_mk_one_zero
+    (hf.hasFDerivAt.comp_prodMap hg.hasFDerivAt).differentiableAt]
+  exact deriv.scomp z.1 (hasDerivAt_slice_left hf).differentiableAt hg
 
 end TauCeti

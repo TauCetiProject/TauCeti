@@ -256,6 +256,12 @@ theorem IsPositive.exists_pos_mul_sq_le [FiniteDimensional ℂ V] (hD : D.IsPosi
   simpa only [riemannForm_eq_form_riemannForm] using
     (isPositive_iff_hasPositiveRiemannForm.mp hD).exists_pos_mul_sq_le
 
+/-- The zero datum, which is that of the trivial line bundle, is not positive on a nonzero space. -/
+@[simp]
+theorem not_isPositive_zero [Nontrivial V] : ¬ (0 : AppellHumbertData L).IsPositive := fun h ↦ by
+  obtain ⟨u, hu⟩ := exists_ne (0 : V)
+  simpa using h.pos hu
+
 /-- The sum of two positive Appell–Humbert data is positive. -/
 theorem IsPositive.add {D D' : AppellHumbertData L} (hD : D.IsPositive) (hD' : D'.IsPositive) :
     (D + D').IsPositive :=

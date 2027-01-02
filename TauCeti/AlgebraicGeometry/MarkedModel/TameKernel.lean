@@ -25,8 +25,10 @@ ones are the codimension-one points of `C`, where the tame symbol of the model i
 vertical ones are the generic points of the irreducible components of the closed fibres
 (`TauCeti.RegularProperModel.coheight_eq_one_iff_isFiberGenericPoint`). For a curve
 `C` the horizontal conditions cut out the tame kernel of the function field, so `M.tameKernel` is
-its subgroup of the classes which are also unramified along the closed fibres. Whether this subgroup
-depends on the model is not addressed here.
+its subgroup of the classes which are also unramified along the closed fibres. When the
+residue fields of `O` have torsion unit groups, for instance when they are finite, this subgroup is
+independent of the model up to torsion; see
+`TauCeti.AlgebraicGeometry.MarkedModel.RationalTameKernel`.
 
 ## Main definitions
 
@@ -110,11 +112,8 @@ theorem tameHom_eq_zero_iff_of_genericFibreInclusion_eq {x : C}
   have : IsDiscreteValuationRing (M.X.presheaf.stalk (M.genericFibreInclusion x)) :=
     CodimensionOnePoint.isDiscreteValuationRing_stalk ⟨_, hy⟩
   have hc : MilnorK.degreeMap M.genericFibreInclusion.functionFieldMap.hom 2 (MilnorK.degreeMap
-      (M.functionFieldEquiv : C.functionField →+* M.X.functionField) 2 c) = c := by
-    have hid : M.genericFibreInclusion.functionFieldMap.hom.comp
-        (M.functionFieldEquiv : C.functionField →+* M.X.functionField) = RingHom.id _ :=
-      RingHom.ext M.functionFieldMap_functionFieldEquiv
-    rw [MilnorK.degreeMap_degreeMap, hid, MilnorK.degreeMap_id, LinearMap.id_apply]
+      (M.functionFieldEquiv : C.functionField →+* M.X.functionField) 2 c) = c :=
+    MilnorK.degreeMap_degreeMap_of_comp_eq_id (RingHom.ext M.functionFieldMap_functionFieldEquiv) c
   conv_rhs => rw [← hc]
   exact M.genericFibreInclusion.tameHom_functionFieldMap_eq_zero_iff x |>.symm
 
