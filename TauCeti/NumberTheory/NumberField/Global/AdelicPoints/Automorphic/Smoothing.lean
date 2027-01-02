@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Countable
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.CuspForm
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.UniformModerateGrowth
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.VolumeGrowth
 public import TauCeti.RepresentationTheory.Automorphic.Smoothing.ConstantTerm
 public import TauCeti.RingTheory.DedekindDomain.Countable
@@ -26,19 +26,18 @@ the integral being over `G(𝔸_K)` with a Haar measure. If `ψ` is left invaria
 of such functions the operators `R(Φ)` are continuous. They commute with the constant terms along
 the parabolic subgroups of `G` over `K`, and so they preserve the subspace of cuspidal functions.
 
-The height comes from an `AutomorphicData`, through its matrix embedding. Other data define the same
-topological vector spaces and the same operators. Smooth functions live on
-`∏_w G(K_w) × G(𝔸_{K,f})`, where the infinite variable can be differentiated. The integrals and the
-constant terms are stated for the corresponding functions on `G(𝔸_K)`.
+The spaces of Schwartz functions and of functions of uniform moderate growth are defined in
+`TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.UniformModerateGrowth`. The height
+comes from an `AutomorphicData`, through its matrix embedding. Other data define the same operators.
+Smooth functions live on `∏_w G(K_w) × G(𝔸_{K,f})`, where the infinite variable can be
+differentiated. The integrals and the constant terms are stated for the corresponding functions on
+`G(𝔸_K)`.
 
-Reductivity of `G` is not used, except for testing cuspidality on maximal parabolic subgroups.
+Reductivity of `G` is not used.
 
 ## Main definitions
 
-* `TauCeti.AdelicPoints.AutomorphicData.UniformModerateGrowth`: the space `𝒯([G])`.
-* `TauCeti.AdelicPoints.AutomorphicData.SchwartzFunction`: the Schwartz functions on `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.AutomorphicData.smoothing`: the operators `R(Φ)` on `𝒯([G])`.
-* `TauCeti.AdelicPoints.AutomorphicData.cuspidal`: the cuspidal functions in `𝒯([G])`.
 
 ## Main results
 
@@ -50,9 +49,6 @@ Reductivity of `G` is not used, except for testing cuspidality on maximal parabo
   growth, for every measurable left `G(K)`-invariant function `ψ` of moderate growth.
 * `TauCeti.AdelicPoints.AutomorphicData.constantTerm_integral_mul`: the constant term of `R(Φ) ψ`
   along `P` is `R(Φ) ψ_P`.
-* `AutomorphicData.mem_cuspidal_iff_forall_isParabolic_constantTerm_eq_zero`,
-  `AutomorphicData.mem_cuspidal_iff_forall_isMaximalParabolic_constantTerm_eq_zero`: cuspidality in
-  terms of constant terms on `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.AutomorphicData.smoothing_mem_cuspidal`: smoothing preserves cuspidality.
 
 ## References
@@ -86,52 +82,6 @@ variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
 local notation "I" => infinitePointsModel K H
 local notation "Γ" => rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H
 local notation "κ" => infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H
-
-/-- **The space `𝒯([G])` of functions of uniform moderate growth** on `[G] = G(K) \ G(𝔸_K)`, with
-its locally convex topology, for the height of the data `d`. -/
-abbrev UniformModerateGrowth : Type _ :=
-  TauCeti.UniformModerateGrowth I d.groupHeight Γ
-
-/-- **The space of Schwartz functions on `G(𝔸_K)`**, for the height of the data `d` on the
-archimedean points. Such a function is locally constant with compact support in the finite
-variable. -/
-abbrev SchwartzFunction : Type _ :=
-  AdelicSchwartzFunction I d.groupHeight.restrictFst (FiniteAdelicPoints (𝓞 K) K H)
-
-/-- **Independence of the choices**: the topological vector space `𝒯([G])` does not depend on the
-data defining the height. -/
-def uniformModerateGrowthCongr : d.UniformModerateGrowth ≃L[ℂ] d'.UniformModerateGrowth :=
-  TauCeti.UniformModerateGrowth.congrHeight I Γ (hasModerateGrowth_groupHeight d' d)
-    (hasModerateGrowth_groupHeight d d')
-
-@[simp]
-theorem toSmooth_uniformModerateGrowthCongr (f : d.UniformModerateGrowth) :
-    toSmooth I d'.groupHeight Γ (uniformModerateGrowthCongr d d' f) =
-      toSmooth I d.groupHeight Γ f :=
-  TauCeti.UniformModerateGrowth.toSmooth_congrHeight _ _ f
-
-@[simp]
-theorem uniformModerateGrowthCongr_symm :
-    (uniformModerateGrowthCongr d d').symm = uniformModerateGrowthCongr d' d :=
-  TauCeti.UniformModerateGrowth.congrHeight_symm _ _
-
-/-- **Independence of the choices**: the topological vector space of Schwartz functions on `G(𝔸_K)`
-does not depend on the data defining the height. -/
-def schwartzFunctionCongr : d.SchwartzFunction ≃L[ℂ] d'.SchwartzFunction :=
-  AdelicSchwartzFunction.congrHeight
-    (GroupHeight.hasModerateGrowth_restrictFst (hasModerateGrowth_groupHeight d d'))
-    (GroupHeight.hasModerateGrowth_restrictFst (hasModerateGrowth_groupHeight d' d))
-
-@[simp]
-theorem schwartzFunctionCongr_apply (Φ : d.SchwartzFunction)
-    (p : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) :
-    schwartzFunctionCongr d d' Φ p = Φ p :=
-  AdelicSchwartzFunction.congrHeight_apply _ _ Φ p
-
-@[simp]
-theorem schwartzFunctionCongr_symm :
-    (schwartzFunctionCongr d d').symm = schwartzFunctionCongr d' d :=
-  AdelicSchwartzFunction.congrHeight_symm _ _
 
 /-! ### The operators -/
 
@@ -248,12 +198,12 @@ end Haar
 
 end Group
 
-/-! ### Constant terms and cuspidal functions -/
+/-! ### Constant terms -/
 
 section ConstantTerm
 
 variable {K : Type u} [Field K] [NumberField K] {G : FiniteTypeCommHopfAlgCat.{u, u} K}
-  [Algebra.Smooth K G] (d d' : AutomorphicData K G)
+  [Algebra.Smooth K G] (d : AutomorphicData K G)
 
 local notation "I" => infinitePointsModel K G
 local notation "Γ" => rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G
@@ -299,61 +249,15 @@ theorem constantTerm_integral_mul [MeasurableSpace (AdelicPoints (𝓞 K) K G)]
     constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P hψ' hinv', Function.comp_apply,
     ContinuousMulEquiv.symm_apply_apply]
 
-/-- The functions in `𝒯([G])` that are **cuspidal**: those whose constant term along every proper
-parabolic subgroup of `G` over `K` vanishes. The zero Hopf ideal `⊥` defines the whole group.
-
-This is the usual notion when `G` is connected and reductive. For disconnected `G` the identity
-component counts as a proper parabolic subgroup, and if it is reductive only zero is cuspidal. -/
-def cuspidal : Submodule ℂ d.UniformModerateGrowth :=
-  TauCeti.UniformModerateGrowth.cuspidal I d.groupHeight Γ
-    fun P : {P : HopfIdeal K G // HopfIdeal.IsParabolic K G.obj P ∧ P ≠ ⊥} ↦
-      unipotentRadicalPointsOfInfinitePlacesFinite P.val
-
-theorem cuspidal_def :
-    d.cuspidal = TauCeti.UniformModerateGrowth.cuspidal I d.groupHeight Γ
-      fun P : {P : HopfIdeal K G // HopfIdeal.IsParabolic K G.obj P ∧ P ≠ ⊥} ↦
-        unipotentRadicalPointsOfInfinitePlacesFinite P.val :=
-  (rfl)
-
-/-- The cuspidal functions form a closed subspace of `𝒯([G])`. -/
-theorem isClosed_cuspidal : IsClosed (d.cuspidal : Set d.UniformModerateGrowth) :=
-  TauCeti.UniformModerateGrowth.isClosed_cuspidal _ _ _ _
-
-variable {d} {f : d.UniformModerateGrowth}
-
-/-- **Cuspidality in terms of constant terms on `G(𝔸_K)`**: a function `f` in `𝒯([G])` is cuspidal
-exactly when `f_P = 0` for every proper parabolic subgroup `P` of `G` over `K`. -/
-theorem mem_cuspidal_iff_forall_isParabolic_constantTerm_eq_zero :
-    f ∈ d.cuspidal ↔ ∀ P : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj P → P ≠ ⊥ →
-      constantTerm (V := ℂ) P (fun x ↦ (toSmooth I d.groupHeight Γ f).val (κ x)) = 0 := by
-  rw [cuspidal_def, ← TauCeti.UniformModerateGrowth.toLeftInvariant_mem_cuspidalFunctions_iff,
-    mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero,
-    TauCeti.UniformModerateGrowth.coe_toLeftInvariant]
-
-/-- **Cuspidality is tested on maximal parabolic subgroups**, if `G` is reductive. -/
-theorem mem_cuspidal_iff_forall_isMaximalParabolic_constantTerm_eq_zero
-    (hG : reductiveCommHopfAlgProperty K G) :
-    f ∈ d.cuspidal ↔ ∀ P : HopfIdeal K G, HopfIdeal.IsMaximalParabolic K G.obj P →
-      constantTerm (V := ℂ) P (fun x ↦ (toSmooth I d.groupHeight Γ f).val (κ x)) = 0 := by
-  rw [cuspidal_def, ← TauCeti.UniformModerateGrowth.toLeftInvariant_mem_cuspidalFunctions_iff,
-    mem_cuspidalFunctions_iff_forall_isMaximalParabolic_constantTerm_eq_zero hG,
-    TauCeti.UniformModerateGrowth.coe_toLeftInvariant]
-
-/-- Cuspidality does not depend on the data defining the height. -/
-@[simp]
-theorem uniformModerateGrowthCongr_mem_cuspidal_iff :
-    uniformModerateGrowthCongr d d' f ∈ d'.cuspidal ↔ f ∈ d.cuspidal := by
-  simp only [mem_cuspidal_iff_forall_isParabolic_constantTerm_eq_zero,
-    toSmooth_uniformModerateGrowthCongr]
-
 /-- **Smoothing by Schwartz functions preserves the cuspidal functions** in `𝒯([G])`. -/
 theorem smoothing_mem_cuspidal [MeasurableSpace (∀ w, InfiniteLocalPoints K G w)]
     [BorelSpace (∀ w, InfiniteLocalPoints K G w)] [MeasurableSpace (FiniteAdelicPoints (𝓞 K) K G)]
     [BorelSpace (FiniteAdelicPoints (𝓞 K) K G)] (μ : Measure (∀ w, InfiniteLocalPoints K G w))
     [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] (ν : Measure (FiniteAdelicPoints (𝓞 K) K G))
     [ν.IsMulLeftInvariant] [IsLocallyFiniteMeasure ν] (Φ : d.SchwartzFunction)
-    (hf : f ∈ d.cuspidal) : d.smoothing μ ν Φ f ∈ d.cuspidal :=
-  TauCeti.UniformModerateGrowth.smoothing_mem_cuspidal _ ν Φ hf
+    {f : d.UniformModerateGrowth} (hf : f ∈ d.cuspidal) : d.smoothing μ ν Φ f ∈ d.cuspidal := by
+  rw [cuspidal_def] at hf ⊢
+  exact TauCeti.UniformModerateGrowth.smoothing_mem_cuspidal _ ν Φ hf
 
 end ConstantTerm
 

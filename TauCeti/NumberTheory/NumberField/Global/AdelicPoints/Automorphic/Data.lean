@@ -168,8 +168,8 @@ theorem hasModerateGrowth_height (d' : AutomorphicData K H) :
   exact (AdelicPoints.hasModerateGrowth_height d.embedding.surjective d'.embedding.coord).comp
     (φ := (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm) (HasModerateGrowth.height h₀) h₀
 
-/-- The heights of two automorphic data, as heights on a topological group, have moderate growth in
-each other. -/
+/-- The height of any other automorphic data, as a height on a topological group, is bounded by a
+polynomial in the first. -/
 theorem hasModerateGrowth_groupHeight (d' : AutomorphicData K H) :
     HasModerateGrowth d.groupHeight d'.groupHeight := by
   simpa only [coe_groupHeight] using d.hasModerateGrowth_height d'

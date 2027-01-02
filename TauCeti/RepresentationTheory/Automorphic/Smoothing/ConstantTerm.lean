@@ -119,35 +119,34 @@ end AdelicSchwartzFunction
 
 variable (m : Measure Gf) [SFinite m] [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant]
 
-/-- **Smoothing commutes with the constant term** on the functions of uniform moderate growth. -/
-theorem UniformModerateGrowth.constantTerm_smoothing
-    (Φ : AdelicSchwartzFunction I K.restrictFst Gf) (f : UniformModerateGrowth I K Γ) :
-    constantTerm I K Γ N (smoothing m hK Φ f) = smoothing m hK Φ (constantTerm I K Γ N f) :=
-  ext <| Subtype.ext <| funext fun x ↦ by
-    have h := AdelicSchwartzFunction.constantTerm_smoothing_apply (Γ := Γ) (N := N) hK Φ
-      (toModerateGrowth I K Γ (μ.prod m) f) (by
-        rw [coe_toModerateGrowth]
-        exact (adelicSmoothFunctions.continuous _).measurable)
-      (fun γ hγ x ↦ by
-        rw [coe_toModerateGrowth]
-        exact mem_leftInvariant_iff.1 (uniformModerateGrowth_le_leftInvariant (toSmooth_mem f))
-          γ hγ.1 x) x
-    simpa only [toSmooth_constantTerm, coe_constantTerm, coe_toLeftInvariant, toSmooth_smoothing,
-      AdelicSchwartzFunction.smoothing_apply, coe_toModerateGrowth] using h
-
-variable {C : Compacts Gf} {J J' : OpenSubgroup Gf} {r : ℝ}
+variable {C : Compacts Gf} {J : Subgroup Gf} {J' : OpenSubgroup Gf} {r : ℝ}
 
 /-- **Smoothing commutes with the constant term** on the functions of uniform moderate growth of
 fixed level and exponent. -/
 theorem UniformGrowthStage.constantTerm_smoothing
     (φ : adelicSchwartzStage I K.restrictFst (C : Set Gf) (J' : Subgroup Gf))
-    (f : UniformGrowthStage I K Γ J.toSubgroup r) :
-    constantTerm I K Γ N J'.toSubgroup r (smoothing Γ m hK C J.toSubgroup J' r φ f) =
-      smoothing _ m hK C J.toSubgroup J' r φ (constantTerm I K Γ N J.toSubgroup r f) :=
-  UniformModerateGrowth.ofStage_injective <| by
-    rw [← UniformModerateGrowth.constantTerm_ofStage, ← UniformModerateGrowth.smoothing_ofStage,
-      ← UniformModerateGrowth.smoothing_ofStage, UniformModerateGrowth.constantTerm_smoothing,
-      UniformModerateGrowth.constantTerm_ofStage]
+    (f : UniformGrowthStage I K Γ J r) :
+    constantTerm I K Γ N J'.toSubgroup r (smoothing Γ m hK C J J' r φ f) =
+      smoothing _ m hK C J J' r φ (constantTerm I K Γ N J r f) :=
+  ext <| Subtype.ext <| funext fun x ↦ by
+    have h := AdelicSchwartzFunction.constantTerm_smoothing_apply (Γ := Γ) (N := N) hK
+      (.ofStage C J' φ) (toModerateGrowth I K Γ J r (μ.prod m) f) (by
+        rw [coe_toModerateGrowth]
+        exact (adelicSmoothFunctions.continuous _).measurable)
+      (fun γ hγ x ↦ by
+        rw [coe_toModerateGrowth]
+        exact mem_leftInvariant_iff.1 (mem_uniformGrowthStage.1 (toSmooth_mem f)).2.1 γ hγ.1 x) x
+    simpa only [toSmooth_constantTerm, coe_constantTerm, coe_toLeftInvariant, toSmooth_smoothing,
+      AdelicSchwartzFunction.smoothing_apply, coe_toModerateGrowth] using h
+
+/-- **Smoothing commutes with the constant term** on the functions of uniform moderate growth. -/
+theorem UniformModerateGrowth.constantTerm_smoothing
+    (Φ : AdelicSchwartzFunction I K.restrictFst Gf) (f : UniformModerateGrowth I K Γ) :
+    constantTerm I K Γ N (smoothing m hK Φ f) = smoothing m hK Φ (constantTerm I K Γ N f) := by
+  obtain ⟨C, J', φ, rfl⟩ := Φ.exists_ofStage_eq
+  obtain ⟨J, r, f, rfl⟩ := exists_ofStage_eq f
+  rw [smoothing_ofStage, constantTerm_ofStage, constantTerm_ofStage, smoothing_ofStage,
+    UniformGrowthStage.constantTerm_smoothing]
 
 end Single
 
@@ -165,14 +164,14 @@ theorem UniformModerateGrowth.smoothing_mem_cuspidal
   mem_cuspidal_iff.2 fun i ↦ by
     rw [constantTerm_smoothing, mem_cuspidal_iff.1 hf i, map_zero]
 
-variable {C : Compacts Gf} {J J' : OpenSubgroup Gf} {r : ℝ}
+variable {C : Compacts Gf} {J : Subgroup Gf} {J' : OpenSubgroup Gf} {r : ℝ}
 
 /-- **Smoothing preserves the cuspidal functions** of uniform moderate growth of fixed level and
 exponent. The level of `R(Φ) f` is that of `Φ`. -/
 theorem UniformGrowthStage.smoothing_mem_cuspidal
     (φ : adelicSchwartzStage I K.restrictFst (C : Set Gf) (J' : Subgroup Gf))
-    {f : UniformGrowthStage I K Γ J.toSubgroup r} (hf : f ∈ cuspidal I K Γ J.toSubgroup r N) :
-    smoothing Γ m hK C J.toSubgroup J' r φ f ∈ cuspidal I K Γ J'.toSubgroup r N :=
+    {f : UniformGrowthStage I K Γ J r} (hf : f ∈ cuspidal I K Γ J r N) :
+    smoothing Γ m hK C J J' r φ f ∈ cuspidal I K Γ J'.toSubgroup r N :=
   mem_cuspidal_iff.2 fun i ↦ by
     rw [constantTerm_smoothing, mem_cuspidal_iff.1 hf i, map_zero]
 
