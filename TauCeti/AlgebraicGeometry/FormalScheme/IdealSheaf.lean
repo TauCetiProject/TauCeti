@@ -570,18 +570,26 @@ theorem extension_ker_ofSpfMap_quotientMk {B : Type u} [CommRing B] [Topological
       ker (ofSpfMap (Ideal.Quotient.mk (𝔞.map φ))
         (QuotientRing.isOpenQuotientMap_mk _).continuous) := by
   refine ext_stalkIdeal (R := (ofSpf B).sheaf) fun q ↦ ?_
-  refine (stalkIdeal_extension _ _ q).trans <|
-    (congrArg _ (stalkIdeal_ker_ofSpfMap_quotientMk_eq_span 𝔞.span_eq _)).trans <|
-      (Ideal.map_span _ _).trans <| Eq.trans (congrArg Ideal.span ?_)
-        (stalkIdeal_ker_ofSpfMap_quotientMk_eq_span (s := φ '' 𝔞) rfl q).symm
+  -- the points of `ofSpf A` are by definition those of `Spf.carrier A`, and likewise for `B`
+  have hA := stalkIdeal_ker_ofSpfMap_quotientMk_eq_span 𝔞.span_eq ((ofSpfMap φ hφ).hom.base q)
+  have hB := stalkIdeal_ker_ofSpfMap_quotientMk_eq_span (s := φ '' 𝔞) rfl q
+  rw [stalkIdeal_extension]
+  refine (congrArg (Ideal.map _) hA).trans (Eq.trans ?_ hB.symm)
+  rw [Ideal.map_span]
   -- both sets consist of the germs at `q` of the functions `φ a` for `a ∈ 𝔞`
-  refine ((Set.image_image _ _ _).trans <| (Set.image_image _ _ _).trans <|
-    Set.image_congr fun a _ ↦ ?_).trans <|
-      ((Set.image_image _ _ _).trans (Set.image_image _ _ _)).symm
-  have h := sectionsHom_ofSpfMap_apply φ hφ a
-  rw [sectionsHom_apply, forgetToLocallyRingedSpace_map] at h
-  exact (LocallyRingedSpace.stalkMap_germ_apply (ofSpfMap φ hφ).hom ⊤ q trivial _).trans
-    (congrArg _ h)
+  have key (a : A) : (ofSpfMap φ hφ).hom.stalkMap q
+      ((ofSpf A).presheaf.germ ⊤ ((ofSpfMap φ hφ).hom.base q) trivial
+        ((Spf.topSectionsIso A).inv a)) =
+      (ofSpf B).presheaf.germ ⊤ q trivial ((Spf.topSectionsIso B).inv (φ a)) := by
+    have h := sectionsHom_ofSpfMap_apply φ hφ a
+    rw [sectionsHom_apply, forgetToLocallyRingedSpace_map] at h
+    exact (LocallyRingedSpace.stalkMap_germ_apply (ofSpfMap φ hφ).hom ⊤ q trivial _).trans
+      (congrArg _ h)
+  refine congrArg Ideal.span (Set.Subset.antisymm ?_ ?_)
+  · rintro _ ⟨_, ⟨_, ⟨a, ha, rfl⟩, rfl⟩, rfl⟩
+    exact ⟨_, ⟨_, ⟨a, ha, rfl⟩, rfl⟩, (key a).symm⟩
+  · rintro _ ⟨_, ⟨_, ⟨a, ha, rfl⟩, rfl⟩, rfl⟩
+    exact ⟨_, ⟨_, ⟨a, ha, rfl⟩, rfl⟩, key a⟩
 
 /-- Passing from ideals to the kernel sheaves cutting out their formal spectra preserves
 and reflects inclusion. -/

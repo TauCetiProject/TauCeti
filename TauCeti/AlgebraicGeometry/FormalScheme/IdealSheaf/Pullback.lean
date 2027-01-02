@@ -180,6 +180,7 @@ theorem map_π_pullbackCokernelKerιIso_hom :
 
 /-- The inverse of `pullbackCokernelKerιIso` is the inverse image of the projection
 `𝒪_X ⟶ 𝒪_X ⧸ ker f`. -/
+@[simp]
 theorem pullbackCokernelKerιIso_inv :
     (pullbackCokernelKerιIso f).inv =
       (Modules.pullbackObjUnitIso f).inv ≫ (Modules.pullback f).map (cokernel.π (ker f).ι) := by

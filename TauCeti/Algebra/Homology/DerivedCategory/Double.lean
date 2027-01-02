@@ -40,6 +40,7 @@ noncomputable def singleIsoDouble (hS : S.ShortExact) (hij : (ComplexShape.up �
     (asIso (Q.map (doubleToSingle hij (ComplexShape.ne_of_up_rel hij) S.f S.g S.zero))).symm
 
 /-- The isomorphism `singleIsoDouble` is induced by the projection `Y ⟶ Z`. -/
+@[simp]
 theorem singleIsoDouble_inv (hS : S.ShortExact) (hij : (ComplexShape.up ℤ).Rel i j) :
     (hS.singleIsoDouble hij).inv =
       Q.map (doubleToSingle hij (ComplexShape.ne_of_up_rel hij) S.f S.g S.zero) ≫

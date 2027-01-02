@@ -34,8 +34,8 @@ divisor, the derived inverse image `Lf^* (𝒪_X ⧸ 𝒥)` is therefore represe
 
 ## Main results
 
-* `TauCeti.FormalScheme.IdealSheafData.isZero_homology_derivedPullback_cokernel_ι_of_ne`: the homology
-  vanishes in the degrees other than `-1` and `0`.
+* `TauCeti.FormalScheme.IdealSheafData.isZero_homology_derivedPullback_cokernel_ι_of_ne`: the
+  homology vanishes in the degrees other than `-1` and `0`.
 -/
 
 public section
@@ -84,6 +84,7 @@ noncomputable def singleCokernelιIso :
 
 variable (𝒥) in
 /-- The isomorphism `singleCokernelιIso` is induced by the projection `𝒪_X ⟶ 𝒪_X ⧸ 𝒥`. -/
+@[simp]
 theorem singleCokernelιIso_inv : (singleCokernelιIso 𝒥).inv =
     DerivedCategory.Q.map (doubleToSingle ComplexShape.up_rel_neg_one_zero
       (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero) 𝒥.ι (cokernel.π 𝒥.ι)

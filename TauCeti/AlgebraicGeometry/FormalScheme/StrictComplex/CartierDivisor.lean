@@ -60,8 +60,8 @@ All names are in the namespace `TauCeti.FormalScheme.IdealSheafData.IsEffectiveC
 * `homologyClass_strictK0Pullback_strictK0Class`: the homology class of `f^* [K(D)]`, for every `f`,
   and `homologyClass_strictK0Pullback_strictK0Class_of_isEffectiveCartier` if `f⁻¹ D` is an
   effective Cartier divisor.
-* `isZero_homology_neg_one_derivedPullback_cokernel_ι_iff`: `Tor₁(𝒪_D, 𝒪_Z) = 0` exactly when `f⁻¹ D` is an
-  effective Cartier divisor.
+* `isZero_homology_neg_one_derivedPullback_cokernel_ι_iff`: `Tor₁(𝒪_D, 𝒪_Z) = 0` exactly when
+  `f⁻¹ D` is an effective Cartier divisor.
 * `cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback` and
   `cohK0EquivCohSupported_symm_homologyClass_strictK0Pullback_of_isEffectiveCartier`: the homology
   classes in `K′₀(f⁻¹ D)`.
