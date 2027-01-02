@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.InnerProductSpace.Convex
+import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.Normed.Module.Ray
 import TauCeti.Analysis.Convex.StrictConvexSpace
 
@@ -25,11 +27,18 @@ two terms off a common ray is `TauCeti.norm_tsum_lt_tsum_norm_of_not_sameRay`.
 Aperiodicity cannot be dropped: for `aₙ = 1` at even `n` and `aₙ = 0` at odd `n` the two sides
 agree at every `z = -r` with `0 ≤ r < 1`.
 
+The same argument on the unit circle, for a finite set `S` of indices contained in no `dℕ` with
+`d ≥ 2`, shows that `e^{inθ}`, `n ∈ S`, are all `1` only when `θ` is a multiple of `2π`. In cosine
+form this is `∑_{n ∈ S} (1 - cos nθ) > 0`, the estimate behind the decay of `e^{P(z)}` off the
+positive axis for a polynomial `P` with nonnegative coefficients.
+
 ## Main results
 
 * `TauCeti.norm_tsum_lt_of_aperiodic_of_summable`: the Daffodil lemma under convergence of
   `∑ aₙ |z|ⁿ`.
 * `TauCeti.norm_tsum_lt_of_aperiodic`: the Daffodil lemma inside the disc of convergence.
+* `TauCeti.sum_one_sub_cos_pos`: `∑_{n ∈ S} (1 - cos nθ) > 0` for `S` in no `dℕ` with `d ≥ 2`
+  and `θ` not a multiple of `2π`.
 
 ## References
 
@@ -94,5 +103,35 @@ theorem norm_tsum_lt_of_aperiodic {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
     {z : ℂ} (hz : ‖z‖ < R) (hz' : z.im ≠ 0 ∨ z.re < 0) :
     ‖∑' n, (a n : ℂ) * z ^ n‖ < ∑' n, a n * ‖z‖ ^ n :=
   norm_tsum_lt_of_aperiodic_of_summable ha hper (hsum _ (norm_nonneg z) hz) hz'
+
+/-- **The Daffodil argument on the unit circle.** Let `S` be a finite set of indices contained in
+no `dℕ` with `d ≥ 2`. If `θ` is not a multiple of `2π`, then `e^{inθ} ≠ 1` for some `n ∈ S`; in
+cosine form, `∑_{n ∈ S} (1 - cos nθ) > 0`. -/
+theorem sum_one_sub_cos_pos {S : Finset ℕ} (hS : ∀ d : ℕ, 2 ≤ d → ∃ n ∈ S, ¬d ∣ n) {θ : ℝ}
+    (hθ : ∀ k : ℤ, θ ≠ k * (2 * Real.pi)) : 0 < ∑ n ∈ S, (1 - Real.cos (n * θ)) := by
+  have hnonneg (n : ℕ) : 0 ≤ 1 - Real.cos (n * θ) := sub_nonneg.2 (Real.cos_le_one _)
+  refine (Finset.sum_nonneg fun n _ ↦ hnonneg n).lt_of_ne fun h ↦ ?_
+  -- Otherwise `u = e^{iθ}` satisfies `uⁿ = 1` for every `n ∈ S`.
+  have hdvd (n : ℕ) (hn : n ∈ S) : orderOf (Complex.exp (θ * Complex.I)) ∣ n := by
+    have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun n _ ↦ hnonneg n).1 h.symm n hn
+    obtain ⟨k, hk⟩ := (Real.cos_eq_one_iff _).1 (by linarith)
+    refine orderOf_dvd_of_pow_eq_one ?_
+    rw [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
+    refine ⟨k, ?_⟩
+    rw [← mul_assoc, ← Complex.ofReal_natCast, ← Complex.ofReal_mul, ← hk]
+    push_cast
+    ring
+  rcases Nat.lt_or_ge (orderOf (Complex.exp (θ * Complex.I))) 2 with hu | hu
+  · obtain h0 | h1 : orderOf (Complex.exp (θ * Complex.I)) = 0 ∨
+        orderOf (Complex.exp (θ * Complex.I)) = 1 := by omega
+    · obtain ⟨n, hn, h2⟩ := hS 2 le_rfl
+      have hn0 := hdvd n hn
+      rw [h0, zero_dvd_iff] at hn0
+      exact h2 (hn0 ▸ dvd_zero 2)
+    · obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.1 (orderOf_eq_one_iff.1 h1)
+      refine hθ k ?_
+      simpa using congrArg Complex.im hk
+  · obtain ⟨n, hn, hnd⟩ := hS _ hu
+    exact hnd (hdvd n hn)
 
 end TauCeti
