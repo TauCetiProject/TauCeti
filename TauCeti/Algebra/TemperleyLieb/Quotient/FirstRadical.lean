@@ -61,8 +61,7 @@ variable {m : ℕ} {δ : ℝ}
 
 /-- At the discrete loop value `2 cos (π / m)`, the trace radical vanishes before level `m - 1`. -/
 theorem traceRadical_eq_bot_of_eq_two_mul_cos_of_add_one_lt
-    (hδ : δ = 2 * cos (π / m)) {n : ℕ} (hn : n + 1 < m) :
-    (tr n).traceRadical (htr.map_mul_comm n) = ⊥ :=
+    (hδ : δ = 2 * cos (π / m)) {n : ℕ} (hn : n + 1 < m) : htr.traceRadical n = ⊥ :=
   htr.traceRadical_eq_bot_of_qInt_pos fun _ hj ↦ by
     rw [hδ]
     exact qInt_two_mul_cos_pi_div_pos (Finset.mem_Icc.mp hj).1

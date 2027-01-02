@@ -358,14 +358,13 @@ variable {δ : ℝ} {tr : ∀ n : ℕ, TemperleyLieb ℂ (δ : ℂ) n →ₗ[ℂ
 /-- **The trace radical vanishes when the quantum integers are positive.** If `[1], …, [n + 1]`
 are positive at `δ : ℝ`, the trace radical of every Markov trace on `n` strands is zero. -/
 theorem traceRadical_eq_bot_of_qInt_pos (htr : IsMarkovTrace ℂ (δ : ℂ) tr) {n : ℕ}
-    (hq : ∀ j ∈ Finset.Icc 1 (n + 1), 0 < qInt ℝ δ j) :
-    (tr n).traceRadical (htr.map_mul_comm n) = ⊥ :=
+    (hq : ∀ j ∈ Finset.Icc 1 (n + 1), 0 < qInt ℝ δ j) : htr.traceRadical n = ⊥ :=
   htr.traceRadical_eq_bot_of_isUnit_qInt fun j hj ↦ isUnit_qInt_ofReal_of_pos (hq j hj)
 
 /-- **The trace radical vanishes for `δ ≥ 2`.** For `δ ≥ 2`, the trace radical of every Markov
 trace is zero on every number of strands. -/
 theorem traceRadical_eq_bot_of_two_le (htr : IsMarkovTrace ℂ (δ : ℂ) tr)
-    (hδ : 2 ≤ δ) (n : ℕ) : (tr n).traceRadical (htr.map_mul_comm n) = ⊥ :=
+    (hδ : 2 ≤ δ) (n : ℕ) : htr.traceRadical n = ⊥ :=
   htr.traceRadical_eq_bot_of_qInt_pos fun _ hj ↦
     qInt_pos_of_two_le hδ (Finset.mem_Icc.1 hj).1
 
