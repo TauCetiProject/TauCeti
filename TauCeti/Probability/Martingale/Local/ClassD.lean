@@ -9,7 +9,6 @@ public import TauCeti.Probability.Martingale.ClassD
 public import TauCeti.Probability.Martingale.Local.Basic
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Martingale.Basic
-import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
 import TauCeti.Probability.Martingale.Local.IntegrableSup
 import TauCeti.Probability.Martingale.Local.Submartingale
 import TauCeti.Probability.Process.IntegrableSup.Localization
@@ -129,10 +128,7 @@ theorem IsLocalSubmartingale.locally_isClassD [SigmaFiniteFiltration P 𝓕]
   borelize ι
   have : TopologicalSpace.MetrizableSpace ι :=
     TopologicalSpace.metrizableSpace_of_t3_secondCountable ι
-  exact hX.hasLocallyIntegrableSup.locally_isClassD <|
-    (isLocalSubmartingale_iff.1 hX).mono fun _ hY ↦
-      hY.1.stronglyAdapted.isStronglyProgressive_of_isRightContinuous fun ω ↦
-        (hY.2 ω).isRightContinuous
+  exact hX.hasLocallyIntegrableSup.locally_isClassD hX.locally_isStronglyProgressive
 
 /-- For a finite measure, a real process is a local submartingale if and only if it is locally a
 submartingale of class D with càdlàg paths. The filtration is arbitrary. -/

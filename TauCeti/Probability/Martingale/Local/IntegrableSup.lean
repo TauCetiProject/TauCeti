@@ -10,9 +10,14 @@ public import TauCeti.Probability.Process.IntegrableSup
 import TauCeti.Probability.Martingale.ClassD
 import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
 import TauCeti.Probability.Process.IntegrableSup.Localization
+import TauCeti.Probability.Process.SupremumProcess
 
 /-!
 # Local martingales have locally integrable supremum
+
+Throughout, time is a conditionally complete linear order with a least element, a second-countable
+order topology and a σ-algebra containing the open sets, and the measure is σ-finite on the
+filtration.
 
 A local martingale with values in a Banach space has locally integrable supremum
 (`TauCeti.HasLocallyIntegrableSup`): along a localizing sequence, `sup_{s ≤ t} ‖M s‖` is integrable
@@ -20,7 +25,7 @@ at every time `t`. The localized martingale and all its values up to time `t` ar
 one integrable random variable.
 
 The same holds for real local submartingales, and for real submartingales with right-continuous
-paths. The filtration is arbitrary: it need be neither right-continuous nor complete. Each of these
+paths. The filtration need be neither right-continuous nor complete. Each of these
 processes is, locally, a strongly adapted right-continuous process with almost surely finite running
 suprema and integrable values at bounded stopping times, so
 `ProbabilityTheory.Locally.hasLocallyIntegrableSup_of_integrable_stoppedValue` applies. For local
@@ -80,22 +85,24 @@ private lemma submartingale_criterion {X : ι → Ω → ℝ} (hX : Submartingal
     hX.integrable_stoppedValue_of_ae_isRightContinuous (ae_of_all _ hc) hτ (hbot τ)
       (ae_of_all _ hτT)
   refine ⟨hX.stronglyAdapted, hc,
-    hX.stronglyAdapted.ae_biSup_eNorm_lt_top_of_lintegral_stoppedValue_le hc fun T ↦
-      ⟨(2 * (∫ ω, (X T ω)⁺ ∂P) - ∫ ω, X ⊥ ω ∂P).toNNReal, fun τ hτ hτT ↦ ?_⟩, hint⟩
-  rw [← ofReal_integral_norm_eq_lintegral_eNorm (hint τ T hτ hτT)]
+    hX.stronglyAdapted.ae_biSup_eNorm_lt_top_of_lintegral_stoppedValue_le (ae_of_all _ hc) fun T ↦
+      ⟨(2 * (∫ ω, (X T ω)⁺ ∂P) - ∫ ω, X ⊥ ω ∂P).toNNReal, fun τ hτ hτT _ ↦ ?_⟩, hint⟩
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (hint τ T hτ hτT), ENNReal.ofNNReal_toNNReal]
+  simp only [Real.norm_eq_abs]
   exact ENNReal.ofReal_le_ofReal <| hX.integral_abs_stoppedValue_le_of_ae_isRightContinuous
     (ae_of_all _ hc) hτ (hbot τ) (ae_of_all _ hτT)
 
-/-- A real submartingale with right-continuous paths has locally integrable supremum. The paths
-need no left limits, and the filtration is arbitrary. -/
+/-- A real submartingale with right-continuous paths has locally integrable supremum, for a
+σ-finite filtration. The paths need no left limits, and the filtration need be neither
+right-continuous nor complete. -/
 theorem MeasureTheory.Submartingale.hasLocallyIntegrableSup {X : ι → Ω → ℝ}
     (hX : Submartingale X 𝓕 P) (hc : ∀ ω, IsRightContinuous (X · ω)) :
     HasLocallyIntegrableSup X 𝓕 P :=
   Locally.hasLocallyIntegrableSup_of_integrable_stoppedValue <|
     .of_prop (submartingale_criterion hX hc)
 
-/-- A real local submartingale has locally integrable supremum. The filtration need be neither
-right-continuous nor complete. -/
+/-- A real local submartingale has locally integrable supremum, for a σ-finite filtration. The
+filtration need be neither right-continuous nor complete. -/
 theorem ProbabilityTheory.IsLocalSubmartingale.hasLocallyIntegrableSup {X : ι → Ω → ℝ}
     (hX : IsLocalSubmartingale X 𝓕 P) : HasLocallyIntegrableSup X 𝓕 P :=
   Locally.hasLocallyIntegrableSup_of_integrable_stoppedValue <|
@@ -104,8 +111,8 @@ theorem ProbabilityTheory.IsLocalSubmartingale.hasLocallyIntegrableSup {X : ι �
 
 /-! ### Local martingales -/
 
-/-- **A local martingale has locally integrable supremum.** Its values are in a Banach space, and
-the filtration need be neither right-continuous nor complete. -/
+/-- **A local martingale has locally integrable supremum.** Its values are in a Banach space, the
+filtration is σ-finite, and it need be neither right-continuous nor complete. -/
 theorem ProbabilityTheory.IsLocalMartingale.hasLocallyIntegrableSup [NormedSpace ℝ E]
     [CompleteSpace E] (hX : IsLocalMartingale X 𝓕 P) : HasLocallyIntegrableSup X 𝓕 P :=
   Locally.hasLocallyIntegrableSup_of_isClassDL <|

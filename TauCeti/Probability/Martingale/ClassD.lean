@@ -21,6 +21,7 @@ import TauCeti.Probability.Process.IntegrableSup.Localization
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Probability.Process.SupremumProcess
 
 /-!
 # Processes of class D and class DL
@@ -70,13 +71,14 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
   progressive process with integrable supremum is of class DL, and a locally progressive process
   with locally integrable supremum is locally of class DL.
 * `TauCeti.IsClassDL.ae_biSup_eNorm_lt_top`: on a second-countable linear order with its order
-  topology, almost every path of a strongly adapted right-continuous process of class DL has a
-  finite running supremum.
+  topology, almost every path of a strongly adapted process of class DL with almost surely
+  right-continuous paths has a finite running supremum.
 * `TauCeti.IsClassDL.hasLocallyIntegrableSup`,
   `ProbabilityTheory.Locally.hasLocallyIntegrableSup_of_isClassDL`: conversely, a strongly adapted
   process with right-continuous paths which is of class DL, or a process which is locally such a
   process, has locally integrable supremum, on a time index which is a conditionally complete linear
-  order with a least element and a second-countable order topology.
+  order with a least element, a second-countable order topology and a σ-algebra containing the open
+  sets, for a measure σ-finite on the initial σ-algebra.
 * `MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eNorm_lt_top`: if the time index
   is a second-countable linear order with its order topology and Borel σ-algebra, a strongly
   progressive process is of class D if the supremum over all times of its extended norm has finite
@@ -535,15 +537,15 @@ section ClassDLFinite
 variable {ι : Type*} [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {X : ι → Ω → E} {ℱ : Filtration ι mΩ}
 
-/-- Almost every path of a strongly adapted right-continuous process of class DL has a finite
-running supremum at every time. Left limits of the paths are not assumed, and the measure is
-arbitrary. -/
+/-- Almost every path of a strongly adapted process of class DL with almost surely
+right-continuous paths has a finite running supremum at every time. Left limits of the paths are not
+assumed, and the measure is arbitrary. -/
 theorem IsClassDL.ae_biSup_eNorm_lt_top (h : IsClassDL X ℱ μ) (hX : StronglyAdapted ℱ X)
-    (hc : ∀ ω, IsRightContinuous (X · ω)) : ∀ᵐ ω ∂μ, ∀ t, ⨆ s ≤ t, ‖X s ω‖ₑ < ∞ := by
+    (hc : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω)) : ∀ᵐ ω ∂μ, ∀ t, ⨆ s ≤ t, ‖X s ω‖ₑ < ∞ := by
   refine hX.ae_biSup_eNorm_lt_top_of_lintegral_stoppedValue_le hc fun T ↦ ?_
   have hC := (h.uniformIntegrable T).iSup_eLpNorm_lt
   refine ⟨(⨆ τ : BoundedStoppingTime ℱ T, eLpNorm (stoppedValue X τ.val) 1 μ).toNNReal,
-    fun τ hτ hτT ↦ ?_⟩
+    fun τ hτ hτT _ ↦ ?_⟩
   rw [ENNReal.coe_toNNReal hC.ne,
     ← eLpNorm_one_eq_lintegral_eNorm (h.integrable_stoppedValue hτ hτT).aestronglyMeasurable]
   exact le_iSup_of_le ⟨τ, hτ, hτT⟩ le_rfl
@@ -564,7 +566,8 @@ theorem _root_.ProbabilityTheory.Locally.hasLocallyIntegrableSup_of_isClassDL
       IsClassDL Y ℱ μ) ℱ X μ) :
     HasLocallyIntegrableSup X ℱ μ :=
   Locally.hasLocallyIntegrableSup_of_integrable_stoppedValue <| hX.mono fun _ h ↦
-    ⟨h.1, h.2.1, h.2.2.ae_biSup_eNorm_lt_top h.1 h.2.1, fun _ _ ↦ h.2.2.integrable_stoppedValue⟩
+    ⟨h.1, h.2.1, h.2.2.ae_biSup_eNorm_lt_top h.1 (ae_of_all _ h.2.1),
+      fun _ _ ↦ h.2.2.integrable_stoppedValue⟩
 
 /-- A strongly adapted process of class DL with right-continuous paths has locally integrable
 supremum, for a measure σ-finite on the initial σ-algebra. -/

@@ -19,6 +19,7 @@ import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.Order.Interval.Compact
+import TauCeti.Topology.Order.Lattice
 import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.ProjIcc
 
@@ -60,7 +61,8 @@ products of the increments of two right-continuous real functions is right-conti
 Stopping a right-continuous path at a deterministic horizon preserves right continuity
 (`IsRightContinuous.comp_min_const`), and the running supremum of a right-continuous function with
 values in a conditionally complete linear order is right-continuous
-(`IsRightContinuous.sSup_image_Iic`).
+(`IsRightContinuous.sSup_image_Iic`), as is the running supremum of the extended norm of a
+right-continuous function (`IsRightContinuous.biSup_eNorm`).
 
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
@@ -398,33 +400,27 @@ theorem IsRightContinuous.sSup_image_Iic {ι β : Type*} [LinearOrder ι] [Topol
     ((tendsto_const_nhdsWithin (l := 𝓝[≥] t) (self_mem_Ici (a := t))).Icc tendsto_id).eventually
       (eventually_smallSets_forall.2 <|
         (isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).eventually_lt_const hc)
-  have hft : f t ≤ sSup (f '' Iic t) := le_csSup hbdd (mem_image_of_mem f self_mem_Iic)
-  -- Just after `t`, the function is still bounded above on the initial segments.
-  have hbdd' : ∀ᶠ v in 𝓝[≥] t, BddAbove (f '' Iic v) := by
-    obtain ⟨M, hM⟩ := hbdd
-    by_cases htop : ∃ c, f t < c
-    · obtain ⟨c, hc⟩ := htop
-      filter_upwards [h c hc] with v hv
-      exact ⟨max M c, forall_mem_image.2 fun s hs ↦ (le_total s t).elim
-        (fun hst ↦ (hM (mem_image_of_mem f hst)).trans (le_max_left _ _))
-        fun hts ↦ (hv s ⟨hts, hs⟩).le.trans (le_max_right _ _)⟩
-    · exact .of_forall fun v ↦
-        ⟨f t, forall_mem_image.2 fun s _ ↦ not_lt.1 fun hs ↦ htop ⟨f s, hs⟩⟩
-  have hsup (v : ι) (c : β) (hc : sSup (f '' Iic t) ≤ c) (hv : ∀ s ∈ Icc t v, f s ≤ c) :
-      sSup (f '' Iic v) ≤ c :=
-    csSup_le (nonempty_Iic.image f) <| forall_mem_image.2 fun s hs ↦ (le_total s t).elim
-      (fun hst ↦ (le_csSup hbdd (mem_image_of_mem f hst)).trans hc) fun hts ↦ hv s ⟨hts, hs⟩
-  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
-  · filter_upwards [hbdd', self_mem_nhdsWithin] with v hv htv
-    exact ha.trans_le <|
-      csSup_le_csSup hv (nonempty_Iic.image f) (image_mono (Iic_subset_Iic.2 htv))
-  by_cases hbetween : ∃ c, sSup (f '' Iic t) < c ∧ c < b
-  · obtain ⟨c, htc, hcb⟩ := hbetween
-    filter_upwards [h c (hft.trans_lt htc)] with v hv
-    exact (hsup v c htc.le fun s hs ↦ (hv s hs).le).trans_lt hcb
-  · filter_upwards [h b (hft.trans_lt hb)] with v hv
-    refine (hsup v _ le_rfl fun s hs ↦ ?_).trans_lt hb
-    exact not_lt.1 fun hlt ↦ hbetween ⟨f s, hlt, hv s hs⟩
+  simp only [ContinuousWithinAt, sSup_image']
+  refine TauCeti.tendsto_ciSup_of_eventually_forall_lt_of_eventually_exists_lt
+    (fun y hy ↦ ?_) fun y hy ↦ ?_
+  · rw [← sSup_image'] at hy
+    have hft : f t < y := (le_csSup hbdd (mem_image_of_mem f self_mem_Iic)).trans_lt hy
+    filter_upwards [h y hft] with v hv
+    exact fun ⟨s, hs⟩ ↦ (le_total s t).elim
+      (fun hst ↦ (le_csSup hbdd (mem_image_of_mem f hst)).trans_lt hy) fun hts ↦ hv s ⟨hts, hs⟩
+  · rw [← sSup_image'] at hy
+    obtain ⟨_, ⟨s, hs, rfl⟩, hys⟩ := exists_lt_of_lt_csSup (nonempty_Iic.image f) hy
+    filter_upwards [self_mem_nhdsWithin] with v hv
+    exact ⟨⟨s, le_trans hs hv⟩, hys⟩
+
+/-- The running supremum `t ↦ ⨆ s ≤ t, ‖f s‖ₑ` of the extended norm of a right-continuous function
+is right-continuous. -/
+theorem IsRightContinuous.biSup_eNorm {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [TopologicalSpace E] [ContinuousENorm E] {f : ι → E}
+    (hf : IsRightContinuous f) : IsRightContinuous fun t ↦ ⨆ s ≤ t, ‖f s‖ₑ := by
+  have hnorm : IsRightContinuous fun t ↦ ‖f t‖ₑ := fun t ↦
+    ContinuousENorm.continuous_eNorm.continuousAt.comp_continuousWithinAt (hf t)
+  simpa only [sSup_image, mem_Iic] using hnorm.sSup_image_Iic
 
 namespace IsCadlag
 
