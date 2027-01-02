@@ -10,6 +10,7 @@ public import TauCeti.Probability.Malliavin.Derivative.Basic
 import Mathlib.Analysis.InnerProductSpace.LinearPMap
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
+import TauCeti.Probability.Malliavin.Derivative.Core
 
 /-!
 # The divergence operator
@@ -89,6 +90,23 @@ theorem isDivergence_of_forall_mem_smoothGraph
     (x := (F, malliavinDeriv W P F))
   rw [← coe_malliavinGraph]
   exact mk_malliavinDeriv_mem_malliavinGraph hF
+
+/-- To prove the divergence identity, it suffices to test it on the pairs `(F, DF)` of compactly
+supported smooth cylinder functionals with directions in a dense set `K`. -/
+theorem IsIsonormal.isDivergence_of_forall_hasCompactSupport (hW : IsIsonormal W P) {K : Set H}
+    (hK : Dense K)
+    (h : ∀ (x : Lp ℝ 2 P × Lp H 2 P) (n : ℕ) (k : Fin n → H)
+      (f : EuclideanSpace ℝ (Fin n) → ℝ), (∀ i, k i ∈ K) → ContDiff ℝ (⊤ : ℕ∞) f →
+        HasCompactSupport f → x.1 =ᵐ[P] (fun ω ↦ f (wVec W k ω)) →
+          x.2 =ᵐ[P] cylinderGrad W k f → ⟪x.1, G⟫ = ⟪x.2, u⟫) :
+    IsDivergence W P u G := by
+  refine isDivergence_iff.2 fun F hF ↦ ?_
+  have hmem := mk_malliavinDeriv_mem_malliavinGraph hF
+  rw [← SetLike.mem_coe, hW.coe_malliavinGraph_eq_closure_of_dense hK] at hmem
+  refine Set.EqOn.closure (f := fun x : Lp ℝ 2 P × Lp H 2 P ↦ ⟪x.1, G⟫) (g := fun x ↦ ⟪x.2, u⟫)
+    ?_ (continuous_fst.inner continuous_const) (continuous_snd.inner continuous_const) hmem
+  rintro x ⟨n, k, f, hk, hf, hfc, h₁, h₂⟩
+  exact h x n k f hk hf hfc h₁ h₂
 
 namespace IsDivergence
 

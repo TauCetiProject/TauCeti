@@ -22,6 +22,7 @@ public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Tensor.Power
 -- `PiTensorProduct.toMatrix_map` computes the entries of a tensor power.
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Matrix coefficients of a representation
@@ -38,7 +39,7 @@ often expressed by asking that all of them lie in some fixed space `A` of functi
 that they are polynomial in the entries of `g`, say, or bounded, or continuous.
 
 This file also collects the closure properties of such a condition, for finite bases. The first
-three hold for *every* submodule `A` of the functions on the group, so that a proof of the condition
+four hold for *every* submodule `A` of the functions on the group, so that a proof of the condition
 never has to be repeated for each choice; the last two express entries as products, so they give
 closure properties when `A` is a subalgebra:
 
@@ -50,6 +51,8 @@ closure properties when `A` is a subalgebra:
   field, it passes to subrepresentations;
 * changing the basis of a single representation is the special case of the identity map, so the
   condition is basis independent;
+* against the product of two bases, the matrix of a direct sum of two representations is block
+  diagonal, so the condition passes to the direct sum;
 * against the basis of pure tensors of basis vectors, the matrix coefficients of a tensor power of a
   representation are the products of matrix coefficients of the representation;
 * against a tensor product of bases, the matrix coefficients of a tensor product of representations
@@ -61,11 +64,15 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 ## Main results
 
 * `Representation.matrixCoefficient`: the function `g ↦ ξ (ρ g x)`.
-* `Representation.matrixCoefficient_conj`: invariance under conjugation by an element that fixes
-  the linear form and the vector.
+* `Representation.matrixCoefficient_conj_of_eq_smul`: invariance under conjugation by an element
+  `k` with `ξ ∘ ρ k = c • ξ` and `ρ k x = c • x` for a scalar `c`.
+* `Representation.matrixCoefficient_conj`: the special case of an element that fixes the linear
+  form and the vector.
 * `Representation.matrixCoefficient_conj_const`: the same for simultaneous conjugation of tuples.
 * `Representation.IntertwiningMap.matrixCoefficient_dualMap`: the matrix coefficients of the
   transpose of an intertwining map.
+* `Representation.IsIrreducible.eq_zero_of_matrixCoefficient_eq_zero`: matrix coefficients of an
+  irreducible representation at nonzero vectors and linear forms are not zero.
 * `Representation.matrixCoefficient_prod`: the coefficient of a direct sum is the sum of the
   coefficients of the two summands.
 * `Representation.matrixCoefficient_tprod`: the coefficient of a tensor product of representations
@@ -86,6 +93,9 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
   `Representation.toMatrix_tensorPower_mem`: the matrix coefficients of a tensor power are
   products of matrix coefficients, hence stay inside any subalgebra containing those of the
   representation.
+* `Representation.toMatrix_prod_mem`: the matrix coefficients of a direct sum of two
+  representations, against the product of two finite bases, stay inside any submodule of functions
+  containing those of the two summands.
 * `Representation.toMatrix_tprod` and `Representation.toMatrix_tprod_mem`: the
   matrix coefficients of a tensor product are products of matrix coefficients, hence stay inside
   any subalgebra containing those of the two factors.
@@ -218,14 +228,23 @@ theorem matrixCoefficient_prod {ρ : Representation R G V} {σ : Representation 
   rw [Pi.add_apply, IntertwiningMap.matrixCoefficient_dualMap,
     IntertwiningMap.matrixCoefficient_dualMap, ← matrixCoefficient_add_right, ← hx]
 
+/-- If `ξ ∘ ρ k = c • ξ` and `ρ k x = c • x` for the same scalar `c`, then conjugation by `k` does
+not change the matrix coefficient. -/
+theorem matrixCoefficient_conj_of_eq_smul (ρ : Representation R G V) {ξ : Module.Dual R V} {x : V}
+    {k : G} {c : R} (hξ : ξ ∘ₗ ρ k = c • ξ) (hx : ρ k x = c • x) (g : G) :
+    ρ.matrixCoefficient ξ x (k * g * k⁻¹) = ρ.matrixCoefficient ξ x g := by
+  have hx' : x = c • ρ k⁻¹ x := by
+    rw [← map_smul, ← hx, inv_self_apply]
+  have h := LinearMap.congr_fun hξ (ρ g (ρ k⁻¹ x))
+  conv_rhs => rw [matrixCoefficient_apply, hx']
+  simpa [matrixCoefficient_apply] using h
+
 /-- If `k` fixes the linear form and the vector, then conjugation by `k` does not change the
 matrix coefficient. -/
 theorem matrixCoefficient_conj (ρ : Representation R G V) {ξ : Module.Dual R V} {x : V} {k : G}
     (hξ : ξ ∘ₗ ρ k = ξ) (hx : ρ k x = x) (g : G) :
-    ρ.matrixCoefficient ξ x (k * g * k⁻¹) = ρ.matrixCoefficient ξ x g := by
-  have hx' : ρ k⁻¹ x = x := by
-    simpa using congrArg (ρ k⁻¹) hx.symm
-  rw [matrixCoefficient_mul_right ρ ξ x hx', matrixCoefficient_mul_left ρ ξ x hξ]
+    ρ.matrixCoefficient ξ x (k * g * k⁻¹) = ρ.matrixCoefficient ξ x g :=
+  ρ.matrixCoefficient_conj_of_eq_smul (c := 1) (by rwa [one_smul]) (by rwa [one_smul]) g
 
 /-- If the diagonal element of `h` fixes the linear form and the vector, then simultaneous
 conjugation of a tuple by `h` does not change the matrix coefficient. -/
@@ -335,6 +354,24 @@ theorem toMatrix_tensorPower_mem (A : Subalgebra k (G → k))
   rw [hentry]
   exact prod_mem fun l _ => h (i l) (j l)
 
+/-- **The matrix coefficients of a direct sum of two representations stay inside any linear
+space of functions** containing those of the two summands: against the product of two bases, the
+matrix is block diagonal. -/
+theorem toMatrix_prod_mem (A : Submodule k (G → k))
+    {V : Type y} [AddCommMonoid V] [Module k V]
+    {ι : Type w} [Fintype ι] [DecidableEq ι] {κ : Type x} [Fintype κ] [DecidableEq κ]
+    (b : Module.Basis ι k W) (c : Module.Basis κ k V)
+    {ρ : Representation k G W} {σ : Representation k G V}
+    (hb : ∀ p l, (fun g => LinearMap.toMatrix b b (ρ g) p l) ∈ A)
+    (hc : ∀ p l, (fun g => LinearMap.toMatrix c c (σ g) p l) ∈ A) (i j : ι ⊕ κ) :
+    (fun g => LinearMap.toMatrix (b.prod c) (b.prod c) ((ρ.prod σ) g) i j) ∈ A := by
+  simp only [prod_apply, LinearMap.toMatrix_prodMap]
+  rcases i with i | i <;> rcases j with j | j
+  · simpa using hb i j
+  · exact A.zero_mem
+  · exact A.zero_mem
+  · simpa using hc i j
+
 end CommSemiring
 
 section CommRing
@@ -374,5 +411,14 @@ theorem toMatrix_tprod_mem (A : Subalgebra k (G → k))
   exact mul_mem (hb i.1 j.1) (hc i.2 j.2)
 
 end CommRing
+
+/-- If the matrix coefficient of an irreducible representation at a nonzero linear form `l` and a
+vector `v` is zero, that is, if `l` vanishes on all translates of `v`, then `v = 0`. -/
+theorem IsIrreducible.eq_zero_of_matrixCoefficient_eq_zero {k G V : Type*} [Field k] [Monoid G]
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} [ρ.IsIrreducible]
+    {l : Module.Dual k V} (hl : l ≠ 0) {v : V} (hv : ρ.matrixCoefficient l v = 0) : v = 0 := by
+  by_contra hv0
+  refine hl (LinearMap.ext_on_range (IsIrreducible.span_range_apply_eq_top (ρ := ρ) hv0) fun g ↦ ?_)
+  simpa [matrixCoefficient_apply] using congrFun hv g
 
 end Representation

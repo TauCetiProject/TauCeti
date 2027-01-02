@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 import Mathlib.Algebra.Field.Shrink
+import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.Algebra.QuadraticAlgebra.Basic
+import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FirstInequality
 import TauCeti.NumberTheory.HilbertSymbol.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Surjective
@@ -48,6 +51,8 @@ universe:
   `TauCeti.isSquare_iff_forall_isSquare_algebraMap_adicCompletion`,
   `TauCeti.infinite_setOfPred_not_isSquare_algebraMap_adicCompletion_iff`: the corresponding
   statements for arbitrary elements of `K`.
+* `Rat.isSquare_iff_forall_isSquare_padic`: a rational number is a square exactly when it is a
+  square in `ℚ_p` for every prime `p`.
 * `TauCeti.eq_zero_of_squareClassMap_adicCompletion_eq_zero_of_notMem`,
   `TauCeti.eq_of_squareClassMap_adicCompletion_eq_of_notMem`,
   `TauCeti.forall_squareClassMap_adicCompletion_eq_zero_iff`,
@@ -255,3 +260,20 @@ theorem squareClassMap_adicCompletion_injective :
   fun _ _ h ↦ forall_squareClassMap_adicCompletion_eq_iff.mp (congrFun h)
 
 end TauCeti
+
+/-! ### Rational numbers -/
+
+/-- **Rational squares are the everywhere `p`-adic squares.** A rational number is a square exactly
+when it is a square in `ℚ_p` for every prime `p`. -/
+theorem Rat.isSquare_iff_forall_isSquare_padic (q : ℚ) :
+    IsSquare q ↔ ∀ (p : ℕ) [Fact p.Prime], IsSquare (q : ℚ_[p]) := by
+  refine ⟨fun h p _ ↦ by simpa using h.map (algebraMap ℚ ℚ_[p]), fun h ↦ ?_⟩
+  rw [TauCeti.isSquare_iff_forall_isSquare_algebraMap_adicCompletion]
+  intro v
+  obtain ⟨ℓ, rfl⟩ := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm.surjective v
+  -- `Padic.adicCompletionEquiv` is stated for the `ℚ`-algebra structure of the completion, not for
+  -- the one every field of characteristic zero carries, which instance search finds first.
+  let _ : Algebra ℚ (((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ℓ).adicCompletion ℚ) :=
+    HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ _
+  simpa [eq_ratCast] using
+    (h ℓ).map (Padic.adicCompletionEquiv (𝓞 ℚ) ℓ).toAlgEquiv.toRingEquiv

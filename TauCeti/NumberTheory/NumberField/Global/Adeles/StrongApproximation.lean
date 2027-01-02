@@ -10,10 +10,8 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Strong
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
@@ -27,10 +25,10 @@ The diagonal copy of `K` is discrete in the adele ring, so `K + 𝔸_∅ = K` is
 `S` is nonempty, `K + 𝔸_S` is dense (`NumberField.AdeleRing.dense_range_algebraMap_add_supported`):
 this is strong approximation for the additive group, with the infinite places kept and the
 finite places of `S` left out. It follows from strong approximation away from one finite place
-`v₀ ∈ S` (`TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_and_forall_norm_le_one`): an
-element `x ∈ K` close to a given adele at the infinite places and at finitely many finite places
-other than `v₀`, and integral at the other finite places other than `v₀`, differs from the adele
-by an element of `𝔸_{v₀}` up to a small error.
+`v₀ ∈ S` (`TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_of_isOpen`): an element `x ∈ K`
+in prescribed neighbourhoods of the components of a given adele at the places other than `v₀`,
+which are the local integers at almost all of them, differs from the adele by an element of
+`𝔸_{v₀}` up to a small error.
 
 Because `𝔸_S` is an ideal, the matrices with entries in `𝔸_S` are stable under left multiplication
 by every matrix over the adeles. So for every `x ∈ GL_n(𝔸)` and every index type `κ`, the set
@@ -113,82 +111,6 @@ theorem single_mem_supported {S : Set (HeightOneSpectrum R)} {v : HeightOneSpect
 
 variable [NumberField K]
 
-open Classical in
-/-- The finite part of strong approximation omitting one finite place `v₀`. Let `a` be a finite
-adele integral outside a finite set `J` of places, `I` a finite set of places and `n` exponents.
-Let `x ∈ K` satisfy `v(x - a v) ≤ exp (-n v)` at the places of `I ∪ J` other than `v₀`, and be
-integral at every other place other than `v₀`. Then the finite adele that is `a v₀` at `v₀` and
-`x` elsewhere differs from `a` by an integral finite adele `b` with `v(b v) ≤ exp (-n v)` at the
-places of `I`. -/
-private theorem finitePart_sub_mem (a : FiniteAdeleRing (𝓞 K) K) (v₀ : HeightOneSpectrum (𝓞 K))
-    (I J : Finset (HeightOneSpectrum (𝓞 K))) (n : HeightOneSpectrum (𝓞 K) → ℕ)
-    (hJ : a ∈ FiniteAdeleRing.sIntegralAdeles (𝓞 K) K J) (x : K)
-    (hxU : ∀ v ∈ (I ∪ J).erase v₀,
-      Valued.v (algebraMap K (v.adicCompletion K) x - a v) ≤ WithZero.exp (-(n v : ℤ)))
-    (hxint : ∀ v ∉ (I ∪ J).erase v₀, v ≠ v₀ →
-      algebraMap K (v.adicCompletion K) x ∈ v.adicCompletionIntegers K) :
-    let b := algebraMap K (FiniteAdeleRing (𝓞 K) K) x +
-      FiniteAdeleRing.single K v₀ (a v₀ - algebraMap K (v₀.adicCompletion K) x) - a
-    b ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K ∧
-      ∀ v ∈ I, Valued.v (b v) ≤ WithZero.exp (-(n v : ℤ)) := by
-  intro b
-  -- `b` vanishes at `v₀` and is `x - a v` at every other finite place.
-  have hb (v : HeightOneSpectrum (𝓞 K)) (hv : v ≠ v₀) :
-      b v = algebraMap K (v.adicCompletion K) x - a v := by
-    simp [b, algebraMap_adicCompletion, FiniteAdeleRing.single_apply_of_ne hv]
-  have hb₀ : b v₀ = 0 := by
-    simp [b, algebraMap_adicCompletion]
-  refine ⟨FiniteAdeleRing.mem_integralAdeles.2 fun v ↦ ?_, fun v hv ↦ ?_⟩
-  · rcases eq_or_ne v v₀ with rfl | hv₀
-    · rw [hb₀]
-      exact zero_mem _
-    rw [hb v hv₀]
-    by_cases hvS : v ∈ (I ∪ J).erase v₀
-    · rw [mem_adicCompletionIntegers]
-      exact (hxU v hvS).trans (WithZero.exp_le_exp.2 (by omega))
-    · have hvJ : v ∉ J := fun h ↦ hvS (Finset.mem_erase.2 ⟨hv₀, Finset.mem_union_right _ h⟩)
-      exact sub_mem (hxint v hvS hv₀) (FiniteAdeleRing.mem_sIntegralAdeles.1 hJ v hvJ)
-  · rcases eq_or_ne v v₀ with rfl | hv₀
-    · simp [hb₀]
-    rw [hb v hv₀]
-    exact hxU v (Finset.mem_erase.2 ⟨hv₀, Finset.mem_union_left _ hv⟩)
-
-/-- Strong approximation omitting a single finite place `v₀`: `K + 𝔸_{v₀}` is dense in the
-adele ring. -/
-private theorem dense_range_algebraMap_add_supported_singleton (v₀ : HeightOneSpectrum (𝓞 K)) :
-    Dense (Set.range (algebraMap K (AdeleRing (𝓞 K) K)) +
-      (supported (𝓞 K) K {v₀} : Set (AdeleRing (𝓞 K) K))) := by
-  classical
-  refine fun a ↦ mem_closure_iff_nhds.2 fun W hW ↦ ?_
-  -- A neighbourhood of `a` contains a product of a box around the infinite part and a
-  -- neighbourhood of the finite part, which in turn contains a basic congruence neighbourhood.
-  obtain ⟨Winf, hWinf, Wf, hWf, hsub⟩ := mem_nhds_prod_iff.1 hW
-  -- `nhds_pi` does not fire through the `InfiniteAdeleRing` type synonym, so state it explicitly.
-  rw [show 𝓝 a.1 = Filter.pi fun w ↦ 𝓝 (a.1 w) from nhds_pi] at hWinf
-  obtain ⟨Iinf, -, t, ht, hIt⟩ := Filter.mem_pi.1 hWinf
-  have hWf0 : (a.2 + ·) ⁻¹' Wf ∈ 𝓝 (0 : FiniteAdeleRing (𝓞 K) K) :=
-    (continuous_const_add a.2).continuousAt.preimage_mem_nhds (by rwa [add_zero])
-  obtain ⟨I, n, hIn⟩ := FiniteAdeleRing.exists_finset_forall_mem_of_mem_nhds_zero hWf0
-  obtain ⟨J, hJ⟩ := FiniteAdeleRing.exists_finset_mem_sIntegralAdeles a.2
-  -- Strong approximation away from `v₀` gives the rational part `x`.
-  obtain ⟨x, hxU, hxV, hxint⟩ :=
-    TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_and_forall_norm_le_one (.inl v₀)
-      ((I ∪ J).erase v₀) Finset.univ
-      (fun v hv h ↦ (Finset.mem_erase.1 hv).1 (Sum.inl_injective h)) (fun _ _ ↦ Sum.inr_ne_inl)
-      (fun v ↦ (· - a.2 v) ⁻¹' {z | Valued.v z ≤ WithZero.exp (-(n v : ℤ))})
-      (fun w ↦ interior (t w))
-      (fun v _ ↦ ⟨(isOpen_setOf_valued_le v WithZero.exp_ne_zero).preimage
-        (continuous_sub_right _), a.2 v, by simp⟩)
-      (fun w _ ↦ ⟨isOpen_interior, a.1 w, mem_interior_iff_mem_nhds.2 (ht w)⟩)
-  obtain ⟨hb, hbI⟩ := finitePart_sub_mem a.2 v₀ I J n hJ x hxU fun v hv hv₀ ↦
-    (FinitePlace.mk_apply_le_one_iff_algebraMap_mem v x).1 <| by
-      simpa using hxint v hv (Sum.inl_injective.ne hv₀)
-  refine ⟨_, hsub ⟨hIt fun w _ ↦ ?_, ?_⟩, ⟨_, ⟨x, rfl⟩, _,
-    single_mem_supported (Set.mem_singleton v₀) (a.2 v₀ - algebraMap K _ x), rfl⟩⟩
-  · convert interior_subset (hxV w (Finset.mem_univ w)) using 1
-    simp [InfinitePlace.Completion.algebraMap_apply_eq_coe]
-  · simpa using hIn _ hb hbI
-
 /-- **Strong approximation omitting finite places.** For a nonempty set `S` of finite places of a
 number field `K`, the sum `K + 𝔸_S` of the diagonal copy of `K` and the adeles supported on `S` is
 dense in the adele ring.
@@ -200,8 +122,26 @@ theorem dense_range_algebraMap_add_supported {S : Set (HeightOneSpectrum (𝓞 K
     Dense (Set.range (algebraMap K (AdeleRing (𝓞 K) K)) +
       (supported (𝓞 K) K S : Set (AdeleRing (𝓞 K) K))) := by
   obtain ⟨v₀, hv₀⟩ := hS
-  exact (dense_range_algebraMap_add_supported_singleton v₀).mono <| Set.add_subset_add_left <|
-    supported_mono _ _ (Set.singleton_subset_iff.2 hv₀)
+  refine fun a ↦ mem_closure_iff_nhds.2 fun W hW ↦ ?_
+  obtain ⟨A, B, hA, hB, hBv, hAB⟩ := exists_box_subset_of_mem_nhds hW
+  obtain ⟨t, htA, htB⟩ :=
+    TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_of_isOpen (.inl v₀)
+    (fun w ↦ interior (A w)) (fun v ↦ interior (B v)) (fun _ _ ↦ isOpen_interior)
+    (fun w _ ↦ ⟨_, mem_interior_iff_mem_nhds.2 (hA w)⟩) (fun _ _ ↦ isOpen_interior)
+    (fun v _ ↦ ⟨_, mem_interior_iff_mem_nhds.2 (hB v)⟩) <| hBv.mono fun v hv ↦ by
+      rw [hv]
+      exact (Valued.isOpen_valuationSubring _).interior_eq
+  -- the adele that is `a v₀` at `v₀` and `t` at every other place lies in the box
+  refine ⟨_, hAB (algebraMap K _ t + single K v₀ (a.2 v₀ - algebraMap K _ t)) (fun w ↦ ?_)
+    fun v ↦ ?_, _, ⟨t, rfl⟩, _, single_mem_supported hv₀ _, by rw [single_apply]⟩
+  · rw [← infiniteProj_apply, map_add, AlgHomClass.commutes, infiniteProj_single, add_zero]
+    exact interior_subset (htA w Sum.inr_ne_inl)
+  · rw [← proj_apply, map_add, AlgHomClass.commutes]
+    obtain rfl | hv := eq_or_ne v v₀
+    · rw [proj_single, add_sub_cancel]
+      exact mem_of_mem_nhds (hB v)
+    · rw [proj_single_of_ne hv, add_zero]
+      exact interior_subset (htB v (Sum.inl_injective.ne hv))
 
 /-- **Strong approximation omitting finite places, for matrices.** For a nonempty set `S` of finite
 places of a number field `K` and `x ∈ GL_ι(𝔸)`, the matrices `x⁻¹ξ + u`, with `ξ` an `ι × κ` matrix

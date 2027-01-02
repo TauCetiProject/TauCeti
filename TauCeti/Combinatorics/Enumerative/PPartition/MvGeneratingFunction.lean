@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.MvPowerSeries.Inverse
 public import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
 public import TauCeti.Combinatorics.Enumerative.PPartition
 public import TauCeti.RingTheory.MvPowerSeries.Basic
+public import TauCeti.RingTheory.MvPowerSeries.Rational
 import TauCeti.Combinatorics.Enumerative.PPartition.Cone
 import TauCeti.RingTheory.MvPowerSeries.Inverse
 
@@ -37,8 +37,10 @@ satisfies `F_w D_w = N_w`, because in the coordinates `a` of the cone
 labelling the `(P, γ)`-partitions are the disjoint union of the cones of the linear extensions, so
 `F_(P,γ) = ∑_w N_w / D_w`.
 
-The numerators and denominators are polynomials, so this also describes `F_(P,γ)` as a rational
-function.
+The numerators and denominators are polynomials, so `F_(P,γ)` is a rational power series
+(`TauCeti.isRational_pPartitionMvGenFun`). This holds also for a labelling with repeated labels:
+breaking the ties along a linear extension of `P` gives an injective labelling with the same
+P-partitions.
 
 ## Main definitions
 
@@ -55,6 +57,8 @@ function.
 * `TauCeti.pPartitionMvGenFun_eq_sum_mul_invOfUnit`: `F_(P,γ) = ∑_w N_w D_w⁻¹`.
 * `TauCeti.pPartitionMvGenFun_mul_prod_pPartitionConeDenom`: the same with the denominators
   cleared.
+* `TauCeti.isRational_pPartitionConeMvGenFun`, `TauCeti.isRational_pPartitionMvGenFun`: `F_w` and
+  `F_(P,γ)` are rational, for every labelling `γ`.
 * `TauCeti.suffixMonomial_zero_mul_pPartitionConeNum_mul`: `s_0 N_w N'_w = ∏_(i < n) s_i`, where
   `N'_w` is the numerator for the labels in the reversed order.
 * `TauCeti.pPartitionMvGenFun_congr_label`: `F_(P,γ)` depends on `γ` only through the covering pairs
@@ -68,6 +72,11 @@ function.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.15, Lemma 3.15.4 and
   Theorem 3.15.5, where the P-partitions are order-reversing.
 * I. M. Gessel, *A historical survey of P-partitions*, arXiv:1506.03508, §8.5.
+* AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`,
+  `EnumerativeCombinatorics/PPartition/Reciprocity.lean`: the rationality of the generating
+  functions follows `isPresentation_compatGF` and `exists_isPresentation_pOmegaGF` there, which are
+  over `ℤ`, for bijective labellings and order-reversing P-partitions.
 -/
 
 public section
@@ -371,6 +380,13 @@ theorem pPartitionConeMvGenFun_eq_mul_invOfUnit (γ : P → L) (w : Fin n ≃ P)
   -- the constant coefficient of `D_w` is `1`
   rw [MvPolynomial.constantCoeff_coe, constantCoeff_pPartitionConeDenom, Units.val_one]
 
+/-- The generating function of the cone of a listing `w` of the elements of `P` is rational. -/
+@[simp]
+theorem isRational_pPartitionConeMvGenFun (γ : P → L) (w : Fin n ≃ P) :
+    IsRational (pPartitionConeMvGenFun R γ w) :=
+  isRational_of_constantCoeff_mem_nonZeroDivisors (Q := pPartitionConeDenom R w) (by simp)
+    (by rw [mul_comm, pPartitionConeMvGenFun_mul_pPartitionConeDenom])
+
 end Ring
 
 section Poset
@@ -431,6 +447,26 @@ theorem pPartitionMvGenFun_mul_prod_pPartitionConeDenom (hγ : Function.Injectiv
   refine sum_congr rfl fun w _ => ?_
   rw [← mul_prod_erase univ _ (mem_univ w), ← mul_assoc,
     pPartitionConeMvGenFun_mul_pPartitionConeDenom]
+
+omit [Fintype P] in
+/-- **The generating function of the P-partitions is rational**, for every labelling of a finite
+poset. -/
+@[simp]
+theorem isRational_pPartitionMvGenFun [Finite P] (γ : P → L) :
+    IsRational (pPartitionMvGenFun R γ) := by
+  classical
+  let _ := Fintype.ofFinite P
+  let _ : LocallyFiniteOrder P := Fintype.toLocallyFiniteOrder
+  -- breaking ties between labels along a linear extension `v` does not change the P-partitions
+  let v : LinExt P (Fintype.card P) := Classical.arbitrary _
+  let γ' : P → L ×ₗ Fin (Fintype.card P) := fun t => toLex (γ t, v.val.symm t)
+  have hinj : Function.Injective γ' := fun s t hst =>
+    v.val.symm.injective (Prod.ext_iff.mp (toLex_inj.mp hst)).2
+  have hcov ⦃s t : P⦄ (hst : s ⋖ t) : γ t < γ s ↔ γ' t < γ' s := by
+    simp [γ', Prod.Lex.toLex_lt_toLex, (v.property hst.lt).not_gt]
+  rw [pPartitionMvGenFun_congr_label R hcov,
+    pPartitionMvGenFun_eq_sum_pPartitionConeMvGenFun R hinj rfl]
+  exact .sum fun w _ => isRational_pPartitionConeMvGenFun R γ' w.val
 
 end Poset
 

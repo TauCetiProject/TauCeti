@@ -106,6 +106,16 @@ private theorem isAdmissibleWith_append
       rw [List.cons_append, isAdmissibleWith_cons, isAdmissibleWith_cons,
         reflectList_cons, ih, and_assoc]
 
+private theorem isAdmissibleWith_flatten_replicate
+    (P : (q : _root_.Quiver.{v} V) → V → Prop) {q : _root_.Quiver.{v} V} {l : List V}
+    (hl : IsAdmissibleWith P q l) (h : reflectList q l = q) (n : ℕ) :
+    IsAdmissibleWith P q (List.replicate n l).flatten := by
+  induction n with
+  | zero => exact isAdmissibleWith_nil P q
+  | succ n ih =>
+    rw [List.replicate_succ, List.flatten_cons, isAdmissibleWith_append, h]
+    exact ⟨hl, ih⟩
+
 /-! ### Sink-admissible lists -/
 
 /-- A list of vertices is **sink-admissible** for the quiver structure `q` when each of its
@@ -141,6 +151,12 @@ theorem isSinkAdmissible_append {q : _root_.Quiver.{v} V} {l₁ l₂ : List V} :
     IsSinkAdmissible q (l₁ ++ l₂) ↔
       IsSinkAdmissible q l₁ ∧ IsSinkAdmissible (reflectList q l₁) l₂ := by
   exact isAdmissibleWith_append _
+
+/-- A sink-admissible list that restores the quiver can be repeated arbitrarily often. -/
+theorem IsSinkAdmissible.flatten_replicate {q : _root_.Quiver.{v} V} {l : List V}
+    (hl : IsSinkAdmissible q l) (h : reflectList q l = q) (n : ℕ) :
+    IsSinkAdmissible q (List.replicate n l).flatten :=
+  isAdmissibleWith_flatten_replicate (fun q i ↦ @IsSink V q i) hl h n
 
 /-- Appending a final sink to a sink-admissible list preserves sink-admissibility. -/
 theorem IsSinkAdmissible.append_singleton {q : _root_.Quiver.{v} V} {l : List V} {i : V}
@@ -181,6 +197,12 @@ theorem isSourceAdmissible_append {q : _root_.Quiver.{v} V} {l₁ l₂ : List V}
     IsSourceAdmissible q (l₁ ++ l₂) ↔
       IsSourceAdmissible q l₁ ∧ IsSourceAdmissible (reflectList q l₁) l₂ := by
   exact isAdmissibleWith_append _
+
+/-- A source-admissible list that restores the quiver can be repeated arbitrarily often. -/
+theorem IsSourceAdmissible.flatten_replicate {q : _root_.Quiver.{v} V} {l : List V}
+    (hl : IsSourceAdmissible q l) (h : reflectList q l = q) (n : ℕ) :
+    IsSourceAdmissible q (List.replicate n l).flatten :=
+  isAdmissibleWith_flatten_replicate (fun q i ↦ @IsSource V q i) hl h n
 
 /-- Appending a final source to a source-admissible list preserves source-admissibility. -/
 theorem IsSourceAdmissible.append_singleton {q : _root_.Quiver.{v} V} {l : List V} {i : V}
