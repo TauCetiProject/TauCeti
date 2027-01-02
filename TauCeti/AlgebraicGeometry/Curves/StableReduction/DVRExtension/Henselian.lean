@@ -65,7 +65,8 @@ instance isPurelyInseparable_residueField [IsSepClosed (ResidueField R)]
   -- quotient of the integral closure by `E.prime`.
   have hsurj : Function.Surjective (algebraMap E.integralClosure (ResidueField E.localRing)) := by
     intro x
-    obtain ⟨y, hy⟩ := (IsLocalization.AtPrime.equivQuotMaximalIdeal E.prime E.localRing).surjective x
+    obtain ⟨y, hy⟩ :=
+      (IsLocalization.AtPrime.equivQuotMaximalIdeal E.prime E.localRing).surjective x
     obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective y
     exact ⟨c, hy⟩
   have : Algebra.IsIntegral R (ResidueField E.localRing) :=

@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Density
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
@@ -27,10 +28,10 @@ Let `R` be a henselian local domain with fraction field `K`, separated for the p
 nonunit `ϖ`, for instance a henselian discrete valuation ring with uniformizer `ϖ`. Let `λ` be a
 cocharacter of a smooth affine group `G` over `R` whose centralizer `Z(λ)` is commutative. In the
 Cartan decomposition `G(K) = G(R) Z(λ)⁺ G(R)` the middle factor is a positive element: conjugation
-by it contracts `U(λ)(R)` and expands `U(-λ)(R)`. This file shows that, for the value `ν(ϖ)` of a
-cocharacter `ν` of `Z(λ)`, positivity says that `ν` is dominant: `P(λ)` is contained in `P(ν)`, and
-`P(-λ)` in `P(-ν)`. If `P(λ)` is a Borel subgroup, these are the cocharacters in the closed Weyl
-chamber attached to `P(λ)`.
+by it contracts `U(λ)(R)` and expands `U(-λ)(R)`. This file shows that if the value `ν(ϖ)` of a
+cocharacter `ν` of `Z(λ)` is positive, then `ν` is dominant: `P(λ)` is contained in `P(ν)`, and
+`P(-λ)` in `P(-ν)`. The converse is not proved here. If `P(λ)` is a Borel subgroup, the dominant
+cocharacters are those in the closed Weyl chamber attached to `P(λ)`.
 
 If `ν(ϖ)` is positive, all the conjugates `ν(ϖ)ʲ g ν(ϖ)⁻ʲ` of a point `g` of `U(λ)(R)` are
 integral, so `g` lies in `P(ν)` (`TauCeti.Cocharacter.mem_parabolic_of_forall_pow`). Since the
@@ -84,16 +85,14 @@ theorem parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal_of_forall_conj_
       pointsHom K m (u ^ j) * AlgHom.mapValue (Algebra.ofId R K)
           (toConv (y.comp (Ideal.Quotient.mkₐ R _))) * (pointsHom K m (u ^ j))⁻¹ ∈
         (AlgHom.mapValue (H := H) (Algebra.ofId R K)).range ⊓ unipotent K l := by
-    induction j with
-    | zero =>
-      rw [pow_zero, map_one, one_mul, inv_one, mul_one]
-      refine ⟨⟨_, rfl⟩, (l.mem_unipotent_iff_toIdeal_le_ker _).mpr fun x hx ↦ ?_⟩
-      have : Ideal.Quotient.mk l.unipotentDefiningHopfIdeal.toIdeal x = 0 :=
-        Ideal.Quotient.eq_zero_iff_mem.mpr hx
-      simp [RingHom.mem_ker, this]
-    | succ j ih =>
-      have := Subgroup.mem_inf.mpr ⟨h _ ih, conj_mem_unipotent hm ih.2⟩
-      simpa [pow_succ', mul_assoc] using this
+    rw [map_pow]
+    let S := (AlgHom.mapValue (H := H) (Algebra.ofId R K)).range ⊓ unipotent K l
+    refine Set.pow_mul_mul_inv_mem_of_forall (s := (S : Set (WithConv (H →ₐ[R] K))))
+      (fun g hg ↦ ⟨h g hg, conj_mem_unipotent hm hg.2⟩) j _
+      ⟨⟨_, rfl⟩, (l.mem_unipotent_iff_toIdeal_le_ker _).mpr fun x hx ↦ ?_⟩
+    have : Ideal.Quotient.mk l.unipotentDefiningHopfIdeal.toIdeal x = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.mpr hx
+    simp [RingHom.mem_ker, this]
   have hdens := HopfIdeal.vanishingIdeal_eq_bot_iff.mp
     (IntegralModel.vanishingIdeal_integralPoints_eq_bot (K := K) hR
       (H := H ⧸ l.unipotentDefiningHopfIdeal.toIdeal))

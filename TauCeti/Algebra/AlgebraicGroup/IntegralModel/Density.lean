@@ -51,9 +51,8 @@ open scoped nonZeroDivisors TensorProduct
 namespace TauCeti.IntegralModel
 
 /-- Let `G = Spec H` be a smooth affine group over a henselian local domain `R` which is not a
-field. A tangent vector `D` at the identity of `G` kills every function `h` that vanishes on `G(R)`:
-otherwise lift the first-order point `1 + c D` over `R ⧸ (c²)` to `G(R)`, for `c = ϖ D(h)` with a
-nonzero nonunit `ϖ`. -/
+field. A tangent vector `D` at the identity of `G` kills every function `h` that vanishes on
+`G(R)`. -/
 private theorem derivation_eq_zero_of_forall_eq_zero {R H : Type*} [CommRing R] [IsDomain R]
     [HenselianLocalRing R] [CommRing H] [HopfAlgebra R H] [Algebra.Smooth R H] (hR : ¬ IsField R)
     (D : Derivation R H (Bialgebra.CounitAlgebra R H R)) {h : H} (hh : ∀ y : H →ₐ[R] R, y h = 0) :
@@ -62,6 +61,7 @@ private theorem derivation_eq_zero_of_forall_eq_zero {R H : Type*} [CommRing R] 
   obtain ⟨ϖ, hϖ, hϖ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (mt IsLocalRing.isField_iff_maximalIdeal_eq.mpr hR)
   set a := Bialgebra.CounitAlgebra.algEquivSelf R H R (D h) with ha
+  -- Lift the first-order point `1 + c D` over `R ⧸ (c²)` to `G(R)`, for `c = ϖ D(h)`.
   let I := Ideal.span {(ϖ * a) ^ 2}
   have : HenselianRing R I := Ideal.henselianRing_of_le (I := maximalIdeal R) <|
     (Ideal.span_singleton_le_iff_mem _).mpr
