@@ -71,8 +71,9 @@ theorem isAmple_prod_pullback {S : Scheme.{u}} [IsAffine S] {ι : Type*} [Fintyp
     have hs' (i : ι) : ((InvertibleSheaf.pullback (f i).left).obj (L i)).obj.nonvanishingLocus
         (s' i) = (f i).left ⁻¹ᵁ (L i).obj.nonvanishingLocus (s i) :=
       (f i).left.nonvanishingLocus_pullbackSections (s i)
-    obtain ⟨m, hm, K, hK, u, hu⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_iInf_of_mk_eq_pow hn
-      (fun i ↦ by rw [← pullback_mk, hL, pullback_pow]) s'
+    obtain ⟨m, hm, K, hK, u, hu⟩ :=
+      InvertibleSheaf.exists_nonvanishingLocus_eq_inf_iInf_of_mk_eq_pow hn
+        (fun i ↦ by rw [← pullback_mk, hL, pullback_pow]) s'
     refine ⟨m, hm, K, hK, u, ?_, ?_⟩ <;> rw [hu, top_inf_eq] <;> simp only [hs']
     · rw [← SetLike.mem_coe, Opens.coe_iInf, Set.mem_iInter]
       exact hx

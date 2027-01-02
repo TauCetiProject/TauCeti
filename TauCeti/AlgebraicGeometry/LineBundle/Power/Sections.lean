@@ -41,8 +41,8 @@ a morphism with invertible cotangent map, and their restriction to a smooth fibe
 * `InvertibleSheaf.exists_nonvanishingLocus_eq_inf_of_mk_eq_pow`: sections of line bundles of
   classes `aⁿ` and `bᵐ`, with `n, m > 0`, give a section of a line bundle of class
   `(a * b) ^ (n * m)` whose nonvanishing locus is the intersection of theirs;
-  `InvertibleSheaf.exists_nonvanishingLocus_eq_iInf_of_mk_eq_pow` is the version for finitely many
-  classes.
+  `InvertibleSheaf.exists_nonvanishingLocus_eq_inf_iInf_of_mk_eq_pow` is the version for finitely
+  many classes.
 * `TauCeti.AlgebraicGeometry.pullbackTensorPowSectionsOfIso`: pullback of sections of tensor
   powers along an identification `f^* L ≅ M` of line bundles.
 * `TauCeti.AlgebraicGeometry.nonvanishingLocus_pullbackTensorPowSectionsOfIso`: its nonvanishing
@@ -240,7 +240,7 @@ theorem exists_nonvanishingLocus_eq_inf_of_mk_eq_pow {X : Scheme.{u}} {a b : Lin
 bundles of classes `aᵢ ^ nᵢ`, with `nᵢ > 0`, for finitely many `i`, give a section over `U` of a
 line bundle whose class is a positive power of `∏ aᵢ`, which vanishes nowhere exactly where none of
 the `s i` vanishes. -/
-theorem exists_nonvanishingLocus_eq_iInf_of_mk_eq_pow {X : Scheme.{u}} {ι : Type*} [Fintype ι]
+theorem exists_nonvanishingLocus_eq_inf_iInf_of_mk_eq_pow {X : Scheme.{u}} {ι : Type*} [Fintype ι]
     {a : ι → LineBundleClass X} {n : ι → ℕ} (hn : ∀ i, 0 < n i) {L : ι → InvertibleSheaf X}
     (hL : ∀ i, LineBundleClass.mk (L i) = a i ^ n i) {U : X.Opens} (s : ∀ i, Γ((L i).obj, U)) :
     ∃ (m : ℕ) (_ : 0 < m) (K : InvertibleSheaf X) (_ : LineBundleClass.mk K = (∏ i, a i) ^ m)
