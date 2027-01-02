@@ -15,13 +15,10 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 public import TauCeti.LinearAlgebra.RootSystem.StandardCoweight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.Torus
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Intersection
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.CommonKernel
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 
 /-!
 # Root groups of dynamic Levi subgroups, and generation by the torus and root groups
@@ -388,11 +385,8 @@ theorem range_rootPoints_le_identityComponent_leviDefiningHopfIdeal_cocharacter 
         (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ))) A := by
   let J := kerOfSurjective (D.rootHom i).hom (D.rootHom_surjective i)
   have hJ : leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) ≤ J := by
-    refine (le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A ↦ ?_
-    rw [quotientPointsSubgroup_kerOfSurjective_eq_range, ← D.range_rootPoints,
-      quotientPointsSubgroup_leviDefiningHopfIdeal]
-    rintro _ ⟨a, rfl⟩
-    exact (D.rootPoints_mem_levi_cocharacter_iff ψ i a.toAdd).mpr (.inl hi)
+    rw [← HopfIdeal.toIdeal_le_toIdeal, kerOfSurjective_toIdeal]
+    exact D.leviDefiningHopfIdeal_toIdeal_le_ker_rootHom ψ hi
   have hconn : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H J) :=
     (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
       (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso (D.rootHom i) (D.rootHom_surjective i)).symm
