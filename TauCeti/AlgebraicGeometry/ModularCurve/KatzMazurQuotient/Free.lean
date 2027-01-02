@@ -110,6 +110,12 @@ noncomputable def quotientToBase (X : EllObj B) :
     InvariantQuotient.quotient (D.schemeAction ρ X) ⟶ X.base :=
   InvariantQuotient.desc _ (D.rep X).hom (D.schemeAction_asIso_hom_comp_hom ρ X)
 
+/-- The structure morphism `𝒫_{E/S}/H ⟶ S` is the descent of the one of `𝒫_{E/S}`. -/
+theorem quotientToBase_def (X : EllObj B) :
+    D.quotientToBase ρ X =
+      InvariantQuotient.desc _ (D.rep X).hom (D.schemeAction_asIso_hom_comp_hom ρ X) :=
+  (rfl)
+
 /-- The structure morphism `𝒫_{E/S}/H ⟶ S` is induced by the one of `𝒫_{E/S}`. -/
 @[reassoc (attr := simp)]
 theorem projection_quotientToBase (X : EllObj B)

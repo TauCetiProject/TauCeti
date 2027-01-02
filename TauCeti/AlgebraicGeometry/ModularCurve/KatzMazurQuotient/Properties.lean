@@ -118,15 +118,15 @@ theorem projection_quotientToRep (X : EllObj B)
       (K.relRep.mapRep K.relRep' K.q X).left :=
   InvariantQuotient.projection_desc _ _ _
 
-variable (hP : K.relRep.HasProperty @IsAffineHom)
-
-include hP
-
 /-- The morphism `quotientToRep` is a morphism over the base of `X`. -/
 @[reassoc (attr := simp)]
 theorem quotientToRep_hom (X : EllObj B) :
-    K.quotientToRep X ≫ (K.relRep'.rep X).hom = K.relRep.quotientToBase K.act X :=
-  InvariantQuotient.hom_ext (hP.hasInvariantAffineCover_of_isAffineHom K.act X) (by simp)
+    K.quotientToRep X ≫ (K.relRep'.rep X).hom = K.relRep.quotientToBase K.act X := by
+  simp [quotientToRep_def, quotientToBase_def, InvariantQuotient.desc_comp]
+
+variable (hP : K.relRep.HasProperty @IsAffineHom)
+
+include hP
 
 /-- The morphisms `quotientToRep` are natural in `X`: they are compatible with the morphisms of
 quotients and of representing schemes induced by an arrow of `Ell/B`. -/
@@ -171,7 +171,7 @@ theorem hasProperty_relRep'_of_quotientToBase {W : MorphismProperty Scheme.{u}}
     K.relRep'.HasProperty W := by
   obtain ⟨Q, U, D, ⟨R⟩, he, hs, hc, _⟩ := K.exists_representableBy_isIso_quotientToRep hP
   refine (K.relRep'.hasProperty_iff_of_representableBy R D hc).mpr ?_
-  rw [← W.cancel_left_of_respectsIso (K.quotientToRep U), K.quotientToRep_hom hP]
+  rw [← W.cancel_left_of_respectsIso (K.quotientToRep U), K.quotientToRep_hom]
   exact hW R D he hs
 
 /-- **The quotient of an affine moduli problem is affine** (Katz–Mazur 7.1.3): if `𝒫` is affine over

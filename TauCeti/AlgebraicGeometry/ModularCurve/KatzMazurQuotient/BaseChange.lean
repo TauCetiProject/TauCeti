@@ -91,7 +91,7 @@ theorem isPullback_quotientToRep_of_flat {X Y : EllObj B} (f : X ⟶ Y) [Flat f.
     IsPullback ((quotientFunctor K.act hP).map f) (K.quotientToRep X) (K.quotientToRep Y)
       (K.relRep'.repBaseChange f) :=
   .of_bot
-    (by simpa [hP] using isPullback_quotientFunctor_map_of_flat K.act hP f)
+    (by simpa using isPullback_quotientFunctor_map_of_flat K.act hP f)
     (K.quotientFunctor_map_quotientToRep hP f) (K.relRep'.isPullback f)
 
 /-- **The morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}` is a universal homeomorphism** (Katz–Mazur 7.1.3), for
