@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.LTheory.Simple.Isometry
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
@@ -320,12 +321,6 @@ theorem isSimplyIsometric_sum_rank_zero (F : SplitQuadraticForm R ε X r)
     (Z : SplitQuadraticForm R ε X 0) : IsSimplyIsometric X ε (F.sum Z).ψ F.ψ :=
   (isSimplyIsometric_sum F Z).trans (isSimplyIsometric_fromBlocks_of_isEmpty _ _)
 
-omit [Ring R] [StarRing R] in
-/-- Splitting a row vector of length `r + s` into its two halves. -/
-private theorem comp_finSumFinEquiv (x : Fin (r + s) → R) :
-    x ∘ finSumFinEquiv = Sum.elim (fun i => x (Fin.castAdd s i)) fun j => x (Fin.natAdd r j) :=
-  funext fun i => by cases i <;> simp
-
 /-- The quadratic refinement of a block sum is the sum of the refinements of the summands on the
 two halves of a row vector. -/
 theorem splitQuadraticRefinement_sum (F : SplitQuadraticForm R ε X r)
@@ -333,7 +328,8 @@ theorem splitQuadraticRefinement_sum (F : SplitQuadraticForm R ε X r)
     (F.sum G).ψ.splitQuadraticRefinement ε x =
       F.ψ.splitQuadraticRefinement ε (fun i => x (Fin.castAdd s i)) +
         G.ψ.splitQuadraticRefinement ε fun j => x (Fin.natAdd r j) := by
-  rw [sum_ψ, splitQuadraticRefinement_submatrix_equiv, Equiv.symm_symm, comp_finSumFinEquiv,
+  conv_lhs => rw [sum_ψ, splitQuadraticRefinement_submatrix_equiv, Equiv.symm_symm,
+    ← Fin.append_castAdd_natAdd (f := x), Fin.append_comp_finSumFinEquiv,
     splitQuadraticRefinement_fromBlocks_zero]
 
 /-- The quadratic refinement of `-F` is the negative of the quadratic refinement of `F`. -/
@@ -353,8 +349,10 @@ theorem splitQuadraticRefinement_hyperbolic (r : ℕ) (x : Fin (r + r) → R) :
     (hyperbolic R ε X r).ψ.splitQuadraticRefinement ε x =
       QuotientAddGroup.mk
         ((fun i => x (Fin.castAdd r i)) ⬝ᵥ star fun j => x (Fin.natAdd r j)) := by
-  rw [hyperbolic_ψ, hyperbolicMatrix_eq_submatrix, splitQuadraticRefinement_submatrix_equiv,
-    Equiv.symm_symm, comp_finSumFinEquiv, splitQuadraticRefinement_fromBlocks_zero_one_zero_zero]
+  conv_lhs => rw [hyperbolic_ψ, hyperbolicMatrix_eq_submatrix,
+    splitQuadraticRefinement_submatrix_equiv, Equiv.symm_symm,
+    ← Fin.append_castAdd_natAdd (f := x), Fin.append_comp_finSumFinEquiv,
+    splitQuadraticRefinement_fromBlocks_zero_one_zero_zero]
 
 /-- The matrix of the hyperbolic form is simply isometric to the block matrix `(0 1; 0 0)`. -/
 theorem isSimplyIsometric_hyperbolic_ψ (r : ℕ) :

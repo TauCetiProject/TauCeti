@@ -76,6 +76,7 @@ theorem star_mem_carrier_iff {x : AlgebraicK1 R} :
   ⟨fun h ↦ star_star x ▸ X.star_mem h, X.star_mem⟩
 
 /-- The class of a sign `ε = ±1`, as a unit of `R`, lies in every decoration. -/
+@[simp]
 theorem ofUnits_intUnit_mem (ε : ℤˣ) :
     AlgebraicK1.ofUnits R (Units.map (Int.castRingHom R : ℤ →* R) ε) ∈ X.carrier := by
   rcases Int.units_eq_one_or ε with rfl | rfl

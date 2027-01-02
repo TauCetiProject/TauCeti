@@ -92,10 +92,12 @@ theorem elementarySubgroup_le_simpleGL : elementarySubgroup ι R ≤ X.simpleGL 
   exact one_mem _
 
 /-- Upper block unipotent matrices are simple. -/
+@[simp]
 theorem upperBlockGL_mem_simpleGL (M : Matrix ι κ R) : upperBlockGL M ∈ X.simpleGL (ι ⊕ κ) :=
   X.elementarySubgroup_le_simpleGL (upperBlockGL_mem_elementarySubgroup M)
 
 /-- Lower block unipotent matrices are simple. -/
+@[simp]
 theorem lowerBlockGL_mem_simpleGL (M : Matrix κ ι R) : lowerBlockGL M ∈ X.simpleGL (ι ⊕ κ) :=
   X.elementarySubgroup_le_simpleGL (lowerBlockGL_mem_elementarySubgroup M)
 
@@ -128,6 +130,7 @@ theorem scalar_intUnit_mem_simpleGL (ε : ℤˣ) :
 
 /-- Permutation matrices are `X`-simple for every decoration `X`: the class of a permutation matrix
 is the class of the sign of the permutation. -/
+@[simp]
 theorem permutationGL_mem_simpleGL (σ : Equiv.Perm ι) :
     permutationGL (k := R) σ ∈ X.simpleGL ι := by
   rw [mem_simpleGL_iff, AlgebraicK1.mkOfFintype_permutationGL]
