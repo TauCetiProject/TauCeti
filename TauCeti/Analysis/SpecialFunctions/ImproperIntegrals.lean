@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.LaplaceTransform.Exponential
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
@@ -622,7 +623,14 @@ theorem integral_Ioi_rpow_mul_sin {alpha : ℝ} (halpha : alpha ∈ Ioo 0 1) :
       (fun s ↦ s ^ alpha / (1 + s ^ 2)) (Ioi 0) := by
     intro s (hs : 0 < s)
     dsimp only
-    rw [TauCeti.integral_Ioi_exp_neg_mul_mul_sin hs]
+    have h := (TauCeti.hasLaplace_sin (s := s) (a := 1) (by simpa using hs)).integral_eq
+    apply Complex.ofReal_injective
+    push_cast
+    rw [← integral_complex_ofReal]
+    simp only [Complex.ofReal_mul, Complex.ofReal_exp, Complex.ofReal_neg, Complex.ofReal_sin,
+      mul_comm _ (s : ℂ)]
+    simp only [smul_eq_mul, neg_mul, one_mul] at h
+    rw [h, one_pow, add_comm ((s : ℂ) ^ 2)]
     ring
   rw [setIntegral_congr_fun measurableSet_Ioi hlap]
   have hbeta := TauCeti.integral_rpow_div_one_add_sq (s := alpha + 1)
