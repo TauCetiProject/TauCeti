@@ -11,7 +11,6 @@ import Mathlib.CategoryTheory.Generator.Preadditive
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.RepresentationTheory.Rep.OfMulAction
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Smooth representations form a Grothendieck abelian category
@@ -47,16 +46,14 @@ universe u v w
 
 namespace Representation
 
-/-- The permutation representation on the cosets of an open subgroup, lifted to a larger universe,
-is smooth. -/
-instance isSmooth_ofMulAction_ulift_quotient {A : Type*} [Semiring A] {G : Type*} [Group G]
-    [TopologicalSpace G] [SeparatelyContinuousMul G] (U : OpenSubgroup G) :
-    IsSmooth (ofMulAction A G (ULift.{w} (G ⧸ (U : Subgroup G)))) :=
-  isSmooth_ofMulAction fun x ↦ by
-    have : MulAction.stabilizer G x = MulAction.stabilizer G x.down := by
-      ext g
-      simp [MulAction.mem_stabilizer_iff, ULift.ext_iff]
-    exact this ▸ U.isOpen_stabilizer_quotient x.down
+/-- If the permutation representation on `A[X]` is smooth, then so is the one on `A[ULift X]`, where
+`X` is lifted to a larger universe. -/
+instance isSmooth_ofMulAction_ulift {A : Type*} [Semiring A] {G : Type*} [Group G]
+    [TopologicalSpace G] {X : Type*} [MulAction G X] [IsSmooth (ofMulAction A G X)] :
+    IsSmooth (ofMulAction A G (ULift.{w} X)) :=
+  let e : (ofMulAction A G (ULift.{w} X)).Equiv (ofMulAction A G X) :=
+    TauCeti.ofMulActionEquivCongr A Equiv.ulift fun _ _ ↦ rfl
+  .of_injective e.toIntertwiningMap e.injective
 
 end Representation
 

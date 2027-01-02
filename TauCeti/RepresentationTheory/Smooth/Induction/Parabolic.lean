@@ -71,7 +71,7 @@ open CategoryTheory Limits Topology
 
 namespace TauCeti.SmoothRep
 
-universe u v v' w
+universe u v v' w w'
 
 section Functor
 
@@ -100,11 +100,14 @@ instance linear_parabolicInd {A : Type u} [CommRing A] (φ : P →ₜ* M) :
   inferInstanceAs ((resFunctor A φ ⋙ indFunctor.{u, v, w} A P).Linear A)
 
 /-- **Unnormalised parabolic induction preserves direct sums** if `G ⧸ P` is compact and
-multiplication on `G` and on `M` is separately continuous. -/
+multiplication on `G` and on `M` is separately continuous. The index type can be in any universe if
+it is small relative to the modules; for example, it can be `ℕ`. -/
 instance preservesColimitsOfShape_discrete_parabolicInd [SeparatelyContinuousMul M]
-    [CompactSpace (G ⧸ P)] (φ : P →ₜ* M) (α : Type (max v w)) :
+    [CompactSpace (G ⧸ P)] (φ : P →ₜ* M) (α : Type w') [Small.{max v w} α] :
     PreservesColimitsOfShape (Discrete α) (parabolicInd.{u, v, v', w} A P φ) :=
-  have := preservesColimitsOfShape_discrete_indFunctor.{max v w, w, u, v} (A := A) (H := P) α
+  have := preservesColimitsOfShape_of_equiv
+    (Discrete.equivalence (equivShrink.{max v w} α)).symm (resFunctor.{max v w} A φ)
+  have := preservesColimitsOfShape_discrete_indFunctor.{w', w, u, v} (A := A) (H := P) α
   inferInstanceAs (PreservesColimitsOfShape (Discrete α)
     (resFunctor A φ ⋙ indFunctor.{u, v, w} A P))
 
