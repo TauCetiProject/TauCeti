@@ -34,6 +34,9 @@ precomposing with it preserves integrability and integrals
 `MeasureTheory.MeasurePreserving.integral_comp_invFun`). This is the form `ω ∘ (φ t)⁻¹` in which a
 density is transported by the time maps `φ t` of a flow.
 
+For a measure-preserving automorphism, `MeasureTheory.MeasurePreserving.integral_smul_comp_sub_eq`
+transfers a difference from a vector-valued function to its scalar factor along the inverse map.
+
 The reflection `(x, y) ↦ (-x, y)` preserves integrals against a product measure whose first factor
 is invariant under negation (`MeasureTheory.integral_comp_neg_fst`).
 -/
@@ -81,6 +84,25 @@ theorem MeasurePreserving.integrable_comp_invFun [NormedAddCommGroup G]
     Integrable (fun y ↦ f (Function.invFun e y)) ν := by
   rw [Function.invFun_eq_of_injective_of_rightInverse e.injective e.apply_symm_apply]
   exact ((he.symm e).integrable_comp_emb e.symm.measurableEmbedding).2 hf
+
+/-- **Summation by parts for a measure-preserving equivalence.** A difference along `e` on
+the vector factor moves to a difference along `e.symm` on the scalar factor. Only the shifted
+pairing must be integrable. If the unshifted pairing is not integrable, both sides vanish. -/
+theorem MeasurePreserving.integral_smul_comp_sub_eq {R F : Type*} [Ring R]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [Module R F] {e : α ≃ᵐ α}
+    (he : MeasurePreserving e μ μ) {f : α → F} {φ : α → R}
+    (h₁ : Integrable (fun y ↦ φ (e.symm y) • f y) μ) :
+    ∫ x, φ x • (f (e x) - f x) ∂μ = ∫ y, (φ (e.symm y) - φ y) • f y ∂μ := by
+  have h₂ : Integrable (fun x ↦ φ x • f (e x)) μ := by
+    simpa [Function.comp_def] using he.integrable_comp_of_integrable h₁
+  simp only [smul_sub, sub_smul]
+  by_cases h₀ : Integrable (fun y ↦ φ y • f y) μ
+  · rw [integral_sub h₂ h₀, integral_sub h₁ h₀,
+      ← he.integral_comp' (fun y ↦ φ (e.symm y) • f y)]
+    simp
+  · rw [integral_undef, integral_undef]
+    · exact fun h ↦ h₀ (by simpa [Pi.sub_def] using h₁.sub h)
+    · exact fun h ↦ h₀ (by simpa [Pi.sub_def] using h₂.sub h)
 
 /-- Negating the first coordinate preserves integrals against a product measure `μ.prod ν` whose
 first factor is invariant under negation. No integrability or finiteness is needed. -/

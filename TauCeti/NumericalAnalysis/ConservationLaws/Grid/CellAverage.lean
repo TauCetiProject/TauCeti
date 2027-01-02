@@ -16,6 +16,7 @@ import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.BoundedVariation.OneDimensional.Comparison
 import TauCeti.Analysis.BoundedVariation.Poincare
 import TauCeti.MeasureTheory.Covering.DensityTheorem
+import TauCeti.MeasureTheory.Covering.MovingBall
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.SmulAdd
@@ -48,8 +49,13 @@ of `u₀` to the reconstruction of its cell averages by `Δx` times the essentia
 
 ## Main results
 
+* `TauCeti.measurable_natFloor_div_floor_div`, `TauCeti.locallyIntegrable_natFloor_div_floor_div`:
+  a function of the time level and spatial cell is measurable and locally integrable.
 * `TauCeti.cellAverage_finiteVolumeReconstruction`: the cell averages of the reconstruction of
   `v` are `v` when the values lie in a complete real normed space.
+* `MeasureTheory.LocallyIntegrable.ae_tendsto_finiteVolumeReconstruction_cellAverage`: the
+  reconstructions of the cell averages of a locally integrable function with values in a complete
+  space converge to it almost everywhere as `Δx → 0⁺`.
 * `TauCeti.essVar_finiteVolumeReconstruction`: the essential variation of the reconstruction of
   `v` is `gridTV v`.
 * `TauCeti.gridTV_cellAverage_le`: the cell averages of a locally integrable `u₀` have grid
@@ -93,6 +99,39 @@ theorem finiteVolumeReconstruction_of_mem (v : ℤ → E) {x : ℝ} {j : ℤ}
 theorem measurable_finiteVolumeReconstruction [MeasurableSpace E] (Δx : ℝ) (v : ℤ → E) :
     Measurable (finiteVolumeReconstruction Δx v) :=
   (measurable_of_countable v).comp (measurable_id.div_const Δx).floor
+
+/-- A grid function in time and space, evaluated at the time level `⌊t / τ⌋₊` and the cell `⌊x / h⌋`
+of `(t, x)`, is measurable. -/
+theorem measurable_natFloor_div_floor_div [MeasurableSpace E] (c : ℕ → ℤ → E) (τ h : ℝ) :
+    Measurable fun z : ℝ × ℝ ↦ c ⌊z.1 / τ⌋₊ ⌊z.2 / h⌋ :=
+  (measurable_of_countable fun z : ℕ × ℤ ↦ c z.1 z.2).comp
+    ((measurable_fst.div_const _).nat_floor.prodMk (measurable_snd.div_const _).floor)
+
+/-- A grid function in time and space, evaluated at the time level `⌊t / τ⌋₊` and the cell `⌊x / h⌋`
+of `(t, x)`, is locally integrable, since it takes finitely many values on each bounded set. The
+steps `τ` and `h` may be any real numbers. -/
+theorem locallyIntegrable_natFloor_div_floor_div [NormedAddCommGroup E] (c : ℕ → ℤ → E) (τ h : ℝ)
+    {ν : Measure (ℝ × ℝ)} [IsLocallyFiniteMeasure ν] :
+    LocallyIntegrable (fun z : ℝ × ℝ ↦ c ⌊z.1 / τ⌋₊ ⌊z.2 / h⌋) ν := by
+  refine locallyIntegrable_iff.2 fun K hK ↦ ?_
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
+  set v : ℕ × ℤ → E := fun z ↦ c z.1 z.2
+  set S := Finset.Iic ⌊R / |τ|⌋₊ ×ˢ Finset.Icc ⌊-(R / |h|)⌋ ⌊R / |h|⌋
+  refine Measure.integrableOn_of_bounded (M := ∑ z ∈ S, ‖v z‖) hK.measure_lt_top.ne
+    ((continuous_of_discreteTopology (f := v)).stronglyMeasurable.comp_measurable
+      ((measurable_fst.div_const _).nat_floor.prodMk
+        (measurable_snd.div_const _).floor)).aestronglyMeasurable
+    (ae_restrict_of_forall_mem hK.measurableSet fun z hz ↦ ?_)
+  have hzR := hR hz
+  rw [mem_closedBall_zero_iff, Prod.norm_def, max_le_iff] at hzR
+  have hdiv {a c : ℝ} (ha : ‖a‖ ≤ R) : |a / c| ≤ R / |c| := by
+    rw [abs_div]
+    exact div_le_div_of_nonneg_right ha (abs_nonneg c)
+  refine Finset.single_le_sum (f := fun z ↦ ‖v z‖) (fun _ _ ↦ norm_nonneg _)
+    (a := (⌊z.1 / τ⌋₊, ⌊z.2 / h⌋)) ?_
+  have h2 := abs_le.1 (hdiv (c := h) hzR.2)
+  exact Finset.mem_product.2 ⟨Finset.mem_Iic.2 (Nat.floor_mono ((le_abs_self _).trans
+    (hdiv hzR.1))), Finset.mem_Icc.2 ⟨Int.floor_mono h2.1, Int.floor_mono h2.2⟩⟩
 
 /-- The reconstruction is locally integrable for every mesh width, including zero and
 negative widths. -/
@@ -218,6 +257,28 @@ theorem cellAverage_finiteVolumeReconstruction [CompleteSpace E] (hΔx : Δx ≠
   rw [cellAverage_eq_intervalIntegral hΔx, intervalIntegral.integral_of_le zero_le_one,
     integral_Ioc_eq_integral_Ioo, setIntegral_congr_fun measurableSet_Ioo hconst]
   simp
+
+/-- **Cell averages converge almost everywhere.** As the mesh width decreases to `0`, the
+piecewise constant reconstruction of the cell averages of a locally integrable function with
+values in a complete space converges to the function at almost every point. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.ae_tendsto_finiteVolumeReconstruction_cellAverage
+    [CompleteSpace E] {u₀ : ℝ → E} (hu₀ : LocallyIntegrable u₀ volume) :
+    ∀ᵐ x, Tendsto (fun h ↦ finiteVolumeReconstruction h (cellAverage h u₀) x) (𝓝[>] 0)
+      (𝓝 (u₀ x)) := by
+  filter_upwards [volume.ae_tendsto_average_ball hu₀ 1] with x hx
+  -- The cell of `x` is the ball of radius `h / 2` about its midpoint.
+  have hr : Tendsto (fun h : ℝ ↦ h / 2) (𝓝[>] 0) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun h hh ↦ half_pos hh⟩
+    simpa using ((continuous_id.div_const (2 : ℝ)).tendsto 0).mono_left nhdsWithin_le_nhds
+  refine (hx (fun h ↦ (⌊x / h⌋ + 1 / 2) * h) _ hr ?_).congr' ?_
+  · filter_upwards [eventually_mem_nhdsWithin] with h hh
+    have hcell := Real.mem_gridCell_floor hh x
+    rw [Real.gridCell_eq_Ico] at hcell
+    rw [Real.closedBall_eq_Icc]
+    constructor <;> linarith [hcell.1, hcell.2]
+  · filter_upwards [eventually_mem_nhdsWithin] with h hh
+    rw [finiteVolumeReconstruction_def, cellAverage_eq_setAverage (le_of_lt hh), Real.ball_eq_Ioo]
+    ring_nf
 
 /-- For almost every `s`, the samples `j ↦ u₀ (Δx s + j Δx)` of a locally integrable `u₀`
 have grid variation at most the essential variation of `u₀`. -/
