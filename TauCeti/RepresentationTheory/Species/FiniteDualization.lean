@@ -38,6 +38,43 @@ namespace TauCeti.Species.Arrow
 universe u
 
 open _root_.Module in
+/-- Over a common central ring, the right dual of an arrow of finite length
+again has finite length and exchanges the left and right ranks. -/
+theorem isFiniteLength_and_finrank_rightDual (M : Arrow.{u}) (k : Type*) [CommRing k]
+    [Algebra k M.left] [Algebra k M.right] [Module k M.carrier]
+    [IsScalarTower k M.left M.carrier] [IsScalarTower k M.rightᵐᵒᵖ M.carrier]
+    (hf : IsFiniteLength k M.carrier) :
+    letI := M.rightDual.rightModule
+    IsFiniteLength k M.rightDual.carrier ∧
+      finrank M.rightDual.left M.rightDual.carrier = finrank M.rightᵐᵒᵖ M.carrier ∧
+      finrank M.rightDual.rightᵐᵒᵖ M.rightDual.carrier = finrank M.left M.carrier := by
+  have := (isFiniteLength_iff_isNoetherian_isArtinian.mp hf).1
+  let := M.rightDual.rightModule
+  have := Module.Finite.of_restrictScalars_finite k M.rightᵐᵒᵖ M.carrier
+  have := OppositeDual.rightDualModule_isScalarTower M.left M.right M.carrier k
+  have hleft : finrank M.rightDual.left M.rightDual.carrier =
+      finrank M.rightᵐᵒᵖ M.carrier :=
+    finrank_linearMap_self M.rightᵐᵒᵖ M.right M.carrier
+  -- Compare lengths over the ground ring via the source division ring.
+  have hdim : (Module.length k M.rightDual.carrier).toNat =
+      (Module.length k M.carrier).toNat := by
+    rw [toNat_length_eq_finrank_mul_of_free k M.rightDual.left M.rightDual.carrier, hleft,
+      toNat_length_eq_finrank_mul_of_free k M.rightᵐᵒᵖ M.carrier,
+      ← (MulOpposite.opLinearEquiv k (M := M.right)).length_eq]
+  rcases subsingleton_or_nontrivial M.carrier with h | h
+  · exact ⟨.of_subsingleton, hleft, by simp [finrank_eq_zero_of_subsingleton]⟩
+  have hp := ENat.toNat_pos Module.length_pos.ne' (Module.length_ne_top_iff.mpr hf)
+  refine ⟨Module.length_ne_top_iff.mp ?_, hleft, ?_⟩
+  · intro he
+    exact hp.ne' (by rw [← hdim, he, ENat.toNat_top])
+  -- A nonzero arrow forces the endpoint weight to be positive, so we can cancel it.
+  rw [toNat_length_eq_finrank_mul_of_free k M.left M.carrier] at hp hdim
+  apply Nat.eq_of_mul_eq_mul_right (Nat.pos_of_mul_pos_left hp)
+  rw [toNat_length_eq_finrank_mul_of_free k M.leftᵐᵒᵖ M.rightDual.carrier,
+    ← (MulOpposite.opLinearEquiv k (M := M.left)).length_eq] at hdim
+  exact hdim
+
+open _root_.Module in
 /-- For an arrow of finite length over a common central ring, the left ranks
 of its successive right duals alternate between its left and right dimensions. -/
 theorem finiteLeft_and_finrank_rightDualIterate (M : Arrow.{u}) (k : Type*) [CommRing k]
@@ -53,33 +90,9 @@ theorem finiteLeft_and_finrank_rightDualIterate (M : Arrow.{u}) (k : Type*) [Com
     rw [Function.iterate_zero_apply]
     exact ⟨M.finiteLeft_def.mpr (Module.Finite.of_restrictScalars_finite k _ _), by simp⟩
   | succ n ih =>
-    have := (isFiniteLength_iff_isNoetherian_isArtinian.mp hf).1
     let := M.rightDual.rightModule
-    have := Module.Finite.of_restrictScalars_finite k M.rightᵐᵒᵖ M.carrier
     have := OppositeDual.rightDualModule_isScalarTower M.left M.right M.carrier k
-    have hleft : finrank M.rightDual.left M.rightDual.carrier =
-        finrank M.rightᵐᵒᵖ M.carrier :=
-      finrank_linearMap_self M.rightᵐᵒᵖ M.right M.carrier
-    -- Compare lengths over the ground ring via the source division ring.
-    have hdim : (Module.length k M.rightDual.carrier).toNat =
-        (Module.length k M.carrier).toNat := by
-      rw [toNat_length_eq_finrank_mul_of_free k M.rightDual.left M.rightDual.carrier, hleft,
-        toNat_length_eq_finrank_mul_of_free k M.rightᵐᵒᵖ M.carrier,
-        ← (MulOpposite.opLinearEquiv k (M := M.right)).length_eq]
-    obtain ⟨hf', hright⟩ : IsFiniteLength k M.rightDual.carrier ∧
-        finrank M.rightDual.rightᵐᵒᵖ M.rightDual.carrier = finrank M.left M.carrier := by
-      rcases subsingleton_or_nontrivial M.carrier with h | h
-      · exact ⟨.of_subsingleton, by simp [finrank_eq_zero_of_subsingleton]⟩
-      have hp := ENat.toNat_pos Module.length_pos.ne' (Module.length_ne_top_iff.mpr hf)
-      refine ⟨Module.length_ne_top_iff.mp ?_, ?_⟩
-      · intro he
-        exact hp.ne' (by rw [← hdim, he, ENat.toNat_top])
-      -- A nonzero arrow forces the endpoint weight to be positive, so we can cancel it.
-      rw [toNat_length_eq_finrank_mul_of_free k M.left M.carrier] at hp hdim
-      apply Nat.eq_of_mul_eq_mul_right (Nat.pos_of_mul_pos_left hp)
-      rw [toNat_length_eq_finrank_mul_of_free k M.leftᵐᵒᵖ M.rightDual.carrier,
-        ← (MulOpposite.opLinearEquiv k (M := M.left)).length_eq] at hdim
-      exact hdim
+    obtain ⟨hf', hleft, hright⟩ := M.isFiniteLength_and_finrank_rightDual k hf
     rw [Function.iterate_succ_apply]
     simpa only [Nat.even_add_one, ite_not, hleft, hright] using ih M.rightDual hf'
 
