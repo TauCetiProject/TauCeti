@@ -20,7 +20,8 @@ walks.
 
 Chordality passes to graphs induced-contained in a chordal graph, in particular to induced
 subgraphs and to isomorphic graphs. Complete graphs and forests are chordal, and the cycle graphs on
-at least four vertices are not.
+at least four vertices are not. On at most four vertices the 4-cycle is the only graph that is not
+chordal.
 
 ## Main definitions
 
@@ -35,6 +36,9 @@ at least four vertices are not.
 * `SimpleGraph.isChordal_top`, `SimpleGraph.IsAcyclic.isChordal`,
   `SimpleGraph.not_isChordal_cycleGraph`: complete graphs and forests are chordal, and cycle graphs
   on at least four vertices are not.
+* `SimpleGraph.isChordal_of_natCard_le_three`,
+  `SimpleGraph.not_isChordal_iff_nonempty_iso_cycleGraph_four`: every graph on at most three
+  vertices is chordal, and a graph on four vertices is chordal unless it is a 4-cycle.
 
 ## References
 
@@ -94,5 +98,28 @@ theorem IsAcyclic.isChordal (hG : G.IsAcyclic) : G.IsChordal := fun n hn h ↦
 /-- A cycle graph on at least four vertices is not chordal. -/
 theorem not_isChordal_cycleGraph {n : ℕ} (hn : 4 ≤ n) : ¬(cycleGraph n).IsChordal :=
   fun h ↦ h.not_isIndContained hn .rfl
+
+/-! ### Graphs on at most four vertices -/
+
+/-- A graph on at most three vertices is chordal: it has no room for a cycle on four or more
+vertices. -/
+theorem isChordal_of_natCard_le_three [Finite V] (hV : Nat.card V ≤ 3) : G.IsChordal :=
+  fun n hn ⟨f⟩ ↦ by
+    have := Nat.card_le_card_of_injective f f.injective
+    rw [Nat.card_fin] at this
+    lia
+
+/-- A graph on four vertices is not chordal exactly when it is a 4-cycle. -/
+theorem not_isChordal_iff_nonempty_iso_cycleGraph_four (hV : Nat.card V = 4) :
+    ¬G.IsChordal ↔ Nonempty (G ≃g cycleGraph 4) := by
+  have : Finite V := Nat.finite_of_card_ne_zero (by lia)
+  refine ⟨fun hG ↦ ?_, fun ⟨e⟩ ↦ e.isChordal_iff.not.2 (not_isChordal_cycleGraph le_rfl)⟩
+  obtain ⟨n, hn, ⟨f⟩⟩ : ∃ n, 4 ≤ n ∧ cycleGraph n ⊴ G := by simpa [isChordal_def] using hG
+  -- an induced cycle on `n ≥ 4` vertices in a graph on four vertices uses all of them
+  have hle := Nat.card_le_card_of_injective f f.injective
+  rw [Nat.card_fin, hV] at hle
+  obtain rfl : n = 4 := by lia
+  have hf := f.injective.bijective_of_nat_card_le (by rw [hV, Nat.card_fin])
+  exact ⟨(RelIso.ofSurjective f hf.surjective).symm⟩
 
 end SimpleGraph

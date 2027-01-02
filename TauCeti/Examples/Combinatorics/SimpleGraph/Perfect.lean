@@ -15,6 +15,7 @@ import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Chordal.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph.Enumeration
 import TauCeti.Combinatorics.SimpleGraph.Join
 import TauCeti.Combinatorics.SimpleGraph.Matching.Numbers
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Comparability
@@ -33,7 +34,8 @@ graphs.
 * *The pentagon* `cycleGraph 5` has `χ = 3` and `ω = α = 2`. It is not perfect, and it fails
   Lovász's condition `|V| ≤ α · ω` on its whole vertex set. It is isomorphic to its complement.
 * *Graphs on few vertices*: every graph on at most four vertices is perfect, and a graph on five
-  vertices is perfect unless it is a pentagon.
+  vertices is perfect unless it is a pentagon. So `1012 = 1024 - 12` of the graphs on five labelled
+  vertices are perfect, the `12` exceptions being the labelled pentagons.
 * *The disjoint union of a pentagon and a triangle* has `χ = ω = 3` but is not perfect: perfection
   asks for equality on every induced subgraph, not only on the whole graph.
 * *The 4-cycle and the triangular prism* (the complement of `cycleGraph 6`) are perfect and not
@@ -84,6 +86,15 @@ example {V : Type*} [Finite V] (G : SimpleGraph V) (h : Nat.card V ≤ 4) : G.Is
 /-- A graph on five vertices is perfect exactly when it is not a pentagon. -/
 example (G : SimpleGraph (Fin 5)) : G.IsPerfect ↔ IsEmpty (G ≃g cycleGraph 5) := by
   rw [← not_nonempty_iff, ← not_isPerfect_iff_nonempty_iso_cycleGraph_five (by simp), not_not]
+
+/-- There are `1012 = 1024 - 12` perfect graphs on five labelled vertices. The `12` imperfect ones
+are the labelled pentagons: the `120` bijections from `Fin 5` give each of them once for each of the
+`10` automorphisms of `cycleGraph 5`. -/
+theorem natCard_isPerfect_of_natCard_eq_five {V : Type*} (hV : Nat.card V = 5) :
+    Nat.card {G : SimpleGraph V // G.IsPerfect} = 1012 := by
+  have h := natCard_subtype_of_not_iff_nonempty_iso_cycleGraph (by lia) fun G : SimpleGraph V ↦ by
+    rw [hV]; exact not_isPerfect_iff_nonempty_iso_cycleGraph_five hV
+  simpa [hV, Nat.factorial, Nat.choose] using h
 
 /-! ### A pentagon beside a triangle -/
 
