@@ -321,12 +321,12 @@ variable {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] {mΩ : MeasurableSpace
 process at the stopping times with finite range bounded by `T` have `L¹` norm at most `C`, then
 `l P(∃ s ∈ F, l ≤ ‖X s‖) ≤ C` for every finite set `F` of times before `T`. -/
 theorem StronglyAdapted.mul_measure_exists_le_eNorm_le (hX : StronglyAdapted 𝓕 X) {F : Finset ι}
-    {T : ι} (hF : ∀ s ∈ F, s ≤ T) (l : ℝ≥0) {C : ℝ≥0∞}
+    {T : ι} (hF : ∀ s ∈ F, s ≤ T) (l : ℝ≥0∞) {C : ℝ≥0∞}
     (hC : ∀ τ : Ω → WithTop ι, IsStoppingTime 𝓕 τ → (∀ ω, τ ω ≤ T) → (range τ).Finite →
       ∫⁻ ω, ‖stoppedValue X τ ω‖ₑ ∂P ≤ C) :
-    (l : ℝ≥0∞) * P {ω | ∃ s ∈ F, (l : ℝ≥0∞) ≤ ‖X s ω‖ₑ} ≤ C := by
+    l * P {ω | ∃ s ∈ F, l ≤ ‖X s ω‖ₑ} ≤ C := by
   classical
-  set A : ι → Set Ω := fun s ↦ {ω | (l : ℝ≥0∞) ≤ ‖X s ω‖ₑ}
+  set A : ι → Set Ω := fun s ↦ {ω | l ≤ ‖X s ω‖ₑ}
   have hA (s : ι) : MeasurableSet[𝓕 s] (A s) := (hX s).eNorm measurableSet_Ici
   -- Stop at the first time in `F` at which the norm is at least `l`, and at `T` otherwise.
   set τ : Ω → WithTop ι := fun ω ↦ min {s ∈ F | ω ∈ A s}.min (T : WithTop ι)
@@ -334,7 +334,7 @@ theorem StronglyAdapted.mul_measure_exists_le_eNorm_le (hX : StronglyAdapted �
   have hτfin : (range τ).Finite :=
     (F.powerset.finite_toSet.image fun G : Finset ι ↦ min G.min (T : WithTop ι)).subset <|
       range_subset_iff.2 fun ω ↦ ⟨_, Finset.mem_powerset.2 (Finset.filter_subset _ F), rfl⟩
-  have hE : MeasurableSet {ω | ∃ s ∈ F, (l : ℝ≥0∞) ≤ ‖X s ω‖ₑ} := by
+  have hE : MeasurableSet {ω | ∃ s ∈ F, l ≤ ‖X s ω‖ₑ} := by
     simp only [← exists_prop, ofPred_exists]
     exact F.measurableSet_biUnion fun s _ ↦ 𝓕.le s _ (hA s)
   refine le_trans ?_ (hC τ hτ (fun _ ↦ min_le_right _ _) hτfin)
@@ -372,7 +372,7 @@ theorem StronglyAdapted.ae_biSup_eNorm_lt_top_of_lintegral_stoppedValue_le
     hS fun s _ ↦ ContinuousENorm.continuous_eNorm.continuousAt.comp_continuousWithinAt (hω s)
   have hle (l : ℝ≥0) : (l : ℝ≥0∞) * P {ω | ⨆ s ≤ T, ‖X s ω‖ₑ = ∞} ≤ C := by
     refine le_trans ?_ (TauCeti.mul_measure_exists_mem_le_of_forall_finset hSc fun F hF ↦
-      hX.mul_measure_exists_le_eNorm_le (fun s hs ↦ hST (hF hs)) (l + 1) hC)
+      hX.mul_measure_exists_le_eNorm_le (fun s hs ↦ hST (hF hs)) ((l + 1 : ℝ≥0) : ℝ≥0∞) hC)
     refine mul_le_mul' (by exact_mod_cast le_self_add) (measure_mono_ae ?_)
     filter_upwards [hsup] with ω hsupω hω
     have h : ((l + 1 : ℝ≥0) : ℝ≥0∞) < ⨆ s ∈ S, ‖X s ω‖ₑ := by
