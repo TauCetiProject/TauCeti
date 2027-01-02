@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Action.Continuous
+public import TauCeti.Topology.Category.CompHausLike.ContAction
 public import TauCeti.Topology.Category.Profinite.Basic
 
 /-!
@@ -14,14 +14,8 @@ public import TauCeti.Topology.Category.Profinite.Basic
 For a topological monoid `G`, the category `ContAction Profinite G` consists of the profinite sets
 with a continuous action of `G`. It has all small limits, in particular fibre products, and fibre
 products are computed on underlying sets. Both facts are instances of the general results in
-`TauCeti.CategoryTheory.Action.Continuous`. This file identifies `Quiver.Hom.carrierMap` with the
-continuous map of compact Hausdorff spaces, so that these results apply to points of profinite sets.
-
-## Main results
-
-* `Quiver.Hom.carrierMap_eq_hom`: for a morphism `f` of compact Hausdorff spaces with a property `P`
-  and a continuous action of `G`, for example of profinite `G`-sets, `f.carrierMap` is the
-  continuous map given by the underlying morphism of `CompHausLike P`.
+`TauCeti.CategoryTheory.Action.Continuous`. The examples of this file state them for
+profinite sets.
 
 ## References
 
@@ -41,15 +35,6 @@ example : HasLimits (ContAction Profinite.{u} G) := inferInstance
 
 /-- Profinite `G`-sets have fibre products. -/
 example : HasPullbacks (ContAction Profinite.{u} G) := inferInstance
-
--- Not a `simp` lemma: `carrierMap` is the preferred form.
-/-- For a morphism `f` of compact Hausdorff spaces with a property `P` and a continuous action of
-`G`, for example of profinite `G`-sets, `f.carrierMap` is the continuous map given by the underlying
-morphism of `CompHausLike P`. -/
-theorem Quiver.Hom.carrierMap_eq_hom {P : TopCat.{u} → Prop} {X Y : ContAction (CompHausLike P) G}
-    (f : X ⟶ Y) :
-    f.carrierMap = ConcreteCategory.hom f.hom.hom :=
-  f.carrierMap_def
 
 /-- Fibre products of profinite `G`-sets are computed on underlying sets. -/
 example {P X Y Z : ContAction Profinite.{u} G} {p : P ⟶ X} {q : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
