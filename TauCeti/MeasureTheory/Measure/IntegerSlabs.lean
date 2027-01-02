@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.Algebra.Order.Interval.Set.Group
-import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.MeasureTheory.Function.Floor
+import Mathlib.MeasureTheory.Group.LIntegral
 
 /-!
 # Measures of integer slabs
@@ -26,7 +25,8 @@ On `(0, ∞)` the cells are `(m, m + 1]` for `m : ℕ`, the sets where `⌈x⌉�
 over these cells (`TauCeti.setLIntegral_Ioi_eq_tsum_Ioc`), and also the sum of the integrals over
 the cells `[m, m + 1)` (`TauCeti.setLIntegral_Ioi_eq_tsum_Ico`). The step function
 `TauCeti.stepOfSeq a` of a sequence `a` equals `a m` on `(m, m + 1]` and `a 0` on `(-∞, 0]`, and
-`∫₀^∞ g (stepOfSeq a x) dx = ∑ₘ g (a m)` (`TauCeti.setLIntegral_Ioi_stepOfSeq`).
+`∫₀^∞ g (stepOfSeq a x) dx = ∑ₘ g (a m)` (`TauCeti.setLIntegral_Ioi_stepOfSeq`). The integral over
+`(m, ∞)` is the sum over the indices from `m` on (`TauCeti.setLIntegral_Ioi_natCast_stepOfSeq`).
 -/
 
 public section
@@ -172,5 +172,20 @@ theorem setLIntegral_Ioi_stepOfSeq {α : Type*} (a : ℕ → α) (g : α → ℝ
   refine tsum_congr fun m ↦ ?_
   rw [setLIntegral_congr_fun measurableSet_Ioc fun x hx ↦ by rw [stepOfSeq_of_mem hx],
     setLIntegral_Ioc_add_one_const]
+
+/-- The integral over `(m, ∞)` of a function of the step function of `a` is the sum of its values at
+the terms of `a` from the index `m` on: `∫ₘ^∞ g (stepOfSeq a x) dx = ∑ₖ g (a (m + k))`. -/
+theorem setLIntegral_Ioi_natCast_stepOfSeq {α : Type*} (a : ℕ → α) (g : α → ℝ≥0∞) (m : ℕ) :
+    ∫⁻ x in Ioi (m : ℝ), g (stepOfSeq a x) = ∑' k, g (a (m + k)) := by
+  rw [← setLIntegral_Ioi_stepOfSeq (fun k ↦ a (m + k)) g, ← lintegral_indicator measurableSet_Ioi,
+    ← lintegral_indicator measurableSet_Ioi, ← lintegral_add_right_eq_self _ (m : ℝ)]
+  refine lintegral_congr fun x ↦ ?_
+  by_cases hx : 0 < x
+  · have hceil : ⌈x + m⌉₊ - 1 = m + (⌈x⌉₊ - 1) := by
+      have := Nat.ceil_pos.2 hx
+      rw [Nat.ceil_add_natCast hx.le]
+      omega
+    simp [indicator, hx, stepOfSeq_def, hceil]
+  · simp [indicator, hx]
 
 end TauCeti
