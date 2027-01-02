@@ -23,6 +23,7 @@ import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
+import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
@@ -160,12 +161,8 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     (B : LinearMap.BilinForm R M) (x y : A ⊗[R] M) :
     B.baseChange A' (f.toLinearMap.rTensor M x) (f.toLinearMap.rTensor M y) =
       f (B.baseChange A x y) := by
-  induction x using TensorProduct.inductionOn with
-  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
-  | tmul a m =>
-    induction y using TensorProduct.inductionOn with
-    | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
-    | tmul a' m' => simp [map_mul]
+  rw [baseChange_eq_baseChangePairing, baseChange_eq_baseChangePairing]
+  exact B.baseChangePairing_rTensor_rTensor f x y
 
 /-- The pairing with a constant tensor `1 ⊗ₜ m`, for the scalar extension of a bilinear form, is
 natural in the scalars. -/

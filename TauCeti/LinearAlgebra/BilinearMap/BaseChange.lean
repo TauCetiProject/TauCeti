@@ -29,8 +29,8 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
 
 ## Main declarations
 
-* `LinearMap.BilinMap.rTensor_baseChange_apply`: the base change of a bilinear map commutes with
-  algebra maps between scalar algebras.
+* `LinearMap.rTensor_baseChange₂_apply` and `LinearMap.BilinMap.rTensor_baseChange_apply`: the
+  base change of a bilinear map commutes with algebra maps between scalar algebras.
 * `LinearMap.BilinMap.baseChange_compl₁₂` and `LinearMap.BilinMap.baseChange_compr₂`: the base
   change of a bilinear map commutes with precomposition and postcomposition by linear maps.
 * `LinearMap.BilinMap.baseChange_one_tmul` and `LinearMap.BilinMap.baseChange_tmul_one`: with one
@@ -68,19 +68,6 @@ namespace LinearMap
 variable {R : Type*} [CommSemiring R]
 variable {M P : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid P] [Module R P]
 variable {M' P' : Type*} [AddCommMonoid M'] [Module R M'] [AddCommMonoid P'] [Module R P']
-
-/-- The base change of a bilinear map commutes with an algebra map `φ : S →ₐ[R] T` between scalar
-algebras: `φ (C_S x y) = C_T (φ x) (φ y)`. -/
-theorem BilinMap.rTensor_baseChange_apply (C : BilinMap R M P) {S T : Type*} [CommSemiring S]
-    [Algebra R S] [CommSemiring T] [Algebra R T] (φ : S →ₐ[R] T) (x y : S ⊗[R] M) :
-    φ.toLinearMap.rTensor P (BilinMap.baseChange S C x y) =
-      BilinMap.baseChange T C (φ.toLinearMap.rTensor M x) (φ.toLinearMap.rTensor M y) := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
-  | tmul s m =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => simp only [map_add, hy, hy']
-    | tmul t n => simp
 
 /-- The base change of a bilinear map commutes with precomposition by linear maps of its
 arguments. -/
@@ -271,6 +258,28 @@ theorem BilinMap.baseChange_eq_baseChange₂ (p : BilinMap R M L) :
   refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
   refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
   simp
+
+variable {S} in
+/-- Scalar extension of a bilinear map on two modules is natural in the scalar algebra. -/
+theorem rTensor_baseChange₂_apply (p : M →ₗ[R] N →ₗ[R] L) {T : Type*} [CommSemiring T]
+    [Algebra R T] (φ : S →ₐ[R] T) (x : S ⊗[R] M) (y : S ⊗[R] N) :
+    φ.toLinearMap.rTensor L (p.baseChange₂ S x y) =
+      p.baseChange₂ T (φ.toLinearMap.rTensor M x) (φ.toLinearMap.rTensor N y) := by
+  induction x using TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
+  | tmul s m =>
+    induction y using TensorProduct.inductionOn with
+    | add y y' hy hy' => simp only [map_add, hy, hy']
+    | tmul t n => simp
+
+/-- The base change of a bilinear map commutes with an algebra map `φ : S →ₐ[R] T` between scalar
+algebras: `φ (C_S x y) = C_T (φ x) (φ y)`. -/
+theorem BilinMap.rTensor_baseChange_apply (C : BilinMap R M P) {S T : Type*} [CommSemiring S]
+    [Algebra R S] [CommSemiring T] [Algebra R T] (φ : S →ₐ[R] T) (x y : S ⊗[R] M) :
+    φ.toLinearMap.rTensor P (BilinMap.baseChange S C x y) =
+      BilinMap.baseChange T C (φ.toLinearMap.rTensor M x) (φ.toLinearMap.rTensor M y) := by
+  rw [BilinMap.baseChange_eq_baseChange₂, BilinMap.baseChange_eq_baseChange₂]
+  exact C.rTensor_baseChange₂_apply φ x y
 
 /-- Extending scalars commutes with swapping the two sides of a bilinear map. -/
 theorem flip_baseChange₂ (p : M →ₗ[R] N →ₗ[R] L) :

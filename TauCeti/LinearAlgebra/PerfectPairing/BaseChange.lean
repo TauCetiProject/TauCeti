@@ -53,6 +53,7 @@ after extension of scalars.
 ## Main results
 
 * `LinearMap.baseChangePairing_tmul_tmul`: the extended pairing on pure tensors.
+* `LinearMap.baseChangePairing_rTensor_rTensor`: the extended pairing is natural in the scalars.
 * `LinearMap.baseChangePairing_eq_compr₂_baseChange₂`: the extended pairing in terms of
   `LinearMap.baseChange₂`.
 * `LinearMap.flip_baseChangePairing`: extending scalars commutes with swapping the two sides.
@@ -119,6 +120,18 @@ theorem baseChangePairing_eq_compr₂_baseChange₂ : p.baseChangePairing S =
   refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
   refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
   simp [Algebra.smul_def, mul_comm]
+
+variable {S} in
+/-- Extending a pairing along an algebra map sends its value on two tensors to the
+value of the extended pairing on their images. -/
+@[simp]
+theorem baseChangePairing_rTensor_rTensor {T : Type*} [CommSemiring T] [Algebra R T]
+    (f : S →ₐ[R] T) (x : S ⊗[R] M) (y : S ⊗[R] N) :
+    p.baseChangePairing T (f.toLinearMap.rTensor M x) (f.toLinearMap.rTensor N y) =
+      f (p.baseChangePairing S x y) := by
+  simp only [baseChangePairing_eq_compr₂_baseChange₂, compr₂_apply, ← rTensor_baseChange₂_apply]
+  -- The algebra tensor unitor has the same underlying map as the ordinary tensor unitor.
+  exact f.toLinearMap.rid_rTensor_apply _
 
 /-- Extending scalars commutes with swapping the two sides of a pairing. -/
 theorem flip_baseChangePairing :
