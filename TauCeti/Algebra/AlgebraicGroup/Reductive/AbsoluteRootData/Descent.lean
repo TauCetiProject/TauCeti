@@ -8,8 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.HasRootDatum
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
+import TauCeti.Algebra.AlgebraicGroup.Borel.FiniteField
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.InnerTwist
+import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
@@ -35,7 +37,7 @@ a point `g` of `G_K`, and conjugation by `g` identifies the characters of `T_K` 
 this identification `P` and `b` belong to an absolute root datum with torus `T`. Another choice of
 `g` or of `T` does not change the resulting Galois action on `X`: an absolute root datum conjugate
 to `π` has an action which depends only on `π` and on the simple roots. Over a field of
-characteristic zero a torus `T` always exists.
+characteristic zero and over a finite field a torus `T` always exists.
 
 ## Main definitions
 
@@ -47,14 +49,17 @@ characteristic zero a torus `T` always exists.
 
 ## Main results
 
-* `TauCeti.AbsoluteRootData.exists_torus_eq_isConjugateTo`: every torus over `k` which is maximal
-  over the algebraic closure belongs to an absolute root datum with the given based root datum.
-* `TauCeti.AbsoluteRootData.exists_isConjugateTo` and
-  `TauCeti.AbsoluteRootData.exists_isConjugateTo_iff`: over a field of characteristic zero, the
-  given based root datum is that of an absolute root datum, and the conditions on it are necessary.
-* `TauCeti.AbsoluteRootData.exists_isConjugateTo_of_hasRootDatum`: if `G` has a split maximal torus
-  with a root datum after some algebraic extension of `k`, and `k` has characteristic zero, then `G`
-  has an absolute root datum with this root datum.
+* `TauCeti.AbsoluteRootData.exists_torus_eq_isConjugateTo` and
+  `TauCeti.AbsoluteRootData.exists_torus_eq_isConjugateTo_iff`: every torus over `k` which is
+  maximal over the algebraic closure belongs to an absolute root datum with the given based root
+  datum, and the conditions on the latter are necessary.
+* `TauCeti.AbsoluteRootData.exists_isConjugateTo_of_charZero` and
+  `TauCeti.AbsoluteRootData.exists_isConjugateTo_of_finite`: over a field of characteristic zero and
+  over a finite field, the given based root datum is that of an absolute root datum.
+* `TauCeti.AbsoluteRootData.exists_torus_eq_isConjugateTo_of_hasRootDatum`,
+  `TauCeti.AbsoluteRootData.exists_isConjugateTo_of_hasRootDatum_of_charZero` and
+  `TauCeti.AbsoluteRootData.exists_isConjugateTo_of_hasRootDatum_of_finite`: the same for the root
+  datum of a split maximal torus of `G` over an algebraic extension of `k`.
 * `TauCeti.AbsoluteRootData.IsConjugateTo.weightEquiv_comparison` and
   `TauCeti.AbsoluteRootData.IsConjugateTo.galoisAction_smul_eq`: the canonical comparison of two
   absolute root data which are conjugate to the same `π` and have the same simple roots is the
@@ -124,8 +129,8 @@ theorem isMaximalTorus_kerOfSurjective (h : D.IsConjugateTo π) :
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H).obj
       (HopfIdeal.kerOfSurjective (K := MonoidAlgebra (AlgebraicClosure k) (Multiplicative X))
         π h.surjective) := by
-  obtain ⟨g, hg⟩ := (BialgHom.exists_isConjugationEquiv_iff h.surjective
-    D.torusRestriction_surjective).mp ⟨_, isConjugateTo_iff.mp h⟩
+  obtain ⟨g, hg⟩ := (isConjugateTo_iff.mp h).exists_kerOfSurjective_eq_conjugate h.surjective
+    D.torusRestriction_surjective
   rw [hg]
   exact D.isMaximalTorus_kerOfSurjective_torusRestriction.conjugate g
 
@@ -137,8 +142,9 @@ theorem range_root_eq (h : D.IsConjugateTo π) :
   ext x
   have hx := D.torus.mem_absoluteRoots_iff D.isTorus (χ := D.characterEquiv x.toAdd)
   rw [← torusRestriction_def, D.mem_absoluteRoots_iff] at hx
-  rw [← (isConjugateTo_iff.mp h).apply_mem_nontrivialAdjointWeights_iff]
-  refine Iff.trans ?_ hx
+  rw [← (isConjugateTo_iff.mp h).apply_mem_nontrivialAdjointWeights_iff,
+    AddEquiv.toMultiplicativeLeft_apply_apply, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply, ← hx]
   simp [← Multiplicative.toAdd.injective.eq_iff]
 
 /-- If an absolute root datum is conjugate to `π`, then its reflections belong to the Weyl group of
@@ -206,8 +212,8 @@ noncomputable def ofConjugation : AbsoluteRootData H ι X Y where
     obtain ⟨x, rfl⟩ := (AddEquiv.toMultiplicativeLeft.symm v).surjective χ
     have h := hv.apply_mem_nontrivialAdjointWeights_iff (α := .ofAdd x)
     rw [← hroot] at h
-    rw [HopfIdeal.mem_absoluteRoots_iff]
-    refine Iff.trans ?_ h.symm
+    rw [HopfIdeal.mem_absoluteRoots_iff, AddEquiv.toMultiplicativeLeft_symm_apply_apply,
+      toMul_ofMul, h]
     simp
   exists_reflection i := by
     have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroot.le
@@ -242,15 +248,22 @@ theorem characterEquiv_ofConjugation_apply (x : X) :
     (ofConjugation hH hT b hπ hroot hrefl hv E hE).characterEquiv x = .ofMul (v (.ofAdd x)) :=
   (rfl)
 
+/-- The identification of the characters, as an isomorphism of multiplicative groups, is the given
+isomorphism `v`. -/
+@[simp]
+theorem toMultiplicativeLeft_characterEquiv_ofConjugation :
+    AddEquiv.toMultiplicativeLeft
+      (ofConjugation hH hT b hπ hroot hrefl hv E hE).characterEquiv.toAddEquiv = v :=
+  -- By definition `characterEquiv` is `AddEquiv.toMultiplicativeLeft.symm v`, as a linear map.
+  AddEquiv.toMultiplicativeLeft.apply_symm_apply v
+
 /-- The absolute root datum given by a root datum over the algebraic closure is conjugate to the
 closed immersion from which it is constructed. -/
 theorem isConjugateTo_ofConjugation :
     (ofConjugation hH hT b hπ hroot hrefl hv E hE).IsConjugateTo π := by
-  have h : AddEquiv.toMultiplicativeLeft
-      (ofConjugation hH hT b hπ hroot hrefl hv E hE).characterEquiv.toAddEquiv = v :=
-    MulEquiv.ext fun x ↦ congrArg Additive.toMul
-      (characterEquiv_ofConjugation_apply hH hT b hπ hroot hrefl hv E hE x.toAdd)
-  rw [isConjugateTo_iff, h, torusRestriction_def]
+  rw [isConjugateTo_iff, toMultiplicativeLeft_characterEquiv_ofConjugation, torusRestriction_def]
+  -- The torus of `ofConjugation` is `T` by definition. The types on both sides depend on it, so
+  -- `torus_ofConjugation` cannot be used to rewrite the goal.
   exact hv
 
 end Construction
@@ -300,20 +313,35 @@ theorem exists_torus_eq_isConjugateTo {T : HopfIdeal k H.obj}
 /-- **Over a field of characteristic zero, a based root datum `(P, b)` of a reductive group `G` over
 the algebraic closure is that of an absolute root datum of `G`.** The torus of the latter is defined
 over `k`, although the maximal torus to which `P` belongs need not be. -/
-theorem exists_isConjugateTo [CharZero k] :
+theorem exists_isConjugateTo_of_charZero [CharZero k] :
     ∃ D : AbsoluteRootData H ι X Y, D.rootDatum = P ∧
       D.rootDatum.root '' D.base.support = P.root '' b.support ∧ D.IsConjugateTo π := by
   obtain ⟨T, hT⟩ := HopfIdeal.exists_forall_isMaximalTorus_baseChangeHopfIdeal k H.obj
   obtain ⟨D, -, h⟩ := exists_torus_eq_isConjugateTo hH b hπ hmax hroot hrefl (hT _)
   exact ⟨D, h⟩
 
+/-- **Over a finite field, a based root datum `(P, b)` of a reductive group `G` over the algebraic
+closure is that of an absolute root datum of `G`.** -/
+theorem exists_isConjugateTo_of_finite [Finite k] :
+    ∃ D : AbsoluteRootData H ι X Y, D.rootDatum = P ∧
+      D.rootDatum.root '' D.base.support = P.root '' b.support ∧ D.IsConjugateTo π := by
+  obtain ⟨T, hT⟩ := HopfIdeal.exists_isMaximalTorus H
+  obtain ⟨D, -, h⟩ :=
+    exists_torus_eq_isConjugateTo hH b hπ hmax hroot hrefl (hT.baseChange_of_finite _)
+  exact ⟨D, h⟩
+
 omit hroot hrefl hmax in
-/-- **The root data of the absolute root data conjugate to `π`.** Over a field of characteristic
-zero, a root datum `P` with base `b` is that of an absolute root datum conjugate to `π` exactly when
-`π` cuts out a maximal torus, the roots of `P` are its nontrivial adjoint weights and the simple
-reflections belong to its Weyl group. -/
-theorem exists_isConjugateTo_iff [CharZero k] :
-    (∃ D : AbsoluteRootData H ι X Y, D.rootDatum = P ∧ D.IsConjugateTo π) ↔
+/-- **The based root data of the absolute root data with a given torus.** Let `T` be a torus of `G`
+over `k` which is maximal over the algebraic closure. Then a based root datum `(P, b)` is that of an
+absolute root datum with torus `T` which is conjugate to `π` exactly when `π` cuts out a maximal
+torus, the roots of `P` are its nontrivial adjoint weights and the reflections in the simple roots
+of `b` belong to its Weyl group. The bases are compared through their simple roots. -/
+theorem exists_torus_eq_isConjugateTo_iff {T : HopfIdeal k H.obj}
+    (hT : HopfIdeal.IsMaximalTorus (AlgebraicClosure k)
+      (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H).obj
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T)) :
+    (∃ D : AbsoluteRootData H ι X Y, D.torus = T ∧ D.rootDatum = P ∧
+      D.rootDatum.root '' D.base.support = P.root '' b.support ∧ D.IsConjugateTo π) ↔
       HopfIdeal.IsMaximalTorus (AlgebraicClosure k)
         (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H).obj
         (HopfIdeal.kerOfSurjective
@@ -322,12 +350,11 @@ theorem exists_isConjugateTo_iff [CharZero k] :
         Derivation.nontrivialAdjointWeights π ∧
       ∀ i ∈ b.support, ∃ w ∈ BialgHom.weylGroup π hπ,
         ∀ x, w (Multiplicative.ofAdd x) = Multiplicative.ofAdd (P.reflection i x) := by
-  refine ⟨?_, fun ⟨hmax, hroot, hrefl⟩ ↦ ?_⟩
-  · rintro ⟨D, rfl, h⟩
-    exact ⟨h.isMaximalTorus_kerOfSurjective, h.range_root_eq,
-      fun i _ ↦ h.exists_mem_weylGroup_reflection i⟩
-  · obtain ⟨D, hP, -, h⟩ := exists_isConjugateTo hH b hπ hmax hroot hrefl
-    exact ⟨D, hP, h⟩
+  refine ⟨?_, fun ⟨hmax, hroot, hrefl⟩ ↦
+    exists_torus_eq_isConjugateTo hH b hπ hmax hroot hrefl hT⟩
+  rintro ⟨D, -, rfl, -, h⟩
+  exact ⟨h.isMaximalTorus_kerOfSurjective, h.range_root_eq,
+    fun i _ ↦ h.exists_mem_weylGroup_reflection i⟩
 
 end Existence
 
@@ -366,7 +393,7 @@ theorem exists_torus_eq_isConjugateTo_of_hasRootDatum {T : HopfIdeal k H.obj}
 /-- **A reductive group over a field of characteristic zero which has a split maximal torus with
 root datum `P` over an algebraic extension `L` has an absolute root datum with root datum `P`**, for
 every base. The case `L = k` is that of a split group. -/
-theorem exists_isConjugateTo_of_hasRootDatum [CharZero k] :
+theorem exists_isConjugateTo_of_hasRootDatum_of_charZero [CharZero k] :
     ∃ D : AbsoluteRootData H ι (ULift.{u} (Fin r) →₀ ℤ) Y, D.rootDatum = P ∧
       D.rootDatum.root '' D.base.support = P.root '' b.support ∧
       D.IsConjugateTo ((S.baseChange (AlgebraicClosure k)).comapOfIso
@@ -374,6 +401,19 @@ theorem exists_isConjugateTo_of_hasRootDatum [CharZero k] :
           H.obj).symm).coordinateMap.hom := by
   obtain ⟨T, hT⟩ := HopfIdeal.exists_forall_isMaximalTorus_baseChangeHopfIdeal k H.obj
   obtain ⟨D, -, hD⟩ := exists_torus_eq_isConjugateTo_of_hasRootDatum hH h b (hT _)
+  exact ⟨D, hD⟩
+
+/-- **A reductive group over a finite field which has a split maximal torus with root datum `P` over
+an algebraic extension `L` has an absolute root datum with root datum `P`**, for every base. -/
+theorem exists_isConjugateTo_of_hasRootDatum_of_finite [Finite k] :
+    ∃ D : AbsoluteRootData H ι (ULift.{u} (Fin r) →₀ ℤ) Y, D.rootDatum = P ∧
+      D.rootDatum.root '' D.base.support = P.root '' b.support ∧
+      D.IsConjugateTo ((S.baseChange (AlgebraicClosure k)).comapOfIso
+        (CommHopfAlgCat.baseChangeTowerIso k (AlgebraicClosure k)
+          H.obj).symm).coordinateMap.hom := by
+  obtain ⟨T, hT⟩ := HopfIdeal.exists_isMaximalTorus H
+  obtain ⟨D, -, hD⟩ :=
+    exists_torus_eq_isConjugateTo_of_hasRootDatum hH h b (hT.baseChange_of_finite _)
   exact ⟨D, hD⟩
 
 end HasRootDatum

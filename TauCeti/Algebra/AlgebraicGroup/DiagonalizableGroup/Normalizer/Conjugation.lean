@@ -39,8 +39,9 @@ Here the point is existentially quantified, and there are two subgroups.
 * `BialgHom.IsConjugationEquiv.exists_conjCocharacter_cocharacter_eq`: they match the cocharacters
   of the two subgroups up to conjugation in `G`.
 * `BialgHom.exists_isConjugationEquiv`: they exist for conjugate closed diagonalizable
-  subgroups over a base with connected spectrum, and
-  `BialgHom.exists_isConjugationEquiv_iff` states that they exist only for conjugate ones.
+  subgroups over a base with connected spectrum.
+* `BialgHom.IsConjugationEquiv.exists_kerOfSurjective_eq_conjugate`: over any base they exist only
+  for conjugate closed diagonalizable subgroups.
 * `BialgHom.isConjugationEquiv_self_iff`: for one subgroup they are the Weyl group.
 * `BialgHom.IsConjugationEquiv.symm_trans_trans_mem_weylGroup_iff`: they match the Weyl groups.
 * `BialgHom.symm_trans_trans_mem_weylGroup_iff_of_comp_eq`: an isomorphism of groups matches the
@@ -133,8 +134,11 @@ theorem IsConjugationEquiv.surjective {u : X ≃* Y} (h : π.IsConjugationEquiv 
   obtain ⟨g, hg⟩ := h
   have hg' : ⇑(MonoidAlgebra.domCongr R R u) ∘ π =
       ρ ∘ HopfAlgebra.pointConjugationBialgEquiv g := by
-    rw [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] at hg
-    exact funext fun x ↦ (AlgHom.congr_fun hg x).symm
+    ext1 x
+    have hx := AlgHom.congr_fun hg x
+    simp only [AlgHom.comp_apply, coe_toAlgHom, AlgEquiv.coe_toAlgHom] at hx
+    rw [Function.comp_apply, Function.comp_apply, ← hx,
+      ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, coe_toAlgHom, BialgEquiv.coe_toBialgHom]
   exact .of_comp_left (hg' ▸ hρ.comp (HopfAlgebra.pointConjugationBialgEquiv_surjective g))
     (MonoidAlgebra.domCongr R R u).injective
 
@@ -196,15 +200,18 @@ theorem exists_isConjugationEquiv (hπ : Function.Surjective π) (hρ : Function
   rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom, hu]
   exact (he x).symm
 
-/-- **Two closed diagonalizable subgroups are conjugate exactly when some isomorphism of their
-character groups is induced by conjugation.** -/
-theorem exists_isConjugationEquiv_iff (hπ : Function.Surjective π) (hρ : Function.Surjective ρ) :
-    (∃ u, π.IsConjugationEquiv ρ u) ↔ ∃ g : WithConv (H →ₐ[R] R),
+omit [ConnectedSpace (PrimeSpectrum R)] in
+/-- If an isomorphism of the character groups of two closed diagonalizable subgroups is induced by
+conjugation, then the subgroups are conjugate. Over a base with connected spectrum the converse is
+`BialgHom.exists_isConjugationEquiv`. -/
+theorem IsConjugationEquiv.exists_kerOfSurjective_eq_conjugate {u : X ≃* Y}
+    (h : π.IsConjugationEquiv ρ u) (hπ : Function.Surjective π) (hρ : Function.Surjective ρ) :
+    ∃ g : WithConv (H →ₐ[R] R),
       HopfIdeal.kerOfSurjective π hπ = (HopfIdeal.kerOfSurjective ρ hρ).conjugate g := by
-  refine ⟨fun ⟨u, g, hg⟩ ↦ ⟨g, HopfIdeal.ext fun x ↦ ?_⟩, fun ⟨g, hg⟩ ↦
-    exists_isConjugationEquiv hπ hρ hg⟩
-  have hx : ρ (HopfAlgebra.pointConjugationAlgHom g x) = MonoidAlgebra.domCongr R R u (π x) :=
-    AlgHom.congr_fun hg x
+  obtain ⟨g, hg⟩ := h
+  refine ⟨g, HopfIdeal.ext fun x ↦ ?_⟩
+  have hx := AlgHom.congr_fun hg x
+  simp only [AlgHom.comp_apply, coe_toAlgHom, AlgEquiv.coe_toAlgHom] at hx
   rw [HopfIdeal.mem_conjugate, HopfIdeal.mem_kerOfSurjective, HopfIdeal.mem_kerOfSurjective, hx,
     map_eq_zero_iff _ (MonoidAlgebra.domCongr R R u).injective]
 
