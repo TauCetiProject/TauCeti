@@ -10,6 +10,7 @@ import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.MeasureTheory.Integral.StopLoss
+import TauCeti.MeasureTheory.Integral.TruncatedMoment
 
 /-!
 # The convex order
@@ -47,6 +48,8 @@ convolution gives that of the convex order, `TauCeti.ConvexOrderLE.conv`.
 * `TauCeti.convexOrderLE_iff_quantile`: the lower quantile integral form,
   `∫ u in Ioo 0 p, ν.quantile u ≤ ∫ u in Ioo 0 p, μ.quantile u` for every level `p ∈ [0, 1]`.
 * `TauCeti.ConvexOrderLE.integrable_and_integral_le`: the strong form.
+* `TauCeti.ConvexOrderLE.measureReal_univ_eq`: finite measures in the convex order have the same
+  total mass.
 * `TauCeti.ConvexOrderLE.increasingConvexOrderLE`: the convex order implies the increasing convex
   order, and `TauCeti.convexOrderLE_iff_increasingConvexOrderLE_and_integral_id_eq` characterises
   it as the increasing convex order with equal means.
@@ -108,6 +111,15 @@ theorem ConvexOrderLE.integral_id_eq (h : ConvexOrderLE μ ν) : ∫ x, x ∂μ 
   rw [integral_neg, integral_neg] at this
   linarith
 
+/-- Finite measures in the convex order have the same total mass. -/
+theorem ConvexOrderLE.measureReal_univ_eq [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ConvexOrderLE μ ν) : μ.real univ = ν.real univ := by
+  refine le_antisymm ?_ ?_
+  · simpa using h.integral_le (convexOn_const 1 convex_univ) (integrable_const _)
+      (integrable_const _)
+  · simpa using h.integral_le (convexOn_const (-1) convex_univ) (integrable_const _)
+      (integrable_const _)
+
 /-- The convex order implies the increasing convex order. -/
 theorem ConvexOrderLE.increasingConvexOrderLE (h : ConvexOrderLE μ ν) :
     IncreasingConvexOrderLE μ ν :=
@@ -119,6 +131,17 @@ finite measure. -/
 theorem ConvexOrderLE.integral_max_sub_zero_le [IsFiniteMeasure ν] (h : ConvexOrderLE μ ν)
     (t : ℝ) : ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν :=
   h.increasingConvexOrderLE.integral_max_sub_zero_le t
+
+/-- The convex order orders the integrals of the convex functions `(|x| - K)⁺`, `K ≥ 0`. -/
+theorem ConvexOrderLE.lintegral_abs_sub_le (h : ConvexOrderLE μ ν) {K : ℝ} (hK : 0 ≤ K) :
+    ∫⁻ x, ENNReal.ofReal (max (|x| - K) 0) ∂μ ≤ ∫⁻ y, ENNReal.ofReal (max (|y| - K) 0) ∂ν := by
+  have hconv : ConvexOn ℝ univ fun x : ℝ ↦ max (|x| - K) 0 :=
+    ((convexOn_norm (E := ℝ) convex_univ).add_const (-K)).sup (convexOn_const 0 convex_univ)
+  have h0 {ρ : Measure ℝ} : 0 ≤ᵐ[ρ] fun x ↦ max (|x| - K) 0 := ae_of_all _ fun _ ↦ le_max_right _ _
+  have hμ := Integrable.max_abs_sub (g := fun x ↦ x) h.integrable_left hK
+  have hν := Integrable.max_abs_sub (g := fun x ↦ x) h.integrable_right hK
+  rw [← ofReal_integral_eq_lintegral_ofReal hμ h0, ← ofReal_integral_eq_lintegral_ofReal hν h0]
+  exact ENNReal.ofReal_le_ofReal (h.integral_le hconv hμ hν)
 
 /-- The convex order is reflexive on laws with finite first moment. -/
 theorem convexOrderLE_refl (hμ : Integrable id μ) : ConvexOrderLE μ μ :=

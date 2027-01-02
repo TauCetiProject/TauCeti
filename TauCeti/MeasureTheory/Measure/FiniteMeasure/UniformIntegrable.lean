@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-public import Mathlib.MeasureTheory.Measure.FiniteMeasure
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
+import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 
 /-!
@@ -43,6 +44,9 @@ sufficiency of the tail condition; the necessity needs `∫⁻ g ∂μ ≠ ∞`.
   of a continuous function gives convergence of its `Lᵖ` seminorms;
 * `TauCeti.tendsto_lintegral_ofReal_exp_mul_of_bound` — on `ℝ`, an eventual uniform bound on the
   exponential moments `∫⁻ e^{2 t x}` gives convergence of the exponential moments `∫⁻ e^{t x}`;
+* `TauCeti.tendsto_integral_of_forall_exists_lintegral_max_abs_sub_le` — convergence for continuous
+  real functions `f` when the integrals of `(|f| - R)⁺` are eventually arbitrarily small for a
+  suitable threshold `R`.
 * `TauCeti.tendsto_integral_of_rpow_bound` — the same for the integrals of a continuous real
   function `f` under an eventual uniform bound on `∫⁻ ‖f‖ₑ ^ p`;
 * `Continuous.memLp_of_tendsto_of_rpow_bound` — an eventual uniform bound on `∫⁻ ‖f‖ₑ ^ p` for a
@@ -298,6 +302,20 @@ theorem _root_.Continuous.memLp_of_tendsto_of_rpow_bound [L.NeBot] {E : Type*}
   exact hf.aestronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top hp.le
     ((hmap μ).symm.trans_le hμ |>.trans_lt ENNReal.coe_lt_top)
 
+omit [OpensMeasurableSpace Ω] in
+private theorem tendsto_integral_of_tendsto_parts {f : Ω → ℝ} (hf : Continuous f)
+    (hμi : Integrable f (μ : Measure Ω)) (hint : ∀ᶠ i in L, Integrable f (μs i : Measure Ω))
+    (hpart : ∀ {g : Ω → ℝ}, Continuous g → (∀ x, g x ≤ |f x|) →
+      Tendsto (fun i ↦ ∫⁻ x, ENNReal.ofReal (g x) ∂(μs i : Measure Ω)) L
+        (𝓝 (∫⁻ x, ENNReal.ofReal (g x) ∂(μ : Measure Ω)))) :
+    Tendsto (fun i ↦ ∫ x, f x ∂(μs i : Measure Ω)) L (𝓝 (∫ x, f x ∂(μ : Measure Ω))) := by
+  rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hμi]
+  refine (((ENNReal.tendsto_toReal hμi.lintegral_lt_top.ne).comp
+    (hpart hf fun x ↦ le_abs_self _)).sub ((ENNReal.tendsto_toReal hμi.neg.lintegral_lt_top.ne).comp
+    (hpart hf.neg fun x ↦ neg_le_abs _))).congr' ?_
+  filter_upwards [hint] with i hi
+  exact (integral_eq_lintegral_pos_part_sub_lintegral_neg_part hi).symm
+
 /-- **Integrals of a real function under a uniform moment bound.** If a continuous
 `f : Ω → ℝ` satisfies an eventual uniform bound `∫⁻ ‖f‖ₑ ^ p ∂μᵢ ≤ C` for some `p > 1`, then
 its integrals converge along weakly convergent finite measures: `∫ f ∂μᵢ → ∫ f ∂μ`. This is
@@ -326,11 +344,100 @@ theorem tendsto_integral_of_rpow_bound {f : Ω → ℝ} (hf : Continuous f) (h :
     exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (hgf x)) hp₀
   have hμi : Integrable f (μ : Measure Ω) :=
     (hf.memLp_of_tendsto_of_rpow_bound h hC).integrable hp'
-  rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hμi]
-  refine (((ENNReal.tendsto_toReal hμi.lintegral_lt_top.ne).comp
-    (hpart hf fun x ↦ le_abs_self _)).sub ((ENNReal.tendsto_toReal hμi.neg.lintegral_lt_top.ne).comp
-    (hpart hf.neg fun x ↦ neg_le_abs _))).congr' ?_
-  filter_upwards [hC] with i hi
-  exact (integral_eq_lintegral_pos_part_sub_lintegral_neg_part (hint hi)).symm
+  exact tendsto_integral_of_tendsto_parts hf hμi (hC.mono fun _ hi ↦ hint hi) @hpart
+
+/-- For weakly convergent finite measures, the integrals of a continuous real function converge
+if the integrals of the excess of its absolute value above a suitable threshold are eventually
+arbitrarily small. -/
+theorem tendsto_integral_of_forall_exists_lintegral_max_abs_sub_le {f : Ω → ℝ}
+    (hf : Continuous f) (h : Tendsto μs L (𝓝 μ))
+    (htail : ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ,
+      ∀ᶠ i in L, ∫⁻ x, ENNReal.ofReal (max (|f x| - R) 0) ∂(μs i : Measure Ω) ≤ ε) :
+    Tendsto (fun i ↦ ∫ x, f x ∂(μs i : Measure Ω)) L (𝓝 (∫ x, f x ∂(μ : Measure Ω))) := by
+  rcases L.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  obtain ⟨R, hR⟩ := htail 1 one_pos
+  have hint {ρ : Measure Ω} [IsFiniteMeasure ρ]
+      (hρ : ∫⁻ x, ENNReal.ofReal (max (|f x| - R) 0) ∂ρ ≤ 1) : Integrable f ρ := by
+    have hi : Integrable (fun x ↦ max (|f x| - R) 0) ρ :=
+      (lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
+        (.of_forall fun _ ↦ le_max_right _ _)).1 (ne_top_of_le_ne_top ENNReal.one_ne_top hρ)
+    refine (hi.add (integrable_const R)).mono' hf.aestronglyMeasurable (.of_forall fun x ↦ ?_)
+    exact (sub_le_iff_le_add.mp (le_max_left (|f x| - R) 0))
+  have hμi : Integrable f (μ : Measure Ω) := by
+    apply hint
+    by_contra! hlt
+    obtain ⟨i, hi, hi'⟩ := (hR.and (eventually_lt_lintegral
+      (g := fun x ↦ (max (|f x| - R) 0).toNNReal) (by fun_prop) h hlt)).exists
+    exact hi.not_gt hi'
+  have hpart {g : Ω → ℝ} (hg : Continuous g) (hgf : ∀ x, g x ≤ |f x|) :
+      Tendsto (fun i ↦ ∫⁻ x, ENNReal.ofReal (g x) ∂(μs i : Measure Ω)) L
+        (𝓝 (∫⁻ x, ENNReal.ofReal (g x) ∂(μ : Measure Ω))) := by
+    refine tendsto_lintegral_of_forall_exists_setLIntegral_le (g := fun x ↦ (g x).toNNReal)
+      (continuous_real_toNNReal.comp hg) h fun ε hε ↦ ?_
+    obtain ⟨K, hK⟩ := htail (ε / 2) (ENNReal.half_pos hε.ne')
+    refine ⟨(2 * K).toNNReal, ?_⟩
+    filter_upwards [hK] with i hi
+    calc
+      _ ≤ ∫⁻ x, 2 * ENNReal.ofReal (max (|f x| - K) 0) ∂(μs i : Measure Ω) := by
+        refine le_trans (setLIntegral_mono (by fun_prop) ?_) (setLIntegral_le_lintegral _ _)
+        intro x hx
+        have hx' := Real.toNNReal_le_toNNReal_iff' |>.mp hx
+        rw [← ENNReal.ofReal_ofNat (n := 2), ← ENNReal.ofReal_mul (by norm_num)]
+        apply ENNReal.ofReal_le_ofReal
+        rcases hx' with h | h <;> linarith [hgf x, abs_nonneg (f x), le_max_left (|f x| - K) 0]
+      _ ≤ ε := by
+        rw [lintegral_const_mul _ (by fun_prop)]
+        exact (mul_le_mul_right hi 2).trans_eq
+          (ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top)
+  exact tendsto_integral_of_tendsto_parts hf hμi (hR.mono fun _ hi ↦ hint hi) @hpart
+
+open scoped BoundedContinuousFunction in
+/-- **Weak convergence of couplings with uniformly small tails.** Let `πᵢ → π` weakly, and let the
+integrals of `(|z.1| - K)⁺` and `(|z.2| - K)⁺` under every `πᵢ` be at most the one of `(|y| - K)⁺`
+under a measure `ν` with finite first moment. Then `∫ (y - x) g(x) dπᵢ → ∫ (y - x) g(x) dπ`. -/
+theorem tendsto_integral_mul_sub_of_lintegral_max_abs_sub_le {ι : Type*} {l : Filter ι}
+    {ν : Measure ℝ} (hν : Integrable id ν)
+    {πs : ι → ProbabilityMeasure (ℝ × ℝ)} {π : ProbabilityMeasure (ℝ × ℝ)}
+    (hlim : Tendsto πs l (𝓝 π))
+    (h₁ : ∀ i, ∀ K, 0 ≤ K → ∫⁻ z, ENNReal.ofReal (max (|z.1| - K) 0) ∂(πs i).toMeasure ≤
+      ∫⁻ y, ENNReal.ofReal (max (|y| - K) 0) ∂ν)
+    (h₂ : ∀ i, ∀ K, 0 ≤ K → ∫⁻ z, ENNReal.ofReal (max (|z.2| - K) 0) ∂(πs i).toMeasure ≤
+      ∫⁻ y, ENNReal.ofReal (max (|y| - K) 0) ∂ν) (g : ℝ →ᵇ ℝ) :
+    Tendsto (fun i ↦ ∫ z, g z.1 * (z.2 - z.1) ∂(πs i).toMeasure) l
+      (𝓝 (∫ z, g z.1 * (z.2 - z.1) ∂π.toMeasure)) := by
+  refine tendsto_integral_of_forall_exists_lintegral_max_abs_sub_le
+    (f := fun z : ℝ × ℝ ↦ g z.1 * (z.2 - z.1)) (by fun_prop)
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1 hlim) fun ε hε ↦ ?_
+  have h0 := (Integrable.tendsto_integral_max_abs_sub (g := fun x ↦ x) hν).const_mul (2 * ‖g‖)
+  rw [mul_zero] at h0
+  have ht := ENNReal.continuous_ofReal.continuousAt.tendsto.comp h0
+  rw [ENNReal.ofReal_zero] at ht
+  obtain ⟨K, hKε, hK⟩ := ((ht.eventually (gt_mem_nhds hε)).and (eventually_ge_atTop 0)).exists
+  refine ⟨‖g‖ * (K + K), .of_forall fun i ↦ ?_⟩
+  let F (x : ℝ) := max (|x| - K) 0
+  have hF (x : ℝ) : 0 ≤ F x := le_max_right _ _
+  have hm : Measurable F := by unfold F; fun_prop
+  have hle (z : ℝ × ℝ) : max (|g z.1 * (z.2 - z.1)| - ‖g‖ * (K + K)) 0 ≤
+      ‖g‖ * (F z.1 + F z.2) := by
+    refine max_le (sub_le_iff_le_add.2 ?_) (mul_nonneg (norm_nonneg _) (add_nonneg (hF _) (hF _)))
+    rw [abs_mul, ← mul_add]
+    refine mul_le_mul (g.norm_coe_le_norm _) ((abs_sub _ _).trans ?_) (abs_nonneg _) (norm_nonneg _)
+    unfold F
+    linarith [le_max_left (|z.1| - K) 0, le_max_left (|z.2| - K) 0]
+  have hi := Integrable.max_abs_sub (g := fun x ↦ x) hν hK
+  refine (lintegral_mono fun z ↦ ENNReal.ofReal_le_ofReal (hle z)).trans (le_trans ?_ hKε.le)
+  simp only [Function.comp_apply, ENNReal.ofReal_mul (norm_nonneg g),
+    ENNReal.ofReal_add (hF _) (hF _)]
+  rw [lintegral_const_mul _ (by fun_prop), lintegral_add_left (by fun_prop)]
+  calc
+    _ ≤ ENNReal.ofReal ‖g‖ * ((∫⁻ y, ENNReal.ofReal (F y) ∂ν) +
+        ∫⁻ y, ENNReal.ofReal (F y) ∂ν) :=
+      mul_le_mul_right (add_le_add (h₁ i K hK) (h₂ i K hK)) _
+    _ = _ := by
+      rw [ENNReal.ofReal_mul (by positivity : 0 ≤ 2 * ‖g‖), ENNReal.ofReal_mul zero_le_two,
+        ENNReal.ofReal_ofNat, ofReal_integral_eq_lintegral_ofReal hi (.of_forall hF)]
+      unfold F
+      ring
 
 end TauCeti

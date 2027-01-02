@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -92,6 +93,30 @@ theorem isCoupling_compProd_iff (μ : Measure X) [SFinite μ] (κ : Kernel X Y) 
     exact ⟨Measure.fst_compProd μ κ, (Measure.snd_compProd μ κ).trans h⟩
 
 namespace IsCoupling
+
+open MeasureTheory.Measure in
+open scoped BoundedContinuousFunction in
+/-- The increment of a coupling with integrable marginals is integrable, and its integral
+against a test function of the first coordinate can be computed fibrewise. -/
+theorem integral_mul_sub_compProd {μ ν : Measure ℝ} {κ : Kernel ℝ ℝ}
+    (hπ : IsCoupling (μ ⊗ₘ κ) μ ν) (hμ : Integrable id μ) (hν : Integrable id ν) :
+    Integrable (fun z : ℝ × ℝ ↦ z.2 - z.1) (μ ⊗ₘ κ) ∧
+      ∀ g : ℝ →ᵇ ℝ, ∫ z, g z.1 * (z.2 - z.1) ∂(μ ⊗ₘ κ) =
+        ∫ x, g x * ∫ y, (y - x) ∂κ x ∂μ := by
+  have hi : Integrable (fun z : ℝ × ℝ ↦ z.2 - z.1) (μ ⊗ₘ κ) :=
+    (hπ.measurePreserving_snd.integrable_comp_of_integrable hν).sub
+      (hπ.measurePreserving_fst.integrable_comp_of_integrable hμ)
+  refine ⟨hi, fun g ↦ ?_⟩
+  have hg : Integrable (fun z : ℝ × ℝ ↦ g z.1 * (z.2 - z.1)) (μ ⊗ₘ κ) :=
+    hi.bdd_mul (c := ‖g‖) (by fun_prop) (ae_of_all _ fun z ↦ g.norm_coe_le_norm z.1)
+  by_cases h : μ = 0
+  · simp [h]
+  have hne : μ ⊗ₘ κ ≠ 0 := fun he ↦ h (by rw [← hπ.fst_eq, he]; simp)
+  have : SFinite μ := Classical.byContradiction fun hn ↦ hne (compProd_of_not_sfinite μ κ hn)
+  have : IsSFiniteKernel κ :=
+    Classical.byContradiction fun hn ↦ hne (compProd_of_not_isSFiniteKernel μ κ hn)
+  rw [Measure.integral_compProd hg]
+  simp only [integral_const_mul]
 
 /-- Extend an s-finite coupling by an s-finite kernel coupling the fibre laws almost everywhere.
 Pairing each base coordinate with its fibre gives a coupling of the composition-products. -/
