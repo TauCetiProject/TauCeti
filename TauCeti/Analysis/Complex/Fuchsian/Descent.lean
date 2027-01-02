@@ -13,21 +13,21 @@ import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 /-!
 # Holomorphic descent to the coarse Fuchsian quotient
 
-A function on the coarse quotient of the upper half-plane by a properly discontinuous
+A map on the coarse quotient of the upper half-plane by a properly discontinuous
 projective subgroup is holomorphic if and only if its pullback to the upper half-plane is
 holomorphic. This includes elliptic orbits: in the chart at a point with stabilizer order `m`,
 the pullback is the composition with `u ↦ u ^ m`, and holomorphy descends through this power map.
 
 The local statement `Subgroup.differentiableOn_comp_stabilizerBallQuotientChart_symm` needs
-holomorphy of the pullback only on the chosen stabilizer ball. The global criterion
-`Subgroup.mdifferentiable_iff_comp_quotientMk` and the unique descent theorem
-`Subgroup.existsUnique_mdifferentiable_quotientMk` apply to functions valued in any complex
-Banach space. They use the ordinary orbit quotient, without choosing representatives to
-define the descended function. For maps into a complex manifold,
-`Subgroup.mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk` checks holomorphy at
-an orbit, elliptic or not, from holomorphy of the pullback near one of its points. It is the descent
-theorem `TauCeti.RiemannSurface.mdifferentiableAt_of_comp_of_not_eventuallyConst` along the orbit
-projection.
+holomorphy of the pullback only on the chosen stabilizer ball, and applies to functions valued in
+any complex Banach space. The other statements apply to maps into any complex manifold modelled on a
+complex Banach space. `Subgroup.mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk`
+checks holomorphy at an orbit, elliptic or not, from holomorphy of the pullback near one of its
+points. It is the descent theorem
+`TauCeti.RiemannSurface.mdifferentiableAt_of_comp_of_not_eventuallyConst` along the orbit
+projection. The global criterion `Subgroup.mdifferentiable_iff_comp_quotientMk` and the unique
+descent theorem `Subgroup.existsUnique_mdifferentiable_quotientMk` follow. They use the ordinary
+orbit quotient, without choosing representatives to define the descended map.
 In particular, for properly discontinuous `Δ ≤ Γ` the map `Δ \ ℍ → Γ \ ℍ` of coarse quotients is
 holomorphic (`Subgroup.mdifferentiable_orbitRel_map_of_le`).
 
@@ -83,37 +83,51 @@ end Local
 
 variable [ProperlyDiscontinuousSMul Γ ℍ]
 
-/-- Holomorphy on the full coarse quotient can be checked after pullback to the upper
-half-plane, including at elliptic orbits. -/
-@[simp] theorem mdifferentiable_iff_comp_quotientMk {F : orbitRel.Quotient Γ ℍ → E} :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) F ↔
-      MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) (F ∘ Quotient.mk _) := by
-  refine ⟨fun hF ↦ hF.comp (mdifferentiable_quotientMk Γ), fun hF q ↦ ?_⟩
-  rw [mdifferentiableAt_iff_source_of_mem_source (mem_chart_source ℂ q)]
-  simp only [mfld_simps, mdifferentiableWithinAt_univ, mdifferentiableAt_iff_differentiableAt]
-  have hd := Γ.differentiableOn_comp_stabilizerBallQuotientChart_symm
-    (chartRadius_pos Γ q.out)
-    (isOpenEmbedding_orbitRelQuotientMap_stabilizerBall_chartRadius Γ q.out)
-    hF.mdifferentiableOn
-  rw [← chartAt_eq] at hd
-  exact hd.differentiableAt ((chartAt ℂ q).open_target.mem_nhds
-    ((chartAt ℂ q).map_source (mem_chart_source ℂ q)))
+section Manifold
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E'] {H' : Type*}
+  [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'} {M' : Type*} [TopologicalSpace M']
+  [ChartedSpace H' M'] [IsManifold I' 1 M']
 
 variable {Γ} in
 /-- **Holomorphic descent of maps into a manifold.** A map from the coarse quotient to a complex
 manifold is holomorphic at the orbit of `z` as soon as its pullback along the orbit projection is
 holomorphic near `z`. This holds also at elliptic orbits; at a free orbit holomorphy of the
 pullback at `z` alone suffices (`Subgroup.mdifferentiableAt_of_comp_quotientMk`). -/
-theorem mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk {E' : Type*}
-    [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E'] {H' : Type*}
-    [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'} {M' : Type*} [TopologicalSpace M']
-    [ChartedSpace H' M'] [IsManifold I' 1 M'] {F : orbitRel.Quotient Γ ℍ → M'} {z : ℍ}
+theorem mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk
+    {F : orbitRel.Quotient Γ ℍ → M'} {z : ℍ}
     (hF : ∀ᶠ w in 𝓝 z, MDifferentiableAt 𝓘(ℂ) I' (F ∘ Quotient.mk _) w) :
     MDifferentiableAt 𝓘(ℂ) I' F (Quotient.mk _ z) := by
   have := (chartAt ℂ z).nhdsNE_neBot (mem_chart_source ℂ z)
   exact TauCeti.RiemannSurface.mdifferentiableAt_of_comp_of_not_eventuallyConst
     (.of_forall (mdifferentiable_quotientMk Γ))
     (TauCeti.MulAction.not_eventuallyConst_quotientMk z) hF
+
+/-- **The pullback criterion for holomorphy.** A map from the full coarse quotient to a complex
+manifold is holomorphic exactly when its pullback to the upper half-plane is, including at elliptic
+orbits. -/
+@[simp] theorem mdifferentiable_iff_comp_quotientMk {F : orbitRel.Quotient Γ ℍ → M'} :
+    MDifferentiable 𝓘(ℂ) I' F ↔ MDifferentiable 𝓘(ℂ) I' (F ∘ Quotient.mk _) :=
+  ⟨fun hF ↦ hF.comp (mdifferentiable_quotientMk Γ), fun hF q ↦ Quotient.inductionOn q fun _ ↦
+    mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk (.of_forall hF)⟩
+
+/-- **Holomorphic descent.** Every invariant holomorphic map from the upper half-plane to a complex
+manifold descends uniquely to a holomorphic map on the coarse quotient, with no freeness
+assumption. -/
+theorem existsUnique_mdifferentiable_quotientMk (f : ℍ → M')
+    (hinv : ∀ (g : Γ) (z : ℍ), f (g • z) = f z) (hf : MDifferentiable 𝓘(ℂ) I' f) :
+    ∃! F : orbitRel.Quotient Γ ℍ → M', MDifferentiable 𝓘(ℂ) I' F ∧ F ∘ Quotient.mk _ = f := by
+  let F : orbitRel.Quotient Γ ℍ → M' := Quotient.lift f (by
+    intro z w h
+    obtain ⟨g, rfl⟩ := mem_orbit_iff.mp (orbitRel_apply.mp h)
+    exact hinv g w)
+  refine ⟨F, ⟨(Γ.mdifferentiable_iff_comp_quotientMk).mpr hf, rfl⟩, ?_⟩
+  intro G hG
+  funext q
+  induction q using Quotient.inductionOn with
+  | h z => exact congrFun hG.2 z
+
+end Manifold
 
 variable {Γ} in
 /-- **The map of coarse quotients for an inclusion of Fuchsian groups is holomorphic.** For
@@ -128,22 +142,5 @@ theorem mdifferentiable_orbitRel_map_of_le {Δ : Subgroup PSL(2, ℝ)}
   induction p using Quotient.inductionOn with | h z => ?_
   exact mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk
     (.of_forall fun w ↦ mdifferentiable_quotientMk Γ w)
-
-/-- Every invariant holomorphic function on the upper half-plane descends uniquely to a
-holomorphic function on the coarse quotient, with no freeness assumption. -/
-theorem existsUnique_mdifferentiable_quotientMk (f : ℍ → E)
-    (hinv : ∀ (g : Γ) (z : ℍ), f (g • z) = f z)
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) :
-    ∃! F : orbitRel.Quotient Γ ℍ → E,
-      MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) F ∧ F ∘ Quotient.mk _ = f := by
-  let F : orbitRel.Quotient Γ ℍ → E := Quotient.lift f (by
-    intro z w h
-    obtain ⟨g, rfl⟩ := mem_orbit_iff.mp (orbitRel_apply.mp h)
-    exact hinv g w)
-  refine ⟨F, ⟨(Γ.mdifferentiable_iff_comp_quotientMk).mpr hf, rfl⟩, ?_⟩
-  intro G hG
-  funext q
-  induction q using Quotient.inductionOn with
-  | h z => exact congrFun hG.2 z
 
 end Subgroup

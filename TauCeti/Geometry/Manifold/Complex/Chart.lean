@@ -406,14 +406,18 @@ private theorem mdifferentiableAt_of_differentiableAt_chartAt (hc : ContinuousAt
   refine ⟨hc, ?_⟩
   simpa [writtenInExtChartAt, Function.comp_def, mfld_simps] using hF.differentiableWithinAt
 
+section RemovableSingularity
+
+variable [IsManifold 𝓘(ℂ) 1 X] {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  [CompleteSpace E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'} {Z : Type*}
+  [TopologicalSpace Z] [ChartedSpace H' Z] [IsManifold I' 1 Z] {f : X → Z}
+
 /-- **Riemann's removable singularity theorem on complex curves.** A map from a complex curve to a
 complex manifold, modelled on a complete space, that is continuous at `x` and holomorphic at every
 point of a punctured neighbourhood of `x` is holomorphic at `x`. This is Mathlib's
 `Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt` read in charts. -/
-theorem mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE [IsManifold 𝓘(ℂ) 1 X] {E' : Type*}
-    [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E'] {H' : Type*} [TopologicalSpace H']
-    {I' : ModelWithCorners ℂ E' H'} {Z : Type*} [TopologicalSpace Z] [ChartedSpace H' Z]
-    [IsManifold I' 1 Z] {f : X → Z} {x : X} (hc : ContinuousAt f x)
+theorem mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE {x : X}
+    (hc : ContinuousAt f x)
     (hf : ∀ᶠ y in 𝓝[≠] x, MDifferentiableAt 𝓘(ℂ) I' f y) : MDifferentiableAt 𝓘(ℂ) I' f x := by
   rw [mdifferentiableAt_iff_target]
   refine ⟨hc, ?_⟩
@@ -436,25 +440,27 @@ theorem mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE [IsManifold 𝓘(
     nhdsWithin_le_nhds (c.open_target.mem_nhds (c.map_source hcx))] with z hz hzt
   exact (hz.comp z (mdifferentiableAt_atlas_symm (chart_mem_atlas ℂ x) hzt)).differentiableAt
 
-variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
-
-/-- A continuous map between complex curves that is holomorphic off a closed discrete set is
-holomorphic everywhere. -/
+/-- A continuous map from a complex curve to a complex manifold, modelled on a complete space, that
+is holomorphic off a closed discrete set is holomorphic everywhere. -/
 theorem mdifferentiable_of_continuous_of_mdifferentiableOn_compl {s : Set X}
     (hc : Continuous f) (hs : sᶜ ∈ codiscrete X)
-    (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f sᶜ) : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f := by
+    (hf : MDifferentiableOn 𝓘(ℂ) I' f sᶜ) : MDifferentiable 𝓘(ℂ) I' f := by
   intro x
   refine mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE hc.continuousAt ?_
   filter_upwards [mem_codiscrete_iff_forall_mem_nhdsNE.mp hs x] with y hy
   exact (hf y hy).mdifferentiableAt ((mem_codiscrete'.mp hs).1.mem_nhds hy)
 
-/-- A continuous map between complex curves that is holomorphic off a finite set is
-holomorphic everywhere. -/
+/-- A continuous map from a complex curve to a complex manifold, modelled on a complete space, that
+is holomorphic off a finite set is holomorphic everywhere. -/
 theorem _root_.Set.Finite.mdifferentiable_of_continuous_of_compl {s : Set X}
-    (hs : s.Finite) (hc : Continuous f) (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f sᶜ) :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f :=
+    (hs : s.Finite) (hc : Continuous f) (hf : MDifferentiableOn 𝓘(ℂ) I' f sᶜ) :
+    MDifferentiable 𝓘(ℂ) I' f :=
   have := ChartedSpace.t1Space ℂ X
   mdifferentiable_of_continuous_of_mdifferentiableOn_compl hc hs.compl_mem_codiscrete hf
+
+end RemovableSingularity
+
+variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
 
 /-- **A continuous lift of a holomorphic map through a local biholomorphism is holomorphic.** If
 `g` is holomorphic near `f x` and injective on a neighbourhood of `f x`, `g ∘ f` is holomorphic near

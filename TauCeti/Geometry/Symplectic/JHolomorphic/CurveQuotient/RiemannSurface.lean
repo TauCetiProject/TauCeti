@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Regular
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
 public import TauCeti.Topology.Covering.LocalPower
 import Mathlib.Analysis.Complex.OpenMapping
-import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.RiemannSurface.Descent
 import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
 import TauCeti.Geometry.Manifold.Complex.Analytic
@@ -482,20 +481,22 @@ theorem isLocalDiffeomorphAt_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
   rw [← localMultiplicity_eq_one_iff_isLocalDiffeomorphAt
     (.of_forall (mdifferentiable_mk hu hJu hne)), localMultiplicity_mk hu hJu hne z, hz]
 
-/-- **Holomorphic descent along `π`.** A map `f` from `S / Γ` into a Riemann surface is holomorphic
+/-- **Holomorphic descent along `π`.** A map `f` from `S / Γ` into a complex manifold is holomorphic
 if and only if its pullback `f ∘ π` is: the criterion
 `TauCeti.RiemannSurface.FiniteHolomorphicMap.mdifferentiable_comp_iff` for the finite holomorphic
 map `TauCeti.CoincidentBranchQuotient.finiteHolomorphicMap`. -/
-theorem mdifferentiable_comp_mk_iff {Y : Type*} [TopologicalSpace Y] [ChartedSpace ℂ Y]
-    [IsManifold 𝓘(ℂ) 1 Y] (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+theorem mdifferentiable_comp_mk_iff {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+    [CompleteSpace E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'}
+    {Y : Type*} [TopologicalSpace Y] [ChartedSpace H' Y] [IsManifold I' 1 Y]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {f : CoincidentBranchQuotient I u → Y} :
     letI := chartedSpace hu hJu hne
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (f ∘ mk I u) ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f := by
+    MDifferentiable 𝓘(ℂ) I' (f ∘ mk I u) ↔ MDifferentiable 𝓘(ℂ) I' f := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
   have := t2Space (hJu.contMDiff_two hu) hJu hne
-  have h := (finiteHolomorphicMap hu hJu hne).mdifferentiable_comp_iff (I' := 𝓘(ℂ)) (g := f)
+  have h := (finiteHolomorphicMap hu hJu hne).mdifferentiable_comp_iff (I' := I') (g := f)
   rwa [coe_finiteHolomorphicMap] at h
 
 /-- **The curve `v : S / Γ → N` with `u = v ∘ π` is pseudoholomorphic at `π z` when `e_z = 1`**,

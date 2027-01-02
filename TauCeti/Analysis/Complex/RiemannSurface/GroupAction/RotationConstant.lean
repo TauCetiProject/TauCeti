@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.GroupAction.Linearization
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
-import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # Rotation constants of a holomorphic group action
@@ -85,9 +85,10 @@ noncomputable def rotationConstant (x : X) : stabilizer G x →* ℂˣ :=
 private theorem tangentRepresentation_apply_eq_smul (x : X) (g : stabilizer G x)
     (v : TangentSpace 𝓘(ℂ) x) :
     tangentRepresentation (mdifferentiableAt_smul x) g v = (rotationConstant x g : ℂ) • v := by
-  rw [rotationConstant, Representation.coe_detChar_apply]
-  exact LinearMap.apply_eq_det_smul_of_finrank_eq_one (Module.finrank_self ℂ)
-    (((tangentRepresentation (mdifferentiableAt_smul x)).toRepresentation) g) v
+  -- The tangent space at a point of a manifold modelled on `ℂ` is `ℂ` by definition.
+  have h : Module.finrank ℂ (TangentSpace 𝓘(ℂ) x) = 1 := Module.finrank_self ℂ
+  rw [rotationConstant, ← ContRepresentation.toRepresentation_apply]
+  exact Representation.apply_eq_detChar_smul_of_finrank_le_one _ h.le g v
 
 /-- The derivative at `x` of the action of an element of the stabilizer of `x` is multiplication by
 its rotation constant. -/

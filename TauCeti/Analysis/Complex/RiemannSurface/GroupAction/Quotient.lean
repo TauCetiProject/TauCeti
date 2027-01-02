@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.RiemannSurface.Descent
 import TauCeti.Analysis.Complex.RiemannSurface.Ramification
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
+import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
@@ -63,9 +64,12 @@ on orbit spaces of particular actions, and for free actions, other atlases are i
 * `TauCeti.RiemannSurface.exists_orbitRelQuotient_chart_eq_pow`: the chart `[z] ↦ e z ^ m`.
 * `TauCeti.RiemannSurface.isManifold_orbitRelQuotient`,
   `TauCeti.RiemannSurface.t2Space_orbitRelQuotient`: `X / G` is a Hausdorff Riemann surface.
+* `TauCeti.RiemannSurface.mem_maximalAtlas_orbitRelQuotient_iff`: the atlas of `X / G` is maximal.
 * `TauCeti.RiemannSurface.mdifferentiable_quotientMk`,
   `TauCeti.RiemannSurface.mdifferentiable_comp_quotientMk_iff`: `π` is holomorphic, and a map on
   `X / G` is holomorphic exactly when its pullback along `π` is.
+* `TauCeti.RiemannSurface.mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk`: a map
+  on `X / G` is holomorphic at the orbit of `x` when its pullback along `π` is holomorphic near `x`.
 * `TauCeti.RiemannSurface.localMultiplicity_quotientMk`,
   `TauCeti.RiemannSurface.localMultiplicity_quotientMk_eq_card_stabilizer`: the local multiplicity
   of `π`.
@@ -199,6 +203,7 @@ variable {G X}
 
 /-- The charts of `X / G` are the homeomorphisms between open subsets of `X / G` and `ℂ` whose
 pullback along the orbit projection is holomorphic. -/
+@[simp]
 theorem mem_atlas_orbitRelQuotient_iff {c : OpenPartialHomeomorph (orbitRel.Quotient G X) ℂ} :
     c ∈ atlas ℂ (orbitRel.Quotient G X) ↔
       MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (c ∘ Quotient.mk (orbitRel G X))
@@ -225,8 +230,24 @@ theorem isManifold_orbitRelQuotient (n : ℕ∞ω) : IsManifold 𝓘(ℂ) n (orb
   simp only [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, range_id, preimage_id,
     inter_univ, id_comp, comp_id]
   exact (OpenPartialHomeomorph.differentiableOn_symm_trans_of_comp continuous_quot_mk
-    Quotient.mk_surjective not_eventuallyConst_nhds_quotientMk hc hc').contDiffOn
-      (c.symm ≫ₕ c').open_source
+    Quotient.mk_surjective not_eventuallyConst_nhds_quotientMk (mem_atlas_orbitRelQuotient_iff.1 hc)
+    (mem_atlas_orbitRelQuotient_iff.1 hc')).contDiffOn (c.symm ≫ₕ c').open_source
+
+/-- **The atlas of `X / G` is maximal**: the charts of its maximal holomorphic atlas are exactly the
+homeomorphisms between open subsets of `X / G` and `ℂ` whose pullback along the orbit projection is
+holomorphic. -/
+@[simp]
+theorem mem_maximalAtlas_orbitRelQuotient_iff {n : ℕ∞ω} (hn : n ≠ 0)
+    {c : OpenPartialHomeomorph (orbitRel.Quotient G X) ℂ} :
+    c ∈ maximalAtlas 𝓘(ℂ) n (orbitRel.Quotient G X) ↔
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (c ∘ Quotient.mk (orbitRel G X))
+        (Quotient.mk (orbitRel G X) ⁻¹' c.source) := by
+  have := isManifold_orbitRelQuotient G X n
+  have := isManifold_orbitRelQuotient G X 1
+  refine ⟨fun hc x hx ↦ ?_, fun hc ↦ subset_maximalAtlas (mem_atlas_orbitRelQuotient_iff.2 hc)⟩
+  rw [IsManifold.maximalAtlas_eq_of_ne_zero hn one_ne_zero] at hc
+  exact ((mdifferentiableAt_of_mem_maximalAtlas hc hx).comp x
+    (mdifferentiable_quotientMk G X x)).mdifferentiableWithinAt
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 variable (G X) in
@@ -237,16 +258,31 @@ theorem t2Space_orbitRelQuotient : T2Space (orbitRel.Quotient G X) := by
   have := ChartedSpace.locallyCompactSpace ℂ X
   exact t2Space_of_properlyDiscontinuousSMul_of_t2Space
 
+section Descent
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E'] {H' : Type*}
+  [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'} {Z : Type*} [TopologicalSpace Z]
+  [ChartedSpace H' Z] [IsManifold I' 1 Z] {h : orbitRel.Quotient G X → Z}
+
+/-- **Holomorphic descent at an orbit.** A map from `X / G` to a complex manifold is holomorphic at
+the orbit of `x` as soon as its pullback along the orbit projection is holomorphic near `x`, also
+when `x` has a nontrivial stabilizer. -/
+theorem mdifferentiableAt_of_eventually_mdifferentiableAt_comp_quotientMk {x : X}
+    (hh : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) I' (h ∘ Quotient.mk (orbitRel G X)) y) :
+    MDifferentiableAt 𝓘(ℂ) I' h (Quotient.mk (orbitRel G X) x) := by
+  have := isManifold_orbitRelQuotient G X 1
+  exact mdifferentiableAt_of_comp_of_not_eventuallyConst
+    (.of_forall (mdifferentiable_quotientMk G X)) (not_eventuallyConst_nhds_quotientMk x) hh
+
 /-- **Holomorphic descent to the orbit space.** A map from `X / G` to a complex manifold is
 holomorphic exactly when its pullback along the orbit projection is. -/
-theorem mdifferentiable_comp_quotientMk_iff {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
-    [CompleteSpace E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'}
-    {Z : Type*} [TopologicalSpace Z] [ChartedSpace H' Z] [IsManifold I' 1 Z]
-    {h : orbitRel.Quotient G X → Z} :
+theorem mdifferentiable_comp_quotientMk_iff :
     MDifferentiable 𝓘(ℂ) I' (h ∘ Quotient.mk (orbitRel G X)) ↔ MDifferentiable 𝓘(ℂ) I' h := by
   have := isManifold_orbitRelQuotient G X 1
   exact mdifferentiable_comp_iff_of_surjective (mdifferentiable_quotientMk G X)
     Quotient.mk_surjective not_eventuallyConst_nhds_quotientMk
+
+end Descent
 
 variable (G) in
 /-- **The local multiplicity of the orbit projection** at `x` is the number of rotation constants at
