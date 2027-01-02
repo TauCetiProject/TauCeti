@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
 
 /-!
 # The pair shift and a self-adjointness criterion
@@ -38,6 +39,10 @@ Surjectivity of the pair shift of a self-adjoint `A` comes from the orthogonal d
 * `LinearPMap.IsFormalAdjoint.isSelfAdjoint_of_surjective_pairShift` and
   `IsSelfAdjoint.surjective_pairShift`: the self-adjointness criterion and its converse, combined
   in `LinearPMap.IsFormalAdjoint.isSelfAdjoint_iff_surjective_pairShift`.
+* `LinearPMap.IsFormalAdjoint.isClosed_range_pairShift`: the pair shift of a closed symmetric map
+  has closed range for `μ ≠ 0`.
+* `LinearPMap.IsFormalAdjoint.isSelfAdjoint_closure_of_denseRange_pairShift`: a densely defined
+  symmetric map whose pair shift has dense range for some `μ ≠ 0` is essentially self-adjoint.
 * `LinearPMap.isSelfAdjoint_of_surjective_addSub`: von Neumann's criterion over `ℂ`, a symmetric
   map with `A + i` and `A - i` surjective is self-adjoint.
 
@@ -214,6 +219,97 @@ theorem IsFormalAdjoint.isSelfAdjoint_iff_surjective_pairShift [CompleteSpace E]
     {B : E →ₗ.[𝕜] E} (hB : B.IsFormalAdjoint B) {μ : ℝ} (hμ : μ ≠ 0) :
     IsSelfAdjoint B ↔ Function.Surjective (B.pairShift μ) :=
   ⟨fun h ↦ h.surjective_pairShift hμ, hB.isSelfAdjoint_of_surjective_pairShift hμ⟩
+
+/-- The pair shift `(x, y) ↦ (μ • x - B y, B x + μ • y)` as a continuous linear map on pairs of
+vectors of the graph space of `B`. -/
+private def graphPairShift (B : E →ₗ.[𝕜] E) (μ : ℝ) : B.graphSpace × B.graphSpace →L[𝕜] E × E :=
+  ((μ : 𝕜) • B.graphFst ∘L ContinuousLinearMap.fst 𝕜 _ _ -
+      B.graphSnd ∘L ContinuousLinearMap.snd 𝕜 _ _).prod
+    (B.graphSnd ∘L ContinuousLinearMap.fst 𝕜 _ _ +
+      (μ : 𝕜) • B.graphFst ∘L ContinuousLinearMap.snd 𝕜 _ _)
+
+private theorem graphPairShift_apply (B : E →ₗ.[𝕜] E) (μ : ℝ) (z : B.graphSpace × B.graphSpace) :
+    B.graphPairShift μ z = ((μ : 𝕜) • B.graphFst z.1 - B.graphSnd z.2,
+      B.graphSnd z.1 + (μ : 𝕜) • B.graphFst z.2) :=
+  (rfl)
+
+/-- Read through the graph map, the graph form of the pair shift is the pair shift. -/
+private theorem graphPairShift_comp_toGraphSpace (B : E →ₗ.[𝕜] E) (μ : ℝ) :
+    B.graphPairShift μ ∘ B.toGraphSpace.prodCongr B.toGraphSpace = B.pairShift μ :=
+  funext fun p ↦ by
+    simp only [Function.comp_apply, LinearEquiv.prodCongr_apply, graphPairShift_apply,
+      graphFst_toGraphSpace, graphSnd_toGraphSpace, pairShift_apply]
+
+/-- For symmetric `B` and `μ ≠ 0`, the pair shift bounds the graph norms of both arguments. -/
+private theorem IsFormalAdjoint.norm_toGraphSpace_le_mul_norm_pairShift {B : E →ₗ.[𝕜] E}
+    (hB : B.IsFormalAdjoint B) {μ : ℝ} (hμ : μ ≠ 0) (x y : B.domain) :
+    ‖(B.toGraphSpace x, B.toGraphSpace y)‖ ≤ 2 * (1 + |μ|⁻¹) * ‖B.pairShift μ (x, y)‖ := by
+  have hμ' : 0 < |μ| := abs_pos.2 hμ
+  set N := ‖B.pairShift μ (x, y)‖
+  have h₁ : ‖(μ : 𝕜) • (x : E) - B y‖ ≤ N := by
+    simpa only [N, pairShift_apply] using
+      norm_fst_le ((μ : 𝕜) • (x : E) - B y, B x + (μ : 𝕜) • (y : E))
+  have h₂ : ‖B x + (μ : 𝕜) • (y : E)‖ ≤ N := by
+    simpa only [N, pairShift_apply] using
+      norm_snd_le ((μ : 𝕜) • (x : E) - B y, B x + (μ : 𝕜) • (y : E))
+  -- The four squares of the norm identity are nonnegative, so each is at most `(2 N)²`.
+  have hsum : (|μ| * ‖(x : E)‖) ^ 2 + (|μ| * ‖(y : E)‖) ^ 2 + (‖B x‖ ^ 2 + ‖B y‖ ^ 2) ≤
+      (2 * N) ^ 2 := by
+    have hid := hB.norm_smul_sub_sq_add_norm_add_smul_sq μ x y
+    have h₁' := pow_le_pow_left₀ (norm_nonneg _) h₁ 2
+    have h₂' := pow_le_pow_left₀ (norm_nonneg _) h₂ 2
+    rw [mul_pow, mul_pow, sq_abs]
+    nlinarith [sq_nonneg N]
+  have hle {z : B.domain} (hz : (|μ| * ‖(z : E)‖) ^ 2 ≤ (2 * N) ^ 2)
+      (hBz : ‖B z‖ ^ 2 ≤ (2 * N) ^ 2) : ‖B.toGraphSpace z‖ ≤ 2 * (1 + |μ|⁻¹) * N :=
+    calc ‖B.toGraphSpace z‖ ≤ ‖(z : E)‖ + ‖B z‖ := B.norm_toGraphSpace_le_norm_add_norm z
+      _ ≤ |μ|⁻¹ * (2 * N) + 2 * N :=
+        add_le_add ((le_inv_mul_iff₀ hμ').2 (le_of_sq_le_sq hz (by positivity)))
+          (le_of_sq_le_sq hBz (by positivity))
+      _ = 2 * (1 + |μ|⁻¹) * N := by ring
+  have hx₀ := sq_nonneg (|μ| * ‖(x : E)‖)
+  have hy₀ := sq_nonneg (|μ| * ‖(y : E)‖)
+  have hBx₀ := sq_nonneg (‖B x‖)
+  have hBy₀ := sq_nonneg (‖B y‖)
+  exact max_le (hle (by linarith) (by linarith)) (hle (by linarith) (by linarith))
+
+/-- **The pair shift has closed range.** For a closed symmetric partial linear map on a Hilbert
+space and `μ ≠ 0`, the range of the pair shift is closed. -/
+theorem IsFormalAdjoint.isClosed_range_pairShift [CompleteSpace E] {B : E →ₗ.[𝕜] E}
+    (hB : B.IsFormalAdjoint B) (hcl : B.IsClosed) {μ : ℝ} (hμ : μ ≠ 0) :
+    _root_.IsClosed (Set.range (B.pairShift μ)) := by
+  have : CompleteSpace B.graphSpace := hcl.completeSpace_graphSpace
+  have hsurj := (B.toGraphSpace.prodCongr B.toGraphSpace).surjective
+  rw [← B.graphPairShift_comp_toGraphSpace μ, hsurj.range_comp]
+  let K : NNReal := ⟨2 * (1 + |μ|⁻¹), by positivity⟩
+  have hbound (z : B.graphSpace × B.graphSpace) : ‖z‖ ≤ K * ‖B.graphPairShift μ z‖ := by
+    obtain ⟨⟨x, y⟩, rfl⟩ := hsurj z
+    have hz := congrFun (B.graphPairShift_comp_toGraphSpace μ) (x, y)
+    rw [Function.comp_apply] at hz
+    rw [hz]
+    exact hB.norm_toGraphSpace_le_mul_norm_pairShift hμ x y
+  exact ((B.graphPairShift μ).antilipschitz_of_bound hbound).isClosed_range
+    (B.graphPairShift μ).uniformContinuous
+
+/-- **A criterion for essential self-adjointness.** A densely defined symmetric partial linear map
+on a Hilbert space whose pair shift has dense range for some `μ ≠ 0` has a self-adjoint closure.
+This is the real form of the criterion that `B ± i μ` have dense range. -/
+theorem IsFormalAdjoint.isSelfAdjoint_closure_of_denseRange_pairShift [CompleteSpace E]
+    {B : E →ₗ.[𝕜] E} (hB : B.IsFormalAdjoint B) (hd : Dense (B.domain : Set E)) {μ : ℝ}
+    (hμ : μ ≠ 0) (h : DenseRange (B.pairShift μ)) : IsSelfAdjoint B.closure := by
+  have hcl : B.IsClosable :=
+    (adjoint_isClosed hd).isClosable.leIsClosable (hB.le_adjoint hd)
+  refine hB.closure.isSelfAdjoint_of_surjective_pairShift hμ ?_
+  -- The range of the pair shift of the closure is closed and contains that of `B`.
+  have hsub : Set.range (B.pairShift μ) ⊆ Set.range (B.closure.pairShift μ) := by
+    rintro _ ⟨⟨x, y⟩, rfl⟩
+    have hx : B x = B.closure ⟨x, B.le_closure.1 x.property⟩ := B.le_closure.2 rfl
+    have hy : B y = B.closure ⟨y, B.le_closure.1 y.property⟩ := B.le_closure.2 rfl
+    exact ⟨(⟨x, B.le_closure.1 x.property⟩, ⟨y, B.le_closure.1 y.property⟩), by
+      rw [pairShift_apply, pairShift_apply, hx, hy]⟩
+  have hrange := hB.closure.isClosed_range_pairShift hcl.closure_isClosed hμ
+  rw [← Set.range_eq_univ, ← hrange.closure_eq]
+  exact (Dense.mono hsub h).closure_eq
 
 open Complex in
 /-- **Von Neumann's criterion.** A symmetric partial linear map on a complex Hilbert space is

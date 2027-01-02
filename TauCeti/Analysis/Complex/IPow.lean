@@ -8,15 +8,19 @@ module
 public import Mathlib.Analysis.Complex.Basic
 
 /-!
-# A sign identity for integer powers of `Complex.I`
+# Identities for powers of `Complex.I`
 
 Since `-1 = I ^ 2` and `I ^ 4 = 1`, multiplying `I ^ (a - b)` by the sign `(-1) ^ (a + b)` reverses
 the exponent: `I ^ (a - b) * (-1) ^ (a + b) = I ^ (b - a)` for natural numbers `a` and `b`. This
 sign appears when the magnetic quantum numbers of a matrix element are reflected.
 
+Multiplication by `I` is the rotation `x + i y ↦ -y + i x`, which gives the recurrences for the real
+and imaginary parts of the powers `I ^ n`.
+
 ## Main results
 
 * `Complex.I_zpow_sub_mul_neg_one_pow`: `I ^ (a - b) * (-1) ^ (a + b) = I ^ (b - a)`.
+* `Complex.re_I_pow_succ`, `Complex.im_I_pow_succ`: the real and imaginary parts of `I ^ (n + 1)`.
 -/
 
 public section
@@ -36,5 +40,13 @@ theorem I_zpow_sub_mul_neg_one_pow (a b : ℕ) :
 /-- Squaring a product with the imaginary unit changes the sign of the square. -/
 theorem I_mul_sq (w : ℂ) : (I * w) ^ 2 = -w ^ 2 := by
   rw [mul_pow, I_sq, neg_one_mul]
+
+/-- The real part of `I ^ (n + 1)` is minus the imaginary part of `I ^ n`. -/
+theorem re_I_pow_succ (n : ℕ) : (I ^ (n + 1)).re = -(I ^ n).im := by
+  rw [pow_succ, mul_I_re]
+
+/-- The imaginary part of `I ^ (n + 1)` is the real part of `I ^ n`. -/
+theorem im_I_pow_succ (n : ℕ) : (I ^ (n + 1)).im = (I ^ n).re := by
+  rw [pow_succ, mul_I_im]
 
 end Complex

@@ -20,6 +20,10 @@ which forms an `OrthonormalBasis` of `(ℝ ∙ x)ᗮ` whenever `finrank ℝ E = 
 finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, since otherwise
 `x, y ↦ ⟪f x, y⟫` would be a nondegenerate alternating form, forcing even dimension.
 
+For two sequences in a real or complex inner product space with
+`⟪u m, v (n + 1)⟫ = -⟪u (m + 1), v n⟫`, such as two orbits of a skew-symmetric map, the inner
+product `⟪u m, v n⟫` depends up to sign only on `m + n`.
+
 ## Main definitions and results
 
 * `TauCeti.inner_apply_self_eq_zero_of_skew`, `TauCeti.mem_orthogonal_span_singleton_of_skew`:
@@ -55,6 +59,8 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
   and when `J² = -1` it is idempotent, commutes with `J` and fixes every `p u + q J u`.
 * `OrthonormalBasis.sum_smul_apply_eq_neg_sum_smul`: a skew-symmetric linear map `A` moves across
   a sum over an orthonormal basis, `∑ₖ G(bₖ) • Φ(A bₖ) = -∑ₖ G(A bₖ) • Φ(bₖ)`.
+* `TauCeti.inner_eq_neg_one_pow_mul_of_skew`: for sequences with
+  `⟪u m, v (n + 1)⟫ = -⟪u (m + 1), v n⟫`, one has `⟪u (m + k), v n⟫ = (-1) ^ k * ⟪u m, v (n + k)⟫`.
 
 ## References
 
@@ -312,6 +318,19 @@ theorem apply_smul_add_smul_eq_self_of_apply_eq_inner_smul_add (hJJ : ∀ s, J (
   rw [map_add, map_smul, map_smul, hPu, hPJu]
 
 end ComplexLine
+
+/-- **Moments of skew-symmetric sequences.** If `⟪u m, v (n + 1)⟫ = -⟪u (m + 1), v n⟫` for all `m`
+and `n`, as for the orbits `u n = fⁿ x` and `v n = fⁿ y` of a skew-symmetric map `f`, then `k` steps
+can be moved from one entry of the inner product to the other at the cost of the sign `(-1) ^ k`. -/
+theorem inner_eq_neg_one_pow_mul_of_skew {𝕜 F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] {u v : ℕ → F}
+    (huv : ∀ m n, ⟪u m, v (n + 1)⟫_𝕜 = -⟪u (m + 1), v n⟫_𝕜) (m k n : ℕ) :
+    ⟪u (m + k), v n⟫_𝕜 = (-1) ^ k * ⟪u m, v (n + k)⟫_𝕜 := by
+  induction k generalizing n with
+  | zero => rw [pow_zero, one_mul, Nat.add_zero, Nat.add_zero]
+  | succ k ih =>
+    rw [← Nat.add_assoc, ← neg_eq_iff_eq_neg.2 (huv (m + k) n), ih (n + 1),
+      Nat.add_right_comm n 1 k, ← Nat.add_assoc, pow_succ, mul_neg_one, neg_mul]
 
 end TauCeti
 
