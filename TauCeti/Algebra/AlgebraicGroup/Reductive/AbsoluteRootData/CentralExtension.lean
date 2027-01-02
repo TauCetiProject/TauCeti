@@ -433,6 +433,7 @@ theorem cocharacterEquiv_torusExtensionHom_coweightMap (y : Y) :
           (TorusCommHopfAlgCat.toMultiplicativeTypeMap (D.torusMap D' h.le)) _ _
 
 /-- The morphism of root data commutes with the Galois actions on the weights. -/
+@[simp]
 theorem torusExtensionHom_weightMap_torusGaloisAction_smul (σ : Field.absoluteGaloisGroup k)
     (x : X') :
     (D.torusExtensionHom hf hker D' h).weightMap (D'.torusGaloisAction σ • x) =

@@ -34,7 +34,7 @@ fundamental group with Galois action.
 * `RootPairing.Hom.fundamentalGroupMap f`: the map of algebraic fundamental groups induced by a
   morphism `f` of root pairings.
 * `RootPairing.Equiv.fundamentalGroupEquiv e`: the isomorphism of algebraic fundamental groups
-  induced by an equivalence `e` of root data.
+  induced by an equivalence `e` of root pairings.
 
 ## Main results
 
@@ -51,7 +51,7 @@ fundamental group with Galois action.
 * `RootPairing.Equiv.fundamentalGroupEquiv_eq_refl_of_mem_weylGroup`: the Weyl group acts trivially
   on the algebraic fundamental group.
 * `RootPairing.Equiv.fundamentalGroupEquiv_fundamentalGroupRepresentation`: an equivalence of root
-  data under which two actions correspond up to the Weyl group, as for an inner twisting,
+  pairings under which two actions correspond up to the Weyl group, as for an inner twisting,
   intertwines the actions on the algebraic fundamental groups.
 
 ## References
@@ -217,18 +217,20 @@ theorem fundamentalGroupMap_fundamentalGroupRepresentation {μ : Γ →* P.Aut} 
 
 end Hom
 
-variable {P : RootPairing ι ℤ M N}
+variable {R : Type*} [CommRing R] [Module R M] [Module R N] {P : RootPairing ι R M N}
 
 namespace Equiv
 
-variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [AddCommGroup N₂] {Q : RootPairing ι₂ ℤ M₂ N₂}
+variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  {Q : RootPairing ι₂ R M₂ N₂}
 
-/-- **The isomorphism of algebraic fundamental groups induced by an equivalence of root data.** It
-is induced by the map `N ≃ N₂` on cocharacters, the inverse of the contravariant coweight map. -/
+/-- **The isomorphism of algebraic fundamental groups induced by an equivalence of root pairings.**
+It is induced by the map `N ≃ N₂` on cocharacters, the inverse of the contravariant coweight
+map. -/
 noncomputable def fundamentalGroupEquiv (e : P.Equiv Q) :
-    (N ⧸ P.corootSpan ℤ) ≃ₗ[ℤ] N₂ ⧸ Q.corootSpan ℤ :=
+    (N ⧸ P.corootSpan R) ≃ₗ[R] N₂ ⧸ Q.corootSpan R :=
   Submodule.Quotient.equiv _ _ e.coweightEquiv.symm <| by
-    simpa using (Equiv.symm P Q e).toHom.map_coweightMap_corootSpan ℤ
+    simpa using (Equiv.symm P Q e).toHom.map_coweightMap_corootSpan R
 
 /-- The isomorphism of algebraic fundamental groups sends the class of a cocharacter `y` to the
 class of its image. -/
@@ -256,7 +258,7 @@ theorem fundamentalGroupMap_toHom (e : P.Equiv Q) :
 /-- The identity equivalence induces the identity on the algebraic fundamental group. -/
 @[simp]
 theorem fundamentalGroupEquiv_id :
-    (Equiv.id P).fundamentalGroupEquiv = LinearEquiv.refl ℤ (N ⧸ P.corootSpan ℤ) := by
+    (Equiv.id P).fundamentalGroupEquiv = LinearEquiv.refl R (N ⧸ P.corootSpan R) := by
   refine LinearEquiv.ext fun c ↦ ?_
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
   rw [fundamentalGroupEquiv_mk, LinearEquiv.refl_apply]
@@ -265,8 +267,8 @@ theorem fundamentalGroupEquiv_id :
 /-- The isomorphism of algebraic fundamental groups of a composite is the composite of the
 isomorphisms. -/
 @[simp]
-theorem fundamentalGroupEquiv_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [AddCommGroup N₃]
-    {S : RootPairing ι₃ ℤ M₃ N₃} (e : P.Equiv Q) (f : Q.Equiv S) :
+theorem fundamentalGroupEquiv_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [Module R M₃]
+    [AddCommGroup N₃] [Module R N₃] {S : RootPairing ι₃ R M₃ N₃} (e : P.Equiv Q) (f : Q.Equiv S) :
     (Equiv.comp f e).fundamentalGroupEquiv =
       e.fundamentalGroupEquiv.trans f.fundamentalGroupEquiv := by
   refine LinearEquiv.ext fun c ↦ ?_
@@ -285,7 +287,7 @@ theorem fundamentalGroupEquiv_symm (e : P.Equiv Q) :
 
 /-- **The Weyl group acts trivially on the algebraic fundamental group.** -/
 theorem fundamentalGroupEquiv_eq_refl_of_mem_weylGroup {w : P.Aut} (hw : w ∈ P.weylGroup) :
-    fundamentalGroupEquiv w = LinearEquiv.refl ℤ (N ⧸ P.corootSpan ℤ) := by
+    fundamentalGroupEquiv w = LinearEquiv.refl R (N ⧸ P.corootSpan R) := by
   refine LinearEquiv.ext fun c ↦ ?_
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
   have hw' : autFlip P w ∈ P.flip.weylGroup := autFlip_mem_weylGroup hw
@@ -297,7 +299,7 @@ theorem fundamentalGroupEquiv_eq_refl_of_mem_weylGroup {w : P.Aut} (hw : w ∈ P
 isomorphism of algebraic fundamental groups commuting with the actions. -/
 theorem fundamentalGroupEquiv_fundamentalGroupRepresentation (e : P.Equiv Q) {μ : Γ →* P.Aut}
     {ν : Γ →* Q.Aut} {σ : Γ} (h : ν σ * (e.autCongr (μ σ))⁻¹ ∈ Q.weylGroup)
-    (c : N ⧸ P.corootSpan ℤ) :
+    (c : N ⧸ P.corootSpan R) :
     e.fundamentalGroupEquiv (P.fundamentalGroupRepresentation μ σ c) =
       Q.fundamentalGroupRepresentation ν σ (e.fundamentalGroupEquiv c) := by
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c

@@ -78,14 +78,17 @@ theorem characterRestriction_comp_baseChangeMap :
         (CommHopfAlgCat.quotientMap J I f.hom hJI))).comp
         ((CommHopfAlgCat.mkQuotient H.obj J).hom.characterRestriction
           (hJ.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top) := by
-  rw [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike, CommHopfAlgCat.hom_baseChangeMap,
-    CommHopfAlgCat.hom_baseChangeMap]
+  -- The base change of the commuting square `T → G → G'` and `T → S → G'`.
+  have h : CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure k) f.hom ≫
+        CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient K.obj I) =
+      CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H.obj J) ≫
+        CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.quotientMap J I f.hom hJI) := by
+    rw [← CommHopfAlgCat.baseChangeMap_comp, ← CommHopfAlgCat.baseChangeMap_comp,
+      CommHopfAlgCat.mkQuotient_comp_quotientMap]
+  rw [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike]
   refine BialgHom.characterRestriction_comp _ _ _ ?_
-  rw [← CommHopfAlgCat.hom_baseChangeMap, ← CommHopfAlgCat.hom_baseChangeMap,
-    ← CommHopfAlgCat.hom_baseChangeMap, ← CommHopfAlgCat.hom_baseChangeMap,
-    ← _root_.CommHopfAlgCat.hom_comp, ← _root_.CommHopfAlgCat.hom_comp,
-    ← CommHopfAlgCat.baseChangeMap_comp, ← CommHopfAlgCat.baseChangeMap_comp,
-    CommHopfAlgCat.mkQuotient_comp_quotientMap]
+  simpa only [_root_.CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_baseChangeMap] using
+    congrArg _root_.CommHopfAlgCat.Hom.hom h
 
 include hinj in
 /-- **Compatible automorphisms of the characters and the absolute Weyl groups.** Suppose that the
@@ -123,7 +126,7 @@ theorem image_absoluteRoots_of_isShortExact {N : _root_.CommHopfAlgCat.{u} k} {i
     exact CommHopfAlgCat.isCentral_baseChangeHopfIdeal hc
   rw [mem_absoluteRoots_iff, ← hK.nontrivialAdjointWeights_comp hcK,
     characterRestriction_comp_baseChangeMap hJ hI hJI,
-    Derivation.mem_nontrivialAdjointWeights_mapDomainBialgHom_comp_iff hinj]
+    Derivation.mem_nontrivialAdjointWeights_mapDomainBialgHom_comp_iff_of_injective hinj]
   constructor
   · rintro ⟨χ, hχ, rfl⟩
     exact ⟨χ.toMul, (J.mem_absoluteRoots_iff hJ).mp hχ,

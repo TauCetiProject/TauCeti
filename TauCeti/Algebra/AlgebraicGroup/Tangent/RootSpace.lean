@@ -53,8 +53,8 @@ which `Φ` is read off.
 * `Derivation.isInternal_adjointWeightSpace`: **the Lie algebra of `G` is the internal
   direct sum of its weight submodules.**
 * `Derivation.adjointWeightSpace_mapDomainBialgHom_comp`: restricting along `D(N) → D(M)` for
-  `q : M →* N`, the `n`-weight space is the sum of the `m`-weight spaces with `q m = n`. If `q` is
-  injective, then the nontrivial adjoint weights are the images of the original ones
+  `q : M →* N`, the `n`-weight space is the sum of the `m`-weight spaces with `q m = n`. So the
+  nontrivial adjoint weights are the nontrivial images of the original ones
   (`Derivation.mem_nontrivialAdjointWeights_mapDomainBialgHom_comp_iff`).
 * `Derivation.sup_iSup_adjointWeightSpace_eq_top`: the trivial weight submodule together
   with the submodules indexed by `nontrivialAdjointWeights π` exhaust the Lie algebra.
@@ -308,28 +308,29 @@ theorem _root_.MulEquiv.mem_nontrivialAdjointWeights_domCongr_iff {N : Type*} [C
   rw [mem_nontrivialAdjointWeights, mem_nontrivialAdjointWeights, adjointWeightSpace_domCongr]
   exact and_congr (not_congr e.map_eq_one_iff) Iff.rfl
 
+/-- The nontrivial adjoint weights for the composite `D(N) → D(M) → G` with the homomorphism of
+`q : M →* N` are the nontrivial characters among the images under `q` of those for `D(M) → G`. -/
+theorem mem_nontrivialAdjointWeights_mapDomainBialgHom_comp_iff {N : Type*} [CommGroup N]
+    {q : M →* N} (π : H →ₐc[R] MonoidAlgebra R M) {β : N} :
+    β ∈ nontrivialAdjointWeights ((MonoidAlgebra.mapDomainBialgHom R q).comp π) ↔
+      β ≠ 1 ∧ ∃ α ∈ nontrivialAdjointWeights π, q α = β := by
+  simp only [mem_nontrivialAdjointWeights, adjointWeightSpace_mapDomainBialgHom_comp, ne_eq,
+    iSup_eq_bot, not_forall, Set.mem_preimage, Set.mem_singleton_iff]
+  refine and_congr_right fun hβ ↦ exists_congr fun α ↦ ⟨fun ⟨hα, h⟩ ↦ ⟨⟨?_, h⟩, hα⟩,
+    fun ⟨⟨_, h⟩, hα⟩ ↦ ⟨hα, h⟩⟩
+  rintro rfl
+  exact hβ (by rw [← hα, map_one])
+
 /-- If `q : M →* N` is injective, so that `D(N) → D(M)` is faithfully flat, then the nontrivial
 adjoint weights for the composite `D(N) → D(M) → G` are the images under `q` of those for
 `D(M) → G`. -/
-theorem mem_nontrivialAdjointWeights_mapDomainBialgHom_comp_iff {N : Type*} [CommGroup N]
-    {q : M →* N} (hq : Function.Injective q) (π : H →ₐc[R] MonoidAlgebra R M) {β : N} :
-    β ∈ nontrivialAdjointWeights ((MonoidAlgebra.mapDomainBialgHom R q).comp π) ↔
+theorem mem_nontrivialAdjointWeights_mapDomainBialgHom_comp_iff_of_injective {N : Type*}
+    [CommGroup N] {q : M →* N} (hq : Function.Injective q) (π : H →ₐc[R] MonoidAlgebra R M)
+    {β : N} : β ∈ nontrivialAdjointWeights ((MonoidAlgebra.mapDomainBialgHom R q).comp π) ↔
       ∃ α ∈ nontrivialAdjointWeights π, q α = β := by
-  have h (α : M) : adjointWeightSpace ((MonoidAlgebra.mapDomainBialgHom R q).comp π) (q α) =
-      adjointWeightSpace π α := by
-    simpa only [adjointWeightSpace, BialgHom.comp_toCoalgHom] using
-      DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ π.toCoalgHom hq α
-  simp only [mem_nontrivialAdjointWeights]
-  refine ⟨fun ⟨h1, h2⟩ ↦ ?_, ?_⟩
-  · obtain ⟨α, rfl⟩ : ∃ α, q α = β := by
-      by_contra! hβ
-      refine h2 ?_
-      rw [adjointWeightSpace_mapDomainBialgHom_comp,
-        Set.eq_empty_of_forall_notMem (s := q ⁻¹' {β}) hβ]
-      simp
-    exact ⟨α, ⟨fun h0 ↦ h1 (by rw [h0, map_one]), by rwa [h] at h2⟩, rfl⟩
-  · rintro ⟨α, ⟨h1, h2⟩, rfl⟩
-    exact ⟨by rwa [Ne, map_eq_one_iff q hq], by rwa [h]⟩
+  rw [mem_nontrivialAdjointWeights_mapDomainBialgHom_comp_iff, and_iff_right_of_imp]
+  rintro ⟨α, hα, rfl⟩
+  exact (map_ne_one_iff q hq).mpr hα.1
 
 /-- A family of nonidentity characters with nontrivial weight spaces consists of nontrivial
 adjoint weights. -/
