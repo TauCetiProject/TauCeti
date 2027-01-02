@@ -8,10 +8,13 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Topology
 public import TauCeti.NumberTheory.Padics.MirabolicPsiModule.Restriction
 public import TauCeti.NumberTheory.Padics.RingHoms
+public import TauCeti.NumberTheory.Padics.UnitLocus
+public import TauCeti.Topology.Algebra.Group.Clopens
 public import TauCeti.Topology.Sets.Clopens
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.QuotientTower
+import TauCeti.Order.Disjoint
 
 /-!
 # Restriction to clopen subsets of `ℤ_p` on a `(P(ℤ_p), φ, ψ)`-module
@@ -36,7 +39,10 @@ This is the abstract form of restricting a measure on `ℤ_p` to `V`. In general
   `Res_{Vᶜ} = id - Res_V`;
 * `g Res_V = Res_{g V} g` for every `g ∈ P(ℤ_p)`;
 * `Res_V φ = φ Res_{p⁻¹V}`, and `Res_V = φ Res_{p⁻¹V} ψ` when `V ⊆ pℤ_p`;
-* on the residue ball `a + pⁿℤ_p` it is the operator `u(a) φⁿ ψⁿ u(-a)`.
+* `ψ Res_V = Res_{p⁻¹V} ψ`;
+* on the residue ball `a + pⁿℤ_p` it is the operator `u(a) φⁿ ψⁿ u(-a)`, and `Res_V` is the sum of
+  these over the residue balls contained in `V` of any sufficiently large depth;
+* the image of `Res_{ℤ_pˣ}` is the kernel of `ψ`.
 
 ## Main definitions
 
@@ -51,6 +57,13 @@ This is the abstract form of restricting a measure on `ℤ_p` to `V`. In general
 * `TauCeti.MirabolicPhiPsiModule.resClopen_comp_φ`: `Res_V φ = φ Res_{p⁻¹V}`.
 * `TauCeti.MirabolicPhiPsiModule.resClopen_residueClopen`: `Res_V` on a residue ball is
   `TauCeti.MirabolicPhiPsiModule.resBall`.
+* `TauCeti.MirabolicPhiPsiModule.resClopen_eq_sum_resBall`: `Res_V` is the sum over the residue
+  balls of any sufficiently large depth contained in `V`.
+* `TauCeti.MirabolicPhiPsiModule.ψ_resClopen_apply`: `ψ Res_V = Res_{p⁻¹V} ψ`.
+* `TauCeti.MirabolicPhiPsiModule.range_resClopen_unitsClopen`: the image of `Res_{ℤ_pˣ}` is
+  `ker ψ`.
+* `TauCeti.MirabolicPhiPsiModule.continuous_resClopen`: `Res_V` is continuous if addition on `M`,
+  the operators `φ` and `ψ` and the translations `u(b)`, `b ∈ ℤ_p`, are continuous.
 
 ## References
 
@@ -65,6 +78,7 @@ namespace TauCeti
 namespace MirabolicPhiPsiModule
 
 open AffineGroup TopologicalSpace
+open scoped Pointwise
 
 variable {p : ℕ} [Fact p.Prime] {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 variable (D : MirabolicPhiPsiModule p R M)
@@ -392,11 +406,11 @@ theorem resClopen_comp_resClopen (V : Clopens ℤ_[p]) :
     D.resClopen V ∘ₗ D.resClopen V = D.resClopen V := by
   rw [← resClopen_inf, inf_idem]
 
-/-- Restricting twice to a clopen subset is the same as restricting once. -/
+/-- **`Res_V Res_W = Res_{V ∩ W}`**, applied to an element. -/
 @[simp]
-theorem resClopen_resClopen_apply (V : Clopens ℤ_[p]) (z : M) :
-    D.resClopen V (D.resClopen V z) = D.resClopen V z :=
-  LinearMap.congr_fun (D.resClopen_comp_resClopen V) z
+theorem resClopen_resClopen_apply (V W : Clopens ℤ_[p]) (z : M) :
+    D.resClopen V (D.resClopen W z) = D.resClopen (V ⊓ W) z :=
+  (LinearMap.congr_fun (D.resClopen_inf V W) z).symm
 
 /-- **Inclusion–exclusion**: `Res_{V ∪ W} + Res_{V ∩ W} = Res_V + Res_W`. -/
 theorem resClopen_sup_add_resClopen_inf (V W : Clopens ℤ_[p]) :
@@ -411,6 +425,12 @@ theorem resClopen_sup_add_resClopen_inf (V W : Clopens ℤ_[p]) :
 theorem resClopen_sup_of_disjoint {V W : Clopens ℤ_[p]} (h : Disjoint V W) :
     D.resClopen (V ⊔ W) = D.resClopen V + D.resClopen W := by
   rw [← D.resClopen_sup_add_resClopen_inf, h.eq_bot, resClopen_bot, add_zero]
+
+/-- **Additivity over finite disjoint unions**: restriction to a finite union of pairwise disjoint
+clopen subsets of `ℤ_p` is the sum of the restrictions. -/
+theorem resClopen_finset_sup {ι : Type*} {s : Finset ι} {U : ι → Clopens ℤ_[p]}
+    (h : (s : Set ι).PairwiseDisjoint U) : D.resClopen (s.sup U) = ∑ i ∈ s, D.resClopen (U i) :=
+  h.map_finset_sup D.resClopen D.resClopen_bot fun _ _ ↦ D.resClopen_sup_of_disjoint
 
 /-- **`Res_V φ = φ Res_{p⁻¹V}`**, where `p⁻¹V = {z | p z ∈ V}`. -/
 theorem resClopen_comp_φ (V : Clopens ℤ_[p]) :
@@ -448,6 +468,15 @@ theorem ρ_comp_resClopen (g : AffineGroup ℤ_[p]) (V : Clopens ℤ_[p]) :
     exact hN.preimage_smul g
   rw [LinearMap.comp_apply, LinearMap.comp_apply, D.resClopen_eq_resLevel hN,
     D.resClopen_eq_resLevel hN', D.ρ_resLevel_apply hN, hV]
+
+/-- **`g Res_U = Res_{gU} g`** for `g ∈ P(ℤ_p)` and the pointwise translate `g • U`, applied to an
+element. -/
+theorem ρ_resClopen_apply (g : AffineGroup ℤ_[p]) (U : Clopens ℤ_[p]) (z : M) :
+    D.ρ g (D.resClopen U z) = D.resClopen (g • U) (D.ρ g z) := by
+  have hU : g • U = U.comap g⁻¹.toContinuousMap := SetLike.ext fun x ↦ by
+    rw [Clopens.mem_smul_iff_inv_smul_mem, Clopens.mem_comap, toContinuousMap_apply]
+  rw [hU]
+  exact LinearMap.congr_fun (D.ρ_comp_resClopen g U) z
 
 /-- Restriction to `pⁿℤ_p` is `φⁿ ψⁿ`. -/
 theorem resClopen_residueClopen_zero (n : ℕ) :
@@ -493,6 +522,98 @@ theorem resClopen_residueClopen (n : ℕ) (a : ZMod (p ^ n)) :
   simp only [LinearMap.comp_apply, D.ρ_ofAdd_ρ_ofAdd_apply, add_neg_cancel, D.ρ_ofAdd_zero_apply,
     u] at hz
   rw [← hz, resBall_apply]
+
+/-- On the residue class of a `p`-adic integer `a`, `Res` is the restriction to the residue ball
+around `a`. -/
+@[simp]
+theorem resClopen_residueClopen_toZModPow (n : ℕ) (a : ℤ_[p]) :
+    D.resClopen (PadicInt.residueClopen n (PadicInt.toZModPow n a)) = D.resBall n a := by
+  rw [resClopen_residueClopen]
+  exact D.resBall_eq_resBall (by rw [map_natCast, ZMod.natCast_zmod_val])
+
+/-! ### Restriction as a sum over residue balls -/
+
+open scoped Classical in
+/-- If the residue ball `a + pⁿℤ_p` is contained in `U` or disjoint from `U`, then `Res_U` fixes the
+image of the restriction to this ball in the first case and kills it in the second. -/
+theorem resClopen_resBall_apply {n : ℕ} {U : Clopens ℤ_[p]} {a : ℤ_[p]}
+    (hU : ∀ b, PadicInt.toZModPow n b = PadicInt.toZModPow n a → (b ∈ U ↔ a ∈ U)) (z : M) :
+    D.resClopen U (D.resBall n a z) = if a ∈ U then D.resBall n a z else 0 := by
+  rw [← resClopen_residueClopen_toZModPow, resClopen_resClopen_apply]
+  split_ifs with ha
+  · rw [inf_eq_right.2 fun b hb ↦ (hU b ((PadicInt.mem_residueClopen ..).1 hb)).2 ha]
+  · rw [show U ⊓ PadicInt.residueClopen n (PadicInt.toZModPow n a) = ⊥ from
+      SetLike.ext fun b ↦ by
+        rw [Clopens.mem_inf, PadicInt.mem_residueClopen, Clopens.mem_bot, iff_false]
+        exact fun hb ↦ ha ((hU b hb.2).1 hb.1),
+      resClopen_bot, LinearMap.zero_apply]
+
+open scoped Classical in
+/-- **`Res_U` as a sum over residue balls**, for any depth `n` such that `U` is a union of residue
+balls of depth `n`. Such depths exist by
+`TopologicalSpace.Clopens.exists_forall_mem_of_toZModPow_eq`. -/
+theorem resClopen_eq_sum_resBall {n : ℕ} {U : Clopens ℤ_[p]}
+    (hU : ∀ a b, PadicInt.toZModPow n a = PadicInt.toZModPow n b → a ∈ U → b ∈ U) :
+    D.resClopen U =
+      ∑ i ∈ Finset.range (p ^ n) with (Nat.cast i : ℤ_[p]) ∈ U, D.resBall n i := by
+  rw [← LinearMap.comp_id (D.resClopen U), ← D.sum_resBall n, Finset.sum_filter]
+  ext z
+  simp only [LinearMap.comp_apply, LinearMap.sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [D.resClopen_resBall_apply fun b hb ↦ ⟨hU b i hb, hU i b hb.symm⟩]
+  split_ifs <;> rfl
+
+/-- **`ψ Res_U = Res_{p⁻¹U ∩ ℤ_p} ψ`** for a clopen subset `U` of `ℤ_p`. -/
+theorem ψ_resClopen_apply (U : Clopens ℤ_[p]) (z : M) :
+    D.ψ (D.resClopen U z) = D.resClopen (U.comap (ContinuousMap.mulLeft (p : ℤ_[p]))) (D.ψ z) := by
+  classical
+  obtain ⟨n₁, h₁⟩ := U.exists_forall_mem_of_toZModPow_eq
+  obtain ⟨n₂, h₂⟩ := (U.comap (ContinuousMap.mulLeft (p : ℤ_[p]))).exists_forall_mem_of_toZModPow_eq
+  refine LinearMap.congr_fun (D.linearMap_ext_resBall (f := D.ψ ∘ₗ D.resClopen U)
+    (g := D.resClopen (U.comap (ContinuousMap.mulLeft (p : ℤ_[p]))) ∘ₗ D.ψ) (max n₁ n₂ + 1)
+      fun a z ↦ ?_) z
+  simp only [LinearMap.comp_apply]
+  rw [D.resClopen_resBall_apply fun b hb ↦
+      ⟨h₁ _ (by omega) _ _ hb, h₁ _ (by omega) _ _ hb.symm⟩, apply_ite D.ψ, map_zero]
+  by_cases ha : IsUnit a
+  · rw [ψ_resBall_succ_apply_of_isUnit D _ ha, map_zero, ite_self]
+  · obtain ⟨b, rfl⟩ := PadicInt.not_isUnit_iff_dvd.1 ha
+    rw [ψ_resBall_succ_mul_apply, D.resClopen_resBall_apply fun c hc ↦
+      ⟨h₂ _ (by omega) _ _ hc, h₂ _ (by omega) _ _ hc.symm⟩]
+    simp only [Clopens.mem_comap, ContinuousMap.coe_mulLeft]
+
+/-- **`Res_{ℤ_pˣ}`** is the sum of the restrictions to the nonzero residue classes modulo `p`. -/
+theorem resClopen_unitsClopen :
+    D.resClopen (PadicInt.unitsClopen p) = ∑ i ∈ Finset.Ico 1 p, D.resBall 1 (i : ℤ_[p]) := by
+  classical
+  have hU (a b : ℤ_[p]) (hab : PadicInt.toZModPow 1 a = PadicInt.toZModPow 1 b)
+      (ha : a ∈ PadicInt.unitsClopen p) : b ∈ PadicInt.unitsClopen p := by
+    rw [PadicInt.mem_unitsClopen, ← not_not (a := IsUnit _), PadicInt.not_isUnit_iff_dvd] at ha ⊢
+    rw [PadicInt.toZModPow_eq_iff_dvd_sub, pow_one] at hab
+    exact fun hb ↦ ha ((dvd_sub_right hb).1 hab)
+  rw [D.resClopen_eq_sum_resBall hU]
+  refine Finset.sum_congr (Finset.ext fun i ↦ ?_) fun _ _ ↦ rfl
+  simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico, PadicInt.mem_unitsClopen,
+    PadicInt.isUnit_natCast_iff, pow_one]
+  rw [and_comm, Nat.one_le_iff_ne_zero]
+  refine and_congr_left fun hi ↦ not_congr ⟨fun h ↦ Nat.eq_zero_of_dvd_of_lt h hi, ?_⟩
+  rintro rfl
+  exact dvd_zero p
+
+/-- **`M ⊠ ℤ_pˣ = M^{ψ = 0}`**: the image of the restriction to `ℤ_pˣ` is the kernel of `ψ`. -/
+theorem range_resClopen_unitsClopen :
+    LinearMap.range (D.resClopen (PadicInt.unitsClopen p)) = LinearMap.ker D.ψ := by
+  rw [resClopen_unitsClopen, range_sum_Ico_resBall_one]
+
+/-- If addition on `M`, the operators `φ` and `ψ` and the translations `u(b)`, `b ∈ ℤ_p`, are
+continuous, then restriction to a clopen subset of `ℤ_p` is continuous. -/
+theorem continuous_resClopen [TopologicalSpace M] [ContinuousAdd M] (hφ : Continuous D.φ)
+    (hψ : Continuous D.ψ) (hρ : ∀ b : ℤ_[p], Continuous (D.ρ ⟨.ofAdd b, 1⟩))
+    (U : Clopens ℤ_[p]) : Continuous (D.resClopen U) := by
+  classical
+  obtain ⟨n, hn⟩ := U.exists_forall_mem_of_toZModPow_eq
+  simp only [D.resClopen_eq_sum_resBall (hn n le_rfl), LinearMap.coe_sum, Finset.sum_fn]
+  exact continuous_finsetSum _ fun i _ ↦ D.continuous_resBall hφ hψ hρ _ _
 
 section AddCommGroup
 

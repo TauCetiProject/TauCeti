@@ -69,6 +69,12 @@ def baseChangeEquiv : A ⊗[ℤ] ChevalleyLieAlgebra c ≃ₗ[A] (A ⊗[ℤ] Y) 
     baseChangeEquiv c A ((cartan c).baseChange A y) = (y, 0) :=
   TauCeti.FullCartan.baseChangeEquiv_baseChange_of_apply_eq _ A (equivProd_cartan c) y
 
+/-- An element without root components is the Cartan vector of its toral coordinate. -/
+theorem baseChange_cartan_baseChangeEquiv_fst {x : A ⊗[ℤ] ChevalleyLieAlgebra c}
+    (hx : (baseChangeEquiv c A x).2 = 0) :
+    (cartan c).baseChange A (baseChangeEquiv c A x).1 = x :=
+  (baseChangeEquiv c A).injective (by rw [baseChangeEquiv_cartan]; exact Prod.ext rfl hx.symm)
+
 @[simp] theorem baseChangeEquiv_tmul_root (a : A) (i : ι) :
     baseChangeEquiv c A (a ⊗ₜ[ℤ] root c i) = (0, Finsupp.single i a) :=
   TauCeti.FullCartan.baseChangeEquiv_tmul_of_apply_eq _ A (equivProd_root c i) a
@@ -337,9 +343,6 @@ theorem mem_center_baseChange_iff (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
     x ∈ LieAlgebra.center A (A ⊗[ℤ] ChevalleyLieAlgebra c) ↔
       (baseChangeEquiv c A x).2 = 0 ∧
         ∀ i, (P.root' i).baseChange A (baseChangeEquiv c A x).1 = 0 := by
-  have heq (hr : (baseChangeEquiv c A x).2 = 0) :
-      x = (cartan c).baseChange A (baseChangeEquiv c A x).1 :=
-    (baseChangeEquiv c A).injective (by rw [baseChangeEquiv_cartan]; exact Prod.ext rfl hr)
   constructor
   · intro hx
     have hlie := (LieModule.mem_maxTrivSubmodule _ _ _ _).mp hx
@@ -353,9 +356,10 @@ theorem mem_center_baseChange_iff (x : A ⊗[ℤ] ChevalleyLieAlgebra c) :
         rw [← lie_skew, hlie, neg_zero, map_zero, Prod.fst_zero] at h
         simpa [RootPairing.coroot'] using
           congrArg (Module.Dual.baseChange A (P.toLinearMap z)) h.symm
-    exact ⟨hr, (baseChange_cartan_mem_center_iff c A _).mp (heq hr ▸ hx)⟩
+    exact ⟨hr, (baseChange_cartan_mem_center_iff c A _).mp
+      (by rwa [baseChange_cartan_baseChangeEquiv_fst c A hr])⟩
   · rintro ⟨hr, hy⟩
-    rw [heq hr]
+    rw [← baseChange_cartan_baseChangeEquiv_fst c A hr]
     exact (baseChange_cartan_mem_center_iff c A _).mpr hy
 
 /-- For flat coefficients, the integral center formula extends to the scalar-extended toral
@@ -384,8 +388,7 @@ theorem center_baseChange_eq_map [Module.Flat ℤ A] :
   constructor
   · intro hx
     obtain ⟨hr, hy⟩ := (mem_center_baseChange_iff c A x).mp hx
-    exact ⟨_, hy, (baseChangeEquiv c A).injective (by
-      rw [baseChangeEquiv_cartan]; exact Prod.ext rfl hr.symm)⟩
+    exact ⟨_, hy, baseChange_cartan_baseChangeEquiv_fst c A hr⟩
   · rintro ⟨y, hy, rfl⟩
     exact (baseChange_cartan_mem_center_iff c A y).mpr hy
 

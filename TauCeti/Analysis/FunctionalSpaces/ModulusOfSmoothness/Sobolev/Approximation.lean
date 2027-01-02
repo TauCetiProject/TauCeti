@@ -1,0 +1,312 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.MixedDifference
+public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.Analysis.Calculus.BumpFunction.Rescale
+import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Convolution.Oscillation
+import TauCeti.Analysis.Normed.Operator.PowerError
+import TauCeti.Analysis.Normed.Operator.ProductBound
+import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Lp
+import TauCeti.MeasureTheory.Function.Lp.CastMeasure
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Translation.ForwardDiff
+import TauCeti.MeasureTheory.Measure.Restrict
+
+/-!
+# Sobolev approximants controlled by moduli of smoothness
+
+Let `μ` be a Haar measure on a finite-dimensional real normed space `E` and `1 ≤ p ≤ ∞`. For every
+`f ∈ Lᵖ(E; F)` and every scale `t > 0` there is `u ∈ W^{r,p}(E; F)` with
+
+`‖f - u‖ₚ ≤ C ωᵣ(f, t)ₚ` and `‖u‖_{W^{r,p}} ≤ C ∑_{n ≤ r} t⁻ⁿ ωₙ(f, t)ₚ`,
+
+where `C` does not depend on `f` or `t`.
+
+Let `T` be convolution with a normalized bump supported in the ball of radius `t`. The approximant
+is `u = f - (1 - T ^ r) ^ r f`. The factor `1 - T ^ r` gains one difference of step at most `t`, so
+its `r`-th power is controlled by mixed differences of order `r`. By the geometric sum formula
+`u = T ^ r (∑ i < r, (1 - T ^ r) ^ i f)`, so for `n ≤ r` each of `n` derivatives of `u` falls on a
+separate factor `T`. The kernel of a differentiated factor has integral zero and `L¹` norm
+`O(t⁻¹)`, so each derivative costs `t⁻¹` and gains one difference.
+
+## Main results
+
+* `TauCeti.exists_sobolevGraph_eLpNorm_sub_le_modulusOfSmoothness`: the approximant and its two
+  bounds.
+
+## References
+
+* H. Johnen and K. Scherer, *On the equivalence of the K-functional and moduli of continuity*,
+  Lecture Notes in Mathematics 571 (1977), 119–140.
+* C. Bennett and R. Sharpley, *Interpolation of Operators*, Academic Press, 1988, Chapter 5, §4.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory TopologicalSpace ContinuousLinearMap
+open scoped Convolution ENNReal NNReal ContDiff
+
+namespace TauCeti
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- If all increments of `u` of step at most `t` are at most `b` and `k` is supported in the ball of
+radius `t`, then `‖k ⋆ u - (∫ k) u‖ ≤ ‖k‖₁ b`. -/
+private theorem norm_addConvolutionL_sub_le {k : E → ℝ} (hkc : HasCompactSupport k)
+    (hk : Continuous k) [CompleteSpace F] (hki : Integrable k μ) {t : ℝ} (ht : 0 ≤ t)
+    (hkt : Function.support k ⊆ Metric.closedBall 0 t) {u : Lp F p μ} {b : ℝ}
+    (hb : ∀ h ∈ Metric.closedBall (0 : E) t, ‖μ.fwdDiffLp p h u‖ ≤ b) :
+    ‖Lp.addConvolutionL μ p (hki.toL1 _) u - (∫ x, k x ∂μ) • u‖ ≤ (∫ x, ‖k x‖ ∂μ) * b := by
+  have hb0 : 0 ≤ b := (norm_nonneg _).trans (hb 0 (Metric.mem_closedBall_self ht))
+  have key := hkc.eLpNorm_convolution_sub_le_mul hk (L := (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F))
+    (C := 1) (fun a c ↦ by simp [norm_smul]) ((Lp.memLp u).locallyIntegrable Fact.out)
+    (Fact.out : 1 ≤ p) (B := ENNReal.ofReal b) fun h hh ↦ by
+      have h1 := hb (-h) (by simpa using hkt hh)
+      rw [Measure.fwdDiffLp_apply, ← ENNReal.ofReal_le_ofReal_iff hb0, ofReal_norm,
+        Measure.enorm_translateLp_sub] at h1
+      simpa only [sub_eq_add_neg] using h1
+  rw [ENNReal.coe_one, one_mul, ← ofReal_integral_norm_eq_lintegral_eNorm hki,
+    ← ENNReal.ofReal_mul (by positivity)] at key
+  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ofReal_norm, Lp.eNorm_def]
+  refine (eLpNorm_congr_ae ?_).trans_le key
+  filter_upwards [Lp.coeFn_sub (Lp.addConvolutionL μ p (hki.toL1 _) u) ((∫ x, k x ∂μ) • u),
+    Lp.coeFn_addConvolutionL_toL1 hki u, Lp.coeFn_smul (∫ x, k x ∂μ) u] with x h1 h2 h3
+  rw [h1, Pi.sub_apply, h2, h3, Pi.smul_apply, lsmul_apply]
+
+omit [FiniteDimensional ℝ E] in
+/-- Mixed differences with steps at most `t` are bounded by the modulus at `t`. -/
+private theorem norm_prod_fwdDiffLp_le (f : Lp F p μ) {t : ℝ} (ht : 0 ≤ t) {l : List E}
+    (hl : ∀ h ∈ l, h ∈ Metric.closedBall (0 : E) t) :
+    ‖(l.map (μ.fwdDiffLp p)).prod f‖ ≤
+      2 ^ l.length * l.length ^ l.length * (μ.modulusOfSmoothness p l.length f t).toReal := by
+  have hρ : (min 1 p).toReal = 1 := by rw [min_eq_left Fact.out, ENNReal.toReal_one]
+  have hfin := Measure.modulusOfSmoothness_ne_top (Lp.eLpNorm_ne_top f) l.length t
+  have h := Measure.eLpNorm_fwdDiffList_rpow_min_le_pow_mul (μ := μ) (p := p) (f : E → F) ht
+    fun h hh ↦ mem_closedBall_zero_iff.1 (hl h hh)
+  rw [hρ, ENNReal.rpow_one, ENNReal.rpow_one,
+    ← eLpNorm_congr_ae (Measure.coeFn_list_prod_fwdDiffLp l f)] at h
+  rw [Lp.norm_def]
+  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top (by finiteness) hfin) h).trans_eq ?_
+  simp
+
+/-- The properties of the mollifier `T` at scale `t` and of its directional derivatives `K v` that
+enter the construction. The operators `1 - T` and `t • K v`, for `v ∈ V`, are both controlled by
+increments of step at most `t`. -/
+private structure IsSmoothingFamily (t M : ℝ) (T : Lp F p μ →L[ℝ] Lp F p μ)
+    (V : Set E) (K : E → Lp F p μ →L[ℝ] Lp F p μ) : Prop where
+  norm_le : ‖T‖ ≤ 1
+  commute : ∀ h, Commute T (μ.fwdDiffLp p h)
+  commute' : ∀ v h, Commute (K v) (μ.fwdDiffLp p h)
+  sub_le : ∀ (u : Lp F p μ) (b : ℝ),
+    (∀ h ∈ Metric.closedBall (0 : E) t, ‖μ.fwdDiffLp p h u‖ ≤ b) → ‖(1 - T) u‖ ≤ b
+  deriv_le : ∀ v ∈ V, ∀ (u : Lp F p μ) (b : ℝ),
+    (∀ h ∈ Metric.closedBall (0 : E) t, ‖μ.fwdDiffLp p h u‖ ≤ b) → ‖K v u‖ ≤ t⁻¹ * M * b
+  hasWeakIteratedLineDerivOn : ∀ (n : ℕ) (v : Fin n → E) (u : Lp F p μ),
+    HasWeakIteratedLineDerivOn μ ⊤ ((T ^ n) u) (((List.ofFn v).reverse.map K).prod u) v
+
+/-- Convolution with the derivative along `v` of a normalized bump `φ` supported in the ball of
+radius `t` is controlled by increments of step at most `t`. The constant is that of a reference bump
+`ψ` of the same shape, multiplied by the ratio of the radii. -/
+private theorem norm_addConvolutionL_fderiv_normed_apply_le [CompleteSpace F]
+    {φ ψ : ContDiffBump (0 : E)} (h : φ.rOut / φ.rIn = ψ.rOut / ψ.rIn) (v : E)
+    (hk : Integrable (fun x ↦ fderiv ℝ (φ.normed μ) x v) μ) {t : ℝ} (ht : 0 ≤ t)
+    (hsupp : tsupport (φ.normed μ) ⊆ Metric.closedBall 0 t) {u : Lp F p μ} {b : ℝ}
+    (hb : ∀ h ∈ Metric.closedBall (0 : E) t, ‖μ.fwdDiffLp p h u‖ ≤ b) :
+    ‖Lp.addConvolutionL μ p (hk.toL1 _) u‖ ≤
+      ψ.rIn / φ.rIn * (∫ x, ‖fderiv ℝ (ψ.normed μ) x v‖ ∂μ) * b := by
+  have hφc : HasCompactSupport (φ.normed μ) := φ.hasCompactSupport_normed
+  have hφ : ContDiff ℝ ∞ (φ.normed μ) := φ.contDiff_normed
+  have key := norm_addConvolutionL_sub_le (hφc.fderiv_apply (𝕜 := ℝ) v)
+    (φ.continuous_fderiv_normed_apply v) hk ht
+    (fun x hx ↦ hsupp (support_fderiv_subset ℝ fun h ↦ hx (by simp [h]))) hb
+  have hint := integral_fderiv_apply_eq_zero_of_hasCompactSupport (μ := μ) (hφ.of_le (by simp))
+    hφc v
+  rwa [hint, zero_smul, sub_zero, φ.integral_norm_fderiv_normed_apply_eq ψ h] at key
+
+variable (F p μ) in
+/-- Convolution with a normalized bump gives a smoothing family at every scale, with a constant `M`
+that does not depend on the scale. -/
+private theorem exists_isSmoothingFamily [CompleteSpace F] {ι : Type*} [Finite ι] (b : ι → E) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ t : ℝ, 0 < t → ∃ (T : Lp F p μ →L[ℝ] Lp F p μ)
+      (K : E → Lp F p μ →L[ℝ] Lp F p μ), IsSmoothingFamily t M T (Set.range b) K := by
+  cases nonempty_fintype ι
+  let ψ : ContDiffBump (0 : E) := ballBump 0 one_pos
+  refine ⟨∑ i, ∫ x, ‖fderiv ℝ (ψ.normed μ) x (b i)‖ ∂μ, by positivity, fun t ht ↦ ?_⟩
+  let φ : ContDiffBump (0 : E) := ballBump 0 ht
+  have hφc : HasCompactSupport (φ.normed μ) := φ.hasCompactSupport_normed
+  have hk : Integrable (φ.normed μ) μ := φ.integrable_normed
+  have hsupp : tsupport (φ.normed μ) ⊆ Metric.closedBall 0 t :=
+    (tsupport_normed_ballBump_subset_ball (μ := μ) 0 ht).trans Metric.ball_subset_closedBall
+  have hk' (v : E) : Integrable (fun x ↦ fderiv ℝ (φ.normed μ) x v) μ :=
+    integrable_fderiv_apply_of_hasCompactSupport (φ.contDiff_normed (n := 1)) hφc v
+  have hnorm : ∫ x, ‖φ.normed μ x‖ ∂μ = 1 := by
+    simp_rw [Real.norm_of_nonneg (φ.nonneg_normed _), φ.integral_normed]
+  refine ⟨Lp.addConvolutionL μ p (hk.toL1 _), fun v ↦ Lp.addConvolutionL μ p ((hk' v).toL1 _),
+    ?_, fun h ↦ Measure.commute_fwdDiffLp (Lp.addConvolutionL_translateLp _ h),
+    fun v h ↦ Measure.commute_fwdDiffLp (Lp.addConvolutionL_translateLp _ h),
+    fun u B hB ↦ ?_, ?_, fun n v u ↦
+      hasWeakIteratedLineDerivOn_addConvolutionL_pow φ.contDiff_normed hφc hk hk' v u⟩
+  · exact (Lp.norm_addConvolutionL_toL1_le hk).trans_eq hnorm
+  · have h := norm_addConvolutionL_sub_le hφc φ.continuous_normed hk ht.le
+      ((subset_tsupport _).trans hsupp) hB
+    rwa [hnorm, one_mul, φ.integral_normed, one_smul, norm_sub_rev] at h
+  · rintro _ ⟨i, rfl⟩ u B hB
+    have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0 (Metric.mem_closedBall_self ht.le))
+    have hratio : φ.rOut / φ.rIn = ψ.rOut / ψ.rIn := by
+      simp only [φ, ψ, ballBump_rIn, ballBump_rOut]
+      field_simp
+    have hr : ψ.rIn / φ.rIn = t⁻¹ := by
+      simp only [φ, ψ, ballBump_rIn]
+      field_simp
+    refine (norm_addConvolutionL_fderiv_normed_apply_le hratio (b i) (hk' (b i)) ht.le hsupp
+      hB).trans ?_
+    rw [hr]
+    gcongr
+    exact Finset.single_le_sum (f := fun i ↦ ∫ x, ‖fderiv ℝ (ψ.normed μ) x (b i)‖ ∂μ)
+      (fun _ _ ↦ by positivity) (Finset.mem_univ i)
+
+variable {t M : ℝ} {T : Lp F p μ →L[ℝ] Lp F p μ} {V : Set E} {K : E → Lp F p μ →L[ℝ] Lp F p μ}
+
+omit [FiniteDimensional ℝ E] in
+private theorem IsSmoothingFamily.norm_one_sub_pow_apply_le (hT : IsSmoothingFamily t M T V K)
+    (r : ℕ) (u : Lp F p μ) (b : ℝ)
+    (hb : ∀ h ∈ Metric.closedBall (0 : E) t, ‖μ.fwdDiffLp p h u‖ ≤ b) :
+    ‖(1 - T ^ r) u‖ ≤ r * b := by
+  have h := norm_pow_apply_sub_pow_apply_le T 1 u r (K := 1) (δ := b)
+    (fun k _ ↦ (norm_pow_le_pow hT.norm_le k).trans_eq (one_pow k)) fun k _ ↦ by
+      simpa [norm_sub_rev] using hT.sub_le u b hb
+  simpa [norm_sub_rev] using h
+
+omit [FiniteDimensional ℝ E] in
+private theorem IsSmoothingFamily.norm_pow_mul_sum_le (hT : IsSmoothingFamily t M T V K)
+    (r m : ℕ) : ‖T ^ m * ∑ i ∈ Finset.range r, (1 - T ^ r) ^ i‖ ≤ 2 ^ r := by
+  have hT' (n : ℕ) : ‖T ^ n‖ ≤ 1 := by
+    simpa using norm_pow_le_pow hT.norm_le n
+  have hA : ‖1 - T ^ r‖ ≤ 2 :=
+    (norm_sub_le _ _).trans ((add_le_add norm_id_le (hT' r)).trans_eq one_add_one_eq_two)
+  refine (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) (hT' m)).trans ?_)
+  refine (norm_sum_le_of_le _ fun i _ ↦ norm_pow_le_pow hA i).trans ?_
+  rw [geom_sum_eq (by norm_num)]
+  norm_num
+
+omit [FiniteDimensional ℝ E] in
+/-- The approximant `f - (1 - T ^ r) ^ r f`, with its weak derivatives of order at most `r`. -/
+private theorem IsSmoothingFamily.exists_approx (hT : IsSmoothingFamily t M T V K) (ht : 0 < t)
+    (r : ℕ) (f : Lp F p μ) :
+    ∃ g : Lp F p μ,
+      ‖f - g‖ ≤ r ^ r * (2 ^ r * r ^ r * (μ.modulusOfSmoothness p r f t).toReal) ∧
+      ∀ n ≤ r, ∀ v : Fin n → E, ∃ d : Lp F p μ, HasWeakIteratedLineDerivOn μ ⊤ g d v ∧
+        ((∀ i, v i ∈ V) → ‖d‖ ≤ (t⁻¹ * M) ^ n *
+          (2 ^ r * (2 ^ n * n ^ n * (μ.modulusOfSmoothness p n f t).toReal))) := by
+  set A : Lp F p μ →L[ℝ] Lp F p μ := 1 - T ^ r with hA
+  have hAc (h : E) : Commute A (μ.fwdDiffLp p h) :=
+    (Commute.one_left _).sub_left ((hT.commute h).pow_left r)
+  have hgeom : T ^ r * ∑ i ∈ Finset.range r, A ^ i = 1 - A ^ r := by
+    simpa [hA] using mul_neg_geom_sum A r
+  refine ⟨(T ^ r * ∑ i ∈ Finset.range r, A ^ i) f, ?_, fun n hn v ↦ ?_⟩
+  · have h := norm_list_prod_apply_le (Ks := List.replicate r A) (D := μ.fwdDiffLp p) (u := f)
+      (s := Metric.closedBall (0 : E) t) (c := r)
+      (B := 2 ^ r * r ^ r * (μ.modulusOfSmoothness p r f t).toReal)
+      (fun K hK i ↦ by rw [List.eq_of_mem_replicate hK]; exact hAc i)
+      (fun K hK w b hb ↦ by
+        rw [List.eq_of_mem_replicate hK]; exact hT.norm_one_sub_pow_apply_le r w b hb)
+      (fun l hl hs ↦ by
+        rw [List.length_replicate] at hl
+        simpa only [hl] using norm_prod_fwdDiffLp_le f ht.le hs)
+    rw [hgeom]
+    simpa using h
+  · set Q := T ^ (r - n) * ∑ i ∈ Finset.range r, A ^ i with hQ
+    have hQc (h : E) : Commute Q (μ.fwdDiffLp p h) :=
+      ((hT.commute h).pow_left _).mul_left (Commute.sum_left _ _ _ fun i _ ↦ (hAc h).pow_left i)
+    have hg : T ^ r * ∑ i ∈ Finset.range r, A ^ i = T ^ n * Q := by
+      rw [hQ, ← mul_assoc, ← pow_add, Nat.add_sub_cancel' hn]
+    refine ⟨((List.ofFn v).reverse.map K).prod (Q f), ?_, fun hv ↦ ?_⟩
+    · rw [hg, mul_apply_eq_comp]
+      exact hT.hasWeakIteratedLineDerivOn n v (Q f)
+    have h := norm_list_prod_apply_le (Ks := (List.ofFn v).reverse.map K) (D := μ.fwdDiffLp p)
+      (u := Q f) (s := Metric.closedBall (0 : E) t) (c := t⁻¹ * M)
+      (B := 2 ^ r * (2 ^ n * n ^ n * (μ.modulusOfSmoothness p n f t).toReal)) ?_ ?_ ?_
+    · simpa using h
+    · simp only [List.mem_map]
+      rintro _ ⟨w, -, rfl⟩ i
+      exact hT.commute' w i
+    · simp only [List.mem_map, List.mem_reverse, List.mem_ofFn]
+      rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+      exact hT.deriv_le _ (hv i)
+    · intro l hl hs
+      simp only [List.length_map, List.length_reverse, List.length_ofFn] at hl
+      have hc : Commute Q (l.map (μ.fwdDiffLp p)).prod := by
+        refine Commute.list_prod_right _ _ fun x hx ↦ ?_
+        obtain ⟨h, -, rfl⟩ := List.mem_map.1 hx
+        exact hQc h
+      rw [← mul_apply_eq_comp, ← hc.eq, mul_apply_eq_comp]
+      refine (le_opNorm _ _).trans (mul_le_mul (hT.norm_pow_mul_sum_le r _) ?_ (norm_nonneg _)
+        (by positivity))
+      simpa only [hl] using norm_prod_fwdDiffLp_le f ht.le hs
+
+variable (F p μ) in
+/-- **Sobolev approximation at scale `t`.** There is a constant `C`, depending only on `r`, `p`,
+`μ` and the spaces, such that every `f ∈ Lᵖ(E; F)` has for every `t > 0` an approximant
+`u ∈ W^{r,p}(E; F)` with `‖f - u‖ₚ ≤ C ωᵣ(f, t)ₚ` and
+`‖u‖_{W^{r,p}} ≤ C ∑_{n ≤ r} t⁻ⁿ ωₙ(f, t)ₚ`. -/
+theorem exists_sobolevGraph_eLpNorm_sub_le_modulusOfSmoothness [CompleteSpace F] (r : ℕ) :
+    ∃ C : ℝ≥0, ∀ (f : Lp F p μ) {t : ℝ}, 0 < t → ∃ u : (sobolevGraph μ ⊤ p F r).Carrier,
+      eLpNorm (⇑f - ⇑((sobolevGraph μ ⊤ p F r).value u)) p μ ≤
+        C * μ.modulusOfSmoothness p r f t ∧
+      ‖u‖ₑ ≤ C * ∑ n ∈ Finset.range (r + 1),
+        ENNReal.ofReal t⁻¹ ^ n * μ.modulusOfSmoothness p n f t := by
+  let b := Module.finBasis ℝ E
+  obtain ⟨M, hM, hsm⟩ := exists_isSmoothingFamily F μ p b
+  let c (n : ℕ) : ℝ := ‖(b.equivFunL : E →L[ℝ] Fin (Module.finrank ℝ E) → ℝ)‖ ^ n *
+    ((Fintype.card (Fin (Module.finrank ℝ E)) : ℝ) ^ n * (M ^ n * (2 ^ r * (2 ^ n * n ^ n))))
+  have hc (n : ℕ) : 0 ≤ c n := by positivity
+  let C : ℝ≥0 := ⟨r ^ r * (2 ^ r * r ^ r) + ∑ n ∈ Finset.range (r + 1), c n,
+    add_nonneg (by positivity) (Finset.sum_nonneg fun n _ ↦ hc n)⟩
+  have hC₀ : (r ^ r * (2 ^ r * r ^ r) : ℝ) ≤ C :=
+    le_add_of_nonneg_right (Finset.sum_nonneg fun n _ ↦ hc n)
+  have hCc {n : ℕ} (hn : n ∈ Finset.range (r + 1)) : c n ≤ C :=
+    (Finset.single_le_sum (fun n _ ↦ hc n) hn).trans (le_add_of_nonneg_left (by positivity))
+  refine ⟨C, fun f t ht ↦ ?_⟩
+  have hfin (n : ℕ) := Measure.modulusOfSmoothness_ne_top (Lp.eLpNorm_ne_top f) n t
+  obtain ⟨T, K, hT⟩ := hsm t ht
+  obtain ⟨g, hfg, hg⟩ := hT.exists_approx ht r f
+  -- transport `g` and its weak derivatives to `Lᵖ(μ.restrict ⊤)`, where the graph lives
+  let e := castLpₗᵢ (E := F) (p := p) (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm
+  have he (g : Lp F p μ) : ⇑(e g) = ⇑g := funext (coeFn_castLpₗᵢ _ g)
+  obtain ⟨u, hu, hun⟩ := exists_sobolevGraph_value_eq_of_hasWeakIteratedLineDerivOn b
+    (g := e g) fun n hn w ↦
+      let ⟨d, hd, hdB⟩ := hg n hn (b ∘ w)
+      ⟨e d, by rwa [he, he], (e.norm_map d).trans_le (hdB fun i ↦ ⟨w i, rfl⟩)⟩
+  refine ⟨u, ?_, ?_⟩
+  · have hfg' : ‖f - g‖ ≤ C * (μ.modulusOfSmoothness p r f t).toReal :=
+      hfg.trans (by rw [← mul_assoc]; gcongr)
+    rw [hu, he, ← eLpNorm_congr_ae (Lp.coeFn_sub f g), ← Lp.eNorm_def, ← ofReal_norm]
+    refine (ENNReal.ofReal_le_ofReal hfg').trans_eq ?_
+    rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal (hfin r)]
+  · have hsum : ‖u‖ ≤ C * ∑ n ∈ Finset.range (r + 1),
+        t⁻¹ ^ n * (μ.modulusOfSmoothness p n f t).toReal := by
+      rw [Finset.mul_sum]
+      refine hun.trans ?_
+      rw [Finset.sum_range]
+      refine Finset.sum_le_sum fun n _ ↦ ?_
+      refine le_of_eq_of_le (by simp only [c]; ring) (mul_le_mul_of_nonneg_right
+        (hCc (Finset.mem_range.2 n.is_lt)) (by positivity))
+    rw [← ofReal_norm]
+    refine (ENNReal.ofReal_le_ofReal hsum).trans_eq ?_
+    rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal,
+      ENNReal.ofReal_sum_of_nonneg fun n _ ↦ by positivity]
+    congr! 2 with n
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity),
+      ENNReal.ofReal_toReal (hfin n)]
+
+end TauCeti

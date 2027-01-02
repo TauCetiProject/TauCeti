@@ -21,11 +21,12 @@ proper subset of which does (`SimpleGraph.IsMinimalSeparator`). No finiteness is
 The two directions are proved as follows (Vandenberghe–Andersen, proof of Theorem 3.1, with the
 minimal separator constructed rather than chosen by finiteness).
 
-* If `G` is chordal and `x`, `y` are two vertices of a minimal `a`–`b` separator `S`, then each of
-  `x` and `y` has a neighbour in the part `Cₐ` of `G − S` reachable from `a`, and one in the part
-  `C_b` reachable from `b`. Chordless paths from `x` to `y` through `Cₐ` and through `C_b` together
-  form a chordless cycle, as there are no edges between `Cₐ` and `C_b`; in a chordal graph it has
-  length three, so `x` and `y` are adjacent.
+* If `G` is chordal and `x`, `y` are two distinct vertices of a minimal `a`–`b` separator `S`, then
+  each of `x` and `y` has a neighbour in the part `Cₐ` of `G − S` reachable from `a`, and one in the
+  part `C_b` reachable from `b`. Suppose that `x` and `y` are not adjacent. Then chordless paths
+  from `x` to `y` through `Cₐ` and through `C_b` have length at least two each, and together they
+  form a chordless cycle, as there are no edges between `Cₐ` and `C_b`. Its length is at least
+  four, but in a chordal graph a chordless cycle has length three. So `x` and `y` are adjacent.
 * If every minimal separator is a clique and `cycleGraph n` with `n ≥ 4` is an induced subgraph,
   take the vertices `a` and `b` at positions `0` and `2` of the cycle. A minimal `a`–`b` separator
   consisting of neighbours of `a` exists

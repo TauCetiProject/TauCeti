@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
+public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 import TauCeti.Geometry.Manifold.VectorField.ComplexDerivation
 
@@ -28,6 +29,8 @@ of `X`.
 
 * `TauCeti.exists_mem_coe_eq_invariantDeriv`: a set of smooth functions stable under left and right
   differentiation contains all iterated derivatives `L_w R_v f` of its elements.
+* `TauCeti.coe_complexLeftInvariantDerivation_one_tmul`: right differentiation along `X` is the
+  operator underlying the derivation `TauCeti.Lie.complexLeftInvariantDerivation I G (1 ⊗ X)`.
 * `TauCeti.smoothLeftDeriv_smoothRightDeriv`: left and right differentiation commute.
 * `TauCeti.smoothLeftDeriv_conj`, `TauCeti.smoothRightDeriv_conj`: they commute with complex
   conjugation.
@@ -38,7 +41,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold TensorProduct
 
 namespace TauCeti
 
@@ -76,6 +79,15 @@ theorem coe_smoothRightDeriv (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(�
 theorem smoothRightDeriv_apply_one (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     smoothRightDeriv X f 1 = mvfderiv I f 1 X := by
   rw [coe_smoothRightDeriv, frameDeriv_apply, mulInvariantVectorField_one]
+
+/-- Right differentiation along `X` is the operator underlying the left-invariant derivation of
+`1 ⊗ X`. -/
+theorem coe_complexLeftInvariantDerivation_one_tmul [CompleteSpace E] (X : GroupLieAlgebra I G) :
+    (Lie.complexLeftInvariantDerivation I G (1 ⊗ₜ X) :
+      C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) = smoothRightDeriv X := by
+  ext f x
+  rw [Derivation.coeFn_coe, Lie.complexLeftInvariantDerivation_one_tmul_apply,
+    coe_smoothRightDeriv, frameDeriv_apply]
 
 /-- A set of smooth functions stable under left and right differentiation contains the iterated
 derivatives `L_w R_v f` of its elements. -/

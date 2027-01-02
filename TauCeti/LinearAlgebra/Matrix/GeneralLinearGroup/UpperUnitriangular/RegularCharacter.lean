@@ -159,6 +159,12 @@ theorem adjacentChar_mul_adjacentChar_inv {R : Type u} [Ring R] {n : ℕ} {M : T
     adjacentChar ψ a u * adjacentChar ψ⁻¹ a u = 1 := by
   rw [adjacentChar_apply, adjacentChar_apply, ← mul_apply, mul_inv_cancel, one_apply]
 
+/-- The character attached to the inverse of `ψ` is the inverse of the character attached to `ψ`. -/
+@[simp]
+theorem adjacentChar_inv {R : Type u} [Ring R] {n : ℕ} {M : Type v} [CommGroup M]
+    (ψ : AddChar R M) (a : Fin n → R) : adjacentChar ψ⁻¹ a = (adjacentChar ψ a)⁻¹ :=
+  MonoidHom.ext fun u ↦ eq_inv_of_mul_eq_one_right (adjacentChar_mul_adjacentChar_inv ψ a u)
+
 /-! ### Regular characters -/
 
 section
