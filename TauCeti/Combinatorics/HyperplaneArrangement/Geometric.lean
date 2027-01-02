@@ -256,6 +256,16 @@ theorem subset_hyperplane_of_dotProduct_eq_zero {s : Set (d → K)} {i : ι} {p 
   simp only [dotProduct_sub, sub_eq_zero] at this
   exact mem_hyperplane.2 (this.trans (mem_hyperplane.1 hpi))
 
+/-- If the hyperplane `H_i` meets the flat of `B`, then it contains that flat exactly when its
+normal is in the span of the normals of the hyperplanes indexed by `B`. -/
+theorem flat_subset_hyperplane_iff_normal_mem_span {B : Finset ι} {i : ι}
+    (h : (A.flat B ∩ A.hyperplane i).Nonempty) :
+    A.flat B ⊆ A.hyperplane i ↔ A.normal i ∈ span K (A.normal '' B) := by
+  obtain ⟨p, hpB, hpi⟩ := h
+  refine ⟨normal_mem_span_of_flat_subset ⟨p, hpB⟩, fun hi ↦ ?_⟩
+  exact subset_hyperplane_of_dotProduct_eq_zero hpB hpi
+    ((normal_mem_span_iff_forall_dotProduct_eq_zero ⟨p, hpB⟩).1 hi)
+
 /-- If two flats meet, the direction of their intersection is the intersection of their
 directions. -/
 theorem vectorSpan_inter_eq_inf_of_nonempty {X Y : A.IntersectionPoset}
@@ -291,23 +301,15 @@ open Classical in
 @[simp]
 theorem flat_indicesContaining (X : A.IntersectionPoset) :
     A.flat (A.indicesContaining (ofDual X.val)) = ofDual X.val := by
-  obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
-  refine subset_antisymm ?_ (subset_flat_iff.2 fun i hi ↦ mem_indicesContaining.1 hi)
-  rw [← hB]
-  exact flat_antitone A fun i hi ↦
-    mem_indicesContaining.2 (hB ▸ subset_flat_iff.1 le_rfl i hi)
+  conv_rhs => rw [← IntersectionPoset.iInter_hyperplane_eq X]
+  ext x
+  simp
 
 /-- One flat is below another exactly when every hyperplane containing the first also contains
 the second. -/
 theorem indicesContaining_subset_indicesContaining_iff {X Y : A.IntersectionPoset} :
     A.indicesContaining (ofDual X.val) ⊆ A.indicesContaining (ofDual Y.val) ↔ X ≤ Y := by
-  constructor
-  · intro h
-    apply IntersectionPoset.le_iff.2
-    rw [← flat_indicesContaining X, ← flat_indicesContaining Y]
-    exact flat_antitone A h
-  · intro h
-    exact A.indicesContaining_antitone (IntersectionPoset.le_iff.1 h)
+  simp [IntersectionPoset.le_iff_forall_subset_hyperplane, Finset.subset_iff]
 
 open Classical in
 /-- The span `N(X)` is the span of the normals of any set of hyperplanes cutting out `X`. -/
@@ -344,10 +346,10 @@ theorem normal_mem_normalSpan_iff (X : A.IntersectionPoset) {i : ι} :
 theorem normal_notMem_normalSpan_of_not_subset {X : A.IntersectionPoset} {i : ι}
     (hsub : ¬ ofDual X.val ⊆ A.hyperplane i) (hne : (ofDual X.val ∩ A.hyperplane i).Nonempty) :
     A.normal i ∉ A.normalSpan (ofDual X.val) := by
-  intro h
-  obtain ⟨p, hpX, hpH⟩ := hne
-  exact hsub (subset_hyperplane_of_dotProduct_eq_zero hpX hpH
-    ((normal_mem_normalSpan_iff X).1 h))
+  obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
+  rw [normalSpan_eq_span_of_flat_eq hB]
+  rw [← hB] at hsub hne
+  exact mt (flat_subset_hyperplane_iff_normal_mem_span hne).2 hsub
 
 /-! ### Codimension and covers -/
 
@@ -389,13 +391,7 @@ omit [Finite ι] in
 /-- If `X < Y` in the intersection poset, some hyperplane contains `Y` but not `X`. -/
 theorem exists_hyperplane_of_lt {X Y : A.IntersectionPoset} (h : X < Y) :
     ∃ i, ofDual Y.val ⊆ A.hyperplane i ∧ ¬ ofDual X.val ⊆ A.hyperplane i := by
-  by_contra! hnone
-  obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq Y
-  apply h.ne
-  refine le_antisymm h.le (IntersectionPoset.le_iff.2 ?_)
-  rw [← hB, subset_flat_iff]
-  intro i hi
-  exact hnone i (hB ▸ subset_flat_iff.1 le_rfl i hi)
+  simpa [IntersectionPoset.le_iff_forall_subset_hyperplane] using h.not_ge
 
 omit [Finite ι] in
 /-- If a hyperplane meets the flat `X` defined by `B`, adding its index to `B` gives a nonempty
@@ -651,13 +647,10 @@ omit [Finite ι] in
 the whole space below the flat. -/
 theorem isLUB_space_covBy (X : A.IntersectionPoset) :
     IsLUB {H | IntersectionPoset.space A ⋖ H ∧ H ≤ X} X := by
-  refine ⟨fun H hH ↦ hH.2, fun Y hY ↦ IntersectionPoset.le_iff.2 ?_⟩
-  obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
-  rw [← hB, subset_flat_iff]
-  intro i hi
-  have hHX : hyperplaneFlat A i ≤ X :=
-    hyperplaneFlat_le_iff.2 (hB ▸ subset_flat_iff.1 le_rfl i hi)
-  exact hyperplaneFlat_le_iff.1 (hY ⟨space_covBy_hyperplaneFlat (A := A) i, hHX⟩)
+  refine ⟨fun H hH ↦ hH.2, fun Y hY ↦
+    IntersectionPoset.le_iff_forall_subset_hyperplane.2 fun i hi ↦ ?_⟩
+  exact hyperplaneFlat_le_iff.1
+    (hY ⟨space_covBy_hyperplaneFlat (A := A) i, hyperplaneFlat_le_iff.2 hi⟩)
 
 /-! ### Characteristic polynomials of isomorphic intersection posets -/
 

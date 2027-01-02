@@ -43,7 +43,8 @@ a set of indices with the same vectors.
   in the span of the vectors of `A`.
 * `Matroid.IsLinearMatroid.eRk_eq_toENat_rank`: the rank of `A` is the dimension of the span of the
   vectors of `A`, and `Matroid.IsLinearMatroid.eRk_eq_finrank`: the same with `Module.finrank` when
-  that span is finite-dimensional.
+  that span is finite-dimensional. `Matroid.IsLinearMatroid.eRank_eq_finrank` is the case of all
+  the vectors.
 * `Matroid.IsLinearMatroid.isFlat_iff`: the flats are the preimages of subspaces, and
   `Matroid.IsLinearMatroid.isFlat_restrict_iff`: the flats of the restriction to `S` are the
   intersections of `S` with these.
@@ -175,6 +176,13 @@ theorem eRk_eq_toENat_rank (h : M.IsLinearMatroid K v) (A : Set ι) :
 theorem eRk_eq_finrank (h : M.IsLinearMatroid K v) (A : Set ι)
     [Module.Finite K (span K (v '' A))] : M.eRk A = Module.finrank K (span K (v '' A)) := by
   rw [h.eRk_eq_toENat_rank, ← Module.finrank_eq_rank, map_natCast]
+
+/-- The rank of a linear matroid is the dimension of the span of its vectors, if that span is
+finite-dimensional. -/
+theorem eRank_eq_finrank (h : M.IsLinearMatroid K v) [Module.Finite K (span K (range v))] :
+    M.eRank = Module.finrank K (span K (range v)) := by
+  have : Module.Finite K (span K (v '' univ)) := by rwa [image_univ]
+  rw [← M.eRk_univ_eq, h.eRk_eq_finrank, image_univ]
 
 /-! ### Flats -/
 

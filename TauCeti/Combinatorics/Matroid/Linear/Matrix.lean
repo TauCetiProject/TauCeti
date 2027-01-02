@@ -40,6 +40,6 @@ theorem eRk_eq_rank_submatrix (h : M.IsLinearMatroid K A.row) (s : Set m) [Finit
 
 /-- The rank of the row matroid of a matrix is the rank of the matrix. -/
 theorem eRank_eq_rank [Finite m] (h : M.IsLinearMatroid K A.row) : M.eRank = A.rank := by
-  rw [← eRk_univ_eq, h.eRk_eq_finrank, image_univ, Matrix.finrank_span_range_row]
+  rw [h.eRank_eq_finrank, Matrix.finrank_span_range_row]
 
 end Matroid.IsLinearMatroid

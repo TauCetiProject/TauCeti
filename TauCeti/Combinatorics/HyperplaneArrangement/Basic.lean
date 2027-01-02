@@ -260,6 +260,23 @@ theorem ofFlat_le_ofFlat {B C : Finset ι} (hB : (A.flat B).Nonempty) (hC : (A.f
     ofFlat A B hB ≤ ofFlat A C hC ↔ A.flat C ⊆ A.flat B := by
   simp [le_iff]
 
+/-- Every element of the intersection poset is the intersection of the hyperplanes that contain
+it. -/
+theorem iInter_hyperplane_eq (X : A.IntersectionPoset) :
+    ⋂ (i) (_ : ofDual X.val ⊆ A.hyperplane i), A.hyperplane i = ofDual X.val := by
+  refine subset_antisymm ?_ (Set.subset_iInter₂ fun _ hi ↦ hi)
+  obtain ⟨B, hB⟩ := exists_flat_eq X
+  conv_rhs => rw [← hB]
+  exact subset_flat_iff.2 fun i hi ↦
+    Set.iInter₂_subset i (hB ▸ subset_flat_iff.1 le_rfl i hi)
+
+/-- One element of the intersection poset is below another exactly when every hyperplane containing
+the first also contains the second. -/
+theorem le_iff_forall_subset_hyperplane {X Y : A.IntersectionPoset} :
+    X ≤ Y ↔ ∀ i, ofDual X.val ⊆ A.hyperplane i → ofDual Y.val ⊆ A.hyperplane i :=
+  ⟨fun h _ hi ↦ (le_iff.1 h).trans hi, fun h ↦
+    le_iff.2 ((Set.subset_iInter₂ h).trans_eq (iInter_hyperplane_eq X))⟩
+
 variable (A) in
 /-- The whole space, the flat of the empty set of indices, as an element of the intersection
 poset. -/
