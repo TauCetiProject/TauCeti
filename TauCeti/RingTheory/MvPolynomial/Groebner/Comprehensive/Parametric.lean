@@ -141,15 +141,9 @@ theorem isParametric_iff_forall_basicCondition :
       (by rwa [c.range_comap_coefficientMap])
   · rintro ⟨hS, h⟩
     refine isParametric_iff.2 fun p hp ↦ ?_
-    obtain ⟨U, hU, hsub⟩ := isLocallyClosedAt_iff_exists_inter_closure_subset.1
-      (isLocallyClosed_iff_isLocallyClosedAt.1 hS p hp)
-    obtain ⟨_, ⟨s, rfl⟩, hps, hs⟩ := isTopologicalBasis_basic_opens.mem_nhds_iff.1 hU
+    obtain ⟨s, hpc, hc⟩ :=
+      BasicCondition.exists_mem_carrier_subset_of_isLocallyClosedAt (hS.isLocallyClosedAt hp) hp
     let c : BasicCondition A := ⟨vanishingIdeal S, s⟩
-    have he := c.carrier_eq_closure_inter_basicOpen (S := S) rfl
-    have hpc : p ∈ c.carrier := he.symm ▸ ⟨subset_closure hp, hps⟩
-    have hc : c.carrier ⊆ S := by
-      rw [he, Set.inter_comm]
-      exact (Set.inter_subset_inter_left _ hs).trans hsub
     have hr := c.isReduced_coordinateRing (isRadical_vanishingIdeal S)
     exact ⟨c, rfl, hpc, hc, (h c hr ⟨p, hpc⟩ hc).exists⟩
 
