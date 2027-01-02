@@ -123,11 +123,10 @@ reflects it about `1 / 2`. -/
 public theorem conjOperator_modularConjugation_complexLinearPart_starProjection :
     (J).conjOperator (ContinuousLinearMap.complexLinearPart p) =
       1 - ContinuousLinearMap.complexLinearPart p := by
-  have e := S.conjOperator_modularConjugation_projectionSum
-  rw [projectionSum_def, map_real_smul (J).conjOperator (J).conjOperator.continuous] at e
-  apply smul_right_injective (H →L[ℂ] H) (two_ne_zero : (2 : ℝ) ≠ 0)
-  dsimp only
-  rw [e, smul_sub, two_smul ℝ (1 : H →L[ℂ] H), one_add_one_eq_two]
+  rw [(K).one_sub_complexLinearPart_starProjection_eq,
+    (K).complexLinearPart_starProjection_eq_inv_two_smul,
+    map_real_smul (J).conjOperator (J).conjOperator.continuous,
+    S.conjOperator_modularConjugation_projectionSum]
 
 -- Match before `projectionSubModulus_modularConjugation_apply` replaces `T (J x)` by `D x`.
 /-- The modulus of the projection difference is invariant under conjugation by `J`. -/

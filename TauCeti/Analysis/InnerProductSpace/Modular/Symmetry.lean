@@ -53,55 +53,6 @@ private theorem cfc_regularizedMultiplier_one_sub (P : H →L[ℂ] H) [IsStarNor
   rw [← h1, ← cfc_comp' _ (fun z => 1 - z) P hg.continuousOn]
   simp only [regularizedMultiplier_one_sub]
 
-/-- The phase group fixes the kernel of the regularizer pointwise. -/
-private theorem apply_eq_self_of_regularizer_eq_zero (h : P.HasBorelPhase U) {x : H}
-    (hx : P (x - P x) = 0) (t : ℝ) : U t x = x := by
-  -- Split `x` into eigenvectors for the eigenvalues one and zero.
-  have h1 : P (P x) = (1 : ℂ) • P x := by
-    rw [one_smul]
-    exact (sub_eq_zero.mp ((map_sub P x (P x)).symm.trans hx)).symm
-  have h0 : P (x - P x) = (0 : ℂ) • (x - P x) := by rw [hx, zero_smul]
-  have e1 : U t (P x) = P x := by simpa using h.apply_of_apply_eq_smul h1 t
-  have e0 : U t (x - P x) = x - P x := by simpa using h.apply_of_apply_eq_smul h0 t
-  rw [← add_sub_cancel (P x) x, map_add, e1, e0]
-
-/-- An operator satisfying the regularized identity and fixing the kernel of the regularizer
-pointwise is the phase unitary. -/
-private theorem apply_eq_of_regularized (h : P.HasBorelPhase U) (V : H →L[ℂ] H) (t : ℝ)
-    (hr : ∀ v, V (P (v - P v)) = cfc (regularizedMultiplier t) P v)
-    (hk : ∀ v, P (v - P v) = 0 → V v = v) (x : H) : V x = U t x := by
-  let A : H →L[ℂ] H := P * (1 - P)
-  have hA (v : H) : A v = P (v - P v) := by
-    rw [mul_apply_eq_comp, sub_apply, one_apply_eq_self]
-  have hn : IsStarNormal A := by
-    have hs : Commute (star P) P := star_comm_self' P
-    have hs' : Commute (star (1 - P)) P := by
-      rw [star_sub, star_one]
-      exact (Commute.one_left P).sub_left hs
-    refine ⟨?_⟩
-    have h1 : Commute (star P) A := hs.mul_right ((Commute.one_right _).sub_right hs)
-    have h2 : Commute (star (1 - P)) A := hs'.mul_right ((Commute.one_right _).sub_right hs')
-    rw [star_mul]
-    exact h2.mul_left h1
-  let W := (U t).toContinuousLinearEquiv.toContinuousLinearMap
-  -- The two operators agree on the range and on the kernel of `A`.
-  have hR : A.range ≤ (V - W).ker := by
-    rintro _ ⟨v, rfl⟩
-    rw [LinearMap.mem_ker]
-    exact sub_eq_zero.mpr ((congrArg V (hA v)).trans ((hr v).trans
-      ((h.regularized t v).symm.trans (congrArg W (hA v)).symm)))
-  have hK : A.rangeᗮ ≤ (V - W).ker := by
-    rw [ContinuousLinearMap.IsStarNormal.orthogonal_range hn]
-    intro v hv
-    have hv' : P (v - P v) = 0 := (hA v).symm.trans hv
-    exact sub_eq_zero.mpr ((hk v hv').trans (h.apply_eq_self_of_regularizer_eq_zero hv' t).symm)
-  have hT : (V - W).ker = ⊤ := by
-    have hc := A.range.topologicalClosure_minimal hR (V - W).isClosed_ker
-    rw [eq_top_iff, ← Submodule.sup_orthogonal_of_hasOrthogonalProjection
-      (K := A.range.topologicalClosure), Submodule.orthogonal_closure]
-    exact sup_le hc hK
-  exact sub_eq_zero.mp (LinearMap.mem_ker.mp (hT ▸ Submodule.mem_top : x ∈ (V - W).ker))
-
 /-- Reflecting the operator about `1 / 2` reverses time in its Borel phase group. -/
 public theorem one_sub (h : P.HasBorelPhase U) : (1 - P).HasBorelPhase fun t => U (-t) := by
   obtain ⟨W, hW, -⟩ := (1 - P).existsUnique_hasBorelPhase

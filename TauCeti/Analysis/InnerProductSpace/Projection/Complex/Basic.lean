@@ -98,6 +98,18 @@ theorem projectionSub_def :
     K.projectionSub = (2 : ℝ) • K.toSubmodule.starProjection.complexAntilinearPart :=
   (rfl)
 
+/-- The complex-linear part of the real projection is half the projection sum. -/
+theorem complexLinearPart_starProjection_eq_inv_two_smul :
+    K.toSubmodule.starProjection.complexLinearPart = (2 : ℝ)⁻¹ • K.projectionSum := by
+  rw [projectionSum_def, inv_smul_smul₀ two_ne_zero]
+
+/-- The reflection `1 - P` of the complex-linear part `P` of the real projection is half of
+`2 - R`, for the projection sum `R`. -/
+theorem one_sub_complexLinearPart_starProjection_eq :
+    1 - K.toSubmodule.starProjection.complexLinearPart = (2 : ℝ)⁻¹ • (2 - K.projectionSum) := by
+  rw [complexLinearPart_starProjection_eq_inv_two_smul, smul_sub,
+    ← one_add_one_eq_two (R := H →L[ℂ] H), ← two_smul ℝ, inv_smul_smul₀ two_ne_zero]
+
 /-- Evaluate the complex-linear sum as a sum of two real projections. -/
 @[simp]
 theorem projectionSum_apply (x : H) :
@@ -205,11 +217,8 @@ theorem projectionSum_mulI : K.mulI.projectionSum = K.projectionSum := by
 theorem complexLinearPart_starProjection_symplComp :
     K.symplComp.toSubmodule.starProjection.complexLinearPart =
       1 - K.toSubmodule.starProjection.complexLinearPart := by
-  have h (L : ClosedSubmodule ℝ H) [L.toSubmodule.HasOrthogonalProjection] :
-      L.toSubmodule.starProjection.complexLinearPart = (2 : ℝ)⁻¹ • L.projectionSum := by
-    rw [projectionSum_def, inv_smul_smul₀ two_ne_zero]
-  rw [h, h, projectionSum_orthogonal, projectionSum_mulI, smul_sub,
-    ← one_add_one_eq_two (R := H →L[ℂ] H), ← two_smul ℝ, inv_smul_smul₀ two_ne_zero]
+  rw [K.symplComp.complexLinearPart_starProjection_eq_inv_two_smul, projectionSum_orthogonal,
+    projectionSum_mulI, one_sub_complexLinearPart_starProjection_eq]
 
 /-- The projection sum is at most twice the identity in the operator order. -/
 theorem projectionSum_le_two : K.projectionSum ≤ 2 := by

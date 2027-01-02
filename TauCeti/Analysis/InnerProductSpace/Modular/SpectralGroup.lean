@@ -103,6 +103,54 @@ public theorem eq_borelCalculus_of_denseRange (hd : DenseRange ⇑(P * (1 - P)))
   refine P.eq_borelCalculus_of_regularized ?_ _ t (h.regularized t) f hf
   simpa only [FunLike.coe_mul_eq_comp, Function.comp_def, sub_apply, one_apply_eq_self] using hd
 
+/-- The phase group fixes the kernel of the regularizer pointwise. -/
+public theorem apply_eq_self_of_regularizer_eq_zero {x : H} (hx : P (x - P x) = 0) (t : ℝ) :
+    U t x = x := by
+  -- Split `x` into eigenvectors for the eigenvalues one and zero.
+  have h1 : P (P x) = (1 : ℂ) • P x := by
+    rw [one_smul]
+    exact (sub_eq_zero.mp ((map_sub P x (P x)).symm.trans hx)).symm
+  have h0 : P (x - P x) = (0 : ℂ) • (x - P x) := by rw [hx, zero_smul]
+  have e1 : U t (P x) = P x := by simpa using h.apply_of_apply_eq_smul h1 t
+  have e0 : U t (x - P x) = x - P x := by simpa using h.apply_of_apply_eq_smul h0 t
+  rw [← add_sub_cancel (P x) x, map_add, e1, e0]
+
+/-- An operator satisfying the regularized identity and fixing the kernel of the regularizer
+pointwise is the phase unitary. Unlike `eq_borelCalculus_of_denseRange`, this needs no
+dense-range assumption. -/
+public theorem apply_eq_of_regularized (V : H →L[ℂ] H) (t : ℝ)
+    (hr : let : CStarAlgebra (H →L[ℂ] H) := CStarAlgebra.mk
+      ∀ v, V (P (v - P v)) = cfc (regularizedMultiplier t) P v)
+    (hk : ∀ v, P (v - P v) = 0 → V v = v) (x : H) : V x = U t x := by
+  let _ : CStarAlgebra (H →L[ℂ] H) := CStarAlgebra.mk
+  let A : H →L[ℂ] H := P * (1 - P)
+  have hA (v : H) : A v = P (v - P v) := by
+    rw [mul_apply_eq_comp, sub_apply, one_apply_eq_self]
+  have hn : IsStarNormal A := by
+    have e : A = cfc (fun z : ℂ => z * (1 - z)) P := by
+      rw [cfc_mul (fun z : ℂ => z) (fun z => 1 - z) P, cfc_sub (fun _ => (1 : ℂ)) (fun z => z) P,
+        cfc_const_one ℂ P, cfc_id' ℂ P]
+    rw [e]
+    infer_instance
+  let W := (U t).toContinuousLinearEquiv.toContinuousLinearMap
+  -- The two operators agree on the range and on the kernel of `A`.
+  have hR : A.range ≤ (V - W).ker := by
+    rintro _ ⟨v, rfl⟩
+    rw [LinearMap.mem_ker]
+    exact sub_eq_zero.mpr ((congrArg V (hA v)).trans ((hr v).trans
+      ((h.regularized t v).symm.trans (congrArg W (hA v)).symm)))
+  have hK : A.rangeᗮ ≤ (V - W).ker := by
+    rw [ContinuousLinearMap.IsStarNormal.orthogonal_range hn]
+    intro v hv
+    have hv' : P (v - P v) = 0 := (hA v).symm.trans hv
+    exact sub_eq_zero.mpr ((hk v hv').trans (h.apply_eq_self_of_regularizer_eq_zero hv' t).symm)
+  have hT : (V - W).ker = ⊤ := by
+    have hc := A.range.topologicalClosure_minimal hR (V - W).isClosed_ker
+    rw [eq_top_iff, ← Submodule.sup_orthogonal_of_hasOrthogonalProjection
+      (K := A.range.topologicalClosure), Submodule.orthogonal_closure]
+    exact sup_le hc hK
+  exact sub_eq_zero.mp (LinearMap.mem_ker.mp (hT ▸ Submodule.mem_top : x ∈ (V - W).ker))
+
 end HasBorelPhase
 
 /-- A normal operator determines a unique unitary family with its Borel phase. -/

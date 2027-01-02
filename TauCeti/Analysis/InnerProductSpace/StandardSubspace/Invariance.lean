@@ -65,7 +65,7 @@ public theorem modularConjugation_modularGroup_apply (t : ℝ) (x : H) :
 public theorem projectionSub_modularGroup_apply (t : ℝ) (x : H) :
     (K).projectionSub (S.modularGroup t x) = S.modularGroup t ((K).projectionSub x) := by
   have hc : Commute (K).projectionSubModulus P := by
-    rw [← inv_smul_smul₀ (two_ne_zero : (2 : ℝ) ≠ 0) P, ← projectionSum_def]
+    rw [(K).complexLinearPart_starProjection_eq_inv_two_smul]
     exact (K).commute_projectionSum_projectionSubModulus.symm.smul_right _
   rw [← S.modularConjugation_projectionSubModulus_apply,
     ← S.hasBorelPhase_modularGroup.apply_comm_of_commute hc,
