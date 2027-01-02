@@ -196,6 +196,15 @@ theorem pairColorCount_pow_mul_choose_two_mul_inducedCountingSchedule3_le
 variable {κ : Type*} {C : TriadicComplex3 V}
   {F : FiniteColored3Pattern κ}
 
+/-- The per-route budgets of all routes of one placement sum to at most the global budget. -/
+theorem sum_routeBudget3_le (φ : PatternPlacement3 C F) {ε : ℝ} (hε : 0 ≤ ε) :
+    ∑ _ψ : PairColorPlacement3 φ, routeBudget3 C F.k ε ≤ ε := by
+  rw [sum_const, card_univ, nsmul_eq_mul]
+  calc _ ≤ (C.pairColorCount : ℝ) ^ F.k.choose 2 * routeBudget3 C F.k ε := by
+        apply mul_le_mul_of_nonneg_right _ (routeBudget3_nonneg C F.k hε)
+        exact_mod_cast PairColorPlacement3.card_le_pairColorCount_pow (φ := φ)
+    _ ≤ ε := routeBudget3_charge C F.k hε
+
 /-- Summing a per-route budget over every placement and route costs at most the global
 budget times `|V| ^ k`. No transversality or regularity assumption is needed. -/
 theorem sum_routeBudget3_mul_prod_card_le {ε : ℝ} (hε : 0 ≤ ε) :
@@ -203,17 +212,12 @@ theorem sum_routeBudget3_mul_prod_card_le {ε : ℝ} (hε : 0 ≤ ε) :
       routeBudget3 C F.k ε * ∏ i, (#(φ.vertexCell i) : ℝ) ≤
         ε * (Fintype.card V : ℝ) ^ F.k := by
   classical
-  have hbudget := routeBudget3_nonneg C F.k hε
   calc _ ≤ ∑ φ : PatternPlacement3 C F,
         ε * ∏ i, (#(φ.vertexCell i) : ℝ) := by
-          apply sum_le_sum
-          intro φ _
-          rw [sum_const, nsmul_eq_mul, ← mul_assoc]
-          apply mul_le_mul_of_nonneg_right _ (prod_nonneg fun _ _ ↦ Nat.cast_nonneg _)
-          calc _ ≤ (C.pairColorCount : ℝ) ^ F.k.choose 2 * routeBudget3 C F.k ε := by
-                    apply mul_le_mul_of_nonneg_right _ hbudget
-                    exact_mod_cast PairColorPlacement3.card_le_pairColorCount_pow (φ := φ)
-            _ ≤ ε := routeBudget3_charge C F.k hε
+          refine sum_le_sum fun φ _ ↦ ?_
+          rw [← sum_mul]
+          exact mul_le_mul_of_nonneg_right (sum_routeBudget3_le φ hε)
+            (prod_nonneg fun _ _ ↦ Nat.cast_nonneg _)
     _ = _ := by
       rw [← mul_sum]
       congr 1

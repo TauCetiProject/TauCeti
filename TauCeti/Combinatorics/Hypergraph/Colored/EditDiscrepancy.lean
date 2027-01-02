@@ -240,24 +240,10 @@ variable [Fintype V] [DecidableEq V] [DecidableEq κ]
 full set of injective triples. -/
 theorem card_editedOn_univ (H H' : Colored3Graph κ V) :
     #(H.editedOn H' univ) = 6 * {t | H.color t ≠ H'.color t}.ncard := by
-  classical
-  let edits : Finset (Set.powersetCard V 3) := univ.filter fun t ↦ H.color t ≠ H'.color t
-  have hfib : #(H.editedOn H' univ) =
-      ∑ t ∈ edits, #{x : {x : Fin 3 → V // Function.Injective x} |
-        Set.powersetCard.ofFinEmb 3 V ⟨x.val, x.property⟩ = t} := by
-    rw [editedOn_def, card_eq_sum_card_fiberwise
-      (f := fun x : {x : Fin 3 → V // Function.Injective x} ↦
-        Set.powersetCard.ofFinEmb 3 V ⟨x.val, x.property⟩) (t := edits)
-      (fun x hx ↦ mem_filter.2 ⟨mem_univ _, (mem_filter.1 hx).2⟩)]
-    refine sum_congr rfl fun t ht ↦ congrArg card (ext fun x ↦ ?_)
-    simp only [mem_filter, mem_univ, true_and, and_iff_right_iff_imp]
-    intro hxt
-    exact hxt ▸ (mem_filter.1 ht).2
-  have he : #edits = {t | H.color t ≠ H'.color t}.ncard := by
-    simp [edits, ← Nat.card_coe_set_eq, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rw [hfib]
-  simp [Set.powersetCard.card_filter_ofFinEmb_eq, Nat.factorial_succ, Nat.factorial_zero, he,
-    mul_comm]
+  rw [editedOn_def,
+    Set.powersetCard.card_filter_ofFinEmb_eq_factorial_mul fun t ↦ H.color t ≠ H'.color t]
+  simp [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card, Fintype.card_subtype,
+    Nat.factorial_succ]
 
 /-- On a finite vertex set, the edit discrepancy is the number of edited injective triples
 divided by `|V|³`. -/
