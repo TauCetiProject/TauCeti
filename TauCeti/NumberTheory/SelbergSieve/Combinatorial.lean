@@ -11,7 +11,7 @@ public import Mathlib.NumberTheory.SelbergSieve
 public import TauCeti.NumberTheory.SelbergSieve.RemainderMass
 import Mathlib.Data.ZMod.Basic
 import TauCeti.Data.Finset.Basic
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.NumberTheory.Divisors
 import TauCeti.NumberTheory.SelbergSieve.Legendre
 

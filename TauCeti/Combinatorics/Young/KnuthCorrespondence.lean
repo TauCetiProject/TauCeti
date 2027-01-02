@@ -108,6 +108,18 @@ theorem robinsonSchenstedKnuth_fst (ws : List (α × β)) :
   | nil => simp
   | append_singleton ws w ih => simp [ih]
 
+/-- The recording tableau of a list of pairs is built from the top word and the recording word of
+the bottom word: each top letter is appended to the row given by the corresponding letter of the
+recording word. -/
+theorem _root_.List.robinsonSchenstedKnuth_snd_eq_foldl (ws : List (α × β)) :
+    (robinsonSchenstedKnuth ws).2 =
+      ((ws.map Prod.fst).zip (robinsonSchensted (ws.map Prod.snd)).2).foldl
+        (fun Q p => appendToRow p.1 p.2 Q) [] := by
+  induction ws using reverseRecOn with
+  | nil => simp
+  | append_singleton ws w ih =>
+    simp [robinsonSchenstedKnuth_fst, ih, zip_append]
+
 /-- The insertion tableau is a tableau. -/
 theorem isTableauRows_robinsonSchenstedKnuth_fst (ws : List (α × β)) :
     (robinsonSchenstedKnuth ws).1.IsTableauRows := by
@@ -136,11 +148,7 @@ theorem length_getD_robinsonSchenstedKnuth_fst (ws : List (α × β)) (i : ℕ) 
   | nil => simp
   | append_singleton ws w ih =>
     rw [robinsonSchenstedKnuth_append_singleton, length_getD_rowInsert,
-      getD_appendToRow _ (rowInsertIndex_le_length_snd ws w.2)]
-    split_ifs with h
-    · subst h
-      rw [length_append, length_singleton, ih]
-    · rw [Nat.add_zero, ih]
+      length_getD_appendToRow _ (rowInsertIndex_le_length_snd ws w.2), ih]
 
 /-- **The insertion tableau has the bottom letters as entries.** -/
 theorem flatten_robinsonSchenstedKnuth_fst_perm (ws : List (α × β)) :
@@ -475,7 +483,8 @@ theorem exists_robinsonSchenstedKnuth_eq_iff {p : List (List β) × List (List �
     rw [← hn, hperm.length_eq, length_append, length_singleton]
     omega
   obtain ⟨ws, hws, hrsk⟩ := ih _ hlen' _ _ (hP.reverseRowInsert hcornerP)
-    (hQ.dropLastOfRow hcornerQ) (length_getD_reverseRowInsert_fst hP hshape hcornerQ) rfl
+    (hQ.dropLastOfRow hcornerQ)
+    (length_getD_reverseRowInsert_eq_length_getD_dropLastOfRow hP hshape hcornerQ) rfl
   refine ⟨ws ++ [(a, b)], sortedLE_map_toLex_append_singleton_of_forall hws
     (fun x hx => hmax x (hperm.symm.subset (mem_append_left [a] (by rwa [hrsk] at hx))))
     fun i hi => ?_, ?_⟩

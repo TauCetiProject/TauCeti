@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.RingTheory.Ideal.Maps
-public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
+public import TauCeti.Algebra.Module.GradedModule.Opposite
+public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Grading
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
@@ -26,9 +28,15 @@ finiteness condition nor that `P` is homogeneous.
 ## Main definitions
 
 * `TauCeti.OddPrimeSteenrodAlgebra.augmentationIdeal`: the augmentation ideal.
+* `TauCeti.OddPrimeSteenrodAlgebra.instModuleZMod`: the field `𝔽_p` as an `A`-module.
 
 ## Main results
 
+* `TauCeti.OddPrimeSteenrodAlgebra.op_smul_eq_zero_of_mem_grading`: a right module killed by the
+  augmentation ideal is killed by every element of nonzero degree.
+* `TauCeti.OddPrimeSteenrodAlgebra.instGradedSMulTrivialGradingRestrictScalarsCounit`: a vector
+  space over `𝔽_p`, regarded as a right `A`-module through the augmentation and placed in degree
+  zero, is a graded right `A`-module.
 * `TauCeti.OddPrimeSteenrodAlgebra.toAddSubgroup_augmentationIdeal_smul`,
   `TauCeti.OddPrimeSteenrodAlgebra.augmentationIdeal_smul_induction_on`: the elements of `I • P`
   are the sums of elements `β x` and `P^i x` with `i > 0` and `x ∈ P`, and the resulting induction
@@ -42,6 +50,26 @@ public section
 namespace TauCeti.OddPrimeSteenrodAlgebra
 
 variable (p : ℕ) [Fact p.Prime] {N : Type*} [AddCommGroup N] [Module (OddPrimeSteenrodAlgebra p) N]
+
+/-- The field `𝔽_p` is a module over the mod `p` Steenrod algebra through the augmentation. -/
+noncomputable instance instModuleZMod : Module (OddPrimeSteenrodAlgebra p) (ZMod p) :=
+  Module.compHom _ (counit (p := p)).toRingHom
+
+variable {p} in
+/-- The mod `p` Steenrod algebra acts on `𝔽_p` through its augmentation. -/
+theorem smul_zmod_def (a : OddPrimeSteenrodAlgebra p) (x : ZMod p) : a • x = counit a * x :=
+  (rfl)
+
+/-- The Bockstein acts on `𝔽_p` by zero. -/
+@[simp]
+theorem bockstein_smul_zmod (x : ZMod p) : (bockstein : OddPrimeSteenrodAlgebra p) • x = 0 := by
+  simp [smul_zmod_def]
+
+/-- The reduced powers of positive degree act on `𝔽_p` by zero. -/
+@[simp]
+theorem reducedPower_smul_zmod {i : ℕ} (hi : i ≠ 0) (x : ZMod p) :
+    (reducedPower i : OddPrimeSteenrodAlgebra p) • x = 0 := by
+  simp [smul_zmod_def, hi]
 
 /-- The augmentation ideal of the mod `p` Steenrod algebra, the kernel of `counit`. -/
 noncomputable def augmentationIdeal : Ideal (OddPrimeSteenrodAlgebra p) :=
@@ -58,6 +86,24 @@ theorem mem_augmentationIdeal_iff {a : OddPrimeSteenrodAlgebra p} :
 /-- The augmentation ideal is two-sided. -/
 instance : (augmentationIdeal p).IsTwoSided :=
   inferInstanceAs (RingHom.ker counit.toRingHom).IsTwoSided
+
+/-- On a right module over the mod `p` Steenrod algebra killed by the augmentation ideal, every
+element of nonzero degree acts by zero. -/
+theorem op_smul_eq_zero_of_mem_grading {K : Type*} [Zero K] [SMul (OddPrimeSteenrodAlgebra p)ᵐᵒᵖ K]
+    (hK : ∀ a ∈ augmentationIdeal p, ∀ x : K, MulOpposite.op a • x = 0) :
+    ∀ i ≠ 0, ∀ a ∈ grading p i, ∀ x : K, MulOpposite.op a • x = 0 :=
+  fun _ hi a ha ↦ hK a (mem_augmentationIdeal_iff.2 (counit_eq_zero_of_mem_grading hi ha))
+
+/-- A vector space `V` over `𝔽_p`, regarded as a right module over the mod `p` Steenrod algebra `A`
+through the augmentation `A → 𝔽_p`, is a graded right `A`-module when placed in degree zero. -/
+instance instGradedSMulTrivialGradingRestrictScalarsCounit (V : ModuleCat (ZMod p)ᵐᵒᵖ)
+    [Module (ZMod p) ((ModuleCat.restrictScalars (counit (p := p)).toRingHom.op).obj V)] :
+    SetLike.GradedSMul (InternalGrading.ofDecomposition (grading p)).opposite.piece
+      (InternalGrading.ofDecomposition (trivialGrading (ZMod p)
+        ((ModuleCat.restrictScalars (counit (p := p)).toRingHom.op).obj V))).piece :=
+  gradedSMul_trivialGrading_of_smul_eq_zero fun _ hi _ ha _ ↦
+    ModuleCat.restrictScalars.smul_eq_zero_of_map_eq_zero
+      (by simp [counit_eq_zero_of_mem_grading hi ha]) _
 
 /-- The Bockstein lies in the augmentation ideal. -/
 theorem bockstein_mem_augmentationIdeal : bockstein ∈ augmentationIdeal p := by

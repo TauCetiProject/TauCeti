@@ -17,6 +17,7 @@ import Mathlib.Data.Set.Pointwise.Support
 import Mathlib.LinearAlgebra.FixedSubmodule
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.RepresentationTheory.Rep.Basic
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Quotient
 
 /-!
@@ -103,6 +104,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.mem_invariants_comp_subtype_iff`,
   `Representation.invariants_comp_subtype_antitone`, `Representation.map_invariants_comp_subtype`:
   invariants of subgroups, their monotonicity, and their transport under conjugation.
+* `Representation.conj_apply_mem_invariants_comp_subtype`: conjugating an operator with image in the
+  invariants of `H` by `ρ g` gives one with image in the invariants of `g H g⁻¹`.
 * `Representation.invariantsConjLinearEquiv` restricts the action of `g` to an equivalence
   from the `U`-invariants to the `gUg⁻¹`-invariants. The forward and inverse actions on
   vectors are `ρ g` and `ρ g⁻¹`, as given by `Representation.invariantsConjLinearEquiv_apply`
@@ -111,6 +114,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
   to any subgroup, are the whole module.
 * `Representation.le_stabilizer_ofMulAction`
 * `Representation.mem_stabilizer_dual_iff`, `Representation.le_stabilizer_dual`
+* `Representation.apply_out_mk_of_le_stabilizer`: for a subgroup `H` fixing `v`, the vector `ρ g v`
+  is the value at the chosen representative of `g H`.
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
   `Representation.range_orbitMap`, `Representation.range_orbitMap_eq_of_mem_range`,
   `Representation.range_orbitMap_eq_singleton_of_forall`,
@@ -463,6 +468,14 @@ theorem map_invariants_comp_subtype (g : G) (H : Subgroup G) :
     exact Subgroup.mem_map.2 ⟨g * h * g⁻¹, hw (Subgroup.mem_map.2 ⟨h, hh, rfl⟩), by
       simp [mul_assoc]⟩
 
+/-- If an operator `T` has image in the invariants of a subgroup `H`, then its conjugate
+`ρ g ∘ T ∘ ρ g⁻¹` has image in the invariants of `g H g⁻¹`. -/
+theorem conj_apply_mem_invariants_comp_subtype {H : Subgroup G} {T : Module.End A V}
+    (hT : ∀ v, T v ∈ invariants (ρ.comp H.subtype)) (g : G) (v : V) :
+    (ρ g ∘ₗ T ∘ₗ ρ g⁻¹) v ∈ invariants (ρ.comp (H.map (MulAut.conj g)).subtype) := by
+  rw [← map_invariants_comp_subtype]
+  exact Submodule.mem_map_of_mem (hT (ρ g⁻¹ v))
+
 /-- The action of `g` on a representation `ρ` identifies the `U`-invariants with the
 `gUg⁻¹`-invariants, with inverse induced by the action of `g⁻¹`. -/
 noncomputable def invariantsConjLinearEquiv (ρ : Representation A G V) (U : Subgroup G)
@@ -601,6 +614,14 @@ theorem range_orbitMap_eq_of_mem_range {w : V} (hw : w ∈ Set.range (ρ.orbitMa
   -- `ρ h (ρ g v) = ρ (h g) v`, and `ρ h v = ρ (h g⁻¹) (ρ g v)`.
   refine Set.ext fun u ↦ ⟨fun ⟨h, hh⟩ ↦ ⟨h * g, ?_⟩, fun ⟨h, hh⟩ ↦ ⟨h * g⁻¹, ?_⟩⟩ <;>
     rw [← hh] <;> simp [← mul_apply_eq_comp, ← map_mul]
+
+variable {v} in
+/-- For a subgroup `H` fixing `v`, the vector `ρ g v` can be computed at the chosen representative
+of the coset `g H`. -/
+theorem apply_out_mk_of_le_stabilizer {H : Subgroup G} (hv : H ≤ ρ.stabilizer v) (g : G) :
+    ρ (g : G ⧸ H).out v = ρ g v :=
+  QuotientGroup.apply_out_mk (f := fun x ↦ ρ x v) (fun x k hk ↦ by
+    rw [map_mul, mul_apply_eq_comp, mem_stabilizer.1 (hv hk)]) g
 
 /-- The sum over the orbit of `v` is the sum over the cosets of its stabilizer. -/
 theorem finsum_mem_range_eq_finsum_out :

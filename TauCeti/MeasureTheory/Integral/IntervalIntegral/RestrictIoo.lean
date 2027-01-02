@@ -10,6 +10,9 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+-- Non-public: Lebesgue measure on `ℝ` is invariant under negation, in the reflection proofs only.
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Interval integrals for Lebesgue measure restricted to an interval
@@ -18,6 +21,8 @@ Functions of time on an interval `(a, b)` are often only given as elements of `L
 measure restricted to `(a, b)`. This file relates such data to interval integrals over subintervals
 `[s, t]` of `[a, b]`:
 
+* `TauCeti.intervalIntegral_restrict_of_uIoc_subset`: restricting a measure on `ℝ` to a set that
+  contains `Ι s t` does not change the interval integral over `s..t`;
 * `TauCeti.setIntegral_Ioo_eq_intervalIntegral`: on a subinterval `(s, t)`, integrals for the
   restricted measure are interval integrals;
 * `TauCeti.intervalIntegrable_of_integrable_restrict_Ioo`: integrability on `(a, b)` gives
@@ -41,7 +46,12 @@ measure restricted to `(a, b)`. This file relates such data to interval integral
 * `TauCeti.measurePreserving_add_right_restrict_Ioo` and
   `TauCeti.tendsto_add_right_nhdsGT_inf_ae`: translation in time maps Lebesgue measure on
   `(a - c, b - c)` to Lebesgue measure on `(a, b)`, and right neighbourhoods of `a - c` to right
-  neighbourhoods of `a`, outside null sets.
+  neighbourhoods of `a`, outside null sets;
+* `TauCeti.measurePreserving_sub_left_restrict_Ioo` and
+  `MeasureTheory.IntegrableOn.comp_sub_left_Ioo`: the reflection `y ↦ c - y` maps Lebesgue measure
+  on `(c - b, c - a)` to Lebesgue measure on `(a, b)`, and so preserves integrability;
+  `TauCeti.measurePreserving_add_sub_restrict_Ioo` and `MeasureTheory.IntegrableOn.comp_add_sub_Ioo`
+  are the case of the reflection `y ↦ a + b - y` of `(a, b)` onto itself.
 -/
 
 public section
@@ -50,6 +60,14 @@ open MeasureTheory Set Filter Topology
 open scoped ENNReal Interval
 
 namespace TauCeti
+
+/-- The interval integral over `s..t` does not change when the measure is restricted to a set
+containing `Ι s t`, for instance to an order-connected set containing `s` and `t`. -/
+theorem intervalIntegral_restrict_of_uIoc_subset {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {μ : Measure ℝ} {I : Set ℝ} {s t : ℝ} (h : Ι s t ⊆ I) (g : ℝ → F) :
+    ∫ r in s..t, g r ∂μ.restrict I = ∫ r in s..t, g r ∂μ := by
+  simp only [intervalIntegral.intervalIntegral_eq_integral_uIoc,
+    Measure.restrict_restrict_of_subset h]
 
 variable {a b : ℝ}
 
@@ -177,6 +195,21 @@ theorem measurePreserving_add_right_restrict_Ioo (a b c : ℝ) :
     measurableSet_Ioo
   rwa [preimage_add_const_Ioo] at h
 
+/-- **Reflection.** The map `y ↦ c - y` sends Lebesgue measure on `(c - b, c - a)` to Lebesgue
+measure on `(a, b)`. -/
+theorem measurePreserving_sub_left_restrict_Ioo (a b c : ℝ) :
+    MeasurePreserving (c - ·) (volume.restrict (Ioo (c - b) (c - a)))
+      (volume.restrict (Ioo a b)) :=
+  volume.measurePreserving_sub_left_restrict c fun y ↦ by
+    rw [← preimage_const_sub_Ioo, mem_preimage]
+
+/-- **Reflection about the midpoint.** The map `y ↦ a + b - y` preserves Lebesgue measure on
+`(a, b)`. -/
+theorem measurePreserving_add_sub_restrict_Ioo (a b : ℝ) :
+    MeasurePreserving (a + b - ·) (volume.restrict (Ioo a b)) (volume.restrict (Ioo a b)) := by
+  simpa only [add_sub_cancel_left, add_sub_cancel_right] using
+    measurePreserving_sub_left_restrict_Ioo a b (a + b)
+
 /-- Translation by `c` maps right neighbourhoods of `a - c` to right neighbourhoods of `a`, outside
 null sets. -/
 theorem tendsto_add_right_nhdsGT_inf_ae (a c : ℝ) :
@@ -189,6 +222,25 @@ theorem tendsto_add_right_nhdsGT_inf_ae (a c : ℝ) :
     exact Set.mem_Ioi.2 (by linarith [Set.mem_Ioi.1 ht])
 
 end TauCeti
+
+namespace MeasureTheory
+
+/-- The reflection `y ↦ f (c - y)` of a function integrable on `(a, b)` is integrable on
+`(c - b, c - a)`. -/
+theorem IntegrableOn.comp_sub_left_Ioo {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    {f : ℝ → E} {a b : ℝ}
+    (hf : IntegrableOn f (Ioo a b)) (c : ℝ) :
+    IntegrableOn (fun y ↦ f (c - y)) (Ioo (c - b) (c - a)) :=
+  (TauCeti.measurePreserving_sub_left_restrict_Ioo a b c).integrable_comp_of_integrable hf
+
+/-- The reflection `y ↦ f (a + b - y)` of a function integrable on `(a, b)` is integrable on
+`(a, b)`. -/
+theorem IntegrableOn.comp_add_sub_Ioo {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    {f : ℝ → E} {a b : ℝ}
+    (hf : IntegrableOn f (Ioo a b)) : IntegrableOn (fun y ↦ f (a + b - y)) (Ioo a b) :=
+  (TauCeti.measurePreserving_add_sub_restrict_Ioo a b).integrable_comp_of_integrable hf
+
+end MeasureTheory
 
 namespace ContinuousLinearMap
 

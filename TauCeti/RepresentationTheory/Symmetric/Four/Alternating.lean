@@ -26,12 +26,12 @@ unity `ζ` in a commutative monoid `k` gives the linear character
 
 `L_ζ : A₄ →* kˣ`, `g ↦ ζ ^ κ(g)`,
 
-and distinct cube roots of unity give distinct characters. Let `ω ∈ ℂ` be the image of the cube
-root of unity `TauCeti.alternatingGroupFourOmega` under the distinguished embedding of the sixth
-cyclotomic integers into `ℂ`, that is `ω = exp (2πi/3)`. Then the characters of `L₁`, `L_ω`,
-`L_{ω²}` and of the restriction `T` of the standard representation of `S₄` are the four rows of
-the exact character table `TauCeti.alternatingGroupFourExactCharacterTable`, in its row and
-column order.
+and distinct cube roots of unity give distinct characters. For a commutative ring `k` and a
+ring homomorphism `f : TauCeti.Cyclotomic 6 →+* k`, let `ω = f TauCeti.alternatingGroupFourOmega`.
+Applying `f` to `TauCeti.alternatingGroupFourExactCharacterTable` gives the trace characters of
+`L₁`, `L_ω`, `L_{ω²}` and of the restriction `T` of the standard representation of `S₄`, in that
+order. Under the distinguished complex embedding `ω = exp (2πi/3)`, whereas in `ZMod 3` all
+three linear rows coincide.
 
 The two-dimensional irreducible representation `E` of `S₄`
 (`TauCeti.symmetricGroupFourTwoDimensionalRepresentation`) is the standard representation of
@@ -67,8 +67,8 @@ representation of `S₄`: `E` lies over `L_ζ` and `L_{ζ²}` through the eigenv
   on the class representatives `1, (01)(23), (012), (021)` of `A₄`.
 * `TauCeti.alternatingGroupFourLinearCharacter_injective`: distinct cube roots of unity give
   distinct linear characters.
-* `TauCeti.complexEmbedding_alternatingGroupFourExactCharacterTable`: the rows of the exact
-  character table of `A₄` are the characters of `L₁`, `L_ω`, `L_{ω²}` and `T`.
+* `RingHom.map_alternatingGroupFourExactCharacterTable`: the specialized ordinary rows of
+  `A₄` are the trace characters of `L₁`, `L_ω`, `L_{ω²}` and `T`.
 * `TauCeti.symmetricGroupFourTwoDimensionalRepresentation_apply_eigenvector`: `g ∈ A₄` acts on
   `v_ζ` by `L_ζ(g)`.
 * `TauCeti.alternatingGroupFourTwoDimensionalEquiv_symm_apply`: the inverse of the equivalence
@@ -178,44 +178,38 @@ end LinearCharacter
 
 section CharacterTable
 
-/-- **The exact character table of `A₄` is the table of `L₁`, `L_ω`, `L_{ω²}` and `T`.** Let `ω`
-be the image of the cube root of unity `TauCeti.alternatingGroupFourOmega = ζ₆²` under the pinned
-embedding `TauCeti.Cyclotomic.complexEmbedding` (which sends `ζ₆` to `exp (2πi/6)`). The rows of
-`TauCeti.alternatingGroupFourExactCharacterTable`, embedded in `ℂ`, are the characters of the
-linear characters `L₁`, `L_ω`, `L_{ω²}` and of the restriction `T` of the standard representation
-of `S₄`, evaluated at the class representatives `1, (01)(23), (012), (021)` of
-`TauCeti.alternatingGroupFourClassData`. -/
-theorem complexEmbedding_alternatingGroupFourExactCharacterTable (ω : rootsOfUnity 3 ℂ)
-    (hω : ((ω : ℂˣ) : ℂ) = Cyclotomic.complexEmbedding alternatingGroupFourOmega)
+/-- **Specializing the exact ordinary character table of `A₄`.** If `f` sends
+`TauCeti.alternatingGroupFourOmega = ζ₆²` to `ω`, the rows are the trace characters of
+`L₁`, `L_ω`, `L_{ω²}` and the restricted standard representation `T` at the representatives
+`1, (01)(23), (012), (021)` of `TauCeti.alternatingGroupFourClassData`. This is an equality
+of values, even when the rows are not distinct.
+
+Take `f := TauCeti.Cyclotomic.complexEmbedding` for the distinguished complex table:
+`TauCeti.complexEmbedding_alternatingGroupFourOmega` identifies `ω` with `exp (2πi/3)`,
+and `FDRep.character_ρ` identifies the last trace with the bundled character. -/
+theorem _root_.RingHom.map_alternatingGroupFourExactCharacterTable {k : Type*} [CommRing k]
+    (f : Cyclotomic 6 →+* k) (ω : rootsOfUnity 3 k)
+    (hω : ((ω : kˣ) : k) = f alternatingGroupFourOmega)
     (i j : AlternatingGroupFourClassIndex) :
-    Cyclotomic.complexEmbedding (alternatingGroupFourExactCharacterTable i j) =
+    f (alternatingGroupFourExactCharacterTable i j) =
       (![(Representation.ofLinearCharacter (alternatingGroupFourLinearCharacter 1)).character,
         (Representation.ofLinearCharacter (alternatingGroupFourLinearCharacter ω)).character,
         (Representation.ofLinearCharacter (alternatingGroupFourLinearCharacter (ω ^ 2))).character,
-        (alternatingGroupFourStandard ℂ).character] : Fin 4 → alternatingGroup (Fin 4) → ℂ)
+        Representation.character (alternatingGroupFourStandard k).ρ] :
+        Fin 4 → alternatingGroup (Fin 4) → k)
         (i.cast numClasses_alternatingGroupFourClassData)
         (alternatingGroupFourClassData.rep j) := by
-  have h3 : ((ω : ℂˣ) : ℂ) ^ 3 = 1 := (mem_rootsOfUnity' 3 _).1 ω.property
-  have h4 : (((ω : ℂˣ) : ℂ) ^ 2) ^ 2 = ((ω : ℂˣ) : ℂ) := by
-    rw [← pow_mul]
-    linear_combination ((ω : ℂˣ) : ℂ) * h3
-  have hrep (ζ : rootsOfUnity 3 ℂ) := alternatingGroupFourLinearCharacter_classData_rep ζ j
-  have hstd : (alternatingGroupFourStandard ℂ).character (alternatingGroupFourClassData.rep j) =
-      (((![3, -1, 0, 0] : Fin 4 → ℤ) (j.cast numClasses_alternatingGroupFourClassData)) : ℂ) :=
-    character_alternatingGroupFourStandard_rep ℂ j
-  have ht : alternatingGroupFourExactCharacterTable i j =
-      (!![1, 1, 1, 1;
-          1, 1, alternatingGroupFourOmega, alternatingGroupFourOmega ^ 2;
-          1, 1, alternatingGroupFourOmega ^ 2, alternatingGroupFourOmega;
-          3, -1, 0, 0] : Matrix (Fin 4) (Fin 4) (Cyclotomic 6))
-        (i.cast numClasses_alternatingGroupFourClassData)
-        (j.cast numClasses_alternatingGroupFourClassData) :=
-    alternatingGroupFourExactCharacterTable_apply i j
-  rw [ht]
+  have h4 : (((ω : kˣ) : k) ^ 2) ^ 2 = ((ω : kˣ) : k) := by
+    rw [← pow_mul, show 2 * 2 = 3 + 1 by rfl, pow_succ, (mem_rootsOfUnity' 3 _).mp ω.property,
+      one_mul]
+  refine (congrArg f (alternatingGroupFourExactCharacterTable_apply
+    (i.cast numClasses_alternatingGroupFourClassData : Fin 4)
+    (j.cast numClasses_alternatingGroupFourClassData : Fin 4))).trans ?_
   generalize i.cast numClasses_alternatingGroupFourClassData = i
   fin_cases i <;>
-    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val,
-      Representation.char_ofLinearCharacter, hrep, hstd] <;>
+    simp only [Fin.reduceFinMk, Matrix.cons_val, Representation.char_ofLinearCharacter,
+      alternatingGroupFourLinearCharacter_classData_rep,
+      character_alternatingGroupFourStandard_rep] <;>
     generalize j.cast numClasses_alternatingGroupFourClassData = j <;>
     fin_cases j <;> simp [map_ofNat, h4, ← hω]
 

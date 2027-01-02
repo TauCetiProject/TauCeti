@@ -137,10 +137,8 @@ private theorem finrank_residueField_tensor_le (ν : I →₀ ℕ) (p : PrimeSpe
         (p.asIdeal.ResidueField ⊗[𝓡] halfSerreGradedPiece D ν) ≤
       Module.finrank 𝓡 (halfIntegralPiece D ν) := by
   let κ := p.asIdeal.ResidueField
-  have hgen (i : I) :
-      IsGenericQuantumParameter (algebraMap 𝓡 κ (parameter : 𝓡) ^ D.symmetrizer i) :=
-    (isGenericQuantumParameter_apply_parameter (algebraMap 𝓡 κ)).pow (D.symmetrizer_pos i)
-  let e := TauCeti.halfSerreEquivHalf D (algebraMap 𝓡 κ (parameter : 𝓡)) hgen
+  let e := TauCeti.halfSerreEquivHalf D (algebraMap 𝓡 κ (parameter : 𝓡))
+    (isGenericQuantumParameter_algebraMap_parameter_pow_symmetrizer D κ)
   -- Over `κ`, the Serre presentation theorem identifies the piece with a word span of the half.
   have hmap : (TauCeti.halfSerreGradedPiece D (algebraMap 𝓡 κ (parameter : 𝓡)) ν).map
       e.toLinearEquiv.toLinearMap =
@@ -329,8 +327,8 @@ of the parameter, `K ⊗_R f_R ≅ f_K`, generator for generator. -/
 def halfIntegralFormBaseChangeEquiv :
     K ⊗[𝓡] halfIntegralForm D ≃ₐ[K] Half (cartanBraiding D v) (cartanBraiding_symm D v) :=
   (Algebra.TensorProduct.congr AlgEquiv.refl (halfSerreEquivHalfIntegralForm D).symm).trans
-    ((halfSerreBaseChangeEquiv D).trans (TauCeti.halfSerreEquivHalf D v fun i =>
-      (isGenericQuantumParameter_apply_parameter (algebraMap 𝓡 K)).pow (D.symmetrizer_pos i)))
+    ((halfSerreBaseChangeEquiv D).trans (TauCeti.halfSerreEquivHalf D v
+      (isGenericQuantumParameter_algebraMap_parameter_pow_symmetrizer D K)))
 
 /-- The specialization sends a pure tensor of an integral simple generator to the corresponding
 scaled simple generator. -/

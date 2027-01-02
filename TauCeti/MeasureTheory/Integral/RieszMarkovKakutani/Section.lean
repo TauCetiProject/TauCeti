@@ -309,13 +309,14 @@ private theorem exists_nhds_isRepOn [SecondCountableTopology B]
   let U := φ.source ∩ e.baseSet
   have hU : IsOpen U := φ.open_source.inter e.open_baseSet
   refine ⟨U, hU, ⟨mem_chart_source H x, hxe⟩, ?_, fun W hW hWU μ₁ μ₂ η₁ η₂ h₁ h₂ ↦ ?_⟩
-  · obtain ⟨Ω, ι, hι, hιU⟩ := φ.exists_isOpenEmbedding_range_eq hU inter_subset_left
+  · obtain ⟨Ω, -, hι, hιU⟩ := φ.exists_isOpenEmbedding_range_eq hU inter_subset_left
     obtain ⟨μ, η, hμc, hμK, hηm, hη, hrep, hsup⟩ := e.exists_local_apply_eq_integral_inner he hι
       (hιU ▸ inter_subset_right) hL
     rw [hιU] at hμc hμK hrep hsup
     exact ⟨μ, η, hμc, ⟨hμK, hηm, hη, hrep⟩, hsup⟩
-  · obtain ⟨Ω, ι, hι, hιW⟩ := φ.exists_isOpenEmbedding_range_eq hW (hWU.trans inter_subset_left)
-    have hWe : range ι ⊆ e.baseSet := hιW ▸ hWU.trans inter_subset_right
+  · obtain ⟨Ω, -, hι, hιW⟩ := φ.exists_isOpenEmbedding_range_eq hW (hWU.trans inter_subset_left)
+    have hWe : range ((Ω : Set H).domRestrict φ.symm) ⊆ e.baseSet :=
+      hιW ▸ hWU.trans inter_subset_right
     rw [← hιW] at h₁ h₂ ⊢
     exact e.restrict_eq_and_ae_eq_of_local_apply_eq_integral_inner he hι hWe h₁.finite h₂.finite
       h₁.meas h₂.meas h₁.norm h₂.norm h₁.rep h₂.rep

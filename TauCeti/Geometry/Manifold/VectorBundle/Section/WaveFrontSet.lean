@@ -89,7 +89,9 @@ notions of microlocal regularity on bundles (`TauCeti.BundleTest.isMicrolocallyA
   reflects the wave front set of a distribution (`Distribution.waveFrontSet_conj`). That of a
   complex functional need not be.
 * `TauCeti.BundleTest.waveFrontSet_add_subset`, `TauCeti.BundleTest.waveFrontSet_smul`: the wave
-  front set of a sum lies in the union, and nonzero scalar multiples do not change it.
+  front set of a sum lies in the union, and nonzero scalar multiples do not change it. Nor does
+  adding a functional with empty wave front set
+  (`TauCeti.BundleTest.waveFrontSet_eq_of_waveFrontSet_sub_eq_empty`).
 * `TauCeti.BundleTest.isMicrolocallySmoothAt_of_notMem_dsupport`,
   `TauCeti.BundleTest.waveFrontSet_subset_dsupport`: on a manifold without boundary, `T` is
   microlocally smooth over every point outside its support, so the wave front set lies over the
@@ -398,6 +400,12 @@ theorem waveFrontSet_neg (T : BundleTest I F V →L_c[ℝ] 𝕜) :
 theorem waveFrontSet_sub_subset (S T : BundleTest I F V →L_c[ℝ] 𝕜) :
     waveFrontSet I (S - T) ⊆ waveFrontSet I S ∪ waveFrontSet I T :=
   microlocalSingularSet_sub_subset isInvariantMicrolocalRegularity_isMicrolocallySmoothAt S T
+
+/-- Functionals whose difference has empty wave front set have the same wave front set. -/
+theorem waveFrontSet_eq_of_waveFrontSet_sub_eq_empty {S T : BundleTest I F V →L_c[ℝ] 𝕜}
+    (h : waveFrontSet I (S - T) = ∅) : waveFrontSet I S = waveFrontSet I T :=
+  microlocalSingularSet_eq_of_microlocalSingularSet_sub_eq_empty
+    isInvariantMicrolocalRegularity_isMicrolocallySmoothAt h
 
 /-- On a manifold without boundary, a functional is microlocally smooth at every covector over a
 point outside its support. -/
@@ -788,7 +796,7 @@ theorem forall_isMicrolocallySmoothAt_chartComponent_iff {T : BundleTest I ℂ V
   constructor
   · intro h
     have h' (v : ℂ) : (t.chartComponent c hc hct T v).IsMicrolocallySmoothAt y (-η) := by
-      rw [← isMicrolocallySmoothAt_conj_iff, mapCLM_conj_chartComponent]
+      rw [← isMicrolocallySmoothAt_conj_iff, mapCLM_conj_chartComponent _ _ _ _ (by simp)]
       exact h v
     rw [complexChartComponent_def]
     exact ⟨(h 1).add ((h Complex.I).smul _), (h' 1).add ((h' Complex.I).smul _)⟩

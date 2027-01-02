@@ -120,9 +120,7 @@ theorem δ_app_pullbackSections_pencilSection {Z : Scheme.{u}} (g : Z ⟶ Y)
     ((F₂).obj L.obj) ((F₁).obj (𝒯).obj)).app (g ⁻¹ᵁ ⊤)
     (g.pullbackSections (((F₂).obj L.obj) ⊗ ((F₁).obj (𝒯).obj)) ⊤
     (tmulRight ((F₂).obj L.obj) e t)) = _
-  rw [← g.pullbackSectionsLE_self _ ⊤, g.δ_app_pullbackSectionsLE_tmulRight]
-  exact congrArg₂ (fun a b ↦ tmulRight _ a b)
-    (g.pullbackSectionsLE_self _ ⊤ e) (g.pullbackSectionsLE_self _ ⊤ t)
+  exact g.δ_app_pullbackSections_tmulRight _ _ e t
 
 private def pencilPullbackIso {Z T : Scheme.{u}} (L : InvertibleSheaf X)
     {g : Z ⟶ Y} {q : Z ⟶ T} {a : T ⟶ projectiveLine k} {v : Z ⟶ X}
@@ -492,8 +490,7 @@ theorem isFiniteLocallyFreeOfDegree_pencilIdeal [IsProper f] [SmoothOfRelativeDi
   refine Scheme.IdealSheafData.isFiniteLocallyFreeOfDegree_iff.mpr
     ⟨inferInstance, inferInstance, funext fun x ↦ ?_⟩
   let y := IsLocalRing.closedPoint ((projectiveLine k).residueField x)
-  exact (congrArg q.finrank ((projectiveLine k).fromSpecResidueField_apply x y).symm).trans
-    ((q.finrank_pullback_snd ((projectiveLine k).fromSpecResidueField x) y).symm.trans (hlen x))
+  exact (q.finrank_fiberToSpecResidueField x y).symm.trans (hlen x)
 
 /-- The Hilbert family of the zero schemes of the sections in a pencil. -/
 def pencilHilbertPoint [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyIntegral f]

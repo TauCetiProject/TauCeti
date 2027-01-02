@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.BirkhoffGuenther
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Block.Gauge
+import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 
 /-!
 # Formal trivialization of integral-slope meromorphic q-difference systems

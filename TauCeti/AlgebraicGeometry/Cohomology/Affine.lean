@@ -70,6 +70,7 @@ induction on the number of members.
 public section
 
 open CategoryTheory Limits TauCeti.CategoryTheory
+open TauCeti.CategoryTheory.Limits
 
 universe u
 
@@ -176,8 +177,8 @@ private lemma quasiIso_cechAugmentation_finset {ι : Type u} (V : ι → X.Opens
     exact quasiIso_cechAugmentation_prod_of_hom _ isTerminalTop _ Y
       (i₀ := ⟨a, Finset.mem_singleton_self a⟩) (homOfLE (by simpa using hYs))
   | cons a s ha _ ih =>
-    obtain ⟨V₁, hV₁, hYV₁, hV₁s⟩ := hU.exists_mem_range_basicOpen_le_sup hY (hV a) V hV s
-      (by simpa [Finset.sup_cons] using hYs)
+    obtain ⟨V₁, hV₁, hYV₁, hV₁s⟩ := hU.exists_mem_range_basicOpen_le_sup (A := V a)
+      (V := s.sup V) hY (by simpa [Finset.sup_cons] using hYs)
     let F := (SheafOfModules.toSheaf X.ringCatSheaf).obj M
     let W : Finset.cons a s ha → X.Opens := fun i ↦ V i
     let W' : s → X.Opens := fun i ↦ V i
@@ -189,16 +190,14 @@ private lemma quasiIso_cechAugmentation_finset {ι : Type u} (V : ι → X.Opens
       rw [CompleteLattice.prod_eq_inf]
       exact Scheme.inf_mem_range_basicOpen _ hY _ hV₁
     -- restricting to `T 1` and then to `Y` is restricting to `Y ∩ T 1`
-    let e := Functor.isoWhiskerRight (NatIso.op (prod.functorLeftComp Y (T 1))) F.obj
+    let e := prod.restrictionIso Y (T 1) F.obj
     refine (quasiIso_cechAugmentation_iff_of_fin_two_of_quasiIso_prod isTerminalTop
       ((prod.functor.obj Y).op ⋙ F.obj) T W (fun n b ↦ ?_)
       (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ (T 0) (i₀ := ⟨a, ha'⟩) (𝟙 _)) ?_
       (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ (T 0 ⨯ T 1) (i₀ := ⟨a, ha'⟩)
         prod.fst)).2 (quasiIso_cechAugmentation_fin_two M hU hY T hT hYV₁)
     · -- the two-member cover, restricted to a finite intersection of members of `W`
-      have e' : (prod.functor.obj (∏ᶜ fun j ↦ W (b j))).op ⋙ (prod.functor.obj Y).op ⋙ F.obj ≅
-          (prod.functor.obj (Y ⨯ ∏ᶜ fun j ↦ W (b j))).op ⋙ F.obj :=
-        Functor.isoWhiskerRight (NatIso.op (prod.functorLeftComp Y (∏ᶜ fun j ↦ W (b j)))) F.obj
+      let e' := prod.restrictionIso Y (∏ᶜ fun j ↦ W (b j)) F.obj
       exact (quasiIso_cechAugmentation_iff_of_iso T isTerminalTop _ e').2
         (quasiIso_cechAugmentation_fin_two M hU (Topology.prod_pi_mem_of_inf_mem (U := W)
           Scheme.inf_mem_range_basicOpen (fun i ↦ hV i) hY n b) T hT
@@ -208,7 +207,7 @@ private lemma quasiIso_cechAugmentation_finset {ι : Type u} (V : ι → X.Opens
         ((prod.functor.obj (T 1)).op ⋙ (prod.functor.obj Y).op ⋙ F.obj) W' (fun n b ↦ ?_)
         (fun n b ↦ ?_)).2 ?_
       · exact (quasiIso_cechAugmentation_iff_of_iso _ _ _ (Functor.isoWhiskerLeft _ e ≪≫
-          Functor.isoWhiskerRight (NatIso.op (prod.functorLeftComp _ _)) F.obj)).2
+          prod.restrictionIso _ _ F.obj)).2
           (ih _ (Topology.prod_pi_mem_of_inf_mem (U := W) Scheme.inf_mem_range_basicOpen
             (fun i ↦ hV i) hYT₁ n b) ((leOfHom (prod.fst ≫ prod.snd)).trans hV₁s))
       · exact quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ _

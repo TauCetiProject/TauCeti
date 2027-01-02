@@ -35,9 +35,13 @@ Let `C` be a CW complex relative to `D` in `X`, and let `f : X → Y` be a map.
   and the same finiteness properties (`Topology.IsClosedEmbedding.finite_relCWComplex` and its
   siblings). For an absolute CW complex, the base is `f '' ∅ = ∅`, and
   `Topology.RelCWComplex.toCWComplex` turns the result into an absolute CW complex.
-
 In both cases the two spaces lie in a common universe, since the cells of a CW complex are indexed
 by types in the universe of its ambient space.
+
+In the other direction, a complex can be read in a subspace containing it. When `C` is
+finite-dimensional, `X` is Hausdorff and `C ⊆ A` with `A` nonempty, the preimages of `C` and `D` in
+the subspace `A` form a finite-dimensional relative CW complex with the same cells and
+characteristic maps (`Topology.RelCWComplex.exists_relCWComplex_preimage_subtypeVal`).
 
 ## References
 
@@ -379,3 +383,53 @@ lemma finite_relCWComplex [RelCWComplex.Finite C] :
   IsEmbedding.finite_relCWComplex _ _ _ _ _ _ _
 
 end Topology.IsClosedEmbedding
+
+namespace Topology.RelCWComplex
+
+variable {X : Type u} [TopologicalSpace X]
+
+/-- **A relative CW complex read in a subspace containing it.** Let `C` be a finite-dimensional CW
+complex relative to `D` in a Hausdorff space `X`, and let `A` be a nonempty subset of `X` containing
+`C`. Then the preimages of `C` and `D` in the subspace `A` form a finite-dimensional relative CW
+complex, with the same cells and characteristic maps. -/
+theorem exists_relCWComplex_preimage_subtypeVal [T2Space X] {C D : Set X} [RelCWComplex C D]
+    [RelCWComplex.FiniteDimensional C] {A : Set X} (hCA : C ⊆ A) (hA : A.Nonempty) :
+    ∃ (_ : RelCWComplex (Subtype.val ⁻¹' C : Set A) (Subtype.val ⁻¹' D))
+      (_ : RelCWComplex.FiniteDimensional (Subtype.val ⁻¹' C : Set A))
+      (ε : ∀ m, cell (Subtype.val ⁻¹' C : Set A) m ≃ cell C m),
+      ∀ m j, ∀ z ∈ closedBall (0 : Fin m → ℝ) 1,
+        (map (C := (Subtype.val ⁻¹' C : Set A)) m j z).val = map m (ε m j) z := by
+  classical
+  obtain ⟨a₀, ha₀⟩ := hA
+  -- Transport the complex along a retraction of sets `r : X → A`, which is an embedding on `C`.
+  let r : X → A := fun b ↦ if h : b ∈ A then ⟨b, h⟩ else ⟨a₀, ha₀⟩
+  have hr (a : A) : r a = a := dite_eq_left a.property
+  have hr' {b : X} (hb : b ∈ A) : (r b : X) = b := congrArg Subtype.val (hr ⟨b, hb⟩)
+  have himage : r '' C = Subtype.val ⁻¹' C := by
+    ext a
+    exact ⟨fun ⟨b, hb, hba⟩ ↦ by rw [mem_preimage, ← hba, hr' (hCA hb)]; exact hb,
+      fun ha ↦ ⟨a, ha, hr a⟩⟩
+  have hemb : IsEmbedding (C.domRestrict r) :=
+    (funext fun x ↦ hr ⟨x, hCA x.property⟩ : C.domRestrict r = inclusion hCA) ▸ .inclusion hCA
+  have hclC : IsClosed C := RelCWComplex.isClosed (C := C) (D := D)
+  have hclD : IsClosed (Subtype.val ⁻¹' D : Set A) :=
+    (RelCWComplex.isClosedBase C).preimage continuous_subtypeVal
+  have hpre : r ⁻¹' (Subtype.val ⁻¹' D) ∩ C = D := by
+    ext b
+    refine ⟨fun ⟨hb, hbC⟩ ↦ hr' (hCA hbC) ▸ hb, fun hb ↦ ⟨?_, base_subset_complex hb⟩⟩
+    rw [mem_preimage, mem_preimage, hr' (hCA (base_subset_complex hb))]
+    exact hb
+  have hcl : closure (r '' (C \ D)) ⊆ r '' C :=
+    closure_minimal (image_mono sdiff_subset)
+      (himage ▸ hclC.preimage continuous_subtypeVal)
+  have hC' : (Subtype.val ⁻¹' D ∪ r '' C : Set A) = Subtype.val ⁻¹' C := by
+    rw [himage]
+    exact union_eq_right.2 (preimage_mono base_subset_complex)
+  refine ⟨hemb.relCWComplex hclC subset_rfl hclD hpre hcl hC',
+    hemb.finiteDimensional_relCWComplex hclC subset_rfl hclD hpre hcl hC',
+    hemb.relCWComplexCellEquiv hclC subset_rfl hclD hpre hcl hC', fun m j z hz ↦ ?_⟩
+  refine (congrArg Subtype.val (congrFun
+    (hemb.coe_map_relCWComplex hclC subset_rfl hclD hpre hcl hC' m j) z)).trans ?_
+  exact hr' (hCA (closedCell_subset_complex _ _ (mem_image_of_mem _ hz)))
+
+end Topology.RelCWComplex

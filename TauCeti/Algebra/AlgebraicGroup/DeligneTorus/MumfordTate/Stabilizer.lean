@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Basic
+import TauCeti.Algebra.AlgebraicGroup.Representation.SubspaceStabilizer
 
 /-!
 # The subspaces stable under the Mumford–Tate group
@@ -39,10 +40,17 @@ stabilizes `W`, so does `h(S)`, which factors through the real extension of `MT(
 * `TauCeti.DeligneTorus.stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_eq_iSup_inf_hodgeComponent`:
   **`MT(h)` stabilizes `W` exactly when `ℂ ⊗ W` is the sum of its intersections with the
   `V^{p,q}`**, that is, in the `GL(V)` setting above, when `W` is a sub-Hodge structure.
+* `TauCeti.DeligneTorus.exists_finite_stabilizerHopfIdeal_eq_mumfordTateHopfIdeal`: when the
+  Mumford–Tate ideal is finitely generated, for instance when `H` is noetherian, **`MT(h)` is the
+  stabilizer of a single rational subspace of a finite-dimensional representation**, whose
+  complexification is the sum of its intersections with the Hodge components. The fixers of
+  finitely many Hodge tensors are in
+  `TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.HodgeTensor`.
 
 ## References
 
-* J. S. Milne, *Introduction to Shimura varieties*, §2, p. 31 (the aside after Definition 2.16).
+* J. S. Milne, *Introduction to Shimura varieties*, §2, p. 31 (the unnumbered aside on Mumford–Tate
+  groups after Aside 2.16).
 * P. Deligne, *Hodge cycles on abelian varieties* (notes by J. S. Milne), §3, pp. 24–25.
 -/
 
@@ -120,5 +128,24 @@ theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_eq_iSup_inf_hodgeCompone
   let _ := realComodule M h
   rw [stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff,
     Submodule.stabilizerHopfIdeal_eq_bot_iff_eq_iSup_inf_hodgeComponent]
+
+/-- **The Mumford–Tate group is the stabilizer of one subspace.** If the Mumford–Tate ideal of `h`
+is finitely generated, for instance if `H` is noetherian, there are a finite-dimensional
+representation `V` of `G`, inside the regular representation, and a rational subspace `W ≤ V`
+whose stabilizer in `G`, as a closed subgroup scheme, is `MT(h)`. The complexification of `W` is
+the sum of its intersections with the Hodge components of the representation of `S` on `V` defined
+by `h`. -/
+theorem exists_finite_stabilizerHopfIdeal_eq_mumfordTateHopfIdeal
+    (h : baseChange (K := ℝ) H ⟶ _root_.CommHopfAlgCat.of ℝ S)
+    (hfg : (mumfordTateHopfIdeal h).toIdeal.FG) :
+    ∃ V : Subcomodule ℚ H H, Module.Finite ℚ V ∧ ∃ W : Submodule ℚ V,
+      W.stabilizerHopfIdeal H = mumfordTateHopfIdeal h ∧
+        letI := realComodule V h
+        (W.baseChange ℝ).baseChange ℂ =
+          ⨆ pq : ℤ × ℤ, (W.baseChange ℝ).baseChange ℂ ⊓ hodgeComponent (ℝ ⊗[ℚ] V) pq.1 pq.2 := by
+  obtain ⟨V, hV, W, hW⟩ :=
+    (mumfordTateHopfIdeal h).exists_finite_subcomodule_stabilizerHopfIdeal_eq hfg
+  exact ⟨V, hV, W, hW,
+    (stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_eq_iSup_inf_hodgeComponent h W).mp hW.le⟩
 
 end TauCeti.DeligneTorus

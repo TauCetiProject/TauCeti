@@ -64,8 +64,7 @@ develops their theory.
   `EigenformAwayFromLevel.primitiveAssociate_eigenvalue`,
   `EigenformAwayFromLevel.mem_span_levelRaise_primitiveAssociate`: defining properties.
 * `EigenformAwayFromLevel.level_eq_conductor_and_coe_eq_primitiveAssociate`,
-  `EigenformAwayFromLevel.conductor_eq_and_coe_primitiveAssociate_eq_iff_exists_finset`,
-  `EigenformAwayFromLevel.conductor_eq_and_coe_primitiveAssociate_eq_iff_of_comp_unitsMap_eq`:
+  `EigenformAwayFromLevel.conductor_eq_and_coe_primitiveAssociate_eq_iff_exists_finset`:
   uniqueness and cross-level characterisation of equal primitive associates.
 * `Newform.conductor_toEigenformAwayFromLevel`,
   `EigenformAwayFromLevel.conductor_eq_self_iff_mem_cuspFormsNew`,
@@ -347,25 +346,6 @@ theorem eigenvalue_eq_of_coe_primitiveAssociate_eq [NeZero N] [NeZero M]
     f₁.eigenvalue n hnN = f₂.eigenvalue n hnM := by
   rw [← f₁.qExpansion_coeff_primitiveAssociate n hnN,
     ← f₂.qExpansion_coeff_primitiveAssociate n hnM, hcoe]
-
-/-- **Characterisation of equal primitive associates under compatible nebentypes.** When `f₁` and
-`f₂` have nebentypes agreeing modulo a common multiple `L` of their levels, they have equal
-conductors and equal primitive associates if and only if their prime eigenvalues agree outside a
-finite set. -/
-theorem conductor_eq_and_coe_primitiveAssociate_eq_iff_of_comp_unitsMap_eq
-    [NeZero N] [NeZero M] [NeZero L]
-    (f₁ : EigenformAwayFromLevel N k) (f₂ : EigenformAwayFromLevel M k)
-    (hNL : N ∣ L) (hML : M ∣ L)
-    (hχ : f₁.χ.comp (unitsMap hNL) = f₂.χ.comp (unitsMap hML)) :
-    (f₁.conductor = f₂.conductor ∧
-        ⇑f₁.primitiveAssociate.toCuspForm = ⇑f₂.primitiveAssociate.toCuspForm) ↔
-      ∃ S : Finset ℕ, ∀ (p : ℕ) (hp : p.Prime) (hpN : Nat.Coprime p N) (hpM : Nat.Coprime p M),
-        p ∉ S → f₁.eigenvalue ⟨p, hp.pos⟩ hpN = f₂.eigenvalue ⟨p, hp.pos⟩ hpM :=
-  ⟨fun h ↦ ⟨∅, fun p hp hpN hpM _ ↦
-    eigenvalue_eq_of_coe_primitiveAssociate_eq h.2 ⟨p, hp.pos⟩ hpN hpM⟩,
-   fun ⟨_, hS⟩ ↦
-    conductor_eq_and_coe_primitiveAssociate_eq_of_forall_notMem_prime_eigenvalue_eq f₁ f₂ hNL hML
-      hχ hS⟩
 
 /-- **Two good Hecke eigenforms whose good eigenvalues agree outside a finite set have the same
 conductor and primitive associate, with no nebentypus hypothesis.** -/

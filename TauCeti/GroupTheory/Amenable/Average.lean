@@ -10,7 +10,8 @@ public import TauCeti.GroupTheory.Amenable.Finite
 public import TauCeti.GroupTheory.Amenable.Foelner
 public import TauCeti.GroupTheory.Amenable.WeakStar
 public import TauCeti.MeasureTheory.Group.Foelner.AddContent
-import TauCeti.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Analysis.Normed.Group.FiniteSum
+import TauCeti.MeasureTheory.Group.Foelner.Count
 
 /-!
 # Averages over finite sets and amenability from Følner sets
@@ -96,15 +97,11 @@ theorem average_leftTranslation [DecidableEq G] (g : G) (f : UCB G) :
 theorem abs_average_leftTranslation_sub_le [DecidableEq G] (g : G) (f : UCB G) :
     |average F hF (UCB.leftTranslation g f) - average F hF f| ≤
       ‖f‖ * #((g⁻¹ • F) ∆ F) / #F := by
-  rw [average_leftTranslation, average_apply_eq_sum_div_card, average_apply_eq_sum_div_card,
-    card_smul_finset, ← sub_div, abs_div, Nat.abs_cast]
+  simp only [average_apply_eq_sum_div_card, UCB.leftTranslation_apply]
+  rw [← sub_div, abs_div, Nat.abs_cast, mul_comm ‖f‖, ← Real.norm_eq_abs]
   gcongr
-  -- The two sums differ only on `g⁻¹F \ F` and `F \ g⁻¹F`, where `|f| ≤ ‖f‖`.
-  have hbound (s : Finset G) : |∑ x ∈ s, (f : G →ᵇ ℝ) x| ≤ ‖f‖ * #s := by
-    simpa [mul_comm] using abs_sum_le_card_nsmul fun x (_ : x ∈ s) => UCB.abs_apply_le_norm f x
-  rw [← sum_sdiff_sub_sum_sdiff, symmDiff_def,
-    card_union_of_disjoint disjoint_sdiff_sdiff, Nat.cast_add, mul_add]
-  exact (abs_sub _ _).trans (add_le_add (hbound _) (hbound _))
+  exact norm_sum_mul_left_sub_sum_le
+    (fun x ↦ (Real.norm_eq_abs _).trans_le (UCB.abs_apply_le_norm f x)) F g⁻¹
 
 end Mean
 

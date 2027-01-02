@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClassifyingStack
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
+import TauCeti.CategoryTheory.Aut.Conjugation
 import TauCeti.CategoryTheory.Equivalence.Conj
 
 /-!
@@ -30,7 +32,7 @@ sheaf of points of `G` on the slice over `W` of the big fppf site of `S`
 torsor is trivial if and only if the scheme underlying it has a section over `W`
 (`TauCeti.GroupScheme.torsorPseudofunctor.nonempty_iso_trivial_iff_exists_section`), so the trivial
 torsor is isomorphic to `G_W` acting on itself
-(`TauCeti.GroupScheme.torsorPseudofunctor.nonempty_trivial_iso_regular`). Pullback of torsors is
+(`TauCeti.GroupScheme.torsorPseudofunctor.trivialIsoRegular`). Pullback of torsors is
 restriction of classes
 (`TauCeti.GroupScheme.torsorPseudofunctor.torsorClass_map`).
 
@@ -39,13 +41,21 @@ restriction of classes
 * `TauCeti.GroupScheme.torsorPseudofunctor.trivial`: the trivial torsor over `W`.
 * `TauCeti.GroupScheme.torsorPseudofunctor.autTrivialMulEquiv`: its automorphism group is the group
   of sections of `G` over `W`.
-* `TauCeti.GroupScheme.torsorPseudofunctor.mapTrivialIso`: its pullbacks are trivial.
+* `TauCeti.GroupScheme.torsorPseudofunctor.mapTrivialIso`: its pullbacks are trivial, compatibly
+  with composition (`TauCeti.GroupScheme.torsorPseudofunctor.isMapCompCompatible_mapTrivialIso`).
+* `TauCeti.GroupScheme.torsorPseudofunctor.trivialPoint`: the trivial torsors over the schemes
+  `Φ T`, for a functor `Φ` to schemes over `S`, as a point of the stack of torsors.
+* `TauCeti.GroupScheme.torsorPseudofunctor.map_map_comp_mapTrivialIso_hom_eq_iff`,
+  `TauCeti.GroupScheme.torsorPseudofunctor.map_map_asIso_hom_eq_iff`: comparison of pullbacks of
+  its automorphisms, in terms of the corresponding sections of `G`.
 * `TauCeti.GroupScheme.torsorPseudofunctor.torsorClass`: the class of a torsor in `H¹(W, G)`, which
   classifies torsors up to isomorphism
   (`TauCeti.GroupScheme.torsorPseudofunctor.torsorClass_eq_torsorClass_iff` and
   `TauCeti.GroupScheme.torsorPseudofunctor.torsorClass_surjective`).
 * `TauCeti.GroupScheme.torsorPseudofunctor.nonempty_iso_trivial_iff_exists_section`: a torsor is
   trivial if and only if it has a section.
+* `TauCeti.GroupScheme.torsorPseudofunctor.restrict_torsorClass_eq_one_iff_exists_lift`: the class
+  of a torsor becomes trivial along `a : W' ⟶ W` if and only if `a` lifts to the torsor.
 
 ## References
 
@@ -55,7 +65,7 @@ restriction of classes
 
 public section
 
-open CategoryTheory Opposite AlgebraicGeometry
+open CategoryTheory Limits Opposite AlgebraicGeometry
 open scoped MonObj
 
 universe u
@@ -133,6 +143,18 @@ lemma mapTrivialIso_def (a : W' ⟶ W) :
           (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over W)) :=
   (rfl)
 
+/-- **Pullback of the trivial torsor along a composite.** The identifications `mapTrivialIso` are
+compatible with the composition isomorphisms of `torsorPseudofunctor G`. -/
+theorem isMapCompCompatible_mapTrivialIso :
+    Stack.terminal.IsMapCompCompatible (K := torsorPseudofunctor G) (trivial G)
+      (mapTrivialIso G) :=
+  -- By definition, `torsorPseudofunctor G` is the transport along the equivalences
+  -- `torsorOverEquivalence`, and `trivial` and `mapTrivialIso` are the objects and isomorphisms of
+  -- the general statement.
+  Sheaf.isMapCompCompatible_torsorPseudofunctor_transport
+    (G := (Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G)
+    fun T ↦ torsorOverEquivalence.{u + 1} G T
+
 /-- **Pullback of automorphisms of the trivial torsor.** Under pullback along `a : W' ⟶ W`, with the
 pullback of the trivial torsor identified with the trivial torsor by `mapTrivialIso`, the
 automorphism given by a section `s` of `G` over `W` becomes the automorphism given by its
@@ -160,6 +182,97 @@ theorem autTrivialMulEquiv_autMulEquivOfIso_mapAut (a : W' ⟶ W) (φ : Aut (tri
   -- for the endomorphism `ψ` of the trivial torsor of points
   -- (`autTrivialMulEquiv_symm_apply_asIso_hom`).
   exact Equivalence.inverse_comp_comp_functor_map_conj _ _ _ _ _ _
+
+/-- **Pullback of automorphisms, as a criterion.** Let `φ` and `ψ` be automorphisms of the trivial
+torsors over `W` and `W'`. The pullback of `φ` along `a : W' ⟶ W` corresponds to `ψ` under
+`mapTrivialIso` if and only if the section of `G` given by `ψ` is the restriction along `a` of the
+section given by `φ`. -/
+theorem map_map_comp_mapTrivialIso_hom_eq_iff (a : W' ⟶ W) (φ : Aut (trivial G W))
+    (ψ : Aut (trivial G W')) :
+    ((torsorPseudofunctor G).map a.op.toLoc).toFunctor.map φ.asIso.hom ≫ (mapTrivialIso G a).hom =
+        (mapTrivialIso G a).hom ≫ ψ.asIso.hom ↔
+      a ≫ autTrivialMulEquiv G W φ = autTrivialMulEquiv G W' ψ := by
+  rw [← autTrivialMulEquiv_autMulEquivOfIso_mapAut, EmbeddingLike.apply_eq_iff_eq,
+    Aut.autMulEquivOfIso_eq_iff, Functor.mapAut_apply_asIso, Functor.mapIso_hom]
+
+/-- The pullbacks along `a : W' ⟶ W` of two automorphisms of the trivial torsor over `W` agree if
+and only if the sections of `G` that they correspond to have the same restriction along `a`. -/
+theorem map_map_asIso_hom_eq_iff (a : W' ⟶ W) (φ ψ : Aut (trivial G W)) :
+    ((torsorPseudofunctor G).map a.op.toLoc).toFunctor.map φ.asIso.hom =
+        ((torsorPseudofunctor G).map a.op.toLoc).toFunctor.map ψ.asIso.hom ↔
+      a ≫ autTrivialMulEquiv G W φ = a ≫ autTrivialMulEquiv G W ψ := by
+  rw [← autTrivialMulEquiv_autMulEquivOfIso_mapAut, ← autTrivialMulEquiv_autMulEquivOfIso_mapAut,
+    EmbeddingLike.apply_eq_iff_eq, EmbeddingLike.apply_eq_iff_eq, Aut.ext_iff, Iso.ext_iff,
+    Functor.mapAut_apply_asIso, Functor.mapAut_apply_asIso, Functor.mapIso_hom, Functor.mapIso_hom]
+
+/-! ### The trivial torsor as a point of the stack -/
+
+section Point
+
+universe v w
+
+open scoped Pseudofunctor.StrongTrans
+
+variable {C : Type w} [Category.{v} C] {Φ Ψ : C ⥤ Over S}
+
+variable (Φ) in
+-- Exposed so that the components of `trivialPointIso` can be stated.
+/-- **The trivial torsors as a point of the stack of torsors.** For a functor `Φ : C ⥤ Over S`, the
+trivial torsors over the schemes `Φ T` form a point of the pullback along `Φ` of the stack of
+torsors under `G`. -/
+@[expose]
+noncomputable def trivialPoint :
+    Stack.terminal.{u + 1, u} (C := C) ⟶ Φ.op.toPseudofunctor.comp (torsorPseudofunctor G) :=
+  Stack.terminal.pointComp Φ (isMapCompCompatible_mapTrivialIso G)
+
+/-- Over `T`, the point `trivialPoint G Φ` is the trivial torsor over `Φ T`. -/
+@[simp]
+lemma trivialPoint_app_toFunctor (T : LocallyDiscrete Cᵒᵖ) :
+    ((trivialPoint G Φ).app T).toFunctor =
+      (Functor.const _).obj (trivial G (Φ.obj T.as.unop)) :=
+  Stack.terminal.pointComp_app_toFunctor _ _ T
+
+/-- The naturality isomorphisms of `trivialPoint G Φ` are the inverses of the identifications
+`mapTrivialIso` of the pullbacks of trivial torsors. -/
+@[simp]
+lemma trivialPoint_naturality_hom_app {T T' : LocallyDiscrete Cᵒᵖ} (g : T ⟶ T')
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((trivialPoint G Φ).naturality g).hom.toNatTrans.app z =
+      (mapTrivialIso G (Φ.map g.as.unop)).inv :=
+  Stack.terminal.pointComp_naturality_hom_app _ _ g z
+
+/-- The inverses of the naturality isomorphisms of `trivialPoint G Φ` are the identifications
+`mapTrivialIso` of the pullbacks of trivial torsors. -/
+@[simp]
+lemma trivialPoint_naturality_inv_app {T T' : LocallyDiscrete Cᵒᵖ} (g : T ⟶ T')
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((trivialPoint G Φ).naturality g).inv.toNatTrans.app z =
+      (mapTrivialIso G (Φ.map g.as.unop)).hom :=
+  Stack.terminal.pointComp_naturality_inv_app _ _ g z
+
+/-- **Pullback of the trivial torsors along a natural transformation** `α : Ψ ⟶ Φ`: the pullbacks
+along the morphisms `α T` of the trivial torsors over the schemes `Φ T` are the trivial torsors over
+the schemes `Ψ T`. -/
+noncomputable def trivialPointIso (α : Ψ ⟶ Φ) :
+    trivialPoint G Φ ≫ (torsorPseudofunctor G).mapNatTrans (NatTrans.op α) ≅ trivialPoint G Ψ :=
+  Stack.terminal.pointCompIso _ α
+
+/-- The components of `trivialPointIso` are the identifications `mapTrivialIso`. -/
+@[simp]
+lemma trivialPointIso_hom_as_app_toNatTrans_app (α : Ψ ⟶ Φ) (T : LocallyDiscrete Cᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((trivialPointIso G α).hom.as.app T).toNatTrans.app z =
+      (mapTrivialIso G (α.app T.as.unop)).hom := (rfl)
+
+/-- The components of the inverse of `trivialPointIso` are the inverses of the identifications
+`mapTrivialIso`. -/
+@[simp]
+lemma trivialPointIso_inv_as_app_toNatTrans_app (α : Ψ ⟶ Φ) (T : LocallyDiscrete Cᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((trivialPointIso G α).inv.as.app T).toNatTrans.app z =
+      (mapTrivialIso G (α.app T.as.unop)).inv := (rfl)
+
+end Point
 
 /-! ### Classification by nonabelian cohomology -/
 
@@ -213,43 +326,60 @@ theorem torsorClass_eq_one_iff (P : (torsorPseudofunctor G).obj (.mk (op W))) :
     torsorClass G P = 1 ↔ Nonempty (P ≅ trivial G W) := by
   rw [← torsorClass_trivial G W, torsorClass_eq_torsorClass_iff]
 
-omit [IsAffineHom G.X.hom] in
-/-- The torsor of points of the trivial torsor under `G_W`: the restriction to the big site of `W`
-of the trivial torsor of points of `G` on the slice over `W` has a global section, the image of
-the unit section under `Sheaf.Torsor.restrictTrivialIso`, so its class is trivial. -/
-private lemma mk_torsorOverPointsEquivalence_functor_obj_trivial (W : Over S) :
-    Sheaf.NonabelianH1.mk ((torsorOverPointsEquivalence.{u + 1} G W).functor.obj
-      (Sheaf.Torsor.trivial
-        (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over W))) = 1 :=
-  (Sheaf.NonabelianH1.mk_eq_one_iff _).2
-    ⟨_, (Sheaf.Torsor.trivialHomEquiv _ (Sheaf.Torsor.restrictTrivialIso _ _ _).inv).property⟩
-
-/-- **Section criterion for triviality.** A torsor `P` under `G_W` is isomorphic to the trivial
-torsor if and only if the scheme underlying `P` has a section over `W` (Stacks, Lemma 21.4.2
-(03AI)). -/
-theorem nonempty_iso_trivial_iff_exists_section (P : (torsorPseudofunctor G).obj (.mk (op W))) :
-    Nonempty (P ≅ trivial G W) ↔ ∃ s : W.left ⟶ P.obj.X.left, s ≫ P.obj.X.hom = 𝟙 W.left := by
-  rw [← GroupScheme.mk_toTorsor_eq_one_iff.{u + 1} P.property,
-    ← mk_torsorOverPointsEquivalence_functor_obj_trivial G W, Sheaf.NonabelianH1.mk_eq_mk_iff]
-  -- The functor of points is fully faithful, and sends the trivial torsor to the restricted
-  -- trivial torsor of points by `torsorOverEquivalenceFunctorCompIso`.
+/-- **Section criterion for triviality after pullback.** The class of a torsor `P` under `G_W`
+becomes trivial in `H¹(W', G)` along `a : W' ⟶ W` if and only if `a` lifts to the scheme underlying
+`P`. For `a = 𝟙 W` this is `torsorClass_eq_one_iff_exists_section`. -/
+theorem restrict_torsorClass_eq_one_iff_exists_lift (a : W' ⟶ W)
+    (P : (torsorPseudofunctor G).obj (.mk (op W))) :
+    Sheaf.NonabelianH1.restrict ((Scheme.fppfTopology.over S).over W') (Over.map a)
+        (torsorClass G P) = 1 ↔
+      ∃ s : W'.left ⟶ P.obj.X.left, s ≫ P.obj.X.hom = a.left := by
+  rw [torsorClass_def, Sheaf.NonabelianH1.restrict_mk, Sheaf.NonabelianH1.mk_eq_one_iff]
+  let E := torsorOverEquivalence.{u + 1} G W
+  let Q := E.inverse.obj P
   let F := (Scheme.fppfTopology.over W.left).toTorsorFunctor.{u + 1}
     ((Over.pullback W.hom).mapGrp.obj G)
-  let c := (torsorOverEquivalenceFunctorCompIso.{u + 1} G W).app
-    (Sheaf.Torsor.trivial (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over W))
-  exact ⟨fun ⟨e⟩ ↦ ⟨F.mapIso e ≪≫ c⟩,
-    fun ⟨e⟩ ↦ ⟨(GrothendieckTopology.fullyFaithfulToTorsorFunctor _).preimageIso (e ≪≫ c.symm)⟩⟩
+  -- The torsor of points of `P` is the torsor `Q` of the slice over `W`, restricted to the big
+  -- site of `W`.
+  let c : F.obj P ≅ (torsorOverPointsEquivalence.{u + 1} G W).functor.obj Q :=
+    F.mapIso (E.counitIso.app P).symm ≪≫ (torsorOverEquivalenceFunctorCompIso.{u + 1} G W).app Q
+  let b : (Over.map a).obj (Over.mk (𝟙 W')) ≅ W.iteratedSliceEquiv.inverse.obj (Over.mk a.left) :=
+    Over.isoMk (Over.isoMk (Iso.refl _))
+  -- So a section of `Q` over `a` is a morphism over `W` from `a.left` to the scheme underlying `P`,
+  -- and a global section of the restriction of `Q` is its value at the terminal object `𝟙 W'`.
+  constructor
+  · rintro ⟨s, -⟩
+    let t := P.property.toTorsorSectionEquiv (op (Over.mk a.left))
+      (c.inv.hom.hom.app _ (Q.sheaf.obj.map b.inv.op (s (op (Over.mk (𝟙 W'))))))
+    exact ⟨t.left, Over.w t⟩
+  · rintro ⟨s, hs⟩
+    let t := Q.sheaf.obj.map b.hom.op (c.hom.hom.hom.app _
+      ((P.property.toTorsorSectionEquiv (op (Over.mk a.left))).symm (Over.homMk s hs)))
+    exact Functor.nonempty_sections_of_isInitial (Q.restrict _ (Over.map a)).sheaf.obj
+      (initialOpOfTerminal Over.mkIdTerminal) t
 
 /-- A torsor under `G_W` has the trivial class in `H¹(W, G)` if and only if the scheme underlying
 it has a section over `W`. -/
 theorem torsorClass_eq_one_iff_exists_section (P : (torsorPseudofunctor G).obj (.mk (op W))) :
     torsorClass G P = 1 ↔ ∃ s : W.left ⟶ P.obj.X.left, s ≫ P.obj.X.hom = 𝟙 W.left :=
-  (torsorClass_eq_one_iff G P).trans (nonempty_iso_trivial_iff_exists_section G P)
+  -- The sheaf of points on the slice over `W` and its restriction along `𝟙 W` agree by definition,
+  -- hence so do the trivial classes; and `(𝟙 W).left` is `𝟙 W.left` by definition (`Over.id_left`).
+  (Eq.congr_left (Sheaf.NonabelianH1.restrict_overMap_id (Scheme.fppfTopology.over S) _ W
+    (torsorClass G P))).symm.trans (restrict_torsorClass_eq_one_iff_exists_lift G (𝟙 W) P)
+
+/-- **Section criterion for triviality.** A torsor `P` under `G_W` is isomorphic to the trivial
+torsor if and only if the scheme underlying `P` has a section over `W` (Stacks, Lemma 21.4.2
+(03AI)). -/
+theorem nonempty_iso_trivial_iff_exists_section (P : (torsorPseudofunctor G).obj (.mk (op W))) :
+    Nonempty (P ≅ trivial G W) ↔ ∃ s : W.left ⟶ P.obj.X.left, s ≫ P.obj.X.hom = 𝟙 W.left :=
+  (torsorClass_eq_one_iff G P).symm.trans (torsorClass_eq_one_iff_exists_section G P)
 
 variable (W) in
 /-- **`G_W` acting on itself**, by left multiplication, as an object of the fibre of
 `torsorPseudofunctor G` over `W`: it is a torsor by `GrothendieckTopology.isTorsor_self`. It is
-isomorphic to the trivial torsor (`nonempty_trivial_iso_regular`). -/
+isomorphic to the trivial torsor (`trivialIsoRegular`). -/
+-- Expose the underlying scheme to evaluate the conjugated automorphisms on points.
+@[expose]
 noncomputable def regular : (torsorPseudofunctor G).obj (.mk (op W)) :=
   ⟨Mod.regular ((Over.pullback W.hom).mapGrp.obj G).X,
     (Scheme.fppfTopology.over W.left).isTorsor_self _⟩
@@ -261,13 +391,170 @@ theorem regular_obj :
     (regular G W).obj = Mod.regular ((Over.pullback W.hom).mapGrp.obj G).X :=
   (rfl)
 
-variable (W) in
-/-- **The trivial torsor is `G_W` acting on itself**, up to isomorphism: `G_W` has the unit section
-over `W`. -/
-theorem nonempty_trivial_iso_regular : Nonempty (trivial G W ≅ regular G W) :=
-  have ⟨e⟩ := (nonempty_iso_trivial_iff_exists_section G (regular G W)).2
-    ⟨η[((Over.pullback W.hom).mapGrp.obj G).X].left, Over.w _⟩
-  ⟨e.symm⟩
+section Regular
+
+attribute [local instance] ModObj.regular
+
+open GrothendieckTopology
+
+variable (T : Over S)
+
+-- On the big site of T the regular sheaf torsor maps to the points of the regular
+-- geometric torsor by transposing each section along the pullback adjunction.
+private noncomputable def regularTorsorPointsHom :
+    (torsorOverPointsEquivalence.{u + 1} G T).functor.obj
+        (Sheaf.Torsor.trivial
+          (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over T)) ⟶
+      IsTorsor.toTorsor ((Scheme.fppfTopology.over T.left).isTorsor_self
+        ((Over.pullback T.hom).mapGrp.obj G)) := by
+  let e := uliftYonedaGrpOverIso.{u + 1} G T
+  let H := (Over.pullback T.hom).mapGrp.obj G
+  let h := (Scheme.fppfTopology.over T.left).isTorsor_self H
+  refine ⟨ObjectProperty.homMk
+    { app W := ↾fun x ↦ (h.toTorsorSectionEquiv W).symm
+        (uliftYonedaGrpObjEquiv H W (e.hom.hom.app W x))
+      naturality W W' f := ?_ }, ?_⟩
+  · ext x
+    -- Restriction of the regular torsor uses the restriction map of e's source.
+    exact (congrArg (h.toTorsorSectionEquiv W').symm
+      ((congrArg (uliftYonedaGrpObjEquiv H W') (e.hom.hom.naturality_apply f x)).trans
+        (uliftYonedaGrpObjEquiv_map H f _))).trans (h.toTorsorSectionEquiv_symm_map f _).symm
+  · intro W g x
+    apply (h.toTorsorSectionEquiv W).injective
+    -- The action on the restricted torsor is left multiplication through e.inv.
+    let R := (T.iteratedSliceBackward.sheafPushforwardContinuous GrpCat.{u + 1}
+      (Scheme.fppfTopology.over T.left) ((Scheme.fppfTopology.over S).over T)).obj
+        (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over T)
+    let x' : R.obj.obj W := x
+    change h.toTorsorSectionEquiv W ((h.toTorsorSectionEquiv W).symm
+      (uliftYonedaGrpObjEquiv H W (e.hom.hom.app W (e.inv.hom.app W g * x')))) = _
+    have hg : e.hom.hom.app W (e.inv.hom.app W g) = g :=
+      congrArg (fun φ ↦ (φ.hom.app W).hom g) e.inv_hom_id
+    rw [Equiv.apply_symm_apply, map_mul, hg, map_mul, IsTorsor.toTorsorSectionEquiv_smul]
+    -- The regular module action on points is multiplication.
+    exact congrArg (uliftYonedaGrpObjEquiv H W g * ·) (Equiv.apply_symm_apply _ _).symm
+
+omit [IsAffineHom G.X.hom] in
+private lemma regularTorsorPointsHom_apply {W : Over T.left}
+    (v : ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).obj.obj
+      (op (T.iteratedSliceBackward.obj W).left)) :
+    ((Scheme.fppfTopology.over T.left).isTorsor_self
+      ((Over.pullback T.hom).mapGrp.obj G)).toTorsorSectionEquiv (op W)
+      ((regularTorsorPointsHom G T).hom.hom.app (op W) v) =
+        (baseChangePointMulEquiv T.hom G W).symm (uliftYonedaGrpObjEquiv G _ v) := by
+  -- Unfolding regularTorsorPointsHom gives the inverse section equivalence
+  -- applied to the point obtained from uliftYonedaGrpOverIso.
+  refine (Equiv.apply_symm_apply _ _).trans ?_
+  rw [uliftYonedaGrpObjEquiv_uliftYonedaGrpOverIso_hom]
+  exact (baseChangePointMulEquiv_symm_apply _ _ _ _).symm
+
+/-- The trivial torsor is the pullback group scheme acting on itself by left multiplication.
+The isomorphism is induced by the base change identification on points. -/
+noncomputable def trivialIsoRegular :
+    trivial G T ≅ regular G T :=
+  let i := @asIso _ _ _ _ (regularTorsorPointsHom G T) (IsGroupoid.all_isIso _)
+  ((Scheme.fppfTopology.over T.left).fullyFaithfulToTorsorFunctor
+    ((Over.pullback T.hom).mapGrp.obj G)).preimageIso
+    ((torsorOverEquivalenceFunctorCompIso G T).app _ ≪≫ i)
+
+private lemma mapIso_trivialIsoRegular :
+    ((Scheme.fppfTopology.over T.left).toTorsorFunctor.{u + 1}
+      ((Over.pullback T.hom).mapGrp.obj G)).mapIso (trivialIsoRegular G T) =
+        (torsorOverEquivalenceFunctorCompIso G T).app
+          (Sheaf.Torsor.trivial
+            (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over T)) ≪≫
+          @asIso _ _ _ _ (regularTorsorPointsHom G T) (IsGroupoid.all_isIso _) := by
+  -- The inverse of isoEquiv is the preimageIso defining trivialIsoRegular.
+  exact ((Scheme.fppfTopology.over T.left).fullyFaithfulToTorsorFunctor
+    ((Over.pullback T.hom).mapGrp.obj G)).isoEquiv.apply_symm_apply _
+
+/-- On sections over `W`, the trivialization sends a point of `G` to its transpose
+under the pullback adjunction for `T.hom`. -/
+lemma trivialIsoRegular_hom_apply {W : Over T.left}
+    (v : ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).obj.obj
+      (op (T.iteratedSliceBackward.obj W).left)) :
+    ((Scheme.fppfTopology.over T.left).isTorsor_self
+      ((Over.pullback T.hom).mapGrp.obj G)).toTorsorSectionEquiv (op W)
+      (((torsorOverEquivalenceFunctorCompIso.{u + 1} G T).inv.app
+          (Sheaf.Torsor.trivial
+            (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over T)) ≫
+        ((Scheme.fppfTopology.over T.left).toTorsorFunctor.{u + 1}
+          ((Over.pullback T.hom).mapGrp.obj G)).map
+          (trivialIsoRegular G T).hom).hom.hom.app (op W) v) =
+        (baseChangePointMulEquiv T.hom G W).symm (uliftYonedaGrpObjEquiv G _ v) := by
+  -- The fibre of torsorPseudofunctor unfolds to the full subcategory of geometric torsors.
+  erw [← Functor.mapIso_hom, mapIso_trivialIsoRegular]
+  erw [Iso.trans_hom, Iso.app_hom, Iso.inv_hom_id_app_assoc]
+  exact regularTorsorPointsHom_apply G T v
+
+private lemma regularTorsorPointsHom_comp_map_conj (g : T ⟶ G.X) :
+    regularTorsorPointsHom G T ≫
+        ((Scheme.fppfTopology.over T.left).toTorsorFunctor.{u + 1}
+          ((Over.pullback T.hom).mapGrp.obj G)).map
+          ((trivialIsoRegular G T).inv ≫ ((autTrivialMulEquiv G T).symm g).asIso.hom ≫
+            (trivialIsoRegular G T).hom) =
+      (torsorOverPointsEquivalence.{u + 1} G T).functor.map
+        (((Sheaf.Torsor.trivialOverEndEquiv
+          ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G) T).symm
+            ((uliftYonedaGrpObjEquiv G _).symm g)).asHom) ≫ regularTorsorPointsHom G T := by
+  let d := regularTorsorPointsHom G T
+  have := IsGroupoid.all_isIso d
+  let e := torsorOverEquivalenceFunctorCompIso.{u + 1} G T
+  let ψ := ((Sheaf.Torsor.trivialOverEndEquiv
+    ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G) T).symm
+      ((uliftYonedaGrpObjEquiv G _).symm g)).asHom
+  have he := congrArg (fun f ↦ e.inv.app _ ≫ f ≫ d) (e.hom.naturality ψ)
+  simp only [Functor.comp_map, Category.assoc, Iso.inv_hom_id_app_assoc] at he
+  rw [autTrivialMulEquiv_symm_apply_asIso_hom]
+  -- The fibre of torsorPseudofunctor is the full subcategory of geometric torsors.
+  erw [Functor.map_comp, Functor.map_comp]
+  erw [← Functor.mapIso_inv, ← Functor.mapIso_hom, mapIso_trivialIsoRegular]
+  erw [Iso.trans_inv, Category.assoc]
+  exact (IsIso.hom_inv_id_assoc d _).trans he
+
+/-- On points of the pullback group, the automorphism given by `g` is right multiplication
+by the inverse of the restriction of `g`. Here `W` is viewed over `S` by composition. -/
+lemma comp_trivialIsoRegular_inv_autTrivialMulEquiv_symm_hom
+    (g : T ⟶ G.X) {W : Over T.left} (y : W ⟶ ((Over.pullback T.hom).mapGrp.obj G).X) :
+    y ≫ ((trivialIsoRegular G T).inv ≫ ((autTrivialMulEquiv G T).symm g).asIso.hom ≫
+        (trivialIsoRegular G T).hom).hom.hom =
+      y * ((baseChangePointMulEquiv T.hom G W).symm
+        ((T.iteratedSliceBackward.obj W).hom ≫ g))⁻¹ := by
+  let H := (Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G
+  let U := T.iteratedSliceBackward.obj W
+  let z : H.obj.obj (op U.left) :=
+    (uliftYonedaGrpObjEquiv G _).symm (baseChangePointMulEquiv T.hom G W y)
+  let x : H.obj.obj (op T) := (uliftYonedaGrpObjEquiv G _).symm g
+  let h := (Scheme.fppfTopology.over T.left).isTorsor_self ((Over.pullback T.hom).mapGrp.obj G)
+  have he := congrArg (fun f ↦ h.toTorsorSectionEquiv (op W) (f.hom.hom.app (op W) z))
+    (regularTorsorPointsHom_comp_map_conj G T g)
+  let φ := (trivialIsoRegular G T).inv ≫ ((autTrivialMulEquiv G T).symm g).asIso.hom ≫
+    (trivialIsoRegular G T).hom
+  let d := (regularTorsorPointsHom G T).hom.hom.app (op W)
+  -- Evaluate the two composites at z. Pushforward is evaluation at U and
+  -- torsorOverPointsEquivalence_functor_map_hom keeps the underlying sheaf map.
+  rw [Sheaf.Torsor.comp_hom, torsorOverPointsEquivalence_functor_map_hom] at he
+  change h.toTorsorSectionEquiv (op W)
+      ((((Scheme.fppfTopology.over T.left).toTorsorFunctor.{u + 1}
+        ((Over.pullback T.hom).mapGrp.obj G)).map φ).hom.hom.app (op W) (d z)) =
+    h.toTorsorSectionEquiv (op W)
+      (d (((Sheaf.Torsor.trivialOverEndEquiv H T).symm x).asHom.hom.hom.app (op U) z)) at he
+  -- The fibre morphism φ is a morphism of geometric torsors after unfolding
+  -- torsorPseudofunctor, and the trivial sheaf torsor over T evaluates at U.left.
+  erw [toTorsorFunctor_map, IsTorsor.toTorsorSectionEquiv_toTorsorHomEquiv_symm_apply,
+    Sheaf.Torsor.trivialOverEndEquiv_symm_apply_asHom_hom_hom_app] at he
+  let b := (baseChangePointMulEquiv T.hom G W).symm
+  -- The underlying object of U is (Over.map T.hom).obj W by definition.
+  erw [regularTorsorPointsHom_apply, regularTorsorPointsHom_apply] at he
+  simp only [map_mul, map_inv] at he
+  have hz : b (uliftYonedaGrpObjEquiv G (op U.left) z) = y := by
+    rw [MulEquiv.apply_symm_apply, MulEquiv.symm_apply_apply]
+  have hx : uliftYonedaGrpObjEquiv G (op U.left) (H.obj.map U.hom.op x) = U.hom ≫ g := by
+    rw [uliftYonedaGrpObjEquiv_map, MulEquiv.apply_symm_apply, Quiver.Hom.unop_op]
+  erw [hz, hx] at he
+  exact he
+
+end Regular
 
 /-- **Pullback of torsors is restriction of classes.** The class of the pullback of a torsor along
 `a : W' ⟶ W` is the restriction of its class along `Over.map a`. It is tagged `simp↓`, so that it

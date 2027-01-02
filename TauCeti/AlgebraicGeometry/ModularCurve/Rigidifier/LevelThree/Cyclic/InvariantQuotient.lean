@@ -51,6 +51,16 @@ noncomputable abbrev cyclicInvariantProjection :
 noncomputable abbrev cyclicInvariantStructureMap : cyclicInvariantQuotient B N ⟶ B :=
   desc _ _ (gammaOneLevelThreeBaseAction_structureMap B N)
 
+/-- The invariant quotient is a scheme over the base of the marked family. -/
+noncomputable instance cyclicInvariantQuotientOver : (cyclicInvariantQuotient B N).Over B :=
+  ⟨cyclicInvariantStructureMap B N⟩
+
+/-- The structure morphism over the base is the one descended from the marked family. -/
+@[simp]
+theorem cyclicInvariantQuotient_over :
+    cyclicInvariantQuotient B N ↘ B = cyclicInvariantStructureMap B N :=
+  (rfl)
+
 /-- Changing the generator and the level-three basis leaves the projection unchanged. -/
 @[reassoc (attr := simp)]
 lemma gammaOneLevelThreeAction_cyclicInvariantProjection (g : CyclicLevelThreeGroup N) :
@@ -70,16 +80,16 @@ lemma cyclicInvariantProjection_cyclicInvariantStructureMap :
 instance : IsAffineHom (cyclicInvariantStructureMap B N) :=
   isAffineHom_desc _ (gammaOneLevelThreeBaseAction_structureMap B N)
 
+instance [IsAffine B] : IsAffine (cyclicInvariantQuotient B N) :=
+  isAffine_of_isAffineHom (cyclicInvariantStructureMap B N)
+
 /-- The marked family has finite projection even at primes dividing N. -/
 instance isFinite_cyclicInvariantProjection : IsFinite (cyclicInvariantProjection B N) := by
-  have : LocallyOfFiniteType (gammaOneLevelThreeFamily B N).structureMap := by
-    let U := EllObj.universalLevelThree B
-    have : Smooth U.structureMap := SmoothOfRelativeDimension.smooth 1 _
-    rw [gammaOneLevelThreeFamily_structureMap]
-    -- As in isAffineHom_gammaOneLevelThreeFamily_structureMap, the source is the representing
-    -- scheme by gammaOneLevelThreeFamily_base, so the instances for the two factors apply.
-    exact inferInstanceAs
-      (LocallyOfFiniteType (((gammaOneRelRepData B N).rep U).hom ≫ U.structureMap))
+  have : Smooth (EllObj.universalLevelThree B).structureMap := SmoothOfRelativeDimension.smooth 1 _
+  have hD : (gammaOneRelRepData B N).HasProperty @LocallyOfFiniteType :=
+    (hasProperty_isFinite_gammaOneRelRepData B N).mono fun _ _ _ (_ : IsFinite _) ↦ inferInstance
+  have : LocallyOfFiniteType (gammaOneLevelThreeFamily B N).structureMap :=
+    hD.baseChangeFunctor_obj_rep_structureMap _ inferInstance
   exact isFinite_projection_of_locallyOfFiniteType
     (hasInvariantAffineCover_gammaOneLevelThreeBaseAction B N) _
     (gammaOneLevelThreeBaseAction_structureMap B N)

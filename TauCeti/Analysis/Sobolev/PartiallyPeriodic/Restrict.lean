@@ -25,12 +25,14 @@ linear injection `Hᵏ_Λ → L²(F)` of norm at most one, which preserves the n
 
 * `TauCeti.PartiallyPeriodicSobolev.toLpRestrict_injective`
 * `TauCeti.PartiallyPeriodicSobolev.norm_toLpRestrict_zero`
+* `TauCeti.PartiallyPeriodicSobolev.tendsto_iff_tendsto_eLpNorm_sub`: convergence in `L²_Λ` is
+  convergence in the `L²` seminorm over a fundamental domain.
 -/
 
 public section
 
-open Function MeasureTheory
-open scoped ENNReal
+open Filter Function MeasureTheory
+open scoped ENNReal Topology
 
 namespace TauCeti.PartiallyPeriodicSobolev
 
@@ -89,9 +91,18 @@ theorem toLpRestrict_injective (hF : IsAddFundamentalDomain Λ F volume) :
 @[simp]
 theorem norm_toLpRestrict_zero (hF : IsAddFundamentalDomain Λ F volume) (x : sobolevSpace Λ 0) :
     ‖toLpRestrict hF x‖ = ‖x‖ := by
-  rw [← eNorm_eq_iff_norm_eq, ← (ENNReal.pow_right_strictMono two_ne_zero).injective.eq_iff,
-    eNorm_sq_eq_sobolevNormSq hF, sobolevNormSq_zero, Lp.eNorm_def,
-    eLpNorm_congr_ae (toLpRestrict_ae_eq hF x),
-    eLpNorm_two_sq_eq_lintegral (memLp_two_restrict hF x).aestronglyMeasurable]
+  rw [← eNorm_eq_iff_norm_eq, Lp.eNorm_def, eLpNorm_congr_ae (toLpRestrict_ae_eq hF x),
+    eNorm_eq_eLpNorm hF]
+
+/-- Convergence in `L²_Λ` is convergence in the `L²` seminorm over any fundamental domain. -/
+theorem tendsto_iff_tendsto_eLpNorm_sub (hF : IsAddFundamentalDomain Λ F volume) {ι : Type*}
+    {l : Filter ι} {x : ι → sobolevSpace Λ 0} {x₀ : sobolevSpace Λ 0} :
+    Tendsto x l (𝓝 x₀) ↔
+      Tendsto (fun s ↦ eLpNorm (⇑(x s : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) -
+        ⇑(x₀ : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)) 2 (volume.restrict F)) l (𝓝 0) := by
+  rw [tendsto_iff_eNorm_sub_tendsto_zero]
+  refine tendsto_congr fun s ↦ ?_
+  rw [eNorm_eq_eLpNorm hF, Submodule.coe_sub]
+  exact eLpNorm_congr_ae (ae_restrict_of_ae (AEEqFun.coeFn_sub _ _))
 
 end TauCeti.PartiallyPeriodicSobolev

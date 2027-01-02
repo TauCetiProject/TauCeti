@@ -50,13 +50,13 @@ theorem different_ratFunc_eq_zeros_add_of_sq_eq_of_odd (h2 : (2 : k) ≠ 0)
     (hgen : (RatFunc k)⟮(y : F)⟯ = ⊤)
     (hy : (y : F) ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f))
     {P : Place k F} :
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy).1
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy).2
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).1
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).2
     P.restrict k (RatFunc k) = Place.infty k →
     Divisor.different k F (IsFunctionField.ratFunc k) =
       Divisor.zeros (isFunctionField_iff_functionField.mpr inferInstance) y +
         WeilDivisor.ofPoint P := by
-  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy
+  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy
   intro hP
   have htot := P.isTotallyRamified_of_pow_eq_of_coprime hodd.coprime_two_left hgen hy hP
   refine WeilDivisor.ext fun Q ↦ ?_
@@ -140,14 +140,14 @@ theorem different_ratFunc_eq_ofFinset_add_of_sq_eq_of_odd (h2 : (2 : k) ≠ 0)
     (hgen : (RatFunc k)⟮(y : F)⟯ = ⊤)
     (hy : (y : F) ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f))
     {P : Place k F} :
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy).1
-    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy).2
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).1
+    letI := (finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy).2
     P.restrict k (RatFunc k) = Place.infty k →
     Divisor.different k F (IsFunctionField.ratFunc k) =
       WeilDivisor.ofFinset
         (Divisor.zeros (isFunctionField_iff_functionField.mpr inferInstance) y).support +
           WeilDivisor.ofPoint P := by
-  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hf hodd.pos hgen hy
+  obtain ⟨_, _⟩ := finiteDimensional_and_isSeparable_of_sq_eq h2 hgen hy
   intro hP
   classical
   let hF : IsFunctionField k F := isFunctionField_iff_functionField.mpr inferInstance

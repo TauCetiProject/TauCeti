@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Separation.Hausdorff
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.SeparatedMap
 
 /-!
@@ -20,12 +21,17 @@ In a family of maps `x ↦ φ (p, x)` indexed by `p`, local injectivity of the m
 `(p, x) ↦ (p, φ (p, x))` together with injectivity of one slice on a compact set `L` gives
 injectivity on `L` of the nearby slices: near the diagonal of `L × L` local injectivity separates
 the points, away from it continuity does, and compactness of `L × L` makes this uniform. The same
-argument applies to any compact set of pairs in place of `L × L`.
+argument applies to any compact set of pairs in place of `L × L`, and to families of maps indexed by
+any filter which converge jointly in the point.
 
 ## Main results
 
 * `IsCompact.isCompact_setOf_apply_eq_and_ne`: compactness of distinct equal-image pairs
   after restriction to a compact set.
+* `IsCompact.eventually_forall_eq_of_tendsto`: if the maps `u i` converge to `u₀` along a filter,
+  jointly in the point, and the only pairs in a compact set `Q ⊆ M × M` with equal images under
+  `u₀` are diagonal pairs near which the coincidences of the `u i` are diagonal, the same holds for
+  the `u i` with `i` near the filter.
 * `IsCompact.eventually_forall_eq_of_injOn_fst_prodMk`: if the only pairs in a compact set
   `Q ⊆ M × M` with equal images under one slice are diagonal pairs where
   `(p, x) ↦ (p, φ (p, x))` is locally injective, the same holds for the nearby slices.
@@ -79,6 +85,32 @@ namespace TauCeti
 
 open Function
 
+/-- **Coincidences do not appear in convergent families away from old ones.** Let `u i : M → N`,
+with `N` Hausdorff, be maps indexed by a filter `l`, and let `Q` be a compact set of pairs such that
+`u i x'` converges to `u₀ x` as `i` tends to `l` and `x'` to `x`, for both components `x` of every
+pair of `Q`. Suppose that every `(x, y) ∈ Q` with `u₀ x = u₀ y` is a diagonal pair near which the
+coincidences of the `u i` are diagonal: for `i` near `l` and `(x', y')` near `(x, y)`,
+`u i x' = u i y'` implies `x' = y'`. Then for `i` near `l` every `(x, y) ∈ Q` with `u i x = u i y`
+is diagonal. -/
+theorem _root_.IsCompact.eventually_forall_eq_of_tendsto {ι M N : Type*} [TopologicalSpace M]
+    [TopologicalSpace N] [T2Space N] {l : Filter ι} {u : ι → M → N} {u₀ : M → N}
+    {Q : Set (M × M)} (hQ : IsCompact Q)
+    (hu : ∀ q ∈ Q, Tendsto (fun z : ι × M ↦ u z.1 z.2) (l ×ˢ 𝓝 q.1) (𝓝 (u₀ q.1)) ∧
+      Tendsto (fun z : ι × M ↦ u z.1 z.2) (l ×ˢ 𝓝 q.2) (𝓝 (u₀ q.2)))
+    (h₀ : ∀ q ∈ Q, u₀ q.1 = u₀ q.2 → q.1 = q.2 ∧
+      ∀ᶠ z : ι × (M × M) in l ×ˢ 𝓝 q, u z.1 z.2.1 = u z.1 z.2.2 → z.2.1 = z.2.2) :
+    ∀ᶠ i in l, ∀ q ∈ Q, u i q.1 = u i q.2 → q.1 = q.2 := by
+  -- Near a coincidence of `u₀` use the hypothesis; elsewhere use convergence. Then use
+  -- compactness.
+  refine hQ.eventually_forall_of_forall_eventually_prod fun ⟨x, y⟩ hq ↦ ?_
+  by_cases hxy : u₀ x = u₀ y
+  · exact (h₀ _ hq hxy).2
+  have hx := (hu _ hq).1.comp (tendsto_id.prodMap (continuousAt_fst (p := (x, y))).tendsto)
+  have hy := (hu _ hq).2.comp (tendsto_id.prodMap (continuousAt_snd (p := (x, y))).tendsto)
+  filter_upwards [(hx.prodMk_nhds hy).eventually
+    (isClosed_diagonal.isOpen_compl.mem_nhds hxy)] with z hz heq
+  exact absurd heq hz
+
 /-- **Coincidences do not appear in families away from old ones.** Let `φ : P × M → N`, with `N`
 Hausdorff, and let `Q` be a compact set of pairs such that `φ` is continuous at `(p₀, x)` and
 `(p₀, y)` for every `(x, y) ∈ Q`. Suppose that every `(x, y) ∈ Q` with `φ (p₀, x) = φ (p₀, y)` is a
@@ -91,23 +123,20 @@ theorem _root_.IsCompact.eventually_forall_eq_of_injOn_fst_prodMk {P M N : Type*
     (h₀ : ∀ q ∈ Q, φ (p₀, q.1) = φ (p₀, q.2) →
       q.1 = q.2 ∧ ∃ t ∈ 𝓝 (p₀, q.1), InjOn (fun z : P × M ↦ (z.1, φ z)) t) :
     ∀ᶠ p in 𝓝 p₀, ∀ q ∈ Q, φ (p, q.1) = φ (p, q.2) → q.1 = q.2 := by
-  -- Near a coincidence of the base slice use local injectivity of `(p, x) ↦ (p, φ (p, x))`;
-  -- elsewhere use continuity. Then use compactness.
-  refine hQ.eventually_forall_of_forall_eventually fun ⟨x, y⟩ hq ↦ ?_
-  have h₁ : Tendsto (fun q : P × (M × M) ↦ (q.1, q.2.1)) (𝓝 (p₀, (x, y))) (𝓝 (p₀, x)) :=
-    (continuous_fst.prodMk (continuous_fst.comp continuous_snd)).tendsto (p₀, (x, y))
-  have h₂ : Tendsto (fun q : P × (M × M) ↦ (q.1, q.2.2)) (𝓝 (p₀, (x, y))) (𝓝 (p₀, y)) :=
-    (continuous_fst.prodMk (continuous_snd.comp continuous_snd)).tendsto (p₀, (x, y))
-  by_cases h : φ (p₀, x) = φ (p₀, y)
-  · obtain ⟨rfl : x = y, t, ht, htinj⟩ := h₀ _ hq h
-    filter_upwards [h₁ ht, h₂ ht] with q hq₁ hq₂ heq
-    exact congrArg Prod.snd (htinj hq₁ hq₂ (Prod.ext rfl heq))
-  · have hc : ContinuousAt (fun q : P × (M × M) ↦ (φ (q.1, q.2.1), φ (q.1, q.2.2)))
-        (p₀, (x, y)) :=
-      ((hφc _ hq).1.tendsto.comp h₁).prodMk_nhds ((hφc _ hq).2.tendsto.comp h₂)
-    filter_upwards [hc.preimage_mem_nhds (isClosed_diagonal.isOpen_compl.mem_nhds h)]
-      with q hq heq
-    exact absurd heq hq
+  -- This is the family `p ↦ φ (p, ·)` over the filter `𝓝 p₀`, where `𝓝 p₀ ×ˢ 𝓝 x = 𝓝 (p₀, x)`.
+  refine hQ.eventually_forall_eq_of_tendsto (u := fun p x ↦ φ (p, x)) (u₀ := fun x ↦ φ (p₀, x))
+    (fun q hq ↦ ?_) fun ⟨x, y⟩ hq h ↦ ?_
+  · rw [← nhds_prod_eq, ← nhds_prod_eq]
+    exact hφc q hq
+  obtain ⟨rfl : x = y, t, ht, htinj⟩ := h₀ _ hq h
+  refine ⟨rfl, ?_⟩
+  rw [← nhds_prod_eq]
+  have h₁ : Tendsto (fun z : P × (M × M) ↦ (z.1, z.2.1)) (𝓝 (p₀, (x, x))) (𝓝 (p₀, x)) :=
+    (continuous_fst.prodMk (continuous_fst.comp continuous_snd)).tendsto (p₀, (x, x))
+  have h₂ : Tendsto (fun z : P × (M × M) ↦ (z.1, z.2.2)) (𝓝 (p₀, (x, x))) (𝓝 (p₀, x)) :=
+    (continuous_fst.prodMk (continuous_snd.comp continuous_snd)).tendsto (p₀, (x, x))
+  filter_upwards [h₁ ht, h₂ ht] with z hz₁ hz₂ heq
+  exact congrArg Prod.snd (htinj hz₁ hz₂ (Prod.ext rfl heq))
 
 /-- **Injectivity on a compact set persists in families.** Let `φ : P × M → N`, with `N`
 Hausdorff, be continuous at every point of `{p₀} × L` for a compact set `L ⊆ M`, and let

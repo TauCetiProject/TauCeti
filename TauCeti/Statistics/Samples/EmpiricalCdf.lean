@@ -66,7 +66,11 @@ of an i.i.d. sample of size `n` is a function of `x : Fin n → ℝ`, and the se
   `p ∈ (0, 1]`, and `TauCeti.monotoneOn_sampleQuantile` — monotonicity on `(0, 1]`;
 * `TauCeti.sampleQuantile_mem_range` and `TauCeti.sampleQuantile_eq_orderStatistic` — for a
   nonempty sample and `p ∈ (0, 1]`, the sample `p`-quantile of `n` observations is the order
-  statistic in position `⌈n p⌉ - 1`;
+  statistic in position `⌈n p⌉ - 1`, and `TauCeti.sampleQuantile_eq_orderStatistic_of_mem_Ioc` —
+  it is the one in position `k` for `p ∈ (k / n, (k + 1) / n]`;
+* `TauCeti.setIntegral_sampleQuantile_div` and `TauCeti.setIntegral_sampleQuantile_eq_add` — the
+  integral of the sample quantile over `(0, k / n]` is `n⁻¹` times the sum of the `k` smallest
+  observations, and the integral over `(0, u]` is linear in `u` between these points;
 * `TauCeti.measurable_uncurry_empiricalCdf` and `TauCeti.measurable_uncurry_sampleQuantile` —
   joint measurability in the sample and the point or level;
 * `MeasureTheory.Measure.measurable_uncurry_empiricalCdf_sub_cdf` — joint measurability of
@@ -81,7 +85,10 @@ of an i.i.d. sample of size `n` is a function of `x : Fin n → ℝ`, and the se
 * `MeasureTheory.Measure.integral_empiricalCdf_pi` and
   `MeasureTheory.Measure.variance_empiricalCdf_sub_pi` — for independent observations from one
   probability measure, the mean of the empirical distribution function (nonempty samples) and the
-  variance of its increments.
+  variance of its increments;
+* `TauCeti.abs_empiricalCdf_update_sub_empiricalCdf_le` — changing one observation changes the
+  empirical distribution function at any point by at most the reciprocal of the number of
+  observations.
 
 ## References
 
@@ -170,6 +177,16 @@ theorem monotone_empiricalCdf (x : κ → ℝ) : Monotone (empiricalCdf x) := by
   intro s t hst
   rw [empiricalCdf_def, empiricalCdf_def]
   exact measureReal_mono (Set.Iic_subset_Iic.2 hst)
+
+/-- The empirical distribution function is constant between consecutive observations. -/
+theorem empiricalCdf_eq_of_gap {x : κ → ℝ} {u t : ℝ}
+    (h : ∀ i, x i < t → x i ≤ u) {r : ℝ} (hr : r ∈ Ico u t) :
+    empiricalCdf x r = empiricalCdf x u := by
+  simp only [empiricalCdf_eq_card_filter_div]
+  congr 3
+  ext i
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact ⟨fun hi ↦ h i (hi.trans_lt hr.2), fun hi ↦ hi.trans hr.1⟩
 
 /-- The empirical distribution function vanishes exactly below every observation. -/
 @[simp]
@@ -435,6 +452,68 @@ theorem sampleQuantile_eq_orderStatistic {n : ℕ} [NeZero n] (x : Fin n → ℝ
   exact (sampleQuantile_eq_sInf x p).trans
     ((congrArg sInf (setOf_le_empiricalCdf_eq_Ici_orderStatistic x hp0 _ (by rfl))).trans csInf_Ici)
 
+/-- The sample quantile is constant on `(k / n, (k + 1) / n]`, where it is the order statistic in
+position `k` (counted from `0`). -/
+theorem sampleQuantile_eq_orderStatistic_of_mem_Ioc {n : ℕ} (x : Fin n → ℝ) (k : Fin n) {p : ℝ}
+    (hp : p ∈ Ioc ((k : ℝ) / n) ((k + 1 : ℝ) / n)) : sampleQuantile x p = orderStatistic k x := by
+  have : NeZero n := ⟨k.pos.ne'⟩
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 k.pos
+  have hp0 : 0 < p := (by positivity : (0 : ℝ) ≤ (k : ℝ) / n).trans_lt hp.1
+  have hp1 : p ≤ 1 := hp.2.trans ((div_le_one hn).2 (mod_cast Nat.succ_le_of_lt k.is_lt))
+  have hceil : ⌈n * p⌉₊ = k + 1 := by
+    rw [Nat.ceil_eq_iff (by simp)]
+    push_cast
+    exact ⟨(div_lt_iff₀' hn).1 hp.1, (le_div_iff₀' hn).1 hp.2⟩
+  rw [sampleQuantile_eq_orderStatistic x hp0 hp1]
+  congr 1
+  exact Fin.ext (by simp [hceil])
+
+/-- For `u` between `k / n` and `(k + 1) / n`, the integral of the sample quantile over `(0, u]`
+grows linearly in `u`, with slope the order statistic in position `k` (counted from `0`). -/
+theorem setIntegral_sampleQuantile_eq_add {n : ℕ} (x : Fin n → ℝ) (k : Fin n) {u : ℝ}
+    (hu : u ∈ Icc ((k : ℝ) / n) ((k + 1 : ℝ) / n)) :
+    ∫ v in Ioc 0 u, sampleQuantile x v =
+      (∫ v in Ioc (0 : ℝ) (k / n), sampleQuantile x v) + (u - k / n) * orderStatistic k x := by
+  have : NeZero n := ⟨k.pos.ne'⟩
+  have h0 : (0 : ℝ) ≤ k / n := by positivity
+  have hu1 : u ≤ 1 := hu.2.trans <|
+    (div_le_one (Nat.cast_pos.2 k.pos)).2 (mod_cast Nat.succ_le_of_lt k.is_lt)
+  have hint : IntegrableOn (sampleQuantile x) (Icc 0 1) := by
+    rw [funext (sampleQuantile_eq_quantile x)]
+    exact Measure.integrableOn_quantile_Icc _ (Probability.integrable_empiricalFiniteMeasure id)
+  rw [← Ioc_union_Ioc_eq_Ioc h0 hu.1,
+    setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
+      (hint.mono_set fun v hv ↦ ⟨hv.1.le, hv.2.trans (hu.1.trans hu1)⟩)
+      (hint.mono_set fun v hv ↦ ⟨h0.trans hv.1.le, hv.2.trans hu1⟩),
+    setIntegral_congr_fun measurableSet_Ioc fun v hv ↦
+      sampleQuantile_eq_orderStatistic_of_mem_Ioc x k ⟨hv.1, hv.2.trans hu.2⟩,
+    setIntegral_const, smul_eq_mul, Real.volume_real_Ioc_of_le hu.1]
+
+/-- The integral of the sample quantile over `(0, k / n]` is `n⁻¹` times the sum of the `k` smallest
+observations. For `k ≥ n` this is the sample mean, since the sample quantile is `0` above the level
+`1`. -/
+theorem setIntegral_sampleQuantile_div {n : ℕ} (x : Fin n → ℝ) (k : ℕ) :
+    ∫ v in Ioc (0 : ℝ) (k / n), sampleQuantile x v =
+      (n : ℝ)⁻¹ * ∑ i : Fin n with i.val < k, orderStatistic i x := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hle : (k : ℝ) / n ≤ (k + 1) / n := by gcongr; linarith
+    push_cast
+    rcases lt_or_ge k n with hk | hk
+    · rw [setIntegral_sampleQuantile_eq_add x ⟨k, hk⟩ ⟨hle, le_rfl⟩, ih,
+        Fin.sum_filter_val_lt_succ _ hk]
+      ring
+    -- Beyond `n` neither side changes.
+    · rcases Nat.eq_zero_or_pos n with rfl | hn
+      · simp
+      have h1 : (1 : ℝ) ≤ k / n := (one_le_div (Nat.cast_pos.2 hn)).2 (Nat.cast_le.2 hk)
+      rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
+          (Ioc_subset_Ioc_right hle) fun v hv ↦ sampleQuantile_of_one_lt x
+            (h1.trans_lt (not_le.1 fun h ↦ hv.2 ⟨hv.1.1, h⟩)), ih,
+        filter_true_of_mem fun i _ ↦ i.is_lt.trans_le hk,
+        filter_true_of_mem fun i _ ↦ (i.is_lt.trans_le hk).trans k.lt_succ_self]
+
 /-- The sample quantile is jointly measurable in the sample and the level. -/
 @[fun_prop]
 theorem measurable_uncurry_sampleQuantile :
@@ -461,6 +540,29 @@ theorem measurable_uncurry_sampleQuantile :
 @[fun_prop]
 theorem measurable_sampleQuantile (p : ℝ) : Measurable fun x : κ → ℝ ↦ sampleQuantile x p :=
   measurable_uncurry_sampleQuantile.comp (measurable_id.prodMk measurable_const)
+
+/-- Changing one observation changes the empirical distribution function at any point by at most
+the reciprocal of the number of observations. -/
+theorem abs_empiricalCdf_update_sub_empiricalCdf_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (x : κ → ℝ) (i : κ) (b t : ℝ) :
+    |empiricalCdf (Function.update x i b) t - empiricalCdf x t| ≤ 1 / Fintype.card κ := by
+  let g : ℝ → ℝ := (Iic t).indicator 1
+  have hg (w : ℝ) : g w ∈ Set.Icc (0 : ℝ) 1 := by
+    simp only [g, Set.indicator_apply, Pi.one_apply]
+    split_ifs <;> norm_num
+  have hdiff : empiricalCdf (Function.update x i b) t - empiricalCdf x t =
+      (g b - g (x i)) / Fintype.card κ := by
+    calc empiricalCdf (Function.update x i b) t - empiricalCdf x t
+        = finiteMean ℝ (g ∘ Function.update x i b) - finiteMean ℝ (g ∘ x) := by
+          rw [empiricalCdf_eq_finiteMean, empiricalCdf_eq_finiteMean]
+          rfl
+      _ = (g b - g (x i)) / Fintype.card κ := by
+          rw [Function.comp_update, finiteMean_update_sub, smul_eq_mul, inv_mul_eq_div,
+            Function.comp_apply]
+  rw [hdiff, abs_div, Nat.abs_cast]
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  simpa only [sub_zero] using
+    abs_sub_le_of_le_of_le (hg b).1 (hg b).2 (hg (x i)).1 (hg (x i)).2
 
 end TauCeti
 

@@ -22,6 +22,12 @@ It turns the gradings into `ℤ`-gradings: the degree-`k` piece of the algebra i
 pieces `Ag g` with `φ(g) = k`, and that of the module is the sum of the pieces `Mg s` with
 `ψ(s) = k` (`TauCeti.coarsenGrading`).
 
+An integer lift need not exist, and the results below take one as an argument. In the grading group
+`G(Z)` of a pointed matched circle, `g h = h g λ^{2 ([g] ∩ [h])}` (Lipshitz, Ozsváth and Thurston,
+(3.42)). When the intersection form is nonzero, as in genus one, a nonzero power of `λ` is therefore
+a commutator, so every homomorphism `G(Z) → ℤ` sends `λ` to `0` and `G(Z)` itself has no integer
+lift.
+
 The bordered gradings are homological: the differentials have degree `l = λ⁻¹`, and the operation
 `m_{n+1}` has degree `λ^{n-1}`. Since `φ(λ) = -1`, the lifted degrees are cohomological: `m_{n+1}`
 has lifted degree `1 - n`, and the lifted module degree of an element is minus its Maslov degree
@@ -160,7 +166,11 @@ algebra `(A, d)` is contained in the lifted grading of the algebra, `𝒜 k ⊆ 
 `Mg` is an internal direct sum, the module is a `ℤ`-graded right `A∞` module over the `A∞` algebra
 of `(A, d)`, graded by the lifted grading of the module and with the same operations
 (`TauCeti.UngradedAInfinityRightModule.IsGraded.toAInfinityRightModule_grading_piece`,
-`TauCeti.UngradedAInfinityRightModule.IsGraded.toAInfinityRightModule_m`). -/
+`TauCeti.UngradedAInfinityRightModule.IsGraded.toAInfinityRightModule_m`).
+
+The lift is an argument because it need not exist: the grading group `G(Z)` of a pointed matched
+circle has none when its intersection form is nonzero, as in genus one, since a nonzero power of `λ`
+is then a commutator (Lipshitz, Ozsváth and Thurston, (3.42)). -/
 noncomputable def toAInfinityRightModule (hMm : Mm.IsGraded Ag Mg l)
     (φ : G →* Multiplicative ℤ) (ψ : S → ℤ) (hl : φ l = Multiplicative.ofAdd 1)
     (hψ : ∀ (g : G) (s : S), ψ (g • s) = ψ s - (φ g).toAdd) (h : IsNonUnitalDGAlgebra 𝒜 d)

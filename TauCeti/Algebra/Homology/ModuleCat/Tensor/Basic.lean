@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.Algebra.Category.ModuleCat.Products
+public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import Mathlib.RingTheory.Regular.IsSMulRegular
@@ -36,10 +37,17 @@ are determined by their values on such pure tensors.
 
 ## Main results
 
+* `TauCeti.tensorRight_mapHomologicalComplex_map_f_tmul` and
+  `TauCeti.mapHomologicalComplex_tensorRight_app_f_tmul`: termwise tensoring of a complex
+  with a module acts on the first and second factors respectively.
+
 * `HomologicalComplex.ι_tensorHom_apply`: the tensor product of two morphisms of complexes of
   modules on a pure tensor in a homogeneous summand.
 * `HomologicalComplex.d_ιTensorObj_tmul`: the Leibniz rule for the differential of the tensor
   product on pure tensors.
+* `HomologicalComplex.d_ιTensorObj_tmul_of_d_left_eq_zero` and
+  `HomologicalComplex.d_ιTensorObj_tmul_of_d_right_eq_zero`: the Leibniz rule when one factor is a
+  cycle, with no condition on its degree.
 * `HomologicalComplex.tensorObj_X_hom_ext`: morphisms out of a term of the tensor product agree
   once they agree on pure tensors in every homogeneous summand.
 * `HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul` and
@@ -72,6 +80,28 @@ open CategoryTheory MonoidalCategory
 
 universe v
 
+namespace TauCeti
+
+open scoped TensorProduct
+
+variable {R : Type v} [CommRing R] {N : ModuleCat.{v} R} {ι : Type*} {c : ComplexShape ι}
+
+/-- Tensoring a morphism of complexes on the right acts on the first factor in each degree. -/
+lemma tensorRight_mapHomologicalComplex_map_f_tmul {K L : HomologicalComplex (ModuleCat.{v} R) c}
+    (N : ModuleCat.{v} R) (f : K ⟶ L) (n : ι) (x : K.X n) (y : N) :
+    ((((tensorRight N).mapHomologicalComplex c).map f).f n).hom (x ⊗ₜ[R] y) =
+      (f.f n).hom x ⊗ₜ[R] y :=
+  ModuleCat.MonoidalCategory.whiskerRight_apply _ _ _ _
+
+/-- A map of coefficient modules acts on the second factor in each degree. -/
+lemma mapHomologicalComplex_tensorRight_app_f_tmul {N' : ModuleCat.{v} R} (ψ : N ⟶ N')
+    (K : HomologicalComplex (ModuleCat.{v} R) c) (n : ι) (x : K.X n) (y : N) :
+    (((NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) c).app K).f n).hom
+        (x ⊗ₜ[R] y) = x ⊗ₜ[R] ψ.hom y :=
+  ModuleCat.MonoidalCategory.whiskerLeft_apply _ _ _ _
+
+end TauCeti
+
 namespace HomologicalComplex
 
 variable {R : Type v} [CommRing R]
@@ -99,6 +129,37 @@ lemma d_ιTensorObj_tmul (K L : HomologicalComplex (ModuleCat.{v} R) c) [HasTens
   have h := congrArg (fun f => f.hom (x ⊗ₜ[R] y)) (ιTensorObj_d_of_rel K L hpq hp hq hp')
   simpa [ModuleCat.MonoidalCategory.whiskerRight_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply] using h
+
+/-- The Leibniz rule when the first factor is a cycle: `d (x ⊗ y) = ε p • x ⊗ d y` if `d x = 0`.
+Unlike `HomologicalComplex.d_ιTensorObj_tmul`, this does not require `p` to have a successor. -/
+lemma d_ιTensorObj_tmul_of_d_left_eq_zero (K L : HomologicalComplex (ModuleCat.{v} R) c)
+    [HasTensor K L] {p q j q' j' : I} (hpq : p + q = j) (hq : c.Rel q q') (hq' : p + q' = j')
+    {x : K.X p} (hx : (K.d p (c.next p)).hom x = 0) (y : L.X q) :
+    ((tensorObj K L).d j j').hom ((ιTensorObj K L p q j hpq).hom (x ⊗ₜ[R] y)) =
+      c.ε p • (ιTensorObj K L p q' j' hq').hom (x ⊗ₜ[R] (L.d q q').hom y) := by
+  by_cases hp : c.Rel p (c.next p)
+  · have hp' : c.next p + q = j' :=
+      (c.next_eq (c.rel_add hp q) (c.add_rel p hq)).trans hq'
+    rw [d_ιTensorObj_tmul K L hpq hp hq hp' hq', hx, TensorProduct.zero_tmul, map_zero, zero_add]
+  · have h := congrArg (fun f => f.hom (x ⊗ₜ[R] y))
+      (ιTensorObj_d_of_not_rel_left K L hpq hp hq hq')
+    simpa [ModuleCat.MonoidalCategory.whiskerLeft_apply] using h
+
+/-- The Leibniz rule when the second factor is a cycle: `d (x ⊗ y) = d x ⊗ y` if `d y = 0`.
+Unlike `HomologicalComplex.d_ιTensorObj_tmul`, this does not require `q` to have a successor. -/
+lemma d_ιTensorObj_tmul_of_d_right_eq_zero (K L : HomologicalComplex (ModuleCat.{v} R) c)
+    [HasTensor K L] {p q j p' j' : I} (hpq : p + q = j) (hp : c.Rel p p') (hp' : p' + q = j')
+    (x : K.X p) {y : L.X q} (hy : (L.d q (c.next q)).hom y = 0) :
+    ((tensorObj K L).d j j').hom ((ιTensorObj K L p q j hpq).hom (x ⊗ₜ[R] y)) =
+      (ιTensorObj K L p' q j' hp').hom ((K.d p p').hom x ⊗ₜ[R] y) := by
+  by_cases hq : c.Rel q (c.next q)
+  · have hq' : p + c.next q = j' :=
+      (c.next_eq (c.add_rel p hq) (c.rel_add hp q)).trans hp'
+    rw [d_ιTensorObj_tmul K L hpq hp hq hp' hq', hy, TensorProduct.tmul_zero, map_zero, smul_zero,
+      add_zero]
+  · have h := congrArg (fun f => f.hom (x ⊗ₜ[R] y))
+      (ιTensorObj_d_of_not_rel_right K L hpq hp hq hp')
+    simpa [ModuleCat.MonoidalCategory.whiskerRight_apply] using h
 
 /-- Morphisms out of the tensor product of two complexes of modules in degree `j` agree once they
 agree on the pure tensors `a ⊗ b` of every homogeneous summand `K.X i₁ ⊗ L.X i₂` with

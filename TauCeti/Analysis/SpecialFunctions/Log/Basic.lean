@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Topology.Algebra.Algebra
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
 /-!
 # Basic facts about the real logarithm
@@ -15,6 +17,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   `((log (1 + r)).toNNReal : ℝ) = log (1 + r)`.
 * `Real.abs_log_sub_log_le_log`: two positive reals within a factor `c` of each other have
   logarithms within `log c`.
+* `Real.abs_log_sub_log_le_log_of_mem_Icc` bounds the difference of logarithms on `[c, M]`
+  by `log (M / c)` for positive `c`.
 * `Real.log_natCast_floor_le_log`: `log ⌊x⌋₊ ≤ log x` for `x ≥ 1`.
 * `Real.log_natCast_le_log_natCast`: `log` is monotone on the natural numbers, including at `0`.
 * `Real.log_prod_natCast_le_card_mul_log`: `log (∏ i ∈ s, f i) ≤ #s * log N` for natural numbers
@@ -25,6 +29,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 * `Real.mul_log_div`: `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0`.
 * `NNReal.log_units_mul`: the logarithm of a product of units of `ℝ≥0` is the sum of the
   logarithms.
+* `TauCeti.nnrealLogUnitsHom`: the logarithm as a continuous homomorphism from the units of `ℝ≥0`
+  to the additive group of a topological `ℝ`-algebra, for example `ℝ` or `ℂ`, with trivial kernel
+  (`TauCeti.nnrealLogUnitsHom_eq_one_iff`).
 * `TauCeti.one_le_mul_abs_log_div_of_le_abs_sub`: a lower bound on `|log (x / y)|` when
   positive `x` and `y` are separated by at least `d > 0`.
 * `Real.inv_natCast_add_one_le_abs_log_sub_log`: a lower bound on spacing between logarithms
@@ -35,6 +42,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   `0 ≤ c * (log b - log a)`.
 * `Real.eq_of_sub_mul_log_sub_log_eq_zero`: for positive `a` and `b`, the product
   `(a - b) * (log a - log b)` vanishes only for `a = b`.
+* `Real.exists_pos_forall_eq_zero_of_continuousOn_log`: a closed set of nonnegative reals on which
+  `Real.log` is continuous has no points in some interval `(0, ε)`.
 
 ## Upper boundedness of `Real.log` on bounded and compact sets
 
@@ -128,6 +137,25 @@ theorem log_sub_log_lt_sub_div {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (hxy : y �
   rw [← log_div hy.ne' hx.ne', sub_div, div_self hx.ne']
   exact log_lt_sub_one_of_pos (div_pos hy hx) (by rwa [Ne, div_eq_one_iff_eq hx.ne'])
 
+/-- A closed set of nonnegative reals on which `Real.log` is continuous has no points in some
+interval `(0, ε)`: near `0` the logarithm tends to `-∞`, while `Real.log 0 = 0`. -/
+theorem exists_pos_forall_eq_zero_of_continuousOn_log {U : Set ℝ} (hU : ∀ x ∈ U, 0 ≤ x)
+    (hc : IsClosed U) (hlog : ContinuousOn log U) : ∃ ε > 0, ∀ x ∈ U, x < ε → x = 0 := by
+  by_cases h0 : (0 : ℝ) ∈ U
+  · have h := hlog 0 h0
+    rw [ContinuousWithinAt, log_zero] at h
+    obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhdsWithin_iff.1 (h (Ioo_mem_nhds neg_one_lt_zero one_pos))
+    refine ⟨min δ (exp (-1)), lt_min hδ (exp_pos _), fun x hx hxε ↦ ?_⟩
+    by_contra hx0
+    have hxpos : 0 < x := (hU x hx).lt_of_ne' hx0
+    have h1 := (hδU ⟨by simpa [abs_of_pos hxpos] using hxε.trans_le (min_le_left _ _), hx⟩).1
+    have h2 := log_lt_log hxpos (hxε.trans_le (min_le_right _ _))
+    rw [log_exp] at h2
+    linarith
+  · obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hc.isOpen_compl 0 h0
+    refine ⟨ε, hε, fun x hx hxε ↦ absurd hx (hεU ?_)⟩
+    rwa [Metric.mem_ball, dist_eq, sub_zero, abs_of_nonneg (hU x hx)]
+
 end Real
 
 open scoped NNReal in
@@ -139,6 +167,34 @@ theorem NNReal.log_units_mul (u v : ℝ≥0ˣ) :
 namespace TauCeti
 
 open Real
+
+open scoped NNReal in
+/-- **The logarithm as a continuous homomorphism** `ℝ≥0ˣ → E`, from the multiplicative group of
+positive real numbers to the additive group of a topological `ℝ`-algebra `E`, for example `ℝ` or
+`ℂ`. -/
+noncomputable def nnrealLogUnitsHom (E : Type*) [Semiring E] [Algebra ℝ E] [TopologicalSpace E]
+    [ContinuousSMul ℝ E] : ℝ≥0ˣ →ₜ* Multiplicative E where
+  toFun u := .ofAdd (algebraMap ℝ E (Real.log (u : ℝ≥0)))
+  map_one' := by simp
+  map_mul' u v := by rw [NNReal.log_units_mul, map_add, ofAdd_add]
+  continuous_toFun := continuous_ofAdd.comp <| (continuous_algebraMap ℝ E).comp <|
+    (NNReal.continuous_coe.comp Units.continuous_val).log fun u ↦ by simp
+
+open scoped NNReal in
+@[simp]
+theorem nnrealLogUnitsHom_apply {E : Type*} [Semiring E] [Algebra ℝ E] [TopologicalSpace E]
+    [ContinuousSMul ℝ E] (u : ℝ≥0ˣ) :
+    nnrealLogUnitsHom E u = .ofAdd (algebraMap ℝ E (Real.log (u : ℝ≥0))) :=
+  (rfl)
+
+open scoped NNReal in
+/-- The logarithm of a unit of `ℝ≥0` vanishes only at `1`. -/
+theorem nnrealLogUnitsHom_eq_one_iff {E : Type*} [Semiring E] [Nontrivial E] [Algebra ℝ E]
+    [TopologicalSpace E] [ContinuousSMul ℝ E] {u : ℝ≥0ˣ} :
+    nnrealLogUnitsHom E u = 1 ↔ u = 1 := by
+  rw [nnrealLogUnitsHom_apply, ofAdd_eq_one, map_eq_zero, Real.log_eq_zero,
+    or_iff_right (by simp),
+    or_iff_left (by linarith [NNReal.coe_nonneg (u : ℝ≥0)]), NNReal.coe_eq_one, Units.val_eq_one]
 
 /-- If positive `x` and `y` differ by at least `d > 0`, then `|log (x / y)|` is at least
 `1 / (1 + y / d)`. -/
@@ -222,3 +278,13 @@ theorem Real.abs_log_sub_log_le_log {x y c : ℝ} (hx : 0 < x) (hy : 0 < y) (hxy
     rw [← Real.log_mul hc.ne' hx.ne']
     exact Real.log_le_log hy hyx
   exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- Two numbers in a positive interval have logarithms at most the log of the endpoint
+ratio apart. -/
+theorem Real.abs_log_sub_log_le_log_of_mem_Icc {p q c M : ℝ} (hc : 0 < c)
+    (hp : p ∈ Set.Icc c M) (hq : q ∈ Set.Icc c M) :
+    |Real.log p - Real.log q| ≤ Real.log (M / c) := by
+  have h {x y : ℝ} (hx : x ∈ Set.Icc c M) (hy : y ∈ Set.Icc c M) : x ≤ M / c * y := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hc]
+    exact mul_le_mul hx.2 hy.1 hc.le (hc.le.trans (hx.1.trans hx.2))
+  exact Real.abs_log_sub_log_le_log (hc.trans_le hp.1) (hc.trans_le hq.1) (h hp hq) (h hq hp)

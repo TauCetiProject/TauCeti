@@ -39,6 +39,8 @@ in `G`.
   the scalar-tensor bialgebra equivalence.
 * `TauCeti.DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso_hom_naturality`: it is natural
   in the character group.
+* `TauCeti.DiagonalizableGroup.baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul`: the
+  coefficients of the scalar extension to `K` of a morphism `D(G)_A → (Spec H)_A`.
 * `TauCeti.DiagonalizableGroup.baseChangePointsMulEquiv_apply_coe`: the equivalence reads a
   point by evaluating it on `1 ⊗ single g 1`.
 * `TauCeti.DiagonalizableGroup.baseChangePointsMulEquiv_mapDomain_scalarTensorBialgEquiv`:
@@ -135,6 +137,23 @@ theorem baseChangeCoordinateHopfAlgebraIso_hom_naturality
   rw [baseChangeCoordinateHopfAlgebraIso_hom_apply, baseChangeCoordinateHopfAlgebraIso_hom_apply]
   simpa using (DFunLike.congr_fun
     (MonoidAlgebra.mapDomainBialgHom_comp_scalarTensorBialgEquiv k K f.hom.hom) x).symm
+
+/-- The scalar extension to `K` of a morphism `D(G)_A → (Spec H)_A` has as coefficients the images
+in `K` of the coefficients of this morphism. -/
+theorem baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul {k A K : Type u} [CommRing k]
+    [CommRing A] [CommRing K] [Algebra k A] [Algebra k K] [Algebra A K] [IsScalarTower k A K]
+    {H : _root_.CommHopfAlgCat.{u} k} {G : FGCommGrpCat.{u}}
+    (φA : CommHopfAlgCat.baseChange (K := A) H ⟶ (coordinateRing A G).obj) (h : H) :
+    ((CommHopfAlgCat.baseChangeTowerIso (E := A) k K H).inv ≫
+      CommHopfAlgCat.baseChangeMap (K := K) φA ≫
+        (baseChangeCoordinateHopfAlgebraIso A K G).hom).hom (1 ⊗ₜ h) =
+      MonoidAlgebra.mapAlgHom G (IsScalarTower.toAlgHom k A K) (φA.hom (1 ⊗ₜ h)) := by
+  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
+  rw [CommHopfAlgCat.baseChangeTowerIso_inv_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
+    baseChangeCoordinateHopfAlgebraIso_hom_apply, MonoidAlgebra.scalarTensorBialgEquiv_tmul,
+    one_smul]
+  ext x
+  simp
 
 /-- The `A`-points of the base change `K ⊗[k] k[G]` of the diagonalizable group `D(G)` are
 the character group `G →* Aˣ`.

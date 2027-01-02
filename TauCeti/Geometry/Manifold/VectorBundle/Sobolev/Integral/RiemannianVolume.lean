@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Density
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 import TauCeti.Geometry.Manifold.Density.Positivity
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.Algebra.Module.Complement
 
 /-!
 # The integral of Sobolev functions on a compact Riemannian manifold
@@ -33,6 +35,8 @@ distribution at the Riemannian density, the test `r ↦ r dV`.
 * `TauCeti.SquareChartPartition.sobolevIntegralL_inclusion`: it does not depend on the order `s`.
 * `TauCeti.SquareChartPartition.sobolevIntegralL_nonneg`: it is nonnegative on nonnegative
   functions.
+* `TauCeti.SquareChartPartition.exists_eq_ofContMDiffSection_trivialConst_add`: every `H^s` function
+  is the sum of a constant and a function of mean zero.
 
 ## References
 
@@ -131,5 +135,35 @@ theorem sobolevIntegralL_nonneg {f : A.sobolevSpace s} {u : M → ℝ} (hu : ∀
     simpa using mul_nonneg (hu x) (riemannianDensity_apply_nonneg x c)
   · rw [sobolevIntegralL_apply, hf, ofSection_eq_zero_of_not_locallyIntegrableSection hui,
       zero_apply]
+
+variable (A) in
+/-- **The volume is not zero**: on a nonempty manifold the integral of the constant function `1`
+does not vanish. -/
+theorem sobolevIntegralL_ofContMDiffSection_trivialConst_one_ne_zero [Nonempty M] :
+    A.sobolevIntegralL s
+      (A.ofContMDiffSection s (ContMDiffSection.trivialConst 𝓘(ℝ, E) M ∞ 1)) ≠ 0 := by
+  borelize M
+  rw [sobolevIntegralL_ofContMDiffSection]
+  simp [measureReal_eq_zero_iff, NeZero.ne (riemannianVolume 𝓘(ℝ, E) M)]
+
+/-- A function of class `H^s` is the sum of a constant, its mean, and a function of mean zero. -/
+theorem exists_eq_ofContMDiffSection_trivialConst_add (f : A.sobolevSpace s) :
+    ∃ c : ℝ, ∃ m ∈ (A.sobolevIntegralL s).ker,
+      f = A.ofContMDiffSection s (ContMDiffSection.trivialConst 𝓘(ℝ, E) M ∞ c) + m := by
+  obtain _ | _ := isEmpty_or_nonempty M
+  · -- On the empty manifold every integral vanishes.
+    refine ⟨0, f, ?_, by rw [map_zero, map_zero, zero_add]⟩
+    refine (A.denseRange_ofContMDiffSection s).induction_on
+      (p := fun f ↦ f ∈ (A.sobolevIntegralL s).ker) f (A.sobolevIntegralL s).isClosed_ker
+      fun v ↦ ?_
+    borelize M
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sobolevIntegralL_ofContMDiffSection,
+      integral_of_isEmpty]
+  · obtain ⟨m, hm, k, hk, rfl⟩ := Submodule.mem_sup.1
+      ((ContinuousLinearMap.isTopCompl_ker_span_singleton
+        (sobolevIntegralL_ofContMDiffSection_trivialConst_one_ne_zero A)).isCompl.sup_eq_top ▸
+          Submodule.mem_top (x := f))
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hk
+    exact ⟨c, m, hm, by rw [add_comm, ← map_smul, ← map_smul, smul_eq_mul, mul_one]⟩
 
 end TauCeti.SquareChartPartition

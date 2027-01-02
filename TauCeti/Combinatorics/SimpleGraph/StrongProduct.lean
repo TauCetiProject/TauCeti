@@ -38,6 +38,11 @@ multiplicative.
 * `SimpleGraph.strongPow G k`: the `k`-th strong power, on `Fin k → V`.
 * `SimpleGraph.Iso.strongProdCongr`: isomorphisms of the factors give an isomorphism of strong
   products.
+* `SimpleGraph.strongProdComm`, `SimpleGraph.strongProdAssoc`, `SimpleGraph.uniqueStrongProd`,
+  `SimpleGraph.Iso.strongProdSumDistrib`: the strong product is commutative and associative up to
+  isomorphism, has the graph on a one-point type as a unit, and distributes over disjoint sums.
+* `SimpleGraph.Iso.strongPowCongr`: an isomorphism of graphs gives an isomorphism of their strong
+  powers.
 * `SimpleGraph.strongPowAddIso`, `SimpleGraph.strongPowOneIso`, `SimpleGraph.strongPowSuccIso`:
   `strongPow G (a + b) ≃g strongPow G a ⊠ strongPow G b`, `strongPow G 1 ≃g G` and
   `strongPow G (k + 1) ≃g strongPow G k ⊠ G` (splitting off the last letter).
@@ -47,6 +52,8 @@ multiplicative.
 * `SimpleGraph.eq_or_strongProd_adj_iff`: two pairs are equal or adjacent in `G ⊠ H` exactly when
   they are equal or adjacent in each coordinate.
 * `SimpleGraph.boxProd_le_strongProd`: the box product is a subgraph of the strong product.
+* `SimpleGraph.compl_strongProd_adj`: two pairs are adjacent in the complement of `G ⊠ H` exactly
+  when they are adjacent in the complement of `G` or of `H` in some coordinate.
 * `SimpleGraph.top_strongProd_top`, `SimpleGraph.bot_strongProd_bot`: the strong product of
   complete graphs is complete and that of edgeless graphs is edgeless.
 * `SimpleGraph.degree_strongProd`, `SimpleGraph.IsRegularOfDegree.strongProd`: a vertex `(a, b)`
@@ -55,10 +62,14 @@ multiplicative.
   edge.
 * `SimpleGraph.IsIndepSet.strongProd`, `SimpleGraph.indepNum_mul_le_indepNum_strongProd`:
   products of independent sets are independent, so `α(G) α(H) ≤ α(G ⊠ H)`.
+* `SimpleGraph.IsClique.strongProd`, `SimpleGraph.IsClique.image_fst_of_strongProd`,
+  `SimpleGraph.IsClique.image_snd_of_strongProd`: products of cliques are cliques, and the
+  projections of a clique of `G ⊠ H` are cliques.
 * `SimpleGraph.IsIndepSet.image2_append`,
   `SimpleGraph.indepNum_mul_le_indepNum_strongPow_add`: concatenations of independent sets of
   strong powers are independent, so
   `α(strongPow G a) α(strongPow G b) ≤ α(strongPow G (a + b))`.
+* `SimpleGraph.indepNum_strongPow_le_natCard_pow`: `α(strongPow G k) ≤ nᵏ` on `n` vertices.
 
 ## References
 
@@ -154,6 +165,94 @@ theorem Iso.strongProdCongr_symm_apply (e : G ≃g G') (f : H ≃g H') (x : V' �
     (e.strongProdCongr f).symm x = (e.symm x.1, f.symm x.2) :=
   (rfl)
 
+/-- Two pairs are adjacent in the complement of `G ⊠ H` exactly when they are adjacent in the
+complement of `G` in the first coordinate or in the complement of `H` in the second: distinct
+nonadjacent pairs are those that are distinct and nonadjacent in some coordinate. -/
+theorem compl_strongProd_adj {x y : V × W} :
+    (G ⊠ H)ᶜ.Adj x y ↔ Gᶜ.Adj x.1 y.1 ∨ Hᶜ.Adj x.2 y.2 := by
+  have h := (eq_or_strongProd_adj_iff (G := G) (H := H) (x := x) (y := y)).not
+  simp only [not_or, not_and_or] at h
+  simp only [compl_adj, ne_eq]
+  tauto
+
+variable (G H) in
+/-- The strong product is commutative up to isomorphism: `Equiv.prodComm` as a graph
+isomorphism. -/
+def strongProdComm : G ⊠ H ≃g H ⊠ G where
+  toEquiv := Equiv.prodComm V W
+  map_rel_iff' {x y} := by
+    simp only [Equiv.prodComm_apply, strongProd_adj, ne_eq, Prod.ext_iff, Prod.fst_swap,
+      Prod.snd_swap]
+    tauto
+
+@[simp]
+theorem strongProdComm_apply (x : V × W) : strongProdComm G H x = x.swap :=
+  (rfl)
+
+@[simp]
+theorem strongProdComm_symm_apply (x : W × V) : (strongProdComm G H).symm x = x.swap :=
+  (rfl)
+
+variable (G H) in
+/-- The strong product is associative up to isomorphism: `Equiv.prodAssoc` as a graph
+isomorphism. -/
+def strongProdAssoc {U : Type*} (K : SimpleGraph U) : G ⊠ H ⊠ K ≃g G ⊠ (H ⊠ K) where
+  toEquiv := Equiv.prodAssoc V W U
+  map_rel_iff' {x y} := by
+    simp only [Equiv.prodAssoc_apply, strongProd_adj, ne_eq, Prod.ext_iff]
+    tauto
+
+@[simp]
+theorem strongProdAssoc_apply {U : Type*} (K : SimpleGraph U) (x : (V × W) × U) :
+    strongProdAssoc G H K x = (x.1.1, (x.1.2, x.2)) :=
+  (rfl)
+
+@[simp]
+theorem strongProdAssoc_symm_apply {U : Type*} (K : SimpleGraph U) (x : V × (W × U)) :
+    (strongProdAssoc G H K).symm x = ((x.1, x.2.1), x.2.2) :=
+  (rfl)
+
+/-- The strong product with a graph on a one-point type is isomorphic to the other factor:
+`Equiv.uniqueProd` as a graph isomorphism. -/
+def uniqueStrongProd {U : Type*} [Unique U] (K : SimpleGraph U) (G : SimpleGraph V) :
+    K ⊠ G ≃g G where
+  toEquiv := Equiv.uniqueProd V U
+  map_rel_iff' {x y} := by
+    have h₁ : x.1 = y.1 := Subsingleton.elim _ _
+    simp only [Equiv.uniqueProd_apply, strongProd_adj, ne_eq, Prod.ext_iff, h₁, true_and,
+      true_or]
+    exact ⟨fun h => ⟨h.ne, Or.inr h⟩, fun h => h.2.resolve_left h.1⟩
+
+@[simp]
+theorem uniqueStrongProd_apply {U : Type*} [Unique U] (K : SimpleGraph U) (G : SimpleGraph V)
+    (x : U × V) : uniqueStrongProd K G x = x.2 :=
+  (rfl)
+
+@[simp]
+theorem uniqueStrongProd_symm_apply {U : Type*} [Unique U] (K : SimpleGraph U)
+    (G : SimpleGraph V) (v : V) : (uniqueStrongProd K G).symm v = (default, v) :=
+  (rfl)
+
+/-- The strong product distributes over the disjoint sum of graphs: `Equiv.prodSumDistrib` as a
+graph isomorphism. -/
+def Iso.strongProdSumDistrib {W₁ W₂ : Type*} (G : SimpleGraph V) (H₁ : SimpleGraph W₁)
+    (H₂ : SimpleGraph W₂) : G ⊠ (H₁ ⊕g H₂) ≃g G ⊠ H₁ ⊕g G ⊠ H₂ where
+  toEquiv := Equiv.prodSumDistrib V W₁ W₂
+  map_rel_iff' {x y} := by
+    obtain ⟨a, b | b⟩ := x <;> obtain ⟨c, d | d⟩ := y <;> simp
+
+@[simp]
+theorem Iso.strongProdSumDistrib_apply {W₁ W₂ : Type*} (G : SimpleGraph V) (H₁ : SimpleGraph W₁)
+    (H₂ : SimpleGraph W₂) (x : V × (W₁ ⊕ W₂)) :
+    Iso.strongProdSumDistrib G H₁ H₂ x = Equiv.prodSumDistrib V W₁ W₂ x :=
+  (rfl)
+
+@[simp]
+theorem Iso.strongProdSumDistrib_symm_apply {W₁ W₂ : Type*} (G : SimpleGraph V)
+    (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) (x : V × W₁ ⊕ V × W₂) :
+    (Iso.strongProdSumDistrib G H₁ H₂).symm x = (Equiv.prodSumDistrib V W₁ W₂).symm x :=
+  (rfl)
+
 /-! ### Neighbourhoods and degrees -/
 
 instance strongProdFintypeNeighborSet [DecidableEq V] [DecidableEq W] (x : V × W)
@@ -214,6 +313,26 @@ theorem indepNum_mul_le_indepNum_strongProd [Finite V] [Finite W] :
   rw [coe_product]
   exact hs.isIndepSet.strongProd ht.isIndepSet
 
+/-! ### Cliques -/
+
+/-- The product of a clique of `G` and a clique of `H` is a clique of `G ⊠ H`. -/
+theorem IsClique.strongProd {s : Set V} {t : Set W} (hs : G.IsClique s) (ht : H.IsClique t) :
+    (G ⊠ H).IsClique (s ×ˢ t) := fun _ hx _ hy hxy =>
+  strongProd_adj.2
+    ⟨hxy, or_iff_not_imp_left.2 (hs hx.1 hy.1), or_iff_not_imp_left.2 (ht hx.2 hy.2)⟩
+
+/-- The first projection of a clique of `G ⊠ H` is a clique of `G`. -/
+theorem IsClique.image_fst_of_strongProd {s : Set (V × W)} (hs : (G ⊠ H).IsClique s) :
+    G.IsClique (Prod.fst '' s) := by
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
+  exact (strongProd_adj.1 (hs hx hy fun h => hxy (congrArg _ h))).2.1.resolve_left hxy
+
+/-- The second projection of a clique of `G ⊠ H` is a clique of `H`. -/
+theorem IsClique.image_snd_of_strongProd {s : Set (V × W)} (hs : (G ⊠ H).IsClique s) :
+    H.IsClique (Prod.snd '' s) := by
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
+  exact (strongProd_adj.1 (hs hx hy fun h => hxy (congrArg _ h))).2.2.resolve_left hxy
+
 /-! ### Strong powers -/
 
 /-- The `k`-th strong power of `G`, on words `Fin k → V`: distinct words `x` and `y` are adjacent
@@ -261,6 +380,24 @@ theorem strongPow_bot (k : ℕ) : (⊥ : SimpleGraph V).strongPow k = ⊥ := by
 /-- Each strong power is monotone in the graph. -/
 theorem strongPow_mono (hG : G ≤ G₂) (k : ℕ) : G.strongPow k ≤ G₂.strongPow k :=
   fun _ _ h => ⟨h.1, fun i => (h.2 i).imp_right (@hG _ _)⟩
+
+/-- An isomorphism of graphs gives an isomorphism of their strong powers, by applying it to every
+letter of a word. -/
+def Iso.strongPowCongr (e : G ≃g G') (k : ℕ) : G.strongPow k ≃g G'.strongPow k where
+  toEquiv := Equiv.piCongrRight fun _ => e.toEquiv
+  map_rel_iff' {x y} := by
+    simp only [strongPow_adj, (Equiv.injective _).ne_iff, Equiv.piCongrRight_apply, Pi.map_apply,
+      RelIso.coe_fn_toEquiv, Iso.map_adj_iff, EmbeddingLike.apply_eq_iff_eq]
+
+@[simp]
+theorem Iso.strongPowCongr_apply (e : G ≃g G') (k : ℕ) (x : Fin k → V) :
+    e.strongPowCongr k x = fun i => e (x i) :=
+  (rfl)
+
+@[simp]
+theorem Iso.strongPowCongr_symm_apply (e : G ≃g G') (k : ℕ) (x : Fin k → V') :
+    (e.strongPowCongr k).symm x = fun i => e.symm (x i) :=
+  (rfl)
 
 variable (G) in
 /-- The strong power `strongPow G (a + b)` is the strong product of `strongPow G a` and
@@ -337,5 +474,13 @@ products, transported along `strongPowAddIso`. -/
 theorem indepNum_mul_le_indepNum_strongPow_add [Finite V] (a b : ℕ) :
     (G.strongPow a).indepNum * (G.strongPow b).indepNum ≤ (G.strongPow (a + b)).indepNum :=
   indepNum_mul_le_indepNum_strongProd.trans_eq (indepNum_congr (G.strongPowAddIso a b)).symm
+
+variable (G) in
+/-- The independence number of the `k`-th strong power is at most `nᵏ`, with `n = Nat.card V`:
+there are `nᵏ` words of length `k`. -/
+theorem indepNum_strongPow_le_natCard_pow [Finite V] (k : ℕ) :
+    (G.strongPow k).indepNum ≤ Nat.card V ^ k := by
+  rw [← cliqueNum_compl]
+  exact (cliqueNum_le_natCard _).trans_eq (by rw [Nat.card_fun, Nat.card_fin])
 
 end SimpleGraph

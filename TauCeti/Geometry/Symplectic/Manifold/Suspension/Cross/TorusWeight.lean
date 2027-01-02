@@ -17,7 +17,7 @@ of block form whose vertical restriction is tamed by the vertical form. Taubes w
 square-zero torus of `X_φ`, taken with multiplicity `m`, by the local weight `w_(ε, i)(m)` of its
 label `(ε, i)`, which is read off from the determinant signs of its normal operator twisted by the
 four real line bundles of the torus (`TauCeti.embeddedTorusWeight`). This file computes the count
-of embedded `J`-holomorphic curves in the cross classes `χ c = -[ℝ / ℤ] × c` with these weights.
+of embedded `J`-holomorphic curves in the cross classes `χ c = [ℝ / ℤ] × c` with these weights.
 
 The orbit torus of a periodic point `x` of least period `d` has the label that its linearized return
 map `D = d(φ^[d])_x` prescribes, `ε = sgn det (1 - D)` and `i = 1` or `0` according as
@@ -96,7 +96,7 @@ orbit of `φ`, and suppose that along the orbit torus of each `x i` the vertical
 does not depend on `s`. Weight each embedded torus by the label that the determinant signs of its
 twisted normal operators define. Then for every class `c ∈ H₁(Y_φ; ℤ)`, torsion classes included,
 the weighted count of the configurations of embedded `J`-holomorphic curves in the class
-`χ c = -[ℝ / ℤ] × c` is the coefficient at `c` of the Euler product
+`χ c = [ℝ / ℤ] × c` is the coefficient at `c` of the Euler product
 `∏ᵢ (1 - σ' i e^[γ_(x i)]) ^ (-(ε i σ' i))`, with `D i = d(φ^[d i])_(x i)`,
 `ε i = sgn det (1 - D i)` and `σ' i = -1` if `det (1 + D i) < 0`, `σ' i = 1` otherwise. -/
 theorem configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_eulerProduct
@@ -165,7 +165,7 @@ and suppose that along the orbit torus of each `x i` with `d i ≤ T` the vertic
 does not depend on `s`. Weight each embedded torus by the label that the determinant signs of its
 twisted normal operators define. Then over a field `k` of characteristic zero, for every `a ≤ T`,
 the sum of the weighted counts of the configurations of embedded `J`-holomorphic curves in the
-classes `χ c = -[ℝ / ℤ] × c`, over the classes `c ∈ H₁(Y_ψ; ℤ)` of time period `a`, is the
+classes `χ c = [ℝ / ℤ] × c`, over the classes `c ∈ H₁(Y_ψ; ℤ)` of time period `a`, is the
 coefficient of `tᵃ` in the Lefschetz zeta function `exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`. For `ψ`
 nondegenerate up to every period, `T = a` gives every coefficient. -/
 theorem finsum_configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_lefschetzZeta_of_le

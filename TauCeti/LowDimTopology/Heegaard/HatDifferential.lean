@@ -67,6 +67,9 @@ indices of the periodic domains, and on the nose when those vanish.
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.finite_hatDomains`: in a diagram weakly
   admissible at the terminal generator, in particular in a weakly admissible diagram, only
   finitely many domains are counted.
+* `TauCeti.HeegaardRegionSystem.IsNice.weaklyAdmissibleAt` and
+  `TauCeti.HeegaardRegionSystem.IsNice.finite_hatDomains`: a nice diagram is weakly admissible at
+  every generator, so only finitely many domains are counted.
 * `TauCeti.HeegaardRegionSystem.hatDomains_eq_image_of_isDomainBetween_iff`: when the domains of
   a second diagram between two generators are the images, under a transport preserving the
   multiplicities at the basepoints and the Maslov index, of the domains between two generators of
@@ -158,6 +161,19 @@ theorem WeaklyAdmissible.finite_hatDomains (hW : H.WeaklyAdmissible) (χ : Regio
     (x y : H.Generator) : (H.hatDomains χ x y).Finite :=
   (hW.weaklyAdmissibleAt χ y).finite_hatDomains x
 
+/-- A nice diagram is weakly admissible at every generator: a nonnegative periodic domain avoids
+the basepoints, so it is zero if its Maslov index is zero. -/
+theorem IsNice.weaklyAdmissibleAt (h : H.IsNice χ) (y : H.Generator) : H.WeaklyAdmissibleAt χ y :=
+  weaklyAdmissibleAt_iff.mpr fun _ hP hμ hP0 =>
+    have hP' := isDomainBetween_self_iff.mpr hP
+    h.eq_zero_of_maslovIndex_nonpos hP'.1 hP0 hP'.2 hμ.le
+
+/-- In a nice diagram only finitely many domains are counted by the hat differential between two
+generators, with no admissibility hypothesis. -/
+theorem IsNice.finite_hatDomains (h : H.IsNice χ) (x y : H.Generator) :
+    (H.hatDomains χ x y).Finite :=
+  (h.weaklyAdmissibleAt y).finite_hatDomains x
+
 /-- In a weakly admissible diagram no domain is counted by the hat differential from a generator
 to itself: such a domain is a nonnegative periodic domain, hence zero, and the zero domain has
 Maslov index zero. -/
@@ -180,18 +196,25 @@ theorem WeaklyAdmissibleAt.eq_of_mem_hatDomains_of_le (hW : H.WeaklyAdmissibleAt
     (hDμ.trans hEμ.symm)
   exact sub_eq_zero.mp (weaklyAdmissibleAt_iff.mp hW _ h.1 h.2 (sub_nonneg.mpr hle))
 
+/-- The difference of two comparable domains counted by the hat differential from the same generator
+is a nonnegative domain of Maslov index zero avoiding the basepoints. -/
+private theorem neg_add_of_mem_hatDomains_of_le {z : H.Generator} {E : Region → ℤ}
+    (hD : D ∈ H.hatDomains χ x y) (hE : E ∈ H.hatDomains χ x z) (hle : E ≤ D) :
+    H.IsDomainBetween z y (-E + D) ∧ 0 ≤ -E + D ∧ (∀ b, (-E + D) (H.basepoint b) = 0) ∧
+      H.maslovIndex χ z y (-E + D) = 0 := by
+  obtain ⟨hD, hDz, -, hDμ⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨hE, hEz, -, hEμ⟩ := mem_hatDomains_iff.mp hE
+  refine ⟨hE.neg.add hD, fun r => by simpa using hle r, fun b => by simp [hDz b, hEz b], ?_⟩
+  rw [hE.neg.maslovIndex_add χ hD, maslovIndex_neg, hEμ, hDμ, neg_add_cancel]
+
 /-- In a nice diagram, two comparable domains counted by the hat differential from the same
 generator end at the same generator: their difference is a nonnegative domain of Maslov index
 zero. -/
 theorem IsNice.right_eq_of_mem_hatDomains_of_le (h : H.IsNice χ) {z : H.Generator}
     {E : Region → ℤ} (hD : D ∈ H.hatDomains χ x y) (hE : E ∈ H.hatDomains χ x z) (hle : E ≤ D) :
     z = y := by
-  obtain ⟨hD, hDz, -, hDμ⟩ := mem_hatDomains_iff.mp hD
-  obtain ⟨hE, hEz, -, hEμ⟩ := mem_hatDomains_iff.mp hE
-  have hμ := hE.neg.maslovIndex_add χ hD
-  rw [maslovIndex_neg, hEμ, hDμ, neg_add_cancel] at hμ
-  exact h.eq_of_maslovIndex_nonpos (hE.neg.add hD) (fun r => by simpa using hle r)
-    (fun b => by simp [hDz b, hEz b]) hμ.le
+  obtain ⟨hd, hd0, hdz, hμ⟩ := neg_add_of_mem_hatDomains_of_le hD hE hle
+  exact h.eq_of_maslovIndex_nonpos hd hd0 hdz hμ.le
 
 /-- In a nice diagram, two comparable domains counted by the hat differential to the same generator
 start at the same generator: their difference is a nonnegative domain of Maslov index zero. -/

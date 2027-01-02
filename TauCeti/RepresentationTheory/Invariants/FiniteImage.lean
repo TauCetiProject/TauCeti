@@ -100,26 +100,13 @@ unless `k` is the zero ring, as the `Set.ncard` of an infinite set is `0`. -/
 theorem dualRestrict_comp_subtype_bijective_of_isUnit_ncard_range (ρ : Representation k G V)
     (h : IsUnit ((Set.range ρ).ncard : k)) :
     Function.Bijective (ρ.invariants.dualRestrict ∘ₗ ρ.dual.invariants.subtype) := by
-  cases subsingleton_or_nontrivial k
-  · have := Module.subsingleton k ρ.dual.invariants
-    have := Module.subsingleton k (Module.Dual k ρ.invariants)
-    exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
-  -- The action factors through the finite group `G ⧸ ker ρ`, over which one can average.
+  -- The action factors through the group `G ⧸ ker ρ`, whose order is the number of operators.
   let τ : Representation k (G ⧸ ρ.ker) V := ρ.ofQuotient ρ.ker
-  have hτ (g : G) : τ g = ρ g := LinearMap.ext (ρ.ofQuotient_coe_apply ρ.ker g)
-  obtain ⟨_, ⟨_⟩⟩ := exists_fintype_invertible_card_quotient_ker h
-  let e := ρ.dualInvariantsEquivOfProjection (p := τ.averageMap)
-    (invariants_ofQuotient ρ ρ.ker ▸ τ.isProj_averageMap)
-    (fun g v ↦ by rw [← hτ]; exact LinearMap.congr_fun (τ.averageMap_comp_ρ _) v)
-    fun ψ hψ v ↦ by
-      refine TauCeti.Representation.apply_averageMap_of_mem_invariants_dual
-        (TauCeti.Representation.mem_invariants_dual_iff.2 fun q u ↦ ?_) v
-      induction q using QuotientGroup.induction_on with
-      | H g => rw [hτ]; exact TauCeti.Representation.apply_of_mem_invariants_dual hψ g u
-  have he : ρ.invariants.dualRestrict ∘ₗ ρ.dual.invariants.subtype = e.toLinearMap := by
-    ext ψ v
-    simp [e, Submodule.dualRestrict_apply]
-  rw [he]
-  exact e.bijective
+  have hdual : ρ.dual.invariants = τ.dual.invariants := by
+    simpa only [τ, ← dual_comp, ofQuotient_comp_mk'] using
+      τ.dual.invariants_comp_of_surjective _ (QuotientGroup.mk'_surjective ρ.ker)
+  rw [← Subgroup.index_ker_eq_ncard_range, Subgroup.index] at h
+  rw [hdual, ← invariants_ofQuotient ρ ρ.ker]
+  exact τ.dualRestrict_comp_subtype_bijective_of_isUnit_natCard h
 
 end Representation

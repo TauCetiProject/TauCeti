@@ -19,6 +19,9 @@ This file packages these identifications as algebra isomorphisms:
 
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap G A B : B ⊗[A] B ≃ₐ[B] (G → B)`, the Galois
   isomorphism `b ⊗ b' ↦ (g ↦ b * g • b')`;
+* `TauCeti.Algebra.IsFiniteEtaleTorsor.cyclicGaloisMap A B hg hn : B ⊗[A] B ≃ₐ[B] (Fin n → B)`, the
+  Galois isomorphism `b ⊗ b' ↦ (i ↦ b * gⁱ • b')` for a cyclic group with generator `g` of
+  order `n`;
 * `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMapBaseChange G A B C : C ⊗[A] B ≃ₐ[C] (G → C)`, its
   base change `c ⊗ b ↦ (g ↦ c * g • b)` to a `B`-algebra `C`
   (`TauCeti.Algebra.IsFiniteEtaleTorsor.bijective_productLeftAlgHom_pow` is the form with the powers
@@ -62,6 +65,23 @@ theorem coe_galoisMap : ⇑(galoisMap G A B) = MulSemiringAction.tensorToPi A B 
 theorem galoisMap_tmul (b b' : B) (g : G) : galoisMap G A B (b ⊗ₜ b') g = b * g • b' := by
   simp [coe_galoisMap]
 
+section Cyclic
+
+variable {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) {n : ℕ} [NeZero n] (hn : orderOf g = n)
+
+variable (A B) in
+/-- **The Galois isomorphism of a cyclic torsor**, `b ⊗ b' ↦ (i ↦ b * gⁱ • b')` for a generator `g`
+of the group: `TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap` indexed by the powers of `g`. -/
+noncomputable def cyclicGaloisMap : B ⊗[A] B ≃ₐ[B] (Fin n → B) :=
+  (galoisMap G A B).trans (AlgEquiv.piCongrLeft' B (fun _ ↦ B) (cyclicPowEquiv g hg hn).symm)
+
+@[simp]
+theorem cyclicGaloisMap_tmul (b b' : B) (i : Fin n) :
+    cyclicGaloisMap A B hg hn (b ⊗ₜ b') i = b * g ^ (i : ℕ) • b' := by
+  simp [cyclicGaloisMap]
+
+end Cyclic
+
 section Algebra
 
 variable (C : Type*) [CommRing C] [Algebra A C] [Algebra B C] [IsScalarTower A B C]
@@ -81,6 +101,19 @@ noncomputable def galoisMapBaseChange : C ⊗[A] B ≃ₐ[C] (G → C) :=
 theorem galoisMapBaseChange_tmul (c : C) (b : B) (g : G) :
     galoisMapBaseChange G A B C (c ⊗ₜ b) g = c * algebraMap B C (g • b) := by
   simp [galoisMapBaseChange, _root_.Algebra.smul_def, mul_comm]
+
+/-- **A finite étale torsor splits over its own algebras.** For an algebra `C` over a finite étale
+`G`-torsor `B` over `A`, the maps `b ↦ g • b` from `B` to `C`, for `g : G`, identify `C ⊗[A] B` with
+the product of copies of `C`. -/
+theorem bijective_productLeftAlgHom_pi :
+    Function.Bijective (_root_.Algebra.TensorProduct.productLeftAlgHom
+      (_root_.Algebra.ofId C (G → C)) (AlgHom.pi fun g ↦
+        (IsScalarTower.toAlgHom A B C).comp (MulSemiringAction.toAlgHom A B g))) := by
+  convert (galoisMapBaseChange G A B C).bijective
+  ext x g
+  induction x with
+  | tmul c b => simp [_root_.Algebra.ofId_apply]
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
 
 /-- For `C = B` the isomorphism `galoisMapBaseChange` is `galoisMap`. -/
 theorem galoisMapBaseChange_self : galoisMapBaseChange G A B B = galoisMap G A B := by

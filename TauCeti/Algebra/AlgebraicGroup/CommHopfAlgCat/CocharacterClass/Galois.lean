@@ -14,6 +14,7 @@ public import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.FieldTheory.Galois.OpenSubgroup
+import TauCeti.RingTheory.FiniteType.Generators
 import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
@@ -78,6 +79,16 @@ theorem scalarConjCocharacter_mul (σ τ : K ≃ₐ[k] K) (μ : baseChange (K :=
     scalarConjCocharacter (σ * τ) μ = scalarConjCocharacter σ (scalarConjCocharacter τ μ) :=
   CommHopfAlgCat.hom_ext <| by
     simp only [scalarConjCocharacter_hom, BialgHom.scalarConjCocharacter_mul]
+
+/-- Transport of cocharacters commutes with homomorphisms over the base ring: the transport of
+`f ∘ μ` is `f ∘ σ(μ)`. -/
+theorem scalarConjCocharacter_baseChangeMap_comp (σ : K ≃ₐ[k] K) (f : G ⟶ H)
+    (μ : baseChange (K := K) H ⟶ L) :
+    scalarConjCocharacter σ (baseChangeMap f ≫ μ) = baseChangeMap f ≫ scalarConjCocharacter σ μ :=
+  CommHopfAlgCat.hom_ext <| by
+    rw [scalarConjCocharacter_hom, CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_comp,
+      scalarConjCocharacter_hom, BialgHom.scalarConjCocharacter_comp, hom_baseChangeMap,
+      BialgHom.scalarConj_baseChange]
 
 /-- The transport of the cocharacter `Ad(g) ∘ μ` is `Ad(σ g) ∘ σ(μ)`. -/
 theorem scalarConjCocharacter_innerConjugation (σ : K ≃ₐ[k] K)
@@ -177,12 +188,7 @@ theorem map_baseChangeMap_smul (σ : K ≃ₐ[k] K) (f : G ⟶ H)
     (X : CocharacterClass (baseChange (K := K) H)) :
     map (baseChangeMap (K := K) f) (σ • X) = σ • map (baseChangeMap (K := K) f) X := by
   refine CocharacterClass.induction_on X fun μ ↦ ?_
-  simp only [smul_ofHom, map_ofHom]
-  congr 1
-  apply CommHopfAlgCat.hom_ext
-  simp only [scalarConjCocharacter_hom, CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_comp,
-    BialgHom.scalarConjCocharacter_comp]
-  rw [BialgHom.scalarConj_baseChange]
+  simp only [smul_ofHom, map_ofHom, scalarConjCocharacter_baseChangeMap_comp]
 
 end Scalar
 
@@ -220,37 +226,14 @@ theorem fixingSubgroup_le_stabilizer_ofHom {F : IntermediateField k K} {s : Set 
     scalarConjCocharacter_eq_self_of_forall_coeff_eq hs fun h hh n ↦
       (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _ (hμ h hh n)]
 
-/-- **A cocharacter with integral coefficients is defined over a finite extension**, for a group of
-finite type: on some generating set of the coordinate algebra, the Laurent polynomials `μ (1 ⊗ h)`
-have coefficients in one finite subextension. The extension `K` may be transcendental over `k`, as
-`ℂ` over `ℚ` is. -/
-theorem exists_finiteDimensional_forall_coeff_mem [Algebra.FiniteType k H]
-    {μ : baseChange (K := K) H ⟶ CommHopfAlgCat.of K (LaurentPolynomial K)}
-    (hμ : ∀ (h : H) n, IsIntegral k ((μ.hom (1 ⊗ₜ h)).coeff n)) :
-    ∃ (F : IntermediateField k K) (s : Set H), FiniteDimensional k F ∧ Algebra.adjoin k s = ⊤ ∧
-      ∀ h ∈ s, ∀ n, (μ.hom (1 ⊗ₜ h)).coeff n ∈ F := by
-  classical
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
-  let S : Finset K := s.biUnion fun h ↦ (μ.hom (1 ⊗ₜ h)).coeff.frange
-  have hS : ∀ x ∈ S, IsIntegral k x := fun x hx ↦ by
-    obtain ⟨h, -, hx⟩ := Finset.mem_biUnion.mp hx
-    obtain ⟨n, rfl⟩ := (Finsupp.mem_frange.mp hx).2
-    exact hμ h n
-  refine ⟨IntermediateField.adjoin k (S : Set K), s,
-    IntermediateField.finiteDimensional_adjoin hS, hs, fun h hh n ↦ ?_⟩
-  by_cases hn : (μ.hom (1 ⊗ₜ h)).coeff n = 0
-  · exact hn ▸ zero_mem _
-  · exact IntermediateField.subset_adjoin _ _ (Finset.mem_biUnion.mpr
-      ⟨h, hh, Finsupp.mem_frange.mpr ⟨hn, n, rfl⟩⟩)
-
 /-- Over an integral field extension, the stabilizer of a cocharacter class of a finite-type
 group is open in the Krull topology. -/
 theorem isOpen_stabilizer [Algebra.IsIntegral k K] [Algebra.FiniteType k H]
     (X : CocharacterClass (baseChange (K := K) H)) :
     IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k)) := by
   refine CocharacterClass.induction_on X fun μ ↦ ?_
-  obtain ⟨F, s, _, hs, hF⟩ := exists_finiteDimensional_forall_coeff_mem (μ := μ)
-    fun _ _ ↦ Algebra.IsIntegral.isIntegral _
+  obtain ⟨F, s, _, hs, hF⟩ := Algebra.FiniteType.exists_finiteDimensional_forall_apply_mem
+    (fun h : H ↦ (μ.hom (1 ⊗ₜ h)).coeff) fun _ _ ↦ Algebra.IsIntegral.isIntegral (R := k) _
   exact Subgroup.isOpen_mono (fixingSubgroup_le_stabilizer_ofHom hs hF) F.fixingSubgroup_isOpen
 
 /-- The field of definition of a cocharacter class after base change is the fixed field of its

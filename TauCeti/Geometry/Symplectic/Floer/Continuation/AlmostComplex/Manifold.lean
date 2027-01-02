@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Covector
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Segment
@@ -52,6 +53,9 @@ compactness of `M` is used.
   `TauCeti.SmoothTwoForm.Compatible.continuationAlmostComplex_of_one_le`: its two ends.
 * `TauCeti.SmoothTwoForm.Compatible.contMDiffAt_continuationAlmostComplex`,
   `TauCeti.SmoothTwoForm.Compatible.contMDiff_continuationAlmostComplex`: joint smoothness.
+* `contDiffOn_almostComplexInChartAt_continuationAlmostComplex`, in the namespace
+  `TauCeti.SmoothTwoForm.Compatible`: read in the charts of `M`, the continuation homotopy is `Cⁿ`
+  when the end structures are.
 * `TauCeti.SmoothTwoForm.Compatible.mvfderiv_continuationAlmostComplex_apply_eq_neg`: if `J₀`
   and the end structures are of contact type for a function `ρ` and a one-form `α` at a point,
   that is `dρ ∘ J = -α` there, then so is the continuation homotopy.
@@ -217,6 +221,24 @@ theorem contMDiff_continuationAlmostComplex
   exact h₀.contMDiffAt_continuationAlmostComplex J₁ J₂ hJ₁ hJ₂ contMDiffAt_snd
     ((contDiff_fst.contMDiff.comp contMDiff_fst).contMDiffAt) ((hJ₁s.comp hst).contMDiffAt)
     ((hJ₂s.comp hst).contMDiffAt)
+
+/-- **The continuation homotopy is as regular in the charts of `M` as the end structures.** For
+families `J₁ t` and `J₂ t` which are jointly `Cⁿ` on `ℝ × M`, the continuation homotopy reads `Cⁿ`
+in the charts of `M`, jointly in `(s, t)` and the point. -/
+theorem contDiffOn_almostComplexInChartAt_continuationAlmostComplex {n : ℕ∞}
+    (hJ₁s : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₁ p.1).toEndomorphism p.2)))
+    (hJ₂s : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₂ p.1).toEndomorphism p.2))) (α : M) :
+    ContDiffOn ℝ n (Floer.almostComplexInChartAt I α fun z =>
+        (h₀.continuationAlmostComplex J₁ J₂ hJ₁ hJ₂ z).almostComplexStructureAt)
+      (univ ×ˢ (extChartAt I α).target) :=
+  Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
+    (fun _ _ _ => (h₀.contMDiff_continuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁s hJ₂s).contMDiffAt) α
 
 end Smooth
 

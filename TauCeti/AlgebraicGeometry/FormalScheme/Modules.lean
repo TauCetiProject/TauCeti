@@ -15,6 +15,8 @@ public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Biprod
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
+public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Modules
 public import TauCeti.Topology.Sheaves.Functors
 
 /-!
@@ -61,8 +63,15 @@ images along morphisms of schemes are the same functors (`Modules.pushforward_of
   `TauCeti.FormalScheme.Modules.pullbackPushforwardAdjunction f`.
 * `TauCeti.FormalScheme.Modules.pullbackObjUnitIso f`: `f^* 𝒪_Y ≅ 𝒪_X`, the site-level
   `TauCeti.SheafOfModules.pullbackObjUnitIso` applied to `toRingCatSheafHom f`.
+* `TauCeti.FormalScheme.Modules.unitToPushforwardObjUnit f`: the structure map `𝒪_Y ⟶ f_* 𝒪_X`,
+  adjoint to that isomorphism
+  (`TauCeti.FormalScheme.Modules.homEquiv_pullbackObjUnitIso_hom`).
+* `TauCeti.FormalScheme.Modules.pullbackBraided f`: `f^*` is a braided monoidal functor, with unit
+  comparisons `TauCeti.FormalScheme.Modules.pullback_ε` and
+  `TauCeti.FormalScheme.Modules.pullback_η`.
 * `AlgebraicGeometry.Scheme.toFormalSchemeModulesEquiv`,
-  `AlgebraicGeometry.Scheme.toFormalSchemeCohEquiv`: the comparison with modules on schemes.
+  `AlgebraicGeometry.Scheme.toFormalSchemeCohEquiv`: the comparison with modules on schemes. The
+  first is braided monoidal (`AlgebraicGeometry.Scheme.toFormalSchemeModulesEquivInverseBraided`).
 * `TauCeti.FormalScheme.Modules.sectionsFunctor X U`,
   `TauCeti.FormalScheme.Modules.stalkFunctor X x`: the sections over an open `U` and the stalk at a
   point `x`, as functors to modules over the commutative rings `Γ(U, 𝒪_X)` and `𝒪_{X,x}`. The germ
@@ -99,7 +108,7 @@ variable {X Y Z : FormalScheme.{u}}
 /-- The structure sheaf of a formal scheme, as a sheaf of (not necessarily commutative) rings, the
 coefficients of sheaves of modules. -/
 abbrev ringCatSheaf (X : FormalScheme.{u}) : TopCat.Sheaf RingCat.{u} X.carrier :=
-  TauCeti.SheafOfModules.ringCatSheaf X.sheaf
+  X.toLocallyRingedSpace.ringCatSheaf
 
 /-- The abelian category of `𝒪_X`-modules on a formal scheme `X`: sheaves of modules over its
 structure sheaf. The ideal sheaves of `X` are the submodules of the structure sheaf
@@ -180,8 +189,8 @@ theorem isFiniteLocallyFree_unit (X : FormalScheme.{u}) :
 on an open `U` of `Y` it is the ring homomorphism `𝒪_Y(U) → 𝒪_X(f⁻¹ U)` of `f`. -/
 @[expose] def toRingCatSheafHom (f : X ⟶ Y) :
     Y.ringCatSheaf ⟶ ((Opens.map f.hom.base).sheafPushforwardContinuous _ _ _).obj
-      X.ringCatSheaf where
-  hom := Functor.whiskerRight f.hom.c _
+      X.ringCatSheaf :=
+  LocallyRingedSpace.Hom.toRingCatSheafHom f.hom
 
 @[simp]
 theorem toRingCatSheafHom_hom_app (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
@@ -192,12 +201,8 @@ theorem toRingCatSheafHom_hom_app (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
 `toRingCatSheafHom`, are the stalk maps of the underlying morphism of locally ringed spaces. -/
 @[simp]
 theorem ringStalkMap_toRingCatSheafHom (f : X ⟶ Y) (x : X.carrier) :
-    TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x = f.hom.stalkMap x := by
-  refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
-  ext r
-  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, TauCeti.SheafOfModules.ringStalkMap_germ,
-    toRingCatSheafHom_hom_app]
-  exact (LocallyRingedSpace.stalkMap_germ_apply f.hom U x hx r).symm
+    TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x = f.hom.stalkMap x :=
+  LocallyRingedSpace.Hom.ringStalkMap_toRingCatSheafHom f.hom x
 
 /-- The pushforward of presheaves of modules along `𝒪_Y → f_* 𝒪_X` has a left adjoint. This is
 Mathlib's instance for pushforwards along a morphism `S ⟶ F.op ⋙ R` of presheaves of rings, which
@@ -289,6 +294,12 @@ theorem pullback_eq : pullback f = SheafOfModules.pullback (toRingCatSheafHom f)
 noncomputable def pullbackPushforwardAdjunction : pullback f ⊣ pushforward f :=
   SheafOfModules.pullbackPushforwardAdjunction _
 
+/-- The adjunction between inverse and direct image is Mathlib's, for sheaves of modules along the
+morphism of ring sheaves `toRingCatSheafHom f`. -/
+theorem pullbackPushforwardAdjunction_eq : pullbackPushforwardAdjunction f =
+    SheafOfModules.pullbackPushforwardAdjunction (toRingCatSheafHom f) :=
+  (rfl)
+
 instance : (pullback f).IsLeftAdjoint := (pullbackPushforwardAdjunction f).isLeftAdjoint
 
 instance : (pushforward f).IsRightAdjoint := (pullbackPushforwardAdjunction f).isRightAdjoint
@@ -370,6 +381,43 @@ noncomputable def pullbackObjUnitIso :
 theorem pullbackObjUnitIso_hom :
     (pullbackObjUnitIso f).hom = SheafOfModules.pullbackObjUnitToUnit (toRingCatSheafHom f) :=
   (rfl)
+
+/-- The inverse image `f^*` along a morphism of formal schemes is a braided monoidal functor. This
+is the structure `SheafOfModules.pullbackBraided` for the morphism of ring sheaves
+`toRingCatSheafHom f`, so `SheafOfModules.pullback_μ_app_tmul_unit` computes its tensor comparison
+`f^* M ⊗ f^* N ⟶ f^* (M ⊗ N)` on tensor products of inverse images of sections. -/
+noncomputable instance pullbackBraided : (pullback f).Braided :=
+  SheafOfModules.pullbackBraided (toRingCatSheafHom f)
+
+/-- The unit comparison `f^* 𝒪_Y ⟶ 𝒪_X` of the inverse image is `pullbackObjUnitIso f`. -/
+@[simp]
+theorem pullback_η : Functor.OplaxMonoidal.η (pullback f) = (pullbackObjUnitIso f).hom :=
+  (SheafOfModules.pullback_η _).trans (pullbackObjUnitIso_hom f).symm
+
+/-- The unit comparison `𝒪_X ⟶ f^* 𝒪_Y` of the inverse image is the inverse of
+`pullbackObjUnitIso f`. -/
+@[simp]
+theorem pullback_ε : Functor.LaxMonoidal.ε (pullback f) = (pullbackObjUnitIso f).inv := by
+  simp only [← Functor.Monoidal.inv_η, pullback_η, IsIso.Iso.inv_hom]
+
+/-- The structure map `𝒪_Y ⟶ f_* 𝒪_X` of a morphism `f : X ⟶ Y` of formal schemes, as a morphism of
+`𝒪_Y`-modules. -/
+noncomputable def unitToPushforwardObjUnit :
+    SheafOfModules.unit Y.ringCatSheaf ⟶ (pushforward f).obj (SheafOfModules.unit X.ringCatSheaf) :=
+  SheafOfModules.unitToPushforwardObjUnit (toRingCatSheafHom f)
+
+/-- The structure map `𝒪_Y ⟶ f_* 𝒪_X` is Mathlib's, for the morphism of ring sheaves
+`toRingCatSheafHom f`. -/
+theorem unitToPushforwardObjUnit_eq :
+    unitToPushforwardObjUnit f = SheafOfModules.unitToPushforwardObjUnit (toRingCatSheafHom f) :=
+  (rfl)
+
+/-- The structure map `𝒪_Y ⟶ f_* 𝒪_X` is adjoint to the isomorphism `f^* 𝒪_Y ≅ 𝒪_X`. -/
+theorem homEquiv_pullbackObjUnitIso_hom :
+    (pullbackPushforwardAdjunction f).homEquiv _ _ (pullbackObjUnitIso f).hom =
+      unitToPushforwardObjUnit f := by
+  rw [pullbackObjUnitIso_hom, pullbackPushforwardAdjunction_eq, unitToPushforwardObjUnit_eq]
+  exact SheafOfModules.pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitToUnit _
 
 /-- **Flat inverse image is exact.** The inverse image of `𝒪_Y`-modules along a flat morphism
 `f : X ⟶ Y` of formal schemes preserves finite limits. It always preserves colimits, being a left
@@ -461,6 +509,31 @@ identity. -/
 noncomputable def toFormalSchemeModulesEquiv (S : Scheme.{u}) :
     S.toFormalScheme.Modules ≌ S.Modules :=
   CategoryTheory.Equivalence.refl
+
+section Monoidal
+
+variable (S : Scheme.{u})
+
+/-- Tensor products of modules on a scheme `S` and on `S` as a formal scheme are the same, so the
+comparison of the two categories is braided monoidal. -/
+noncomputable instance toFormalSchemeModulesEquivInverseBraided :
+    S.toFormalSchemeModulesEquiv.inverse.Braided :=
+  -- `toFormalSchemeModulesEquiv` is by definition the identity equivalence
+  inferInstanceAs (𝟭 S.Modules).Braided
+
+/-- The unit comparison of `S.toFormalSchemeModulesEquiv.inverse` is the identity. -/
+@[simp]
+theorem toFormalSchemeModulesEquiv_inverse_η :
+    Functor.OplaxMonoidal.η S.toFormalSchemeModulesEquiv.inverse = 𝟙 _ :=
+  Functor.OplaxMonoidal.id_η (C := S.Modules)
+
+/-- The tensor comparison of `S.toFormalSchemeModulesEquiv.inverse` is the identity. -/
+@[simp]
+theorem toFormalSchemeModulesEquiv_inverse_μ (M N : S.Modules) :
+    Functor.LaxMonoidal.μ S.toFormalSchemeModulesEquiv.inverse M N = 𝟙 _ :=
+  Functor.LaxMonoidal.id_μ (C := S.Modules) M N
+
+end Monoidal
 
 /-- An ordinary scheme `S`, regarded as a formal scheme, has the same coherent modules as `S`: the
 finitely presented `𝒪_S`-modules. Both are the full subcategory of the finitely presented sheaves

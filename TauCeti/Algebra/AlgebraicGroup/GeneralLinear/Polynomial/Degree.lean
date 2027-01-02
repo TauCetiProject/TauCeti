@@ -225,11 +225,13 @@ theorem existsUnique_comoduleFactor_homogeneousSubcoalgebra_iff (d : ℕ) :
   -- The inclusion of the homogeneous coordinates in the coordinate algebra of `GLₙ` is an
   -- injective coalgebra map, through which a coaction descends exactly when it lands in its range.
   let ι := (polynomialCoordinateBialgHom k n).toCoalgHom.comp
-    (MatrixMonoid.homogeneousSubcoalgebra k (Fin n) d).subtypeCoalgHom
+    (MatrixMonoid.homogeneousSubcoalgebraInclusion k (Fin n) d)
   have hι : ι.toLinearMap = (polynomialCoordinateBialgHom k n).toCoalgHom.toLinearMap ∘ₗ
       (MatrixMonoid.homogeneousSubcoalgebra k (Fin n) d).toSubmodule.subtype :=
     LinearMap.ext fun x ↦ by simp [ι]
-  have hιinj : Function.Injective ι := fun x y h ↦ Subtype.ext (hj (by simpa [ι] using h))
+  have hιinj : Function.Injective ι := by
+    rw [CoalgHom.coe_comp]
+    exact hj.comp (MatrixMonoid.homogeneousSubcoalgebraInclusion_injective k (Fin n) d)
   rw [← hι, CoalgHom.existsUnique_comoduleFactor_iff ι hιinj, hι, Submodule.eq_top_iff']
   constructor
   · intro h

@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+import TauCeti.Algebra.AlgebraicGroup.CharacterValue
+public import Mathlib.RingTheory.Coalgebra.GroupLike
 
 /-!
 # Regular class functions
@@ -44,6 +46,8 @@ Laurent polynomial is a class function on the multiplicative group.
   functions back to class functions.
 * `TauCeti.HopfAlgebra.antipode_mem_classFunctions`: the inversion `x ↦ x⁻¹` pulls class functions
   back to class functions.
+* `TauCeti.HopfAlgebra.mem_classFunctions_of_isGroupLikeElem`: characters are class functions.
+* `IsGroupLikeElem.mem_classFunctions`: the characters `G → 𝔾ₘ` are class functions.
 * `TauCeti.HopfAlgebra.classFunctionsMap`: the algebra map of class functions induced by a
   bialgebra map, with `classFunctionsMap_id` and `classFunctionsMap_comp`.
 * `TauCeti.HopfAlgebra.classFunctions_eq_top_iff_isCocomm`: all functions are class functions
@@ -135,6 +139,15 @@ theorem mem_classFunctions_iff_forall {f : H} :
   ⟨fun hf _ _ _ g x ↦ apply_mul_mul_inv_of_mem_classFunctions hf g x,
     fun h ↦ mem_classFunctions_of_apply_conj_universal (h _ _ _)⟩
 
+/-- A group-like element, that is a character of the group, is a class function. -/
+theorem mem_classFunctions_of_isGroupLikeElem {f : H} (hf : IsGroupLikeElem k f) :
+    f ∈ classFunctions k H := by
+  refine mem_classFunctions_iff_forall.2 fun A _ _ g x ↦ ?_
+  let χ : GroupLike k H := ⟨f, hf⟩
+  have h : χ.characterValue A (g * x * g⁻¹) = χ.characterValue A x := by
+    rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]
+  rwa [← Units.val_inj, χ.val_characterValue, χ.val_characterValue] at h
+
 /-- **Class functions pull back to class functions under the power maps**: if `f` is a class
 function, then so is `x ↦ f(x ^ n)`. The coordinate map of `x ↦ x ^ n` is the `n`-th convolution
 power of the identity of `H`. -/
@@ -151,6 +164,16 @@ theorem antipode_mem_classFunctions {f : H} (hf : f ∈ classFunctions k H) :
   refine mem_classFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
   rw [← algHom_inv_apply, ← algHom_inv_apply, conj_inv,
     apply_mul_mul_inv_of_mem_classFunctions hf]
+
+/-- **Group-like elements are class functions**: a homomorphism `G → 𝔾ₘ` takes values in a
+commutative group, so it is constant on conjugacy classes. -/
+theorem _root_.IsGroupLikeElem.mem_classFunctions {f : H} (hf : IsGroupLikeElem k f) :
+    f ∈ classFunctions k H := by
+  refine mem_classFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
+  have h : (⟨f, hf⟩ : GroupLike k H).characterValue A (g * x * g⁻¹) =
+      (⟨f, hf⟩ : GroupLike k H).characterValue A x := by
+    rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]
+  simpa only [GroupLike.val_characterValue] using congrArg Units.val h
 
 /-- The class functions are the whole coordinate algebra exactly when the coordinate map of
 conjugation is the second-factor inclusion. -/

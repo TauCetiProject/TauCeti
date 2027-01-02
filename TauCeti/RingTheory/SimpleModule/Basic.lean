@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Module.Generator
 -- `TauCeti.Module.IsGenerator.of_isSimpleRing`.
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
+import TauCeti.LinearAlgebra.Pi.Range
 
 /-!
 # Simple and semisimple modules: commuting scalars, products, linear maps, idempotents
@@ -49,6 +50,10 @@ finite-generation hypothesis.
   that commutes with `R` modulo the annihilator and kills one nonzero element kills every element.
 * `IsSimpleModule.of_lsmul_surjective`: a nonzero module on which a `k`-algebra `A` acts through
   all of `End_k(M)` is simple.
+* `LinearMap.isSimpleModule_range_comp_single`: an injective linear map out of a product carries
+  each simple factor onto a simple submodule.
+* `LinearMap.exists_surjective_of_iInf_ker_le_ker`: if finitely many maps `Q → W` detect a nonzero
+  map from `Q` onto a simple module `D`, then `D` is a quotient of a submodule of `W`.
 * `TauCeti.exists_linearEquiv_of_forall_isMaximal`: a family containing every quotient of `R` by a
   maximal left ideal contains every simple module, up to isomorphism.
 * `IsSemisimpleModule.prod`: a product of two semisimple modules is semisimple.
@@ -83,6 +88,29 @@ theorem _root_.LinearMap.ker_eq_of_le_of_ne_top [IsSimpleModule R N] (f : M →�
   have hf : f ≠ 0 := fun h => hU (top_unique ((LinearMap.ker_eq_top.mpr h) ▸ hle))
   have hker := LinearMap.isCoatom_ker_of_surjective (f.surjective_of_ne_zero hf)
   exact ((hker.le_iff.mp hle).resolve_left hU).symm
+
+/-- **A simple quotient detected by finitely many maps occurs in their target.** Let `q : Q → D` be
+a nonzero map to a simple module, and let `c i : Q → W` be finitely many maps whose common kernel is
+contained in the kernel of `q`. Then `D` is a quotient of a submodule of `W`. -/
+theorem _root_.LinearMap.exists_surjective_of_iInf_ker_le_ker {Q W D ι : Type*} [AddCommGroup Q]
+    [Module R Q] [AddCommGroup W] [Module R W] [AddCommGroup D] [Module R D] [IsSimpleModule R D]
+    {q : Q →ₗ[R] D} (hq : q ≠ 0) (c : ι → Q →ₗ[R] W) (s : Finset ι)
+    (h : ⨅ i ∈ s, (c i).ker ≤ q.ker) :
+    ∃ (N : Submodule R W) (f : N →ₗ[R] D), Function.Surjective f := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact absurd (LinearMap.ker_eq_top.1 (top_le_iff.1 (by simpa using h))) hq
+  | insert i s _ ih =>
+    by_cases hK : ⨅ j ∈ s, (c j).ker ≤ q.ker
+    · exact ih hK
+    -- `q` is nonzero on the common kernel `K` of the others and factors there through `c i`.
+    set K := ⨅ j ∈ s, (c j).ker
+    let g := c i ∘ₗ K.subtype
+    have hle : g.ker ≤ (q ∘ₗ K.subtype).ker := fun x hx ↦
+      h (by rw [Finset.iInf_insert]; exact ⟨hx, x.property⟩)
+    refine ⟨g.range, g.ker.liftQ (q ∘ₗ K.subtype) hle ∘ₗ g.quotKerEquivRange.symm.toLinearMap,
+      LinearMap.surjective_of_ne_zero fun h0 ↦ hK fun x hx ↦ ?_⟩
+    simpa using LinearMap.congr_fun h0 (g.quotKerEquivRange (Submodule.Quotient.mk ⟨x, hx⟩))
 
 /-- **In a simple module a commuting scalar that kills one nonzero element kills every element.**
 The scalar `c` may act through any action commuting with the `R`-action: a natural number or an
@@ -132,6 +160,13 @@ theorem _root_.IsSimpleModule.of_lsmul_surjective {k A M : Type*} [Field k] [Rin
     obtain ⟨f, rfl⟩ := IsSimpleModule.toSpanSingleton_surjective (Module.End k M) hx z
     obtain ⟨a, ha⟩ := hs f
     exact ⟨a, by simp [← ha]⟩⟩
+
+/-- The image of a simple factor under an injective linear map out of a product is simple. -/
+theorem _root_.LinearMap.isSimpleModule_range_comp_single {ι : Type*} [DecidableEq ι]
+    {T : ι → Type*} [∀ i, AddCommGroup (T i)] [∀ i, Module R (T i)] (e : (∀ i, T i) →ₗ[R] M)
+    (he : Function.Injective e) (i : ι) [IsSimpleModule R (T i)] :
+    IsSimpleModule R (LinearMap.range (e ∘ₗ LinearMap.single R T i)) :=
+  .congr (e.equivRangeCompSingle he i).symm
 
 end SimpleModule
 

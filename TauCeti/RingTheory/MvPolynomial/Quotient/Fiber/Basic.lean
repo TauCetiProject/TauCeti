@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
+import TauCeti.RingTheory.Localization.Ideal
 
 /-!
 # Fibres of polynomial ideals
@@ -74,6 +75,32 @@ theorem map_fiberIdeal {B : Type*} [CommRing B] (ψ : p.asIdeal.ResidueField →
       I.map (MvPolynomial.map (ψ.comp (algebraMap A p.asIdeal.ResidueField))) := by
   rw [fiberIdeal_def, Ideal.map_map]
   exact congrArg (fun f ↦ I.map f) (RingHom.ext fun _ ↦ MvPolynomial.map_map _ _ _)
+
+/-- **Clearing denominators in a fibre.** Every element `g` of the fibre of `I` at `p` becomes
+the specialization of an element of `I` after multiplication by the image of some `r ∉ p`, which is
+a unit of the residue field. -/
+theorem exists_map_eq_C_mul_of_mem_fiberIdeal {g : MvPolynomial σ p.asIdeal.ResidueField}
+    (hg : g ∈ I.fiberIdeal p) :
+    ∃ f ∈ I, ∃ r ∉ p.asIdeal, MvPolynomial.map (algebraMap A p.asIdeal.ResidueField) f =
+      C (algebraMap A p.asIdeal.ResidueField r) * g := by
+  -- Lift `g` to the local ring at `p` and clear its denominators there.
+  let L := Localization.AtPrime p.asIdeal
+  let ρ := IsLocalRing.residue L
+  have hρ : ρ.comp (algebraMap A L) = algebraMap A p.asIdeal.ResidueField := by
+    simp only [ρ, ← IsLocalRing.ResidueField.algebraMap_eq]
+    exact (IsScalarTower.algebraMap_eq A L p.asIdeal.ResidueField).symm
+  have hJ : I.fiberIdeal p =
+      (I.map (MvPolynomial.map (algebraMap A L))).map (MvPolynomial.map ρ) := by
+    rw [Ideal.map_map, fiberIdeal_def, ← hρ]
+    exact congrArg (I.map ·) (RingHom.ext fun f ↦ (MvPolynomial.map_map _ _ f).symm)
+  rw [hJ] at hg
+  obtain ⟨g', hg', rfl⟩ := (Ideal.mem_map_iff_of_surjective _
+    (map_surjective _ IsLocalRing.residue_surjective)).1 hg
+  obtain ⟨r, hr, h⟩ := exists_map_eq_C_mul_of_subset_map (M := p.asIdeal.primeCompl)
+    (Set.finite_singleton g') (Set.singleton_subset_iff.2 hg')
+  obtain ⟨f, hf, hfg⟩ := h g' rfl
+  refine ⟨f, hf, r, hr, ?_⟩
+  rw [← hρ, ← MvPolynomial.map_map, hfg, map_mul, map_C, RingHom.comp_apply]
 
 end
 

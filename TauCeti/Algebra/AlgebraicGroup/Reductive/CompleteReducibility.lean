@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.LinearlyReductive
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.LieStable
 import TauCeti.Algebra.Lie.Reductive.CompleteReducibility
@@ -62,13 +62,10 @@ private theorem isCompletelyReducible_of_reductive_of_isAlgClosed
   let _ : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
   let _ := hH.hasCentralRadical_lieAlgebra
   let _ : LieRing (Module.End k M) := LieRing.ofAssociativeRing
-  let _ : LieRingModule (Derivation k H (Bialgebra.CounitAlgebra k H k)) M :=
-    LieRingModule.compLieHom M (differential (R := k) (H := H) (M := M))
-  let _ : LieModule k (Derivation k H (Bialgebra.CounitAlgebra k H k)) M :=
-    LieModule.compLieHom M (differential (R := k) (H := H) (M := M))
+  let _ := differentialLieRingModule k H M
+  have _ := differentialLieModule k H M
   have hlie (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) (m : M) :
-      ⁅d, m⁆ = differential (R := k) (H := H) (M := M) d m := by
-    rw [LieRingModule.compLieHom_apply, Module.End.lie_apply]
+      ⁅d, m⁆ = differential (R := k) (H := H) (M := M) d m := lie_eq_differential d m
   have hcentral (z : LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))) :
       (LieModule.toEnd k _ M z).IsSemisimple := by
     convert hH.isSemisimple_differential_of_mem_center M z.val z.property using 1

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.GroupTheory.Subgroup.Saturated
 
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
@@ -43,6 +44,8 @@ absolute value `√2` gives `t` the weight `1` relative to `2`. Both examples cl
 
 * `TauCeti.iotaWeight ι q α`: the `ι`-weight `2 log_q ‖ι α‖` of `α` relative to `q`.
 * `TauCeti.IsIotaPure ι q β α`: `α` is nonzero and has `ι`-weight `β` relative to `q`.
+* `TauCeti.iotaWeightHom ι q`: the `ι`-weight as a homomorphism from `Eˣ` to `ℝ`.
+* `TauCeti.iotaWeightZeroUnits ι q`: the subgroup of `Eˣ` of the units of `ι`-weight `0`.
 
 ## Main results
 
@@ -53,10 +56,15 @@ absolute value `√2` gives `t` the weight `1` relative to `2`. Both examples cl
   products of nonzero elements, and are negated by inverses.
 * `TauCeti.iotaWeight_pow_pow`: replacing `α` and `q` by `α ^ r` and `q ^ r` for `r ≠ 0` does not
   change the weight.
+* `TauCeti.isIotaPure_pow_left_iff`: `α` has weight `β` relative to `q ^ r` exactly when it has
+  weight `r * β` relative to `q`.
 * `TauCeti.iotaWeight_comp`: the weight at `ι ∘ τ` of `α` is the weight at `ι` of `τ α`.
 * `TauCeti.isIotaPure_ratCast_self_zpow`: for a positive rational `q ≠ 1`, `q ^ k` is `ι`-pure of
-  weight `2 * k` relative to `q`.
+  weight `2 * k` relative to `q`; `TauCeti.isIotaPure_of_sq_eq_zpow`: a square root of `q ^ k` has
+  weight `k`.
 * `TauCeti.isIotaPure_zero_of_pow_eq_one`: roots of unity are `ι`-pure of weight `0`.
+* `TauCeti.powSaturated_iotaWeightZeroUnits`: a unit with a nonzero power of `ι`-weight `0` has
+  `ι`-weight `0`.
 
 ## References
 
@@ -224,11 +232,49 @@ theorem isIotaPure_pow_pow_iff {r : ℕ} (hr : r ≠ 0) :
     IsIotaPure ι (q ^ r) β (α ^ r) ↔ IsIotaPure ι q β α := by
   rw [isIotaPure_iff, isIotaPure_iff, iotaWeight_pow_pow α hr, pow_ne_zero_iff hr]
 
+/-- For `r ≠ 0`, `α` is `ι`-pure of weight `β` relative to `q ^ r` exactly when it is `ι`-pure of
+weight `r * β` relative to `q`. -/
+theorem isIotaPure_pow_left_iff {r : ℕ} (hr : r ≠ 0) :
+    IsIotaPure ι (q ^ r) β α ↔ IsIotaPure ι q (r * β) α := by
+  have hr' : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hr
+  rw [← isIotaPure_pow_pow_iff (q := q) hr, isIotaPure_iff, isIotaPure_iff, iotaWeight_pow,
+    pow_ne_zero_iff hr, mul_right_inj' hr']
+
 /-- `α` is `ι ∘ τ`-pure of weight `β` exactly when `τ α` is `ι`-pure of weight `β`. -/
 @[simp]
 theorem isIotaPure_comp_iff (τ : F →+* E) {α : F} :
     IsIotaPure (ι.comp τ) q β α ↔ IsIotaPure ι q β (τ α) := by
   rw [isIotaPure_iff, isIotaPure_iff, iotaWeight_comp, _root_.map_ne_zero]
+
+/-! ### The units of weight zero -/
+
+variable (ι) in
+/-- The `ι`-weight relative to `q`, as a homomorphism from the units of `E` to `ℝ`. -/
+noncomputable def iotaWeightHom (q : ℝ) : Additive Eˣ →+ ℝ :=
+  .mk' (fun z ↦ iotaWeight ι q (z.toMul : E)) fun z z' ↦ by
+    rw [toMul_add, Units.val_mul, iotaWeight_mul z.toMul.ne_zero z'.toMul.ne_zero]
+
+@[simp]
+theorem iotaWeightHom_apply (z : Additive Eˣ) :
+    iotaWeightHom ι q z = iotaWeight ι q (z.toMul : E) :=
+  (rfl)
+
+variable (ι) in
+/-- The subgroup of `Eˣ` of the units of `ι`-weight `0` relative to `q`. -/
+noncomputable def iotaWeightZeroUnits (q : ℝ) : Subgroup Eˣ :=
+  AddSubgroup.toSubgroup' (iotaWeightHom ι q).ker
+
+@[simp]
+theorem mem_iotaWeightZeroUnits_iff {z : Eˣ} :
+    z ∈ iotaWeightZeroUnits ι q ↔ IsIotaPure ι q 0 (z : E) := by
+  simp [iotaWeightZeroUnits, isIotaPure_iff]
+
+/-- The units of `ι`-weight `0` form a saturated subgroup: a unit with a nonzero power of `ι`-weight
+`0` has `ι`-weight `0`. -/
+theorem powSaturated_iotaWeightZeroUnits : (iotaWeightZeroUnits ι q).PowSaturated := by
+  intro n z hz
+  rw [iotaWeightZeroUnits, Subgroup.mem_toSubmonoid, AddSubgroup.mem_toSubgroup', ofMul_pow] at hz
+  exact (AddSubmonoid.ker_saturated _ hz).imp_right (AddSubgroup.mem_toSubgroup' _ z).mpr
 
 /-! ### Rational powers of `q` and roots of unity -/
 
@@ -255,6 +301,14 @@ theorem isIotaPure_ratCast_self_zpow {q : ℚ} (hq₀ : 0 < q) (hq₁ : q ≠ 1)
   have hq0 : (q : E) ≠ 0 := Rat.cast_ne_zero.mpr hq₀.ne'
   have h := (isIotaPure_iotaWeight (ι := ι) (q := (q : ℝ)) hq0).zpow k
   rwa [iotaWeight_ratCast_self hq₀ hq₁, mul_comm (k : ℝ)] at h
+
+/-- For a positive rational number `q ≠ 1`, a square root of `q ^ k` is `ι`-pure of weight `k`
+relative to `q`. -/
+theorem isIotaPure_of_sq_eq_zpow {q : ℚ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) {k : ℤ}
+    (h : α ^ 2 = (q : E) ^ k) : IsIotaPure ι q k α := by
+  have hk := h ▸ isIotaPure_ratCast_self_zpow (ι := ι) hq₀ hq₁ k
+  refine ⟨(pow_ne_zero_iff two_ne_zero).1 hk.ne_zero, ?_⟩
+  simpa using hk.iotaWeight_eq
 
 /-- A root of unity has `ι`-weight `0` for every `ι` and every `q`. -/
 theorem isIotaPure_zero_of_pow_eq_one {n : ℕ} (hn : n ≠ 0) (hα : α ^ n = 1) :

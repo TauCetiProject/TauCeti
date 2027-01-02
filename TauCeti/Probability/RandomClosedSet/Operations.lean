@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.NonemptyCompacts
 
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.NonemptyCompacts
 import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
@@ -44,6 +46,8 @@ connectedness that the semicontinuity route of the sources needs.
 * `TauCeti.measurable_fell_inf`, `TauCeti.measurable_fell_closure_compl`,
   `TauCeti.measurable_fell_frontier`: the intersection, the closure of the complement and the
   boundary are measurable in a locally compact, second-countable space.
+* `TauCeti.measurable_fell_nonemptyCompacts_frontier`: taking the frontier is also measurable
+  for nonempty compact sets in a locally compact, second-countable Hausdorff space.
 * `TauCeti.measurable_fell_closure_image`, `TauCeti.measurable_fell_closure_image2`: the closures
   of the image under a continuous map and of the image of pairs under a jointly continuous map are
   measurable.
@@ -150,6 +154,27 @@ theorem measurable_fell_frontier [LocallyCompactSpace E] [SecondCountableTopolog
     simp [frontier_eq_closure_inter_closure, F.isClosed.closure_eq]
   rw [h]
   exact measurable_fell_inf.comp (measurable_id.prodMk measurable_fell_closure_compl)
+
+section NonemptyCompacts
+
+attribute [local instance] compactsMeasurableSpace
+
+variable [T2Space E] [LocallyCompactSpace E] [SecondCountableTopology E]
+
+/-- Taking the frontier of a nonempty compact set is measurable from the Vietoris Borel
+σ-algebra to the Fell σ-algebra. -/
+theorem measurable_fell_nonemptyCompacts_frontier :
+    Measurable fun K : NonemptyCompacts E ↦
+      (⟨frontier (K : Set E), isClosed_frontier⟩ : Closeds E) :=
+  measurable_fell_frontier.comp measurable_fell_toCloseds
+
+/-- The nonempty compact sets whose frontiers meet a given open set form a measurable set. -/
+theorem _root_.IsOpen.measurableSet_nonemptyCompacts_frontier_inter_nonempty {U : Set E}
+    (hU : IsOpen U) :
+    MeasurableSet {K : NonemptyCompacts E | (frontier (K : Set E) ∩ U).Nonempty} :=
+  measurable_fell_nonemptyCompacts_frontier (measurableSet_fell_setOf_inter_nonempty hU)
+
+end NonemptyCompacts
 
 section Image
 

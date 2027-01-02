@@ -48,6 +48,8 @@ submodule of a highest weight module (`TauCeti.exists_isHighestWeightVector_mem_
 * `TauCeti.isCategoryO_of_finiteDimensional`: every finite-dimensional module lies in `O`.
 * `TauCeti.IsCategoryO.exists_isHighestWeightVector_mem`: **a nonzero submodule of a module of `O`
   contains a highest weight vector**.
+* `TauCeti.IsCategoryO.exists_isHighestWeightVector_mk'`: a proper quotient of a module of `O`
+  contains a highest weight vector, the image of a vector of `M`.
 * `TauCeti.exists_isHighestWeightVector_mem_of_ne_bot`: a nonzero submodule of a highest weight
   module contains a highest weight vector.
 
@@ -202,6 +204,17 @@ theorem IsCategoryO.exists_isHighestWeightVector_mem
   have : FiniteDimensional K V := Module.Finite.iff_fg.mpr hVfg
   exact exists_isHighestWeightVector_mem_of_ncard_eq hV (finite_setOf_exists_mem_lie_eq_smul V)
     (fun χ u hu hu0 h ↦ ⟨u, hu, hu0, h⟩) _ chi w hwV w.property (by simpa using hw0) hw' rfl
+
+/-- **A proper quotient of a module of `O` contains a highest weight vector**, the image of a
+vector of `M`: the quotient is a nonzero module of `O`. -/
+theorem IsCategoryO.exists_isHighestWeightVector_mk'
+    (hM : IsCategoryO H (borelSubalgebra H b) M) {N : LieSubmodule K L M} (hN : N ≠ ⊤) :
+    ∃ (mu : Dual K H) (v : M), IsHighestWeightVector b mu (LieSubmodule.Quotient.mk' N v) := by
+  have hne : (⊤ : LieSubmodule K L M).map (LieSubmodule.Quotient.mk' N) ≠ ⊥ := by
+    rwa [ne_eq, LieSubmodule.Quotient.map_mk'_eq_bot_le, top_le_iff]
+  obtain ⟨mu, q, -, hq⟩ := (hM.quotient N).exists_isHighestWeightVector_mem hne
+  obtain ⟨v, rfl⟩ := LieSubmodule.Quotient.surjective_mk' N q
+  exact ⟨mu, v, hq⟩
 
 /-- **A nonzero submodule of a highest weight module contains a highest weight vector**, a highest
 weight module being an object of `O`. -/

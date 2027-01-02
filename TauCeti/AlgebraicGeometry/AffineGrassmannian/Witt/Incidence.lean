@@ -8,12 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.WittVector.Basic
-import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
-import TauCeti.RingTheory.WittVector.Defs
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Inclusions of Witt vector lattices are closed conditions
@@ -48,10 +47,13 @@ detected by perfect fields, which detect the vanishing of the quotient
 
 * `TauCeti.AffineGrassmannian.wittIncidenceIdeal_le_ker_iff`: a map to a perfect ring with
   `p = 0` kills the ideal exactly when the base change of `Λ` is contained in that of `Λ'`.
+* `TauCeti.AffineGrassmannian.wittIncidenceIdeal_sup_le_ker_iff`: equality of `Λ` and `Λ'` is a
+  closed condition as well, cut out by the sum of the ideals of the two inclusions.
 * `TauCeti.AffineGrassmannian.wittIncidenceIdeal_eq_bot_iff`: over a perfect ring with `p = 0`, the
   ideal is zero exactly when `Λ ⊆ Λ'`.
 * `TauCeti.AffineGrassmannian.le_iff_forall_perfectField`: over a perfect ring with `p = 0`,
-  `Λ ⊆ Λ'` can be checked at the maps to perfect fields.
+  `Λ ⊆ Λ'` can be checked at the maps to perfect fields, and so can equality
+  (`TauCeti.AffineGrassmannian.eq_iff_forall_perfectField`).
 * `TauCeti.AffineGrassmannian.eq_of_le_of_forall_perfectField`: over any reduced ring
   with `p = 0`, two lattices `Λ ⊆ Λ'` which agree at the maps to perfect fields are equal.
 
@@ -104,29 +106,35 @@ theorem wittIncidenceIdeal_le_iff {J : Ideal A} :
 
 variable [Finite ι]
 
+open scoped WittVector in
 /-- **Inclusion of Witt vector lattices is a closed condition.** For a ring map `f : A → A'` to a
 perfect ring with `p = 0`, the base change of `Λ` along `W(f)` is contained in that of `Λ'` exactly
 when `f` kills the ideal `wittIncidenceIdeal Λ Λ'`. -/
 theorem wittIncidenceIdeal_le_ker_iff {A' : Type*} [CommRing A'] [PerfectRing A' p]
-    [FaithfulSMul (𝕎 A') (Localization.Away (p : 𝕎 A'))] (hA' : (p : A') = 0) (f : A →+* A') :
+    (hA' : (p : A') = 0) (f : A →+* A') :
     wittIncidenceIdeal Λ Λ' ≤ RingHom.ker f ↔
       Λ.awayNatCastBaseChange (WittVector.map f) ≤ Λ'.awayNatCastBaseChange (WittVector.map f) := by
   rw [← toSubmodule_le_toSubmodule, toSubmodule_awayNatCastBaseChange_le_iff,
     wittIncidenceIdeal_le_iff]
   refine forall₂_congr fun v hv ↦ ?_
   -- Over a perfect ring, divisibility by `p ^ m` is the vanishing of the first `m` coefficients.
-  have hdvd (m : ℕ) (x : 𝕎 A) : WittVector.map f x ∈ Ideal.span {(p ^ m : 𝕎 A')} ↔
-      ∀ i < m, x.coeff i ∈ RingHom.ker f := by
-    rcases subsingleton_or_nontrivial A' with hs | hs
-    · simp [RingHom.mem_ker, Subsingleton.elim (WittVector.map f x) 0, Subsingleton.elim _ (0 : A')]
-    · have : CharP A' p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA'
-      simp [WittVector.mem_span_p_pow_iff_le_coeff_eq_zero, WittVector.map_coeff, RingHom.mem_ker]
   have hiff (m : ℕ) (h : (p ^ m : 𝕎 A) • v ∈ Λ') :=
     compLeft_mem_awayNatCastBaseChange_iff (WittVector.map (p := p) f) h
-  simp only [hdvd] at hiff
+  simp only [WittVector.map_mem_span_p_pow_iff hA'] at hiff
   refine ⟨fun H ↦ ?_, fun H m h ↦ (hiff m h).mp H⟩
   obtain ⟨_, ⟨m, rfl⟩, hm⟩ := exists_smul_mem (Submonoid.powers (p : 𝕎 A)) Λ Λ'
   exact (hiff m (hm v hv)).mpr (H m (hm v hv))
+
+open scoped WittVector in
+/-- **Equality of Witt vector lattices is a closed condition.** For a ring map `f : A → A'` to a
+perfect ring with `p = 0`, the base changes of `Λ` and `Λ'` along `W(f)` agree exactly when `f`
+kills the ideals `wittIncidenceIdeal Λ Λ'` and `wittIncidenceIdeal Λ' Λ`. -/
+theorem wittIncidenceIdeal_sup_le_ker_iff {A' : Type*} [CommRing A'] [PerfectRing A' p]
+    (hA' : (p : A') = 0) (f : A →+* A') :
+    wittIncidenceIdeal Λ Λ' ⊔ wittIncidenceIdeal Λ' Λ ≤ RingHom.ker f ↔
+      Λ.awayNatCastBaseChange (WittVector.map f) = Λ'.awayNatCastBaseChange (WittVector.map f) := by
+  rw [sup_le_iff, wittIncidenceIdeal_le_ker_iff hA', wittIncidenceIdeal_le_ker_iff hA',
+    le_antisymm_iff]
 
 /-- Over a perfect ring with `p = 0`, `Λ` is contained in `Λ'` exactly when the ideal
 `wittIncidenceIdeal Λ Λ'` is zero. -/
@@ -150,6 +158,13 @@ theorem le_iff_forall_perfectField [PerfectRing A p] (hA : (p : A) = 0) :
   exact eq_zero_of_forall_map_perfectField_eq_zero p hA fun K _ _ _ φ ↦
     (wittIncidenceIdeal_le_ker_iff (CharP.cast_eq_zero K p) φ).mpr (h φ) ha
 
+/-- **Equalities of Witt vector lattices over a perfect ring are detected by perfect fields.** -/
+theorem eq_iff_forall_perfectField [PerfectRing A p] (hA : (p : A) = 0) :
+    Λ = Λ' ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
+      Λ.awayNatCastBaseChange (WittVector.map φ) =
+        Λ'.awayNatCastBaseChange (WittVector.map φ) := by
+  simp only [le_antisymm_iff, le_iff_forall_perfectField hA, forall_and]
+
 variable {n : ℕ} {A : (isReducedFpAlgebra.{u} p).FullSubcategory}
   {Λ Λ' : (wittLatticeFunctor p n).obj A}
 
@@ -165,22 +180,17 @@ theorem eq_of_le_of_forall_perfectField (h : Λ ≤ Λ')
   rw [← fittingIdeal_zero_eq_top_iff (R := 𝕎 A.obj)]
   set I := fittingIdeal (𝕎 A.obj) (RelQuotient Λ' Λ) 0
   have hA := (isReducedFpAlgebra_iff.mp A.property).2
-  rcases subsingleton_or_nontrivial A.obj with hs | hs
-  · exact Subsingleton.elim _ _
-  have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA
-  rw [← WittVector.map_constantCoeff_eq_top_iff]
-  by_contra hne
-  obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hne
-  obtain ⟨K, _, _, _, φ, hφ⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hA
+  refine (WittVector.eq_top_iff_forall_perfectField hA).mpr fun K _ _ _ φ hle ↦ ?_
   let := (WittVector.map (p := p) φ).toAlgebra
-  -- At a perfect field `K` over the residue field of `𝔪` the quotient `Λ' ⧸ Λ` vanishes.
+  -- At the perfect field `K` the quotient `Λ' ⧸ Λ` vanishes.
   have := subsingleton_relQuotient_iff.mpr (hK φ).ge
   have htop := (fittingIdeal_zero_map_eq_top_iff (𝕎 K)).mpr
     (relQuotientAwayNatCastBaseChangeEquiv (WittVector.map φ) h).toEquiv.subsingleton
   have hker : I.map (WittVector.map φ) ≤ RingHom.ker WittVector.constantCoeff :=
     Ideal.map_le_iff_le_comap.mpr fun x hx ↦ by
-      have hx' : φ (x.coeff 0) = 0 :=
-        RingHom.mem_ker.mp (hφ.ge (hle (Ideal.mem_map_of_mem _ hx)))
+      have hx' : φ (x.coeff 0) = 0 := by
+        rw [← WittVector.constantCoeff_apply]
+        exact RingHom.mem_ker.mp (hle (Ideal.mem_map_of_mem _ hx))
       simp [RingHom.mem_ker, WittVector.map_coeff, hx']
   exact RingHom.ker_ne_top _ (top_le_iff.mp (htop.ge.trans hker))
 

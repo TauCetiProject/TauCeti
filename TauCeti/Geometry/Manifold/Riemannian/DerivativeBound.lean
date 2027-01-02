@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+import Mathlib.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Norm
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # Bounds for manifold derivatives on compact sets
@@ -16,15 +20,62 @@ For a `C¹` map between manifolds with continuous Riemannian metrics, the operat
 derivative is bounded over any compact subset of the source. This supplies the derivative bounds
 for hyperbolic sets under conjugacy.
 
+The same holds for the differential `mvfderiv I f` of a `C¹` map `f` into a normed space, which
+need not carry an inner product (`IsCompact.exists_pos_bound_norm_mvfderiv`);
+for instance for an extended chart, whose differential reads tangent vectors in the model space,
+on the part of its source mapped into a compact subset of its target
+(`IsCompact.exists_pos_forall_norm_mvfderiv_extChartAt_le`).
+
 Over a compact set where the identifications `T_xM = E` of the tangent spaces with the model space
 are continuous, a continuous Riemannian metric is uniformly equivalent to the norm of `E`
-(`IsCompact.exists_norm_tangentSpace_le`).
+(`IsCompact.exists_norm_tangentSpace_le`). Near a point, the differential of the extended chart
+there and its inverse are bounded for a continuous Riemannian metric
+(`Bundle.ContinuousRiemannianMetric.exists_eventually_norm_mvfderiv_extChartAt_le`).
 -/
 
 public section
 
 open Bundle ContinuousLinearMap Filter Set
-open scoped Manifold Topology
+open scoped Manifold NNReal Topology
+
+section Chart
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+
+attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
+  normedSpaceTangentSpaceVectorSpace in
+/-- Near `p`, the differential of the extended chart at `p` and its inverse are bounded for a
+continuous Riemannian metric. -/
+theorem Bundle.ContinuousRiemannianMetric.exists_eventually_norm_mvfderiv_extChartAt_le
+    (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)) (p : M) :
+    ∃ K : ℝ≥0, ∀ᶠ y in 𝓝 p, ∀ v : TangentSpace I y,
+      ‖mvfderiv I (extChartAt I p) y v‖ ≤ K * √(g.inner y v v) ∧
+        √(g.inner y v v) ≤ K * ‖mvfderiv I (extChartAt I p) y v‖ := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  obtain ⟨C, hC, h₁⟩ := eventually_norm_mfderiv_extChartAt_lt I p
+  obtain ⟨D, _, h₂⟩ := eventually_norm_symmL_trivializationAt_lt E (TangentSpace I : M → Type _) p
+  have hnorm (y : M) (v : TangentSpace I y) : √(g.inner y v v) = ‖v‖ :=
+    (RiemannianMetric.norm_eq_sqrt_inner g.toRiemannianMetric y v).symm
+  refine ⟨⟨max C D, hC.le.trans (le_max_left _ _)⟩, ?_⟩
+  filter_upwards [h₁, h₂, extChartAt_source_mem_nhds (I := I) p] with y hy₁ hy₂ hy v
+  rw [hnorm]
+  constructor
+  · exact (ContinuousLinearMap.le_of_opNorm_le _ hy₁.le v).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  · -- the inverse of the differential of the chart is that of the trivialization
+    have hinv : (trivializationAt E (TangentSpace I) p).symmL ℝ y
+        (mvfderiv I (extChartAt I p) y v) = v := by
+      have h := (trivializationAt E (TangentSpace I) p).symmL_continuousLinearMapAt (R := ℝ)
+        (by simpa using hy) v
+      rwa [TangentBundle.continuousLinearMapAt_trivializationAt (by simpa using hy)] at h
+    calc ‖v‖ = ‖(trivializationAt E (TangentSpace I) p).symmL ℝ y
+          (mvfderiv I (extChartAt I p) y v)‖ := by rw [hinv]
+      _ ≤ D * ‖mvfderiv I (extChartAt I p) y v‖ := ContinuousLinearMap.le_of_opNorm_le _ hy₂.le _
+      _ ≤ max C D * ‖mvfderiv I (extChartAt I p) y v‖ :=
+        mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)
+
+end Chart
 
 variable {E F H G M N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -83,6 +134,30 @@ theorem IsCompact.exists_pos_bound_norm_mfderiv {f : M → N} {K : Set M}
       h.filter_mono nhdsWithin_le_nhds)
   exact ⟨max C 1, zero_lt_one.trans_le (le_max_right _ _),
     fun x hx ↦ (hC x hx).trans (le_max_left _ _)⟩
+
+/-- The operator norm of the differential `mvfderiv I f` of a map `f` into a normed space is
+uniformly bounded on a compact set on which `f` is `C¹` at every point, for a continuous Riemannian
+metric on the source. The norm of the target need not come from an inner product. -/
+theorem IsCompact.exists_pos_bound_norm_mvfderiv {f : M → F} {K : Set M}
+    (hK : IsCompact K) (hf : ∀ x ∈ K, ContMDiffAt I 𝓘(ℝ, F) 1 f x) :
+    ∃ C > 0, ∀ x ∈ K, ‖mvfderiv I f x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn fun x hx ↦
+    (hf x hx).continuousAt_norm_mvfderiv.continuousWithinAt
+  exact ⟨max C 1, zero_lt_one.trans_le (le_max_right _ _),
+    fun x hx ↦ (Real.le_norm_self _).trans ((hC x hx).trans (le_max_left _ _))⟩
+
+/-- The differential of the extended chart at `y` is uniformly bounded on the part of its source
+that it maps into a compact subset `K` of its target, for a continuous Riemannian metric on `M`. -/
+theorem IsCompact.exists_pos_forall_norm_mvfderiv_extChartAt_le
+    {K : Set E} (hK : IsCompact K) (y : M) (hKe : K ⊆ (extChartAt I y).target) :
+    ∃ C > 0, ∀ y' ∈ (extChartAt I y).source ∩ extChartAt I y ⁻¹' K,
+      ‖mvfderiv I (extChartAt I y) y'‖ ≤ C := by
+  have hS : IsCompact ((extChartAt I y).symm '' K) :=
+    hK.image_of_continuousOn ((continuousOn_extChartAt_symm y).mono hKe)
+  obtain ⟨C, hC0, hC⟩ := hS.exists_pos_bound_norm_mvfderiv (f := extChartAt I y) <| by
+    rintro _ ⟨z, hz, rfl⟩
+    exact contMDiffAt_extChartAt' (extChartAt_source I y ▸ (extChartAt I y).map_target (hKe hz))
+  exact ⟨C, hC0, fun y' hy' ↦ hC y' ⟨_, hy'.2, (extChartAt I y).left_inv hy'.1⟩⟩
 
 /-- **A continuous metric is uniformly equivalent to the norm of the model space** over a compact
 set `K` where the identifications `T_xM = E` are continuous, that is, where `(x, v) ↦ v ∈ T_xM` is

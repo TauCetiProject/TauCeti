@@ -4,14 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
-public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import Mathlib.RingTheory.SimpleRing.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
 public import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # Examples: values of `𝔾_a`, `𝔾_m` and `μ_n` on the big site
@@ -92,12 +92,8 @@ theorem nontrivial_muObjSpec_truncated (p : ℕ) [Fact p.Prime] {S : Scheme.{0}}
     Nontrivial ((Scheme.mu S p).obj.obj (op (Over.mk h))) := by
   have hp := (Fact.out : p.Prime).one_lt
   have hε : AdjoinRoot.root ((X : (ZMod p)[X]) ^ p) ≠ 0 :=
-    AdjoinRoot.mk_ne_zero_of_natDegree_lt (monic_X_pow p) X_ne_zero (by simpa using hp)
-  have : Nontrivial (AdjoinRoot ((X : (ZMod p)[X]) ^ p)) := ⟨⟨_, 0, hε⟩⟩
-  have : CharP (AdjoinRoot ((X : (ZMod p)[X]) ^ p)) p :=
-    charP_of_injective_algebraMap (algebraMap (ZMod p) _).injective p
-  have hεp : AdjoinRoot.root ((X : (ZMod p)[X]) ^ p) ^ p = 0 := by
-    rw [← AdjoinRoot.mk_X, ← map_pow, AdjoinRoot.mk_self]
+    AdjoinRoot.root_X_pow_ne_zero hp
+  have hεp := AdjoinRoot.root_X_pow_pow_eq_zero (R := ZMod p) p
   exact nontrivial_muObjSpec_of_pow_eq_zero p (.of (AdjoinRoot ((X : (ZMod p)[X]) ^ p))) hεp hε h
 
 end TauCeti.AlgebraicGeometry.BigSiteExamples

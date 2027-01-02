@@ -20,8 +20,8 @@ last coordinate dominates the sum of the others, splits into the closed pieces
 which meet exactly where `1 - 2 b = w_{n-2}`. The unaccelerated branches `γ_j`, `j ≤ n - 2`, map
 the whole simplex into the core, and `γ_{n-1}` maps it into the cusp; so every accelerated branch
 `γ_{n-1}^A γ_j` maps the simplex into `Δ₀`. On these pieces the coordinates satisfy explicit
-bounds, which feed the derivative estimates for short blocks of branches behind the uniform
-contraction of long branch compositions.
+bounds, from which Gamburd, Magee and Ronan derive explicit bounds for the derivatives of short
+blocks of branches.
 
 In chart coordinates `x i = w_{i+1}`, the sum `b` is `∑ xᵢ` and `w_{n-2}` is the last chart
 coordinate. The core and the cusp therefore live in `Fin (d + 1) → ℝ`, for `n = d + 3 ≥ 3`, where
@@ -41,8 +41,9 @@ that coordinate is `x (Fin.last d)`; `Δ₀` makes sense for every `d`.
   regions are compact and convex.
 * `TauCeti.branchMap_zero_mem_simplexCore`, `TauCeti.lastMoveMap_mem_simplexCusp`: the
   unaccelerated moves map the simplex into the core and the cusp.
-* `TauCeti.branchMap_mem_simplexCusp`, `TauCeti.branchMap_mem_simplexHalf`: accelerated branches
-  map the simplex into the cusp, and every branch maps it into `Δ₀`.
+* `TauCeti.branchMap_mem_simplexCusp`, `TauCeti.branchMap_mem_simplexHalf`: the accelerated
+  branches `γ_{n-1}^A γ_j` with `A ≥ 1` map the simplex into the cusp, and every branch maps it into
+  `Δ₀`.
 * `TauCeti.le_one_div_two_mul_of_mem_simplexHalf`,
   `TauCeti.le_one_div_two_mul_add_one_of_mem_simplexCusp`: on `Δ₀`, `w_{n-j} ≤ 1 / (2 (j - 1))`,
   and on the cusp, `w_{n-j} ≤ 1 / (2 j - 1)`, for `2 ≤ j ≤ n - 1`; in particular
@@ -51,7 +52,7 @@ that coordinate is `x (Fin.last d)`; `Δ₀` makes sense for every `d`.
 ## References
 
 * A. Gamburd, M. Magee, R. Ronan, *An asymptotic formula for integer points on Markoff–Hurwitz
-  varieties*, Ann. of Math. 190 (2019), §5.1.
+  varieties*, Ann. of Math. 190 (2019), §§5.1–5.2.
 -/
 
 public section

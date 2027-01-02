@@ -37,6 +37,8 @@ recorded explicitly for downstream use.
   kernel of the induced homomorphism on points with values in `Z`.
 * `TauCeti.GroupScheme.kernel_ι_comp_eq_zero_iff`: a homomorphism vanishes on the kernel of `f`
   exactly when it kills every point that `f` kills.
+* `TauCeti.GroupScheme.isPullback_hom_of_isLimit_kernelFork`: any kernel of a homomorphism of
+  group schemes is the fibre over the unit section.
 * `TauCeti.GroupScheme.isPullback_kernel_left`: on underlying schemes, the kernel with its
   structure morphism is the fibre over the identity section.
 * `TauCeti.GroupScheme.isFinite_kernel_hom`, `TauCeti.GroupScheme.isAffineHom_kernel_hom`,
@@ -150,6 +152,21 @@ theorem isPullback_kernel_hom :
     IsPullback (kernel.ι f).hom.hom (CartesianMonoidalCategory.toUnit _) f.hom.hom η[H.X] :=
   (isPullback_kernel f).map (Grp.forget _)
 
+variable {f} in
+/-- A kernel of a homomorphism of group schemes, as a square of `Over S`: a homomorphism
+`i : K ⟶ G` which is a kernel of `f` is the fibre of `f` over the unit section. -/
+theorem isPullback_hom_of_isLimit_kernelFork {K : Grp (Over S)} {i : K ⟶ G} {w : i ≫ f = 0}
+    (hk : IsLimit (KernelFork.ofι i w)) :
+    IsPullback i.hom.hom (CartesianMonoidalCategory.toUnit _) f.hom.hom η[H.X] := by
+  -- compare `i` with the categorical kernel, which is the fibre over the unit section
+  let e := hk.conePointUniqueUpToIso (kernelIsKernel f)
+  have he : e.inv ≫ i = kernel.ι f := by
+    rw [Iso.inv_comp_eq]
+    exact (hk.conePointUniqueUpToIso_hom_comp _ WalkingParallelPair.zero).symm
+  exact (isPullback_kernel_hom f).of_iso ((Grp.forget _).mapIso e.symm) (Iso.refl _) (Iso.refl _)
+    (Iso.refl _) (by simpa using (congrArg (fun f ↦ f.hom.hom) he).symm) (by simp) (by simp)
+    (by simp)
+
 /-- The inclusion of the kernel of a homomorphism of group schemes is a monomorphism of
 `Over S`. -/
 instance mono_kernel_ι_hom : Mono (kernel.ι f).hom.hom :=
@@ -262,6 +279,22 @@ law is the restriction of that of the source. -/
 instance isCommMonObj_kernel [IsCommMonObj G.X] : IsCommMonObj (kernel f).X :=
   (isCommMonObj_iff_isMulCommutative _).2 fun _ ↦ ⟨⟨fun y y' ↦ kernel_hom_ext (by
     simp only [MonObj.mul_comp, mul_comm])⟩⟩
+
+open scoped CategoryTheory.Obj in
+variable {f} in
+/-- If the kernel of a homomorphism `f` of group schemes is killed by `n`, then so is the kernel of
+every base change of `f`: its inclusion, as a point of the source, is killed by `n`. -/
+theorem kernel_ι_pullback_mapGrp_map_pow_eq_one {T : Scheme.{u}} (s : T ⟶ S) {n : ℕ}
+    (h : (kernel.ι f).hom.hom ^ n = 1) :
+    (kernel.ι ((Over.pullback s).mapGrp.map f)).hom.hom ^ n = 1 := by
+  have hs : ((Over.pullback s).mapGrp.map (kernel.ι f)).hom.hom ^ n = 1 := by
+    have h' := congrArg (Functor.homMonoidHom (Over.pullback s)) h
+    rw [map_pow, map_one] at h'
+    -- `mapGrp` puts the image group law on `(Over.pullback s).obj G.X`, by definition
+    exact h'
+  -- The inclusion is the base change of that of `kernel f`, up to the canonical isomorphism.
+  rw [← (Iso.inv_comp_eq _).2 (kernelBaseChangeIso_hom_comp_ι s f).symm, Grp.comp_hom_hom,
+    ← MonObj.comp_pow, hs, MonObj.comp_one]
 
 end Points
 
