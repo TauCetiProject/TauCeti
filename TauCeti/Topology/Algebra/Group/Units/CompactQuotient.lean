@@ -13,6 +13,7 @@ import TauCeti.Order.Filter.Ultrafilter
 import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.Monothetic
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -36,6 +37,7 @@ long as its coefficients stay in a compact subset of `K × Kˣ`.
 
 * `Units.compactSpace_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact if `t ^ n → 0`.
 * `Units.isClosedEmbedding_zpow`: `n ↦ t ^ n` is a closed embedding `ℤ → Dˣ` if `t ^ n → 0`.
+* `Units.discreteTopology_zpowers`: the powers of `t` form a discrete subgroup if `t ^ n → 0`.
 * `Units.exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero`: if `t ^ n → 0` for some unit `t`, then
   an ultrafilter on `Dˣ` converges, or tends to `0` in `D`, or its inverse does.
 * `Units.isProperMap_prodMk_add_mul`: if `t ^ n → 0` for some unit `t` of a locally compact division
@@ -51,6 +53,35 @@ public section
 open Filter Set Topology
 
 namespace Units
+
+section MonoidWithZero
+
+variable {D : Type*} [MonoidWithZero D] [Nontrivial D] [TopologicalSpace D] [ContinuousMul D]
+  [T1Space D] {t : Dˣ}
+
+/-- Let `t` be a unit of a nontrivial `T₁` monoid with zero with continuous multiplication, such
+that `t ^ n → 0`. Then `n ↦ t ^ n` is a closed embedding of `ℤ` into the group of units. -/
+theorem isClosedEmbedding_zpow (ht : IsTopologicallyNilpotent (t : D)) :
+    IsClosedEmbedding (t ^ · : ℤ → Dˣ) := by
+  refine TauCeti.isClosedEmbedding_zpow_iff_not_mapClusterPt_one_atTop_pow.2 fun h ↦ ?_
+  -- the product of an element near `0` and one near `1` is not `1`, but `t ^ n * (t ^ n)⁻¹ = 1`
+  have hne : ∀ᶠ p : D × D in 𝓝 0 ×ˢ 𝓝 1, p.1 * p.2 ≠ 1 := by
+    rw [← nhds_prod_eq]
+    exact continuous_mul.continuousAt.eventually_ne (by simp)
+  obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 hne
+  have hq' : ∀ᶠ u : Dˣ in 𝓝 1, q ((u⁻¹ : Dˣ) : D) :=
+    (Units.continuous_val.comp continuous_inv).continuousAt.eventually (by simpa using hq)
+  obtain ⟨n, hn, hn'⟩ := ((h.frequently hq').and_eventually (ht.eventually hp)).exists
+  exact hpq hn' hn ((congrArg (· * _) (val_pow_eq_pow_val t n).symm).trans (t ^ n).mul_inv)
+
+/-- Let `t` be a unit of a nontrivial `T₁` monoid with zero with continuous multiplication, such
+that `t ^ n → 0`. Then the powers of `t` form a discrete subgroup of the group of units. -/
+theorem discreteTopology_zpowers (ht : IsTopologicallyNilpotent (t : D)) :
+    DiscreteTopology (Subgroup.zpowers t) := by
+  have h := (isClosedEmbedding_zpow ht).isEmbedding.toHomeomorph.symm.isEmbedding.discreteTopology
+  rwa [← Subgroup.coe_zpowers] at h
+
+end MonoidWithZero
 
 variable {D : Type*} [GroupWithZero D] [TopologicalSpace D] [ContinuousMul D] [T1Space D]
   [WeaklyLocallyCompactSpace D] [IsOpenUnits D] {t : Dˣ}
@@ -86,23 +117,6 @@ theorem compactSpace_quotient_zpowers (ht : IsTopologicallyNilpotent (t : D)) :
   have hv' : ((x * t ^ (m - 1) : Dˣ) : D) = v :=
     t.isUnit.mul_left_injective (by simpa [zpow_sub_one, mul_assoc] using hvm.symm)
   exact hm' (hv' ▸ interior_subset hv)
-
-omit [WeaklyLocallyCompactSpace D] in
-/-- If `t` is a unit of a `T₁` group with zero and `t ^ n → 0`, then `n ↦ t ^ n` is a closed
-embedding of `ℤ` into the group of units. -/
-theorem isClosedEmbedding_zpow (ht : IsTopologicallyNilpotent (t : D)) :
-    IsClosedEmbedding (t ^ · : ℤ → Dˣ) := by
-  have : T1Space Dˣ := IsOpenUnits.isOpenEmbedding_unitsVal.isEmbedding.t1Space
-  refine TauCeti.isClosedEmbedding_zpow_iff_not_mapClusterPt_one_atTop_pow.2 fun h ↦ ?_
-  -- the product of an element near `0` and one near `1` is not `1`, but `t ^ n * (t ^ n)⁻¹ = 1`
-  have hne : ∀ᶠ p : D × D in 𝓝 0 ×ˢ 𝓝 1, p.1 * p.2 ≠ 1 := by
-    rw [← nhds_prod_eq]
-    exact continuous_mul.continuousAt.eventually_ne (by simp)
-  obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 hne
-  have hq' : ∀ᶠ u : Dˣ in 𝓝 1, q ((u⁻¹ : Dˣ) : D) :=
-    (Units.continuous_val.comp continuous_inv).continuousAt.eventually (by simpa using hq)
-  obtain ⟨n, hn, hn'⟩ := ((h.frequently hq').and_eventually (ht.eventually hp)).exists
-  exact hpq hn' hn (by simp [← val_pow_eq_pow_val])
 
 /-- **Units leave compact sets only towards `0` and `∞`.** Let `D` be a locally compact `T₁` group
 with zero whose units are open with continuous inversion, and suppose that `t ^ n → 0` for some unit

@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Elliptic
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Algebra.CentralSimple.Centralizer.Basic
 import TauCeti.Algebra.CentralSimple.Subfield
 import TauCeti.Algebra.CentralSimple.Wedderburn
@@ -25,6 +26,8 @@ import TauCeti.GroupTheory.Subgroup.Center
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # Matching the conjugacy classes of a quaternion algebra and of `GL₂`
@@ -341,6 +344,16 @@ noncomputable def centralizerMulEquiv {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin
     (Units.mapEquiv (h.centralizerAlgEquiv hg).toMulEquiv).trans <|
       (unitsCentralizerEquiv _ g).trans (centralizerEquivStabilizer g).symm
 
+/-- The centralizer in `Dˣ` of an element matching an elliptic element of `GL₂(F)` is commutative,
+when `D` is central. -/
+theorem isMulCommutative_centralizer {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
+    (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
+    (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) :
+    IsMulCommutative (Subgroup.centralizer {u}) :=
+  (h.centralizerMulEquiv hg).isMulCommutative.2 <|
+    isMulCommutative_centralizer_of_notMem_range_scalar <|
+      notMem_range_scalar_of_irreducible_charpoly hg
+
 /-- The isomorphism of the centralizers in the unit groups is the one of the centralizers in the
 algebras. -/
 theorem coe_centralizerMulEquiv {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
@@ -394,6 +407,36 @@ theorem coe_centralizerMulEquiv_symm_self {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL 
     ((h.centralizerMulEquiv hg).symm ⟨g, hg'⟩ : ℍ[F,c₁,c₂,c₃]ˣ) = u := by
   have hu : u ∈ Subgroup.centralizer {u} := Subgroup.mem_centralizer_singleton_iff.2 rfl
   rw [(MulEquiv.symm_apply_eq _).2 (Subtype.ext (h.coe_centralizerMulEquiv_self hg hu)).symm]
+
+/-- The isomorphism of centralizers takes the scalar `z` to the scalar matrix `z`. -/
+@[simp]
+theorem coe_centralizerMulEquiv_algebraMap {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
+    (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
+    (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) (z : Fˣ)
+    (hz : Units.map (algebraMap F ℍ[F,c₁,c₂,c₃] : F →* ℍ[F,c₁,c₂,c₃]) z ∈
+      Subgroup.centralizer {u}) :
+    (h.centralizerMulEquiv hg ⟨_, hz⟩ : GL (Fin 2) F) = GeneralLinearGroup.scalar (Fin 2) z := by
+  have hz' : ((Units.map (algebraMap F ℍ[F,c₁,c₂,c₃] : F →* ℍ[F,c₁,c₂,c₃]) z : ℍ[F,c₁,c₂,c₃]ˣ) :
+      ℍ[F,c₁,c₂,c₃]) ∈ Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])} := by
+    simpa using (Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])}).algebraMap_mem (z : F)
+  have key : (⟨_, hz'⟩ : Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])}) = algebraMap F _ (z : F) :=
+    Subtype.ext (by simp)
+  refine Units.ext ?_
+  rw [h.coe_centralizerMulEquiv hg _ hz', key, AlgEquiv.commutes]
+  exact (GeneralLinearGroup.scalar_val_eq_algebraMap (Fin 2) z).symm
+
+/-- The inverse isomorphism of centralizers takes the scalar matrix `z` to the scalar `z`. -/
+@[simp]
+theorem coe_centralizerMulEquiv_symm_scalar {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
+    (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
+    (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) (z : Fˣ)
+    (hz : GeneralLinearGroup.scalar (Fin 2) z ∈ Subgroup.centralizer {g}) :
+    ((h.centralizerMulEquiv hg).symm ⟨_, hz⟩ : ℍ[F,c₁,c₂,c₃]ˣ) =
+      Units.map (algebraMap F ℍ[F,c₁,c₂,c₃] : F →* ℍ[F,c₁,c₂,c₃]) z := by
+  have hz' := Subgroup.center_le_centralizer {u}
+    (Subgroup.range_unitsMap_algebraMap_le_center F ℍ[F,c₁,c₂,c₃] ⟨z, rfl⟩)
+  rw [(MulEquiv.symm_apply_eq _).2
+    (Subtype.ext (h.coe_centralizerMulEquiv_algebraMap hg z hz')).symm]
 
 /-- The isomorphism of the centralizers in the unit groups takes each element to a matching
 element. -/
