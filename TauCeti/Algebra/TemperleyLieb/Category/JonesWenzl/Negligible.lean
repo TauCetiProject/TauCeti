@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Ideal
 public import TauCeti.Algebra.TemperleyLieb.Category.Negligible
-import TauCeti.Algebra.TemperleyLieb.Category.MarkovTrace
-import TauCeti.Algebra.TemperleyLieb.QuantumDimension
+import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Trace
 
 /-!
 # The negligible ideal of the Temperley–Lieb category and the Jones–Wenzl projections
@@ -72,10 +71,7 @@ theorem isLeftNegligible_smul_jonesWenzlHom_iff (h : ∀ k ∈ Finset.Icc 1 n, I
     {r : R} : IsLeftNegligible (r • jonesWenzlHom δ n) ↔ r * qInt R δ (n + 1) = 0 := by
   -- The trace of `r • f_n` is `r * [n + 1]`.
   have htr : r • leftTrace (jonesWenzlHom δ n) = 0 ↔ r * qInt R δ (n + 1) = 0 := by
-    have hn : trace (jonesWenzlHom δ n) = qInt R δ (n + 1) • 𝟙 (𝟙_ (TLCat R δ)) := by
-      rw [← asHom_toTLAlg_jonesWenzl, trace_asHom]
-      exact congrArg (· • _) (isMarkovTrace_trace_comp_toTLAlg.map_jonesWenzl n h)
-    rw [← trace_eq_leftTrace, hn, smul_smul, smul_id_eq_zero_iff]
+    rw [← trace_eq_leftTrace, trace_jonesWenzlHom h, smul_smul, smul_id_eq_zero_iff]
   refine ⟨fun hf ↦ htr.1 ((leftTrace_smul _ _).symm.trans hf.leftTrace_eq_zero), fun h0 ↦
     isLeftNegligible_iff.2 fun g ↦ ?_⟩
   -- `(r • f_n) ≫ g` is a multiple of `r • f_n`.

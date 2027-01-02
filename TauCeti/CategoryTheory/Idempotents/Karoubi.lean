@@ -20,6 +20,8 @@ import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 * `CategoryTheory.Idempotents.Karoubi.retract_i_eq_decompId_i` and
   `CategoryTheory.Idempotents.Karoubi.retract_r_eq_decompId_p` identify the maps exhibiting
   `P` as a retract of `(toKaroubi C).obj P.X` with `P.decompId_i` and `P.decompId_p`.
+* `CategoryTheory.Idempotents.Karoubi.toKaroubi_map_hom_f`: the underlying morphism of
+  `f : P ⟶ Q`, as a composite through `P` and `Q`.
 * `CategoryTheory.Idempotents.Karoubi.exists_sum_comp_eq_id_toKaroubi_embedding`: every object of
   `Karoubi (Mat_ C)` is a retract of a finite sum of objects of `C`.
 * `HasZeroObject (Karoubi C)` when `C` has a zero object or is nonempty with zero morphisms.
@@ -93,6 +95,13 @@ theorem retract_i_eq_decompId_i (P : Karoubi C) : P.retract.i = P.decompId_i :=
 @[simp]
 theorem retract_r_eq_decompId_p (P : Karoubi C) : P.retract.r = P.decompId_p :=
   rfl
+
+/-- The underlying morphism `X ⟶ Y` of a morphism `f : (X, p) ⟶ (Y, q)` is the projection of `X` to
+`(X, p)`, followed by `f` and by the inclusion of `(Y, q)` in `Y`. -/
+theorem toKaroubi_map_hom_f {P Q : Karoubi C} (f : P ⟶ Q) :
+    (toKaroubi C).map f.f = P.decompId_p ≫ f ≫ Q.decompId_i := by
+  ext
+  simp
 
 /-- Every object of the idempotent completion is a retract of an object of `C`: the object
 `(X, p)` is a retract of `X`. -/

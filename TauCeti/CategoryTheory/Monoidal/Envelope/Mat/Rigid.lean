@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Basic
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
 # Duals in the matrix category
@@ -46,6 +46,11 @@ envelope `Karoubi (Mat_ C)` of a rigid monoidal preadditive category rigid.
   category is rigid, and likewise for right and left rigidity.
 * `CategoryTheory.Mat_.rightAdjointMate_apply` and `CategoryTheory.Mat_.leftAdjointMate_apply`:
   adjoint mates in `Mat_ C` are computed entrywise, with the indices transposed.
+* `CategoryTheory.Mat_.mapRightDualIso_embedding_hom_apply`,
+  `CategoryTheory.Mat_.mapLeftDualIso_embedding_hom_apply` and
+  `CategoryTheory.Mat_.mapDoubleRightDualIso_embedding_hom_apply`: the comparisons of right duals,
+  of left duals and of double right duals for the embedding of `C` are identity matrices, and so
+  are their inverses.
 
 ## References
 
@@ -363,5 +368,140 @@ theorem leftAdjointMate_apply {M N : Mat_ C} [∀ i, HasLeftDual (M.X i)]
     · subst ha
       simp [show i ≠ b by rintro rfl; exact h rfl]
     · simp [ha]
+
+/-! ### The comparison of duals for the embedding
+
+The dual of a one-term family is the one-term family on the dual of its summand, by definition
+(`Mat_.rightDual_embedding_obj`, `Mat_.leftDual_embedding_obj`), and the unit of `Mat_ C` is the
+one-term family on `𝟙_ C`. These objects occur in the types of the morphisms below, so rewriting
+does not identify the two forms. Where a composite passes through both forms, the laws of a category
+and of whiskering are therefore applied as terms. -/
+
+/-- The image under the embedding of a morphism `f : A ⊗ B ⟶ 𝟙_ C`, composed with the comparisons
+for the tensor product and for the unit, has the only entry `f`. -/
+private theorem embedding_μ_comp_map_comp_η_apply {A B : C} (f : A ⊗ B ⟶ 𝟙_ C)
+    (p : ((embedding C).obj A ⊗ (embedding C).obj B).ι) (u : (𝟙_ (Mat_ C)).ι) :
+    (Functor.LaxMonoidal.μ (embedding C) A B ≫ (embedding C).map f ≫
+      Functor.OplaxMonoidal.η (embedding C)) p u = f := by
+  rw [embedding_μ, embedding_η, embeddingUnitIso_inv, comp_apply, Fintype.sum_unique,
+    embeddingTensorIso_hom_apply]
+  -- Both factors `𝟙` are entries of identity matrices, typed by the two forms of the unit.
+  exact (Category.id_comp _).trans
+    (congrFun (congrFun (Category.comp_id ((embedding C).map f)) _) _)
+
+section HasRightDual
+
+variable (X : C) [HasRightDual X]
+
+/-- The comparison of right duals for the embedding of `C` in its matrix category is the identity
+matrix. -/
+@[simp]
+theorem mapRightDualIso_embedding_hom_apply (i : ((embedding C).obj Xᘁ).ι)
+    (j : (((embedding C).obj X)ᘁ).ι) : ((embedding C).mapRightDualIso X).hom i j = 𝟙 Xᘁ := by
+  have h : ((embedding C).mapRightDualIso X).hom = 𝟙 ((embedding C).obj Xᘁ) := by
+    refine rightHom_ext (X := (embedding C).obj X) (Y := ((embedding C).obj X)ᘁ) ?_
+    rw [Functor.mapRightDualIso_hom_whiskerRight_evaluation]
+    -- The identity is typed by `(embedding C).obj Xᘁ`, the evaluation by the dual of the family.
+    refine Eq.trans ?_
+      ((congrArg (· ≫ _) (id_whiskerRight _ _)).trans (Category.id_comp _)).symm
+    rw [evaluation_rightDual_embedding_obj]
+    ext p u
+    exact embedding_μ_comp_map_comp_η_apply _ p u
+  rcases i with ⟨⟩
+  rcases j with ⟨⟩
+  rw [h]
+  exact id_apply_self ((embedding C).obj Xᘁ) PUnit.unit
+
+/-- The inverse comparison of right duals for the embedding of `C` in its matrix category is the
+identity matrix. -/
+@[simp]
+theorem mapRightDualIso_embedding_inv_apply (j : (((embedding C).obj X)ᘁ).ι)
+    (i : ((embedding C).obj Xᘁ).ι) : ((embedding C).mapRightDualIso X).inv j i = 𝟙 Xᘁ := by
+  have h := congrFun (congrFun ((embedding C).mapRightDualIso X).hom_inv_id i) i
+  -- The family has one term: its index type is `PUnit` by definition.
+  have : Subsingleton (((embedding C).obj X)ᘁ).ι := inferInstanceAs (Subsingleton PUnit)
+  rw [comp_apply, Fintype.sum_subsingleton _ j, mapRightDualIso_embedding_hom_apply] at h
+  -- The factor `𝟙 Xᘁ` is typed by the entry of the dual family, which is `Xᘁ` by definition.
+  exact (Category.id_comp _).symm.trans (h.trans (id_apply_self _ _))
+
+end HasRightDual
+
+section HasLeftDual
+
+variable (X : C) [HasLeftDual X]
+
+/-- The comparison of left duals for the embedding of `C` in its matrix category is the identity
+matrix. -/
+@[simp]
+theorem mapLeftDualIso_embedding_hom_apply (i : ((embedding C).obj (ᘁX : C)).ι)
+    (j : (ᘁ((embedding C).obj X) : Mat_ C).ι) :
+    ((embedding C).mapLeftDualIso X).hom i j = 𝟙 (ᘁX : C) := by
+  have h : ((embedding C).mapLeftDualIso X).hom = 𝟙 ((embedding C).obj (ᘁX : C)) := by
+    refine leftDualHom_ext (X := (ᘁ((embedding C).obj X) : Mat_ C)) (Y := (embedding C).obj X) ?_
+    rw [Functor.whiskerLeft_mapLeftDualIso_hom_evaluation]
+    -- The identity is typed by `(embedding C).obj (ᘁX)`, the evaluation by the dual of the family.
+    refine Eq.trans ?_
+      ((congrArg (· ≫ _) (MonoidalCategory.whiskerLeft_id _ _)).trans (Category.id_comp _)).symm
+    rw [evaluation_leftDual_embedding_obj]
+    ext p u
+    exact embedding_μ_comp_map_comp_η_apply _ p u
+  rcases i with ⟨⟩
+  rcases j with ⟨⟩
+  rw [h]
+  exact id_apply_self ((embedding C).obj (ᘁX : C)) PUnit.unit
+
+/-- The inverse comparison of left duals for the embedding of `C` in its matrix category is the
+identity matrix. -/
+@[simp]
+theorem mapLeftDualIso_embedding_inv_apply (j : (ᘁ((embedding C).obj X) : Mat_ C).ι)
+    (i : ((embedding C).obj (ᘁX : C)).ι) :
+    ((embedding C).mapLeftDualIso X).inv j i = 𝟙 (ᘁX : C) := by
+  have h := congrFun (congrFun ((embedding C).mapLeftDualIso X).hom_inv_id i) i
+  -- The family has one term: its index type is `PUnit` by definition.
+  have : Subsingleton (ᘁ((embedding C).obj X) : Mat_ C).ι := inferInstanceAs (Subsingleton PUnit)
+  rw [comp_apply, Fintype.sum_subsingleton _ j, mapLeftDualIso_embedding_hom_apply] at h
+  -- The factor `𝟙 (ᘁX)` is typed by the entry of the dual family, which is `ᘁX` by definition.
+  exact (Category.id_comp _).symm.trans (h.trans (id_apply_self _ _))
+
+end HasLeftDual
+
+section RightRigid
+
+variable [RightRigidCategory C] (X : C)
+
+/-- The comparison of double duals for the embedding of `C` in its matrix category is the identity
+matrix. -/
+@[simp]
+theorem mapDoubleRightDualIso_embedding_hom_apply (i : ((embedding C).obj Xᘁᘁ).ι)
+    (j : ((((embedding C).obj X)ᘁ)ᘁ).ι) :
+    ((embedding C).mapDoubleRightDualIso X).hom i j = 𝟙 Xᘁᘁ := by
+  rw [Functor.mapDoubleRightDualIso_hom, comp_apply]
+  -- The sum over the terms of `((embedding C).obj Xᘁ)ᘁ` has one summand, and the entries of this
+  -- family and of `(embedding C).obj Xᘁᘁ` are `Xᘁᘁ` by definition.
+  refine (Fintype.sum_subsingleton _ PUnit.unit).trans ?_
+  have h : (((embedding C).mapRightDualIso X).invᘁ) PUnit.unit j = 𝟙 Xᘁᘁ :=
+    (rightAdjointMate_apply _ _ _).trans
+      ((congrArg (fun g : Xᘁ ⟶ Xᘁ ↦ gᘁ) (mapRightDualIso_embedding_inv_apply X _ _)).trans
+        rightAdjointMate_id)
+  exact (congrArg₂ (· ≫ ·) (mapRightDualIso_embedding_hom_apply Xᘁ i PUnit.unit) h).trans
+    (Category.id_comp _)
+
+/-- The inverse comparison of double duals for the embedding of `C` in its matrix category is the
+identity matrix. -/
+@[simp]
+theorem mapDoubleRightDualIso_embedding_inv_apply (j : ((((embedding C).obj X)ᘁ)ᘁ).ι)
+    (i : ((embedding C).obj Xᘁᘁ).ι) :
+    ((embedding C).mapDoubleRightDualIso X).inv j i = 𝟙 Xᘁᘁ := by
+  rw [Functor.mapDoubleRightDualIso_inv, comp_apply]
+  -- As for the comparison itself, the sum has one summand and the entries are `Xᘁᘁ` by definition.
+  refine (Fintype.sum_subsingleton _ PUnit.unit).trans ?_
+  have h : (((embedding C).mapRightDualIso X).homᘁ) j PUnit.unit = 𝟙 Xᘁᘁ :=
+    (rightAdjointMate_apply _ _ _).trans
+      ((congrArg (fun g : Xᘁ ⟶ Xᘁ ↦ gᘁ) (mapRightDualIso_embedding_hom_apply X _ _)).trans
+        rightAdjointMate_id)
+  exact (congrArg₂ (· ≫ ·) h (mapRightDualIso_embedding_inv_apply Xᘁ PUnit.unit i)).trans
+    (Category.id_comp _)
+
+end RightRigid
 
 end CategoryTheory.Mat_

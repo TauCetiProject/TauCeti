@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Idempotents.FunctorExtension
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
+import TauCeti.CategoryTheory.Idempotents.Karoubi
+import TauCeti.CategoryTheory.Monoidal.Functor.Restriction
 
 /-!
 # Extending monoidal functors to the idempotent completion
@@ -46,7 +48,7 @@ Temperley-Lieb type, from their values on the original category.
   composites are monoidal.
 * `CategoryTheory.Functor.isMonoidal_toKaroubiCompFunctorExtensionIso_hom`: the restriction of the
   extension is isomorphic to `F` as a lax monoidal functor.
-* `CategoryTheory.Idempotents.isMonoidal_whiskerLeft_toKaroubi_iff`: a natural transformation on
+* `CategoryTheory.NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff`: a natural transformation on
   `Karoubi C` is monoidal exactly when its restriction to `C` is.
 * `CategoryTheory.Idempotents.existsUnique_isMonoidal_iso_functorExtension`: the uniqueness of the
   extension.
@@ -335,32 +337,10 @@ variable {F G : Karoubi C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal]
 /-- A natural transformation between lax monoidal functors on `Karoubi C` is monoidal exactly when
 its restriction to `C` is monoidal. -/
 @[simp]
-theorem isMonoidal_whiskerLeft_toKaroubi_iff (τ : F ⟶ G) :
-    NatTrans.IsMonoidal (whiskerLeft (toKaroubi C) τ) ↔ NatTrans.IsMonoidal τ := by
-  refine ⟨fun _ ↦ ⟨?_, fun P Q ↦ ?_⟩, fun _ ↦ inferInstance⟩
-  · have h := NatTrans.IsMonoidal.unit (τ := whiskerLeft (toKaroubi C) τ)
-    simp only [comp_ε, whiskerLeft_app, Category.assoc] at h
-    rw [τ.naturality, ← Category.assoc] at h
-    exact (cancel_mono _).mp h
-  · have h' := NatTrans.IsMonoidal.tensor (τ := whiskerLeft (toKaroubi C) τ) P.X Q.X
-    simp only [comp_μ, whiskerLeft_app, Category.assoc] at h'
-    rw [τ.naturality, ← Category.assoc, ← Category.assoc] at h'
-    have h : μ F (P.X : Karoubi C) (Q.X : Karoubi C) ≫ τ.app _ =
-        (τ.app (P.X : Karoubi C) ⊗ₘ τ.app (Q.X : Karoubi C)) ≫ μ G _ _ := (cancel_mono _).mp h'
-    -- `P` and `Q` are retracts of objects of `C`, so the projections are split epimorphisms.
-    have : IsSplitEpi (F.map P.decompId_p ⊗ₘ F.map Q.decompId_p) :=
-      .mk' ⟨F.map P.decompId_i ⊗ₘ F.map Q.decompId_i, by
-        simp only [tensorHom_comp_tensorHom, ← F.map_comp, ← Karoubi.decompId, F.map_id,
-          id_tensorHom_id]⟩
-    rw [← cancel_epi (F.map P.decompId_p ⊗ₘ F.map Q.decompId_p)]
-    calc
-      _ = (μ F (P.X : Karoubi C) (Q.X : Karoubi C) ≫ τ.app _) ≫
-          G.map (P.decompId_p ⊗ₘ Q.decompId_p) := by
-        simp only [μ_natural_assoc, τ.naturality, Category.assoc]
-      _ = ((τ.app (P.X : Karoubi C) ⊗ₘ τ.app (Q.X : Karoubi C)) ≫ μ G _ _) ≫
-          G.map (P.decompId_p ⊗ₘ Q.decompId_p) := by rw [h]
-      _ = _ := by
-        simp only [Category.assoc, ← μ_natural, tensorHom_comp_tensorHom_assoc, τ.naturality]
+theorem _root_.CategoryTheory.NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff (τ : F ⟶ G) :
+    NatTrans.IsMonoidal (whiskerLeft (toKaroubi C) τ) ↔ NatTrans.IsMonoidal τ :=
+  NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top
+    Karoubi.retractClosure_essImage_toKaroubi_eq_top τ
 
 /-- A monoidal transformation between the restrictions to `C` lifts to a unique transformation of
 functors on `Karoubi C`, and the lift is monoidal. -/
@@ -369,7 +349,7 @@ theorem existsUnique_isMonoidal_whiskerLeft_toKaroubi_eq
     ∃! τ : F ⟶ G, NatTrans.IsMonoidal τ ∧ whiskerLeft (toKaroubi C) τ = σ := by
   let hf := whiskeringLeftObjToKaroubiFullyFaithful (C := C) (D := D)
   have e : whiskerLeft (toKaroubi C) (hf.preimage σ) = σ := hf.map_preimage σ
-  exact ⟨hf.preimage σ, ⟨(isMonoidal_whiskerLeft_toKaroubi_iff _).1 (by rwa [e]), e⟩,
+  exact ⟨hf.preimage σ, ⟨(NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff _).1 (by rwa [e]), e⟩,
     fun τ h ↦ hf.map_injective (h.2.trans e.symm)⟩
 
 /-- A monoidal isomorphism between the restrictions to `C` lifts to a unique isomorphism of
@@ -379,7 +359,8 @@ theorem existsUnique_isMonoidal_isoWhiskerLeft_toKaroubi_eq
     ∃! τ : F ≅ G, NatTrans.IsMonoidal τ.hom ∧ isoWhiskerLeft (toKaroubi C) τ = σ := by
   let hf := whiskeringLeftObjToKaroubiFullyFaithful (C := C) (D := D)
   have e : whiskerLeft (toKaroubi C) (hf.preimageIso σ).hom = σ.hom := hf.map_preimage σ.hom
-  exact ⟨hf.preimageIso σ, ⟨(isMonoidal_whiskerLeft_toKaroubi_iff _).1 (by rwa [e]), Iso.ext e⟩,
+  exact ⟨hf.preimageIso σ,
+    ⟨(NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff _).1 (by rwa [e]), Iso.ext e⟩,
     fun τ h ↦ Iso.ext (hf.map_injective ((congrArg Iso.hom h.2).trans e.symm))⟩
 
 end Transformations

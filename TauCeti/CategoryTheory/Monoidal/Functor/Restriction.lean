@@ -29,11 +29,20 @@ objects, and the embedding into the idempotent completion. No additivity is need
 * `CategoryTheory.Functor.LaxMonoidal.ext_of_retractClosure_eq_top`: a lax monoidal structure on a
   functor is determined by its tensor comparisons at the objects `P.obj X`. Here `P` need not be
   monoidal.
-* `CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top`: monoidality can be
-  checked after restriction along `P`.
+* `CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_map_tensorHom_map_hom_ext`: monoidality can
+  be checked after restriction along `P`, if the morphisms from the objects `P.obj X` detect
+  equality of morphisms from the tensor products `F.obj Y ⊗ F.obj Z`, and if `G` sends the unit
+  comparison and the tensorators of `P` to monomorphisms. When the objects of `D` are finite direct
+  sums of objects `P.obj X`, the condition on `F` holds if `F` is additive and the tensor product of
+  its target is additive in each variable.
+* `CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top`: the case where
+  every object of `D` is a retract of an object `P.obj X`. Here `G` only has to send the tensorators
+  of `P` to monomorphisms.
 * `CategoryTheory.NatTrans.isMonoidal_of_retractClosure_eq_top_of_app_comp_eq`: a transformation
   between functors extended along such functors is monoidal when it is induced by a monoidal
-  transformation of the original functors, as for the comparisons of derived functors.
+  transformation of the original functors, as for the comparisons of derived functors. The second
+  extension has to consist of monomorphisms, and its functor has to send the tensorators to
+  monomorphisms.
 * `CategoryTheory.NatTrans.exists_isMonoidal_map_app_eq`: if functors `F` and `F'` are restrictions
   of `L` and `L'` along functors `Q₁` of the sources and `Q₂` of the targets, and `Q₂` is fully
   faithful with epimorphic tensorators, then a monoidal transformation `L ⟶ L'` restricts to a
@@ -74,6 +83,36 @@ theorem CategoryTheory.Functor.LaxMonoidal.ext_of_retractClosure_eq_top {B : Typ
       ((congrArg (· ≫ _) (hμ X Y)).trans (@μ_natural _ _ _ _ _ _ F L₂ _ _ _ _ r.r s.r).symm)
   exact LaxMonoidal.ext (ε_eq_of_μ_eq (hμ' (𝟙_ C) (𝟙_ C))) (funext₂ hμ')
 
+/-- Let `P : C ⥤ D` be a lax monoidal functor, let `F` and `G` be lax monoidal functors on `D`, and
+suppose that `G` sends the unit comparison and the tensorators of `P` to monomorphisms, for instance
+because `P` is strong monoidal. Suppose that a morphism from `F.obj Y ⊗ F.obj Z` is determined by
+its composites with the morphisms `F.map a ⊗ₘ F.map b`, for `a : P.obj A ⟶ Y` and `b : P.obj B ⟶ Z`.
+Then a natural transformation `τ : F ⟶ G` is monoidal exactly when its restriction along `P` is
+monoidal. -/
+theorem CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_map_tensorHom_map_hom_ext {P : C ⥤ D}
+    [P.LaxMonoidal] {F G : D ⥤ E} [F.LaxMonoidal] [G.LaxMonoidal] [Mono (G.map (ε P))]
+    [∀ A B, Mono (G.map (μ P A B))]
+    (hF : ∀ (Y Z : D) (f g : F.obj Y ⊗ F.obj Z ⟶ G.obj (Y ⊗ Z)),
+      (∀ (A B : C) (a : P.obj A ⟶ Y) (b : P.obj B ⟶ Z),
+        (F.map a ⊗ₘ F.map b) ≫ f = (F.map a ⊗ₘ F.map b) ≫ g) → f = g) (τ : F ⟶ G) :
+    NatTrans.IsMonoidal (whiskerLeft P τ) ↔ NatTrans.IsMonoidal τ := by
+  refine ⟨fun _ ↦ ⟨?_, fun Y Z ↦ hF Y Z _ _ fun A B a b ↦ ?_⟩, fun _ ↦ inferInstance⟩
+  · have h := NatTrans.IsMonoidal.unit (τ := whiskerLeft P τ)
+    simp only [comp_ε, whiskerLeft_app, Category.assoc] at h
+    rw [τ.naturality, ← Category.assoc] at h
+    exact (cancel_mono _).mp h
+  · have h' := NatTrans.IsMonoidal.tensor (τ := whiskerLeft P τ) A B
+    simp only [comp_μ, whiskerLeft_app, Category.assoc] at h'
+    rw [τ.naturality, ← Category.assoc, ← Category.assoc] at h'
+    have h : μ F (P.obj A) (P.obj B) ≫ τ.app _ = (τ.app _ ⊗ₘ τ.app _) ≫ μ G _ _ :=
+      (cancel_mono _).mp h'
+    calc
+      _ = (μ F (P.obj A) (P.obj B) ≫ τ.app _) ≫ G.map (a ⊗ₘ b) := by
+        simp only [μ_natural_assoc, τ.naturality, Category.assoc]
+      _ = ((τ.app (P.obj A) ⊗ₘ τ.app (P.obj B)) ≫ μ G _ _) ≫ G.map (a ⊗ₘ b) := by rw [h]
+      _ = _ := by
+        simp only [Category.assoc, ← μ_natural, tensorHom_comp_tensorHom_assoc, τ.naturality]
+
 /-- Let `P` be a lax monoidal functor such that every object of `D` is a retract of an object
 `P.obj X`, and let `F` and `G` be lax monoidal functors on `D`. If `G` sends the tensorators of `P`
 to monomorphisms, for instance if `P` is strong monoidal, a natural transformation `τ : F ⟶ G` is
@@ -82,30 +121,15 @@ theorem CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_
     [P.LaxMonoidal] (hP : P.essImage.retractClosure = ⊤) {F G : D ⥤ E} [F.LaxMonoidal]
     [G.LaxMonoidal] [∀ A B, Mono (G.map (μ P A B))] (τ : F ⟶ G) :
     NatTrans.IsMonoidal (whiskerLeft P τ) ↔ NatTrans.IsMonoidal τ := by
-  refine ⟨fun _ ↦ ⟨?_, fun Y Z ↦ ?_⟩, fun _ ↦ inferInstance⟩
-  · obtain ⟨X, ⟨r⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge (𝟙_ D) trivial)
-    have := isSplitMono_ε_of_retract P r
-    have h := NatTrans.IsMonoidal.unit (τ := whiskerLeft P τ)
-    simp only [comp_ε, whiskerLeft_app, Category.assoc] at h
-    rw [τ.naturality, ← Category.assoc] at h
-    exact (cancel_mono _).mp h
-  · obtain ⟨A, ⟨r⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge Y trivial)
-    obtain ⟨B, ⟨s⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge Z trivial)
-    have h' := NatTrans.IsMonoidal.tensor (τ := whiskerLeft P τ) A B
-    simp only [comp_μ, whiskerLeft_app, Category.assoc] at h'
-    rw [τ.naturality, ← Category.assoc, ← Category.assoc] at h'
-    have h : μ F (P.obj A) (P.obj B) ≫ τ.app _ = (τ.app _ ⊗ₘ τ.app _) ≫ μ G _ _ :=
-      (cancel_mono _).mp h'
-    -- The retractions give a split epimorphism onto the tensor product.
-    have : IsSplitEpi (F.map r.r ⊗ₘ F.map s.r) :=
-      .mk' ⟨F.map r.i ⊗ₘ F.map s.i, by simp [← F.map_comp]⟩
-    rw [← cancel_epi (F.map r.r ⊗ₘ F.map s.r)]
-    calc
-      _ = (μ F (P.obj A) (P.obj B) ≫ τ.app _) ≫ G.map (r.r ⊗ₘ s.r) := by
-        simp only [μ_natural_assoc, τ.naturality, Category.assoc]
-      _ = ((τ.app (P.obj A) ⊗ₘ τ.app (P.obj B)) ≫ μ G _ _) ≫ G.map (r.r ⊗ₘ s.r) := by rw [h]
-      _ = _ := by
-        simp only [Category.assoc, ← μ_natural, tensorHom_comp_tensorHom_assoc, τ.naturality]
+  obtain ⟨X, ⟨r⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge (𝟙_ D) trivial)
+  have := isSplitMono_ε_of_retract P r
+  refine isMonoidal_whiskerLeft_iff_of_map_tensorHom_map_hom_ext (fun Y Z f g h ↦ ?_) τ
+  obtain ⟨A, ⟨r⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge Y trivial)
+  obtain ⟨B, ⟨s⟩⟩ := P.prop_retractClosure_essImage_iff.1 (hP.ge Z trivial)
+  -- The retractions give a split epimorphism onto the tensor product.
+  have : IsSplitEpi (F.map r.r ⊗ₘ F.map s.r) :=
+    .mk' ⟨F.map r.i ⊗ₘ F.map s.i, by simp [← F.map_comp]⟩
+  exact (cancel_epi _).1 (h A B r.r s.r)
 
 /-- Let `Q₁` be a lax monoidal functor such that every object of `D₁` is a retract of an object
 `Q₁.obj X`. Suppose that the lax monoidal functors `L` and `L'` on `D₁` extend `F` and `F'` along
