@@ -84,9 +84,7 @@ private theorem kerAverage_hom_ρ_apply_eq (hU : U ≤ π.ker.map P.subtype) {a 
   have hb : N.ρ b n = (res P.subtype N).ρ u (N.ρ a n) := by
     rw [Subgroup.subtype_apply] at hu'
     simp [hu', ← mul_apply_eq_comp, ← map_mul]
-  rw [hb]
-  exact ((hom_comm_apply (kerAverage π hπ (res P.subtype N)) u (N.ρ a n)).trans
-    (by simp [π.mem_ker.1 hu])).symm
+  rw [hb, hom_comm_apply, coe_res_obj_ρ', π.mem_ker.1 hu, map_one, one_apply_eq_self]
 
 /-- The linear map `n ↦ e_{ker π} (g • n)` from `N` to `N^{ker π}` attached to a right coset
 `U g`, for `U` contained in `ker π`. -/
@@ -147,6 +145,20 @@ private theorem mk_single_one_tmul_kerAverage
   rw [coe_kerAverage_hom_apply, Representation.averageMap_apply]
   simp [TensorProduct.tmul_sum, hu, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k, smul_smul]
 
+/-- The map `k[U \ G] ⊗_{k[G]} N → N^{ker π}` is equivariant for `L` on the generators
+`[U g] ⊗ n`. -/
+private theorem bisetTensorToKerInvariants_bisetTensor_mk (hU : U ≤ π.ker.map P.subtype)
+    (h : ∀ p : P, π p • (Quotient.mk'' 1 : Quotient (rightRel U)) = Quotient.mk'' (p : G))
+    (p : P) (g : G) (r : k) (n : N) :
+    bisetTensorToKerInvariants hπ N hU (N.ρ.bisetTensor L (Quotient (rightRel U)) (π p)
+        (Coinvariants.mk _ (single (Quotient.mk'' g) r ⊗ₜ n))) =
+      (kerInvariants π hπ (res P.subtype N)).ρ (π p) (bisetTensorToKerInvariants hπ N hU
+        (Coinvariants.mk _ (single (Quotient.mk'' g) r ⊗ₜ n))) := by
+  rw [bisetTensor_mk_tmul, ofMulAction_single,
+    TauCeti.smul_quotientRightRel_mk_of_smul_mk_one (h p), bisetTensorToKerInvariants_mk,
+    bisetTensorToKerInvariants_mk, map_mul, mul_apply_eq_comp, ← Subgroup.subtype_apply,
+    ← coe_res_obj_ρ', hom_comm_apply, coe_res_obj_ρ']
+
 /-- The equivalence `Rep.bisetTensorEquivKerInvariants` below, built from the instances that the
 averaging projection `Rep.kerAverage` asks for. -/
 private def bisetTensorEquivKerInvariantsAux (hU : U ≤ π.ker.map P.subtype)
@@ -156,38 +168,28 @@ private def bisetTensorEquivKerInvariantsAux (hU : U ≤ π.ker.map P.subtype)
       (Coinvariants.mk _ ∘ₗ TensorProduct.mk k k[Quotient (rightRel U)] N
         (single (Quotient.mk'' 1) 1) ∘ₗ Submodule.subtype _)
       (LinearMap.ext fun v ↦ by
-        refine (bisetTensorToKerInvariants_mk hπ N hU 1 1 v).trans ?_
-        rw [one_smul, map_one]
-        exact kerAverage_hom_apply_coe π hπ (res P.subtype N) v)
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+          Submodule.subtype_apply, TensorProduct.mk_apply, bisetTensorToKerInvariants_mk, one_smul,
+          map_one, one_apply_eq_self, LinearMap.id_apply, kerAverage_hom_apply_coe])
       (by
         ext x n
         induction x using Quotient.inductionOn with
         | h g =>
-          refine (congrArg (fun v : kerInvariants π hπ (res P.subtype N) ↦
-            Coinvariants.mk (N.ρ.bisetTprod (Quotient (rightRel U)))
-              (single (Quotient.mk'' 1) 1 ⊗ₜ (v : res P.subtype N)))
-            (bisetTensorToKerInvariants_mk hπ N hU g 1 n)).trans ?_
-          rw [mk_single_one_tmul_kerAverage hπ N h, ← coinvariants_mk_single_op_smul_tmul,
-            Subgroup.op_smul_quotientRightRel_mk, one_mul, one_smul]
-          -- Both sides are now `[U g] ⊗ n`; on the right it is written as the value at `[U g]` and
-          -- `n` of the identity, restricted along the maps used by the extensionality lemmas.
-          rfl)) fun l ↦ by
+          simp only [LinearMap.comp_apply, TensorProduct.AlgebraTensorModule.curry_apply,
+            TensorProduct.curry_apply, LinearMap.restrictScalars_self, lsingle_apply,
+            LinearMap.id_apply, TensorProduct.mk_apply, Submodule.subtype_apply,
+            ← Quotient.mk''_eq_mk]
+          rw [bisetTensorToKerInvariants_mk, mk_single_one_tmul_kerAverage hπ N h,
+            ← coinvariants_mk_single_op_smul_tmul, Subgroup.op_smul_quotientRightRel_mk, one_mul,
+            one_smul])) fun l ↦ by
     obtain ⟨p, rfl⟩ := hπ l
     ext x n
     induction x using Quotient.inductionOn with
     | h g =>
-      have hp : Representation.ofMulAction k L (Quotient (rightRel U)) (π p)
-          (single (Quotient.mk'' g) 1) = single (Quotient.mk'' (p * g)) 1 := by
-        rw [ofMulAction_single, TauCeti.smul_quotientRightRel_mk_of_smul_mk_one (h p)]
-      refine congrArg Subtype.val ?_
-      refine (congrArg (bisetTensorToKerInvariants hπ N hU)
-        ((bisetTensor_mk_tmul (π p) (single (Quotient.mk'' g) 1) n).trans
-          (congrArg (fun a ↦ Coinvariants.mk _ (a ⊗ₜ n)) hp))).trans ?_
-      refine (bisetTensorToKerInvariants_mk hπ N hU (p * g) 1 n).trans (Eq.trans ?_
-        (congrArg ((kerInvariants π hπ (res P.subtype N)).ρ (π p))
-          (bisetTensorToKerInvariants_mk hπ N hU g 1 n)).symm)
-      rw [map_mul, mul_apply_eq_comp]
-      exact hom_comm_apply (kerAverage π hπ (res P.subtype N)) p (N.ρ g ((1 : k) • n))
+      simp only [LinearMap.comp_apply, TensorProduct.AlgebraTensorModule.curry_apply,
+        TensorProduct.curry_apply, LinearMap.restrictScalars_self, lsingle_apply,
+        LinearEquiv.toLinearMap_ofLinearMap, ← Quotient.mk''_eq_mk]
+      rw [bisetTensorToKerInvariants_bisetTensor_mk hπ N hU h]
 
 end Average
 
@@ -227,8 +229,8 @@ theorem bisetTensorEquivKerInvariants_mk_single_tmul [Fintype π.ker]
     unfold bisetTensorEquivKerInvariants
     congr! with e
     exact Subsingleton.helim (by rw [e]) _ _
-  rw [key]
-  exact bisetTensorToKerInvariants_mk hπ N hU g r n
+  rw [key, bisetTensorEquivKerInvariantsAux, Representation.Equiv.mk_apply,
+    LinearEquiv.coe_ofLinearMap, bisetTensorToKerInvariants_mk]
 
 variable [Finite π.ker]
 
@@ -258,8 +260,8 @@ theorem coe_bisetTensorEquivKerInvariants_bisetTensor_apply {N' : Rep.{w} k G} (
   have hv : f.hom.bisetTensor L (Quotient (rightRel U))
       ((N.bisetTensorEquivKerInvariants hπ hk hU h).symm v) =
         (N'.bisetTensorEquivKerInvariants hπ hk hU h).symm w := by
-    rw [bisetTensorEquivKerInvariants_symm_apply, bisetTensorEquivKerInvariants_symm_apply, hw]
-    exact IntertwiningMap.bisetTensor_mk_tmul _ _ _
+    rw [bisetTensorEquivKerInvariants_symm_apply, bisetTensorEquivKerInvariants_symm_apply, hw,
+      IntertwiningMap.bisetTensor_mk_tmul]
   rw [hv, Representation.Equiv.apply_symm_apply, Representation.Equiv.apply_symm_apply, hw]
 
 end Rep

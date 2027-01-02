@@ -110,18 +110,26 @@ theorem bisetTensorFunctorIsoHarishChandraIndRes_hom_app_hom_apply_mk
         (IndV.mk Q.subtype (N.ρ.comp πQ) (g * g')⁻¹ (r • n)) := by
   -- The three factors of the isomorphism send `[(U g, g' V)] ⊗ n` to `[U g] ⊗ ([g' V] ⊗ n)`, then
   -- to `[U g] ⊗ ⟦g'⁻¹ ⊗ n⟧`, and then to the average of `g • ⟦g'⁻¹ ⊗ n⟧`.
+  -- In each of `h₁`, `h₂` and `h₃` the component is `Rep.mkIso` of an equivalence, typed between
+  -- values of functors such as `(bisetTensorFunctor k L _).obj N`. Mathlib evaluates `Rep.mkIso`
+  -- between objects of the form `Rep.of _`, so `rw` does not find the pattern. The evaluation lemma
+  -- is applied with `refine`, which unfolds the values of the functors as in
+  -- `Rep.bisetTensorFunctor_obj`, `Rep.harishChandraInd_obj` and `Rep.harishChandraRes_obj`.
   have h₁ : ((bisetTensorFunctorCompIso (H := G) k L (Quotient (rightRel U)) (G ⧸ V)).inv.app N).hom
       (Coinvariants.mk _ (single (BisetProduct.mk G (Quotient.mk'' g) (g' : G ⧸ V)) r ⊗ₜ n)) =
       Coinvariants.mk ((N.ρ.bisetTensor G (G ⧸ V)).bisetTprod (Quotient (rightRel U)))
         (single (Quotient.mk'' g) r ⊗ₜ
           Coinvariants.mk (N.ρ.bisetTprod (G ⧸ V)) (single (g' : G ⧸ V) 1 ⊗ₜ n)) := by
     rw [Rep.bisetTensorFunctorCompIso_inv_app]
-    exact bisetTensorCompEquiv_symm_mk _ _ r n
+    refine (Rep.mkIso_inv_hom_apply _ _).trans ?_
+    rw [bisetTensorCompEquiv_symm_mk]
   have h₂ : ((bisetTensorFunctorIsoHarishChandraInd.{w} k Q πQ hπQ hV hM).hom.app N).hom
       (Coinvariants.mk (N.ρ.bisetTprod (G ⧸ V)) (single (g' : G ⧸ V) 1 ⊗ₜ n)) =
         IndV.mk Q.subtype (N.ρ.comp πQ) g'⁻¹ n := by
     rw [bisetTensorFunctorIsoHarishChandraInd_hom_app]
-    exact (bisetTensorEquivInd_mk_single_tmul hπQ hV hM g' 1 n).trans (by rw [one_smul])
+    refine (Rep.mkIso_hom_hom_apply _ _).trans ?_
+    rw [IntertwiningMap.toLinearMap_apply, Representation.Equiv.coe_toIntertwiningMap,
+      bisetTensorEquivInd_mk_single_tmul, one_smul]
   have h₃ (x : Rep.ind Q.subtype (Rep.res πQ N)) :
       ((bisetTensorFunctorIsoHarishChandraRes.{w} k P πP hπP hk hU hL).hom.app
         (Rep.ind Q.subtype (Rep.res πQ N))).hom
@@ -130,11 +138,12 @@ theorem bisetTensorFunctorIsoHarishChandraIndRes_hom_app_hom_apply_mk
       (Rep.kerAverage πP hπP (Rep.res P.subtype (Rep.ind Q.subtype (Rep.res πQ N)))).hom
         ((Rep.ind Q.subtype (Rep.res πQ N)).ρ g (r • x)) := by
     rw [bisetTensorFunctorIsoHarishChandraRes_hom_app]
-    exact Rep.bisetTensorEquivKerInvariants_mk_single_tmul hπP hk hU hL g r x
+    refine (Rep.mkIso_hom_hom_apply _ _).trans ?_
+    rw [IntertwiningMap.toLinearMap_apply, Representation.Equiv.coe_toIntertwiningMap,
+      Rep.bisetTensorEquivKerInvariants_mk_single_tmul]
   have h₄ : (Rep.ind Q.subtype (Rep.res πQ N)).ρ g (r • IndV.mk Q.subtype (N.ρ.comp πQ) g'⁻¹ n) =
       IndV.mk Q.subtype (N.ρ.comp πQ) (g * g')⁻¹ (r • n) := by
-    rw [← map_smul, mul_inv_rev]
-    exact ind_mk Q.subtype (N.ρ.comp πQ) g g'⁻¹ (r • n)
+    rw [← map_smul, mul_inv_rev, ind_mk]
   rw [← h₄, ← h₂]
   refine Eq.trans ?_ (h₃ _)
   -- By definition the isomorphism is the composite of its three factors, and the functor
@@ -193,9 +202,11 @@ theorem _root_.Subgroup.doubleCosetTensorFunctorIsoHarishChandraIndRes_hom_app_h
       Coinvariants.mk _ (single (BisetProduct.mk G
         (Quotient.mk'' 1 : Quotient (rightRel (U.map P.subtype))) (g : G ⧸ V.map Q.subtype)) r ⊗ₜ
           n) := by
-    rw [Rep.bisetTensorFunctorCongr_inv_app, ← DoubleCoset.bisetProductEquiv_symm_mk]
-    exact bisetTensorCongr_symm_mk_single_tmul (hG := DoubleCoset.bisetProductEquiv_smul)
-      (hL := DoubleCoset.bisetProductEquiv_op_smul) _ r n
+    rw [Rep.bisetTensorFunctorCongr_inv_app]
+    -- As in the previous proof, `rw` does not find the pattern of this lemma, since the component
+    -- is typed between values of `bisetTensorFunctor` and not between objects `Rep.of _`.
+    refine (Rep.mkIso_inv_hom_apply _ _).trans ?_
+    rw [bisetTensorCongr_symm_mk_single_tmul, DoubleCoset.bisetProductEquiv_symm_mk]
   have h₂ := bisetTensorFunctorIsoHarishChandraIndRes_hom_app_hom_apply_mk
     (QuotientGroup.mk'_surjective U) (QuotientGroup.mk'_surjective V)
     (by rwa [QuotientGroup.ker_mk'])
