@@ -105,18 +105,38 @@ section OpenEmbedding
 variable {M N P : Type w} [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace P]
   (j : C(M, N))
 
+/-- **Excision along an open embedding.** If `j` is an open embedding whose image contains the
+closure of `T`, and `S = j ⁻¹' T`, then `j` induces an isomorphism
+`Hₖ(M, M ∖ S) ≅ Hₖ(N, N ∖ T)`. -/
+theorem isIso_localHomologyMap_of_closure_subset (hj : IsOpenEmbedding j) {S : Set M} {T : Set N}
+    (h : j ⁻¹' T = S) (hTj : closure T ⊆ range j) (k : ℕ) :
+    IsIso (localHomologyMap R j h.subset k) := by
+  rw [localHomologyMap_def]
+  -- The image of `j` and the complement of the closure of `T` are an open cover of `N`.
+  refine TopPair.isIso_singularHomologyMap_of_open_cover R
+    (TopPair.ofSubsetMap (X := TopCat.of M) (Y := TopCat.of N) (B := Sᶜ) (B' := Tᶜ)
+      (TopCat.ofHom j) _)
+    (by rw [TopPair.ofSubsetMap_fst]; exact hj.isEmbedding) (fun x hx ↦ ?_)
+    (fun b : Bool ↦ cond b (range j) (closure T)ᶜ)
+    (Bool.forall_bool.2 ⟨isClosed_closure.isOpen_compl, hj.isOpen_range⟩) ?_
+    (Bool.forall_bool.2 ⟨.inl ?_, .inr ?_⟩) k
+  · rw [TopPair.ofSubsetMap_fst_apply, TopPair.range_ofSubset_map] at hx
+    rw [TopPair.range_ofSubset_map]
+    exact fun hxS ↦ hx (h.symm.subset hxS)
+  · rw [← union_eq_iUnion, union_comm, ← compl_subset_iff_union, compl_compl]
+    exact hTj
+  · rw [TopPair.range_ofSubset_map]
+    exact compl_subset_compl.2 subset_closure
+  · rw [TopPair.ofSubsetMap_fst]
+    exact subset_rfl
+
 /-- **Excision along an open embedding.** If `j` is an open embedding, `T` is closed and lies in
 the image of `j`, and `S = j ⁻¹' T`, then `j` induces an isomorphism
 `Hₖ(M, M ∖ S) ≅ Hₖ(N, N ∖ T)`. -/
 theorem isIso_localHomologyMap (hj : IsOpenEmbedding j) {S : Set M} {T : Set N}
     (h : j ⁻¹' T = S) (hT : IsClosed T) (hTj : T ⊆ range j) (k : ℕ) :
-    IsIso (localHomologyMap R j h.subset k) := by
-  rw [localHomologyMap_def]
-  refine TopPair.isIso_singularHomologyMap_ofSubsetMap_of_isOpenEmbedding R
-    (f := TopCat.ofHom j) (S := Sᶜ) (T := Tᶜ) hj _ (fun x hx hxS ↦ hx (h.symm.subset hxS))
-    hT.isOpen_compl ?_ k
-  rw [compl_compl]
-  exact hTj
+    IsIso (localHomologyMap R j h.subset k) :=
+  isIso_localHomologyMap_of_closure_subset R j hj h (hT.closure_eq.subset.trans hTj) k
 
 /-- **Local homology at an isolated point**: if `{x}` is open and closed in `M`, the point class is
 an isomorphism from the coefficients onto `H₀(M, M ∖ {x})`. Both conditions are needed: the local

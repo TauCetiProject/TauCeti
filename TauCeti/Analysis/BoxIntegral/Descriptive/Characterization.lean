@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation
 public import TauCeti.Analysis.BoxIntegral.Oriented.Basic
 import TauCeti.Analysis.BoxIntegral.Descriptive.Addition
+import TauCeti.Analysis.BoxIntegral.Descriptive.DenjoyLusin
 import TauCeti.Analysis.BoxIntegral.Descriptive.Primitive
 import TauCeti.Analysis.BoxIntegral.Oriented.Measurable
 import TauCeti.Order.Interval.Set.Disjoint
@@ -25,6 +26,10 @@ side of the equivalence.
 ## Main results
 
 * `TauCeti.hasHenstockIntervalIntegral_iff_isACGStarOn`: the descriptive characterization.
+* `TauCeti.IsACGStarOn.hasHenstockIntervalIntegral_deriv`: an `ACG*` function is the indefinite
+  integral of its derivative, which exists almost everywhere by the Denjoy–Lusin theorem.
+* `TauCeti.IsACGStarOn.monotoneOn_of_ae_deriv_nonneg`: an `ACG*` function with nonnegative
+  derivative almost everywhere is monotone.
 
 ## References
 
@@ -237,5 +242,23 @@ theorem hasHenstockIntervalIntegral_iff_isACGStarOn :
   · have hsub : Icc a x ⊆ Icc a b := Icc_subset_Icc_right hx.2
     exact (hF.mono hsub).hasHenstockIntervalIntegral hx.1
       (hd.mono fun y hy hyx ↦ hy (hsub hyx))
+
+/-- An `ACG*` function on `[a, b]` is the indefinite Henstock–Kurzweil integral of its derivative:
+`F x - F a` is the integral of `deriv F` on `[a, x]` for every `x ∈ [a, b]`. -/
+theorem IsACGStarOn.hasHenstockIntervalIntegral_deriv (hF : IsACGStarOn F (Icc a b)) :
+    ∀ x ∈ Icc a b, HasHenstockIntervalIntegral (deriv F) a x (F x - F a) :=
+  hasHenstockIntervalIntegral_iff_isACGStarOn.2 ⟨hF, hF.ae_differentiableAt.mono
+    fun _ hx hxI ↦ (hx hxI).hasDerivAt⟩
+
+/-- An `ACG*` function on `[a, b]` whose derivative (`deriv F`, which is `0` where `F` is not
+differentiable) is nonnegative at almost every point of `[a, b]` is monotone on `[a, b]`. -/
+theorem IsACGStarOn.monotoneOn_of_ae_deriv_nonneg (hF : IsACGStarOn F (Icc a b))
+    (hd : ∀ᵐ x, x ∈ Icc a b → 0 ≤ deriv F x) : MonotoneOn F (Icc a b) := by
+  intro x hx y hy hxy
+  have hsub : Icc x y ⊆ Icc a b := Icc_subset_Icc hx.1 hy.2
+  have h := (hasHenstockIntervalIntegral_zero x y).le_of_ae_le hxy
+    ((hF.mono hsub).hasHenstockIntervalIntegral_deriv y (right_mem_Icc.2 hxy))
+    (hd.mono fun z hz hzI ↦ hz (hsub (Ioc_subset_Icc_self hzI)))
+  linarith
 
 end TauCeti

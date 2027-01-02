@@ -154,9 +154,7 @@ theorem _root_.Module.End.trace_homogeneousSubmoduleMapₛₗ_baseChange (f : M 
   have hcomm : homogeneousSubmoduleMapₛₗ (f.baseChange S) n ∘ₗ e.symm.toLinearMap =
       e.symm.toLinearMap ∘ₗ (homogeneousSubmoduleMapₛₗ f n).baseChange S := by
     refine TensorProduct.AlgebraTensorModule.ext fun s x ↦ Subtype.ext ?_
-    simpa [e, SymmetricAlgebra.mapₛₗ_eq_map] using
-      congr($(LinearMap.scalarTensorBialgEquiv_comp_map (S := S) f)
-        (s ⊗ₜ (x : SymmetricAlgebra R M))).symm
+    simp [e, SymmetricAlgebra.mapₛₗ_eq_map]
   have hconj : homogeneousSubmoduleMapₛₗ (f.baseChange S) n =
       e.symm.conj ((homogeneousSubmoduleMapₛₗ f n).baseChange S) := by
     rw [LinearEquiv.conj_apply, LinearEquiv.symm_symm, ← hcomm]

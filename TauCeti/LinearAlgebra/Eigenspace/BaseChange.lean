@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.LinearAlgebra.End.Aeval
@@ -37,6 +39,8 @@ domain no transcendental eigenvalues appear, even on an infinite-dimensional spa
   into eigenspaces to one.
 * `Module.End.hasEigenvalue_baseChange_algebraMap_iff`: faithfully flat extension of scalars
   preserves and reflects the eigenvalues in the base ring.
+* `IsBaseChange.hasEigenvalue_algebraMap_iff`: the same criterion for any extension of an
+  endomorphism along a base change of modules.
 * `Module.End.hasEigenvector_baseChange_one_tmul_iff`: for a torsion-free module over a domain, a
   vector `1 ⊗ x` is an eigenvector after a faithfully flat extension exactly when `x` is one before,
   and the eigenvalue is in the base ring.
@@ -81,6 +85,22 @@ theorem hasEigenvalue_baseChange_algebraMap_iff [Module.FaithfullyFlat R A] {f :
     HasEigenvalue (f.baseChange A) (algebraMap R A μ) ↔ HasEigenvalue f μ := by
   rw [hasEigenvalue_iff, hasEigenvalue_iff, eigenspace_baseChange_of_flat,
     ← Submodule.baseChange_bot, ne_eq, Submodule.baseChange_inj]
+
+/-- If `i : M →ₗ[R] N` is a base change along a faithfully flat algebra and the linear endomorphism
+`φ` extends `f`, then `φ` has the eigenvalue `algebraMap R A μ` exactly when `f` has the eigenvalue
+`μ`. -/
+theorem _root_.IsBaseChange.hasEigenvalue_algebraMap_iff [Module.FaithfullyFlat R A]
+    {N : Type*} [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]
+    {i : M →ₗ[R] N} (hi : IsBaseChange A i) {f : End R M} {φ : End A N}
+    (h : ∀ x, φ (i x) = i (f x)) (μ : R) :
+    HasEigenvalue φ (algebraMap R A μ) ↔ HasEigenvalue f μ := by
+  have hinter : ∀ z : A ⊗[R] M, hi.equiv (f.baseChange A z) = φ (hi.equiv z) := by
+    intro z
+    induction z using TensorProduct.inductionOn with
+    | tmul a x => simp only [LinearMap.baseChange_tmul, IsBaseChange.equiv_tmul, map_smul, h]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  rw [← hasEigenvalue_baseChange_algebraMap_iff (A := A) (f := f) (μ := μ)]
+  exact (TauCeti.hasEigenvalue_iff_of_intertwine (e := hi.equiv) hinter _).symm
 
 /-- **Descent of an eigenvalue at a vector of the original module.** Let `A` be faithfully flat over
 a domain `R` and let `M` be torsion-free. Then `1 ⊗ x` is an eigenvector of the extension of `f` for

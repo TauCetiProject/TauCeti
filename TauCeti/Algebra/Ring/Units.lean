@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
+import Mathlib.RingTheory.Nilpotent.Basic
 
 /-!
 # `1 + a * b` is a unit exactly when `1 + b * a` is
@@ -31,6 +32,7 @@ a unit, as used for the Eisenstein presentation of a totally ramified extension.
 
 ## Main results
 
+* `IsDedekindFiniteMonoid.of_subsingleton_units`: a ring whose only unit is `1` is Dedekind-finite.
 * `TauCeti.isUnit_of_mul_self_eq_neg_one`: a square root of `-1` is a unit.
 * `TauCeti.isUnit_one_sub_mul_comm`: `IsUnit (1 - a * b) ↔ IsUnit (1 - b * a)`.
 * `TauCeti.isUnit_one_add_mul_comm`: `IsUnit (1 + a * b) ↔ IsUnit (1 + b * a)`.
@@ -53,6 +55,21 @@ a unit, as used for the Eisenstein presentation of a totally ramified extension.
 -/
 
 public section
+
+/-- A ring whose only unit is `1` is Dedekind-finite: if `a * b = 1`, then `(1 - b * a) * a` has
+square zero, and so it is zero, because adding `1` to it gives a unit. This is not an instance, to
+keep the search for Dedekind-finiteness from looking for a proof that there is only one unit. -/
+theorem IsDedekindFiniteMonoid.of_subsingleton_units (R : Type*) [Ring R] [Subsingleton Rˣ] :
+    IsDedekindFiniteMonoid R where
+  mul_eq_one_symm {a b} hab := by
+    have h : a * (1 - b * a) = 0 := by rw [mul_sub, mul_one, ← mul_assoc, hab, one_mul, sub_self]
+    have hx : IsNilpotent ((1 - b * a) * a) :=
+      ⟨2, by rw [pow_two, mul_assoc, ← mul_assoc a, h, zero_mul, mul_zero]⟩
+    have h₀ : (1 - b * a) * a = 0 := by simpa using hx.isUnit_one_add.eq_one
+    rw [sub_mul, one_mul, sub_eq_zero] at h₀
+    calc b * a = b * a * (a * b) := by rw [hab, mul_one]
+      _ = a * b := by rw [← mul_assoc, ← h₀]
+      _ = 1 := hab
 
 /-- In a monoid with distributive negation, both `1` and `-1` are units. -/
 theorem IsUnit.of_eq_one_or_eq_neg_one {M : Type*} [Monoid M] [HasDistribNeg M] {a : M}

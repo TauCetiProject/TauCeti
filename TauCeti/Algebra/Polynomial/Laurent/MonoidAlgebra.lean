@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RepresentationTheory.Rep.Iso
 
 /-!
-# The group ring of an infinite cyclic group
+# Laurent polynomials and group rings
 
 The ring of Laurent polynomials `R[T;T⁻¹]` is Mathlib's `AddMonoidAlgebra R ℤ`, the group ring of
 the integers written additively. So an isomorphism `e : G ≃* Multiplicative ℤ` identifies the group
@@ -21,7 +21,13 @@ its winding number, is the example that motivates it: modules over the group rin
 modules over `R[T;T⁻¹]`. On the module over `R[T;T⁻¹]` of a representation `ρ` of `G`, `T ^ n`
 acts as the group element `g` with `e g = ofAdd n` (`TauCeti.T_smul_eq_asModuleEquiv_symm_rho`).
 
+Adjoining an infinite cyclic factor to a group amounts to adjoining a Laurent variable:
+`R[G][T;T⁻¹] ≅ R[G × ℤ]`. This allows induction on the rank of a free abelian group.
+
 ## Main definitions
+
+* `TauCeti.laurentPolynomialRingEquivMonoidAlgebraProd`: Laurent polynomials
+  over `R[G]` identify with `R[G × ℤ]`.
 
 * `TauCeti.monoidAlgebraRingEquivLaurentPolynomial`: the group ring of an infinite cyclic group,
   with a chosen generator, is the ring of Laurent polynomials.
@@ -44,6 +50,85 @@ noncomputable section
 open LaurentPolynomial
 
 namespace TauCeti
+
+section Product
+
+variable (R G : Type*) [Semiring R] [Monoid G]
+
+/-- Laurent polynomials with coefficients in `R[G]` form the monoid algebra of `G × ℤ`. -/
+def laurentPolynomialRingEquivMonoidAlgebraProd :
+    LaurentPolynomial (MonoidAlgebra R G) ≃+* MonoidAlgebra R (G × Multiplicative ℤ) :=
+  (AddMonoidAlgebra.toMultiplicative (MonoidAlgebra R G) ℤ).trans <|
+    MonoidAlgebra.curryRingEquiv.symm.trans <|
+      MonoidAlgebra.mapDomainRingEquiv R (MulEquiv.prodComm (M := Multiplicative ℤ) (N := G))
+
+/-- The monomial `(k g) T ^ m` goes to `k (g, ofAdd m)`. -/
+theorem laurentPolynomialRingEquivMonoidAlgebraProd_single (m : ℤ) (g : G) (k : R) :
+    laurentPolynomialRingEquivMonoidAlgebraProd R G
+      (AddMonoidAlgebra.single m (MonoidAlgebra.single g k)) =
+      MonoidAlgebra.single (g, Multiplicative.ofAdd m) k := by
+  rw [laurentPolynomialRingEquivMonoidAlgebraProd, RingEquiv.trans_apply, RingEquiv.trans_apply,
+    AddMonoidAlgebra.toMultiplicative_single, MonoidAlgebra.curryRingEquiv_symm_single,
+    MonoidAlgebra.mapDomainRingEquiv_single, MulEquiv.coe_prodComm, Prod.swap_prod_mk]
+
+/-- Constant polynomials correspond to the inclusion of the first factor. -/
+@[simp]
+theorem laurentPolynomialRingEquivMonoidAlgebraProd_C (a : MonoidAlgebra R G) :
+    laurentPolynomialRingEquivMonoidAlgebraProd R G (LaurentPolynomial.C a) =
+      MonoidAlgebra.mapDomainRingHom R (MonoidHom.inl G (Multiplicative ℤ)) a := by
+  induction a using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
+  | single g k =>
+    rw [← LaurentPolynomial.single_eq_C, laurentPolynomialRingEquivMonoidAlgebraProd_single,
+      MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.mapDomain_single, MonoidHom.inl_apply,
+      ofAdd_zero]
+
+/-- The constant embedding followed by the product identification, as a ring homomorphism. -/
+theorem laurentPolynomialRingEquivMonoidAlgebraProd_comp_C :
+    (laurentPolynomialRingEquivMonoidAlgebraProd R G).toRingHom.comp LaurentPolynomial.C =
+      MonoidAlgebra.mapDomainRingHom R (MonoidHom.inl G (Multiplicative ℤ)) :=
+  RingHom.ext (laurentPolynomialRingEquivMonoidAlgebraProd_C R G)
+
+/-- The power `T ^ m` goes to the group element `(1, ofAdd m)`. -/
+@[simp]
+theorem laurentPolynomialRingEquivMonoidAlgebraProd_T (m : ℤ) :
+    laurentPolynomialRingEquivMonoidAlgebraProd R G (T m) =
+      MonoidAlgebra.single (1, Multiplicative.ofAdd m) 1 := by
+  rw [T, MonoidAlgebra.one_def, laurentPolynomialRingEquivMonoidAlgebraProd_single]
+
+/-- The inverse takes a group-ring basis term to a Laurent monomial. -/
+@[simp] theorem laurentPolynomialRingEquivMonoidAlgebraProd_symm_single
+    (g : G) (m : ℤ) (k : R) :
+    (laurentPolynomialRingEquivMonoidAlgebraProd R G).symm
+      (MonoidAlgebra.single (g, Multiplicative.ofAdd m) k) =
+        LaurentPolynomial.C (MonoidAlgebra.single g k) * T m := by
+  rw [RingEquiv.symm_apply_eq, ← single_eq_C_mul_T,
+        laurentPolynomialRingEquivMonoidAlgebraProd_single]
+
+/-- The coefficient at `(g, ofAdd m)` is the `g`-coefficient of the `m`-th Laurent coefficient. -/
+@[simp] theorem coeff_laurentPolynomialRingEquivMonoidAlgebraProd
+    (f : LaurentPolynomial (MonoidAlgebra R G)) (g : G) (m : ℤ) :
+    (laurentPolynomialRingEquivMonoidAlgebraProd R G f).coeff (g, Multiplicative.ofAdd m) =
+      (f.coeff m).coeff g := by
+  classical
+  induction f using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single n a =>
+    induction a using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add x y hx hy =>
+      rw [AddMonoidAlgebra.single_add, map_add]
+      simp only [MonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply, hx, hy]
+    | single h k =>
+      rw [laurentPolynomialRingEquivMonoidAlgebraProd_single, AddMonoidAlgebra.coeff_single]
+      by_cases hnm : n = m
+      · subst n
+        simp [MonoidAlgebra.coeff_single, Finsupp.single_apply]
+      · simp [MonoidAlgebra.coeff_single, hnm]
+
+end Product
 
 section Semiring
 

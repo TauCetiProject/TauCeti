@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Points that act on a diagonalizable group through its characters
@@ -60,6 +61,9 @@ any algebra, `w` is given, and `D(X) → G` need not be a closed immersion. The 
 * `BialgHom.ConjugatesBy.comp`, `BialgHom.conjugatesBy_comp_iff`: homomorphisms `G' → G` preserve
   the action, and if `G'` is closed in `G`, then the action of a point of `G'` can be computed in
   `G`.
+* `BialgHom.ConjugatesBy.mapDomainBialgHom_comp`: if `q : X → X'` satisfies `q ∘ w = w' ∘ q` and `n`
+  acts through `w` along `D(X) → G`, then it acts through `w'` along the composite
+  `D(X') → D(X) → G`. For an isomorphism `q` this relabels the characters.
 * `BialgHom.conjugatesBy_baseChangePointsMulEquiv_iff`: for a point with values in an `S`-algebra,
   the action can be tested after base change to `S`.
 * `BialgHom.conjugatesBy_iff_comp_pointConjugationAlgHom`,
@@ -181,15 +185,11 @@ theorem conjugatesBy_mapValue_iff {φ : B →ₐ[R] A} (hφ : Function.Injective
   refine ⟨fun h ↦ conjugatesBy_iff_groupLikePoint.mpr ?_, fun h ↦ h.mapValue φ⟩
   have hφX : Function.Injective (MonoidAlgebra.mapAlgHom X φ) :=
     MonoidAlgebra.map_injective φ.toRingHom.toAddMonoidHom hφ
-  have hcomp : (MonoidAlgebra.mapAlgHom X φ).comp
-      (IsScalarTower.toAlgHom R B (MonoidAlgebra B X)) =
-      (IsScalarTower.toAlgHom R A (MonoidAlgebra A X)).comp φ := by
-    ext b
-    simp
   apply AlgHom.mapValue_injective hφX
-  rw [map_mul, map_mul, AlgHom.mapValue_mapValue, hcomp, ← AlgHom.mapValue_mapValue,
-    ← mapDomain_mapValue_apply, ← mapDomain_mapValue_apply, mapValue_mapAlgHom_groupLikePoint,
-    mapValue_mapAlgHom_groupLikePoint, conjugatesBy_iff_groupLikePoint.mp h]
+  rw [map_mul, map_mul, AlgHom.mapValue_mapValue, MonoidAlgebra.mapAlgHom_comp_toAlgHom,
+    ← AlgHom.mapValue_mapValue, ← mapDomain_mapValue_apply, ← mapDomain_mapValue_apply,
+    mapValue_mapAlgHom_groupLikePoint, mapValue_mapAlgHom_groupLikePoint,
+    conjugatesBy_iff_groupLikePoint.mp h]
 
 /-- The unit point acts trivially. -/
 @[simp]
@@ -210,6 +210,21 @@ theorem ConjugatesBy.mul {m : WithConv (H →ₐ[R] B)} {w' : X →* X} (hn : π
   (conjugatesBy_iff _).mpr fun t ↦ by
     rw [map_mul, mul_assoc, hm.mapValue_mul_mapDomain, ← mul_assoc, hn.mapValue_mul_mapDomain,
       mul_assoc, pointsMap_comp, MonoidHom.comp_apply]
+
+/-- Let `f : D(X') → G` be the composite of the map induced by `q : X → X'` with `D(X) → G`.
+If `n` acts through `w` along `D(X) → G` and `q ∘ w = w' ∘ q`, then `n f(t) = f(w'(t)) n`
+for all points `t` of `D(X')` over commutative `B`-algebras. -/
+theorem ConjugatesBy.mapDomainBialgHom_comp {X' : Type*} [CommGroup X'] (h : π.ConjugatesBy n w)
+    (q : X →* X') {w' : X' →* X'} (hq : q.comp w = w'.comp q) :
+    ((MonoidAlgebra.mapDomainBialgHom R q).comp π).ConjugatesBy n w' := by
+  refine (conjugatesBy_iff _).mpr fun t ↦ ?_
+  have hπ (s : WithConv (MonoidAlgebra R X' →ₐ[R] MonoidAlgebra B X')) :
+      ((MonoidAlgebra.mapDomainBialgHom R q).comp π).mapDomain s =
+        π.mapDomain (pointsMap q s) := by
+    rw [mapDomain_comp, MonoidHom.comp_apply, pointsMap]
+  have hqt : pointsMap w (pointsMap q t) = pointsMap q (pointsMap w' t) := by
+    simpa only [pointsMap_comp, MonoidHom.comp_apply] using congrArg (pointsMap · t) hq
+  rw [hπ, hπ, h.mapValue_mul_mapDomain, hqt]
 
 section Comp
 

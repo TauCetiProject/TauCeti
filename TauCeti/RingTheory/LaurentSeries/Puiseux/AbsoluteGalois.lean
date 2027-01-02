@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.KrullTopology
 public import TauCeti.RingTheory.LaurentSeries.Puiseux.FiniteExtension
 public import TauCeti.RingTheory.LaurentSeries.Puiseux.Galois.Basic
@@ -80,6 +81,8 @@ about the action on elements of the algebraic closure take `σ` in the underlyin
   fixes an intermediate field of degree `n` exactly when its coordinate lies in `n ℤ̂`.
 * `TauCeti.puiseuxField.absoluteGaloisGroupEquivZHat_apply_eq_zpowHat`: changing the compatible
   family of primitive roots of unity divides the coordinates by a unit of `ℤ̂`.
+* `TauCeti.LaurentSeries.nonempty_absoluteGaloisGroup_continuousMulEquiv_zHat`: the Galois group
+  `TauCeti.AbsoluteGaloisGroup K⸨X⸩` of a separable closure is isomorphic to `ℤ̂`.
 -/
 
 public section
@@ -370,3 +373,21 @@ end Change
 end ZHat
 
 end TauCeti.puiseuxField
+
+namespace TauCeti.LaurentSeries
+
+universe u
+
+variable (K : Type u) [Field K] [IsAlgClosed K] [CharZero K]
+
+/-- Over an algebraically closed field of characteristic zero, the absolute Galois group of `K⸨X⸩`
+is isomorphic to `ℤ̂`, after some choice of a compatible family of primitive roots of unity. -/
+theorem nonempty_absoluteGaloisGroup_continuousMulEquiv_zHat :
+    Nonempty (AbsoluteGaloisGroup K⸨X⸩ ≃ₜ* zHat.{u}) := by
+  obtain ⟨ζ, hζ⟩ := PrimeToPTateModule.exists_forall_isPrimitiveRoot (p := 1) (R := K) fun m ↦
+    have : NeZero (m : ℕ) := ⟨m.property.1⟩
+    HasEnoughRootsOfUnity.exists_isPrimitiveRoot K m
+  exact ⟨(absoluteGaloisGroupRestrictEquiv K⸨X⸩).symm.trans
+    (puiseuxField.absoluteGaloisGroupEquivZHat K ζ hζ)⟩
+
+end TauCeti.LaurentSeries

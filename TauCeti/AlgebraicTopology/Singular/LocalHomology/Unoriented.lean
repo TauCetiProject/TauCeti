@@ -8,18 +8,19 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Components
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
+import TauCeti.Algebra.Ring.Units
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.FundamentalClass
-import TauCeti.Geometry.Manifold.ModelTransport.Finrank
+import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
 
 /-!
 # The fundamental class of a closed manifold without orientation
 
-Let `K` be a Dedekind-finite ring whose only unit is `1`, such as `ZMod 2`. Every compact Hausdorff
+Let `K` be a ring whose only unit is `1`, such as `ZMod 2`. Every compact Hausdorff
 `n`-manifold `M` has exactly one fundamental class in `Hₙ(M; K)`
 (`TauCeti.existsUnique_isFundamentalClass_of_subsingleton_units`), and no orientation is needed.
 This file names it, `TauCeti.unorientedFundamentalClass K n M`, for manifolds modelled on `ℝⁿ`. It
 is preserved by homeomorphisms, the class of a disjoint union is the sum of the two classes, and it
-is nonzero when `M` is nonempty.
+is nonzero when `M` is nonempty and `K` is nontrivial.
 
 If `M` is the boundary of a compact manifold `X` and is collared, its class is zero in `Hₙ(X; K)`
 (`TauCeti.singularHomologyMap_subtypeVal_unorientedFundamentalClass_eq_zero`): it is the image under
@@ -30,7 +31,7 @@ makes the fundamental class an invariant of bordism.
 
 * `TauCeti.unorientedFundamentalClass`: the fundamental class with coefficients in `K`.
 * `TauCeti.IsFundamentalClass.eq_unorientedFundamentalClass`: it is the only fundamental class.
-* `TauCeti.singularHomologyMap_unorientedFundamentalClass`: homeomorphisms preserve it.
+* `Homeomorph.singularHomologyMap_unorientedFundamentalClass`: homeomorphisms preserve it.
 * `TauCeti.unorientedFundamentalClass_sum`: the fundamental class of a disjoint union.
 * `TauCeti.singularHomologyMap_subtypeVal_unorientedFundamentalClass_eq_zero`: the fundamental class
   of a boundary is zero in the homology of the manifold which it bounds.
@@ -53,32 +54,28 @@ namespace TauCeti
 
 section Closed
 
-variable (K : Type w) [Ring K] [IsDedekindFiniteMonoid K] [Subsingleton Kˣ] (n : ℕ)
+variable (K : Type w) [Ring K] [Subsingleton Kˣ] (n : ℕ)
   (M : Type w) [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin n)) M]
-
-/-- The charts of `M` with values in a copy of `ℝⁿ` in the universe of `M`, as the theorems on local
-homology require. -/
-@[instance_reducible]
-private def liftedChartedSpace : ChartedSpace (ULift.{w} (EuclideanSpace ℝ (Fin n))) M :=
-  ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin n)) M (by simp)
 
 variable [T2Space M] [CompactSpace M]
 
 private theorem existsUnique_isFundamentalClass :
     ∃! μ : ((singularChains K).obj (TopCat.of M)).homology n,
       IsFundamentalClass (N := ModuleCat.of K K) μ :=
-  let _ := liftedChartedSpace n M
+  have := IsDedekindFiniteMonoid.of_subsingleton_units K
+  let _ : ChartedSpace (ULift.{w} (EuclideanSpace ℝ (Fin n))) M := .ulift _ M
   existsUnique_isFundamentalClass_of_subsingleton_units K
     (E := ULift.{w} (EuclideanSpace ℝ (Fin n))) (by simp)
 
 /-- **The fundamental class of a closed manifold without orientation.** Let `M` be a compact
-Hausdorff `n`-manifold modelled on `ℝⁿ`, and let `K` be a Dedekind-finite ring whose only unit is
-`1`, such as `ZMod 2`. This is the unique class in `Hₙ(M; K)` which generates the local homology at
+Hausdorff `n`-manifold modelled on `ℝⁿ`, and let `K` be a ring whose only unit is `1`, such
+as `ZMod 2`. This is the unique class in `Hₙ(M; K)` which generates the local homology at
 every point. -/
 def unorientedFundamentalClass : ((singularChains K).obj (TopCat.of M)).homology n :=
   (existsUnique_isFundamentalClass K n M).choose
 
 /-- The class `TauCeti.unorientedFundamentalClass` is fundamental. -/
+@[simp]
 theorem isFundamentalClass_unorientedFundamentalClass :
     IsFundamentalClass (N := ModuleCat.of K K) (unorientedFundamentalClass K n M) :=
   (existsUnique_isFundamentalClass K n M).choose_spec.1
@@ -92,19 +89,28 @@ theorem IsFundamentalClass.eq_unorientedFundamentalClass
   (existsUnique_isFundamentalClass K n M).unique hμ
     (isFundamentalClass_unorientedFundamentalClass K n M)
 
-/-- The fundamental class of a nonempty closed manifold is not zero. -/
+/-- The fundamental class of a nonempty closed manifold is not zero, when `K` is nontrivial. -/
+@[simp]
 theorem unorientedFundamentalClass_ne_zero [Nontrivial K] [Nonempty M] :
     unorientedFundamentalClass K n M ≠ 0 := fun h ↦
-  let _ := liftedChartedSpace n M
+  let _ : ChartedSpace (ULift.{w} (EuclideanSpace ℝ (Fin n))) M := .ulift _ M
   not_isFundamentalClass_zero (M := M) (E := ULift.{w} (EuclideanSpace ℝ (Fin n))) (n := n)
     (by simp) (ModuleCat.of K K) (h ▸ isFundamentalClass_unorientedFundamentalClass K n M)
+
+/-- The fundamental class of the empty manifold is zero. -/
+@[simp]
+theorem unorientedFundamentalClass_eq_zero_of_isEmpty [IsEmpty M] :
+    unorientedFundamentalClass K n M = 0 :=
+  have : Subsingleton (((singularChains K).obj (TopCat.of M)).homology n) :=
+    ModuleCat.subsingleton_of_isZero (isZero_singularHomology_of_isEmpty (ModuleCat.of K K) _ n)
+  Subsingleton.elim _ _
 
 variable {N : Type w} [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] [T2Space N]
   [CompactSpace N]
 
 /-- A homeomorphism of closed manifolds carries the fundamental class to the fundamental class. -/
 @[simp]
-theorem singularHomologyMap_unorientedFundamentalClass (e : M ≃ₜ N) :
+theorem _root_.Homeomorph.singularHomologyMap_unorientedFundamentalClass (e : M ≃ₜ N) :
     singularHomologyMap K n e.toContinuousMap (unorientedFundamentalClass K n M) =
       unorientedFundamentalClass K n N :=
   ((isFundamentalClass_unorientedFundamentalClass K n M).map_homeomorph
@@ -124,23 +130,28 @@ end Closed
 
 section Boundary
 
-variable (K : Type w) [Ring K] [IsDedekindFiniteMonoid K] [Subsingleton Kˣ] {n : ℕ}
+variable (K : Type w) [Ring K] [Subsingleton Kˣ] {n : ℕ}
   {X U : Type w} [TopologicalSpace X] [CompactSpace X] [T2Space X] [TopologicalSpace U]
   [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) U]
-  {B : Set X} [ChartedSpace (EuclideanSpace ℝ (Fin n)) B] [CompactSpace B]
+  {B : Set X} [ChartedSpace (EuclideanSpace ℝ (Fin n)) B]
 
 /-- **The fundamental class of a boundary bounds.** Let `X` be a compact Hausdorff space and `B` a
 collared closed `n`-manifold in `X` whose complement is an `(n + 1)`-manifold, the image of an open
 embedding `ι : U → X`. For instance, `X` is a compact manifold with boundary `B`. Then the
-fundamental class of `B`, with coefficients in a Dedekind-finite ring whose only unit is `1`, is
-zero in `Hₙ(X; K)`. -/
+fundamental class of `B`, with coefficients in a ring whose only unit is `1`, is zero in
+`Hₙ(X; K)`. -/
 theorem singularHomologyMap_subtypeVal_unorientedFundamentalClass_eq_zero {ι : U → X}
     (hι : IsOpenEmbedding ι) (hιB : range ι = Bᶜ) (hB : IsCollared (Subtype.val : B → X)) :
+    haveI : CompactSpace B := isCompact_iff_compactSpace.1
+      (isOpen_compl_iff.1 (hιB ▸ hι.isOpen_range)).isCompact
     singularHomologyMap K n (ContinuousMap.subtypeVal B) (unorientedFundamentalClass K n B) =
       0 := by
+  have : CompactSpace B := isCompact_iff_compactSpace.1
+    (isOpen_compl_iff.1 (hιB ▸ hι.isOpen_range)).isCompact
   obtain rfl : B = (range ι)ᶜ := by rw [hιB, compl_compl]
   have : T2Space U := hι.isEmbedding.t2Space
-  let _ := liftedChartedSpace (n + 1) U
+  have := IsDedekindFiniteMonoid.of_subsingleton_units K
+  let _ : ChartedSpace (ULift.{w} (EuclideanSpace ℝ (Fin (n + 1)))) U := .ulift _ U
   -- The class of `X` relative to `B`; its boundary is the fundamental class of `B`.
   obtain ⟨γ, hγ, -⟩ := existsUnique_span_localHomologyRestriction_range_eq_top (n := n + 1)
     (E := ULift.{w} (EuclideanSpace ℝ (Fin (n + 1)))) (f := (Subtype.val : ↥(range ι)ᶜ → X))
