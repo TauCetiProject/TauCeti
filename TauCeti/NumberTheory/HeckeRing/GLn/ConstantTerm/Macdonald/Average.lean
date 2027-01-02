@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Macdonald.RankOne
+import TauCeti.Data.Finset.Inversions
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.GroupAction.SubgroupSum
+import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.PGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Bruhat
@@ -154,8 +156,7 @@ private theorem actionSum_smul_eq
         (permutationGL (k := R) τ⁻¹ • x₀) =
           (iwahoriOne (Fin n) R).actionSum f (permutationGL (k := R) σ • x₀))
       ⟨σ⁻¹, by rw [inv_inv]⟩ fun τ i j hij _ hτ ↦ (hstep τ hij).trans hτ
-    have hτ₁ : τ = 1 := Equiv.ext fun a ↦ DFunLike.congr_fun (Subsingleton.elim
-      (hmono.orderIsoOfSurjective _ τ.surjective) (OrderIso.refl _)) a
+    have hτ₁ : τ = 1 := τ.eq_one_of_monotone hmono.monotone
     rw [← hτ, hτ₁, inv_one, map_one, one_smul]
   -- write `g w₀ = h σ b` with `b` upper triangular, for the longest permutation `w₀`
   obtain ⟨h, hh, σ, b, hb, hg⟩ :=
@@ -166,7 +167,8 @@ private theorem actionSum_smul_eq
     group
   rw [hg', mul_smul, Subgroup.actionSum_smul _ _ hh, mul_smul, hx₀, hperm]
   refine isLowerTriangular_iff.2 fun k l hkl ↦ ?_
-  rw [permutationGL_mul_mul_inv, Equiv.coe_reindexGL]
+  rw [permutationGL_mul_mul_inv, Equiv.coe_reindexGL, submatrix_apply, Fin.revPerm_symm,
+    Fin.revPerm_apply, Fin.revPerm_apply]
   exact (UpperTriangularGroup.mem_iff.1 hb) (Fin.rev_lt_rev.2 hkl)
 
 end Action
@@ -238,9 +240,7 @@ private theorem natCast_card_map_toPermHom_ne_zero [Field V]
     rw [inv_inv, mul_smul, mul_smul, inv_smul_eq_iff] at key
     rw [Subgroup.coe_pow, ← map_pow, MulAction.toPermHom_apply, MulAction.toPerm_apply,
       OneMemClass.coe_one, Equiv.Perm.one_apply, key]
-  obtain ⟨e, he⟩ := hpg.exists_card_eq
-  rw [he, Nat.cast_pow]
-  exact pow_ne_zero _ hpV
+  exact (hpg.isUnit_natCard (isUnit_iff_ne_zero.2 hpV)).ne_zero
 
 /-- If `Ψ` satisfies the rank one relation for `i ⋖ j`, and `f` is given by `Ψ` on a finite
 `GL_n(R)`-set, then the translate of `f` by the permutation matrix of the transposition of `i` and

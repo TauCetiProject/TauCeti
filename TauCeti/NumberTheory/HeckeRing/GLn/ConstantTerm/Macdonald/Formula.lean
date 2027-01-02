@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Triangular
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood
-import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.HeckeFunction
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Macdonald.Average
@@ -294,9 +293,9 @@ private theorem zpow_mul_constantTermNat_eq [Finite (ResidueField R)] (hϖ : Irr
   obtain ⟨c, hc⟩ := exists_eq_C_mul_hallLittlewood hϖ hπ ht hlam hP
   -- compare the coefficients at the reversed weight
   have hrev : (fun i ↦ (lam i : ℤ)) ∘ Tuple.sort (fun i ↦ (lam i : ℤ)) =
-      (fun i ↦ (lam i : ℤ)) ∘ Fin.rev :=
-    (Tuple.unique_monotone (σ := Fin.revPerm)
-      (fun i j h ↦ Nat.cast_le.2 (hlam (Fin.rev_le_rev.2 h))) (Tuple.monotone_sort _)).symm
+      (fun i ↦ (lam i : ℤ)) ∘ Fin.revPerm :=
+    (Tuple.unique_monotone (fun i j h ↦ by simpa using hlam (Fin.rev_le_rev.2 h))
+      (Tuple.monotone_sort _)).symm
   have h1 := constantTerm_indicatorDoubleCoset_comp_sort (A := ℕ) (b := fun i ↦ (lam i : ℤ)) hϖ hπ
   rw [hrev, ← constantTermNat_def] at h1
   have h2 := coeff_hallLittlewood_comp_perm t hlam Fin.revPerm
@@ -305,8 +304,10 @@ private theorem zpow_mul_constantTermNat_eq [Finite (ResidueField R)] (hϖ : Irr
     at h1 h2 h3
   rw [hc, MvPolynomial.coeff_C_mul, h2, mul_one, h1, Nat.cast_one, mul_one] at h3
   have hW : pairSum (fun i ↦ lam (Fin.rev i)) =
-      ∑ p : Fin n × Fin n with p.1 < p.2, (lam p.2 : ℤ) :=
-    sum_filter_lt_comp_of_strictAnti (fun i _ ↦ (lam i : ℤ)) (e := Fin.revPerm) Fin.rev_strictAnti
+      ∑ p : Fin n × Fin n with p.1 < p.2, (lam p.2 : ℤ) := by
+    rw [pairSum, sum_finset_product' _ univ Ioi (by simp) (f := fun i _ ↦ (lam (Fin.rev i) : ℤ)),
+      sum_finset_product' _ univ Ioi (by simp) (f := fun _ j ↦ (lam j : ℤ)), sum_sum_Ioi_rev]
+    simp only [Fin.rev_rev]
   rw [← hP, hc, MvPolynomial.coeff_C_mul, h3, hW]
 
 /-- The right-hand side of Macdonald's formula is compatible with ring homomorphisms. -/
@@ -401,14 +402,9 @@ theorem zpow_mul_constantTerm_indicatorDoubleCoset_add_const_eq_zpow_mul_coeff_h
           (GeneralLinearGroup.diagonal fun i ↦ π ^ ((lam i : ℤ) + c))) (fun i ↦ a i + c) =
       ((s ^ (∑ p : Fin n × Fin n with p.1 < p.2, ((lam p.1 : ℤ) - lam p.2)) : Aˣ) : A) *
         (hallLittlewood (((s ^ 2)⁻¹ : Aˣ) : A) lam).coeff (Finsupp.equivFunOnFinite.symm a) := by
-  have hconj : ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ ((lam i : ℤ) + c)) •
-      integralGL R K (Fin n) = ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦
-        π ^ (lam i : ℤ)) • integralGL R K (Fin n) := by
-    have hz := scalar_mem_center (ι := Fin n) (π ^ c)
-    rw [diagGL_zpow_add_const, ← Subgroup.mem_center_iff.1 hz, map_mul, mul_smul,
-      Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.center_le_normalizer _ hz)]
   have : (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ (lam i : ℤ)) •
-      integralGL R K (Fin n)).IsFiniteRelIndex (integralGL R K (Fin n)) := hconj ▸ ‹_›
+      integralGL R K (Fin n)).IsFiniteRelIndex (integralGL R K (Fin n)) := by
+    rwa [← toConjAct_diagGL_zpow_add_const_smul_integralGL _ c]
   rw [constantTerm_indicatorDoubleCoset_add_const,
     constantTerm_indicatorDoubleCoset_eq_zpow_mul_coeff_hallLittlewood hϖ hπ (u := s ^ 2)
       (by simpa using hs) hlam, ← mul_assoc, ← Units.val_mul, ← zpow_natCast s 2, ← _root_.zpow_mul,

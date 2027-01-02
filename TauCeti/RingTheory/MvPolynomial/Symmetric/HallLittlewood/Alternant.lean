@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Covering
-import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
 import TauCeti.GroupTheory.Perm.Basic
 
 /-!
