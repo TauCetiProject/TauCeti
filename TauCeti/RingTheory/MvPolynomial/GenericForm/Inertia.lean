@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.GenericForm.Regular
 public import TauCeti.RingTheory.MvPolynomial.Ideal.Inertia
-import Mathlib.RingTheory.Localization.Ideal
 
 /-!
 # Inertia forms of the generic forms
@@ -21,13 +20,15 @@ values in the localization away from `X j`, which solves the equations `P i = 0`
 coefficients of the pure powers of `X j`, and over a domain they form a prime ideal, as soon as
 there is a variable. Without variables every polynomial is an inertia form.
 
-The universal resultant of as many generic forms as variables is constructed as a generator of
-the degree-zero part of this prime ideal, the resultant ideal.
+For as many generic forms as variables, the universal resultant is meant to generate the
+degree-zero part of this prime ideal, the resultant ideal.
 
 ## Main results
 
-* `TauCeti.MvPolynomial.mem_inertiaIdeal_genericForm_iff`: one variable suffices to test whether a
-  polynomial is an inertia form of the generic forms.
+* `TauCeti.MvPolynomial.mem_inertiaIdeal_genericForm_iff`,
+  `TauCeti.MvPolynomial.mem_resultantIdeal_genericForm_iff`: one variable suffices to test whether a
+  polynomial is an inertia form of the generic forms, or a coefficient lies in their resultant
+  ideal.
 * `TauCeti.MvPolynomial.inertiaIdeal_genericForm_eq_ker_kroneckerAlgHom`: the inertia forms of the
   generic forms are the kernel of the Kronecker substitution with values in the localization away
   from any variable.
@@ -82,14 +83,18 @@ the forms. The degrees are arbitrary. -/
 theorem mem_inertiaIdeal_genericForm_iff (j : σ) {p : MvPolynomial σ (CoeffRing k σ d)} :
     p ∈ inertiaIdeal (genericForm k d) ↔
       ∃ n : ℕ, X j ^ n * p ∈ Ideal.span (Set.range (genericForm k d)) := by
-  rw [mem_inertiaIdeal_iff]
-  refine ⟨fun ⟨n, hn⟩ ↦ ⟨n, hn j⟩, fun ⟨n, hn⟩ ↦ ?_⟩
-  have hm : ∀ i, ∃ m : ℕ, X i ^ m * p ∈ Ideal.span (Set.range (genericForm k d)) :=
-    fun i ↦ exists_X_pow_mul_mem_span_genericForm_of_X_pow_mul j i n ⟨0, by rwa [pow_zero, one_mul]⟩
-  choose m hm using hm
-  refine ⟨Finset.univ.sup m, fun i ↦ ?_⟩
-  rw [← Nat.sub_add_cancel (Finset.le_sup (Finset.mem_univ i)), pow_add, mul_assoc]
-  exact Ideal.mul_mem_left _ _ (hm i)
+  rw [inertiaIdeal_def, idealOfVars,
+    Ideal.mem_iSup_colon_pow_span_range_iff_forall_exists _ X p (fg_idealOfVars σ _)]
+  exact ⟨fun h ↦ h j, fun ⟨n, hn⟩ i ↦
+    exists_X_pow_mul_mem_span_genericForm_of_X_pow_mul j i n ⟨0, by rwa [pow_zero, one_mul]⟩⟩
+
+/-- **One variable suffices for the resultant ideal of the generic forms.** A coefficient lies in
+the resultant ideal of the generic forms if and only if a power of one given variable `X j`
+multiplies its constant polynomial into the ideal of the forms. -/
+theorem mem_resultantIdeal_genericForm_iff (j : σ) (a : CoeffRing k σ d) :
+    a ∈ resultantIdeal (genericForm k d) ↔
+      ∃ n : ℕ, X j ^ n * C a ∈ Ideal.span (Set.range (genericForm k d)) := by
+  rw [← C_mem_inertiaIdeal_iff, mem_inertiaIdeal_genericForm_iff j]
 
 /-- **The Kronecker substitution.** The inertia forms of the generic forms are the kernel of the
 Kronecker substitution with values in the localization away from any variable `X j`, which solves
