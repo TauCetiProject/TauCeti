@@ -11,7 +11,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Basic
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Sub.Basic
 
 /-!
 # Parametrized piecewise-linear paths and reparametrization
@@ -315,7 +315,7 @@ theorem evalTimed_map_prodMk_fst (hp : ∀ x ∈ p, 0 ≤ x.1) (t : 𝕜) :
     obtain ⟨hd, hp⟩ := List.forall_mem_cons.1 hp
     rw [List.map_cons, evalTimed_cons, ih hp, evalTimed_cons, duration_cons, Prod.smul_mk,
       Prod.mk_add_mk, smul_eq_mul, div_mul_cancel_of_imp fun h ↦ by simp [show d = 0 from h],
-      max_zero_min_add hd (duration_nonneg hp)]
+      zero_sup_inf_add hd (duration_nonneg hp)]
 
 /-- The parametrized path of a timed presentation ends, at its total duration, at the endpoint of
 the path it presents. -/
@@ -340,7 +340,7 @@ theorem evalTimed_cons_eq_evalTimed_cons_cons {d₁ d₂ D : 𝕜} {v₁ v₂ : 
   subst hD hv₁ hv₂
   have hcancel (s d : 𝕜) : max 0 (min s d) / d * (d / (d₁ + d₂)) = max 0 (min s d) / (d₁ + d₂) :=
     div_mul_div_cancel_of_imp fun hd ↦ by simp [hd]
-  simp only [evalTimed_cons, smul_smul, hcancel, max_zero_min_add h₁ h₂, sub_sub]
+  simp only [evalTimed_cons, smul_smul, hcancel, zero_sup_inf_add h₁ h₂, sub_sub]
   module
 
 /-- Subdividing a segment `w` of duration `e` at the time `d`, for `0 ≤ d ≤ e`, into its pieces

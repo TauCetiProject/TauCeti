@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
 public import TauCeti.MeasureTheory.Integral.AddContent
 public import TauCeti.MeasureTheory.Measure.AddContent.Completion
 public import TauCeti.MeasureTheory.SetAlgebra
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.MeasureTheory.Measure.AddContent.Basic
 
 /-!
@@ -201,7 +201,7 @@ private theorem norm_integralSimple_le (g : SimpleFunc α ℝ) :
   -- Truncating `g` at its essential supremum changes it only on a null set.
   set g' := g.map fun y => max (-C) (min C y)
   have hgg' : g =ᵐ[μ] g' := Lp.ae_eq_max_min_norm_top (SimpleFunc.coeFn_toLpTop g)
-  have h x : |g' x| ≤ C := (TauCeti.abs_max_min_le C (g x)).trans_eq (abs_norm _)
+  have h x : |g' x| ≤ C := (TauCeti.abs_neg_sup_inf_le C (g x)).trans_eq (abs_norm _)
   rw [AddContent.integralSimple_congr_ae _ _ hνμ hgg', Real.norm_eq_abs, mul_comm]
   exact AddContent.abs_integralSimple_le _ _ hν₀ h
 

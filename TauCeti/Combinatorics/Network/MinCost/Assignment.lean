@@ -10,8 +10,8 @@ public import TauCeti.Combinatorics.Network.MinCost.Transportation
 import Mathlib.Data.Fintype.Lattice
 import Mathlib.Tactic.Abel
 import TauCeti.Algebra.BigOperators.Finset.Swap
-import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Algebra.Order.Group.ZMultiples
+import TauCeti.Algebra.Order.Monoid.Unbundled.MinMax
 import TauCeti.Combinatorics.Network.Cycle.Weights
 import TauCeti.Combinatorics.Network.Potential
 

@@ -10,7 +10,7 @@ public import TauCeti.Probability.Process.StopIndicator
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Metrizable.Urysohn
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Data.Real.Truncation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
@@ -245,7 +245,7 @@ theorem setIntegral_stoppedValue_le_of_ae_isRightContinuous (hX : Submartingale 
       Tendsto (fun n : ℕ ↦ ∫ ω in A, f ω ⊔ -(n : ℝ) ∂μ) atTop (𝓝 (∫ ω in A, f ω ∂μ)) :=
     tendsto_integral_of_dominated_convergence (fun ω ↦ ‖f ω‖)
       (fun n ↦ hf.aestronglyMeasurable.sup aestronglyMeasurable_const) hf.norm
-      (fun n ↦ .of_forall fun ω ↦ TauCeti.abs_max_neg_le_abs n.cast_nonneg _)
+      (fun n ↦ .of_forall fun ω ↦ TauCeti.abs_sup_le_abs_of_nonpos (neg_nonpos.2 n.cast_nonneg) _)
       (.of_forall fun ω ↦ tendsto_nhds_of_eventually_eq (Real.eventually_max_neg_eq _))
   exact le_of_tendsto_of_tendsto' (hlim hintσ) (hlim hintτ) key
 
@@ -279,7 +279,7 @@ theorem stoppedValue_min_ae_le_condExp (hX : Submartingale X ℱ μ)
     (f := fun n ω ↦ stoppedValue X (fun ω ↦ min (σ ω) (τ ω)) ω ⊔ -(n : ℝ))
     (g := fun n ω ↦ stoppedValue X τ ω ⊔ -(n : ℝ)) (fun ω ↦ ‖stoppedValue X τ ω‖)
     (fun n ↦ hint.aestronglyMeasurable.sup aestronglyMeasurable_const) hint.norm
-    (fun n ↦ .of_forall fun ω ↦ TauCeti.abs_max_neg_le_abs n.cast_nonneg _)
+    (fun n ↦ .of_forall fun ω ↦ TauCeti.abs_sup_le_abs_of_nonpos (neg_nonpos.2 n.cast_nonneg) _)
     (.of_forall fun ω ↦ tendsto_nhds_of_eventually_eq (Real.eventually_max_neg_eq _))
     (.of_forall fun ω ↦ tendsto_nhds_of_eventually_eq (Real.eventually_max_neg_eq _))
     fun n ↦ ?_
