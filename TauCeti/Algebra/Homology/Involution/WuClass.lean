@@ -760,7 +760,7 @@ zero. -/
 theorem wuClass_singleFormClass_mul_ne_zero {S : Type u} [CommRing S] (h : ¬Even (1 : S)) :
     (trivial S S).wuClass _ 0 Nat.cast_zero (add_zero 0)
       (singleFormClass (P := .of S S)
-        ((formDualTrivialEquiv (S := S) S).symm.toLinearMap ∘ₗ LinearMap.mul S S)
+        ((formDualEquivDual S (secondAction_trivial S S)).symm.toLinearMap ∘ₗ LinearMap.mul S S)
         (by ext; simp)) ≠ 0 := by
   rw [Ne, wuClass_singleFormClass_eq_zero_iff]
   intro h'

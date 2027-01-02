@@ -208,13 +208,7 @@ theorem exists_iso_of_isFiber [Preorder ι] [Fact p.Prime]
       -- By definition `b` sends the pair `(y, z)` to `z`, and `a` sends it to `y`.
       exact (congrArg (π'.app _) hz).symm.trans <| ((hj' i).app_map_app t ψ).trans <|
         ((hj i).app_map_app t ψ).symm.trans (congrArg (π.app _) hy)
-    ext A y
-    refine (hG _ (Presheaf.imageSieve_mem _ a y)).ext fun B φ ⟨x, hx⟩ ↦ ?_
-    refine (NatTrans.naturality_apply _ _ _).symm.trans <|
-      .trans ?_ (NatTrans.naturality_apply (Functor.whiskerLeft _ π) _ _)
-    rw [← hx]
-    -- The equality `h` at the pair `x`.
-    exact congr($(h).app (op B) x)
+    exact Presheaf.hom_ext_of_isLocallySurjective _ a hG h
   -- By definition the component of `isoWhiskerLeft (opOp _) f` at `A` is the component of `f` at
   -- `op (op A)`.
   refine ⟨Functor.isoWhiskerLeft (opOp _) f, ?_, fun i ↦ ?_⟩

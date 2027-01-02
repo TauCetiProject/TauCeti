@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Subgroup.Basic
+public import Mathlib.Basic.Finite.Defs
+import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Set.Lattice.Order
 import Mathlib.GroupTheory.Coset.Basic
 
@@ -83,6 +85,9 @@ The kernel of an equivariant group homomorphism has twisted conjugation endomorp
   by zero is right-invariant under `red.ker.map H.subtype`.
 * `MonoidHom.preimage_image_eq_mul_ker`, `AddMonoidHom.preimage_image_eq_add_ker`: the preimage of
   the image of a set is its product with the kernel.
+* `MonoidHom.finite_ker_codRestrict_domRestrict`, `AddMonoidHom.finite_ker_codRestrict_domRestrict`:
+  a homomorphism with finite kernel still has finite kernel when its source and target are
+  restricted.
 * `Subgroup.sup_hom_ext`: homomorphisms out of a join are determined by their restrictions.
 -/
 
@@ -493,3 +498,15 @@ theorem MonoidHom.preimage_image_eq_mul_ker {G H : Type*} [Group G] [Group H] (f
     exact ⟨a, ha, a⁻¹ * x, by rw [map_mul, map_inv, hax, inv_mul_cancel], mul_inv_cancel_left a x⟩
   · rintro ⟨a, ha, b, hb, rfl⟩
     exact ⟨a, ha, by rw [map_mul, hb, mul_one]⟩
+
+/-- A homomorphism with finite kernel still has finite kernel when it is restricted to a subgroup
+of its source and to a submonoid of its target. -/
+@[to_additive /-- An additive homomorphism with finite kernel still has finite kernel when it is
+restricted to an additive subgroup of its source and to an additive submonoid of its target. -/]
+instance MonoidHom.finite_ker_codRestrict_domRestrict {G M S : Type*} [Group G] [MulOneClass M]
+    [SetLike S M] [SubmonoidClass S M] (f : G →* M) [Finite f.ker] (K : Subgroup G) (s : S)
+    (h : ∀ x : K, f.domRestrict K x ∈ s) : Finite ((f.domRestrict K).codRestrict s h).ker := by
+  have hker : ((f.domRestrict K).codRestrict s h).ker = f.ker.subgroupOf K :=
+    SetLike.ext fun _ ↦ Subtype.ext_iff
+  rw [hker]
+  exact ((Set.toFinite (f.ker : Set G)).preimage Subtype.val_injective.injOn).to_subtype

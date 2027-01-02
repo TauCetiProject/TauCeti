@@ -90,6 +90,9 @@ with compact open subgroups still have invertible pro-order.
   `H`, if `x⁻¹ h x` leaves every compact set modulo the centre as `h → g` and `x` does, then for `h`
   near `g` the function `x ↦ l (ρ(x⁻¹ h x) v)` on the chosen representatives of `G ⧸ H` does not
   depend on `h`, and it vanishes outside a finite set.
+* `Representation.HasCompactMatrixCoefficientsModCenter.exists_isCompact_support_matrixCoefficient_subset`:
+  if `G` is locally compact, the matrix coefficients of smooth linear forms for such a
+  representation are supported in sets `C * Z(G)` with `C` compact.
 * `Representation.hasCompactMatrixCoefficients_iff_compactSpace_of_isTrivial`: a nonzero trivial
   representation on a projective module (for instance over a field) is compact exactly when the
   group is compact.
@@ -116,17 +119,18 @@ open scoped MonoidAlgebra Pointwise
 
 namespace Representation
 
+/-- The matrix coefficients of a smooth representation are locally constant. The linear form need
+not be smooth. -/
+theorem isLocallyConstant_matrixCoefficient {A G V : Type*} [CommSemiring A] [Group G]
+    [TopologicalSpace G] [ContinuousConstSMul G G] [AddCommMonoid V] [Module A V]
+    (ρ : Representation A G V) [IsSmooth ρ] (l : Dual A V) (v : V) :
+    IsLocallyConstant (ρ.matrixCoefficient l v) := by
+  simpa only [comp_def, ← matrixCoefficient_apply] using (ρ.isLocallyConstant_orbit v).comp l
+
 section Defs
 
 variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V] (ρ : Representation A G V)
-
-/-- The matrix coefficients of a smooth representation are locally constant. The linear form need
-not be smooth. -/
-theorem isLocallyConstant_matrixCoefficient [IsSmooth ρ] (l : Dual A V) (v : V) :
-    IsLocallyConstant (ρ.matrixCoefficient l v) := by
-  rw [funext (ρ.matrixCoefficient_apply l v)]
-  exact (ρ.isLocallyConstant_orbit v).comp l
 
 /-- A smooth representation is *compact* when the matrix coefficients `g ↦ l (ρ(g) v)` of all
 smooth linear forms `l` and all vectors `v` are compactly supported. -/
@@ -266,6 +270,20 @@ theorem HasCompactMatrixCoefficientsModCenter.exists_finset_eventually_matrixCoe
   by_cases hx : x ∈ hfin.toFinset
   · exact hS x hx
   · rw [hzero h hh x hx, hzero g (mem_of_mem_nhds hU) x hx]
+
+variable {ρ} in
+/-- Let `ρ` be a representation of a locally compact group `G` that is compact modulo the centre.
+The matrix coefficients `g ↦ l(ρ(g) v)` with `l` a smooth linear form are supported in sets
+`C * Z(G)` with `C` compact. -/
+theorem HasCompactMatrixCoefficientsModCenter.exists_isCompact_support_matrixCoefficient_subset
+    [WeaklyLocallyCompactSpace G] [HasCompactMatrixCoefficientsModCenter ρ] {l : Dual A V}
+    (hl : l ∈ ρ.dual.smoothVectors) (v : V) : ∃ C : Set G, IsCompact C ∧
+      support (ρ.matrixCoefficient l v) ⊆ C * (Subgroup.center G : Set G) := by
+  obtain ⟨C, hC, h⟩ := QuotientGroup.exists_isCompact_subset_image_mk
+    (isCompact_closure_image_support_matrixCoefficient hl v)
+  refine ⟨C, hC, fun g hg ↦ ?_⟩
+  obtain ⟨c, hc, hcg⟩ := h (subset_closure (mem_image_of_mem _ hg))
+  exact ⟨c, hc, c⁻¹ * g, QuotientGroup.eq.1 hcg, mul_inv_cancel_left c g⟩
 
 end ModCenter
 

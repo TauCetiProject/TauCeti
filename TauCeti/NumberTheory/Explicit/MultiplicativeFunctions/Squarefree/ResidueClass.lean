@@ -16,7 +16,7 @@ import TauCeti.Analysis.PSeries.Tail
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Data.Int.CardIntervalMod
 import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.NumberTheory.EulerProduct.Zeta
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
