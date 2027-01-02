@@ -57,6 +57,7 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
   of `δ_P`.
 * `Units.blockModulusChar_id`: for the upper triangular subgroup the character is
   `TauCeti.borelModulusChar` of the diagonal entries.
+* `Units.blockModulusChar_gl2BorelMk`: for `GL₂` it is `u ^ (v(d) - v(a))` at `!![a, x; 0, d]`.
 * `Units.isSmoothCharacter_blockModulusChar`: the character is smooth.
 
 ## References
@@ -273,6 +274,18 @@ theorem blockModulusChar_id {m : Type*} [Fintype m] [LinearOrder m] (u : Aˣ)
       (zpowersHom Aˣ u⁻¹).comp (normalizedValuation F) x := by
     simp [zpowersHom_apply]
   rw [blockModulusChar_apply, blockRadicalAdDet_id, h, map_borelModulusChar, MonoidHom.comp_id]
+
+/-- **The modulus character of the upper triangular subgroup of `GL₂`** for the unit `u` is
+`u ^ (v(d) - v(a))` at `!![a, x; 0, d]`. -/
+theorem blockModulusChar_gl2BorelMk (u : Aˣ) (a d : Fˣ) (x : F)
+    (hp : GL2Borel.mk a d x ∈ blockTriangularGroup F (id : Fin 2 → Fin 2)) :
+    blockModulusChar F id u ⟨_, hp⟩ =
+      u ^ ((normalizedValuation F d).toAdd - (normalizedValuation F a).toAdd) := by
+  refine (blockModulusChar_id u ⟨_, GL2Borel.mk_mem a d x⟩).trans ?_
+  have hm : (UpperTriangularGroup.diag ⟨_, GL2Borel.mk_mem a d x⟩ : Fin 2 → Fˣ) = ![a, d] := by
+    ext i; fin_cases i <;> simp
+  simp [hm, borelModulusChar_apply, Finset.prod_filter, Fintype.prod_prod_type, zpowersHom_apply,
+    _root_.zpow_sub, mul_comm]
 
 end CommMonoid
 

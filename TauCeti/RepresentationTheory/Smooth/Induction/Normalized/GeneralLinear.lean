@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Haar.LeviModulus
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
+import TauCeti.NumberTheory.LocalField.Haar.BlockScalarModulus
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 
 /-!
@@ -37,6 +38,8 @@ character of a smaller standard parabolic subgroup `Q ≤ P` is the product of t
 
 * `TauCeti.SmoothRep.normalizedParabolicIndGL_obj_apply_mul`: the covariance
   `f (p * g) = δ_P^{1/2}(p) • σ (φ p) (f g)`.
+* `TauCeti.SmoothRep.normalizedParabolicIndGL_obj_ρ_scalar_apply`: a scalar matrix that acts on `σ`
+  by `c` acts on the induced representation by `c`.
 * `TauCeti.SmoothRep.preservesHomology_normalizedParabolicIndGL`: the functor is exact.
 
 ## References
@@ -92,6 +95,23 @@ theorem normalizedParabolicIndGL_obj_apply_mul (W : SmoothRep.{max v v' w} A (le
       blockModulusChar F b r p • W.obj.ρ (leviProjection b F p) (f.val.val g) := by
   rw [Units.blockModulusChar_def, ← continuousLeviProjection_apply]
   exact twistedParabolicInd_obj_apply_mul.{u, max v v', max v v', w} _ _ W f p g
+
+/-- **Normalized parabolic induction preserves central characters**: if the scalar matrix `z` acts on
+`σ` by `c`, then it acts on the normalized parabolic induction of `σ` by `c`. -/
+theorem normalizedParabolicIndGL_obj_ρ_scalar_apply
+    (W : SmoothRep.{max v v' w} A (leviSubgroup b F)) (z : Fˣ)
+    (hz : GeneralLinearGroup.scalar m z ∈ leviSubgroup b F) {c : A}
+    (hc : ∀ w, W.obj.ρ ⟨_, hz⟩ w = c • w)
+    (f : ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj) :
+    ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj.ρ
+      (GeneralLinearGroup.scalar m z) f = c • f := by
+  refine indFunctor_obj_ext fun g ↦ (indFunctor_obj_ρ_apply_val_val _ _ f g).trans ?_
+  have hp := leviSubgroup_le_blockTriangularGroup hz
+  have hl : leviProjection b F ⟨_, hp⟩ = ⟨_, hz⟩ := leviProjection_inclusion ⟨_, hz⟩
+  have h := normalizedParabolicIndGL_obj_apply_mul.{u, v, v', w} r W f ⟨_, hp⟩ g
+  rw [Units.blockModulusChar_scalar, one_smul, hl] at h
+  rw [← GeneralLinearGroup.scalar_commute]
+  exact h.trans (hc _)
 
 /-- **Normalized parabolic induction for `GL m F` is exact**, over every commutative ring of
 coefficients with a chosen square root of `q`. -/

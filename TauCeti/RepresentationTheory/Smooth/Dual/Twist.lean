@@ -106,19 +106,32 @@ universe u v
 variable {A : Type u} {G : Type v} [CommRing A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
 
+/-- The linear equivalence underlying `smoothDualSmoothRepIso`: every linear form on `A(χ)` is
+smooth, and it is determined by its value at `1`. -/
+private noncomputable def smoothDualSmoothRepLinearEquiv :
+    (SmoothRep.smoothDualObj.{u} hχ.smoothRep).obj ≃ₗ[A] hχ.inv.smoothRep.obj :=
+  have : IsSmooth (ofLinearCharacter χ) := isSmooth_ofLinearCharacter_iff.2 hχ
+  (LinearEquiv.ofTop _ (congrArg Subrepresentation.toSubmodule smoothVectors_dual_eq_top)).trans
+    (LinearMap.ringLmapEquivSelf A A A)
+
+private theorem smoothDualSmoothRepLinearEquiv_apply
+    (l : (SmoothRep.smoothDualObj.{u} hχ.smoothRep).obj) :
+    smoothDualSmoothRepLinearEquiv hχ l = l.val (1 : A) :=
+  LinearMap.ringLmapEquivSelf_apply A A A l.val
+
 /-- **The smooth dual of a character line** `A(χ)` is the line `A(χ⁻¹)`. The isomorphism sends a
 linear form to its value at `1`. -/
 noncomputable def smoothDualSmoothRepIso :
     SmoothRep.smoothDualObj.{u} hχ.smoothRep ≅ hχ.inv.smoothRep :=
-  have : IsSmooth (ofLinearCharacter χ) := isSmooth_ofLinearCharacter_iff.2 hχ
-  SmoothRep.mkIso
-    ((LinearEquiv.ofTop _ (congrArg Subrepresentation.toSubmodule smoothVectors_dual_eq_top)).trans
-      (LinearMap.ringLmapEquivSelf A A A)) fun g ↦ by
-    refine LinearMap.ext fun l ↦ ?_
+  SmoothRep.mkIso (smoothDualSmoothRepLinearEquiv hχ) fun g ↦ LinearMap.ext fun l ↦ by
     -- Both sides are `χ g⁻¹ * l 1`.
-    change l.val (ofLinearCharacter χ g⁻¹ 1) = ofLinearCharacter χ⁻¹ g (l.val 1)
-    rw [ofLinearCharacter_apply, ofLinearCharacter_apply, ← smul_eq_mul, map_smul, smul_eq_mul,
-      map_inv, inv_apply]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      smoothDualSmoothRepLinearEquiv_apply, smoothDualSmoothRepLinearEquiv_apply,
+      Subrepresentation.coe_toRepresentation_apply, dual_apply, Module.Dual.transpose_apply,
+      LinearMap.comp_apply]
+    refine (congrArg l.val (ofLinearCharacter_apply χ g⁻¹ 1)).trans
+      (Eq.trans ?_ (ofLinearCharacter_apply χ⁻¹ g _).symm)
+    rw [← smul_eq_mul, map_smul, smul_eq_mul, map_inv, inv_apply]
 
 /-- The isomorphism `A(χ)^∨ ≅ A(χ⁻¹)` sends a linear form to its value at `1`. -/
 theorem smoothDualSmoothRepIso_hom_hom_hom_apply

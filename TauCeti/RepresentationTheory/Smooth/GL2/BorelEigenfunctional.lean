@@ -10,11 +10,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.NumberTheory.LocalField.QuasiCharacter
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
-import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
 import TauCeti.NumberTheory.LocalField.AddChar.TranslationInvariant
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.RepresentationTheory.Smooth.GL2.Unipotent
 
 /-!
 # Irreducibility from an eigenfunctional of the Borel subgroup of `GL₂`
@@ -32,7 +31,7 @@ scalar. Let `W` be a nonzero subrepresentation of `V`.
 
 * If `l` were injective on `W`, all `n(y)` would act trivially on `W`, hence so would `SL₂(F)`, and
   `η₁ = η₂`. So `W` has a nonzero element in the kernel of `l`, and by
-  `Submodule.mem_of_integral_eq_zero` it contains all `v` in the kernel of `l` with `∫ φ_v = 0`.
+  `Submodule.mem_of_integral_eq_zero_of_affine_invariant` it contains all `v` in the kernel of `l` with `∫ φ_v = 0`.
 * So `(n(y) - 1)² V ⊆ W` for all `y`. A smooth representation in characteristic zero in which
   `(n(y) - 1)² = 0` is trivial on `SL₂(F)`, so `SL₂(F)` acts trivially on `V / W`.
 * The matrix `!![t, 0; 0, t⁻¹]` multiplies `∫ φ_v` by `η₂(t) η₁(t)⁻¹ |t|²`. If this is not `1` for
@@ -40,9 +39,7 @@ scalar. Let `W` be a nonzero subrepresentation of `V`.
 
 ## Main results
 
-* `Representation.apply_eq_one_of_det_eq_one_of_sq_eq_zero`: the group `SL₂(F)` acts trivially on a
-  smooth representation without torsion if `(n(y) - 1)² = 0` for some `y ≠ 0`.
-* `Representation.isIrreducible_of_borelFunctional`: the criterion for irreducibility.
+* `Representation.isIrreducible_of_borelEigenfunctional`: the criterion for irreducibility.
 
 ## References
 
@@ -89,8 +86,8 @@ private theorem bigCell_mk (a d : Fˣ) (v : V) (x : F) :
   have : GL2WeylElement F * upperRightHom x * GL2Borel.mk a d 0 =
       GL2Borel.mk d a 0 * (GL2WeylElement F * upperRightHom ((a⁻¹ * d : Fˣ) * x)) :=
     GeneralLinearGroup.ext fun i j ↦ by
-      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-      field_simp
+      fin_cases i <;> fin_cases j <;> 
+        simp [Matrix.mul_apply, Fin.sum_univ_two, mul_comm x, ← mul_assoc]
   rw [bigCell_apply, bigCell_apply, ← hl d a 0, ← mul_apply_eq_comp, ← map_mul, this, map_mul,
     mul_apply_eq_comp]
 
@@ -110,56 +107,38 @@ private theorem apply_eq_zero_of_bigCell {v : V} (hv : l v = 0) (h : bigCell ρ 
   by_cases hg : g 1 0 = 0
   · obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.1 (GL2Borel.mem_iff.2 hg)
     rw [hl, hv, mul_zero]
-  · have hdet := g.det_ne_zero
-    rw [Matrix.det_fin_two] at hdet
-    have : g = GL2Borel.mk (Units.mk0 (-(g 0 0 * g 1 1 - g 0 1 * g 1 0) / g 1 0)
-        (div_ne_zero (neg_ne_zero.2 hdet) hg)) (Units.mk0 (g 1 0) hg) (g 0 0) *
-        (GL2WeylElement F * upperRightHom (g 1 1 / g 1 0)) :=
-      GeneralLinearGroup.ext fun i j ↦ by
-        fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;>
-          field_simp
-        ring
-    rw [this, map_mul, mul_apply_eq_comp, hl, ← bigCell_apply, h, Pi.zero_apply, mul_zero]
+  · -- Write `g = p w n(x)` with `p` upper triangular.
+    let x := (gl2BigCellEquiv F).symm ⟨g, isUnit_iff_ne_zero.2 hg⟩
+    have hx : (x.1 * GL2WeylElement F * x.2 : GL (Fin 2) F) = g :=
+      (coe_gl2BigCellEquiv_apply x).symm.trans
+        (congrArg Subtype.val ((gl2BigCellEquiv F).apply_symm_apply _))
+    obtain ⟨a, d, b, hp⟩ := GL2Borel.mem_iff_exists_mk.1
+      ((blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le x.1.property)
+    rw [← hx, hp, coe_gl2BigCellEquiv_symm_apply_snd, mul_assoc, map_mul, mul_apply_eq_comp, hl,
+      ← bigCell_apply, h, Pi.zero_apply, mul_zero]
+
+include hl in
+private theorem exists_mem_apply_eq_zero (h₁ : η₁ ≠ η₂) {W : Subrepresentation ρ}
+    (hW : W ≠ ⊥) : ∃ u ∈ W, l u = 0 ∧ u ≠ 0 := by
+  by_contra! h
+  -- Otherwise the upper unitriangular matrices, and hence `SL₂(F)`, act trivially on `W`.
+  have hSL (t : Fˣ) {u : V} (hu : u ∈ W) : ρ (GL2Borel.mk t t⁻¹ 0) u = u := by
+    have hn : W.toRepresentation (upperRightHom 1) = 1 := LinearMap.ext fun u ↦ Subtype.ext <|
+      sub_eq_zero.1 <| h _
+        (W.toSubmodule.sub_mem (W.apply_mem_toSubmodule _ u.property) u.property) <|
+          (map_sub l _ _).trans (sub_eq_zero.2 (apply_upperRightHom hl 1 u))
+    exact congrArg Subtype.val (LinearMap.congr_fun
+      (W.toRepresentation.apply_eq_one_of_apply_upperRightHom_eq_one one_ne_zero hn
+        (g := GL2Borel.mk t t⁻¹ 0) (by simp)) ⟨u, hu⟩)
+  obtain ⟨u, hu, hu0⟩ := W.toSubmodule.exists_mem_ne_zero_of_ne_bot
+    fun h ↦ hW (Subrepresentation.toSubmodule_injective h)
+  have hlu : l u ≠ 0 := fun hlu ↦ hu0 (h u hu hlu)
+  refine h₁ (MonoidHom.ext fun t ↦ mul_inv_eq_one.1 (Units.ext ?_))
+  simpa [hSL t hu, hlu] using (hl t t⁻¹ 0 u).symm
 
 end Algebra
 
 variable [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
-
-section Unipotent
-
-variable {k : Type*} [CommSemiring k] [Module k V] [HasUniqueDiv V]
-  {σ : Representation k (GL (Fin 2) F) V}
-
-/-- In a smooth representation of `GL₂(F)` on a torsion-free group, a matrix `n = !![1, y; 0, 1]`
-with `(n - 1)² = 0` acts trivially: for some `m > 0` the matrix `n ^ m = !![1, m y; 0, 1]` fixes a
-given vector, and it acts by `1 + m (n - 1)`. -/
-theorem apply_upperRightHom_eq_one_of_sq_eq_zero [IsSmooth σ] {y : F}
-    (h : (σ (upperRightHom y) - 1) ^ 2 = 0) : σ (upperRightHom y) = 1 := by
-  refine LinearMap.ext fun v ↦ ?_
-  -- Some positive multiple of `y` lies in the open subgroup of all `x` with `n(x) v = v`.
-  let U : AddSubgroup F := (σ.stabilizer v).toAddSubgroup.comap upperRightHom.toAddMonoidHom
-  let H : AddSubgroup 𝒪[F] := U.comap ((AddMonoidHom.mulRight y).comp 𝒪[F].subtype.toAddMonoidHom)
-  have hH : IsOpen (H : Set 𝒪[F]) := (IsSmooth.isOpen_stabilizer v).preimage
-    (continuous_upperRightHom.comp (continuous_subtypeVal.mul continuous_const))
-  have := H.quotient_finite_of_isOpen hH
-  obtain ⟨n, hn, -, hnH⟩ := H.exists_nsmul_mem_of_index_ne_zero H.index_ne_zero_of_finite 1
-  have hv : σ (upperRightHom (n • y)) v = v := by simpa [H, U, mem_stabilizer] using hnH
-  rw [AddChar.map_nsmul_eq_pow, map_pow, ← add_sub_cancel 1 (σ (upperRightHom y)),
-    one_add_pow_of_sq_eq_zero h] at hv
-  rw [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply, one_apply_eq_self,
-    add_eq_left] at hv
-  exact sub_eq_zero.1 ((smul_eq_zero.1 hv).resolve_left hn.ne')
-
-/-- If `(n - 1)² = 0` for some matrix `n = !![1, y; 0, 1]` with `y ≠ 0` in a smooth representation
-of `GL₂(F)` on a torsion-free group, then the matrices of determinant one act trivially. -/
-theorem apply_eq_one_of_det_eq_one_of_sq_eq_zero [IsSmooth σ] {y : F} (hy : y ≠ 0)
-    (h : (σ (upperRightHom y) - 1) ^ 2 = 0) {g : GL (Fin 2) F} (hg : g.det = 1) : σ g = 1 :=
-  ker_det_le_of_isNilpotent_sub_one_of_mem (N := MonoidHom.ker σ)
-    ⟨2, by ext i j; fin_cases i <;> fin_cases j <;> simp [sq, Matrix.mul_apply]⟩
-    (fun h1 ↦ hy (injective_upperRightHom (h1.trans (AddChar.map_zero_eq_one _).symm)))
-    (apply_upperRightHom_eq_one_of_sq_eq_zero h) hg
-
-end Unipotent
 
 variable [Module ℂ V] {ρ : Representation ℂ (GL (Fin 2) F) V} {l : V →ₗ[ℂ] ℂ} {η₁ η₂ : Fˣ →* ℂˣ}
 
@@ -197,29 +176,6 @@ private theorem integrable_bigCell [IsSmooth ρ] [MeasurableSpace F] [BorelSpace
   (isLocallyConstant_bigCell v).continuous.integrable_of_hasCompactSupport
     (hasCompactSupport_bigCell hl hv)
 
-private theorem exists_mem_apply_eq_zero [IsSmooth ρ] (h₁ : η₁ ≠ η₂) {W : Subrepresentation ρ}
-    (hW : W ≠ ⊥) : ∃ u ∈ W, l u = 0 ∧ u ≠ 0 := by
-  by_contra! h
-  -- Otherwise the upper unitriangular matrices, and hence `SL₂(F)`, act trivially on `W`.
-  have hSL (t : Fˣ) {u : V} (hu : u ∈ W) : ρ (GL2Borel.mk t t⁻¹ 0) u = u := by
-    have : HasUniqueDiv W.toSubmodule := .of_isTorsionFree ℂ _
-    have h1 := apply_eq_one_of_det_eq_one_of_sq_eq_zero (σ := W.toRepresentation)
-      (one_ne_zero (α := F)) ?_ (g := GL2Borel.mk t t⁻¹ 0) (by simp)
-    · exact congrArg Subtype.val (LinearMap.congr_fun h1 ⟨u, hu⟩)
-    · have : W.toRepresentation (upperRightHom 1) = 1 := LinearMap.ext fun u ↦ Subtype.ext <|
-        sub_eq_zero.1 <| h _
-          (W.toSubmodule.sub_mem (W.apply_mem_toSubmodule _ u.property) u.property) <|
-            (map_sub l _ _).trans (sub_eq_zero.2 (apply_upperRightHom hl 1 u))
-      rw [this, sub_self, zero_pow two_ne_zero]
-  obtain ⟨u, hu, hu0⟩ := W.toSubmodule.exists_mem_ne_zero_of_ne_bot
-    fun h ↦ hW (Subrepresentation.toSubmodule_injective h)
-  have hlu : l u ≠ 0 := fun hlu ↦ hu0 (h u hu hlu)
-  refine h₁ (MonoidHom.ext fun t ↦ ?_)
-  have := hl t t⁻¹ 0 u
-  rw [hSL t hu, eq_comm, mul_eq_right₀ hlu, ← Units.val_mul, Units.val_eq_one, map_inv,
-    mul_inv_eq_one] at this
-  exact this
-
 private theorem mem_of_integral_bigCell_eq_zero [IsSmooth ρ] [MeasurableSpace F] [BorelSpace F]
     (hinj : ∀ v, (∀ g, l (ρ g v) = 0) → v = 0) {W : Subrepresentation ρ} {u v : V} (hu : u ∈ W)
     (hlu : l u = 0) (hu0 : u ≠ 0) (hv : l v = 0)
@@ -230,7 +186,7 @@ private theorem mem_of_integral_bigCell_eq_zero [IsSmooth ρ] [MeasurableSpace F
   have hinj' {v : V} (hv : l v = 0) (h : bigCell ρ l v = 0) : v = 0 :=
     hinj v (apply_eq_zero_of_bigCell hl hv h)
   have hmem : bigCell ρ l v ∈ M := by
-    refine Submodule.mem_of_integral_eq_zero ?_ ?_ ?_ ?_ Measure.addHaar
+    refine M.mem_of_integral_eq_zero_of_affine_invariant ?_ ?_ ?_ ?_ Measure.addHaar
       (isLocallyConstant_bigCell v) (hasCompactSupport_bigCell hl hv) h0
     · rintro _ hf
       obtain ⟨w, -, hlw, rfl⟩ := hM.1 hf
@@ -264,13 +220,14 @@ private theorem apply_mk_sub_mem [IsSmooth ρ] [MeasurableSpace F] [BorelSpace F
     rw [integral_sub (hi.comp_add_right 1) hi, integral_add_right_eq_self (bigCell ρ l v) 1,
       sub_self]
   have : HasUniqueDiv (V ⧸ W.toSubmodule) := .of_isTorsionFree ℂ _
-  have h1 := apply_eq_one_of_det_eq_one_of_sq_eq_zero (σ := W.quotient) (one_ne_zero (α := F))
-    ?_ (g := GL2Borel.mk t t⁻¹ 0) (by simp)
-  · exact (Submodule.Quotient.eq _).1 (LinearMap.congr_fun h1 (Submodule.Quotient.mk v))
-  · refine LinearMap.ext fun v ↦ ?_
+  have h1 : W.quotient (upperRightHom 1) = 1 := by
+    refine W.quotient.apply_upperRightHom_eq_one_of_sub_one_sq_eq_zero (LinearMap.ext fun v ↦ ?_)
     obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ v
     exact (Submodule.Quotient.mk_eq_zero _).2 (hn (v := ρ (upperRightHom 1) v - v)
       (by rw [map_sub, apply_upperRightHom hl, sub_self]))
+  exact (Submodule.Quotient.eq _).1 (LinearMap.congr_fun
+    (W.quotient.apply_eq_one_of_apply_upperRightHom_eq_one one_ne_zero h1
+      (g := GL2Borel.mk t t⁻¹ 0) (by simp)) (Submodule.Quotient.mk v))
 
 /-- The matrix `!![t, 0; 0, t⁻¹]` multiplies `∫ φ_v` by `η₁(t)⁻¹ η₂(t) |t|²`. -/
 private theorem integral_bigCell_mk [MeasurableSpace F] [BorelSpace F] (t : Fˣ) (v : V) :
@@ -281,13 +238,15 @@ private theorem integral_bigCell_mk [MeasurableSpace F] [BorelSpace F] (t : Fˣ)
     Measure.integral_comp_mul_left_addHaar Measure.addHaar (Units.ne_zero _)]
   simp [← mul_assoc, sq]
 
+variable (ρ) in
 /-- **A criterion for the irreducibility of a representation of `GL₂(F)`.** Let `l` be a linear form
 on a smooth complex representation `V ≠ 0` with `l (!![a, b; 0, d] v) = η₁(a) η₂(d) l v`, such that
 no nonzero `v` has `l (g v) = 0` for all `g`. If `η₁ ≠ η₂` and `η₁ ≠ η₂ |·|²`, then `V` is
 irreducible. Both conditions are needed: for `η₁ = η₂` the smooth induction of the character of the
-Borel subgroup contains the line of `η₁ ∘ det`, and for `η₁ = η₂ |·|²` it has such a quotient. See
+Borel subgroup contains the line of `η₁ ∘ det`, and for `η₁ = η₂ |·|²` it has the line of
+`(η₁ |·|⁻¹) ∘ det` as a quotient. See
 `TauCeti.SmoothRep.isIrreducible_normalizedParabolicIndGL_fin_two_iff`. -/
-theorem isIrreducible_of_borelFunctional [Nontrivial V] [IsSmooth ρ]
+theorem isIrreducible_of_borelEigenfunctional [Nontrivial V] [IsSmooth ρ]
     (hinj : ∀ v, (∀ g, l (ρ g v) = 0) → v = 0) (h₁ : η₁ ≠ η₂)
     (h₂ : η₁ ≠ η₂ * (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ) ^ 2) :
     ρ.IsIrreducible := by

@@ -28,9 +28,9 @@ contains all test functions of integral `0`.
 
 ## Main results
 
-* `Submodule.mem_of_forall_exists_fourierIntegral_ne_zero`: a test function lies in `M` if the
+* `Submodule.mem_of_fourierIntegral_ne_zero_of_translation_invariant`: a test function lies in `M` if the
   Fourier transforms of the elements of `M` have no common zero in the support of its transform.
-* `Submodule.mem_of_integral_eq_zero`: a nonzero space of test functions that is stable under
+* `Submodule.mem_of_integral_eq_zero_of_affine_invariant`: a nonzero space of test functions that is stable under
   translations and dilations contains all test functions of integral `0`.
 
 ## References
@@ -103,6 +103,25 @@ private theorem exists_mem_fourierIntegral_eq_mul (hψ : Continuous ψ) (h1 : ψ
       (fun u hu x ↦ congrArg Prod.fst (hper u hu x)) h)]
     simp
 
+/-- Haar measures differ by a factor, so whether a Fourier transform vanishes at a point does not
+depend on the Haar measure. -/
+private theorem fourierIntegral_ne_zero_of_ne_zero (μ ν : Measure K) [μ.IsAddHaarMeasure]
+    [ν.IsAddHaarMeasure] {f : K → ℂ} {ξ : K} (h : fourierIntegral ψ μ f ξ ≠ 0) :
+    fourierIntegral ψ ν f ξ ≠ 0 := by
+  rw [Measure.isAddLeftInvariant_eq_smul μ ν] at h
+  refine fun h0 ↦ h ?_
+  rw [fourierIntegral_def] at h0
+  rw [fourierIntegral_def, integral_smul_nnreal_measure, h0, smul_zero]
+
+/-- The Fourier transform is injective on test functions, by Fourier inversion. -/
+private theorem eq_of_fourierIntegral_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1) {f g : K → ℂ}
+    (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) (hg : IsLocallyConstant g)
+    (hgc : HasCompactSupport g)
+    (h : fourierIntegral ψ ψ.selfDualMeasure f = fourierIntegral ψ ψ.selfDualMeasure g) :
+    f = g := funext fun x ↦ by
+  rw [← neg_neg x, ← AddChar.fourierIntegral_fourierIntegral_selfDualMeasure hψ h1 hf hfc, h,
+    AddChar.fourierIntegral_fourierIntegral_selfDualMeasure hψ h1 hg hgc]
+
 /-- The set `W` of frequencies is filled by `M`: every test function supported in `W` is the Fourier
 transform of an element of `M`. -/
 private def IsFilled (ψ : AddChar K Circle) (M : Submodule ℂ (K → ℂ)) (W : Set K) : Prop :=
@@ -149,16 +168,16 @@ private theorem isFilled_fiber (hψ : Continuous ψ) (h1 : ψ ≠ 1)
       fourierIntegral ψ ψ.selfDualMeasure g₀ ξ := hgW hx
     rw [Pi.mul_apply, Pi.smul_apply, hxξ, smul_eq_mul, mul_right_comm, inv_mul_cancel₀ hc, one_mul]
 
+variable (M) in
 /-- **Spectral synthesis for test functions.** Let `M` be a translation invariant space of locally
 constant functions with compact support on a local field. Such a function `f` lies in `M` if at
 every point where the Fourier transform of `f` does not vanish, the transform of some element of `M`
-does not vanish. -/
-theorem mem_of_forall_exists_fourierIntegral_ne_zero (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+does not vanish. The transforms are taken for any Haar measure. -/
+theorem mem_of_fourierIntegral_ne_zero_of_translation_invariant (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hM : ∀ f ∈ M, IsLocallyConstant f ∧ HasCompactSupport f)
     (htrans : ∀ f ∈ M, ∀ y, (fun x ↦ f (x + y)) ∈ M) {f : K → ℂ} (hf : IsLocallyConstant f)
-    (hfc : HasCompactSupport f)
-    (h : ∀ ξ, fourierIntegral ψ ψ.selfDualMeasure f ξ ≠ 0 →
-      ∃ g ∈ M, fourierIntegral ψ ψ.selfDualMeasure g ξ ≠ 0) : f ∈ M := by
+    (hfc : HasCompactSupport f) (μ : Measure K) [μ.IsAddHaarMeasure]
+    (h : ∀ ξ, fourierIntegral ψ μ f ξ ≠ 0 → ∃ g ∈ M, fourierIntegral ψ μ g ξ ≠ 0) : f ∈ M := by
   have hlc {g : K → ℂ} (hg : HasCompactSupport g) :=
     AddChar.isLocallyConstant_fourierIntegral hψ ψ.selfDualMeasure hg
   have hcs := AddChar.hasCompactSupport_fourierIntegral h1 ψ.selfDualMeasure hf hfc
@@ -175,50 +194,47 @@ theorem mem_of_forall_exists_fourierIntegral_ne_zero (hψ : Continuous ψ) (h1 :
     · rw [support_eq_empty_iff.1 (subset_empty_iff.1 hg)]
       ext ξ
       simp [fourierIntegral_def]
-    · obtain ⟨g₀, hg₀, hc⟩ := h ξ
-        ((LocallyConstant.tsupport_eq_support ⟨_, hlc hfc⟩).subset hξ)
+    · obtain ⟨g₀, hg₀, hc⟩ := h ξ (fourierIntegral_ne_zero_of_ne_zero ψ.selfDualMeasure μ
+        ((LocallyConstant.tsupport_eq_support ⟨_, hlc hfc⟩).subset hξ))
+      replace hc := fourierIntegral_ne_zero_of_ne_zero μ ψ.selfDualMeasure hc
       have hg₀c := hlc (hM g₀ hg₀).2
       exact ⟨_, mem_nhdsWithin_of_mem_nhds ((hg₀c.isOpen_fiber _).mem_nhds rfl), _,
         hg₀c.isClopen_fiber _, subset_rfl, isFilled_fiber hψ h1 hM htrans hg₀ hc⟩
   obtain ⟨g, hg, hgf⟩ := hW _ (hlc hfc) hcs ((subset_tsupport _).trans hsW)
-  -- The Fourier transform is injective on test functions, by Fourier inversion.
-  have hgf' : g = f := funext fun x ↦ by
-    rw [← neg_neg x, ← AddChar.fourierIntegral_fourierIntegral_selfDualMeasure hψ h1 hf hfc, ← hgf,
-      AddChar.fourierIntegral_fourierIntegral_selfDualMeasure hψ h1 (hM g hg).1 (hM g hg).2]
-  exact hgf' ▸ hg
+  exact eq_of_fourierIntegral_eq hψ h1 (hM g hg).1 (hM g hg).2 hf hfc hgf ▸ hg
 
+variable (M) in
 /-- **Functions of integral zero lie in every affine invariant space of test functions.** Let `M` be
 a nonzero space of locally constant functions with compact support on a local field `K` that is
 stable under translations and under dilations by `Kˣ`. Then `M` contains every such function of
 integral `0`. So `M` is either the space of all test functions or that of the test functions of
 integral `0`. -/
-theorem mem_of_integral_eq_zero (hM : ∀ f ∈ M, IsLocallyConstant f ∧ HasCompactSupport f)
+theorem mem_of_integral_eq_zero_of_affine_invariant (hM : ∀ f ∈ M, IsLocallyConstant f ∧ HasCompactSupport f)
     (htrans : ∀ f ∈ M, ∀ y, (fun x ↦ f (x + y)) ∈ M)
     (hdil : ∀ f ∈ M, ∀ a : Kˣ, (fun x ↦ f (a * x)) ∈ M) (hne : M ≠ ⊥) (μ : Measure K)
     [μ.IsAddHaarMeasure] {f : K → ℂ} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f)
     (h0 : ∫ x, f x ∂μ = 0) : f ∈ M := by
   obtain ⟨ψ, hψ, h1⟩ := AddChar.exists_continuous_ne_one K
-  refine mem_of_forall_exists_fourierIntegral_ne_zero hψ h1 hM htrans hf hfc fun ξ hξ ↦ ?_
+  refine M.mem_of_fourierIntegral_ne_zero_of_translation_invariant hψ h1 hM htrans hf hfc μ
+    fun ξ hξ ↦ ?_
   -- The transform of `f` vanishes at `0`, so `ξ ≠ 0`.
   have hξ0 : ξ ≠ 0 := by
     rintro rfl
-    rw [Measure.isAddLeftInvariant_eq_smul ψ.selfDualMeasure μ] at hξ
     simp [fourierIntegral_def, h0] at hξ
   -- The transform of a nonzero `g` in `M` does not vanish at some `η ≠ 0`.
   obtain ⟨g, hg, hg0⟩ := M.exists_mem_ne_zero_of_ne_bot hne
   obtain ⟨hgl, hgc⟩ := hM g hg
-  obtain ⟨η, hη0, hη⟩ : ∃ η ≠ 0, fourierIntegral ψ ψ.selfDualMeasure g η ≠ 0 := by
+  obtain ⟨η, hη0, hη⟩ : ∃ η ≠ 0, fourierIntegral ψ μ g η ≠ 0 := by
     by_contra! hzero
     have hF : fourierIntegral ψ ψ.selfDualMeasure g = 0 :=
       Continuous.ext_on (dense_compl_singleton 0)
-        (AddChar.isLocallyConstant_fourierIntegral hψ _ hgc).continuous continuous_zero hzero
-    refine hg0 (funext fun x ↦ ?_)
-    have hx := AddChar.fourierIntegral_fourierIntegral_selfDualMeasure hψ h1 hgl hgc (-x)
-    rw [hF, neg_neg] at hx
-    simpa [fourierIntegral_def] using hx.symm
+        (AddChar.isLocallyConstant_fourierIntegral hψ _ hgc).continuous continuous_zero
+          fun η hη ↦ not_not.1 fun h ↦ fourierIntegral_ne_zero_of_ne_zero _ μ h (hzero η hη)
+    refine hg0 (eq_of_fourierIntegral_eq hψ h1 hgl hgc .zero .zero (hF.trans (funext fun ξ ↦ ?_)))
+    simp [fourierIntegral_def]
   -- A dilation moves `η` to `ξ`.
   refine ⟨_, hdil g hg (Units.mk0 (ξ * η⁻¹) (mul_ne_zero hξ0 (inv_ne_zero hη0))), ?_⟩
-  have hdil' := Fourier.fourierIntegral_comp_mul_right ψ ψ.selfDualMeasure g
+  have hdil' := Fourier.fourierIntegral_comp_mul_right ψ μ g
     (Units.mk0 (ξ * η⁻¹) (mul_ne_zero hξ0 (inv_ne_zero hη0))) ξ
   simp only [mul_comm _ (((Units.mk0 _ _ : Kˣ)) : K)] at hdil'
   rw [hdil']
