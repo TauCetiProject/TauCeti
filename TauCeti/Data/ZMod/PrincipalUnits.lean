@@ -203,7 +203,7 @@ theorem bijOn_castHom_nthRoots_of_primeFactors_subset {d N n : ℕ} (h : d ∣ N
     simp only [pow_one, Set.ofPred_eq_eq_singleton, Set.bijOn_singleton, map_intCast]
   have : NeZero N := ⟨hN⟩
   have haN : IsUnit (a : ZMod N) := by
-    rw [Int.isUnit_intCast_iff_gcd_eq_one] at ha ⊢
+    rw [Int.isUnit_intCast_iff_gcd_eq_one, Int.gcd_def, Int.natAbs_natCast] at ha ⊢
     exact ((Nat.coprime_iff_forall_mem_primeFactors_not_dvd hN).2 fun p hp ↦
       (Nat.Coprime.symm ha).not_dvd_of_mem_primeFactors (hs hp)).symm
   have hunit {m : ℕ} {x : ZMod m} (hm : IsUnit (a : ZMod m)) (hx : x ^ n = a) : IsUnit x :=
@@ -462,7 +462,7 @@ private theorem isSquare_intCast_of_forall_prime_of_modEq_gcd {N : ℕ} {a : ℤ
   induction N using Nat.recOnPosPrimePosCoprime with
   | zero =>
     -- No prime divides `a`, so `a` is `1` or `-1`, and the latter is not `1` modulo `8`.
-    have ha8 : a % 8 = 1 := h2 (dvd_zero 2)
+    have ha8 : a % 8 = 1 := by simpa [Int.ModEq] using h2 (dvd_zero 2)
     have ha : a.natAbs = 1 := by
       by_contra hne
       obtain ⟨p, hp, hpa⟩ := Nat.exists_prime_and_dvd hne
@@ -501,8 +501,9 @@ theorem exists_unit_sq_eq_intCast_of_forall_prime {N : ℕ} {a : ℤ}
       rw [Int.ModEq] at this
       omega
     · exact (h p hp hp2 hpN).1 ((intCast_zmod_eq_zero_iff_dvd a p).2 hpa)
-  have hau : IsUnit (a : ZMod N) :=
-    Int.isUnit_intCast_iff_gcd_eq_one.2 (Nat.coprime_of_dvd hnd).symm
+  have hau : IsUnit (a : ZMod N) := by
+    rw [Int.isUnit_intCast_iff_gcd_eq_one, Int.gcd_def, Int.natAbs_natCast]
+    exact (Nat.coprime_of_dvd hnd).symm
   obtain ⟨x, hx⟩ := isSquare_intCast_of_forall_prime_of_modEq_gcd h h2
   obtain ⟨u, rfl⟩ := isUnit_of_mul_isUnit_left (hx ▸ hau)
   exact ⟨u, by rw [hx, sq]⟩
@@ -515,8 +516,9 @@ at `2`. -/
 theorem isSquare_intCast_of_forall_prime {N : ℕ} {a : ℤ}
     (h : ∀ p : ℕ, p.Prime → p ≠ 2 → p ∣ N → (a : ZMod p) ≠ 0 ∧ IsSquare (a : ZMod p))
     (h2 : 2 ∣ N → a % 8 = 1) : IsSquare (a : ZMod N) := by
-  obtain ⟨u, hu⟩ := exists_unit_sq_eq_intCast_of_forall_prime h fun hN ↦
-    Int.ModEq.of_dvd (Int.natCast_dvd_natCast.2 (Nat.gcd_dvd_right N 8)) (h2 hN)
+  obtain ⟨u, hu⟩ := exists_unit_sq_eq_intCast_of_forall_prime h fun hN ↦ by
+    have h8 : a ≡ 1 [ZMOD 8] := by simp [Int.ModEq, h2 hN]
+    exact h8.of_dvd (Int.natCast_dvd_natCast.2 (Nat.gcd_dvd_right N 8))
   exact ⟨u, by rw [← hu, sq]⟩
 
 /-! Modulo `9`, the units `4` and `7` are `2 ^ 2` and `4 ^ 2`. The hypothesis that `p` is odd is

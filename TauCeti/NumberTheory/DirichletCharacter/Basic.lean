@@ -37,9 +37,10 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   level at least `3`.
 * `DirichletCharacter.exists_alt_unit_in_coset_with_char_separation`: character separation within
   a fibre of the reduction map.
-* `DirichletCharacter.factorsThrough_of_pow_eq_one_of_forall_exists_pow_eq`: a character of order
-  dividing `n` factors through `d` if every unit that is `1` modulo `d` is an `n`-th power, and
-  `DirichletCharacter.factorsThrough_of_pow_eq_one_of_primeFactors_subset`: this applies if
+* `DirichletCharacter.factorsThrough_of_pow_eq_one_of_forall_exists_pow_eq`: a character modulo
+  `N ≠ 0` of order dividing `n` factors through `d ∣ N` if every unit that is `1` modulo `d` is an
+  `n`-th power, and `DirichletCharacter.factorsThrough_of_pow_eq_one_of_primeFactors_subset`: for
+  every `N`, zero included, a character modulo `N` of order dividing `n` factors through `d ∣ N` if
   `N.primeFactors ⊆ d.primeFactors` and `n` is coprime to `N / d`.
 * `DirichletCharacter.sum_mul_apply_sub_eq_zero_of_isPrimitive`: if `χ ψ` is primitive, then the
   convolution `∑_x χ(x) ψ(t - x)` vanishes at every nonunit `t`.

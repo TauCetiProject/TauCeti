@@ -273,10 +273,11 @@ private theorem exists_unit_sq_eq (h : IsRedeiAdmissible a a c) {N : ℕ}
         (hN p hp hpN) (Int.squarefree_iff_prime_sq_not_dvd.mp h.squarefree₁ p hp) (hpc hp hpN)
         h.conicSymbol_eq_one₁₃)⟩
     · have h2a := hN 2 Nat.prime_two h2
-      have hc8 : c ≡ 1 [ZMOD 8] := emod_eight_eq_one_of_conicSymbol_eq_one
+      have hc : c % 8 = 1 := emod_eight_eq_one_of_conicSymbol_eq_one
         (Int.emod_four_eq_two_of_squarefree h.squarefree₁ h2a)
         (Multiquadratic.emod_four_eq_one_of_isCoprime_fundamentalDiscriminant h.isCoprime.symm h2a)
         h.conicSymbol_eq_one₁₃
+      have hc8 : c ≡ 1 [ZMOD 8] := by simp [Int.ModEq, hc]
       exact hc8.of_dvd (Int.natCast_dvd_natCast.2 (Nat.gcd_dvd_right N 8))
   exact ⟨t, ht.symm⟩
 
