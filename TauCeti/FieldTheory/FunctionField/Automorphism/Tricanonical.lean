@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Differential.Pluricanonical
 public import TauCeti.FieldTheory.FunctionField.Consequences.LinearSystem.Separation
 public import TauCeti.FieldTheory.FunctionField.Automorphism.Rigidity
 public import TauCeti.LinearAlgebra.Projectivization.Action
+import TauCeti.FieldTheory.FunctionField.Consequences.LinearSystem.Generation
 
 /-!
 # Faithfulness of the tricanonical projective action
@@ -25,6 +26,10 @@ then detects the automorphism itself. The projective action is expressed as a ho
 into permutations of projective space, using Mathlib's action of the general linear group.
 This supplies a faithful projective realization of the automorphism group for the
 tricanonical model of the curve.
+
+Over any exact constant field, an invertible scalar multiple of the action of an automorphism on
+`L(nW)` determines the automorphism, since the ratios of sections generate the function field
+(`TauCeti.eq_of_smul_pluricanonicalRepresentation_eq`).
 
 ## References
 
@@ -78,6 +83,50 @@ theorem eq_one_of_pluricanonicalRepresentation_eq_smul [IsAlgClosed k] (n : ℕ)
   obtain ⟨S, hS⟩ := Finset.exists_card_eq (α := Place k F) (2 * genus k F + 3)
   exact eq_one_of_two_mul_genus_add_three_le_card hF hex
     (fun P _ ↦ ⟨P.degree_eq_one_of_isAlgClosed_of_isFunctionField hF, hfix P⟩) hS.ge
+
+/-- An invertible scalar multiple of the `n`-canonical action determines the automorphism,
+provided `deg(nW) ≥ 2g + 1`: the two automorphisms agree on the ratios of `n`-canonical sections,
+which generate `F`. No hypothesis on `k` beyond exactness is needed. -/
+theorem eq_of_smul_pluricanonicalRepresentation_eq (n : ℕ)
+    (hdeg : 2 * (genus k F : ℤ) <
+      (n : ℤ) * Divisor.degree (weilDifferentialDivisor hF hex hmem hω))
+    {σ τ : F ≃ₐ[k] F} {a c : k}
+    (hu : IsUnit (a • pluricanonicalRepresentation hF hex hmem hω n σ))
+    (h : a • pluricanonicalRepresentation hF hex hmem hω n σ =
+      c • pluricanonicalRepresentation hF hex hmem hω n τ) :
+    σ = τ := by
+  have hdeg' : 2 * (genus k F : ℤ) + 1 ≤
+      Divisor.degree (n • weilDifferentialDivisor hF hex hmem hω) := by
+    rw [map_nsmul, nsmul_eq_mul]
+    omega
+  obtain ⟨t, ht, ht0⟩ := (Submodule.ne_bot_iff _).mp
+    (Divisor.riemannRochSpace_ne_bot_of_genus_le_degree hF
+      (D := n • weilDifferentialDivisor hF hex hmem hω) (by omega))
+  -- a scalar zero map is invertible only on the zero space
+  have ha : a ≠ 0 := by
+    rintro rfl
+    rw [zero_smul, isUnit_zero_iff] at hu
+    exact ht0 (congrArg Subtype.val (LinearMap.congr_fun hu ⟨t, ht⟩)).symm
+  set m := weilDifferentialMultiplier hF hex hmem hω
+  have hσ (f : riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :
+      algebraMap k F a * m σ ^ n * σ f = algebraMap k F c * m τ ^ n * τ f := by
+    have := congrArg Subtype.val (LinearMap.congr_fun h f)
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, Submodule.coe_smul, Submodule.coe_smul,
+      coe_pluricanonicalRepresentation_apply, coe_pluricanonicalRepresentation_apply,
+      Algebra.smul_def, Algebra.smul_def] at this
+    simpa only [mul_assoc] using this
+  have ht' : algebraMap k F a * m σ ^ n * σ t ≠ 0 :=
+    mul_ne_zero (mul_ne_zero ((map_ne_zero _).mpr ha)
+      (pow_ne_zero n (weilDifferentialMultiplier_ne_zero hF hex hmem hω σ)))
+      ((map_ne_zero σ).mpr ht0)
+  refine AlgEquiv.coe_toAlgHom_injective <| AlgHom.ext_of_fieldAdjoin_eq_top
+    (Divisor.adjoin_div_riemannRochSpace_eq_top hF hex hdeg' ht0) ?_
+  rintro _ ⟨f, hf, rfl⟩
+  have hf' : algebraMap k F a * m σ ^ n * σ f = algebraMap k F c * m τ ^ n * τ f := hσ ⟨f, hf⟩
+  have ht'' : algebraMap k F a * m σ ^ n * σ t = algebraMap k F c * m τ ^ n * τ t := hσ ⟨t, ht⟩
+  change σ (f / t) = τ (f / t)
+  rw [map_div₀, map_div₀, ← mul_div_mul_left (σ f) (σ t) (left_ne_zero_of_mul ht'), hf', ht'',
+    mul_div_mul_left _ _ (left_ne_zero_of_mul (ht'' ▸ ht'))]
 
 /-- The `n`-canonical representation induces projective transformations on its section space.
 It sends the line of a section `f` to the line of `c(σ)^n σ(f)`. -/
