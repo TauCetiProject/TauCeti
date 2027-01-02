@@ -11,11 +11,11 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 # The conjugate of a linear category
 
 Let `k` be a semiring, `γ : k ≃+* k` a ring automorphism and `C` a `k`-linear category. The
-**conjugate** `TauCeti.Conjugate γ C` has the objects, morphisms, composition and additive structure
-of `C`, and `a : k` acts on a morphism as `γ.symm a` acts in `C`. So the identity on morphisms,
-`TauCeti.Conjugate.homEquiv`, carries `a • f` to `γ a • f`: it is `γ`-semilinear
-(`TauCeti.Conjugate.homEquiv_smul`), and a scalar `a` read in `C` is read as `γ a` in the
-conjugate.
+**conjugate** `TauCeti.CategoryTheory.Conjugate γ C` has the objects, morphisms, composition and
+additive structure of `C`, and `a : k` acts on a morphism as `γ.symm a` acts in `C`. So the
+identity on morphisms, `TauCeti.CategoryTheory.Conjugate.homEquiv`, carries `a • f` to `γ a • f`:
+it is `γ`-semilinear (`TauCeti.CategoryTheory.Conjugate.homEquiv_smul`), and a scalar `a` read in
+`C` is read as `γ a` in the conjugate.
 
 The conjugate is the basic construction of the Galois conjugation of fusion categories: for an
 automorphism `γ` of the field of scalars, the conjugate of a fusion category has the same fusion
@@ -23,30 +23,37 @@ rules, while its dimensions are read through `γ`. The Galois conjugates of the 
 Yang–Lee categories are the standard example.
 
 The conjugate is a type synonym of `C`, so that the two linear structures are never instances on
-the same type. For commutative `k`, the extension of scalars `TauCeti.LinearScalarExtension` along
-`γ` describes the same category up to equivalence, with morphisms `k ⊗[k] (X ⟶ Y)`; the conjugate
-keeps the morphisms of `C` themselves, so that the monoidal, braided and rigid structures of `C`
-are its own.
+the same type. Objects pass between `C` and its conjugate by `TauCeti.CategoryTheory.Conjugate.of`
+and `TauCeti.CategoryTheory.Conjugate.unof`, and `TauCeti.CategoryTheory.Conjugate.rec` reduces a
+statement about an object of the conjugate to one about `of X`. For commutative `k`, the extension
+of scalars `TauCeti.LinearScalarExtension` along `γ` describes the same category up to
+equivalence, with morphisms `k ⊗[k] (X ⟶ Y)`; the conjugate keeps the morphisms of `C` themselves,
+so that the monoidal, braided and rigid structures of `C` are its own.
 
-The identity is an additive equivalence `TauCeti.Conjugate.equivalence` from `C` to its conjugate,
-which is not linear in general. Conjugation is compatible with composition of automorphisms:
-`TauCeti.Conjugate.reflEquivalence` and `TauCeti.Conjugate.transEquivalence` are `k`-linear
-equivalences `C^id ≌ C` and `(C^γ)^δ ≌ C^(δγ)`, the identity on objects and morphisms. It is also
-functorial: a functor `F`, a natural transformation `α` and an equivalence `e` have conjugates
-`F.conjugate γ`, `α.conjugate γ` and `e.conjugate γ`, with the same components, and the
-conjugate of a `k`-linear functor is `k`-linear.
+The identity is an additive equivalence `TauCeti.CategoryTheory.Conjugate.equivalence` from `C` to
+its conjugate, which is not linear in general. Conjugation is compatible with composition of
+automorphisms: `TauCeti.CategoryTheory.Conjugate.reflEquivalence` and
+`TauCeti.CategoryTheory.Conjugate.transEquivalence` are `k`-linear equivalences `C^id ≌ C` and
+`(C^γ)^δ ≌ C^(δγ)`, the identity on objects and morphisms. It is also functorial: a functor `F`, a
+natural transformation `α` and an equivalence `e` have conjugates `F.conjugate γ`, `α.conjugate γ`
+and `e.conjugate γ`, with the same components, and the conjugate of a `k`-linear functor is
+`k`-linear.
 
 The monoidal, braided and rigid structures of the conjugate are in
 `TauCeti/CategoryTheory/Linear/Conjugate/Monoidal.lean`.
 
 ## Main definitions
 
-* `TauCeti.Conjugate γ C`: the conjugate category, with its `Preadditive` and `Linear k` instances.
-* `TauCeti.Conjugate.homEquiv`: the identity on morphisms, a `γ`-semilinear additive equivalence.
-* `TauCeti.Conjugate.equivalence`: the identity equivalence `C ≌ Conjugate γ C`.
-* `TauCeti.Conjugate.reflEquivalence`, `TauCeti.Conjugate.transEquivalence`: the linear
-  equivalences `Conjugate (RingEquiv.refl k) C ≌ C` and
-  `Conjugate δ (Conjugate γ C) ≌ Conjugate (γ.trans δ) C`.
+* `TauCeti.CategoryTheory.Conjugate γ C`: the conjugate category, with its `Preadditive` and
+  `Linear k` instances.
+* `TauCeti.CategoryTheory.Conjugate.of`, `TauCeti.CategoryTheory.Conjugate.unof`: the passage of
+  objects between `C` and its conjugate.
+* `TauCeti.CategoryTheory.Conjugate.homEquiv`: the identity on morphisms, an equivalence that is
+  additive and `γ`-semilinear.
+* `TauCeti.CategoryTheory.Conjugate.equivalence`: the identity equivalence `C ≌ Conjugate γ C`.
+* `TauCeti.CategoryTheory.Conjugate.reflEquivalence`,
+  `TauCeti.CategoryTheory.Conjugate.transEquivalence`: the linear equivalences
+  `Conjugate (RingEquiv.refl k) C ≌ C` and `Conjugate δ (Conjugate γ C) ≌ Conjugate (γ.trans δ) C`.
 * `CategoryTheory.Functor.conjugate`, `CategoryTheory.NatTrans.conjugate`,
   `CategoryTheory.Equivalence.conjugate`: conjugation of functors, natural transformations and
   equivalences.
@@ -63,11 +70,11 @@ open CategoryTheory
 
 universe w v₁ v₂ v₃ u₁ u₂ u₃
 
-namespace TauCeti
+namespace TauCeti.CategoryTheory
 
 /-- The **conjugate** of a category `C` along a ring automorphism `γ` of the scalars: a type
 synonym of `C`. When `C` is `k`-linear, `a : k` acts on the morphisms of the conjugate as
-`γ.symm a` acts in `C` (`TauCeti.Conjugate.homEquiv_smul`). -/
+`γ.symm a` acts in `C` (`TauCeti.CategoryTheory.Conjugate.homEquiv_smul`). -/
 -- The body is exposed: the structures of the conjugate are those of `C`, transported by
 -- `inferInstanceAs`, and their characterizing lemmas hold by `rfl` in importing modules.
 @[expose]
@@ -77,18 +84,46 @@ namespace Conjugate
 
 variable {k : Type w} [Semiring k] (γ δ : k ≃+* k)
 
-section Category
+section Objects
 
-variable (C : Type u₁) [Category.{v₁} C]
+variable (C : Type u₁)
 
 /-- An object of `C`, as an object of the conjugate. -/
 @[expose] def of (X : C) : Conjugate γ C := X
 
+/-- An object of the conjugate, as an object of `C`. -/
+@[expose] def unof (X : Conjugate γ C) : C := X
+
+@[simp]
+theorem unof_of (X : C) : unof γ C (of γ C X) = X := (rfl)
+
+@[simp]
+theorem of_unof (X : Conjugate γ C) : of γ C (unof γ C X) = X := (rfl)
+
+/-- To prove a statement about every object of the conjugate, it suffices to prove it for the
+objects `of γ C X`. -/
+@[elab_as_elim]
+protected def rec {motive : Conjugate γ C → Sort*} (of : ∀ X : C, motive (of γ C X))
+    (X : Conjugate γ C) : motive X :=
+  of (unof γ C X)
+
+end Objects
+
+section Category
+
+variable (C : Type u₁) [Category.{v₁} C]
+
 instance : Category.{v₁} (Conjugate γ C) := inferInstanceAs (Category.{v₁} C)
 
+/-- The identity on morphisms, from `C` to its conjugate. When `C` is preadditive it is additive
+(`TauCeti.CategoryTheory.Conjugate.homEquiv_add`), and when `C` is `k`-linear it is
+`γ`-semilinear (`TauCeti.CategoryTheory.Conjugate.homEquiv_smul`). -/
+def homEquiv (X Y : C) : (X ⟶ Y) ≃ (of γ C X ⟶ of γ C Y) := Equiv.refl (X ⟶ Y)
+
 /-- The identity equivalence from `C` to its conjugate: the identity on objects and morphisms. It
-is additive, and `γ`-semilinear on morphisms (`TauCeti.Conjugate.equivalence_functor_map` and
-`TauCeti.Conjugate.homEquiv_smul`), so in general not `k`-linear. -/
+is additive, and `γ`-semilinear on morphisms
+(`TauCeti.CategoryTheory.Conjugate.equivalence_functor_map` and
+`TauCeti.CategoryTheory.Conjugate.homEquiv_smul`), so in general not `k`-linear. -/
 @[expose] def equivalence : C ≌ Conjugate γ C := CategoryTheory.Equivalence.refl (C := C)
 
 @[simp]
@@ -108,28 +143,17 @@ theorem equivalence_counitIso_hom_app (X : C) :
     (equivalence γ C).counitIso.hom.app (of γ C X) = 𝟙 (of γ C X) :=
   (rfl)
 
-end Category
-
-section Preadditive
-
-variable (C : Type u₁) [Category.{v₁} C] [Preadditive C]
-
-instance : Preadditive (Conjugate γ C) := inferInstanceAs (Preadditive C)
-
-/-- The identity on morphisms, from `C` to its conjugate, as an additive equivalence. When `C` is
-`k`-linear it is `γ`-semilinear (`TauCeti.Conjugate.homEquiv_smul`). -/
-@[expose] def homEquiv (X Y : C) : (X ⟶ Y) ≃+ (of γ C X ⟶ of γ C Y) := AddEquiv.refl (X ⟶ Y)
-
 variable {C}
 
-/-- The identity functor to the conjugate acts on morphisms by `TauCeti.Conjugate.homEquiv`. -/
+/-- The identity functor to the conjugate acts on morphisms by
+`TauCeti.CategoryTheory.Conjugate.homEquiv`. -/
 @[simp]
 theorem equivalence_functor_map {X Y : C} (f : X ⟶ Y) :
     (equivalence γ C).functor.map f = homEquiv γ C X Y f :=
   (rfl)
 
 /-- The identity functor from the conjugate acts on morphisms by the inverse of
-`TauCeti.Conjugate.homEquiv`. -/
+`TauCeti.CategoryTheory.Conjugate.homEquiv`. -/
 @[simp]
 theorem equivalence_inverse_map {X Y : C} (f : of γ C X ⟶ of γ C Y) :
     (equivalence γ C).inverse.map f = (homEquiv γ C X Y).symm f :=
@@ -149,6 +173,28 @@ theorem homEquiv_symm_id (X : C) : (homEquiv γ C X X).symm (𝟙 (of γ C X)) =
 @[simp]
 theorem homEquiv_symm_comp {X Y Z : C} (f : of γ C X ⟶ of γ C Y) (g : of γ C Y ⟶ of γ C Z) :
     (homEquiv γ C X Z).symm (f ≫ g) = (homEquiv γ C X Y).symm f ≫ (homEquiv γ C Y Z).symm g :=
+  (rfl)
+
+end Category
+
+section Preadditive
+
+variable (C : Type u₁) [Category.{v₁} C] [Preadditive C]
+
+instance : Preadditive (Conjugate γ C) := inferInstanceAs (Preadditive C)
+
+variable {C}
+
+/-- The identity on morphisms to the conjugate is additive. -/
+@[simp]
+theorem homEquiv_add {X Y : C} (f g : X ⟶ Y) :
+    homEquiv γ C X Y (f + g) = homEquiv γ C X Y f + homEquiv γ C X Y g :=
+  (rfl)
+
+/-- The identity on morphisms from the conjugate is additive. -/
+@[simp]
+theorem homEquiv_symm_add {X Y : C} (f g : of γ C X ⟶ of γ C Y) :
+    (homEquiv γ C X Y).symm (f + g) = (homEquiv γ C X Y).symm f + (homEquiv γ C X Y).symm g :=
   (rfl)
 
 instance : (equivalence γ C).functor.Additive where
@@ -178,11 +224,13 @@ theorem smul_homEquiv {X Y : C} (a : k) (f : X ⟶ Y) :
 
 /-- The identity on morphisms is `γ`-semilinear: `a • f` in `C` is `γ a • f` in the conjugate.
 This fixes the direction of conjugation. -/
+@[simp]
 theorem homEquiv_smul {X Y : C} (a : k) (f : X ⟶ Y) :
     homEquiv γ C X Y (a • f) = γ a • homEquiv γ C X Y f := by
   rw [smul_homEquiv, γ.symm_apply_apply]
 
 /-- The inverse of the identity on morphisms is `γ.symm`-semilinear. -/
+@[simp]
 theorem homEquiv_symm_smul {X Y : C} (a : k) (f : of γ C X ⟶ of γ C Y) :
     (homEquiv γ C X Y).symm (a • f) = γ.symm a • (homEquiv γ C X Y).symm f :=
   (rfl)
@@ -223,8 +271,6 @@ theorem transEquivalence_inverse_obj (X : C) :
     (transEquivalence γ δ C).inverse.obj (of (γ.trans δ) C X) = of δ (Conjugate γ C) (of γ C X) :=
   (rfl)
 
-variable [Preadditive C]
-
 @[simp]
 theorem reflEquivalence_functor_map {X Y : C} (f : X ⟶ Y) :
     (reflEquivalence C).functor.map (homEquiv (RingEquiv.refl k) C X Y f) = f :=
@@ -248,7 +294,7 @@ theorem transEquivalence_inverse_map {X Y : C} (f : X ⟶ Y) :
       homEquiv δ (Conjugate γ C) (of γ C X) (of γ C Y) (homEquiv γ C X Y f) :=
   (rfl)
 
-variable [Linear k C]
+variable [Preadditive C] [Linear k C]
 
 instance : (reflEquivalence (k := k) C).functor.Linear k where
   map_smul _ _ := (rfl)
@@ -266,11 +312,11 @@ end Equivalences
 
 end Conjugate
 
-end TauCeti
+end TauCeti.CategoryTheory
 
 namespace CategoryTheory
 
-open TauCeti
+open TauCeti.CategoryTheory
 
 variable {k : Type w} [Semiring k]
   {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] {E : Type u₃} [Category.{v₃} E]
@@ -287,8 +333,7 @@ theorem conjugate_obj (F : C ⥤ D) (γ : k ≃+* k) (X : C) :
   (rfl)
 
 @[simp]
-theorem conjugate_map [Preadditive C] [Preadditive D] (F : C ⥤ D) (γ : k ≃+* k) {X Y : C}
-    (f : X ⟶ Y) :
+theorem conjugate_map (F : C ⥤ D) (γ : k ≃+* k) {X Y : C} (f : X ⟶ Y) :
     (F.conjugate γ).map (Conjugate.homEquiv γ C X Y f) =
       Conjugate.homEquiv γ D (F.obj X) (F.obj Y) (F.map f) :=
   (rfl)
@@ -328,7 +373,7 @@ the conjugate functors. -/
   α
 
 @[simp]
-theorem conjugate_app [Preadditive D] {F G : C ⥤ D} (α : F ⟶ G) (γ : k ≃+* k) (X : C) :
+theorem conjugate_app {F G : C ⥤ D} (α : F ⟶ G) (γ : k ≃+* k) (X : C) :
     (conjugate α γ).app (Conjugate.of γ C X) =
       Conjugate.homEquiv γ D (F.obj X) (G.obj X) (α.app X) :=
   (rfl)
