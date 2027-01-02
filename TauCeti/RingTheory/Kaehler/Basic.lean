@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 
 /-!
@@ -27,6 +28,8 @@ along derivations of `S`):
   `Ω[S⁄R]`.
 * `TauCeti.KaehlerDifferential.span_image_D_eq_top_of_adjoin_eq_top`: the differentials of a set
   of `R`-algebra generators of `S` span `Ω[S⁄R]`.
+* `TauCeti.KaehlerDifferential.subsingleton_exteriorPower_of_adjoin_eq_top`: if `S` is generated
+  by fewer than `n` elements as an `R`-algebra, then `⋀ⁿ Ω[S⁄R] = 0`.
 * `TauCeti.KaehlerDifferential.map_eq_zero_of_mem_kerTotal`: proves an additive map on `S →₀ S`
   vanishes on `KaehlerDifferential.kerTotal R S` from vanishing on its three defining relation
   families and closure under `S`-scalar multiplication on
@@ -107,6 +110,15 @@ theorem span_image_D_eq_top_of_adjoin_eq_top {R S : Type*} [CommRing R] [CommRin
   | mul x y _ _ hx hy =>
     rw [SetLike.mem_coe, Derivation.leibniz]
     exact add_mem (Submodule.smul_mem _ _ hy) (Submodule.smul_mem _ _ hx)
+
+/-- If a finite set `s` with fewer than `n` elements generates `S` as an `R`-algebra, then
+`⋀ⁿ Ω[S⁄R] = 0`, since `Ω[S⁄R]` is spanned by the differentials of the elements of `s`. -/
+theorem subsingleton_exteriorPower_of_adjoin_eq_top {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {s : Set S} [Finite s] (hs : Algebra.adjoin R s = ⊤) {n : ℕ}
+    (hn : Nat.card s < n) : Subsingleton (⋀[S]^n (_root_.KaehlerDifferential R S)) :=
+  exteriorPower.subsingleton_of_span_eq_top_of_card_lt
+    (fun x : s ↦ _root_.KaehlerDifferential.D R S x)
+    (by rw [← span_image_D_eq_top_of_adjoin_eq_top hs, Set.image_eq_range]) n hn
 
 /-- **Generator criterion for vanishing on `KaehlerDifferential.kerTotal R S`**: an additive map
 `f : (S →₀ S) → M` vanishes on `KaehlerDifferential.kerTotal R S` if it annihilates the three
