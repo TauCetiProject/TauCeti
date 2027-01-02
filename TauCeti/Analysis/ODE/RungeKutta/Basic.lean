@@ -371,9 +371,10 @@ theorem stages_of_forall_eq (hf : ∀ r u v, f r u = f r v) :
   stages_eq_of_isStage ((isStage_iff_of_forall_eq hf).2 rfl) fun _ ↦ (isStage_iff_of_forall_eq hf).1
 
 /-- **Runge–Kutta methods as quadrature rules.** If the field does not depend on the state, the
-increment is the normalized quadrature sum `∑ i, b i • f (t + c i h)`, and `h` times the increment
-approximates the integral of the field over the step from `t` to `t + h`. The matrix of the tableau
-plays no role. -/
+increment is the sum `∑ i, b i • f (t + c i h)`: one step adds to the state `h` times this sum, the
+quadrature rule on `[t, t + h]` with weights `b` and nodes `c`. The matrix of the tableau plays no
+role. The identity holds for all weights; consistency with the field needs `∑ i, b i = 1` or `f = 0`
+(`TauCeti.ButcherTableau.forall_increment_zero_right_eq_iff`). -/
 theorem increment_of_forall_eq (hf : ∀ r u v, f r u = f r v) :
     T.increment f t y h = ∑ i, T.b i • f (t + T.c i * h) y := by
   rw [increment_def, stages_of_forall_eq hf]

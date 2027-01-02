@@ -26,8 +26,9 @@ through the defect alone. For `p ≥ 1` and `y₀ = y t₀` the bound therefore 
 ## Main results
 
 * `TauCeti.norm_sub_oneStepSeq_le`: the convergence theorem on meshes with variable steps.
-* `TauCeti.norm_sub_oneStepSeq_eq_gronwallBound`: this bound is an equality on uniform meshes if the
-  increment function does not depend on the state and the defect is `s ^ (p + 1) • v`.
+* `TauCeti.norm_sub_oneStepSeq_eq_gronwallBound`: this bound, with `L = 0` and `C = ‖v‖`, is an
+  equality on uniform meshes with step `η ≥ 0` and exact initial value `y₀ = y t₀`, if the increment
+  function does not depend on the state and the defect is `s ^ (p + 1) • v` at every time.
 * `TauCeti.norm_sub_le_gronwallBound_of_perturbed_oneStep_of_defect_le`: the same bound for a
   numerical solution perturbed by at most `ε` in each step, with `n ε` added to the initial
   error.
