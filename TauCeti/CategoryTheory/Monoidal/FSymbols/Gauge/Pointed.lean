@@ -12,12 +12,14 @@ import TauCeti.LinearAlgebra.Matrix.Subsingleton
 /-!
 # Gauges of pointed F-symbols
 
-For the group fusion rules of a finite monoid `M`, every fusion space has dimension at most one, so
-a gauge is given by one unit `u g h` for each product `g * h`. It multiplies the only entry of the
-F-matrix of `g, h, l` by `u(g, h) * u(g * h, l) * u(h, l)⁻¹ * u(g, h * l)⁻¹`.
+For the group fusion rules of a finite set `M` with a unital multiplication, every fusion space has
+dimension at most one, so a gauge is given by one unit `u g h` for each product `g * h`. It
+multiplies the only entry of the F-matrix of `g, h, l` by
+`u(g, h) * u(g * h, l) * u(h, l)⁻¹ * u(g, h * l)⁻¹`.
 
-Let `w(g, h, l)` be these entries. If `a ^ n = 1`, the product `∏ j < n, w(a, a ^ j, a)` does not
-change under a gauge, and a relabeling `σ` moves it from `a` to `σ a`.
+Let `M` be a finite monoid, and `w(g, h, l)` these entries. If `a ^ n = 1`, the product
+`∏ j < n, w(a, a ^ j, a)` does not change under a gauge, and a relabeling `σ` moves it
+from `a` to `σ a`.
 
 ## Main results
 
@@ -64,9 +66,9 @@ theorem exists_units_change_ofMul [MulOneClass M] (g : (FusionRules.ofMul M).gau
   push_cast
   ring
 
-/-- A gauge of the group fusion rules of a monoid acts on the F-symbols through one unit `u g h` for
-each product `g * h`. -/
-theorem exists_units_smul_F_ofMul [Monoid M] (g : (FusionRules.ofMul M).gaugeGroup R) :
+/-- A gauge of the group fusion rules acts on the F-symbols through one unit `u g h` for each
+product `g * h`. The multiplication need not be associative. -/
+theorem exists_units_smul_F_ofMul [MulOneClass M] (g : (FusionRules.ofMul M).gaugeGroup R) :
     ∃ u : M → M → Rˣ, ∀ (P : FSymbols R (FusionRules.ofMul M)) (a b c d : M)
       (x : (FusionRules.ofMul M).Left a b c d) (y : (FusionRules.ofMul M).Right a b c d),
       (g • P).F a b c d x y =
@@ -82,9 +84,9 @@ variable {M : Type u} [Monoid M] [Fintype M] [DecidableEq M]
   {M' : Type u'} [Monoid M'] [Fintype M'] [DecidableEq M']
 
 /-- **A gauge invariant of pointed F-symbols.** Let `P` and `P'` be F-symbols of the group fusion
-rules of two monoids, with entries `w` and `w'`. If a relabeling `σ` and a gauge carry `P` to `P'`,
-then for every `a` with `a ^ n = 1` the products `∏ j < n, w(a, a ^ j, a)` of `P` at `a` and of
-`P'` at `σ a` agree. -/
+rules of two finite monoids, with entries `w` and `w'`. If a relabeling `σ` and a gauge carry `P` to
+`P'`, then for every `a` with `a ^ n = 1` the products `∏ j < n, w(a, a ^ j, a)` of `P` at `a` and
+of `P'` at `σ a` agree. -/
 theorem prod_range_eq_of_eq_smul_reindex {P : FSymbols R (FusionRules.ofMul M)}
     {P' : FSymbols R (FusionRules.ofMul M')} {w : M → M → M → R} {w' : M' → M' → M' → R}
     (hw : ∀ a b c d x y, P.F a b c d x y = w a b c)

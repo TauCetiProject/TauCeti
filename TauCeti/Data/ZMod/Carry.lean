@@ -11,14 +11,15 @@ import TauCeti.Data.Nat.Carry
 /-!
 # Carries in the addition of representatives modulo `n`
 
-The carry of `a b : ZMod n` is `(a.val + b.val) / n`, for the representatives `a.val` and `b.val` in
-`[0, n)`. It is `1` if the sum of the representatives is at least `n`, and `0` otherwise. The carry
-is a `2`-cocycle with values in the natural numbers.
+The carry of `a b : ZMod n` is `(a.val + b.val) / n`. For `n > 0` the representatives `a.val` and
+`b.val` lie in `[0, n)`, and the carry is `1` if their sum is at least `n`, and `0` otherwise. For
+`n = 0`, where `a.val` is the absolute value of an integer, all carries are `0`. In both cases the
+carry is a `2`-cocycle with values in the natural numbers.
 
 ## Main results
 
-* `ZMod.mul_carry_add_val`: the sum of two representatives is the representative of the sum plus
-  `n` times the carry.
+* `ZMod.mul_carry_add_val`: for `n > 0` the sum of two representatives is the representative of
+  the sum plus `n` times the carry.
 * `ZMod.carry_add_carry`: the two ways to associate `a + b + c` produce the same number of carries.
 -/
 
@@ -28,7 +29,8 @@ namespace ZMod
 
 variable {n : ℕ}
 
-/-- The sum of two representatives is the representative of the sum plus `n` times the carry. -/
+/-- For `n > 0` the sum of two representatives is the representative of the sum plus `n` times the
+carry. -/
 theorem mul_carry_add_val [NeZero n] (a b : ZMod n) :
     n * ((a.val + b.val) / n) + (a + b).val = a.val + b.val := by
   rw [val_add, Nat.div_add_mod]
