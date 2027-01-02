@@ -19,8 +19,9 @@ The projective valence formula sums over translation orbits on the cosets of `±
 The compactified quotient indexes its boundary by cusp orbits of the image of
 `H` in `PSL(2, ℝ)`. The equivalence `Subgroup.cuspTranslationOrbitEquivCuspOrbit`
 matches these conventions, sending the coset of `γ⁻¹` to the cusp of `γ ∞`.
-Its width is the signed width, so the geometric order uses the parameter of twice
-that width when the translation of signed width lifts only with negative sign.
+For signed width `h`, the geometric order is half the exponent in `q_{2h}`.
+At a regular cusp this equals the exponent in `q_h`. A nonintegral order can
+occur only at an irregular cusp in odd weight.
 
 The construction follows `Subgroup.cuspOrbitsEquivCuspOrbit` on representatives.
 See Diamond and Shurman, *A First Course in Modular Forms*, §§3.2–3.3 and the
@@ -43,34 +44,23 @@ they represent the same cusp of the compactified quotient. -/
 theorem projectiveCuspTranslationOrbit_eq_iff (γ δ : SL(2, ℤ)) :
     H.projectiveCuspTranslationOrbit γ = H.projectiveCuspTranslationOrbit δ ↔
       H.cuspOrbitOfSL2Z γ = H.cuspOrbitOfSL2Z δ := by
-  rw [projectiveCuspTranslationOrbit_def, projectiveCuspTranslationOrbit_def,
-    cuspOrbitOfSL2Z_eq_iff]
   constructor
-  · intro he
+  · rw [projectiveCuspTranslationOrbit_def, projectiveCuspTranslationOrbit_def,
+      cuspOrbitOfSL2Z_eq_iff]
+    intro he
     have h := cuspOrbitOfSL2Z_inv_eq_of_cuspTranslationOrbit_mk_eq he
     rw [inv_inv, inv_inv, cuspOrbitOfSL2Z_eq_iff] at h
     obtain ⟨g, hg, hc⟩ := h
     rcases mem_adjoinNegOne_iff.mp hg with hg | hg
     · exact ⟨g, hg, hc⟩
     · exact ⟨-g, hg, by rw [mul_neg, neg_mul]; simpa using hc⟩
-  · rintro ⟨g, hg, hc⟩
-    -- Absorb the sign of the upper triangular matrix into the subgroup.
-    obtain ⟨j, hj⟩ : ∃ j : ℤ, γ * T ^ j * δ⁻¹ ∈ H.adjoinNegOne := by
-      rcases TauCeti.ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero hc with h | h
-      · refine ⟨(γ⁻¹ * g * δ) 0 1, ?_⟩
-        rw [← h, mul_assoc γ⁻¹, mul_inv_cancel_left, mul_inv_cancel_right]
-        exact H.le_adjoinNegOne hg
-      · refine ⟨-(γ⁻¹ * g * δ) 0 1, ?_⟩
-        rw [← neg_eq_iff_eq_neg.mpr h, mul_neg, neg_mul, mul_assoc γ⁻¹, mul_inv_cancel_left,
-          mul_inv_cancel_right]
-        exact mem_adjoinNegOne_iff.mpr (.inr (by simpa using hg))
-    apply Quotient.sound
-    refine MulAction.orbitRel_apply.mpr ⟨⟨_, mem_zpowers_iff.mpr ⟨j, rfl⟩⟩, ?_⟩
-    dsimp only
-    rw [Subgroup.mk_smul, MulAction.Quotient.smul_mk, smul_eq_mul, eq_comm, QuotientGroup.eq,
-      mem_subgroupOf]
-    simpa only [coe_mul, InvMemClass.coe_inv, MonoidHom.coe_rangeRestrict, coe_TSL_zpow,
-      coe_GL_eq_mapGL, map_inv, inv_inv, map_mul, mul_assoc] using mem_map_of_mem (mapGL ℝ) hj
+  · intro h
+    obtain ⟨g, hg, M, hM, rfl⟩ := H.exists_eq_mul_mul_of_cuspOrbitOfSL2Z_eq h
+    rcases TauCeti.ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero hM with h | h
+    · rw [h, projectiveCuspTranslationOrbit_mul_T_zpow,
+        H.projectiveCuspTranslationOrbit_mul_left (H.le_adjoinNegOne hg)]
+    · rw [h, mul_neg, projectiveCuspTranslationOrbit_neg, projectiveCuspTranslationOrbit_mul_T_zpow,
+        H.projectiveCuspTranslationOrbit_mul_left (H.le_adjoinNegOne hg)]
 
 /-- Translation orbits on the cosets of `±H` correspond to geometric cusps of `H`. -/
 noncomputable def cuspTranslationOrbitEquivCuspOrbit :

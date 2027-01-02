@@ -63,6 +63,8 @@ Nothing here divides by an order that could be `⊤`: each factor of a nonzero f
 
 * `TauCeti.ModularForm.CuspTranslationOrbit`: the `T`-orbits on `𝒮ℒ ⧸ 𝒢 ⊓ 𝒮ℒ` that index the
   cusp term under the full-coset convention.
+* `Subgroup.projectiveCuspTranslationOrbit`: the orbit of the coset of `γ⁻¹` modulo `±H`
+  representing `γ ∞` in the projective valence formula.
 * `TauCeti.ModularForm.cuspTranslationOrbitWidth`: the width of a cusp translation orbit.
 * `TauCeti.ModularForm.orderAtCuspTranslationOrbit`: the vanishing order of a form at a cusp
   translation orbit, read in that orbit's width.
@@ -150,7 +152,8 @@ open Matrix.SpecialLinearGroup TauCeti.ModularForm
 
 variable (H : Subgroup SL(2, ℤ))
 
-/-- The translation orbit used by the projective norm formula at `γ ∞`. -/
+/-- The `T`-orbit of the coset of `γ⁻¹` in `𝒮ℒ ⧸ ±H` representing the cusp `γ ∞`.
+These orbits index the cusp sum in the projective valence formula. -/
 noncomputable def projectiveCuspTranslationOrbit (γ : SL(2, ℤ)) :
     CuspTranslationOrbit (H.adjoinNegOne.map (mapGL ℝ)) :=
   ⟦(QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹) :
@@ -191,8 +194,7 @@ theorem projectiveCuspTranslationOrbit_mul_T_zpow (γ : SL(2, ℤ)) (j : ℤ) :
   refine orbitRel_apply.mpr ⟨⟨_, mem_zpowers_iff.mpr ⟨-j, rfl⟩⟩, ?_⟩
   dsimp only
   rw [Subgroup.mk_smul, MulAction.Quotient.smul_mk, smul_eq_mul, mul_inv_rev,
-    map_mul, ← zpow_neg, map_zpow]
-  rfl
+    map_mul, ← zpow_neg, map_zpow, TSL]
 
 end Subgroup
 
