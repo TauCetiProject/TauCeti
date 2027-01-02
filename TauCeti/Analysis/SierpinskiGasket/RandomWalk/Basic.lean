@@ -27,7 +27,9 @@ paths `ℕ → V_n`. Almost every path moves along an edge at every step
 The vertices of level `m ≤ n` are vertices of level `n`. They form the set `levelSet m n`, on which
 the walk of level `n` is watched to compare it with the walk of level `m`. Watched on all the
 vertices of its own level, the walk makes its successive disjoint hits at the times `0, 1, 2, …`
-(`ae_walkLaw_disjointHits_levelSet_self`).
+(`ae_walkLaw_disjointHits_levelSet_self`). For any levels `m` and `n`, every disjoint hit of
+`V_m` by the walk of level `n` is almost surely finite
+(`ae_walkLaw_forall_disjointHits_levelSet_ne_top`).
 
 `crossingTime n ω` is the first time at which the path `ω` is at the corner `p₁` or at the corner
 `p₂`, or `⊤` if there is none. Its mean under the path law is the mean hitting time of
@@ -168,6 +170,15 @@ def levelSet (m n : ℕ) : Set ↥(vertices n) :=
 @[simp]
 theorem mem_levelSet {m n : ℕ} {y : ↥(vertices n)} :
     y ∈ levelSet m n ↔ (y : Plane) ∈ vertices m := .rfl
+
+/-- The set `levelSet m n` consists of the vertices of level `n` that lie in `V_m`. -/
+theorem levelSet_def (m n : ℕ) : levelSet m n = {y : ↥(vertices n) | (y : Plane) ∈ vertices m} :=
+  (rfl)
+
+/-- The inclusion of a vertex of level `n` into level `n + 1` lands in the points of `V_n`. -/
+theorem inclusion_mem_levelSet (x : ↥(vertices n)) :
+    inclusion (vertices_subset_vertices_succ n) x ∈ levelSet n (n + 1) :=
+  mem_levelSet.2 x.property
 
 /-- The sets `V_m`, read among the vertices of level `n`, increase with `m`. -/
 theorem monotone_levelSet (n : ℕ) : Monotone fun m ↦ levelSet m n :=

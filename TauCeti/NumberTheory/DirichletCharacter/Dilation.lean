@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 public import TauCeti.NumberTheory.DirichletCharacter.Basic
-public import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+public import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 public import TauCeti.NumberTheory.ArithmeticFunction.TwistedDivisorSum
 import TauCeti.NumberTheory.Divisors
 import TauCeti.Data.Nat.GCD
