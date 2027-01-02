@@ -235,6 +235,14 @@ theorem map_toPolynomial_contractionAddMonoidAlgebraIso_hom :
     contractionπ_contractionAddMonoidAlgebraIso_hom,
     F.whiskerLeft_toPolynomial_addMonoidAlgebraComm_hom_assoc, Functor.toPolynomial_naturality]
 
+/-- The inverse exchange of variables for the contraction turns the map `LF(R) → LF(R[X])` into the
+map induced by `F(R) → F(R[X])`. -/
+@[reassoc (attr := simp)]
+theorem toPolynomial_contractionAddMonoidAlgebraIso_inv :
+    ((contraction A).obj F).toPolynomial ≫ (contractionAddMonoidAlgebraIso F ℕ).inv =
+      (contraction A).map F.toPolynomial := by
+  rw [Iso.comp_inv_eq, map_toPolynomial_contractionAddMonoidAlgebraIso_hom]
+
 /-- The exchange of variables for the contraction turns evaluation at zero for `LF` into the map
 induced by evaluation at zero `F(R[X]) → F(R)`. -/
 @[reassoc (attr := simp)]
@@ -246,6 +254,14 @@ theorem contractionAddMonoidAlgebraIso_hom_polynomialConstantCoeff :
     F.addMonoidAlgebraComm_hom_polynomialConstantCoeff_assoc,
     contractionπ_naturality]
 
+/-- The inverse exchange of variables for the contraction turns the map induced by evaluation at zero
+`F(R[X]) → F(R)` into evaluation at zero for `LF`. -/
+@[reassoc (attr := simp)]
+theorem contractionAddMonoidAlgebraIso_inv_map_polynomialConstantCoeff :
+    (contractionAddMonoidAlgebraIso F ℕ).inv ≫ (contraction A).map F.polynomialConstantCoeff =
+      ((contraction A).obj F).polynomialConstantCoeff := by
+  rw [Iso.inv_comp_eq, contractionAddMonoidAlgebraIso_hom_polynomialConstantCoeff]
+
 end Comm
 
 /-! ### The interchange of `N` and `L` -/
@@ -253,12 +269,6 @@ end Comm
 section Interchange
 
 variable (F : RingCat.{u} ⥤ A)
-
-@[reassoc]
-private theorem toPolynomial_contractionAddMonoidAlgebraIso_inv :
-    ((contraction A).obj F).toPolynomial ≫ (contractionAddMonoidAlgebraIso F ℕ).inv =
-      (contraction A).map F.toPolynomial := by
-  rw [Iso.comp_inv_eq, map_toPolynomial_contractionAddMonoidAlgebraIso_hom]
 
 /-- **The interchange of `N` and `L`**: the contraction of `NF` is the `N`-part of `LF`. -/
 def contractionNilPartIso :
@@ -268,8 +278,7 @@ def contractionNilPartIso :
   inv := nilPartι ((contraction A).obj F) ≫ (contractionAddMonoidAlgebraIso F ℕ).inv ≫
     (contraction A).map (nilPartπ F)
   hom_inv_id := by
-    simp [nilPartπ_nilPartι_assoc, toPolynomial_contractionAddMonoidAlgebraIso_inv_assoc,
-      ← Functor.map_comp]
+    simp [nilPartπ_nilPartι_assoc, ← Functor.map_comp]
   inv_hom_id := by
     simp only [Category.assoc, ← Functor.map_comp_assoc, nilPartπ_nilPartι]
     simp

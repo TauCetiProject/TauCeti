@@ -54,7 +54,7 @@ hence at each ring.
 * `CategoryTheory.Functor.exact_contractionπ_app`: exactness of
   `F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹]) → LF(R)` at each ring `R`.
 * `CategoryTheory.Functor.isZero_nilPart_obj_iff`,
-  `CategoryTheory.Functor.isZero_contraction_obj_of_epi`: vanishing of `NF(R)` and `LF(R)` at a
+  `CategoryTheory.Functor.isZero_contraction_obj_iff`: vanishing of `NF(R)` and `LF(R)` at a
   ring `R`.
 * `CategoryTheory.Functor.nilPartπ_app_eq_zero_iff`,
   `CategoryTheory.Functor.contractionπ_app_eq_zero_iff`: for functors to abelian groups, the
@@ -505,13 +505,19 @@ theorem isZero_contraction_iff : IsZero ((contraction A).obj F) ↔ Epi (laurent
   -- By definition, `(contraction A).obj F` is the cokernel of this map.
   (Preadditive.epi_iff_isZero_cokernel (laurentSequence F).g).symm
 
+/-- At a ring `R`, `LF(R)` is zero exactly when the difference `F(R[X]) ⊞ F(R[X]) → F(R[T;T⁻¹])` of
+the two charts is an epimorphism. -/
+theorem isZero_contraction_obj_iff (R : RingCat.{u}) :
+    IsZero (((contraction A).obj F).obj R) ↔
+      Epi (biprod.desc (F.polynomialToLaurent.app R) (-F.polynomialToLaurentInv.app R)) :=
+  Iff.trans ⟨fun h ↦ h.eq_of_tgt _ _, .of_epi_eq_zero ((contractionπ F).app R)⟩
+    (exact_contractionπ_app F R).epi_f_iff.symm
+
 /-- At a ring `R`, `LF(R)` is zero if the chart `X ↦ T` already induces an epimorphism
 `F(R[X]) → F(R[T;T⁻¹])`. -/
 theorem isZero_contraction_obj_of_epi (R : RingCat.{u}) [Epi (F.polynomialToLaurent.app R)] :
     IsZero (((contraction A).obj F).obj R) :=
-  .of_epi_eq_zero ((contractionπ F).app R) <| by
-    rw [← cancel_epi (F.polynomialToLaurent.app R), ← NatTrans.comp_app,
-      polynomialToLaurent_contractionπ, NatTrans.app_zero, comp_zero]
+  (F.isZero_contraction_obj_iff R).2 (biprod.epi_desc_of_epi_left _ _)
 
 end Contraction
 
@@ -623,6 +629,15 @@ theorem contractionπ_app_eq_zero_iff (x : F.obj (laurentPolynomialFunctor.obj R
     simp
   · rintro ⟨a, b, rfl⟩
     simp
+
+/-- `LF(R)` is zero exactly when every element of `F(R[T;T⁻¹])` is a difference of elements that come
+from `F(R[X])` under the two charts. -/
+theorem subsingleton_contraction_obj_iff : Subsingleton (((contraction _).obj F).obj R) ↔
+    ∀ x : F.obj (laurentPolynomialFunctor.obj R), ∃ a b : F.obj (polynomialFunctor.obj R),
+      F.polynomialToLaurent.app R a - F.polynomialToLaurentInv.app R b = x := by
+  simp only [← contractionπ_app_eq_zero_iff]
+  refine ⟨fun _ _ ↦ Subsingleton.elim _ _, fun h ↦ subsingleton_of_forall_eq 0 ?_⟩
+  exact (F.contractionπ_app_surjective R).forall.2 h
 
 /-- If the chart `X ↦ T` already induces a surjection `F(R[X]) → F(R[T;T⁻¹])`, then `LF(R)` is
 zero. -/
