@@ -14,18 +14,21 @@ import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Functor.Natural
 /-!
 # Comparison of braided categories on generators
 
-Let `C` and `D` be braided monoidal linear categories with split simple families `S` and `T`,
-indexed by the same labels, and with fusion bases `φ` and `ψ` for the same fusion rules. Let `G` be
-a set of labels from which every label other than the unit is reachable
+Let `C` and `D` be braided monoidal categories, linear over the same commutative ring `R`. Let `S`
+and `T` be split simple families in `C` and `D`, with fusion bases `φ` and `ψ` for the same fusion
+rules. Let `G` be a set of labels from which every label other than the unit is reachable
 (`TauCeti.FusionRules.reach`). If the F-matrices `F^{abv}_d` with `v ∈ G` and the R-matrices
-`R^{vw}_c` with `v, w ∈ G` are the same for `φ` and `ψ`, then there is a linear braided equivalence
-`C ≌ D` that carries `φ` to `ψ`. In particular it sends `S a` to an object isomorphic to `T a`.
+`R^{vw}_c` with `v, w ∈ G` are the same for `φ` and `ψ`, then there is an `R`-linear braided
+equivalence `C ≌ D` that carries `φ` to `ψ`. In particular it sends `S a` to an object isomorphic to
+`T a`.
 
-The categories may be linear over different rings. For a ring homomorphism `σ` and F- and R-symbols
-`P` and `Q` over its source, suppose that the matrices of `ψ` on generators are the images under `σ`
-of those of `P` and `Q`. Then all F- and R-matrices of `ψ` are
-(`TauCeti.FusionBasis.symbols_eq_map_of_generators`), and `D` is equivalent to the model of
-`P.map σ`, braided by `Q.map σ`.
+There is also a version for symbols over another ring. Let `D` be linear over a commutative ring
+`R'`, let `σ : R →+* R'` be a ring homomorphism, and let `P` and `Q` be F- and R-symbols over `R`.
+If the matrices of `ψ` on generators are the images under `σ` of those of `P` and `Q`, then all
+F- and R-matrices of `ψ` are (`TauCeti.FusionBasis.symbols_eq_map_of_generators`), and there is an
+`R'`-linear braided equivalence from the model of `P.map σ`, braided by `Q.map σ`, to `D`. Both of
+these categories are linear over the target ring `R'`. The comparison of `C` and `D` follows by
+taking the identity of `R` for `σ`: both are equivalent to the model of the symbols of `φ`.
 
 Agreement of all F- and R-matrices follows from `TauCeti.FSymbols.ext_of_generators_third` and
 `TauCeti.RSymbols.ext_of_generators`. The equivalences are then given by reconstruction
@@ -66,9 +69,9 @@ variable [CommSemiring R] {R' : Type v'} [CommRing R'] {D : Type w'} [Category.{
 
 /-- **Comparison with base-changed symbols on generators.** Let every label other than the unit be
 reachable from `G`. If the matrices `F^{abv}_d` and `R^{vw}_c` of the fusion basis `ψ` with
-`v, w ∈ G` are the images under `σ` of those of `P` and `Q`, then there is a linear braided
-equivalence from the model of `P.map σ`, braided by `Q.map σ`, that carries the standard fusion
-basis to `ψ`. In particular it sends `simple a` to an object isomorphic to `T a`. -/
+`v, w ∈ G` are the images under `σ` of those of `P` and `Q`, then there is an `R'`-linear braided
+equivalence from the model of `P.map σ`, braided by `Q.map σ`, to `D` that carries the standard
+fusion basis to `ψ`. In particular it sends `simple a` to an object isomorphic to `T a`. -/
 theorem exists_braidedEquivalence_map_of_generators (hG : ∀ a, a ≠ N.unit → a ∈ N.reach G)
     (hF : ∀ a b d, ∀ v ∈ G, (ψ.fSymbols hT).F a b v d = (P.F a b v d).map σ)
     (hR : ∀ v ∈ G, ∀ w ∈ G, ∀ c, (ψ.rSymbols hT).R v w c = (Q.R v w c).map σ) :
@@ -93,12 +96,13 @@ variable [CommRing R]
   [MonoidalCategory D] [BraidedCategory D] [MonoidalPreadditive D] [MonoidalLinear R D]
   {S : ι → C} {T : ι → D}
 
-/-- **Comparison of braided categories on generators.** Let `φ` and `ψ` be fusion bases of split
+/-- **Comparison of braided categories on generators.** Let `C` and `D` be braided monoidal
+categories, linear over the same commutative ring `R`. Let `φ` and `ψ` be fusion bases of split
 simple families `S` in `C` and `T` in `D`. Let `P`, `Q` be the F- and R-symbols of `φ` and `P'`,
 `Q'` those of `ψ`, given by their defining equations. Let every label other than the unit be
-reachable from `G`. If `F^{abv}_d` for `v ∈ G` and `R^{vw}_c` for `v, w ∈ G` agree, then there is a
-linear braided equivalence `C ≌ D` that carries `φ` to `ψ`. In particular it sends `S a` to an
-object isomorphic to `T a`. -/
+reachable from `G`. If `F^{abv}_d` for `v ∈ G` and `R^{vw}_c` for `v, w ∈ G` agree, then there is
+an `R`-linear braided equivalence `C ≌ D` that carries `φ` to `ψ`. In particular it sends `S a` to
+an object isomorphic to `T a`. -/
 theorem exists_braidedEquivalence_of_generators (φ : FusionBasis R S N)
     (hS : IsSplitSimpleFamily R S) (ψ : FusionBasis R T N) (hT : IsSplitSimpleFamily R T)
     {P P' : FSymbols R N} (Q : RSymbols P) (Q' : RSymbols P')
@@ -115,13 +119,16 @@ theorem exists_braidedEquivalence_of_generators (φ : FusionBasis R S N)
     (hR : ∀ v ∈ G, ∀ w ∈ G, ∀ c, Q'.R v w c = Q.R v w c) :
     ∃ (E : C ≌ D) (_ : E.functor.Braided) (_ : E.functor.Additive) (_ : E.functor.Linear R)
       (e : ∀ a, E.functor.obj (S a) ≅ T a), (φ.map E.functor).congrIso e = ψ := by
-  obtain rfl : P' = P := FSymbols.ext_of_generators_third G hG hF
-  obtain rfl : Q' = Q := RSymbols.ext_of_generators hG hG fun v hv w hw ↦ funext (hR v hv w hw)
-  let := Q'.braidedCategory
-  obtain ⟨E₁, _, _, _, e₁, h₁⟩ :=
-    φ.exists_braidedEquivalence_model hS (φ.eq_fSymbols_of_left_eq hS hP).symm Q' hQ
-  obtain ⟨E₂, _, _, _, e₂, h₂⟩ :=
-    ψ.exists_braidedEquivalence_model hT (ψ.eq_fSymbols_of_left_eq hT hP').symm Q' hQ'
+  obtain rfl := φ.eq_fSymbols_of_left_eq hS hP
+  obtain rfl := φ.eq_rSymbols_of_basis_eq hS hQ
+  obtain rfl := ψ.eq_fSymbols_of_left_eq hT hP'
+  obtain rfl := ψ.eq_rSymbols_of_basis_eq hT hQ'
+  -- Both categories are equivalent to the model of the symbols of `φ`, mapped by the identity.
+  let := ((φ.rSymbols hS).map (RingHom.id R)).braidedCategory
+  obtain ⟨E₁, _, _, _, e₁, h₁⟩ := φ.exists_braidedEquivalence_map_of_generators hS (φ.rSymbols hS)
+    (RingHom.id R) hG (by simp) (by simp)
+  obtain ⟨E₂, _, _, _, e₂, h₂⟩ := ψ.exists_braidedEquivalence_map_of_generators hT (φ.rSymbols hS)
+    (RingHom.id R) hG (by simpa using hF) (by simpa using hR)
   let : E₁.inverse.Braided := E₁.inverseBraided
   -- The monoidal structure of `E₁.inverseBraided` is `E₁.inverseMonoidal` by definition.
   have : E₁.IsMonoidal :=

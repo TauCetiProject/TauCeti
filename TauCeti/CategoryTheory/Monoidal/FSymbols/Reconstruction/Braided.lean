@@ -164,8 +164,7 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommRing R] {
 basis `φ` whose F-symbols are `P`, and let `Q` be R-symbols for `P` that express `φ` in the braided
 fusion basis. There is a linear braided equivalence from the model of `P`, braided by `Q`, and
 isomorphisms of the images of the simple objects with the members of `S` that carry the standard
-fusion basis to `φ`. The proof takes the reconstruction equivalence, since `Q` is the system of
-R-symbols extracted from `φ`. -/
+fusion basis to `φ`. -/
 theorem exists_braidedEquivalence_model (φ : FusionBasis R S N) (hS : IsSplitSimpleFamily R S)
     {P : FSymbols R N} (h : φ.fSymbols hS = P) (Q : RSymbols P)
     (hQ : ∀ a b c i, φ.basis a b c i =
@@ -176,6 +175,7 @@ theorem exists_braidedEquivalence_model (φ : FusionBasis R S N) (hS : IsSplitSi
       (e : ∀ a, E.functor.obj (FSymbols.Model.simple P.toPreFSymbols a) ≅ S a),
         (P.standardFusionBasis.map E.functor).congrIso e = φ := by
   subst h
+  -- `Q` is the system of R-symbols extracted from `φ`, so the reconstruction functor is braided.
   obtain rfl : Q = φ.rSymbols hS := φ.eq_rSymbols_of_basis_eq hS hQ
   -- The functor of the reconstruction equivalence unfolds to the reconstruction functor.
   exact ⟨FSymbols.Reconstruction.equivalence _ S hS,

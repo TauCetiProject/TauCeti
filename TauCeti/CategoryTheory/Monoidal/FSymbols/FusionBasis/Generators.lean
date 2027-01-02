@@ -50,6 +50,6 @@ theorem symbols_eq_map_of_generators (hG : ∀ a, a ≠ N.unit → a ∈ N.reach
   have h : ψ.fSymbols hT = P.map σ := FSymbols.ext_of_generators_third G hG fun a b d v hv ↦
     (hF a b d v hv).trans (PreFSymbols.map_F σ P.toPreFSymbols a b v d).symm
   exact ⟨h, RSymbols.R_eq_of_generators h hG hG fun v hv w hw ↦ funext fun c ↦
-    (hR v hv w hw c).trans (Q.map_R σ v w c).symm⟩
+    (hR v hv w hw c).trans (by simp)⟩
 
 end TauCeti.FusionBasis
