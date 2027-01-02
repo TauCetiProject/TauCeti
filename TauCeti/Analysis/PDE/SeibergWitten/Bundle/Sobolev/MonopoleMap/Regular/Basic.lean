@@ -24,14 +24,13 @@ is surjective on smooth sections. This file proves that the regular perturbation
 The topology is that of `H^t` on the self-dual part `η⁺`, for any `t > 2`; the statements are also
 given for families `η l` which are continuous in the parameter `l` for this topology.
 
-Regularity already excludes the wall of reducible solutions
+Regular perturbations lie off the wall of reducible solutions
 (`TauCeti.SpinCStructure.reducibleWall`): at a reducible solution `ψ = 0` the first component
-`2 div θ♯` of `ℒ` integrates to zero, so `ℒ` is never surjective there, and on a connected `X` every
-perturbation on the wall has a reducible solution. This fact is not proved here. The statements
-about the regular perturbations off the wall restate the openness results with the wall removed
-explicitly, as the wall-free regular parameters are usually written; they are not stronger.
+`2 div θ♯` of `ℒ` integrates to zero, so `ℒ` is not surjective there, and every perturbation on the
+wall has a reducible solution. So the open set of regular perturbations is the set of wall-free
+regular parameters, and the wall need not be removed from it.
 
-The proof combines two facts. Surjectivity of `ℒ` is a gauge-invariant condition on the
+The proof of openness combines two facts. Surjectivity of `ℒ` is a gauge-invariant condition on the
 configuration, which is open in the `H^t` topology: surjectivity is open among operators between
 Banach spaces, and `ℒ` depends continuously on the configuration for the operator norm
 (`TauCeti.SpinCStructure.isOpen_setOf_surjective_gaugeFixedLinearizationSection`). By compactness, a
@@ -39,8 +38,9 @@ gauge-invariant open condition holds at all solutions for an open set of paramet
 (`TauCeti.SpinCStructure.isOpen_setOf_forall_isSolution_mem`).
 
 The same argument applies to bijectivity of `ℒ`, the nondegeneracy condition under which the
-solutions are counted in expected dimension zero. The metric is fixed, and it is not proved here
-that regular perturbations exist.
+solutions are counted in expected dimension zero. The metric is fixed. The density of the regular
+perturbations off the wall is proved in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Regular.Dense`.
 
 ## Main definitions
 
@@ -48,13 +48,12 @@ that regular perturbations exist.
 
 ## Main results
 
+* `TauCeti.SpinCStructure.regularPerturbations_subset_compl_reducibleWall`: regular perturbations
+  lie off the wall.
 * `TauCeti.SpinCStructure.isOpen_setOf_mem_regularPerturbations`: for a continuous family of
   perturbations the regular parameters form an open set.
-* `TauCeti.SpinCStructure.isOpen_setOf_mem_regularPerturbations_sdiff_reducibleWall`: the same with
-  the wall removed explicitly.
-* `TauCeti.SpinCStructure.exists_isOpen_preimage_eq_regularPerturbations_sdiff_reducibleWall`: the
-  regular perturbations, with the wall removed explicitly, are given by an open condition on `η⁺` in
-  `H^t`.
+* `TauCeti.SpinCStructure.exists_isOpen_preimage_eq_regularPerturbations`: the regular perturbations
+  are given by an open condition on `η⁺` in `H^t`.
 * `TauCeti.SpinCStructure.isOpen_setOf_forall_isSolution_bijective_gaugeFixedLinearizationSection`:
   the parameters with only nondegenerate solutions form an open set.
 
@@ -125,9 +124,9 @@ variable (o hQ b ρ hρ hs) in
 `ℒ` is surjective at every smooth solution of the Seiberg–Witten equations with perturbation `η`,
 for the Levi-Civita connection.
 
-The condition is imposed at all solutions, reducible ones included. Since `ℒ` is never surjective at
-a reducible solution, whose first component `2 div θ♯` integrates to zero, on a connected `X` the
-regular perturbations lie off `TauCeti.SpinCStructure.reducibleWall`; this is not proved here. -/
+The condition is imposed at all solutions, reducible ones included. Since `ℒ` is not surjective at a
+reducible solution, the regular perturbations lie off `TauCeti.SpinCStructure.reducibleWall`
+(`TauCeti.SpinCStructure.regularPerturbations_subset_compl_reducibleWall`). -/
 def regularPerturbations : Set (SmoothForm I₀ X ℝ 2) :=
   {η | ∀ c : s.MonopoleConfiguration o hQ b ρ hρ I₀, c.IsSolution hs hLC η →
     Function.Surjective
@@ -140,6 +139,19 @@ theorem mem_regularPerturbations {η : SmoothForm I₀ X ℝ 2} :
         Function.Surjective
           (s.gaugeFixedLinearizationSection hs c.connection.isConnectionForm c.spinor) :=
   Iff.rfl
+
+/-- **Regular perturbations lie off the wall** of reducible solutions: at a reducible solution the
+gauge-fixed linearization is not surjective. -/
+theorem regularPerturbations_subset_compl_reducibleWall [Nonempty X]
+    {om : Manifold.Orientation I₀ X (Fin (2 + 2))}
+    (hom : ∀ x, OrthonormalFrameLift.fiberOrientation s
+      (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = om.orientationAt x) :
+    s.regularPerturbations o hQ b ρ hρ hs ⊆ (s.reducibleWall om : Set (SmoothForm I₀ X ℝ 2))ᶜ := by
+  intro η hη hw
+  obtain ⟨c, hc, hψ⟩ := (exists_isSolution_and_spinor_eq_zero_iff (hs := hs) (hcov := hLC)
+    (ρ := ρ) (hρ := hρ) (hQ := hQ) hom).2 hw
+  exact s.not_surjective_gaugeFixedLinearizationSection_zero hs c.connection.isConnectionForm
+    (hψ ▸ hη c hc)
 
 /-! ### Openness -/
 
@@ -197,52 +209,19 @@ theorem isOpen_setOf_mem_regularPerturbations
     fun h _ _ P₁ P₂ ↦ isOpen_setOf_surjective_gaugeFixedLinearizationSection hs P₁ P₂ h
 
 include hom in
-/-- **The regular wall-free parameters form an open set**: in the situation of
-`TauCeti.SpinCStructure.isOpen_setOf_mem_regularPerturbations`, the parameters `l` for which `η l`
-is regular and off the wall of reducible solutions form an open set. Since regular perturbations
-already lie off the wall, this restates that theorem with the wall removed explicitly. -/
-theorem isOpen_setOf_mem_regularPerturbations_sdiff_reducibleWall
-    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (ht : 2 < t)
-    {η : Λ → SmoothForm I₀ X ℝ 2} (hη : Continuous fun l ↦ P₃.ofContMDiffSection t
-      (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection (η l)))) :
-    IsOpen {l | η l ∈ s.regularPerturbations o hQ b ρ hρ hs \ s.reducibleWall om} := by
-  -- A perturbation is off the wall when all its solutions have nonzero spinor.
-  have h := isOpen_setOf_forall_isSolution_of_forall
-    (p := fun c : s.MonopoleConfiguration o hQ b ρ hρ I₀ ↦ c.spinor ≠ 0) hom P₃ h₂ ht hη
-    (fun u c hc ↦ (MonopoleConfiguration.spinor_smul_eq_zero_iff u c).not.2 hc)
-    fun _ _ _ P₁ P₂ ↦ by
-      convert (isClosed_singleton (x := 0)).isOpen_compl.preimage
-        (MonopoleConfiguration.continuous_ofContMDiffSection_spinor P₁ P₂ t) using 1
-      ext c
-      exact ((P₂.ofContMDiffSection_injective t).ne_iff' (map_zero _)).symm
-  have hw (l : Λ) : (∃ c : s.MonopoleConfiguration o hQ b ρ hρ I₀,
-      c.IsSolution hs hLC (η l) ∧ c.spinor = 0) ↔ η l ∈ s.reducibleWall om :=
-    exists_isSolution_and_spinor_eq_zero_iff hom
-  have hset : {l | η l ∈ s.regularPerturbations o hQ b ρ hρ hs \ s.reducibleWall om} =
-      {l | η l ∈ s.regularPerturbations o hQ b ρ hρ hs} ∩
-        {l | ∀ c : s.MonopoleConfiguration o hQ b ρ hρ I₀,
-          c.IsSolution hs hLC (η l) → c.spinor ≠ 0} :=
-    Set.ext fun l ↦ and_congr_right fun _ ↦ (hw l).not.symm.trans (by simp)
-  rw [hset]
-  exact (isOpen_setOf_mem_regularPerturbations hom P₃ h₂ ht hη).inter h
-
-include hom in
-/-- **The regular wall-free perturbations are open in `H^t`**, for `2 < t`: they are the smooth
-two-forms `η` whose self-dual part `η⁺` lies in an open subset of `H^t`. The wall is removed
-explicitly, although regular perturbations already lie off it. -/
-theorem exists_isOpen_preimage_eq_regularPerturbations_sdiff_reducibleWall
+/-- **The regular perturbations are open in `H^t`**, for `2 < t`: they are the smooth two-forms `η`
+whose self-dual part `η⁺` lies in an open subset of `H^t`. -/
+theorem exists_isOpen_preimage_eq_regularPerturbations
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (ht : 2 < t) :
     ∃ U : Set (P₃.sobolevSpace t), IsOpen U ∧
-      (fun η : SmoothForm I₀ X ℝ 2 ↦ P₃.ofContMDiffSection t
-        (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η))) ⁻¹' U =
-        s.regularPerturbations o hQ b ρ hρ hs \ s.reducibleWall om := by
-  let f (η : SmoothForm I₀ X ℝ 2) : P₃.sobolevSpace t := P₃.ofContMDiffSection t
-    (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection η))
+      (P₃.ofContMDiffSection t ∘ₗ s.selfDualPartSmoothForm o hQ b hs) ⁻¹' U =
+        s.regularPerturbations o hQ b ρ hρ hs := by
+  let f := P₃.ofContMDiffSection t ∘ₗ s.selfDualPartSmoothForm o hQ b hs
   -- The topology of `H^t` on the self-dual parts, in which the identity is a continuous family.
   let _ : TopologicalSpace (SmoothForm I₀ X ℝ 2) := .induced f inferInstance
   have hf : Continuous f := continuous_induced_dom
-  exact isOpen_induced_iff.1
-    (isOpen_setOf_mem_regularPerturbations_sdiff_reducibleWall (η := id) hom P₃ h₂ ht hf)
+  exact isOpen_induced_iff.1 (isOpen_setOf_mem_regularPerturbations (η := id) hom P₃ h₂ ht
+    (by simpa [f, Function.comp_def] using hf))
 
 include hom in
 /-- **Nondegeneracy of all solutions is an open condition**: in the situation of

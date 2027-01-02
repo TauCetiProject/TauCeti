@@ -11,10 +11,13 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearizati
 public import TauCeti.Geometry.Manifold.DifferentialOperator.DirectSum
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Ellipticity of the gauge-fixed linearized Seiberg–Witten equations
@@ -40,7 +43,8 @@ elliptic since `T` and `D_A⁺` are, and terms of order zero do not change the p
 the same reason, and since the Dirac operators of two connections differ in order zero, the
 linearizations at two configurations `(A, ψ)` differ by an operator of order zero. At `ψ = 0` the
 zeroth-order part vanishes, so `ℒ` is the diagonal operator `T ⊕ D_A⁺`
-(`TauCeti.SpinCStructure.gaugeFixedLinearizationSection_zero`).
+(`TauCeti.SpinCStructure.gaugeFixedLinearizationSection_zero`). On a closed manifold it is then not
+onto, since its first component `2 div θ♯` has integral zero.
 
 The sections of `Λ⁺_s` are compared with two-vectors on `B` by
 `TauCeti.SpinCStructure.selfDualTwoVector`; through it, the operator on sections is the pointwise
@@ -64,6 +68,8 @@ expression `gaugeFixedLinearization`
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply`: the value of `ℒ` at a point.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization`: the
   comparison with the pointwise expression.
+* `TauCeti.SpinCStructure.not_surjective_gaugeFixedLinearizationSection_zero`: on a closed manifold
+  `ℒ` is not onto at `ψ = 0`.
 * `TauCeti.SpinCStructure.gaugeFixedPotentialSection_add`,
   `TauCeti.SpinCStructure.gaugeFixedPotentialSection_smul`: the zeroth-order part is linear in `ψ`.
 
@@ -340,6 +346,8 @@ theorem gaugeFixedPotentialSection_zero : s.gaugeFixedPotentialSection hs (0 : �
 
 /-! ### The operator -/
 
+section SigmaCompact
+
 variable [SigmaCompactSpace B]
 
 /-- **The gauge-fixed linearization of the Seiberg–Witten equations on smooth sections**, at a
@@ -470,5 +478,37 @@ theorem gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization
     halfSpinorDiracSection_apply, halfCliffordOneFormSection_apply, gaugeFixedLinearization_apply,
     curvatureRow_apply, SeibergWitten.gaugeAdjoint_apply, diracRow_apply,
     ← ofContMDiffSection_mextDerivSection, ← hθ', hθ, hφ, SmoothBundleForm.coe_ofContMDiffSection]
+
+end SigmaCompact
+
+/-! ### Failure of surjectivity at the zero spinor -/
+
+/-- **At the zero spinor the gauge-fixed linearization is not onto** on a nonempty closed manifold:
+the first component of `ℒ(θ, φ)` is `2 div θ♯`, whose integral vanishes, so it is never the constant
+function one. -/
+theorem not_surjective_gaugeFixedLinearizationSection_zero [IB.Boundaryless] [CompactSpace B]
+    [Nonempty B] (hA' : IsConnectionForm A') :
+    ¬ Function.Surjective (s.gaugeFixedLinearizationSection hs hA' (0 : Γ(W⁺))) := by
+  intro h
+  borelize B
+  let u := ContMDiffSection.trivialConst IB B ∞ (1 : ℝ)
+  obtain ⟨σ, hσ⟩ := h (ContMDiffSection.inlLinearMap ℝ IB (ℝ × Λ⁺) S⁻ ∞
+    (Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) (s.halfSpinorBundle o hQ b ρ hρ (-1))
+    (ContMDiffSection.inlLinearMap ℝ IB ℝ Λ⁺ ∞ (Trivial B ℝ) (s.selfDualTwoFormBundle o hQ b) u))
+  have hdiv (x : B) : TauCeti.Manifold.divergence IB (RoughForm.metricDual θ[σ].val) x = 2⁻¹ := by
+    have hθ : θ[σ].val = fun y ↦ (σ y).1 := funext fun y ↦ by
+      rw [SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.fstLinearMap_apply]
+    have h := congrArg (fun v : Γ(ℝ⊕Λ⁺⊕W⁻) ↦ (v x).1.1) hσ
+    simp only [gaugeFixedLinearizationSection_apply, ContMDiffSection.inlLinearMap_apply,
+      ContMDiffSection.coe_zero, Pi.zero_apply, smul_zero, inner_zero_left, Complex.zero_re,
+      add_zero, ← hθ, u, ContMDiffSection.trivialConst_apply] at h
+    linarith
+  have hint := TauCeti.Manifold.integral_divergence_eq_zero (I := IB)
+    ((SmoothForm.contMDiff_metricDual θ[σ]).of_le (by simp)) (.of_compactSpace _)
+  simp only [hdiv] at hint
+  have := isOpenPosMeasure_riemannianVolume (I := IB) (M := B)
+  have h₀ := (continuous_const (y := (2⁻¹ : ℝ))).eq_zero_of_integral_eq_zero_of_nonneg
+    (fun _ ↦ by simp) hint
+  simpa using congrFun h₀ (Classical.arbitrary B)
 
 end TauCeti.SpinCStructure
