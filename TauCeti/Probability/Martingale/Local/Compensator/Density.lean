@@ -13,6 +13,7 @@ public import TauCeti.Probability.Process.Stieltjes.VectorMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.MeasureTheory.Integral.Bochner.Gluing
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Random
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.Stieltjes.Integral
@@ -68,14 +69,12 @@ variable {ι Ω F : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [LinearOr
 /-- **Predictable density with respect to the variation.** Let `A` be a process of finite variation
 with strongly measurable values, and let `ρ` be the Doléans measure of its variation process. Let
 `R n` be predictable sets of finite `ρ`-measure, with `R n` contained in `Iic (T n) × Ω`. Assume
-that the value space has the Radon–Nikodým property with respect to `ρ` on the predictable
-σ-algebra, as a space with the Radon–Nikodým property does (`TauCeti.HasRNP.hasRNPWith`). Then there
-is a single predictable process `g` with `‖g‖ ≤ 1` whose integral for `ρ` over a predictable
-`S ⊆ R n` is the expectation of the mass which `dA` up to `T n` gives to the section of `S`. -/
+that the value space has the Radon–Nikodým property. Then there is a single predictable process `g`
+with `‖g‖ ≤ 1` whose integral for `ρ` over a predictable `S ⊆ R n` is the expectation of the mass
+which `dA` up to `T n` gives to the section of `S`. -/
 theorem HasFiniteVariation.exists_isStronglyPredictable_density [SFinite P]
     (hA_var : HasFiniteVariation A) (hA : ∀ t, StronglyMeasurable (A t))
-    (hF : @HasRNPWith (ι × Ω) 𝓕.predictable F _ _
-      ((P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥)).trim 𝓕.predictable_le_prod))
+    (hF : HasRNP F)
     {R : ℕ → Set (ι × Ω)} (hR : ∀ n, MeasurableSet[𝓕.predictable] (R n)) {T : ℕ → ι}
     (hRT : ∀ n, R n ⊆ Iic (T n) ×ˢ univ)
     (hR_fin : ∀ n, P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥) (R n) ≠ ∞) :
@@ -103,16 +102,16 @@ theorem HasFiniteVariation.exists_isStronglyPredictable_density [SFinite P]
   have hdensity (n : ℕ) : ∃ g : ι × Ω → F, StronglyMeasurable[𝓕.predictable] g ∧
       (∀ p, ‖g p‖ ≤ 1) ∧ ∀ S, MeasurableSet[𝓕.predictable] S → S ⊆ R n →
         ∫ p in S, g p ∂ρ
-          = ∫ ω, stieltjesMeasureIic (A · ω) (T n) ((fun t ↦ (t, ω)) ⁻¹' S) ∂P :=
-    HasRNPWith.exists_setIntegral_eq_integral_preimage_prodMk_right (P := P)
+          = ∫ ω, stieltjesMeasureIic (A · ω) (T n) ((fun t ↦ (t, ω)) ⁻¹' S) ∂P := by
+    have : IsFiniteMeasure (ρ.restrict (R n)) := isFiniteMeasure_restrict.2 (hR_fin n)
+    exact HasRNPWith.exists_setIntegral_eq_integral_preimage_prodMk_right (P := P)
       (fun s _ ↦ stronglyMeasurable_stieltjesMeasureIic_apply hA
         hA_var.locallyBoundedVariationOn (T n) s)
       (ae_of_all _ (hdom n)) hm (hR n) (hR_fin n)
       (fun S hS _ ↦ (hsec S (hm S hS)).ge)
       (by
-        rw [← restrict_trim hm _ (hR n)]
         let : MeasurableSpace (ι × Ω) := 𝓕.predictable
-        exact hF.restrict (hR n))
+        exact hF.hasRNPWith _)
   choose g hg hg_le hgρ using hdensity
   -- the densities have compatible integrals, so they can be glued
   obtain ⟨f, hf, hf_val, hf_int⟩ := exists_stronglyMeasurable_forall_setIntegral_eq
@@ -129,9 +128,7 @@ theorem HasFiniteVariation.exists_isStronglyPredictable_density [SFinite P]
   refine ⟨fun t ω ↦ f (t, ω), .of_stronglyMeasurable_uncurry hf, fun t ω ↦ ?_,
     fun n S hS hSR ↦ ?_⟩
   · obtain ⟨n, hn⟩ := hf_val (t, ω)
-    change ‖f (t, ω)‖ ≤ 1
-    rw [hn]
-    exact hg_le n _
+    exact (congrArg norm hn).trans_le (hg_le n _)
   · rw [setIntegral_trim hm hf hS, (hf_int n).2 S hS hSR, ← setIntegral_trim hm (hg n) hS,
       hgρ n S hS hSR]
 
@@ -403,14 +400,13 @@ private lemma martingale_stopIndicator_subIntegral [SigmaFinite P]
     · exact hcadlag ω
     · exact (hcadlag ω).comp_min_const a
 
+omit [CompleteSpace F] in
 /-- **Predictable density with respect to an increasing process.** Let `A` be a strongly adapted
-process of finite and locally integrable variation, with values in a Banach space. Let `W` be an
-adapted process with nondecreasing right-continuous paths, whose Doléans measure agrees on
-predictable sets with that of the variation process of `A`. Assume that the value space has the
-Radon–Nikodým property with respect to this measure on the predictable σ-algebra, as a space with
-the Radon–Nikodým property does (`TauCeti.HasRNP.hasRNPWith`). Then there is a predictable process
-`g` with `‖g‖ ≤ 1` such that `A - ∫ g dW` is a local martingale, where the integral is over
-`(⊥, t]`. The initial value `A ⊥` need not be integrable.
+process of finite and locally integrable variation, with values in a Banach space with the
+Radon–Nikodým property. Let `W` be an adapted process with nondecreasing right-continuous paths,
+whose Doléans measure agrees on predictable sets with that of the variation process of `A`. Then
+there is a predictable process `g` with `‖g‖ ≤ 1` such that `A - ∫ g dW` is a local martingale,
+where the integral is over `(⊥, t]`. The initial value `A ⊥` need not be integrable.
 
 For finite `P`, the hypothesis on the Doléans measures holds if `W` is a compensator of the
 variation process of `A`
@@ -421,12 +417,12 @@ theorem HasLocallyIntegrableVariation.exists_isLocalMartingale_sub_setIntegral
     (hW_mono : ∀ ω, Monotone (W · ω)) (hW_rc : ∀ ω, IsRightContinuous (W · ω))
     (hWA : (P.doleansMeasureOfMono W).trim 𝓕.predictable_le_prod
       = (P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥)).trim 𝓕.predictable_le_prod)
-    (hF : @HasRNPWith (ι × Ω) 𝓕.predictable F _ _
-      ((P.doleansMeasureOfMono (TauCeti.variationProcess A ⊥)).trim 𝓕.predictable_le_prod)) :
+    (hF : HasRNP F) :
     ∃ g : ι → Ω → F, IsStronglyPredictable 𝓕 g ∧ (∀ t ω, ‖g t ω‖ ≤ 1) ∧
       IsLocalMartingale (A - fun t ω ↦ ∫ u in Ioc ⊥ t, g u ω ∂stieltjesMeasureOfMono (W · ω))
         𝓕 P := by
   have : SigmaFinite P := .of_trim (𝓕.le ⊥)
+  have := hF.completeSpace
   have hA' (t : ι) : StronglyMeasurable (A t) := (hA t).mono (𝓕.le t)
   -- localize: `R n` is the part of `(⊥, T i]` before `τ k`, where `(i, k)` is the pair `n`
   obtain ⟨τ, hτ, hAτ⟩ := hasLocallyIntegrableVariation_iff.1 hA_loc
