@@ -26,6 +26,7 @@ Schur step `schurStep`: for `‖γ‖ < 1` and a Schur function `g`, it is a Sch
 * `TauCeti.IsSchurFunction.schurUnstep`: for `‖γ‖ < 1`, the inverse step of a Schur function is a
   Schur function.
 * `TauCeti.schurUnstep_apply_zero`: its value at `0` is `γ`.
+* `TauCeti.schurUnstep_one`: the inverse step of `1` is `(z + γ) / (1 + conj γ * z)`.
 * `TauCeti.hasDerivAt_schurUnstep_zero`: its derivative at `0` is `(1 - conj γ * γ) * g 0`.
 * `TauCeti.schurStep_schurUnstep_apply`: for `g` continuous at `0`, its Schur step takes the
   value `g z` at each `z` with `z * g z` in the open unit disc.
@@ -73,6 +74,13 @@ theorem schurUnstep_apply_zero (γ : ℂ) (g : ℂ → ℂ) : schurUnstep γ g 0
 theorem schurUnstep_zero (g : ℂ → ℂ) : schurUnstep 0 g = fun z ↦ z * g z := by
   ext z
   simp [schurUnstep_apply]
+
+/-- The inverse Schur step at `γ` of the constant `1` is `(z + γ) / (1 + conj γ * z)`, a disc
+automorphism for `‖γ‖ < 1`. -/
+theorem schurUnstep_one (γ : ℂ) :
+    schurUnstep γ (fun _ ↦ 1) = fun z ↦ (z + γ) / (1 + (starRingEnd ℂ) γ * z) := by
+  ext z
+  rw [schurUnstep_apply, mul_one, mul_one, add_comm]
 
 /-- The inverse Schur step at `γ` is the Moebius formula centred at `-γ` applied to `z * g z`. -/
 theorem schurUnstep_eq_unitDiscMoebiusFormula (γ : ℂ) (g : ℂ → ℂ) :

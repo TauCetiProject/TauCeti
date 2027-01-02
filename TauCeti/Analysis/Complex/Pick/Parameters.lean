@@ -107,7 +107,7 @@ theorem schurParam_congr {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) : schurParam
     rw [schurParam_succ, schurParam_succ]
     refine ih ?_
     filter_upwards [h] with z hz
-    exact schurStep_apply_congr h hz
+    exact h.schurStep_apply_eq hz
 
 /-- For `‖γ‖ < 1` and a function `g` that is continuous at `0`, the Schur parameter of index
 `n + 1` of `schurUnstep γ g` is the Schur parameter of index `n` of `g`. -/

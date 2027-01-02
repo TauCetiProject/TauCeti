@@ -29,7 +29,8 @@ The Schur step `schurStep` agrees with a divided difference of the Schwarz–Pic
 (`schurStep_eq_dslope_schwarzPickConjugate`). It is again a Schur function
 (`IsSchurFunction.schurStep`), using divided-difference closure (`IsSchurFunction.dslope_zero`)
 and vanishing at unit modulus (`IsSchurFunction.eqOn_schurStep_zero_of_norm_apply_zero_eq_one`).
-Its value at `z` depends only on the germ at zero and the value at `z` (`schurStep_apply_congr`).
+Its value at `z` depends only on the germ at zero and the value at `z`
+(`Filter.EventuallyEq.schurStep_apply_eq`).
 The Schur functions form a convex set (`convex_setOf_isSchurFunction`), closed under products
 (`IsSchurFunction.mul`).
 A Schur function composed with a holomorphic self-map of the disc (`IsSchurFunction.comp`), and a
@@ -160,8 +161,8 @@ theorem schurStep_apply_of_ne {f : ℂ → ℂ} {z : ℂ} (hz : z ≠ 0) :
   rw [schurStep, dslope_of_ne _ hz, slope_def_field, sub_zero, div_right_comm]
 
 /-- Two functions that agree near zero and at `z` have Schur steps that agree at `z`. -/
-theorem schurStep_apply_congr {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 0] g) (hz : f z = g z) :
-    schurStep f z = schurStep g z := by
+theorem _root_.Filter.EventuallyEq.schurStep_apply_eq {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 0] g)
+    (hz : f z = g z) : schurStep f z = schurStep g z := by
   rcases eq_or_ne z 0 with rfl | hne
   · rw [schurStep_apply_zero, schurStep_apply_zero, h.deriv_eq, hz]
   · rw [schurStep_apply_of_ne hne, schurStep_apply_of_ne hne, h.eq_of_nhds, hz]
@@ -170,7 +171,7 @@ theorem schurStep_apply_congr {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 0] 
 neighborhood. -/
 theorem eqOn_schurStep_of_eqOn {f g : ℂ → ℂ} {s : Set ℂ} (hs : s ∈ 𝓝 0) (h : EqOn f g s) :
     EqOn (schurStep f) (schurStep g) s :=
-  fun _ hz ↦ schurStep_apply_congr (h.eventuallyEq_of_mem hs) (h hz)
+  fun _ hz ↦ (h.eventuallyEq_of_mem hs).schurStep_apply_eq (h hz)
 
 /-- The Schur step of a constant function is zero. -/
 @[simp]
@@ -184,6 +185,12 @@ theorem schurStep_const (c : ℂ) : schurStep (fun _ ↦ c) = 0 := by
 @[simp]
 theorem schurStep_zero : schurStep 0 = 0 :=
   schurStep_const 0
+
+/-- The Schur step of the identity is the constant `1`. -/
+@[simp]
+theorem schurStep_id : schurStep (fun z ↦ z) = fun _ ↦ 1 := by
+  ext z
+  rcases eq_or_ne z 0 with rfl | hz <;> simp [*]
 
 /-- The Schur step is the divided difference at zero of the Schwarz–Pick conjugate centered
 at zero, including the totalized derivative at zero. -/

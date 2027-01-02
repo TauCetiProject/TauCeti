@@ -44,9 +44,7 @@ private lemma isSchurFunction_div_two : IsSchurFunction fun z ↦ z / 2 :=
 
 -- At one point of the disc the criterion is `‖w‖ ≤ 1`.
 example {z w : ℂ} (hz : ‖z‖ < 1) : (pickMatrix ![z] ![w]).PosSemidef ↔ ‖w‖ ≤ 1 :=
-  ⟨fun h ↦ norm_le_one_of_posSemidef_pickMatrix h (i := 0) hz, fun hw ↦
-    (exists_isSchurFunction_interpolating_iff (by simpa) _).mp
-      ⟨fun _ ↦ w, IsSchurFunction.const hw, by simp⟩⟩
+  posSemidef_pickMatrix_iff_of_unique hz _
 
 /-! ### The points `0` and `1 / 2` -/
 
@@ -146,8 +144,7 @@ example : ¬(pickMatrix ![3 / 4] ![2 * (3 / 4)]).PosSemidef := fun h ↦ by
 -- For the conjugation two points do not suffice: every Pick matrix at two points of the disc is
 -- positive semidefinite.
 example {z : Fin 2 → ℂ} (hz : ∀ i, ‖z i‖ < 1) : (pickMatrix z (conj ∘ z)).PosSemidef :=
-  (posSemidef_pickMatrix_fin_two_iff hz _).mpr
-    ⟨fun i ↦ by simpa using (hz i).le, (pseudoHyperbolicExpr_conj _ _).le⟩
+  posSemidef_pickMatrix_conj_fin_two fun i ↦ (hz i).ne
 
 /-- The Pick matrix of the conjugation at `0`, `1 / 2`, `i / 2` has determinant `-4 / 17`. -/
 theorem det_pickMatrix_conj_zero_half_I_div_two :

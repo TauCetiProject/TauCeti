@@ -91,8 +91,7 @@ example {f : ℂ → ℂ} (hf : IsSchurFunction f) (h₀ : f 0 = 1) (h₁ : deri
 example {f : ℂ → ℂ} (hf : IsSchurFunction f) (h₀ : f 0 = 3 / 5) (h₁ : deriv f 0 = 16 / 25) :
     EqOn f (fun z ↦ (z + 3 / 5) / (1 + 3 * z / 5)) (ball 0 1) := by
   have h : (fun z : ℂ ↦ (z + 3 / 5) / (1 + 3 * z / 5)) = schurUnstep (3 / 5) fun _ ↦ 1 := by
-    ext z
-    simp [schurUnstep_apply, map_ofNat, add_comm, mul_div_right_comm]
+    simp [schurUnstep_one, map_ofNat, mul_div_right_comm]
   rw [h]
   refine (apply_zero_deriv_interpolant_unique_iff (3 / 5) (16 / 25)).mpr (by norm_num) f _ hf
     ((IsSchurFunction.const norm_one.le).schurUnstep (by norm_num)) h₀ h₁ (by simp) ?_

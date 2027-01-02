@@ -23,6 +23,8 @@ its converse: a contraction of two points extends to a Schur function.
 * `TauCeti.posSemidef_pickMatrix_fin_two_iff`, `TauCeti.posDef_pickMatrix_fin_two_iff`: positive
   semidefiniteness and positive definiteness of a Pick matrix at two points of the open unit disc,
   in terms of the pseudo-hyperbolic distance.
+* `TauCeti.posSemidef_pickMatrix_conj_fin_two`: every Pick matrix of the complex conjugation at two
+  points off the unit circle is positive semidefinite.
 -/
 
 public section
@@ -118,5 +120,24 @@ theorem posDef_pickMatrix_fin_two_iff {z : Fin 2 → ℂ} (hz : ∀ i, ‖z i‖
     ⟨(hdiag 0).mpr (hw 0), (hdet hw).mpr hρ⟩⟩
   have hw (i : Fin 2) : ‖w i‖ < 1 := (hdiag i).mp (RCLike.pos_iff.mp hP.diag_pos).1
   exact ⟨hw, (hdet hw).mp (hH.posDef_fin_two_iff.mp hP).2⟩
+
+/-- At two points off the unit circle, in particular at two points of the open unit disc, the Pick
+matrix of the complex conjugation is positive semidefinite, although the conjugation is not
+holomorphic. -/
+theorem posSemidef_pickMatrix_conj_fin_two {z : Fin 2 → ℂ} (hz : ∀ i, ‖z i‖ ≠ 1) :
+    (pickMatrix z (conj ∘ z)).PosSemidef := by
+  have hdiag (i : Fin 2) : pickMatrix z (conj ∘ z) i i = 1 := by
+    have hi : 1 - ‖z i‖ ^ 2 ≠ 0 := by
+      rw [sub_ne_zero, ne_comm, Ne, pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero]
+      exact hz i
+    rw [pickMatrix_apply_self, Function.comp_apply, Complex.norm_conj, div_self hi,
+      Complex.ofReal_one]
+  have hoff : ‖pickMatrix z (conj ∘ z) 0 1‖ ≤ 1 := by
+    have h : 1 - conj (z 0) * conj (conj (z 1)) = conj (1 - z 0 * conj (z 1)) := by simp
+    rw [pickMatrix_apply, Function.comp_apply, Function.comp_apply, h, norm_div, Complex.norm_conj]
+    exact div_self_le_one _
+  rw [(isHermitian_pickMatrix _ _).posSemidef_fin_two_iff, hdiag, hdiag]
+  simpa only [RCLike.one_re, mul_one, zero_le_one, true_and] using
+    pow_le_one₀ (norm_nonneg _) hoff
 
 end TauCeti

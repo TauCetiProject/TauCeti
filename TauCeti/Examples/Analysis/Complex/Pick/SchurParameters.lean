@@ -47,18 +47,11 @@ theorem isSchurFunction_one_add_div_two : IsSchurFunction fun z ↦ (1 + z) / 2 
     one_half_pos.le one_half_pos.le (add_halves 1)).congr fun z _ ↦ by
       simp [mul_add, div_eq_inv_mul]
 
-/-- The function `(z + a) / (1 + conj a * z)`, a disc automorphism for `‖a‖ < 1`, is the inverse
-Schur step at `a` of the constant `1`. -/
-private lemma schurUnstep_one (a : ℂ) :
-    schurUnstep a (fun _ ↦ 1) = fun z ↦ (z + a) / (1 + conj a * z) := by
-  ext z
-  rw [schurUnstep_apply, mul_one, mul_one, add_comm]
-
 -- The disc automorphism `(z + 3 / 5) / (1 + 3 z / 5)` is a Schur function.
 example : IsSchurFunction fun z ↦ (z + 3 / 5) / (1 + 3 * z / 5) := by
-  refine ((IsSchurFunction.const norm_one.le).schurUnstep (γ := 3 / 5) (by norm_num)).congr
-    fun z _ ↦ ?_
-  simp [schurUnstep_one, map_ofNat, mul_div_right_comm]
+  have h : IsSchurFunction (schurUnstep (3 / 5) fun _ ↦ 1) :=
+    (IsSchurFunction.const norm_one.le).schurUnstep (by norm_num)
+  simpa [schurUnstep_one, map_ofNat, mul_div_right_comm] using h
 
 -- The function `2 z` is not a Schur function: its value at `3 / 4` is `3 / 2`.
 example : ¬IsSchurFunction fun z ↦ 2 * z := fun h ↦ by
@@ -71,11 +64,6 @@ example : MapsTo (fun z : ℂ ↦ conj z) (ball 0 1) (ball 0 1) ∧ ¬IsSchurFun
     Complex.not_differentiableAt_conj 0 (h.analyticAt (mem_ball_self one_pos)).differentiableAt⟩
 
 /-! ### The Schur step and its inverse -/
-
--- The Schur step of `z` is `1`.
-example : schurStep (fun z ↦ z) = 1 := by
-  ext z
-  rcases eq_or_ne z 0 with rfl | hz <;> simp [*]
 
 -- For `‖a‖ < 1`, the Schur step of the disc automorphism `(z + a) / (1 + conj a * z)` is `1`.
 example {a : ℂ} (ha : ‖a‖ < 1) :
