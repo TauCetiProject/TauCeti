@@ -495,18 +495,18 @@ theorem range_singularHomologyKunneth_le_of_forall_singularHomologyCross_mem {X 
       (b : ((singularHomologyFunctor (ModuleCat.{w} k) q).obj N).obj Y),
       singularHomologyCross X Y M N p q n h (a ⊗ₜ b) ∈ S) :
     LinearMap.range (singularHomologyKunneth X Y M N n).hom ≤ S := by
-  -- the quotient by `S` kills every cross product, hence the image of the Künneth map
-  let Q : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (M ⊗ N)).obj (X ⊗ Y) ⟶
-      ModuleCat.of k (_ ⧸ S) := ModuleCat.ofHom S.mkQ
-  have hQ : singularHomologyKunneth X Y M N n ≫ Q = 0 := by
-    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
-    rw [ι_singularHomologyKunneth_assoc, comp_zero]
-    refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-    simp only [ModuleCat.hom_zero, LinearMap.zero_apply, Q]
-    exact (Submodule.Quotient.mk_eq_zero _).2 (hS p q h a b)
+  -- The values of `singularHomologyFunctor` are by definition the homology of the singular chain
+  -- complexes, which blocks rewriting with `ModuleCat.comp_apply` and `Submodule.mem_comap`. So in
+  -- both steps the value of a composite and the membership in the preimage are unfolded by `exact`.
+  have h := range_homologyKunneth_le_of_forall_homologyCross_mem
+    (K := (toSSet.obj X).chainComplex M) (L := (toSSet.obj Y).chainComplex N)
+    (S := S.comap (homologyMap (shuffle X Y M N) n).hom) fun p q h a b ↦ by
+      have hab := hS p q h a b
+      rw [singularHomologyCross_def] at hab
+      exact hab
   rintro _ ⟨x, rfl⟩
-  -- the value of `Q` at `y` is by definition the class of `y` in the quotient by `S`
-  exact (Submodule.Quotient.mk_eq_zero _).1 (ConcreteCategory.congr_hom hQ x)
+  rw [singularHomologyKunneth_def]
+  exact h ⟨x, rfl⟩
 
 /-- **Cross products span the homology of a product when the Künneth map is onto**: with
 coefficients in a commutative ring `k`, if the Künneth map

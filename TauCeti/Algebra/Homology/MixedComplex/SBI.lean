@@ -64,6 +64,8 @@ isomorphism in degree `0` and an epimorphism in degree `1`.
   isomorphism when the adjacent Hochschild homology vanishes.
 * `TauCeti.MixedComplex.homologyMap_toCyclic_cyclicHomologyB`: preceded by `I`, the connecting map
   is Connes' operator on homology.
+* `TauCeti.MixedComplex.exact_homologyB_homologyMap_toCyclic`: where `I` is an epimorphism, Connes'
+  operator on homology and `I` form an exact sequence.
 * `TauCeti.MixedComplex.isIso_homologyMap_toCyclic_of_isZero`,
   `TauCeti.MixedComplex.isZero_cyclic_homology_of_isIso_homologyB`: if `M` vanishes in negative
   degrees and its homology vanishes in the degrees below `n`, then `I : HH_n(M) ⟶ HC_n(M)` is an
@@ -478,6 +480,45 @@ theorem homologyMap_toCyclic_cyclicHomologyB (n : ℤ) :
   rw [h]
   congr 1
   simp [← cancel_mono (M.complex.iCycles (n - 1))]
+
+/-- The composite `HH_i(M) ⟶ HH_j(M) ⟶ HC_j(M)` of Connes' operator on homology with `I` is
+zero. -/
+@[reassoc (attr := simp)]
+lemma homologyB_homologyMap_toCyclic (i j : ℤ) :
+    M.homologyB i j ≫ HomologicalComplex.homologyMap M.toCyclic j = 0 := by
+  by_cases h : i + 1 = j
+  · obtain ⟨n, rfl, rfl⟩ : ∃ n, i = n - 2 ∧ j = n - 1 := ⟨i + 2, by omega, by omega⟩
+    rw [← homologyMap_toCyclic_cyclicHomologyB, Category.assoc,
+      cyclicHomologyB_homologyMap_toCyclic, comp_zero]
+  · rw [M.shape_homologyB i j h, zero_comp]
+
+/-- Connes' operator on homology factors through `I`, so it vanishes on the classes annihilated by
+`I`. -/
+lemma comp_homologyB_eq_zero {A : C} {i : ℤ} (x : A ⟶ M.complex.homology i)
+    (hx : x ≫ HomologicalComplex.homologyMap M.toCyclic i = 0) (j : ℤ) :
+    x ≫ M.homologyB i j = 0 := by
+  by_cases h : i + 1 = j
+  · obtain ⟨n, rfl, rfl⟩ : ∃ n, i = n - 2 ∧ j = n - 1 := ⟨i + 2, by omega, by omega⟩
+    rw [← homologyMap_toCyclic_cyclicHomologyB, reassoc_of% hx, zero_comp]
+  · rw [M.shape_homologyB i j h, comp_zero]
+
+/-- If `I : HH_i(M) ⟶ HC_i(M)` is an epimorphism, then the sequence
+`HH_i(M) ⟶ HH_{i + 1}(M) ⟶ HC_{i + 1}(M)` of Connes' operator on homology and `I` is exact. -/
+lemma exact_homologyB_homologyMap_toCyclic {i j : ℤ} (h : i + 1 = j)
+    [hI : Epi (HomologicalComplex.homologyMap M.toCyclic i)] :
+    (ShortComplex.mk _ _ (M.homologyB_homologyMap_toCyclic i j)).Exact := by
+  obtain ⟨n, rfl, rfl⟩ : ∃ n, i = n - 2 ∧ j = n - 1 := ⟨i + 2, by omega, by omega⟩
+  let φ : ShortComplex.mk _ _ (M.homologyB_homologyMap_toCyclic (n - 2) (n - 1)) ⟶
+      ShortComplex.mk _ _ (M.cyclicHomologyB_homologyMap_toCyclic n) :=
+    { τ₁ := HomologicalComplex.homologyMap M.toCyclic (n - 2)
+      τ₂ := 𝟙 _
+      τ₃ := 𝟙 _
+      comm₁₂ := by simp [homologyMap_toCyclic_cyclicHomologyB] }
+  have : Epi φ.τ₁ := hI
+  have : IsIso φ.τ₂ := inferInstanceAs (IsIso (𝟙 _))
+  have : Mono φ.τ₃ := inferInstanceAs (Mono (𝟙 _))
+  exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).2
+    (M.exact_cyclicHomologyB_homologyMap_toCyclic n)
 
 variable {M} {N : MixedComplex C}
 

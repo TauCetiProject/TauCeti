@@ -93,7 +93,7 @@ lemma degeneraciesVanish_cyclicNorm_extraDegeneracy_one_sub_cyclicOperator_comp
     (hf : DegeneraciesVanish (X := X.toSimplicial) f) :
     DegeneraciesVanish (X := X.toSimplicial) ((X.toPrecyclic.cyclicNorm n).asHom ≫
       X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫ f) := by
-  rw [X.extraDegeneracy_comp_one_sub_cyclicOperator_asHom_comp hf]
+  rw [X.extraDegeneracy_comp_one_sub_cyclicOperator_asHom_comp (hf.σ_comp 0)]
   cases n with
   | zero => simp
   | succ n =>
@@ -231,7 +231,7 @@ lemma normalizedMixedComplex_B (n : ℕ) :
         (X.normalizedRetract.i.f n ≫ (X.toPrecyclic.cyclicNorm n).asHom ≫ X.extraDegeneracy n ≫
           X.normalizedRetract.r.f (n + 1)) ≫ (X.normalizedMixedComplexXIso (n + 1)).inv := by
   have h := X.extraDegeneracy_comp_one_sub_cyclicOperator_asHom_comp
-    (degeneraciesVanish_normalizedMooreComplexRetract_r_f X.toSimplicial (n + 1))
+    ((degeneraciesVanish_normalizedMooreComplexRetract_r_f X.toSimplicial (n + 1)).σ_comp 0)
   rw [← normalizedRetract_r_f] at h
   -- `normalizedMixedComplex` is by definition an `ofRetract`.
   refine (MixedComplex.ofRetract_B ..).trans ?_

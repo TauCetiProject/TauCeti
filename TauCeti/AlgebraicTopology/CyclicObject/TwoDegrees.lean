@@ -171,8 +171,8 @@ private lemma isIso_extraDegeneracy_comp_normalization_f
       (X.normalization).f (n + 1)) x = (X.normalization).f (n + 1) (X.extraDegeneracy n x) := by
     rw [← ModuleCat.comp_apply]
     exact ConcreteCategory.congr_hom (X.extraDegeneracy_comp_one_sub_cyclicOperator_asHom_comp
-      ((X.toSimplicial.degenerateChains_le_ker_iff _).1 fun y hy ↦
-        (X.normalization_f_apply_eq_zero_iff _ y).2 hy)) x
+      (((X.toSimplicial.degenerateChains_le_ker_iff _).1 fun y hy ↦
+        (X.normalization_f_apply_eq_zero_iff _ y).2 hy).σ_comp 0)) x
   refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨?_, fun y ↦ ?_⟩
   · refine (injective_iff_map_eq_zero (ModuleCat.Hom.hom _)).2 fun x hx ↦ ?_
     have hx' := (X.normalization_f_apply_eq_zero_iff _ _).1 ((hT x).symm.trans hx)

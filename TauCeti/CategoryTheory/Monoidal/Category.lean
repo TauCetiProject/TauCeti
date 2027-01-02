@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Monoidal.Category
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 
@@ -48,6 +49,7 @@ closures commute.
   the associator and the unitors.
 * `CategoryTheory.MonoidalCategory.comp_rightUnitor_inv_comp_whiskerLeft`: the morphisms
   `X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ U` given by a morphism `𝟙_ C ⟶ U` are natural in `X`.
+* `CategoryTheory.End.of_tensorHom_pow_asHom`: the powers of a tensor product of endomorphisms.
 * `CategoryTheory.MonoidalCategory.partialClosure_comm`: closing on the left commutes with closing
   on the right.
 -/
@@ -114,6 +116,13 @@ theorem _root_.Quiver.Hom.tensorHom_whiskerRight_associator_hom_whiskerLeft_tens
 theorem _root_.CategoryTheory.MonoidalCategory.comp_rightUnitor_inv_comp_whiskerLeft {X Y U : C}
     (f : X ⟶ Y) (s : 𝟙_ C ⟶ U) : f ≫ (ρ_ Y).inv ≫ Y ◁ s = (ρ_ X).inv ≫ X ◁ s ≫ f ▷ U := by
   rw [rightUnitor_inv_naturality_assoc, whisker_exchange]
+
+/-- The powers of a tensor product of two endomorphisms are the tensor products of the powers. -/
+theorem _root_.CategoryTheory.End.of_tensorHom_pow_asHom {X Y : C} (f : End X) (g : End Y)
+    (n : ℕ) : (End.of (f.asHom ⊗ₘ g.asHom) ^ n).asHom = (f ^ n).asHom ⊗ₘ (g ^ n).asHom := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ, ih]
 
 /-- Closing a morphism `f : X₁ ⊗ X₂ ⟶ X₁' ⊗ X₂'` on the left, with the cup `a` and the cap `b`,
 commutes with closing it on the right, with the cup `c` and the cap `d`. -/
