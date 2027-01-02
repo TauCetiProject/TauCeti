@@ -109,6 +109,15 @@ included. -/
 structure IsTopologicalEssentialEquivalence (F : C ⥤ D) : Prop
     extends F.IsTopologicallyFull, F.IsTopologicallyEssSurj
 
+/-- Let `F` be a topologically full functor. If the arrows `F.map (f p)` and the endpoints of the
+arrows `f p` depend continuously on `p ∈ s`, then so do the arrows `f p`. -/
+theorem IsTopologicallyFull.continuousOn_totalMk {F : C ⥤ D} (hF : F.IsTopologicallyFull)
+    {X : Type*} [TopologicalSpace X] {s : Set X} {x y : X → C} {f : ∀ p, x p ⟶ y p}
+    (hx : ContinuousOn x s) (hy : ContinuousOn y s)
+    (hf : ContinuousOn (fun p ↦ (⟨_, _, F.map (f p)⟩ : Quiver.Total D)) s) :
+    ContinuousOn (fun p ↦ (⟨_, _, f p⟩ : Quiver.Total C)) s :=
+  hF.isInducing.continuousOn_iff.2 (hf.prodMk (hx.prodMk hy))
+
 omit [TopologicalSpace (Quiver.Total C)] in
 /-- Continuous lifts on a set restrict to its subsets. -/
 theorem HasContinuousLiftsOn.mono {F : C ⥤ D} {U V : Set D} (hF : F.HasContinuousLiftsOn U)

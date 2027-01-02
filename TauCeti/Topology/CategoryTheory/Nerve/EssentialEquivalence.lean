@@ -109,17 +109,15 @@ private theorem isContinuousOver_liftCopies (hφ : φ.IsTopologicallyFull)
     (hc : ∀ a, ContinuousOn (c a) (V a))
     (hγ : ∀ a, ContinuousOn (fun x ↦ (⟨_, _, (γ a x).hom⟩ : Quiver.Total C)) (V a)) :
     IsContinuousOver (liftCopies γ) V := by
-  refine isContinuousOver_iff.2 fun a b ↦ ?_
-  have hs := (IsTopologicalGroupoid.continuous_source (C := C)).continuousOn
-    (s := {h | h.left ∈ V a ∧ h.right ∈ V b})
-  have ht := (IsTopologicalGroupoid.continuous_target (C := C)).continuousOn
-    (s := {h | h.left ∈ V a ∧ h.right ∈ V b})
-  refine hφ.isInducing.continuousOn_iff.2 (ContinuousOn.prodMk ?_
-    (((hc a).comp hs fun _ h ↦ h.1).prodMk ((hc b).comp ht fun _ h ↦ h.2)))
-  -- The image under `φ` of the lift of `f : x ⟶ y` is `γ a x ≫ f ≫ (γ b y)⁻¹`.
-  refine (((hγ a).comp hs fun _ h ↦ h.1).totalMk_comp (continuousOn_id.totalMk_comp
-    ((hγ b).comp ht fun _ h ↦ h.2).totalMk_iso_inv)).congr fun h _ ↦ ?_
-  exact congrArg (fun g ↦ (⟨_, _, g⟩ : Quiver.Total C)) (φ.map_preimage _)
+  have hs := IsTopologicalGroupoid.continuous_source (C := C)
+  have ht := IsTopologicalGroupoid.continuous_target (C := C)
+  -- Followed by `φ`, the functor is isomorphic to `(a, x) ↦ x` by the arrows `(γ a x)⁻¹`.
+  have h : IsContinuousOver (liftCopies γ ⋙ φ) V :=
+    isContinuousOver_of_iso hs ht Functor.isTopologicallyContinuous_id.continuous_mapTotal
+      (liftCopiesCompIso γ) fun a ↦ (hγ a).totalMk_iso_inv
+  exact isContinuousOver_iff.2 fun a b ↦ hφ.continuousOn_totalMk
+    ((hc a).comp hs.continuousOn fun _ h ↦ h.1) ((hc b).comp ht.continuousOn fun _ h ↦ h.2)
+    (isContinuousOver_iff.1 h a b)
 
 end Continuity
 
@@ -180,8 +178,8 @@ private theorem exists_homotopyInverse_fatClassifyingSpaceMap [φ.Faithful]
       convert h.symm using 1
       ext p
       exact fatClassifyingSpace.subdivide_fatClassifyingSpaceMap G _ φ hφt p
-    · refine hφ.isInducing.continuousOn_iff.2 (ContinuousOn.prodMk ?_
-        (continuousOn_id.prodMk ((hc a).comp hφ.continuous_obj.continuousOn fun _ h ↦ h)))
+    · refine hφ.continuousOn_totalMk continuousOn_id
+        ((hc a).comp hφ.continuous_obj.continuousOn fun _ h ↦ h) ?_
       refine ((hγ a).totalMk_iso_inv.comp hφ.continuous_obj.continuousOn fun _ h ↦ h).congr
         fun x _ ↦ ?_
       -- The component of `mapCompLiftCopiesIso γ` at `(a, x)` is `φ.preimage (γ a (φ x))⁻¹`, by
