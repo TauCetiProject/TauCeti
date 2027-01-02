@@ -41,6 +41,9 @@ glue as sections of `sheafHom`.
   whose image contains a terminal object preserves covering families.
 * `CategoryTheory.GrothendieckTopology.CoversTop.ext_of_sheaf`: two sections of a sheaf of types
   over any object are equal once they agree on all objects mapping to a member of the family.
+* `CategoryTheory.GrothendieckTopology.coversTop_iff_isLocallySurjective`: a presheaf of sets is
+  locally nonempty exactly when its morphism to the constant presheaf with value a point is locally
+  surjective.
 -/
 
 public section
@@ -49,7 +52,22 @@ open CategoryTheory Limits
 
 universe w u v
 
-namespace CategoryTheory.GrothendieckTopology.CoversTop
+namespace CategoryTheory.GrothendieckTopology
+
+/-- The objects over which a presheaf of sets `F` has a section cover the site if and only if the
+morphism from `F` to the constant presheaf with value a point is locally surjective. -/
+theorem coversTop_iff_isLocallySurjective {C : Type u} [Category.{v} C]
+    (J : GrothendieckTopology C) {F : Cᵒᵖ ⥤ Type w} (φ : F ⟶ (Functor.const _).obj PUnit) :
+    (J.CoversTop fun U : {U : C // Nonempty (F.obj (Opposite.op U))} ↦ U.val) ↔
+      Presheaf.IsLocallySurjective J φ := by
+  have h (U : C) (s : PUnit) : Presheaf.imageSieve φ (U := U) s =
+      Sieve.ofObjects (fun V : {V : C // Nonempty (F.obj (Opposite.op V))} ↦ V.val) U := by
+    ext V f
+    exact ⟨fun ⟨t, _⟩ ↦ ⟨⟨V, ⟨t⟩⟩, ⟨𝟙 V⟩⟩, fun ⟨⟨_, ⟨t⟩⟩, ⟨g⟩⟩ ↦ ⟨F.map g.op t, rfl⟩⟩
+  exact ⟨fun hF ↦ ⟨fun {U} s ↦ h U s ▸ hF U⟩,
+    fun _ U ↦ h U PUnit.unit ▸ Presheaf.imageSieve_mem J φ (U := Opposite.op U) PUnit.unit⟩
+
+namespace CoversTop
 
 variable {C : Type u} [Category.{v} C]
 
@@ -184,4 +202,6 @@ theorem ext_of_sheaf {I : Type*} {Y : I → C} {J : GrothendieckTopology C} (hY 
   (((isSheaf_iff_isSheaf_of_type J _).1 F.property).isSeparated _ (hY U)).ext
     fun _ g ⟨i, ⟨b⟩⟩ ↦ h g i b
 
-end CategoryTheory.GrothendieckTopology.CoversTop
+end CoversTop
+
+end CategoryTheory.GrothendieckTopology

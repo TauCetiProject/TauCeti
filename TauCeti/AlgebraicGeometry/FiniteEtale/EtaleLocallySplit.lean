@@ -35,6 +35,9 @@ neighbourhood of any point (`TauCeti.FiniteEtaleScheme.exists_pullback_iso_trivi
   neighbourhood's coordinate ring.
 * `TauCeti.FiniteEtaleScheme.exists_pullback_iso_trivialCover`: every finite étale `S`-scheme is
   étale locally a trivial cover.
+* `AlgebraicGeometry.Scheme.Hom.exists_sections_etaleLocally`: a finite étale morphism has, over an
+  affine étale neighbourhood of any point, finitely many sections exhibiting its source as a
+  coproduct of copies of the neighbourhood.
 
 ## References
 
@@ -109,3 +112,40 @@ theorem exists_pullback_iso_trivialCover {S : Scheme.{u}} (X : FiniteEtaleScheme
       ofHomSpecAlgebraMapPiIso A (ULift.{u} (Fin n))⟩⟩
 
 end TauCeti.FiniteEtaleScheme
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Over an affine étale neighbourhood `g : Spec A ⟶ T` of any point of `T`, the base change of a
+finite étale morphism `p : Z ⟶ T` is a coproduct of copies of `Spec A`, with inclusions finitely
+many sections of it. -/
+theorem exists_sections_etaleLocally {Z T : Scheme.{u}} (p : Z ⟶ T) [IsFinite p] [Etale p]
+    (t : T) :
+    ∃ (A : CommRingCat.{u}) (g : Spec A ⟶ T), Etale g ∧ (∃ a, g a = t) ∧
+      ∃ (M : Type u) (_ : Finite M) (σ : M → (Spec A ⟶ pullback p g)),
+        (∀ m, σ m ≫ pullback.snd p g = 𝟙 _) ∧
+          Nonempty (IsColimit (Cofan.mk (pullback p g) σ)) := by
+  let X := TauCeti.FiniteEtaleScheme.ofHom p
+  obtain ⟨A, g, hg, a, ha, M, hM, ⟨e⟩⟩ := X.exists_pullback_iso_trivialCover t
+  let F := (TauCeti.finiteEtaleSchemeProperty (Spec A)).ι ⋙ Over.forget _
+  let i (m : M) := TauCeti.FiniteEtaleScheme.trivialCover.ι (Spec A) M m ≫ e.inv
+  -- The objects over `Spec A` underlying the bundled base change of `p` and the bundled identity.
+  let c : (Over.pullback g).obj (Over.mk p) ≅ ((TauCeti.FiniteEtaleScheme.pullback g).obj X).obj :=
+    eqToIso (by
+      rw [TauCeti.FiniteEtaleScheme.pullback_obj_obj, TauCeti.FiniteEtaleScheme.ofHom_obj])
+  let c₀ : Over.mk (𝟙 (Spec A)) ≅ (TauCeti.FiniteEtaleScheme.ofHom (𝟙 (Spec A))).obj :=
+    eqToIso (TauCeti.FiniteEtaleScheme.ofHom_obj _).symm
+  let σ (m : M) : Over.mk (𝟙 (Spec A)) ⟶ (Over.pullback g).obj (Over.mk p) :=
+    c₀.hom ≫ (i m).hom ≫ c.inv
+  refine ⟨A, g, hg, ⟨a, ha⟩, M, hM, fun m ↦ (σ m).left, fun m ↦ Over.w (σ m), ?_⟩
+  have hc : IsColimit (Cofan.mk ((TauCeti.FiniteEtaleScheme.pullback g).obj X) i) :=
+    (TauCeti.FiniteEtaleScheme.trivialCover.isColimit (Spec A) M).ofIsoColimit
+      (Cofan.ext e.symm fun _ ↦ rfl)
+  let α : (Discrete.functor fun _ : M ↦ (TauCeti.FiniteEtaleScheme.ofHom (𝟙 (Spec A))).obj.left) ≅
+      Discrete.functor fun _ : M ↦ Spec A :=
+    Discrete.natIso fun _ ↦ (Over.forget _).mapIso c₀.symm
+  exact ⟨IsColimit.equivOfNatIsoOfIso α (Cofan.mk _ fun m ↦ (i m).hom.left)
+    (Cofan.mk ((Over.pullback g).obj (Over.mk p)).left fun m ↦ (σ m).left)
+    (Cocone.ext ((Over.forget _).mapIso c.symm) fun m ↦ by simp [σ, α])
+    (isColimitCofanMkObjOfIsColimit F _ _ hc)⟩
+
+end AlgebraicGeometry.Scheme.Hom

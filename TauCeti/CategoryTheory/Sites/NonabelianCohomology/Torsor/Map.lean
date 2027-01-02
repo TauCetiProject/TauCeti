@@ -108,7 +108,6 @@ lemma mapFunctorIsoOfIsoFunctor_inv_app_hom (α : G ≅ H) (P : Torsor G) :
 /-- Extension of the structure group along an isomorphism of sheaves of groups is an equivalence
 of categories of torsors. -/
 instance isEquivalence_mapFunctor (φ : G ⟶ H) [IsIso φ] : (mapFunctor φ).IsEquivalence :=
-  have : (ofIsoFunctor (asIso φ)).IsEquivalence := (congr (asIso φ)).isEquivalence_functor
   Functor.isEquivalence_of_iso (mapFunctorIsoOfIsoFunctor (asIso φ)).symm
 
 end CategoryTheory.Sheaf.Torsor

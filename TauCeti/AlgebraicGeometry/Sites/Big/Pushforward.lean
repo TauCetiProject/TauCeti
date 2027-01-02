@@ -17,7 +17,10 @@ Let `J` be a Grothendieck topology on schemes, such as the étale or the fppf to
 for the induced topologies on the big sites, so restriction along it is the direct image of big
 `J`-sheaves `f.bigPushforward J A`, sending a sheaf `F` on `Y`-schemes to `T ↦ F(T ×_X Y)`. The
 inverse image is Mathlib's `J.overMapPullback A f`, the restriction along `Over.map f`, left
-adjoint to the direct image (`f.bigAdjunction J A`) since `Over.map f ⊣ Over.pullback f`.
+adjoint to the direct image (`f.bigAdjunction J A`) since `Over.map f ⊣ Over.pullback f`. Direct
+images commute with restriction along every base change, by
+`CategoryTheory.GrothendieckTopology.overPushforwardBaseChangeIso`, which holds on the slices of any
+site with pullbacks.
 
 ## Main definitions
 

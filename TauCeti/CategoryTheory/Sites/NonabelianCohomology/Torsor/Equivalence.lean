@@ -134,6 +134,10 @@ lemma congr_functor (α : G ≅ G') : (congr α).functor = ofIsoFunctor α :=
 lemma congr_inverse (α : G ≅ G') : (congr α).inverse = ofIsoFunctor α.symm :=
   (rfl)
 
+/-- The change of group along an isomorphism is an equivalence of categories. -/
+instance isEquivalence_ofIsoFunctor (α : G ≅ G') : (ofIsoFunctor α).IsEquivalence :=
+  congr_functor α ▸ (congr α).isEquivalence_functor
+
 /-- The functor of `congr α` keeps the underlying morphisms of sheaves. -/
 @[simp]
 lemma congr_functor_map_hom (α : G ≅ G') {P Q : Torsor G} (f : P ⟶ Q) :

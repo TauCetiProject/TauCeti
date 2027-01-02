@@ -25,6 +25,9 @@ union of the fibre products.
 * `CategoryTheory.FinitaryPreExtensive.isPullback_sigmaMap_sigmaDesc_id`: in a finitary
   pre-extensive category, the base change of the fold map `∐_j Y ⟶ Y` along `f : S ⟶ Y` is the
   fold map `∐_j S ⟶ S`.
+* `CategoryTheory.FinitaryPreExtensive.nonempty_isColimit_cofan_lift`: in a finitary pre-extensive
+  category, if sections exhibit `Z ⟶ T` as a finite coproduct of copies of `T`, the induced sections
+  do so for every base change of `Z ⟶ T`.
 * `CategoryTheory.FinitaryExtensive.isIso_inl_of_epi`: in a finitary extensive category, a coproduct
   inclusion which is an epimorphism is an isomorphism.
 -/
@@ -83,6 +86,19 @@ lemma isPullback_sigmaMap_sigmaDesc_id {J : Type*} [Finite J] {S Y : C} (f : S �
   exact IsUniversalColimit.isPullback_of_isColimit_right
     (isUniversal_finiteCoproducts (coproductIsCoproduct fun _ : J ↦ Y)) (fun _ ↦ 𝟙 _)
     (Sigma.desc fun _ ↦ 𝟙 Y) f (fun _ ↦ f) (fun _ ↦ 𝟙 _) (fun _ ↦ IsPullback.id_vert f) hS
+
+/-- In a finitary pre-extensive category, let `σ i : T ⟶ Z` be finitely many sections of
+`p : Z ⟶ T` which exhibit `Z` as a coproduct of copies of `T`. Then the sections of a base change
+`P ⟶ W` of `p` which the `σ i` induce exhibit `P` as a coproduct of copies of `W`. -/
+lemma nonempty_isColimit_cofan_lift {ι : Type*} [Finite ι] {Z T P W : C} {p : Z ⟶ T}
+    {σ : ι → (T ⟶ Z)} (hσ : IsColimit (Cofan.mk Z σ)) (hp : ∀ i, σ i ≫ p = 𝟙 T)
+    {fst : P ⟶ Z} {snd : P ⟶ W} {h : W ⟶ T} (sq : IsPullback fst snd p h) :
+    Nonempty (IsColimit (Cofan.mk P fun i ↦ sq.lift (h ≫ σ i) (𝟙 W) (by simp [hp]))) := by
+  refine IsUniversalColimit.nonempty_isColimit_of_isPullback_left
+    (isUniversal_finiteCoproducts hσ) (fun i ↦ σ i ≫ p) p h (fun _ ↦ 𝟙 W) (fun _ ↦ h)
+    (fun i ↦ ?_) sq.flip _ (Iso.refl _)
+  rw [hp]
+  exact IsPullback.id_horiz h
 
 end CategoryTheory.FinitaryPreExtensive
 

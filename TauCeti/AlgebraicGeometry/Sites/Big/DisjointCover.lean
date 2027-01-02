@@ -24,6 +24,8 @@ compatibility conditions impose no relations. This follows the small étale case
 
 * `AlgebraicGeometry.Scheme.isLimitSectionsSigmaOver`: the sections of a sheaf on `J.over S` over
   a disjoint union of `S`-schemes are the product of its sections over the members.
+* `AlgebraicGeometry.Scheme.isLimitSectionsOfIsColimitCofan`: the same for any coproduct of
+  `S`-schemes.
 -/
 
 public noncomputable section
@@ -62,5 +64,19 @@ def isLimitSectionsSigmaOver {J : GrothendieckTopology Scheme.{u}} (hZ : zariski
     (fun s i ↦ G.property.amalgamateOfArrows_map _ hf s.proj _ i) (fun s m hm ↦ ?_)
   exact G.property.hom_ext_ofArrows _ hf fun i ↦
     (hm i).trans (G.property.amalgamateOfArrows_map _ hf s.proj _ i).symm
+
+variable {V} in
+/-- For a topology `J` on schemes finer than the Zariski topology, restriction along the inclusions
+of a coproduct `Z` of `S`-schemes exhibits the sections over `Z` of a sheaf on `J.over S` as a
+product. This is `isLimitSectionsSigmaOver` for a coproduct given by its universal property. -/
+def isLimitSectionsOfIsColimitCofan {Z : Over S} {c : ∀ i, V i ⟶ Z} (hc : IsColimit (Cofan.mk Z c))
+    {J : GrothendieckTopology Scheme.{u}} (hZ : zariskiTopology ≤ J)
+    {A : Type*} [Category* A] (G : Sheaf (J.over S) A) :
+    IsLimit (Fan.mk (G.obj.obj (op Z)) fun i ↦ G.obj.map (c i).op) :=
+  let e : Z ≅ sigmaOver V :=
+    hc.coconePointUniqueUpToIso (TauCeti.AlgebraicGeometry.isColimitSigmaOver V)
+  (isLimitSectionsSigmaOver V hZ G).ofIsoLimit (Fan.ext (G.obj.mapIso e.op) fun i ↦ by
+    have he : c i ≫ e.hom = sigmaOverι V i := hc.comp_coconePointUniqueUpToIso_hom _ ⟨i⟩
+    simp [← he])
 
 end AlgebraicGeometry.Scheme
