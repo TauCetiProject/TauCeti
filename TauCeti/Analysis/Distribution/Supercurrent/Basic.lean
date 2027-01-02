@@ -422,35 +422,37 @@ namespace ContinuousLinearMap
 
 open TauCeti
 
+/-- If the derivative `D_P` along `P` raises the bidegree of superforms by `(u, v)`, then it raises
+the bidegree of supercurrents by `(u, v)`. -/
+private theorem supercurrentDerivAlong_mem_supercurrentBidegree {P : E × E →L[ℝ] E} {u v : ℕ}
+    (hP : ∀ a b (η : E → (E × E) [⋀^Fin l]→L[ℝ] F), IsSuperformOn a b η Set.univ →
+      IsSuperformOn (a + u) (b + v) (P.extDerivAlong η) Set.univ)
+    {T : 𝓓(Ω, (E × E) [⋀^Fin (l + 1)]→L[ℝ] F) →L[ℝ] G}
+    (hT : T ∈ supercurrentBidegree F G Ω (l + 1) p q) :
+    P.supercurrentDerivAlong T ∈ supercurrentBidegree F G Ω l (p + u) (q + v) := by
+  have h : P.supercurrentDerivAlong T =
+      (-1 : ℝ) ^ l • (T ∘L TestFunction.extDerivAlongCLM P) := by
+    ext η
+    simp
+  rw [h]
+  refine Submodule.smul_mem _ _ (comp_mem_supercurrentBidegree (fun a b η hη x ↦ ?_) hT)
+  simpa using (hP a b η ⟨η.contDiff.contDiffOn, fun x _ ↦ hη x⟩).mem_bidegree x (Set.mem_univ x)
+
 /-- **`d'` maps supercurrents of bidegree `(p, q)` to supercurrents of bidegree `(p + 1, q)`.** -/
 theorem supercurrentDerivFst_mem_supercurrentBidegree
     {T : 𝓓(Ω, (E × E) [⋀^Fin (l + 1)]→L[ℝ] F) →L[ℝ] G}
     (hT : T ∈ supercurrentBidegree F G Ω (l + 1) p q) :
-    supercurrentDerivFst T ∈ supercurrentBidegree F G Ω l (p + 1) q := by
-  have h : supercurrentDerivFst T =
-      (-1 : ℝ) ^ l • (T ∘L TestFunction.extDerivAlongCLM (fst ℝ E E)) := by
-    ext η
-    simp
-  rw [h]
-  refine Submodule.smul_mem _ _ <|
-    comp_mem_supercurrentBidegree (u := 1) (v := 0) (fun a b η hη x ↦ ?_) hT
-  have hη' : IsSuperformOn a b η Set.univ := ⟨η.contDiff.contDiffOn, fun x _ ↦ hη x⟩
-  simpa using (hη'.extDerivFst isOpen_univ).mem_bidegree x (Set.mem_univ x)
+    supercurrentDerivFst T ∈ supercurrentBidegree F G Ω l (p + 1) q :=
+  supercurrentDerivAlong_mem_supercurrentBidegree (u := 1) (v := 0)
+    (fun _ _ _ hη ↦ hη.extDerivFst isOpen_univ) hT
 
 /-- **`d''` maps supercurrents of bidegree `(p, q)` to supercurrents of bidegree `(p, q + 1)`.** -/
 theorem supercurrentDerivSnd_mem_supercurrentBidegree
     {T : 𝓓(Ω, (E × E) [⋀^Fin (l + 1)]→L[ℝ] F) →L[ℝ] G}
     (hT : T ∈ supercurrentBidegree F G Ω (l + 1) p q) :
-    supercurrentDerivSnd T ∈ supercurrentBidegree F G Ω l p (q + 1) := by
-  have h : supercurrentDerivSnd T =
-      (-1 : ℝ) ^ l • (T ∘L TestFunction.extDerivAlongCLM (snd ℝ E E)) := by
-    ext η
-    simp
-  rw [h]
-  refine Submodule.smul_mem _ _ <|
-    comp_mem_supercurrentBidegree (u := 0) (v := 1) (fun a b η hη x ↦ ?_) hT
-  have hη' : IsSuperformOn a b η Set.univ := ⟨η.contDiff.contDiffOn, fun x _ ↦ hη x⟩
-  simpa using (hη'.extDerivSnd isOpen_univ).mem_bidegree x (Set.mem_univ x)
+    supercurrentDerivSnd T ∈ supercurrentBidegree F G Ω l p (q + 1) :=
+  supercurrentDerivAlong_mem_supercurrentBidegree (u := 0) (v := 1)
+    (fun _ _ _ hη ↦ hη.extDerivSnd isOpen_univ) hT
 
 /-- **Bidegrees add under the wedge product of a superform with a supercurrent.** -/
 theorem supercurrentWedge_mem_supercurrentBidegree {F₁ F₂ F₃ : Type*} [NormedAddCommGroup F₁]
