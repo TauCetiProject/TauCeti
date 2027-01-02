@@ -49,6 +49,8 @@ open Module IsLocalRing
 
 namespace TauCeti
 
+section Field
+
 variable {κ X K O V : Type*} [Field K] [AddCommGroup V] [Module K V]
   [CommRing O] [IsLocalRing O] [Algebra O K] [Module O V] [IsScalarTower O K V]
   {F E : κ → End K V} {P : X → Submodule K V}
@@ -188,7 +190,13 @@ theorem _root_.Module.Basis.isCrystalBasis_of_isOperatorString [IsFractionRing O
       obtain rfl := hinj (hE k n ▸ h)
       simp [hF k n]
 
-omit [IsScalarTower O K V] in
+end Field
+
+section CommRing
+
+variable {κ X K O V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
+  [CommRing O] [IsLocalRing O] [Algebra O K] [Module O V] {F E : κ → End K V}
+
 /-- **A string is a raising basis.** Let `b` be a `K`-basis of `V` that is a string of length `l`
 for every pair `(Fₖ, Eₖ)`, where there is at least one `k`. Let its members have weights such that
 `Eₖ` changes the weights by `shift k` along the string, and such that `b 0` is the only member of
@@ -226,5 +234,7 @@ theorem _root_.Module.Basis.isRaisingBasis_of_isOperatorString [Nonempty κ] {l 
     induction m using Fin.cases with
     | zero => simp [hE0]
     | succ m => simp [hE, Finsupp.single_apply, eq_comm]
+
+end CommRing
 
 end TauCeti

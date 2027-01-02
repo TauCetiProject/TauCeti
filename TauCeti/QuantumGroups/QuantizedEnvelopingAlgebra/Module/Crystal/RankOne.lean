@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Crystal.Basis
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CompleteReducibility
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Crystal.Isotypic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.RankOne
@@ -38,6 +37,8 @@ maximal ideal of `O`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.exists_directSum_linearEquiv_kashiwara`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.exists_directSum_linearEquiv_lusztig`: crystal
   bases in rank one are direct sums of strings.
+* `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.kashiwaraE_smul_notMem_span`: a lattice
+  in `V(λ)` that is not stable under Kashiwara's raising operator, for any Cartan datum.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.not_isCrystalBasis_span_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.not_isCrystalBasis_span_inv_smul`: the
   lattices in `V(λ)` that are not lattices of crystal bases.
@@ -111,7 +112,8 @@ private theorem exists_directSum_linearEquiv_of_string (x : U) {F E : ι → End
         have h2 := congrArg (fun μ => D.pairing μ (D.coroot i)) hk
         simp only [D.pairing_sub_nsmul_root_coroot_self, Fin.val_zero] at h2
         exact Fin.ext (by rw [Fin.val_zero]; omega))
-    hwt (fun lam => by simp [hβ]) hO
+    hwt (fun lam mu h => Subtype.ext <| by
+      simpa only [Fin.val_zero, zero_nsmul, sub_zero] using h) hO
   have hΦk (m : s) (k : Fin ((D.coweight (lam m).val i).toNat + 1)) :
       Φ (lof U s (fun m => V (lam m).val) m (β (lam m) k)) =
         quantumDividedPower (q ^ D.symmetrizer i) x k • (m : M) := by
@@ -222,6 +224,38 @@ end DirectSum
 
 section Normalization
 
+omit [Subsingleton ι] in
+/-- Let `q` be generic and `λ` dominant with `⟨λ, hᵢ⟩ > 0`, for any Cartan datum, and let `K` be an
+algebra over a ring `O`. If `c ∈ K` does not lie in the image of `O`, then the `O`-span of `u_λ` and
+`c fᵢ u_λ`, where `fᵢ = Fᵢ Kᵢ`, is not stable under Kashiwara's raising operator: this operator maps
+`c fᵢ u_λ` to `c u_λ`, which does not lie in the span. -/
+theorem IrreducibleIntegrable.kashiwaraE_smul_notMem_span {lam : X}
+    (hq : IsGenericQuantumParameter q) (hlam : D.IsDominant lam) (hn : 0 < D.coweight lam i)
+    {O : Type*} [CommRing O] [Algebra O K] {c : K} (hc : c ∉ Set.range (algebraMap O K)) :
+    kashiwaraE D q (V lam) i ((isIntegrable_irreducibleIntegrable hq).isIntegrableAlong {i})
+        (hq.pow (D.symmetrizer_pos i)) (c • normalizedF D q i • highestVector D q lam) ∉
+      Submodule.span O
+        {highestVector D q lam, c • normalizedF D q i • highestVector D q lam} := by
+  intro hmem
+  have hqi := (hq.pow (D.symmetrizer_pos i)).sub_inv_ne_zero
+  have hs := ((isIntegrable_irreducibleIntegrable (D := D) (lam := lam) hq).isIntegrableAlong
+    {i}).isOperatorString_kashiwara (hq.pow (D.symmetrizer_pos i)) highestVector_mem_weightSpace
+      (e_smul_highestVector i) (n := (D.coweight lam i).toNat)
+      (by rw [← D.coweight_def, Int.toNat_of_nonneg hn.le])
+  have hE0 := hs.right_apply_zero
+  have hE := hs.right_apply_succ 0 (by omega)
+  simp only [zero_add, quantumDividedPower_one hqi, quantumDividedPower_zero, one_smul] at hE0 hE
+  rw [map_smul, hE] at hmem
+  obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp hmem
+  rw [← algebraMap_smul K a, ← algebraMap_smul K b, smul_smul] at hab
+  -- The raising operator kills `u_λ`, so the coefficient of `fᵢ u_λ` is zero.
+  have hb := congrArg (kashiwaraE D q (V lam) i
+    ((isIntegrable_irreducibleIntegrable hq).isIntegrableAlong {i})
+    (hq.pow (D.symmetrizer_pos i))) hab
+  simp only [map_add, map_smul, hE, hE0, smul_zero, zero_add] at hb
+  rw [smul_comm _ (normalizedF D q i), hb, smul_zero, add_zero] at hab
+  exact hc ⟨a, smul_left_injective K (highestVector_ne_zero hq.ne_zero hlam) hab⟩
+
 variable {lam : X} (hq : IsGenericQuantumParameter q) (hn : D.coweight lam i = 1)
   {O : Type*} [CommRing O] [IsLocalRing O] [Algebra O K]
 include hn
@@ -242,25 +276,12 @@ theorem IrreducibleIntegrable.not_isCrystalBasis_span_smul {c : K}
         (hq.pow (D.symmetrizer_pos j)))
       (weightSpace D q (V lam))
       (Submodule.span O {highestVector D q lam, c • normalizedF D q i • highestVector D q lam})
-      B := by
-  intro h
-  have hn' : D.coweight lam i = (1 : ℕ) := by exact_mod_cast hn
-  have hqi := (hq.pow (D.symmetrizer_pos i)).sub_inv_ne_zero
-  let β := normalizedDividedPowerBasisOfSubsingleton hq i hn'
-  have h0 : β 0 = highestVector D q lam := by simp [β]
-  have h1 : β 1 = normalizedF D q i • highestVector D q lam := by simp [β, hqi]
-  have hs := ((isIntegrable_irreducibleIntegrable (D := D) (lam := lam) hq).isIntegrableAlong
-    {i}).isOperatorString_kashiwara (hq.pow (D.symmetrizer_pos i)) highestVector_mem_weightSpace
-      (e_smul_highestVector i) (n := 1) (by rw [← D.coweight_def, hn'])
-  have hE := hs.right_apply_succ 0 one_pos
-  simp only [zero_add, quantumDividedPower_one hqi, quantumDividedPower_zero, one_smul] at hE
-  have hmem := h.E_mem i _ (Submodule.subset_span (Set.mem_insert_of_mem _ rfl))
-  rw [map_smul, hE] at hmem
-  obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp hmem
-  refine hc ⟨a, ?_⟩
-  -- Compare the coefficients of `u_λ`.
-  rw [← algebraMap_smul K a, ← algebraMap_smul K b, ← h1, ← h0] at hab
-  simpa [-algebraMap_smul] using congrArg (fun v => β.repr v 0) hab
+      B :=
+  have hlam : D.IsDominant lam := D.isDominant_iff.mpr fun j => by
+    rw [Subsingleton.elim j i, hn]
+    exact zero_le_one
+  fun h => kashiwaraE_smul_notMem_span i hq hlam (hn ▸ zero_lt_one) hc <|
+    h.E_mem i _ (Submodule.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _)))
 
 /-- For `⟨λ, hᵢ⟩ = 1` in rank one and `q` generic in the maximal ideal of the local ring `O ⊆ K`,
 the `O`-span of `u_λ` and `q⁻¹ fᵢ u_λ`, where `fᵢ = Fᵢ Kᵢ`, is not the lattice of a crystal basis of
