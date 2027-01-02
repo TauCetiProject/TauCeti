@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Complement
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import Mathlib.Topology.LocallyConstant.Algebra
+import TauCeti.RepresentationTheory.Coinduced.Supplement
 import TauCeti.RepresentationTheory.Smooth.CompactInduction
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -18,7 +19,8 @@ Let `H` and `P` be subgroups of a topological group `G` which are complements of
 that every element of `G` is uniquely a product `h * x` with `h ∈ H` and `x ∈ P`, and suppose that
 `P` is compact and open. Then a function in the smooth induction `Ind_H^G σ` is determined by its
 restriction to `P`, which can be any locally constant function: restriction to `P` is an isomorphism
-`Ind_H^G σ ≃ LocallyConstant P V`, where `V` is the space of `σ`.
+`Ind_H^G σ ≃ LocallyConstant P V`, where `V` is the space of `σ`. This is the case `H ∩ P = 1` of
+the restriction of coinduction to a supplement, `Representation.coindResEquivOfMulEqUniv`.
 
 The action of `G` on `Ind_H^G σ` by right translation becomes the following action on `φ : P → V`.
 An element `y` of `P` acts by right translation, `(y • φ) x = φ (x * y)`. If `P` is normal then an
@@ -65,24 +67,20 @@ noncomputable def smoothVectorsCoindEquivLocallyConstant [ContinuousMul P] [Comp
       continuous_subtypeVal⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun φ := ⟨⟨fun g ↦ σ (hHP.equiv g).1 (φ (hHP.equiv g).2), fun h g ↦ by
-      simp [hHP.equiv_mul_left]⟩, by
-    refine mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (H₁ :=
-      (rightTranslationStabilizer φ).map P.subtype) ?_ ?_)
-    · rintro _ ⟨y, hy, rfl⟩
-      rw [stabilizer_coind_eq]
-      refine mem_rightTranslationStabilizer.2 fun g ↦ ?_
-      exact (congrArg (fun z ↦ σ z.1 (φ z.2)) (hHP.equiv_mul_right g y)).trans
-        (congrArg _ (mem_rightTranslationStabilizer.1 hy _))
-    · exact hP.isOpenMap_subtypeVal _ (isOpen_rightTranslationStabilizer φ.isLocallyConstant)⟩
-  left_inv f := Subtype.ext <| Subtype.ext <| funext fun g ↦
-    (f.val.property (hHP.equiv g).1 (hHP.equiv g).2).symm.trans
-      (congrArg f.val.val (hHP.equiv_fst_mul_equiv_snd g))
-  right_inv φ := LocallyConstant.ext fun x ↦ by
-    have h1 : (hHP.equiv x).1 = 1 :=
-      hHP.equiv_fst_eq_one_of_mem_of_one_mem H.one_mem x.property
-    have h2 : (hHP.equiv x).2 = x := hHP.equiv_snd_eq_self_of_mem_of_one_mem H.one_mem x.property
-    simp [h1, h2]
+  invFun φ := ⟨(coindResEquivOfMulEqUniv σ (σ.comp (Subgroup.inclusion inf_le_left)) (fun _ ↦ rfl)
+      hHP.mul_eq).symm ⟨φ, fun g x ↦ by
+        -- The covariance is under `H ∩ P`, which is trivial.
+        obtain rfl : g = 1 := Subtype.ext (Subgroup.mem_bot.1 (hHP.disjoint.le_bot g.property))
+        simp⟩,
+    (coindResEquivOfMulEqUniv_symm_mem_smoothVectors_iff hP _ hHP.mul_eq).2 <|
+      mem_smoothVectors_iff.2 <| by
+        rw [stabilizer_coind_eq]
+        exact isOpen_rightTranslationStabilizer φ.isLocallyConstant⟩
+  left_inv f := Subtype.ext <| coindRes_injective
+    (τ := σ.comp (Subgroup.inclusion inf_le_left)) (fun _ ↦ rfl) hHP.mul_eq <|
+      Subtype.ext <| funext fun x ↦ by
+        simp only [coindRes_apply, coindResEquivOfMulEqUniv_symm_apply, LocallyConstant.coe_mk]
+  right_inv φ := LocallyConstant.ext fun x ↦ coindResEquivOfMulEqUniv_symm_apply _ hHP.mul_eq _ x
 
 variable [ContinuousMul P] [CompactSpace P] (hP : IsOpen (P : Set G)) (hHP : H.IsComplement' P)
 
@@ -99,8 +97,9 @@ on `P` to the function on `G` with value `σ h (φ x)` at `h * x`. -/
 theorem smoothVectorsCoindEquivLocallyConstant_symm_apply_mul (φ : LocallyConstant P V) (h : H)
     (x : P) :
     ((σ.smoothVectorsCoindEquivLocallyConstant hP hHP).symm φ).val.val (h * x) = σ h (φ x) := by
-  refine (((σ.smoothVectorsCoindEquivLocallyConstant hP hHP).symm φ).val.property h x).trans ?_
-  rw [← σ.smoothVectorsCoindEquivLocallyConstant_apply hP hHP, LinearEquiv.apply_symm_apply]
+  -- By definition, the inverse is the extension from `P` to `G` of `coindResEquivOfMulEqUniv`.
+  exact coindResEquivOfMulEqUniv_symm_apply_mul (σ := σ)
+    (τ := σ.comp (Subgroup.inclusion inf_le_left)) (fun _ ↦ rfl) hHP.mul_eq _ h x
 
 /-- In the model of `Ind_H^G σ` by locally constant functions on `P`, for `P` normal, an element `h`
 of `H` acts through its conjugation action on `P` and through `σ` on the values. -/

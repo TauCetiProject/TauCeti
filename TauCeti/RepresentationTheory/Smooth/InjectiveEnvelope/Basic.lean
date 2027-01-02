@@ -39,10 +39,9 @@ envelope of the inflation of `M` to `G`, then `V^N` is an injective envelope of 
 * `TauCeti.SmoothRep.exists_injective_and_isEssentialMono`: every smooth representation has an
   injective envelope.
 * `TauCeti.SmoothRep.enoughInjectives`: there are enough injective smooth representations.
-* `TauCeti.SmoothRep.preservesInjectiveObjects_kerInvariantsFunctor` and
-  `TauCeti.IsEssentialMono.homEquiv_resKerInvariantsAdjunction`: invariants under the kernel of
-  `φ : G → Q` preserve injective objects and take an injective envelope of an inflated
-  representation to an injective envelope over `Q`.
+* `TauCeti.IsEssentialMono.homEquiv_resKerInvariantsAdjunction`: invariants under the kernel of
+  `φ : G → Q` take an injective envelope of an inflated representation to an injective envelope
+  over `Q`.
 
 ## References
 
@@ -102,13 +101,6 @@ section KerInvariants
 
 variable {Q : Type v'} [Group Q] [TopologicalSpace Q]
   {φ : G →ₜ* Q} (hφ : IsOpenQuotientMap φ)
-
-/-- **Invariants under the kernel preserve injective objects**, being right adjoint to inflation,
-which preserves monomorphisms. -/
-instance preservesInjectiveObjects_kerInvariantsFunctor :
-    (kerInvariantsFunctor.{w} A φ hφ).PreservesInjectiveObjects :=
-  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
-    (resKerInvariantsAdjunction A φ hφ)
 
 /-- **The kernel invariants of an injective envelope.** Let `φ : G → Q` be an open quotient map with
 kernel `N`, and `M` a smooth representation of `Q`. If `j` is an essential monomorphism from the

@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 public import TauCeti.RepresentationTheory.Smooth.Induction
+public import TauCeti.RepresentationTheory.Smooth.Invariants.Inflation
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Representable
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
@@ -36,6 +37,8 @@ between `G` and a subgroup `H` or a quotient group.
   projective objects.
 * For a normal subgroup `N`, the functor of coinvariants `V ↦ V_N` preserves projective objects. If
   it is exact, then inflation from `G ⧸ N` preserves injective objects.
+* For an open quotient map `φ : G → Q`, the functor of invariants `V ↦ V^{ker φ}` from smooth
+  representations of `G` to those of `Q` preserves injective objects.
 * The smooth part of an injective representation is injective among smooth representations.
 
 If the order of a finite group `H` is invertible in `A`, then a smooth representation of `H` is
@@ -58,6 +61,8 @@ For an open subgroup `U` of `G` and a commutative ring `A`, the permutation repr
   projective objects if smooth induction preserves epimorphisms.
 * `TauCeti.SmoothRep.preservesProjectiveObjects_quotientToCoinvariantsFunctor`: coinvariants
   preserve projective objects.
+* `TauCeti.SmoothRep.preservesInjectiveObjects_kerInvariantsFunctor`: invariants under the kernel
+  of an open quotient map preserve injective objects.
 * `TauCeti.SmoothRep.preservesInjectiveObjects_resFunctor_of_isQuotientMap`,
   `TauCeti.SmoothRep.preservesInjectiveObjects_resFunctor_of_hasUnitProOrder`: inflation along a
   quotient map preserves injective objects if the coinvariants of the kernel preserve monomorphisms,
@@ -143,6 +148,15 @@ instance preservesProjectiveObjects_quotientToCoinvariantsFunctor (N : Subgroup 
     (quotientToCoinvariantsFunctor.{w} A N).PreservesProjectiveObjects :=
   Functor.preservesProjectiveObjects_of_adjunction_of_preservesEpimorphisms
     (quotientToCoinvariantsAdjunction.{w} A N)
+
+/-- **Invariants under the kernel preserve injective objects**: for an open quotient map
+`φ : G →ₜ* Q`, the functor `V ↦ V^{ker φ}` is right adjoint to inflation, which preserves
+monomorphisms. -/
+instance preservesInjectiveObjects_kerInvariantsFunctor {Q : Type v'} [Group Q]
+    [TopologicalSpace Q] {φ : G →ₜ* Q} (hφ : IsOpenQuotientMap φ) :
+    (kerInvariantsFunctor.{w} A φ hφ).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (resKerInvariantsAdjunction A φ hφ)
 
 /-- **Inflation preserves injective objects** if the coinvariants of the kernel preserve
 monomorphisms: for a quotient map `φ : G →ₜ* Q`, restriction along `φ` is right adjoint to
