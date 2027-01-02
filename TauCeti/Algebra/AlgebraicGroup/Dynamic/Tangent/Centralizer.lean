@@ -284,10 +284,8 @@ theorem cotangentLinearEquiv_symm_derivationComp_mem_cocharacterWeightSpace
   have h : derivationComp l d ∈ (leviDefiningHopfIdeal l).lieSubalgebra (B := R) :=
     HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero
       (fun _ hx ↦ l.leviDefiningHopfIdeal_le_ker (HopfIdeal.mem_toIdeal.mpr hx)) d
-  rw [← LieSubalgebra.mem_toSubmodule, l.lieSubalgebra_leviDefiningHopfIdeal_toSubmodule,
-    l.adjointWeightSpace_eq_cocharacterWeightSpace] at h
-  obtain ⟨x, hx, hxd⟩ := h
-  rwa [← hxd, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  rwa [← l.cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff,
+    LinearEquiv.apply_symm_apply]
 
 /-- The rational points of the dynamic parabolic `P_G(l)` move the values of the differential of `l`
 by sums of vectors of positive weight. -/

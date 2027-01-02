@@ -25,8 +25,11 @@ import TauCeti.Order.SupIndep
 For a cocharacter, the Lie algebra of its dynamic parabolic is the sum of the
 nonnegative adjoint weight spaces, that of its dynamic unipotent subgroup is the
 sum of the strictly positive weight spaces, and that of its dynamic Levi subgroup is the
-zero adjoint weight space. The coefficient of infinitesimal conjugation extracts the
-corresponding weight component.
+zero adjoint weight space. In terms of the weight filtration and the weight spaces of the adjoint
+representation, the last two are
+`BialgHom.map_weightFiltration_one_eq_lieSubalgebra_unipotentDefiningHopfIdeal` and
+`BialgHom.cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff`. The coefficient of
+infinitesimal conjugation extracts the corresponding weight component.
 
 Over an arbitrary, not necessarily flat, coefficient algebra `B` the Lie algebras of the dynamic
 parabolic and unipotent subgroups are the scalar extensions of the corresponding steps of the weight
@@ -434,6 +437,28 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_toSubmodule
     refine ⟨fun a n hn ↦ h a n hn.ne, fun a n hn ↦ ?_⟩
     rw [coeff_conjugationAlgHom_oppositeCocharacter]
     exact h a (-n) (neg_pos.mpr hn).ne'
+
+/-- The Lie algebra of the dynamic unipotent subgroup is step `1` of the weight filtration of the
+adjoint representation, transported from the cotangent-dual model. -/
+theorem map_weightFiltration_one_eq_lieSubalgebra_unipotentDefiningHopfIdeal
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    (l.weightFiltration (Module.Dual R (Bialgebra.CotangentSpace R H)) 1).map
+        (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap =
+      (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R)).toSubmodule := by
+  rw [l.lieSubalgebra_unipotentDefiningHopfIdeal_toSubmodule, weightFiltration_def]
+  simp only [l.adjointWeightSpace_eq_cocharacterWeightSpace, ge_iff_le, Int.lt_iff_add_one_le,
+    zero_add]
+
+/-- A vector of the cotangent-dual model lies in the Lie algebra of the dynamic Levi subgroup
+exactly when it has weight zero for the adjoint representation. -/
+theorem cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff
+    (l : H →ₐc[R] LaurentPolynomial R) {x : Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    Derivation.cotangentLinearEquiv (B := R) x ∈
+        (leviDefiningHopfIdeal l).lieSubalgebra (B := R) ↔
+      x ∈ l.cocharacterWeightSpace (Module.Dual R (Bialgebra.CotangentSpace R H)) 0 := by
+  rw [← LieSubalgebra.mem_toSubmodule, l.lieSubalgebra_leviDefiningHopfIdeal_toSubmodule,
+    l.adjointWeightSpace_eq_cocharacterWeightSpace, Submodule.mem_map_equiv,
+    LinearEquiv.symm_apply_apply]
 
 /-- **The dynamic parabolic has the full Lie algebra exactly when the cocharacter has no negative
 adjoint weights.** -/

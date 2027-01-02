@@ -92,6 +92,38 @@ universe u
 
 namespace BialgHom
 
+section Domain
+
+-- The shared universe is required by the description of `Lie U(λ)` by weights.
+variable {R H : Type u} [CommRing R] [IsDomain R] [CommRing H] [HopfAlgebra R H]
+  [Module.Free R (Bialgebra.CotangentSpace R H)] [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  {l : H →ₐc[R] LaurentPolynomial R}
+  [Module.Free R (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R))]
+
+attribute [local instance] Derivation.adjointComodule
+
+/-- For a rational point `p` of `P(λ)`, the function `s ↦ det(1 - Ad((p λ(s))⁻¹) | Lie U(λ))` has
+finitely many zeros, over a domain and for free modules `Lie G` and `Lie U(λ)`. -/
+theorem finite_setOf_unipotentAdjointDetOneSubInv_mul_pointsHom_eq_zero (p : parabolic R l) :
+    {s : Rˣ | l.unipotentAdjointDetOneSubInv
+      (p * ⟨pointsHom R l s, levi_le_parabolic (pointsHom_mem_levi s)⟩) = 0}.Finite := by
+  refine (finite_setOf_exists_basePointsRepresentation_mul_pointsHom_eq_self
+    (V := Dual R (Bialgebra.CotangentSpace R H)) l p).subset fun s hs ↦ ?_
+  have : Module.Finite R
+      (Bialgebra.CotangentSpace R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) :=
+    .of_surjective (Bialgebra.cotangentSpaceMap
+      (Bialgebra.Quotient.mkBialgHom (R := R) l.unipotentDefiningHopfIdeal.toIdeal))
+      (Bialgebra.cotangentSpaceMap_surjective Ideal.Quotient.mk_surjective)
+  obtain ⟨d, hd, hd₀, hfix⟩ := l.unipotentAdjointDetOneSubInv_eq_zero_iff.mp hs
+  rw [← LieSubalgebra.mem_toSubmodule,
+    ← l.map_weightFiltration_one_eq_lieSubalgebra_unipotentDefiningHopfIdeal] at hd
+  obtain ⟨x, hx, rfl⟩ := hd
+  refine ⟨x, hx, fun h ↦ hd₀ (by simp [h]),
+    (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).injective ?_⟩
+  exact (Derivation.cotangentLinearEquiv_basePointsRepresentation _ x).trans hfix
+
+end Domain
+
 -- The shared universe is required by the description of `Lie U(λ)` by weights.
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
   [Module.Finite k (Bialgebra.CotangentSpace k H)] {l l' : H →ₐc[k] LaurentPolynomial k}
@@ -99,15 +131,6 @@ variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
 section Transfer
 
 attribute [local instance] Derivation.adjointComodule
-
-/-- The sum of the positive weight spaces of `λ` on the Lie algebra of `G` is `Lie U(λ)`. -/
-private theorem map_weightFiltration_one (l : H →ₐc[k] LaurentPolynomial k) :
-    (l.weightFiltration (Dual k (Bialgebra.CotangentSpace k H)) 1).map
-      (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap =
-      (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := k)).toSubmodule := by
-  rw [l.lieSubalgebra_unipotentDefiningHopfIdeal_toSubmodule, weightFiltration_def]
-  simp only [l.adjointWeightSpace_eq_cocharacterWeightSpace, ge_iff_le, Int.lt_iff_add_one_le,
-    zero_add]
 
 /-- `P(λ)` preserves the sum of the positive weight spaces of `λ` on the Lie algebra of `G`. -/
 private theorem basePointsRepresentation_mem_weightFiltration {p : WithConv (H →ₐ[k] k)}
@@ -129,7 +152,8 @@ private theorem exists_conj_restrict_eq (l : H →ₐc[k] LaurentPolynomial k) :
         l.unipotentDefiningHopfIdeal.stabilizerAdjointRepresentation (B := k)
           ⟨p, l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal p.property⟩ := by
   let e := (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).ofSubmodules _
-    (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := k)).toSubmodule (map_weightFiltration_one l)
+    (l.unipotentDefiningHopfIdeal.lieSubalgebra (B := k)).toSubmodule
+    l.map_weightFiltration_one_eq_lieSubalgebra_unipotentDefiningHopfIdeal
   refine ⟨e, fun p ↦ LinearMap.ext fun x ↦ Subtype.ext ?_⟩
   obtain ⟨x, rfl⟩ := e.surjective x
   rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
@@ -162,16 +186,6 @@ private theorem det_one_sub_restrict_basePointsRepresentation (p : parabolic k l
   rw [he, Module.End.one_eq_id, e.conj_id]
   simp only [Module.End.one_eq_id, Subgroup.coe_inv]
 
-/-- The Lie algebra of `Z(λ)` is the weight-zero space of `λ` on the Lie algebra of `G`. -/
-private theorem mem_cocharacterWeightSpace_zero_iff (l : H →ₐc[k] LaurentPolynomial k)
-    (x : Dual k (Bialgebra.CotangentSpace k H)) :
-    x ∈ l.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0 ↔
-      Derivation.cotangentLinearEquiv (B := k) x ∈
-        (leviDefiningHopfIdeal l).lieSubalgebra (B := k) := by
-  rw [← LieSubalgebra.mem_toSubmodule, l.lieSubalgebra_leviDefiningHopfIdeal_toSubmodule,
-    l.adjointWeightSpace_eq_cocharacterWeightSpace]
-  exact (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).injective.mem_set_image.symm
-
 /-- If `Z(λ')` is the `g`-conjugate of `Z(λ)`, then `Ad(g)` carries `Lie Z(λ)` to `Lie Z(λ')`. -/
 private theorem map_cocharacterWeightSpace_zero {g : WithConv (H →ₐ[k] k)}
     (hg : (leviDefiningHopfIdeal l).conjugate g = leviDefiningHopfIdeal l') :
@@ -183,7 +197,7 @@ private theorem map_cocharacterWeightSpace_zero {g : WithConv (H →ₐ[k] k)}
       ∀ x ∈ l.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0,
         Comodule.basePointsRepresentation (Dual k (Bialgebra.CotangentSpace k H)) g x ∈
           l'.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0 := fun x hx ↦ by
-    rw [mem_cocharacterWeightSpace_zero_iff] at hx ⊢
+    rw [← cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff] at hx ⊢
     have h := HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra (B := k) hg.ge hx
     rw [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at h
     exact (Derivation.cotangentLinearEquiv_basePointsRepresentation g x).symm ▸ h
@@ -226,7 +240,7 @@ theorem unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet [Infinite kˣ]
     hgm ▸ conj_mem_levi hg hm
   have h := det_restrict_mul_det_one_sub_restrict_sq (m := ((m⁻¹ : parabolic k l) : _))
     (m' := ((m'⁻¹ : parabolic k l') : _)) hB'
-    (fun x hx ↦ (mem_cocharacterWeightSpace_zero_iff l x).mpr <| hker <|
+    (fun x hx ↦ l.cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff.mp <| hker <|
       LinearMap.mem_ker.mpr <| LinearMap.ext fun y ↦ by
         simpa [e] using congr($(LinearMap.mem_ker.mp hx) (e.symm y)))
     (map_cocharacterWeightSpace_zero hg)
@@ -256,20 +270,6 @@ theorem unipotentAdjointDetOneSubInv_eq_zero_iff_of_conjugate [Infinite kˣ]
     l'.unipotentAdjointDetOneSubInv m' = 0 ↔ l.unipotentAdjointDetOneSubInv m = 0 := by
   have h := unipotentAdjointDetOneSubInv_sq_mul_unipotentAdjointDet hB hker hg hm hgm
   simpa using congr($h = 0)
-
-/-- For a rational point `p` of `P(λ)`, the function `s ↦ det(1 - Ad((p λ(s))⁻¹) | Lie U(λ))` has
-finitely many zeros. -/
-theorem finite_setOf_unipotentAdjointDetOneSubInv_mul_pointsHom_eq_zero (p : parabolic k l) :
-    {s : kˣ | l.unipotentAdjointDetOneSubInv
-      (p * ⟨pointsHom k l s, levi_le_parabolic (pointsHom_mem_levi s)⟩) = 0}.Finite := by
-  refine (finite_setOf_exists_basePointsRepresentation_mul_pointsHom_eq_self
-    (V := Dual k (Bialgebra.CotangentSpace k H)) l p).subset fun s hs ↦ ?_
-  obtain ⟨d, hd, hd₀, hfix⟩ := l.unipotentAdjointDetOneSubInv_eq_zero_iff.mp hs
-  rw [← LieSubalgebra.mem_toSubmodule, ← map_weightFiltration_one] at hd
-  obtain ⟨x, hx, rfl⟩ := hd
-  refine ⟨x, hx, fun h ↦ hd₀ (by simp [h]),
-    (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).injective ?_⟩
-  exact (Derivation.cotangentLinearEquiv_basePointsRepresentation _ x).trans hfix
 
 /-- **The ratio of the adjoint determinants is a square.** Suppose that `k` has infinitely many
 units and that the Lie algebra of `G` carries an invariant bilinear form whose left radical lies in
