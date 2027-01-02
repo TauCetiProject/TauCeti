@@ -25,7 +25,8 @@ one whose model space carries an `Ad`-invariant inner product.
 ## Main definitions
 
 * `ContinuousMulEquiv.groupLieAlgebraLieEquiv`: the isomorphism `Lie(G) ≃ₗ⁅ℝ⁆ Lie(G')`, which is the
-  differential of `e` at the identity (`ContinuousMulEquiv.groupLieAlgebraLieEquiv_apply`). It is
+  differential of `e` at the identity (`ContinuousMulEquiv.groupLieAlgebraLieEquiv_apply`, and
+  `ContinuousMulEquiv.toLinearMap_groupLieAlgebraLieEquiv` for `e` as a smooth homomorphism). It is
   functorial in `e` (`ContinuousMulEquiv.groupLieAlgebraLieEquiv_refl`,
   `ContinuousMulEquiv.groupLieAlgebraLieEquiv_symm`,
   `ContinuousMulEquiv.groupLieAlgebraLieEquiv_trans`).
@@ -66,6 +67,16 @@ def groupLieAlgebraLieEquiv (e : G ≃ₜ* G') : GroupLieAlgebra I G ≃ₗ⁅�
   { φ.toMonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt hφ (by simp) with
     map_lie' := φ.groupLieAlgebraEquivOfIsLocalDiffeomorphAt_lie hφ (by simp) _ _ }
 
+/-- The isomorphism of Lie algebras induced by `e` is, as a linear map, the differential at the
+identity of `e` as a smooth homomorphism. -/
+theorem toLinearMap_groupLieAlgebraLieEquiv (e : G ≃ₜ* G') :
+    ((e.groupLieAlgebraLieEquiv I I' : GroupLieAlgebra I G ≃ₗ⁅ℝ⁆ GroupLieAlgebra I' G') :
+      GroupLieAlgebra I G →ₗ[ℝ] GroupLieAlgebra I' G') =
+      (((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism
+        I I').toMonoidHom.groupLieAlgebraMap I I').toLinearMap :=
+  LinearMap.ext fun ξ ↦
+    DFunLike.congr_fun (MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _) ξ
+
 @[simp]
 theorem groupLieAlgebraLieEquiv_apply (e : G ≃ₜ* G') (ξ : GroupLieAlgebra I G) :
     e.groupLieAlgebraLieEquiv I I' ξ = (e : G →* G').groupLieAlgebraMap I I' ξ := by
@@ -73,7 +84,7 @@ theorem groupLieAlgebraLieEquiv_apply (e : G ≃ₜ* G') (ξ : GroupLieAlgebra I
       ContMDiffMonoidMorphism I I' ∞ G G').toMonoidHom) = (e : G →* G') :=
     MonoidHom.ext fun _ ↦ by simp
   rw [← h]
-  exact DFunLike.congr_fun (MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _) ξ
+  exact DFunLike.congr_fun e.toLinearMap_groupLieAlgebraLieEquiv ξ
 
 /-- The identity of a Lie group induces the identity of its Lie algebra. -/
 @[simp]

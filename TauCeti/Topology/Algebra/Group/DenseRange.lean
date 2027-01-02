@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Topology.Algebra.Group.Neighborhood
+public import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Approximation along dense maps into topological groups
 
-The range of a dense map into a topological group meets every coset of an open subgroup, and a dense
-homomorphism restricts to a dense homomorphism into each open subgroup. The preimage of a closed
-subgroup is normal when a dense set of elements acts through its normalizer.
+The range of a dense map into a topological group meets every coset of an open subgroup, so a dense
+homomorphism induces a bijection of coset spaces, and a dense homomorphism restricts to a dense
+homomorphism into each open subgroup. The preimage of a closed subgroup is normal when a dense set
+of elements acts through its normalizer.
 
 Moreover, a dense map into a topological additive group approximates a finite set in both
 directions, while retaining prescribed small elements in the source. A separate element can be
@@ -39,6 +41,18 @@ theorem DenseRange.exists_mul_eq {G : Type*} [Group G] [TopologicalSpace G]
   obtain ⟨x, hx⟩ := hf.exists_mem_open (hU.smul g) ⟨g, 1, U.one_mem, mul_one g⟩
   rw [Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul] at hx
   exact ⟨x, (f x)⁻¹ * g, by simpa using U.inv_mem hx, mul_inv_cancel_left _ g⟩
+
+/-- **A dense homomorphism meets every coset of an open subgroup.** If `f : G' →* G` has dense range
+and `U` is an open subgroup of `G`, then the map `G' ⧸ f⁻¹(U) → G ⧸ U` induced by `f`, namely
+`TauCeti.QuotientGroup.mapComap f U`, is bijective. -/
+theorem DenseRange.bijective_mapComap {G G' : Type*} [Group G] [TopologicalSpace G]
+    [ContinuousConstSMul G G] [Group G'] {f : G' →* G} (hf : DenseRange f) {U : Subgroup G}
+    (hU : IsOpen (U : Set G)) : Function.Bijective (TauCeti.QuotientGroup.mapComap f U) := by
+  refine ⟨TauCeti.QuotientGroup.injective_mapComap f U,
+    (TauCeti.QuotientGroup.surjective_mapComap_iff f U).2 fun q ↦ ?_⟩
+  induction q using QuotientGroup.induction_on with | H g =>
+  obtain ⟨x, u, hu, rfl⟩ := hf.exists_mul_eq hU g
+  exact ⟨x, QuotientGroup.eq.2 (by simpa using hu)⟩
 
 /-- If `f : D →* G` has dense range and `U` is an open subgroup of `G`, then the restriction
 `f ⁻¹ U → U` has dense range. -/

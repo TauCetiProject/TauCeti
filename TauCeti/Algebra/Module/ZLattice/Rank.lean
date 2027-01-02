@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+public import TauCeti.Analysis.Normed.Module.IntegralVectors
 public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # A rank criterion for discrete integer submodules
@@ -35,6 +37,8 @@ discrete from their rank and real span, without a separate compactness argument.
   <https://github.com/khwilson/mathlib4>.
 - `ZLattice.finrank_int_le_finrank_real`: hence the rank of a discrete integer submodule is at most
   the dimension of the ambient space.
+- `TauCeti.linearIndependent_of_le_norm_fintypeLinearCombination` gives real linear independence
+  from a positive lower bound on norms of combinations with nonzero integer coefficient vectors.
 - `TauCeti.ZLattice.finrank_eq_two_mul_finrank_complex`: a full lattice in a finite-dimensional
   complex space has rank twice the complex dimension.
 - `TauCeti.ZLattice.finrank_addSubgroup_eq_two`: a full lattice in `ℂ` has rank two.
@@ -163,6 +167,36 @@ theorem ZLattice.finrank_int_le_finrank_real [FiniteDimensional ℝ E] :
   exact Submodule.finrank_le _
 
 namespace TauCeti
+
+/-- A finite family in a real normed space is linearly independent if the combinations
+with nonzero integer coefficient vectors have a positive uniform lower norm bound. -/
+theorem linearIndependent_of_le_norm_fintypeLinearCombination {α : Type*} [Fintype α]
+    {v : α → E} {δ : ℝ} (hδ : 0 < δ)
+    (h : ∀ x : α → ℝ, IsIntegralVector x → x ≠ 0 → δ ≤ ‖Fintype.linearCombination ℝ v x‖) :
+    LinearIndependent ℝ v := by
+  have hz (z : α → ℤ) (hne : z ≠ 0) : δ ≤ ‖Fintype.linearCombination ℤ v z‖ := by
+    have he : Fintype.linearCombination ℝ v (fun i ↦ (z i : ℝ)) =
+        Fintype.linearCombination ℤ v z :=
+      Fintype.linearCombination_intCast (R := ℝ) (AddMonoidHom.id E) v z
+    rw [← he]
+    apply h _ (isIntegralVector_intCast z)
+    simpa only [ne_eq, funext_iff, Pi.zero_apply, Int.cast_eq_zero] using hne
+  have hi : LinearIndependent ℤ v := by
+    rw [linearIndependent_iff_injective_fintypeLinearCombination, injective_iff_map_eq_zero]
+    intro z he
+    by_contra hn
+    exact (norm_pos_iff.mp (hδ.trans_le (hz z hn))) he
+  have : DiscreteTopology (Submodule.span ℤ (Set.range v)) := by
+    rw [← Fintype.range_linearCombination]
+    refine DiscreteTopology.of_forall_le_norm hδ ?_
+    rintro ⟨_, z, rfl⟩ hne
+    refine hz z ?_
+    rintro rfl
+    exact hne (Subtype.ext (map_zero _))
+  rw [linearIndependent_iff_card_eq_finrank_span,
+    setFinrank_real_eq_setFinrank_int_of_subset_discreteTopology
+      (Submodule.span ℤ (Set.range v)) (s := Set.range v) Submodule.subset_span]
+  exact linearIndependent_iff_card_eq_finrank_span.mp hi
 
 /-- A full lattice in a finite-dimensional complex space `E`, such as the period lattice of a
 complex torus `E / L`, has rank `2 * dim_ℂ E`. -/

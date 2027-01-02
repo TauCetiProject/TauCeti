@@ -109,18 +109,14 @@ theorem totient_lcm_le_totient_mul_finrank {K F : Type*} [Field K] [NumberField 
     (hζ : IsPrimitiveRoot ζ m) : (n.lcm m).totient ≤ n.totient * finrank ℚ K := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
   have : NeZero n := ⟨hn⟩
   have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
-  have : FiniteDimensional K F := IsCyclotomicExtension.finiteDimensional {n} K F
-  have : FiniteDimensional ℚ F := FiniteDimensional.trans ℚ K F
-  have : NumberField F := ⟨⟩
-  -- `F` contains a primitive `lcm(n, m)`-th root of unity, and `[F : K] ≤ φ(n)`.
-  calc (n.lcm m).totient ≤ finrank ℚ F :=
-        (IsCyclotomicExtension.zeta_spec n K F).lcm_totient_le_finrank_rat hζ
-    _ = finrank ℚ K * finrank K F := (finrank_mul_finrank ℚ K F).symm
-    _ ≤ finrank ℚ K * n.totient :=
-        Nat.mul_le_mul_left _ (IsCyclotomicExtension.finrank_le_totient K F)
-    _ = n.totient * finrank ℚ K := mul_comm _ _
+  rw [mul_comm]
+  exact ((IsCyclotomicExtension.zeta_spec n K F).pow_mul_pow_lcm hζ hn
+    hm).totient_le_finrank_mul_totient
+      (cyclotomic.irreducible_rat (Nat.pos_of_ne_zero (Nat.lcm_ne_zero hn hm)))
 
 /-- Let `F / K` be an `n`-th cyclotomic extension of a number field. If `F` contains a primitive
 `m`-th root of unity with `m` prime to `n`, then `φ(m) ≤ [K : ℚ]`. In particular `F` contains no

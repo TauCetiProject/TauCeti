@@ -20,6 +20,9 @@ import TauCeti.RingTheory.Binomial
 /-!
 # Weighted square-root bounds, derivatives and regularity
 
+The remainder after subtracting the tangent to `1 / √(1 + x)` at zero is nonnegative
+and bounded by `x ^ 2` for nonnegative `x`.
+
 This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t - s| ^ ((1 + γ) / 2)` for
 `0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
 `t ↦ √(f(t)² + g(t)²)` for `f`, `g` differentiable at the point, `t ↦ √(a + 2 t b + t² c)` at
@@ -331,6 +334,41 @@ theorem isBigO_sqrt_one_add_sub {α : Type*} {l : Filter α} {δ : α → ℝ}
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Ring.choose_zero_right,
     Ring.choose_one_right, TauCeti.Ring.choose_two_right]
   ring_nf
+
+/-- An exact expression for the error in the linear approximation to the reciprocal square
+root at one. -/
+theorem one_div_sqrt_one_add_sub_one_add_half_eq {x : ℝ} (hx : -1 < x) :
+    1 / √(1 + x) - 1 + x / 2 =
+      x ^ 2 * ((√(1 + x) + 2) / (2 * √(1 + x) * (√(1 + x) + 1) ^ 2)) := by
+  generalize hy : √(1 + x) = y
+  have : 0 < y := hy ▸ sqrt_pos.2 (by linarith)
+  have hysq : y ^ 2 = 1 + x := hy ▸ sq_sqrt (by linarith)
+  rw [← show y ^ 2 - 1 = x by linarith]
+  field_simp
+  ring
+
+/-- The reciprocal square root lies above its tangent at one on its positive domain. -/
+theorem one_div_sqrt_one_add_sub_one_add_half_nonneg {x : ℝ} (hx : -1 < x) :
+    0 ≤ 1 / √(1 + x) - 1 + x / 2 := by
+  rw [one_div_sqrt_one_add_sub_one_add_half_eq hx]
+  positivity
+
+/-- To the right of one, the error in the linear approximation to the reciprocal square root
+is at most the squared displacement. -/
+theorem one_div_sqrt_one_add_sub_one_add_half_le_sq {x : ℝ} (hx : 0 ≤ x) :
+    1 / √(1 + x) - 1 + x / 2 ≤ x ^ 2 := by
+  rw [one_div_sqrt_one_add_sub_one_add_half_eq (by linarith : -1 < x)]
+  have hy : 1 ≤ √(1 + x) := calc
+    1 = √(1 : ℝ) := sqrt_one.symm
+    _ ≤ √(1 + x) := sqrt_le_sqrt (by linarith)
+  generalize √(1 + x) = y at hy ⊢
+  have : 0 < y := by linarith
+  have hyfour : 4 ≤ (y + 1) ^ 2 := by nlinarith [sq_nonneg (y - 1)]
+  have hmul := mul_le_mul_of_nonneg_left hyfour (show 0 ≤ 2 * y by positivity)
+  have hratio : (y + 2) / (2 * y * (y + 1) ^ 2) ≤ 1 := by
+    apply (div_le_iff₀ (by positivity)).2
+    linarith
+  simpa only [mul_one] using mul_le_mul_of_nonneg_left hratio (sq_nonneg x)
 
 end Real
 
