@@ -186,8 +186,7 @@ theorem mdifferentiableAt_of_comp_quotientMk {E' : Type*} [NormedAddCommGroup E'
   set ψ : ℂ → ℂ := fun w ↦ ((z₀ : ℂ) - conj (z₀ : ℂ) * w) / (1 - w) with hψ
   have hψτ : ∀ w (hw : ‖w‖ < 1),
       (discCoordinateHomeomorph z₀).symm (.mk w hw) = ofComplex (ψ w) := fun w hw ↦ by
-    rw [← ofComplex_apply ((discCoordinateHomeomorph z₀).symm _),
-      coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk]
+    simpa only [hψ] using (ofComplex_discCoordinateInv z₀ (hw)).symm
   have hψ0 : ψ 0 = z₀ := by simp [hψ]
   have hε := chartRadius_pos Γ q.out
   set hopen := isOpenEmbedding_orbitRelQuotientMap_stabilizerBall_chartRadius Γ q.out

@@ -48,10 +48,6 @@ open scoped ModularForm
 
 namespace TauCeti.ModularForm
 
-/-- The automorphy factor of `S * T` at its fixed point `ρ` is `ρ + 1`. -/
-private lemma denom_S_mul_T_ρ : denom (mapGL ℝ (S * T)) ρ = ρ + 1 := by
-  simp [denom, coe_S, coe_T, mapGL_coe_matrix, Matrix.mul_apply, Fin.sum_univ_two]
-
 /-- A raw function with the weight-`k` slash identity at a fixed point vanishes there when the
 corresponding automorphy factor to the `k`-th power is not one. -/
 theorem apply_eq_zero_of_slash_apply_eq {k : ℤ} {f : ℍ → ℂ} {γ : SL(2, ℤ)} {z : ℍ}

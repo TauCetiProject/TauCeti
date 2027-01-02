@@ -187,8 +187,7 @@ theorem differentiableAt_comp_stabilizerBallQuotientChart_symm_pow
   have hψτ : ∀ w (hw : ‖w‖ < Real.tanh (ε / 2)),
       (discCoordinateHomeomorph z).symm (.mk w (hw.trans (Real.tanh_lt_one _))) =
         ofComplex (ψ w) := fun w hw ↦ by
-    rw [← ofComplex_apply ((discCoordinateHomeomorph z).symm _),
-      coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk]
+    simpa only [hψ] using (ofComplex_discCoordinateInv z (hw.trans (Real.tanh_lt_one _))).symm
   have heq : (fun w ↦ F ((stabilizerBallQuotientChart hε hopen).symm
       (w ^ Nat.card (stabilizer Γ z)))) =ᶠ[𝓝 w₀] fun w ↦ F (Quotient.mk _ (ofComplex (ψ w))) := by
     filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hw₀)] with w hw

@@ -96,8 +96,7 @@ theorem meromorphicAt_of_meromorphicAt_comp_quotientMk {F : orbitRel.Quotient Γ
     have hw' := mem_ball_zero_iff.1 hw
     simp only [Function.comp_apply]
     rw [hm, stabilizerBallQuotientChart_symm_pow hε hopen hw',
-      ← ofComplex_apply ((discCoordinateHomeomorph z).symm _),
-      coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk]
+      ← ofComplex_discCoordinateInv z (hw'.trans (Real.tanh_lt_one _))]
   rw [TauCeti.UpperHalfPlane.meromorphicAt_iff_meromorphicAt_comp_ofComplex, ← hψ0] at hF
   have hmero : _root_.MeromorphicAt (fun w ↦ (F ∘ e.symm) (w ^ m)) 0 :=
     (hF.comp_analyticAt hψa).congr (hpull.symm.filter_mono nhdsWithin_le_nhds)

@@ -59,6 +59,9 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
 
 * `TauCeti.deriv_deriv_eq_of_hasDerivAt`: identify `deriv (deriv φ) t` from `HasDerivAt φ (φ' τ) τ`
   near `t` and `HasDerivAt φ' v t`.
+* `TauCeti.iteratedDeriv_eq_zero_of_eventuallyEq_smul_of_pow_ne`: the derivative of order `n`
+  of a scalar-character germ vanishes at zero unless the `n`-th power of the rotation scalar
+  equals the character.
 * `TauCeti.iteratedDeriv_comp_mul_left`: the iterated derivatives of `fun x ↦ f (c * x)`, and
   `TauCeti.deriv_deriv_comp_mul_left` its second derivative.
 * `TauCeti.deriv_deriv_fun_add`, `TauCeti.deriv_deriv_fun_sub`: the second derivative of a sum and
@@ -123,6 +126,22 @@ theorem iteratedDeriv_comp_mul_left (n : ℕ) (c : 𝕜) (f : 𝕜 → F) :
     funext x
     rw [iteratedDeriv_succ, ih, deriv_fun_const_smul_field, deriv_comp_mul_left,
       iteratedDeriv_succ, smul_smul, pow_succ]
+
+/-- **Taylor support of a rotation-character germ.** If a vector-valued germ at zero obeys
+`f (ζ * u) = χ • f u`, then its derivative of order `n` at zero vanishes unless `ζ ^ n = χ`.
+
+If `ζ` is a primitive `m`-th root of unity and `χ = ζ ^ r`, the Taylor expansion of `f` at zero is
+supported in degrees `n ≡ r [MOD m]`. -/
+theorem iteratedDeriv_eq_zero_of_eventuallyEq_smul_of_pow_ne {f : 𝕜 → F} {ζ χ : 𝕜}
+    {n : ℕ} (h : (fun u ↦ f (ζ * u)) =ᶠ[𝓝 0] fun u ↦ χ • f u)
+    (hn : ζ ^ n ≠ χ) : iteratedDeriv n f 0 = 0 := by
+  have hd := h.iteratedDeriv_eq n
+  rw [iteratedDeriv_comp_mul_left, iteratedDeriv_fun_const_smul_field] at hd
+  simp only [mul_zero] at hd
+  by_contra hD
+  have hzero : (ζ ^ n - χ) • iteratedDeriv n f 0 = 0 := by
+    rw [sub_smul, hd, sub_self]
+  exact hn (sub_eq_zero.mp ((smul_eq_zero.mp hzero).resolve_right hD))
 
 /-- The second derivative of `fun x ↦ f (c * x)` at `x` is `c ^ 2 • deriv (deriv f) (c * x)`,
 with no differentiability assumption on `f`. -/

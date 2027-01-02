@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Pick.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
+import TauCeti.Analysis.Complex.UpperHalfPlane.Disc.Coordinate
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 

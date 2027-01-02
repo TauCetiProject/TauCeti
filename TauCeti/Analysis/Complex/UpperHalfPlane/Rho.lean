@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 
 /-!
 # The elliptic points `i`, `ρ`, `ρ + 1` and the interior point `2 i`
@@ -29,6 +30,8 @@ and serves as a fixed test point of `𝒟ᵒ` and as the Dirichlet-domain centre
 
 ## Main results
 
+* `UpperHalfPlane.denom_S_I`, `UpperHalfPlane.denom_S_mul_T_ρ`: the automorphy factors of `S`
+  at `i` and of `S * T` at `ρ` are `i` and `ρ + 1`.
 * `UpperHalfPlane.neg_one_div_ρ`: the inversion carries `ρ` to `ρ + 1`.
 * `UpperHalfPlane.neg_one_div_ρ_add_one`: the inversion carries `ρ + 1` to `ρ`.
 * `UpperHalfPlane.ρ_add_one_eq_exp`, `UpperHalfPlane.isPrimitiveRoot_ρ_add_one`: the second
@@ -47,6 +50,17 @@ public section
 open Complex
 
 namespace UpperHalfPlane
+
+open ModularGroup Matrix.SpecialLinearGroup
+
+/-- The automorphy factor of `S` at its fixed point `i` is `i`. -/
+lemma denom_S_I : denom (mapGL ℝ S) UpperHalfPlane.I = Complex.I := by
+  simp [ModularGroup.denom_mapGL, coe_S]
+
+/-- The automorphy factor of `S * T` at its fixed point `ρ` is `ρ + 1`. -/
+lemma denom_S_mul_T_ρ : denom (mapGL ℝ (S * T)) ρ = ρ + 1 := by
+  rw [ModularGroup.denom_mapGL]
+  norm_num [coe_S, coe_T, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- The inversion carries `ρ` to `ρ + 1`. -/
 @[simp]
