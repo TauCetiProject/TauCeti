@@ -48,6 +48,9 @@ weight-space vectors.
   the target central kernel.
 * `RootPairing.Equiv.coweightEquiv_symm_coroot`: the inverse of the coweight map of an equivalence
   carries coroots to the coroots matched by the index bijection.
+* `RootPairing.Hom.weightMap_eq_comp_dualMap` and `RootPairing.Hom.coweightMap_eq_dualMap`: the
+  weight map is the transpose of the coweight map, and conversely for root pairings given by
+  evaluation.
 * `RootPairing.Hom.bijective_weightMap_iff_coweightMap`: the weight map is bijective exactly when
   the coweight map is.
 * `RootPairing.Hom.isValuedIn`: the target root pairing takes values in any coefficient ring in
@@ -191,6 +194,15 @@ theorem weightMap_eq_comp_dualMap (f : P.Hom P₂) :
   ext x
   refine P₂.toPerfPair.injective (LinearMap.ext fun y ↦ ?_)
   simpa using LinearMap.congr_fun (f.weight_coweight_transpose_apply P P₂ y) x
+
+/-- If `P` and `Q` pair their weight modules with the linear duals by evaluation, then on coweights
+a homomorphism from `P` to `Q` is restriction of linear forms along its weight map. -/
+theorem coweightMap_eq_dualMap {P : RootPairing ι R M (Module.Dual R M)}
+    {Q : RootPairing ι₂ R M₂ (Module.Dual R M₂)} (hP : P.toLinearMap = Module.Dual.eval R M)
+    (hQ : Q.toLinearMap = Module.Dual.eval R M₂) (f : P.Hom Q) :
+    f.coweightMap = f.weightMap.dualMap := by
+  ext φ x
+  simpa [hP, hQ] using (LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q φ) x).symm
 
 private theorem bijective_weightMap_of_coweightMap (f : P.Hom P₂)
     (h : Bijective f.coweightMap) : Bijective f.weightMap := by

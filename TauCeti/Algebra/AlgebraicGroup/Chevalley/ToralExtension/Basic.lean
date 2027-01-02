@@ -152,15 +152,8 @@ of `t`. -/
 theorem root_reflectionPerm (α β : Fin t.numRoots) :
     E.root ((t.simplyConnectedRootDatum ht).reflectionPerm α β) =
       E.root β - (t.simplyConnectedRootDatum ht).pairing β α • E.root α := by
-  have h : t.simpleRootCoefficients ht ((t.simplyConnectedRootDatum ht).reflectionPerm α β) =
-      t.simpleRootCoefficients ht β -
-        (t.simplyConnectedRootDatum ht).pairing β α • t.simpleRootCoefficients ht α :=
-    (t.simpleRootCoefficients_eq_iff ht).mpr <| by
-      rw [Matrix.sub_vecMul, Matrix.smul_vecMul, vecMul_simpleRootCoefficients,
-        vecMul_simpleRootCoefficients, RootPairing.root_reflectionPerm,
-        RootPairing.reflection_apply_root]
-  simp only [root_def, h, Pi.sub_apply, Pi.smul_apply, sub_smul, smul_assoc,
-    Finset.sum_sub_distrib, Finset.smul_sum]
+  simp only [root_def, simpleRootCoefficients_reflectionPerm, Pi.sub_apply, Pi.smul_apply, sub_smul,
+    smul_assoc, Finset.sum_sub_distrib, Finset.smul_sum]
 
 /-- Opposite roots of `D` have opposite roots of the larger torus. -/
 @[simp]
@@ -457,7 +450,8 @@ noncomputable abbrev definingIdeal :
     D.lattice D.representation_mem_lattice D.isNilpotent_representation_rootGenerator D.basis
     E.weight
 
-/-- **The group scheme of a toral extension does not depend on the coordinates of the torus.** -/
+/-- **A change of coordinates on the torus does not change the defining ideal** of the group scheme
+of a toral extension in the coordinate ring of `GLₙ`. -/
 @[simp]
 theorem definingIdeal_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
     (E.map f).definingIdeal = E.definingIdeal :=

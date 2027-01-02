@@ -31,6 +31,8 @@ coordinates of the character lattice of the datum.
 * `TauCeti.DynkinType.reflection_vecMul_cartanMatrix`: `c ↦ c ᵥ* t.cartanMatrix` intertwines the
   numbered reflection with the actual reflection.
 * `TauCeti.DynkinType.simpleRootCoefficients_eq_iff`: the characterization of the numbered column.
+* `TauCeti.DynkinType.simpleRootCoefficients_reflectionPerm`: the numbered column of a reflected
+  root, by the reflection formula.
 * `TauCeti.DynkinType.columnReflection_simpleRootCoefficients`: the numbered reflection computes the
   numbered column of the reflected root.
 * `TauCeti.DynkinType.iUnion_orbit_single_eq_range_simpleRootCoefficients`: the root columns are the
@@ -133,14 +135,23 @@ theorem vecMul_simpleRootCoefficients (k : Fin t.numRoots) :
       (t.simplyConnectedRootDatum ht).root k :=
   (t.simpleRootCoefficients_eq_iff ht).mp rfl
 
+/-- The numbered coefficients of the roots satisfy the reflection formula of the datum. -/
+theorem simpleRootCoefficients_reflectionPerm (k l : Fin t.numRoots) :
+    t.simpleRootCoefficients ht ((t.simplyConnectedRootDatum ht).reflectionPerm k l) =
+      t.simpleRootCoefficients ht l -
+        (t.simplyConnectedRootDatum ht).pairing l k • t.simpleRootCoefficients ht k :=
+  (t.simpleRootCoefficients_eq_iff ht).mpr <| by
+    rw [Matrix.sub_vecMul, Matrix.smul_vecMul, vecMul_simpleRootCoefficients,
+      vecMul_simpleRootCoefficients, RootPairing.root_reflectionPerm,
+      RootPairing.reflection_apply_root]
+
 /-- The numbered coefficients of the negative of a root are the negated coefficients. -/
 @[simp]
 theorem simpleRootCoefficients_reflectionPerm_self (k : Fin t.numRoots) :
     t.simpleRootCoefficients ht ((t.simplyConnectedRootDatum ht).reflectionPerm k k) =
-      -t.simpleRootCoefficients ht k :=
-  (t.simpleRootCoefficients_eq_iff ht).mpr <| by
-    rw [Matrix.neg_vecMul, vecMul_simpleRootCoefficients]
-    simp
+      -t.simpleRootCoefficients ht k := by
+  rw [simpleRootCoefficients_reflectionPerm, RootPairing.pairing_same, two_smul,
+    sub_add_cancel_left]
 
 /-- In a simply-laced type, numbered simple-root coefficients are the simple-coroot
 coordinates of the pinned datum. -/

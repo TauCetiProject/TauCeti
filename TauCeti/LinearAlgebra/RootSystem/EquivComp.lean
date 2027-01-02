@@ -41,10 +41,9 @@ permutations of products and powers of automorphisms is recorded.
 
 ## Main results
 
-* `RootPairing.mapDual_pairing` and `RootPairing.mapDual_reflectionPerm`: the pairings of roots with
-  coroots and the reflection permutations of `P.mapDual e f` are those of `P`, reindexed by `e`.
-* `RootPairing.Hom.coweightMap_eq_dualMap`: between root pairings given by evaluation, the coweight
-  map of a morphism is the transpose of its weight map.
+* `RootPairing.map_pairing` and `RootPairing.map_reflectionPerm`: the pairings of roots with coroots
+  and the reflection permutations of `P.map e f g` are those of `P`, reindexed by `e`. For
+  `P.mapDual e f` see `RootPairing.mapDual_pairing` and `RootPairing.mapDual_reflectionPerm`.
 * `RootPairing.Equiv.weightEquiv_symm_root`: the inverse of the weight-space equivalence on roots.
 * `RootPairing.Equiv.coe_weightEquiv` and `RootPairing.Equiv.coe_coweightEquiv`: the linear maps
   underlying the weight- and coweight-space equivalences are the weight and coweight maps.
@@ -542,18 +541,18 @@ theorem equivMap_coweightEquiv : (P.equivMap e f g).coweightEquiv = g.symm :=
 theorem equivMap_indexEquiv : (P.equivMap e f g).indexEquiv = e :=
   (rfl)
 
-end Map
+@[simp]
+theorem map_reflectionPerm (i j : ι₂) :
+    (P.map e f g).reflectionPerm i j = e (P.reflectionPerm (e.symm i) (e.symm j)) :=
+  (rfl)
 
-/-- If `P` and `Q` pair their weight modules with the linear duals by evaluation, then on coweights
-a morphism from `P` to `Q` is restriction of linear forms along its weight map. -/
-theorem Hom.coweightMap_eq_dualMap {ι ι₂ R M M₂ : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    [AddCommGroup M₂] [Module R M₂] {P : RootPairing ι R M (Module.Dual R M)}
-    {Q : RootPairing ι₂ R M₂ (Module.Dual R M₂)} (hP : P.toLinearMap = Module.Dual.eval R M)
-    (hQ : Q.toLinearMap = Module.Dual.eval R M₂) (f : P.Hom Q) :
-    f.coweightMap = f.weightMap.dualMap := by
-  ext φ x
-  simpa [hP, hQ] using
-    (LinearMap.congr_fun (Hom.weight_coweight_transpose_apply _ _ φ f) x).symm
+@[simp]
+theorem map_pairing (i j : ι₂) :
+    (P.map e f g).pairing i j = P.pairing (e.symm i) (e.symm j) := by
+  simpa only [equivMap_indexEquiv, Equiv.apply_symm_apply] using
+    (P.equivMap e f g).toHom.pairing (i := e.symm i) (j := e.symm j)
+
+end Map
 
 section MapDual
 
@@ -592,13 +591,12 @@ theorem mapDual_coroot_apply (i : ι₂) (x : M₂) :
 @[simp]
 theorem mapDual_reflectionPerm (i j : ι₂) :
     (P.mapDual e f).reflectionPerm i j = e (P.reflectionPerm (e.symm i) (e.symm j)) :=
-  (rfl)
+  P.map_reflectionPerm ..
 
 @[simp]
 theorem mapDual_pairing (i j : ι₂) :
-    (P.mapDual e f).pairing i j = P.pairing (e.symm i) (e.symm j) := by
-  rw [← root_coroot_eq_pairing, mapDual_toLinearMap_apply, mapDual_coroot_apply, mapDual_root_apply,
-    LinearEquiv.symm_apply_apply, root_coroot'_eq_pairing]
+    (P.mapDual e f).pairing i j = P.pairing (e.symm i) (e.symm j) :=
+  P.map_pairing ..
 
 /-- The canonical equivalence of root pairings from `P` to `P.mapDual e f`. -/
 noncomputable def equivMapDual : P.Equiv (P.mapDual e f) :=

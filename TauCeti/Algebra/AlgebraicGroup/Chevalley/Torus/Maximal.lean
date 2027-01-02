@@ -53,7 +53,7 @@ the coordinates given by the chosen basis of the weight lattice of `D`. -/
 noncomputable def splitMaximalTorus : SplitMaximalTorus ℤ D.coordinateHopfAlgebra t.rank :=
   .ofCentralizerLe D.torusCoordinateMap D.torusCoordinateMap_surjective fun k _ _ _ ↦
     have : Infinite k := IsAlgClosed.instInfinite
-    SplitTorus.centralizer_range_mapDomain_le_range D.torusCoordinateMap.hom
+    D.torusCoordinateMap.hom.centralizer_range_mapDomain_le_range
       ((D.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)).toMonoidHom
       (MulEquiv.injective _) _ (D.mulEquiv_mapDomain_torusCoordinateMap k)
       (D.centralizer_range_torusPoints k).le

@@ -38,8 +38,8 @@ field, and so it lies in the torus. This is `TauCeti.SplitMaximalTorus.ofDiagona
   image on geometric points is its own centralizer.
 * `TauCeti.SplitMaximalTorus.ofCentralizerLe`: the same for a torus with coordinates indexed by
   `Fin r`, which need not lie in the universe of the base ring.
-* `TauCeti.SplitTorus.centralizer_range_mapDomain_le_range`: the condition of `ofCentralizerLe` for
-  a group whose points embed in another group, for instance a group of matrices.
+* `BialgHom.centralizer_range_mapDomain_le_range`: the condition of `ofCentralizerLe` for a
+  group whose points embed in another group, for instance a group of matrices.
 * `TauCeti.SplitMaximalTorus.ofDiagonalPoints`: the split maximal torus of a closed immersion by
   diagonal matrices with pairwise distinct weights.
 
@@ -64,7 +64,7 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteTyp
 `e` embed the points of this group over `A` in a group `G` and identify the torus with the image of
 `f : (κ → Aˣ) → G`. If the image of `f` contains its centralizer in `G`, then the torus contains its
 centralizer on the points over `A`. -/
-theorem SplitTorus.centralizer_range_mapDomain_le_range {R K κ A G : Type*} [CommSemiring R]
+theorem _root_.BialgHom.centralizer_range_mapDomain_le_range {R K κ A G : Type*} [CommSemiring R]
     [CommSemiring K] [HopfAlgebra R K] [CommSemiring A] [Algebra R A] [Group G]
     (ρ : K →ₐc[R] MonoidAlgebra R (Multiplicative (κ →₀ ℤ)))
     (e : WithConv (K →ₐ[R] A) →* G) (hinj : Function.Injective e) (f : (κ → Aˣ) →* G)
