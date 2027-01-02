@@ -9,11 +9,12 @@ public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
-import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Normed.Module.TypeCotype.Bochner
 import TauCeti.Analysis.Normed.Module.TypeCotype.ContinuousMap
 import TauCeti.MeasureTheory.Function.Lorentz.JointTail
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.Probability.RandomSums.FiniteSpace
+import TauCeti.Probability.RandomSums.Norm.Disjoint
 import TauCeti.Probability.RandomSums.Norm.Synthesis
 import TauCeti.Probability.RandomSums.UnitRandomization
 
@@ -62,9 +63,9 @@ Conversely, the tail bound gives an upper bound on the cotype constant
 and the tail bound holds with a multiplier `A` in place of `q ^ (1 / q) C` for all coefficients
 in the Lorentz class `L^{q,1}(μ)`, on a measure space carrying arbitrarily long families of
 disjoint sets of a common positive finite measure, then `cot E ν q q ≤ A`; this direction holds
-over any normed scalar field. Testing unit
-indicators of `n` such sets of measure `b`, both sides carry the factor `b ^ (1 / q)`, and
-cancelling it recovers the cotype inequality at length `n`.
+over any normed scalar field. At a fixed length, the best multiplier on disjoint coefficients
+is exactly the cotype constant at that length (`TauCeti.TypeCotype.cotypeAt_le_iff_disjoint_tests`).
+It is already detected by the indicators of any one such family of sets.
 
 ## References
 
@@ -279,35 +280,83 @@ variable {𝕜 E Ω : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜}
   [IsProbabilityMeasure ν] {q : ℝ} [MeasurableSpace Ω] {μ : Measure Ω}
 
-/-- On disjoint measurable sets of finite measure `b`, unit coefficients on the `i`-th set turn the
-random norm of a tuple into a function whose `L^q` norm is `b ^ (1 / q)` times the `ℓ^q` norm of
-the tuple, for a law with `q`-th moment one. -/
-private theorem eLpNorm_lawNorm_indicator_one_smul (hν : eLpNorm id (.ofReal q) ν = 1)
-    (hq : 1 ≤ q) {n : ℕ} {s : Fin n → Set Ω} {b : ℝ≥0∞} (hsm : ∀ i, MeasurableSet (s i))
-    (hsd : Pairwise (Disjoint on s)) (hs : ∀ i, μ (s i) = b) (hb : b ≠ ∞) (x : Fin n → E) :
-    eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ (s i).indicator (fun _ ↦ (1 : 𝕜)) w • x i))
-      (.ofReal q) μ = b ^ (1 / q) * ENNReal.ofReal ‖WithLp.toLp (.ofReal q) x‖ := by
-  classical
-  have : Fact (1 ≤ ENNReal.ofReal q) := ⟨by simpa using ENNReal.ofReal_le_ofReal hq⟩
-  have hp0 : ENNReal.ofReal q ≠ 0 := by positivity
-  have hmeas : AEStronglyMeasurable id ν :=
-    aestronglyMeasurable_of_eLpNorm_ne_top (by rw [hν]; exact ENNReal.one_ne_top)
-  -- At each point at most one coefficient is nonzero, so the random norm is the disjoint
-  -- indicator sum of the norms `‖x i‖ₑ`.
-  have hg : (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ (s i).indicator (fun _ ↦ (1 : 𝕜)) w • x i)) =
-      fun w ↦ ∑ i, (s i).indicator (fun _ ↦ ‖x i‖ₑ) w := by
-    funext w
-    have htuple : (fun j ↦ (s j).indicator (fun _ ↦ (1 : 𝕜)) w • x j) =
-        ∑ i, (s i).indicator (fun _ ↦ Pi.single i (x i)) w := by
-      refine (Finset.univ_sum_single _).symm.trans (Finset.sum_congr rfl fun i _ ↦ ?_)
-      by_cases hw : w ∈ s i <;> simp [hw]
-    rw [htuple, Finset.comp_sum_indicator hsd (fun i ↦ Pi.single i (x i))
-      (φ := lawNorm ν (.ofReal q)) lawNorm_zero w]
-    simp only [hmeas.lawNorm_single, hν, one_mul]
-  have hμs (i : Fin n) : μ (s i) ≠ ∞ := (hs i).trans_ne hb
-  rw [hg, ← eNorm_sum_indicatorConstLp_eq_eLpNorm hsm hμs hsd,
-    eNorm_sum_indicatorConstLp_of_forall_measure_eq hp0 ENNReal.ofReal_ne_top hsm hμs hsd hs,
-    ENNReal.toReal_ofReal (zero_le_one.trans hq)]
+variable {p : ℝ≥0∞} {A : ℝ≥0∞} {n : ℕ}
+
+/-- **Disjoint coefficient estimate.** At length `n`, pairwise a.e. disjoint coefficients
+cost only the cotype constant, times their largest spatial norm. The random moment `p`
+can differ from the spatial exponent `r` as long as the law has unit `p`-moment. -/
+theorem eLpNorm_lawNorm_smul_le_of_pairwise_aedisjoint {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (hν : eLpNorm id p ν = 1) (hA : cotypeAt E ν r p n ≤ A) (hAtop : A ≠ ∞)
+    {f : Fin n → Ω → 𝕜} (hf : ∀ i, AEStronglyMeasurable (f i) μ)
+    (hd : Pairwise fun i j ↦ AEDisjoint μ (support (f i)) (support (f j))) (x : Fin n → E) :
+    eLpNorm (fun w ↦ lawNorm ν p (fun i ↦ f i w • x i)) r μ ≤
+      A * lawNorm ν p x * ⨆ i, eLpNorm (f i) r μ := by
+  have hm : MemLp id p ν := memLp_iff_eLpNorm_of_isFiniteMeasure.2 (by simp [hν])
+  rw [eLpNorm_lawNorm_smul_of_pairwise_aedisjoint hm.aestronglyMeasurable hf hd,
+    hν, one_mul, mul_comm (A * _)]
+  refine le_trans ?_ (mul_le_mul_right ((hm.cotypeAt_le_iff hAtop).1 hA x) _)
+  rw [ofReal_norm, ← eLpNorm_count_eq_enorm_toLp]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' r .of_discrete (.of_forall fun i ↦ ?_)
+  rw [eNorm_eq_self]
+  exact mul_le_mul_left (le_iSup (fun j ↦ eLpNorm (f j) r μ) i) _
+
+/-- A single family of pairwise a.e. disjoint functions with the same positive finite
+`Lʳ` norm detects the exact cotype constant at its length. In particular one may take
+normalized indicators of sets of equal positive finite measure. -/
+theorem cotypeAt_le_iff_of_pairwise_aedisjoint {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (hν : eLpNorm id p ν = 1) {f : Fin n → Ω → 𝕜} (hf : ∀ i, AEStronglyMeasurable (f i) μ)
+    (hd : Pairwise fun i j ↦ AEDisjoint μ (support (f i)) (support (f j)))
+    {B : ℝ≥0∞} (hB : ∀ i, eLpNorm (f i) r μ = B) (hB0 : B ≠ 0) (hBtop : B ≠ ∞)
+    (hAtop : A ≠ ∞) :
+    cotypeAt E ν r p n ≤ A ↔ ∀ x : Fin n → E,
+      eLpNorm (fun w ↦ lawNorm ν p (fun i ↦ f i w • x i)) r μ ≤ A * lawNorm ν p x * B := by
+  have hm : MemLp id p ν := memLp_iff_eLpNorm_of_isFiniteMeasure.2 (by simp [hν])
+  rw [hm.cotypeAt_le_iff hAtop]
+  refine forall_congr' fun x ↦ ?_
+  rw [eLpNorm_lawNorm_smul_of_pairwise_aedisjoint hm.aestronglyMeasurable hf hd, hν, one_mul]
+  simp_rw [hB]
+  rw [eLpNorm_const_mul_ennreal .of_discrete, eLpNorm_eNorm _ .of_discrete,
+    eLpNorm_count_eq_enorm_toLp, ofReal_norm, mul_comm B, ENNReal.mul_le_mul_iff_left hB0 hBtop]
+
+/-- **Sharp cotype test at a fixed length.** Suppose the space carries `n` pairwise a.e.
+disjoint null-measurable sets of equal positive finite mass. The joint tail inequality
+for disjoint Lorentz coefficients then admits exactly the same finite multipliers as
+the cotype inequality at length `n`. Only the reverse implication uses the sets. -/
+theorem cotypeAt_le_iff_disjoint_tests
+    (hν : eLpNorm id p ν = 1) (hq : 1 ≤ q) {s : Fin n → Set Ω} {b : ℝ≥0∞}
+    (hsm : ∀ i, NullMeasurableSet (s i) μ) (hsd : Pairwise (AEDisjoint μ on s))
+    (hs : ∀ i, μ (s i) = b) (hb0 : b ≠ 0) (hb : b ≠ ∞) (hAtop : A ≠ ∞) :
+    cotypeAt E ν (.ofReal q) p n ≤ A ↔
+      ∀ f : Fin n → Ω → 𝕜, (∀ i, MemLorentz (f i) (.ofReal q) 1 μ) →
+        (Pairwise fun i j ↦ AEDisjoint μ (support (f i)) (support (f j))) →
+        ∀ x : Fin n → E,
+          eLpNorm (fun w ↦ lawNorm ν p (fun i ↦ f i w • x i)) (.ofReal q) μ ≤
+            A * lawNorm ν p x *
+              ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖f i w‖ₑ}) ^ (1 / q) := by
+  have : Fact (1 ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.mpr hq⟩
+  constructor
+  · intro hA f hf hd x
+    have hm := fun i ↦ (hf i).aestronglyMeasurable
+    exact (eLpNorm_lawNorm_smul_le_of_pairwise_aedisjoint hν hA hAtop hm hd x).trans
+      (mul_le_mul_right (iSup_eLpNorm_le_setLIntegral_iSup_measure hq hm) _)
+  intro hA
+  have hq0 := zero_lt_one.trans_le hq
+  let f := fun i ↦ (s i).indicator fun _ ↦ (1 : 𝕜)
+  have hf (i) : MemLorentz (f i) (.ofReal q) 1 μ :=
+    memLorentz_indicator_const (hsm i) 1 (.inl ENNReal.ofReal_ne_top)
+      eNorm_ne_top ((hs i).trans_ne hb)
+  have hd : Pairwise fun i j ↦ AEDisjoint μ (support (f i)) (support (f j)) :=
+    fun _ _ hij ↦ (hsd hij).mono support_indicator_subset support_indicator_subset
+  have hJ := setLIntegral_iSup_measure_indicator_le (μ := μ) hq0 (fun i ↦ (hs i).le) (1 : 𝕜)
+  rw [eNorm_one, one_mul] at hJ
+  have hi (i) : eLpNorm (f i) (.ofReal q) μ = b ^ (1 / q) := by
+    unfold f
+    rw [eLpNorm_indicator_const (hsm i) (by positivity) ENNReal.ofReal_ne_top,
+      hs, eNorm_one, one_mul, ENNReal.toReal_ofReal hq0.le]
+  refine (cotypeAt_le_iff_of_pairwise_aedisjoint hν (fun i ↦ (hf i).aestronglyMeasurable)
+    hd hi (ENNReal.rpow_pos (pos_iff_ne_zero.2 hb0) hb).ne'
+    (ENNReal.rpow_ne_top_of_nonneg (by positivity) hb) hAtop).2 fun x ↦ ?_
+  exact (hA f hf hd x).trans (mul_le_mul_right hJ _)
 
 /-- **Cotype from disjoint tests.** Let `ν` have `q`-th moment one, and let the measure space carry,
 for every `n`, `n` pairwise disjoint measurable sets of a common positive finite measure. If the
@@ -326,23 +375,12 @@ theorem cot_le_of_forall_eLpNorm_lawNorm_smul_le (hν : eLpNorm id (.ofReal q) �
     cot E ν (.ofReal q) (.ofReal q) ≤ A := by
   rcases eq_or_ne A ∞ with rfl | hAtop
   · exact le_top
-  have hq0 : 0 < q := zero_lt_one.trans_le hq
-  have hmem : MemLp id (.ofReal q) ν :=
-    (memLp_iff_eLpNorm_of_ne_zero (by positivity)).2 (by simp [hν])
-  refine (hmem.cot_le_iff hAtop).2 fun n x ↦ ?_
+  rw [cot_def]
+  refine iSup_le fun n ↦ ?_
   obtain ⟨s, b, hb0, hb, hsm, hsd, hs⟩ := hμ n
-  have hb0' : b ^ (1 / q) ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hb0) hb).ne'
-  have hb' : b ^ (1 / q) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by positivity) hb
-  -- Test with unit coefficients on the sets: both sides carry the factor `b ^ (1 / q)`.
-  have hf (i : Fin n) : MemLorentz ((s i).indicator fun _ ↦ (1 : 𝕜)) (.ofReal q) 1 μ :=
-    memLorentz_indicator_const (hsm i).nullMeasurableSet 1 (.inl ENNReal.ofReal_ne_top)
-      eNorm_ne_top (by rw [hs i]; exact hb)
-  have hJ := setLIntegral_iSup_measure_indicator_le (μ := μ) hq0 (fun i ↦ (hs i).le) (1 : 𝕜)
-  rw [eNorm_one, one_mul] at hJ
-  have h := (eLpNorm_lawNorm_indicator_one_smul hν hq hsm hsd hs hb x).symm.trans_le
-    ((hA n _ hf x).trans (mul_le_mul' le_rfl hJ))
-  rw [mul_comm (b ^ (1 / q))] at h
-  exact (ENNReal.mul_le_mul_iff_left hb0' hb').1 h
+  exact (cotypeAt_le_iff_disjoint_tests hν hq (fun i ↦ (hsm i).nullMeasurableSet)
+    hsd.aedisjoint hs hb0 hb hAtop).2
+    fun f hf _ ↦ hA n f hf
 
 end DisjointTests
 
