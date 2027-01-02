@@ -1,0 +1,184 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.LieAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.WeylPoint
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
+import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+import TauCeti.Algebra.Lie.Presentation.Serre.Braid
+import TauCeti.Algebra.Lie.Presentation.Serre.DoubleBond
+import TauCeti.Algebra.Lie.Presentation.Serre.SingleBond
+import TauCeti.Algebra.Lie.Presentation.Serre.TripleBond
+
+/-!
+# Representatives of the simple reflections in a pinned reductive group
+
+Let `G` be a split reductive group over a field `k` of characteristic zero, with a pinning and a
+root model `M` of a based root datum `(P, b)` on its torus `T`. The simple root vector `Xᵢ` belongs
+to a unique `sl₂`-triple `(hᵢ, Xᵢ, Yᵢ)` with `hᵢ` the simple coroot. So the pinning determines the
+rational point `nᵢ = exp(Xᵢ) exp(-Yᵢ) exp(Xᵢ)` of `G`. This file proves the properties of these
+points that Tits established for the corresponding elements of a Chevalley group:
+
+* `nᵢ` normalizes `T` and represents the simple reflection `sᵢ`;
+* the `nᵢ` satisfy the braid relations;
+* an isomorphism of pinned groups over an isomorphism `g` of root data carries the point of the
+  simple root `g i` to that of the simple root `i`.
+
+The group is not assumed to be semisimple or simply connected, and no Chevalley basis is chosen.
+Each statement is deduced from the Lie algebra. For the first one, a point acts on `T` as its
+adjoint action on `Lie T` prescribes (`IsSl2Triple.conjugatesBy_weylPoint`). For the second one,
+`G` has a faithful finite-dimensional representation, in which the `nᵢ` are the Weyl units of a
+Serre system.
+
+## Main definitions
+
+* `TauCeti.SplitMaximalTorus.RootModel.simpleWeylPoint`: the point `nᵢ`.
+
+## Main results
+
+* `TauCeti.SplitMaximalTorus.RootModel.conjugatesBy_simpleWeylPoint` and
+  `TauCeti.SplitMaximalTorus.RootModel.conjugatesBy_prod_map_simpleWeylPoint`: the point `nᵢ`
+  represents `sᵢ`, and the product of these points along a word acts on the characters as the
+  inverse of the Weyl element of the word.
+* `TauCeti.SplitMaximalTorus.RootModel.prod_map_simpleWeylPoint_braidWord`: the braid relations.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.mapDomain_simpleWeylPoint`: pinned isomorphisms
+  match the points `nᵢ`.
+
+## References
+
+* J. Tits, *Normalisateurs de tores. I. Groupes de Coxeter étendus*, J. Algebra 4 (1966), 96–116.
+* R. Steinberg, *Lectures on Chevalley Groups*, Chapters 3 and 6.
+-/
+
+public section
+
+open BialgHom TauCeti.Bialgebra WithConv
+
+namespace TauCeti.SplitMaximalTorus.RootModel
+
+universe u
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k] [CharZero k]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
+  {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
+
+/-! ### The representatives of the simple reflections -/
+
+/-- **The representative of a simple reflection** given by the pinning: the rational point
+`nᵢ = exp(Xᵢ) exp(-Yᵢ) exp(Xᵢ)`. -/
+noncomputable def simpleWeylPoint (i : b.support) : WithConv (H →ₐ[k] k) :=
+  (M.isSl2Triple_cotangentDualLieEquiv i).weylPoint
+
+/-- The representative of a simple reflection is the Weyl point of the simple `sl₂`-triple. -/
+theorem simpleWeylPoint_def (i : b.support) :
+    M.simpleWeylPoint i = (M.isSl2Triple_cotangentDualLieEquiv i).weylPoint :=
+  (rfl)
+
+/-- **The point `nᵢ` represents the simple reflection `sᵢ`**: it normalizes the torus and acts on
+the characters as `sᵢ`. -/
+theorem conjugatesBy_simpleWeylPoint (i : b.support) :
+    p.torus.coordinateMap.hom.ConjugatesBy (M.simpleWeylPoint i)
+      (M.characterAut (RootPairing.Equiv.reflection P i)).toMonoidHom := by
+  have hc : M.torusVector ((b.cartanRealization k).coroot i) =
+      tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) p.torus.coordinateMap.hom
+        (Algebra.linearMap ℤ k ∘ₗ P.coroot' i ∘ₗ M.characterEquiv.symm.toLinearMap) := by
+    rw [torusVector_apply]
+    exact congrArg _ (LinearMap.ext fun x ↦ by simp)
+  have h := (M.isSl2Triple i).conjugatesBy_weylPoint hc (M.simpleRootVector_mem i)
+  rw [simpleWeylPoint_def]
+  convert h using 1
+  refine MonoidHom.ext fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+  simp [RootPairing.Equiv.reflection_smul, RootPairing.reflection_apply,
+    Module.preReflection_apply]
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+open CoxeterSystem in
+/-- **The braid relations.** For two simple roots with Coxeter entry `m`, the two alternating
+products of `nᵢ` and `nⱼ` of length `m` are equal. -/
+theorem prod_map_simpleWeylPoint_braidWord (i j : b.support) :
+    ((braidWord (coxeterMatrixOfBase P b) i j).map M.simpleWeylPoint).prod =
+      ((braidWord (coxeterMatrixOfBase P b) j i).map M.simpleWeylPoint).prod := by
+  have := M.finite_index
+  -- It suffices to compare the operators in a faithful finite-dimensional representation `V`.
+  obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
+  let : Module ℚ V := Module.compHom V (algebraMap ℚ k)
+  let ρ := Comodule.basePointsRepresentation (R := k) (H := H) V
+  have hρ : Function.Injective ρ := fun g g' h ↦
+    Comodule.pointsAction_injective_of_isFaithful hV <| LinearEquiv.toLinearMap_injective <| by
+      simpa only [ρ, Comodule.basePointsRepresentation_eq_conj_endOfPoint,
+        EmbeddingLike.apply_eq_iff_eq, Comodule.pointsAction_toLinearMap] using h
+  -- The differential carries the pinning of the Lie algebra to a Serre system of operators on `V`,
+  -- and the operators of the points `nᵢ` are its Weyl units.
+  let d : Module.Dual k (CotangentSpace k H) →ₗ⁅k⁆ Module.End k V :=
+    (Comodule.differential (R := k) (H := H) (M := V)).comp
+      (Derivation.cotangentDualLieEquiv (R := k) (H := H)).toLieHom
+  have hE (i : b.support) : IsNilpotent (d (M.simpleRootVector i)) :=
+    (M.isSl2Triple_cotangentDualLieEquiv i).isNilpotent_differential_e
+  have hF (i : b.support) : IsNilpotent (d (M.simpleLoweringVector i)) :=
+    (M.isSl2Triple_cotangentDualLieEquiv i).symm.isNilpotent_differential_e
+  have hs := (M.isPinning.isSerreSystem.map d).changeScalars (S := ℚ)
+  have hw : ρ ∘ M.simpleWeylPoint = Units.coeHom _ ∘ fun i ↦ weylUnit (hE i) (hF i) := by
+    ext1 i
+    simp only [ρ, Function.comp_apply, simpleWeylPoint, Units.coeHom_apply, coe_weylUnit,
+      IsSl2Triple.basePointsRepresentation_weylPoint]
+    simp only [d, LieHom.comp_apply, LieEquiv.coe_toLieHom]
+  have hC (i j : b.support) : b.cartanMatrix.transpose i j = P.pairing j i := by
+    simpa using b.algebraMap_cartanMatrixIn_apply ℤ j i
+  have hprod (l : List b.support) : ρ (l.map M.simpleWeylPoint).prod =
+      Units.coeHom _ (l.map fun i ↦ weylUnit (hE i) (hF i)).prod := by
+    simp only [map_list_prod, List.map_map, hw]
+  apply hρ
+  rw [hprod, hprod]
+  refine congrArg _ (b.prod_map_braidWord_eq_of_rankTwo _ (fun i j h ↦ ?_) (fun i j h h' ↦ ?_)
+    (fun i j h h' ↦ ?_) (fun i j h h' ↦ ?_) i j)
+  · exact hs.commute_weylUnit_of_cartan_eq_zero ((hC i j).trans h.2) _ _ _ _
+  · exact hs.weylUnit_braid_of_cartan_eq_neg_one (by simp) (by simp) ((hC i j).trans h')
+      ((hC j i).trans h) _ _ _ _
+  · exact (hs.weylUnit_braid_of_cartan_eq_neg_two (by simp) (by simp) ((hC j i).trans h)
+      ((hC i j).trans h') _ _ _ _).symm
+  · exact (hs.weylUnit_braid_of_cartan_eq_neg_three (by simp) (by simp) ((hC j i).trans h)
+      ((hC i j).trans h') _ _ _ _).symm
+
+/-- **The product of the points `nᵢ` along a word acts as the inverse of its Weyl element.** Points
+act on the characters from the right, so the reflections are multiplied in the reverse order. The
+word need not be reduced. -/
+theorem conjugatesBy_prod_map_simpleWeylPoint [Finite ι] [P.IsReduced] (l : List b.support) :
+    p.torus.coordinateMap.hom.ConjugatesBy (l.map M.simpleWeylPoint).prod
+      (M.characterAut ((weylCoxeterSystem P b).wordProd l : P.weylGroup)⁻¹).toMonoidHom := by
+  induction l with
+  | nil => simp [MulAut.one_def]
+  | cons i l ih =>
+    simpa only [List.map_cons, List.prod_cons, CoxeterSystem.wordProd_cons,
+      weylCoxeterSystem_simple, Subgroup.coe_mul, mul_inv_rev, map_mul,
+      RootPairing.weylGroup.coe_ofIdx, RootPairing.Equiv.reflection_inv, MulAut.mul_def,
+      MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_trans] using
+      (M.conjugatesBy_simpleWeylPoint i).mul ih
+
+/-! ### Pinned isomorphisms -/
+
+section IsPinnedIso
+
+variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {P' : RootDatum ι' X' Y'}
+  {b' : P'.Base} {H' : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H'] [Algebra.Smooth k H']
+  {p' : Pinning k H' r} {M} {M' : p'.torus.RootModel p'.borel b'} {g : P.Equiv P'} {e : H ≅ H'}
+
+/-- **A pinned isomorphism matches the representatives of the simple reflections.** -/
+theorem IsPinnedIso.mapDomain_simpleWeylPoint (h : M.IsPinnedIso M' g e) (i : b.support)
+    (j : b'.support) (hij : g.indexEquiv i = j) :
+    e.hom.hom.mapDomain (M'.simpleWeylPoint j) = M.simpleWeylPoint i := by
+  rw [simpleWeylPoint_def, simpleWeylPoint_def]
+  refine IsSl2Triple.mapDomain_weylPoint _ _ _ ?_ ?_
+  · rw [← h.dualCotangentMap_simpleRootVector i j hij, Derivation.cotangentDualLieEquiv_apply,
+      Derivation.cotangentDualLieEquiv_apply, Derivation.cotangentLinearEquiv_dualCotangentMap]
+  · rw [← h.dualCotangentMap_simpleLoweringVector i j hij, Derivation.cotangentDualLieEquiv_apply,
+      Derivation.cotangentDualLieEquiv_apply, Derivation.cotangentLinearEquiv_dualCotangentMap]
+
+end IsPinnedIso
+
+end TauCeti.SplitMaximalTorus.RootModel

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Divisible
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CharacterDifferential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.MonoidAlgebra
+import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # The conormal module of a diagonalizable group
@@ -36,6 +38,9 @@ group of points of the dual is larger when `Spec R` is disconnected.
 * `TauCeti.DiagonalizableGroup.tangentLinearEquiv`: the tangent vectors at the identity of the
   diagonalizable group `D(X)` of an additive group `X` are the additive maps on `X`, naturally in
   `X` (`TauCeti.DiagonalizableGroup.tangentLinearEquiv_derivationComp_mapDomainBialgHom`).
+* `TauCeti.DiagonalizableGroup.injective_algEquivSelf_apply_single`: if `X` is
+  torsion-free, then the tangent vectors of `D(X)` separate its characters, over a nontrivial ring
+  with divisible additive group.
 * `TauCeti.DiagonalizableGroup.bijective_liftBaseChange_characterDifferential_toPoints`: the
   linearised character differential of the constant points of the dual of `D(M)` is bijective.
 * `TauCeti.DiagonalizableGroup.characterDifferentialEquiv`: the resulting Hodge–Tate isomorphism
@@ -185,6 +190,31 @@ theorem algEquivSelf_tangentLinearEquiv_symm_single (c : X →ₗ[ℤ] B) (x : X
     CounitAlgebra.algEquivSelf R (MonoidAlgebra R (Multiplicative X)) B
       ((tangentLinearEquiv R X B).symm c (MonoidAlgebra.single (.ofAdd x) 1)) = c x := by
   rw [← tangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- **The tangent vectors of a torus separate its characters.** The character group `X` has to be
+torsion-free, and the additive group of the nontrivial base ring `k` divisible, for example for a
+field of characteristic zero. If `k` is a domain, then the weight spaces of a torsion-free
+representation are joint eigenspaces of the tangent vectors, by
+`TauCeti.DiagonalizableGroup.weightSpace_eq_iInf_eigenspace_differential`. -/
+theorem injective_algEquivSelf_apply_single (k : Type*) [CommRing k] [Nontrivial k]
+    [IsDivisibleBy k ℤ] (X : Type*) [AddCommGroup X] [Module.IsTorsionFree ℤ X] :
+    Function.Injective fun (x : Multiplicative X)
+      (d : Derivation k (MonoidAlgebra k (Multiplicative X))
+        (CounitAlgebra k (MonoidAlgebra k (Multiplicative X)) k)) ↦
+        CounitAlgebra.algEquivSelf k (MonoidAlgebra k (Multiplicative X)) k
+          (d (MonoidAlgebra.single x 1)) := fun x y h ↦ by
+  by_contra hxy
+  have hne : y.toAdd - x.toAdd ≠ 0 := sub_ne_zero.mpr fun h ↦ hxy h.symm
+  -- As `k` is divisible, some additive map `c : X → k` takes the value `1` at `y - x`.
+  obtain ⟨c, -, hc⟩ := (⊥ : AddSubgroup X).exists_addMonoidHom_eq_zero_and_apply_eq
+    (fun n hn h ↦ smul_ne_zero hn hne (AddSubgroup.mem_bot.mp h)) (1 : k)
+  have e (z : Multiplicative X) :=
+    algEquivSelf_tangentLinearEquiv_symm_single (R := k) c.toIntLinearMap z.toAdd
+  have h' := congrFun h ((tangentLinearEquiv k X k).symm c.toIntLinearMap)
+  simp only [ofAdd_toAdd, AddMonoidHom.coe_toIntLinearMap] at e h'
+  rw [e, e] at h'
+  rw [map_sub, h', sub_self] at hc
+  exact zero_ne_one hc
 
 /-- **Naturality in the character group.** The differential of the homomorphism `D(Y) → D(X)` given
 by `f : X →+ Y` restricts the additive maps on `Y` along `f`. -/

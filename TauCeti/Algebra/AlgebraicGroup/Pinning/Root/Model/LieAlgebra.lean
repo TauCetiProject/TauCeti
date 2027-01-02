@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 public import TauCeti.Algebra.Lie.KacMoody.Pinning
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Root.Datum
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Coroot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
+import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
@@ -35,15 +36,26 @@ generate `Lie G`.
 
 * `TauCeti.SplitMaximalTorus.RootModel.torusVector`: the vector of `Lie T` with given derivatives of
   the weights.
+* `TauCeti.SplitMaximalTorus.RootModel.simpleLoweringVector`: the vector `Yᵢ` that completes the
+  simple coroot and the simple root vector to an `sl₂`-triple.
 
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootModel.lie_torusVector`: the action of `Lie T` on a root space.
+* `TauCeti.SplitMaximalTorus.RootModel.dualCotangentMap_torusVector`: a homomorphism that restricts
+  to the tori maps the vectors of `Lie T` through its effect on the weights.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple_of_mem_adjointWeightSpace`: every nonzero
   root vector belongs to an `sl₂`-triple whose semisimple element is the coroot.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple`: the `sl₂`-triple of a simple root
   vector.
-* `TauCeti.SplitMaximalTorus.RootModel.exists_isPinning`: the pinning of `Lie G`.
+* `TauCeti.SplitMaximalTorus.RootModel.exists_isPinning` and
+  `TauCeti.SplitMaximalTorus.RootModel.isPinning`: the pinning of `Lie G`.
+* `TauCeti.SplitMaximalTorus.RootModel.simpleLoweringVector_eq_iff` and
+  `TauCeti.SplitMaximalTorus.RootModel.simpleLoweringVector_mem`: the vector `Yᵢ` is determined by
+  the `sl₂`-triple, and it is a root vector of `-αᵢ`.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.dualCotangentMap_torusVector` and
+  `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.dualCotangentMap_simpleLoweringVector`: the
+  differential of a pinned isomorphism.
 
 ## References
 
@@ -53,7 +65,7 @@ generate `Lie G`.
 
 public section
 
-open Module
+open CategoryTheory Module
 
 namespace TauCeti.SplitMaximalTorus.RootModel
 
@@ -101,6 +113,24 @@ theorem range_torusVector : LinearMap.range M.torusVector =
     LinearMap.range (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ)
       T.coordinateMap.hom) :=
   LinearEquiv.range_comp ..
+
+/-- **Naturality of the vectors of `Lie T`.** If a homomorphism of groups restricts to the tori of
+two root models as the homomorphism given by the map `u` of weight lattices, then its differential
+carries the vector of `v` to the vector of `v ∘ u`. -/
+theorem dualCotangentMap_torusVector {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    {H' : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H']
+    [Module.Projective R (Bialgebra.CotangentSpace R H')] {r' : ℕ} {P' : RootDatum ι' X' Y'}
+    {b' : P'.Base} {T' : SplitMaximalTorus R H' r'} {B' : HopfIdeal R H'} (M' : T'.RootModel B' b')
+    {f : H' ⟶ H} {u : X' →ₗ[ℤ] X}
+    (hf : f ≫ T.coordinateMap = T'.coordinateMap ≫ M'.torusHom M u) (v : X →ₗ[ℤ] R) :
+    Derivation.dualCotangentMap f.hom (M.torusVector v) = M'.torusVector (v ∘ₗ u) := by
+  have h := congrArg _root_.CommHopfAlgCat.Hom.hom hf
+  rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, hom_torusHom] at h
+  rw [torusVector_apply, torusVector_apply, BialgHom.dualCotangentMap_tangentVector, h]
+  refine (BialgHom.tangentVector_mapDomainBialgHom_comp (X := ULift.{u} (Fin r') →₀ ℤ)
+    (Y := ULift.{u} (Fin r) →₀ ℤ) T'.coordinateMap.hom _ _).trans
+      (congrArg _ (LinearMap.ext fun x ↦ ?_))
+  simp
 
 /-- `M.torusVector v` acts on the root space of a weight `x` by the scalar `v x`. -/
 theorem lie_torusVector (v : X →ₗ[ℤ] R) {x : X}
@@ -214,6 +244,113 @@ theorem exists_isPinning :
           (neg_ne_zero.mpr hα₀) (hF ⟨i, hi⟩) (t ⟨i, hi⟩).f_ne_zero hx
         exact LieSubalgebra.smul_mem _ c (LieSubalgebra.subset_lieSpan (.inr ⟨_, rfl⟩))
 
+/-! ### The simple lowering vectors -/
+
+/-- **The simple lowering vector** `Yᵢ` of a pinned group: the vector that completes the simple
+coroot and the simple root vector `Xᵢ` to an `sl₂`-triple. -/
+noncomputable def simpleLoweringVector : b.support → Module.Dual k (Bialgebra.CotangentSpace k H) :=
+  M.exists_isPinning.choose
+
+/-- The vectors of `Lie T`, the simple root vectors and the simple lowering vectors are a pinning of
+the Lie algebra. -/
+theorem isPinning : KacMoody.IsPinning (b.cartanRealization k) M.torusVector M.simpleRootVector
+    M.simpleLoweringVector :=
+  M.exists_isPinning.choose_spec
+
+/-- The simple coroot, the simple root vector and the simple lowering vector of a node form an
+`sl₂`-triple. -/
+theorem isSl2Triple (i : b.support) :
+    IsSl2Triple (M.torusVector ((b.cartanRealization k).coroot i)) (M.simpleRootVector i)
+      (M.simpleLoweringVector i) :=
+  M.isPinning.isSerreSystem.isSl2Triple (by simp) <| (map_ne_zero_iff _ M.torusVector_injective).mpr
+    ((b.cartanRealization k).coroot_linearIndependent.ne_zero i)
+
+/-- The simple `sl₂`-triple of a node in the model of the Lie algebra by derivations. -/
+theorem isSl2Triple_cotangentDualLieEquiv (i : b.support) :
+    IsSl2Triple
+      (Derivation.cotangentDualLieEquiv (M.torusVector ((b.cartanRealization k).coroot i)))
+      (Derivation.cotangentDualLieEquiv (M.simpleRootVector i))
+      (Derivation.cotangentDualLieEquiv (M.simpleLoweringVector i)) :=
+  (M.isSl2Triple i).mapLieEquiv (Derivation.cotangentDualLieEquiv (R := k) (H := H))
+
+/-- The simple lowering vector is the only one that completes the simple coroot and the simple root
+vector to an `sl₂`-triple. -/
+theorem simpleLoweringVector_eq_iff {i : b.support}
+    {y : Module.Dual k (Bialgebra.CotangentSpace k H)} :
+    M.simpleLoweringVector i = y ↔
+      IsSl2Triple (M.torusVector ((b.cartanRealization k).coroot i)) (M.simpleRootVector i) y :=
+  ⟨fun h ↦ h ▸ M.isSl2Triple i, fun t ↦ (M.isSl2Triple i).f_eq_of_isSl2Triple k t⟩
+
+/-- The simple lowering vector of a node lies in the root space of the negative of its root. -/
+@[simp↓]
+theorem simpleLoweringVector_mem (i : b.support) :
+    M.simpleLoweringVector i ∈ Derivation.adjointWeightSpace p.torus.coordinateMap.hom
+      (Multiplicative.ofAdd (-M.characterEquiv (P.root i))) := by
+  obtain ⟨y, hy, t⟩ := M.exists_isSl2Triple i
+  rwa [M.simpleLoweringVector_eq_iff.mpr t]
+
+/-- The simple lowering vectors are nonzero. -/
+@[simp]
+theorem simpleLoweringVector_ne_zero (i : b.support) : M.simpleLoweringVector i ≠ 0 :=
+  (M.isSl2Triple i).f_ne_zero
+
 end Pinning
+
+/-! ### Pinned isomorphisms -/
+
+section IsPinnedIso
+
+variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']
+  [AddCommGroup Y'] {P : RootDatum ι X Y} {b : P.Base} {P' : RootDatum ι' X' Y'} {b' : P'.Base}
+  {g : P.Equiv P'} {k : Type u} {r : ℕ}
+
+section CommRing
+
+variable [CommRing k] [ConnectedSpace (PrimeSpectrum k)] {H H' : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.Smooth k H] [Algebra.FiniteType k H'] [Algebra.Smooth k H']
+  {p : Pinning k H r} {p' : Pinning k H' r} {M : p.torus.RootModel p.borel b}
+  {M' : p'.torus.RootModel p'.borel b'} {e : H ≅ H'}
+
+/-- **A pinned isomorphism on the Lie algebras of the tori.** The vector of `v` goes to the vector
+of the composite of `v` with `g`. -/
+theorem IsPinnedIso.dualCotangentMap_torusVector (h : M.IsPinnedIso M' g e) (v : X' →ₗ[ℤ] k) :
+    Derivation.dualCotangentMap e.hom.hom (M'.torusVector v) =
+      M.torusVector (v ∘ₗ g.weightEquiv.toLinearMap) :=
+  M'.dualCotangentMap_torusVector M
+    (by rw [RootPairing.Equiv.coe_weightEquiv, h.hom_comp_coordinateMap_torusHom]) v
+
+end CommRing
+
+section Field
+
+variable [Field k] [CharZero k] {H H' : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.Smooth k H] [Algebra.FiniteType k H'] [Algebra.Smooth k H']
+  {p : Pinning k H r} {p' : Pinning k H' r} {M : p.torus.RootModel p.borel b}
+  {M' : p'.torus.RootModel p'.borel b'} {e : H ≅ H'}
+
+/-- **A pinned isomorphism matches the simple lowering vectors.** -/
+theorem IsPinnedIso.dualCotangentMap_simpleLoweringVector (h : M.IsPinnedIso M' g e)
+    (i : b.support) (j : b'.support) (hij : g.indexEquiv i = j) :
+    Derivation.dualCotangentMap e.hom.hom (M'.simpleLoweringVector j) =
+      M.simpleLoweringVector i := by
+  have hc : Derivation.dualCotangentMap e.hom.hom
+      (M'.torusVector ((b'.cartanRealization k).coroot j)) =
+        M.torusVector ((b.cartanRealization k).coroot i) := by
+    rw [h.dualCotangentMap_torusVector]
+    congr 1
+    ext x
+    simpa [← hij] using congrArg (Int.cast (R := k)) (g.coroot'_weightEquiv i x)
+  -- The differential as a homomorphism of Lie algebras.
+  let φ : Dual k (Bialgebra.CotangentSpace k H') →ₗ⁅k⁆ Dual k (Bialgebra.CotangentSpace k H) :=
+    { Derivation.dualCotangentMap e.hom.hom with
+      map_lie' := BialgHom.dualCotangentMap_lie e.hom.hom _ _ }
+  have hφ (x) : φ x = Derivation.dualCotangentMap e.hom.hom x := rfl
+  have t := (M'.isSl2Triple j).map φ (by rw [hφ, hc]; exact (M.isSl2Triple i).h_ne_zero)
+  rw [hφ, hφ, hφ, hc, h.dualCotangentMap_simpleRootVector i j hij] at t
+  exact (M.simpleLoweringVector_eq_iff.mpr t).symm
+
+end Field
+
+end IsPinnedIso
 
 end TauCeti.SplitMaximalTorus.RootModel

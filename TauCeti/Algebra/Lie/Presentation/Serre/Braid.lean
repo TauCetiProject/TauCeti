@@ -10,9 +10,12 @@ public import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
 import Mathlib.Algebra.Ring.Action.ConjAct
 
 /-!
-# A braid criterion for the Weyl units of a Serre system
+# Braid relations for the Weyl units of a Serre system: orthogonal nodes and a criterion
 
-In an associative rational algebra, `TauCeti.IsSerreSystem.weylUnit_braid_of_conj_E_eq` reduces
+In an associative rational algebra, the pinned Weyl units of a nilpotent Serre system commute at two
+nodes with Cartan entry zero (`TauCeti.IsSerreSystem.commute_weylUnit_of_cartan_eq_zero`).
+
+For the other bonds, `TauCeti.IsSerreSystem.weylUnit_braid_of_conj_E_eq` reduces
 a braid relation between the pinned Weyl units at two nodes of a nilpotent Serre system to a
 raising-operator calculation. If conjugation by the alternating word `(a * b) ^ n * a` fixes the
 raising generator at `j` in every Serre system for `CM` with nonzero Cartan generators at `i`
@@ -52,6 +55,29 @@ theorem toConjAct_weylUnit_neg_swap_smul (hs : IsSerreSystem ℚ CM H E F) {k : 
   · simp [hs.E_eq_zero_of_H_eq_zero hk (by omega : CM k k ≠ 0),
       hs.F_eq_zero_of_H_eq_zero hk (by omega : CM k k ≠ 0)]
   exact weylUnit_neg_symm_conj (hs.isSl2Triple hkk hk) hEk hFk y
+
+/-- At two nodes with Cartan entry zero the pinned Weyl units commute. The nodes need not be
+distinct. -/
+theorem commute_weylUnit_of_cartan_eq_zero (hs : IsSerreSystem ℚ CM H E F) {i j : B}
+    (hij : CM i j = 0) (hEi : IsNilpotent (E i)) (hFi : IsNilpotent (F i))
+    (hEj : IsNilpotent (E j)) (hFj : IsNilpotent (F j)) :
+    Commute (weylUnit hEi hFi) (weylUnit hEj hFj) := by
+  rcases eq_or_ne i j with rfl | hne
+  · exact .refl _
+  -- The raising and lowering operators of one node commute with those of the other.
+  have h {x : A} (hE : Commute x (E j)) (hF : Commute x (F j)) :
+      Commute (weylUnit hEj hFj : A) x := by
+    rw [coe_weylUnit]
+    exact ((hE.nilpotentExp_right.mul_right hF.neg_right.nilpotentExp_right).mul_right
+      hE.nilpotentExp_right).symm
+  have hE := h (commute_iff_lie_eq.mpr (hs.lie_E_E_of_eq_zero hij))
+    (commute_iff_lie_eq.mpr (hs.lie_E_F_of_ne i j hne))
+  have hF := h (commute_iff_lie_eq.mpr (hs.lie_E_F_of_ne j i hne.symm)).symm
+    (commute_iff_lie_eq.mpr (hs.lie_F_F_of_eq_zero hij))
+  refine (Commute.units_of_val ?_).symm
+  rw [coe_weylUnit hEi hFi]
+  exact (hE.nilpotentExp_right.mul_right hF.neg_right.nilpotentExp_right).mul_right
+    hE.nilpotentExp_right
 
 /-- **The braid relation from a fixed raising generator.** Let `a` and `b` be the Weyl units at
 two nodes `i` and `j` with nonzero Cartan entries between them. Suppose that, in every Serre

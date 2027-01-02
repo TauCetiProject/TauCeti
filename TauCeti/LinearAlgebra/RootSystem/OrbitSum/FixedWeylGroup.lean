@@ -94,6 +94,10 @@ variable {P σ}
     w ∈ P.fixedWeylGroup σ ↔ Commute (w : P.Aut) σ :=
   Subgroup.mem_centralizer_singleton_iff
 
+/-- An automorphism and its inverse have the same fixed Weyl group. -/
+@[simp] theorem fixedWeylGroup_inv : P.fixedWeylGroup σ⁻¹ = P.fixedWeylGroup σ :=
+  Subgroup.ext fun w ↦ by simp only [mem_fixedWeylGroup_iff, Commute.inv_right_iff]
+
 /-- A Weyl group element lies in the fixed Weyl group exactly when it is fixed by conjugation by
 `σ`, the automorphism `σ.weylGroupEquiv` of the Weyl group. -/
 theorem mem_fixedWeylGroup_iff_weylGroupEquiv_eq {w : P.weylGroup} :

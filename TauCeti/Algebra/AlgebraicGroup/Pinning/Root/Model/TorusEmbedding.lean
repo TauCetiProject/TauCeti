@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
@@ -17,6 +19,9 @@ This gives the torus maps used both to compare Galois actions and
 to evaluate cocharacters of the dual group in Buzzard–Gee §2.1.
 Each coweight gives an algebraic cocharacter over the original base ring, and distinct coweights
 give distinct cocharacters (`SplitMaximalTorus.RootModel.cocharacter_injective`).
+The automorphisms of the root datum that preserve the base have a common fixed cocharacter of the
+torus on which no root vanishes
+(`SplitMaximalTorus.RootModel.exists_cocharacter_comp_characterAut_eq`).
 The torus embedding is compatible with transport of the root model along an
 isomorphism of based root data (`TauCeti.SplitMaximalTorus.RootModel.map_torusPoints`).
 
@@ -453,6 +458,30 @@ theorem pairing_characterEquiv_cocharacterEquiv (x : X) (y : Y) :
       (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative = P.toLinearMap x y := by
   rw [DiagonalizableGroup.pairing_def]
   simp [M.cocharacterEquiv_apply]
+
+/-- **The based automorphisms fix a regular cocharacter of the torus.** The torus has a cocharacter
+on which no root vanishes and which is fixed by all automorphisms of the root datum that preserve
+the base. -/
+theorem exists_cocharacter_comp_characterAut_eq :
+    ∃ ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ,
+      (∀ g ∈ b.basedAut, ψ.comp (M.characterAut g).toMonoidHom = ψ) ∧
+        ∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
+          DiagonalizableGroup.pairing α ψ ≠ 0 := by
+  have := M.finite_index
+  -- The sum `2ρ^∨` of the positive coroots has both properties.
+  let ψ := (M.cocharacterEquiv (twoWeylVector P.flip b.flip)).toAddMonoidHom.toMultiplicative
+  have hψ (x : X) : DiagonalizableGroup.pairing (.ofAdd (M.characterEquiv x)) ψ =
+      DiagonalizableGroup.pairing (.ofAdd x) (P.twoWeylCocharacter b) := by
+    rw [pairing_characterEquiv_cocharacterEquiv, P.pairing_ofAdd_twoWeylCocharacter]
+  refine ⟨ψ, fun g hg ↦ MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective ?_, fun α hα ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    obtain ⟨y, rfl⟩ := M.characterEquiv.surjective x
+    have h := P.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut b hg y
+    rw [← hψ, ← hψ] at h
+    simpa [DiagonalizableGroup.pairing_def] using h
+  · obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff α).mp hα
+    rw [hψ]
+    exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
 
 /-- Evaluation of the algebraic cocharacter is the lattice formula on points. -/
 @[simp]

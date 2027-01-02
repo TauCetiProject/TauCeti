@@ -305,16 +305,16 @@ theorem exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff
     obtain ⟨l, hl, rfl⟩ := (t.simplyConnectedWeylCoxeterSystem ht).exists_isReduced w
     rw [simplyConnectedWeylCoxeterSystem_wordProd,
       weylGroupEquiv_diagramAut_simplyConnectedWeylWordProd] at hw
-    have hl' : (t.simplyConnectedWeylCoxeterSystem ht).IsReduced (l.map σ) := by
-      rw [CoxeterSystem.IsReduced, simplyConnectedWeylCoxeterSystem_wordProd, hw,
-        ← simplyConnectedWeylCoxeterSystem_wordProd, hl, List.length_map]
     refine ⟨(l.map ((t.scChevalleyDatum ht).simpleWeylLift A)).prod, ?_, ?_⟩
-    · rw [hF, ChevalleyDatum.weylSubgroupMap_list_prod_simpleWeylLift,
-        weylSubgroupGraphAut_list_prod_simpleWeylLift, ChevalleyDatum.coe_list_prod_simpleWeylLift,
-        ChevalleyDatum.coe_list_prod_simpleWeylLift]
-      exact matsumoto (t.simplyConnectedWeylCoxeterSystem ht) _
-        (fun i j ↦ (t.scChevalleyDatum ht).weylWord_braidWord_eq i j A) hl' hl
+    · rw [hF, SetLike.coe_eq_coe]
+      refine CoxeterSystem.map_prod_map_eq_self_of_wordProd_map_eq
+        (t.simplyConnectedWeylCoxeterSystem ht) (fun i j ↦ Subtype.ext ?_)
+        (φ := (t.weylSubgroupGraphAut ht hσ A).toMonoidHom.comp
+          ((t.scChevalleyDatum ht).weylSubgroupMap A φ)) (e := σ) (fun i ↦ ?_) hl
         (by simpa only [simplyConnectedWeylCoxeterSystem_wordProd] using hw)
+      · simpa only [ChevalleyDatum.coe_list_prod_simpleWeylLift] using
+          (t.scChevalleyDatum ht).weylWord_braidWord_eq i j A
+      · simp
     · rw [simplyConnectedWeylCoxeterSystem_wordProd,
         ← ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_list_prod_simpleWeylLift_mul_torusPoints
           _ A l 1]

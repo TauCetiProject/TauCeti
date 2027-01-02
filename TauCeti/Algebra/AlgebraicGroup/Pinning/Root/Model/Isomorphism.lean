@@ -38,6 +38,10 @@ of pinned groups (`TauCeti.Pinning.comapOfIso_injective`). The existence is not 
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.refl`,
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.symm` and
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.trans`: the groupoid laws.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.hom_comp_coordinateMap`: the restriction of a
+  pinned isomorphism to the tori.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.coordinateMap_comp_hom`: the action of a pinned
+  automorphism of one root model on the characters of its torus.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.map_base_eq`: the equivalence of root data below
   a pinned isomorphism matches the bases.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.eq`: uniqueness of pinned isomorphisms.
@@ -246,6 +250,17 @@ theorem IsPinnedIso.hom_comp_coordinateMap_torusHom (h : M.IsPinnedIso M' g e) :
     e.hom ≫ p'.torus.coordinateMap =
       p.torus.coordinateMap ≫ M.torusHom M' g.toHom.weightMap := by
   rw [h.hom_comp_coordinateMap, torusHom_weightMap_toHom]
+
+/-- **A pinned automorphism over `δ` acts on the characters of the torus through `δ`.** -/
+theorem IsPinnedIso.coordinateMap_comp_hom {δ : P.Aut} {e : H ≅ H} (h : M.IsPinnedIso M δ e) :
+    p.torus.coordinateMap.hom.comp e.hom.hom =
+      (MonoidAlgebra.mapDomainBialgHom k (M.characterAut δ).toMonoidHom).comp
+        p.torus.coordinateMap.hom := by
+  have h' := congrArg _root_.CommHopfAlgCat.Hom.hom h.hom_comp_coordinateMap_torusHom
+  rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, hom_torusHom] at h'
+  refine h'.trans (congrArg (fun f ↦ (MonoidAlgebra.mapDomainBialgHom k f).comp _) ?_)
+  ext x
+  simp [RootPairing.Equiv.weightMap_apply_eq_smul]
 
 /-- **A pinned isomorphism on the points of the tori.** The point of a homomorphism `t` on the
 weights of `P'` goes to the point of the composite of `t` with `g`. -/

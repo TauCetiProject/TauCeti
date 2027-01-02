@@ -21,7 +21,9 @@ The relational statement is `TauCeti.braidEquivalent_of_isReduced_wordProd_eq`; 
 statement is `TauCeti.matsumoto`. Both apply to arbitrary Coxeter systems, including infinite
 groups and infinite Coxeter-matrix entries. `TauCeti.existsUnique_reducedWordLift` expresses the
 result as a universal property: there is a unique function on the group agreeing with evaluation
-of every reduced word.
+of every reduced word. If an endomorphism of the monoid permutes the generators, and the permutation
+of the letters carries a reduced word to another word of the same element, then the endomorphism
+fixes the value of this word (`CoxeterSystem.map_prod_map_eq_self_of_wordProd_map_eq`).
 
 The two sides of a braid move are themselves reduced words
 (`CoxeterSystem.isReduced_braidWord`); more generally an alternating word is reduced as long as
@@ -139,6 +141,19 @@ theorem matsumoto {G : Type*} [Monoid G] (f : B → G)
     {ω ω' : List B} (hω : cs.IsReduced ω) (hω' : cs.IsReduced ω')
     (hprod : cs.wordProd ω = cs.wordProd ω') : (ω.map f).prod = (ω'.map f).prod :=
   (braidEquivalent_of_isReduced_wordProd_eq cs hω hω' hprod).prod_map_eq f hbraid
+
+/-- **Values along reduced words fixed by an endomorphism.** Let `f` be a family in a monoid that
+satisfies the braid relations, and let `φ` be an endomorphism of the monoid with
+`φ (f i) = f (e i)`. If the letterwise image of a reduced word `l` under `e` represents the same
+element as `l`, then `φ` fixes the product of `f` along `l`. -/
+theorem _root_.CoxeterSystem.map_prod_map_eq_self_of_wordProd_map_eq {G F : Type*} [Monoid G]
+    [FunLike F G G] [MonoidHomClass F G G] {f : B → G}
+    (hf : ∀ i j, ((braidWord M i j).map f).prod = ((braidWord M j i).map f).prod) {φ : F}
+    {e : B → B} (hφ : ∀ i, φ (f i) = f (e i)) {l : List B} (hl : cs.IsReduced l)
+    (h : cs.wordProd (l.map e) = cs.wordProd l) : φ (l.map f).prod = (l.map f).prod := by
+  have hl' : cs.IsReduced (l.map e) := by rw [CoxeterSystem.IsReduced, h, hl.eq, List.length_map]
+  rw [map_list_prod, List.map_map, ← matsumoto cs f hf hl' hl h, List.map_map]
+  exact congrArg List.prod (List.map_congr_left fun i _ ↦ hφ i)
 
 /-- For generators satisfying the braid relations, evaluation of a reduced word factors
 through any left descent, followed by evaluation of another reduced word. -/
