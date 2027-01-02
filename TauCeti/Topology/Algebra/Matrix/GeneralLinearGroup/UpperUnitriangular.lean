@@ -14,10 +14,13 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.LastColumn
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.ToGL
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.UpperTriangular
 import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -35,6 +38,10 @@ tuple `s` (`IsTopologicallyNilpotent.exists_forall_lt_isTopologicallyNilpotent_m
 is one, and the group is locally compact and nonarchimedean, then it follows that the group is the
 union of its compact open subgroups.
 
+Let `ψ` be a continuous additive character of a topological ring `R` such that every continuous
+additive character of `R` is a shift `x ↦ ψ (a x)`. Then every continuous character of `Uₙ₊₁(R)`
+is `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)` for some coefficients `a`.
+
 Over a topological ring, splitting off the last column of an upper-unitriangular matrix of size
 `n + 1` is a homeomorphism with the product of the upper-unitriangular matrices of size `n` and the
 columns of length `n`.
@@ -45,6 +52,10 @@ columns of length `n`.
 * `TauCeti.continuous_upperUnitriangularOfEntries`: over a topological ring, an upper-unitriangular
   matrix depends continuously on its entries above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.continuous_adjacentChar`: continuity of adjacent characters.
+* `TauCeti.UpperUnitriangularGroup.adjacentContinuousChar`: the adjacent character of a continuous
+  additive character, as a continuous homomorphism.
+* `TauCeti.UpperUnitriangularGroup.exists_eq_adjacentContinuousChar`: every continuous character of
+  `Uₙ₊₁(R)` has coefficients.
 * `TauCeti.UpperUnitriangularGroup.lastColumnHomeomorph`: splitting off the last column.
 * `TauCeti.UpperUnitriangularGroup.finTwoContinuousMulEquiv`: the upper-unitriangular subgroup
   of `GL₂` is the additive group of the ring, as a topological group.
@@ -91,6 +102,16 @@ instance [LocallyCompactSpace (GL ι R)] : LocallyCompactSpace (upperUnitriangul
   (isClosed_upperUnitriangularGroup ι R).isClosedEmbedding_subtypeVal.locallyCompactSpace
 
 end Closed
+
+/-- Upper-unitriangular matrices have determinant one, so they lie in the image of the continuous
+inclusion of the special linear group. -/
+theorem upperUnitriangularGroup_le_range_toGLContinuousMonoidHom {ι R : Type*} [Fintype ι]
+    [LinearOrder ι] [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] :
+    upperUnitriangularGroup ι R ≤
+      ((SpecialLinearGroup.toGLContinuousMonoidHom : SpecialLinearGroup ι R →ₜ* GL ι R) :
+        SpecialLinearGroup ι R →* GL ι R).range := by
+  rw [SpecialLinearGroup.toMonoidHom_toGLContinuousMonoidHom]
+  exact SpecialLinear.UpperTriangular.upperUnitriangularGroup_le_range_toGL
 
 /-- Let `s` be a tuple of units such that `s i / s j` is topologically nilpotent for all `i < j`.
 Then conjugation by the powers of the diagonal matrix with entries `s i` contracts each
@@ -186,6 +207,42 @@ theorem continuous_adjacentChar {M : Type*} [Monoid M] [TopologicalSpace M] {ψ 
   exact (hψ.comp (continuous_finsetSum _ fun i _ ↦
     continuous_const.mul (hc.matrix_elem i.castSucc i.succ))).congr
       fun u ↦ (adjacentChar_apply ψ a u).symm
+
+/-- The continuous character `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)` of `Uₙ₊₁(R)` attached to a continuous additive
+character `ψ` and coefficients `a`. -/
+def adjacentContinuousChar {M : Type*} [Monoid M] [TopologicalSpace M] {ψ : AddChar R M}
+    (hψ : Continuous ψ) (a : Fin n → R) : upperUnitriangularGroup (Fin (n + 1)) R →ₜ* M :=
+  ⟨adjacentChar ψ a, continuous_adjacentChar hψ a⟩
+
+/-- The homomorphism underlying `adjacentContinuousChar hψ a` is `adjacentChar ψ a`. -/
+@[simp]
+theorem toMonoidHom_adjacentContinuousChar {M : Type*} [Monoid M] [TopologicalSpace M]
+    {ψ : AddChar R M} (hψ : Continuous ψ) (a : Fin n → R) :
+    ((adjacentContinuousChar hψ a : _ →ₜ* M) : upperUnitriangularGroup (Fin (n + 1)) R →* M) =
+      adjacentChar ψ a :=
+  (rfl)
+
+@[simp]
+theorem adjacentContinuousChar_apply {M : Type*} [Monoid M] [TopologicalSpace M] {ψ : AddChar R M}
+    (hψ : Continuous ψ) (a : Fin n → R) (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+    adjacentContinuousChar hψ a u = adjacentChar ψ a u :=
+  (rfl)
+
+/-- **The continuous characters of `Uₙ₊₁(R)`.** If every continuous additive character of `R` is a
+shift of `ψ`, then every continuous character of `Uₙ₊₁(R)` with values in the same commutative
+monoid is `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)` for some coefficients `a`. -/
+theorem exists_eq_adjacentContinuousChar {M : Type*} [CommMonoid M] [TopologicalSpace M]
+    {ψ : AddChar R M} (hψ : Continuous ψ)
+    (hsurj : ∀ χ : AddChar R M, Continuous χ → ∃ a, χ = ψ.mulShift a)
+    (χ : upperUnitriangularGroup (Fin (n + 1)) R →ₜ* M) :
+    ∃ a, χ = adjacentContinuousChar hψ a := by
+  have hcont (i : Fin n) : Continuous (χ.toMonoidHom.simpleRootChar i) := by
+    refine Continuous.congr (χ.continuous_toFun.comp (continuous_induced_rng.2 ?_)) fun c ↦
+      (MonoidHom.simpleRootChar_apply χ.toMonoidHom i c).symm
+    exact (continuous_transvectionUnit i.castSucc_lt_succ.ne).congr fun c ↦
+      (coe_transvection i.castSucc_lt_succ c).symm
+  choose a ha using fun i ↦ hsurj _ (hcont i)
+  exact ⟨a, ContinuousMonoidHom.toMonoidHom_injective (eq_adjacentChar_iff.2 ha)⟩
 
 /-- **Splitting off the last column** is a homeomorphism: `(v, y) ↦ L(v, y) = [[v, y], [0, 1]]`
 identifies `Uₙ(R) × Rⁿ` with `Uₙ₊₁(R)` as topological spaces. -/

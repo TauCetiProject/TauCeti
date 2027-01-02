@@ -15,6 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
+import TauCeti.Topology.Algebra.PontryaginDual.Pairing
 
 /-!
 # Pontryagin biduality for profinite abelian groups and discrete abelian torsion groups
@@ -37,6 +39,8 @@ exactly when its dual is torsion-free.
 
 * `PontryaginDual.evalEquivOfProfinite` and `IsMulTorsion.pontryaginDualEvalEquivOfDiscrete` —
   evaluation as an isomorphism of topological groups.
+* `AddChar.exists_continuous_ne_one_of_nonarchimedean` — a nontrivial Hausdorff nonarchimedean
+  additive group has a nontrivial continuous character.
 * `PontryaginDual.isMulTorsion_of_compactSpace_of_nonarchimedean` — the dual of a compact
   nonarchimedean group is torsion.
 * `IsMulTorsion.totallyDisconnectedSpace_pontryaginDual` — a torsion monoid has a totally
@@ -104,6 +108,18 @@ theorem exists_apply_ne_one_of_nonarchimedean {G : Type*} [CommGroup G] [Topolog
     fun h ↦ hN ((QuotientGroup.eq_one_iff x).1 h) rfl
   obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_discrete hxN
   exact ⟨map q χ, by simpa [q] using hχ⟩
+
+/-- A nontrivial Hausdorff nonarchimedean additive group has a nontrivial continuous additive
+character with values in the circle. -/
+theorem _root_.AddChar.exists_continuous_ne_one_of_nonarchimedean (A : Type*) [AddCommGroup A]
+    [TopologicalSpace A] [T1Space A] [NonarchimedeanAddGroup A] [Nontrivial A] :
+    ∃ ψ : AddChar A Circle, Continuous ψ ∧ ψ ≠ 1 := by
+  -- `Multiplicative A` carries the topology of `A`
+  have : T1Space (Multiplicative A) := inferInstanceAs (T1Space A)
+  obtain ⟨a, ha⟩ := exists_ne (0 : A)
+  obtain ⟨χ, hχ⟩ := exists_apply_ne_one_of_nonarchimedean (x := Multiplicative.ofAdd a) (by simpa)
+  exact ⟨χ.toAddChar, χ.continuous_toAddChar,
+    AddChar.ne_one_iff.2 ⟨a, by rwa [toAddChar_apply]⟩⟩
 
 /-- Bidual evaluation on a weakly locally compact Hausdorff nonarchimedean abelian group
 is injective. -/
