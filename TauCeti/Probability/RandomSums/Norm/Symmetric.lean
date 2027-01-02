@@ -98,9 +98,12 @@ namespace ProbabilityTheory.iIndepFun
 
 open MeasureTheory.Measure
 
-variable {𝕜 Ω E ι : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] {P : Measure Ω} {a : ι → Ω → 𝕜}
-  {μ : Measure 𝕜} [IsProbabilityMeasure μ] {p : ℝ≥0∞}
+variable {𝕜 Ω E ι : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
+  {a : ι → Ω → 𝕜} {μ : Measure 𝕜} [IsProbabilityMeasure μ] {p : ℝ≥0∞}
+
+section Seminormed
+
+variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- Freezing independent symmetric scalar coefficients, taking the random norm of the rescaled
 vectors with fresh unimodular coefficients, and then the `Lᵖ` norm in the frozen coefficients gives
@@ -111,12 +114,13 @@ theorem eLpNorm_lawNorm_smul_eq_eLpNorm_sum_smul (hi : iIndepFun a P)
     eLpNorm (fun ω ↦ μ.lawNorm p (fun i ↦ a i ω • x i)) p P =
       eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p P := by
   borelize E
-  have hsmul (i : ι) : Measurable fun c : 𝕜 ↦ c • x i := measurable_smul_const (x i)
-  exact (hi.comp _ hsmul).eLpNorm_lawNorm_eq_eLpNorm_sum
+  exact (hi.comp _ fun i ↦ measurable_smul_const (x i)).eLpNorm_lawNorm_eq_eLpNorm_sum
     (fun i ↦ (hs i).aemeasurable.aestronglyMeasurable.smul_const (x i))
-    (fun i ↦ TauCeti.symmetricLaw_iff.2 fun c hc ↦ by
-      simpa only [Function.comp_def, smul_assoc] using
-        (TauCeti.symmetricLaw_iff.1 (hs i) c hc).comp (hsmul i)) hμ
+    (fun i ↦ (hs i).smul_const (x i)) hμ
+
+end Seminormed
+
+variable [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- **Upper comparison by the moduli.** If independent symmetric scalar coefficients satisfy
 `‖aᵢ‖ ≤ ‖cᵢ‖` almost surely, then for every `1 ≤ p ≤ ∞` the `Lᵖ` norm of `∑ aᵢ xᵢ` is at most the

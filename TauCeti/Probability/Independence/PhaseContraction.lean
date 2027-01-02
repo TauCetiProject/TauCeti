@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.IdentDistribIndep
+import TauCeti.Analysis.Normed.Field.UnitSphere
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Integration
 
@@ -14,14 +17,18 @@ import TauCeti.Probability.Independence.Integration
 # Contraction of independent field-symmetric summands
 
 For independent random vectors in a real or complex normed space, invariance of all but one
-marginal law under scalar phases gives the contraction principle with constant one.
-The remaining vector can have any law, and no moment assumption is required. The result
-includes deletion of any selection of summands by taking coefficients zero or one.
+marginal law under scalar phases gives the contraction principle in `Lᵖ` with constant one for
+`1 ≤ p ≤ ∞`. The remaining vector can have any law, and no moment assumption is required. The
+result includes deletion of any selection of summands by taking coefficients zero or one. Over the
+real numbers, constant one fails for `0 < p < 1`.
 
-First, phase changes preserve the norm of the sum: divide the phases by the phase at the
-exceptional coordinate and use independence. If the total norm is finite, independence
-recovers the integrability of every coordinate. This permits applying the deterministic
-phase contraction estimate in `Lᵖ`, including the essential supremum endpoint.
+The first step is an equality that holds at every exponent, including those below one: the norm of
+the sum depends only on the moduli of the coefficients. To prove it, multiply all coefficients by a
+phase that removes the change at the exceptional coordinate, and use independence. The equality
+holds in seminormed spaces. For the contraction principle, let `1 ≤ p ≤ ∞`. If the total norm is
+finite, independence recovers the integrability of every coordinate. This permits applying the
+deterministic phase contraction estimate in `Lᵖ`, including the essential supremum endpoint.
+Throughout, the σ-algebra of the target only has to contain the open sets.
 
 ## References
 
@@ -29,6 +36,9 @@ phase contraction estimate in `Lᵖ`, including the essential supremum endpoint.
   Probabilistic Methods and Operator Theory*, §6.1, pp. 5–10.
 * The joint-law measurability argument follows the real-sign analogue in
   [Tau Ceti PR #61136](https://github.com/TauCetiProject/TauCeti/pull/61136).
+* The passage to the Borel σ-algebra follows
+  `ProbabilityTheory.iIndepFun.measure_lt_norm_sum_smul_le_of_aestronglyMeasurable` in
+  `TauCeti.Probability.RandomSums.TailContraction`.
 -/
 
 public section
@@ -38,35 +48,72 @@ open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
 
-variable {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
-  [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+variable {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι] [MeasurableSpace E]
   {μ : Measure Ω} {Z : ι → Ω → E}
 
-/-- Scalar phases preserve the extended norm of an independent sum when all but one
-summand have phase-invariant laws. Every exponent, including infinity and those below one,
-is allowed. No moment or completeness assumption is needed. -/
+section Seminormed
+
+variable [SeminormedAddCommGroup E] [OpensMeasurableSpace E]
+
+/-- The extended norm of an independent sum depends only on the moduli of the coefficients, if
+every summand whose coefficient changes has a phase-invariant law. Every exponent, including
+infinity and those below one, is allowed. No moment or completeness assumption is needed. -/
+theorem iIndepFun.eLpNorm_sum_smul_eq_of_forall_norm_eq
+    {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    (hind : iIndepFun Z μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ) {a b : ι → 𝕜}
+    (hs : ∀ i, a i ≠ b i → ∀ c : 𝕜, ‖c‖ = 1 → IdentDistrib (fun ω ↦ c • Z i ω) (Z i) μ μ)
+    (hab : ∀ i, ‖a i‖ = ‖b i‖) (p : ℝ≥0∞) :
+    eLpNorm (fun ω ↦ ∑ i, a i • Z i ω) p μ = eLpNorm (fun ω ↦ ∑ i, b i • Z i ω) p μ := by
+  have hsum (d : ι → 𝕜) : AEStronglyMeasurable (fun ω ↦ ∑ i, d i • Z i ω) μ :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hZ i).const_smul (d i)
+  -- Independence and equality in law pass to the coarser Borel σ-algebra, which then replaces
+  -- the given one on `E`.
+  have hborel : @Measurable E E _ (borel E) id := measurable_id'' OpensMeasurableSpace.borel_le
+  have hs' (i : ι) (h : a i ≠ b i) (c : 𝕜) (hc : ‖c‖ = 1) := @IdentDistrib.comp _ _ _ _ _ _ _
+    (borel E) _ _ _ _ _ (hs i h c hc) hborel
+  let _ : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  replace hind : iIndepFun Z μ := hind.comp (fun _ ↦ id) fun _ ↦ hborel
+  have hsmul (c : 𝕜) : Measurable fun x : E ↦ c • x := (continuous_const_smul c).measurable
+  have hid (i : ι) : IdentDistrib (fun ω ↦ a i • Z i ω) (fun ω ↦ b i • Z i ω) μ μ := by
+    by_cases h : a i = b i
+    · rw [h]
+      exact .refl ((hZ i).const_smul (b i)).aemeasurable
+    obtain ⟨u, hu, hui⟩ :=
+      TauCeti.norm_eq_norm_iff_exists_norm_eq_one_mul_eq.1 (hab i).symm
+    simpa only [Function.comp_def, id_eq, smul_smul, (mul_comm (b i) u).trans hui] using
+      (hs' i h u hu).comp (hsmul (b i))
+  have hjoint := IdentDistrib.pi hid (hind.comp _ fun i ↦ hsmul (a i))
+    (hind.comp _ fun i ↦ hsmul (b i))
+  have hnorm := ((hjoint.finsetSum Finset.univ fun i _ ↦ (hZ i).const_smul (a i)).comp
+    continuous_norm.measurable).eLpNorm_eq p
+  simpa only [Function.comp_def, eLpNorm_norm_of_seminormedAddGroup _ (hsum _)] using hnorm
+
+/-- The extended norm of an independent sum depends only on the moduli of the coefficients, if all
+but one summand have phase-invariant laws. The coefficient of the remaining summand may change as
+well. Every exponent, including infinity and those below one, is allowed. No moment or completeness
+assumption is needed. -/
 theorem iIndepFun.eLpNorm_sum_smul_eq_of_phase_invariant_except_one
     {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
     (hind : iIndepFun Z μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ) (j : ι)
-    (hs : ∀ i, i ≠ j → ∀ a : 𝕜, ‖a‖ = 1 → IdentDistrib (fun ω ↦ a • Z i ω) (Z i) μ μ)
-    {u : ι → 𝕜} (hu : ∀ i, ‖u i‖ = 1) (p : ℝ≥0∞) :
-    eLpNorm (fun ω ↦ ∑ i, u i • Z i ω) p μ = eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
-  have huj : u j ≠ 0 := by intro h; simpa [h] using hu j
-  let v : ι → 𝕜 := fun i ↦ (u j)⁻¹ * u i
-  have hid (i : ι) : IdentDistrib (Z i) (fun ω ↦ v i • Z i ω) μ μ := by
-    by_cases hij : i = j
-    · subst i
-      simpa [v, huj] using IdentDistrib.refl (hZ j).aemeasurable
-    exact (hs i hij (v i) (by simp [v, norm_mul, norm_inv, hu])).symm
-  have hjoint := IdentDistrib.pi hid hind
-    (hind.comp _ fun i ↦ (continuous_const_smul (v i)).measurable)
-  have heq := (hjoint.finsetSum Finset.univ fun i _ ↦ hZ i).eLpNorm_eq p
-  have hfactor : (fun ω ↦ ∑ i, u i • Z i ω) =
-      u j • (fun ω ↦ ∑ i, v i • Z i ω) := by
-    ext ω
-    simp [Finset.smul_sum, smul_smul, v, huj]
-  rw [hfactor, eLpNorm_const_smul, ← ofReal_norm, hu j, ENNReal.ofReal_one, one_mul]
-  exact heq.symm
+    (hs : ∀ i, i ≠ j → ∀ c : 𝕜, ‖c‖ = 1 → IdentDistrib (fun ω ↦ c • Z i ω) (Z i) μ μ)
+    {a b : ι → 𝕜} (hab : ∀ i, ‖a i‖ = ‖b i‖) (p : ℝ≥0∞) :
+    eLpNorm (fun ω ↦ ∑ i, a i • Z i ω) p μ = eLpNorm (fun ω ↦ ∑ i, b i • Z i ω) p μ := by
+  -- Multiplying all coefficients by a common phase gives them the same value at `j`.
+  obtain ⟨u, hu, huj⟩ := TauCeti.norm_eq_norm_iff_exists_norm_eq_one_mul_eq.1 (hab j)
+  calc eLpNorm (fun ω ↦ ∑ i, a i • Z i ω) p μ
+      = eLpNorm (u • fun ω ↦ ∑ i, a i • Z i ω) p μ := by
+        rw [eLpNorm_const_smul', ← ofReal_norm, hu, ENNReal.ofReal_one, one_mul]
+    _ = eLpNorm (fun ω ↦ ∑ i, (u * a i) • Z i ω) p μ := by
+        simp only [Pi.smul_def, Finset.smul_sum, smul_smul]
+    _ = eLpNorm (fun ω ↦ ∑ i, b i • Z i ω) p μ :=
+        hind.eLpNorm_sum_smul_eq_of_forall_norm_eq hZ
+          (fun i hi ↦ hs i fun hij ↦ hi (by rw [hij, huj]))
+          (fun i ↦ by rw [norm_mul, hu, one_mul, hab i]) p
+
+end Seminormed
+
+variable [NormedAddCommGroup E] [OpensMeasurableSpace E]
 
 /-- **Contraction with one arbitrary summand.** Independent field-symmetric random vectors,
 except possibly at `j`, satisfy the `Lᵖ` contraction principle with constant one for
@@ -92,8 +139,9 @@ theorem iIndepFun.eLpNorm_sum_smul_le_of_phase_invariant_except_one
   have hmem := (hind.memLp_sum_iff Finset.univ fun i _ ↦ hZ i).1 hsum
   have hbound := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp
     (s := Finset.univ) hmem
-    (fun u hu ↦ by simpa only [Finset.sum_fn, Pi.smul_apply] using
-      (hind.eLpNorm_sum_smul_eq_of_phase_invariant_except_one hZ j hs hu p).le)
+    (fun u hu ↦ by simpa only [Finset.sum_fn, Pi.smul_apply, Pi.one_apply, one_smul] using
+      (hind.eLpNorm_sum_smul_eq_of_phase_invariant_except_one hZ j hs (b := 1)
+        (by simpa using hu) p).le)
     (fun i _ ↦ ha i)
   simpa only [Finset.sum_fn, Pi.smul_apply] using hbound
 
