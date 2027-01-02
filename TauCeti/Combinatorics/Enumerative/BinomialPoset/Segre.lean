@@ -41,28 +41,13 @@ theorem IsBinomialPoset.segreProduct {P Q : Type*} [PartialOrder P] [PartialOrde
     [OrderBot Q] [LocallyFiniteOrder P] [LocallyFiniteOrder Q] [GradeMinOrder ℕ P]
     [GradeMinOrder ℕ Q] [LocallyFiniteOrder (SegreProduct P Q)] {B C : ℕ → ℕ}
     (hP : IsBinomialPoset P B) (hQ : IsBinomialPoset Q C) :
-    IsBinomialPoset (SegreProduct P Q) fun n ↦ B n * C n := by
-  classical
-  refine isBinomialPoset_iff_card_atoms_mul.2
-    ⟨SegreProduct.nonempty_nat_orderEmbedding hP.infinite_chain hQ.infinite_chain,
-      by simp [hP.factorial_zero, hQ.factorial_zero], fun s t hst ↦ ?_⟩
-  -- The atoms of `[s, t]` are the pairs of an atom of `[s.1, t.1]` and an atom of `[s.2, t.2]`.
-  have hatoms : {u ∈ Icc s t | s ⋖ u} =
-      ({u ∈ Icc (s : P × Q).1 (t : P × Q).1 | (s : P × Q).1 ⋖ u} ×ˢ
-        {v ∈ Icc (s : P × Q).2 (t : P × Q).2 | (s : P × Q).2 ⋖ v}).subtype _ := by
-    ext u
-    simp only [mem_subtype, mem_filter, mem_Icc, mem_product, SegreProduct.le_iff,
-      SegreProduct.covBy_iff]
-    tauto
-  obtain ⟨h₁, h₂⟩ := SegreProduct.lt_iff.1 hst
-  have hB := hP.card_atoms_mul h₁
-  have hC := hQ.card_atoms_mul h₂
-  simp only [← SegreProduct.grade_eq_fst, ← SegreProduct.grade_eq_snd] at hB hC
-  rw [hatoms, card_subtype, filter_true_of_mem, card_product, mul_mul_mul_comm, hB, hC]
-  -- The components of such a pair have equal grades, one more than the common grade of `s`.
-  intro u hu
-  simp only [mem_product, mem_filter] at hu
-  rw [hu.1.2.grade_eq_add_one, hu.2.2.grade_eq_add_one, s.property]
+    IsBinomialPoset (SegreProduct P Q) fun n ↦ B n * C n where
+  infinite_chain := SegreProduct.nonempty_nat_orderEmbedding hP.infinite_chain hQ.infinite_chain
+  card_flag s t hst := by
+    rw [SegreProduct.natCard_flag_Icc_eq_mul hst,
+      hP.card_flag (s : P × Q).1 (t : P × Q).1 (SegreProduct.le_iff.1 hst).1,
+      hQ.card_flag (s : P × Q).2 (t : P × Q).2 (SegreProduct.le_iff.1 hst).2]
+    simp only [← SegreProduct.grade_eq_fst, ← SegreProduct.grade_eq_snd]
 
 /-- The pairs `(S, T)` of finite subsets of two infinite types with `#S = #T` form a binomial poset,
 in which an interval of length `n` has `(n!)²` maximal chains. -/

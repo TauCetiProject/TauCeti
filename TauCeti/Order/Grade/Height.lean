@@ -29,6 +29,7 @@ grading from a function that rises by one along covers is `GradeMinOrder.ofCovBy
 * `TauCeti.grade_top_sub_grade_eq_coheight`: in an order with a greatest element, the grade of `⊤`
   minus the grade of `a` is the coheight of `a`.
 * `TauCeti.grade_eq_height`: the grade is the height.
+* `OrderIso.grade_apply`: an order isomorphism between `ℕ`-graded orders preserves the grade.
 * `OrderIso.grade_apply_of_Iic`: an order isomorphism between the principal order ideals of two
   orders preserves the grade.
 * `GradeMinOrder.grade_eq_grade`, `GradeMinOrder.subsingleton_nat`: gradings are unique.
@@ -102,14 +103,22 @@ theorem grade_eq_height {P : Type*} [Preorder P] [GradeMinOrder ℕ P] (a : P) :
 
 end TauCeti
 
+/-- An order isomorphism between two orders graded by `ℕ` whose minimal elements have grade zero
+preserves the grade. -/
+@[simp]
+theorem OrderIso.grade_apply {P Q : Type*} [Preorder P] [GradeMinOrder ℕ P]
+    [Preorder Q] [GradeMinOrder ℕ Q] (e : P ≃o Q) (x : P) :
+    grade ℕ (e x) = grade ℕ x := by
+  have h := (TauCeti.grade_eq_height (e x)).trans
+    ((Order.height_orderIso e x).trans (TauCeti.grade_eq_height x).symm)
+  exact_mod_cast h
+
 /-- An order isomorphism between two principal order ideals preserves the grade, if both gradings
 send minimal elements to zero. -/
 theorem OrderIso.grade_apply_of_Iic {P Q : Type*} [Preorder P] [GradeMinOrder ℕ P]
     [Preorder Q] [GradeMinOrder ℕ Q] {a : P} {b : Q} (e : Set.Iic a ≃o Set.Iic b)
     (x : Set.Iic a) : grade ℕ (e x : Q) = grade ℕ (x : P) := by
-  have h := (TauCeti.grade_eq_height (e x)).trans
-    ((Order.height_orderIso e x).trans (TauCeti.grade_eq_height x).symm)
-  exact_mod_cast h
+  exact_mod_cast e.grade_apply x
 
 namespace GradeMinOrder
 
