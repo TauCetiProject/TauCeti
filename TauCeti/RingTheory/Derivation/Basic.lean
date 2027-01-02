@@ -67,6 +67,8 @@ image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphis
 * `Derivation.leibniz_prod`: the Leibniz rule for finite products.
 * `Derivation.apply_prod_pow_of_apply_eq`: a derivation dual to the `i`-th coordinate
   differentiates a monomial in the coordinates by lowering its `i`-th exponent.
+* `Derivation.smul_apply_prod_pow_of_apply_eq`: the Euler derivation of the `i`-th coordinate
+  multiplies such a monomial by its `i`-th exponent.
 * `Derivation.iterate_apply_prod_pow_of_apply_eq`: the iterates of such a derivation on a
   monomial in the coordinates.
 * `Derivation.iterate_sum_smul`: iterated differentiation commutes with scalar linear combinations.
@@ -201,6 +203,27 @@ theorem apply_prod_pow_of_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
   simp only [ite_true, smul_eq_mul, mul_one, nsmul_eq_mul, Pi.sub_apply,
     Pi.single_eq_same]
   ring
+
+/-- The Euler derivation `tᵢ δ`, for `δ` dual to the `i`-th coordinate, multiplies a monomial
+`∏ⱼ tⱼ ^ βⱼ` in the coordinates by `βᵢ`. -/
+theorem smul_apply_prod_pow_of_apply_eq {ι : Type*} [DecidableEq ι]
+    (δ : Derivation R A A) {t : ι → A} {i : ι} (ht : ∀ j, δ (t j) = if j = i then 1 else 0)
+    (β : ι →₀ ℕ) : (t i • δ) (β.prod fun j n ↦ t j ^ n) =
+      (β i : A) * β.prod fun j n ↦ t j ^ n := by
+  induction β using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg =>
+    rw [Finsupp.prod_add_index' (by simp) fun _ _ _ ↦ pow_add .., Derivation.leibniz, hf, hg,
+      add_apply, Nat.cast_add, smul_eq_mul, smul_eq_mul]
+    ring
+  | single j n =>
+    rw [Finsupp.prod_single_index (h := fun j n ↦ t j ^ n) (pow_zero _),
+      Derivation.leibniz_pow, smul_apply, ht]
+    rcases eq_or_ne j i with rfl | h
+    · cases n with
+      | zero => simp
+      | succ n => simp [pow_succ]
+    · simp [h]
 
 /-- The `n`-th iterate of a derivation dual to the `i`-th coordinate sends a monomial
 `∏ⱼ tⱼ ^ βⱼ` in the coordinates to `βᵢ (βᵢ - 1) ⋯ (βᵢ - n + 1) ∏ⱼ tⱼ ^ (β - n eᵢ)ⱼ`. In particular

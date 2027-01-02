@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Algebra.Defs
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Choose.Dvd
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.Choose.Factorization
@@ -96,6 +97,8 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
 * `TauCeti.natCast_dvd_sum_pow_sub_sum_pow`: `p ∣ (∑ i, f i) ^ p - ∑ i, f i ^ p` for a prime `p`.
 * `TauCeti.exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow`: for `π ∣ p` and `m` prime to `p`, if
   `m x` is a `p`-th power modulo `π`, then so is `x`.
+* `TauCeti.natCast_pow_sub_one_eq_ite`: Fermat's little theorem in a semiring of prime
+  characteristic `p`, `(n : A) ^ (p - 1) = if p ∣ n then 0 else 1`.
 * `TauCeti.natCast_eq_zero_of_algebra`: if `p = 0` in `R`, then `p = 0` in every `R`-algebra.
 -/
 
@@ -327,6 +330,14 @@ theorem exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow {R : Type*} [CommRing R] {
     ring
   rw [hx]
   exact dvd_sub (h.mul_left _) (dvd_add ((hπ.trans h1).mul_right _) ((hπ.trans h2).mul_right _))
+
+/-- **Fermat's little theorem** for natural numbers in a semiring of prime characteristic `p`. -/
+theorem natCast_pow_sub_one_eq_ite {A : Type*} [Semiring A] {p : ℕ} [hp : Fact p.Prime] [CharP A p]
+    (n : ℕ) : (n : A) ^ (p - 1) = if p ∣ n then 0 else 1 := by
+  split_ifs with h
+  · rw [(CharP.cast_eq_zero_iff A p n).2 h, zero_pow (Nat.sub_ne_zero_of_lt hp.out.one_lt)]
+  · simpa using CharP.natCast_eq_natCast' A p
+      (Nat.ModEq.pow_card_sub_one_eq_one hp.out ((Nat.Prime.coprime_iff_not_dvd hp.out).2 h).symm)
 
 /-- If `p = 0` in `R`, then `p = 0` in every `R`-algebra `A`. -/
 theorem natCast_eq_zero_of_algebra {R : Type*} [CommSemiring R] {p : ℕ} (hp : (p : R) = 0)

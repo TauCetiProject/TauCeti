@@ -41,6 +41,8 @@ of its residues `h % p` has fewer than `p` elements.
   even `q`, the class `q / 2 - 1` is reduced exactly when `4 ∣ q`.
 * `Nat.modEq_sub_one_iff_dvd_add_one`: for `M > 0`, `n ≡ M - 1 (mod M)` if and only if
   `M ∣ n + 1`.
+* `Nat.div_mul_add_ite_sub_one_of_dvd`: if `p` divides `a`, or `a + 1`, the remainder of `a` modulo
+  `p` is `0`, or `p - 1`.
 * `Nat.eq_and_eq_of_modEq_of_add_modEq`: for `j < gcd(r, r')` and `k < lcm(r, r')`, the residue
   pairs `(k mod r, (k + j) mod r')` are pairwise distinct.
 * `Nat.bijective_mul_add_mod`: for `0 < l`, `(i, j) ↦ (m * j + i) % l` is a bijection from
@@ -186,6 +188,20 @@ theorem modEq_sub_one_iff_dvd_add_one {n M : ℕ} (hM : 0 < M) :
     apply Nat.ModEq.add_right_cancel' 1
     rw [hpred]
     exact h.trans hz.symm
+
+/-- If `p` divides `a`, respectively `a + 1` when `P` holds, then `a` is `a / p * p`, respectively
+`a / p * p + (p - 1)`. -/
+theorem div_mul_add_ite_sub_one_of_dvd {p a : ℕ} {P : Prop} [Decidable P]
+    (h : p ∣ a + if P then 1 else 0) : a / p * p + (if P then p - 1 else 0) = a := by
+  split_ifs at h ⊢
+  · have hp : 0 < p := Nat.pos_of_dvd_of_pos h a.succ_pos
+    have hmod : a % p = p - 1 := by
+      simpa [Nat.ModEq, Nat.mod_eq_of_lt (Nat.sub_one_lt hp.ne')] using
+        (modEq_sub_one_iff_dvd_add_one hp).2 h
+    rw [← hmod]
+    exact Nat.div_add_mod' a p
+  · rw [add_zero] at h ⊢
+    exact Nat.div_mul_cancel h
 
 /-- A number `t > 2` dividing `q + 1` does not divide `q - 1`: it would divide their
 difference, which is `2` (or `1` when `q = 0`). -/

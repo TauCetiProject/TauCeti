@@ -11,6 +11,9 @@ public import TauCeti.Algebra.CharP.Frobenius.Image
 public import TauCeti.RingTheory.Derivation.Basic
 public import TauCeti.RingTheory.Derivation.IntermediateField
 
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
+
 /-!
 # Derivations and the Frobenius image
 
@@ -31,6 +34,10 @@ vanishes on the Frobenius image `TauCeti.frobeniusImage R A p`, with no smoothne
   the derivatives of `b`.
 * `Derivation.ext_of_adjoin_fieldRange_frobenius_eq_top`: two `R`-derivations out of `k` into a
   `k`-module that agree on a generating family over `k ^ p` are equal.
+* `TauCeti.map_mul_of_mem_frobeniusImage`: a linear map that commutes with multiplication by `p`-th
+  powers is linear over `frobeniusImage R A p`.
+* `TauCeti.exists_pow_eq_of_mem_frobeniusImage`: if the elements of `R` are `p`-th powers in `A`, so
+  are those of `frobeniusImage R A p`.
 * `TauCeti.apply_eq_zero_of_mem_frobeniusImage`: whenever `(p : A) = 0`, every `R`-derivation out
   of `A` vanishes on `frobeniusImage R A p`.
 
@@ -81,6 +88,35 @@ namespace TauCeti
 
 variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [AddCommMonoid M] [Module A M] [Module R M]
+
+/-- If every element of `R` becomes a `p`-th power in `A`, of exponential characteristic `p`, then
+every element of `frobeniusImage R A p` is a `p`-th power. -/
+theorem exists_pow_eq_of_mem_frobeniusImage {p : ℕ} [ExpChar A p]
+    (hR : ∀ r : R, ∃ a : A, a ^ p = algebraMap R A r) {c : A} (hc : c ∈ frobeniusImage R A p) :
+    ∃ a : A, a ^ p = c := by
+  induction hc using frobeniusImage_induction with
+  | pow a => exact ⟨a, rfl⟩
+  | algebraMap r => exact hR r
+  | add x y _ _ hx hy =>
+    obtain ⟨⟨a, rfl⟩, ⟨b, rfl⟩⟩ := And.intro hx hy
+    exact ⟨a + b, add_pow_expChar ..⟩
+  | mul x y _ _ hx hy =>
+    obtain ⟨⟨a, rfl⟩, ⟨b, rfl⟩⟩ := And.intro hx hy
+    exact ⟨a * b, mul_pow ..⟩
+
+/-- An `R`-linear map out of `A` that commutes with multiplication by `p`-th powers commutes with
+multiplication by every element of `frobeniusImage R A p`. -/
+theorem map_mul_of_mem_frobeniusImage [IsScalarTower R A M] {p : ℕ} (φ : A →ₗ[R] M)
+    (hpow : ∀ a f : A, φ (a ^ p * f) = a ^ p • φ f) {c : A} (hc : c ∈ frobeniusImage R A p)
+    (f : A) : φ (c * f) = c • φ f := by
+  rw [frobeniusImage_def] at hc
+  refine φ.toAddMonoidHom.map_smul_of_adjoin_eq_top
+    (Algebra.adjoin_range_subtype_mk_eq_top (R := R) fun a : A ↦ a ^ p) ?_ ?_ ⟨c, hc⟩ f
+  · intro r x
+    rw [algebraMap_smul, algebraMap_smul]
+    exact φ.map_smul r x
+  · rintro _ ⟨a, rfl⟩ x
+    exact hpow a x
 
 /-- If `p` vanishes in `A`, an `R`-derivation vanishes on the Frobenius image. -/
 theorem apply_eq_zero_of_mem_frobeniusImage (p : ℕ) (hp : (p : A) = 0)

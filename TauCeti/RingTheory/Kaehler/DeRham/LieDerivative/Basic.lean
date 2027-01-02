@@ -54,6 +54,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 
 ## Main results
 
+* `Derivation.deRhamLieDeriv_prod_ι_D`: products of eigenforms from a family of coordinates.
+* `Derivation.deRhamLieDeriv_pow_mem_range`: positive powers send closed forms to exact forms.
 * `Derivation.deRhamLieDeriv_mul`, `Derivation.deRhamLieDeriv_smul`: even Leibniz rule and
   `S`-scalar Leibniz rule.
 * `Derivation.extDeriv_deRhamLieDeriv`: `extDeriv R S` commutes with `δ.deRhamLieDeriv hδ`.
@@ -105,7 +107,7 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 * `Derivation.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_of_extDeriv_eq_zero`: on
   a closed relative form, changing the lift changes the Lie derivative by an exact form (and the
   `Derivation.couple` specialization
-  `Derivation.Compatible.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_of_extDeriv_eq_zero`).
+  `Compatible.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_of_extDeriv_eq_zero`).
 * `Derivation.algebraMap_smul_deRhamLieDeriv`: scaling a derivation by `algebraMap R S r` scales
   its de Rham Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` by `r : R`.
 
@@ -784,6 +786,36 @@ theorem deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_of_extDeriv_e
         (subRelative δ₁ δ₂ h).liftKaehlerDifferential x) := by
   rw [deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add hδ₁ h x, hx, map_zero,
     add_zero]
+
+/-- A derivation scaling a family by base scalars acts on products of the differentials
+by the sum of those weights. -/
+theorem deRhamLieDeriv_prod_ι_D {ι : Type*} {E : Derivation R S S} {c : ι → R} {s : ι → S}
+    (hE : ∀ j, E (s j) = c j • s j) (l : List ι) :
+    E.deRhamLieDeriv E.D_apply_algebraMap_eq_zero
+        ((l.map fun j ↦ ExteriorAlgebra.ι S (KaehlerDifferential.D R S (s j))).prod) =
+      (l.map c).sum •
+        (l.map fun j ↦ ExteriorAlgebra.ι S (KaehlerDifferential.D R S (s j))).prod := by
+  induction l with
+  | nil => simp
+  | cons j l ih =>
+    rw [List.map_cons, List.prod_cons, deRhamLieDeriv_mul, ih,
+      Derivation.deRhamLieDeriv_ι, Derivation.kaehlerLieDeriv_D, hE, Derivation.map_smul,
+      LinearMap.map_smul_of_tower, smul_mul_assoc, mul_smul_comm, List.map_cons, List.sum_cons,
+      add_smul]
+
+/-- By the Cartan homotopy formula, any positive power of the de Rham Lie derivative along an
+`R`-derivation sends a closed form to an exact form. -/
+theorem deRhamLieDeriv_pow_mem_range (D : Derivation R S S) {n : ℕ} (hn : n ≠ 0)
+    {z : ExteriorAlgebra S Ω[S⁄R]} (hz : extDeriv R S z = 0) :
+    (D.deRhamLieDeriv D.D_apply_algebraMap_eq_zero ^ n) z ∈ LinearMap.range (extDeriv R S) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  refine ⟨(D.deRhamLieDeriv D.D_apply_algebraMap_eq_zero ^ n)
+    (contractLeft D.liftKaehlerDifferential z), ?_⟩
+  have hc := Function.Commute.iterate_right
+    (D.extDeriv_deRhamLieDeriv D.D_apply_algebraMap_eq_zero) n
+  rw [Nat.succ_eq_add_one, pow_succ, _root_.mul_apply_eq_comp, pow_apply_eq_iterate, hc,
+    pow_apply_eq_iterate,
+    Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_add, hz, map_zero, add_zero]
 
 section Compatible
 
