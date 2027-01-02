@@ -285,44 +285,33 @@ private theorem prod_mul_repr_ι_mul_mem (N : AddSubgroup k) {m : Ω[k⁄A]}
   convert h i (s.erase i) using 1
   ring
 
-/-- Let `N` be an additive group that is stable under multiplication by the elements of `W`. Left
-multiplication by a differential symbol preserves the forms with coefficients in `N` in the basis
-`dbₛ / ∏ᵢ bᵢ`. -/
-private theorem prod_mul_repr_dlog_mul_mem
-    (hW : ∀ i x, W.valuation (b i * B.dualDerivation i x) ≤ W.valuation x) {N : AddSubgroup k}
-    (hN : ∀ c, W.valuation c ≤ 1 → ∀ a ∈ N, c * a ∈ N) {y : ExteriorAlgebra k Ω[k⁄A]}
-    (hy : ∀ s, (∏ j ∈ s, b j) * B.ExteriorAlgebra.repr y s ∈ N) (x : MilnorK k) (s : Finset ι) :
-    (∏ j ∈ s, b j) * B.ExteriorAlgebra.repr (dlog A x * y) s ∈ N := by
-  induction x using induction_on_symbol generalizing s with
-  | symbol l =>
-    induction l generalizing s with
-    | nil => simpa using hy s
-    | cons u l ih =>
-      rw [symbol_cons, map_mul (dlog A), dlog_ofUnit, ← map_smul, mul_assoc]
-      exact prod_mul_repr_ι_mul_mem N
-        (fun i t ↦ hN _ (valuation_mul_repr_inv_smul_D_le_one hW i u) _ (ih t)) s
-  | zero => simp
-  | add x x' hx hx' =>
-    rw [map_add, add_mul, map_add, add_apply, mul_add]
-    exact add_mem (hx s) (hx' s)
-  | zsmul n x hx =>
-    rw [map_zsmul, smul_mul_assoc, map_zsmul, smul_apply, mul_smul_comm]
-    exact zsmul_mem (hx s) n
-
 /-- Every differential symbol has integral coefficients in the basis `dbₛ / ∏ᵢ bᵢ`. -/
 private theorem valuation_prod_mul_repr_dlog_le_one
     (hW : ∀ i x, W.valuation (b i * B.dualDerivation i x) ≤ W.valuation x) (x : MilnorK k)
     (s : Finset ι) : W.valuation ((∏ j ∈ s, b j) * B.ExteriorAlgebra.repr (dlog A x) s) ≤ 1 := by
-  rw [← Valuation.mem_leAddSubgroup_iff, ← mul_one (dlog A x)]
-  refine prod_mul_repr_dlog_mul_mem hW (fun c hc a ha ↦ ?_) (fun t ↦ ?_) x s
-  · rw [Valuation.mem_leAddSubgroup_iff] at ha ⊢
-    rw [map_mul]
-    exact mul_le_one hc ha
-  · have h : B.ExteriorAlgebra ∅ = 1 := by simp [B.exteriorAlgebra_eq_prod_map_sort]
-    rw [Valuation.mem_leAddSubgroup_iff, ← h, B.ExteriorAlgebra.repr_self]
-    rcases eq_or_ne t ∅ with rfl | ht
-    · simp
-    · simp [Finsupp.single_eq_of_ne ht]
+  rw [← Valuation.mem_leAddSubgroup_iff]
+  induction x using induction_on_symbol generalizing s with
+  | symbol l =>
+    induction l generalizing s with
+    | nil =>
+      have h : B.ExteriorAlgebra ∅ = 1 := by simp [B.exteriorAlgebra_eq_prod_map_sort]
+      rw [Valuation.mem_leAddSubgroup_iff, symbol_nil, map_one (dlog A), ← h,
+        B.ExteriorAlgebra.repr_self]
+      rcases eq_or_ne s ∅ with rfl | hs
+      · simp
+      · simp [Finsupp.single_eq_of_ne hs]
+    | cons u l ih =>
+      rw [symbol_cons, map_mul (dlog A), dlog_ofUnit, ← map_smul]
+      refine prod_mul_repr_ι_mul_mem _ (fun i t ↦ ?_) s
+      rw [Valuation.mem_leAddSubgroup_iff, map_mul]
+      exact mul_le_one (valuation_mul_repr_inv_smul_D_le_one hW i u) (ih t)
+  | zero => simp
+  | add x y hx hy =>
+    rw [map_add, map_add, add_apply, mul_add]
+    exact add_mem (hx s) (hy s)
+  | zsmul n x hx =>
+    rw [map_zsmul, map_zsmul, smul_apply, mul_smul_comm]
+    exact zsmul_mem (hx s) n
 
 /-- **Symbols with a principal unit entry have small differential symbols.** Let `W` be a valuation
 ring of `k` with `v(bᵢ ∂ᵢ x) ≤ v(x)` for all `i` and `x`, where the `∂ᵢ` are dual to a basis `dbᵢ`.
@@ -334,29 +323,24 @@ theorem valuation_prod_mul_repr_dlog_lt_one
     W.valuation ((∏ j ∈ s, b j) * B.ExteriorAlgebra.repr (dlog A x) s) < 1 := by
   suffices h : (∏ j ∈ s, b j) * B.ExteriorAlgebra.repr (dlog A x) s ∈
       W.valuation.ltAddSubgroup 1 by simpa using h
-  rw [ValuationSubring.milnorPrincipalUnitIdeal_def,
-    TwoSidedIdeal.mem_span_iff_mem_addSubgroup_closure] at hx
-  induction hx using AddSubgroup.closure_induction with
+  rw [ValuationSubring.mem_milnorPrincipalUnitIdeal_iff, ← Submodule.span_univ,
+    Submodule.span_mul_span] at hx
+  induction hx using Submodule.span_induction with
   | mem x hx =>
-    obtain ⟨_, ⟨r, -, _, ⟨u, hu, rfl⟩, rfl⟩, r', -, rfl⟩ := hx
+    obtain ⟨_, ⟨u, hu, rfl⟩, y, -, rfl⟩ := hx
     dsimp only
-    rw [mul_assoc, map_mul]
-    refine prod_mul_repr_dlog_mul_mem hW (fun c hc a ha ↦ ?_) (fun t ↦ ?_) r s
-    · rw [Valuation.mem_ltAddSubgroup_iff, Units.val_one] at ha ⊢
-      rw [map_mul]
-      exact (mul_le_of_le_one_left' hc).trans_lt ha
-    · rw [map_mul (dlog A), dlog_ofUnit, ← map_smul]
-      refine prod_mul_repr_ι_mul_mem _ (fun i t ↦ ?_) t
-      rw [Valuation.mem_ltAddSubgroup_iff, Units.val_one, map_mul]
-      exact mul_lt_one_of_lt_of_le (valuation_mul_repr_inv_smul_D_lt_one hW i hu)
-        (valuation_prod_mul_repr_dlog_le_one hW r' t)
+    rw [map_mul (dlog A), dlog_ofUnit, ← map_smul]
+    refine prod_mul_repr_ι_mul_mem _ (fun i t ↦ ?_) s
+    rw [Valuation.mem_ltAddSubgroup_iff, Units.val_one, map_mul]
+    exact mul_lt_one_of_lt_of_le (valuation_mul_repr_inv_smul_D_lt_one hW i hu)
+      (valuation_prod_mul_repr_dlog_le_one hW y t)
   | zero => simp
   | add x y _ _ hx hy =>
     rw [map_add, map_add, add_apply, mul_add]
     exact add_mem hx hy
-  | neg x _ hx =>
-    rw [map_neg, map_neg, neg_apply, mul_neg]
-    exact neg_mem hx
+  | smul n x _ hx =>
+    rw [map_zsmul, map_zsmul, smul_apply, mul_smul_comm]
+    exact zsmul_mem hx n
 
 end Valuation
 
