@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Order.Atoms
 public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.Order.ModularLattice
+public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Combinatorics.HyperplaneArrangement.Basic
 public import TauCeti.Order.Grade
 import TauCeti.LinearAlgebra.Dimension.RankNullity
@@ -222,9 +223,10 @@ theorem finrank_vectorSpan_flat_add_finrank_span_normal {B : Finset ι} (hB : (A
     Subspace.finrank_add_finrank_dualCoannihilator_eq,
     Module.finrank_fintype_fun_eq_card]
 
-/-- Hyperplanes with linearly independent normals have a common point. -/
-theorem nonempty_flat_of_linearIndepOn {B : Finset ι}
-    (hB : LinearIndepOn K A.normal (B : Set ι)) : (A.flat B).Nonempty := by
+/-- Over a semisimple ring, hyperplanes with linearly independent normals have a common point. -/
+theorem nonempty_flat_of_linearIndepOn {R : Type*} [Ring R] [IsSemisimpleRing R]
+    {A : Arrangement R ι d} {B : Finset ι} (hB : LinearIndepOn R A.normal (B : Set ι)) :
+    (A.flat B).Nonempty := by
   obtain ⟨x, hx⟩ := LinearIndependent.mulVec_surjective
     (M := Matrix.of fun i : (B : Set ι) ↦ A.normal i)
     (by simpa only [Matrix.row_of, LinearIndepOn] using hB)

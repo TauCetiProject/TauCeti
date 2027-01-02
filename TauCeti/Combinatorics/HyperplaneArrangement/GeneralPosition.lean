@@ -35,8 +35,9 @@ normals is `0`, so the last formula needs `m ≥ 1`.
 
 ## Main results
 
-* `TauCeti.Arrangement.inGeneralPosition_iff_linearIndepOn`: general position in terms of the
-  linear independence of normals.
+* `TauCeti.Arrangement.inGeneralPosition_iff_linearIndepOn_and_flat_eq_empty`: over a field, general
+  position means that any `k ≤ |d|` normals are linearly independent and more than `|d|` hyperplanes
+  have no common point.
 * `TauCeti.Arrangement.InGeneralPosition.finrank_span_normal`: the normals span a space of dimension
   `min m n`.
 * `TauCeti.Arrangement.charPoly_of_inGeneralPosition`: the characteristic polynomial.
@@ -150,7 +151,7 @@ variable {K ι d : Type*} [Field K] [Fintype d] {A : Arrangement K ι d}
 normals are linearly independent and more than `|d|` of its hyperplanes have no common point. The
 first condition concerns the normals alone; it is equivalent to `Module.Dual.IsGeneralPosition` for
 the linear forms `x ↦ A.normal i ⬝ᵥ x`. -/
-theorem inGeneralPosition_iff_linearIndepOn :
+theorem inGeneralPosition_iff_linearIndepOn_and_flat_eq_empty :
     A.InGeneralPosition ↔
       (∀ B : Finset ι, #B ≤ Fintype.card d → LinearIndepOn K A.normal (B : Set ι)) ∧
         ∀ B : Finset ι, Fintype.card d < #B → A.flat B = ∅ := by
@@ -164,7 +165,7 @@ theorem inGeneralPosition_iff_linearIndepOn :
 /-- At most `|d|` hyperplanes in general position in `d → K` have linearly independent normals. -/
 theorem InGeneralPosition.linearIndepOn_normal (hA : A.InGeneralPosition) {B : Finset ι}
     (hB : #B ≤ Fintype.card d) : LinearIndepOn K A.normal (B : Set ι) :=
-  (inGeneralPosition_iff_linearIndepOn.1 hA).1 B hB
+  (inGeneralPosition_iff_linearIndepOn_and_flat_eq_empty.1 hA).1 B hB
 
 variable [Fintype ι]
 
@@ -258,7 +259,7 @@ section Examples
 /-- The lines `x = 0`, `y = 0` and `x + y = 1` of the real plane are in general position. -/
 example (A : Arrangement ℝ (Fin 3) (Fin 2)) (hn : A.normal = ![![1, 0], ![0, 1], ![1, 1]])
     (ho : A.offset = ![0, 0, 1]) : A.InGeneralPosition := by
-  refine inGeneralPosition_iff_linearIndepOn.2 ⟨fun B hB ↦ ?_, fun B hB ↦ ?_⟩
+  refine inGeneralPosition_iff_linearIndepOn_and_flat_eq_empty.2 ⟨fun B hB ↦ ?_, fun B hB ↦ ?_⟩
   · obtain ⟨i, hi⟩ : ∃ i, i ∉ B := by
       by_contra! h
       simp [eq_univ_of_forall h] at hB
