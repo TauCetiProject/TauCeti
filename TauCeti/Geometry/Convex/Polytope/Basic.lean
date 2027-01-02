@@ -48,6 +48,8 @@ is stated with the latter. `Set.isPolytope_iff_isConvexPolytope` says that the t
 * `Set.IsConvexPolytope.finite_extremePoints` and
   `Set.IsConvexPolytope.convexHull_extremePoints`: a polytope has finitely many vertices and is
   their convex hull.
+* `Set.exists_finset_subset_convexHull_eq_iff`: the polytopes with vertices in `T` are the convex
+  hulls of the finite subsets of `T`.
 * `Set.IsConvexPolytope.convexHull_inter_extremePoints`: a convex extreme subset is the convex
   hull of the vertices it contains.
 * `Set.IsConvexPolytope.finite_setOf_convex_isExtreme`: a polytope has finitely many convex
@@ -132,6 +134,18 @@ theorem convexHull_extremePoints (hP : IsConvexPolytope P) :
     convexHull ℝ (P.extremePoints ℝ) = P := by
   obtain ⟨S, hS, rfl⟩ := isConvexPolytope_iff.mp hP
   exact hS.convexHull_extremePoints_convexHull
+
+/-- A set is the convex hull of a finite subset of `T` exactly when it is a convex polytope whose
+vertices lie in `T`. -/
+theorem _root_.Set.exists_finset_subset_convexHull_eq_iff {T : Set E} :
+    (∃ S : Finset E, (S : Set E) ⊆ T ∧ convexHull ℝ (S : Set E) = P) ↔
+      IsConvexPolytope P ∧ P.extremePoints ℝ ⊆ T := by
+  constructor
+  · rintro ⟨S, hST, rfl⟩
+    exact ⟨S.finite_toSet.isConvexPolytope_convexHull, extremePoints_convexHull_subset.trans hST⟩
+  · rintro ⟨hP, hT⟩
+    exact ⟨hP.finite_extremePoints.toFinset, by simpa using hT,
+      by simpa using hP.convexHull_extremePoints⟩
 
 /-- A nonempty convex polytope has a vertex. -/
 theorem extremePoints_nonempty (hP : IsConvexPolytope P) (hne : P.Nonempty) :

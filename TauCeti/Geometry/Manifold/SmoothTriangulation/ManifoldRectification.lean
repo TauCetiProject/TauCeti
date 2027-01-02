@@ -538,10 +538,8 @@ private theorem ChartRectification.mem_map_of_mem_preimage
   rw [show edgewiseSubdivisionRealizationMap K k (faceInclusion _ ρ z) =
       faceInclusion K σ (edgewiseSubdivisionFaceMap hρσ z) from
     congrFun (edgewiseSubdivisionRealizationMap_comp_faceInclusion ρ σ hρσ) z] at hz
-  refine (mem_map_chartComplex_iff (OrderEmbedding.coe_subtype _)).mpr
-    ⟨σ.property, fun x hx => ?_⟩
-  obtain ⟨w, rfl⟩ := (mem_range_faceInclusion_iff K σ x).mpr hx
-  exact hfine σ ⟨_, hz⟩ ⟨w, rfl⟩
+  exact mem_map_chartComplex_of_forall_mem_source (OrderEmbedding.coe_subtype _) σ
+    fun w => hfine σ ⟨_, hz⟩ ⟨w, rfl⟩
 
 end Edgewise
 
