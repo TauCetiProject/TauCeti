@@ -385,7 +385,8 @@ theorem finprod_normUnits_eq_one_of_forall_tameHom_eq [Algebra.IsSeparable k k']
       (Place.constantsEquiv k k₀ F).symm.bijective
   rw [← finprod_comp _ hbij, ← map_one (Algebra.normUnits k (S := k₀)), ← hprod,
     MonoidHom.map_finprod]
-  · exact finprod_congr fun Q ↦ (Place.normUnits_normUnits_map_algebraMap_restrict Q _).symm
+  · refine finprod_congr fun Q ↦ ?_
+    rw [Place.normUnits_normUnits_map_algebraMap_restrict, Place.relativeDegree_self, pow_one]
   · exact hfin.subset fun Q hQ h0 ↦ hQ (by simp only [h0, map_one])
 
 end Reciprocity

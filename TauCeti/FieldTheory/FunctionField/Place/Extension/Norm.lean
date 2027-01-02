@@ -62,11 +62,12 @@ is the local step of Weil reciprocity
   `𝒪_P`-module, in particular for a separable extension.
 * `TauCeti.Place.ord_norm_of_isFunctionField`: the order-of-a-norm formula for any finite extension
   of an algebraic function field, with no separability hypothesis.
+* `TauCeti.Place.normUnits_normUnits_map_algebraMap_restrict`: the norm to `k` of an element of
+  the residue field at `P`, taken through the residue field and the constants of a place above `P`,
+  is its norm raised to the relative degree.
 * `TauCeti.Place.normResidueOrOne_normUnits`: the residue-of-a-norm formula.
 * `TauCeti.Place.normResidueOrOne_map_algebraMap_restrict`: the norm of the residue of a function of
   `F` at a place above `P` is the norm of its residue at `P`, raised to the relative degree.
-* `TauCeti.Place.normUnits_normUnits_map_algebraMap_restrict`: norms of residues are compatible
-  with an enlargement of the constants inside `F`.
 * `TauCeti.Place.normUnits_tameValue_normUnits`: the projection formula for tame values.
 
 ## References
@@ -172,6 +173,25 @@ private theorem valuation_norm_inv {s : Finset (Place k' F')}
   rw [ordFrac_integers, ← he P', ← length_quotient_toNat P (toH (e P')), htoH]
 
 end LocalModel
+
+omit [FiniteDimensional F F'] in
+/-- **Norms of residues in an extension of places**: for a place `P'` of `F' / k'` over the place
+`P` of `F / k` and `a ∈ k(P)ˣ`, the norm to `k` of the norm of `a` from `k'(P')` to `k'` is
+`N_{k(P)/k} a ^ f(P' ∣ P)`. No finiteness is needed, since the norm of an infinite extension is
+`1`. For `F' = F` the exponent is `1` (`TauCeti.Place.relativeDegree_self`), so norms of residues
+are compatible with an enlargement of the constants inside `F`. -/
+theorem normUnits_normUnits_map_algebraMap_restrict [Algebra.IsIntegral F F'] (P' : Place k' F')
+    (a : (P'.restrict k F).ResidueFieldˣ) :
+    Algebra.normUnits k (Algebra.normUnits k' (Units.map
+      (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
+        (P'.restrict k F).ResidueField →* P'.ResidueField) a)) =
+      Algebra.normUnits k a ^ relativeDegree k F P' := by
+  let := integersAlgebraBase k P'
+  have := isScalarTower_integersAlgebraBase k P'
+  have := isScalarTower_integers_restrict k F P'
+  rw [← MonoidHom.comp_apply, Algebra.normUnits_comp_normUnits,
+    ← Algebra.normUnits_comp_normUnits (R := k) (A := (P'.restrict k F).ResidueField),
+    MonoidHom.comp_apply, Algebra.normUnits_unitsMap_algebraMap, map_pow, relativeDegree_def]
 
 variable [Algebra.IsIntegral k k']
 
@@ -355,12 +375,9 @@ theorem normResidueOrOne_map_algebraMap_restrict [Algebra.IsIntegral F F'] (P' :
   by_cases hu : (P'.restrict k F).ord (u : F) = 0
   · have hu' : P'.ord ((Units.map (algebraMap F F' : F →* F') u : F'ˣ) : F') = 0 := by
       rw [hord, hu, mul_zero]
-    have : IsScalarTower k (P'.restrict k F).ResidueField P'.ResidueField :=
-      .of_algebraMap_eq fun c ↦ (algebraMap_residueField_algebraMap (F := F) P' c).symm
     rw [← normUnits_residueUnit_eq_normResidueOrOne hu,
       ← normUnits_residueUnit_eq_normResidueOrOne hu', residueUnit_map_algebraMap_restrict P' hu,
-      ← Algebra.normUnits_comp_normUnits (R := k) (A := (P'.restrict k F).ResidueField),
-      MonoidHom.comp_apply, Algebra.normUnits_unitsMap_algebraMap, map_pow, relativeDegree_def]
+      ← normUnits_normUnits_map_algebraMap_restrict P', Algebra.normUnits_self]
   · have hu' : P'.ord ((Units.map (algebraMap F F' : F →* F') u : F'ˣ) : F') ≠ 0 := by
       rw [hord]
       exact mul_ne_zero (by exact_mod_cast (ramificationIdx_pos F P').ne') hu
@@ -413,29 +430,6 @@ theorem normUnits_tameValue_normUnits (hF : IsFunctionField k F) (P : Place k F)
       normUnits_residueUnit_eq_normResidueOrOne, hord P' hP', ← zpow_natCast, ← zpow_mul]
 
 end Residue
-
-section Self
-
-variable {k k₀ F : Type*} [Field k] [Field k₀] [Field F] [Algebra k k₀] [Algebra k F]
-  [Algebra k₀ F] [IsScalarTower k k₀ F]
-
-/-- **Norms of residues and enlarged constants**: enlarging the constants inside `F` from `k` to
-`k₀` does not change the residue fields, so the norm to `k` of a residue is the norm to `k` of its
-norm to `k₀`. No finiteness is needed, since the norm of an infinite extension is `1`. -/
-theorem normUnits_normUnits_map_algebraMap_restrict (Q : Place k₀ F)
-    (a : (Q.restrict k F).ResidueFieldˣ) :
-    Algebra.normUnits k (Algebra.normUnits k₀ (Units.map (algebraMap (Q.restrict k F).ResidueField
-      Q.ResidueField : (Q.restrict k F).ResidueField →* Q.ResidueField) a)) =
-        Algebra.normUnits k a := by
-  let := integersAlgebraBase k Q
-  have := isScalarTower_integersAlgebraBase k Q
-  have := isScalarTower_integers_restrict k F Q
-  rw [← MonoidHom.comp_apply, Algebra.normUnits_comp_normUnits,
-    ← Algebra.normUnits_comp_normUnits (R := k) (A := (Q.restrict k F).ResidueField),
-    MonoidHom.comp_apply, Algebra.normUnits_unitsMap_algebraMap, ← relativeDegree_def,
-    relativeDegree_self, pow_one]
-
-end Self
 
 end Place
 
