@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Basic
+public import TauCeti.Analysis.PDE.HalfSpaceDomain
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.ODE.Maximal
@@ -35,7 +36,7 @@ causal curve of `κ` which misses `S`.
 
 public section
 
-open Set Filter Topology MeasureTheory
+open Set Filter Topology
 open scoped NNReal
 
 namespace TauCeti.CompressibleEuler
@@ -90,27 +91,6 @@ theorem isCausalCurve_zero_iff (hv : ContinuousOn v D) :
     refine ⟨(hx t htJ).differentiableWithinAt, ?_⟩
     rw [derivWithin_of_mem_nhds hn, ((hx t htJ).hasDerivAt hn).deriv, sub_self, norm_zero]
 
-/-- A past causal curve of `(0, v)` on an interval `J`, all of whose times are later than `a`, can
-be continued to the time `a` if some continuous curve in `D` agrees with it on `J` and is defined at
-the time `a`. -/
-private theorem IsPastCausalCurve.insert_left {κ' : ℝ × E → ℝ × E} {J' : Set ℝ} {y : ℝ → E} {a : ℝ}
-    (hx : IsPastCausalCurve κ D p J x) (hy : IsPastCausalCurve κ' D p J' y) (hJ : J ⊆ J')
-    (hyx : EqOn y x J) (ha : a ∈ J') (haJ : ∀ t ∈ J', a < t → t ∈ J) :
-    IsPastCausalCurve κ D p (J' ∩ Ici a) y := by
-  have hap : a ≤ p.1 := hy.isGreatest.2 ha
-  refine ⟨⟨hy.ordConnected.inter ordConnected_Ici, fun t ht ↦ hy.mem t ht.1,
-    hy.locallyLipschitzOn.mono inter_subset_left, ?_⟩,
-    ⟨⟨hy.isGreatest.1, hap⟩, fun t ht ↦ hy.isGreatest.2 ht.1⟩, hy.apply_fst⟩
-  filter_upwards [hx.ae_norm_sub_le, Measure.ae_ne volume a] with t ht hta htJ'
-  have hat : a < t := lt_of_le_of_ne htJ'.2 hta.symm
-  have htJ : t ∈ J := haJ t htJ'.1 hat
-  have hset : J =ᶠ[𝓝 t] (J' ∩ Ici a : Set ℝ) := by
-    filter_upwards [Ioi_mem_nhds hat] with s hs
-    exact ⟨fun h ↦ ⟨hJ h, le_of_lt hs⟩, fun h ↦ haJ s h.1 hs⟩
-  obtain ⟨hd, hw⟩ := ht htJ
-  refine ⟨(differentiableWithinAt_congr_set hset).1 (hd.congr hyx (hyx htJ)), ?_⟩
-  rwa [← derivWithin_congr_set hset, derivWithin_congr hyx (hyx htJ), hyx htJ]
-
 /-- A material curve in a neighbourhood `D` of its earliest point `(a, x a)` can be continued to
 earlier times. -/
 private theorem IsPastCausalCurve.exists_extension [CompleteSpace E] {a : ℝ}
@@ -162,7 +142,8 @@ theorem IsPastInextendible.of_material_curve [CompleteSpace E] (hD : IsHalfSpace
     hx.ordConnected.Ioc_subset_of_isGLB hp (isGLB_csInf ⟨_, hp⟩ hbdd) ⟨h, hy.isGreatest.2 hs⟩
   have haJ' : sInf J ∈ J' := hy.ordConnected.out ht hy.isGreatest.1 ⟨hta, csInf_le hbdd hp⟩
   -- By continuity the curve is a material curve up to the time `a`, so `a ∈ J`.
-  have haJ : sInf J ∈ J := (hinext _ _ (hx.insert_left hy hJ hyx haJ' hlt)
+  have haJ : sInf J ∈ J := (hinext _ _ (hx.insert_left hy.ordConnected
+    hy.locallyLipschitzOn hJ hyx (csInf_le hbdd hp) (hy.mem _ haJ') hlt)
     (fun s hs ↦ ⟨hJ hs, csInf_le hbdd hs⟩) hyx).subset ⟨haJ', le_rfl⟩
   -- As `a > t₀`, the material curve can be continued beyond `a`.
   have hat₀ : t₀ < sInf J := lt_of_le_of_ne (hD.le_fst (hx.mem _ haJ)) fun h ↦ ht₀ (h ▸ haJ)

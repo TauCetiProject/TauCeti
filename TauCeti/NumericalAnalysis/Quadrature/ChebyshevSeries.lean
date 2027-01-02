@@ -71,13 +71,13 @@ theorem _root_.ContinuousOn.hasSum_smul_chebyshevCoeff_integral_sub_sum [NormedS
       (.of_forall fun _ _ ↦ hs) intervalIntegrable_const
       (.of_forall fun t ht ↦ by
         rw [uIoc_of_le (by norm_num)] at ht
-        exact hf.hasSum_chebyshevCoeff_of_summable_norm hs (Ioc_subset_Icc_self ht))
+        exact hf.hasSum_chebyshevCoeff_of_summable hs.of_norm (Ioc_subset_Icc_self ht))
     simpa only [intervalIntegral.integral_smul_const] using h
   -- The rule is a finite combination of point values of the series.
   have hQ : HasSum (fun k : ℕ ↦ (∑ j, w j * (Chebyshev.T ℝ k).eval (x j)) • chebyshevCoeff f k)
       (∑ j, w j • f (x j)) := by
     have h := hasSum_sum (s := Finset.univ) fun j _ ↦
-      (hf.hasSum_chebyshevCoeff_of_summable_norm hs (hx j)).const_smul (w j)
+      (hf.hasSum_chebyshevCoeff_of_summable hs.of_norm (hx j)).const_smul (w j)
     simpa only [Finset.sum_smul, smul_smul] using h
   simpa only [sub_smul] using hI.sub hQ
 

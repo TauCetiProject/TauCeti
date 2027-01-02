@@ -42,6 +42,8 @@ For a function of one variable, postcomposition with a continuous linear map com
 iterated derivative `iteratedDeriv`. This is the one-variable form of Mathlib's
 `ContinuousLinearMap.iteratedFDeriv_comp_left`, used for instance to test identities between
 iterated derivatives of vector-valued functions against continuous linear functionals.
+For a continuous linear equivalence no differentiability of the function is needed
+(`ContinuousLinearEquiv.iteratedDeriv_comp_left`).
 
 A continuous linear map itself has vanishing iterated derivatives of every order at least two
 (`ContinuousLinearMap.iteratedFDeriv_add_two`), and its iterated derivatives of positive order have
@@ -174,6 +176,15 @@ theorem norm_iteratedFDeriv_le_norm (g : E →L[𝕜] F) {k : ℕ} (hk : 1 ≤ k
     exact norm_nonneg g
 
 end ContinuousLinearMap
+
+/-- Postcomposition with a continuous linear equivalence `L` commutes with the `n`-th iterated
+derivative of a function of one variable. Unlike `ContinuousLinearMap.iteratedDeriv_comp_left`,
+no differentiability of `f` is needed. -/
+theorem ContinuousLinearEquiv.iteratedDeriv_comp_left {𝕜 F G : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] (L : F ≃L[𝕜] G) (f : 𝕜 → F) (x : 𝕜) (n : ℕ) :
+    iteratedDeriv n (L ∘ f) x = L (iteratedDeriv n f x) := by
+  simp [iteratedDeriv_eq_iteratedFDeriv, L.iteratedFDeriv_comp_left]
 
 section
 

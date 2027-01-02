@@ -77,6 +77,15 @@ theorem RoughForm.ofFunction_smul {I : ModelWithCorners ℝ E H} {M : Type*} [To
     RoughForm.ofFunction I (c • f) = c • RoughForm.ofFunction I f :=
   (rfl)
 
+/-- The `0`-form of a sum of functions is the sum of their `0`-forms. This is not a `simp` lemma:
+the exterior derivative of a sum of forms only splits for differentiable forms, so under `mextDeriv`
+the `0`-form of the sum is the better normal form. -/
+theorem RoughForm.ofFunction_add {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+    [ChartedSpace H M] {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+    [ContinuousAdd F] (f g : M → F) :
+    RoughForm.ofFunction I (f + g) = RoughForm.ofFunction I f + RoughForm.ofFunction I g :=
+  (rfl)
+
 /-- The zero function gives the zero `0`-form. -/
 @[simp]
 theorem RoughForm.ofFunction_zero {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]

@@ -16,8 +16,9 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 Let `S = ℂ ∖ {0, 1}` carry its cylindrical metric, and consider the Floer pairs of pants in a
 compact subset `B` of a symplectic vector space, whose loops along the three ends converge to given
-nondegenerate orbits. Two of them, `u` and `v`, converge exponentially to the same orbits, so their
-difference and its derivative lie in `Lᵖ(S)` for every `1 ≤ p < ∞`
+nondegenerate orbits. Two of them, `u` and `v`, possibly for perturbations and almost complex
+structures that differ over a compact part of `S`, converge exponentially to the same orbits, so
+their difference and its derivative lie in `Lᵖ(S)` for every `1 ≤ p < ∞`
 (`TauCeti.SymplecticForm.memLp_orthonormalJet_sub_of_mem_floerPairsOfPants`). If pairs of pants
 `u_n` with the same actions at the ends converge to `v` pointwise on `S`, their differences from `v`
 tend to zero in this norm
@@ -107,16 +108,23 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- **Floer pairs of pants with the same ends differ by an element of `W^{1,p}`.** Let the data be
 as in `TauCeti.SymplecticForm.exists_add_continuousValue_mem_floerPairsOfPants`, with every
-`1`-periodic orbit in the compact set `B` of the Hamiltonians at the ends nondegenerate. If the
-loops of two Floer pairs of pants `u` and `v` in `B` converge to the same loop `y_r` along every end
-`r`, then for `1 ≤ p < ∞` the orthonormal jet of `u - v` lies in `Lᵖ(S, ρ ds dt)`, for the
-cylindrical weight `ρ` on `S = ℂ ∖ {0, 1}`. -/
-theorem memLp_orthonormalJet_sub_of_mem_floerPairsOfPants
+`1`-periodic orbit in the compact set `B` of the Hamiltonians at the ends nondegenerate, and let
+`K'` and `J'` be a second perturbation and family of almost complex structures, with the same data
+`H` and `J_r` at the ends. If the loops of a Floer pair of pants `u` for `(K, J)` and of one `v` for
+`(K', J')`, both in `B`, converge to the same loop `y_r` along every end `r`, then for
+`1 ≤ p < ∞` the orthonormal jet of `u - v` lies in `Lᵖ(S, ρ ds dt)`, for the cylindrical weight `ρ`
+on `S = ℂ ∖ {0, 1}`. -/
+theorem memLp_orthonormalJet_sub_of_mem_floerPairsOfPants {K' : ℂ → V → ℂ →L[ℝ] ℝ}
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V}
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hKH' : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K' w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
     (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x))
+    (hJt' : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J' z x))
     (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    (hJeq' : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J' (positiveEndChart r ζ) = Je r ζ.2)
     {L : Puncture → ℝ≥0}
     (hL : ∀ r, LipschitzWith (L r)
       (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
@@ -129,23 +137,32 @@ theorem memLp_orthonormalJet_sub_of_mem_floerPairsOfPants
     (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
       (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
       (thricePuncturedSphereReal ×ˢ univ))
+    (hKs' : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt' : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
     (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
+    (hJ' : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞) {E E' : ℝ} {a a' : Puncture → ℝ} {u v : ℝ × ℝ → V}
-    (hu : u ∈ ω.floerPairsOfPants K J H B E a) (hv : v ∈ ω.floerPairsOfPants K J H B E' a')
+    (hu : u ∈ ω.floerPairsOfPants K J H B E a) (hv : v ∈ ω.floerPairsOfPants K' J' H B E' a')
     {y : Puncture → ℝ → V}
     (huy : ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop)
     (hvy : ∀ r, TendstoUniformly (fun s t ↦ (v ∘ positiveEndChart r) (s, t)) (y r) atTop) :
     MemLp (orthonormalJet cylindricalWeight (u - v)) p
       (areaMeasure thricePuncturedSphereReal cylindricalWeight) := by
   have hJet := fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)
+  have hJet' := fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt' (hJeq' r)
   obtain ⟨κ, hκ, C, hC⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants
       hKH hH hB hJet hJeq hL hnd hKs hKt hJ hu huy
   obtain ⟨κ', hκ', C', hC'⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants
-      hKH hH hB hJet hJeq hL hnd hKs hKt hJ hv hvy
+      hKH' hH hB hJet' hJeq' hL hnd hKs' hKt' hJ' hv hvy
   have hu₁ := contDiffOn_one_of_mem_floerPairsOfPants hu
   have hv₁ := contDiffOn_one_of_mem_floerPairsOfPants hv
   refine memLp_orthonormalJet_of_norm_comp_positiveEndChart_le hpt (hu₁.sub hv₁)

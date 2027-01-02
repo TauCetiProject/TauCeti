@@ -153,7 +153,8 @@ private lemma cocycle_overlap_of_pullback {κ : Type*} {U : κ → Z.Opens}
     (Z.homOfLE (inf_le_left : U a ⊓ U b ≤ U a)).appTop (uZ a).val * c.valInf a b =
       (Z.homOfLE (inf_le_right : U a ⊓ U b ≤ U b)).appTop (uZ b).val := by
   apply Limits.Types.ext_of_isPullback
-    ((forget CommRingCat.{u}).map_isPullback (h.isPullback_appTop_restrict _ (hp (U a ⊓ U b))))
+    ((forget CommRingCat.{u}).map_isPullback
+      ((h.isPullback_appTop_restrict_iff _).mpr (hp (U a ⊓ U b))))
   · simp only [TypeCat.ofHom_apply]
     rw [map_mul, appTop_morphismRestrict_homOfLE_apply, appTop_morphismRestrict_homOfLE_apply,
       (hspec a).1, (hspec b).1, ← c.pull_valInf_eq_appTop f a b]
@@ -210,7 +211,8 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
         fZ (fun a ↦ (g ⁻¹ᵁ U a).ι) g (fun a ↦ g ∣_ U a)
         (fun a ↦ morphismRestrict_ι g (U a)) Q₁ Q₂ hinv αY σQ z))
   have hunit (z : Z) :=
-    (h.isPullback_appTop_restrict _ (hp (U z))).existsUnique_unit_of_commRingCat (uX z) (uY z)
+    ((h.isPullback_appTop_restrict_iff _).mpr (hp (U z))).existsUnique_unit_of_commRingCat
+      (uX z) (uY z)
   choose uZ huZ_spec _ using fun z ↦ hunit z (hagree z)
   let ψZ : D₂ ⟶ c.twist D₂ := c.smulToTwistHom D₂ (fun z ↦ (uZ z).val)
       (cocycle_overlap_of_pullback h hp c huZ_spec hovX hovY)
