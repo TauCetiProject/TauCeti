@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Reflection
 /-!
 # Root pairings from finite groups containing reflections
 
-Let `M` and `N` be perfectly paired modules over a domain of characteristic zero, let
+Let `M` and `N` be perfectly paired modules over a commutative ring without additive torsion, let
 `α : ι → M` be an injective family, and suppose that vectors `α^∨ : ι → N` with
 `⟨αᵢ, αᵢ^∨⟩ = 2` are given. If the reflections `sᵢ x = x - ⟨x, αᵢ^∨⟩ αᵢ` permute the `αᵢ` and lie
 in a finite group `W` of linear automorphisms of `M`, then the `αᵢ` and `αᵢ^∨` are the roots and
@@ -23,8 +23,9 @@ if `αᵢ = αⱼ`. For the second statement, the conjugate `sᵢ sⱼ sᵢ` is 
 `sᵢ αⱼ`, and a finite group contains at most one reflection in a given vector
 (`Module.Dual.eq_of_reflection_mem`), so it is the reflection attached to that root. The family of
 roots is not assumed to be finite, and the roots need not span `M`, so this applies to the character
-lattice of a maximal torus of a reductive group, with `W` the Weyl group. If a finite family of
-roots spans `M`, the group is not needed (Mathlib's `RootPairing.mk''`).
+lattice of a maximal torus of a reductive group, with `W` the Weyl group. Over a field of
+characteristic zero, if a finite family of roots spans `M`, the group is not needed (Mathlib's
+`RootPairing.mk''`).
 
 ## Main definitions
 
@@ -42,7 +43,7 @@ open Function Module Set
 
 namespace RootPairing
 
-variable {ι R M N : Type*} [CommRing R] [CharZero R] [IsDomain R] [AddCommGroup M]
+variable {ι R M N : Type*} [CommRing R] [IsAddTorsionFree R] [AddCommGroup M]
   [Module R M] [AddCommGroup N] [Module R N] (p : M →ₗ[R] N →ₗ[R] R) [p.IsPerfPair] (root : ι ↪ M)
   (coroot : ι → N) (hp : ∀ i, p.flip (coroot i) (root i) = 2)
   (W : Subgroup (M ≃ₗ[R] M)) [Finite W] (hW : ∀ i, Module.reflection (hp i) ∈ W)
@@ -62,9 +63,12 @@ private theorem injective_coroot_of_reflection_mem : Injective coroot := by
   have h1 : ((Module.reflection hj).trans (Module.reflection (hp i)))^[n] (root j) = root j :=
     (congrFun (FunLike.coe_pow_eq_iterate (Module.reflection (hp i) * Module.reflection hj) n)
       (root j)).symm.trans (LinearEquiv.congr_fun hpow (root j))
-  rw [h1, left_eq_add, hj, ← smul_sub, ← Nat.cast_smul_eq_nsmul R, smul_smul, smul_eq_zero] at h
-  exact root.injective (sub_eq_zero.mp (h.resolve_left
-    (mul_ne_zero (Nat.cast_ne_zero.mpr hn.ne') two_ne_zero)))
+  rw [h1, left_eq_add, hj, ← smul_sub] at h
+  -- Linear forms take values in the torsion-free ring `R` and separate the points of `M`.
+  refine root.injective ((bijective_dual_eval R M).injective (LinearMap.ext fun φ ↦ ?_))
+  have hφ : (n * 2) • (φ (root i) - φ (root j)) = 0 := by
+    simpa [nsmul_eq_mul, mul_assoc] using congrArg φ h
+  exact sub_eq_zero.mp ((nsmul_eq_zero_iff_right (by positivity)).mp hφ)
 
 include hW in
 private theorem coroot_eq_of_root_eq_reflection {i j l : ι}
@@ -89,6 +93,15 @@ private theorem coroot_eq_of_root_eq_reflection {i j l : ι}
 
 variable (hroot : ∀ i j, Module.reflection (hp i) (root j) ∈ range root)
 
+omit [IsAddTorsionFree R] [p.IsPerfPair] in
+include hroot in
+private theorem exists_perm_root_eq_reflection (i : ι) :
+    ∃ e : Equiv.Perm ι, ∀ j, root (e j) = Module.reflection (hp i) (root j) := by
+  choose σ hσ using fun j ↦ mem_range.mp (hroot i j)
+  have hinv : Involutive σ := fun j ↦ root.injective <| by
+    rw [hσ, hσ, Module.involutive_reflection (hp i)]
+  exact ⟨hinv.toPerm, fun j ↦ by rw [Involutive.coe_toPerm, hσ]⟩
+
 /-- **A finite group containing reflections gives a root pairing.** Each coroot is the linear form
 of a reflection in the corresponding root, and these reflections permute the roots and lie in the
 finite group `W`. -/
@@ -97,12 +110,12 @@ noncomputable def ofFiniteReflectionGroup : RootPairing ι R M N where
   root := root
   coroot := ⟨coroot, injective_coroot_of_reflection_mem p root coroot hp W hW⟩
   root_coroot_two := hp
-  reflectionPerm i := RootPairing.equiv_of_mapsTo p root
-    ⟨coroot, injective_coroot_of_reflection_mem p root coroot hp W hW⟩ i
-    (fun i ↦ by rintro _ ⟨j, rfl⟩; exact hroot i j) hp
-  reflectionPerm_root i j := (hroot i j).choose_spec.symm
-  reflectionPerm_coroot i j :=
-    coroot_eq_of_root_eq_reflection p root coroot hp W hW (hroot i j).choose_spec
+  reflectionPerm i := (exists_perm_root_eq_reflection p root coroot hp hroot i).choose
+  reflectionPerm_root i j := by
+    rw [(exists_perm_root_eq_reflection p root coroot hp hroot i).choose_spec,
+      Module.reflection_apply, LinearMap.flip_apply, Embedding.coeFn_mk coroot]
+  reflectionPerm_coroot i j := coroot_eq_of_root_eq_reflection p root coroot hp W hW
+    ((exists_perm_root_eq_reflection p root coroot hp hroot i).choose_spec j)
 
 /-- The pairing of the root pairing is the given one. -/
 @[simp]

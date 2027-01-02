@@ -72,7 +72,7 @@ has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out
   exactly the conjugates of any one of them.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_conjugate_eq`: the normalizer of a
   maximal torus permutes transitively the Borel subgroups containing it.
-* `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_conjugate_eq_of_isBorelCandidate`: two
+* `TauCeti.HopfIdeal.IsMaximalTorus.exists_isBorelCandidate_le_and_conjugate_eq`: two
   smooth connected solvable subgroups containing `T` can be enlarged, inside a closed subgroup
   containing both, to subgroups conjugate by a point of that subgroup normalizing `T`.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_smul_mk_eq`: the normalizer of a
@@ -182,7 +182,7 @@ Over an algebraically closed field, let the closed subgroup `Q` contain two smoo
 solvable subgroups `C₁` and `C₂`, both containing the maximal torus `T`. They can be enlarged inside
 `Q` to such subgroups `B₁` and `B₂` which are conjugate by a rational point of `Q` normalizing `T`.
 In Hopf ideal order, `Q ≤ B₁ ≤ C₁` says that `B₁` lies between `C₁` and `Q`. -/
-theorem IsMaximalTorus.exists_mem_stabilizer_conjugate_eq_of_isBorelCandidate
+theorem IsMaximalTorus.exists_isBorelCandidate_le_and_conjugate_eq
     {Q C₁ C₂ : HopfIdeal k H} (hI : IsMaximalTorus k H.obj I) (h₁ : IsBorelCandidate k H C₁)
     (h₂ : IsBorelCandidate k H C₂) (hQ₁ : Q ≤ C₁) (hQ₂ : Q ≤ C₂) (h₁I : C₁ ≤ I) (h₂I : C₂ ≤ I) :
     ∃ B₁ B₂ : HopfIdeal k H, IsBorelCandidate k H B₁ ∧ IsBorelCandidate k H B₂ ∧

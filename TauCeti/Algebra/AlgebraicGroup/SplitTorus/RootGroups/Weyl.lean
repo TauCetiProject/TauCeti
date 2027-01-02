@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reflection
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
@@ -468,8 +468,7 @@ theorem weylGroup_eq_map_weylGroup_of_connectedSpace_fiber [ConnectedSpace (Prim
   refine le_antisymm (fun w hw ↦ ?_)
     (BialgHom.map_weylGroup_le_weylGroup D.reflection_mem_weylGroup)
   rw [← (D.baseChange K).weylGroup_eq_map_weylGroup]
-  exact BialgHom.mem_weylGroup_of_baseChange T.surjective (T.baseChange K).surjective
-    (baseChange_coordinateMap_hom_one_tmul K T) hw
+  exact T.weylGroup_le_weylGroup_baseChange K hw
 
 include D in
 /-- **The Weyl group of the torus of a reductive group is the Weyl group of the root datum**, over a

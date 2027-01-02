@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Minuscule
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
@@ -124,8 +124,7 @@ theorem exists_bijective_map_eq_of_forall_isMinuscule
         ← Multiplicative.ofAdd_smul, RootPairing.Equiv.reflection_smul]⟩
   have hWK (i : ι) : ∃ σ ∈ BialgHom.weylGroup πK (T.baseChange K).surjective,
       ∀ x, σ (.ofAdd x) = .ofAdd (P.reflection i x) :=
-    (hW i).imp fun _ h ↦
-      ⟨BialgHom.mem_weylGroup_of_baseChange T.surjective (T.baseChange K).surjective hπK h.1, h.2⟩
+    (hW i).imp fun _ h ↦ ⟨T.weylGroup_le_weylGroup_baseChange K h.1, h.2⟩
   have hψ (h : K ⊗[R] H) (hh : πK h = 0) : h ∈ Cocharacter.leviDefiningHopfIdeal
       (πK.cocharacter (P.twoWeylCocharacter b)) := by
     rw [D.leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal K
