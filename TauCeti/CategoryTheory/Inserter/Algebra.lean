@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
+public import TauCeti.CategoryTheory.Inserter.Small
 public import TauCeti.CategoryTheory.Inserter.UniversalProperty
 
 /-!
@@ -16,7 +17,9 @@ coalgebra is precisely an object of `Inserter (𝟭 _) T`. This file constructs 
 corresponding categorical equivalences. Both comparisons are strictly over the base category: the
 forward and inverse functors compose with the inserter projection and the appropriate forgetful
 functor to give equal functors.
-The unit and counit components project to identity morphisms in the base.
+The unit and counit components project to identity morphisms in the base. In particular the algebras
+and the coalgebras of an endofunctor of an essentially small category form essentially small
+categories.
 
 ## Main definitions
 
@@ -29,7 +32,7 @@ public section
 
 namespace CategoryTheory
 
-universe v u
+universe w v u
 
 variable {C : Type u} [Category.{v} C]
 
@@ -154,6 +157,11 @@ lemma toInserter_comp_proj : toInserter T ⋙ Inserter.proj T (𝟭 C) = forget 
 lemma ofInserter_comp_forget : ofInserter T ⋙ forget T = Inserter.proj T (𝟭 C) :=
   rfl
 
+/-- The algebras of an endofunctor of an essentially small category form an essentially small
+category. -/
+instance essentiallySmall_algebra [EssentiallySmall.{w} C] : EssentiallySmall.{w} (Algebra T) :=
+  (essentiallySmall_congr (inserterEquivalence T)).2 inferInstance
+
 end Endofunctor.Algebra
 
 namespace Endofunctor.Coalgebra
@@ -276,6 +284,11 @@ lemma toInserter_comp_proj : toInserter T ⋙ Inserter.proj (𝟭 C) T = forget 
 @[simp]
 lemma ofInserter_comp_forget : ofInserter T ⋙ forget T = Inserter.proj (𝟭 C) T :=
   rfl
+
+/-- The coalgebras of an endofunctor of an essentially small category form an essentially small
+category. -/
+instance essentiallySmall_coalgebra [EssentiallySmall.{w} C] : EssentiallySmall.{w} (Coalgebra T) :=
+  (essentiallySmall_congr (inserterEquivalence T)).2 inferInstance
 
 end Endofunctor.Coalgebra
 

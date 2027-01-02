@@ -13,8 +13,9 @@ public import Mathlib.CategoryTheory.ObjectProperty.Small
 
 The projection from an inserter is faithful, so local smallness passes from its codomain to the
 inserter. Small and essentially small classes of underlying objects likewise lift to their inverse
-images in the inserter when the target category is locally small. These two instances are modelled
-on Joël Riou's instances for comma categories in `Mathlib/CategoryTheory/ObjectProperty/Comma.lean`.
+images in the inserter when the target category is locally small; in particular the inserter is
+essentially small when `K` is. The two instances for classes of objects are modelled on Joël Riou's
+instances for comma categories in `Mathlib/CategoryTheory/ObjectProperty/Comma.lean`.
 -/
 
 public section
@@ -51,5 +52,12 @@ instance essentiallySmall_inverseImage_proj (P : ObjectProperty K)
   obtain ⟨X, hX, ⟨e⟩⟩ := hQ' E.obj hE
   exact ⟨Inserter.mk (obj := X) (F.map e.inv ≫ E.hom ≫ G.map e.hom),
     hX, ⟨Inserter.mkIso e⟩⟩
+
+/-- The inserter of two functors from an essentially small category to a locally small one is
+essentially small. -/
+instance essentiallySmall_inserter [EssentiallySmall.{w} K] [LocallySmall.{w} L] :
+    EssentiallySmall.{w} (Inserter F G) :=
+  (essentiallySmall_iff_objectPropertyEssentiallySmall_top _).2 <|
+    .of_le (Q := (⊤ : ObjectProperty K).inverseImage (Inserter.proj F G)) fun _ _ ↦ trivial
 
 end CategoryTheory.Inserter

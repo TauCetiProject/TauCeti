@@ -45,9 +45,11 @@ finite-colimit exactness.
 * `TauCeti.ExactStructure.ReflectsConflations`: a functor detects the distinguished
   conflations among short complexes, with the corresponding composition, natural-isomorphism and
   duality API (`TauCeti.ExactStructure.ReflectsConflations.op`).
+* `TauCeti.ExactStructure.isConflationExact_comp_iff`: conflation-exactness of a functor is
+  detected after composing with a functor that preserves and reflects conflations.
 * `TauCeti.ExactStructure.ReflectsConflations.isDeflation_of_isDeflation_map`: a fully faithful
   functor which reflects conflations reflects the deflations whose kernels lie in its essential
-  image.
+  image; `TauCeti.ExactStructure.ReflectsConflations.isInflation_of_isInflation_map` is the dual.
 * `TauCeti.ExactStructure.isConflationExact_op_iff` and
   `TauCeti.ExactStructure.reflectsConflations_op_iff`: both properties hold for a functor exactly
   when they hold for its opposite between the opposite exact structures.
@@ -237,6 +239,19 @@ theorem isDeflation_of_isDeflation_map [F.Additive] [F.Full] [F.Faithful]
     (E'.conflation_of_iso (S := ShortComplex.mk i (F.map p) w)
       (ShortComplex.isoMk e.symm (Iso.refl _) (Iso.refl _) (by simp) (by simp)) hS))
 
+/-- **Reflecting inflations.** A fully faithful functor `F` which reflects conflations reflects
+every inflation `F X ↣ F Y` whose cokernel lies in the essential image of `F`. -/
+theorem isInflation_of_isInflation_map [F.Additive] [F.Full] [F.Faithful]
+    (hF : E.ReflectsConflations E' F) {X Y : C} {i : X ⟶ Y} (hi : E'.IsInflation (F.map i))
+    (hcoker : ∀ {K : D} {p : F.obj Y ⟶ K} (w : F.map i ≫ p = 0),
+      E'.Conflation (ShortComplex.mk (F.map i) p w) → F.essImage K) : E.IsInflation i := by
+  obtain ⟨K, p, w, hS⟩ := (ConflationClass.isInflation_iff E'.toConflationClass _).1 hi
+  obtain ⟨K', ⟨e⟩⟩ := hcoker w hS
+  have w' : i ≫ F.preimage (p ≫ e.inv) = 0 := F.map_injective (by simp [reassoc_of% w])
+  exact E.isInflation_f (S := ShortComplex.mk i _ w') (hF.reflects_conflation
+    (E'.conflation_of_iso (S := ShortComplex.mk (F.map i) p w)
+      (ShortComplex.isoMk (Iso.refl _) (Iso.refl _) e.symm (by simp) (by simp)) hS))
+
 end ReflectsConflations
 
 /-- **Conflation-exactness is self-dual**: the opposite functor is conflation-exact for the
@@ -264,6 +279,15 @@ theorem conflation_map_iff {E : ExactStructure C} {E' : ExactStructure D} {F : C
     (hF' : E.ReflectsConflations E' F) (S : ShortComplex C) :
     E'.Conflation (S.map F) ↔ E.Conflation S :=
   ⟨hF'.reflects_conflation, hF.map_conflation⟩
+
+/-- If a functor `H` both preserves and reflects conflations, a functor `F` into its source is
+conflation-exact exactly when `F ⋙ H` is. -/
+theorem isConflationExact_comp_iff {E : ExactStructure C} {E' : ExactStructure D}
+    {E'' : ExactStructure K} {F : C ⥤ D} {H : D ⥤ K} [F.Additive] [H.Additive]
+    (hH : E'.IsConflationExact E'' H) (hH' : E'.ReflectsConflations E'' H) :
+    E.IsConflationExact E'' (F ⋙ H) ↔ E.IsConflationExact E' F := by
+  refine ⟨fun h ↦ ⟨fun hS ↦ hH'.reflects_conflation ?_⟩, fun hF ↦ hF.comp hH⟩
+  simpa only [ShortComplex.map_comp] using h.map_conflation hS
 
 /-- Every additive functor preserves split conflations. -/
 theorem isConflationExact_split (F : C ⥤ D) [F.Additive] :
