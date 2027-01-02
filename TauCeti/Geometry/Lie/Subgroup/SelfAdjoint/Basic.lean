@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Matrix
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
-import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
-import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Analysis.Matrix.Hermitian.Commutator
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
@@ -124,33 +122,19 @@ theorem existsUnique_isSymm_add_transpose_eq_neg_of_star_mem (hG : ∀ g ∈ G, 
     {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) :
     ∃! p : Matrix m m ℝ × Matrix m m ℝ, (p.1 ∈ G.linearLieAlgebra ∧ p.1.IsSymm) ∧
       (p.2 ∈ G.linearLieAlgebra ∧ p.2ᵀ = -p.2) ∧ X = p.1 + p.2 := by
-  have hL (Y : Matrix m m ℝ) (hY : Y ∈ G.linearLieSubalgebra) : Yᴴ ∈ G.linearLieSubalgebra :=
-    star_mem_linearLieSubalgebra hG hY
-  set θ := G.linearLieSubalgebra.restrictNegConjTranspose hL
-  have hc := (θ.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit
-    (G.linearLieSubalgebra.restrictNegConjTranspose_involutive hL)).symm
-  have hmem {Y : Matrix m m ℝ} : Y ∈ G.linearLieSubalgebra ↔ Y ∈ G.linearLieAlgebra :=
-    mem_linearLieSubalgebra_iff
-  have hp {Y : G.linearLieSubalgebra} : Y ∈ θ.cartanP ↔ (Y : Matrix m m ℝ).IsSymm := by
-    rw [LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff,
-      conjTranspose_eq_transpose_of_trivial, IsSymm]
-  have hk {Y : G.linearLieSubalgebra} :
-      Y ∈ θ.toLieHom.fixedSubalgebra.toSubmodule ↔ (Y : Matrix m m ℝ)ᵀ = -Y := by
-    rw [LieSubalgebra.mem_toSubmodule,
-      LieSubalgebra.mem_fixedSubalgebra_restrictNegConjTranspose_iff,
-      conjTranspose_eq_transpose_of_trivial]
-  obtain ⟨⟨P, Z⟩, hPZ, huniq⟩ := Submodule.existsUnique_add_of_isCompl_prod hc ⟨X, hmem.2 hX⟩
-  refine ⟨((P : G.linearLieSubalgebra), (Z : G.linearLieSubalgebra)),
-    ⟨⟨hmem.1 (P : G.linearLieSubalgebra).property, hp.1 P.property⟩,
-      ⟨hmem.1 (Z : G.linearLieSubalgebra).property, hk.1 Z.property⟩, ?_⟩, ?_⟩
-  · rw [← AddMemClass.coe_add, hPZ]
-  · rintro ⟨P', Z'⟩ ⟨⟨hP', hsP⟩, ⟨hZ', hsZ⟩, rfl⟩
-    have h := huniq (⟨⟨P', hmem.2 hP'⟩, hp.2 hsP⟩, ⟨⟨Z', hmem.2 hZ'⟩, hk.2 hsZ⟩)
-      (Subtype.ext (AddMemClass.coe_add _ _ _))
-    obtain ⟨h1, h2⟩ := Prod.ext_iff.1 h
-    exact Prod.ext (congrArg (fun Y : θ.cartanP ↦ ((Y : G.linearLieSubalgebra) : Matrix m m ℝ)) h1)
-      (congrArg (fun Y : θ.toLieHom.fixedSubalgebra.toSubmodule ↦
-        ((Y : G.linearLieSubalgebra) : Matrix m m ℝ)) h2)
+  have hskew (Y : Matrix m m ℝ) :
+      Y ∈ G.linearLieSubalgebra.skewAdjointSubalgebra ↔ Y ∈ G.linearLieAlgebra ∧ Yᵀ = -Y := by
+    rw [LieSubalgebra.mem_skewAdjointSubalgebra, mem_linearLieSubalgebra_iff,
+      star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
+  have hsymm (Y : Matrix m m ℝ) :
+      Y ∈ G.linearLieSubalgebra.selfAdjointSubmodule ↔ Y ∈ G.linearLieAlgebra ∧ Y.IsSymm := by
+    rw [LieSubalgebra.mem_selfAdjointSubmodule, mem_linearLieSubalgebra_iff,
+      ← isHermitian_iff_isSelfAdjoint, isHermitian_iff_isSymm]
+  refine ((Equiv.prodComm _ _).existsUnique_congr fun p ↦ ?_).1
+    (LieSubalgebra.existsUnique_add_skewAdjoint_selfAdjoint
+      (fun _ h ↦ star_mem_linearLieSubalgebra hG h) (mem_linearLieSubalgebra_iff.2 hX))
+  simp only [Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap, hskew, hsymm]
+  rw [add_comm p.1 p.2, and_left_comm]
 
 /-- The Lie algebra of a transpose-stable subgroup of `GL m ℝ` is stable under transposition. For
 the `ℓ∞` operator norm on matrices this is `Subgroup.transpose_mem_linearLieSubalgebra`; here the

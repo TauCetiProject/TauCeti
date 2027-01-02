@@ -32,6 +32,8 @@ No smoothness of `f` is assumed, since continuous homomorphisms of Lie groups ar
 * `ContinuousMonoidHom.exp_unitsLieMap`: `exp (df X) = f (exp X)`.
 * `ContinuousMonoidHom.unitsLieMap_apply_eq_of_lieExp`: `df` is the only real-linear map with this
   property.
+* `ContinuousMonoidHom.mvfderiv_coe_one_apply`: `df` is the manifold differential of `G → R` at the
+  identity.
 * `ContinuousMonoidHom.unitsLieMap_comp`: `d(f ∘ h) = df ∘ dh` for a continuous homomorphism `h` of
   Lie groups.
 * `ContinuousMonoidHom.unitsLieMap_Ad`: `df (Ad g X) = f g * df X * (f g)⁻¹`.
@@ -104,6 +106,39 @@ theorem unitsLieMap_apply_eq_of_lieExp [T2Space G] (f : G →ₜ* Rˣ)
   refine Units.ext ?_
   rw [lieExp_eq_expUnit, expUnit_coe, ← h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
+
+/-- The exponential line `t ↦ f (exp (t X))` has initial velocity `df X` in `R`. -/
+theorem hasDerivAt_coe_lieExp_smul_zero [T2Space G] (f : G →ₜ* Rˣ)
+    (X : LeftInvariantDerivation I G) :
+    HasDerivAt (fun t : ℝ ↦ (f (lieExp (t • X)) : R)) (f.unitsLieMap I X) 0 := by
+  simp only [← exp_smul_unitsLieMap]
+  simpa only [expUnitHom_apply, expUnit_coe] using
+    hasDerivAt_expUnitHom_val_zero (f.unitsLieMap I X)
+
+section Tangent
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- **The Lie map is the differential at the identity.** The manifold differential of `f`, read in
+`R`, sends a tangent vector at the identity to `df` of its left-invariant derivation. -/
+theorem mvfderiv_coe_one_apply [T2Space G] (f : G →ₜ* Rˣ) (v : GroupLieAlgebra I G) :
+    mvfderiv I (fun g : G ↦ (f g : R)) 1 v =
+      f.unitsLieMap I (tangentToLeftInvariantDerivation v) := by
+  have hf : MDifferentiableAt I 𝓘(ℝ, R) (fun g : G ↦ (f g : R)) 1 :=
+    (((Units.contMDiff_val (𝕜 := ℝ)).comp
+      (contMDiff_of_continuous_monoidHom f f.continuous_toFun)).mdifferentiable
+        (by simp)).mdifferentiableAt
+  have hv : leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint (tangentToLeftInvariantDerivation v) = v := by
+    rw [← leftInvariantDerivationEquivGroupLieAlgebra_symm_apply
+      BoundarylessManifold.isInteriorPoint, LinearEquiv.apply_symm_apply]
+  -- Both sides are the initial velocity in `R` of the exponential line of `v`.
+  have h := f.hasDerivAt_coe_lieExp_smul_zero (tangentToLeftInvariantDerivation v)
+  simp only [lieExp_smul_eq_mulInvariantExp, hv] at h
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+  exact (hf.hasMFDerivAt.hasDerivAt_comp_mulInvariantExp_smul_zero v).unique h
+
+end Tangent
 
 /-- **Functoriality in the group.** The differential of `f ∘ h`, for a continuous homomorphism
 `h : G' → G` of Lie groups, is `df ∘ dh`. -/

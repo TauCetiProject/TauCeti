@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.SkewAdjoint.Decomposition
 public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Units
@@ -316,17 +317,18 @@ theorem forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra (X : Matri
   rw [H.mem_linearLieSubalgebra_iff, mem_linearLieAlgebra_iff_forall_exp]
 
 variable (H) in
-/-- The Hermitian part `𝔭_H` of the Lie algebra of a subgroup `H` of `GL n 𝕜`: the Hermitian
-matrices of `Subgroup.linearLieSubalgebra H`. These are the Hermitian matrices
-whose exponential line lies in `H` (`Subgroup.mem_hermitianLieSubmodule_iff`). -/
+/-- The Hermitian part `𝔭_H` of the Lie algebra of a subgroup `H` of `GL n 𝕜`: the self-adjoint
+part `LieSubalgebra.selfAdjointSubmodule` of `Subgroup.linearLieSubalgebra H`. These are the
+Hermitian matrices whose exponential line lies in `H`
+(`Subgroup.mem_hermitianLieSubmodule_iff`). -/
 def hermitianLieSubmodule : Submodule ℝ (Matrix n n 𝕜) :=
-  selfAdjoint.submodule ℝ (Matrix n n 𝕜) ⊓ H.linearLieSubalgebra.toSubmodule
+  H.linearLieSubalgebra.selfAdjointSubmodule
 
 /-- A matrix lies in `𝔭_H` exactly when it is Hermitian and lies in the Lie algebra of `H`. -/
 @[simp]
 theorem mem_hermitianLieSubmodule {X : Matrix n n 𝕜} :
-    X ∈ H.hermitianLieSubmodule ↔ IsSelfAdjoint X ∧ X ∈ H.linearLieSubalgebra :=
-  Iff.rfl
+    X ∈ H.hermitianLieSubmodule ↔ IsSelfAdjoint X ∧ X ∈ H.linearLieSubalgebra := by
+  rw [hermitianLieSubmodule, LieSubalgebra.mem_selfAdjointSubmodule, and_comm]
 
 /-- For a subgroup `H` of `GL n 𝕜`, a matrix lies in the Hermitian part `𝔭_H` of the Lie
 algebra of `H` exactly when it is Hermitian and its whole exponential line lies in `H`. -/

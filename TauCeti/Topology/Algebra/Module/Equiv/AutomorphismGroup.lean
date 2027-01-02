@@ -19,6 +19,11 @@ states these three laws (`ContinuousLinearEquiv.one_eq_refl`, `ContinuousLinearE
 identity and composition (`ContinuousLinearEquiv.coe_inv` and the `IsOneApplyEqSelf` and
 `IsMulApplyEqComp` instances).
 
+An invertible continuous linear map and its associated linear equivalence act on points in
+the same way (`ContinuousLinearEquiv.coe_toLinearEquiv_unitsEquiv`). When addition is continuous,
+the image under this equivalence tests membership in the setwise stabilizer
+(`Set.mem_stabilizer_iff_unitsEquiv_image_eq`).
+
 For a representation `π : G →* (M ≃L[𝕜] M)` of a topological group that is continuous in the
 topology of bounded convergence, the inverse action `g ↦ (π g)⁻¹` is continuous as well
 (`Continuous.continuous_symm_of_monoidHom`), since it is the action of `g⁻¹`.
@@ -51,7 +56,25 @@ instance : IsOneApplyEqSelf (M ≃L[R] M) where
 
 instance : IsMulApplyEqComp (M ≃L[R] M) where
 
+/-- The linear equivalence associated to a unit acts by the underlying continuous linear map. -/
+@[simp high] -- Apply before `coe_toLinearEquiv` removes the projection.
+theorem coe_toLinearEquiv_unitsEquiv (g : (M →L[R] M)ˣ) :
+    ⇑(unitsEquiv R M g).toLinearEquiv = (g : M →L[R] M) :=
+  (coe_toLinearEquiv _).trans (funext (unitsEquiv_apply R M g))
+
 end ContinuousLinearEquiv
+
+open scoped Pointwise in
+/-- An invertible operator lies in the stabilizer of a set exactly when the corresponding linear
+equivalence maps the set onto itself. -/
+theorem Set.mem_stabilizer_iff_unitsEquiv_image_eq {R M : Type*} [Semiring R] [TopologicalSpace M]
+    [AddCommMonoid M] [Module R M] [ContinuousAdd M]
+    {C : Set M} {g : (M →L[R] M)ˣ} :
+    g ∈ MulAction.stabilizer (M →L[R] M)ˣ C ↔
+      (ContinuousLinearEquiv.unitsEquiv R M g).toLinearEquiv '' C = C := by
+  rw [MulAction.mem_stabilizer_iff, ← Set.image_smul]
+  simp only [Units.smul_def, ContinuousLinearMap.smul_def,
+    ContinuousLinearEquiv.coe_toLinearEquiv_unitsEquiv]
 
 /-- If a representation `π` of a topological group by continuous linear automorphisms is
 continuous in the topology of bounded convergence, so is its inverse `g ↦ (π g)⁻¹`. -/
