@@ -226,7 +226,7 @@ theorem exists_unitary_frame_forall_norm_iteratedFDeriv_le (p : PSSPlane) (hσ :
       (θ := fun _ : Unit ↦ p.heightChart) (Θ := fun _ ↦ Θ) (x := fun _ t ↦ x.val t) (T₀ := T)
       (h := fun _ ↦ H) (j := fun _ t y ↦ (Jₑ t y).toLinearMap.toContinuousLinearMap)
       isWeight_cylindricalWeight (fun _ ↦ p.isCylindricalEndChart_heightChart)
-      p.exists_isCompact_union_iUnion ha hab
+      subset_rfl p.exists_isCompact_union_iUnion ha hab
       (fun z _ ↦ hχm z) (fun z _ y ↦ (hJ _).of_le (mod_cast hm.le)) (fun z _ y ↦ hK 1 _)
       (fun z _ y ↦ hK Complex.I _)
       (fun _ ζ hζ ↦ p.perturbationPullback_heightChart_of_le hKH hH (hT.trans hζ))

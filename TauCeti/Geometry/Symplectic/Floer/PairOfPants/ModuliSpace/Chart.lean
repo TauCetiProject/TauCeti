@@ -161,17 +161,18 @@ theorem exists_isFloerChart
       (IB := I) (n := ((⊤ : ℕ∞) : WithTop ℕ∞))
   obtain ⟨a₀, ha₀, _, hχa⟩ := hχ.exists_pos_forall_norm_bounds
   obtain ⟨r₀, hr₀, _, _, _, C, hC⟩ := hb
-  obtain ⟨Φ, r, hΦ, h0⟩ :=
+  obtain ⟨r, hΦ⟩ :=
     exists_isFloerChart_of_forall_norm_iteratedFDeriv_le isWeight_cylindricalWeight
       hσ.isNondegenerate hK hJ hχs hχJ.apply_I_smul ha₀ (fun z hz v ↦ (hχa z hz v).1)
       ⟨r₀, hr₀, C, fun z hz ↦ ⟨(hC z hz).1, (hC z hz).2.2⟩⟩
-  refine ⟨Φ, r, hΦ, fun cov _ htor p _ hp hpt ↦ ?_⟩
+  refine ⟨_, r, hΦ, fun cov _ htor p _ hp hpt ↦ ?_⟩
   have h := hu.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_index
     hσ.isNondegenerate cov htor hK hKH' hH hHs hJ hJt hJe' hx hχ hχJ hΘ hχe hp hpt
   have h₂ := hu.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_index hσ hc hHs cov
     htor hK hKH' hH hJ hJt hJe' hx hχ hχJ hΘ hχe κ
   rw [σ.floerFrameConformalJetCoeff_congr cov cylindricalWeight _ _ _
-    (Φ := fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) h0]
+    (Φ := fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))
+    (totalSpaceMk_fiberChartFrame_riemannianExpChart_zero χ)]
   exact ⟨h.1, h.2.trans h₂.2⟩
 
 end Index

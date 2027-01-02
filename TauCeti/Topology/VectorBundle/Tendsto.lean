@@ -23,8 +23,8 @@ fibrewise linear structure, in the form in which the vectors are not the values 
 
 * `Bundle.tendsto_base_of_tendsto_mk`: the base points of converging vectors converge, in any fibre
   bundle;
-* `Bundle.tendsto_mk_add`, `Bundle.tendsto_mk_sub`: sums and differences of converging vectors
-  converge;
+* `Bundle.tendsto_mk_add`, `Bundle.tendsto_mk_sub`, `Bundle.tendsto_mk_const_smul`: sums,
+  differences and constant multiples of converging vectors converge;
 * `Bundle.tendsto_mk_clm_apply`: linear maps between the fibres of two bundles, converging in the
   Hom bundle, applied to converging vectors, converge;
 * `Bundle.tendsto_continuousLinearMapAt_comp`: linear maps `Φ i : G → E (x i)` from a
@@ -93,6 +93,14 @@ theorem tendsto_mk_sub (hξ : Tendsto (fun i ↦ TotalSpace.mk' F (x i) (ξ i)) 
   have h₀ := FiberBundle.mem_baseSet_trivializationAt F E x₀
   rw [(trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜 h₀] at hξ hη ⊢
   simpa only [map_sub] using And.intro hξ.1 (hξ.2.sub hη.2)
+
+/-- The multiples of converging vectors by a constant converge in the total space. -/
+theorem tendsto_mk_const_smul (c : 𝕜) (hξ : Tendsto (fun i ↦ TotalSpace.mk' F (x i) (ξ i)) l
+      (𝓝 (TotalSpace.mk' F x₀ ξ₀))) :
+    Tendsto (fun i ↦ TotalSpace.mk' F (x i) (c • ξ i)) l (𝓝 (TotalSpace.mk' F x₀ (c • ξ₀))) := by
+  have h₀ := FiberBundle.mem_baseSet_trivializationAt F E x₀
+  rw [(trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜 h₀] at hξ ⊢
+  simpa only [map_smul] using And.intro hξ.1 (hξ.2.const_smul c)
 
 end Algebra
 

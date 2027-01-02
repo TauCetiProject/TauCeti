@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.End
 import TauCeti.Geometry.Manifold.Instances.AddCircle
+import TauCeti.Geometry.Manifold.Instances.AddCircle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Existence
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame.Cylinder
@@ -159,6 +160,8 @@ private theorem exists_unitary_frame_eq_orbitFrame_end (hσ : σ.IsSymplectic) (
       (∀ y v w, σ.eval₂ (f y) (χ y v) (χ y w) = (inner ℂ v w).im) ∧
       (∀ y, ε * y.1 ≤ T → χ y = φ y) ∧
       σ.IsUnitaryOrbitFrame (fun t y ↦ (J' t y).toLinearMap.toContinuousLinearMap) H (x 0) Θ Ψ ∧
+      (∀ t v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
+        (fun p : ℝ × M ↦ (⟨p.2, Θ p.1 p.2 v⟩ : TangentBundle I M)) (t, x t)) ∧
       ∀ᶠ s in l, ∀ (t : ℝ) v, χ (s, t) v = Θ t (f (s, t)) v := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
   -- The structures `J'` are compatible and periodic, since they are values of `J`.
@@ -192,8 +195,10 @@ private theorem exists_unitary_frame_eq_orbitFrame_end (hσ : σ.IsSymplectic) (
   refine ⟨χ, fun t y ↦ Θ t y ∘L (g t : F →L[ℂ] F).restrictScalars ℝ,
     fun t ↦ Ψ t ∘L (g t : F →L[ℂ] F).restrictScalars ℝ, hχ, hχJ, hχσ,
     fun y hy ↦ hχφ y (hy.trans hTT'), hΘ.comp_unitary_loop (g := fun t ↦ g t) (fun v ↦ ?_)
-      fun t ↦ by simp only [AddCircle.coe_add_period], ?_⟩
+      fun t ↦ by simp only [AddCircle.coe_add_period], fun t v ↦ ?_, ?_⟩
   · exact (((hg v).comp (AddCircle.contMDiff_coe 1 n)).contDiff).of_le (WithTop.coe_le_coe.2 hn)
+  · exact hΘs.contMDiffAt_comp_addCircle_coe_prod hW
+      ((hg v).comp (AddCircle.contMDiff_coe 1 n)).contDiff (hflow t ▸ hxW t)
   · rw [hl]
     filter_upwards [tendsto_comap.eventually_ge_atTop (T' + 1)] with s hs t v
     rw [hχψ _ hs, hψΘ _ ((lt_add_one T').trans_le hs)]
@@ -222,9 +227,9 @@ the graph of `u`, which far out on the ends are `Cⁿ` families `J₀(t)` and `J
 
 Then there are a `Cⁿ` unitary frame `χ` along `u`, one-periodic in `t`
 (`TauCeti.Floer.IsUnitaryCylinderFrame`), and unitary frames `Θ₀`, `Θ₁` near the orbits
-(`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`) such that far out on the ends `χ(s, t)` is
-`Θ₀_t(u(s, t))` and `Θ₁_t(u(s, t))`. The orbits need be neither contractible nor nondegenerate, and
-`u` need not solve an equation. -/
+(`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`), of class `Cⁿ` at the points of the orbits, such that
+far out on the ends `χ(s, t)` is `Θ₀_t(u(s, t))` and `Θ₁_t(u(s, t))`. The orbits need be neither
+contractible nor nondegenerate, and `u` need not solve an equation. -/
 theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitFrame (hσ : σ.IsSymplectic) (hn : 4 ≤ n)
     (hF : finrank ℝ F = finrank ℝ E) (hH₀ : Periodic H₀ 1) (hH₁ : Periodic H₁ 1)
     (hH₀s : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 2) (uncurry H₀))
@@ -253,9 +258,15 @@ theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitFrame (hσ : σ.IsSymplectic
         (fun q : (ℝ × ℝ) × F ↦ (⟨u q.1, χ q.1 q.2⟩ : TangentBundle I M)) ∧
       IsUnitaryCylinderFrame σ J u χ ∧
       (σ.IsUnitaryOrbitFrame (fun t y ↦ (J₀ t y).toLinearMap.toContinuousLinearMap) H₀ (x₀.val 0)
-          Θ₀ Ψ₀ ∧ ∀ᶠ s in atBot, ∀ t v, χ (s, t) v = Θ₀ t (u (s, t)) v) ∧
+          Θ₀ Ψ₀ ∧
+        (∀ t v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
+          (fun p : ℝ × M ↦ (⟨p.2, Θ₀ p.1 p.2 v⟩ : TangentBundle I M)) (t, x₀.val t)) ∧
+        ∀ᶠ s in atBot, ∀ t v, χ (s, t) v = Θ₀ t (u (s, t)) v) ∧
       σ.IsUnitaryOrbitFrame (fun t y ↦ (J₁ t y).toLinearMap.toContinuousLinearMap) H₁ (x₁.val 0)
-          Θ₁ Ψ₁ ∧ ∀ᶠ s in atTop, ∀ t v, χ (s, t) v = Θ₁ t (u (s, t)) v := by
+          Θ₁ Ψ₁ ∧
+        (∀ t v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
+          (fun p : ℝ × M ↦ (⟨p.2, Θ₁ p.1 p.2 v⟩ : TangentBundle I M)) (t, x₁.val t)) ∧
+        ∀ᶠ s in atTop, ∀ t v, χ (s, t) v = Θ₁ t (u (s, t)) v := by
   have : Fact (finrank ℝ E = 2 * finrank ℂ F) := ⟨hF.symm.trans (finrank_real_of_complex F)⟩
   -- Read `u` and `J` on the cylinder.
   obtain ⟨f, rfl⟩ := AddCircle.exists_eq_comp_prodMap_id_coe fun s t ↦ by simpa using hup (s, t)
@@ -279,11 +290,11 @@ theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitFrame (hσ : σ.IsSymplectic
     (AddCircle.contMDiff_of_comp_prodMap_id_coe (hJu.comp hcoe))
   have hx₀ := mem_periodicSolutions.1 x₀.property
   have hx₁ := mem_periodicSolutions.1 x₁.property
-  obtain ⟨χ₁, Θ₁, Ψ₁, hχ₁, hχ₁J, hχ₁σ, -, hΘ₁, hχΘ₁⟩ :=
+  obtain ⟨χ₁, Θ₁, Ψ₁, hχ₁, hχ₁J, hχ₁σ, -, hΘ₁, hΘ₁s, hχΘ₁⟩ :=
     exists_unitary_frame_eq_orbitFrame_end hσ hn hF (ε := 1) (one_mul 1) (l := atTop)
       (by simp only [one_mul]; exact comap_id.symm) hH₁ hH₁s hJω' hJ₁ hJJ₁ hf hx₁.2 hx₁.1 hux₁ hφ
       hφJ hφσ 0
-  obtain ⟨χ, Θ₀, Ψ₀, hχ, hχJ, hχσ, hχχ₁, hΘ₀, hχΘ₀⟩ :=
+  obtain ⟨χ, Θ₀, Ψ₀, hχ, hχJ, hχσ, hχχ₁, hΘ₀, hΘ₀s, hχΘ₀⟩ :=
     exists_unitary_frame_eq_orbitFrame_end hσ hn hF (ε := -1) (by norm_num) (l := atBot)
       (by simp only [neg_one_mul]; exact comap_neg_atTop.symm) hH₀ hH₀s hJω' hJ₀ hJJ₀ hf hx₀.2
       hx₀.1 hux₀ hχ₁ hχ₁J hχ₁σ 0
@@ -296,7 +307,7 @@ theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitFrame (hσ : σ.IsSymplectic
   refine ⟨fun z ↦ χ (z.1, z.2), Θ₀, Θ₁, Ψ₀, Ψ₁, hχs,
     ⟨fun v ↦ (hχs.comp (contMDiff_id.prodMk contMDiff_const)).of_le
       ((by norm_num : (1 : WithTop ℕ∞) ≤ 4).trans (WithTop.coe_le_coe.2 hn)), fun z v ↦ ?_,
-      fun z v ↦ (hχJ _ v).symm, fun z ↦ hχσ _⟩, ⟨hΘ₀, hχΘ₀⟩, hΘ₁, ?_⟩
+      fun z v ↦ (hχJ _ v).symm, fun z ↦ hχσ _⟩, ⟨hΘ₀, hΘ₀s, hχΘ₀⟩, hΘ₁, hΘ₁s, ?_⟩
   · exact congrArg (fun y ↦ (⟨f y, χ y v⟩ : TangentBundle I M)) (by simp :
       ((z + (0, 1)).1, ((z + (0, 1)).2 : AddCircle (1 : ℝ))) = (z.1, (z.2 : AddCircle _)))
   · filter_upwards [hχΘ₁, eventually_ge_atTop 0] with s hs hs0 t v

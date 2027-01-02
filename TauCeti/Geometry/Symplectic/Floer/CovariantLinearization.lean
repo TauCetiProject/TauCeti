@@ -64,7 +64,8 @@ Floer solutions, is determined by the solution and the Floer data alone.
 
 The nonlinear operator is written with partial curve velocities, so its definition does not
 depend on any choice of connection. Its value at `z` depends only on the germ of the map at `z`
-(`floerOperator_congr_of_eventuallyEq`). For a differentiable map, `floerOperator_eq` identifies it
+(`floerOperator_congr_of_eventuallyEq`), and it commutes with translations of the domain
+(`floerOperator_comp_add_right`). For a differentiable map, `floerOperator_eq` identifies it
 with the coordinate expression of the intrinsic perturbed derivative `du - X_K`.
 
 At the stationary cylinder `u(s, t) = φ_{s₀, t}(x)` over a trajectory of the time-dependent
@@ -169,6 +170,21 @@ theorem floerOperator_congr_of_eventuallyEq (ω : SmoothTwoForm I M)
   -- tangent spaces at `u z` and `u' z`, which is the cast.
   exact (key h.eq_of_nhds _ _).trans
     (congrArg₂ (F (u' z)) hs.curveVelocity_eq ht.curveVelocity_eq)
+
+/-- **The Floer operator of a translate.** The Floer operator of `w ↦ u (w + v)` for the translated
+data at `z` is the Floer operator of `u` at `z + v`. -/
+theorem floerOperator_comp_add_right (ω : SmoothTwoForm I M)
+    (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (Ks Kt : ℝ × ℝ → M → ℝ)
+    (u : ℝ × ℝ → M) (v z : ℝ × ℝ) :
+    ω.floerOperator (fun w ↦ J (w + v)) (fun w ↦ Ks (w + v)) (fun w ↦ Kt (w + v))
+      (fun w ↦ u (w + v)) z = ω.floerOperator J Ks Kt u (z + v) := by
+  rw [floerOperator_def, floerOperator_def]
+  have hs := curveVelocity_comp_add_right I (fun s ↦ u (s, z.2 + v.2)) z.1 v.1
+  have ht := curveVelocity_comp_add_right I (fun t ↦ u (z.1 + v.1, t)) z.2 v.2
+  -- The two sides differ only in how the tangent spaces at `u (z + v)` are written.
+  exact congrArg₂ (fun a b : TangentSpace I (u (z + v)) ↦ a - ω.hamiltonianVectorField (Ks (z + v))
+    (u (z + v)) + J (z + v) (u (z + v)) (b - ω.hamiltonianVectorField (Kt (z + v)) (u (z + v))))
+    hs ht
 
 /-- For a differentiable map the Floer operator is `du - X_K` on the real coordinate
 vector plus `J` applied to `du - X_K` on the imaginary coordinate vector. -/

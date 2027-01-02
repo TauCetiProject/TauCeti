@@ -145,7 +145,7 @@ theorem IsPairOfPantsFrame.exists_forall_norm_iteratedFDeriv_riemannianExpChart_
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   obtain ⟨a, ha, b, hab⟩ := hF.exists_pos_forall_norm_bounds
   exact hσ.exists_forall_norm_iteratedFDeriv_riemannianExpChart_le isWeight_cylindricalWeight
-    isCylindricalEndChart_positiveEndChart
+    isCylindricalEndChart_positiveEndChart subset_rfl
     (fun T ↦ ⟨_, preimage_truncation_subset_thricePuncturedSphereReal T,
       isCompact_preimage_truncation T,
       subset_preimage_truncation_union_iUnion_image_positiveEndChart T⟩)

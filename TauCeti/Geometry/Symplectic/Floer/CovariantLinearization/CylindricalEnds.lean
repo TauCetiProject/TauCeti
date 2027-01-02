@@ -36,7 +36,10 @@ bounds when `U` is the union of a compact set and finitely many cylindrical ends
 (`TauCeti.Floer.IsCylindricalEndChart`, defined in
 `TauCeti.Geometry.Symplectic.Floer.CylindricalEnd.Chart`), on which the data do not depend on the
 longitudinal coordinate and `u` converges with its first derivatives. The pair of pants
-`ℂ ∖ {0, 1}` and the plane `ℂ`, with their cylindrical weights, are examples.
+`ℂ ∖ {0, 1}` and the plane `ℂ`, with their cylindrical weights, are examples. More generally the
+bounds hold on a subset of `U` which is covered by a compact set and the ends. For maps of period
+one in `t` on `ℝ × ℝ`, the universal cover of the cylinder, this is used for the fundamental domain
+`ℝ × [0, 1)`.
 
 ## Main results
 
@@ -78,7 +81,7 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-  {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {θ : ℝ × ℝ → ℝ × ℝ}
+  {U S : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {θ : ℝ × ℝ → ℝ × ℝ}
 
 namespace Floer
 
@@ -121,15 +124,15 @@ private theorem norm_inv_sqrt_smul_mfderiv_le [RiemannianBundle (fun x : M ↦ T
 
 end IsCylindricalEndChart
 
-/-- If for every height the domain is the union of a compact set and the parts of its finitely many
-ends beyond that height, then the height may depend on the end. -/
+/-- If for every height the set `S` is covered by a compact set and the parts of finitely many ends
+beyond that height, then the height may depend on the end. -/
 private theorem exists_isCompact_subset_union_iUnion_image {ι : Type*} [Finite ι]
     {θ : ι → ℝ × ℝ → ℝ × ℝ}
-    (hU : ∀ T, ∃ A ⊆ U, IsCompact A ∧ U ⊆ A ∪ ⋃ i, θ i '' (Ioi T ×ˢ Ico 0 1)) (T : ι → ℝ) :
-    ∃ A ⊆ U, IsCompact A ∧ U ⊆ A ∪ ⋃ i, θ i '' (Ioi (T i) ×ˢ Icc 0 1) := by
+    (hS : ∀ T, ∃ A ⊆ U, IsCompact A ∧ S ⊆ A ∪ ⋃ i, θ i '' (Ioi T ×ˢ Ico 0 1)) (T : ι → ℝ) :
+    ∃ A ⊆ U, IsCompact A ∧ S ⊆ A ∪ ⋃ i, θ i '' (Ioi (T i) ×ˢ Icc 0 1) := by
   obtain ⟨T', hT'⟩ := (finite_range T).bddAbove
-  obtain ⟨A, hAU, hA, hUA⟩ := hU T'
-  exact ⟨A, hAU, hA, hUA.trans (union_subset_union_right _ (iUnion_mono fun i ↦
+  obtain ⟨A, hAU, hA, hSA⟩ := hS T'
+  exact ⟨A, hAU, hA, hSA.trans (union_subset_union_right _ (iUnion_mono fun i ↦
     image_mono (prod_mono (Ioi_subset_Ioi (hT' (mem_range_self i))) Ico_subset_Icc_self)))⟩
 
 /-! ### Data over a compact part of the domain -/
@@ -229,15 +232,17 @@ private theorem exists_pos_forall_end_mul_norm_le {T₀ : ℝ}
     rw [hFΘ ζ hT₀ζ.le]
     exact hPQ (hT _ hTζ.le) h₂ v
 
-/-- **A frame which converges on the ends is bounded above and below.** Let `U` be, for every `T`,
-the union of a compact set and the parts `s > T`, `0 ≤ t < 1` of finitely many ends `θ_i`. Let `F`
-be a continuous family of injective linear maps `F z : W → T_{u z} M` along a map `u : U → M`, which
-beyond a height `T₀` of every end `i` is `Θ_i(t)(u)`, for a family `Θ_i(t)(x)` which is continuous
-and injective at the points `(t, x_i(t))`, `t ∈ [0, 1]`. If `u ∘ θ_i` converges to `x_i(t)` along
-every end, there are `a > 0` and `b` with `a ‖v‖ ≤ ‖F z v‖ ≤ b ‖v‖` for all `z ∈ U` and `v`. -/
+/-- **A frame which converges on the ends is bounded above and below.** Let `S` be a set which, for
+every `T`, is covered by a compact subset of `U` and the parts `s > T`, `0 ≤ t < 1` of finitely many
+ends `θ_i`. For a surface with cylindrical ends in the plane `S` is `U`, and for the universal cover
+of the cylinder it is a fundamental domain. Let `F` be a continuous family of injective linear maps
+`F z : W → T_{u z} M` along a map `u : U → M`, which beyond a height `T₀` of every end `i` is
+`Θ_i(t)(u)`, for a family `Θ_i(t)(x)` which is continuous and injective at the points `(t, x_i(t))`,
+`t ∈ [0, 1]`. If `u ∘ θ_i` converges to `x_i(t)` along every end, there are `a > 0` and `b` with
+`a ‖v‖ ≤ ‖F z v‖ ≤ b ‖v‖` for all `z ∈ S` and `v`. -/
 theorem exists_pos_forall_mul_norm_le_norm_le_mul_norm_of_ends {ι : Type*} [Finite ι]
     {θ : ι → ℝ × ℝ → ℝ × ℝ}
-    (hU : ∀ T, ∃ A ⊆ U, IsCompact A ∧ U ⊆ A ∪ ⋃ i, θ i '' (Ioi T ×ˢ Ico 0 1))
+    (hS : ∀ T, ∃ A ⊆ U, IsCompact A ∧ S ⊆ A ∪ ⋃ i, θ i '' (Ioi T ×ˢ Ico 0 1))
     (hF : ∀ z ∈ U, ∀ v, ContinuousAt
       (fun p : (ℝ × ℝ) × W ↦ (⟨u p.1, F p.1 p.2⟩ : TangentBundle I M)) (z, v))
     (hFi : ∀ z ∈ U, Injective (F z)) {T₀ : ℝ}
@@ -248,16 +253,16 @@ theorem exists_pos_forall_mul_norm_le_norm_le_mul_norm_of_ends {ι : Type*} [Fin
     (hFΘ : ∀ i, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → ∀ v, F (θ i ζ) v = Θ i ζ.2 (u (θ i ζ)) v)
     (hu : ∀ i, ∀ t ∈ Icc (0 : ℝ) 1,
       Tendsto (u ∘ θ i) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (x i t))) :
-    ∃ a > 0, ∃ b, ∀ z ∈ U, ∀ v, a * ‖v‖ ≤ ‖F z v‖ ∧ ‖F z v‖ ≤ b * ‖v‖ := by
+    ∃ a > 0, ∃ b, ∀ z ∈ S, ∀ v, a * ‖v‖ ≤ ‖F z v‖ ∧ ‖F z v‖ ≤ b * ‖v‖ := by
   choose T hT using fun i ↦
     exists_pos_forall_end_mul_norm_le (hΘ i) (hΘi i) (hFΘ i) (hu i)
-  obtain ⟨A, hAU, hA, hUA⟩ := exists_isCompact_subset_union_iUnion_image hU T
+  obtain ⟨A, hAU, hA, hSA⟩ := exists_isCompact_subset_union_iUnion_image hS T
   obtain ⟨a, ha, b, hab⟩ := exists_pos_forall_mul_norm_le_norm_le_mul_norm_iUnion
     (S := fun k : Option ι ↦ k.elim A fun i ↦ θ i '' (Ioi (T i) ×ˢ Icc 0 1))
     (Option.forall.2 ⟨hA.exists_pos_forall_mul_norm_le_norm_le_mul_norm
       (fun z hz ↦ hF z (hAU hz)) fun z hz ↦ hFi z (hAU hz), hT⟩)
   refine ⟨a, ha, b, fun z hz ↦ hab z (mem_iUnion.2 ?_)⟩
-  rcases hUA hz with h | h
+  rcases hSA hz with h | h
   · exact ⟨none, h⟩
   · obtain ⟨i, hi⟩ := mem_iUnion.1 h
     exact ⟨some i, hi⟩
@@ -426,11 +431,13 @@ private theorem exists_forall_isCompact_coeffLE (hσ : σ.IsNondegenerate) (hρ 
 
 /-- **Uniform coefficients of the Floer equation in exponential charts over a domain with
 cylindrical ends.** Let `σ` be a nondegenerate two-form on a closed Riemannian manifold `M`, and let
-`U` be an open set of the plane with a weight `ρ` which, for every `T`, is the union of a compact
-set and the parts `s > T`, `0 ≤ t < 1` of finitely many cylindrical ends `θ_i`. Let `F` be a frame
-along a map `u : U → M`, of class `C^{m+1}`, with `a ‖v‖ ≤ ‖F z v‖ ≤ b ‖v‖` on `U` for some `a > 0`.
-Let `J` be a `C^m` family of endomorphisms of `TM` over `U`, and `K_s`, `K_t` families of functions
-on `M` of class `C^{m+1}`. Suppose that beyond a height `T₀` of every end `i`
+`U` be an open set of the plane with a weight `ρ` and finitely many cylindrical ends `θ_i`. Let
+`S ⊆ U` be, for every `T`, covered by a compact subset of `U` and the parts `s > T`, `0 ≤ t < 1` of
+the ends; for a surface with cylindrical ends in the plane `S` is `U`, and for the universal cover
+of the cylinder it is a fundamental domain. Let `F` be a frame along a map `u : U → M`, of class
+`C^{m+1}`, with `a ‖v‖ ≤ ‖F z v‖ ≤ b ‖v‖` on `U` for some `a > 0`. Let `J` be a `C^m` family of
+endomorphisms of `TM` over `U`, and `K_s`, `K_t` families of functions on `M` of class `C^{m+1}`.
+Suppose that beyond a height `T₀` of every end `i`
 
 * the perturbation `K_s ds + K_t dt` pulls back to `h_i(t) dt`, `J` is `j_i(t)`, and the frame `F`
   is `Θ_i(t)(u)` for a family of linear maps `Θ_i(t)(x) : W → T_x M` which is `C^{m+1}` at the
@@ -440,14 +447,14 @@ and that `u ∘ θ_i` and its first derivatives converge along the end, `u ∘ �
 regularity of `h_i` or `j_i` is assumed; it follows from that of `K_s`, `K_t` and `J`.
 
 There are a radius `r > 0`, an open neighbourhood `D` of the diagonal of `M` and a constant `C` such
-that, for every `z ∈ U`, the exponential chart `Φ z y = exp_{u z} (F z y)` is injective on the ball
+that, for every `z ∈ S`, the exponential chart `Φ z y = exp_{u z} (F z y)` is injective on the ball
 of radius `r`, takes every value `x` with `(u z, x) ∈ D`, and has invertible derivatives there, and
 the structure `J` and the Floer operator read in it, the latter rescaled by `ρ^{-1/2}`, are `C^m` in
 `y` there with derivatives in `y` of order at most `m` bounded by `C`. -/
 theorem SmoothTwoForm.IsNondegenerate.exists_forall_norm_iteratedFDeriv_riemannianExpChart_le
     {ι : Type*} [Finite ι] (hσ : σ.IsNondegenerate) (hρ : IsWeight U ρ)
     {θ : ι → ℝ × ℝ → ℝ × ℝ} (hθ : ∀ i, IsCylindricalEndChart U ρ (θ i))
-    (hU : ∀ T, ∃ A ⊆ U, IsCompact A ∧ U ⊆ A ∪ ⋃ i, θ i '' (Ioi T ×ˢ Ico 0 1))
+    (hSU : S ⊆ U) (hS : ∀ T, ∃ A ⊆ U, IsCompact A ∧ S ⊆ A ∪ ⋃ i, θ i '' (Ioi T ×ˢ Ico 0 1))
     (ha : 0 < a) (hF : ∀ z ∈ U, ∀ v, a * ‖v‖ ≤ ‖F z v‖ ∧ ‖F z v‖ ≤ b * ‖v‖)
     (hFm : ∀ z ∈ U, ∀ v, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent (m + 1)
       (fun w ↦ (⟨u w, F w v⟩ : TangentBundle I M)) z)
@@ -470,7 +477,7 @@ theorem SmoothTwoForm.IsNondegenerate.exists_forall_norm_iteratedFDeriv_riemanni
       (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x i t, η⟩)) :
     let Φ := riemannianExpChart I u fun z ↦ (F z : W →L[ℝ] TangentSpace I (u z))
     ∃ r > 0, ∃ D : Set (M × M), IsOpen D ∧ (∀ x, (x, x) ∈ D) ∧ ∃ C,
-      ∀ z ∈ U, InjOn (Φ z) (Metric.ball 0 r) ∧
+      ∀ z ∈ S, InjOn (Φ z) (Metric.ball 0 r) ∧
         (∀ x, (u z, x) ∈ D → ∃ y ∈ Metric.ball 0 r, Φ z y = x) ∧
         ∀ y ∈ Metric.ball 0 r, F z y ∈ expDomain I M (u z) ∧
           (mfderiv 𝓘(ℝ, W) I (Φ z) y).IsInvertible ∧
@@ -501,19 +508,19 @@ theorem SmoothTwoForm.IsNondegenerate.exists_forall_norm_iteratedFDeriv_riemanni
     (mod_cast (hθ i).contMDiff_uncurry_of_perturbationPullback_eq (n := (m + 1 : ℕ))
       (mod_cast hKs) (mod_cast hKt) (hKh i)) (hKh i) (hj i) (hJj i) (hΘ i) (hFΘ i) (hu i)
   obtain ⟨C', hC'⟩ := (finite_range C).bddAbove
-  obtain ⟨A, hAU, hA, hUA⟩ := exists_isCompact_subset_union_iUnion_image hU T
+  obtain ⟨A, hAU, hA, hSA⟩ := exists_isCompact_subset_union_iUnion_image hS T
   obtain ⟨C₀, hC₀⟩ := exists_forall_isCompact_coeffLE (m := m) hσ hρ hA hAU
     (fun z hz y hy ↦ ((H (u z) (mem_univ _) (F z) (hF z hz)).2.1 y hy).imp_right And.left)
     hFm hJ hKs hKt
-  have key (z) (hz : z ∈ U) (y : W) (hy : y ∈ Metric.closedBall 0 r) :
+  have key (z) (hz : z ∈ S) (y : W) (hy : y ∈ Metric.closedBall 0 r) :
       CoeffLE ρ σ F J Ks Kt m (max C₀ C') z y := by
-    rcases hUA hz with hz | hz
+    rcases hSA hz with hz | hz
     · exact (hC₀ z hz y hy).mono (le_max_left _ _)
     · obtain ⟨i, ζ, ⟨h1, h2⟩, rfl⟩ := mem_iUnion.1 hz
       exact (hC i ζ h1 h2 y hy).mono ((hC' (mem_range_self i)).trans (le_max_right _ _))
   refine ⟨r, hr, D, hD, fun x ↦ hdiag x (mem_univ x), max C₀ C', fun z hz ↦ ?_⟩
   have hΦ : Φ z = fun y ↦ riemannianExp I M (u z) (F z y) := funext (riemannianExpChart_def z)
-  obtain ⟨h1, h2, h3⟩ := H (u z) (mem_univ _) (F z) (hF z hz)
+  obtain ⟨h1, h2, h3⟩ := H (u z) (mem_univ _) (F z) (hF z (hSU hz))
   rw [← hΦ] at h1 h2
   exact ⟨h1, fun x hx ↦ by simpa only [hΦ] using h3 x hx, fun y hy ↦
     ⟨(h2 y (Metric.ball_subset_closedBall hy)).1, (h2 y (Metric.ball_subset_closedBall hy)).2.1,

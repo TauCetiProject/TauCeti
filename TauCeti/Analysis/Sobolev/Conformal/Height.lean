@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.MeasureTheory.Integral.SchurTest
 
 /-!
@@ -237,52 +238,30 @@ theorem IsHeight.exists_cutoff_tendsto_eLpNorm (hρ : IsWeight U ρ) (hτ : IsHe
       (∀ z ∈ U, ∀ᶠ n in atTop, χ n =ᶠ[𝓝 z] fun _ ↦ 1) ∧
       Tendsto (fun n ↦ eLpNorm (fun z ↦ (√(ρ z))⁻¹ * ‖fderiv ℝ (χ n) z‖) p (areaMeasure U ρ))
         atTop (𝓝 0) := by
-  obtain ⟨χ, B, hB, h₁, h₂, h₃, h₄, h₅⟩ := hτ.exists_cutoff_aux hρ.isOpen
+  obtain ⟨χ, B, -, h₁, h₂, h₃, h₄, h₅⟩ := hτ.exists_cutoff_aux hρ.isOpen
   obtain ⟨A, hA, hAb⟩ := hτ.exists_areaMeasure_le
   refine ⟨χ, h₁, fun n ↦ (hτ.isCompact_abs_le _).of_isClosed_subset (isClosed_tsupport _) (h₂ n),
     fun n ↦ (h₂ n).trans (sep_subset _ _), h₃, h₄, ?_⟩
-  have hP : 1 < p.toReal := by simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hpt).2 hp
-  set q := p.toReal⁻¹
-  have hq : 0 < q := by positivity
-  have hq1 : 0 < 1 - q := sub_pos.2 (inv_lt_one_of_one_lt₀ hP)
-  -- The norm of the gradient of `χ n` is at most `B / (n + 1)` times `(5 (n + 1) A) ^ (1 / p)`.
-  have hbound (n : ℕ) :
-      eLpNorm (fun z ↦ (√(ρ z))⁻¹ * ‖fderiv ℝ (χ n) z‖) p (areaMeasure U ρ) ≤
-        ENNReal.ofReal (B * 5 ^ q * ((n : ℝ) + 1) ^ (-(1 - q))) * A ^ q := by
-    have hn : (0 : ℝ) < n + 1 := n.cast_add_one_pos
-    set S := {z ∈ U | |τ z| ≤ (2 * (n + 1) : ℕ)}
-    have hS : MeasurableSet S := (hτ.isCompact_abs_le _).isClosed.measurableSet
-    have hSA : areaMeasure U ρ S ≤ ENNReal.ofReal (5 * (n + 1)) * A := by
-      refine (IsHeight.areaMeasure_abs_le_le hAb _).trans (mul_le_mul_left ?_ A)
-      rw [← ENNReal.ofReal_natCast]
-      exact ENNReal.ofReal_le_ofReal (by push_cast; linarith)
-    calc _ ≤ eLpNorm (S.indicator fun _ ↦ B / ((n : ℝ) + 1)) p (areaMeasure U ρ) := ?_
-      _ ≤ ‖B / ((n : ℝ) + 1)‖ₑ * areaMeasure U ρ S ^ (1 / p.toReal) :=
-        eLpNorm_indicator_const_le _ _ hS.nullMeasurableSet
-      _ ≤ ENNReal.ofReal (B / (n + 1)) * (ENNReal.ofReal (5 * (n + 1)) * A) ^ q := by
-        rw [one_div, Real.eNorm_of_nonneg (by positivity)]
-        gcongr
-      _ = _ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ENNReal.ofReal_rpow_of_nonneg (by positivity)
-          hq.le, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by norm_num)
-          hn.le, neg_sub, Real.rpow_sub hn, Real.rpow_one]
-        congr 2
-        ring
-    refine eLpNorm_mono_ae_real ((hρ.aemeasurable.sqrt.inv.mul
-      ((h₁ n).continuous_fderiv one_ne_zero).norm.aemeasurable).aestronglyMeasurable) ?_
-    filter_upwards [ae_areaMeasure_mem hρ.isOpen.measurableSet] with z hz
-    by_cases hzS : z ∈ S
-    · rw [indicator_of_mem hzS, Real.norm_of_nonneg (by positivity),
-        inv_mul_le_iff₀ (Real.sqrt_pos.2 (hρ.pos z hz)), mul_comm]
-      exact h₅ n z hz
-    · have h : z ∉ tsupport (χ n) := fun h ↦ hzS (by simpa [S] using h₂ n h)
-      simp [indicator_of_notMem hzS, (notMem_tsupport_iff_eventuallyEq.1 h).fderiv_eq]
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ ↦ zero_le) hbound
-  have h : Tendsto (fun n : ℕ ↦ B * 5 ^ q * ((n : ℝ) + 1) ^ (-(1 - q))) atTop (𝓝 0) := by
-    simpa using ((tendsto_rpow_neg_atTop hq1).comp (tendsto_atTop_add_const_right _ 1
-      (tendsto_natCast_atTop_atTop (R := ℝ)))).const_mul (B * 5 ^ q)
-  simpa using ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal h)
-    (.inr (ENNReal.rpow_ne_top_of_nonneg hq.le hA))
+  refine tendsto_eLpNorm_zero_of_norm_le_div_of_measure_le (N := fun n : ℕ ↦ (n : ℝ) + 1)
+    (B := B) (A := ENNReal.ofReal 5 * A) (s := fun n ↦ {z ∈ U | |τ z| ≤ (2 * (n + 1) : ℕ)})
+    hp hpt (fun n ↦ (hρ.aemeasurable.sqrt.inv.mul
+      ((h₁ n).continuous_fderiv one_ne_zero).norm.aemeasurable).aestronglyMeasurable)
+    (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hA)
+    (fun n ↦ (hτ.isCompact_abs_le _).isClosed.measurableSet) (fun n ↦ ?_)
+    (fun n ↦ .of_forall fun z hz ↦ ?_) fun n ↦ ?_
+  · refine (IsHeight.areaMeasure_abs_le_le hAb _).trans ?_
+    rw [← mul_assoc (ENNReal.ofReal _), ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_natCast]
+    gcongr
+    push_cast
+    linarith
+  · rw [Real.norm_of_nonneg (by positivity), inv_mul_le_iff₀ (Real.sqrt_pos.2 (hρ.pos z hz.1)),
+      mul_comm]
+    exact h₅ n z hz.1
+  · refine .of_forall fun z hzS ↦ ?_
+    have h : z ∉ tsupport (χ n) := fun h ↦ hzS (by simpa using h₂ n h)
+    simp [(notMem_tsupport_iff_eventuallyEq.1 h).fderiv_eq]
 
 /-- **Weak jets in `Lᵖ` lie in `W^{1,p}_0`** on a domain with a height function. -/
 theorem IsWeakJet.toLp_mem_W1p {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]

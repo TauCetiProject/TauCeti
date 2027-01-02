@@ -41,8 +41,8 @@ one-periodic orbits of `H₀` and of `H₁`, and that they converge to these orb
 end a continuation cylinder solves the Floer equation of the data of this end, so the results on
 Floer half-cylinders of finite energy apply. The reflection `(s, t) ↦ (-s, -t)` exchanges the two
 ends. The curvature `∂ₛH` of the data vanishes near the ends, so its integral along maps to `M` is
-bounded. Neither closedness nor weak exactness of `ω` is assumed, nor that the orbits are
-nondegenerate.
+bounded and depends continuously on the map. Neither closedness nor weak exactness of `ω` is
+assumed, nor that the orbits are nondegenerate.
 
 ## Main definitions
 
@@ -62,6 +62,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   `s`, gives continuation data.
 * `IsContinuationData.exists_forall_abs_setIntegral_hamiltonianCurvature_le`: the integrated
   curvature is bounded, uniformly over all continuous maps to `M`.
+* `IsContinuationData.tendsto_setIntegral_hamiltonianCurvature`: the integrated curvature converges
+  along pointwise convergent maps.
 * `IsFiniteEnergyContinuationCylinder.contMDiff`: continuation cylinders are smooth.
 * `IsFiniteEnergyContinuationCylinder.left_mem_periodicSolutions`,
   `IsFiniteEnergyContinuationCylinder.right_mem_periodicSolutions`: the ends are one-periodic
@@ -260,6 +262,27 @@ theorem tames_left (hD : IsContinuationData hω H₀ H₁ J₀ J₁ H J) (t : �
   obtain ⟨r, -, hr, -⟩ := hD.exists_forall_eq
   exact (hr (-r, t) le_rfl).2 ▸ hD.tames (-r, t) x
 
+/-- **The curvature of continuation data has compact support.** Over the strip `0 ≤ t ≤ 1` the
+curvature `∂ₛH` vanishes outside a compact set, since near the ends the data do not depend on
+`s`. -/
+theorem exists_isCompact_forall_hamiltonianCurvature_eq_zero
+    (hD : IsContinuationData hω H₀ H₁ J₀ J₁ H J) :
+    ∃ D ⊆ (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1, IsCompact D ∧ ∀ z ∈ (univ ×ˢ Icc 0 1) \ D, ∀ x,
+      ω.hamiltonianCurvature (fun _ _ ↦ 0) H z x = 0 := by
+  obtain ⟨r, -, hr₀, hr₁⟩ := hD.exists_forall_eq
+  refine ⟨Icc (-r) r ×ˢ Icc 0 1, prod_mono_left (subset_univ _), isCompact_Icc.prod isCompact_Icc,
+    fun z hz x ↦ ?_⟩
+  have hz' : z.1 < -r ∨ r < z.1 := by
+    by_contra! h
+    exact hz.2 ⟨h, hz.1.2⟩
+  obtain h | h := hz'
+  · exact ω.hamiltonianCurvature_eq_zero_of_cylindrical (.of_forall fun _ _ ↦ rfl)
+      (eventually_of_mem (Iio_mem_nhds h) fun s (hs : s < -r) t ↦
+        (hr₀ (s, t) hs.le).1.trans (hr₀ (z.1, t) h.le).1.symm) z.2 x
+  · exact ω.hamiltonianCurvature_eq_zero_of_cylindrical (.of_forall fun _ _ ↦ rfl)
+      (eventually_of_mem (Ioi_mem_nhds h) fun s (hs : r < s) t ↦
+        (hr₁ (s, t) hs.le).1.trans (hr₁ (z.1, t) h.le).1.symm) z.2 x
+
 variable [CompactSpace M]
 
 /-- **The integrated curvature of continuation data is bounded.** The curvature `∂ₛH` vanishes near
@@ -270,33 +293,39 @@ theorem exists_forall_abs_setIntegral_hamiltonianCurvature_le
     ∃ C : ℝ, ∀ u : ℝ × ℝ → M, Continuous u →
       IntegrableOn (fun z ↦ ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z)) (univ ×ˢ Icc 0 1) ∧
         |∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z)| ≤ C := by
-  obtain ⟨r, -, hr₀, hr₁⟩ := hD.exists_forall_eq
   have hcont := hω.continuous_hamiltonianCurvature (Ks := fun _ _ ↦ 0) contMDiff_const
     (hD.contMDiff.of_le (by simp))
-  let D : Set (ℝ × ℝ) := Icc (-r) r ×ˢ Icc 0 1
-  have hDc : IsCompact D := isCompact_Icc.prod isCompact_Icc
-  have hDsub : D ⊆ univ ×ˢ Icc 0 1 := prod_mono_left (subset_univ _)
+  obtain ⟨D, hDsub, hDc, hzero⟩ := hD.exists_isCompact_forall_hamiltonianCurvature_eq_zero
   obtain ⟨B, hB⟩ := (hDc.prod isCompact_univ).exists_bound_of_continuousOn hcont.continuousOn
-  -- Outside `D` the data are those of an end, which do not depend on `s`.
-  have hzero (u : ℝ × ℝ → M) (z : ℝ × ℝ) (hz : z ∈ (univ ×ˢ Icc 0 1) \ D) :
-      ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u z) = 0 := by
-    have hz' : z.1 < -r ∨ r < z.1 := by
-      by_contra! h
-      exact hz.2 ⟨h, hz.1.2⟩
-    obtain h | h := hz'
-    · exact ω.hamiltonianCurvature_eq_zero_of_cylindrical (.of_forall fun _ _ ↦ rfl)
-        (eventually_of_mem (Iio_mem_nhds h) fun s (hs : s < -r) t ↦
-          (hr₀ (s, t) hs.le).1.trans (hr₀ (z.1, t) h.le).1.symm) z.2 (u z)
-    · exact ω.hamiltonianCurvature_eq_zero_of_cylindrical (.of_forall fun _ _ ↦ rfl)
-        (eventually_of_mem (Ioi_mem_nhds h) fun s (hs : r < s) t ↦
-          (hr₁ (s, t) hs.le).1.trans (hr₁ (z.1, t) h.le).1.symm) z.2 (u z)
   refine ⟨B * volume.real D, fun u hu ↦ ⟨?_, ?_⟩⟩
   · exact ((hcont.comp (continuous_id.prodMk hu)).continuousOn.integrableOn_compact hDc
-      ).of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc) (hzero u)
+      ).of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc)
+        fun z hz ↦ hzero z hz (u z)
   · rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc)
-      hDsub (hzero u)]
+      hDsub fun z hz ↦ hzero z hz (u z)]
     exact norm_setIntegral_le_of_norm_le_const hDc.measure_lt_top
       fun z hz ↦ hB (z, u z) ⟨hz, mem_univ _⟩
+
+/-- **The integrated curvature of continuation data depends continuously on the map.** If continuous
+maps `u i` of the cylinder to a closed manifold converge to `v` at every point, the integrals of the
+curvature along `u i` converge to that along `v`. No derivative of the maps enters. -/
+theorem tendsto_setIntegral_hamiltonianCurvature (hD : IsContinuationData hω H₀ H₁ J₀ J₁ H J)
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {u : ι → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hu : ∀ i, Continuous (u i)) (hlim : ∀ z, Tendsto (fun i ↦ u i z) l (𝓝 (v z))) :
+    Tendsto (fun i ↦ ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (u i z)) l
+      (𝓝 (∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature (fun _ _ ↦ 0) H z (v z))) := by
+  have hcont := hω.continuous_hamiltonianCurvature (Ks := fun _ _ ↦ 0) contMDiff_const
+    (hD.contMDiff.of_le (by simp))
+  obtain ⟨D, hDsub, hDc, hzero⟩ := hD.exists_isCompact_forall_hamiltonianCurvature_eq_zero
+  obtain ⟨B, hB⟩ := (hDc.prod isCompact_univ).exists_bound_of_continuousOn hcont.continuousOn
+  have hD' (w : ℝ × ℝ → M) := setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (μ := volume)
+    (MeasurableSet.univ.prod measurableSet_Icc) hDsub fun z hz ↦ hzero z hz (w z)
+  simp only [hD']
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ B)
+    (.of_forall fun i ↦ (hcont.comp (continuous_id.prodMk (hu i))).aestronglyMeasurable)
+    (.of_forall fun i ↦ ae_restrict_of_forall_mem hDc.measurableSet
+      fun z hz ↦ hB (z, u i z) ⟨hz, mem_univ _⟩) (integrableOn_const hDc.measure_ne_top)
+    (.of_forall fun z ↦ (hcont.tendsto (z, v z)).comp (tendsto_const_nhds.prodMk_nhds (hlim z)))
 
 end IsContinuationData
 

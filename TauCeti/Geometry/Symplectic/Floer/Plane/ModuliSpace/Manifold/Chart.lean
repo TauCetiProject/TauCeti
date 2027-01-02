@@ -139,11 +139,11 @@ theorem exists_isFloerChart :
           have h := (hu.tendsto_tangentBundle_mfderiv hω hK hKH hH hHs hJ hJt hJe t v).mono_left
             (Filter.prod_mono le_rfl (nhdsWithin_le_nhds (s := Icc 0 1)))
           rwa [endLoopMap_eq_comp_heightChart] at h⟩
-  obtain ⟨Φ, r, hΦ, h0⟩ :=
+  obtain ⟨r, hΦ⟩ :=
     exists_isFloerChart_of_forall_norm_iteratedFDeriv_le isWeight_cylindricalWeight hω
       (fun z _ x v ↦ hK v (z, x)) hJ hχs.contMDiffOn (fun z _ ↦ hχJ z) ha₀ (fun z _ ↦ hχa z)
       ⟨r₀, hr₀, C, fun z _ ↦ ⟨(hC z).1, (hC z).2.2⟩⟩
-  refine ⟨Φ, r, hΦ, fun cov _ htor q _ hq hqt ↦ ?_⟩
+  refine ⟨_, r, hΦ, fun cov _ htor q _ hq hqt ↦ ?_⟩
   -- `J_e` is `J` along a circle far out on the end.
   have hJₑs := contMDiff_mk_of_contDiffOn_almostComplexInChartAt_of_eq isOpen_univ hJ
     (φ := fun t ↦ realChart p.cylindricalEndLift (p.endSign * T₀, t))
@@ -160,7 +160,8 @@ theorem exists_isFloerChart :
     (fun v ↦ (hχs.comp (contMDiff_id.prodMk contMDiff_const)).of_le (by simp)) hχJ hΘ hχe
     (hu.capClass a c) hq hqt
   rw [σ.floerFrameConformalJetCoeff_congr cov cylindricalWeight _ _ _
-    (Φ := fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) h0]
+    (Φ := fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))
+    (totalSpaceMk_fiberChartFrame_riemannianExpChart_zero χ)]
   have hn : finrank ℂ F = finrank ℝ E / 2 := by
     rw [← hF, finrank_real_of_complex]
     lia

@@ -120,8 +120,9 @@ one-periodic in `t`. Let `J` and the perturbation be far out on the ends `J₀(t
 `J₁(t)`, `H₁ dt`, for `J₀`, `J₁` of class `Cⁿ` and `H₀`, `H₁` of class `Cⁿ⁺²`. Suppose that far
 out `u` solves the Floer equation, and that it converges to one-periodic orbits `x₀` and `x₁` with
 `∂_s u → 0`. Then there is a `Cⁿ` unitary frame `χ` along `u` for which both ends are ends
-converging to an orbit in the sense of `TauCeti.Floer.IsUnitaryOrbitEnd`. The orbits need be
-neither contractible nor nondegenerate. -/
+converging to an orbit in the sense of `TauCeti.Floer.IsUnitaryOrbitEnd`, for frames near the
+orbits which are `Cⁿ` at the points of the orbits. The orbits need be neither contractible nor
+nondegenerate. -/
 theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitEnd :
     ∃ (χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)) (Θ₀ Θ₁ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y)
       (Ψ₀ Ψ₁ : ℝ → F →L[ℝ] E),
@@ -129,7 +130,11 @@ theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitEnd :
         (fun q : (ℝ × ℝ) × F ↦ (⟨u q.1, χ q.1 q.2⟩ : TangentBundle I M)) ∧
       IsUnitaryCylinderFrame σ J u χ ∧
       IsUnitaryOrbitEnd σ J Ks Kt u χ atBot H₀ J₀ x₀.val Θ₀ Ψ₀ ∧
-      IsUnitaryOrbitEnd σ J Ks Kt u χ atTop H₁ J₁ x₁.val Θ₁ Ψ₁ := by
+      IsUnitaryOrbitEnd σ J Ks Kt u χ atTop H₁ J₁ x₁.val Θ₁ Ψ₁ ∧
+      (∀ t v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
+        (fun p : ℝ × M ↦ (⟨p.2, Θ₀ p.1 p.2 v⟩ : TangentBundle I M)) (t, x₀.val t)) ∧
+      ∀ t v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
+        (fun p : ℝ × M ↦ (⟨p.2, Θ₁ p.1 p.2 v⟩ : TangentBundle I M)) (t, x₁.val t) := by
   have h14 : (1 : WithTop ℕ∞) ≤ n :=
     (by norm_num : (1 : WithTop ℕ∞) ≤ 4).trans (WithTop.coe_le_coe.2 hn)
   have hX {H : ℝ → M → ℝ} (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 2) (uncurry H)) :
@@ -137,7 +142,7 @@ theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitEnd :
         (⟨p.2, σ.hamiltonianVectorField (H p.1) p.2⟩ : TangentBundle I M)) :=
     (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
       (hH.of_le (by rw [one_add_one_eq_two]; exact le_add_self))).continuous
-  obtain ⟨χ, Θ₀, Θ₁, Ψ₀, Ψ₁, hχs, hχ, ⟨hΘ₀, hχ₀⟩, hΘ₁, hχ₁⟩ :=
+  obtain ⟨χ, Θ₀, Θ₁, Ψ₀, Ψ₁, hχs, hχ, ⟨hΘ₀, hΘ₀s, hχ₀⟩, hΘ₁, hΘ₁s, hχ₁⟩ :=
     hσ.exists_isUnitaryCylinderFrame_isUnitaryOrbitFrame (F := F) hn hF
       (periodic_of_eventually_eq hKtp hKt₀) (periodic_of_eventually_eq hKtp hKt₁) hH₀ hH₁ hJω hJp hJ
       hJ₀ hJ₁ hJJ₀ hJJ₁ hu hup (fun t ht ↦ Bundle.tendsto_base_of_tendsto_mk (hus₀ t ht))
@@ -145,7 +150,8 @@ theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitEnd :
   have hud := hu.mdifferentiable (zero_lt_one.trans_le h14).ne'
   exact ⟨χ, Θ₀, Θ₁, Ψ₀, Ψ₁, hχs, hχ,
     .of_floer hJJ₀ (fun t _ ↦ (hJ₀ _).of_le h14) hKs₀ hKt₀ (hX hH₀) hud hfl₀ hus₀ hΘ₀ hχ₀,
-    .of_floer hJJ₁ (fun t _ ↦ (hJ₁ _).of_le h14) hKs₁ hKt₁ (hX hH₁) hud hfl₁ hus₁ hΘ₁ hχ₁⟩
+    .of_floer hJJ₁ (fun t _ ↦ (hJ₁ _).of_le h14) hKs₁ hKt₁ (hX hH₁) hud hfl₁ hus₁ hΘ₁ hχ₁, hΘ₀s,
+    hΘ₁s⟩
 
 /-- **The linearized operator of a Floer cylinder is Fredholm, and onto after finitely many
 Hamiltonian variations.** Let `u` be a map of the cylinder into a symplectic manifold as in
@@ -189,7 +195,7 @@ theorem exists_isUnitaryCylinderFrame_isFredholm_and_surjective_coprod
     (by norm_num : (1 : WithTop ℕ∞) ≤ 4).trans (WithTop.coe_le_coe.2 hn)
   have h36 : (3 : WithTop ℕ∞) ≤ n + 2 :=
     le_add_right ((by norm_num : (3 : WithTop ℕ∞) ≤ 4).trans (WithTop.coe_le_coe.2 hn))
-  obtain ⟨χ, Θ₀, Θ₁, Ψ₀, Ψ₁, hχs, hχ, h₀, h₁⟩ :=
+  obtain ⟨χ, Θ₀, Θ₁, Ψ₀, Ψ₁, hχs, hχ, h₀, h₁, -, -⟩ :=
     exists_isUnitaryCylinderFrame_isUnitaryOrbitEnd (F := F) hσ hF hn hJω hJ hJ₀ hJ₁ hJp hKtp hJJ₀
       hJJ₁ hKs₀ hKs₁ hKt₀ hKt₁ hH₀ hH₁ hu hup hfl₀ hfl₁ hus₀ hus₁
   have hJ' z := (hJ z).of_le h14
@@ -305,7 +311,7 @@ theorem exists_isUnitaryCylinderFrame_isFredholm_and_index_eq
     (WithTop.coe_le_coe.2 (le_top : n + 2 ≤ ⊤)).trans_eq' (by simp)
   have h3 : (3 : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) :=
     WithTop.coe_le_coe.2 (le_top : (3 : ℕ∞) ≤ ⊤)
-  obtain ⟨χ, Θ₀, Θ₁, Ψ₀, Ψ₁, hχs, hχ, h₀, h₁⟩ :=
+  obtain ⟨χ, Θ₀, Θ₁, Ψ₀, Ψ₁, hχs, hχ, h₀, h₁, -, -⟩ :=
     exists_isUnitaryCylinderFrame_isUnitaryOrbitEnd (F := F)
       (x₀ := ⟨x₀.val, contractiblePeriodicSolutions_subset x₀.property⟩)
       (x₁ := ⟨x₁.val, contractiblePeriodicSolutions_subset x₁.property⟩)

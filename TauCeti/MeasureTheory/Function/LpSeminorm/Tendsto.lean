@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -63,6 +64,10 @@ form that a Newton iteration in a Sobolev space consumes.
 For a fixed function `f ∈ Lᵖ(μ)` with `p < ∞` and any `ContinuousENorm` codomain, the `Lᵖ`
 seminorm of `f` restricted to sets whose measure tends to `0` tends to `0`
 (`MeasureTheory.MemLp.tendsto_eLpNorm_restrict_of_tendsto_measure`).
+
+For `1 < p < ∞`, functions bounded by `B / N i` on sets of measure `O(N i)`, and zero elsewhere,
+tend to `0` in `Lᵖ` as `N i → ∞` (`TauCeti.tendsto_eLpNorm_zero_of_norm_le_div_of_measure_le`), as
+the gradients of cutoff functions along a cylindrical end do.
 
 If `ν ≤ c • μ` with `c` finite, then convergence to zero of the `Lᵖ(μ)` seminorms of a family
 implies that of its `Lᵖ(ν)` seminorms (`TauCeti.tendsto_eLpNorm_zero_of_measure_le_smul`).
@@ -281,6 +286,49 @@ theorem exists_eventually_memLp_and_toReal_eLpNorm_le {g : ι → ℝ} {C : ℝ}
     (hle.trans_lt ENNReal.ofReal_lt_top), ENNReal.toReal_le_of_le_ofReal (by positivity) hle⟩
 
 end TauCeti
+
+/-- **Functions that spread out tend to zero in `Lᵖ` for `1 < p < ∞`.** If `f i` is bounded by
+`B / N i` on a set of measure at most `N i * A` and vanishes off it, where `N i → ∞`, then the `Lᵖ`
+seminorms of `f i`, which are of order `(N i) ^ (1 / p - 1)`, tend to `0`. -/
+theorem TauCeti.tendsto_eLpNorm_zero_of_norm_le_div_of_measure_le {α E ι : Type*}
+    [MeasurableSpace α] [NormedAddCommGroup E] {μ : Measure α} {p : ℝ≥0∞} {l : Filter ι}
+    {f : ι → α → E} (hp : 1 < p) (hp_top : p ≠ ∞) (hf : ∀ i, AEStronglyMeasurable (f i) μ)
+    {N : ι → ℝ} (hN : Tendsto N l atTop) {B : ℝ} {A : ℝ≥0∞} (hA : A ≠ ∞) {s : ι → Set α}
+    (hs : ∀ i, MeasurableSet (s i)) (hsA : ∀ i, μ (s i) ≤ ENNReal.ofReal (N i) * A)
+    (hfs : ∀ i, ∀ᵐ x ∂μ, x ∈ s i → ‖f i x‖ ≤ B / N i) (hf0 : ∀ i, ∀ᵐ x ∂μ, x ∉ s i → f i x = 0) :
+    Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0) := by
+  have hP : 1 < p.toReal := by simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
+  set q := p.toReal⁻¹
+  have hq : 0 < q := by positivity
+  have hq1 : 0 < 1 - q := sub_pos.2 (inv_lt_one_of_one_lt₀ hP)
+  have hbound : ∀ᶠ i in l, eLpNorm (f i) p μ ≤
+      ENNReal.ofReal (|B| * N i ^ (-(1 - q))) * A ^ q := by
+    filter_upwards [hN.eventually_gt_atTop 0] with i hi
+    calc _ ≤ eLpNorm ((s i).indicator fun _ ↦ |B| / N i) p μ := by
+          refine eLpNorm_mono_ae_real (hf i) ?_
+          filter_upwards [hfs i, hf0 i] with x hx hx0
+          by_cases hxs : x ∈ s i
+          · rw [Set.indicator_of_mem hxs]
+            exact (hx hxs).trans (by gcongr; exact le_abs_self B)
+          · rw [Set.indicator_of_notMem hxs, hx0 hxs, norm_zero]
+      _ ≤ ‖|B| / N i‖ₑ * μ (s i) ^ (1 / p.toReal) :=
+        eLpNorm_indicator_const_le _ _ (hs i).nullMeasurableSet
+      _ ≤ ENNReal.ofReal (|B| / N i) * (ENNReal.ofReal (N i) * A) ^ q := by
+        rw [one_div, Real.eNorm_of_nonneg (by positivity)]
+        gcongr
+        exact hsA i
+      _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ENNReal.ofReal_rpow_of_nonneg hi.le hq.le,
+          ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), neg_sub, Real.rpow_sub hi,
+          Real.rpow_one]
+        congr 2
+        ring
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ?_
+    (.of_forall fun _ ↦ zero_le) hbound
+  have h : Tendsto (fun i ↦ |B| * N i ^ (-(1 - q))) l (𝓝 0) := by
+    simpa using ((tendsto_rpow_neg_atTop hq1).comp hN).const_mul |B|
+  simpa using ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal h)
+    (.inr (ENNReal.rpow_ne_top_of_nonneg hq.le hA))
 
 /-- The `Lᵖ` seminorm of a fixed `Lᵖ` function on sets whose measure tends to zero tends to zero,
 for `p < ∞`. -/
