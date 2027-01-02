@@ -24,7 +24,10 @@ right as the scalar `χ f` for every Hecke function `f`
 a family of intertwining maps `π → σ` that separates the vectors of `π`, if `π` has nonzero fixed
 vectors (`Representation.HasSphericalCharacter.of_forall_intertwiningMap`). In particular it passes
 to every subrepresentation with nonzero fixed vectors
-(`Representation.HasSphericalCharacter.of_injective`).
+(`Representation.HasSphericalCharacter.of_injective`). Over a commutative ring without zero
+divisors, if the source and the target of an intertwining map both have a spherical character, the
+target is torsion-free and the map does not kill some fixed vector, then the two characters agree
+(`Representation.HasSphericalCharacter.eq_of_apply_ne_zero`).
 The character determines the matrix coefficients of the fixed vectors up to the index of a double
 coset (`Representation.HasSphericalCharacter.relIndex_smul_map_apply`).
 
@@ -188,12 +191,28 @@ end Semiring
 
 section TorsionFree
 
-variable {k V : Type*} [CommRing k] [IsCancelMulZero k] [AddCommGroup V] [Module k V]
-  [Module.IsTorsionFree k V]
+variable {k V W : Type*} [CommRing k] [IsCancelMulZero k] [AddCommGroup V] [Module k V]
+  [Module.IsTorsionFree k V] [AddCommGroup W] [Module k W]
 
 namespace Representation
 
-variable {π : Representation k G V}
+variable {π : Representation k G V} {σ : Representation k G W}
+
+/-- **Spherical characters along an intertwining map.** Over a commutative ring without zero
+divisors, let `σ` be a representation with spherical character `χ`, and `π` a torsion-free
+representation with spherical character `ψ`. If some intertwining map from `σ` to
+`π` does not kill some `K`-fixed vector, then `χ = ψ`. -/
+theorem HasSphericalCharacter.eq_of_apply_ne_zero {χ ψ : K.HeckeFunctionAlgebra k →ₐ[k] k}
+    (h : σ.HasSphericalCharacter K χ)
+    (h' : π.HasSphericalCharacter K ψ) (Φ : IntertwiningMap σ π) {w : W}
+    (hw : w ∈ weightSpace (σ.comp K.subtype) 1) (hΦ : Φ w ≠ 0) : χ = ψ := by
+  rw [hasSphericalCharacter_iff] at h h'
+  have hΦw : Φ w ∈ weightSpace (π.comp K.subtype) 1 :=
+    mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun g hg ↦ by
+      rw [← Φ.isIntertwining, mem_weightSpace_comp_subgroup_subtype_one_iff.1 hw g hg]
+  refine AlgHom.ext fun f ↦ smul_left_injective k hΦ ?_
+  exact (map_smul Φ _ _).symm.trans <| by
+    rw [← h.2 f w hw, Φ.apply_heckeOp, h'.2 f _ hΦw]
 
 /-- Let `V` be a torsion-free module over a commutative ring without zero divisors, for instance a
 vector space. The Hecke algebra acts on the `K`-fixed vectors of `V` through a unique character

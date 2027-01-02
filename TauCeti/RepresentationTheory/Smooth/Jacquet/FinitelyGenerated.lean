@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Basic
+public import TauCeti.RepresentationTheory.Jacquet
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 
 /-!
@@ -28,6 +29,9 @@ decomposition gives such a `C`. The coefficients are an arbitrary commutative ri
 * `TauCeti.SmoothRep.finite_asModule_jacquetFunctor`: for `V` finitely generated over `P`.
 * `TauCeti.SmoothRep.finite_asModule_jacquetFunctor_resFunctor`: for `V` finitely generated over
   `G = P C`.
+* `Representation.finite_asModule_jacquetRep`: the unnormalised Jacquet module of a finitely
+  generated smooth representation of `GL_m(K)` is finitely generated over the diagonal torus, if the
+  quotient of `GL_m(K)` by the upper triangular matrices is compact.
 
 ## References
 
@@ -75,3 +79,23 @@ theorem finite_asModule_jacquetFunctor_resFunctor {G : Type v} [Group G] [Topolo
   finite_asModule_jacquetFunctor hφ ((resFunctor A (subgroupSubtype P)).obj V)
 
 end TauCeti.SmoothRep
+
+namespace Representation
+
+open Matrix TauCeti
+
+/-- **The unnormalised Jacquet module of `GL_m(K)` is finitely generated over the torus.** Let `K`
+be a topological ring such that the quotient of `GL_m(K)` by the upper triangular matrices is
+compact, for instance a nonarchimedean local field. If a smooth representation of `GL_m(K)` is
+finitely generated, so is its Jacquet module as a representation of the diagonal torus. -/
+theorem finite_asModule_jacquetRep {A K m V : Type*} [CommRing A] [CommRing K] [TopologicalSpace K]
+    [IsTopologicalRing K] [Fintype m] [LinearOrder m] [AddCommGroup V] [Module A V]
+    (ρ : Representation A (GL m K) V) [IsSmooth ρ]
+    [CompactSpace (GL m K ⧸ upperTriangularGroup m K)] [Module.Finite A[GL m K] ρ.asModule] :
+    Module.Finite A[m → Kˣ] ρ.jacquetRep.asModule := by
+  have := ρ.finite_asModule_comp_subtype_of_compactSpace_quotient (upperTriangularGroup m K)
+  have := finite_asModule_of_surjective ρ.jacquetRepMkUpperTriangular fun y ↦
+    (ρ.jacquetRepMk_surjective y).imp fun v hv ↦ by simpa using hv
+  exact ρ.jacquetRep.finite_asModule_of_finite_asModule_comp UpperTriangularGroup.diag
+
+end Representation

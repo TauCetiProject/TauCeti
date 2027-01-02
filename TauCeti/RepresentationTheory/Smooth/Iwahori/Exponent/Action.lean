@@ -69,23 +69,14 @@ theorem IsExponent.map_apply_of_mem_map_iwahori (hℓ : ρ.IsExponent _ hI _ ξ 
     (v : V) :
     ℓ (ρ k v) = ξ ((Valued.v (R := K)).valuationSubring.unitDiag d) • ℓ v := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
-  obtain ⟨g, hg, rfl⟩ := hk
-  have hd_eq (i : m) : (d i : 𝒪) = (g : Matrix m m 𝒪) i i :=
-    Subtype.ext (by simpa [GeneralLinearGroup.map_apply] using hd i)
-  have hu_mem : (GeneralLinearGroup.diagonal d)⁻¹ * g ∈ TauCeti.iwahoriOne m 𝒪 :=
-    (TauCeti.inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff hg).mpr fun i ↦ by
-      simp [hd_eq i]
-  have hfac : GeneralLinearGroup.map (algebraMap 𝒪 K) g =
-      (𝒪.unitDiag d : GL m K) *
-        GeneralLinearGroup.map (algebraMap 𝒪 K) ((GeneralLinearGroup.diagonal d)⁻¹ * g) := by
-    rw [ValuationSubring.unitDiag_coe, ← TauCeti.map_diagGL (algebraMap 𝒪 K) d, ← map_mul,
-      mul_inv_cancel_left]
-  rw [hfac, map_mul, mul_apply_eq_comp]
+  obtain ⟨d', hd', u, hu, rfl⟩ := TauCeti.exists_eq_unitDiag_mul_of_mem_map_iwahori hk
+  obtain rfl : d = d' := funext fun i ↦ Units.ext (Subtype.ext ((hd i).trans (hd' i).symm))
+  rw [map_mul, mul_apply_eq_comp]
   refine (hℓ.map_apply_of_conj_mem (t := 𝒪.unitDiag d) (fun c hc ↦ by
     rw [ValuationSubring.unitDiag_coe]
     exact ((TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff (A := 𝒪)).mpr
       (fun _ _ ↦ by simp) c).mp hc) _).trans ?_
-  rw [hℓ.map_apply_of_mem ⟨_, hu_mem, rfl⟩]
+  rw [hℓ.map_apply_of_mem hu]
 
 /-- If `ξ` is trivial on integral unit diagonal matrices, then any exponent `ℓ` for `ξ` at `I₁` is
 invariant under the full Iwahori subgroup `Iw`: `ℓ (ρ k v) = ℓ v` for all `k ∈ Iw`. -/
@@ -96,13 +87,8 @@ theorem IsExponent.map_apply_of_mem_map_iwahori_of_unit_diag_eq_one (hℓ : ρ.I
     (hk : k ∈ (TauCeti.iwahori m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K))) (v : V) :
     ℓ (ρ k v) = ℓ v := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
-  obtain ⟨g, hg, rfl⟩ := hk
-  let d : m → 𝒪ˣ := fun i ↦
-    (TauCeti.isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
-      (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪).ge hg i).unit
-  rw [hℓ.map_apply_of_mem_map_iwahori ⟨g, hg, rfl⟩ (d := d)
-    (fun i ↦ by simp [d, GeneralLinearGroup.map_apply]) v, hξ d, one_smul]
+  obtain ⟨d, hd, -⟩ := TauCeti.exists_eq_unitDiag_mul_of_mem_map_iwahori hk
+  rw [hℓ.map_apply_of_mem_map_iwahori hk hd v, hξ d, one_smul]
 
 /-- If `ξ` is trivial on integral unit diagonal matrices and `Iw` is compact of invertible
 pro-order over `R`, then `ℓ` is invariant under averaging over `Iw`: `ℓ (e_{Iw} v) = ℓ v`. -/

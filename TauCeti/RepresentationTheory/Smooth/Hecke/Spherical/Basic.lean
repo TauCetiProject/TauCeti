@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Level
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
 import TauCeti.RepresentationTheory.Irreducible.FiniteIndex
@@ -54,6 +55,8 @@ statements are trivial or void when `V^U = 0`.
   finite-dimensional `V^U` spans it.
 * `TauCeti.HeckeAlgebraLevel.existsUnique_algHom_smul_invariants`: `H(G, U; k)` acts on a nonzero
   finite-dimensional `V^U` through a unique character.
+* `Representation.exists_isIrreducible_hasSphericalCharacter`: over any field in which the pro-order
+  of `U` is invertible, every character of the Hecke algebra at `U` occurs in this way.
 
 ## References
 
@@ -172,3 +175,49 @@ theorem existsUnique_algHom_smul_invariants (hUo : IsOpen (U : Set G)) (hU : Has
     ((finrank_invariants_eq_one_iff hUo hU).2 inferInstance)
 
 end TauCeti.HeckeAlgebraLevel
+
+namespace Representation
+
+open TauCeti Subgroup.HeckeFunctionAlgebra
+
+/-- **Every character of the Hecke algebra is a spherical character.** Let `K` be a compact open
+subgroup of `G` whose pro-order is invertible in the field `k`. Every character of the algebra of
+Hecke functions of `(G, K)` with values in `k` is the spherical character of an irreducible smooth
+representation of `G` over `k`. -/
+theorem exists_isIrreducible_hasSphericalCharacter {k : Type u} [Field k] {G : Type v} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {K : Subgroup G} [CompactSpace K]
+    (hKo : IsOpen (K : Set G)) (hK : HasUnitProOrder k K)
+    (θ : K.HeckeFunctionAlgebra k →ₐ[k] k) :
+    ∃ (W : Type (max u v)) (_ : AddCommGroup W) (_ : Module k W) (σ : Representation k G W),
+      IsSmooth σ ∧ σ.IsIrreducible ∧ HasSphericalCharacter K σ θ := by
+  have := IsHeckeTriple.top_of_isCompact_of_isOpen (isCompact_iff_compactSpace.2 inferInstance) hKo
+  -- `f ↦ f^ι` identifies the algebra of Hecke functions with the opposite algebra of level `K`.
+  let ψ : (HeckeAlgebraLevel G K k)ᵐᵒᵖ →ₐ[k] k := θ.comp
+    ((toLevelAlgEquiv K k).symm.toAlgHom.comp
+      (PermutationHecke.transposeAlgEquiv G (G ⧸ K) k).symm.toAlgHom)
+  have hψ (f : K.HeckeFunctionAlgebra k) :
+      ψ (MulOpposite.op (toLevelAlgEquiv K k (compInv K k f))) = θ f := by
+    have h : (PermutationHecke.transposeAlgEquiv G (G ⧸ K) k).symm (MulOpposite.op
+        (toLevelAlgEquiv K k (compInv K k f))) = toLevelAlgEquiv K k f := by
+      rw [AlgEquiv.symm_apply_eq, PermutationHecke.transposeAlgEquiv_apply, toLevelAlgEquiv_compInv]
+    simp only [ψ, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, h, AlgEquiv.symm_apply_apply]
+  let : Module (HeckeAlgebraLevel G K k)ᵐᵒᵖ k := Module.compHom k ψ.toRingHom
+  -- by definition of `Module.compHom`, an element acts on `k` as multiplication by its value of `ψ`
+  have hsmul (h : (HeckeAlgebraLevel G K k)ᵐᵒᵖ) (c : k) : h • c = ψ h * c := rfl
+  have : IsScalarTower k (HeckeAlgebraLevel G K k)ᵐᵒᵖ k :=
+    ⟨fun a h c ↦ by rw [hsmul, hsmul, map_smul, smul_mul_assoc]⟩
+  have : IsSimpleModule (HeckeAlgebraLevel G K k)ᵐᵒᵖ k :=
+    (isSimpleModule_iff _ _).2 (is_simple_module_of_finrank_eq_one (Module.finrank_self k))
+  obtain ⟨W, _, _, σ, hσ, hirr, ⟨e⟩⟩ :=
+    HeckeAlgebraLevel.exists_isIrreducible_invariants_equiv hKo hK k
+  refine ⟨W, _, _, σ, hσ, hirr, (hasSphericalCharacter_iff_rightAction K σ θ).2
+    ⟨e.toEquiv.nontrivial, fun f v ↦ ?_⟩⟩
+  rw [← hψ f, ← HeckeAlgebraLevel.smul_def]
+  have h : MulOpposite.op (toLevelAlgEquiv K k (compInv K k f)) • v =
+      ψ (MulOpposite.op (toLevelAlgEquiv K k (compInv K k f))) • v :=
+    e.injective <| by
+      rw [map_smul, hsmul]
+      exact ((e.restrictScalars k).map_smul _ v).symm
+  rw [h, Submodule.coe_smul]
+
+end Representation
