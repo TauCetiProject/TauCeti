@@ -96,7 +96,7 @@ variable [(PseudoDoubleCategory.unit D).Full] [IsEquipment D] [HasStrongTabulato
 inclusion. -/
 theorem isInclusion_of_mono {a b : D} (f : a ⟶ b) [Mono f] : IsInclusion f :=
   (Restriction.isStrong_tabulatorOfIsPullback_id_iff
-    (Restriction.kernel (Companion.choose f) (Conjoint.choose f)) (IsKernelPair.id_of_mono f)).mp
+    (Restriction.cospan (Companion.choose f) (Conjoint.choose f)) (IsKernelPair.id_of_mono f)).mp
     (Tabulator.isStrong _)
 
 /-- In a unit-pure equipment with strong tabulators the inclusions are exactly the monomorphisms

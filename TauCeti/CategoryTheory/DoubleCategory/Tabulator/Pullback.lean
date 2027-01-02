@@ -33,13 +33,14 @@ is the square of legs of a tabulator of `R.loose` (`TauCeti.Restriction.tabulato
 whose cell is then unique. In particular a unit-pure equipment with tabulators has pullbacks in its
 tight category (`TauCeti.hasPullbacks_of_hasTabulators`).
 
-Without unit-purity, tabulators of `f_! ⊙ g^*` are comma objects rather than pullbacks: in the
-double category of profunctors, for instance, they are comma categories.
+Without unit-purity, tabulators of `f_! ⊙ g^*` have this comma property and need not be pullbacks:
+in the double category of profunctors, for instance, they are comma categories.
 
 ## Main declarations
 
 * `TauCeti.Restriction.tabulatorLiftEquiv`: a tabulator of a restriction of a loose identity along
-  `(f, g)` is a comma object of `(f, g)` in the tight 2-category.
+  `(f, g)` has the one-dimensional universal property of a comma object of `(f, g)` in the tight
+  2-category.
 * `TauCeti.Restriction.isPullback_tabulator`: in a unit-pure pseudo double category the legs of a
   tabulator of such a restriction form a pullback square.
 * `TauCeti.Restriction.tabulatorOfIsPullback`: conversely, a pullback square of `f` and `g` is the
