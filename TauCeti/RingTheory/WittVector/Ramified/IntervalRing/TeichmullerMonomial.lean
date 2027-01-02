@@ -46,8 +46,8 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
   `TauCeti.RamifiedWittVector.norm_tsum_teichmullerMonomial`: the norm of a convergent series of
   monomials is the supremum of the norms of its terms.
 * `TauCeti.RamifiedWittVector.min_mul_norm_le_norm_tsum_teichmullerMonomial_mul`: multiplication by
-  a convergent series of monomials is bounded below by the norms of `πⁱ [a]` on the two boundary
-  circles, for each term `πⁱ [a]` such that `f` is multiplicative at `a`.
+  a convergent series of monomials is bounded below by the smaller of the norms of `πⁱ [a]` on the
+  two boundary circles, for each term `πⁱ [a]` such that `f` is multiplicative at `a`.
 * `TauCeti.RamifiedWittVector.exists_norm_sub_sum_boundedVerschiebung_pow_lt`: the finite sums of
   the terms `π⁻ᴺ V ^ k [a]` are dense;
   `TauCeti.RamifiedWittVector.exists_norm_sub_sum_teichmullerMonomial_lt`: if the `q`-th power
