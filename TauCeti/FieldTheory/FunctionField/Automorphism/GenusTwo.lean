@@ -10,6 +10,10 @@ public import TauCeti.FieldTheory.FunctionField.Automorphism.LargeCharacteristic
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.CharThreeGenusDrop
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.GenusTwo
 
+import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Finite
+import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
+import TauCeti.FieldTheory.RatFunc.Transcendental
+
 /-!
 # Finite automorphism groups of two genus-two fields over imperfect constants
 
@@ -35,7 +39,11 @@ geometric-genus-one branch to two fields of genus two over the imperfect field `
   from two to one over `K` (`TauCeti.CharThreeGenusDrop.genus_extField_lt_genus_curveField`), so the
   large-characteristic branch does not apply. The geometric-genus-one branch
   (`TauCeti.finite_algEquiv_of_two_le_genus_of_genus_constantCompositum_eq_one`) still gives a
-  finite automorphism group (`TauCeti.CharThreeGenusDrop.finite_algEquiv_curveField`).
+  finite automorphism group (`TauCeti.CharThreeGenusDrop.finite_algEquiv_curveField`). Directly,
+  without passing to `K`, there are at most twelve automorphisms
+  (`TauCeti.CharThreeGenusDrop.card_algEquiv_curveField_le_twelve`): each preserves the rational
+  subfield `k(x)` of index two and permutes its three rational branch places `x = 1`, `x = -1` and
+  `∞`, and only the identity and the hyperelliptic involution fix all three.
 
 ## Main results
 
@@ -44,13 +52,15 @@ geometric-genus-one branch to two fields of genus two over the imperfect field `
 * `TauCeti.GenusTwo.finite_algEquiv_ratFunc_zmod_three`: the case of the imperfect field `𝔽₃(t)`.
 * `TauCeti.CharThreeGenusDrop.finite_algEquiv_curveField`: **`y² = (x³ - t)(x² - 1)` has finitely
   many automorphisms over `𝔽₃(t)`**, although its genus drops to one over an algebraic closure.
+* `TauCeti.CharThreeGenusDrop.card_algEquiv_curveField_le_twelve`: it has **at most `2 · 3! = 12`
+  automorphisms**.
 
 ## References
 
 * M. Rosenlicht, *Automorphisms of function fields*, Trans. Amer. Math. Soc. 79 (1955), 1–11,
   §§2–3.
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
-  Proposition 6.2.3 and Section III.6.
+  Proposition 6.2.3, Proposition 6.2.4, Exercise 3.17 and Section III.6.
 -/
 
 public section
@@ -114,6 +124,79 @@ theorem finite_algEquiv_curveField :
     (K := AlgebraicClosure (RatFunc (ZMod 3))) isFunctionField_curveField
     isIntegrallyClosedIn_curveField (constantCompositum_eq_top _) genus_curveField.ge
     (genus_extField _)
+
+/-! ### A direct bound of twelve -/
+
+open scoped _root_.IntermediateField
+
+open _root_.Polynomial in
+/-- The roots of `f = (X ^ 3 - t) (X ^ 2 - 1)` in `𝔽₃(t)` are `1` and `-1`: the irreducible cubic
+`X ^ 3 - t` has no root. -/
+private theorem eq_one_or_eq_neg_one_of_isRoot_quintic {a : RatFunc (ZMod 3)}
+    (ha : quintic.IsRoot a) : a = 1 ∨ a = -1 := by
+  rw [quintic_def, IsRoot.def, eval_mul, mul_eq_zero] at ha
+  rcases ha with ha | ha
+  · exact absurd ha ((irreducible_X_pow_sub_C_X (ZMod 3) 3).not_isRoot_of_natDegree_ne_one
+      (by rw [natDegree_X_pow_sub_C]; decide))
+  · rw [eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero, sq] at ha
+    exact mul_self_eq_one_iff.mp ha
+
+open _root_.Polynomial in
+/-- `1` and `-1` are roots of `f = (X ^ 3 - t) (X ^ 2 - 1)`. -/
+private theorem isRoot_quintic_of_sq_eq_one {a : RatFunc (ZMod 3)} (ha : a ^ 2 = 1) :
+    quintic.IsRoot a := by
+  simp [quintic_def, ha]
+
+private instance : NeZero (2 : RatFunc (ZMod 3)) :=
+  NeZero.of_not_dvd _ (by decide : ¬ 3 ∣ 2)
+
+/-- The coordinate `x` of `F`. -/
+private abbrev genX : CurveField := algebraMap (RatFunc (RatFunc (ZMod 3))) CurveField RatFunc.X
+
+private theorem transcendental_genX : Transcendental (RatFunc (ZMod 3)) genX :=
+  transcendental_algebraMap_X
+
+private theorem finrank_adjoin_genX : Module.finrank (RatFunc (ZMod 3))⟮genX⟯ CurveField = 2 := by
+  rw [finrank_adjoin_algebraMap_X, finrank_ratFunc_eq_two_of_sq_eq squarefree_quintic
+    (by rw [natDegree_quintic]; decide) adjoin_genY_eq_top genY_sq]
+
+private instance : FiniteDimensional (RatFunc (ZMod 3))⟮genX⟯ CurveField :=
+  Module.finite_of_finrank_pos (by rw [finrank_adjoin_genX]; exact Nat.zero_lt_two)
+
+private instance : Algebra.IsSeparable (RatFunc (RatFunc (ZMod 3))) CurveField :=
+  (finiteDimensional_and_isSeparable_of_sq_eq two_ne_zero adjoin_genY_eq_top genY_sq).2
+
+private instance : Algebra.IsSeparable (RatFunc (ZMod 3))⟮genX⟯ CurveField :=
+  isSeparable_adjoin_algebraMap_X_iff.mpr inferInstance
+
+open _root_.Polynomial in
+open scoped Classical in
+/-- The roots of `f = (X ^ 3 - t) (X ^ 2 - 1)` in `𝔽₃(t)` are exactly `1` and `-1`. -/
+private theorem card_roots_toFinset_quintic : quintic.roots.toFinset.card = 2 := by
+  have hroots : quintic.roots.toFinset = {1, -1} := by
+    ext a
+    rw [Multiset.mem_toFinset, mem_roots squarefree_quintic.ne_zero, Finset.mem_insert,
+      Finset.mem_singleton]
+    refine ⟨eq_one_or_eq_neg_one_of_isRoot_quintic, fun h ↦ isRoot_quintic_of_sq_eq_one ?_⟩
+    rcases h with rfl | rfl
+    exacts [one_pow 2, neg_one_sq]
+  rw [hroots, Finset.card_pair (Ring.neg_one_ne_one_of_char_ne_two
+    (by rw [ringChar.eq (RatFunc (ZMod 3)) 3]; decide)).symm]
+
+/-- **`y² = (x³ - t)(x² - 1)` has at most twelve automorphisms over `𝔽₃(t)`**. Every automorphism
+preserves the rational subfield `k(x)` of index two and permutes its three rational branch places
+`x = 1`, `x = -1` and `∞`; an automorphism of `k(x)` fixing three rational places is the identity,
+so the automorphism group is an extension of a subgroup of the symmetric group on three letters by
+the hyperelliptic involution, of order at most `2 · 3! = 12`. -/
+theorem card_algEquiv_curveField_le_twelve :
+    Nat.card (CurveField ≃ₐ[RatFunc (ZMod 3)] CurveField) ≤ 12 := by
+  classical
+  have h3 : (rationalBranchPlaces transcendental_genX).card = 3 := by
+    rw [card_rationalBranchPlaces_of_sq_eq squarefree_quintic (by rw [natDegree_quintic]; decide)
+      adjoin_genY_eq_top genY_sq, card_roots_toFinset_quintic, natDegree_quintic]
+  have h := card_algEquiv_le_of_three_le_card_rationalBranchPlaces genus_curveField.ge
+    transcendental_genX finrank_adjoin_genX h3.ge
+  rwa [h3] at h
 
 end CharThreeGenusDrop
 

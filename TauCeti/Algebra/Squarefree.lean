@@ -33,7 +33,9 @@ natural numbers, and integers that Mathlib does not provide directly.
 * `TauCeti.squarefree_map_iff`: a multiplicative equivalence preserves and reflects squarefreeness.
 * `TauCeti.squarefree_mul_iff`: in any commutative decomposition monoid, a product `x * y` is
   squarefree iff `x` and `y` are relatively prime and individually squarefree, generalizing
-  Mathlib's `squarefree_mul_iff` without zero or cancellation.
+  Mathlib's `squarefree_mul_iff` without zero or cancellation. In particular
+  `Irreducible.squarefree_mul`: an irreducible times a squarefree element it does not divide is
+  squarefree.
 * `Finset.squarefree_prod_iff`: in any commutative decomposition monoid, a finite product is
   squarefree iff its factors are pairwise relatively prime and individually squarefree,
   generalizing Mathlib's `Finset.squarefree_prod_of_pairwise_isCoprime` (in both directions)
@@ -118,6 +120,12 @@ theorem TauCeti.squarefree_mul_iff {M : Type*} [CommMonoid M] [DecompositionMono
   have hb' : IsUnit b := hy b ((hby.mul_right hby).symm.dvd_of_dvd_mul_left
     ((mul_dvd_mul (dvd_mul_left b a) (dvd_mul_left b a)).trans hd))
   exact ha'.mul hb'
+
+/-- In a commutative decomposition monoid, the product of an irreducible `p` with a squarefree `q`
+is squarefree when `p` does not divide `q`. -/
+theorem Irreducible.squarefree_mul {M : Type*} [CommMonoid M] [DecompositionMonoid M] {p q : M}
+    (hp : Irreducible p) (hq : Squarefree q) (h : ¬ p ∣ q) : Squarefree (p * q) :=
+  TauCeti.squarefree_mul_iff.mpr ⟨hp.isRelPrime_iff_not_dvd.mpr h, hp.squarefree, hq⟩
 
 open scoped Function in
 /-- In a commutative decomposition monoid, a finite product is squarefree if and only if its factors

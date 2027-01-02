@@ -127,9 +127,8 @@ theorem finite_algEquiv_of_two_le_genus (hF : IsFunctionField k F)
     (hg : 2 ≤ genus k F) : Finite (F ≃ₐ[k] F) := by
   by_cases hhyp : IsHyperellipticFunctionField k F
   · have : NeZero (2 : k) := ⟨two_ne_zero_of_isHyperellipticFunctionField hF hex hgaps hhyp⟩
-    obtain ⟨x, hx, hdeg, hsep⟩ := hhyp.exists_separable_finrank_adjoin_eq_two
-    have : FiniteDimensional k⟮x⟯ F := Module.finite_of_finrank_pos (by omega)
-    exact finite_algEquiv_of_finrank_adjoin_eq_two hF hex hg hx hdeg
+    obtain ⟨x, hx, hdeg, -⟩ := hhyp.exists_separable_finrank_adjoin_eq_two
+    exact finite_algEquiv_of_finrank_adjoin_eq_two hg hx hdeg
   · exact finite_algEquiv_of_not_isHyperellipticFunctionField hF hex hgaps hg hhyp
 
 end TauCeti

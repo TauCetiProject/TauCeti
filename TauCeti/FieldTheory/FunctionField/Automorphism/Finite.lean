@@ -91,6 +91,14 @@ noncomputable def placePermHomOfInvariant {S : Finset (Place k F)}
     (hS : ∀ (g : G) (P : Place k F), P ∈ S → φ g • P ∈ S) (g : G) (P : S) :
     (((placePermHomOfInvariant φ hS g).symm) P).val = (φ g)⁻¹ • P.val := (rfl)
 
+/-- An element acting trivially on `F` acts trivially on every invariant set of places. -/
+theorem ker_le_ker_placePermHomOfInvariant {S : Finset (Place k F)}
+    (hS : ∀ (g : G) (P : Place k F), P ∈ S → φ g • P ∈ S) :
+    φ.ker ≤ (placePermHomOfInvariant φ hS).ker := by
+  intro g hg
+  rw [MonoidHom.mem_ker] at hg ⊢
+  exact Equiv.ext fun P ↦ Subtype.ext (by simp [hg])
+
 /-- **An invariant set of at least `2g + 3` rational places detects the kernel**: an element acting
 trivially on the set already acts trivially on `F`. -/
 theorem ker_placePermHomOfInvariant_le (hF : IsFunctionField k F)
