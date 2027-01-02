@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
-import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
@@ -86,7 +86,8 @@ theorem lintegral_ball_floerEnergyDensity_comp_add_le {H : ℝ → V → ℝ}
   rw [hpre] at htr
   simp only [floerEnergyDensity_constSmooth] at htr
   refine (lintegral_mono_set hsub).trans (le_of_eq_of_le ?_
-    (htr.le.trans (setLIntegral_univ_prod_Icc_neg_one_two_le hgper)))
+    (htr.le.trans (setLIntegral_prod_le_natCast_mul_of_periodic_one (μ := volume)
+      (τ := -1) (k := 3) (.of_forall fun z ↦ hgper z.1 z.2) (by norm_num))))
   refine lintegral_congr fun w ↦ congrArg ENNReal.ofReal ?_
   exact (ω.floerEnergyDensity_cylindrical_comp_add_right H u s₀ w).trans
     (ω.floerEnergyDensity_comp_add_right _ _ u _ w).symm

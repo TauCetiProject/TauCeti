@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Neck.Basic
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Exhaustion
-import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.CountablyGenerated
 
@@ -64,33 +65,19 @@ private theorem setLIntegral_le_mul (h : ω.IsFloerNeck H J K E S u) (hS : IsOpe
     ∫⁻ z in S ×ˢ Ico (-(k : ℝ)) k,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤
       ENNReal.ofReal ((2 * k : ℕ) * E) := by
-  classical
-  have ho : IsOpen (S ×ˢ (univ : Set ℝ)) := hS.prod isOpen_univ
-  -- Extended by a constant, the neck is periodic on the plane.
-  set v : ℝ × ℝ → V := (S ×ˢ (univ : Set ℝ)).piecewise u 0
-  have hv (z : ℝ × ℝ) (hz : z ∈ S ×ˢ (univ : Set ℝ)) : v =ᶠ[𝓝 z] u :=
-    eventuallyEq_of_mem (ho.mem_nhds hz) fun w hw ↦ piecewise_eq_of_mem _ _ _ hw
-  have hvper : Periodic v ((0 : ℝ), (1 : ℝ)) := by
-    rintro ⟨s, t⟩
-    by_cases hs : s ∈ S
-    · simpa [v, piecewise, hs] using h.periodic s hs t
-    · simp [v, hs]
-  have hg : Periodic (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
-      (fun w ↦ H w.2) v z)) ((0 : ℝ), (1 : ℝ)) := fun z ↦ congrArg ENNReal.ofReal
-    (ω.periodic_floerEnergyDensity (fun _ ↦ rfl) (fun ⟨s, t⟩ ↦ by simpa using hHper t) hvper z)
-  have heq (T : Set ℝ) (hT : MeasurableSet T) : ∫⁻ z in S ×ˢ T,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-        ∫⁻ z in S ×ˢ T,
-          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v z) :=
-    setLIntegral_congr_fun (hS.measurableSet.prod hT) fun z hz ↦ by
-      rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hv z ⟨hz.1, mem_univ _⟩)]
-  rw [heq _ measurableSet_Ico, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast]
-  refine (hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico hS.measurableSet (n := -k)
-    (k := 2 * k) fun t ht ↦ ⟨by simpa using ht.1, ?_⟩).trans ?_
+  -- Over the open set `S`, the energy density has period one in `t`.
+  have hg : ∀ᵐ z ∂volume.restrict (S ×ˢ (univ : Set ℝ)),
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (z.1, z.2 + 1)) =
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) :=
+    ae_restrict_of_forall_mem (hS.measurableSet.prod MeasurableSet.univ) fun z hz ↦ by
+      rw [← floerEnergyDensity_constSmooth, ← floerEnergyDensity_constSmooth,
+        ω.constSmooth.floerEnergyDensity_add_one_of_isOpen hHper hS h.periodic hz.1]
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast]
+  refine (setLIntegral_prod_le_natCast_mul_of_periodic_one (μ := volume) (τ := -k) (k := 2 * k) hg
+    (Ico_subset_Icc_self.trans (Icc_subset_Icc_right ?_))).trans ?_
   · push_cast
-    linarith [ht.2]
-  · rw [← heq _ measurableSet_Icc]
-    gcongr
+    linarith
+  · gcongr
     exact h.setLIntegral_floerEnergyDensity_le
 
 end NormedSpace

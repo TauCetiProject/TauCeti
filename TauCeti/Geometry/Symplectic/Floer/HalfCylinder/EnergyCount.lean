@@ -165,7 +165,8 @@ theorem setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_contractibleLoopAction
     exact setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub_of_contMDiffOn hω
       hωe hH hJt hu hper hcap hac (le_add_of_nonneg_right n.cast_nonneg)
       fun z hz ↦ hfl z ⟨hz.1.1, hz.2⟩
-  rw [setLIntegral_Ici_prod_eq_ofReal_of_tendsto hE hL.neg, sub_neg_eq_add, neg_add_eq_sub]
+  rw [setLIntegral_Ici_prod_eq_ofReal_of_tendsto (.of_forall hE) hL.neg, sub_neg_eq_add,
+    neg_add_eq_sub]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The energy of a Floer half-cylinder over a window `(c, d) × [0, 1]` beyond the heights `a` and

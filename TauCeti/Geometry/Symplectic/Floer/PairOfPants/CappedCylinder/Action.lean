@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Energy
-import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
@@ -331,14 +330,15 @@ theorem setLIntegral_floerEnergyDensity_cappedCylinderComponent_le
   calc _ ≤ ∫⁻ z in (univ : Set ℝ) ×ˢ Ico (m : ℝ) (m + N), ENNReal.ofReal (ω.floerEnergyDensity
         (cappedCylinderComponent Hb L 1) (cappedCylinderComponent Hb L Complex.I) u z) :=
         lintegral_mono_set hΩ
-    _ = N * ∫⁻ z in (univ : Set ℝ) ×ˢ Ico 0 1, ENNReal.ofReal (ω.floerEnergyDensity
+    _ ≤ N * ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity
         (cappedCylinderComponent Hb L 1) (cappedCylinderComponent Hb L Complex.I) u z) :=
-        (hE.comp ENNReal.ofReal).setLIntegral_prod_Ico_intCast_add_natCast MeasurableSet.univ m N
+        setLIntegral_prod_le_natCast_mul_of_periodic_one (μ := volume)
+          (.of_forall fun z ↦ by simpa [Prod.add_def] using congrArg ENNReal.ofReal (hE z))
+          Ico_subset_Icc_self
     _ ≤ N * ENNReal.ofReal (a₀ - a_inf + Bb one + ∑ r, Bb r) := by
         gcongr
-        exact (lintegral_mono_set (Set.prod_mono le_rfl Ico_subset_Icc_self)).trans
-          (lintegral_floerEnergyDensity_cappedCylinderComponent_le ω hHb hHbs hL hBb hU hu hRU
-            (fun s ↦ by simpa using hper s 0) hJ hfloer h₀ hinf)
+        exact lintegral_floerEnergyDensity_cappedCylinderComponent_le ω hHb hHbs hL hBb hU hu hRU
+          (fun s ↦ by simpa using hper s 0) hJ hfloer h₀ hinf
     _ = _ := by rw [ENNReal.ofReal_mul (Nat.cast_nonneg N), ENNReal.ofReal_natCast]
 
 /-- **The energy of the capping family in the coordinates of the end at `0`.** For period-one `C¹`
