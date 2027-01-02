@@ -125,4 +125,9 @@ theorem extClass_eq_zero_iff_nonempty_splitting (hS : S.ShortExact) :
   hS.extClass_eq_zero_iff_exists_section.trans
     ⟨fun ⟨s, hs⟩ ↦ ⟨.ofExactOfSection S hS.exact s hs hS.mono_f⟩, fun ⟨σ⟩ ↦ ⟨σ.s, σ.s_g⟩⟩
 
+/-- A short exact sequence splits if the first extension group of its end terms vanishes. -/
+theorem nonempty_splitting_of_ext_eq_zero (hS : S.ShortExact)
+    (he : ∀ x : Ext.{w} S.X₃ S.X₁ 1, x = 0) : Nonempty S.Splitting :=
+  hS.extClass_eq_zero_iff_nonempty_splitting.mp (he hS.extClass)
+
 end CategoryTheory.ShortComplex.ShortExact

@@ -34,6 +34,15 @@ theorem ofObjOn_iff {s : Set I} {M : C} :
   exact ⟨fun ⟨_, ⟨j, rfl⟩, e⟩ ↦ ⟨j, j.property, e⟩,
     fun ⟨j, hj, e⟩ ↦ ⟨_, ⟨⟨j, hj⟩, rfl⟩, e⟩⟩
 
+/-- Allowing every label gives precisely the isomorphism closure of the family. -/
+@[simp]
+theorem ofObjOn_univ : ofObjOn F Set.univ = (ofObj F).isoClosure := by
+  apply congrArg isoClosure
+  funext X
+  apply propext
+  rw [ofObj_iff, ofObj_iff]
+  exact ⟨fun ⟨j, h⟩ ↦ ⟨j, h⟩, fun ⟨j, h⟩ ↦ ⟨⟨j, Set.mem_univ _⟩, h⟩⟩
+
 /-- The family contains the object at any allowed index. -/
 theorem ofObjOn_apply {s : Set I} {j : I} (hj : j ∈ s) : ofObjOn F s (F j) :=
   (ofObjOn_iff F).mpr ⟨j, hj, ⟨Iso.refl _⟩⟩

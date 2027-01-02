@@ -86,6 +86,13 @@ lemma hasFiniteFlag.exists_hom_ne_zero_of_tgt (hY : E.hasFiniteFlag P Y) {f : X 
   by_contra! h
   exact hf (hY.hom_eq_zero_of_tgt h f)
 
+/-- If all maps from `P` factors to `Q` factors vanish, every map from a
+`P`-filtered object to a `Q`-filtered object vanishes. -/
+lemma hasFiniteFlag.hom_eq_zero_of_factors (hX : E.hasFiniteFlag P X)
+    (hY : E.hasFiniteFlag Q Y) (ho : ∀ ⦃A B : C⦄, P A → Q B → ∀ f : A ⟶ B, f = 0)
+    (f : X ⟶ Y) : f = 0 := by
+  exact hX.hom_eq_zero (fun _ hA g ↦ hY.hom_eq_zero_of_tgt (fun _ hB ↦ ho hA hB) g) f
+
 /-- Restrict a flag to `P` if its object is left orthogonal to the other factors `Q`
 and maps to `Q` extend across each inflation with quotient in `P`. -/
 lemma hasFiniteFlag.of_leftOrthogonal (hX : E.hasFiniteFlag (P ⊔ Q) X)

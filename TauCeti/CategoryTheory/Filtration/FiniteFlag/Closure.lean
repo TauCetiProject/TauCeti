@@ -126,6 +126,20 @@ instance (E : ExactStructure C) (P : ObjectProperty C) :
     (E.hasFiniteFlag P).IsClosedUnderFiniteCoproducts :=
   (E.isExtensionClosed_hasFiniteFlag P).isClosedUnderFiniteCoproducts
 
+section
+
+attribute [local instance] hasFiniteBiproducts_of_hasBinaryBiproducts
+
+/-- A finite biproduct of allowed factors admits a flag, as does any isomorphic object. -/
+theorem hasFiniteFlag_of_iso_biproduct (E : ExactStructure C) (P : ObjectProperty C)
+    {ι : Type*} [Finite ι] {Y : ι → C}
+    {X : C} (e : X ≅ ⨁ Y) (hY : ∀ i, P (Y i)) : E.hasFiniteFlag P X :=
+  (E.hasFiniteFlag P).prop_of_iso e.symm
+    ((E.hasFiniteFlag P).prop_of_isColimit_cofan (biproduct.isColimit Y)
+      fun i ↦ E.le_hasFiniteFlag P _ (hY i))
+
+end
+
 section Abelian
 
 variable {A : Type*} [Category* A] [Abelian A]
@@ -377,6 +391,13 @@ lemma hasFiniteFlag_le_iff [Q.ContainsZero] (hQ : E.IsExtensionClosed Q) :
 lemma hasFiniteFlag_eq_self (E : ExactStructure C) (P : ObjectProperty C) [P.ContainsZero]
     (hP : E.IsExtensionClosed P) : E.hasFiniteFlag P = P :=
   le_antisymm (hasFiniteFlag_le hP le_rfl) (E.le_hasFiniteFlag P)
+
+/-- Allowing isomorphic copies of factors does not change the filtered objects. -/
+lemma hasFiniteFlag_isoClosure (E : ExactStructure C) (P : ObjectProperty C) :
+    E.hasFiniteFlag P.isoClosure = E.hasFiniteFlag P :=
+  le_antisymm (hasFiniteFlag_le (E.isExtensionClosed_hasFiniteFlag P)
+    ((P.isoClosure_le_iff _).mpr (E.le_hasFiniteFlag P)))
+    (E.hasFiniteFlag_monotone P.le_isoClosure)
 
 /-- Idempotence of `hasFiniteFlag`. For refinement of a given flag with specified flags
 on its factors, see `FiniteFlag.refinement`. -/

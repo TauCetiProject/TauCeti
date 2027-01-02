@@ -25,9 +25,12 @@ monomorphism (`CategoryTheory.ShortComplex.Exact.mono_of_exact_comp`). Even with
 first map of an exact `X ⟶ Y ⟶ Z` lifts to an epimorphism onto any kernel of the second
 (`CategoryTheory.ShortComplex.Exact.epi_lift_of_isLimit`).
 
-Exactness also gives morphisms of short complexes: in a balanced preadditive category, a morphism of
-the middle objects extends uniquely to one when its composite from the first object of the source to
-the third object of the target vanishes (`CategoryTheory.ShortComplex.Exact.existsUnique_hom`).
+A map of middle terms extends uniquely to a morphism of short complexes if the source ends in
+a cokernel, the target starts with a kernel and the composite from the first object of the source
+to the third object of the target vanishes
+(`CategoryTheory.ShortComplex.existsUnique_hom_of_comp_eq_zero`). In a balanced preadditive
+category, exactness together with an epimorphism and a monomorphism supplies the two universal
+properties (`CategoryTheory.ShortComplex.Exact.existsUnique_hom`).
 
 ## Main results
 
@@ -90,6 +93,18 @@ theorem exact_mk_comp_mono_iff {X Y Z Z' : C} (f : X ⟶ Y) (g : Y ⟶ Z) (m : Z
   (exact_iff_of_epi_of_isIso_of_mono
     { τ₁ := 𝟙 X, τ₂ := 𝟙 Y, τ₃ := m, comm₁₂ := by simp, comm₂₃ := by simp }).symm
 
+/-- Suppose `S.g` is a cokernel of `S.f` and `T.f` is a kernel of `T.g`. A map of middle
+terms `f` extends uniquely to a morphism of complexes if `S.f ≫ f ≫ T.g = 0`. -/
+theorem existsUnique_hom_of_comp_eq_zero {S T : ShortComplex C}
+    (hS : IsColimit (CokernelCofork.ofπ S.g S.zero))
+    (hT : IsLimit (KernelFork.ofι T.f T.zero)) (f : S.X₂ ⟶ T.X₂) (w : S.f ≫ f ≫ T.g = 0) :
+    ∃! φ : S ⟶ T, φ.τ₂ = f := by
+  let a := KernelFork.IsLimit.lift' hT (S.f ≫ f) (by rwa [Category.assoc])
+  let b := CokernelCofork.IsColimit.desc' hS (f ≫ T.g) w
+  have : Epi S.g := epi_of_isColimit_cofork hS
+  have : Mono T.f := mono_of_isLimit_fork hT
+  exact ⟨homMk a.val f b.val a.property b.property.symm, rfl, fun _ h ↦ hom_ext_of_τ₂ h⟩
+
 end HasZeroMorphisms
 
 section Preadditive
@@ -101,9 +116,8 @@ variable [Preadditive C] {S : ShortComplex C}
 to a morphism `S ⟶ S'`. -/
 theorem Exact.existsUnique_hom [Balanced C] {S' : ShortComplex C} (hS : S.Exact) [Epi S.g]
     (hS' : S'.Exact) [Mono S'.f] (f : S.X₂ ⟶ S'.X₂) (hf : S.f ≫ f ≫ S'.g = 0) :
-    ∃! φ : S ⟶ S', φ.τ₂ = f := by
-  exact ⟨homMk (hS'.lift (S.f ≫ f) (by simpa using hf)) f (hS.desc (f ≫ S'.g) hf) (by simp)
-    (by simp), rfl, fun _ hφ ↦ hom_ext_of_τ₂ hφ⟩
+    ∃! φ : S ⟶ S', φ.τ₂ = f :=
+  existsUnique_hom_of_comp_eq_zero hS.gIsCokernel hS'.fIsKernel f hf
 
 /-- Let `0 ⟶ X₁ ⟶ X₂ ⟶ X₃` be exact and `c : G ⟶ X₂`. The pullback of `c` and `X₁ ⟶ X₂` is the
 kernel of the composite `G ⟶ X₂ ⟶ X₃`. -/
