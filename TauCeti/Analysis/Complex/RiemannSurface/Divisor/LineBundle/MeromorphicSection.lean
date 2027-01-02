@@ -9,9 +9,11 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.LineBundle.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Cech
 public import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.PointTwist
+public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Negative.Sections
 import TauCeti.Analysis.Complex.RiemannSurface.Cohomology.MeromorphicSection
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Functor
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Section.Meromorphic
 import TauCeti.Topology.Sheaves.GlobalSections
 
@@ -48,6 +50,12 @@ divisor sheaves becomes Riemann–Roch for line bundles,
 `h⁰(L) - h¹(L) = deg L + 1 - g_an`
 (`TauCeti.RiemannSurface.finrank_holomorphicSectionSheaf_euler_characteristic`), and each point
 twist raises the degree by one (`TauCeti.RiemannSurface.lineBundleDegree_iteratedPointTwist`).
+The degree depends only on the sheaf of holomorphic sections
+(`TauCeti.RiemannSurface.lineBundleDegree_congr`), so the cancellation `L(-p)(p) ≅ L` shows that
+each negative point twist lowers it by one: `deg L(-p) = deg L - 1`
+(`TauCeti.RiemannSurface.lineBundleDegree_negPointTwist`), and twisting negatively at the points
+`p₀, …, pₖ`, repetitions allowed, gives `deg L(-p₀ - ⋯ - pₖ) = deg L - (k + 1)`
+(`TauCeti.RiemannSurface.lineBundleDegree_iteratedNegPointTwist`).
 The vanishing theorems for divisor sheaves become vanishing theorems for line bundles: `h⁰(L) = 0`
 when `deg L < 0`
 (`TauCeti.RiemannSurface.finrank_holomorphicSectionSheaf_eq_zero_of_lineBundleDegree_neg`), and
@@ -62,10 +70,14 @@ when `deg L < 0`
   holomorphic line bundle has a meromorphic section with a divisor.
 * `TauCeti.RiemannSurface.exists_divisorSheaf_iso`: `𝒪(L) ≅ 𝒪_D` for some divisor `D`.
 * `TauCeti.RiemannSurface.lineBundleDegree`: the degree of a holomorphic line bundle, with
-  `TauCeti.RiemannSurface.lineBundleDegree_eq`.
+  `TauCeti.RiemannSurface.lineBundleDegree_eq`; line bundles with isomorphic sheaves of holomorphic
+  sections have the same degree (`TauCeti.RiemannSurface.lineBundleDegree_congr`).
 * `TauCeti.RiemannSurface.finrank_holomorphicSectionSheaf_euler_characteristic`: Riemann–Roch
   for holomorphic line bundles.
 * `TauCeti.RiemannSurface.lineBundleDegree_iteratedPointTwist`: `deg L((n + 1) p) = deg L + n + 1`.
+* `TauCeti.RiemannSurface.lineBundleDegree_negPointTwist` and
+  `TauCeti.RiemannSurface.lineBundleDegree_iteratedNegPointTwist`: `deg L(-p) = deg L - 1`, and
+  `deg L(-p₀ - ⋯ - pₖ) = deg L - (k + 1)`.
 * `TauCeti.RiemannSurface.finrank_holomorphicSectionSheaf_eq_zero_of_lineBundleDegree_neg` and
   `TauCeti.RiemannSurface.subsingleton_holomorphicSectionCechCohomology_one_of_lineBundleDegree_gt`:
   vanishing of `H⁰(X, L)` in negative degree and of `H¹(X, L)` in degree above `2 g_an - 2`.
@@ -197,6 +209,16 @@ theorem lineBundleDegree_eq {D : WeilDivisor X}
     lineBundleDegree L = WeilDivisor.degree D :=
   degree_eq_of_divisorSheaf_iso ((exists_divisorSheaf_iso (L := L)).choose_spec.some.symm ≪≫ e)
 
+/-- **The degree depends only on the sheaf of holomorphic sections.** Two holomorphic line bundles
+whose sheaves of holomorphic sections are isomorphic have the same degree. -/
+theorem lineBundleDegree_congr {L' : X → Type} [TopologicalSpace (TotalSpace ℂ L')]
+    [∀ x, TopologicalSpace (L' x)] [FiberBundle ℂ L'] [∀ x, AddCommGroup (L' x)]
+    [∀ x, Module ℂ (L' x)] [VectorBundle ℂ ℂ L'] [ContMDiffVectorBundle ω ℂ L' 𝓘(ℂ)]
+    (e : holomorphicSectionSheaf 𝓘(ℂ) ℂ L ≅ holomorphicSectionSheaf 𝓘(ℂ) ℂ L') :
+    lineBundleDegree L = lineBundleDegree L' := by
+  obtain ⟨D, ⟨e'⟩⟩ := exists_divisorSheaf_iso (L := L')
+  rw [lineBundleDegree_eq (e ≪≫ e'), lineBundleDegree_eq e']
+
 variable (X) in
 /-- The trivial holomorphic line bundle has degree zero. -/
 @[simp]
@@ -257,5 +279,58 @@ theorem lineBundleDegree_iteratedPointTwist (p : X) (n : ℕ) :
     finrank_holomorphicSectionSheaf_euler_characteristic, finrank_self, Nat.cast_one,
     mul_one] at h
   linarith
+
+variable (L) in
+/-- Twisting a holomorphic line bundle once at a point raises its degree by one:
+`deg L(p) = deg L + 1`. -/
+@[simp]
+theorem lineBundleDegree_pointTwist (p : X) :
+    lineBundleDegree (pointTwistCore ℂ L p).Fiber = lineBundleDegree L + 1 := by
+  have h := holomorphicSectionCechCohomology.finrank_pointTwist_euler_characteristic ℂ L p
+  rw [finrank_holomorphicSectionSheaf_euler_characteristic,
+    finrank_holomorphicSectionSheaf_euler_characteristic, finrank_self, Nat.cast_one] at h
+  linarith
+
+variable (L) in
+/-- The cancellation `L(-p)(p) ≅ L` of opposite point twists, on sheaves of holomorphic sections:
+its fibre maps are `TauCeti.signedPointTwistCancelEquiv`, whose total-space maps are holomorphic in
+both directions (`TauCeti.signedPointTwistCancelDiffeomorph`). -/
+private def pointTwistNegPointTwistSheafIso (p : X) :
+    holomorphicSectionSheaf 𝓘(ℂ) ℂ (pointTwistCore ℂ (negPointTwistCore ℂ L p).Fiber p).Fiber ≅
+      holomorphicSectionSheaf 𝓘(ℂ) ℂ L :=
+  isoOfLinearEquiv (fun z ↦ (signedPointTwistCancelEquiv ℂ L p false z).toLinearEquiv)
+    ((signedPointTwistCancelDiffeomorph (n := ω) ℂ L 𝓘(ℂ) p false).contMDiff.congr fun _ ↦
+      (signedPointTwistCancelDiffeomorph_apply ..).symm)
+    ((signedPointTwistCancelDiffeomorph (n := ω) ℂ L 𝓘(ℂ) p false).symm.contMDiff.congr fun _ ↦
+      (signedPointTwistCancelDiffeomorph_symm_apply ..).symm)
+
+variable (L) in
+/-- **A negative point twist lowers the degree by one**: `deg L(-p) = deg L - 1`, where `L(-p)`
+is the line bundle whose holomorphic sections are the holomorphic sections of `L` vanishing at
+`p`. -/
+@[simp]
+theorem lineBundleDegree_negPointTwist (p : X) :
+    lineBundleDegree (negPointTwistCore ℂ L p).Fiber = lineBundleDegree L - 1 := by
+  have h := lineBundleDegree_pointTwist (negPointTwistCore ℂ L p).Fiber p
+  rw [lineBundleDegree_congr (pointTwistNegPointTwistSheafIso L p)] at h
+  omega
+
+variable (L) in
+/-- **Iterated negative point twists.** Twisting `L` negatively at `p` and then at the points of
+the list `l`, repetitions allowed, lowers the degree by the number `l.length + 1` of twisting
+points: `deg L(-p - Σ l) = deg L - (l.length + 1)`. -/
+@[simp]
+theorem lineBundleDegree_iteratedNegPointTwist (p : X) (l : List X) :
+    lineBundleDegree (iteratedNegPointTwistCore ℂ L p l).Fiber =
+      lineBundleDegree L - (l.length + 1) := by
+  -- `iteratedNegPointTwistCore` unfolds to a negative point twist, matched up to defeq: rewriting
+  -- with its equation lemmas would disturb the instance arguments of `lineBundleDegree`.
+  induction l with
+  | nil => exact (lineBundleDegree_negPointTwist L p).trans (by simp)
+  | cons q l ih =>
+    have h := lineBundleDegree_negPointTwist (iteratedNegPointTwistCore ℂ L p l).Fiber q
+    rw [ih] at h
+    rw [List.length_cons, Nat.cast_succ]
+    exact h.trans (by ring)
 
 end TauCeti.RiemannSurface
