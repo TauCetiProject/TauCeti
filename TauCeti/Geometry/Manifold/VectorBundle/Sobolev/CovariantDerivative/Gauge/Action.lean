@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.OneForm
+public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.EndOperation.OneForm
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Composition
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra.Endomorphism
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.SobolevCoefficient
@@ -100,51 +101,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V]
 
-/-! ### Fibrewise operations on `End V`-valued one-forms -/
-
-namespace TauCeti
-
-section Fibrewise
-
-variable (E F V)
-
-/-- Evaluation of an `End V`-valued one-form on `V`, `(a, v) ↦ (X ↦ a X v)`, as a smooth fibrewise
-bilinear map. It is the coefficient map for which
-`CovariantDerivative.sobolevCovariantDerivativeAddCLM` is the connection `∇ + a` on `V`. -/
-def endOneFormApply :=
-  (ContMDiffSection.clmId 𝓘(ℝ, E) (F →L[ℝ] F) ∞ fun x : M ↦ V x →L[ℝ] V x).homExtension E
-    fun x : M ↦ TangentSpace 𝓘(ℝ, E) x
-
-/-- Composition of an `End V`-valued one-form with an endomorphism on the left,
-`(φ, a) ↦ (X ↦ φ ∘ a X)`. -/
-abbrev EndOperation.leftMulOneForm : EndOperation 𝓘(ℝ, E) ∞ F V (E →L[ℝ] F →L[ℝ] F)
-    fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x →L[ℝ] V x :=
-  (EndOperation.leftMul 𝓘(ℝ, E) ∞ F V).hom E fun x : M ↦ TangentSpace 𝓘(ℝ, E) x
-
-/-- Composition of an `End V`-valued one-form with an endomorphism on the right,
-`(φ, a) ↦ (X ↦ a X ∘ φ)`. -/
-abbrev EndOperation.rightMulOneForm : EndOperation 𝓘(ℝ, E) ∞ F V (E →L[ℝ] F →L[ℝ] F)
-    fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x →L[ℝ] V x :=
-  (EndOperation.rightMul 𝓘(ℝ, E) ∞ F V).hom E fun x : M ↦ TangentSpace 𝓘(ℝ, E) x
-
-/-- The operation of the endomorphisms of `V` on the `V`-valued one-forms,
-`(φ, α) ↦ (X ↦ φ (α X))`. -/
-abbrev EndOperation.evalOneForm : EndOperation 𝓘(ℝ, E) ∞ F V (E →L[ℝ] F)
-    fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x :=
-  (EndOperation.eval 𝓘(ℝ, E) ∞ F V).hom E fun x : M ↦ TangentSpace 𝓘(ℝ, E) x
-
-variable {E F V} (x : M)
-
-@[simp]
-theorem endOneFormApply_apply (a : TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x →L[ℝ] V x) (v : V x)
-    (X : TangentSpace 𝓘(ℝ, E) x) : endOneFormApply E F V x a v X = a X v := by
-  rw [endOneFormApply, ContMDiffSection.homExtension_apply, ContMDiffSection.clmId_apply,
-    ContinuousLinearMap.id_apply]
-
-end Fibrewise
-
-end TauCeti
-
 /-! ### The gauge action -/
 
 namespace CovariantDerivative
@@ -164,10 +120,10 @@ variable [MeasurableSpace E] [BorelSpace E] [T2Space M] [CompactSpace M]
 /-- **Leibniz rule for the product of Sobolev endomorphism fields**, `∇(ab) = (∇a) b + a (∇b)`. -/
 theorem sobolevCovariantDerivativeCLM_mul (a b : SobolevEndomorphismField C hr) :
     (cov.hom cov).sobolevCovariantDerivativeCLM C D h (toSobolev C hr (a * b)) =
-      actL C hs D (EndOperation.rightMulOneForm E F V)
+      actL C hs D (EndOperation.rightMulOneForm 𝓘(ℝ, E) ∞ F V)
           (inclusion C hs hr ((lt_add_one s).le.trans h) b)
           ((cov.hom cov).sobolevCovariantDerivativeCLM C D h (toSobolev C hr a)) +
-        actL C hs D (EndOperation.leftMulOneForm E F V)
+        actL C hs D (EndOperation.leftMulOneForm 𝓘(ℝ, E) ∞ F V)
           (inclusion C hs hr ((lt_add_one s).le.trans h) a)
           ((cov.hom cov).sobolevCovariantDerivativeCLM C D h (toSobolev C hr b)) := by
   rw [toSobolev_mul, actL_apply_eq_flip, actL_apply_eq_flip, toSobolev_inclusion,
@@ -198,37 +154,38 @@ connection `∇ + a` by `g` is `∇ + g · a` with
 `g · a = g a g⁻¹ - (∇g) g⁻¹ = (g a - ∇g) g⁻¹`. -/
 def sobolevGaugeTransform (g : (SobolevEndomorphismField C hr)ˣ) (a : D.sobolevSpace s) :
     D.sobolevSpace s :=
-  actL C hs D (EndOperation.rightMulOneForm E F V)
+  actL C hs D (EndOperation.rightMulOneForm 𝓘(ℝ, E) ∞ F V)
     (inclusion C hs hr ((lt_add_one s).le.trans h) (↑g⁻¹ : SobolevEndomorphismField C hr))
-    (actL C hs D (EndOperation.leftMulOneForm E F V)
+    (actL C hs D (EndOperation.leftMulOneForm 𝓘(ℝ, E) ∞ F V)
         (inclusion C hs hr ((lt_add_one s).le.trans h) ↑g) a -
       (cov.hom cov).sobolevCovariantDerivativeCLM C D h (toSobolev C hr ↑g))
 
 theorem sobolevGaugeTransform_def (g : (SobolevEndomorphismField C hr)ˣ) (a : D.sobolevSpace s) :
     cov.sobolevGaugeTransform D hs h g a =
-      actL C hs D (EndOperation.rightMulOneForm E F V)
+      actL C hs D (EndOperation.rightMulOneForm 𝓘(ℝ, E) ∞ F V)
         (inclusion C hs hr ((lt_add_one s).le.trans h) (↑g⁻¹ : SobolevEndomorphismField C hr))
-        (actL C hs D (EndOperation.leftMulOneForm E F V)
+        (actL C hs D (EndOperation.leftMulOneForm 𝓘(ℝ, E) ∞ F V)
             (inclusion C hs hr ((lt_add_one s).le.trans h) ↑g) a -
           (cov.hom cov).sobolevCovariantDerivativeCLM C D h (toSobolev C hr ↑g)) :=
   (rfl)
 
 /-- The unit acts trivially on one-forms by composition on the left. -/
 private theorem leftMul_one (b : D.sobolevSpace s) :
-    actL C hs D (EndOperation.leftMulOneForm E F V) 1 b = b :=
+    actL C hs D (EndOperation.leftMulOneForm 𝓘(ℝ, E) ∞ F V) 1 b = b :=
   actL_one D (EndOperation.hom_id fun x φ ↦ by simp) b
 
 /-- The unit acts trivially on one-forms by composition on the right. -/
 private theorem rightMul_one (b : D.sobolevSpace s) :
-    actL C hs D (EndOperation.rightMulOneForm E F V) 1 b = b :=
+    actL C hs D (EndOperation.rightMulOneForm 𝓘(ℝ, E) ∞ F V) 1 b = b :=
   actL_one D (EndOperation.hom_id fun x φ ↦ by simp) b
 
 /-- The product of a one-form with `g` and then with `g⁻¹` on the right. -/
 private theorem rightMul_inv_rightMul (g : (SobolevEndomorphismField C hr)ˣ) (hsr : s ≤ r)
     (b : D.sobolevSpace s) :
-    actL C hs D (EndOperation.rightMulOneForm E F V)
+    actL C hs D (EndOperation.rightMulOneForm 𝓘(ℝ, E) ∞ F V)
         (inclusion C hs hr hsr (↑g⁻¹ : SobolevEndomorphismField C hr))
-        (actL C hs D (EndOperation.rightMulOneForm E F V) (inclusion C hs hr hsr ↑g) b) = b := by
+        (actL C hs D (EndOperation.rightMulOneForm 𝓘(ℝ, E) ∞ F V) (inclusion C hs hr hsr ↑g) b) =
+      b := by
   rw [← actL_mul_rev D (EndOperation.hom_comp_rev EndOperation.rightMul_comp_rev), ← map_mul,
     Units.mul_inv, map_one, rightMul_one]
 
@@ -250,7 +207,8 @@ theorem sobolevGaugeTransform_mul (g₁ g₂ : (SobolevEndomorphismField C hr)ˣ
     map_mul (inclusion C hs hr hsr), map_mul (inclusion C hs hr hsr),
     actL_mul_rev D (EndOperation.hom_comp_rev EndOperation.rightMul_comp_rev),
     actL_mul D (EndOperation.hom_comp EndOperation.leftMul_comp),
-    actL_comm (Q := EndOperation.leftMulOneForm E F V) (Q' := EndOperation.rightMulOneForm E F V) D
+    actL_comm (Q := EndOperation.leftMulOneForm 𝓘(ℝ, E) ∞ F V)
+      (Q' := EndOperation.rightMulOneForm 𝓘(ℝ, E) ∞ F V) D
       (EndOperation.hom_comm EndOperation.leftMul_rightMul_comm)]
   refine congrArg _ ?_
   rw [ContinuousLinearMap.map_sub, ContinuousLinearMap.map_add, rightMul_inv_rightMul,
@@ -286,8 +244,8 @@ theorem contMDiff_sobolevGaugeTransform {n : ℕ∞ω} :
       (toSobolev C hr : SobolevEndomorphismField C hr →L[ℝ] C.sobolevSpace r)
   -- The formula is polynomial in `g`, `g⁻¹` and `a`.
   have hf : ContDiff ℝ n fun q : (SobolevEndomorphismField C hr × SobolevEndomorphismField C hr) ×
-      D.sobolevSpace s ↦ actL C hs D (EndOperation.rightMulOneForm E F V) (j q.1.2)
-        (actL C hs D (EndOperation.leftMulOneForm E F V) (j q.1.1) q.2 - d q.1.1) := by
+      D.sobolevSpace s ↦ actL C hs D (EndOperation.rightMulOneForm 𝓘(ℝ, E) ∞ F V) (j q.1.2)
+        (actL C hs D (EndOperation.leftMulOneForm 𝓘(ℝ, E) ∞ F V) (j q.1.1) q.2 - d q.1.1) := by
     fun_prop
   exact (hf.contMDiff.comp (((Units.contMDiff_val.comp contMDiff_fst).prodMk_space
     (Units.contMDiff_val.comp ((contMDiff_inv _ n).comp contMDiff_fst))).prodMk_space
@@ -314,10 +272,10 @@ theorem sobolevCovariantDerivativeCLM_actL (g : SobolevEndomorphismField C hr)
     (u : A.sobolevSpace r) :
     cov.sobolevCovariantDerivativeCLM A B h
         (actL C hr A (EndOperation.eval 𝓘(ℝ, E) ∞ F V) g u) =
-      D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply E F V) hs
+      D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply 𝓘(ℝ, E) ∞ F V) hs
           ((cov.hom cov).sobolevCovariantDerivativeCLM C D h (toSobolev C hr g))
           (A.inclusion ((lt_add_one s).le.trans h) u) +
-        actL C hs B (EndOperation.evalOneForm E F V)
+        actL C hs B (EndOperation.evalOneForm 𝓘(ℝ, E) ∞ F V)
           (inclusion C hs hr ((lt_add_one s).le.trans h) g)
           (cov.sobolevCovariantDerivativeCLM A B h u) := by
   rw [actL_apply, actL_apply_eq_flip, toSobolev_inclusion]
@@ -332,9 +290,9 @@ theorem sobolevCovariantDerivativeCLM_actL (g : SobolevEndomorphismField C hr)
 /-- `(b φ) w = b (φ w)` for a one-form `b` and an endomorphism field `φ`. -/
 private theorem bilin_endOneFormApply_rightMul (φ : SobolevEndomorphismField C hs)
     (b : D.sobolevSpace s) (w : A.sobolevSpace s) :
-    D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply E F V) hs
-        (actL C hs D (EndOperation.rightMulOneForm E F V) φ b) w =
-      D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply E F V) hs b
+    D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply 𝓘(ℝ, E) ∞ F V) hs
+        (actL C hs D (EndOperation.rightMulOneForm 𝓘(ℝ, E) ∞ F V) φ b) w =
+      D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply 𝓘(ℝ, E) ∞ F V) hs b
         (actL C hs A (EndOperation.eval 𝓘(ℝ, E) ∞ F V) φ w) := by
   rw [actL_apply_eq_flip, actL_apply]
   exact sobolevBilinOfFinrankLtTwoMulL_assoc (fun x b φ w ↦ by ext X; simp) hs _ _ _
@@ -342,10 +300,10 @@ private theorem bilin_endOneFormApply_rightMul (φ : SobolevEndomorphismField C 
 /-- `(φ b) w = φ (b w)` for a one-form `b` and an endomorphism field `φ`. -/
 private theorem bilin_endOneFormApply_leftMul (φ : SobolevEndomorphismField C hs)
     (b : D.sobolevSpace s) (w : A.sobolevSpace s) :
-    D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply E F V) hs
-        (actL C hs D (EndOperation.leftMulOneForm E F V) φ b) w =
-      actL C hs B (EndOperation.evalOneForm E F V) φ
-        (D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply E F V) hs b w) := by
+    D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply 𝓘(ℝ, E) ∞ F V) hs
+        (actL C hs D (EndOperation.leftMulOneForm 𝓘(ℝ, E) ∞ F V) φ b) w =
+      actL C hs B (EndOperation.evalOneForm 𝓘(ℝ, E) ∞ F V) φ
+        (D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply 𝓘(ℝ, E) ∞ F V) hs b w) := by
   rw [actL_apply, actL_apply]
   exact sobolevBilinOfFinrankLtTwoMulL_assoc (fun x φ b w ↦ by ext X; simp) hs _ _ _
 
@@ -353,22 +311,23 @@ private theorem bilin_endOneFormApply_leftMul (φ : SobolevEndomorphismField C h
 of class `H^s`, `s + 1 ≤ r`, and a section `u` of class `H^r`, `∇_{g · a} (g u) = g ∇_a u`. -/
 theorem sobolevCovariantDerivativeAddCLM_sobolevGaugeTransform
     (g : (SobolevEndomorphismField C hr)ˣ) (a : D.sobolevSpace s) (u : A.sobolevSpace r) :
-    cov.sobolevCovariantDerivativeAddCLM A B D (endOneFormApply E F V) h hs
+    cov.sobolevCovariantDerivativeAddCLM A B D (endOneFormApply 𝓘(ℝ, E) ∞ F V) h hs
         ((lt_add_one s).le.trans h) le_rfl (cov.sobolevGaugeTransform D hs h g a)
         (actL C hr A (EndOperation.eval 𝓘(ℝ, E) ∞ F V) ↑g u) =
-      actL C hs B (EndOperation.evalOneForm E F V)
+      actL C hs B (EndOperation.evalOneForm 𝓘(ℝ, E) ∞ F V)
         (inclusion C hs hr ((lt_add_one s).le.trans h) ↑g)
-        (cov.sobolevCovariantDerivativeAddCLM A B D (endOneFormApply E F V) h hs
+        (cov.sobolevCovariantDerivativeAddCLM A B D (endOneFormApply 𝓘(ℝ, E) ∞ F V) h hs
           ((lt_add_one s).le.trans h) le_rfl a u) := by
   have hsr : s ≤ r := (lt_add_one s).le.trans h
   -- `(g · a) (g u) = (g a - ∇g) u = g (a u) - (∇g) u`.
-  have key : D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply E F V) hs
+  have key : D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply 𝓘(ℝ, E) ∞ F V) hs
       (cov.sobolevGaugeTransform D hs h g a)
       (actL C hs A (EndOperation.eval 𝓘(ℝ, E) ∞ F V) (inclusion C hs hr hsr ↑g)
         (A.inclusion hsr u)) =
-        actL C hs B (EndOperation.evalOneForm E F V) (inclusion C hs hr hsr ↑g)
-          (D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply E F V) hs a (A.inclusion hsr u)) -
-        D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply E F V) hs
+        actL C hs B (EndOperation.evalOneForm 𝓘(ℝ, E) ∞ F V) (inclusion C hs hr hsr ↑g)
+          (D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply 𝓘(ℝ, E) ∞ F V) hs a
+            (A.inclusion hsr u)) -
+        D.sobolevBilinOfFinrankLtTwoMulL A B (endOneFormApply 𝓘(ℝ, E) ∞ F V) hs
           ((cov.hom cov).sobolevCovariantDerivativeCLM C D h (toSobolev C hr ↑g))
           (A.inclusion hsr u) := by
     rw [sobolevGaugeTransform_def, bilin_endOneFormApply_rightMul,
