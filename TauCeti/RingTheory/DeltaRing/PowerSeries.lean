@@ -340,23 +340,28 @@ theorem isDistinguished_powerSeriesOneAddX_iff (f : A⟦X⟧) :
   let := powerSeriesOneAddX p A hA
   exact (isDistinguished_map_iff (isDeltaMap_constantCoeff_powerSeriesOneAddX hA)).symm
 
-/-- **Coefficientwise application of a `δ`-map `A → B` is a `δ`-map**, if `p` is a nonzerodivisor of
-`B`, for any `δ`-structures on `A⟦X⟧` and `B⟦X⟧` which extend those of `A` and `B` by `δ q = 0`,
-where `q = 1 + X`, for instance `TauCeti.DeltaRing.powerSeriesOneAddX`. No continuity of these
-structures is assumed. -/
+omit hp in
+/-- **Coefficientwise application of a `δ`-map `A → B` is a `δ`-map**, for any `δ`-structures on
+`A⟦X⟧` and `B⟦X⟧` which extend those of `A` and `B` by `δ q = 0`, where `q = 1 + X`, for instance
+`TauCeti.DeltaRing.powerSeriesOneAddX`. No continuity of these structures is assumed. -/
 theorem isDeltaMap_map_powerSeries {B : Type*} [CommRing B] [DeltaRing p B] [DeltaRing p A⟦X⟧]
     [DeltaRing p B⟦X⟧] (hCA : IsDeltaMap p (PowerSeries.C (R := A)))
     (hCB : IsDeltaMap p (PowerSeries.C (R := B)))
     (hXA : delta p (1 + PowerSeries.X : A⟦X⟧) = 0) (hXB : delta p (1 + PowerSeries.X : B⟦X⟧) = 0)
-    (hB : IsRegular (p : B)) {f : A →+* B} (hf : IsDeltaMap p f) :
+    {f : A →+* B} (hf : IsDeltaMap p f) :
     IsDeltaMap p (PowerSeries.map f) := by
-  rw [isDeltaMap_iff_comp_frobenius (PowerSeries.isRegular_natCast_iff.mpr hB)]
-  refine PowerSeries.ringHom_ext_of_mem (I := Ideal.span {(PowerSeries.X : B⟦X⟧)})
-    (RingHom.ext fun a ↦ ?_) ?_ ?_
-  · simp [← hCA.map_frobenius, ← hCB.map_frobenius, hf.map_frobenius]
-  · simp [frobenius_X_of_delta_one_add_X_eq_zero hXA, frobenius_X_of_delta_one_add_X_eq_zero hXB,
-      QCrys.map_qInteger]
-  · rw [RingHom.comp_apply, frobenius_X_of_delta_one_add_X_eq_zero hXA, map_mul, PowerSeries.map_X]
-    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
+  -- `δ X` is a polynomial in `X` without constant term, the same for `A` and for `B`
+  rw [add_comm, delta_add, delta_one, add_zero, add_eq_zero_iff_eq_neg] at hXA hXB
+  -- `A⟦X⟧` is `MvPowerSeries Unit A` by definition, with the same `C`, `X` and `map`
+  refine (isDeltaMap_mvPowerSeries_iff (σ := Unit) hCA (fun _ ↦ ?_)
+    (J := Ideal.span {(PowerSeries.X : B⟦X⟧)}) (g := PowerSeries.map f) fun _ ↦ ?_).mpr
+      ⟨?_, fun _ ↦ ?_⟩
+  · exact hXA ▸ neg_mem (addCorrection_mem_of_mem_left _ (Ideal.subset_span ⟨(), rfl⟩))
+  · exact (PowerSeries.map_X f).symm ▸ Ideal.mem_span_singleton_self _
+  · have h : (PowerSeries.map f).comp PowerSeries.C = PowerSeries.C.comp f := by ext; simp
+    exact h ▸ hCB.comp hf
+  · -- only `X` has to be recognised as the variable of `PowerSeries`, for the `simp` lemmas below
+    change PowerSeries.map f (delta p PowerSeries.X) = delta p (PowerSeries.map f PowerSeries.X)
+    simp [hXA, hXB, map_addCorrection]
 
 end TauCeti.DeltaRing
