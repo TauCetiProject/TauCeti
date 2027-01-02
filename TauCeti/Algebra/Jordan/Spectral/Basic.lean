@@ -226,6 +226,21 @@ theorem map (hp : IsCompleteSystem p) (h1 : f 1 = 1) :
 
 end Map
 
+/-- The product of two complete systems: the pairs `(p i, 0)` and `(0, q j)` form a complete system
+of the product algebra. -/
+protected theorem prod {J' : Type*} [NonAssocSemiring J'] {q : κ → J'} (hp : IsCompleteSystem p)
+    (hq : IsCompleteSystem q) :
+    IsCompleteSystem (Sum.elim (fun i ↦ (p i, (0 : J'))) fun j ↦ ((0 : J), q j)) where
+  nonzero := by simp [Prod.ext_iff, hp.nonzero, hq.nonzero]
+  orthogonal := by
+    rintro (i | i) (j | j) h
+    · simp [hp.orthogonal (ne_of_apply_ne _ h)]
+    · simp
+    · simp
+    · simp [hq.orthogonal (ne_of_apply_ne _ h)]
+  sum_eq_one := by
+    simp [Prod.ext_iff, Prod.fst_sum, Prod.snd_sum, hp.sum_eq_one, hq.sum_eq_one]
+
 section Evaluation
 
 variable {R : Type*} [Semiring R] [Module R J] [SMulCommClass R J J] [IsScalarTower R J J]

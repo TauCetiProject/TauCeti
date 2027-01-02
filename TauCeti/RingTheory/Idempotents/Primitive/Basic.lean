@@ -452,7 +452,7 @@ universe w
 
 namespace IsPrimitiveIdempotent
 
-variable {R : Type u} {S : Type w} [Semiring R] [Semiring S]
+variable {R : Type u} {S : Type w} [NonAssocSemiring R] [NonAssocSemiring S]
 
 /-- `(e, 0)` is a primitive idempotent of `R × S` when `e` is primitive in `R`: in a decomposition
 of `(e, 0)` into orthogonal idempotents, the first components decompose `e`, and the second
