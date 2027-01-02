@@ -349,8 +349,7 @@ theorem expGauge_smul_one_tmul_sub_mem_eigenspace_zero_iff {x : 𝔤} (hx0 : x �
     (Submodule.tmul_mem_baseChange_of_mem (1 : B) hxE)⟩
   rw [← Submodule.baseChange_inf_of_flat, hdisj.eq_bot, Submodule.baseChange_bot,
     Submodule.mem_bot] at hmem
-  by_contra hs
-  exact tmul_ne_zero hs hx0 (by simpa [TensorProduct.smul_tmul'] using hmem)
+  simpa [hx0, TensorProduct.smul_tmul'] using hmem
 
 /-- **The infinitesimal transformation along a root.** In the situation of
 `IsSl2Triple.miura_add_smul_one_tmul_lie`, let `ε` be a horizontal element with `ε ^ 2 = 0` and let

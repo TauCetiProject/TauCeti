@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.ExternalTensor.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.Admissible
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RepresentationTheory.GKModule.Tensor.Trivial
-import TauCeti.RepresentationTheory.Isotypic.Decomposition
 
 /-!
 # Admissibility of the factors of a joint action
@@ -26,22 +24,6 @@ noncomputable section
 
 open scoped TensorProduct
 
-/-- Smoothness descends along tensoring on the left with the trivial representation on a
-nonzero free module. Projecting onto one basis coordinate recovers the original vector. -/
-theorem Representation.IsSmooth.of_trivial_tprod {k D V U : Type*} [CommSemiring k] [Group D]
-    [TopologicalSpace D] [AddCommMonoid V] [Module k V] [Module.Free k V] [Nontrivial V]
-    [AddCommMonoid U] [Module k U] {σ : Representation k D U}
-    [((Representation.trivial k D V).tprod σ).IsSmooth] : σ.IsSmooth := by
-  let b := Module.Free.chooseBasis k V
-  obtain ⟨i⟩ := b.index_nonempty
-  apply Representation.IsSmooth.of_injective (σ.tmulIntertwiningMap V (b i))
-  intro u u' h
-  rw [Representation.tmulIntertwiningMap_apply_apply,
-    Representation.tmulIntertwiningMap_apply_apply] at h
-  simpa only [TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply, b.repr_self,
-    Finsupp.single_eq_same, one_smul] using
-      congrArg (fun x ↦ TensorProduct.equivFinsuppOfBasisLeft b (N := U) x i) h
-
 namespace TauCeti.GKModule
 
 variable {k L K D V : Type*} [Field k] [LieRing L] [LieAlgebra k L] [Monoid K]
@@ -49,8 +31,6 @@ variable {k L K D V : Type*} [Field k] [LieRing L] [LieAlgebra k L] [Monoid K]
   [AddCommGroup V] [Module k V] [LieRingModule L V] [LieModule k L V]
   {M : GKModule Ad V} {U : Type*} [AddCommGroup U] [Module k U]
   [Group D] {σ : Representation k D U}
-
-local notation "T" => TrivialLieModule k L U
 
 variable (M σ) in
 /-- A vector fixed by a finite level gives a `K`-intertwiner into the joint
@@ -110,7 +90,7 @@ theorem isSmooth_right_of_externalTensor [Nontrivial V] [(M.externalTensor σ).�
   have hs := ‹(M.externalTensor σ).ρ.IsSmooth›
   rw [externalTensor_ρ] at hs
   exact (σ.transportEquiv (TrivialLieModule.equiv k L U).symm).isSmooth_iff.mpr
-    (Representation.IsSmooth.of_trivial_tprod (V := V))
+    (Representation.IsSmooth.of_trivial_tprod (M := V))
 
 /-- Joint admissibility implies admissibility of the second factor as a smooth
 representation, provided the first factor is nonzero. -/

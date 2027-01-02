@@ -134,6 +134,7 @@ theorem tmul_ne_zero {R M N : Type*} [CommSemiring R] [NoZeroDivisors R] [AddCom
 
 /-- Over a commutative semiring without zero divisors, a pure tensor of elements
 of projective modules vanishes precisely when one of its factors does. -/
+@[simp]
 theorem tmul_eq_zero_iff {R M N : Type*} [CommSemiring R] [NoZeroDivisors R] [AddCommMonoid M]
     [Module R M] [Module.Projective R M] [AddCommMonoid N] [Module R N] [Module.Projective R N]
     {m : M} {n : N} : m ⊗ₜ[R] n = 0 ↔ m = 0 ∨ n = 0 := by

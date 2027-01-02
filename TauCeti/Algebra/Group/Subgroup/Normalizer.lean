@@ -90,6 +90,8 @@ set still normalizes it after a point commuting with that element is added or re
   `S`, for a group acting by automorphisms.
 * `Subgroup.mem_normalizer_insert`, `Subgroup.mem_normalizer_sdiff_singleton`: adding or removing a
   point commuting with `g` keeps a set normalized by `g`.
+* `Subgroup.mul_mul_inv_mem_of_mem_center`, `Subgroup.inv_mul_mul_mem_of_mem_center`: conjugation by
+  a central element, or by its inverse, maps every set into itself.
 * `Subgroup.rightInvariant_mul_of_mem_normalizer`: right translation by an element of the
   normalizer of `S` preserves right `S`-invariance.
 
@@ -370,6 +372,16 @@ theorem Subgroup.mem_normalizer_sdiff_singleton (hg : g ∈ Subgroup.normalizer 
   refine Subgroup.mem_set_normalizer_iff.2 fun b => ?_
   rw [Set.mem_sdiff_singleton, Set.mem_sdiff_singleton, ← Subgroup.mem_set_normalizer_iff.1 hg b,
     Ne, Ne, mul_inv_eq_iff_eq_mul, ← hc.eq, mul_right_inj]
+
+/-- Conjugation by a central element maps every set into itself. -/
+theorem Subgroup.mul_mul_inv_mem_of_mem_center {s : Set G} (hg : g ∈ Subgroup.center G) :
+    ∀ x ∈ s, g * x * g⁻¹ ∈ s := fun x ↦
+  (Subgroup.mem_set_normalizer_iff.1 (Subgroup.center_le_normalizer s hg) x).1
+
+/-- Conjugation by the inverse of a central element maps every set into itself. -/
+theorem Subgroup.inv_mul_mul_mem_of_mem_center {s : Set G} (hg : g ∈ Subgroup.center G) :
+    ∀ x ∈ s, g⁻¹ * x * g ∈ s := fun x ↦
+  (Subgroup.mem_set_normalizer_iff''.1 (Subgroup.center_le_normalizer s hg) x).1
 
 /-- Right translation by an element of the normalizer of `S` preserves right `S`-invariance. -/
 theorem Subgroup.rightInvariant_mul_of_mem_normalizer {α : Type*} {z : G → α}

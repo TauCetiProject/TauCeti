@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HilbertSymbol.Conic
 public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
 public import TauCeti.NumberTheory.Redei.MinimalRamification
+public import TauCeti.NumberTheory.Redei.Symbol
 import Mathlib.Tactic.NormNum.LegendreSymbol
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.NumberTheory.FundamentalDiscriminant
@@ -50,6 +51,10 @@ does not commute with `σ`. This argument is
 * `Int.IsSecondKind.div`: `D / d₁` is of the second kind when `d₁` is.
 * `Int.IsSecondKind.isCoprime`, `Int.IsSecondKind.isFundamentalDiscr_self`: the two factors
   are coprime, and `D` is a fundamental discriminant.
+* `Int.IsSecondKind.squarefreePart_eq_mul`: the squarefree part of `D` is the product of those of
+  the two factors.
+* `Int.IsSecondKind.isRedeiAdmissible`: the squarefree parts `a`, `b` of the two factors and `-ab`
+  form an admissible triple.
 * `Int.IsSecondKind.isUnramifiedOverQuadAt`: for `d₁` of the second kind, every minimally
   ramified field for the squarefree parts of `d₁` and `D / d₁` is unramified over `ℚ(√D)` at every
   prime.
@@ -174,6 +179,40 @@ theorem conicSymbol_eq_one (h : IsSecondKind D d₁) :
   refine conicSymbol_eq_one_of_forall_kroneckerSym_eq_one ?_ ?_ <;>
   rw [h1.fundamentalDiscriminant_squarefreePart, h2.fundamentalDiscriminant_squarefreePart]
   exacts [h.kroneckerSym_div_eq_one, h.kroneckerSym_eq_one]
+
+/-- If `d₁` is of the second kind, then the squarefree part of `D` is the product of those of `d₁`
+and `D / d₁`. -/
+theorem squarefreePart_eq_mul (h : IsSecondKind D d₁) : (D : ℚ).squarefreePart =
+    (d₁ : ℚ).squarefreePart * ((D / d₁ : ℤ) : ℚ).squarefreePart := by
+  rw [← Rat.squarefreePart_mul_of_isCoprime h.isCoprime, ← Int.cast_mul,
+    Int.mul_ediv_cancel' h.dvd]
+
+/-- **An admissible triple.** If `d₁` is of the second kind, `a` and `b` are the squarefree parts of
+`d₁` and `D / d₁`, and `d = ab` is that of `D`, then the triple `(a, b, -d)` is admissible. -/
+theorem isRedeiAdmissible (h : IsSecondKind D d₁) :
+    IsRedeiAdmissible (d₁ : ℚ).squarefreePart ((D / d₁ : ℤ) : ℚ).squarefreePart
+      (-(D : ℚ).squarefreePart) := by
+  have h1 := h.isFundamentalDiscr
+  have h2 := h.isFundamentalDiscr_div
+  have ha := h1.squarefreePart_eq_one_iff.not.mpr h.ne_one
+  have hb := h2.squarefreePart_eq_one_iff.not.mpr h.div.ne_one
+  have hsa := Rat.squarefree_squarefreePart (Int.cast_ne_zero.mpr h1.ne_zero : (d₁ : ℚ) ≠ 0)
+  have hsb := Rat.squarefree_squarefreePart
+    (Int.cast_ne_zero.mpr h2.ne_zero : ((D / d₁ : ℤ) : ℚ) ≠ 0)
+  have hsol := h.conicSymbol_eq_one
+  have hmul := h.squarefreePart_eq_mul
+  refine ⟨hsa, hsb, (Rat.squarefree_squarefreePart
+    (Int.cast_ne_zero.mpr h.isFundamentalDiscr_self.ne_zero)).neg, ha, hb, fun h3 ↦ ?_, hsol, ?_,
+    ?_, ?_⟩
+  · rw [hmul, neg_eq_iff_eq_neg, Int.mul_eq_neg_one_iff_eq_one_or_neg_one] at h3
+    exact h3.elim (fun h3 ↦ ha h3.1) fun h3 ↦ hb h3.2
+  · rw [hmul, Int.cast_neg, Int.cast_mul,
+      conicSymbol_neg_self_mul two_ne_zero (Int.cast_ne_zero.mpr hsa.ne_zero), hsol]
+  · rw [hmul, mul_comm, Int.cast_neg, Int.cast_mul,
+      conicSymbol_neg_self_mul two_ne_zero (Int.cast_ne_zero.mpr hsb.ne_zero), conicSymbol_comm,
+      hsol]
+  · rw [h1.fundamentalDiscriminant_squarefreePart, h2.fundamentalDiscriminant_squarefreePart,
+      Int.isCoprime_iff_gcd_eq_one.mp h.isCoprime, Nat.cast_one, Int.one_gcd]
 
 /-- **Unramified fields for decompositions of the second kind.** If `d₁` is of the second kind, then
 every minimally ramified field for the squarefree parts of `d₁` and `D / d₁` is unramified over
