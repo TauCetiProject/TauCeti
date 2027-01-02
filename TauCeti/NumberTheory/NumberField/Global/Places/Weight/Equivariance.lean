@@ -62,8 +62,7 @@ theorem weightedPullback_localDegree_restrictNormalHom_smul {R : Type*} [Semirin
       σ • weightedPullback R (under K : Place L → Place K) (localDegree K) x := by
   ext w
   simp only [Finsupp.comapSMul_apply, weightedPullback_apply, localDegree_smul, ← map_inv]
-  exact congrArg (fun v ↦ (localDegree K w : R) * x v)
-    (AlgEquiv.restrictNormal_smul_placeUnder σ⁻¹ w)
+  rw [AlgEquiv.restrictNormalHom, MonoidHom.mk'_apply, AlgEquiv.restrictNormal_smul_placeUnder]
 
 end
 
