@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Frobenius
 public import TauCeti.RingTheory.Derivation.PCurvature.Flat
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # The `p`-curvature of a flat connection as a Frobenius-semilinear map
@@ -70,29 +71,22 @@ theorem IsFlat.pCurvature_eq_zero_of_span_derivation_eq_top (hc : c.IsFlat) (p :
 /-- If `f : V →ₛₗ[σ] B` is a semilinear map into an `A`-algebra `B` and every `ν`-fold product
 of values of `f` on a spanning set `s` lies in an `A`-submodule `T` of `B`, then every `ν`-fold
 product of values of `f` lies in `T`. -/
-theorem _root_.LinearMap.prod_map_mem_of_span_eq_top {A V B : Type*} [CommSemiring A]
-    [AddCommMonoid V] [Module A V] [Semiring B] [Algebra A B] {σ : A →+* A}
-    (f : V →ₛₗ[σ] B) {s : Set V} (hs : Submodule.span A s = ⊤) :
-    ∀ {ν : ℕ} (T : Submodule A B),
-      (∀ L : List V, L.length = ν → (∀ v ∈ L, v ∈ s) → (L.map f).prod ∈ T) →
-      ∀ L : List V, L.length = ν → (L.map f).prod ∈ T
-  | 0, _, h, L, hlen => h L hlen fun _ hm ↦ by simp [List.eq_nil_of_length_eq_zero hlen] at hm
-  | _ + 1, _, _, [], hlen => by simp at hlen
-  | ν + 1, T, h, v :: vs, hlen => by
-    have hvs : vs.length = ν := Nat.succ_injective hlen
-    have hstep : ∀ w ∈ s, f w ∈ T.comap (LinearMap.mulRight A (vs.map f).prod) := fun w hw ↦ by
-      have hrec := f.prod_map_mem_of_span_eq_top hs (T.comap (LinearMap.mulLeft A (f w)))
-        (fun L₁ hL₁ hL₁s ↦ by
-          simpa only [Submodule.mem_comap, LinearMap.mulLeft_apply, List.map_cons,
-            List.prod_cons] using
-            h (w :: L₁) (by simp [hL₁]) (List.forall_mem_cons.mpr ⟨hw, hL₁s⟩))
-        vs hvs
-      simpa only [Submodule.mem_comap, LinearMap.mulRight_apply, LinearMap.mulLeft_apply] using hrec
-    have hmem : v ∈ Submodule.span A s := hs.symm ▸ Submodule.mem_top
-    have hv := (Submodule.image_span_subset f s
-      (T.comap (LinearMap.mulRight A (vs.map f).prod))).2 hstep ⟨v, hmem, rfl⟩
-    simpa only [List.map_cons, List.prod_cons, SetLike.mem_coe, Submodule.mem_comap,
-      LinearMap.mulRight_apply] using hv
+theorem _root_.LinearMap.prod_map_mem_of_span_eq_top {S A V B : Type*} [Semiring S]
+    [CommSemiring A] [AddCommMonoid V] [Module S V] [Semiring B] [Algebra A B] {σ : S →+* A}
+    (f : V →ₛₗ[σ] B) {s : Set V} (hs : Submodule.span S s = ⊤) {ν : ℕ} (T : Submodule A B)
+    (h : ∀ L : List V, L.length = ν → (∀ v ∈ L, v ∈ s) → (L.map f).prod ∈ T)
+    (L : List V) (hlen : L.length = ν) : (L.map f).prod ∈ T := by
+  subst hlen
+  let g := (MultilinearMap.mkPiAlgebraFin A L.length B).compLinearMap fun _ ↦ f
+  have hg (w : Fin L.length → V) : g w = ((List.ofFn w).map f).prod := by
+    simp [g, List.map_ofFn, Function.comp_def]
+  have hmem := g.map_mem_span_image_pi (fun _ ↦ s) (m := L.get)
+    fun i ↦ hs.symm ▸ Submodule.mem_top
+  rw [hg, List.ofFn_get] at hmem
+  refine Submodule.span_le.2 ?_ hmem
+  rintro _ ⟨w, hw, rfl⟩
+  rw [hg]
+  exact h _ (List.length_ofFn) (List.forall_mem_ofFn_iff.2 fun i ↦ hw i trivial)
 
 /-- For a flat connection, if every `ν`-fold product of `p`-curvatures along derivations in a
 spanning set `s` vanishes, then every `ν`-fold product of `p`-curvatures vanishes. -/
