@@ -22,7 +22,9 @@ criterion, its scaling law, its comparison with the operator norm
 `ContinuousLinearMap.bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm`), and
 invariance under linear isometric equivalences of the inputs and linear isometries of the output.
 The scaling law of the normalized size `(½ ∑_{i,j} ‖T eᵢ e'ⱼ‖²)^{1/2}` is
-`ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_smul`.
+`ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_smul`, and
+`ContinuousLinearMap.norm_le_sqrt_two_mul_sqrt_half_bilinearHilbertSchmidtEnergy` bounds the
+operator norm by `√2` times it.
 -/
 
 public noncomputable section
@@ -190,6 +192,13 @@ theorem sq_norm_le_bilinearHilbertSchmidtEnergy (T : E →L[𝕜] E₂ →L[𝕜
       exact Real.sqrt_le_sqrt (hx x)
   calc ‖T‖ ^ 2 ≤ √(bilinearHilbertSchmidtEnergy T) ^ 2 := by gcongr
     _ = bilinearHilbertSchmidtEnergy T := Real.sq_sqrt h0
+
+/-- The operator norm is at most `√2` times the normalized Hilbert–Schmidt size
+`(½ ∑_{i,j} ‖T eᵢ e'ⱼ‖²)^{1/2}`. -/
+theorem norm_le_sqrt_two_mul_sqrt_half_bilinearHilbertSchmidtEnergy (T : E →L[𝕜] E₂ →L[𝕜] F) :
+    ‖T‖ ≤ √2 * √(2⁻¹ * T.bilinearHilbertSchmidtEnergy) := by
+  rw [← Real.sqrt_mul zero_le_two, mul_inv_cancel_left₀ two_ne_zero]
+  exact Real.le_sqrt_of_sq_le T.sq_norm_le_bilinearHilbertSchmidtEnergy
 
 /-- Input linear isometric equivalences and pointwise equality of output norms preserve
 bilinear energy, even when the maps have different output spaces. -/
