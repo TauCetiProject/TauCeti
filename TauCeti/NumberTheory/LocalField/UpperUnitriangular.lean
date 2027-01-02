@@ -7,12 +7,14 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Order.Monotone.MonovaryOrder
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.Baire
+import TauCeti.Topology.Algebra.Group.Compact
 import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactExhaustion
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
@@ -42,6 +44,8 @@ theorem. This applies to the unipotent radical of a standard parabolic subgroup.
   parabolic subgroup of `GL m F` by compact open subgroups.
 * `TauCeti.exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder`: so the unipotent
   radical has a compact open subgroup of pro-order invertible in `A`.
+* `TauCeti.exists_compactOpenSubgroup_unitriangularSubgroup_hasUnitProOrder_subset`: every compact
+  subset of the unipotent radical lies in such a subgroup.
 
 ## References
 
@@ -134,5 +138,23 @@ theorem exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder {α m :
   let ⟨K, _, hN, hK⟩ :=
     exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F) b hp
   ⟨K 0, hN ▸ le_iSup K 0, hK 0⟩
+
+/-- Every compact subset of the unipotent radical of a standard parabolic subgroup of `GL m F` lies
+in a compact open subgroup of pro-order invertible in `A`, if the residue characteristic of `F` is a
+unit in `A`. -/
+theorem exists_compactOpenSubgroup_unitriangularSubgroup_hasUnitProOrder_subset {α m : Type*}
+    [LinearOrder α] [Fintype m] [DecidableEq m] (b : m → α) (hp : IsUnit (p : A))
+    {C : Set (unitriangularSubgroup b F)} (hC : IsCompact C) :
+    ∃ U : CompactOpenSubgroup (unitriangularSubgroup b F),
+      HasUnitProOrder A U.toSubgroup ∧ C ⊆ U := by
+  obtain ⟨K, hK, hN, hKi⟩ :=
+    exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F) b hp
+  have hle (i) : K i ≤ unitriangularSubgroup b F := hN ▸ le_iSup K i
+  obtain ⟨i, hi⟩ := Subgroup.exists_subset_of_isCompact hK.directed_le hN (fun i ↦ (hKi i).1)
+    (hC.image continuous_subtypeVal) (by rintro _ ⟨n, -, rfl⟩; exact n.property)
+  exact ⟨⟨⟨(K i).subgroupOf (unitriangularSubgroup b F), (hKi i).1⟩,
+    (isClosed_unitriangularSubgroup F b).isClosedEmbedding_subtypeVal.isCompact_preimage
+      (hKi i).2.1⟩, (Subgroup.hasUnitProOrder_subgroupOf_iff (hle i)).2 (hKi i).2.2,
+    fun n hn ↦ hi ⟨n, hn, rfl⟩⟩
 
 end TauCeti

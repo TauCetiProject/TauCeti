@@ -44,6 +44,8 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 ## Main results
 
 * `TauCeti.conjModulus_unitriangularSubgroup`: `mod_N(p) = |det(Ad(p) | 𝔫)|`.
+* `TauCeti.conjModulus_unitriangularSubgroup_toDual_mul`: on block diagonal matrices, the moduli for
+  the unipotent radicals of two opposite parabolic subgroups are inverse to each other.
 * `TauCeti.conjModulus_unitriangularSubgroup_id`: for the upper triangular subgroup,
   `mod_N(p) = |∏_{i < j} p_i / p_j|`.
 * `TauCeti.conjModulus_upperUnitriangularGroup`: the same for
@@ -103,6 +105,18 @@ theorem conjModulus_unitriangularSubgroup_eq_zpow (p : blockTriangularGroup F b)
         (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b) p) =
       (Nat.card 𝓀[F] : ℚ≥0) ^ (-(normalizedValuation F (blockRadicalAdDet F b p)).toAdd) := by
   rw [conjModulus_unitriangularSubgroup, normalizedAbsoluteValue_coe]
+
+/-- **The conjugation moduli of the unipotent radicals of two opposite parabolic subgroups** are
+inverse to each other on block diagonal matrices. -/
+theorem conjModulus_unitriangularSubgroup_toDual_mul {p : blockTriangularGroup F b}
+    {p' : blockTriangularGroup F (OrderDual.toDual ∘ b)} (h : (p' : GL m F) = p) :
+    (unitriangularSubgroup (OrderDual.toDual ∘ b) F).conjModulus (Subgroup.inclusion
+        (blockTriangularGroup_le_normalizer_unitriangularSubgroup F (OrderDual.toDual ∘ b)) p') *
+      (unitriangularSubgroup b F).conjModulus (Subgroup.inclusion
+        (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b) p) = 1 := by
+  rw [conjModulus_unitriangularSubgroup_eq_zpow, conjModulus_unitriangularSubgroup_eq_zpow,
+    ← zpow_add₀ (by simpa using Nat.card_pos.ne'), ← neg_add, ← toAdd_mul, ← map_mul,
+    blockRadicalAdDet_toDual_mul h, map_one, toAdd_one, neg_zero, zpow_zero]
 
 section Borel
 

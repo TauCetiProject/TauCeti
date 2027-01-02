@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
+public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Integral
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Translation
@@ -35,6 +36,8 @@ characters agree, where `Subgroup.modulusChar` is formed with `q` and `u`.
 ## Main results
 
 * `TauCeti.HaarMeasureWithValues.apply_map`: `μ(φ(K)) = mod_A(φ) μ(K)`.
+* `TauCeti.HaarMeasureWithValues.integral_congrLeftₗ`: the same as a change of variables,
+  `∫ f(φ⁻¹ x) dμ(x) = mod_A(φ) ∫ f dμ`.
 * `TauCeti.HaarMeasureWithValues.autModulus_conj`: on the inner automorphisms, the modulus is the
   inverse of the character of right translation.
 * `TauCeti.HaarMeasureWithValues.autModulus_eq`, `TauCeti.HaarMeasureWithValues.conjModulus_eq`: the
@@ -141,6 +144,35 @@ theorem apply_smul_toCompactOpens (φ : ContinuousAut G) (μ : HaarMeasureWithVa
   refine congrArg _ (CompactOpens.ext ?_)
   rw [CompactOpens.coe_map, OpenSubgroup.coe_toCompactOpens, OpenSubgroup.coe_toCompactOpens]
   exact ContinuousAut.coe_smul_compactOpenSubgroup φ U
+
+open LocallyConstant in
+/-- **Change of variables along an automorphism**: `∫ f(φ⁻¹ x) dμ(x) = mod_A(φ) ∫ f dμ`. -/
+theorem integral_congrLeftₗ [T2Space G] {A : Type*} [CommSemiring A] {M : Type*}
+    [AddCommMonoid M] [Module A M] (h : HasUnitProOrder A U₀) (φ : ContinuousAut G)
+    (μ : HaarMeasureWithValues A G) (f : compactlySupported A G M) :
+    μ.integral (compactlySupported.congrLeftₗ A M φ.toHomeomorph f) =
+      autModulus A hU₀ h φ • μ.integral f := by
+  have key := CompactOpensAddContent.eq_integral_of_apply_compactOpenIndicator
+    ((autModulus A hU₀ h φ : A) • μ.toCompactOpensAddContent)
+    (μ.integral ∘ₗ (compactlySupported.congrLeftₗ A M φ.toHomeomorph).toLinearMap) fun K m ↦ ?_
+  · rw [Units.smul_def, ← CompactOpensAddContent.integral_smul_measure, ← key]
+    rfl
+  · have hK : compactlySupported.congrLeftₗ A M φ.toHomeomorph
+        ⟨compactOpenIndicator K m, compactOpenIndicator_mem_compactlySupported K m⟩ =
+          ⟨compactOpenIndicator (K.map φ φ.continuous φ.toHomeomorph.isOpenMap) m,
+            compactOpenIndicator_mem_compactlySupported _ m⟩ := by
+      ext x
+      have hmem : x ∈ K.map φ φ.continuous φ.toHomeomorph.isOpenMap ↔
+          φ.toHomeomorph.symm x ∈ K := by
+        rw [← SetLike.mem_coe, CompactOpens.coe_map]
+        exact φ.toHomeomorph.toEquiv.image_eq_preimage_symm K ▸ .rfl
+      rw [compactlySupported.congrLeftₗ_apply]
+      by_cases hx : φ.toHomeomorph.symm x ∈ K
+      · rw [compactOpenIndicator_of_mem hx, compactOpenIndicator_of_mem (hmem.2 hx)]
+      · rw [compactOpenIndicator_of_notMem hx, compactOpenIndicator_of_notMem (mt hmem.1 hx)]
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hK,
+      CompactOpensAddContent.integral_compactOpenIndicator, apply_map hU₀ h,
+      CompactOpensAddContent.smul_apply, smul_eq_mul]
 
 /-- The modulus does not depend on the compact open subgroup of invertible pro-order used to compute
 it. -/

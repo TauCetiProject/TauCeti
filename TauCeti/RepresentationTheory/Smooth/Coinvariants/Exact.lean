@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
 public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import Mathlib.CategoryTheory.Abelian.Exact
@@ -32,6 +33,9 @@ left exact.
   lemma.
 * `Representation.IntertwiningMap.apply_mem_coinvariantsKer_iff_of_injective`: an injective map of
   smooth representations is injective on coinvariants.
+* `Representation.IntertwiningMap.apply_mem_coinvariantsKer_iff_of_forall_isCompact`: the same for
+  the coinvariants of the whole group, if its compact subsets lie in compact open subgroups of
+  invertible pro-order.
 * `TauCeti.SmoothRep.preservesHomology_quotientToCoinvariantsFunctor`,
   `TauCeti.SmoothRep.preservesFiniteLimits_quotientToCoinvariantsFunctor`: the functor of
   coinvariants is exact.
@@ -80,6 +84,30 @@ theorem IntertwiningMap.apply_mem_coinvariantsKer_iff_of_injective
   have h := map_smoothAverage (ρ.comp (K i).subtype) (hA i) (f.res (K i).subtype) v
   rw [IntertwiningMap.coe_res] at h
   rw [← h, map_eq_zero_iff f hf]
+
+/-- An injective map to a smooth representation of `G` is injective on the coinvariants of `G`, if
+every compact subset of `G` lies in a compact open subgroup of pro-order invertible in `A`. -/
+theorem IntertwiningMap.apply_mem_coinvariantsKer_iff_of_forall_isCompact
+    {A G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+    [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W] {ρ : Representation A G V}
+    {σ : Representation A G W} [IsSmooth σ] (f : ρ.IntertwiningMap σ)
+    (hf : Function.Injective f) (hG : ∀ C : Set G, IsCompact C →
+      ∃ U : TauCeti.CompactOpenSubgroup G, TauCeti.HasUnitProOrder A U.toSubgroup ∧ C ⊆ U) {v : V} :
+    f v ∈ Coinvariants.ker σ ↔ v ∈ Coinvariants.ker ρ := by
+  have : IsSmooth ρ := .of_injective f hf
+  let K (U : {U : TauCeti.CompactOpenSubgroup G // TauCeti.HasUnitProOrder A U.toSubgroup}) :
+      Subgroup G := U.val.toSubgroup
+  have (U : {U : TauCeti.CompactOpenSubgroup G // TauCeti.HasUnitProOrder A U.toSubgroup}) :
+      CompactSpace (K U) := isCompact_iff_compactSpace.1 U.val.isCompact
+  have hK : Directed (· ≤ ·) K := fun U V ↦ by
+    obtain ⟨W, hW, h⟩ := hG _ (U.val.isCompact.union V.val.isCompact)
+    exact ⟨⟨W, hW⟩, fun _ hx ↦ h (.inl hx), fun _ hx ↦ h (.inr hx)⟩
+  have htop : ⊤ = ⨆ U, K U := (eq_top_iff.2 fun g _ ↦ by
+    obtain ⟨W, hW, h⟩ := hG _ (isCompact_singleton (x := g))
+    exact Subgroup.mem_iSup_of_mem ⟨W, hW⟩ (h rfl)).symm
+  have h := f.apply_mem_coinvariantsKer_iff_of_injective hf hK htop (fun U ↦ U.property) (v := v)
+  have hs : Function.Surjective (⊤ : Subgroup G).subtype := fun g ↦ ⟨⟨g, Subgroup.mem_top g⟩, rfl⟩
+  rwa [coinvariantsKer_comp_of_surjective _ _ hs, coinvariantsKer_comp_of_surjective _ _ hs] at h
 
 end Representation
 
