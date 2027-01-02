@@ -8,7 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.GroupLike.Exact
+import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # Short exact sequences of groups of multiplicative type
@@ -26,6 +29,8 @@ Over an algebraic closure the coordinate algebras are spanned by characters, whe
 
 * `TauCeti.multiplicativeTypeCommHopfAlgProperty.isShortExact_iff_additiveCharacterMap`: the
   criterion.
+* `TauCeti.CommHopfAlgCat.IsShortExact.cocharacterMap`: if `G` splits over `M` and `N` is a torus,
+  the sequence `0 → X_*(N) → X_*(G) → X_*(Q) → 0` of groups of cocharacters over `M` is exact.
 
 ## References
 
@@ -77,3 +82,41 @@ theorem isShortExact_iff_additiveCharacterMap
   · rw [hcoe, Equiv.comp_surjective, Equiv.surjective_comp]
 
 end TauCeti.multiplicativeTypeCommHopfAlgProperty
+
+namespace TauCeti.CommHopfAlgCat.IsShortExact
+
+open MultiplicativeType
+open scoped TensorProduct
+
+universe u
+
+variable {k : Type u} [Field k] {Q G N : _root_.CommHopfAlgCat.{u} k} {p : Q ⟶ G} {i : G ⟶ N}
+
+/-- **Exactness of cocharacters over a splitting field.** Let `1 → N → G → Q → 1` be a short exact
+sequence of affine groups over `k` such that `G` splits over `M` and the characters of `N` over `M`
+are finitely generated and torsion-free, for instance because `N` is a torus. Then the cocharacters
+over `M` form a short exact sequence `0 → X_*(N) → X_*(G) → X_*(Q) → 0`. -/
+theorem cocharacterMap (h : IsShortExact p i) {M : Type u} [Field M] [Algebra k M]
+    (hG : SplitsOver k M G) [Group.FG (CharacterGroup k M N)]
+    [IsMulTorsionFree (CharacterGroup k M N)] :
+    Function.Injective (cocharacterMap M i.hom) ∧
+      Function.Exact (cocharacterMap M i.hom) (cocharacterMap M p.hom) ∧
+        Function.Surjective (cocharacterMap M p.hom) := by
+  have hQ : SplitsOver k M Q := hG.of_injective p.hom h.faithfullyFlat.injective
+  have hN : SplitsOver k M N := hG.of_surjective i.hom h.surjective
+  have hex := (DiagonalizableGroup.isShortExact_iff_mapGroupLike
+    (Q := CommHopfAlgCat.baseChange (K := M) Q) (G := CommHopfAlgCat.baseChange (K := M) G)
+    (N := CommHopfAlgCat.baseChange (K := M) N) hQ hG hN _ _).1 (h.baseChange M)
+  simp only [hom_baseChangeMap, ← characterMap_def] at hex
+  obtain ⟨hinj, hsurj, hrange⟩ := hex
+  have hexact : Function.Exact (characterMap M p.hom).toAdditive.toIntLinearMap
+      (characterMap M i.hom).toAdditive.toIntLinearMap := fun x ↦
+    (SetLike.ext_iff.1 hrange x.toMul).symm
+  have : Module.Free ℤ (Additive (CharacterGroup k M N)) := Module.free_int_of_isAddTorsionFree _
+  rw [cocharacterMap_def, cocharacterMap_def]
+  exact ⟨LinearMap.dualMap_injective_of_surjective hsurj,
+    by simpa only [LinearMap.dualMap_eq_lcomp] using hexact.lcomp_of_surjective ℤ hsurj,
+    by simpa only [LinearMap.dualMap_eq_lcomp] using
+      LinearMap.lcomp_surjective_of_exact_of_projective ℤ hinj hexact hsurj⟩
+
+end TauCeti.CommHopfAlgCat.IsShortExact
