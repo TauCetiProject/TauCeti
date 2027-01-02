@@ -45,9 +45,9 @@ separated by these characters has order invertible in `A`.
 
 ## Main results
 
-* `TauCeti.isUnit_natCard_quotient_of_forall_notMem`: a finite subquotient whose points are
-  separated by the characters `v ↦ ψ (L v w)` has order invertible in `A`, if distinct values of
-  `ψ` differ by units of `A`.
+* `TauCeti.isUnit_natCard_quotient_of_forall_notMem_exists_ne_one`: a finite subquotient
+  whose points are separated by the characters `v ↦ ψ (L v w)` has order invertible in `A`, if
+  distinct values of `ψ` differ by units of `A`.
 * `AddSubgroup.mem_characterAnnihilator`,
   `AddSubgroup.mem_characterAnnihilator_iff_toSubgroup_le_ker`: the membership criterion, by values
   and by the kernel of `LinearMap.pairingChar`.
@@ -109,7 +109,7 @@ end LinearMap
 /-- If every element of `P` outside `P'` is separated from `P'` by a character `v ↦ ψ (L v w)`, and
 distinct values of `ψ` differ by units of `A`, then the order of a finite subquotient `P / P'` is
 invertible in `A`. -/
-theorem TauCeti.isUnit_natCard_quotient_of_forall_notMem {A : Type*} [Ring A]
+theorem TauCeti.isUnit_natCard_quotient_of_forall_notMem_exists_ne_one {A : Type*} [Ring A]
     {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R Aˣ}
     (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1)) {P P' : AddSubgroup V}
     [Finite (P.toSubgroup ⧸ P'.toSubgroup.subgroupOf P.toSubgroup)]

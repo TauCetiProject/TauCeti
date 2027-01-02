@@ -294,7 +294,7 @@ theorem eq_zero_of_forall_mem_coinvariantsKer_charTwist_inv (hL : L.IsAveragingP
   rw [Finset.sum_eq_zero fun b _ ↦ ?_, ← Nat.cast_smul_eq_nsmul A, ← Nat.card_eq_fintype_card]
     at hsum
   · refine IsUnit.smul_eq_zero ?_ |>.1 hsum.symm
-    refine isUnit_natCard_quotient_of_forall_notMem (L := L.flip) hψ fun y _ hy ↦ ?_
+    refine isUnit_natCard_quotient_of_forall_notMem_exists_ne_one (L := L.flip) hψ fun y _ hy ↦ ?_
     rw [AddSubgroup.mem_characterAnnihilator] at hy
     push Not at hy
     obtain ⟨x, hx, hxy⟩ := hy

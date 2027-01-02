@@ -9,8 +9,8 @@ public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.RepresentationTheory.Coinvariants.Whittaker
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants.CharacterFibers
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
-import Mathlib.Topology.Maps.Strict.Basic
 import TauCeti.RepresentationTheory.Coinduced.Reciprocity
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Representations over an open orbit of characters are compactly induced
@@ -52,6 +52,8 @@ The mirabolic subgroup of `GL (n + 1)` over a nonarchimedean local field is trea
 
 ## Main results
 
+* `LinearMap.IsOpenCharacterOrbit.exists_isOpenEmbedding`: the orbit map identifies `G ⧸ H` with an
+  open subset of `Y`.
 * `LinearMap.IsOpenCharacterOrbit.toCoind_apply_mem_compactInduction`,
   `LinearMap.IsOpenCharacterOrbit.eq_zero_of_toCoind_apply_eq_zero`,
   `LinearMap.IsOpenCharacterOrbit.exists_toCoind_apply_eq`: the vectors supported on the orbit
@@ -125,24 +127,18 @@ theorem apply_mem_coinvariantsKer_iff (h : IsOpenCharacterOrbit L ψ θ e H q)
     simp [h.apply_conjNormal]
   rw [this]
 
-/-- The orbit map `g⁻¹ H ↦ q g`, a homeomorphism of `G ⧸ H` onto the open orbit. -/
-private theorem exists_isOpenEmbedding [IsTopologicalGroup G]
-    (h : IsOpenCharacterOrbit L ψ θ e H q) :
+/-- The orbit map `q` identifies `G ⧸ H` with the open orbit: the map `g⁻¹ H ↦ q g` is an open
+embedding of `G ⧸ H` into `Y`. -/
+theorem exists_isOpenEmbedding [ContinuousInv G] (h : IsOpenCharacterOrbit L ψ θ e H q) :
     ∃ r : G ⧸ H → Y, IsOpenEmbedding r ∧ ∀ g : G, r (g⁻¹ : G) = q g := by
-  -- By definition `G ⧸ H` is `Quotient (QuotientGroup.leftRel H)` with the quotient topology. The
-  -- relation is the kernel of the continuous open map `g ↦ q g⁻¹`, so we argue for that kernel.
-  have hker : QuotientGroup.leftRel H = Setoid.ker fun g ↦ q g⁻¹ := Setoid.ext fun a b ↦ by
-    rw [QuotientGroup.leftRel_apply, Setoid.ker_def, h.orbit_eq_iff, inv_inv]
   have ho : IsOpenMap fun g ↦ q g⁻¹ := h.isOpenMap_orbit.comp (Homeomorph.inv G).isOpenMap
-  have hs := ho.isStrictMap (h.continuous_orbit.comp continuous_inv)
-  suffices ∀ s : Setoid G, s = Setoid.ker (fun g ↦ q g⁻¹) →
-      ∃ r : Quotient s → Y, IsOpenEmbedding r ∧ ∀ g : G, r (Quotient.mk s g⁻¹) = q g from
-    this _ hker
-  rintro _ rfl
-  refine ⟨Setoid.kerLift _, ⟨isStrictMap_iff_isEmbedding_kerLift.1 hs, ?_⟩, fun g ↦ ?_⟩
-  · rw [Setoid.range_kerLift_eq_range]
-    exact ho.isOpen_range
-  · rw [Setoid.kerLift_mk, inv_inv]
+  have hq : IsQuotientMap (Set.rangeFactorization fun g ↦ q g⁻¹) :=
+    (ho.subtype_mk _).isQuotientMap
+      ((h.continuous_orbit.comp continuous_inv).subtype_mk _) Set.rangeFactorization_surjective
+  let r := hq.quotientGroupHomeomorph (H := H) fun a b ↦ by
+    rw [eq_comm, Subtype.ext_iff, Set.subtypeVal_rangeFactorization,
+      Set.subtypeVal_rangeFactorization, h.orbit_eq_iff, inv_inv]
+  exact ⟨_, ho.isOpen_range.isOpenEmbedding_subtypeVal.comp r.isOpenEmbedding, fun g ↦ by simp [r]⟩
 
 variable (h : IsOpenCharacterOrbit L ψ θ e H q) (ρ : Representation A G V)
 
