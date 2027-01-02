@@ -16,7 +16,7 @@ import TauCeti.Geometry.Lie.Subgroup.Open
 import TauCeti.Geometry.Lie.TestFunction.Adelic.Idempotent
 import TauCeti.Geometry.Lie.TestFunction.ExtendByZero
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.RepresentationTheory.Automorphic.SmoothForm.GroupAction
 import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Frechet
 import TauCeti.RepresentationTheory.Continuous.Integrated.DixmierMalliavin
@@ -39,10 +39,11 @@ with test functions `aᵢ` on `G` and `Fᵢ` in the same space: the level, the e
 not change.
 
 Every smooth automorphic form lies in such a space for a compact open `J`. Let `D` have an s-finite
-left Haar measure, for instance let `D` be second countable. Tensoring the `aᵢ` with the normalized
-indicator `e_J` of `J` gives adelic test functions `Φᵢ` with `f = ∑ i, R(Φᵢ) Fᵢ`. So a statement
-about the functions `R(Φ) F`, for an adelic test function `Φ` and a smooth automorphic form `F`,
-which is stable under sums holds for all smooth automorphic forms.
+left Haar measure, for instance let `D` be second countable. Tensoring the `aᵢ` with the indicator
+`e_J` of `J`, divided by the measure of `J`, gives adelic test functions `Φᵢ` with
+`f = ∑ i, R(Φᵢ) Fᵢ`. So a statement about the functions `R(Φ) F`, for an adelic test function `Φ`
+and a smooth automorphic form `F`, which is stable under sums holds for all smooth automorphic
+forms.
 
 ## Main results
 
@@ -70,32 +71,13 @@ namespace TauCeti
 open adelicSmoothFunctions _root_.TauCeti.UniversalEnvelopingAlgebra
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M} [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   {D : Type*} [Group D] [TopologicalSpace D] [ContinuousConstSMul (ConjAct D) D]
   {H : GroupHeight (G × D)} {Γ : Subgroup (G × D)} {J : Subgroup D} {N : ℝ}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-/-- The orbit maps of the action of an open subgroup of `G` on a stage are differentiable along its
-one-parameter subgroups. -/
-private theorem exists_tendsto_slope_smoothAutomorphicStageContRepresentationOfHom [T2Space G]
-    {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
-    {K : OpenSubgroup G} {θ : K →* G} (hθ : ∀ g, θ g = g)
-    (h𝔞 : ∀ g, 𝔞.map (Lie.centerAd I G (θ g)) ≤ 𝔞)
-    (f : UniformGrowthStage.smoothAutomorphicStage I H Γ J N 𝔞) (X : GroupLieAlgebra I K) :
-    ∃ f', Tendsto (fun t : ℝ ↦ t⁻¹ •
-      (UniformGrowthStage.smoothAutomorphicStageContRepresentationOfHom H Γ J N θ h𝔞
-        (mulInvariantExp (I := I) (t • X)) f - f)) (𝓝[≠] 0) (𝓝 f') := by
-  -- The exponential of `K` is that of `G`.
-  let Y := θ.groupLieAlgebraMap I I X
-  have hexp (t : ℝ) : θ (mulInvariantExp (I := I) (t • X)) = mulInvariantExp (I := I) (t • Y) := by
-    rw [← map_smul]
-    exact θ.map_mulInvariantExp (K.contMDiff_subtypeVal.congr hθ) (t • X)
-  refine ⟨⟨_, UniformGrowthStage.representation_mem_smoothAutomorphicStage f.property
-    (UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ[ℝ] Y))⟩, tendsto_subtype_rng.2 ?_⟩
-  simpa [hexp] using UniformGrowthStage.tendsto_slope_contRepresentation f.val Y
 
 variable [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
   {U : Set G}
@@ -124,17 +106,17 @@ theorem UniformGrowthStage.exists_toSmooth_eq_sum_integral_of_mem_smoothAutomorp
   let θ : K →* G := (K : Subgroup G).subtype
   have hθ (g : K) : θ g = g := rfl
   have hstable (g : K) : 𝔞.map (Lie.centerAd I G (θ g)) ≤ 𝔞 :=
-    (Lie.map_centerAd_eq_of_mem_connectedComponentOfOne g.property 𝔞).le
+    (Lie.map_centerAd_eq_of_mem_connectedComponent_one g.property 𝔞).le
   let π := smoothAutomorphicStageContRepresentationOfHom H Γ J N θ hstable
   have hUK : ((↑) : K → G) ⁻¹' U ∈ 𝓝 1 := continuous_subtypeVal.continuousAt.preimage_mem_nhds hU
   obtain ⟨n, a, F, ha, h⟩ := ContRepresentation.exists_forall_apply_eq_sum_integral_smul
     (I := I) (μ.comap ((↑) : K → G)) Submodule.span_univ (π := π)
-    (fun f X _ ↦ exists_tendsto_slope_smoothAutomorphicStageContRepresentationOfHom hθ hstable f X)
-    hUK ⟨f, hf⟩
+    (fun f X _ ↦ ⟨_, tendsto_slope_smoothAutomorphicStageContRepresentationOfHom
+      (K.contMDiff_subtypeVal.congr hθ) hstable f X⟩) hUK ⟨f, hf⟩
   -- The points and charts of `K` are by definition those of the open subset `K.toOpens`.
   let b i : LieTestFunction I G := LieTestFunction.extendByZero K.toOpens (a i)
   have hab i (φ : G → ℂ) : ∫ y, b i y • φ y ∂μ = ∫ y : K, a i y • φ y ∂μ.comap (↑) :=
-    LieTestFunction.integral_extendByZero_smul K.toOpens μ (a i) φ
+    LieTestFunction.integral_extendByZero_smul K.toOpens K.isOpen.measurableSet μ (a i) φ
   refine ⟨n, b, fun i ↦ F i, fun i ↦ ?_, fun i ↦ (F i).property, fun x ↦ ?_⟩
   · exact (LieTestFunction.tsupport_extendByZero K.toOpens (a i)).subset.trans
       (Set.image_subset_iff.2 (ha i))
@@ -154,7 +136,7 @@ left Haar measure `m`, for instance with `D` second countable. Every smooth auto
 `∑ i, R(Φᵢ) Fᵢ` with adelic test functions `Φᵢ` and smooth automorphic forms `Fᵢ` for the same
 height and the same group `Γ`, where `(R(Φ) F)(x) = ∫ Φ(p) F(x p) d(μ × m)(p)`. -/
 theorem adelicSmoothFunctions.exists_eq_sum_integral_toFunction_mul [NonarchimedeanGroup D]
-    [WeaklyLocallyCompactSpace D] [T2Space D] [MeasurableSpace D] [BorelSpace D] (m : Measure D)
+    [WeaklyLocallyCompactSpace D] [MeasurableSpace D] [OpensMeasurableSpace D] (m : Measure D)
     [m.IsHaarMeasure] [SFinite m] {f : adelicSmoothFunctions I G D}
     (hf : f ∈ smoothAutomorphicForms I H Γ) :
     ∃ (n : ℕ) (Φ : Fin n → AdelicTestFunction I G D) (F : Fin n → smoothAutomorphicForms I H Γ),
@@ -168,30 +150,31 @@ theorem adelicSmoothFunctions.exists_eq_sum_integral_toFunction_mul [Nonarchimed
     UniformGrowthStage.exists_toSmooth_eq_sum_integral_of_mem_smoothAutomorphicStage μ
       J.isOpen Filter.univ_mem (UniformGrowthStage.inclusion_mem_smoothAutomorphicStage
         (J' := J.toSubgroup) (le_refl Γ) hJJ' (Asymptotics.isBigO_refl _ _) le_rfl hf₀)
-  have hm : IsUnit (HaarMeasureWithValues.ofMeasureRCLike ℂ m (J.toCompactOpens hJ)) :=
-    HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply ℂ m J hJ
-  refine ⟨n, fun i ↦ AdelicTestFunction.levelTestFunction hm (a i), fun i ↦
+  -- Tensor the test functions with the multiple `e` of the indicator of `J` of integral `1`.
+  let e : LocallyConstant.compactlySupported ℂ D ℂ :=
+    ⟨(LocallyConstant.const D ((m.real (J : Set D))⁻¹ : ℂ)).indicator J.isClopen,
+      LocallyConstant.indicator_mem_compactlySupported _ _ hJ⟩
+  have he (u : D) : e.val u = (J : Set D).indicator (fun _ ↦ ((m.real (J : Set D))⁻¹ : ℂ)) u :=
+    LocallyConstant.indicator_apply _ J.isClopen u
+  have hint : ∫ u, e.val u ∂m = 1 := by
+    simp_rw [he]
+    rw [integral_indicator_const _ J.isOpen.measurableSet]
+    simp [J.measureReal_ne_zero hJ m]
+  refine ⟨n, fun i ↦ a i ⊗ₜ e, fun i ↦
     ⟨_, UniformGrowthStage.toSmooth_mem_smoothAutomorphicForms (hF i)⟩, fun x ↦ ?_⟩
   rw [UniformGrowthStage.toSmooth_inclusion] at h
   rw [h x]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- Both integrals are over the compact support of `a i` in `G`, on which `μ` is finite.
-  have ha {y : G} (hy : y ∉ tsupport (a i)) : a i y = 0 := image_eq_zero_of_notMem_tsupport hy
-  have hS : MeasurableSet (tsupport (a i)) := (isClosed_tsupport _).measurableSet
-  have : IsFiniteMeasure (μ.restrict (tsupport (a i))) :=
-    isFiniteMeasure_restrict.2 (a i).hasCompactSupport.isCompact.measure_ne_top
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := tsupport (a i))
-      fun y hy ↦ by rw [ha hy, zero_mul],
-    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := tsupport (a i) ×ˢ Set.univ)
-      fun p hp ↦ by
-        rw [AdelicTestFunction.toFunction_levelTestFunction, ha fun h ↦ hp ⟨h, trivial⟩, zero_mul,
-          zero_mul],
-    ← Measure.restrict_prod_eq_prod_univ_of_measurableSet _ _ hS]
-  refine ((AdelicTestFunction.integral_levelTestFunction_smul _ hm (a i)
+  have := AdelicTestFunction.integral_toFunction_tmul_smul_of_measure_ne_top (μ := μ) (m := m)
+    (a i).hasCompactSupport.isCompact.measure_ne_top e
     (Φ := fun p ↦ (UniformGrowthStage.toSmooth I H Γ J.toSubgroup N (F i)).val (x * p))
-      fun g u hu ↦ ?_)).symm
-  have := congrArg (fun φ ↦ φ.val (x * (g, 1)))
-    (UniformGrowthStage.finiteRightTranslate_toSmooth_eq_self (F i) hu)
-  simpa [finiteRightTranslate_apply, Prod.mul_def] using this
+      fun g u hu ↦ ?_
+  · simpa only [hint, smul_eq_mul, one_mul] using this.symm
+  · have huJ : u ∈ J := by
+      by_contra hJu
+      exact hu (by rw [he, Set.indicator_of_notMem hJu])
+    have := congrArg (fun φ ↦ φ.val (x * (g, 1)))
+      (UniformGrowthStage.finiteRightTranslate_toSmooth_eq_self (F i) huJ)
+    simpa [finiteRightTranslate_apply, Prod.mul_def] using this
 
 end TauCeti

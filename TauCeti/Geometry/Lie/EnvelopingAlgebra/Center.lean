@@ -60,7 +60,7 @@ algebra `ℝ`, so that every element of `U(ℝ) = ℝ[X]` is central, but the ad
 * `TauCeti.Lie.connectedComponentOfOne_le_ker_centerAd`, `TauCeti.Lie.finiteIndex_ker_centerAd`: the
   action `TauCeti.Lie.centerAd` of `G` on `Z(U(ℂ ⊗ 𝔤₀))` is trivial on the identity component, so
   that it factors through a finite group if `G` has finitely many components.
-* `TauCeti.Lie.map_centerAd_eq_of_mem_connectedComponentOfOne`: the identity component preserves
+* `TauCeti.Lie.map_centerAd_eq_of_mem_connectedComponent_one`: the identity component preserves
   every ideal of `Z(U(ℂ ⊗ 𝔤₀))`.
 -/
 
@@ -411,10 +411,11 @@ theorem connectedComponentOfOne_le_ker_centerAd [IsTopologicalGroup G] :
     exact map_complexAd_eq_self_of_mem_connectedComponent_of_mem_center hg z.property
 
 /-- The identity component preserves every ideal of the centre of `U(ℂ ⊗ 𝔤₀)`. -/
-theorem map_centerAd_eq_of_mem_connectedComponentOfOne [IsTopologicalGroup G] {g : G}
-    (hg : g ∈ Subgroup.connectedComponentOfOne G) (𝔞 : Ideal (Subalgebra.center ℂ
+theorem map_centerAd_eq_of_mem_connectedComponent_one {g : G} (hg : g ∈ connectedComponent (1 : G))
+    (𝔞 : Ideal (Subalgebra.center ℂ
       (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))) :
     𝔞.map (centerAd I G g) = 𝔞 := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
   rw [MonoidHom.mem_ker.1 (connectedComponentOfOne_le_ker_centerAd I G hg), AlgEquiv.aut_one,
     AlgEquiv.refl_toRingHom, Ideal.map_id]
 

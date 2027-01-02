@@ -10,7 +10,6 @@ import Mathlib.Data.Finsupp.Encodable
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basis
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Geometry.Lie.InvariantVectorField.Frame
-import TauCeti.Geometry.Manifold.VectorField.Frame.Complete
 import TauCeti.Topology.Algebra.Group.Metrizable
 
 /-!
@@ -19,9 +18,8 @@ import TauCeti.Topology.Algebra.Group.Metrizable
 Let `G` be a finite-dimensional real Lie group, `D` a topological group, `H` a height on `G × D`,
 `Γ` a subgroup of `G × D`, `J` an open subgroup of `D` and `N` a real number. This file proves that
 `UniformGrowthStage I H Γ J N`, the space of functions of level `J` which are left invariant under
-`Γ` and whose derivatives are bounded by multiples of `H ^ N`, is metrizable, and that it is
-complete if the model with corners of `G` is boundaryless. It is also locally convex, so in that
-case it is a Fréchet space.
+`Γ` and whose derivatives are bounded by multiples of `H ^ N`, is metrizable and complete. It is
+also locally convex, so it is a Fréchet space.
 
 The topology is metrizable since the enveloping algebra has a countable basis, by the
 Poincaré–Birkhoff–Witt theorem.
@@ -30,16 +28,15 @@ For the completeness let `(fₙ)` be Cauchy for all seminorms `sup_x ‖R(u) f x
 is bounded on compact sets, on each slice `G × {t}` the iterated derivatives along the
 left-invariant vector fields of a basis of the Lie algebra are uniformly Cauchy on compact sets.
 Hence the slices converge to smooth functions, together with all these derivatives
-(`IsLocalFrameOn.exists_contMDiff_tendstoUniformlyOn_frameDerivWord`). The invariance under `J` and
-`Γ` and the growth estimates pass to the pointwise limit.
+(`exists_contMDiff_tendstoUniformlyOn_frameDerivWord_mulInvariantVectorField`). The invariance under
+`J` and `Γ` and the growth estimates pass to the pointwise limit.
 
 The level must be open: without a common open level the limit need not have finite level.
 
 ## Main results
 
 * `TauCeti.UniformGrowthStage.instMetrizableSpace`: the topology of the stage is metrizable.
-* `TauCeti.UniformGrowthStage.completeSpace`: the stage of an open level is complete, for a
-  boundaryless model with corners.
+* `TauCeti.UniformGrowthStage.completeSpace`: the stage of an open level is complete.
 
 ## References
 
@@ -89,7 +86,7 @@ private theorem representation_sub_apply
 
 /-- A sequence which is Cauchy for the seminorms of the monomials in a basis has a limit in
 `adelicSmoothFunctions I G D`, and the derivatives along the monomials converge pointwise. -/
-private theorem exists_tendsto [I.Boundaryless] (hJ : IsOpen (J : Set D)) {n : ℕ}
+private theorem exists_tendsto (hJ : IsOpen (J : Set D)) {n : ℕ}
     (b : Module.Basis (Fin n) ℝ (GroupLieAlgebra I G)) (f : ℕ → UniformGrowthStage I H Γ J N)
     (hf : ∀ w : List (Fin n), ∀ ε > 0, ∃ K, ∀ k ≥ K, ∀ m ≥ K,
       seminorm (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (fun j ↦ 1 ⊗ₜ[ℝ] b j) w)
@@ -119,8 +116,8 @@ private theorem exists_tendsto [I.Boundaryless] (hJ : IsOpen (J : Set D)) {n : �
     rw [mul_comm]
     exact mul_le_mul ((Real.le_norm_self _).trans (hB x hx)) (hk₀ k hk m hm).le (apply_nonneg _ _)
       ((norm_nonneg _).trans (hB x hx))
-  choose h hh hlim using fun t ↦ (isLocalFrameOn_mulInvariantVectorField b)
-    |>.exists_contMDiff_tendstoUniformlyOn_frameDerivWord (l := atTop)
+  choose h hh hlim using fun t ↦
+    exists_contMDiff_tendstoUniformlyOn_frameDerivWord_mulInvariantVectorField (l := atTop) b
       (f := fun k ↦ slice I G t (toSmooth I H Γ J N (f k)))
       (fun k ↦ ContMDiffMap.contMDiff _) (hc t)
   have hpt (t : D) (w : List (Fin n)) (x : G) :=
@@ -141,9 +138,8 @@ private theorem exists_tendsto [I.Boundaryless] (hJ : IsOpen (J : Set D)) {n : �
   exact hpt t w x
 
 /-- **The space of functions of uniform moderate growth with a fixed open level and a fixed exponent
-is complete**, for a Lie group over a boundaryless model with corners. With `instLocallyConvexSpace`
-and `instMetrizableSpace` it is a Fréchet space. -/
-theorem completeSpace [I.Boundaryless] (hJ : IsOpen (J : Set D)) :
+is complete**. With `instLocallyConvexSpace` and `instMetrizableSpace` it is a Fréchet space. -/
+theorem completeSpace (hJ : IsOpen (J : Set D)) :
     CompleteSpace (UniformGrowthStage I H Γ J N) := by
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   let v := pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (fun j ↦ 1 ⊗ₜ[ℝ] b j)

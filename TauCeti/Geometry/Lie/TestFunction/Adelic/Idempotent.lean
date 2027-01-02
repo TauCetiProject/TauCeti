@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.FiniteConvolution
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Involution
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.NormalizedIndicator
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Finite idempotents acting on adelic test functions
@@ -23,7 +24,8 @@ of adelic test functions is proved in `TauCeti.Geometry.Lie.TestFunction.Adelic.
 
 For a test function `a` on `G`, the tensor product `a ⊗ e_J` is an adelic test function. Integrating
 a function that is right `J`-invariant in the finite variable against it is integrating against `a`
-over `G`.
+over `G`. This is a case of the integral against `a ⊗ e` of a function which is constant on the sets
+`{g} × supp e`.
 
 ## Main definitions
 
@@ -43,6 +45,10 @@ over `G`.
   `(F * e_J)^* = e_J * F^*`, if the volumes of the Haar measure on `Gf` are real.
 * `TauCeti.AdelicTestFunction.exists_finiteIdempotent_eq_self`: if `ν ≠ 0`, every adelic
   test function is fixed by the two projections of some `J`.
+* `TauCeti.AdelicTestFunction.integral_toFunction_tmul_smul`,
+  `TauCeti.AdelicTestFunction.integral_toFunction_tmul_smul_of_measure_ne_top`: the integral against
+  `a ⊗ e` of a function on `G × Gf` that is constant on the sets `{g} × supp e`, for an s-finite
+  measure on `G` and for one which is finite on the support of `a`.
 * `TauCeti.AdelicTestFunction.integral_levelTestFunction_smul`: the integral against `a ⊗ e_J` of a
   function on `G × Gf` that is constant on the sets `{g} × J`.
 -/
@@ -160,6 +166,49 @@ theorem exists_finiteIdempotent_eq_self [NonarchimedeanGroup Gf] [WeaklyLocallyC
     (finiteIdempotentLeft_eq_self_iff _ F).2 fun u hu g x ↦ (h u hu g x).1,
     (finiteIdempotentRight_eq_self_iff _ F).2 fun u hu g x ↦ (h u hu g x).2⟩
 
+/-! ### Integration against a pure tensor -/
+
+section Integral
+
+variable [MeasurableSpace G] [MeasurableSpace Gf] {V : Type*} [NormedAddCommGroup V]
+  [NormedSpace ℝ V] [NormedSpace ℂ V] {m : Measure Gf} [SFinite m]
+
+/-- **Integration against `a ⊗ e`.** If `Φ` is constant on the sets `{g} × supp e`, then its
+integral against `a ⊗ e` over `G × Gf` is the integral of `Φ (·, 1)` against `a` over `G`, times the
+integral of `e`. -/
+theorem integral_toFunction_tmul_smul (μ : Measure G) [SFinite μ] (a : LieTestFunction I G)
+    (e : compactlySupported ℂ Gf ℂ) {Φ : G × Gf → V}
+    (hΦ : ∀ g, ∀ u ∈ support e.val, Φ (g, u) = Φ (g, 1)) :
+    ∫ p, toFunction I G Gf (a ⊗ₜ[ℂ] e) p • Φ p ∂μ.prod m =
+      (∫ t, e.val t ∂m) • ∫ g, a g • Φ (g, 1) ∂μ := by
+  have hpt (p : Gf × G) : toFunction I G Gf (a ⊗ₜ[ℂ] e) p.swap • Φ p.swap =
+      e.val p.1 • a p.2 • Φ (p.2, 1) := by
+    rw [toFunction_tmul, mul_comm, mul_smul, Prod.fst_swap, Prod.snd_swap]
+    by_cases hp : e.val p.1 = 0
+    · simp [hp]
+    · rw [← hΦ _ _ hp, Prod.swap]
+  rw [← integral_prod_swap]
+  simp_rw [hpt]
+  exact integral_prod_smul (fun t ↦ e.val t) fun g ↦ a g • Φ (g, 1)
+
+/-- `integral_toFunction_tmul_smul` for a measure on `G` which need not be s-finite, but is finite
+on the support of `a`, for instance a Haar measure. -/
+theorem integral_toFunction_tmul_smul_of_measure_ne_top [OpensMeasurableSpace G] {μ : Measure G}
+    {a : LieTestFunction I G} (hμ : μ (tsupport a) ≠ ⊤) (e : compactlySupported ℂ Gf ℂ)
+    {Φ : G × Gf → V} (hΦ : ∀ g, ∀ u ∈ support e.val, Φ (g, u) = Φ (g, 1)) :
+    ∫ p, toFunction I G Gf (a ⊗ₜ[ℂ] e) p • Φ p ∂μ.prod m =
+      (∫ t, e.val t ∂m) • ∫ g, a g • Φ (g, 1) ∂μ := by
+  have ha {g : G} (hg : g ∉ tsupport a) : a g = 0 := image_eq_zero_of_notMem_tsupport hg
+  have : IsFiniteMeasure (μ.restrict (tsupport a)) := isFiniteMeasure_restrict.2 hμ
+  have h := integral_toFunction_tmul_smul (m := m) (μ.restrict (tsupport a)) a e hΦ
+  rw [Measure.restrict_prod_eq_prod_univ_of_measurableSet _ _ (isClosed_tsupport a).measurableSet,
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun p hp ↦ by
+      rw [toFunction_tmul, ha fun hp' ↦ hp ⟨hp', trivial⟩, zero_mul, zero_smul],
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun g hg ↦ by rw [ha hg, zero_smul]] at h
+  exact h
+
+end Integral
+
 /-! ### The test functions `a ⊗ e_J` -/
 
 section LevelTestFunction
@@ -197,20 +246,11 @@ theorem integral_levelTestFunction_smul [IsTopologicalGroup Gf] [T2Space Gf] [Me
     (hm : IsUnit (HaarMeasureWithValues.ofMeasureRCLike ℂ m (J.toCompactOpens hJ)))
     (a : LieTestFunction I G) {Φ : G × Gf → V} (hΦ : ∀ g, ∀ u ∈ J, Φ (g, u) = Φ (g, 1)) :
     ∫ p, toFunction I G Gf (levelTestFunction hm a) p • Φ p ∂μ.prod m = ∫ g, a g • Φ (g, 1) ∂μ := by
-  set e := (HeckeAlgebra.normalizedIndicator _ J hJ hm).toCompactlySupported
-  have he : ∫ t, (e : LocallyConstant Gf ℂ) t ∂m = 1 := by
-    rw [← HaarMeasureWithValues.integral_ofMeasureRCLike]
-    exact HeckeAlgebra.integral_normalizedIndicator hm
-  have hpt (p : Gf × G) : toFunction I G Gf (levelTestFunction hm a) p.swap • Φ p.swap =
-      (e : LocallyConstant Gf ℂ) p.1 • a p.2 • Φ (p.2, 1) := by
-    rw [toFunction_levelTestFunction, mul_comm, mul_smul, Prod.fst_swap, Prod.snd_swap]
-    by_cases hp : p.1 ∈ J
-    · rw [← hΦ _ _ hp, Prod.swap]
-    · simp [e, hp]
-  rw [← integral_prod_swap]
-  simp_rw [hpt]
-  rw [integral_prod_smul (fun t ↦ (e : LocallyConstant Gf ℂ) t) (fun g ↦ a g • Φ (g, 1)), he,
+  rw [levelTestFunction_eq_tmul, integral_toFunction_tmul_smul μ a _ fun g u hu ↦ hΦ g u ?_,
+    ← HaarMeasureWithValues.integral_ofMeasureRCLike, HeckeAlgebra.integral_normalizedIndicator,
     one_smul]
+  by_contra h
+  exact hu (by simp [h])
 
 end LevelTestFunction
 

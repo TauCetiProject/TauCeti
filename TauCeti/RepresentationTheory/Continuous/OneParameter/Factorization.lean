@@ -13,16 +13,15 @@ import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Distribution.DixmierMalliavin.Flow
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
+import TauCeti.Geometry.Lie.Exponential.Derivative.Criterion
 import TauCeti.RepresentationTheory.Continuous.SmoothOrbit
-import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Complete
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Slope
-import TauCeti.RepresentationTheory.Continuous.OneParameter.StrongContinuity
 
 /-!
 # Factorization of smooth vectors along a one-parameter subgroup
 
-Let `π` be a strongly continuous representation of a Lie group `G` on a Banach space and `X` an
+Let `π` be a representation of a Lie group `G` by continuous operators on a Banach space and `X` an
 element of the Lie algebra. For every `ε > 0`, each smooth vector `v` can be written as
 `π_X(g) η - π_X(h) v`, where `π_X(g) = ∫ g(t) π(exp (t X)) dt`, the functions `g` and `h` are smooth
 with support in `[0, ε]`, and `η` is again a smooth vector for the whole group.
@@ -89,15 +88,11 @@ theorem exists_forall_apply_eq_integral_mulInvariantExp_smul_sub
         T v = (∫ t, g t • T (π (mulInvariantExp (I := I) (t • X)) η)) -
           ∫ t, h t • T (π (mulInvariantExp (I := I) (t • X)) v) := by
   intro _
-  have : BaireSpace V := baireSpace_of_complete_isUniformAddGroup
   obtain ⟨p, hp⟩ := PolynormableSpace.exists_withSeminorms_nat ℝ V
   -- The operators `π(exp (t X))` are real linear, and the limits define a linear map `A`.
   let U (t : ℝ) : V →L[ℝ] V := (π (mulInvariantExp (I := I) (t • X)) : V →+ V).toRealLinearMap
     (π _).continuous
   have hU (t : ℝ) (w : V) : U t w = π (mulInvariantExp (I := I) (t • X)) w := by simp [U]
-  have hUc : Continuous fun q : ℝ × V ↦ U q.1 q.2 := by
-    simpa only [hU] using continuous_uncurry_mulInvariantExp_smul fun w ↦
-      continuous_apply_mulInvariantExp_smul (hX w).choose_spec
   choose A₀ hA₀ using hX
   let A : V →ₗ[ℝ] V := linearMapOfTendsto A₀
     (fun t : ℝ ↦ t⁻¹ • ((U t).toLinearMap - LinearMap.id))
@@ -106,30 +101,30 @@ theorem exists_forall_apply_eq_integral_mulInvariantExp_smul_sub
   obtain ⟨g, h, η, hg, hh, hgs, hhs, key⟩ :=
     hp.exists_forall_eq_integral_sub_integral.{u} A v hε
   refine ⟨g, h, η, hg, hh, hgs, hhs, fun {F} _ _ _ T ↦ ?_⟩
-  have := key (fun t ↦ (T ∘L U t).toLinearMap) (T.continuous.comp hUc) fun w t ↦ ?_
+  have := key (fun t ↦ T ∘L U t) fun w t ↦ ?_
   · simpa [hU, mulInvariantExp_zero] using this
   · have h0 := hasDerivAt_comp_orbit (hA w ▸ hA₀ w) T (mulInvariantExp (I := I) (t • X))
-    rw [← sub_self t] at h0
-    refine (h0.comp_sub_const t t).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
-    simp [hU, ← mulInvariantExp_add_smul]
+    simpa [hU] using hasDerivAt_comp_mul_mulInvariantExp_smul_of_zero (f := fun g ↦ T (π g w))
+      (g := 1) (by simpa using h0)
 
 end Frechet
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
-  [NormedAlgebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 V] {π : ContRepresentation 𝕜 G V}
+  {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] [NormedAlgebra ℝ 𝕜]
+  [IsScalarTower ℝ 𝕜 V] {π : ContRepresentation 𝕜 G V}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+  ContMDiffMul.boundarylessManifold
 
-/-- **Factorization of a smooth vector along a one-parameter subgroup.** Let `π` be a strongly
-continuous representation of a Lie group on a Banach space, `v` a smooth vector, `X` an element of
-the Lie algebra and `ε > 0`. There are smooth functions `g`, `h` supported in `[0, ε]` and a smooth
+/-- **Factorization of a smooth vector along a one-parameter subgroup.** Let `π` be a representation
+of a Lie group by continuous operators on a Banach space, `v` a smooth vector, `X` an element of the
+Lie algebra and `ε > 0`. There are smooth functions `g`, `h` supported in `[0, ε]` and a smooth
 vector `η` such that `v = ∫ g(t) π(exp (t X)) η dt - ∫ h(t) π(exp (t X)) v dt`. -/
-theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (hπ : ∀ v, Continuous fun g ↦ π g v)
-    (X : LeftInvariantDerivation I G) (v : lieSmoothVectors I π) {ε : ℝ} (hε : 0 < ε) :
+theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (X : LeftInvariantDerivation I G)
+    (v : lieSmoothVectors I π) {ε : ℝ} (hε : 0 < ε) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     ∃ (g h : ℝ → ℝ) (η : lieSmoothVectors I π), ContDiff ℝ ∞ g ∧ ContDiff ℝ ∞ h ∧
       tsupport g ⊆ Icc 0 ε ∧ tsupport h ⊆ Icc 0 ε ∧
@@ -139,7 +134,7 @@ theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (hπ : ∀ v, Conti
   have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation (BoundarylessManifold.isInteriorPoint (I := I))
   let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
-  have : CompleteSpace (LieSmoothSpace I π b) := LieSmoothSpace.completeSpace_basis hπ b
+  have : CompleteSpace (LieSmoothSpace I π b) := LieSmoothSpace.completeSpace_basis b
   -- Apply the theorem for Fréchet spaces to the space of smooth vectors.
   have hX := LieSmoothSpace.tendsto_slope_contRepresentation (π := π) b.span_eq X
   simp only [lieExp_smul_eq_mulInvariantExp] at hX ⊢

@@ -25,6 +25,8 @@ behaviour along one-parameter subgroups is known at first.
 
 ## Main results
 
+* `TauCeti.hasDerivAt_comp_mul_mulInvariantExp_smul_of_zero`: a derivative along an exponential line
+  starting at a point of the line is the derivative along the line at that point.
 * `TauCeti.mdifferentiableAt_of_hasDerivAt_mul_mulInvariantExp`: the criterion.
 -/
 
@@ -45,6 +47,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
   ContMDiffMul.boundarylessManifold
 
+omit [FiniteDimensional ℝ E] [T2Space G] in
+/-- **Shifting the time along an exponential line.** If `s ↦ f (g * exp (t • X) * exp (s • X))` has
+derivative `d` at `0`, then `s ↦ f (g * exp (s • X))` has derivative `d` at `t`. -/
+theorem hasDerivAt_comp_mul_mulInvariantExp_smul_of_zero [CompleteSpace E] {X : GroupLieAlgebra I G}
+    {t : ℝ} {d : F}
+    (h : let _ : T2Space G := I.t2Space_of_lieGroup ∞
+      HasDerivAt (fun s : ℝ ↦
+        f (g * mulInvariantExp (I := I) (t • X) * mulInvariantExp (I := I) (s • X))) d 0) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    HasDerivAt (fun s : ℝ ↦ f (g * mulInvariantExp (I := I) (s • X))) d t := by
+  intro _
+  rw [← sub_self t] at h
+  refine (h.comp_sub_const t t).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
+  simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
+
 /-- The mean value inequality along the exponential line of `X`: if the derivatives of `f` along
 exponential lines differ on this line by at most `δ` from those at `g` in the directions of a basis,
 the linear approximation has an error of at most `δ` times the sum of the coordinates of `X`. -/
@@ -59,11 +76,8 @@ private theorem norm_sub_sub_le {ι : Type*} [Fintype ι]
   let φ (t : ℝ) : F := f (g * mulInvariantExp (I := I) (t • X)) - t • f' g X
   have hφ (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       HasDerivAt φ (f' (g * mulInvariantExp (I := I) (t • X)) X - f' g X) t := by
-    have h := hf t ht
-    rw [← sub_self t] at h
-    refine ((h.comp_sub_const t t).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)).sub ?_
-    · simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
-    · simpa using (hasDerivAt_id t).smul_const (f' g X)
+    refine (hasDerivAt_comp_mul_mulInvariantExp_smul_of_zero (hf t ht)).sub ?_
+    simpa using (hasDerivAt_id t).smul_const (f' g X)
   have hbound (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       ‖f' (g * mulInvariantExp (I := I) (t • X)) X - f' g X‖ ≤ δ * ∑ j, ‖b.repr X j‖ := by
     have h := b.norm_apply_le_mul_sum_norm_repr

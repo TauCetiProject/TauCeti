@@ -10,7 +10,6 @@ public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.Interior
 import Mathlib.Topology.Instances.RealVectorSpace
-import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Geometry.Lie.Exponential.Product.Coordinates
@@ -22,22 +21,23 @@ import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 # Strong continuity from continuity along one-parameter subgroups
 
 Let `π` be a representation of a real Lie group `G` by continuous linear operators on a barrelled
-space `V`, for instance a Fréchet space. If `t ↦ π(exp (t X)) v` is continuous for all `v` in `V`
-and all `X` in a set spanning the Lie algebra, then `π` is strongly continuous: every orbit map
+space `V`, for instance a Fréchet space. If `t ↦ π(exp (t X)) v` is continuous at `0` for all `v` in
+`V` and all `X` in a set spanning the Lie algebra, then `π` is strongly continuous: every orbit map
 `g ↦ π(g) v` is continuous. The hypothesis holds if the difference quotients
 `t⁻¹ (π(exp (t X)) v - v)` converge.
 
-Indeed, by the Banach–Steinhaus theorem `(t, v) ↦ π(exp (t X)) v` is jointly continuous, and so
-`t ↦ π(exp (t₁ X₁) ⋯ exp (tₙ Xₙ)) v` is continuous for a basis `X₁, …, Xₙ` of the Lie algebra. The
-product of the exponentials is a local homeomorphism at `0`.
+Indeed `t ↦ π(exp (t X)) v` is then continuous at every `t`. By the Banach–Steinhaus theorem
+`(t, v) ↦ π(exp (t X)) v` is jointly continuous, and so `t ↦ π(exp (t₁ X₁) ⋯ exp (tₙ Xₙ)) v` is
+continuous for a basis `X₁, …, Xₙ` of the Lie algebra. The product of the exponentials is a local
+homeomorphism at `0`.
 
 ## Main results
 
-* `ContRepresentation.continuous_apply_mulInvariantExp_smul`: continuity along a one-parameter
-  subgroup of the orbit of a vector differentiable at `0`.
+* `ContRepresentation.continuous_apply_mulInvariantExp_smul`: continuity of `t ↦ π(exp (t X)) v`
+  from continuity at `0`.
 * `ContRepresentation.continuous_uncurry_mulInvariantExp_smul`: joint continuity of
-  `(t, v) ↦ π(exp (t X)) v` from continuity in `t`.
-* `ContRepresentation.continuous_apply_of_forall_continuous_mulInvariantExp_smul`: strong
+  `(t, v) ↦ π(exp (t X)) v` from continuity in `t` at `0`.
+* `ContRepresentation.continuous_apply_of_forall_continuousAt_mulInvariantExp_smul`: strong
   continuity.
 -/
 
@@ -57,32 +57,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
   ContMDiffMul.boundarylessManifold
 
-/-- If the difference quotients `t⁻¹ (π(exp (t X)) v - v)` converge, then `t ↦ π(exp (t X)) v` is
-continuous. -/
-theorem continuous_apply_mulInvariantExp_smul [CompleteSpace E] {X : GroupLieAlgebra I G} {v w : V}
+omit [Module ℝ V] [ContinuousSMul ℝ V] in
+/-- If `t ↦ π(exp (t X)) v` is continuous at `0`, it is continuous. -/
+theorem continuous_apply_mulInvariantExp_smul [CompleteSpace E] {X : GroupLieAlgebra I G} {v : V}
     (h : let _ : T2Space G := I.t2Space_of_lieGroup ∞
-      Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v)) (𝓝[≠] 0) (𝓝 w)) :
+      ContinuousAt (fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v) 0) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     Continuous fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v := by
   intro _
-  have h₀ := continuousAt_of_tendsto_slope (c := fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v)
-    (t := 0) (c' := w) (by simpa [slope_fun_def, mulInvariantExp_zero] using h)
   -- Restrict `π` to the one-parameter subgroup of `X`.
   let ρ := π.restrict (mulInvariantOneParameterSubgroup X).toMonoidHom
   have hρ (t : Multiplicative ℝ) : ρ t v = π (mulInvariantExp (I := I) (t.toAdd • X)) v := by
     rw [← mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul, ofAdd_toAdd]
     exact restrict_apply_apply ..
   have hcont : Continuous fun t ↦ ρ t v := continuous_apply_of_continuousAt <| by
-    simpa only [hρ, Function.comp_def] using ContinuousAt.comp (x := (1 : Multiplicative ℝ)) h₀
-      continuous_toAdd.continuousAt
+    simpa only [hρ, Function.comp_def] using
+      h.comp_of_eq continuous_toAdd.continuousAt toAdd_one
   simpa only [hρ, Function.comp_def, toAdd_ofAdd] using hcont.comp continuous_ofAdd
 
-/-- If `t ↦ π(exp (t X)) v` is continuous for every vector `v` of a barrelled space, then
+/-- If `t ↦ π(exp (t X)) v` is continuous at `0` for every vector `v` of a barrelled space, then
 `(t, v) ↦ π(exp (t X)) v` is jointly continuous, by the Banach–Steinhaus theorem. -/
 theorem continuous_uncurry_mulInvariantExp_smul [CompleteSpace E] [BarrelledSpace ℝ V]
     [LocallyConvexSpace ℝ V] [T2Space V] {X : GroupLieAlgebra I G}
     (hX : let _ : T2Space G := I.t2Space_of_lieGroup ∞
-      ∀ v, Continuous fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v) :
+      ∀ v, ContinuousAt (fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v) 0) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     Continuous fun q : ℝ × V ↦ π (mulInvariantExp (I := I) (q.1 • X)) q.2 := by
   intro _
@@ -90,18 +88,19 @@ theorem continuous_uncurry_mulInvariantExp_smul [CompleteSpace E] [BarrelledSpac
     (π _).continuous
   have hU (t : ℝ) (v : V) : U t v = π (mulInvariantExp (I := I) (t • X)) v := by simp [U]
   have := ContinuousLinearMap.continuous_uncurry_of_barrelledSpace (T := U) fun v ↦ by
-    simpa only [hU] using hX v
+    simpa only [hU] using continuous_apply_mulInvariantExp_smul (hX v)
   simpa only [hU] using this
 
 /-- **Strong continuity from continuity along one-parameter subgroups.** Let `π` be a
 representation of a Lie group on a Hausdorff barrelled space by continuous linear operators. If
-`t ↦ π(exp (t X)) v` is continuous for all vectors `v` and all `X` in a set spanning the Lie
+`t ↦ π(exp (t X)) v` is continuous at `0` for all vectors `v` and all `X` in a set spanning the Lie
 algebra, then all orbit maps are continuous. -/
-theorem continuous_apply_of_forall_continuous_mulInvariantExp_smul [FiniteDimensional ℝ E]
+theorem continuous_apply_of_forall_continuousAt_mulInvariantExp_smul [FiniteDimensional ℝ E]
     [BarrelledSpace ℝ V] [LocallyConvexSpace ℝ V] [T2Space V]
     {S : Set (GroupLieAlgebra I G)} (hS : Submodule.span ℝ S = ⊤)
     (hX : let _ : T2Space G := I.t2Space_of_lieGroup ∞
-      ∀ (v : V), ∀ X ∈ S, Continuous fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v) (v : V) :
+      ∀ (v : V), ∀ X ∈ S, ContinuousAt (fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v) 0)
+    (v : V) :
     Continuous fun g ↦ π g v := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞

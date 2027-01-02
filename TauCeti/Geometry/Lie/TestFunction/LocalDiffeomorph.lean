@@ -135,7 +135,8 @@ theorem LieTestFunction.exists_forall_integral_smul_eq_of_isLocalDiffeomorphAt
     rintro _ ⟨x, hx, rfl⟩
     obtain ⟨t, ht, rfl⟩ := ha hx
     exact ⟨t, ht, (hΨ (hφs ht)).symm⟩
-  · refine (integral_extendByZero_smul U.toOpens μ a f).trans ((hint fun x ↦ f x).trans ?_)
+  · refine (integral_extendByZero_smul U.toOpens U.isOpen.measurableSet μ a f).trans
+      ((hint fun x ↦ f x).trans ?_)
     refine integral_congr_ae (.of_forall fun t ↦ ?_)
     by_cases ht : t ∈ tsupport φ
     · simp only [hΨ (hφs ht)]

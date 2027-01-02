@@ -74,7 +74,9 @@ theorem isGFinite_contRepresentation_iff (hX : Submodule.span ℝ (Set.range X) 
 
 end IsGFinite
 
-variable [I.Boundaryless] [CompactSpace G] [CompleteSpace V] {𝕜 : Type*} [RCLike 𝕜]
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+variable [CompactSpace G] [CompleteSpace V] {𝕜 : Type*} [RCLike 𝕜]
   [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] {π : ContRepresentation 𝕜 G V}
 
 /-- **The `G`-finite vectors are dense in the smooth topology.** For a strongly continuous
@@ -84,7 +86,7 @@ theorem dense_gFiniteSubmodule (hπ : ∀ v, Continuous fun g ↦ π g v)
     (hX : Submodule.span ℝ (Set.range X) = ⊤) :
     Dense ((contRepresentation I π X hX).toRepresentation.gFiniteSubmodule :
       Set (LieSmoothSpace I π X)) := by
-  have := completeSpace hπ hX
+  have := completeSpace (π := π) hX
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   exact dense_gFiniteSubmodule_of_locallyConvexSpace _ (continuous_contRepresentation_apply hπ hX)
 

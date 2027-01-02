@@ -66,7 +66,7 @@ namespace ContRepresentation
 open TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
@@ -75,6 +75,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+  ContMDiffMul.boundarylessManifold
 
 namespace LieSmoothSpace
 
@@ -83,11 +84,11 @@ integrated operator `π(f)` of the smooth vectors applied to `v` is `π(f) v` in
 @[simp]
 theorem toSmooth_locallyConvexIntegratedOperator_apply (hπ : ∀ v, Continuous fun g ↦ π g v)
     (hX : Submodule.span ℝ (Set.range X) = ⊤) (f : C(G, 𝕜)) (v : LieSmoothSpace I π X) :
-    haveI := completeSpace hπ hX
+    haveI := completeSpace (π := π) hX
     ((locallyConvexIntegratedOperator (contRepresentation I π X hX)
         (continuous_contRepresentation hπ hX) f v).toSmooth : V) =
       locallyConvexIntegratedOperator π (continuous_apply_prod hπ) f v.toSmooth := by
-  have := completeSpace hπ hX
+  have := completeSpace (π := π) hX
   rw [← inclusion_apply, ← inclusion_apply]
   exact apply_locallyConvexIntegratedOperator_apply π (continuous_apply_prod hπ) _
     (continuous_contRepresentation hπ hX) (inclusion I π X) (fun g w ↦ by simp) f v
@@ -100,7 +101,7 @@ theorem isLieSmoothVector_locallyConvexIntegratedOperator_apply
   have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
-  have := completeSpace hπ b.span_eq
+  have := completeSpace (π := π) b.span_eq
   let w : LieSmoothSpace I π b := ofSmooth ⟨v, (mem_lieSmoothVectors I π).2 hv⟩
   have h := (mem_lieSmoothVectors I π).1
     (locallyConvexIntegratedOperator _ (continuous_contRepresentation hπ b.span_eq) f
@@ -118,7 +119,7 @@ closed field (`isotypicProjector_idempotent`). -/
 def isotypicProjector (hπ : ∀ v, Continuous fun g ↦ π g v)
     (hX : Submodule.span ℝ (Set.range X) = ⊤) (σ : ContRepresentation 𝕜 G W) (hσ : Continuous σ) :
     ContIntertwiningMap (contRepresentation I π X hX) (contRepresentation I π X hX) :=
-  have := completeSpace hπ hX
+  have := completeSpace (π := π) hX
   locallyConvexIsotypicProjector _ (continuous_contRepresentation hπ hX) σ hσ
 
 /-- The isotypic projector on the smooth vectors is the locally convex isotypic projector of the
@@ -126,7 +127,7 @@ representation `contRepresentation I π X hX`. -/
 theorem isotypicProjector_def (hπ : ∀ v, Continuous fun g ↦ π g v)
     (hX : Submodule.span ℝ (Set.range X) = ⊤) (σ : ContRepresentation 𝕜 G W) (hσ : Continuous σ) :
     isotypicProjector π X hπ hX σ hσ =
-      haveI := completeSpace hπ hX
+      haveI := completeSpace (π := π) hX
       locallyConvexIsotypicProjector _ (continuous_contRepresentation hπ hX) σ hσ :=
   (rfl)
 
@@ -138,7 +139,7 @@ theorem toSmooth_isotypicProjector_apply (hπ : ∀ v, Continuous fun g ↦ π g
     (v : LieSmoothSpace I π X) :
     ((isotypicProjector π X hπ hX σ hσ v).toSmooth : V) =
       locallyConvexIsotypicProjector π (continuous_apply_prod hπ) σ hσ v.toSmooth := by
-  have := completeSpace hπ hX
+  have := completeSpace (π := π) hX
   rw [isotypicProjector_def, locallyConvexIsotypicProjector_apply,
     locallyConvexIsotypicProjector_apply]
   exact toSmooth_locallyConvexIntegratedOperator_apply hπ hX _ v
@@ -160,7 +161,7 @@ theorem isotypicProjector_idempotent [IsAlgClosed 𝕜] (hπ : ∀ v, Continuous
     (hirr : Representation.IsIrreducible σ.toRepresentation) :
     (isotypicProjector π X hπ hX σ hσ).comp (isotypicProjector π X hπ hX σ hσ) =
       isotypicProjector π X hπ hX σ hσ := by
-  have := completeSpace hπ hX
+  have := completeSpace (π := π) hX
   exact locallyConvexIsotypicProjector_idempotent _ _ σ hσ hirr
 
 /-- Pointwise idempotence of the isotypic projector on the smooth vectors: `e_σ (e_σ v) = e_σ v`

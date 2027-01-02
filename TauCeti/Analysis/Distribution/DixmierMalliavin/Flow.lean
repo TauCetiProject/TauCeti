@@ -11,7 +11,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Distribution.DixmierMalliavin.Parametrix
+import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.LocallyConvex.SmallProduct
+import TauCeti.Topology.Algebra.Group.Baire
 
 /-!
 # Factorization along a flow with a given generator
@@ -22,9 +24,9 @@ endomorphism of `W` and `v : W`. For every `ε > 0` there are smooth functions `
 
 `L 0 v = ∫ g(t) L t η dt - ∫ h(t) L t v dt`
 
-for every jointly continuous family of linear maps `L t : W → F` to a Banach space whose derivative
-in `t` is `L t ∘ A`. For instance `L t = T ∘ exp (t A)` with a continuous linear map `T`. The data
-`g`, `h` and `η` do not depend on `L`.
+for every family of continuous linear maps `L t : W → F` to a Banach space whose derivative in `t`
+is `L t ∘ A`, for instance `L t = T ∘ exp (t A)` with a continuous linear map `T`. Such a family is
+jointly continuous by the Banach–Steinhaus theorem. The data `g`, `h` and `η` do not depend on `L`.
 
 This is the one-variable step of the Dixmier–Malliavin theorem. The vector `η` is the limit of the
 products `∏_{j < n} (1 - b j A) A² v` for small coefficients `b j`.
@@ -52,7 +54,8 @@ variable {W : Type*} [AddCommGroup W] [Module ℝ W]
 
 section Flow
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {A : W →ₗ[ℝ] W} {L : ℝ → W →ₗ[ℝ] F}
+variable [TopologicalSpace W] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {A : W →ₗ[ℝ] W}
+  {L : ℝ → W →L[ℝ] F}
   (hd : ∀ w t, HasDerivAt (fun s ↦ L s w) (L t (A w)) t)
 include hd
 
@@ -74,23 +77,28 @@ end Flow
 /-- **Factorization along a flow with generator `A`.** Let `W` be a complete space whose topology is
 given by a sequence of seminorms, `A` a linear endomorphism of `W`, not assumed continuous, `v : W`
 and `ε > 0`. There are smooth functions `g`, `h` supported in `[0, ε]` and a vector `η` such that
-`L 0 v = ∫ g(t) L t η dt - ∫ h(t) L t v dt` for every jointly continuous family of linear maps `L t`
-to a Banach space with `d/dt L t w = L t (A w)`. -/
+`L 0 v = ∫ g(t) L t η dt - ∫ h(t) L t v dt` for every family of continuous linear maps `L t` to a
+Banach space with `d/dt L t w = L t (A w)`. -/
 theorem _root_.WithSeminorms.exists_forall_eq_integral_sub_integral [UniformSpace W]
     [IsUniformAddGroup W] [CompleteSpace W] {p : SeminormFamily ℝ W ℕ} (hp : WithSeminorms p)
     (A : W →ₗ[ℝ] W) (v : W) {ε : ℝ} (hε : 0 < ε) :
     ∃ (g h : ℝ → ℝ) (η : W), ContDiff ℝ ∞ g ∧ ContDiff ℝ ∞ h ∧
       tsupport g ⊆ Icc 0 ε ∧ tsupport h ⊆ Icc 0 ε ∧
       ∀ {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-        (L : ℝ → W →ₗ[ℝ] F), Continuous (fun q : ℝ × W ↦ L q.1 q.2) →
-        (∀ w t, HasDerivAt (fun s ↦ L s w) (L t (A w)) t) →
+        (L : ℝ → W →L[ℝ] F), (∀ w t, HasDerivAt (fun s ↦ L s w) (L t (A w)) t) →
         L 0 v = (∫ t, g t • L t η) - ∫ t, h t • L t v := by
   obtain ⟨τ, hτ, hconv⟩ := hp.exists_pos_forall_exists_tendsto_of_eq_sub_smul A (A (A v))
   obtain ⟨β, g, h, hβ, hg, hh, hgs, hhs, hmain⟩ := exists_parametrix.{u} hε hτ
   let w : ℕ → W := fun n ↦ Nat.rec (A (A v)) (fun n u ↦ u - β n • A u) n
   obtain ⟨η, hη⟩ := hconv β w
     (fun n ↦ by rw [Real.norm_of_nonneg (hβ n).1.le]; exact (hβ n).2) rfl fun _ ↦ rfl
-  refine ⟨g, h, η, hg, hh, hgs, hhs, fun {F} _ _ _ L hc hd ↦ ?_⟩
+  refine ⟨g, h, η, hg, hh, hgs, hhs, fun {F} _ _ _ L hd ↦ ?_⟩
+  have : FirstCountableTopology W := hp.firstCountableTopology
+  have : ContinuousSMul ℝ W := hp.continuousSMul
+  have : BaireSpace W := baireSpace_of_complete_isUniformAddGroup
+  have hc : Continuous fun q : ℝ × W ↦ L q.1 q.2 :=
+    ContinuousLinearMap.continuous_uncurry_of_barrelledSpace fun w ↦
+      continuous_iff_continuousAt.2 fun t ↦ (hd w t).continuousAt
   have hprod := prodOneSubSmulDeriv_flow hd β v (w := w) rfl fun _ ↦ rfl
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := ε)).prod hη.isCompact_insert_range
     |>.exists_bound_of_continuousOn hc.continuousOn

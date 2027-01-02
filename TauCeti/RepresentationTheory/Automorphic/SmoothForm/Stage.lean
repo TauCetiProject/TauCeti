@@ -114,7 +114,7 @@ theorem isClosed_smoothAutomorphicStage :
 
 /-- **The stage is complete** if the level is open. Its topology is locally convex and metrizable,
 as a subspace of `UniformGrowthStage I H Γ J N`, so it is a Fréchet space. -/
-theorem completeSpace_smoothAutomorphicStage [FiniteDimensional ℝ E] [I.Boundaryless]
+theorem completeSpace_smoothAutomorphicStage [FiniteDimensional ℝ E]
     (hJ : IsOpen (J : Set D)) : CompleteSpace (smoothAutomorphicStage I H Γ J N 𝔞) := by
   have := completeSpace (H := H) (Γ := Γ) (N := N) (I := I) hJ
   exact isClosed_smoothAutomorphicStage.completeSpace_coe

@@ -98,15 +98,15 @@ theorem extendByZero_injective : Injective (extendByZero (I := I) U) :=
 
 /-- Integrating a function on `G` against the extension by zero of `a` is integrating its
 restriction to `U` against `a`, for the restriction of the measure to `U`. -/
-theorem integral_extendByZero_smul [MeasurableSpace G] [OpensMeasurableSpace G]
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] (μ : Measure G) (a : LieTestFunction I U)
-    (f : G → V) :
+theorem integral_extendByZero_smul [MeasurableSpace G] (hU : MeasurableSet (U : Set G))
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [SMulWithZero ℂ V] (μ : Measure G)
+    (a : LieTestFunction I U) (f : G → V) :
     ∫ x, extendByZero U a x • f x ∂μ = ∫ x : U, a x • f x ∂μ.comap (↑) := by
   have h (x : U) : a x • f x = extendByZero U a x • f x := by rw [extendByZero_apply_coe]
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := U) fun x hx ↦ by
     rw [extendByZero_apply_of_notMem U a hx, zero_smul]]
   simp only [h]
-  exact (integral_subtype_comap U.isOpen.measurableSet fun x ↦ extendByZero U a x • f x).symm
+  exact (integral_subtype_comap hU fun x ↦ extendByZero U a x • f x).symm
 
 end ExtendByZero
 

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Interior
 public import TauCeti.Geometry.Lie.TestFunction.Basic
 public import TauCeti.MeasureTheory.Integral.LocallyConvex.CompactSupport
 public import TauCeti.RepresentationTheory.Continuous.Integrated.Garding
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.Exponential.Product.Coordinates
@@ -30,8 +31,8 @@ Let `π` be a representation of a real Lie group `G` by continuous linear operat
 Fréchet space `V` such that every vector is differentiable: the difference quotients
 `t⁻¹ (π(exp (t X)) v - v)` converge for all `v` in `V` and all `X` in a set spanning the Lie
 algebra. Strong continuity follows
-(`ContRepresentation.continuous_apply_of_forall_continuous_mulInvariantExp_smul`). For instance, `V`
-may be the space of smooth vectors of a representation on a Banach space. Then every vector is a
+(`ContRepresentation.continuous_apply_of_forall_continuousAt_mulInvariantExp_smul`). For instance,
+`V` may be the space of smooth vectors of a representation on a Banach space. Then every vector is a
 finite sum
 
 `v = ∑ i, π(aᵢ) wᵢ`, where `π(a) w = ∫ a(g) π(g) w dμ(g)`,
@@ -220,8 +221,9 @@ theorem exists_eq_sum_compactSupportIntegral_smul (μ : Measure G) [μ.IsHaarMea
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : SeparatingDual ℂ V := inferInstance
   have : BaireSpace V := baireSpace_of_complete_isUniformAddGroup
-  have hπ := continuous_apply_of_forall_continuous_mulInvariantExp_smul hS fun v X hXS ↦
-    continuous_apply_mulInvariantExp_smul (hX v X hXS).choose_spec
+  have hπ := continuous_apply_of_forall_continuousAt_mulInvariantExp_smul hS fun v X hXS ↦
+    continuousAt_of_tendsto_slope <| by
+      simpa [slope_fun_def, mulInvariantExp_zero] using (hX v X hXS).choose_spec
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := instFiniteDimensionalTangentSpace
   obtain ⟨b, hb⟩ := (Module.finBasis ℝ (GroupLieAlgebra I G)).exists_forall_mem_of_span_eq_top hS
   let c i (t : ℝ) : G := mulInvariantExp (I := I) (t • b i)
@@ -285,7 +287,7 @@ theorem exists_forall_apply_eq_sum_integral_smul (μ : Measure G) [μ.IsHaarMeas
 
 section Banach
 
-variable [I.Boundaryless] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
   {π : ContRepresentation ℂ G V} (hπ : ∀ v, Continuous fun g ↦ π g v)
 
 /-- **The Dixmier–Malliavin theorem for smooth vectors.** Let `π` be a strongly continuous
@@ -300,7 +302,7 @@ theorem exists_eq_sum_lieIntegratedOperator (μ : Measure G) [μ.IsHaarMeasure] 
   have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation (BoundarylessManifold.isInteriorPoint (I := I))
   let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
-  have : CompleteSpace (LieSmoothSpace I π b) := LieSmoothSpace.completeSpace_basis hπ b
+  have : CompleteSpace (LieSmoothSpace I π b) := LieSmoothSpace.completeSpace_basis b
   let e := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   obtain ⟨n, a, w, ha, h⟩ := exists_forall_apply_eq_sum_integral_smul
