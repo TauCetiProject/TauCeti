@@ -27,6 +27,8 @@ lattice transport lemmas for `TwoSidedIdeal.op` and `TwoSidedIdeal.unop`.
   surjective nonunital ring homomorphism `f`, the pushforward ideal `TwoSidedIdeal.map f I` has
   underlying set `f '' I`.
 * `TwoSidedIdeal.map_span`: mapping a two-sided span gives the span of the image.
+* `TwoSidedIdeal.asIdeal_span_le_iff`: a two-sided ideal contains a two-sided span
+  exactly when it contains its generators.
 * `TwoSidedIdeal.map_map_eq_span_image`: successive maps give the span of the composite image.
 * `TwoSidedIdeal.asIdeal_map_of_surjective`: mapping a two-sided ideal along a surjective
   ring homomorphism agrees with mapping its underlying ideal.
@@ -182,12 +184,17 @@ theorem coe_asIdealLinearEquiv_symm_apply (J : TwoSidedIdeal A) (x : J.asIdeal) 
 
 end Ring
 
+/-- A two-sided ideal contains a two-sided span exactly when it contains the generating set. -/
+theorem asIdeal_span_le_iff {A : Type*} [Ring A] {s : Set A} {I : Ideal A}
+    [I.IsTwoSided] : (span s).asIdeal ≤ I ↔ s ⊆ I := by
+  simpa only [Ideal.asIdeal_toTwoSided, Ideal.coe_toTwoSided] using
+    (asIdeal_le_asIdeal (I := span s) (J := I.toTwoSided)).trans span_le
+
 /-- A two-sided ideal contains the two-sided span of a singleton exactly when it contains
 the generator. -/
 theorem asIdeal_span_singleton_le_iff {A : Type*} [Ring A] {e : A} {I : Ideal A}
-    [I.IsTwoSided] : (span {e}).asIdeal ≤ I ↔ e ∈ I := by
-  rw [← Ideal.asIdeal_toTwoSided I, asIdeal_le_asIdeal, span_le]
-  simp
+    [I.IsTwoSided] : (span {e}).asIdeal ≤ I ↔ e ∈ I :=
+  asIdeal_span_le_iff.trans Set.singleton_subset_iff
 
 /-- Mapping a two-sided ideal along a surjective ring homomorphism agrees with mapping its
 underlying left ideal. -/

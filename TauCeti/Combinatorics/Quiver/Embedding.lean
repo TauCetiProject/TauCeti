@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Quiver.Prefunctor
+public import Mathlib.Combinatorics.Quiver.Covering
+import Mathlib.Data.Sigma.Basic
 
 /-!
 # Embeddings of quivers
@@ -47,6 +48,20 @@ theorem ext {ψ : QuiverEmbedding Q' Q} (h_obj : ∀ u, φ.obj u = ψ.obj u)
   cases ψ
   congr
   exact Prefunctor.ext h_obj h_map
+
+/-- An embedding is injective on outgoing arrows, including their targets. -/
+theorem star_injective (i : Q') : Function.Injective (φ.toPrefunctor.star i) := by
+  have h : φ.toPrefunctor.star i = Sigma.map (β₁ := fun j : Q' => i ⟶ j)
+      (β₂ := fun j : Q => φ.obj i ⟶ j) φ.obj (fun _ => φ.map) := by rfl
+  rw [h]
+  exact φ.obj_injective.sigma_map fun _ => φ.map_injective
+
+/-- An embedding is injective on incoming arrows, including their sources. -/
+theorem costar_injective (i : Q') : Function.Injective (φ.toPrefunctor.costar i) := by
+  have h : φ.toPrefunctor.costar i = Sigma.map (β₁ := fun j : Q' => j ⟶ i)
+      (β₂ := fun j : Q => j ⟶ φ.obj i) φ.obj (fun _ => φ.map) := by rfl
+  rw [h]
+  exact φ.obj_injective.sigma_map fun _ => φ.map_injective
 
 /-- The vertices of `Q'` over a vertex `v` of `Q`. There is at most one, since `φ` is injective
 on vertices. -/
