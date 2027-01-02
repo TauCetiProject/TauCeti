@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Annihilator
 public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf
 public import TauCeti.AlgebraicGeometry.FormalScheme.Modules
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Pullback
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Submodule
 
 /-!
 # Inverse images of ideal sheaves as modules

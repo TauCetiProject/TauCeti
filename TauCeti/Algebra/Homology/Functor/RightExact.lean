@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
-import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.HomologicalComplex.Acyclic
 import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
-import TauCeti.CategoryTheory.Abelian.Exact
 
 /-!
 # Right exact functors and quasi-isomorphisms in the top degrees

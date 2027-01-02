@@ -119,16 +119,12 @@ lemma derivedPullbackKFlatIso_hom
   Functor.leftDerivedKFlatIso_hom _ _ P
 
 /-- The inverse morphism of `derivedPullbackKFlatIso` is the inverse of the comparison
-`Lf^* P ⟶ f^* P`, between the identifications of `DerivedCategory.Q` with the quotient functor
-followed by `DerivedCategory.Qh`. -/
+`Lf^* P ⟶ f^* P`. -/
 @[simp]
 lemma derivedPullbackKFlatIso_inv
     (P : CochainComplex (SheafOfModules.{u} (ringCatSheaf 𝒪X)) ℤ) [P.IsKFlat] :
     (derivedPullbackKFlatIso φ P).inv =
-      (quotientCompQhIso _).inv.app (((pullback φ).mapHomologicalComplex (.up ℤ)).obj P) ≫
-        Qh.map (((pullback φ).mapHomotopyCategoryFactors (.up ℤ)).hom.app P) ≫
-        inv ((derivedPullbackCounit φ).app ((HomotopyCategory.quotient _ _).obj P)) ≫
-        (derivedPullback φ).map ((quotientCompQhIso _).hom.app P) :=
+      inv ((Functor.leftDerivedComparison (derivedPullbackCounit φ)).app P) :=
   Functor.leftDerivedKFlatIso_inv _ _ P
 
 /-- The isomorphisms `Lf^* P ≅ f^* P` on K-flat complexes are natural: for a morphism

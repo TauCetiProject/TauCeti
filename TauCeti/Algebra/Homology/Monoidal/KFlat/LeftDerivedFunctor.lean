@@ -208,17 +208,14 @@ theorem isIso_leftDerivedComparison_app_of_isKFlat (P : CochainComplex C ℤ) [P
     IsIso ((leftDerivedComparison α).app P) :=
   leftDerivedKFlatIso_hom hF α P ▸ inferInstance
 
-/-- The inverse morphism of `leftDerivedKFlatIso` is the inverse of the comparison `LF P ⟶ F P`,
-between the identifications of `DerivedCategory.Q` with the quotient functor followed by
-`DerivedCategory.Qh`. -/
+/-- The inverse morphism of `leftDerivedKFlatIso` is the inverse of the comparison `LF P ⟶ F P`. -/
+@[simp]
 lemma leftDerivedKFlatIso_inv (P : CochainComplex C ℤ) [P.IsKFlat] :
-    have := isIso_app_quotient_obj_of_isKFlat hF α P
+    have := isIso_leftDerivedComparison_app_of_isKFlat hF α P
     (leftDerivedKFlatIso hF α P).inv =
-      (quotientCompQhIso _).inv.app ((F.mapHomologicalComplex (.up ℤ)).obj P) ≫
-        Qh.map ((F.mapHomotopyCategoryFactors (.up ℤ)).hom.app P) ≫
-        CategoryTheory.inv (α.app ((HomotopyCategory.quotient _ _).obj P)) ≫
-        LF.map ((quotientCompQhIso _).hom.app P) := by
-  simp [leftDerivedKFlatIso]
+      CategoryTheory.inv ((leftDerivedComparison α).app P) :=
+  have := isIso_leftDerivedComparison_app_of_isKFlat hF α P
+  IsIso.eq_inv_of_hom_inv_id (by rw [← leftDerivedKFlatIso_hom hF α P, Iso.hom_inv_id])
 
 /-- The isomorphisms `LF P ≅ F P` on K-flat complexes are natural: for a morphism `φ : P ⟶ P'` of
 K-flat complexes, `LF` acts on `Q.map φ` as `F` acts termwise on `φ`. -/

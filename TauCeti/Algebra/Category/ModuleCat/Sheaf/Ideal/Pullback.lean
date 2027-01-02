@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Annihilator
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Stalk
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.TensorProduct.Basic
