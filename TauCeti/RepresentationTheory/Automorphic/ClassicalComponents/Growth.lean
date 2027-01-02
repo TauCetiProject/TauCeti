@@ -53,6 +53,8 @@ invariant, and its component at `0` is `x`. But `f (1, -n) = 2 ^ n` is not bound
   its double cosets.
 * `TauCeti.HasPolynomialReduction.exists_finset_inf`: if the condition holds for a compact level,
   it holds for the intersection with every open level, for suitable representatives.
+* `TauCeti.HasPolynomialReduction.exists_mem_leftInvariantLevel`: if the condition holds for a
+  compact level, every left invariant function has a level for which it holds.
 * `TauCeti.HasPolynomialReduction.height_change`: the condition is unchanged when the height is
   replaced by a polynomially equivalent one.
 * `TauCeti.adelicSmoothFunctions.exists_forall_isBigO_of_forall_slice`: bounds for the components
@@ -224,6 +226,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {D : Type*} [Group D] [TopologicalSpace D] {ι : Type*}
   {K : GroupHeight (G × D)} {Γ : Subgroup (G × D)} {J : Subgroup D} {t : ι → D}
+
+/-- **A left invariant function has a level with polynomial reduction**, if polynomial reduction
+holds for one compact level `J` and the representatives `t`. There are a subgroup `V` of `D` and a
+finite set `F` such that `f` has level `V`, polynomial reduction holds for `V` and the
+representatives `t i * s` with `s ∈ F`, and the height of `(x, u)` bounds that of `(x, 1)` for
+`u ∈ V`, up to a constant. -/
+theorem _root_.TauCeti.HasPolynomialReduction.exists_mem_leftInvariantLevel
+    [ContinuousConstSMul D D] (h : HasPolynomialReduction K Γ J t) (hJ : IsCompact (J : Set D))
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) :
+    ∃ (V : Subgroup D) (F : Finset D),
+      HasPolynomialReduction K Γ V (fun q : ι × F ↦ t q.1 * q.2) ∧
+        (∃ C, ∀ x, ∀ u ∈ V, K (x, 1) ≤ C * K (x, u)) ∧ f ∈ leftInvariantLevel I Γ V := by
+  obtain ⟨V, hV⟩ := mem_iff.mp f.property
+  obtain ⟨F, -, hF⟩ := h.exists_finset_inf hJ V.isOpen
+  obtain ⟨C, hC⟩ := K.exists_forall_mem_mk_one_le hJ
+  exact ⟨J ⊓ V, F, hF, ⟨C, fun x u hu ↦ hC x u hu.1⟩,
+    mem_leftInvariantLevel_iff.mpr ⟨hf, level_antitone inf_le_right hV⟩⟩
 
 /-- A bound for a function by a power of the height restricts to a bound for each of its slices by
 the same power of the height on `G`. The exponent can be negative. -/

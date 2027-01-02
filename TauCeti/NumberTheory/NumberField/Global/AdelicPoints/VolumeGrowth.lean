@@ -8,9 +8,9 @@ module
 public import TauCeti.MeasureTheory.Group.Height
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Data
 public import TauCeti.Topology.Algebra.PointTopology.Separation
-import TauCeti.Analysis.Matrix.Normed
 import TauCeti.MeasureTheory.Group.NormBall
 import TauCeti.MeasureTheory.Integral.Lebesgue.Sublevel.Growth
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.Matrix
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.NormedAlgebra
 
 /-!
@@ -62,49 +62,6 @@ open TauCeti.GeneralLinear TauCeti.GlobalNumberFields
 open scoped ENNReal Matrix.Norms.Operator NumberField NumberField.InfinitePlace.Completion
 
 namespace TauCeti.AdelicPoints
-
-section Matrix
-
-variable {K : Type*} [Field K] [NumberField K] {H : Type*} [CommRing H] [HopfAlgebra K H]
-  (e : ClosedImmersion K H)
-
-/-- The matrices of an adelic point at the infinite places. -/
-private noncomputable def infiniteMatrix : AdelicPoints (𝓞 K) K H →*
-    ∀ w : InfinitePlace K, Matrix (Fin e.dim) (Fin e.dim) w.Completion :=
-  MonoidHom.pi fun w ↦ (Units.coeHom _).comp <|
-    (e.onPoints w.Completion).comp (infinitePlaceProjection (𝓞 K) K H w)
-
-private theorem infiniteMatrix_apply (x : AdelicPoints (𝓞 K) K H) (w : InfinitePlace K) :
-    infiniteMatrix e x w = (e.onPoints w.Completion (infinitePlaceProjection (𝓞 K) K H w x)).val :=
-  rfl
-
-/-- The norm of the matrix of `x` at the infinite places is at most `n` times the height of `x`. -/
-private theorem norm_infiniteMatrix_le (x : AdelicPoints (𝓞 K) K H) :
-    ‖infiniteMatrix e x‖ ≤ e.dim * height e.coord x := by
-  have hx := (height_pos e.coord x).le
-  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun w ↦ ?_
-  refine (Matrix.linfty_opNorm_le_card_mul_of_norm_apply_le hx fun i j ↦ ?_).trans_eq (by simp)
-  have h := (norm_apply_le_euclideanLocalHeight _ (.inl (i, j))).trans <|
-    euclideanLocalHeight_le_adelicTupleHeight
-      (pointsMulEquiv e.dim (BialgHom.mapDomain e.coord x)).entriesAndInv w
-  rw [← height_eq_adelicTupleHeight, entriesAndInv_pointsMulEquiv_mapDomain] at h
-  simpa only [infiniteMatrix_apply, ClosedImmersion.onPoints_apply,
-    infinitePlaceProjection_apply_apply, entryFamily_inl] using h
-
-/-- The matrices at the infinite places induce the topology of the archimedean points. -/
-private theorem isInducing_infiniteMatrix_comp {G : Type*} [TopologicalSpace G]
-    {f : G → AdelicPoints (𝓞 K) K H}
-    (hf : IsInducing fun x w ↦ infinitePlaceProjection (𝓞 K) K H w (f x)) :
-    IsInducing (infiniteMatrix e ∘ f) := by
-  have h (w : InfinitePlace K) : IsInducing fun y : InfiniteLocalPoints K H w ↦
-      (e.onPoints w.Completion y).val :=
-    Units.isOpenEmbedding_val.isInducing.comp (e.isEmbedding_onPoints w.Completion).isInducing
-  convert (IsInducing.piMap h).comp hf using 1
-  ext1 x
-  funext w
-  simp only [Function.comp_apply, Pi.map_apply, infiniteMatrix_apply]
-
-end Matrix
 
 section ClosedImmersion
 
@@ -167,12 +124,6 @@ universe u
 variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   (d : AutomorphicData K H)
 
-private theorem isInducing_infinitePlacesEmbed :
-    IsInducing fun (x : ∀ w, InfiniteLocalPoints K H w) w ↦
-      infinitePlaceProjection (𝓞 K) K H w (infinitePlacesEmbed (𝓞 K) K H x) := by
-  simp only [infinitePlaceProjection_infinitePlacesEmbed]
-  exact IsInducing.id
-
 variable [MeasurableSpace (∀ w, InfiniteLocalPoints K H w)]
   [BorelSpace (∀ w, InfiniteLocalPoints K H w)] {μ : Measure (∀ w, InfiniteLocalPoints K H w)}
   [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ]
@@ -185,7 +136,7 @@ theorem exists_measure_setOf_height_le_le :
       ENNReal.ofReal (T ^ (2 * (d.embedding.dim ^ 2 * finrank ℚ K) : ℝ)) * C := by
   simpa only [infinitePlacesEmbed_apply, ← height_def] using
     AdelicPoints.exists_measure_setOf_height_le_le (μ := μ) (f := infinitePlacesEmbed (𝓞 K) K H)
-      d.embedding.surjective isInducing_infinitePlacesEmbed
+      d.embedding.surjective isInducing_infinitePlaceProjection_infinitePlacesEmbed
 
 /-- **Negative powers of the height are integrable on the archimedean points.** Let `n` be the
 dimension of the matrix embedding of the automorphic data. For a left Haar measure on
@@ -196,7 +147,8 @@ theorem integrable_height_rpow_neg {s : ℝ}
     Integrable (fun x : ∀ w, InfiniteLocalPoints K H w ↦ d.height (x, 1) ^ (-s)) μ := by
   simpa only [infinitePlacesEmbed_apply, ← height_def] using
     AdelicPoints.integrable_height_rpow_neg (μ := μ) (f := infinitePlacesEmbed (𝓞 K) K H)
-      d.embedding.surjective continuous_infinitePlacesEmbed isInducing_infinitePlacesEmbed hs
+      d.embedding.surjective continuous_infinitePlacesEmbed
+      isInducing_infinitePlaceProjection_infinitePlacesEmbed hs
 
 /-- The height of the automorphic data has an integrable negative power on the archimedean points,
 for every left Haar measure. -/

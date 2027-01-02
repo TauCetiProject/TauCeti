@@ -203,6 +203,13 @@ theorem automorphicForms_def :
       d.one_le_height :=
   (rfl)
 
+/-- The space of automorphic forms in terms of the bundled height `d.groupHeight`. -/
+theorem automorphicForms_eq_groupHeight :
+    d.automorphicForms = adelicSmoothFunctions.automorphicForms (infinitePointsModel K H)
+      (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) d.compactSubgroupAtInfinity
+      d.groupHeight.one_le := by
+  simp only [automorphicForms_def, coe_groupHeight]
+
 variable {d d'} {f : smoothFunctions K H}
 
 theorem mem_automorphicForms :
