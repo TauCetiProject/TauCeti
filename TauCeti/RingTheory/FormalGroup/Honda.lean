@@ -338,6 +338,7 @@ theorem heightIdeal_hondaFormalGroup_of_lt {n : ℕ} (hhn : (h : ℕ) < n) :
 
 /-- **Exact height of Honda's formal group law.** Over any commutative ring `R` of characteristic
 `p`, `hondaFormalGroup p h R` has exact height `h`. -/
+@[simp]
 theorem hasExactHeight_hondaFormalGroup [CharP R p] :
     (hondaFormalGroup p h R).HasExactHeight p h where
   heightIdeal_eq_bot := by

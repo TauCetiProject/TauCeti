@@ -32,11 +32,13 @@ see `FormalGroup.HasExactHeight.nonempty_formalGroupIso_iff` in
 ## Main results
 
 * `FormalGroup.hasExactHeight_iff_coeff`: the description by the coefficients `v₀, …, v_n`.
-* `FormalGroup.HasExactHeight.map`, `TauCeti.FormalGroupIso.hasExactHeight_iff`: base change and
-  invariance under isomorphism.
+* `FormalGroup.HasExactHeight.map`, `TauCeti.FormalGroupIso.hasExactHeight_iff`,
+  `FormalGroup.hasExactHeight_smul`: base change and invariance under isomorphism and change of
+  coordinate.
 * `FormalGroup.hasExactHeight_iff_height_eq`: over a field, exact height `n` means height `n`.
-* `FormalGroup.hasExactHeight_iff_height_map_residue_eq`: over a local ring, `F` has exact height
-  `n` exactly when `I_n(F) = 0` and the reduction of `F` to the residue field has height `n`.
+* `FormalGroup.hasExactHeight_iff_heightIdeal_eq_bot_and_height_map_residue_eq`: over a local ring,
+  `F` has exact height `n` exactly when `I_n(F) = 0` and the reduction of `F` to the residue field
+  has height `n`.
 * `FormalGroup.hasExactHeight_map_mk_heightIdeal_iff`: the base change of `F` to `R ⧸ I_n(F)` has
   exact height `n` exactly when `I_(n+1)(F)` is the unit ideal.
 
@@ -130,13 +132,9 @@ unit ideal. -/
 theorem hasExactHeight_map_mk_heightIdeal_iff :
     (F.map (Ideal.Quotient.mk (F.heightIdeal p n))).HasExactHeight p n ↔
       F.heightIdeal p (n + 1) = ⊤ := by
-  have hle : F.heightIdeal p n ≤ F.heightIdeal p (n + 1) := heightIdeal_mono n.le_succ
   rw [hasExactHeight_iff_heightIdeal, ← map_heightIdeal, ← map_heightIdeal,
-    Ideal.map_quotient_self, and_iff_right rfl]
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, Ideal.map_top]⟩
-  have h' := congrArg (Ideal.comap (Ideal.Quotient.mk (F.heightIdeal p n))) h
-  rwa [Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective, ← RingHom.ker_eq_comap_bot,
-    Ideal.mk_ker, sup_eq_left.mpr hle, Ideal.comap_top] at h'
+    Ideal.map_quotient_self, and_iff_right rfl, Ideal.map_mk_eq_top_iff,
+    sup_eq_left.mpr (heightIdeal_mono n.le_succ)]
 
 /-- Over a field, a formal group law has exact height `n` exactly when it has height `n`: both say
 that the order of `[p]_F` lies in the interval from `pⁿ` to `p^(n+1)`, excluding the right end. -/
@@ -159,7 +157,8 @@ theorem hasExactHeight_iff_height_eq {K : Type*} [Field K] {F : FormalGroup K} (
 
 /-- **Exact height over a local ring.** Over a local ring, a formal group law `F` has exact height
 `n` exactly when `I_n(F) = 0` and the reduction of `F` to the residue field has height `n`. -/
-theorem hasExactHeight_iff_height_map_residue_eq [IsLocalRing R] (hp : p ≠ 1) :
+theorem hasExactHeight_iff_heightIdeal_eq_bot_and_height_map_residue_eq [IsLocalRing R]
+    (hp : p ≠ 1) :
     F.HasExactHeight p n ↔ F.heightIdeal p n = ⊥ ∧ (F.map (residue R)).height p = n := by
   rw [← hasExactHeight_iff_height_eq hp]
   refine ⟨fun h ↦ ⟨h.heightIdeal_eq_bot, h.map _⟩, fun ⟨h₀, h⟩ ↦ ⟨h₀, ?_⟩⟩
@@ -170,6 +169,7 @@ theorem hasExactHeight_iff_height_map_residue_eq [IsLocalRing R] (hp : p ≠ 1) 
 
 /-- The multiplicative formal group law has exact height one over every ring of prime
 characteristic `p`. -/
+@[simp]
 theorem hasExactHeight_𝔾ₘ [Fact p.Prime] [CharP R p] : (𝔾ₘ : FormalGroup R).HasExactHeight p 1 where
   heightIdeal_eq_bot := by
     rw [heightIdeal_one _ Fact.out, CharP.cast_eq_zero, Ideal.span_singleton_eq_bot]
@@ -181,3 +181,9 @@ end FormalGroup
 theorem TauCeti.FormalGroupIso.hasExactHeight_iff {R : Type*} [CommRing R] {F G : FormalGroup R}
     (e : FormalGroupIso F G) {p n : ℕ} : F.HasExactHeight p n ↔ G.HasExactHeight p n := by
   simp only [FormalGroup.hasExactHeight_iff_heightIdeal, e.heightIdeal_eq]
+
+/-- Exact height is unchanged by a change of coordinate `φ • F`. -/
+@[simp]
+theorem FormalGroup.hasExactHeight_smul {R : Type*} [CommRing R] (φ : TauCeti.FormalCoordinate R)
+    (F : FormalGroup R) {p n : ℕ} : (φ • F).HasExactHeight p n ↔ F.HasExactHeight p n :=
+  (smulIso φ F).hasExactHeight_iff.symm

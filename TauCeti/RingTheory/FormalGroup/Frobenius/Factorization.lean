@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.FormalGroup.Frobenius.Basic
 public import TauCeti.RingTheory.FormalGroup.Height.Exact
 import TauCeti.RingTheory.FormalGroup.BaseChange
-import TauCeti.RingTheory.PowerSeries.Expand
 
 /-!
 # Iterated Frobenius factorization

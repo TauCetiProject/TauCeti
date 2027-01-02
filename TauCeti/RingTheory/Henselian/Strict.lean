@@ -49,8 +49,8 @@ local algebra `S[X]/(g)` attached to a monic lift `g` of an irreducible separabl
 Tag 04GG).
 
 For `n` invertible in a strictly henselian local ring, every unit is an `n`-th power, and the ring
-contains a primitive `n`-th root of unity. For `n` in the maximal ideal and a unit `b`, the equation
-`a xⁿ + b x + c = 0` has a solution.
+contains a primitive `n`-th root of unity. More generally, every polynomial whose reduction to the
+residue field is separable and not constant has a root.
 
 The second half of the file establishes permanence properties (Stacks, Tag 04GH):
 * separably closed fields are strictly henselian (`TauCeti.Field.isSepClosed_residueField` together
@@ -82,6 +82,8 @@ The second half of the file establishes permanence properties (Stacks, Tag 04GH)
   (Stacks, Tag 04GG).
 * `TauCeti.IsStrictlyHenselianLocalRing.isFiniteEtaleSplit`: strictly henselian local rings have no
   nonsplit finite étale covers.
+* `TauCeti.IsStrictlyHenselianLocalRing.exists_isRoot_of_separable_map`: a polynomial whose
+  reduction to the residue field is separable and not constant has a root.
 * `TauCeti.IsStrictlyHenselianLocalRing.exists_pow_eq`,
   `TauCeti.IsStrictlyHenselianLocalRing.hasEnoughRootsOfUnity`: for `n` invertible, units are
   `n`-th powers, and there is a primitive `n`-th root of unity.
@@ -147,42 +149,50 @@ instance isSepClosed_maximalIdeal_residueField (S : Type*) [CommRing S]
   have := isSepClosed_residueField (S := S)
   inferInstance
 
+/-- **Roots of separable polynomials** in a strictly henselian local ring: a polynomial whose
+reduction modulo the maximal ideal is separable and not constant has a root, which lifts one in the
+residue field. For a separably closed field this is `IsSepClosed.exists_root`. -/
+theorem exists_isRoot_of_separable_map {R : Type*} [CommRing R] [IsStrictlyHenselianLocalRing R]
+    (f : R[X]) (hdeg : (f.map (residue R)).degree ≠ 0) (hsep : (f.map (residue R)).Separable) :
+    ∃ x : R, f.IsRoot x := by
+  have := isSepClosed_residueField (S := R)
+  obtain ⟨y, hy⟩ := IsSepClosed.exists_root _ hdeg hsep
+  obtain ⟨x₀, rfl⟩ := residue_surjective y
+  have hder := hsep.eval₂_derivative_ne_zero (RingHom.id _) hy
+  rw [derivative_map, eval₂_id, eval_map_apply, residue_ne_zero_iff_isUnit] at hder
+  rw [IsRoot, eval_map_apply, residue_eq_zero_iff] at hy
+  exact (HenselianLocalRing.exists_isRoot hy hder).imp fun _ h ↦ h.1
+
 /-- **Units are `n`-th powers** in a strictly henselian local ring in which `n` is invertible. -/
 theorem exists_pow_eq {R : Type*} [CommRing R] [IsStrictlyHenselianLocalRing R] {n : ℕ}
     (hn : IsUnit (n : R)) {u : R} (hu : IsUnit u) : ∃ x : R, x ^ n = u := by
-  have := isSepClosed_residueField (S := R)
-  have : NeZero (n : ResidueField R) := ⟨by simpa using (hn.map (residue R)).ne_zero⟩
-  have hn0 : n ≠ 0 := (NeZero.of_neZero_natCast (ResidueField R)).ne
-  obtain ⟨y, hy⟩ := IsSepClosed.exists_pow_nat_eq (residue R u) n
-  obtain ⟨x₀, rfl⟩ := residue_surjective y
-  have hx₀ : IsUnit x₀ :=
-    (isUnit_map_iff (residue R) _).1 ((isUnit_pow_iff hn0).1 (hy ▸ hu.map _))
-  exact (HenselianLocalRing.exists_pow_eq_of_residue_pow_eq hn hx₀ hy).imp fun _ h ↦ h.1
+  have hn' : (n : ResidueField R) ≠ 0 := by simpa using (hn.map (residue R)).ne_zero
+  have hn₀ : n ≠ 0 := by rintro rfl; simp at hn'
+  have hmap : (X ^ n - C u : R[X]).map (residue R) = X ^ n - C (residue R u) := by simp
+  obtain ⟨x, hx⟩ := exists_isRoot_of_separable_map (X ^ n - C u)
+    (by rw [hmap, degree_X_pow_sub_C (Nat.pos_of_ne_zero hn₀)]; exact_mod_cast hn₀)
+    (hmap ▸ separable_X_pow_sub_C _ hn' (hu.map (residue R)).ne_zero)
+  exact ⟨x, by simpa [sub_eq_zero] using hx⟩
 
 /-- **Roots of `a xⁿ + b x + c`** in a strictly henselian local ring, where `b` is a unit and
-`n` lies in the maximal ideal: modulo the maximal ideal the polynomial is separable, and its roots
-there lift. For a separably closed field this is
-`IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C`. -/
+`n` lies in the maximal ideal, so that the polynomial is separable modulo the maximal ideal. For a
+separably closed field this is `IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C`. -/
 theorem exists_root_C_mul_X_pow_add_C_mul_X_add_C {R : Type*} [CommRing R]
     [IsStrictlyHenselianLocalRing R] {n : ℕ} (a b c : R) (hn : (n : R) ∈ maximalIdeal R)
     (hb : IsUnit b) : ∃ x : R, a * x ^ n + b * x + c = 0 := by
-  obtain rfl | hn₀ := eq_or_ne n 0
-  · obtain ⟨b, rfl⟩ := hb
-    exact ⟨-(b⁻¹ * (a + c)), by rw [mul_neg, Units.mul_inv_cancel_left]; ring⟩
-  have hn' : n ≠ 1 := by
+  have hn₁ : 1 ≠ n := by
     rintro rfl
     exact (mem_maximalIdeal _).mp hn (by simp)
-  have := isSepClosed_residueField (S := R)
-  obtain ⟨y, hy⟩ := IsSepClosed.exists_root_C_mul_X_pow_add_C_mul_X_add_C (residue R a)
-    (residue R b) (residue R c) (by rwa [← map_natCast (residue R), residue_eq_zero_iff])
-    (by omega) (hb.map (residue R)).ne_zero
-  obtain ⟨x₀, rfl⟩ := residue_surjective y
-  have hder : IsUnit ((derivative (C a * X ^ n + C b * X + C c)).eval x₀) := by
-    refine (isUnit_map_iff (residue R) _).mp ?_
-    have hn₀ : (n : ResidueField R) = 0 := by rwa [← map_natCast (residue R), residue_eq_zero_iff]
-    simpa [derivative_X_pow, hn₀] using hb.map (residue R)
-  obtain ⟨x, hx, -⟩ := HenselianLocalRing.exists_isRoot (f := C a * X ^ n + C b * X + C c)
-    (a₀ := x₀) (by rw [← residue_eq_zero_iff]; simpa using hy) hder
+  have hmap : (C a * X ^ n + C b * X + C c).map (residue R) =
+      C (residue R a) * X ^ n + C (residue R b) * X + C (residue R c) := by simp
+  have hb' := hb.map (residue R)
+  obtain ⟨x, hx⟩ := exists_isRoot_of_separable_map (C a * X ^ n + C b * X + C c)
+    (fun h ↦ hb'.ne_zero <| by
+      have h₁ := coeff_eq_zero_of_degree_lt (n := 1) (h.trans_lt one_pos)
+      rw [hmap] at h₁
+      simpa [coeff_X_pow, coeff_C, hn₁] using h₁)
+    (hmap ▸ separable_C_mul_X_pow_add_C_mul_X_add_C _ _ _
+      (by rwa [← map_natCast (residue R), residue_eq_zero_iff]) hb')
   exact ⟨x, by simpa using hx⟩
 
 /-- **A strictly henselian local ring contains the roots of unity of invertible order**: they lift
