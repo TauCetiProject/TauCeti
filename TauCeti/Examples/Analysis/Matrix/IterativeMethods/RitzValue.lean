@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.IterativeMethods.RitzValue
 import Mathlib.Tactic.NormNum
+import TauCeti.Analysis.Matrix.SpectralMeasure.Vector.Diagonal
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Moments.CompactDeterminacy
@@ -19,8 +20,17 @@ For `A = diag(1, 2, 3, 6)` and `b = (1, 1, 1, 1)` the scalar spectral measure of
 `lam = 6` and the interval `[1, 3]`, where `tan² φ = 3`, is compared with the largest Ritz value
 `θ_n`, the largest eigenvalue of the Lanczos matrix of size `n`:
 
+* for `n = 1` the bound is `6 - 15 / T₀(4)² = -9`, and `θ₁ = 3` is the mean of the eigenvalues;
 * for `n = 2` the bound is `6 - 15 / T₁(4)² = 81/16 = 5.0625`, and `θ₂ = (51 + √767)/14 ≈ 5.6211`;
-* for `n = 3` the bound is `6 - 15 / T₂(4)² = 5751/961 ≈ 5.9844`.
+* for `n = 3` the bound is `6 - 15 / T₂(4)² = 5751/961 ≈ 5.9844`, and `θ₃` is a root of
+  `181 x³ - 1776 x² + 4691 x - 3276` between `5.989` and `5.990`;
+* for `n = 4`, the grade, the Ritz values are the eigenvalues `1, 2, 3, 6`, so `θ₄ = 6`.
+
+Two systems of size `2` show that the bound needs its hypotheses on the eigenvalue `lam`, here for
+`n = 1`. If `b` is orthogonal to the eigenspace of `lam`, the Lanczos process does not see `lam`:
+for `A = diag(2, 1)`, `b = (0, 1)` and `lam = 2` the only Ritz value is `1`. If the interval
+`[a, c]` lies to the right of `lam`, the Ritz value can exceed `lam`: for `A = diag(1, 2)`,
+`b = (1, 1)` and `lam = 1` it is `3/2`.
 -/
 
 public section
@@ -117,6 +127,12 @@ private theorem zeros_last_mem_Icc {k : ℕ} (hk : k + 1 ≤ 4) :
   norm_num at h ⊢
   exact h
 
+/-- For the Lanczos matrix of size `1` the bound is `-9`. -/
+theorem le_zeros_one : -9 ≤ zeros specMeasure 1 0 := by
+  have h := (zeros_last_mem_Icc (k := 0) (by norm_num)).1
+  norm_num [-zeros_one] at h ⊢
+  exact h
+
 /-- For the Lanczos matrix of size `2` the bound is `81/16`. -/
 theorem le_zeros_two : 81 / 16 ≤ zeros specMeasure 2 1 := by
   have h := (zeros_last_mem_Icc (k := 1) (by norm_num)).1
@@ -128,6 +144,14 @@ theorem le_zeros_three : 5751 / 961 ≤ zeros specMeasure 3 2 := by
   have h := (zeros_last_mem_Icc (k := 2) (by norm_num)).1
   norm_num [Chebyshev.T_two] at h ⊢
   exact h
+
+/-- The Ritz value for the Lanczos matrix of size `1` is the mean `3` of the eigenvalues. -/
+theorem zeros_one_eq : zeros specMeasure 1 0 = 3 := by
+  have h0 := integral_pow 0
+  have h1 := integral_pow 1
+  simp only [pow_zero, integral_const, smul_eq_mul, mul_one, pow_one] at h0 h1
+  rw [zeros_one, h0, h1]
+  norm_num
 
 /-- The monic orthogonal polynomial of degree `2` is `X² - (51/7) X + 131/14`. -/
 theorem monic_two : monic specMeasure 2 = X ^ 2 - C (51 / 7) * X + C (131 / 14) := by
@@ -152,5 +176,78 @@ theorem zeros_two : zeros specMeasure 2 1 = (51 + √767) / 14 := by
     linarith
   rw [hs]
   ring
+
+/-- The monic orthogonal polynomial of degree `3` is
+`X³ - (1776/181) X² + (4691/181) X - 3276/181`. -/
+theorem monic_three :
+    monic specMeasure 3 = X ^ 3 - C (1776 / 181) * X ^ 2 + C (4691 / 181) * X - C (3276 / 181) := by
+  have hdeg : (X ^ 3 - C (1776 / 181) * X ^ 2 + C (4691 / 181) * X - C (3276 / 181) :
+      ℝ[X]).natDegree = 3 := by compute_degree!
+  refine (eq_monic integrable_pow (le_encard (by norm_num)) (by monicity!) hdeg
+    fun q hq ↦ ?_).symm
+  rw [q.as_sum_range_C_mul_X_pow' hq, pairing_def, specMeasure_eq_sum_dirac,
+    Multiset.integral_sum_map_dirac]
+  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
+    Multiset.sum_cons, Multiset.sum_singleton, Finset.sum_range_succ, Finset.sum_range_zero,
+    eval_add, eval_sub, eval_pow, eval_mul, eval_X, eval_C, eval_zero]
+  ring
+
+/-- The largest Ritz value for the Lanczos matrix of size `3` lies between `5.989` and `5.990`. -/
+theorem zeros_three_mem_Ioo : zeros specMeasure 3 2 ∈ Set.Ioo 5.989 5.990 := by
+  have hroot := eval_monic_zeros_of_le_encard integrable_pow (n := 3) (le_encard (by norm_num)) 2
+  rw [monic_three] at hroot
+  simp only [eval_add, eval_sub, eval_pow, eval_mul, eval_X, eval_C] at hroot
+  -- to the right of the bound `5751/961` the cubic increases, and it changes sign in the interval
+  have hge := le_zeros_three
+  constructor <;> by_contra! h <;> nlinarith [mul_nonneg (sub_nonneg.2 hge) (sub_nonneg.2 h)]
+
+/-- The Ritz values for the Lanczos matrix of size `4` are the eigenvalues `1, 2, 3, 6`. -/
+theorem zeros_four : zeros specMeasure 4 = ![1, 2, 3, 6] := by
+  refine zeros_eq_of_support_eq_range integrable_pow ?_ ?_
+  · simpa [strictMono_vecCons] using by norm_num
+  · simp [support_specMeasure, Set.insert_eq, -Set.singleton_union, -Set.union_singleton]
+
+/-! ### The hypotheses on the eigenvalue -/
+
+/-- **The starting vector must have a component in the eigenspace of `lam`.** For `A = diag(2, 1)`
+and `b = (0, 1)` every eigenvalue is `lam = 2` or lies in `[1, 1]`, and the grade of `b` is `1`, but
+`μ{2} = 0`. The Ritz value of the Lanczos matrix of size `1` is `1`, below the lower bound, which
+is `2` because Lean sets `1 / 0 = 0`. -/
+theorem zeros_one_notMem_Icc :
+    let hA := isHermitian_diagonal ![(2 : ℝ), 1]
+    let μ := hA.vectorSpectralMeasure ![0, 1]
+    (∀ i, hA.eigenvalues i = 2 ∨ hA.eigenvalues i ∈ Set.Icc 1 1) ∧ μ.support.ncard = 1 ∧
+      μ.real {2} = 0 ∧ zeros μ 1 0 = 1 ∧
+      zeros μ 1 0 ∉ Set.Icc (2 - (2 - 1) * (μ.real {2}ᶜ / μ.real {2}) /
+        (Chebyshev.T ℝ 0).eval (1 + 2 * (2 - 1) / (1 - 1)) ^ 2) 2 := by
+  intro hA μ
+  have hμ : μ = Measure.dirac 1 := by
+    simp [μ, IsHermitian.vectorSpectralMeasure_diagonal_real]
+  have hz : zeros μ 1 0 = 1 := by simp [hμ]
+  have h2 : μ.real {2} = 0 := by simp [hμ, measureReal_def]
+  refine ⟨fun i ↦ ?_, by simp [hμ], h2, hz, ?_⟩
+  · simpa [spectrum_diagonal, eq_comm, or_comm] using hA.eigenvalues_mem_spectrum_real i
+  · rw [hz, h2]
+    norm_num
+
+/-- **The interval must not lie to the right of `lam`.** For `A = diag(1, 2)` and `b = (1, 1)` every
+eigenvalue is `lam = 1` or lies in `[2, 2]`, the grade of `b` is `2`, and `μ{1} = 1`. The Ritz value
+of the Lanczos matrix of size `1` is `3/2`, above the upper bound `lam`. -/
+theorem zeros_one_notMem_Iic :
+    let hA := isHermitian_diagonal ![(1 : ℝ), 2]
+    let μ := hA.vectorSpectralMeasure ![1, 1]
+    (∀ i, hA.eigenvalues i = 1 ∨ hA.eigenvalues i ∈ Set.Icc 2 2) ∧ μ.support.ncard = 2 ∧
+      μ.real {1} = 1 ∧ zeros μ 1 0 = 3 / 2 ∧ zeros μ 1 0 ∉ Set.Iic 1 := by
+  intro hA μ
+  have hμ : μ = Measure.dirac 1 + Measure.dirac 2 := by
+    simp [μ, IsHermitian.vectorSpectralMeasure_diagonal_real]
+  have hz : zeros μ 1 0 = 3 / 2 := by
+    rw [zeros_one, hμ,
+      integral_add_measure (integrable_dirac (by simp)) (integrable_dirac (by simp))]
+    norm_num [measureReal_def]
+  refine ⟨fun i ↦ ?_, ?_, by simp [hμ, measureReal_def], hz, by rw [hz]; norm_num⟩
+  · simpa [spectrum_diagonal, eq_comm, or_comm] using hA.eigenvalues_mem_spectrum_real i
+  · rw [hμ, Measure.support_add]
+    simp
 
 end TauCeti.Examples.LargestRitzValue
