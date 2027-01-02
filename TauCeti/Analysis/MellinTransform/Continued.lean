@@ -246,7 +246,7 @@ theorem differentiableOn_mellinContAtZero_sub_sum
   intro z hz
   have hn' := hn.trans_ofReal_cpow_rpow eventually_mem_nhdsWithin (neg_neg (α n).re).symm
   have h := (differentiableAt_integral_Ioc_cpow_smul_of_isBigO hn' hz.1).add
-    (differentiableAt_integral_Ioi_cpow_smul_of_isBigO hb hz.2)
+    (differentiableAt_integral_Ioi_cpow_smul_of_isBigO one_pos hb hz.2)
   refine (h.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)).differentiableWithinAt
   simp only [mellinContAtZero_def, Pi.add_apply]
   abel
@@ -602,7 +602,7 @@ theorem differentiableOn_mellinContAtTop_add_sum
   intro z hz
   have h := (differentiableAt_integral_Ioc_cpow_smul_of_isBigO
     (by simpa only [neg_neg] using hc) hz.1).add
-    (differentiableAt_integral_Ioi_cpow_smul_of_isBigO
+    (differentiableAt_integral_Ioi_cpow_smul_of_isBigO one_pos
       (hn.trans_ofReal_cpow_rpow (eventually_gt_atTop 0) (neg_re (β n))) hz.2)
   refine (h.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)).differentiableWithinAt
   simp only [mellinContAtTop_def, Pi.add_apply]
@@ -653,7 +653,7 @@ theorem tendsto_mellinContAtTop_add_inv_smul_of_integrableOn
   -- on `σ ≤ Re z` the integral over `(0, 1]` is continuous
   have h₀ := continuousOn_integral_Ioc_cpow_smul hσ _ hσj
   -- the remainder integral over `(1, ∞)` is holomorphic at `β j`
-  have h₁ := (differentiableAt_integral_Ioi_cpow_smul_of_isBigO
+  have h₁ := (differentiableAt_integral_Ioi_cpow_smul_of_isBigO one_pos
     (hn.trans_ofReal_cpow_rpow (eventually_gt_atTop 0) (neg_re (β n))) hjn).continuousAt
   have hsplit (z : ℂ) : mellinContAtTop f b β n z + (z - β j)⁻¹ • b j =
       (∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • f t) +

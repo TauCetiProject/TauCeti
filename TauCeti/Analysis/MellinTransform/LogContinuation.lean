@@ -274,7 +274,7 @@ theorem differentiableOn_mellinLogContAtZero_sub_sum {b c : ℝ}
   intro s hs
   have h := (differentiableAt_integral_Ioc_cpow_smul_of_isBigO
     (by simpa only [neg_neg] using hN) hs.1).fun_add
-    (differentiableAt_integral_Ioi_cpow_smul_of_isBigO hb hs.2)
+    (differentiableAt_integral_Ioi_cpow_smul_of_isBigO one_pos hb hs.2)
   refine (h.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)).differentiableWithinAt
   rw [mellinLogContAtZero_def, add_right_comm, add_sub_cancel_right]
 
