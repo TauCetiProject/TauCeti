@@ -24,8 +24,9 @@ given action of `G`, then `N` is commutative, because it acts on itself through 
 `H¹(G, N)` is trivial exactly when `e'` and `e` differ by conjugation with an element of `N`.
 
 Conversely, each continuous 1-cocycle `z` of `G` with values in `N` twists `e` into the map
-`x ↦ z x * e x`, whose difference cocycle with `e` is `z`. So `H¹(G, N)` is trivial exactly when all
-maps over `G` that agree with `e` on `M` are conjugate to `e` by an element of `N`.
+`x ↦ T'.inl (z (T.rightHom x)) * e x`, whose difference cocycle with `e` is `z`. So `H¹(G, N)` is
+trivial exactly when all maps over `G` that agree with `e` on `M` are conjugate to `e` by an element
+of `N`.
 
 ## Main definitions
 
@@ -34,7 +35,7 @@ maps over `G` that agree with `e` on `M` are conjugate to `e` by an element of `
   with value `e' x * (e x)⁻¹` at the image of `x`.
 * `TauCeti.TopologicalExtension.cocycleTwist`: for a map `e` over `G`, a target extension inducing
   the action on `N` and a continuous 1-cocycle `z`, the map over `G` with value
-  `z (T.rightHom x) * e x` at `x`.
+  `T'.inl (z (T.rightHom x)) * e x` at `x`.
 
 ## Main results
 
@@ -64,6 +65,9 @@ maps over `G` that agree with `e` on `M` are conjugate to `e` by an element of `
 * The difference of sections is `TauCeti.GroupExtension.sectionDiff`.
 * The twist without topologies is
   `GroupExtension.InducesAction.exists_hom_of_isMulCocycle₁`.
+* The criterion for conjugacy follows the one for equivalences without topologies,
+  `GroupExtension.InducesAction.isMulCoboundary₁_equivCocycles_iff`, and its helper
+  `GroupExtension.InducesAction.equivCocycles_eq_div_smul_iff`.
 * T. Kaletha, *Rigid inner forms of real and p-adic groups*, §3.2.
 * T. Kaletha and O. Taïbi, *Global rigid inner forms vs isocrystals*, §3.6.
 -/
@@ -79,6 +83,60 @@ variable {M N E E' G : Type*} [Group M] [TopologicalSpace M] [Group N] [Topologi
   {T : TopologicalExtension M E G} {T' : TopologicalExtension N E' G} {e e' : E →ₜ* E'}
 
 variable [MulDistribMulAction G N]
+
+section cocycleTwist
+
+/-- The homomorphism underlying the twist, built from the crossed cocycle of `z`. -/
+private def cocycleTwistHom (hact : T'.InducesAction) (hr : ∀ x, T'.rightHom (e x) = T.rightHom x)
+    (z : Cocycle G N) : E →* E' :=
+  ((z.toCrossedCocycle (α := MulDistribMulAction.toMulAut G N) fun _ _ ↦ rfl).comap
+    T.rightHom).toMonoidHom T'.inl e.toMonoidHom fun x n ↦ by
+      change e x * T'.inl n = T'.inl (T.rightHom x • n) * e x
+      rw [← hr, hact.inl_smul, inv_mul_cancel_right]
+
+private theorem cocycleTwistHom_apply (hact : T'.InducesAction)
+    (hr : ∀ x, T'.rightHom (e x) = T.rightHom x) (z : Cocycle G N) (x : E) :
+    cocycleTwistHom hact hr z x = T'.inl (z (T.rightHom x)) * e x := by
+  rw [cocycleTwistHom, CrossedCocycle.toMonoidHom_apply, CrossedCocycle.comap_apply]
+  exact congrArg (fun n ↦ T'.inl n * e x)
+    (congrFun (Cocycle.coe_toCrossedCocycle _ z) (T.rightHom x))
+
+variable [ContinuousMul E']
+
+/-- **The twist of a map of topological extensions by a cocycle.** Let `e : E → E'` be a continuous
+homomorphism over `G`, where `E'` has a continuous multiplication and induces the given action of
+`G` on `N`. For a continuous 1-cocycle `z` of `G` with values in `N`, the twist sends `x : E` to the
+product of the value of `z` at the image of `x` in `G` and `e x`. -/
+def cocycleTwist (hact : T'.InducesAction) (hr : ∀ x, T'.rightHom (e x) = T.rightHom x)
+    (z : Cocycle G N) : E →ₜ* E' where
+  toMonoidHom := cocycleTwistHom hact hr z
+  continuous_toFun := ((T'.continuous_inl.comp (z.continuous.comp T.continuous_rightHom)).mul
+    e.continuous_toFun).congr fun x ↦ (cocycleTwistHom_apply hact hr z x).symm
+
+variable (hact : T'.InducesAction) (hr : ∀ x, T'.rightHom (e x) = T.rightHom x) (z : Cocycle G N)
+
+/-- The twist of `e` by `z` multiplies `e x` by the value of `z` at the image of `x`. -/
+theorem cocycleTwist_apply (x : E) :
+    cocycleTwist hact hr z x = T'.inl (z (T.rightHom x)) * e x :=
+  cocycleTwistHom_apply hact hr z x
+
+/-- A twist agrees with the given map on the source kernel. -/
+@[simp]
+theorem cocycleTwist_inl (m : M) : cocycleTwist hact hr z (T.inl m) = e (T.inl m) := by
+  simp [cocycleTwist_apply]
+
+/-- A twist is a map over `G`. -/
+@[simp]
+theorem rightHom_cocycleTwist (x : E) :
+    T'.rightHom (cocycleTwist hact hr z x) = T.rightHom x := by
+  simp [cocycleTwist_apply, hr]
+
+/-- The twist by the trivial cocycle is the given map. -/
+@[simp]
+theorem cocycleTwist_one : cocycleTwist hact hr 1 = e :=
+  ContinuousMonoidHom.ext fun x ↦ by simp [cocycleTwist_apply]
+
+end cocycleTwist
 
 variable [IsTopologicalGroup E']
 
@@ -113,6 +171,14 @@ theorem inl_differenceCocycle_rightHom (hact : T'.InducesAction)
   T.surjInvRightHom.inl_sectionDiff_monoidHomComp e.toMonoidHom e'.toMonoidHom he
     (MonoidHom.ext hr) (MonoidHom.ext hr') x
 
+/-- The difference cocycle of a map with itself is trivial. -/
+@[simp]
+theorem differenceCocycle_self (hact : T'.InducesAction)
+    (hr : ∀ x, T'.rightHom (e x) = T.rightHom x) :
+    differenceCocycle hact (fun _ ↦ rfl) hr hr = 1 := by
+  refine Cocycle.ext (T.rightHom_surjective.forall.2 fun x ↦ T'.inl_injective ?_)
+  rw [inl_differenceCocycle_rightHom, mul_inv_cancel, Cocycle.one_apply, _root_.map_one]
+
 /-- **The class of the difference cocycle detects conjugacy by the kernel.** Suppose that `E'` is a
 topological group inducing the given action of `G` on `N`. For two continuous homomorphisms
 `e, e' : E → E'` over `G` that agree on the source kernel, the class of the difference cocycle in
@@ -141,42 +207,9 @@ theorem exists_forall_eq_conj [Subsingleton (NonabelianH1 G N)] (hact : T'.Induc
     ((mk_differenceCocycle_eq_one_iff hact he hr hr').1 (Subsingleton.elim _ _))
   exact ⟨n⁻¹, fun x ↦ by simpa using hn x⟩
 
-/-- **The twist of a map of topological extensions by a cocycle.** Let `e : E → E'` be a continuous
-homomorphism over `G`, where `E'` is a topological group inducing the given action of `G` on `N`.
-For a continuous 1-cocycle `z` of `G` with values in `N`, the twist sends `x : E` to the product of
-the value of `z` at the image of `x` in `G` and `e x`. -/
-def cocycleTwist (hact : T'.InducesAction) (hr : ∀ x, T'.rightHom (e x) = T.rightHom x)
-    (z : Cocycle G N) : E →ₜ* E' where
-  toMonoidHom := MonoidHom.mk' (fun x ↦ T'.inl (z (T.rightHom x)) * e x) fun x y ↦ by
-    simp only [map_mul, z.apply_mul, ← hr, hact.inl_smul]
-    group
-  continuous_toFun := (T'.continuous_inl.comp (z.continuous.comp T.continuous_rightHom)).mul
-    e.continuous_toFun
-
 section cocycleTwist
 
 variable (hact : T'.InducesAction) (hr : ∀ x, T'.rightHom (e x) = T.rightHom x) (z : Cocycle G N)
-
-/-- The twist of `e` by `z` multiplies `e x` by the value of `z` at the image of `x`. -/
-theorem cocycleTwist_apply (x : E) :
-    cocycleTwist hact hr z x = T'.inl (z (T.rightHom x)) * e x :=
-  (rfl)
-
-/-- A twist agrees with the given map on the source kernel. -/
-@[simp]
-theorem cocycleTwist_inl (m : M) : cocycleTwist hact hr z (T.inl m) = e (T.inl m) := by
-  simp [cocycleTwist_apply]
-
-/-- A twist is a map over `G`. -/
-@[simp]
-theorem rightHom_cocycleTwist (x : E) :
-    T'.rightHom (cocycleTwist hact hr z x) = T.rightHom x := by
-  simp [cocycleTwist_apply, hr]
-
-/-- The twist by the trivial cocycle is the given map. -/
-@[simp]
-theorem cocycleTwist_one : cocycleTwist hact hr 1 = e :=
-  ContinuousMonoidHom.ext fun x ↦ by simp [cocycleTwist_apply]
 
 /-- The difference cocycle of a map and its twist by `z` is `z`. -/
 @[simp]
