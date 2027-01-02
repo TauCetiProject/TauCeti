@@ -29,6 +29,8 @@ domain hypothesis for local polynomial reproduction and the fill-distance error 
 
 ## Main statements
 
+* `TauCeti.closedBall_subset_cone`: a cone with a unit axis contains the ball of radius `δ` around
+  the axis point at distance `t` if `δ ≤ t * sin θ` and `t + δ` is at most its radius.
 * `TauCeti.interiorConeCondition_closedBall`: in a nontrivial space, a closed ball of radius
   `δ > 0` satisfies the interior cone condition with angle `π / 3` and radius `δ`.
 * `TauCeti.not_interiorConeCondition_ball`: an open ball of radius `δ` does not satisfy the
@@ -91,6 +93,34 @@ theorem cone_subset_closedBall (x ξ : E) (θ r : ℝ) : cone x ξ θ r ⊆ Metr
   intro z hz
   obtain ⟨t, ⟨ht₀, htr⟩, y, hy, -, rfl⟩ := mem_cone.1 hz
   rwa [Metric.mem_closedBall, dist_self_add_left, norm_smul, hy, mul_one, Real.norm_of_nonneg ht₀]
+
+/-- A cone with a unit axis contains the closed ball of radius `δ` around the point at distance `t`
+along the axis if `δ ≤ t * sin θ` and `t + δ` is at most the radius of the cone. -/
+theorem closedBall_subset_cone {x ξ : E} (hξ : ‖ξ‖ = 1) {θ r t δ : ℝ} (ht : 0 ≤ t)
+    (hδ : δ ≤ t * Real.sin θ) (hr : t + δ ≤ r) :
+    Metric.closedBall (x + t • ξ) δ ⊆ cone x ξ θ r := by
+  intro z hz
+  rw [Metric.mem_closedBall, dist_eq_norm, ← sub_sub] at hz
+  have hδ₀ : 0 ≤ δ := (norm_nonneg _).trans hz
+  rcases eq_or_ne z x with rfl | hzx
+  · exact self_mem_cone hξ (by linarith)
+  have hpos : 0 < ‖z - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hzx)
+  refine mem_cone.2 ⟨‖z - x‖, ⟨hpos.le, ?_⟩, ‖z - x‖⁻¹ • (z - x),
+    norm_smul_inv_norm (𝕜 := ℝ) (sub_ne_zero.2 hzx), ?_, by
+      rw [smul_inv_smul₀ hpos.ne', add_sub_cancel]⟩
+  · have htξ : ‖t • ξ‖ = t := by rw [norm_smul, hξ, mul_one, Real.norm_of_nonneg ht]
+    linarith [norm_le_norm_add_norm_sub' (z - x) (t • ξ)]
+  · rw [real_inner_smul_left, ← div_eq_inv_mul, le_div_iff₀ hpos]
+    have hsq : ‖z - x - t • ξ‖ ^ 2 = ‖z - x‖ ^ 2 - 2 * (t * ⟪z - x, ξ⟫) + t ^ 2 := by
+      rw [norm_sub_sq_real, real_inner_smul_right, norm_smul, hξ, mul_one, Real.norm_of_nonneg ht]
+    have hle : ‖z - x - t • ξ‖ ^ 2 ≤ (t * Real.sin θ) ^ 2 := by gcongr; exact hz.trans hδ
+    have ht' : 0 < t := by
+      refine ht.lt_of_ne' fun h ↦ hpos.ne' ?_
+      rw [h, zero_smul, sub_zero] at hz
+      exact le_antisymm (hz.trans (hδ.trans_eq (by rw [h, zero_mul]))) hpos.le
+    -- The arithmetic-geometric mean inequality for `‖z - x‖` and `t cos θ`.
+    refine le_of_mul_le_mul_left ?_ ht'
+    nlinarith [sq_nonneg (‖z - x‖ - t * Real.cos θ), Real.sin_sq_add_cos_sq θ]
 
 /-- The set `Ω` satisfies an interior cone condition with angle `θ ∈ (0, π / 2)` and radius
 `r > 0`: each point of `Ω` is the apex of a cone with a unit axis, angle `θ` and radius `r` that

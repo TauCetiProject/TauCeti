@@ -12,11 +12,13 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # Inverse estimates on finite-dimensional spaces of analytic functions
@@ -45,6 +47,11 @@ With `V` the polynomials of degree at most `k` and `S = T` a reference simplex, 
 estimate on the reference element from which the local inverse estimates of finite element
 analysis follow by affine scaling. Taking `l = m = 0` and for `ν` a surface measure on a face, it
 compares norms of polynomials on the face and on the element, as in discrete trace inequalities.
+
+Samples of `v` control its derivatives as well
+(`TauCeti.exists_norm_iteratedFDeriv_le_mul_of_forall_exists_dist_le`): there are `ε > 0` and `C`,
+which depend on `V`, `S`, `T` and `n`, such that a bound `m` for `‖v‖` at some point within `ε` of
+each point of `S` gives `‖D^n v‖ ≤ C m` on `T`.
 
 ## References
 
@@ -157,5 +164,84 @@ theorem exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv [FiniteDimen
     _ ≤ C.toNNReal * eLpNorm (iteratedFDeriv ℝ m v) p (μ.restrict S) := by
         gcongr
         exact hB.trans interior_subset
+
+omit [MeasurableSpace E] [OpensMeasurableSpace E] in
+/-- **Pointwise inverse estimate.** On a finite-dimensional space of analytic functions a bound
+on a set with nonempty interior bounds the derivatives of a given order on a bounded set. -/
+private theorem exists_norm_iteratedFDeriv_le_mul [FiniteDimensional ℝ V]
+    (hV : ∀ v ∈ V, AnalyticOnNhd ℝ v univ) (n : ℕ) {S T : Set E} (hS : (interior S).Nonempty)
+    (hT : Bornology.IsBounded T) :
+    ∃ C : ℝ≥0, ∀ v ∈ V, ∀ M, (∀ w ∈ S, ‖v w‖ ≤ M) →
+      ∀ z ∈ T, ‖iteratedFDeriv ℝ n v z‖ ≤ C * M := by
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  obtain ⟨R, hR⟩ := hT.subset_ball (0 : E)
+  let μ : Measure E := Measure.addHaar
+  obtain ⟨C, hC⟩ := exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv hV n.zero_le
+    le_top le_top (μ := μ) (ν := μ) (by rwa [interior_interior] : (interior (interior S)).Nonempty)
+    isBounded_ball (measure_ball_lt_top (x := (0 : E)) (r := R)).ne
+  refine ⟨C, fun v hv M hM z hz ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hS
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM w (interior_subset hw))
+  have hsup : eLpNorm (iteratedFDeriv ℝ 0 v) ∞ (μ.restrict (interior S)) ≤ ENNReal.ofReal M := by
+    have hmeas := ((hV v hv).contDiff.continuous_iteratedFDeriv (m := 0) le_top)
+      |>.aestronglyMeasurable (μ := μ.restrict (interior S))
+    simpa using eLpNorm_le_of_ae_bound (p := ∞) hmeas <|
+      (ae_restrict_iff' isOpen_interior.measurableSet).2 <| .of_forall fun x hx ↦
+        norm_iteratedFDeriv_zero.trans_le (hM x (interior_subset hx))
+  have hcont := (hV v hv).contDiff.continuous_iteratedFDeriv (m := n) le_top
+  have hz' := ContinuousWithinAt.eNorm_le_eLpNorm_top_restrict (μ := μ) hcont.continuousWithinAt
+    (isOpen_ball.mem_nhds (hR hz))
+  have h := hz'.trans ((hC v hv).trans (mul_le_mul_right hsup _))
+  rwa [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg,
+    ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
+
+omit [MeasurableSpace E] [OpensMeasurableSpace E] in
+/-- **Sampling estimate on a finite-dimensional space of analytic functions.** Let `V` be a
+finite-dimensional space of functions from a finite-dimensional real normed space `E` to a real
+normed space, analytic on the whole of `E`. Let `S` have nonempty interior and let `T` be bounded.
+Then there are `ε > 0` and `C` such that, if each point of `S` is within `ε` of a point where
+`‖v‖ ≤ m`, then `‖D^n v‖ ≤ C m` on `T`, for every `v ∈ V`. -/
+theorem exists_norm_iteratedFDeriv_le_mul_of_forall_exists_dist_le [FiniteDimensional ℝ V]
+    (hV : ∀ v ∈ V, AnalyticOnNhd ℝ v univ) (n : ℕ) {S T : Set E}
+    (hS : (interior S).Nonempty) (hT : Bornology.IsBounded T) :
+    ∃ ε > 0, ∃ C : ℝ≥0, ∀ v ∈ V, ∀ m, (∀ w ∈ S, ∃ y, dist w y ≤ ε ∧ ‖v y‖ ≤ m) →
+      ∀ z ∈ T, ‖iteratedFDeriv ℝ n v z‖ ≤ C * m := by
+  obtain ⟨x₀, hx₀⟩ := hS
+  obtain ⟨r, hr, hB⟩ := Metric.isOpen_iff.1 isOpen_interior x₀ hx₀
+  have hB' : (interior (ball x₀ r)).Nonempty := by
+    simpa only [isOpen_ball.interior_eq] using nonempty_ball.2 hr
+  obtain ⟨C₁, hC₁⟩ := exists_norm_iteratedFDeriv_le_mul hV 1 hB' (isBounded_ball (x := x₀)
+    (r := r + 1))
+  obtain ⟨C, hC⟩ := exists_norm_iteratedFDeriv_le_mul hV n hB' hT
+  refine ⟨min 1 (2 * (C₁ + 1))⁻¹, by positivity, C * 2, fun v hv m hm z hz ↦ ?_⟩
+  -- The supremum `M` of `‖v‖` on the ball satisfies `M ≤ m + M / 2` by the mean value inequality.
+  have hbdd : BddAbove ((fun w ↦ ‖v w‖) '' ball x₀ r) :=
+    ((isCompact_closedBall x₀ r).bddAbove_image
+      ((hV v hv).continuousOn.mono (subset_univ _)).norm).mono (image_mono ball_subset_closedBall)
+  set M := sSup ((fun w ↦ ‖v w‖) '' ball x₀ r)
+  have hM (w) (hw : w ∈ ball x₀ r) : ‖v w‖ ≤ M := le_csSup hbdd (mem_image_of_mem _ hw)
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM x₀ (mem_ball_self hr))
+  have hMm : M ≤ m + M / 2 := by
+    refine csSup_le ((nonempty_ball.2 hr).image _) ?_
+    rintro _ ⟨w, hw, rfl⟩
+    obtain ⟨y, hwy, hy⟩ := hm w (interior_subset (hB hw))
+    have hyB : y ∈ ball x₀ (r + 1) := by
+      rw [mem_ball] at hw ⊢
+      linarith [dist_triangle_left y x₀ w, hwy.trans (min_le_left _ _)]
+    have hmvt := Convex.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
+      (fun x _ ↦ (hV v hv x trivial).differentiableAt)
+      (fun x hx ↦ (norm_iteratedFDeriv_one v).symm.trans_le (hC₁ v hv M hM x hx))
+      (convex_ball x₀ (r + 1)) hyB (ball_subset_ball (by linarith) hw)
+    rw [← dist_eq_norm w y] at hmvt
+    have hε : (C₁ : ℝ) * dist w y ≤ 1 / 2 := by
+      grw [hwy, min_le_right]
+      field_simp
+      linarith
+    have := mul_le_mul_of_nonneg_left hε hM₀
+    linarith [norm_sub_norm_le (v w) (v y)]
+  have := hC v hv M hM z hz
+  push_cast
+  nlinarith [C.coe_nonneg]
 
 end TauCeti
