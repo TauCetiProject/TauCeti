@@ -33,7 +33,10 @@ divided powers of `Eᵢ` and `Fᵢ` is computed when the quantum factorial is in
 
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_tmul`,
-  `TauCeti.QuantizedEnvelopingAlgebra.k_smul_tmul`: the action of the generators.
+  `TauCeti.QuantizedEnvelopingAlgebra.k_smul_tmul`: the action of the generators. The versions
+  `TauCeti.QuantizedEnvelopingAlgebra.tensorAction_e`,
+  `TauCeti.QuantizedEnvelopingAlgebra.tensorAction_f` and
+  `TauCeti.QuantizedEnvelopingAlgebra.tensorAction_k` are identities of operators on `M ⊗ N`.
 * `TauCeti.QuantizedEnvelopingAlgebra.normalizedE_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.normalizedF_smul_tmul`: the action of Kashiwara's generators
   `eᵢ = Kᵢ⁻¹ Eᵢ` and `fᵢ = Fᵢ Kᵢ`.
@@ -78,14 +81,42 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K}
-  {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
-  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
-  {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingAlgebra D q) N]
-  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
 
 local notation "U" => QuantizedEnvelopingAlgebra D q
 
 /-! ### The action of the generators -/
+
+section Operators
+
+variable {M : Type*} [AddCommMonoid M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+  {N : Type*} [AddCommMonoid N] [Module K N] [Module (QuantizedEnvelopingAlgebra D q) N]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
+
+/-- `Eᵢ` acts on `M ⊗ N` as `Eᵢ ⊗ 1 + Kᵢ ⊗ Eᵢ`. -/
+theorem tensorAction_e (i : ι) : tensorAction K U M N (e D q i) =
+    tensorPairAction K M N (e D q i ⊗ₜ[K] (1 : U) + simpleK D q i ⊗ₜ[K] e D q i) := by
+  refine LinearMap.ext fun x => ?_
+  rw [tensorAction_apply, ← Bialgebra.comulAlgHom_apply, bialgebra_comulAlgHom, comulAlgHom_e]
+
+/-- `Fᵢ` acts on `M ⊗ N` as `Fᵢ ⊗ Kᵢ⁻¹ + 1 ⊗ Fᵢ`. -/
+theorem tensorAction_f (i : ι) : tensorAction K U M N (f D q i) =
+    tensorPairAction K M N (f D q i ⊗ₜ[K] simpleKInv D q i + (1 : U) ⊗ₜ[K] f D q i) := by
+  refine LinearMap.ext fun x => ?_
+  rw [tensorAction_apply, ← Bialgebra.comulAlgHom_apply, bialgebra_comulAlgHom, comulAlgHom_f]
+
+/-- `K_y` acts on `M ⊗ N` as `K_y ⊗ K_y`. -/
+theorem tensorAction_k (y : Y) : tensorAction K U M N (k D q y) =
+    tensorPairAction K M N (k D q y ⊗ₜ[K] k D q y) := by
+  refine LinearMap.ext fun x => ?_
+  rw [tensorAction_apply, ← Bialgebra.comulAlgHom_apply, bialgebra_comulAlgHom, comulAlgHom_k]
+
+end Operators
+
+variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+  {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingAlgebra D q) N]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
 
 /-- `Eᵢ (m ⊗ n) = Eᵢ m ⊗ n + Kᵢ m ⊗ Eᵢ n`. -/
 @[simp] theorem e_smul_tmul (i : ι) (m : M) (n : N) :

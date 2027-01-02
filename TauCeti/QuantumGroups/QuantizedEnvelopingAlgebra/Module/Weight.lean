@@ -81,6 +81,10 @@ these classes are closed under quotients and direct sums, and under submodules.
   `TauCeti.QuantizedEnvelopingAlgebra.simpleK_smul_quantumDividedPower_f_smul`:
   `Fᵢ Fᵢ^(n) m = [n + 1] Fᵢ^(n+1) m` for every `m`, when `[n + 1] ≠ 0`, and
   `Kᵢ Fᵢ^(n) m = qᵢ^(⟨λ, hᵢ⟩ - 2n) Fᵢ^(n) m` for `m ∈ M_λ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_simpleK_smul_eq`,
+  `TauCeti.QuantizedEnvelopingAlgebra.exists_simpleKInv_smul_eq`: if `qᵢ^⟨λ, hᵢ⟩` or
+  `qᵢ^(-⟨λ, hᵢ⟩)` comes from a semiring `A`, then `Kᵢ` or `Kᵢ⁻¹` respectively acts on a
+  vector of weight `λ` by a scalar from `A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent; `IsTypeOneWeightModule.isInternal_weightSpace`: a type-1 weight module is their
@@ -424,6 +428,23 @@ theorem simpleKInv_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightS
     simpleKInv D q i • m = (q ^ D.symmetrizer i) ^ (-D.pairing lam (D.coroot i)) • m := by
   rw [simpleKInv_def, mem_weightSpace.mp hm, D.simpleTorus_def, map_neg, map_nsmul, nsmul_eq_mul,
     ← zpow_natCast, ← zpow_mul, mul_neg]
+
+/-- If `qᵢ^⟨λ, hᵢ⟩` comes from `A`, then `Kᵢ` acts on a vector of weight `λ` by a scalar from
+`A`. -/
+theorem exists_simpleK_smul_eq {A : Type*} [CommSemiring A] [Algebra A K] {i : ι} {lam : X}
+    (hA : (q ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) ∈ Set.range (algebraMap A K)) {m : M}
+    (hm : m ∈ weightSpace D q M lam) : ∃ a : A, simpleK D q i • m = algebraMap A K a • m := by
+  obtain ⟨a, ha⟩ := hA
+  exact ⟨a, by rw [simpleK_smul_of_mem_weightSpace hm, ha]⟩
+
+/-- If `qᵢ^(-⟨λ, hᵢ⟩)` comes from `A`, then `Kᵢ⁻¹` acts on a vector of weight `λ` by a scalar from
+`A`. -/
+theorem exists_simpleKInv_smul_eq {A : Type*} [CommSemiring A] [Algebra A K] {i : ι} {lam : X}
+    (hA : (q ^ D.symmetrizer i) ^ (-D.pairing lam (D.coroot i)) ∈ Set.range (algebraMap A K))
+    {m : M} (hm : m ∈ weightSpace D q M lam) :
+    ∃ a : A, simpleKInv D q i • m = algebraMap A K a • m := by
+  obtain ⟨a, ha⟩ := hA
+  exact ⟨a, by rw [simpleKInv_smul_of_mem_weightSpace hm, ha]⟩
 
 /-- `Fᵢ Fᵢ^(n) m = [n + 1]_d Fᵢ^(n+1) m` for every vector `m` of a module, where the divided powers
 are those for a parameter `d` with `[n + 1]_d ≠ 0`. -/

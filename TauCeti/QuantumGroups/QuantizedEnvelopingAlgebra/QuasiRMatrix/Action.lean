@@ -349,7 +349,7 @@ theorem tensorAction_e_lusztigQuasiROperator (i : ι) (x : M ⊗[K] N) :
     tensorAction K U M N (e D q i) (lusztigQuasiROperator hq hq2 h x) =
       lusztigQuasiROperator hq hq2 h
         (tensorPairAction K M N (e D q i ⊗ₜ 1 + simpleKInv D q i ⊗ₜ e D q i) x) := by
-  rw [tensorAction_apply, ← Bialgebra.comulAlgHom_apply, bialgebra_comulAlgHom, comulAlgHom_e]
+  rw [tensorAction_e]
   exact tensorPairAction_add_familyOperator h _ i
     (fun _ hν => commute_e_tmul_one_lusztigQuasiRComponent hq hq2 hν)
     (fun ν => e_tmul_one_mul_lusztigQuasiRComponent_add_single_add hq hq2 ν i) x
@@ -359,8 +359,8 @@ theorem tensorAction_f_lusztigQuasiROperator (i : ι) (x : M ⊗[K] N) :
     tensorAction K U M N (f D q i) (lusztigQuasiROperator hq hq2 h x) =
       lusztigQuasiROperator hq hq2 h
         (tensorPairAction K M N (f D q i ⊗ₜ simpleK D q i + 1 ⊗ₜ f D q i) x) := by
-  rw [tensorAction_apply, ← Bialgebra.comulAlgHom_apply, bialgebra_comulAlgHom, comulAlgHom_f,
-    add_comm (f D q i ⊗ₜ[K] simpleKInv D q i), add_comm (f D q i ⊗ₜ[K] simpleK D q i)]
+  rw [tensorAction_f, add_comm (f D q i ⊗ₜ[K] simpleKInv D q i),
+    add_comm (f D q i ⊗ₜ[K] simpleK D q i)]
   exact tensorPairAction_add_familyOperator h _ i
     (fun _ hν => commute_one_tmul_f_lusztigQuasiRComponent hq hq2 hν)
     (fun ν => one_tmul_f_mul_lusztigQuasiRComponent_add_single_add hq hq2 ν i) x
@@ -369,8 +369,7 @@ theorem tensorAction_f_lusztigQuasiROperator (i : ι) (x : M ⊗[K] N) :
 theorem tensorAction_k_lusztigQuasiROperator (y : Y) (x : M ⊗[K] N) :
     tensorAction K U M N (k D q y) (lusztigQuasiROperator hq hq2 h x) =
       lusztigQuasiROperator hq hq2 h (tensorAction K U M N (k D q y) x) := by
-  simp only [tensorAction_apply, ← Bialgebra.comulAlgHom_apply, bialgebra_comulAlgHom,
-    comulAlgHom_k]
+  rw [tensorAction_k]
   exact tensorPairAction_familyOperator_of_commute h _
     (fun ν => commute_k_tmul_k_lusztigQuasiRComponent hq hq2 ν y) x
 
@@ -419,8 +418,7 @@ theorem tensorAction_lusztigQuasiROperator (u : U) (x : M ⊗[K] N) :
   | e i => simpa using tensorAction_e_lusztigQuasiROperator hq hq2 h i x
   | f i => simpa using tensorAction_f_lusztigQuasiROperator hq hq2 h i x
   | k y =>
-    rw [tensorAction_k_lusztigQuasiROperator, tensorAction_apply, ← Bialgebra.comulAlgHom_apply,
-      bialgebra_comulAlgHom]
+    rw [tensorAction_k_lusztigQuasiROperator, tensorAction_k]
     simp
   | add a b ha hb => simp only [map_add, LinearMap.add_apply, ha, hb]
   | mul a b ha hb => simp only [map_mul, tensorBar_mul, mul_apply_eq_comp, ha, hb]
