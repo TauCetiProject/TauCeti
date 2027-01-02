@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import TauCeti.RingTheory.FittingIdeal.BaseChange
@@ -47,6 +48,8 @@ over `R`. For a finite locally free group `G = Spec H` this is Fargues's identit
 * `TauCeti.HopfAlgebra.D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem`: the differential of a
   homomorphism to the additive group vanishes exactly when it vanishes at the identity.
 * `TauCeti.HopfAlgebra.fittingIdeal_kaehlerDifferential`: `Fitt_k(Ω[H⁄R]) = Fitt_k(ω) H`.
+* `PrimeSpectrum.rankAtStalk_kaehlerDifferential`: the rank of `Ω[H⁄R]` at a prime of `H` is
+  the rank of `ω` at its image in `Spec R`, for finite flat `ω`.
 
 ## References
 
@@ -302,6 +305,15 @@ theorem fittingIdeal_kaehlerDifferential [Module.Finite R (CotangentSpace R H)] 
     fittingIdeal H Ω[H⁄R] k = (fittingIdeal R (CotangentSpace R H) k).map (algebraMap R H) := by
   rw [fittingIdeal_congr (kaehlerDifferentialEquivTensorCotangentSpace R H),
     fittingIdeal_baseChange]
+
+/-- **The rank of the Kähler differentials of a Hopf algebra** at a prime `q` of `H` is the rank of
+the cotangent space at the identity at the image of `q` in `Spec R`. -/
+theorem _root_.PrimeSpectrum.rankAtStalk_kaehlerDifferential [Module.Finite R (CotangentSpace R H)]
+    [Module.Flat R (CotangentSpace R H)] (q : PrimeSpectrum H) :
+    Module.rankAtStalk (R := H) Ω[H⁄R] q =
+      Module.rankAtStalk (CotangentSpace R H) (q.comap (algebraMap R H)) := by
+  rw [Module.rankAtStalk_eq_of_equiv (kaehlerDifferentialEquivTensorCotangentSpace R H),
+    Module.rankAtStalk_baseChange]
 
 end HopfAlgebra
 
