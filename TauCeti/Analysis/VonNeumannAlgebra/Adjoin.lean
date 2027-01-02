@@ -171,6 +171,14 @@ theorem adjoin_starAlgebraAdjoin (s : Set (H →L[ℂ] H)) :
   le_antisymm (adjoin_le_iff.2 (StarAlgebra.adjoin_le (S := (adjoin s).toStarSubalgebra)
     (subset_adjoin s))) (adjoin_mono (StarAlgebra.subset_adjoin ℂ s))
 
+/-- A set and the subalgebra it generates generate the same von Neumann algebra. -/
+@[simp]
+theorem adjoin_algebraAdjoin (s : Set (H →L[ℂ] H)) :
+    adjoin (Algebra.adjoin ℂ s : Set (H →L[ℂ] H)) = adjoin s :=
+  le_antisymm (adjoin_le_iff.2 <|
+    Algebra.adjoin_le (S := (adjoin s).toStarSubalgebra.toSubalgebra) (subset_adjoin s))
+    (adjoin_mono Algebra.subset_adjoin)
+
 /-- A unitization representation and its restriction along the inclusion of the original
 algebra generate the same von Neumann algebra. -/
 theorem adjoin_range_unitization
