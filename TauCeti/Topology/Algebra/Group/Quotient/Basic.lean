@@ -95,6 +95,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
 * `Subgroup.coe_quotientSubgroupOfEquivMapOfLe_mk`,
   `Subgroup.quotientSubgroupOfEquivMapOfLe_symm_subgroupMap`: the values of
   `Subgroup.quotientSubgroupOfEquivMapOfLe` and of its inverse on the classes of `w : W`.
+* `QuotientGroup.discreteTopology_ker_lift`: the kernel of the homomorphism `G ⧸ N → H` induced by
+  `f : G → H` is discrete if `N` is open in the kernel of `f`.
 * `Subgroup.comapMk'OpenNormalOrderIso`: open normal subgroups of `G ⧸ N` correspond
   to the open normal subgroups of `G` containing `N`.
 * `Subgroup.compactSpace_quotient_map`: the image of a subgroup with compact coset space under a
@@ -615,6 +617,16 @@ theorem quotientSubgroupOfEquivMapOfLe_symm_subgroupMap {V W : Subgroup G} [V.No
   (quotientSubgroupOfEquivMapOfLe hVW).symm_apply_eq.2 <| Subtype.ext <| by
     rw [MonoidHom.subgroupMap_apply_coe, coe_quotientSubgroupOfEquivMapOfLe_mk,
       QuotientGroup.mk'_apply]
+
+/-- If the normal subgroup `N` is open in the kernel of `f : G → H`, then the kernel of the induced
+homomorphism `G ⧸ N → H` is discrete. -/
+theorem _root_.QuotientGroup.discreteTopology_ker_lift {H : Type*} [Group H] {f : G →* H}
+    {N : Subgroup G} [N.Normal] (hN : N ≤ f.ker) (h : IsOpen (N.subgroupOf f.ker : Set f.ker)) :
+    DiscreteTopology (QuotientGroup.lift N f hN).ker := by
+  have : SeparatelyContinuousMul f.ker := separatelyContinuousMul_induced f.ker.subtype
+  have := QuotientGroup.discreteTopology h
+  rw [QuotientGroup.ker_lift]
+  exact (quotientSubgroupOfEquivMapOfLe hN).toHomeomorph.discreteTopology
 
 end SubgroupOf
 
