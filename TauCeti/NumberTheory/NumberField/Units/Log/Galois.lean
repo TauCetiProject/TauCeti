@@ -13,19 +13,21 @@ import TauCeti.NumberTheory.NumberField.Ideal.Norm
 /-!
 # Logarithms of embeddings and Galois conjugates of units
 
-The logarithms of the absolute values of a unit under all Galois conjugates sum to zero.
+In a number field Galois over `ℚ`, the logarithms of the absolute values of an integral unit
+over all Galois conjugates at any fixed complex embedding sum to zero.
 If the logarithms vanish under all complex embeddings, the unit is torsion. In a semireal
-field this implies the unit is `1` or `-1`. For a Galois extension these criteria can also be
-tested on the conjugates under any one complex embedding.
+field this implies the unit is `1` or `-1`. In a number field Galois over `ℚ`, these
+vanishing criteria can also be tested on all Galois conjugates at any fixed complex embedding.
 
 ## Main results
 
 * `TauCeti.NumberField.Units.mem_torsion_of_forall_log_norm_embeddings_eq_zero`:
   vanishing under every complex embedding implies torsion.
 * `TauCeti.NumberField.Units.mem_torsion_of_forall_log_norm_algEquiv_eq_zero`:
-  vanishing under all Galois conjugates implies torsion.
+  in a number field Galois over `ℚ`, vanishing on all conjugates at one embedding implies torsion.
 * `TauCeti.NumberField.Units.sum_log_norm_algEquiv_eq_zero`:
-  the sum over the Galois group vanishes.
+  in a number field Galois over `ℚ`, the sum of logarithms over the Galois group vanishes
+  at any fixed complex embedding.
 -/
 
 public section

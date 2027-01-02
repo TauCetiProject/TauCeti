@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Ring.Defs
 import Mathlib.Algebra.Group.Basic
 
 /-!
-# Elementary identities in semirings
+# Elementary semiring identities and products up to sign
 
 In a semiring, `4 ^ n = 2 ^ (2 * n)`.
 

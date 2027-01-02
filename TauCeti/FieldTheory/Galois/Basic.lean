@@ -48,24 +48,26 @@ This file collects extensions to `Mathlib/FieldTheory/Galois/Basic.lean`:
   For a separable quadratic extension, `Algebra.IsQuadraticExtension.quadraticCharacterEquiv`
   identifies the Galois group with the two signs.
 
-* A separable quartic extension with two distinct quadratic intermediate fields is Galois
-  with a Klein four automorphism group
-  (`IntermediateField.isGalois_of_finrank_eq_four`,
-  `IntermediateField.isKleinFour_algEquiv_of_finrank_eq_four`).
-
 Mathlib already supplies the surrounding structure: `Algebra.IsQuadraticExtension` makes `L/K`
 finite and normal (`Algebra.IsQuadraticExtension.normal`), hence Galois with separability
 (`Algebra.IsQuadraticExtension.isGalois`); `IsGalois.card_aut_eq_finrank` counts the
 automorphisms and `IsGalois.mem_range_algebraMap_iff_fixed` characterises the base field.
 
-By `IntermediateField.exists_algEquiv_ne_one_forall_mem_iff`, if `K / F` is separable of degree
-two for an intermediate field `F`, the elements of `F` are exactly those fixed by a single
-nontrivial automorphism of `K / E`.
-
-These are the descent inputs for quadratic twists, consumed by
+These quadratic-extension results are the descent inputs for quadratic twists, consumed by
 `TauCeti/AlgebraicGeometry/EllipticCurve/GaloisDescent.lean` and by
 `TauCeti/RingTheory/Norm/Quadratic.lean`, which expresses the trace and norm of a
 quadratic extension through a nontrivial automorphism.
+
+The biquadratic lemmas feed Kubota's unit type in
+`TauCeti/NumberTheory/NumberField/Units/BiquadraticUnitType.lean`. A separable quartic
+extension with two distinct quadratic intermediate fields is Galois with a Klein four
+automorphism group
+(`IntermediateField.isGalois_of_finrank_eq_four`,
+`IntermediateField.isKleinFour_algEquiv_of_finrank_eq_four`).
+
+By `IntermediateField.exists_algEquiv_ne_one_forall_mem_iff`, if `K / F` is separable of degree
+two for an intermediate field `F`, there is a nonidentity `E`-automorphism of `K` whose
+fixed elements are exactly the elements of `F`.
 
 Adapted from the FLT project (`ImperialCollegeLondon/FLT`,
 `FLT/Mathlib/FieldTheory/Galois/Basic.lean` at `bc2fe8ff7396`, FLT PR #1088,

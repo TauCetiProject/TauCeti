@@ -458,7 +458,8 @@ theorem prod_eq_prod_or_eq_neg_prod {M : Type*} [CommMonoid M] [HasDistribNeg M]
     exact TauCeti.mul_eq_mul_or_eq_neg_mul (h i (Finset.mem_insert_self i s))
       (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
 
-/-- A finite product of elements each equal to `1` or `-1` is equal to `1` or `-1`. -/
+/-- In a commutative monoid with distributive negation, a finite product of elements each
+equal to `1` or `-1` is equal to `1` or `-1`. -/
 theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
     (s : Finset ι) {f : ι → M} (hf : ∀ i ∈ s, f i = 1 ∨ f i = -1) :
     ∏ i ∈ s, f i = 1 ∨ ∏ i ∈ s, f i = -1 := by
