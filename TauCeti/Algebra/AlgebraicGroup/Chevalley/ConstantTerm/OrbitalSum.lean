@@ -170,9 +170,10 @@ theorem tsum_kernel_subsystemPoints {κ : (D.points K ⧸ G₀) → (D.points K 
   rw [← Finset.mul_prod_erase S _ hγ]
   refine tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_mem_normalizer
     (V := D.subsystemPoints ((S.erase γ : Finset _) : Set (Fin t.numRoots)) K)
-    (s := D.rootSubgroupPoints γ K) (Q₀ := O.toSubring.toAddSubgroup)
+    (s := fun q ↦ D.rootSubgroupPoints γ K (ofAdd q)) (Q₀ := O.toSubring.toAddSubgroup)
     (φ := fun q ↦ (1 - ((torusCharacter s (D.coordinateRoot γ))⁻¹ : Kˣ)) * q)
     (fun q ↦ hκ _ (D.rootSubgroupPoints_mem_subsystemPoints K hγ _))
+    (fun a b ↦ ⟨1, one_mem _, by rw [ofAdd_add, map_mul, mul_one]⟩)
     (D.mem_subsystemPoints_iff_exists_eq_mul hγ fun q ↦ hnorm (hxγ q)) (fun q ↦ hnorm (hxγ q))
     (fun q ↦ (D.rootSubgroupPoints_smul_mem_orbit_iff degree hN₀
       (mem_of_root_eq_nsmul_add_of_degree degree hN₀ hN) (hS₀ γ hγ) hγN q).trans
