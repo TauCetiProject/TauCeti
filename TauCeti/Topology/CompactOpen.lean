@@ -50,7 +50,9 @@ neighbourhood of `y` on which `g` takes values in the interior of the given neig
 On a Hausdorff space, a self-map without fixed points on a compact set `K` has none on `K` after
 any small enough perturbation in the compact-open topology
 (`ContinuousMap.eventually_forall_apply_ne`): evaluation on `C(X, X) × K` is continuous and the
-diagonal is closed, so the tube lemma applies.
+diagonal is closed, so the tube lemma applies. Similarly, if a map sends two compact sets to
+disjoint images, so does every map close enough to it
+(`ContinuousMap.eventually_forall_apply_ne_apply`), as the images have disjoint neighbourhoods.
 
 For an open subset `W` of `X × Y` and a compact subset `K` of a locally compact space `X`, the maps
 whose graph over `K` lies in `W` form an open set
@@ -246,6 +248,20 @@ theorem eventually_forall_apply_ne [T2Space X] {F₀ : C(X, X)} {K : Set X} (hK 
   exact (isCompact_univ.eventually_forall_of_forall_eventually (x₀ := F₀)
     (P := fun F (y : K) ↦ F y ≠ y) fun y _ ↦ hopen.mem_nhds (h y y.property)).mono
       fun F hF x hx ↦ hF ⟨x, hx⟩ (Set.mem_univ _)
+
+/-- **Disjointness of images of compact sets is an open condition.** If the images of two compact
+sets `A` and `L` under a continuous map `f` to a Hausdorff space are disjoint, then so are their
+images under every map close enough to `f` in the compact-open topology. -/
+theorem eventually_forall_apply_ne_apply [T2Space Y] {f : C(X, Y)} {A L : Set X}
+    (hA : IsCompact A) (hL : IsCompact L) (h : ∀ x ∈ A, ∀ y ∈ L, f y ≠ f x) :
+    ∀ᶠ g in 𝓝 f, ∀ x ∈ A, ∀ y ∈ L, g y ≠ g x := by
+  obtain ⟨U, V, hU, hV, hAU, hLV, hUV⟩ := SeparatedNhds.of_isCompact_isCompact
+    (hA.image f.continuous) (hL.image f.continuous) (Set.disjoint_left.2 (by
+      rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hyx⟩
+      exact h x hx y hy hyx))
+  filter_upwards [eventually_mapsTo hA hU (Set.mapsTo_iff_image_subset.2 hAU),
+    eventually_mapsTo hL hV (Set.mapsTo_iff_image_subset.2 hLV)] with g h₁ h₂ x hx y hy hxy
+  exact Set.disjoint_left.1 hUV (h₁ hx) (hxy ▸ h₂ hy)
 
 /-- If `X` is locally compact, or more generally if `(X, Y)` is a locally compact pair, the
 continuous maps whose graph over a compact set `K` lies in an open subset `W` of `X × Y` form an

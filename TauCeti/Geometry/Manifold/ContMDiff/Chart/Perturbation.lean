@@ -148,14 +148,6 @@ theorem contMDiff_chartPerturbation [T2Space M] {n : WithTop ℕ∞} [IsManifold
 
 variable {ι : Type*} {l : Filter ι} {k : ι → E → E'} {K : Set E}
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace ℝ E'] in
-/-- Adding maps which tend uniformly to zero, composed with any map, gives uniform convergence. -/
-private theorem tendstoUniformlyOn_add_comp {X : Type*} (F : X → E') (e : X → E) (s : Set X)
-    (hk : TendstoUniformly k 0 l) : TendstoUniformlyOn (fun i x ↦ F x + k i (e x)) F l s := by
-  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  filter_upwards [Metric.tendstoUniformly_iff.1 hk ε hε] with i hi x _
-  simpa [dist_eq_norm] using hi (e x)
-
 /-- If `f` maps a compact set `K`, read in the chart at `c`, into the source of `ψ`, then the values
 of `f` on `K` perturbed by maps tending uniformly to zero stay in the target of `ψ` eventually. -/
 theorem eventually_forall_add_mem_extChartAt_target (hf : Continuous f) (hK : IsCompact K)
@@ -164,8 +156,8 @@ theorem eventually_forall_add_mem_extChartAt_target (hf : Continuous f) (hK : Is
     (hk : TendstoUniformly k 0 l) :
     ∀ᶠ i in l, ∀ z ∈ K,
       extChartAt I' y (f ((extChartAt I c).symm z)) + k i z ∈ (extChartAt I' y).target := by
-  exact (tendstoUniformlyOn_add_comp (fun z ↦ extChartAt I' y (f ((extChartAt I c).symm z))) id K
-    hk).eventually_mapsTo_of_isOpen hK ((continuousOn_extChartAt y).comp
+  exact (hk.tendstoUniformlyOn_add_comp (fun z ↦ extChartAt I' y (f ((extChartAt I c).symm z))) id
+    K).eventually_mapsTo_of_isOpen hK ((continuousOn_extChartAt y).comp
       (hf.comp_continuousOn ((continuousOn_extChartAt_symm c).mono hKt)) hfK)
     (isOpen_extChartAt_target y) fun z hz ↦ (extChartAt I' y).map_source (hfK z hz)
 
@@ -183,8 +175,8 @@ theorem tendsto_chartPerturbation [T2Space M] {f : C(M, M')} {g : ι → C(M, M'
   have hfL : MapsTo f L (extChartAt I' y).source := by
     rintro _ ⟨-, z, hz, rfl⟩
     exact hfK z hz
-  filter_upwards [(tendstoUniformlyOn_add_comp (fun x ↦ extChartAt I' y (f x)) (extChartAt I c) L
-    hk).eventually_mapsTo_of_isOpen (hA.inter_right hKc.isClosed)
+  filter_upwards [(hk.tendstoUniformlyOn_add_comp (fun x ↦ extChartAt I' y (f x)) (extChartAt I c)
+    L).eventually_mapsTo_of_isOpen (hA.inter_right hKc.isClosed)
       ((continuousOn_extChartAt y).comp f.continuous.continuousOn hfL)
       ((continuousOn_extChartAt_symm y).isOpen_inter_preimage (isOpen_extChartAt_target y) hU)
       fun x hx ↦ ⟨(extChartAt I' y).map_source (hfL hx), by
@@ -206,14 +198,14 @@ end Boundaryless
 
 section Glue
 
-variable {n : WithTop ℕ∞} {C : Set M} {D : M → Set M} {f : C^n⟮I, M; I', M'⟯}
+variable {n : WithTop ℕ∞} {κ : Type*} {C : Set κ} {D : κ → Set M} {f : C^n⟮I, M; I', M'⟯}
 
 /-- **Perturbations with disjoint supports can be made at the same time.** Let `D c`, for `c` in a
 finite set `C`, be pairwise disjoint closed sets, and let `p c` be a `C^n` map equal to `f` outside
 `D c`. Then there is a `C^n` map which agrees with `p c` near `D c` for every `c ∈ C` and with `f`
 near every point outside these sets. -/
 theorem exists_contMDiffMap_eventuallyEq (hC : C.Finite) (hD : ∀ c ∈ C, IsClosed (D c))
-    (hdisj : C.PairwiseDisjoint D) (p : M → C^n⟮I, M; I', M'⟯)
+    (hdisj : C.PairwiseDisjoint D) (p : κ → C^n⟮I, M; I', M'⟯)
     (hp : ∀ c ∈ C, ∀ x ∉ D c, p c x = f x) :
     ∃ g : C^n⟮I, M; I', M'⟯, (∀ c ∈ C, ∀ x ∈ D c, g =ᶠ[𝓝 x] p c) ∧
       ∀ x ∉ ⋃ c ∈ C, D c, g =ᶠ[𝓝 x] f := by
@@ -252,7 +244,7 @@ maps `g i` tending to `f` which agree with `p c i` near `D c` for every `c ∈ C
 every point outside these sets. -/
 theorem exists_tendsto_contMDiffMap_eventuallyEq {ι : Type*} {l : Filter ι} (hC : C.Finite)
     (hD : ∀ c ∈ C, IsClosed (D c)) (hdisj : C.PairwiseDisjoint D)
-    (p : M → ι → C^n⟮I, M; I', M'⟯) (hp : ∀ c ∈ C, ∀ i, ∀ x ∉ D c, p c i x = f x)
+    (p : κ → ι → C^n⟮I, M; I', M'⟯) (hp : ∀ c ∈ C, ∀ i, ∀ x ∉ D c, p c i x = f x)
     (hpf : ∀ c ∈ C, Tendsto (fun i ↦ (p c i).toContinuousMap) l (𝓝 f.toContinuousMap)) :
     ∃ g : ι → C^n⟮I, M; I', M'⟯,
       Tendsto (fun i ↦ (g i).toContinuousMap) l (𝓝 f.toContinuousMap) ∧

@@ -10,12 +10,11 @@ public import Mathlib.Topology.CompactOpen
 public import TauCeti.Analysis.Complex.RiemannSurface.SomewhereInjective
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.Real.Cardinality
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.DoublePoints
-import TauCeti.Geometry.Manifold.ContMDiff.ChartPerturbation
+import TauCeti.Geometry.Manifold.ContMDiff.Chart.Perturbation
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
@@ -24,6 +23,8 @@ import TauCeti.Geometry.Manifold.MappingSpace
 import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.ImmersedPerturbation
 import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
+import TauCeti.Topology.CompactOpen
+import TauCeti.Topology.MetricSpace.SphereAvoidance
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -105,59 +106,6 @@ section Planar
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {u : ℂ → V} {a : ℂ} {r s t R : ℝ}
 
-/-- **Cutting off the difference of two maps.** If `w` is close to `u` in `C¹` on a disc, then there
-is a small smooth map supported in the disc which is equal to `w - u` on a smaller disc. -/
-private theorem exists_cutoff_sub (hu : ContDiffOn ℝ ∞ u (ball a r)) (hs : 0 < s) (hst : s < t)
-    (htr : t < r) : ∃ C > 0, ∀ w : ℂ → V, ContDiffOn ℝ ∞ w (ball a r) → ∀ ε > 0,
-      (∀ z ∈ closedBall a t, ‖w z - u z‖ < ε ∧ ‖fderiv ℝ w z - fderiv ℝ u z‖ < ε) →
-      ∃ h : ℂ → V, ContDiff ℝ ∞ h ∧ tsupport h ⊆ closedBall a t ∧
-        (∀ z ∈ closedBall a s, h z = w z - u z) ∧ ∀ z, ‖h z‖ < C * ε ∧ ‖fderiv ℝ h z‖ < C * ε := by
-  let χ : ContDiffBump a := ⟨s, t, hs, hst⟩
-  have hχ : ContDiff ℝ ∞ χ := χ.contDiff
-  obtain ⟨C, hC⟩ := (χ.hasCompactSupport.fderiv (𝕜 := ℝ)).exists_bound_of_continuous
-    (hχ.continuous_fderiv (by simp))
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC a)
-  have hsub : closedBall a t ⊆ ball a r := closedBall_subset_ball htr
-  refine ⟨C + 2, by positivity, fun w hw ε hε hclose ↦ ⟨fun z ↦ χ z • (w z - u z), ?_, ?_, ?_, ?_⟩⟩
-  · refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
-    by_cases hz : z ∈ closedBall a t
-    · have hz' := isOpen_ball.mem_nhds (hsub hz)
-      exact hχ.contDiffAt.smul ((hw.contDiffAt hz').sub (hu.contDiffAt hz'))
-    · refine (contDiffAt_const (c := 0)).congr_of_eventuallyEq ?_
-      filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds hz] with y hy
-      rw [χ.zero_of_le_dist (not_le.1 hy).le, zero_smul]
-  · exact (closure_mono (support_smul_subset_left _ _)).trans χ.tsupport_eq.subset
-  · intro z hz
-    simp only
-    rw [χ.one_of_mem_closedBall hz, one_smul]
-  · intro z
-    have hχ1 : ‖χ z‖ ≤ 1 := by
-      rw [Real.norm_of_nonneg χ.nonneg]
-      exact χ.le_one
-    by_cases hz : z ∈ closedBall a t
-    · have hz' := isOpen_ball.mem_nhds (hsub hz)
-      have hd := ((hw.contDiffAt hz').sub (hu.contDiffAt hz')).differentiableAt (by simp)
-      have hdw := (hw.contDiffAt hz').differentiableAt (by simp)
-      have hdu := (hu.contDiffAt hz').differentiableAt (by simp)
-      obtain ⟨h₀, h₁⟩ := hclose z hz
-      constructor
-      · rw [norm_smul]
-        nlinarith [norm_nonneg (w z - u z)]
-      · have hfd : fderiv ℝ (fun z ↦ χ z • (w z - u z)) z =
-            χ z • (fderiv ℝ w z - fderiv ℝ u z) + (fderiv ℝ χ z).smulRight (w z - u z) := by
-          rw [fderiv_fun_smul (hχ.differentiable (by simp) z) hd, fderiv_fun_sub hdw hdu]
-        rw [hfd]
-        refine (norm_add_le _ _).trans_lt ?_
-        rw [norm_smul, ContinuousLinearMap.norm_smulRight_apply]
-        nlinarith [norm_nonneg (w z - u z), norm_nonneg (fderiv ℝ w z - fderiv ℝ u z), hC z,
-          norm_nonneg (fderiv ℝ χ z), mul_le_mul (hC z) h₀.le (norm_nonneg _) hC0,
-          mul_le_mul hχ1 h₁.le (norm_nonneg _) zero_le_one]
-    · have h0 : (fun z ↦ χ z • (w z - u z)) =ᶠ[𝓝 z] fun _ ↦ 0 := by
-        filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds hz] with y hy
-        rw [χ.zero_of_le_dist (not_le.1 hy).le, zero_smul]
-      rw [h0.fderiv_eq, h0.self_of_nhds, fderiv_const_apply, norm_zero, norm_zero]
-      exact ⟨by positivity, by positivity⟩
-
 /-- **Cut off immersed perturbations.** Let `u` be a pseudoholomorphic disc, not constant near `a`.
 For radii `s < s₁ < s₂ < R` small enough, such that the double points of `u` in the disc of radius
 `R` lie in the disc of radius `s`, there are smooth maps `h n` supported in the disc of radius `s₂`,
@@ -207,53 +155,7 @@ private theorem exists_seq_cutoff_perturbation {J : V → V →L[ℝ] V} (hV : 2
     have hqs := prod_mono (ball_subset_ball hs₁.le) (ball_subset_ball hs₁.le) (hwD n q hq hq')
     exact ⟨q, ⟨hqs.1, hqs.2, hq.2.2⟩, by rw [huw n hqs.1, huw n hqs.2, hq']⟩
 
-/-- If a set `Z` is countable and relatively closed in a disc about `a`, then there is a closed
-annulus about `a` in the disc which does not meet `Z`. The annulus is given by four radii, so that
-there is a smaller annulus inside it. -/
-private theorem exists_annulus_disjoint {Z : Set ℂ} {a : ℂ} {r : ℝ} (hr : 0 < r)
-    (hZ : (Z ∩ ball a r).Countable) (hZo : IsOpen (ball a r \ Z)) :
-    ∃ s s₁ s₂ R, 0 < s ∧ s < s₁ ∧ s₁ < s₂ ∧ s₂ < R ∧ R < r ∧
-      ∀ z ∈ closedBall a R \ ball a s, z ∉ Z := by
-  -- Only countably many circles about `a` meet `Z`.
-  obtain ⟨t, ⟨ht₀, htr⟩, ht⟩ : ∃ t ∈ Ioo 0 r, t ∉ (dist · a) '' (Z ∩ ball a r) := by
-    by_contra! h
-    exact absurd (Cardinal.Real.Ioo_countable_iff.1 ((hZ.image _).mono h)) (not_le.2 hr)
-  have hsub : sphere a t ⊆ ball a r \ Z := fun z hz ↦
-    ⟨mem_ball.2 (hz.trans_lt htr), fun hzZ ↦ ht ⟨z, ⟨hzZ, mem_ball.2 (hz.trans_lt htr)⟩, hz⟩⟩
-  obtain ⟨δ, hδ, hδO⟩ := (isCompact_sphere a t).exists_thickening_subset_open hZo hsub
-  obtain ⟨η, hη, hη'⟩ := exists_between (lt_min hδ (lt_min ht₀ (sub_pos.2 htr)))
-  obtain ⟨hηδ, hηt, hηr⟩ := lt_min_iff.1 hη' |>.imp_right lt_min_iff.1
-  refine ⟨t - η, t - η / 2, t + η / 2, t + η, by linarith, by linarith, by linarith, by linarith,
-    by linarith, fun z hz ↦ (hδO ?_).2⟩
-  have hz₁ : dist z a ≤ t + η := hz.1
-  have hz₂ : t - η ≤ dist z a := not_lt.1 hz.2
-  have hz₀ : 0 < ‖z - a‖ := by rw [← dist_eq_norm]; linarith
-  refine mem_thickening_iff.2 ⟨a + (t / ‖z - a‖ : ℝ) • (z - a), ?_, ?_⟩
-  · rw [mem_sphere, dist_eq_norm, add_sub_cancel_left, norm_smul,
-      Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ hz₀.ne']
-  · have h : z - (a + (t / ‖z - a‖ : ℝ) • (z - a)) = (1 - t / ‖z - a‖ : ℝ) • (z - a) := by
-      rw [sub_smul, one_smul]
-      abel
-    rw [dist_eq_norm, h, norm_smul, Real.norm_eq_abs, ← abs_of_pos hz₀, ← abs_mul, abs_of_pos hz₀,
-      sub_mul, one_mul, div_mul_cancel₀ _ hz₀.ne', ← dist_eq_norm]
-    exact (abs_le.2 ⟨by linarith, by linarith⟩).trans_lt hηδ
-
 end Planar
-
-/-- If the images of two compact sets under `f` are disjoint, then so are their images under every
-map near `f` in the compact-open topology. -/
-private theorem eventually_forall_apply_ne {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    [T2Space Y] {f : C(X, Y)} {A L : Set X} (hA : IsCompact A) (hL : IsCompact L)
-    (h : ∀ x ∈ A, ∀ y ∈ L, f y ≠ f x) :
-    ∀ᶠ g : C(X, Y) in 𝓝 f, ∀ x ∈ A, ∀ y ∈ L, g y ≠ g x := by
-  obtain ⟨U, V, hU, hV, hAU, hLV, hUV⟩ := SeparatedNhds.of_isCompact_isCompact
-    (hA.image f.continuous) (hL.image f.continuous) (disjoint_left.2 (by
-      rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hyx⟩
-      exact h x hx y hy hyx))
-  filter_upwards [ContinuousMap.eventually_mapsTo hA hU (mapsTo_iff_image_subset.2 hAU),
-    ContinuousMap.eventually_mapsTo hL hV (mapsTo_iff_image_subset.2 hLV)]
-    with g h₁ h₂ x hx y hy hxy
-  exact disjoint_left.1 hUV (h₁ hx) (hxy ▸ h₂ hy)
 
 /-! ### Positivity of the pulled back form -/
 
@@ -528,7 +430,7 @@ private theorem eventually_forall_eq_of_apply_eq [CompactSpace S] [T2Space N]
   have hO' : IsOpen (φ.symm '' O) := by
     rw [φ.symm_image_eq_source_inter_preimage (hOK.trans hKt)]
     exact (continuousOn_extChartAt c).isOpen_inter_preimage (isOpen_extChartAt_source c) hO
-  have hsep := hpu.eventually (eventually_forall_apply_ne (L := (φ.symm '' O)ᶜ)
+  have hsep := hpu.eventually (ContinuousMap.eventually_forall_apply_ne_apply (L := (φ.symm '' O)ᶜ)
     (hA.image_of_continuousOn ((continuousOn_extChartAt_symm c).mono ((hAO.trans hOK).trans hKt)))
     hO'.isClosed_compl.isCompact (by
       rintro _ ⟨z, hz, rfl⟩ x hx hxz
@@ -655,8 +557,10 @@ private theorem exists_annulus_isInjectivePoint [CompactSpace S] [ConnectedSpace
       using 1
     ext z
     simp
-  obtain ⟨s, s₁, s₂, R, hs, hs₁, hs₂, hR, hRr, h⟩ := exists_annulus_disjoint hr hZ hZo
-  exact ⟨s, s₁, s₂, R, hs, hs₁, hs₂, hR, hRr, fun z hz ↦ not_not.1 (h z hz)⟩
+  obtain ⟨s, R, hs, hsR, hRr, h⟩ := hZ.exists_annulus_disjoint hZo hr
+  obtain ⟨s₁, hs₁, hs₁R⟩ := exists_between hsR
+  obtain ⟨s₂, hs₂, hs₂R⟩ := exists_between hs₁R
+  exact ⟨s, s₁, s₂, R, hs, hs₁, hs₂, hs₂R, hRr, fun z hz ↦ not_not.1 (h.notMem_of_mem_left hz)⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- The perturbed curves keep their properties on the annulus where the cutoff function is not
@@ -881,7 +785,7 @@ theorem IsSomewhereInjective.exists_immersed_perturbation
     refine hC.eventually_all.2 fun c hc ↦ hC.eventually_all.2 fun c' hc' ↦ ?_
     by_cases hcc : c = c'
     · exact .of_forall fun n h ↦ (h hcc).elim
-    · refine (hgu.eventually (eventually_forall_apply_ne (hAc c hc) (hDc c' hc')
+    · refine (hgu.eventually (ContinuousMap.eventually_forall_apply_ne_apply (hAc c hc) (hDc c' hc')
         fun x hx y hy hyx ↦ ?_)).mono fun n hn _ ↦ hn
       obtain rfl := hAu c hc x hx y hyx
       exact disjoint_left.1 (hdisj hc hc' hcc) (hAD c hc hx) hy
