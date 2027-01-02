@@ -382,11 +382,9 @@ theorem IsPinnedHom.baseChange [Algebra.FiniteType R H] [Algebra.FiniteType R H'
           (CommHopfAlgCat.baseChangeMap (K := S) φ).hom := by
       rw [CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
       intro y hy
-      have hy' : (CommHopfAlgCat.baseChangeMap (K := S) φ).hom ((1 : S) ⊗ₜ[R] y) ∈
-          CommHopfAlgCat.baseChangeHopfIdeal (K := S) q.borel := by
-        rw [CommHopfAlgCat.baseChangeMap_apply_tmul]
-        exact CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal (h.hom_mem_borel y hy)
-      exact hy'
+      have hy' := CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal (K := S) (h.hom_mem_borel y hy)
+      rw [← CommHopfAlgCat.baseChangeMap_apply_tmul] at hy'
+      exact Ideal.mem_comap.mpr hy'
     exact hle hx
   dualCotangentMap_simpleRootVector i j hij := by
     rw [baseChange_simpleRootVector, baseChange_simpleRootVector, CommHopfAlgCat.hom_baseChangeMap,

@@ -271,10 +271,10 @@ theorem pinnedBaseChange_inl_torusPoints (t : Multiplicative X →* Rˣ) :
     pinnedBaseChange he L L' ha (inl (M.torusPoints t)) =
       inl (M'.torusPoints (((Units.map (algebraMap R S).toMonoidHom).comp t).comp
         g.weightEquiv.symm.toAddMonoidHom.toMultiplicative)) := by
-  rw [pinnedBaseChange_apply, mapValue_inl, M.mapValue_torusPoints,
+  have hS : (Algebra.ofId R S).toMonoidHom = (algebraMap R S).toMonoidHom :=
+    MonoidHom.ext fun _ ↦ by simp
+  rw [pinnedBaseChange_apply, mapValue_inl, M.mapValue_torusPoints, hS,
     pinnedBaseChangeMulEquiv_inl_torusPoints]
-  -- The homomorphism of monoids below `Algebra.ofId R S` is `algebraMap R S` by definition.
-  rfl
 
 /-- Extension of coefficients depends only on the equivalence `g` of root data. -/
 theorem pinnedBaseChange_eq {f : CommHopfAlgCat.baseChange (K := S) H ≅ H'}
@@ -369,19 +369,12 @@ theorem pinnedBaseChangeMulEquiv_trans (A : Type*) [CommRing A] [Algebra R A] [A
         rw [ha', ha, RootPairing.Equiv.autCongr_comp, MulEquiv.trans_apply]) A := by
   refine MulEquiv.ext fun x ↦ SemidirectProduct.ext ?_ (by simp)
   obtain rfl := he''.eq (he.baseChange_trans he')
-  have hx : BialgHom.mapDomain (baseChangeTowerIso R S' H).hom.hom
-      (AlgHom.baseChangePointsMulEquiv (K := S') x.left) =
-      AlgHom.baseChangePointsMulEquiv (K := S')
-        (AlgHom.baseChangePointsMulEquiv (K := S) x.left) := by
-    simpa [MulEquiv.symm_apply_eq] using
-      CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso (E := S)
-        (𝟙 H) (AlgHom.baseChangePointsMulEquiv (K := S') x.left)
   rw [MulEquiv.trans_apply, pinnedBaseChangeMulEquiv_left, pinnedBaseChangeMulEquiv_left,
-    pinnedBaseChangeMulEquiv_left, BialgHom.baseChangePointsMulEquiv_mapDomain, ← hx]
-  simp only [Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.mapDomain_comp]
-  -- The functor `baseChangeFunctor` is `baseChangeMap` on morphisms by definition.
-  rfl
+    pinnedBaseChangeMulEquiv_left, BialgHom.baseChangePointsMulEquiv_mapDomain,
+    ← mapDomain_baseChangeTowerIso_hom_baseChangePointsMulEquiv]
+  rw [Iso.trans_inv, Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv, baseChangeFunctor_map,
+    _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, hom_baseChangeMap,
+    BialgHom.mapDomain_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply, MonoidHom.comp_apply]
 
 /-- **Extensions of coefficients compose along a tower `R → S → S'`.** -/
 theorem pinnedBaseChange_comp :

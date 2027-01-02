@@ -217,9 +217,7 @@ theorem IsPinnedIso.symm (h : M.IsPinnedIso M' g e) :
 theorem IsPinnedIso.symm_of_id {c : P.Base} {N : p'.torus.RootModel p'.borel c}
     (h : M.IsPinnedIso N (RootPairing.Equiv.id P) e) :
     N.IsPinnedIso M (RootPairing.Equiv.id P) e.symm := by
-  have hid : RootPairing.Equiv.symm P P (RootPairing.Equiv.id P) = RootPairing.Equiv.id P := by
-    ext <;> simp
-  exact hid ▸ h.symm
+  simpa only [RootPairing.Equiv.symm_id] using h.symm
 
 /-- The composite of pinned isomorphisms is pinned over the composite of the equivalences. -/
 theorem IsPinnedIso.trans (h : M.IsPinnedIso M' g e) (h' : M'.IsPinnedIso M'' g' e') :

@@ -195,8 +195,9 @@ theorem mapDomain_dualGroupBaseChangeIso_hom_torusPoints {R : Type*} [CommSemiri
         ((D.dualRootModel K').torusPoints t) =
       AlgHom.baseChangePointsMulEquiv (K := K') ((D.dualRootModel K).torusPoints t) := by
   rw [(D.isPinnedIso_dualGroupBaseChangeIso K K').mapDomain_torusPoints,
-    (D.dualRootModel K).baseChange_torusPoints K']
-  congr 2
+    (D.dualRootModel K).baseChange_torusPoints K', RootPairing.Equiv.weightEquiv_id]
+  exact congrArg (fun s ↦ AlgHom.baseChangePointsMulEquiv ((D.dualRootModel K).torusPoints s))
+    (MonoidHom.ext fun y ↦ by simp)
 
 /-- For `K' = K` the comparison is the identification `K ⊗[K] A ≅ A`. -/
 @[simp]
