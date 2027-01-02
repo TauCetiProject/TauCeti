@@ -27,6 +27,8 @@ For the lexicographic order on `α ×ₗ β`, `TauCeti.monotone_toLex_mk_iff` sa
 `x ↦ (f x, u x)` is monotone exactly when `f` is monotone and `u` is weakly increasing on every
 level set of `f`. `Monotone.toLex_mk_comp` applies this to `x ↦ (f x, g (w x))` for monotone
 `f` and `g` and a map `w` that is weakly increasing on every level set of `f`.
+`Prod.Lex.Ioo_toLex_toLex` describes the open interval between two pairs with the same first
+component.
 
 `OrderIso.finSuccProdLex k β` splits `Fin (k + 1) ×ₗ β` into the pairs with first component `0`,
 a copy of `β`, followed by the other pairs, a copy of `Fin k ×ₗ β`.
@@ -96,6 +98,22 @@ theorem Monotone.toLex_mk_comp {ι α β γ : Type*} [PartialOrder ι] [PartialO
     Monotone (fun x ↦ toLex (f x, g (w x))) :=
   TauCeti.monotone_toLex_mk_iff.2 ⟨hf, fun _ _ hab heq ↦
     hg (hab.eq_or_lt.elim (fun h ↦ (congrArg w h).le) fun hlt ↦ hw hlt heq)⟩
+
+/-- The interval of a lexicographic product between two pairs with the same first coordinate `x`
+consists of the pairs `(x, e)` with `e` between the second coordinates. -/
+theorem Prod.Lex.Ioo_toLex_toLex {α β : Type*} [Preorder α] [Preorder β] (x : α) (a b : β) :
+    Set.Ioo (toLex (x, a)) (toLex (x, b)) = (fun e ↦ toLex (x, e)) '' Set.Ioo a b := by
+  ext p
+  obtain ⟨⟨y, e⟩, rfl⟩ := toLex.surjective p
+  simp only [Set.mem_Ioo, Prod.Lex.toLex_lt_toLex, Set.mem_image, toLex_inj, Prod.mk.injEq]
+  constructor
+  · rintro ⟨hxy | ⟨rfl, hae⟩, hyx | ⟨hyx, heb⟩⟩
+    · exact (hxy.not_gt hyx).elim
+    · exact (hxy.ne' hyx).elim
+    · exact (hyx.false).elim
+    · exact ⟨e, ⟨hae, heb⟩, rfl, rfl⟩
+  · rintro ⟨e, ⟨hae, heb⟩, rfl, rfl⟩
+    exact ⟨.inr ⟨rfl, hae⟩, .inr ⟨rfl, heb⟩⟩
 
 namespace OrderIso
 

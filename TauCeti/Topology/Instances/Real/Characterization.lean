@@ -46,10 +46,11 @@ Each is a case of Cantor's isomorphism theorems for complete linear orders
 (`TauCeti.nonempty_orderIso_of_isLUB_of_bddAbove_of_countable`), with the rationals as the countable
 order-dense subset of `Set.Icc (0 : ℝ) 1` and of `ℝ`.
 
-Every hypothesis is needed. The rationals of `[0, 1]` lack suprema; `[0, 1] ∪ [2, 3]` has a
-countable subset meeting every nonempty open interval but none that is order-dense, because
-`(1, 2)` is empty; the lexicographically ordered square `[0, 1] × [0, 1]` is compact and connected,
-but its uncountably many disjoint intervals `((x, 0), (x, 1))` prevent separability.
+Suprema, order density and separability cannot be dropped. The rationals of `[0, 1]` lack suprema;
+`[0, 1] ∪ [2, 3]` has a countable subset meeting every nonempty open interval but none that is
+order-dense, because `(1, 2)` is empty; the lexicographically ordered square `[0, 1] × [0, 1]` is
+compact and connected, but its uncountably many disjoint intervals `((x, 0), (x, 1))` prevent
+separability. These examples are proved in `TauCeti.Examples.Topology.Order.LinearContinuum`.
 
 ## References
 
