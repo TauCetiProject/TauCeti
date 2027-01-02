@@ -124,14 +124,10 @@ times the slice density along `τ` at `a w`. No differentiability of `τ` is nee
 theorem sliceDensity_comp_smul (τ : ℂ → M) (a : ℝ) (w : ℂ) :
     cov.sliceDensity J χ α (fun w ↦ τ (a • w)) w =
       a ^ 2 * cov.sliceDensity J χ α τ (a • w) := by
-  have h (c : ℂ) : cov.sliceDensity J χ α (fun w ↦ τ (c + a • w)) w =
-      a ^ 2 * cov.sliceDensity J χ α τ (c + a • w) := by
-    rw [sliceDensity_def, sliceDensity_def, mfderiv_comp_const_add_smul_apply,
-      mfderiv_comp_const_add_smul_apply]
-    refine (congrArg (cov.cutoffCurrent J χ α (τ (c + a • w))) (Matrix.smul_vec2 a _ _).symm).trans
-      ((ContinuousAlternatingMap.map_smul_univ _ (fun _ ↦ a) _).trans ?_)
-    simp
-  simpa only [zero_add] using h 0
+  rw [sliceDensity_def, sliceDensity_def, mfderiv_comp_smul_apply, mfderiv_comp_smul_apply]
+  refine (congrArg (cov.cutoffCurrent J χ α (τ (a • w))) (Matrix.smul_vec2 a _ _).symm).trans
+    ((ContinuousAlternatingMap.map_smul_univ _ (fun _ ↦ a) _).trans ?_)
+  simp
 
 namespace IsHermitianLine
 
@@ -343,12 +339,8 @@ theorem exists_int_sliceMeasure_comp_smul (hL : cov.IsHermitianLine J) (hα : CM
       (isPseudoholomorphicAt_ofComplexManifold_iff.2
         (differentiable_id.const_smul a).differentiableAt.mdifferentiableAt)
   have hd (w : ℂ) : mfderiv 𝓘(ℝ, ℂ) I (fun w : ℂ ↦ τ (a • w)) w (1 : ℂ) =
-      a • mfderiv 𝓘(ℝ, ℂ) I τ (a • w) (1 : ℂ) := by
-    have h0 : (fun w : ℂ ↦ τ (0 + a • w)) = fun w ↦ τ (a • w) := by simp only [zero_add]
-    -- All tangent spaces are the model space `E`, in which `0 + a • w = a • w` can be used.
-    exact (congrArg (fun u ↦ (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ) : E)) h0).symm.trans
-      ((mfderiv_comp_const_add_smul_apply τ 0 w a (1 : ℂ)).trans
-        (congrArg (fun z ↦ a • (mfderiv 𝓘(ℝ, ℂ) I τ z (1 : ℂ) : E)) (zero_add (a • w))))
+      a • mfderiv 𝓘(ℝ, ℂ) I τ (a • w) (1 : ℂ) :=
+    mfderiv_comp_smul_apply τ w a (1 : ℂ)
   have hσL (w : ℂ) (hw : w ∈ closedBall (0 : ℂ) r) :
       ‖mfderiv 𝓘(ℝ, ℂ) I (fun w : ℂ ↦ τ (a • w)) w (1 : ℂ)‖ ≤ a * L := by
     refine (congrArg norm (hd w)).trans_le ((norm_smul_le _ _).trans ?_)

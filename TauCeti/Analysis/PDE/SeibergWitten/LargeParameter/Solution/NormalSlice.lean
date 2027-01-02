@@ -27,9 +27,9 @@ nondecreasing cutoff `ψ` which is `0` near `0` and `1` on `[σ, ∞)`, for some
 Let `Σ` be a compact embedded surface in `M` with `j`-invariant tangent spaces, and `Ψ` a tube of
 pseudoholomorphic normal discs of radius `R` around it (`TauCeti.SmoothEmbedding.IsNormalDiscTube`).
 This file bounds the slices of `Θ` by the dilated discs `w ↦ Ψ(a w s)`, for `s` a unit normal class
-and `a > 0`. If no zero of `α` lies within `A / √r` of the image of the circle `|w| = ρ`, then the
-normalized slice on `|w| ≤ ρ` is a signed measure with mass an integer `m`, negative mass at most
-`C (a ρ)² / 2` and `k`-th moment at most `(m + C (a ρ)²) ρᵏ`. The constants `A` and `C` do not
+and `a > 0`. If no zero of `α` lies within `A / √r` of the image of the circle `|w| = t`, then the
+normalized slice on `|w| ≤ t` is a signed measure with mass an integer `m`, negative mass at most
+`C (a t)² / 2` and `k`-th moment at most `(m + C (a t)²) tᵏ`. The constants `A` and `C` do not
 depend on `r`, on the solution, on the disc or on the scale `a`. So on discs of small radius the
 slices are positive measures of integer mass, up to an error bounded by the square of the radius.
 The integer `m` may depend on the disc.
