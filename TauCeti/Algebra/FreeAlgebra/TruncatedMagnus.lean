@@ -11,9 +11,11 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Data.Set.Finite.List
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import TauCeti.Algebra.FreeAlgebra
 import TauCeti.LinearAlgebra.Basis.QuotientSpan
 import TauCeti.LinearAlgebra.FreeAlgebra
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The truncated Magnus algebra
@@ -52,12 +54,19 @@ multiplicative filtration of the free algebra.
 
 * `FreeAlgebra.wordLengthIdeal_le_iff`: `wordLengthIdeal R X n` is the least ideal containing
   the words of length `n`.
+* `FreeAlgebra.wordLengthIdeal_le_comap_pow`: a ring homomorphism sending the generators into an
+  ideal `J` sends `wordLengthIdeal R X n` into `J ^ n`.
 * `FreeAlgebra.mem_wordLengthIdeal_iff`: an element lies in `wordLengthIdeal R X n` iff its
   coefficients on the words of length less than `n` vanish.
 * `FreeAlgebra.mul_mem_wordLengthIdeal`: the ideals `wordLengthIdeal R X n` form a
   multiplicative filtration.
+* `FreeAlgebra.lift_ι_comp_mem_wordLengthIdeal`: relabelling the variables preserves word
+  length.
 * `TauCeti.TruncatedMagnusAlgebra.instFree` and `TauCeti.TruncatedMagnusAlgebra.instFinite`: the
   truncated Magnus algebra is a free `R`-module, of finite rank when `X` is finite.
+* `TauCeti.TruncatedMagnusAlgebra.algebraMap_injective` and
+  `TauCeti.TruncatedMagnusAlgebra.algebraMap_surjective_zero`: the scalars embed in the truncated
+  Magnus algebra, and make up all of it in degree `0`.
 * `TauCeti.TruncatedMagnusAlgebra.mem_filtration_iff`: membership in the filtration is the
   vanishing of the coefficients on the shorter words.
 * `TauCeti.TruncatedMagnusAlgebra.filtration_eq_pow`: the filtration is the filtration by the
@@ -198,6 +207,27 @@ theorem wordLengthIdeal_le_iff {n : ℕ} {J : Ideal (FreeAlgebra R X)} :
   | add y z _ _ hy hz => exact J.add_mem hy hz
   | smul r y _ hy => exact Submodule.smul_of_tower_mem J r hy
 
+/-- A ring homomorphism out of the free algebra sending every generator into an ideal `J` sends
+`wordLengthIdeal R X n` into `J ^ n`. -/
+theorem wordLengthIdeal_le_comap_pow {A F : Type*} [Semiring A] [FunLike F (FreeAlgebra R X) A]
+    [RingHomClass F (FreeAlgebra R X) A] (φ : F) {J : Ideal A} (hφ : ∀ i, φ (ι R i) ∈ J)
+    (n : ℕ) :
+    wordLengthIdeal R X n ≤ (J ^ n).comap φ :=
+  wordLengthIdeal_le_iff.2 fun l hl ↦ by
+    simpa [map_list_prod, Function.comp_def, hl] using
+      Ideal.list_prod_mem_pow (I := J) (l := (l.map (ι R)).map φ) (by simpa using fun i _ ↦ hφ i)
+
+/-- Relabelling the variables along a map `f : X → Y` preserves word length: it maps
+`wordLengthIdeal R X n` into `wordLengthIdeal R Y n`. -/
+theorem lift_ι_comp_mem_wordLengthIdeal {Y : Type*} (f : X → Y) {n : ℕ} {x : FreeAlgebra R X}
+    (hx : x ∈ wordLengthIdeal R X n) : lift R (ι R ∘ f) x ∈ wordLengthIdeal R Y n := by
+  have hle : wordLengthIdeal R X n ≤ (wordLengthIdeal R Y n).comap (lift R (ι R ∘ f)) :=
+    wordLengthIdeal_le_iff.2 fun l hl ↦ by
+      rw [Ideal.mem_comap, map_list_prod, List.map_map]
+      simpa [Function.comp_def] using
+        list_prod_map_ι_mem_wordLengthIdeal R (l := l.map f) (by simp [hl])
+  exact hle hx
+
 end WordLengthIdeal
 
 end FreeAlgebra
@@ -270,6 +300,18 @@ theorem list_prod_map_ι_eq_zero {l : List X} (hl : d < l.length) :
     (l.map (ι R X d)).prod = 0 := by
   rw [← mk_list_prod_map_ι, mk_eq_zero_iff]
   exact FreeAlgebra.list_prod_map_ι_mem_wordLengthIdeal R hl
+
+/-- The truncated Magnus algebra of degree `0` consists of scalars: every generator vanishes
+there. -/
+theorem algebraMap_surjective_zero :
+    Function.Surjective (algebraMap R (TruncatedMagnusAlgebra R X 0)) := by
+  have h : mk R X 0 = (Algebra.ofId R _).comp FreeAlgebra.algebraMapInv :=
+    FreeAlgebra.hom_ext (funext fun i ↦ by
+      simpa [FreeAlgebra.algebraMapInv_ι] using
+        list_prod_map_ι_eq_zero (R := R) (d := 0) (l := [i]) (by simp))
+  intro y
+  obtain ⟨p, rfl⟩ := mk_surjective y
+  exact ⟨_, (DFunLike.congr_fun h p).symm⟩
 
 /-- Two algebra maps out of the truncated Magnus algebra agreeing on the generators are equal. -/
 @[ext]
@@ -394,6 +436,15 @@ theorem basisWords_apply (w : {w : FreeMonoid X // w.toList.length ≤ d}) :
   · simp
   · rw [Finsupp.single_eq_of_ne' h, Finsupp.single_eq_of_ne' (Subtype.val_injective.ne h)]
 
+/-- The scalars embed in the truncated Magnus algebra: a scalar is its coefficient on the empty
+word. -/
+theorem algebraMap_injective :
+    Function.Injective (algebraMap R (TruncatedMagnusAlgebra R X d)) := by
+  intro r s h
+  simpa only [← (mk R X d).commutes, basisWords_repr_mk,
+    TauCeti.basisFreeMonoid_repr_algebraMap_one] using
+    congrArg (fun y ↦ (basisWords R X d).repr y ⟨1, Nat.zero_le _⟩) h
+
 /-- The truncated Magnus algebra is a free `R`-module. -/
 instance instFree : Module.Free R (TruncatedMagnusAlgebra R X d) :=
   .of_basis (basisWords R X d)
@@ -478,41 +529,17 @@ theorem list_prod_map_ι_mem_filtration {q : ℕ} {l : List X} (hl : q ≤ l.len
 theorem ι_mem_filtration_one (i : X) : ι R X d i ∈ filtration 1 := by
   simpa using list_prod_map_ι_mem_filtration (R := R) (d := d) (l := [i]) le_rfl
 
-/-- A product of `l.length` generators lies in the `l.length`-th power of the augmentation
-ideal. -/
-private theorem list_prod_map_ι_mem_filtration_one_pow (l : List X) :
-    (l.map (ι R X d)).prod ∈ filtration 1 ^ l.length := by
-  induction l using List.reverseRecOn with
-  | nil => simp [Submodule.pow_zero]
-  | append_singleton l i ih =>
-    rw [List.map_append, List.prod_append, List.length_append, List.length_singleton,
-      Submodule.pow_succ]
-    simpa using Submodule.mul_mem_mul ih (ι_mem_filtration_one i)
-
 /-- The word-length filtration is the filtration by the powers of the augmentation ideal
 `filtration 1`. -/
 theorem filtration_eq_pow (q : ℕ) :
     filtration (R := R) (X := X) (d := d) q = filtration 1 ^ q := by
-  refine le_antisymm (Ideal.map_le_iff_le_comap.2 <| FreeAlgebra.wordLengthIdeal_le_iff.2
-    fun l hl ↦ ?_) ?_
-  · rw [Ideal.mem_comap, RingHom.coe_coe, mk_list_prod_map_ι, ← hl]
-    exact list_prod_map_ι_mem_filtration_one_pow l
-  · induction q with
-    | zero => simp
-    | succ q ih =>
-      rw [Submodule.pow_succ]
-      exact Submodule.mul_le.2 fun m hm n hn ↦ mul_mem_filtration (ih hm) hn
-
-/-- A product of elements of the augmentation ideal lies in the step of the filtration given by its
-number of factors. -/
-private theorem list_prod_mem_filtration {l : List (TruncatedMagnusAlgebra R X d)}
-    (h : ∀ a ∈ l, a ∈ filtration 1) : l.prod ∈ filtration l.length := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    rw [List.prod_cons, List.length_cons, add_comm]
-    exact mul_mem_filtration (h a List.mem_cons_self)
-      (ih fun b hb ↦ h b (List.mem_cons_of_mem a hb))
+  refine le_antisymm (Ideal.map_le_iff_le_comap.2 <|
+    FreeAlgebra.wordLengthIdeal_le_comap_pow (mk R X d) (by simp [ι_mem_filtration_one]) q) ?_
+  induction q with
+  | zero => simp
+  | succ q ih =>
+    rw [Submodule.pow_succ]
+    exact Submodule.mul_le.2 fun m hm n hn ↦ mul_mem_filtration (ih hm) hn
 
 /-- An algebra map between truncated Magnus algebras sending the generators into the augmentation
 ideal preserves the word-length filtration. -/
@@ -521,15 +548,8 @@ theorem map_mem_filtration {S Y : Type*} [CommRing S] [Algebra R S] {e : ℕ}
     (hφ : ∀ i, φ (ι R X d i) ∈ filtration 1) {q : ℕ} {x : TruncatedMagnusAlgebra R X d}
     (hx : x ∈ filtration q) : φ x ∈ filtration q := by
   obtain ⟨y, hy, rfl⟩ := mem_filtration_iff_exists.1 hx
-  have hle : wordLengthIdeal R X q ≤
-      (filtration q).comap ((φ.comp (mk R X d) : FreeAlgebra R X →ₐ[R] _) :
-        FreeAlgebra R X →+* TruncatedMagnusAlgebra S Y e) :=
-    FreeAlgebra.wordLengthIdeal_le_iff.2 fun l hl ↦ by
-      rw [Ideal.mem_comap, RingHom.coe_coe, AlgHom.comp_apply, mk_list_prod_map_ι,
-        map_list_prod, ← hl]
-      simpa using list_prod_mem_filtration (l := (l.map (ι R X d)).map φ)
-        (by simpa using fun i _ ↦ hφ i)
-  exact hle hy
+  rw [filtration_eq_pow]
+  exact FreeAlgebra.wordLengthIdeal_le_comap_pow (φ.comp (mk R X d)) (by simpa using hφ) q hy
 
 end Filtration
 
