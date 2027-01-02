@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.ODE.RungeKutta.ClassicalRK4
 public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
+public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
 public import TauCeti.Analysis.ODE.RungeKutta.SecondOrder
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Defect
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Sufficiency
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.Analysis.ODE.RungeKutta.Order.Necessity
 
@@ -25,21 +28,27 @@ the exact orders, in the uniform sense of `TauCeti.ButcherTableau.HasOrder`. The
 stops at order four: the classical Runge–Kutta method satisfies the order conditions through five,
 which are those through four, but it does not have order five.
 
-The last example shows that the row-sum condition `c = A 𝟙` cannot be dropped: for the matrix and
-the weights of Heun's method with `1 / 2` in place of `1` in the matrix, but the nodes `(0, 1)`,
-the order conditions through order two hold, while the method has order one only.
+The tableau `wrongNodes` shows that the row-sum condition `c = A 𝟙` cannot be dropped: for the
+matrix and the weights of Heun's method with `1 / 2` in place of `1` in the matrix, but the nodes
+`(0, 1)`, the order conditions through order two hold, while the method has order one only.
 
 The order barrier `TauCeti.ButcherTableau.not_hasOrder_of_isExplicit` bounds the order of an
 explicit method by its number of stages. The explicit Euler method, Heun's method, Kutta's method
 and the classical Runge–Kutta method attain the bound with one to four stages, and a tableau with
 no stages has no order `p ≥ 1`.
+
+That the tableau is explicit cannot be dropped in the characterisation either. The implicit midpoint
+method satisfies `c = A 𝟙` and the order conditions through two, but for `u' = u ^ 2` and small
+steps its stage equation has two solutions. The increment function, which is defined by the unique
+stage vector, is then `0`, and the method does not even have order one.
 -/
 
 public section
 
 namespace TauCeti.Examples.OrderConditions
 
-open TauCeti TauCeti.ButcherTableau Matrix
+open Function Matrix Set TauCeti TauCeti.ButcherTableau
+open scoped ContDiff
 
 /-- The explicit Euler method satisfies the order conditions through one but not through two. -/
 example : explicitEuler.OrderConditions 1 ∧ ¬ explicitEuler.OrderConditions 2 := by
@@ -142,5 +151,89 @@ example : wrongNodes.OrderConditions 2 ∧ ¬ wrongNodes.HasLocalOrder 2 := by
     norm_num [wrongNodes, Fin.sum_univ_two]
   · have := (treeConditions_two_iff.1 h.hasAutonomousOrder.treeConditions).2
     norm_num [wrongNodes, Fin.sum_univ_two] at this
+
+/-! ### The implicit midpoint method -/
+
+/-- The field `u ↦ u ^ 2` on the one-dimensional Euclidean space. -/
+private noncomputable def squareField (u : EuclideanSpace ℝ (Fin 1)) : EuclideanSpace ℝ (Fin 1) :=
+  u 0 ^ 2 • EuclideanSpace.single 0 1
+
+/-- The value of the field at a multiple of the basis vector. -/
+private theorem squareField_smul_single (r : ℝ) :
+    squareField (r • EuclideanSpace.single 0 1) = r ^ 2 • EuclideanSpace.single 0 1 := by
+  simp [squareField]
+
+/-- The field is smooth. -/
+private theorem contDiff_squareField : ContDiff ℝ ∞ squareField :=
+  ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).contDiff.pow 2).smul contDiff_const
+
+/-- The curve `t ↦ 1 / (1 - t)` solves `u' = u ^ 2` on `[0, 1 / 2]`. -/
+private theorem isIntegralCurveOn_squareField :
+    IsIntegralCurveOn (fun t : ℝ ↦ (1 - t)⁻¹ • EuclideanSpace.single (0 : Fin 1) (1 : ℝ))
+      (fun _ ↦ squareField) (Icc 0 (1 / 2)) := fun t ht ↦ by
+  have hne : 1 - t ≠ 0 := by linarith [ht.2]
+  simpa [squareField_smul_single] using
+    (((hasDerivAt_id' t).const_sub 1).fun_inv hne).smul_const _ |>.hasDerivWithinAt
+
+/-- For `h < 1 / 2`, `h ≠ 0`, the stage equation `k = (1 + (h / 2) k) ^ 2` of the implicit midpoint
+method has the two solutions `((1 ± √(1 - 2 h)) / h) ^ 2`. -/
+private theorem not_existsUnique_isStage_implicitMidpoint_squareField {h : ℝ} (hh : h ≠ 0)
+    (hh2 : h < 1 / 2) (t : ℝ) :
+    ¬∃! k, implicitMidpoint.IsStage (fun _ ↦ squareField) t (EuclideanSpace.single 0 1) h k := by
+  intro hu
+  have hsq : √(1 - 2 * h) ^ 2 = 1 - 2 * h := Real.sq_sqrt (by linarith)
+  have hpos : 0 < √(1 - 2 * h) := Real.sqrt_pos.2 (by linarith)
+  have hstage {r : ℝ} (hr : r ^ 2 = 1 - 2 * h) :
+      implicitMidpoint.IsStage (fun _ ↦ squareField) t (EuclideanSpace.single 0 1) h
+        fun _ ↦ ((1 + r) / h) ^ 2 • EuclideanSpace.single 0 1 := by
+    have hz : 1 + h / 2 * ((1 + r) / h) ^ 2 = (1 + r) / h := by
+      field_simp
+      linear_combination hr
+    rw [implicitMidpoint_isStage_iff, smul_smul]
+    nth_rw 2 [← one_smul ℝ (EuclideanSpace.single 0 1)]
+    rw [← add_smul, hz, squareField_smul_single]
+  have heq := congrArg (· 0) (congrFun (hu.unique (hstage hsq)
+    (hstage (r := -√(1 - 2 * h)) (by rwa [neg_sq]))) 0)
+  simp only [PiLp.smul_apply, PiLp.single_apply, ↓reduceIte, smul_eq_mul, mul_one, div_pow] at heq
+  have := (div_left_inj₀ (by positivity)).1 heq
+  linarith
+
+/-- **Explicitness is needed for the order conditions to give the order.** The implicit midpoint
+method does not have order one in the sense of `TauCeti.ButcherTableau.HasOrder`: for `u' = u ^ 2`
+and small steps its stage equation has two solutions, so that `TauCeti.ButcherTableau.increment` is
+`0`. -/
+theorem implicitMidpoint_not_hasOrder_one : ¬implicitMidpoint.HasOrder 1 := by
+  intro hT
+  obtain ⟨C, hC⟩ := hasOrder_iff.1 hT 1 _ _ 0 (1 / 2)
+    (show ContDiff ℝ ∞ (uncurry fun _ : ℝ ↦ squareField) from
+      contDiff_squareField.comp contDiff_snd)
+    isIntegralCurveOn_squareField
+  -- The defect of the step from `0` is at least `h`, which is not `O(h ^ 2)`.
+  have hle {h : ℝ} (hh : 0 < h) (hh2 : h < 1 / 2) : 1 ≤ C * h := by
+    have hd := hC 0 h le_rfl hh.le (by linarith)
+    rw [oneStepDefect_def, sub_zero, inv_one, one_smul, increment_def, stages_of_not_existsUnique
+      (not_existsUnique_isStage_implicitMidpoint_squareField hh.ne' hh2 0)] at hd
+    have hcomp := (PiLp.norm_apply_le _ 0).trans hd
+    simp only [zero_add, Pi.zero_apply, smul_zero, Finset.sum_const_zero, sub_zero,
+      PiLp.sub_apply, PiLp.smul_apply, PiLp.single_apply, ↓reduceIte, smul_eq_mul, mul_one,
+      Real.norm_eq_abs] at hcomp
+    have hinv : h ≤ (1 - h)⁻¹ - 1 := by
+      rw [le_sub_iff_add_le, ← one_div, le_div_iff₀ (by linarith)]
+      nlinarith
+    have := hinv.trans ((le_abs_self _).trans hcomp)
+    exact le_of_mul_le_mul_right (by rwa [one_mul, mul_assoc, ← sq]) hh
+  have hC0 : 0 < |C| + 4 := by positivity
+  have h1 := hle (h := (|C| + 4)⁻¹) (by positivity)
+    (by rw [inv_lt_comm₀ hC0 (by norm_num)]; linarith [abs_nonneg C])
+  rw [← div_eq_mul_inv, one_le_div hC0] at h1
+  linarith [le_abs_self C]
+
+/-- The implicit midpoint method satisfies the row-sum condition and the order conditions through
+two, but it does not have order one. -/
+example : (∀ i, implicitMidpoint.c i = ∑ j, implicitMidpoint.A i j) ∧
+    implicitMidpoint.OrderConditions 2 ∧ ¬implicitMidpoint.HasOrder 1 := by
+  refine ⟨by simp, ?_, implicitMidpoint_not_hasOrder_one⟩
+  rw [orderConditions_two_iff]
+  simp
 
 end TauCeti.Examples.OrderConditions

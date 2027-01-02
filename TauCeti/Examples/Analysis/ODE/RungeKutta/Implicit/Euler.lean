@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Euler
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Examples.Analysis.ODE.RungeKutta.Basic
 
 /-!
-# Checks for the stiff error bound of the implicit Euler method
+# Checks for the error bounds of the implicit Euler method
 
-These examples test `TauCeti.implicitEuler_error_le_of_dissipative` on the Prothero–Robinson
+The first examples test `TauCeti.implicitEuler_error_le_of_dissipative` on the Prothero–Robinson
 equation `y' = κ (y - t²) + 2 t` on `ℝ`, whose solution through `y 0 = 0` is `y = t²` for every
 `κ`. The derivative of the solution is `2`-Lipschitz, and the field is dissipative for `κ ≤ 0`.
 
@@ -20,6 +22,11 @@ equation `y' = κ (y - t²) + 2 t` on `ℝ`, whose solution through `y 0 = 0` is
   `κ`, while the Lipschitz constant `|κ|` of the field in the state is arbitrarily large.
 * For `κ = 0` and the uniform mesh with step `η ≥ 0`, the iterates are `Y n = η² n (n + 1)` and
   the error at `t_n = n η` is exactly `η t_n`: the bound is attained.
+
+The last example is about `TauCeti.implicitEuler_defect_le`, which bounds the defect for an
+`L`-Lipschitz field and `h L < 1` by a multiple of `h ^ 2 / (1 - h L)`. The denominator cannot be
+replaced by a constant: for `y' = y` and `y = exp` the defect `exp h - 1 / (1 - h)` is unbounded as
+`h → 1`.
 -/
 
 public section
@@ -82,5 +89,38 @@ theorem protheroRobinson_zero_error_eq {η : ℝ} (hη : 0 ≤ η) (n : ℕ) :
   refine ⟨by ring, ?_⟩
   rw [show (n * η) ^ 2 - η ^ 2 * n * (n + 1) = -(η * (n * η)) by ring, abs_neg,
     abs_of_nonneg (by positivity)]
+
+/-! ### The defect as `h L → 1` -/
+
+open TauCeti.ButcherTableau TauCeti.Examples.ButcherTableau in
+/-- **The defect constant of the implicit Euler method has to grow as `h L → 1`.** For `y' = y` and
+`y = exp` on `[0, 1]`, where `L = 1` and `y'` is Lipschitz, no constant `C` bounds the defect
+`exp h - 1 / (1 - h)` of the step from `0` by `C h ^ 2` for all `h ∈ (0, 1)`. -/
+theorem exists_lt_norm_oneStepDefect_implicitEuler_exp (C : ℝ) :
+    ∃ h ∈ Ioo (0 : ℝ) 1,
+      C * h ^ 2 < ‖oneStepDefect (implicitEuler.increment fun _ u ↦ u) Real.exp 0 h‖ := by
+  have hM : 0 < |C| + 4 := by positivity
+  have hM1 : (|C| + 4)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by linarith [abs_nonneg C])
+  refine ⟨1 - (|C| + 4)⁻¹, ⟨by linarith, by linarith [inv_pos.2 hM]⟩, ?_⟩
+  set h := 1 - (|C| + 4)⁻¹ with hh
+  have hh1 : h < 1 := by linarith [inv_pos.2 hM]
+  have hh0 : 0 < h := by linarith
+  have hinv : (1 - h)⁻¹ = |C| + 4 := by rw [hh, sub_sub_cancel, inv_inv]
+  have hinc : implicitEuler.increment (fun _ u : ℝ ↦ u) 0 1 h = |C| + 4 := by
+    have := implicitEuler_stages_linear 1 0 1 h (by simpa using hh1.ne)
+    simp only [one_mul, mul_one, one_div, hinv] at this
+    simp [increment_def, this]
+  have hstep : h * (|C| + 4) = |C| + 3 := by
+    rw [hh, sub_mul, inv_mul_cancel₀ hM.ne']
+    ring
+  have hexp : Real.exp h < 3 :=
+    (Real.exp_lt_exp.2 hh1).trans Real.exp_one_lt_three
+  rw [oneStepDefect_def, Real.exp_zero, hinc, smul_eq_mul, hstep, zero_add, Real.norm_eq_abs]
+  have hC : C * h ^ 2 ≤ |C| := by
+    calc C * h ^ 2 ≤ |C| * h ^ 2 := by gcongr; exact le_abs_self C
+      _ ≤ |C| * 1 := by gcongr; exact pow_le_one₀ hh0.le hh1.le
+      _ = |C| := mul_one _
+  refine hC.trans_lt (lt_of_lt_of_le ?_ (neg_le_abs _))
+  linarith
 
 end TauCeti.Examples.ImplicitEuler
