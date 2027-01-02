@@ -37,8 +37,9 @@ subgroups such as `μₚ`.
 
 Over any field, a diagonalizable closed subgroup of an affine group of finite type meets a smooth
 unipotent closed subgroup trivially. This is a case of the corresponding statement for groups of
-multiplicative type. It is the input showing that a torus of a smooth connected solvable group meets
-its unipotent radical trivially.
+multiplicative type,
+`TauCeti.FiniteTypeCommHopfAlgCat.sup_eq_augmentation_of_multiplicativeType_of_unipotent`, which
+also covers tori that are not split.
 
 The representation-theoretic input, that a group with a faithful upper-unitriangular
 representation admits only trivial homomorphisms from diagonalizable groups, is proved in
