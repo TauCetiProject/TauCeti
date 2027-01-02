@@ -270,10 +270,9 @@ theorem modularCharacter_quotientPointsSubgroup_eq_one_of_mem_range_diagonal
   have hγJ : γ ∈ quotientPointsSubgroup P J (.of K K) :=
     (diagonal_mem_quotientPointsSubgroup_iff J γ).1 (hγ ▸ x.property)
   -- `γ` is the image of a rational point `γ'` of the affine group `M`.
-  let γ' := liftQuotientPoint P J (.of K K) γ
-    ((mem_quotientPointsSubgroup_iff P J (.of K K) γ).1 hγJ)
-  have hγ' : BialgHom.mapDomain (CommHopfAlgCat.mkQuotient P J).hom γ' = γ :=
-    quotientPointsHom_liftQuotientPoint P J (.of K K) γ _
+  obtain ⟨γ', hγ'⟩ : γ ∈ Set.range
+      (BialgHom.mapDomain (A := K) (CommHopfAlgCat.mkQuotient P J).hom) := by
+    rwa [_root_.CommHopfAlgCat.range_mapDomain_mkQuotient]
   have hx' : (PointTopology.quotientPointsSubgroupContinuousMulEquiv (AdeleRing (𝓞 K) K) P J).symm
       x = diagonal (𝓞 K) K (CommHopfAlgCat.quotient P J) γ' := by
     rw [ContinuousMulEquiv.symm_apply_eq]

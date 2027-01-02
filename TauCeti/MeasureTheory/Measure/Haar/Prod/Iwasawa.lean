@@ -90,7 +90,8 @@ theorem integral_map_mul_mul_withDensity {E : Type*} [NormedAddCommGroup E] [Nor
   rw [integral_map hΦ.aemeasurable hf.aestronglyMeasurable, integral_prod_symm _ hint]
   refine integral_congr_ae ?_
   filter_upwards [hint.prod_left_ae] with k hk
-  exact (integral_prod_symm _ hk).trans (integral_withDensity_eq_integral_smul hw _)
+  rw [integral_prod_symm _ hk, integral_withDensity_eq_integral_smul hw]
+  simp_rw [NNReal.smul_def]
 
 end MeasureTheory.Measure
 
