@@ -11,9 +11,9 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
 import TauCeti.Data.ENNReal.Operations
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
-import TauCeti.Probability.InfinitelyDivisible.HalfLine
 import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.FirstPassage
+import TauCeti.Probability.LevyProcesses.Subordinator
 import TauCeti.Probability.Process.Filtration.StoppingTimes
 
 /-!
@@ -167,12 +167,10 @@ theorem laplaceExponent_firstPassageBelow
   have hfin := hQ.ae_forall_firstPassageBelow_ne_top_iff.2 h0
   have hm : Measurable fun x : Cadlag ℝ ↦ (Cadlag.firstPassageBelow 1 x).toReal :=
     (Cadlag.measurable_firstPassageBelow 1).ennreal_toReal
-  have hneg : Q.map (fun x ↦ (Cadlag.firstPassageBelow 1 x).toReal) (Set.Iio 0) = 0 := by
-    rw [Measure.map_apply hm measurableSet_Iio, measure_eq_zero_iff_ae_notMem]
-    exact .of_forall fun _ ↦ not_lt.2 ENNReal.toReal_nonneg
   have hT1 : ∫ x, Real.exp (-(q * (Cadlag.firstPassageBelow 1 x).toReal)) ∂Q =
       Real.exp (-laplaceExponent T q) := by
-    rw [← hT.integral_exp_neg hneg hq, integral_map hm.aemeasurable (by fun_prop)]
+    simpa using (hQ.isLevyProcess_firstPassageBelow h0).1.integral_exp_neg (by simpa using hT)
+      (.of_forall fun _ ↦ ENNReal.toReal_nonneg) 1 hq
   -- The passage time below `-1` is almost surely finite, so its transform is an integral over `Q`.
   have hΦ : ∫ x, Real.exp (-(q * (Cadlag.firstPassageBelow 1 x).toReal)) ∂Q =
       Real.exp (-(1 * logLaplaceRightInv (Q.map fun x ↦ x 1) q)) := by

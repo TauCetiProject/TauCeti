@@ -10,6 +10,7 @@ public import TauCeti.Probability.LevyProcesses.Basic
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Independence.Process.DisjointJumps
 import TauCeti.Probability.Independence.Process.Windows
 import TauCeti.Probability.LevyProcesses.CadlagLaw
@@ -267,15 +268,21 @@ private theorem identDistrib_prodMk (hX : IsLevyProcess X P)
 /-- **Removing the jumps in a set away from `0` leaves a Lévy process.** -/
 theorem sub_setIntegral_levyJumpMeasure (hX : IsLevyProcess X P)
     (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ |r|) :
-    IsLevyProcess (fun t ω ↦ X t ω - ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω) P :=
-  .of_ae_isCadlag
-    (fun t ↦ (hX.measurable t).sub ((hX.setIntegral_levyJumpMeasure hc hU hU0).measurable t))
-    ((hX.hasIndepIncrements_prodMk hc hU hU0).map (ContinuousLinearMap.fst ℝ ℝ ℝ - .snd ℝ ℝ ℝ))
-    (fun s t ↦ by
-      simpa only [comp_def, map_sub, sub_apply, ContinuousLinearMap.coe_fst',
-        ContinuousLinearMap.coe_snd'] using (hX.identDistrib_prodMk hc hU hU0 s t).comp
-        (ContinuousLinearMap.fst ℝ ℝ ℝ - .snd ℝ ℝ ℝ).measurable)
-    (.of_forall fun ω ↦ (hc ω).sub_setIntegral_levyJumpMeasure hU hU0)
+    IsLevyProcess (fun t ω ↦ X t ω - ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω) P where
+  measurable t := (hX.measurable t).sub
+    ((hX.setIntegral_levyJumpMeasure hc hU hU0).measurable t)
+  ae_eval_zero := by
+    filter_upwards [hX.ae_eval_zero] with ω hω
+    simp [hω]
+  hasIndepIncrements := (hX.hasIndepIncrements_prodMk hc hU hU0).map
+    (ContinuousLinearMap.fst ℝ ℝ ℝ - .snd ℝ ℝ ℝ)
+  identDistrib_eval_add_sub s t := by
+    simpa only [comp_def, map_sub, sub_apply, ContinuousLinearMap.coe_fst',
+      ContinuousLinearMap.coe_snd'] using (hX.identDistrib_prodMk hc hU hU0 s t).comp
+      (ContinuousLinearMap.fst ℝ ℝ ℝ - .snd ℝ ℝ ℝ).measurable
+  tendstoInMeasure t := (hX.tendstoInMeasure t).sub
+    ((hX.setIntegral_levyJumpMeasure hc hU hU0).tendstoInMeasure t)
+  ae_isCadlag := .of_forall fun ω ↦ (hc ω).sub_setIntegral_levyJumpMeasure hU hU0
 
 /-- **The expected number of jumps in a set away from `0` is finite** up to any time `t`. -/
 theorem integrable_measureReal_levyJumpMeasure (hX : IsLevyProcess X P)
