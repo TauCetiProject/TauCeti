@@ -188,4 +188,35 @@ theorem hasSum_smul_stablePsumPart_mul_stablePsumPart_dualCauchyKernel [Topologi
     hasSum_twoAlphabetSum_weightedCauchy
       (R := R) fun k => (-1) ^ (k + 1)
 
+/-! ### Macdonald's Cauchy kernel -/
+
+variable {K : Type*} [Field K] [CharZero K]
+
+variable (K) in
+/-- **Macdonald's Cauchy kernel** in two countable alphabets, defined by the exponential
+of the weighted power-sum series. At a root of unity `q`, terms with `qʳ = 1` have weight
+zero by the division convention. -/
+noncomputable def macdonaldCauchyKernel (q t : K) : MvPowerSeries (ℕ ⊕ ℕ) K :=
+  (PowerSeries.exp K).subst (psumDiagonalSeries fun r =>
+    (r : K)⁻¹ * ((1 - t ^ r) / (1 - q ^ r)))
+
+/-- The exponential defining Macdonald's kernel. -/
+theorem macdonaldCauchyKernel_def (q t : K) :
+    macdonaldCauchyKernel K q t = (PowerSeries.exp K).subst
+      (psumDiagonalSeries fun r => (r : K)⁻¹ * ((1 - t ^ r) / (1 - q ^ r))) :=
+  (rfl)
+
+/-- The exponential kernel is the sum of the homogeneous Macdonald Cauchy elements. -/
+theorem macdonaldCauchyKernel_eq_twoAlphabetSum (q t : K) :
+    macdonaldCauchyKernel K q t = twoAlphabetSum K (macdonaldCauchy K q t) := by
+  simp only [macdonaldCauchyKernel_def, funext (macdonaldCauchy_def q t),
+    twoAlphabetSum_weightedCauchy_eq_subst_exp, map_inv₀, map_natCast]
+
+/-- At equal parameters away from roots of unity, Macdonald's kernel is the ordinary
+Cauchy kernel. -/
+theorem macdonaldCauchyKernel_self {q : K} (hq : ∀ r, 0 < r → q ^ r ≠ 1) :
+    macdonaldCauchyKernel K q q = cauchyKernel K := by
+  rw [macdonaldCauchyKernel_eq_twoAlphabetSum, cauchyKernel_def]
+  exact congrArg (twoAlphabetSum K) (funext fun _ ↦ macdonaldCauchy_eq_stableCauchy hq)
+
 end TauCeti.SymmetricFunction

@@ -90,6 +90,23 @@ theorem macdonaldOmega_eq_psumScale (q t : F) :
   rw [macdonaldOmega_def, ← psumScale_neg_one_pow, psumScale_comp_psumScale]
   rfl
 
+/-- Macdonald’s endomorphism preserves homogeneous degree. -/
+@[simp]
+theorem of_macdonaldOmega_of {n : ℕ} (q t : F) (x : stableSymmetricSubmodule F n) :
+    of _ n (macdonaldOmega F q t (of _ n x) n) =
+      macdonaldOmega F q t (of _ n x) := by
+  rw [macdonaldOmega_eq_psumScale, ← psumScale_of_apply, DirectSum.of_eq_same]
+
+/-- The coefficient of `m_μ` in `ω_(q,t) x` is the Macdonald scalar product
+`⟨e_μ, x⟩_(q,t)` for all parameters `q` and `t`. -/
+theorem stableMsymmBasis_repr_macdonaldOmega_of {n : ℕ} (q t : F)
+    (x : stableSymmetricSubmodule F n) (μ : n.Partition) :
+    (stableMsymmBasis F n).repr (macdonaldOmega F q t (of _ n x) n) μ =
+      macdonaldHallInner F q t (of _ n (stableEsymmPart F μ)) (of _ n x) := by
+  rw [← stableHallInner_stableHsymmPart_left, ← hallInner_of_of, of_macdonaldOmega_of]
+  rw [macdonaldOmega_def, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← hallInner_omega_left,
+    omega_of_stableHsymmPart, hallInner_psumScale_right, macdonaldHallInner_def]
+
 /-- **The value on `pᵣ`**: `ω_(q,t)(pᵣ) = (-1)^(r + 1) (1 - qʳ)/(1 - tʳ) pᵣ` for `r ≠ 0`. -/
 @[simp]
 theorem macdonaldOmega_of_stablePsum (q t : F) {r : ℕ} (hr : r ≠ 0) :
