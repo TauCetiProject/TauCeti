@@ -37,7 +37,8 @@ places does not depend on the embeddings `j`.
   `W_{L/K}`, in general and at an unramified place.
 * `TauCeti.ClassFieldTheory.eventually_image_localWeilMap_range_inertiaToWeil_subset`:
   neighbourhoods of `1` in `W_K` contain the images of almost all `I_v`.
-* `MonoidHom.eventually_range_inertiaToWeil_le_ker_comp_localWeilMap` and
+* `MonoidHom.eventually_range_inertiaToWeil_le_ker_comp_localWeilMap`,
+  `MonoidHom.eventually_ker_weilDegree_le_ker_comp_localWeilMap` and
   `TauCeti.HasNoSmallSubgroups.eventually_range_inertiaToWeil_le_ker_comp_localWeilMap`:
   homomorphisms from `W_K` are unramified at almost all places.
 
@@ -163,6 +164,17 @@ theorem _root_.MonoidHom.eventually_range_inertiaToWeil_le_ker_comp_localWeilMap
           (f.comp (j.localWeilMap : _ →* GlobalWeilGroup K)).ker :=
   (eventually_image_localWeilMap_range_inertiaToWeil_subset hf).mono
     fun _ hv j g hg ↦ hv j ⟨g, hg, rfl⟩
+
+/-- **Homomorphisms from the global Weil group with open kernel are unramified at almost all
+places**, with the inertia group given as the kernel of the degree of the local Weil group. -/
+theorem _root_.MonoidHom.eventually_ker_weilDegree_le_ker_comp_localWeilMap {H : Type*}
+    [MulOneClass H] (f : GlobalWeilGroup K →* H) (hf : (f.ker : Set (GlobalWeilGroup K)) ∈ 𝓝 1) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite,
+      ∀ j : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
+        (weilDegree (v.adicCompletion K)).ker ≤
+          (f.comp (j.localWeilMap : _ →* GlobalWeilGroup K)).ker := by
+  simpa only [range_inertiaToWeil, ker_weilDegree] using
+    f.eventually_range_inertiaToWeil_le_ker_comp_localWeilMap hf
 
 /-- **Continuous homomorphisms from the global Weil group to a group without small subgroups are
 unramified at almost all places.** Let `f : W_K → H` be continuous at `1`, where `H` has no small

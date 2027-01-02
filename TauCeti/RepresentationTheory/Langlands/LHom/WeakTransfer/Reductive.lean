@@ -16,10 +16,15 @@ functoriality along `φ`, as defined in
 `TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.Basic`, is stated for actions of a group
 `W` on two affine groups. To read it as a statement about `G₁` and `G₂`, one needs that it does not
 depend on the choices in the definition of the L-groups: the absolute root data, the pinned dual
-groups and the lifts of the Galois actions. This file proves this. More generally, weak
-functoriality does not change if the two reductive groups are replaced by inner twists, whose
-L-groups are the same. This holds over every base field, and for dual groups over every field of
-characteristic zero.
+groups and the lifts of the Galois actions. This file proves this: the isomorphisms between the
+L-groups for two choices carry weak functoriality for given sets of systems of local classes to weak
+functoriality for the transported sets. This holds over every base field, and for dual groups over
+every field of characteristic zero.
+
+Inner twists of `G₁` and `G₂` have isomorphic L-groups, and the same statement holds for them. It is
+a statement about systems of classes only. The systems of the automorphic representations of a group
+and of an inner twist do not correspond to each other in general, so it does not transfer the
+principle of functoriality between inner twists.
 
 Over a number field the conditions on ramification in the definition of weak transfer hold at almost
 all places, for example for the complex L-groups of two reductive groups. This is shown in
@@ -29,8 +34,8 @@ Automorphic representations do not occur, and nothing is claimed about the truth
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.exists_isPinnedIso_isWeaklyFunctorial_changeOfPinning_iff`: independence
-  of the choices and of inner twists.
+* `TauCeti.Langlands.LHom.exists_isPinnedIso_isWeaklyFunctorial_changeOfPinning_iff`: weak
+  functoriality for two choices, and for inner twists, with the systems of classes transported.
 
 ## References
 
@@ -81,8 +86,8 @@ dual groups over a field `E` of characteristic zero and lifts of the Galois acti
 groups. Then there are pinned isomorphisms of the dual groups over the canonical equivalences of the
 dual based root data. For every L-homomorphism `φ` between the L-groups of `G₁` and `G₂`, they carry
 weak functoriality along `φ` to weak functoriality along the corresponding L-homomorphism between
-the L-groups of `G₁'` and `G₂'`. By `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.eq` the pinned
-isomorphisms are unique. -/
+the L-groups of `G₁'` and `G₂'`, for the transported sets of systems of local classes. By
+`TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.eq` the pinned isomorphisms are unique. -/
 theorem exists_isPinnedIso_isWeaklyFunctorial_changeOfPinning_iff (hψ₁ : IsInnerTwist ψ₁)
     (hψ₂ : IsInnerTwist ψ₂)
     (L₁ : N₁.PinnedAction (D₁.base.dualGaloisAction (D₁.basedGaloisAction.comp f)))

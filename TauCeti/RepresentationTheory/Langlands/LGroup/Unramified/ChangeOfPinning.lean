@@ -33,6 +33,8 @@ gives the corresponding bijections of the sets of local classes at a place. They
   equivalence of root data, and the second only on the isomorphism up to inner automorphisms.
 * `TauCeti.Langlands.LGroup.LocalClasses.changeOfPinning_trans` and
   `TauCeti.Langlands.LGroup.LocalClasses.outerCongr_trans`: the bijections compose.
+* `TauCeti.Langlands.LGroup.LocalClasses.changeOfPinning_eq_outerCongr`: the first bijection is a
+  case of the second.
 
 ## References
 
@@ -44,7 +46,7 @@ public section
 noncomputable section
 
 open CategoryTheory TauCeti.SplitMaximalTorus.RootModel
-open TauCeti.CommHopfAlgCat (outerAutCongr outerAutCongr_refl outerAutCongr_symm
+open TauCeti.CommHopfAlgCat (outerAutCongr outerAutCongr_mk outerAutCongr_refl outerAutCongr_symm
   outerAutCongr_trans)
 
 namespace TauCeti.Langlands.LGroup
@@ -219,6 +221,21 @@ theorem LocalClasses.outerCongr_symm :
     (LocalClasses.outerCongr hσ hσ' e he ι I R).symm = LocalClasses.outerCongr hσ' hσ e.symm
       (fun w ↦ by rw [← outerAutCongr_symm, MulEquiv.symm_apply_eq, he]) ι I R := by
   simp only [outerCongr_eq_congr, congr_symm, Pinning.pinnedIso_symm]
+
+/-- **The change of pinning is the bijection given by the outer action.** A pinned isomorphism over
+an equivalence of root data is its own pinned representative. -/
+theorem LocalClasses.changeOfPinning_eq_outerCongr {ι₁ X₁ Y₁ ι₁' X₁' Y₁' : Type*} [AddCommGroup X₁]
+    [AddCommGroup Y₁] [AddCommGroup X₁'] [AddCommGroup Y₁'] {P₁ : RootDatum ι₁ X₁ Y₁}
+    {P₁' : RootDatum ι₁' X₁' Y₁'} {b₁ : P₁.Base} {b₁' : P₁'.Base}
+    {M : P.torus.RootModel P.borel b₁} {M' : P'.torus.RootModel P'.borel b₁'} {g₁ : P₁.Equiv P₁'}
+    {a₁ : W →* b₁.basedAut} {a₁' : W →* b₁'.basedAut} {e} (he : M.IsPinnedIso M' g₁ e)
+    (L : M.PinnedAction a₁) (L' : M'.PinnedAction a₁')
+    (ha₁ : ∀ w, (a₁' w : P₁'.Aut) = g₁.autCongr (a₁ w : P₁.Aut)) :
+    LocalClasses.changeOfPinning he L L' ha₁ ι I R =
+      LocalClasses.outerCongr L.coordinate_mem_pinnedAut L'.coordinate_mem_pinnedAut e
+        (fun w ↦ by rw [outerAutCongr_mk, he.conjAut_coordinate L L' (ha₁ w)]) ι I R := by
+  simp only [outerCongr_eq_congr, changeOfPinning_eq_congr,
+    Pinning.pinnedIso_eq_self_iff.mpr ⟨_, isPinnedIso_iff.mp he⟩]
 
 end OuterAction
 

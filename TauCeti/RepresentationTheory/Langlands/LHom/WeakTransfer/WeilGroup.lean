@@ -61,28 +61,6 @@ variable {F : Type} [Field F] [NumberField F] {E : Type u} [NormedCommRing E] [N
   {d : ∀ v, LocalClasses τ ((j v).localWeilMap : _ →* GlobalWeilGroup F)
     (weilDegree (v.adicCompletion F)).ker E}
 
-variable (j) in
-omit [NormSMulClass ℤ E] in
-/-- At almost all places inertia, as the kernel of the degree of the local Weil group, acts
-trivially, if a neighbourhood of `1` in the global Weil group does. -/
-private theorem eventually_ker_weilDegree_le_ker_comp_localWeilMap
-    (hσ : (σ.ker : Set (GlobalWeilGroup F)) ∈ 𝓝 1) :
-    ∀ᶠ v in cofinite, (weilDegree (v.adicCompletion F)).ker ≤
-      (σ.comp ((j v).localWeilMap : _ →* GlobalWeilGroup F)).ker := by
-  filter_upwards [σ.eventually_range_inertiaToWeil_le_ker_comp_localWeilMap hσ] with v h
-  simpa only [range_inertiaToWeil, ker_weilDegree] using h (j v)
-
-variable (j φ) in
-/-- At almost all places the L-homomorphism is trivial on inertia, as the kernel of the degree of
-the local Weil group, if a neighbourhood of `1` in the global Weil group acts trivially on the
-target and the target is of finite type. -/
-private theorem eventually_ker_weilDegree_le_ker_cocycle_comap_localWeilMap
-    (hτ : (τ.ker : Set (GlobalWeilGroup F)) ∈ 𝓝 1) :
-    ∀ᶠ v in cofinite, (weilDegree (v.adicCompletion F)).ker ≤
-      (φ.comap (j v).localWeilMap).cocycle.ker := by
-  filter_upwards [φ.eventually_range_inertiaToWeil_le_ker_cocycle_comap_localWeilMap hτ] with v h
-  simpa only [range_inertiaToWeil, ker_weilDegree] using h (j v)
-
 /-- **Weak transfer over a number field is a condition on the classes only**, with coefficients in a
 normed ring `E` such as `ℂ` (`NormSMulClass ℤ E`) and with target of finite type. Let a
 neighbourhood of `1` in the global Weil group act trivially on the source and on the target, as for
@@ -96,9 +74,9 @@ theorem isWeakTransfer_localWeilMap_iff (hσ : (σ.ker : Set (GlobalWeilGroup F)
       ∀ᶠ v in cofinite, ∀ h₁ h₂ h, (c v h₁).Nonempty ∧
         Set.MapsTo (φ.atPlace (ι := (j v).localWeilMap) h₁ h₂ h).mapConjClass (c v h₁) (d v h₂) :=
   isWeakTransfer_iff_of_eventually
-    (eventually_ker_weilDegree_le_ker_comp_localWeilMap j hσ)
-    (eventually_ker_weilDegree_le_ker_comp_localWeilMap j hτ)
-    (eventually_ker_weilDegree_le_ker_cocycle_comap_localWeilMap φ j hτ)
+    ((σ.eventually_ker_weilDegree_le_ker_comp_localWeilMap hσ).mono fun v h ↦ h (j v))
+    ((τ.eventually_ker_weilDegree_le_ker_comp_localWeilMap hτ).mono fun v h ↦ h (j v))
+    ((φ.eventually_ker_weilDegree_le_ker_cocycle_comap_localWeilMap hτ).mono fun v h ↦ h (j v))
 
 /-- **Existence of weak transfers as systems of classes** over a number field, with coefficients in
 a normed ring `E` such as `ℂ` (`NormSMulClass ℤ E`) and with target of finite type. Let a
@@ -111,7 +89,7 @@ theorem exists_isWeakTransfer_localWeilMap_iff (hτ : (τ.ker : Set (GlobalWeilG
         (fun v ↦ (weilDegree (v.adicCompletion F)).ker) c d) ↔
       ∀ᶠ v in cofinite, ∃ h₁, (c v h₁).Nonempty :=
   exists_isWeakTransfer_iff
-    (eventually_ker_weilDegree_le_ker_comp_localWeilMap j hτ)
-    (eventually_ker_weilDegree_le_ker_cocycle_comap_localWeilMap φ j hτ)
+    ((τ.eventually_ker_weilDegree_le_ker_comp_localWeilMap hτ).mono fun v h ↦ h (j v))
+    ((φ.eventually_ker_weilDegree_le_ker_cocycle_comap_localWeilMap hτ).mono fun v h ↦ h (j v))
 
 end TauCeti.Langlands.LHom
