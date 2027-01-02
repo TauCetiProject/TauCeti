@@ -46,7 +46,7 @@ decomposition automorphic forms appear.
   sets, and `Subgroup.continuous_subrepresentation_lpRightTranslation_apply`: also on the invariant
   subspaces.
 * `TauCeti.coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul`: the operator
-  `R(f) u = ∫ g, f g • R(g) u ∂μ`, for `f` continuous of compact support, is given pointwise by
+  `R(f) u = ∫ g, f g • R(g) u ∂μ`, where this integral converges, is given pointwise by
   `x ↦ ∫ g, f g • u (x g) ∂μ`.
 -/
 
@@ -141,35 +141,21 @@ theorem lpRightTranslation_toLp [ContinuousConstSMul Gᵐᵒᵖ X] [CompactSpace
       ContinuousMap.toLp p ν 𝕜 (u.comp ⟨(op g • ·), continuous_const_smul _⟩) := by
   simp only [lpRightTranslation_apply_eq_lpPullback, lpPullback_toLp, unop_op]
 
-/-- For a continuous right action and `f` continuous of compact support, the operator
-`R(f) u = ∫ g, f g • R(g) u ∂μ` on `Lᵖ(X, ν; E)`, `p < ∞`, is given pointwise by integration along
-the orbits: `(R(f) u) x = ∫ g, f g • u (op g • x) ∂μ` for almost every `x`. -/
+/-- For a continuous right action and a measurable function `f` on `G`, the operator
+`R(f) u = ∫ g, f g • R(g) u ∂μ` on `Lᵖ(X, ν; E)` is given pointwise by integration along the orbits:
+`(R(f) u) x = ∫ g, f g • u (op g • x) ∂μ` for almost every `x`, if the first integral converges. If
+`p < ∞`, this is so for `f` continuous of compact support, by
+`TauCeti.continuous_lpRightTranslation_apply`. -/
 theorem coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul {𝕜 E : Type*}
     [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E]
-    [TopologicalSpace G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
-    [SecondCountableTopology X] [ContinuousSMul Gᵐᵒᵖ X] [R1Space X]
-    [ν.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure ν] {μ : Measure G}
-    [IsFiniteMeasureOnCompacts μ] (hp : p ≠ ∞) {f : G → 𝕜} (hf : Continuous f)
-    (hc : HasCompactSupport f) (u : Lp E p ν) :
+    [TopologicalSpace G] [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology X]
+    [ContinuousSMul Gᵐᵒᵖ X] [SFinite ν] {μ : Measure G} [SFinite μ]
+    {f : G → 𝕜} (hf : AEStronglyMeasurable f μ) {u : Lp E p ν}
+    (hint : Integrable (fun g ↦ f g • lpRightTranslation G 𝕜 E p ν g u) μ) :
     ∫ g, f g • lpRightTranslation G 𝕜 E p ν g u ∂μ =ᵐ[ν] fun x ↦ ∫ g, f g • u (op g • x) ∂μ := by
-  -- Restrict `μ` to the support of `f`, where it is finite.
-  have : IsFiniteMeasure (μ.restrict (tsupport f)) := ⟨by
-    simpa using hc.isCompact.measure_lt_top (μ := μ)⟩
-  have h1 : ∫ g, f g • lpRightTranslation G 𝕜 E p ν g u ∂μ =
-      ∫ g in tsupport f, f g • lpRightTranslation G 𝕜 E p ν g u ∂μ :=
-    (setIntegral_eq_integral_of_forall_compl_eq_zero fun g hg ↦ by
-      rw [image_eq_zero_of_notMem_tsupport hg, zero_smul]).symm
-  have h2 (x : X) : ∫ g, f g • u (op g • x) ∂μ = ∫ g in tsupport f, f g • u (op g • x) ∂μ :=
-    (setIntegral_eq_integral_of_forall_compl_eq_zero fun g hg ↦ by
-      rw [image_eq_zero_of_notMem_tsupport hg, zero_smul]).symm
-  have hF : Integrable (fun g ↦ f g • lpRightTranslation G 𝕜 E p ν g u) (μ.restrict (tsupport f)) :=
-    ((hf.smul (continuous_lpRightTranslation_apply hp u)).integrable_of_hasCompactSupport
-      hc.smul_right).restrict
   have hm : Measurable fun q : G × X ↦ op q.1 • q.2 := Continuous.measurable (by fun_prop)
-  simp only [h1, h2]
-  refine hF.coeFn_integral_Lp (X := fun g x ↦ f g • u (op g • x)) ?_ (ae_of_all _ fun g ↦ ?_)
-  · exact ((hf.stronglyMeasurable.comp_measurable measurable_fst).smul
-      ((Lp.stronglyMeasurable u).comp_measurable hm)).aestronglyMeasurable
+  refine hint.coeFn_integral_Lp (X := fun g x ↦ f g • u (op g • x)) ?_ (ae_of_all _ fun g ↦ ?_)
+  · exact hf.comp_fst.smul ((Lp.stronglyMeasurable u).comp_measurable hm).aestronglyMeasurable
   · filter_upwards [Lp.coeFn_smul (f g) (lpRightTranslation G 𝕜 E p ν g u),
       coeFn_lpRightTranslation (𝕜 := 𝕜) g u] with x hx hx'
     rw [hx, Pi.smul_apply, hx']

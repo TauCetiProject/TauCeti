@@ -22,6 +22,8 @@ preserves its gauge, because compressing the extension back to `U` returns `S`.
 * `TauCeti.OperatorIdealFamily.gauge_orthogonalProjectionOnto_comp_comp_subtypeL_le`:
   `Φ(W.orthogonalProjectionOnto ∘L T ∘L V.subtypeL) ≤ Φ(T)`.
 * `TauCeti.OperatorIdealFamily.gauge_extendByZero`: `Φ(U.extendByZero S) = Φ(S)`.
+* `TauCeti.OperatorIdealFamily.gauge_restrict_eq_of_forall_mem_orthogonal`: an operator that
+  preserves `W` and vanishes on `Wᗮ` has the gauge of its restriction to `W`.
 -/
 
 public section
@@ -64,6 +66,22 @@ theorem gauge_extendByZero (Φ : OperatorIdealFamily.{u, v, v} 𝕜) (U : Submod
     exact (Φ.gauge_comp_left_le_self (Submodule.norm_subtypeL_le U) _).trans
       (Φ.gauge_comp_right_le_self S U.orthogonalProjectionOnto_norm_le)
   · simpa using Φ.gauge_orthogonalProjectionOnto_comp_comp_subtypeL_le U U (U.extendByZero S)
+
+/-- If an operator `T` preserves a complete subspace `W` and vanishes on `Wᗮ`, then its restriction
+to `W` has the same operator-ideal gauge. In particular `T` belongs to the ideal exactly when its
+restriction to `W` does. -/
+theorem gauge_restrict_eq_of_forall_mem_orthogonal (Φ : OperatorIdealFamily.{u, v, v} 𝕜)
+    {W : Submodule 𝕜 H} [CompleteSpace W] {T : H →L[𝕜] H} (hTW : ∀ x ∈ W, T x ∈ W)
+    (h0 : ∀ x ∈ Wᗮ, T x = 0) : Φ.gauge (E := W) (F := W) (T.restrict hTW) = Φ.gauge T := by
+  have h : T.restrict hTW = W.orthogonalProjectionOnto ∘L T ∘L W.subtypeL := by
+    ext x
+    simp [W.starProjection_eq_self_iff.2 (hTW x x.property)]
+  have hrange (x : H) : T x ∈ W := by
+    have hx := h0 _ (W.sub_starProjection_mem_orthogonal x)
+    rw [map_sub, sub_eq_zero] at hx
+    exact hx ▸ hTW _ (W.starProjection_apply_mem x)
+  rw [h, ← Φ.gauge_extendByZero W,
+    Submodule.extendByZero_comp_orthogonalProjectionOnto_comp_subtypeL hrange h0]
 
 end OperatorIdealFamily
 

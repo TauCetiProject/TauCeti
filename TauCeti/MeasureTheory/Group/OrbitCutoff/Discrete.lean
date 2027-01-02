@@ -41,7 +41,8 @@ mass `MeasureTheory.covolume Γ G μ` (`MeasureTheory.cutoffMeasure_univ_eq_covo
 measurable invariant function has the same distribution under the cutoff measure as over `s`
 (`MeasureTheory.identDistrib_cutoffMeasure_restrict`). If the
 covolume is finite, `μ` is also right invariant
-(`Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure`), and the covolume is finite when
+(`Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure`) and invariant under inversion
+(`Subgroup.isInvInvariant_of_isFiniteMeasure_cutoffMeasure`), and the covolume is finite when
 some compact set meets every orbit (`Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact`) or when
 the quotient `G ⧸ Γ` is compact (`Subgroup.instIsFiniteMeasureCutoffMeasure`); then
 continuous left `Γ`-invariant functions are integrable over `Γ \ G`
@@ -344,6 +345,15 @@ theorem isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
     exact (ENNReal.mul_eq_right (measure_univ_ne_zero.2 (NeZero.ne _)) (measure_ne_top _ _)).1
       h_scale
   rw [h_mod, h_one, one_smul]
+
+/-- **Haar measures on a group with a lattice are inversion invariant**: if `Γ` is discrete and
+`Γ \ G` has finite volume for the left Haar measure `μ`, then `μ` is invariant under inversion. This
+applies if the space `G ⧸ Γ` of left cosets is compact, by
+`Subgroup.instIsFiniteMeasureCutoffMeasure`. -/
+theorem isInvInvariant_of_isFiniteMeasure_cutoffMeasure
+    [IsFiniteMeasure (Γ.cutoffMeasure μ)] : μ.IsInvInvariant := by
+  have := Γ.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (μ := μ)
+  exact isInvInvariant_of_isMulRightInvariant μ
 
 /-- **A cocompact discrete subgroup has finite covolume**: if `Γ C = G` for a compact set `C`, the
 measure computing integrals over `Γ \ G` is finite. -/

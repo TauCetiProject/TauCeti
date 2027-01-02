@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.HilbertSchmidt
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Feature
 public import TauCeti.MeasureTheory.Group.Action
@@ -14,6 +15,7 @@ public import TauCeti.RepresentationTheory.Continuous.LpKoopman.RightTranslation
 public import TauCeti.RepresentationTheory.Continuous.Unitary.DiscreteDecomposition
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
 import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
@@ -36,8 +38,9 @@ the action of `G` by right translation: the Gelfand–Piatetski-Shapiro criterio
   integrals of `f` against `u` over compact subsets of `G`.
 * If `ν` is finite, an operator from an inner product space to `L²(ν)` whose values are bounded
   functions, with `|T u| ≤ C ‖u‖`, is compact, since its extension to the completion is
-  Hilbert–Schmidt. Hence `R(f)` is compact on a
-  subspace `W` of `L²(Γ \ G)` as soon as such a bound holds for `u ∈ W` outside a compact set.
+  Hilbert–Schmidt. Hence `R(f)` is compact on a subspace `W` of `L²(Γ \ G)` as soon as such a bound
+  holds for `u ∈ W` outside a compact set. If `W` is closed and invariant, `R(f)` is then
+  Hilbert–Schmidt on `W`, so `R(f₁ ⋆ f₂)` is trace class on `W` if `f₁` and `f₂` have such bounds.
 * If `ν` is finite, a closed invariant subspace `W` on which this is so for functions `f` of
   arbitrarily small support is a Hilbert direct sum of closed irreducible subrepresentations, each
   isomorphism class occurring with finite multiplicity.
@@ -63,9 +66,15 @@ automorphic kernel `K_f(x, y) = ∑ γ : Γ, f (x⁻¹ γ y)`.
 * `Subgroup.coeFn_integral_smul_lpRightTranslation`: for `Γ` discrete and cocompact, `R(f)` is the
   integral operator of the automorphic kernel of `f`.
 * `Subgroup.exists_ae_norm_integral_smul_lpRightTranslation_le`: `R(f) u` is bounded by a multiple
-  of `‖u‖ₚ` on compact subsets of `Γ \ G`, for `u` in `Lᵖ(Γ \ G)` and `p < ∞`.
+  of `‖u‖ₚ` on compact subsets of `Γ \ G`, for `u` in `Lᵖ(Γ \ G)`.
+* `Subgroup.exists_ae_norm_integral_smul_lpRightTranslation_le_of_forall_notMem`: if such a bound
+  holds outside a compact set, then it holds almost everywhere.
 * `Subgroup.isCompactOperator_integral_smul_lpRightTranslation_of_ae_norm_le`: `R(f)` is compact on
   a subspace of `L²(Γ \ G)` on which such a bound holds outside a compact set, if `ν` is finite.
+* `Subgroup.integratedOperatorCc_subrepresentation_mem_hilbertSchmidt_of_ae_norm_le`,
+  `Subgroup.integratedOperatorCc_subrepresentation_mem_traceClass_of_ae_norm_le`: on a closed
+  invariant subspace on which such bounds hold outside a compact set, `R(f)` is Hilbert–Schmidt, and
+  `R(f₁ ⋆ f₂)` is trace class, if `ν` is finite.
 * `Subgroup.isCompactOperator_integral_smul_lpRightTranslation`: the operators `R(f)` are compact on
   `L²(Γ \ G)` if `Γ \ G` is compact.
 * `Subgroup.HasConvolutionBounds.isCompactOperator_integratedOperatorCc`: on a closed invariant
@@ -191,11 +200,11 @@ variable [IsClosed (Γ : Set G)] {ν : Measure (orbitRel.Quotient Γ G)} [IsFini
 variable (ν) in
 /-- **Right convolution operators are locally bounded.** Let `μ` be a left invariant measure on `G`,
 finite on compact sets, let `f` be continuous of compact support on `G`, and `Ω` a compact subset of
-`Γ \ G`. The values on `Ω` of `R(f) u = ∫ g, f g • R(g) u ∂μ`, for `u ∈ Lᵖ(Γ \ G)` with `p < ∞`,
-are bounded by a multiple of the `Lᵖ` norm of `u`. -/
+`Γ \ G`. The values on `Ω` of `R(f) u = ∫ g, f g • R(g) u ∂μ`, for `u ∈ Lᵖ(Γ \ G)`, are bounded by a
+multiple of the `Lᵖ` norm of `u`. -/
 theorem exists_ae_norm_integral_smul_lpRightTranslation_le {𝕜 E : Type*} [NormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E] {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] (hp : p ≠ ∞) {f : G → 𝕜} (hf : Continuous f) (hc : HasCompactSupport f)
+    [Fact (1 ≤ p)] {f : G → 𝕜} (hf : Continuous f) (hc : HasCompactSupport f)
     {Ω : Set (orbitRel.Quotient Γ G)} (hΩ : IsCompact Ω) :
     ∃ C : ℝ≥0, ∀ u : Lp E p ν, ∀ᵐ x ∂ν, x ∈ Ω →
       ‖(∫ g, f g • lpRightTranslation G 𝕜 E p ν g u ∂μ : Lp E p ν) x‖ ≤ C * ‖u‖ := by
@@ -208,8 +217,13 @@ theorem exists_ae_norm_integral_smul_lpRightTranslation_le {𝕜 E : Type*} [Nor
   obtain ⟨C, hC⟩ :=
     Γ.exists_enorm_integral_smul_apply_mul_le (E := E) μ ν (p := p) Fact.out hf hc hΩ
   refine ⟨C, fun u ↦ ?_⟩
-  filter_upwards [coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul (μ := μ)
-    hp hf hc u] with x hx hxΩ
+  by_cases hint : Integrable (fun g ↦ f g • lpRightTranslation G 𝕜 E p ν g u) μ
+  swap
+  · filter_upwards [Lp.coeFn_zero E p ν] with x hx _
+    rw [integral_undef hint, hx, Pi.zero_apply, norm_zero]
+    positivity
+  filter_upwards [coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul
+    hf.aestronglyMeasurable hint] with x hx hxΩ
   induction x using Quotient.inductionOn with | _ x
   -- The bound applies to the pullback of `u` to `G`, which is left `Γ`-invariant.
   have h := hC (Γ.stronglyMeasurable_coeFn_Lp_comp_mk u)
@@ -217,6 +231,27 @@ theorem exists_ae_norm_integral_smul_lpRightTranslation_le {𝕜 E : Type*} [Nor
   simp only [Quotient.out_eq, eLpNorm_norm _ (Lp.aestronglyMeasurable u), ← Lp.eNorm_def] at h
   simp only [orbitRel.Quotient.smul_mk, op_smul_eq_mul] at hx
   simpa [hx] using ENNReal.toReal_mono (by finiteness) h
+
+/-- **Right convolution operators with a bound near infinity are bounded pointwise.** Let `f` be
+continuous of compact support on `G`, and `W` a set of classes in `Lᵖ(Γ \ G)`. If the values of
+`R(f) u = ∫ g, f g • R(g) u ∂μ`, for `u ∈ W`, are bounded by a multiple of the `Lᵖ` norm of `u`
+outside some compact subset of `Γ \ G`, then they are so bounded almost everywhere. -/
+theorem exists_ae_norm_integral_smul_lpRightTranslation_le_of_forall_notMem {𝕜 E : Type*}
+    [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : G → 𝕜} (hf : Continuous f)
+    (hc : HasCompactSupport f) {W : Set (Lp E p ν)} {Ω : Set (orbitRel.Quotient Γ G)}
+    (hΩ : IsCompact Ω) {C : ℝ≥0}
+    (h : ∀ u ∈ W, ∀ᵐ x ∂ν, x ∉ Ω →
+      ‖(∫ g, f g • lpRightTranslation G 𝕜 E p ν g u ∂μ : Lp E p ν) x‖ ≤ C * ‖u‖) :
+    ∃ C' : ℝ≥0, ∀ u ∈ W, ∀ᵐ x ∂ν,
+      ‖(∫ g, f g • lpRightTranslation G 𝕜 E p ν g u ∂μ : Lp E p ν) x‖ ≤ C' * ‖u‖ := by
+  obtain ⟨C', hC'⟩ :=
+    Γ.exists_ae_norm_integral_smul_lpRightTranslation_le (E := E) (p := p) ν μ hf hc hΩ
+  refine ⟨max C C', fun u hu ↦ ?_⟩
+  filter_upwards [h u hu, hC' u] with x h1 h2
+  by_cases hx : x ∈ Ω
+  · exact (h2 hx).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
+  · exact (h1 hx).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
 
 /-- Let `W` be a subspace of `L²(Γ \ G)`, for `ν` finite, and let `f` be continuous of
 compact support on `G`. If the values of `R(f) u`, for `u ∈ W`, are bounded by a multiple of the
@@ -231,16 +266,12 @@ theorem isCompactOperator_integral_smul_lpRightTranslation_of_ae_norm_le [IsFini
       Integrable (fun g ↦ (f g • lpRightTranslation G ℂ ℂ 2 ν g) u) μ :=
     (hf.smul (Γ.continuous_lpRightTranslation_apply ENNReal.ofNat_ne_top u))
       |>.integrable_of_hasCompactSupport hc.smul_right
-  obtain ⟨C', hC'⟩ := Γ.exists_ae_norm_integral_smul_lpRightTranslation_le (E := ℂ) (p := 2) ν μ
-    ENNReal.ofNat_ne_top hf hc hΩ
-  have hT := ContinuousLinearMap.isCompactOperator_of_ae_norm_le (C := max C C')
+  obtain ⟨C', hC'⟩ := Γ.exists_ae_norm_integral_smul_lpRightTranslation_le_of_forall_notMem
+    (W := (W : Set (Lp ℂ 2 ν))) μ hf hc hΩ h
+  have hT := ContinuousLinearMap.isCompactOperator_of_ae_norm_le (C := C')
     (T := (orbitIntegralCLM _ hint).comp W.subtypeL) fun u ↦ by
-      rw [ContinuousLinearMap.comp_apply, orbitIntegralCLM_apply]
-      filter_upwards [h u u.property, hC' u] with x h1 h2
-      simp only [smul_apply, Submodule.subtypeL_apply]
-      by_cases hx : x ∈ Ω
-      · exact (h2 hx).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
-      · exact (h1 hx).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+      simpa only [ContinuousLinearMap.comp_apply, orbitIntegralCLM_apply, smul_apply,
+        Submodule.subtypeL_apply, Submodule.norm_coe] using hC' u u.property
   simpa only [ContinuousLinearMap.coe_comp, Function.comp_def, orbitIntegralCLM_apply, smul_apply,
     Submodule.subtypeL_apply] using hT
 
@@ -260,6 +291,64 @@ theorem isCompactOperator_integral_smul_lpRightTranslation [CompactSpace (orbitR
   simp [he, e, EquivariantL2.equivLp_rightTranslation]
 
 end Compactness
+
+section TraceClass
+
+open ContRepresentation
+
+variable {𝕜 : Type*} [RCLike 𝕜] [IsClosed (Γ : Set G)] {ν : Measure (orbitRel.Quotient Γ G)}
+  [IsFiniteMeasure ν] [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ν]
+  (μ : Measure G) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+  {W : Submodule 𝕜 (Lp 𝕜 2 ν)} [CompleteSpace W]
+  (hW : ∀ g, ∀ u ∈ W, lpRightTranslation G 𝕜 𝕜 2 ν g u ∈ W)
+
+/-- **Convolution bounds give Hilbert–Schmidt operators.** Let `W` be a closed invariant subspace of
+`L²(Γ \ G)`, for `ν` finite, and `f` continuous of compact support on `G`. If the values of
+`R(f) u`, for `u ∈ W`, are bounded by a multiple of the `L²` norm of `u` outside some compact subset
+of `Γ \ G`, then `f` acts on `W` by a Hilbert–Schmidt operator. -/
+theorem integratedOperatorCc_subrepresentation_mem_hilbertSchmidt_of_ae_norm_le {f : C_c(G, 𝕜)}
+    {Ω : Set (orbitRel.Quotient Γ G)} (hΩ : IsCompact Ω) {C : ℝ≥0}
+    (h : ∀ u ∈ W, ∀ᵐ x ∂ν, x ∉ Ω →
+      ‖(∫ g, f g • lpRightTranslation G 𝕜 𝕜 2 ν g u ∂μ : Lp 𝕜 2 ν) x‖ ≤ C * ‖u‖) :
+    integratedOperatorCc ((lpRightTranslation G 𝕜 𝕜 2 ν).subrepresentation W hW)
+      (continuous_subrepresentation_lpRightTranslation_apply ENNReal.ofNat_ne_top hW) μ f ∈
+      ((OperatorIdealFamily.hilbertSchmidt 𝕜).operatorGauge W W).finiteSubmodule := by
+  obtain ⟨C', hC'⟩ := Γ.exists_ae_norm_integral_smul_lpRightTranslation_le_of_forall_notMem
+    (W := (W : Set (Lp 𝕜 2 ν))) μ (map_continuous f) f.hasCompactSupport hΩ h
+  set T := integratedOperatorCc ((lpRightTranslation G 𝕜 𝕜 2 ν).subrepresentation W hW)
+      (continuous_subrepresentation_lpRightTranslation_apply ENNReal.ofNat_ne_top hW) μ f
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 W
+  have hT := ContinuousLinearMap.hilbertSchmidtEnergy_le_of_ae_norm_le (T := W.subtypeL ∘L T)
+    (C := C') b fun u ↦ by
+      rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+        coe_integratedOperatorCc_subrepresentation _
+          (Γ.continuous_lpRightTranslation_apply (p := 2) ENNReal.ofNat_ne_top),
+        integratedOperatorCc_apply]
+      exact hC' u u.property
+  rw [OperatorIdealFamily.mem_finiteSubmodule_hilbertSchmidt_iff T b,
+    ← ContinuousLinearMap.hilbertSchmidtEnergy_isometry_comp W.subtypeL (by simp) T b]
+  exact (hT.trans_lt (ENNReal.mul_lt_top (by simp) (measure_lt_top ν _))).ne
+
+/-- Let `W` be a closed invariant subspace of `L²(Γ \ G)`, for `ν` finite, and `f = f₁ ⋆ f₂` with
+`f₁`, `f₂` continuous of compact support. If the values of `R(f₁) u` and of `R(f₂) u`, for `u ∈ W`,
+are bounded by a multiple of the `L²` norm of `u` outside some compact subset of `Γ \ G`, then `f`
+acts on `W` by a trace-class operator. -/
+theorem integratedOperatorCc_subrepresentation_mem_traceClass_of_ae_norm_le {f f₁ f₂ : C_c(G, 𝕜)}
+    (hf : ∀ g, f g = (f₁ ⋆ₘ[μ] f₂) g)
+    {Ω₁ Ω₂ : Set (orbitRel.Quotient Γ G)} (hΩ₁ : IsCompact Ω₁) (hΩ₂ : IsCompact Ω₂) {C₁ C₂ : ℝ≥0}
+    (h₁ : ∀ u ∈ W, ∀ᵐ x ∂ν, x ∉ Ω₁ →
+      ‖(∫ g, f₁ g • lpRightTranslation G 𝕜 𝕜 2 ν g u ∂μ : Lp 𝕜 2 ν) x‖ ≤ C₁ * ‖u‖)
+    (h₂ : ∀ u ∈ W, ∀ᵐ x ∂ν, x ∉ Ω₂ →
+      ‖(∫ g, f₂ g • lpRightTranslation G 𝕜 𝕜 2 ν g u ∂μ : Lp 𝕜 2 ν) x‖ ≤ C₂ * ‖u‖) :
+    integratedOperatorCc ((lpRightTranslation G 𝕜 𝕜 2 ν).subrepresentation W hW)
+      (continuous_subrepresentation_lpRightTranslation_apply ENNReal.ofNat_ne_top hW) μ f ∈
+      ((OperatorIdealFamily.traceClass 𝕜).operatorGauge W W).finiteSubmodule := by
+  rw [integratedOperatorCc_eq_comp_of_mconvolution _ _ μ hf]
+  exact OperatorIdealFamily.comp_mem_traceClass
+    (Γ.integratedOperatorCc_subrepresentation_mem_hilbertSchmidt_of_ae_norm_le μ hW hΩ₁ h₁)
+    (Γ.integratedOperatorCc_subrepresentation_mem_hilbertSchmidt_of_ae_norm_le μ hW hΩ₂ h₂)
+
+end TraceClass
 
 section Bounds
 

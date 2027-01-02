@@ -43,6 +43,11 @@ implies `F = 0`.
   `∫_N f(x n y) dn` for a continuous function `f` that is compactly supported modulo `Z`.
 * `MeasureTheory.Measure.IsStronglyCuspidal.averagedConstantTerm_eq_zero`: the averaged constant
   term of a strongly cuspidal function is zero.
+* `MeasureTheory.Measure.IsStronglyCuspidal.comp_inv`,
+  `MeasureTheory.Measure.IsStronglyCuspidal.conj`: strong cuspidality is stable under `g ↦ f g⁻¹`,
+  for `lam` invariant under inversion, and under complex conjugation.
+* `MeasureTheory.Measure.IsStronglyCuspidal.integral_smul_comp_mul_eq_zero`: the right convolution
+  of a left `N`-invariant function with a strongly cuspidal function is zero.
 * `MeasureTheory.Measure.IsStronglyCuspidal.integral_quotient_eq_zero`: a strongly cuspidal function
   is orthogonal, modulo a normal subgroup, to the left `N`-invariant functions.
 
@@ -253,11 +258,45 @@ theorem comp_mul_mul (hf : lam.IsStronglyCuspidal f) (a b : G) :
     lam.IsStronglyCuspidal fun g ↦ f (a * g * b) := fun x y ↦ by
   simpa only [mul_assoc] using hf.integral_eq_zero (a * x) (y * b)
 
+/-- If `lam` is invariant under inversion, then `g ↦ f g⁻¹` is strongly cuspidal if `f` is. -/
+theorem comp_inv [MeasurableInv N] [lam.IsInvInvariant] (hf : lam.IsStronglyCuspidal f) :
+    lam.IsStronglyCuspidal fun g ↦ f g⁻¹ := fun x y ↦ by
+  rw [← integral_inv_eq_self]
+  simpa only [mul_inv_rev, Subgroup.coe_inv, inv_inv, mul_assoc] using
+    hf.integral_eq_zero y⁻¹ x⁻¹
+
+/-- The complex conjugate of a strongly cuspidal function is strongly cuspidal. -/
+theorem conj {𝕜 : Type*} [RCLike 𝕜] {f : G → 𝕜} (hf : lam.IsStronglyCuspidal f) :
+    lam.IsStronglyCuspidal fun g ↦ starRingEnd 𝕜 (f g) := fun x y ↦ by
+  rw [integral_conj, hf.integral_eq_zero, map_zero]
+
 /-- **The averaged constant term of a strongly cuspidal function is zero.** -/
 theorem averagedConstantTerm_eq_zero (hf : lam.IsStronglyCuspidal f) (κ : Measure K) :
     lam.averagedConstantTerm κ f = 0 := by
   ext a
   simp [averagedConstantTerm_def, ← mul_assoc, hf.integral_eq_zero]
+
+/-- **Convolutions with strongly cuspidal functions kill invariant functions.** Let `N` be a closed
+subgroup of `G` with left Haar measure `lam`, `μ` an s-finite left invariant measure on `G`, `f`
+strongly cuspidal along `N`, and `φ` left `N`-invariant. Then `∫ y, f y • φ (x * y) ∂μ = 0` for
+every `x`; where the integrand is not integrable, this is the convention for the integral. Neither
+`N` nor `G` need be unimodular. -/
+theorem integral_smul_comp_mul_eq_zero {G 𝕜 E : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+    [MeasurableSpace G] [BorelSpace G] {N : Subgroup G} [IsClosed (N : Set G)] {lam : Measure N}
+    [lam.IsHaarMeasure] [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
+    {f : G → 𝕜} (hf : lam.IsStronglyCuspidal f) {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant]
+    {φ : G → E} (hφ : ∀ n ∈ N, ∀ y, φ (n * y) = φ y) (x : G) :
+    ∫ y, f y • φ (x * y) ∂μ = 0 := by
+  -- After the substitution `y ↦ x⁻¹ * y` the second factor is left `N`-invariant.
+  rw [← integral_mul_left_eq_self _ x⁻¹]
+  simp only [mul_inv_cancel_left]
+  -- The inverse of the left Haar measure of `N` is a right Haar measure, which has a cutoff.
+  have : LocallyCompactSpace N := IsClosed.locallyCompactSpace (s := (N : Set G)) inferInstance
+  have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed (G := G) lam.inv
+  refine integral_smul_eq_zero_of_forall_integral_smul_eq_zero (ν := lam) (fun y ↦ ?_)
+    fun n y ↦ hφ n n.property y
+  simpa only [Subgroup.smul_def, smul_eq_mul, mul_assoc] using hf.integral_eq_zero x⁻¹ y
 
 /-- **Orthogonality modulo a normal subgroup.** Let `Z` be a closed normal subgroup of `G`, for
 instance the centre, such that `N` maps properly to `G ⧸ Z`. Let `f` be strongly cuspidal along `N`

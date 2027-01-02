@@ -27,7 +27,9 @@ trace-class operators are stable under composition with bounded operators on bot
 If `E` is the Hilbert sum of an arbitrary family of Hilbert spaces, the trace of `T` is likewise the
 sum of the traces of the diagonal blocks, which are the compressions of `T` to the summands
 (`IsHilbertSum.hasSum_trace`). For closed subspaces that `T` preserves, these are the traces of the
-restrictions of `T` (`IsHilbertSum.hasSum_trace_restrict`).
+restrictions of `T` (`IsHilbertSum.hasSum_trace_restrict`). If `T` takes its values in one closed
+subspace `W`, its trace is that of its restriction to `W`
+(`ContinuousLinearMap.trace_restrict_eq_of_forall_mem`).
 
 ## References
 
@@ -111,3 +113,22 @@ theorem IsHilbertSum.hasSum_trace_restrict {𝕜 E ι : Type*} [RCLike 𝕜] [No
       T.coe_compression_subtypeL_apply (W i) w (hTW i w w.property),
       ContinuousLinearMap.coe_restrict_apply]
   simpa only [h] using hW.hasSum_trace hT
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [CompleteSpace E] {W : Submodule 𝕜 E} [CompleteSpace W] {T : E →L[𝕜] E}
+
+/-- The trace of a trace-class operator with values in a closed subspace `W` is the trace of its
+restriction to `W`. -/
+theorem trace_restrict_eq_of_forall_mem
+    (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule) (hTW : ∀ x, T x ∈ W) :
+    (T.restrict fun x _ ↦ hTW x).trace = T.trace := by
+  have hT' : T.codRestrict W hTW ∈ ((traceClass 𝕜).operatorGauge E W).finiteSubmodule := by
+    convert comp_comp_mem_traceClass W.orthogonalProjectionOnto hT (.id 𝕜 E) using 1
+    ext x
+    simp [Submodule.starProjection_eq_self_iff.2 (hTW x)]
+  rw [restrict_eq_domRestrict_codRestrict, domRestrict, ← trace_comp_comm W.subtypeL hT',
+    subtypeL_comp_codRestrict]
+
+end ContinuousLinearMap
