@@ -162,8 +162,7 @@ theorem card_hom_cycleGraph_four_top_fin_four :
   -- the sum over the sorted eigenvalues is the sum over the spectrum
   have hs : ∑ i, (⊤ : SimpleGraph (Fin 4)).adjEigenvalues i ^ 4 =
       ((⊤ : SimpleGraph (Fin 4)).adjSpectrum.map (· ^ 4)).sum := by
-    rw [adjSpectrum_def, Multiset.map_map]
-    rfl
+    rw [Finset.sum_eq_multiset_sum, adjSpectrum_def, Multiset.map_map, Function.comp_def]
   rw [hs, adjSpectrum_top] at h
   exact_mod_cast (h.trans (by norm_num) :
     (Nat.card (cycleGraph 4 →g (⊤ : SimpleGraph (Fin 4))) : ℝ) = 84)

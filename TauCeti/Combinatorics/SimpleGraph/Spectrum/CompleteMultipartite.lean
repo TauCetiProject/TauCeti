@@ -42,7 +42,8 @@ and `0`; the rank of each product is the product of the ranks
 * `SimpleGraph.adjSpectrum_completeBipartiteGraph`: the spectrum of `K_{a,b}`.
 * `SimpleGraph.largestEigenvalue_completeBipartiteGraph`: the largest adjacency eigenvalue of
   `K_{a,b}` is `√(ab)`.
-* `SimpleGraph.adjSpectrum_starGraph`: the spectrum of the star `K_{1,n-1}` on `n ≥ 2` vertices.
+* `SimpleGraph.adjSpectrum_starGraph`: the spectrum of the star `K_{1,n-1}` on `n ≥ 2` vertices,
+  and `SimpleGraph.adjEigenvalues_starGraph`: its sorted adjacency eigenvalues.
 * `SimpleGraph.isRamanujan_completeBipartiteGraph`: `K_{q+1,q+1}` is Ramanujan for `q`.
 * `SimpleGraph.adjSpectrum_completeEquipartiteGraph`: the spectrum of `K_{r × t}`.
 
@@ -180,6 +181,40 @@ theorem adjSpectrum_starGraph [Nontrivial V] (c : V) :
   rw [e.adjSpectrum_eq, adjSpectrum_completeBipartiteGraph, Fintype.card_unit, Fintype.card_fin,
     Nat.cast_sub (by omega : 1 ≤ Fintype.card V), Nat.cast_one, one_mul,
     show 1 + (Fintype.card V - 1) - 2 = Fintype.card V - 2 by omega]
+
+/-- On `n ≥ 2` vertices, the sorted adjacency eigenvalues of the star `K_{1,n-1}` centred at `c`
+are `√(n - 1)`, then `0` repeated `n - 2` times, then `-√(n - 1)`. -/
+theorem ofFn_adjEigenvalues_starGraph [Nontrivial V] (c : V) :
+    List.ofFn (starGraph c).adjEigenvalues =
+      √((Fintype.card V : ℝ) - 1) ::
+        (List.replicate (Fintype.card V - 2) 0 ++ [-√((Fintype.card V : ℝ) - 1)]) := by
+  have h := Real.sqrt_nonneg ((Fintype.card V : ℝ) - 1)
+  -- Both lists are nonincreasing and have the same entries, so they are equal.
+  refine List.Perm.eq_of_sortedGE (starGraph c).adjEigenvalues_antitone.sortedGE_ofFn
+    ?_ (Multiset.coe_eq_coe.1 ?_)
+  · simp [List.sortedGE_iff_pairwise, List.pairwise_append, List.pairwise_replicate,
+      List.mem_replicate, h, or_imp, forall_and]
+  · rw [← Fin.univ_val_map, ← adjSpectrum_def, adjSpectrum_starGraph, ← Multiset.coe_replicate,
+      Multiset.cons_coe, Multiset.cons_coe, Multiset.coe_eq_coe]
+    exact .cons _ (List.perm_append_singleton _ _).symm
+
+/-- On `n ≥ 2` vertices, the sorted adjacency eigenvalues of the star `K_{1,n-1}` centred at `c`,
+index by index: `√(n - 1)` at index `0`, `-√(n - 1)` at index `n - 1` and `0` in between. -/
+theorem adjEigenvalues_starGraph [Nontrivial V] (c : V) (i : Fin (Fintype.card V)) :
+    (starGraph c).adjEigenvalues i =
+      if (i : ℕ) = 0 then √((Fintype.card V : ℝ) - 1)
+      else if (i : ℕ) = Fintype.card V - 1 then -√((Fintype.card V : ℝ) - 1) else 0 := by
+  have h2 : 2 ≤ Fintype.card V := Fintype.one_lt_card
+  obtain ⟨k, hk⟩ := i
+  rw [← List.getElem_ofFn (f := (starGraph c).adjEigenvalues) (by simpa using hk)]
+  simp only [ofFn_adjEigenvalues_starGraph]
+  rcases k with _ | j
+  · simp
+  · simp only [List.getElem_cons_succ, List.getElem_append, List.length_replicate,
+      List.getElem_replicate, List.getElem_singleton, Nat.add_one_ne_zero, ite_false]
+    by_cases hj : j < Fintype.card V - 2
+    · rw [dite_eq_left hj, ite_eq_right (by omega)]
+    · rw [dite_eq_right hj, ite_eq_left (by omega)]
 
 /-- `K_{q+1,q+1}` is a Ramanujan graph for the parameter `q`: its adjacency eigenvalues are
 `±(q + 1)` and `0`. -/

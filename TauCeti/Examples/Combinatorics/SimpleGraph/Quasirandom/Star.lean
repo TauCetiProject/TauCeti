@@ -20,8 +20,8 @@ other vertices. It is not regular, so it tests the spectral quasirandom properti
 the regular case, where the largest eigenvalue is the degree.
 
 * Its sorted adjacency eigenvalues are `√3, 0, 0, -√3`
-  (`TauCeti.QuasirandomStarExample.ofFn_adjEigenvalues_starGraph_fin_four`), from the spectrum
-  of every star (`SimpleGraph.adjSpectrum_starGraph`).
+  (`TauCeti.QuasirandomStarExample.ofFn_adjEigenvalues_starGraph_fin_four`), from the sorted
+  eigenvalues of every star (`SimpleGraph.ofFn_adjEigenvalues_starGraph`).
 * Its edge density is `t(K₂, K_(1,3)) = 6/16 = 3/8`, and at the density `p = 3/8` (indeed at
   every `p ≤ √3/2`) it satisfies EIG exactly for the tolerances `ε ≥ √3/4`
   (`TauCeti.QuasirandomStarExample.isEig_starGraph_fin_four_iff`). The least tolerance comes from
@@ -60,24 +60,16 @@ theorem adjSpectrum_starGraph_fin_four :
 /-- The sorted adjacency eigenvalues of the star `K_(1,3)` are `√3, 0, 0, -√3`. -/
 theorem ofFn_adjEigenvalues_starGraph_fin_four :
     List.ofFn (starGraph (0 : Fin 4)).adjEigenvalues = [√3, 0, 0, -√3] := by
-  -- Both lists are nonincreasing and have the same entries, so they are equal.
-  have h3 : (0 : ℝ) ≤ √3 := Real.sqrt_nonneg 3
-  refine List.Perm.eq_of_sortedGE (starGraph 0).adjEigenvalues_antitone.sortedGE_ofFn
-    (by simp [List.sortedGE_iff_pairwise, h3]) (Multiset.coe_eq_coe.1 ?_)
-  rw [← Fin.univ_val_map, ← adjSpectrum_def, adjSpectrum_starGraph_fin_four,
-    ← Multiset.coe_replicate, Multiset.cons_coe, Multiset.cons_coe, Multiset.coe_eq_coe]
-  exact .cons √3 (List.perm_middle (l₁ := [0, 0]) (l₂ := [])).symm
+  rw [ofFn_adjEigenvalues_starGraph, Fintype.card_fin]
+  norm_num [List.replicate]
 
 /-- The sorted adjacency eigenvalues of the star `K_(1,3)`, index by index: `√3` at index `0`,
 `-√3` at index `3` and `0` in between. -/
 theorem adjEigenvalues_starGraph_fin_four (i : Fin (Fintype.card (Fin 4))) :
     (starGraph (0 : Fin 4)).adjEigenvalues i =
       if (i : ℕ) = 0 then √3 else if (i : ℕ) = 3 then -√3 else 0 := by
-  have h : List.ofFn (fun j : Fin (Fintype.card (Fin 4)) ↦
-      if (j : ℕ) = 0 then √3 else if (j : ℕ) = 3 then -√3 else 0) = [√3, 0, 0, -√3] := by
-    rw [List.ofFn_congr (Fintype.card_fin 4)]
-    simp [List.ofFn_succ]
-  exact congrFun (List.ofFn_injective (ofFn_adjEigenvalues_starGraph_fin_four.trans h.symm)) i
+  rw [adjEigenvalues_starGraph]
+  norm_num
 
 /-- The largest adjacency eigenvalue of the star `K_(1,3)` is `√3`. -/
 theorem largestEigenvalue_starGraph_fin_four :
