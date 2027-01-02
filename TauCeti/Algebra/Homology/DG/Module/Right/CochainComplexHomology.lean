@@ -31,6 +31,9 @@ universe lift in the terms of `TauCeti.shiftedModuleComplex`.
   morphisms of DG right modules.
 * `TauCeti.IsDGRightModule.op_smul_toCochainComplexHomologyEquiv`: through it, the class of a cycle
   of the algebra whose action on the module has degree zero acts by the induced homology map.
+* `TauCeti.DGRightModuleCat.quasiIsoAt_toCochainMap_iff`: the cochain map of a morphism of DG right
+  modules is a quasi-isomorphism in degree `k` exactly when the morphism is bijective on cohomology
+  in degree `k`.
 
 ## References
 
@@ -172,3 +175,24 @@ theorem op_smul_toCochainComplexHomologyEquiv (a : h.cycles) (g : M →ₗ[R] M)
   rw [← hga, Submodule.coe_smul_of_tower, IsDGAlgebra.cycles_op_smul_def]
 
 end TauCeti.IsDGRightModule
+
+namespace TauCeti.DGRightModuleCat
+
+universe uR uA uM
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
+  {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {h : IsDGAlgebra 𝒜 d}
+  {M N : DGRightModuleCat.{uR, uA, uM} h}
+
+/-- The cochain map of a morphism of DG right modules is a quasi-isomorphism in degree `k` exactly
+when the morphism is bijective on cohomology in degree `k`. -/
+theorem quasiIsoAt_toCochainMap_iff (f : M ⟶ N) (k : ℤ) :
+    QuasiIsoAt (toCochainMap f) k ↔
+      Function.Bijective (DGRightModuleHom.cohomologyGradingMap f k) := by
+  rw [quasiIsoAt_iff_isIso_homologyMap, ConcreteCategory.isIso_iff_bijective,
+    ← (M.isDGRightModule.toCochainComplexHomologyEquiv k).bijective.of_comp_iff,
+    ← (N.isDGRightModule.toCochainComplexHomologyEquiv k).bijective.of_comp_iff']
+  exact iff_of_eq (congrArg _ (funext fun x ↦
+    IsDGRightModule.toCochainComplexHomologyEquiv_homologyMap _ f k x))
+
+end TauCeti.DGRightModuleCat
