@@ -367,6 +367,27 @@ lemma pullHom_map ⦃X : C⦄ ⦃M N : F.obj (.mk (op X))⦄ (φ : M ⟶ N) ⦃Y
       (F.map gf.op.toLoc).toFunctor.map φ := by
   simp [pullHom]
 
+/-- `pullHom` commutes with precomposition by the pullback of a global morphism. -/
+@[simp]
+lemma pullHom_map_comp ⦃X X₂ : C⦄ ⦃M N : F.obj (.mk (op X))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
+    (φ : M ⟶ N) ⦃Y : C⦄ ⦃f₁ : Y ⟶ X⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (ψ : (F.map f₁.op.toLoc).toFunctor.obj N ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂) ⦃Y' : C⦄
+    (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
+    pullHom ((F.map f₁.op.toLoc).toFunctor.map φ ≫ ψ) g gf₁ gf₂ hgf₁ hgf₂ =
+      (F.map gf₁.op.toLoc).toFunctor.map φ ≫ pullHom ψ g gf₁ gf₂ hgf₁ hgf₂ := by
+  rw [pullHom_comp _ _ g gf₁ gf₁ gf₂ hgf₁ hgf₁ hgf₂, pullHom_map]
+
+/-- `pullHom` commutes with postcomposition by the pullback of a global morphism. -/
+@[simp]
+lemma pullHom_comp_map ⦃X₁ X : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M N : F.obj (.mk (op X))⦄
+    ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X⦄
+    (ψ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M) (φ : M ⟶ N)
+    ⦃Y' : C⦄ (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X) (hgf₁ : g ≫ f₁ = gf₁)
+    (hgf₂ : g ≫ f₂ = gf₂) :
+    pullHom (ψ ≫ (F.map f₂.op.toLoc).toFunctor.map φ) g gf₁ gf₂ hgf₁ hgf₂ =
+      pullHom ψ g gf₁ gf₂ hgf₁ hgf₂ ≫ (F.map gf₂.op.toLoc).toFunctor.map φ := by
+  rw [pullHom_comp _ _ g gf₁ gf₂ gf₂ hgf₁ hgf₂ hgf₂, pullHom_map]
+
 variable (F) in
 /-- **Postcomposition with a morphism `φ : N ⟶ N'`** as a morphism of presheaves of morphisms
 `F.presheafHom M N ⟶ F.presheafHom M N'`: at `(Y, f)` a local morphism `p : f^* M ⟶ f^* N` goes
@@ -447,6 +468,22 @@ lemma pullHom_mapComp'_hom ⦃Z X : C⦄ (p : X ⟶ Z) (N : F.obj (.mk (op Z))) 
     (f₀₂ := (f ≫ p).op.toLoc) (f₁₃ := (g ≫ f).op.toLoc) (h₀₂ := rfl) (h₁₃ := rfl)
     (hf := by simp [← Quiver.Hom.comp_toLoc, ← op_comp])]
   simp [pullHom]
+
+/-- For `φ : k^* M ⟶ N`, followed by the identification of `N` with its pullback along the identity,
+the pullback along `g` is `g^* φ` after the comparison isomorphism for `g ≫ k`. -/
+lemma pullHom_comp_idIso_inv ⦃X Y Y' : C⦄ {M : F.obj (.mk (op X))} {N : F.obj (.mk (op Y))}
+    {k : Y ⟶ X} (φ : (F.map k.op.toLoc).toFunctor.obj M ⟶ N) (g : Y' ⟶ Y) (gk : Y' ⟶ X)
+    (hk : g ≫ k = gk) :
+    pullHom (f₂ := 𝟙 Y) (φ ≫ (F.idIso N).inv) g gk g hk (Category.comp_id g) =
+      (F.mapComp' k.op.toLoc g.op.toLoc gk.op.toLoc
+        (Quiver.Hom.op_toLoc_comp_op_toLoc hk)).hom.toNatTrans.app M ≫
+          (F.map g.op.toLoc).toFunctor.map φ := by
+  have h : (F.mapComp' (𝟙 Y).op.toLoc g.op.toLoc g.op.toLoc (by simp)).inv.toNatTrans.app N =
+      (F.map g.op.toLoc).toFunctor.map (F.idIso N).hom := by
+    simpa only [op_id, Quiver.Hom.id_toLoc, idIso_hom] using
+      F.mapComp'_id_comp_inv_app g.op.toLoc N
+  rw [pullHom, Functor.map_comp, Category.assoc, h, ← Functor.map_comp, Iso.inv_hom_id,
+    CategoryTheory.Functor.map_id, Category.comp_id]
 
 /-- Conjugating a local morphism `w : y₁^* M ⟶ y₁^* N`, for `y₁ = (z ≫ q) ≫ x`, by the comparison
 isomorphisms of `F` along `x` and `z ≫ q`, then along `q` and `z`, and then by the pullback along
