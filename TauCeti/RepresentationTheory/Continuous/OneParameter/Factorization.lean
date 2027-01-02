@@ -95,18 +95,16 @@ theorem exists_forall_apply_eq_integral_mulInvariantExp_smul_sub
   have hU (t : ℝ) (w : V) : U t w = π (mulInvariantExp (I := I) (t • X)) w := rfl
   have hUc : Continuous fun q : ℝ × V ↦ U q.1 q.2 := continuous_uncurry_mulInvariantExp_smul hX
   choose A₀ hA₀ using hX
-  let A : V →ₗ[ℝ] V :=
-    { toFun := A₀
-      map_add' v w := tendsto_nhds_unique (hA₀ (v + w)) <| ((hA₀ v).add (hA₀ w)).congr fun t ↦ by
-        simp only [← hU, map_add]; module
-      map_smul' c v := tendsto_nhds_unique (hA₀ (c • v)) <| ((hA₀ v).const_smul c).congr fun t ↦ by
-        simp only [← hU, map_smul]; module }
+  let A : V →ₗ[ℝ] V := linearMapOfTendsto A₀
+    (fun t : ℝ ↦ t⁻¹ • ((U t).toLinearMap - LinearMap.id))
+    (tendsto_pi_nhds.2 fun w ↦ (hA₀ w).congr fun t ↦ by simp [hU])
+  have hA (w : V) : A w = A₀ w := by simp [A]
   obtain ⟨g, h, η, hg, hh, hgs, hhs, key⟩ :=
     exists_forall_eq_integral_sub_integral.{u} hp A v hε
   refine ⟨g, h, η, hg, hh, hgs, hhs, fun {F} _ _ _ T ↦ ?_⟩
   have := key (fun t ↦ (T ∘L U t).toLinearMap) (T.continuous.comp hUc) fun w t ↦ ?_
   · simpa [hU, mulInvariantExp_zero] using this
-  · have h0 := hasDerivAt_comp_orbit (hA₀ w) T (mulInvariantExp (I := I) (t • X))
+  · have h0 := hasDerivAt_comp_orbit (hA w ▸ hA₀ w) T (mulInvariantExp (I := I) (t • X))
     rw [← sub_self t] at h0
     refine (h0.comp_sub_const t t).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
     simp [hU, ← mulInvariantExp_add_smul]
