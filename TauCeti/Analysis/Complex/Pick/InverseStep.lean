@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Pick.Schur
-import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Complex.Conformal.Moebius
 
 /-!
@@ -26,6 +26,8 @@ Schur step `schurStep`: for `‖γ‖ < 1` and a Schur function `g`, it is a Sch
 * `TauCeti.IsSchurFunction.schurUnstep`: for `‖γ‖ < 1`, the inverse step of a Schur function is a
   Schur function.
 * `TauCeti.schurUnstep_apply_zero`: its value at `0` is `γ`.
+* `TauCeti.schurUnstep_one`: the inverse step of `1` is `(z + γ) / (1 + conj γ * z)`.
+* `TauCeti.hasDerivAt_schurUnstep_zero`: its derivative at `0` is `(1 - conj γ * γ) * g 0`.
 * `TauCeti.schurStep_schurUnstep_apply`: for `g` continuous at `0`, its Schur step takes the
   value `g z` at each `z` with `z * g z` in the open unit disc.
 * `TauCeti.eventuallyEq_schurStep_schurUnstep`: for `g` continuous at `0`, its Schur step equals
@@ -73,6 +75,13 @@ theorem schurUnstep_zero (g : ℂ → ℂ) : schurUnstep 0 g = fun z ↦ z * g z
   ext z
   simp [schurUnstep_apply]
 
+/-- The inverse Schur step at `γ` of the constant `1` is `(z + γ) / (1 + conj γ * z)`, a disc
+automorphism for `‖γ‖ < 1`. -/
+theorem schurUnstep_one (γ : ℂ) :
+    schurUnstep γ (fun _ ↦ 1) = fun z ↦ (z + γ) / (1 + (starRingEnd ℂ) γ * z) := by
+  ext z
+  rw [schurUnstep_apply, mul_one, mul_one, add_comm]
+
 /-- The inverse Schur step at `γ` is the Moebius formula centred at `-γ` applied to `z * g z`. -/
 theorem schurUnstep_eq_unitDiscMoebiusFormula (γ : ℂ) (g : ℂ → ℂ) :
     schurUnstep γ g =
@@ -80,6 +89,16 @@ theorem schurUnstep_eq_unitDiscMoebiusFormula (γ : ℂ) (g : ℂ → ℂ) :
   ext z
   rw [schurUnstep_apply, sub_neg_eq_add, add_comm (z * g z), map_neg, neg_mul, sub_neg_eq_add,
     mul_assoc]
+
+/-- The inverse Schur step at `γ` of a function `g` continuous at `0` has derivative
+`(1 - conj γ * γ) * g 0` at `0`. -/
+theorem hasDerivAt_schurUnstep_zero (γ : ℂ) {g : ℂ → ℂ} (hg : ContinuousAt g 0) :
+    HasDerivAt (schurUnstep γ g) ((1 - (starRingEnd ℂ) γ * γ) * g 0) 0 := by
+  have hd : HasDerivAt (fun w ↦ w * g w) (g 0) 0 := by
+    simpa using (hasDerivAt_id' (0 : ℂ)).smul_of_eq_zero hg rfl
+  have h := (hd.const_add γ).fun_div ((hd.const_mul ((starRingEnd ℂ) γ)).const_add 1) (by simp)
+  refine (h.congr_deriv (by simp; ring)).congr_of_eventuallyEq (.of_forall fun z ↦ ?_)
+  rw [schurUnstep_apply, mul_assoc]
 
 /-- For `‖γ‖ < 1`, the inverse Schur step of a Schur function is a Schur function. -/
 theorem IsSchurFunction.schurUnstep {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ}
@@ -112,10 +131,7 @@ theorem schurStep_schurUnstep_apply {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ →
   · have hev : schwarzPickConjugate (schurUnstep γ g) 0 =ᶠ[𝓝 0] fun w ↦ w * g w :=
       (eventually_mul_mem_ball hg₀).mono hconj
     have hd : HasDerivAt (fun w ↦ w * g w) (g 0) 0 := by
-      rw [hasDerivAt_iff_tendsto_slope]
-      refine (hg₀.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with w hw
-      simp only [slope_def_field, zero_mul, sub_zero, mul_div_cancel_left₀ _ hw]
+      simpa using (hasDerivAt_id' (0 : ℂ)).smul_of_eq_zero hg₀ rfl
     rw [dslope_same, hev.deriv_eq, hd.deriv]
   · simp only [dslope_of_ne _ hne, slope_def_field, hconj z hz, schwarzPickConjugate_apply_zero,
       sub_zero, mul_div_cancel_left₀ _ hne]
@@ -142,14 +158,9 @@ theorem eqOn_schurUnstep_iff {γ : ℂ} (hγ : ‖γ‖ < 1) {f g : ℂ → ℂ}
     (hg : MapsTo g (ball 0 1) (closedBall 0 1)) (hg₀ : ContinuousAt g 0) :
     EqOn (schurUnstep γ f) (schurUnstep γ g) (ball 0 1) ↔ EqOn f g (ball 0 1) := by
   refine ⟨fun h z hz ↦ ?_, fun h z hz ↦ by rw [schurUnstep_apply, schurUnstep_apply, h hz]⟩
-  -- The Schur step recovers `f` and `g`, and it reads only values on the disc and the
-  -- derivative at `0`.
+  -- The Schur step recovers `f` and `g`.
   rw [← eqOn_schurStep_schurUnstep hγ hf hf₀ hz, ← eqOn_schurStep_schurUnstep hγ hg hg₀ hz]
-  have h₀ := h (mem_ball_self one_pos)
-  rcases eq_or_ne z 0 with rfl | hz₀
-  · rw [schurStep_apply_zero, schurStep_apply_zero, h₀,
-      h.deriv isOpen_ball (mem_ball_self one_pos)]
-  · rw [schurStep_apply_of_ne hz₀, schurStep_apply_of_ne hz₀, h₀, h hz]
+  exact eqOn_schurStep_of_eqOn (ball_mem_nhds 0 one_pos) h hz
 
 /-- At a point `z` where `1 - conj (f 0) * f 0` and `1 - conj (f 0) * f z` do not vanish, the
 inverse Schur step at `f 0` of the Schur step of `f` takes the value `f z`. -/
