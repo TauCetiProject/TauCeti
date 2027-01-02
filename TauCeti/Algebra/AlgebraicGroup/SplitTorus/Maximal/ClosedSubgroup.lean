@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 
 /-!
@@ -52,41 +53,27 @@ universe u v w
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
   (T : SplitMaximalTorus R H r) {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal)
 
-private theorem toIdeal_le_ker (hI : I ≤ T.definingIdeal) :
-    I.toIdeal ≤ RingHom.ker T.coordinateMap.hom.toAlgHom.toRingHom :=
-  (HopfIdeal.toIdeal_le_toIdeal.mpr (hI.trans_eq T.definingIdeal_eq_kerOfSurjective)).trans_eq
-    (HopfIdeal.kerOfSurjective_toIdeal _ _)
-
-/-- The factorization of the coordinate map of `T` through `H ⧸ I` has kernel the image of the Hopf
-ideal of `T`. -/
-private theorem kerOfSurjective_liftQuotient_coordinateMap :
-    HopfIdeal.kerOfSurjective
-        (CommHopfAlgCat.liftQuotient I T.coordinateMap (T.toIdeal_le_ker hI)).hom
-        (CommHopfAlgCat.liftQuotient_surjective_of_surjective I _ _ T.surjective) =
-      T.definingIdeal.map (CommHopfAlgCat.mkQuotient H I).hom := by
-  ext x
-  obtain ⟨x, rfl⟩ := CommHopfAlgCat.mkQuotient_surjective H I x
-  rw [HopfIdeal.mem_kerOfSurjective, ← BialgHom.comp_apply, ← CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.mkQuotient_comp_liftQuotient, ← mem_definingIdeal]
-  conv_lhs => rw [← HopfIdeal.comapOfSurjective_map_mkBialgHom hI]
-  exact HopfIdeal.mem_comapOfSurjective
-
 /-- **A split maximal torus of a closed subgroup.** If a closed subgroup `K` of `G`, with Hopf ideal
 `I`, contains the split maximal torus `T` of `G`, then `T` is a split maximal torus of `K`. -/
 noncomputable def codRestrict : SplitMaximalTorus R (CommHopfAlgCat.quotient H I) r where
-  coordinateMap := CommHopfAlgCat.liftQuotient I T.coordinateMap (T.toIdeal_le_ker hI)
-  surjective := CommHopfAlgCat.liftQuotient_surjective_of_surjective I _ _ T.surjective
+  coordinateMap := CommHopfAlgCat.quotientMapOfLe H hI ≫
+    (CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq T.coordinateMap T.surjective
+      T.definingIdeal_eq_kerOfSurjective.symm).hom
+  surjective :=
+    CommHopfAlgCat.comp_iso_hom_surjective (CommHopfAlgCat.quotientMapOfLe_surjective H hI) _
   maximal k _ _ _ := by
-    rw [T.kerOfSurjective_liftQuotient_coordinateMap hI]
-    exact HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_map_of_le
-      (H := FiniteTypeCommHopfAlgCat.of R H) (T.isMaximalTorus_geometricFiber k) hI
+    rw [CommHopfAlgCat.kerOfSurjective_comp_iso_hom (CommHopfAlgCat.quotientMapOfLe_surjective H hI)]
+    exact (CommHopfAlgCat.kerOfSurjective_quotientMapOfLe H hI).symm ▸
+      HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_map_of_le
+        (H := FiniteTypeCommHopfAlgCat.of R H) (T.isMaximalTorus_geometricFiber k) hI
 
 /-- The inclusion of `T` in `K` followed by the inclusion of `K` in `G` is the inclusion of `T` in
 `G`. -/
 @[reassoc (attr := simp)]
 theorem mkQuotient_comp_codRestrict_coordinateMap :
-    CommHopfAlgCat.mkQuotient H I ≫ (T.codRestrict hI).coordinateMap = T.coordinateMap :=
-  CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
+    CommHopfAlgCat.mkQuotient H I ≫ (T.codRestrict hI).coordinateMap = T.coordinateMap := by
+  rw [codRestrict, CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc,
+    CommHopfAlgCat.Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom]
 
 /-- The inclusion of `T` in `K` followed by the inclusion of `K` in `G` is the inclusion of `T` in
 `G`, as an identity of bialgebra homomorphisms. -/
@@ -101,7 +88,9 @@ theorem hom_codRestrict_coordinateMap_comp :
 @[simp]
 theorem definingIdeal_codRestrict :
     (T.codRestrict hI).definingIdeal = T.definingIdeal.map (CommHopfAlgCat.mkQuotient H I).hom :=
-  (definingIdeal_eq_kerOfSurjective _).trans (T.kerOfSurjective_liftQuotient_coordinateMap hI)
+  (definingIdeal_eq_kerOfSurjective _).trans <|
+    (CommHopfAlgCat.kerOfSurjective_comp_iso_hom _ _ _).trans
+      (CommHopfAlgCat.kerOfSurjective_quotientMapOfLe H hI)
 
 section Points
 
