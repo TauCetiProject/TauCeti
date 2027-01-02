@@ -168,8 +168,8 @@ theorem finrank_adjointWeightSpace_root (h : T.HasRootDatum P) (i : ι) :
   obtain ⟨e⟩ := h.nonempty_linearEquiv_adjointWeightSpace_root i
   exact e.finrank_eq.symm.trans (CommSemiring.finrank_self R)
 
-/-- **The dimension of a group with a root datum.** The Lie algebra of `G` has rank `r + |ι|`,
-where `r` is the rank of the torus and `|ι|` is the number of roots. -/
+/-- **The rank of the Lie algebra of a group with a root datum** is `r + |ι|`, where `r` is the rank
+of the torus and `|ι|` is the number of roots. -/
 theorem finrank_dual_cotangentSpace [Nontrivial R] (h : T.HasRootDatum P) :
     Module.finrank R (Module.Dual R (Bialgebra.CotangentSpace R H)) = r + Nat.card ι := by
   classical

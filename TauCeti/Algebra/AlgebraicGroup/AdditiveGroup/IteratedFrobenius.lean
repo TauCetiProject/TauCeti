@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Frobenius
-import Mathlib.Data.Nat.Choose.Lucas
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # The iterated Frobenius endomorphisms of the additive group
@@ -156,8 +156,7 @@ theorem exists_coeff_pow_expChar_ne_zero {R H : Type*} [CommSemiring R] [NoZeroD
     (hx : x ≠ (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) :
     ∃ n, (∃ a, coeff R (p ^ n) (x a) ≠ 0) ∧ ∀ m ≠ 0, m < p ^ n → ∀ a, coeff R m (x a) = 0 := by
   obtain ⟨m, hm, ⟨a, ha⟩, hlt⟩ := exists_coeff_ne_zero_and_forall_lt hx
-  have hchoose (i : ℕ) (hi : i ∈ Finset.Icc 1 (m - 1)) : (m.choose i : R) = 0 := by
-    obtain ⟨hi, hi'⟩ := Finset.mem_Icc.mp hi
+  have hchoose (i : ℕ) (hi : 0 < i) (hi' : i < m) : (m.choose i : R) = 0 := by
     obtain ⟨j, rfl⟩ : ∃ j, m = i + j := ⟨m - i, by lia⟩
     -- The coefficients in the degrees `i` and `j` vanish.
     have h0 : LinearMap.tensorComponent (coeff R j) (Coalgebra.comul (R := R) (x a)) = 0 := by
@@ -168,15 +167,9 @@ theorem exists_coeff_pow_expChar_ne_zero {R H : Type*} [CommSemiring R] [NoZeroD
     have h := LinearMap.congr_fun (coeff_comp_tensorComponent_comp_comul R i j) (x a)
     simp only [LinearMap.comp_apply, h0, map_zero, LinearMap.smul_apply, nsmul_eq_mul] at h
     exact (mul_eq_zero.mp h.symm).resolve_right ha
-  obtain ⟨n, rfl⟩ : ∃ n, m = p ^ n := by
-    obtain _ | hp := ‹ExpChar R p›
-    · refine ⟨0, by_contra fun h1 ↦ hm ?_⟩
-      rw [pow_zero] at h1
-      simpa using hchoose 1 (Finset.mem_Icc.mpr ⟨le_rfl, by lia⟩)
-    · have := Fact.mk hp
-      exact ⟨_, Choose.eq_pow_multiplicity_of_choose_modEq_zero_nat (Nat.pos_of_ne_zero hm)
-        fun i hi ↦ Nat.modEq_zero_iff_dvd.mpr <|
-          (CharP.cast_eq_zero_iff R p _).mp (hchoose i hi)⟩
+  obtain ⟨n, hle, hne⟩ := exists_natCast_choose_pow_ne_zero R p hm
+  obtain rfl : p ^ n = m :=
+    hle.eq_of_not_lt fun h ↦ hne (hchoose _ (pow_pos (expChar_pos R p) n) h)
   exact ⟨n, ⟨a, ha⟩, hlt⟩
 
 end BialgHom
