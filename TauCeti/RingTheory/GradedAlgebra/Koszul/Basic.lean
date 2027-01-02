@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.MinimalResolution
-public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.DegreeZero
 public import TauCeti.Algebra.Module.GradedModule.Opposite
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Left.Basic
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 
 /-!
@@ -40,7 +39,7 @@ elements, viewed as a left module over the ordinary opposite algebra. For a nonn
 it is concentrated in degree zero, where it is the regular module over the opposite of `A₀`.
 The quotient exists for every integer grading. -/
 noncomputable abbrev rightAugmentationModule : GradedModuleCat.{uA} G.opposite.piece :=
-  gradedPositiveMulQuotient G.opposite.piece (SetLike.one_mem_graded G.opposite.piece)
+  G.opposite.leftAugmentationModule
 
 /-- A nonnegative algebra grading is right Koszul if the right augmentation module has a graded
 projective resolution generated in internal degree `n` in homological degree `n`. BGS Definition
@@ -68,11 +67,21 @@ theorem isRightKoszul_of_isLinear (hneg : ∀ p < 0, G.piece p = ⊥)
       G.rightAugmentationModule.grading} (hr : r.IsLinear) : G.IsRightKoszul :=
   ⟨hneg, r, hr⟩
 
+/-- Left Koszulity of the opposite grading is exactly right Koszulity. -/
+@[simp] theorem opposite_isLeftKoszul_iff : G.opposite.IsLeftKoszul ↔ G.IsRightKoszul := by
+  constructor
+  · intro h
+    exact ⟨fun p hp ↦ (G.opposite_piece_eq_bot_iff p).mp (h.piece_eq_bot_of_neg p hp),
+      h.exists_isLinear⟩
+  · intro h
+    obtain ⟨r, hr⟩ := h.exists_isLinear
+    exact G.opposite.isLeftKoszul_of_isLinear
+      (G.opposite_piece_eq_bot_of_neg h.piece_eq_bot_of_neg) hr
+
 /-- For a nonnegative grading the right regular head is concentrated in internal degree zero. -/
 theorem rightAugmentationModule_piece_eq_bot (hneg : ∀ p < 0, G.piece p = ⊥)
     {p : ℤ} (hp : p ≠ 0) : G.rightAugmentationModule.grading.piece p = ⊥ :=
-  gradedPositiveMulQuotient_piece_eq_bot (G.opposite_piece_eq_bot_of_neg hneg)
-    IsIdempotentElem.one (SetLike.one_mem_graded G.opposite.piece) hp
+  G.opposite.leftAugmentationModule_piece_eq_bot (G.opposite_piece_eq_bot_of_neg hneg) hp
 
 /-- Shifting the right augmentation module by `i` concentrates it in degree `i`. -/
 theorem rightAugmentationModule_shiftObj_piece_eq_bot (hn : ∀ p < 0, G.piece p = ⊥)
@@ -88,14 +97,12 @@ theorem rightAugmentationModule_shiftObj_shiftObj_piece_eq_bot (hn : ∀ p < 0, 
   GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated
     (G.rightAugmentationModule_shiftObj_piece_eq_bot hn i) j p hp
 
-/-- Linearity forces graded self-Ext of the right augmentation module to vanish off the diagonal. -/
+/-- Under nonnegativity, a linear resolution forces right self-Ext to vanish off the diagonal. -/
 theorem IsRightKoszul.subsingleton_ext {G : InternalGrading k A ℤ} [GradedAlgebra G.piece]
     (h : G.IsRightKoszul) [HasExt.{w} (GradedModuleCat.{uA} G.opposite.piece)]
     (n : ℕ) (p : ℤ) (hnp : (n : ℤ) ≠ p) :
-    Subsingleton (Ext.{w} G.rightAugmentationModule (G.rightAugmentationModule.shiftObj p) n) := by
-  obtain ⟨r, hr⟩ := h.exists_isLinear
-  exact hr.subsingleton_ext_shiftObj_of_ne
-    (fun _ => G.rightAugmentationModule_piece_eq_bot h.piece_eq_bot_of_neg) n p hnp
+    Subsingleton (Ext.{w} G.rightAugmentationModule (G.rightAugmentationModule.shiftObj p) n) :=
+  (G.opposite_isLeftKoszul_iff.mpr h).subsingleton_ext n p hnp
 
 /-- A nonnegatively graded algebra with semisimple degree zero is right Koszul if and only if
 the bigraded self-Ext of its right augmentation module vanishes off the diagonal, that is, whenever
@@ -105,13 +112,8 @@ theorem isRightKoszul_iff_subsingleton_ext (hneg : ∀ p < 0, G.piece p = ⊥)
     G.IsRightKoszul ↔ ∀ (n : ℕ) (p : ℤ), (n : ℤ) ≠ p →
       Subsingleton (Ext.{w} G.rightAugmentationModule
         (G.rightAugmentationModule.shiftObj p) n) := by
-  refine ⟨fun h => h.subsingleton_ext, fun hExt => ?_⟩
   let := G.opGradeZeroRingEquiv.isSemisimpleRing
-  have hop := G.opposite_piece_eq_bot_of_neg hneg
-  obtain ⟨r, hr, hb⟩ := GradedProjectiveResolution.exists_isMinimal
-    hop G.rightAugmentationModule 0
-    (fun _ hp => G.rightAugmentationModule_piece_eq_bot hneg hp.ne)
-  exact G.isRightKoszul_of_isLinear hneg
-    ((hr.isLinear_iff_subsingleton_ext_gradedPositiveMulQuotient hop (fun _ => 0) hb).2 hExt)
+  exact G.opposite_isLeftKoszul_iff.symm.trans
+    (G.opposite.isLeftKoszul_iff_subsingleton_ext (G.opposite_piece_eq_bot_of_neg hneg))
 
 end TauCeti.InternalGrading

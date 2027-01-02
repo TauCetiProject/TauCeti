@@ -532,6 +532,35 @@ theorem precomp_mk₀_comp {X X' X'' : C} (Y : C) (α' : X'' ⟶ X') (α : X' �
 
 end CategoryTheory.Abelian.Ext
 
+namespace CategoryTheory.Iso
+
+open Abelian TauCeti
+
+variable {C : Type*} [Category* C] [Abelian C] [HasExt.{w} C] {X X' Y Y' Z Z' : C}
+
+/-- Conjugation of extensions cancels at the common endpoint of a Yoneda product. -/
+theorem extAddEquivOfIso_comp (a : X ≅ X') (b : Y ≅ Y') (c : Z ≅ Z')
+    {n m t : ℕ} (x : Ext.{w} X Y n) (y : Ext.{w} Y Z m) (h : n + m = t) :
+    extAddEquivOfIso a c t (x.comp y h) =
+      (extAddEquivOfIso a b n x).comp (extAddEquivOfIso b c m y) h := by
+  simp only [extAddEquivOfIso_apply, Ext.comp_assoc_of_first_deg_zero,
+    Ext.comp_assoc_of_second_deg_zero, Ext.comp_assoc_of_third_deg_zero,
+    Ext.mk₀_comp_mk₀_assoc, Iso.hom_inv_id, Ext.mk₀_id_comp]
+
+/-- Postcomposition by the vertical arrows of a commutative square commutes with
+successive changes of the endpoints of an extension. -/
+theorem extAddEquivOfIso_comp_mk₀_of_comm {X'' Y'' : C}
+    (a : X ≅ X') (b : Y ≅ Y') (s : X' ≅ X'') (t : Y' ≅ Y'')
+    (v : Z ≅ Z') {n : ℕ} (x : Ext.{w} X Y n) (c : Y ⟶ Z) (d : Y'' ⟶ Z')
+    (hc : c ≫ v.hom = b.hom ≫ t.hom ≫ d) :
+    extAddEquivOfIso (a ≪≫ s) v n (x.comp (Ext.mk₀ c) (add_zero n)) =
+      (extAddEquivOfIso s t n (extAddEquivOfIso a b n x)).comp (Ext.mk₀ d) (add_zero n) := by
+  simp only [extAddEquivOfIso_apply, Iso.trans_inv, Ext.comp_assoc_of_first_deg_zero,
+    Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀_assoc,
+    Ext.mk₀_comp_mk₀, Category.assoc, hc]
+
+end CategoryTheory.Iso
+
 namespace CategoryTheory.Abelian
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]

@@ -37,19 +37,6 @@ variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
 local notation "C" => GradedModuleCat G.opposite.piece
 local notation "H" => G.rightAugmentationModule
 
-/-- Identify shifts first by `q` and then by `p` with the single shift by `p + q`. -/
-def totalShift (p q : ℕ) : ((H).shiftObj q).shiftObj p ≅ (H).shiftObj (p + q : ℕ) :=
-  ((shiftFunctorAddIso G.opposite.piece q p).app H) ≪≫
-    eqToIso (congrArg (H).shiftObj (by omega : (q : ℤ) + p = ↑(p + q)))
-
-/-- Combining the two shifts preserves the underlying vectors. -/
-@[simp↓] theorem totalShift_apply (p q : ℕ) (x : H) :
-    (totalShift G p q).hom.hom x = x := by
-  simp only [totalShift, Iso.trans_hom, Iso.app_hom, GradedModuleCat.hom_comp,
-    LinearMap.comp_apply, eqToIso.hom, hom_shiftFunctorAddIso_hom_app, LinearMap.id_apply]
-  exact LinearMap.congr_fun
-    (hom_eqToHom_shiftObj G.opposite.piece H (by omega : (q : ℤ) + p = ↑(p + q))) x
-
 variable (h : G.IsRightKoszul) [IsSemisimpleRing (G.piece 0)] (p : ℕ)
 
 local notation "T" => tower G h
@@ -130,9 +117,10 @@ degree zero in either argument and combines the two shifts into a single shift. 
 theorem diagonalEquiv_comp_shift (f : (T p).obj ⟶ (H).shiftObj p)
     (q : ℕ) (g : (T q).obj ⟶ (H).shiftObj q) :
     ((diagonalEquiv G h p f).comp ((diagonalEquiv G h q g).mapExactFunctor F) rfl).comp
-        (Ext.mk₀ (totalShift G p q).hom) (add_zero _) =
+        (Ext.mk₀ (totalShift H p q (p + q : ℕ) (by omega)).hom) (add_zero _) =
       diagonalEquiv G h (p + q)
-        (liftRepresentative G h p f q ≫ (F).map g ≫ (totalShift G p q).hom) := by
+        (liftRepresentative G h p f q ≫ (F).map g ≫
+          (totalShift H p q (p + q : ℕ) (by omega)).hom) := by
   simp only [diagonalEquiv_apply, boundary_comp_shift, boundary_comp_mk₀, Category.assoc]
 
 end TauCeti.InternalGrading.RightInduced

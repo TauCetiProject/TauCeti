@@ -101,6 +101,12 @@ theorem mem_opposite_piece_iff (G : InternalGrading R M ℤ) (p : ℤ) (x : Mᵐ
     x ∈ G.opposite.piece p ↔ x.unop ∈ G.piece p := by
   simp [opposite]
 
+/-- The canonical double-opposite map preserves and reflects every internal degree. -/
+theorem opOp_mem_opposite_opposite_piece_iff [Mul M] (G : InternalGrading R M ℤ)
+    ⦃j : ℤ⦄ ⦃a : M⦄ :
+    AlgEquiv.opOp R M a ∈ G.opposite.opposite.piece j ↔ a ∈ G.piece j := by
+  simp only [mem_opposite_piece_iff, AlgEquiv.opOp_apply, unop_op]
+
 /-- Passage to the multiplicative opposite is homogeneous of degree zero. -/
 theorem isHomogeneous_op (G : InternalGrading R M ℤ) :
     LinearMap.IsHomogeneous

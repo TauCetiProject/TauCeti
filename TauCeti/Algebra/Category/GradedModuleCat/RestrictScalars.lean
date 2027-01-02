@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+public import TauCeti.Algebra.Module.GradedModule.Generated
 
 /-!
 # Restriction of scalars of graded modules
@@ -192,6 +193,21 @@ theorem finite_restrictScalarsObj_iff (hsurj : Function.Surjective f)
     Module.Finite A (restrictScalarsObj f hf M) ↔ Module.Finite B M :=
   (Module.Finite.equiv_iff (restrictScalarsObjLinearEquiv f hf M)).trans
     (f.toRingHom.finite_restrictScalars_iff hsurj (ModuleCat.of B M))
+
+/-- Restriction along a surjection preserves generation in a specified degree. -/
+theorem _root_.AlgHom.isGeneratedInDegree_restrictScalarsObj (hs : Function.Surjective f)
+    (M : GradedModuleCat.{v} ℬ) {p : ℤ} (h : M.grading.IsGeneratedInDegree B p) :
+    (restrictScalarsObj f hf M).grading.IsGeneratedInDegree A p := by
+  rw [InternalGrading.isGeneratedInDegree_iff] at h ⊢
+  intro x
+  induction h x using Submodule.span_induction with
+  | mem y hy => exact Submodule.subset_span hy
+  | zero => exact Submodule.zero_mem _
+  | add y z _ _ hy hz => exact Submodule.add_mem _ hy hz
+  | smul b y _ hy =>
+    obtain ⟨a, rfl⟩ := hs b
+    rw [← restrictScalarsObj_smul_def f hf M]
+    exact Submodule.smul_mem _ a hy
 
 end RestrictScalars
 
