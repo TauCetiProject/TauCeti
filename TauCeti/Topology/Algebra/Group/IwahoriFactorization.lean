@@ -35,6 +35,8 @@ conjugation by `a` maps `K ∩ N` into itself.
 
 * `Subgroup.IsStrictlyPositive.mul_left`, `Subgroup.IsStrictlyPositive.pow`: products with positive
   elements whose images commute, and powers.
+* `Subgroup.IsStrictlyPositive.exists_pow_mul_mem_positiveSubmonoid`: every `m ∈ M` becomes positive
+  after multiplication by a power of a strictly positive element.
 * `Subgroup.conjModulus_mul_relIndex_eq_one_of_subset_mul`,
   `Subgroup.modulusChar_mul_relIndex_eq_one_of_subset_mul`: for `K ∩ N` compact open in `N`, the
   index `[K : K ∩ g K g⁻¹]` is the inverse of the modulus of `g` if `K ⊆ (K ∩ N) (g K g⁻¹)`, and `g`
@@ -94,6 +96,46 @@ theorem IsStrictlyPositive.pow (ha : K.IsStrictlyPositive N N' φ a) {n : ℕ} (
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   rw [Nat.succ_eq_add_one, pow_succ]
   exact ha.mul_left (pow_mem ha.mem_positiveSubmonoid n) ((Commute.self_pow a n).map φ)
+
+/-- **Powers of a strictly positive element move every element into the positive ones.** Let `K` be
+open with `K ∩ N` compact, and let `a` be strictly positive. If `φ a` normalizes `N` and `φ m`
+normalizes `N` and `N'`, then `a ^ k * m` is positive for some `k`. For the common Levi subgroup `M`
+of two opposite parabolic subgroups with unipotent radicals `N` and `N'`, this applies to every
+`m ∈ M`. -/
+theorem IsStrictlyPositive.exists_pow_mul_mem_positiveSubmonoid [SeparatelyContinuousMul G]
+    (ha : K.IsStrictlyPositive N N' φ a) (hK : IsOpen (K : Set G))
+    (hKN : IsCompact ((K ⊓ N : Subgroup G) : Set G)) (haN : φ a ∈ normalizer (N : Set G)) {m : M}
+    (hmN : φ m ∈ normalizer (N : Set G)) (hmN' : φ m ∈ normalizer (N' : Set G)) :
+    ∃ k : ℕ, a ^ k * m ∈ K.positiveSubmonoid N N' φ := by
+  have hconj (g h : G) : Continuous fun x ↦ g * x * h :=
+    (continuous_mul_const h).comp (continuous_const_mul g)
+  have hpos (k : ℕ) := mem_positiveSubmonoid_iff.1 (pow_mem ha.mem_positiveSubmonoid k)
+  simp only [map_pow] at hpos
+  -- Some power of `a` carries the compact subset `m (K ∩ N) m⁻¹` of `N` into `K ∩ N`.
+  obtain ⟨k₁, hk₁⟩ : ∃ k₁ : ℕ, ∀ n ∈ K ⊓ N,
+      φ a ^ k₁ * (φ m * n * (φ m)⁻¹) * (φ a ^ k₁)⁻¹ ∈ K ⊓ N := by
+    have hmn {n : G} (hn : n ∈ K ⊓ N) := (mem_normalizer_iff.1 hmN n).1 hn.2
+    obtain ⟨t, ht⟩ := (hKN.image (hconj (φ m) (φ m)⁻¹)).elim_finite_subcover
+      (fun k : ℕ ↦ {x | φ a ^ k * x * (φ a ^ k)⁻¹ ∈ K}) (fun k ↦ hK.preimage (hconj _ _)) (by
+        rintro _ ⟨n, hn, rfl⟩
+        obtain ⟨k, hk⟩ := ha.exists_pow_mul_mul_inv_mem _ (hmn hn)
+        exact Set.mem_iUnion.2 ⟨k, hk.1⟩)
+    refine ⟨t.sup id, fun n hn ↦ ?_⟩
+    obtain ⟨k, hkt, hk⟩ := Set.mem_iUnion₂.1 (ht ⟨n, hn, rfl⟩)
+    obtain ⟨l, hl⟩ := Nat.exists_eq_add_of_le' (Finset.le_sup (f := id) hkt)
+    have h := (hpos l).1 _ ⟨hk, (mem_normalizer_iff.1 (pow_mem haN k) _).1 (hmn hn)⟩
+    rw [hl, id, pow_add]
+    simpa only [mul_assoc, mul_inv_rev] using h
+  -- Some power of `a⁻¹` carries `K ∩ N'` into the neighbourhood `m K m⁻¹` of `1`.
+  obtain ⟨k₂, hk₂⟩ := ha.exists_inv_pow_mul_mul_mem {x | (φ m)⁻¹ * x * φ m ∈ K}
+    ((hK.preimage (hconj (φ m)⁻¹ (φ m))).mem_nhds (by simp [one_mem]))
+  refine ⟨k₂ + k₁, mem_positiveSubmonoid_iff.2 ⟨fun n hn ↦ ?_, fun n hn ↦ ?_⟩⟩
+  · have h := (hpos k₂).1 _ (hk₁ n hn)
+    simpa only [map_mul, map_pow, pow_add, mul_assoc, mul_inv_rev] using h
+  · have hn := (hpos k₁).2 n hn
+    have h : (φ m)⁻¹ * ((φ a ^ k₂)⁻¹ * ((φ a ^ k₁)⁻¹ * n * φ a ^ k₁) * φ a ^ k₂) * φ m ∈ K ⊓ N' :=
+      ⟨hk₂ _ hn, (mem_normalizer_iff''.1 hmN' _).1 ((hpos k₂).2 _ hn).2⟩
+    simpa only [map_mul, map_pow, add_comm k₂, pow_add, mul_assoc, mul_inv_rev] using h
 
 section Modulus
 

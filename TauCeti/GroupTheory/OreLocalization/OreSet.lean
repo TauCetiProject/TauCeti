@@ -5,11 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.OreLocalization.OreSet
+public import Mathlib.Algebra.Group.Units.Defs
 public import Mathlib.Data.Finset.Insert
+public import Mathlib.GroupTheory.OreLocalization.OreSet
+import Mathlib.Algebra.Group.Units.Basic
 
 /-!
-# Common left multiples in left Ore sets
+# Left Ore sets
+
+Let `f : M → N` be an injective monoid homomorphism that sends the elements of a submonoid `S` of
+`M` to units. If every element of `N` is a left fraction `(f s)⁻¹ * f r` with `s ∈ S`, then `S` is a
+left Ore set (`OreLocalization.nonempty_oreSet_of_injective`).
 
 The left Ore condition gives every element `s` of a left Ore set `S` and every `t ∈ S` a common
 left multiple `s' * s = r * t` with `s' ∈ S`. Iterating, finitely many elements of `S` have a
@@ -26,6 +32,31 @@ a polynomial over an Ore localization.
 public section
 
 open OreLocalization
+
+namespace OreLocalization
+
+variable {M : Type*} [Monoid M] {S : Submonoid M}
+
+/-- **A submonoid of denominators is a left Ore set.** Let `f : M → N` be an injective monoid
+homomorphism that sends the elements of `S` to units. If every element of `N` has a multiple by some
+`f s` with `s ∈ S` in the range of `f`, then `S` is a left Ore set. -/
+theorem nonempty_oreSet_of_injective {N F : Type*} [Monoid N] [FunLike F M N]
+    [MonoidHomClass F M N] (f : F) (hinj : Function.Injective f) (hf : ∀ s : S, IsUnit (f s))
+    (hN : ∀ t, ∃ s : S, f s * t ∈ Set.range f) : Nonempty (OreSet S) := by
+  have h (r : M) (s : S) : ∃ (r' : M) (s' : S), s' * r = r' * s := by
+    obtain ⟨u, hu⟩ := hf s
+    obtain ⟨s', r', hr'⟩ := hN (f r * ↑u⁻¹)
+    exact ⟨r', s', hinj (by
+      rw [map_mul, map_mul, hr', ← hu, mul_assoc, Units.inv_mul_cancel_right])⟩
+  choose num den hnd using h
+  exact ⟨{
+    ore_right_cancel r₁ r₂ s h := ⟨1, congrArg _ <| hinj <|
+      (hf s).mul_right_cancel (by rw [← map_mul, h, map_mul])⟩
+    oreNum := num
+    oreDenom := den
+    ore_eq := hnd }⟩
+
+end OreLocalization
 
 namespace Finset
 
