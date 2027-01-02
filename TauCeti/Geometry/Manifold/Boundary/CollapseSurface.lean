@@ -35,18 +35,6 @@ namespace TauCeti
 
 local notation "𝔻*" => Set.Elem (ball (0 : ℂ) 1 \ {0})
 
-private theorem exists_isOpenEmbedding_component {B : Type*} [TopologicalSpace B] [T2Space B]
-    [CompactSpace B] [LocallyConnectedSpace B] [ChartedSpace (EuclideanSpace ℝ (Fin 1)) B]
-    (i : ConnectedComponents B) :
-    ∃ g : Circle → B, IsOpenEmbedding g ∧ range g = ConnectedComponents.mk ⁻¹' {i} := by
-  obtain ⟨b, rfl⟩ := ConnectedComponents.surjective_coe i
-  obtain ⟨e⟩ := isJordanCurve_iff.1
-    (isJordanCurve_connectedComponent_of_chartedSpace b isClosed_connectedComponent.isCompact)
-  have hOpen : IsOpen (range (jordanParam e)) :=
-    (range_jordanParam e).symm ▸ isOpen_connectedComponent
-  exact ⟨jordanParam e, ⟨⟨isInducing_jordanParam e, jordanParam_injective e⟩, hOpen⟩,
-    (range_jordanParam e).trans connectedComponents_preimage_singleton.symm⟩
-
 universe u
 
 variable {X : Type u} [TopologicalSpace X] [ChartedSpace (EuclideanHalfSpace 2) X]
@@ -165,7 +153,13 @@ theorem exists_isLocallyPlanar_isOpenEmbedding_interior :
     ChartedSpace.locallyConnectedSpace (EuclideanSpace ℝ (Fin 1)) B
   obtain ⟨c, hc⟩ := isCollared_iff.1
     (isCollared_subtypeVal_boundary_of_compactSpace (M := X) (n := 1))
-  choose g hg hgr using fun i : ConnectedComponents B ↦ exists_isOpenEmbedding_component i
+  have hparam (i : ConnectedComponents B) :
+      ∃ g : Circle → B, IsOpenEmbedding g ∧ range g = ConnectedComponents.mk ⁻¹' {i} := by
+    obtain ⟨b, rfl⟩ := ConnectedComponents.surjective_coe i
+    rw [connectedComponents_preimage_singleton]
+    exact exists_isOpenEmbedding_circle_range_eq_connectedComponent b
+      isClosed_connectedComponent.isCompact
+  choose g hg hgr using hparam
   let φ := endChart g hc
   have hφ := isOpenEmbedding_endChart g hc hg
   obtain ⟨_⟩ := isLocallyPlanar_iff_nonempty_chartedSpace.1

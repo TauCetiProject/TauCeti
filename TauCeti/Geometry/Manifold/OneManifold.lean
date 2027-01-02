@@ -26,6 +26,8 @@ curve open, so it fills its connected component.
 
 * `TauCeti.isJordanCurve_connectedComponent_of_chartedSpace`: each compact connected component of
   a Hausdorff one-manifold without boundary is a Jordan curve.
+* `TauCeti.exists_isOpenEmbedding_circle_range_eq_connectedComponent`: each such component is
+  the range of an open embedding of `Circle`.
 
 The finite-chart arc growth argument is adapted from the PaperLib contributors' Apache 2.0
 [compact connected curve classification](https://github.com/google-deepmind/formal-papers/blob/6dd67a89b48d42cb9023f599d9554b65ef5cd032/PaperLib/Combinatorics/GraphMinor/RobertsonSeymour/Surface/OneManifold.lean#L363-L573).
@@ -151,5 +153,17 @@ theorem isJordanCurve_connectedComponent_of_chartedSpace
   have himage : (Subtype.val : C → X) '' univ = connectedComponent x :=
     (Subtype.coe_image_univ (C : Set X)).trans TopologicalSpace.Opens.coe_mk
   exact himage ▸ hJ.image continuous_subtypeVal.continuousOn Subtype.val_injective.injOn
+
+/-- Each compact connected component of a Hausdorff one-manifold without boundary is the range
+of an open embedding of `Circle`. -/
+theorem exists_isOpenEmbedding_circle_range_eq_connectedComponent
+    [ChartedSpace (EuclideanSpace ℝ (Fin 1)) X] (x : X) (hx : IsCompact (connectedComponent x)) :
+    ∃ g : Circle → X, IsOpenEmbedding g ∧ range g = connectedComponent x := by
+  have : LocallyConnectedSpace X :=
+    ChartedSpace.locallyConnectedSpace (EuclideanSpace ℝ (Fin 1)) X
+  obtain ⟨e⟩ := isJordanCurve_iff.mp (isJordanCurve_connectedComponent_of_chartedSpace x hx)
+  have hrange : range (jordanParam e) = connectedComponent x := range_jordanParam e
+  have hopen : IsOpen (range (jordanParam e)) := hrange.symm ▸ isOpen_connectedComponent
+  exact ⟨jordanParam e, ⟨⟨isInducing_jordanParam e, jordanParam_injective e⟩, hopen⟩, hrange⟩
 
 end TauCeti
