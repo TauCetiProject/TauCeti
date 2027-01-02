@@ -71,6 +71,8 @@ functions has derivatives bounded in `Lᵖ(Ω)` by `∑ⱼ ‖Lⱼ‖ ‖Dᵃ G�
   function lies in the `L^∞(μ)` closure of the Schwartz functions iff it vanishes at infinity.
 * `SchwartzMap.integral_inner_eq_inner_toLp`: the pairing `∫ ⟪χ, h⟫` of a Schwartz function with
   `h ∈ L²` is the `L²` inner product.
+* `SchwartzMap.inner_toLp`: the `L²` inner product of two Schwartz functions is the integral
+  of their pointwise inner product.
 * `MeasureTheory.MemLp.continuous_integral_schwartzMap_smul`: for `u ∈ Lᵖ(μ)`, `1 ≤ p ≤ ∞`, the
   pairing `φ ↦ ∫ φ • u` is continuous on the Schwartz functions.
 * `SchwartzMap.memLp_iteratedFDeriv`: the derivatives of a Schwartz function are in `Lᵖ`.
@@ -283,6 +285,17 @@ end BoundedContinuousFunction
 /-! ### Pairing Schwartz functions with `L²` functions -/
 
 namespace SchwartzMap
+
+open scoped InnerProductSpace in
+/-- The `L²` inner product of two Schwartz functions is the integral of their pointwise
+inner product, over either the real or the complex scalars. -/
+theorem inner_toLp {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.HasTemperateGrowth]
+    {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 F] [OpensMeasurableSpace E]
+    [SecondCountableTopologyEither E F] (f g : 𝓢(E, F)) :
+    ⟪f.toLp 2 μ, g.toLp 2 μ⟫_𝕜 = ∫ x, ⟪f x, g x⟫_𝕜 ∂μ := by
+  rw [f.toLp_of_ne_zero two_ne_zero]
+  exact L2.toLp_inner_of_ae_eq _ (g.coeFn_toLp two_ne_zero μ)
 
 open scoped ComplexInnerProductSpace
 
