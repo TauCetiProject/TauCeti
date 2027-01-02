@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.RingTheory.Nilpotent.GeomSum
 
 /-!
@@ -29,6 +30,9 @@ normal directions into that tangent space.
 
 On a two-dimensional space, a square-zero endomorphism `f` has a basis `v, u` with `f u = 0` and
 `f v` a multiple of `u` (`Module.End.exists_linearIndependent_of_mul_self_eq_zero`).
+
+Square-zero displacement is invariant under an intertwining semilinear equivalence
+(`LinearEquiv.sub_one_sq_eq_zero_congr_iff`).
 -/
 
 public section
@@ -54,6 +58,24 @@ theorem idAddEquiv_symm_apply (x : M) : (ψ.idAddEquiv hψ).symm x = x - ψ x :=
   (rfl)
 
 end LinearMap
+
+namespace LinearEquiv
+
+open Module
+
+-- Not a simp lemma: the target endomorphism is not determined by the left-hand side.
+/-- Intertwining semilinear equivalences preserve square-zero displacement: if `e` intertwines `u`
+with `v`, then `(u - 1) ^ 2 = 0` if and only if `(v - 1) ^ 2 = 0`. -/
+theorem sub_one_sq_eq_zero_congr_iff {R S M N : Type*} [Semiring R] [Semiring S] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module S N] {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ']
+    [RingHomInvPair σ' σ] {u : End R M} {v : End S N} (e : M ≃ₛₗ[σ] N)
+    (h : e.toLinearMap ∘ₛₗ u = v ∘ₛₗ e.toLinearMap) : (u - 1) ^ 2 = 0 ↔ (v - 1) ^ 2 = 0 := by
+  simp only [pow_two, End.mul_eq_comp]
+  refine (e.comp_self_eq_zero_iff_of_comp_eq ?_).symm
+  simpa only [LinearMap.comp_sub, LinearMap.sub_comp, End.one_eq_id, LinearMap.comp_id,
+    LinearMap.id_comp] using congrArg (fun f ↦ f - e.toLinearMap) h
+
+end LinearEquiv
 
 namespace Module.End
 
