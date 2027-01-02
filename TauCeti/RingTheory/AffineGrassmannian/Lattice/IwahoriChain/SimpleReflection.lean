@@ -253,31 +253,8 @@ theorem HasChainPosition.existsUnique_mul_swap
       (diagonalRootBase.{v} n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w)) :
     ∃! Λ', HasChainPosition hξ s Λ Λ' ∧ HasChainPosition hξ (w * s) Φ Λ' := by
-  have hws : w * s * s = w := by rw [mul_assoc, ← map_mul, Equiv.swap_mul_self, map_one, mul_one]
-  obtain ⟨g, hg, hg'⟩ := hasChainPosition_iff.1 h
-  simp only [← mul_smul] at hg'
-  obtain rfl := funext hg
-  obtain rfl := funext hg'
-  -- The chains in relative position `s` to `g m_w L` are `g m_w (1 + c E) s L`.
-  have hs (Λ) := hasChainPosition_swap_smul_standardChain_iff (hξ := hξ)
-    (Fin.castSucc_covBy_succ k) (g := g * iwahoriWeylLift hξ.unit w) (Λ := Λ)
-  have hmul (c : B) : g⁻¹ * (g * iwahoriWeylLift hξ.unit w *
-      transvectionUnit k.castSucc_lt_succ.ne (algebraMap B K c) *
-        permutationGL (swap k.castSucc k.succ)) = iwahoriWeylLift hξ.unit (w * s) *
-          transvectionUnit k.castSucc_lt_succ.ne' (algebraMap B K c) := by
-    rw [map_mul, iwahoriWeylLift_inr,
-      ← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap k.castSucc_lt_succ.ne]
-    simp only [mul_assoc, inv_mul_cancel_left]
-    rw [← mul_assoc (permutationGL _) (permutationGL _), permutationGL_swap_mul_self, one_mul]
-  refine ⟨_, ⟨(hs _).2 ⟨0, rfl⟩, ?_⟩, ?_⟩
-  · rw [hasChainPosition_smul_standardChain_iff, hmul, map_zero, transvectionUnit_zero, mul_one]
-    exact mem_doubleCoset_self _ _ _
-  · rintro Λ' ⟨h₁, h₂⟩
-    obtain ⟨c, rfl⟩ := (hs _).1 h₁
-    rw [hasChainPosition_smul_standardChain_iff, hmul] at h₂
-    rw [smul_standardChain_swap_eq_iff k.castSucc_lt_succ, zero_sub, dvd_neg]
-    exact Ideal.mem_span_singleton.1 <| mem_of_iwahoriWeylLift_mul_transvectionUnit_mem_doubleCoset
-      (Ideal.mem_span_singleton_self ξ) hξ.unit_spec (by rwa [hws]) h₂
+  rw [← affineSimpleReflection_some] at hw ⊢
+  exact h.existsUnique_mul_affineSimpleReflection hw
 
 /-- **A chain between two chains.** Let `ℓ(w s) < ℓ(w)` for the transposition `s` of two adjacent
 indices. If `Φ` and `Λ` are in relative position `w`, there is a chain `Λ'` such that `Φ` and `Λ'`

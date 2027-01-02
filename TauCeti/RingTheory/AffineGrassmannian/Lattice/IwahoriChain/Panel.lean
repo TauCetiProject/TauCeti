@@ -20,7 +20,9 @@ Iwahori–Weyl group and with affine root at the matrix position `(a, b)`. The l
 monomial matrix fixes all members of `L` except possibly the `a`-th, which it does move if `n ≠ 0`
 and `ξ` is not a unit. So two chains in relative position `s` agree in all members except possibly
 the `a`-th. If `w s` is not shorter than `w`, then two chains in relative position `w` to a chain
-`Φ` which agree in all members except the `a`-th are equal.
+`Φ` which agree in all members except the `a`-th are equal. If `w s` is shorter than `w`, and `Λ` is
+in relative position `w` to `Φ`, then exactly one chain in relative position `s` to `Λ` is in
+relative position `w s` to `Φ`.
 
 Let `n ≠ 0`. If `ξ` generates a maximal ideal of `B`, the converse holds: two translates of `L`
 which agree in all members except the `a`-th are equal or in relative position `s`. The chains which
@@ -35,7 +37,8 @@ depend on `c`.
 
 The file `TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleReflection` has related
 results for the transpositions of adjacent indices, that is, without the affine node, and states
-them with relative positions instead of common members.
+them with relative positions instead of common members. Two of them are special cases of the results
+here.
 
 ## Main results
 
@@ -47,6 +50,9 @@ them with relative positions instead of common members.
   converse if `ξ` generates a maximal ideal.
 * `TauCeti.ProjectiveLattice.HasChainPosition.eq_of_forall_ne`: at most one member of a panel is in
   relative position `w` to a given chain, if the simple reflection does not shorten `w`.
+* `TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_mul_affineSimpleReflection`: if the
+  simple reflection shortens `w`, exactly one chain in relative position `s` to a given one is in
+  relative position `w s` to `Φ`.
 * `TauCeti.ProjectiveLattice.HasChainPosition.or_mul_affineSimpleReflection` and
   `TauCeti.ProjectiveLattice.HasChainPosition.eq_or_mul_affineSimpleReflection_of_lt`: the relative
   positions of a chain and the members of a panel if `ξ` generates a maximal ideal.
@@ -248,6 +254,29 @@ theorem HasChainPosition.eq_of_forall_ne
   · -- Every other entry is constrained at least as much by another member.
     obtain ⟨i, hi, h⟩ := exists_ne_ite_lt_sub_ite_lt_le hn hkl
     exact (pow_dvd_pow ξ (by omega)).trans ((key i).1 (hΛ i hi) k l)
+
+/-- **The chain closest to `Φ`.** If `Φ` and `Λ` are in relative position `w`, and the simple
+reflection `s` shortens `w` from the right, then exactly one chain in relative position `s` to `Λ`
+is in relative position `w s` to `Φ`. The proof of
+`TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_of_length_mul_eq`, which factors any
+relative position `x y` whose length is `ℓ(x) + ℓ(y)`, uses this theorem for adjacent
+transpositions. -/
+theorem HasChainPosition.existsUnique_mul_affineSimpleReflection
+    [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
+    {Φ : Fin (n + 1) → ProjectiveLattice B K (Fin (n + 1) → K)}
+    (h : HasChainPosition hξ w Φ Λ)
+    (hw : (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (w * affineSimpleReflection n t)) <
+      (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w)) :
+    ∃! Λ', HasChainPosition hξ (affineSimpleReflection n t) Λ Λ' ∧
+      HasChainPosition hξ (w * affineSimpleReflection n t) Φ Λ' := by
+  have hws : w * affineSimpleReflection n t * affineSimpleReflection n t = w := by
+    rw [mul_assoc, affineSimpleReflection_mul_self, mul_one]
+  obtain ⟨Λ₀, h₀, hs₀⟩ := (hws.symm ▸ h).exists_of_mul
+  rw [← hasChainPosition_inv_iff, inv_affineSimpleReflection] at hs₀
+  exact ⟨Λ₀, ⟨hs₀, h₀⟩, fun Λ' ⟨hs, h'⟩ ↦ h'.eq_of_forall_ne h₀ (by rw [hws]; exact hw.le)
+    fun i hi ↦ (hs.apply_eq_of_ne hi).symm.trans (hs₀.apply_eq_of_ne hi)⟩
 
 /-- The root subgroup of a simple affine root stabilizes the standard chain. -/
 @[simp]
@@ -592,9 +621,9 @@ theorem HasChainPosition.or_mul_affineSimpleReflection (h : HasChainPosition hξ
   · -- Compare with a chain in relative position `w s` to `Φ`.
     have hws : w * affineSimpleReflection n t * affineSimpleReflection n t = w := by
       rw [mul_assoc, affineSimpleReflection_mul_self, mul_one]
-    obtain ⟨Λ₀, h₀, hs₀⟩ := (hws.symm ▸ h).exists_of_mul
+    obtain ⟨Λ₀, ⟨hs₀, h₀⟩, -⟩ := h.existsUnique_mul_affineSimpleReflection (t := t) (by omega)
     obtain rfl | h' := h₀.eq_or_mul_affineSimpleReflection_of_lt (t := t) hΛ' hmax
-      (by rw [hws]; omega) fun i hi ↦ (hs₀.apply_eq_of_ne hi).trans (hΛ i hi)
+      (by rw [hws]; omega) fun i hi ↦ (hs₀.apply_eq_of_ne hi).symm.trans (hΛ i hi)
     exacts [.inr h₀, .inl (hws ▸ h')]
 
 end
