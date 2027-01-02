@@ -272,6 +272,7 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `b ^ m ≤ b ^ (d * (n + k))` implies `m / n ≤ d + d * k / n`.
 * `ENNReal.coe_inv_pow_inv_rpow`: for nonzero `x : ℝ≥0`, `((x⁻¹ ^ m : ℝ≥0) : ℝ≥0∞)⁻¹ ^ y` equals
   `(x : ℝ≥0∞) ^ (y * m)`.
+* `NNReal.rpow_mem_Ioo`: for `0 < x < 1` and real `y > 0`, `x ^ y` lies in `(0, 1)`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
@@ -1218,6 +1219,11 @@ theorem rpow_le_rpow_iff_of_one_lt {b : ℝ≥0} (hb : 1 < b) {x y : ℝ} :
   · contrapose!
     exact rpow_lt_rpow_of_exponent_lt hb
   · exact rpow_le_rpow_of_exponent_le hb.le
+
+/-- For `0 < x < 1` and real `y > 0`, the power `x ^ y` lies in `(0, 1)`. -/
+theorem rpow_mem_Ioo {x : ℝ≥0} (hx : x ∈ Set.Ioo 0 1) {y : ℝ} (hy : 0 < y) :
+    x ^ y ∈ Set.Ioo 0 1 :=
+  ⟨rpow_pos hx.1, rpow_lt_one hx.2 hy⟩
 
 /-- **Reciprocal radius interval dictionary.** For a base `c > 1`, the interval
 `c ^ (-α/a) ≤ c ^ (-r) ≤ c ^ (-α/b)` is equivalent to `a ≤ α / r ≤ b` when

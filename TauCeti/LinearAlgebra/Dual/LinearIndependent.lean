@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
 import Mathlib.LinearAlgebra.Pi
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
-# Scaled dual families of a finite linearly independent family of functionals
+# Linear independence of functionals over a domain
 
 Let `R` be a domain and `f` a finite linearly independent family of linear functionals on `M`.
 There need not be a family `x` in `M` with `fⱼ(xᵢ) = δᵢⱼ`: on `M = ℤ` the functional `f = (2 ·)`
@@ -29,10 +31,15 @@ A finite torsion module is annihilated by a single `a ≠ 0`, so every `a eⱼ` 
 For a pairing `p : M × N → R` and a linearly independent family `v` in `N`, the functionals
 `p(·, vⱼ)` are linearly independent when `p.flip` is injective, for instance for a perfect pairing.
 
+In the other direction, two functionals in a space of rank at most one are linearly dependent, and
+the values at any vector give a relation: `l(v) l' = l'(v) l`.
+
 ## Main results
 
 * `LinearIndependent.exists_forall_apply_eq_ite`: a family `x` in `M` and `a ≠ 0` with
   `fⱼ(xᵢ) = a δᵢⱼ`.
+* `Module.Dual.apply_smul_eq_apply_smul_of_rank_le_one`: functionals `l`, `l'` in a space of rank
+  at most one satisfy `l v • l' = l' v • l`.
 -/
 
 public section
@@ -62,3 +69,25 @@ theorem LinearIndependent.exists_forall_apply_eq_ite [Finite ι] [DecidableEq ι
   choose x hx using fun i => (Module.isTorsionBy_quotient_iff _ a).1 hta (e i)
   refine ⟨a, nonZeroDivisors.ne_zero ha, x, fun i j => ?_⟩
   simpa [ρ, e] using congr_fun (hx i) j
+
+/-- Two functionals `l`, `l'` in a space of rank at most one over a domain are proportional, with
+their values at any vector `v` as factors. For functionals on a vector space of dimension one see
+`Module.Dual.apply_smul_eq_apply_smul_of_finrank_eq_one`. -/
+theorem Module.Dual.apply_smul_eq_apply_smul_of_rank_le_one {E : Submodule R (Module.Dual R M)}
+    (hE : Module.rank R E ≤ 1) {l l' : Module.Dual R M} (hl : l ∈ E) (hl' : l' ∈ E) (v : M) :
+    l v • l' = l' v • l := by
+  have h : ¬ LinearIndependent R ![(⟨l, hl⟩ : E), ⟨l', hl'⟩] := fun h ↦ by
+    simpa using h.cardinal_lift_le_rank.trans (Cardinal.lift_le_one_iff.2 hE)
+  rw [LinearIndependent.pair_iff (R := R) (M := E)] at h
+  push Not at h
+  obtain ⟨s, t, hst, h0⟩ := h
+  have hst' (x : M) : s * l x + t * l' x = 0 :=
+    LinearMap.congr_fun (congrArg Subtype.val hst) x
+  refine LinearMap.ext fun x ↦ ?_
+  simp only [LinearMap.smul_apply, smul_eq_mul]
+  -- One of the coefficients `s`, `t` of the relation can be cancelled.
+  by_cases hs : s = 0
+  · refine mul_left_cancel₀ (h0 hs) ?_
+    linear_combination l v * hst' x - l x * hst' v
+  · refine mul_left_cancel₀ hs ?_
+    linear_combination l' x * hst' v - l' v * hst' x
