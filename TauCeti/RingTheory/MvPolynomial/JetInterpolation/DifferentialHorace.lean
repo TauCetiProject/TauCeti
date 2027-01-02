@@ -115,12 +115,12 @@ private theorem eval_map_eq_zero_of_C_comp {x : σ → k} {F : MvPolynomial σ (
 
 /-- In `F = F₀ + t F'`, with `F₀` constant in `t`, the term `F'` is singular at every constant point
 at which `F` is singular. -/
-private theorem mem_ker_eval_sq_of_eq_map_C_add [Finite σ] {x : σ → k}
+private theorem mem_ker_eval_sq_of_eq_map_C_add {x : σ → k}
     {F F' : MvPolynomial σ (Polynomial k)}
     (hF' : F = map Polynomial.C (map (Polynomial.evalRingHom 0) F) + C Polynomial.X * F')
     (h : F ∈ RingHom.ker (eval (Polynomial.C ∘ x)) ^ 2) :
     F' ∈ RingHom.ker (eval (Polynomial.C ∘ x)) ^ 2 := by
-  rw [← C_mul_mem_ker_eval_sq_iff (mem_nonZeroDivisors_of_ne_zero Polynomial.X_ne_zero),
+  rw [← C_mul_mem_ker_eval_pow_iff (mem_nonZeroDivisors_of_ne_zero Polynomial.X_ne_zero),
     eq_sub_of_add_eq' hF'.symm]
   exact sub_mem h (map_mem_ker_eval_pow Polynomial.C 2 (map_mem_ker_eval_sq_of_C_comp h))
 
@@ -271,7 +271,8 @@ private theorem map_evalRingHom_zero_eq_zero_of_movingKernel {F : MvPolynomial �
   rw [hg] at hF₀ hF₀P hF₀Q hF₀G
   have hgG (l) := eval_eq_zero_of_X_mul_mem_ker_eval_sq (hG l) (hF₀G l)
   -- The first-order term `F'` of `F = F₀ + t F'` at the moving points.
-  obtain ⟨F', hF'⟩ := exists_eq_map_C_add_C_X_mul F
+  obtain ⟨F', hF'⟩ := exists_eq_map_C_add_C_X_sub_C_mul 0 F
+  rw [Polynomial.C_0, sub_zero] at hF'
   have hFX : F = X a * map Polynomial.C g + C Polynomial.X * F' := by
     rw [← map_X Polynomial.C, ← map_mul, ← hg]
     exact hF'
@@ -304,15 +305,16 @@ polynomial of the moving kernel. -/
 private theorem exists_eq_C_X_mul_of_movingKernel {F : MvPolynomial σ (Polynomial k)}
     (hK : MovingKernel P Q G S a d F) :
     ∃ F', F = C Polynomial.X * F' ∧ MovingKernel P Q G S a d F' := by
-  obtain ⟨F', hF'⟩ := exists_eq_map_C_add_C_X_mul F
+  obtain ⟨F', hF'⟩ := exists_eq_map_C_add_C_X_sub_C_mul 0 F
+  rw [Polynomial.C_0, sub_zero] at hF'
   rw [map_evalRingHom_zero_eq_zero_of_movingKernel hf ha hP hQ hG hS hT hR hK, map_zero,
     zero_add] at hF'
   obtain ⟨hF, hFP, hFQ, hFG, hFS⟩ := hK
-  have hX := C_mul_mem_ker_eval_sq_iff (σ := σ)
+  have hX := C_mul_mem_ker_eval_pow_iff (σ := σ)
     (mem_nonZeroDivisors_of_ne_zero (Polynomial.X_ne_zero (R := k)))
   subst hF'
-  refine ⟨F', rfl, mem_restrictTotalDegree_of_C_X_mul rfl hF, fun i ↦ (hX _ _).1 (hFP i),
-    fun j ↦ (hX _ _).1 (hFQ j), fun l ↦ (hX _ _).1 (hFG l), fun m ↦ ?_⟩
+  refine ⟨F', rfl, mem_restrictTotalDegree_of_C_X_mul rfl hF, fun i ↦ (hX _ _ _).1 (hFP i),
+    fun j ↦ (hX _ _ _).1 (hFQ j), fun l ↦ (hX _ _ _).1 (hFG l), fun m ↦ ?_⟩
   have h := hFS m
   rw [eval_mul, eval_C] at h
   exact (mul_eq_zero.1 h).resolve_left Polynomial.X_ne_zero

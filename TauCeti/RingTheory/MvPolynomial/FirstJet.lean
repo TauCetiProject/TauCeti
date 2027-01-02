@@ -50,9 +50,9 @@ at `P`. Over a field, the ideals of distinct points, and their squares, are copr
   kernel `𝔪_P²`.
 * `TauCeti.mem_ker_eval_sq_iff`: a polynomial lies in `𝔪_P²` exactly when its value and its first
   partial derivatives vanish at `P`.
-* `TauCeti.map_mem_ker_eval_pow`, `TauCeti.C_mul_mem_ker_eval_sq_iff`: membership in `𝔪_P ^ n`
-  is preserved by mapping the coefficients along a ring homomorphism, and membership in `𝔪_P²` is
-  neither gained nor lost by multiplying by a constant that is not a zero divisor.
+* `TauCeti.map_mem_ker_eval_pow`, `TauCeti.C_mul_mem_ker_eval_pow_iff`: membership in `𝔪_P ^ n`
+  is preserved by mapping the coefficients along a ring homomorphism, and is neither gained nor lost
+  by multiplying by a constant that is not a zero divisor.
 * `TauCeti.sum_mul_X_sub_C_mem_ker_eval_sq_iff`: `∑ⱼ aⱼ (Xⱼ - Pⱼ) ∈ 𝔪_P²` exactly when every
   `aⱼ` vanishes at `P`; `TauCeti.det_mem_ker_eval_pow_card`: so a square matrix whose rows are
   such relations has its determinant in `𝔪_P ^ n`.
@@ -247,12 +247,36 @@ theorem map_mem_ker_eval_pow {S : Type*} [CommRing S] (φ : R →+* S) {P : σ �
 
 omit [DecidableEq σ] in
 /-- Multiplying by a constant that is not a zero divisor does not change whether a polynomial lies
-in the square of the ideal of `P`. -/
-theorem C_mul_mem_ker_eval_sq_iff [Finite σ] {c : R} (hc : c ∈ nonZeroDivisors R) (P : σ → R)
+in the `n`-th power of the ideal of `P`. -/
+theorem C_mul_mem_ker_eval_pow_iff {c : R} (hc : c ∈ nonZeroDivisors R) (P : σ → R) (n : ℕ)
     (f : MvPolynomial σ R) :
-    C c * f ∈ RingHom.ker (eval P) ^ 2 ↔ f ∈ RingHom.ker (eval P) ^ 2 := by
-  simp only [mem_ker_eval_sq_iff, pderiv_C_mul, eval_mul, eval_C,
-    mul_left_mem_nonZeroDivisors_eq_zero_iff hc]
+    C c * f ∈ RingHom.ker (eval P) ^ n ↔ f ∈ RingHom.ker (eval P) ^ n := by
+  -- Translate `P` to the origin, where membership in `𝔪₀ ^ n` is read off the coefficients.
+  let φ₀ : MvPolynomial σ R →ₐ[R] MvPolynomial σ R := aeval fun j ↦ X j + C (P j)
+  let ψ₀ : MvPolynomial σ R →ₐ[R] MvPolynomial σ R := aeval fun j ↦ X j - C (P j)
+  let φ : MvPolynomial σ R →+* MvPolynomial σ R := φ₀
+  let ψ : MvPolynomial σ R →+* MvPolynomial σ R := ψ₀
+  have key (g : MvPolynomial σ R) :
+      g ∈ RingHom.ker (eval P) ^ n ↔ φ g ∈ idealOfVars σ R ^ n := by
+    refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
+    · have h : (RingHom.ker (eval P)).map φ ≤ idealOfVars σ R := by
+        refine Ideal.map_le_iff_le_comap.2 fun p hp ↦ ?_
+        rw [Ideal.mem_comap, ← ker_constantCoeff, RingHom.mem_ker, ← eval_zero,
+          ← RingHom.mem_ker.1 hp, ← coe_aeval_eq_eval]
+        change (aeval 0).comp φ₀ p = _
+        rw [comp_aeval]
+        simp
+      exact Ideal.pow_right_mono h n (Ideal.map_pow φ _ n ▸ Ideal.mem_map_of_mem _ hg)
+    · have h : (idealOfVars σ R).map ψ ≤ RingHom.ker (eval P) := by
+        rw [idealOfVars, Ideal.map_span, Ideal.span_le]
+        rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+        simp [ψ, ψ₀, RingHom.mem_ker]
+      have hψφ : ψ (φ g) = g :=
+        AlgHom.congr_fun (show ψ₀.comp φ₀ = AlgHom.id R _ by ext; simp [φ₀, ψ₀]) g
+      rw [← hψφ]
+      exact Ideal.pow_right_mono h n (Ideal.map_pow ψ _ n ▸ Ideal.mem_map_of_mem _ hg)
+  rw [key, key, map_mul, mem_pow_idealOfVars_iff', mem_pow_idealOfVars_iff']
+  simp [φ, φ₀, coeff_C_mul, mul_left_mem_nonZeroDivisors_eq_zero_iff hc]
 
 omit [DecidableEq σ] in
 /-- **Linear relations modulo `𝔪_P²`.** A combination `∑ⱼ aⱼ (Xⱼ - Pⱼ)` lies in the square of the

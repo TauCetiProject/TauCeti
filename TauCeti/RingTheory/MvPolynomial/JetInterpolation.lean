@@ -70,6 +70,8 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
   first-jet map in monomial coordinates.
 * `TauCeti.firstJetMap_surjective_iff_mulVec_surjective`: the first-jet map is onto iff
   multiplication by its matrix is onto.
+* `TauCeti.jetValueMatrix_mulVec`: `jetValueMatrix D S d` represents the map sending a polynomial
+  to its first jets at the points `D i` and its values at the points `S m`.
 * `TauCeti.mulVec_jetValueMatrix_injective_iff`: multiplication by `jetValueMatrix D S d` is
   injective iff no nonzero polynomial of total degree at most `d` is singular at the points `D i`
   and vanishes at the points `S m`.
@@ -336,12 +338,25 @@ theorem jetValueMatrix_apply_inr (D : ι → σ → R) (S : μ → σ → R) (n 
 
 /-- Mapping the entries of `jetValueMatrix D S n` along a ring homomorphism `φ` produces the
 matrix of the image points. -/
+@[simp]
 theorem jetValueMatrix_map {S' : Type*} [CommSemiring S'] (φ : R →+* S') (D : ι → σ → R)
     (S : μ → σ → R) (n : ℕ) :
     (jetValueMatrix D S n).map φ = jetValueMatrix (fun i ↦ φ ∘ D i) (fun m ↦ φ ∘ S m) n := by
   rw [jetValueMatrix, jetValueMatrix, Matrix.fromRows_map, ← Matrix.submatrix_map,
     firstJetMatrix_map, firstJetMatrix_map]
   rfl
+
+/-- In monomial coordinates, multiplication by `jetValueMatrix D S n` gives the first jets of a
+polynomial at the points `D i` and its values at the points `S m`. -/
+theorem jetValueMatrix_mulVec [Fintype σ] [DecidableEq σ] (D : ι → σ → R) (S : μ → σ → R)
+    (n : ℕ) (F : restrictTotalDegree σ R n) :
+    jetValueMatrix D S n *ᵥ (basisRestrictTotalDegree σ R n).equivFun F =
+      Sum.elim (Function.uncurry (firstJetMap D n F))
+        fun m ↦ eval (S m) (F : MvPolynomial σ R) := by
+  rw [jetValueMatrix, Matrix.fromRows_mulVec, firstJetMatrix_mulVec]
+  congr 1
+  funext m
+  exact (congrFun (firstJetMatrix_mulVec S n F) (m, none)).trans (firstJetMap_apply_none ..)
 
 end JetValueMatrix
 
@@ -608,24 +623,17 @@ theorem mulVec_jetValueMatrix_injective_iff {μ : Type*} [Fintype σ] [Decidable
       ∀ F ∈ restrictTotalDegree σ R n, (∀ i, F ∈ RingHom.ker (eval (D i)) ^ 2) →
         (∀ m, eval (S m) F = 0) → F = 0 := by
   set e := (basisRestrictTotalDegree σ R n).equivFun
-  have hmul (F : restrictTotalDegree σ R n) : jetValueMatrix D S n *ᵥ e F =
-      Sum.elim (Function.uncurry (firstJetMap D n F))
-        fun m ↦ eval (S m) (F : MvPolynomial σ R) := by
-    rw [jetValueMatrix, Matrix.fromRows_mulVec, firstJetMatrix_mulVec]
-    congr 1
-    funext m
-    exact (congrFun (firstJetMatrix_mulVec S n F) (m, none)).trans (firstJetMap_apply_none ..)
   rw [← Matrix.coe_mulVecLin, ← LinearMap.ker_eq_bot, Matrix.ker_mulVecLin_eq_bot_iff]
   refine ⟨fun h F hF hD hS ↦ ?_, fun h v hv ↦ ?_⟩
   · have h0 : jetValueMatrix D S n *ᵥ e ⟨F, hF⟩ = 0 := by
-      rw [hmul]
+      rw [jetValueMatrix_mulVec]
       funext z
       rcases z with ⟨i, _ | j⟩ | m
       · simpa using ((mem_ker_eval_sq_iff _ _).1 (hD i)).1
       · simpa using ((mem_ker_eval_sq_iff _ _).1 (hD i)).2 j
       · simpa using hS m
     simpa using congrArg Subtype.val (e.map_eq_zero_iff.1 (h _ h0))
-  · rw [← e.apply_symm_apply v, hmul] at hv
+  · rw [← e.apply_symm_apply v, jetValueMatrix_mulVec] at hv
     have hF := h _ (e.symm v).property (fun i ↦ (mem_ker_eval_sq_iff _ _).2
       ⟨by simpa using congrFun hv (.inl (i, none)),
         fun j ↦ by simpa using congrFun hv (.inl (i, some j))⟩)
