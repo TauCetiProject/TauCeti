@@ -26,7 +26,8 @@ As for automorphic forms, the comparison needs a finite class set and polynomial
 ## Main definitions
 
 * `TauCeti.AdelicPoints.AutomorphicData.classicalSmoothAutomorphicEquiv`: smooth automorphic forms
-  of level `U` are families of classical smooth automorphic forms.
+  of level `U` are families of classical smooth automorphic forms, under polynomial reduction for
+  `U` and finitely many representatives.
 
 ## Main results
 

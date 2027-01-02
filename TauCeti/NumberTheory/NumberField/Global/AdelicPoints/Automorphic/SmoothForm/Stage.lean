@@ -37,7 +37,7 @@ shows that further general results on these spaces hold for `G(𝔸_K)` without 
 * `TauCeti.AdelicPoints.AutomorphicData.mem_smoothAutomorphicForms_iff_exists_stable_stage`: the
   space is the union of the stages.
 * `AutomorphicData.exists_seminorm_smoothAutomorphicStageContRepresentation_le_pow`:
-  the action on a stage has moderate growth.
+  the action on a stage for a stable ideal has moderate growth.
 * `TauCeti.AdelicPoints.AutomorphicData.exists_mem_topologicalClosure_automorphicForms`: density of
   the automorphic forms.
 
@@ -71,9 +71,9 @@ variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ]
     GroupLieAlgebra (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w))))}
 
-/-- **The action of `∏_w G(K_w)` on a stage has moderate growth**: for every continuous seminorm `p`
-of the stage there are a continuous seminorm `q` and an exponent `n` with
-`p (R(g) f) ≤ d.height (g, 1) ^ n * q f`. -/
+/-- **The action of `∏_w G(K_w)` on a stage has moderate growth**, if the ideal `𝔞` of the stage is
+stable under the adjoint action: for every continuous seminorm `p` of the stage there are a
+continuous seminorm `q` and an exponent `n` with `p (R(g) f) ≤ d.height (g, 1) ^ n * q f`. -/
 theorem exists_seminorm_smoothAutomorphicStageContRepresentation_le_pow
     (h𝔞 : ∀ g, 𝔞.map (Lie.centerAd (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w) g) ≤
       𝔞)

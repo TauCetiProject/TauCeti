@@ -275,8 +275,8 @@ theorem slice_mul_mul {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvarian
   obtain ⟨hΓ, hJ⟩ := mem_leftInvariantLevel_iff.mp hf
   rw [mul_assoc, mem_leftInvariant_iff_slice.mp hΓ γ hγ, mem_level_iff_slice_mul.mp hJ t u hu]
 
-/-- If the family `s` meets every double coset, the component at any `d` is a left translate of the
-component at some `s k`. -/
+/-- If the family `s` meets every double coset, the component of a left invariant function of level
+`J` at any `d` is a left translate of its component at some `s k`. -/
 theorem exists_slice_eq_smoothLeftTranslate {κ : Type*} {s : κ → D}
     (hs : ∀ d, ∃ k, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * s k * u = d) {f : adelicSmoothFunctions I G D}
     (hf : f ∈ leftInvariantLevel I Γ J) (d : D) :
@@ -302,10 +302,11 @@ variable {V : Submodule ℂ (adelicSmoothFunctions I G D)}
   (hV : ∀ f ∈ leftInvariantLevel I Γ J, f ∈ V ↔ ∀ i, slice I G (t i) f ∈ W i)
 
 /-- **The restriction of `classicalEquiv` to a subspace defined by conditions on the components.**
-Let `V` be a space of smooth functions and let `W i` be spaces of functions on `G` such that a left
-invariant function of level `J` is in `V` exactly when its component at each `t i` is in `W i`. Then
-`f ↦ (x ↦ f (x, t i))_i` identifies the left invariant functions of level `J` in `V` with the
-families of elements of the `W i`. -/
+Let `J` be open and let `t` represent each double coset exactly once. Let `V` be a space of smooth
+functions and let `W i` be spaces of functions on `G` that are left invariant under the arithmetic
+group of `t i`, such that a left invariant function of level `J` is in `V` exactly when its
+component at each `t i` is in `W i`. Then `f ↦ (x ↦ f (x, t i))_i` identifies the left invariant
+functions of level `J` in `V` with the families of elements of the `W i`. -/
 def classicalEquivRestrict : ↥(V ⊓ leftInvariantLevel I Γ J) ≃ₗ[ℂ] ((i : ι) → W i) where
   toFun f i := ⟨slice I G (t i) f, (hV f f.property.2).1 f.property.1 i⟩
   map_add' f g := funext fun i ↦ Subtype.ext (map_add (slice I G (t i)) f.val g.val)

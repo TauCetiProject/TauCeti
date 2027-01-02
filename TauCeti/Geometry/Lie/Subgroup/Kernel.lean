@@ -155,8 +155,9 @@ theorem isImmersion_of_injective [I.Boundaryless] [I'.Boundaryless] (f : G →�
 end ContinuousMonoidHom
 
 /-- **A continuous representation with discrete kernel has injective differential** at every point.
-Here a representation is a homomorphism `ρ` to the multiplicative monoid of a finite-dimensional
-real algebra, such as an algebra of matrices. Its values are units. -/
+Here a representation is a homomorphism `ρ` from a finite-dimensional real Lie group to the
+multiplicative monoid of a finite-dimensional real algebra, such as an algebra of matrices. Its
+values are units. -/
 theorem MonoidHom.injective_mvfderiv_of_discreteTopology_ker {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {H : Type*} [TopologicalSpace H]
     {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
@@ -167,9 +168,7 @@ theorem MonoidHom.injective_mvfderiv_of_discreteTopology_ker {E : Type*} [Normed
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   let f : G →ₜ* Rˣ := ⟨ρ.toHomUnits, .of_coeHom_comp hρ⟩
   have hf : ⇑ρ = Units.val ∘ f := funext fun x ↦ (ρ.coe_toHomUnits x).symm
-  have hker : f.ker = ρ.ker := by
-    ext x
-    simp [MonoidHom.mem_ker, f]
+  have hker : f.ker = ρ.ker := ρ.ker_toHomUnits
   have : DiscreteTopology f.ker := hker ▸ ‹DiscreteTopology ρ.ker›
   have hfd := TauCeti.Lie.contMDiff_of_continuous_monoidHom (I := I) (I' := 𝓘(ℝ, R)) f f.continuous
   rw [TauCeti.injective_mvfderiv_iff, hf,

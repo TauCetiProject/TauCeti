@@ -33,14 +33,15 @@ algebra annihilates a form exactly when it annihilates all components, by
 ## Main definitions
 
 * `TauCeti.adelicSmoothFunctions.classicalSmoothAutomorphicEquiv`: smooth automorphic forms of level
-  `J` are families of classical smooth automorphic forms.
+  `J` are families of classical smooth automorphic forms, under polynomial reduction for `J`.
 
 ## Main results
 
 * `TauCeti.adelicSmoothFunctions.slice_mem_classicalSmoothAutomorphicForms`: the components of a
   smooth automorphic form.
-* `TauCeti.adelicSmoothFunctions.mem_smoothAutomorphicForms_iff_forall_slice`: a function is a
-  smooth automorphic form exactly when all its components are classical smooth automorphic forms.
+* `TauCeti.adelicSmoothFunctions.mem_smoothAutomorphicForms_iff_forall_slice`: under polynomial
+  reduction for `J`, a left invariant function of level `J` is a smooth automorphic form exactly
+  when all its components are classical smooth automorphic forms.
 * `TauCeti.adelicSmoothFunctions.mem_smoothAutomorphicForms_iff_forall_slice_of_isCompact`: the same
   for a function of any level, if polynomial reduction holds for one compact level.
 * `TauCeti.adelicSmoothFunctions.classicalSmoothAutomorphicEquiv_mul_mul`: a change of

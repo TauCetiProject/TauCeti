@@ -32,7 +32,7 @@ reductive Cartan datum, then the automorphic forms are the `K_∞`-finite smooth
 * `TauCeti.AdelicPoints.AutomorphicData.smoothAutomorphicFormsSubrepresentation`: the action of
   `∏_w G(K_w) × G(𝔸_{K,f})` on it.
 * `TauCeti.AdelicPoints.AutomorphicData.kFiniteEquiv`: its `K_∞`-finite vectors are the automorphic
-  forms.
+  forms, given a reductive Cartan datum with maximal compact subgroup `K_∞`.
 
 ## Main results
 
@@ -41,7 +41,7 @@ reductive Cartan datum, then the automorphic forms are the `K_∞`-finite smooth
 * `TauCeti.AdelicPoints.AutomorphicData.smoothAutomorphicForms_eq`: the space is independent of all
   choices.
 * `AutomorphicData.mem_automorphicForms_iff_mem_smoothAutomorphicForms_and_isGFinite`:
-  automorphic forms are the `K_∞`-finite smooth automorphic forms.
+  automorphic forms are the `K_∞`-finite smooth automorphic forms, given such a datum.
 
 ## References
 
@@ -217,13 +217,15 @@ theorem mem_automorphicForms_iff_mem_smoothAutomorphicForms_and_isGFinite :
   rw [mem_automorphicForms, ← coe_groupHeight, ← hC]
   exact adelicSmoothFunctions.isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite C
 
-/-- Every automorphic form is a smooth automorphic form. -/
+/-- If `∏_w G(K_w)` has a reductive Cartan datum `C` with maximal compact subgroup `K_∞`, every
+automorphic form is a smooth automorphic form. -/
 theorem automorphicForms_le_smoothAutomorphicForms :
     d.automorphicForms ≤ d.smoothAutomorphicForms := fun _ hf ↦
   ((mem_automorphicForms_iff_mem_smoothAutomorphicForms_and_isGFinite C hC).1 hf).1
 
 /-- **The automorphic forms are the `K_∞`-finite vectors of the smooth automorphic forms**, for the
-action of `K_∞` by right translation. The equivalence does not change the underlying function
+action of `K_∞` by right translation, if `∏_w G(K_w)` has a reductive Cartan datum `C` with maximal
+compact subgroup `K_∞`. The equivalence does not change the underlying function
 (`coe_kFiniteEquiv`). -/
 def kFiniteEquiv :
     Representation.gFiniteSubmodule (d.smoothAutomorphicFormsSubrepresentation.toRepresentation.comp

@@ -24,8 +24,10 @@ In particular the hypothesis holds for the height `1 + ‖ρ g‖ + ‖ρ g⁻¹
 
 ## Main results
 
-* `MonoidHom.hasModerateGrowth_adjointContinuousLinearMap`
-* `MonoidHom.hasModerateGrowth_adjointContinuousLinearMap_of_discreteTopology_ker`
+* `MonoidHom.hasModerateGrowth_adjointContinuousLinearMap`: if `ρ` has moderate growth and its
+  differential at the identity is injective, the adjoint representation has moderate growth.
+* `MonoidHom.hasModerateGrowth_adjointContinuousLinearMap_of_discreteTopology_ker`: the same if `ρ`
+  is continuous with discrete kernel and the algebra is finite-dimensional.
 -/
 
 public section
@@ -65,8 +67,10 @@ theorem _root_.MonoidHom.hasModerateGrowth_adjointContinuousLinearMap [LieGroup 
   rw [ρ.mvfderiv_adjointContinuousLinearMap, Pi.smul_apply, norm_smul]
   exact mul_le_mul_of_nonneg_right (Real.le_norm_self C) (norm_nonneg _)
 
-/-- **Moderate growth of the adjoint representation**, for a continuous homomorphism `ρ` with
-discrete kernel from `G` to a finite-dimensional algebra. -/
+/-- **Moderate growth of the adjoint representation, for a discrete kernel.** Let `ρ` be a
+continuous homomorphism with discrete kernel from `G` to a finite-dimensional real algebra. If `ρ`
+has moderate growth for a height `H`, then so has `g ↦ l (Ad g X)`, for every `X` in the Lie algebra
+and every linear map `l` to a normed space. -/
 theorem _root_.MonoidHom.hasModerateGrowth_adjointContinuousLinearMap_of_discreteTopology_ker
     [LieGroup I ∞ G] [FiniteDimensional ℝ R] (ρ : G →* R) (hρ : Continuous ρ)
     [DiscreteTopology ρ.ker] {H : GroupHeight G} (hH : HasModerateGrowth H ρ)
