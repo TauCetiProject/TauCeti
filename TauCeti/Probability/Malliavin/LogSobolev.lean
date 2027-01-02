@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.Probability.Malliavin.Derivative.Basic
 import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Entropy.Convergence
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
@@ -89,17 +90,10 @@ satisfies `Ent(F²) ≤ 2 E‖DF‖²`. -/
 theorem entropy_sq_comp_wVec_le (hW : IsIsonormal W P) {ι : Type*} [Fintype ι]
     [DecidableEq ι] (k : ι → H) {f : EuclideanSpace ℝ ι → ℝ} (hf : f.HasTemperateGrowth) :
     P.entropy (fun ω ↦ f (wVec W k ω) ^ 2) ≤ 2 * ∫ ω, ‖cylinderGrad W k f ω‖ ^ 2 ∂P := by
-  -- An orthonormal basis `e` of the span of the directions.
-  let K := Submodule.span ℝ (Set.range k)
-  have : FiniteDimensional ℝ K := .span_of_finite ℝ (Set.finite_range k)
-  let b := stdOrthonormalBasis ℝ K
-  let e : Fin (Module.finrank ℝ K) → H := fun j ↦ b j
-  have he : Orthonormal ℝ e := b.orthonormal.comp_linearIsometry K.subtypeₗᵢ
-  have hk (i : ι) : ∑ j, ⟪e j, k i⟫ • e j = k i := by
-    simpa [e] using congrArg (Subtype.val : K → H)
-      (b.sum_repr' ⟨k i, Submodule.subset_span ⟨i, rfl⟩⟩)
+  obtain ⟨m, e, he, -, hk⟩ := exists_orthonormal_forall_mem_span_range (𝕜 := ℝ) k
   obtain ⟨A, hAk, hAW⟩ := hW.isLinearRandomField.exists_continuousLinearMap_wVec
-    (e := e) (k := k) (fun i j ↦ ⟪e j, k i⟫) (fun i ↦ (hk i).symm)
+    (e := e) (k := k) (fun i j ↦ ⟪e j, k i⟫)
+    (fun i ↦ (hk (k i) (Submodule.subset_span ⟨i, rfl⟩)).1)
   have h := hW.entropy_sq_comp_wVec_le_of_orthonormal he (hf.comp A.hasTemperateGrowth)
   refine (Measure.entropy_congr_ae P ?_).trans_le (h.trans_eq (congrArg _ (integral_congr_ae ?_)))
   · filter_upwards [hAW] with ω hω

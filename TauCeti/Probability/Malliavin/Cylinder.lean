@@ -269,7 +269,8 @@ theorem IsLinearRandomField.exists_continuousLinearMap_wVec [NormedAddCommGroup 
   classical
   let := Fintype.ofFinite ι
   let A := (Matrix.toEuclideanLin (Matrix.of c)).toContinuousLinearMap
-  have hA (v : EuclideanSpace ℝ κ) (i : ι) : A v i = ∑ j, c i j * v j := rfl
+  have hA (v : EuclideanSpace ℝ κ) (i : ι) : A v i = ∑ j, c i j * v j := by
+    simp [A, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
   refine ⟨A, fun g ↦ ?_, ?_⟩
   · ext i
     rw [hA]
