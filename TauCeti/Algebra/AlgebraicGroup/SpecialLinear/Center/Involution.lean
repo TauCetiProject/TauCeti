@@ -144,6 +144,14 @@ theorem centralInvolution_hom_app_standard :
   exact (isCentralPoint_negOnePoint R).comoduleNatIso_hom_app_eq_smul_id_of_endOfPoint
     (endOfPoint_negOnePoint R)
 
+/-- The central involution acts on the standard representation of `SL₂` by `-1`, as a negative
+identity morphism. -/
+theorem centralInvolution_hom_app_standard_eq_neg_id :
+    (centralInvolution R).hom.app (FGComoduleCat.of (Fin 2 → R)) =
+      -𝟙 (FGComoduleCat.of (Fin 2 → R) :
+        FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)) := by
+  rw [centralInvolution_hom_app_standard, neg_smul, one_smul]
+
 /-- **The central involution acts on `V^⊗n` by `(-1)ⁿ`**, for the standard representation `V` of
 `SL₂`. -/
 @[simp]

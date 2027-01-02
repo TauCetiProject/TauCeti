@@ -64,8 +64,7 @@ at `A = -1`. -/
 theorem superBraiding_standard_hom [Invertible (2 : R)] :
     ((superBraidedCategory R (centralInvolution R).hom
       (centralInvolution_hom_comp_hom R)).braiding V₂ V₂).hom = kauffmanCrossing V₂ (-1 : Rˣ) := by
-  have hz : (centralInvolution R).hom.app V₂ = -𝟙 V₂ := by
-    rw [centralInvolution_hom_app_standard, neg_smul, one_smul]
+  have hz := centralInvolution_hom_app_standard_eq_neg_id R
   rw [superBraidedCategory_braiding_hom, NatTrans.oddScale_eq_smul_id_of_odd _ hz hz,
     braiding_standard_hom, kauffmanCrossing_one, kauffmanCrossing_neg_one, Linear.comp_smul,
     Category.comp_id, neg_one_smul]
