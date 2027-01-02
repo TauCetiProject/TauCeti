@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
@@ -61,6 +62,8 @@ character `χ` gives `c χ = β χ`.
 * `BialgHom.eq_of_isSl2Triple_tangentVector`: a reflection in the normalizer
   determines the semisimple element of an `sl₂`-triple in the weight spaces of `α` and `-α`, over a
   domain in which `2 ≠ 0`.
+* `BialgHom.derivationComp_cocharacter_tangentLinearEquiv_symm_one`: the differential of a
+  cocharacter of `D(X)`.
 
 ## References
 
@@ -290,5 +293,26 @@ theorem eq_of_isSl2Triple_tangentVector {k H : Type u} {X : Type*} [CommRing k] 
   simpa using hχ
 
 end Bracket
+
+section Cocharacter
+
+/-- **The differential of a cocharacter of `D(X)`** at the unit tangent vector of `𝔾ₘ` is the
+tangent vector given by the cocharacter itself, as an additive map on the characters. -/
+theorem derivationComp_cocharacter_tangentLinearEquiv_symm_one {R H X : Type*}
+    [CommRing R] [CommRing H] [Bialgebra R H] [AddCommGroup X]
+    (π : H →ₐc[R] MonoidAlgebra R (Multiplicative X)) (ψ : X →ₗ[ℤ] ℤ) :
+    derivationComp (B := R) (π.cocharacter ψ.toAddMonoidHom.toMultiplicative)
+        (MultiplicativeGroup.tangentLinearEquiv.symm 1) =
+      Derivation.cotangentLinearEquiv (B := R) (tangentVector π (Algebra.linearMap ℤ R ∘ₗ ψ)) := by
+  rw [cotangentLinearEquiv_tangentVector, ← cocharacter_id_comp, derivationComp_comp,
+    LinearMap.comp_apply]
+  congr 1
+  rw [LinearEquiv.eq_symm_apply]
+  ext x
+  rw [DiagonalizableGroup.tangentLinearEquiv_apply,
+    algEquivSelf_derivationComp_cocharacter (x := .ofAdd x) _ _ _ rfl, pairing_def]
+  simp
+
+end Cocharacter
 
 end BialgHom

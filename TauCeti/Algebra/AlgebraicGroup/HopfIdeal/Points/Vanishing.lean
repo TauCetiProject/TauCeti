@@ -51,6 +51,8 @@ topological space.
 * `TauCeti.HopfIdeal.algHom_ext_of_forall_comp_eq` and
   `TauCeti.HopfIdeal.bialgHom_ext_of_forall_mapDomain_eq`: morphisms from the affine group, and
   homomorphisms from it, are determined by their values on a Zariski dense subgroup.
+* `TauCeti.HopfIdeal.exists_bialgHom_toAlgHom_eq`: a morphism from the affine group which is
+  multiplicative on a Zariski dense subgroup is a homomorphism.
 * `TauCeti.HopfIdeal.vanishingIdeal_map_eq_bot_iff_injective`: the image of a Zariski dense subgroup
   under a homomorphism is Zariski dense exactly when the homomorphism is schematically
   dominant, that is, its coordinate map is injective.
@@ -257,6 +259,47 @@ theorem bialgHom_ext_of_forall_mapDomain_eq {S : Subgroup (WithConv (H →ₐ[k]
     (h : ∀ g ∈ S, φ.mapDomain g = ψ.mapDomain g) : φ = ψ := by
   refine BialgHom.coe_toAlgHom_injective (algHom_ext_of_forall_comp_eq hS fun g hg ↦ ?_)
   simpa only [BialgHom.mapDomain_apply] using congrArg ofConv (h g hg)
+
+/-- **A morphism which is multiplicative on a Zariski dense subgroup is a homomorphism.** Let `φ` be
+the coordinate map of a morphism from an affine group to an affine monoid. If its restriction to a
+Zariski dense subgroup of the group of rational points is a homomorphism `F`, then `φ` is the
+coordinate map of a homomorphism. -/
+theorem exists_bialgHom_toAlgHom_eq {S : Subgroup (WithConv (H →ₐ[k] k))}
+    (hS : vanishingIdeal S = ⊥) {A : Type*} [Semiring A] [Bialgebra k A] (φ : A →ₐ[k] H)
+    (F : S →* WithConv (A →ₐ[k] k)) (hF : ∀ g, (F g).ofConv = g.val.ofConv.comp φ) :
+    ∃ ψ : A →ₐc[k] H, (ψ : A →ₐ[k] H) = φ := by
+  have hsep : ∀ x : H, (∀ g : S, g.val.ofConv x = 0) → x = 0 := fun x hx ↦
+    vanishingIdeal_eq_bot_iff.mp hS x fun g hg ↦ hx ⟨g, hg⟩
+  have h1 : (Bialgebra.counitAlgHom k H).comp φ = Bialgebra.counitAlgHom k A := by
+    have h := hF 1
+    rw [map_one] at h
+    exact h.symm
+  have h2 : (Algebra.TensorProduct.map φ φ).comp (Bialgebra.comulAlgHom k A) =
+      (Bialgebra.comulAlgHom k H).comp φ := by
+    refine AlgHom.ext fun a ↦ sub_eq_zero.mp <| tensor_eq_zero_of_forall_productMap_eq_zero
+      (fun g : S ↦ g.val.ofConv) (fun g : S ↦ g.val.ofConv) hsep hsep _ fun g g' ↦ ?_
+    let m := Algebra.TensorProduct.productMap g.val.ofConv g'.val.ofConv
+    have hl : (m.comp (Algebra.TensorProduct.map φ φ)).comp Algebra.TensorProduct.includeLeft =
+        (F g).ofConv := by
+      rw [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft, ← AlgHom.comp_assoc,
+        Algebra.TensorProduct.productMap_left, hF]
+    have hr : (m.comp (Algebra.TensorProduct.map φ φ)).comp Algebra.TensorProduct.includeRight =
+        (F g').ofConv := by
+      rw [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeRight, ← AlgHom.comp_assoc,
+        Algebra.TensorProduct.productMap_right, hF]
+    have hm : m.comp (Bialgebra.comulAlgHom k H) = (g * g').val.ofConv := by
+      refine toConv_injective ?_
+      rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.productMap_left,
+        Algebra.TensorProduct.productMap_right, toConv_ofConv, toConv_ofConv, toConv_ofConv,
+        Subgroup.coe_mul]
+    have h : (m.comp (Algebra.TensorProduct.map φ φ)).comp (Bialgebra.comulAlgHom k A) =
+        (m.comp (Bialgebra.comulAlgHom k H)).comp φ := by
+      refine toConv_injective ?_
+      rw [AlgHom.toConv_comp_comulAlgHom, hl, hr, hm, ← hF, map_mul, toConv_ofConv, toConv_ofConv,
+        toConv_ofConv]
+    rw [map_sub, sub_eq_zero]
+    exact DFunLike.congr_fun h a
+  exact ⟨.ofAlgHom φ h1 h2, AlgHom.ext fun _ ↦ rfl⟩
 
 section Map
 

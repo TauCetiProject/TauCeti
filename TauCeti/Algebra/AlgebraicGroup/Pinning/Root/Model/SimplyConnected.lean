@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SimplyConnected.Basic
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.AbsoluteRootData
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Existence
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsogenyTheorem
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.Semisimple.Isogeny.Source
+import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
+import TauCeti.Algebra.AlgebraicGroup.SimplyConnected.Coroot
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+import TauCeti.LinearAlgebra.RootSystem.DualAction.FundamentalGroup
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Cover
+
+/-!
+# Simply connected split semisimple groups in terms of root data
+
+Let `G` be a semisimple group over a field of characteristic zero, with a split maximal torus and a
+root model for a root datum `P`. This file proves that `G` is simply connected if and only if the
+coroots of `P` span the coweight lattice.
+
+If the coroots span, then every central isogeny onto `G` from a semisimple group is an isomorphism
+by `TauCeti.SplitMaximalTorus.simplyConnected_of_corootSpan_eq_top`. Conversely, the existence
+theorem gives a pinned group `G'` whose root datum is the simply connected cover of `P`, and by the
+isogeny theorem there is a central isogeny `G' → G`. If `G` is simply connected, then `G'` and `G`
+are isomorphic, so they have isomorphic root data, and the coroots of the cover span.
+
+## Main results
+
+* `TauCeti.SplitMaximalTorus.RootModel.simplyConnected_iff_corootSpan_eq_top`: the criterion.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), §21.4 and Chapter 23.
+* T. A. Springer, *Reductive groups*, §2.15.
+-/
+
+public section
+
+open CategoryTheory
+
+namespace TauCeti.SplitMaximalTorus.RootModel
+
+universe u
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X Y} {b : P.Base}
+  {k : Type u} [Field k] [CharZero k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  {r : ℕ}
+
+/-- If a pinned semisimple group is simply connected, then its coroots span the coweight lattice. -/
+private theorem corootSpan_eq_top_of_simplyConnected [Algebra.Smooth k H] {p : Pinning k H r}
+    (M : p.torus.RootModel p.borel b)
+    (hH : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (h : simplyConnectedSemisimpleCommHopfAlgProperty k ⟨FiniteTypeCommHopfAlgCat.of k H, hH⟩) :
+    P.corootSpan ℤ = ⊤ := by
+  classical
+  have := M.finite_index
+  have := M.isReduced
+  have hred := hH.reductive
+  have : Module.Finite ℤ X := .equiv M.characterEquiv.symm
+  have : Module.Finite ℤ Y := .equiv M.cocharacterEquiv.symm
+  have := (M.semisimple_iff_finite_quotient_rootSpan hred).mp hH
+  have := P.finite_quotient_rootSpan_iff_finite_quotient_corootSpan.mp this
+  have := Fintype.ofFinite P.Component
+  -- The morphism to the simply connected cover is injective on weights because `G` is semisimple.
+  let f := b.simplyConnectedCoverHom
+  have hw : Function.Injective f.weightMap := by
+    rw [← LinearMap.ker_eq_bot, b.ker_simplyConnectedCoverHom_weightMap,
+      P.corootKer_eq_bot_of_isTorsion_quotient_corootSpan
+        (isAddTorsion_iff_isTorsion_int.mp isAddTorsion_of_finite)]
+  -- A pinned group with the covering root datum has a central isogeny onto `G`, which is an
+  -- isomorphism by assumption. So the two root data are isomorphic.
+  obtain ⟨H', _, _, p', ⟨M'⟩⟩ := b.simplyConnectedCoverBase.exists_pinning_rootModel k
+  obtain ⟨φ, hφ, -⟩ := M.exists_isCentralIsogeny_of_rootPairingHom M' f
+    (fun i hi ↦ by simpa [f] using hi) hw
+    b.simplyConnectedCoverHom_coweightMap_injective
+  have hH' : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H') :=
+    hH.of_isIsogeny φ hφ.isIsogeny inferInstance
+      p'.reductive.reductiveCommHopfAlgProperty.geometricallyConnected
+  have : IsIso φ := hφ.isIsogeny.isIso_iff_surjective.mpr <|
+    h.surjective (K := ⟨FiniteTypeCommHopfAlgCat.of k H', hH'⟩) ⟨⟨φ⟩⟩ hφ
+  obtain ⟨e⟩ := M.nonempty_equiv_of_baseChange_iso M' hred
+    ((CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure k)).mapIso (asIso φ))
+  have : Subsingleton (_ ⧸ b.simplyConnectedCover.corootSpan ℤ) :=
+    Submodule.Quotient.subsingleton_iff.mpr b.corootSpan_simplyConnectedCover
+  exact Submodule.Quotient.subsingleton_iff.mp e.fundamentalGroupEquiv.toEquiv.subsingleton
+
+/-- **A semisimple group is simply connected exactly when its coroots span the coweight lattice**,
+for a group over a field of characteristic zero with a split maximal torus and a root model. -/
+theorem simplyConnected_iff_corootSpan_eq_top {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
+    (M : T.RootModel B b)
+    (hH : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
+    simplyConnectedSemisimpleCommHopfAlgProperty k ⟨FiniteTypeCommHopfAlgCat.of k H, hH⟩ ↔
+      P.corootSpan ℤ = ⊤ := by
+  have hrefl (i : ι) : ∃ w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective,
+      ∀ x, w (.ofAdd (M.characterEquiv x)) = .ofAdd (M.characterEquiv (P.reflection i x)) := by
+    obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
+    exact ⟨_, (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mpr ⟨g, rfl⟩, hg⟩
+  refine ⟨fun h ↦ ?_, T.simplyConnected_of_corootSpan_eq_top b hH M.characterEquiv
+    (fun i _ ↦ M.root_mem_nontrivialAdjointWeights i) fun i _ ↦ hrefl i⟩
+  have : Algebra.Smooth k H := hH.smooth
+  obtain ⟨p, -, ⟨N⟩⟩ :=
+    T.exists_pinning_rootModel b hH.reductive M.characterEquiv M.range_root_eq hrefl
+  exact N.corootSpan_eq_top_of_simplyConnected hH h
+
+end TauCeti.SplitMaximalTorus.RootModel

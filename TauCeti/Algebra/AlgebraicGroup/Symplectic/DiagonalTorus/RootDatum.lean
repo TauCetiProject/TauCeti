@@ -56,6 +56,8 @@ is exactly the character through which the diagonal torus rescales that subgroup
   coordinates.
 * `TauCeti.Symplectic.diagonalRootDatum_coroot_positiveLong` and its companions: the coroots in
   coordinates, with `TauCeti.Symplectic.diagonalRootDatum_coroot_apply` for all roots at once.
+* `TauCeti.Symplectic.corootSpan_diagonalRootDatum_eq_top`: the coroots span the cocharacter
+  lattice.
 * `TauCeti.Symplectic.diagonalRootDatum_reflection_positiveLong_apply` and its companions: each
   reflection is a signed permutation of the coordinates.
 * `TauCeti.Symplectic.diagonalRootDatum_coreflection_positiveLong_apply` and its companions: each
@@ -455,6 +457,15 @@ theorem diagonalRootDatum_coroot_positiveLong (i : Fin m) :
   rw [diagonalRootDatum_coroot, RootSubgroupIndex.equivTypeCIndex_positiveLong,
     coroot_typeCIndexEquiv_diag, cocharacterEquiv_signedCoweight]
   simp
+
+/-- **The root datum of `Sp₂ₘ` is simply connected**: its coroots span the cocharacter lattice of
+the diagonal torus. -/
+theorem corootSpan_diagonalRootDatum_eq_top (m : ℕ) :
+    (diagonalRootDatum.{u} m).corootSpan ℤ = ⊤ := by
+  classical
+  exact corootSpan_eq_top_of_coroot_eq_single
+    (e := fun i : ULift.{u} (Fin m) ↦ RootSubgroupIndex.positiveLong i.down)
+    fun i ↦ diagonalRootDatum_coroot_positiveLong i.down
 
 /-- The coroot of the long root `-2eᵢ` is `-eᵢ`. -/
 @[simp]

@@ -47,7 +47,10 @@ every central-isogeny coordinate map out of it is surjective.
 * J. S. Milne, *Algebraic Groups* (2017), §21.4.
 * T. A. Springer, *Linear Algebraic Groups*, §9.6.
 
-Simply connected covers and their relation to root data are not constructed here.
+Simply connected covers are not constructed here. In characteristic zero, simple connectivity is
+characterized by the root datum in
+`TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.SimplyConnected` and by the algebraic fundamental
+group in `TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.SimplyConnected`.
 -/
 
 public section

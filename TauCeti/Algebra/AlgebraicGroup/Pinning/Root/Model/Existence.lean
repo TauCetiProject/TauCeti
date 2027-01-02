@@ -41,6 +41,8 @@ root vectors completes the pinning.
 
 ## Main results
 
+* `TauCeti.SplitMaximalTorus.exists_pinning_rootModel`: a based root datum of a given split maximal
+  torus is the based root datum of a pinning with this torus.
 * `RootPairing.Base.exists_pinning_rootModel`: the existence theorem.
 
 ## References
@@ -62,18 +64,19 @@ namespace TauCeti.SplitMaximalTorus.RootModel
 variable {k : Type u} [Field k] [CharZero k] {r : ℕ} {ι Y : Type*} [Finite ι] [AddCommGroup Y]
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
 
-/-- A based root datum on the lattice `ℤ^r` is realized by a pinned reductive group. -/
-private theorem exists_pinning_rootModel_aux (b : P.Base) :
-    ∃ (H : CommHopfAlgCat.{u} k) (_ : Algebra.FiniteType k H) (_ : Algebra.Smooth k H)
-      (p : Pinning k H r),
-      Nonempty (p.torus.RootModel p.borel b) := by
+/-- A based root datum on the character lattice `ℤ^r` of a split maximal torus `T` is realized by a
+pinning with torus `T`. -/
+private theorem exists_pinning_rootModel_of_range_root_eq (b : P.Base) {H : CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H] [Algebra.Smooth k H]
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r)
+    (hroots : Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i))
+    (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
+      (RootPairing.Equiv.reflection P i) ∈
+        BialgHom.weylGroup T.coordinateMap.hom T.surjective) :
+    ∃ p : Pinning k H r, p.torus = T ∧ Nonempty (p.torus.RootModel p.borel b) := by
   have := b.isReduced
-  have := Module.IsReflexive.of_isPerfPair P.toLinearMap.flip
-  have : Module.Finite ℤ Y := .equiv P.toLinearMap.flip.toPerfPair.symm
-  have : Module.Free ℤ Y := inferInstance
-  obtain ⟨H, _, T, -, hH, -, -, hroots, hrefl⟩ :=
-    exists_splitMaximalTorus_lieEquiv k b.chevalleyConstants
-  have : Algebra.Smooth k H := hH.smooth
   have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
   let ψ := P.twoWeylCocharacter b
   let B := Cocharacter.parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)
@@ -98,9 +101,60 @@ private theorem exists_pinning_rootModel_aux (b : P.Base) :
   obtain ⟨p, hpT, hpB⟩ := T.exists_pinning hH hB.isBorelOver hBT
   have M : T.RootModel B b := .ofWeylGroupEq hroots (isSimpleRoot_root_iff_mem_support hpos)
     (BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) hroots hrefl)
-  exact ⟨H, inferInstance, inferInstance, p, ⟨M.copy hpT hpB⟩⟩
+  exact ⟨p, hpT, ⟨M.copy hpT hpB⟩⟩
+
+/-- A based root datum on the lattice `ℤ^r` is realized by a pinned reductive group. -/
+private theorem exists_pinning_rootModel_aux (b : P.Base) :
+    ∃ (H : CommHopfAlgCat.{u} k) (_ : Algebra.FiniteType k H) (_ : Algebra.Smooth k H)
+      (p : Pinning k H r),
+      Nonempty (p.torus.RootModel p.borel b) := by
+  have := b.isReduced
+  have := Module.IsReflexive.of_isPerfPair P.toLinearMap.flip
+  have : Module.Finite ℤ Y := .equiv P.toLinearMap.flip.toPerfPair.symm
+  have : Module.Free ℤ Y := inferInstance
+  obtain ⟨H, _, T, -, hH, -, -, hroots, hrefl⟩ :=
+    exists_splitMaximalTorus_lieEquiv k b.chevalleyConstants
+  have : Algebra.Smooth k H := hH.smooth
+  obtain ⟨p, -, hp⟩ := exists_pinning_rootModel_of_range_root_eq b hH T hroots hrefl
+  exact ⟨H, inferInstance, inferInstance, p, hp⟩
 
 end TauCeti.SplitMaximalTorus.RootModel
+
+/-- **A based root datum of a split maximal torus comes from a pinning.** Let `T` be a split maximal
+torus of a reductive group over a field of characteristic zero, and let `P` be a root datum with a
+base `b`, whose weight lattice is identified with the characters of `T` by `e`. If the roots are the
+nontrivial adjoint weights of `T`, and the reflections are induced by rational points normalizing
+`T`, then `(P, b)` is the based root datum of a pinning with torus `T`. -/
+theorem TauCeti.SplitMaximalTorus.exists_pinning_rootModel {k : Type u} [Field k] [CharZero k]
+    {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
+    {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X Y} (b : P.Base)
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) (e : X ≃ₗ[ℤ] (ULift.{u} (Fin r) →₀ ℤ))
+    (hroot : Set.range (fun i ↦ Multiplicative.ofAdd (e (P.root i))) =
+      Derivation.nontrivialAdjointWeights T.coordinateMap.hom)
+    (hrefl : ∀ i, ∃ w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective,
+      ∀ x, w (.ofAdd (e x)) = .ofAdd (e (P.reflection i x))) :
+    ∃ p : Pinning k H r, p.torus = T ∧ Nonempty (p.torus.RootModel p.borel b) := by
+  let f := P.equivMapDual (.refl ι) e
+  have hroot' : Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
+      Set.range fun i ↦ Multiplicative.ofAdd ((P.mapDual (.refl ι) e).root i) := by
+    simpa only [RootPairing.mapDual_root_apply, Equiv.refl_symm, Equiv.refl_apply] using hroot.symm
+  have : Finite ι :=
+    BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroot'.ge
+  obtain ⟨p, hp, ⟨M⟩⟩ := SplitMaximalTorus.RootModel.exists_pinning_rootModel_of_range_root_eq
+    (b.map f) hH T hroot' fun i ↦ by
+      obtain ⟨w, hw, h⟩ := hrefl i
+      convert hw
+      ext1 χ
+      obtain ⟨x, rfl⟩ : ∃ x, Multiplicative.ofAdd (e x) = χ := ⟨e.symm χ.toAdd, by simp⟩
+      refine Eq.trans ?_ (h x).symm
+      have hx := RootPairing.Equiv.weightEquiv_reflection f i x
+      rw [RootPairing.equivMapDual_weightEquiv, RootPairing.equivMapDual_indexEquiv,
+        Equiv.refl_apply] at hx
+      rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+        ← Multiplicative.ofAdd_smul, RootPairing.Equiv.reflection_smul]
+      exact congrArg Multiplicative.ofAdd hx.symm
+  exact ⟨p, hp, ⟨M.map f.symm (RootPairing.Base.ext (by classical ext; simp [f]))⟩⟩
 
 namespace RootPairing.Base
 

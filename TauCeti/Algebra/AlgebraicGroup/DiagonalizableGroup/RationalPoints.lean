@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PrescribedValues
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
+import TauCeti.RingTheory.LocalRing.Card
 
 /-!
 # Rational points of diagonalizable groups
@@ -26,6 +28,8 @@ For instance, the only rational point of `μ₃` over `ℝ` is the trivial one, 
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.vanishingIdeal_top_eq_bot_iff`: the criterion.
+* `TauCeti.DiagonalizableGroup.vanishingIdeal_top`: the rational points of a split torus over an
+  infinite field are dense.
 -/
 
 public section
@@ -52,5 +56,14 @@ theorem vanishingIdeal_top_eq_bot_iff :
     refine div_eq_one.mp (h _ fun χ ↦ ?_)
     rw [map_div, div_eq_one]
     exact Units.ext (hxy ((Units.coeHom k).comp χ))
+
+/-- **The rational points of a split torus over an infinite field are Zariski dense.** The character
+group `M` is free, of any rank. For `M = ℤ^(σ)` this is `TauCeti.SplitTorus.vanishingIdeal_top`. -/
+-- Not a `simp` lemma, because it would subsume the `simp` lemma for `ℤ^(σ)`.
+theorem vanishingIdeal_top {M : Type*} [AddCommGroup M] [Module.Free ℤ M] [Infinite k] :
+    vanishingIdeal (⊤ : Subgroup (WithConv (MonoidAlgebra k (Multiplicative M) →ₐ[k] k))) = ⊥ := by
+  have : Module.Free ℤ (Additive (Multiplicative M)) := ‹Module.Free ℤ M›
+  exact vanishingIdeal_top_eq_bot_iff.mpr fun x hx ↦
+    eq_one_of_forall_monoidHom_units_apply_eq_one hx
 
 end TauCeti.DiagonalizableGroup
