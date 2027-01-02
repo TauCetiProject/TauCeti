@@ -74,7 +74,7 @@ for `H` has uniform moderate growth for every height `H'` which bounds `H` polyn
 inclusion is continuous. -/
 def inclusion (hΓ : Γ' ≤ Γ) (h : HasModerateGrowth H' H) :
     UniformModerateGrowth I H Γ →L[ℂ] UniformModerateGrowth I H' Γ' :=
-  restrictL LinearMap.id fun J N ↦
+  codRestrictL (toSmooth I H Γ) fun J N ↦
     have ⟨k, hk⟩ := h.exists_rpow_isBigO_pow H.one_le N
     ⟨J, k, UniformGrowthStage.inclusion hΓ le_rfl (by simpa using hk), by simp⟩
 
@@ -132,14 +132,15 @@ theorem congrHeight_symm (h : HasModerateGrowth H' H) (h' : HasModerateGrowth H 
 
 private def reprCLM (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     UniformModerateGrowth I H Γ →L[ℂ] UniformModerateGrowth I H Γ :=
-  restrictL (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions I G D) u)
-    fun J N ↦ ⟨J, N, UniformGrowthStage.representation I H Γ J.toSubgroup N u, by simp⟩
+  codRestrictL (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions I G D) u ∘ₗ
+    toSmooth I H Γ) fun J N ↦
+      ⟨J, N, UniformGrowthStage.representation I H Γ J.toSubgroup N u, by simp⟩
 
 private theorem toSmooth_reprCLM (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (f : UniformModerateGrowth I H Γ) :
     toSmooth I H Γ (reprCLM u f) = UniversalEnvelopingAlgebra.representation ℂ _
-      (adelicSmoothFunctions I G D) u (toSmooth I H Γ f) :=
-  toSmooth_restrictL _ _ f
+      (adelicSmoothFunctions I G D) u (toSmooth I H Γ f) := by
+  simp [reprCLM]
 
 variable (I H Γ) in
 /-- **The derived action**: the enveloping algebra acts on the functions of uniform moderate growth
@@ -186,14 +187,14 @@ variable [ContinuousConstSMul (ConjAct D) D]
 
 private def translateCLM (y : G × D) :
     UniformModerateGrowth I H Γ →L[ℂ] UniformModerateGrowth I H Γ :=
-  restrictL (adelicSmoothFunctions.rightTranslate I G D y) fun J N ↦
+  codRestrictL (adelicSmoothFunctions.rightTranslate I G D y ∘ₗ toSmooth I H Γ) fun J N ↦
     ⟨⟨MulAut.conj y.2 • J.toSubgroup, J.isOpen.smul (ConjAct.toConjAct y.2)⟩, N,
-      UniformGrowthStage.rightTranslate y, UniformGrowthStage.toSmooth_rightTranslate y⟩
+      UniformGrowthStage.rightTranslate y, by simp⟩
 
 private theorem toSmooth_translateCLM (y : G × D) (f : UniformModerateGrowth I H Γ) :
     toSmooth I H Γ (translateCLM y f) =
-      adelicSmoothFunctions.rightTranslate I G D y (toSmooth I H Γ f) :=
-  toSmooth_restrictL _ _ f
+      adelicSmoothFunctions.rightTranslate I G D y (toSmooth I H Γ f) := by
+  simp [translateCLM]
 
 variable (I H Γ) in
 /-- **The action of `G × D` on the functions of uniform moderate growth** by right translation,

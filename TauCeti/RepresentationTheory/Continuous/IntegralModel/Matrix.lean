@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Basic
-public import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Module.Lattice.ValuationRing
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Framed
 import TauCeti.Topology.Algebra.ValuativeRel.Integer
 import TauCeti.Topology.Instances.Matrix
 
@@ -24,13 +24,14 @@ integral model of `ρ` over `O`
 lies in the stabilizer of `Λ` in `V ≃ₗ[E] V` (`TauCeti.GaloisLattice.IntegralModel.toStabilizer`),
 and an `O`-basis `b` of `Λ` of size `n` identifies this stabilizer with `GL_n(O)`
 (`Module.Basis.stabilizerMulEquivGL`). The composite is the matrix form
-`TauCeti.GaloisLattice.IntegralModel.toGL Λ b : Γ →* GL ι O` of `ρ`: the matrix of `ρ g` in the
-basis `b`, which is also a basis of `V` over `E`, has entries in `O`, as has its inverse.
+`Λ.toContinuousRep.toRepresentation.matrixHom b : Γ →* GL ι O` (`Representation.matrixHom`) of the
+action on `Λ`: the matrix of `ρ g` in the basis `b`, which is also a basis of `V` over `E`, has
+entries in `O`, as has its inverse.
 
 When `O` is a topological ring and `Λ` carries its `O`-module topology, the matrix form is
-continuous if inversion on `Γ` is (`TauCeti.GaloisLattice.IntegralModel.continuous_toGL`), or if the
-matrix ring over `O` has open units, as it does when `O` is a topological ring with open units
-(`TauCeti.GaloisLattice.IntegralModel.continuous_toGL_of_isOpenUnits`). This applies
+continuous if inversion on `Γ` is (`TauCeti.ContinuousRep.frame`), or if the matrix ring over `O`
+has open units, as it does when `O` is a topological ring with open units
+(`TauCeti.ContinuousRep.continuous_matrixHom_of_isOpenUnits`). This applies
 to the valuation ring `𝒪[E]` of a field `E` with a valuative topology, for example a nonarchimedean
 local field: its units are open, and the subspace topology on a lattice is its module topology.
 Lattices over `𝒪[E]` are free and integral models exist for compact groups, so a jointly continuous
@@ -41,19 +42,11 @@ of `V`, a continuous homomorphism `Γ → GL_n(𝒪[E])`
 ## Main definitions
 
 * `TauCeti.GaloisLattice.IntegralModel.toStabilizer`: `Γ` acts through the stabilizer of `Λ`.
-* `TauCeti.GaloisLattice.IntegralModel.toGL`: the matrix form `Γ →* GL ι O` in a basis of `Λ`.
 
 ## Main results
 
-* `TauCeti.GaloisLattice.IntegralModel.coe_toGL_apply`: the matrix form is the matrix of the
-  restricted action on `Λ`.
-* `TauCeti.GaloisLattice.IntegralModel.map_toGL_apply`: its image in `GL ι E` is the matrix of
-  `ρ g` in the extended basis of `V`.
-* `TauCeti.GaloisLattice.IntegralModel.continuous_toGL`: if `O` is a topological ring, the
-  lattice has its module topology and inversion on `Γ` is continuous, the matrix form is continuous.
-* `TauCeti.GaloisLattice.IntegralModel.continuous_toGL_of_isOpenUnits`: if `O` is a topological
-  ring, the lattice has its module topology and the matrix ring over `O` has open units, the matrix
-  form is continuous.
+* `TauCeti.GaloisLattice.IntegralModel.map_matrixHom_apply`: the image in `GL ι E` of the matrix
+  form of the action on `Λ` is the matrix of `ρ g` in the extended basis of `V`.
 * `TauCeti.ContinuousRep.exists_basis_continuousMonoidHom_GL`: over a field with a valuative
   topology, a representation of a compact group is a continuous homomorphism to `GL_n(𝒪[E])` in
   some basis.
@@ -103,46 +96,16 @@ theorem stabilizerMulEquiv_toStabilizer (Λ : IntegralModel O ρ) [Module.Free O
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **The matrix form of an integral model.** In an `O`-basis `b` of the lattice of `Λ`, `ρ` is
-a homomorphism `Γ →* GL ι O`, sending `g` to the matrix of `ρ g` restricted to the lattice. -/
-noncomputable def toGL (Λ : IntegralModel O ρ) (b : Basis ι O Λ.lattice) : Γ →* GL ι O :=
-  (b.stabilizerMulEquivGL E).toMonoidHom.comp Λ.toStabilizer
-
-/-- The matrix form sends `g` to the matrix in `b` of the action of `g` on the lattice. -/
-@[simp]
-theorem coe_toGL_apply (Λ : IntegralModel O ρ) (b : Basis ι O Λ.lattice) (g : Γ) :
-    (Λ.toGL b g : Matrix ι ι O) = LinearMap.toMatrix b b (Λ.toContinuousRep g) := by
-  have := Module.Free.of_basis b
-  simp [toGL]
-
-/-- The entries of the matrix form, read in `E`, are those of the matrix of `ρ g` in the
-extended basis of `V`. -/
-theorem map_toGL_apply (Λ : IntegralModel O ρ) (b : Basis ι O Λ.lattice) (g : Γ) :
-    (Λ.toGL b g : Matrix ι ι O).map (algebraMap O E) =
+/-- The entries of the matrix form of an integral model, read in `E`, are those of the matrix of
+`ρ g` in the extended basis of `V`. -/
+theorem map_matrixHom_apply (Λ : IntegralModel O ρ) (b : Basis ι O Λ.lattice) (g : Γ) :
+    (Λ.toContinuousRep.toRepresentation.matrixHom b g : Matrix ι ι O).map (algebraMap O E) =
       LinearMap.toMatrix (b.extendOfIsFullLattice E) (b.extendOfIsFullLattice E) (ρ g) := by
-  rw [toGL, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Basis.map_stabilizerMulEquivGL_apply]
+  have := Module.Free.of_basis b
+  rw [Representation.coe_matrixHom, ContinuousRep.coe_toRepresentation,
+    ← stabilizerMulEquiv_toStabilizer, ← Basis.coe_stabilizerMulEquivGL_apply,
+    Basis.map_stabilizerMulEquivGL_apply]
   exact congrArg (LinearMap.toMatrix _ _) (LinearMap.ext (coe_toStabilizer_apply Λ g))
-
-/-- **The matrix form of an integral model is continuous if inversion on `Γ` is.** If `O` is a
-topological ring, inversion on `Γ` is continuous and the lattice of `Λ` carries its `O`-module
-topology, as it does over the valuation ring of a field with a valuative topology, then
-`g ↦ Λ.toGL b g` is continuous. See `continuous_toGL_of_isOpenUnits` for a version without the
-condition on inversion, under a condition on the matrix ring. -/
-theorem continuous_toGL [ContinuousInv Γ] [TopologicalSpace O] [IsTopologicalSemiring O]
-    (Λ : IntegralModel O ρ) [IsModuleTopology O Λ.lattice] (b : Basis ι O Λ.lattice) :
-    Continuous (Λ.toGL b) :=
-  (MonoidHom.continuous_iff_continuous_val _).2 <| by
-    simpa only [coe_toGL_apply] using Λ.toContinuousRep.continuous_toMatrix b
-
-/-- **The matrix form of an integral model is continuous if the matrix ring has open units**, as it
-does over the valuation ring of a field with a valuative topology. Here `GL ι O` has the topology
-of the matrix entries, so nothing is asked of the inversion of `Γ`. -/
-theorem continuous_toGL_of_isOpenUnits [TopologicalSpace O] [IsTopologicalSemiring O]
-    [IsOpenUnits (Matrix ι ι O)]
-    (Λ : IntegralModel O ρ) [IsModuleTopology O Λ.lattice] (b : Basis ι O Λ.lattice) :
-    Continuous (Λ.toGL b) :=
-  IsOpenUnits.isOpenEmbedding_unitsVal.continuous_iff.2 <| by
-    simpa only [Function.comp_def, coe_toGL_apply] using Λ.toContinuousRep.continuous_toMatrix b
 
 end TauCeti.GaloisLattice.IntegralModel
 
@@ -168,7 +131,7 @@ theorem exists_basis_continuousMonoidHom_GL (ρ : ContinuousRep Γ E V) :
   have := IsLattice.free_of_valuationRing E Λ.lattice
   let b := Module.finBasisOfFinrankEq 𝒪[E] Λ.lattice
     (IsFullLattice.finrank_eq (A := E) (M := Λ.lattice))
-  exact ⟨b.extendOfIsFullLattice E, ⟨Λ.toGL b, Λ.continuous_toGL_of_isOpenUnits b⟩,
-    Λ.map_toGL_apply b⟩
+  exact ⟨b.extendOfIsFullLattice E, ⟨Λ.toContinuousRep.toRepresentation.matrixHom b,
+    Λ.toContinuousRep.continuous_matrixHom_of_isOpenUnits b⟩, Λ.map_matrixHom_apply b⟩
 
 end TauCeti.ContinuousRep

@@ -231,6 +231,24 @@ theorem inner_add_self_of_inner_eq_zero {x y : E} (h : inner A x y = 0) :
 
 end Ring
 
+section RightInner
+
+variable (B E : Type*) [NonUnitalRing B] [StarRing B] [Module ℂ B] [StarModule ℂ B]
+  [PartialOrder B] [Norm Bᵐᵒᵖ] [AddCommGroup E] [Module ℂ E] [SMul Bᵐᵒᵖ E] [Norm E]
+  [TauCeti.PosSemidefCStarModule Bᵐᵒᵖ E]
+
+/-- The `B`-valued inner product of a positive semidefinite right `B`-module as a sesquilinear
+map. -/
+noncomputable def rightInner : E →ₗ⋆[ℂ] E →ₗ[ℂ] B :=
+  (TauCeti.IsPosSemidefCStarModuleAlong.innerₛₗ (NonUnitalStarAlgHom.id ℂ Bᵐᵒᵖ) (E := E)).compr₂ₛₗ
+    (opLinearEquiv ℂ).symm.toLinearMap
+
+@[simp]
+theorem rightInner_apply (x y : E) : rightInner B E x y = unop (inner Bᵐᵒᵖ x y) := by
+  simp [rightInner]
+
+end RightInner
+
 end Algebraic
 
 section NormSeminormed

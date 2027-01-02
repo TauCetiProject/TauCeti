@@ -57,7 +57,9 @@ agree propositionally, without requiring explicit equality transports, and
   `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality_comp`: the unit and
   composition conditions of a strong transformation with identity components;
 * `CategoryTheory.Bicategory.whiskerLeft_whiskerRight_heq`: double whiskering respects
-  equalities of `1`-cells and heterogeneous equality of `2`-cells.
+  equalities of `1`-cells and heterogeneous equality of `2`-cells;
+* `CategoryTheory.Bicategory.pasteThreeSquaresIso`: the pasting of three squares which commute up to
+  isomorphism.
 
 ## References
 
@@ -462,6 +464,35 @@ theorem whiskerLeft_comp_comp_whiskerRight_eq {a b c d : B} {f : a ⟶ b} {g : c
   -- lemma applies by unification.
   subst h₁ h₂
   simp
+
+/-- An isomorphism `e : f ≫ g' ≅ k`, composed with an equality `g = g'` whiskered by `f`, is `e`
+regarded as an isomorphism `f ≫ g ≅ k`. -/
+lemma whiskerLeftIso_eqToIso_trans {a b c : B} (f : a ⟶ b) {g g' : b ⟶ c} (h : g = g') {k : a ⟶ c}
+    {e : f ≫ g' ≅ k} {e' : f ≫ g ≅ k} (he : HEq e e') :
+    whiskerLeftIso f (eqToIso h) ≪≫ e = e' := by
+  subst h
+  obtain rfl := eq_of_heq he
+  ext
+  simp
+
+/-- The pasting of three squares which commute up to isomorphism: the squares `i : v' ≫ q ≅ u ≫ v₁`
+and `j : v₁ ≫ r ≅ r' ≫ v₂` are pasted along `v₁`, and the result with
+`e : π' ≫ b ≅ q ≫ r ≫ w` along `q ≫ r`. -/
+def pasteThreeSquaresIso {V' X' H' V₁ X₁ V₂ X₂ K : B} {v' : V' ⟶ X'} {π' : X' ⟶ H'} {b : H' ⟶ K}
+    {q : X' ⟶ X₁} {r : X₁ ⟶ X₂} {w : X₂ ⟶ K} {u : V' ⟶ V₁} {v₁ : V₁ ⟶ X₁} {r' : V₁ ⟶ V₂}
+    {v₂ : V₂ ⟶ X₂} (e : π' ≫ b ≅ q ≫ r ≫ w) (i : v' ≫ q ≅ u ≫ v₁) (j : v₁ ≫ r ≅ r' ≫ v₂) :
+    (v' ≫ π') ≫ b ≅ u ≫ r' ≫ v₂ ≫ w :=
+  α_ _ _ _ ≪≫ whiskerLeftIso _ e ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso i _ ≪≫ α_ _ _ _ ≪≫
+    whiskerLeftIso _ ((α_ _ _ _).symm ≪≫ whiskerRightIso j w ≪≫ α_ _ _ _)
+
+/-- The 2-cell of `pasteThreeSquaresIso`, as a composite of whiskered 2-cells and associators. -/
+lemma pasteThreeSquaresIso_hom {V' X' H' V₁ X₁ V₂ X₂ K : B} {v' : V' ⟶ X'} {π' : X' ⟶ H'}
+    {b : H' ⟶ K} {q : X' ⟶ X₁} {r : X₁ ⟶ X₂} {w : X₂ ⟶ K} {u : V' ⟶ V₁} {v₁ : V₁ ⟶ X₁}
+    {r' : V₁ ⟶ V₂} {v₂ : V₂ ⟶ X₂} (e : π' ≫ b ≅ q ≫ r ≫ w) (i : v' ≫ q ≅ u ≫ v₁)
+    (j : v₁ ≫ r ≅ r' ≫ v₂) :
+    (pasteThreeSquaresIso e i j).hom = (α_ _ _ _).hom ≫ v' ◁ e.hom ≫ (α_ _ _ _).inv ≫
+      i.hom ▷ (r ≫ w) ≫ (α_ _ _ _).hom ≫ u ◁ ((α_ _ _ _).inv ≫ j.hom ▷ w ≫ (α_ _ _ _).hom) :=
+  (rfl)
 
 /-- If isomorphisms `e₁ : φ ≫ p ≅ ψ ≫ p` and `e₂ : φ ≫ q ≅ ψ ≫ q` are compatible with a `2`-cell
 `γ : p ≫ α ⟶ q ≫ β`, then so are their inverses. -/

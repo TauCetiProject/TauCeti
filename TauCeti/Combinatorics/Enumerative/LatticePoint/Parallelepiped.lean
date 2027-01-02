@@ -201,6 +201,43 @@ theorem mem_ratCombinations_iff_exists_nsmul (hI : I ⊆ Set.Ici 0) :
     simp_rw [div_mul_eq_mul_div, ← sum_div]
     rw [← this, mul_div_cancel_left₀ _ hn']
 
+section Rescaling
+
+variable {κ' : Type*} [Fintype κ'] {β : κ' → ι → ℕ}
+
+/-- Let `I` be closed under multiplication by positive rationals. If each member of `α` is a
+positive rational multiple of the corresponding member of `β` after reindexing by `e`, then every
+combination of `α` with coefficients in `I` is a combination of `β` with coefficients in `I`. -/
+theorem ratCombinations_subset_of_equiv_pos_smul (hI : ∀ x ∈ I, ∀ c : ℚ, 0 < c → x * c ∈ I)
+    (e : κ ≃ κ') {q : κ → ℚ} (hq : ∀ k, 0 < q k)
+    (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
+    ratCombinations I α ⊆ ratCombinations I β := by
+  intro γ hγ
+  obtain ⟨b, hb, hγ⟩ := mem_ratCombinations.1 hγ
+  refine mem_ratCombinations.2 ⟨fun j => b (e.symm j) * q (e.symm j),
+    fun j => hI _ (hb _) _ (hq _), fun i => ?_⟩
+  rw [hγ i]
+  refine Fintype.sum_equiv e (fun k => b k * (α k i : ℚ))
+    (fun j => b (e.symm j) * q (e.symm j) * (β j i : ℚ)) fun k => ?_
+  have hk := congrFun (h k) i
+  simp only [Pi.smul_apply, smul_eq_mul] at hk
+  simp [hk, mul_assoc]
+
+/-- Let `I` be closed under multiplication by positive rationals. If each member of `α` is a
+positive rational multiple of the corresponding member of `β` after reindexing, then `α` and `β`
+have the same combinations with coefficients in `I`. -/
+theorem ratCombinations_eq_of_equiv_pos_smul (hI : ∀ x ∈ I, ∀ c : ℚ, 0 < c → x * c ∈ I)
+    (e : κ ≃ κ') {q : κ → ℚ} (hq : ∀ k, 0 < q k)
+    (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
+    ratCombinations I α = ratCombinations I β := by
+  refine (ratCombinations_subset_of_equiv_pos_smul hI e hq h).antisymm
+    (ratCombinations_subset_of_equiv_pos_smul hI e.symm (q := fun j => (q (e.symm j))⁻¹)
+      (fun j => inv_pos.2 (hq _)) fun j =>
+        (eq_inv_smul_iff₀ (hq (e.symm j)).ne').2
+          (by simpa only [Equiv.apply_symm_apply] using (h (e.symm j)).symm))
+
+end Rescaling
+
 /-! ### The simplicial monoid and its interior -/
 
 /-- The simplicial monoid `M(α)` of a finite family `α` of vectors of natural numbers: the vectors
@@ -256,6 +293,18 @@ omit [Fintype κ] in
 theorem apply_mem_simplicialMonoid (α : κ → ι → ℕ) (k : κ) : α k ∈ simplicialMonoid α :=
   AddSubmonoid.le_nsmulSaturation (AddSubmonoid.subset_closure ⟨k, rfl⟩)
 
+/-- For a finite coordinate type `ι`, the simplicial monoid of the unit vectors `Pi.single k 1`,
+each having `1` in coordinate `k` and `0` elsewhere, is all of `ℕ^ι`. -/
+@[simp]
+theorem simplicialMonoid_single [Finite ι] [DecidableEq ι] :
+    simplicialMonoid (fun k : ι => (Pi.single k (1 : ℕ) : ι → ℕ)) = ⊤ := by
+  have := Fintype.ofFinite ι
+  refine eq_top_iff.2 fun γ _ => ?_
+  refine (mem_simplicialMonoid (α := fun k : ι => (Pi.single k (1 : ℕ) : ι → ℕ))).2
+    ⟨1, Nat.one_pos, γ, ?_⟩
+  ext i
+  simp [Finset.sum_apply, Pi.smul_apply, Pi.single_apply]
+
 omit [Fintype κ] in
 /-- A simplicial monoid contains every vector having a positive multiple in it. -/
 theorem nsmulSaturated_simplicialMonoid (α : κ → ι → ℕ) :
@@ -268,6 +317,57 @@ theorem simplicialMonoid_le_iff {S : AddSubmonoid (ι → ℕ)} (hS : S.NSMulSat
     simplicialMonoid α ≤ S ↔ ∀ k, α k ∈ S := by
   simp only [simplicialMonoid, AddSubmonoid.nsmulSaturation_le_iff_le hS, AddSubmonoid.closure_le,
     Set.range_subset_iff, SetLike.mem_coe]
+
+section Rescaling
+
+variable {κ' : Type*} [Fintype κ'] {β : κ' → ι → ℕ}
+
+omit [Fintype κ] [Fintype κ'] in
+/-- If each member `α k` is a rational multiple of `β (f k)`, for an arbitrary map `f` of indices,
+then the simplicial monoid of `α` is contained in that of `β`. -/
+theorem simplicialMonoid_le_of_smul (f : κ → κ') {q : κ → ℚ}
+    (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (f k) i : ℚ)) :
+    simplicialMonoid α ≤ simplicialMonoid β := by
+  refine (simplicialMonoid_le_iff (nsmulSaturated_simplicialMonoid β)).2 fun k => ?_
+  rcases le_or_gt 0 (q k) with hqk | hqk
+  · have hmem : α k ∈ simplicialMonoid (fun _ : Unit => β (f k)) := by
+      rw [← SetLike.mem_coe, coe_simplicialMonoid]
+      exact mem_ratCombinations.2
+        ⟨fun _ => q k, fun _ => Set.mem_Ici.2 hqk, fun i => by simpa using congrFun (h k) i⟩
+    exact (simplicialMonoid_le_iff (nsmulSaturated_simplicialMonoid β)).2
+      (fun _ => apply_mem_simplicialMonoid β (f k)) hmem
+  · -- A negative multiple of a natural vector is natural only when it is zero.
+    have hα : α k = 0 := by
+      ext i
+      have hi : (α k i : ℚ) = q k * (β (f k) i : ℚ) := by simpa using congrFun (h k) i
+      have hle : (α k i : ℚ) ≤ 0 := by
+        rw [hi]
+        exact mul_nonpos_of_nonpos_of_nonneg hqk.le (Nat.cast_nonneg _)
+      exact_mod_cast le_antisymm hle (Nat.cast_nonneg _)
+    rw [hα]
+    exact (simplicialMonoid β).zero_mem
+
+omit [Fintype κ] [Fintype κ'] in
+/-- A reindexed positive rational rescaling of a family, indexed by any type, has the same
+simplicial monoid. -/
+theorem simplicialMonoid_eq_of_equiv_pos_smul (e : κ ≃ κ') {q : κ → ℚ}
+    (hq : ∀ k, 0 < q k) (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
+    simplicialMonoid α = simplicialMonoid β :=
+  le_antisymm
+    (simplicialMonoid_le_of_smul e h)
+    (simplicialMonoid_le_of_smul e.symm (q := fun j => (q (e.symm j))⁻¹) fun j =>
+      (eq_inv_smul_iff₀ (hq (e.symm j)).ne').2
+        (by simpa only [Equiv.apply_symm_apply] using (h (e.symm j)).symm))
+
+/-- A reindexed positive rational rescaling of a family has the same interior. -/
+theorem simplicialInterior_eq_of_equiv_pos_smul (e : κ ≃ κ') {q : κ → ℚ} (hq : ∀ k, 0 < q k)
+    (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
+    simplicialInterior α = simplicialInterior β := by
+  rw [simplicialInterior_eq_ratCombinations, simplicialInterior_eq_ratCombinations]
+  exact ratCombinations_eq_of_equiv_pos_smul
+    (fun x hx c hc => Set.mem_Ioi.2 (mul_pos (Set.mem_Ioi.1 hx) hc)) e hq h
+
+end Rescaling
 
 /-! ### Half-open parallelepipeds -/
 

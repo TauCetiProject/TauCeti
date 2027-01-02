@@ -31,6 +31,8 @@ the mean: `{f ≤ ∫ f}` may have arbitrarily small measure.
 * `MeasureTheory.Measure.exists_measureReal_lt_le_half`: the same on a probability space, stated
   with strict inequalities: at most half of the mass lies strictly above the median, and at most
   half strictly below it.
+* `MeasureTheory.Measure.exists_measure_Iio_eq_measure_Ioi`: a finite measure on the line that
+  vanishes on points has equal mass on the two sides of some point.
 * `TauCeti.exists_ae_eq_const_of_forall_half_lt_measureReal`: if every measurable set of positive
   mass carries more than half of the mass of a probability measure, every almost everywhere
   measurable real function is almost everywhere constant.
@@ -87,6 +89,8 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
+open Set
+
 /-- A real random variable `f` on a probability space has a median: a value `m` such that at most
 half of the mass lies where `f > m`, and at most half where `f < m`. -/
 theorem exists_measureReal_lt_le_half {Ω : Type*} [MeasurableSpace Ω] (ν : Measure Ω)
@@ -96,6 +100,22 @@ theorem exists_measureReal_lt_le_half {Ω : Type*} [MeasurableSpace Ω] (ν : Me
   exact ⟨(ν.map f).quantile 2⁻¹,
     map_measureReal_apply_of_aemeasurable hf measurableSet_Ioi ▸ h.measureReal_Ioi_le,
     map_measureReal_apply_of_aemeasurable hf measurableSet_Iio ▸ h.measureReal_Iio_le⟩
+
+/-- A finite measure on the line that vanishes on points has equal mass on the two sides of some
+point, a median. For measures with atoms see
+`TauCeti.exists_measure_univ_le_two_mul_measure_setOf_le_and_ge`. -/
+theorem exists_measure_Iio_eq_measure_Ioi (μ : Measure ℝ) [IsFiniteMeasure μ]
+    [NullSingletonClass μ] : ∃ m, μ (Iio m) = μ (Ioi m) := by
+  obtain ⟨m, hle, hge⟩ :=
+    TauCeti.exists_measure_univ_le_two_mul_measure_setOf_le_and_ge (μ := μ) aemeasurable_id
+  simp only [id_eq, Iic_def, Ici_def] at hle hge
+  -- Both open rays from a median have at least half of the mass, and together they have all of it.
+  have hadd : μ (Iio m) + μ (Ioi m) = μ univ := by
+    rw [measure_congr Iio_ae_eq_Iic, ← compl_Iic, measure_add_measure_compl measurableSet_Iic]
+  rw [← measure_congr Iio_ae_eq_Iic, ← hadd, two_mul] at hle
+  rw [← measure_congr Ioi_ae_eq_Ici, ← hadd, two_mul] at hge
+  exact ⟨m, le_antisymm (ENNReal.le_of_add_le_add_right (measure_ne_top μ _) hge)
+    (ENNReal.le_of_add_le_add_left (measure_ne_top μ _) hle)⟩
 
 end MeasureTheory.Measure
 
