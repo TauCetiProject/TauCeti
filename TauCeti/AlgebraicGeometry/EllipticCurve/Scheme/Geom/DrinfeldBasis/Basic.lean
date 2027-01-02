@@ -95,14 +95,23 @@ variable {S : Scheme.{u}} (E : EllipticCurveGeom S) (N : ℕ)
 noncomputable def torsionSection
     (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
     (a : Multiplicative (ZMod N × ZMod N)) : S ⟶ (E.torsion N).X.left :=
-  (E.torsionLift (φ a) (range_le_ker_mulBy φ ⟨a, rfl⟩)).left
+  (E.torsionSections N _ φ (range_le_ker_mulBy φ) a).left
+
+/-- The sections used for full sets of sections are the underlying morphisms of the
+canonical lifted homomorphism into `E[N]`. -/
+-- Not simp: the section-morphism API has its own composition normal forms.
+theorem torsionSection_eq_torsionSections_left
+    (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
+    (a : Multiplicative (ZMod N × ZMod N)) :
+    E.torsionSection N φ a = (E.torsionSections N _ φ (range_le_ker_mulBy φ) a).left :=
+  (rfl)
 
 /-- Composing `torsionSection E N φ a` with `E[N] ⟶ E` recovers `(φ a).left`. -/
 @[reassoc (attr := simp)] theorem torsionSection_torsionι_left
     (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
     (a : Multiplicative (ZMod N × ZMod N)) :
     E.torsionSection N φ a ≫ (E.torsionι N).left = (φ a).left :=
-  congrArg Over.Hom.left (E.torsionLift_torsionι (φ a) _)
+  congrArg Over.Hom.left (E.torsionSections_torsionι N _ φ (range_le_ker_mulBy φ) a)
 
 /-- Each `torsionSection E N φ a` is a section of `E[N] ⟶ S`. -/
 @[reassoc (attr := simp)] theorem torsionSection_hom

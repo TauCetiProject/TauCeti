@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
@@ -220,6 +220,23 @@ theorem torsionPointsMulEquiv_symm_apply_torsionι
     (E.torsionPointsMulEquiv n Z).symm x ≫ E.torsionι n = x := by
   rw [← coe_torsionPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
 
+/-- A homomorphism of points whose values are killed by `[n]`, lifted to the points of
+`E[n]`. The parameter scheme and the source group are arbitrary. -/
+noncomputable def torsionSections {A : Type*} [Group A]
+    (φ : A →* (Z ⟶ Over.mk E.structureMap))
+    (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) Z).ker) :
+    A →* (Z ⟶ (E.torsion n).X) :=
+  GroupScheme.torsionSections E.toCommGrp n Z φ
+    (fun a ↦ (E.comp_mulBy (φ a) n).symm.trans (hφ ⟨a, rfl⟩))
+
+/-- The lifted homomorphism recovers the prescribed points after inclusion into the curve. -/
+@[reassoc (attr := simp)]
+theorem torsionSections_torsionι {A : Type*} [Group A]
+    (φ : A →* (Z ⟶ Over.mk E.structureMap))
+    (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) Z).ker) (a : A) :
+    E.torsionSections n Z φ hφ a ≫ E.torsionι n = φ a := by
+  exact GroupScheme.torsionSections_torsionι E.toCommGrp n Z _ _ a
+
 /-- The only point of `E[n]` with values in `Z` is zero exactly when the only point `x` of `E` with
 values in `Z` and `x ^ n = 1` is zero. -/
 theorem forall_torsion_eq_one_iff :
@@ -335,6 +352,8 @@ theorem subschemeι_comp_mulBy_of_finrank {I : E.carrier.IdealSheafData} {N : �
 
 section BaseChange
 
+open MonoidalCategory
+
 variable {S' : Scheme.{u}} {E} {E' : EllipticCurveGeom S'} {g : E'.carrier ⟶ E.carrier}
   {f : S' ⟶ S} (hg : IsPullback g E'.structureMap E.structureMap f)
   (h0 : E'.zero ≫ g = f ≫ E.zero)
@@ -369,6 +388,34 @@ theorem one_left_torsionMap :
   have h' := congrArg CommaMorphism.left (MonObj.one_comp (X := 𝟙_ (Over S)) (E.torsionι n))
   simp only [Over.comp_left, hom_one_left] at h h'
   simp [reassoc_of% h, h', h0]
+
+variable {n} in
+/-- A homomorphism killed by `[n]` remains killed by `[n]` after base change. -/
+theorem range_le_ker_mulBy_pointsPullback
+    {A : Type*} [Group A] (φ : A →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
+    (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) _).ker) :
+    ((pointsPullback hg h0).comp φ).range ≤
+      (IsMonHom.monoidHom (E'.mulBy n) _).ker := by
+  rintro _ ⟨a, rfl⟩
+  rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, comp_mulBy, MonoidHom.comp_apply,
+    ← map_zpow]
+  have ha : φ a ^ n = 1 := (E.comp_mulBy (φ a) n).symm.trans (hφ ⟨a, rfl⟩)
+  rw [ha, map_one]
+
+variable {n} in
+/-- Lifted torsion sections commute with arbitrary base change. -/
+@[reassoc (attr := simp)]
+theorem torsionSections_pointsPullback_left_comp
+    {A : Type*} [Group A] (φ : A →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
+    (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) _).ker) (a : A) :
+    (E'.torsionSections n _ ((pointsPullback hg h0).comp φ)
+      (range_le_ker_mulBy_pointsPullback hg h0 φ hφ) a).left ≫ torsionMap n hg h0 =
+      f ≫ (E.torsionSections n _ φ hφ a).left := by
+  rw [← cancel_mono (E.torsionι n).left]
+  rw [Category.assoc, torsionMap_torsionι, ← Category.assoc,
+    ← Over.comp_left, torsionSections_torsionι]
+  rw [Category.assoc, ← Over.comp_left, torsionSections_torsionι]
+  exact pointsPullback_left_comp hg h0 _
 
 /-- **The `n`-torsion of a base change square is multiplicative.** The morphism `E'[n] ⟶ E[n]`
 carries the group law of `E'[n]` to that of `E[n]`. -/
