@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import TauCeti.Analysis.CStarAlgebra.Quotient
 public import TauCeti.Topology.ContinuousMap.Bounded.Tendsto
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
-public import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Topology.Order.Compact
 public import TauCeti.Topology.ContinuousMap.Bounded.CompLeft
-import Mathlib.Analysis.CStarAlgebra.Hom
 
 /-!
 # Asymptotic morphisms of C⋆-algebras
@@ -41,6 +38,7 @@ the `⋆`-homomorphisms from `A` into the asymptotic algebra.
   `⋆`-homomorphisms into the asymptotic algebra.
 * `NonUnitalStarAlgHom.toAsymptoticMorphism`, `TauCeti.AsymptoticMorphism.postcomp` and
   `TauCeti.AsymptoticMorphism.precomp`: functoriality.
+* `TauCeti.AsymptoticMorphism.reparam`: reparametrization along a function tending to infinity.
 
 ## References
 
@@ -453,6 +451,48 @@ theorem precomp_precomp {A'' : Type*} [NonUnitalCStarAlgebra A''] (φ : Asymptot
 
 theorem postcomp_precomp (φ : AsymptoticMorphism A B) (g : A' →⋆ₙₐ[ℂ] A) (g' : B →⋆ₙₐ[ℂ] C) :
     (φ.precomp g).postcomp g' = (φ.postcomp g').precomp g := by
+  ext
+  simp
+
+/-- Reparametrization of an asymptotic morphism along `r` tending to infinity. -/
+def reparam (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ)))
+    (hr : Tendsto r atTop atTop) : AsymptoticMorphism A B where
+  toFun t a := φ (r t) a
+  continuous_toFun a := (φ.continuous a).comp r.continuous
+  tendsto_add_toFun a b := (φ.tendsto_add a b).comp hr
+  tendsto_smul_toFun z a := (φ.tendsto_smul z a).comp hr
+  tendsto_mul_toFun a b := (φ.tendsto_mul a b).comp hr
+  tendsto_star_toFun a := (φ.tendsto_star a).comp hr
+
+@[simp]
+theorem reparam_apply (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ)))
+    (hr : Tendsto r atTop atTop) (t : Set.Ici (1 : ℝ)) (a : A) :
+    φ.reparam r hr t a = φ (r t) a := (rfl)
+
+@[simp]
+theorem reparam_id (φ : AsymptoticMorphism A B) :
+    φ.reparam (ContinuousMap.id _) (by simpa only [ContinuousMap.coe_id] using tendsto_id) =
+      φ := by
+  ext
+  simp
+
+theorem reparam_reparam (φ : AsymptoticMorphism A B)
+    (r r' : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ))) (hr : Tendsto r atTop atTop)
+    (hr' : Tendsto r' atTop atTop) :
+    (φ.reparam r hr).reparam r' hr' =
+      φ.reparam (r.comp r') (by simpa only [ContinuousMap.coe_comp] using hr.comp hr') := by
+  ext
+  simp
+
+theorem postcomp_reparam (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ)))
+    (hr : Tendsto r atTop atTop) (g : B →⋆ₙₐ[ℂ] C) :
+    (φ.reparam r hr).postcomp g = (φ.postcomp g).reparam r hr := by
+  ext
+  simp
+
+theorem precomp_reparam (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ)))
+    (hr : Tendsto r atTop atTop) (g : A' →⋆ₙₐ[ℂ] A) :
+    (φ.reparam r hr).precomp g = (φ.precomp g).reparam r hr := by
   ext
   simp
 

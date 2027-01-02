@@ -7,7 +7,6 @@ module
 
 import Mathlib.Topology.UniformSpace.CompactConvergence
 public import Mathlib.Topology.ContinuousMap.Compact
-public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.ContinuousMap.Ordered
 
@@ -48,8 +47,10 @@ of the change of `f`, moves by at most four times that norm.
 Between pseudometric spaces, with compact domain, the continuous maps which have two points at
 distance at most `δ` with images at distance at least `η` form a closed set.
 
-Two criteria for convergence in the supremum norm compare a family of continuous maps on a
-compact space pointwise with other convergent families.
+Two convergence criteria compare a family of continuous maps pointwise with other convergent
+families: one in the supremum norm on compact spaces, and one in the compact-open topology on an
+arbitrary space, for values obtained from a single function at times which tend to its limit filter
+uniformly.
 
 ## Main results
 
@@ -97,12 +98,12 @@ open Metric
 
 namespace ContinuousMap
 
-variable {ι α X Y Z E : Type*} [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Y]
-  [CompactSpace Y] [TopologicalSpace Z] [CompactSpace Z]
+variable {ι α X Y Z E : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
 
 /-- A family in `C(X, E)` whose value at each point is a value of one of two families tending to
 `0`, tends to `0`. -/
-theorem tendsto_zero_of_forall_apply_eq_or [SeminormedAddCommGroup E] {l : Filter ι}
+theorem tendsto_zero_of_forall_apply_eq_or [CompactSpace X] [CompactSpace Y] [CompactSpace Z]
+    [SeminormedAddCommGroup E] {l : Filter ι}
     {F : ι → C(X, E)} {G : ι → C(Y, E)} {H : ι → C(Z, E)}
     (h : ∀ x, (∃ y, ∀ i, F i x = G i y) ∨ ∃ z, ∀ i, F i x = H i z)
     (hG : Tendsto G l (𝓝 0)) (hH : Tendsto H l (𝓝 0)) : Tendsto F l (𝓝 0) := by
@@ -120,9 +121,9 @@ theorem tendsto_zero_of_forall_apply_eq_or [SeminormedAddCommGroup E] {l : Filte
 theorem tendsto_const_of_forall_apply_eq_comp [UniformSpace E] {m : Filter ι} {l : Filter α}
     {d : α → E} {c : E} {τ : ι → X → α} (hτ : Tendsto (Function.uncurry τ) (m ×ˢ ⊤) l)
     {F : ι → C(X, E)} (hF : ∀ i x, F i x = d (τ i x)) (hd : Tendsto d l (𝓝 c)) :
-    Tendsto F m (𝓝 (const X c)) := by
-  rw [ContinuousMap.tendsto_iff_tendstoUniformly]
-  exact tendsto_prod_top_iff.1 ((hd.comp hτ).congr fun p ↦ (hF p.1 p.2).symm)
+    Tendsto F m (𝓝 (const X c)) :=
+  tendsto_of_tendstoLocallyUniformly
+    (tendsto_prod_top_iff.1 ((hd.comp hτ).congr fun p ↦ (hF p.1 p.2).symm)).tendstoLocallyUniformly
 
 end ContinuousMap
 

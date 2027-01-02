@@ -7,11 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.AsymptoticMorphism.Basic
 public import TauCeti.Analysis.CStarAlgebra.Homotopy.Basic
-public import TauCeti.Topology.ContinuousMap.Star
 import TauCeti.Topology.ContinuousMap.Compact
-import Mathlib.Analysis.Convex.Segment
-import Mathlib.Analysis.CStarAlgebra.Hom
-import Mathlib.Topology.Path
 
 /-!
 # Homotopy of asymptotic morphisms
@@ -25,8 +21,7 @@ are homotopic, and reparametrizing an asymptotic morphism does not change its ho
 
 * `TauCeti.AsymptoticMorphism.Homotopic`: homotopy of asymptotic morphisms.
 * `TauCeti.AsymptoticMorphism.Equivalent.homotopic`: equivalent morphisms are homotopic.
-* `TauCeti.AsymptoticMorphism.reparam` and `TauCeti.AsymptoticMorphism.homotopic_reparam`:
-  invariance under reparametrization.
+* `TauCeti.AsymptoticMorphism.homotopic_reparam`: invariance under reparametrization.
 * `TauCeti.AsymptoticMorphism.HomotopyClasses`: the set of homotopy classes.
 
 ## References
@@ -147,48 +142,6 @@ theorem Homotopic.precomp (h : φ.Homotopic ψ) (g : A' →⋆ₙₐ[ℂ] A) :
     (φ.precomp g).Homotopic (ψ.precomp g) := by
   obtain ⟨Φ, h0, h1⟩ := h
   exact ⟨Φ.precomp g, fun t a ↦ by simp [h0], fun t a ↦ by simp [h1]⟩
-
-/-- Reparametrization of an asymptotic morphism along `r` tending to infinity. -/
-def reparam (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ)))
-    (hr : Tendsto r atTop atTop) : AsymptoticMorphism A B where
-  toFun t a := φ (r t) a
-  continuous_toFun a := (φ.continuous a).comp r.continuous
-  tendsto_add_toFun a b := (φ.tendsto_add a b).comp hr
-  tendsto_smul_toFun z a := (φ.tendsto_smul z a).comp hr
-  tendsto_mul_toFun a b := (φ.tendsto_mul a b).comp hr
-  tendsto_star_toFun a := (φ.tendsto_star a).comp hr
-
-@[simp]
-theorem reparam_apply (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ)))
-    (hr : Tendsto r atTop atTop) (t : Set.Ici (1 : ℝ)) (a : A) :
-    φ.reparam r hr t a = φ (r t) a := (rfl)
-
-@[simp]
-theorem reparam_id (φ : AsymptoticMorphism A B) :
-    φ.reparam (ContinuousMap.id _) (by simpa only [ContinuousMap.coe_id] using tendsto_id) =
-      φ := by
-  ext
-  simp
-
-theorem reparam_reparam (φ : AsymptoticMorphism A B)
-    (r r' : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ))) (hr : Tendsto r atTop atTop)
-    (hr' : Tendsto r' atTop atTop) :
-    (φ.reparam r hr).reparam r' hr' =
-      φ.reparam (r.comp r') (by simpa only [ContinuousMap.coe_comp] using hr.comp hr') := by
-  ext
-  simp
-
-theorem postcomp_reparam (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ)))
-    (hr : Tendsto r atTop atTop) (g : B →⋆ₙₐ[ℂ] C) :
-    (φ.reparam r hr).postcomp g = (φ.postcomp g).reparam r hr := by
-  ext
-  simp
-
-theorem precomp_reparam (φ : AsymptoticMorphism A B) (r : C(Set.Ici (1 : ℝ), Set.Ici (1 : ℝ)))
-    (hr : Tendsto r atTop atTop) (g : A' →⋆ₙₐ[ℂ] A) :
-    (φ.reparam r hr).precomp g = (φ.precomp g).reparam r hr := by
-  ext
-  simp
 
 /-- Reparametrizing does not change the homotopy class (Blackadar, Proposition 25.1.5). -/
 theorem homotopic_reparam (φ : AsymptoticMorphism A B)

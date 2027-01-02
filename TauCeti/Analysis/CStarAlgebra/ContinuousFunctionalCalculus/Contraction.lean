@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-import Mathlib.Analysis.CStarAlgebra.Unitization
-import Mathlib.Analysis.Complex.Basic
 
 /-!
 # Contractions in a C⋆-algebra

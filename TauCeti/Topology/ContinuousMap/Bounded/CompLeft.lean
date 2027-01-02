@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.ContinuousMap.Bounded.Star
-public import Mathlib.Algebra.Star.StarAlgHom
 
 /-!
 # Composing bounded continuous functions with maps continuous on a set
