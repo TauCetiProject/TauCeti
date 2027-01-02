@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 
 /-!
@@ -35,6 +36,9 @@ proportional.
 * `TauCeti.exists_eventuallyEq_const_mul_of_isBigO_pow`: if `‖g n‖ ≥ γ` for large `n`, a solution
   that is `O(rⁿ)` with `r ^ 2 < γ` is, for large `n`, a constant multiple of any eventually nonzero
   solution of the same size.
+* `TauCeti.exists_forall_eq_mul_pow_of_isLittleO_pow`: if the coefficients are constant and
+  `‖g‖ ≥ γ > 0`, a nonzero solution with `w n ^ 2 = o(γⁿ)` is a multiple of `rⁿ` for a root `r` of
+  the characteristic polynomial with `‖r‖ ^ 2 < γ`.
 -/
 
 public section
@@ -168,5 +172,53 @@ theorem exists_eventuallyEq_const_mul_of_isBigO_pow {𝕜 : Type*} [NormedField 
   exact exists_eventuallyEq_const_mul_of_casoratian hw₁0 <| eventually_atTop.2 ⟨n₁, fun n hn ↦
     casoratian_eq_zero_of_isLittleO_pow hγ0 (fun n hn ↦ (hn₁ n hn).2.2) (fun n hn ↦ (hn₁ n hn).1)
       (fun n hn ↦ (hn₁ n hn).2.1) hCo hn⟩
+
+/-- **Small solutions with constant coefficients are geometric.** Let `w` be a nonzero solution of
+`w (n + 2) + f * w (n + 1) + g * w n = 0`, where `‖g‖ ≥ γ > 0`. If `w n ^ 2 = o(γ ^ n)`, then
+`w n = w 0 * r ^ n` for a root `r` of the characteristic polynomial `X ^ 2 + f * X + g` with
+`‖r‖ ^ 2 < γ`. -/
+theorem exists_forall_eq_mul_pow_of_isLittleO_pow {𝕜 : Type*} [NormedField 𝕜] {f g : 𝕜} {w : ℕ → 𝕜}
+    {γ : ℝ} (hγ0 : 0 < γ) (hgγ : γ ≤ ‖g‖) (hw : ∀ n, w (n + 2) + f * w (n + 1) + g * w n = 0)
+    (hw0 : w ≠ 0) (hwo : (fun n ↦ w n ^ 2) =o[atTop] fun n ↦ γ ^ n) :
+    ∃ r : 𝕜, ‖r‖ ^ 2 < γ ∧ r ^ 2 + f * r + g = 0 ∧ ∀ n, w n = w 0 * r ^ n := by
+  have hshift {v : ℕ → 𝕜} (hv : v =o[atTop] fun n ↦ γ ^ n) :
+      (fun n ↦ v (n + 1)) =o[atTop] fun n ↦ γ ^ n :=
+    (hv.comp_tendsto (tendsto_add_atTop_nat 1)).trans_isBigO
+      ((isBigO_const_mul_self γ _ _).congr_left fun n ↦ by simp [pow_succ, mul_comm])
+  -- the squares of the two terms of the Casoratian of `w` and its shift are `o((γ ^ n) ^ 2)`
+  have hC₁ : (fun n ↦ w n * w (n + 2)) =o[atTop] fun n ↦ γ ^ n :=
+    .of_pow (((hwo.mul (hshift (hshift hwo))).congr (fun n ↦ (mul_pow _ _ 2).symm)
+      fun n ↦ (sq _).symm)) two_ne_zero
+  have hC₂ : (fun n ↦ w (n + 1) * w (n + 1)) =o[atTop] fun n ↦ γ ^ n :=
+    (hshift hwo).congr_left fun n ↦ sq _
+  -- so the Casoratian vanishes, which determines `w` from `w 0` and `w 1`
+  have hC : w 0 * w 2 - w 1 * w 1 = 0 :=
+    casoratian_eq_zero_of_isLittleO_pow (n₁ := 0) (f := fun _ ↦ f) (g := fun _ ↦ g)
+      (v := fun n ↦ w (n + 1)) hγ0 (fun _ _ ↦ hgγ) (fun n _ ↦ hw n) (fun n _ ↦ hw (n + 1))
+      (hC₁.sub hC₂) le_rfl
+  have h0 : w 0 ≠ 0 := fun h0 ↦ hw0 <| funext fun n ↦ by
+    have h1 : w 1 = 0 := by simpa [h0] using hC
+    induction n using Nat.twoStepInduction with
+    | zero => exact h0
+    | one => exact h1
+    | more n ih ih' => simpa [ih, ih'] using hw n
+  have hroot : (w 1 / w 0) ^ 2 + f * (w 1 / w 0) + g = 0 := by
+    field_simp
+    linear_combination w 0 * hw 0 - hC
+  have hpow (n : ℕ) : w n = w 0 * (w 1 / w 0) ^ n := by
+    induction n using Nat.twoStepInduction with
+    | zero => simp
+    | one => field_simp
+    | more n ih ih' =>
+      linear_combination hw n - f * ih' - g * ih - w 0 * (w 1 / w 0) ^ n * hroot
+  refine ⟨w 1 / w 0, ?_, hroot, hpow⟩
+  by_contra! hr
+  -- otherwise `γ ^ n = O(w n ^ 2)`, against `w n ^ 2 = o(γ ^ n)`
+  have hO : (fun n ↦ γ ^ n) =O[atTop] fun n ↦ w n ^ 2 := by
+    refine .of_bound (‖w 0‖ ^ 2)⁻¹ (.of_forall fun n ↦ ?_)
+    rw [Real.norm_of_nonneg (by positivity), hpow n, mul_pow, norm_mul, norm_pow (w 0),
+      inv_mul_cancel_left₀ (by positivity), ← pow_mul, mul_comm n, pow_mul, norm_pow, norm_pow]
+    exact pow_le_pow_left₀ hγ0.le hr n
+  exact isLittleO_irrefl (.of_forall fun n ↦ (pow_pos hγ0 n).ne') (hO.trans_isLittleO hwo)
 
 end TauCeti
