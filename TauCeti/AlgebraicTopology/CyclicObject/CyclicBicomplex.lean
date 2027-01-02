@@ -26,25 +26,25 @@ This is the form in which `CC` is compared with the cyclic bicomplex of cochains
 
 ## Main definitions
 
-* `TauCeti.PrecyclicObject.bicomplexHorizontal`, `TauCeti.PrecyclicObject.bicomplexVertical`: the
-  differentials of the cyclic bicomplex.
-* `TauCeti.PrecyclicObject.bicomplexι`: the inclusion of the entry in column `p` and row `q` in the
-  term of degree `p + q` of the cyclic complex of the mixed cone.
-* `TauCeti.PrecyclicObject.bicomplexDesc`: the morphism out of a term of the cyclic complex with
-  given restrictions to the rows.
+* `TauCeti.PrecyclicObject.cyclicBicomplexHorizontal`,
+  `TauCeti.PrecyclicObject.cyclicBicomplexVertical`: the differentials of the cyclic bicomplex.
+* `TauCeti.PrecyclicObject.cyclicBicomplexι`: the inclusion of the entry in column `p` and row `q`
+  in the term of degree `p + q` of the cyclic complex of the mixed cone.
+* `TauCeti.PrecyclicObject.cyclicBicomplexDesc`: the morphism out of a term of the cyclic complex
+  with given restrictions to the rows.
 
 ## Main results
 
 * `TauCeti.PrecyclicObject.cyclic_mixedCone_hom_ext`: morphisms out of a term of the cyclic complex
   agree if they agree on the entries of the bicomplex.
-* `TauCeti.PrecyclicObject.bicomplexι_succ_succ_d`,
-  `TauCeti.PrecyclicObject.bicomplexι_zero_succ_d`,
-  `TauCeti.PrecyclicObject.bicomplexι_succ_zero_d`: the differential of the cyclic complex is the
-  sum of the horizontal and the vertical differential.
-* `TauCeti.PrecyclicObject.bicomplexι_add_two_cyclicS_f`,
+* `TauCeti.PrecyclicObject.cyclicBicomplexι_succ_succ_d`,
+  `TauCeti.PrecyclicObject.cyclicBicomplexι_zero_succ_d`,
+  `TauCeti.PrecyclicObject.cyclicBicomplexι_succ_zero_d`: the differential of the cyclic complex is
+  the sum of the horizontal and the vertical differential.
+* `TauCeti.PrecyclicObject.cyclicBicomplexι_add_two_cyclicS_f`,
   `TauCeti.PrecyclicObject.inHochschild_toCyclic_f`, `TauCeti.PrecyclicObject.inBar_toCyclic_f`:
   the maps `S` and `I` on the entries of the bicomplex.
-* `TauCeti.PrecyclicObject.bicomplexι_cyclicMap_mixedConeMap_f`: the inclusions are natural.
+* `TauCeti.PrecyclicObject.cyclicBicomplexι_cyclicMap_mixedConeMap_f`: the inclusions are natural.
 
 ## References
 
@@ -73,30 +73,30 @@ variable (X : PrecyclicObject C) (p q : ℕ)
 
 /-- The horizontal differential of the cyclic bicomplex from column `p + 1` to column `p` of row
 `q`: `1 - T` if `p` is even, and the norm `N` if `p` is odd. -/
-def bicomplexHorizontal : X.obj q ⟶ X.obj q :=
+def cyclicBicomplexHorizontal : X.obj q ⟶ X.obj q :=
   if Even p then (1 - X.cyclicOperator q).asHom else (X.cyclicNorm q).asHom
 
 /-- The vertical differential of the cyclic bicomplex from row `q + 1` to row `q` of column `p`: the
 Hochschild boundary `b` if `p` is even, and `-b'` if `p` is odd. -/
-def bicomplexVertical : X.obj (q + 1) ⟶ X.obj q :=
+def cyclicBicomplexVertical : X.obj (q + 1) ⟶ X.obj q :=
   if Even p then X.hochschildBoundary q else -X.barBoundary q
 
 variable {p}
 
-lemma bicomplexHorizontal_of_even (hp : Even p) :
-    X.bicomplexHorizontal p q = (1 - X.cyclicOperator q).asHom :=
+lemma cyclicBicomplexHorizontal_of_even (hp : Even p) :
+    X.cyclicBicomplexHorizontal p q = (1 - X.cyclicOperator q).asHom :=
   ite_eq_left hp
 
-lemma bicomplexHorizontal_of_odd (hp : Odd p) :
-    X.bicomplexHorizontal p q = (X.cyclicNorm q).asHom :=
+lemma cyclicBicomplexHorizontal_of_odd (hp : Odd p) :
+    X.cyclicBicomplexHorizontal p q = (X.cyclicNorm q).asHom :=
   ite_eq_right (Nat.not_even_iff_odd.2 hp)
 
-lemma bicomplexVertical_of_even (hp : Even p) :
-    X.bicomplexVertical p q = X.hochschildBoundary q :=
+lemma cyclicBicomplexVertical_of_even (hp : Even p) :
+    X.cyclicBicomplexVertical p q = X.hochschildBoundary q :=
   ite_eq_left hp
 
-lemma bicomplexVertical_of_odd (hp : Odd p) :
-    X.bicomplexVertical p q = -X.barBoundary q :=
+lemma cyclicBicomplexVertical_of_odd (hp : Odd p) :
+    X.cyclicBicomplexVertical p q = -X.barBoundary q :=
   ite_eq_right (Nat.not_even_iff_odd.2 hp)
 
 variable {X} {Y : PrecyclicObject C} (f : X ⟶ Y)
@@ -104,20 +104,20 @@ variable {X} {Y : PrecyclicObject C} (f : X ⟶ Y)
 /-- Morphisms of precyclic objects commute with the horizontal differentials of the cyclic
 bicomplexes. -/
 @[reassoc]
-lemma bicomplexHorizontal_naturality (p q : ℕ) :
-    X.bicomplexHorizontal p q ≫ f.app q = f.app q ≫ Y.bicomplexHorizontal p q := by
+lemma cyclicBicomplexHorizontal_naturality (p q : ℕ) :
+    X.cyclicBicomplexHorizontal p q ≫ f.app q = f.app q ≫ Y.cyclicBicomplexHorizontal p q := by
   rcases p.even_or_odd with hp | hp
-  · simp only [bicomplexHorizontal_of_even _ _ hp, Hom.comm_one_sub_cyclicOperator]
-  · simp only [bicomplexHorizontal_of_odd _ _ hp, Hom.comm_cyclicNorm]
+  · simp only [cyclicBicomplexHorizontal_of_even _ _ hp, Hom.comm_one_sub_cyclicOperator]
+  · simp only [cyclicBicomplexHorizontal_of_odd _ _ hp, Hom.comm_cyclicNorm]
 
 /-- Morphisms of precyclic objects commute with the vertical differentials of the cyclic
 bicomplexes. -/
 @[reassoc]
-lemma bicomplexVertical_naturality (p q : ℕ) :
-    X.bicomplexVertical p q ≫ f.app q = f.app (q + 1) ≫ Y.bicomplexVertical p q := by
+lemma cyclicBicomplexVertical_naturality (p q : ℕ) :
+    X.cyclicBicomplexVertical p q ≫ f.app q = f.app (q + 1) ≫ Y.cyclicBicomplexVertical p q := by
   rcases p.even_or_odd with hp | hp
-  · simp only [bicomplexVertical_of_even _ _ hp, Hom.comm_hochschildBoundary]
-  · simp only [bicomplexVertical_of_odd _ _ hp, Preadditive.neg_comp, Preadditive.comp_neg,
+  · simp only [cyclicBicomplexVertical_of_even _ _ hp, Hom.comm_hochschildBoundary]
+  · simp only [cyclicBicomplexVertical_of_odd _ _ hp, Preadditive.neg_comp, Preadditive.comp_neg,
       Hom.comm_barBoundary]
 
 end Differentials
@@ -210,7 +210,7 @@ variable [HasZeroObject C] [HasBinaryBiproducts C] [HasCoproductsOfShape ℕ C]
 
 /-- The inclusion of the entry `X_q` in column `p` and row `q` of the cyclic bicomplex in the term
 of degree `n = p + q` of the cyclic complex of the mixed cone. -/
-noncomputable def bicomplexι (p q : ℕ) (n : ℤ) (h : (p + q : ℤ) = n) :
+noncomputable def cyclicBicomplexι (p q : ℕ) (n : ℤ) (h : (p + q : ℤ) = n) :
     X.obj q ⟶ X.mixedCone.cyclic.X n :=
   if hp : Even p then
     X.inHochschild q ≫ (X.mixedCone.complex.XIsoOfEq (by have := Nat.even_iff.1 hp; omega)).hom ≫
@@ -223,37 +223,37 @@ variable {p i : ℕ}
 
 /-- The entries of the even columns are the summands `X_q` of the terms of degree `q` of the mixed
 cone. -/
-lemma bicomplexι_of_eq_two_mul (hp : p = 2 * i) (q : ℕ) (n : ℤ) (h : (p + q : ℤ) = n) :
-    X.bicomplexι p q n h =
+lemma cyclicBicomplexι_of_eq_two_mul (hp : p = 2 * i) (q : ℕ) (n : ℤ) (h : (p + q : ℤ) = n) :
+    X.cyclicBicomplexι p q n h =
       X.inHochschild q ≫ (X.mixedCone.complex.XIsoOfEq (by omega)).hom ≫
         X.mixedCone.cyclicι n i := by
   obtain rfl : i = p / 2 := by omega
-  rw [bicomplexι, dite_eq_left (Nat.even_iff.2 (by omega))]
+  rw [cyclicBicomplexι, dite_eq_left (Nat.even_iff.2 (by omega))]
 
 /-- The entries of the odd columns are the summands `X_q` of the terms of degree `q + 1` of the
 mixed cone. -/
-lemma bicomplexι_of_eq_two_mul_add_one (hp : p = 2 * i + 1) (q : ℕ) (n : ℤ)
+lemma cyclicBicomplexι_of_eq_two_mul_add_one (hp : p = 2 * i + 1) (q : ℕ) (n : ℤ)
     (h : (p + q : ℤ) = n) :
-    X.bicomplexι p q n h =
+    X.cyclicBicomplexι p q n h =
       X.inBar q ≫ (X.mixedCone.complex.XIsoOfEq (by omega)).hom ≫ X.mixedCone.cyclicι n i := by
   obtain rfl : i = p / 2 := by omega
-  rw [bicomplexι, dite_eq_right (Nat.not_even_iff.2 (by omega))]
+  rw [cyclicBicomplexι, dite_eq_right (Nat.not_even_iff.2 (by omega))]
 
 variable {X} in
 /-- Morphisms out of a term of the cyclic complex of the mixed cone agree if they agree on the
 entries of the cyclic bicomplex. -/
 lemma cyclic_mixedCone_hom_ext {n : ℤ} {Z : C} {f g : X.mixedCone.cyclic.X n ⟶ Z}
     (h : ∀ (p q : ℕ) (hpq : (p + q : ℤ) = n),
-      X.bicomplexι p q n hpq ≫ f = X.bicomplexι p q n hpq ≫ g) : f = g := by
+      X.cyclicBicomplexι p q n hpq ≫ f = X.cyclicBicomplexι p q n hpq ≫ g) : f = g := by
   refine X.mixedCone.cyclic_hom_ext fun i ↦ ?_
   obtain ⟨k, hk⟩ | hi := (le_or_gt 0 (n - 2 * i)).imp_left Int.eq_ofNat_of_zero_le
   · have he := h (2 * i) k (by omega)
-    rw [X.bicomplexι_of_eq_two_mul rfl] at he
+    rw [X.cyclicBicomplexι_of_eq_two_mul rfl] at he
     rw [← cancel_epi (X.mixedCone.complex.XIsoOfEq hk.symm).hom]
     obtain _ | k := k
     · exact X.mixedCone_X_zero_hom_ext (by simpa using he)
     · have ho := h (2 * i + 1) k (by omega)
-      rw [X.bicomplexι_of_eq_two_mul_add_one rfl] at ho
+      rw [X.cyclicBicomplexι_of_eq_two_mul_add_one rfl] at ho
       exact X.mixedCone_X_succ_hom_ext k (by simpa using he) (by simpa using ho)
   · exact (X.isZero_mixedCone_X hi).eq_of_src _ _
 
@@ -262,33 +262,33 @@ lemma cyclic_mixedCone_hom_ext {n : ℤ} {Z : C} {f g : X.mixedCone.cyclic.X n �
 /-- On the entry in column `0` and row `q + 1` of the cyclic bicomplex, the differential of the
 cyclic complex is the vertical differential `b`. -/
 @[reassoc]
-lemma bicomplexι_zero_succ_d (q : ℕ) (n m : ℤ) (h : ((0 : ℕ) + (q + 1 : ℕ) : ℤ) = n)
+lemma cyclicBicomplexι_zero_succ_d (q : ℕ) (n m : ℤ) (h : ((0 : ℕ) + (q + 1 : ℕ) : ℤ) = n)
     (h' : ((0 : ℕ) + q : ℤ) = m) :
-    X.bicomplexι 0 (q + 1) n h ≫ X.mixedCone.cyclic.d n m =
-      X.bicomplexVertical 0 q ≫ X.bicomplexι 0 q m h' := by
+    X.cyclicBicomplexι 0 (q + 1) n h ≫ X.mixedCone.cyclic.d n m =
+      X.cyclicBicomplexVertical 0 q ≫ X.cyclicBicomplexι 0 q m h' := by
   have h0 : 0 = 2 * 0 := (Nat.mul_zero 2).symm
-  rw [X.bicomplexι_of_eq_two_mul h0, X.bicomplexι_of_eq_two_mul h0,
-    bicomplexVertical_of_even _ _ Even.zero]
+  rw [X.cyclicBicomplexι_of_eq_two_mul h0, X.cyclicBicomplexι_of_eq_two_mul h0,
+    cyclicBicomplexVertical_of_even _ _ Even.zero]
   simpa using X.inHochschild_d_of_eq_assoc q (k := m - 2 * (0 : ℕ)) (by omega)
     (X.mixedCone.cyclicι m 0)
 
 /-- On the entry in column `p + 1` and row `0` of the cyclic bicomplex, the differential of the
 cyclic complex is the horizontal differential. -/
 @[reassoc]
-lemma bicomplexι_succ_zero_d (p : ℕ) (n m : ℤ) (h : ((p + 1 : ℕ) + (0 : ℕ) : ℤ) = n)
+lemma cyclicBicomplexι_succ_zero_d (p : ℕ) (n m : ℤ) (h : ((p + 1 : ℕ) + (0 : ℕ) : ℤ) = n)
     (h' : (p + (0 : ℕ) : ℤ) = m) :
-    X.bicomplexι (p + 1) 0 n h ≫ X.mixedCone.cyclic.d n m =
-      X.bicomplexHorizontal p 0 ≫ X.bicomplexι p 0 m h' := by
+    X.cyclicBicomplexι (p + 1) 0 n h ≫ X.mixedCone.cyclic.d n m =
+      X.cyclicBicomplexHorizontal p 0 ≫ X.cyclicBicomplexι p 0 m h' := by
   obtain ⟨i, rfl | rfl⟩ := p.even_or_odd'
-  · rw [bicomplexHorizontal_of_even _ _ (even_two_mul i), X.bicomplexι_of_eq_two_mul rfl,
-      X.bicomplexι_of_eq_two_mul_add_one rfl]
+  · rw [cyclicBicomplexHorizontal_of_even _ _ (even_two_mul i),
+      X.cyclicBicomplexι_of_eq_two_mul rfl, X.cyclicBicomplexι_of_eq_two_mul_add_one rfl]
     have hd := X.inBar_zero_d_of_eq_assoc (k := m - 2 * i) (by omega) (X.mixedCone.cyclicι m i)
     obtain _ | i := i
     · simpa using hd
     · simpa [inBar_zero_B_assoc] using hd
-  · rw [bicomplexHorizontal_of_odd _ _ (odd_two_mul_add_one i),
-      X.bicomplexι_of_eq_two_mul_add_one rfl,
-      X.bicomplexι_of_eq_two_mul (i := i + 1) (by omega)]
+  · rw [cyclicBicomplexHorizontal_of_odd _ _ (odd_two_mul_add_one i),
+      X.cyclicBicomplexι_of_eq_two_mul_add_one rfl,
+      X.cyclicBicomplexι_of_eq_two_mul (i := i + 1) (by omega)]
     have hz : IsZero (X.mixedCone.complex.X (m - 2 * (i + 1))) := X.isZero_mixedCone_X (by omega)
     have hB := X.inHochschild_B_of_eq_assoc 0 (k := m - 2 * i) (by omega)
       (X.mixedCone.cyclicι m i)
@@ -297,25 +297,25 @@ lemma bicomplexι_succ_zero_d (p : ℕ) (n m : ℤ) (h : ((p + 1 : ℕ) + (0 : �
 /-- On the entry in column `p + 1` and row `q + 1` of the cyclic bicomplex, the differential of the
 cyclic complex is the sum of the horizontal and the vertical differential. -/
 @[reassoc]
-lemma bicomplexι_succ_succ_d (p q : ℕ) (n m : ℤ) (h : ((p + 1 : ℕ) + (q + 1 : ℕ) : ℤ) = n)
+lemma cyclicBicomplexι_succ_succ_d (p q : ℕ) (n m : ℤ) (h : ((p + 1 : ℕ) + (q + 1 : ℕ) : ℤ) = n)
     (h₁ : (p + (q + 1 : ℕ) : ℤ) = m) (h₂ : ((p + 1 : ℕ) + q : ℤ) = m) :
-    X.bicomplexι (p + 1) (q + 1) n h ≫ X.mixedCone.cyclic.d n m =
-      X.bicomplexHorizontal p (q + 1) ≫ X.bicomplexι p (q + 1) m h₁ +
-        X.bicomplexVertical (p + 1) q ≫ X.bicomplexι (p + 1) q m h₂ := by
+    X.cyclicBicomplexι (p + 1) (q + 1) n h ≫ X.mixedCone.cyclic.d n m =
+      X.cyclicBicomplexHorizontal p (q + 1) ≫ X.cyclicBicomplexι p (q + 1) m h₁ +
+        X.cyclicBicomplexVertical (p + 1) q ≫ X.cyclicBicomplexι (p + 1) q m h₂ := by
   obtain ⟨i, rfl | rfl⟩ := p.even_or_odd'
-  · rw [bicomplexHorizontal_of_even _ _ (even_two_mul i),
-      bicomplexVertical_of_odd _ _ (odd_two_mul_add_one i),
-      X.bicomplexι_of_eq_two_mul rfl, X.bicomplexι_of_eq_two_mul_add_one rfl,
-      X.bicomplexι_of_eq_two_mul_add_one rfl]
+  · rw [cyclicBicomplexHorizontal_of_even _ _ (even_two_mul i),
+      cyclicBicomplexVertical_of_odd _ _ (odd_two_mul_add_one i),
+      X.cyclicBicomplexι_of_eq_two_mul rfl, X.cyclicBicomplexι_of_eq_two_mul_add_one rfl,
+      X.cyclicBicomplexι_of_eq_two_mul_add_one rfl]
     have hd := X.inBar_succ_d_of_eq_assoc q (k := m - 2 * i) (by omega) (X.mixedCone.cyclicι m i)
     obtain _ | i := i
     · simpa [Preadditive.sub_comp, sub_eq_add_neg] using hd
     · simpa [Preadditive.sub_comp, sub_eq_add_neg, inBar_succ_B_assoc] using hd
   · have hi : 2 * i + 1 + 1 = 2 * (i + 1) := by omega
-    rw [bicomplexHorizontal_of_odd _ _ (odd_two_mul_add_one i),
-      bicomplexVertical_of_even _ _ (hi ▸ even_two_mul (i + 1)),
-      X.bicomplexι_of_eq_two_mul_add_one rfl, X.bicomplexι_of_eq_two_mul hi,
-      X.bicomplexι_of_eq_two_mul hi]
+    rw [cyclicBicomplexHorizontal_of_odd _ _ (odd_two_mul_add_one i),
+      cyclicBicomplexVertical_of_even _ _ (hi ▸ even_two_mul (i + 1)),
+      X.cyclicBicomplexι_of_eq_two_mul_add_one rfl, X.cyclicBicomplexι_of_eq_two_mul hi,
+      X.cyclicBicomplexι_of_eq_two_mul hi]
     have hB := X.inHochschild_B_of_eq_assoc (q + 1) (k := m - 2 * i) (by omega)
       (X.mixedCone.cyclicι m i)
     have hd := X.inHochschild_d_of_eq_assoc q (k := m - 2 * (i + 1 : ℕ)) (by omega)
@@ -329,30 +329,31 @@ variable {Z : C} (φ : ∀ q, X.obj q ⟶ Z)
 
 /-- The morphism out of the term of degree `n` of the cyclic complex of the mixed cone which is
 `φ q` on the entry in column `p` and row `q` of the cyclic bicomplex, whenever `p + q = n`. -/
-noncomputable def bicomplexDesc (n : ℤ) : X.mixedCone.cyclic.X n ⟶ Z :=
+noncomputable def cyclicBicomplexDesc (n : ℤ) : X.mixedCone.cyclic.X n ⟶ Z :=
   X.mixedCone.cyclicDesc n fun i ↦ X.mixedConeDesc φ (n - 2 * i)
 
-/-- On an entry in row `q` of the cyclic bicomplex, `bicomplexDesc φ` is `φ q`. -/
+/-- On an entry in row `q` of the cyclic bicomplex, `cyclicBicomplexDesc φ` is `φ q`. -/
 @[reassoc (attr := simp)]
-lemma bicomplexι_bicomplexDesc (p q : ℕ) (n : ℤ) (h : (p + q : ℤ) = n) :
-    X.bicomplexι p q n h ≫ X.bicomplexDesc φ n = φ q := by
+lemma cyclicBicomplexι_cyclicBicomplexDesc (p q : ℕ) (n : ℤ) (h : (p + q : ℤ) = n) :
+    X.cyclicBicomplexι p q n h ≫ X.cyclicBicomplexDesc φ n = φ q := by
   obtain ⟨i, rfl | rfl⟩ := p.even_or_odd'
-  · rw [X.bicomplexι_of_eq_two_mul rfl, bicomplexDesc, Category.assoc, Category.assoc,
+  · rw [X.cyclicBicomplexι_of_eq_two_mul rfl, cyclicBicomplexDesc, Category.assoc, Category.assoc,
       MixedComplex.cyclicι_cyclicDesc, XIsoOfEq_hom_mixedConeDesc, inHochschild_mixedConeDesc]
-  · rw [X.bicomplexι_of_eq_two_mul_add_one rfl, bicomplexDesc, Category.assoc, Category.assoc,
-      MixedComplex.cyclicι_cyclicDesc, XIsoOfEq_hom_mixedConeDesc, inBar_mixedConeDesc]
+  · rw [X.cyclicBicomplexι_of_eq_two_mul_add_one rfl, cyclicBicomplexDesc, Category.assoc,
+      Category.assoc, MixedComplex.cyclicι_cyclicDesc, XIsoOfEq_hom_mixedConeDesc,
+      inBar_mixedConeDesc]
 
 variable {X} in
 /-- The map of cyclic complexes induced by a morphism `f` of precyclic objects applies `f` to each
 entry of the cyclic bicomplex. -/
 @[reassoc (attr := simp)]
-lemma bicomplexι_cyclicMap_mixedConeMap_f {Y : PrecyclicObject C} (f : X ⟶ Y) (p q : ℕ) (n : ℤ)
-    (h : (p + q : ℤ) = n) :
-    X.bicomplexι p q n h ≫ (MixedComplex.cyclicMap (mixedConeMap f)).f n =
-      f.app q ≫ Y.bicomplexι p q n h := by
+lemma cyclicBicomplexι_cyclicMap_mixedConeMap_f {Y : PrecyclicObject C} (f : X ⟶ Y) (p q : ℕ)
+    (n : ℤ) (h : (p + q : ℤ) = n) :
+    X.cyclicBicomplexι p q n h ≫ (MixedComplex.cyclicMap (mixedConeMap f)).f n =
+      f.app q ≫ Y.cyclicBicomplexι p q n h := by
   obtain ⟨i, rfl | rfl⟩ := p.even_or_odd'
-  · simp [bicomplexι_of_eq_two_mul _ rfl, ← HomologicalComplex.XIsoOfEq_hom_naturality_assoc]
-  · simp [bicomplexι_of_eq_two_mul_add_one _ rfl,
+  · simp [cyclicBicomplexι_of_eq_two_mul _ rfl, ← HomologicalComplex.XIsoOfEq_hom_naturality_assoc]
+  · simp [cyclicBicomplexι_of_eq_two_mul_add_one _ rfl,
       ← HomologicalComplex.XIsoOfEq_hom_naturality_assoc]
 
 /-! ### The maps `S` and `I` of Connes' sequence -/
@@ -360,65 +361,69 @@ lemma bicomplexι_cyclicMap_mixedConeMap_f {Y : PrecyclicObject C} (f : X ⟶ Y)
 /-- The map `S` of Connes' sequence moves the entry in column `p + 2` of the cyclic bicomplex to
 column `p`. -/
 @[reassoc (attr := simp)]
-lemma bicomplexι_add_two_cyclicS_f (p q : ℕ) (n : ℤ) (h : ((p + 2 : ℕ) + q : ℤ) = n) :
-    X.bicomplexι (p + 2) q n h ≫ X.mixedCone.cyclicS.f n =
-      X.bicomplexι p q (n - 2) (by omega) := by
+lemma cyclicBicomplexι_add_two_cyclicS_f (p q : ℕ) (n : ℤ) (h : ((p + 2 : ℕ) + q : ℤ) = n) :
+    X.cyclicBicomplexι (p + 2) q n h ≫ X.mixedCone.cyclicS.f n =
+      X.cyclicBicomplexι p q (n - 2) (by omega) := by
   obtain ⟨i, rfl | rfl⟩ := p.even_or_odd'
-  · rw [X.bicomplexι_of_eq_two_mul (i := i + 1) (by omega), X.bicomplexι_of_eq_two_mul rfl]
+  · rw [X.cyclicBicomplexι_of_eq_two_mul (i := i + 1) (by omega),
+      X.cyclicBicomplexι_of_eq_two_mul rfl]
     simp
-  · rw [X.bicomplexι_of_eq_two_mul_add_one (i := i + 1) (by omega),
-      X.bicomplexι_of_eq_two_mul_add_one rfl]
+  · rw [X.cyclicBicomplexι_of_eq_two_mul_add_one (i := i + 1) (by omega),
+      X.cyclicBicomplexι_of_eq_two_mul_add_one rfl]
     simp
 
 /-- The map `S` of Connes' sequence vanishes on the first two columns of the cyclic bicomplex. -/
 @[reassoc]
-lemma bicomplexι_cyclicS_f_of_lt_two {p : ℕ} (hp : p < 2) (q : ℕ) (n : ℤ) (h : (p + q : ℤ) = n) :
-    X.bicomplexι p q n h ≫ X.mixedCone.cyclicS.f n = 0 := by
+lemma cyclicBicomplexι_cyclicS_f_of_lt_two {p : ℕ} (hp : p < 2) (q : ℕ) (n : ℤ)
+    (h : (p + q : ℤ) = n) :
+    X.cyclicBicomplexι p q n h ≫ X.mixedCone.cyclicS.f n = 0 := by
   obtain ⟨i, rfl | rfl⟩ := p.even_or_odd' <;> obtain rfl : i = 0 := by omega
-  · rw [X.bicomplexι_of_eq_two_mul rfl]
+  · rw [X.cyclicBicomplexι_of_eq_two_mul rfl]
     simp
-  · rw [X.bicomplexι_of_eq_two_mul_add_one rfl]
+  · rw [X.cyclicBicomplexι_of_eq_two_mul_add_one rfl]
     simp
 
 /-- The map `I` of Connes' sequence includes the summand `X_n` of the term of degree `n` of the
 mixed cone as column `0` of the cyclic bicomplex. -/
 @[reassoc]
 lemma inHochschild_toCyclic_f (n : ℕ) :
-    X.inHochschild n ≫ X.mixedCone.toCyclic.f n = X.bicomplexι 0 n n (by simp) := by
-  rw [X.bicomplexι_of_eq_two_mul (i := 0) (by omega), MixedComplex.toCyclic_f]
+    X.inHochschild n ≫ X.mixedCone.toCyclic.f n = X.cyclicBicomplexι 0 n n (by simp) := by
+  rw [X.cyclicBicomplexι_of_eq_two_mul (i := 0) (by omega), MixedComplex.toCyclic_f]
 
 /-- The map `I` of Connes' sequence includes the summand `X_n` of the term of degree `n + 1` of the
 mixed cone as column `1` of the cyclic bicomplex. -/
 @[reassoc]
 lemma inBar_toCyclic_f (n : ℕ) :
-    X.inBar n ≫ X.mixedCone.toCyclic.f (n + 1) = X.bicomplexι 1 n (n + 1) (by simp; ring) := by
-  rw [X.bicomplexι_of_eq_two_mul_add_one (i := 0) (by omega), MixedComplex.toCyclic_f]
+    X.inBar n ≫ X.mixedCone.toCyclic.f (n + 1) =
+      X.cyclicBicomplexι 1 n (n + 1) (by simp; ring) := by
+  rw [X.cyclicBicomplexι_of_eq_two_mul_add_one (i := 0) (by omega), MixedComplex.toCyclic_f]
 
 /-- The projection of `CC` to its first two columns is the inclusion of `X_n` in the mixed cone on
 column `0`. -/
 @[reassoc (attr := simp)]
-lemma bicomplexι_zero_cyclicπZero (n : ℕ) :
-    X.bicomplexι 0 n n (by simp) ≫ X.mixedCone.cyclicπZero n = X.inHochschild n := by
+lemma cyclicBicomplexι_zero_cyclicπZero (n : ℕ) :
+    X.cyclicBicomplexι 0 n n (by simp) ≫ X.mixedCone.cyclicπZero n = X.inHochschild n := by
   rw [← inHochschild_toCyclic_f, Category.assoc, MixedComplex.toCyclic_f_cyclicπZero,
     Category.comp_id]
 
 /-- The projection of `CC` to its first two columns is the inclusion of `X_n` in the mixed cone on
 column `1`. -/
 @[reassoc (attr := simp)]
-lemma bicomplexι_one_cyclicπZero (n : ℕ) :
-    X.bicomplexι 1 n (n + 1) (by simp; ring) ≫ X.mixedCone.cyclicπZero (n + 1) = X.inBar n := by
+lemma cyclicBicomplexι_one_cyclicπZero (n : ℕ) :
+    X.cyclicBicomplexι 1 n (n + 1) (by simp; ring) ≫ X.mixedCone.cyclicπZero (n + 1) =
+      X.inBar n := by
   rw [← inBar_toCyclic_f, Category.assoc, MixedComplex.toCyclic_f_cyclicπZero]
   -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
   exact Category.comp_id _
 
 /-- The projection of `CC` to its first two columns vanishes on the other columns. -/
 @[reassoc (attr := simp)]
-lemma bicomplexι_add_two_cyclicπZero (p q : ℕ) (n : ℤ) (h : ((p + 2 : ℕ) + q : ℤ) = n) :
-    X.bicomplexι (p + 2) q n h ≫ X.mixedCone.cyclicπZero n = 0 := by
+lemma cyclicBicomplexι_add_two_cyclicπZero (p q : ℕ) (n : ℤ) (h : ((p + 2 : ℕ) + q : ℤ) = n) :
+    X.cyclicBicomplexι (p + 2) q n h ≫ X.mixedCone.cyclicπZero n = 0 := by
   obtain ⟨i, rfl | rfl⟩ := p.even_or_odd'
-  · rw [X.bicomplexι_of_eq_two_mul (i := i + 1) (by omega)]
+  · rw [X.cyclicBicomplexι_of_eq_two_mul (i := i + 1) (by omega)]
     simp
-  · rw [X.bicomplexι_of_eq_two_mul_add_one (i := i + 1) (by omega)]
+  · rw [X.cyclicBicomplexι_of_eq_two_mul_add_one (i := i + 1) (by omega)]
     simp
 
 end PrecyclicObject

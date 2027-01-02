@@ -60,7 +60,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits PiTensorProduct HomologicalComplex
-open ComplexShape (embeddingUpNat embeddingDownNatDownInt embeddingDownNatDownInt_f)
+open ComplexShape (embeddingUpNat)
 
 namespace TauCeti
 
@@ -118,20 +118,6 @@ theorem cyclicEvaluation_bijective [Injective M] {m : ℕ} {n : ℤ} (h : (m : �
     Function.Bijective (cyclicEvaluation R A M h) :=
   (ChainComplex.kronecker_bijective n).comp (LinearEquiv.bijective _)
 
-/-- The map `S` of the cyclic complex is the transpose of the periodicity map on total cochains. -/
-@[reassoc]
-lemma cyclicS_f_totalDesc {m : ℕ} {n : ℤ} (h : (m : ℤ) = n - 2) (x : cyclicTotalCochains R A M m) :
-    (precyclicBar R A).mixedCone.cyclicS.f n ≫ totalDesc R A M h x =
-      totalDesc R A M (m := m + 2) (by omega) (cyclicTotalPeriodicity R A M m x) := by
-  refine PrecyclicObject.cyclic_mixedCone_hom_ext fun p q hpq ↦ ?_
-  rw [bicomplexι_totalDesc, coe_cyclicTotalPeriodicity_apply]
-  obtain hp | ⟨p, rfl⟩ := (lt_or_ge p 2).imp_right Nat.exists_eq_add_of_le'
-  · rw [PrecyclicObject.bicomplexι_cyclicS_f_of_lt_two_assoc _ hp, zero_comp,
-      coe_cyclicTotalCochains_apply_of_lt x (by omega), map_zero]
-  · rw [PrecyclicObject.bicomplexι_add_two_cyclicS_f_assoc]
-    -- The term of degree `n` of `CC[2]` is by definition that of degree `n - 2` of `CC`.
-    exact bicomplexι_totalDesc h x p q _
-
 /-- **Evaluation is compatible with `S`**: the map `S : H^m(Tot) → H^(m+2)(Tot)` is the transpose of
 `S : HC_(m+2)(A) → HC_m(A)`. -/
 theorem cyclicHomologyS_cyclicEvaluation {m : ℕ} {n : ℤ} (h : (m : ℤ) = n - 2)
@@ -157,24 +143,6 @@ variable {B : Type v} [NonUnitalRing B] [Module R B] [IsScalarTower R B B] [SMul
   {g : ∀ q : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin (q + 1) ↦ B) M →ₗ[R]
     MultilinearMap (RingHom.id R) (fun _ : Fin (q + 1) ↦ A) M}
 
-/-- Maps of cochains which are the transposes of the components of a morphism of precyclic bar
-constructions commute with the horizontal differentials of the cyclic bicomplexes. -/
-lemma apply_cyclicBicomplexHorizontal (hf : ∀ q φ, f.app q ≫ desc φ = desc (g q φ)) (p q : ℕ)
-    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (q + 1) ↦ B) M) :
-    g q (cyclicBicomplexHorizontal R B M p q φ) = cyclicBicomplexHorizontal R A M p q (g q φ) :=
-  desc.injective <| by
-    rw [← hf, ← bicomplexHorizontal_comp_desc, ← bicomplexHorizontal_comp_desc, ← hf,
-      PrecyclicObject.bicomplexHorizontal_naturality_assoc]
-
-/-- Maps of cochains which are the transposes of the components of a morphism of precyclic bar
-constructions commute with the vertical differentials of the cyclic bicomplexes. -/
-lemma apply_cyclicBicomplexVertical (hf : ∀ q φ, f.app q ≫ desc φ = desc (g q φ)) (p q : ℕ)
-    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (q + 1) ↦ B) M) :
-    g (q + 1) (cyclicBicomplexVertical R B M p q φ) = cyclicBicomplexVertical R A M p q (g q φ) :=
-  desc.injective <| by
-    rw [← hf, ← bicomplexVertical_comp_desc, ← bicomplexVertical_comp_desc, ← hf,
-      PrecyclicObject.bicomplexVertical_naturality_assoc]
-
 /-- **Naturality of the evaluation pairing.** For a morphism `f` of precyclic bar constructions and
 its transpose `g` on cochains, the map induced by `g` on `H^m(Tot)` is the transpose of the map
 induced by `f` on cyclic homology. A homomorphism of nonunital algebras gives the morphism
@@ -187,13 +155,12 @@ theorem cyclicEvaluation_naturality (hf : ∀ q φ, f.app q ≫ desc φ = desc (
       cyclicEvaluation R A M h (cyclicTotalHomologyMapRows g (apply_cyclicBicomplexHorizontal hf)
         (apply_cyclicBicomplexVertical hf) m c) := by
   obtain ⟨x, rfl⟩ := cyclicTotalHomologyMk_surjective m c
-  rw [← cancel_epi ((precyclicBar R A).mixedCone.cyclic.homologyπ n),
-    cyclicTotalHomologyMapRows_cyclicTotalHomologyMk,
-    homologyπ_cyclicEvaluation_cyclicTotalHomologyMk, homologyπ_naturality_assoc,
-    homologyπ_cyclicEvaluation_cyclicTotalHomologyMk, cyclesMap_i_assoc]
-  congr 1
-  refine PrecyclicObject.cyclic_mixedCone_hom_ext fun p q hpq ↦ ?_
-  simp [hf]
+  have hx : (MixedComplex.cyclicMap (PrecyclicObject.mixedConeMap f)).f n ≫
+      totalDesc R B M h x.val = totalDesc R A M h (cyclicTotalCochainsMapRows g m x.val) := by
+    refine PrecyclicObject.cyclic_mixedCone_hom_ext fun p q hpq ↦ ?_
+    simp [hf]
+  rw [← cancel_epi ((precyclicBar R A).mixedCone.cyclic.homologyπ n)]
+  simp [hx]
 
 end Naturality
 
@@ -248,13 +215,9 @@ theorem hochschildHomologyToMixedCone_cyclicEvaluation {m : ℕ} {n : ℤ} (h : 
   subst h
   obtain ⟨x, rfl⟩ := cyclicTotalHomologyMk_surjective m c
   rw [← cancel_epi ((precyclicBar R A).hochschildComplex.homologyπ m),
-    homologyMap_cyclicTotalComplexToHochschild_cyclicTotalHomologyMk,
-    homologyπ_hochschildEvaluation_mk,
-    PrecyclicObject.homologyπ_hochschildHomologyToMixedCone_assoc, homologyπ_naturality_assoc,
-    homologyπ_cyclicEvaluation_cyclicTotalHomologyMk, cyclesMap_i_assoc, cyclesMap_i_assoc,
-    extendCyclesIso_inv_iCycles_assoc, PrecyclicObject.hochschildToMixedCone_f,
-    Category.assoc, PrecyclicObject.inHochschild_toCyclic_f_assoc, Iso.inv_hom_id_assoc,
-    bicomplexι_totalDesc]
+    homologyMap_cyclicTotalComplexToHochschild_cyclicTotalHomologyMk]
+  simp [-MixedComplex.toCyclic_f, PrecyclicObject.homologyπ_hochschildHomologyToMixedCone_assoc,
+    PrecyclicObject.hochschildToMixedCone_f, PrecyclicObject.inHochschild_toCyclic_f_assoc]
 
 end NonUnital
 
@@ -263,42 +226,6 @@ end NonUnital
 section Unital
 
 variable {R : Type u} [CommRing R] {A : Type v} [Ring A] [Algebra R A] {M : ModuleCat.{max u v} R}
-
-/-- The cyclic cochain `B φ` in column zero of the bicomplex is the transpose of the operator `B` of
-the mixed cone on the column of `u ^ 0`, followed by the retraction onto the Hochschild complex. -/
-lemma cyclicπZero_B_mixedConeToHochschild_f_desc {m : ℕ} {n k : ℤ} (h : (m : ℤ) = n)
-    (h' : ((m + 1 : ℕ) : ℤ) = k)
-    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (m + 2) ↦ A) M) :
-    (precyclicBar R A).mixedCone.cyclicπZero n ≫ (precyclicBar R A).mixedCone.B n k ≫
-        (PrecyclicObject.mixedConeToHochschild (barContraction R A)).f k ≫
-          ((precyclicBar R A).hochschildComplex.extendXIso embeddingDownNatDownInt
-            ((embeddingDownNatDownInt_f (m + 1)).trans h')).hom ≫ desc φ =
-      totalDesc R A M h (cyclicCochainsToTotal R A M m
-        ⟨connesB R A M m φ, connesB_mem_cyclicCochains φ⟩) := by
-  subst h h'
-  refine PrecyclicObject.cyclic_mixedCone_hom_ext fun p q hpq ↦ ?_
-  rw [bicomplexι_totalDesc, coe_cyclicCochainsToTotal_apply]
-  rcases p with _ | _ | p
-  · obtain rfl : q = m := by omega
-    rw [PrecyclicObject.bicomplexι_zero_cyclicπZero_assoc, Pi.single_eq_same, ← connesB_desc]
-    have hB := (precyclicBar R A).inHochschild_B_assoc q
-      ((PrecyclicObject.mixedConeToHochschild (barContraction R A)).f (q + 1) ≫
-        ((precyclicBar R A).hochschildComplex.extendXIso embeddingDownNatDownInt
-          (embeddingDownNatDownInt_f (q + 1))).hom ≫ desc φ)
-    rw [PrecyclicObject.inBar_mixedConeToHochschild_f_assoc] at hB
-    -- The casts `((q + 1 : ℕ) : ℤ)` and `(q : ℤ) + 1` agree by definition.
-    refine hB.trans ?_
-    simp
-  · obtain rfl : m = q + 1 := by omega
-    have hB := (precyclicBar R A).inBar_B_assoc q (q + 1 + 1)
-      ((PrecyclicObject.mixedConeToHochschild (barContraction R A)).f (q + 1 + 1) ≫
-        ((precyclicBar R A).hochschildComplex.extendXIso embeddingDownNatDownInt
-          (embeddingDownNatDownInt_f (q + 1 + 1))).hom ≫ desc φ)
-    rw [Pi.single_eq_of_ne (by omega), map_zero]
-    -- The casts `((q + 1 : ℕ) : ℤ)` and `(q : ℤ) + 1` agree by definition.
-    exact ((precyclicBar R A).bicomplexι_one_cyclicπZero_assoc q _).trans (hB.trans zero_comp)
-  · rw [PrecyclicObject.bicomplexι_add_two_cyclicπZero_assoc, zero_comp,
-      Pi.single_eq_of_ne (by omega), map_zero]
 
 /-- **Evaluation is compatible with `B`**: for a unital algebra, the map
 `B : HH^(m+1)(A, Hom_R(A, M)) → H^m(Tot)` is the transpose of `B : HC_m(A) → HH_(m+1)(A)`, the
@@ -311,16 +238,13 @@ theorem cyclicHomologyB_hochschildEvaluation {m : ℕ} {n : ℤ} (h : (m : ℤ) 
           hochschildEvaluation R A M (m + 1) c =
       cyclicEvaluation R A M h (cyclicTotalHomologyConnesB R A M m c) := by
   obtain ⟨φ, rfl⟩ := hochschildCohomology.mk_surjective R A M (m + 1) c
-  let X := (precyclicBar R A).mixedCone
-  have hB := X.liftCycles_homologyπ_cyclicHomologyB (X.cyclic.iCycles (n - 2)) (by simp)
+  have hB := (precyclicBar R A).mixedCone.liftCycles_homologyπ_cyclicHomologyB
+    ((precyclicBar R A).mixedCone.cyclic.iCycles (n - 2)) (by simp)
   rw [liftCycles_iCycles, Category.id_comp] at hB
-  rw [← cancel_epi (X.cyclic.homologyπ (n - 2)), reassoc_of% hB, cyclicTotalHomologyConnesB_mk,
-    homologyπ_cyclicEvaluation_cyclicTotalHomologyMk, PrecyclicObject.mixedConeHomologyIso_hom,
-    Category.assoc, homologyπ_naturality_assoc, homologyπ_extendHomologyIso_hom_assoc,
-    homologyπ_hochschildEvaluation_mk, extendCyclesIso_hom_iCycles_assoc, cyclesMap_i_assoc,
-    liftCycles_i_assoc]
-  simp only [Category.assoc]
-  exact congrArg (_ ≫ ·) (cyclicπZero_B_mixedConeToHochschild_f_desc h (by omega) φ.val)
+  rw [← cancel_epi ((precyclicBar R A).mixedCone.cyclic.homologyπ (n - 2)), reassoc_of% hB,
+    cyclicTotalHomologyConnesB_mk]
+  simp [PrecyclicObject.mixedConeHomologyIso_hom,
+    ← cyclicπZero_B_mixedConeToHochschild_f_desc h (k := n - 1) (by omega) φ.val]
 
 end Unital
 
