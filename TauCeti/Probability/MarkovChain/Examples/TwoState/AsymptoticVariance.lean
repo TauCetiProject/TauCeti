@@ -21,7 +21,8 @@ asymptotic variance is the variance of the Gaussian limit of the normalized cent
 that limit variance for the two-state chain.
 
 * `TauCeti.Probability.det_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix`: the
-  matrix `1 - P + Π` has determinant `a + b`, so it is invertible exactly when `a + b ≠ 0`
+  matrix `1 - P + Π` has determinant `a + b` for every probability measure `π`, so it is
+  invertible exactly when `a + b ≠ 0`
   (`TauCeti.Probability.isUnit_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix_iff`),
   that is, unless the chain is the identity. This includes the reducible chains with one of `a`,
   `b` zero, which have a unique invariant law.
@@ -66,20 +67,23 @@ theorem twoStateChain_transitionMatrix_mulVec_true (g : Bool → ℝ) :
   simp [Kernel.transitionMatrix_mulVec_apply]
   ring
 
-/-- The matrix `1 - P + Π` of the two-state chain and its equilibrium law has determinant
-`a + b`. -/
-theorem det_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix :
-    (1 - (twoStateChain a b).transitionMatrix +
-      (twoStateEquilibrium a b).stationaryMatrix).det = a + b := by
+/-- The matrix `1 - P + Π` of the two-state chain and any probability measure `π`, invariant or
+not, has determinant `a + b`. -/
+theorem det_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix {π : Measure Bool}
+    [IsProbabilityMeasure π] :
+    (1 - (twoStateChain a b).transitionMatrix + π.stationaryMatrix).det = a + b := by
+  have hπ : π.real {false} = 1 - π.real {true} := by
+    rw [measureReal_singleton_false, probReal_univ]
   rw [← Matrix.det_reindex_self finTwoEquiv.symm, Matrix.det_fin_two]
-  simp [finTwoEquiv]
+  simp [finTwoEquiv, hπ]
   ring
 
-/-- The matrix `1 - P + Π` of the two-state chain and its equilibrium law is invertible exactly
-when `a + b ≠ 0`, that is, unless the chain is the identity. -/
-theorem isUnit_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix_iff :
-    IsUnit (1 - (twoStateChain a b).transitionMatrix +
-      (twoStateEquilibrium a b).stationaryMatrix) ↔ (a : ℝ) + b ≠ 0 := by
+/-- The matrix `1 - P + Π` of the two-state chain and any probability measure `π`, invariant or
+not, is invertible exactly when `a + b ≠ 0`, that is, unless the chain is the identity. -/
+theorem isUnit_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix_iff {π : Measure Bool}
+    [IsProbabilityMeasure π] :
+    IsUnit (1 - (twoStateChain a b).transitionMatrix + π.stationaryMatrix) ↔
+      (a : ℝ) + b ≠ 0 := by
   rw [Matrix.isUnit_iff_isUnit_det, det_one_sub_transitionMatrix_twoStateChain_add_stationaryMatrix,
     isUnit_iff_ne_zero]
 

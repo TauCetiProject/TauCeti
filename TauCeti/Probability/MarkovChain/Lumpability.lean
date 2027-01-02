@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import TauCeti.LinearAlgebra.Charpoly.Quotient
+public import TauCeti.Probability.Kernel.ClosedClass.Basic
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.Kernel.Reachability
 public import TauCeti.Probability.MarkovChain.DirichletForm
@@ -47,6 +48,9 @@ that, for every initial probability measure `ν`, the image path `n ↦ f (X n)`
   `ProbabilityTheory.Kernel.IsLumping.isIrreducible`: on a countable target space with measurable
   singletons, a lumping along a measurable map `f` preserves invariance, reversibility, and (when
   `f` is surjective) irreducibility.
+* `ProbabilityTheory.Kernel.IsLumping.isClosedSet_range`,
+  `ProbabilityTheory.Kernel.IsLumping.surjective_of_isIrreducible`: on a countable target space the
+  lumped chain does not leave the range of `f`, so if it is irreducible, `f` is surjective.
 * `ProbabilityTheory.Kernel.IsLumping.dirichletForm_comp`: on finite spaces, a lumping of a finite
   kernel along `g` preserves the Dirichlet form of the functions `f ∘ g`.
 * `ProbabilityTheory.Kernel.IsLumping.charpoly_dvd`: for a finite kernel lumped along a surjective
@@ -209,6 +213,29 @@ theorem IsLumping.isIrreducible {κ : Kernel S S} {f : S → T} {κ' : Kernel T 
   hirr.count_map_of_map_apply hf (h.map_apply hf) hsurj
 
 end Inheritance
+
+section Range
+
+variable {S T : Type*} [MeasurableSpace S] [MeasurableSpace T] [Countable T]
+  {κ : Kernel S S} {f : S → T} {κ' : Kernel T T}
+
+/-- On a countable target space, the range of a map `f` along which a chain lumps is closed for the
+lumped chain: no mass leaves it in one step. -/
+theorem IsLumping.isClosedSet_range (h : κ.IsLumping f κ') : κ'.IsClosedSet (Set.range f) := by
+  rw [isClosedSet_def, Set.forall_mem_range]
+  intro x
+  refine (measure_null_iff_singleton (Set.to_countable _)).2 fun t ht ↦ ?_
+  rw [← h x t, Set.preimage_singleton_eq_empty.2 ht, measure_empty]
+
+/-- On a nonempty state space, a map `f` along which a chain lumps onto an irreducible chain is
+surjective. So for an irreducible chain the surjectivity in
+`ProbabilityTheory.Kernel.IsLumping.isIrreducible` is necessary as well as sufficient. -/
+theorem IsLumping.surjective_of_isIrreducible [Nonempty S] [MeasurableSingletonClass T]
+    (h : κ.IsLumping f κ') (hirr : κ'.IsIrreducible Measure.count) : Function.Surjective f :=
+  fun t ↦ h.isClosedSet_range.mem_of_reaches (Set.to_countable _).measurableSet
+    (Set.mem_range_self (Classical.arbitrary S)) (isIrreducible_count_iff_forall_reaches.1 hirr _ t)
+
+end Range
 
 /-- On finite spaces with measurable singletons, if `κ'` is a lumping of a finite kernel `κ` along
 `g`, the Dirichlet form of `f ∘ g` for `κ` and a finite measure `π` is that of `f` for `κ'` and the
