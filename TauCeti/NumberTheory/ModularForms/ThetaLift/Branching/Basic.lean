@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.OfColCounts
 public import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Columns
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
 import Mathlib.Tactic.Ring
+import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 
 /-!
 # The branching exponent of a definite theta-lift chain
@@ -20,6 +21,36 @@ For a chain of `m + 1` lifts, the resulting interlacing pair has branching expon
 `a - (m + 1) * g`, where `a` counts the extra height-one columns and `g` is the half-gap
 between lift weights. This exponent determines the power of the level generator in the
 restriction map.
+
+The definite weights are the Young diagrams of their column counts twisted by the determinant
+shift of the last lift.
+
+## Main definitions
+
+* `TauCeti.ThetaLift.definiteTopWeight`, `TauCeti.ThetaLift.definiteBottomWeight`: the weights
+  at the top of the chain and after branching.
+* `TauCeti.ThetaLift.definiteBranchExponent`: the branching exponent.
+* `TauCeti.ThetaLift.definiteTopDiagram`, `TauCeti.ThetaLift.definiteBottomDiagram`: the Young
+  diagrams of the definite weights.
+* `TauCeti.ThetaLift.definiteShift`: the determinant shift of the last lift.
+* `TauCeti.ThetaLift.branchingCellBound`: an explicit bound for the cells counted in the norm
+  bound of a branching map.
+
+## Main results
+
+* `TauCeti.ThetaLift.interlaces_definiteTopWeight_definiteBottomWeight`: the weights interlace if
+  the kept column counts are at most the top column counts at every positive height below the top
+  rank.
+* `TauCeti.ThetaLift.definiteBranchExponent_eq`: the branching exponent is `a - (m + 1) * g` if
+  `0 < k`, `0 < step`, `step ≤ g` and `k / 2 + g ≤ κ₁`.
+* `TauCeti.ThetaLift.definiteTopWeight_eq_rowLen_definiteTopDiagram` (and the bottom analogue):
+  the definite weights are their diagrams twisted by the shift.
+* `TauCeti.ThetaLift.rowLen_definiteBottomDiagram_eq_dropRows`: the rows of the bottom diagram
+  split into the shifted rows of the shortened columns and the rows of the kept columns.
+* `TauCeti.ThetaLift.definiteColumnCount_of_lt`,
+  `TauCeti.ThetaLift.branchColumnCount_definite_le`: vanishing and bounds of the column counts.
+* `TauCeti.ThetaLift.sum_card_filter_cells_definiteBottomDiagram_le`: the cells of the bottom
+  diagrams in columns of height `k ≤ h < N` are at most `TauCeti.ThetaLift.branchingCellBound`.
 
 ## Provenance
 
@@ -312,5 +343,166 @@ theorem rowLen_liftDiagram_succ_eq_definiteTopWeight {k step j g : ℕ}
   simp [definiteColumnCount_def, hi, Nat.sub_add_cancel hstep.le,
     sum_add_distrib, sum_ite_eq', mem_Ioo, hstep, Nat.cast_ite]
   split_ifs <;> omega
+
+/-! ## The Young diagrams of the definite weights -/
+
+/-- The Young diagram of the top weight of a chain of `m + 1` definite theta lifts: it has the
+definite column counts of `definiteTopWeight` as columns of height `h` below the top rank. -/
+def definiteTopDiagram (k step m a g κ₁ : ℕ) : YoungDiagram :=
+  YoungDiagram.ofColCounts (k + (m + 1) * (2 * step) - 1 + 1)
+    (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
+
+/-- The top diagram is the diagram of the definite column counts of `definiteTopWeight`. -/
+theorem definiteTopDiagram_def (k step m a g κ₁ : ℕ) :
+    definiteTopDiagram k step m a g κ₁ =
+      YoungDiagram.ofColCounts (k + (m + 1) * (2 * step) - 1 + 1)
+        (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))) := (rfl)
+
+/-- The Young diagram of the bottom weight: it has the kept and shortened column counts of
+`definiteBottomWeight` as columns of height `h` below the corank-one rank. -/
+def definiteBottomDiagram (k step m a g κ₁ : ℕ) : YoungDiagram :=
+  YoungDiagram.ofColCounts (k + (m + 1) * (2 * step) - 1)
+    (branchColumnCount
+      (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
+      (definiteColumnCount k step (m + 1) 0 (g - step) (g - step)))
+
+/-- The bottom diagram is the diagram of the kept and shortened column counts of
+`definiteBottomWeight`. -/
+theorem definiteBottomDiagram_def (k step m a g κ₁ : ℕ) :
+    definiteBottomDiagram k step m a g κ₁ =
+      YoungDiagram.ofColCounts (k + (m + 1) * (2 * step) - 1)
+        (branchColumnCount
+          (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
+          (definiteColumnCount k step (m + 1) 0 (g - step) (g - step))) := (rfl)
+
+/-- The row `i` of the top diagram counts the top columns of height above `i`. -/
+@[simp]
+theorem rowLen_definiteTopDiagram (k step m a g κ₁ i : ℕ) :
+    (definiteTopDiagram k step m a g κ₁).rowLen i =
+      ∑ h ∈ Ioo i (k + (m + 1) * (2 * step) - 1 + 1),
+        definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)) h := by
+  rw [definiteTopDiagram_def, YoungDiagram.rowLen_ofColCounts]
+
+/-- The row `i` of the bottom diagram counts the kept and shortened columns of height above `i`. -/
+@[simp]
+theorem rowLen_definiteBottomDiagram (k step m a g κ₁ i : ℕ) :
+    (definiteBottomDiagram k step m a g κ₁).rowLen i =
+      ∑ h ∈ Ioo i (k + (m + 1) * (2 * step) - 1),
+        branchColumnCount
+          (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
+          (definiteColumnCount k step (m + 1) 0 (g - step) (g - step)) h := by
+  rw [definiteBottomDiagram_def, YoungDiagram.rowLen_ofColCounts]
+
+/-- The top weight with determinant shift `e` is the top diagram twisted by `e`. -/
+theorem definiteTopWeight_eq_rowLen_definiteTopDiagram (k step m a g κ₁ : ℕ) (e : ℤ)
+    (i : Fin (k + (m + 1) * (2 * step) - 1 + 1)) :
+    definiteTopWeight k step m a g κ₁ e i = (definiteTopDiagram k step m a g κ₁).rowLen i + e := by
+  rw [definiteTopWeight_apply, columnHighestWeight_eq_rowLen_ofColCounts, definiteTopDiagram_def]
+
+/-- The bottom weight with determinant shift `e` is the bottom diagram twisted by `e`. -/
+theorem definiteBottomWeight_eq_rowLen_definiteBottomDiagram (k step m a g κ₁ : ℕ) (e : ℤ)
+    (i : Fin (k + (m + 1) * (2 * step) - 1)) :
+    definiteBottomWeight k step m a g κ₁ e i =
+      (definiteBottomDiagram k step m a g κ₁).rowLen i + e := by
+  rw [definiteBottomWeight_apply, columnHighestWeight_eq_rowLen_ofColCounts,
+    definiteBottomDiagram_def]
+
+/-- The determinant shift of the last of `m + 1` definite lifts: the floor of half the rank
+`k + 2 m step` before the lift minus the last lift weight `κ₁ + 2 m g`. -/
+def definiteShift (k step m g κ₁ : ℕ) : ℤ :=
+  (k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))
+
+/-- The determinant shift is `⌊k / 2⌋ + m step - (κ₁ + 2 m g)`: the floor of half the old rank
+minus the last lift weight. -/
+theorem definiteShift_def (k step m g κ₁ : ℕ) :
+    definiteShift k step m g κ₁ =
+      (k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ))) := (rfl)
+
+/-- Below the initial rank, a definite column count consists only of the `a` extra height-one
+columns. -/
+theorem definiteColumnCount_of_lt {k step M h : ℕ} (hh : h < k) (a first tail : ℕ) :
+    definiteColumnCount k step M a first tail h = if h = 1 then a else 0 := by
+  rw [definiteColumnCount_def, add_eq_left]
+  exact sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun hj ↦ by omega
+
+/-- At a positive height `k ≤ h < k + (m + 1) * (2 * step) - 1`, the bottom column count is at
+most `3 * (g - step)`. -/
+theorem branchColumnCount_definite_le {k step m a g κ₁ h : ℕ} (hk : k ≤ h) (hh : 0 < h)
+    (hlt : h < k + (m + 1) * (2 * step) - 1) :
+    branchColumnCount
+        (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
+        (definiteColumnCount k step (m + 1) 0 (g - step) (g - step)) h ≤
+      3 * (g - step) := by
+  -- if `step = 0` the height range is empty; otherwise `j ↦ k + j * (2 * step)` is injective, so
+  -- at most one lift keeps `g - step` columns at `h` and at most one shortens `2 * (g - step)` at
+  -- `h + 1` (the first lift and the height-one columns lie too low)
+  have hstep : 0 < step := by
+    by_contra hs
+    have : step = 0 := by omega
+    subst this
+    omega
+  rw [branchColumnCount_def]
+  refine (Nat.add_le_add_left (Nat.sub_le _ _) _).trans ?_
+  have h1 : h + 1 ≠ 1 := by omega
+  simp only [definiteColumnCount_def, h1, ↓reduceIte, ite_self, zero_add]
+  have hsum (t B : ℕ) (f : ℕ → ℕ) (hf : ∀ j ∈ range (m + 1), t = k + j * (2 * step) → f j ≤ B) :
+      ∑ j ∈ range (m + 1), (if t = k + j * (2 * step) then f j else 0) ≤ B := by
+    calc ∑ j ∈ range (m + 1), (if t = k + j * (2 * step) then f j else 0)
+        ≤ ∑ j ∈ range (m + 1), (if t = k + j * (2 * step) then B else 0) :=
+          sum_le_sum fun j hj ↦ by split_ifs with htj <;> [exact hf j hj htj; exact le_rfl]
+      _ ≤ B := by
+          rw [sum_ite_zero _ _ fun i _ j _ hi hj ↦
+            Nat.eq_of_mul_eq_mul_right (m := 2 * step) (by omega) (by omega)]
+          split_ifs <;> simp
+  calc _ ≤ (g - step) + 2 * (g - step) :=
+        add_le_add (hsum h (g - step) _ fun _ _ _ ↦ le_rfl)
+          (hsum (h + 1) (2 * (g - step)) _ fun j _ hj ↦ by
+            split_ifs with hj0
+            · subst hj0; rw [zero_mul] at hj; omega
+            · exact le_rfl)
+    _ = 3 * (g - step) := by ring
+
+/-- The row `i` of the bottom diagram is the row `i + 1` of the diagram of the shortened columns
+plus the row `i` of the diagram of the kept columns. -/
+theorem rowLen_definiteBottomDiagram_eq_dropRows (k step m a g κ₁ i : ℕ) :
+    (definiteBottomDiagram k step m a g κ₁).rowLen i =
+      ((YoungDiagram.ofColCounts (k + (m + 1) * (2 * step) - 1 + 1) fun h ↦
+        definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)) h -
+          definiteColumnCount k step (m + 1) 0 (g - step) (g - step) h).dropRows 1).rowLen i +
+      (YoungDiagram.ofColCounts (k + (m + 1) * (2 * step) - 1 + 1)
+        (definiteColumnCount k step (m + 1) 0 (g - step) (g - step))).rowLen i := by
+  rw [definiteBottomDiagram_def]
+  exact rowLen_ofColCounts_branchColumnCount fun hi ↦ definiteColumnCount_pred_finalRank
+    (by omega) _ _
+
+/-- The explicit bound `c * (N * (N * B))` for the cells counted in the norm bound of a branching
+map, with `c` the number of places, `N = k + (m + 1) * (2 * step) - 1` the bottom rank and
+`B = 3 * (g - step)` the bound for the bottom column counts at the positive heights
+`k ≤ h < N`. -/
+def branchingCellBound (c k step m g : ℕ) : ℕ :=
+  c * ((k + (m + 1) * (2 * step) - 1) *
+    ((k + (m + 1) * (2 * step) - 1) * (3 * (g - step))))
+
+/-- The cell bound is `c * (N * (N * B))`, `N` the bottom rank and `B = 3 * (g - step)` the
+column bound. -/
+theorem branchingCellBound_def (c k step m g : ℕ) :
+    branchingCellBound c k step m g = c * ((k + (m + 1) * (2 * step) - 1) *
+      ((k + (m + 1) * (2 * step) - 1) * (3 * (g - step)))) := (rfl)
+
+/-- **Explicit bound for the norm count.** Summed over the places, at most
+`branchingCellBound |Φ| k step m g` cells of the bottom diagrams lie in columns of height
+`k ≤ h < N`, `N = k + (m + 1) * (2 * step) - 1` the bottom rank. -/
+theorem sum_card_filter_cells_definiteBottomDiagram_le {Φ : Type*} [Fintype Φ]
+    (k step m g : ℕ) (a κ₁ : Φ → ℕ) :
+    ∑ τ, ((definiteBottomDiagram k step m (a τ) g (κ₁ τ)).cells.filter fun x ↦
+        k ≤ (definiteBottomDiagram k step m (a τ) g (κ₁ τ)).colLen x.2 ∧
+          (definiteBottomDiagram k step m (a τ) g (κ₁ τ)).colLen x.2 <
+            k + (m + 1) * (2 * step) - 1).card ≤
+      branchingCellBound (Fintype.card Φ) k step m g := by
+  rw [branchingCellBound_def, ← smul_eq_mul, ← card_univ]
+  refine sum_le_card_nsmul _ _ _ fun τ _ ↦ ?_
+  rw [definiteBottomDiagram_def]
+  exact YoungDiagram.card_filter_cells_ofColCounts_le fun h hk hh hlt ↦
+    branchColumnCount_definite_le hk hh hlt
 
 end TauCeti.ThetaLift

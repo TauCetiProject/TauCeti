@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.Interval.Finset.Nat
+public import TauCeti.Combinatorics.Young.OfColCounts
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -50,7 +51,8 @@ the box bound is summed over the places (`TauCeti.sum_boxesBelow_le`).
 ## Main declarations
 
 * `TauCeti.columnHighestWeight`, `TauCeti.doubledHCParameter`: the highest weight and its doubled
-  Harish-Chandra parameter.
+  Harish-Chandra parameter, and `TauCeti.columnHighestWeight_eq_rowLen_ofColCounts`: the weight
+  as the Young diagram of its column counts twisted by the determinant shift.
 * `TauCeti.IsDoubledHCParameter`: `l` lists the doubled parameter of `(κ, e)`, and
   `TauCeti.isDoubledHCParameter_doubledHCParameter`: the doubled parameter listed by position.
 * `TauCeti.IsDoubledHCParameter.image_univ_eq`: the entries of a doubled parameter are those of
@@ -113,6 +115,12 @@ theorem isDoubledHCParameter_iff {ι : Type*} [Fintype ι] {κ : ℕ → ℕ} {e
 theorem columnHighestWeight_def (n : ℕ) (κ : ℕ → ℕ) (e : ℤ) (p : ℕ) :
     columnHighestWeight n κ e p = e + ∑ h ∈ Ioo p n, (κ h : ℤ) := by
   rw [columnHighestWeight]
+
+/-- A weight with column counts `κ` below rank `n` and determinant shift `e` is the Young diagram
+of the counts twisted by `e`: its entry `p` is the row `p` of `ofColCounts n κ` plus `e`. -/
+theorem columnHighestWeight_eq_rowLen_ofColCounts (n : ℕ) (κ : ℕ → ℕ) (e : ℤ) (p : ℕ) :
+    columnHighestWeight n κ e p = ((YoungDiagram.ofColCounts n κ).rowLen p : ℤ) + e := by
+  rw [columnHighestWeight_def, YoungDiagram.rowLen_ofColCounts, Nat.cast_sum, add_comm]
 
 /-- Unfolds `doubledHCParameter`. -/
 theorem doubledHCParameter_def (n : ℕ) (κ : ℕ → ℕ) (e : ℤ) (p : ℕ) :

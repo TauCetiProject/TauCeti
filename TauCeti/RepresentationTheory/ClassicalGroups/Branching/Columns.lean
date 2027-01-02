@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Young.Diagram
+public import TauCeti.Combinatorics.Young.OfColCounts
 public import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.Basic
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 import Mathlib.Algebra.BigOperators.Intervals
@@ -16,7 +18,8 @@ Keeping some columns of a highest weight and shortening the others by one box gi
 interlacing weight in the next smaller rank. Each kept column of the new full height
 contributes one to the new determinant shift. The difference of the weight sums, which is
 the exponent of the last diagonal coordinate in branching, is the original shift plus the
-number of shortened columns.
+number of shortened columns. In terms of diagrams, each row of the branched diagram is the next
+row of the diagram of the shortened columns plus the same row of the diagram of the kept columns.
 -/
 
 public section
@@ -102,5 +105,26 @@ theorem sum_columnHighestWeight_sub_sum_branchColumnCount {n : ℕ} {c kept : �
     rw [← sum_sub_distrib]
     exact sum_congr rfl fun h hh ↦ Nat.cast_sub (hle h hh)
   omega
+
+/-- **Rows of a branched diagram.** If no column of full height `n` is kept (when `i < n`), the
+row `i` of the diagram of `branchColumnCount c kept` in rank `n` is the row `i + 1` of the
+diagram of the shortened columns plus the row `i` of the diagram of the kept columns, both in
+rank `n + 1`. -/
+theorem rowLen_ofColCounts_branchColumnCount {n i : ℕ} {c kept : ℕ → ℕ}
+    (hn : i < n → kept n = 0) :
+    (YoungDiagram.ofColCounts n (branchColumnCount c kept)).rowLen i =
+      ((YoungDiagram.ofColCounts (n + 1) fun h ↦ c h - kept h).dropRows 1).rowLen i +
+        (YoungDiagram.ofColCounts (n + 1) kept).rowLen i := by
+  rw [YoungDiagram.rowLen_dropRows, YoungDiagram.rowLen_ofColCounts,
+    YoungDiagram.rowLen_ofColCounts, YoungDiagram.rowLen_ofColCounts, add_comm 1 i]
+  simp only [branchColumnCount_def, sum_add_distrib]
+  rw [add_comm]
+  congr 1
+  · simpa only [Ico_add_one_left_eq_Ioo] using
+      sum_Ico_add' (fun h ↦ c h - kept h) (i + 1) n 1
+  · refine sum_subset (Ioo_subset_Ioo_right (Nat.le_succ _)) fun h hh hout ↦ ?_
+    simp only [mem_Ioo] at hh hout
+    obtain rfl : h = n := by omega
+    exact hn (by omega)
 
 end TauCeti
