@@ -129,10 +129,11 @@ private def linearEquivLpMeas [Preorder ι] {ℱ : Filtration ι m} [SigmaFinite
       mem_lpMeas_iff_aestronglyMeasurable.2 <| by
         rw [coe_toLpₗ_apply]
         exact aestronglyMeasurable_terminal f)
-    ⟨fun _ _ hfg ↦ toLpₗ_injective (congrArg Subtype.val hfg), fun u ↦
+    ⟨(LinearMap.injective_codRestrict_iff _).2 toLpₗ_injective, fun u ↦
       ⟨⟨((u : Lp E p μ) : Ω →ₘ[μ] E), (mem_martingaleHardySpace_iff_of_forall_lt_top h).2
         ⟨(u : Lp E p μ).property, mem_lpMeas_iff_aestronglyMeasurable.1 u.property⟩⟩,
-        Subtype.ext <| Subtype.ext <| coe_toLpₗ_apply _⟩⟩
+        Subtype.ext <| (LinearMap.codRestrict_apply _ _ _).trans <|
+          Subtype.ext <| coe_toLpₗ_apply _⟩⟩
 
 private theorem coe_linearEquivLpMeas_apply [Preorder ι] {ℱ : Filtration ι m}
     [SigmaFiniteFiltration μ ℱ] (h : ∀ u : Lp E p μ, eMartingaleHardyNorm ℱ u < ∞)
@@ -239,8 +240,9 @@ theorem coe_equivLpMeas_symm_apply (hp : 1 < p) (u : lpMeas E 𝕜 (⨆ i, ℱ i
 /-- For `1 < p ≤ ∞`, the `Hᵖ` norm of an `Lᵖ` class that is measurable for the filtration is at most
 `p'` times its `Lᵖ` norm, where `p'` is the conjugate exponent of `p`. -/
 theorem norm_equivLpMeas_symm_apply_le (hp : 1 < p) (u : lpMeas E 𝕜 (⨆ i, ℱ i) p μ) :
-    ‖(equivLpMeas 𝕜 E ℱ μ hp).symm u‖ ≤ p.conjExponent.toReal * ‖u‖ :=
-  norm_linearEquivLpMeas_symm_apply_le hp u
+    ‖(equivLpMeas 𝕜 E ℱ μ hp).symm u‖ ≤ p.conjExponent.toReal * ‖u‖ := by
+  have h := norm_le_conjExponent_mul_norm_toLpCLM hp ((equivLpMeas 𝕜 E ℱ μ hp).symm u)
+  rwa [toLpCLM_equivLpMeas_symm_apply, Submodule.norm_coe] at h
 
 end OneLt
 
