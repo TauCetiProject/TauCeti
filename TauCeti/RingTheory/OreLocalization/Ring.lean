@@ -23,9 +23,10 @@ of algebra maps out of `OreLocalization S R` (`OreLocalization.algHom_ext`), and
 (`universalHom_injective`, `universalAlgHom_injective`) follow from
 `OreLocalization.universalMulHom_injective`, and `universalHom_surjective_iff` characterizes the
 surjective lifts. Hence an injective homomorphism that inverts `S`, and such that every element of
-the target has a left multiple by an element of `S` in the image, identifies the target with the
-localization (`OreLocalization.ringEquivOfInjective`). An inclusion of Ore sets induces the
-canonical algebra map `OreLocalization.mapOfLEAlgHom` between their localizations.
+the target has a left multiple by an element of `S` in the image, has a bijective lift
+(`universalHom_bijective`), which identifies the target with the localization
+(`OreLocalization.universalHomRingEquiv`). An inclusion of Ore sets induces the canonical algebra
+map `OreLocalization.mapOfLEAlgHom` between their localizations.
 
 When `R` is a nontrivial ring with no zero divisors and its nonzero elements form a left Ore set,
 `OreLocalization R⁰ R` is Mathlib's division ring of fractions of `R`. More generally, for a
@@ -148,7 +149,9 @@ theorem universalHom_surjective_iff [Semiring R] [Semiring T] {S : Submonoid R} 
   rw [coe_universalHom]
   exact universalMulHom_surjective_iff f.toMonoidHom fS hf
 
-private theorem universalHom_bijective [Semiring R] [Semiring T] {S : Submonoid R} [OreSet S]
+/-- The universal ring lift of an injective homomorphism `f` is bijective if every element of the
+target has a left multiple by some `f s`, with `s` a denominator, in the range of `f`. -/
+theorem universalHom_bijective [Semiring R] [Semiring T] {S : Submonoid R} [OreSet S]
     (f : R →+* T) (fS : S →* Tˣ) (hf : ∀ s : S, f s = fS s) (hinj : Function.Injective f)
     (hT : ∀ t, ∃ s : S, f s * t ∈ Set.range f) : Function.Bijective (universalHom f fS hf) :=
   ⟨universalHom_injective f fS hf hinj, (universalHom_surjective_iff f fS hf).2 hT⟩
@@ -157,7 +160,7 @@ private theorem universalHom_bijective [Semiring R] [Semiring T] {S : Submonoid 
 whose restriction to `S` is a homomorphism `fS` to the units of `T`. If every element of `T` has a
 left multiple by some `f s` with `s ∈ S` in the range of `f`, then `T` is the localization of `R` at
 `S`. -/
-noncomputable def ringEquivOfInjective [Semiring R] [Semiring T] {S : Submonoid R} [OreSet S]
+noncomputable def universalHomRingEquiv [Semiring R] [Semiring T] {S : Submonoid R} [OreSet S]
     (f : R →+* T) (fS : S →* Tˣ) (hf : ∀ s : S, f s = fS s) (hinj : Function.Injective f)
     (hT : ∀ t, ∃ s : S, f s * t ∈ Set.range f) : OreLocalization S R ≃+* T :=
   RingEquiv.ofBijective (universalHom f fS hf) (universalHom_bijective f fS hf hinj hT)
@@ -168,37 +171,37 @@ variable [Semiring R] [Semiring T] {S : Submonoid R} [OreSet S] (f : R →+* T) 
   (hf : ∀ s : S, f s = fS s) (hinj : Function.Injective f)
   (hT : ∀ t, ∃ s : S, f s * t ∈ Set.range f)
 
-/-- `ringEquivOfInjective` sends the fraction `r /ₒ s` to `(f s)⁻¹ * f r`. -/
+/-- `universalHomRingEquiv` sends the fraction `r /ₒ s` to `(f s)⁻¹ * f r`. -/
 -- Not a `simp` lemma, since it would rewrite `r /ₒ 1` to `(f 1)⁻¹ * f r`.
-theorem ringEquivOfInjective_oreDiv (r : R) (s : S) :
-    ringEquivOfInjective f fS hf hinj hT (r /ₒ s) = ↑(fS s)⁻¹ * f r := by
-  rw [ringEquivOfInjective, RingEquiv.ofBijective_apply, universalHom_apply]
+theorem universalHomRingEquiv_oreDiv (r : R) (s : S) :
+    universalHomRingEquiv f fS hf hinj hT (r /ₒ s) = ↑(fS s)⁻¹ * f r := by
+  rw [universalHomRingEquiv, RingEquiv.ofBijective_apply, universalHom_apply]
 
-/-- The value of `ringEquivOfInjective` at a fraction, with the denominator cleared. -/
+/-- The value of `universalHomRingEquiv` at a fraction, with the denominator cleared. -/
 -- Not a `simp` lemma, since the hypothesis `hf` rewrites `f s` to `fS s`.
-theorem mul_ringEquivOfInjective_oreDiv (r : R) (s : S) :
-    f s * ringEquivOfInjective f fS hf hinj hT (r /ₒ s) = f r := by
-  rw [ringEquivOfInjective_oreDiv, hf, Units.mul_inv_cancel_left]
+theorem mul_universalHomRingEquiv_oreDiv (r : R) (s : S) :
+    f s * universalHomRingEquiv f fS hf hinj hT (r /ₒ s) = f r := by
+  rw [universalHomRingEquiv_oreDiv, hf, Units.mul_inv_cancel_left]
 
-/-- `ringEquivOfInjective` extends the given homomorphism. -/
+/-- `universalHomRingEquiv` extends the given homomorphism. -/
 @[simp]
-theorem ringEquivOfInjective_oreDiv_one (r : R) :
-    ringEquivOfInjective f fS hf hinj hT (r /ₒ 1) = f r := by
-  rw [ringEquivOfInjective, RingEquiv.ofBijective_apply, ← numeratorHom_apply,
+theorem universalHomRingEquiv_oreDiv_one (r : R) :
+    universalHomRingEquiv f fS hf hinj hT (r /ₒ 1) = f r := by
+  rw [universalHomRingEquiv, RingEquiv.ofBijective_apply, ← numeratorHom_apply,
     universalHom_commutes]
 
-/-- The inverse of `ringEquivOfInjective` sends `f r` to the fraction `r /ₒ 1`. -/
+/-- The inverse of `universalHomRingEquiv` sends `f r` to the fraction `r /ₒ 1`. -/
 @[simp]
-theorem ringEquivOfInjective_symm_apply (r : R) :
-    (ringEquivOfInjective f fS hf hinj hT).symm (f r) = r /ₒ 1 := by
-  rw [RingEquiv.symm_apply_eq, ringEquivOfInjective_oreDiv_one]
+theorem universalHomRingEquiv_symm_apply (r : R) :
+    (universalHomRingEquiv f fS hf hinj hT).symm (f r) = r /ₒ 1 := by
+  rw [RingEquiv.symm_apply_eq, universalHomRingEquiv_oreDiv_one]
 
 variable {f} in
-/-- If `f s * t = f r` with `s ∈ S`, the inverse of `ringEquivOfInjective` sends `t` to the fraction
-`r /ₒ s`. -/
-theorem ringEquivOfInjective_symm_eq_oreDiv {t : T} {r : R} {s : S} (h : f s * t = f r) :
-    (ringEquivOfInjective f fS hf hinj hT).symm t = r /ₒ s := by
-  rw [RingEquiv.symm_apply_eq, ringEquivOfInjective_oreDiv, ← h, hf, Units.inv_mul_cancel_left]
+/-- If `f s * t = f r` with `s ∈ S`, the inverse of `universalHomRingEquiv` sends `t` to the
+fraction `r /ₒ s`. -/
+theorem universalHomRingEquiv_symm_eq_oreDiv {t : T} {r : R} {s : S} (h : f s * t = f r) :
+    (universalHomRingEquiv f fS hf hinj hT).symm t = r /ₒ s := by
+  rw [RingEquiv.symm_apply_eq, universalHomRingEquiv_oreDiv, ← h, hf, Units.inv_mul_cancel_left]
 
 end
 

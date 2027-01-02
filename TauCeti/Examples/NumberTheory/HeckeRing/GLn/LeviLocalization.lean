@@ -95,15 +95,14 @@ private local instance : IsHeckeTriple ((congruenceSubgroup I F r).toSubmonoid �
   have := isHeckeTriple_top (I := I) (F := F) r
   .sup_of_le (Δ' := ⊤) le_top
 
-/-- Some positive element `z` normalizes `K ∩ M`, and its powers bring every element of `M` into the
+/-- Some positive element `z` is central in `M`, and its powers bring every element of `M` into the
 positive elements. -/
-theorem exists_mem_normalizer_forall_exists_pow_mul_mem : ∃ z : positive (F := F) b r,
-    (z : leviSubgroup b F) ∈ Subgroup.normalizer
-      ((congruenceSubgroup I F r).comap (leviSubgroup b F).subtype : Set (leviSubgroup b F)) ∧
+theorem exists_mem_center_forall_exists_pow_mul_mem : ∃ z : positive (F := F) b r,
+    (z : leviSubgroup b F) ∈ Subgroup.center (leviSubgroup b F) ∧
     ∀ m : leviSubgroup b F, ∃ n : ℕ, (z : leviSubgroup b F) ^ n * m ∈ positive (F := F) b r := by
   obtain ⟨z, hzM, hz⟩ := exists_mem_center_leviSubgroup_forall_isStrictlyPositive F b
   have hK := isOpen_map_ker_map_quotientMk (I := I) (F := F) r
-  refine ⟨⟨z, (hz r).mem_positiveSubmonoid⟩, Subgroup.center_le_normalizer _ hzM, fun m ↦ ?_⟩
+  refine ⟨⟨z, (hz r).mem_positiveSubmonoid⟩, hzM, fun m ↦ ?_⟩
   exact (hz r).exists_pow_mul_mem_positiveSubmonoid hK
     ((isCompact_map_ker_map_quotientMk r).inter_right (isClosed_unitriangularSubgroup F b))
     (fun n hn ↦ (Subgroup.mem_normalizer_iff.1 (range_le_normalizer b ⟨m, rfl⟩) n).1 hn.2)
@@ -126,7 +125,9 @@ example (hr : r ≠ 0) (R : Type*) [Semiring R] :
           (positive (F := F) b r).map (leviSubgroup b F).subtype) (congruenceSubgroup I F r) R) ≃+*
         𝕋 (⊤ : Submonoid (leviSubgroup b F))
           ((congruenceSubgroup I F r).comap (leviSubgroup b F).subtype) R) := by
-  obtain ⟨z, hz, hpow⟩ := exists_mem_normalizer_forall_exists_pow_mul_mem (F := F) b r
+  obtain ⟨z, hzM, hpow⟩ := exists_mem_center_forall_exists_pow_mul_mem (F := F) b r
+  have hz := Subgroup.center_le_normalizer
+    ((congruenceSubgroup I F r).comap (leviSubgroup b F).subtype : Set (leviSubgroup b F)) hzM
   have h := hasIwahoriFactorization (F := F) b r hr
   have hN := range_le_normalizer (F := F) b
   have hNM := mem_comap_of_mul_mem (F := F) b r hr

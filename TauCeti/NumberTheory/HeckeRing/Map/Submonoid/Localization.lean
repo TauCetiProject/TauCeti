@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.Group.Units.Hom
-public import TauCeti.GroupTheory.OreLocalization.OreSet
 public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Basic
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Congr
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
 public import TauCeti.RingTheory.OreLocalization.Ring
+
+import TauCeti.RingTheory.OreLocalization.OreSet
 
 /-!
 # Enlarging the submonoid of a Hecke ring by inverting a double coset
@@ -59,10 +60,10 @@ positive elements of a Levi subgroup of a reductive group over a nonarchimedean 
 * P. Allen, F. Calegari, A. Caraiani, T. Gee, D. Helm, B. Le Hung, J. Newton, P. Scholze, R. Taylor
   and J. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023), §2.1.9.
 
-The argument generalizes that of `TauCeti.NumberTheory.HeckeRing.GLn.Padic.Localization`, which
-treats the matrices over `ℤ_p` in `GL_n(ℚ_p)` with `z = p`. That file states the localization with
-`IsLocalization`, for commutative Hecke rings and a central `z`. Here the Hecke rings need not be
-commutative, `z` only has to normalize `H`, and the localization is an Ore localization.
+`TauCeti.NumberTheory.HeckeRing.GLn.Padic.Localization` applies
+`HeckeCosetModule.exists_single_pow_mul_mem_range_mapSubmonoidRingHom` to the matrices over `ℤ_p` in
+`GL_n(ℚ_p)` with `z = p`, and states the localization with `IsLocalization`, for commutative Hecke
+rings.
 -/
 
 public section
@@ -163,7 +164,7 @@ element of `Δ₂` is brought into `Δ₁` by a power of `z`. These powers form 
 noncomputable def oreLocalizationRingEquiv :
     OreLocalization (Submonoid.powers (single R (HeckeCoset.mk H H z) 1)) (𝕋 Δ₁ H R) ≃+*
       𝕋 Δ₂ H R :=
-  ringEquivOfInjective (mapSubmonoidRingHom R hΔ)
+  universalHomRingEquiv (mapSubmonoidRingHom R hΔ)
     (isUnit_mapSubmonoidRingHom_single R hΔ hz hzi).powersHom
     (fun s ↦ ((isUnit_mapSubmonoidRingHom_single R hΔ hz hzi).coe_powersHom s).symm)
     (mapSubmonoidRingHom_injective R hΔ) (exists_mem_powers_mul_mem_range R hΔ hz hpow)
@@ -172,7 +173,7 @@ noncomputable def oreLocalizationRingEquiv :
 @[simp]
 theorem oreLocalizationRingEquiv_oreDiv_one (x : 𝕋 Δ₁ H R) :
     oreLocalizationRingEquiv R hΔ hz hzi hpow (x /ₒ 1) = mapSubmonoidRingHom R hΔ x := by
-  rw [oreLocalizationRingEquiv, ringEquivOfInjective_oreDiv_one]
+  rw [oreLocalizationRingEquiv, universalHomRingEquiv_oreDiv_one]
 
 /-- The value of `oreLocalizationRingEquiv` at a fraction, with the denominator cleared. -/
 @[simp]
@@ -180,7 +181,7 @@ theorem mul_oreLocalizationRingEquiv_oreDiv (x : 𝕋 Δ₁ H R)
     (s : Submonoid.powers (single R (HeckeCoset.mk H H z) 1 : 𝕋 Δ₁ H R)) :
     mapSubmonoidRingHom R hΔ s * oreLocalizationRingEquiv R hΔ hz hzi hpow (x /ₒ s) =
       mapSubmonoidRingHom R hΔ x := by
-  rw [oreLocalizationRingEquiv, mul_ringEquivOfInjective_oreDiv]
+  rw [oreLocalizationRingEquiv, mul_universalHomRingEquiv_oreDiv]
 
 /-- The inverse of `oreLocalizationRingEquiv` sends the elements of the Hecke ring of `(Δ₁, H)` to
 the corresponding fractions with denominator one. -/
@@ -188,7 +189,7 @@ the corresponding fractions with denominator one. -/
 theorem oreLocalizationRingEquiv_symm_mapSubmonoidRingHom (x : 𝕋 Δ₁ H R) :
     (oreLocalizationRingEquiv R hΔ hz hzi hpow).symm (mapSubmonoidRingHom R hΔ x) =
       x /ₒ 1 := by
-  rw [oreLocalizationRingEquiv, ringEquivOfInjective_symm_apply]
+  rw [oreLocalizationRingEquiv, universalHomRingEquiv_symm_apply]
 
 /-- The inverse of `oreLocalizationRingEquiv` sends the double coset of an element `g` of `Δ₁` to
 the fraction `[H g H] /ₒ 1`. -/
@@ -206,7 +207,7 @@ theorem oreLocalizationRingEquiv_symm_single_eq_oreDiv {g : Δ₂} {n : ℕ}
     (oreLocalizationRingEquiv R hΔ hz hzi hpow).symm (single R (HeckeCoset.mk H H g) r) =
       single R (HeckeCoset.mk H H ⟨(z : G) ^ n * g, hg⟩) r /ₒ Submonoid.pow _ n := by
   rw [oreLocalizationRingEquiv]
-  refine ringEquivOfInjective_symm_eq_oreDiv _ _ _ _ ?_
+  refine universalHomRingEquiv_symm_eq_oreDiv _ _ _ _ ?_
   rw [Submonoid.pow_coe, map_pow, mapSubmonoidRingHom_single_pow_mul_single R hΔ hz hg r]
 
 end Localization

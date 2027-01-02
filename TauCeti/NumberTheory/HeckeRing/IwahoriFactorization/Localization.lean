@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.HeckeRing.IwahoriFactorization.Basic
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Localization
 
+import TauCeti.RingTheory.OreLocalization.OreSet
+
 /-!
 # The Hecke ring of a Levi subgroup as a localization
 
@@ -169,7 +171,7 @@ noncomputable def oreLocalizationRingEquiv (h : K.HasIwahoriFactorization N N' �
       ⟨φ z, Submonoid.mem_sup_right (Submonoid.mem_map_of_mem φ z.property)⟩) 1 :
         𝕋 (K.toSubmonoid ⊔ Δ.map φ) K R))
         (𝕋 (K.toSubmonoid ⊔ Δ.map φ) K R) ≃+* 𝕋 (⊤ : Submonoid M) (K.comap φ) R :=
-  ringEquivOfInjective (h.supHeckeRingHom R hN hNM hΔ)
+  universalHomRingEquiv (h.supHeckeRingHom R hN hNM hΔ)
     (h.isUnit_supHeckeRingHom R hN hNM hΔ hz).powersHom
     (fun s ↦ ((h.isUnit_supHeckeRingHom R hN hNM hΔ hz).coe_powersHom s).symm)
     (h.supHeckeRingHom_injective R hN hNM hΔ)
@@ -183,7 +185,7 @@ theorem oreLocalizationRingEquiv_heckeRingHom (h : K.HasIwahoriFactorization N N
     h.oreLocalizationRingEquiv R hN hNM hΔ hz hpow
         (h.heckeRingHom R hN hNM hΔ le_sup_right x /ₒ 1) =
       HeckeCosetModule.mapSubmonoidRingHom R le_top x := by
-  rw [oreLocalizationRingEquiv, ringEquivOfInjective_oreDiv_one, supHeckeRingHom_heckeRingHom]
+  rw [oreLocalizationRingEquiv, universalHomRingEquiv_oreDiv_one, supHeckeRingHom_heckeRingHom]
 
 /-- The value of `oreLocalizationRingEquiv` at the fraction with numerator the image of an element
 `x` of the Hecke ring of `(Δ, K_M)` and denominator `[K φ(z) K]ⁿ`, with the denominator cleared. -/
@@ -195,7 +197,7 @@ theorem pow_mul_oreLocalizationRingEquiv_heckeRingHom (h : K.HasIwahoriFactoriza
         h.oreLocalizationRingEquiv R hN hNM hΔ hz hpow
           (h.heckeRingHom R hN hNM hΔ le_sup_right x /ₒ Submonoid.pow _ n) =
       HeckeCosetModule.mapSubmonoidRingHom R le_top x := by
-  have := mul_ringEquivOfInjective_oreDiv (h.supHeckeRingHom R hN hNM hΔ)
+  have := mul_universalHomRingEquiv_oreDiv (h.supHeckeRingHom R hN hNM hΔ)
     (h.isUnit_supHeckeRingHom R hN hNM hΔ hz).powersHom
     (fun s ↦ ((h.isUnit_supHeckeRingHom R hN hNM hΔ hz).coe_powersHom s).symm)
     (h.supHeckeRingHom_injective R hN hNM hΔ)
@@ -248,7 +250,7 @@ theorem oreLocalizationRingEquiv_symm_single_eq_oreDiv (h : K.HasIwahoriFactoriz
       HeckeCosetModule.single R (HeckeCoset.mk K K ⟨φ ((z : M) ^ n * m),
         Submonoid.mem_sup_right (Submonoid.mem_map_of_mem φ hm)⟩) r /ₒ Submonoid.pow _ n := by
   rw [oreLocalizationRingEquiv]
-  refine ringEquivOfInjective_symm_eq_oreDiv _ _ _ _ ?_
+  refine universalHomRingEquiv_symm_eq_oreDiv _ _ _ _ ?_
   rw [Submonoid.pow_coe, map_pow, supHeckeRingHom_single_map]
   exact (HeckeCosetModule.mapSubmonoidRingHom_single_pow_mul_single R le_top hz hm r).trans
     (h.supHeckeRingHom_single_map R hN hNM hΔ ⟨_, hm⟩ r).symm

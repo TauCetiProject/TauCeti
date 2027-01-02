@@ -131,12 +131,13 @@ private theorem single_mul_single_of_mul_subset_doubleCoset {u : Δ}
 
 open scoped Pointwise in
 /-- If the products of `K s K` and `K t K` in both orders are contained in `K s t K`, the basis
-elements `[K s K]` and `[K t K]` commute. The products need not be exact: both are multiples of
-`[K s t K]`, and the degree shows that the multiplicities agree. -/
+elements `[K s K]` and `[K t K]` commute. Unlike in `commute_single_of_isExactMul`, the products
+need not be exact. -/
 theorem commute_single_of_mul_subset_doubleCoset
     (hst : doubleCoset (s : G) K K * doubleCoset (t : G) K K ⊆ doubleCoset ((s * t : Δ) : G) K K)
     (hts : doubleCoset (t : G) K K * doubleCoset (s : G) K K ⊆ doubleCoset ((s * t : Δ) : G) K K) :
     Commute (single R (HeckeCoset.mk K K s) 1) (single R (HeckeCoset.mk K K t) 1) := by
+  -- Both products are multiples of `[K s t K]`, and the degree shows that the multiples agree.
   have h₁ := congrArg (LeftCosetModule.deg Δ K ℕ)
     (single_mul_single_of_mul_subset_doubleCoset ℕ hst)
   have h₂ := congrArg (LeftCosetModule.deg Δ K ℕ)
