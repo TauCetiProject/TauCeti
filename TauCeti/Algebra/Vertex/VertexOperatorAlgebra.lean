@@ -114,6 +114,18 @@ def L (n : ℤ) : Module.End K V := (A.field A.conformalVector)[[n + 1]]
 theorem L_def (n : ℤ) : A.L n = (A.field A.conformalVector)[[n + 1]] := by
   simp only [L]
 
+/-- The Virasoro mode with index n shifts the grading by −n. -/
+theorem isHomogeneous_L (n : ℤ) :
+    (A.L n).IsHomogeneous A.grading A.grading (-n) := by
+  rw [A.L_def, ← show (2 : ℤ) - (n + 1) - 1 = -n by ring]
+  exact (A.hasWeight_field A.conformalVector_mem_grading_two).isHomogeneous (n + 1)
+
+/-- A power of a Virasoro mode shifts the grading by its repeated degree. -/
+theorem L_pow_apply_mem_grading (n : ℤ) (a : ℕ) {p : ℤ} {u : V}
+    (hu : u ∈ A.grading p) : (A.L n ^ a) u ∈ A.grading (p - a * n) := by
+  have hd : p + a • (-n) = p - (a : ℤ) * n := by simp [sub_eq_add_neg]
+  simpa only [hd] using ((A.isHomogeneous_L n).pow a).map_mem hu
+
 /-- The Virasoro modes satisfy the full integer commutator identity. -/
 theorem lie_L (m n : ℤ) :
     ⁅A.L m, A.L n⁆ = ((m : K) - n) • A.L (m + n) +
