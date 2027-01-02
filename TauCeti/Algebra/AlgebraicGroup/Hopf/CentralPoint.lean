@@ -217,6 +217,7 @@ theorem isCentralPoint_mapDomain_bialgEquiv_iff (e : H ≃ₐc[R] K)
 end CoordinateEquiv
 
 /-- The identity point is central. -/
+@[simp]
 theorem isCentralPoint_one : IsCentralPoint (1 : WithConv (H →ₐ[R] A)) := by
   intro B _ _ φ h
   rw [map_one]

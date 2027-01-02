@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Basic
-import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Central
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.JacobsonMorozov
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent

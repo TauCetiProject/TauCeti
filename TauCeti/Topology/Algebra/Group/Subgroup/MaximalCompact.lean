@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+import Mathlib.Data.ZMod.QuotientGroup
 import TauCeti.Algebra.Group.Subgroup.Prod
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Extension
 import TauCeti.Topology.Algebra.Group.Subgroup
@@ -27,6 +29,8 @@ union of its compact subgroups `p⁻ⁿ ℤ_p` and is not compact.
 
 ## Main results
 
+* `Subgroup.mem_of_maximal_isCompact_of_isOfFinOrder`: a maximal compact subgroup contains every
+  finite-order element of its normalizer.
 * `Subgroup.maximal_isCompact_iff_exists_eq_conj_smul`: if every compact subgroup is conjugate
   into a maximal compact subgroup `U`, the maximal compact subgroups are the conjugates of `U`.
 * `Subgroup.maximal_isCompact_comap`: the compact preimage of a maximal compact subgroup under a
@@ -50,6 +54,24 @@ public section
 namespace Subgroup
 
 variable {G H : Type*} [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H]
+
+/-- A compact subgroup normalizing a maximal compact subgroup lies in it. -/
+@[to_additive /-- A compact additive subgroup normalizing a maximal compact additive subgroup
+lies in it. -/]
+theorem le_of_maximal_isCompact_of_le_normalizer [ContinuousMul G] {C K : Subgroup G}
+    (hK : Maximal (fun U : Subgroup G ↦ IsCompact (U : Set G)) K) (hC : IsCompact (C : Set G))
+    (hCK : C ≤ normalizer (K : Set G)) : C ≤ K :=
+  le_sup_left.trans (hK.2 (isCompact_sup_of_le_normalizer hC hK.1 hCK) le_sup_right)
+
+/-- An element of finite order normalizing a maximal compact subgroup belongs to it. -/
+@[to_additive /-- An element of finite additive order normalizing a maximal compact additive
+subgroup belongs to it. -/]
+theorem mem_of_maximal_isCompact_of_isOfFinOrder [ContinuousMul G] {K : Subgroup G}
+    (hK : Maximal (fun U : Subgroup G ↦ IsCompact (U : Set G)) K)
+    {x : G} (hx : IsOfFinOrder x) (hxK : x ∈ normalizer (K : Set G)) : x ∈ K := by
+  have := hx.finite_zpowers
+  exact zpowers_le.mp (le_of_maximal_isCompact_of_le_normalizer hK
+    (Set.toFinite (zpowers x : Set G)).isCompact (zpowers_le.mpr hxK))
 
 open scoped Pointwise in
 /-- **The maximal compact subgroups are the conjugates of one of them.** If `U` is a maximal

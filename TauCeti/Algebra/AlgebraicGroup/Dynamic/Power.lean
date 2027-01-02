@@ -60,17 +60,9 @@ theorem conjugate_powCocharacter (l : H →ₐc[R] LaurentPolynomial R) (n : ℤ
     conjugate A (l.powCocharacter n) g =
       AlgHom.mapValue (AddMonoidAlgebra.mapDomainAlgHom R A (AddMonoidHom.mulRight n))
         (conjugate A l g) := by
-  set ψ : LaurentPolynomial A →ₐ[R] LaurentPolynomial A :=
-    AddMonoidAlgebra.mapDomainAlgHom R A (AddMonoidHom.mulRight n)
-  have hu : Units.map ψ.toMonoidHom (LaurentPolynomial.genericUnit A) =
-      LaurentPolynomial.genericUnit A ^ n := by
-    apply Units.ext
-    simp only [Units.coe_map, LaurentPolynomial.genericUnit_val,
-      LaurentPolynomial.genericUnit_zpow_val, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ψ,
-      LaurentPolynomial.mapDomainAlgHom_mulRight_T, one_mul]
-  rw [mapValue_conjugate, hu, LaurentPolynomial.mapDomainAlgHom_mulRight_comp_toAlgHom,
-    conjugate_apply,
+  rw [mapValue_conjugate, AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe,
+    AlgHom.toRingHom_toMonoidHom, LaurentPolynomial.units_map_mapDomainAlgHom_mulRight_genericUnit,
+    LaurentPolynomial.mapDomainAlgHom_mulRight_comp_toAlgHom, conjugate_apply,
     genericPoint_eq_pointsHom, pointsHom_powCocharacter, constPoint_apply, AlgHom.mapValue_apply]
 
 /-- The Laurent coefficients of generic conjugation by `λⁿ` are those of generic conjugation by
