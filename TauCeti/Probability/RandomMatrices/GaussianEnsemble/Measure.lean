@@ -38,6 +38,8 @@ mutually independent Gaussian entries—and their ambient pushforward `gaussianE
 * `ProbabilityTheory.HasLaw.goeMatrix_goeMeasure`, `ProbabilityTheory.HasLaw.gueMatrix_gueMeasure`:
   the matrices of an array with independent standard Gaussian coordinates.
 
+* `Matrix.IsHermitian.exists_gaussianEnsemble_eq` describes the range of the ensemble.
+
 ## References
 
 * G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*, §2.5.1.
@@ -143,6 +145,40 @@ theorem hermitianCoordinates_gueMatrix (n : ℕ) (g : Fin n × Fin n → ℝ) (i
       ← Complex.ofReal_mul, Complex.ofReal_re]; simp only [↓reduceIte, one_mul]
   · rw [hermitianCoordinates_apply_of_gt n _ h, coe_gueMatrix,
       im_gaussianEnsemble_of_lt_of_ne_one g (by decide) h]; simp only [h.ne', ↓reduceIte]
+
+/-- Every Hermitian matrix arises from an array, provided its entries are real in the GOE case. -/
+theorem _root_.Matrix.IsHermitian.exists_gaussianEnsemble_eq
+    {β n : ℕ} {H : Matrix (Fin n) (Fin n) ℂ}
+    (hH : H.IsHermitian) (hreal : β = 1 → ∀ i j, (H i j).im = 0) :
+    ∃ g, gaussianEnsemble β n g = H := by
+  by_cases hβ : β = 1
+  · subst β
+    let A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ) :=
+      ⟨H.map Complex.re, isHermitian_iff_isSelfAdjoint.mp (by
+        ext i j
+        simpa using congrArg Complex.re (hH.apply i j))⟩
+    let g := fun ij : Fin n × Fin n ↦ √n * (H ij.1 ij.2).re / if ij.1 = ij.2 then √2 else 1
+    have hg : goeMatrix n g = A := by
+      refine (symmetricCoordinates n).injective (funext fun ij ↦ ?_)
+      have := ij.val.1.pos
+      rw [symmetricCoordinates_goeMatrix, symmetricCoordinates_apply]
+      simp only [A, g, Matrix.map_apply]
+      split <;> field_simp
+    refine ⟨g, ?_⟩
+    rw [← map_ofReal_coe_goeMatrix, hg]
+    ext i j
+    simp [A, Complex.ext_iff, hreal rfl]
+  · let A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℂ) :=
+      ⟨H, isHermitian_iff_isSelfAdjoint.mp hH⟩
+    let g := fun ij : Fin n × Fin n ↦ √n * ((if ij.1 = ij.2 then 1 else √2) *
+      hermitianCoordinates n A ij)
+    have hg : gueMatrix n g = A := by
+      refine (hermitianCoordinates n).injective (funext fun ij ↦ ?_)
+      have := ij.1.pos
+      rw [hermitianCoordinates_gueMatrix]
+      unfold g
+      split <;> field_simp
+    exact ⟨g, by rw [gaussianEnsemble_eq_gaussianEnsemble_two_of_ne_one hβ, ← coe_gueMatrix, hg]⟩
 
 /-- `TauCeti.Probability.gueMatrix` is continuous in the input array. -/
 @[fun_prop] theorem continuous_gueMatrix (n : ℕ) : Continuous (gueMatrix n) :=

@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
 # Small-ball bounds for real Gaussian laws
@@ -41,6 +42,8 @@ to `{μ}` while `volume {μ} = 0`; the positive-variance hypothesis `v ≠ 0` is
 * `TauCeti.Probability.pi_gaussianReal_forall_abs_sub_le_le` and
   `TauCeti.Probability.pi_gaussianReal_zero_one_forall_abs_le_le` — `ℓ^∞` box small-ball bounds for
   product Gaussian measures over a finite index type.
+* `TauCeti.Probability.pi_gaussianReal_abs_sub_le_le` — the small-ball bound for the difference of
+  two coordinates of a product Gaussian measure.
 * `ProbabilityTheory.HasLaw.measure_abs_sub_le_le_of_gaussianReal`,
   `ProbabilityTheory.HasLaw.measure_forall_abs_sub_le_le_of_pi_gaussianReal`, and
   `ProbabilityTheory.HasLaw.measure_forall_abs_le_le_of_pi_gaussianReal_zero_one` — random-variable
@@ -168,6 +171,25 @@ theorem pi_gaussianReal_zero_one_forall_abs_le_le (ι : Type*) [Fintype ι] (r :
       ENNReal.ofReal (√(2 / π) * r) ^ Fintype.card ι := by
   simpa using pi_gaussianReal_forall_abs_sub_le_le (ι := ι) (fun _ ↦ 0) (fun _ ↦ one_ne_zero)
     (fun _ ↦ 0) (fun _ ↦ r)
+
+/-- **Small-ball bound for the difference of two independent Gaussian coordinates.** Under a product
+of real Gaussian laws whose variances `v i` and `v j` at `i ≠ j` are not both zero, the probability
+that `|x i - x j| ≤ r` is at most `√(2 / (π (v i + v j))) r`, uniformly in the means. -/
+theorem pi_gaussianReal_abs_sub_le_le {ι : Type*} [Fintype ι] (m : ι → ℝ) (v : ι → ℝ≥0) {i j : ι}
+    (hij : i ≠ j) (hv : v i + v j ≠ 0) (r : ℝ) :
+    Measure.pi (fun k ↦ gaussianReal (m k) (v k)) {x | |x i - x j| ≤ r} ≤
+      ENNReal.ofReal (√(2 / (π * (v i + v j : ℝ≥0))) * r) := by
+  classical
+  have hset : {x : ι → ℝ | |x i - x j| ≤ r} =
+      (fun x ↦ (Pi.single i 1 - Pi.single j 1 : ι → ℝ) ⬝ᵥ x) ⁻¹' Icc (-r) r := by
+    ext x
+    simp [sub_dotProduct, abs_le]
+  have hvar : ∑ k, v k * ‖(Pi.single i 1 - Pi.single j 1 : ι → ℝ) k‖₊ ^ 2 = v i + v j := by
+    rw [Fintype.sum_eq_add i j hij fun k hk ↦ by simp [hk.1, hk.2]]
+    simp [hij, hij.symm]
+  rw [hset, ← Measure.map_apply (by fun_prop) measurableSet_Icc, map_dotProduct_pi_gaussianReal,
+    hvar]
+  exact gaussianReal_Icc_neg_le _ hv r
 
 end TauCeti.Probability
 

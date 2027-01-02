@@ -8,7 +8,9 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Basic
 public import TauCeti.MeasureTheory.Measure.PiWithDensity
 public import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Tilted
 
@@ -47,6 +49,10 @@ rather than with the multi-index Hermite basis or the Bayesian updates that cons
   the product of the translated laws.
 * `TauCeti.Probability.map_add_right_pi_gaussianReal_eq_withDensity`: the density of a translate of
   a product of Gaussian laws with respect to that product.
+* `TauCeti.Probability.pi_gaussianReal_le_smul_pi_gaussianReal_zero`: a product of Gaussian laws of
+  variances `v i` is dominated by a multiple of the centred product with variances `2 * v i`.
+* `TauCeti.Probability.exp_mul_exp_le_mul_prod_gaussianPDFReal` bounds a Gaussian weight with
+  exponential growth by a multiple of a product Gaussian density.
 * `ProbabilityTheory.isGaussian_pi`: a finite product of Gaussian measures is Gaussian. In
   particular `γ^ι` is Gaussian, so the Gaussian moment and integrability API applies to it.
 -/
@@ -102,6 +108,64 @@ theorem pi_gaussianReal_eq_withDensity_prod_gaussianPDF {ι : Type*} [Fintype ι
     infer_instance
   simp_rw [gaussianReal_of_var_ne_zero _ (hv _)]
   exact pi_withDensity _ fun i ↦ measurable_gaussianPDF (μ i) (v i)
+
+/-- Completing the square: the density `exp (-c ∑ x k ^ 2)` times `exp (L ∑ |x k|)` is at most a
+constant times the density of the centred product Gaussian law of variance `1 / c`. -/
+theorem exp_mul_exp_le_mul_prod_gaussianPDFReal {ι : Type*} [Fintype ι] {c : ℝ≥0}
+    (hc : c ≠ 0) (L : ℝ) (x : ι → ℝ) :
+    Real.exp (-c * ∑ k, x k ^ 2) * Real.exp (L * ∑ k, |x k|) ≤
+      (Real.exp (L ^ 2 / (2 * c)) * √(2 * Real.pi * (c⁻¹ : ℝ≥0))) ^ Fintype.card ι *
+        ∏ k, gaussianPDFReal 0 c⁻¹ (x k) := by
+  rw [← Real.exp_add, ← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib,
+    Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, Real.exp_sum]
+  gcongr with k
+  rw [gaussianPDFReal, mul_assoc, mul_inv_cancel_left₀ (by positivity), sub_zero, NNReal.coe_inv]
+  have he : -(x k) ^ 2 / (2 * (c : ℝ)⁻¹) = -(c / 2 : ℝ) * x k ^ 2 := by field_simp
+  rw [he]
+  simpa only [neg_mul, sub_neg_eq_add, neg_sq, sq_abs] using
+    exp_neg_mul_sq_sub_mul_le (b := (c : ℝ)) (by positivity) (-L) |x k|
+
+/-- **Domination of a shifted Gaussian law.** If zero-variance coordinates have zero mean,
+the product with means `m i` and variances `v i` is at most `∏ i, √2 exp (m i ^ 2 / (2 v i))`
+times the centred product with variances `2 v i`. -/
+theorem pi_gaussianReal_le_smul_pi_gaussianReal_zero {ι : Type*} [Fintype ι] (m : ι → ℝ)
+    {v : ι → ℝ≥0} (hv : ∀ i, v i = 0 → m i = 0) :
+    (Measure.pi fun i ↦ gaussianReal (m i) (v i)) ≤
+      (∏ i, ENNReal.ofReal (√2 * Real.exp (m i ^ 2 / (2 * v i)))) •
+        Measure.pi fun i ↦ gaussianReal 0 (2 * v i) := by
+  simp_rw [ENNReal.ofReal]
+  rw [← ENNReal.ofNNReal_finsetProd, Measure.coe_nnreal_smul, ← Measure.pi_smul]
+  refine Measure.pi_mono fun i ↦ ?_
+  rw [← Measure.coe_nnreal_smul, ENNReal.ofNNReal_toNNReal]
+  by_cases hvi : v i = 0
+  · rw [hv i hvi, hvi, mul_zero, NNReal.coe_zero, mul_zero, div_zero, Real.exp_zero, mul_one]
+    intro s
+    rw [_root_.smul_apply, smul_eq_mul]
+    exact le_mul_of_one_le_left (by positivity) (by simp)
+  rw [gaussianReal_of_var_ne_zero _ hvi,
+    gaussianReal_of_var_ne_zero _ (mul_ne_zero two_ne_zero hvi),
+    ← withDensity_smul _ (by fun_prop)]
+  refine withDensity_mono (.of_forall fun x ↦ ?_)
+  rw [Pi.smul_apply, smul_eq_mul, gaussianPDF_def, gaussianPDF_def,
+    ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hsqrt : √(2 * Real.pi * (2 * v i : ℝ≥0)) = √2 * √(2 * Real.pi * v i) := by
+    rw [← Real.sqrt_mul zero_le_two]
+    push_cast
+    ring_nf
+  have hexp : -(x - m i) ^ 2 / (2 * v i) ≤
+      m i ^ 2 / (2 * v i) + -(x - 0) ^ 2 / (2 * (2 * v i : ℝ≥0)) := by
+    push_cast
+    field_simp
+    linarith [add_sq_le (a := x - m i) (b := m i)]
+  calc gaussianPDFReal (m i) (v i) x
+      ≤ (√(2 * Real.pi * v i))⁻¹ *
+        Real.exp (m i ^ 2 / (2 * v i) + -(x - 0) ^ 2 / (2 * (2 * v i : ℝ≥0))) := by
+        rw [gaussianPDFReal]
+        gcongr
+    _ = _ := by
+        rw [gaussianPDFReal, hsqrt, Real.exp_add]
+        field_simp
 
 variable (ι : Type*) [Fintype ι]
 
