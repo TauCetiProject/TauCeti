@@ -73,6 +73,9 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   contained in `Λ'`.
 * `TauCeti.ProjectiveLattice.hasRelativePositionLE_iff_of_forall_eq_or_eq`: for `μ` with entries `m`
   and `m + 1`, relative position at most `μ` is relative position `μ`.
+* `TauCeti.ProjectiveLattice.HasRelativePosition.abs_apply_le_of_isBoundedBy`: if `ξ` is not a
+  unit in `B`, then lattices bounded by `ξ ^ N` and `ξ ^ N'` are in relative positions with entries
+  between `-(N + N')` and `N + N'`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.exists_det_eq`: the determinants of the two
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.sum_eq_add`: if `ξ` is not a unit, the sums of the
@@ -464,6 +467,25 @@ theorem HasRelativePosition.scalar_smul_le_iff (ha : HasRelativePosition hξ a �
     GeneralLinearGroup.scalar n (hξ.unit ^ m) • Λ ≤ Λ' ↔ ∀ i, a i ≤ m := by
   rw [((hasRelativePosition_scalar_smul_iff m).2 ha.symm).ge_iff_nonneg hξB, Pi.le_def]
   simp
+
+/-- **Relative positions of bounded lattices are bounded.** Suppose that `ξ` is not a unit in `B`.
+If `Λ` is bounded by `ξ ^ N` and `Λ'` by `ξ ^ N'`, then the entries of their relative position have
+absolute value at most `N + N'`. -/
+theorem HasRelativePosition.abs_apply_le_of_isBoundedBy (h : HasRelativePosition hξ a Λ Λ')
+    (hξB : ¬IsUnit ξ) {N N' : ℕ} (hN : Λ.IsBoundedBy (ξ ^ N)) (hN' : Λ'.IsBoundedBy (ξ ^ N'))
+    (i : n) : |a i| ≤ N + N' := by
+  have key {a : n → ℤ} {Λ Λ' : ProjectiveLattice B K (n → K)} {N N' : ℕ}
+      (h : HasRelativePosition hξ a Λ Λ') (hN : Λ.IsBoundedBy (ξ ^ N))
+      (hN' : Λ'.IsBoundedBy (ξ ^ N')) : 0 ≤ a i + (N + N' : ℕ) := by
+    refine ((hasRelativePosition_scalar_smul_iff _).2 h).ge_iff_nonneg hξB |>.1 ?_ i
+    refine (ProjectiveLattice.scalar_smul_le_iff _ hξ).2 fun v hv ↦ ?_
+    rw [pow_add, mul_smul]
+    exact (isBoundedBy_iff.1 hN).1 _ ((isBoundedBy_iff.1 hN').2 v hv)
+  have h₁ := key h hN hN'
+  have h₂ := key h.symm hN' hN
+  rw [Pi.neg_apply] at h₂
+  rw [abs_le]
+  omega
 
 /-- If the bound has nonnegative entries, the second lattice is contained in the first. -/
 theorem HasRelativePositionLE.ge (h : HasRelativePositionLE hξ μ Λ Λ') (hμ : 0 ≤ μ) : Λ' ≤ Λ := by
