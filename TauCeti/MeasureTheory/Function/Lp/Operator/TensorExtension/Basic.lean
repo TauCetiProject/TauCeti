@@ -728,17 +728,6 @@ private theorem ae_norm_tensorToLp_rTensor_le
   rw [← key, hg] at hr
   exact (abs_re_le_norm _).trans (hr.trans hm)
 
-omit [NormedSpace 𝕜 X] in
-/-- A pointwise bound by `D ‖f‖` gives the norm bound `‖D‖ ‖f‖`. -/
-private theorem norm_le_of_ae_norm_le {u : Lp X q ν} {f : Lp X p μ}
-    (hu : ∀ᵐ r ∂ν, ‖u r‖ ≤ D (Lp.normLp f) r) : ‖u‖ ≤ ‖D‖ * ‖f‖ :=
-  calc ‖u‖ ≤ ‖D (Lp.normLp f)‖ :=
-        Lp.norm_le_norm_of_ae_le (by
-          filter_upwards [hu] with r hr
-          exact hr.trans (Real.le_norm_self _))
-    _ ≤ ‖D‖ * ‖Lp.normLp f‖ := le_opNorm _ _
-    _ = ‖D‖ * ‖f‖ := by rw [Lp.norm_normLp]
-
 /-- On finite sums of elementary tensors with values in a normed space `X`, the termwise action of
 an operator `T` with `|T φ| ≤ D |φ|` almost everywhere for every `φ` has norm at most `‖D‖`, for
 all `1 ≤ p, q ≤ ∞`. -/
@@ -746,7 +735,7 @@ theorem norm_tensorToLp_rTensor_le_of_ae_norm_le
     (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) (t : Lp 𝕜 p μ ⊗[𝕜] X) :
     ‖Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)‖ ≤
       ‖D‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖ :=
-  norm_le_of_ae_norm_le (ae_norm_tensorToLp_rTensor_le hTD t)
+  norm_le_opNorm_mul_norm_of_ae_norm_le (ae_norm_tensorToLp_rTensor_le hTD t)
 
 variable (X) in
 /-- **Operators with a positive majorant extend to Bochner spaces.** For `p < ∞`, if a bounded
@@ -770,17 +759,12 @@ private theorem ae_norm_tensorExtension_le_normLp (hp : p ≠ ∞)
       ((Lp.coeFn_nonneg _).2 (Lp.normLp_nonneg f)), Lp.coeFn_zero X q ν] with t ht ht0
     rwa [h0, ht0, Pi.zero_apply, norm_zero]
   -- Compare the two sides in real `L^q`, which is order closed.
-  have hmem (f : Lp X p μ) : Lp.normLp (T.tensorExtension X f) ≤ D (Lp.normLp f) ↔
-      ∀ᵐ t ∂ν, ‖T.tensorExtension X f t‖ ≤ D (Lp.normLp f) t := by
-    rw [← Lp.coeFn_le]
-    refine Filter.eventually_congr ?_
-    filter_upwards [Lp.coeFn_normLp (T.tensorExtension X f)] with t ht
-    rw [ht]
   have hclosed : IsClosed {f : Lp X p μ | Lp.normLp (T.tensorExtension X f) ≤ D (Lp.normLp f)} :=
     isClosed_le (Lp.continuous_normLp.comp (T.tensorExtension X).continuous)
       (D.continuous.comp Lp.continuous_normLp)
-  refine (hmem f).1 <| (Lp.denseRange_tensorToLp (𝕜 := 𝕜) hp).induction_on f hclosed fun t ↦ ?_
-  rw [hmem, h.tensorExtension_tensorToLp]
+  refine Lp.normLp_le_iff.1 <|
+    (Lp.denseRange_tensorToLp (𝕜 := 𝕜) hp).induction_on f hclosed fun t ↦ ?_
+  rw [Lp.normLp_le_iff, h.tensorExtension_tensorToLp]
   exact ae_norm_tensorToLp_rTensor_le hTD t
 
 /-- **Pointwise domination by a positive majorant.** For `p < ∞`, if a bounded operator `D` between
@@ -803,7 +787,7 @@ theorem norm_tensorExtension_le_of_ae_norm_le (hp : p ≠ ∞)
     (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) :
     ‖T.tensorExtension X‖ ≤ ‖D‖ :=
   opNorm_le_bound _ (norm_nonneg _) fun f ↦
-    norm_le_of_ae_norm_le (ae_norm_tensorExtension_le_normLp hp hTD f)
+    norm_le_opNorm_mul_norm_of_ae_norm_le (ae_norm_tensorExtension_le_normLp hp hTD f)
 
 /-- At `q = ∞` and `p < ∞`, if `|T φ| ≤ D |φ|` almost everywhere for every `φ` and `D` takes values
 in the classes supported on a σ-finite set (`TauCeti.linftySigma`), then so does the extension of
@@ -881,7 +865,7 @@ theorem IsPositiveOnLp.exists_real_restriction (hT : T.IsPositiveOnLp) :
   refine ⟨reRestrict T, isPositiveOnLp_of_ae_norm_le hT.ae_norm_le_reRestrict,
     norm_reRestrict_le.antisymm ?_, fun g ↦ Lp.ext ?_⟩
   · exact opNorm_le_bound _ (norm_nonneg _) fun φ ↦
-      norm_le_of_ae_norm_le (hT.ae_norm_le_reRestrict φ)
+      norm_le_opNorm_mul_norm_of_ae_norm_le (hT.ae_norm_le_reRestrict φ)
   · have hle := hT.ae_le_of_ae_le (φ := Lp.ofRealLI 𝕜 p μ g)
       (ψ := Lp.ofRealLI 𝕜 p μ (Lp.normLp g)) (by
         filter_upwards [Lp.coeFn_ofRealLI (𝕜 := 𝕜) g, Lp.coeFn_ofRealLI_normLp (𝕜 := 𝕜) g]
