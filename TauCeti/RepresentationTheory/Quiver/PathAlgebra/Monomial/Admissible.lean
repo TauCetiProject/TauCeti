@@ -70,9 +70,8 @@ private theorem exists_fst_eq_mk {i j : ReturnQuiver I} (p : Path i j) :
       exact Ideal.zero_mem _
   have hp := Ideal.mem_comap.mp (f.arrowIdeal_pow_le_comap _ ha p.length
     (ofPath_mem_arrowIdeal_pow ⟨i, j, p⟩))
-  have hm := Ideal.pow_map_le_map_pow_of_surjective (f := π) Ideal.Quotient.mk_surjective
-    (arrowIdeal k Q) p.length hp
-  obtain ⟨x, hx, he⟩ := (Ideal.mem_map_iff_of_surjective π Ideal.Quotient.mk_surjective).mp hm
+  rw [← Ideal.map_pow_of_surjective Ideal.Quotient.mk_surjective] at hp
+  obtain ⟨x, hx, he⟩ := (Ideal.mem_map_iff_of_surjective π Ideal.Quotient.mk_surjective).mp hp
   refine ⟨x, mem_arrowIdeal_pow.mp hx, ?_⟩
   simpa only [AlgHom.coe_toRingHom, f, AlgHom.comp_apply, fstHom_apply] using he.symm
 
