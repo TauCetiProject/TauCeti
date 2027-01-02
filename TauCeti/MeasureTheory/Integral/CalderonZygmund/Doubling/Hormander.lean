@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Doubling
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Integral.Lebesgue.Doubling
 
 /-!
@@ -43,10 +45,10 @@ open scoped ENNReal NNReal
 namespace TauCeti.IsDoubling
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  {μ : Measure X} [IsLocallyFiniteMeasure μ] {D : ℝ≥0}
+  {μ : Measure X} {D : ℝ≥0}
 
 /-- **The Calderón–Zygmund smoothness estimate implies Hörmander's condition** on a doubling
-space. Let `μ` be a locally finite doubling measure with constant `D`, and let `K` satisfy
+space. Let `μ` be a doubling measure with constant `D`, and let `K` satisfy
 
 `‖K x y - K x y'‖ μ(B(x, d(x, y))) ≤ C (d(y, y') / d(x, y)) ^ ε` whenever `2 d(y, y') ≤ d(x, y)`.
 
@@ -63,5 +65,22 @@ theorem setLIntegral_enorm_sub_le_of_enorm_sub_mul_measure_ball_le (hD : IsDoubl
   hD.setLIntegral_le_of_mul_measure_ball_le dist_nonneg fun x hx ↦ by
     have h := hK x y' y (by rw [dist_comm]; exact hx.le)
     rwa [eNorm_sub_rev, dist_comm y' y] at h
+
+/-- The smoothness estimate in one variable suffices for Hörmander's integral bound at
+the given pair of points. No size estimate or measurability of the kernel is needed. -/
+theorem setLIntegral_enorm_sub_le_of_norm_sub_le_div_measureReal
+    {X G : Type*} [MetricSpace X] [MeasurableSpace X] {μ : Measure X} {D : ℝ≥0}
+    [SeminormedAddGroup G] {K : X → X → G} {C : ℝ≥0} {δ : ℝ}
+    (hD : IsDoubling μ D) {y y' : X} (hδ : 0 < δ)
+    (hK : ∀ x, x ≠ y' → 2 * dist y y' ≤ dist x y' →
+      ‖K x y - K x y'‖ ≤ C * (dist y y' / dist x y') ^ δ / μ.real (ball x (dist x y'))) :
+    ∫⁻ x in {x | 2 * dist y y' ≤ dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤
+      (D : ℝ≥0∞) ^ 2 * C * ENNReal.ofReal (1 / (2 ^ δ - 1)) := by
+  by_cases hy : y = y'
+  · simp [hy]
+  refine hD.setLIntegral_compl_ball_le_of_mul_measure_ball_le (dist_pos.2 hy) hδ fun x hx ↦ ?_
+  have hxy := dist_pos.1 ((mul_pos two_pos (dist_pos.2 hy)).trans_le hx)
+  simpa only [ofReal_norm, ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal] using
+    ENNReal.ofReal_mul_le_of_le_div_toReal (hK x hxy hx)
 
 end TauCeti.IsDoubling
