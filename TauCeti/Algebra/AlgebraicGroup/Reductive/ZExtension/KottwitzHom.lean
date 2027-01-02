@@ -170,7 +170,7 @@ theorem kottwitzHom_mapDomain_cover_eq_ofAdd_mk {g : WithConv (Gt.obj →ₐ[k] 
 
 /-- Every point of `G(K)` is the image of a point `g` of `Gt(K)`, and the Kottwitz invariant of
 `g^ab` is represented by a cocharacter. -/
-theorem exists_mapDomain_eq_and_kottwitzHom_eq (b : WithConv (G.obj →ₐ[k] K)) :
+theorem exists_mapDomain_eq_and_multiplicativeTypeKottwitzHom_eq (b : WithConv (G.obj →ₐ[k] K)) :
     ∃ (g : WithConv (Gt.obj →ₐ[k] K)) (l : CocharacterGroup k M h.coverAbelianization),
       BialgHom.mapDomain f.hom.hom g = b ∧ MultiplicativeType.kottwitzHom (L := L) hab hN o
         (BialgHom.mapDomain h.coverAbelianizationι.hom g) = .ofAdd (Coinvariants.mk _ l) := by
@@ -205,7 +205,7 @@ theorem kottwitzHom_mapDomain (h' : IsZExtension f')
       .ofAdd (Coinvariants.map _ _
         ((h.fundamentalGroupMap M h' w).res (restrictRestrictAlgEquivMapHom k M K L))
         (h.kottwitzHom hab hN o b).toAdd) := by
-  obtain ⟨g, l, rfl, hl⟩ := h.exists_mapDomain_eq_and_kottwitzHom_eq hab hN o b
+  obtain ⟨g, l, rfl, hl⟩ := h.exists_mapDomain_eq_and_multiplicativeTypeKottwitzHom_eq hab hN o b
   have hw : f'.hom ≫ q.hom = p.hom ≫ f.hom := congrArg (·.hom) w
   have hg : BialgHom.mapDomain p.hom.hom (BialgHom.mapDomain f.hom.hom g) =
       BialgHom.mapDomain f'.hom.hom (BialgHom.mapDomain q.hom.hom g) := by
@@ -232,7 +232,7 @@ theorem multiplicativeTypeKottwitzHom_mapDomain {S : CommHopfAlgCat.{u} k} [Coal
       .ofAdd (Coinvariants.map _ _
         ((h.fundamentalGroupToCocharacter M s).res (restrictRestrictAlgEquivMapHom k M K L))
         (h.kottwitzHom hab hN o b).toAdd) := by
-  obtain ⟨g, l, rfl, hl⟩ := h.exists_mapDomain_eq_and_kottwitzHom_eq hab hN o b
+  obtain ⟨g, l, rfl, hl⟩ := h.exists_mapDomain_eq_and_multiplicativeTypeKottwitzHom_eq hab hN o b
   have hg : BialgHom.mapDomain s.hom (BialgHom.mapDomain f.hom.hom g) =
       BialgHom.mapDomain (h.liftCoverAbelianization (s ≫ f.hom)).hom
         (BialgHom.mapDomain h.coverAbelianizationι.hom g) := by
@@ -257,7 +257,7 @@ theorem compMap_kottwitzHom_of_tower {L' : Type u} [Field L'] [Algebra k L'] [Al
         (by rw [MonoidHom.comp_assoc, restrictRestrictAlgEquivMapHom_comp_restrictNormalHom])
         (h.kottwitzHom (L := L') hab hN' o b).toAdd =
       (h.kottwitzHom hab hN o b).toAdd := by
-  obtain ⟨g, l, rfl, hl⟩ := h.exists_mapDomain_eq_and_kottwitzHom_eq hab hN' o b
+  obtain ⟨g, l, rfl, hl⟩ := h.exists_mapDomain_eq_and_multiplicativeTypeKottwitzHom_eq hab hN' o b
   have hl' := MultiplicativeType.compMap_kottwitzHom_of_tower hab hN o hN'
     (BialgHom.mapDomain h.coverAbelianizationι.hom g)
   rw [hl, toAdd_ofAdd, Coinvariants.compMap_mk] at hl'
@@ -281,7 +281,7 @@ theorem kottwitzHom_mapValue {b : WithConv (G.obj →ₐ[k] K)} {x : h.Fundament
     h.kottwitzHom (L := L) hab hN o (AlgHom.mapValue (σ : K →ₐ[k] K) b) =
       .ofAdd (Coinvariants.mk _
         (h.fundamentalGroupRepresentation M (AlgEquiv.restrictNormalHom M φ) x)) := by
-  obtain ⟨g, l, rfl, hl⟩ := h.exists_mapDomain_eq_and_kottwitzHom_eq hab hN o b
+  obtain ⟨g, l, rfl, hl⟩ := h.exists_mapDomain_eq_and_multiplicativeTypeKottwitzHom_eq hab hN o b
   rw [h.kottwitzHom_mapDomain_cover_eq_ofAdd_mk hab hN o hl, EmbeddingLike.apply_eq_iff_eq,
     Coinvariants.mk_eq_iff] at hx
   have hl' := MultiplicativeType.kottwitzHom_mapValue hab hN o hφ ho hl
