@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Wall.Arf
+public import TauCeti.LinearAlgebra.QuadraticForm.Wall.Formation
 
 /-!
-# Examples of Wall forms
+# Examples of Wall forms and formations
 
 The diagonal condition and the refinement of a Wall form carry information which the pairing does
-not.
+not, and two Lagrangians may have a common complement without being complementary.
 
 ## Main results
 
@@ -24,6 +25,8 @@ not.
 * `TauCeti.WallQuadraticForm.not_exists_pairing_eq_zmod_four` and
   `TauCeti.WallQuadraticForm.skew_perfect_exists_polar_zmod_four`: over `ℤ/4` the diagonal
   condition is not implied by the polar condition and the other axioms.
+* `TauCeti.WallFormation.isElementary_skewExample`: the example formation is elementary.
+* `TauCeti.WallFormation.not_isCompl_skewExample`: its Lagrangians are not complementary.
 
 ## References
 
@@ -132,5 +135,86 @@ theorem skew_perfect_exists_polar_zmod_four : (∀ x y : Fin 2 → ZMod 4,
     ring
 
 end WallQuadraticForm
+
+namespace WallFormation
+open WallQuadraticForm
+
+/-- The vector `e + 2 f` of the skew-symmetric hyperbolic plane. -/
+private def skewVector : ℤ × Dual ℤ ℤ := (1, (2 : ℤ) • LinearMap.id)
+
+private theorem isCompl_span_skewVector :
+    IsCompl (Submodule.span ℤ {skewVector}) (Submodule.snd ℤ ℤ (Dual ℤ ℤ)) := by
+  refine ⟨Submodule.disjoint_def.2 fun x hx hx' ↦ ?_, codisjoint_iff.2 (eq_top_iff.2 fun x _ ↦ ?_)⟩
+  · obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hx
+    have h : a = 0 := by simpa [skewVector] using Submodule.mem_snd.1 hx'
+    rw [h, zero_smul]
+  · refine Submodule.mem_sup.2 ⟨x.1 • skewVector, Submodule.smul_mem _ _
+      (Submodule.mem_span_singleton_self _), x - x.1 • skewVector, Submodule.mem_snd.2 ?_,
+      add_sub_cancel _ _⟩
+    simp [skewVector]
+
+private theorem isLagrangian_span_skewVector :
+    (hyperbolic ℤ ℤ (neg_one_sq : (-1 : ℤ) ^ 2 = 1)).IsLagrangian
+      (Submodule.span ℤ {skewVector}) where
+  isComplemented := ⟨_, isCompl_span_skewVector⟩
+  orthogonal_eq := by
+    ext x
+    rw [LinearMap.BilinForm.mem_orthogonal_iff]
+    constructor
+    · intro h
+      have h' := h skewVector (Submodule.mem_span_singleton_self _)
+      have h1 : x.2 1 = 2 * x.1 := by
+        simp [hyperbolic_pairing, skewVector] at h'
+        omega
+      refine Submodule.mem_span_singleton.2 ⟨x.1, Prod.ext (by simp [skewVector])
+        (LinearMap.ext_ring ?_)⟩
+      simp [skewVector, h1, mul_comm]
+    · intro hx y hy
+      obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hx
+      obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.1 hy
+      simp [hyperbolic_pairing, skewVector]
+      ring
+  refinement_eq_zero x hx := by
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hx
+    rw [hyperbolic_refinement, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton']
+    exact ⟨a * a, by simp [skewVector]; ring⟩
+
+/-- The formation `(H_(-1)(ℤ); ℤ e, ℤ (e + 2 f))`. -/
+def skewExample : WallFormation ℤ (-1) (ℤ × Dual ℤ ℤ) where
+  form := hyperbolic ℤ ℤ (neg_one_sq : (-1 : ℤ) ^ 2 = 1)
+  fst := Submodule.fst ℤ ℤ (Dual ℤ ℤ)
+  snd := Submodule.span ℤ {skewVector}
+  isLagrangian_fst := isLagrangian_fst_hyperbolic _
+  isLagrangian_snd := isLagrangian_span_skewVector
+
+@[simp] theorem skewExample_form :
+    skewExample.form = hyperbolic ℤ ℤ (neg_one_sq : (-1 : ℤ) ^ 2 = 1) := (rfl)
+
+@[simp] theorem skewExample_fst : skewExample.fst = Submodule.fst ℤ ℤ (Dual ℤ ℤ) := (rfl)
+
+@[simp] theorem skewExample_snd :
+    skewExample.snd = Submodule.span ℤ {((1, (2 : ℤ) • LinearMap.id) : ℤ × Dual ℤ ℤ)} := (rfl)
+
+/-- The example formation is elementary. -/
+theorem isElementary_skewExample : skewExample.IsElementary := by
+  apply Or.inr
+  rw [skewExample_fst, skewExample_form, skewExample_snd]
+  exact ⟨_, isLagrangian_snd_hyperbolic (neg_one_sq : (-1 : ℤ) ^ 2 = 1),
+    Submodule.isCompl_fst_snd _ _ _, isCompl_span_skewVector⟩
+
+/-- The two Lagrangians of the example are not complementary. -/
+theorem not_isCompl_skewExample : ¬IsCompl skewExample.fst skewExample.snd := fun h ↦ by
+  rw [skewExample_fst, skewExample_snd] at h
+  have hmem : ((0, LinearMap.id) : ℤ × Dual ℤ ℤ) ∈
+      Submodule.fst ℤ ℤ (Dual ℤ ℤ) ⊔ Submodule.span ℤ {skewVector} := by
+    rw [skewVector, h.sup_eq_top]
+    exact Submodule.mem_top
+  obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1 hmem
+  obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.1 hz
+  have h2 := LinearMap.congr_fun (congr_arg Prod.snd hyz) 1
+  simp [skewVector, Submodule.mem_fst.1 hy] at h2
+  omega
+
+end WallFormation
 
 end TauCeti
