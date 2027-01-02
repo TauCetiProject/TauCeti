@@ -128,10 +128,6 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
   have hk : ∀ᶠ c in l, 0 < μ * h c := hh.mono fun c hc ↦ mul_pos hμ hc
   have hh' : ∀ᶠ c in l, h c ≠ 0 := hh.mono fun c hc ↦ hc.ne'
   have hJ := tendsto_gridPoint_interpIndex hh hh0 x
-  have hcont {f : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
-      (hf : ContinuousOn (uncurry f) (Icc 0 T ×ˢ univ)) : ContinuousOn (fun s ↦ f s x) (Icc 0 T) :=
-    hf.comp (Continuous.continuousOn (by fun_prop :
-      Continuous fun s : ℝ ↦ ((s, x) : ℝ × EuclideanSpace ℝ (Fin n)))) fun s hs ↦ ⟨hs, mem_univ _⟩
   have hu : ContinuousOn (uncurry u) (Icc 0 T ×ˢ univ) :=
     continuousOn_of_tendstoUniformlyOn_timeInterp hU
   have hw (i : Fin n) : ContinuousOn (uncurry (w i)) (Icc 0 T ×ˢ univ) :=
@@ -148,7 +144,7 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
   -- Coefficient terms: the sampled `Aⁱ`, `B`, `F` applied to these values approximate the limits.
   have eA (i : Fin n) := eventually_forall_norm_sub_lt_of_continuousOn (k := fun c ↦ μ * h c)
     (φ := fun s q ↦ S.A i s q.1 *ᵥ q.2) (by fun_prop (disch := exact fun _ h ↦ ⟨h.1, trivial⟩))
-    (y₀ := fun s ↦ (x, w i s x)) (continuousOn_const.prodMk (hcont (hw i)))
+    (y₀ := fun s ↦ (x, w i s x)) (continuousOn_const.prodMk ((hw i).uncurry_right x (mem_univ x)))
     (y := fun c m ↦ (gridPoint (h c) (interpIndex (h c) x), (1 / 2 : ℝ) •
       (fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x) +
         fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x - Pi.single i 1))))
@@ -157,7 +153,7 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
       one_div (2 : ℝ) ▸ norm_two_inv_smul_add_sub_lt (hc.1 m hm) (hc.2 m hm)) hε'
   have eB := eventually_forall_norm_sub_lt_of_continuousOn (k := fun c ↦ μ * h c)
     (φ := fun s q ↦ S.B s q.1 *ᵥ q.2) (by fun_prop (disch := exact fun _ h ↦ ⟨h.1, trivial⟩))
-    (y₀ := fun s ↦ (x, u s x)) (continuousOn_const.prodMk (hcont hu))
+    (y₀ := fun s ↦ (x, u s x)) (continuousOn_const.prodMk (hu.uncurry_right x (mem_univ x)))
     (y := fun c m ↦ (gridPoint (h c) (interpIndex (h c) x), V c m (interpIndex (h c) x)))
     (eventually_forall_dist_prodMk_lt hJ (ζ₀ := fun s ↦ u s x) eU) hε'
   have eF := eventually_forall_norm_sub_lt_of_continuousOn (k := fun c ↦ μ * h c)
@@ -210,18 +206,11 @@ theorem eq_add_integral_of_tendstoUniformlyOn_friedrichsIter [l.NeBot] (hn : n �
     continuousOn_of_tendstoUniformlyOn_timeInterp hU
   have hw (i : Fin n) : ContinuousOn (uncurry (w i)) (Icc 0 T ×ˢ univ) :=
     continuousOn_of_tendstoUniformlyOn_timeInterp (hW i)
-  have hline : MapsTo (fun s : ℝ ↦ (s, x)) (Icc 0 t) (Icc 0 T ×ˢ univ) :=
-    fun s hs ↦ ⟨⟨hs.1, hs.2.trans ht.2⟩, mem_univ _⟩
-  have hcx := (by fun_prop : Continuous fun s : ℝ ↦ ((s, x) : ℝ × EuclideanSpace ℝ (Fin n)))
-  have hmv {P : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
-      {f : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
-      (hP : ContinuousOn (uncurry P) (Icc 0 T ×ˢ univ))
-      (hf : ContinuousOn (uncurry f) (Icc 0 T ×ˢ univ)) :
-      ContinuousOn (fun s ↦ P s x *ᵥ f s x) (Icc 0 t) :=
-    (hP.comp hcx.continuousOn hline).matrix_mulVec (hf.comp hcx.continuousOn hline)
-  have hG : ContinuousOn (fun s ↦ F s x - ∑ i, S.A i s x *ᵥ w i s x - S.B s x *ᵥ u s x)
-      (Icc 0 t) := ((hF.comp hcx.continuousOn hline).sub
-        (continuousOn_finsetSum _ fun i _ ↦ hmv (hA i) (hw i))).sub (hmv hB hu)
+  have hG : ContinuousOn (uncurry fun s y ↦ F s y - ∑ i, S.A i s y *ᵥ w i s y - S.B s y *ᵥ u s y)
+      (Icc 0 T ×ˢ univ) :=
+    (hF.sub (continuousOn_finsetSum _ fun i _ ↦ (hA i).matrix_mulVec (hw i))).sub
+      (hB.matrix_mulVec hu)
+  have hGx := (hG.uncurry_right x (mem_univ x)).mono (Icc_subset_Icc_right ht.2)
   -- The brackets differ from the Riemann sums of `F − ∑ᵢ Aⁱ wᵢ − B u` by `o(1)`.
   have herr := tendsto_smul_sum_range_floor_nhds_zero_of_norm_lt fun ε hε ↦
     ((eventually_norm_bracket_sub_lt hμ hh hh0 hM ha hb hg hA hB hF hU hW x hε).and hk).mono
@@ -230,7 +219,7 @@ theorem eq_add_integral_of_tendstoUniformlyOn_friedrichsIter [l.NeBot] (hn : n �
   have hL := (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp hh hh0 hk hk0 hM hU ht x).sub
     (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp hh hh0 hk hk0 hM hU
       ⟨le_rfl, ht.1.trans ht.2⟩ x)
-  have key := tendsto_nhds_unique hL (((hG.tendsto_smul_sum_range_floor ht.1 hk hk0).add
+  have key := tendsto_nhds_unique hL (((hGx.tendsto_smul_sum_range_floor ht.1 hk hk0).add
     herr).congr' (hh.mono fun c hc ↦ ?_))
   · rw [add_zero] at key
     rw [← key]

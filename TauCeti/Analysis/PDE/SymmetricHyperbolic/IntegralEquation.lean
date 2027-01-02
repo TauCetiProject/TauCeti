@@ -64,11 +64,9 @@ theorem LinearSystem.isClassicalSolution_of_eq_add_integral {S : LinearSystem n 
       (hB.matrix_mulVec hu)
   have hC1 := contDiffOn_uncurry_Icc_of_eq_add_integral hint hder hGc hw
   refine (S.isClassicalSolution_iff F T u).2 ⟨hC1, fun t ht x ↦ ?_⟩
-  have hc : ContinuousOn (fun s ↦ G s x) (Icc 0 T) :=
-    hGc.comp (Continuous.continuousOn (by fun_prop :
-      Continuous fun s : ℝ ↦ ((s, x) : ℝ × EuclideanSpace ℝ (Fin n)))) fun s hs ↦ ⟨hs, mem_univ _⟩
   have hdt : HasDerivAt (fun s ↦ u s x) (G t x) t :=
-    hc.hasDerivAt_of_eq_add_integral ht fun s hs ↦ hint s (Ioo_subset_Icc_self hs) x
+    (hGc.uncurry_right x (mem_univ x)).hasDerivAt_of_eq_add_integral ht fun s hs ↦
+      hint s (Ioo_subset_Icc_self hs) x
   have hd : DifferentiableAt ℝ (uncurry u) (t, x) :=
     (hC1.differentiableOn one_ne_zero (t, x) ⟨Ioo_subset_Icc_self ht, mem_univ _⟩).differentiableAt
       (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) univ_mem)
