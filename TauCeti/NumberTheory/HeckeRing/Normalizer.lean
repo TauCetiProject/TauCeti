@@ -42,6 +42,11 @@ For `Γ₁(N) ⊴ Γ₀(N)` it is the diamond direction of the `Γ₁(N)` Hecke 
   `HeckeCosetModule.single_mul_single_of_mem_normalizer_right`: the basis element of a
   normalizing element times the basis element of an arbitrary one is the basis element of their
   product, with the normalizing factor on either side.
+* `HeckeCosetModule.single_mul_single_eq_single_mul_of_mem_normalizer` and
+  `HeckeCosetModule.single_mul_single_eq_single_mul_of_mem_normalizer_right`: the same products with
+  arbitrary coefficients.
+* `HeckeCosetModule.single_mem_center`: the double coset of a central element of `Δ` is central in
+  the Hecke ring. Such an element normalizes `Γ` (`Subgroup.coe_mem_normalizer_of_mem_center`).
 * `HeckeCosetModule.single_pow_of_mem_normalizer`: the powers `[ΓxΓ]ᵏ = [ΓxᵏΓ]` of the basis
   element of a normalizing `x ∈ Δ`, also when `x⁻¹ ∉ Δ`.
 * `HeckeCosetModule.unitOfMemNormalizer`: when `x ∈ Δ` normalizes `Γ` and `x⁻¹ ∈ Δ`, the basis
@@ -81,6 +86,14 @@ lemma doubleCoset_out_mk_eq_rightCoset_of_mem_normalizer
 
 end HeckeCoset
 
+/-- A central element of a submonoid `Δ` of `G` normalizes every subgroup of `G` contained in
+`Δ`. -/
+theorem Subgroup.coe_mem_normalizer_of_mem_center {G : Type*} [Group G] {Δ : Submonoid G}
+    {Γ : Subgroup G} (hΓ : Γ.toSubmonoid ≤ Δ) {z : Δ} (hz : z ∈ Submonoid.center Δ) :
+    (z : G) ∈ Subgroup.normalizer (Γ : Set G) :=
+  Subgroup.centralizer_le_normalizer _ <| Subgroup.mem_centralizer_iff.2 fun h hh ↦
+    congrArg Subtype.val (Submonoid.mem_center_iff.1 hz ⟨h, hΓ hh⟩)
+
 namespace HeckeCosetModule
 
 variable {G : Type*} [Group G] {Δ : Submonoid G} {Γ : Subgroup G} {x y : Δ}
@@ -102,6 +115,38 @@ theorem single_mul_single_of_mem_normalizer_right [IsHeckeTriple Δ Γ Γ] (R : 
     single R (HeckeCoset.mk Γ Γ x) 1 * single R (HeckeCoset.mk Γ Γ y) 1 =
       single R (HeckeCoset.mk Γ Γ (x * y)) 1 :=
   single_mul_single_of_isExactMul R (.of_mem_normalizer_right hy)
+
+/-- The product `[ΓxΓ] · [ΓyΓ] = [Γ(xy)Γ]` with coefficients, when `x` normalizes `Γ`. -/
+theorem single_mul_single_eq_single_mul_of_mem_normalizer [IsHeckeTriple Δ Γ Γ] (R : Type*)
+    [Semiring R] (hx : (x : G) ∈ Subgroup.normalizer (Γ : Set G)) (a b : R) :
+    single R (HeckeCoset.mk Γ Γ x) a * single R (HeckeCoset.mk Γ Γ y) b =
+      single R (HeckeCoset.mk Γ Γ (x * y)) (a * b) :=
+  single_mul_single_eq_single_mul_of_isExactMul R (.of_mem_normalizer_left hx) a b
+
+/-- The product `[ΓxΓ] · [ΓyΓ] = [Γ(xy)Γ]` with coefficients, when `y` normalizes `Γ`. -/
+theorem single_mul_single_eq_single_mul_of_mem_normalizer_right [IsHeckeTriple Δ Γ Γ] (R : Type*)
+    [Semiring R] (hy : (y : G) ∈ Subgroup.normalizer (Γ : Set G)) (a b : R) :
+    single R (HeckeCoset.mk Γ Γ x) a * single R (HeckeCoset.mk Γ Γ y) b =
+      single R (HeckeCoset.mk Γ Γ (x * y)) (a * b) :=
+  single_mul_single_eq_single_mul_of_isExactMul R (.of_mem_normalizer_right hy) a b
+
+open scoped HeckeCosetModule in
+/-- **The double coset of a central element is central**: if `z` is central in `Δ`, then `[ΓzΓ]`
+is central in the Hecke ring of `(Δ, Γ)`. -/
+theorem single_mem_center [IsHeckeTriple Δ Γ Γ] (R : Type*) [Semiring R] {z : Δ}
+    (hz : z ∈ Submonoid.center Δ) :
+    single R (HeckeCoset.mk Γ Γ z) 1 ∈ Submonoid.center (𝕋 Δ Γ R) := by
+  have hzΓ := Subgroup.coe_mem_normalizer_of_mem_center
+    (IsHeckeTriple.left_le (Δ := Δ) (H₁ := Γ) Γ) hz
+  refine Submonoid.mem_center_iff.2 fun f ↦ ?_
+  induction f using induction_linear with
+  | h0 => exact (Commute.zero_left _).eq
+  | hadd f g hf hg => exact (Commute.add_left hf hg).eq
+  | hsingle D r =>
+    induction D using HeckeCoset.induction with | h g =>
+    rw [single_mul_single_eq_single_mul_of_mem_normalizer R hzΓ,
+      single_mul_single_eq_single_mul_of_mem_normalizer_right R hzΓ,
+      Submonoid.mem_center_iff.1 hz g, _root_.one_mul, _root_.mul_one]
 
 /-- **Powers of a normalizing basis element**, `[ΓxΓ]ᵏ = [ΓxᵏΓ]`, over any coefficient semiring,
 when `x ∈ Δ` normalizes `Γ`. Nothing is asked of `x⁻¹`, which need not lie in `Δ`. -/

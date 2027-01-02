@@ -36,6 +36,8 @@ to those normalizing `K`, by `DoubleCoset.IsExactMul.of_mem_normalizer_left`.
 
 * `DoubleCoset.IsExactMul.multiplicity_le_one`: multiplicity one for an exact product.
 * `HeckeCosetModule.single_mul_single_of_isExactMul`: `[K s K] * [K t K] = [K s t K]`.
+* `HeckeCosetModule.single_mul_single_eq_single_mul_of_isExactMul`: the same with coefficients,
+  `a [K s K] * b [K t K] = (a b) [K s t K]`.
 
 ## References
 
@@ -83,6 +85,15 @@ theorem single_mul_single_of_isExactMul (h : IsExactMul K (s : G) t) :
     (h.multiplicity_le_one (HeckeCoset.rep_mk_mem_doubleCoset s)
       (HeckeCoset.rep_mk_mem_doubleCoset t) _)
   simpa only [HeckeCoset.doubleCoset_rep_mk, Submonoid.coe_mul] using h.mul_subset
+
+/-- The product formula for an exact product with coefficients:
+`a [K s K] * b [K t K] = (a b) [K s t K]`. -/
+theorem single_mul_single_eq_single_mul_of_isExactMul (h : IsExactMul K (s : G) t) (a b : R) :
+    single R (HeckeCoset.mk K K s) a * single R (HeckeCoset.mk K K t) b =
+      single R (HeckeCoset.mk K K (s * t)) (a * b) := by
+  have h₁ := single_mul_single_of_isExactMul R h
+  rw [single_mul_single, one_smul, one_smul] at h₁
+  rw [single_mul_single, h₁, smul_smul, smul_single_one]
 
 /-- If the product of `K t K` and `K s K` is exact and `K s t K = K t s K`, the basis elements
 `[K s K]` and `[K t K]` commute. -/

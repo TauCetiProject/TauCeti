@@ -46,9 +46,7 @@ noncomputable def submonoidCongr (hΔ : Δ₁ = Δ₂) : 𝕋 Δ₁ H S ≃ₐ[S
     (RingEquiv.ofRingHom (mapSubmonoidRingHom S hΔ.le) (mapSubmonoidRingHom S hΔ.ge)
       (by rw [mapSubmonoidRingHom_comp, mapSubmonoidRingHom_id])
       (by rw [mapSubmonoidRingHom_comp, mapSubmonoidRingHom_id]))
-    fun a ↦ by
-      rw [algebraMap_eq_single, algebraMap_eq_single, RingEquiv.ofRingHom_apply,
-        mapSubmonoidRingHom_single, HeckeCoset.map_one]
+    fun a ↦ by rw [RingEquiv.ofRingHom_apply, mapSubmonoidRingHom_algebraMap]
 
 /-- `submonoidCongr` is the homomorphism `mapSubmonoidRingHom` induced by the inclusion
 `Δ₁ ≤ Δ₂`. -/

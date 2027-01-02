@@ -13,11 +13,11 @@ public import Mathlib.Algebra.Group.Submonoid.Operations
 # Multiplicative maps of Ore localizations
 
 The universal lift of an injective monoid homomorphism remains injective. It is surjective if and
-only if every element of the target has a multiple by the image of a denominator in the image of the
-homomorphism (`universalMulHom_surjective_iff`). An inclusion of denominator submonoids induces a
-monoid homomorphism between their Ore localizations. `mapOfLE_self` identifies the map for equality
-with the identity. By `mapOfLE_comp_mapOfLE`, enlarging the denominator submonoid twice gives the
-map for the composite inclusion.
+only if every element of the target has a left multiple by the image of a denominator in the image
+of the homomorphism (`universalMulHom_surjective_iff`). An inclusion of denominator submonoids
+induces a monoid homomorphism between their Ore localizations. `mapOfLE_self` identifies the map for
+equality with the identity. By `mapOfLE_comp_mapOfLE`, enlarging the denominator submonoid twice
+gives the map for the composite inclusion.
 -/
 
 public section
@@ -55,7 +55,7 @@ theorem universalMulHom_injective
   exact oreDiv_eq_iff.mpr ⟨u, v, hnum.symm, h⟩
 
 /-- The universal multiplicative lift of `f` is surjective if and only if every element of the
-target has a multiple by some `f s`, with `s` a denominator, in the range of `f`. -/
+target has a left multiple by some `f s`, with `s` a denominator, in the range of `f`. -/
 theorem universalMulHom_surjective_iff (f : M →* N) (fS : S →* Nˣ) (hf : ∀ s : S, f s = fS s) :
     Function.Surjective (universalMulHom f fS hf) ↔ ∀ t, ∃ s : S, f s * t ∈ Set.range f := by
   refine forall_congr' fun t ↦ ⟨?_, ?_⟩
