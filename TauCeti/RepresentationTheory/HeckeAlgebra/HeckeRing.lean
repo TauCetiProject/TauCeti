@@ -111,22 +111,11 @@ private theorem toHeckeFunctionLinearMap_mul [IsHeckeTriple Δ K K] (f f' : 𝕋
       toHeckeFunctionLinearMap f * toHeckeFunctionLinearMap f' := by
   refine LinearMap.map_mul_of_basis _ (fun D₁ D₂ ↦ HeckeFunctionAlgebra.ext fun g ↦ ?_) f f'
   rw [toHeckeFunctionLinearMap_single, toHeckeFunctionLinearMap_single,
-    toHeckeFunctionLinearMap_apply]
-  by_cases hg : g ∈ Δ
-  · lift g to Δ using hg
-    rw [HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset_apply, toFunction_coe,
-      single_mul_single, one_smul, one_smul, structureConstants_apply,
-      multiplicity_doubleCoset_congr _ _ (HeckeCoset.rep_mk_mem_doubleCoset g)]
-  · -- Both sides vanish outside `Δ`, which contains the two double cosets and their product.
-    have hle : K.toSubmonoid ≤ Δ := IsHeckeTriple.left_le K
-    have hD (D : HeckeCoset Δ K K) {x : G}
-        (hx : HeckeFunctionAlgebra.indicatorDoubleCoset K A (D.rep : G) x ≠ 0) : x ∈ Δ :=
-      Submonoid.mem_of_mem_doubleCoset hle hle D.rep.property
-        (HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset K A _ hx)
-    rw [not_imp_comm.1 (mem_of_toFunction_ne_zero hle hle) hg, eq_comm]
-    by_contra h
-    obtain ⟨x, hx, y, hy, rfl⟩ := HeckeFunctionAlgebra.support_mul_subset _ _ h
-    exact hg (Δ.mul_mem (hD D₁ hx) (hD D₂ hy))
+    toHeckeFunctionLinearMap_apply, toFunction_apply, mul_def,
+    HeckeFunctionAlgebra.indicatorDoubleCoset_mul_apply_of_isCosetSystem
+      (isCosetSystem_out_mul K K _), finsum_eq_sum_of_fintype,
+    HeckeFunctionAlgebra.coe_indicatorDoubleCoset]
+  exact (HeckeCoset.sum_indicator_mul D₁ D₂ g).symm
 
 /-- **The Hecke function of an element of the Hecke ring**: the function `∑_D f(D) 1_D` on `G`,
 which is zero outside `Δ`, as a homomorphism of algebras in `f`. -/
@@ -318,6 +307,16 @@ theorem toHeckeRingAlgEquiv_symm_single_mk (g : G) (c : A) :
 theorem toHeckeRingAlgEquiv_symm_apply (T : 𝕋 (⊤ : Submonoid G) K A) (x : G) :
     (toHeckeRingAlgEquiv K A).symm T x = T (HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩) := by
   rw [← toHeckeRingAlgEquiv_apply_mk, AlgEquiv.apply_symm_apply]
+
+/-- **The convolution of two double-coset indicators** takes at `x` the value
+`m(K g₁ K, K g₂ K; K x K)`, Shimura's multiplicity. -/
+theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_apply (g₁ g₂ x : G) :
+    (indicatorDoubleCoset K A g₁ * indicatorDoubleCoset K A g₂) x =
+      (multiplicity K K K g₁ g₂ x : A) := by
+  have h := toLevelAlgEquiv_apply_mk (indicatorDoubleCoset K A g₁ * indicatorDoubleCoset K A g₂) 1 x
+  rw [inv_one, one_mul] at h
+  rw [← h, map_mul, toLevelAlgEquiv_indicator_doubleCoset, toLevelAlgEquiv_indicator_doubleCoset,
+    HeckeAlgebraLevel.indicator_orbit_mul_indicator_orbit_apply]
 
 /-- **Convolution of double-coset indicators**:
 `1_{K g₁ K} * 1_{K g₂ K} = ∑_D m(K g₁ K, K g₂ K; D) 1_D`, where `m` is Shimura's multiplicity. -/

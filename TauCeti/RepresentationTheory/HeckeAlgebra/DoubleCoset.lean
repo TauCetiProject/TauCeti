@@ -7,11 +7,9 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
-import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Inv
-import TauCeti.NumberTheory.HeckeRing.Associativity
 
 /-!
 # Double coset indicators and powers in the Hecke function algebra
@@ -54,8 +52,6 @@ reflection once the finite index and square inclusion are known.
 * `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset`,
   `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset`: the support of `1_{K g K}` is
   contained in `K g K`, and equals `K g K` when `A` is nontrivial.
-* `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_indicatorDoubleCoset_apply`: the value of
-  `1_{K g₁ K} * 1_{K g₂ K}` at `x` is Shimura's multiplicity `m(K g₁ K, K g₂ K; K x K)`.
 * `Subgroup.HeckeFunctionAlgebra.sq_indicatorDoubleCoset`: for a double coset
   `D = K g K` with `D² ⊆ K ∪ D`, the indicator satisfies
   `T² = (q - 1) • T + q • 1`, where `q` is the finite number of left cosets in `D`.
@@ -187,20 +183,6 @@ theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
   have hmem : b c * k ∈ doubleCoset g (K : Set G) K :=
     (mul_mem_doubleCoset_iff_right hk).mpr (hb.mem_doubleCoset c)
   simp [coe_indicatorDoubleCoset, hbk, hmem, mul_assoc, f.isHeckeFunction.mul_left _ (K.inv_mem hk)]
-
-/-- **The convolution of two double-coset indicators** takes at `x` the value
-`m(K g₁ K, K g₂ K; K x K)`, Shimura's multiplicity. -/
-theorem indicatorDoubleCoset_mul_indicatorDoubleCoset_apply (g₁ g₂ x : G)
-    [(ConjAct.toConjAct g₁ • K).IsFiniteRelIndex K]
-    [(ConjAct.toConjAct g₂ • K).IsFiniteRelIndex K] :
-    (indicatorDoubleCoset K A g₁ * indicatorDoubleCoset K A g₂) x =
-      (multiplicity K K K g₁ g₂ x : A) := by
-  classical
-  have hg₁ := isCosetSystem_out_mul K K g₁
-  have := hg₁.finite_of_isFiniteRelIndex
-  rw [indicatorDoubleCoset_mul_apply_of_isCosetSystem hg₁, multiplicity_eq_card_filter,
-    Nat.card_coe_set_eq, ← nsmul_one, ← Set.finsum_mem_const, finsum_mem_def]
-  exact finsum_congr fun i ↦ by simp [Set.indicator_apply]
 
 /-- For a finite coset system of `D = K g K`, assume `D` is disjoint from `K` and
 `D² ⊆ K ∪ D`. At any `x ∈ D`, the sum of the indicator on the inverse translates of `x`
