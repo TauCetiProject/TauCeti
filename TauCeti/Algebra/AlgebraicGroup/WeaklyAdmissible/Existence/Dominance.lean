@@ -180,11 +180,12 @@ theorem exists_isWeaklyAdmissiblePair_iff_exists_nonneg_eq_add_sum_coroot'
     (∃ g : WithConv (K ⊗[E] H →ₐ[K] K), IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b
         (((π.cocharacter μ.toMultiplicative).baseChangeCocharacter K).conjCocharacter g)) ↔
       ∃ c : ι → ℚ, (∀ i ∈ B.support, 0 ≤ c i) ∧
-        ∀ x, (μ x : ℚ) = ν x + ∑ i ∈ B.support, P.coroot' i x • c i :=
-  (exists_isWeaklyAdmissiblePair_iff_forall_dominates_slopeTuple hv hσ hvϖ hσϖ h hν).trans
-    (BialgHom.exists_nonneg_eq_add_sum_coroot'_iff_forall_dominates_slopeTuple
-      (ν' := (Int.castAddHom ℚ).comp μ) hπ B hroots hW hν0 fun i hi ↦
-        Int.cast_nonneg (hμ0 i hi)).symm
+        ∀ x, (μ x : ℚ) = ν x + ∑ i ∈ B.support, P.coroot' i x • c i := by
+  have h' := BialgHom.exists_nonneg_eq_add_sum_coroot'_iff_forall_dominates_slopeTuple
+    (ν' := (Int.castAddHom ℚ).comp μ) hπ B hroots hW hν0 fun i hi ↦ by simpa using hμ0 i hi
+  simp only [AddMonoidHom.comp_apply, Int.coe_castAddHom] at h'
+  exact (exists_isWeaklyAdmissiblePair_iff_forall_dominates_slopeTuple hv hσ hvϖ hσϖ h hν).trans
+    h'.symm
 
 end RootDatum
 

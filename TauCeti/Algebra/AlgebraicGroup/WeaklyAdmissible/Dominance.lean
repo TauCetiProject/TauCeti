@@ -113,7 +113,9 @@ theorem exists_hasNewtonSlopes_hasFiltrationType_and_dominates_iff_majorizes (h�
   simp only [← DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace] at he
   refine ⟨fun i ↦ ν (wt i).toAdd, fun i ↦ μ (wt i).toAdd,
     SlopeProtorus.hasNewtonSlopes_of_newtonHom_eq hϖ hσϖ h hν e he, ?_,
-    e.dominates_comoduleSlopeTuple_iff_majorizes he' _ _⟩
+    by simpa only [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, AddMonoidHom.comp_apply,
+      Int.coe_castAddHom] using e.dominates_comoduleSlopeTuple_iff_majorizes he' ν.toMultiplicative
+        ((Int.castAddHom ℚ).comp μ).toMultiplicative⟩
   simpa only [DiagonalizableGroup.pairing_def, AddMonoidHom.toMultiplicative_apply_apply,
     toAdd_ofAdd] using BialgHom.hasFiltrationType_towerWeightFiltration_conjCocharacter (L := L)
       (π.cocharacter μ.toMultiplicative) g e fun i ↦

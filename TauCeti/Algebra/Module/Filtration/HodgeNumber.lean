@@ -66,6 +66,8 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
   decreasing, exhaustive and separated.
 * `TauCeti.HasFiltrationType.eq_top_iff`: a step of a filtration of type `w` is everything exactly
   when its index is at most every member of `w`.
+* `TauCeti.HasFiltrationType.eq_bot_iff`: a step of a filtration of type `w` vanishes exactly when
+  its index is greater than every member of `w`.
 * `TauCeti.HasFiltrationType.hodgeNumber_eq`: the Hodge number of a filtration of type `w` is the
   sum of `w`.
 * `TauCeti.HasFiltrationType.finrank_gradedPiece`: the multiplicity of `i` in the type is the
@@ -348,6 +350,12 @@ theorem eq_top_iff (h : HasFiltrationType Fil w) {a : ℤ} : Fil a = ⊤ ↔ ∀
 theorem eq_bot (h : HasFiltrationType Fil w) {b : ℤ} (hb : ∀ j, w j < b) : Fil b = ⊥ :=
   Submodule.finrank_eq_zero.1 <| by
     rw [h.finrank_eq, filter_false_of_mem fun j _ ↦ (hb j).not_ge, card_empty]
+
+/-- A step of a filtration vanishes exactly when its index is greater than every member of the
+type. -/
+theorem eq_bot_iff (h : HasFiltrationType Fil w) {b : ℤ} : Fil b = ⊥ ↔ ∀ j, w j < b := by
+  rw [← Submodule.finrank_eq_zero, h.finrank_eq, card_eq_zero, filter_eq_empty_iff]
+  simp
 
 /-- A filtration with a type is exhaustive. -/
 theorem iSup_eq_top (h : HasFiltrationType Fil w) : ⨆ i, Fil i = ⊤ := by

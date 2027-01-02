@@ -365,8 +365,9 @@ theorem exists_subcomodule_baseChange_eq_span_convolutionAction {E L H V : Type*
     rw [SetLike.mem_coe, Submodule.mem_comap, semilinearEndOfPoint_apply,
       LinearMap.rTensor_baseChange]
     exact hW b (hWf q hσx)
-  exact exists_subcomodule_baseChange_eq_of_semilinearEndOfPoint_mem hσ (fun _ hy ↦ hWb hy)
-    fun q _ hy ↦ hWf q hy
+  simpa only [Subcomodule.toSubmodule_carrier] using
+    exists_subcomodule_baseChange_eq_of_semilinearEndOfPoint_mem (W := W) hσ (fun _ hy ↦ hWb hy)
+      fun q _ hy ↦ hWf q hy
 
 end Comodule
 

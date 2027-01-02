@@ -115,6 +115,7 @@ theorem exists_subcomodule_towerWeightFiltration_eq_top {E L F K H V : Type*} [F
       (TensorProduct.mk L F (L ⊗[E] V) 1) := by
     rw [hN, Submodule.span_le]
     rintro _ ⟨q, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply]
     exact l.one_tmul_convolutionAction_mem_towerWeightFiltration hg hi q
   rw [l.towerWeightFiltration_eq_comap_of_injective N.subtype N.subtype_injective,
     ← LinearMap.range_le_iff_comap, LinearMap.range_baseChange, LinearMap.range_baseChange,

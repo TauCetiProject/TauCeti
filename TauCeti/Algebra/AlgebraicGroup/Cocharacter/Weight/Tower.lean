@@ -255,6 +255,7 @@ theorem one_tmul_mem_towerWeightFiltration_exteriorPower {E L K H V : Type*} [Co
   simp only [Function.comp_def, P.subtype_apply, hp] at hdet ⊢
   rw [hdet, map_smul]
   exact Submodule.smul_mem _ _ (l.baseChangeEquiv_symm_ιMulti_mem_weightFiltration hew)
+
 end ExteriorPower
 
 /-- **The Hodge number is the weight of the determinant.** Let `V` have a finite basis `e`. If `l`
