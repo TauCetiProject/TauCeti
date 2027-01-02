@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Elliptic
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Algebra.CentralSimple.Centralizer.Basic
 import TauCeti.Algebra.CentralSimple.Subfield
 import TauCeti.Algebra.CentralSimple.Wedderburn
@@ -423,6 +424,19 @@ theorem coe_centralizerMulEquiv_algebraMap {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL
   refine Units.ext ?_
   rw [h.coe_centralizerMulEquiv hg _ hz', key, AlgEquiv.commutes]
   exact (GeneralLinearGroup.scalar_val_eq_algebraMap (Fin 2) z).symm
+
+/-- The inverse isomorphism of centralizers takes the scalar matrix `z` to the scalar `z`. -/
+@[simp]
+theorem coe_centralizerMulEquiv_symm_scalar {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
+    (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
+    (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) (z : Fˣ)
+    (hz : GeneralLinearGroup.scalar (Fin 2) z ∈ Subgroup.centralizer {g}) :
+    ((h.centralizerMulEquiv hg).symm ⟨_, hz⟩ : ℍ[F,c₁,c₂,c₃]ˣ) =
+      Units.map (algebraMap F ℍ[F,c₁,c₂,c₃] : F →* ℍ[F,c₁,c₂,c₃]) z := by
+  have hz' := Subgroup.center_le_centralizer {u}
+    (Subgroup.range_unitsMap_algebraMap_le_center F ℍ[F,c₁,c₂,c₃] ⟨z, rfl⟩)
+  rw [(MulEquiv.symm_apply_eq _).2
+    (Subtype.ext (h.coe_centralizerMulEquiv_algebraMap hg z hz')).symm]
 
 /-- The isomorphism of the centralizers in the unit groups takes each element to a matching
 element. -/
