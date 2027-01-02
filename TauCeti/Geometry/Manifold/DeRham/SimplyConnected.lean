@@ -12,12 +12,13 @@ public import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Topology.Covering.SimplyConnected
 
 /-!
-# `1`-forms on simply connected manifolds are exact
+# Closed `1`-forms on simply connected manifolds are exact
 
 On a simply connected manifold every `1`-form with local primitives, that is, every `1`-form `φ`
 such that each point lies in an open set carrying a function with differential `φ` there, has a
-global primitive (`TauCeti.exists_isPrimitiveOn_univ_of_simplyConnectedSpace`). In particular every
-closed `1`-form is the differential of a function
+global primitive (`TauCeti.exists_isPrimitiveOn_univ_of_simplyConnectedSpace`). In particular, on a
+smooth finite-dimensional Hausdorff manifold that is simply connected, every closed `C^1` `1`-form
+with values in a complete space is the differential of a function
 (`TauCeti.exists_mextDeriv_eq_of_simplyConnectedSpace`), so the first de Rham cohomology vanishes
 (`TauCeti.subsingleton_deRhamCohomology_one_of_simplyConnectedSpace`).
 
@@ -41,7 +42,8 @@ corners are included.
 * `TauCeti.exists_isPrimitiveOn_univ_of_simplyConnectedSpace`: a `1`-form with local primitives on
   a simply connected `C¹` manifold has a global primitive.
 * `TauCeti.exists_mextDeriv_eq_of_simplyConnectedSpace`: a closed `C^r` `1`-form (`1 ≤ r`) with
-  values in a complete space on a simply connected manifold has a `C^r` primitive.
+  values in a complete space on a simply connected manifold has a `C^r` primitive. Here and below
+  the manifold is smooth, finite-dimensional and Hausdorff.
 * `TauCeti.exactForms_one_eq_closedForms_of_simplyConnectedSpace`: on a simply connected manifold
   every closed smooth real `1`-form is exact.
 * `TauCeti.subsingleton_deRhamCohomology_one_of_simplyConnectedSpace`: `H¹_dR(M) = 0` for simply
@@ -101,8 +103,8 @@ theorem exists_isPrimitiveOn_univ_of_simplyConnectedSpace [IsManifold I 1 M]
 variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [CompleteSpace F]
 
 /-- **Closed `1`-forms on simply connected manifolds are exact.** A closed `C^r` `1`-form
-(`1 ≤ r`) with values in a complete space on a simply connected manifold is the exterior
-derivative of a `C^r` function. -/
+(`1 ≤ r`) with values in a complete space on a simply connected smooth manifold, Hausdorff and with
+finite-dimensional model, is the exterior derivative of a `C^r` function. -/
 theorem exists_mextDeriv_eq_of_simplyConnectedSpace [SimplyConnectedSpace M] {r : ℕ∞}
     (hr : 1 ≤ r) {φ : RoughForm I M F 1} (hφ : IsSmoothForm I r φ) (hclosed : mextDeriv φ = 0) :
     ∃ ψ : RoughForm I M F 0, IsSmoothForm I r ψ ∧ mextDeriv ψ = φ := by
@@ -115,7 +117,8 @@ theorem exists_mextDeriv_eq_of_simplyConnectedSpace [SimplyConnectedSpace M] {r 
   exact ⟨g, _, hg x, hf.eventuallyEq_add_const hgU (mem_univ x) hxU, hgU.mextDeriv_eq x hxU⟩
 
 variable (I M) in
-/-- On a simply connected manifold every closed smooth real `1`-form is exact. -/
+/-- On a simply connected smooth manifold, Hausdorff and with finite-dimensional model, every closed
+smooth real `1`-form is exact. -/
 theorem exactForms_one_eq_closedForms_of_simplyConnectedSpace [SimplyConnectedSpace M] :
     exactForms I M 1 = closedForms I M 1 := by
   refine le_antisymm (exactForms_le_closedForms I 1) fun φ hφ ↦ ?_
@@ -125,7 +128,8 @@ theorem exactForms_one_eq_closedForms_of_simplyConnectedSpace [SimplyConnectedSp
   exact ⟨⟨ψ, hψ.mem_smoothBundleForms⟩, Subtype.ext ((mextDerivₗ_apply I 0 _).trans hdψ)⟩
 
 variable (I M) in
-/-- **The first de Rham cohomology of a simply connected manifold vanishes.** -/
+/-- **The first de Rham cohomology of a simply connected manifold vanishes.** The manifold is smooth
+and Hausdorff, with finite-dimensional model. -/
 theorem subsingleton_deRhamCohomology_one_of_simplyConnectedSpace [SimplyConnectedSpace M] :
     Subsingleton (deRhamCohomology I M 1) := by
   refine subsingleton_of_forall_eq 0 fun c ↦ ?_
@@ -133,8 +137,9 @@ theorem subsingleton_deRhamCohomology_one_of_simplyConnectedSpace [SimplyConnect
   rw [deRhamCohomology.mk_eq_zero_iff, exactForms_one_eq_closedForms_of_simplyConnectedSpace]
   exact φ.property
 
-/-- On a simply connected manifold, the wedge `α ∧ β` of a closed `1`-form `α` with a closed form
-`β` is exact: `α = dg` for a function `g`, and then `α ∧ β = d (g β)`. -/
+/-- On a simply connected smooth manifold, Hausdorff and with finite-dimensional model, the wedge
+`α ∧ β` of a closed `1`-form `α` with a closed form `β` is exact: `α = dg` for a function `g`, and
+then `α ∧ β = d (g β)`. -/
 theorem SmoothForm.wedge_mem_exactForms_of_simplyConnectedSpace [SimplyConnectedSpace M] {l : ℕ}
     {α : SmoothForm I M ℝ 1} {β : SmoothForm I M ℝ l} (hα : α ∈ closedForms I M 1)
     (hβ : β ∈ closedForms I M l) : SmoothForm.wedge α β ∈ exactForms I M (1 + l) :=
