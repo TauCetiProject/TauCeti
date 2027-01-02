@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Berezin
 public import TauCeti.Analysis.Fourier.STFT.Concentration
+import TauCeti.Analysis.Fourier.STFT.Ambiguity
 import TauCeti.Topology.Algebra.InfiniteSum.Order
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
+import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Trace defect and transition eigenvalues
@@ -94,7 +97,7 @@ theorem leakage_nonneg (g : H) (Ω : Set (E × E)) : 0 ≤ leakage g Ω := by
   simp [leakage_def]
 
 /-- Scaling the window by `c` scales the leakage by `‖c‖ ^ 4`. -/
-theorem leakage_smul (c : ℂ) (g : H) (Ω : Set (E × E)) :
+@[simp] theorem leakage_smul (c : ℂ) (g : H) (Ω : Set (E × E)) :
     leakage (c • g) Ω = ‖c‖ ^ 4 * leakage g Ω := by
   rw [leakage_def, leakage_def, ← integral_const_mul]
   congr 1 with z
@@ -102,6 +105,31 @@ theorem leakage_smul (c : ℂ) (g : H) (Ω : Set (E × E)) :
   congr 1 with w
   simp only [stft_smul_left, stft_smul_right, norm_mul, Complex.norm_conj]
   ring
+
+/-- The leakage as an iterated lower Lebesgue integral. Its value is `0` when that integral is
+infinite. -/
+private theorem leakage_eq_toReal_lintegral (g : H) (Ω : Set (E × E)) :
+    leakage g Ω =
+      (∫⁻ z in Ω, ∫⁻ w in Ωᶜ, ENNReal.ofReal (‖stft g g (w - z)‖ ^ 2)).toReal := by
+  have hm : Measurable fun p : (E × E) × (E × E) ↦ ‖stft g g (p.2 - p.1)‖ ^ 2 :=
+    (((continuous_stft g g).comp (continuous_snd.sub continuous_fst)).norm.pow 2).measurable
+  rw [leakage_def, integral_eq_lintegral_of_nonneg_ae
+    (.of_forall fun _ ↦ integral_nonneg fun _ ↦ by positivity)
+    hm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable]
+  congr 1
+  exact lintegral_congr fun z ↦ ofReal_integral_eq_lintegral_ofReal
+    ((integrable_norm_stft_sq g g).comp_sub_right z).restrict (.of_forall fun _ ↦ by positivity)
+
+/-- A region and its complement have the same leakage. -/
+@[simp] theorem leakage_compl (g : H) (Ω : Set (E × E)) : leakage g Ωᶜ = leakage g Ω := by
+  have hm : Measurable fun p : (E × E) × (E × E) ↦ ENNReal.ofReal (‖stft g g (p.2 - p.1)‖ ^ 2) :=
+    (((continuous_stft g g).comp
+      (continuous_snd.sub continuous_fst)).norm.pow 2).measurable.ennreal_ofReal
+  rw [leakage_eq_toReal_lintegral, leakage_eq_toReal_lintegral, compl_compl,
+    lintegral_lintegral_swap hm.aemeasurable]
+  congr 1
+  refine lintegral_congr fun z ↦ lintegral_congr fun w ↦ ?_
+  rw [← norm_stft_neg g g (w - z), neg_sub]
 
 variable {g : Lp ℂ 2 (volume : Measure E)}
 
