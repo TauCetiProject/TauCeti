@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Data.Set.Piecewise
 
 /-!
 # Finite products and sums of piecewise and updated functions
@@ -25,6 +26,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
   `2 • f k`) when `k ∈ s`, and leaves it unchanged otherwise.
 * `Finset.prod_comp_piecewise_const` / `Finset.sum_comp_piecewise_const`: the product of `f (v i)`
   over `s` after replacing the value `c` of `v` by `d` on a set of indices.
+* `Finset.prod_piecewise_mul_prod_piecewise` / `Finset.sum_piecewise_add_sum_piecewise`: the
+  products of the two complementary piecewise selections from `f` and `g` multiply to the product
+  of `f` times the product of `g`.
 * `Finset.exists_prod_map_eq` / `Finset.exists_sum_map_eq`: a product of terms `t (φ k) (a k)` over
   `s`, as a product of terms `t i (d i)` over the image of `s` under the embedding `φ`, where `d`
   has prescribed values outside the image.
@@ -100,6 +104,20 @@ theorem prod_comp_piecewise_const {ι α M : Type*} [DecidableEq ι] [DecidableE
     · have hi := mem_sdiff.mp hi
       rw [piecewise_eq_of_notMem _ _ _ hi.2, (mem_filter.mp hi.1).2]
     · rw [piecewise_eq_of_mem _ _ _ hi]
+
+/-- The product of the function equal to `f` on `s` and to `g` off `s`, times the product of the
+function equal to `g` on `s` and to `f` off `s`, is the product of `f` times the product of `g`. -/
+@[to_additive /-- The sum of the function equal to `f` on `s` and to `g` off `s`, plus the sum of
+the function equal to `g` on `s` and to `f` off `s`, is the sum of `f` plus the sum of `g`. -/]
+theorem prod_piecewise_mul_prod_piecewise {ι M : Type*} [CommMonoid M] (t : Finset ι) (s : Set ι)
+    [∀ i, Decidable (i ∈ s)] (f g : ι → M) :
+    (∏ i ∈ t, s.piecewise f g i) * ∏ i ∈ t, s.piecewise g f i =
+      (∏ i ∈ t, f i) * ∏ i ∈ t, g i := by
+  rw [← prod_mul_distrib, ← prod_mul_distrib]
+  refine prod_congr rfl fun i _ ↦ ?_
+  by_cases hi : i ∈ s
+  · rw [Set.piecewise_eq_of_mem _ _ _ hi, Set.piecewise_eq_of_mem _ _ _ hi]
+  · rw [Set.piecewise_eq_of_notMem _ _ _ hi, Set.piecewise_eq_of_notMem _ _ _ hi, mul_comm]
 
 /-- A product of terms `t (φ k) (a k)` over `k ∈ s`, for an embedding `φ`, as a product of terms
 `t i (d i)` over the image of `s`. The family `d` agrees with a given family `e` outside the

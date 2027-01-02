@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.Probability.RandomRecursiveTree.Growth
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.Logic.Function.DependsOn
 import TauCeti.MeasureTheory.Constructions.Cylinder.Integrable
 import TauCeti.Probability.Martingale.Difference.StrongLaw
 
@@ -53,12 +54,8 @@ theorem FollowsGrowth.condExp_ae_eq_sum_chance_mul [IsFiniteMeasure μ]
   have hs' : DependsOn (· ∈ s) (Set.Iio n) := hs.dependsOn_of_cylinderEvents
   have hsm : MeasurableSet s := cylinderEvents_le_pi _ hs
   -- apply the one-step formula to `f` cut off outside `s`; membership in `s` ignores entry `n`
-  have hsf : DependsOn (s.indicator f) (Set.Iio (n + 1)) := by
-    intro g h hgh
-    have hmem : g ∈ s ↔ h ∈ s := (hs' fun k hk ↦ hgh k (by grind)).to_iff
-    by_cases hg : g ∈ s
-    · rw [Set.indicator_of_mem hg, Set.indicator_of_mem (hmem.mp hg), hf hgh]
-    · rw [Set.indicator_of_notMem hg, Set.indicator_of_notMem (hmem.not.mp hg)]
+  have hsf : DependsOn (s.indicator f) (Set.Iio (n + 1)) :=
+    hf.indicator fun g h hgh ↦ (hs' fun k hk ↦ hgh k (by grind)).to_iff
   rw [← integral_indicator hsm, ← integral_indicator hsm,
     hμ.integral_eq_integral_sum_chance_mul hsf]
   refine integral_congr_ae (.of_forall fun g ↦ ?_)

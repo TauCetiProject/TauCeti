@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Marginal
 import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.Data.List.Rotate.Basic
+import TauCeti.MeasureTheory.Constructions.Pi.Sum
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -116,9 +117,13 @@ summing these bounds controls the difference of the product integrals.
   it to the integral over all coordinates of the function with the zeroth coordinate overwritten.
 * `TauCeti.integral_mul_eq_zero_of_integral_piEquivPiSubtypeProd_symm_eq_zero`: if `G` does not
   depend on a block of coordinates over which `F` integrates to zero, then `∫ F G = 0`.
+* `TauCeti.integral_pi_mul_conj_nonneg`: the integral of `g x y * conj (g x y')` is nonnegative if
+  `x`, `y`, `y'` are disjoint blocks of coordinates and `y`, `y'` have the same law.
 
-The partial integrals along `Fin.cons` and the last result are adapted from B. Braams, `lean-CKSD`
-(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Asymptotics/UStatistics/Projection.lean`.
+The partial integrals along `Fin.cons` and
+`TauCeti.integral_mul_eq_zero_of_integral_piEquivPiSubtypeProd_symm_eq_zero` are adapted from
+B. Braams, `lean-CKSD` (<https://github.com/bjbraams/lean-CKSD>), file
+`CKSD/Asymptotics/UStatistics/Projection.lean`.
 -/
 
 public section
@@ -857,6 +862,53 @@ theorem norm_integral_pi_sub_integral_pi_le_of_ae_slice_le
   simpa [F, ρ] using h univ
 
 end Replacement
+
+section ConjugateCopies
+
+open scoped ComplexConjugate ComplexOrder
+
+/-- Split the coordinates of a finite product of σ-finite measures along an equivalence `e` into a
+common block `Z` and two blocks indexed by the same type `Y`, whose factors agree. For a function
+`g` of the common block and of one of the two copies, the integral of `g x y * conj (g x y')` is
+nonnegative. If the integrand is not integrable, the integral is `0` by convention. -/
+theorem integral_pi_mul_conj_nonneg {𝕜 κ Z Y S : Type*} [RCLike 𝕜] [Fintype κ]
+    [MeasurableSpace S] {ν : κ → Measure S} [∀ i, SigmaFinite (ν i)] (e : Z ⊕ (Y ⊕ Y) ≃ κ)
+    (hν : ∀ y, ν (e (.inr (.inr y))) = ν (e (.inr (.inl y)))) (g : (Z → S) → (Y → S) → 𝕜) :
+    0 ≤ ∫ φ : κ → S, g (fun z ↦ φ (e (.inl z))) (fun y ↦ φ (e (.inr (.inl y)))) *
+      conj (g (fun z ↦ φ (e (.inl z))) (fun y ↦ φ (e (.inr (.inr y))))) ∂Measure.pi ν := by
+  have := Finite.of_equiv κ e.symm
+  have : Finite Z := Finite.of_injective _ (Sum.inl_injective (β := Y ⊕ Y))
+  have : Finite Y := Finite.of_injective _
+    ((Sum.inr_injective (α := Z)).comp (Sum.inl_injective (β := Y)))
+  have := Fintype.ofFinite Z
+  have := Fintype.ofFinite Y
+  -- Join the two copies, then join them with the common block along `e`.
+  let E₁ : (Z → S) × (Y ⊕ Y → S) ≃ᵐ (κ → S) :=
+    (MeasurableEquiv.sumPiEquivProdPi fun _ : Z ⊕ (Y ⊕ Y) ↦ S).symm.trans
+      (MeasurableEquiv.arrowCongr' e (.refl S))
+  let E₂ : (Y → S) × (Y → S) ≃ᵐ (Y ⊕ Y → S) :=
+    (MeasurableEquiv.sumPiEquivProdPi fun _ : Y ⊕ Y ↦ S).symm
+  have hE₁_apply : ⇑E₁ = fun p ↦ Sum.elim p.1 p.2 ∘ e.symm :=
+    MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr' e
+  have hE₂_apply (p : (Y → S) × (Y → S)) : E₂ p = Sum.elim p.1 p.2 := by
+    ext (y | y) <;> simp [E₂, MeasurableEquiv.coe_sumPiEquivProdPi_symm]
+  have hE₁ : MeasurePreserving E₁ ((Measure.pi fun z ↦ ν (e (.inl z))).prod
+      (Measure.pi fun i ↦ ν (e (.inr i)))) (Measure.pi ν) := by
+    rw [hE₁_apply]
+    exact measurePreserving_sumElim_comp_symm ν e
+  have hE₂ : MeasurePreserving E₂ ((Measure.pi fun y ↦ ν (e (.inr (.inl y)))).prod
+      (Measure.pi fun y ↦ ν (e (.inr (.inl y))))) (Measure.pi fun i ↦ ν (e (.inr i))) := by
+    simpa only [hν] using
+      measurePreserving_sumPiEquivProdPi_symm (X := fun _ ↦ S) fun i ↦ ν (e (.inr i))
+  have key := (hE₁.comp ((MeasurePreserving.id _).prod hE₂)).integral_comp
+    (((MeasurableEquiv.refl _).prodCongr E₂).trans E₁).measurableEmbedding fun φ : κ → S ↦
+      g (fun z ↦ φ (e (.inl z))) (fun y ↦ φ (e (.inr (.inl y)))) *
+        conj (g (fun z ↦ φ (e (.inl z))) fun y ↦ φ (e (.inr (.inr y))))
+  simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq, hE₁_apply, hE₂_apply,
+    Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr] at key
+  exact (integral_prod_mul_conj_nonneg g).trans_eq key
+
+end ConjugateCopies
 
 open Finset in
 /-- Summing an integrable kernel over pairs of independent samples gives an integrable

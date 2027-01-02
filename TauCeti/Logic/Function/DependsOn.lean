@@ -17,8 +17,10 @@ Mathlib's `DependsOn f s` says that `f x` only depends on the coordinates of `x`
 records that the predicate is preserved by pointwise operations: a pointwise product (or sum) of a
 function depending on `s` and one depending on `t` depends on `s ∪ t` (`DependsOn.mul`,
 `DependsOn.add`), and a scalar multiple of a function depending on `s` depends on `s`
-(`DependsOn.smul`, `DependsOn.vadd`). It also records that the indicator of the set of points
-agreeing with a fixed point on `s` depends on `s` (`TauCeti.dependsOn_setOf_eqOn_indicator_const`),
+(`DependsOn.smul`, `DependsOn.vadd`). Restricting a function depending on `s` to a set,
+membership in which only depends on the coordinates in `s`, gives a function depending on `s`
+(`DependsOn.indicator`). It also records that the indicator of the set of points agreeing with a
+fixed point on `s` depends on `s` (`TauCeti.dependsOn_setOf_eqOn_indicator_const`),
 and that a function depending on a finite set `s` can be evaluated at `x` from the restriction of
 `x` to `s`, by filling in the other coordinates arbitrarily
 (`DependsOn.apply_updateFinset_restrict`).
@@ -42,6 +44,12 @@ theorem mul [Mul β] (hf : DependsOn f s) (hg : DependsOn g t) : DependsOn (f * 
 `s`. -/]
 theorem smul {M : Type*} [SMul M β] (c : M) (hf : DependsOn f s) : DependsOn (c • f) s :=
   fun _ _ h ↦ congrArg (c • ·) (hf h)
+
+/-- Restricting a function depending on `s` to a set `T`, membership in which only depends on the
+coordinates in `s`, gives a function depending on `s`. -/
+theorem indicator [Zero β] {T : Set (Π i, α i)} (hf : DependsOn f s)
+    (hT : ∀ ⦃x y⦄, (∀ i ∈ s, x i = y i) → (x ∈ T ↔ y ∈ T)) : DependsOn (T.indicator f) s :=
+  fun _ _ h ↦ Set.indicator_eq_indicator (hT h) (hf h)
 
 /-- The value at `x` of a function depending on a finite set `s` is unchanged when the coordinates
 of `x` outside `s` are replaced by those of any point `x₀`. So `y ↦ f (updateFinset x₀ s y)` is a
