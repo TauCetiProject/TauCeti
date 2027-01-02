@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Process.Stopping
-public import TauCeti.Topology.Order.HasNoJumps
 import TauCeti.Order.WithBot
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
@@ -34,8 +33,7 @@ deterministic positive time passes from each path of `X` to the same path of `st
 form a stable class (`ProbabilityTheory.isStable_forall_path`), and so do the processes whose almost
 every path has it (`ProbabilityTheory.isStable_ae_path`). Monotonicity and right continuity are
 preserved in this way on each path (`Monotone.stopIndicator`, `IsRightContinuous.stopIndicator`), as
-is the absence of jumps (`TauCeti.HasNoJumps.stopIndicator`, and `TauCeti.HasNoJumps.stoppedProcess`
-for the stopped process itself).
+is the absence of jumps (`TauCeti.HasNoJumps.stopIndicator`).
 
 If a pointwise map vanishing at `0` sends the processes with a property `p` to processes with a
 property `q`, it sends the processes which have `p` locally to processes which have `q` locally
@@ -512,24 +510,6 @@ protected theorem IsRightContinuous.stopIndicator {ι Ω E : Type*} [LinearOrder
     IsRightContinuous (MeasureTheory.stopIndicator τ X · ω) :=
   MeasureTheory.prop_stopIndicator_of_prop continuous_const.isRightContinuous
     (fun _ u _ hf ↦ hf.comp_min_const u) hX
-
-/-- Stopping a path without jumps at a random time gives a path without jumps. -/
-theorem TauCeti.HasNoJumps.stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
-    [TopologicalSpace ι] [OrderClosedTopology ι] [TopologicalSpace E] {X : ι → Ω → E} {ω : Ω}
-    (hX : TauCeti.HasNoJumps (X · ω)) (τ : Ω → WithTop ι) :
-    TauCeti.HasNoJumps (MeasureTheory.stoppedProcess X τ · ω) := by
-  cases hτ : τ ω with
-  | top =>
-    have heq : (MeasureTheory.stoppedProcess X τ · ω) = (X · ω) :=
-      funext fun t ↦ MeasureTheory.stoppedProcess_eq_of_le (hτ ▸ le_top)
-    rwa [heq]
-  | coe u =>
-    have heq : (MeasureTheory.stoppedProcess X τ · ω) = fun t ↦ X (min t u) ω :=
-      funext fun t ↦ by
-        rw [MeasureTheory.stoppedProcess_apply, hτ, ← WithTop.coe_min]
-        rfl
-    rw [heq]
-    exact hX.comp_min_const u
 
 /-- If a path of `X` has no jumps, then neither has the same path of `stopIndicator τ X`, for every
 random time `τ`. -/

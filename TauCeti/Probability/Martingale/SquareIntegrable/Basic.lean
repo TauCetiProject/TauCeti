@@ -506,6 +506,7 @@ theorem limitProcess_stoppedProcess (hE : HasRNP E) (hX : IsSquareIntegrable X �
   borelize ι
   exact (hX.hasLimitProcess hE).limitProcess_stoppedProcess hX.isStronglyProgressive hτ
 
+omit [Nonempty ι] in
 /-- The terminal value of `1_{τ > ⊥} X^τ`, for a square-integrable martingale `X` and a stopping
 time `τ`, is `1_{τ > ⊥} X_τ`, for values in a space with the Radon–Nikodým property. -/
 theorem limitProcess_stopIndicator [OrderBot ι] (hE : HasRNP E) (hX : IsSquareIntegrable X ℱ μ)
@@ -513,14 +514,7 @@ theorem limitProcess_stopIndicator [OrderBot ι] (hE : HasRNP E) (hX : IsSquareI
     ℱ.limitProcess (stopIndicator τ X) μ =ᵐ[μ]
       {ω | ⊥ < τ ω}.indicator (ℱ.stoppedValue' X τ μ) := by
   borelize ι
-  refine Filtration.limitProcess_ae_eq
-    (((hX.isStronglyProgressive.stronglyMeasurable_stoppedValue' hτ).mono
-      hτ.measurableSpace_le').indicator (le_iSup (ℱ ·) ⊥ _ (hτ.measurableSet_gt ⊥))) ?_
-  filter_upwards [(hX.hasLimitProcess hE).ae_tendsto_stoppedProcess τ] with ω hω
-  simp only [stopIndicator_eq_indicator']
-  by_cases h : ω ∈ {ω | ⊥ < τ ω}
-  · simpa only [Set.indicator_of_mem h] using hω
-  · simpa only [Set.indicator_of_notMem h] using tendsto_const_nhds
+  exact (hX.hasLimitProcess hE).limitProcess_stopIndicator hX.isStronglyProgressive hτ
 
 end IsSquareIntegrable
 

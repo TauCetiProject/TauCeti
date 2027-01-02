@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Topology.Order.Cadlag
+public import TauCeti.Topology.Order.HasNoJumps
 public import TauCeti.Topology.Order.WithTop
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
@@ -70,6 +71,7 @@ martingale at two stopping times `σ`, `τ` to sampling at each of the times `mi
 Stopping preserves path continuity, right continuity at each time or globally
 (`IsRightContinuous.stoppedProcess`), monotonicity (`Monotone.stoppedProcess`), and the càdlàg
 property globally (`IsCadlag.stoppedProcess`), including when the stopping time is infinite.
+It also creates no jump (`TauCeti.HasNoJumps.stoppedProcess`).
 A process stopped at a deterministic time `T` has the value of the process at `min t T` at time `t`
 (`MeasureTheory.stoppedProcess_const_coe`).
 Before a deterministic time `j`, stopping at `min j τ` is stopping at `τ`
@@ -500,6 +502,17 @@ theorem IsCadlag.stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
       rw [← WithTop.coe_min]
       simp only [WithTop.untopA, WithTop.untopD_coe]
     exact heq ▸ hX.comp_min_const u
+
+/-- Stopping a path without jumps at a random time gives a path without jumps. -/
+theorem TauCeti.HasNoJumps.stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [TopologicalSpace E] {X : ι → Ω → E} {ω : Ω}
+    (hX : TauCeti.HasNoJumps (X · ω)) (τ : Ω → WithTop ι) :
+    TauCeti.HasNoJumps (MeasureTheory.stoppedProcess X τ · ω) := by
+  cases hτ : τ ω with
+  | top => simpa [MeasureTheory.stoppedProcess, hτ] using hX
+  | coe u =>
+    simpa only [MeasureTheory.stoppedProcess, hτ, ← WithTop.coe_min,
+      WithTop.untopA, WithTop.untopD_coe] using hX.comp_min_const u
 
 namespace MeasureTheory
 

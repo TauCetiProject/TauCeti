@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.SquareIntegrable.Continuous.Part
 public import TauCeti.Probability.Martingale.SquareIntegrable.Stopping
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Stopping and the continuous part of a square-integrable martingale
@@ -76,16 +77,15 @@ protected theorem IsPurelyDiscontinuous.stoppedProcess [Nonempty ι]
 protected theorem IsPurelyDiscontinuous.stopIndicator [OrderBot ι]
     (hX : IsPurelyDiscontinuous X 𝓕 P) (hτ : IsStoppingTime 𝓕 τ) :
     IsPurelyDiscontinuous (MeasureTheory.stopIndicator τ X) 𝓕 P := by
-  have hX' := hX.isAESquareIntegrable
-  refine (hX'.stopIndicator hτ).mk_mem_orthogonal_continuousSquareIntegrable.1 <|
-    (Submodule.mem_orthogonal _ _).2 fun Y hY ↦ ?_
-  have hY' := Y.isSquareIntegrable.isAESquareIntegrable
-  rw [← SquareIntegrable.mk_coeFn Y hY',
-    ← SquareIntegrable.inner_mk_stopIndicator_left_eq_right hY' hX' hτ]
-  refine (Submodule.mem_orthogonal _ _).1
-    (hX'.mk_mem_orthogonal_continuousSquareIntegrable.2 hX) _ <|
-    (mk_mem_continuousSquareIntegrable (hY'.stopIndicator hτ)).2 ?_
-  filter_upwards [mem_continuousSquareIntegrable.1 hY] with ω h using h.stopIndicator τ
+  -- `X` vanishes at `⊥`, so on `{τ = ⊥}` the two stopping operations agree.
+  refine (hX.stoppedProcess hτ).congr ?_
+  filter_upwards [hX.ae_bot_eq_zero] with ω hω t
+  rw [stopIndicator_eq_indicator]
+  by_cases h : ⊥ < τ ω
+  · exact (Set.indicator_of_mem (s := {ω | ⊥ < τ ω}) h _).symm
+  · rw [Set.indicator_of_notMem (s := {ω | ⊥ < τ ω}) h,
+      stoppedProcess_of_eq (t := ((⊥ : ι) : WithTop ι)) (not_bot_lt_iff.1 h),
+      WithTop.untopD_coe, min_eq_left bot_le, hω, Pi.zero_apply]
 
 variable [𝓕.IsComplete P]
 
@@ -107,7 +107,7 @@ theorem discontinuousPart_stoppedProcess [Nonempty ι] (hX : IsAESquareIntegrabl
     (hτ : IsStoppingTime 𝓕 τ) :
     discontinuousPart (MeasureTheory.stoppedProcess X τ) 𝓕 P ≡ᵐ[P]
       MeasureTheory.stoppedProcess (discontinuousPart X 𝓕 P) τ := by
-  rw [discontinuousPart_def, discontinuousPart_def]
+  rw [discontinuousPart_def, discontinuousPart_def, stoppedProcess_sub]
   exact (Indistinguishable.refl P _).sub (continuousPart_stoppedProcess hX hτ)
 
 /-- The continuous part commutes with the operation `X ↦ 1_{τ > ⊥} X^τ`, up to
