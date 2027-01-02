@@ -59,6 +59,8 @@ nontrivial elements is
 
 * `Matrix.GeneralLinearGroup.commutator_eq_ker_det`: over a field with an element other than `0`
   and `1`, the commutator subgroup of `GLₙ` is the determinant kernel.
+* `Matrix.GeneralLinearGroup.map_eq_map_of_det_eq`: hence the homomorphisms from `GLₙ` to
+  commutative monoids depend only on the determinant.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three`: an element of `SL₂(R)` with a unit
   upper-left entry and off-diagonal entries divisible by `u - 1` is a product of three commutators.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_four`: over a local ring with units `u` and
@@ -113,6 +115,15 @@ theorem _root_.Matrix.GeneralLinearGroup.commutator_eq_ker_det {a : K}
         (sub_ne_zero.2 ha₁).isUnit (transvectionUnit_mem_elementarySubgroup hij c)
     rw [hgen] at hle
     exact hle (Subgroup.mem_top s)
+
+/-- Over a field with more than two elements, a homomorphism from `GLₙ` to a commutative monoid
+depends only on the determinant. -/
+theorem _root_.Matrix.GeneralLinearGroup.map_eq_map_of_det_eq {a : K} (ha₀ : a ≠ 0) (ha₁ : a ≠ 1)
+    {M : Type*} [CommMonoid M] (χ : GL ι K →* M) {g g' : GL ι K} (h : g.det = g'.det) :
+    χ g = χ g' := by
+  have hle := Group.Abelianization.commutator_le_ker χ.toHomUnits
+  rw [GeneralLinearGroup.commutator_eq_ker_det ha₀ ha₁] at hle
+  exact congrArg Units.val ((MonoidHom.eq_iff χ.toHomUnits).2 (hle ((MonoidHom.eq_iff _).1 h)))
 
 /-- Over a field with more than two elements, the determinant realizes the abelianization
 of the general linear group of positive degree. -/

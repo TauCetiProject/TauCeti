@@ -10,12 +10,14 @@ public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
 public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
+import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.Quotient
 import TauCeti.RepresentationTheory.Smooth.Admissible.Quotient
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Square-integrable smooth representations
@@ -34,6 +36,10 @@ compact sets, it holds for every admissible `ρ` on which `Z` acts as above if `
 if `Z` is the centre and `ρ` is compact modulo the centre, as the cuspidal representations are. A
 character of `G` which is unitary at `ι` satisfies it only if `G ⧸ Z` has finite volume, which for a
 Haar measure means that `G ⧸ Z` is compact.
+
+Matrix coefficients for smooth linear forms are locally constant, so square-integrability is a
+statement about sums: if the elements `x i` of `G` lie in distinct left cosets of `Z K`, for an open
+subgroup `K`, then `∑ |ι (l (ρ(x i) v))| ^ 2` converges.
 
 For representations on inner product spaces, with the coefficients `⟪π(g) v, w⟫` in place of smooth
 linear forms, the corresponding condition is `ContRepresentation.IsSquareIntegrableMod`.
@@ -54,6 +60,8 @@ linear forms, the corresponding condition is `ContRepresentation.IsSquareIntegra
   unitary at `ι`.
 * `Representation.IsIotaSquareIntegrableMod.smoothDual`: the smooth dual.
 * `Representation.isIotaSquareIntegrableMod_iff_of_isHaarMeasure`: independence of the Haar measure.
+* `Representation.IsIotaSquareIntegrableMod.summable_norm_matrixCoefficient_sq`: the sums over
+  cosets for the matrix coefficient of a vector and a smooth linear form.
 * `Representation.isIotaSquareIntegrableMod_iff_of_compactSpace`: the case of compact `G ⧸ Z`.
 * `Representation.HasCompactMatrixCoefficientsModCenter.isIotaSquareIntegrableMod`: admissible
   representations which are compact modulo the centre.
@@ -332,6 +340,51 @@ theorem IsIotaSquareIntegrableMod.smoothDual [MeasurableInv G] [Z.Normal] [μ.Is
     induction x using QuotientGroup.induction_on with
     | H g =>
       simp [← QuotientGroup.mk_inv, hb', matrixCoefficient_apply, Dual.transpose_apply]
+
+/-- **Square-integrability as a sum over cosets.** Let `ρ` be a representation over a field `E` that
+is `ι`-square-integrable modulo `Z` for an embedding `ι : E →+* ℂ`, let `K` be an open subgroup and
+let the elements `x i` of `G` lie in distinct left cosets of `Z K`. Then `∑ |ι (c (x i))| ^ 2`
+converges for every matrix coefficient `c` of a smooth linear form `l`. The measure on `G ⧸ Z`
+may be any left-invariant measure that is positive on nonempty open sets, for instance a Haar
+measure. -/
+theorem IsIotaSquareIntegrableMod.summable_norm_matrixCoefficient_sq [Z.Normal]
+    [BorelSpace (G ⧸ Z)] [μ.IsMulLeftInvariant] [μ.IsOpenPosMeasure]
+    (h : IsIotaSquareIntegrableMod ι ρ Z μ) {l : Dual E V} (hl : l ∈ ρ.dual.smoothVectors) (v : V)
+    {K : Subgroup G} (hK : IsOpen (K : Set G)) {I : Type*} {x : I → G}
+    (hx : ∀ i j, (x i)⁻¹ * x j ∈ Z ⊔ K → i = j) :
+    Summable fun i ↦ ‖ι (ρ.matrixCoefficient l v (x i))‖ ^ 2 := by
+  have := h.toIsSmooth
+  -- The absolute value of the coefficient is invariant under the image `B` in `G ⧸ Z` of an open
+  -- subgroup `J ≤ K` that fixes `v`, and the translates of `B` by the `x i` are disjoint.
+  set J : Subgroup G := K ⊓ ρ.stabilizer v
+  have hJ : IsOpen (J : Set G) := hK.inter (IsSmooth.isOpen_stabilizer v)
+  set B : Set (G ⧸ Z) := QuotientGroup.mk '' (J : Set G)
+  have hBo : IsOpen B := QuotientGroup.isOpenMap_coe _ hJ
+  let f : G ⧸ Z → ℝ≥0∞ := fun y ↦ ‖h.hasIotaUnitaryCentralCharacter.normCoeffMod l v y‖ₑ ^ 2
+  have hf (y : G ⧸ Z) (b : G ⧸ Z) (hb : b ∈ B) : f y ≤ 1 * f (y * b) := by
+    obtain ⟨a, ha, rfl⟩ := hb
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective y
+    have hav : ρ a v = v := mem_stabilizer.1 ha.2
+    simp only [f, ← QuotientGroup.mk_mul, matrixCoefficient_apply, map_mul, one_mul, le_refl,
+      HasIotaUnitaryCentralCharacter.normCoeffMod_mk, mul_apply_eq_comp, hav]
+  have hdisj (i j : I) (b : G ⧸ Z) (hb : b ∈ B) (b' : G ⧸ Z) (hb' : b' ∈ B)
+      (hij : (x i : G ⧸ Z) * b = x j * b') : i = j := by
+    obtain ⟨a, ha, rfl⟩ := hb
+    obtain ⟨a', ha', rfl⟩ := hb'
+    have hz : (x i * a)⁻¹ * (x j * a') ∈ Z := QuotientGroup.eq.1 hij
+    refine hx i j ?_
+    have := mul_mem (mul_mem (Subgroup.mem_sup_right (S := Z) ha.1) (Subgroup.mem_sup_left hz))
+      (Subgroup.mem_sup_right (inv_mem ha'.1))
+    simpa [mul_assoc] using this
+  have hint : ∫⁻ y, f y ∂μ < ∞ := by
+    simpa [f] using lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
+      (h.memLp hl v).eLpNorm_lt_top
+  have hsum : (∑' i, f (x i)) * μ B < ∞ :=
+    (tsum_mul_measure_le_lintegral μ hBo.measurableSet hdisj ENNReal.one_ne_top hf).trans_lt <| by
+      rwa [one_mul]
+  have hlt : ∑' i, f (x i) ≠ ∞ := fun htop ↦ hsum.ne <| by
+    rw [htop, ENNReal.top_mul (hBo.measure_ne_zero μ ⟨1, 1, J.one_mem, rfl⟩)]
+  exact (ENNReal.summable_toReal hlt).congr fun i ↦ by simp [f]
 
 section Compact
 
