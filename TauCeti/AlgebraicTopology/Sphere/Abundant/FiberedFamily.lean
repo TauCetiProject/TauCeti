@@ -34,6 +34,16 @@ The proposition is proved here with no manifold structure on `Σ`
 whose shriek `j_! A ∈ H_k(Σ_b; ℤ)` is sent by `σ_b` to a nonzero class. For a bundle of closed
 oriented manifolds and `A = [Σ]`, the shriek is the fundamental class of the fibre.
 
+## Families over a sphere
+
+Over a sphere `Sⁿ` no class of `Σ` has to be given in advance. The part of `Σ` off the fibre over
+`x` lies over the contractible punctured sphere `Sⁿ ∖ {x}`, so its homology is that of the fibre
+over `-x`. If `H_q(π⁻¹(-x); ℤ) = 0`, then by the exact sequence of the pair every class of the
+local homology `H_{q+1}(Σ, Σ ∖ π⁻¹(x); ℤ)` is the localization of a class of `Σ`
+(`TauCeti.epi_fiberLocalization_of_isZero_singularHomology_antipode`). So it suffices to give a
+class of the fibre over `x` which the family does not kill
+(`TauCeti.isAbundantWithTwoSpheres_sphere_of_fiberedFamily`).
+
 ## Spheres with two orthonormal tangent fields
 
 The source's Example 6.20 is the family of two-spheres of a sphere `Sⁿ` with two pointwise
@@ -43,11 +53,8 @@ fields: over `x ∈ Sⁿ` the parameter space `Σ` of `TauCeti.twoFieldSphereFam
 `n ≥ 4` (`TauCeti.isIso_singularHomologyFunctor_map_twoFieldSphereFamilyFiber`), says that the
 family over `x` is an isomorphism `H_{n-2}(Σₓ; ℤ) ≅ H_{n-2}(Ω²Sⁿ; ℤ)` of infinite cyclic groups.
 
-A class `A` of `H_{2n-2}(Σ; ℤ)` whose shriek generates `H_{n-2}(Σₓ; ℤ)` is found without a
-fundamental class of `Σ`. The part `Σ ∖ Σₓ` of `Σ` lies over the contractible punctured sphere
-`Sⁿ ∖ {x}`, so its homology is that of a fibre, an `(n - 2)`-sphere, which vanishes in degree
-`2n - 3`. By the exact sequence of the pair `(Σ, Σ ∖ Σₓ)`, every class of the local homology
-`H_{2n-2}(Σ, Σ ∖ Σₓ; ℤ) ≅ H_{n-2}(Σₓ; ℤ)` is the localization of a class of `Σ`. So every sphere
+No fundamental class of `Σ` is needed: the fibres are `(n - 2)`-spheres, whose homology vanishes
+in degree `2n - 3`, so the criterion for families over a sphere applies. So every sphere
 `Sⁿ`, `n ≥ 4`, with two orthonormal tangent fields is abundant with 2-spheres
 (`TauCeti.isAbundantWithTwoSpheres_sphere_of_orthonormal`), and in particular so is the unit
 sphere `S^{4k-1}` of `ℍᵏ` for `k ≥ 2` (`TauCeti.isAbundantWithTwoSpheres_sphere_piLp_quaternion`).
@@ -58,6 +65,10 @@ The case `k = 1`, the group of unit quaternions, is
 
 * `TauCeti.isAbundantWithTwoSpheres_of_fiberedFamily`: a fibered family of 2-spheres with a class
   of positive fibre degree makes the base abundant with 2-spheres (Proposition 6.15).
+* `TauCeti.epi_fiberLocalization_of_isZero_singularHomology_antipode`: for a Serre fibration over a
+  sphere, localization at a fibre is onto when the homology of the antipodal fibre vanishes.
+* `TauCeti.isAbundantWithTwoSpheres_sphere_of_fiberedFamily`: the criterion for a family of
+  2-spheres over a sphere.
 * `TauCeti.isAbundantWithTwoSpheres_sphere_of_orthonormal`: a sphere `Sⁿ`, `n ≥ 4`, with two
   pointwise orthonormal tangent vector fields is abundant with 2-spheres.
 * `TauCeti.isAbundantWithTwoSpheres_sphere_piLp_quaternion`: the quaternionic spheres `S^{4k-1}`,
@@ -108,6 +119,82 @@ theorem isAbundantWithTwoSpheres_of_fiberedFamily {k m : ℕ} (hk : 0 < k)
       A).2 hA) (by omega)
 
 end FiberedFamily
+
+section Sphere
+
+/-! ### Families of two-spheres over a sphere -/
+
+variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {S : TopCat.{0}}
+  {π : S ⟶ TopCat.of (sphere (0 : E) 1)} (hπ : TopCat.serreFibrations π)
+
+include hπ in
+/-- **Localization at a fibre of a Serre fibration over a sphere is onto** when the homology of the
+antipodal fibre vanishes one degree below: if `H_q(π⁻¹(-x); ℤ) = 0`, then every class of
+`H_{q+1}(Σ, Σ ∖ π⁻¹(x); ℤ)` is the localization of a class of `Σ`. -/
+theorem epi_fiberLocalization_of_isZero_singularHomology_antipode (x : sphere (0 : E) 1) {q : ℕ}
+    (hF : IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of (π ⁻¹' {-x} : Set _)))) :
+    Epi (fiberLocalization (ModuleCat.of ℤ (ULift.{0} ℤ)) π x (q + 1)) := by
+  have hx : -x ∈ ({x}ᶜ : Set (sphere (0 : E) 1)) := by
+    simpa [eq_comm] using ne_neg_of_mem_unit_sphere ℝ x
+  have : ContractibleSpace ({x}ᶜ : Set (sphere (0 : E) 1)) :=
+    contractibleSpace_sphere_compl_singleton x
+  -- Over the contractible punctured sphere, the fibre over `-x` carries the homology.
+  have := TopCat.isIso_singularHomologyMap_preimageInclusion ℤ (n := q + 1) (p := π.hom)
+    (TopCat.mem_serreFibrations_restrictPreimage hπ _) hx (fun _ _ ↦ inferInstance)
+    (m := q) (by omega)
+  have hZ := hF.of_iso (asIso (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj
+    (ModuleCat.of ℤ ℤ)).map (π.hom.preimageInclusion hx))).symm
+  -- Pass to the coefficients `ULift ℤ`, and to the complement of the fibre over `x`.
+  have hc : IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of ((π ⁻¹' {x})ᶜ : Set S))) :=
+    (hZ.of_iso (uliftIntHomologyIso _ q)).of_iso
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).mapIso
+        (TopCat.isoOfHomeo (Homeomorph.setCongr (preimage_compl (s := {x})))))
+  exact (TopPair.singularHomology_exact_relative _ _ (q + 1) q).epi_f (hc.eq_of_tgt _ _)
+
+include hπ in
+/-- **Fibered families of 2-spheres over a sphere.** Let `π : Σ ⟶ Sⁿ` be a Serre fibration over the
+unit sphere of a real inner product space of dimension `n + 1`, and `σ : Σ ⟶ Map(S², Sⁿ)` a map
+over `Sⁿ` for evaluation at the north pole. Suppose that `H_q(π⁻¹(-x); ℤ) = 0`, where
+`q + 1 = k + n` and `k > 0`, and that `σ` sends some class of `H_k(π⁻¹(x); ℤ)` to a nonzero class.
+Then `Sⁿ` is abundant with 2-spheres at `x`. -/
+theorem isAbundantWithTwoSpheres_sphere_of_fiberedFamily {n k q : ℕ} (hE : finrank ℝ E = n + 1)
+    (hk : 0 < k) (hq : k + n = q + 1) {σ : S ⟶ TopCat.of C(Sphere2, sphere (0 : E) 1)}
+    (hσ : σ ≫ TopCat.ofHom (mappingSpaceEval Sphere2.north) = π) (x : sphere (0 : E) 1)
+    (hF : IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of (π ⁻¹' {-x} : Set _))))
+    {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).obj
+      (TopCat.of (π ⁻¹' {x} : Set _))}
+    (hc : (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).map (σ.preimageMap hσ {x})).hom c ≠ 0) :
+    IsAbundantWithTwoSpheres (sphere (0 : E) 1) n x := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
+  have : Fact (finrank ℝ E = n + 1) := ⟨hE⟩
+  -- A chart of the sphere at `x`: stereographic projection from `-x`.
+  obtain ⟨e, hb⟩ : ∃ e : OpenPartialHomeomorph (sphere (0 : E) 1) (EuclideanSpace ℝ (Fin n)),
+      x ∈ e.source :=
+    ⟨stereographic' n (-x), by
+      rw [stereographic'_source]
+      simpa using ne_neg_of_mem_unit_sphere ℝ x⟩
+  obtain ⟨ε, hε₀, hε⟩ := Metric.isOpen_iff.1 e.open_target (e x) (e.map_source hb)
+  have hdim : k + finrank ℝ (EuclideanSpace ℝ (Fin n)) = q + 1 := by
+    rwa [finrank_euclideanSpace_fin]
+  -- A class of `Σ` whose shriek is the given class of the fibre.
+  let R := ModuleCat.of ℤ (ULift.{0} ℤ)
+  let j := TopCat.singularHomologyComplFiberIso (E := S) (B := TopCat.of (sphere (0 : E) 1))
+    (p := π) R e hb hε hε₀ hπ k (q + 1) hdim
+  have := epi_fiberLocalization_of_isZero_singularHomology_antipode hπ x hF
+  have hs : Function.Surjective fun A ↦
+      j.hom.hom ((fiberLocalization R π x (q + 1)).hom A) :=
+    ((ModuleCat.epi_iff_surjective j.hom).1 inferInstance).comp
+      ((ModuleCat.epi_iff_surjective _).1 inferInstance)
+  obtain ⟨A, rfl⟩ := hs c
+  have hab := isAbundantWithTwoSpheres_of_fiberedFamily (π := π) e hb hε hε₀ hπ hσ hk hdim
+    (A := A) hc
+  rwa [finrank_euclideanSpace_fin] at hab
+
+end Sphere
 
 section TwoField
 
@@ -172,52 +259,6 @@ private theorem twoFieldEquatorsProj_eq :
 
 variable (hu : Continuous u) (hv : Continuous v)
 
-include h hu hv in
-/-- Off the fibre over `x`, the space of equators of `Sⁿ` has no homology in degree `2n - 3`: it
-lies over the contractible punctured sphere, so in that degree it has the homology of the fibre
-over `-x`, an `(n - 2)`-sphere. -/
-private theorem isZero_singularHomology_equatorProj_compl {n : ℕ} (hE : finrank ℝ E = n + 1)
-    (hn : 3 ≤ n) (x : sphere (0 : E) 1) :
-    IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) (2 * n - 3)).obj
-      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj
-        (TopCat.of ((twoFieldEquatorsProj u v ⁻¹' {x})ᶜ :
-          Set (TopCat.of (twoFieldEquators u v))))) := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
-  have hπ := TopCat.mem_serreFibrations_twoFieldEquators hu hv
-    fun y ↦ (orthonormal_vecCons_iff.1 (h y)).2.2
-  have hx : -x ∈ ({x}ᶜ : Set (sphere (0 : E) 1)) := by
-    simpa [eq_comm] using ne_neg_of_mem_unit_sphere ℝ x
-  have : ContractibleSpace ({x}ᶜ : Set (sphere (0 : E) 1)) :=
-    contractibleSpace_sphere_compl_singleton x
-  -- Over the contractible punctured sphere, the fibre over `-x` carries the homology.
-  have hiso := TopCat.isIso_singularHomologyMap_preimageInclusion ℤ (n := 2 * n - 2)
-    (p := ContinuousMap.fst.comp (ContinuousMap.subtypeVal (twoFieldEquators u v)))
-    (TopCat.mem_serreFibrations_restrictPreimage hπ _) hx (fun _ _ ↦ inferInstance)
-    (m := 2 * n - 3) (by omega)
-  have hF := isZero_singularHomology_equatorProj_fiber h hE (by omega) (-x) (ModuleCat.of ℤ ℤ)
-    (q := 2 * n - 4) (by omega)
-  have hdeg : 2 * n - 4 + 1 = 2 * n - 3 := by omega
-  rw [hdeg, twoFieldEquatorsProj_eq] at hF
-  rw [twoFieldEquatorsProj_eq]
-  have hZ := hF.of_iso (asIso (((singularHomologyFunctor (ModuleCat.{0} ℤ) (2 * n - 3)).obj
-    (ModuleCat.of ℤ ℤ)).map ((ContinuousMap.fst.comp
-      (ContinuousMap.subtypeVal (twoFieldEquators u v))).preimageInclusion hx))).symm
-  -- Pass to the coefficients `ULift ℤ`, and to the complement of the fibre over `x`.
-  exact (hZ.of_iso (((singularHomologyFunctor (ModuleCat.{0} ℤ) (2 * n - 3)).mapIso
-    uliftIntIso).app _)).of_iso (((singularHomologyFunctor (ModuleCat.{0} ℤ)
-      (2 * n - 3)).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).mapIso
-        (TopCat.isoOfHomeo (Homeomorph.setCongr (preimage_compl (s := {x})))))
-
-include h hu hv in
-/-- In degree `2n - 2`, every class of the local homology of the space of equators of `Sⁿ` along
-the fibre over `x` is the localization of a class of the space of equators. -/
-private theorem epi_fiberLocalization_equatorProj {n : ℕ} (hE : finrank ℝ E = n + 1)
-    (hn : 3 ≤ n) (x : sphere (0 : E) 1) :
-    Epi (fiberLocalization (ModuleCat.of ℤ (ULift.{0} ℤ)) (twoFieldEquatorsProj u v) x
-      (2 * n - 2)) :=
-  (TopPair.singularHomology_exact_relative _ _ (2 * n - 2) (2 * n - 3)).epi_f
-    ((isZero_singularHomology_equatorProj_compl h hu hv hE hn x).eq_of_tgt _ _)
-
 /-- The family of two-spheres of the two fields, as a morphism of `TopCat`. -/
 private abbrev twoFieldSphereFamilyHom :
     TopCat.of (twoFieldEquators u v) ⟶ TopCat.of C(Sphere2, sphere (0 : E) 1) :=
@@ -263,54 +304,29 @@ include h hu hv in
 (Barraud–Damian–Humilière–Oancea, Example 6.20 and Propositions 6.15 and 6.21). Let `u` and `v` be
 continuous tangent vector fields on the unit sphere `Sⁿ` of a real inner product space of
 dimension `n + 1`, `n ≥ 4`, with `x`, `u x` and `v x` orthonormal at every point `x`. Then `Sⁿ`
-is abundant with 2-spheres at every point, witnessed by a class of degree `2n - 2` of the
-two-spheres `TauCeti.twoFieldSphereFamily` swept through the equators orthogonal to the two
-fields. -/
+is abundant with 2-spheres at every point. -/
 theorem isAbundantWithTwoSpheres_sphere_of_orthonormal {n : ℕ} (hE : finrank ℝ E = n + 1)
     (hn : 4 ≤ n) (x : sphere (0 : E) 1) : IsAbundantWithTwoSpheres (sphere (0 : E) 1) n x := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
-  have : Fact (finrank ℝ E = n + 1) := ⟨hE⟩
-  -- A chart of the sphere at `x`: stereographic projection from `-x`.
-  obtain ⟨e, hb⟩ : ∃ e : OpenPartialHomeomorph (sphere (0 : E) 1) (EuclideanSpace ℝ (Fin n)),
-      x ∈ e.source :=
-    ⟨stereographic' n (-x), by
-      rw [stereographic'_source]
-      simpa using ne_neg_of_mem_unit_sphere ℝ x⟩
-  obtain ⟨ε, hε₀, hε⟩ := Metric.isOpen_iff.1 e.open_target (e x) (e.map_source hb)
   have hπ : TopCat.serreFibrations (twoFieldEquatorsProj u v) := by
     rw [twoFieldEquatorsProj_eq]
     exact TopCat.mem_serreFibrations_twoFieldEquators hu hv
       fun y ↦ (orthonormal_vecCons_iff.1 (h y)).2.2
-  have hdim : n - 2 + finrank ℝ (EuclideanSpace ℝ (Fin n)) = 2 * n - 2 := by
-    simp only [finrank_euclideanSpace_fin]
-    omega
-  let R := ModuleCat.of ℤ (ULift.{0} ℤ)
-  let G := ((singularHomologyFunctor (ModuleCat.{0} ℤ) (n - 2)).obj R).map
-    ((twoFieldSphereFamilyHom h hu hv).preimageMap (twoFieldSphereFamilyHom_comp h hu hv)
-      ({x} : Set (sphere (0 : E) 1)))
-  have := epi_fiberLocalization_equatorProj h hu hv hE (by omega) x
+  let G := ((singularHomologyFunctor (ModuleCat.{0} ℤ) (n - 2)).obj
+    (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+      ((twoFieldSphereFamilyHom h hu hv).preimageMap (twoFieldSphereFamilyHom_comp h hu hv)
+        ({x} : Set (sphere (0 : E) 1)))
   have : IsIso G := isIso_singularHomologyFunctor_map_preimageMap h hu hv hE hn x
-  -- The localization at the fibre over `x`, followed by the shriek identification with the
-  -- homology of the fibre and by the family of two-spheres over `x`, is onto.
-  let j := TopCat.singularHomologyComplFiberIso (E := TopCat.of (twoFieldEquators u v))
-    (B := TopCat.of (sphere (0 : E) 1)) (p := twoFieldEquatorsProj u v) R e hb hε hε₀ hπ (n - 2)
-      (2 * n - 2) hdim
-  have hc : Function.Surjective fun A ↦
-      G.hom (j.hom.hom ((fiberLocalization R (twoFieldEquatorsProj u v) x (2 * n - 2)).hom A)) :=
-    ((ModuleCat.epi_iff_surjective G).1 inferInstance).comp
-      (((ModuleCat.epi_iff_surjective j.hom).1 inferInstance).comp
-        ((ModuleCat.epi_iff_surjective _).1 inferInstance))
-  -- Its target is nonzero, since the homology of the fibre is.
+  -- The homology of the fibre over `x` is nonzero, and the family over `x` is injective on it.
   have := nontrivial_singularHomology_equatorProj_fiber h hE (by omega) x
-  have := (asIso G).toLinearEquiv.injective.nontrivial
-  obtain ⟨y, hy⟩ := exists_ne (0 : ((singularHomologyFunctor (ModuleCat.{0} ℤ) (n - 2)).obj
-    R).obj (TopCat.of (TopCat.ofHom (mappingSpaceEval (X := sphere (0 : E) 1) Sphere2.north) ⁻¹'
-      ({x} : Set (sphere (0 : E) 1)))))
-  obtain ⟨A, rfl⟩ := hc y
-  have hab := isAbundantWithTwoSpheres_of_fiberedFamily (S := TopCat.of (twoFieldEquators u v))
-    (π := twoFieldEquatorsProj u v) e hb hε hε₀ hπ (twoFieldSphereFamilyHom_comp h hu hv)
-      (by omega) hdim (A := A) hy
-  rwa [finrank_euclideanSpace_fin] at hab
+  obtain ⟨c, hc⟩ := exists_ne (0 : ((singularHomologyFunctor (ModuleCat.{0} ℤ) (n - 2)).obj
+    (ModuleCat.of ℤ (ULift.{0} ℤ))).obj
+      (TopCat.of (twoFieldEquatorsProj u v ⁻¹' {x} : Set _)))
+  exact isAbundantWithTwoSpheres_sphere_of_fiberedFamily hπ hE (q := 2 * n - 4 + 1) (by omega)
+    (by omega) (twoFieldSphereFamilyHom_comp h hu hv) x
+    (isZero_singularHomology_equatorProj_fiber h hE (by omega) (-x) (ModuleCat.of ℤ ℤ)
+      (q := 2 * n - 4) (by omega))
+    fun h0 ↦ hc ((asIso G).toLinearEquiv.injective (h0.trans (map_zero _).symm))
 
 end TwoField
 
