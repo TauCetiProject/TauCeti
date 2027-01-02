@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Vector
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 public import TauCeti.Algebra.Lie.KacMoody.Pinning
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Root.Datum

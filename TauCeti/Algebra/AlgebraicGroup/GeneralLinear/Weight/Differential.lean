@@ -191,7 +191,7 @@ theorem tangentMatrix_derivationComp_of_weightTorus {R B σ H : Type*} [CommRing
   congr 1
   funext a
   rw [← DiagonalizableGroup.algEquivSelf_tangentLinearEquiv_symm_single (R := R) c,
-    SplitTorus.algEquivSelf_apply_single]
+    Derivation.algEquivSelf_apply_single]
   simp
 
 end TauCeti.GeneralLinear

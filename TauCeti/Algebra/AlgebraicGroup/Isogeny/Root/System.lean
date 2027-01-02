@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Vector
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot

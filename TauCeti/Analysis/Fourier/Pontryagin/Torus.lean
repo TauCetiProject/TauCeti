@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Fourier.AddCircle
 public import TauCeti.Topology.Algebra.PontryaginDual
 import Mathlib.Algebra.BigOperators.Pi
 import TauCeti.Algebra.BigOperators.ZPow
-import TauCeti.Algebra.Module.Submodule.Union
+import TauCeti.Algebra.Group.Hom.Avoidance
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!

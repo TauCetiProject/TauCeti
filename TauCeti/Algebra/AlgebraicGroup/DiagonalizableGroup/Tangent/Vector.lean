@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Sl2
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential

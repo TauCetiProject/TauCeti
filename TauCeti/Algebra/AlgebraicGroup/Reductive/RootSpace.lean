@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Vector
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
@@ -133,7 +133,7 @@ private theorem exists_regular (T : SplitMaximalTorus k H r) :
         x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
   let π := T.coordinateMap.hom
   have hs := (Derivation.finite_nontrivialAdjointWeights π).insert 1
-  obtain ⟨e, he⟩ := hs.exists_splitTorus_derivation_injOn (K := k)
+  obtain ⟨e, he⟩ := hs.exists_splitTorus_derivation_injOn (R := k) (B := k)
   refine ⟨e, fun x hx ↦ ?_⟩
   rw [Derivation.adjointWeightSpace_eq_weightSpace,
     DiagonalizableGroup.weightSpace_eq_eigenspace_differential_of_injOn _ π e (fun y hy ↦ ?_) he
@@ -335,7 +335,7 @@ private theorem finrank_adjointWeightSpace_eq_one_of_isAlgClosed
   have := hH.hasCentralRadical_dual_cotangentSpace
   obtain ⟨C, hC, hTC⟩ := T.exists_cartan hH
   rw [Derivation.mem_nontrivialAdjointWeights] at hα
-  obtain ⟨e, he⟩ := SplitTorus.exists_derivation_ne_zero (R := k) (B := k) hα.1
+  obtain ⟨e, he⟩ := SplitTorus.exists_derivation_apply_single_ne_zero (R := k) (B := k) hα.1
   refine le_antisymm (C.finrank_le_one_of_forall_exists_lie_eq_smul _ (fun x hx ↦ ?_)
     (t := Derivation.cotangentDualLieEquiv.symm (derivationComp (B := k) T.coordinateMap.hom e))
     ?_ he fun w hw ↦

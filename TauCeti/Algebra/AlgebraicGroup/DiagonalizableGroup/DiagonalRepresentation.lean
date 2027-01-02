@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Basic
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.GeneralLinear
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 

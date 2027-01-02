@@ -22,6 +22,9 @@ group of a commutative group `X`, for instance a chosen split maximal torus. A c
 composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image in `G` of the point of
 `D(X)` whose character is `χ ↦ u ^ ⟨χ, ψ⟩`.
 
+The exponent map and its evaluations on monomials also make sense over a commutative
+semiring for any exponent monoid. We use this form in the cocharacter differential.
+
 ## Main declarations
 
 * `TauCeti.DiagonalizableGroup.pointsMulEquiv_pointsHom_toMultiplicativeBialgEquiv_symm`: the point
@@ -114,11 +117,15 @@ open TauCeti
 
 universe u v w x
 
-variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [Bialgebra R H]
-  [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
+section
 
-/-- The cocharacter `𝔾ₘ → D(X) → G` given by a cocharacter `ψ` of the diagonalizable group
-`D(X)`, where `π` presents the group morphism `D(X) → G`. -/
+variable {R : Type u} {H : Type v} {X : Type w} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [Monoid X] (π : H →ₐc[R] MonoidAlgebra R X)
+
+/-- The bialgebra map to Laurent polynomials obtained by applying `π` and then sending
+each monomial `x` to the power of `T` specified by `ψ x`. For a commutative group `X` over
+a commutative ring, if `π` presents `D(X) → G`, this is the coordinate map of the
+cocharacter `𝔾ₘ → D(X) → G` determined by `ψ`. -/
 noncomputable def cocharacter (ψ : X →* Multiplicative ℤ) : H →ₐc[R] LaurentPolynomial R :=
   (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.toBialgHom.comp
     ((MonoidAlgebra.mapDomainBialgHom R ψ).comp π)
@@ -142,7 +149,7 @@ theorem cocharacter_eq_iff {ψ : X →* Multiplicative ℤ} {l : H →ₐc[R] La
   refine ⟨fun h ↦ h ▸ rfl, fun h ↦ BialgHom.ext fun x ↦ ?_⟩
   exact (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective (DFunLike.congr_fun h x)
 
-/-- A diagonalizable-group cocharacter sends a group-algebra monomial to the Laurent monomial
+/-- The map induced by `ψ` sends a monoid algebra monomial to the Laurent monomial
 with the same coefficient and the exponent specified by the cocharacter. -/
 @[simp]
 theorem cocharacter_id_single (ψ : X →* Multiplicative ℤ) (χ : X) (r : R) :
@@ -152,12 +159,17 @@ theorem cocharacter_id_single (ψ : X →* Multiplicative ℤ) (χ : X) (r : R) 
     MonoidAlgebra.mapDomainBialgHom_single, BialgEquiv.toBialgHom_eq_ofClass,
     BialgHom.coe_ofClass, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single]
 
-/-- Composing a diagonalizable-group cocharacter with `π` gives the cocharacter through `π`. -/
+/-- The cocharacter factors through `π` and the map induced by `ψ`. -/
 @[simp]
 theorem cocharacter_id_comp (ψ : X →* Multiplicative ℤ) :
     ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ).comp π = π.cocharacter ψ := by
   ext h : 1
   simp only [cocharacter, BialgHom.comp_apply, BialgHom.id_apply]
+
+end
+
+variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [Bialgebra R H]
+  [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
 
 /-- Composition with a homomorphism `G → G'`, presented by `f`: the cocharacter `𝔾ₘ → D(X) → G`
 followed by `G → G'` is the cocharacter of `G'` through `D(X) → G → G'`. -/

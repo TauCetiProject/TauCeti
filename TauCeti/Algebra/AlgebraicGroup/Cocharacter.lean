@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
-import TauCeti.Algebra.Module.Submodule.Union
+import TauCeti.Algebra.Group.Hom.Avoidance
 
 /-!
 # Characters, cocharacters, and their pairing for the diagonalizable group
@@ -177,13 +177,14 @@ theorem powEnd_comp (a b : ℤ) :
 
 /-! ### The character–cocharacter pairing -/
 
-/-- **The character–cocharacter pairing `⟨m, ψ⟩ : ℤ`** of a character `m : M` of `D(M)` with a
-cocharacter `ψ : M →* Multiplicative ℤ`. -/
-def pairing (m : M) (ψ : M →* Multiplicative ℤ) : ℤ :=
+/-- Evaluate the exponent map `ψ` at `m` as an integer. For a commutative group `M` this
+is the pairing of the character `m` of `D(M)` with the cocharacter given by `ψ`. -/
+def pairing {M : Type w} [MulOne M] (m : M) (ψ : M →* Multiplicative ℤ) : ℤ :=
   (ψ m).toAdd
 
 /-- The pairing `⟨m, ψ⟩` is the integer `(ψ m).toAdd`. -/
-theorem pairing_def (m : M) (ψ : M →* Multiplicative ℤ) : pairing m ψ = (ψ m).toAdd := by
+theorem pairing_def {M : Type w} [MulOne M] (m : M) (ψ : M →* Multiplicative ℤ) :
+    pairing m ψ = (ψ m).toAdd := by
   rw [pairing]
 
 /-- The pairing is additive in the character: `⟨m * m', ψ⟩ = ⟨m, ψ⟩ + ⟨m', ψ⟩`. -/

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.CosetCover
 public import Mathlib.Algebra.Module.Submodule.Union
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Nakayama
+import TauCeti.Algebra.Group.Hom.Avoidance
 
 /-!
 # Avoiding finite families of submodules
@@ -22,11 +22,10 @@ the general-position input for choosing elements of a module that avoid finitely
 submodules at once, for instance elements whose images form bases of finitely many fibres
 simultaneously.
 
-The file also shows, by B. H. Neumann's coset-cover lemma, that finitely many nonzero additive maps
-from a group to torsion-free groups are simultaneously nonzero at some element. Hence the range of a
-spanning additive map into a characteristic-zero vector space contains a vector outside finitely
-many proper subspaces. This supplies directions in an integral lattice transverse to finitely many
-cells.
+The range of a spanning additive map into a characteristic-zero vector space
+contains a vector outside any given finite family of proper subspaces. This uses
+`AddMonoidHom.exists_forall_apply_ne_zero` from `TauCeti.Algebra.Group.Hom.Avoidance`.
+This supplies directions in an integral lattice transverse to finitely many cells.
 
 Over an infinite field `k`, finitely many families `a : σ → M` in a `k`-module, with `σ` finite,
 are separated by one linear combination `a ↦ ∑ i, c i • a i` of their coordinates: for each pair
@@ -52,16 +51,14 @@ of `L` whose image avoids these finitely many subspaces avoids every `pᵢ`.
 * `Submodule.exists_forall_notMem_of_smul_top_le`: an element avoids finitely many proper
   submodules `pᵢ` as soon as each `pᵢ` contains `𝔪ᵢ M` for a maximal ideal `𝔪ᵢ` with infinite
   residue field.
-* `AddMonoidHom.exists_forall_apply_ne_zero`: finitely many nonzero additive homomorphisms into
-  torsion-free groups are simultaneously nonzero at some element.
-* `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top`: an additive subgroup spanning a
+* `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top`: an additive submonoid spanning a
   vector space in characteristic zero contains one vector outside a finite family of proper
   subspaces. This supplies a transverse direction in an integral lattice.
 * `Set.Finite.exists_injOn_sum_smul`: over an infinite field, a linear combination of the
   coordinates is injective on a given finite set of families `σ → M`.
 
-The specialization `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top` of B. H. Neumann's
-coset-cover lemma is adapted from
+The original argument for `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top` used
+B. H. Neumann's coset-cover lemma and was adapted from
 `Mei/Algebra/Module/Submodule/Union.lean` in [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
 Original author and copyright: Codex and Mei contributors, respectively.
@@ -169,31 +166,10 @@ noncomputable section
 
 namespace AddMonoidHom
 
-variable {N K V ι : Type*} [AddCommGroup N] [DivisionRing K] [CharZero K]
+variable {N K V ι : Type*} [AddMonoid N] [DivisionRing K] [CharZero K]
   [AddCommGroup V] [Module K V]
 
-/-- A finite family of nonzero additive homomorphisms into torsion-free groups has a common point
-at which none vanishes. The targets may vary with the index. -/
-theorem exists_forall_apply_ne_zero [Finite ι] {A : ι → Type*} [∀ j, AddCommGroup (A j)]
-    [∀ j, HasUniqueDiv (A j)] (f : ∀ j, N →+ A j) (hf : ∀ j, f j ≠ 0) :
-    ∃ n, ∀ j, f j n ≠ 0 := by
-  classical
-  let := Fintype.ofFinite ι
-  let q (j : ι) := LinearMap.ker (f j).toIntLinearMap
-  by_contra! hcover
-  have hq : ⋃ j ∈ Finset.univ, (q j : Set N) = Set.univ := by
-    ext n
-    simpa [q] using hcover n
-  obtain ⟨j, _, hj⟩ := Submodule.exists_finiteIndex_of_cover hq
-  refine hf j (AddMonoidHom.ext fun n ↦ ?_)
-  obtain ⟨a, ha, _, han⟩ :=
-    (q j).toAddSubgroup.exists_nsmul_mem_of_index_ne_zero hj.index_ne_zero n
-  have ham : a • f j n = 0 := by
-    simpa only [q, AddSubgroup.mem_carrier, Submodule.mem_toAddSubgroup, LinearMap.mem_ker,
-      AddMonoidHom.coe_toIntLinearMap, map_nsmul] using han
-  exact nsmul_right_injective ha.ne' (ham.trans (nsmul_zero a).symm)
-
-/-- A spanning additive subgroup of a vector space in characteristic zero contains
+/-- A spanning additive submonoid of a vector space in characteristic zero contains
 a vector outside any finite family of proper subspaces. The additive homomorphism
 need not be injective, and the vector space need not be finite-dimensional. -/
 theorem exists_forall_apply_notMem_of_span_eq_top (i : N →+ V)
