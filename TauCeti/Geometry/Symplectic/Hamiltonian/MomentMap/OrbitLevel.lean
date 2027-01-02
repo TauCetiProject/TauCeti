@@ -218,7 +218,7 @@ theorem exists_mfderiv_components_eq_iff {κ : Type*} [Fintype κ] (b : Basis κ
       hιT ▸ Set.mem_range_self w
     refine ⟨Submodule.Quotient.mk Z, b.ext fun i ↦ ?_⟩
     have hi := (congrFun hw i).trans (congrFun hZ i).symm
-    rw [h.mfderiv_momentumMap_apply] at hi
+    rw [Basis.momentumMap_def, h.mfderiv_components_apply] at hi
     rw [Module.Dual.coadjointTangentMap_mk, hxn, hi]
   · rintro ⟨u, hu⟩
     obtain ⟨Z, rfl⟩ := Submodule.Quotient.mk_surjective _ u
@@ -226,7 +226,8 @@ theorem exists_mfderiv_components_eq_iff {κ : Type*} [Fintype κ] (b : Basis κ
         Set.range (mfderiv J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n) :=
       hιT ▸ Set.mem_range_self Z
     refine ⟨w, funext fun i ↦ ?_⟩
-    rw [h.mfderiv_momentumMap_apply, ← hu, Module.Dual.coadjointTangentMap_mk, hxn, hw]
+    rw [b.momentumMap_def μ, h.mfderiv_components_apply, ← hu,
+      Module.Dual.coadjointTangentMap_mk, hxn, hw]
 
 end IsMomentMap
 

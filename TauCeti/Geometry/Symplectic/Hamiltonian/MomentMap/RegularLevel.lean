@@ -75,28 +75,6 @@ theorem mfderiv_components_apply (h : σ.IsMomentMap a μ) (b : ι → 𝔤) (x 
   rw [h.differential_apply, this, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     NormedSpace.fromTangentSpace_apply]
 
-/-- The tuple `b.momentumMap μ` of components of a momentum map `μ : M → 𝔤*` in a finite basis `b`
-of `𝔤` is differentiable. -/
-theorem mdifferentiableAt_momentumMap (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) (x : M) :
-    MDifferentiableAt I 𝓘(ℝ, ι → ℝ) (b.momentumMap μ) x := by
-  rw [Basis.momentumMap_def]
-  exact h.mdifferentiableAt_components b x
-
-/-- The tuple `b.momentumMap μ` of components of a momentum map `μ : M → 𝔤*` in a finite basis `b`
-of `𝔤` is smooth. -/
-theorem contMDiff_momentumMap (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) :
-    ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ (b.momentumMap μ) := by
-  rw [Basis.momentumMap_def]
-  exact h.contMDiff_components b
-
-/-- The derivative of the tuple `b.momentumMap μ` of components of a momentum map `μ : M → 𝔤*` in a
-finite basis `b` of `𝔤` is the differential `dμ_x` evaluated on the basis. -/
-theorem mfderiv_momentumMap_apply (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) (x : M)
-    (v : TangentSpace I x) (i : ι) :
-    mfderiv I 𝓘(ℝ, ι → ℝ) (b.momentumMap μ) x v i = h.differential x v (b i) := by
-  rw [Basis.momentumMap_def]
-  exact h.mfderiv_components_apply b x v i
-
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
 /-- Let `b` be a basis of a space `V` and `f : V → 𝔤` a linear map, such as the inclusion of a

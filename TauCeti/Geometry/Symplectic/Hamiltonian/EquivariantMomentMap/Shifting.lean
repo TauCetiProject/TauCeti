@@ -96,7 +96,9 @@ theorem mfderiv_sub_apply (h : σ.IsMomentMap a μ) (b : Basis κ ℝ 𝔤)
         (v, w) i =
       mfderiv I 𝓘(ℝ, κ → ℝ) (b.momentumMap μ) x v i -
         mfderiv J 𝓘(ℝ, κ → ℝ) (b.momentumMap ι) n w i := by
-  have hΨ := ((h.mdifferentiableAt_momentumMap b x).hasMFDerivAt.comp (x, n)
+  have hμ : MDifferentiableAt I 𝓘(ℝ, κ → ℝ) (b.momentumMap μ) x :=
+    h.mdifferentiableAt_components b x
+  have hΨ := (hμ.hasMFDerivAt.comp (x, n)
     (hasMFDerivAt_fst (x, n))).sub (hι.hasMFDerivAt.comp (x, n) (hasMFDerivAt_snd (x, n)))
   -- The shifting map is by definition the difference of the two composites, the form in which
   -- `HasMFDerivAt.sub` states its derivative; that derivative is then evaluated pointwise.
@@ -124,8 +126,8 @@ theorem isRegularPoint_sub_of_surjective (h : σ.IsMomentMap a μ) (b : Basis κ
   obtain ⟨v, hv⟩ := hx (b.dualBasis.equivFun.symm y)
   refine ⟨(v, 0), funext fun i ↦ (h.mfderiv_sub_apply b hι v 0 i).trans ?_⟩
   -- The `ι`-term vanishes on the zero vector of `T_n N`, read as the zero of `κ → ℝ`.
-  rw [sub_eq_self.2 (by rw [map_zero]; exact Pi.zero_apply i), h.mfderiv_momentumMap_apply, hv,
-    ← Basis.dualBasis_equivFun]
+  rw [sub_eq_self.2 (by rw [map_zero]; exact Pi.zero_apply i), Basis.momentumMap_def,
+    h.mfderiv_components_apply, hv, ← Basis.dualBasis_equivFun]
   exact congrFun (b.dualBasis.equivFun.apply_symm_apply _) i
 
 /-- The image under the first projection of the kernel of the derivative of the shifting map. At

@@ -19,9 +19,8 @@ A momentum map of an action of a Lie algebra `𝔤` has values in `𝔤*`
 the first notion into the second (`TauCeti.SmoothTwoForm.IsMomentMap.isMomentumMap_momentumMap`).
 
 The definition uses neither the bracket of `𝔤` nor the real numbers, so it is stated for a map
-`μ : X → V*` to the dual of a module `V` over a semiring `R`. No finiteness is assumed: every tuple
-`F : X → ι → R` comes from exactly one map `X → V*`, by `Module.Basis.momentumMap_injective` and
-`Module.Basis.momentumMap_constr`.
+`μ : X → V*` to the dual of a module `V` over a semiring `R`. No finiteness is assumed. The
+components determine `μ` (`Module.Basis.momentumMap_injective`).
 -/
 
 public section
@@ -53,13 +52,5 @@ theorem momentumMap_injective (b : Basis ι R V) :
     Function.Injective (b.momentumMap : (X → Dual R V) → X → ι → R) :=
   fun μ ν h ↦ funext fun x ↦ b.ext fun i ↦ by
     rw [← b.momentumMap_apply μ, h, momentumMap_apply]
-
-/-- Every tuple `F : X → ι → R` is the tuple of components of a map to the dual, the map sending `x`
-to the functional with the values `F x` on the basis. -/
-@[simp]
-theorem momentumMap_constr (S : Type*) [Semiring S] [Module S R] [SMulCommClass R S R]
-    (b : Basis ι R V) (F : X → ι → R) : b.momentumMap (fun x ↦ b.constr S (F x)) = F := by
-  ext x i
-  rw [momentumMap_apply, constr_basis]
 
 end Module.Basis
