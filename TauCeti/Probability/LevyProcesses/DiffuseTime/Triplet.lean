@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.LevyProcesses.DiffuseTime
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
-import TauCeti.Probability.ConditionalProbability
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.LevyProcesses.Jump.Summable
 import TauCeti.Probability.LevyProcesses.Triplet
 
@@ -48,10 +48,10 @@ private theorem diffuseTime_of_linearDrift_ne_zero (hX : IsLevyProcessInLaw X P)
   let μ := cond T.levyMeasure univ
   have hinj : Function.Injective (fun t : ℝ≥0 ↦ -(t * d : ℝ)) :=
     fun s t h ↦ NNReal.coe_injective (mul_right_cancel₀ hd (neg_injective h))
-  have hnull (n : ℕ) : ∀ᵐ t : ℝ≥0 ∂nnvolume, μ.convolutionPower n {-(t * d : ℝ)} = 0 := by
-    have hc := (μ.convolutionPower n).countable_positiveSingletons.preimage hinj
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hc.measure_zero nnvolume)] with t ht
-    simpa only [mem_preimage, Measure.mem_positiveSingletons_iff, not_not] using ht
+  have hmeas : Measurable (fun t : ℝ≥0 ↦ -(t * d : ℝ)) := by fun_prop
+  have := Measure.nullSingletonClass_map_of_injective (μ := nnvolume) hmeas.aemeasurable hinj
+  have hnull (n : ℕ) : ∀ᵐ t : ℝ≥0 ∂nnvolume, μ.convolutionPower n {-(t * d : ℝ)} = 0 :=
+    ae_of_ae_map hmeas.aemeasurable (Measure.ae_measure_singleton_eq_zero (μ.convolutionPower n))
   refine diffuseTime_iff_measure_eq_zero.2 ?_
   filter_upwards [ae_all_iff.2 hnull] with t ht
   suffices hm : P.map (X t) {0} = 0 by
@@ -59,11 +59,9 @@ private theorem diffuseTime_of_linearDrift_ne_zero (hX : IsLevyProcessInLaw X P)
       preimage, mem_singleton_iff] using hm
   rw [hX.map_eq_gaussianReal_conv_compoundPoissonMeasure hT, hσ, mul_zero, gaussianReal_zero_var,
     Measure.dirac_conv, Measure.map_apply (by fun_prop) (measurableSet_singleton 0)]
-  have heq : (fun y : ℝ ↦ t * d + y) ⁻¹' {0} = {-(t * d : ℝ)} := by
-    ext y
-    simp
-  rw [heq, compoundPoissonMeasure_apply_eq_tsum]
-  simp [ht, μ]
+  rw [Set.preimage_add_left_singleton, add_zero, compoundPoissonMeasure_apply_eq_tsum]
+  simp only [d, μ] at ht
+  simp [ht]
 
 /-- A finite-intensity Lévy process with no Gaussian part and zero uncompensated drift fails
 `DiffuseTime`. -/
