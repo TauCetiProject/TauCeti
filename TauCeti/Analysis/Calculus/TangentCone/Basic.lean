@@ -236,6 +236,13 @@ theorem HasFDerivWithinAt.mapsTo_posTangentConeAt {E F : Type*} [NormedAddCommGr
   · exact hds.mono fun n hn ↦ ⟨x + d n, hn, by simp⟩
   · exact h.lim hd₀ hds hcd
 
+/-- The inclusion of a subspace carries a positive tangent vector of a set in the subspace to a
+positive tangent vector of the same set, seen in the ambient space. -/
+theorem Submodule.coe_mem_posTangentConeAt_image_val {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {p : Submodule ℝ E} {s : Set p} {x v : p} (hv : v ∈ posTangentConeAt s x) :
+    (v : E) ∈ posTangentConeAt (Subtype.val '' s) (x : E) :=
+  p.subtypeL.hasFDerivWithinAt.mapsTo_posTangentConeAt hv
+
 /-- A continuous linear equivalence `e` identifies the positive tangent cone of `e '' s` at `e x`
 with the image of the positive tangent cone of `s` at `x`. -/
 @[simp]

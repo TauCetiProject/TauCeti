@@ -13,8 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ThreeDimensi
 
 The diagonal Ricci reaction formula gives nonnegative Ricci contraction for the reaction
 of a tensor with nonnegative Ricci curvature. This puts the reaction in the positive
-tangent cone and proves invariance under the reaction ODE. By the dimension-three cone
-identity this also proves invariance of the 2-nonnegative curvature operator cone.
+tangent cone and proves invariance under the reaction ODE.
 
 ## References
 
@@ -40,14 +39,5 @@ theorem isReactionInvariant_nonnegRicciCone (hV : finrank ℝ V = 3) :
     mem_nonnegRicciCone.mpr <|
       (mem_algebraicCurvatureSubmodule.mp s.property).isBivectorSymmetric
         |>.ricci_reactionTensor_apply_self_nonneg_of_ricci_nonneg hV (mem_nonnegRicciCone.mp hs)
-
-/-- The cone of algebraic curvature tensors with 2-nonnegative curvature operator is invariant
-under the reaction ODE in dimension three. -/
-theorem isReactionInvariant_twoNonnegCurvatureOperatorCone (hV : finrank ℝ V = 3) :
-    IsReactionInvariant
-      (Subtype.val ''
-        (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))) := by
-  rw [twoNonnegCurvatureOperatorCone_eq_nonnegRicciCone hV]
-  exact isReactionInvariant_nonnegRicciCone hV
 
 end TauCeti.FourTensor
