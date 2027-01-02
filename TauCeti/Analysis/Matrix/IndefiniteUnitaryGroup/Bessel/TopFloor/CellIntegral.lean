@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSize
 import TauCeti.LinearAlgebra.Matrix.GramSize.Head.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 
 /-!
@@ -383,12 +384,12 @@ theorem inner_besselNormalizedCellIntegral_eq_of_last_entry (k₀ : κ)
       (floorChart_mem_floorFixingSubgroup k₀ ϱ _)]
   congr 2
   let e := MeasurableEquiv.mulLeft (splitInclusion (κ := κ) ϱ (1 : ℂ) h)
-  have he : MeasurePreserving (e.prodCongr e) (μ.prod μ) (μ.prod μ) :=
-    (measurePreserving_mul_left μ _).prod (measurePreserving_mul_left μ _)
+  have he : MeasurePreserving (e.prodCongr e) (μ.prod μ) (μ.prod μ) := by
+    rw [MeasurableEquiv.coe_prodCongr, MeasurableEquiv.coe_mulLeft]
+    exact (measurePreserving_mul_left μ _).prod (measurePreserving_mul_left μ _)
   nth_rw 2 [← he.integral_comp']
-  have he_apply (z) : e.prodCongr e z =
-      (splitInclusion ϱ 1 h * z.1, splitInclusion ϱ 1 h * z.2) := rfl
-  simp only [he_apply, inv_splitWeylElement_mul_cartan_mul, h_inner]
+  simp only [e, MeasurableEquiv.coe_prodCongr, MeasurableEquiv.coe_mulLeft, Prod.map_fst,
+    Prod.map_snd, inv_splitWeylElement_mul_cartan_mul, h_inner]
 
 end Pairing
 
