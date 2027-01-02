@@ -213,14 +213,20 @@ theorem prod_offDiag_snd {ι M : Type*} [CommMonoid M] (s : Finset ι) (f : ι �
     (fun p hp ↦ by simpa [ne_comm, and_left_comm] using hp) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
     fun _ _ ↦ rfl
 
+/-- Split a double product over a finite set into diagonal and off-diagonal factors. -/
+@[to_additive /-- Split a double sum over a finite set into diagonal and off-diagonal terms. -/]
+theorem prod_prod_eq_prod_diag_mul_prod_offDiag {ι M : Type*} [CommMonoid M]
+    (s : Finset ι) (g : ι → ι → M) :
+    ∏ i ∈ s, ∏ j ∈ s, g i j = (∏ i ∈ s, g i i) * ∏ p ∈ s.offDiag, g p.1 p.2 := by
+  classical
+  rw [← prod_product', ← diag_union_offDiag, prod_union (disjoint_diag_offDiag s), prod_diag]
+
 /-- The square of a sum is the sum of the squares plus the sum over the off-diagonal pairs of
 the products. -/
 theorem sq_sum_eq_sum_sq_add_sum_offDiag {ι R : Type*} [Semiring R] (s : Finset ι)
     (f : ι → R) :
     (∑ i ∈ s, f i) ^ 2 = ∑ i ∈ s, f i ^ 2 + ∑ p ∈ s.offDiag, f p.1 * f p.2 := by
-  classical
-  rw [sq, sum_mul_sum, ← sum_product', ← diag_union_offDiag,
-    sum_union (disjoint_diag_offDiag s), sum_diag]
+  rw [sq, sum_mul_sum, sum_sum_eq_sum_diag_add_sum_offDiag]
   simp only [sq]
 
 /-- The change of an off-diagonal quadratic sum when `b` and `b'` agree on `s` away from `i`.
