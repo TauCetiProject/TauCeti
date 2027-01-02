@@ -32,6 +32,8 @@ of the space of automorphic forms.
 ## Main results
 
 * `GroupLike.finitePart_heckeCharacterComp`: its finite part, in terms of the finite part of `η`.
+* `TauCeti.AdelicPoints.AutomorphicData.characterUnit_mem_automorphicForms_iff`: the characters of
+  `G(𝔸_K)` that are automorphic forms.
 * `TauCeti.AdelicPoints.AutomorphicData.characterUnit_heckeCharacterComp_mem_automorphicForms`:
   `η ∘ χ` is an automorphic form.
 * `TauCeti.AdelicPoints.AutomorphicData.map_mulCharacter_heckeCharacterComp_automorphicForms`:
@@ -147,11 +149,22 @@ theorem hasModerateGrowth_heckeCharacterComp :
       ideleClassNorm_mk]
     simp [GroupLike.characterValue_inv, Real.inv_rpow, Real.rpow_neg, le_abs_self]
 
+variable {d} in
+/-- **The automorphic characters**: a smooth character of `G(𝔸_K)` is an automorphic form exactly
+when it is trivial on `G(K)` and has moderate growth. -/
+theorem characterUnit_mem_automorphicForms_iff
+    {φ : adelicSmoothFunctions.smoothCharacters (infinitePointsModel K H)
+      (∀ w, InfiniteLocalPoints K H w) (FiniteAdelicPoints (𝓞 K) K H)} :
+    (adelicSmoothFunctions.characterUnit φ : smoothFunctions K H) ∈ d.automorphicForms ↔
+      rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H ≤ φ.val.ker ∧
+        HasModerateGrowth d.height fun p ↦ (φ.val p : ℂ) :=
+  mem_automorphicForms.trans adelicSmoothFunctions.isAutomorphicForm_characterUnit_iff
+
 /-- **A Hecke character composed with a rational character of `G` is an automorphic form.** -/
 theorem characterUnit_heckeCharacterComp_mem_automorphicForms :
     (adelicSmoothFunctions.characterUnit (χ.heckeCharacterComp η) :
       smoothFunctions K H) ∈ d.automorphicForms :=
-  mem_automorphicForms.2 <| adelicSmoothFunctions.isAutomorphicForm_characterUnit_iff.2
+  characterUnit_mem_automorphicForms_iff.2
     ⟨χ.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp η,
       d.hasModerateGrowth_heckeCharacterComp χ η⟩
 

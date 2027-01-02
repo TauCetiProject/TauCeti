@@ -275,6 +275,19 @@ theorem isEquivalent_ofCharacter_iff (h : finrank k V = 1) :
         (f := (jointHom.toHom f).toLieModuleHom.toLinearMap)
         ((finrank_trivial_twist χ).trans h.symm)).1 hi⟩
 
+/-- The one-dimensional joint modules of two pairs of characters are equivalent exactly when the
+characters are equal. -/
+@[simp]
+theorem isEquivalent_ofCharacter_ofCharacter_iff {χ' : PairCharacter Ad} {ω' : G →* kˣ} :
+    (ofCharacter χ ω).IsEquivalent (ofCharacter χ' ω') ↔ χ = χ' ∧ ω = ω' := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; exact .refl _⟩
+  have hd := finrank_trivial_twist χ'
+  have := Module.nontrivial_of_finrank_eq_succ hd
+  obtain ⟨v, hv⟩ := exists_ne (0 : LieCharacterTwist χ'.toLieCharacter (TrivialLieModule k 𝔤 k))
+  exact eq_and_eq_of_mem_jointEigenspace hv
+    ((isEquivalent_ofCharacter_iff hd).1 h ▸ Submodule.mem_top)
+    (jointEigenspace_ofCharacter.ge Submodule.mem_top)
+
 /-! ### Commuting actions -/
 
 /-- If `𝔤` is commutative, `K` acts trivially on it and `G` acts locally finitely, then a vector

@@ -29,7 +29,8 @@ maximal compact subgroup `K_w` of each `G(K_w)`, chosen in `TauCeti.AdelicPoints
   (`TauCeti.AdelicPoints.AutomorphicData.exists_map_rightTranslate_cuspForms_eq`).
 
 The hypothesis on the groups `G(K_w)` holds for `G = GL_n`
-(`TauCeti.AdelicPoints.isRealReductive_infiniteLocalPoints_generalLinear`).
+(`TauCeti.AdelicPoints.isRealReductive_infiniteLocalPoints_generalLinear`) and for `G = 𝔾ₘ`
+(`TauCeti.AdelicPoints.isRealReductive_infiniteLocalPoints_multiplicativeGroup`).
 
 ## References
 

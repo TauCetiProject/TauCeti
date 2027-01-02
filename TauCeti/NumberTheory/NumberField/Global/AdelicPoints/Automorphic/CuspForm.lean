@@ -141,8 +141,8 @@ theorem mem_cuspForms_iff_forall_isMaximalParabolic_constantTerm_eq_zero
     (adelicSmoothFunctions.mem_leftInvariant_iff.mp hf.left)
 
 /-- If the only parabolic subgroup of `G` over `K` is `G`, every automorphic form is a cusp form.
-This applies to tori, by
-`TauCeti.HopfIdeal.isParabolic_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot`. -/
+For tori see
+`TauCeti.AdelicPoints.AutomorphicData.cuspForms_eq_automorphicForms_of_torus`. -/
 theorem cuspForms_eq_automorphicForms
     (h : ∀ P : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj P → P = ⊥) :
     d.cuspForms = adelicSmoothFunctions.automorphicForms I Γ
