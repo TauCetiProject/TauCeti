@@ -13,17 +13,17 @@ import TauCeti.RingTheory.PowerSeries.Derivative
 # The generating series of the central binomial coefficients
 
 The series `B = ∑ₙ (2n).choose n Xⁿ` is the expansion of `(1 - 4X)^(-1/2)`. Over a field of
-characteristic `0` this can be read off from the binomial series, but the two identities that
-characterize `B` hold over every commutative ring: `B` satisfies the differential equation
+characteristic `0` this can be read off from the binomial series, but its two defining identities
+hold over every commutative ring: `B` satisfies the differential equation
 `(1 - 4X) B' = 2B` and the algebraic equation `(1 - 4X) B² = 1`. In particular `B` is algebraic of
-degree at most `2` over the polynomials, in every characteristic; over `ZMod 3` the algebraic equation
-reads `(1 - X) B² = 1`.
+degree at most `2` over the polynomials, in every characteristic; over `ZMod 3` the algebraic
+equation reads `(1 - X) B² = 1`.
 
 The differential equation is the recurrence `(n + 1) (2n + 2).choose (n + 1) = 2 (2n + 1)
 (2n).choose n` (`Nat.succ_mul_centralBinom_succ`). For the algebraic equation, the series
 `G = (1 - 4X) B²` over `ℤ` has derivative `-4 B² + 2 B (1 - 4X) B' = 0` and constant coefficient
-`1`, so `G = 1`; the identity over `ℤ` then maps to every commutative ring. On coefficients it is the
-convolution identity `∑ₖ (2k).choose k (2(n - k)).choose (n - k) = 4ⁿ`.
+`1`, so `G = 1`; the identity over `ℤ` then maps to every commutative ring. On coefficients it is
+the convolution identity `∑ₖ (2k).choose k (2(n - k)).choose (n - k) = 4ⁿ`.
 
 ## Main results
 
@@ -33,9 +33,7 @@ convolution identity `∑ₖ (2k).choose k (2(n - k)).choose (n - k) = 4ⁿ`.
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, 2nd ed., Cambridge University Press, 2023,
-  Example 6.3.2, pp. 194–195.
-* R. L. Graham, D. E. Knuth and O. Patashnik, *Concrete Mathematics*, 2nd ed., Addison-Wesley,
-  1994, (5.39), p. 187, for the convolution identity.
+  Example 6.3.2, pp. 194–195, where `B = (1 - 4X)^(-1/2)` is the diagonal of `1 / (1 - x - y)`.
 -/
 
 public section
