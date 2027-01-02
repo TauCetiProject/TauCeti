@@ -312,34 +312,39 @@ theorem characterPullback_root_descend (i : ι) :
       D.rootDatum.root i := by
   simpa using (D.descendHom hf hker hJ).root_weightMap_apply _ _ i
 
+/-- The values of `RootPairing.comapWeight` on the root datum of `descend`. -/
+private theorem descend_spec :
+    (D.descend hf hker hJ).rootDatum.toLinearMap = Module.Dual.eval ℤ _ ∧
+      (∀ i, (D.descend hf hker hJ).rootDatum.coroot i =
+        D.rootDatum.coroot' i ∘ₗ D.characterPullback hJ.le) ∧
+      ∀ i j, (D.descend hf hker hJ).rootDatum.pairing i j = D.rootDatum.pairing i j :=
+  have hT := (D.isMaximalTorus_baseChange_of_map_eq hf hker hJ).of_baseChange_of_isAlgebraic.torus
+  have := hT.hasUniqueDiv_additiveCharacterGroup
+  have := hT.isReflexive_additiveCharacterGroup
+  have := D.finite_index
+  -- The root datum of `descend` is `comapWeight` by definition.
+  ⟨comapWeight_toLinearMap .., fun _ ↦ comapWeight_coroot .., fun _ _ ↦ comapWeight_pairing ..⟩
+
 /-- The coroots of the descended absolute root datum are those of `D`, as linear forms on the
 characters of `Tt`, restricted to the characters of `T`. -/
 @[simp]
 theorem coroot_descend (i : ι) :
     (D.descend hf hker hJ).rootDatum.coroot i =
-      D.rootDatum.coroot' i ∘ₗ D.characterPullback hJ.le := by
-  have h := (D.descendHom hf hker hJ).coroot_coweightMap_apply _ _ i
-  rw [descendHom_indexEquiv, descendHom_coweightMap, Equiv.refl_symm, Equiv.refl_apply] at h
-  rw [← h]
-  ext χ
-  simp [coroot']
+      D.rootDatum.coroot' i ∘ₗ D.characterPullback hJ.le :=
+  (D.descend_spec hf hker hJ).2.1 i
 
 /-- The root datum of the descended absolute root datum pairs the characters of `T` with the linear
 forms on them by evaluation. -/
 @[simp]
 theorem toLinearMap_descend :
     (D.descend hf hker hJ).rootDatum.toLinearMap = Module.Dual.eval ℤ _ :=
-  have hT := (D.isMaximalTorus_baseChange_of_map_eq hf hker hJ).of_baseChange_of_isAlgebraic.torus
-  have := hT.hasUniqueDiv_additiveCharacterGroup
-  have := hT.isReflexive_additiveCharacterGroup
-  have := D.finite_index
-  comapWeight_toLinearMap ..
+  (D.descend_spec hf hker hJ).1
 
 /-- The pairings of the roots and coroots of the descended absolute root datum are those of `D`. -/
 @[simp]
 theorem pairing_descend (i j : ι) :
-    (D.descend hf hker hJ).rootDatum.pairing i j = D.rootDatum.pairing i j := by
-  simpa using (D.descendHom hf hker hJ).pairing (i := i) (j := j) |>.symm
+    (D.descend hf hker hJ).rootDatum.pairing i j = D.rootDatum.pairing i j :=
+  (D.descend_spec hf hker hJ).2.2 i j
 
 end Descent
 
