@@ -304,7 +304,7 @@ theorem even_degree_of_not_isArcTransitive (hvt : G.IsVertexTransitive)
     have h₁ := card_filter_dart_eq_card_mul hvt (· ∈ O) hO x
     have h₂ := card_filter_dart_eq_card_mul hvt (·.symm ∈ O) hO' x
     have h₃ : #{d : G.Dart | d ∈ O} = #{d : G.Dart | d.symm ∈ O} :=
-      card_equiv (Dart.symm_involutive.toPerm _) fun d => by simp
+      card_equiv G.dartReversal fun d => by simp
     exact Nat.eq_of_mul_eq_mul_left (Fintype.card_pos_iff.2 ⟨x⟩) (h₁.symm.trans (h₃.trans h₂))
   refine ⟨#{d : G.Dart | d.fst = x ∧ d ∈ O}, ?_⟩
   rw [← dart_fst_fiber_card_eq_degree, ← card_filter_add_card_filter_not (· ∈ O),

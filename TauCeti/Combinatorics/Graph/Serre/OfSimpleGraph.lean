@@ -338,21 +338,35 @@ darts. -/
 def toSerreGraphAut : (G ≃g G) →* G.toSerreGraph.Aut where
   toFun φ :=
     { equivV := φ.toEquiv
-      equivE :=
-        { toFun := φ.toHom.mapDart
-          invFun := φ.symm.toHom.mapDart
-          left_inv := fun e => Dart.ext _ _ (Prod.ext (by simp) (by simp))
-          right_inv := fun e => Dart.ext _ _ (Prod.ext (by simp) (by simp)) }
-      map_src := fun _ => rfl
-      map_rev := fun _ => rfl }
-  map_one' := SerreGraph.Iso.ext (fun _ => rfl) fun _ => rfl
-  map_mul' _ _ := SerreGraph.Iso.ext (fun _ => rfl) fun _ => rfl
+      equivE := φ.dartEquiv
+      map_src := fun _ => by
+        rw [toSerreGraph_src, toSerreGraph_src, Iso.fst_dartEquiv_apply]
+        -- `φ.toEquiv` acts on vertices as `φ`.
+        rfl
+      map_rev := fun _ => by
+        rw [toSerreGraph_rev, toSerreGraph_rev, Iso.dartEquiv_apply, Iso.dartEquiv_apply,
+          Hom.mapDart_symm] }
+  map_one' := by
+    have h : (1 : G ≃g G) = Iso.refl := RelIso.one_def
+    refine SerreGraph.Iso.ext (fun v => ?_) fun e => ?_
+    · rw [SerreGraph.Aut.one_equivV]
+      exact RelIso.one_apply (r := G.Adj) v
+    · rw [SerreGraph.Aut.one_equivE, h]
+      exact DFunLike.congr_fun Iso.dartEquiv_refl e
+  map_mul' φ ψ := by
+    have h : φ * ψ = φ.comp ψ := RelIso.mul_def φ ψ
+    refine SerreGraph.Iso.ext (fun v => ?_) fun e => ?_
+    · rw [SerreGraph.Aut.mul_equivV]
+      exact RelIso.mul_apply φ ψ v
+    · rw [SerreGraph.Aut.mul_equivE, h]
+      exact DFunLike.congr_fun (Iso.dartEquiv_comp ψ φ) e
 
 @[simp] theorem toSerreGraphAut_equivV (φ : G ≃g G) :
     (G.toSerreGraphAut φ).equivV = φ.toEquiv := (rfl)
 
 @[simp] theorem toSerreGraphAut_equivE_apply (φ : G ≃g G) (e : G.Dart) :
-    (G.toSerreGraphAut φ).equivE e = φ.toHom.mapDart e := (rfl)
+    (G.toSerreGraphAut φ).equivE e = φ.toHom.mapDart e :=
+  Iso.dartEquiv_apply φ e
 
 end SimpleGraph
 

@@ -40,6 +40,8 @@ graph left by deleting a set of vertices.
   components.
 * `SimpleGraph.Embedding.encard_oddComponents_add_one_eq`: adding an isolated vertex adds one odd
   component.
+* `SimpleGraph.complSupportEquivConnectedComponent`: the vertices outside the support are the
+  components with at most one vertex.
 * `SimpleGraph.natCard_connectedComponent_add_ncard_support`: the components number the nontrivial
   ones plus the vertices outside the support.
 * `SimpleGraph.exists_isIndepSet_mem_represents`: every vertex lies in an independent set with
@@ -147,6 +149,25 @@ theorem Embedding.encard_oddComponents_add_one_eq (f : G ↪g G') {w : W}
 
 /-! ### Nontrivial components and isolated vertices -/
 
+/-- The vertices outside the support are in bijection with the connected components with at most
+one vertex, each being a component of its own. No finiteness is needed. -/
+noncomputable def complSupportEquivConnectedComponent (G : SimpleGraph V) :
+    (G.supportᶜ : Set V) ≃ {C : G.ConnectedComponent // ¬ C.supp.Nontrivial} :=
+  Equiv.ofBijective
+    (fun v ↦ ⟨G.connectedComponentMk v,
+      mt nontrivial_supp_connectedComponentMk_iff.mp v.property⟩) ⟨fun v w h ↦ by
+        have hv := not_nontrivial_iff.mp (mt nontrivial_supp_connectedComponentMk_iff.mp w.property)
+        exact Subtype.ext (hv ((ConnectedComponent.mem_supp_iff _ _).2 (congrArg Subtype.val h))
+          ((ConnectedComponent.mem_supp_iff _ _).2 rfl)), by
+        rintro ⟨C, hC⟩
+        induction C using ConnectedComponent.ind with | h v =>
+        exact ⟨⟨v, mt nontrivial_supp_connectedComponentMk_iff.mpr hC⟩, rfl⟩⟩
+
+@[simp]
+theorem coe_complSupportEquivConnectedComponent_apply (v : (G.supportᶜ : Set V)) :
+    (G.complSupportEquivConnectedComponent v : G.ConnectedComponent) = G.connectedComponentMk v :=
+  (rfl)
+
 /-- In a finite graph the connected components are the nontrivial ones, with at least two
 vertices, together with one for each vertex outside the support. -/
 theorem natCard_connectedComponent_add_ncard_support [Finite V] (G : SimpleGraph V) :
@@ -154,14 +175,7 @@ theorem natCard_connectedComponent_add_ncard_support [Finite V] (G : SimpleGraph
       Nat.card {C : G.ConnectedComponent // C.supp.Nontrivial} + Nat.card V := by
   have hiso : Nat.card {C : G.ConnectedComponent // ¬ C.supp.Nontrivial} = G.supportᶜ.ncard := by
     rw [← Nat.card_coe_set_eq]
-    refine (Nat.card_congr (Equiv.ofBijective
-      (fun v : (G.supportᶜ : Set V) ↦ ⟨G.connectedComponentMk v,
-        mt nontrivial_supp_connectedComponentMk_iff.mp v.property⟩) ⟨fun v w h ↦ ?_, ?_⟩)).symm
-    · have hv := not_nontrivial_iff.mp (mt nontrivial_supp_connectedComponentMk_iff.mp w.property)
-      exact Subtype.ext (hv (congrArg Subtype.val h) rfl)
-    · rintro ⟨C, hC⟩
-      induction C using ConnectedComponent.ind with | h v =>
-      exact ⟨⟨v, mt nontrivial_supp_connectedComponentMk_iff.mpr hC⟩, rfl⟩
+    exact (Nat.card_congr G.complSupportEquivConnectedComponent).symm
   classical
   rw [← Nat.card_congr (Equiv.sumCompl fun C : G.ConnectedComponent ↦ C.supp.Nontrivial),
     Nat.card_sum, hiso, add_assoc, add_comm G.supportᶜ.ncard, ncard_add_ncard_compl]

@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 import TauCeti.LinearAlgebra.Charpoly.Permutation
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
@@ -118,7 +118,7 @@ theorem transpose_dartSymmMatrix : (G.dartSymmMatrix R)ᵀ = G.dartSymmMatrix R 
 
 /-- The reversal matrix is the permutation matrix of the reversal of darts. -/
 theorem dartSymmMatrix_eq_permMatrix :
-    G.dartSymmMatrix R = (Function.Involutive.toPerm _ Dart.symm_involutive).permMatrix R := by
+    G.dartSymmMatrix R = G.dartReversal.permMatrix R := by
   ext a b
   simp [PEquiv.toMatrix_apply, eq_comm]
 
@@ -246,7 +246,7 @@ theorem dartSndMatrix_mul_transpose_dartSndMatrix :
   rw [← dartFstMatrix_mul_transpose_dartFstMatrix]
   ext u w
   rw [Matrix.mul_apply, Matrix.mul_apply]
-  exact Fintype.sum_equiv (Function.Involutive.toPerm _ Dart.symm_involutive)
+  exact Fintype.sum_equiv G.dartReversal
     (fun a => G.dartSndMatrix R u a * (G.dartSndMatrix R)ᵀ a w)
     (fun a => G.dartFstMatrix R u a * (G.dartFstMatrix R)ᵀ a w) fun a => by simp
 
@@ -257,7 +257,7 @@ theorem dartSndMatrix_mul_transpose_dartFstMatrix :
   rw [← dartFstMatrix_mul_transpose_dartSndMatrix]
   ext u w
   rw [Matrix.mul_apply, Matrix.mul_apply]
-  exact Fintype.sum_equiv (Function.Involutive.toPerm _ Dart.symm_involutive)
+  exact Fintype.sum_equiv G.dartReversal
     (fun a => G.dartSndMatrix R u a * (G.dartFstMatrix R)ᵀ a w)
     (fun a => G.dartFstMatrix R u a * (G.dartSndMatrix R)ᵀ a w) fun a => by simp
 
@@ -273,8 +273,8 @@ variable {R} [Fintype V] [DecidableRel G.Adj] [CommRing R]
 transposition for each edge, so `det (1 - X J) = (1 - X²) ^ e` for `e` the number of edges. -/
 theorem charpolyRev_dartSymmMatrix :
     (G.dartSymmMatrix R).charpolyRev = (1 - X ^ 2) ^ #G.edgeFinset := by
-  set σ := Function.Involutive.toPerm _ (Dart.symm_involutive (G := G))
-  have hσ : σ⁻¹ = σ := Function.Involutive.toPerm_symm _
+  set σ := G.dartReversal
+  have hσ : σ⁻¹ = σ := dartReversal_inv
   have hsupp : σ.supportFinset = univ := by
     ext d
     simpa [σ] using Dart.symm_ne d

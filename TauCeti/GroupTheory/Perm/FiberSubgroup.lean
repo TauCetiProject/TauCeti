@@ -36,7 +36,9 @@ restricting a fiber-preserving permutation to each fiber,
 together with the two formulas reading that isomorphism, and its inverse, through a family of
 equivalences `{a // f a = i} ≃ β i` of the fibers, which is how a concrete description of the
 fibers is fed into it. The cycles of a fiber-preserving permutation inside a fiber are those of its
-restriction to that fiber (`TauCeti.sameCycle_fiberSubgroupMulEquivPiPerm_iff`).
+restriction to that fiber (`TauCeti.sameCycle_fiberSubgroupMulEquivPiPerm_iff`). When the fibers
+are countable, some fiber-preserving permutation has each of them as one cycle
+(`TauCeti.exists_mem_fiberSubgroup_sameCycle_iff`).
 
 The subgroup determines which points of `α` lie in a common fiber
 (`TauCeti.fiberSubgroup_eq_fiberSubgroup_iff`), so its normalizer in `Equiv.Perm α` consists of the
@@ -421,6 +423,25 @@ theorem sameCycle_fiberSubgroupMulEquivPiPerm_iff (f : α → ι) (σ : fiberSub
   simp only [Equiv.Perm.SameCycle, Subtype.ext_iff]
   refine exists_congr fun k => ?_
   rw [← Pi.pow_apply, ← map_zpow, fiberSubgroupMulEquivPiPerm_apply_coe, Subgroup.coe_zpow]
+
+/-- If every fiber of `f` is countable, then some permutation preserves the fibers of `f` and moves
+the points of each fiber in one cycle. -/
+theorem exists_mem_fiberSubgroup_sameCycle_iff {f : α → ι} (hf : ∀ i, (f ⁻¹' {i}).Countable) :
+    ∃ σ ∈ fiberSubgroup f, ∀ a b, σ.SameCycle a b ↔ f a = f b := by
+  choose g hg _ using fun i ↦ (hf i).exists_cycleOn
+  have hp (i : ι) (x : α) : f (g i x) = i ↔ f x = i := by
+    simpa only [Set.mem_preimage, Set.mem_singleton_iff] using (hg i).apply_mem_iff (x := x)
+  let σ := (fiberSubgroupMulEquivPiPerm f).symm fun i ↦ (g i).subtypePerm (hp i)
+  refine ⟨σ, σ.property, fun a b ↦
+    ⟨fun hs ↦ hs.apply_eq_of_apply_eq (mem_fiberSubgroup.1 σ.property), fun h ↦ ?_⟩⟩
+  let x : {z // f z = f a} := ⟨a, rfl⟩
+  let y : {z // f z = f a} := ⟨b, h.symm⟩
+  have hxy : ((g (f a)).subtypePerm (hp (f a))).SameCycle x y :=
+    Equiv.Perm.sameCycle_subtypePerm.2 <| (hg (f a)).2
+      (Set.mem_preimage.2 (Set.mem_singleton_iff.2 x.property))
+      (Set.mem_preimage.2 (Set.mem_singleton_iff.2 y.property))
+  refine (sameCycle_fiberSubgroupMulEquivPiPerm_iff f σ (f a) (x := x) (y := y)).1 ?_
+  rwa [MulEquiv.apply_symm_apply]
 
 section Transport
 

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Multiplication
 import Mathlib.Algebra.Group.Subgroup.Even
 import TauCeti.Algebra.BigOperators.Finset.Involution
+import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 
 /-!
 # The symmetric Frobenius trace of a zigzag algebra
@@ -313,10 +314,9 @@ theorem zigzagTrace_mul_eq_sum_dart [Fintype G.Dart]
   simp only [map_smul, zigzagTracePairing_apply_zigzagBasis, zigzagDualIndex_inl,
     zigzagDualIndex_inr_inl, zigzagDualIndex_inr_inr, smul_eq_mul, ← Module.Basis.coord_apply,
     hu, hv, zero_mul, mul_zero, Finset.sum_const_zero, zero_add, add_zero]
-  rw [← Equiv.sum_comp (Function.Involutive.toPerm (SimpleGraph.Dart.symm (G := G))
-    SimpleGraph.Dart.symm_involutive)]
+  rw [← Equiv.sum_comp G.dartReversal]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
-  simp only [Function.Involutive.coe_toPerm, SimpleGraph.Dart.symm_symm, mul_comm]
+  simp only [SimpleGraph.dartReversal_apply, SimpleGraph.Dart.symm_symm, mul_comm]
 
 /-- **The Frobenius trace of the square of an element with vanishing vertex-idempotent coordinates
 is even.** Reversing darts is a fixed-point-free involution on `G.Dart` pairing the `d` and

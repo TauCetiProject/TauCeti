@@ -24,6 +24,7 @@ summand. This turns quadratic forms of graph matrices into sums over edges.
 
 ## Main definitions
 
+* `SimpleGraph.dartReversal`: the reversal of darts, as a permutation.
 * `SimpleGraph.dartFstEquivNeighborSet`: the equivalence between the darts with tail `u` and the
   neighbour set of `u`.
 
@@ -37,6 +38,7 @@ summand. This turns quadratic forms of graph matrices into sums over edges.
   ordered adjacent pairs.
 * `SimpleGraph.sum_sum_ite_adj_div_two_eq_sum_edgeFinset`: half that double sum is a sum over the
   edges of a summand symmetric on adjacent pairs.
+* `SimpleGraph.surjective_dartEdge`: every edge is the edge of a dart.
 * `SimpleGraph.Dart.ne_symm`: no dart is its own reversal.
 * `SimpleGraph.Dart.eq_symm_comm`: `a` is the reversal of `b` exactly when `b` is the reversal
   of `a`.
@@ -85,6 +87,13 @@ theorem sum_dart_snd_eq_sum_neighborSet {M : Type*} [AddCommMonoid M] [Fintype G
     (fun d hd ↦ Dart.ext _ _ (Prod.ext rfl (Finset.mem_filter.1 hd).2.symm)) (fun _ _ ↦ rfl)
     (fun d hd ↦ congrArg f (Dart.ext _ _ (Prod.ext rfl (Finset.mem_filter.1 hd).2)))
 
+/-- Every edge of a simple graph is the edge of a dart. -/
+theorem surjective_dartEdge (G : SimpleGraph V) :
+    Function.Surjective fun d : G.Dart ↦ (⟨d.edge, d.edge_mem⟩ : G.edgeSet) := by
+  rintro ⟨e, he⟩
+  induction e using Sym2.ind with
+  | _ u v => exact ⟨⟨(u, v), G.mem_edgeSet.mp he⟩, rfl⟩
+
 /-- No dart is its own reversal. -/
 @[simp]
 theorem Dart.ne_symm (a : G.Dart) : a ≠ a.symm :=
@@ -93,6 +102,22 @@ theorem Dart.ne_symm (a : G.Dart) : a ≠ a.symm :=
 /-- A dart is the reversal of another exactly when the other is the reversal of the first. -/
 theorem Dart.eq_symm_comm {a b : G.Dart} : a = b.symm ↔ b = a.symm :=
   Dart.symm_involutive.eq_iff.symm.trans eq_comm
+
+/-- The reversal of the darts of a simple graph, as a permutation. -/
+def dartReversal (G : SimpleGraph V) : Equiv.Perm G.Dart :=
+  Dart.symm_involutive.toPerm _
+
+@[simp]
+theorem dartReversal_apply (d : G.Dart) : G.dartReversal d = d.symm :=
+  rfl
+
+@[simp]
+theorem dartReversal_symm : G.dartReversal.symm = G.dartReversal :=
+  Function.Involutive.toPerm_symm _
+
+@[simp]
+theorem dartReversal_inv : G.dartReversal⁻¹ = G.dartReversal := by
+  rw [Equiv.Perm.inv_def, dartReversal_symm]
 
 /-- Two consecutive darts have different edges exactly when the second is not the reverse of the
 first. -/
