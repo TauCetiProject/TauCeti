@@ -144,6 +144,7 @@ theorem val_blockModulusChar_blockScalar {K : Type*} [DivisionSemiring K] {u : K
   rw [val_blockModulusChar_eq_normalizedAbsoluteValue hu, blockScalarModulus_def]
 
 /-- The modulus character of a standard parabolic subgroup is trivial on the scalar matrices. -/
+@[simp]
 theorem _root_.Units.blockModulusChar_scalar {A : Type*} [Monoid A] (u : Aˣ) (z : Fˣ)
     (hz : GeneralLinearGroup.scalar m z ∈ blockTriangularGroup F b) :
     blockModulusChar F b u ⟨_, hz⟩ = 1 := by

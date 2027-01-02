@@ -8,15 +8,11 @@ module
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 import TauCeti.Order.Compare
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -48,8 +44,6 @@ subgroup is a continuous section.
   compact Hausdorff ring, the unitriangular subgroup of a Levi subgroup is locally compact.
 * `TauCeti.leviSubgroupLeviProjection_leviProjectionRestrict`: the two projections for a finer
   ranking `b'` compose to the Levi projection of `b'`.
-* `TauCeti.isSmoothCharacter_leviSubgroup_fin_two_iff`: a character `diag(a, d) ↦ χ₁(a) χ₂(d)` of the
-  diagonal matrices in `GL₂` is smooth exactly when `χ₁` and `χ₂` are.
 -/
 
 public section
@@ -137,50 +131,6 @@ instance locallyCompactSpace_unitriangularSubgroup_subgroupOf_leviSubgroup [IsTo
     [T1Space R] [LocallyCompactSpace R] {β : Type*} [LinearOrder β] {b' : m → β} :
     LocallyCompactSpace ((unitriangularSubgroup b' R).subgroupOf (leviSubgroup b R)) :=
   Subgroup.locallyCompactSpace_subgroupOf_of_isClosed isClosed_leviSubgroup
-
-section SmoothCharacter
-
-variable [IsTopologicalRing R] {A : Type*} [CommMonoid A] {χ₁ χ₂ : Rˣ →* Aˣ}
-  {χ : leviSubgroup (id : Fin 2 → Fin 2) R →* Aˣ}
-
-/-- **Smooth characters of the diagonal matrices in `GL₂`**: the character
-`!![a, 0; 0, d] ↦ χ₁ a * χ₂ d` is smooth exactly when `χ₁` and `χ₂` are. -/
-theorem isSmoothCharacter_leviSubgroup_fin_two_iff
-    (h : ∀ a d (ht : GL2Borel.mk a d 0 ∈ leviSubgroup id R), χ ⟨_, ht⟩ = χ₁ a * χ₂ d) :
-    IsSmoothCharacter χ ↔ IsSmoothCharacter χ₁ ∧ IsSmoothCharacter χ₂ := by
-  have hd (t : Fin 2 → Rˣ) : GeneralLinearGroup.diagonal t = GL2Borel.mk (t 0) (t 1) 0 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  have h' (t : Fin 2 → Rˣ) : χ ⟨_, diagGL_mem_leviSubgroup id t⟩ = χ₁ (t 0) * χ₂ (t 1) := by
-    rw [← h _ _ (hd t ▸ diagGL_mem_leviSubgroup id t)]
-    exact congrArg χ (Subtype.ext (hd t))
-  refine ⟨fun hχ ↦ ?_, fun ⟨h₁, h₂⟩ ↦ ?_⟩
-  · -- Restrict `χ` to the matrices with one free diagonal entry.
-    have hs (i : Fin 2) := hχ.comp (f := (GeneralLinearGroup.diagonal.comp
-      (MonoidHom.mulSingle (fun _ : Fin 2 ↦ Rˣ) i)).codRestrict _
-        fun _ ↦ diagGL_mem_leviSubgroup id _)
-      ((continuous_diagGL.comp (continuous_mulSingle i)).subtype_mk _)
-    constructor
-    · convert hs 0
-      ext a
-      simp [h']
-    · convert hs 1
-      ext a
-      simp [h']
-  · -- The diagonal entries are continuous.
-    have hle : leviSubgroup (id : Fin 2 → Fin 2) R ≤ upperTriangularGroup (Fin 2) R :=
-      leviSubgroup_le_blockTriangularGroup.trans
-        (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le
-    have he (i : Fin 2) : Continuous ((Pi.evalMonoidHom (fun _ ↦ Rˣ) i).comp
-        (UpperTriangularGroup.diag.comp (Subgroup.inclusion hle))) :=
-      (continuous_apply i).comp
-        (UpperTriangularGroup.continuous_diag.comp (continuous_inclusion hle))
-    convert (h₁.comp (he 0)).mul (h₂.comp (he 1))
-    refine MonoidHom.ext fun ⟨g, hg⟩ ↦ ?_
-    obtain ⟨t, rfl⟩ := (leviSubgroup_eq_range_diagonal_of_injective Function.injective_id R).le hg
-    refine (h' t).trans (congrArg₂ (χ₁ · * χ₂ ·) ?_ ?_) <;> ext <;> simp
-
-end SmoothCharacter
 
 section Refinement
 

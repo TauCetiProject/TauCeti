@@ -67,6 +67,14 @@ theorem ker_det_le_of_isNilpotent_sub_one_of_mem {N : Subgroup (GL (Fin 2) k)} [
     (isConj_upperRightHom_one_of_isNilpotent_sub_one ha2 ha).symm
   exact hc ▸ ‹N.Normal›.conj_mem g hgN c
 
+/-- Over any field, a homomorphism from `GL₂` that is trivial at a matrix `!![1, y; 0, 1]` with
+`y ≠ 0` is trivial at every matrix of determinant one. -/
+theorem map_eq_one_of_map_upperRightHom_eq_one {M : Type*} [MulOneClass M] (f : GL (Fin 2) k →* M)
+    {y : k} (hy : y ≠ 0) (h : f (upperRightHom y) = 1) (hg : g.det = 1) : f g = 1 :=
+  ker_det_le_of_isNilpotent_sub_one_of_mem (N := f.ker)
+    ⟨2, by ext i j; fin_cases i <;> fin_cases j <;> simp [sq, Matrix.mul_apply]⟩
+    (fun h1 ↦ hy (injective_upperRightHom (h1.trans (AddChar.map_zero_eq_one _).symm))) h hg
+
 /-- A unipotent upper triangular matrix in dimension two is an upper transvection. -/
 theorem eq_upperRightHom_of_isNilpotent_sub_one {R : Type*} [CommRing R] [IsReduced R]
     {g : GL (Fin 2) R} (hg : IsNilpotent (g.val - 1)) (h : g 1 0 = 0) :

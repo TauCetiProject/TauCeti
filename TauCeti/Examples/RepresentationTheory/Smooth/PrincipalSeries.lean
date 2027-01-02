@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.RepresentationTheory.CharacterTable.GL2.PrincipalSeries.Basic
 public import TauCeti.RepresentationTheory.Smooth.GL2.PrincipalSeries
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal.SmoothCharacter
 
 /-!
 # Examples of irreducible principal series of `GL₂` over a local field

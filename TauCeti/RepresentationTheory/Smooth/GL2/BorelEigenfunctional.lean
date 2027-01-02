@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.QuasiCharacter
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
 import TauCeti.NumberTheory.LocalField.AddChar.TranslationInvariant
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.GL2.Unipotent
@@ -128,7 +129,7 @@ private theorem exists_mem_apply_eq_zero (h₁ : η₁ ≠ η₂) {W : Subrepres
         (W.toSubmodule.sub_mem (W.apply_mem_toSubmodule _ u.property) u.property) <|
           (map_sub l _ _).trans (sub_eq_zero.2 (apply_upperRightHom hl 1 u))
     exact congrArg Subtype.val (LinearMap.congr_fun
-      (W.toRepresentation.apply_eq_one_of_apply_upperRightHom_eq_one one_ne_zero hn
+      (map_eq_one_of_map_upperRightHom_eq_one W.toRepresentation one_ne_zero hn
         (g := GL2Borel.mk t t⁻¹ 0) (by simp)) ⟨u, hu⟩)
   obtain ⟨u, hu, hu0⟩ := W.toSubmodule.exists_mem_ne_zero_of_ne_bot
     fun h ↦ hW (Subrepresentation.toSubmodule_injective h)
@@ -226,7 +227,7 @@ private theorem apply_mk_sub_mem [IsSmooth ρ] [MeasurableSpace F] [BorelSpace F
     exact (Submodule.Quotient.mk_eq_zero _).2 (hn (v := ρ (upperRightHom 1) v - v)
       (by rw [map_sub, apply_upperRightHom hl, sub_self]))
   exact (Submodule.Quotient.eq _).1 (LinearMap.congr_fun
-    (W.quotient.apply_eq_one_of_apply_upperRightHom_eq_one one_ne_zero h1
+    (map_eq_one_of_map_upperRightHom_eq_one W.quotient one_ne_zero h1
       (g := GL2Borel.mk t t⁻¹ 0) (by simp)) (Submodule.Quotient.mk v))
 
 /-- The matrix `!![t, 0; 0, t⁻¹]` multiplies `∫ φ_v` by `η₁(t)⁻¹ η₂(t) |t|²`. -/
@@ -270,7 +271,7 @@ theorem isIrreducible_of_borelEigenfunctional [Nontrivial V] [IsSmooth ρ]
     have hc1 : c - 1 ≠ 0 := by
       rw [sub_ne_zero, hc, map_inv, Units.val_inv_eq_inv_val, mul_assoc, ne_eq,
         inv_mul_eq_one₀ (Units.ne_zero _), ← coe_normalizedAbsCpowCharacter_one_apply]
-      exact fun h ↦ ht (Units.ext h)
+      exact fun h ↦ ht (Units.ext (by simpa using h))
     have := W.toSubmodule.sub_mem (apply_mk_sub_mem hl hker t v) hcv
     rw [sub_sub_sub_cancel_left] at this
     exact (W.toSubmodule.smul_mem_iff hc1).1 (by rwa [sub_smul, one_smul])

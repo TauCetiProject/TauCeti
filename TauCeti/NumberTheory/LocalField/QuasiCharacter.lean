@@ -190,11 +190,14 @@ theorem normalizedAbsCpowCharacter_eq_unramifiedCharacter (s : ℂ) :
 normalized absolute value `ω_1`. -/
 theorem unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one {r : ℂˣ}
     (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[K]) :
-    unramifiedCharacter K r⁻¹ ^ 2 = normalizedAbsCpowCharacter K 1 := by
-  rw [normalizedAbsCpowCharacter_eq_unramifiedCharacter, sq, ← unramifiedCharacter_mul]
-  congr 1
-  ext
-  simp [cpow_neg, ← hr, sq]
+    (unramifiedCharacter K r⁻¹ : Kˣ →* ℂˣ) ^ 2 = normalizedAbsCpowCharacter K 1 := by
+  have h : normalizedAbsCpowCharacter K 1 = unramifiedCharacter K (r⁻¹ * r⁻¹) := by
+    rw [normalizedAbsCpowCharacter_eq_unramifiedCharacter]
+    congr 1
+    ext
+    simp [cpow_neg, ← hr, sq]
+  ext x
+  simp [h, sq]
 
 /-- `ω_s(x) = (q ^ (-s)) ^ v_K(x)`. -/
 theorem coe_normalizedAbsCpowCharacter_apply_eq_zpow (s : ℂ) (x : Kˣ) :

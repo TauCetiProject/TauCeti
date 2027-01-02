@@ -11,23 +11,21 @@ public import TauCeti.NumberTheory.LocalField.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Algebra.Ring.SquareZero
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
 import TauCeti.NumberTheory.LocalField.Topology
 
 /-!
 # Unipotent matrices in smooth representations of `GL₂`
 
-Let `σ` be a representation of `GL₂(F)` for a field `F`, and `n(y) = !![1, y; 0, 1]`. If some `n(y)`
-with `y ≠ 0` acts trivially, then so does `SL₂(F)`, because a normal subgroup that contains a
-nontrivial unipotent matrix contains `SL₂(F)`. For a smooth representation of `GL₂` over a
-nonarchimedean local field on a torsion-free group, it is enough that `(σ(n(y)) - 1)² = 0`.
+Let `σ` be a smooth representation of `GL₂(F)` on a torsion-free group, for a nonarchimedean local
+field `F`, and `n(y) = !![1, y; 0, 1]`. Every vector is fixed by `n(y) ^ m = n(m y)` for some
+`m > 0`. So if `(σ(n(y)) - 1)² = 0`, then `n(y)` acts trivially. For `y ≠ 0` all matrices of
+determinant one then act trivially, by
+`Matrix.GeneralLinearGroup.map_eq_one_of_map_upperRightHom_eq_one`.
 
 ## Main results
 
-* `Representation.apply_eq_one_of_apply_upperRightHom_eq_one`: `SL₂(F)` acts trivially if some
-  `n(y)` with `y ≠ 0` does.
-* `Representation.apply_upperRightHom_eq_one_of_sub_one_sq_eq_zero`: in a smooth representation on a
-  torsion-free group, `n(y)` acts trivially if `(σ(n(y)) - 1)² = 0`.
+* `Representation.apply_upperRightHom_eq_one_of_sub_one_sq_eq_zero`: `n(y)` acts trivially if
+  `(σ(n(y)) - 1)² = 0`.
 -/
 
 public section
@@ -37,17 +35,8 @@ open Matrix Matrix.GeneralLinearGroup ValuativeRel TauCeti
 namespace Representation
 
 variable {F : Type*} [Field F] {V : Type*} [AddCommGroup V] {k : Type*} [CommSemiring k]
-  [Module k V] (σ : Representation k (GL (Fin 2) F) V)
-
-/-- If a matrix `!![1, y; 0, 1]` with `y ≠ 0` acts trivially in a representation of `GL₂(F)`, then
-all matrices of determinant one act trivially. -/
-theorem apply_eq_one_of_apply_upperRightHom_eq_one {y : F} (hy : y ≠ 0)
-    (h : σ (upperRightHom y) = 1) {g : GL (Fin 2) F} (hg : g.det = 1) : σ g = 1 :=
-  ker_det_le_of_isNilpotent_sub_one_of_mem (N := MonoidHom.ker σ)
-    ⟨2, by ext i j; fin_cases i <;> fin_cases j <;> simp [sq, Matrix.mul_apply]⟩
-    (fun h1 ↦ hy (injective_upperRightHom (h1.trans (AddChar.map_zero_eq_one _).symm))) h hg
-
-variable [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+  [Module k V] (σ : Representation k (GL (Fin 2) F) V) [ValuativeRel F] [TopologicalSpace F]
+  [IsNonarchimedeanLocalField F]
 
 /-- In a smooth representation of `GL₂(F)` on a torsion-free group, a matrix `n = !![1, y; 0, 1]`
 with `(n - 1)² = 0` acts trivially. -/

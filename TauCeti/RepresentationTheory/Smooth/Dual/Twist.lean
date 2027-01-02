@@ -117,7 +117,17 @@ private noncomputable def smoothDualSmoothRepLinearEquiv :
 private theorem smoothDualSmoothRepLinearEquiv_apply
     (l : (SmoothRep.smoothDualObj.{u} hχ.smoothRep).obj) :
     smoothDualSmoothRepLinearEquiv hχ l = l.val (1 : A) :=
+  -- The value has the type `A`, because `hχ.inv.smoothRep` is a representation on `A`.
   LinearMap.ringLmapEquivSelf_apply A A A l.val
+
+private theorem smoothDualSmoothRepLinearEquiv_symm_apply_val_apply (x y : A) :
+    ((smoothDualSmoothRepLinearEquiv hχ).symm x).val y = y * x := by
+  -- The linear form is on `A`, because `hχ.smoothRep` is a representation on `A`.
+  let l : A →ₗ[A] A := ((smoothDualSmoothRepLinearEquiv hχ).symm x).val
+  have h : x = l 1 := ((smoothDualSmoothRepLinearEquiv hχ).apply_symm_apply x).symm.trans
+    (smoothDualSmoothRepLinearEquiv_apply hχ _)
+  have hl : l y = y * l 1 := by rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
+  exact hl.trans (congrArg (y * ·) h.symm)
 
 /-- **The smooth dual of a character line** `A(χ)` is the line `A(χ⁻¹)`. The isomorphism sends a
 linear form to its value at `1`. -/
@@ -136,12 +146,14 @@ noncomputable def smoothDualSmoothRepIso :
 /-- The isomorphism `A(χ)^∨ ≅ A(χ⁻¹)` sends a linear form to its value at `1`. -/
 theorem smoothDualSmoothRepIso_hom_hom_hom_apply
     (l : (SmoothRep.smoothDualObj.{u} hχ.smoothRep).obj) :
-    hχ.smoothDualSmoothRepIso.hom.hom.hom l = l.val (1 : A) :=
-  (rfl)
+    hχ.smoothDualSmoothRepIso.hom.hom.hom l = l.val (1 : A) := by
+  rw [smoothDualSmoothRepIso, SmoothRep.mkIso_hom_hom_hom_apply,
+    smoothDualSmoothRepLinearEquiv_apply]
 
 /-- The inverse of the isomorphism `A(χ)^∨ ≅ A(χ⁻¹)` sends `x` to the multiplication by `x`. -/
 theorem smoothDualSmoothRepIso_inv_hom_hom_apply_val_apply (x y : A) :
-    (hχ.smoothDualSmoothRepIso.inv.hom.hom x).val y = y * x :=
-  (rfl)
+    (hχ.smoothDualSmoothRepIso.inv.hom.hom x).val y = y * x := by
+  rw [smoothDualSmoothRepIso, SmoothRep.mkIso_inv_hom_hom_apply,
+    smoothDualSmoothRepLinearEquiv_symm_apply_val_apply]
 
 end TauCeti.IsSmoothCharacter

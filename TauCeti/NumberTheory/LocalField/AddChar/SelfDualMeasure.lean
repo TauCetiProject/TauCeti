@@ -76,6 +76,8 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
   `x ∈ P ^ (-ν - m)` and `0` otherwise.
 * `AddChar.fourierIntegral_fourierIntegral_selfDualMeasure`: Fourier inversion
   `𝓕 (𝓕 f) x = f (-x)` for locally constant compactly supported `f`.
+* `AddChar.eq_of_fourierIntegral_selfDualMeasure_eq`: the Fourier transform is injective on locally
+  constant compactly supported functions.
 * `AddChar.integral_fourierCompactlySupported`: `∫ 𝓕 f dμ = f 0` for the self-dual measure.
 * `AddChar.fourierCompactlySupported_compactlySupportedRep`: the dilation law
   `𝓕 (f (a⁻¹ ·)) = |a| (𝓕 f) (a ·)` on the Schwartz–Bruhat space.
@@ -386,6 +388,16 @@ theorem fourierIntegral_fourierIntegral_selfDualMeasure (hψ : Continuous ψ) (h
     (hf.continuous.integrable_of_hasCompactSupport hfc) hm x
   rwa [LinearMap.flip_mul, ← Fourier.fourierIntegral_eq_vectorFourierIntegral,
     ← Fourier.fourierIntegral_eq_vectorFourierIntegral] at h
+
+/-- **The Fourier transform is injective on locally constant compactly supported functions**, by
+Fourier inversion. -/
+theorem eq_of_fourierIntegral_selfDualMeasure_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1) {f g : K → E}
+    (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) (hg : IsLocallyConstant g)
+    (hgc : HasCompactSupport g)
+    (h : Fourier.fourierIntegral ψ ψ.selfDualMeasure f =
+      Fourier.fourierIntegral ψ ψ.selfDualMeasure g) : f = g := funext fun x ↦ by
+  rw [← neg_neg x, ← fourierIntegral_fourierIntegral_selfDualMeasure hψ h1 hf hfc, h,
+    fourierIntegral_fourierIntegral_selfDualMeasure hψ h1 hg hgc]
 
 open LocallyConstant
 

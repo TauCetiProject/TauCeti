@@ -18,6 +18,7 @@ import TauCeti.RepresentationTheory.Smooth.Dual.Twist
 import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.RepresentationTheory.Simple.Basic
 import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal.SmoothCharacter
 
 /-!
 # Irreducibility of the principal series of `GL₂` over a local field
@@ -156,6 +157,8 @@ private theorem exists_toFun_eq
       fun k hk ↦ mem_stabilizer.2 (Subtype.ext (funext fun x ↦ ?_))⟩⟩, fun _ ↦ rfl⟩
   · refine (hf p g).trans ?_
     rw [Units.blockModulusChar_def, ← continuousLeviProjection_apply, ← ofLinearCharacter_apply χ]
+    -- Both sides are values of the action on the twisted line, which is `ℂ` by definition. The type
+    -- of a vector of this line is a composite of functors, so `rw` does not apply.
     exact (twist_obj_obj_ρ_apply _ _
       ((resFunctor ℂ (continuousLeviProjection id F)).obj hχ.smoothRep) p (ψ g : ℂ)).symm
   · have hk : ψ k = 1 := MonoidHom.mem_ker.1 hk
@@ -204,30 +207,16 @@ private theorem two_le_finrank (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) [Module.F
             ((unitriangularSubgroup (id : Fin 2 → Fin 2) F).subgroupOf
               (blockTriangularGroup F id)).subtype)))
 
-/-- The space of `I(χ₁, χ₂)` is not zero. -/
-private theorem nontrivial_obj (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) : Nontrivial
-    ((normalizedParabolicIndGL.{0, 0, 0, 0} ℂ (id : Fin 2 → Fin 2) r).obj hχ.smoothRep).obj := by
-  by_contra h
-  rw [not_nontrivial_iff_subsingleton] at h
-  have h2 := two_le_finrank hχ hr
-  rw [Module.finrank_zero_of_subsingleton] at h2
-  exact absurd h2 (by decide)
-
-/-- The character `x ↦ r ^ (-v(x))` is a square root of `|·|`. -/
-private theorem sq_unramifiedCharacter (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) :
-    (unramifiedCharacter F r⁻¹ : Fˣ →* ℂˣ) ^ 2 = normalizedAbsCpowCharacter F 1 :=
-  MonoidHom.ext fun x ↦ by
-    rw [← unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one hr, sq, sq]
-    simp
-
 /-- The irreducible case of `isIrreducible_normalizedParabolicIndGL_fin_two_iff`. -/
 private theorem isIrreducible_normalizedParabolicIndGL_fin_two (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
     (h : ∀ a d (ht : GL2Borel.mk a d 0 ∈ leviSubgroup id F), χ ⟨_, ht⟩ = χ₁ a * χ₂ d)
     (h₁ : χ₁ / χ₂ ≠ (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ))
     (h₂ : χ₁ / χ₂ ≠ (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ)⁻¹) :
     ((normalizedParabolicIndGL.{0, 0, 0, 0} ℂ id r).obj hχ.smoothRep).obj.ρ.IsIrreducible := by
-  have := nontrivial_obj hχ hr
-  exact isIrreducible_of_model (sq_unramifiedCharacter hr) (toFun hχ r) (toFun_injective hχ)
+  have := nontrivial_normalizedParabolicIndGL_fin_two_smoothRep.{0, 0} (r := r)
+    (hr ▸ r.isUnit.pow 2) hχ
+  exact isIrreducible_of_model
+    (unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one hr) (toFun hχ r) (toFun_injective hχ)
     (toFun_ρ_apply hχ) (toFun_mk_mul hχ h) h₁ h₂
 
 /-- If `χ₁ / χ₂ = |·|⁻¹`, then `I(χ₁, χ₂)` is not irreducible. -/
@@ -238,7 +227,8 @@ private theorem not_isIrreducible_of_div_eq_inv (hr : (r : ℂ) ^ 2 = Nat.card �
   intro hirr
   let μ : Fˣ →* ℂˣ := unramifiedCharacter F r⁻¹
   have hμ : χ₁ * μ = χ₂ * μ⁻¹ :=
-    (mul_eq_mul_inv_iff (G := Fˣ →* ℂˣ)).2 (sq_unramifiedCharacter hr ▸ h')
+    (mul_eq_mul_inv_iff (G := Fˣ →* ℂˣ)).2
+      (unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one hr ▸ h')
   -- The character `ψ = (χ₁ |·|^{1/2}) ∘ det` spans a stable line.
   let ψ : GL (Fin 2) F →* ℂˣ := (χ₁ * μ).comp GeneralLinearGroup.det
   have hψ : IsSmoothCharacter ψ :=
