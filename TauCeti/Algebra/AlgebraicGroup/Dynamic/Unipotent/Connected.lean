@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Stability
 public import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import Mathlib.RingTheory.FiniteStability
 
 /-!
@@ -44,6 +45,8 @@ are not proved here.
   a stable closed subgroup of finite type of `U(λ)` is geometrically connected.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal`:
   `U(λ)` is geometrically connected when `G` is of finite type.
+* `TauCeti.Cocharacter.connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal`: the fibres
+  of `U(λ)` are connected, for a cocharacter `λ` over a ring.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal_sup`: so is
   `U(λ) ∩ U(μ)` when `λ` factors through `P(μ)`.
 
@@ -147,6 +150,19 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopf
       (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of k H) l.unipotentDefiningHopfIdeal) :=
   geometricallyConnectedCommHopfAlgProperty_quotient_of_isCocharacterStable le_rfl
     HopfIdeal.isCocharacterStable_unipotentDefiningHopfIdeal
+
+/-- For a cocharacter `l` of a finite-type affine group over a ring `R`, the fibre of `U(l)` over a
+field `K` is connected. -/
+theorem connectedSpace_baseChange_quotient_unipotentDefiningHopfIdeal {R K H : Type u} [CommRing R]
+    [Field K] [Algebra R K] [CommRing H] [HopfAlgebra R H] [Algebra.FiniteType R H]
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    ConnectedSpace (PrimeSpectrum (K ⊗[R] (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal))) := by
+  have h := geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
+    (l.baseChangeCocharacter K)
+  rw [← baseChangeHopfIdeal_unipotentDefiningHopfIdeal] at h
+  exact ((geometricallyConnectedCommHopfAlgProperty K).prop_of_iso
+    (CommHopfAlgCat.quotientBaseChangeIso (H := .of R H) (K := K)
+      l.unipotentDefiningHopfIdeal) h).connectedSpace
 
 /-- **`U(l) ∩ U(m)` is geometrically connected when `l` factors through `P(m)`**, for instance
 when `l` and `m` are cocharacters of a common torus. The intersection is a closed subgroup of

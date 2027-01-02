@@ -8,8 +8,10 @@ module
 public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Pairing
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.FixedCocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 
 /-!
 # The Galois action and the values of the cocharacters of a split group
@@ -30,9 +32,12 @@ give the same points `ν(u) = λ(u)` of `T(L)`, for `u ∈ Lˣ`.
 * `TauCeti.MultiplicativeType.forall_cocharacterAut_eq_self_iff_exists`: if moreover `k → L` is
   injective and its image is the ring of invariants of the automorphisms of `L` over `k`, then the
   homomorphisms `X → ℤ` fixed by these automorphisms are those attached to the cocharacters over
-  `k`.
+  `k`. `TauCeti.MultiplicativeType.mem_fixedCocharacters_iff_exists` is the same for a single
+  automorphism with fixed ring `k`.
 * `TauCeti.MultiplicativeType.ofCocharacter_eq_equiv_pointOfCocharacter`: the values.
 * `TauCeti.MultiplicativeType.smul_equiv_pointOfCocharacter`: the Galois action on the values.
+* `TauCeti.MultiplicativeType.pointOfFixedCocharacter_eq_pointsHom`: the rational points of a
+  cocharacter fixed by an automorphism with fixed ring `k` are the values of a cocharacter over `k`.
 -/
 
 public section
@@ -78,6 +83,31 @@ theorem forall_cocharacterAut_eq_self_iff_exists [CommSemiring k] [CommRing L] [
     (cocharacterOfBialgHom_injective hsplit).eq_iff,
     BialgHom.forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter hk]
 
+/-- **Descent of a cocharacter fixed by one automorphism.** Let `L` be a domain which contains `k`
+as the fixed ring of an automorphism `σ` over `k`, let `L ⊗[k] H` be torsion-free over `L`, and let
+`Spec H` split over `L`. A homomorphism `c : X → ℤ` is fixed by `σ` if and only if it is attached to
+a cocharacter over `k`. -/
+theorem mem_fixedCocharacters_iff_exists [CommSemiring k] [CommRing L] [IsDomain L]
+    [Algebra k L] [CommSemiring H] [HopfAlgebra k H]
+    [Module.IsTorsionFree L (L ⊗[k] H)] {σ : L ≃ₐ[k] L} (hk : Function.Injective (algebraMap k L))
+    (hσ : {x | σ x = x} = Set.range (algebraMap k L))
+    (hsplit : SplitsOver k L H) {c : Multiplicative (CocharacterGroup k L H)} :
+    c ∈ fixedCocharacters H σ ↔
+      ∃ ν : H →ₐc[k] k[T;T⁻¹], cocharacterOfBialgHom L (ν.baseChangeCocharacter L) = c.toAdd := by
+  rw [mem_fixedCocharacters_iff]
+  constructor
+  · obtain ⟨ν, hν⟩ := cocharacterOfBialgHom_surjective (K := L) hsplit c.toAdd
+    rw [← hν, ← cocharacterOfBialgHom_scalarConjCocharacter,
+      (cocharacterOfBialgHom_injective hsplit).eq_iff,
+      BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter k hk hσ]
+    rintro ⟨ν₀, rfl⟩
+    refine ⟨ν₀.comp (Bialgebra.TensorProduct.lid k H).symm.toBialgHom, congrArg _ ?_⟩
+    refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+    simp
+  · rintro ⟨ν, hν⟩
+    rw [← hν, ← cocharacterOfBialgHom_scalarConjCocharacter,
+      BialgHom.scalarConjCocharacter_baseChangeCocharacter]
+
 /-- **The values of a cocharacter in the two descriptions.** If `Spec H` splits over `L`, the point
 `ν(u)` of the cocharacter `ν` of `T_L` is the point `λ(u)` of the homomorphism `λ : X → ℤ` attached
 to `ν`. -/
@@ -102,5 +132,26 @@ theorem smul_equiv_pointOfCocharacter [CommRing k] [CommRing L] [IsDomain L]
       GaloisPoints.equiv k H L (pointOfCocharacter hsplit (Units.map (σ : L →* L) u)
         (.ofAdd (cocharacterAut H σ l))) :=
   (GaloisPoints.smul_equiv σ _).trans (congrArg _ (mapValue_pointOfCocharacter hsplit σ u l))
+
+/-- **The rational points of a fixed cocharacter are the values of a cocharacter over `k`.** If the
+cocharacter `ν` over `k` gives the homomorphism `c : X → ℤ` fixed by `σ`, then the rational point
+`c(u)` is `ν(u)`, for every unit `u` of `k`. -/
+theorem pointOfFixedCocharacter_eq_pointsHom [CommRing k] [CommRing L] [IsDomain L]
+    [Algebra k L] [FaithfulSMul k L] [CommRing H] [HopfAlgebra k H]
+    [Module.IsTorsionFree L (L ⊗[k] H)] {σ : L ≃ₐ[k] L}
+    (hσ : {x | σ x = x} = Set.range (algebraMap k L))
+    (hsplit : SplitsOver k L H) {ν : H →ₐc[k] k[T;T⁻¹]} {c : fixedCocharacters H σ}
+    (hν : cocharacterOfBialgHom L (ν.baseChangeCocharacter L) =
+      (c : Multiplicative (CocharacterGroup k L H)).toAdd) (u : kˣ) :
+    pointOfFixedCocharacter hsplit hσ u c = pointsHom k ν u := by
+  refine AlgHom.mapValue_injective (φ := Algebra.ofId k L)
+    (FaithfulSMul.algebraMap_injective k L) ?_
+  have h := ofCocharacter_eq_equiv_pointOfCocharacter hsplit (ν.baseChangeCocharacter L)
+    (Units.map (algebraMap k L : k →* L) u)
+  rw [mapValue_pointOfFixedCocharacter, ← ofAdd_toAdd c.val, ← hν]
+  refine (GaloisPoints.equiv k H L).injective (h.symm.trans ?_)
+  rw [GaloisPoints.ofCocharacter_apply, GaloisPoints.baseChangeEquiv_symm_apply,
+    ← baseChangePointsMulEquiv_pointsHom, MulEquiv.symm_apply_apply]
+  exact congrArg _ (mapValue_pointsHom (Algebra.ofId k L) ν u).symm
 
 end TauCeti.MultiplicativeType
