@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # Positive Pick kernels
@@ -145,8 +146,6 @@ theorem _root_.DifferentiableOn.posSemidef_sub_conj_div_sub_conj {ι : Type*} {F
   wlog hι : Finite ι generalizing ι
   · exact Matrix.posSemidef_iff_submatrix_finset.2 fun s ↦
       this (z := fun i : s ↦ z i) (fun i ↦ hz i) inferInstance
-  classical
-  have := Fintype.ofFinite ι
   -- In Cayley coordinates `F` becomes a Schur function `g`.
   set C : ℂ → ℂ := fun w ↦ (w - I) / (w + I) with hC
   set g : ℂ → ℂ := fun w ↦ C (F (I * (1 + w) / (1 - w)))
@@ -170,15 +169,15 @@ theorem _root_.DifferentiableOn.posSemidef_sub_conj_div_sub_conj {ι : Type*} {F
   have hCz (i : ι) : ‖C (z i)‖ < 1 :=
     mem_ball_zero_iff.1 (bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo (hz i))
   -- The two kernels differ by the congruence with `diag ((F z + i) / (z + i))`.
-  convert (hg.posSemidef_pickMatrix hCz).mul_mul_conjTranspose_same
-    (Matrix.diagonal fun i ↦ (F (z i) + I) / (z i + I)) using 1
-  ext i j
+  refine (Matrix.posSemidef_iff_of_apply_eq_mul_mul_conj one_pos
+    (d := fun i ↦ (F (z i) + I) / (z i + I)) (fun i ↦ div_ne_zero (hFI i) (hzI i))
+    fun i j ↦ ?_).2 (hg.posSemidef_pickMatrix hCz)
   have hzj : conj (z j + I) ≠ 0 := (map_ne_zero _).2 (hzI j)
   have hFj : conj (F (z j) + I) ≠ 0 := (map_ne_zero _).2 (hFI j)
   have hzij := sub_conj_ne_zero_of_im_nonneg (hz i).le (hz j)
-  simp only [Matrix.diagonal_conjTranspose, Matrix.mul_diagonal, Matrix.diagonal_mul,
-    pickMatrix_apply, Matrix.of_apply, Function.comp_apply, hgz, Pi.star_apply]
-  rw [hker (hFI i) (hFI j), hker (hzI i) (hzI j), ← starRingEnd_apply, map_div₀]
+  simp only [RCLike.ofReal_one, one_mul, pickMatrix_apply, Matrix.of_apply,
+    Function.comp_apply, hgz]
+  rw [hker (hFI i) (hFI j), hker (hzI i) (hzI j), map_div₀]
   field_simp [hzI i, hFI i, I_ne_zero]
 
 variable {F : ℂ → ℂ}
@@ -213,7 +212,7 @@ theorem _root_.HasDerivWithinAt.tendsto_sub_conj_div_sub_conj_self {x : ℝ} {F'
       ((x + ε * I : ℂ) - conj (x + ε * I : ℂ))) (𝓝[>] 0) (𝓝 (F'.re : ℂ)) := by
   have hpt := (Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos x).mono_right
     (nhdsWithin_mono _ (show {z : ℂ | 0 < z.im} ⊆ {z | 0 ≤ z.im} \ {(x : ℂ)} from
-      fun z (hz : 0 < z.im) ↦ ⟨hz.le, fun h ↦ hz.ne' (by rw [show z = x from h, ofReal_im])⟩))
+      fun z (hz : 0 < z.im) ↦ ⟨hz.le, fun h ↦ hz.ne' (by rw [mem_singleton_iff.mp h, ofReal_im])⟩))
   refine ((continuous_ofReal.comp continuous_re).continuousAt.tendsto.comp
     ((hasDerivWithinAt_iff_tendsto_slope.1 hx).comp hpt)).congr fun ε ↦ ?_
   -- Both sides are `Im F z / ε`.
