@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.Assoc
 
 import TauCeti.CategoryTheory.Adjunction.Mates
+import TauCeti.CategoryTheory.Adjunction.Mates.Shift
 
 /-!
 # Derived exchange on small étale sites
@@ -267,6 +268,13 @@ theorem smallEtaleTotalDirectImageBaseChangeMap_def :
     f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) g f' g' h =
       mateEquiv (f.smallEtaleDerivedAdjunction Λ) (f'.smallEtaleDerivedAdjunction Λ)
         (f.smallEtaleDerivedPullbackSquareIso (Λ := Λ) g f' g' h).hom := (rfl)
+
+/-- The derived exchange transformation respects cohomological shifts. -/
+instance commShift_smallEtaleTotalDirectImageBaseChangeMap :
+    NatTrans.CommShift (f.smallEtaleTotalDirectImageBaseChangeMap (Λ := Λ) g f' g' h) ℤ := by
+  rw [smallEtaleTotalDirectImageBaseChangeMap_def, smallEtaleDerivedPullbackSquareIso_hom,
+    TwoSquare.mapDerivedCategory_def]
+  infer_instance
 
 /-- Under the derived adjunction for `f'`, the exchange map is the pullback square comparison
 followed by the pullback along `g'` of the derived counit for `f`. -/
