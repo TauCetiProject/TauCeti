@@ -187,8 +187,7 @@ theorem IsStochIntegrable.stochIntegral_stopIndicator_right {𝓖 : Filtration �
     by_cases h : ⊥ < τ ω
     · simp [stopIndicator_apply, stoppedProcess, h]
     · simp [stopIndicator_apply, stoppedProcess, not_bot_lt_iff.1 h]
-  refine (stochIntegral_congr (hτ.aestronglyMeasurable_stoppedProcess hX hX_rc)
-    (hX_rc.mono fun _ h ↦ h.stoppedProcess) h_incr).symm.trans
+  refine (stochIntegral_congr h_incr).symm.trans
     ((hV.stochIntegral_stoppedProcess_right hX hX_rc hτ).trans (ae_of_all _ fun ω t ↦ ?_))
   by_cases h : ⊥ < τ ω
   · simp [stopIndicator_apply, stoppedProcess, h]

@@ -11,7 +11,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Probability.Process.SimpleProcess.IntegralLimit
+import TauCeti.Probability.Process.SimpleProcess.Integral.Limit
 import TauCeti.Probability.StochasticIntegral.ControlProcess.Seminorm
 import TauCeti.Probability.StochasticIntegral.ControlProcess.Ucp
 import TauCeti.Topology.Instances.ENNReal

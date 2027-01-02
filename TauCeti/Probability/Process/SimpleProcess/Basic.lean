@@ -60,6 +60,8 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.coe_add`, `coe_smul`: the coercion to processes is linear.
 * `TauCeti.SimpleProcess.integral_add_left`, `integral_add_right`, …: the elementary integral is
   bilinear in the simple process and in the integrator.
+* `TauCeti.SimpleProcess.integral_of_intertwining`: if `B' e (L x) = M (B e x)`, then the
+  elementary integral for `B'` against `L ∘ X` is `M ∘ (V ●[B] X)`.
 * `TauCeti.SimpleProcess.integral_ite_le_apply`: the elementary integral against a process with one
   jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`;
   `TauCeti.SimpleProcess.integral_singleJump` is the version for `MeasureTheory.singleJump`.
@@ -690,6 +692,17 @@ theorem integral_sub_const_right (V : SimpleProcess E 𝓕) (X : ι → Ω → F
     (V ●[B] fun t ω ↦ X t ω - C ω) = (V ●[B] X) := by
   ext t ω
   simp [integral_apply]
+
+/-- **Images by linear maps.** If `L : F →L[ℝ] F'` and `M : G →L[ℝ] G'` intertwine `B` and `B'`,
+that is `B' e (L x) = M (B e x)`, then the elementary integral for `B'` against `L ∘ X` is the image
+by `M` of the elementary integral for `B` against `X`. For the scalar multiplications of `F` and
+`F'`, take `M = L`. -/
+theorem integral_of_intertwining {F' G' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    [NormedAddCommGroup G'] [NormedSpace ℝ G'] {B' : E →L[ℝ] F' →L[ℝ] G'} (V : SimpleProcess E 𝓕)
+    (X : ι → Ω → F) (L : F →L[ℝ] F') (M : G →L[ℝ] G') (h : ∀ e x, B' e (L x) = M (B e x)) :
+    (V ●[B'] fun t ω ↦ L (X t ω)) = fun t ω ↦ M ((V ●[B] X) t ω) := by
+  ext t ω
+  simp only [integral_apply, ← map_sub, h, map_sum]
 
 /-! #### Integrators with one jump -/
 

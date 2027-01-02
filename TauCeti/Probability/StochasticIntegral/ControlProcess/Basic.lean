@@ -531,10 +531,8 @@ theorem comp_of_intertwining {B' : E →L[ℝ] F' →L[ℝ] G'} (hA : B.IsContro
     B'.IsControlProcess (fun t ω ↦ L (X t ω)) (fun t ω ↦ c * A t ω) 𝓕 P :=
   hA.of_ae_exists_norm_integral_le_mul ((norm_nonneg M).trans hM) fun V ↦
     ae_of_all _ fun ω t ↦ ⟨t, le_rfl, by
-    have : (V ●[B'] fun t ω ↦ L (X t ω)) t ω = M ((V ●[B] X) t ω) := by
-      simp only [SimpleProcess.integral_apply, ← map_sub, h, map_sum]
-    rw [this]
-    exact M.le_of_opNorm_le hM _⟩
+      rw [V.integral_of_intertwining X L M h]
+      exact M.le_of_opNorm_le hM _⟩
 
 /-- A control process of `X` for the real integrands is a control process of `L ∘ X` for the real
 integrands, for every continuous linear map `L` of norm at most `1`. -/
