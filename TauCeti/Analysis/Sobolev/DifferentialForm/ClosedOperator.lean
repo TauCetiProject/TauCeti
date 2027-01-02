@@ -205,6 +205,25 @@ theorem weakExtDerivPMap₀_le : weakExtDerivPMap₀ μ Ω p k ≤ weakExtDerivP
   rw [mem_graph_weakExtDerivPMap_iff, ← hu, ← hd]
   exact WpForm.hasWeakExtDerivOn u.val
 
+open Covector in
+/-- On a `C¹` representative, the minimal differential has its classical value.
+The domain condition retains the zero boundary condition. -/
+theorem _root_.ContDiffOn.mem_graph_weakExtDerivPMap₀_iff
+    {ω : V → V [⋀^Fin k]→L[ℝ] ℝ} (hω : ContDiffOn ℝ 1 ω Ω)
+    {u : Lp (Covector V k) p (μ.restrict Ω)} {v : Lp (Covector V (k + 1)) p (μ.restrict Ω)}
+    (hu : u =ᵐ[μ.restrict Ω] fun x ↦ toCovector (ω x)) :
+    (u, v) ∈ (weakExtDerivPMap₀ μ Ω p k).graph ↔ u ∈ (weakExtDerivPMap₀ μ Ω p k).domain ∧
+      v =ᵐ[μ.restrict Ω] fun x ↦ toCovector (extDeriv ω x) := by
+  have hval {w : Lp (Covector V (k + 1)) p (μ.restrict Ω)}
+      (h : (u, w) ∈ (weakExtDerivPMap₀ μ Ω p k).graph) :=
+    (hω.hasWeakExtDerivOn_toCovector_iff hu (v := ⇑w)).mp
+      (mem_graph_weakExtDerivPMap_iff.mp (LinearPMap.le_graph_of_le weakExtDerivPMap₀_le h))
+  rw [LinearPMap.mem_domain_iff]
+  constructor
+  · exact fun h ↦ ⟨⟨v, h⟩, hval h⟩
+  · rintro ⟨⟨w, hw⟩, hv⟩
+    rwa [Lp.ext (hv.trans (hval hw).symm)]
+
 /-- The minimal exterior derivative is closed, including at infinity. -/
 theorem isClosed_weakExtDerivPMap₀ : (weakExtDerivPMap₀ μ Ω p k).IsClosed := by
   have : CompleteSpace (WpForm0 μ Ω p k) :=

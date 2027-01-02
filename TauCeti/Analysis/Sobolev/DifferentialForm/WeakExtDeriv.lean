@@ -342,6 +342,21 @@ theorem HasWeakExtDerivOn.ae_eq_extDeriv (h : HasWeakExtDerivOn μ Ω u w)
       (extDeriv (fun y ↦ (u y).ofCovector) x) :=
   h.ae_eq hu.hasWeakExtDerivOn_extDeriv
 
+open Covector in
+/-- If a covector field agrees almost everywhere with a `C¹` form, its weak exterior
+derivatives are precisely the fields that agree almost everywhere with the classical
+exterior derivative of that form. -/
+theorem _root_.ContDiffOn.hasWeakExtDerivOn_toCovector_iff
+    {ω : V → V [⋀^Fin k]→L[ℝ] ℝ}
+    (hω : ContDiffOn ℝ 1 ω Ω) {u : V → Covector V k} {v : V → Covector V (k + 1)}
+    (hu : u =ᵐ[μ.restrict Ω] fun x ↦ toCovector (ω x)) :
+    HasWeakExtDerivOn μ Ω u v ↔ v =ᵐ[μ.restrict Ω] fun x ↦ toCovector (extDeriv ω x) := by
+  have h : HasWeakExtDerivOn μ Ω (fun x ↦ toCovector (ω x))
+      (fun x ↦ toCovector (extDeriv ω x)) := by
+    rw [hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn]
+    simpa only [ofCovector_toCovector] using hω.hasWeakExtDerivFormOn_extDeriv (μ := μ)
+  exact ⟨fun hv ↦ (hv.congr_ae hu).ae_eq h, fun hv ↦ (h.congr_ae hu.symm).congr_ae_deriv hv.symm⟩
+
 end Classical
 
 end TauCeti
