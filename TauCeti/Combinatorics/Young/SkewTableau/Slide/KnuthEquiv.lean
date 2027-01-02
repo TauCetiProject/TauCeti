@@ -15,7 +15,8 @@ An inward slide of a semistandard skew tableau changes its Knuth reading word to
 one (`TauCeti.SkewSemistandardYoungTableau.knuthEquiv_knuthReadingWord_slide`). So the slide does
 not change the insertion tableau of the reading word
 (`TauCeti.SkewSemistandardYoungTableau.robinsonSchensted_knuthReadingWord_slide_fst`), and by
-iteration neither does any sequence of slides.
+iteration neither does any sequence of slides. More generally, jeu de taquin equivalent tableaux
+have Knuth equivalent reading words (`TauCeti.SkewSemistandardYoungTableau.JdtEquiv.knuthEquiv`).
 
 For example, the tableau with rows `· 1` and `1 2` has the reading word `1 2 1`, and its slide into
 the cell `(0, 0)` has rows `1 1` and `2` and the reading word `2 1 1`. Both words have the insertion
@@ -37,7 +38,9 @@ change by a two-row exchange (`TauCeti.knuthEquiv_two_row_exchange`).
   `EnumerativeCombinatorics.knuthEquiv_readingWord_jdtSlide_of_isInnerBox` in
   `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/SlideKnuth.lean`, with the moves
   `EnumerativeCombinatorics.readingWord_slide_right` and
-  `EnumerativeCombinatorics.knuthEquiv_readingWord_slide_down`. There the entries are distinct;
+  `EnumerativeCombinatorics.knuthEquiv_readingWord_slide_down`. The statement for jeu de taquin
+  equivalent tableaux is `EnumerativeCombinatorics.knuthEquiv_readingWord_of_jdtEquiv` in
+  `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/Rectify.lean`. There the entries are distinct;
   here they may be repeated.
 -/
 
@@ -45,7 +48,7 @@ public section
 
 namespace TauCeti.SkewSemistandardYoungTableau
 
-open List YoungDiagram
+open List YoungDiagram Relation
 
 variable {inner outer : YoungDiagram} (T : SkewSemistandardYoungTableau inner outer)
   {b c : ℕ × ℕ}
@@ -238,5 +241,15 @@ theorem robinsonSchensted_knuthReadingWord_slide_fst (hb : inner.IsCorner b) :
     (robinsonSchensted (T.slide hb).knuthReadingWord).1 =
       (robinsonSchensted T.knuthReadingWord).1 :=
   (T.knuthEquiv_knuthReadingWord_slide hb).robinsonSchensted_fst_eq
+
+/-- Jeu de taquin equivalent tableaux have Knuth equivalent reading words. -/
+theorem JdtEquiv.knuthEquiv
+    {S T : Σ inner outer, SkewSemistandardYoungTableau inner outer} (h : JdtEquiv S T) :
+    KnuthEquiv S.2.2.knuthReadingWord T.2.2.knuthReadingWord := by
+  refine eqvGen_le (r' := InvImage KnuthEquiv
+    fun S : Σ inner outer, SkewSemistandardYoungTableau inner outer => S.2.2.knuthReadingWord)
+    (fun S T h => ?_) _ _ (jdtEquiv_iff_eqvGen.mp h)
+  obtain ⟨T, hb⟩ := h
+  exact (T.knuthEquiv_knuthReadingWord_slide hb).symm
 
 end TauCeti.SkewSemistandardYoungTableau

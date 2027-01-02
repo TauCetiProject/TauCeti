@@ -45,6 +45,8 @@ principal minors of order `n`.
   commute.
 * `Matrix.det_fromBlocks_zero₁₁`: the determinant of a block matrix `[[0, B], [C, D]]` with square
   blocks of size `n` is `(-1)ⁿ det B det C`, whatever `D`.
+* `Matrix.det_fromBlocks_one_smul_one_one_smul_one`: `det [[1, a • 1], [1, b • 1]] = (b - a)ⁿ` with
+  square blocks of size `n`.
 * `Matrix.det_fromBlocks_one_one_one_neg_one`: `det [[1, 1], [1, -1]] = (-2)ⁿ` with square blocks
   of size `n`.
 * `Matrix.det_fromBlocks_single₁₂_single₂₁`: the determinant of a block matrix whose off-diagonal
@@ -144,13 +146,20 @@ theorem det_fromBlocks_of_commute {A B C D : Matrix l l R} (hAC : Commute A C) :
   rw [RingHom.map_det, RingHom.map_det, map_sub, map_mul, map_mul] at heval
   simpa only [RingHom.mapMatrix_apply, fromBlocks_map, hA, hmap] using heval
 
+/-- The determinant of the block matrix `[[1, a • 1], [1, b • 1]]` with square blocks of size `n` is
+`(b - a)ⁿ`. -/
+theorem det_fromBlocks_one_smul_one_one_smul_one (a b : R) :
+    (fromBlocks 1 (a • 1) 1 (b • 1) : Matrix (l ⊕ l) (l ⊕ l) R).det =
+      (b - a) ^ Fintype.card l := by
+  rw [det_fromBlocks_of_commute (Commute.refl _), Matrix.one_mul, Matrix.one_mul, ← sub_smul,
+    det_smul, det_one, mul_one]
+
 /-- The determinant of the block matrix `[[1, 1], [1, -1]]` with square blocks of size `n` is
 `(-2)ⁿ`. -/
 theorem det_fromBlocks_one_one_one_neg_one :
     (fromBlocks 1 1 1 (-1) : Matrix (l ⊕ l) (l ⊕ l) R).det = (-2 : R) ^ Fintype.card l := by
-  have hblock : (1 : Matrix l l R) * (-1) - 1 * 1 = (-2 : R) • 1 := by
-    rw [Matrix.one_mul, Matrix.one_mul, neg_smul, two_smul, neg_add_rev, sub_eq_add_neg]
-  rw [det_fromBlocks_of_commute (Commute.refl _), hblock, det_smul, det_one, mul_one]
+  have h := det_fromBlocks_one_smul_one_one_smul_one (l := l) (1 : R) (-1)
+  rwa [one_smul, neg_one_smul, show (-1 - 1 : R) = -2 by ring] at h
 
 /-- **The determinant of a block matrix with a zero corner.** With square blocks of size `n`,
 `det [[0, B], [C, D]] = (-1)ⁿ det B det C`, whatever `D`. -/

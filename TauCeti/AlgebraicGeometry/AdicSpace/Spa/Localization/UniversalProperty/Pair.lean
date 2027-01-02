@@ -42,6 +42,9 @@ rational localisations.
 * `TauCeti.Huber.PairOfDefinition.pairHomOfForallSpaComapMemRationalSubset_comp_toCompletionLocHom`,
   `toRingHom_pairHomOfForallSpaComapMemRationalSubset_comp_toCompletionLoc`:
   compatibility with the structure morphism.
+* `TauCeti.Huber.PairOfDefinition.spaComap_toLocHom`: pullback along the structure morphism
+  `toLocHom : (A, A⁺) → (A(T/s), A(T/s)⁺)` of the uncompleted rational localisation is `spaComap`
+  of `A → Aₛ`.
 * `TauCeti.Huber.PairOfDefinition.spaComap_toCompletionLocHom_mem_rationalSubset`: the structure
   morphism itself lands in `R(T/s)` on `Spa`.
 * `TauCeti.Huber.PairOfDefinition.rationalLocalizationPair_hom_ext`: morphisms out of
@@ -95,6 +98,31 @@ theorem mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset (hs : IsUnit (f.t
 end Pair.Hom
 
 namespace PairOfDefinition
+
+/-! ### Pullback along the uncompleted structure morphism -/
+
+section LocHom
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  (P : PairOfDefinition A) (U : Pair A) (T : Finset A) (s : A) (S : Type*) [CommRing S]
+  [Algebra A S] [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
+
+/-- Pullback along the structure morphism `(A, A⁺) → (A(T/s), A(T/s)⁺)` of the uncompleted
+rational localisation is `spaComap` of the structure map `A → Aₛ`. -/
+theorem spaComap_toLocHom :
+    letI := locTopology P T s S hden
+    letI := isTopologicalRing_locTopology P T s S hden
+    letI := isHuberRing_locTopology P T s S hden
+    (toLocHom P U T s S hden).spaComap =
+      spaComap (algebraMap A S) (continuous_algebraMap_locTopology P T s S hden) U.plus
+        (locPair P U T s S hden).plus
+        fun a ha ↦ by simpa using (toLocHom P U T s S hden).map_mem_plus a ha :=
+  letI := locTopology P T s S hden
+  letI := isTopologicalRing_locTopology P T s S hden
+  letI := isHuberRing_locTopology P T s S hden
+  funext fun _ ↦ Subtype.ext (by rw [Pair.Hom.spaComap_val, spaComap_val, toRingHom_toLocHom])
+
+end LocHom
 
 local macro "withLocHuber " P:term:max T:term:max s:term:max S:term:max hden:term:max
     " in " t:term : term =>

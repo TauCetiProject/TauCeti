@@ -58,6 +58,7 @@ C⋆-algebra, normalized by the norm rather than by a unit, is `TauCeti.stateSpa
 * `TauCeti.IsOrderUnitNorm.exists_extension_mem_stateSpace`: extension of states from subspaces
   containing `e`.
 * `TauCeti.IsOrderUnitNorm.isCompact_stateSpace`: weak-* compactness.
+* `TauCeti.IsOrderUnitNorm.compactSpace_stateSpace`: the state space is a compact space.
 * `TauCeti.IsOrderUnitNorm.exists_isMaxOn_isMinOn_apply`: evaluation at a vector attains its
   maximum and minimum on the state space.
 * `TauCeti.IsOrderUnitNorm.nonneg_iff_forall_mem_stateSpace`,
@@ -208,6 +209,11 @@ theorem apply_le_of_mem_stateSpace (h : IsOrderUnitNorm e)
 theorem isCompact_stateSpace (h : IsOrderUnitNorm e) : IsCompact (OrderUnit.stateSpace e) :=
   (WeakDual.isCompact_closedBall 0 1).of_isClosed_subset OrderUnit.isClosed_stateSpace
     fun φ hφ => by simp [h.norm_toStrongDual_of_mem_stateSpace hφ]
+
+/-- The weak-star state space of an order-unit space is a compact space. -/
+theorem compactSpace_stateSpace (h : IsOrderUnitNorm e) :
+    CompactSpace (OrderUnit.stateSpace e) :=
+  isCompact_iff_compactSpace.mp h.isCompact_stateSpace
 
 variable [IsOrderedAddMonoid E]
 

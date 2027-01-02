@@ -32,6 +32,8 @@ nonempty.
 * `Rep.groupCohomologyIhomOfMulActionEquiv`: the equivalence above.
 * `Rep.groupCohomologyIhomOfMulActionEquiv_apply`: its components.
 * `Rep.groupCohomologyIhomOfMulActionEquiv_naturality`: its naturality in the representation.
+* `Rep.groupCohomologyIhomOfMulActionEquiv_arrowCongr_map_pre_naturality`: the maps induced through
+  it by morphisms of permutation representations are natural in the representation.
 * `Rep.groupCohomologyIhom_eq_zero_iff_of_surjective`: the components detect whether a class
   vanishes as soon as the family meets every orbit.
 * `Rep.resStabilizers`: the restrictions to the stabilizers of a family of points.
@@ -138,6 +140,36 @@ theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_naturality {M' : Rep.{u} 
         (M.groupCohomologyIhomOfMulActionEquiv hx n z i) := by
   rw [Rep.groupCohomologyIhomOfMulActionEquiv_apply, Rep.groupCohomologyIhomOfMulActionEquiv_apply]
   exact congr(($(map_ihom_map_comp_map_stabilizerEvalHom (x i) f n)).hom z)
+
+/-- The map `Φ ∘ map (pre φ) ∘ Φ⁻¹` that precomposition with a morphism `φ : k[Y] ⟶ k[X]` of
+permutation representations induces between the products of
+`Rep.groupCohomologyIhomOfMulActionEquiv` is natural in the representation: it commutes with the
+maps that `f : M ⟶ M'` induces on the cohomology of the stabilizers. -/
+theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_arrowCongr_map_pre_naturality
+    {Y : Type u} [MulAction G Y] {κ : Type u} {y : κ → Y}
+    (hy : Function.Bijective fun j ↦ (Quotient.mk'' (y j) : orbitRel.Quotient G Y))
+    (φ : Rep.ofMulAction k G Y ⟶ Rep.ofMulAction k G X) {M' : Rep.{u} k G} (f : M ⟶ M')
+    (z : ∀ i, groupCohomology (res (stabilizer G (x i)).subtype M) n) :
+    (fun j ↦ map (MonoidHom.id _) ((resFunctor (stabilizer G (y j)).subtype).map f) n
+        ((M.groupCohomologyIhomOfMulActionEquiv hx n).arrowCongr
+          (M.groupCohomologyIhomOfMulActionEquiv hy n)
+          (map (MonoidHom.id G) ((MonoidalClosed.pre φ).app M) n).hom z j)) =
+      (M'.groupCohomologyIhomOfMulActionEquiv hx n).arrowCongr
+          (M'.groupCohomologyIhomOfMulActionEquiv hy n)
+          (map (MonoidHom.id G) ((MonoidalClosed.pre φ).app M') n).hom fun i ↦
+        map (MonoidHom.id _) ((resFunctor (stabilizer G (x i)).subtype).map f) n (z i) := by
+  obtain ⟨w, rfl⟩ := (M.groupCohomologyIhomOfMulActionEquiv hx n).surjective z
+  rw [← funext fun i ↦ Rep.groupCohomologyIhomOfMulActionEquiv_naturality M hx n f w i,
+    LinearEquiv.arrowCongr_apply, LinearEquiv.arrowCongr_apply, LinearEquiv.symm_apply_apply,
+    LinearEquiv.symm_apply_apply]
+  funext j
+  rw [← Rep.groupCohomologyIhomOfMulActionEquiv_naturality]
+  -- `map_id_comp` is used as a term: its two sides type-check only after unfolding `Rep.ihom`
+  -- to `ihom`, which `rw` does not do.
+  exact congrArg (M'.groupCohomologyIhomOfMulActionEquiv hy n · j)
+    (ConcreteCategory.congr_hom ((map_id_comp _ _ n).symm.trans <|
+      (congrArg (map (MonoidHom.id G) · n) ((MonoidalClosed.pre φ).naturality f).symm).trans
+        (map_id_comp _ _ n)) w)
 
 /-- If the family `x` meets every orbit of `G` on `X`, possibly more than once, then a class in
 `Hⁿ(G, Hom(k[X], M))` vanishes exactly when its image in the cohomology of the stabilizer of every

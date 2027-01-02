@@ -337,4 +337,20 @@ theorem exists_strip_bound_of_isBigO_exp {E : Type*} [SeminormedAddGroup E] {f :
       _ ≤ N := (le_max_right A M).trans (le_max_left _ 0)
       _ ≤ N * Real.exp (max B 0 * τ.im) := le_mul_of_one_le_right hN hExp
 
+/-- Real translation preserves the filter at infinity on the upper half-plane. -/
+theorem tendsto_vadd_atImInfty (r : ℝ) :
+    Filter.Tendsto (fun τ : ℍ ↦ r +ᵥ τ) atImInfty atImInfty := by
+  simpa only [UpperHalfPlane.upperRightHom_smul] using
+    tendsto_smul_atImInfty (g := Matrix.GeneralLinearGroup.upperRightHom r)
+      (by simp [Matrix.GeneralLinearGroup.upperRightHom_apply])
+
+/-- The cusp limit of a map that is quasi-periodic under a real translation is fixed by its
+monodromy `U` when `U` is continuous at that limit. -/
+theorem map_eq_of_translation_tendsto {V : Type*} [TopologicalSpace V] [T2Space V]
+    (U : V → V) {h : ℝ} {H : UpperHalfPlane → V} {v : V}
+    (hU : ContinuousAt U v) (htrans : ∀ z, H (h +ᵥ z) = U (H z))
+    (hlim : Filter.Tendsto H atImInfty (nhds v)) : U v = v := by
+  exact tendsto_nhds_unique (hU.tendsto.comp hlim)
+    ((hlim.comp (tendsto_vadd_atImInfty h)).congr' (Filter.Eventually.of_forall htrans))
+
 end TauCeti.UpperHalfPlane

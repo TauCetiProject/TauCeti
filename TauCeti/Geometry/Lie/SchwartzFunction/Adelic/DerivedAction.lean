@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.BaseChange
+public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Operations
 import TauCeti.Algebra.Lie.BaseChange.Hom
+import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 
 /-!
 # The derived action of left translation on adelic Schwartz functions
@@ -20,6 +22,11 @@ homomorphism of Lie algebras, because left differentiation reverses brackets.
 ## Main definitions
 
 * `TauCeti.AdelicSchwartzFunction.leftDerivedAction`: the action, with `1 ⊗ X ↦ -L_X`.
+
+## Main results
+
+* `TauCeti.AdelicSchwartzFunction.continuous_lift_leftDerivedAction`: the enveloping algebra acts by
+  continuous operators.
 
 ## References
 
@@ -67,5 +74,22 @@ theorem leftDerivedAction_tmul (c : ℂ) (X : GroupLieAlgebra I G)
     (Φ : AdelicSchwartzFunction I H Gf) :
     leftDerivedAction I Gf H (c ⊗ₜ[ℝ] X) Φ = -(c • leftDeriv X Φ) := by
   simp [leftDerivedAction]
+
+/-- **The enveloping algebra acts by continuous operators** on adelic Schwartz functions, through
+the derivative of left translation. -/
+theorem continuous_lift_leftDerivedAction
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    Continuous (UniversalEnvelopingAlgebra.lift ℂ (leftDerivedAction I Gf H) u) := by
+  induction u using UniversalEnvelopingAlgebra.induction_ι with
+  | algebraMap c => exact (continuous_const_smul c).congr fun Φ ↦ by simp
+  | ι X =>
+    rw [UniversalEnvelopingAlgebra.lift_ι_apply]
+    induction X using TensorProduct.inductionOn with
+    | add X Y hX hY => simpa using hX.add hY
+    | tmul c X =>
+      exact ((leftDeriv X).continuous.const_smul c).neg.congr fun Φ ↦
+        (leftDerivedAction_tmul c X Φ).symm
+  | mul u v hu hv => simpa using hu.comp hv
+  | add u v hu hv => simpa using hu.add hv
 
 end TauCeti.AdelicSchwartzFunction

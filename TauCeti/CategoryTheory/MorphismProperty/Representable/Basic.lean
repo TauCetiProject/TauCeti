@@ -52,6 +52,8 @@ point of `B(T)`, as an object of `C`, with its universal property in terms of po
   morphisms satisfying `P` is a monomorphism if every morphism satisfying `P` is;
   `CategoryTheory.MorphismProperty.mono_of_relative_uliftYoneda` is the version for presheaves with
   values in a larger universe.
+* `CategoryTheory.Functor.relativelyRepresentable.isSplitEpi_snd`: the base changes of a relatively
+  representable split epimorphism are split epimorphisms.
 * `CategoryTheory.Functor.relativelyRepresentable.isPullback_diag_snd`: for `a : F.obj U ⟶ X`
   relatively representable, `b : F.obj V ⟶ X`, and `G : F.obj T ⟶ X ⨯ X` with components
   `F.map u ≫ a` and `F.map v ≫ b`, the base change of the diagonal of `X` along `G` is the base
@@ -199,6 +201,13 @@ theorem mono_of_relative_uliftYoneda {C : Type u₁} [Category.{v₁} C] {P : Mo
 end MorphismProperty
 
 namespace Functor.relativelyRepresentable
+
+/-- If a relatively representable morphism `f` has a section, then so do its base changes
+`hf.snd g`. -/
+theorem isSplitEpi_snd {C : Type*} [Category* C] {D : Type*} [Category* D] {F : C ⥤ D} [F.Full]
+    [F.Faithful] {X Y : D} {f : X ⟶ Y} [IsSplitEpi f] (hf : F.relativelyRepresentable f) {T : C}
+    (g : F.obj T ⟶ Y) : IsSplitEpi (hf.snd g) :=
+  .mk' ⟨hf.lift (g ≫ section_ f) (𝟙 T) (by simp), hf.lift_snd _ _ _⟩
 
 variable {C : Type*} [Category* C] {D : Type*} [Category* D] {F : C ⥤ D}
   {X : D} [HasBinaryProduct X X] (hX : F.relativelyRepresentable (Limits.diag X))

@@ -208,6 +208,15 @@ def boundedIntegralPoints (B : ℕ) : Finset (W.baseChange ℚ).toAffine.Point :
     W.pointOfIntegralSolution p.val.1 p.val.2 ((W.mem_boundedIntegralSolutions_iff B p.val).mp
         p.property).1
 
+/-- Counting bounded integral points is equivalent to counting their integer coordinate pairs. -/
+@[simp]
+theorem card_boundedIntegralPoints (B : ℕ) :
+    (W.boundedIntegralPoints B).card = (W.boundedIntegralSolutions B).card := by
+  rw [boundedIntegralPoints, Finset.card_image_of_injective, Finset.card_attach]
+  intro p q hpq
+  simp only [W.pointOfIntegralSolution_eq_some, Affine.Point.some.injEq] at hpq
+  exact Subtype.ext (Prod.ext (Int.cast_injective hpq.1) (Int.cast_injective hpq.2))
+
 /-- Membership in the finite search result is exactly integrality and the abscissa bound. -/
 @[simp]
 theorem mem_boundedIntegralPoints_iff (B : ℕ) (P : (W.baseChange ℚ).toAffine.Point) :

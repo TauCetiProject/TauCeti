@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.TensorProduct.Monoidal
 
 /-!
 # Symmetric monoidal structure on invertible sheaves
@@ -81,15 +82,10 @@ namespace SheafOfModules
 
 /-- Invertibility is a monoidal property of `𝒪_X`-modules: the structure sheaf is invertible, and
 the tensor product of two invertible sheaves in `X.Modules` is invertible. -/
-instance isMonoidal_isInvertible (X : Scheme.{u}) : (isInvertible X).IsMonoidal where
-  prop_unit := isInvertible_tensorUnit X
-  prop_tensor M N hM hN := by
-    let _ : TauCeti.SheafOfModules.IsInvertible (R := X.ringCatSheaf) M := hM
-    let _ : TauCeti.SheafOfModules.IsInvertible (R := X.ringCatSheaf) N := hN
-    have hprod : isInvertible X (SheafOfModules.tensorProduct X.sheaf M N) :=
-      TauCeti.SheafOfModules.IsInvertible.tensorProduct (R := X.sheaf) (M := M) (N := N)
-    exact (isInvertible X).prop_of_iso
-      (SheafOfModules.tensorProductIso X.sheaf M N ≪≫ (M.tensorUnderlyingIso N).symm) hprod
+instance isMonoidal_isInvertible (X : Scheme.{u}) : (isInvertible X).IsMonoidal :=
+  -- by definition, `X.Modules` with its tensor product is the category of sheaves of modules over
+  -- the sheaf of rings underlying `X.sheaf`, and `isInvertible X` is the property there
+  _root_.SheafOfModules.isMonoidal_isInvertible X.sheaf
 
 /-- The monoidal tensor product of two invertible sheaves is invertible. -/
 instance isInvertible_tensorObj {X : Scheme.{u}} (M N : X.Modules)

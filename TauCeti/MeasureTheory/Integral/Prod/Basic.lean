@@ -134,6 +134,15 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   `MeasureTheory.IntegrableOn.integrable_setIntegral_prodMk_left` is the integrability of the slice
   integrals; `MeasureTheory.integral_measureReal_prodMk_left` integrates the measures of the slices
   of a set of finite measure to its measure.
+* `MeasureTheory.Measure.integrable_measure_prodMk_right` and
+  `MeasureTheory.integral_measureReal_prodMk_right` are the counterparts for the horizontal slices
+  `(·, y) ⁻¹' s`.
+* `MeasureTheory.mul_measureReal_le_measureReal_prod_left` is the Markov inequality for slices: if
+  the vertical slices over the points of a set `t` have measure at least `r`, then
+  `r * μ.real t ≤ (μ.prod ν).real s`; `MeasureTheory.mul_measureReal_le_measureReal_prod_right` is
+  the counterpart for horizontal slices. With the integrals of the slice measures, these are the
+  double-counting steps for a measurable bipartite graph `s ⊆ α × β`, whose slices are the
+  neighbourhoods of its vertices.
 * `MeasureTheory.Integrable.mul_setIntegral_Iic`: the product of an integrable function on the line
   with the cumulative integral `x ↦ ∫ y in Iic x, g y ∂ν` of an integrable `g` is integrable.
 
@@ -213,19 +222,20 @@ theorem lintegral_prod_mul_of_ne_top_right {X Y : Type*}
     gcongr
     exact hle z.1
 
-/-- Integrating a nonnegative function over a family of maps that preserve `μ` for almost
-every parameter multiplies its integral by the total mass of the parameter measure. -/
-theorem lintegral_lintegral_eq_mul_lintegral_of_measurePreserving {X Y : Type*}
-    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} [SFinite μ]
-    {ν : Measure Y} [SFinite ν] {T : X × Y → X} (hT : AEMeasurable T (μ.prod ν))
-    (hpres : ∀ᵐ y ∂ν, MeasurePreserving (fun x ↦ T (x, y)) μ μ)
-    {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) :
-    (∫⁻ x, ∫⁻ y, f (T (x, y)) ∂ν ∂μ) = ν Set.univ * ∫⁻ x, f x ∂μ := by
-  have hq : QuasiMeasurePreserving T (μ.prod ν) μ :=
+/-- Suppose that `T (·, y)` sends `μ` to `ρ` for almost every parameter `y`.
+Integrating `f ∘ T` gives the integral of `f` against `ρ` times the total mass of `ν`. -/
+theorem lintegral_lintegral_eq_mul_lintegral_of_measurePreserving {X Y Z : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Z]
+    {μ : Measure X} [SFinite μ] {ν : Measure Y} [SFinite ν] {ρ : Measure Z}
+    {T : X × Y → Z} (hT : AEMeasurable T (μ.prod ν))
+    (hpres : ∀ᵐ y ∂ν, MeasurePreserving (fun x ↦ T (x, y)) μ ρ)
+    {f : Z → ℝ≥0∞} (hf : AEMeasurable f ρ) :
+    (∫⁻ x, ∫⁻ y, f (T (x, y)) ∂ν ∂μ) = ν Set.univ * ∫⁻ z, f z ∂ρ := by
+  have hq : QuasiMeasurePreserving T (μ.prod ν) ρ :=
     .prod_of_left hT (hpres.mono fun _ hy ↦ hy.quasiMeasurePreserving)
   rw [lintegral_lintegral_swap (f := fun x y ↦ f (T (x, y))) (hf.comp_quasiMeasurePreserving hq)]
   calc
-    _ = ∫⁻ _ : Y, (∫⁻ x, f x ∂μ) ∂ν :=
+    _ = ∫⁻ _ : Y, (∫⁻ z, f z ∂ρ) ∂ν :=
       lintegral_congr_ae (hpres.mono fun _ hy ↦ hy.lintegral_comp' hf)
     _ = _ := by rw [lintegral_const, mul_comm]
 
@@ -1079,6 +1089,49 @@ theorem integral_measureReal_prodMk_left [SFinite ν] {s : Set (α × β)} (hs :
   simp only [measureReal_def]
   rw [integral_toReal (measurable_measure_prodMk_left hs).aemeasurable
     (Measure.ae_measure_lt_top hs h2s), Measure.prod_apply hs]
+
+/-- The measures of the horizontal slices `(·, y) ⁻¹' s` of a measurable set of finite measure in a
+product form an integrable function of `y`. -/
+theorem Measure.integrable_measure_prodMk_right [SFinite μ] [SFinite ν] {s : Set (α × β)}
+    (hs : MeasurableSet s) (h2s : μ.prod ν s ≠ ⊤) :
+    Integrable (fun y ↦ μ.real ((·, y) ⁻¹' s)) ν :=
+  integrable_measure_prodMk_left (s := Prod.swap ⁻¹' s) (measurable_swap hs)
+    (by rwa [measurePreserving_swap.measure_preimage hs.nullMeasurableSet])
+
+/-- **Cavalieri's principle** for horizontal slices: the measures of the slices `(·, y) ⁻¹' s` of a
+measurable set of finite measure in a product integrate to its measure. -/
+theorem integral_measureReal_prodMk_right [SFinite μ] [SFinite ν] {s : Set (α × β)}
+    (hs : MeasurableSet s) (h2s : μ.prod ν s ≠ ⊤) :
+    ∫ y, μ.real ((·, y) ⁻¹' s) ∂ν = (μ.prod ν).real s :=
+  (integral_measureReal_prodMk_left (s := Prod.swap ⁻¹' s) (measurable_swap hs)
+    (by rwa [Measure.measurePreserving_swap.measure_preimage hs.nullMeasurableSet])).trans
+      (Measure.measurePreserving_swap.measureReal_preimage hs.nullMeasurableSet)
+
+/-- **Markov's inequality for slices**: if the vertical slices of a measurable set `s` of finite
+measure in a product over the points of `t` have measure at least `r`, then `s` has measure at
+least `r * μ.real t`. The set `t` need not be measurable. -/
+theorem mul_measureReal_le_measureReal_prod_left [SFinite ν] {s : Set (α × β)}
+    (hs : MeasurableSet s) (h2s : μ.prod ν s ≠ ⊤) {t : Set α} {r : ℝ}
+    (h : ∀ x ∈ t, r ≤ ν.real (Prod.mk x ⁻¹' s)) :
+    r * μ.real t ≤ (μ.prod ν).real s := by
+  rcases le_or_gt r 0 with hr | hr
+  · exact (mul_nonpos_of_nonpos_of_nonneg hr measureReal_nonneg).trans measureReal_nonneg
+  have hi := Measure.integrable_measure_prodMk_left hs h2s
+  rw [← integral_measureReal_prodMk_left hs h2s]
+  exact (mul_le_mul_of_nonneg_left
+    (measureReal_mono (fun x hx ↦ h x hx) (hi.measure_ge_lt_top hr).ne) hr.le).trans
+    (mul_meas_ge_le_integral_of_nonneg (.of_forall fun _ ↦ measureReal_nonneg) hi r)
+
+/-- **Markov's inequality for horizontal slices**: if the slices `(·, y) ⁻¹' s` of a measurable set
+`s` of finite measure in a product over the points `y` of `t` have measure at least `r`, then `s`
+has measure at least `r * ν.real t`. The set `t` need not be measurable. -/
+theorem mul_measureReal_le_measureReal_prod_right [SFinite μ] [SFinite ν] {s : Set (α × β)}
+    (hs : MeasurableSet s) (h2s : μ.prod ν s ≠ ⊤) {t : Set β} {r : ℝ}
+    (h : ∀ y ∈ t, r ≤ μ.real ((·, y) ⁻¹' s)) :
+    r * ν.real t ≤ (μ.prod ν).real s :=
+  (mul_measureReal_le_measureReal_prod_left (s := Prod.swap ⁻¹' s) (measurable_swap hs)
+    (by rwa [Measure.measurePreserving_swap.measure_preimage hs.nullMeasurableSet]) h).trans_eq
+      (Measure.measurePreserving_swap.measureReal_preimage hs.nullMeasurableSet)
 
 end MeasureTheory
 

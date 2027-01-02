@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.RepresentationTheory.GFinite
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.RepresentationTheory.GFinite.Conjugate
 
 /-!
 # Automorphic forms on a product of groups
@@ -82,6 +84,16 @@ theorem hasModerateGrowth_rightTranslate [Monoid G] [ContMDiffMul I ∞ G]
   rw [e]
   exact hf.comp (φ := fun x ↦ x * y) hy h
 
+/-- Translation by `y = (a, t)` takes the functions that are finite under right translation by `K`
+to those that are finite under right translation by `a K a⁻¹`. -/
+theorem isGFinite_rightTranslate [Group G] [ContMDiffMul I ∞ G] {K : Subgroup G}
+    (hf : Representation.IsGFinite ((R).comp ((MonoidHom.inl G D).comp K.subtype)) f)
+    (y : G × D) :
+    Representation.IsGFinite
+      ((R).comp ((MonoidHom.inl G D).comp (MulAut.conj y.1 • K).subtype)) (R y f) :=
+  hf.apply_of_mul_eq (Subgroup.equivSMul (MulAut.conj y.1) K).symm fun u ↦ by
+    ext <;> simp [Subgroup.equivSMul_conj_symm_apply_coe, mul_assoc]
+
 variable [CompleteSpace E] [Group G] [LieGroup I ∞ G]
 
 variable {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ}
@@ -117,6 +129,12 @@ theorem smul (hf : IsAutomorphicForm Γ K height f) (c : ℂ) :
   ⟨(leftInvariant I Γ).smul_mem c hf.left, hf.compactFinite.smul c, hf.centerFinite.smul c,
     hf.growth.const_smul c⟩
 
+/-- Automorphic forms for `Γ` are automorphic forms for every smaller subgroup. -/
+theorem of_le {Γ' : Subgroup (G × D)} (hf : IsAutomorphicForm Γ K height f) (hΓ : Γ' ≤ Γ) :
+    IsAutomorphicForm Γ' K height f :=
+  { hf with
+    left := mem_leftInvariant_iff.mpr fun γ hγ ↦ mem_leftInvariant_iff.mp hf.left γ (hΓ hγ) }
+
 /-- If nonnegative heights satisfy `HasModerateGrowth h' height` and
 `HasModerateGrowth height h'`, they give the same automorphic forms. -/
 theorem height_change {h' : G × D → ℝ} (h₀ : ∀ p, 0 ≤ height p) (h₀' : ∀ p, 0 ≤ h' p)
@@ -141,24 +159,10 @@ theorem one : IsAutomorphicForm Γ K height (1 : V) := by
 and a nonnegative `H'` when `HasModerateGrowth H' (fun x ↦ height (x * y))` holds. -/
 theorem rightTranslate (hf : IsAutomorphicForm Γ K height f) (h : ∀ x, 0 ≤ H' x)
     (y : G × D) (hy : HasModerateGrowth H' (fun x ↦ height (x * y))) :
-    IsAutomorphicForm Γ (MulAut.conj y.1 • K) H' (R y f) := by
-  obtain ⟨a, t⟩ := y
-  refine ⟨rightTranslate_mem_leftInvariant hf.left _, ?_,
+    IsAutomorphicForm Γ (MulAut.conj y.1 • K) H' (R y f) :=
+  ⟨rightTranslate_mem_leftInvariant hf.left _, isGFinite_rightTranslate hf.compactFinite y,
     isCenterFinite_rightTranslate hf.centerFinite _,
     hasModerateGrowth_rightTranslate hf.growth h _ hy⟩
-  let π : Representation ℂ K V := (R).comp ((MonoidHom.inl G D).comp K.subtype)
-  let e := (Subgroup.equivSMul (MulAut.conj a) K).symm
-  have := (Representation.isGFinite_iff (π.comp e.toMonoidHom) f).mp
-    (hf.compactFinite.comp e.toMonoidHom)
-  refine Representation.IsGFinite.of_apply_eq (R (a, t))
-    (u := fun u ↦ (π.comp e.toMonoidHom) u f) ?_
-  intro u
-  simp only [π, MonoidHom.comp_apply, MonoidHom.inl_apply, Subgroup.subtype_apply,
-    ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
-  have hu : (e u : G) = (MulAut.conj a)⁻¹ • (u : G) :=
-    Subgroup.equivSMul_symm_apply_coe _ _ _
-  rw [MulEquiv.coe_toMonoidHom, hu, MulAut.smul_def, MulAut.conj_inv_apply, ← mul_assoc,
-    mul_inv_cancel_left]
 
 /-- When `a` normalizes `K`, translation by `(a, t)` keeps `K` and changes the height
 to any nonnegative `H'` with `HasModerateGrowth H' (fun x ↦ height (x * (a, t)))`.

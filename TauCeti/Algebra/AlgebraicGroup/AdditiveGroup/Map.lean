@@ -23,11 +23,13 @@ units.
 * `BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm`: naturality in the ring of values.
 * `BialgHom.gaPointsUnits`: a homomorphism from `𝔾ₐ` to an affine monoid `G`, as a homomorphism
   from the additive group of a ring `A` to the units of `G(A)`.
+* `BialgHom.mapValue_toConv_toAlgHom_eq_mapDomain_gaPointsMulEquiv_symm`: the point obtained from
+  the coordinate map of a homomorphism `𝔾ₐ → G` by specializing the coordinate of `𝔾ₐ`.
 -/
 
 public section
 
-open TauCeti.AdditiveGroup
+open TauCeti.AdditiveGroup WithConv
 
 namespace BialgHom
 
@@ -67,5 +69,16 @@ theorem map_mapValue_gaPointsUnits (x : H →ₐc[R] SymmetricAlgebra R R) (φ :
       mapValue_mapDomain_gaPointsMulEquiv_symm]
 
 end Units
+
+/-- The point of `G` with coordinate map `φ ∘ x : H → R[s] → B` is `x(b)`, for `b` the value of `φ`
+at the generator `s`. -/
+theorem mapValue_toConv_toAlgHom_eq_mapDomain_gaPointsMulEquiv_symm {R H B : Type*}
+    [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring B] [Algebra R B]
+    (x : H →ₐc[R] SymmetricAlgebra R R)
+    (φ : SymmetricAlgebra R R →ₐ[R] B) :
+    AlgHom.mapValue φ (toConv x.toAlgHom) =
+      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (φ (SymmetricAlgebra.ι R R 1)))) := by
+  rw [← ofConv_toConv φ, ofAdd_ofConv_ι_one, MulEquiv.symm_apply_apply, mapDomain_apply,
+    AlgHom.mapValue_apply]
 
 end BialgHom
