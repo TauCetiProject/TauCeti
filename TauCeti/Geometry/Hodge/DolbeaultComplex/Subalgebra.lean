@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Algebra
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Restrict
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
+import TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Generators
 
 /-!
 # Subalgebras of real Dolbeault algebras

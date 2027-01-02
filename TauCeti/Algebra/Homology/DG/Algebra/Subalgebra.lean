@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 public import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
+import TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Generators
 
 /-!
 # Differential graded subalgebras

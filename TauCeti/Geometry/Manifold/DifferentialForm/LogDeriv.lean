@@ -202,8 +202,8 @@ theorem mlogDeriv_mul {u v : M → ℂ} {x : M} (hu : MDifferentiableAt I 𝓘(�
   field_simp
   ring
 
-/-- The logarithmic derivative of `u⁻¹` is the negative of that of `u`. Both vanish where `u` vanishes
-or is not differentiable. -/
+/-- The logarithmic derivative of `u⁻¹` is the negative of that of `u`. Both vanish where `u`
+vanishes or is not differentiable. -/
 @[simp]
 theorem mlogDeriv_inv (u : M → ℂ) : mlogDeriv I u⁻¹ = -mlogDeriv I u := by
   funext x
