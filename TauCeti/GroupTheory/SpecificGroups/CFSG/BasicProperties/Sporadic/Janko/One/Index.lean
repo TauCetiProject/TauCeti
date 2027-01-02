@@ -835,19 +835,26 @@ private theorem edge_eq (t : Fin 3) (j : Fin 9240) :
 
 /-! ### The edges of `b` and `b⁻¹` -/
 
+/-- The word `bbb` deduces the edge of `b` at the last point of each cycle of `b`, and `b⁻¹b`
+deduces every edge of `b⁻¹`. -/
+private theorem closes_table_one_and_two (j : Fin 9240) :
+    (j.val % 3 = 2 → table.closes 1 j ([1, 1, 1].rotate (table.rot 1 j)) = true) ∧
+      table.closes 2 j ([2, 1].rotate (table.rot 2 j)) = true := by
+  simp only [← RankedCosetTable.closesNat_eq_closes edge_eq]
+  constructor <;>
+    (simp only [table, edge, Nat.reducePow, Nat.reduceMul, Fin.ofNat_eq_cast, List.rotate_zero,
+      RankedCosetTable.closesNat_cons, RankedCosetTable.scanNat_cons, RankedCosetTable.scanNat_nil,
+      decide_true, Nat.reduceDvd, Nat.mod_mod_of_dvd, Bool.true_and, Bool.and_eq_true,
+      decide_eq_true_eq, beq_iff_eq]
+     grind)
+
 /-- The edges of `b` pass the check: two of three belong to the forest, and `bbb` deduces the
 third. -/
 private theorem checkEdge_table_one (j : Fin 9240) :
     table.checkEdge relWords subgroupWords 1 j = true := by
   rw [RankedCosetTable.checkEdge_eq_true_iff]
   by_cases h : j.val % 3 = 2
-  · refine .inr (.inl ⟨[1, 1, 1], rfl, ?_⟩)
-    rw [← RankedCosetTable.closesNat_eq_closes edge_eq]
-    simp only [table, edge, Nat.reducePow, Nat.reduceMul, Fin.ofNat_eq_cast, List.rotate_zero,
-      RankedCosetTable.closesNat_cons, RankedCosetTable.scanNat_cons, RankedCosetTable.scanNat_nil,
-      decide_true, Nat.reduceDvd, Nat.mod_mod_of_dvd, Bool.true_and, Bool.and_eq_true,
-      decide_eq_true_eq, beq_iff_eq]
-    grind
+  · exact .inr (.inl ⟨[1, 1, 1], rfl, (closes_table_one_and_two j).1 h⟩)
   · left
     simp only [RankedCosetTable.isForestEdge_eq_true_iff, table, edge, Fin.lt_def, Fin.ext_iff,
       Fin.val_ofNat]
@@ -855,14 +862,9 @@ private theorem checkEdge_table_one (j : Fin 9240) :
 
 /-- The edges of `b⁻¹` pass the check: `b⁻¹b` deduces them from the edges of `b`. -/
 private theorem checkEdge_table_two (j : Fin 9240) :
-    table.checkEdge relWords subgroupWords 2 j = true := by
-  refine (RankedCosetTable.checkEdge_eq_true_iff _).2 (.inr (.inl ⟨[2, 1], rfl, ?_⟩))
-  rw [← RankedCosetTable.closesNat_eq_closes edge_eq]
-  simp only [table, edge, Nat.reducePow, Nat.reduceMul, Fin.ofNat_eq_cast, List.rotate_zero,
-    RankedCosetTable.closesNat_cons, RankedCosetTable.scanNat_cons, RankedCosetTable.scanNat_nil,
-    decide_true, Nat.reduceDvd, Nat.mod_mod_of_dvd, Bool.true_and, Bool.and_eq_true,
-    decide_eq_true_eq, beq_iff_eq]
-  grind
+    table.checkEdge relWords subgroupWords 2 j = true :=
+  (RankedCosetTable.checkEdge_eq_true_iff _).2
+    (.inr (.inl ⟨[2, 1], rfl, (closes_table_one_and_two j).2⟩))
 
 /-! ### The kernel checks of the edges of `a`, one block of points at a time -/
 
@@ -955,22 +957,17 @@ private theorem prod_relWords : ∀ r ∈ relWords, (r.map gens).prod = 1 := by
     forall_eq_or_imp, forall_eq, Relator.eval_pow, Relator.eval_mul, Relator.eval_inv,
     Relator.eval_gen, pow_succ, pow_zero, one_mul, mul_assoc] at key
   obtain ⟨h1, h2, h3, h4, h5⟩ := key
-  have h4' : (relWord4.map gens).prod = 1 := by
-    simpa only [relWord4, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gens,
-      a, b, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using h4
-  have h5' : (relWord5.map gens).prod = 1 := by
-    simpa only [relWord5, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gens,
-      a, b, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using h5
-  simp only [relWords, List.forall_mem_append, List.forall_mem_map]
-  refine ⟨⟨?_, fun i _ ↦ ?_⟩, fun i _ ↦ ?_⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-      List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gens, a, b,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    exact ⟨h1, h2, inv_mul_cancel _, h3⟩
-  · rw [List.map_rotate]
-    exact List.prod_rotate_eq_one_of_prod_eq_one h4' _
-  · rw [List.map_rotate]
-    exact List.prod_rotate_eq_one_of_prod_eq_one h5' _
+  have base : ∀ r ∈ [[0, 0], [1, 1, 1], [2, 1], [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1]] ++
+      [relWord4, relWord5], (r.map gens).prod = 1 := by
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false,
+      forall_eq_or_imp, forall_eq, relWord4, relWord5, List.map_cons, List.map_nil, List.prod_cons,
+      List.prod_nil, mul_one, gens, a, b, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val]
+    exact ⟨h1, h2, inv_mul_cancel _, h3, h4, h5⟩
+  simp only [relWords, List.forall_mem_append, List.forall_mem_map, List.map_rotate]
+  exact ⟨⟨fun r hr ↦ base r (List.mem_append_left _ hr),
+    fun _ _ ↦ List.prod_rotate_eq_one_of_prod_eq_one (base relWord4 (by simp)) _⟩,
+    fun _ _ ↦ List.prod_rotate_eq_one_of_prod_eq_one (base relWord5 (by simp)) _⟩
 
 /-- The subgroup word of the table is the word `abab⁻¹` of the statement. -/
 private theorem prod_subgroupWords_mem : ∀ r ∈ subgroupWords, (r.map gens).prod ∈

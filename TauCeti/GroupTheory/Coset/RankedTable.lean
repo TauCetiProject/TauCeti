@@ -349,8 +349,10 @@ theorem closesNat_cons (k : ℕ) (edge : Fin m → ℕ → ℕ) (t : Fin m) (j :
     (u : List (Fin m)) :
     closesNat k edge t j (t' :: u) = (decide (t' = t) &&
       scanNat k edge (edge t j - edge t j % k) u (· == j) (edge t j % k)) := by
-  rw [closesNat, Nat.force_eq]
-  rfl
+  have h : (fun i ↦ Nat.beq i j) = (· == j) := by
+    funext i
+    rw [Bool.eq_iff_iff, Nat.beq_eq, beq_iff_eq]
+  rw [closesNat, Nat.force_eq, h]
 
 /-- An edge `(t, j)` passes `checkEdgeNat` exactly when it is an edge of the forest, or the
 rotation by `T.rot t j` of the relator at the position `T.rel t j` passes `closesNat`, or the
