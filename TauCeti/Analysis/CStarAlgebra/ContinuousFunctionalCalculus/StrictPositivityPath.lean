@@ -48,7 +48,7 @@ section Convex
 
 variable {A : Type*} [Ring A] [PartialOrder A] [StarRing A] [StarOrderedRing A]
   [TopologicalSpace A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [IsSemitopologicalRing A] [T2Space A]
+  [IsSemitopologicalRing A] [T2Space A]
 
 /-- The set of strictly positive elements in `A` is path-connected. -/
 theorem TauCeti.isPathConnected_setOf_isStrictlyPositive [ContinuousSMul ℝ A] :
@@ -61,7 +61,6 @@ section LinePath
 
 variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
   [PartialOrder A] [StarOrderedRing A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A]
 
 omit [CompleteSpace A] in
 private theorem isStrictlyPositive_line {p : A} (hp : IsStrictlyPositive p) (t : I) :
