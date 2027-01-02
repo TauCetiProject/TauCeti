@@ -132,8 +132,8 @@ end TauCeti
 
 section Bounded
 
-variable {K E : Type*} [NontriviallyNormedField K] [AddCommGroup E] [Module K E]
-  {s : Set E}
+variable {K E : Type*} [NormedDivisionRing K] [Filter.NeBot (cobounded K)]
+  [AddCommGroup E] [Module K E] {s : Set E}
 
 /-- Von Neumann boundedness in a nonarchimedean locally convex space is tested by
 a single dilation of each open lattice. -/
