@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
@@ -20,6 +21,8 @@ through `S`. These are the coefficient functors of almost descent.
 * `CommAlgCat.tensorModule_map_tmul`: its value on a map, on pure tensors.
 * `CommAlgCat.tensorModuleSelfIso`: for `V = S`, it is the functor `D ↦ D ⊗[S] M` on underlying
   modules, with identity components.
+* `CommAlgCat.tensorLeftCompTensorModuleIso`: for `V = S`, tensoring with an `S`-algebra `B` and
+  then with `M` is the functor `D ↦ (B ⊗[S] D) ⊗[S] M` on underlying modules.
 
 ## Provenance
 
@@ -93,5 +96,14 @@ theorem tensorModuleSelfIso_inv_app_apply (M : ModuleCat.{u} S) (D : CommAlgCat.
     ModuleCat.Hom.hom (A := MonoidalCategoryStruct.tensorObj (ModuleCat.of S D) M)
       ((tensorModuleSelfIso M).inv.app D) x = x :=
   (rfl)
+
+/-- For `V = S` and a commutative `S`-algebra `B`, tensoring with `B` and then with `M` is the
+functor `D ↦ (B ⊗[S] D) ⊗[S] M` on underlying modules, with identity components. -/
+noncomputable def tensorLeftCompTensorModuleIso (B : CommAlgCat.{u} S) (M : ModuleCat.{u} S) :
+    MonoidalCategory.tensorLeft B ⋙ tensorModule S M ≅
+      forget₂ (CommAlgCat.{u} S) (AlgCat.{u} S) ⋙ forget₂ (AlgCat.{u} S) (ModuleCat.{u} S) ⋙
+        MonoidalCategory.tensorLeft (ModuleCat.of S B) ⋙ MonoidalCategory.tensorRight M :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦
+    ModuleCat.hom_ext <| TensorProduct.ext' fun _ _ ↦ rfl
 
 end CommAlgCat
