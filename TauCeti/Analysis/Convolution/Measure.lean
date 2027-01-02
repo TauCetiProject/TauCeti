@@ -36,6 +36,9 @@ subharmonic functions from above.
 Mollifying a locally finite measure with a smooth compactly supported kernel gives a smooth
 function, whose support is compact when the measure is carried by a compact set.
 
+Measures whose mass asymptotically lies in closed balls shrinking to a point concentrate at that
+point, which is how approximate identities given by measures are usually recognized.
+
 For a finite measure on the whole space, dilating an integrable real or complex kernel
 gives weak convergence against bounded continuous tests, with the mass of the kernel as factor.
 This applies even to kernels with full support, such as Poisson kernels.
@@ -53,6 +56,8 @@ This applies even to kernels with full support, such as Poisson kernels.
 * `HasCompactSupport.contDiff_integral_sub`, `HasCompactSupport.integral_sub_of_ae_mem`: the
   mollified measure `x ↦ ∫ φ (x - t) dν(t)` is smooth, and compactly supported when `ν` is carried
   by a compact set.
+* `MeasureTheory.tendsto_measure_of_mem_nhds_of_tendsto_closedBall`: measures whose mass
+  asymptotically lies in closed balls shrinking to `x` concentrate at `x`.
 * `MeasureTheory.tendsto_integral_integral_sub_smul_of_dilation`: dilations of an integrable
   kernel recover a finite measure up to the mass of the kernel.
 -/
@@ -60,12 +65,26 @@ This applies even to kernels with full support, such as Poisson kernels.
 public section
 
 open ContinuousLinearMap Filter Function Metric Set
-open scoped Convolution Topology
+open scoped Convolution ENNReal Topology
 
 namespace MeasureTheory
 
 variable {G F : Type*} [MeasurableSpace G] {μ : Measure G} [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ι : Type*} {l : Filter ι}
+
+/-- **Concentration on shrinking balls.** Let the total masses of the measures `m i`, and the masses
+they give to the closed balls of radius `r i` centred at `x`, tend to the same limit `c`. If
+`r i → 0`, then the mass that `m i` gives to each neighbourhood of `x` tends to `c`. -/
+theorem tendsto_measure_of_mem_nhds_of_tendsto_closedBall {X : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] {m : ι → Measure X} {x : X} {r : ι → ℝ} {c : ℝ≥0∞}
+    (hr : Tendsto r l (𝓝 0)) (hm : Tendsto (fun i ↦ m i univ) l (𝓝 c))
+    (hball : Tendsto (fun i ↦ m i (closedBall x (r i))) l (𝓝 c)) {U : Set X} (hU : U ∈ 𝓝 x) :
+    Tendsto (fun i ↦ m i U) l (𝓝 c) := by
+  obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhds_iff.1 hU
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hball hm ?_
+    (.of_forall fun i ↦ measure_mono (subset_univ U))
+  filter_upwards [hr.eventually_lt_const hδ] with i hi
+  exact measure_mono ((closedBall_subset_ball hi).trans hδU)
 
 section FiniteMeasure
 

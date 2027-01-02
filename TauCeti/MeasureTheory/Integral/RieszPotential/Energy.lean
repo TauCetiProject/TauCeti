@@ -131,7 +131,7 @@ theorem rieszMutualEnergy_add_right [OpensMeasurableSpace E] (α : ℝ) (μ ν�
 
 /-- The mutual energy of a convolution `μ ∗ m` with `ν` is the integral against `m` of the mutual
 energies of the translates of `μ` with `ν`. -/
-theorem rieszMutualEnergy_conv_left [BorelSpace E] [SecondCountableTopology E] (α : ℝ)
+theorem rieszMutualEnergy_conv_left [OpensMeasurableSpace E] [MeasurableAdd₂ E] (α : ℝ)
     (μ m ν : Measure E) [SFinite μ] [SFinite m] :
     rieszMutualEnergy α (μ ∗ m) ν = ∫⁻ y, rieszMutualEnergy α (μ.map (· + y)) ν ∂m := by
   have hU : Measurable (rieszPotential ν α fun _ : E ↦ (1 : ℝ)) :=
@@ -216,7 +216,7 @@ theorem rieszEnergyDiff_add_right_cancel [OpensMeasurableSpace E] [SecondCountab
 outside `A`, for an s-finite measure `μ` of finite energy. -/
 theorem rieszEnergyDiff_restrict_left [OpensMeasurableSpace E] [SecondCountableTopology E]
     {α : ℝ} {μ : Measure E} [SFinite μ] (h : energy ((finrank ℝ E : ℝ) - α) μ ≠ ∞) {A : Set E}
-    (hA : MeasurableSet A) :
+    (hA : NullMeasurableSet A μ) :
     rieszEnergyDiff α (μ.restrict A) μ =
       (energy ((finrank ℝ E : ℝ) - α) (μ.restrict Aᶜ)).toReal := by
   rw [← rieszMutualEnergy_self] at h
@@ -226,7 +226,7 @@ theorem rieszEnergyDiff_restrict_left [OpensMeasurableSpace E] [SecondCountableT
   have hA₂ : μ.restrict Aᶜ ≤ μ := Measure.restrict_le_self
   calc rieszEnergyDiff α (μ.restrict A) μ
       = rieszEnergyDiff α (0 + μ.restrict A) (μ.restrict Aᶜ + μ.restrict A) := by
-        rw [zero_add, add_comm, Measure.restrict_add_restrict_compl hA]
+        rw [zero_add, add_comm, Measure.restrict_add_restrict_compl₀ hA]
     _ = rieszEnergyDiff α 0 (μ.restrict Aᶜ) :=
         rieszEnergyDiff_add_right_cancel (by simp) (hfin hA₂ hA₂) (hfin hA₁ hA₁) (by simp)
           (by simp) (hfin hA₂ hA₁)

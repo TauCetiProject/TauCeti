@@ -10,10 +10,10 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Positivity
 
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Convolution.Density
 import TauCeti.Analysis.Convolution.Measure
-import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
 /-!
@@ -24,9 +24,10 @@ positive measure on `E` of finite Riesz energy `I_α(μ)`. This file approximate
 measures `ν` in the energy norm, that is, with `I_α(ν - μ) → 0`, where `I_α(ν - μ)` is
 `TauCeti.rieszEnergyDiff α ν μ`:
 
-* by the mollifications `μ ∗ m i`, for measures `m i` of mass at most `1` that concentrate at `0`,
-  in particular for the uniform probability measures on balls shrinking to `0`;
-* by the restrictions of `μ` to sets that exhaust the space, in particular to large balls;
+* by the mollifications `μ ∗ m i`, for measures `m i` that concentrate at `0` with masses tending to
+  `1`, in particular for the uniform probability measures on balls shrinking to `0`;
+* by the restrictions of `μ` to sets that exhaust the space along a countably generated filter, in
+  particular to large balls;
 * by measures with a smooth compactly supported density.
 
 These are the approximations behind Cartan's theorem that the positive measures of finite energy
@@ -37,8 +38,8 @@ locally finite (`TauCeti.isLocallyFiniteMeasure_of_energy_ne_top`).
 
 Landkof treats mollifications by dominated convergence in the Fourier form of the energy. That form
 needs finite measures, and the following argument avoids it. By the Cauchy–Schwarz inequality two
-translates of `μ` have mutual energy at most `I_α(μ)`, so that `I_α(μ ∗ m) ≤ I_α(μ)` when `m` has
-mass at most `1` (`TauCeti.energy_conv_le`). On the other hand `I_α(μ ∗ m, μ)` is the integral
+translates of `μ` have mutual energy at most `I_α(μ)`, so that `I_α(μ ∗ m) ≤ m(E) ^ 2 I_α(μ)`
+(`TauCeti.energy_conv_le`). On the other hand `I_α(μ ∗ m, μ)` is the integral
 against `m` of the mutual energies of `μ` with its translates, which depend on the translation in a
 lower semicontinuous way, so that its lower limit is at least `I_α(μ)` when `m` concentrates at
 `0`. As in a Hilbert space, the two facts together give convergence in norm
@@ -78,9 +79,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
   [OpensMeasurableSpace E] [SecondCountableTopology E] {α : ℝ} {μ : Measure E} [SFinite μ]
   {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
 
-/-- **Restrictions converge in energy.** If the sets `A i` exhaust the space up to a `μ`-null set,
-in the sense of `MeasureTheory.AECover`, then the restrictions of a measure `μ` of finite energy to
-`A i` converge to `μ` in energy. No condition on the order `α` is needed. -/
+/-- **Restrictions converge in energy.** If the sets `A i` exhaust the space up to a `μ`-null set
+along a countably generated filter, in the sense of `MeasureTheory.AECover`, then the restrictions
+of a measure `μ` of finite energy to `A i` converge to `μ` in energy. No condition on the order `α`
+is needed. -/
 theorem tendsto_rieszEnergyDiff_restrict (h : energy ((finrank ℝ E : ℝ) - α) μ ≠ ∞)
     {A : ι → Set E} (hA : AECover μ l A) :
     Tendsto (fun i ↦ rieszEnergyDiff α (μ.restrict (A i)) μ) l (𝓝 0) := by
@@ -104,7 +106,7 @@ theorem tendsto_rieszEnergyDiff_restrict (h : energy ((finrank ℝ E : ℝ) - α
     exact rieszMutualEnergy_mono α le_rfl Measure.restrict_le_self
   rw [← ENNReal.toReal_zero]
   exact ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hen).congr fun i ↦
-    (rieszEnergyDiff_restrict_left h (hA.measurableSet i)).symm
+    (rieszEnergyDiff_restrict_left h (hA.measurableSet i).nullMeasurableSet).symm
 
 /-- The restrictions of a measure of finite energy to the balls `B(x, r)` converge to it in energy
 as `r → ∞` (Landkof, Lemma 1.2, p. 82). -/
@@ -184,21 +186,25 @@ theorem tendsto_rieszEnergyDiff_of_limsup_le_of_le_liminf (hα : 0 < α) (hαn :
   linarith
 
 /-- **Mollifications converge in energy** (Landkof, Lemma 1.2, p. 82). Let `0 < α < n`, let `μ` have
-finite energy, and let the measures `m i`, of mass at most `1`, concentrate at `0`: the mass that
-`m i` gives to each neighbourhood of `0` tends to `1`. For probability measures this is weak
-convergence to the point mass at `0`. Then `μ ∗ m i` converges to `μ` in energy. -/
+finite energy, and let the measures `m i` concentrate at `0`: the mass that `m i` gives to each
+neighbourhood of `0`, in particular its total mass, tends to `1`. For probability measures this is
+weak convergence to the point mass at `0`. Then `μ ∗ m i` converges to `μ` in energy. -/
 theorem tendsto_rieszEnergyDiff_conv (hα : 0 < α) (hαn : α < finrank ℝ E)
     (h : energy ((finrank ℝ E : ℝ) - α) μ ≠ ∞) {m : ι → Measure E}
-    (hm : ∀ᶠ i in l, m i univ ≤ 1) (hm0 : ∀ U ∈ 𝓝 (0 : E), Tendsto (fun i ↦ m i U) l (𝓝 1)) :
+    (hm0 : ∀ U ∈ 𝓝 (0 : E), Tendsto (fun i ↦ m i U) l (𝓝 1)) :
     Tendsto (fun i ↦ rieszEnergyDiff α (μ ∗ m i) μ) l (𝓝 0) := by
   have := sigmaFinite_of_energy_ne_top hαn.le h
   have hU := μ.lowerSemicontinuous_rieszPotential α (f := fun _ : E ↦ (1 : ℝ)) aemeasurable_const
-  have hfin {i : ι} (hi : m i univ ≤ 1) : IsFiniteMeasure (m i) :=
-    ⟨hi.trans_lt ENNReal.one_lt_top⟩
+  have hm := hm0 univ univ_mem
+  have hfin : ∀ᶠ i in l, IsFiniteMeasure (m i) :=
+    (hm.eventually_lt_const ENNReal.one_lt_top).mono fun _ hi ↦ ⟨hi⟩
+  obtain rfl | _ := l.eq_or_neBot
+  · exact tendsto_bot
   refine tendsto_rieszEnergyDiff_of_limsup_le_of_le_liminf hα hαn h ?_ ?_
-  · refine limsup_le_of_le (by isBoundedDefault) (hm.mono fun i hi ↦ ?_)
-    have := hfin hi
-    exact (energy_conv_le hα hαn μ (m i)).trans (mul_le_of_le_one_left' (pow_le_one hi 2))
+  · have hlim := ENNReal.Tendsto.mul_const (ENNReal.Tendsto.pow (n := 2) hm) (.inr h)
+    rw [one_pow, one_mul] at hlim
+    rw [← hlim.limsup_eq]
+    exact limsup_le_limsup (hfin.mono fun i _ ↦ energy_conv_le hα hαn μ (m i))
   -- The mutual energy of `μ` with its translate by `y` is lower semicontinuous at `y = 0`.
   have hmap (y : E) : rieszMutualEnergy α (μ.map (· + y)) μ =
       ∫⁻ x, rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) (x + y) ∂μ := by
@@ -217,28 +223,11 @@ theorem tendsto_rieszEnergyDiff_conv (hα : 0 < α) (hαn : α < finrank ℝ E)
     hg b (by simpa [rieszMutualEnergy_self] using hb)
   have hlim := ENNReal.Tendsto.const_mul (hm0 _ hV) (.inr hb.ne_top)
   rw [mul_one] at hlim
-  obtain rfl | _ := l.eq_or_neBot
-  · simp
   rw [← hlim.liminf_eq]
-  refine liminf_le_liminf (hm.mono fun i hi ↦ ?_)
-  have := hfin hi
+  refine liminf_le_liminf (hfin.mono fun i _ ↦ ?_)
   rw [rieszMutualEnergy_conv_left]
   exact (mul_le_mul_right (measure_mono (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)) b).trans
     (mul_meas_ge_le_lintegral hgm b)
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- Measures `m i` of mass at most `1` that give mass `1` to the closed balls of radius `r i`
-centred at `0` concentrate at `0` when `r i → 0`. -/
-private theorem tendsto_measure_of_mem_nhds_zero {m : ι → Measure E} {r : ι → ℝ}
-    (hr : Tendsto r l (𝓝 0)) (hm : ∀ᶠ i in l, m i univ ≤ 1)
-    (hm1 : ∀ᶠ i in l, m i (Metric.closedBall 0 (r i)) = 1) {U : Set E} (hU : U ∈ 𝓝 0) :
-    Tendsto (fun i ↦ m i U) l (𝓝 1) := by
-  obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhds_iff.1 hU
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [hr.eventually_lt_const hδ, hm, hm1] with i hi hmi hmi1
-  refine le_antisymm ?_ ((measure_mono (subset_univ U)).trans hmi)
-  rw [← hmi1]
-  exact measure_mono ((Metric.closedBall_subset_ball hi).trans hδU)
 
 /-- **Ball mollifications converge in energy** (Landkof, Lemma 1.2, p. 82). For `0 < α < n` and `μ`
 of finite energy, the convolutions of `μ` with the uniform probability measures on the balls
@@ -246,25 +235,29 @@ of finite energy, the convolutions of `μ` with the uniform probability measures
 theorem tendsto_rieszEnergyDiff_conv_cond_ball (hα : 0 < α) (hαn : α < finrank ℝ E)
     (h : energy ((finrank ℝ E : ℝ) - α) μ ≠ ∞) :
     Tendsto (fun r ↦ rieszEnergyDiff α (μ ∗ volume[|Metric.ball (0 : E) r]) μ) (𝓝[>] 0) (𝓝 0) := by
-  have hm (r : ℝ) : volume[|Metric.ball (0 : E) r] univ ≤ 1 := prob_le_one
-  refine tendsto_rieszEnergyDiff_conv hα hαn h (.of_forall hm) fun U hU ↦
-    tendsto_measure_of_mem_nhds_zero (r := id) (tendsto_id.mono_left nhdsWithin_le_nhds)
-      (.of_forall hm) ?_ hU
-  filter_upwards [self_mem_nhdsWithin] with r hr
-  refine le_antisymm ((measure_mono (subset_univ _)).trans (hm r)) ?_
-  rw [← ProbabilityTheory.cond_apply_self (Metric.measure_ball_pos volume (0 : E) hr).ne'
-    measure_ball_lt_top.ne]
-  exact measure_mono Metric.ball_subset_closedBall
+  have hball : ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      volume[|Metric.ball (0 : E) r] (Metric.closedBall 0 r) = 1 := by
+    filter_upwards [self_mem_nhdsWithin] with r hr
+    refine le_antisymm prob_le_one ?_
+    rw [← ProbabilityTheory.cond_apply_self (Metric.measure_ball_pos volume (0 : E) hr).ne'
+      measure_ball_lt_top.ne]
+    exact measure_mono Metric.ball_subset_closedBall
+  refine tendsto_rieszEnergyDiff_conv hα hαn h fun U hU ↦
+    tendsto_measure_of_mem_nhds_of_tendsto_closedBall (r := id)
+      (tendsto_id.mono_left nhdsWithin_le_nhds) (tendsto_const_nhds.congr' ?_)
+      (tendsto_const_nhds.congr' (hball.mono fun _ ↦ Eq.symm)) hU
+  exact hball.mono fun r hr ↦ le_antisymm (hr.ge.trans (measure_mono (subset_univ _))) prob_le_one
 
 /-- Mollification by normalized bump functions whose supports shrink to `0` converges in energy. -/
 private theorem tendsto_rieszEnergyDiff_conv_normedMeasure (hα : 0 < α) (hαn : α < finrank ℝ E)
     (h : energy ((finrank ℝ E : ℝ) - α) μ ≠ ∞) {b : ι → ContDiffBump (0 : E)}
     (hb : Tendsto (fun i ↦ (b i).rOut) l (𝓝 0)) :
     Tendsto (fun i ↦ rieszEnergyDiff α (μ ∗ (b i).normedMeasure volume) μ) l (𝓝 0) := by
-  exact tendsto_rieszEnergyDiff_conv hα hαn h (.of_forall fun i ↦ prob_le_one) fun U hU ↦
-    tendsto_measure_of_mem_nhds_zero hb (.of_forall fun i ↦ prob_le_one)
-      (.of_forall fun i ↦ (mem_ae_iff_prob_eq_one measurableSet_closedBall).1
-        ((b i).ae_mem_closedBall_normedMeasure volume)) hU
+  refine tendsto_rieszEnergyDiff_conv hα hαn h fun U hU ↦
+    tendsto_measure_of_mem_nhds_of_tendsto_closedBall hb ?_ ?_ hU
+  · simp only [measure_univ, tendsto_const_nhds]
+  · simp only [(mem_ae_iff_prob_eq_one measurableSet_closedBall).1
+      ((b _).ae_mem_closedBall_normedMeasure volume), tendsto_const_nhds]
 
 /-- **Smooth compactly supported densities are dense in energy.** For `0 < α < n`, every measure
 `μ` of finite energy is approximated in energy by measures of finite energy with a nonnegative,
@@ -284,10 +277,9 @@ theorem exists_contDiff_rieszEnergyDiff_lt (hα : 0 < α) (hαn : α < finrank �
   set ν := μ.restrict (Metric.ball (0 : E) k)
   have hν : energy ((finrank ℝ E : ℝ) - α) ν ≠ ∞ :=
     ne_top_of_le_ne_top h (energy_mono Measure.restrict_le_self _)
-  let b (j : ℕ) : ContDiffBump (0 : E) :=
-    ⟨1 / ((j : ℝ) + 1) / 2, 1 / ((j : ℝ) + 1), by positivity, half_lt_self (by positivity)⟩
+  let b : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking one_pos
   obtain ⟨j, hj⟩ := (hsqrt (tendsto_rieszEnergyDiff_conv_normedMeasure (b := b) hα hαn hν
-    tendsto_one_div_add_atTop_nhds_zero_nat)).exists
+    (ContDiffBump.tendsto_rOut_shrinking one_pos))).exists
   set φ := (b j).normed volume
   have hφc : HasCompactSupport φ := (b j).hasCompactSupport_normed
   have hφ : ContDiff ℝ (⊤ : ℕ∞) φ := (b j).contDiff_normed

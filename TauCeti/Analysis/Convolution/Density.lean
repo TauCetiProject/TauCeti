@@ -34,7 +34,8 @@ continuity and strict positivity, to be combined with measure-level convolution 
 * `MeasureTheory.conv_withDensity_eq_withDensity_lintegral`: convolving any s-finite measure `ν`
   with `μ.withDensity k` gives the density `x ↦ ∫⁻ y, k (x - y) ∂ν` with respect to `μ`.
 * `MeasureTheory.conv_withDensity_ofReal_eq_withDensity_integral`: the same with the real density
-  `x ↦ ∫ y, k (x - y) ∂ν`, for a nonnegative real `k`.
+  `x ↦ ∫ y, k (x - y) ∂ν`, for a nonnegative real `k` such that `y ↦ k (x - y)` is integrable
+  against `ν` for `μ`-almost every `x`.
 * `MeasureTheory.lintegral_mul_sub_eq_of_continuous`: let `ξ` have a bounded continuous density with
   respect to a translation-invariant measure `μ` that is positive on nonempty open sets, let `y` be
   independent of `ξ`, and let `w ≥ 0` be measurable and integrable for the law of `y`. Then a
