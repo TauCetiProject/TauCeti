@@ -173,6 +173,21 @@ theorem le_toReal_iSup₂ {α : Type*} {C : Set α} {f : α → ℝ}
     f a ≤ (⨆ a ∈ C, ENNReal.ofReal (f a)).toReal :=
   (ofReal_le_iff_le_toReal hS).1 (le_iSup₂ (f := fun a _ ↦ ENNReal.ofReal (f a)) a ha)
 
+/-- If a nonnegative real number is strictly below the real value of a supremum of
+`ENNReal.ofReal (u i)`, then it is strictly below some `u i`. -/
+theorem exists_lt_of_lt_toReal_iSup {ι : Sort*} {u : ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
+    (h : c < (⨆ i, ENNReal.ofReal (u i)).toReal) : ∃ i, c < u i := by
+  have hpos : 0 < (⨆ i, ENNReal.ofReal (u i)).toReal := hc.trans_lt h
+  have hfin : (⨆ i, ENNReal.ofReal (u i)) ≠ ∞ := by
+    intro ht
+    simp [ht] at hpos
+  have hlt : ENNReal.ofReal c < ⨆ i, ENNReal.ofReal (u i) := by
+    calc ENNReal.ofReal c < ENNReal.ofReal (⨆ i, ENNReal.ofReal (u i)).toReal :=
+          (ENNReal.ofReal_lt_ofReal_iff hpos).2 h
+      _ = _ := ENNReal.ofReal_toReal hfin
+  obtain ⟨i, hi⟩ := exists_lt_of_lt_ciSup' hlt
+  exact ⟨i, (ENNReal.ofReal_lt_ofReal_iff_of_nonneg hc).1 hi⟩
+
 end ENNReal
 
 namespace TauCeti

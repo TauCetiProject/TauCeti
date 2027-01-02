@@ -40,6 +40,8 @@ image is the kernel of the Newton map, the set of classes with trivial Newton po
 
 * `TauCeti.AlgebraicH1.smul_newtonPoint`: the values of the Newton map are Galois-invariant.
 * `TauCeti.AlgebraicH1.IsBasic.newtonPoint_eq`: the Newton point of a basic class is well defined.
+* `TauCeti.AlgebraicH1.IsBasic.scalarConjCocharacter_newtonPoint`: for a basic class, the
+  cocharacter itself is Galois-invariant.
 * `TauCeti.AlgebraicH1.IsBasic.map`: dominant homomorphisms preserve basic classes.
 * `TauCeti.AlgebraicH1.ofNonabelianH1_injective` and
   `TauCeti.AlgebraicH1.mem_range_ofNonabelianH1_iff`: `H¹(Gal(L/k), G(L))` is the kernel of the
@@ -188,10 +190,10 @@ theorem newtonPoint_one :
 point of a class to that of its image. -/
 @[simp]
 theorem newtonPoint_map (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) :
-    newtonPoint (map φ x) = mapCocharacterQuotient φ (newtonPoint x) := by
+    newtonPoint (map φ x) = mapBialgHomQuotient φ (newtonPoint x) := by
   obtain ⟨b, rfl⟩ := mk_surjective x
   rw [map_mk, newtonPoint_mk, newtonPoint_mk, AlgebraicCocycle.newtonPoint_map,
-    mapCocharacterQuotient_mk]
+    mapBialgHomQuotient_mk]
 
 /-- **The Newton point is Galois-invariant**: this is the relation `Ad(x(w)) ∘ σ(ν) = ν` on
 conjugacy classes. -/
@@ -246,7 +248,7 @@ elements is central, that is, if it factors through the center of `G`. -/
 def IsBasic (x : AlgebraicH1 S H) : Prop :=
   lift (fun b : AlgebraicCocycle S H ↦
       HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv b.newtonPoint.toAlgHom))
-    (fun g _ ↦ propext (isCentralPoint_smul_cocharacter_iff g)) x
+    (fun g _ ↦ propext (isCentralPoint_smul_bialgHom_iff g)) x
 
 /-- The class of `(ν, x)` is basic exactly when `ν` is central. -/
 @[simp]
@@ -258,8 +260,20 @@ theorem isBasic_mk_iff {b : AlgebraicCocycle S H} : (mk b).IsBasic ↔
 class. -/
 theorem IsBasic.newtonPoint_eq {b b' : AlgebraicCocycle S H} (hb : (mk b).IsBasic)
     (h : mk b = mk b') : b.newtonPoint = b'.newtonPoint := by
-  obtain ⟨g, rfl⟩ := mk_eq_mk_iff.mp h
-  exact (smul_cocharacter_eq_self_of_isCentralPoint g (isBasic_mk_iff.mp hb)).symm
+  have he := congrArg newtonPoint h.symm
+  rw [newtonPoint_mk, newtonPoint_mk,
+    quotientMk_eq_quotientMk_iff_of_isCentralPoint (isBasic_mk_iff.mp hb)] at he
+  exact he.symm
+
+-- Keep this rewrite explicit because it needs a proof of basicness for the class.
+/-- For a basic class, every Galois automorphism fixes the cocharacter of each representative. -/
+theorem IsBasic.scalarConjCocharacter_newtonPoint {b : AlgebraicCocycle S H}
+    (hb : (mk b).IsBasic) (σ : L ≃ₐ[k] L) :
+    b.newtonPoint.scalarConjCocharacter σ = b.newtonPoint := by
+  have h := smul_newtonPoint σ (mk b)
+  rw [newtonPoint_mk, smul_quotientMk_cocharacter,
+    quotientMk_eq_quotientMk_iff_of_isCentralPoint (isBasic_mk_iff.mp hb)] at h
+  exact h
 
 /-- If `G` is commutative, every class is basic. -/
 theorem isBasic_of_isCocomm [Coalgebra.IsCocomm k H] (x : AlgebraicH1 S H) : x.IsBasic := by

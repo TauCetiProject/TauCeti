@@ -25,6 +25,8 @@ the coinduced module, for `H` of finite index the induced module is free wheneve
 * `TauCeti.ContinuousRep.indVLinearEquivCoindV`: the induced module of continuous functions is the
   module of all equivariant functions.
 
+* `TauCeti.ContinuousRep.indEquivCoind`: this identification as an equivalence of representations.
+
 ## Main results
 
 * `TauCeti.ContinuousRep.indVLinearEquivCoindV_conj_ind`: through this identification the induced
@@ -87,5 +89,27 @@ theorem indVLinearEquivCoindV_conj_ind (σ : ContinuousRep H A U) (hH : IsOpen (
     LinearEquiv.symm_apply_apply]
   rw [Representation.coe_coind_apply, indVLinearEquivCoindV_apply_coe,
     indVLinearEquivCoindV_apply_coe, ind_apply_apply]
+
+/-- **Induction from an open subgroup is coinduction**, as an equivalence of representations: the
+bundled form of `TauCeti.ContinuousRep.indVLinearEquivCoindV_conj_ind`. -/
+noncomputable def indEquivCoind (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) :
+    (ind H σ).toRepresentation.Equiv (σ.toRepresentation.coind H.subtype) :=
+  .mk (indVLinearEquivCoindV σ hH) fun g ↦ by
+    rw [← indVLinearEquivCoindV_conj_ind σ hH g]
+    ext f
+    simp [LinearEquiv.conj_apply]
+
+/-- The equivalence `TauCeti.ContinuousRep.indEquivCoind` keeps the function. -/
+@[simp]
+theorem indEquivCoind_apply_coe (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
+    (f : indV H σ) (x : Γ) : (indEquivCoind σ hH f).val x = (f : C(Γ, U)) x :=
+  indVLinearEquivCoindV_apply_coe σ hH f x
+
+/-- The inverse of `TauCeti.ContinuousRep.indEquivCoind` keeps the function. -/
+@[simp]
+theorem indEquivCoind_symm_apply_coe (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
+    (f : Representation.coindV H.subtype σ.toRepresentation) (x : Γ) :
+    (((indEquivCoind σ hH).symm f : indV H σ) : C(Γ, U)) x = f.val x :=
+  indVLinearEquivCoindV_symm_apply_coe σ hH f x
 
 end TauCeti.ContinuousRep

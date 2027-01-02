@@ -36,9 +36,10 @@ smoothness of `N` is used.
 
 * `TauCeti.adelicSmoothFunctions.constantTerm_mem_level`: the constant term has the level of `f`.
 * `TauCeti.adelicSmoothFunctions.constantTerm`: the constant term as a complex-linear map.
-* `TauCeti.adelicSmoothFunctions.constantTermIntertwiningMap` and
-  `TauCeti.adelicSmoothFunctions.constantTermLieModuleHom`: it intertwines the right translations
-  and the actions of the complexified Lie algebra.
+* `TauCeti.adelicSmoothFunctions.constantTermIntertwiningMap`,
+  `TauCeti.adelicSmoothFunctions.constantTermFiniteIntertwiningMap` and
+  `TauCeti.adelicSmoothFunctions.constantTermLieModuleHom`: it intertwines the right translations by
+  `G × D`, those by `D`, and the actions of the complexified Lie algebra.
 * `TauCeti.adelicSmoothFunctions.representation_constantTerm`: it commutes with the enveloping
   algebra.
 * `TauCeti.adelicSmoothFunctions.isGFinite_constantTerm` and
@@ -181,6 +182,31 @@ theorem constantTermIntertwiningMap_apply
     (f : (leftInvariantSubrepresentation I Γ).toSubmodule) :
     constantTermIntertwiningMap I Γ N f =
       constantTerm I Γ N ⟨f, mem_leftInvariantSubrepresentation.mp f.property⟩ := by rfl
+
+/-- The constant term commutes with right translation by `D`. -/
+theorem finiteRightTranslate_constantTerm (t : D) (f : leftInvariant I Γ) :
+    finiteRightTranslate I G D t (constantTerm I Γ N f) =
+      constantTerm I Γ N ⟨finiteRightTranslate I G D t f,
+        finiteRightTranslate_mem_leftInvariant f.property t⟩ := by
+  simpa only [rightTranslate_one_mk] using rightTranslate_constantTerm (N := N) (1, t) f
+
+variable (I Γ N) in
+/-- The constant term as an intertwining map for right translation by `D`. -/
+def constantTermFiniteIntertwiningMap :
+    Representation.IntertwiningMap (leftInvariantFiniteSubrepresentation I Γ).toRepresentation
+      (finiteRightTranslate I G D) where
+  toLinearMap := (constantTerm I Γ N).comp
+    (Submodule.inclusion (leftInvariantFiniteSubrepresentation_toSubmodule Γ).le)
+  isIntertwining' t := LinearMap.ext fun f ↦ by
+    simp only [LinearMap.comp_apply]
+    refine Eq.trans (congrArg _ (Subtype.ext ?_)) (finiteRightTranslate_constantTerm t _).symm
+    simp
+
+@[simp]
+theorem constantTermFiniteIntertwiningMap_apply
+    (f : (leftInvariantFiniteSubrepresentation I Γ).toSubmodule) :
+    constantTermFiniteIntertwiningMap I Γ N f =
+      constantTerm I Γ N ⟨f, mem_leftInvariantFiniteSubrepresentation.mp f.property⟩ := by rfl
 
 /-- Let `p : K → G × D` be a homomorphism, for instance the inclusion of a maximal compact subgroup.
 The constant term of a `K`-finite function is `K`-finite. -/
