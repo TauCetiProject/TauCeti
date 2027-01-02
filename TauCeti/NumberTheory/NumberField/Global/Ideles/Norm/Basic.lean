@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.Topology.Algebra.Group.Units
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteNorm
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 /-!
@@ -468,10 +469,8 @@ theorem ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits {y : (FiniteAdeleRin
     ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 K) K y) = 1 := by
   apply Units.ext
   apply NNReal.coe_injective
-  rw [coe_ideleNorm_ofFiniteIdele, FiniteAdeleRing.norm_eq_finprod_of_unit]
-  have hv (v : HeightOneSpectrum (𝓞 K)) : ‖(y : FiniteAdeleRing (𝓞 K) K) v‖ = 1 :=
-    Valued.toNormedField.norm_eq_one_iff.mpr (FiniteAdeleRing.mem_integralUnits_iff.mp hy v)
-  simp only [hv, finprod_one, Units.val_one, NNReal.coe_one]
+  rw [coe_ideleNorm_ofFiniteIdele, FiniteAdeleRing.norm_eq_one_of_mem_integralUnits hy,
+    Units.val_one, NNReal.coe_one]
 
 /-- The idele norm is the mixed norm `|N_{K ⊗ ℝ/ℝ}(z_∞)|` of the infinite part, read in the mixed
 space, times the product of the norms of the finite coordinates. -/
@@ -491,12 +490,10 @@ theorem mixedEmbedding_norm_eq_ideleNorm {z : IdeleGroup (𝓞 K) K}
     (hz : IdeleGroup.toFiniteIdele (𝓞 K) K z ∈ FiniteAdeleRing.integralUnits (𝓞 K) K) :
     mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K (z : AdeleRing (𝓞 K) K).1) =
       ((ideleNorm z : NNReal) : ℝ) := by
-  have hfin (v : HeightOneSpectrum (𝓞 K)) :
-      ‖(v.ideleFiniteCoord z : v.adicCompletion K)‖ = 1 := by
-    have hv := FiniteAdeleRing.mem_integralUnits_iff.mp hz v
-    rw [IdeleGroup.coe_toFiniteIdele] at hv
-    rw [HeightOneSpectrum.coe_ideleFiniteCoord, FinitePlace.norm_def, hv, map_one, NNReal.coe_one]
-  rw [coe_ideleNorm_eq_mixedEmbedding_norm_mul, finprod_congr hfin, finprod_one, mul_one]
+  have hfin := FiniteAdeleRing.norm_eq_one_of_mem_integralUnits hz
+  rw [FiniteAdeleRing.norm_eq_finprod_of_unit, IdeleGroup.coe_toFiniteIdele] at hfin
+  simp only [coe_ideleNorm_eq_mixedEmbedding_norm_mul, HeightOneSpectrum.coe_ideleFiniteCoord,
+    hfin, mul_one]
 
 /-- The idele `2_∞` has idele norm `|2_∞|_𝔸 = 2 ^ [K : ℚ]`. -/
 theorem coe_ideleNorm_twoInf :
@@ -638,63 +635,19 @@ theorem exists_idele_norm_ideleInfiniteCoord_sq_eq
 
 /-! ### Continuity and surjectivity -/
 
-/-- An idele whose finite coordinates, and those of its inverse, are all integral has finite
-coordinates of norm `1`. -/
-private lemma norm_ideleFiniteCoord_eq_one_of_mem_integralAdeles {u : IdeleGroup (𝓞 K) K}
-    (hu : (u : AdeleRing (𝓞 K) K).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K)
-    (hu' : ((u⁻¹ : IdeleGroup (𝓞 K) K) : AdeleRing (𝓞 K) K).2 ∈
-      FiniteAdeleRing.integralAdeles (𝓞 K) K)
-    (v : HeightOneSpectrum (𝓞 K)) :
-    ‖(v.ideleFiniteCoord u : v.adicCompletion K)‖ = 1 := by
-  have h₁ : ‖(v.ideleFiniteCoord u : v.adicCompletion K)‖ ≤ 1 :=
-    Valued.toNormedField.norm_le_one_iff.mpr <| by
-      simpa only [HeightOneSpectrum.coe_ideleFiniteCoord,
-        HeightOneSpectrum.mem_adicCompletionIntegers] using
-        FiniteAdeleRing.mem_integralAdeles.mp hu v
-  have h₂ : ‖(v.ideleFiniteCoord u⁻¹ : v.adicCompletion K)‖ ≤ 1 :=
-    Valued.toNormedField.norm_le_one_iff.mpr <| by
-      simpa only [HeightOneSpectrum.coe_ideleFiniteCoord,
-        HeightOneSpectrum.mem_adicCompletionIntegers] using
-        FiniteAdeleRing.mem_integralAdeles.mp hu' v
-  have h : ‖(v.ideleFiniteCoord u : v.adicCompletion K)‖ *
-      ‖(v.ideleFiniteCoord u⁻¹ : v.adicCompletion K)‖ = 1 := by
-    rw [← norm_mul, ← Units.val_mul, ← map_mul, mul_inv_cancel, map_one, Units.val_one, norm_one]
-  nlinarith [norm_nonneg (v.ideleFiniteCoord u : v.adicCompletion K),
-    norm_nonneg (v.ideleFiniteCoord u⁻¹ : v.adicCompletion K)]
-
-/-- The idele norm is locally the product of the infinite factors, up to a constant: the ideles
-whose finite coordinates are units of the valuation rings form an open neighbourhood of `1` on
-which every finite factor is `1`. -/
+/-- The idele norm is the product of the infinite factors, which are continuous, and the norm of the
+finite component, which is continuous on the finite ideles. -/
 private lemma continuous_ideleNormAux : Continuous (ideleNormAux (K := K)) := by
-  let W : Set (AdeleRing (𝓞 K) K) := {a | a.2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
-  have hW : IsOpen W := (FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).preimage continuous_snd
-  let U : Set (IdeleGroup (𝓞 K) K) := {u | (u : AdeleRing (𝓞 K) K) ∈ W ∧
-    ((u⁻¹ : IdeleGroup (𝓞 K) K) : AdeleRing (𝓞 K) K) ∈ W}
-  have hU : IsOpen U :=
-    (hW.preimage Units.continuous_val).inter (hW.preimage Units.continuous_coe_inv)
   have hinf : Continuous fun x : IdeleGroup (𝓞 K) K ↦
       ∏ w, completionNormalizedAbsValue w (w.ideleInfiniteCoord x) :=
     continuous_finsetProd _ fun w _ ↦ by
       simp only [InfinitePlace.coe_ideleInfiniteCoord]
       exact (continuous_completionNormalizedAbsValue w).comp
         (((continuous_apply w).comp continuous_fst).comp Units.continuous_val)
-  have hU_eq (u : IdeleGroup (𝓞 K) K) (hu : u ∈ U) :
-      ideleNormAux u = ∏ w, completionNormalizedAbsValue w (w.ideleInfiniteCoord u) := by
-    rw [ideleNormAux, finprod_congr (norm_ideleFiniteCoord_eq_one_of_mem_integralAdeles hu.1 hu.2),
-      finprod_one, mul_one]
-  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
-  have hmul : Continuous fun y : IdeleGroup (𝓞 K) K ↦ x⁻¹ * y := continuous_const.mul continuous_id
-  have hx : ∀ᶠ y in nhds x, x⁻¹ * y ∈ U :=
-    hmul.continuousAt.preimage_mem_nhds <|
-      hU.mem_nhds <| by
-        rw [inv_mul_cancel]
-        exact ⟨(FiniteAdeleRing.integralAdeles (𝓞 K) K).one_mem, by
-          rw [inv_one]
-          exact (FiniteAdeleRing.integralAdeles (𝓞 K) K).one_mem⟩
-  refine (((continuous_const (y := ideleNormAux x)).mul (hinf.comp hmul)).continuousAt
-    (x := x)).congr ?_
-  filter_upwards [hx] with y hy
-  rw [Pi.mul_apply, Function.comp_apply, ← hU_eq _ hy, ← ideleNormAux_mul, mul_inv_cancel_left]
+  refine (hinf.mul (FiniteAdeleRing.continuous_norm_units.comp
+    (IdeleGroup.continuous_toFiniteIdele (𝓞 K) K))).congr fun x ↦ ?_
+  rw [ideleNormAux, Pi.mul_apply, Function.comp_apply, FiniteAdeleRing.norm_eq_finprod_of_unit]
+  simp only [IdeleGroup.coe_toFiniteIdele, HeightOneSpectrum.coe_ideleFiniteCoord]
 
 /-- The idele norm is continuous. -/
 theorem continuous_ideleNorm : Continuous (ideleNorm (K := K)) :=
