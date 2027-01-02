@@ -36,8 +36,8 @@ satisfies `σ(g P g⁻¹) = σ(g) σ(P) σ(g)⁻¹`, so `P ↦ σ(P)` is equivar
 
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_conjugate_eq_smul`: for `g ∈ G(k)`, the extension of
   `g P g⁻¹` to `L` is the image of `P_L` under the action of `g`.
-* `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_eq_stabilizer_prod`: if `M ⊆ P` and every point of
-  `G(L)` normalizing `P_L` and `M_L` lies in `M(L)`, then `M(L)` is the stabilizer of `(P_L, M_L)`.
+* `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_le_stabilizer_prod`: if `M ⊆ P`, the points of
+  `M(L)` normalize `P_L` and `M_L`.
 * `AlgEquiv.mapBaseChangeHopfIdeal_smul`: `σ(g P g⁻¹) = σ(g) σ(P) σ(g)⁻¹`.
 
 ## References
@@ -121,19 +121,6 @@ theorem quotientPointsSubgroup_le_stabilizer_prod {P M : HopfIdeal k H} (hPM : P
   rw [TauCeti.MulAction.stabilizer_prod]
   exact le_inf (quotientPointsSubgroup_le_stabilizer hPM)
     (quotientPointsSubgroup_le_stabilizer le_rfl)
-
-/-- Let `M ⊆ P` be closed subgroups of `G` such that every point of `G(L)` normalizing `P_L` and
-`M_L` lies in `M(L)`. Then `M(L)` is the stabilizer of the pair `(P_L, M_L)` in `G(L)`. -/
-theorem quotientPointsSubgroup_eq_stabilizer_prod {P M : HopfIdeal k H} (hPM : P ≤ M)
-    (hstab : MulAction.stabilizer (WithConv (H →ₐ[k] L))
-      (baseChangeHopfIdeal (K := L) (H := .of k H) P,
-        baseChangeHopfIdeal (K := L) (H := .of k H) M) ≤
-      quotientPointsSubgroup (.of k H) M (CommAlgCat.of k L)) :
-    quotientPointsSubgroup (.of k H) M (CommAlgCat.of k L) =
-      MulAction.stabilizer (WithConv (H →ₐ[k] L))
-        (baseChangeHopfIdeal (K := L) (H := .of k H) P,
-          baseChangeHopfIdeal (K := L) (H := .of k H) M) :=
-  (quotientPointsSubgroup_le_stabilizer_prod hPM).antisymm hstab
 
 end Rational
 

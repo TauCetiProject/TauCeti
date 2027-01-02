@@ -95,8 +95,8 @@ theorem quotientPointsSubgroup_leviDefiningHopfIdeal_eq_stabilizer {k H L : Type
       MulAction.stabilizer (WithConv (H →ₐ[k] L))
         (baseChangeHopfIdeal (K := L) (H := .of k H) (parabolicDefiningHopfIdeal l),
           baseChangeHopfIdeal (K := L) (H := .of k H) (leviDefiningHopfIdeal l)) := by
-  refine quotientPointsSubgroup_eq_stabilizer_prod
-    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l) fun g hg ↦ ?_
+  refine (quotientPointsSubgroup_le_stabilizer_prod
+    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).antisymm fun g hg ↦ ?_
   rw [MulAction.mem_stabilizer_iff, Prod.smul_mk, Prod.mk.injEq, smul_hopfIdeal_def,
     smul_hopfIdeal_def] at hg
   obtain ⟨hgP, hgM⟩ := hg

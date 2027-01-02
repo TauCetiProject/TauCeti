@@ -61,8 +61,7 @@ If `L` is finite over `K`, the twisted centralizer is also the closed subgroup
 * `TauCeti.CommHopfAlgCat.twistedCentralizerPoint`: the universal point, with values in
   `K[J_b] ⊗[K] L`.
 * `TauCeti.CommHopfAlgCat.twistedCentralizerRationalPointsMulEquiv`: `J_b(K)` is the group of all
-  `g ∈ G(L)` with `g b = b σ(g)`. As the fixed subgroup of `g ↦ b σ(g) b⁻¹` it is
-  `TauCeti.CommHopfAlgCat.twistedCentralizerRationalPointsMulEquivFixedSubgroup`.
+  `g ∈ G(L)` with `g b = b σ(g)`.
 * `TauCeti.CommHopfAlgCat.toBaseChangeTwistedCentralizer`: the homomorphism `(J_b)_L → G_L`, as a
   map of coordinate rings.
 
@@ -409,37 +408,6 @@ theorem twistedCentralizerPointsMulEquiv_twistedCentralizerRationalPointsMulEqui
       AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] K ⊗[K] L) g := by
   rw [twistedCentralizerRationalPointsMulEquiv, MulEquiv.symm_trans_apply,
     MulEquiv.apply_symm_apply, AlgHom.coe_twistedCentralizerBaseChangeSelfEquiv_symm_apply]
-
-/-- The points of `J_b` over `K` as the fixed subgroup of the inner twist `g ↦ b σ(g) b⁻¹` of
-`σ`. -/
-noncomputable def twistedCentralizerRationalPointsMulEquivFixedSubgroup :
-    WithConv (twistedCentralizer hσ b →ₐ[K] K) ≃*
-      fixedSubgroup ((MulAut.conj b).toMonoidHom.comp (AlgHom.mapValue (H := H) σ)) :=
-  (twistedCentralizerRationalPointsMulEquiv hσ b).trans <| MulEquiv.subgroupCongr <| by
-    rw [AlgHom.twistedCentralizer_eq_fixedSubgroup, MulEquiv.toMonoidHom_eq_coe]
-
-/-- The isomorphism `twistedCentralizerRationalPointsMulEquivFixedSubgroup` gives the same element
-of `G(L)` as `twistedCentralizerRationalPointsMulEquiv`. -/
--- Not `@[simp]`: `simp` first rewrites `MulEquiv.toMonoidHom` in the type of the left-hand side.
--- This form is the one of `MulActionHom.innerTwist`.
-theorem coe_twistedCentralizerRationalPointsMulEquivFixedSubgroup
-    (x : WithConv (twistedCentralizer hσ b →ₐ[K] K)) :
-    (twistedCentralizerRationalPointsMulEquivFixedSubgroup hσ b x : WithConv (H →ₐ[K] L)) =
-      twistedCentralizerRationalPointsMulEquiv hσ b x := by
-  rw [twistedCentralizerRationalPointsMulEquivFixedSubgroup, MulEquiv.trans_apply,
-    MulEquiv.subgroupCongr_apply]
-
-/-- The rational point of `J_b` that corresponds to a fixed point `g ∈ G(L)` of `g ↦ b σ(g) b⁻¹` has
-the value `g` in `G(K ⊗[K] L)`, through the right tensor factor. -/
-theorem twistedCentralizerPointsMulEquiv_twistedCentralizerRationalPointsMulEquivFixedSubgroup_symm
-    (g : fixedSubgroup ((MulAut.conj b).toMonoidHom.comp (AlgHom.mapValue (H := H) σ))) :
-    (twistedCentralizerPointsMulEquiv hσ b K
-        ((twistedCentralizerRationalPointsMulEquivFixedSubgroup hσ b).symm g) :
-          WithConv (H →ₐ[K] K ⊗[K] L)) =
-      AlgHom.mapValue (Algebra.TensorProduct.includeRight : L →ₐ[K] K ⊗[K] L) g := by
-  rw [twistedCentralizerRationalPointsMulEquivFixedSubgroup, MulEquiv.symm_trans_apply,
-    twistedCentralizerPointsMulEquiv_twistedCentralizerRationalPointsMulEquiv_symm,
-    MulEquiv.subgroupCongr_symm_apply]
 
 end Representability
 

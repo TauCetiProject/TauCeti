@@ -138,15 +138,23 @@ private theorem image_mem_fixedPoints (I J : HopfIdeal K (twistedCentralizer hσ
   rw [MulActionHom.mem_fixedPoints, MulActionHom.innerTwist_apply, pairHom_apply, Prod.smul_mk,
     h I, h J]
 
+/-- The isomorphism `twistedCentralizerRationalPointsMulEquiv` onto the same subgroup of `G(L)`,
+written as the group that acts on the fixed points of `Ad(b) ∘ σ`. -/
+private noncomputable abbrev rationalPointsEquivFixed :
+    WithConv (twistedCentralizer hσ b →ₐ[K] K) ≃*
+      fixedSubgroup ((MulAut.conj b).toMonoidHom.comp (mapValue (H := H) (σ : L →ₐ[K] L))) :=
+  (twistedCentralizerRationalPointsMulEquiv hσ b).trans <| .subgroupCongr <| by
+    rw [AlgHom.twistedCentralizer_eq_fixedSubgroup, MulEquiv.toMonoidHom_eq_coe]
+
 /-- A pair of closed subgroups of `J_b` gives a pair of closed subgroups of `G_L` that is fixed by
 `Ad(b) ∘ σ`. -/
 private noncomputable def pairsToFixed :
-    twistedCentralizerPairs hσ b P M →ₑ[twistedCentralizerRationalPointsMulEquivFixedSubgroup hσ b]
+    twistedCentralizerPairs hσ b P M →ₑ[rationalPointsEquivFixed hσ b]
       ((pairHom H σ).innerTwist b).fixedPoints where
   toFun p := ⟨_, image_mem_fixedPoints hσ b p.val.1 p.val.2⟩
   map_smul' x p := Subtype.ext <| by
     rw [SubMulAction.val_smul, SubMulAction.val_smul, Subgroup.smul_def,
-      coe_twistedCentralizerRationalPointsMulEquivFixedSubgroup]
+      MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply]
     simp only [Prod.smul_fst, Prod.smul_snd, HopfIdeal.smul_eq_conjugate, Prod.smul_mk]
     rw [twistedCentralizerImage_conjugate, twistedCentralizerImage_conjugate]
 
@@ -239,7 +247,7 @@ private noncomputable def pairsOrbitEquiv :
           Quotient.mk (MulAction.orbitRel (WithConv (H →ₐ[K] L)) _) (basePair P M)} :=
   (Equiv.ofInjective _ ((pairsToFixed hσ b P M).orbitRelQuotientMap_injective
     (pairsToFixed_injective hσ b P M)
-    (twistedCentralizerRationalPointsMulEquivFixedSubgroup hσ b).surjective)).trans <|
+    (rationalPointsEquivFixed hσ b).surjective)).trans <|
       Equiv.subtypeEquivRight fun q ↦ by
         induction q using Quotient.inductionOn with | h q =>
         rw [MulActionHom.range_orbitRelQuotientMap, SubMulAction.orbitRelQuotientMap_mk]
