@@ -22,8 +22,7 @@ lifts when the coset space is Hausdorff. Both results have additive versions.
 For subgroups `M ≤ H` with `H ⧸ M` compact, the projection `G ⧸ M → G ⧸ H` is proper
 (`Subgroup.isProperMap_quotientMapOfLE`). So if `H` is compact modulo `H ⊓ N`, the preimage in `G`
 of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`
-(`Subgroup.isCompact_image_mk_preimage_mk`). If moreover `M` is closed in `G`, then so is `H`
-(`Subgroup.isClosed_of_le_of_compactSpace_quotient`, with an additive version).
+(`Subgroup.isCompact_image_mk_preimage_mk`).
 
 In a compact group the projection to the quotient by a closed normal subgroup is a closed map, so
 the image of a closed subgroup is closed (`QuotientGroup.isClosed_map_mk'`).
@@ -37,6 +36,8 @@ of topological groups (`Subgroup.quotientSubgroupOfEquivMapOfCompactSpace`): it 
 (`Subgroup.continuous_quotientSubgroupOfMulEquivMap`), and a continuous bijection from a compact
 space to a Hausdorff one is a homeomorphism (`ContinuousMulEquiv.ofBijectiveOfCompact`). This is
 the compact counterpart of `Subgroup.quotientSubgroupOfEquivMap`, which treats an open `V`.
+A quotient of `Multiplicative V` is compact exactly when the corresponding additive quotient of `V`
+is (`Subgroup.compactSpace_quotient_toAddSubgroup'_iff`).
 -/
 
 public section
@@ -115,6 +116,14 @@ end QuotientTopGroup
 
 namespace Subgroup
 
+/-- The quotient of `Multiplicative V` by a subgroup `L` is compact exactly when the quotient of `V`
+by `L.toAddSubgroup'` is: `Multiplicative V` carries the topology of `V`, and `toAddSubgroup'`
+keeps the carrier, so both quotients are taken by the same relation on the same space. -/
+theorem compactSpace_quotient_toAddSubgroup'_iff {V : Type*} [AddGroup V] [TopologicalSpace V]
+    (L : Subgroup (Multiplicative V)) :
+    CompactSpace (V ⧸ L.toAddSubgroup') ↔ CompactSpace (Multiplicative V ⧸ L) :=
+  Iff.rfl
+
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 section ContinuousMul
@@ -139,35 +148,6 @@ theorem isProperMap_quotientMapOfLE {M H : Subgroup G} (h : M ≤ H)
   · convert isCompact_range (hι.const_smul k)
     ext c
     exact quotientMapOfLE_eq_mk_iff h
-
-/-- **A subgroup which is compact modulo a closed subgroup is closed.** If `M ≤ H`, `M` is closed in
-`G` and `H ⧸ M` is compact, then `H` is closed in `G`. -/
-@[to_additive /-- **An additive subgroup which is compact modulo a closed additive subgroup is
-closed.** If `M ≤ H`, `M` is closed in `G` and `H ⧸ M` is compact, then `H` is closed in `G`. -/]
-theorem isClosed_of_le_of_compactSpace_quotient {M H : Subgroup G} (h : M ≤ H)
-    (hM : IsClosed (M : Set G)) [CompactSpace (H ⧸ M.subgroupOf H)] : IsClosed (H : Set G) := by
-  -- `H` is the projection of the closed set of all `(g, k M)` with `g * k ∈ M` along the compact
-  -- space `H ⧸ M`. This direct argument translates to additive groups, which the one by
-  -- `isProperMap_quotientMapOfLE` does not.
-  have : ContinuousMul H := inferInstanceAs (ContinuousMul H.toSubmonoid)
-  let π : G × H → G × (H ⧸ M.subgroupOf H) := Prod.map id QuotientGroup.mk
-  have hπ : IsOpenQuotientMap π := .prodMap .id QuotientGroup.isOpenQuotientMap_mk
-  let S : Set (G × H) := {p | p.1 * p.2 ∈ M}
-  have hS : π ⁻¹' (π '' S) = S := by
-    refine (Set.subset_preimage_image π S).antisymm' ?_
-    rintro ⟨g, k⟩ ⟨⟨g', k'⟩, hk', hkk'⟩
-    obtain ⟨rfl, hq⟩ := Prod.ext_iff.1 hkk'
-    have hq' : (k' : G)⁻¹ * k ∈ M := mem_subgroupOf.1 (QuotientGroup.eq.1 hq)
-    simpa [S, π, mul_assoc] using M.mul_mem hk' hq'
-  have hc : IsClosed (π '' S) := by
-    rw [← hπ.isQuotientMap.isClosed_preimage, hS]
-    exact hM.preimage (continuous_fst.mul (continuous_subtypeVal.comp continuous_snd))
-  convert isClosedMap_fst_of_compactSpace _ hc
-  ext g
-  simp only [SetLike.mem_coe, Set.mem_image, exists_exists_and_eq_and]
-  refine ⟨fun hg ↦ ⟨(g, ⟨g, hg⟩⁻¹), by simp [S, M.one_mem], rfl⟩, ?_⟩
-  rintro ⟨⟨g', k⟩, hk, rfl⟩
-  exact (H.mul_mem_cancel_right k.property).1 (h hk)
 
 /-- Let `H` be a subgroup of `G` that is compact modulo its intersection with a subgroup `N`. The
 preimage in `G` of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`. -/

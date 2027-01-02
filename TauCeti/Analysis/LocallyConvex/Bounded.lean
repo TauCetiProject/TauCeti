@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import Mathlib.Topology.UnitInterval
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # Von Neumann boundedness helpers
@@ -221,18 +222,11 @@ theorem AddMonoidHom.mem_of_compactSpace_quotient {G E : Type*} [AddGroup G] [To
     [ContinuousSMul ℝ E] {A : AddSubgroup G} [CompactSpace (G ⧸ A)] {f : G →+ E}
     (hf : Continuous f) {W : Submodule ℝ E} (hW : IsClosed (W : Set E))
     (hA : ∀ a ∈ A, f a ∈ W) (g : G) : f g ∈ W := by
-  -- The coset space of `Multiplicative G` is the image of the compact space `G ⧸ A`.
-  have : CompactSpace (Multiplicative G ⧸ AddSubgroup.toSubgroup A) := by
-    have hlift (x y : G) (h : QuotientAddGroup.leftRel A x y) :
-        QuotientGroup.mk (s := AddSubgroup.toSubgroup A) (Multiplicative.ofAdd x) =
-          QuotientGroup.mk (Multiplicative.ofAdd y) :=
-      QuotientGroup.eq.2 <| show -x + y ∈ A from QuotientAddGroup.leftRel_apply.1 h
-    exact Function.Surjective.compactSpace
-      ((QuotientGroup.continuous_mk.comp continuous_ofAdd).quotient_lift hlift)
-      (QuotientGroup.mk_surjective.forall.2 fun x ↦ ⟨(x.toAdd : G ⧸ A), rfl⟩)
+  have : CompactSpace (Multiplicative G ⧸ AddSubgroup.toSubgroup A) :=
+    (Subgroup.compactSpace_quotient_toAddSubgroup'_iff _).1 ‹CompactSpace (G ⧸ A)›
   exact MonoidHom.toAdd_mem_of_compactSpace_quotient (A := AddSubgroup.toSubgroup A)
     (f := AddMonoidHom.toMultiplicative f) (continuous_ofAdd.comp (hf.comp continuous_toAdd)) hW
-    (fun a ha ↦ hA a.toAdd ha) (Multiplicative.ofAdd g)
+    (fun a ha ↦ hA a.toAdd ((Multiplicative.mem_toSubgroup A a).1 ha)) (Multiplicative.ofAdd g)
 
 /-- A lower semicontinuous seminorm on a real topological vector space is bounded on every compact
 convex set. The seminorm need not be continuous: the norm of a normed space is lower

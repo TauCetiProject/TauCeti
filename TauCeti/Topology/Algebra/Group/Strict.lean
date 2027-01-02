@@ -71,6 +71,8 @@ subgroup is proper (`QuotientGroup.isProperMap_mk_of_isCompact`).
   composite with a continuous homomorphism onto a subgroup of finite index is.
 * `MonoidHom.isProperMap_of_comp_of_compactSpace_quotient`: the same for a cocompact subgroup
   of a topological group.
+* `Subgroup.isClosed_of_le_of_compactSpace_quotient`: a subgroup which is compact modulo a closed
+  subgroup is closed.
 * `TopologicalGroup.isSES_iff`: strict short exact sequences in terms of strict homomorphisms.
 
 ## References
@@ -260,6 +262,20 @@ theorem isProperMap_of_comp_of_compactSpace_quotient {N G H : Type*} [Group N] [
   rwa [← h5, Ultrafilter.coe_map, map_le_iff_le_comap, ← tendsto_iff_comap]
 
 end MonoidHom
+
+/-- **A subgroup which is compact modulo a closed subgroup is closed.** If `M ≤ H`, `M` is closed in
+`G` and `H ⧸ M` is compact, then `H` is closed in `G`. -/
+@[to_additive /-- **An additive subgroup which is compact modulo a closed additive subgroup is
+closed.** If `M ≤ H`, `M` is closed in `G` and `H ⧸ M` is compact, then `H` is closed in `G`. -/]
+theorem Subgroup.isClosed_of_le_of_compactSpace_quotient {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {M H : Subgroup G} (h : M ≤ H) (hM : IsClosed (M : Set G))
+    [CompactSpace (H ⧸ M.subgroupOf H)] : IsClosed (H : Set G) := by
+  have : CompactSpace (H ⧸ (inclusion h).range) := by rwa [inclusion_range]
+  have hH : IsProperMap H.subtype :=
+    MonoidHom.isProperMap_of_comp_of_compactSpace_quotient (j := inclusion h)
+      (continuous_subtypeVal.subtype_mk _) continuous_subtypeVal
+      hM.isClosedEmbedding_subtypeVal.isProperMap
+  simpa using hH.isClosedMap.isClosed_range
 
 namespace TopologicalGroup
 
