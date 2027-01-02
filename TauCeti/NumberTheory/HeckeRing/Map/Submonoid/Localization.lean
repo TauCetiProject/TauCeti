@@ -86,7 +86,7 @@ include hz hzi in
 the Hecke ring of `(Δ₂, H)`. -/
 theorem isUnit_mapSubmonoidRingHom_single :
     IsUnit (mapSubmonoidRingHom R hΔ (single R (HeckeCoset.mk H H z) 1)) := by
-  rw [mapSubmonoidRingHom_single, HeckeCoset.map_mk]
+  rw [mapSubmonoidRingHom_single_mk]
   have h := (unitOfMemNormalizer R (hΔ z.property) hzi hz).isUnit
   rwa [val_unitOfMemNormalizer] at h
 
@@ -98,9 +98,9 @@ theorem mapSubmonoidRingHom_single_pow_mul_single {g : Δ₂} {n : ℕ} (hg : (z
     mapSubmonoidRingHom R hΔ (single R (HeckeCoset.mk H H z) 1) ^ n *
         single R (HeckeCoset.mk H H g) r =
       mapSubmonoidRingHom R hΔ (single R (HeckeCoset.mk H H ⟨(z : G) ^ n * g, hg⟩) r) := by
-  rw [← map_pow, single_pow_of_mem_normalizer R hz]
-  simp only [mapSubmonoidRingHom_single, HeckeCoset.map_mk]
-  rw [single_mul_single_eq_single_mul_of_mem_normalizer R (by simpa using pow_mem hz n),
+  rw [← map_pow, single_pow_of_mem_normalizer R hz, mapSubmonoidRingHom_single_mk,
+    mapSubmonoidRingHom_single_mk,
+    single_mul_single_eq_single_mul_of_mem_normalizer R (by simpa using pow_mem hz n),
     _root_.one_mul]
   exact congrArg (single R · r) (HeckeCoset.mk_congr_val (by simp))
 
@@ -171,24 +171,24 @@ noncomputable def oreLocalizationRingEquiv :
 /-- `oreLocalizationRingEquiv` extends the inclusion of Hecke rings. -/
 @[simp]
 theorem oreLocalizationRingEquiv_oreDiv_one (x : 𝕋 Δ₁ H R) :
-    oreLocalizationRingEquiv R hΔ hz hzi hpow (x /ₒ 1) = mapSubmonoidRingHom R hΔ x :=
-  ringEquivOfInjective_oreDiv_one _ _ _ _ _ x
+    oreLocalizationRingEquiv R hΔ hz hzi hpow (x /ₒ 1) = mapSubmonoidRingHom R hΔ x := by
+  rw [oreLocalizationRingEquiv, ringEquivOfInjective_oreDiv_one]
 
 /-- The value of `oreLocalizationRingEquiv` at a fraction, with the denominator cleared. -/
 @[simp]
 theorem mul_oreLocalizationRingEquiv_oreDiv (x : 𝕋 Δ₁ H R)
     (s : Submonoid.powers (single R (HeckeCoset.mk H H z) 1 : 𝕋 Δ₁ H R)) :
     mapSubmonoidRingHom R hΔ s * oreLocalizationRingEquiv R hΔ hz hzi hpow (x /ₒ s) =
-      mapSubmonoidRingHom R hΔ x :=
-  mul_ringEquivOfInjective_oreDiv _ _ _ _ _ x s
+      mapSubmonoidRingHom R hΔ x := by
+  rw [oreLocalizationRingEquiv, mul_ringEquivOfInjective_oreDiv]
 
 /-- The inverse of `oreLocalizationRingEquiv` sends the elements of the Hecke ring of `(Δ₁, H)` to
 the corresponding fractions with denominator one. -/
 @[simp]
 theorem oreLocalizationRingEquiv_symm_mapSubmonoidRingHom (x : 𝕋 Δ₁ H R) :
     (oreLocalizationRingEquiv R hΔ hz hzi hpow).symm (mapSubmonoidRingHom R hΔ x) =
-      x /ₒ 1 :=
-  ringEquivOfInjective_symm_apply _ _ _ _ _ x
+      x /ₒ 1 := by
+  rw [oreLocalizationRingEquiv, ringEquivOfInjective_symm_apply]
 
 /-- The inverse of `oreLocalizationRingEquiv` sends the double coset of an element `g` of `Δ₁` to
 the fraction `[H g H] /ₒ 1`. -/
@@ -197,9 +197,7 @@ theorem oreLocalizationRingEquiv_symm_single (g : Δ₁) (r : R) :
     (oreLocalizationRingEquiv R hΔ hz hzi hpow).symm
         (single R (HeckeCoset.mk H H ⟨(g : G), hΔ g.property⟩) r) =
       single R (HeckeCoset.mk H H g) r /ₒ 1 := by
-  have h := oreLocalizationRingEquiv_symm_mapSubmonoidRingHom R hΔ hz hzi hpow
-    (single R (HeckeCoset.mk H H g) r)
-  rwa [mapSubmonoidRingHom_single, HeckeCoset.map_mk] at h
+  rw [← mapSubmonoidRingHom_single_mk, oreLocalizationRingEquiv_symm_mapSubmonoidRingHom]
 
 /-- If `zⁿ g ∈ Δ₁`, the inverse of `oreLocalizationRingEquiv` sends `[H g H]` to the fraction
 `[H zⁿ g H] /ₒ [H z H]ⁿ`. -/
@@ -207,6 +205,7 @@ theorem oreLocalizationRingEquiv_symm_single_eq_oreDiv {g : Δ₂} {n : ℕ}
     (hg : (z : G) ^ n * g ∈ Δ₁) (r : R) :
     (oreLocalizationRingEquiv R hΔ hz hzi hpow).symm (single R (HeckeCoset.mk H H g) r) =
       single R (HeckeCoset.mk H H ⟨(z : G) ^ n * g, hg⟩) r /ₒ Submonoid.pow _ n := by
+  rw [oreLocalizationRingEquiv]
   refine ringEquivOfInjective_symm_eq_oreDiv _ _ _ _ ?_
   rw [Submonoid.pow_coe, map_pow, mapSubmonoidRingHom_single_pow_mul_single R hΔ hz hg r]
 
@@ -266,9 +265,7 @@ theorem mapSubmonoidLift_single (g : Δ₁) (r : R) :
     mapSubmonoidLift R hΔ hz hzi hpow f hf
         (single R (HeckeCoset.mk H H ⟨(g : G), hΔ g.property⟩) r) =
       f (single R (HeckeCoset.mk H H g) r) := by
-  have h := mapSubmonoidLift_mapSubmonoidRingHom R hΔ hz hzi hpow f hf
-    (single R (HeckeCoset.mk H H g) r)
-  rwa [mapSubmonoidRingHom_single, HeckeCoset.map_mk] at h
+  rw [← mapSubmonoidRingHom_single_mk, mapSubmonoidLift_mapSubmonoidRingHom]
 
 /-- **The extension on double cosets**: if `zⁿ g ∈ Δ₁`, the value at `[H g H]` is
 `f([H z H])⁻ⁿ f([H zⁿ g H])`. -/
@@ -297,6 +294,7 @@ theorem mapSubmonoidLift_single_inv :
 theorem mapSubmonoidLift_injective (hinj : Function.Injective f) :
     Function.Injective (mapSubmonoidLift R hΔ hz hzi hpow f hf) := by
   let := (nonempty_oreSet_powers_single (H := H) R hΔ hz hzi hpow).some
+  rw [mapSubmonoidLift, RingHom.coe_comp, RingEquiv.coe_toRingHom]
   exact (universalHom_injective f _ (fun s ↦ (hf.coe_powersHom s).symm) hinj).comp
     (RingEquiv.injective _)
 
@@ -324,7 +322,7 @@ theorem coe_oreLocalizationAlgEquiv
     [OreSet (Submonoid.powers (single R (HeckeCoset.mk H H z) 1 : 𝕋 Δ₁ H R))] :
     ⇑(oreLocalizationAlgEquiv (H := H) R hΔ hz hzi hpow) =
       oreLocalizationRingEquiv R hΔ hz hzi hpow :=
-  (rfl)
+  funext fun x ↦ by rw [oreLocalizationAlgEquiv, AlgEquiv.ofCommutes_apply]
 
 /-- The inverses of `oreLocalizationAlgEquiv` and `oreLocalizationRingEquiv` are the same map. -/
 @[simp]
@@ -332,7 +330,8 @@ theorem coe_oreLocalizationAlgEquiv_symm
     [OreSet (Submonoid.powers (single R (HeckeCoset.mk H H z) 1 : 𝕋 Δ₁ H R))] :
     ⇑(oreLocalizationAlgEquiv (H := H) R hΔ hz hzi hpow).symm =
       (oreLocalizationRingEquiv R hΔ hz hzi hpow).symm :=
-  (rfl)
+  funext fun x ↦ (AlgEquiv.symm_apply_eq _).2 <| by
+    rw [coe_oreLocalizationAlgEquiv, RingEquiv.apply_symm_apply]
 
 variable {A : Type*} [Semiring A] [Algebra R A] (f : 𝕋 Δ₁ H R →ₐ[R] A)
   (hf : IsUnit (f (single R (HeckeCoset.mk H H z) 1)))
@@ -349,14 +348,14 @@ noncomputable def mapSubmonoidLiftAlgHom : 𝕋 Δ₂ H R →ₐ[R] A where
 theorem toRingHom_mapSubmonoidLiftAlgHom :
     (mapSubmonoidLiftAlgHom R hΔ hz hzi hpow f hf : 𝕋 Δ₂ H R →+* A) =
       mapSubmonoidLift R hΔ hz hzi hpow (f : 𝕋 Δ₁ H R →+* A) hf :=
-  (rfl)
+  AlgHom.toRingHom_mk _ _
 
 /-- `mapSubmonoidLiftAlgHom` coerces to the same function as `mapSubmonoidLift`. -/
 @[simp]
 theorem coe_mapSubmonoidLiftAlgHom :
     ⇑(mapSubmonoidLiftAlgHom R hΔ hz hzi hpow f hf) =
-      mapSubmonoidLift R hΔ hz hzi hpow (f : 𝕋 Δ₁ H R →+* A) hf :=
-  (rfl)
+      mapSubmonoidLift R hΔ hz hzi hpow (f : 𝕋 Δ₁ H R →+* A) hf := by
+  rw [← toRingHom_mapSubmonoidLiftAlgHom, AlgHom.coe_toRingHom]
 
 /-- `mapSubmonoidLiftAlgHom` is the only algebra homomorphism that extends the given one. -/
 theorem eq_mapSubmonoidLiftAlgHom_iff {φ : 𝕋 Δ₂ H R →ₐ[R] A} :

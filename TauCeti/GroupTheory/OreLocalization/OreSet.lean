@@ -14,7 +14,7 @@ import Mathlib.RingTheory.OreLocalization.OreSet
 /-!
 # Left Ore sets
 
-Let `f : M → N` be an injective monoid homomorphism that sends the elements of a submonoid `S` of
+Let `f : M → N` be an injective multiplicative map that sends the elements of a submonoid `S` of
 `M` to units. If every element of `N` is a left fraction `(f s)⁻¹ * f r` with `s ∈ S`, then `S` is a
 left Ore set (`OreLocalization.nonempty_oreSet_of_injective`).
 
@@ -38,11 +38,11 @@ namespace OreLocalization
 
 variable {M : Type*} [Monoid M] {S : Submonoid M}
 
-/-- **A submonoid of denominators is a left Ore set.** Let `f : M → N` be an injective monoid
-homomorphism that sends the elements of `S` to units. If every element of `N` has a left multiple by
-some `f s` with `s ∈ S` in the range of `f`, then `S` is a left Ore set. -/
+/-- **A submonoid of denominators is a left Ore set.** Let `f : M → N` be an injective
+multiplicative map that sends the elements of `S` to units. If every element of `N` has a left
+multiple by some `f s` with `s ∈ S` in the range of `f`, then `S` is a left Ore set. -/
 theorem nonempty_oreSet_of_injective {N F : Type*} [Monoid N] [FunLike F M N]
-    [MonoidHomClass F M N] (f : F) (hinj : Function.Injective f) (hf : ∀ s : S, IsUnit (f s))
+    [MulHomClass F M N] (f : F) (hinj : Function.Injective f) (hf : ∀ s : S, IsUnit (f s))
     (hN : ∀ t, ∃ s : S, f s * t ∈ Set.range f) : Nonempty (OreSet S) := by
   refine nonempty_oreSet_iff.mpr ⟨fun r₁ r₂ s h ↦ ⟨1, congrArg _ <| hinj <|
     (hf s).mul_right_cancel (by rw [← map_mul, h, map_mul])⟩, fun r s ↦ ?_⟩

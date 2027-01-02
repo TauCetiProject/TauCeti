@@ -38,6 +38,8 @@ to those normalizing `K`, by `DoubleCoset.IsExactMul.of_mem_normalizer_left`.
 * `HeckeCosetModule.single_mul_single_of_isExactMul`: `[K s K] * [K t K] = [K s t K]`.
 * `HeckeCosetModule.single_mul_single_eq_single_mul_of_isExactMul`: the same with coefficients,
   `a [K s K] * b [K t K] = (a b) [K s t K]`.
+* `HeckeCosetModule.commute_single_of_mul_subset_doubleCoset`: `[K s K]` and `[K t K]` commute if
+  both products of `K s K` and `K t K` are the double coset `K s t K`, exact or not.
 
 ## References
 
@@ -113,6 +115,37 @@ theorem commute_single_of_isExactMul (hts : IsExactMul K (t : G) s)
     ((HeckeCoset.mem_image_mulMap_iff (H₂ := K) _ _ (HeckeCoset.mk K K (s * t))).mpr
       (HeckeCoset.multiplicity_rep_mk_mul_ne_zero s t))
   exact mul_single_single_of_exists_mulMap_eq_of_degree_eq_mul R _ _ _ ⟨p, hp⟩ hdeg
+
+open scoped Pointwise in
+/-- If the product of `K s K` and `K t K` is contained in `K u K`, then `[K s K] * [K t K]` is a
+multiple of `[K u K]`. -/
+private theorem single_mul_single_of_mul_subset_doubleCoset {u : Δ}
+    (h : doubleCoset (s : G) K K * doubleCoset (t : G) K K ⊆ doubleCoset (u : G) K K) :
+    single R (HeckeCoset.mk K K s) 1 * single R (HeckeCoset.mk K K t) 1 =
+      single R (HeckeCoset.mk K K u) (multiplicity K K K ((HeckeCoset.mk K K s).rep : G)
+        (HeckeCoset.mk K K t).rep (HeckeCoset.mk K K u).rep : R) := by
+  rw [mul_def]
+  refine mul_single_single_eq_single_of_mulMap_eq R _ _ _
+    (HeckeCoset.mulMap_eq_of_mul_subset_doubleCoset ?_)
+  simpa only [HeckeCoset.doubleCoset_rep_mk] using h
+
+open scoped Pointwise in
+/-- If the products of `K s K` and `K t K` in both orders are contained in `K s t K`, the basis
+elements `[K s K]` and `[K t K]` commute. The products need not be exact: both are multiples of
+`[K s t K]`, and the degree shows that the multiplicities agree. -/
+theorem commute_single_of_mul_subset_doubleCoset
+    (hst : doubleCoset (s : G) K K * doubleCoset (t : G) K K ⊆ doubleCoset ((s * t : Δ) : G) K K)
+    (hts : doubleCoset (t : G) K K * doubleCoset (s : G) K K ⊆ doubleCoset ((s * t : Δ) : G) K K) :
+    Commute (single R (HeckeCoset.mk K K s) 1) (single R (HeckeCoset.mk K K t) 1) := by
+  have h₁ := congrArg (LeftCosetModule.deg Δ K ℕ)
+    (single_mul_single_of_mul_subset_doubleCoset ℕ hst)
+  have h₂ := congrArg (LeftCosetModule.deg Δ K ℕ)
+    (single_mul_single_of_mul_subset_doubleCoset ℕ hts)
+  rw [map_mul, _root_.mul_comm, ← map_mul, h₂] at h₁
+  simp only [LeftCosetModule.deg_single, smul_eq_mul, Nat.cast_id] at h₁
+  rw [Commute, SemiconjBy, single_mul_single_of_mul_subset_doubleCoset R hst,
+    single_mul_single_of_mul_subset_doubleCoset R hts,
+    Nat.eq_of_mul_eq_mul_left (HeckeCoset.degree_pos _) h₁]
 
 end HeckeCosetModule
 

@@ -192,6 +192,16 @@ theorem mapSubmonoidRingHom_single [IsHeckeTriple Δ₁ H H] [IsHeckeTriple Δ�
     mapSubmonoidRingHom R hΔ (single R D b) = single R (D.map hΔ le_rfl le_rfl) b :=
   mapSubmonoid_single R hΔ D b
 
+/-- `mapSubmonoidRingHom` keeps the representative `g` of a double coset `HgH`. -/
+-- Not a `simp` lemma: `mapSubmonoidRingHom_single` and `HeckeCoset.map_mk` already rewrite the
+-- left-hand side, with the representative in the form `Submonoid.inclusion hΔ g`.
+theorem mapSubmonoidRingHom_single_mk [IsHeckeTriple Δ₁ H H] [IsHeckeTriple Δ₂ H H]
+    (hΔ : Δ₁ ≤ Δ₂) (g : Δ₁) (b : R) :
+    mapSubmonoidRingHom R hΔ (single R (HeckeCoset.mk H H g) b) =
+      single R (HeckeCoset.mk H H ⟨g, hΔ g.property⟩) b := by
+  rw [mapSubmonoidRingHom_single, HeckeCoset.map_mk]
+  exact congrArg (single R · b) (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion hΔ g))
+
 /-- `mapSubmonoidRingHom` is injective. -/
 theorem mapSubmonoidRingHom_injective [IsHeckeTriple Δ₁ H H] [IsHeckeTriple Δ₂ H H]
     (hΔ : Δ₁ ≤ Δ₂) : Function.Injective (mapSubmonoidRingHom R (H := H) hΔ) :=

@@ -44,8 +44,8 @@ conjugation by `a` maps `K ∩ N` into itself.
   conjugate a given element of `N` into `K ∩ N`, and all of `C ∩ N` if `C` is compact and `K` open.
 * `Subgroup.IsStrictlyPositive.exists_pow_mul_mem_positiveSubmonoid`: if `K` is open and `K ∩ N` is
   compact, a power of a strictly positive element brings `m ∈ M` into the positive elements,
-  provided that conjugation by `φ m` maps `N` into itself and conjugation by `(φ m)⁻¹` maps `N'`
-  into itself.
+  provided that conjugation by `φ m` maps `K ∩ N` into `N` and conjugation by `(φ m)⁻¹` maps
+  `K ∩ N'` into `N'`.
 * `Subgroup.IsStrictlyPositive.comap`: strictly positive elements for preimages of subgroups.
 * `Subgroup.conjModulus_mul_relIndex_eq_one_of_subset_mul`,
   `Subgroup.modulusChar_mul_relIndex_eq_one_of_subset_mul`: for `K ∩ N` compact open in `N`, the
@@ -141,14 +141,14 @@ theorem IsStrictlyPositive.eventually_forall_pow_mul_mul_inv_mem [SeparatelyCont
       fun _ hn ↦ ha.eventually_pow_mul_mul_inv_mem hn.2
 
 /-- **Powers of a strictly positive element move every element into the positive ones.** Let `K` be
-open with `K ∩ N` compact, and let `a` be strictly positive. If conjugation by `φ m` maps `N` into
-itself and conjugation by `(φ m)⁻¹` maps `N'` into itself, then `a ^ k * m` is positive for some
-`k`. For the common Levi subgroup `M` of two opposite parabolic subgroups with unipotent radicals
-`N` and `N'`, this applies to every `m ∈ M`. -/
+open with `K ∩ N` compact, and let `a` be strictly positive. If conjugation by `φ m` maps
+`K ∩ N` into `N` and conjugation by `(φ m)⁻¹` maps `K ∩ N'` into `N'`, then `a ^ k * m` is positive
+for some `k`. For the common Levi subgroup `M` of two opposite parabolic subgroups with unipotent
+radicals `N` and `N'`, this applies to every `m ∈ M`. -/
 theorem IsStrictlyPositive.exists_pow_mul_mem_positiveSubmonoid [SeparatelyContinuousMul G]
     (ha : K.IsStrictlyPositive N N' φ a) (hK : IsOpen (K : Set G))
     (hKN : IsCompact ((K ⊓ N : Subgroup G) : Set G)) {m : M}
-    (hmN : ∀ n ∈ N, φ m * n * (φ m)⁻¹ ∈ N) (hmN' : ∀ n ∈ N', (φ m)⁻¹ * n * φ m ∈ N') :
+    (hmN : ∀ n ∈ K ⊓ N, φ m * n * (φ m)⁻¹ ∈ N) (hmN' : ∀ n ∈ K ⊓ N', (φ m)⁻¹ * n * φ m ∈ N') :
     ∃ k : ℕ, a ^ k * m ∈ K.positiveSubmonoid N N' φ := by
   have hconj (g h : G) : Continuous fun x ↦ g * x * h :=
     (continuous_mul_const h).comp (continuous_const_mul g)
@@ -160,8 +160,8 @@ theorem IsStrictlyPositive.exists_pow_mul_mem_positiveSubmonoid [SeparatelyConti
     (hKN.image (hconj (φ m) (φ m)⁻¹))).and (ha.eventually_forall_inv_pow_mul_mul_mem hU)).exists
   refine ⟨k, mem_positiveSubmonoid_iff.2 ⟨fun n hn ↦ ?_, fun n hn ↦ ?_⟩⟩
   · simpa only [map_mul, map_pow, mul_assoc, mul_inv_rev] using
-      hk _ ⟨Set.mem_image_of_mem _ hn, hmN n hn.2⟩
-  · have h := hmN' _ (inv_pow_mul_mul_mem_of_mem_positiveSubmonoid ha.mem_positiveSubmonoid k hn).2
+      hk _ ⟨Set.mem_image_of_mem _ hn, hmN n hn⟩
+  · have h := hmN' _ (inv_pow_mul_mul_mem_of_mem_positiveSubmonoid ha.mem_positiveSubmonoid k hn)
     simpa only [map_mul, map_pow, mul_assoc, mul_inv_rev] using mem_inf.2 ⟨hk' n hn, h⟩
 
 /-- **Pulling back strictly positive elements.** Let the topology of `G'` be induced by

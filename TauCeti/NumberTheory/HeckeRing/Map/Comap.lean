@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Finsupp.Span
-public import TauCeti.NumberTheory.HeckeRing.One
+public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Basic
 
 /-!
 # Hecke coset modules along a homomorphism, for preimage subgroups
@@ -31,6 +31,8 @@ consists of positive elements and contains `φ⁻¹(H₁)`, `φ(M)` normalizes `
 
 ## Main results
 
+* `HeckeCoset.map_mapComap`, `HeckeCosetModule.mapSubmonoid_mapComap`: compatibility with an
+  enlargement of `Δ'`.
 * `HeckeCosetModule.range_mapComap`: the image of the linear extension is spanned by the double
   cosets `H₁ φ(g) H₂` with `g ∈ Δ`.
 
@@ -70,6 +72,13 @@ theorem mapComap_one (hΔ : Δ.map φ ≤ Δ') :
     mapComap hΔ H H (1 : HeckeCoset Δ (H.comap φ) (H.comap φ)) = 1 := by
   rw [mapComap, mapHom_one, map_one]
 
+/-- Enlarging the submonoid `Δ'` after `mapComap` gives `mapComap` for the larger submonoid. -/
+@[simp]
+theorem map_mapComap {Δ'' : Submonoid G} (hΔ : Δ.map φ ≤ Δ') (h : Δ' ≤ Δ'')
+    (D : HeckeCoset Δ (H₁.comap φ) (H₂.comap φ)) :
+    (mapComap hΔ H₁ H₂ D).map h le_rfl le_rfl = mapComap (hΔ.trans h) H₁ H₂ D := by
+  rw [mapComap, map_map, mapComap]
+
 /-- The chosen representative of the image of `D` lies in the double coset of the image of the
 chosen representative of `D`. -/
 theorem rep_mapComap_mem_doubleCoset (hΔ : Δ.map φ ≤ Δ')
@@ -96,6 +105,17 @@ noncomputable def mapComap (hΔ : Δ.map φ ≤ Δ') (H₁ H₂ : Subgroup G) :
 theorem mapComap_single (hΔ : Δ.map φ ≤ Δ') (D : HeckeCoset Δ (H₁.comap φ) (H₂.comap φ)) (r : R) :
     mapComap R hΔ H₁ H₂ (single R D r) = single R (HeckeCoset.mapComap hΔ H₁ H₂ D) r :=
   mapDomain_single R _ D r
+
+/-- Enlarging the submonoid `Δ'` after `mapComap` gives `mapComap` for the larger submonoid. -/
+@[simp]
+theorem mapSubmonoid_mapComap {Δ'' : Submonoid G} (hΔ : Δ.map φ ≤ Δ') (h : Δ' ≤ Δ'')
+    (x : HeckeCosetModule Δ (H₁.comap φ) (H₂.comap φ) R) :
+    mapSubmonoid R h (mapComap R hΔ H₁ H₂ x) = mapComap R (hΔ.trans h) H₁ H₂ x := by
+  induction x using induction_linear with
+  | h0 => simp only [map_zero]
+  | hadd x y hx hy => simp only [map_add, hx, hy]
+  | hsingle D r =>
+    rw [mapComap_single, mapSubmonoid_single, HeckeCoset.map_mapComap, mapComap_single]
 
 /-- `mapComap` preserves the identity. -/
 @[simp]
