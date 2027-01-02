@@ -306,4 +306,30 @@ theorem cast_T_smul_murphyCellModuleVector_of_rowIndex_gt {u : RowStandardTablea
   simp [-coe_youngPermutationModuleBasis, murphyCellModuleVector_def,
     youngPermutationModuleToMurphyCellModule_apply, map_add, map_smul]
 
+open StandardYoungTableau OrderDual in
+/-- When exchanging consecutive labels raises a tableau, the corresponding generator sends
+the raised Murphy basis vector back to the original one. -/
+theorem col_cellRep_murphyCellularBasis_T_swap
+    (p : (n.Partition)ᵒᵈ) (s : StandardYoungTableau (ofPartition (ofDual p)))
+    (k : ℕ) (hk : k + 1 < (ofPartition (ofDual p)).card) {h}
+    (hs : s < s.swap k hk h) :
+    ((murphyCellularBasis q n).cellRep p
+      (T q ⟨k, by rw [card_ofPartition] at hk; omega⟩)).col (s.swap k hk h) = Pi.single s 1 := by
+  let i : Fin ((ofPartition (ofDual p)).card - 1) := ⟨k, by omega⟩
+  rw [lt_swap_iff] at hs
+  have hi : strand i = ⟨k, by omega⟩ := Fin.ext (by simp [i])
+  have hi' : strandSucc i = ⟨k + 1, hk⟩ := Fin.ext (by simp [i])
+  have hrow : rowIndex (s.swap k hk h).toRowStandard.toTableau (strand i) <
+      rowIndex (s.swap k hk h).toRowStandard.toTableau (strandSucc i) := by
+    simpa only [toRowStandard_toTableau, toTableau_swap, rowIndex_relabel, Equiv.swap_inv,
+      hi, hi', Equiv.swap_apply_left, Equiv.swap_apply_right] using hs
+  have hact := cast_T_smul_murphyCellModuleVector_of_rowIndex_lt q (ofDual p) hrow
+  rw [cast_T, murphyCellModuleVector_toRowStandard] at hact
+  simp only [toRowStandard_swap, transposition_eq_swap, hi, hi', smul_smul,
+    Equiv.swap_mul_self, one_smul, murphyCellModuleVector_toRowStandard] at hact
+  let c := murphyCellularBasis q n
+  rw [← Matrix.mulVec_single_one, ← c.cellModuleEquiv_cellBasis p (s.swap k hk h),
+    ← c.cellModuleEquiv_cellBasis p s, ← CellularBasis.cellModuleEquiv_smul]
+  exact congrArg (c.cellModuleEquiv p) hact
+
 end TauCeti.TypeAHeckeAlgebra

@@ -218,39 +218,6 @@ theorem cellForm_murphyCellularBasis_ones_ne_zero [Nontrivial R] :
     (murphyCellularBasis (R := R) q n).cellForm (toDual (Nat.Partition.ones n)) ≠ 0 :=
   cellForm_murphyCellularBasis_ne_zero q n _ (by simp [Nat.Partition.ones_parts])
 
-open YoungTableau StandardYoungTableau in
-/-- When exchanging consecutive labels raises a tableau, the corresponding generator sends
-the raised Murphy basis vector back to the original one. -/
-theorem col_cellRep_murphyCellularBasis_T_swap {n : ℕ}
-    (p : (n.Partition)ᵒᵈ) (s : StandardYoungTableau (ofPartition (ofDual p)))
-    (k : ℕ) (hk : k + 1 < (ofPartition (ofDual p)).card) {h}
-    (hs : s < s.swap k hk h) :
-    ((murphyCellularBasis q n).cellRep p
-      (T q ⟨k, by rw [card_ofPartition] at hk; omega⟩)).col (s.swap k hk h) = Pi.single s 1 := by
-  let i : Fin ((ofPartition (ofDual p)).card - 1) := ⟨k, by omega⟩
-  rw [lt_swap_iff] at hs
-  have hi : BraidGroup.strand i = ⟨k, by omega⟩ := Fin.ext (by simp [i])
-  have hi' : BraidGroup.strandSucc i = ⟨k + 1, hk⟩ := Fin.ext (by simp [i])
-  have hrow : rowIndex (s.swap k hk h).toRowStandard.toTableau (BraidGroup.strand i) <
-      rowIndex (s.swap k hk h).toRowStandard.toTableau (BraidGroup.strandSucc i) := by
-    simpa only [toRowStandard_toTableau, toTableau_swap, rowIndex_relabel, Equiv.swap_inv,
-      hi, hi', Equiv.swap_apply_left, Equiv.swap_apply_right] using hs
-  have he := T_mul_murphyElement_of_rowIndex_lt q hrow (s.swap k hk h).toRowStandard
-  rw [toRowStandard_swap, BraidGroup.transposition_eq_swap, hi,
-    hi', smul_smul, Equiv.swap_mul_self, one_smul] at he
-  have ha := congrArg (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q)
-    (card_ofPartition (ofDual p))) he
-  rw [map_mul, cast_T] at ha
-  simp only [i, Fin.cast_mk] at ha
-  have hb : T q (n := n) ⟨k, by rw [card_ofPartition] at hk; omega⟩ *
-      (murphyCellularBasis q n).basis ⟨p, s.swap k hk h, s.swap k hk h⟩ =
-      (murphyCellularBasis q n).basis ⟨p, s, s.swap k hk h⟩ := by
-    simpa only [murphyCellularBasis_basis, murphyFamily_apply, toRowStandard_swap] using ha
-  funext u
-  rw [Matrix.col_apply, CellularBasis.cellRep_apply]
-  rw [hb, Module.Basis.repr_self]
-  simp [Finsupp.single_apply, Pi.single_apply, eq_comm]
-
 /-- The Specht module of the one-row partition `(n)` has a single standard tableau. -/
 private theorem subsingleton_standardYoungTableau_indiscrete :
     Subsingleton (StandardYoungTableau

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.BaseChange
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Seminormal
 import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Reverse
 import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Polynomial
+import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.PermutationModule
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.LinearAlgebra.Matrix.Triangular.Diagonalization
 
