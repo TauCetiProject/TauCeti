@@ -20,6 +20,9 @@ The scalar product has a simple pole at one. For the determinant product,
 `TauCeti.tendsto_finsum_mul_log_div_of_hasProd_inv_prod_one_sub`. This yields a character
 asymptotic for arbitrary index sets. For sequences in norm order with bounded multiplicities,
 dividing by the scalar counting asymptotic gives prefix averages tending to `c`.
+
+On `Re s > 1` the determinant product needs no hypothesis beyond the scalar one: it converges to
+a function analytic and nonvanishing there (`ContRepresentation.exists_analyticOnNhd_hasProd_det`).
 -/
 
 public section
@@ -55,6 +58,23 @@ theorem tendsto_finsum_character_mul_log_div_of_hasProd_det (π : ContRepresenta
     (fun i j ↦ (hα i j).le) hM₀ hM₀0 hprod₀ hM hM0 ?_
   intro s hs
   simpa only [hdet] using hprod s hs
+
+/-- Suppose the scalar Euler product over positive integers `N i` equals `(s - 1)⁻¹ M₀(s)` on
+`Re s > 1`, with `M₀` nonvanishing on `Re s ≥ 1`. For a unitary representation, the determinant
+Euler product `∏ᵢ det(1 - N i ^ (-s) π(x i))⁻¹` then converges on `Re s > 1` to a function
+analytic and nonvanishing there. -/
+theorem exists_analyticOnNhd_hasProd_det (π : ContRepresentation ℂ G V) (hπ : Continuous π)
+    (hu : π.IsUnitary) {I : Type*} {x : I → G} {N : I → ℕ} (hN : ∀ i, N i ≠ 0)
+    {M₀ : ℂ → ℂ} (hM₀0 : ∀ s : ℂ, 1 ≤ s.re → M₀ s ≠ 0)
+    (hprod₀ : ∀ s : ℂ, 1 < s.re →
+      HasProd (fun i ↦ (1 - (N i : ℂ) ^ (-s))⁻¹) ((s - 1)⁻¹ * M₀ s)) :
+    ∃ P : ℂ → ℂ, AnalyticOnNhd ℂ P {s | 1 < s.re} ∧ (∀ s, P s ≠ 0) ∧ ∀ s : ℂ, 1 < s.re →
+      HasProd (fun i ↦ (LinearMap.det (1 - (N i : ℂ) ^ (-s) • (π (x i) : V →ₗ[ℂ] V)))⁻¹)
+        (P s) := by
+  choose α hα _ hdet using fun i ↦ π.exists_character_eq_sum_and_det_eq_prod hπ hu (x i)
+  simp_rw [hdet]
+  exact TauCeti.exists_analyticOnNhd_hasProd_inv_prod_one_sub hN (fun i j ↦ (hα i j).le) hM₀0
+    hprod₀
 
 end ContRepresentation
 

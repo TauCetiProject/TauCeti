@@ -52,6 +52,11 @@ objects that description involves and records their elementary theory.
   intermediate number field has prime norm exactly when `𝔭` does and their norms agree.
 * `TauCeti.card_filter_rationalPrimeBelow_le_finrank`: at most `[K : ℚ]` height-one primes have
   a given rational prime below them.
+* `TauCeti.card_filter_absNorm_eq_le_finrank`: at most `[K : ℚ]` height-one primes have a given
+  absolute norm, since the norm determines the rational prime below
+  (`TauCeti.rationalPrimeBelow_eq_minFac_absNorm`). Hence along an enumeration of primes by
+  nondecreasing norm the norm increases within every `[K : ℚ]` steps
+  (`TauCeti.absNorm_lt_absNorm_add_finrank`).
 * `IsDedekindDomain.HeightOneSpectrum.encard_setOf_under_eq_le_finrank`: at most `[E : K]`
   height-one primes of `E` contract to a given height-one prime of an intermediate number field
   `K`.
@@ -237,6 +242,41 @@ theorem card_filter_rationalPrimeBelow_le_finrank (F : Finset (HeightOneSpectrum
     (fun 𝔮 _ 𝔮' _ h ↦ HeightOneSpectrum.ext h))
     (NumberField.card_primesOverFinset_le_finrank (K := K) (p := Ideal.span {(m : ℤ)}))
   exact (IsDedekindDomain.mem_primesOverFinset_iff hne (𝓞 K)).mpr ⟨𝔮.isPrime, ⟨(key 𝔮 h𝔮).symm⟩⟩
+
+/-- The rational prime below a height-one prime is the least prime factor of its absolute norm. -/
+theorem rationalPrimeBelow_eq_minFac_absNorm (𝔭 : HeightOneSpectrum (𝓞 K)) :
+    rationalPrimeBelow 𝔭 = (Ideal.absNorm 𝔭.asIdeal).minFac := by
+  rw [absNorm_eq_rationalPrimeBelow_pow, Nat.pow_minFac (Ideal.inertiaDeg_pos 𝔭.asIdeal ℤ).ne',
+    (prime_rationalPrimeBelow 𝔭).minFac_eq]
+
+/-- In any finite set of height-one primes of `𝓞 K`, at most `[K : ℚ]` have a given absolute
+norm. -/
+theorem card_filter_absNorm_eq_le_finrank (F : Finset (HeightOneSpectrum (𝓞 K))) (n : ℕ) :
+    (F.filter fun 𝔭 ↦ Ideal.absNorm 𝔭.asIdeal = n).card ≤ Module.finrank ℚ K := by
+  refine le_trans (Finset.card_le_card fun 𝔭 h𝔭 ↦ ?_)
+    (card_filter_rationalPrimeBelow_le_finrank F n.minFac)
+  rw [Finset.mem_filter] at h𝔭 ⊢
+  exact ⟨h𝔭.1, h𝔭.2 ▸ rationalPrimeBelow_eq_minFac_absNorm 𝔭⟩
+
+/-- Along an injective sequence of height-one primes of `𝓞 K` with nondecreasing absolute norms,
+the norm strictly increases over every `[K : ℚ]` steps: at most `[K : ℚ]` primes share a norm. -/
+theorem absNorm_lt_absNorm_add_finrank {e : ℕ → HeightOneSpectrum (𝓞 K)}
+    (he : Function.Injective e) (hmono : Monotone fun i ↦ Ideal.absNorm (e i).asIdeal) (i : ℕ) :
+    Ideal.absNorm (e i).asIdeal < Ideal.absNorm (e (i + Module.finrank ℚ K)).asIdeal := by
+  classical
+  by_contra! h
+  let T := (Finset.range (Module.finrank ℚ K + 1)).image fun j ↦ e (i + j)
+  have hT : T.card = Module.finrank ℚ K + 1 :=
+    (Finset.card_image_of_injective _ (he.comp (add_right_injective i))).trans
+      (Finset.card_range _)
+  have hsub : T ⊆ T.filter fun 𝔭 ↦ Ideal.absNorm 𝔭.asIdeal = Ideal.absNorm (e i).asIdeal := by
+    intro 𝔭 h𝔭
+    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp h𝔭
+    have hj := Finset.mem_range.mp hj
+    exact Finset.mem_filter.mpr ⟨h𝔭, le_antisymm
+      ((hmono (by omega : i + j ≤ i + Module.finrank ℚ K)).trans h) (hmono (by omega))⟩
+  have := (Finset.card_le_card hsub).trans (card_filter_absNorm_eq_le_finrank T _)
+  omega
 
 /-- At most `[E : K]` height-one primes of `E` contract to a given height-one prime of `K`. -/
 theorem _root_.IsDedekindDomain.HeightOneSpectrum.encard_setOf_under_eq_le_finrank
