@@ -817,6 +817,18 @@ theorem ofNat_injective : Function.Injective (ofNat hB hI) := by
   let := linearOrder hB hI
   exact (ofNat_strictMono hB hI).injective
 
+/-- `ofNat n` is positive in `CodedRat N` iff `0 < n` in the model. -/
+@[simp] theorem ofNat_pos {n : N} :
+    letI := field hB hI
+    letI := linearOrder hB hI
+    0 < ofNat hB hI n ↔ L2.lt L2.zero n := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let := field hB hI
+  let := linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  rw [← ofNat_zero hB hI, (ofNat_strictMono hB hI).lt_iff_lt, ← L2.lt_iff, ← L2.zero_eq]
+
 /-- Every canonical rational representative equals `ofInt (a - b) / ofNat d`. -/
 theorem mkRep_eq_ofInt_div (a b d : N) (hd : L2.lt L2.zero d) :
     letI := field hB hI
@@ -847,22 +859,15 @@ theorem exists_inv_le_of_pos {x : CodedRat N}
   let := CodedInt.commRing hB hI
   let := CodedInt.linearOrder hB hI
   obtain ⟨a, b, d, hd, rfl⟩ := exists_eq_mkRep hB hI x
-  rw [zero_eq hB hI, ← mkRep_zero hB hI, lt_iff hB hI, lt_mkRep_iff hB hI, ratLt_def] at hx
-  simp only [L2.zero_mul hB hI, L2.mul_one hB hI, L2.add_zero hB, L2.zero_add hB hI] at hx
+  have hnum : (1 : CodedInt N) ≤ CodedInt.mkPair hB hI a b := by
+    simpa only [_root_.zero_add] using
+      (CodedInt.add_one_le_iff hB hI).mpr ((zero_lt_mkRep_iff_codedInt hB hI hd).mp hx)
   have h1 : (1 : CodedRat N) ≤ ofInt hB hI (CodedInt.mkPair hB hI a b) := by
-    rw [← ofInt_one hB hI, CodedInt.one_eq hB hI, ← CodedInt.mkPair_one_zero hB hI,
-      (ofInt_strictMono hB hI).le_iff_le, CodedInt.le_mkPair_iff hB hI, intLe_def,
-      L2.add_zero hB, L2.add_comm hB hI L2.one b]
-    exact (L2.add_one_le_iff hB hI).mpr hx
-  have hd_pos : (0 : CodedRat N) < ofNat hB hI d := by
-    let := L2.commSemiring hB hI
-    let := L2.linearOrder hB hI
-    let : CompatibleArith N := compatibleArithOfStructure
-    rw [← ofNat_zero hB hI]
-    exact ofNat_strictMono hB hI hd
+    rw [← ofInt_one hB hI]
+    exact (ofInt_strictMono hB hI).monotone hnum
   refine ⟨d, hd, ?_⟩
   rw [mkRep_eq_ofInt_div hB hI a b d hd, ← one_div]
-  exact div_le_div_of_nonneg_right h1 hd_pos.le
+  exact div_le_div_of_nonneg_right h1 ((ofNat_pos hB hI).mpr hd).le
 
 end Basic
 

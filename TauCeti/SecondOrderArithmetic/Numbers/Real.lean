@@ -7,6 +7,8 @@ module
 
 public import TauCeti.SecondOrderArithmetic.Numbers.PowTwo
 public import TauCeti.SecondOrderArithmetic.Numbers.Rat.Field
+import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Order.Antisymmetrization
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -45,7 +47,7 @@ universe w
 
 namespace TauCeti.SecondOrderArithmetic.L2
 
-open TauCeti.SecondOrder FirstOrder.Language
+open TauCeti.SecondOrder
 open scoped FirstOrder TauCeti.SecondOrder
 
 section Reals
@@ -91,28 +93,6 @@ private theorem exists_ratRep_codedRat (q : CodedRat N) :
   obtain ⟨a, b, d, hrep, -⟩ := (isCodedRat_def q.val).mp q.isCodedRat
   exact ⟨a, b, d, hrep⟩
 
-private theorem ofNat_pos_of_lt (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {x : N} (hx : lt zero x) :
-    letI := CodedRat.field hB hI
-    letI := CodedRat.linearOrder hB hI
-    (0 : CodedRat N) < CodedRat.ofNat hB hI x := by
-  let := CodedRat.field hB hI
-  let := CodedRat.linearOrder hB hI
-  let := commSemiring hB hI
-  let := linearOrder hB hI
-  let : CompatibleArith N := compatibleArithOfStructure
-  rw [← CodedRat.ofNat_zero hB hI]
-  exact CodedRat.ofNat_strictMono hB hI hx
-
-private theorem ofNat_one_eq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) :
-    letI := CodedRat.field hB hI
-    CodedRat.ofNat hB hI one = (1 : CodedRat N) := by
-  let := CodedRat.field hB hI
-  let := commSemiring hB hI
-  let := linearOrder hB hI
-  let : CompatibleArith N := compatibleArithOfStructure
-  rw [one_eq (M := N), CodedRat.ofNat_one hB hI]
-
 private theorem ofNat_two_eq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) :
     letI := CodedRat.field hB hI
     CodedRat.ofNat hB hI (add one one) = (2 : CodedRat N) := by
@@ -122,18 +102,6 @@ private theorem ofNat_two_eq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) 
   let : CompatibleArith N := compatibleArithOfStructure
   rw [add_eq, CodedRat.ofNat_add hB hI, one_eq (M := N), CodedRat.ofNat_one hB hI]
   ring
-
-private theorem ofInt_mkPair_eq_sub (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (a b : N) :
-    letI := CodedRat.field hB hI
-    CodedRat.ofInt hB hI (CodedInt.mkPair hB hI a b) =
-      CodedRat.ofNat hB hI a - CodedRat.ofNat hB hI b := by
-  let := CodedRat.field hB hI
-  let := CodedInt.commRing hB hI
-  have h1 : CodedInt.mkPair hB hI a b = CodedInt.ofNat hB hI a + -CodedInt.ofNat hB hI b := by
-    simp [CodedInt.ofNat_eq_mkPair, CodedInt.neg_eq, CodedInt.neg_mkPair,
-      CodedInt.add_eq, CodedInt.add_mkPair, add_zero hB, zero_add hB hI]
-  rw [h1, CodedRat.ofInt_add hB hI, CodedRat.ofInt_neg hB hI, CodedRat.ofInt_ofNat hB hI,
-    CodedRat.ofInt_ofNat hB hI, sub_eq_add_neg]
 
 private theorem le_div_ofNat_iff_of_ratRep (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     {q₁ q₂ : CodedRat N} {a₁ b₁ d₁ a₂ b₂ d₂ c m : N}
@@ -145,44 +113,19 @@ private theorem le_div_ofNat_iff_of_ratRep (hB : M ⊨ basicAxioms) (hI : M ⊨ 
       q₁ - q₂ ≤ CodedRat.ofNat hB hI c / CodedRat.ofNat hB hI m := by
   let := CodedRat.field hB hI
   let := CodedRat.linearOrder hB hI
-  have := CodedRat.isStrictOrderedRing hB hI
-  let := commSemiring hB hI
-  let := linearOrder hB hI
-  let : CompatibleArith N := compatibleArithOfStructure
-  have hd₁ : lt zero d₁ := ((ratRep_def _ _ _ _).mp h₁).2
-  have hd₂ : lt zero d₂ := ((ratRep_def _ _ _ _).mp h₂).2
-  have hrep : ∀ {q : CodedRat N} {a b d : N}, RatRep q.val a b d →
-      q = (CodedRat.ofNat hB hI a - CodedRat.ofNat hB hI b) / CodedRat.ofNat hB hI d := fun h => by
-    rw [← CodedRat.mkRep_eq_of_ratRep hB hI h, CodedRat.mkRep_eq_ofInt_div hB hI,
-      ofInt_mkPair_eq_sub hB hI]
-  have hle := (le_iff (mul m (add (mul a₁ d₂) (mul b₂ d₁)))
-      (add (mul m (add (mul a₂ d₁) (mul b₁ d₂))) (mul (mul d₁ d₂) c))).trans
-    (CodedRat.ofNat_strictMono hB hI).le_iff_le.symm
-  rw [hle]
-  simp only [add_eq, mul_eq, CodedRat.ofNat_add hB hI, CodedRat.ofNat_mul hB hI]
-  rw [hrep h₁, hrep h₂]
-  have h1 := (ofNat_pos_of_lt hB hI hd₁).ne'
-  have h2 := (ofNat_pos_of_lt hB hI hd₂).ne'
-  have h3 := (ofNat_pos_of_lt hB hI hm).ne'
-  have hposD : (0 : CodedRat N) <
-      CodedRat.ofNat hB hI m * CodedRat.ofNat hB hI d₁ * CodedRat.ofNat hB hI d₂ :=
-    mul_pos (mul_pos (ofNat_pos_of_lt hB hI hm) (ofNat_pos_of_lt hB hI hd₁))
-      (ofNat_pos_of_lt hB hI hd₂)
-  conv_rhs => rw [← mul_le_mul_iff_right₀ hposD]
-  have hL : CodedRat.ofNat hB hI m * CodedRat.ofNat hB hI d₁ * CodedRat.ofNat hB hI d₂ *
-      ((CodedRat.ofNat hB hI a₁ - CodedRat.ofNat hB hI b₁) / CodedRat.ofNat hB hI d₁ -
-        (CodedRat.ofNat hB hI a₂ - CodedRat.ofNat hB hI b₂) / CodedRat.ofNat hB hI d₂) =
-      CodedRat.ofNat hB hI m *
-        (CodedRat.ofNat hB hI a₁ * CodedRat.ofNat hB hI d₂ +
-          CodedRat.ofNat hB hI b₂ * CodedRat.ofNat hB hI d₁) -
-      CodedRat.ofNat hB hI m *
-        (CodedRat.ofNat hB hI a₂ * CodedRat.ofNat hB hI d₁ +
-          CodedRat.ofNat hB hI b₁ * CodedRat.ofNat hB hI d₂) := by field_simp; ring
-  have hR : CodedRat.ofNat hB hI m * CodedRat.ofNat hB hI d₁ * CodedRat.ofNat hB hI d₂ *
-      (CodedRat.ofNat hB hI c / CodedRat.ofNat hB hI m) =
-      CodedRat.ofNat hB hI d₁ * CodedRat.ofNat hB hI d₂ * CodedRat.ofNat hB hI c := by field_simp
-  rw [hL, hR, sub_le_iff_le_add]
-  exact iff_of_eq (congrArg _ (_root_.add_comm _ _))
+  have hbound : CodedRat.ofNat hB hI c / CodedRat.ofNat hB hI m =
+      CodedRat.mkRep hB hI c zero m hm := by
+    rw [CodedRat.mkRep_eq_ofInt_div hB hI, ← CodedInt.ofNat_eq_mkPair hB hI,
+      CodedRat.ofInt_ofNat hB hI]
+  rw [← CodedRat.mkRep_eq_of_ratRep hB hI h₁, ← CodedRat.mkRep_eq_of_ratRep hB hI h₂, hbound,
+    sub_eq_add_neg, CodedRat.neg_eq hB hI, CodedRat.neg_mkRep hB hI,
+    CodedRat.add_eq hB hI, CodedRat.add_mkRep hB hI, CodedRat.le_mkRep_iff hB hI, ratLe_def,
+    zero_mul hB hI, add_zero hB,
+    mul_comm hB hI (add (mul a₁ d₂) (mul b₂ d₁)) m,
+    mul_comm hB hI c (mul d₁ d₂),
+    mul_comm hB hI (add (mul b₁ d₂) (mul a₂ d₁)) m,
+    add_comm hB hI (mul b₁ d₂) (mul a₂ d₁),
+    add_comm hB hI (mul (mul d₁ d₂) c) (mul m (add (mul a₂ d₁) (mul b₁ d₂)))]
 
 private theorem ratDist_le_div_ofNat_iff_codedRat (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (q₁ q₂ : CodedRat N) {c m : N} (hm : lt zero m) :
@@ -246,7 +189,9 @@ theorem ratDistLeInv_iff_codedRat (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kIn
     RatDistLeInv q₁.val q₂.val p ↔ |q₁ - q₂| ≤ (CodedRat.ofNat hB hI p)⁻¹ := by
   let := CodedRat.field hB hI
   let := CodedRat.linearOrder hB hI
-  simpa only [ratDistLeInv_def, mul_one hB hI, ofNat_one_eq hB hI, one_div] using
+  let := commSemiring hB hI
+  have h1 : CodedRat.ofNat hB hI one = 1 := CodedRat.ofNat_one hB hI
+  simpa only [ratDistLeInv_def, mul_one hB hI, h1, one_div] using
     ratDist_le_div_ofNat_iff_codedRat hB hI q₁ q₂ (c := one) hp
 
 /-- If a coded rational is bounded above by `c / 2^k` for all `k ≥ k₀`, then it is nonpositive. -/
@@ -265,8 +210,8 @@ theorem le_zero_of_forall_le_div_powTwo (hB : M ⊨ basicAxioms) (hI : M ⊨ sig
   obtain ⟨pk, hpk⟩ := hpow k
   have hbound : (CodedRat.ofNat hB hI d)⁻¹ ≤ CodedRat.ofNat hB hI c / CodedRat.ofNat hB hI pk :=
     hdr.trans (hr k pk (le_add_right hB hI k₀ _) hpk)
-  have hd_pos := ofNat_pos_of_lt hB hI hd
-  have hpk_pos := ofNat_pos_of_lt hB hI (isPowTwo_pos hB hI hpk)
+  have hd_pos := (CodedRat.ofNat_pos hB hI).mpr hd
+  have hpk_pos := (CodedRat.ofNat_pos hB hI).mpr (isPowTwo_pos hB hI hpk)
   rw [← one_div, div_le_div_iff₀ hd_pos hpk_pos, _root_.one_mul] at hbound
   have hcd_lt : lt (mul c d) pk :=
     lt_of_le_of_lt hB hI (le_add_left hB hI k₀ (mul c d)) (hpk.lt hB hI)
@@ -286,21 +231,19 @@ def realRatSet (q : N) : Set N :=
     u ∈ realRatSet q ↔ ∃ k : N, u = pair k q :=
   (Iff.rfl)
 
+private theorem coe_graph_isCodedFun_const (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    (hCA : M ⊨ sigma0kCA 0) (q : N) :
+    ((Model.isCodedFun_const hB hI hCA (codedUniv hCA) q).graph : Set N) = realRatSet q :=
+  Set.ext fun u => by
+    rw [SetLike.mem_coe, Model.IsCodedFun.mem_graph, mem_realRatSet_iff]
+    simp only [mem_codedUniv, true_and]
+
 /-- Every constant rational sequence set belongs to any model of `basicAxioms`, `Σ⁰₀` induction,
 and `Σ⁰₀` comprehension. -/
 theorem realRatSet_mem_sets (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (hCA : M ⊨ sigma0kCA 0)
-    (q : N) : realRatSet q ∈ M.sets := by
-  let φ : BareFormula L2 2 0 := exLtN (&1 + 1) (&1 =' pairTerm (&2) (&0))
-  obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ).mp
-    (models_sigma0kCA_iff.mp hCA 1 0 φ (.of_isSigma00 (by simp [φ]))) ![q] Fin.elim0
-  have hEq : (X : Set N) = realRatSet q := Set.ext fun u => by
-    rw [SetLike.mem_coe, hX u, mem_realRatSet_iff]
-    simp only [φ, BareFormula.Realize, realize_exLtN, BoundedFormula.realize_equal,
-      realize_pairTerm, realize_add, realize_one, Term.realize_var, Function.comp_apply,
-      Sum.elim_inr]
-    exact ⟨fun ⟨k, _, hk⟩ => ⟨k, hk⟩,
-      fun ⟨k, hk⟩ => ⟨k, (lt_add_one_iff hB).mpr (hk ▸ left_le_pair hB hI k q), hk⟩⟩
-  exact hEq ▸ X.coe_mem_sets
+    (q : N) : realRatSet q ∈ M.sets :=
+  coe_graph_isCodedFun_const hB hI hCA q ▸
+    (Model.isCodedFun_const hB hI hCA (codedUniv hCA) q).graph.coe_mem_sets
 
 end Reals
 
@@ -516,8 +459,8 @@ theorem distLeInv_iff_approx (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) 
       (L2.CodedRat.ofNat hB hI (L2.add pm (L2.add p p)) /
         L2.CodedRat.ofNat hB hI (L2.mul p pm) =
         (L2.CodedRat.ofNat hB hI p)⁻¹ + 2 / L2.CodedRat.ofNat hB hI pm) := fun m pm hpm => by
-    have hp_ne := (L2.ofNat_pos_of_lt hB hI hp).ne'
-    have hpm_ne := (L2.ofNat_pos_of_lt hB hI (L2.isPowTwo_pos hB hI hpm)).ne'
+    have hp_ne := ((L2.CodedRat.ofNat_pos hB hI).mpr hp).ne'
+    have hpm_ne := ((L2.CodedRat.ofNat_pos hB hI).mpr (L2.isPowTwo_pos hB hI hpm)).ne'
     simp only [L2.add_eq, L2.mul_eq, L2.CodedRat.ofNat_add hB hI, L2.CodedRat.ofNat_mul hB hI]
     field_simp; ring
   have hscale : ∀ m pm : N, L2.IsPowTwo m pm → L2.lt L2.zero (L2.mul p pm) := fun m pm hpm => by
@@ -553,7 +496,7 @@ theorem distLeInv_of_eq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     rw [distLeInv_iff_approx hB hI x y hp_pos]
     intro m pm hpm
     exact ((eq_iff_approx hB hI x y).mp h m pm hpm).trans
-      (le_add_of_nonneg_left (inv_nonneg.mpr (L2.ofNat_pos_of_lt hB hI hp_pos).le))
+      (le_add_of_nonneg_left (inv_nonneg.mpr ((L2.CodedRat.ofNat_pos hB hI).mpr hp_pos).le))
 
 /-- Two coded reals are equivalent iff `x.DistLeInv y p` holds for every positive `p`. -/
 theorem eq_iff_forall_distLeInv (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
@@ -564,17 +507,10 @@ theorem eq_iff_forall_distLeInv (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 
   have := L2.CodedRat.isStrictOrderedRing hB hI
   refine ⟨fun h p _ => distLeInv_of_eq hB hI h p, fun h => (eq_iff_approx hB hI x y).mpr ?_⟩
   intro m pm hpm
-  by_contra hlt
-  have hr : (0 : L2.CodedRat N) <
-      |x.approx m - y.approx m| - 2 / L2.CodedRat.ofNat hB hI pm := sub_pos.mpr (lt_of_not_ge hlt)
-  obtain ⟨d, hd, hdr⟩ := L2.CodedRat.exists_inv_le_of_pos hB hI hr
-  let p := L2.add d L2.one
-  have hp_pos : L2.lt L2.zero p := L2.lt_trans hB hI hd (L2.lt_add_one hB d)
-  have hdp : (L2.CodedRat.ofNat hB hI p)⁻¹ < (L2.CodedRat.ofNat hB hI d)⁻¹ :=
-    inv_strictAnti₀ (L2.ofNat_pos_of_lt hB hI hd)
-      (L2.CodedRat.ofNat_strictMono hB hI (L2.lt_add_one hB d))
-  have hbd := (distLeInv_iff_approx hB hI x y hp_pos).mp (h p hp_pos) m pm hpm
-  linarith [hdp.trans_le hdr]
+  refine le_of_forall_sub_le fun ε hε => ?_
+  obtain ⟨d, hd, hdε⟩ := L2.CodedRat.exists_inv_le_of_pos hB hI hε
+  have hbd := (distLeInv_iff_approx hB hI x y hd).mp (h d hd) m pm hpm
+  linarith
 
 /-- Reflexivity of `≤` on coded reals. -/
 theorem le_refl (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (x : CodedReal M) : x ≤ x := by
@@ -582,7 +518,7 @@ theorem le_refl (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (x : CodedRea
   let := L2.CodedRat.linearOrder hB hI
   have := L2.CodedRat.isStrictOrderedRing hB hI
   refine (le_iff_approx hB hI x x).mpr fun k pk hpk => ?_
-  have hpk_pos := L2.ofNat_pos_of_lt hB hI (L2.isPowTwo_pos hB hI hpk)
+  have hpk_pos := (L2.CodedRat.ofNat_pos hB hI).mpr (L2.isPowTwo_pos hB hI hpk)
   rw [sub_self]
   exact div_nonneg zero_le_two hpk_pos.le
 
@@ -665,30 +601,33 @@ theorem eq_refl (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (x : CodedRea
 theorem eq_trans (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (hpow : ∀ k : N, ∃ p : N, L2.IsPowTwo k p) {x y z : CodedReal M}
     (hxy : x.Eq y) (hyz : y.Eq z) : x.Eq z := by
-  obtain ⟨h1, h2⟩ := (eq_iff_le_and_le x y).mp hxy
-  obtain ⟨h3, h4⟩ := (eq_iff_le_and_le y z).mp hyz
+  let := preorder hB hI hpow
   exact (eq_iff_le_and_le x z).mpr
-    ⟨le_trans hB hI hpow h1 h3, le_trans hB hI hpow h4 h2⟩
+    (AntisymmRel.trans (r := (· ≤ ·)) ((eq_iff_le_and_le x y).mp hxy)
+      ((eq_iff_le_and_le y z).mp hyz))
 
 /-- Real equivalence `CodedReal.Eq` is an equivalence relation [S, II.4.4]. -/
 theorem equivalence_eq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    (hpow : ∀ k : N, ∃ p : N, L2.IsPowTwo k p) : Equivalence (CodedReal.Eq (M := M)) :=
-  ⟨eq_refl hB hI, fun h => eq_symm h, fun h₁ h₂ => eq_trans hB hI hpow h₁ h₂⟩
+    (hpow : ∀ k : N, ∃ p : N, L2.IsPowTwo k p) : Equivalence (CodedReal.Eq (M := M)) := by
+  let := preorder hB hI hpow
+  have hEq : (CodedReal.Eq (M := M)) = AntisymmRel (· ≤ ·) :=
+    funext₂ fun x y => propext (eq_iff_le_and_le x y)
+  rw [hEq]
+  exact (AntisymmRel.setoid (CodedReal M) (· ≤ ·)).iseqv
 
 /-- `≤` on coded reals respects `CodedReal.Eq` in both arguments. -/
 theorem le_congr (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (hpow : ∀ k : N, ∃ p : N, L2.IsPowTwo k p) {x x' y y' : CodedReal M}
     (hx : x.Eq x') (hy : y.Eq y') : x ≤ y ↔ x' ≤ y' := by
-  obtain ⟨hxx', hx'x⟩ := (eq_iff_le_and_le x x').mp hx
-  obtain ⟨hyy', hy'y⟩ := (eq_iff_le_and_le y y').mp hy
-  exact ⟨fun h => le_trans hB hI hpow (le_trans hB hI hpow hx'x h) hyy',
-    fun h => le_trans hB hI hpow (le_trans hB hI hpow hxx' h) hy'y⟩
+  let := preorder hB hI hpow
+  exact AntisymmRel.le_congr ((eq_iff_le_and_le x x').mp hx) ((eq_iff_le_and_le y y').mp hy)
 
 /-- `<` on coded reals respects `CodedReal.Eq` in both arguments. -/
 theorem lt_congr (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (hpow : ∀ k : N, ∃ p : N, L2.IsPowTwo k p) {x x' y y' : CodedReal M}
-    (hx : x.Eq x') (hy : y.Eq y') : x < y ↔ x' < y' :=
-  not_congr (le_congr hB hI hpow hy hx)
+    (hx : x.Eq x') (hy : y.Eq y') : x < y ↔ x' < y' := by
+  let := preorder hB hI hpow
+  exact AntisymmRel.lt_congr ((eq_iff_le_and_le x x').mp hx) ((eq_iff_le_and_le y y').mp hy)
 
 end OrderAndEquiv
 
@@ -698,40 +637,36 @@ variable {N : Type w} [L2.Structure N] {M : Model N}
 
 /-- Embed a canonical coded rational `q` as a constant coded real [S, II.4.4]. -/
 def ofRat (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (hCA : M ⊨ sigma0kCA 0)
-    (q : L2.CodedRat N) : CodedReal M where
-  toCodedSet := ⟨L2.realRatSet q.val, L2.realRatSet_mem_sets hB hI hCA q.val⟩
-  mem_pair u hu := by
-    obtain ⟨k, rfl⟩ := L2.mem_realRatSet_iff.mp hu
-    exact ⟨k, q.val, q.isCodedRat, rfl⟩
-  unique_approx k := ⟨q.val, ⟨q.isCodedRat, L2.mem_realRatSet_iff.mpr ⟨k, rfl⟩⟩, by
-    rintro q' ⟨-, hmem⟩
-    obtain ⟨k', heq⟩ := L2.mem_realRatSet_iff.mp hmem
-    exact ((L2.pair_inj hB hI).mp heq).2⟩
-  cauchy k i q₁ q₂ pk h₁ h₂ hpk := by
-    obtain ⟨_, heq₁⟩ := L2.mem_realRatSet_iff.mp h₁
-    obtain ⟨_, heq₂⟩ := L2.mem_realRatSet_iff.mp h₂
-    obtain ⟨-, rfl⟩ := (L2.pair_inj hB hI).mp heq₁
-    obtain ⟨-, rfl⟩ := (L2.pair_inj hB hI).mp heq₂
-    let := L2.CodedRat.field hB hI
-    let := L2.CodedRat.linearOrder hB hI
-    have := L2.CodedRat.isStrictOrderedRing hB hI
-    have hpk_pos := L2.isPowTwo_pos hB hI hpk
-    rw [L2.ratDistLeInv_iff_codedRat hB hI q q hpk_pos, sub_self, abs_zero]
-    exact inv_nonneg.mpr (L2.ofNat_pos_of_lt hB hI hpk_pos).le
+    (q : L2.CodedRat N) : CodedReal M :=
+  let hconst := Model.isCodedFun_const hB hI hCA (codedUniv hCA) q.val
+  { toCodedSet := hconst.graph
+    mem_pair := fun u hu => by
+      obtain ⟨k, -, rfl⟩ := hconst.mem_graph.mp hu
+      exact ⟨k, q.val, q.isCodedRat, rfl⟩
+    unique_approx := fun k =>
+      ⟨q.val, ⟨q.isCodedRat, (hconst.pair_mem_graph_iff hB hI (mem_codedUniv hCA k)).mpr rfl⟩,
+        fun _ h => (hconst.pair_mem_graph_iff hB hI (mem_codedUniv hCA k)).mp h.2⟩
+    cauchy := fun k i q₁ q₂ pk h₁ h₂ hpk => by
+      obtain rfl := (hconst.pair_mem_graph_iff hB hI (mem_codedUniv hCA k)).mp h₁
+      obtain rfl := (hconst.pair_mem_graph_iff hB hI (mem_codedUniv hCA _)).mp h₂
+      let := L2.CodedRat.field hB hI
+      let := L2.CodedRat.linearOrder hB hI
+      have := L2.CodedRat.isStrictOrderedRing hB hI
+      have hpk_pos := L2.isPowTwo_pos hB hI hpk
+      rw [L2.ratDistLeInv_iff_codedRat hB hI q q hpk_pos, sub_self, abs_zero]
+      exact inv_nonneg.mpr ((L2.CodedRat.ofNat_pos hB hI).mpr hpk_pos).le }
 
 @[simp] theorem ofRat_toCodedSet (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (hCA : M ⊨ sigma0kCA 0) (q : L2.CodedRat N) :
     ((ofRat hB hI hCA q).toCodedSet : Set N) = L2.realRatSet q.val :=
-  (rfl)
+  L2.coe_graph_isCodedFun_const hB hI hCA q.val
 
 @[simp] theorem ofRat_approx (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (hCA : M ⊨ sigma0kCA 0) (q : L2.CodedRat N) (k : N) :
-    (ofRat hB hI hCA q).approx k = q := by
-  apply L2.CodedRat.ext
-  have hmem := (ofRat hB hI hCA q).pair_approx_mem k
-  rw [← SetLike.mem_coe, ofRat_toCodedSet, L2.mem_realRatSet_iff] at hmem
-  obtain ⟨_, heq⟩ := hmem
-  exact ((L2.pair_inj hB hI).mp heq).2
+    (ofRat hB hI hCA q).approx k = q :=
+  L2.CodedRat.ext <|
+    ((Model.isCodedFun_const hB hI hCA (codedUniv hCA) q.val).pair_mem_graph_iff
+      hB hI (mem_codedUniv hCA k)).mp ((ofRat hB hI hCA q).pair_approx_mem k)
 
 /-- `ofRat` preserves and reflects `≤`. -/
 theorem ofRat_le_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (hCA : M ⊨ sigma0kCA 0)
@@ -750,7 +685,7 @@ theorem ofRat_le_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (hCA : M
     rw [L2.ofNat_two_eq hB hI]
     exact h k pk hpk
   · intro h k pk hpk
-    have hpk_pos := L2.ofNat_pos_of_lt hB hI (L2.isPowTwo_pos hB hI hpk)
+    have hpk_pos := (L2.CodedRat.ofNat_pos hB hI).mpr (L2.isPowTwo_pos hB hI hpk)
     exact (sub_nonpos.mpr h).trans (div_nonneg zero_le_two hpk_pos.le)
 
 /-- `ofRat` reflects real equivalence to equality of canonical coded rationals. -/
