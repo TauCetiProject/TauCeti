@@ -11,11 +11,11 @@ public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.Projection.SplittingEquiv
 import TauCeti.LinearAlgebra.Submodule.Basic
 
 /-!
@@ -32,9 +32,8 @@ tuples spanning a given subspace `W` are exactly the linearly independent `k`-tu
 `TauCeti.gaussianBinomial_mul_prod_pow_sub_pow`.
 
 A `k`-dimensional subspace `p` of an `n`-dimensional vector space over a division ring with `q`
-elements has `q ^ (k (n - k))` complements. The complements correspond to the projections onto `p`
-(`Submodule.isComplEquivProj`), and these correspond to the linear maps to `p` from a fixed
-complement of `p`, which has dimension `n - k`.
+elements has `q ^ (k (n - k))` complements. They are the graphs of the linear maps to `p` from
+a fixed complement of dimension `n - k` (`Submodule.isComplEquivLinearMap`).
 
 For subspaces `S ≤ U ≤ Y` with `Y` finite-dimensional, the relative complements of `U` in the
 interval `[S, Y]` are the complements of `U / S` in `Y / S`. The subspaces `W ≤ Y` with `W ∩ U = S`
@@ -242,16 +241,10 @@ theorem natCard_isCompl (p : Submodule K E) :
     Nat.card {q : Submodule K E // IsCompl p q} =
       Nat.card K ^ (finrank K p * (finrank K E - finrank K p)) := by
   obtain ⟨q₀, hq₀⟩ := p.exists_isCompl
-  -- a projection onto `p` is determined by its restriction to `q₀`, which is arbitrary
-  let e : {f : E →ₗ[K] p // ∀ x : p, f x = x} ≃ (q₀ →ₗ[K] p) :=
-    { toFun f := f.val.domRestrict q₀
-      invFun g := ⟨LinearMap.ofIsCompl hq₀ .id g, fun x ↦ by simp⟩
-      left_inv f := Subtype.ext (LinearMap.ofIsCompl_eq hq₀ (by simp [f.property]) (by simp))
-      right_inv g := by ext; simp }
   have hcard : Nat.card (q₀ →ₗ[K] p) = Nat.card K ^ (finrank K p * finrank K q₀) := by
     rw [Nat.card_congr ((finBasis K q₀).constr ℕ).symm.toEquiv, Nat.card_fun, Nat.card_fin,
       Module.natCard_eq_pow_finrank (K := K), pow_mul]
-  rw [Nat.card_congr (p.isComplEquivProj.trans e), hcard, ← finrank_add_eq_of_isCompl hq₀,
+  rw [Nat.card_congr (p.isComplEquivLinearMap q₀ hq₀), hcard, ← finrank_add_eq_of_isCompl hq₀,
     Nat.add_sub_cancel_left]
 
 omit [FiniteDimensional K E] in
