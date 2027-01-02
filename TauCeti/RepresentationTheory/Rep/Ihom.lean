@@ -304,10 +304,11 @@ theorem _root_.CategoryTheory.ShortComplex.Exact.rep_comp_ihom_ev_app_add_comp_i
 -- Match before the coercions of the tensor product representation are simplified.
 @[simp↓]
 theorem ihom_ev_app_hom_tmul (X A : Rep.{u} k G) (x : X) (ℓ : (ihom X).obj A) :
-    ((ihom.ev X).app A).hom (x ⊗ₜ[k] ℓ) = DFunLike.coe (F := X.V →ₗ[k] A.V) ℓ x :=
-  (LinearMap.congr_fun (Rep.ihom_ev_app_hom X A) (x ⊗ₜ[k] ℓ)).trans
-    ((TensorProduct.uncurry_apply (LinearMap.id (R := k) (M := X.V →ₗ[k] A.V)).flip x ℓ).trans
-      ((LinearMap.flip_apply _ _ _).trans (LinearMap.congr_fun (LinearMap.id_apply ℓ) x)))
+    ((ihom.ev X).app A).hom (x ⊗ₜ[k] ℓ) = DFunLike.coe (F := X.V →ₗ[k] A.V) ℓ x := by
+  rw [← Representation.IntertwiningMap.toLinearMap_apply, Rep.ihom_ev_app_hom]
+  -- `rw [TensorProduct.uncurry_apply]` fails here: the domain is `(ihom X ⋙ tensorLeft X).obj A`,
+  -- the tensor product with `X →ₗ[k] A` only after unfolding the functors and the internal hom.
+  exact TensorProduct.uncurry_apply (LinearMap.id (R := k) (M := X.V →ₗ[k] A.V)).flip x ℓ
 
 /-- The evaluation with an additional tensor factor sends `(m ⊗ x) ⊗ ℓ` to `m ⊗ ℓ x`. -/
 -- Match before the coercions of the tensor product representation are simplified.
@@ -316,11 +317,9 @@ theorem tensorEv_hom_tmul (M X A : Rep.{u} k G) (m : M) (x : X) (ℓ : (ihom X).
     (MonoidalClosed.tensorEv M X A).hom ((m ⊗ₜ[k] x) ⊗ₜ[k] ℓ) =
       m ⊗ₜ[k] DFunLike.coe (F := X.V →ₗ[k] A.V) ℓ x := by
   rw [MonoidalClosed.tensorEv_def, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
-    Rep.hom_hom_associator, Rep.hom_whiskerLeft]
-  refine (congrArg (Representation.IntertwiningMap.lTensor M.ρ ((ihom.ev X).app A).hom)
-    (Representation.TensorProduct.assoc_apply M.ρ X.ρ ((ihom X).obj A).ρ m x ℓ)).trans ?_
-  exact (Representation.IntertwiningMap.lTensor_apply _ _ _).trans
-    (congrArg (m ⊗ₜ[k] ·) (ihom_ev_app_hom_tmul X A x ℓ))
+    Rep.hom_hom_associator, Rep.hom_whiskerLeft, Representation.Equiv.coe_toIntertwiningMap,
+    Representation.TensorProduct.assoc_apply, Representation.IntertwiningMap.lTensor_apply,
+    ihom_ev_app_hom_tmul]
 
 end Monoidal
 

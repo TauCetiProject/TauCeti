@@ -51,8 +51,8 @@ theorem tensorEv_def (M X A : C) [Closed X] :
 @[reassoc]
 theorem whiskerRight_comp_tensorEv {M M' : C} (g : M ⟶ M') (X A : C) [Closed X] :
     (g ▷ X) ▷ (ihom X).obj A ≫ tensorEv M' X A = tensorEv M X A ≫ g ▷ A := by
-  simp only [tensorEv_def, Category.assoc, associator_naturality_left_assoc]
-  exact congrArg ((α_ M X ((ihom X).obj A)).hom ≫ ·) (whisker_exchange g ((ihom.ev X).app A)).symm
+  rw [tensorEv_def, tensorEv_def, associator_naturality_left_assoc, Category.assoc,
+    ← whisker_exchange (Y := X ⊗ (ihom X).obj A) (Z := A)]
 
 /-- The evaluation with an additional tensor factor is natural in the target `A`. -/
 @[reassoc]
@@ -77,9 +77,6 @@ unitors. -/
 @[reassoc]
 theorem tensorEv_tensorUnit_comp_leftUnitor_hom (X A : C) [Closed X] :
     tensorEv (𝟙_ C) X A ≫ (λ_ A).hom = (λ_ X).hom ▷ (ihom X).obj A ≫ (ihom.ev X).app A := by
-  rw [tensorEv_def, Category.assoc]
-  refine (congrArg (_ ≫ ·) (leftUnitor_naturality ((ihom.ev X).app A))).trans ?_
-  rw [← Category.assoc]
-  exact congrArg (· ≫ _) ((Iso.eq_inv_comp _).1 (leftUnitor_tensor_hom X _))
+  simp [tensorEv_def]
 
 end CategoryTheory.MonoidalClosed
