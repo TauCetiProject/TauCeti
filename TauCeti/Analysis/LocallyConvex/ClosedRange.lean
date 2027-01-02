@@ -22,6 +22,7 @@ import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
+import TauCeti.Topology.Baire.Lemmas
 
 /-!
 # Closed-range transposition for Fréchet spaces and strong-dual open mapping
@@ -109,28 +110,27 @@ private lemma exists_inter_vadd_subset_image_polar {𝕜 E M : Type*} [RCLike �
       W ∈ 𝓝 (0 : WeakDual 𝕜 E) ∧ IsOpen W ∧ Balanced 𝕜 W ∧
       K ∩ (φ₀ +ᵥ W) ⊆ f '' WeakDual.polar 𝕜 (B n₀) := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  have : Nonempty K := ⟨⟨0, h0K⟩⟩
-  let F : ℕ → Set K := fun n ↦ ((↑) : K → WeakDual 𝕜 E) ⁻¹' (f '' WeakDual.polar 𝕜 (B n))
-  have hF_closed : ∀ n, IsClosed (F n) := fun n ↦
+  have hK : K.Nonempty := ⟨0, h0K⟩
+  let F (n : ℕ) := f '' WeakDual.polar 𝕜 (B n)
+  have hF_closed : ∀ n, IsClosed (((↑) : K → WeakDual 𝕜 E) ⁻¹' F n) := fun n ↦
     ((WeakDual.isCompact_polar_of_mem_nhds (hB.mem n)).image hf_cont).isClosed.preimage
       continuous_subtypeVal
-  have hF_cover : ⋃ n, F n = Set.univ := by
-    refine Set.eq_univ_iff_forall.2 fun ⟨φ, hφ⟩ ↦ Set.mem_iUnion.2 ?_
+  have hF_cover : K ⊆ ⋃ n, F n := by
+    refine fun φ hφ ↦ Set.mem_iUnion.2 ?_
     obtain ⟨ψ, rfl⟩ := hKsub hφ
     obtain ⟨m, -, hm⟩ := WeakDual.exists_mem_polar_of_hasBasis hB.toHasBasis ψ
     exact ⟨m, ψ, hm, rfl⟩
-  obtain ⟨n₀, φ₀', hφ₀'⟩ := nonempty_interior_of_iUnion_of_closed hF_closed hF_cover
-  have hmem : F n₀ ∈ 𝓝 φ₀' := mem_interior_iff_mem_nhds.1 hφ₀'
-  rw [nhds_subtype] at hmem
-  obtain ⟨V, hV, hVK⟩ := Filter.mem_comap.1 hmem
-  -- Pull `V` back along `x ↦ φ₀'.val + x` so zero maps into `V`, and shrink to open balanced `W`.
-  have hV0 : (fun x : WeakDual 𝕜 E ↦ φ₀'.val + x) ⁻¹' V ∈ 𝓝 (0 : WeakDual 𝕜 E) :=
+  obtain ⟨n₀, V, hVo, ⟨φ₀, hφV, hφK⟩, hVK⟩ :=
+    hK.exists_isOpen_inter_subset_of_subset_iUnion hF_closed hF_cover
+  have hV := hVo.mem_nhds hφV
+  -- Pull `V` back along `x ↦ φ₀ + x` so zero maps into `V`, and shrink to open balanced `W`.
+  have hV0 : (fun x : WeakDual 𝕜 E ↦ φ₀ + x) ⁻¹' V ∈ 𝓝 (0 : WeakDual 𝕜 E) :=
     (continuous_const.add continuous_id).continuousAt.preimage_mem_nhds (by simpa using hV)
   obtain ⟨W, ⟨hWm, hWo, hWb⟩, hWV⟩ :=
     (nhds_basis_open_balanced 𝕜 (WeakDual 𝕜 E)).mem_iff.1 hV0
-  refine ⟨n₀, φ₀'.val, φ₀'.property, W, hWm, hWo, hWb, fun φ ⟨hφK, x, hxW, hxφ⟩ ↦ ?_⟩
-  refine hVK (a := ⟨φ, hφK⟩) ?_
-  have hxV : φ₀'.val + x ∈ V := hWV hxW
+  refine ⟨n₀, φ₀, hφK, W, hWm, hWo, hWb, fun φ ⟨hφK, x, hxW, hxφ⟩ ↦ ?_⟩
+  refine hVK ⟨?_, hφK⟩
+  have hxV : φ₀ + x ∈ V := hWV hxW
   simpa [← hxφ, vadd_eq_add] using hxV
 
 /-- Baire step combined with neighbourhood shrinking yields an open balanced `W₁` and `t > 0`

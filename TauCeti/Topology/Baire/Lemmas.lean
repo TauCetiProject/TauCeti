@@ -49,6 +49,9 @@ is meagre (`TauCeti.isMeagre_sUnion_of_isOpen`).
   property is comeagre in some nonempty open set.
 * `IsOpen.exists_inter_interior_nonempty_of_subset_iUnion`: a countable closed cover of a nonempty
   open set `W` in a Baire space has a member whose interior meets `W`.
+* `Set.Nonempty.exists_isOpen_inter_subset_of_subset_iUnion`: a countable cover of a nonempty
+  Baire subspace `P` by relatively closed sets has a member that contains a nonempty relatively
+  open part of `P`.
 * `BaireSpace.of_forall_exists_isOpen`: a space covered by open Baire subspaces is a Baire space.
 -/
 
@@ -101,27 +104,32 @@ theorem IsOpen.subset_closure_of_isMeagre_sdiff {X : Type*} [TopologicalSpace X]
   ((dense_of_mem_residual h).open_subset_closure_inter hU).trans <|
     closure_mono fun _ hx ↦ not_not.1 fun hxs ↦ hx.2 ⟨hx.1, hxs⟩
 
+/-- **The Baire category theorem for a cover of a subset.** Let `P` be a nonempty set that is a
+Baire space in the subspace topology, for example a locally closed set in a locally compact
+Hausdorff space. If `P` is covered by countably many sets `F i` whose traces on `P` are closed in
+`P`, then one of the sets `F i` contains a nonempty relatively open part `V ∩ P` of `P`. -/
+theorem Set.Nonempty.exists_isOpen_inter_subset_of_subset_iUnion {X ι : Type*}
+    [TopologicalSpace X] [Countable ι] {P : Set X} [BaireSpace P] (hne : P.Nonempty) {F : ι → Set X}
+    (hF : ∀ i, IsClosed ((↑) ⁻¹' F i : Set P)) (hcov : P ⊆ ⋃ i, F i) :
+    ∃ i, ∃ V, IsOpen V ∧ (V ∩ P).Nonempty ∧ V ∩ P ⊆ F i := by
+  have := hne.to_subtype
+  obtain ⟨i, p, hp⟩ := nonempty_interior_of_iUnion_of_closed hF
+    (by rw [← preimage_iUnion]; exact eq_univ_of_forall fun p ↦ hcov p.property)
+  obtain ⟨V, hV, hVF⟩ := isOpen_induced_iff.1 (isOpen_interior (s := ((↑) ⁻¹' F i : Set P)))
+  refine ⟨i, V, hV, ⟨p, (Set.ext_iff.1 hVF p).2 hp, p.property⟩, fun q hq ↦ ?_⟩
+  have hq' : (⟨q, hq.2⟩ : P) ∈ interior ((↑) ⁻¹' F i : Set P) := (Set.ext_iff.1 hVF _).1 hq.1
+  exact mem_preimage.1 (interior_subset hq')
+
 /-- **The Baire category theorem for a cover of an open set.** In a Baire space, if a nonempty
 open set `W` is covered by countably many closed sets, then the interior of one of them meets `W`.
 For `W = univ` this is `nonempty_interior_of_iUnion_of_closed`. -/
 theorem IsOpen.exists_inter_interior_nonempty_of_subset_iUnion {X ι : Type*} [TopologicalSpace X]
     [BaireSpace X] [Countable ι] {W : Set X} (hW : IsOpen W) (hne : W.Nonempty) {f : ι → Set X}
     (hf : ∀ i, IsClosed (f i)) (hcov : W ⊆ ⋃ i, f i) : ∃ i, (W ∩ interior (f i)).Nonempty := by
-  -- Adding the closed complement of `W` gives a countable closed cover of the whole space.
-  have hU : ⋃ o : Option ι, o.elim Wᶜ f = univ := by
-    refine eq_univ_of_forall fun x ↦ ?_
-    by_cases hx : x ∈ W
-    · obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov hx)
-      exact mem_iUnion.2 ⟨some i, hi⟩
-    · exact mem_iUnion.2 ⟨none, hx⟩
-  have hc : ∀ o : Option ι, IsClosed (o.elim Wᶜ f) := by
-    rintro (_ | i)
-    exacts [hW.isClosed_compl, hf i]
-  obtain ⟨x, hxW, hx⟩ := dense_iff_inter_open.1 (dense_iUnion_interior_of_closed hc hU) W hW hne
-  obtain ⟨o, ho⟩ := mem_iUnion.1 hx
-  cases o with
-  | none => exact absurd hxW (interior_subset ho)
-  | some i => exact ⟨i, x, hxW, ho⟩
+  have := hW.baireSpace
+  obtain ⟨i, V, hV, ⟨x, hxV, hxW⟩, hVW⟩ := hne.exists_isOpen_inter_subset_of_subset_iUnion
+    (fun i ↦ (hf i).preimage continuous_subtypeVal) hcov
+  exact ⟨i, x, hxW, mem_interior.2 ⟨V ∩ W, hVW, hV.inter hW, hxV, hxW⟩⟩
 
 /-- **Being a Baire space is a local property.** If every point of `X` has an open neighbourhood
 which is a Baire space, then `X` is a Baire space. The converse is `IsOpen.baireSpace`. -/
