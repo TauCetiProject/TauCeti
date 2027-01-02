@@ -205,7 +205,9 @@ theorem gaugeTransgression_negInner_eq_neg_sum [FiniteDimensional ℝ E] {U : Op
   -- The form `-⟨·,·⟩` as a bilinear map.
   obtain ⟨B, hB⟩ : ∃ B : S.NormedLieAlgebra →L[ℝ] S.NormedLieAlgebra →L[ℝ] ℝ,
       ∀ X Y, B X Y = -inner ℝ X Y :=
-    ⟨-innerSL ℝ, fun X Y ↦ congrArg _ (innerSL_apply_apply ℝ X Y)⟩
+    ⟨-innerSL ℝ, fun X Y ↦ by
+      simp only [_root_.neg_apply]
+      exact congrArg Neg.neg (innerSL_apply_apply ℝ X Y)⟩
   refine (gaugeTransgression_smoothOneFormOfContDiffOn_eq_sum _ b S.negInner_mem_symmetric
     (fun v ↦ (S.negInner_apply v).trans (hB _ _).symm) ha x).trans ?_
   simp only [← Finset.sum_neg_distrib]
