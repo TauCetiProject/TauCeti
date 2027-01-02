@@ -56,18 +56,17 @@ def quadraticMapEquiv : (quadratic (trivial S N)).HermitianForm P ≃+ Quadratic
       apply_add' v w := by simp [QuadraticMap.map_add q v w]
       restriction_toFun' v := by simp [norm_apply, two_smul] }
   left_inv h := by
-    have hq (v : P) : Coinvariants.mk _ (Coinvariants.trivialEquiv S N (h v)) = h v := by
-      rw [← Coinvariants.trivialEquiv_symm_apply, AddEquiv.symm_apply_apply]
     ext v
     · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, formDualTrivialEquiv_symm_apply,
         QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar, QuadraticMap.coe_mk, apply_add,
         quadratic_transfer, map_add, Coinvariants.trivialEquiv_mk]
       abel
-    · exact hq v
+    · exact Coinvariants.mk_trivialEquiv (h v)
   right_inv q := by ext; simp
   map_add' h h' := by ext; simp
 
 /-- The values of the quadratic map of a hermitian form. -/
+@[simp]
 theorem quadraticMapEquiv_apply (h : (quadratic (trivial S N)).HermitianForm P) (v : P) :
     quadraticMapEquiv h v = Coinvariants.trivialEquiv S N (h v) :=
   (rfl)
@@ -79,10 +78,9 @@ theorem quadraticMapEquiv_symm_apply (q : QuadraticMap S P N) (v : P) :
   (rfl)
 
 /-- The quadratic map of a hermitian form vanishes where the refinement does. -/
-@[simp]
 theorem quadraticMapEquiv_apply_eq_zero_iff {h : (quadratic (trivial S N)).HermitianForm P}
     {v : P} : quadraticMapEquiv h v = 0 ↔ h v = 0 := by
-  rw [quadraticMapEquiv_apply, map_eq_zero_iff _ (AddEquiv.injective _)]
+  simp
 
 /-- The polar form of the quadratic map of a hermitian form is the underlying pairing. -/
 @[simp]
@@ -103,14 +101,14 @@ theorem pairing_quadraticMapEquiv_symm_apply (q : QuadraticMap S P N) (v w : P) 
 theorem quadraticMapEquiv_comap (u : P →ₗ[S] P')
     (h : (quadratic (trivial S N)).HermitianForm P') :
     quadraticMapEquiv (comap u h) = (quadraticMapEquiv h).comp u := by
-  ext; simp [quadraticMapEquiv_apply]
+  ext; simp
 
 /-- The quadratic map of an orthogonal sum is the orthogonal sum of the quadratic maps. -/
 @[simp]
 theorem quadraticMapEquiv_prod (h : (quadratic (trivial S N)).HermitianForm P)
     (h' : (quadratic (trivial S N)).HermitianForm P') :
     quadraticMapEquiv (h.prod h') = (quadraticMapEquiv h).prod (quadraticMapEquiv h') := by
-  ext; simp [quadraticMapEquiv_apply]
+  ext; simp
 
 /-- The pairing of a hermitian form is bijective if and only if the polar form of its quadratic map
 is. -/

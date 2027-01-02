@@ -599,6 +599,11 @@ theorem Coinvariants.trivialEquiv_symm_apply {R M : Type*} [CommSemiring R] [Add
     [Module R M] (m : M) : (trivialEquiv R M).symm m = mk (trivial R M) m :=
   (rfl)
 
+@[simp]
+theorem Coinvariants.mk_trivialEquiv {R M : Type*} [CommSemiring R] [AddCommGroup M] [Module R M]
+    (x : (trivial R M).Coinvariants) : mk (trivial R M) (trivialEquiv R M x) = x :=
+  (trivialEquiv R M).symm_apply_apply x
+
 end ModuleWithInvolution
 
 /-! ### Antistructures and the modules with involution `R(ε)` -/

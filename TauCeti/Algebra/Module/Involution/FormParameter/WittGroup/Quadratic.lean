@@ -62,6 +62,17 @@ def toQuadraticMap : QuadraticMap S X.carrier N :=
 theorem toQuadraticMap_def : X.toQuadraticMap = HermitianForm.quadraticMapEquiv X.form :=
   (rfl)
 
+/-- The values of the quadratic map of a nonsingular hermitian form. -/
+@[simp]
+theorem toQuadraticMap_apply (v : X.carrier) :
+    X.toQuadraticMap v = Coinvariants.trivialEquiv S N (X.form v) :=
+  HermitianForm.quadraticMapEquiv_apply X.form v
+
+/-- The quadratic map of a nonsingular hermitian form vanishes where the refinement does. -/
+theorem toQuadraticMap_apply_eq_zero_iff {v : X.carrier} :
+    X.toQuadraticMap v = 0 ↔ X.form v = 0 := by
+  simp
+
 /-- The polar form of the quadratic map of a nonsingular form is bijective. -/
 theorem bijective_polarBilin_toQuadraticMap : Function.Bijective X.toQuadraticMap.polarBilin :=
   HermitianForm.bijective_polarBilin_quadraticMapEquiv_iff.2 X.bijective_pairing
@@ -104,9 +115,8 @@ theorem isIsometric_iff_equivalent :
   have h (g : X.carrier ≃ₗ[S] Y.carrier) :
       HermitianForm.comap g.toLinearMap Y.form = X.form ↔
         ∀ v, Y.toQuadraticMap (g v) = X.toQuadraticMap v := by
-    rw [← HermitianForm.quadraticMapEquiv.injective.eq_iff, HermitianForm.quadraticMapEquiv_comap,
-      QuadraticMap.ext_iff]
-    simp [toQuadraticMap_def]
+    rw [← HermitianForm.quadraticMapEquiv.injective.eq_iff, QuadraticMap.ext_iff]
+    simp
   rw [isIsometric_iff]
   exact ⟨fun ⟨g, hg⟩ ↦ ⟨⟨g, (h g).1 hg⟩⟩, fun ⟨e⟩ ↦ ⟨e.toLinearEquiv, (h _).2 e.map_app⟩⟩
 
@@ -118,7 +128,7 @@ theorem isMetabolic_iff_exists_isTotallyIsotropic :
       ∀ v, v ∈ L ↔ ∀ w ∈ L, QuadraticMap.polar X.toQuadraticMap v w = 0 := by
   refine isMetabolic_iff.trans (exists_congr fun L ↦ ?_)
   have hL : X.toQuadraticMap.IsTotallyIsotropic L ↔ ∀ v ∈ L, X.form v = 0 := by
-    simp [QuadraticMap.isTotallyIsotropic_iff, toQuadraticMap_def]
+    simp [QuadraticMap.isTotallyIsotropic_iff]
   simp only [hL, polar_toQuadraticMap]
   exact ⟨fun h ↦ ⟨h.pairing.isComplemented, h.apply_eq_zero, h.pairing.mem_iff⟩,
     fun ⟨h, h₀, h'⟩ ↦ ⟨⟨h, h'⟩, h₀⟩⟩
@@ -288,7 +298,7 @@ end OfQuadraticForm
 @[simp]
 theorem ofQuadraticMap_toQuadraticMap (X : (quadratic (trivial S N)).NonsingularHermitianForm) :
     ofQuadraticMap X.toQuadraticMap X.bijective_polarBilin_toQuadraticMap = X :=
-  NonsingularHermitianForm.ext rfl <| heq_of_eq <| by simp [toQuadraticMap_def]
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| by ext <;> simp
 
 /-- Over a field, every form is the form of its quadratic form. -/
 @[simp]
