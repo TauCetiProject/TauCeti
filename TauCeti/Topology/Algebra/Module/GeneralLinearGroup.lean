@@ -43,8 +43,11 @@ so its module topology is Hausdorff when the ring is Hausdorff and locally compa
 is locally compact. The unit topology inherits both properties, so the linear automorphisms of a
 finite free module over a Hausdorff locally compact ring form a locally compact group. This is the
 local-compactness input for the orthogonal point group over `ℝ` and `ℚ_p`, and it applies equally
-to free modules over the adeles of a number field. Evaluation of an automorphism and of its inverse
-is jointly continuous (`TauCeti.continuous_linearEquiv_apply`,
+to free modules over the adeles of a number field. Endomorphisms of a finite module act jointly
+continuously on it (`TauCeti.instContinuousSMulModuleEnd`), and so do those of a finite-dimensional
+Hausdorff topological vector space over a complete nontrivially normed field
+(`TauCeti.instContinuousSMulModuleEndOfFiniteDimensional`). Evaluation of an automorphism and of its
+inverse is jointly continuous (`TauCeti.continuous_linearEquiv_apply`,
 `TauCeti.continuous_linearEquiv_symm_apply`), and so is multiplication by a unit of the scalar ring
 (`TauCeti.continuous_linearEquiv_smulOfUnit`). Over a field
 with the indiscrete topology, on the other hand, both the endomorphism algebra and the linear
@@ -174,30 +177,42 @@ variable {K V : Type*} [CommRing K] [TopologicalSpace K] [IsTopologicalSemiring 
   [AddCommGroup V] [Module K V] [TopologicalSpace V] [IsModuleTopology K V]
   [Module.Finite K V]
 
+/-- Endomorphisms of a finite module act jointly continuously on it, for the module topologies. By
+restriction to units, so does `LinearMap.GeneralLinearGroup K V`. -/
+instance instContinuousSMulModuleEnd : ContinuousSMul (Module.End K V) V where
+  continuous_smul := by
+    have : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
+    simp only [Module.End.smul_def]
+    exact (IsModuleTopology.continuous_linearMap_apply_iff fun f : Module.End K V ↦ f).2
+      fun v ↦ IsModuleTopology.continuous_of_linearMap
+        ((LinearMap.applyₗ : V →ₗ[K] Module.End K V →ₗ[K] V) v)
+
 /-- Evaluation of linear automorphisms on a finite module is jointly continuous for the
 forward-and-inverse topology and the caller's module topology. -/
 @[fun_prop]
 theorem continuous_linearEquiv_apply :
-    Continuous (fun p : (V ≃ₗ[K] V) × V ↦ p.1 p.2) := by
-  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
-  refine (IsModuleTopology.continuous_linearMap_apply_iff
-    (fun e : V ≃ₗ[K] V ↦ (e : Module.End K V))).2 fun v ↦ ?_
-  exact (IsModuleTopology.continuous_of_linearMap
-    ((LinearMap.applyₗ : V →ₗ[K] Module.End K V →ₗ[K] V) v)).comp
-      continuous_linearEquiv_toLinearMap
+    Continuous (fun p : (V ≃ₗ[K] V) × V ↦ p.1 p.2) :=
+  ((continuous_linearEquiv_toLinearMap.comp continuous_fst).smul continuous_snd).congr
+    fun _ ↦ by simp
 
 /-- Evaluation of the inverse of a linear automorphism on a finite module is jointly continuous
 for the forward-and-inverse topology and the caller's module topology. -/
 @[fun_prop]
 theorem continuous_linearEquiv_symm_apply :
-    Continuous (fun p : (V ≃ₗ[K] V) × V ↦ p.1.symm p.2) := by
-  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
-  simp only [← LinearEquiv.coe_inv]
-  refine (IsModuleTopology.continuous_linearMap_apply_iff
-    (fun e : V ≃ₗ[K] V ↦ ((e⁻¹ : V ≃ₗ[K] V) : Module.End K V))).2 fun v ↦ ?_
-  exact (IsModuleTopology.continuous_of_linearMap
-    ((LinearMap.applyₗ : V →ₗ[K] Module.End K V →ₗ[K] V) v)).comp
-      (continuous_linearEquiv_iff.mp continuous_id).2
+    Continuous (fun p : (V ≃ₗ[K] V) × V ↦ p.1.symm p.2) :=
+  (((continuous_linearEquiv_iff.mp continuous_id).2.comp continuous_fst).smul continuous_snd).congr
+    fun _ ↦ by simp
+
+/-- Endomorphisms of a finite-dimensional Hausdorff topological vector space over a complete
+nontrivially normed field, with the module topology, act jointly continuously on the space. By
+restriction to units, so does `LinearMap.GeneralLinearGroup 𝕜 E`. This is
+`TauCeti.instContinuousSMulModuleEnd`, as the topology of such a space is its module topology. -/
+instance instContinuousSMulModuleEndOfFiniteDimensional {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E] :
+    ContinuousSMul (Module.End 𝕜 E) E :=
+  have : IsModuleTopology 𝕜 E := isModuleTopologyOfFiniteDimensional
+  instContinuousSMulModuleEnd
 
 end Evaluation
 
