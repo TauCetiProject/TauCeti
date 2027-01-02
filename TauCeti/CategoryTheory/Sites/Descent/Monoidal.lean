@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.Descent.IsPrestack
+public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat.Monoidal
 
 /-!
@@ -18,6 +18,11 @@ units. So the identifications of the pullbacks of the unit satisfy the cocycle c
 tensor product of two families of transition morphisms satisfies the cocycle and unit conditions if
 both families do.
 
+Hence the descent data for `F` along a family of morphisms form a monoidal category, with the tensor
+product computed over each member of the family, and sending an object to its canonical descent
+datum is a strong monoidal functor. If the fibres and pullback functors of `F` are braided, so are
+the category of descent data and this functor.
+
 ## Main results
 
 * `CategoryTheory.Pseudofunctor.pullHom_η_comp_ε`: `pullHom` preserves the identification of the
@@ -29,6 +34,10 @@ both families do.
 * `CategoryTheory.Pseudofunctor.pullHom_δ_comp_tensorHom_comp_μ_comp_pullHom` and
   `CategoryTheory.Pseudofunctor.pullHom_δ_comp_tensorHom_comp_μ_eq_id`: tensor products preserve
   the cocycle and unit conditions.
+* The instances `CategoryTheory.Pseudofunctor.DescentData.monoidalCategory` and
+  `CategoryTheory.Pseudofunctor.DescentData.braidedCategory` on descent data, and the monoidal and
+  braided structures `CategoryTheory.Pseudofunctor.toDescentDataMonoidal` and
+  `CategoryTheory.Pseudofunctor.toDescentDataBraided` of `F.toDescentData f`.
 -/
 
 public section
@@ -38,7 +47,7 @@ namespace CategoryTheory
 open Bicategory Opposite MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
   Functor.Monoidal
 
-universe v v' u u'
+universe t v v' u u'
 
 namespace Pseudofunctor
 
@@ -126,6 +135,165 @@ lemma pullHom_δ_comp_tensorHom_comp_μ_comp_pullHom {M₁ N₁ : F.obj (.mk (op
   simp [← hφ, ← hψ]
 
 end Cocycle
+
+/-! ### The tensor product of descent data -/
+
+namespace DescentData
+
+section Monoidal
+
+variable {C : Type u} [Category.{v} C] {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
+  {ι : Type t} {S : C} {X : ι → C} {f : ∀ i, X i ⟶ S} [∀ X, MonoidalCategory (F.obj X)]
+  [∀ {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y), (F.map f).toFunctor.Monoidal] [F.IsMonoidal]
+
+/-- The tensor product of descent data is computed over each member of the family. The transition
+morphisms are the tensor products of the transition morphisms, read through the tensor comparisons
+of the pullback functors (`CategoryTheory.Functor.tensorObjHom`), and those of the unit are the
+identifications of the pullbacks of the unit. -/
+@[simps]
+instance monoidalCategoryStruct : MonoidalCategoryStruct (F.DescentData f) where
+  tensorObj D E :=
+    { obj i := D.obj i ⊗ E.obj i
+      hom _ q _ _ f₁ f₂ h₁ h₂ := (F.map f₁.op.toLoc).toFunctor.tensorObjHom
+        (F.map f₂.op.toLoc).toFunctor (D.hom q f₁ f₂ h₁ h₂) (E.hom q f₁ f₂ h₁ h₂)
+      pullHom_hom _ _ g q q' hq _ _ f₁ f₂ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂ := by
+        rw [Functor.tensorObjHom_def, Functor.tensorObjHom_def, pullHom_δ_comp_tensorHom_comp_μ,
+          D.pullHom_hom g q q' hq f₁ f₂ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂,
+          E.pullHom_hom g q q' hq f₁ f₂ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂]
+      hom_self _ q _ g hg := by
+        simp [Functor.tensorObjHom_def, D.hom_self q g hg, E.hom_self q g hg]
+      hom_comp _ q _ _ _ f₁ f₂ f₃ hf₁ hf₂ hf₃ := by simp }
+  tensorUnit :=
+    { obj i := 𝟙_ (F.obj (.mk (op (X i))))
+      hom _ _ _ _ f₁ f₂ _ _ := η (F.map f₁.op.toLoc).toFunctor ≫ ε (F.map f₂.op.toLoc).toFunctor
+      pullHom_hom _ _ g _ _ _ _ _ _ _ _ _ _ _ hgf₁ hgf₂ := pullHom_η_comp_ε g _ _ hgf₁ hgf₂ }
+  tensorHom φ ψ :=
+    { hom i := φ.hom i ⊗ₘ ψ.hom i
+      comm _ q _ _ f₁ f₂ h₁ h₂ := by
+        rw [Functor.map_tensorHom_comp_tensorObjHom, φ.comm q f₁ f₂ h₁ h₂, ψ.comm q f₁ f₂ h₁ h₂,
+          Functor.tensorObjHom_comp_map_tensorHom] }
+  whiskerLeft D _ _ ψ :=
+    { hom i := D.obj i ◁ ψ.hom i
+      comm _ q _ _ f₁ f₂ h₁ h₂ := by
+        rw [Functor.tensorObjHom_comp_map_whiskerLeft _ (ψ.comm q f₁ f₂ h₁ h₂).symm] }
+  whiskerRight φ E :=
+    { hom i := φ.hom i ▷ E.obj i
+      comm _ q _ _ f₁ f₂ h₁ h₂ := by
+        rw [← tensorHom_id, ← tensorHom_id, Functor.map_tensorHom_comp_tensorObjHom,
+          φ.comm q f₁ f₂ h₁ h₂, Functor.tensorObjHom_comp_map_tensorHom]
+        simp }
+  associator D E G := isoMk (fun i ↦ α_ (D.obj i) (E.obj i) (G.obj i))
+    fun _ _ _ _ _ _ _ _ ↦ by
+      simp [Functor.tensorObjHom_tensorObjHom_comp_map_associator]
+  leftUnitor D := isoMk (fun i ↦ λ_ (D.obj i))
+    fun _ _ _ _ _ _ _ _ ↦ by
+      simp [Functor.tensorObjHom_η_comp_ε_comp_map_leftUnitor]
+  rightUnitor D := isoMk (fun i ↦ ρ_ (D.obj i))
+    fun _ _ _ _ _ _ _ _ ↦ by
+      simp [Functor.tensorObjHom_η_comp_ε_right_comp_map_rightUnitor]
+
+/-- **Descent data for a monoidal pseudofunctor form a monoidal category**, with the tensor product
+computed over each member of the family. -/
+instance monoidalCategory : MonoidalCategory (F.DescentData f) where
+  tensorHom_def _ _ := hom_ext fun _ ↦ tensorHom_def _ _
+  id_tensorHom_id _ _ := hom_ext fun _ ↦ id_tensorHom_id _ _
+  tensorHom_comp_tensorHom _ _ _ _ := hom_ext fun _ ↦ tensorHom_comp_tensorHom _ _ _ _
+  whiskerLeft_id _ _ := hom_ext fun _ ↦ whiskerLeft_id _ _
+  id_whiskerRight _ _ := hom_ext fun _ ↦ id_whiskerRight _ _
+  associator_naturality _ _ _ := hom_ext fun _ ↦ associator_naturality _ _ _
+  leftUnitor_naturality _ := hom_ext fun _ ↦ leftUnitor_naturality _
+  rightUnitor_naturality _ := hom_ext fun _ ↦ rightUnitor_naturality _
+  pentagon _ _ _ _ := hom_ext fun _ ↦ pentagon _ _ _ _
+  triangle _ _ := hom_ext fun _ ↦ triangle _ _
+
+end Monoidal
+
+section Braided
+
+variable {C : Type u} [Category.{v} C] {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
+  {ι : Type t} {S : C} {X : ι → C} {f : ∀ i, X i ⟶ S} [∀ X, MonoidalCategory (F.obj X)]
+  [∀ X, BraidedCategory (F.obj X)]
+  [∀ {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y), (F.map f).toFunctor.Braided] [F.IsMonoidal]
+
+/-- If the fibres of `F` and its pullback functors are braided, then descent data form a braided
+category, with the braiding computed over each member of the family. -/
+@[simps! braiding_hom_hom braiding_inv_hom]
+instance braidedCategory : BraidedCategory (F.DescentData f) where
+  braiding D E := isoMk (fun i ↦ β_ (D.obj i) (E.obj i))
+    fun _ _ _ _ _ _ _ _ ↦ by
+      simp only [monoidalCategoryStruct_tensorObj_hom, Functor.tensorObjHom_comp_map_braiding]
+  braiding_naturality_right _ _ _ _ := hom_ext fun _ ↦ BraidedCategory.braiding_naturality_right _ _
+  braiding_naturality_left _ _ := hom_ext fun _ ↦ BraidedCategory.braiding_naturality_left _ _
+  hexagon_forward _ _ _ := hom_ext fun _ ↦ BraidedCategory.hexagon_forward _ _ _
+  hexagon_reverse _ _ _ := hom_ext fun _ ↦ BraidedCategory.hexagon_reverse _ _ _
+
+end Braided
+
+end DescentData
+
+section ToDescentData
+
+variable {C : Type u} [Category.{v} C] (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'})
+  {ι : Type t} {S : C} {X : ι → C} (f : ∀ i, X i ⟶ S) [∀ X, MonoidalCategory (F.obj X)]
+
+section Monoidal
+
+variable [∀ {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y), (F.map f).toFunctor.Monoidal] [F.IsMonoidal]
+
+/-- Sending an object to its canonical descent datum is a strong monoidal functor: its comparisons
+are those of the pullback functors along the members of the family. -/
+-- In `εIso` and `μIso`, the transition morphisms of `(F.toDescentData f).obj M` are composites of
+-- comparisons `mapComp'` by definition of `DescentData.ofObj`. They are left folded: rewriting with
+-- `toDescentData_obj` fails because their type depends on the object that it replaces.
+instance toDescentDataMonoidal : (F.toDescentData f).Monoidal := Functor.CoreMonoidal.toMonoidal
+  { εIso := (DescentData.isoMk (fun i ↦ (εIso (F.map (f i).op.toLoc).toFunctor).symm)
+      fun _ q _ _ f₁ f₂ _ _ ↦ by
+        simp only [DescentData.monoidalCategoryStruct_tensorUnit_hom, Iso.symm_hom, εIso_inv]
+        exact map_η_comp_η_comp_ε_eq_mapComp'_inv_app_comp_hom_app _ _ q.op.toLoc _ _ _ _).symm
+    μIso M N := (DescentData.isoMk (fun i ↦ (μIso (F.map (f i).op.toLoc).toFunctor M N).symm)
+      fun _ q _ _ f₁ f₂ _ _ ↦ by
+        simp only [DescentData.monoidalCategoryStruct_tensorObj_hom, Iso.symm_hom, μIso_inv]
+        exact map_δ_comp_tensorObjHom_mapComp'_inv_app_comp_hom_app _ _ q.op.toLoc _ _ _ _ M N).symm
+    μIso_hom_natural_left _ _ := DescentData.hom_ext fun _ ↦ μ_natural_left _ _ _
+    μIso_hom_natural_right _ _ := DescentData.hom_ext fun _ ↦ μ_natural_right _ _ _
+    associativity _ _ _ := DescentData.hom_ext fun _ ↦ associativity _ _ _ _
+    left_unitality _ := DescentData.hom_ext fun _ ↦ left_unitality _ _
+    right_unitality _ := DescentData.hom_ext fun _ ↦ right_unitality _ _ }
+
+/-- The unit comparison of `F.toDescentData f` is that of the pullback functor on each member of
+the family. -/
+@[simp]
+lemma toDescentData_ε_hom (i : ι) :
+    (ε (F.toDescentData f)).hom i = ε (F.map (f i).op.toLoc).toFunctor := (rfl)
+
+/-- The tensor comparison of `F.toDescentData f` is that of the pullback functor on each member of
+the family. -/
+@[simp]
+lemma toDescentData_μ_hom (M N : F.obj (.mk (op S))) (i : ι) :
+    (μ (F.toDescentData f) M N).hom i = μ (F.map (f i).op.toLoc).toFunctor M N := (rfl)
+
+/-- The inverse unit comparison of `F.toDescentData f` is that of the pullback functor on each
+member of the family. -/
+@[simp]
+lemma toDescentData_η_hom (i : ι) :
+    (η (F.toDescentData f)).hom i = η (F.map (f i).op.toLoc).toFunctor := (rfl)
+
+/-- The inverse tensor comparison of `F.toDescentData f` is that of the pullback functor on each
+member of the family. -/
+@[simp]
+lemma toDescentData_δ_hom (M N : F.obj (.mk (op S))) (i : ι) :
+    (δ (F.toDescentData f) M N).hom i = δ (F.map (f i).op.toLoc).toFunctor M N := (rfl)
+
+end Monoidal
+
+/-- If the fibres of `F` and its pullback functors are braided, then so is the functor to descent
+data. -/
+instance toDescentDataBraided [∀ X, BraidedCategory (F.obj X)]
+    [∀ {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y), (F.map f).toFunctor.Braided] [F.IsMonoidal] :
+    (F.toDescentData f).Braided where
+  braided M N := DescentData.hom_ext fun _ ↦ Functor.LaxBraided.braided M N
+
+end ToDescentData
 
 end Pseudofunctor
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 public import Mathlib.CategoryTheory.Bicategory.LocallyDiscrete
+public import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 
 /-!
@@ -36,6 +37,14 @@ objects is again monoidal if `F` is.
   monoidal.
 * `CategoryTheory.Pseudofunctor.IsMonoidal.of_natTrans`: it suffices that the natural
   transformations underlying `F.map₂ η`, `F.mapId X` and `F.mapComp f g` are monoidal.
+* `CategoryTheory.Pseudofunctor.isMonoidal_mapId_hom` and
+  `CategoryTheory.Pseudofunctor.isMonoidal_mapComp_hom`: conversely, the coherence isomorphisms of a
+  monoidal pseudofunctor are monoidal natural transformations.
+* `CategoryTheory.Pseudofunctor.isMonoidal_mapComp'_inv_comp_mapComp'_hom`: for two factorizations
+  of a morphism, the comparison between the two composites of pullback functors is monoidal. Its
+  components at the unit and at a tensor product are computed in
+  `CategoryTheory.Pseudofunctor.map_η_comp_η_comp_ε_eq_mapComp'_inv_app_comp_hom_app` and
+  `CategoryTheory.Pseudofunctor.map_δ_comp_tensorObjHom_mapComp'_inv_app_comp_hom_app`.
 * `CategoryTheory.Pseudofunctor.μ_comp_mapComp'_hom_app` and
   `CategoryTheory.Pseudofunctor.map_μ_comp_mapComp'_inv_app`: compatibility of `F.mapComp'` with
   tensor products.
@@ -129,9 +138,42 @@ end IsMonoidal
 
 variable {F} [F.IsMonoidal]
 
+/-- The unit isomorphism `F.map (𝟙 X) ≅ 𝟭` of a monoidal pseudofunctor is monoidal. -/
+lemma isMonoidal_mapId_hom (X : B) :
+    NatTrans.IsMonoidal (F₂ := 𝟭 (F.obj X)) (F.mapId X).hom.toNatTrans where
+  unit := (IsMonoidal.ε_comp_mapId_hom_app X).trans Functor.LaxMonoidal.id_ε.symm
+  tensor M N := (IsMonoidal.μ_comp_mapId_hom_app M N).trans <| .symm <|
+    (congrArg (_ ≫ ·) (Functor.LaxMonoidal.id_μ M N)).trans (Category.comp_id _)
+
+/-- The composition isomorphism `F.map (f ≫ g) ≅ F.map f ⋙ F.map g` of a monoidal pseudofunctor is
+monoidal. -/
+lemma isMonoidal_mapComp_hom {X Y Z : B} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    NatTrans.IsMonoidal (F₂ := (F.map f).toFunctor ⋙ (F.map g).toFunctor)
+      (F.mapComp f g).hom.toNatTrans where
+  unit := (IsMonoidal.ε_comp_mapComp_hom_app f g).trans (Functor.LaxMonoidal.comp_ε _ _).symm
+  tensor M N := (IsMonoidal.μ_comp_mapComp_hom_app f g M N).trans
+    (congrArg (_ ≫ ·) (Functor.LaxMonoidal.comp_μ _ _ M N)).symm
+
 section mapComp'
 
 variable {X Y Z : B} (f : X ⟶ Y) (g : Y ⟶ Z) (fg : X ⟶ Z) (h : f ≫ g = fg)
+
+/-- The comparison `F.mapComp' f g fg h` is a monoidal natural transformation. -/
+lemma isMonoidal_mapComp'_hom :
+    NatTrans.IsMonoidal (F₂ := (F.map f).toFunctor ⋙ (F.map g).toFunctor)
+      (F.mapComp' f g fg h).hom.toNatTrans := by
+  subst h
+  rw [mapComp'_eq_mapComp]
+  exact isMonoidal_mapComp_hom f g
+
+/-- The inverse of the comparison `F.mapComp' f g fg h` is a monoidal natural transformation. -/
+lemma isMonoidal_mapComp'_inv :
+    NatTrans.IsMonoidal (F₁ := (F.map f).toFunctor ⋙ (F.map g).toFunctor)
+      (F.mapComp' f g fg h).inv.toNatTrans :=
+  let e : (F.map fg).toFunctor ≅ (F.map f).toFunctor ⋙ (F.map g).toFunctor :=
+    Cat.Hom.toNatIso (F.mapComp' f g fg h)
+  have : NatTrans.IsMonoidal e.hom := isMonoidal_mapComp'_hom f g fg h
+  inferInstanceAs (NatTrans.IsMonoidal e.inv)
 
 /-- The comparison `F.mapComp' f g fg h` is compatible with the units. -/
 @[reassoc (attr := simp)]
@@ -192,6 +234,56 @@ lemma map_μ_comp_mapComp'_inv_app (M N : F.obj X) :
   simp only [Category.assoc]
   rw [μ_comp_mapComp'_hom_app]
   simp [← Cat.Hom₂.comp_app, tensorHom_comp_tensorHom_assoc]
+
+/-! For two factorizations `f ≫ g = fg = f' ≫ g'` of a morphism, the comparison
+`F.map f ⋙ F.map g ⟶ F.map f' ⋙ F.map g'` is monoidal. Its components at the unit and at a tensor
+product are therefore given by the general formulas for monoidal natural transformations. -/
+
+section
+
+variable {Y' : B} (f' : X ⟶ Y') (g' : Y' ⟶ Z) (h' : f' ≫ g' = fg)
+
+/-- For two factorizations `f ≫ g = fg = f' ≫ g'` of a morphism, the comparison
+`F.map f ⋙ F.map g ⟶ F.map f' ⋙ F.map g'` is a monoidal natural transformation. -/
+lemma isMonoidal_mapComp'_inv_comp_mapComp'_hom :
+    NatTrans.IsMonoidal (F₁ := (F.map f).toFunctor ⋙ (F.map g).toFunctor)
+      (F₂ := (F.map f').toFunctor ⋙ (F.map g').toFunctor)
+      ((F.mapComp' f g fg h).inv.toNatTrans ≫ (F.mapComp' f' g' fg h').hom.toNatTrans) :=
+  have := isMonoidal_mapComp'_inv (F := F) f g fg h
+  have := isMonoidal_mapComp'_hom (F := F) f' g' fg h'
+  NatTrans.IsMonoidal.comp _ _
+
+/-- The comparison between the pullbacks along two factorizations of a morphism is, at the unit,
+the identification of the pullbacks of the unit. -/
+lemma map_η_comp_η_comp_ε_eq_mapComp'_inv_app_comp_hom_app :
+    (F.map g).toFunctor.map (η (F.map f).toFunctor) ≫
+        η (F.map g).toFunctor ≫ ε (F.map g').toFunctor =
+      ((F.mapComp' f g fg h).inv.toNatTrans.app (𝟙_ (F.obj X)) ≫
+          (F.mapComp' f' g' fg h').hom.toNatTrans.app (𝟙_ (F.obj X))) ≫
+        (F.map g').toFunctor.map (η (F.map f').toFunctor) :=
+  have := isMonoidal_mapComp'_inv_comp_mapComp'_hom (F := F) f g fg h f' g' h'
+  Functor.map_η_comp_η_comp_ε (H := (F.map f).toFunctor) (K := (F.map f').toFunctor)
+    (F := (F.map g).toFunctor) (G := (F.map g').toFunctor)
+    ((F.mapComp' f g fg h).inv.toNatTrans ≫ (F.mapComp' f' g' fg h').hom.toNatTrans)
+
+/-- The comparison between the pullbacks along two factorizations of a morphism is, at a tensor
+product, the tensor product `CategoryTheory.Functor.tensorObjHom` of its components. -/
+lemma map_δ_comp_tensorObjHom_mapComp'_inv_app_comp_hom_app (M N : F.obj X) :
+    (F.map g).toFunctor.map (δ (F.map f).toFunctor M N) ≫
+        (F.map g).toFunctor.tensorObjHom (F.map g').toFunctor
+          ((F.mapComp' f g fg h).inv.toNatTrans.app M ≫
+            (F.mapComp' f' g' fg h').hom.toNatTrans.app M)
+          ((F.mapComp' f g fg h).inv.toNatTrans.app N ≫
+            (F.mapComp' f' g' fg h').hom.toNatTrans.app N) =
+      ((F.mapComp' f g fg h).inv.toNatTrans.app (M ⊗ N) ≫
+          (F.mapComp' f' g' fg h').hom.toNatTrans.app (M ⊗ N)) ≫
+        (F.map g').toFunctor.map (δ (F.map f').toFunctor M N) :=
+  have := isMonoidal_mapComp'_inv_comp_mapComp'_hom (F := F) f g fg h f' g' h'
+  Functor.map_δ_comp_tensorObjHom_app (H := (F.map f).toFunctor) (K := (F.map f').toFunctor)
+    (F := (F.map g).toFunctor) (G := (F.map g').toFunctor)
+    ((F.mapComp' f g fg h).inv.toNatTrans ≫ (F.mapComp' f' g' fg h').hom.toNatTrans) M N
+
+end
 
 end mapComp'
 
