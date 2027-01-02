@@ -281,12 +281,18 @@ private theorem measureReal_singleton_ne_zero_of_dim_eq_zero [MeasurableSingleto
   have hw : e.symm 0 = w := by
     rw [← hew]
     exact e.left_inv (mem_chart_source _ w)
-  have h := hρ (({w} : Set M).indicator 1) continuous_of_discreteTopology
+  have h := hρ (({w} : Set M).indicator fun _ ↦ 1) continuous_of_discreteTopology
     (.intro isCompact_singleton fun z hz ↦ indicator_of_notMem hz _) (by
       rw [tsupport, closure_discrete]
       exact support_indicator_subset.trans (singleton_subset_iff.2 (mem_chart_source _ w)))
-  have hμw : μ.real {w} = ρ 0 := by
-    simpa [htarget, hw, volume_euclideanSpace_eq_dirac, integral_indicator, measureReal_def] using h
+  -- The left side of `h` is the mass of `w`, and the right side is the density at `0`.
+  have hleft : ∫ z, ({w} : Set M).indicator (fun _ ↦ (1 : ℂ)) z ∂μ = μ.real {w} := by
+    rw [integral_indicator_const _ (measurableSet_singleton w), Complex.real_smul, mul_one]
+  have hright : ∫ y in e.target, (ρ y : ℂ) * ({w} : Set M).indicator (fun _ ↦ 1) (e.symm y) =
+      ρ 0 := by
+    rw [htarget, Measure.restrict_univ, volume_euclideanSpace_eq_dirac, integral_dirac, hw,
+      indicator_of_mem (mem_singleton w), mul_one]
+  have hμw : μ.real {w} = ρ 0 := Complex.ofReal_inj.1 (hleft.symm.trans (h.trans hright))
   rw [hμw]
   exact hρ0 0 h0
 

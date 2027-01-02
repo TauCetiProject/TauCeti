@@ -1164,8 +1164,11 @@ private theorem exists_mem_classical_integral_of_dim_eq_zero (hn : n = 0)
     exact ChartedSpace.discreteTopology (CoordinateSpace 0) M
   have hint (u x) : Integrable (fun g ↦ c g x * (ρ g).pushforwardOperator P (D g * u) x) ν := by
     have hv (y : M) : Continuous fun g ↦ (ρ g).compRightComplexAlgEquiv (D g * u) y := by
-      have hy : Continuous fun g ↦ ρ g y := continuous_equiv_symm_apply
-        (f := fun g ↦ (ρ g).toEquiv.symm) (fun z ↦ hρ.comp (.prodMk_left z)) y
+      -- `ρ g` is the inverse of `(ρ g)⁻¹`, whose values are continuous in `g` by `hρ`.
+      have hsymm (z : M) : Continuous fun g ↦ (ρ g).toEquiv.symm z := by
+        simpa only [toEquiv_coe_symm, comp_def] using hρ.comp (.prodMk_left z)
+      have hy : Continuous fun g ↦ ρ g y := by
+        simpa only [Equiv.symm_symm, coe_toEquiv] using continuous_equiv_symm_apply hsymm y
       simp only [compRightComplexAlgEquiv_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
       exact (hD.comp (continuous_id.prodMk hy)).mul (u.contMDiff.continuous.comp hy)
     simp only [pushforwardOperator_apply_apply]
