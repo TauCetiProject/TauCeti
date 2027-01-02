@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.PosPart
+public import Mathlib.Basic.ENNReal.Action
 public import Mathlib.Basic.ENNReal.Real
 import Mathlib.Basic.ENNReal.Inv
 import Mathlib.Basic.Real.Pointwise
@@ -38,6 +39,8 @@ reparametrization of the class along surjections.
 * `ENNReal.ofReal_add_sub_add_ofReal_sub` relates the two positive parts of a shifted difference:
   the positive part of `b - a` plus `c + a - b` is `c` plus the positive part of `a - b`, when `c`
   and `c + a - b` are nonnegative.
+* `ENNReal.smul_ofReal_add_smul_ofReal`: `ENNReal.ofReal` commutes with combinations of nonnegative
+  reals with weights in `ℝ≥0`.
 * `ENNReal.ofReal_posPart`: `ENNReal.ofReal (x⁺) = ENNReal.ofReal x`.
 * `ENNReal.toNNReal_ofReal`: `(ENNReal.ofReal r).toNNReal = r.toNNReal`.
 * `ENNReal.ofReal_div_sub_one`:
@@ -68,7 +71,7 @@ reparametrization of the class along surjections.
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace ENNReal
 
@@ -84,6 +87,13 @@ theorem ofReal_add_sub_add_ofReal_sub {a b c : ℝ}
     rw [sub_add_sub_cancel, add_sub_cancel_right]
   · rw [← ENNReal.ofReal_add hc (sub_nonneg.mpr h),
       ENNReal.ofReal_of_nonpos (sub_nonpos.mpr h), add_zero, add_sub_assoc]
+
+/-- `ENNReal.ofReal` commutes with combinations of nonnegative reals with weights in `ℝ≥0`. -/
+theorem smul_ofReal_add_smul_ofReal (a b : ℝ≥0) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    a • ENNReal.ofReal x + b • ENNReal.ofReal y = ENNReal.ofReal (a * x + b * y) := by
+  rw [ENNReal.ofReal_add (by positivity) (by positivity)]
+  simp only [ENNReal.ofReal_mul, NNReal.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.smul_def,
+    smul_eq_mul]
 
 /-- The positive part of a real number, through `ℝ≥0∞`, is `Real.toNNReal`. -/
 @[simp]

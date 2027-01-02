@@ -6,9 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 /-!
-# Densities that the singular part does not see
+# The singular part and densities
+
+Let `μ` and `ν` be dominated by a measure `ξ`, such that `μ` has a Lebesgue decomposition with
+respect to `ν` and `ν` has one with respect to `ξ` (for instance when all three are σ-finite). Then
+the singular part of `μ` with respect to `ν` is the restriction of `μ` to the set where the density
+of `ν` with respect to `ξ` vanishes
+(`MeasureTheory.Measure.singularPart_eq_restrict_setOf_rnDeriv_eq_zero`).
+
+## Densities that the singular part does not see
 
 When `μ` has a Lebesgue decomposition with respect to `ν`, the masses of the absolutely continuous
 part and of the singular part add up to the mass of `μ`
@@ -46,6 +55,16 @@ The file also records that the singular part of an s-finite measure is s-finite
 (`MeasureTheory.Measure.singularPart.instSFinite`), and that the singular part of `μ` with respect
 to `ν` is the restriction of `μ` to a measurable `ν`-null set
 (`MeasureTheory.Measure.exists_singularPart_eq_restrict`).
+
+## Provenance
+
+`MeasureTheory.Measure.singularPart_eq_restrict_setOf_rnDeriv_eq_zero` is adapted from Statlib
+(https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`,
+Apache 2.0, Copyright (c) 2024 Rémy Degenne: file
+`Statlib/ForMathlib/MeasureTheory/Measure/Decomposition/RadonNikodym.lean` by Rémy Degenne and
+Lorenzo Luccioli, declaration `singularPart_eq_restrict_rnDeriv_add_eq_zero`, stated there for
+`ξ = μ + ν`. That file is adapted from testing-lower-bounds
+(https://github.com/RemyDegenne/testing-lower-bounds).
 -/
 
 public section
@@ -80,6 +99,25 @@ theorem exists_singularPart_eq_restrict (μ ν : Measure α) :
       singularPart_eq_restrict hs.measure_compl_nullSet hs.measure_nullSet⟩
   · exact ⟨∅, .empty, measure_empty, by
       rw [singularPart_of_not_haveLebesgueDecomposition h, restrict_empty]⟩
+
+/-- If `μ` and `ν` are dominated by `ξ`, `μ` has a Lebesgue decomposition with respect to `ν` and
+`ν` has one with respect to `ξ` (for instance when all three are σ-finite), the singular part of `μ`
+with respect to `ν` is the restriction of `μ` to the set where the density of `ν` with respect to
+`ξ` vanishes. -/
+theorem singularPart_eq_restrict_setOf_rnDeriv_eq_zero {ξ : Measure α}
+    [μ.HaveLebesgueDecomposition ν] [ν.HaveLebesgueDecomposition ξ] (hμ : μ ≪ ξ) (hν : ν ≪ ξ) :
+    μ.singularPart ν = μ.restrict {x | ν.rnDeriv ξ x = 0} := by
+  have hN : MeasurableSet {x | ν.rnDeriv ξ x = 0} :=
+    measurable_rnDeriv ν ξ (measurableSet_singleton 0)
+  have hνN : ν {x | ν.rnDeriv ξ x = 0} = 0 :=
+    measure_eq_zero_iff_ae_notMem.2 ((rnDeriv_pos hν).mono fun _ hx ↦ hx.ne')
+  refine singularPart_eq_restrict ?_ hνN
+  -- outside of this set, `μ` is absolutely continuous with respect to `ν`
+  have hac : μ.restrict {x | ν.rnDeriv ξ x = 0}ᶜ ≪ ν :=
+    (absolutelyContinuous_iff_ae_rnDeriv_ne_zero (absolutelyContinuous_restrict.trans hμ) hν).2
+      (ae_restrict_mem hN.compl)
+  rw [← restrict_apply_univ, ← singularPart_restrict μ ν hN.compl, singularPart_eq_zero_of_ac hac]
+  simp
 
 /-- If `μ.withDensity g ≪ ν`, the singular part of `μ` with respect to `ν` carries no `g`-mass. -/
 theorem withDensity_singularPart_eq_zero (h : μ.withDensity g ≪ ν) :

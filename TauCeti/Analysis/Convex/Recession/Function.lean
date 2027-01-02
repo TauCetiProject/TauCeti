@@ -516,7 +516,7 @@ theorem _root_.ConvexOn.recessionConstant_line_eq_recessionFunction [AddCommGrou
     have h := hcp.convex_epigraph.tendsto_recessionFunction hcp.lowerSemicontinuous
       (x := 0) (EReal.coe_ne_top _) (0, 1)
     refine recessionConstant_eq_of_tendsto <|
-      tendsto_div_atTop_of_tendsto_sub_const_div (c := f x) (h.congr fun t ↦ ?_)
+      (tendsto_sub_div_sub_atTop_iff (c := f x) (a := 0)).1 (h.congr fun t ↦ ?_)
     simp [← EReal.coe_sub, ← EReal.coe_mul, div_eq_inv_mul]
   refine le_antisymm ?_ (recessionFunction_le_iff.2 fun y _ ↦ ?_)
   · rw [key x]

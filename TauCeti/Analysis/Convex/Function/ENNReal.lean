@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Basic.ENNReal.NNRat
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.Basic.NNReal.NNRat
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Semicontinuity.Basic
@@ -96,16 +97,12 @@ private lemma convex_epigraph_realExtension (hφ : ConvexOn ℝ≥0 s φ) :
     smul_eq_mul] at hx hy ⊢
   obtain ⟨hx0, hxs, hxc, hc⟩ := hx
   obtain ⟨hy0, hys, hyd, hd⟩ := hy
-  have hcomb {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) :
-      ENNReal.ofReal (a * u + b * v) = a • ENNReal.ofReal u + b • ENNReal.ofReal v := by
-    rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul a.coe_nonneg,
-      ENNReal.ofReal_mul b.coe_nonneg]
-    simp [ENNReal.smul_def]
   have hab' : a + b = 1 := by exact_mod_cast hab
   refine ⟨by positivity, ?_, ?_, by positivity⟩
-  · rw [hcomb hx0 hy0]
+  · rw [← ENNReal.smul_ofReal_add_smul_ofReal a b hx0 hy0]
     exact hφ.1 hxs hys zero_le zero_le hab'
-  · rw [hcomb hx0 hy0, hcomb hc hd]
+  · rw [← ENNReal.smul_ofReal_add_smul_ofReal a b hx0 hy0,
+      ← ENNReal.smul_ofReal_add_smul_ofReal a b hc hd]
     exact (hφ.2 hxs hys zero_le zero_le hab').trans (by gcongr)
 
 /-- A real affine function with rational coefficients below `φ` on the reals of `s`, with a value
