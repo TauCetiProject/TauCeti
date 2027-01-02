@@ -21,10 +21,11 @@ the sphere of rays. In a normed space it is homeomorphic to the unit sphere
 topology does not mention the norm, so the action of the linear group is visible on it. That action
 does not preserve the unit sphere.
 
-Negation of rays, the antipodal map, is continuous, so `Homeomorph.neg` applies to it; it is an
-involution without fixed points (`Module.Ray.ne_neg_self`). A group acting linearly on `M` by
-homeomorphisms acts on the rays by homeomorphisms. Over an ordered field the quotient map is open,
-so joint continuity of an action and second countability also pass to the rays.
+Over an ordered ring, negation of rays, the antipodal map, is an involution. It is continuous when
+negation on `M` is, so `Homeomorph.neg` applies to it. For a vector space over an ordered field it
+has no fixed points (`Module.Ray.ne_neg_self`). A group acting linearly on `M` by homeomorphisms
+acts on the rays by homeomorphisms. Over an ordered field the quotient map is open, so joint
+continuity of an action and second countability also pass to the rays.
 
 ## Main definitions
 
@@ -129,9 +130,11 @@ theorem isOpenQuotientMap_rayOfNeZero :
   rw [ray_eq_iff, MulAction.mem_orbit_iff]
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨r, hr, h⟩ := h.exists_pos_right v.property w.property
-    exact ⟨⟨Units.mk0 r hr.ne', hr⟩, Subtype.ext h.symm⟩
+    refine ⟨⟨Units.mk0 r hr.ne', (Units.mem_posSubgroup _).2 hr⟩, Subtype.ext ?_⟩
+    rw [Subgroup.mk_smul, Units.smul_coe, Units.smul_mk0, h]
   · rintro ⟨a, rfl⟩
-    exact .sameRay_pos_smul_left _ a.property
+    rw [Subgroup.smul_def, Units.smul_coe, Units.smul_def]
+    exact .sameRay_pos_smul_left _ ((Units.mem_posSubgroup _).1 a.property)
 
 /-- A group acting linearly and jointly continuously on a vector space over an ordered field acts
 jointly continuously on its rays. -/

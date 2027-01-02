@@ -123,7 +123,9 @@ theorem disjoint_openHemisphere_neg (f : M →ₗ[R] R) :
     Disjoint (openHemisphere f) (openHemisphere (-f)) := by
   rw [Set.disjoint_left]
   intro x
-  induction x using Module.Ray.ind with | h v hv => simpa using le_of_lt
+  induction x using Module.Ray.ind with | h v hv =>
+  simp only [rayOfNeZero_mem_openHemisphere_iff, LinearMap.neg_apply, neg_pos]
+  exact lt_asymm
 
 end Ring
 

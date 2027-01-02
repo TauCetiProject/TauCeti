@@ -110,7 +110,8 @@ theorem _root_.LinearMap.coe_openHemisphereHomeomorph_apply [ContinuousInv₀ K]
 
 @[simp]
 theorem _root_.LinearMap.coe_openHemisphereHomeomorph_symm_apply [ContinuousInv₀ K]
-    [ContinuousSMul K V] (f : V →ₗ[K] K) (hf : Continuous f) (y : Projectivization.linearProjectionDomain f) :
+    [ContinuousSMul K V] (f : V →ₗ[K] K) (hf : Continuous f)
+    (y : Projectivization.linearProjectionDomain f) :
     ((f.openHemisphereHomeomorph hf).symm y : Module.Ray K V) =
       rayOfNeZero K (Projectivization.normalizedRep f y)
         (Projectivization.normalizedRep_ne_zero y.property) :=

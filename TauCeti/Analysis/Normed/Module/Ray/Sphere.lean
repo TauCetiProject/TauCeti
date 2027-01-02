@@ -54,11 +54,12 @@ private noncomputable def unitVector : C(Module.Ray ℝ V, Metric.sphere (0 : V)
     factorsThrough_normalizeToSphere
 
 private theorem coe_unitVector_rayOfNeZero {v : V} (hv : v ≠ 0) :
-    (unitVector (rayOfNeZero ℝ v hv) : V) = NormedSpace.normalize v :=
-  (congrArg Subtype.val <| DFunLike.congr_fun
+    (unitVector (rayOfNeZero ℝ v hv) : V) = NormedSpace.normalize v := by
+  have h := DFunLike.congr_fun
     (IsQuotientMap.lift_comp (f := ⟨_, isQuotientMap_rayOfNeZero.continuous⟩)
-      isQuotientMap_rayOfNeZero _ factorsThrough_normalizeToSphere)
-    (⟨v, hv⟩ : {v : V // v ≠ 0})).trans (TauCeti.coe_normalizeToSphere_apply _ _ _ _)
+      isQuotientMap_rayOfNeZero _ factorsThrough_normalizeToSphere) (⟨v, hv⟩ : {v : V // v ≠ 0})
+  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk] at h
+  rw [unitVector, h, TauCeti.coe_normalizeToSphere_apply]
 
 /-- **The sphere of rays is a sphere**: the unit sphere of a real normed space is homeomorphic to
 the space of rays, by sending a unit vector to its ray. -/
