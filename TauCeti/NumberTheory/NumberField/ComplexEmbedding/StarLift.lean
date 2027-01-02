@@ -33,8 +33,9 @@ a cocycle relation in `σ`. They are the factors of Tate's half transfer
 * `TauCeti.StarLift.ext_of_forall_mem`: a choice is determined by its values on a CM type.
 * `TauCeti.StarLift.diff_mul`: the cocycle relation.
 * `TauCeti.StarLift.exists_forall_diff_eq`: the effect of a change of extensions.
-* `TauCeti.StarLift.exists_comp_eq_of_forall_mem`: if the embeddings in a CM type of `E` are induced
-  by automorphisms of `H` through an embedding `ι` of `H`, then so are all extensions `w φ`.
+* `TauCeti.StarLift.exists_comp_eq_of_forall_mem`: if the embeddings in a CM type of `E`, and the
+  complex conjugation of an embedding `ι` of `H`, are induced by automorphisms of `H` through `ι`,
+  then so are all extensions `w φ`.
 -/
 
 public noncomputable section
