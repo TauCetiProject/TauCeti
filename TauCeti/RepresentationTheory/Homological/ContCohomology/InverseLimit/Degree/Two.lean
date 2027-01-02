@@ -76,29 +76,25 @@ theorem subsingleton_limOne_cocycleTower [∀ n, ContinuousSMul G (N n)]
     (h : Subsingleton (GroupTower.limOne (G := fun n ↦ Multiplicative (N n))
       fun n ↦ (q n : N (n + 1) →+ N n).toMultiplicative)) :
     Subsingleton (cocycleTower q hq).limOne := by
-  refine ⟨fun x y ↦ ?_⟩
+  -- the differential `d⁰` is a morphism of towers from the modules to the cocycles
+  let d : GroupTower.Hom (G := fun n ↦ Multiplicative (N n))
+      (fun n ↦ (q n : N (n + 1) →+ N n).toMultiplicative) (cocycleTower q hq) :=
+    { app n := ((d0 G (N n)).codRestrict (Z1 G (N n)) fun t ↦
+        B1_le_Z1 G (N n) (d0_mem_B1 t)).toMultiplicative
+      comm n t := Multiplicative.toAdd.injective <| Subtype.ext <| funext fun g ↦
+        (cocycleTower_apply q hq n _ g).trans
+          (map_d0_apply (q n : N (n + 1) →+ N n) (q n).map_smul t.toAdd g) }
+  -- it is surjective on each level, hence on `lim¹`
+  refine Function.Surjective.subsingleton (f := d.limOneMap) fun x ↦ ?_
   induction x using Quotient.inductionOn with | _ x
-  induction y using Quotient.inductionOn with | _ y
-  have hd n : ∃ t : N n, d0 G (N n) t = ((x.val n).toAdd - (y.val n).toAdd : Z1 G (N n)) :=
-    AddMonoidHom.mem_range.1 <| by
-      rw [range_d0]
-      exact H1pi_eq_zero_iff.1 (Subsingleton.elim _ 0)
+  have hd n : ∃ t, d.app n t = x.val n := by
+    obtain ⟨t, ht⟩ := AddMonoidHom.mem_range.1 <| (range_d0 G (N n)).symm ▸
+      H1pi_eq_zero_iff.1 (Subsingleton.elim (H1pi G (N n) (x.val n).toAdd) 0)
+    exact ⟨.ofAdd t, Multiplicative.toAdd.injective (Subtype.ext ht)⟩
   choose t ht using hd
-  obtain ⟨m, hm⟩ := (GroupTower.limOne_mk_eq_mk_iff
-    (fun n ↦ (q n : N (n + 1) →+ N n).toMultiplicative)
-    (x := fun n ↦ Multiplicative.ofAdd (t n)) (y := 1)).1 (h.elim _ _)
-  refine (GroupTower.limOne_mk_eq_mk_iff _).2 ⟨fun n ↦ Multiplicative.ofAdd
-    ⟨d0 G (N n) (m n).toAdd, B1_le_Z1 G (N n) (d0_mem_B1 _)⟩, fun n ↦ ?_⟩
-  have hm' : t n = (m n).toAdd - q n (m (n + 1)).toAdd := by
-    rw [← toAdd_ofAdd (t n), ← hm n]
-    simp [sub_eq_add_neg]
-  refine Multiplicative.toAdd.injective (Subtype.ext (funext fun g ↦ ?_))
-  have hg := congrFun (ht n) g
-  rw [hm', d0_apply, AddSubgroup.coe_sub, Pi.sub_apply, eq_sub_iff_add_eq] at hg
-  rw [← hg]
-  simp only [toAdd_mul, toAdd_inv, toAdd_ofAdd, AddSubgroup.coe_add, AddSubgroup.coe_neg,
-    Pi.add_apply, Pi.neg_apply, cocycleTower_apply, d0_apply, map_sub, map_smul, smul_sub]
-  abel
+  exact ⟨Quotient.mk'' ⟨t⟩, (d.limOneMap_mk _).trans <|
+    congrArg Quotient.mk'' <|
+      GroupTower.Twisted.ext (funext fun n ↦ (d.val_twistedMap _ n).trans (ht n))⟩
 
 variable [ContinuousMul G] [∀ n, ContinuousSMul G (N n)]
   {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
@@ -117,37 +113,38 @@ theorem H2.eq_zero_of_forall_explicitCoeff2_eq_zero
   induction c using QuotientAddGroup.induction_on with | H z
   -- a primitive `x n` of the image of the cocycle `z` at each level
   have h1 n : ∃ x : G → N n, Continuous x ∧
-      ∀ g k, g • x k - x (g * k) + x g = p n ((z : G × G → M) (g, k)) := by
-    obtain ⟨x, hxc, hx⟩ := mem_B2_iff'.1
+      d1 G (N n) x = fun a ↦ p n ((z : G × G → M) a) := by
+    obtain ⟨x, hxc, hx⟩ := mem_B2_iff.1
       (H2pi_eq_zero_iff.1 ((explicitCoeff2_mk G M (p n) _ z).symm.trans (h n)))
-    exact ⟨x, hxc, fun g k ↦ (hx g k).trans (cocyclesMap2_apply _ _ _ _ _ _ _ _ z g k)⟩
+    exact ⟨x, hxc, hx.trans (funext fun a ↦ cocyclesMap2_apply _ _ _ _ _ _ _ _ z a.1 a.2)⟩
   choose x hxc hx using h1
   -- successive primitives differ by a cocycle
-  have h2 n : (fun g ↦ x n g - q n (x (n + 1) g)) ∈ Z1 G (N n) := by
-    refine mem_Z1_iff.2 ⟨(hxc n).sub ((hq n).comp (hxc (n + 1))), fun g k ↦ ?_⟩
-    have h3 := congrArg (q n) (hx (n + 1) g k)
-    rw [hqp, ← hx n g k, map_add, map_sub, map_smul] at h3
-    dsimp only
-    rw [smul_sub, ← sub_eq_zero, ← sub_eq_zero.2 h3]
-    abel
+  have h2 n : (x n - fun g ↦ q n (x (n + 1) g)) ∈ Z1 G (N n) := by
+    refine mem_Z1_iff.2 ⟨(hxc n).sub ((hq n).comp (hxc (n + 1))), d1_apply_eq_zero_iff.1 ?_⟩
+    rw [map_sub, hx, sub_eq_zero]
+    ext ⟨g, k⟩
+    exact ((map_d1_apply (q n : N (n + 1) →+ N n) (q n).map_smul (x (n + 1)) g k).symm.trans
+      ((congrArg (q n) (congrFun (hx (n + 1)) (g, k))).trans (hqp n _))).symm
   -- as `lim¹` is trivial, cocycles `m n` correct the primitives to a compatible sequence
   obtain ⟨m, hm⟩ := (GroupTower.limOne_mk_eq_mk_iff (cocycleTower q hq)
     (x := fun n ↦ Multiplicative.ofAdd ⟨_, h2 n⟩) (y := 1)).1 (hZ.elim _ _)
-  let y n (g : G) : N n := x n g - ((m n).toAdd : G → N n) g
+  let y n : G → N n := x n - ((m n).toAdd : G → N n)
+  have hm0 n := mem_Z1_iff.1 (Subtype.property (m n).toAdd)
+  have hdy n : d1 G (N n) (y n) = fun a ↦ p n ((z : G × G → M) a) := by
+    rw [map_sub, hx, d1_apply_eq_zero_iff.2 (hm0 n).2, sub_zero]
   have hy n g : q n (y (n + 1) g) = y n g := by
     have h3 := congrFun (congrArg Subtype.val (congrArg Multiplicative.toAdd (hm n))) g
     simp only [Pi.one_apply, mul_one, toAdd_mul, toAdd_inv, toAdd_ofAdd, AddSubgroup.coe_add,
-      AddSubgroup.coe_neg, Pi.add_apply, Pi.neg_apply, cocycleTower_apply] at h3
-    simp only [y]
+      AddSubgroup.coe_neg, Pi.add_apply, Pi.neg_apply, Pi.sub_apply, cocycleTower_apply] at h3
+    simp only [y, Pi.sub_apply]
     rw [map_sub, ← sub_eq_zero, ← sub_eq_zero.2 h3]
     abel
   choose f hf using fun g ↦ hlim (fun n ↦ y n g) fun n ↦ hy n g
-  refine H2pi_eq_zero_iff.2 (mem_B2_iff'.2 ⟨f, ?_, fun g k ↦ hp.injective (funext fun n ↦ ?_)⟩)
+  refine H2pi_eq_zero_iff.2 (mem_B2_iff.2 ⟨f, ?_, funext fun a ↦ hp.injective (funext fun n ↦ ?_)⟩)
   · exact hp.isInducing.continuous_iff.2 <| continuous_pi fun n ↦
-      ((hxc n).sub (mem_Z1_iff.1 (Subtype.property (m n).toAdd)).1).congr fun g ↦ (hf g n).symm
-  · have h3 := (mem_Z1_iff.1 (Subtype.property (m n).toAdd)).2 g k
-    simp only [map_add, map_sub, map_smul, hf, y, ← hx n g k, h3, smul_sub]
-    abel
+      ((hxc n).sub (hm0 n).1).congr fun g ↦ (hf g n).symm
+  · refine (map_d1_apply (p n : M →+ N n) (p n).map_smul f a.1 a.2).trans ?_
+    exact (congrArg (fun c ↦ d1 G (N n) c a) (funext fun g ↦ hf g n)).trans (congrFun (hdy n) a)
 
 /-- **A class in the second cohomology of an inverse limit is determined by its images.** Let `M` be
 the inverse limit of a tower `N n` of topological `G`-modules: `M` embeds into the product by the
