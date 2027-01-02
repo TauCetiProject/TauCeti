@@ -122,9 +122,9 @@ theorem bijOn_acceptableStraightClasses
     DFunLike.congr_fun hcomp w
   have hb := (f.mem_basedAut_iff hfφ hbase).mpr hb'
   have h := IsInnerFrobenius.of_eq_conjExtendedAffineWeylGroup
-    (P.isOfFinOrder_of_isSmooth_dualGaloisRepresentation μ φ) hσ
+    (P.isOfFinOrder_of_isSmooth μ φ) hσ
   have h' := IsInnerFrobenius.of_eq_conjExtendedAffineWeylGroup
-    (Q.isOfFinOrder_of_isSmooth_dualGaloisRepresentation μ' φ) hτ
+    (Q.isOfFinOrder_of_isSmooth μ' φ) hτ
   have hτ₀ := h'.map_apply_zero_sub_mem_corootSpan
   have hle {w : Q.extendedAffineWeylGroup} (hw : Q.hodgeSharp μ' (w.val 0) = Q.hodgeSharp μ' y) :=
     f.rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff hf hbase hφ' hτ₀ hστ

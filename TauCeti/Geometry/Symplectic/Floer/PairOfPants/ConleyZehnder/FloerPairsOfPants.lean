@@ -17,6 +17,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.FloerPairsOfPants
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Height
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Operator
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -78,17 +79,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {B : Set F}
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-/-- The linearized operator depends on the almost complex structures only over `S`. -/
-private theorem floerConformalSobolevOperator_congr_structure
-    {J' : ℝ × ℝ → F → AlmostComplexStructure F} (h : EqOn J' J thricePuncturedSphereReal)
-    {Ks Kt : ℝ × ℝ → F → ℝ} {v : ℝ × ℝ → F} :
-    ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks Kt v =
-      ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt v :=
-  ω.floerConformalSobolevOperator_congr_of_eqOn isOpen_thricePuncturedSphereReal.measurableSet
-    fun z hz ↦ ω.floerConformalJetCoeff_congr_data _ _ (by simp only [h hz]) rfl rfl
 
 /-- **The index of a Floer pair of pants.** Let `F` be a complex inner product space with the
 symplectic form `ω = Im ⟪·, ·⟫`. Let `K` be equal to `H_q(t) dt` beyond `T₀` on each end `q`, for

@@ -134,12 +134,11 @@ theorem injOn_twistedConjClassesNewtonPoint_acceptableStraightClasses (hb : μ �
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
     (hσ : ∀ g, σ g = P.conjExtendedAffineWeylGroup (μ φ) g) :
     InjOn (b.twistedConjClassesNewtonPoint (mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
-      (P.isOfFinOrder_of_isSmooth_dualGaloisRepresentation μ φ) hσ))
+      (P.isOfFinOrder_of_isSmooth μ φ) hσ))
       (b.acceptableStraightClasses μ σ x) := by
   rintro _ ⟨v, ⟨hv, hκv, -⟩, rfl⟩ _ ⟨w, ⟨hw, hκw, -⟩, rfl⟩ hvw
   rw [twistedConjClassesNewtonPoint_mk, twistedConjClassesNewtonPoint_mk] at hvw
-  exact (twistedConjClasses_mk_eq_mk_iff_of_isStraight hb
-    (P.isOfFinOrder_of_isSmooth_dualGaloisRepresentation μ φ) hφ hσ hv hw).mpr
-      ⟨hvw, hκv.trans hκw.symm⟩
+  exact (twistedConjClasses_mk_eq_mk_iff_of_isStraight hb (P.isOfFinOrder_of_isSmooth μ φ) hφ hσ hv
+    hw).mpr ⟨hvw, hκv.trans hκw.symm⟩
 
 end RootPairing.Base
