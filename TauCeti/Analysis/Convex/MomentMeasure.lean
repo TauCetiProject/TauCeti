@@ -48,6 +48,8 @@ hyperplane.
 * `ConvexOn.integral_rightDeriv_mul_exp_neg_eq_zero`: for `g` convex on an open set `I ⊆ ℝ` with
   compact sublevel sets, `∫_I g'₊ e ^ (-g) = 0`. This is the one-dimensional case of the
   barycenter identity.
+* `Continuous.essentiallyContinuous`, `ConvexOn.essentiallyContinuous_coe`: continuous functions,
+  and in particular real-valued convex functions, are essentially continuous.
 * `TauCeti.integrable_momentMeasure`, `TauCeti.integral_momentMeasure`: the moment measure of an
   essentially continuous convex `ψ` with `∫ e ^ (-ψ) < ∞` has a first moment, and its barycenter
   is `0`. Only the Hausdorff-null condition on the discontinuity set is needed, and the theorems
@@ -596,7 +598,17 @@ theorem essentiallyContinuous_iff :
       LowerSemicontinuous ψ ∧ μHE[finrank ℝ E - 1] {x | ¬ContinuousAt ψ x} = 0 :=
   Iff.rfl
 
+/-- A continuous function is essentially continuous. -/
+theorem _root_.Continuous.essentiallyContinuous (hψ : Continuous ψ) : EssentiallyContinuous ψ :=
+  ⟨hψ.lowerSemicontinuous, by simp [hψ.continuousAt]⟩
+
 variable [FiniteDimensional ℝ E]
+
+/-- A real-valued convex function on a finite-dimensional space is essentially continuous. -/
+theorem _root_.ConvexOn.essentiallyContinuous_coe {u : E → ℝ} (hu : ConvexOn ℝ univ u) :
+    EssentiallyContinuous fun x ↦ (u x : EReal) :=
+  (continuous_coe_real_ereal.comp
+    (continuousOn_univ.1 (hu.continuousOn isOpen_univ))).essentiallyContinuous
 
 /-- The **moment measure** of `ψ : E → EReal`: the pushforward of `e ^ (-ψ x) dx` by the gradient
 of `ψ`. For convex `ψ` the gradient is defined at almost every point where `ψ` is finite, and
@@ -843,6 +855,44 @@ theorem not_ae_inner_eq_momentMeasure (hψ : Convex ℝ {p : E × ℝ | ψ p.1 �
     (norm_smul_inv_norm (𝕜 := ℝ) hθ) (‖θ‖⁻¹ * c) (h.mono fun y hy ↦ ?_)
   rw [real_inner_smul_right, hy]
   rfl
+
+/-! ### Examples -/
+
+/-- The norm is essentially continuous. -/
+example : EssentiallyContinuous fun x : E ↦ (‖x‖ : EReal) :=
+  convexOn_univ_norm.essentiallyContinuous_coe
+
+/-- In dimension at least `2`, the function equal to `0` at the origin and to `∞` elsewhere is
+essentially continuous, although it is discontinuous at the origin: a point is null for the
+`(n - 1)`-dimensional Hausdorff measure. -/
+example (hE : 2 ≤ finrank ℝ E) :
+    EssentiallyContinuous (({0}ᶜ : Set E).indicator fun _ ↦ (⊤ : EReal)) ∧
+      ¬ContinuousAt (({0}ᶜ : Set E).indicator fun _ ↦ (⊤ : EReal)) 0 := by
+  have := Module.nontrivial_of_finrank_pos (R := ℝ) (M := E) (by lia)
+  set f : E → EReal := ({0}ᶜ : Set E).indicator fun _ ↦ ⊤
+  have hzero : ¬ContinuousAt f 0 := fun h ↦ by
+    have hne : ∀ᶠ x in 𝓝[≠] (0 : E), f x < ⊤ :=
+      (h.eventually_lt_const (by simp [f])).filter_mono nhdsWithin_le_nhds
+    obtain ⟨x, hx, hx0⟩ := (hne.and self_mem_nhdsWithin).exists
+    exact hx.ne (indicator_of_mem hx0 _)
+  refine ⟨⟨isClosed_singleton.isOpen_compl.lowerSemicontinuous_indicator le_top, ?_⟩, hzero⟩
+  refine measure_mono_null (t := {0}) (fun x hx ↦ by_contra fun hx0 ↦ hx ?_) ?_
+  · refine (continuousAt_const (y := (⊤ : EReal))).congr ?_
+    filter_upwards [isClosed_singleton.isOpen_compl.mem_nhds hx0] with z hz
+    exact (indicator_of_mem hz fun _ ↦ (⊤ : EReal)).symm
+  · have : NullSingletonClass (μH[(finrank ℝ E - 1 : ℕ)] : Measure E) :=
+      Measure.nullSingletonClass_hausdorff E (by exact_mod_cast (by lia : 0 < finrank ℝ E - 1))
+    simp [Measure.euclideanHausdorffMeasure_def]
+
+/-- The moment measure of an essentially continuous convex `ψ` with `0 < ∫ e ^ (-ψ) < ∞` has
+barycenter `0` and is not carried by a hyperplane. -/
+example (hψ : Convex ℝ {p : E × ℝ | ψ p.1 ≤ p.2}) (hbot : ∀ x, ψ x ≠ ⊥)
+    (hcont : EssentiallyContinuous ψ) (h0 : ∫⁻ x, EReal.exp (-ψ x) ≠ 0)
+    (htop : ∫⁻ x, EReal.exp (-ψ x) ≠ ∞) :
+    ∫ y, y ∂(momentMeasure ψ) = 0 ∧
+      ∀ θ : E, θ ≠ 0 → ∀ c : ℝ, ¬∀ᵐ y ∂(momentMeasure ψ), ⟪y, θ⟫ = c :=
+  ⟨integral_momentMeasure hψ hbot hcont.2 htop,
+    fun _ hθ c ↦ not_ae_inner_eq_momentMeasure hψ hbot hcont.2 h0 htop hθ c⟩
 
 end InnerProduct
 
