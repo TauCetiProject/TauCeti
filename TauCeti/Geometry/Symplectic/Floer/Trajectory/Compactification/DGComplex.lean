@@ -51,6 +51,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `dgFloerComplex`: the DG Floer complex of a twisting chain system on the compactified moduli
   spaces, with coefficients in a DG local system.
 * `dgFloerComplexFunctor`: the DG Floer complex as a functor of the DG local system.
+* `Tames.autonomousDGFloerComplexFunctor`: this functor for an autonomous Hamiltonian and a fixed
+  almost complex structure.
 * `dgFloerComplexIsoOfHomotopy`: the continuation isomorphism of a homotopy of chain systems.
 * `dgFloerComplexFunctorIsoOfHomotopy`: the same, as a natural isomorphism of functors.
 
@@ -323,5 +325,38 @@ theorem dgFloerComplexFunctorIsoOfHomotopy_trans (T : S.Homotopy S') (T' : S'.Ho
   exact ContinuationCocycle.continuationNatIsoOfIsUnit_comp ..
 
 end Continuation
+
+/-! ### The complex of an autonomous Hamiltonian -/
+
+section Autonomous
+
+variable {R : Type*} [CommRing R]
+
+/-- **The DG Floer complex of an autonomous Hamiltonian** `H` and a fixed almost complex structure
+`J₀` tamed by `ω`, as a functor of the coefficients: `TauCeti.SmoothTwoForm.dgFloerComplexFunctor`
+for the constant families. -/
+abbrev Tames.autonomousDGFloerComplexFunctor {H : M → ℝ} {J₀ : SmoothAlmostComplexStructure I M}
+    (hJ : ω.Tames J₀) (hωe : IsWeaklyExact ω.val) (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H)
+    (hc : ∀ x ∈ contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
+      ∀ i, c i ≠ contractibleLoopAction ω.val (fun _ ↦ H) x)
+    (hnd : ∀ x ∈ contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun _ ↦ ω.hamiltonianVectorField H) 0 1) (x 0))
+    (hdense : ∀ x y : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
+      Ioo (contractibleLoopAction ω.val (fun _ ↦ H) y)
+        (contractibleLoopAction ω.val (fun _ ↦ H) x) ⊆ closure (range c))
+    (hθ : ∀ x : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
+      θ (orbitCircleLoop x) = y₀)
+    [Fintype (contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1)]
+    {ind : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1 → ℤ}
+    (S : TwistingChainSystem ind (hJ.autonomousBrokenTrajectorySpaceComp hωe hH hc) R) :
+    DGLocalSystem.{uM} Y y₀ R ⥤ CochainComplex (ModuleCat R) ℤ :=
+  dgFloerComplexFunctor (H := fun _ ↦ H) (J := fun _ ↦ J₀.almostComplexStructureAt)
+    hJ.isNondegenerate hωe (hH.comp contMDiff_snd)
+    (fun _ ↦ rfl) (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_const J₀ α) (fun _ ↦ rfl)
+    (fun _ ↦ (hJ.isNondegenerate.tames_iff).1 hJ)
+    (fun _ ↦ ⟨J₀, J₀.almostComplexStructureAt_apply⟩) hc hnd hdense hθ S
+
+end Autonomous
 
 end TauCeti.SmoothTwoForm
