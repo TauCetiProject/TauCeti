@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.SuccPred.Fin
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Adjacent positions of `Fin n`
@@ -22,6 +23,8 @@ covers `n = 0`.
   statement about all `i : Fin (n - 1)`.
 * `Fin.forall_not_isMax_iff`: a statement about all `j : Fin (n + 1)` which are not maximal and
   their successors is a statement about all `j : Fin n`.
+* `Fin.covBy_iff_exists_castSucc_succ`: the covering pairs of `Fin (n + 1)` are the pairs
+  `(k.castSucc, k.succ)`.
 * `Fin.monotone_iff_forall_adjacent`: a tuple is monotone exactly when it weakly increases between
   adjacent positions.
 -/
@@ -50,6 +53,15 @@ theorem forall_not_isMax_iff {p : Fin (n + 1) → Fin (n + 1) → Prop} :
   · simpa only [orderSucc_castSucc] using h (not_isMax_of_lt j.castSucc_lt_last)
   · obtain ⟨j, rfl⟩ := eq_castSucc_of_ne_last (x := j) (by rintro rfl; exact hj isMax_top)
     simpa only [orderSucc_castSucc] using h j
+
+/-- The covering pairs of `Fin (n + 1)` are the pairs `(k.castSucc, k.succ)` for `k : Fin n`. -/
+theorem covBy_iff_exists_castSucc_succ {a b : Fin (n + 1)} :
+    a ⋖ b ↔ ∃ k : Fin n, k.castSucc = a ∧ k.succ = b := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have := val_add_one_eq_of_covBy h
+    exact ⟨⟨a, by omega⟩, rfl, Fin.ext this⟩
+  · rintro ⟨k, rfl, rfl⟩
+    exact k.castSucc_covBy_succ
 
 /-- A tuple `u : Fin n → α` is monotone exactly when it weakly increases between adjacent
 positions. -/
