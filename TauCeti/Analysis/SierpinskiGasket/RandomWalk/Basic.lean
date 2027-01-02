@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.SierpinskiGasket.Neighbors
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
-public import TauCeti.Probability.MarkovChain.Reachability
 public import TauCeti.Probability.Process.HittingTime.Disjoint
 import TauCeti.Combinatorics.ElectricalNetwork.GreenFunction
+import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # The simple random walk on the level graphs of the Sierpiński gasket
@@ -119,7 +119,7 @@ theorem integral_levelNetwork_walk (n : ℕ) (f : Plane → ℝ) (x : ↥(vertic
   classical
   have hc : (0 : ℝ) < (neighbors n x).card := Nat.cast_pos.2 (card_neighbors_pos x.property)
   rw [(levelNetwork n).integral_walk (fun y : ↥(vertices n) ↦ f y)
-    (by rw [levelNetwork_weight]; positivity), levelNetwork_weight, finsum_eq_sum_of_fintype]
+    (by rw [levelNetwork_weight]; positivity), levelNetwork_weight, tsum_fintype]
   simp only [levelNetwork_cond, ite_mul, zero_mul]
   rw [← Finset.sum_filter, ← Finset.mul_sum, sum_filter_mem_edges_eq_sum_neighbors,
     mul_div_mul_left _ _ (by positivity)]
@@ -209,7 +209,6 @@ any starting point and for any `m`. -/
 theorem ae_walkLaw_forall_disjointHits_levelSet_ne_top (m : ℕ) (x : ↥(vertices n)) :
     ∀ᵐ ω ∂walkLaw n x, ∀ k, disjointHits (levelSet m n) ω k ≠ ⊤ := by
   have := (levelNetwork n).isIrreducible_walk (connected_levelNetwork n).preconnected
-    (ElectricalNetwork.isLocallyFiniteNetwork_of_finite _).tsum_ofReal_cond_ne_top
   rw [walkLaw_def]
   have hrec := ((levelNetwork n).isPositiveRecurrent_walk x).isRecurrent
   filter_upwards [hrec.ae_forall_infinite_setOf_eq (Measure.dirac x)] with ω hω

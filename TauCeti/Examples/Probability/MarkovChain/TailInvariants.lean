@@ -19,10 +19,10 @@ tail event agrees up to a null set with an event invariant under the shift of pa
 gives the standard example showing that laziness cannot be dropped, even for an irreducible chain
 with the Liouville property.
 
-The chain is the random walk of the network on `ℕ` in which the edge `{k - 1, k}` has conductance
-`2 ^ (k.choose 2)`: from `k` it crosses one of the edges at `k`, with probability proportional to
-its conductance. From `0` it always moves to `1`, and from `k ≥ 1` it steps back to `k - 1` with
-probability `1 / (1 + 2 ^ k)`, which is summable in `k`.
+The chain is the random walk of the network on `ℕ` in which, for every `k ≥ 1`, the edge
+`{k - 1, k}` has conductance `2 ^ (k.choose 2)`: from `k` it crosses one of the edges at `k`, with
+probability proportional to its conductance. From `0` it always moves to `1`, and from `k ≥ 1` it
+steps back to `k - 1` with probability `1 / (1 + 2 ^ k)`, which is summable in `k`.
 
 * Harmonic functions of this chain are constant, so its shift-invariant events have probability
   `0` or `1` for every initial probability measure.
@@ -96,7 +96,7 @@ theorem isLocallyFiniteNetwork_pathNetwork : pathNetwork.IsLocallyFiniteNetwork 
 /-- Every vertex of the network has positive weight. -/
 theorem weight_pathNetwork_pos (k : ℕ) : 0 < pathNetwork.weight k :=
   pathNetwork.weight_pos_of_adj (pathNetwork_adj.2 (.inl rfl))
-    ((ElectricalNetwork.isLocallyFiniteNetwork_def _).1 isLocallyFiniteNetwork_pathNetwork k)
+    (isLocallyFiniteNetwork_pathNetwork.summable_cond k)
 
 /-- The two edges at `k + 1` have total conductance `2 ^ ((k + 1).choose 2) * (1 + 2 ^ (k + 1))`. -/
 theorem weight_pathNetwork_add_one (k : ℕ) :
@@ -109,7 +109,7 @@ theorem weight_pathNetwork_add_one (k : ℕ) :
     exact hy (by rw [pathNetwork_cond, ite_eq_right (by omega)])
   have hchoose : (k + 2).choose 2 = (k + 1).choose 2 + (k + 1) := by
     rw [Nat.choose_succ_succ' (k + 1) 1, Nat.choose_one_right, add_comm]
-  rw [ElectricalNetwork.weight_def, finsum_eq_sum_of_support_subset _ hsupp,
+  rw [ElectricalNetwork.weight_def, tsum_eq_sum' hsupp,
     Finset.sum_pair (by omega)]
   simp [hchoose, pow_add, mul_add]
 

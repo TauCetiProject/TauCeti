@@ -24,8 +24,9 @@ has a unit flow of finite energy. This is the flow used for the transience half 
 ## Main results
 
 * `TauCeti.LocallyFiniteTree.IsFlow.exists_isUnitFlowToInfty_and_flowEnergyToInfty_eq`: a flow of
-  positive strength that vanishes where the conductance does gives a unit flow from the root to
-  infinity, with its energy.
+  positive strength that vanishes where the conductance does, divided by its strength, gives a unit
+  flow from the root to infinity whose energy is the tree energy divided by the square of the
+  strength.
 
 ## References
 
@@ -73,22 +74,26 @@ theorem IsFlow.exists_isUnitFlowToInfty_and_flowEnergyToInfty_eq {θ c : List �
   have hfin (x) : Function.HasFiniteSupport fun y ↦ a x y :=
     (finite_setOf_exists_eq_append_singleton x).subset fun y hy ↦
       by_contra fun h ↦ hy (ite_eq_right h)
-  have hrow (x) : ∑ᶠ y, a x y = ∑ j ∈ Finset.Icc 1 (T.val x.val), (θ (x.val ++ [j]) : ℝ) :=
-    finsum_ite_exists_eq_append_singleton (fun u ↦ (θ u : ℝ)) x
+  have hrow (x) : ∑' y, a x y = ∑ j ∈ Finset.Icc 1 (T.val x.val), (θ (x.val ++ [j]) : ℝ) :=
+    (tsum_eq_finsum (hfin x)).trans (finsum_ite_exists_eq_append_singleton (fun u ↦ (θ u : ℝ)) x)
+  have hsum (x) : Summable fun y ↦ a x y := summable_of_hasFiniteSupport (hfin x)
+  have hsum' (x) : Summable fun y ↦ a y x :=
+    summable_of_hasFiniteSupport <| (Set.finite_singleton ⟨_, x.property.dropLast⟩).subset
+      fun y hy ↦ by_contra fun h ↦ hy <| ite_eq_right fun ⟨j, hj⟩ ↦
+        h ((exists_eq_append_singleton_iff (by simp [hj])).1 ⟨j, hj⟩)
   refine ⟨(T.strength θ : ℝ)⁻¹ • fun x y ↦ a x y - a y x, ⟨fun x y ↦ ?_, fun x y h ↦ ?_,
-    fun x hx ↦ ?_, ?_⟩, ?_⟩
+    fun x ↦ ((hsum x).sub (hsum' x)).mul_left _, fun x hx ↦ ?_, ?_⟩, ?_⟩
   · simp only [Pi.smul_apply, smul_eq_mul, ← mul_neg, neg_sub]
   · simp [(hsq x y).1 h, (hsq y x).1 (N.symm x y ▸ h)]
   · have hx0 : x.val ≠ [] := fun h ↦ hx (Subtype.ext h)
     obtain ⟨p, hp⟩ : ∃ p : {u // T.IsVertex u}, ∀ y : {u // T.IsVertex u},
         (∃ j, x.val = y.val ++ [j]) ↔ y = p := ⟨_, fun _ ↦ exists_eq_append_singleton_iff hx0⟩
-    simp only [Pi.smul_apply, ← smul_finsum]
-    rw [finsum_sub_distrib (hfin x) ((Set.finite_singleton p).subset (by simp [a, hp])),
-      hrow x, finsum_eq_single _ p (by simp +contextual [a, hp]),
+    simp only [Pi.smul_apply, smul_eq_mul, tsum_mul_left]
+    rw [(hsum x).tsum_sub (hsum' x), hrow x, tsum_eq_single p (by simp +contextual [a, hp]),
       ← NNReal.coe_sum, ← hθ.apply_eq_sum x.property hx0]
     simp [a, hp]
   · have h0 (y) : a y ⟨[], isVertex_nil⟩ = 0 := by simp [a]
-    simp only [Pi.smul_apply, ← smul_finsum, h0, sub_zero]
+    simp only [Pi.smul_apply, smul_eq_mul, tsum_mul_left, h0, sub_zero]
     rw [hrow, ← NNReal.coe_sum, ← rootDegree_eq]
     simp [← strength_eq, hs.ne']
   · have hchild := tsum_tsum_ite_exists_eq_append_singleton (T := T) fun u ↦ (θ u : ℝ≥0∞) ^ 2 / c u

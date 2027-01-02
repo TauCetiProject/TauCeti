@@ -162,7 +162,7 @@ theorem resistanceToInfty_biasedNetwork_lt_top (hlam : 0 < lam)
   obtain ⟨Θ, hΘ, hE⟩ :=
     exists_isUnitFlowToInfty_biasedNetwork_and_flowEnergyToInfty_lt_top hlam hbr
   exact (ElectricalNetwork.resistanceToInfty_le_flowEnergyToInfty
-    (T.isLocallyFiniteNetwork_biasedNetwork lam) hΘ).trans_lt hE
+    (fun x _ => (T.isLocallyFiniteNetwork_biasedNetwork lam).summable_cond x) hΘ).trans_lt hE
 
 /-- For `0 < λ`, of two adjacent vertices of the `λ`-biased network, one is a child of the other. -/
 private theorem exists_eq_append_singleton_of_adj (hlam : 0 < lam) {x y : {u // T.IsVertex u}}

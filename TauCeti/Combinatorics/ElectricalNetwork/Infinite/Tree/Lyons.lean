@@ -47,14 +47,13 @@ finite tree `T` is transient at every vertex. -/
 theorem isTransient_walk_biasedNetwork_of_lt_branchingNumber (hlam : 0 < lam)
     (hbr : (lam : ℝ≥0∞) < T.branchingNumber) (x : {u : List ℕ // T.IsVertex u}) :
     (T.biasedNetwork lam).walk.IsTransient x := by
-  have hT : ¬T.IsFinite := branchingNumber_eq_zero_iff.not.1 (pos_of_gt hbr).ne'
-  have : Infinite {u // T.IsVertex u} := Set.infinite_coe_iff.2 (isFinite_iff.not.1 hT)
   have hlf := T.isLocallyFiniteNetwork_biasedNetwork lam
-  have hconn := (connected_graph_biasedNetwork (T := T) hlam).preconnected
-  have := hlf.isIrreducible_walk hconn
-  exact (Kernel.isTransient_iff_isTransient _ x).1
-    ((hlf.isTransient_walk_iff_resistanceToInfty_lt_top hconn _).2
-      (resistanceToInfty_biasedNetwork_lt_top hlam hbr))
+  have := hlf.isIrreducible_walk (connected_graph_biasedNetwork (T := T) hlam).preconnected
+  -- The flow of finite energy starts at the root.
+  exact (Kernel.isTransient_iff_isTransient ⟨[], isVertex_nil⟩ x).1 <|
+    (ElectricalNetwork.isTransient_walk_iff_exists_isUnitFlowToInfty_and_flowEnergyToInfty_lt_top
+      fun y _ => hlf.summable_cond y).2
+      (exists_isUnitFlowToInfty_biasedNetwork_and_flowEnergyToInfty_lt_top hlam hbr)
 
 /-- **Lyons's theorem, recurrence**: for `br T < λ`, the `λ`-biased random walk on a locally finite
 tree `T`, finite or infinite, is recurrent at every vertex. -/
@@ -68,8 +67,8 @@ theorem isRecurrent_walk_biasedNetwork_of_branchingNumber_lt (hbr : T.branchingN
   · have : Finite {u // T.IsVertex u} := (isFinite_iff.1 hT).to_subtype
     exact Kernel.isRecurrent_of_finite x
   have : Infinite {u // T.IsVertex u} := Set.infinite_coe_iff.2 (isFinite_iff.not.1 hT)
-  refine (Kernel.isRecurrent_iff_isRecurrent ⟨[], isVertex_nil⟩ x).1 (not_not.1 fun h ↦ ?_)
-  exact ((hlf.isTransient_walk_iff_resistanceToInfty_lt_top hconn _).1
-    (Kernel.isTransient_iff.2 h)).ne (resistanceToInfty_biasedNetwork_eq_top hT hbr)
+  exact (Kernel.isRecurrent_iff_isRecurrent ⟨[], isVertex_nil⟩ x).1
+    ((ElectricalNetwork.isRecurrent_walk_iff_resistanceToInfty_eq_top hlf.summable_cond hconn _).2
+      (resistanceToInfty_biasedNetwork_eq_top hT hbr))
 
 end TauCeti.LocallyFiniteTree

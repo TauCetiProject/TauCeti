@@ -120,8 +120,7 @@ theorem meanHittingTime_cornerVertex_pair (n : ℕ) {i j k : Fin 3} (hij : i ≠
       {cornerVertex n j, cornerVertex n k} = 5 ^ n := by
   have hreach (b x : ↥(vertices n)) : ∃ l : ℕ, 0 < ((levelNetwork n).walk ^ l) x {b} :=
     (Kernel.reaches_def x b).1 ((levelNetwork n).reaches_walk_of_reachable
-      ((connected_levelNetwork n).preconnected x b)
-      (ElectricalNetwork.isLocallyFiniteNetwork_of_finite _).tsum_ofReal_cond_ne_top)
+      ((connected_levelNetwork n).preconnected x b))
   have h := Kernel.add_mul_toReal_meanHittingTime_dirac_pair (hreach (cornerVertex n j))
     (hreach (cornerVertex n k)) (cornerVertex n i)
   simp only [meanHittingTime_cornerVertex n hij, meanHittingTime_cornerVertex n hik,
