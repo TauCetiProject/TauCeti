@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.FiniteSupport.Basic
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.LinearAlgebra.Finsupp.LSum
+public import Mathlib.RingTheory.Ideal.Defs
 public import TauCeti.Geometry.Variational.PolynomialJet.Basic
 public import TauCeti.RingTheory.Derivation.Coordinates
 import Mathlib.RingTheory.Derivation.Lie
@@ -203,6 +204,17 @@ theorem iteratedTotalDeriv_add_single_one (I : ι →₀ ℕ) (i : ι) (p : Poly
     iteratedTotalDeriv (I + Finsupp.single i 1) p = totalDeriv i (iteratedTotalDeriv I p) := by
   classical
   simp [iteratedTotalDeriv, Finsupp.coe_single, multiIndexDeriv_add_single']
+
+/-- A set stable under all total derivatives is stable under their iterates. -/
+theorem mapsTo_iteratedTotalDeriv {S : Set (PolynomialJet R ι α)}
+    (hS : ∀ i, Set.MapsTo (totalDeriv i) S S) (K : ι →₀ ℕ) :
+    Set.MapsTo (iteratedTotalDeriv K) S S := by
+  intro p hp
+  induction K using Finsupp.induction_add_single_one with
+  | zero => simpa using hp
+  | add_single_one i K ih =>
+    rw [iteratedTotalDeriv_add_single_one]
+    exact hS i ih
 
 /-- Total derivatives commute with iterated total derivatives. -/
 theorem totalDeriv_iteratedTotalDeriv_comm (i : ι) (I : ι →₀ ℕ) (p : PolynomialJet R ι α) :
@@ -511,6 +523,25 @@ theorem linearizationTranspose_totalDeriv (g : PolynomialJet R ι α) (a : α) (
   simp [iteratedTotalDeriv_add_single_one, totalDeriv_iteratedTotalDeriv_comm, pow_succ,
     Derivation.leibniz, mul_comm F]
 
+/-- A jet ideal is differential exactly when all formal transposes in one fixed
+field component preserve it. -/
+theorem mapsTo_linearizationTranspose_iff (I : Ideal (PolynomialJet R ι α)) (a : α) :
+    (∀ g, Set.MapsTo (linearizationTranspose g a) (I : Set (PolynomialJet R ι α)) I) ↔
+      ∀ i, Set.MapsTo (totalDeriv i) (I : Set (PolynomialJet R ι α)) I := by
+  constructor
+  · intro h i p hp
+    -- Testing the first jets recovers the total derivatives.
+    have ht := h (totalDeriv i (X (Sum.inr (a, 0)))) hp
+    rw [linearizationTranspose_totalDeriv] at ht
+    classical
+    simpa using I.neg_mem ht
+  · intro h g p hp
+    rw [linearizationTranspose_apply]
+    refine finsum_induction (fun q ↦ q ∈ I) I.zero_mem
+      (fun _ _ hu hv ↦ I.add_mem hu hv) ?_
+    intro K
+    exact I.smul_of_tower_mem _ (mapsTo_iteratedTotalDeriv h K (I.mul_mem_left _ hp))
+
 /-- Moving an iterated total derivative across the transpose:
 `ℓ_(D_K g)ᵗ(F) = (-1)^|K| ℓ_gᵗ(D_K F)`. -/
 theorem linearizationTranspose_iteratedTotalDeriv (g : PolynomialJet R ι α) (a : α)
@@ -622,6 +653,19 @@ theorem euler_X_field (a b : α) (J : ι →₀ ℕ) :
 theorem euler_mul (g h : PolynomialJet R ι α) (a : α) :
     euler a (g * h) = linearizationTranspose g a h + linearizationTranspose h a g := by
   simpa using linearizationTranspose_mul g h a 1
+
+/-- The quadratic density `xᵢ uᵃ Dᵢuᵃ` has Euler source `-uᵃ` on the selected field.
+This realizes the negative identity in any characteristic, even when the Euler
+expression of the square vanishes. -/
+theorem euler_X_base_mul_X_field_mul_totalDeriv [DecidableEq α] (i : ι) (a d : α) :
+    euler d (X (Sum.inl i) * X (Sum.inr (a, 0)) *
+      totalDeriv i (X (Sum.inr (a, 0))) : PolynomialJet R ι α) =
+      if d = a then -X (Sum.inr (a, 0)) else 0 := by
+  rw [euler_mul, linearizationTranspose_mul, linearizationTranspose_totalDeriv]
+  by_cases h : d = a
+  · subst d
+    simp [Derivation.leibniz]
+  · simp [h]
 
 /-- **The Euler operator annihilates total derivatives**: `E_a(Dᵢ f) = 0`. -/
 @[simp]
