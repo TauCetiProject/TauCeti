@@ -36,8 +36,11 @@ each point of `J` comes from a pair.
 * `TauCeti.ConstantGroup.tupleEval_semidirectPoint`: the value of a function at a tuple of pairs.
 * `TauCeti.ConstantGroup.mem_tupleInvariantsAlong_coordinateInl_iff`: the invariance of a function
   on `Jⁿ` can be tested on tuples of pairs.
-* `MonoidHom.tprod_semidirectProductAlgEquiv_symm_single_mem_tupleInvariantsAlong`: the
-  invariance of a conjugation-invariant function on `Spec H`, extended by zero to `J`.
+* `MonoidHom.tupleCoordinateAlgEquiv_symm_single_mem_tupleInvariantsAlong`: a function on
+  `(Spec H)ⁿ` that is invariant under simultaneous conjugation, extended by zero to `Jⁿ`, is
+  invariant under conjugation by `Spec H`.
+* `MonoidHom.tprod_semidirectProductAlgEquiv_symm_single_mem_tupleInvariantsAlong`: the case of one
+  conjugation-invariant function on `Spec H`.
 -/
 
 public section
@@ -125,19 +128,46 @@ theorem mem_tupleInvariantsAlong_coordinateInl_iff :
     let _ : CommRing S := (algebraMap R S).commSemiringToCommRing
     exact tupleEval_conj_of_forall ρ hf g x
 
+/-- A function `F` on `(Spec H)ⁿ` that is invariant under simultaneous conjugation, extended by
+zero to the other components of `(Spec H ⋊ Q_R)ⁿ`, is invariant under conjugation by the normal
+factor. -/
+theorem _root_.MonoidHom.tupleCoordinateAlgEquiv_symm_single_mem_tupleInvariantsAlong
+    [DecidableEq Q] {F : ⨂[R] _ : Fin n, H} (hF : F ∈ tupleInvariants R H (Fin n)) :
+    (tupleCoordinateAlgEquiv ρ (Fin n)).symm (Pi.single 1 F) ∈
+      (action ρ).coordinateInl.hom.tupleInvariantsAlong (Fin n) := by
+  refine (mem_tupleInvariantsAlong_coordinateInl_iff ρ).mpr fun A _ _ g x ↦ ?_
+  simp only [tupleEval_semidirectPoint, AlgEquiv.apply_symm_apply,
+    SemidirectProduct.conj_inl_right]
+  obtain hx | hx := eq_or_ne (fun i ↦ (x i).right) 1
+  · have h : ∀ i, (x i).right = 1 := congrFun hx
+    rw [hx, Pi.single_eq_same]
+    simp only [SemidirectProduct.conj_inl_left, h, map_one, MulAut.one_apply]
+    exact tupleEval_conj hF g _
+  · simp only [Pi.single_eq_of_ne hx, map_zero]
+
 /-- A conjugation-invariant function `f` on the normal factor, extended by zero to the other
 components, is invariant under conjugation by the normal factor. -/
 theorem _root_.MonoidHom.tprod_semidirectProductAlgEquiv_symm_single_mem_tupleInvariantsAlong
     [DecidableEq Q] {f : H} (hf : f ∈ conjugationInvariants R H) :
     (tprod R fun _ : Fin 1 ↦ (semidirectProductAlgEquiv ρ).symm (Pi.single 1 f)) ∈
       (action ρ).coordinateInl.hom.tupleInvariantsAlong (Fin 1) := by
-  refine (mem_tupleInvariantsAlong_coordinateInl_iff ρ).mpr fun A _ _ g x ↦ ?_
-  simp only [tupleEval_tprod, Fin.prod_univ_one, ofConv_semidirectPoint_apply,
-    AlgEquiv.apply_symm_apply, SemidirectProduct.conj_inl_left, SemidirectProduct.conj_inl_right]
-  obtain hx | hx := eq_or_ne (x 0).right 1
-  · simp only [hx, Pi.single_eq_same, map_one, MulAut.one_apply]
-    exact conjugationInvariants_apply_conj hf g _
-  · simp only [Pi.single_eq_of_ne hx, map_zero]
+  have hF : (tprod R fun _ : Fin 1 ↦ f) ∈ tupleInvariants R H (Fin 1) :=
+    mem_tupleInvariants_iff.mpr fun S _ _ g x ↦ by
+      simpa only [tupleEval_tprod, Fin.prod_univ_one] using
+        conjugationInvariants_apply_conj hf g (x 0)
+  have h : (tprod R fun _ : Fin 1 ↦ (semidirectProductAlgEquiv ρ).symm (Pi.single 1 f)) =
+      (tupleCoordinateAlgEquiv ρ (Fin 1)).symm (Pi.single 1 (tprod R fun _ ↦ f)) := by
+    refine (AlgEquiv.eq_symm_apply _).mpr (funext fun s ↦ ?_)
+    rw [tupleCoordinateAlgEquiv_tprod]
+    simp only [AlgEquiv.apply_symm_apply]
+    obtain hs | hs := eq_or_ne s 1
+    · simp only [hs, Pi.one_apply, Pi.single_eq_same]
+    · have h0 : s 0 ≠ 1 := fun h0 ↦
+        hs (funext fun i ↦ by rw [Subsingleton.elim i 0, h0, Pi.one_apply])
+      rw [Pi.single_eq_of_ne hs]
+      exact (PiTensorProduct.tprod R).map_coord_zero 0 (Pi.single_eq_of_ne h0 _)
+  rw [h]
+  exact ρ.tupleCoordinateAlgEquiv_symm_single_mem_tupleInvariantsAlong hF
 
 variable {A : Type u} [CommRing A] [Algebra R A]
 
