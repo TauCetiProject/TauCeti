@@ -43,10 +43,8 @@ variable {E G ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
 
 variable [Group G]
   [Fintype ι] [DecidableEq ι] {ρ : G →* Matrix.GeneralLinearGroup ι ℝ}
-  (hρ : Function.Injective ρ) {N : Subgroup G}
-  {B : E →L[ℝ] Matrix ι ι ℝ}
+  {N : Subgroup G} {B : E →L[ℝ] Matrix ι ι ℝ}
 
-include hρ in
 /-- Almost every left translation along a linear family of tangent vectors
 keeps a point outside an algebraic set, for any additive Haar measure on the parameters. -/
 theorem ae_linearExp_mul_notMem_of_isAlgebraicSet
@@ -58,7 +56,7 @@ theorem ae_linearExp_mul_notMem_of_isAlgebraicSet
   have hentry (u : E) (i j : ι) : F u (i, j) =
       (Matrix.entryLinearMap ℝ ℝ i j) (exp (B u) * (ρ g).val) := by
     unfold F
-    rw [matrixCoordinates_apply, map_mul, TauCeti.map_linearExp hρ (hB u),
+    rw [matrixCoordinates_apply, map_mul, TauCeti.map_linearExp (hB u),
       Units.val_mul, TauCeti.expUnit_coe, Matrix.entryLinearMap_apply]
     rfl
   have hc : Continuous F := by
@@ -67,7 +65,10 @@ theorem ae_linearExp_mul_notMem_of_isAlgebraicSet
     simp only [hentry]
     exact (Matrix.entryLinearMap ℝ ℝ i j).toContinuousLinearMap.continuous.comp
       ((exp_continuous.comp B.continuous).mul_const (ρ g).val)
-  have he : eval (F 0) p ≠ 0 := by simpa [F, linearExp_zero hρ] using hn
+  have hzero : F 0 = matrixCoordinates ρ g := by
+    funext ⟨i, j⟩
+    rw [hentry, map_zero, exp_zero, one_mul, Matrix.entryLinearMap_apply, matrixCoordinates_apply]
+  have he : eval (F 0) p ≠ 0 := by rwa [hzero]
   have ha (u) (t : ℝ) (_ : t ∈ univ) :
       AnalyticAt ℝ (fun r : ℝ ↦ eval (F (r • u)) p) t := by
     refine AnalyticAt.aeval_mvPolynomial (f := fun r : ℝ ↦ F (r • u)) ?_ p

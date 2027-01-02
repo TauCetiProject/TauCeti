@@ -68,9 +68,9 @@ theorem finrank : Module.finrank ℝ (linearTangent ρ H) = k := by
 theorem linearExp_mem (hρ : Function.Injective ρ) (z : Fin k → ℝ) : linearExp ρ (B z) ∈ H :=
   TauCeti.linearExp_mem hρ (h.mem z)
 
-theorem map_linearExp (hρ : Function.Injective ρ) (z : Fin k → ℝ) :
+theorem map_linearExp (z : Fin k → ℝ) :
     ρ (linearExp ρ (B z)) = TauCeti.expUnit (B z) :=
-  TauCeti.map_linearExp hρ (h.mem z)
+  TauCeti.map_linearExp (h.mem z)
 
 theorem linearExp_neg (hρ : Function.Injective ρ) (z : Fin k → ℝ) :
     linearExp ρ (B (-z)) = (linearExp ρ (B z))⁻¹ := by

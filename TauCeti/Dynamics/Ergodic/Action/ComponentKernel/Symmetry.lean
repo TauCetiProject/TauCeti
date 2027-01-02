@@ -79,7 +79,7 @@ theorem Function.Injective.mem_linearTangent_smulStabilizer_of_ae [MeasurableCon
     h.mono fun x hx ↦ (linearTangent ρ ((condExpKernel μ m x).smulStabilizer G)).smul_mem t hx
   obtain ⟨_, he⟩ := ht.exists
   refine Subgroup.mem_map.mpr ⟨linearExp ρ (t • v), Measure.mem_smulStabilizer.mpr ?_,
-    map_linearExp hρ he⟩
+    map_linearExp he⟩
   exact measurePreserving_of_ae_condExpKernel hm (measurable_const_smul _)
     (ht.mono fun _ hx ↦ Measure.mem_smulStabilizer.mp (linearExp_mem hρ hx))
 

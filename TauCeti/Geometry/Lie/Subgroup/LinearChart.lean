@@ -59,7 +59,7 @@ variable (hρ : Function.Injective ρ)
 
 theorem map_tangentExp (v : linearTangent ρ H) :
     ρ (H.tangentExp hρ v) = TauCeti.expUnit (v : E) :=
-  map_linearExp hρ v.property
+  map_linearExp v.property
 
 @[simp] theorem tangentExp_zero : H.tangentExp hρ 0 = 1 := by
   apply Subtype.ext
@@ -131,7 +131,7 @@ variable [TopologicalSpace G]
 /-- For a topological embedding `ρ`, the subgroup exponential is continuous. -/
 theorem continuous_tangentExp (H : Subgroup G) (hρ : Topology.IsEmbedding ρ) :
     Continuous (H.tangentExp hρ.injective) :=
-  (TauCeti.continuous_linearExp hρ continuous_subtypeVal
+  (hρ.isInducing.continuous_linearExp continuous_subtypeVal
     (fun v : linearTangent ρ H ↦ v.property)).subtype_mk _
 
 /-- For a closed embedding and a closed subgroup, the subgroup exponential maps

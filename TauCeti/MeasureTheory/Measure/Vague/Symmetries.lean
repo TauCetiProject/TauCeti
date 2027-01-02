@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Action
+public import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 public import TauCeti.MeasureTheory.Measure.Vague.Limit
 
 /-!
@@ -14,6 +15,8 @@ public import TauCeti.MeasureTheory.Measure.Vague.Limit
 For a continuous action, `HasVagueLimit.measurePreserving_smul` gives invariance of a
 regular vague limit under a limit of group elements. It suffices that the elements
 frequently preserve the corresponding measures.
+For a constant family this gives closedness of the stabilizer of a regular
+measure and of its identity component.
 -/
 
 public section
@@ -70,3 +73,28 @@ theorem measurePreserving_smul [ContinuousInv G] {f : ι → G} {g : G} (ht : Te
   simpa only [preimage_preimage, Function.comp_def, smul_inv_smul, preimage_id'] using hh
 
 end MeasureTheory.HasVagueLimit
+
+namespace MeasureTheory.Measure
+
+variable {X : Type*} [TopologicalSpace X] [LocallyCompactSpace X]
+  [MeasurableSpace X] [BorelSpace X] (ν : Measure X) [ν.Regular]
+  (G : Type*) [Group G] [TopologicalSpace G] [MulAction G X] [ContinuousSMul G X]
+
+/-- For a continuous action on a locally compact space, the stabilizer of a
+regular measure is closed if inversion is continuous. -/
+theorem isClosed_smulStabilizer_of_regular [ContinuousInv G] :
+    IsClosed (ν.smulStabilizer G : Set G) := by
+  refine isClosed_of_closure_subset fun g hg ↦ mem_smulStabilizer.mpr ?_
+  have hν : HasVagueLimit (fun _ : G ↦ ν) (𝓝 g) ν :=
+    ⟨fun _ ↦ by simp only [liminf_const, le_refl], fun _ ↦ by simp only [limsup_const, le_refl]⟩
+  exact hν.measurePreserving_smul tendsto_id
+    ((mem_closure_iff_frequently.mp hg).mono fun _ he ↦ mem_smulStabilizer.mp he)
+
+/-- The identity component of the stabilizer of a regular measure is closed
+for a continuous action of a topological group on a locally compact space. -/
+theorem isClosed_connectedSMulStabilizer_of_regular [IsTopologicalGroup G] :
+    IsClosed (ν.connectedSMulStabilizer G : Set G) := by
+  rw [connectedSMulStabilizer_def]
+  exact Subgroup.isClosed_ambientConnectedComponentOfOne (ν.isClosed_smulStabilizer_of_regular G)
+
+end MeasureTheory.Measure

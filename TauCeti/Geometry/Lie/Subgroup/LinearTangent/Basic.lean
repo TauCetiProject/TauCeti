@@ -22,8 +22,9 @@ space contains its own (`Topology.IsClosedEmbedding.le_of_linearTangent_le`).
 Nested subgroups with tangent spaces of equal dimension coincide if the larger subgroup
 is closed and connected (`Topology.IsClosedEmbedding.eq_of_le_of_finrank_linearTangent_le`).
 
-The map `TauCeti.linearExp` lifts the exponential to the group. For an injective representation, on
-tangent vectors the lift lies in the subgroup and maps back to the given exponential.
+The map `TauCeti.linearExp` lifts the exponential of a tangent vector to the group.
+An injective representation ensures that the lift lies in the subgroup.
+If the representation induces the topology, the lift is continuous on tangent vectors.
 -/
 
 public section
@@ -187,44 +188,53 @@ variable [FiniteDimensional ℝ R]
 
 variable {ρ : G →* Rˣ} {H : Subgroup G} {v : R} (hρ : Function.Injective ρ)
 
-include hρ in
-private theorem linearExp_mem_and_map (hv : v ∈ linearTangent ρ H) :
-    linearExp ρ v ∈ H ∧ ρ (linearExp ρ v) = TauCeti.expUnit v := by
-  obtain ⟨g, hg, he⟩ := mem_linearTangent_iff.mp hv 1
-  rw [one_smul] at he
-  rw [linearExp_eq_of_map_eq_expUnit hρ he]
-  exact ⟨hg, he⟩
+/-- The representation sends the lift of a tangent vector to its exponential. -/
+theorem map_linearExp (hv : v ∈ linearTangent ρ H) :
+    ρ (linearExp ρ v) = TauCeti.expUnit v := by
+  rw [linearExp_def]
+  apply Function.invFun_eq
+  exact MonoidHom.mem_range.mp (Subgroup.map_le_range ρ H
+    (Subgroup.expUnit_mem_of_mem_linearLieAlgebra
+      (mem_linearLieAlgebra_iff.mpr (mem_linearTangent_iff.mp hv))))
 
 include hρ in
 /-- For an injective representation, a tangent vector exponentiates to an element of the
 subgroup. -/
 theorem linearExp_mem (hv : v ∈ linearTangent ρ H) :
-    linearExp ρ v ∈ H :=
-  (linearExp_mem_and_map hρ hv).1
-
-include hρ in
-/-- An injective representation sends the lifted exponential of a tangent vector to the exponential
-of the vector. -/
-theorem map_linearExp (hv : v ∈ linearTangent ρ H) :
-    ρ (linearExp ρ v) = TauCeti.expUnit v :=
-  (linearExp_mem_and_map hρ hv).2
+    linearExp ρ v ∈ H := by
+  obtain ⟨g, hg, he⟩ := Subgroup.expUnit_mem_of_mem_linearLieAlgebra (G := H.map ρ) (x := v)
+    (mem_linearLieAlgebra_iff.mpr (mem_linearTangent_iff.mp hv))
+  rwa [linearExp_eq_of_map_eq_expUnit hρ he]
 
 include hρ in
 /-- The lifted exponential sends the negative of a tangent vector to the inverse. -/
 theorem linearExp_neg (hv : v ∈ linearTangent ρ H) :
     linearExp ρ (-v) = (linearExp ρ v)⁻¹ := by
   apply hρ
-  rw [map_inv, map_linearExp hρ ((linearTangent ρ H).neg_mem hv), map_linearExp hρ hv,
+  rw [map_inv, map_linearExp ((linearTangent ρ H).neg_mem hv), map_linearExp hv,
     TauCeti.expUnit_neg]
 
+/-- For a representation that induces the topology, the exponential lift
+preserves limits of families that are eventually tangent to a fixed subgroup. -/
+theorem _root_.Topology.IsInducing.tendsto_linearExp [TopologicalSpace G] (hρ : IsInducing ρ)
+    {ι : Type*} {l : Filter ι} {f : ι → R} {b : R} (ht : Tendsto f l (𝓝 b))
+    (hm : ∀ᶠ i in l, f i ∈ linearTangent ρ H) :
+    Tendsto (fun i ↦ linearExp ρ (f i)) l (𝓝 (linearExp ρ b)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hb := (linearTangent ρ H).isClosed_of_finiteDimensional.mem_of_tendsto ht hm
+  rw [hρ.tendsto_nhds_iff, map_linearExp hb]
+  refine ((TauCeti.continuous_expUnit.tendsto _).comp ht).congr' ?_
+  filter_upwards [hm] with i hi
+  exact (map_linearExp hi).symm
+
 /-- The lifted exponential is continuous on any continuous family of tangent vectors
-of a subgroup. -/
-theorem continuous_linearExp [TopologicalSpace G] (he : IsEmbedding ρ)
+of a subgroup if the representation induces the topology. -/
+theorem _root_.Topology.IsInducing.continuous_linearExp [TopologicalSpace G] (he : IsInducing ρ)
     {Z : Type*} [TopologicalSpace Z]
     {f : Z → R} (hf : Continuous f) (hm : ∀ z, f z ∈ linearTangent ρ H) :
-    Continuous (fun z ↦ linearExp ρ (f z)) := by
-  rw [he.continuous_iff]
-  simp only [Function.comp_def, fun z ↦ map_linearExp he.injective (hm z)]
-  exact TauCeti.continuous_expUnit.comp hf
+    Continuous (fun z ↦ linearExp ρ (f z)) :=
+  continuous_iff_continuousAt.mpr fun z ↦
+    he.tendsto_linearExp (hf.tendsto z) (Eventually.of_forall hm)
 
 end TauCeti

@@ -64,6 +64,8 @@ how a strict inequality between two ratios is separated by a rational number.
   read in `ℝ≥0∞`.
 * `ENNReal.mul_sum_choose_mul_mul_ne_top`: a Leibniz-type bound
   `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` with finite factors is finite.
+* `ENNReal.mul_div_le_mul_of_mul_le_of_mul_le` cancels a finite positive factor
+  between two product bounds.
 * `ENNReal.iSup_mul_iSup_of_monotone`: `(⨆ i, f i) * ⨆ i, g i = ⨆ i, f i * g i` for families
   `f` and `g` monotone on a common directed preorder.
 * `ENNReal.exists_ge_one_forall_mem_Icc_of_le_mul_of_le`: combining a lower bound
@@ -382,6 +384,21 @@ theorem add_le_add_one_mul {k A B P : ℝ≥0∞} (hk : k ≠ 0) (hAB : A + B �
       (by rw [mul_comm]; exact hkA)).trans (ENNReal.div_le_of_le_mul' hB)
   rw [add_one_mul, add_comm]
   exact add_le_add hB hAP
+
+/-- Combine two product bounds by cancelling a finite positive factor `a`.
+The intermediate factor `b` can be zero or infinite. -/
+theorem mul_div_le_mul_of_mul_le_of_mul_le {a d s m n b t K L : ℝ≥0∞}
+    (ha : 0 < a) (ha' : a ≠ ∞)
+    (hl : a * m ≤ K * (b * s)) (hu : b * d ≤ L * (t * a) * n) :
+    (m * d) / (K * L * s) ≤ t * n := by
+  apply ENNReal.div_le_of_le_mul
+  rw [← ENNReal.mul_le_mul_iff_right ha.ne' ha']
+  calc
+    _ = a * m * d := (mul_assoc ..).symm
+    _ ≤ K * (b * s) * d := mul_le_mul_left hl d
+    _ = K * (b * d) * s := by ac_rfl
+    _ ≤ K * (L * (t * a) * n) * s := mul_le_mul_left (mul_le_mul_right hu K) s
+    _ = _ := by ac_rfl
 
 /-- For two families that are monotone on a common directed preorder, the product of the suprema is
 the supremum of the products. This is the multiplicative analogue of
