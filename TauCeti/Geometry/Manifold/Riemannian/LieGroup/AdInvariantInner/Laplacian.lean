@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Complex.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.LieGroup.AdInvariantInner.Metric
 import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Riemannian.LieGroup.AdjointInvariant
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.Laplacian
 
 /-!
@@ -30,8 +30,6 @@ connected.
 * `TauCeti.AdInvariantInner.laplacian_eq_laplaceBeltrami`: `Δ f = div grad f` for real `f`.
 * `TauCeti.AdInvariantInner.complexNegLaplacian_eq_neg_laplacian`: for complex `f`, the
   nonnegative Laplacian of `f` is `-Δ f`.
-* `TauCeti.AdInvariantInner.laplacian_congr_of_eventuallyEq`: `Δ f` at a point depends only on `f`
-  near that point.
 
 ## References
 
@@ -51,28 +49,7 @@ namespace TauCeti.AdInvariantInner
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   (B : AdInvariantInner I G)
-
-/-- The Laplacian is a local operator: two functions that agree near a point have the same Laplacian
-there. No differentiability is needed. -/
-theorem laplacian_congr_of_eventuallyEq {f f' : G → F} {g : G} (h : f =ᶠ[𝓝 g] f') :
-    B.laplacian f g = B.laplacian f' g := by
-  have hD (X : GroupLieAlgebra I G) {u u' : G → F} (hu : u =ᶠ[𝓝 g] u') :
-      frameDeriv I mulInvariantVectorField X u =ᶠ[𝓝 g]
-        frameDeriv I mulInvariantVectorField X u' :=
-    hu.eventuallyEq_nhds.mono fun x hx ↦ by rw [frameDeriv_apply, frameDeriv_apply, hx.mvfderiv_eq]
-  simp only [laplacian_def, Finset.sum_apply]
-  exact Finset.sum_congr rfl fun i _ ↦ (hD _ (hD _ h)).eq_of_nhds
-
-/-- A function that is `C²` at a point agrees near that point with a `C²` function on the whole
-group. -/
-private theorem exists_contMDiff_eventuallyEq {f : G → F} {g : G}
-    (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f g) : ∃ f' : G → F, ContMDiff I 𝓘(ℝ, F) 2 f' ∧ f' =ᶠ[𝓝 g] f := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  obtain ⟨U, hU, hfU⟩ := (contMDiffAt_iff_contMDiffOn_nhds (by simp)).1 hf
-  obtain ⟨f', hf'⟩ := ContMDiffOn.exists_contMDiffMap_eventuallyEq (n := 2) hfU hU
-  exact ⟨f', f'.contMDiff, hf'⟩
 
 /-- **The Laplacian of an invariant inner product is the Laplace–Beltrami operator** of its
 bi-invariant metric: `Δ f = div grad f` at every point where `f` is `C²`. -/
@@ -80,7 +57,9 @@ theorem laplacian_eq_laplaceBeltrami {f : G → ℝ} {g : G} (hf : ContMDiffAt I
     letI : RiemannianBundle (fun x : G ↦ TangentSpace I x) := ⟨B.metric.toRiemannianMetric⟩
     B.laplacian f g = Manifold.laplaceBeltrami I f g := by
   let : RiemannianBundle (fun x : G ↦ TangentSpace I x) := ⟨B.metric.toRiemannianMetric⟩
-  obtain ⟨f', hf', h⟩ := exists_contMDiff_eventuallyEq hf
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  -- Replace `f` by a globally `C²` function, for which the basis formula holds.
+  obtain ⟨f', h⟩ := ContMDiffAt.exists_contMDiffMap_eventuallyEq (n := 2) hf (by simp)
   let b := stdOrthonormalBasis ℝ (TangentSpace I (1 : G))
   have hb (i j) : B.form (b.toBasis i) (b.toBasis j) = if i = j then 1 else 0 := by
     rw [← leftInvariantMetric_inner_one (m := ∞) (n := ∞) (by simp) B.form B.symm B.pos,
@@ -90,8 +69,9 @@ theorem laplacian_eq_laplaceBeltrami {f : G → ℝ} {g : G} (hf : ContMDiffAt I
     Manifold.laplaceBeltrami_congr_of_eventuallyEq I hf h.symm,
     Manifold.laplaceBeltrami_eq_sum_frameDeriv_mulInvariantVectorField
       (inner_mulInvariantVectorField_leftInvariantMetric (by simp) B.form B.symm B.pos)
-      B.lieInvariant_inner_metric b hf'.contMDiffAt,
-    B.laplacian_eq_sum b.toBasis hb hf', Finset.sum_apply]
+      (B.form.lieInvariant_inner_leftInvariantMetric B.symm B.pos B.ad_invariant) b
+      f'.contMDiff.contMDiffAt,
+    B.laplacian_eq_sum b.toBasis hb f'.contMDiff, Finset.sum_apply]
   simp only [OrthonormalBasis.coe_toBasis]
 
 /-- For complex functions, the nonnegative Laplacian `-div grad` of the bi-invariant metric of an
@@ -101,13 +81,14 @@ theorem complexNegLaplacian_eq_neg_laplacian {f : G → ℂ} {g : G}
     letI : RiemannianBundle (fun x : G ↦ TangentSpace I x) := ⟨B.metric.toRiemannianMetric⟩
     Manifold.complexNegLaplacian I f g = -B.laplacian f g := by
   let : RiemannianBundle (fun x : G ↦ TangentSpace I x) := ⟨B.metric.toRiemannianMetric⟩
-  obtain ⟨f', hf', h⟩ := exists_contMDiff_eventuallyEq hf
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  obtain ⟨f', h⟩ := ContMDiffAt.exists_contMDiffMap_eventuallyEq (n := 2) hf (by simp)
   -- The Laplacian commutes with the real linear functionals `Re` and `Im`.
   have hL (L : ℂ →L[ℝ] ℝ) :
       L (B.laplacian f g) = Manifold.laplaceBeltrami I (fun y ↦ L (f y)) g := by
     calc L (B.laplacian f g) = L (B.laplacian f' g) := by
           rw [B.laplacian_congr_of_eventuallyEq h]
-      _ = B.laplacian (L ∘ f') g := (congrFun (B.laplacian_clm_comp L hf') g).symm
+      _ = B.laplacian (L ∘ f') g := (congrFun (B.laplacian_clm_comp L f'.contMDiff) g).symm
       _ = B.laplacian (fun y ↦ L (f y)) g := B.laplacian_congr_of_eventuallyEq (h.fun_comp L)
       _ = Manifold.laplaceBeltrami I (fun y ↦ L (f y)) g :=
           B.laplacian_eq_laplaceBeltrami (L.contMDiff.contMDiffAt.comp g hf)

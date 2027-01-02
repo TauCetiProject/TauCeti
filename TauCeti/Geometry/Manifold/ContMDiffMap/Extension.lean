@@ -22,8 +22,10 @@ closure lies in the prescribed one.
 
 The pointwise form needs only one bump function: a function that is smooth on a
 neighbourhood of a point has the germ there of a globally smooth map
-(`ContMDiffOn.exists_contMDiffMap_eventuallyEq`), with no paracompactness assumption; in particular
-this holds for the pullback of a smooth map along a map smooth near the point
+(`ContMDiffOn.exists_contMDiffMap_eventuallyEq`), with no paracompactness assumption. For finite `n`
+it is enough that the function is `C^n` at the point
+(`ContMDiffAt.exists_contMDiffMap_eventuallyEq`). In particular the pointwise form holds for the
+pullback of a smooth map along a map smooth near the point
 (`ContMDiffOn.exists_contMDiffMap_eventuallyEq_comp`).
 A smooth map on an open subset, extended arbitrarily outside it, stays smooth on that subset
 (`ContMDiffMap.contMDiffOn_extend`), and therefore agrees near any point of the open subset with
@@ -181,6 +183,15 @@ theorem ContMDiffOn.exists_contMDiffMap_eventuallyEq {U : Set M} {g : M → F} {
       mem_interior_iff_mem_nhds.mp <| hβ <| tsupport_smul_subset_left _ _ hy
   · filter_upwards [β.eventuallyEq_one] with y hy
     simp [hy]
+
+/-- A vector-valued function that is `C^n` at a point, with `n` finite, agrees near that point with
+a globally `C^n` map. -/
+theorem ContMDiffAt.exists_contMDiffMap_eventuallyEq {g : M → F} {x : M}
+    (hg : ContMDiffAt I 𝓘(ℝ, F) n g x) (hn : n ≠ ⊤) :
+    ∃ G : C^n⟮I, M; 𝓘(ℝ, F), F⟯, (G : M → F) =ᶠ[𝓝 x] g := by
+  have : IsManifold I n M := .of_le (n := ∞) (mod_cast le_top)
+  obtain ⟨U, hU, hgU⟩ := (contMDiffAt_iff_contMDiffOn_nhds (mod_cast hn)).1 hg
+  exact hgU.exists_contMDiffMap_eventuallyEq hU
 
 /-- The pullback `f ∘ φ` of a globally `C^n` vector-valued map `f` along a map `φ` that is `C^n` on
 a neighbourhood of a point agrees near that point with a globally `C^n` map. -/

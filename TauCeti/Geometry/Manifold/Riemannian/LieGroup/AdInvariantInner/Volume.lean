@@ -25,6 +25,8 @@ The Riemannian measure itself is `TauCeti.Lie.invariantVolume` of the form of `B
 
 ## Main results
 
+* `TauCeti.AdInvariantInner.volume_eq_riemannianVolume`: the volume is the mass of the Riemannian
+  measure of `TauCeti.AdInvariantInner.metric`.
 * `TauCeti.AdInvariantInner.riemannianVolume_eq_smul_haarProb`: on a compact group, the Riemannian
   measure is the total volume times the normalized Haar measure.
 * `TauCeti.AdInvariantInner.volume_pos`: the volume of a compact group is positive.
@@ -64,6 +66,14 @@ def volume : ℝ :=
 /-- The total volume is the mass of the invariant volume of the form of `B`. -/
 theorem volume_def : B.volume = (Lie.invariantVolume B.form B.symm B.pos).real univ :=
   (rfl)
+
+/-- The total volume is the mass of the Riemannian measure of the bi-invariant metric of `B`. -/
+theorem volume_eq_riemannianVolume :
+    letI : RiemannianBundle (fun x : G ↦ TangentSpace I x) := ⟨B.metric.toRiemannianMetric⟩
+    letI : IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x) :=
+      instIsContinuousRiemannianBundle B.metric.toContinuousRiemannianMetric
+    B.volume = (riemannianVolume I G).real univ := by
+  rw [Lie.riemannianVolume_leftInvariantMetric, volume_def]
 
 /-- **In dimension zero the volume is the number of elements**, for instance on a finite group. -/
 theorem volume_eq_card_of_subsingleton [Subsingleton E] : B.volume = Nat.card G := by
