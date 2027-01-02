@@ -150,10 +150,8 @@ theorem exists_gl_trace_eq_of_trace_identities [IsAlgClosed k] [CharZero k] {T :
       (Representation.ofGL r).IsSemisimpleRepresentation ∧ ∀ g, (r g).val.trace = T g := by
   classical
   obtain ⟨ρ, hρ, hchar⟩ := exists_isSemisimpleRepresentation_character_eq_of_trace_identities h
-  let r : G →* GL n k :=
-    Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp ρ.asGroupHom
-  exact ⟨r, ρ.ofGL_mapEquiv_toMatrix_asGroupHom ▸ hρ,
-    fun g ↦ (ρ.trace_toLin_symm_asGroupHom g).trans (congrFun hchar g)⟩
+  exact ⟨ρ.matrixHom (Pi.basisFun k n), by rwa [Representation.ofGL_matrixHom_basisFun],
+    fun g ↦ (ρ.trace_matrixHom _ g).trans (congrFun hchar g)⟩
 
 /-- **The Taylor–Rouquier theorem for groups.** Over an algebraically closed field `k` of
 characteristic zero, each pseudocharacter on `k[G]` is the trace of a semisimple homomorphism from

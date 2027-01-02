@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Int
 public import Mathlib.Data.Nat.Bitwise
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Data.Nat.Digits
 
 /-!
 # Fixed-width bit fields of a natural number
@@ -46,6 +47,9 @@ divides by `2 ^ (w * i)`; `Nat.bitField_eq_div_mod` is the form with a division.
 * `Nat.bitField_or`, `Nat.bitField_and`: a field of a bitwise disjunction or conjunction is the
   disjunction or conjunction of the fields.
 * `Nat.bitField_div_two_pow_mul`: dividing by `2 ^ (w * i)` drops the lowest `i` fields.
+* `Nat.bitField_bitField_mul`: a field of a row of a table is a field of the table.
+* `Nat.bitField_eq_zero_of_lt_two_pow_mul`: the fields of a number below `2 ^ (w * n)` vanish from
+  the `n`-th on.
 * `Nat.lt_two_pow_mul_of_forall_bitField_eq_zero`: a number whose fields from the `n`-th on vanish
   is less than `2 ^ (w * n)`.
 * `Nat.eq_of_forall_bitField_eq`: two numbers below `2 ^ (w * n)` with the same first `n` fields
@@ -113,6 +117,21 @@ theorem bitField_succ (w M i : ℕ) : bitField w M (i + 1) = bitField w (M / 2 ^
 theorem bitField_div_two_pow_mul (w M i k : ℕ) :
     bitField w (M / 2 ^ (w * i)) k = bitField w M (i + k) := by
   rw [bitField_eq_div_mod, bitField_eq_div_mod, Nat.div_div_eq_div_mul, ← pow_add, ← Nat.mul_add]
+
+/-- Split the fields of width `w` of `M` into rows of `r` fields. Then field `j < r` of row `i` is
+field `r * i + j` of `M`. -/
+@[simp]
+theorem bitField_bitField_mul (w M i : ℕ) {r j : ℕ} (hj : j < r) :
+    bitField w (bitField (w * r) M i) j = bitField w M (r * i + j) := by
+  simpa only [bitField_eq_div_mod, ← pow_mul] using
+    div_pow_pow_mod_pow_div_pow_mod (2 ^ w) M i hj
+
+/-- A number below `2 ^ (w * n)` has only the `n` fields `0, …, n - 1` of width `w`: the fields
+from the `n`-th on are zero. -/
+theorem bitField_eq_zero_of_lt_two_pow_mul {w M n i : ℕ} (hM : M < 2 ^ (w * n)) (hi : n ≤ i) :
+    bitField w M i = 0 := by
+  rw [bitField_eq_div_mod, Nat.div_eq_of_lt, Nat.zero_mod]
+  exact hM.trans_le (Nat.pow_le_pow_right Nat.two_pos (Nat.mul_le_mul_left w hi))
 
 /-- A field of a bitwise disjunction is the disjunction of the fields. -/
 @[simp]
