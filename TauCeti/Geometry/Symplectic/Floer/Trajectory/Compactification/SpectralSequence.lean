@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Functor
 public import TauCeti.AlgebraicTopology.DGLocalSystem.SecondPage
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification.DGComplex
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification.DegreeZero
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The spectral sequence of the DG Floer complex
@@ -29,15 +30,17 @@ convergence, as in their Theorem 3.39, and proves invariance.
 * *Second page.* It is the homology of the classical complexes of `S` with coefficients in the
   cohomology `H^k(𝓕)` (`TauCeti.SmoothTwoForm.dgFloerClassicalComplex`,
   `TauCeti.SmoothTwoForm.dgFloerSpectralSequenceSecondPageXIso`). If the index drops along Floer
-  trajectories, the differential of these complexes is a sum over the trajectories `u` between
-  orbits of consecutive index, each acting by its coefficient in the `0`-chains of `S` and by the
-  monodromy of `H^k(𝓕)` along the path of loops traced by `u`
-  (`TauCeti.SmoothTwoForm.dgFloerClassicalComplex_d_apply`). When `S` represents the fundamental
-  classes of the moduli spaces, modulo two, all the coefficients are `1`; this is the case in which
-  the source reads the second page as Floer homology with coefficients in the homology of `𝓕`,
-  `E²_{p,q} ≅ FH_p(H; H_q(𝓕))` in its homological grading, where `H_q = H^{-q}`. The identification
-  of these complexes with the Floer complex of a local system on the free loop space is not made
-  here.
+  trajectories, the differential of these complexes is `(-1)^k` times a sum over the trajectories
+  `u` between orbits of consecutive index, each acting by its coefficient in the `0`-chains of `S`
+  and by the monodromy of `H^k(𝓕)` along the path of loops traced by `u`
+  (`TauCeti.SmoothTwoForm.dgFloerClassicalComplex_d_apply`). If moreover the trajectories between
+  orbits of consecutive index are isolated and `S` represents the fundamental classes of the moduli
+  spaces modulo two, all the coefficients are `1`. In the source the orbits are graded by the
+  Conley–Zehnder index and the loops are evaluated in the free loop space, `S` represents the
+  fundamental classes, and the second page is Floer homology with coefficients in the homology of
+  `𝓕`, `E²_{p,q} ≅ FH_p(H; H_q(𝓕))` in homological grading, where `H_q = H^{-q}`. Here `ind`, `θ`
+  and `S` are arbitrary, and the identification of these complexes with the Floer complex of a local
+  system on the free loop space is not made.
 * *Convergence.* The sequence converges strongly to DG Floer homology, with no condition on `𝓕`,
   since there are finitely many orbits
   (`TauCeti.SmoothTwoForm.dgFloerSpectralSequencePageXIsoGraded`). In particular DG Floer homology
@@ -74,6 +77,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
 ## Main results
 
 * `mem_range_dgFloerIndexFiltration_arrow_f_iff`: the stages of the index filtration.
+* `dgFloerIndexFiltration_eq_bot`, `dgFloerIndexFiltration_eq_top`: the index filtration is finite.
 * `dgFloerClassicalComplex_d_apply`, `dgFloerClassicalComplex_d_apply_of_forall_zeroEquiv_eq_one`:
   if the index drops along Floer trajectories, the differential of the classical complex with
   coefficients in `H^k(𝓕)` counts Floer trajectories with monodromy.
@@ -137,17 +141,41 @@ variable {Y : Type*} [TopologicalSpace Y] {θ : C(C(AddCircle (1 : ℝ), M), Y)}
 
 /-- **The index filtration of the DG Floer complex** (the canonical filtration of the source): the
 subcomplex `F_p` of `𝓕 ⊗ ⟨P⟩` of the families supported on the orbits of index at most `p`. Its
-body is exposed so that the generic results on the index filtration apply to it. -/
+body is exposed because the statement of `dgFloerSpectralSequencePageXIsoGraded_eq` identifies the
+pages of `dgFloerSpectralSequence` with those of the spectral sequence of this filtration. To
+rewrite a stage, use `dgFloerIndexFiltration_def`. -/
 @[expose] def dgFloerIndexFiltration (p : ℤ) :
     Subobject (dgFloerComplex hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕) :=
   (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
     S).twistedIndexSubobject 𝓕.isDGRightModule p
+
+/-- The index filtration of the DG Floer complex is the index filtration of the twisted complex of
+its Barraud–Cornea cocycle. -/
+theorem dgFloerIndexFiltration_def (p : ℤ) :
+    dgFloerIndexFiltration hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 p =
+      (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+        S).twistedIndexSubobject 𝓕.isDGRightModule p :=
+  (rfl)
 
 /-- The index filtration of the DG Floer complex is increasing. -/
 theorem dgFloerIndexFiltration_mono :
     Monotone (dgFloerIndexFiltration hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕) :=
   (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
     S).twistedIndexSubobject_mono 𝓕.isDGRightModule
+
+/-- The stage `F_a` of the index filtration of the DG Floer complex vanishes if every orbit has
+index greater than `a`. -/
+theorem dgFloerIndexFiltration_eq_bot {a : ℤ} (ha : ∀ x, a < ind x) :
+    dgFloerIndexFiltration hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 a = ⊥ :=
+  (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+    S).twistedIndexSubobject_eq_bot 𝓕.isDGRightModule ha
+
+/-- The stage `F_b` of the index filtration is the whole DG Floer complex if every orbit has index
+at most `b`. -/
+theorem dgFloerIndexFiltration_eq_top {b : ℤ} (hb : ∀ x, ind x ≤ b) :
+    dgFloerIndexFiltration hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 b = ⊤ :=
+  (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+    S).twistedIndexSubobject_eq_top 𝓕.isDGRightModule hb
 
 /-- A family of coefficients lies in the stage `F_p` of the index filtration of the DG Floer complex
 exactly when it vanishes at every orbit of index greater than `p`. -/
@@ -192,10 +220,9 @@ def dgFloerSpectralSequencePageXIsoGraded {a b : ℤ} (ha : ∀ x, a < ind x) (h
           S 𝓕))).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :=
   CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite _
     (dgFloerIndexFiltration_mono hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕)
-    ((floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-      S).twistedIndexSubobject_eq_bot 𝓕.isDGRightModule ha)
-    ((floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-      S).twistedIndexSubobject_eq_top 𝓕.isDGRightModule hb) r hr pq hra hrb
+    (dgFloerIndexFiltration_eq_bot hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 ha)
+    (dgFloerIndexFiltration_eq_top hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 hb)
+    r hr pq hra hrb
 
 /-- The convergence isomorphism of the DG Floer complex is the strong convergence isomorphism of its
 index filtration, which is finite. -/
@@ -206,22 +233,21 @@ theorem dgFloerSpectralSequencePageXIsoGraded_eq {a b : ℤ} (ha : ∀ x, a < in
         ha hb r hr pq hra hrb =
       CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite _
         (dgFloerIndexFiltration_mono hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕)
-        ((floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-          S).twistedIndexSubobject_eq_bot 𝓕.isDGRightModule ha)
-        ((floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
-          S).twistedIndexSubobject_eq_top 𝓕.isDGRightModule hb) r hr pq hra hrb :=
+        (dgFloerIndexFiltration_eq_bot hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 ha)
+        (dgFloerIndexFiltration_eq_top hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 hb)
+        r hr pq hra hrb :=
   (rfl)
 
 /-! ### The second page -/
 
 /-- **The classical complex of `S` with coefficients in `H^k(𝓕)`**: in degree `q`, the families
-indexed by the orbits of index `q` with values in the cohomology `H^k(𝓕)`, with differential the
-matrix of the actions of the classes of the entries of the Barraud–Cornea cocycle of `S` between
-orbits of consecutive index. If the index drops along Floer trajectories, the differential is a sum
-over Floer trajectories, weighted by their coefficients in the `0`-chains of `S`, with monodromy
-(`TauCeti.SmoothTwoForm.dgFloerClassicalComplex_d_apply`); when `S` moreover represents the
-fundamental classes of the moduli spaces, this is the Floer complex with coefficients in `H^k(𝓕)`
-of the source. Its body is exposed so that its terms are the modules of families. -/
+indexed by the orbits of index `q` with values in the cohomology `H^k(𝓕)`, with differential
+`(-1)^k` times the matrix of the actions of the classes of the entries of the Barraud–Cornea cocycle
+of `S` between orbits of consecutive index. If the index drops along Floer trajectories, the
+differential is `(-1)^k` times a sum over Floer trajectories, weighted by their coefficients in the
+`0`-chains of `S`, with monodromy (`TauCeti.SmoothTwoForm.dgFloerClassicalComplex_d_apply`). No
+comparison with the Floer complex of a local system is made here. The body is exposed so that the
+terms of the complex are the modules of families. -/
 @[expose] def dgFloerClassicalComplex (k : ℤ) : ChainComplex (ModuleCat R) ℤ :=
   (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
     S).indexCohomologyComplex 𝓕.isDGRightModule k
@@ -236,11 +262,10 @@ theorem dgFloerClassicalComplex_def (k : ℤ) :
 
 /-- **The second page of the spectral sequence of the DG Floer complex**: the object at `(a, b)` of
 the second page (page `3` in Mathlib's numbering) is the homology in index `b + 1` of the classical
-complex of `S` with coefficients in `H^{a + 2b + 1}(𝓕)`. In the homological grading of the source,
-with `p = b + 1` and `q = -(a + 2b + 1)`, and when `S` represents the fundamental classes of the
-moduli spaces and the index drops along Floer trajectories
-(`TauCeti.SmoothTwoForm.dgFloerClassicalComplex_d_apply`), this is the source's
-`E²_{p,q} ≅ FH_p(H; H_q(𝓕))`. -/
+complex of `S` with coefficients in `H^{a + 2b + 1}(𝓕)`. In homological grading this is `E²_{p,q}`
+for `p = b + 1` and `q = -(a + 2b + 1)`. The source identifies it with `FH_p(H; H_q(𝓕))` for its own
+grading of the orbits, evaluation of the loops and representing chain system; that comparison is not
+made here, where `ind`, `θ` and `S` are arbitrary. -/
 def dgFloerSpectralSequenceSecondPageXIso
     [DecidableEq (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)]
     (a b : ℤ) :
@@ -312,7 +337,7 @@ theorem isIso_dgFloerSpectralSequenceFunctor_map {𝓖 : DGLocalSystem.{uM} Y y�
 
 end SpectralSequence
 
-/-! ### The differential of the second page as a count of trajectories -/
+/-! ### The differential of the classical complex as a count of trajectories -/
 
 section Trajectories
 
@@ -364,24 +389,27 @@ theorem dgFloerClassicalComplex_d_apply (k q : ℤ)
       loopChainToGroupAlgebra Y y₀ R (m.m x.val y.val) := by
     rw [TwistingCocycle.map_m, loopChainToGroupAlgebraDGAlgHom_apply]
   rw [hm, loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m, MonoidAlgebra.coeff_finsuppSum,
-    map_finsuppSum, zeroEquiv_chain_sum_eq_finsum hω hωe hH hHper hJ hJper hJt hJ₀ hc hdense S hind
+    map_finsuppSum, zeroEquiv_sum_eq_finsum hω hωe hH hHper hJ hJper hJt hJ₀ hind
+      (fun hlt ↦ exists_mem_Ioo_of_Ioo_subset_closure_range (c := c) hlt (hdense x.val y.val))
       (Subtype.coe_ne_coe.2 (ne_of_apply_ne ind (by simp [x.property, y.property])))
-      (by rw [x.property, y.property]) _ fun _ ↦ by simp]
+      (by rw [x.property, y.property]) _ _ fun _ ↦ by simp]
   refine finsum_congr fun v ↦ ?_
   rw [MonoidAlgebra.coeff_single, Finsupp.linearCombination_single]
 
 include hind in
-/-- **The differential with unit coefficients.** If moreover the chain of `S` gives every trajectory
-between orbits of consecutive index the coefficient `1`, as representing chain systems do over a
-ring whose only unit is `1`, such as `ZMod 2`, when the trajectories are isolated
+/-- **The differential with unit coefficients.** If moreover the chains of `S` give the coefficient
+`1` to every trajectory ending at the orbit `y` of index `q` from an orbit of index `q + 1`, as
+representing chain systems do over a ring whose only unit is `1`, such as `ZMod 2`, when the
+trajectories are isolated
 (`TauCeti.SmoothTwoForm.zeroEquiv_chain_apply_eq_one_of_isRepresenting_floerBrokenTrajectorySpace`),
-then the differential of the classical complex with coefficients in `H^k(𝓕)` is `(-1)^k` times the
-sum, over the Floer trajectories, of the monodromies of their paths of loops. -/
+then the component at `y` of the differential of the classical complex with coefficients in
+`H^k(𝓕)` is `(-1)^k` times the sum, over these trajectories, of the monodromies of their paths of
+loops. -/
 theorem dgFloerClassicalComplex_d_apply_of_forall_zeroEquiv_eq_one
-    (hS : ∀ x y, ind x = ind y + 1 →
-      ∀ w, NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w = 1)
     (k q : ℤ) (b : {x // ind x = q + 1} → 𝓕.isDGRightModule.cohomologyGrading k)
-    (y : {y // ind y = q}) :
+    (y : {y // ind y = q})
+    (hS : ∀ x, ind x = q + 1 →
+      ∀ w, NormalizedCubicalChain.zeroEquiv _ R (S.chain x y.val 0) w = 1) :
     (((dgFloerClassicalComplex hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 k).d
         (q + 1) q).hom b : {y // ind y = q} → 𝓕.isDGRightModule.cohomologyGrading k) y =
       k.negOnePow • ∑ x : {x // ind x = q + 1}, ∑ᶠ v : FloerModuliSpace ω H J x.val y.val,
@@ -394,7 +422,7 @@ theorem dgFloerClassicalComplex_d_apply_of_forall_zeroEquiv_eq_one
   rw [dgFloerClassicalComplex_d_apply hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 hind k q
       b y]
   refine congrArg _ (Finset.sum_congr rfl fun x _ ↦ finsum_congr fun v ↦ ?_)
-  rw [hS x.val y.val (by rw [x.property, y.property])]
+  rw [hS x.val x.property]
   exact one_smul R _
 
 end Trajectories
@@ -437,6 +465,25 @@ theorem dgFloerSpectralSequenceIsoOfHomotopy_hom (T : S.Homotopy S')
         fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _
           fun _ hn ↦ cubicalChainGrading_eq_bot _ _ hn :=
   ContinuationCocycle.indexSpectralSequenceIsoOfIsUnit_hom ..
+
+/-- The inverse of the isomorphism of spectral sequences of a homotopy is the morphism of index
+spectral sequences of the inverse matrix of its continuation cocycle. -/
+@[simp]
+theorem dgFloerSpectralSequenceIsoOfHomotopy_inv (T : S.Homotopy S')
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (dgFloerSpectralSequenceIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T 𝓕).inv
+      =
+      ((floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+        T).inverse (loopChain_isDGAlgebra Y y₀ R)
+        ↑(isUnit_floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
+          hdense hθ T).unit⁻¹
+        (isUnit_floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense
+          hθ T).mul_val_inv
+        (isUnit_floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense
+          hθ T).val_inv_mul).indexSpectralSequenceMap 𝓕.isDGRightModule
+        fun _ _ ↦ ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _
+          fun _ hn ↦ cubicalChainGrading_eq_bot _ _ hn :=
+  ContinuationCocycle.indexSpectralSequenceIsoOfIsUnit_inv ..
 
 /-- The isomorphism of spectral sequences of the zero homotopy is the identity. -/
 @[simp]
@@ -481,6 +528,30 @@ theorem dgFloerSpectralSequenceFunctorIsoOfHomotopy_app (T : S.Homotopy S')
       T).app 𝓕 =
       dgFloerSpectralSequenceIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T 𝓕 :=
   ContinuationCocycle.indexSpectralSequenceNatIsoOfIsUnit_app ..
+
+/-- At a DG local system `𝓕`, the natural isomorphism of a homotopy is the morphism of spectral
+sequences with coefficients in `𝓕`. -/
+@[simp]
+theorem dgFloerSpectralSequenceFunctorIsoOfHomotopy_hom_app (T : S.Homotopy S')
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (dgFloerSpectralSequenceFunctorIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+      T).hom.app 𝓕 =
+      (dgFloerSpectralSequenceIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+        T 𝓕).hom :=
+  congrArg Iso.hom (dgFloerSpectralSequenceFunctorIsoOfHomotopy_app hω hωe hH hHper hJ hJper hJt hJ₀
+    hc hnd hdense hθ T 𝓕)
+
+/-- At a DG local system `𝓕`, the inverse of the natural isomorphism of a homotopy is the inverse of
+the isomorphism of spectral sequences with coefficients in `𝓕`. -/
+@[simp]
+theorem dgFloerSpectralSequenceFunctorIsoOfHomotopy_inv_app (T : S.Homotopy S')
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    (dgFloerSpectralSequenceFunctorIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+      T).inv.app 𝓕 =
+      (dgFloerSpectralSequenceIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
+        T 𝓕).inv :=
+  congrArg Iso.inv (dgFloerSpectralSequenceFunctorIsoOfHomotopy_app hω hωe hH hHper hJ hJper hJt hJ₀
+    hc hnd hdense hθ T 𝓕)
 
 end Homotopy
 

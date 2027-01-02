@@ -14,7 +14,9 @@ import TauCeti.Algebra.Homology.SpectralSequence.FiniteConvergence
 
 The degreewise stabilization bounds identify the limit page with the associated graded
 of the filtered abutment, naturally in morphisms of spectral objects. The filtration is
-finite in each of the specified degrees.
+finite in each of the specified degrees. So a Serre property of the objects of total degree `n` of
+any page passes to the abutment in degree `n`
+(`CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds.prop_abutment_of_prop_page`).
 
 This is the spectral-object form of Stacks Project, Tag 0BK5, Lemma 24.13.
 -/
@@ -214,5 +216,20 @@ theorem strongConvergenceOfHasConvergenceBounds_comparison (X : SpectralObject C
   unfold strongConvergenceOfHasConvergenceBounds
   rw [SpectralSequence.WeakConvergence.toWeakConvergence_toStrongConvergence]
   exact HasConvergenceBounds.limitPageIsoGr_eq (h _ hpq).choose_spec.choose_spec hab pq rfl
+
+/-- **A Serre property passes from a page to the abutment under convergence bounds.** If `X` has
+convergence bounds in degree `n` and every object of total degree `n` of some page `r ≥ 2` of its
+spectral sequence satisfies a Serre property `P` (for instance, is zero), then so does the abutment
+of `X` in degree `n`. Nothing is asked of the other degrees. -/
+theorem HasConvergenceBounds.prop_abutment_of_prop_page {n a b : ℤ}
+    (h : X.HasConvergenceBounds n a b) (P : ObjectProperty C) [P.IsSerreClass] (r : ℤ) (hr : 2 ≤ r)
+    (hn : ∀ p q, p + q = n → P (((X.spectralSequence coreE₂Cohomological).page r hr).X (p, q))) :
+    P (X.abutment n) := by
+  let V := (X.strongConvergenceOfHasConvergenceBounds {n}
+    (by rintro _ rfl; exact ⟨_, _, h⟩)).toWeakConvergence
+  refine V.prop_abutment_of_finite rfl h.isFinite_filteredAbutment P fun pq hpq ↦ ?_
+  let := V.hasLimitPageAt pq hpq
+  exact (X.spectralSequence coreE₂Cohomological).prop_limitPage_of_prop_page_X pq P hr
+    (hn pq.1 pq.2 hpq)
 
 end CategoryTheory.Abelian.SpectralObject

@@ -59,8 +59,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m`: the truncated entry is the sum, over the
   points `w` of the `0`-chain of `L(x, y)`, of the classes of the loops `θ ∘ w`.
-* `zeroEquiv_chain_sum_eq_finsum`: between consecutive indices, a sum over the `0`-chain of
-  `L(x, y)` is a sum over the moduli space of Floer trajectories.
+* `zeroEquiv_sum_eq_finsum`: between consecutive indices, a sum over a `0`-chain of `L(x, y)` is
+  a sum over the moduli space of Floer trajectories.
 * `loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m_eq_finsum`: between consecutive indices the
   truncated entry is such a sum.
 * `isFundamentalClassRel_floerBrokenTrajectorySpace_iff`: between consecutive indices, a class of
@@ -138,25 +138,30 @@ variable
     x ≠ y → (floerTrajectorySpace ω H J x y).Nonempty → ind y < ind x)
   {x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}
 
-include hind hdense in
-/-- **Between consecutive indices a sum over the `0`-chain of `S` is a sum over Floer
-trajectories.** Let the index drop along every Floer trajectory between different orbits, and let
-`x ≠ y` and `ind x ≤ ind y + 1`. Then no trajectory from `x` to `y` breaks, so summing a function
-`F` with `F w 0 = 0` over the `0`-chain `∑ r_w [w]` of `L(x, y)` in `S` is summing `F q r_q` over
-the Floer trajectories `q` from `x` to `y`, up to translation. -/
-theorem zeroEquiv_chain_sum_eq_finsum (hne : x.val ≠ y.val) (hxy : ind x ≤ ind y + 1)
+omit [Fintype (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)] in
+include hind in
+/-- **Between consecutive indices a sum over a `0`-chain is a sum over Floer trajectories.** Let the
+index drop along every Floer trajectory between different orbits, and let `x ≠ y` and
+`ind x ≤ ind y + 1`. Then no trajectory from `x` to `y` breaks, so, if there is a level between the
+actions of `x` and `y`, summing a function `F` with `F w 0 = 0` over a `0`-chain `a = ∑ r_w [w]` of
+`L(x, y)` is summing `F q r_q` over the Floer trajectories `q` from `x` to `y`, up to translation.
+-/
+theorem zeroEquiv_sum_eq_finsum
+    (hlev : contractibleLoopAction ω.val H y < contractibleLoopAction ω.val H x →
+      (floerLevels ω H c x y).Nonempty)
+    (hne : x.val ≠ y.val) (hxy : ind x ≤ ind y + 1) {R : Type*} [CommRing R]
+    (a : NormalizedCubicalChain (floerBrokenTrajectorySpace ω H J c x y) R 0)
     {N : Type*} [AddCommMonoid N] (F : floerBrokenTrajectorySpace ω H J c x y → R → N)
     (hF : ∀ w, F w 0 = 0) :
-    (NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)).sum F =
+    (NormalizedCubicalChain.zeroEquiv _ R a).sum F =
       ∑ᶠ q : FloerModuliSpace ω H J x y,
         F (floerModuliSpaceRecord hω hωe hH hHper hJ hJper hJt hJ₀ c hne q)
-          (NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)
+          (NormalizedCubicalChain.zeroEquiv _ R a
             (floerModuliSpaceRecord hω hωe hH hHper hJ hJper hJt hJ₀ c hne q)) := by
   have hrec := (isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one hind hω hH hHper hJ hJper
-    hJt hωe hJ₀ (fun hlt ↦ exists_mem_Ioo_of_Ioo_subset_closure_range (c := c) hlt (hdense x y))
-    hne hxy).bijective
-  rw [finsum_comp (g := fun w ↦ F w (NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w)) _
-    hrec, Finsupp.sum, finsum_eq_sum_of_support_subset]
+    hJt hωe hJ₀ hlev hne hxy).bijective
+  rw [finsum_comp (g := fun w ↦ F w (NormalizedCubicalChain.zeroEquiv _ R a w)) _ hrec,
+    Finsupp.sum, finsum_eq_sum_of_support_subset]
   intro w hw
   rw [Finset.mem_coe, Finsupp.mem_support_iff]
   exact fun h ↦ hw (by simp [h, hF])
@@ -179,7 +184,8 @@ theorem loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m_eq_finsum
           (NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)
             (floerModuliSpaceRecord hω hωe hH hHper hJ hJper hJt hJ₀ c hne q)) := by
   rw [loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m]
-  exact zeroEquiv_chain_sum_eq_finsum hω hωe hH hHper hJ hJper hJt hJ₀ hc hdense S hind hne hxy _
+  exact zeroEquiv_sum_eq_finsum hω hωe hH hHper hJ hJper hJt hJ₀ hind
+    (fun hlt ↦ exists_mem_Ioo_of_Ioo_subset_closure_range (c := c) hlt (hdense x y)) hne hxy _ _
     fun _ ↦ MonoidAlgebra.single_zero _
 
 include hind in
