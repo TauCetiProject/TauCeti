@@ -154,6 +154,7 @@ theorem refinedPassport_mulAut_smul (α : MulAut G) (v : GenVector G σ) :
 
 /-- **A braid moves the classes along its strands**: the `j`-th class of the refined passport of
 the vector moved by `β` is the class of `v` at position `(permHom σ.r β)⁻¹ j`. -/
+@[simp]
 theorem refinedPassport_hurwitz (β : BraidGroup σ.r) (v : GenVector G σ)
     (hβ : ∀ j, σ.m ((permHom σ.r β)⁻¹ j) = σ.m j) :
     (v.hurwitz β hβ).refinedPassport = v.refinedPassport ∘ ⇑(permHom σ.r β)⁻¹ :=
@@ -186,12 +187,6 @@ theorem BraidEquiv.exists_refinedPassport_eq_comp {v w : GenVector G σ} (h : Br
   obtain ⟨β, hβ, g, h⟩ := braidEquiv_iff_exists_hurwitz.1 h
   refine ⟨(permHom σ.r β)⁻¹, hβ, ?_⟩
   rw [← refinedPassport_hurwitz β v hβ, h, refinedPassport_smul]
-
-/-- Braid equivalent vectors have the same multiset of classes of branch entries. -/
-theorem BraidEquiv.classMultiset_c_eq {v w : GenVector G σ} (h : BraidEquiv v w) :
-    classMultiset v.c = classMultiset w.c := by
-  obtain ⟨β, g, hc, -, -⟩ := braidEquiv_iff.1 h
-  rw [← classMultiset_hurwitzAction β v.c, hc, classMultiset_conj_smul]
 
 /-- **For pairwise distinct periods the refined passport is a braid invariant.** -/
 theorem BraidEquiv.refinedPassport_eq_of_injective (hm : Function.Injective σ.m)

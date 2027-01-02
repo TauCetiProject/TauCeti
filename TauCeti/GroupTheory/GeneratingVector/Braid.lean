@@ -68,6 +68,8 @@ For finite `G` there are finitely many braid classes, as `GenVector G σ` is fin
   classes, and their invariance under simultaneous conjugation and braids.
 * `TauCeti.GenVector.braidEquiv_map_iff`, `TauCeti.GenVector.braidEquiv_mulAut_smul_iff`: group
   isomorphisms and automorphisms of `G` preserve braid equivalence.
+* `TauCeti.GenVector.BraidEquiv.classMultiset_c_eq`: braid equivalent vectors have the same
+  multiset of classes of branch entries.
 * `TauCeti.GenVector.braidEquiv_iff_innClass_eq_of_r_le_one`: with at most one branch point,
   braid equivalence is simultaneous conjugation.
 * `TauCeti.GenVector.braidEquiv_iff_innClass_eq_of_injective`: in quotient genus zero with at most
@@ -279,6 +281,12 @@ theorem mulAut_smul {v w : GenVector G σ} (h : BraidEquiv v w) (α : MulAut G) 
     BraidEquiv (α • v) (α • w) := by
   rw [mulAut_smul_def, mulAut_smul_def]
   exact h.map α
+
+/-- Braid equivalent vectors have the same multiset of classes of branch entries. -/
+theorem classMultiset_c_eq {v w : GenVector G σ} (h : BraidEquiv v w) :
+    classMultiset v.c = classMultiset w.c := by
+  obtain ⟨β, g, hc, -, -⟩ := braidEquiv_iff.1 h
+  rw [← classMultiset_hurwitzAction β v.c, hc, classMultiset_conj_smul]
 
 end BraidEquiv
 
