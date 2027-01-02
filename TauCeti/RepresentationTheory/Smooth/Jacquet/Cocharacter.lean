@@ -51,7 +51,7 @@ Lie algebra of `U(λ)`. It is not automatic in positive characteristic.
 ## Main definitions
 
 * `BialgHom.jacquetFunctor`: the Jacquet functor `V ↦ V_{U(λ)}` of `P(λ)`, over any topological
-  ring. Its normalized form is in
+  semiring. Its normalized form is in
   `TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized.Cocharacter`.
 
 ## Main results
@@ -81,19 +81,55 @@ universe w u
 
 namespace BialgHom
 
-open CategoryTheory TauCeti.SmoothRep TauCeti.ContinuousMonoidHom
+open CategoryTheory Representation TauCeti.SmoothRep TauCeti.ContinuousMonoidHom
 
 /-- **The Jacquet functor of a dynamic parabolic subgroup** `V ↦ V_{U(λ)}`, from smooth
 representations of `G(E)` to smooth representations of a subgroup `M` of `P(λ)(E)`, for instance of
 `Z(λ)(E)`, which is also contained in `P(-λ)(E)`. -/
-noncomputable abbrev jacquetFunctor {E H R : Type*} [CommRing E] [TopologicalSpace E]
-    [IsTopologicalRing E] [CommRing R] [Algebra R E] [CommRing H] [HopfAlgebra R H]
+noncomputable abbrev jacquetFunctor {E H R : Type*} [CommSemiring E] [TopologicalSpace E]
+    [IsTopologicalSemiring E] [CommSemiring R] [Algebra R E] [CommSemiring H] [HopfAlgebra R H]
     (A : Type u) [CommRing A] (l : H →ₐc[R] LaurentPolynomial R)
     {M : Subgroup (WithConv (H →ₐ[R] E))} (hM : M ≤ parabolic E l) :
     SmoothRep.{w} A (WithConv (H →ₐ[R] E)) ⥤ SmoothRep.{w} A M :=
   resFunctor A (⟨(parabolic E l).subtype, continuous_subtypeVal⟩ :
       parabolic E l →ₜ* WithConv (H →ₐ[R] E)) ⋙
     SmoothRep.jacquetFunctor A ((unipotent E l).subgroupOf (parabolic E l)) (subgroupInclusion hM)
+
+/-- An element `m` of `M` acts on the Jacquet module `V_{U(λ)}` through representatives. -/
+theorem jacquetFunctor_obj_obj_ρ_apply_mk {E H R : Type*} [CommSemiring E] [TopologicalSpace E]
+    [IsTopologicalSemiring E] [CommSemiring R] [Algebra R E] [CommSemiring H] [HopfAlgebra R H]
+    {A : Type u} [CommRing A] (l : H →ₐc[R] LaurentPolynomial R)
+    {M : Subgroup (WithConv (H →ₐ[R] E))} (hM : M ≤ parabolic E l)
+    (V : SmoothRep.{w} A (WithConv (H →ₐ[R] E))) (m : M) (v : V.obj) :
+    ((l.jacquetFunctor A hM).obj V).obj.ρ m
+        (Coinvariants.mk (((resFunctor A (⟨(parabolic E l).subtype, continuous_subtypeVal⟩ :
+          parabolic E l →ₜ* WithConv (H →ₐ[R] E))).obj V).obj.ρ.comp
+            ((unipotent E l).subgroupOf (parabolic E l)).subtype) v) =
+      Coinvariants.mk (((resFunctor A (⟨(parabolic E l).subtype, continuous_subtypeVal⟩ :
+          parabolic E l →ₜ* WithConv (H →ₐ[R] E))).obj V).obj.ρ.comp
+            ((unipotent E l).subgroupOf (parabolic E l)).subtype) (V.obj.ρ m v) := by
+  -- The restriction of `V` to `P(λ)(E)` is by definition `V.obj.ρ` composed with the inclusion.
+  exact SmoothRep.jacquetFunctor_obj_obj_ρ_apply_mk _ (subgroupInclusion hM)
+    ((resFunctor A (⟨(parabolic E l).subtype, continuous_subtypeVal⟩ :
+      parabolic E l →ₜ* WithConv (H →ₐ[R] E))).obj V) m v
+
+/-- The Jacquet functor of `P(λ)` applies a morphism to representatives. -/
+theorem jacquetFunctor_map_hom_hom_apply_mk {E H R : Type*} [CommSemiring E] [TopologicalSpace E]
+    [IsTopologicalSemiring E] [CommSemiring R] [Algebra R E] [CommSemiring H] [HopfAlgebra R H]
+    {A : Type u} [CommRing A] (l : H →ₐc[R] LaurentPolynomial R)
+    {M : Subgroup (WithConv (H →ₐ[R] E))} (hM : M ≤ parabolic E l)
+    {V W : SmoothRep.{w} A (WithConv (H →ₐ[R] E))} (f : V ⟶ W) (v : V.obj) :
+    ((l.jacquetFunctor A hM).map f).hom.hom
+        (Coinvariants.mk (((resFunctor A (⟨(parabolic E l).subtype, continuous_subtypeVal⟩ :
+          parabolic E l →ₜ* WithConv (H →ₐ[R] E))).obj V).obj.ρ.comp
+            ((unipotent E l).subgroupOf (parabolic E l)).subtype) v) =
+      Coinvariants.mk (((resFunctor A (⟨(parabolic E l).subtype, continuous_subtypeVal⟩ :
+          parabolic E l →ₜ* WithConv (H →ₐ[R] E))).obj W).obj.ρ.comp
+            ((unipotent E l).subgroupOf (parabolic E l)).subtype) (f.hom.hom v) := by
+  -- The restriction of `f` to `P(λ)(E)` is by definition the same linear map.
+  exact SmoothRep.jacquetFunctor_map_hom_hom_apply_mk _ (subgroupInclusion hM)
+    ((resFunctor A (⟨(parabolic E l).subtype, continuous_subtypeVal⟩ :
+      parabolic E l →ₜ* WithConv (H →ₐ[R] E))).map f) v
 
 end BialgHom
 

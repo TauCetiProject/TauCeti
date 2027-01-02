@@ -30,6 +30,7 @@ The subgroup `M` is arbitrary, because the main example `Z(λ)(F)` is contained 
 
 * `BialgHom.normalizedJacquetFunctor_obj_obj_ρ_apply_mk`: the action on the normalized Jacquet
   module, in terms of `BialgHom.parabolicModulusChar`.
+* `BialgHom.normalizedJacquetFunctor_map_hom_hom_apply_mk`: the effect on morphisms.
 
 ## References
 
@@ -88,5 +89,25 @@ theorem normalizedJacquetFunctor_obj_obj_ρ_apply_mk {A : Type u} [CommRing A]
     (fun p ↦ ⟨_, conjModulus_unipotent_eq_zpow l p⟩) r (subgroupInclusion hM)
     ((resFunctor A (⟨(parabolic F l).subtype, continuous_subtypeVal⟩ :
       parabolic F l →ₜ* WithConv (H →ₐ[F] F))).obj V) m v
+
+/-- The normalized Jacquet functor of `P(λ)` applies a morphism to representatives. -/
+theorem normalizedJacquetFunctor_map_hom_hom_apply_mk {A : Type u} [CommRing A]
+    (l : H →ₐc[F] LaurentPolynomial F)
+    [Algebra.Smooth F (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] (r : Aˣ)
+    {M : Subgroup (WithConv (H →ₐ[F] F))} (hM : M ≤ parabolic F l)
+    {V W : SmoothRep.{w} A (WithConv (H →ₐ[F] F))} (f : V ⟶ W) (v : V.obj) :
+    ((l.normalizedJacquetFunctor A r hM).map f).hom.hom
+        (Coinvariants.mk (((resFunctor A (⟨(parabolic F l).subtype, continuous_subtypeVal⟩ :
+          parabolic F l →ₜ* WithConv (H →ₐ[F] F))).obj V).obj.ρ.comp
+            ((unipotent F l).subgroupOf (parabolic F l)).subtype) v) =
+      Coinvariants.mk (((resFunctor A (⟨(parabolic F l).subtype, continuous_subtypeVal⟩ :
+          parabolic F l →ₜ* WithConv (H →ₐ[F] F))).obj W).obj.ρ.comp
+            ((unipotent F l).subgroupOf (parabolic F l)).subtype) (f.hom.hom v) := by
+  -- The restriction of `f` to `P(λ)(F)` is by definition the same linear map.
+  exact SmoothRep.normalizedJacquetFunctor_map_hom_hom_apply_mk parabolic_le_normalizer_unipotent
+    (one_lt_natCard_residueField (K := F) (R := ℕ))
+    (fun p ↦ ⟨_, conjModulus_unipotent_eq_zpow l p⟩) r (subgroupInclusion hM)
+    ((resFunctor A (⟨(parabolic F l).subtype, continuous_subtypeVal⟩ :
+      parabolic F l →ₜ* WithConv (H →ₐ[F] F))).map f) v
 
 end BialgHom

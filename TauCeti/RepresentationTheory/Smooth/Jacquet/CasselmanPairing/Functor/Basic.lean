@@ -51,8 +51,9 @@ other on `M`, the same map is an isomorphism `r_{P'}(V^∨) ≅ (r_P V)^∨`.
 * `TauCeti.SmoothRep.eq_jacquetSmoothDualIso_hom_of_forall_eventually`,
   `TauCeti.SmoothRep.eq_normalizedJacquetSmoothDualIso_hom_of_forall_eventually`: this formula
   determines the two isomorphisms.
-* `TauCeti.SmoothRep.jacquetSmoothDualIso_eq_jacquetSmoothDualIso`: the isomorphism does not depend
-  on the contracting element `a`.
+* `TauCeti.SmoothRep.jacquetSmoothDualIso_eq_jacquetSmoothDualIso`,
+  `TauCeti.SmoothRep.normalizedJacquetSmoothDualIso_eq_normalizedJacquetSmoothDualIso`: the two
+  isomorphisms do not depend on the contracting element `a`.
 * `TauCeti.SmoothRep.jacquetSmoothDualIso_hom_naturality`,
   `TauCeti.SmoothRep.normalizedJacquetSmoothDualIso_hom_naturality`: naturality in `V`.
 * `TauCeti.SmoothRep.normalizedJacquetSmoothDualIso_hom_hom_hom_apply_val`,
@@ -94,20 +95,26 @@ private noncomputable def jacquetMkCongr : IntertwiningMap (σ.comp (P.subtype.c
     rwa [MonoidHom.comp_apply, hm] at h
 
 omit [IsArtinianRing A] [SeparatelyContinuousMul M] in
+private theorem jacquetMkCongr_toLinearMap : (jacquetMkCongr (N' := N') σ hιι').toLinearMap =
+    (σ.jacquetMk (N'.subgroupOf P') (ι' : M →* P')).toLinearMap := by
+  rw [jacquetMkCongr]
+
+omit [IsArtinianRing A] [SeparatelyContinuousMul M] in
 private theorem jacquetMkCongr_apply (w : W) : jacquetMkCongr (N' := N') σ hιι' w =
-    Coinvariants.mk ((σ.comp P'.subtype).comp (N'.subgroupOf P').subtype) w :=
-  σ.jacquetMk_apply _ (ι' : M →* P') w
+    Coinvariants.mk ((σ.comp P'.subtype).comp (N'.subgroupOf P').subtype) w := by
+  rw [← IntertwiningMap.toLinearMap_apply, jacquetMkCongr_toLinearMap,
+    IntertwiningMap.toLinearMap_apply, jacquetMk_apply]
 
 omit [IsArtinianRing A] [SeparatelyContinuousMul M] in
 private theorem jacquetMkCongr_surjective :
-    Function.Surjective (jacquetMkCongr (N' := N') σ hιι') :=
-  σ.jacquetMk_surjective _ (ι' : M →* P')
+    Function.Surjective (jacquetMkCongr (N' := N') σ hιι') := fun x ↦
+  (Coinvariants.mk_surjective _ x).imp fun w hw ↦ (jacquetMkCongr_apply σ hιι' w).trans hw
 
 omit [IsArtinianRing A] [SeparatelyContinuousMul M] in
 private theorem ker_jacquetMkCongr (hNP' : N' ≤ P') :
     LinearMap.ker (jacquetMkCongr (N' := N') σ hιι').toLinearMap =
-      Coinvariants.ker (σ.comp N'.subtype) :=
-  σ.ker_jacquetMk_subgroupOf (ι' : M →* P') hNP'
+      Coinvariants.ker (σ.comp N'.subtype) := by
+  rw [jacquetMkCongr_toLinearMap, σ.ker_jacquetMk_subgroupOf (ι' : M →* P') hNP']
 
 end Projection
 
@@ -250,6 +257,23 @@ theorem eventually_jacquetSmoothDualIso_hom_hom_hom_apply_mk_val_apply_mk
   have hv := V.obj.ρ.toCoinvariants_jacquetMk (N.subgroupOf P) (ι : M →* P) (a ^ k) v
   exact (congrArg _ hv.symm).trans hk
 
+omit [SeparatelyContinuousMul M] in
+include hNP ha hl in
+/-- A linear form on `V_N` is determined by its values at the classes of `aᵏ v` for large `k`. -/
+private theorem dual_ext_of_eventually_apply_mk_eq
+    {μ μ' : Dual A (Coinvariants (((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ :
+      P →ₜ* G)).obj V).obj.ρ.comp (N.subgroupOf P).subtype))}
+    (h : ∀ v : V.obj, ∀ᶠ k : ℕ in atTop,
+      μ (Coinvariants.mk _ (V.obj.ρ (ι (a ^ k) : G) v)) =
+        μ' (Coinvariants.mk _ (V.obj.ρ (ι (a ^ k) : G) v))) : μ = μ' := by
+  refine (V.obj.ρ.jacquetMk (N.subgroupOf P) (ι : M →* P)).dual_ext_of_eventually_apply_eq
+    (V.obj.ρ.jacquetMk_surjective _ _) (V.obj.ρ.ker_jacquetMk_subgroupOf _ hNP).ge ha hl
+    fun v ↦ (h v).mono fun k hk ↦ ?_
+  -- The restriction of `V` to `P` is by definition `V.obj.ρ.comp P.subtype`, so `hv` computes the
+  -- class of `aᵏ v` in `V_N`.
+  have hv := V.obj.ρ.toCoinvariants_jacquetMk (N.subgroupOf P) (ι : M →* P) (a ^ k) v
+  exact (congrArg _ hv).trans (hk.trans (congrArg _ hv).symm)
+
 /-- **Casselman's formula determines the isomorphism**: a morphism `(V^∨)_{N'} ⟶ (V_N)^∨` that
 assigns to the class of every `f` a linear form with value `f (aᵏ v)` at the class of `aᵏ v`, for
 every `v` and all large `k`, is `TauCeti.SmoothRep.jacquetSmoothDualIso`. -/
@@ -271,12 +295,9 @@ theorem eq_jacquetSmoothDualIso_hom_of_forall_eventually
   -- As the modules underlying the Jacquet functors are by definition those of the coinvariants,
   -- it suffices to compare linear forms on `V_N` that are attached to classes of linear forms `f`.
   obtain ⟨f, rfl⟩ := Coinvariants.mk_surjective _ x
-  refine (V.obj.ρ.jacquetMk (N.subgroupOf P) (ι : M →* P)).dual_ext_of_eventually_apply_eq
-    (V.obj.ρ.jacquetMk_surjective _ _) (V.obj.ρ.ker_jacquetMk_subgroupOf _ hNP).ge ha hl fun v ↦ ?_
+  refine dual_ext_of_eventually_apply_mk_eq.{w} hNP ha hl V fun v ↦ ?_
   filter_upwards [hg f v, eventually_jacquetSmoothDualIso_hom_hom_hom_apply_mk_val_apply_mk.{w} hNP
-    hNP' hι hιι' ha hl hN' V f v] with k h₁ h₂
-  have hv := V.obj.ρ.toCoinvariants_jacquetMk (N.subgroupOf P) (ι : M →* P) (a ^ k) v
-  exact (congrArg _ hv).trans ((h₁.trans h₂.symm).trans (congrArg _ hv).symm)
+    hNP' hι hιι' ha hl hN' V f v] with k h₁ h₂ using h₁.trans h₂.symm
 
 /-- The isomorphism `(V^∨)_{N'} ≅ (V_N)^∨` is natural in the admissible representation `V`. -/
 @[reassoc]
@@ -343,6 +364,16 @@ noncomputable def normalizedJacquetSmoothDualIso :
       (jacquetSmoothDualIso.{w} hNP hNP' hι hιι' ha hl hN' V) ≪≫
     (twistCongr (hψ := hχ.inv) (congrArg _ hδ)).app _ ≪≫ (smoothDualTwistIso.{w} hχ _).symm
 
+/-- The isomorphism `r_{P'}(V^∨) ≅ (r_P V)^∨` does not depend on the contracting element. -/
+theorem normalizedJacquetSmoothDualIso_eq_normalizedJacquetSmoothDualIso {a' : M}
+    (ha' : a' ∈ Subgroup.center M)
+    (hl' : HasCofinalContractingLevels A N N' (P.subtype.comp (ι : M →* P)) a')
+    (hN'' : ∀ n ∈ N', Tendsto (fun k : ℕ ↦ ((ι a' : G) ^ k)⁻¹ * n * (ι a' : G) ^ k) atTop (𝓝 1)) :
+    normalizedJacquetSmoothDualIso.{w} hNP hNP' hι hιι' ha hl hN' hP hP' hq h h' hδ V =
+      normalizedJacquetSmoothDualIso.{w} hNP hNP' hι hιι' ha' hl' hN'' hP hP' hq h h' hδ V := by
+  rw [normalizedJacquetSmoothDualIso, normalizedJacquetSmoothDualIso,
+    jacquetSmoothDualIso_eq_jacquetSmoothDualIso.{w} hNP hNP' hι hιι' ha hl hN' V ha' hl' hN'']
+
 /-- The isomorphism `r_{P'}(V^∨) ≅ (r_P V)^∨` is given by the same linear forms as the isomorphism
 `(V^∨)_{N'} ≅ (V_N)^∨`: the twists do not change the underlying modules. This is not a `simp` lemma,
 because `simp` first unfolds the normalized Jacquet functor in the type of the left side. -/
@@ -354,7 +385,7 @@ theorem normalizedJacquetSmoothDualIso_hom_hom_hom_apply_val
         V).hom.hom.hom x).val =
       ((jacquetSmoothDualIso.{w} hNP hNP' hι hιι' ha hl hN' V).hom.hom.hom x).val := by
   rw [normalizedJacquetSmoothDualIso, Iso.trans_hom, Iso.trans_hom, comp_hom_hom_apply,
-    comp_hom_hom_apply]
+    comp_hom_hom_apply, Iso.symm_hom, Iso.app_hom, Functor.mapIso_hom]
   refine (smoothDualTwistIso_inv_hom_hom_apply_val.{w} _ _ _).trans ?_
   exact congrArg Subtype.val ((twistCongr_hom_app_hom_hom_apply _ _ _ _
     (congrArg _ hδ)).trans
@@ -421,13 +452,10 @@ theorem eq_normalizedJacquetSmoothDualIso_hom_of_forall_eventually
   -- The twists do not change the underlying modules, so linear forms on `r_P V` are linear forms on
   -- `V_N`, where they are determined by their values at the classes of `aᵏ v` for large `k`.
   obtain ⟨f, rfl⟩ := Coinvariants.mk_surjective _ x
-  refine (V.obj.ρ.jacquetMk (N.subgroupOf P) (ι : M →* P)).dual_ext_of_eventually_apply_eq
-    (V.obj.ρ.jacquetMk_surjective _ _) (V.obj.ρ.ker_jacquetMk_subgroupOf _ hNP).ge ha hl fun v ↦ ?_
+  refine dual_ext_of_eventually_apply_mk_eq.{w} hNP ha hl V fun v ↦ ?_
   filter_upwards [hg f v,
     eventually_normalizedJacquetSmoothDualIso_hom_hom_hom_apply_mk_val_apply_mk.{w} hNP hNP' hι hιι'
-      ha hl hN' hP hP' hq h h' hδ V f v] with k h₁ h₂
-  have hv := V.obj.ρ.toCoinvariants_jacquetMk (N.subgroupOf P) (ι : M →* P) (a ^ k) v
-  exact (congrArg _ hv).trans ((h₁.trans h₂.symm).trans (congrArg _ hv).symm)
+      ha hl hN' hP hP' hq h h' hδ V f v] with k h₁ h₂ using h₁.trans h₂.symm
 
 /-- The isomorphism `r_{P'}(V^∨) ≅ (r_P V)^∨` is natural in the admissible representation `V`. -/
 @[reassoc]
@@ -451,6 +479,7 @@ theorem normalizedJacquetSmoothDualIso_hom_naturality {V W : SmoothRep.{max u w}
     ⟨smoothDualObjMap_twist_comp_smoothDualTwistIso_hom.{w} hχ
       ((jacquetFunctor A (N.subgroupOf P) ι).map ((resSub.{w} A P).map t))⟩
   rw [normalizedJacquetSmoothDualIso, normalizedJacquetSmoothDualIso]
+  simp only [Functor.comp_map, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Iso.symm_hom]
   exact (h₁.vert_comp (h₂.vert_comp h₃)).w
 
 end Normalized

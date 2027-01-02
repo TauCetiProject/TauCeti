@@ -57,11 +57,11 @@ public section
 open Matrix OrderDual Topology ValuativeRel WithConv TauCeti TauCeti.Cocharacter
 open scoped TauCeti.PointTopology TensorProduct
 
-universe u
+universe u v
 
 namespace BialgHom
 
-variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+variable {E : Type u} {H : Type v} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] [CommRing H]
 
 /-- The case of `BialgHom.exists_hasIwahoriFactorization_forall_isStrictlyPositive` in which the

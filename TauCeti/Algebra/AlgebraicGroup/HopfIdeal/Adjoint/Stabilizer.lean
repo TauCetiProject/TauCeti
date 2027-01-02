@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Determinant.Projective.Operations
+import TauCeti.LinearAlgebra.Projection.ProdEquiv
 import TauCeti.LinearAlgebra.Determinant.Projective.Semilinear
 
 /-!
@@ -140,24 +141,25 @@ theorem projectiveDet_adjointRepresentation_eq_mul_of_isCompl {J : HopfIdeal R H
     LinearMap.projectiveDet (Derivation.adjointRepresentation R H R g) =
       I.stabilizerAdjointDet ⟨g, hI⟩ * J.stabilizerAdjointDet ⟨g, hJ⟩ := by
   have hres {I : HopfIdeal R H} (hg : g ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) I)
-      (d : I.lieSubalgebra (B := R)) : Derivation.adjointRepresentation R H R g d =
-        (I.stabilizerAdjointRepresentation ⟨g, hg⟩ d : Derivation R H _) := by
+      (d : I.lieSubalgebra (B := R)) : (I.stabilizerAdjointRepresentation ⟨g, hg⟩ d :
+        Derivation R H _) = Derivation.adjointRepresentation R H R g d := by
     simp
-  rw [val_stabilizerAdjointDet_apply, val_stabilizerAdjointDet_apply]
-  refine LinearMap.projectiveDet_eq_mul_of_exact
-    (i := (I.lieSubalgebra (B := R)).toSubmodule.subtype)
-    (p := Submodule.projectionOnto _ _ h.symm) (Submodule.subtype_injective _)
-    (fun d ↦ by simp) (Submodule.projectionOnto_surjective h.symm)
-    (LinearMap.ext (hres hI)) (LinearMap.ext fun d ↦ ?_)
-  obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.1 (h.sup_eq_top.ge (Submodule.mem_top (x := d)))
-  have hgx := hres hI ⟨x, hx⟩
-  have hgy := hres hJ ⟨y, hy⟩
-  have hx' := (I.stabilizerAdjointRepresentation ⟨g, hI⟩ ⟨x, hx⟩).property
-  simp only [LinearMap.comp_apply, map_add, map_zero, zero_add, hgx, hgy,
-    Submodule.projectionOnto_apply_left,
-    Submodule.projectionOnto_apply_of_mem_right h.symm hx',
-    Submodule.projectionOnto_apply_of_mem_right h.symm hx,
-    Submodule.projectionOnto_apply_of_mem_left h.symm hy]
+  have hp : (I.lieSubalgebra (B := R)).toSubmodule ∈
+      Module.End.invtSubmodule (Derivation.adjointRepresentation R H R g) := fun d hd ↦
+    Submodule.mem_comap.2 (hres hI ⟨d, hd⟩ ▸ Subtype.property _)
+  have hq : (J.lieSubalgebra (B := R)).toSubmodule ∈
+      Module.End.invtSubmodule (Derivation.adjointRepresentation R H R g) := fun d hd ↦
+    Submodule.mem_comap.2 (hres hJ ⟨d, hd⟩ ▸ Subtype.property _)
+  have hfp : (Derivation.adjointRepresentation R H R g).restrict hp =
+      I.stabilizerAdjointRepresentation (B := R) ⟨g, hI⟩ :=
+    LinearMap.ext fun d ↦ Subtype.ext (hres hI d).symm
+  have hfq : (Derivation.adjointRepresentation R H R g).restrict hq =
+      J.stabilizerAdjointRepresentation (B := R) ⟨g, hJ⟩ :=
+    LinearMap.ext fun d ↦ Subtype.ext (hres hJ d).symm
+  have he := Submodule.conj_prodEquivOfIsCompl_prodMap_restrict h hp hq
+  rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, hfp, hfq] at he
+  rw [val_stabilizerAdjointDet_apply, val_stabilizerAdjointDet_apply,
+    ← LinearMap.projectiveDet_prodMap, ← he, LinearMap.projectiveDet_conj]
 
 /-- **The differential of conjugation between closed subgroups is the adjoint action.** Let `N` be
 the closed subgroup cut out by `I`, and let `J` cut out `gNg⁻¹` for a rational point `g`. The

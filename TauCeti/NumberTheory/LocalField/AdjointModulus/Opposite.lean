@@ -62,34 +62,36 @@ product of the factors by which conjugation by `m` scales the Haar measures of `
 theorem conjModulus_unipotent_mul_conjModulus_unipotent_oppositeCocharacter_eq_adjointModulus
     (hZ : reductiveCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.identityComponent
       (FiniteTypeCommHopfAlgCat.quotient G (leviDefiningHopfIdeal l)))) (m : levi F l) :
-    (((unipotent F l).conjModulus (Subgroup.inclusion
-        (levi_le_parabolic.trans parabolic_le_normalizer_unipotent) m) *
-      (unipotent F l.oppositeCocharacter).conjModulus (Subgroup.inclusion
-        ((levi_oppositeCocharacter l).ge.trans
-          (levi_le_parabolic.trans parabolic_le_normalizer_unipotent)) m) : ℚ≥0) : ℝ≥0) =
+    (((unipotent F l).conjModulus (Subgroup.inclusion parabolic_le_normalizer_unipotent
+        (Subgroup.inclusion levi_le_parabolic m)) *
+      (unipotent F l.oppositeCocharacter).conjModulus
+        (Subgroup.inclusion parabolic_le_normalizer_unipotent (Subgroup.inclusion
+          ((levi_oppositeCocharacter l).ge.trans levi_le_parabolic) m)) : ℚ≥0) : ℝ≥0) =
       LocalIntegration.adjointModulus F G F m := by
   have hm : (m : WithConv (G →ₐ[F] F)) ∈ parabolic F l := levi_le_parabolic m.property
-  have hm' : (m : WithConv (G →ₐ[F] F)) ∈ parabolic F l.oppositeCocharacter :=
-    levi_le_parabolic ((levi_oppositeCocharacter l).ge m.property)
+  have hle : levi F l ≤ parabolic F l.oppositeCocharacter :=
+    (levi_oppositeCocharacter l).ge.trans levi_le_parabolic
+  have hm' : (m : WithConv (G →ₐ[F] F)) ∈ parabolic F l.oppositeCocharacter := hle m.property
   have hst := HopfIdeal.mem_stabilizer_iff_conjugate_eq_self.2
     (l.oppositeCocharacter.conjugate_parabolicDefiningHopfIdeal_eq_self_of_mem_parabolic hm')
   -- The modular character of `P(-λ)(F)` is the conjugation modulus of `U(-λ)(F)` as `Z(λ)` is
   -- reductive, and the conjugation modulus of `P(-λ)(F)` itself by definition.
   have h := l.oppositeCocharacter.modularCharacter_eq_conjModulus_unipotent
-    (by rwa [leviDefiningHopfIdeal_oppositeCocharacter]) ⟨m, hm'⟩
+    (by rwa [leviDefiningHopfIdeal_oppositeCocharacter]) (Subgroup.inclusion hle m)
   rw [← Subgroup.conjHaarChar_inclusion_eq_modularCharacter,
     Subgroup.conjHaarChar_eq_conjModulus] at h
   have hP := HopfIdeal.conjModulus_eq_normalizedAbsoluteValue_stabilizerAdjointDet _
     (quotientPointsSubgroup_parabolicDefiningHopfIdeal l.oppositeCocharacter).symm
-    (Subgroup.inclusion Subgroup.le_normalizer ⟨m, hm'⟩) hst
-  have hl := l.conjModulus_unipotent ⟨m, hm⟩
+    (Subgroup.inclusion Subgroup.le_normalizer (Subgroup.inclusion hle m)) hst
+  have hl := l.conjModulus_unipotent (Subgroup.inclusion levi_le_parabolic m)
   rw [unipotentAdjointDet_apply] at hl
   -- `Lie G` is the direct sum of the Lie algebras of `U(λ)` and `P(-λ)`.
   rw [NNRat.cast_mul, LocalIntegration.adjointModulus_apply, ← LinearMap.projectiveDet_eq_det,
     HopfIdeal.projectiveDet_adjointRepresentation_eq_mul_of_isCompl _
       l.isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter
       (l.parabolic_le_stabilizer_unipotentDefiningHopfIdeal hm) hst, map_mul, NNRat.cast_mul]
-  exact congrArg₂ _ (congrArg _ hl) (h.symm.trans (congrArg _ hP))
+  simp only [Subgroup.coe_inclusion] at hP hl
+  rw [hl, ← h, hP]
 
 /-- **The modulus characters of two opposite parabolic subgroups are inverse on the Levi subgroup.**
 Let `λ` be a cocharacter of a smooth affine group `G` of finite type over a nonarchimedean local
@@ -115,7 +117,8 @@ theorem parabolicModulusChar_oppositeCocharacter_comp_inclusion_eq_inv
   have h₂ := l.oppositeCocharacter.conjModulus_unipotent_eq_zpow
     (Subgroup.inclusion ((levi_oppositeCocharacter l).ge.trans levi_le_parabolic) m)
   have hq := one_lt_natCard_residueField (K := F) (R := ℚ≥0)
-  have hk := (congrArg₂ (· * ·) h₁ h₂).symm.trans (by exact_mod_cast h)
+  have hk := NNRat.cast_injective (h.trans NNRat.cast_one.symm)
+  rw [h₁, h₂] at hk
   rw [← zpow_add₀ (zero_lt_one.trans hq).ne', zpow_eq_one_iff_right₀ zero_le hq.ne'] at hk
   rw [MonoidHom.comp_apply, _root_.inv_apply, MonoidHom.comp_apply, parabolicModulusChar_apply,
     parabolicModulusChar_apply, ← zpow_neg, eq_neg_of_add_eq_zero_right hk]

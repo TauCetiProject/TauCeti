@@ -40,11 +40,11 @@ public section
 
 open WithConv TauCeti TauCeti.Cocharacter
 
-universe u
+universe u v
 
 namespace BialgHom
 
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+variable {k : Type u} {H : Type v} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
 
 /-- **Rational points near the identity lie in the big cell.** For a cocharacter `λ` of an affine
 group `G` of finite type over a field `k`, there is a function `f` on `G` with `f(1) ≠ 0` such that

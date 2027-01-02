@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.PointTopology.Dynamic
 public import TauCeti.Topology.Algebra.PointTopology.Dynamic.Contraction
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import Mathlib.RingTheory.KrullDimension.PID
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Length
 
 /-!
@@ -64,11 +63,11 @@ public section
 open Filter Topology Module WithConv TauCeti TauCeti.Cocharacter
 open scoped ValuativeRel TauCeti.PointTopology
 
-universe u
+universe u v
 
 namespace Representation
 
-variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+variable {E : Type u} {H : Type v} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {R : Type*} [CommRing R] [Algebra R E] [CommRing H]
   [HopfAlgebra R H] [Algebra.FiniteType R H] {k V : Type*} [CommRing k] [AddCommGroup V]
   [Module k V]
@@ -151,18 +150,16 @@ theorem exists_nondegenerate_pairing_of_cocharacter [IsArtinianRing k]
         ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, (x : E) = t →
           B (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) (pr' f) =
             (f : Dual k V) (ρ (pointsHom E l t) v) := by
-  obtain ⟨ϖ, t₀, hϖ, ht₀ : (ϖ : E) = t₀⟩ :=
-    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[E] E
-  have hϖm : ϖ ∈ 𝓂[E] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
+  obtain ⟨ϖ, t₀, hϖ, ht₀⟩ := exists_mem_maximalIdeal_coe_eq_unit E
   have hφ : IsClosedEmbedding (levi E l).subtype := l.isClosed_levi.isClosedEmbedding_subtypeVal
-  have hl := hasCofinalContractingLevels_unipotent (A := k) (l := l) hA hϖm ht₀
+  have hl := hasCofinalContractingLevels_unipotent (A := k) (l := l) hA hϖ ht₀
   have ha := l.pointsHom_mem_center_levi t₀
   have hN' : ∀ n ∈ unipotent E l.oppositeCocharacter, _ := fun _ ↦
-    tendsto_inv_pow_conj_nhds_one hϖm ht₀
+    tendsto_inv_pow_conj_nhds_one hϖ ht₀
   exact ⟨pr.casselmanPairing hsurj hker hφ ha hl hN' pr' hker' hsurj',
     pr.nondegenerate_casselmanPairing hsurj hker hφ ha hl hN' pr' hker' hsurj' hW,
     pr.casselmanPairing_map_map hsurj hker hφ ha hl hN' pr' hker' hsurj',
-    pr.exists_forall_casselmanPairing_pointsHom_apply_eq hsurj hker pr' hsurj' hker' hA hϖm ht₀⟩
+    pr.exists_forall_casselmanPairing_pointsHom_apply_eq hsurj hker pr' hsurj' hker' hA hϖ ht₀⟩
 
 include hsurj in
 /-- **Uniqueness of Casselman's pairing.** Let `V` be admissible over a noetherian ring in which the
@@ -178,10 +175,8 @@ theorem pairing_ext_of_cocharacter [IsNoetherianRing k]
       ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, (x : E) = t →
         B (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) w' =
           B' (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) w') : B = B' := by
-  obtain ⟨ϖ, t₀, hϖ, ht₀ : (ϖ : E) = t₀⟩ :=
-    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit 𝒪[E] E
-  have hϖm : ϖ ∈ 𝓂[E] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
-  have hl := hasCofinalContractingLevels_unipotent (A := k) (l := l) hA hϖm ht₀
+  obtain ⟨ϖ, t₀, hϖ, ht₀⟩ := exists_mem_maximalIdeal_coe_eq_unit E
+  have hl := hasCofinalContractingLevels_unipotent (A := k) (l := l) hA hϖ ht₀
   refine LinearMap.flip_inj (LinearMap.ext fun w' ↦ ?_)
   refine pr.dual_ext_of_eventually_apply_eq hsurj hN (l.pointsHom_mem_center_levi t₀) hl
     fun v ↦ ?_
@@ -190,7 +185,7 @@ theorem pairing_ext_of_cocharacter [IsNoetherianRing k]
   have hpow : (⟨pointsHom E l t₀, pointsHom_mem_levi t₀⟩ : levi E l) ^ n =
       ⟨pointsHom E l (t₀ ^ n), pointsHom_mem_levi (t₀ ^ n)⟩ := Subtype.ext (by simp)
   rw [hpow]
-  exact hc (ϖ ^ n) (Ideal.pow_le_pow_right hn (Ideal.pow_mem_pow hϖm n)) (t₀ ^ n) (by simp [ht₀])
+  exact hc (ϖ ^ n) (Ideal.pow_le_pow_right hn (Ideal.pow_mem_pow hϖ n)) (t₀ ^ n) (by simp [ht₀])
 
 end IntertwiningMap
 

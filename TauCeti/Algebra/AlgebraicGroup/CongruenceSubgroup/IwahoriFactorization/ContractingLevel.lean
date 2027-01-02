@@ -50,7 +50,7 @@ public section
 open Filter Topology WithConv
 open scoped ValuativeRel TauCeti.PointTopology
 
-universe u
+universe u v
 
 namespace TauCeti.Cocharacter
 
@@ -95,7 +95,7 @@ end Integral
 
 section LocalField
 
-variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+variable {E : Type u} {H : Type v} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {R : Type*} [CommRing R] [Algebra R E] [CommRing H]
   [HopfAlgebra R H] [Algebra.FiniteType R H] {A : Type*} [Semiring A]
 

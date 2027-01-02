@@ -45,6 +45,8 @@ unit filtration `U(K,n)` is a neighbourhood basis of `1` in `Kˣ`
 * `Irreducible.exists_valuation_pow_lt` and `Irreducible.isTopologicallyNilpotent_coe`: the
   valuations of the powers of a uniformizer eventually drop below any nonzero value, so a
   uniformizer is topologically nilpotent.
+* `TauCeti.exists_mem_maximalIdeal_coe_eq_unit`: if `𝒪[K]` is a discrete valuation ring, then
+  `𝓂[K]` contains a nonzero element.
 * `TauCeti.isAdic_maximalIdeal`: if `𝒪[K]` is a discrete valuation ring, the topology of `𝒪[K]`
   is the `𝓂[K]`-adic topology.
 * `TauCeti.isAdicComplete_maximalIdeal`: when moreover `K` is complete, `𝒪[K]` is
@@ -165,6 +167,14 @@ theorem _root_.Irreducible.exists_valuation_pow_lt {π : 𝒪[K]} (hπ : Irreduc
       (pow_pos (pos_iff_ne_zero.mpr (by simpa using hπ.ne_zero)) m) hπ1
   · -- A non-integral `c` has `v(π) < 1 < v(c)`.
     exact ⟨1, (pow_one (valuation K (π : K))).symm ▸ hπ1.trans (not_le.mp hcO)⟩
+
+variable (K) in
+/-- The maximal ideal of `𝒪[K]` contains a nonzero element, given here with the corresponding unit
+of `K`. -/
+theorem exists_mem_maximalIdeal_coe_eq_unit :
+    ∃ (ϖ : 𝒪[K]) (t : Kˣ), ϖ ∈ 𝓂[K] ∧ (ϖ : K) = t := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  exact ⟨π, .mk0 π (by simpa using hπ.ne_zero), (mem_maximalIdeal π).2 hπ.not_isUnit, by simp⟩
 
 variable [TopologicalSpace K] [IsValuativeTopology K]
 
