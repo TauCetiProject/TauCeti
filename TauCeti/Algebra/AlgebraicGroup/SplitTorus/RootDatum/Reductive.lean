@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.HasRootDatum
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.KernelCentralizer.Reductive
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.FiniteReflectionGroup
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -322,8 +322,9 @@ theorem weylGroup_le_map_weylGroup_rootDatum :
     BialgHom.weylGroup T.coordinateMap.hom T.surjective ≤
       (T.rootDatum hH).weylGroup.map (MulDistribMulAction.toMulAut (T.rootDatum hH).Aut
         (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) :=
-  (T.weylGroup_le_weylGroup_baseChange (AlgebraicClosure k)).trans
-    (T.weylGroup_baseChange_eq_map_weylGroup_rootDatum hH).le
+  fun _ hw ↦ (T.weylGroup_baseChange_eq_map_weylGroup_rootDatum hH).le <|
+    BialgHom.mem_weylGroup_of_baseChange T.surjective _
+      (T.baseChange_coordinateMap_hom_one_tmul (AlgebraicClosure k)) hw
 
 /-- **The Weyl group of a maximal torus is the Weyl group of the root datum**, over an algebraically
 closed field of characteristic zero. -/
