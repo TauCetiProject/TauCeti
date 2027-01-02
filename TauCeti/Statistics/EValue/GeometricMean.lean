@@ -24,8 +24,9 @@ geometric mean `x ↦ exp (∫ log Z (x, y) ∂Q)` is, up to a constant factor, 
 factor is `exp (-b)`, where `b` is an upper bound for the maximal expected logarithm
 `MeasureTheory.Measure.maxEVarUtility Q T .log` of an e-variable for `T`.
 
-So the expected logarithm of `Z` for the product of two alternatives is at most the sum of the
-maximal expected logarithms for each observation; this bound is proved in
+So the expected logarithm of `Z` for the product of two probability alternatives is at most the sum
+of the maximal expected logarithms for each observation. For finite alternatives, each term of the
+sum is multiplied by the mass of the other alternative. These bounds are proved in
 `TauCeti.Statistics.EValue.Utility.Product`. Nothing is assumed about the existence of an optimal
 e-variable for `S` or for `T`, and the maximal expected logarithms may be infinite.
 

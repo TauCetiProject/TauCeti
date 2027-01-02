@@ -11,6 +11,7 @@ public import Mathlib.Data.EReal.Inv
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Data.EReal.Operations
+import TauCeti.Data.EReal.PosNegPart
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -115,26 +116,15 @@ theorem _root_.ENNReal.log_div_le_iff {d : ℝ≥0∞} {a t : ℝ} (ht : 0 < t) 
 `a / b`. -/
 theorem _root_.ENNReal.toENNReal_neg_log_le_add_div (a b : ℝ≥0∞) :
     (-ENNReal.log b).toENNReal ≤ (-ENNReal.log a).toENNReal + a / b := by
-  by_cases h : a / b = ∞
-  · simp [h]
-  rcases eq_or_ne a 0 with rfl | ha0
-  · simp
-  rcases eq_or_ne b 0 with rfl | hb0
-  · simp [ENNReal.div_zero ha0] at h
   rcases eq_or_ne b ∞ with rfl | hb
   · simp
-  have ha : a ≠ ∞ := by
-    rintro rfl
-    exact h (ENNReal.top_div_of_ne_top hb)
-  have ha' := ENNReal.toReal_pos ha0 ha
-  have hb' := ENNReal.toReal_pos hb0 hb
-  rw [ENNReal.log_pos_real ha0 ha, ENNReal.log_pos_real hb0 hb, ← EReal.coe_neg, ← EReal.coe_neg,
-    EReal.real_coe_toENNReal, EReal.real_coe_toENNReal, ← ENNReal.ofReal_toReal h,
-    ENNReal.toReal_div]
-  refine (ENNReal.ofReal_le_ofReal ?_).trans ENNReal.ofReal_add_le
-  have := Real.log_le_self (div_pos ha' hb').le
-  rw [Real.log_div ha'.ne' hb'.ne'] at this
-  linarith
+  rcases eq_or_ne b 0 with rfl | hb0
+  · rcases eq_or_ne a 0 with rfl | ha0
+    · simp
+    · simp [ENNReal.div_zero ha0]
+  have h := EReal.toENNReal_neg_le_toENNReal_neg_add_add (ENNReal.log b) (ENNReal.log (a / b))
+  rw [← ENNReal.log_mul_add, ENNReal.mul_div_cancel hb0 hb] at h
+  exact h.trans (by gcongr; exact ENNReal.toENNReal_log_le _)
 
 /-- At a nonnegative multiplier `e`, the scaled logarithm `x ↦ e * log x` is monotone. -/
 theorem coe_mul_log_monotone (e : ℝ≥0) :

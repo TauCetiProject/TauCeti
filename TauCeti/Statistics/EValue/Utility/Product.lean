@@ -27,10 +27,12 @@ those for its two marginals, since the product of an e-variable for `S` and an e
 an e-variable for the pair. The two observations may be dependent under `R`; then the inequality may
 be strict, since an e-variable for the pair can also measure the dependence.
 
-For a product alternative `P.prod Q`, and sets `S` and `T` of measures of mass at most `1`, the
-maximal expected logarithm for the pair is also at most the sum of those for each observation. The
-proof takes a geometric mean of an e-variable for the pair in one of the two observations, which is,
-up to a constant factor, an e-variable for the other one. No optimal e-variable is assumed to exist.
+For a product alternative `P.prod Q`, and sets `S` and `T` of measures of mass at most `1`, there
+is also an upper bound. If `P` and `Q` are probability measures, then the maximal expected logarithm
+for the pair is at most the sum of those for each observation. If `P` and `Q` are finite measures,
+then each term of the sum is multiplied by the mass of the other measure. The proof takes a
+geometric mean of an e-variable for the pair in one of the two observations, which is, up to a
+constant factor, an e-variable for the other one. No optimal e-variable is assumed to exist.
 
 ## Main results
 
@@ -85,7 +87,8 @@ variable {S : Set (Measure 𝓧)} {T : Set (Measure 𝓨)}
 
 /-- The maximal expected logarithm of an e-variable for the products of a measure of `S` and a
 measure of `T`, under the product of two probability measures `P` and `Q`, is at most the sum of
-the maximal expected logarithms for `S` under `P` and for `T` under `Q`. -/
+the maximal expected logarithms for `S` under `P` and for `T` under `Q`, if the measures of `S` and
+`T` have mass at most `1`. -/
 theorem maxEVarUtility_log_prod_le_add (P : Measure 𝓧) [IsProbabilityMeasure P] (Q : Measure 𝓨)
     [IsProbabilityMeasure Q] (hS : ∀ μ ∈ S, μ univ ≤ 1) (hT : ∀ ν ∈ T, ν univ ≤ 1) :
     (P.prod Q).maxEVarUtility (image2 Measure.prod S T) .log ≤
@@ -106,20 +109,17 @@ theorem maxEVarUtility_log_prod_le_add (P : Measure 𝓧) [IsProbabilityMeasure 
     (fun ν hν ↦ have : IsFiniteMeasure ν := ⟨(hT ν hν).trans_lt ENNReal.one_lt_top⟩; inferInstance)
     hbQ.le
   refine (erealIntegral_prod_le hZ.measurable.ennreal_log.aemeasurable).trans ?_
-  by_cases hG_bot : erealIntegral P (fun x ↦ erealIntegral Q (fun y ↦ ENNReal.log (Z (x, y)))) = ⊥
-  · simp [hG_bot]
   have h := hG.erealIntegral_le_maxEVarUtility P .log
   simp only [EVarUtility.log_apply, ENNReal.log_mul_add, EReal.log_exp] at h
-  rw [erealIntegral_add_of_ne_bot aemeasurable_const hG_meas.aemeasurable
-    (by simp [← EReal.coe_neg]) hG_bot] at h
-  simp only [erealIntegral_const, probReal_univ, EReal.coe_one, one_mul] at h
-  rwa [add_comm, ← sub_eq_add_neg, EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot b))
-    (.inl (EReal.coe_ne_top b))] at h
+  simp_rw [add_comm (-(b : EReal)), ← EReal.coe_neg] at h
+  rwa [erealIntegral_add_coe_const hG_meas.aemeasurable, probReal_univ, one_mul, EReal.coe_neg,
+    ← sub_eq_add_neg, EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot b))
+      (.inl (EReal.coe_ne_top b))] at h
 
 /-- The maximal expected logarithm of an e-variable for the products of a measure of `S` and a
 measure of `T`, under the product of two finite measures `P` and `Q`, is at most the sum of the
 maximal expected logarithms for `S` under `P` and for `T` under `Q`, each multiplied by the mass
-of the other measure. -/
+of the other measure, if the measures of `S` and `T` have mass at most `1`. -/
 theorem maxEVarUtility_log_prod_le_mul_add_mul (P : Measure 𝓧) [IsFiniteMeasure P]
     (Q : Measure 𝓨) [IsFiniteMeasure Q] (hS : ∀ μ ∈ S, μ univ ≤ 1) (hT : ∀ ν ∈ T, ν univ ≤ 1) :
     (P.prod Q).maxEVarUtility (image2 Measure.prod S T) .log ≤

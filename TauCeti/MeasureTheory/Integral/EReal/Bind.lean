@@ -130,17 +130,17 @@ theorem erealIntegral_bind (hm : AEMeasurable m μ) (hf : AEMeasurable f (μ.bin
   rw [hneg hP]
   exact hle.trans (EReal.neg_le_neg_iff.2 hf_neg)
 
-/-- The integral in the second variable of a measurable function on a product is a measurable
-function of the first variable. -/
+/-- For an s-finite measure `ν`, the integral in the second variable of a measurable function on a
+product is a measurable function of the first variable. -/
 theorem _root_.Measurable.erealIntegral_prod_right' {ν : Measure β} [SFinite ν]
     {f : α × β → EReal} (hf : Measurable f) :
     Measurable fun a ↦ erealIntegral ν (fun b ↦ f (a, b)) := by
   simp only [erealIntegral_def]
   fun_prop
 
-/-- The integral of an almost everywhere measurable function `f` against a product measure is at
-most its iterated integral. The inequality may be strict if both parts of `f` have infinite integral
-against the product. -/
+/-- For an s-finite measure `ν`, the integral of an almost everywhere measurable function `f`
+against a product measure `μ.prod ν` is at most its iterated integral. The inequality may be strict
+if both parts of `f` have infinite integral against the product. -/
 theorem erealIntegral_prod_le {ν : Measure β} [SFinite ν] {f : α × β → EReal}
     (hf : AEMeasurable f (μ.prod ν)) :
     erealIntegral (μ.prod ν) f ≤

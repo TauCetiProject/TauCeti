@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.MeasureTheory.Integral.EReal.Jensen
 import TauCeti.MeasureTheory.Integral.EReal.Linear
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Geometric means of functions with values in `[0, ∞]`
@@ -48,10 +49,11 @@ namespace MeasureTheory
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
   {ν : Measure β} {f g : α → ℝ≥0∞}
 
-/-- For a probability measure `μ`, `∫ log f` is at most `∫ log g + log ∫⁻ f / g`, with the
-convention `a / 0 = ∞` for `a ≠ 0`. This is Jensen's inequality for the quotient `f / g`, without a
-restriction on the zeros and infinities of `f` and `g`: it is enough that the sum on the right is
-not of the form `⊥ + ⊤` or `⊤ + ⊥`. -/
+/-- For a probability measure `μ` and almost everywhere measurable `f` and `g` with values in
+`[0, ∞]`, `∫ log f` is at most `∫ log g + log ∫⁻ f / g`, with the convention `a / 0 = ∞` for
+`a ≠ 0`. This is Jensen's inequality for the quotient `f / g`, without a restriction on the zeros
+and infinities of `f` and `g`: it is enough that the sum on the right is not of the form `⊥ + ⊤` or
+`⊤ + ⊥`. -/
 theorem erealIntegral_log_le_add_log_lintegral_div [IsProbabilityMeasure μ]
     (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (h_bot_top : erealIntegral μ (fun x ↦ ENNReal.log (g x)) ≠ ⊥ ∨ ∫⁻ x, f x / g x ∂μ ≠ ∞)
@@ -77,63 +79,47 @@ theorem erealIntegral_log_le_add_log_lintegral_div [IsProbabilityMeasure μ]
     rw [← lintegral_add_right' _ hq]
     exact lintegral_mono fun x ↦ ENNReal.toENNReal_neg_log_le_add_div _ _
   have hJ := erealIntegral_log_le_log_lintegral hq
-  simp_rw [div_eq_mul_inv, ENNReal.log_mul_add, ENNReal.log_inv] at hJ
-  have hinv : erealIntegral μ (fun x ↦ -ENNReal.log (g x)) =
-      -erealIntegral μ (fun x ↦ ENNReal.log (g x)) :=
-    erealIntegral_neg (.inr (erealIntegral_eq_bot_iff.not.1 hg_bot))
-  rw [erealIntegral_add_of_ne_bot (by fun_prop) (by fun_prop) hf_bot (by simpa [hinv] using hg_top),
-    hinv, ← sub_eq_add_neg, EReal.sub_le_iff_le_add (.inl hg_bot) (.inl hg_top)] at hJ
+  simp_rw [div_eq_mul_inv, ENNReal.log_mul_add, ENNReal.log_inv, ← sub_eq_add_neg] at hJ
+  rw [erealIntegral_sub_of_ne_bot_of_ne_top (by fun_prop) (by fun_prop) hg_bot hg_top,
+    EReal.sub_le_iff_le_add (.inl hg_bot) (.inl hg_top)] at hJ
   simpa only [div_eq_mul_inv, add_comm] using hJ
 
-/-- **Superadditivity of geometric means.** Let `ν` be a probability measure and `f` an almost
-everywhere measurable function on a product, with values in `[0, ∞]`. The integral over `x` of the
-geometric mean `exp (∫ log f (x, y) ∂ν)` is at most the geometric mean of `y ↦ ∫⁻ x, f (x, y) ∂μ`.
-This is Hölder's inequality for a continuous family of exponents. -/
+/-- **Superadditivity of geometric means.** Let `μ` be an s-finite measure, `ν` a probability
+measure and `f` an almost everywhere measurable function on the product, with values in `[0, ∞]`.
+The integral over `x` of the geometric mean `exp (∫ log f (x, y) ∂ν)` is at most the geometric mean
+of `y ↦ ∫⁻ x, f (x, y) ∂μ`. This is Hölder's inequality for a continuous family of exponents. -/
 theorem lintegral_exp_erealIntegral_log_le [SFinite μ] [IsProbabilityMeasure ν]
     {f : α × β → ℝ≥0∞} (hf : AEMeasurable f (μ.prod ν)) :
     ∫⁻ x, EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (f (x, y)))) ∂μ ≤
       EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (∫⁻ x, f (x, y) ∂μ))) := by
-  -- Replace `f` by a measurable function.
-  wlog hfm : Measurable f generalizing f
-  · have h_left : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, f (x, y) = hf.mk f (x, y) :=
-      Measure.ae_ae_of_ae_prod hf.ae_eq_mk
-    have h_right : ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, f (x, y) = hf.mk f (x, y) :=
-      Measure.ae_ae_of_ae_prod <|
-        Measure.measurePreserving_swap.quasiMeasurePreserving.ae hf.ae_eq_mk
-    calc ∫⁻ x, EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (f (x, y)))) ∂μ
-      _ = ∫⁻ x, EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (hf.mk f (x, y)))) ∂μ :=
-        lintegral_congr_ae <| h_left.mono fun x hx ↦
-          congrArg EReal.exp (erealIntegral_congr_ae (hx.mono fun y hy ↦ congrArg ENNReal.log hy))
-      _ ≤ EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (∫⁻ x, hf.mk f (x, y) ∂μ))) :=
-        this hf.measurable_mk.aemeasurable hf.measurable_mk
-      _ = EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (∫⁻ x, f (x, y) ∂μ))) :=
-        congrArg EReal.exp <| erealIntegral_congr_ae <| h_right.mono fun y hy ↦
-          congrArg ENNReal.log (lintegral_congr_ae hy).symm
   set g : β → ℝ≥0∞ := fun y ↦ ∫⁻ x, f (x, y) ∂μ
-  have hg : Measurable g := hfm.lintegral_prod_left'
+  have hg : AEMeasurable g ν := hf.lintegral_prod_left'
   by_cases hg_top : erealIntegral ν (fun y ↦ ENNReal.log (g y)) = ⊤
   · exact le_top.trans_eq (by rw [hg_top, EReal.exp_top])
-  have hq : Measurable fun p : α × β ↦ f p / g p.2 := by fun_prop
+  have hq : AEMeasurable (fun p : α × β ↦ f p / g p.2) (μ.prod ν) := hf.div hg.comp_snd
   -- The integral over `x` of the quotients `f (x, y) / g y` is at most `1`.
   have h_one : ∫⁻ x, ∫⁻ y, f (x, y) / g y ∂ν ∂μ ≤ 1 := by
-    rw [lintegral_lintegral_swap hq.aemeasurable]
+    rw [lintegral_lintegral_swap hq]
     calc ∫⁻ y, ∫⁻ x, f (x, y) / g y ∂μ ∂ν
       _ = ∫⁻ y, g y / g y ∂ν := by
+        refine lintegral_congr_ae ?_
+        filter_upwards [hf.prod_swap.prodMk_left] with y hy
         simp_rw [div_eq_mul_inv]
-        exact lintegral_congr fun y ↦ lintegral_mul_const _ (by fun_prop)
+        exact lintegral_mul_const'' _ hy
       _ ≤ ∫⁻ _, 1 ∂ν := lintegral_mono fun y ↦ ENNReal.div_self_le_one
       _ = 1 := by simp
-  have hq' : Measurable fun x ↦ ∫⁻ y, f (x, y) / g y ∂ν := hq.lintegral_prod_right'
+  have hq' : AEMeasurable (fun x ↦ ∫⁻ y, f (x, y) / g y ∂ν) μ := hq.lintegral_prod_right'
   calc ∫⁻ x, EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (f (x, y)))) ∂μ
     _ ≤ ∫⁻ x, EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (g y))) *
           ∫⁻ y, f (x, y) / g y ∂ν ∂μ := by
       refine lintegral_mono_ae ?_
-      filter_upwards [ae_lt_top hq' (h_one.trans_lt ENNReal.one_lt_top).ne] with x hx
+      filter_upwards [ae_lt_top' hq' (h_one.trans_lt ENNReal.one_lt_top).ne, hf.prodMk_left]
+        with x hx hfx
       rw [← ENNReal.exp_log (∫⁻ y, f (x, y) / g y ∂ν), ← EReal.exp_add]
-      exact EReal.exp_monotone (erealIntegral_log_le_add_log_lintegral_div (by fun_prop)
-        hg.aemeasurable (.inr hx.ne) (.inl hg_top))
+      exact EReal.exp_monotone
+        (erealIntegral_log_le_add_log_lintegral_div hfx hg (.inr hx.ne) (.inl hg_top))
     _ = EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (g y))) *
-          ∫⁻ x, ∫⁻ y, f (x, y) / g y ∂ν ∂μ := lintegral_const_mul _ hq'
+          ∫⁻ x, ∫⁻ y, f (x, y) / g y ∂ν ∂μ := lintegral_const_mul'' _ hq'
     _ ≤ EReal.exp (erealIntegral ν (fun y ↦ ENNReal.log (g y))) := mul_le_of_le_one_right' h_one
 
 end MeasureTheory
