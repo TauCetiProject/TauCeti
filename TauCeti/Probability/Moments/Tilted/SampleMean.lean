@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.Convex.FiniteMean
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -62,11 +63,7 @@ theorem map_sampleMean_eq_tilted (P : Measure ℝ) {s : ℝ}
   have hm : Measurable (finiteMean ℝ : (ι → ℝ) → ℝ) := continuous_finiteMean.measurable
   rcases eq_zero_or_neZero P with rfl | hP
   · -- For `P = 0` both products vanish, unless `ι` is empty, where the density is `1`.
-    rcases isEmpty_or_nonempty ι with hι | hι
-    · simp
-    · have h0 : Measure.pi (fun _ : ι ↦ (0 : Measure ℝ)) = 0 :=
-        measure_univ_eq_zero.1 (by simp [Measure.pi_univ])
-      simp [h0]
+    rcases isEmpty_or_nonempty ι with hι | hι <;> simp
   have hM : 0 < ∫ x, exp (s * x) ∂P := integral_exp_pos hs
   have hK : cgf id P s = log (∫ x, exp (s * x) ∂P) := by simp [cgf, mgf]
   -- The product of the densities of the tilted measure is a function `D` of the sample mean.

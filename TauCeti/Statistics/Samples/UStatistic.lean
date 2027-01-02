@@ -250,9 +250,7 @@ theorem memLp_uStatistic {P : Measure E} [IsFiniteMeasure P] {p : ENNReal}
     rcases n with _ | n
     · exact (memLp_const (uStatistic m 0 h Fin.elim0)).ae_eq
         (.of_forall fun x ↦ congrArg _ (Subsingleton.elim _ _))
-    · have h0 : (Measure.pi fun _ : Fin (n + 1) ↦ (0 : Measure E)) = 0 :=
-        Measure.measure_univ_eq_zero.1 (by simp [Measure.pi_univ])
-      rw [h0]
+    · rw [Measure.pi_zero]
       exact memLp_measure_zero
   -- Otherwise normalize `P` to the probability measure `Q`; this rescales `Pᵏ` by a positive
   -- finite constant, which preserves membership in Lᵖ.

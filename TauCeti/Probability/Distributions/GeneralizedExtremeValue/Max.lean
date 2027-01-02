@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.GeneralizedExtremeValue.Cdf
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Gumbel.Max
 import TauCeti.Probability.Distributions.Relations
 
@@ -82,8 +83,7 @@ theorem map_max_pi_generalizedExtremeValueMeasure (m ξ : ℝ) :
     Real.rpow_pos_of_pos (Nat.cast_pos.mpr Fintype.card_pos) ξ
   rcases le_or_gt s 0 with hs | hs
   · have hpi : (Measure.pi fun _ : ι => generalizedExtremeValueMeasure m s ξ) = 0 := by
-      simp_rw [generalizedExtremeValueMeasure_of_nonpos hs]
-      exact Measure.measure_univ_eq_zero.mp (by simp [Measure.pi_univ])
+      simp [generalizedExtremeValueMeasure_of_nonpos hs]
     rw [hpi, Measure.map_zero,
       generalizedExtremeValueMeasure_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hs ha.le)]
   let _ := isProbabilityMeasure_generalizedExtremeValueMeasure hs m ξ
