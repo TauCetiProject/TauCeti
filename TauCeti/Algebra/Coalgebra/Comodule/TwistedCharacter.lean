@@ -183,10 +183,13 @@ theorem _root_.Module.Basis.twistedCharpoly_eq_charpoly_coefficientMatrix_mul {�
 
 /-- The twisted character is the negative of the subleading coefficient of the twisted
 characteristic polynomial. -/
-theorem _root_.Module.End.twistedCharacter_eq_neg_coeff_twistedCharpoly [StrongRankCondition k]
-    (F : End k M) (h : 0 < finrank k M) :
+theorem _root_.Module.End.twistedCharacter_eq_neg_coeff_twistedCharpoly (F : End k M)
+    (h : 0 < finrank k M) :
     twistedCharacter k H M F = -(twistedCharpoly k H M F).coeff (finrank k M - 1) := by
   classical
+  rcases subsingleton_or_nontrivial k with hk | hk
+  · have : Subsingleton H := Algebra.subsingleton k H
+    exact Subsingleton.elim _ _
   let b := Free.chooseBasis k M
   have : Nonempty (Free.ChooseBasisIndex k M) := by
     rwa [← Fintype.card_pos_iff, ← finrank_eq_card_chooseBasisIndex]

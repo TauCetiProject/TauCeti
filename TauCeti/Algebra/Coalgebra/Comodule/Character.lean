@@ -302,7 +302,7 @@ theorem natDegree_charpoly [StrongRankCondition k] :
 
 /-- The character is the negative of the subleading coefficient of the characteristic
 polynomial. -/
-theorem character_eq_neg_coeff_charpoly [StrongRankCondition k] (h : 0 < finrank k M) :
+theorem character_eq_neg_coeff_charpoly (h : 0 < finrank k M) :
     character k H M = -(charpoly k H M).coeff (finrank k M - 1) := by
   rw [← twistedCharacter_one, ← twistedCharpoly_one,
     End.twistedCharacter_eq_neg_coeff_twistedCharpoly _ h]
