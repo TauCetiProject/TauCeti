@@ -18,7 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Density
-import TauCeti.Algebra.Polynomial.Laurent.Detection
+import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
@@ -92,10 +92,45 @@ theorem mem_parabolic_of_forall_pow {R K H : Type*} [CommRing R] [CommRing K] [A
     exact (pow_dvd_pow ϖ (Nat.le_mul_of_pos_right j (by omega))).trans ⟨s, hs'⟩
   rw [← hr, hr0, map_zero]
 
-/-- If a nontrivial ring is separated for the powers of `ϖ`, then `ϖ` is not a unit. -/
-private theorem not_isUnit_of_isHausdorff {R : Type*} [CommRing R] [Nontrivial R] (ϖ : R)
-    [IsHausdorff (Ideal.span {ϖ}) R] : ¬ IsUnit ϖ := fun h ↦
-  one_ne_zero <| IsHausdorff.eq_zero_of_forall_pow_dvd ϖ fun n ↦ (h.pow n).dvd
+/-- **A cocharacter is contained in `Z(l)` if one value is.** Let `R` be separated for the powers of
+`ϖ`, and let `ϖ` be invertible in an extension `K` of `R`. If `m(ϖ)` lies in `Z(l)(K)`, then `m`
+factors through `Z(l)`.
+
+If a function `h` vanishes on `Z(l)`, then `h(m(ϖⁿ)) = 0` for all `n`, so the lowest coefficient of
+the Laurent polynomial `h(m(T))` is divisible by all the powers of `ϖ`. -/
+theorem leviDefiningHopfIdeal_le_ker_of_pointsHom_mem_levi {R K H : Type*} [CommRing R] [CommRing K]
+    [Algebra R K] [FaithfulSMul R K] [CommRing H] [HopfAlgebra R H]
+    {l m : H →ₐc[R] LaurentPolynomial R} {ϖ : R} [IsHausdorff (Ideal.span {ϖ}) R] {u : Kˣ}
+    (hu : algebraMap R K ϖ = u) (hm : pointsHom K m u ∈ levi K l) :
+    (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom := fun h hh ↦ by
+  have hzero (n : ℕ) :
+      ∑ i ∈ (m h).coeff.support, algebraMap R K ((m h).coeff i) * ↑((u ^ n) ^ i) = 0 := by
+    have hn : pointsHom K m (u ^ n) ∈ levi K l := by
+      rw [map_pow]
+      exact pow_mem hm n
+    simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂, RingHom.mem_ker,
+      LaurentPolynomial.eval₂_eq_smeval, LaurentPolynomial.smeval_eq_sum, Finsupp.sum,
+      Algebra.smul_def] using (l.mem_levi_iff_toIdeal_le_ker _).mp hn hh
+  by_contra hne
+  have hs : (m h).coeff.support.Nonempty := Finsupp.support_nonempty_iff.mpr fun h0 ↦
+    hne (AddMonoidAlgebra.coeff_injective h0)
+  set d := (m h).coeff.support.min' hs
+  have hdmem : d ∈ (m h).coeff.support := Finset.min'_mem _ _
+  refine Finsupp.mem_support_iff.mp hdmem (IsHausdorff.eq_zero_of_forall_pow_dvd ϖ fun n ↦ ?_)
+  refine (dvd_neg (α := R)).mp ⟨∑ i ∈ (m h).coeff.support.erase d,
+    (m h).coeff i * ϖ ^ (n * (i - d - 1).toNat), FaithfulSMul.algebraMap_injective R K ?_⟩
+  have h1 := congrArg (· * (↑((u ^ n) ^ (-d)) : K)) (hzero n)
+  simp only [Finset.sum_mul, zero_mul, mul_assoc, ← Units.val_mul, ← zpow_add] at h1
+  rw [← Finset.add_sum_erase _ _ hdmem, add_neg_cancel, zpow_zero, Units.val_one, mul_one] at h1
+  rw [map_neg, ← eq_neg_of_add_eq_zero_right h1, Finset.mul_sum, map_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  obtain ⟨hid, hi⟩ := Finset.mem_erase.mp hi
+  have hlt : d < i := lt_of_le_of_ne (Finset.min'_le _ _ hi) hid.symm
+  obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ i - d - 1 by omega)
+  have hij : i + -d = ((j + 1 : ℕ) : ℤ) := by omega
+  rw [hij, zpow_natCast, hj, Int.toNat_natCast]
+  simp only [map_mul, map_pow, hu, Units.val_pow_eq_pow_val]
+  ring
 
 variable {R K H : Type u} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [CommRing H]
   [HopfAlgebra R H] {l m : H →ₐc[R] LaurentPolynomial R}
@@ -116,7 +151,7 @@ theorem parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal_of_forall_conj_
   have hR : ¬ IsField R := fun hR ↦ by
     have hϖ0 : ϖ ≠ 0 := fun h0 ↦ u.ne_zero (by rw [← hu, h0, map_zero])
     obtain ⟨y, hy⟩ := hR.mul_inv_cancel hϖ0
-    exact not_isUnit_of_isHausdorff ϖ (.of_mul_eq_one y hy)
+    exact ‹IsHausdorff (Ideal.span {ϖ}) R›.not_isUnit_of_span_singleton (.of_mul_eq_one y hy)
   have hmk (y : H ⧸ l.unipotentDefiningHopfIdeal.toIdeal →ₐ[R] R) (j : ℕ) :
       pointsHom K m (u ^ j) * AlgHom.mapValue (Algebra.ofId R K)
           (toConv (y.comp (Ideal.Quotient.mkₐ R _))) * (pointsHom K m (u ^ j))⁻¹ ∈
@@ -143,26 +178,6 @@ theorem parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal_of_forall_conj_
   have hP := mem_parabolic_of_forall_pow (l := m) hu fun j ↦ (hmk y.ofConv j).1
   have h0 := (m.mem_parabolic_iff_toIdeal_le_ker _).mp hP (HopfIdeal.mem_toIdeal.mpr hx)
   simpa [RingHom.mem_ker] using h0
-
-/-- **A cocharacter is contained in `Z(l)` if one value is.** If `m(ϖ)` lies in `Z(l)(K)`, then `m`
-factors through `Z(l)`. -/
-theorem leviDefiningHopfIdeal_le_ker_of_pointsHom_mem_levi {ϖ : R} [IsHausdorff (Ideal.span {ϖ}) R]
-    {u : Kˣ} (hu : algebraMap R K ϖ = u) (hm : pointsHom K m u ∈ levi K l) :
-    (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom := fun h hh ↦ by
-  have hinj := IsFractionRing.injective R K
-  have := hinj.isDomain (algebraMap R K)
-  have hu' : ¬ IsOfFinOrder u := fun hfin ↦ by
-    obtain ⟨n, hn, h1⟩ := isOfFinOrder_iff_pow_eq_one.mp hfin
-    refine not_isUnit_of_isHausdorff ϖ (.of_pow_eq_one (n := n) (hinj ?_) hn.ne')
-    rw [map_pow, hu, map_one, ← Units.val_pow_eq_pow_val, h1, Units.val_one]
-  refine RingHom.laurent_eval₂_family_injective (algebraMap R K) hinj (fun n : ℕ ↦ u ^ n)
-    (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.mpr hu'))
-    (funext fun n ↦ ?_)
-  have hn : pointsHom K m (u ^ n) ∈ levi K l := by
-    rw [map_pow]
-    exact pow_mem hm n
-  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂, RingHom.mem_ker] using
-    (l.mem_levi_iff_toIdeal_le_ker _).mp hn hh
 
 /-- **Positive values of a cocharacter are values of a dominant cocharacter.** Let `l` be a
 cocharacter of a smooth affine group `G` over `R` whose centralizer `Z(l)` is commutative, and let

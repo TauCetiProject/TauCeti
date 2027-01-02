@@ -71,11 +71,11 @@ private theorem exists_point_sub_mem_of_derivation [HenselianLocalRing R] [Algeb
 end Lifting
 
 variable {R K H : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [CommRing H]
-  [HopfAlgebra R H]
 
 /-- A derivation at the identity of the generic fibre of `G = Spec H` has bounded denominators on
 `H`: a nonzero multiple `b d` is the extension of a derivation `D : H → R` at the identity. -/
-private theorem exists_linearMap_algebraMap_eq_smul_derivation [Algebra.FiniteType R H]
+private theorem exists_linearMap_algebraMap_eq_smul_derivation [Bialgebra R H]
+    [Algebra.FiniteType R H]
     (d : Derivation K (K ⊗[R] H) (Bialgebra.CounitAlgebra K (K ⊗[R] H) K)) :
     ∃ b : R, b ≠ 0 ∧ ∃ D : H →ₗ[R] R,
       (∀ h, algebraMap R K (D h) =
@@ -125,8 +125,8 @@ The closure of `G(R)` is a closed subgroup of `G_K`. Its Lie algebra contains ev
 `d` at the identity: after scaling, `1 + c d` lifts modulo `c²` to a point of `G(R)`, for every `c`
 in the maximal ideal. So the closure is all of `G_K`. The hypothesis that `R` is not a field cannot
 be omitted, since the rational points of a group over a finite field are finite in number. -/
-theorem vanishingIdeal_integralPoints_eq_bot [HenselianLocalRing R] (hR : ¬ IsField R)
-    [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))] :
+theorem vanishingIdeal_integralPoints_eq_bot [HopfAlgebra R H] [HenselianLocalRing R]
+    (hR : ¬ IsField R) [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))] :
     HopfIdeal.vanishingIdeal (integralPoints R K H) = ⊥ := by
   refine HopfIdeal.eq_bot_of_lieSubalgebra_eq_top (H := _root_.CommHopfAlgCat.of K (K ⊗[R] H))
     (.of_connectedSpace K _) _ (eq_top_iff.mpr fun d _ ↦ ?_)
