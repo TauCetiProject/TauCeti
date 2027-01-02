@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.DoubleCoset.IwahoriFactorization
 public import TauCeti.NumberTheory.HeckeRing.Map.Comap
+public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Basic
 public import TauCeti.NumberTheory.HeckeRing.NormalSubgroup
 
 import TauCeti.NumberTheory.HeckeRing.ExactMul

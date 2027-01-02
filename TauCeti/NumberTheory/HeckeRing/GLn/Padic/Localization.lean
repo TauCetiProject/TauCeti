@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Commutativity
 
 import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Localization
-import TauCeti.NumberTheory.Padics.Matrix
 
 /-!
 # The rational local Hecke ring of `GL_n` as a central localization
@@ -27,9 +26,10 @@ in the localization is the double coset `[K (p⁻¹ I) K]`.
 
 By the universal property a ring homomorphism out of the integral ring extends to the rational one
 exactly when it sends `[K (p I) K]` to a unit. The extension is
-`HeckeCosetModule.mapSubmonoidLift`, for any coefficient semiring and any target semiring. The
-clearing of denominators is likewise a case of
-`HeckeCosetModule.exists_single_pow_mul_mem_range_mapSubmonoidRingHom`.
+`HeckeCosetModule.mapSubmonoidLift`, for any coefficient semiring and any target semiring. Its
+hypothesis on the powers of `p I` is
+`HeckeRing.GLn.exists_padicScalar_pow_mul_mem_padicIntEntries`. The clearing of denominators is
+likewise a case of `HeckeCosetModule.exists_single_pow_mul_mem_range_mapSubmonoidRingHom`.
 
 The localization is taken for the commutative structures `commSemiringPadicIntegralHeckeRing` and
 `commSemiringPadicRationalHeckeRing` of `HeckeRing/GLn/Padic/Commutativity.lean`, activated as
@@ -73,11 +73,7 @@ theorem exists_mul_padicScalarUnit_pow_eq
   have hp := padicScalar_mem_center n p
   obtain ⟨k, a, ha⟩ := HeckeCosetModule.exists_single_pow_mul_mem_range_mapSubmonoidRingHom S le_top
     (z := ⟨padicScalar n p, padicScalar_mem_padicIntEntries n p⟩) (center_le_normalizer _ hp)
-    (fun g _ ↦ by
-      obtain ⟨k, A, hA⟩ :=
-        exists_map_padicInt_eq_pow_smul (p := p) (g : Matrix (Fin n) (Fin n) ℚ_[p])
-      refine ⟨k, mem_padicIntEntries_iff.2 ⟨A, ?_⟩⟩
-      rw [hA, ← mem_center_iff.1 (pow_mem hp k) g, coe_mul_padicScalar_pow]) z
+    (fun g _ ↦ exists_padicScalar_pow_mul_mem_padicIntEntries n p g) z
   rw [← padicScalarElem_def, ← padicIntegralToRationalRingHom_def, ← val_padicScalarUnit] at ha
   -- `[K (p I) K]` is central in the rational ring, so its power can be moved to the right.
   have hu : (padicScalarUnit n p S).val ∈ Submonoid.center

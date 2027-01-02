@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Defs
-public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid.Basic
+public import TauCeti.NumberTheory.HeckeRing.Associativity
 
 /-!
 # Hecke rings over a commutative ring of coefficients are algebras
@@ -23,8 +23,6 @@ with other algebras over `R`, such as the endomorphism algebras of permutation m
 * `HeckeCosetModule.mul_smul_right`: the convolution product is homogeneous in its right factor.
 * `HeckeCosetModule.instAlgebraHeckeRing`: the `R`-algebra structure of `𝕋 Δ H R`.
 * `HeckeCosetModule.algebraMap_eq_single`: its structure map.
-* `HeckeCosetModule.mapSubmonoidRingHom_algebraMap`: enlarging the submonoid respects the algebra
-  structures.
 
 ## References
 
@@ -61,14 +59,5 @@ coset. -/
 theorem algebraMap_eq_single {H : Subgroup G} [IsHeckeTriple Δ H H] (a : R) :
     algebraMap R (𝕋 Δ H R) a = single R 1 a := by
   rw [Algebra.algebraMap_eq_smul_one, one_def, smul_single_one]
-
-variable (R) in
-/-- The homomorphism `mapSubmonoidRingHom` between the Hecke rings of `H` in submonoids `Δ₁ ≤ Δ₂`
-respects the algebra structures. -/
-@[simp]
-theorem mapSubmonoidRingHom_algebraMap {Δ₁ Δ₂ : Submonoid G} {H : Subgroup G}
-    [IsHeckeTriple Δ₁ H H] [IsHeckeTriple Δ₂ H H] (hΔ : Δ₁ ≤ Δ₂) (a : R) :
-    mapSubmonoidRingHom R hΔ (algebraMap R (𝕋 Δ₁ H R) a) = algebraMap R (𝕋 Δ₂ H R) a := by
-  simp only [algebraMap_eq_single, mapSubmonoidRingHom_single, HeckeCoset.map_one]
 
 end HeckeCosetModule

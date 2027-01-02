@@ -31,7 +31,7 @@ restricts to a homomorphism from the powers of `a` to the units of the target.
 * `map_units_zpow`: `f ↑(u ^ n) = f u ^ n` for a unit `u` and an integer `n`.
 * `map_units_inv_eq_one_iff`: `f` sends `u⁻¹` to one exactly when it sends `u` to one.
 * `map_units_mul_inv_cancel_left`: cancellation of `f u` against `f u⁻¹` in a longer product.
-* `IsUnit.map_mem_powers`: `f` sends the powers of `a` to units if `f a` is a unit.
+* `IsUnit.map_powers`: `f` sends the powers of `a` to units if `f a` is a unit.
 -/
 
 public section
@@ -57,7 +57,7 @@ theorem map_units_mul_inv_cancel_left (f : F) (u : Mˣ) (x : N) : f ↑u * (f �
   rw [← mul_assoc, ← map_mul, u.mul_inv, map_one, one_mul]
 
 /-- If a monoid homomorphism sends `a` to a unit, it sends the powers of `a` to units. -/
-theorem IsUnit.map_mem_powers {f : F} {a : M} (ha : IsUnit (f a)) (s : Submonoid.powers a) :
+theorem IsUnit.map_powers {f : F} {a : M} (ha : IsUnit (f a)) (s : Submonoid.powers a) :
     IsUnit (f s) :=
   Submonoid.powers_le (P := (IsUnit.submonoid N).comap f).2 ha s.property
 
@@ -65,10 +65,10 @@ theorem IsUnit.map_mem_powers {f : F} {a : M} (ha : IsUnit (f a)) (s : Submonoid
 `f : M → N` with `f a` a unit. -/
 noncomputable def IsUnit.powersHom {f : F} {a : M} (ha : IsUnit (f a)) :
     Submonoid.powers a →* Nˣ :=
-  IsUnit.liftRight ((f : M →* N).comp (Submonoid.powers a).subtype) ha.map_mem_powers
+  IsUnit.liftRight ((f : M →* N).comp (Submonoid.powers a).subtype) ha.map_powers
 
 /-- `IsUnit.powersHom` is the restriction of the given homomorphism to the powers of `a`. -/
 @[simp]
 theorem IsUnit.coe_powersHom {f : F} {a : M} (ha : IsUnit (f a)) (s : Submonoid.powers a) :
     (ha.powersHom s : N) = f s :=
-  IsUnit.coe_liftRight ((f : M →* N).comp (Submonoid.powers a).subtype) ha.map_mem_powers s
+  IsUnit.coe_liftRight ((f : M →* N).comp (Submonoid.powers a).subtype) ha.map_powers s

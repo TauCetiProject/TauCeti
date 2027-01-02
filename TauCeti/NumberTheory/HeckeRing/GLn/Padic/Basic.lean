@@ -85,6 +85,8 @@ every conjugate `g GL_n(ℤ_p) g⁻¹` contains the principal congruence subgrou
 * `HeckeRing.GLn.padicScalar_mem_padicIntEntries`,
   `HeckeRing.GLn.padicScalar_inv_notMem_padicIntEntries`: `p I ∈ Δ_p`, and `p⁻¹ I ∉ Δ_p` in
   positive rank.
+* `HeckeRing.GLn.exists_padicScalar_pow_mul_mem_padicIntEntries`: every `g ∈ GL_n(ℚ_p)` has some
+  `p^k g` in `Δ_p`.
 * `HeckeRing.GLn.padicScalarUnit`, `HeckeRing.GLn.val_padicScalarUnit`,
   `HeckeRing.GLn.val_inv_padicScalarUnit`: the central coset `[K (p I) K]` of the integral local
   ring is a unit of the rational one, with inverse `[K (p⁻¹ I) K]`.
@@ -306,6 +308,13 @@ theorem coe_mul_padicScalar_pow (g : GL (Fin n) ℚ_[p]) (k : ℕ) :
       (p : ℚ_[p]) ^ k • (g : Matrix (Fin n) (Fin n) ℚ_[p]) := by
   rw [padicScalar, ← map_pow, GeneralLinearGroup.coe_mul_scalar, Units.val_pow_eq_pow_val,
     Units.val_mk0]
+
+/-- Every `g` in `GL_n(ℚ_p)` has a multiple `(p I)^k * g` with entries in `ℤ_p`. -/
+theorem exists_padicScalar_pow_mul_mem_padicIntEntries (g : GL (Fin n) ℚ_[p]) :
+    ∃ k : ℕ, padicScalar n p ^ k * g ∈ padicIntEntries (Fin n) p := by
+  obtain ⟨k, A, hA⟩ := exists_map_padicInt_eq_pow_smul (p := p) (g : Matrix (Fin n) (Fin n) ℚ_[p])
+  refine ⟨k, mem_padicIntEntries_iff.2 ⟨A, ?_⟩⟩
+  rw [hA, ← mem_center_iff.1 (pow_mem (padicScalar_mem_center n p) k) g, coe_mul_padicScalar_pow]
 
 variable (S : Type*) [Semiring S]
 
