@@ -36,7 +36,7 @@ manifold is compact. The proof uses sine test fields in the second variation of 
 
 ## References
 
-* P. Petersen, *Riemannian Geometry*, Theorem 6.2.22.
+* P. Petersen, *Riemannian Geometry*, 3rd ed., Springer GTM 171, 2016, Theorem 6.3.3.
 * [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions)
 * [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture)
 -/
@@ -185,8 +185,9 @@ theorem IsGeodesicCurve.le_finrank_sub_one_of_le_ricciTensor (hγ : IsGeodesicCu
 
 variable [CompleteSpace M]
 
-/-- The sharp Bonnet–Myers distance bound. The Ricci lower bound is normalized
-by the number of normal directions. -/
+/-- The sharp Bonnet–Myers distance bound: on a complete Riemannian manifold of dimension `n ≥ 2`
+with `Ric ≥ (n - 1) κ g` and `κ > 0`, any two points are at distance at most `π / √κ`. The Ricci
+lower bound is normalized by the number `n - 1` of normal directions. -/
 theorem dist_le_pi_div_sqrt_of_le_ricciTensor {κ : ℝ} (hκ : 0 < κ)
     (hdim : 1 < Module.finrank ℝ E)
     (hRic : ∀ p (v : TangentSpace I p), ((Module.finrank ℝ E : ℝ) - 1) * κ * ‖v‖ ^ 2 ≤
