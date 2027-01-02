@@ -61,6 +61,14 @@ theorem _root_.Complex.rieszFun_apply (z : ℂ) (x : V) :
       (π : ℂ) ^ ((z + finrank ℝ V) / 2) / Complex.Gamma ((z + finrank ℝ V) / 2) * (‖x‖ : ℂ) ^ z :=
   (rfl)
 
+variable {V} in
+/-- The Riesz kernel of degree `z` scales by `‖c‖ ^ z` under multiplication by `c`. -/
+theorem _root_.Complex.rieszFun_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V]
+    (z : ℂ) (c : 𝕜) (x : V) :
+    rieszFun V z (c • x) = (‖c‖ : ℂ) ^ z * rieszFun V z x := by
+  simp only [Complex.rieszFun_apply, ← normCpow_def, normCpow_smul]
+  ring
+
 variable {V} [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
   {μ : Measure V} [μ.IsAddHaarMeasure] {z : ℂ}
 
@@ -305,9 +313,7 @@ theorem isHomogeneous_rieszDistribution (z : ℂ) : IsHomogeneous (rieszDistribu
   have h (w : ℂ) (hw : -(finrank ℝ V : ℝ) < w.re) : IsHomogeneous (rieszDistribution V w) w := by
     rw [rieszDistribution_eq_of_lt_re hw]
     refine isHomogeneous_ofIntegrableWeighted fun a ha ↦ .of_forall fun x ↦ ?_
-    simp only [Complex.rieszFun_apply, ← normCpow_def, normCpow_smul, Real.norm_of_nonneg ha.le,
-      smul_eq_mul]
-    ring
+    rw [Complex.rieszFun_smul, Real.norm_of_nonneg ha.le, smul_eq_mul]
   rcases lt_or_ge (-(finrank ℝ V : ℝ)) z.re with hz | hz
   · exact h z hz
   -- Otherwise `u_z = 𝓕 u_{-n-z}`, and `-n - z` lies in the half-plane of local integrability.

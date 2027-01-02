@@ -109,6 +109,11 @@ theorem IsHomogeneous.add {u v : 𝓢'(E, F)} {γ : ℂ} (hu : IsHomogeneous u �
     (hv : IsHomogeneous v γ) : IsHomogeneous (u + v) γ := fun a ha ↦ by
   rw [map_add, hu a ha, hv a ha, smul_add]
 
+/-- The difference of two distributions homogeneous of degree `γ` is homogeneous of degree `γ`. -/
+theorem IsHomogeneous.sub {u v : 𝓢'(E, F)} {γ : ℂ} (hu : IsHomogeneous u γ)
+    (hv : IsHomogeneous v γ) : IsHomogeneous (u - v) γ := fun a ha ↦ by
+  rw [map_sub, hu a ha, hv a ha, smul_sub]
+
 end TVS
 
 variable [FiniteDimensional ℝ E]

@@ -77,6 +77,15 @@ theorem MeasureTheory.Integrable.inv_one_add_norm_sq_pow_smul_comp_smul
   congr 1
   field_simp
 
+/-- For additive Haar measure, `x ↦ g (a • x)` with `a ≠ 0` is integrable after division by a power
+of `1 + ‖x‖²` if and only if `g` is, with the same power. -/
+theorem MeasureTheory.integrable_inv_one_add_norm_sq_pow_smul_comp_smul_iff {a : ℝ} (ha : a ≠ 0) :
+    Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g (a • x)) μ ↔
+      Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.inv_one_add_norm_sq_pow_smul_comp_smul ha⟩
+  simpa only [smul_inv_smul₀ ha] using
+    h.inv_one_add_norm_sq_pow_smul_comp_smul (inv_ne_zero ha)
+
 /-- For additive Haar measure, a locally integrable function of growth `O(‖x‖ᵖ)` at infinity
 is integrable against `(1 + ‖x‖²)^(-r/2)` whenever `r > dim E + p`. -/
 theorem MeasureTheory.LocallyIntegrable.integrable_rpow_neg_one_add_norm_sq_smul_of_isBigO

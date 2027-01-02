@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Dilation
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+-- The public pushforwardCLM_apply assumes finite dimension even for negation.
+import all TauCeti.Analysis.Distribution.SchwartzSpace.ChangeOfVariables
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Weighted
@@ -27,6 +29,8 @@ the same distribution exactly when they agree almost everywhere in finite dimens
 For an additive Haar measure the dilation `u ↦ u (a ·)` of `TemperedDistribution.dilate` acts on
 `ofIntegrableWeighted g k μ` by composing `g` with `x ↦ a • x`
 (`TemperedDistribution.dilate_ofIntegrableWeighted`), whether or not `g` is admissible.
+For any negation-invariant measure of temperate growth, reflection composes `g` with negation
+(`TemperedDistribution.reflect_ofIntegrableWeighted`).
 
 ## References
 
@@ -155,6 +159,30 @@ theorem ofIntegrableWeighted_eq_iff [FiniteDimensional ℝ E]
   have he := DFunLike.congr_fun h (hcomp.toSchwartzMap (by fun_prop))
   simpa [ofIntegrableWeighted_apply hf, ofIntegrableWeighted_apply hg] using he
 
+/-- For a negation-invariant measure of temperate growth, reflection of the distribution
+of `g` is the distribution of `x ↦ g (-x)`, with the same exponent. -/
+@[simp]
+theorem reflect_ofIntegrableWeighted [μ.IsNegInvariant] (g : E → F) (k : ℕ) :
+    reflect F (ofIntegrableWeighted g k μ) = ofIntegrableWeighted (fun x ↦ g (-x)) k μ := by
+  by_cases hg : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ
+  · have hn : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g (-x)) μ := by
+      simpa only [norm_neg] using hg.comp_neg
+    ext φ
+    erw [reflect_def, compCLM_apply_apply, ofIntegrableWeighted_apply hg,
+      ofIntegrableWeighted_apply hn]
+    have hdet (x : E) : |(fderiv ℝ Neg.neg x).det| = 1 := by
+      rw [show fderiv ℝ Neg.neg x = -ContinuousLinearMap.id ℝ E from
+        (hasFDerivAt_id x).neg.fderiv, ContinuousLinearMap.det,
+        ContinuousLinearMap.toLinearMap_neg, ← neg_one_smul ℝ, LinearMap.det_smul]
+      simp [abs_pow]
+    simpa [SchwartzMap.pushforwardCLM, hdet, SchwartzMap.smulLeftCLM_const] using
+      integral_neg_eq_self (fun x ↦ φ x • g (-x)) μ
+  · have hn : ¬ Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g (-x)) μ := by
+      intro h
+      exact hg (by simpa only [norm_neg, neg_neg] using h.comp_neg)
+    rw [ofIntegrableWeighted_of_not_integrable hg, ofIntegrableWeighted_of_not_integrable hn,
+      map_zero]
+
 end TemperateGrowth
 
 section Dilation
@@ -175,9 +203,7 @@ theorem dilate_ofIntegrableWeighted {a : ℝ} (ha : a ≠ 0) (g : E → F) (k : 
     rw [dilate_apply_apply, ofIntegrableWeighted_apply hg, ofIntegrableWeighted_apply hga]
     simp only [SchwartzMap.dilate_apply, h, Complex.coe_smul, smul_smul, abs_pow]
     rw [inv_mul_cancel₀ (pow_ne_zero _ (abs_ne_zero.mpr ha)), one_smul]
-  · have hga : ¬ Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g (a • x)) μ := fun h ↦ hg <| by
-      simpa only [smul_inv_smul₀ ha] using
-        h.inv_one_add_norm_sq_pow_smul_comp_smul (inv_ne_zero ha)
+  · have hga := (integrable_inv_one_add_norm_sq_pow_smul_comp_smul_iff ha).not.mpr hg
     rw [ofIntegrableWeighted_of_not_integrable hg, ofIntegrableWeighted_of_not_integrable hga,
       map_zero]
 

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Distribution.TemperedDistribution
-public import TauCeti.Analysis.Distribution.TemperateGrowth
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Homogeneous
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
@@ -53,7 +51,9 @@ of `𝓢'(ℝ, ℂ)` (`TemperedDistribution.tendsto_toTemperedDistribution_inv_a
 All three distributions solve the division problem `x u = 1`
 (`TemperedDistribution.smulLeftCLM_principalValueInv`, `TemperedDistribution.smulLeftCLM_invAddI0`
 and `TemperedDistribution.smulLeftCLM_invSubI0`); they differ by multiples of `δ`, the solutions
-of `x u = 0`.
+of `x u = 0`. All three are homogeneous of degree `-1`, as is the function `1 / x`
+(`TemperedDistribution.isHomogeneous_principalValueInv`,
+`TemperedDistribution.isHomogeneous_invAddI0` and `TemperedDistribution.isHomogeneous_invSubI0`).
 
 ## Main declarations
 
@@ -65,6 +65,9 @@ of `x u = 0`.
 * `TemperedDistribution.tendsto_toTemperedDistribution_inv_add_mul_I`,
   `TemperedDistribution.tendsto_toTemperedDistribution_inv_sub_mul_I`: the Sokhotski–Plemelj
   formula `1 / (x ± iε) → PV(1/x) ∓ iπ δ` in `𝓢'(ℝ, ℂ)`.
+* `TemperedDistribution.isHomogeneous_principalValueInv`: `PV(1/x)` is homogeneous of degree `-1`.
+* `TemperedDistribution.isHomogeneous_invAddI0`, `TemperedDistribution.isHomogeneous_invSubI0`:
+  `1 / (x + i0)` and `1 / (x - i0)` are homogeneous of degree `-1`.
 
 ## References
 
@@ -438,6 +441,32 @@ theorem tendsto_toTemperedDistribution_inv_sub_mul_I :
   rw [← map_coe_Ioi_atBot, tendsto_map'_iff] at h
   rw [invSubI0_apply]
   simpa [Function.comp_def] using h
+
+/-! ### Homogeneity -/
+
+/-- `PV(1/x)` is homogeneous of degree `-1`. -/
+theorem isHomogeneous_principalValueInv : IsHomogeneous principalValueInv (-1) := by
+  refine isHomogeneous_iff_forall_apply.mpr fun a ha f ↦ ?_
+  have ha' : (a : ℂ) ≠ 0 := ofReal_ne_zero.mpr ha.ne'
+  have h := integral_comp_mul_left_Ioi' (fun x : ℝ ↦ (f x - f (-x)) / x) 0 (inv_pos.mpr ha)
+  rw [mul_zero, ← integral_smul] at h
+  rw [principalValueInv_apply, principalValueInv_apply, Module.finrank_self, Nat.cast_one,
+    add_neg_cancel, cpow_zero, one_smul, ← h]
+  congr 1 with x
+  simp only [SchwartzMap.dilate_apply, smul_eq_mul, real_smul, ofReal_mul, ofReal_inv, mul_neg]
+  rw [mul_div_assoc', mul_div_mul_left _ _ (inv_ne_zero ha')]
+
+/-- `1 / (x + i0)` is homogeneous of degree `-1`. -/
+theorem isHomogeneous_invAddI0 : IsHomogeneous invAddI0 (-1) := by
+  rw [invAddI0_def]
+  exact isHomogeneous_principalValueInv.sub
+    (by simpa using (isHomogeneous_delta_zero (E := ℝ)).smul (π * I))
+
+/-- `1 / (x - i0)` is homogeneous of degree `-1`. -/
+theorem isHomogeneous_invSubI0 : IsHomogeneous invSubI0 (-1) := by
+  rw [invSubI0_def]
+  exact isHomogeneous_principalValueInv.add
+    (by simpa using (isHomogeneous_delta_zero (E := ℝ)).smul (π * I))
 
 /-! ### The division problem `x u = 1` -/
 
