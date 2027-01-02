@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import TauCeti.Topology.FiberBundle.Pullback.Atlas
 public import TauCeti.Topology.FiberBundle.Pullback.Section
 public import TauCeti.Topology.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
 
 /-!
 # Pulling back local frames
@@ -22,12 +25,16 @@ For the local frame of a trivialization `e` and a basis of the model fibre, the 
 pulled-back trivialization is the pulled-back frame (`Bundle.Trivialization.localFrame_pullback`,
 and as sections `Bundle.Trivialization.localFrame_pullback_eq_sectionPullback`), with the same
 coefficients (`Bundle.Trivialization.localFrameCoeff_pullback`).
+
+For a local diffeomorphism the vector fields of a local frame of the tangent bundle also pull back
+to vector fields on the source, and these form a local frame
+(`IsLocalFrameOn.mpullback_vectorField`).
 -/
 
 public section
 
-open Bundle Set
-open scoped Manifold ContDiff
+open Bundle Set Submodule
+open scoped Manifold ContDiff Topology
 
 variable {𝕜 E E' H H' M M' F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
@@ -55,6 +62,37 @@ theorem IsLocalFrameOn.pullback (hs : IsLocalFrameOn I F n s U) (f : K)
     simpa only [trivializationAt, FiberBundle.pullback_trivializationAt',
       Trivialization.pullback_apply, Pullback.lift_mk, Function.comp_apply]
       using (Bundle.contMDiffWithinAt_totalSpace_iff.mp hσ).2
+
+/-- **Pulling back a frame of vector fields.** The pullbacks of a `C^n` local frame of the tangent
+bundle along a `C^m` local diffeomorphism, with `n + 1 ≤ m`, are a `C^n` local frame over the
+preimage of its domain. -/
+theorem IsLocalFrameOn.mpullback_vectorField [IsManifold I 1 M] [IsManifold I' 1 M'] {m : ℕ∞ω}
+    {W : ι → Π x : M, TangentSpace I x} (hW : IsLocalFrameOn I E n W U) (hU : IsOpen U) {p : M' → M}
+    (hp : ∀ z ∈ p ⁻¹' U, IsLocalDiffeomorphAt I' I m p z) (hmn : n + 1 ≤ m) :
+    IsLocalFrameOn I' E' n (fun i ↦ VectorField.mpullback I' I p (W i)) (p ⁻¹' U) := by
+  have hm : m ≠ 0 := by
+    rintro rfl
+    simp at hmn
+  -- At `z` the pullbacks are the images of the frame under the inverse of the derivative.
+  have hWz {z : M'} (hz : z ∈ p ⁻¹' U) (i : ι) : VectorField.mpullback I' I p (W i) z =
+      ((hp z hz).mfderivToContinuousLinearEquiv hm).symm (W i (p z)) := by
+    rw [ContinuousLinearEquiv.eq_symm_apply]
+    exact (hp z hz).mfderiv_mpullback_apply hm (W i)
+  refine ⟨fun {z} hz ↦ ?_, fun {z} hz ↦ ?_, fun i z hz ↦ ?_⟩
+  · simp only [hWz hz]
+    exact (hW.linearIndependent hz).map'
+      ((hp z hz).mfderivToContinuousLinearEquiv hm).symm.toLinearEquiv.toLinearMap
+      (LinearEquiv.ker _)
+  · let L := ((hp z hz).mfderivToContinuousLinearEquiv hm).symm.toLinearEquiv
+    have hL : span 𝕜 (range (L ∘ fun i ↦ W i (p z))) = ⊤ := by
+      rw [range_comp, ← LinearEquiv.coe_toLinearMap, span_image, top_le_iff.1 (hW.generating hz),
+        Submodule.map_top, LinearEquiv.range]
+    simp only [hWz hz]
+    exact hL.ge
+  · have hz' : p ⁻¹' U ∈ 𝓝 z := (hp z hz).contMDiffAt.continuousAt (hU.mem_nhds hz)
+    exact (((hp z hz).contMDiffAt_iff_of_related hmn <| Filter.eventually_of_mem hz' fun w hw ↦
+      (hp w hw).mfderiv_mpullback_apply hm (W i)).1
+        ((hW.contMDiffOn i _ hz).contMDiffAt (hU.mem_nhds hz))).contMDiffWithinAt
 
 namespace Bundle.Trivialization
 

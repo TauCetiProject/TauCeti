@@ -20,11 +20,11 @@ import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 /-!
 # Strong continuity from continuity along one-parameter subgroups
 
-Let `π` be a representation of a real Lie group `G` by continuous linear operators on a barrelled
-space `V`, for instance a Fréchet space. If `t ↦ π(exp (t X)) v` is continuous at `0` for all `v` in
-`V` and all `X` in a set spanning the Lie algebra, then `π` is strongly continuous: every orbit map
-`g ↦ π(g) v` is continuous. The hypothesis holds if the difference quotients
-`t⁻¹ (π(exp (t X)) v - v)` converge.
+Let `π` be a representation of a real Lie group `G` by continuous linear operators on a Hausdorff
+locally convex barrelled space `V`, for instance a Fréchet space. If `t ↦ π(exp (t X)) v` is
+continuous at `0` for all `v` in `V` and all `X` in a set spanning the Lie algebra, then `π` is
+strongly continuous: every orbit map `g ↦ π(g) v` is continuous. The hypothesis holds if the
+difference quotients `t⁻¹ (π(exp (t X)) v - v)` converge.
 
 Indeed `t ↦ π(exp (t X)) v` is then continuous at every `t`. By the Banach–Steinhaus theorem
 `(t, v) ↦ π(exp (t X)) v` is jointly continuous, and so `t ↦ π(exp (t₁ X₁) ⋯ exp (tₙ Xₙ)) v` is
@@ -75,7 +75,8 @@ theorem continuous_apply_mulInvariantExp_smul [CompleteSpace E] {X : GroupLieAlg
       h.comp_of_eq continuous_toAdd.continuousAt toAdd_one
   simpa only [hρ, Function.comp_def, toAdd_ofAdd] using hcont.comp continuous_ofAdd
 
-/-- If `t ↦ π(exp (t X)) v` is continuous at `0` for every vector `v` of a barrelled space, then
+/-- If `t ↦ π(exp (t X)) v` is continuous at `0` for every vector `v` of a Hausdorff locally convex
+barrelled space, then
 `(t, v) ↦ π(exp (t X)) v` is jointly continuous, by the Banach–Steinhaus theorem. -/
 theorem continuous_uncurry_mulInvariantExp_smul [CompleteSpace E] [BarrelledSpace ℝ V]
     [LocallyConvexSpace ℝ V] [T2Space V] {X : GroupLieAlgebra I G}
@@ -92,9 +93,9 @@ theorem continuous_uncurry_mulInvariantExp_smul [CompleteSpace E] [BarrelledSpac
   simpa only [hU] using this
 
 /-- **Strong continuity from continuity along one-parameter subgroups.** Let `π` be a
-representation of a Lie group on a Hausdorff barrelled space by continuous linear operators. If
-`t ↦ π(exp (t X)) v` is continuous at `0` for all vectors `v` and all `X` in a set spanning the Lie
-algebra, then all orbit maps are continuous. -/
+representation of a Lie group by continuous linear operators on a Hausdorff locally convex barrelled
+space. If `t ↦ π(exp (t X)) v` is continuous at `0` for all vectors `v` and all `X` in a set
+spanning the Lie algebra, then all orbit maps are continuous. -/
 theorem continuous_apply_of_forall_continuousAt_mulInvariantExp_smul [FiniteDimensional ℝ E]
     [BarrelledSpace ℝ V] [LocallyConvexSpace ℝ V] [T2Space V]
     {S : Set (GroupLieAlgebra I G)} (hS : Submodule.span ℝ S = ⊤)

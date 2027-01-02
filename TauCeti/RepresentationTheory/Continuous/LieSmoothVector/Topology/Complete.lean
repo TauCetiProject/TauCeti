@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.BasisChange
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Geometry.Lie.InvariantVectorField.Frame
+import TauCeti.Geometry.Manifold.VectorField.Frame.Complete
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Closed
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Orbit
 
@@ -34,7 +35,7 @@ in `V`, say to `z_w`, and we put `v = z_[]`.
   `dπ(X_w) uₙ`. On the smooth vectors the action is bounded on compact sets
   (`ContRepresentation.exists_norm_apply_le_of_mem_closure_isLieSmoothVector`), so
   these are uniformly Cauchy on compact sets. Hence the `φₙ` converge to a smooth map
-  (`TauCeti.exists_contMDiff_tendstoUniformlyOn_frameDerivWord_mulInvariantVectorField`), which is
+  (`IsLocalFrameOn.exists_contMDiff_tendstoUniformlyOn_frameDerivWord`), which is
   the orbit map of `v`.
 * *The derived actions pass to the limit.* If smooth vectors `vₙ → v` and `dπ(Y) vₙ → z` in `V`,
   then `lieDerivative π Y v = z`: along the one-parameter subgroup `t ↦ exp(tY)` the derivatives
@@ -85,7 +86,7 @@ namespace LieSmoothSpace
 
 /-- Let `uₙ` be smooth vectors such that `dπ(b_w) uₙ` is Cauchy in `V` for every word `w` in a
 basis `b` of the Lie algebra. If `uₙ → v` in `V`, then `v` is a smooth vector. -/
-private theorem isLieSmoothVector_of_cauchySeq [CompleteSpace V]
+private theorem isLieSmoothVector_of_cauchySeq [Finite ι] [CompleteSpace V]
     (b : Module.Basis ι ℝ (LeftInvariantDerivation I G)) {u : ℕ → lieSmoothVectors I π}
     (hu : ∀ w : List ι, CauchySeq fun n ↦ (wordAction I π b w (u n) : V)) {v : V}
     (hv : Tendsto (fun n ↦ (u n : V)) atTop (𝓝 v)) : IsLieSmoothVector I π v := by
@@ -95,22 +96,21 @@ private theorem isLieSmoothVector_of_cauchySeq [CompleteSpace V]
       frameDerivWord I (fun j ↦ mulInvariantVectorField (b' j)) w (fun g ↦ π g (u n : V)) =
         fun g ↦ π g (wordAction I π b w (u n) : V) := by
     simpa only [b', Module.Basis.map_apply] using frameDerivWord_orbit b w (u n)
-  obtain ⟨h, hh, hlim⟩ :=
-    exists_contMDiff_tendstoUniformlyOn_frameDerivWord_mulInvariantVectorField (l := atTop) b'
+  obtain ⟨h, hh, hlim⟩ := (isLocalFrameOn_mulInvariantVectorField b')
+    |>.exists_contMDiff_tendstoUniformlyOn_frameDerivWord (l := atTop)
+      (f := fun n g ↦ π g (u n : V))
       (fun n ↦ (isLieSmoothVector_iff I π).1 ((mem_lieSmoothVectors I π).1 (u n).property))
       fun w K hK ↦ by
         simp only [hword]
-        obtain ⟨C, hC0, hC⟩ :=
-          exists_norm_apply_le_of_mem_closure_isLieSmoothVector I π hK
-        refine Metric.uniformCauchySeqOn_iff.2 fun ε hε ↦ ?_
-        obtain ⟨δ, hδ, hCδ⟩ := exists_pos_mul_lt hε C
-        obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 (hu w) δ hδ
-        refine ⟨N, fun m hm n hn g hg ↦ ?_⟩
-        rw [dist_eq_norm, ← map_sub, ← Submodule.coe_sub]
-        refine (hC g hg _ (subset_closure <|
-          (mem_lieSmoothVectors I π).1 (Subtype.property _))).trans_lt (lt_of_le_of_lt ?_ hCδ)
-        exact mul_le_mul_of_nonneg_left (by
-          simpa only [dist_eq_norm, Submodule.coe_sub] using (hN m hm n hn).le) hC0
+        have hsub := cauchySeq_iff_tendsto.1 (hu w)
+        rw [uniformity_eq_comap_nhds_zero, tendsto_comap_iff, ← prod_atTop_atTop_eq] at hsub
+        rw [SeminormedAddGroup.uniformCauchySeqOn_iff_tendstoUniformlyOn_zero]
+        simpa only [map_sub, Submodule.coe_sub, neg_add_eq_sub] using
+          tendstoUniformlyOn_apply_zero_of_mem_closure_isLieSmoothVector (I := I) (π := π)
+            (u := fun p : ℕ × ℕ ↦ ((wordAction I π b w (u p.2) - wordAction I π b w (u p.1) :
+              lieSmoothVectors I π) : V))
+            (.of_forall fun p ↦ subset_closure ((mem_lieSmoothVectors I π).1 (Subtype.property _)))
+            (by simpa [Function.comp_def] using hsub) hK
   have heq : (fun g ↦ π g v) = h := funext fun g ↦
     tendsto_nhds_unique (((π g).continuous.tendsto v).comp hv) <| by
       simpa [Function.comp_def] using (hlim [] {g} isCompact_singleton).tendsto_at (mem_singleton g)

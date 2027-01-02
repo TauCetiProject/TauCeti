@@ -10,10 +10,9 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Basic
 public import TauCeti.Geometry.Lie.TestFunction.Basic
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.Stage
-import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.Geometry.Lie.Subgroup.Open
-import TauCeti.Geometry.Lie.TestFunction.Adelic.Idempotent
+import TauCeti.Geometry.Lie.TestFunction.Adelic.Integral
 import TauCeti.Geometry.Lie.TestFunction.ExtendByZero
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
@@ -168,6 +167,7 @@ theorem adelicSmoothFunctions.exists_eq_sum_integral_toFunction_mul [Nonarchimed
   have := AdelicTestFunction.integral_toFunction_tmul_smul_of_measure_ne_top (μ := μ) (m := m)
     (a i).hasCompactSupport.isCompact.measure_ne_top e
     (Φ := fun p ↦ (UniformGrowthStage.toSmooth I H Γ J.toSubgroup N (F i)).val (x * p))
+    (φ := fun g ↦ (UniformGrowthStage.toSmooth I H Γ J.toSubgroup N (F i)).val (x * (g, 1)))
       fun g u hu ↦ ?_
   · simpa only [hint, smul_eq_mul, one_mul] using this.symm
   · have huJ : u ∈ J := by

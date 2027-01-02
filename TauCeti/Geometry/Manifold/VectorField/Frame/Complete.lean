@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 import Mathlib.Data.Set.Finite.List
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
+import TauCeti.Geometry.Manifold.ModelTransport.Interior
+import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame.Pullback
 import TauCeti.Geometry.Manifold.VectorField.Frame.Bound
 import TauCeti.Geometry.Manifold.VectorField.Frame.ChartJet
 import TauCeti.Geometry.Manifold.VectorField.Frame.Operations
+import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
 
 /-!
 # Limits of smooth functions whose frame derivatives converge
@@ -28,7 +32,9 @@ The frame derivatives bound the coordinate derivatives on compact subsets of the
 Cauchy too, and their limits are the coordinate derivatives of a smooth function
 (`ContMDiffMap.exists_chartIteratedFDeriv_eq_of_tendstoLocallyUniformlyOn`). Convergence of the
 coordinate derivatives gives back that of the frame derivatives
-(`TauCeti.tendsto_norm_iteratedFDerivWithin_frameDerivWord_zero`).
+(`TauCeti.tendsto_norm_iteratedFDerivWithin_frameDerivWord_zero`). This argument needs a
+boundaryless model with corners. In general the frame is pulled back to the copy of `M` with charts
+in the interior of the model (`TauCeti.BoundarylessModel.interiorDiffeomorph`).
 
 On a Lie group this applies to the invariant vector fields of a basis of the Lie algebra.
 
@@ -82,11 +88,9 @@ private theorem uniformCauchySeqOn_iteratedFDerivWithin (hV : IsLocalFrameOn I E
     Pi.sub_apply, ← dist_eq_norm]
   exact (hp w hw _ ⟨z, hz, rfl⟩).le
 
-/-- **Smooth limits along a frame.** On a boundaryless manifold with a finite smooth global frame
-`V`, let `f a` be a net of smooth functions into a Banach space whose iterated frame derivatives
-`L_w (f a)` are uniformly Cauchy on compact sets, for every word `w`. Then there is a smooth
-function `h` such that `L_w (f a)` converges to `L_w h` uniformly on compact sets, for every `w`. -/
-public theorem _root_.IsLocalFrameOn.exists_contMDiff_tendstoUniformlyOn_frameDerivWord
+/-- `IsLocalFrameOn.exists_contMDiff_tendstoUniformlyOn_frameDerivWord` for a boundaryless model
+with corners. -/
+private theorem exists_contMDiff_tendstoUniformlyOn_frameDerivWord_of_boundaryless
     [LocallyCompactSpace E] [CompleteSpace F] [l.NeBot] (hV : IsLocalFrameOn I E ∞ V univ)
     (hf : ∀ a, ContMDiff I 𝓘(ℝ, F) ∞ (f a))
     (hc : ∀ (w : List ι) (K : Set M), IsCompact K →
@@ -128,5 +132,45 @@ public theorem _root_.IsLocalFrameOn.exists_contMDiff_tendstoUniformlyOn_frameDe
   refine tendsto_iff_norm_sub_tendsto_zero.2 (h0.congr fun a ↦ ?_)
   rw [norm_iteratedFDerivWithin_zero, Function.comp_apply, extChartAt_to_inv,
     frameDerivWord_sub hVs w (hf a) h.contMDiff, Pi.sub_apply]
+
+omit [I.Boundaryless] in
+/-- **Smooth limits along a frame.** On a boundaryless manifold with a finite smooth global frame
+`V`, let `f a` be a net of smooth functions into a Banach space whose iterated frame derivatives
+`L_w (f a)` are uniformly Cauchy on compact sets, for every word `w`. Then there is a smooth
+function `h` such that `L_w (f a)` converges to `L_w h` uniformly on compact sets, for every `w`.
+The model with corners need not be boundaryless. -/
+public theorem _root_.IsLocalFrameOn.exists_contMDiff_tendstoUniformlyOn_frameDerivWord
+    [BoundarylessManifold I M] [LocallyCompactSpace E] [CompleteSpace F]
+    (hV : IsLocalFrameOn I E ∞ V univ) (hf : ∀ a, ContMDiff I 𝓘(ℝ, F) ∞ (f a))
+    (hc : ∀ (w : List ι) (K : Set M), IsCompact K →
+      UniformCauchySeqOn (fun a ↦ frameDerivWord I V w (f a)) l K) :
+    ∃ h : M → F, ContMDiff I 𝓘(ℝ, F) ∞ h ∧ ∀ (w : List ι) (K : Set M), IsCompact K →
+      TendstoUniformlyOn (fun a ↦ frameDerivWord I V w (f a)) (frameDerivWord I V w h) l K := by
+  obtain rfl | _ := l.eq_or_neBot
+  · exact ⟨0, contMDiff_const, fun w K _ u _ ↦ Filter.eventually_bot⟩
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  let _ : ChartedSpace E (BoundarylessModel I M) := BoundarylessModel.interiorChartedSpace I
+  have : IsManifold 𝓘(ℝ, E) 1 (BoundarylessModel I M) := .of_le (n := ∞) (by simp)
+  -- Let `φ` be the identity from the copy of `M` with charts in `E`. Pull everything back.
+  let φ := (BoundarylessModel.interiorDiffeomorph I (M := M) ∞).symm
+  let V' (j : ι) := VectorField.mpullback 𝓘(ℝ, E) I φ (V j)
+  have hV' : IsLocalFrameOn 𝓘(ℝ, E) E ∞ V' univ := by
+    simpa only [preimage_univ] using
+      hV.mpullback_vectorField isOpen_univ (fun z _ ↦ φ.isLocalDiffeomorph z) (by simp)
+  have hword (w : List ι) {g : M → F} (hg : ContMDiff I 𝓘(ℝ, F) ∞ g) :
+      frameDerivWord 𝓘(ℝ, E) V' w (g ∘ φ) = frameDerivWord I V w g ∘ φ := by
+    simpa using frameDerivWord_comp (fun j ↦ contMDiffOn_univ.1 (hV.contMDiffOn j)) id hg
+      (φ.contMDiff.mdifferentiable (by simp))
+      (fun j z ↦ (φ.isLocalDiffeomorph z).mfderiv_mpullback_apply (by simp) (V j)) w
+  obtain ⟨h, hh, hlim⟩ := exists_contMDiff_tendstoUniformlyOn_frameDerivWord_of_boundaryless
+    (f := fun a ↦ f a ∘ φ) hV' (fun a ↦ (hf a).comp φ.contMDiff) fun w K hK ↦ by
+      simp only [hword w (hf _)]
+      exact ((hc w _ (hK.image φ.continuous)).comp φ).mono (subset_preimage_image φ K)
+  have hhφ : (h ∘ φ.symm) ∘ φ = h := funext fun z ↦ congrArg h (φ.symm_apply_apply z)
+  refine ⟨h ∘ φ.symm, hh.comp φ.symm.contMDiff, fun w K hK ↦ ?_⟩
+  have := (hlim w _ (hK.image φ.symm.continuous)).comp φ.symm
+  rw [← hhφ, hword w (hh.comp φ.symm.contMDiff)] at this
+  simp only [hword w (hf _)] at this
+  simpa [Function.comp_def] using this.mono (subset_preimage_image φ.symm K)
 
 end TauCeti

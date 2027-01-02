@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.TestFunction.Topology
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Geometry.Lie.Basic
+import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Lie.InvariantVectorField.Frame
 import TauCeti.Geometry.Lie.TestFunction.Continuity
 import TauCeti.Geometry.Manifold.VectorField.Frame.Complete
@@ -58,9 +59,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace FixedSupport
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] {C : Set G}
+variable [FiniteDimensional ℝ E] {C : Set G}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+omit [FiniteDimensional ℝ E] in
 /-- The left derivatives of a difference along a word in `b` measure the distance between the
 derivatives along the right-invariant frame of `b`. -/
 private theorem norm_leftDerivWord_map_inclusion_sub {ι : Type*} (b : ι → GroupLieAlgebra I G)
@@ -76,6 +77,7 @@ functions supported in `C` form a complete space for the fixed-support seminorms
 `instLocallyConvexSpace` and `instMetrizableSpace`, this says that they form a Fréchet space. -/
 theorem completeSpace (hC : IsCompact C) : CompleteSpace (FixedSupport I G C) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   rw [(withSeminorms_basis (C := C) b).completeSpace_iff]
   intro u hu

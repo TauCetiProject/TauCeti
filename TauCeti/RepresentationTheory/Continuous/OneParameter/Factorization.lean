@@ -13,7 +13,7 @@ import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Distribution.DixmierMalliavin.Flow
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
-import TauCeti.Geometry.Lie.Exponential.Derivative.Criterion
+import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.RepresentationTheory.Continuous.SmoothOrbit
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Complete
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.Slope
@@ -104,7 +104,7 @@ theorem exists_forall_apply_eq_integral_mulInvariantExp_smul_sub
   have := key (fun t ↦ T ∘L U t) fun w t ↦ ?_
   · simpa [hU, mulInvariantExp_zero] using this
   · have h0 := hasDerivAt_comp_orbit (hA w ▸ hA₀ w) T (mulInvariantExp (I := I) (t • X))
-    simpa [hU] using hasDerivAt_comp_mul_mulInvariantExp_smul_of_zero (f := fun g ↦ T (π g w))
+    simpa [hU] using HasDerivAt.comp_mul_mulInvariantExp_smul_of_zero (f := fun g ↦ T (π g w))
       (g := 1) (by simpa using h0)
 
 end Frechet

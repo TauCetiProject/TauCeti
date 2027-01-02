@@ -9,7 +9,9 @@ public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Stage
 import Mathlib.Data.Finsupp.Encodable
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basis
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
+import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Lie.InvariantVectorField.Frame
+import TauCeti.Geometry.Manifold.VectorField.Frame.Complete
 import TauCeti.Topology.Algebra.Group.Metrizable
 
 /-!
@@ -28,8 +30,8 @@ For the completeness let `(fₙ)` be Cauchy for all seminorms `sup_x ‖R(u) f x
 is bounded on compact sets, on each slice `G × {t}` the iterated derivatives along the
 left-invariant vector fields of a basis of the Lie algebra are uniformly Cauchy on compact sets.
 Hence the slices converge to smooth functions, together with all these derivatives
-(`exists_contMDiff_tendstoUniformlyOn_frameDerivWord_mulInvariantVectorField`). The invariance under
-`J` and `Γ` and the growth estimates pass to the pointwise limit.
+(`IsLocalFrameOn.exists_contMDiff_tendstoUniformlyOn_frameDerivWord`). The invariance under `J` and
+`Γ` and the growth estimates pass to the pointwise limit.
 
 The level must be open: without a common open level the limit need not have finite level.
 
@@ -116,8 +118,9 @@ private theorem exists_tendsto (hJ : IsOpen (J : Set D)) {n : ℕ}
     rw [mul_comm]
     exact mul_le_mul ((Real.le_norm_self _).trans (hB x hx)) (hk₀ k hk m hm).le (apply_nonneg _ _)
       ((norm_nonneg _).trans (hB x hx))
-  choose h hh hlim using fun t ↦
-    exists_contMDiff_tendstoUniformlyOn_frameDerivWord_mulInvariantVectorField (l := atTop) b
+  have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
+  choose h hh hlim using fun t ↦ (isLocalFrameOn_mulInvariantVectorField b)
+    |>.exists_contMDiff_tendstoUniformlyOn_frameDerivWord (l := atTop)
       (f := fun k ↦ slice I G t (toSmooth I H Γ J N (f k)))
       (fun k ↦ ContMDiffMap.contMDiff _) (hc t)
   have hpt (t : D) (w : List (Fin n)) (x : G) :=

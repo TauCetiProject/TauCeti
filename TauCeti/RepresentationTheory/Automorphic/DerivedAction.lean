@@ -296,11 +296,9 @@ theorem hasDerivAt_apply_mul_mulInvariantExp_smul (X : GroupLieAlgebra I G)
       ((derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val
         (x * mulInvariantExp (I := I) (G := G) (s • X), t)) s := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have h := hasDerivAt_apply_mul_mulInvariantExp_smul_zero X f
-    (x * mulInvariantExp (I := I) (G := G) (s • X)) t
-  rw [← sub_self s] at h
-  refine (h.comp_sub_const s s).congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
-  simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
+  exact HasDerivAt.comp_mul_mulInvariantExp_smul_of_zero (f := fun g ↦ f.val (g, t))
+    (hasDerivAt_apply_mul_mulInvariantExp_smul_zero X f
+      (x * mulInvariantExp (I := I) (G := G) (s • X)) t)
 
 /-- **Iterated differences along a one-parameter subgroup.** The alternating `N`-th difference of
 `s ↦ f (x exp(s X), t)` at the integers `0, …, N` is bounded by any bound for the `N`-th iterated

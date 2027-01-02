@@ -28,6 +28,8 @@ operators `π g` are uniformly bounded for `g` in a compact set
 
 * `ContRepresentation.exists_norm_apply_le_of_mem_closure_isLieSmoothVector`: uniform
   bounds on compact sets for the vectors in the closure of the smooth vectors.
+* `ContRepresentation.tendstoUniformlyOn_apply_zero_of_mem_closure_isLieSmoothVector`: if such
+  vectors tend to `0`, their orbits tend to `0` uniformly on compact sets.
 * `ContRepresentation.lieDerivative_eq_of_tendsto`: the derived action is closable, with the
   derivative of the limit given by the limit of the derivatives.
 -/
@@ -63,6 +65,20 @@ theorem exists_norm_apply_le_of_mem_closure_isLieSmoothVector {K : Set G}
   exact exists_norm_apply_le_of_isCompact_of_mem_closure (fun v hv ↦
     ((isLieSmoothVector_iff I π).1 hv).continuous) hK
 
+omit [T2Space G] [BoundarylessManifold I G] in
+/-- **Uniform convergence of orbits near the smooth vectors.** If vectors `u a` in the closure of
+the smooth vectors tend to `0`, then `π g (u a)` tends to `0` uniformly for `g` in a compact set. -/
+theorem tendstoUniformlyOn_apply_zero_of_mem_closure_isLieSmoothVector {α : Type*} {l : Filter α}
+    {u : α → V} (hu : ∀ᶠ a in l, u a ∈ closure {v | IsLieSmoothVector I π v})
+    (hlim : Tendsto u l (𝓝 0)) {K : Set G} (hK : IsCompact K) :
+    TendstoUniformlyOn (fun a g ↦ π g (u a)) 0 l K := by
+  obtain ⟨C, -, hC⟩ := exists_norm_apply_le_of_mem_closure_isLieSmoothVector I π hK
+  have hC0 : Tendsto (fun a ↦ C * ‖u a‖) l (𝓝 0) := by simpa using hlim.norm.const_mul C
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  filter_upwards [hu, hC0.eventually (gt_mem_nhds hε)] with a ha haε g hg
+  simpa using (hC g hg _ ha).trans_lt haε
+
 /-- **The derived action is closable.** If `vₙ → v` and `dπ(Y) vₙ → z` in `V` for smooth
 vectors `vₙ` of a representation by continuous operators on a normed space, then
 `lieDerivative π Y v = z`. The limit `v` itself is not shown to be a smooth vector. -/
@@ -78,26 +94,19 @@ theorem lieDerivative_eq_of_tendsto (Y : LeftInvariantDerivation I G)
       (fun s _ ↦ ((π (lieExp (s • Y))).continuous.tendsto v).comp hv) (Set.mem_univ 0)
     rw [tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_univ]
     intro K _ hK
-    obtain ⟨C, hC0, hC⟩ :=
-      exists_norm_apply_le_of_mem_closure_isLieSmoothVector I π
-        (hK.image (continuous_lieExp_smul Y))
     have hsmooth n := (isLieSmoothVector_iff I π).1 ((hu n).isLieSmoothVector_lieDerivative Y)
+    -- The differences `z - dπ(Y) uₙ` are limits of smooth vectors and tend to `0`.
     have hzc n : z - lieDerivative π Y (u n) ∈ closure {v | IsLieSmoothVector I π v} :=
       mem_closure_of_tendsto (hz.sub_const _) <| .of_forall fun m ↦ by
         simpa only [Set.mem_ofPred_eq, isLieSmoothVector_iff, map_sub] using
           (hsmooth m).sub (hsmooth n)
-    rw [Metric.tendstoUniformlyOn_iff]
+    have h := (tendstoUniformlyOn_apply_zero_of_mem_closure_isLieSmoothVector (.of_forall hzc)
+      (by simpa using hz.const_sub z) (hK.image (continuous_lieExp_smul Y))).comp
+        fun s : ℝ ↦ lieExp (s • Y)
+    rw [Metric.tendstoUniformlyOn_iff] at h ⊢
     intro ε hε
-    obtain ⟨δ, hδ, hCδ⟩ := exists_pos_mul_lt hε C
-    have hz' := (tendsto_iff_norm_sub_tendsto_zero.1 hz).eventually (gt_mem_nhds hδ)
-    filter_upwards [hz'] with n hn s hs
-    rw [dist_eq_norm, ← map_sub]
-    calc ‖π (lieExp (s • Y)) (z - lieDerivative π Y (u n))‖
-        ≤ C * ‖z - lieDerivative π Y (u n)‖ := hC _ ⟨s, hs, rfl⟩ _ (hzc n)
-      _ ≤ C * δ := by
-        rw [norm_sub_rev]
-        exact mul_le_mul_of_nonneg_left hn.le hC0
-      _ < ε := hCδ
+    filter_upwards [h ε hε] with n hn s hs
+    simpa [dist_eq_norm, norm_sub_rev] using hn s ⟨s, hs, rfl⟩
   rw [lieDerivative_def, hlim.deriv, zero_smul, lieExp_zero, map_one, one_apply_eq_self]
 
 end ContRepresentation

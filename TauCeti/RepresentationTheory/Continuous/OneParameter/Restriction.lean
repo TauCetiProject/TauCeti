@@ -8,7 +8,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.RepresentationTheory.Continuous.OneParameter.Smooth
-import TauCeti.Geometry.Lie.Exponential.Derivative.Criterion
+import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 
 /-!
 # Smooth orbit derivatives along one-parameter subgroups
@@ -56,7 +56,7 @@ theorem IsLieSmoothVector.hasDerivAt_lieExp_smul_orbit {v : V}
   have h := hv.hasDerivAt_apply_mul_lieExp_smul X (lieExp (t • X))
   rw [← hv.apply_lieDerivative X (lieExp (t • X))] at h
   simp only [lieExp_smul_eq_mulInvariantExp] at h ⊢
-  simpa only [one_mul] using hasDerivAt_comp_mul_mulInvariantExp_smul_of_zero
+  simpa only [one_mul] using HasDerivAt.comp_mul_mulInvariantExp_smul_of_zero
     (f := fun g ↦ π g v) (g := 1) (by simpa only [one_mul] using h)
 
 variable [SMulCommClass ℝ R V] [ContinuousConstSMul R V]
