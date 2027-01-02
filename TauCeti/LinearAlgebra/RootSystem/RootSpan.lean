@@ -13,16 +13,17 @@ public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
 
 A coweight `z` of a root pairing is killed by every root, `⟨α, z⟩ = 0`, exactly when it lies in
 the central kernel `P.flip.corootKer` of the flipped pairing. Such a coweight pairs to zero with
-the whole root span. Dually, if the coroots span the coweight space, then only the weight `0` is
-killed by every coroot.
+the whole root span. Dually, if the coroots span the coweight space up to torsion, then only
+the weight `0` is killed by every coroot.
 
 ## Main results
 
 * `RootPairing.rootSpan_flip`: the root span of the flipped pairing is the coroot span.
 * `RootPairing.toLinearMap_apply_eq_zero_of_mem_rootSpan`: the root span pairs to zero with every
   coweight killed by the roots.
-* `RootPairing.corootKer_eq_bot_of_corootSpan_eq_top`: if the coroots span `N`, then only `0` pairs
-  to zero with every coroot.
+* `RootPairing.corootKer_eq_bot_of_isTorsion_quotient_corootSpan` and
+  `RootPairing.corootKer_eq_bot_of_corootSpan_eq_top`: if the coroots span `N` up to torsion, in
+  particular if they span `N`, then only `0` pairs to zero with every coroot.
 
 ## References
 
@@ -48,10 +49,23 @@ theorem toLinearMap_apply_eq_zero_of_mem_rootSpan (hz : z ∈ P.flip.corootKer) 
   obtain ⟨φ, hφ, rfl⟩ := hz
   simpa using (Submodule.mem_dualAnnihilator φ).mp hφ y hy
 
+/-- **If the coroots span `N` up to torsion, then only `0` pairs to zero with every coroot.** -/
+theorem corootKer_eq_bot_of_isTorsion_quotient_corootSpan (P : RootPairing ι R M N)
+    (hN : Module.IsTorsion R (N ⧸ P.corootSpan R)) : P.corootKer = ⊥ := by
+  refine (Submodule.eq_bot_iff _).mpr fun x hx ↦
+    (LinearMap.IsPerfPair.bijective_left P.toLinearMap).1 (LinearMap.ext fun y ↦ ?_)
+  obtain ⟨a, ha⟩ := @hN (Submodule.Quotient.mk y)
+  have hy : a.val • y ∈ P.flip.rootSpan R := by
+    rwa [rootSpan_flip, ← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
+  have h := P.flip.toLinearMap_apply_eq_zero_of_mem_rootSpan (z := x) (by rwa [flip_flip]) hy
+  rw [map_zero, LinearMap.zero_apply]
+  refine (isRegular_iff_mem_nonZeroDivisors.mpr a.property).left.mul_left_eq_zero_iff.mp ?_
+  simpa using h
+
 /-- **If the coroots span `N`, then only `0` pairs to zero with every coroot.** -/
 theorem corootKer_eq_bot_of_corootSpan_eq_top (P : RootPairing ι R M N)
     (hN : P.corootSpan R = ⊤) : P.corootKer = ⊥ := by
-  rw [corootKer_def, ← P.corootSpan_dualAnnihilator_map_eq_iInf_ker_coroot', hN,
-    Submodule.dualAnnihilator_top, Submodule.map_bot]
+  have := Submodule.Quotient.subsingleton_iff.mpr hN
+  exact P.corootKer_eq_bot_of_isTorsion_quotient_corootSpan fun _ ↦ ⟨1, Subsingleton.elim _ _⟩
 
 end RootPairing

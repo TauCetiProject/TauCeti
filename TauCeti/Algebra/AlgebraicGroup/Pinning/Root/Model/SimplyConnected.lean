@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
 import TauCeti.Algebra.AlgebraicGroup.SimplyConnected.Coroot
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 import TauCeti.LinearAlgebra.RootSystem.DualAction.FundamentalGroup
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Cover
 
 /-!

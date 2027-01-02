@@ -14,7 +14,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.LinearAlgebra.BilinearForm.SumSelf
-import TauCeti.LinearAlgebra.Dual.Basic
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Basic
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
@@ -94,8 +93,6 @@ every `t` in the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_co
 * `RootPairing.isTorsion_quotient_corootSpan_map`: if moreover `M` is finitely generated and
   `N / Q∨` is torsion, then the dual of the root span modulo the image of the coroot span is
   torsion.
-* `RootPairing.corootKer_eq_bot_of_isTorsion_quotient_corootSpan`: if `N / Q∨` is torsion, then only
-  `0` pairs to zero with every coroot.
 * `RootPairing.finite_quotient_corootSpan_map`: for a root datum with finitely generated character
   lattice whose roots and coroots span finite-index sublattices, the coroot lattice has finite
   index in the coweight lattice.
@@ -173,23 +170,12 @@ theorem corootSpan_map_toDualRootSpan :
 torsion. -/
 theorem toDualRootSpan_injective (hM : IsTorsion R (M ⧸ P.rootSpan R)) :
     Function.Injective P.toDualRootSpan := by
-  rw [toDualRootSpan, ← Submodule.dualRestrict_def, LinearMap.coe_comp]
-  refine Function.Injective.comp
-    ((P.rootSpan R).dualRestrict_injective_of_forall_exists_smul_mem ?_)
-    (LinearMap.IsPerfPair.bijective_right P.toLinearMap).1
-  intro x
-  obtain ⟨a, ha⟩ := @hM (Submodule.Quotient.mk x)
-  refine ⟨a.val, (isRegular_iff_mem_nonZeroDivisors.mpr a.property).left, ?_⟩
-  exact (Submodule.Quotient.mk_eq_zero _).1 (by rwa [Submodule.Quotient.mk_smul])
-
-/-- **If the coroots span `N` up to torsion, then only `0` pairs to zero with every coroot.** -/
-theorem corootKer_eq_bot_of_isTorsion_quotient_corootSpan
-    (hN : IsTorsion R (N ⧸ P.corootSpan R)) : P.corootKer = ⊥ := by
-  rw [← P.rootSpan_flip R] at hN
-  refine (Submodule.eq_bot_iff _).mpr fun x hx ↦
-    P.flip.toDualRootSpan_injective hN (LinearMap.ext fun y ↦ ?_)
-  simpa using P.flip.toLinearMap_apply_eq_zero_of_mem_rootSpan (z := x)
-    (by rwa [flip_flip]) y.property
+  rw [← P.flip_flip, rootSpan_flip] at hM
+  rw [← LinearMap.ker_eq_bot, eq_bot_iff,
+    ← P.flip.corootKer_eq_bot_of_isTorsion_quotient_corootSpan hM, corootKer_def]
+  refine fun y hy ↦ mem_iInf _ |>.mpr fun i ↦ ?_
+  simpa using LinearMap.congr_fun (LinearMap.mem_ker.mp hy)
+    ⟨P.root i, subset_span (Set.mem_range_self i)⟩
 
 /-- **The coroot lattice has torsion cokernel in the dual of the root span**, when `M` is finitely
 generated and the roots and the coroots span `M` and `N` up to torsion. -/
