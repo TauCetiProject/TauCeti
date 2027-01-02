@@ -55,7 +55,7 @@ open CategoryTheory IsDedekindDomain IsLocalRing TensorProduct
 
 namespace TauCeti
 
-universe u
+universe u w
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [Algebra R K]
   [IsFractionRing R K]
@@ -107,7 +107,7 @@ theorem exists_finset_forall_isShortExact_enlarge (M : SIntegerModel R K H S)
         ∃ (C' : CommHopfAlgCat.{u} (T.integer K)) (i' : (M.enlarge T).coord ⟶ C'),
           CommHopfAlgCat.IsShortExact (CommHopfAlgCat.baseChangeMap (K := T.integer K) F) i' ∧
           Algebra.Smooth (T.integer K) C' ∧
-          ∀ (k : Type u) [Field k] [Algebra (T.integer K) k],
+          ∀ (k : Type w) [Field k] [Algebra (T.integer K) k],
             geometricallyConnectedCommHopfAlgProperty k
               (CommHopfAlgCat.baseChange (K := k) C') := by
   let N₀ := CommHopfAlgCat.quotient M.coord (CommHopfAlgCat.kernelHopfIdeal F)
@@ -133,7 +133,7 @@ theorem exists_finset_forall_isShortExact_enlarge (M : SIntegerModel R K H S)
   have : Algebra.FiniteType (S.integer K) N₀ := .of_surjective q.hom.toAlgHom hq
   obtain ⟨a, ha, hsh⟩ := CommHopfAlgCat.exists_ne_zero_forall_isShortExact_baseChangeMap.{u} K
     hq hker hK.faithfullyFlat
-  obtain ⟨b, hb, hconn⟩ := hN₀.exists_ne_zero_forall_baseChange.{u}
+  obtain ⟨b, hb, hconn⟩ := hN₀.exists_ne_zero_forall_baseChange.{u, u, w}
   obtain ⟨S₀, hS₀⟩ := exists_finset_forall_isUnit_algebraMap_integer (R := R) (K := K)
     (mul_ne_zero ha hb)
   refine ⟨S₀, fun T hT _ _ ↦ ?_⟩

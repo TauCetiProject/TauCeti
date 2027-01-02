@@ -22,10 +22,10 @@ finite set `B` of places such that `G` and `D` have reductive models over the `B
 `ν` extends, and `ν : G(𝒪_v) → D(𝒪_v)` is surjective for every place `v ∉ B` with finite residue
 field.
 
-This is usually stated for groups `G` with simply connected derived group, for which
-`G(K_v) → D(K_v)` is surjective at every finite place `v` too. Surjectivity on integral points at
-almost all places only needs `G^der` to be connected and smooth. The same holds for every quotient
-map `G → G'` with connected kernel, for instance for a z-extension
+Over a number field this is usually stated for groups `G` with simply connected derived group, for
+which `G(K_v) → D(K_v)` is surjective at every finite place `v` too. Surjectivity on integral points
+at almost all places only needs `G^der` to be connected and smooth. The same holds for every
+quotient map `G → G'` with connected kernel, for instance for a z-extension
 (`TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_exists_isReductive_surjective`).
 
 ## Main results
