@@ -13,8 +13,9 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Bas
 /-!
 # The Bruhat decomposition for two standard parabolic subgroups
 
-Let `P_b` and `P_c` be the standard parabolic subgroups of `GL m k` attached to two rankings `b`
-and `c` of the finite type `m`, that is, the groups of block triangular matrices for `b` and `c`.
+Let `k` be a field, and let `P_b` and `P_c` be the standard parabolic subgroups of `GL m k` attached
+to two rankings `b` and `c` of the finite type `m`, that is, the groups of block triangular matrices
+for `b` and `c`.
 Every double coset in `P_b \ GL m k / P_c` contains a permutation matrix, so there are only finitely
 many. The rankings need not be monotone for a common linear order on `m`; for example `c` may be the
 opposite of `b`.
@@ -23,7 +24,7 @@ The parabolic subgroup `P_b` is in good position with respect to the conjugate `
 permutation matrix `w`: the projection of `P_b` onto its Levi subgroup maps `P_b ∩ w P_c w⁻¹` into
 itself. Hence `P_b ∩ w P_c w⁻¹` is the semidirect product of its intersections with the Levi
 subgroup and with the unipotent radical of `P_b`. In the work of Bernstein and Zelevinsky this is
-the condition that the subgroup be decomposable.
+the condition that the subgroup be decomposable. This part holds over any commutative ring.
 
 ## Main results
 

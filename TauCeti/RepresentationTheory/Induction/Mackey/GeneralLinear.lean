@@ -13,14 +13,17 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 /-!
 # Orbits and Mackey subgroups for two standard parabolic subgroups of `GL m F`
 
-Let `P_b` and `P_c` be the standard parabolic subgroups of `GL m F` attached to two rankings `b` and
-`c` of the finite type `m`. By the Bruhat decomposition, `P_b \ GL m F / P_c` is finite and is
-represented by permutation matrices. This file verifies, for these representatives, two hypotheses
-of Mackey theory for representations induced from `P_c` and restricted to `P_b`:
+Let `F` be a topological field whose points are closed, such that `GL m F` is locally compact and
+σ-compact, for instance a local field. Let `P_b` and `P_c` be the standard parabolic subgroups of
+`GL m F` attached to two rankings `b` and `c` of the finite type `m`. By the Bruhat decomposition,
+`P_b \ GL m F / P_c` is finite and is represented by permutation matrices. This file verifies, for
+these representatives, two hypotheses of Mackey theory for representations induced from `P_c` and
+restricted to `P_b`:
 
 * they can be numbered as `w₀, …, wₖ₋₁` such that the union of the first `n` orbits of `P_b` on
   `GL m F ⧸ P_c` is open for every `n`;
-* `P_b ∩ w P_c w⁻¹` is stable under the projection of `P_b` onto its Levi subgroup.
+* `P_b ∩ w P_c w⁻¹` is stable under the projection of `P_b` onto its Levi subgroup. This holds over
+  any commutative ring with a topology.
 
 ## Main results
 

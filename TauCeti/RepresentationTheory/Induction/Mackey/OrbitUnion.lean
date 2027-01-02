@@ -19,9 +19,9 @@ the union of the orbits of the cosets `s₀ H, …, sₙ₋₁ H` under `Q`, a `
 these subsets increase from `∅` to `G ⧸ H`, and each of them has one orbit more than the one before.
 
 If `G` is a topological group and `Q` has finitely many orbits on `G ⧸ H`, all of them locally
-closed, the representatives can be chosen so that all the unions are open
-(`TauCeti.exists_equiv_isOpen_mackeyOrbitUnion`). This is the numbering of the orbits that defines
-the Mackey filtration of a compactly induced representation.
+closed, any system of representatives of the double cosets can be numbered so that all the unions
+are open (`TauCeti.exists_equiv_isOpen_mackeyOrbitUnion`). This is the numbering of the orbits that
+defines the Mackey filtration of a compactly induced representation.
 
 ## Main definitions
 
