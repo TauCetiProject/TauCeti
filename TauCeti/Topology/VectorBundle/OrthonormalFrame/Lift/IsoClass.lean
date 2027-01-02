@@ -24,6 +24,7 @@ orientation of the fibres of `E` induced by a class.
 * `TauCeti.OrthonormalFrameLift.IsoClass.fiberOrientation`: the orientation of the fibres induced by
   a class, when the structure group acts by transformations of positive determinant.
 * `TauCeti.OrthonormalFrameLift.IsoClass.pullback`: the pullback of a class along a continuous map.
+* `TauCeti.OrthonormalFrameLift.IsoClass.map`: the transport of a class along fibrewise isometries.
 
 ## Main results
 
@@ -36,6 +37,8 @@ public section
 noncomputable section
 
 open Bundle
+
+universe w
 
 namespace TauCeti.OrthonormalFrameLift
 
@@ -142,6 +145,30 @@ theorem fiberOrientation_pullback (c : IsoClass F E n G ρ)
   exact s.fiberOrientation_pullback hρ f o y
 
 end Pullback
+
+section Map
+
+variable {E₁ E₂ : X → Type w} [TopologicalSpace (TotalSpace F E₁)]
+  [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℝ (E₁ x)]
+  {F' : Type*} [TopologicalSpace (TotalSpace F' E₂)]
+  [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace ℝ (E₂ x)]
+
+/-- The **transport of a class of lifts** along fibrewise isometries `Φ x : E₁ x ≃ₗᵢ[ℝ] E₂ x`
+forming a continuous map of total spaces, the class of the transports of its members
+(`TauCeti.OrthonormalFrameLift.map`). -/
+def map (c : IsoClass F E₁ n G ρ) (Φ : ∀ x, E₁ x ≃ₗᵢ[ℝ] E₂ x)
+    (hΦ : Continuous fun v : TotalSpace F E₁ ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E₂)) :
+    IsoClass F' E₂ n G ρ :=
+  c.lift (fun s ↦ mk (s.map Φ hΦ)) fun _ _ ⟨φ⟩ ↦ mk_eq_mk_iff.2 ⟨φ.map Φ hΦ⟩
+
+/-- The transport of the class of `s` is the class of the transport of `s`. -/
+@[simp]
+theorem map_mk (s : OrthonormalFrameLift F E₁ n G ρ) (Φ : ∀ x, E₁ x ≃ₗᵢ[ℝ] E₂ x)
+    (hΦ : Continuous fun v : TotalSpace F E₁ ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E₂)) :
+    (mk s).map Φ hΦ = mk (s.map Φ hΦ) :=
+  lift_mk _ _ s
+
+end Map
 
 end IsoClass
 

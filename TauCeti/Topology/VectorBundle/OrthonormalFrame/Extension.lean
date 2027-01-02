@@ -34,7 +34,8 @@ The extension has the universal property of the extension of structure group
 continuous `σ`-equivariant map from `P` that preserves frames is equivalent to `s.extend …`. As
 consequences, equivalences of lifts extend to equivalences of the extensions
 (`TauCeti.OrthonormalFrameLift.Equiv.extend`), and extending along `σ` and then along `τ` is
-extending along `τ ∘ σ` (`TauCeti.OrthonormalFrameLift.extendCompEquiv`).
+extending along `τ ∘ σ` (`TauCeti.OrthonormalFrameLift.extendCompEquiv`). Extending commutes with
+transport along fibrewise isometries of `E` (`TauCeti.OrthonormalFrameLift.extend_map`).
 
 ## Main definitions
 
@@ -52,6 +53,8 @@ extending along `τ ∘ σ` (`TauCeti.OrthonormalFrameLift.extendCompEquiv`).
   composed with `ρ' h`.
 * `TauCeti.OrthonormalFrameLift.fiberOrientation_extend`: if `ρ'` has positive determinants, the
   extension induces the same orientation of every fibre.
+* `TauCeti.OrthonormalFrameLift.extend_map`: extension commutes with transport along fibrewise
+  isometries.
 
 ## References
 
@@ -413,6 +416,41 @@ theorem extendCompEquiv_symm_toEquiv_mk_mk (x : X) (p : s.P x) (h : H) (k : K) :
   exact Extend.compEquiv_mk σ hσ τ hτ p h k
 
 end Comp
+
+/-! ### Transport along fibrewise isometries -/
+
+section Map
+
+variable [ContinuousMul H] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E]
+  [VectorBundle ℝ F E] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {E' : X → Type w}
+  [TopologicalSpace (TotalSpace F' E')] [∀ x, NormedAddCommGroup (E' x)]
+  [∀ x, InnerProductSpace ℝ (E' x)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+  {Φ : ∀ x, E x ≃ₗᵢ[ℝ] E' x}
+  {hΦ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E')}
+
+/-- **Extension commutes with transport**: extending the transport of `s` along fibrewise isometries
+`Φ x : E x ≃ₗᵢ[ℝ] E' x` is transporting the extension of `s`. Both have the principal bundle
+`P ×_σ H`, and the frame of `[p, h]` is the frame of `p` composed with `ρ' h` and with `Φ`. -/
+theorem extend_map (s : OrthonormalFrameLift F E n G ρ) (σ : G →* H) (hσ : Continuous σ)
+    (hσρ : ρ'.comp σ = ρ) (hρ'n : ∀ h v, ‖WithLp.toLp 2 (ρ' h v)‖ = ‖WithLp.toLp 2 v‖)
+    (hρ'c : ∀ v, Continuous fun h ↦ ρ' h v) :
+    (s.map Φ hΦ).extend σ hσ hσρ hρ'n hρ'c = (s.extend σ hσ hσρ hρ'n hρ'c).map Φ hΦ := by
+  have h (z : TotalSpace H (Extend s.P σ hσ)) :
+      ((s.map Φ hΦ).extend σ hσ hσρ hρ'n hρ'c).toFrame z =
+        OrthonormalFrameBundle.map Φ ((s.extend σ hσ hσρ hρ'n hρ'c).toFrame z) := by
+    obtain ⟨x, z⟩ := z
+    obtain ⟨p, h, rfl⟩ := Extend.exists_mk (P := s.P) z
+    refine OrthonormalFrameBundle.ext_totalSpaceMk fun v ↦ ?_
+    have h₁ := congrArg (fun q : TotalSpace F E ↦ (⟨q.proj, Φ q.proj q.snd⟩ : TotalSpace F' E'))
+      (s.toFrame_extend_mk σ hσ hσρ hρ'n hρ'c x p h v)
+    exact ((s.map Φ hΦ).toFrame_extend_mk σ hσ hσρ hρ'n hρ'c x p h v).trans
+      ((OrthonormalFrameBundle.totalSpaceMk_map_frame Φ (s.toFrame ⟨x, p⟩) _).trans
+        (h₁.symm.trans (OrthonormalFrameBundle.totalSpaceMk_map_frame Φ _ _).symm))
+  simp only [extend, map] at h ⊢
+  congr 1
+  exact funext h
+
+end Map
 
 end OrthonormalFrameLift
 

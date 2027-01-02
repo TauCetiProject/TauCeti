@@ -19,9 +19,13 @@ class. Since the action over `N` is free, if `d = a +ᵥ c` for two classes `c` 
 structures over `M` and `a ∈ H²(M; ℤ)`, then `f^* a = 0` exactly when the pullbacks of `c` and `d`
 to `N` are isomorphic. This applies for instance to the inclusion of an open subset.
 
+The action also commutes with the transport of `Spinᶜ` structures along isometries of vector
+bundles over `M`.
+
 ## Main results
 
 * `TauCeti.SpinCStructure.pullback_vadd`: pullback of `Spinᶜ` structures is equivariant.
+* `TauCeti.SpinCStructure.map_vadd`: transport along fibrewise isometries is equivariant.
 * `TauCeti.SpinCStructure.singularCohomologyMap_eq_zero_iff_pullback_eq`: for `d = a +ᵥ c`, the
   class `a` pulls back to zero exactly when `c` and `d` become isomorphic.
 
@@ -35,7 +39,7 @@ public section
 noncomputable section
 
 open Bundle CategoryTheory Module TopologicalSpace
-open TauCeti.OrthonormalFrameLift.IsoClass (mk_eq_mk_iff pullback_mk)
+open TauCeti.OrthonormalFrameLift.IsoClass (map_mk mk_eq_mk_iff pullback_mk)
 open scoped ContDiff Manifold
 
 namespace TauCeti.SpinCStructure
@@ -73,6 +77,23 @@ theorem pullback_vadd (c : IsoClass F V n) (a : H²(M; ℤ)) (f : C^∞⟮IN, N;
   rw [circleBundleTransitionClass_vadd_mk, pullback_mk, pullback_mk,
     ← circleBundleTransitionClass_pullback f, circleBundleTransitionClass_vadd_mk]
   exact mk_eq_mk_iff.2 ⟨(s.twistPullbackEquiv _ _ _ _ _ f).symm⟩
+
+/-- **Transport of `Spinᶜ` structures is equivariant.** For fibrewise isometries
+`Φ x : V x ≃ₗᵢ[ℝ] V' x` of vector bundles over `M`, a class `c` of `Spinᶜ` structures on `V` and
+`a ∈ H²(M; ℤ)`, `Φ_*(a +ᵥ c) = a +ᵥ Φ_* c`. -/
+@[simp]
+theorem map_vadd {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {V' : M → Type}
+    [∀ x, NormedAddCommGroup (V' x)] [∀ x, InnerProductSpace ℝ (V' x)]
+    [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V'] [VectorBundle ℝ F' V']
+    (c : IsoClass F V n) (a : H²(M; ℤ)) (Φ : ∀ x, V x ≃ₗᵢ[ℝ] V' x)
+    (hΦ : Continuous fun v : TotalSpace F V ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' V')) :
+    letI := isoClassAddAction IM (F := F) (V := V) (n := n)
+    letI := isoClassAddAction IM (F := F') (V := V') (n := n)
+    (a +ᵥ c).map Φ hΦ = a +ᵥ c.map Φ hΦ := by
+  obtain ⟨s, rfl⟩ := IsoClass.exists_mk_eq c
+  obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
+  rw [circleBundleTransitionClass_vadd_mk, map_mk, map_mk, circleBundleTransitionClass_vadd_mk]
+  exact congrArg _ (s.twist_map Q _ _ _ _ _).symm
 
 /-- **The difference class of two `Spinᶜ` structures vanishes where they are isomorphic.** Let
 `d = a +ᵥ c` with `a ∈ H²(M; ℤ)`, and let `f : N → M` be a smooth map. Then `f^* a = 0` exactly when

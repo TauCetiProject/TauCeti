@@ -32,7 +32,8 @@ the central signs `{±1}` (`TauCeti.SpinStructure.twist`).
 Twisting is functorial in the lift and in `Q` (`TauCeti.OrthonormalFrameLift.twistEquiv`). When
 `μ (g, 1) = g`, twisting by the trivial bundle changes nothing
 (`TauCeti.OrthonormalFrameLift.twistTrivialEquiv`), by `[(p, h), a] ↦ p • μ (1, h) a`. Twisting
-commutes with pullback along a continuous map (`TauCeti.OrthonormalFrameLift.twistPullbackEquiv`).
+commutes with pullback along a continuous map (`TauCeti.OrthonormalFrameLift.twistPullbackEquiv`)
+and with transport along fibrewise isometries of `E` (`TauCeti.OrthonormalFrameLift.twist_map`).
 More generally, for a lift `s'` with principal bundle `P'` and a continuous homomorphism `σ`, the
 twisted extension `(s'.extend σ).twist Q'` is the extension of `P' ×_X Q'` along `μ ∘ (σ × id)`,
 so a continuous equivariant frame-preserving map from `P' ×_X Q'` to a lift `t` makes it
@@ -62,6 +63,8 @@ an iterated twist `(s.twist Q).twist Q'` is the case `s' = s ×_X Q`, `σ = μ`
 * `TauCeti.OrthonormalFrameLift.twistEquiv_refl`, `TauCeti.OrthonormalFrameLift.twistEquiv_symm`,
   `TauCeti.OrthonormalFrameLift.twistEquiv_trans`: twisting respects identities, inverses and
   composites.
+* `TauCeti.OrthonormalFrameLift.twist_map`: twisting commutes with transport along fibrewise
+  isometries.
 
 ## References
 
@@ -351,6 +354,30 @@ theorem twistPullbackEquiv_toEquiv_inl (g : K) (y : Y) (p : s.P (g y)) (q : Q (g
       (Extend.inl_def _ _ _).symm)
 
 end Pullback
+
+/-! ### Transport along fibrewise isometries -/
+
+section Map
+
+variable [ContinuousMul G] (s : OrthonormalFrameLift F E n G ρ) {H : Type*} [Group H]
+  [TopologicalSpace H] (Q : X → Type w) [TopologicalSpace (TotalSpace H Q)]
+  [∀ x, TopologicalSpace (Q x)] [FiberBundle H Q] [∀ x, MulAction Hᵐᵒᵖ (Q x)] [PrincipalBundle H Q]
+  (μ : G × H →* G) (hμ : Continuous μ) (hρμ : ρ.comp μ = ρ.comp (MonoidHom.fst G H))
+  (hρn : ∀ g v, ‖WithLp.toLp 2 (ρ g v)‖ = ‖WithLp.toLp 2 v‖)
+  (hρc : ∀ v, Continuous fun g ↦ ρ g v)
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {E' : X → Type w}
+  [TopologicalSpace (TotalSpace F' E')] [∀ x, NormedAddCommGroup (E' x)]
+  [∀ x, InnerProductSpace ℝ (E' x)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+  {Φ : ∀ x, E x ≃ₗᵢ[ℝ] E' x}
+  {hΦ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' E')}
+
+/-- **Twisting commutes with transport**: twisting by `Q` the transport of `s` along fibrewise
+isometries `Φ x : E x ≃ₗᵢ[ℝ] E' x` is transporting the twist of `s`. -/
+theorem twist_map :
+    (s.map Φ hΦ).twist Q μ hμ hρμ hρn hρc = (s.twist Q μ hμ hρμ hρn hρc).map Φ hΦ :=
+  (s.fiberProd H Q).extend_map μ hμ hρμ hρn hρc
+
+end Map
 
 /-! ### Twisting an extension, and twisting twice -/
 

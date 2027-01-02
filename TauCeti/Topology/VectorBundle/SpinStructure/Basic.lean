@@ -225,6 +225,16 @@ theorem OrthonormalFrameLift.toFrame_extendSpinC_inl (x : X) (p : s.P x) :
       s.toFrame ⟨x, p⟩ :=
   s.toFrame_extend_inl σ hσ hσρ _ _ x p
 
+/-- The `Spinᶜ` structure induced by the transport of a lift `s` along fibrewise isometries
+`Φ x : V x ≃ₗᵢ[ℝ] V' x` is the transport of the `Spinᶜ` structure induced by `s`. -/
+theorem OrthonormalFrameLift.extendSpinC_map {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] {V' : X → Type} [∀ x, NormedAddCommGroup (V' x)]
+    [∀ x, InnerProductSpace ℝ (V' x)] [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V']
+    [VectorBundle ℝ F' V'] {Φ : ∀ x, V x ≃ₗᵢ[ℝ] V' x}
+    {hΦ : Continuous fun v : TotalSpace F V ↦ (⟨v.proj, Φ v.proj v.snd⟩ : TotalSpace F' V')} :
+    (s.map Φ hΦ).extendSpinC σ hσ hσρ = (s.extendSpinC σ hσ hσρ).map Φ hΦ :=
+  s.extend_map σ hσ hσρ _ _
+
 /-- **Universal property of the `Spinᶜ` structure induced by a lift** (the universal property of
 the extension, `TauCeti.OrthonormalFrameLift.extendEquivOfEquivariant`): a `Spinᶜ` structure `t`
 receiving a continuous `σ`-equivariant fibrewise map `φ` from the principal bundle of `s` that
