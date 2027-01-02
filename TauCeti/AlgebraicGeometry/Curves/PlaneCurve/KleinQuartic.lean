@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.PlaneCurve.Genus
-public import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic
+public import TauCeti.FieldTheory.FunctionField.PlaneCurve.KleinQuartic.Basic
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 

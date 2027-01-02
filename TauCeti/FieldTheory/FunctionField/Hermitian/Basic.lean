@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Hermitian coordinates
@@ -131,19 +132,8 @@ theorem isIntegral_adjoin_x : IsIntegral K⟮x⟯ y := by
       exact hy ▸ isIntegral_algebraMap
 
 /-- `F` is finite over `K(x)`. -/
-theorem finiteDimensional_adjoin_x : FiniteDimensional K⟮x⟯ F := by
-  have := IntermediateField.adjoin.finiteDimensional h.isIntegral_adjoin_x
-  rw [h.adjoin_adjoin_eq_top] at this
-  #adaptation_note /-- Before leanprover-community/mathlib4#45954 (which generalized `AlgEquiv`
-  to carry its scalar actions as `SMul` instance arguments), transferring finite dimensionality
-  along `IntermediateField.topEquiv.toLinearEquiv` was cheap; afterwards unifying the `SMul`
-  instances of `⊤` and `F` exhausts the heartbeat budget, so the finrank of `⊤` is used
-  instead. The original proof:
-  ```
-  exact IntermediateField.topEquiv.toLinearEquiv.finiteDimensional
-  ```
-  -/
-  exact .of_finrank_pos (by rw [← IntermediateField.finrank_top']; exact Module.finrank_pos)
+theorem finiteDimensional_adjoin_x : FiniteDimensional K⟮x⟯ F :=
+  (PowerBasis.ofAdjoinSimpleEqTop h.isIntegral_adjoin_x h.adjoin_adjoin_eq_top).finite
 
 /-- A field with Hermitian coordinates is an algebraic function field. -/
 theorem isFunctionField : IsFunctionField K F :=
@@ -213,12 +203,9 @@ theorem finrank_adjoin_x (hq : 1 < q) : Module.finrank K⟮x⟯ F = q := by
   have hge : q ≤ Module.finrank K⟮x⟯ F :=
     Nat.le_of_dvd Module.finrank_pos (by exact_mod_cast hdvd)
   -- `y` generates `F` over `K(x)` and is a root of a polynomial of degree `q`.
-  have hle : Module.finrank K⟮x⟯ F ≤ q := by
-    rw [← IntermediateField.finrank_top', ← h.adjoin_adjoin_eq_top,
-      IntermediateField.adjoin.finrank h.isIntegral_adjoin_x,
-      ← natDegree_poly (K := K) (x := x) hq]
-    exact natDegree_le_of_dvd (minpoly.dvd _ _ h.aeval_poly)
-      (monic_poly (K := K) (x := x) hq).ne_zero
+  have hle := IntermediateField.finrank_le_natDegree_of_adjoin_simple_eq_top
+    h.adjoin_adjoin_eq_top (monic_poly (K := K) (x := x) hq).ne_zero h.aeval_poly
+  rw [natDegree_poly hq] at hle
   omega
 
 /-- **The minimal polynomial of `y` over `K(x)`** is `T ^ q + T - x ^ (q + 1)`. -/
