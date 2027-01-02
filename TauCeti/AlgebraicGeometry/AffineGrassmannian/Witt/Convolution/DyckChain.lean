@@ -305,10 +305,10 @@ theorem exists_mem_wittDyckChains_height_forall_eq (hq : q.semilength = n) :
   -- All equations of the chain come from chords of `q`, so the chords of `q'` are chords of `q`.
   refine (DyckWord.eq_of_isLevelChord_imp hq hq' fun i j hj hij ↦ ?_).symm
   have hh : IsDyckHeight q'.height (2 * n) := by simp [← hq']
-  let i' : Fin (2 * n + 1) := ⟨i, Nat.lt_succ_of_le (hij.le.trans hj)⟩
-  let j' : Fin (2 * n + 1) := ⟨j, Nat.lt_succ_of_le hj⟩
-  exact hfree i' j' hij.le (even_sub_of_forall_step hij.eq fun l hl ↦ hh.step l (hl.2.trans_le hj))
-    ((mem_wittDyckChains.1 hΛ').2.2 i' j' hij)
+  lift i to Fin (2 * n + 1) using Nat.lt_succ_of_le (hij.le.trans hj)
+  lift j to Fin (2 * n + 1) using Nat.lt_succ_of_le hj
+  exact hfree i j hij.le (even_sub_of_forall_step hij.eq fun l hl ↦ hh.step l (hl.2.trans_le hj))
+    ((mem_wittDyckChains.1 hΛ').2.2 i j hij)
 
 /-- Let `T` be a set of Dyck words of semilength `n`. Over an infinite perfect algebra, the Dyck
 chains for a Dyck word `q` of semilength `n` are covered by those for the words in `T` only if `q`

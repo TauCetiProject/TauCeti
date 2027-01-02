@@ -184,32 +184,35 @@ theorem isDyckChain_succ_iff_of_down {Λ : Fin (d + 1 + 1) → ProjectiveLattice
   · simpa using hΛ.eq_smul i.castSucc (Fin.last (d + 1)) (by simpa using hi)
   have heven {a b : ℕ} (hab : IsLevelChord h a b) (hb : b ≤ d) : Even (b - a) :=
     even_sub_of_forall_step hab.eq fun k hk ↦ hh.step k (hk.2.trans_le hb)
+  have hsmul (a b : Fin (d + 1)) (hab : IsLevelChord h a b) : Λ b.castSucc =
+      GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((b - a : ℕ) / 2 : ℕ) : ℤ)) •
+        Λ a.castSucc := by
+    simpa only [Fin.init] using hΛ.eq_smul a b hab
   -- The chords from `i` and from `j` to `d + 1` differ by a chord between `i` and `j`.
   have heq (j : Fin (d + 1)) (hj : IsLevelChord h j (d + 1)) : Λ (Fin.last (d + 1)) =
       GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (((d + 1 - j : ℕ) / 2 : ℕ) : ℤ)) •
         Λ j.castSucc := by
     obtain hij | hij := le_total (i : ℕ) j
     · have hc := hi.of_trans_right hj hij
-      exact (eq_scalar_smul_iff_of_eq hij hj.le (heven hc j.is_le) (hΛ.eq_smul i j hc)).2 hl
+      exact (eq_scalar_smul_iff_of_eq hij hj.le (heven hc j.is_le) (hsmul i j hc)).2 hl
     · have hc := hj.of_trans_right hi hij
-      exact (eq_scalar_smul_iff_of_eq hij hi.le (heven hc i.is_le) (hΛ.eq_smul j i hc)).1 hl
+      exact (eq_scalar_smul_iff_of_eq hij hi.le (heven hc i.is_le) (hsmul j i hc)).1 hl
   refine hΛ.of_init ?_ heq
   -- For the last step, take the step up from `m` to `m + 1` which matches the step down.
   obtain ⟨m, hm, hm₁, hm₂⟩ := exists_isLevelChord_of_down d.zero_le (by simp [hh.zero])
     (fun k hk ↦ by have := hh.step k hk.2; omega) hd
-  let m : Fin d := ⟨m, hm.2⟩
+  lift m to Fin d using hm.2
   have h₁ : Λ (Fin.last d).castSucc = GeneralLinearGroup.scalar (Fin 2)
       (hξ.unit ^ (((d - (m + 1) : ℕ) / 2 : ℕ) : ℤ)) • Λ m.succ.castSucc := by
-    simpa only [Fin.init, Fin.val_last, Fin.val_succ] using
-      hΛ.eq_smul m.succ (Fin.last d) (by simpa using hm₂)
+    simpa only [Fin.val_last, Fin.val_succ] using hsmul m.succ (Fin.last d) (by simpa using hm₂)
   -- Here `ξ ^ ((d + 1 - m)/2) Λ_m` is `ξ ^ ((d - (m + 1))/2)` times `ξ Λ_m`.
   have hexp : (((d + 1 - m : ℕ) / 2 : ℕ) : ℤ) = ((d - (m + 1) : ℕ) / 2 : ℕ) + 1 := by
     have := m.is_lt
     omega
   have hs : HasRelativePosition hξ (Pi.single 0 1) (Λ m.castSucc.castSucc) (Λ m.succ.castSucc) := by
     simpa only [Fin.init] using hΛ.step m
-  rw [h₁, heq m.castSucc hm₁, Fin.val_castSucc, hexp, scalar_zpow_add_smul,
-    hasRelativePosition_smul_iff]
+  rw [h₁, heq m.castSucc (by simpa only [Fin.val_castSucc] using hm₁),
+    Fin.val_castSucc, hexp, scalar_zpow_add_smul, hasRelativePosition_smul_iff]
   exact hs.single_scalar_smul
 
 omit [FaithfulSMul B K] in
@@ -232,11 +235,11 @@ private theorem isLevelChord_of_snoc {Λ : Fin (d + 1) → ProjectiveLattice B K
     induction i using Fin.lastCases with
     | last => rfl
     | cast i =>
-      rw [Fin.snoc_last, Fin.snoc_castSucc] at e
+      simp only [Fin.snoc_last, Fin.snoc_castSucc, Fin.val_last, Fin.val_castSucc] at he e ⊢
       exact hfree' i he e
   | cast j =>
     obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (hij.trans_lt j.castSucc_lt_last).ne
-    rw [Fin.snoc_castSucc, Fin.snoc_castSucc] at e
+    simp only [Fin.snoc_castSucc, Fin.val_castSucc, Fin.castSucc_le_castSucc_iff] at hij he e ⊢
     exact hfree i j hij he e
 
 /-- **Free chains.** Suppose that the lattice `Λ₀` has infinitely many neighbours. Then for every
@@ -275,7 +278,7 @@ theorem exists_isDyckChain_forall_isLevelChord {Λ₀ : ProjectiveLattice B K (F
       · rwa [Fin.snoc_last, Fin.snoc_castSucc]
     · obtain ⟨i, hid, hi, -⟩ := exists_isLevelChord_of_down d.zero_le (by simp [hh.zero])
         (fun k hk ↦ by have := hh.step k (hk.2.trans d.lt_succ_self); omega) hd
-      let i : Fin (d + 1) := ⟨i, hid.2.trans d.lt_succ_self⟩
+      lift i to Fin (d + 1) using hid.2.trans d.lt_succ_self
       refine ⟨Fin.snoc Λ (GeneralLinearGroup.scalar (Fin 2)
           (hξ.unit ^ (((d + 1 - i : ℕ) / 2 : ℕ) : ℤ)) • Λ i), h0' _,
         (isDyckChain_succ_iff_of_down (hh.mono d.le_succ) hd hi).2
@@ -369,7 +372,8 @@ theorem exists_dyckWord_isDyckChain (hϖ : Irreducible ϖ) {n : ℕ}
     (hl : Λ (Fin.last _) = GeneralLinearGroup.scalar (Fin 2) (hξ.unit ^ (n : ℤ)) • Λ 0) :
     ∃ w : DyckWord, w.semilength = n ∧ IsDyckChain hξ w.height Λ := by
   obtain ⟨h, hh, hΛ', h0⟩ := exists_isDyckChain hϖ hΛ
-  obtain ⟨w, hw, hwh⟩ := DyckWord.exists_height_eq_iff.2 ⟨hh, (h0 (Fin.last _)).2 ⟨n, hl⟩⟩
+  obtain ⟨w, hw, hwh⟩ := DyckWord.exists_height_eq_iff.2 ⟨hh, by
+    simpa only [Fin.val_last] using (h0 (Fin.last _)).2 ⟨n, hl⟩⟩
   exact ⟨w, hw, hΛ'.congr fun k hk ↦ (hwh k hk).symm⟩
 
 end DiscreteValuationRing
