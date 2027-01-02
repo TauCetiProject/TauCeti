@@ -18,6 +18,9 @@ import TauCeti.LinearAlgebra.TensorProduct.Submodule.Graded
 Let `L` be a nilpotent Lie algebra acting on two modules `M` and `N`. Then `L` acts on `M ⊗ N`, and
 this file computes the generalized weight spaces of that action: the `χ`-weight space of `M ⊗ N` is
 spanned by the pure tensors `m ⊗ₜ n` with `m` of weight `μ`, `n` of weight `ν` and `μ + ν = χ`.
+Alongside, it records that exact eigenvalues and exact weights (`LieModule.weightSpace`, the joint
+eigenspaces of all of `L`) add on pure tensors, so a tensor product of two modules spanned by their
+weight spaces is again one; those results need no nilpotency of `L`.
 
 Two facts meet. Mathlib's `LieModule.weight_vector_multiplication` already says that a pure tensor
 of a generalized eigenvector of eigenvalue `φ` and one of eigenvalue `ψ` is a generalized
@@ -68,10 +71,13 @@ Mathlib's `Submodule.map₂ (TensorProduct.mk R M N)`, the submodule image of a 
 than through a new definition: the supremum and monotonicity API the proofs need
 (`TauCeti.iSup_map₂_mk_eq_top`, `Submodule.map₂_le`) is already stated for it.
 
-The weight spaces are Mathlib's *generalized* weight spaces `LieModule.genWeightSpace`, so the
-statements below are read in `Submodule R (M ⊗[R] N)` rather than in the lattice of Lie submodules;
-`LieSubmodule.toSubmodule` mediates. Nothing in the weight-space results needs the weight spaces to
-be honest eigenspaces; the eigenspace results for a single element are stated separately.
+The weight-space decomposition uses Mathlib's *generalized* weight spaces
+`LieModule.genWeightSpace`, so its statements are read in `Submodule R (M ⊗[R] N)` rather than in
+the lattice of Lie submodules; `LieSubmodule.toSubmodule` mediates. Nothing in those results needs
+the weight spaces to be honest eigenspaces. The exception is `TauCeti.tmul_mem_weightSpace_add` and
+`TauCeti.iSup_weightSpace_tensorProduct_eq_top`, which use the exact weight spaces
+`LieModule.weightSpace` and hold for any `L`; the eigenspace results for a single element are
+likewise stated separately.
 
 The multiplicity count `dim (M ⊗ N)_χ = ∑_{μ + ν = χ} dim Mμ · dim Nν`, which is what a formal
 character consumes, needs in addition that the family indexed by *pairs* `(μ, ν)` is independent,
