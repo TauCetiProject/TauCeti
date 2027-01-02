@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
 public import TauCeti.Probability.Moments.Basic
+import TauCeti.InformationTheory.RenyiDivergence.Monotone
 
 /-!
 # Rényi divergence as a cumulant-generating function quotient
@@ -15,16 +15,15 @@ public import TauCeti.Probability.Moments.Basic
 For `P ≪ Q` the Hellinger integral of positive order `α` is the exponential moment of
 the log-likelihood ratio `llr P Q` under `P` at rate `α - 1`. Mathlib's `MeasureTheory.exp_neg_llr`
 identifies the reverse density under `P`, so the formula also applies when the moment is infinite.
-When this moment is finite, `renyiDiv_eq_ofReal_cgf_div` expresses the Rényi divergence of
-probability measures in terms of the cumulant-generating function.
+For probability measures `P ≪ Q`, a positive order `α ≠ 1` and a finite moment,
+`renyiDiv_eq_ofReal_cgf_div` expresses the Rényi divergence in terms of the cumulant-generating
+function.
 
-For probability measures, a finite positive exponential moment controls the upper tail of
-the log-likelihood ratio. Then `TauCeti.integrable_llr_of_ae_le` gives integrability and
-Jensen's inequality (`TauCeti.exp_mul_integral_le_mgf`) gives `klDiv_le_renyiDiv` from order one on.
-In particular, infinite relative entropy forces every higher divergence to be infinite.
-If some higher divergence is finite, `TauCeti.tendsto_cgf_div_nhdsGT_zero` identifies the
-right limit at one with the mean log-likelihood ratio, again giving relative entropy.
-These cases constitute `tendsto_renyiDiv_nhdsGT_one`, which extends to finite measures by
+For probability measures, infinite relative entropy forces every higher divergence to be infinite,
+by monotonicity in the order (`TauCeti.klDiv_le_renyiDiv`). If some higher divergence is finite,
+`TauCeti.tendsto_cgf_div_nhdsGT_zero` identifies the right limit at one with the mean
+log-likelihood ratio, again giving relative entropy. These cases constitute
+`MeasureTheory.Measure.tendsto_renyiDiv_nhdsGT_one`, which extends to finite measures by
 normalization.
 
 ## References
@@ -35,7 +34,7 @@ normalization.
 
 public section
 
-open Filter InformationTheory MeasureTheory ProbabilityTheory Real
+open Filter InformationTheory MeasureTheory ProbabilityTheory Real Set
 open scoped ENNReal Topology
 
 namespace TauCeti
@@ -56,8 +55,8 @@ theorem hellingerIntegral_eq_lintegral_exp_llr [SigmaFinite P] [SigmaFinite Q] (
   rw [heq, Real.exp_mul, ← ENNReal.ofReal_rpow_of_pos (exp_pos _), hx,
     ENNReal.ofReal_toReal hfin.ne]
 
-/-- With a finite exponential moment, the Rényi divergence of probability measures at an order
-`α > 0`, `α ≠ 1`, is the truncated quotient of the cumulant-generating function of the
+/-- If `P ≪ Q` and the exponential moment is finite, the Rényi divergence of probability measures at
+an order `α > 0`, `α ≠ 1`, is the truncated quotient of the cumulant-generating function of the
 log-likelihood ratio by its argument `α - 1`. -/
 theorem renyiDiv_eq_ofReal_cgf_div [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα : 0 < α)
     (hα₁ : α ≠ 1) (hPQ : P ≪ Q)
@@ -89,27 +88,6 @@ theorem renyiDiv_ne_top_iff_of_one_lt [IsFiniteMeasure P] [NeZero P] [IsFiniteMe
       (.of_forall fun _ ↦ (exp_pos _).le)
   · simp [hac, hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hac]
 
-/-- Relative entropy is a lower bound for Rényi divergence at every order `α ≥ 1`,
-even when relative entropy is infinite. -/
-theorem klDiv_le_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα : 1 ≤ α) :
-    klDiv P Q ≤ renyiDiv α P Q := by
-  rcases hα.eq_or_lt with rfl | hα
-  · simp
-  by_cases h : renyiDiv α P Q = ∞
-  · exact le_top.trans_eq h.symm
-  obtain ⟨hac, hexp⟩ := (renyiDiv_ne_top_iff_of_one_lt hα).mp h
-  have ht := sub_pos.mpr hα
-  have hint : Integrable (llr P Q) P := by
-    refine integrable_llr_of_ae_le hac (hexp.div_const (α - 1)) (.of_forall fun x ↦ ?_)
-    rw [le_div_iff₀ ht, mul_comm]
-    exact (le_add_of_nonneg_right zero_le_one).trans (add_one_le_exp _)
-  rw [klDiv_of_ac_of_integrable hac hint,
-    renyiDiv_eq_ofReal_cgf_div (zero_lt_one.trans hα) hα.ne' hac hexp]
-  simp only [probReal_univ, add_sub_cancel_right]
-  apply ENNReal.ofReal_le_ofReal
-  rw [le_div_iff₀ ht, mul_comm, cgf, ← log_exp ((α - 1) * _)]
-  exact log_le_log (exp_pos _) (exp_mul_integral_le_mgf hint hexp)
-
 /-- The limit of the Rényi divergence of probability measures as the order decreases to one. -/
 private theorem tendsto_renyiDiv_nhdsGT_one_of_isProbabilityMeasure (P Q : Measure X)
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
@@ -135,16 +113,40 @@ private theorem tendsto_renyiDiv_nhdsGT_one_of_isProbabilityMeasure (P Q : Measu
     (integrable_exp_mul_of_nonneg_of_le hexp (sub_nonneg.mpr hα.1.le)
       (sub_le_sub hα.2 le_rfl))).symm
 
-/-- As the order decreases to one, the Rényi divergence of finite measures with `P ≠ 0` tends to the
-divergence of order one, provided the latter is infinite or some higher order has finite
-divergence. For probability measures the limit is the relative entropy `klDiv P Q`, by
-`renyiDiv_one`. -/
-theorem tendsto_renyiDiv_nhdsGT_one (P Q : Measure X) [IsFiniteMeasure P] [NeZero P]
-    [IsFiniteMeasure Q] (h : renyiDiv 1 P Q = ∞ ∨ ∃ β, 1 < β ∧ renyiDiv β P Q ≠ ∞) :
+end TauCeti
+
+namespace MeasureTheory.Measure
+
+open TauCeti
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- As the order decreases to one, the Rényi divergence of `P` from `Q` tends to the divergence of
+order one, provided the latter is infinite or some higher order has finite divergence. This
+hypothesis forces the normalization of `P` to be nonzero, so `P` is a finite nonzero measure. For
+probability measures the limit is the relative entropy `klDiv P Q`, by `renyiDiv_one`. -/
+theorem tendsto_renyiDiv_nhdsGT_one (P Q : Measure X)
+    (h : renyiDiv 1 P Q = ∞ ∨ ∃ β, 1 < β ∧ renyiDiv β P Q ≠ ∞) :
     Tendsto (fun α ↦ renyiDiv α P Q) (𝓝[>] 1) (𝓝 (renyiDiv 1 P Q)) := by
+  have hP : (P univ)⁻¹ • P ≠ 0 := by
+    intro h0
+    have hone : renyiDiv 1 P Q ≠ ∞ := by
+      rw [← renyiDiv_inv_measure_univ_smul_of_ne_zero one_ne_zero, h0,
+        renyiDiv_one_zero_measure_left]
+      exact measure_ne_top _ _
+    obtain ⟨β, hβ, hfin⟩ := h.resolve_left hone
+    refine hfin ?_
+    rw [← renyiDiv_inv_measure_univ_smul_of_ne_zero (zero_lt_one.trans hβ).ne', h0,
+      renyiDiv_zero_measure_left hβ.ne']
+  have : IsFiniteMeasure P := ⟨lt_top_iff_ne_top.mpr fun htop ↦ hP (by simp [htop])⟩
+  have : NeZero P := ⟨fun h0 ↦ hP (by simp [h0])⟩
+  by_cases hQtop : Q univ = ∞
+  · simp only [renyiDiv_eq_top_of_measure_univ_eq_top _ P hQtop]
+    exact tendsto_const_nhds
+  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
   rcases eq_zero_or_neZero Q with rfl | hQ
   · simp
   simp only [← renyiDiv_inv_measure_univ_smul _ P Q, renyiDiv_one] at h ⊢
   exact tendsto_renyiDiv_nhdsGT_one_of_isProbabilityMeasure _ _ h
 
-end TauCeti
+end MeasureTheory.Measure

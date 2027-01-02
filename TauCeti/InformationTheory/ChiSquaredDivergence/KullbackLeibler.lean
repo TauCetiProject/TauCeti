@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.ChiSquaredDivergence.Basic
-public import TauCeti.InformationTheory.RenyiDivergence.LogLikelihoodRatio
+public import TauCeti.InformationTheory.RenyiDivergence.Monotone
 
 /-!
 # The chi-squared bound for the Kullback–Leibler divergence

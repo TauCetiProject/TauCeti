@@ -22,9 +22,9 @@ entropy:
 whether the limit is finite or not.
 
 For probability measures this is the order `1` of the convergence of the Rényi divergences
-(`TauCeti.tendsto_renyiDiv_map_of_iSup_comap_eq`). Nonzero finite measures are multiples of
-probability measures, and the masses change the relative entropies of `P`, `Q` and of their images
-by the same affine function.
+(`MeasureTheory.Measure.tendsto_renyiDiv_map_of_iSup_comap_eq`). Nonzero finite measures are
+multiples of probability measures, and the masses change the relative entropies of `P`, `Q` and of
+their images by the same affine function.
 
 ## Main results
 
@@ -90,7 +90,8 @@ theorem tendsto_klDiv_map_of_iSup_comap_eq (P Q : Measure X) [IsFiniteMeasure P]
   have (n : ℕ) : IsProbabilityMeasure (Q₁.map (g n)) :=
     (Measure.isProbabilityMeasure_map_iff (hg n).aemeasurable).2 inferInstance
   have h₁ : Tendsto (fun n ↦ klDiv (P₁.map (g n)) (Q₁.map (g n))) atTop (𝓝 (klDiv P₁ Q₁)) := by
-    simpa only [renyiDiv_one] using tendsto_renyiDiv_map_of_iSup_comap_eq one_pos P₁ Q₁ hmono hsup
+    simpa only [renyiDiv_one] using
+      P₁.tendsto_renyiDiv_map_of_iSup_comap_eq Q₁ one_pos hmono hsup
   simp only [Measure.map_smul _ (hg _).aemeasurable, klDiv_smul_right_eq_smul_left hq, smul_smul,
     klDiv_smul_left_of_measure_univ_eq, measure_univ]
   exact ENNReal.Tendsto.const_mul ((ENNReal.Tendsto.const_mul h₁ (.inr ENNReal.coe_ne_top)).add

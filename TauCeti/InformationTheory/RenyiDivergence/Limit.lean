@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.DSlope
+import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
 import TauCeti.InformationTheory.Hellinger.Continuity
 import TauCeti.InformationTheory.Hellinger.KullbackLeibler
@@ -13,10 +14,10 @@ import TauCeti.InformationTheory.Hellinger.KullbackLeibler
 /-!
 # The limits of the Rényi divergence at the orders zero and one
 
-The Rényi divergence of finite measures tends to its value at order one, the Kullback–Leibler
-divergence of the normalized measures, as the order increases to one, if the first measure is not
-zero. It tends to its value at order zero as the order decreases to zero. The limits may be
-infinite.
+The Rényi divergence of a finite measure `P` from a measure `Q` tends to its value at order one,
+which for finite `Q ≠ 0` is the Kullback–Leibler divergence of the normalized measures, as the order
+increases to one, if `P` is not zero. It tends to its value at order zero as the order decreases to
+zero. The limits may be infinite.
 
 Write `H α` for the Hellinger integral of order `α` of two probability measures. As `α`
 increases to one, the difference quotient `(H α - 1) / (α - 1)` tends to the Kullback–Leibler
@@ -30,28 +31,25 @@ times the divided difference of the logarithm at one, which tends to one.
 
 As `α` decreases to zero, `H α` tends to the mass for `Q` of the set where `dP/dQ > 0`, by
 `TauCeti.tendsto_hellingerIntegral_nhdsGT_zero`, and `log (H α) / (α - 1)` to minus the logarithm
-of this mass.
-
-The two limits extend to the orders zero and one what is known at the orders between them. An
-example is `TauCeti.renyiDiv_cond`: the divergence of a conditional law `Q[|A]` from a
-probability measure `Q` is `-log Q(A)` for every order `α ≥ 0`.
+of this mass, taken in the extended sense: the limit is `∞` if the mass is zero.
 
 ## Main results
 
-* `TauCeti.tendsto_renyiDiv_nhdsLT_one`: `D_α(P ‖ Q) → D_1(P ‖ Q)` as `α` increases to one.
-* `TauCeti.tendsto_renyiDiv_nhdsGT_zero`: `D_α(P ‖ Q) → D_0(P ‖ Q)` as `α` decreases to zero.
-* `TauCeti.renyiDiv_cond`: the divergence of a conditional law.
+* `MeasureTheory.Measure.tendsto_renyiDiv_nhdsLT_one`: `D_α(P ‖ Q) → D_1(P ‖ Q)` as `α` increases
+  to one, for finite `P ≠ 0`.
+* `MeasureTheory.Measure.tendsto_renyiDiv_nhdsGT_zero`: `D_α(P ‖ Q) → D_0(P ‖ Q)` as `α` decreases
+  to zero, for finite `P`.
 
 ## References
 
 * T. van Erven and P. Harremoës, *Rényi divergence and Kullback–Leibler divergence*,
-  IEEE Trans. Inform. Theory 60 (2014), arXiv:1206.2459, Example 1, Theorem 4 and Theorem 5.
+  IEEE Trans. Inform. Theory 60 (2014), arXiv:1206.2459, Theorem 4 and Theorem 5.
 -/
 
 public section
 
 open Filter MeasureTheory Set
-open scoped ENNReal ProbabilityTheory Topology
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -116,13 +114,24 @@ private theorem tendsto_renyiDiv_nhdsLT_one_of_absolutelyContinuous
   exact (renyiDiv_eq_ofReal_dslope_mul hα.1.ne' hα.2.ne h₀
     (hellingerIntegral_lt_top hα.1.le hα.2.le).ne).symm
 
-/-- As the order increases to one, the Rényi divergence of finite measures with `P ≠ 0` tends to the
-divergence of order one, including when the latter is infinite (van Erven and Harremoës,
-Theorem 5). For probability measures the limit is `klDiv P Q`, by `renyiDiv_one`. For `P = 0` and
-`Q ≠ 0` the divergence is `1` at order one and `∞` at every other order. -/
-theorem tendsto_renyiDiv_nhdsLT_one (P Q : Measure X) [IsFiniteMeasure P] [NeZero P]
-    [IsFiniteMeasure Q] :
+end TauCeti
+
+namespace MeasureTheory.Measure
+
+open TauCeti
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- As the order increases to one, the Rényi divergence of a finite measure `P ≠ 0` from `Q` tends
+to the divergence of order one, including when the latter is infinite (van Erven and Harremoës,
+Theorem 5). For probability measures the limit is `klDiv P Q`, by `renyiDiv_one`. For `P = 0` and a
+nonzero finite measure `Q` the divergence is `1` at order one and `∞` at every other order. -/
+theorem tendsto_renyiDiv_nhdsLT_one (P Q : Measure X) [IsFiniteMeasure P] [NeZero P] :
     Tendsto (fun α : ℝ ↦ renyiDiv α P Q) (𝓝[<] 1) (𝓝 (renyiDiv 1 P Q)) := by
+  by_cases hQtop : Q univ = ∞
+  · simp only [renyiDiv_eq_top_of_measure_univ_eq_top _ P hQtop]
+    exact tendsto_const_nhds
+  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
   rcases eq_zero_or_neZero Q with rfl | hQ
   · simp
   simp only [← renyiDiv_inv_measure_univ_smul _ P Q, renyiDiv_one]
@@ -130,79 +139,44 @@ theorem tendsto_renyiDiv_nhdsLT_one (P Q : Measure X) [IsFiniteMeasure P] [NeZer
   · exact tendsto_renyiDiv_nhdsLT_one_of_absolutelyContinuous hPQ
   · exact tendsto_renyiDiv_nhdsLT_one_of_not_absolutelyContinuous hPQ
 
-/-- As the order decreases to zero, the Rényi divergence of finite measures tends to the
-divergence of order zero, including when the latter is infinite (van Erven and Harremoës,
+/-- As the order decreases to zero, the Rényi divergence of a finite measure `P` from `Q` tends to
+the divergence of order zero, including when the latter is infinite (van Erven and Harremoës,
 Theorem 4). -/
-theorem tendsto_renyiDiv_nhdsGT_zero (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
+theorem tendsto_renyiDiv_nhdsGT_zero (P Q : Measure X) [IsFiniteMeasure P] :
     Tendsto (fun α : ℝ ↦ renyiDiv α P Q) (𝓝[>] 0) (𝓝 (renyiDiv 0 P Q)) := by
-  by_cases hPQ : P ⟂ₘ Q
-  · -- All the divergences of orders in `[0, 1)` are infinite.
-    rw [(renyiDiv_eq_top_iff_mutuallySingular le_rfl zero_lt_one).mpr hPQ]
-    refine tendsto_const_nhds.congr' ?_
+  rcases eq_zero_or_neZero P with rfl | hP
+  · refine tendsto_const_nhds.congr' ?_
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with α hα
-    exact ((renyiDiv_eq_top_iff_mutuallySingular hα.1.le hα.2).mpr hPQ).symm
-  have hP : NeZero P := ⟨fun h ↦ hPQ (h ▸ .zero_left)⟩
-  have hQ : NeZero Q := ⟨fun h ↦ hPQ (h ▸ .zero_right)⟩
+    rw [renyiDiv_zero_measure_left zero_lt_one.ne, renyiDiv_zero_measure_left hα.2.ne]
+  by_cases hQtop : Q univ = ∞
+  · simp only [renyiDiv_eq_top_of_measure_univ_eq_top _ P hQtop]
+    exact tendsto_const_nhds
+  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
+  rcases eq_zero_or_neZero Q with rfl | hQ
+  · simp
   -- Reduce to probability measures.
   simp only [← renyiDiv_inv_measure_univ_smul _ P Q]
-  replace hPQ : ¬(P univ)⁻¹ • P ⟂ₘ (Q univ)⁻¹ • Q := by
-    rwa [← renyiDiv_eq_top_iff_mutuallySingular le_rfl zero_lt_one, renyiDiv_inv_measure_univ_smul,
-      renyiDiv_eq_top_iff_mutuallySingular le_rfl zero_lt_one]
-  generalize hP' : (P univ)⁻¹ • P = P' at hPQ ⊢
-  generalize hQ' : (Q univ)⁻¹ • Q = Q' at hPQ ⊢
+  generalize hP' : (P univ)⁻¹ • P = P'
+  generalize hQ' : (Q univ)⁻¹ • Q = Q'
   have : IsProbabilityMeasure P' := hP' ▸ inferInstance
   have : IsProbabilityMeasure Q' := hQ' ▸ inferInstance
-  set m := Q' {x | 0 < P'.rnDeriv Q' x} with hm
-  have hm₀ : m ≠ 0 := fun h ↦ hPQ <|
-    (renyiDiv_eq_top_iff_mutuallySingular le_rfl zero_lt_one).mp (by simp [renyiDiv_zero, ← hm, h])
-  have hmtop : m ≠ ∞ := measure_ne_top _ _
-  have hlog : Tendsto (fun α : ℝ ↦ Real.log (hellingerIntegral α P' Q').toReal / (α - 1)) (𝓝[>] 0)
-      (𝓝 (-Real.log m.toReal)) := by
-    have hH := (Real.continuousAt_log (ENNReal.toReal_pos hm₀ hmtop).ne').tendsto.comp
-      ((ENNReal.tendsto_toReal hmtop).comp
-        (tendsto_hellingerIntegral_nhdsGT_zero (P := P') (Q := Q')))
-    have hα : Tendsto (fun α : ℝ ↦ α - 1) (𝓝[>] 0) (𝓝 (0 - 1)) :=
-      ((continuous_id.sub continuous_const).tendsto 0).mono_left nhdsWithin_le_nhds
-    simpa [Function.comp_def, Pi.div_def, div_neg] using hH.div hα (by norm_num)
-  rw [renyiDiv_zero, ← hm, ENNReal.log_pos_real hm₀ hmtop, ← EReal.coe_neg,
-    EReal.real_coe_toENNReal]
-  refine (ENNReal.tendsto_ofReal hlog).congr' ?_
+  -- The coefficient `(α - 1)⁻¹` of the extended logarithm tends to `-1`.
+  have hcoeff : Tendsto (fun α : ℝ ↦ (((α - 1)⁻¹ : ℝ) : EReal)) (𝓝[>] 0)
+      (𝓝 ((-1 : ℝ) : EReal)) := by
+    refine continuous_coe_real_ereal.continuousAt.tendsto.comp
+      (tendsto_nhdsWithin_of_tendsto_nhds ?_)
+    have h : Tendsto (fun α : ℝ ↦ α - 1) (𝓝 0) (𝓝 (-1)) := by
+      simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).sub_const 1
+    simpa using h.inv₀ (by norm_num : (-1 : ℝ) ≠ 0)
+  have hlog := ENNReal.continuous_log.continuousAt.tendsto.comp
+    (tendsto_hellingerIntegral_nhdsGT_zero (P := P') (Q := Q'))
+  have hprod := EReal.Tendsto.mul hcoeff hlog
+    (Or.inl (by norm_num)) (Or.inl (by norm_num))
+    (Or.inl (EReal.coe_ne_bot _)) (Or.inl (EReal.coe_ne_top _))
+  have hlim := EReal.continuous_toENNReal.continuousAt.tendsto.comp hprod
+  rw [EReal.coe_neg, EReal.coe_one, neg_one_mul, ← renyiDiv_zero] at hlim
+  refine hlim.congr' ?_
   filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with α hα
-  exact (renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top hα.1.ne' hα.2.ne
-    (hellingerIntegral_ne_zero_of_not_mutuallySingular hPQ α)
-    (hellingerIntegral_lt_top hα.1.le hα.2.le).ne).symm
+  exact (renyiDiv_eq_toENNReal_inv_mul_log hα.1 hα.2.ne).symm
 
-/-- The Rényi divergence of the conditional law `Q[|A]` from a finite measure `Q` is
-`-log (Q(A) / Q(X))` for every order `α ≥ 0`, when `A` is measurable with `Q(A) ≠ 0`. For a
-probability measure `Q` it is `-log Q(A)`. -/
-theorem renyiDiv_cond [IsFiniteMeasure Q] {A : Set X} (hA : MeasurableSet A) (hQA : Q A ≠ 0)
-    {α : ℝ} (hα : 0 ≤ α) :
-    renyiDiv α Q[|A] Q = ENNReal.ofReal (-Real.log (Q.real A / Q.real univ)) := by
-  have hQA' : Q A ≠ ∞ := measure_ne_top Q A
-  have hQ : Q univ ≠ 0 := fun h ↦ hQA (measure_mono_null (subset_univ A) h)
-  have : NeZero Q := ⟨fun h ↦ hQ (by simp [h])⟩
-  have : IsProbabilityMeasure Q[|A] := ProbabilityTheory.cond_isProbabilityMeasure hQA
-  -- At the orders `α ≠ 0, 1` the Hellinger integral is `Q(A)^(1-α)`.
-  have key {α : ℝ} (hα₀ : 0 < α) (hα₁ : α ≠ 1) :
-      renyiDiv α Q[|A] Q = ENNReal.ofReal (-Real.log (Q.real A / Q.real univ)) := by
-    have hH := hellingerIntegral_cond hA hQA hα₀
-    rw [renyiDiv_eq_ofReal_log_sub_div hα₀.ne' hα₁
-      (hH ▸ (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hQA) hQA').ne')
-      (hH ▸ ENNReal.rpow_ne_top_of_ne_zero hQA hQA'), hH, probReal_univ, Real.log_one,
-      ← ENNReal.toReal_rpow, Real.log_rpow (ENNReal.toReal_pos hQA hQA'), measureReal_def,
-      measureReal_def, Real.log_div (ENNReal.toReal_pos hQA hQA').ne'
-        (ENNReal.toReal_pos hQ (measure_ne_top Q univ)).ne']
-    congr 1
-    field_simp [sub_ne_zero.mpr hα₁]
-    ring
-  rcases hα.eq_or_lt with rfl | hα₀
-  · refine tendsto_nhds_unique (tendsto_renyiDiv_nhdsGT_zero Q[|A] Q)
-      (tendsto_const_nhds.congr' ?_)
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with β hβ using (key hβ.1 hβ.2.ne).symm
-  rcases eq_or_ne α 1 with rfl | hα₁
-  · refine tendsto_nhds_unique (tendsto_renyiDiv_nhdsLT_one Q[|A] Q)
-      (tendsto_const_nhds.congr' ?_)
-    filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with β hβ using (key hβ.1 hβ.2.ne).symm
-  · exact key hα₀ hα₁
-
-end TauCeti
+end MeasureTheory.Measure

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.InformationTheory.RenyiDivergence.RenyiMeasure
 import TauCeti.InformationTheory.KullbackLeibler.Basic
@@ -121,7 +120,7 @@ theorem mul_klDiv_add_mul_klDiv [IsProbabilityMeasure ξ] (ha₀ : 0 < a) (ha₁
   have := isProbabilityMeasure_renyiMeasure ha₀ hR
   have hξρ := absolutelyContinuous_renyiMeasure a hξμ hξν
   have hllr := mul_llr_add_mul_llr_ae_eq ha₀.le ha₁.le hξμ hξν
-  rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv ha₀.ne'] at hllr
+  rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv] at hllr
   -- The left side is finite exactly when the right side is.
   have hiff : Integrable (llr ξ (renyiMeasure a μ ν)) ξ ↔
       Integrable (llr ξ μ) ξ ∧ Integrable (llr ξ ν) ξ := by

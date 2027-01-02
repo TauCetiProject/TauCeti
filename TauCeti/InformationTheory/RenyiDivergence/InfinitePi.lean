@@ -28,7 +28,7 @@ The divergence of the products bounds the divergence over any finite set of coor
 the partial sum (`TauCeti.renyiDiv_pi`), by data processing. This gives `≥` for every real order.
 For a countable index type the finite sets of coordinates can be taken increasing, the σ-algebras
 they generate increase to the product σ-algebra, and
-`TauCeti.tendsto_renyiDiv_map_of_iSup_comap_eq` gives equality. For a general
+`MeasureTheory.Measure.tendsto_renyiDiv_map_of_iSup_comap_eq` gives equality. For a general
 index type, if the sum is finite then all but countably many factors agree, and the coordinates
 where they agree contribute nothing. At the order `1` this is the additivity of the relative
 entropy.
@@ -89,7 +89,7 @@ private lemma renyiDiv_infinitePi_of_countable [Countable ι] {α : ℝ} (hα : 
     (hs'.eventually (eventually_finset_mem_atTop i)).exists
   -- The divergence over the coordinates in `s n` tends to the divergence of the products, and is
   -- the partial sum over `s n`.
-  have h := tendsto_renyiDiv_map_of_iSup_comap_eq hα (Measure.infinitePi P) (Measure.infinitePi Q)
+  have h := (Measure.infinitePi P).tendsto_renyiDiv_map_of_iSup_comap_eq (Measure.infinitePi Q) hα
     (g := fun n ↦ (s n).restrict)
     (fun _ _ hmn ↦ Filtration.piFinset.mono (hs hmn)) (Filtration.iSup_piFinset_eq_pi hcover)
   simp_rw [renyiDiv_map_restrict_infinitePi] at h

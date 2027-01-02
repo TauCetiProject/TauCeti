@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
+import TauCeti.InformationTheory.Hellinger.Integral
+import TauCeti.InformationTheory.RenyiDivergence.Event
 import TauCeti.InformationTheory.RenyiDivergence.Limit
-import TauCeti.InformationTheory.RenyiDivergence.LogLikelihoodRatio
 
 /-!
 # Monotonicity of Rényi divergence in the order
 
-For finite measures `P ≠ 0` and `Q`, the Rényi divergence `D_α(P ‖ Q)` is nondecreasing in the
-order `α` on `[0, ∞)`. At the order `1` it is the Kullback–Leibler divergence of the normalized
-measures. So for probability measures the divergences of order at most one are at most the
-Kullback–Leibler divergence, and those of order at least one are at least that divergence.
+For a finite measure `P ≠ 0` and any measure `Q`, the Rényi divergence `D_α(P ‖ Q)` is nondecreasing
+in the order `α` on `[0, ∞)`. At the order `1` it is the Kullback–Leibler divergence of the
+normalized measures. So for probability measures the divergences of order at most one are at most
+the Kullback–Leibler divergence, and those of order at least one are at least that divergence.
 
 Write `H α` for the Hellinger integral of order `α`. Unless `P` and `Q` are mutually singular,
 `log (H α)` is a convex function of the order on the set of real orders where `H α` is finite
@@ -27,10 +28,10 @@ limits of the orders between them.
 
 ## Main results
 
-* `TauCeti.renyiDiv_le_renyiDiv_of_le`: `D_α(P ‖ Q) ≤ D_β(P ‖ Q)` for `0 ≤ α ≤ β`, for finite
-  measures `P ≠ 0` and `Q`.
-* `TauCeti.renyiDiv_le_klDiv`: `D_α(P ‖ Q) ≤ KL(P ‖ Q)` for `0 ≤ α ≤ 1` and probability measures.
-  The bound `KL(P ‖ Q) ≤ D_β(P ‖ Q)` for `β ≥ 1` is `TauCeti.klDiv_le_renyiDiv`.
+* `TauCeti.renyiDiv_le_renyiDiv_of_le`: `D_α(P ‖ Q) ≤ D_β(P ‖ Q)` for `0 ≤ α ≤ β`, for a finite
+  measure `P ≠ 0`.
+* `TauCeti.renyiDiv_le_klDiv`, `TauCeti.klDiv_le_renyiDiv`: for probability measures,
+  `D_α(P ‖ Q) ≤ KL(P ‖ Q)` for `0 ≤ α ≤ 1` and `KL(P ‖ Q) ≤ D_β(P ‖ Q)` for `β ≥ 1`.
 
 ## References
 
@@ -43,7 +44,7 @@ limits of the orders between them.
 
 public section
 
-open InformationTheory MeasureTheory
+open InformationTheory MeasureTheory Set
 open scoped ENNReal ProbabilityTheory
 
 namespace TauCeti
@@ -59,7 +60,7 @@ private theorem renyiDiv_le_renyiDiv_of_ne_one [IsProbabilityMeasure P] [IsProba
   by_cases htop : renyiDiv β P Q = ∞
   · exact htop ▸ le_top
   obtain ⟨hβne, hβtop⟩ := (renyiDiv_ne_top_iff hβ₀.ne' hβ₁).mp htop
-  have hPQ : ¬P ⟂ₘ Q := fun hsing ↦ htop (renyiDiv_eq_top_of_mutuallySingular hβ₀.le hsing)
+  have hPQ : ¬P ⟂ₘ Q := fun hsing ↦ htop (renyiDiv_eq_top_of_mutuallySingular β hsing)
   have hconv := convexOn_log_toReal_hellingerIntegral hPQ
   -- `H 0 = Q univ` and `H β` are finite, hence so is `H α`.
   have hαtop := hconv.1.ordConnected.out (by simp) hβtop ⟨hα₀.le, h⟩
@@ -72,20 +73,29 @@ private theorem renyiDiv_le_renyiDiv_of_ne_one [IsProbabilityMeasure P] [IsProba
 /-- Monotonicity of the Rényi divergence of probability measures for positive orders. -/
 private theorem renyiDiv_le_renyiDiv_of_pos [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {α β : ℝ} (hα : 0 < α) (h : α ≤ β) : renyiDiv α P Q ≤ renyiDiv β P Q := by
+  rcases h.eq_or_lt with rfl | h
+  · rfl
   rcases eq_or_ne α 1 with rfl | hα₁
-  · simpa using klDiv_le_renyiDiv h
+  · -- Let the smaller order increase to `1`.
+    refine le_of_tendsto (P.tendsto_renyiDiv_nhdsLT_one Q) ?_
+    filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with γ hγ
+    exact renyiDiv_le_renyiDiv_of_ne_one hγ.1 hγ.2.ne h.ne' (hγ.2.trans h).le
   rcases eq_or_ne β 1 with rfl | hβ₁
   · -- Let the larger order increase to `1`.
-    refine ge_of_tendsto (tendsto_renyiDiv_nhdsLT_one P Q) ?_
-    filter_upwards [Ioo_mem_nhdsLT (h.lt_of_ne hα₁)] with γ hγ
+    refine ge_of_tendsto (P.tendsto_renyiDiv_nhdsLT_one Q) ?_
+    filter_upwards [Ioo_mem_nhdsLT h] with γ hγ
     exact renyiDiv_le_renyiDiv_of_ne_one hα hα₁ hγ.2.ne hγ.1.le
-  · exact renyiDiv_le_renyiDiv_of_ne_one hα hα₁ hβ₁ h
+  · exact renyiDiv_le_renyiDiv_of_ne_one hα hα₁ hβ₁ h.le
 
-/-- **Monotonicity of the Rényi divergence in the order.** For finite measures `P` and `Q` with
-`P ≠ 0` and orders `0 ≤ α ≤ β`, `D_α(P ‖ Q) ≤ D_β(P ‖ Q)`. For `P = 0` the divergence is `∞` at the
-order `0`, but not at the order `1`. -/
-theorem renyiDiv_le_renyiDiv_of_le [IsFiniteMeasure P] [NeZero P] [IsFiniteMeasure Q] {α β : ℝ}
-    (hα : 0 ≤ α) (h : α ≤ β) : renyiDiv α P Q ≤ renyiDiv β P Q := by
+/-- **Monotonicity of the Rényi divergence in the order.** For a finite measure `P ≠ 0` and orders
+`0 ≤ α ≤ β`, `D_α(P ‖ Q) ≤ D_β(P ‖ Q)`. For `P = 0` the divergence is `∞` at the order `0`, but not
+at the order `1`. -/
+theorem renyiDiv_le_renyiDiv_of_le [IsFiniteMeasure P] [NeZero P] {α β : ℝ} (hα : 0 ≤ α)
+    (h : α ≤ β) : renyiDiv α P Q ≤ renyiDiv β P Q := by
+  by_cases hQtop : Q univ = ∞
+  · rw [renyiDiv_eq_top_of_measure_univ_eq_top β P hQtop]
+    exact le_top
+  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
   rcases eq_zero_or_neZero Q with rfl | hQ
   · simp
   rw [← renyiDiv_inv_measure_univ_smul α, ← renyiDiv_inv_measure_univ_smul β]
@@ -93,7 +103,7 @@ theorem renyiDiv_le_renyiDiv_of_le [IsFiniteMeasure P] [NeZero P] [IsFiniteMeasu
   · rcases h.eq_or_lt with rfl | hβ
     · rfl
     -- Let the smaller order decrease to `0`.
-    refine le_of_tendsto (tendsto_renyiDiv_nhdsGT_zero _ _) ?_
+    refine le_of_tendsto (Measure.tendsto_renyiDiv_nhdsGT_zero _ _) ?_
     filter_upwards [Ioo_mem_nhdsGT hβ] with γ hγ
     exact renyiDiv_le_renyiDiv_of_pos hγ.1 hγ.2.le
   · exact renyiDiv_le_renyiDiv_of_pos hα h
@@ -103,6 +113,12 @@ Kullback–Leibler divergence, including when the latter is infinite. -/
 theorem renyiDiv_le_klDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {α : ℝ}
     (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) : renyiDiv α P Q ≤ klDiv P Q :=
   (renyiDiv_le_renyiDiv_of_le hα₀ hα₁).trans_eq (renyiDiv_one P Q)
+
+/-- For probability measures, relative entropy is at most the Rényi divergence of every order
+`α ≥ 1`, even when relative entropy is infinite. -/
+theorem klDiv_le_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {α : ℝ} (hα : 1 ≤ α) :
+    klDiv P Q ≤ renyiDiv α P Q :=
+  (renyiDiv_one P Q).symm.trans_le (renyiDiv_le_renyiDiv_of_le zero_le_one hα)
 
 /-- The inequality need not be strict: the divergence of a conditional law `Q[|A]` from `Q` is the
 same at all orders `α ≥ 0`. -/

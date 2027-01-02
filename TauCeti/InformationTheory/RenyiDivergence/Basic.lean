@@ -8,36 +8,41 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.InformationTheory.Hellinger.Integral
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Rényi divergence
 
-The Rényi divergence `renyiDiv α P Q` of order `α` is a divergence between the normalizations
+The Rényi divergence `renyiDiv α P Q` of order `α` is defined through the normalizations
 `P' = (P univ)⁻¹ • P` and `Q' = (Q univ)⁻¹ • Q` of two measures, which are `P` and `Q` themselves
-for probability measures.
+for probability measures. For finite measures it is a function of `P'` and `Q'`.
 
-* At the orders `α ≠ 0, 1`, the *simple orders*, it is `log H / (α - 1)`, where `H` is the
-  Hellinger integral `hellingerIntegral α P' Q'`, and `∞` if `H` is `0` or `∞`.
+* At the orders `α ≠ 0, 1`, the *simple orders*, it is `ENNReal.ofReal (log H / (α - 1))`, where `H`
+  is the Hellinger integral `hellingerIntegral α P' Q'`, and `∞` if `H` is `0` or `∞`.
 * At order `1` it is the Kullback–Leibler divergence `klDiv P' Q'`.
-* At order `0` it is `-log Q' {x | 0 < P.rnDeriv Q x}`.
+* At order `0` it is `-log Q' {x | 0 < P.rnDeriv Q x}`: the set is the support of the density of the
+  original measures, and its mass is taken for the normalized measure `Q'`. For an infinite `P`,
+  whose normalization is `0`, this set is not determined by `P'`.
 
 The formula with the Hellinger integral does not give the orders `0` and `1`: it divides by `0` at
 `α = 1`, and at `α = 0` it is `0` for every pair of probability measures. The definition at these
 two orders is by continuity: for finite measures with `P ≠ 0`, the divergences of order `0` and `1`
 are the limits of those of order `α` as `α` decreases to `0`
-(`TauCeti.tendsto_renyiDiv_nhdsGT_zero`) and increases to `1`
-(`TauCeti.tendsto_renyiDiv_nhdsLT_one`). With these values, monotonicity in the order, data
-processing and additivity over products hold for all orders `α ≥ 0`, and at order `1` they are
-statements about the Kullback–Leibler divergence.
+(`MeasureTheory.Measure.tendsto_renyiDiv_nhdsGT_zero`) and increases to `1`
+(`MeasureTheory.Measure.tendsto_renyiDiv_nhdsLT_one`). With these values, monotonicity in the order,
+data processing and additivity over finite products hold for all orders `α ≥ 0`, and at order `1`
+they are statements about the Kullback–Leibler divergence.
 
-At order `1/2` the divergence is `-2 log` of the Hellinger affinity, and at order `2` it is
-`log (1 + χ²)` with `χ²` the chi-squared divergence. It is the divergence behind Rényi
-differential privacy.
+For probability measures, the divergence of order `1/2` is `-2 log A`, with `A` the Hellinger
+affinity, and that of order `2` is `log (1 + χ²)`, with `χ²` the chi-squared divergence; here `log`
+is the extended logarithm, so that both formulas also hold where the divergence is `∞`. It is the
+divergence behind Rényi differential privacy.
 
-Because of the normalization, `renyiDiv 1 P Q` is not `klDiv P Q` for measures which are not
-probability measures: `renyiDiv α (2 • P) P` is `0` at every order for a probability measure `P`,
-while `klDiv (2 • P) P = 2 log 2 - 1`.
+Because of the normalization, `renyiDiv 1 P Q` can differ from `klDiv P Q` for measures which are
+not probability measures: `renyiDiv α (2 • P) P` is `0` at every order for a probability measure
+`P`, while `klDiv (2 • P) P = 2 log 2 - 1`.
 
 Negative orders are not used. For them the truncation by `ENNReal.ofReal` makes the divergence
 `0` or `∞`.
@@ -47,38 +52,47 @@ Negative orders are not used. For them the truncation by `ENNReal.ofReal` makes 
 * `renyiDiv_zero`, `renyiDiv_one`: the values at the orders `0` and `1`.
 * `renyiDiv_smul_smul`: the divergence of `c • P` from `d • Q` is that of `P` from `Q`, for
   arbitrary measures and `c, d ∈ (0, ∞)`.
+* `renyiDiv_eq_top_iff_hellingerIntegral_inv_measure_univ_smul`: at a simple order, the divergence
+  is `∞` exactly when the Hellinger integral of the normalized measures is `0` or `∞`.
 * `renyiDiv_eq_top_iff`, `renyiDiv_eq_ofReal_log_sub_div`: for finite measures and a simple order,
   the divergence is `∞` exactly when the Hellinger integral `H` of `P` and `Q` is `0` or `∞`, and is
-  otherwise `(log H - α log P(X) - (1 - α) log Q(X)) / (α - 1)`; for probability measures the latter
-  is `renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top`.
+  otherwise `ENNReal.ofReal ((log H - α log P(X) - (1 - α) log Q(X)) / (α - 1))`; for probability
+  measures the latter is `renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top`.
 * `log_toReal_hellingerIntegral_div_nonneg`: for probability measures and `α ≥ 0` the real
-  number `log H / (α - 1)` is never negative, so the definition loses nothing to truncation.
+  number `log H.toReal / (α - 1)` is never negative, so the definition loses nothing to truncation.
+  Here and below `H.toReal` sends `H = ∞` to `0`.
 * `toReal_renyiDiv`: for probability measures and a simple order `α > 0`, the identity
-  `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
+  `(renyiDiv α P Q).toReal = log H.toReal / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
   recovers the Hellinger integral from a finite divergence.
 * `ofReal_hellingerIntegral_sub_one_div_le_renyiDiv`: for probability measures and `α ≤ 1` the
-  divergence is at least `(H - 1) / (α - 1)`, where the quotient counts as `0` if it is negative.
+  divergence is at least `(H.toReal - 1) / (α - 1)`, where the quotient counts as `0` if it is
+  negative.
 * `renyiDiv_eq_toENNReal_inv_mul_log`: for probability measures and a simple order `α > 0`, the
   divergence is `(α - 1)⁻¹ * log H` with the extended logarithm, also where `H = 0` or `H = ∞`.
 * `one_sub_mul_toReal_renyiDiv`: for probability measures and `α > 0`, the same identity without a
-  quotient, `(1 - α) * (renyiDiv α P Q).toReal = -log H`, valid at `α = 1` too.
+  quotient, `(1 - α) * (renyiDiv α P Q).toReal = -log H.toReal`, valid at `α = 1` too.
 * `renyiDiv_le_iff_of_one_lt`, `renyiDiv_le_iff_of_lt_one`: for probability measures and a finite
   bound `c`, the inequality `D_α(P ‖ Q) ≤ c` is equivalent to an upper bound on the Hellinger
-  integral by `exp ((α - 1) c)` for `α > 1` if the integral is nonzero, and to a lower bound by it
-  for `α < 1`, `α ≠ 0`, if the integral is finite.
+  integral by `exp ((α - 1) c)` for `α > 1`, and to a lower bound by it for `α < 1`, `α ≠ 0`, if the
+  integral is finite.
 * `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub`: the skew symmetry
   `(1 - α) D_α(P ‖ Q) = α D_{1-α}(Q ‖ P)` for `0 < α < 1`.
-* `renyiDiv_eq_top_of_not_absolutelyContinuous`: for `α ≥ 1` the divergence is `∞` unless
-  `P ≪ Q`.
+* `renyiDiv_eq_top_of_not_absolutelyContinuous`: for a finite `P` and `α ≥ 1` the divergence is `∞`
+  unless `P ≪ Q`.
 * `renyiDiv_eq_top_iff_mutuallySingular`: for `0 ≤ α < 1` the divergence of finite measures is
   `∞` exactly when they are mutually singular.
 * `renyiDiv_eq_zero_iff`: for probability measures and an order `α > 0`, the divergence vanishes
-  exactly when `P = Q`; `renyiDiv_zero_eq_zero_iff`: at order `0`, exactly when `Q ≪ P`.
+  exactly when `P = Q`. `renyiDiv_zero_eq_zero_iff`: at order `0`, for a finite `Q ≠ 0` and `P` with
+  a Lebesgue decomposition with respect to `Q`, it vanishes exactly when `Q ≪ P`.
+* `renyiDiv_zero_congr_left`: at order `0` the divergence depends on the first measure only through
+  its null sets, among measures with a Lebesgue decomposition with respect to the second.
+* `renyiDiv_zero_eq_top_of_measure_univ_eq_top`: at order `0` the divergence from an infinite
+  measure is `∞`.
 * `renyiDiv_eq_add_of_hellingerIntegral_eq_mul`: at an order `α ≠ 0, 1`, if the Hellinger integral
   of a pair of probability measures is the product of those of two pairs of probability measures,
   its divergence is the sum of theirs.
 * `isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity`: if the divergence of order
-  `α ≠ 1` of σ-finite measures is finite, `(H_α(P, Q))⁻¹ • Q.withDensity ((dP/dQ)^α)` is a
+  `α ≠ 1` of a σ-finite `P` from `Q` is finite, `(H_α(P, Q))⁻¹ • Q.withDensity ((dP/dQ)^α)` is a
   probability measure.
 
 ## References
@@ -134,6 +148,25 @@ theorem renyiDiv_zero_def (P Q : Measure X) :
     renyiDiv 0 P Q = (-ENNReal.log (((Q univ)⁻¹ • Q) {x | 0 < P.rnDeriv Q x})).toENNReal := by
   rw [renyiDiv, ite_eq_left rfl]
 
+/-- At the order `0`, the Rényi divergence depends on the first measure only through its null sets:
+mutually absolutely continuous first measures have the same divergence. -/
+theorem renyiDiv_zero_congr_left {P P₂ : Measure X} (Q : Measure X) [P.HaveLebesgueDecomposition Q]
+    [P₂.HaveLebesgueDecomposition Q] (h : P ≪ P₂) (h₂ : P₂ ≪ P) :
+    renyiDiv 0 P Q = renyiDiv 0 P₂ Q := by
+  have hae : {x | 0 < P.rnDeriv Q x} =ᵐ[(Q univ)⁻¹ • Q] {x | 0 < P₂.rnDeriv Q x} := by
+    refine Measure.smul_absolutelyContinuous.ae_le (Filter.eventuallyEqSet_iff.mpr ?_)
+    filter_upwards [Measure.ae_rnDeriv_eq_zero_imp (κ := Q) h,
+      Measure.ae_rnDeriv_eq_zero_imp (κ := Q) h₂] with x hx hx₂
+    simp only [pos_iff_ne_zero]
+    exact not_congr ⟨hx₂, hx⟩
+  rw [renyiDiv_zero_def, renyiDiv_zero_def, measure_congr hae]
+
+/-- At the order `0`, the Rényi divergence from an infinite measure is `∞`, since the normalization
+of such a measure is `0`. -/
+theorem renyiDiv_zero_eq_top_of_measure_univ_eq_top (P : Measure X) {Q : Measure X}
+    (hQ : Q univ = ∞) : renyiDiv 0 P Q = ∞ := by
+  simp [renyiDiv_zero_def, hQ]
+
 /-- The Rényi divergence of order `1` for arbitrary measures is the Kullback–Leibler divergence of
 the normalized measures, by definition. For probability measures see `renyiDiv_one`. -/
 theorem renyiDiv_one_def (P Q : Measure X) :
@@ -167,22 +200,22 @@ end Values
 
 section Scaling
 
-private lemma inv_smul_measure_univ_smul (P : Measure X) {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) :
-    ((c • P) univ)⁻¹ • c • P = (P univ)⁻¹ • P := by
-  rw [smul_apply, smul_eq_mul, ENNReal.mul_inv (.inl hc₀) (.inl hc), smul_smul,
-    mul_right_comm, ENNReal.inv_mul_cancel hc₀ hc, one_mul]
-
 /-- **Scaling.** The Rényi divergence of any order does not change when the two measures are
 multiplied by constants in `(0, ∞)`. The measures are arbitrary. -/
 theorem renyiDiv_smul_smul (α : ℝ) (P Q : Measure X) {c d : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞)
     (hd₀ : d ≠ 0) (hd : d ≠ ∞) : renyiDiv α (c • P) (d • Q) = renyiDiv α P Q := by
-  rw [renyiDiv, renyiDiv, inv_smul_measure_univ_smul P hc₀ hc, inv_smul_measure_univ_smul Q hd₀ hd]
-  -- At order `0`, the densities `d(c • P)/d(d • Q)` and `dP/dQ` have the same zeros.
-  congr 4
-  refine measure_congr (Measure.smul_absolutelyContinuous.ae_le
-    (Filter.eventuallyEqSet_iff.mpr ?_))
-  filter_upwards [Measure.ae_rnDeriv_smul_smul_eq_zero_iff P Q hc₀ hc hd₀ hd] with x hx
-  simp only [pos_iff_ne_zero, ne_eq, hx]
+  have hP := P.inv_measure_univ_smul_smul hc₀ hc
+  have hQ := Q.inv_measure_univ_smul_smul hd₀ hd
+  rcases eq_or_ne α 0 with rfl | hα₀
+  · -- At order `0`, the densities `d(c • P)/d(d • Q)` and `dP/dQ` have the same zeros.
+    have h : {x | 0 < (c • P).rnDeriv (d • Q) x} =ᵐ[(Q univ)⁻¹ • Q] {x | 0 < P.rnDeriv Q x} := by
+      refine Measure.smul_absolutelyContinuous.ae_le (Filter.eventuallyEqSet_iff.mpr ?_)
+      filter_upwards [Measure.ae_rnDeriv_smul_smul_eq_zero_iff P Q hc₀ hc hd₀ hd] with x hx
+      simp only [pos_iff_ne_zero, ne_eq, hx]
+    rw [renyiDiv_zero_def, renyiDiv_zero_def, hQ, measure_congr h]
+  rcases eq_or_ne α 1 with rfl | hα₁
+  · rw [renyiDiv_one_def, renyiDiv_one_def, hP, hQ]
+  · rw [renyiDiv_def_of_ne hα₀ hα₁, renyiDiv_def_of_ne hα₀ hα₁, hP, hQ]
 
 /-- The Rényi divergence does not change when the first measure is multiplied by a constant in
 `(0, ∞)`. -/
@@ -198,32 +231,19 @@ theorem renyiDiv_smul_right (α : ℝ) (P Q : Measure X) {d : ℝ≥0∞} (hd₀
     renyiDiv α P (d • Q) = renyiDiv α P Q := by
   simpa using renyiDiv_smul_smul α P Q one_ne_zero ENNReal.one_ne_top hd₀ hd
 
-/-- The normalization of a finite measure `P` is a multiple `c • P` with `c ∈ (0, ∞)`. This holds
-for `P = 0` too. -/
-private lemma exists_inv_measure_univ_smul_eq (P : Measure X) [IsFiniteMeasure P] :
-    ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ∞ ∧ (P univ)⁻¹ • P = c • P := by
-  rcases eq_zero_or_neZero P with rfl | hP
-  · exact ⟨1, by simp⟩
-  · exact ⟨(P univ)⁻¹, ENNReal.inv_ne_zero.mpr (measure_ne_top P univ),
-      ENNReal.inv_ne_top.mpr (NeZero.ne _), rfl⟩
-
 /-- The Rényi divergence of finite measures is that of the normalized measures. -/
 theorem renyiDiv_inv_measure_univ_smul (α : ℝ) (P Q : Measure X) [IsFiniteMeasure P]
     [IsFiniteMeasure Q] :
     renyiDiv α ((P univ)⁻¹ • P) ((Q univ)⁻¹ • Q) = renyiDiv α P Q := by
-  obtain ⟨c, hc₀, hc, hP⟩ := exists_inv_measure_univ_smul_eq P
-  obtain ⟨d, hd₀, hd, hQ⟩ := exists_inv_measure_univ_smul_eq Q
+  obtain ⟨c, hc₀, hc, hP⟩ := P.exists_inv_measure_univ_smul_eq_smul
+  obtain ⟨d, hd₀, hd, hQ⟩ := Q.exists_inv_measure_univ_smul_eq_smul
   rw [hP, hQ, renyiDiv_smul_smul α P Q hc₀ hc hd₀ hd]
 
 /-- At an order `α ≠ 0`, the Rényi divergence of arbitrary measures is that of the normalized
 measures. The order `0` is excluded because `renyiDiv 0 P Q` is read from the density `dP/dQ`. -/
 theorem renyiDiv_inv_measure_univ_smul_of_ne_zero {α : ℝ} (hα : α ≠ 0) (P Q : Measure X) :
     renyiDiv α ((P univ)⁻¹ • P) ((Q univ)⁻¹ • Q) = renyiDiv α P Q := by
-  have hidem (R : Measure X) : (((R univ)⁻¹ • R) univ)⁻¹ • (R univ)⁻¹ • R = (R univ)⁻¹ • R := by
-    rcases eq_zero_or_isProbabilityMeasure ((R univ)⁻¹ • R) with h | _
-    · rw [h, smul_zero]
-    · rw [inv_measure_univ_smul_eq_self]
-  simp only [renyiDiv, ite_eq_right hα, hidem]
+  simp only [renyiDiv, ite_eq_right hα, inv_measure_univ_smul_eq_self]
 
 end Scaling
 
@@ -231,21 +251,32 @@ section SimpleOrders
 
 variable {α : ℝ} {P Q : Measure X}
 
+/-- For arbitrary measures and an order `α ≠ 0, 1`, the Rényi divergence is infinite exactly when
+the Hellinger integral of the normalized measures is zero or infinite. For finite measures the
+measures need not be normalized, see `renyiDiv_eq_top_iff`. -/
+theorem renyiDiv_eq_top_iff_hellingerIntegral_inv_measure_univ_smul (hα₀ : α ≠ 0) (hα₁ : α ≠ 1) :
+    renyiDiv α P Q = ∞ ↔ hellingerIntegral α ((P univ)⁻¹ • P) ((Q univ)⁻¹ • Q) = 0 ∨
+      hellingerIntegral α ((P univ)⁻¹ • P) ((Q univ)⁻¹ • Q) = ∞ := by
+  rw [renyiDiv_def_of_ne hα₀ hα₁]
+  split_ifs with h
+  · exact iff_of_true rfl h
+  · exact iff_of_false ENNReal.ofReal_ne_top h
+
 /-- For finite measures and an order `α ≠ 0, 1`, the Rényi divergence is infinite exactly when the
 Hellinger integral is zero or infinite. -/
 @[simp]
 theorem renyiDiv_eq_top_iff [IsFiniteMeasure P] [IsFiniteMeasure Q] (hα₀ : α ≠ 0) (hα₁ : α ≠ 1) :
     renyiDiv α P Q = ∞ ↔ hellingerIntegral α P Q = 0 ∨ hellingerIntegral α P Q = ∞ := by
-  obtain ⟨c, hc₀, hc, hP⟩ := exists_inv_measure_univ_smul_eq P
-  obtain ⟨d, hd₀, hd, hQ⟩ := exists_inv_measure_univ_smul_eq Q
+  obtain ⟨c, hc₀, hc, hP⟩ := P.exists_inv_measure_univ_smul_eq_smul
+  obtain ⟨d, hd₀, hd, hQ⟩ := Q.exists_inv_measure_univ_smul_eq_smul
   have h₀ : c ^ α * d ^ (1 - α) ≠ 0 :=
     mul_ne_zero (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hc₀) hc).ne'
       (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hd₀) hd).ne'
   have h : c ^ α * d ^ (1 - α) ≠ ∞ := ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_ne_zero hc₀ hc) (ENNReal.rpow_ne_top_of_ne_zero hd₀ hd)
-  rw [renyiDiv_def_of_ne hα₀ hα₁, hP, hQ, hellingerIntegral_smul_smul α P Q hc₀ hc hd₀ hd]
-  simp only [mul_eq_zero, h₀, false_or, ENNReal.mul_eq_top, ne_eq, not_false_eq_true, true_and, h,
-    false_and, or_false, ite_eq_left_iff, ENNReal.ofReal_ne_top, imp_false, not_not]
+  rw [renyiDiv_eq_top_iff_hellingerIntegral_inv_measure_univ_smul hα₀ hα₁, hP, hQ,
+    hellingerIntegral_smul_smul α P Q hc hd]
+  simp [ENNReal.mul_eq_top, h₀, h]
 
 /-- For finite measures and an order `α ≠ 0, 1`, the Rényi divergence is finite exactly when the
 Hellinger integral is nonzero and finite. This is not a `simp` rule because `renyiDiv_eq_top_iff`
@@ -256,7 +287,8 @@ theorem renyiDiv_ne_top_iff [IsFiniteMeasure P] [IsFiniteMeasure Q] (hα₀ : α
 
 /-- For finite measures `P`, `Q` and an order `α ≠ 0, 1`, if the Hellinger integral `H` is nonzero
 and finite, the Rényi divergence is the real number
-`(log H - α log P(X) - (1 - α) log Q(X)) / (α - 1)`, converted to `ℝ≥0∞` by `ENNReal.ofReal`. -/
+`(log H.toReal - α log P(X) - (1 - α) log Q(X)) / (α - 1)`, converted to `ℝ≥0∞` by
+`ENNReal.ofReal`. -/
 theorem renyiDiv_eq_ofReal_log_sub_div [IsFiniteMeasure P] [IsFiniteMeasure Q] (hα₀ : α ≠ 0)
     (hα₁ : α ≠ 1) (h₀ : hellingerIntegral α P Q ≠ 0) (htop : hellingerIntegral α P Q ≠ ∞) :
     renyiDiv α P Q = ENNReal.ofReal ((Real.log (hellingerIntegral α P Q).toReal -
@@ -270,19 +302,26 @@ theorem renyiDiv_eq_ofReal_log_sub_div [IsFiniteMeasure P] [IsFiniteMeasure Q] (
     exact (hellingerIntegral_zero_right_eq_zero_or_eq_top hα₁ P).elim h₀ htop
   have hP' := measure_ne_top P univ
   have hQ' := measure_ne_top Q univ
+  -- The factors by which the normalization multiplies the Hellinger integral.
+  have hpos {m : ℝ≥0∞} (hm₀ : m ≠ 0) (hm : m ≠ ∞) (r : ℝ) : (m⁻¹ ^ r).toReal ≠ 0 := by
+    rw [← ENNReal.toReal_rpow, ENNReal.toReal_inv]
+    exact (Real.rpow_pos_of_pos (inv_pos.mpr (ENNReal.toReal_pos hm₀ hm)) r).ne'
+  have hfac {m : ℝ≥0∞} (hm₀ : m ≠ 0) (hm : m ≠ ∞) (r : ℝ) :
+      Real.log (m⁻¹ ^ r).toReal = -(r * Real.log m.toReal) := by
+    rw [← ENNReal.toReal_rpow, ENNReal.toReal_inv,
+      Real.log_rpow (inv_pos.mpr (ENNReal.toReal_pos hm₀ hm)), Real.log_inv, mul_neg]
+  have hlog : Real.log (hellingerIntegral α ((P univ)⁻¹ • P) ((Q univ)⁻¹ • Q)).toReal =
+      Real.log (hellingerIntegral α P Q).toReal - α * Real.log (P.real univ) -
+        (1 - α) * Real.log (Q.real univ) := by
+    rw [hellingerIntegral_smul_smul α P Q (ENNReal.inv_ne_top.mpr hP)
+        (ENNReal.inv_ne_top.mpr hQ), ENNReal.toReal_mul, ENNReal.toReal_mul,
+      Real.log_mul (mul_ne_zero (hpos hP hP' _) (hpos hQ hQ' _))
+        (ENNReal.toReal_pos h₀ htop).ne',
+      Real.log_mul (hpos hP hP' _) (hpos hQ hQ' _), hfac hP hP', hfac hQ hQ', measureReal_def,
+      measureReal_def]
+    ring
   rw [renyiDiv_def_of_ne hα₀ hα₁] at hne ⊢
-  rw [ite_eq_right fun h ↦ hne (ite_eq_left h), hellingerIntegral_smul_smul α P Q
-    (ENNReal.inv_ne_zero.mpr hP') (ENNReal.inv_ne_top.mpr hP) (ENNReal.inv_ne_zero.mpr hQ')
-    (ENNReal.inv_ne_top.mpr hQ)]
-  have hP₀ := ENNReal.toReal_pos hP hP'
-  have hQ₀ := ENNReal.toReal_pos hQ hQ'
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow,
-    ENNReal.toReal_inv, ENNReal.toReal_inv,
-    Real.log_mul (by positivity) (ENNReal.toReal_pos h₀ htop).ne', Real.log_mul (by positivity)
-      (by positivity), Real.log_rpow (by positivity), Real.log_rpow (by positivity), Real.log_inv,
-    Real.log_inv, measureReal_def, measureReal_def]
-  congr 2
-  ring
+  rw [ite_eq_right fun h ↦ hne (ite_eq_left h), hlog]
 
 /-- For probability measures and an order `α ≠ 0, 1` with a nonzero finite Hellinger integral, the
 Rényi divergence is the real logarithm of that integral divided by `α - 1`, converted to `ℝ≥0∞` by
@@ -323,10 +362,11 @@ theorem ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub (hα₀ : 0 <
     ring
 
 /-- For probability measures and orders `α ≤ 1`, the Rényi divergence is at least
-`(H - 1) / (α - 1)`, with `H` the Hellinger integral of order `α`, because `log x ≤ x - 1`.
-Here `ENNReal.ofReal` replaces a negative quotient by `0`, which happens for no `0 ≤ α < 1`, since
-then `H ≤ 1`. At these orders the lower bound is the difference quotient at one of the Hellinger
-integral as a function of the order, since the integral of order one is then `1`. -/
+`(H.toReal - 1) / (α - 1)`, with `H` the Hellinger integral of order `α`, because `log x ≤ x - 1`.
+Here `H.toReal` sends `H = ∞` to `0`, and `ENNReal.ofReal` replaces a negative quotient by `0`,
+which happens for no `0 ≤ α < 1`, since then `H ≤ 1`. At these orders the lower bound is the
+difference quotient at one of the Hellinger integral as a function of the order, since the integral
+of order one is then `1`. -/
 theorem ofReal_hellingerIntegral_sub_one_div_le_renyiDiv [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] (hα : α ≤ 1) :
     ENNReal.ofReal (((hellingerIntegral α P Q).toReal - 1) / (α - 1)) ≤ renyiDiv α P Q := by
@@ -341,8 +381,8 @@ theorem ofReal_hellingerIntegral_sub_one_div_le_renyiDiv [IsProbabilityMeasure P
   exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonpos_of_le (sub_nonpos.mpr hα)
     (Real.log_le_sub_one_of_pos (ENNReal.toReal_pos h₀ htop)))
 
-/-- For probability measures and `α ≥ 0`, the real number `log H / (α - 1)` is nonnegative, `H`
-being the Hellinger integral of order `α`: `H ≤ 1` for `α ≤ 1` and `H ≥ 1` for `α ≥ 1`. -/
+/-- For probability measures and `α ≥ 0`, the real number `log H.toReal / (α - 1)` is nonnegative,
+`H` being the Hellinger integral of order `α`: `H ≤ 1` for `α ≤ 1` and `H ≥ 1` for `α ≥ 1`. -/
 theorem log_toReal_hellingerIntegral_div_nonneg [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     (hα : 0 ≤ α) : 0 ≤ Real.log (hellingerIntegral α P Q).toReal / (α - 1) := by
   by_cases htop : hellingerIntegral α P Q = ∞
@@ -354,7 +394,7 @@ theorem log_toReal_hellingerIntegral_div_nonneg [IsProbabilityMeasure P] [IsProb
     simpa using ENNReal.toReal_mono htop (one_le_hellingerIntegral (P := P) (Q := Q) hα1.le)
 
 /-- For probability measures and an order `α > 0`, `α ≠ 1`, the Rényi divergence, read as a real
-number, is `log H / (α - 1)` with `H` the Hellinger integral of order `α`: by
+number, is `log H.toReal / (α - 1)` with `H` the Hellinger integral of order `α`: by
 `log_toReal_hellingerIntegral_div_nonneg` the truncation at `0` in the definition loses nothing.
 When the divergence is `∞` both sides are `0`. -/
 theorem toReal_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα₀ : 0 < α)
@@ -392,8 +432,8 @@ theorem renyiDiv_eq_toENNReal_inv_mul_log [IsProbabilityMeasure P] [IsProbabilit
     ENNReal.log_pos_real h0 htop, ← EReal.coe_mul, EReal.real_coe_toENNReal, div_eq_inv_mul]
 
 /-- For probability measures and `α > 0`, `(1 - α) D_α(P ‖ Q)`, with the divergence read as a real
-number, is `-log H` with `H` the Hellinger integral of order `α`. When the divergence is `∞` both
-sides are `0`. -/
+number, is `-log H.toReal` with `H` the Hellinger integral of order `α`. When the divergence is `∞`
+both sides are `0`. -/
 theorem one_sub_mul_toReal_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     (hα : 0 < α) :
     (1 - α) * (renyiDiv α P Q).toReal = -Real.log (hellingerIntegral α P Q).toReal := by
@@ -414,12 +454,14 @@ theorem hellingerIntegral_eq_ofReal_exp [IsProbabilityMeasure P] [IsProbabilityM
   rw [toReal_renyiDiv hα hα1, mul_div_cancel₀ _ (sub_ne_zero.mpr hα1),
     Real.exp_log (ENNReal.toReal_pos h0 htop), ENNReal.ofReal_toReal htop]
 
-/-- For probability measures, an order `α > 1`, a nonzero Hellinger integral and `c ≠ ∞`, the bound
-`D_α(P ‖ Q) ≤ c` says that the Hellinger integral is at most `exp ((α - 1) c)`. -/
+/-- For probability measures, an order `α > 1` and `c ≠ ∞`, the bound `D_α(P ‖ Q) ≤ c` says that
+the Hellinger integral is at most `exp ((α - 1) c)`. -/
 theorem renyiDiv_le_iff_of_one_lt [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα : 1 < α)
-    (h0 : hellingerIntegral α P Q ≠ 0) {c : ℝ≥0∞} (hc : c ≠ ∞) : renyiDiv α P Q ≤ c ↔
+    {c : ℝ≥0∞} (hc : c ≠ ∞) : renyiDiv α P Q ≤ c ↔
       hellingerIntegral α P Q ≤ ENNReal.ofReal (Real.exp ((α - 1) * c.toReal)) := by
   have hα₀ : α ≠ 0 := (zero_lt_one.trans hα).ne'
+  have h0 : hellingerIntegral α P Q ≠ 0 :=
+    (zero_lt_one.trans_le (one_le_hellingerIntegral hα.le)).ne'
   by_cases htop : hellingerIntegral α P Q = ∞
   · simp [(renyiDiv_eq_top_iff hα₀ hα.ne').mpr (.inr htop), htop, hc]
   rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top hα₀ hα.ne' h0 htop,
@@ -450,7 +492,7 @@ when `P` and `Q` are mutually singular (cf. van Erven and Harremoës, Theorem 24
 theorem renyiDiv_eq_top_iff_mutuallySingular [IsFiniteMeasure P] [IsFiniteMeasure Q]
     (hα0 : 0 ≤ α) (hα1 : α < 1) : renyiDiv α P Q = ∞ ↔ P ⟂ₘ Q := by
   rcases hα0.eq_or_lt with rfl | hα0
-  · obtain ⟨d, hd₀, -, hQ⟩ := exists_inv_measure_univ_smul_eq Q
+  · obtain ⟨d, hd₀, -, hQ⟩ := Q.exists_inv_measure_univ_smul_eq_smul
     rw [renyiDiv_zero_def, EReal.toENNReal_eq_top_iff, EReal.neg_eq_top_iff, ENNReal.log_eq_bot_iff,
       hQ, smul_apply, smul_eq_mul, mul_eq_zero, or_iff_right hd₀, ← Measure.rnDeriv_eq_zero,
       Filter.EventuallyEq, ae_iff]
@@ -459,47 +501,91 @@ theorem renyiDiv_eq_top_iff_mutuallySingular [IsFiniteMeasure P] [IsFiniteMeasur
     rw [renyiDiv_eq_top_iff hα0.ne' hα1.ne, or_iff_left hfinite,
       hellingerIntegral_eq_zero_iff hα0 hα1]
 
-/-- For `α ≥ 1`, the Rényi divergence of finite measures is `∞` unless `P` is absolutely continuous
-with respect to `Q`. The converse fails: a finite divergence is not implied by `P ≪ Q`. -/
-theorem renyiDiv_eq_top_of_not_absolutelyContinuous [IsFiniteMeasure P] [IsFiniteMeasure Q]
-    (hα : 1 ≤ α) (hPQ : ¬P ≪ Q) : renyiDiv α P Q = ∞ := by
+/-- The case of finite measures of `renyiDiv_eq_top_of_not_absolutelyContinuous`. -/
+private lemma renyiDiv_eq_top_of_not_absolutelyContinuous_of_isFiniteMeasure [IsFiniteMeasure P]
+    [IsFiniteMeasure Q] (hα : 1 ≤ α) (hPQ : ¬P ≪ Q) : renyiDiv α P Q = ∞ := by
   rcases hα.eq_or_lt with rfl | hα
-  · obtain ⟨c, hc₀, -, hP⟩ := exists_inv_measure_univ_smul_eq P
+  · obtain ⟨c, hc₀, -, hP⟩ := P.exists_inv_measure_univ_smul_eq_smul
     rw [renyiDiv_one_def, hP]
     exact klDiv_of_not_ac fun h ↦ hPQ <| (Measure.absolutelyContinuous_smul hc₀).trans
       (h.trans Measure.smul_absolutelyContinuous)
   · exact (renyiDiv_eq_top_iff (by linarith) hα.ne').mpr
       (.inr (hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ))
 
-/-- The Rényi divergence of mutually singular finite measures is `∞` for every order `α ≥ 0`. The
-first measure must be nonzero: `renyiDiv 1 0 Q` is `klDiv 0 Q = 1` for a probability measure
-`Q`. -/
-theorem renyiDiv_eq_top_of_mutuallySingular [IsFiniteMeasure P] [NeZero P] [IsFiniteMeasure Q]
-    (hα : 0 ≤ α) (hPQ : P ⟂ₘ Q) : renyiDiv α P Q = ∞ := by
-  rcases lt_or_ge α 1 with hα1 | hα1
-  · exact (renyiDiv_eq_top_iff_mutuallySingular hα hα1).mpr hPQ
-  · exact renyiDiv_eq_top_of_not_absolutelyContinuous hα1 fun hac ↦
-      NeZero.ne P (Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hac hPQ)
-
-/-- The Rényi divergence of the zero measure from a finite measure is `∞` at every order except
-`1`. At order `1` it is the total mass of the normalization of `Q`. -/
+/-- The Rényi divergence of the zero measure from any measure is `∞` at every order except `1`. At
+order `1` it is the total mass of the normalization of `Q`
+(`renyiDiv_one_zero_measure_left`). -/
 @[simp]
-theorem renyiDiv_zero_measure_left (hα : α ≠ 1) (Q : Measure X) [IsFiniteMeasure Q] :
-    renyiDiv α 0 Q = ∞ := by
+theorem renyiDiv_zero_measure_left (hα : α ≠ 1) (Q : Measure X) : renyiDiv α 0 Q = ∞ := by
   rcases eq_or_ne α 0 with rfl | hα₀
-  · exact (renyiDiv_eq_top_iff_mutuallySingular le_rfl zero_lt_one).mpr .zero_left
-  · exact (renyiDiv_eq_top_iff hα₀ hα).mpr (hellingerIntegral_zero_left_eq_zero_or_eq_top hα₀ Q)
+  · have h : ((Q univ)⁻¹ • Q) {x | 0 < (0 : Measure X).rnDeriv Q x} = 0 := by
+      refine Measure.smul_absolutelyContinuous (measure_eq_zero_iff_ae_notMem.mpr ?_)
+      filter_upwards [Measure.rnDeriv_zero Q] with x hx
+      simp [hx]
+    rw [renyiDiv_zero_def, h, ENNReal.log_zero, EReal.neg_bot, EReal.toENNReal_top]
+  · rw [← renyiDiv_inv_measure_univ_smul_of_ne_zero hα₀, smul_zero]
+    exact (renyiDiv_eq_top_iff hα₀ hα).mpr (hellingerIntegral_zero_left_eq_zero_or_eq_top hα₀ _)
+
+/-- The Rényi divergence of order `1` of the zero measure from `Q` is the total mass of the
+normalization of `Q`: it is `0` if `Q` is zero or infinite, and `1` otherwise. -/
+@[simp]
+theorem renyiDiv_one_zero_measure_left (Q : Measure X) :
+    renyiDiv 1 0 Q = ((Q univ)⁻¹ • Q) univ := by
+  rw [renyiDiv_one_def, smul_zero, klDiv_zero_left]
+
+/-- The case of finite measures of `renyiDiv_eq_top_of_mutuallySingular`. -/
+private lemma renyiDiv_eq_top_of_mutuallySingular_of_isFiniteMeasure [IsFiniteMeasure P] [NeZero P]
+    [IsFiniteMeasure Q] (α : ℝ) (hPQ : P ⟂ₘ Q) : renyiDiv α P Q = ∞ := by
+  rcases lt_or_ge α 0 with hα0 | hα0
+  · have hα₁ : α ≠ 1 := by linarith
+    rw [renyiDiv_eq_top_iff hα0.ne hα₁]
+    rcases eq_or_ne Q 0 with rfl | hQ
+    · exact hellingerIntegral_zero_right_eq_zero_or_eq_top hα₁ P
+    refine .inr ?_
+    rw [← hellingerIntegral_one_sub]
+    exact hellingerIntegral_eq_top_of_not_absolutelyContinuous (by linarith) fun hac ↦
+      hQ (Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hac hPQ.symm)
+  rcases lt_or_ge α 1 with hα1 | hα1
+  · exact (renyiDiv_eq_top_iff_mutuallySingular hα0 hα1).mpr hPQ
+  · exact renyiDiv_eq_top_of_not_absolutelyContinuous_of_isFiniteMeasure hα1 fun hac ↦
+      NeZero.ne P (Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hac hPQ)
 
 /-- The Rényi divergence of a nonzero finite measure from the zero measure is `∞` at every
 order. -/
 @[simp]
 theorem renyiDiv_zero_measure_right (α : ℝ) (P : Measure X) [IsFiniteMeasure P] [NeZero P] :
-    renyiDiv α P 0 = ∞ := by
-  rcases le_or_gt 0 α with hα | hα
-  · exact renyiDiv_eq_top_of_mutuallySingular hα .zero_right
-  · have hα₁ : α ≠ 1 := by linarith
-    exact (renyiDiv_eq_top_iff hα.ne hα₁).mpr
-      (hellingerIntegral_zero_right_eq_zero_or_eq_top hα₁ P)
+    renyiDiv α P 0 = ∞ :=
+  renyiDiv_eq_top_of_mutuallySingular_of_isFiniteMeasure α .zero_right
+
+/-- The Rényi divergence of a nonzero finite measure from an infinite measure is `∞` at every
+order: the normalization of an infinite measure is `0`. -/
+theorem renyiDiv_eq_top_of_measure_univ_eq_top (α : ℝ) (P : Measure X) [IsFiniteMeasure P]
+    [NeZero P] (hQ : Q univ = ∞) : renyiDiv α P Q = ∞ := by
+  rcases eq_or_ne α 0 with rfl | hα₀
+  · simp [renyiDiv_zero_def, hQ]
+  rw [← renyiDiv_inv_measure_univ_smul_of_ne_zero hα₀, hQ, ENNReal.inv_top, zero_smul,
+    renyiDiv_zero_measure_right]
+
+/-- For `α ≥ 1`, the Rényi divergence of a finite measure `P` is `∞` unless `P` is absolutely
+continuous with respect to `Q`. The converse fails: a finite divergence is not implied by
+`P ≪ Q`. -/
+theorem renyiDiv_eq_top_of_not_absolutelyContinuous [IsFiniteMeasure P] (hα : 1 ≤ α)
+    (hPQ : ¬P ≪ Q) : renyiDiv α P Q = ∞ := by
+  have : NeZero P := ⟨fun h ↦ hPQ (h ▸ Measure.AbsolutelyContinuous.zero Q)⟩
+  rcases eq_or_ne (Q univ) ∞ with hQ | hQ
+  · exact renyiDiv_eq_top_of_measure_univ_eq_top α P hQ
+  have : IsFiniteMeasure Q := ⟨hQ.lt_top⟩
+  exact renyiDiv_eq_top_of_not_absolutelyContinuous_of_isFiniteMeasure hα hPQ
+
+/-- The Rényi divergence of a nonzero finite measure `P` from a measure `Q` with `P ⟂ₘ Q` is `∞`
+for every order. The first measure must be nonzero: `renyiDiv 1 0 Q` is `klDiv 0 Q = 1` for a
+probability measure `Q`. -/
+theorem renyiDiv_eq_top_of_mutuallySingular [IsFiniteMeasure P] [NeZero P] (α : ℝ)
+    (hPQ : P ⟂ₘ Q) : renyiDiv α P Q = ∞ := by
+  rcases eq_or_ne (Q univ) ∞ with hQ | hQ
+  · exact renyiDiv_eq_top_of_measure_univ_eq_top α P hQ
+  have : IsFiniteMeasure Q := ⟨hQ.lt_top⟩
+  exact renyiDiv_eq_top_of_mutuallySingular_of_isFiniteMeasure α hPQ
 
 end InfiniteValues
 
@@ -543,10 +629,11 @@ theorem renyiDiv_eq_zero_iff [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (
   · rw [renyiDiv_one, klDiv_eq_zero_iff]
   · rw [renyiDiv_eq_zero_iff_hellingerIntegral_eq_one hα hα₁, hellingerIntegral_eq_one_iff hα hα₁]
 
-/-- The Rényi divergence of order `0` of finite measures, with `Q ≠ 0`, vanishes exactly when
-`Q` is absolutely continuous with respect to `P`. -/
+/-- The Rényi divergence of order `0` from `P`, with a Lebesgue decomposition with respect to `Q`,
+to a finite measure `Q ≠ 0` vanishes exactly when `Q` is absolutely continuous with respect to
+`P`. -/
 @[simp]
-theorem renyiDiv_zero_eq_zero_iff [IsFiniteMeasure P] [IsFiniteMeasure Q] [NeZero Q] :
+theorem renyiDiv_zero_eq_zero_iff [P.HaveLebesgueDecomposition Q] [IsFiniteMeasure Q] [NeZero Q] :
     renyiDiv 0 P Q = 0 ↔ Q ≪ P := by
   have hm : MeasurableSet {x | 0 < P.rnDeriv Q x} :=
     measurableSet_lt measurable_const (P.measurable_rnDeriv Q)
@@ -557,21 +644,21 @@ theorem renyiDiv_zero_eq_zero_iff [IsFiniteMeasure P] [IsFiniteMeasure Q] [NeZer
 
 end Zero
 
-/-- If the Rényi divergence of order `α ≠ 1` of `P` from `Q` is finite, for σ-finite measures, the
-geometric mean `Q.withDensity ((dP/dQ)^α)` has mass `H_α(P, Q)`, and dividing by it gives a
-probability measure. -/
+/-- If the Rényi divergence of order `α ≠ 1` of a σ-finite measure `P` from `Q` is finite, then `Q`
+is finite, the geometric mean `Q.withDensity ((dP/dQ)^α)` has mass `H_α(P, Q)`, and dividing by it
+gives a probability measure. -/
 theorem isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity {α : ℝ} {P Q : Measure X}
-    [SigmaFinite P] [SigmaFinite Q] (hα : α ≠ 1) (hD : renyiDiv α P Q ≠ ∞) :
+    [SigmaFinite P] (hα : α ≠ 1) (hD : renyiDiv α P Q ≠ ∞) :
     IsProbabilityMeasure
       ((hellingerIntegral α P Q)⁻¹ • Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) := by
+  have hQ : Q univ ≠ ∞ := fun h ↦ hD <| by
+    rcases eq_or_ne α 0 with rfl | hα₀
+    · simp [renyiDiv_zero_def, h]
+    rw [renyiDiv_def_of_ne hα₀ hα, h, ENNReal.inv_top, zero_smul]
+    exact ite_eq_left (hellingerIntegral_zero_right_eq_zero_or_eq_top hα _)
+  have : IsFiniteMeasure Q := ⟨hQ.lt_top⟩
   -- A finite divergence forces the Hellinger integral to be nonzero and finite.
   obtain ⟨h0, htop⟩ : hellingerIntegral α P Q ≠ 0 ∧ hellingerIntegral α P Q ≠ ∞ := by
-    have hQ : Q univ ≠ ∞ := fun h ↦ hD <| by
-      rcases eq_or_ne α 0 with rfl | hα₀
-      · simp [renyiDiv_zero_def, h]
-      rw [renyiDiv_def_of_ne hα₀ hα, h, ENNReal.inv_top, zero_smul]
-      exact ite_eq_left (hellingerIntegral_zero_right_eq_zero_or_eq_top hα _)
-    have : IsFiniteMeasure Q := ⟨hQ.lt_top⟩
     rcases eq_or_ne α 0 with rfl | hα₀
     · refine ⟨fun h ↦ hD ?_, by simp [hQ]⟩
       rw [hellingerIntegral_zero, Measure.measure_univ_eq_zero] at h

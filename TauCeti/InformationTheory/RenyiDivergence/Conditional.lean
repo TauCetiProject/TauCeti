@@ -8,8 +8,12 @@ module
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
 import Mathlib.Probability.Kernel.CompProdEqIff
+import Mathlib.Probability.Kernel.Composition.RadonNikodym
 import TauCeti.InformationTheory.Hellinger.CompProd
+import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.RenyiDivergence.DataProcessing
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # Conditional Rényi divergence
@@ -18,12 +22,13 @@ The conditional Rényi divergence of two kernels `κ`, `η` from `X` to `Y` give
 is the divergence of the joint laws, `condRenyiDiv α κ η μ = renyiDiv α (μ ⊗ₘ κ) (μ ⊗ₘ η)`. This
 definition makes sense on arbitrary measurable spaces.
 
-It is not the average of the divergences `renyiDiv α (κ x) (η x)`. If `X` is countable or `Y` is
-countably generated, the average is taken inside the logarithm: for a probability measure `μ`,
-Markov kernels and `α > 0`, `α ≠ 1`,
+Away from order `1` it generally differs from the average of the divergences
+`renyiDiv α (κ x) (η x)`. If `X` is countable or `Y` is countably generated, the average is taken
+inside the logarithm: for a probability measure `μ`, Markov kernels and `α > 0`, `α ≠ 1`,
 `(condRenyiDiv α κ η μ).toReal = log (∫⁻ H_α(κ x, η x) dμ(x)) / (α - 1)`,
 where `H_α` is the Hellinger integral and the integral is read as a real number. Both sides are `0`
-when the divergence is `∞`.
+when the divergence is `∞`. At the order `1`, and under the same hypothesis on `X` and `Y`, the
+conditional divergence is the average of the relative entropies of the kernels.
 
 ## Main definitions
 
@@ -31,17 +36,21 @@ when the divergence is `∞`.
 
 ## Main statements
 
-* `TauCeti.condRenyiDiv_const`: for a probability measure and constant kernels with σ-finite
-  values, it is the Rényi divergence of these values.
-* `TauCeti.renyiDiv_comp_le_condRenyiDiv`: `D_α(κ ∘ₘ μ ‖ η ∘ₘ μ) ≤ condRenyiDiv α κ η μ` for a
-  finite measure and finite kernels.
+* `TauCeti.condRenyiDiv_smul`: multiplying the input measure by a constant in `(0, ∞)` does not
+  change the conditional divergence.
+* `TauCeti.condRenyiDiv_const`: for a nonzero finite input measure and constant kernels with
+  s-finite values, it is the Rényi divergence of these values.
+* `TauCeti.renyiDiv_comp_le_condRenyiDiv`: `D_α(κ ∘ₘ μ ‖ η ∘ₘ μ) ≤ condRenyiDiv α κ η μ` for an
+  s-finite measure and s-finite kernels.
 
 The remaining statements assume that `X` is countable or `Y` is countably generated.
 
-* `TauCeti.condRenyiDiv_eq_zero_iff`: for a probability measure, Markov kernels and `0 < α`, it
+* `TauCeti.condRenyiDiv_eq_zero_iff`: for a nonzero finite measure, Markov kernels and `0 < α`, it
   vanishes exactly when `κ = η` almost everywhere.
+* `TauCeti.condRenyiDiv_zero`, `TauCeti.condRenyiDiv_one`: for Markov kernels, the formulas at the
+  orders `0` and `1`, with averages over the normalized input measure.
 * `TauCeti.condRenyiDiv_eq_top_iff_ae_mutuallySingular`: for a finite measure, finite kernels and
-  `0 < α < 1`, it is infinite exactly when `κ x` and `η x` are mutually singular for almost
+  `0 ≤ α < 1`, it is infinite exactly when `κ x` and `η x` are mutually singular for almost
   every `x`.
 * `TauCeti.condRenyiDiv_eq_top_iff`: for a finite measure, finite kernels and `α ≠ 0, 1`, it is
   infinite exactly when `∫⁻ H_α(κ x, η x) dμ` is `0` or `∞`.
@@ -64,7 +73,7 @@ Degenne and Lorenzo Luccioli, declarations `condRenyiDiv`, `renyiDiv_comp_left_l
 
 public section
 
-open MeasureTheory ProbabilityTheory
+open InformationTheory MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
 namespace TauCeti
@@ -74,7 +83,9 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X}
 
 /-- The conditional Rényi divergence of order `α` of the kernels `κ` and `η` given `μ`: the Rényi
 divergence `D_α(μ ⊗ₘ κ ‖ μ ⊗ₘ η)` of the joint laws. It is meant for a probability measure `μ` and
-Markov kernels. It is not the average over `μ` of `D_α(κ x ‖ η x)`; see `toReal_condRenyiDiv`. -/
+Markov kernels. Away from order `1` it generally differs from the average over `μ` of
+`D_α(κ x ‖ η x)`; see `toReal_condRenyiDiv`. At the order `1` it is that average, if `X` is
+countable or `Y` is countably generated; see `condRenyiDiv_one`. -/
 noncomputable def condRenyiDiv (α : ℝ) (κ η : Kernel X Y) (μ : Measure X) : ℝ≥0∞ :=
   renyiDiv α (μ ⊗ₘ κ) (μ ⊗ₘ η)
 
@@ -90,31 +101,46 @@ theorem condRenyiDiv_congr [IsSFiniteKernel κ] [IsSFiniteKernel κ'] [IsSFinite
     condRenyiDiv α κ η μ = condRenyiDiv α κ' η' μ := by
   rw [condRenyiDiv_def, condRenyiDiv_def, Measure.compProd_congr hκ, Measure.compProd_congr hη]
 
-/-- The conditional Rényi divergence of a Markov kernel from itself given a probability measure is
-`0`, for every order. -/
+/-- The conditional Rényi divergence does not change when the input measure is multiplied by a
+constant in `(0, ∞)`. -/
+theorem condRenyiDiv_smul (α : ℝ) (κ η : Kernel X Y) (μ : Measure X) {c : ℝ≥0∞} (hc₀ : c ≠ 0)
+    (hc : c ≠ ∞) : condRenyiDiv α κ η (c • μ) = condRenyiDiv α κ η μ := by
+  rw [condRenyiDiv_def, condRenyiDiv_def, Measure.compProd_smul_left', Measure.compProd_smul_left',
+    renyiDiv_smul_smul α _ _ hc₀ hc hc₀ hc]
+
+/-- The conditional Rényi divergence of a Markov kernel from itself given a nonzero finite measure
+is `0`, for every order. -/
 @[simp]
 theorem condRenyiDiv_self (α : ℝ) (κ : Kernel X Y) [IsMarkovKernel κ] (μ : Measure X)
-    [IsProbabilityMeasure μ] : condRenyiDiv α κ κ μ = 0 := by
+    [IsFiniteMeasure μ] [NeZero μ] : condRenyiDiv α κ κ μ = 0 := by
+  have : NeZero (μ ⊗ₘ κ) := ⟨by
+    rw [← Measure.measure_univ_ne_zero, Measure.compProd_apply_univ]
+    exact NeZero.ne _⟩
   rw [condRenyiDiv_def, renyiDiv_self]
 
-/-- The conditional Rényi divergence of constant kernels given a probability measure is the Rényi
-divergence of their values, for σ-finite values and every order. -/
+/-- The conditional Rényi divergence of constant kernels given a nonzero finite measure is the Rényi
+divergence of their values, for s-finite values and every order. -/
 @[simp]
-theorem condRenyiDiv_const (α : ℝ) (P Q : Measure Y) [SigmaFinite P] [SigmaFinite Q]
-    (μ : Measure X) [IsProbabilityMeasure μ] :
+theorem condRenyiDiv_const (α : ℝ) (P Q : Measure Y) [SFinite P] [SFinite Q]
+    (μ : Measure X) [IsFiniteMeasure μ] [NeZero μ] :
     condRenyiDiv α (Kernel.const X P) (Kernel.const X Q) μ = renyiDiv α P Q := by
-  have hswap (R : Measure Y) [SigmaFinite R] :
-      μ ⊗ₘ Kernel.const X R = (R.prod μ).map MeasurableEquiv.prodComm := by
+  -- Reduce to a probability measure `ν`.
+  obtain ⟨c, hc₀, hc, h⟩ := μ.exists_inv_measure_univ_smul_eq_smul
+  have : IsProbabilityMeasure (c • μ) := h ▸ inferInstance
+  rw [← condRenyiDiv_smul α _ _ μ hc₀ hc]
+  generalize c • μ = ν at this ⊢
+  have hswap (R : Measure Y) [SFinite R] :
+      ν ⊗ₘ Kernel.const X R = (R.prod ν).map MeasurableEquiv.prodComm := by
     rw [Measure.compProd_const]
     exact Measure.prod_swap.symm
   rw [condRenyiDiv_def, hswap P, hswap Q,
     MeasurableEquiv.prodComm.measurableEmbedding.renyiDiv_map, ← Measure.compProd_const,
     ← Measure.compProd_const, renyiDiv_compProd_left]
 
-/-- The Rényi divergence of the output measures of two finite kernels with the same finite input
+/-- The Rényi divergence of the output measures of two s-finite kernels with the same s-finite input
 measure is at most their conditional Rényi divergence, for every order. -/
-theorem renyiDiv_comp_le_condRenyiDiv (α : ℝ) (κ η : Kernel X Y) [IsFiniteKernel κ]
-    [IsFiniteKernel η] (μ : Measure X) [IsFiniteMeasure μ] :
+theorem renyiDiv_comp_le_condRenyiDiv (α : ℝ) (κ η : Kernel X Y) [IsSFiniteKernel κ]
+    [IsSFiniteKernel η] (μ : Measure X) [SFinite μ] :
     renyiDiv α (κ ∘ₘ μ) (η ∘ₘ μ) ≤ condRenyiDiv α κ η μ := by
   rw [condRenyiDiv_def, ← Measure.snd_compProd, ← Measure.snd_compProd]
   exact renyiDiv_map_le α _ _ measurable_snd.aemeasurable measurable_snd.aemeasurable
@@ -123,24 +149,61 @@ section CountableOrCountablyGenerated
 
 variable [MeasurableSpace.CountableOrCountablyGenerated X Y]
 
-/-- Positivity of the conditional Rényi divergence: for a probability measure `μ`, Markov kernels
-and an order `α > 0`, it is `0` exactly when `κ x = η x` for `μ`-almost
-every `x`. -/
-theorem condRenyiDiv_eq_zero_iff [IsProbabilityMeasure μ] [IsMarkovKernel κ] [IsMarkovKernel η]
-    (hα : 0 < α) : condRenyiDiv α κ η μ = 0 ↔ κ =ᵐ[μ] η := by
-  rw [condRenyiDiv_def, renyiDiv_eq_zero_iff hα, Kernel.compProd_eq_iff]
+/-- Positivity of the conditional Rényi divergence: if `X` is countable or `Y` is countably
+generated, then for a nonzero finite measure `μ`, Markov kernels and an order `α > 0`, it is `0`
+exactly when `κ x = η x` for `μ`-almost every `x`. -/
+theorem condRenyiDiv_eq_zero_iff [IsFiniteMeasure μ] [NeZero μ] [IsMarkovKernel κ]
+    [IsMarkovKernel η] (hα : 0 < α) : condRenyiDiv α κ η μ = 0 ↔ κ =ᵐ[μ] η := by
+  rw [condRenyiDiv_def, ← renyiDiv_inv_measure_univ_smul, Measure.inv_measure_univ_smul_compProd,
+    Measure.inv_measure_univ_smul_compProd, renyiDiv_eq_zero_iff hα, Kernel.compProd_eq_iff,
+    Measure.ae_ennreal_smul_measure_eq (ENNReal.inv_ne_zero.mpr (measure_ne_top μ univ))]
 
-/-- For a finite measure `μ`, finite kernels and `0 < α < 1`, the conditional Rényi divergence is
-infinite exactly when `κ x` and `η x` are mutually singular for `μ`-almost every `x`. -/
+/-- The conditional Rényi divergence of order `0`: if `X` is countable or `Y` is countably
+generated, then for Markov kernels it is minus the logarithm of the average, over the normalization
+of `μ`, of the mass that `η x` gives to the set where `d(κ x)/d(η x)` is positive. -/
+theorem condRenyiDiv_zero [IsMarkovKernel κ] [IsMarkovKernel η] :
+    condRenyiDiv 0 κ η μ =
+      (-ENNReal.log (∫⁻ x, η x {y | 0 < (κ x).rnDeriv (η x) y} ∂((μ univ)⁻¹ • μ))).toENNReal := by
+  rw [condRenyiDiv_def, renyiDiv_zero_def, Measure.inv_measure_univ_smul_compProd]
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · -- The normalization of an infinite measure is `0`.
+    have htop : μ univ = ∞ := by_contra fun h ↦ hμ ⟨Ne.lt_top h⟩
+    simp [htop]
+  have hρ : (μ univ)⁻¹ • μ ≪ μ := Measure.smul_absolutelyContinuous
+  -- The density of the joint laws is the density of the kernels.
+  have hae : {z | 0 < (μ ⊗ₘ κ).rnDeriv (μ ⊗ₘ η) z} =ᵐ[((μ univ)⁻¹ • μ) ⊗ₘ η]
+      {z | 0 < κ.rnDeriv η z.1 z.2} := by
+    refine (hρ.compProd_left η).ae_le (Filter.eventuallyEqSet_iff.mpr ?_)
+    filter_upwards [rnDeriv_measure_compProd_right μ κ η] with z hz
+    simp only [hz]
+  rw [measure_congr hae, Measure.compProd_apply
+    (measurableSet_lt measurable_const (Kernel.measurable_rnDeriv κ η))]
+  congr 3
+  refine lintegral_congr fun x ↦ measure_congr (Filter.eventuallyEqSet_iff.mpr ?_)
+  filter_upwards [Kernel.rnDeriv_eq_rnDeriv_measure (κ := κ) (η := η) (a := x)] with y hy
+  simp only [mem_ofPred_eq, mem_preimage, hy]
+
+/-- The conditional Rényi divergence of order `1`: if `X` is countable or `Y` is countably
+generated, then for Markov kernels it is the average, over the normalization of `μ`, of the relative
+entropies of the kernels. -/
+theorem condRenyiDiv_one [IsMarkovKernel κ] [IsMarkovKernel η] :
+    condRenyiDiv 1 κ η μ = ∫⁻ x, klDiv (κ x) (η x) ∂((μ univ)⁻¹ • μ) := by
+  rw [condRenyiDiv_def, renyiDiv_one_def, Measure.inv_measure_univ_smul_compProd,
+    Measure.inv_measure_univ_smul_compProd, klDiv_compProd_eq_add_lintegral, klDiv_self, zero_add]
+
+/-- If `X` is countable or `Y` is countably generated, then for a finite measure `μ`, finite kernels
+and `0 ≤ α < 1`, the conditional Rényi divergence is infinite exactly when `κ x` and `η x` are
+mutually singular for `μ`-almost every `x`. -/
 theorem condRenyiDiv_eq_top_iff_ae_mutuallySingular [IsFiniteMeasure μ] [IsFiniteKernel κ]
-    [IsFiniteKernel η] (hα0 : 0 < α) (hα1 : α < 1) :
+    [IsFiniteKernel η] (hα0 : 0 ≤ α) (hα1 : α < 1) :
     condRenyiDiv α κ η μ = ∞ ↔ ∀ᵐ x ∂μ, κ x ⟂ₘ η x := by
-  rw [condRenyiDiv_def, renyiDiv_eq_top_iff_mutuallySingular hα0.le hα1,
+  rw [condRenyiDiv_def, renyiDiv_eq_top_iff_mutuallySingular hα0 hα1,
     Measure.mutuallySingular_compProd_right_iff]
 
-/-- For a finite measure `μ`, finite kernels and an order `α ≠ 0, 1`, the conditional Rényi
-divergence is infinite exactly when the integral over `μ` of the Hellinger integrals of `κ x` and
-`η x` is `0` or `∞`. -/
+/-- If `X` is countable or `Y` is countably generated, then for a finite measure `μ`, finite kernels
+and an order `α ≠ 0, 1`, the conditional Rényi divergence is infinite exactly when the integral
+over `μ` of the Hellinger integrals of `κ x` and `η x` is `0` or `∞`. -/
 theorem condRenyiDiv_eq_top_iff [IsFiniteMeasure μ] [IsFiniteKernel κ] [IsFiniteKernel η]
     (hα₀ : α ≠ 0) (hα₁ : α ≠ 1) :
     condRenyiDiv α κ η μ = ∞ ↔
@@ -148,10 +211,10 @@ theorem condRenyiDiv_eq_top_iff [IsFiniteMeasure μ] [IsFiniteKernel κ] [IsFini
         ∫⁻ x, hellingerIntegral α (κ x) (η x) ∂μ = ∞ := by
   rw [condRenyiDiv_def, renyiDiv_eq_top_iff hα₀ hα₁, hellingerIntegral_compProd_right]
 
-/-- For a probability measure `μ`, Markov kernels and `α > 0`, `α ≠ 1`, the conditional Rényi
-divergence,
-read as a real number, is `log (∫⁻ H_α(κ x, η x) dμ(x)) / (α - 1)`: the Hellinger integrals are
-averaged inside the logarithm. When the divergence is `∞` both sides are `0`. -/
+/-- If `X` is countable or `Y` is countably generated, then for a probability measure `μ`, Markov
+kernels and `α > 0`, `α ≠ 1`, the conditional Rényi divergence, read as a real number, is
+`log (∫⁻ H_α(κ x, η x) dμ(x)) / (α - 1)`: the Hellinger integrals are averaged inside the logarithm.
+When the divergence is `∞` both sides are `0`. -/
 theorem toReal_condRenyiDiv [IsProbabilityMeasure μ] [IsMarkovKernel κ] [IsMarkovKernel η]
     (hα₀ : 0 < α) (hα₁ : α ≠ 1) :
     (condRenyiDiv α κ η μ).toReal =

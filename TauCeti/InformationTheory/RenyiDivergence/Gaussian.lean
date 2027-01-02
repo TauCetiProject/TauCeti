@@ -99,7 +99,7 @@ theorem renyiMeasure_gaussianReal {α : ℝ} (hα : 0 ≤ α) (m₀ m₁ : ℝ) 
     · have hac := (gaussianReal_absolutelyContinuous m₁ hv).trans
         (gaussianReal_absolutelyContinuous' m₀ hv)
       simp [renyiMeasureExponent_zero_of_absolutelyContinuous hac]
-    · rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv hα0.ne', renyiDiv_gaussianReal α m₀ m₁ hv,
+    · rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv, renyiDiv_gaussianReal α m₀ m₁ hv,
         ENNReal.toReal_ofReal (by positivity)]
   rw [renyiMeasure_eq_withDensity (gaussianReal_absolutelyContinuous m₀ hv)
     (gaussianReal_absolutelyContinuous m₁ hv), hR,
