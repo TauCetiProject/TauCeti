@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Product
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.RightDual
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Augmentation
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Bottom
 
 /-!
@@ -106,13 +107,14 @@ theorem liftGenerators_eq_rightPieceMap (φ : D p) :
 
 /-- At stage zero the lifted map evaluates the functional in head coordinates. -/
 @[simp] theorem liftGenerators_zero (p : ℕ) (φ : generatorDual G h p) :
-    liftGenerators G h p 0 φ = (baseGenerator G h.piece_eq_bot_of_neg).toLinearMap.comp φ := by
+    liftGenerators G h p 0 φ =
+      (gradeZeroEquivHeadPiece G h.piece_eq_bot_of_neg).toLinearMap.comp φ := by
   refine LinearMap.ext fun w => Subtype.ext ?_
   have hv := liftGenerators_val G h p 0 φ w
   rw [liftRepresentative_zero] at hv
   -- At stage zero the generator space is the degree-zero piece of the head.
   exact (hv.trans (representativeEquiv_apply_val G h p φ w)).trans
-    (baseGenerator_val G h.piece_eq_bot_of_neg (φ w)).symm
+    (gradeZeroEquivHeadPiece_val G h.piece_eq_bot_of_neg (φ w)).symm
 
 local notation "F" => shiftFunctor (𝒜 := G.opposite.piece) (p : ℤ)
 

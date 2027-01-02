@@ -60,6 +60,21 @@ theorem quadraticStrand_succ_succ (D : Coefficient k S₀) (n : ℕ) :
       Submodule.map₂ (BalancedTensorProduct.mk k S₀) (quadraticStrand G D (n + 1)) ⊤ ⊓
         (lastFace G (word G D n).space).ker := (rfl)
 
+private abbrev quadraticStrandTensorLetter (D : Coefficient k S₀) (n : ℕ) :
+    Submodule k (BalancedTensorProduct k S₀ (word G D (n + 1)).space V) :=
+  Submodule.map₂ (BalancedTensorProduct.mk k S₀) (quadraticStrand G D (n + 1)) ⊤
+
+private theorem mem_quadraticStrand_succ_succ (D : Coefficient k S₀) (n : ℕ)
+    (x : (word G D (n + 2)).space) :
+    x ∈ quadraticStrand G D (n + 2) ↔
+      x ∈ quadraticStrandTensorLetter G D n ∧ lastFace G (word G D n).space x = 0 := by
+  rw [quadraticStrand_succ_succ]
+  -- Fix the tensor submodules explicitly because x belongs to the bundled word carrier.
+  have hker := LinearMap.mem_ker (f := lastFace G (word G D n).space) (y := x)
+  exact (Submodule.mem_inf (p := quadraticStrandTensorLetter G D n)
+    (q := (lastFace G (word G D n).space).ker) (x := x)).trans
+      (and_congr Iff.rfl hker)
+
 /-- Acting on the final letter preserves every quadratic constraint. -/
 theorem smul_mem_quadraticStrand (D : Coefficient k S₀) (n : ℕ) (s : S₀ᵐᵒᵖ)
     {x : (word G D n).space}
@@ -67,13 +82,8 @@ theorem smul_mem_quadraticStrand (D : Coefficient k S₀) (n : ℕ) (s : S₀ᵐ
   rcases n with _ | _ | n
   · simp
   · simp
-  · let P : Submodule k (BalancedTensorProduct k S₀ (word G D (n + 1)).space V) :=
-      Submodule.map₂ (BalancedTensorProduct.mk k S₀) (quadraticStrand G D (n + 1)) ⊤
-    rw [quadraticStrand_succ_succ] at hx ⊢
-    -- Expose both conditions on the balanced tensor. Rewriting membership alone cannot
-    -- identify the module instances on the recursive word and its tensor presentation.
-    change x ∈ P ∧ lastFace G (word G D n).space x = 0 at hx
-    change s • x ∈ P ∧ lastFace G (word G D n).space (s • x) = 0
+  · let P := quadraticStrandTensorLetter G D n
+    rw [mem_quadraticStrand_succ_succ] at hx ⊢
     refine ⟨?_, ?_⟩
     · have hP : P ≤ P.comap (DistribSMul.toLinearMap k _ s) := by
         refine Submodule.map₂_le.2 fun w hw v _ => ?_
@@ -106,20 +116,15 @@ theorem wordMap_mem_rightStrand {B D : Coefficient k S₀} (a : B.space →ₗ[S
     cases n with
     | zero => simp
     | succ n =>
-      let P (C : Coefficient k S₀) :
-          Submodule k (BalancedTensorProduct k S₀ (word G C (n + 1)).space V) :=
-        Submodule.map₂ (BalancedTensorProduct.mk k S₀) (quadraticStrand G C (n + 1)) ⊤
-      rw [mem_rightStrand, quadraticStrand_succ_succ] at hx ⊢
-      -- Use the tensor presentation of the recursive word to expose the two constraints.
-      change x ∈ P B ∧ lastFace G (word G B n).space x = 0 at hx
-      change wordMap G a (n + 2) x ∈ P D ∧
-        lastFace G (word G D n).space (wordMap G a (n + 2) x) = 0
+      let P (C : Coefficient k S₀) := quadraticStrandTensorLetter G C n
+      rw [mem_rightStrand, mem_quadraticStrand_succ_succ] at hx ⊢
       rw [wordMap_succ]
       refine ⟨?_, ?_⟩
       · have hP : P B ≤ (P D).comap (rTensor k V (wordMap G a (n + 1))) := by
           refine Submodule.map₂_le.2 fun w hw v _ => ?_
           rw [Submodule.mem_comap, mk_apply, rTensor_tmul, ← mk_apply]
-          exact Submodule.apply_mem_map₂ _ (ih hw) Submodule.mem_top
+          have hmem := ih ((mem_rightStrand G B (n + 1) w).mpr hw)
+          exact Submodule.apply_mem_map₂ _ ((mem_rightStrand G D _ _).mp hmem) Submodule.mem_top
         exact hP hx.1
       · rw [wordMap_succ_eq]
         exact (lastFace_natural G (wordMap G a n) x).trans

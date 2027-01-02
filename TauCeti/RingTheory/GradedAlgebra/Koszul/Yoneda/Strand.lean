@@ -57,7 +57,7 @@ private theorem wordInclusion_one_surjective : Function.Surjective (wordInclusio
   intro z
   have hz' : z ∈ (lastLetter G h 0).range := by
     rw [range_lastLetter]
-    exact (ker_strandAction_head G (t := 1) zero_lt_one).ge Submodule.mem_top
+    exact (ker_strandAction_head_eq_top G (t := 1) zero_lt_one).ge Submodule.mem_top
   obtain ⟨w, hw⟩ := hz'
   exact ⟨w, (wordInclusion_one G h w).trans hw⟩
 
@@ -131,7 +131,7 @@ def generatorsEquivStrand : (T n).generators G ≃ₗ[S₀ᵐᵒᵖ] rightStrand
 
 /-- On the tower the intrinsic first-kernel coordinate is precisely the strand equivalence
 followed by absorption of the head coefficient. -/
-theorem oneGeneratorEquivLetter_eq_generatorsEquivStrand :
+theorem oneGeneratorEquivLetter_eq_generatorsEquivStrand_trans :
     oneGeneratorEquivLetter G h.piece_eq_bot_of_neg =
       (generatorsEquivStrand G h 1).trans
         ((LinearEquiv.ofTop _ (by ext x; simp)).trans

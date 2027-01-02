@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Kernel
+public import TauCeti.Algebra.Homology.ShortComplex.Comparison
 
 /-!
 # Lifting a graded map between induced presentations
@@ -94,16 +95,17 @@ theorem liftCover_restrictScalars :
 /-- Restricting the lifted map to kernels gives a comparison of presentations. -/
 def liftDiagram : presentation G N d ⟶ (presentation G M e).map F := by
   let hK := KernelFork.mapIsLimit _ (kernelIsLimit (cover G M e)) F
-  let l := KernelFork.IsLimit.lift' hK (kernelι (cover G N d) ≫ liftCover G d e p he f)
-    (by rw [Category.assoc, liftCover_comm, ← Category.assoc, kernelι_comp, zero_comp])
-  exact ShortComplex.homMk l.val (liftCover G d e p he f) f l.prop (liftCover_comm G d e p he f)
+  exact ((presentation G M e).map F).homOfIsLimitKernelFork hK (liftCover G d e p he f) f
+    (liftCover_comm G d e p he f)
 
 /-- The middle component is the lift on the induced modules. -/
 @[simp] theorem liftDiagram_τ₂ :
-    (liftDiagram G d e p he f).τ₂ = liftCover G d e p he f := (rfl)
+    (liftDiagram G d e p he f).τ₂ = liftCover G d e p he f := by
+  erw [liftDiagram, ShortComplex.homOfIsLimitKernelFork_τ₂]
 
 /-- The last component is the original graded map. -/
-@[simp] theorem liftDiagram_τ₃ : (liftDiagram G d e p he f).τ₃ = f := (rfl)
+@[simp] theorem liftDiagram_τ₃ : (liftDiagram G d e p he f).τ₃ = f := by
+  erw [liftDiagram, ShortComplex.homOfIsLimitKernelFork_τ₃]
 
 /-- The first component acts on syzygies by the same lift on underlying tensors. -/
 @[simp↓] theorem liftDiagram_τ₁_hom_val (x : kernelObj (cover G N d)) :

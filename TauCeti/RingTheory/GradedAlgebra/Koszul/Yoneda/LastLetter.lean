@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Tower
-public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Kernel
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Augmentation
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.LastFace
 
 /-!
@@ -53,6 +53,13 @@ def lastLetter : (T (n + 1)).generators G →ₗ[S₀ᵐᵒᵖ] BalancedTensorPr
 /-- The last-letter coordinate is the tensor in the kernel of the homogeneous action. -/
 theorem lastLetter_apply (w : (T (n + 1)).generators G) :
     lastLetter G h n w = ((kernelStrandEquiv G (T n).obj n 1).symm w).val := (rfl)
+
+/-- The first syzygy on a letter splits into the regular unit and that letter. -/
+@[simp] theorem lastLetter_oneGeneratorEquivLetter_symm (v : V) :
+    lastLetter G h 0 ((oneGeneratorEquivLetter G h.piece_eq_bot_of_neg).symm v) =
+      tmul k S₀ (gradeZeroEquivHeadPiece G h.piece_eq_bot_of_neg 1) v := by
+  exact (lastLetter_apply G h 0 ((oneGeneratorEquivLetter G h.piece_eq_bot_of_neg).symm v)).trans
+    (kernelStrandEquiv_symm_oneGeneratorEquivLetter_symm G h.piece_eq_bot_of_neg v)
 
 /-- The last-letter map retains the underlying element of the induced module. -/
 @[simp] theorem inclusion_lastLetter (w : (T (n + 1)).generators G) :

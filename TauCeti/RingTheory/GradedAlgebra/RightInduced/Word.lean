@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.LinearMap
 
 /-!
 # Tensor words with an initial coefficient
@@ -68,7 +69,7 @@ abbrev snocLetter (B : Coefficient k S₀) : Coefficient k S₀ :=
 
 /-- Appending two blocks of letters gives the word of their total length. -/
 theorem word_add (B : Coefficient k S₀) (p q : ℕ) :
-    word G (word G B p) q = word G B (p + q) := by
+    word G B (p + q) = word G (word G B p) q := by
   induction q with
   | zero => rfl
   | succ q ih => exact congrArg (snocLetter G) ih
@@ -104,6 +105,7 @@ theorem wordMap_succ (q : ℕ) (z : (word G B (q + 1)).space) :
     wordMap G a (q + 1) z = rTensor k V (wordMap G a q) z :=
   rTensorRight_apply k V S₀ᵐᵒᵖ (wordMap G a q) z
 
+/-- On a pure tensor, the map acts on the preceding word and leaves the appended letter fixed. -/
 @[simp] theorem wordMap_tmul (q : ℕ) (w : (word G B q).space) (v : V) :
     wordMap G a (q + 1) (tmul k S₀ w v) = tmul k S₀ (wordMap G a q w) v := by
   exact (wordMap_succ G a q (tmul k S₀ w v)).trans (rTensor_tmul (wordMap G a q) w v)
@@ -133,29 +135,16 @@ theorem wordMap_comp {E : Coefficient k S₀} (b : D.space →ₗ[S₀ᵐᵒᵖ]
     exact LinearMap.congr_fun (rTensor_comp (k := k) (N := V) (wordMap G a q) (wordMap G b q)) w
 
 /-- Dependence on the coefficient map is linear over the ground ring. -/
-def wordMapₗ (q : ℕ) :
-    (B.space →ₗ[S₀ᵐᵒᵖ] D.space) →ₗ[k] (word G B q).space →ₗ[S₀ᵐᵒᵖ] (word G D q).space where
-  toFun f := wordMap G f q
-  map_add' f g := by
-    induction q with
-    | zero => rfl
-    | succ q ih =>
-      apply LinearMap.restrictScalars_injective k
-      refine BalancedTensorProduct.hom_ext (M := (word G B q).space) (N := V) fun x v => ?_
-      -- The recursive word at successor length is the displayed balanced tensor product.
-      refine (wordMap_tmul G (B := B) (D := D) (f + g) q x v).trans ?_
-      rw [ih, LinearMap.add_apply, add_tmul]
-      exact congrArg₂ (· + ·) (wordMap_tmul G f q x v).symm (wordMap_tmul G g q x v).symm
-  map_smul' c f := by
-    induction q with
-    | zero => rfl
-    | succ q ih =>
-      apply LinearMap.restrictScalars_injective k
-      refine BalancedTensorProduct.hom_ext (M := (word G B q).space) (N := V) fun x v => ?_
-      refine (wordMap_tmul G (B := B) (D := D) (c • f) q x v).trans ?_
-      rw [ih, RingHom.id_apply, LinearMap.smul_apply, smul_tmul]
-      exact congrArg (c • ·) (wordMap_tmul G f q x v).symm
+def wordMapₗ : (q : ℕ) →
+    (B.space →ₗ[S₀ᵐᵒᵖ] D.space) →ₗ[k] (word G B q).space →ₗ[S₀ᵐᵒᵖ] (word G D q).space
+  | 0 => LinearMap.id
+  | q + 1 => (rTensorRightₗ k V S₀ᵐᵒᵖ).comp (wordMapₗ q)
 
-@[simp] theorem wordMapₗ_apply (q : ℕ) : wordMapₗ G q a = wordMap G a q := (rfl)
+@[simp] theorem wordMapₗ_apply (q : ℕ) : wordMapₗ G q a = wordMap G a q := by
+  induction q with
+  | zero => rfl
+  | succ q ih =>
+    refine (rTensorRightₗ_apply k V S₀ᵐᵒᵖ (wordMapₗ G q a)).trans ?_
+    exact (congrArg (rTensorRight k V S₀ᵐᵒᵖ) ih).trans (wordMap_succ_eq G a q).symm
 
 end TauCeti.InternalGrading.RightInduced

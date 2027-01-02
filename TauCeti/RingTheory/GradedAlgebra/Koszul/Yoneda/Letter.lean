@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Functional
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.RightDual
+public import TauCeti.Algebra.Homology.ShortComplex.Comparison
 
 /-!
 # Dual letters in the right Koszul tower
@@ -43,7 +45,8 @@ local notation "U" => presentation G H 0
 
 private theorem comparison_unit (hn : ∀ i < 0, G.piece i = ⊥)
     (l : R ⟶ U) (hl : l.τ₃ = 𝟙 H) :
-    l.τ₂.hom (⟨1, by simp⟩ : (R).X₂) = tmul k S₀ (baseGenerator G hn 1) (1 : A) := by
+    l.τ₂.hom (⟨1, by simp⟩ : (R).X₂) =
+      tmul k S₀ (gradeZeroEquivHeadPiece G hn 1) (1 : A) := by
   let x : (R).X₂ := ⟨1, by simp⟩
   have hx : x ∈ (R).X₂.grading.piece 0 :=
     (mem_ofIdeal_piece_iff (Ideal.isHomogeneous_span_singleton G.opposite.piece
@@ -53,7 +56,7 @@ private theorem comparison_unit (hn : ∀ i < 0, G.piece i = ⊥)
   rw [hl, Category.comp_id] at he
   have hπ := congrArg (fun f : (R).X₂ ⟶ H => f.hom x) he
   rw [GradedModuleCat.hom_comp, LinearMap.comp_apply] at hπ
-  rw [cover_tmul, op_one, one_smul, baseGenerator_val, rightHeadCoordinate_apply]
+  rw [cover_tmul, op_one, one_smul, gradeZeroEquivHeadPiece_val, rightHeadCoordinate_apply]
   exact hπ.trans (LinearMap.congr_fun
     (gradedPositiveMulQuotientπ_hom (SetLike.one_mem_graded G.opposite.piece)) x)
 
@@ -125,17 +128,16 @@ theorem dualEquivExt_one [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
     let _ : Epi (cover G H 0) := hs.epi_g
     let a := Projective.factorThru (R).g (cover G H 0)
     have ha : a ≫ (U).g = (R).g := Projective.factorThru_comp _ _
-    have hb : ((R).f ≫ a) ≫ (U).g = 0 := by rw [Category.assoc, ha, (R).zero]
-    let _ : Mono (U).f := hs.mono_f
-    exact ⟨ShortComplex.homMk (hs.exact.lift _ hb) a (𝟙 H) (hs.exact.lift_f _ hb)
-      (by rw [ha, Category.comp_id]), rfl⟩
+    refine ⟨(U).homOfIsLimitKernelFork hs.fIsKernel a (𝟙 H) ?_, ?_⟩
+    · rw [ha, Category.comp_id]
+    · rw [ShortComplex.homOfIsLimitKernelFork_τ₃]
   have he := G.rightHeadSequence_shortExact.mk₀_τ₃_comp_extClass_comp hs l (add_zero 1)
     (Ext.mk₀ f)
   rw [hl, Ext.mk₀_id_comp, Ext.mk₀_comp_mk₀] at he
   rw [comparison_representative G hn l hl ψ f (representative_one_apply G h ψ)] at he
   refine (dualEquivExt_apply G h 1 (ψ.comp (oneGeneratorEquivLetter G hn).toLinearMap)).trans ?_
-  -- The first chain is the head followed by its induced presentation.
-  refine (ProjectivePresentationChain.boundary_snoc_nil hs ((T 0).projective_induced G) f).trans ?_
+  rw [tower_chain_succ G h 0, tower_chain_zero]
+  refine (hs.boundary_snoc_nil ((T 0).projective_induced G) f).trans ?_
   rw [G.degreeOneRightDualEquivExt_apply, rightAugmentationBoundary, homBoundary_apply]
   exact he
 

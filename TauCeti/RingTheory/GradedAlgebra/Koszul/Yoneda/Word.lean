@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.LastLetter
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.RightDual
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Word
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Range
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
@@ -14,8 +13,10 @@ import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 /-!
 # Word coordinates for right Koszul syzygies
 
-Successive last-letter maps embed each syzygy generator in a tensor word. A partial
-decomposition retains the generators of an earlier syzygy as the initial coefficient.
+Successive last-letter maps embed syzygy generators in full tensor words. This inclusion
+identifies the generators with the quadratic strands in `Koszul.Yoneda.Strand`. The partial
+decomposition `splitPrefix` retains an earlier syzygy generator as the initial coefficient,
+so that a lifted Yoneda representative can evaluate the prefix and keep the suffix intact.
 
 Adapted from the unpublished KoszulInducedWords and KoszulInducedPrefix by
 The Tau Ceti contributors.
@@ -144,7 +145,8 @@ theorem wordInclusion_injective (n : ℕ) : Function.Injective (wordInclusion G 
 /-- Expanding the prefix in its own letters gives the full word. The transport identifies
 the iterated word with a single word of length `p + q`. -/
 theorem wordMap_splitPrefix (p q : ℕ) (x : (T (p + q)).generators G) :
-    LinearEquiv.cast (R := S₀ᵐᵒᵖ) (M := fun C : Coefficient k S₀ => C.space) (word_add G B₀ p q)
+    LinearEquiv.cast (R := S₀ᵐᵒᵖ) (M := fun C : Coefficient k S₀ => C.space)
+      (word_add G B₀ p q).symm
       (wordMap G (B := Stage.coefficient G (T p)) (D := word G B₀ p) (wordInclusion G h p) q
         (splitPrefix G h p q x)) = wordInclusion G h (p + q) x := by
   induction q with
@@ -155,13 +157,13 @@ theorem wordMap_splitPrefix (p q : ℕ) (x : (T (p + q)).generators G) :
   | succ q ih =>
     let f := wordMap G (B := Stage.coefficient G (T p)) (D := word G B₀ p) (wordInclusion G h p) q
     let e := (LinearEquiv.cast (R := S₀ᵐᵒᵖ) (M := fun C : Coefficient k S₀ => C.space)
-      (word_add G B₀ p q)).toLinearMap
+      (word_add G B₀ p q).symm).toLinearMap
     have hc : e.comp (f.comp (splitPrefix G h p q)) = wordInclusion G h (p + q) :=
       LinearMap.ext ih
     rw [wordMap_succ, splitPrefix_succ]
     -- Apply the successor formula at the definitionally equal index (p + q) + 1.
     refine Eq.trans ?_ (wordInclusion_succ G h (p + q) x).symm
-    refine (cast_snocLetter G (word_add G B₀ p q) _).trans ?_
+    refine (cast_snocLetter G (word_add G B₀ p q).symm _).trans ?_
     have ht := congrArg (rTensor k V (A := S₀) (M := (T (p + q)).generators G)
       (M' := (word G B₀ (p + q)).space)) hc
     rw [rTensor_comp, rTensor_comp] at ht
@@ -180,12 +182,5 @@ theorem oneWordEquivLetter_wordInclusion_one (x : (T 1).generators G) :
   exact (congrArg (oneWordEquivLetter G h.piece_eq_bot_of_neg)
     ((wordInclusion_one G h x).trans (lastLetter_apply G h 0 x))).trans
       (oneGeneratorEquivLetter_apply G h.piece_eq_bot_of_neg x).symm
-
-/-- The first syzygy on a letter splits into the regular unit and that letter. -/
-@[simp] theorem lastLetter_oneGeneratorEquivLetter_symm (v : V) :
-    lastLetter G h 0 ((oneGeneratorEquivLetter G h.piece_eq_bot_of_neg).symm v) =
-      tmul k S₀ (baseGenerator G h.piece_eq_bot_of_neg 1) v := by
-  exact (lastLetter_apply G h 0 ((oneGeneratorEquivLetter G h.piece_eq_bot_of_neg).symm v)).trans
-    (kernelStrandEquiv_symm_oneGeneratorEquivLetter_symm G h.piece_eq_bot_of_neg v)
 
 end TauCeti.InternalGrading.RightInduced
