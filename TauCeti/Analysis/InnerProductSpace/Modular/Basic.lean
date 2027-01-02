@@ -45,6 +45,23 @@ public theorem regularizedMultiplier_apply (t : ℝ) (z : ℂ) :
   rw [regularizedMultiplier_apply, norm_mul, Complex.norm_exp]
   simp
 
+/-- Reflecting the spectral parameter about `1 / 2` reverses time. -/
+@[simp] public theorem regularizedMultiplier_one_sub (t : ℝ) (z : ℂ) :
+    regularizedMultiplier t (1 - z) = regularizedMultiplier (-t) z := by
+  rw [regularizedMultiplier_apply, regularizedMultiplier_apply, sub_sub_cancel, ← inv_div,
+    norm_inv, Real.log_inv]
+  push_cast
+  ring_nf
+
+/-- Complex conjugation of the regularized multiplier reverses time and conjugates the
+spectral parameter. -/
+@[simp] public theorem star_regularizedMultiplier (t : ℝ) (z : ℂ) :
+    star (regularizedMultiplier t z) = regularizedMultiplier (-t) (star z) := by
+  have hn : ‖(1 - star z) / star z‖ = ‖(1 - z) / z‖ := by
+    simpa using Complex.norm_conj ((1 - z) / z)
+  simp only [regularizedMultiplier_apply, hn]
+  simp [← Complex.exp_conj]
+
 /-- Joint continuity in real time and the spectral parameter, including zero and one. -/
 public theorem continuous_regularizedMultiplier :
     Continuous (fun p : ℝ × ℂ => regularizedMultiplier p.1 p.2) := by
