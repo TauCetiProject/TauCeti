@@ -99,6 +99,17 @@ theorem mem_isotropicClass {d : ℕ} {φ : ℝ → ℝ} :
       IsPositiveDefiniteSub fun x : EuclideanSpace ℝ (Fin d) ↦ (φ ‖x‖ : ℂ) :=
   Iff.rfl
 
+/-- On the line, membership in `Φ_1` amounts to continuity on `[0, ∞)`, normalization at
+zero and positive definiteness of the even extension `x ↦ φ |x|`. -/
+theorem mem_isotropicClass_one {φ : ℝ → ℝ} :
+    φ ∈ isotropicClass 1 ↔ ContinuousOn φ (Ici 0) ∧ φ 0 = 1 ∧
+      IsPositiveDefiniteSub fun x : ℝ ↦ (φ |x| : ℂ) := by
+  let e := (OrthonormalBasis.singleton (Fin 1) ℝ).repr
+  rw [mem_isotropicClass, ← IsPositiveDefiniteSub.comp_addEquiv_iff e.toLinearEquiv.toAddEquiv]
+  have h (x : ℝ) : ‖e.toLinearEquiv.toAddEquiv x‖ = |x| :=
+    (e.norm_map x).trans (Real.norm_eq_abs x)
+  simp only [h]
+
 /-- A member `φ` of `Φ_d` gives the positive semidefinite real kernel `φ (‖x - y‖)` on `ℝ^d`. -/
 theorem posSemidef_of_mem_isotropicClass {d : ℕ} {φ : ℝ → ℝ} (hφ : φ ∈ isotropicClass d) :
     Matrix.PosSemidef fun x y : EuclideanSpace ℝ (Fin d) ↦ φ ‖x - y‖ :=

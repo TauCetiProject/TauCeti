@@ -142,13 +142,11 @@ private theorem triangular_notMem_isotropicClass_two {a : ℝ} (ha : 0 < a) :
 `t ↦ (1 - |t| / a)₊` lies in `Φ_d` if and only if `d ≤ 1`. -/
 theorem triangular_mem_isotropicClass_iff {a : ℝ} (ha : 0 < a) {d : ℕ} :
     (fun t ↦ max (1 - |t| / a) 0) ∈ isotropicClass d ↔ d ≤ 1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ isotropicClass_antitone h (mem_isotropicClass.2
+  refine ⟨fun h ↦ ?_, fun h ↦ isotropicClass_antitone h (mem_isotropicClass_one.2
     ⟨by fun_prop, by simp, ?_⟩)⟩
   · by_contra! hd
     exact triangular_notMem_isotropicClass_two ha (isotropicClass_antitone hd h)
-  · convert (isPositiveDefiniteSub_triangular ha.le).comp_addMonoidHom
-      (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).toLinearMap.toAddMonoidHom using 5 with x
-    simp [EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
+  · simpa only [abs_abs] using isPositiveDefiniteSub_triangular ha.le
 
 /-- **The triangular function** `t ↦ (1 - |t| / a)₊`, `a > 0`, lies in `Φ_1` and not in `Φ_2`. -/
 theorem triangular_mem_isotropicClass {a : ℝ} (ha : 0 < a) :
