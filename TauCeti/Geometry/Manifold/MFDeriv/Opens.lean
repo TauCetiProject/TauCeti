@@ -36,8 +36,11 @@ ambient representative computes its differential by the ordinary Fréchet deriva
 map to the preimage of an open subset has the differential of the map
 (`TauCeti.Manifold.mfderiv_restrictPreimage`), and so the same tangent image
 (`TauCeti.Manifold.mem_range_mfderiv_restrictPreimage_iff`). This restriction also preserves
-manifold differentiability (`TauCeti.Manifold.mdifferentiable_restrictPreimage`). Precomposing a
-linear map with the differential of the inclusion of an open subset leaves it unchanged
+manifold differentiability (`TauCeti.Manifold.mdifferentiable_restrictPreimage`), as does every
+restriction to open subsets of the source and the target (`MDifferentiable.restrict`,
+`MDifferentiableOn.mapsToRestrict`), and the inclusion of an open subset is differentiable
+(`TauCeti.Manifold.mdifferentiable_subtypeVal`). Precomposing a linear map with the differential of
+the inclusion of an open subset leaves it unchanged
 (`ContinuousLinearMap.comp_mfderiv_subtype_val`), and the restriction of a continuous linear map to
 an open subset of its domain has that map as its differential
 (`ContinuousLinearMap.mvfderiv_comp_subtype_val`).
@@ -234,19 +237,33 @@ theorem mfderiv_restrictPreimage {f : N → M} (hf : Continuous f) (U : Opens M)
       ((U : Set M).restrictPreimage f) x = mfderiv J I f x :=
   ContinuousLinearMap.ext (mfderiv_restrictPreimage_apply hf U)
 
+/-- The inclusion of an open subset is manifold differentiable. -/
+theorem mdifferentiable_subtypeVal (U : Opens N) :
+    MDifferentiable J J (Subtype.val : U → N) := fun _ ↦
+  mdifferentiableAt_comp_subtype_val_iff.2 mdifferentiableAt_id
+
+/-- If `f` is manifold differentiable on an open subset `V` of its source and maps it into an open
+subset `U` of its target, then its restriction `V → U` is manifold differentiable. -/
+theorem _root_.MDifferentiableOn.mapsToRestrict {f : N → M} {V : Opens N} {U : Opens M}
+    (hf : MDifferentiableOn J I f V) (h : Set.MapsTo f V U) :
+    MDifferentiable (M := V) (M' := U) J I (h.restrict f V U) := fun x ↦
+  mdifferentiableAt_subtype_val_comp_iff.1 <| (h.restrict_commutes f V U).symm ▸
+    mdifferentiableAt_comp_subtype_val_iff.2
+      ((hf x x.property).mdifferentiableAt (V.isOpen.mem_nhds x.property))
+
+/-- The restriction `V → U` of a manifold-differentiable map `f` with `f(V) ⊆ U` to open subsets is
+manifold differentiable. -/
+theorem _root_.MDifferentiable.restrict {f : N → M} (hf : MDifferentiable J I f) {V : Opens N}
+    {U : Opens M} (h : Set.MapsTo f V U) :
+    MDifferentiable (M := V) (M' := U) J I (h.restrict f V U) :=
+  hf.mdifferentiableOn.mapsToRestrict h
+
 /-- Restricting a manifold-differentiable map `f` to `f⁻¹(U) → U` for `U` open
 preserves manifold differentiability. -/
 theorem mdifferentiable_restrictPreimage {f : N → M} (hf : MDifferentiable J I f) (U : Opens M) :
     MDifferentiable (M := Opens.comap ⟨f, hf.continuous⟩ U) (M' := U) J I
-      ((U : Set M).restrictPreimage f) := by
-  let V := Opens.comap ⟨f, hf.continuous⟩ U
-  have hcomp : Subtype.val ∘ ((U : Set M).restrictPreimage f : V → U) =
-      f ∘ (Subtype.val : V → N) := rfl
-  intro x
-  have hx : MDifferentiableAt J I (f ∘ (Subtype.val : V → N)) x :=
-    mdifferentiableAt_comp_subtype_val_iff.mpr (hf x)
-  exact mdifferentiableAt_subtype_val_comp_iff.mp
-    (Eq.mpr (congrArg (fun g : V → M ↦ MDifferentiableAt J I g x) hcomp) hx)
+      ((U : Set M).restrictPreimage f) :=
+  hf.restrict (V := Opens.comap ⟨f, hf.continuous⟩ U) (Set.mapsTo_preimage f U)
 
 /-- The restriction `f⁻¹(U) → U` of a map `f` to the preimage of an open subset `U` has injective
 differential at a point exactly when `f` does. -/

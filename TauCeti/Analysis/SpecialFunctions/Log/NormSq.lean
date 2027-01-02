@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Complex.Wirtinger.Radial
 
 /-!
 # Smoothness of the logarithm of a squared norm
@@ -19,6 +21,8 @@ logarithm is smooth away from `0` (`ContDiff.log`).
 
 * `ContDiffAt.log_norm_sq`: `log ‖f‖²` is `Cⁿ` at a point where `f` is `Cⁿ` and nonzero.
 * `ContDiff.log_norm_sq`: `log ‖f‖²` is `Cⁿ` when `f` is `Cⁿ` and nowhere zero.
+* `TauCeti.hasFDerivAt_ofReal_log_norm_sq`: on `ℂ`, the differential of `log |z|²` at `z ≠ 0` is
+  `w ↦ w / z + conj (w / z)`.
 -/
 
 public section
@@ -37,3 +41,20 @@ theorem ContDiffAt.log_norm_sq {x : F} (hf : ContDiffAt ℝ n f x) (hx : f x ≠
 theorem ContDiff.log_norm_sq (hf : ContDiff ℝ n f) (h : ∀ x, f x ≠ 0) :
     ContDiff ℝ n fun x ↦ Real.log (‖f x‖ ^ 2) :=
   (hf.norm_sq 𝕜).log fun x ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (h x))
+
+omit 𝕜 in
+/-- The differential of `log |z|²`, as a complex-valued function on `ℂ`, at a point `z ≠ 0` is
+`w ↦ z⁻¹ w + conj (z⁻¹ w)`. -/
+theorem TauCeti.hasFDerivAt_ofReal_log_norm_sq {z : ℂ} (hz : z ≠ 0) :
+    HasFDerivAt (fun w : ℂ ↦ (Real.log (‖w‖ ^ 2) : ℂ))
+      (ContinuousLinearMap.mul ℝ ℂ z⁻¹ +
+        (Complex.conjCLE : ℂ →L[ℝ] ℂ) ∘L ContinuousLinearMap.mul ℝ ℂ z⁻¹) z := by
+  refine (TauCeti.hasFDerivAt_ofReal_comp_norm_sq
+    (Real.hasDerivAt_log (by simpa using hz))).congr_fderiv ?_
+  ext w : 1
+  have hre : (‖z‖ ^ 2)⁻¹ * (2 * inner ℝ z w) = 2 * (z⁻¹ * w).re := by
+    simp only [Complex.inner, Complex.mul_re, Complex.inv_re, Complex.inv_im, Complex.conj_re,
+      Complex.conj_im, Complex.normSq_eq_norm_sq]
+    ring
+  have h := (congrArg Complex.ofReal hre).trans (Complex.add_conj (z⁻¹ * w)).symm
+  simpa [-Complex.inner] using h
