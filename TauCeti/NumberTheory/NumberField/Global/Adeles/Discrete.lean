@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
@@ -42,7 +43,9 @@ additive fact underlying the compactness of the norm-one idele class group.
 * `TauCeti.GlobalNumberFields.eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles`:
   the only element of `K` whose adele has norm less than `1` at every infinite place and is
   integral at every finite place is `0`.
-* `TauCeti.GlobalNumberFields.discreteTopology_principalSubgroup`: `K` is discrete in `𝔸[K]`;
+* `TauCeti.GlobalNumberFields.discreteTopology_principalSubgroup`: `K` is discrete in its adele
+  ring, with finite adeles formed over any ring of integers of `K`, for instance over `𝓞 K`, or
+  over `ℤ` if `K = ℚ`;
   `TauCeti.GlobalNumberFields.exists_mem_nhds_zero_eq_zero_of_algebraMap_mem`: so some
   neighbourhood of `0` in `𝔸[K]` meets `K` only in `0`.
 * `TauCeti.GlobalNumberFields.isClosed_principalSubgroup`: `K` is closed in `𝔸[K]`.
@@ -153,21 +156,28 @@ theorem eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles {x : K}
   exact (hlt w).not_ge <| InfinitePlace.one_le_of_lt_one (by simpa using ha) fun z _ ↦ hlt z
 
 /-- **`K` is discrete in its adele ring**: the diagonal copy of a number field is a discrete
-additive subgroup of `𝔸[K]`. -/
-instance discreteTopology_principalSubgroup :
-    DiscreteTopology (AdeleRing.principalSubgroup (𝓞 K) K) := by
+additive subgroup of its adele ring, with finite adeles formed over any ring of integers `R` of
+`K`, for instance over `𝓞 K`, or over `ℤ` if `K = ℚ`. -/
+instance discreteTopology_principalSubgroup {R : Type*} [CommRing R] [IsDedekindDomain R]
+    [Algebra R K] [IsFractionRing R K] [IsIntegralClosure R ℤ K] :
+    DiscreteTopology (AdeleRing.principalSubgroup R K) := by
+  -- Compare with the adele ring over `𝓞 K` along the isomorphism `R ≃ 𝓞 K`.
+  let e : R ≃+* 𝓞 K := (IsIntegralClosure.equiv ℤ R K (𝓞 K)).toRingEquiv
+  let _ : Algebra R (𝓞 K) := e.toRingHom.toAlgebra
+  have : IsScalarTower R (𝓞 K) K :=
+    .of_algebraMap_eq fun x ↦ (IsIntegralClosure.algebraMap_equiv ℤ R K (𝓞 K) x).symm
+  have : Algebra.IsIntegral R (𝓞 K) := Algebra.isIntegral_of_surjective e.surjective
   rw [discreteTopology_iff_isOpen_singleton_zero]
-  convert (isOpen_adeleBox K 1).preimage continuous_subtypeVal
+  -- The unit box over `𝓞 K` pulls back to a neighbourhood of `0` that meets `K` only in `0`.
+  convert (isOpen_adeleBox K 1).preimage
+    ((continuous_adeleExtension R K (𝓞 K) K).comp continuous_subtypeVal)
   ext ⟨_, x, rfl⟩
-  simp only [Set.mem_singleton_iff, Set.mem_preimage, mem_adeleBox, NNReal.coe_one]
+  rw [Set.mem_singleton_iff, Set.mem_preimage, Function.comp_apply,
+    adeleExtension_algebraMap, Algebra.algebraMap_self_apply, mem_adeleBox, NNReal.coe_one]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain rfl : x = 0 := (AdeleRing.algebraMap_injective (𝓞 K) K).eq_iff.mp <| by
+  · obtain rfl : x = 0 := (AdeleRing.algebraMap_injective R K).eq_iff.mp <| by
       simpa using congrArg Subtype.val h
-    exact ⟨fun w ↦ by
-      -- The diagonal adele's coordinate is definitionally this field algebra map;
-      -- expose that coordinate so simplification can use `map_zero` and `norm_zero`.
-      change ‖(algebraMap K w.Completion) 0‖ < 1
-      simp,
+    exact ⟨fun w ↦ by simp,
       (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff (R := 𝓞 K) 0).mpr ⟨0, map_zero _⟩⟩
   · obtain rfl := eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles h.1 h.2
     simp

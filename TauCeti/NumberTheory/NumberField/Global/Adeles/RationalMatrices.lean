@@ -112,10 +112,13 @@ theorem mem_principalMatrixProdSubgroup {ι κ : Type*}
       ∃ q : Matrix ι κ K, (q.map (algebraMap K _), q.map (algebraMap K _)) = M :=
   Iff.rfl
 
-/-- The group `GLₙ(K)` is discrete in `GLₙ(𝔸)`. -/
-instance discreteTopology_range_generalLinearGroupMap [Fintype m] [DecidableEq m] :
-    DiscreteTopology (GeneralLinearGroup.map (n := m) (algebraMap K 𝔸[K])).range :=
-  (algebraMap K 𝔸[K]).discreteTopology_range_generalLinearGroup_map <|
+/-- The group `GLₙ(K)` is discrete in `GLₙ(𝔸)`, with finite adeles formed over any ring of integers
+`R` of `K`, for instance over `𝓞 K`, or over `ℤ` if `K = ℚ`. -/
+instance discreteTopology_range_generalLinearGroupMap [Fintype m] [DecidableEq m]
+    {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
+    [IsIntegralClosure R ℤ K] :
+    DiscreteTopology (GeneralLinearGroup.map (n := m) (algebraMap K (AdeleRing R K))).range :=
+  (algebraMap K (AdeleRing R K)).discreteTopology_range_generalLinearGroup_map <|
     .of_subset (discreteTopology_principalSubgroup K) (Set.range_subset_iff.2 fun ξ ↦ ⟨ξ, rfl⟩)
 
 /-! ### The fundamental domain -/

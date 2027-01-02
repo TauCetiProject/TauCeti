@@ -191,7 +191,8 @@ theorem constantTerm_unitriangularSubgroup_eq_quotientMean {E : Type*} [NormedAd
   simp only [← coe_blockUnipotentHomeomorph]
   rw [Subgroup.constantTerm_eq_setAverage
     (isFundamentalDomain_preimage_blockUnipotentHomeomorph_symm K p
-      (μ.map (blockUnipotentHomeomorph 𝔸[K] p))) hc.measurable hφ, hmean]
+      (μ.map (blockUnipotentHomeomorph 𝔸[K] p))) hφ
+      (hc.comp (continuous_subtypeVal.mul continuous_const)).measurable, hmean]
   refine (setAverage_comp_preimage_of_map_eq_smul (a := 1)
     (e := (blockUnipotentHomeomorph 𝔸[K] p).toMeasurableEquiv) (one_smul _ _).symm one_ne_zero
       ENNReal.one_ne_top _ _).symm.trans ?_

@@ -38,7 +38,7 @@ The same holds coordinatewise for the vectors `K^ι ⊂ 𝔸_K^ι` over a finite
 fundamental domain `(F × Ô)^ι`.
 
 The explicit domain for `K = ℚ`, with `[0, 1)` in place of `F`, is
-`TauCeti.GlobalNumberFields.ratFundamentalDomain`.
+`TauCeti.GlobalNumberFields.ratFundamentalDomain 1`.
 
 ## Main definitions
 
