@@ -259,13 +259,7 @@ theorem BiorthogonalAt.integral_smul_sum_conj_smul {b : ι → Ω → 𝕜}
     (hab : BiorthogonalAt a b p μ) (f : ι → StrongDual 𝕜 X) (i : ι) :
     ∫ ω, a i ω • ∑ j, conj (b j ω) • f j ∂μ = f i := by
   classical
-  have hint (j : ι) : Integrable (fun ω ↦ a i ω * conj (b j ω)) μ :=
-    (hab.memLp_left i).integrable_mul (hab.memLp_right j).star
-  simp_rw [Finset.smul_sum, smul_smul]
-  rw [integral_finsetSum _ fun j _ ↦ (hint j).smul_const _]
-  simp only [integral_smul_const, hab.integral_mul_conj, ite_smul, one_smul]
-  rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [Ne.symm hj]) (by simp)]
-  simp
+  simpa using hab.integral_smul_finsetSum_conj_smul Finset.univ f i
 
 omit [Fact (1 ≤ p)] in
 /-- The canonical representative `∑ j, conj (b j) • g j` lies in `L^{p'}(μ; X⋆)`. -/
