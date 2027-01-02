@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Lp.lpSpace
-public import TauCeti.Analysis.InnerProductSpace.Jacobi.Nevanlinna
+public import TauCeti.Analysis.InnerProductSpace.Jacobi.Nevanlinna.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.InnerProductSpace.Jacobi.LimitCircle
 import TauCeti.Analysis.Normed.Lp.L2Norm
+import TauCeti.Analysis.Normed.Lp.Summable
 
 /-!
 # The Nevanlinna functions of a Jacobi matrix
@@ -105,31 +106,21 @@ theorem nevD_def : nevD a b z = z * ∑' n, firstKindSeq a b z n * firstKindSeq 
 
 @[simp] theorem nevD_zero : nevD a b 0 = 0 := by simp [nevD_def]
 
-/-- The polynomials of the first kind are real at the origin. -/
-private theorem conj_firstKindSeq_zero (n : ℕ) :
-    conj (firstKindSeq a b 0 n) = firstKindSeq a b 0 n := by
-  rw [← firstKindSeq_conj, map_zero]
-
-/-- The polynomials of the second kind are real at the origin. -/
-private theorem conj_secondKindSeq_zero (n : ℕ) :
-    conj (secondKindSeq a b 0 n) = secondKindSeq a b 0 n := by
-  rw [← secondKindSeq_conj, map_zero]
-
 /-- The function `A` commutes with complex conjugation. -/
 @[simp] theorem nevA_conj : nevA a b (conj z) = conj (nevA a b z) := by
-  simp [nevA_def, Complex.conj_tsum, conj_secondKindSeq_zero]
+  simp [nevA_def, Complex.conj_tsum]
 
 /-- The function `B` commutes with complex conjugation. -/
 @[simp] theorem nevB_conj : nevB a b (conj z) = conj (nevB a b z) := by
-  simp [nevB_def, Complex.conj_tsum, conj_secondKindSeq_zero]
+  simp [nevB_def, Complex.conj_tsum]
 
 /-- The function `C` commutes with complex conjugation. -/
 @[simp] theorem nevC_conj : nevC a b (conj z) = conj (nevC a b z) := by
-  simp [nevC_def, Complex.conj_tsum, conj_firstKindSeq_zero]
+  simp [nevC_def, Complex.conj_tsum]
 
 /-- The function `D` commutes with complex conjugation. -/
 @[simp] theorem nevD_conj : nevD a b (conj z) = conj (nevD a b z) := by
-  simp [nevD_def, Complex.conj_tsum, conj_firstKindSeq_zero]
+  simp [nevD_def, Complex.conj_tsum]
 
 end Definitions
 
@@ -144,24 +135,18 @@ theorem differentiable_tsum_kindSeq_mul
     (hv : Memℓp v 2) :
     Differentiable ℂ (fun z ↦ ∑' n, firstKindSeq a b z n * v n) ∧
       Differentiable ℂ (fun z ↦ ∑' n, secondKindSeq a b z n * v n) := by
-  -- On a ball around each point both series are dominated by one convergent series.
-  have key (P : ℕ → Polynomial ℝ) (hP : ∀ z : ℂ, ∃ g : ℕ → ℝ, Memℓp g 2 ∧
-      ∀ x ∈ Metric.ball z 1, ∀ n, ‖Polynomial.aeval x (P n)‖ ≤ g n) :
-      Differentiable ℂ (fun z ↦ ∑' n, Polynomial.aeval z (P n) * v n) := by
-    intro z
-    obtain ⟨g, hg, hle⟩ := hP z
-    have hsum : Summable fun n ↦ ‖g n‖ * ‖‖v n‖‖ :=
-      lp.summable_mul (p := 2) (q := 2) (by simpa using Real.HolderConjugate.two_two)
-        ⟨g, hg⟩ ⟨_, hv.norm⟩
-    refine (Complex.differentiableOn_tsum_of_summable_norm hsum
-      (fun n ↦ ((P n).differentiable_aeval.mul_const (v n)).differentiableOn) Metric.isOpen_ball
-      fun n x hx ↦ ?_).differentiableAt (Metric.ball_mem_nhds z one_pos)
-    grw [norm_mul, hle x hx n, ← Real.le_norm_self (g n), norm_norm]
   have hdom (z : ℂ) := exists_memℓp_forall_norm_kindSeq_le h (Metric.isBounded_ball (x := z)
     (r := 1))
   simp only [firstKindSeq_apply, secondKindSeq_apply] at hdom ⊢
-  exact ⟨key _ fun z ↦ (hdom z).imp fun g hg ↦ ⟨hg.1, fun x hx n ↦ (hg.2 x hx n).1⟩,
-    key _ fun z ↦ (hdom z).imp fun g hg ↦ ⟨hg.1, fun x hx n ↦ (hg.2 x hx n).2⟩⟩
+  constructor
+  · apply hv.differentiable_tsum_mul (fun n ↦ (firstKind a b n).differentiable_aeval)
+    intro z
+    obtain ⟨g, hg, hle⟩ := hdom z
+    exact ⟨_, Metric.ball_mem_nhds z one_pos, g, hg, fun x hx n ↦ (hle x hx n).1⟩
+  · apply hv.differentiable_tsum_mul (fun n ↦ (secondKind a b n).differentiable_aeval)
+    intro z
+    obtain ⟨g, hg, hle⟩ := hdom z
+    exact ⟨_, Metric.ball_mem_nhds z one_pos, g, hg, fun x hx n ↦ (hle x hx n).2⟩
 
 /-- If `p_w` and `q_w` are square summable for one complex `w`, then the four Nevanlinna functions
 are entire (Schmüdgen 2017, Lemma 7.2). -/
@@ -179,14 +164,6 @@ theorem differentiable_nev
 
 /-! ### Limits of the finite Nevanlinna polynomials -/
 
-/-- The partial sums through the index `n` in the finite Nevanlinna polynomials converge. -/
-private theorem tendsto_mul_sum_mul {u v : ℕ → ℂ} (hu : Memℓp u 2) (hv : Memℓp v 2) (c : ℂ) :
-    Tendsto (fun n ↦ c * ∑ k ∈ range (n + 1), u k * v k) atTop (𝓝 (c * ∑' k, u k * v k)) := by
-  have hsum : Summable fun k ↦ u k * v k :=
-    .of_norm_bounded (lp.summable_mul (p := 2) (q := 2)
-      (by simpa using Real.HolderConjugate.two_two) ⟨u, hu⟩ ⟨v, hv⟩) fun _ ↦ norm_mul_le _ _
-  exact (hsum.hasSum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)).const_mul c
-
 /-- If `p_w` and `q_w` are square summable for one complex `w`, then the Nevanlinna functions at
 `z` are the limits of the finite Nevanlinna polynomials at `(z, 0)`. -/
 theorem tendsto_nevPoly
@@ -200,12 +177,14 @@ theorem tendsto_nevPoly
   obtain ⟨hp₀, hq₀⟩ := hall 0
   simp only [nevAPoly_def, nevBPoly_def, nevCPoly_def, nevDPoly_def, sub_zero, nevA_def, nevB_def,
     nevC_def, nevD_def]
+  have tendsto_mul_sum_mul {u v : ℕ → ℂ} (hu : Memℓp u 2) (hv : Memℓp v 2) (c : ℂ) :=
+    ((hu.summable_mul_of_two hv).hasSum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)).const_mul c
   exact ⟨tendsto_mul_sum_mul hq hq₀ z, (tendsto_mul_sum_mul hp hq₀ z).const_add _,
     (tendsto_mul_sum_mul hq hp₀ z).const_add _, tendsto_mul_sum_mul hp hp₀ z⟩
 
 /-- If `p_w` and `q_w` are square summable for one complex `w`, then `A D - B C = 1`
 (Schmüdgen 2017, (7.2)). -/
-theorem nevA_mul_nevD_sub_nevB_mul_nevC
+@[simp] theorem nevA_mul_nevD_sub_nevB_mul_nevC
     (h : ∃ w : ℂ, Memℓp (firstKindSeq a b w) 2 ∧ Memℓp (secondKindSeq a b w) 2) (z : ℂ) :
     nevA a b z * nevD a b z - nevB a b z * nevC a b z = 1 := by
   obtain ⟨hA, hB, hC, hD⟩ := tendsto_nevPoly h z
@@ -222,8 +201,10 @@ theorem nevB_mul_nevD_sub_nevB_mul_nevD
   obtain ⟨-, hB, -, hD⟩ := tendsto_nevPoly h z
   obtain ⟨-, hB', -, hD'⟩ := tendsto_nevPoly h z'
   refine tendsto_nhds_unique ((hB.mul hD').sub (hB'.mul hD)) ?_
-  simpa only [nevBPoly_mul_nevDPoly_sub_nevBPoly_mul_nevDPoly, ← nevDPoly_def] using
-    tendsto_mul_sum_mul (hall z).1 (hall z').1 (z - z')
+  simpa only [nevBPoly_mul_nevDPoly_sub_nevBPoly_mul_nevDPoly,
+    Function.comp_apply, ← nevDPoly_def] using
+    (((hall z).1.summable_mul_of_two (hall z').1).hasSum.tendsto_sum_nat.comp
+      (tendsto_add_atTop_nat 1)).const_mul (z - z')
 
 /-! ### Zeros -/
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Recurrence
-import TauCeti.Analysis.InnerProductSpace.Jacobi.Nevanlinna
+import TauCeti.Analysis.InnerProductSpace.Jacobi.Nevanlinna.Basic
 import TauCeti.Analysis.Normed.Lp.VariationOfConstants
 
 /-!
