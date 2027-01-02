@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Algebra.Lie.Quotient
 public import Mathlib.LinearAlgebra.Projection
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Algebra.Lie.Abelian
+public import TauCeti.RepresentationTheory.LieHom
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 
 /-!
 # Homomorphisms from quotients by Lie ideals
@@ -26,7 +29,10 @@ complementary submodule `N`, `LieSubmodule.quotientEquivOfIsCompl` states Mathli
 `Submodule.quotientEquivOfIsCompl` on the Lie module quotient `M ⧸ P`. For
 quotients of Lie modules, `LieSubmodule.Quotient.coe_mk'` identifies the underlying linear map of
 the quotient map with the quotient map of submodules, and `LieSubmodule.Quotient.comap_map_mk'`
-computes the preimage of the image of a Lie submodule.
+computes the preimage of the image of a Lie submodule. For a Lie subalgebra `H` of `L`, the quotient
+`L ⧸ H.toLieSubmodule` is a Lie module of `H`, and `LieEquiv.trace_toEnd_quotient_ofSubalgebras`
+compares the traces of this action along an equivalence of Lie algebras. In particular they are
+invariant under a group of automorphisms that preserves `H`.
 
 The functorial quotient-map and central-kernel API is adapted from
 `Mei/Algebra/Lie/Quotient/Map.lean`, copyright (c) 2026 Mei contributors,
@@ -68,6 +74,10 @@ https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15
   carries `J ∩ I` into `J' ∩ I'`, so it induces `I ⧸ (J ∩ I) → I' ⧸ (J' ∩ I')`.
 * `LieIdeal.coe_mkQ`: the linear map underlying `LieIdeal.mkQ` is the quotient map of submodules.
 * `LieSubmodule.Quotient.coe_mk'`: the same for the quotient map of a Lie module.
+* `LieEquiv.trace_toEnd_quotient_ofSubalgebras`: if `e : L₁ ≃ₗ⁅R⁆ L₂` maps the Lie subalgebra `H`
+  onto `K`, then the trace of `x : H` on `L₁ ⧸ H` is the trace of `e x` on `L₂ ⧸ K`.
+* `LieSubalgebra.trace_toEnd_quotient_representation_apply`: if a group acts on `L` by automorphisms
+  that preserve `P`, then the trace of the action of `P` on `L ⧸ P` is invariant.
 * `LieIdeal.mkQ_comp_incl_surjective_iff`: a Lie subalgebra `P` maps onto `L ⧸ I` exactly when
   `I + P = L`.
 * `LieIdeal.ker_mkQ_comp_incl`: the kernel of `P → L ⧸ I` is the ideal `I ∩ P` of `P`.
@@ -588,3 +598,50 @@ theorem comap_map_mk' (N' : LieSubmodule R L M) : (N'.map (mk' N)).comap (mk' N)
     exact Submodule.comap_map_mkQ N.toSubmodule N'.toSubmodule
 
 end LieSubmodule.Quotient
+
+namespace LieEquiv
+
+variable {R L₁ L₂ : Type*} [CommRing R] [LieRing L₁] [LieAlgebra R L₁] [LieRing L₂]
+  [LieAlgebra R L₂] (e : L₁ ≃ₗ⁅R⁆ L₂) {H : LieSubalgebra R L₁} {K : LieSubalgebra R L₂}
+
+open LieSubmodule.Quotient in
+/-- Let a Lie algebra equivalence `e : L₁ ≃ₗ⁅R⁆ L₂` map the Lie subalgebra `H` onto `K`. Then the
+trace of `x : H` on `L₁ / H` is the trace of `e x` on `L₂ / K`. -/
+theorem trace_toEnd_quotient_ofSubalgebras (h : H.map e = K) (x : H) :
+    LinearMap.trace R _
+        (LieModule.toEnd R K (L₂ ⧸ K.toLieSubmodule) (e.ofSubalgebras H K h x)) =
+      LinearMap.trace R _ (LieModule.toEnd R H (L₁ ⧸ H.toLieSubmodule) x) := by
+  have hHK : H.toSubmodule.map (e.toLinearEquiv : L₁ →ₗ[R] L₂) = K.toSubmodule := by
+    rw [← h, LieSubalgebra.map_toSubmodule]
+    -- The linear maps underlying `e` as a linear equivalence and as a homomorphism agree by `rfl`.
+    rfl
+  let q : (L₁ ⧸ H.toLieSubmodule) ≃ₗ[R] L₂ ⧸ K.toLieSubmodule :=
+    Submodule.Quotient.equiv _ _ e.toLinearEquiv hHK
+  -- A quotient by a Lie submodule is by definition the quotient by the underlying submodule, but
+  -- the two carry different `HasQuotient` instances, which `mapQ_apply` has to unfold.
+  have hq (y : L₁) : q (mk' H.toLieSubmodule y) = mk' K.toLieSubmodule (e y) :=
+    Submodule.mapQ_apply _ _ _ (h := Submodule.map_le_iff_le_comap.mp hHK.le) y
+  rw [← LinearMap.trace_conj' _ q, LinearEquiv.conj_apply]
+  refine congrArg _ ((LinearEquiv.eq_comp_toLinearMap_symm ..).mpr (LinearMap.ext fun z ↦ ?_))
+  obtain ⟨y, rfl⟩ := surjective_mk' _ z
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LieModule.toEnd_apply_apply, hq,
+    ← LieModuleHom.map_lie, LieSubalgebra.coe_bracket_of_module, LieEquiv.ofSubalgebras_apply,
+    LieEquiv.map_lie]
+
+end LieEquiv
+
+/-- Let a group act on a Lie algebra `L` by automorphisms that preserve a Lie subalgebra `P`. Then
+the trace of the action of `P` on `L / P` is invariant under the group. -/
+theorem LieSubalgebra.trace_toEnd_quotient_representation_apply {R L Γ : Type*} [CommRing R]
+    [LieRing L] [LieAlgebra R L] [Group Γ] {ρ : Representation R Γ L}
+    [ρ.IsLieAction] {P : LieSubalgebra R L}
+    (hP : ∀ γ, ∀ x ∈ P, ρ γ x ∈ P) (γ : Γ) (x : P) :
+    LinearMap.trace R _
+        (LieModule.toEnd R P (L ⧸ P.toLieSubmodule) ⟨ρ γ x, hP γ x x.property⟩) =
+      LinearMap.trace R _ (LieModule.toEnd R P (L ⧸ P.toLieSubmodule) x) := by
+  have hP' : P.map (ρ.toLieEquiv γ) = P := map_eq_of_mem _
+    (fun x hx ↦ by simpa only [ρ.toLieEquiv_apply] using hP γ x hx)
+    fun y hy ↦ by simpa only [ρ.toLieEquiv_symm_apply] using hP γ⁻¹ y hy
+  have hx : (ρ.toLieEquiv γ).ofSubalgebras P P hP' x = ⟨ρ γ x, hP γ x x.property⟩ :=
+    Subtype.ext (by rw [LieEquiv.ofSubalgebras_apply, ρ.toLieEquiv_apply])
+  rw [← (ρ.toLieEquiv γ).trace_toEnd_quotient_ofSubalgebras hP' x, hx]

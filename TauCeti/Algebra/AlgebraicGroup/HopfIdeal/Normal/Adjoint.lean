@@ -10,7 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Semisimple
+public import TauCeti.RepresentationTheory.LieHom
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -33,6 +35,8 @@ characteristic zero this applies to `L = N` as soon as the identity component of
 
 ## Main results
 
+* `TauCeti.HopfIdeal.IsNormal.isLieAction_adjointRepresentation`: this action is by automorphisms
+  of Lie algebras.
 * `TauCeti.HopfIdeal.IsNormal.mem_invariants_adjointRepresentation_comp_iff`: the fixed vectors of
   `Γ` are the vectors in the Lie algebra of the centralizer of `Γ`.
 * `TauCeti.HopfIdeal.IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp`: over an
@@ -79,6 +83,14 @@ theorem IsNormal.coe_adjointRepresentation_apply (hI : I.IsNormal) (g : WithConv
     (hI.adjointRepresentation B g d : Derivation R H (Bialgebra.CounitAlgebra R H B)) =
       Derivation.adjointRepresentation R H B g d :=
   (rfl)
+
+/-- The adjoint action on the Lie algebra of a normal closed subgroup is by automorphisms of Lie
+algebras. -/
+instance IsNormal.isLieAction_adjointRepresentation (hI : I.IsNormal) :
+    (hI.adjointRepresentation B).IsLieAction where
+  map_lie g x y := Subtype.ext <| by
+    simp only [hI.coe_adjointRepresentation_apply, LieSubalgebra.coe_bracket,
+      Representation.IsLieAction.map_lie]
 
 /-- A vector of the Lie algebra of a normal closed subgroup is fixed by a group `Γ` of rational
 points exactly when it lies in the Lie algebra of the centralizer of `Γ`. -/

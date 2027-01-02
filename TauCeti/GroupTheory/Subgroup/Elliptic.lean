@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
-public import Mathlib.GroupTheory.Subgroup.Centralizer
-import TauCeti.GroupTheory.Subgroup.Centralizer
+public import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Elliptic subgroups: centralizers that are finite modulo the centre
@@ -39,6 +38,9 @@ an elliptic subgroup has central values on a subgroup of finite index.
   in `N` and `Z(J) ⊓ N` is finite.
 * `Subgroup.IsEllipticIn.mono`: a subgroup that contains an elliptic one is elliptic.
 * `Subgroup.isEllipticIn_iff_of_isFiniteRelIndex`: `N` matters only up to finite index.
+* `Subgroup.centralizerModCenterMapEquiv` and `Subgroup.isEllipticIn_map_iff_of_surjective`: the
+  group `𝒮` and ellipticity do not change along a surjection whose kernel is disjoint from `[N, J]`.
+  So they do not depend on the form `M ⋊ W` of the `L`-group.
 * `Subgroup.isEllipticIn_map_iff`: invariance under group isomorphisms.
 * `Subgroup.isEllipticIn_of_sup_eq_top`: if `N` is commutative and `Γ ⊔ N = J`, then `Γ` is elliptic
   in `N`. For tori every parameter is elliptic.
@@ -148,17 +150,56 @@ theorem isEllipticIn_iff_of_isFiniteRelIndex (hN : N' ≤ N) [N'.IsFiniteRelInde
     exact (isFiniteRelIndex_of_le_left (H := centralizer (Γ : Set J) ⊓ N) _ inf_le_left).inf this
   exact h.trans hC
 
+section Map
+
+variable {f : J →* J'}
+
+/-- **The group `𝒮` along a surjection.** If `f` is surjective with kernel disjoint from `[N, J]`,
+then it induces an isomorphism from `𝒮` for `Γ` and `N` to `𝒮` for their images. For example `f` can
+be the surjection between two forms `M ⋊ W → M ⋊ W'` of the `L`-group. -/
+noncomputable def centralizerModCenterMapEquiv (hf : Function.Surjective f)
+    (h : Disjoint f.ker ⁅N, ⊤⁆) :
+    CentralizerModCenter Γ N ≃* CentralizerModCenter (Γ.map f) (N.map f) :=
+  let p : ↥(centralizer (Γ : Set J) ⊓ N) →* ↥(centralizer (Γ.map f : Set J') ⊓ N.map f) :=
+    (f.comp (Subgroup.subtype _)).codRestrict _ fun z ↦
+      (map_centralizer_coe_inf_eq_of_disjoint le_top h).le (mem_map_of_mem f z.property)
+  have hp (z) : p z ∈ (center J' ⊓ N.map f).subgroupOf (centralizer (Γ.map f : Set J') ⊓ N.map f) ↔
+      z ∈ (center J ⊓ N).subgroupOf (centralizer (Γ : Set J) ⊓ N) := by
+    rw [mem_subgroupOf, mem_subgroupOf, mem_inf, mem_inf,
+      and_iff_left (mem_inf.mp z.property).2, and_iff_left (mem_inf.mp (p z).property).2]
+    exact map_mem_center_iff_of_disjoint hf h (mem_inf.mp z.property).2
+  have hps : Function.Surjective p := fun y ↦
+    let ⟨z, hz, hzy⟩ := (map_centralizer_coe_inf_eq_of_disjoint le_top h).ge y.property
+    ⟨⟨z, hz⟩, Subtype.ext hzy⟩
+  QuotientGroup.liftEquiv _ (φ := (QuotientGroup.mk' _).comp p)
+    ((QuotientGroup.mk'_surjective _).comp hps) <| Subgroup.ext fun z ↦
+      (hp z).symm.trans (QuotientGroup.eq_one_iff (p z)).symm
+
+/-- The isomorphism `Subgroup.centralizerModCenterMapEquiv` is induced by `f`. -/
+@[simp]
+theorem centralizerModCenterMapEquiv_mk (hf : Function.Surjective f) (h : Disjoint f.ker ⁅N, ⊤⁆)
+    (z : ↥(centralizer (Γ : Set J) ⊓ N)) :
+    centralizerModCenterMapEquiv hf h (z : CentralizerModCenter Γ N) =
+      ((⟨f z, (map_centralizer_coe_inf_eq_of_disjoint le_top h).le (mem_map_of_mem f z.property)⟩ :
+        ↥(centralizer (Γ.map f : Set J') ⊓ N.map f)) : CentralizerModCenter (Γ.map f) (N.map f)) :=
+  (rfl)
+
+/-- **Ellipticity along a surjection.** If `f` is surjective with kernel disjoint from `[N, J]`,
+then `f Γ` is elliptic in `f N` exactly when `Γ` is elliptic in `N`. -/
+theorem isEllipticIn_map_iff_of_surjective (hf : Function.Surjective f)
+    (h : Disjoint f.ker ⁅N, ⊤⁆) : IsEllipticIn (Γ.map f) (N.map f) ↔ IsEllipticIn Γ N := by
+  rw [isEllipticIn_iff_finite, isEllipticIn_iff_finite,
+    (centralizerModCenterMapEquiv (Γ := Γ) hf h).toEquiv.finite_iff]
+
 /-- Ellipticity is invariant under isomorphisms of the ambient group. -/
 @[simp]
 theorem isEllipticIn_map_iff (e : J ≃* J') :
-    IsEllipticIn (Γ.map (e : J →* J')) (N.map (e : J →* J')) ↔ IsEllipticIn Γ N := by
-  have hC : centralizer (Γ.map (e : J →* J') : Set J') ⊓ N.map (e : J →* J') =
-      (centralizer (Γ : Set J) ⊓ N).map (e : J →* J') := by
-    rw [map_inf_eq _ _ _ e.injective, e.map_centralizer, coe_map, MonoidHom.coe_ofClass]
-  rw [isEllipticIn_iff_isFiniteRelIndex_center, isEllipticIn_iff_isFiniteRelIndex_center, hC,
-    ← map_center_eq e,
-    isFiniteRelIndex_iff_relIndex_ne_zero, isFiniteRelIndex_iff_relIndex_ne_zero,
-    relIndex_map_map_of_injective _ _ e.injective]
+    IsEllipticIn (Γ.map (e : J →* J')) (N.map (e : J →* J')) ↔ IsEllipticIn Γ N :=
+  isEllipticIn_map_iff_of_surjective e.surjective <| by
+    rw [(MonoidHom.ker_eq_bot_iff _).mpr e.injective]
+    exact disjoint_bot_left
+
+end Map
 
 /-- If `g` normalizes `N`, then conjugation by `g` preserves ellipticity in `N`. In particular
 ellipticity of a Langlands parameter depends only on its class up to conjugation by the dual

@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.Exchange
 import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.LinearAlgebra.Trace.Submodule
 import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
@@ -71,6 +72,8 @@ positive powers of `f`.
   `Module.End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one`
   is the same count on an invariant finite-dimensional subspace. This is the supertrace of the
   identity of a `ℤ/2`-graded space, its super dimension.
+* `Module.End.exists_trace_eq_intCast_neg`: if `V ≠ 0` is the sum of the eigenspaces of `f` for
+  negative integers, then the trace of `f` is a negative integer.
 * `Module.End.trace_eq_zero_of_involutive_of_finrank_eq_two`: an involution of a plane that is
   not a scalar has trace `0`, in every characteristic.
 * `Module.End.finrank_eigenspace_restrict`: the eigenspaces of the restriction of `f` to an
@@ -319,6 +322,33 @@ theorem trace_restrict_ne_zero_of_le_maxGenEigenspace [CharZero K] {p : Submodul
     (hp_le : p ≤ b.maxGenEigenspace c) (h_stable : ∀ x ∈ p, b x ∈ p) :
     trace K p (b.restrict h_stable) ≠ 0 := by
   simp [trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace hp_le h_stable, hc, hp_ne]
+
+/-- If a finite-dimensional space `V ≠ 0` in characteristic zero is the sum of the eigenspaces of
+`f` for negative integers, then the trace of `f` is a negative integer. -/
+theorem exists_trace_eq_intCast_neg [CharZero K] [FiniteDimensional K V] [Nontrivial V]
+    {f : End K V} (h : ⨆ (n : ℤ) (_ : n < 0), eigenspace f (n : K) = ⊤) :
+    ∃ n : ℤ, n < 0 ∧ trace K V f = n := by
+  classical
+  let E (n : {n : ℤ // n < 0}) : Submodule K V := eigenspace f ((n : ℤ) : K)
+  have hE : DirectSum.IsInternal E :=
+    (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
+      ⟨(eigenspaces_iSupIndep f).comp (Int.cast_injective.comp Subtype.val_injective),
+        by rwa [iSup_subtype]⟩
+  have hfin : {n | E n ≠ ⊥}.Finite :=
+    WellFoundedGT.finite_ne_bot_of_iSupIndep hE.submodule_iSupIndep
+  refine ⟨∑ n ∈ hfin.toFinset, (finrank K (E n) : ℤ) * n,
+    Finset.sum_neg (fun n hn ↦ ?_) ?_, ?_⟩
+  · have : Nontrivial (E n) := Submodule.nontrivial_iff_ne_bot.mpr (hfin.mem_toFinset.mp hn)
+    exact mul_neg_of_pos_of_neg (mod_cast finrank_pos) n.property
+  · by_contra! hemp
+    have hb (n) : E n = ⊥ := by
+      by_contra hn
+      exact Finset.notMem_empty n (hemp ▸ hfin.mem_toFinset.mpr hn)
+    exact bot_ne_top (α := Submodule K V)
+      (by rw [← hE.submodule_iSup_eq_top, iSup_congr hb, iSup_bot])
+  · rw [trace_eq_sum_finrank_mul_of_isInternal hE hfin (fun n _ hx ↦ mem_eigenspace_iff.mp hx)
+      fun n hn _ ↦ hfin.mem_toFinset.mpr hn]
+    simp [E]
 
 end Module.End
 
