@@ -169,9 +169,9 @@ instance isGalois_divisionField : IsGalois K (A.divisionField n) := by
 
 /-- For `n ≠ 0`, the division field `K(A[n])` is a finite extension of `K`. -/
 instance finiteDimensional_divisionField [NeZero n] : FiniteDimensional K (A.divisionField n) := by
+  have := (isIsogeny_mulBy A (NeZero.ne n)).isFinite
   have : Finite (AddSubgroup.torsionBy (A.PointCoeff K) n) :=
-    ker_pointCoeffMap_mulBy (A := A) (L := K) n ▸
-      (isIsogeny_mulBy A (NeZero.ne n)).finite_kerCoeff K
+    ker_pointCoeffMap_mulBy (A := A) (L := K) n ▸ finite_kerCoeff_of_isFinite (mulBy A n) K
   have : Finite (AddSubgroup.torsionBy (A.Points (SeparableClosure K)) n) :=
     .of_equiv _ (_root_.AddEquiv.torsionByCongr (A.pointCoeffEquiv K) n).symm.toEquiv
   have (P : A.PointCoeff K) := IntermediateField.finiteDimensional_fixedField_of_isOpen
