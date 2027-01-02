@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.DiagonalTorus.Base
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.RootSubgroup.RootGroups
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.SmoothConnected
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.UpperTriangular.Borel
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Rigidity
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Semisimple
 
 /-!
@@ -183,5 +185,17 @@ theorem standardPinning_rootSpaceEquiv_apply_coe (i : Fin r) (c : k) :
         Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra (r + 1) k))) =
       c • rootVector (SpecialLinear.diagonalSimpleRootIndex r i) := by
   rw [Pinning.coe_rootSpaceEquiv_apply, standardPinning_rootVector]
+
+/-- The standard pinning of `PGL₂` has no nontrivial automorphisms after base change to a
+Noetherian ring with connected spectrum, for instance to a field of any characteristic. -/
+instance subsingleton_pinnedAut_baseChange_standardPinning_one (S : Type u) [CommRing S]
+    [Algebra k S] [ConnectedSpace (PrimeSpectrum S)] [IsNoetherianRing S] :
+    Subsingleton ((standardPinning k 1).baseChange S).pinnedAut :=
+  (standardPinning k 1).subsingleton_pinnedAut_baseChange_of_rootGroups
+    ((standardPinning_torus k 1).symm ▸ rootGroups 1 k) (diagonalRootBase 1)
+    (fun i ↦ by
+      rw [standardPinning_torus, standardPinning_borel, (rootGroups 1 k).isSimpleRoot_root_iff
+        UpperTriangular.rootGroups_rootVector_mem_lieSubalgebra_iff])
+    ((mem_diagonalRootBase_support 1 _).2 ⟨0, rfl⟩) S
 
 end TauCeti.ProjectiveGeneralLinear
