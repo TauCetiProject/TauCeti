@@ -48,8 +48,6 @@ integrator. The regularity of its paths is proved in
 * `ContinuousLinearMap.IsStochIntegrable.stochIntegral_add_right`, `stochIntegral_sub_right`,
   `ContinuousLinearMap.stochIntegral_smul_right`, `stochIntegral_neg_right`: linearity in the
   integrator.
-* `ContinuousLinearMap.IsStochIntegrable.stochIntegral_comp_of_intertwining`: the integral commutes
-  with continuous linear maps of the integrator.
 
 The integrators are assumed to have almost everywhere strongly measurable values and almost surely
 right-continuous paths, the space `G` in which the integrals take values is assumed to be complete,
@@ -189,7 +187,7 @@ theorem IsStochIntegrable.stochIntegral_stopIndicator_right {𝓖 : Filtration �
     by_cases h : ⊥ < τ ω
     · simp [stopIndicator_apply, stoppedProcess, h]
     · simp [stopIndicator_apply, stoppedProcess, not_bot_lt_iff.1 h]
-  refine (stochIntegral_congr h_incr).symm.trans
+  refine h_incr.stochIntegral_congr.symm.trans
     ((hV.stochIntegral_stoppedProcess_right hX hX_rc hτ).trans (ae_of_all _ fun ω t ↦ ?_))
   by_cases h : ⊥ < τ ω
   · simp [stopIndicator_apply, stoppedProcess, h]
@@ -246,34 +244,5 @@ theorem IsStochIntegrable.stochIntegral_sub_right (hVX : B.IsStochIntegrable V X
     (hVX.stochIntegral_add_right hX hX_rc hVY.neg_right (fun t ↦ (hY t).neg)
       (hY_rc.mono fun _ h ↦ h.neg)).trans
       ((Indistinguishable.refl P _).add (stochIntegral_neg_right hY hY_rc V))
-
-/-! ### Linear maps of the integrator -/
-
-/-- **The stochastic integral commutes with linear maps of the integrator.** Let `L : F →L[ℝ] F'`
-and `M : G →L[ℝ] G'` intertwine `B` and `B'`, and let `V` be `X`-integrable for `B`. Then
-`∫ B'(V, d(L ∘ X))` is `M (∫ B(V, dX))`, up to indistinguishability. -/
-theorem IsStochIntegrable.stochIntegral_comp_of_intertwining {F' G' : Type*}
-    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedAddCommGroup G'] [NormedSpace ℝ G']
-    [CompleteSpace G'] {B' : E →L[ℝ] F' →L[ℝ] G'} (hV : B.IsStochIntegrable V X 𝓕 P)
-    (L : F →L[ℝ] F')
-    (M : G →L[ℝ] G') (h : ∀ e x, B' e (L x) = M (B e x)) :
-    B'.stochIntegral V (fun t ω ↦ L (X t ω)) 𝓕 P ≡ᵐ[P]
-      fun t ω ↦ M (B.stochIntegral V X 𝓕 P t ω) := by
-  obtain ⟨A, hA, hVA⟩ := isStochIntegrable_iff.1 hV
-  -- a common control process of `X` and of `L ∘ X`
-  have hA₁ := hA.const_mul (le_max_left 1 ‖M‖)
-  have hA₂ := hA.comp_of_intertwining L M (le_max_right 1 ‖M‖) h
-  obtain ⟨W, hW⟩ := hA₁.exists_isApproxSeq
-    (hVA.const_mul_control (zero_le_one.trans (le_max_left 1 ‖M‖)))
-  have hW' : B'.IsApproxSeq (fun t ω ↦ L (X t ω)) (fun t ω ↦ max 1 ‖M‖ * A t ω) V W P :=
-    ⟨hW.toIsControlIntegrable, hA₂, hW.exists_controlNormSq_le⟩
-  have h_simple (n : ℕ) (t : ι) (ω : Ω) :
-      (W n ●[B'] fun t ω ↦ L (X t ω)) t ω = M ((W n ●[B] X) t ω) := by
-    simp only [SimpleProcess.integral_apply, map_sum, ← map_sub, h]
-  filter_upwards [hW.ae_tendsto_stochIntegral hX hX_rc,
-    hW'.ae_tendsto_stochIntegral (fun t ↦ L.continuous.comp_aestronglyMeasurable (hX t))
-      (hX_rc.mono fun _ hω ↦ hω.continuous_comp L.continuous)] with ω h₁ h₂ t
-  exact tendsto_nhds_unique (h₂ t)
-    (((M.continuous.tendsto _).comp (h₁ t)).congr fun n ↦ (h_simple n t ω).symm)
 
 end ContinuousLinearMap

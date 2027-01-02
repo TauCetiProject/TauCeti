@@ -49,6 +49,8 @@ of the integral.
   stochastic integral by approximation at stopping times which exhaust the time axis.
 * `ContinuousLinearMap.stochIntegral_bot`, `stochIntegral_const_right`: the integral vanishes at `⊥`
   and for an integrator constant in time.
+* `ContinuousLinearMap.stochIntegral_eq_zero_of_not_exists_isControlProcess`: the integral against
+  a process without a control process is `0`.
 * `MeasureTheory.StronglyAdapted.stochIntegral`: if `G` is complete, then the integral against a
   strongly adapted process is strongly adapted.
 * `ContinuousLinearMap.ae_isRightContinuous_stochIntegral`,
@@ -62,11 +64,15 @@ of the integral.
   `smul_right`, `neg_right`, `add_right`, `sub_right`: integrability of the restriction of the
   integrand to the times before a stopping time, and with respect to stopped integrators, multiples,
   sums and differences.
+* `ContinuousLinearMap.IsStochIntegrable.comp_of_intertwining`,
+  `stochIntegral_comp_of_intertwining`: let `L : F →L[ℝ] F'` and `M : G →L[ℝ] G'` intertwine `B`
+  and `B'`, and let `V` be `X`-integrable for `B`. Then `V` is `L ∘ X`-integrable for `B'`, and its
+  integral is the image by `M` of the integral against `X`.
 * `ContinuousLinearMap.IsControlProcess.stochIntegral_simpleProcess`: the stochastic integral
   extends the elementary integral.
 * `MeasureTheory.IsStronglyPredictable.stochIntegral_congr_of_bot_lt`,
-  `ContinuousLinearMap.stochIntegral_congr`: the integral depends only on the integrand after `⊥`
-  and on the increments of the integrator.
+  `ProbabilityTheory.Indistinguishable.stochIntegral_congr`: the integral depends only on the
+  integrand after `⊥` and on the increments of the integrator.
 * `ContinuousLinearMap.IsControlProcess.stochIntegral_add`, `stochIntegral_sub`,
   `ContinuousLinearMap.stochIntegral_smul`, `stochIntegral_neg`: linearity in the integrand.
   Homogeneity holds for all integrands. For sums, the integrands are integrable with respect to a
@@ -224,6 +230,16 @@ theorem sub_right [CompactIccSpace ι] (hVX : B.IsStochIntegrable V X 𝓕 P)
     (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) : B.IsStochIntegrable V (X - X') 𝓕 P := by
   simpa only [sub_eq_add_neg] using hVX.add_right hVX'.neg_right hX hX_rc
 
+/-- Let `L : F →L[ℝ] F'` and `M : G →L[ℝ] G'` intertwine `B` and `B'`. A process which is
+`X`-integrable for `B` is `L ∘ X`-integrable for `B'`. -/
+theorem comp_of_intertwining {F' G' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    [NormedAddCommGroup G'] [NormedSpace ℝ G'] {B' : E →L[ℝ] F' →L[ℝ] G'}
+    (hV : B.IsStochIntegrable V X 𝓕 P) (L : F →L[ℝ] F') (M : G →L[ℝ] G')
+    (h : ∀ e x, B' e (L x) = M (B e x)) :
+    B'.IsStochIntegrable V (fun t ω ↦ L (X t ω)) 𝓕 P :=
+  let ⟨_, hA, hVA⟩ := hV
+  ⟨_, hA.comp_of_intertwining L M le_rfl h, hVA.const_mul_control (norm_nonneg M)⟩
+
 end IsStochIntegrable
 
 end Integrable
@@ -280,6 +296,14 @@ theorem stochIntegral_of_not_isStochIntegrable (h : ¬ B.IsStochIntegrable V X �
   · exact h'.2
   · exact absurd hW.isStochIntegrable h
 
+/-- If `X` has no control process, then the stochastic integral against `X` is `0`. -/
+theorem stochIntegral_eq_zero_of_not_exists_isControlProcess
+    (h : ¬ ∃ A : ι → Ω → ℝ, B.IsControlProcess X A 𝓕 P) (V : ι → Ω → E) :
+    B.stochIntegral V X 𝓕 P = 0 :=
+  stochIntegral_of_not_isStochIntegrable fun hV ↦
+    let ⟨A, hA, _⟩ := hV
+    h ⟨A, hA⟩
+
 /-- The stochastic integral vanishes at `⊥`. -/
 @[simp]
 theorem stochIntegral_bot (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E) (X : ι → Ω → F)
@@ -301,7 +325,7 @@ theorem stochIntegral_const_right (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω
 /-- The stochastic integral depends only on the increments of the integrator: if `X - X_⊥` and
 `X' - X'_⊥` are indistinguishable, then so are the integrals against `X` and `X'`. No regularity of
 the integrators, completeness or finiteness of the measure is required. -/
-theorem stochIntegral_congr
+theorem _root_.ProbabilityTheory.Indistinguishable.stochIntegral_congr
     (h : (fun t ω ↦ X t ω - X ⊥ ω) ≡ᵐ[P] fun t ω ↦ X' t ω - X' ⊥ ω) :
     B.stochIntegral V X 𝓕 P ≡ᵐ[P] B.stochIntegral V X' 𝓕 P := by
   -- `X` and `X'` have the same approximating sequences, so the same sequence is chosen for both
@@ -463,6 +487,33 @@ theorem IsControlProcess.indist_stochIntegral_of_tendsto (hA : B.IsControlProces
   · exact Tendsto.controlNormSq_of_le (hW p.1) (ae_of_all _ fun ω ↦ min_le_left _ _)
   · exact Tendsto.controlNormSq_of_le (hU.tendsto_controlNormSq p.2)
       (ae_of_all _ fun ω ↦ min_le_right _ _)
+
+/-- **The stochastic integral commutes with intertwining linear maps of the integrator.** Let
+`L : F →L[ℝ] F'` and `M : G →L[ℝ] G'` intertwine `B` and `B'`, and let `V` be `X`-integrable for
+`B`. Then `∫ B'(V, d(L ∘ X))` is `M (∫ B(V, dX))`, up to indistinguishability. -/
+theorem IsStochIntegrable.stochIntegral_comp_of_intertwining {F' G' : Type*}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedAddCommGroup G'] [NormedSpace ℝ G']
+    [CompleteSpace G'] {B' : E →L[ℝ] F' →L[ℝ] G'} (hV : B.IsStochIntegrable V X 𝓕 P)
+    (L : F →L[ℝ] F')
+    (M : G →L[ℝ] G') (h : ∀ e x, B' e (L x) = M (B e x)) :
+    B'.stochIntegral V (fun t ω ↦ L (X t ω)) 𝓕 P ≡ᵐ[P]
+      fun t ω ↦ M (B.stochIntegral V X 𝓕 P t ω) := by
+  obtain ⟨A, hA, hVA⟩ := isStochIntegrable_iff.1 hV
+  -- a common control process of `X` and of `L ∘ X`
+  have hA₁ := hA.const_mul (le_max_left 1 ‖M‖)
+  have hA₂ := hA.comp_of_intertwining L M (le_max_right 1 ‖M‖) h
+  obtain ⟨W, hW⟩ := hA₁.exists_isApproxSeq
+    (hVA.const_mul_control (zero_le_one.trans (le_max_left 1 ‖M‖)))
+  have hW' : B'.IsApproxSeq (fun t ω ↦ L (X t ω)) (fun t ω ↦ max 1 ‖M‖ * A t ω) V W P :=
+    ⟨hW.toIsControlIntegrable, hA₂, hW.exists_controlNormSq_le⟩
+  have h_simple (n : ℕ) (t : ι) (ω : Ω) :
+      (W n ●[B'] fun t ω ↦ L (X t ω)) t ω = M ((W n ●[B] X) t ω) := by
+    simp only [SimpleProcess.integral_apply, map_sum, ← map_sub, h]
+  filter_upwards [hW.ae_tendsto_stochIntegral hX hX_rc,
+    hW'.ae_tendsto_stochIntegral (fun t ↦ L.continuous.comp_aestronglyMeasurable (hX t))
+      (hX_rc.mono fun _ hω ↦ hω.continuous_comp L.continuous)] with ω h₁ h₂ t
+  exact tendsto_nhds_unique (h₂ t)
+    (((M.continuous.tendsto _).comp (h₁ t)).congr fun n ↦ (h_simple n t ω).symm)
 
 omit [IsFiniteMeasure P] in
 /-- **The stochastic integral extends the elementary integral**: for a simple process `U`, the

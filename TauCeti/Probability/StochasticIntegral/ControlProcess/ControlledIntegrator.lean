@@ -20,9 +20,12 @@ for `B`. These are the hypotheses under which the stochastic integral `∫ B(V, 
 meaningful and has its algebraic properties: for processes without a control process the integral
 is `0`.
 
-Controlled integrators are stable under sums, multiples, stopping, replacement by an
-indistinguishable process, continuous linear maps, and integration. Strongly adapted processes of
-finite variation are controlled integrators.
+Controlled integrators are stable under sums, multiples, stopping, and replacement by an
+indistinguishable process. If the continuous linear maps `L` and `M` intertwine `B` and `B'`, then
+`L ∘ X` is a controlled integrator for `B'` when `X` is one for `B`. The stochastic integral against
+a process with almost everywhere strongly measurable values and almost surely right-continuous paths
+is a controlled integrator for the scalar multiplication, if its values lie in a complete space.
+Strongly adapted processes of finite variation are controlled integrators.
 
 ## Main definitions
 
@@ -34,9 +37,9 @@ finite variation are controlled integrators.
   `congr`, `comp_of_intertwining`: stability properties.
 * `TauCeti.HasFiniteVariation.isControlledIntegrator`: strongly adapted processes of finite
   variation are controlled integrators.
-* `ContinuousLinearMap.IsControlProcess.isControlledIntegrator_stochIntegral`: the stochastic
-  integral against a process with a control process is a controlled integrator for the scalar
-  multiplication.
+* `ContinuousLinearMap.isControlledIntegrator_stochIntegral`: the stochastic integral against a
+  process with almost everywhere strongly measurable values and almost surely right-continuous paths
+  is a controlled integrator for the scalar multiplication.
 -/
 
 public section
@@ -68,8 +71,8 @@ structure IsControlledIntegrator (B : E →L[ℝ] F →L[ℝ] G) (X : ι → Ω 
 
 /-- A process constant in time, with an almost everywhere strongly measurable value, is a
 controlled integrator. -/
-theorem isControlledIntegrator_const {c : Ω → F} (hc : AEStronglyMeasurable c P) :
-    B.IsControlledIntegrator (fun _ ↦ c) 𝓕 P :=
+theorem _root_.MeasureTheory.AEStronglyMeasurable.isControlledIntegrator_const {c : Ω → F}
+    (hc : AEStronglyMeasurable c P) : B.IsControlledIntegrator (fun _ ↦ c) 𝓕 P :=
   ⟨fun _ ↦ hc, ae_of_all _ fun _ ↦ IsRightContinuous.const,
     0, isControlProcess_const_zero B c 𝓕 P⟩
 
@@ -168,20 +171,26 @@ namespace ContinuousLinearMap
 
 variable {ι Ω E F G : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι]
-  {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P] {𝓕 : Filtration ι mΩ}
+  {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
-  {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F} {A : ι → Ω → ℝ} {V : ι → Ω → E}
+  {B : E →L[ℝ] F →L[ℝ] G} {X : ι → Ω → F}
 
-/-- **The stochastic integral is a controlled integrator.** If `A` is a control process of `X` and
-`V` is integrable with respect to `A`, then `∫ B(V, dX)` is a controlled integrator for the scalar
-multiplication. -/
-theorem IsControlProcess.isControlledIntegrator_stochIntegral (hA : B.IsControlProcess X A 𝓕 P)
-    (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
-    (hV : IsControlIntegrable 𝓕 A V) :
-    (lsmul ℝ ℝ).IsControlledIntegrator (B.stochIntegral V X 𝓕 P) 𝓕 P :=
-  ⟨aestronglyMeasurable_stochIntegral hX, ae_isRightContinuous_stochIntegral hX hX_rc, _,
-    hA.stochIntegral (B₁ := lsmul ℝ ℝ) (B₃ := lsmul ℝ ℝ) hA hX hX_rc (fun a v x ↦ by simp)
-      opNorm_lsmul_le hV⟩
+/-- **The stochastic integral is a controlled integrator.** If `X` has almost everywhere strongly
+measurable values and almost surely right-continuous paths, then `∫ B(V, dX)` is a controlled
+integrator for the scalar multiplication, for every process `V`. The measure need not be finite. -/
+theorem isControlledIntegrator_stochIntegral (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (V : ι → Ω → E) :
+    (lsmul ℝ ℝ).IsControlledIntegrator (B.stochIntegral V X 𝓕 P) 𝓕 P := by
+  rcases stochIntegral_eq_zero_or B V X 𝓕 P with ⟨-, h⟩ | ⟨A, W, hW, h⟩
+  · rw [h]
+    exact (aestronglyMeasurable_const (b := (0 : G))).isControlledIntegrator_const
+  refine ⟨aestronglyMeasurable_stochIntegral hX, ae_isRightContinuous_stochIntegral hX hX_rc, _,
+    hW.isControlProcess.of_tendsto_integral (B₁ := lsmul ℝ ℝ) (B₂ := B) (B₃ := lsmul ℝ ℝ)
+      (B₄ := B) hX_rc hX (fun a v x ↦ by simp) opNorm_lsmul_le hW.toIsControlIntegrable
+      hW.isStoppingTime_controlTime (ae_of_all _ hW.eventually_lt_controlTime)
+      hW.tendsto_controlNormSq ?_⟩
+  filter_upwards [hW.ae_tendstoLocallyUniformly hX hX_rc] with ω hω t
+  simpa only [h] using hω.tendstoLocallyUniformlyOn.tendsto_at (mem_univ t)
 
 end ContinuousLinearMap
