@@ -109,23 +109,8 @@ theorem shrikhandeGraph_ne_top : shrikhandeGraph ≠ ⊤ :=
 theorem adjSpectrum_shrikhandeGraph :
     shrikhandeGraph.adjSpectrum =
       6 ::ₘ (Multiset.replicate 6 (2 : ℝ) + Multiset.replicate 9 (-2 : ℝ)) := by
-  have h := shrikhandeGraph_isSRGWith
-  have htop := shrikhandeGraph_ne_top
-  have hΔ : √(srgDiscriminant 6 2 2) = 4 := by
-    rw [srgDiscriminant_def, Real.sqrt_eq_iff_mul_self_eq_of_pos (by norm_num)]
-    norm_num
-  have hr : srgEigenvalueR 6 2 2 = 2 := by rw [srgEigenvalueR_def, hΔ]; norm_num
-  have hs : srgEigenvalueS 6 2 2 = -2 := by rw [srgEigenvalueS_def, hΔ]; norm_num
-  obtain ⟨-, hf, hg⟩ := h.adjEigenMultiplicity_spec two_pos htop
-  rw [hΔ, hr] at hf
-  rw [hΔ, hs] at hg
-  push_cast at hf hg
-  have hf6 : shrikhandeGraph.adjEigenMultiplicity 2 = 6 := by
-    exact_mod_cast (by linarith : (shrikhandeGraph.adjEigenMultiplicity 2 : ℝ) = 6)
-  have hg9 : shrikhandeGraph.adjEigenMultiplicity (-2) = 9 := by
-    exact_mod_cast (by linarith : (shrikhandeGraph.adjEigenMultiplicity (-2) : ℝ) = 9)
-  rw [h.adjSpectrum_eq two_pos htop, hr, hs, hf6, hg9]
-  norm_num
+  exact_mod_cast shrikhandeGraph_isSRGWith.adjSpectrum_eq_of_add_eq_of_mul_eq (θ := 2) (τ := -2)
+    (a := 6) (b := 9) (by norm_num) (by norm_num) rfl (by norm_num)
 
 /-- The Shrikhande graph has no clique of size four: no three neighbours of a vertex are pairwise
 adjacent. -/

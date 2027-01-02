@@ -63,22 +63,7 @@ theorem foldedCube_four_ne_top : foldedCube 4 ≠ ⊤ :=
 theorem adjSpectrum_foldedCube_four :
     (foldedCube 4).adjSpectrum =
       5 ::ₘ (Multiset.replicate 10 (1 : ℝ) + Multiset.replicate 5 (-3 : ℝ)) := by
-  have h := foldedCube_four_isSRGWith
-  have htop := foldedCube_four_ne_top
-  have hΔ : √(srgDiscriminant 5 0 2) = 4 := by
-    rw [srgDiscriminant_def, Real.sqrt_eq_iff_mul_self_eq_of_pos (by norm_num)]
-    norm_num
-  have hr : srgEigenvalueR 5 0 2 = 1 := by rw [srgEigenvalueR_def, hΔ]; norm_num
-  have hs : srgEigenvalueS 5 0 2 = -3 := by rw [srgEigenvalueS_def, hΔ]; norm_num
-  obtain ⟨-, hf, hg⟩ := h.adjEigenMultiplicity_spec two_pos htop
-  rw [hΔ, hr] at hf
-  rw [hΔ, hs] at hg
-  push_cast at hf hg
-  have hf10 : (foldedCube 4).adjEigenMultiplicity 1 = 10 := by
-    exact_mod_cast (by linarith : ((foldedCube 4).adjEigenMultiplicity 1 : ℝ) = 10)
-  have hg5 : (foldedCube 4).adjEigenMultiplicity (-3) = 5 := by
-    exact_mod_cast (by linarith : ((foldedCube 4).adjEigenMultiplicity (-3) : ℝ) = 5)
-  rw [h.adjSpectrum_eq two_pos htop, hr, hs, hf10, hg5]
-  norm_num
+  exact_mod_cast foldedCube_four_isSRGWith.adjSpectrum_eq_of_add_eq_of_mul_eq (θ := 1) (τ := -3)
+    (a := 10) (b := 5) (by norm_num) (by norm_num) rfl (by norm_num)
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Cayley.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Cayley.Hamming
+import TauCeti.Algebra.Module.ZMod.Sign
 
 /-!
 # Folded cubes
@@ -40,6 +41,8 @@ folded `5`-cube is `TauCeti.foldedCube 4`.
   kernel consists of the zero and the all-ones vector.
 * `TauCeti.foldCube_eq_foldCube_iff`, `TauCeti.foldedCubeHom_eq_foldedCubeHom_iff`: folding
   identifies exactly the antipodal pairs.
+* `TauCeti.foldedCubeHom_surjective`: every vertex of the folded cube is the image of a vertex of
+  the hypercube.
 * `TauCeti.foldedCube_adj_iff_exists_adj`: two vertices of the folded cube are adjacent exactly
   when they are the images of adjacent vertices of the hypercube.
 * `TauCeti.foldedCube_isRegularOfDegree`: for `d ≥ 2` the folded `(d + 1)`-cube is regular of
@@ -79,8 +82,7 @@ vector or by a standard basis vector. -/
 theorem foldedCube_adj {x y : Fin d → ZMod 2} :
     (foldedCube d).Adj x y ↔ x ≠ y ∧ (y - x = 1 ∨ ∃ i, y - x = Pi.single i 1) := by
   have h : -y + x = -x + y := by
-    rw [neg_add_eq_sub, neg_add_eq_sub, ← neg_sub]
-    exact funext fun _ ↦ ZMod.neg_eq_self_mod_two _
+    rw [ZModModule.neg_eq_self, ZModModule.neg_eq_self, add_comm]
   simp only [foldedCube_eq_addCayley, addCayley_adj, h, or_self, Set.mem_insert_iff, Set.mem_range,
     neg_add_eq_sub, eq_comm (a := Pi.single _ _)]
 
@@ -109,11 +111,10 @@ theorem foldedCube_isRegularOfDegree (hd : 2 ≤ d) : (foldedCube d).IsRegularOf
       (Fintype.exists_ne_of_one_lt_card (by simpa using hd.trans_lt' one_lt_two) i)
     simpa [hj] using congrFun hi j
   have hcard : S.card = d + 1 := by
-    rw [Finset.card_insert_of_notMem h1, Finset.card_image_of_injective _ fun i j h ↦ by
-      simpa [Pi.single_apply, eq_comm] using congrFun h i, Finset.card_univ, Fintype.card_fin]
-  have hneg : -S = S := by
-    have h (z : Fin d → ZMod 2) : -z = z := funext fun _ ↦ ZMod.neg_eq_self_mod_two _
-    simp [Finset.ext_iff, h]
+    rw [Finset.card_insert_of_notMem h1,
+      Finset.card_image_of_injective _ (Pi.single_left_injective one_ne_zero), Finset.card_univ,
+      Fintype.card_fin]
+  have hneg : -S = S := by simp [Finset.ext_iff, ZModModule.neg_eq_self]
   have h0 : (0 : Fin d → ZMod 2) ∉ S := by
     have : Nonempty (Fin d) := ⟨⟨0, by omega⟩⟩
     simp [S, eq_comm (a := (0 : Fin d → ZMod 2))]
@@ -181,14 +182,8 @@ theorem foldCube_eq_zero_iff {x : Fin (d + 1) → ZMod 2} : foldCube d x = 0 ↔
 when they are equal or differ by the all-ones vector. -/
 theorem foldCube_eq_foldCube_iff {x y : Fin (d + 1) → ZMod 2} :
     foldCube d x = foldCube d y ↔ y = x ∨ y = x + 1 := by
-  rw [← sub_eq_zero, ← map_sub, foldCube_eq_zero_iff, sub_eq_zero, eq_comm (a := x)]
-  have h11 : (1 : Fin (d + 1) → ZMod 2) + 1 = 0 := funext fun _ ↦ by
-    simp only [Pi.add_apply, Pi.one_apply, Pi.zero_apply]
-    decide
-  refine or_congr_right ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [sub_eq_iff_eq_add'] at h
-    rw [h, add_assoc, h11, add_zero]
-  · rw [h, sub_eq_iff_eq_add', add_assoc, h11, add_zero]
+  rw [← sub_eq_zero, ← map_sub, foldCube_eq_zero_iff, sub_eq_zero, eq_comm (a := x),
+    ZModModule.sub_eq_add, add_comm x y, ZModModule.add_eq_iff_eq_add, add_comm 1 x]
 
 /-- Folding sends every standard basis vector to the all-ones vector or to a standard basis
 vector. -/
@@ -238,6 +233,10 @@ the letters at `i` and at the last position. -/
 theorem foldedCubeHom_apply [NeZero d] (x : Fin (d + 1) → Bool) (i : Fin d) :
     foldedCubeHom d x i = ((x i.castSucc).toNat + (x (Fin.last d)).toNat : ZMod 2) := by
   simp [foldedCubeHom_eq_foldCube]
+
+/-- Folding the hypercube is surjective on vertices. -/
+theorem foldedCubeHom_surjective [NeZero d] : Function.Surjective (foldedCubeHom d) :=
+  foldCube_surjective.comp (hypercubeIsoAddCayley (d + 1)).surjective
 
 /-- **Folding identifies exactly the antipodal pairs** of the hypercube: two words have the same
 image exactly when they are equal or differ in every letter. -/
