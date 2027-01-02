@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Exact.QConstruction.SpanOver.Basic
 public import TauCeti.CategoryTheory.Localization.Representatives
 import TauCeti.CategoryTheory.Category.Cat.Colimit
+import TauCeti.CategoryTheory.Comma.StructuredArrow.FullSubcategory
+import TauCeti.CategoryTheory.Exact.Representatives
 
 /-!
 # The isomorphic comma model as a union over representatives
@@ -31,9 +33,11 @@ by a Serre class, and `SpanOver E W N` is the category which Quillen and Weibel 
 
 An isomorphism `F X ≅ V` makes `X` itself a representative, and a Q-morphism `X ↞ M ↣ Y` between two
 such objects is a span of representatives. Since `F` preserves the pushout of an inflation, the
-pushout of this span is a representative `R` of `V`. So the Q-morphism lies over `R`, and whenever
-it lies over a representative, this is induced by a morphism from `R`. Two composable Q-morphisms
-lie over a common representative, which is again a pushout. These lifts determine the colimit, by
+pushout of this span is a representative `R` of `V`, by
+`TauCeti.ExactStructure.IsConflationExact.exists_isPushout_representatives`. So the Q-morphism lies
+over `R`, and whenever it lies over a representative, this is induced by a morphism from `R`. Two
+composable Q-morphisms lie over a common representative, which is again a pushout. These lifts
+determine the colimit, by
 `CategoryTheory.Cat.nonempty_isColimit_of_exists_lift`.
 
 ## Main definitions
@@ -47,8 +51,6 @@ lie over a common representative, which is again a pushout. These lifts determin
 
 ## Main results
 
-* `TauCeti.ExactStructure.IsConflationExact.exists_isPushout_representatives`: the category of
-  representatives has pushouts of inflations.
 * `TauCeti.ExactStructure.QConstruction.SpanOver.exists_isOver_of_isOver_map`: a Q-morphism whose
   image lies over `V` lies over a representative of `V`.
 * `TauCeti.ExactStructure.QConstruction.SpanOver.nonempty_isColimit_representativesCocone`: the
@@ -65,6 +67,7 @@ lie over a common representative, which is again a pushout. These lifts determin
 public section
 
 open CategoryTheory Limits
+open Functor.Representatives (prop_comp_hom_left)
 
 universe v v' u u'
 
@@ -144,19 +147,6 @@ theorem toIsoUnder_comp_ι_comp_proj (e : F.obj N ≅ V) :
     toIsoUnder hF hW e ⋙ ObjectProperty.ι _ ⋙ StructuredArrow.proj _ _ = forget E N W :=
   (rfl)
 
-/-- Two functors to a full subcategory of a comma category agree if they are given by the same
-functor and the same morphisms. -/
-private theorem lift_toStructuredArrow_congr {K A B : Type*} [Category* K] [Category* A]
-    [Category* B] {Z : B} {T : A ⥤ B} {G : K ⥤ A} {P : ObjectProperty (StructuredArrow Z T)}
-    {f f' : ∀ X, Z ⟶ T.obj (G.obj X)} (hff' : ∀ X, f X = f' X)
-    (h : ∀ {X Y : K} (g : X ⟶ Y), f X ≫ T.map (G.map g) = f Y)
-    (h' : ∀ {X Y : K} (g : X ⟶ Y), f' X ≫ T.map (G.map g) = f' Y)
-    (p : ∀ X, P ((G.toStructuredArrow Z T f h).obj X))
-    (p' : ∀ X, P ((G.toStructuredArrow Z T f' h').obj X)) :
-    P.lift (G.toStructuredArrow Z T f h) p = P.lift (G.toStructuredArrow Z T f' h') p' := by
-  obtain rfl := funext hff'
-  rfl
-
 /-- Composition with a morphism `g : N ⟶ N'` compatible with the isomorphisms `F N ≅ V` and
 `F N' ≅ V` does not change the image under `toIsoUnder`. -/
 theorem map_comp_toIsoUnder (g : N ⟶ N') (hg : ∀ ⦃X : C⦄ (h : X ⟶ N), W h → W' (h ≫ g))
@@ -165,7 +155,7 @@ theorem map_comp_toIsoUnder (g : N ⟶ N') (hg : ∀ ⦃X : C⦄ (h : X ⟶ N), 
   have H (X : SpanOver E W N) : F.map (X.hom ≫ g) ≫ e'.hom = F.map X.hom ≫ e.hom := by
     rw [F.map_comp, Category.assoc, w]
   -- Both functors are given by `forget E N W`, by definition.
-  lift_toStructuredArrow_congr (G := forget E N W) (T := QConstruction.map hF)
+  ObjectProperty.lift_toStructuredArrow_congr (G := forget E N W) (T := QConstruction.map hF)
     (Z := QConstruction.mk E' V)
     (f := fun X ↦ ofDeflation (F.map (X.hom ≫ g) ≫ e'.hom)
       (isDeflation_map_hom_comp hW' e' ((map g hg).obj X)))
@@ -184,16 +174,6 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
   (E : ExactStructure C) {D : Type u'} [Category.{v'} D] {F : C ⥤ D} {W : MorphismProperty C}
   (hW : W = (MorphismProperty.isomorphisms D).inverseImage F) (V : D)
 
-include hW in
-omit [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C] in
-/-- Composition with a morphism of representatives preserves the class of the morphisms which `F`
-inverts. -/
-theorem prop_comp_hom_left {R S : F.Representatives V} (g : R ⟶ S) ⦃X : C⦄ (h : X ⟶ R.obj.left)
-    (hh : W h) : W (h ≫ g.hom.left) := by
-  subst hW
-  exact MorphismProperty.comp_mem _ h g.hom.left hh
-    (Functor.Representatives.isIso_map_hom_left g)
-
 -- `representativesDiagram` and `representativesCocone` are exposed because `simps` proves its
 -- lemmas by `rfl`.
 
@@ -203,27 +183,16 @@ by composition with the morphisms of representatives. -/
 @[expose, simps]
 noncomputable def representativesDiagram : F.Representatives V ⥤ Cat.{max u v, max u v} where
   obj R := Cat.of (SpanOver E W R.obj.left)
-  map g := (map g.hom.left (prop_comp_hom_left hW V g)).toCatHom
-  map_id R := Cat.ext (map_id (prop_comp_hom_left hW V (𝟙 R)))
-  map_comp f g := Cat.ext (map_comp _ (prop_comp_hom_left hW V f) _ (prop_comp_hom_left hW V g)
-    (prop_comp_hom_left hW V (f ≫ g)))
+  map g := (map g.hom.left (prop_comp_hom_left hW g)).toCatHom
+  map_id R := Cat.ext (map_id (prop_comp_hom_left hW (𝟙 R)))
+  map_comp f g := Cat.ext (map_comp _ (prop_comp_hom_left hW f) _ (prop_comp_hom_left hW g)
+    (prop_comp_hom_left hW (f ≫ g)))
 
 end Diagram
 
 /-! ### The arrows of the isomorphic comma model -/
 
 section Arrow
-
-/-- Two arrows of a full subcategory of a comma category agree if they are given by the same
-morphism and the same objects. -/
-private theorem arrow_homMk_eq {A B : Type*} [Category* A] [Category* B] {Z : B} {T : A ⥤ B}
-    {P : ObjectProperty (StructuredArrow Z T)} {X Y : P.FullSubcategory} (f : X ⟶ Y)
-    {a : Z ⟶ T.obj X.obj.right} {b : Z ⟶ T.obj Y.obj.right} (ha : a = X.obj.hom)
-    (hb : b = Y.obj.hom) (w : a ≫ T.map f.hom.right = b) (pa : P (.mk a)) (pb : P (.mk b)) :
-    Arrow.mk (P.homMk (X := ⟨_, pa⟩) (Y := ⟨_, pb⟩) (StructuredArrow.homMk f.hom.right w)) =
-      Arrow.mk f := by
-  subst ha hb
-  rfl
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   {E : ExactStructure C} {W : MorphismProperty C} {N : C}
@@ -242,41 +211,6 @@ private theorem exists_hom_eq_ofDeflation (X : ((MorphismProperty.isomorphisms _
     ((MorphismProperty.isomorphisms.iff _).1
       ((MorphismProperty.structuredArrowObj_iff _ _).1 X.property))
   exact ⟨e.symm, (ofDeflation_inv e).trans he.symm⟩
-
-include hF in
-/-- **Pushouts of representatives.** Let `p : M ⟶ X` and `i : M ⟶ Y` be morphisms of
-representatives of `V`. If `i` is an inflation, then the pushout of `p` and `i` is a representative
-of `V`, and it is the pushout in the category of representatives. -/
-theorem _root_.TauCeti.ExactStructure.IsConflationExact.exists_isPushout_representatives
-    {M X Y : F.Representatives V} (p : M ⟶ X) (i : M ⟶ Y)
-    (hi : E.IsInflation i.hom.left) :
-    ∃ (R : F.Representatives V) (a : X ⟶ R) (b : Y ⟶ R), IsPushout p i a b ∧
-      IsPushout p.hom.left i.hom.left a.hom.left b.hom.left := by
-  have := E.hasPushouts_inflations.hasPushout p.hom.left hi
-  have sq := IsPushout.of_hasPushout i.hom.left p.hom.left
-  have sq' := hF.map_isPushout hi sq
-  have := sq'.isIso_inl_of_isIso (Functor.Representatives.isIso_map_hom_left p)
-  let e := (asIso (F.map (pushout.inl i.hom.left p.hom.left))).symm ≪≫ Y.iso
-  have hb : F.map (pushout.inl i.hom.left p.hom.left) ≫ e.hom = Y.obj.hom := by simp [e]
-  have ha : F.map (pushout.inr i.hom.left p.hom.left) ≫ e.hom = X.obj.hom := by
-    rw [← cancel_epi (F.map p.hom.left), ← reassoc_of% sq'.w, hb,
-      Functor.Representatives.w, Functor.Representatives.w]
-  have he (S : F.Representatives V) (d : pushout i.hom.left p.hom.left ⟶ S.obj.left)
-      (hd : F.map (pushout.inl i.hom.left p.hom.left ≫ d) ≫ S.obj.hom = Y.obj.hom) :
-      F.map d ≫ S.obj.hom = e.hom := by
-    rw [← cancel_epi (F.map (pushout.inl i.hom.left p.hom.left)), ← F.map_comp_assoc, hd, hb]
-  refine ⟨.mk _ e, Functor.Representatives.homMk _ ha, Functor.Representatives.homMk _ hb,
-    ⟨⟨Functor.Representatives.hom_ext sq.w.symm⟩, ⟨PushoutCocone.IsColimit.mk _
-      (fun s ↦ Functor.Representatives.homMk (sq.flip.desc s.inl.hom.left s.inr.hom.left
-        congr(($(s.condition)).hom.left)) ?_)
-      (fun s ↦ Functor.Representatives.hom_ext (sq.flip.inl_desc _ _ _))
-      (fun s ↦ Functor.Representatives.hom_ext (sq.flip.inr_desc _ _ _))
-      fun s m h₁ h₂ ↦ Functor.Representatives.hom_ext (sq.flip.hom_ext ?_ ?_)⟩⟩, sq.flip⟩
-  · refine he _ _ ?_
-    rw [sq.flip.inr_desc]
-    exact Functor.Representatives.w s.inr
-  · exact congr(($h₁).hom.left).trans (sq.flip.inl_desc _ _ _).symm
-  · exact congr(($h₂).hom.left).trans (sq.flip.inr_desc _ _ _).symm
 
 /-- If the image of a Q-morphism `X ⟶ Y` lies over `V`, with respect to isomorphisms `F X ≅ V` and
 `F Y ≅ V`, then the Q-morphism lies over a representative `R` of `V`, with respect to morphisms of
@@ -331,15 +265,13 @@ private theorem isOver_map_hom_right
 /-- If the Q-morphism of a morphism `f` of the isomorphic comma model lies over a representative,
 then it is a morphism of `SpanOver E W N` whose image is `f`. -/
 private theorem mapArrow_toIsoUnder_mk
-    (hφ : ofDeflation φ.hom (E'.isDeflation_of_isIso _) = X.obj.hom)
-    (hψ : ofDeflation ψ.hom (E'.isDeflation_of_isIso _) = Y.obj.hom) (f : X ⟶ Y)
+    (hφ : ofDeflation φ.hom (E'.isDeflation_of_isIso _) = X.obj.hom) (f : X ⟶ Y)
     {R : F.Representatives V} {a : .mk X.obj.right.obj φ ⟶ R} {b : .mk Y.obj.right.obj ψ ⟶ R}
     (h : IsOver f.hom.right a.hom.left b.hom.left) :
     (toIsoUnder hF hW.le R.iso).mapArrow.obj
       (.mk (⟨f.hom.right, h⟩ : ofHom (E := E) hW a ⟶ ofHom hW b)) = .mk f :=
-  arrow_homMk_eq f
-    ((ofDeflation_inj.2 (Functor.Representatives.w a)).trans hφ)
-    ((ofDeflation_inj.2 (Functor.Representatives.w b)).trans hψ)
+  ObjectProperty.arrow_mk_homMk_structuredArrow f
+    ((ofDeflation_inj.2 (R.iso_hom ▸ Functor.Representatives.w a)).trans hφ)
     (ofDeflation_comp_map_hom hF hW.le R.iso
       (⟨f.hom.right, h⟩ : ofHom (E := E) hW a ⟶ ofHom hW b))
     ((toIsoUnder hF hW.le R.iso).obj (ofHom hW a)).property
@@ -357,8 +289,8 @@ private theorem exists_eq_mk_of_mapArrow_toIsoUnder_eq
       g = .mk (⟨f.hom.right, h⟩ : ofHom (E := E) hW a ⟶ ofHom hW b) := by
   obtain ⟨⟨A, h, hh⟩, ⟨B, k, hk⟩, g⟩ := g
   cases hg
-  exact ⟨Functor.Representatives.homMk h (ofDeflation_inj.1 hφ).symm,
-    Functor.Representatives.homMk k (ofDeflation_inj.1 hψ).symm, g.isOver, rfl⟩
+  exact ⟨Functor.Representatives.homMk h (S.iso_hom ▸ (ofDeflation_inj.1 hφ).symm),
+    Functor.Representatives.homMk k (S.iso_hom ▸ (ofDeflation_inj.1 hψ).symm), g.isOver, rfl⟩
 
 end
 
@@ -382,8 +314,8 @@ noncomputable def representativesCocone : Cocone (representativesDiagram E hW V)
     { app R := (toIsoUnder hF hW.le R.iso).toCatHom
       naturality R S g := Cat.ext
         (map_comp_toIsoUnder hF hW.le hW.le g.hom.left
-          (prop_comp_hom_left hW V g) R.iso S.iso
-          (Functor.Representatives.w g)) }
+          (prop_comp_hom_left hW g) R.iso S.iso
+          (by simpa only [Functor.Representatives.iso_hom] using Functor.Representatives.w g)) }
 
 /-- **The isomorphic comma model is the union of the models over the representatives.** Let `F` be
 an exact functor, `W` the class of the morphisms which it inverts, and `V` an object of `D`. Then
@@ -396,7 +328,7 @@ theorem nonempty_isColimit_representativesCocone :
     obtain ⟨ψ, hψ⟩ := exists_hom_eq_ofDeflation hF Y
     obtain ⟨R, a, b, h, -, H⟩ :=
       exists_isOver_of_isOver_map hF φ ψ (isOver_map_hom_right hF hφ hψ f)
-    refine ⟨R, _, mapArrow_toIsoUnder_mk hF hW hφ hψ f h, fun S g hg ↦ ?_⟩
+    refine ⟨R, _, mapArrow_toIsoUnder_mk hF hW hφ f h, fun S g hg ↦ ?_⟩
     obtain ⟨a', b', h', rfl⟩ := exists_eq_mk_of_mapArrow_toIsoUnder_eq hF hW hφ hψ hg
     obtain ⟨t, rfl, rfl⟩ := H S a' b' h'
     exact ⟨t, rfl⟩
@@ -412,8 +344,8 @@ theorem nonempty_isColimit_representativesCocone :
     have hT := h.comp_right r.hom.left
     have kT : IsOver g.hom.right (b ≫ r).hom.left (d ≫ s).hom.left :=
       sq.w ▸ k.comp_right s.hom.left
-    exact ⟨T, _, _, _, _, _, mapArrow_toIsoUnder_mk hF hW hφ hψ f (a := a ≫ r) (b := b ≫ r) hT,
-      mapArrow_toIsoUnder_mk hF hW hψ hχ g kT⟩
+    exact ⟨T, _, _, _, _, _, mapArrow_toIsoUnder_mk hF hW hφ f (a := a ≫ r) (b := b ≫ r) hT,
+      mapArrow_toIsoUnder_mk hF hW hψ g kT⟩
 
 end Cocone
 

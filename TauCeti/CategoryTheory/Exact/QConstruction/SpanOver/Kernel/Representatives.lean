@@ -67,6 +67,7 @@ private theorem exists_toIsoUnderHomotopyEquiv (e : L.obj N ≅ V) :
     (AsSmall.equiv (C := L.Representatives V)).isEquivalence_inverse
   have hc' :=
     (Functor.Final.isColimitWhiskerEquiv (AsSmall.down : J ⥤ L.Representatives V) _).symm hc
+  rw [← Functor.Representatives.iso_mk N e]
   exact exists_homotopyEquiv_classifyingSpaceMap_ι_app hc' (j := ⟨.mk N e⟩) fun k f ↦
     ⟨mapHomotopyEquiv.{v, max u u' v v'} P f.down.hom.left
       ((isIso_map_iff L P _).1 (Functor.Representatives.isIso_map_hom_left f.down)),

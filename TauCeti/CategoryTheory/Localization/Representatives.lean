@@ -63,6 +63,8 @@ namespace Representatives
 
 variable {F Y}
 
+-- The bodies of `mk` and `homMk` are exposed because types depend on the underlying object of
+-- `mk N e` and on the underlying morphism of `homMk f w`.
 /-- The representative of `Y` given by an isomorphism `F N ≅ Y`. -/
 @[expose, simps! obj_left obj_hom]
 def mk (N : C) (e : F.obj N ≅ Y) : Representatives F Y :=
@@ -75,9 +77,13 @@ instance isIso_hom (R : Representatives F Y) : IsIso R.obj.hom :=
     ((MorphismProperty.costructuredArrowObj_iff _ _).1 R.property)
 
 /-- The isomorphism `F N ≅ Y` of a representative. -/
-@[expose, simps! hom]
 noncomputable def iso (R : Representatives F Y) : F.obj R.obj.left ≅ Y :=
   asIso R.obj.hom
+
+/-- The isomorphism of a representative is its morphism `F N ⟶ Y`. -/
+@[simp]
+theorem iso_hom (R : Representatives F Y) : R.iso.hom = R.obj.hom :=
+  (rfl)
 
 /-- The morphism `Y ⟶ F N` inverse to that of a representative is a section of it. -/
 @[reassoc (attr := simp)]
@@ -115,7 +121,17 @@ theorem w {R S : Representatives F Y} (f : R ⟶ S) : F.map f.hom.left ≫ S.obj
 instance isIso_map_hom_left {R S : Representatives F Y} (f : R ⟶ S) : IsIso (F.map f.hom.left) :=
   IsIso.of_isIso_fac_right (w f)
 
+/-- Composition with a morphism of representatives preserves the class of the morphisms which `F`
+inverts. -/
+theorem prop_comp_hom_left {W : MorphismProperty C}
+    (hW : W = (MorphismProperty.isomorphisms D).inverseImage F) {R S : Representatives F Y}
+    (g : R ⟶ S) ⦃X : C⦄ (h : X ⟶ R.obj.left) (hh : W h) : W (h ≫ g.hom.left) := by
+  subst hW
+  exact MorphismProperty.comp_mem _ h g.hom.left hh (isIso_map_hom_left g)
+
 variable (F Y) in
+-- The body is exposed because the types of `forget_map` and `forgetCompIso_hom_app` depend on the
+-- values on objects.
 /-- The functor which sends a representative of `Y` to the underlying object of `C`. -/
 @[expose, simps!]
 def forget : Representatives F Y ⥤ C :=
@@ -124,9 +140,23 @@ def forget : Representatives F Y ⥤ C :=
 variable (F Y) in
 /-- The images under `F` of the representatives of `Y` are isomorphic to `Y`, naturally in the
 representative. -/
-@[expose, simps!]
 noncomputable def forgetCompIso : forget F Y ⋙ F ≅ (Functor.const _).obj Y :=
-  NatIso.ofComponents (fun R ↦ R.iso) fun f ↦ (w f).trans (Category.comp_id _).symm
+  NatIso.ofComponents (fun R ↦ R.iso) fun f ↦ by
+    rw [iso_hom, iso_hom]
+    exact (w f).trans (Category.comp_id _).symm
+
+/-- The component of `forgetCompIso` at a representative is its morphism `F N ⟶ Y`. -/
+@[simp]
+theorem forgetCompIso_hom_app (R : Representatives F Y) :
+    (forgetCompIso F Y).hom.app R = R.obj.hom :=
+  (rfl)
+
+/-- The component of the inverse of `forgetCompIso` at a representative is the inverse of its
+isomorphism `F N ≅ Y`. -/
+@[simp]
+theorem forgetCompIso_inv_app (R : Representatives F Y) :
+    (forgetCompIso F Y).inv.app R = R.iso.inv :=
+  (rfl)
 
 /-- If `Y` is terminal, then a terminal object of `C` which represents `Y` is a terminal
 representative. -/
