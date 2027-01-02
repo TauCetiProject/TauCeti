@@ -50,7 +50,7 @@ lower bound on the dimension is needed: in dimension one, both measures count po
 ## Main results
 
 * `TauCeti.euclideanHausdorffMeasure_restrict_sphere_eq_smul_map`: rescaling Hausdorff measure on
-  spheres, with the integral, integrability and almost-everywhere forms
+  spheres of radius `r > 0`, with the integral, integrability and almost-everywhere forms
   `TauCeti.setLIntegral_sphere_eq_mul_setLIntegral_sphere_zero_one`,
   `TauCeti.setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one`,
   `TauCeti.integrableOn_sphere_iff` and `TauCeti.ae_restrict_sphere_iff`. For the total measure, see
@@ -75,7 +75,8 @@ lower bound on the dimension is needed: in dimension one, both measures count po
   `(n - 1)`-dimensional Hausdorff measure `2 π ^ (n / 2) / Γ(n / 2)`.
 * `TauCeti.toSphere_volume_apply_univ`: the same value `2 π ^ (n / 2) / Γ(n / 2)` for the total
   mass of Mathlib's surface measure `Measure.toSphere volume`.
-* `TauCeti.euclideanHausdorffMeasure_sphere`: `μHE[n - 1] (sphere c r) = n ω_n r ^ (n - 1)`.
+* `TauCeti.euclideanHausdorffMeasure_sphere`: `μHE[n - 1] (sphere c r) = n ω_n r ^ (n - 1)` for
+  `r > 0`.
 * `TauCeti.roundSphereVolume`: the area `|Sⁿ|` of the unit round sphere `Sⁿ ⊆ ℝⁿ⁺¹`, its normalized
   `n`-dimensional Hausdorff measure (not the ambient Lebesgue measure, which vanishes).
 * `TauCeti.euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume`: the unit sphere of every
@@ -93,7 +94,8 @@ lower bound on the dimension is needed: in dimension one, both measures count po
 * `TauCeti.sq_integral_sphere_norm_mul_le`: Cauchy–Schwarz for functions continuous on
   `sphere c r`, against the sphere's Hausdorff measure.
 * `TauCeti.eventually_integrableOn_sphere_of_isBigO_one`: in dimension `d + 1`, a function that
-  is bounded at infinity is integrable on the spheres of large radius around the origin.
+  is almost everywhere strongly measurable for `μHE[d]` and bounded at infinity is integrable on the
+  spheres of large radius around the origin.
 * `TauCeti.tendsto_setIntegral_sphere_of_isLittleO`: in dimension `d + 1`, the integral over the
   sphere of radius `r` of a function that is `o(‖x‖ ^ (-d))` at infinity tends to `0` as `r → ∞`.
 
