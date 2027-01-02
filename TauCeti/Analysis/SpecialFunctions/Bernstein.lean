@@ -40,6 +40,9 @@ passes Lipschitz estimates for polynomials to Lipschitz functions.
 * `TauCeti.norm_bernsteinApproximation_sub_le`: Popoviciu's estimate.
 * `LipschitzWith.norm_bernsteinApproximation_sub_le`: `‖Bₙ f - f‖ ≤ K / (2√n)` for a
   `K`-Lipschitz `f`.
+* `TauCeti.bernsteinApproximation_zero_apply`, `TauCeti.bernstein_sub_apply_symm`,
+  `TauCeti.bernsteinApproximation_apply_symm`: the degree-`0` formula and reflection symmetry of
+  the Bernstein basis and operator on `[0, 1]`.
 * `bernsteinPolynomial.eval_sum_smul_le_eval_sum_smul`: the Bernstein operators are monotone.
 * `bernsteinPolynomial.norm_sum_eval_smul_le`: on `[0, 1]` a Bernstein sum is bounded by the bound
   on its coefficients.
@@ -166,6 +169,39 @@ basis polynomial `bₙ,ν`. -/
 theorem TauCeti.bernstein_apply_eq_eval (n ν : ℕ) (x : I) :
     bernstein n ν x = (bernsteinPolynomial ℝ n ν).eval (x : ℝ) := by
   rw [bernstein, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply]
+
+/-- Reflection symmetry of the Bernstein basis: `bₙ,ₙ₋ₖ(1 - x) = bₙ,ₖ(x)` for `k ≤ n`. -/
+theorem TauCeti.bernstein_sub_apply_symm {n k : ℕ} (hk : k ≤ n) (x : I) :
+    bernstein n (n - k) (unitInterval.symm x) = bernstein n k x := by
+  rw [TauCeti.bernstein_apply_eq_eval, TauCeti.bernstein_apply_eq_eval, unitInterval.coe_symm_eq,
+    ← bernsteinPolynomial.flip ℝ n k hk, Polynomial.eval_comp]
+  simp
+
+/-- The zeroth Bernstein approximation of `f` is the constant `f 0`. -/
+@[simp]
+theorem TauCeti.bernsteinApproximation_zero_apply {E : Type*} [AddCommGroup E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [Module ℝ E] [ContinuousSMul ℝ E] (f : C(I, E)) (x : I) :
+    bernsteinApproximation 0 f x = f 0 := by
+  rw [bernsteinApproximation.apply, Fin.sum_univ_one]
+  simp [bernstein_apply, bernstein.z]
+
+/-- Reflection equivariance of the Bernstein operator: for `n ≠ 0`,
+`(Bₙ f)(1 - x) = Bₙ (f ∘ (1 - ·))(x)`. -/
+theorem TauCeti.bernsteinApproximation_apply_symm {E : Type*} [AddCommGroup E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [Module ℝ E] [ContinuousSMul ℝ E]
+    {n : ℕ} (hn : n ≠ 0) (f : C(I, E)) (x : I) :
+    bernsteinApproximation n f (unitInterval.symm x) =
+      bernsteinApproximation n (f.comp ⟨unitInterval.symm, unitInterval.continuous_symm⟩) x := by
+  simp only [bernsteinApproximation.apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+  refine (Equiv.sum_comp Fin.revPerm _).symm.trans (Finset.sum_congr rfl fun k _ ↦ ?_)
+  have hk : (k : ℕ) ≤ n := Nat.le_of_lt_succ k.isLt
+  have hrev : (k.rev : ℕ) = n - k := by simp [Fin.val_rev]
+  have hz : bernstein.z k.rev = unitInterval.symm (bernstein.z k) := by
+    ext
+    simp only [bernstein.z, hrev, unitInterval.coe_symm_eq, Nat.cast_sub hk]
+    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+    field_simp
+  rw [Fin.revPerm_apply, hrev, TauCeti.bernstein_sub_apply_symm hk x, hz]
 
 /-- **Monotonicity of the Bernstein operators**: if `f ≤ g` on `[0, 1]`, then the Bernstein
 polynomials `∑_{ν ≤ n} f (ν / n) • bₙ,ν` of `f` are at most those of `g` on `[0, 1]`. -/
