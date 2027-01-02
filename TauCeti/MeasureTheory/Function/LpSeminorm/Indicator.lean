@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Normed.Group.Indicator
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
@@ -77,6 +78,8 @@ almost everywhere have normalised indicators that agree almost everywhere
 (`MeasureTheory.measureReal_inv_smul_indicator_one_ae_eq`). For a null-measurable set `W` with
 `μ W ≠ 0` and `q ≠ 0`, its `L^q` seminorm is `(μ W)⁻¹ * μ W ^ (1 / q.toReal)`
 (`MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one`; when `μ W = ∞`, both sides are `0`).
+For `μ W < ∞` and the exponent `p` conjugate to `q` this is `μ W ^ (-(1 / p.toReal))`
+(`MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one_eq_rpow`).
 
 For an almost everywhere measurable index `Y` with finitely many values and functions `h y` in
 `Lᵖ`, the function `ω ↦ h (Y ω) ω` is the sum of the restrictions of the `h y` to the sets
@@ -418,6 +421,16 @@ theorem MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one {α 𝕜 : Type
   rw [measureReal_def, eLpNorm_inv_smul_of_pos (ENNReal.toReal_pos hW₀ hW₁),
     ENNReal.ofReal_toReal hW₁, ENNReal.div_eq_inv_mul, Pi.one_def,
     eLpNorm_indicator_const' hW hW₀ hq, eNorm_one, one_mul]
+
+/-- For conjugate exponents `p` and `q` in `[1, ∞]`, the `L^q` seminorm of the normalised indicator
+of a null-measurable set `W` of positive finite measure is `μ W ^ (-(1 / p.toReal))`. -/
+theorem MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one_eq_rpow {α 𝕜 : Type*}
+    [MeasurableSpace α] [SeminormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
+    {μ : Measure α} {W : Set α} (hW : NullMeasurableSet W μ) (hW₀ : μ W ≠ 0) (hW₁ : μ W ≠ ∞)
+    {p q : ℝ≥0∞} [p.HolderConjugate q] :
+    eLpNorm ((μ.real W)⁻¹ • W.indicator (1 : α → 𝕜)) q μ = μ W ^ (-(1 / p.toReal)) := by
+  rw [eLpNorm_measureReal_inv_smul_indicator_one hW hW₀ (ENNReal.HolderConjugate.ne_zero q p),
+    ENNReal.inv_mul_rpow_one_div_toReal p q hW₀ hW₁]
 
 /-- Following the branch `h y` selected by an almost everywhere measurable finite index `Y`
 preserves membership in `Lᵖ`. -/
