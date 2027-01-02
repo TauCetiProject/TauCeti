@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
-public import TauCeti.FieldTheory.RatFunc.Mobius
+public import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 
 /-!
 # Function-field action of projective-line scaling

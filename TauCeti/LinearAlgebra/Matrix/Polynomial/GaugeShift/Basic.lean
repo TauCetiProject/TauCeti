@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.RatFunc.Mobius
+public import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.RatFunc
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 

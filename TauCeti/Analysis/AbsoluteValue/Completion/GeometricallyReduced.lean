@@ -14,7 +14,7 @@ import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.AbsoluteValue.Completion
 import TauCeti.Analysis.AbsoluteValue.ValuationSubring
-import TauCeti.FieldTheory.RatFunc.Mobius
+import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 import TauCeti.FieldTheory.Separable.GeometricallyReduced
 import TauCeti.RingTheory.Frobenius.Splitting
 import TauCeti.RingTheory.TensorProduct.Reduced

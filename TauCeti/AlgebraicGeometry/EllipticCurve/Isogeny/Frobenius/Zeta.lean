@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.PowTrace
-public import TauCeti.FieldTheory.RatFunc.Mobius
+public import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 -- Proof-only: the Hasse bound `a_q² ≤ 4q`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.HasseBound

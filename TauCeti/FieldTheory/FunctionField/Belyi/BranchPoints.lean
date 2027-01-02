@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Perm.Fin
 public import TauCeti.FieldTheory.FunctionField.Belyi.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Equiv
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.LocalData
-public import TauCeti.FieldTheory.RatFunc.Mobius
+public import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 
@@ -32,7 +32,7 @@ are the Möbius transformations permuting `0, 1, ∞`, defined over the prime fi
 `ρ i` to the point numbered `i`. Its substitution `t ↦ m(t)` is the automorphism
 `TauCeti.RatFunc.branchPointAut ρ` of `k(t)`, and `ρ ↦ TauCeti.RatFunc.branchPointAut ρ` is a
 group homomorphism from the symmetric group on the three branch points; it is constructed with the
-other linear fractional transformations in `TauCeti.FieldTheory.RatFunc.Mobius`.
+other linear fractional transformations in `TauCeti.FieldTheory.RatFunc.Mobius.Basic`.
 
 Postcomposing a Belyi map `β` with `m` gives the Belyi map `m ∘ β` on the same curve. Its fibre
 over the point numbered `i` is the fibre of `β` over the point numbered `ρ i`, so `m ∘ β` is the

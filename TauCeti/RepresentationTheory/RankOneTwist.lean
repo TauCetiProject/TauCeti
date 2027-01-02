@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.LinHom.Basic
+import TauCeti.Algebra.Group.Units.Hom
 
 /-!
 # Rank-one twists
@@ -168,13 +169,6 @@ theorem rankOneCharacter_ne_zero [Nontrivial k]
     rankOneCharacter rho e g ≠ 0 :=
   (isUnit_rankOneCharacter rho e g).ne_zero
 
-/-- The inverse of the unit `κ(g)` is `κ(g⁻¹)`. -/
-@[simp]
-theorem val_inv_toHomUnits_rankOneCharacter (rho : Representation k G V) (e : V ≃ₗ[k] k)
-    (g : G) :
-    ((((rankOneCharacter rho e).toHomUnits g)⁻¹ : kˣ) : k) = rankOneCharacter rho e g⁻¹ := by
-  rw [← map_inv, MonoidHom.coe_toHomUnits]
-
 /-- Since `κ(g⁻¹)` acts as the inverse of `κ(g)`, the equation `κ(g⁻¹) • x = y` is equivalent to
 `x = κ(g) • y`. -/
 theorem rankOneCharacter_inv_smul_eq_iff (rho : Representation k G V) (e : V ≃ₗ[k] k) (g : G)
@@ -257,7 +251,7 @@ def linHomEquivCharTwist (rho : Representation k G V) (sigma : Representation k 
     ext f
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.rankOneHomEquiv_symm_apply, linHom_apply_apply_symm_one, charTwist_apply_apply,
-      inv_apply, val_inv_toHomUnits_rankOneCharacter]
+      inv_apply, MonoidHom.val_inv_toHomUnits]
 
 /-- Evaluation at the vector with coordinate `1`. -/
 @[simp]

@@ -15,7 +15,7 @@ import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.FunctionField.Automorphism.FixedField
 import TauCeti.FieldTheory.PurelyInseparable.Automorphism
-import TauCeti.FieldTheory.RatFunc.Mobius
+import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.FieldTheory.Separable.PerfectField
 

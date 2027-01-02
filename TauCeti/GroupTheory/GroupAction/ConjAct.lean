@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.GroupWithZero.Action.End
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Algebra.Group.Subgroup.Actions
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import Mathlib.Tactic.Group
 
@@ -187,9 +188,9 @@ theorem conj_smul_eq_self_iff [Monoid K] (g : G) (ρ : G →* K) :
   refine forall_congr' fun x ↦ ?_
   -- `(MulAut.conj g • ρ) x = ρ g⁻¹ * ρ x * ρ g`. The target `K` is only a monoid, so `ρ g⁻¹` is
   -- cancelled as the inverse of the unit `ρ.toHomUnits g`.
-  have h : ρ g⁻¹ = ↑(ρ.toHomUnits g)⁻¹ := by rw [← map_inv, coe_toHomUnits]
+  have h : ρ g⁻¹ = ↑(ρ.toHomUnits g)⁻¹ := (ρ.val_inv_toHomUnits g).symm
   rw [commute_iff_eq, eq_comm (a := ρ g * ρ x)]
-  simp [h, mul_assoc, Units.inv_mul_eq_iff_eq_mul]
+  simp [h, -val_inv_toHomUnits, mul_assoc, Units.inv_mul_eq_iff_eq_mul]
 
 /-- All inner automorphisms fix a homomorphism exactly when its values commute pairwise. -/
 theorem forall_conj_smul_eq_self_iff [Monoid K] (ρ : G →* K) :

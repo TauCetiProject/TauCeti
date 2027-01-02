@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.NumberTheory.GaloisRepresentation.ConjugateSelfDual.Contragredient
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Invariant
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
@@ -99,8 +100,8 @@ theorem exists_bilinForm_iff_exists_mul_eq_mul :
     (∃ B : LinearMap.BilinForm K (ι → K), B.Nondegenerate ∧
         ∀ g v₁ v₂, B (R g *ᵥ v₁) (R (c g) *ᵥ v₂) = χ g ^ (t - 1) * B v₁ v₂) ↔
       ∃ P : GL ι K, ∀ g, R (c g) * P = P * (χ g ^ (t - 1) • (R g⁻¹)ᵀ) := by
-  have hinv (g : G) : (((R.toHomUnits g)⁻¹ : GL ι K) : Matrix ι ι K) = R g⁻¹ := by
-    rw [← map_inv, MonoidHom.coe_toHomUnits]
+  have hinv (g : G) : (((R.toHomUnits g)⁻¹ : GL ι K) : Matrix ι ι K) = R g⁻¹ :=
+    R.val_inv_toHomUnits g
   constructor
   · rintro ⟨B, hB, hR⟩
     have hdet : B.toMatrix'.det ≠ 0 := by

@@ -18,6 +18,8 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 -- `Group.IsSolvable` occurs in the maximality statements below.
 public import Mathlib.GroupTheory.Solvable
+-- `MaximalSpectrum` occurs in the statement of the induction principle below.
+public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 -- Non-public: the general double-coset identities — when two classes agree, and that the identity
 -- double coset of a subgroup is the subgroup itself — are used only inside the proofs of the
 -- double-coset results below, which are their specializations to the Borel subgroup of `GL₂`.
@@ -30,6 +32,11 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Solvable
 -- Non-public: the order of `GL₂` over a finite field is used only inside the proof of the size of
 -- the big cell.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+-- Non-public: coprimality of the entries of a column is used only inside the proof of the induction
+-- principle, to find a unit among the combinations of the first column over a semilocal ring.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
+-- Non-public: `IsCoprime.exists_isUnit_add_mul` finds that unit from the coprimality.
+import TauCeti.RingTheory.StableRange.Commutative
 
 /-!
 # The Bruhat decomposition of `GL₂`
@@ -95,6 +102,8 @@ the Weyl element.
 * `TauCeti.GL2Borel.card_doubleCosetQuotient_eq_two`: `B` has exactly two double cosets in `GL₂`.
 * `TauCeti.GL2Borel.closure_insert_gl2WeylElement_eq_top`: the Borel subgroup and the Weyl element
   generate `GL₂`.
+* `TauCeti.GL2Borel.bruhat_induction`: a multiplicative property holding for the unipotent and
+  diagonal matrices and the Weyl element holds on all of `GL₂`, over a semilocal ring.
 * `TauCeti.GL2Borel.le_of_isSolvable`: every solvable subgroup containing the Borel subgroup
   equals it when the field contains a nonzero element whose square is not one.
 * `TauCeti.GL2Borel.ncard_doubleCoset_weyl`: the big cell of `GL₂(𝔽_q)` has `q² (q - 1)²`
@@ -421,6 +430,46 @@ theorem coe_gl2BigCellEquiv_symm_apply_fst (g : {g : GL (Fin 2) R // IsUnit (g 1
   (rfl)
 
 end CommRing
+
+section Semilocal
+
+variable {R : Type u} [CommRing R] [Finite (MaximalSpectrum R)]
+
+namespace GL2Borel
+
+/-- **Bruhat induction for `GL₂` over a semilocal ring**, that is, a commutative ring with finitely
+many maximal ideals, for instance a local ring. A property that is closed under multiplication
+and holds for the unipotent matrices `!![1, b; 0, 1]`, the diagonal matrices `!![a, 0; 0, d]` and
+the Weyl element holds for every element of `GL₂`. No closure under inverses is needed. -/
+@[elab_as_elim]
+theorem bruhat_induction {P : GL (Fin 2) R → Prop}
+    (upperRightHom : ∀ b, P (GeneralLinearGroup.upperRightHom b))
+    (diagonal : ∀ a d : Rˣ, P (mk a d 0)) (weyl : P (GL2WeylElement R))
+    (mul : ∀ g g', P g → P g' → P (g * g')) (g : GL (Fin 2) R) : P g := by
+  -- The Borel subgroup is the product of the diagonal and the unipotent matrices.
+  have hB (g : GL (Fin 2) R) (hg : g ∈ GL2Borel R) : P g := by
+    have hTU := congrArg Subtype.val (eq_torusHom_mul_unipotentHom ⟨g, hg⟩)
+    rw [Subgroup.coe_mul, coe_torusHom, coe_unipotentHom, Subgroup.coe_mk] at hTU
+    rw [hTU]
+    exact mul _ _ (diagonal _ _) (upperRightHom _)
+  have hbig (g : GL (Fin 2) R) (hg : IsUnit (g 1 0)) : P g := by
+    obtain ⟨b₁, hb₁, b₂, hb₂, rfl⟩ :=
+      DoubleCoset.mem_doubleCoset.1 (mem_doubleCoset_weyl_iff.2 hg)
+    exact mul _ _ (mul _ _ (hB b₁ hb₁) weyl) (hB b₂ hb₂)
+  -- The first column is coprime, so over a semilocal ring `g 0 0 + g 1 0 * t` is a unit for some
+  -- `t`. It is the lower-left entry of `w * !![1, t; 0, 1] * g`.
+  obtain ⟨t, ht⟩ := (GeneralLinearGroup.isCoprime_col g 0).exists_isUnit_add_mul
+  have hg : g = GeneralLinearGroup.upperRightHom (-t) * (GL2WeylElement R *
+      (GL2WeylElement R * (GeneralLinearGroup.upperRightHom t * g))) := by
+    rw [← mul_assoc (GL2WeylElement R), gl2WeylElement_mul_self, one_mul, ← mul_assoc,
+      ← AddChar.map_add_eq_mul, neg_add_cancel, AddChar.map_zero_eq_one, one_mul]
+  rw [hg]
+  refine mul _ _ (upperRightHom _) (mul _ _ weyl (hbig _ ?_))
+  simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two, mul_comm t] using ht
+
+end GL2Borel
+
+end Semilocal
 
 section Field
 

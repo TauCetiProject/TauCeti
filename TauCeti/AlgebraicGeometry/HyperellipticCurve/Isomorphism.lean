@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.HyperellipticCurve.CoordChange
 public import TauCeti.AlgebraicGeometry.HyperellipticCurve.FunctionField
-public import TauCeti.FieldTheory.RatFunc.Mobius
+public import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 -- Proof-only: an isomorphism carries the rational subfield of index two onto the other one.
 import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Automorphism
 -- Proof-only: a square ratio of squarefree polynomials is the square of a constant.
