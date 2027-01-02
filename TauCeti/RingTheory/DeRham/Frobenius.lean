@@ -51,13 +51,13 @@ section Complex
 
 open CategoryTheory
 
-universe u v
+universe u v w
 
 variable (A : Type u) (B : Type v) [CommRing A] [CommRing B] [Algebra A B]
 
 section Constants
 
-variable (K : Type v) [CommRing K] [Algebra K B]
+variable (K : Type w) [CommRing K] [Algebra K B]
 
 /-- The de Rham differential is linear over any algebra whose image consists of constants. -/
 -- Exported evaluation lemmas require the underlying map to reduce.
