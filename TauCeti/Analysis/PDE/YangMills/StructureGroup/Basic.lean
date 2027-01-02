@@ -331,6 +331,19 @@ def Ad : S.group →* (S.NormedLieAlgebra ≃ₗᵢ[ℝ] S.NormedLieAlgebra) whe
   NormedLieAlgebra.ext
     (ClosedSubgroup.matrixAdjointRepresentation_lie g X.toMatrixLieAlgebra Y.toMatrixLieAlgebra)
 
+/-- The adjoint action of a commutative structure group is trivial. -/
+@[simp] theorem Ad_eq_one_of_isMulCommutative [IsMulCommutative S.group] (g : S.group) :
+    S.Ad g = 1 :=
+  LinearIsometryEquiv.ext fun X ↦ NormedLieAlgebra.ext (by simp)
+
+/-- The normed Lie algebra of a structure group is abelian if its matrix Lie algebra is. This
+applies to every commutative structure group, by `ClosedSubgroup.isLieAbelian_matrixLieAlgebra`. -/
+instance isLieAbelian_normedLieAlgebra [IsLieAbelian S.group.matrixLieAlgebra] :
+    IsLieAbelian S.NormedLieAlgebra where
+  trivial X Y := NormedLieAlgebra.ext <| by
+    rw [NormedLieAlgebra.toMatrixLieAlgebra_bracket, NormedLieAlgebra.toMatrixLieAlgebra_zero,
+      trivial_lie_zero]
+
 /-- On `S.NormedLieAlgebra`, `ad X` is skew-adjoint with respect to the inner product:
 `⟪ad X Y, Z⟫ = -⟪Y, ad X Z⟫`. -/
 theorem inner_ad_left (X Y Z : S.NormedLieAlgebra) :

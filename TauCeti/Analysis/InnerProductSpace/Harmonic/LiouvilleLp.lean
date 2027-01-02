@@ -18,8 +18,9 @@ real normed space. A function in `Lᵖ(E, F)` and a function in `L^q(E, F)`, wit
 that have the same distributional Laplacian are equal almost everywhere
 (`MeasureTheory.MemLp.ae_eq_of_integral_laplacian_smul_eq`). The case in which one of the
 functions is `0` is Liouville's theorem in `Lᵖ`: a weakly harmonic function in `Lᵖ(E, F)`
-vanishes almost everywhere. The two exponents need not be equal, so the theorem also identifies
-the solutions that a singular integral operator produces in different Lebesgue spaces.
+vanishes almost everywhere (`TauCeti.WeaklyHarmonicOn.ae_eq_zero_of_memLp`). The two exponents need
+not be equal, so the theorem also identifies the solutions that a singular integral operator
+produces in different Lebesgue spaces.
 
 By Weyl's lemma the difference is a harmonic function, so its value at each point is its average
 over the unit ball about that point. The averages of an `Lᵖ` function over the unit balls tend to
@@ -73,3 +74,17 @@ theorem ae_eq_of_integral_laplacian_smul_eq [Nontrivial E] [FiniteDimensional �
   rw [← sub_eq_zero, ← Pi.sub_apply, hx, hw0, Pi.zero_apply]
 
 end MeasureTheory.MemLp
+
+namespace TauCeti
+
+/-- **Liouville's theorem in `Lᵖ`**: a weakly harmonic function on the whole space with values in a
+finite-dimensional real normed space that lies in `Lᵖ`, `1 ≤ p < ∞`, vanishes almost everywhere. -/
+theorem WeaklyHarmonicOn.ae_eq_zero_of_memLp {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {p : ℝ≥0∞} {f : E → F}
+    (h : WeaklyHarmonicOn μ ⊤ f) (hp₁ : 1 ≤ p) (hp : p ≠ ∞) (hf : MemLp f p μ) : f =ᵐ[μ] 0 :=
+  hf.ae_eq_of_integral_laplacian_smul_eq hp₁ hp hp₁ hp MemLp.zero fun φ => by
+    simpa using h.integral_laplacian_smul_eq_zero φ
+
+end TauCeti

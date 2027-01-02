@@ -94,20 +94,14 @@ theorem W1p.toReal_eLpNorm_le_of_hasWeakLineDerivOn [BorelSpace E] {U : W1p μ �
   exact ((Lp.memLp (W1p.gradient U)).mono_measure
     (Measure.restrict_mono hVΩ le_rfl)).toReal_eLpNorm_inner_const_le y
 
-open LineDeriv in
 /-- **Symmetric pairing of first derivatives.** For `u ∈ W^{1,p}(Ω)`, a test function `ψ` on `Ω`
 and directions `v`, `w`, `∫ (∂_v ψ) ⟪∇u, w⟫ = ∫ (∂_w ψ) ⟪∇u, v⟫`: integrating by parts, both
 sides are `-∫ (∂_w ∂_v ψ) u`, and derivatives of test functions commute. -/
 theorem W1p.integral_lineDeriv_smul_inner_gradient_comm (U : W1p μ Ω p) (ψ : 𝓓(Ω, ℝ)) (v w : E) :
     ∫ x, lineDeriv ℝ (ψ : E → ℝ) x v • ⟪W1p.gradient U x, w⟫_ℝ ∂μ =
-      ∫ x, lineDeriv ℝ (ψ : E → ℝ) x w • ⟪W1p.gradient U x, v⟫_ℝ ∂μ := by
-  have h := fun z z' : E =>
-    (W1p.hasWeakLineDerivOn_inner_gradient U z).integral_lineDeriv_smul_eq_neg_integral_smul
-      (∂_{z'} ψ)
-  simp only [TestFunction.lineDerivOp_apply] at h
-  rw [← neg_neg (∫ x, _ ∂μ), ← h w v]
-  simp_rw [TestFunction.lineDeriv_lineDerivOp_comm ψ v w]
-  rw [h v w, neg_neg]
+      ∫ x, lineDeriv ℝ (ψ : E → ℝ) x w • ⟪W1p.gradient U x, v⟫_ℝ ∂μ :=
+  (W1p.hasWeakLineDerivOn_inner_gradient U w).integral_lineDeriv_smul_comm
+    (W1p.hasWeakLineDerivOn_inner_gradient U v) ψ
 
 end OpensMeasurable
 
