@@ -494,6 +494,24 @@ theorem coe_chart_mem_halfImage (A' : FiniteBundleAtlas ClosedUpperHalfPlane M F
   rw [coe_closedUpperHalfPlaneModel_symm_of_im_nonneg hy0.le] at hpos
   exact hpos.1 hy0
 
+omit [IsManifold closedUpperHalfPlaneModel 1 M] in
+/-- The interior points of the image of chart `i` of `A` lying over the domain of chart `i'` of `A'`
+lie in the source of the composition of the extended charts at the centres of the two charts. -/
+theorem halfImage_inter_subset_extChartAt_symm_trans_source
+    (A' : FiniteBundleAtlas ClosedUpperHalfPlane M F' V') (i : Fin A.n) (i' : Fin A'.n) :
+    (A.halfImage i : Set ℂ) ∩
+        {z | (A.chart i).symm (closedUpperHalfPlaneModel.symm z) ∈ A'.dom i'} ⊆
+      ((extChartAt closedUpperHalfPlaneModel (A.center i)).symm.trans
+        (extChartAt closedUpperHalfPlaneModel (A'.center i'))).source := by
+  rintro z ⟨hzU, hz'⟩
+  obtain ⟨hzU, hz0⟩ := A.mem_halfImage.1 hzU
+  have hzr : z ∈ range closedUpperHalfPlaneModel := by
+    rw [range_closedUpperHalfPlaneModel]; exact hz0.le
+  simp only [PartialEquiv.trans_source, PartialEquiv.symm_source, mem_inter_iff, mem_preimage,
+    extChartAt_target, extChartAt_source, extChartAt_coe_symm, Function.comp_apply]
+  exact ⟨⟨A.closure_image_subset_target i (subset_closure hzU), hzr⟩,
+    A'.dom_subset_chart_source i' hz'⟩
+
 /-- **Chart transitions between two atlases are differentiable** at the interior points of the
 image of chart `i` of `A` lying over the domain of chart `i'` of `A'`. -/
 theorem differentiableOn_coe_chart_chart_symm (A' : FiniteBundleAtlas ClosedUpperHalfPlane M F' V')
@@ -504,17 +522,9 @@ theorem differentiableOn_coe_chart_chart_symm (A' : FiniteBundleAtlas ClosedUppe
         {z | (A.chart i).symm (closedUpperHalfPlaneModel.symm z) ∈ A'.dom i'}) := by
   have h := (contDiffOn_ext_coord_change (I := closedUpperHalfPlaneModel) (n := 1)
     (A'.center i') (A.center i)).differentiableOn one_ne_zero
-  refine h.congr_mono (fun z _ ↦ ?_) fun z hz ↦ ?_
-  · simp only [Function.comp_apply, extChartAt_coe_symm, extChartAt_coe,
-      closedUpperHalfPlaneModel_apply]
-  obtain ⟨hzU, hz'⟩ := hz
-  obtain ⟨hzU, hz0⟩ := A.mem_halfImage.1 hzU
-  have hzr : z ∈ range closedUpperHalfPlaneModel := by
-    rw [range_closedUpperHalfPlaneModel]; exact hz0.le
-  simp only [PartialEquiv.trans_source, PartialEquiv.symm_source, mem_inter_iff, mem_preimage,
-    extChartAt_target, extChartAt_source, extChartAt_coe_symm, Function.comp_apply]
-  exact ⟨⟨A.closure_image_subset_target i (subset_closure hzU), hzr⟩,
-    A'.dom_subset_chart_source i' hz'⟩
+  refine h.congr_mono (fun z _ ↦ ?_) (A.halfImage_inter_subset_extChartAt_symm_trans_source A' i i')
+  simp only [Function.comp_apply, extChartAt_coe_symm, extChartAt_coe,
+    closedUpperHalfPlaneModel_apply]
 
 omit [IsManifold closedUpperHalfPlaneModel 1 M] in
 /-- The chart transition from chart `i'` to chart `i`, read in `ℂ`. -/
@@ -549,12 +559,6 @@ theorem halfTransition_halfTransition {i i' : Fin A.n} {z : ℂ} (hz : z ∈ A.h
   rw [halfTransition, symm_halfTransition, A.transition_transition hz.1,
     coe_closedUpperHalfPlaneModel_symm_of_im_nonneg (A.mem_halfOverlap.1 hz).2.le]
 
-/-- Chart transitions are differentiable on the interiors of the overlaps. -/
-theorem differentiableOn_halfTransition (i i' : Fin A.n) :
-    DifferentiableOn ℝ (A.halfTransition i i') (A.halfOverlap i i') := by
-  rw [halfTransition_eq]
-  exact (A.differentiableOn_coe_chart_chart_symm A i' i).mono (A.halfOverlap_subset i i')
-
 omit [IsManifold closedUpperHalfPlaneModel 1 M] in
 /-- The chart transition read in `ℂ` is the composition of the extended charts. -/
 theorem halfTransition_eq_extChartAt_comp (i i' : Fin A.n) :
@@ -568,17 +572,10 @@ theorem halfTransition_eq_extChartAt_comp (i i' : Fin A.n) :
 omit [IsManifold closedUpperHalfPlaneModel 1 M] in
 /-- The interior of the overlap of two charts lies in the source of the composition of their
 extended charts. -/
-theorem halfOverlap_subset_extChartAt_source (i i' : Fin A.n) :
+theorem halfOverlap_subset_extChartAt_symm_trans_source (i i' : Fin A.n) :
     A.halfOverlap i i' ⊆ ((extChartAt closedUpperHalfPlaneModel (A.center i')).symm.trans
-      (extChartAt closedUpperHalfPlaneModel (A.center i))).source := by
-  intro z hz
-  obtain ⟨hov, hz0⟩ := A.mem_halfOverlap.1 hz
-  have hzr : z ∈ range closedUpperHalfPlaneModel := by
-    rw [range_closedUpperHalfPlaneModel]; exact hz0.le
-  simp only [PartialEquiv.trans_source, PartialEquiv.symm_source, mem_inter_iff, mem_preimage,
-    extChartAt_target, extChartAt_source, extChartAt_coe_symm, Function.comp_apply]
-  exact ⟨⟨A.closure_image_subset_target i' (subset_closure (A.overlap_subset_image i i' hov)),
-    hzr⟩, A.dom_subset_chart_source i (A.symm_mem_dom_of_mem_overlap hov).1⟩
+      (extChartAt closedUpperHalfPlaneModel (A.center i))).source :=
+  (A.halfOverlap_subset i i').trans (A.halfImage_inter_subset_extChartAt_symm_trans_source A i' i)
 
 omit [IsManifold closedUpperHalfPlaneModel 1 M] in
 /-- **Chart transitions are as smooth as the manifold** on the interiors of the overlaps. -/
@@ -586,7 +583,12 @@ theorem contDiffOn_halfTransition {n : WithTop ℕ∞} [IsManifold closedUpperHa
     (i i' : Fin A.n) : ContDiffOn ℝ n (A.halfTransition i i') (A.halfOverlap i i') := by
   rw [halfTransition_eq_extChartAt_comp]
   exact (contDiffOn_ext_coord_change (A.center i) (A.center i')).mono
-    (A.halfOverlap_subset_extChartAt_source i i')
+    (A.halfOverlap_subset_extChartAt_symm_trans_source i i')
+
+/-- Chart transitions are differentiable on the interiors of the overlaps. -/
+theorem differentiableOn_halfTransition (i i' : Fin A.n) :
+    DifferentiableOn ℝ (A.halfTransition i i') (A.halfOverlap i i') :=
+  (A.contDiffOn_halfTransition (n := 1) i i').differentiableOn one_ne_zero
 
 omit [IsManifold closedUpperHalfPlaneModel 1 M] in
 /-- The interior points of the image of chart `i` lying over an open set of `M` form an open set. -/
@@ -670,7 +672,7 @@ theorem contDiffOn_coordChangeL_halfOverlap {n : WithTop ℕ∞}
       ((A.chart i').symm (closedUpperHalfPlaneModel.symm z)) : F →L[ℝ] F))
       (A.halfOverlap i i') := by
   refine ((A.triv i).contDiffOn_coordChangeL_comp_symm (A.triv i') (A.center i')
-    (fun z hz ↦ (A.halfOverlap_subset_extChartAt_source i i' hz).1) fun z hz ↦ ?_).congr
+    (fun z hz ↦ (A.halfOverlap_subset_extChartAt_symm_trans_source i i' hz).1) fun z hz ↦ ?_).congr
       fun z _ ↦ by simp only [extChartAt_coe_symm, Function.comp_apply]
   rw [extChartAt_coe_symm, Function.comp_apply]
   obtain ⟨hdom, hdom'⟩ := A.symm_mem_dom_of_mem_overlap (A.mem_halfOverlap.1 hz).1

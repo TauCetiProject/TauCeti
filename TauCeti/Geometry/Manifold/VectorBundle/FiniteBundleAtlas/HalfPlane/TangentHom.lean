@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.HalfPlane.Hom
-import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
@@ -39,6 +38,9 @@ ordinary derivative. Hence a `V`-valued one-form `ω` read in two charts satisfi
 
 * `TauCeti.FiniteBundleAtlas.fderiv_halfTransition`: on the interiors of the overlaps, the
   derivative of a chart transition is the coordinate change of the tangent bundle.
+* `TauCeti.FiniteBundleAtlas.halfCoord_halfTangentHom`,
+  `TauCeti.FiniteBundleAtlas.halfCoord_halfTangentHom_apply`: the reading of a `V`-valued one-form
+  in a chart, and its value on the reading of a vector field.
 * `TauCeti.FiniteBundleAtlas.halfCoord_halfTangentHom_eq_coordChange`: the change of chart for
   `V`-valued one-forms.
 -/
@@ -124,6 +126,12 @@ abbrev halfTangentHom : FiniteBundleAtlas ClosedUpperHalfPlane M (ℂ →L[ℝ] 
     (fun x ↦ TangentSpace closedUpperHalfPlaneModel x →L[ℝ] V x) :=
   A.halfTangent.hom A.closure_dom_subset_baseSet
 
+/-- The chart centres of the atlas of `V`-valued one-forms are those of `A`. -/
+@[simp]
+theorem center_halfTangentHom (i : Fin A.n) : A.halfTangentHom.center i = A.center i :=
+  (A.halfTangent.hom_center (𝕜 := ℝ) A.closure_dom_subset_baseSet i).trans
+    (A.ofBaseSet_center A.closure_dom_subset_source i)
+
 /-- The charts of the atlas of `V`-valued one-forms are those of `A`. -/
 @[simp]
 theorem chart_halfTangentHom (i : Fin A.n) : A.halfTangentHom.chart i = A.chart i :=
@@ -166,6 +174,30 @@ theorem halfTransition_halfTangentHom (i i' : Fin A.n) :
     A.halfTangentHom.halfTransition i i' = A.halfTransition i i' :=
   funext fun z ↦ (halfTransition_def (A := A.halfTangentHom) i i' z).trans <| by
     rw [transition_halfTangentHom, halfTransition_def]
+
+/-- A `V`-valued one-form read in chart `i` of `A.halfTangentHom`, at a point `z` of `ℂ`, is its
+value at the corresponding point of `M` expressed in the preferred trivializations of the tangent
+bundle and of `V` at the centre of the chart. -/
+theorem halfCoord_halfTangentHom (i : Fin A.n)
+    (ω : ∀ x, TangentSpace closedUpperHalfPlaneModel x →L[ℝ] V x) (z : ℂ) :
+    A.halfTangentHom.halfCoord i ω z =
+      ContinuousLinearMap.inCoordinates ℂ (TangentSpace closedUpperHalfPlaneModel) F V
+        (A.center i) ((A.chart i).symm (closedUpperHalfPlaneModel.symm z)) (A.center i)
+        ((A.chart i).symm (closedUpperHalfPlaneModel.symm z))
+        (ω ((A.chart i).symm (closedUpperHalfPlaneModel.symm z))) :=
+  (halfCoord_def (A := A.halfTangentHom) i ω z).trans
+    (A.halfTangent.coord_hom A.closure_dom_subset_baseSet i ω _)
+
+/-- On the image of chart `i`, applying the reading of a `V`-valued one-form `ω` to the reading of
+a vector field `v` gives the reading of the section `x ↦ ω x (v x)` of `V`. -/
+theorem halfCoord_halfTangentHom_apply (i : Fin A.n)
+    (ω : ∀ x, TangentSpace closedUpperHalfPlaneModel x →L[ℝ] V x)
+    (v : ∀ x, TangentSpace closedUpperHalfPlaneModel x) {z : ℂ}
+    (hz : closedUpperHalfPlaneModel.symm z ∈ A.image i) :
+    A.halfTangentHom.halfCoord i ω z (A.halfTangent.halfCoord i v z) =
+      A.halfCoord i (fun x ↦ ω x (v x)) z :=
+  A.halfTangent.halfCoord_hom_apply A.closure_dom_subset_baseSet i ω v
+    (A.halfTangent.mem_image.2 (A.mem_image.1 hz))
 
 /-- **Change of chart for one-forms.** At an interior point of the overlap of charts `i` and `i'`,
 read in `ℂ`, the reading in chart `i'` of a `V`-valued one-form is its reading in chart `i` at the
