@@ -8,10 +8,8 @@ module
 public import Mathlib.Algebra.Order.Star.Basic
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
-import TauCeti.LinearAlgebra.SesquilinearForm.Separating
-import TauCeti.RepresentationTheory.OfMulAction.SesquilinearForm
+import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Orthogonality
 import TauCeti.RepresentationTheory.Smooth.Dual.Annihilator
-import TauCeti.RepresentationTheory.Smooth.Dual.SesquilinearForm
 import TauCeti.RepresentationTheory.Smooth.Projective
 
 /-!
@@ -26,10 +24,11 @@ map from `ρ` to the permutation representation on `G ⧸ K`
 
 Suppose moreover that the compact open subgroups of `G` form a neighbourhood basis of `1`. Then
 such `K` and `l` exist if `ρ` is irreducible, and the map has a left inverse `[g K] ↦ ρ(g) v` for a
-suitable vector `v` fixed by `K`. So `ρ` is a direct summand of the permutation representation on
-`G ⧸ K`, and intertwining maps out of `ρ` lift along surjections of smooth representations. The
-lifting property holds for every compact representation, irreducible or not
-(`TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Semisimple`).
+suitable vector `v` fixed by `K`, by Schur orthogonality
+(`Representation.exists_forall_finsum_smul_eq_of_star_mul_self`). So `ρ` is a direct summand of the
+permutation representation on `G ⧸ K`, and intertwining maps out of `ρ` lift along surjections of
+smooth representations. The lifting property holds for every compact representation, irreducible or
+not (`TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Semisimple`).
 
 ## Main results
 
@@ -47,7 +46,6 @@ lifting property holds for every compact representation, irreducible or not
 public section
 
 open Function Module
-open MonoidAlgebra (sesqForm sesqForm_self_eq_zero sesqForm_single_right star_sesqForm)
 open scoped MonoidAlgebra
 
 namespace Representation
@@ -74,34 +72,23 @@ theorem exists_cosetLift_comp_cosetMatrixCoefficient_eq_id [HasCompactMatrixCoef
   have := HasCompactMatrixCoefficients.finiteDimensional_invariants (ρ := ρ) K
     (TauCeti.hasUnitProOrder_of_algebra 𝕜)
   let i := ρ.cosetMatrixCoefficient K l hl
-  have hi : Injective i := (IsIrreducible.injective_or_eq_zero i).resolve_right
-    fun h ↦ hl0 ((ρ.cosetMatrixCoefficient_eq_zero_iff K l hl).1 h)
-  -- The form on the permutation representation restricts to a definite invariant form on `ρ`.
-  let B := (sesqForm.comp i.toLinearMap).compl₂ i.toLinearMap
-  have hdef (x : V) (hx : x ≠ 0) : B x x ≠ 0 :=
-    fun h ↦ hx ((map_eq_zero_iff i hi).1 (sesqForm_self_eq_zero.1 h))
-  obtain ⟨v, hv, hvl⟩ :=
-    (isInvariantSesqForm_sesqForm.comp_compl₂ i i).exists_forall_apply_eq hdef K.toSubgroup hl
-  replace hvl (w : V) : sesqForm (i v) (i w) = l w := by
-    simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply,
-      IntertwiningMap.toLinearMap_apply] using hvl w
-  refine ⟨v, hv, IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)⟩
-  -- The left inverse is adjoint to `i`.
-  have hadj (w' : V) (f : 𝕜[G ⧸ (K : Subgroup G)]) :
-      sesqForm (i w') (i (ρ.cosetLift K v hv f)) = sesqForm (i w') f := by
-    induction f using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add f₁ f₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | single x r =>
-      induction x using QuotientGroup.induction_on with | H g =>
-      have h : sesqForm (i (ρ g v)) (i w') = l (ρ g⁻¹ w') := by
-        rw [i.isIntertwining, isInvariantSesqForm_sesqForm.apply_left, ← i.isIntertwining, hvl]
-      rw [cosetLift_single, map_smul, map_smul, ← star_sesqForm, h,
-        sesqForm_single_right, coeff_cosetMatrixCoefficient_apply, smul_eq_mul]
-  -- The form is definite on the image of `i`, so the pairings determine a vector of `ρ`.
+  have hi (w : V) (x : G ⧸ (K : Subgroup G)) : (i w).coeff x = l (ρ x.out⁻¹ w) := by
+    rw [← ρ.coeff_cosetMatrixCoefficient_apply K l hl, QuotientGroup.out_eq']
+  have hlK (h : G) (hh : h ∈ (K : Subgroup G)) (w : V) : l (ρ h w) = 1 * l w := by
+    rw [mem_stabilizer_dual_iff.1 (hl hh), one_mul]
+  -- This is the orthogonality relation for `H = K`, written with the permutation representation.
+  obtain ⟨v, hv, hsum⟩ := exists_forall_finsum_smul_eq_of_star_mul_self (ρ := ρ) K K hl0 hl
+    (fun h hh ↦ ⟨1, by simp, hlK h hh⟩)
+    fun w ↦ (i w).coeff.support.finite_toSet.subset fun x hx ↦ by simpa [hi] using hx
+  have hvK : (K : Subgroup G) ≤ ρ.stabilizer v := fun h hh ↦ by
+    simpa using hv h hh 1 (hlK h hh)
+  refine ⟨v, hvK, IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)⟩
   simp only [IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply,
-    IntertwiningMap.id_apply]
-  exact LinearMap.eq_of_forall_sesq_eq (B := B.flip) hdef fun y ↦ hadj y (i w)
+    IntertwiningMap.id_apply, cosetLift_apply, Finsupp.sum]
+  refine Eq.trans ?_ (hsum w)
+  rw [finsum_eq_sum_of_support_subset (s := (i w).coeff.support) _ fun x hx ↦ by
+    simpa [hi] using left_ne_zero_of_smul hx]
+  exact Finset.sum_congr rfl fun x _ ↦ by rw [hi]
 
 /-- **Lifting out of an irreducible compact representation**: over a star-ordered field, an
 intertwining map from an irreducible compact representation to a quotient of a smooth representation
