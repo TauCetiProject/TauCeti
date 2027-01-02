@@ -27,8 +27,8 @@ These examples test the constants of `TauCeti.ButcherTableau.existsUnique_isStag
   more than one.
 * Completeness is needed. On the polynomial functions of `x ∈ [0, 1]` with the supremum norm the
   field `f t u = 1 + x u` is `1`-Lipschitz, but for `y = 0` there is no stage vector for any step
-  `h ≠ 0`: the stage equation `k = 1 + h x k` has the solution `1 / (1 - h x)`, which is not a
-  polynomial.
+  `h ≠ 0`: the stage equation `k = 1 + h x k` says that `(1 - h x) k = 1`, and `1 - h x` has no
+  inverse among the polynomials.
 -/
 
 public section
@@ -121,7 +121,8 @@ theorem lipschitzWith_polynomialField : LipschitzWith 1 polynomialField := by
 /-- **Completeness is needed for the solvability of the stage equations.** On the polynomial
 functions on `[0, 1]` with the supremum norm, the stage equation `k = 1 + h x k` of `implicitEuler`
 for the `1`-Lipschitz field `f t u = 1 + x u` and the state `0` has no solution for any step
-`h ≠ 0`, however small: its solution `1 / (1 - h x)` is not a polynomial. -/
+`h ≠ 0`, however small: it says that `(1 - h x) k = 1`, and `1 - h x` has no inverse among the
+polynomials. -/
 theorem implicitEuler_not_isStage_polynomialField {h : ℝ} (hh : h ≠ 0) (t : ℝ)
     (k : Fin 1 → polynomialFunctions (Icc (0 : ℝ) 1)) :
     ¬implicitEuler.IsStage (fun _ ↦ polynomialField) t 0 h k := by

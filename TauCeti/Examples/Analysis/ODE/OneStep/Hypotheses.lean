@@ -36,13 +36,14 @@ open scoped NNReal
 namespace TauCeti.Examples.OneStep
 
 /-- **Nonnegative steps are needed for stability.** There are an increment function that is
-`1`-Lipschitz in the state and a mesh `h` with steps of both signs for which the bound
+`1`-Lipschitz in the state and a mesh `h` with the first two steps `1` and `-1` for which the bound
 `exp (L (t_n - t₀)) ‖y₀ - y₀'‖` of `TauCeti.norm_oneStepSeq_sub_oneStepSeq_le` fails at `n = 2`. -/
 theorem exists_exp_mul_lt_norm_oneStepSeq_sub_of_neg_step :
-    ∃ (Φ : ℝ → ℝ → ℝ → ℝ) (h : ℕ → ℝ), (∀ t s, LipschitzWith 1 fun u ↦ Φ t u s) ∧
+    ∃ (Φ : ℝ → ℝ → ℝ → ℝ) (h : ℕ → ℝ), h 0 = 1 ∧ h 1 = -1 ∧
+      (∀ t s, LipschitzWith 1 fun u ↦ Φ t u s) ∧
       Real.exp ((1 : ℝ≥0) * (meshNode 0 h 2 - 0)) * ‖(1 : ℝ) - 0‖ <
         ‖oneStepSeq Φ 0 h 1 2 - oneStepSeq Φ 0 h 0 2‖ := by
-  refine ⟨fun _ u s ↦ if 0 ≤ s then u else -u, fun n ↦ if n = 0 then 1 else -1,
+  refine ⟨fun _ u s ↦ if 0 ≤ s then u else -u, fun n ↦ if n = 0 then 1 else -1, by simp, by simp,
     fun _ s ↦ ?_, ?_⟩
   · dsimp only
     split_ifs
