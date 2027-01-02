@@ -15,6 +15,7 @@ import TauCeti.RepresentationTheory.GaloisDescent.Discrete
 import TauCeti.RepresentationTheory.GaloisDescent.Span
 import TauCeti.RepresentationTheory.OfAlgEquiv
 import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.RingTheory.Invariant.Normal.Basic
 
 /-!
 # Galois descent of a field along a semilinear action
@@ -260,16 +261,15 @@ theorem span_fixedField_eq_top_iff_forall_isOpen [IsGalois k L]
 theorem isIntegrallyClosedIn_fixedField [IsGalois k L] {ρ : (L ≃ₐ[k] L) →* (F ≃ₐ[k] F)}
     (hρ : ∀ σ a, ρ σ (algebraMap L F a) = algebraMap L F (σ a))
     (hL : IsIntegrallyClosedIn L F) : IsIntegrallyClosedIn k (fixedField ρ.range) := by
-  refine (isIntegrallyClosedIn_iff).mpr ⟨(algebraMap k _).injective, fun {x} hx ↦ ?_⟩
-  -- An element of `F^ρ` integral over `k` is integral over `L`, hence comes from `L`.
-  obtain ⟨a, ha⟩ := hL.isIntegral_iff.mp
-    ((hx.map (fixedField ρ.range).val).tower_top (A := L))
-  -- That element of `L` is fixed by `Gal(L/k)`, hence lies in `k`.
-  have hfix : ∀ σ : L ≃ₐ[k] L, σ a = a := fun σ ↦ (algebraMap L F).injective <| by
-    rw [← hρ, ha]
-    exact (mem_fixedField_iff _ _).mp x.property (ρ σ) ⟨σ, rfl⟩
-  obtain ⟨c, rfl⟩ := IntermediateField.mem_bot.mp ((InfiniteGalois.mem_bot_iff_fixed a).mpr hfix)
-  exact ⟨c, Subtype.ext <| by simpa [← IsScalarTower.algebraMap_apply] using ha⟩
+  let : MulSemiringAction (L ≃ₐ[k] L) F := .compHom F ρ
+  have hsmul (σ : L ≃ₐ[k] L) (x : F) : σ • x = ρ σ x := rfl
+  have : SMulDistribClass (L ≃ₐ[k] L) L F := ⟨fun σ a x ↦ apply_smul hρ σ a x⟩
+  have : SMulCommClass (L ≃ₐ[k] L) (fixedField ρ.range) F := ⟨fun σ c x ↦ by
+    rw [hsmul, hsmul, Algebra.smul_def, map_mul, Algebra.smul_def]
+    exact congrArg (· * ρ σ x) ((mem_fixedField_iff _ _).mp c.property (ρ σ) ⟨σ, rfl⟩)⟩
+  -- An element of `L` fixed by `Gal(L/k)` lies in `k`.
+  exact isIntegrallyClosedIn_of_forall_smul_eq L F (L ≃ₐ[k] L) fun a ha ↦
+    IntermediateField.mem_bot.mp ((InfiniteGalois.mem_bot_iff_fixed a).mpr ha)
 
 section FixedField
 
