@@ -41,7 +41,7 @@ These are the analytic prerequisites of
 `TauCeti/Probability/Distributions/Beta/Basic.lean` uses the beta integral for its moment formula,
 and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its density with the
 `(1 + x ^ 2) ^ (-s)` form of the second integral. See
-`TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin` for the rational Mellin integrals.
+`TauCeti.Analysis.SpecialFunctions.Integrals.Rational.Mellin` for the rational Mellin integrals.
 
 ## Main results
 

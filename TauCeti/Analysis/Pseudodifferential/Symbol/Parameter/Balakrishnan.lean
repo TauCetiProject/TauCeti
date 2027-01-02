@@ -19,7 +19,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.TruncatedPara
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
-import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
+import TauCeti.Analysis.SpecialFunctions.Integrals.Rational.Mellin
 
 /-!
 # Balakrishnan integrals of parameter-dependent symbols

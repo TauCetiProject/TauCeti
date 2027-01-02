@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Stable.CompensatedIntegral
-import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
+import TauCeti.Analysis.SpecialFunctions.Integrals.Rational.Mellin
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!

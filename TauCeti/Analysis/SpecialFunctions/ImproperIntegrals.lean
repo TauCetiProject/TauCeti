@@ -12,7 +12,7 @@ import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
-import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
+import TauCeti.Analysis.SpecialFunctions.Integrals.Rational.Mellin
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.NonIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Decay

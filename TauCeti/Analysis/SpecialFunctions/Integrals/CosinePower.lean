@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.RpowLaplace
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
+import TauCeti.Analysis.SpecialFunctions.Integrals.Rational.Mellin
 
 /-!
 # Power-weighted cosine integrals

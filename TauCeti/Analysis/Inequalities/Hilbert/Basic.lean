@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Inequalities.HomogeneousKernel.Basic
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.MeanInequalities.Holder
-import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
+import TauCeti.Analysis.SpecialFunctions.Integrals.Rational.Mellin
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.InvAdd
