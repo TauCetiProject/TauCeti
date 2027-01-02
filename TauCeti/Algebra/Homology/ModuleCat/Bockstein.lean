@@ -209,6 +209,16 @@ def adicCompletionToLimReduction (r : R) (i : ι) :
     (fun n ↦ ⟨n, n.le_succ⟩)).symm.toLinearMap ∘ₗ
       limMap (K.reductionToHomologyReduction r i) ∘ₗ (limReductionEquiv _ _).symm.toLinearMap
 
+/-- Restricting the completion comparison to positive exponents gives the limit map
+of the comparison between the two reduction towers. -/
+theorem limSubsequenceEquiv_comp_adicCompletionToLimReduction (r : R) (i : ι) :
+    ((K.homologyReductionTower r i).limSubsequenceEquiv σ
+      (fun n ↦ ⟨n, n.le_succ⟩)).toLinearMap ∘ₗ K.adicCompletionToLimReduction r i =
+      limMap (K.reductionToHomologyReduction r i) ∘ₗ (limReductionEquiv _ _).symm.toLinearMap := by
+  apply LinearMap.ext
+  intro x
+  simp [adicCompletionToLimReduction]
+
 /-- At each positive exponent the comparison reduces a representative of the
 corresponding component of the completion. -/
 theorem limπ_adicCompletionToLimReduction (i : ι) {n : ℕ}
@@ -257,16 +267,14 @@ theorem exact_adicCompletionToLimReduction_limMap_homologyReductionBockstein :
   let e := (K.homologyReductionTower r i).limSubsequenceEquiv σ (fun n ↦ ⟨n, n.le_succ⟩)
   let d := (Algebra.lsmul R R (K.homology j) r).powerKernelTower.limSubsequenceEquiv σ
     (fun n ↦ ⟨n, n.le_succ⟩)
-  refine (LinearMap.exact_iff_of_surjective_of_bijective_of_injective _ _
+  exact (LinearMap.exact_iff_of_surjective_of_bijective_of_injective _ _
     (limMap (K.reductionToHomologyReduction r i))
     (limMap (Functor.whiskerLeft (σ).monotone.functor.op (K.homologyReductionBockstein h hij)))
-    (limReductionEquiv _ _).symm.toLinearMap e.toLinearMap d.toLinearMap ?_
+    (limReductionEquiv _ _).symm.toLinearMap e.toLinearMap d.toLinearMap
+    (K.limSubsequenceEquiv_comp_adicCompletionToLimReduction r i).symm
     (limSubsequenceEquiv_naturality σ _ _).symm (LinearEquiv.surjective _)
     e.bijective d.injective).mpr (exact_limMap (K.reductionToHomologyReduction_app_injective h i)
       (K.exact_reductionToHomologyReduction_homologyReductionBockstein h hij))
-  apply LinearMap.ext
-  intro x
-  simp [adicCompletionToLimReduction, e]
 
 /-- The limit Bockstein maps onto the entire adic Tate module of the next homology. -/
 theorem limMap_homologyReductionBockstein_surjective :

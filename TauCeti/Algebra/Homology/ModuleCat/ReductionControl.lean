@@ -230,17 +230,9 @@ theorem adicCompletionToLimReduction_bijective_of_bounded_torsion_range_and_coke
   let σ : ℕ →o ℕ := ⟨Nat.succ, @Nat.succ_le_succ⟩
   let e := (K.homologyReductionTower r i).limSubsequenceEquiv σ (fun n ↦ ⟨n, n.le_succ⟩)
   refine (Equiv.comp_bijective _ e.toEquiv).mp ?_
-  convert h.comp (limReductionEquiv (Ideal.span {r}) (K.homology i)).symm.bijective using 1
-  funext x
-  apply Subtype.ext
-  funext n
-  obtain ⟨z, hz⟩ := Submodule.Quotient.mk_surjective _ (x.val (n + 1))
-  have hx := limπ_limReductionEquiv_symm_apply (Ideal.span {r}) (K.homology i) hz.symm
-  rw [limπ_apply] at hx
-  simp only [Function.comp_apply, LinearEquiv.coe_toEquiv, e, coe_limSubsequenceEquiv_apply,
-    coe_limMap_apply, productMap_apply, hx]
-  rw [← limπ_apply, reductionToHomologyReduction_app_reductionπ]
-  exact K.limπ_adicCompletionToLimReduction (r := r) i (n := n) hz.symm
+  change Function.Bijective (e.toLinearMap ∘ₗ K.adicCompletionToLimReduction r i)
+  rw [limSubsequenceEquiv_comp_adicCompletionToLimReduction]
+  exact h.comp (limReductionEquiv (Ideal.span {r}) (K.homology i)).symm.bijective
 
 /-- Adic precompleteness suffices to lift compatible families of classes under the two
 torsion bounds. As in `HomologicalComplex.homologyToLimReduction_surjective`, lift
