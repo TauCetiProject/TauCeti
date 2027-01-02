@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.PrimeUnit
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Topology
 
 /-!
 # Galois norms and character values
@@ -28,11 +29,12 @@ open scoped TensorProduct NumberField
 namespace TauCeti.MultiplicativeType
 
 /-- For a cocommutative Hopf algebra split by the finite Galois extension `L/k`, a
-character on the Galois norm of a cocharacter point evaluates to the product of the
-conjugate parameters raised to the pairings with the conjugate characters. -/
+character on the base change of the Galois norm of a cocharacter point evaluates to
+the product of the conjugate parameters, with the factor for `σ` raised to the pairing
+of the cocharacter with `σ⁻¹ • χ`. -/
 theorem characterValue_pointsBaseChange_galoisNorm_pointOfCocharacter
     {k L H : Type*} [Field k] [Field L] [Algebra k L] [IsGalois k L] [FiniteDimensional k L]
-    [CommRing H] [HopfAlgebra k H] [Coalgebra.IsCocomm k H] (hsplit : SplitsOver k L H)
+    [CommSemiring H] [HopfAlgebra k H] [Coalgebra.IsCocomm k H] (hsplit : SplitsOver k L H)
     (u : Lˣ) (ν : CocharacterGroup k L H) (χ : CharacterGroup k L H) :
     χ.characterValue L
         (AlgHom.pointsBaseChange L (galoisNorm k (pointOfCocharacter hsplit u (.ofAdd ν)))) =
@@ -41,17 +43,16 @@ theorem characterValue_pointsBaseChange_galoisNorm_pointOfCocharacter
     _ = splitPointsMulEquiv L hsplit
         (AlgHom.mapValue (Algebra.ofId k L) (galoisNorm k (pointOfCocharacter hsplit u (.ofAdd ν))))
         χ := by
-      apply Units.ext
-      rw [GroupLike.val_characterValue, val_splitPointsMulEquiv_apply]
-      simp [AlgHom.pointsBaseChange_def]
+      simp only [splitPointsMulEquiv_apply, AlgHom.pointsBaseChange_def, MonoidHom.comp_apply,
+        MulEquiv.coe_toMonoidHom]
     _ = _ := by
       rw [← IsScalarTower.toAlgHom_eq_ofId k L, mapValue_galoisNorm, map_prod, _root_.prod_apply]
       apply Finset.prod_congr rfl
       intro σ _
-      rw [AlgHom.restrictScalars_self]
-      rw [splitPointsMulEquiv_mapValue_apply hsplit (σ : L →ₐ[k] L) σ (fun a ↦ by simp),
+      rw [AlgHom.restrictScalars_self, splitPointsMulEquiv_mapValue_algEquiv,
+        MonoidHom.conjComp_apply_apply, MulDistribMulAction.toMulEquiv_symm_apply,
         splitPointsMulEquiv_pointOfCocharacter, MonoidHom.ofIntDual_apply_apply, map_zpow]
-      -- The restricted automorphism has the same underlying map on units.
+      -- The multiplicative tag on the cocharacter cancels.
       rfl
 
 /-- Let a cocommutative Hopf algebra over `ℚ` split over the Galois number field `L`.
@@ -85,10 +86,9 @@ theorem isPrimeUnit_galoisNorm_pointOfCocharacter_of_dvd_natCast_pow_of_eq_algeb
     have hprod :
         ‖j (algebraMap (𝓞 L) L a)‖ * ‖j (algebraMap (𝓞 L) L b)‖ = 1 := by
       rw [← norm_mul, hmul, norm_pow, hp, one_pow]
-    -- The composed embedding evaluates the original parameter after conjugation.
-    change ‖j (u : L)‖ = 1
-    rw [hu]
-    exact le_antisymm (hle a) (by nlinarith [hle b, norm_nonneg (j (algebraMap (𝓞 L) L a))])
+    have hna : ‖j (algebraMap (𝓞 L) L a)‖ = 1 :=
+      le_antisymm (hle a) (by nlinarith [hle b, norm_nonneg (j (algebraMap (𝓞 L) L a))])
+    simpa [j, hu] using hna
   push_cast
   simp [norm_prod, norm_zpow, hnorm]
 

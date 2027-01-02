@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.AlgebraicClosure
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.NeatPoint
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.PrimeWeilPoint
 public import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Decomposition
@@ -17,7 +16,12 @@ import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Density
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.GaloisNorm
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Valuation.Discrete.Order
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+import Mathlib.Algebra.Module.NatInt
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 import Mathlib.NumberTheory.NumberField.ClassNumber
 
 /-!
@@ -27,8 +31,9 @@ For a rational torus satisfying the lattice form of the Serre condition and spli
 a prime, the positive powers of its rational Weil points at that prime are Zariski
 dense. A uniform neat exponent for the torus makes all those powers neat.
 
-The norm construction follows Mark Kisin, Keerthi Madapusi Pera and Sug Woo Shin,
-*Honda-Tate theory for Shimura varieties*, Lemma 2.2.10.
+For the density statement, see Mark Kisin, Keerthi Madapusi Pera and Sug Woo Shin,
+*Honda-Tate theory for Shimura varieties*, Lemma 2.2.10. Here the separating points
+are Galois norms of cocharacter points whose parameters generate powers of prime ideals.
 -/
 
 public section
@@ -58,29 +63,24 @@ private theorem characterValue_pow_galoisNorm_pointOfCocharacter_ne_one
   let t (σ : Gal(L/ℚ)) : Lˣ := Units.map (σ : L →* L) u
   have ht (σ : Gal(L/ℚ)) : v.ord (t σ : L) = if σ ∈ D then (n : ℤ) else 0 := by
     apply (v.ord_eq_iff_valuation_eq_exp_neg (((Units.isUnit (t σ)).map v).ne_zero)).2
-    -- The unit map of a field automorphism restricts its underlying ring map.
-    change v (σ (u : L)) = _
-    rw [hu, w.valuation_algEquiv_algebraMap_eq_ite_of_span_singleton_eq_pow ha σ]
-    by_cases h : σ ∈ D <;> simp [D, h]
+    simp only [t, Units.coe_map, MonoidHom.coe_ofClass, hu]
+    simpa only [D, v, apply_ite, neg_zero, WithZero.exp_zero] using
+      w.valuation_algEquiv_algebraMap_eq_ite_of_span_singleton_eq_pow ha σ
   have hterm (σ : Gal(L/ℚ)) :
       v.ord (↑(t σ ^ ν (.ofMul (σ⁻¹ • χ))) : L) =
         if σ ∈ D then (n : ℤ) * ν (.ofMul χ) else 0 := by
     rw [Units.val_zpow_eq_zpow_val, Valuation.ord_zpow, ht]
     by_cases hσ : σ ∈ D
-    · have hfix := smul_characterGroup_eq_self_of_splitsOver_padic p w hlocal
-        ⟨σ⁻¹, D.inv_mem hσ⟩ χ
+    · have hfix : σ⁻¹ • χ = χ :=
+        smul_characterGroup_eq_self_of_splitsOver_padic p w hlocal ⟨σ⁻¹, D.inv_mem hσ⟩ χ
       simp only [ite_eq_left hσ]
-      rw [show σ⁻¹ • χ = χ from hfix, mul_comm]
+      rw [hfix, mul_comm]
     · simp [hσ]
   have hord :
       v.ord (↑(χ.characterValue L (AlgHom.pointsBaseChange L
         (galoisNorm ℚ (pointOfCocharacter hsplit u (.ofAdd ν))))) : L) =
         (S.card : ℤ) * ((n : ℤ) * ν (.ofMul χ)) := by
-    -- View the unit coercion as a homomorphism so that it commutes with the product.
-    change v.ord (Units.coeHom L _) = _
-    rw [characterValue_pointsBaseChange_galoisNorm_pointOfCocharacter hsplit, map_prod]
-    -- Express each factor through t, as in the termwise order formula.
-    change v.ord (∏ σ : Gal(L/ℚ), (↑(t σ ^ ν (.ofMul (σ⁻¹ • χ))) : L)) = _
+    rw [characterValue_pointsBaseChange_galoisNorm_pointOfCocharacter hsplit, Units.coe_prod]
     rw [Valuation.ord_prod v Finset.univ
       (fun σ _ ↦ ((Units.isUnit (t σ ^ ν (.ofMul (σ⁻¹ • χ)))).map v).ne_zero)]
     simp only [hterm, ← Finset.sum_filter]
@@ -111,23 +111,12 @@ private theorem exists_primeWeilPoint_characterValue_pow_ne_one
   have hlocal : SplitsOver ℚ ℚ_[p] H.obj := hp.span_groupLike_eq_top
   have hT := torusCommHopfAlgProperty.of_baseChange ℚ L H hL
   have : Coalgebra.IsCocomm ℚ H.obj := hT.isCocomm ℚ H
-  obtain ⟨r, ⟨i⟩⟩ := (splitTorusCommHopfAlgProperty_iff L _).mp hL
-  let e : CharacterGroup ℚ L H.obj ≃* Multiplicative (ULift (Fin r) →₀ ℤ) :=
-    let e₀ := _root_.CommHopfAlgCat.ofIso ((finiteTypeCommHopfAlgProperty L).ι.mapIso i)
-    e₀.mapGroupLike.symm.trans (MonoidAlgebra.groupLikeEquiv L)
-  have he : (e χ).toAdd ≠ 0 := by
-    intro h
-    exact hχ (e.injective (Multiplicative.toAdd.injective (by simpa using h)))
-  obtain ⟨j, hj⟩ := Finsupp.support_nonempty_iff.mpr he
-  let ψ : CharacterGroup ℚ L H.obj →* Multiplicative ℤ :=
-    (FunLike.evalAddMonoidHom (ULift (Fin r) →₀ ℤ) j).toMultiplicative.comp e.toMonoidHom
-  let ν := (MonoidHom.intDualMulEquiv (X := CharacterGroup ℚ L H.obj) ψ).toAdd
-  have hν : ν (.ofMul χ) ≠ 0 := by
-    dsimp only [ν]
-    rw [MonoidHom.toAdd_intDualMulEquiv_apply_ofMul]
-    -- The dual pairing at χ evaluates its coordinate at j.
-    change (e χ).toAdd j ≠ 0
-    exact Finsupp.mem_support_iff.mp hj
+  have : IsMulTorsionFree (CharacterGroup ℚ L H.obj) := hL.isMulTorsionFree_groupLike
+  let _ : AddCommMonoid (Additive (CharacterGroup ℚ L H.obj)) :=
+    (inferInstance : AddCommGroup (Additive (CharacterGroup ℚ L H.obj))).toAddCommMonoid
+  have := Module.free_int_of_isAddTorsionFree (Additive (CharacterGroup ℚ L H.obj))
+  obtain ⟨ν, hν⟩ := Module.Projective.exists_dual_ne_zero ℤ
+    (V := Additive (CharacterGroup ℚ L H.obj)) (x := Additive.ofMul χ) (by simpa using hχ)
   let ι : L →ₐ[ℚ] PadicAlgCl p := IsAlgClosed.lift
   let w := ι.toRingHom.padicPrime p
   let n := classNumber L
@@ -138,8 +127,7 @@ private theorem exists_primeWeilPoint_characterValue_pow_ne_one
   have hadiv : a ∣ (p : 𝓞 L) ^ n := Ideal.mem_span_singleton.mp <| by
     rw [ha]
     exact Ideal.pow_mem_pow (ι.toRingHom.natCast_p_mem_padicPrime p) n
-  have hp0 : (p : 𝓞 L) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  have hap : a ≠ 0 := ne_zero_of_dvd_ne_zero (pow_ne_zero n hp0) hadiv
+  have hap : a ≠ 0 := w.ne_zero_of_span_singleton_eq_pow ha
   have hau : algebraMap (𝓞 L) L a ≠ 0 := by
     simpa using (IsFractionRing.injective (𝓞 L) L).ne hap
   let u := Units.mk0 (algebraMap (𝓞 L) L a) hau
