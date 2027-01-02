@@ -111,4 +111,12 @@ theorem tendsto_toReal_logPotential_add_log_norm (hK : IsBounded K) (hμ : (μ :
   simp [logPotential_eq_neg_measure_logarithmicPotential_of_notMem hcl hμcl hz,
     sub_eq_add_neg, add_comm]
 
+/-- The potential tends to `-∞` at infinity. -/
+theorem tendsto_toReal_logPotential_atBot (hK : IsBounded K)
+    (hμ : (μ : Measure ℂ) Kᶜ = 0) :
+    Tendsto (fun z ↦ (μ.logPotential z).toReal) (cobounded ℂ) atBot := by
+  have h := (tendsto_toReal_logPotential_add_log_norm hK hμ).add_atBot
+    (tendsto_neg_atTop_atBot.comp (Real.tendsto_log_atTop.comp tendsto_norm_cobounded_atTop))
+  simpa using h
+
 end MeasureTheory.ProbabilityMeasure
