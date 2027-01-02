@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Convolution.Holder
 import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.SmoothRepresentative
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LineDeriv
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution

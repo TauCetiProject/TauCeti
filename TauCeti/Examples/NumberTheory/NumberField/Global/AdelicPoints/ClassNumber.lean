@@ -13,9 +13,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.DiagonalTorus
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.MultiplicativeType
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Parabolic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Semidirect
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Torus
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.Unipotent
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
@@ -119,6 +119,6 @@ example (F : Type u) [Field F] [NumberField F] (n : ℕ)
   rintro _ rfl U hU
   have : Finite (ClassSet (U.comap (BialgHom.mapDomain (CommHopfAlgCat.quotientMapOfLe G.obj
       (Cocharacter.parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom))) :=
-    finite_doubleCosetQuotient_finiteDiagonal (𝓞 F) hL
+    finite_doubleCosetQuotient_finiteDiagonal (𝓞 F) (hL.multiplicativeType _ _)
       (hU.preimage (BialgHom.continuous_mapDomain _))
   exact finite_classSet_parabolic l hU

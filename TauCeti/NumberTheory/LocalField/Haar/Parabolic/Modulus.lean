@@ -10,13 +10,13 @@ public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.BigCell
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Instances.Matrix
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.UnipotentRadical
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
-import TauCeti.NumberTheory.LocalField.Haar.Module
-import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+import TauCeti.NumberTheory.LocalField.Haar.Character
 
 /-!
 # The modulus character of a standard parabolic subgroup of `GL_n` and its square root
@@ -46,7 +46,9 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
   `mod_N(p) = |∏_{i < j} p_i / p_j|`.
 * `TauCeti.normalizedAbsoluteValue_borelModulusChar`: for `n × n` matrices this is
   `∏ᵢ |p_i| ^ (n - 1 - 2 i)`.
-* `TauCeti.conjModulus_unitriangularSubgroup_fin_two`: for `GL₂` this is `|p₀| / |p₁|`.
+* `TauCeti.conjModulus_unitriangularSubgroup_fin_two`: for `GL₂` this is `|p₀| / |p₁|`;
+  `TauCeti.conjModulus_unitriangularSubgroup_fin_two_leviSubgroup` is the case of diagonal matrices.
+* `TauCeti.conjModulus_gl2WeylConj`: conjugation by the Weyl element of `GL₂` inverts the modulus.
 * `Units.blockModulusChar_apply`: `blockModulusChar F b u p = u ^ (-v(det(Ad(p) | 𝔫)))`.
 * `Units.blockModulusChar_mul`, `Units.blockModulusChar_inv`, `Units.blockModulusChar_pow`:
   the character is multiplicative in `u`.
@@ -65,7 +67,7 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 public section
 
 open MeasureTheory MeasureTheory.Measure Matrix ValuativeRel
-open scoped ENNReal NNReal
+open scoped NNReal
 
 open TauCeti
 
@@ -82,26 +84,10 @@ theorem conjModulus_unitriangularSubgroup (p : blockTriangularGroup F b) :
         (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b) p) =
       normalizedAbsoluteValue F (blockRadicalAdDet F b p : F) := by
   borelize ↥(unitriangularSubgroup b F)
-  borelize ↥(strictBlockTriangularSubmodule F b)
-  let e := unitriangularHomeomorph F b
-  have : IsTopologicalAddGroup (strictBlockTriangularSubmodule F b) :=
-    IsModuleTopology.isTopologicalAddGroup F _
-  let μ : Measure (strictBlockTriangularSubmodule F b) := addHaar
-  have := isHaarMeasure_map_unitriangularHomeomorph_symm μ
-  have : (μ.map e.symm).Regular := Regular.map e.symm
-  obtain ⟨U⟩ : Nonempty (CompactOpenSubgroup (unitriangularSubgroup b F)) := inferInstance
-  let n := Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b) p
-  have himage : e.symm ⁻¹' ((unitriangularSubgroup b F).normalizerConj n '' U) =
-      blockRadicalAd F b p '' (e.symm ⁻¹' U) := by
-    rw [← e.image_eq_preimage_symm, ← e.image_eq_preimage_symm, Set.image_image, Set.image_image]
-    exact Set.image_congr fun u _ ↦ unitriangularHomeomorph_normalizerConj p u
-  have h := measure_image_normalizerConj (unitriangularSubgroup b F) (μ.map e.symm) n U
-  rw [e.symm.measurableEmbedding.map_apply, himage,
-    addHaar_image_linearMap_of_isNonarchimedeanLocalField, ← e.symm.measurableEmbedding.map_apply,
-    ENNReal.mul_left_inj (U.isOpen.measure_pos _ ⟨1, U.toSubgroup.one_mem⟩).ne'
-      U.isCompact.measure_ne_top] at h
-  rw [val_blockRadicalAdDet_apply]
-  exact_mod_cast h.symm
+  have h := mulEquivHaarChar_normalizerConj_unitriangularSubgroup p
+  rw [← Subgroup.conjHaarChar_eq_mulEquivHaarChar, Subgroup.conjHaarChar_eq_conjModulus,
+    distribHaarChar_eq_normalizedAbsoluteValue] at h
+  exact_mod_cast h
 
 /-- The conjugation modulus of the unipotent radical is `q ^ (-v(det(Ad(p) | 𝔫)))`, for `q` the
 order of the residue field. -/
@@ -138,6 +124,37 @@ theorem conjModulus_unitriangularSubgroup_fin_two (p : upperTriangularGroup (Fin
     decide
   rw [conjModulus_unitriangularSubgroup_id, borelModulusChar_apply, h, Finset.prod_singleton]
   simp [div_eq_mul_inv]
+
+/-- For a diagonal matrix in `GL₂(F)` with diagonal entries `a` and `d`, seen as an element of the
+Levi subgroup, the conjugation modulus is `|a| / |d|`. -/
+theorem conjModulus_unitriangularSubgroup_fin_two_leviSubgroup
+    (t : leviSubgroup (id : Fin 2 → Fin 2) F) :
+    (unitriangularSubgroup (id : Fin 2 → Fin 2) F).conjModulus
+        (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
+          (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t)) =
+      normalizedAbsoluteValue F ((t : GL (Fin 2) F).val 0 0) /
+        normalizedAbsoluteValue F ((t : GL (Fin 2) F).val 1 1) := by
+  -- The diagonal matrix `t`, seen as an upper triangular matrix.
+  let t' : upperTriangularGroup (Fin 2) F := ⟨t,
+    (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono (R := F)
+      (strictMono_id (α := Fin 2))).le (leviSubgroup_le_blockTriangularGroup t.property)⟩
+  have ht : Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t =
+      Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) t' :=
+    Subtype.ext <| by rw [Subgroup.coe_inclusion, Subgroup.coe_inclusion]
+  rw [ht, conjModulus_unitriangularSubgroup_fin_two]
+
+/-- Conjugation by the Weyl element inverts the modulus of conjugation on the upper unitriangular
+matrices in `GL₂`: `mod_N(w t w⁻¹) = mod_N(t)⁻¹` for diagonal `t`. -/
+theorem conjModulus_gl2WeylConj (t : leviSubgroup (id : Fin 2 → Fin 2) F) :
+    (unitriangularSubgroup (id : Fin 2 → Fin 2) F).conjModulus
+        (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
+          (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup (gl2WeylConj F t))) =
+      ((unitriangularSubgroup (id : Fin 2 → Fin 2) F).conjModulus
+        (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
+          (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t)))⁻¹ := by
+  rw [conjModulus_unitriangularSubgroup_fin_two_leviSubgroup,
+    conjModulus_unitriangularSubgroup_fin_two_leviSubgroup, inv_div, gl2WeylConj_apply_zero_zero,
+    gl2WeylConj_apply_one_one]
 
 /-- The absolute value of `∏_{i < j} tᵢ / tⱼ` is `∏ᵢ |tᵢ| ^ (n - 1 - 2 i)`, with the indices `i`
 running from `0` to `n - 1`. -/

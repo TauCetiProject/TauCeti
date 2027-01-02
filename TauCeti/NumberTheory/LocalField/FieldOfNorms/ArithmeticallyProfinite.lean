@@ -109,6 +109,13 @@ theorem isArithmeticallyProfinite_iff :
         Subgroup (Field.absoluteGaloisGroup K)) : Set (Field.absoluteGaloisGroup K)) :=
   Iff.rfl
 
+/-- For an APF extension, every join `G_K^u ⊔ G_L` has finite index in the absolute Galois group. -/
+theorem IsArithmeticallyProfinite.finiteIndex_sup_fixingSubgroup
+    (h : L.IsArithmeticallyProfinite O) (u : ℝ) :
+    (absoluteUpperRamificationGroup K O u ⊔ L.fixingSubgroup).FiniteIndex := by
+  have := Subgroup.quotient_finite_of_isOpen _ (isArithmeticallyProfinite_iff.mp h u)
+  exact Subgroup.finiteIndex_of_finite_quotient
+
 /-- Unfolding `IntermediateField.upperRamificationSubextension`: `L^u` is the intersection of `L`
 with the fixed field of `G_K^u`. -/
 theorem upperRamificationSubextension_def (u : ℝ) :
@@ -224,8 +231,7 @@ theorem isArithmeticallyProfinite_iff_of_finite_top
   refine ⟨fun h ↦ h.mono hML, fun h u ↦ ?_⟩
   let U := absoluteUpperRamificationGroup K O u
   have hU : U.Normal := normal_absoluteUpperRamificationGroup O hO u
-  have := Subgroup.quotient_finite_of_isOpen _ (h u)
-  have : (U ⊔ M.fixingSubgroup).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have : (U ⊔ M.fixingSubgroup).FiniteIndex := h.finiteIndex_sup_fixingSubgroup u
   have hrel : L.fixingSubgroup.relIndex M.fixingSubgroup ≠ 0 := by
     rw [relIndex_fixingSubgroup_eq_index_extendScalars hML]
     exact Subgroup.index_ne_zero

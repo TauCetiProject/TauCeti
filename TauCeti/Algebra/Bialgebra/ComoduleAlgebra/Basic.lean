@@ -52,6 +52,8 @@ constructions are the coinvariants
   coinvariants if and only if it equalizes the coaction and `a ↦ a ⊗ 1`.
 * `TauCeti.ComoduleAlgebra.map_mem_coinvariants`: an algebra map intertwining the coactions maps
   coinvariants to coinvariants.
+* `TauCeti.ComoduleAlgebra.map_coinvariants_of_leftInverse`: if the map has a section that
+  intertwines the coactions, it maps the coinvariants onto the coinvariants.
 * `TauCeti.ComoduleAlgebra.coact_comp_apply`: the composite of two algebra maps that intertwine the
   coactions intertwines the coactions.
 * `TauCeti.ComoduleAlgebra.coact_symm_apply`: the inverse of an isomorphism of algebras that
@@ -346,6 +348,21 @@ theorem map_mem_coinvariants {B : Type x} [Semiring B] [Algebra R B] [ComoduleAl
     {a : A} (ha : a ∈ coinvariants R H A) : φ a ∈ coinvariants R H B := by
   rw [mem_coinvariants] at ha ⊢
   rw [hφ, ha, Algebra.TensorProduct.map_tmul, map_one]
+
+/-- If an algebra map that intertwines the coactions has a section that intertwines the coactions,
+for example if it is an isomorphism, then it maps the coinvariants onto the coinvariants. -/
+theorem map_coinvariants_of_leftInverse {B : Type x} [Semiring B] [Algebra R B]
+    [ComoduleAlgebra R H B] (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+    (ψ : B →ₐ[R] A)
+    (hψ : ∀ b : B, Comodule.coact (R := R) (C := H) (ψ b) =
+      Algebra.TensorProduct.map ψ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) b))
+    (hφψ : Function.LeftInverse φ ψ) :
+    (coinvariants R H A).map φ = coinvariants R H B :=
+  le_antisymm
+    (Subalgebra.map_le.2 fun _ ha ↦ Subalgebra.mem_comap _ _ _ |>.2 (map_mem_coinvariants φ hφ ha))
+    fun b hb ↦ Subalgebra.mem_map.2 ⟨ψ b, map_mem_coinvariants ψ hψ hb, hφψ b⟩
 
 /-- The restriction to the coinvariants of an algebra map that intertwines the coactions. -/
 noncomputable def coinvariantsMap {B : Type x} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
