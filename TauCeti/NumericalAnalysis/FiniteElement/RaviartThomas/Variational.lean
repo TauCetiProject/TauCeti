@@ -146,19 +146,21 @@ theorem isMixedPoissonSolution_iff_isDiscreteMixedSolution
     refine ⟨hS hz, hz, M.brokenPolyToLp_mem_brokenPolyLp.mpr hp, ?_, ?_⟩
     · rintro ⟨⟨v, w⟩, hv⟩ ht
       obtain ⟨τ, hτ, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp ht
-      simp only [neg_apply, zero_apply, ← sub_eq_add_neg, sub_eq_zero]
-      exact hf τ hτ
+      simpa only [bilinearComp_apply, comp_apply, Submodule.subtypeL_apply, coe_fst', coe_snd',
+        neg_apply, innerSL_apply_apply, zero_apply, ← sub_eq_add_neg, sub_eq_zero] using hf τ hτ
     · intro w hw
       rw [brokenPolyLp_def, Submodule.mem_map] at hw
       obtain ⟨q, hq, rfl⟩ := hw
-      exact congrArg Neg.neg (hc q hq)
+      simpa only [neg_apply, comp_apply, Submodule.subtypeL_apply, coe_snd', innerSL_apply_apply,
+        neg_inj] using hc q hq
   · rintro ⟨hz, h⟩
     refine ⟨(M.brokenPolyFieldToL2_mem_rtDivergenceGraph.mp h.mem_left).1,
       M.brokenPolyToLp_mem_brokenPolyLp.mp h.mem_right, fun τ hτ ↦ ?_, fun q hq ↦ ?_⟩
     · have ht := M.brokenPolyFieldToL2_mem_rtDivergenceGraph.mpr ⟨hτ, rfl⟩
-      have he := h.first ⟨_, hS ht⟩ ht
-      simp only [neg_apply, zero_apply, ← sub_eq_add_neg, sub_eq_zero] at he
-      exact he
-    · exact neg_injective (h.second _ (M.brokenPolyToLp_mem_brokenPolyLp.mpr hq))
+      simpa only [bilinearComp_apply, comp_apply, Submodule.subtypeL_apply, coe_fst', coe_snd',
+        neg_apply, innerSL_apply_apply, zero_apply, ← sub_eq_add_neg, sub_eq_zero] using
+        h.first ⟨_, hS ht⟩ ht
+    · simpa only [neg_apply, comp_apply, Submodule.subtypeL_apply, coe_snd', innerSL_apply_apply,
+        neg_inj] using h.second _ (M.brokenPolyToLp_mem_brokenPolyLp.mpr hq)
 
 end TauCeti.SimplicialMesh

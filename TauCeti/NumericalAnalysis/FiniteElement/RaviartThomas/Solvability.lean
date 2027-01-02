@@ -12,8 +12,9 @@ import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Divergence.Pressure
 /-!
 # Well-posedness of the mixed Poisson method
 
-For measurable uniformly elliptic compliance on a fixed mesh, the load determines
-the Raviart–Thomas flux and the broken pressure of matching degree uniquely.
+On a fixed mesh, the load uniquely determines the Raviart–Thomas flux and the
+broken pressure of matching degree when the measurable compliance satisfies
+uniform bounds and ellipticity almost everywhere.
 Testing the homogeneous equations with
 the solution cancels both divergence pairings and forces the flux to vanish.
 Every discrete pressure is a discrete divergence, so the pressure vanishes too.
@@ -114,31 +115,31 @@ private theorem existsUnique_mixedPoisson_pairing (k : ℕ)
 
 variable (M) in
 /-- **Well-posedness of the mixed Poisson method.** For every L² load, a measurable
-uniformly elliptic compliance gives a unique conforming Raviart–Thomas flux and
-broken pressure of matching degree. Neither symmetry nor a mesh shape bound is needed. -/
+compliance with uniform upper and ellipticity bounds almost everywhere gives a unique
+conforming Raviart–Thomas flux and broken pressure of matching degree. Neither symmetry
+nor a mesh shape bound is needed. -/
 theorem existsUnique_isMixedPoissonSolution (k : ℕ)
-    (hC : UniformlyEllipticOn M.domainOpens C lam Lam) (hmeas : AEStronglyMeasurable C μ)
+    (hmeas : AEStronglyMeasurable C μ) (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x)‖ ≤ Lam)
+    (hlam : 0 < lam) (hl : ∀ᵐ x ∂μ, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (C x).toQuadraticForm' ξ)
     {g : E → ℝ} (hg : MemLp g 2 μ) :
     ∃! z : (X) × (Y), M.IsMixedPoissonSolution k C g z.1 z.2 := by
-  have hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x)‖ ≤ Lam :=
-    ae_restrict_of_forall_mem M.domainOpens.isOpen.measurableSet fun _ hx ↦
-      hC.opNorm_matrixBilinearForm_le hx
   simp only [isMixedPoissonSolution_iff hmeas hb hg]
   refine existsUnique_mixedPoisson_pairing k (energyFormL2 hmeas hb) ?_ (hg.toLp g)
   intro u hu
-  have h := mul_norm_sq_le_energyFormL2 hmeas hb
-    (ae_restrict_of_forall_mem M.domainOpens.isOpen.measurableSet fun _ hx ↦ hC.lower_bound hx) u
+  have h := mul_norm_sq_le_energyFormL2 hmeas hb hl u
   rw [hu] at h
   exact norm_eq_zero.mp (sq_eq_zero_iff.mp
-    (le_antisymm (nonpos_of_mul_nonpos_right h hC.pos) (sq_nonneg _)))
+    (le_antisymm (nonpos_of_mul_nonpos_right h hlam) (sq_nonneg _)))
 
 /-- For zero source, precisely the zero flux and zero pressure solve the discrete problem. -/
 theorem isMixedPoissonSolution_zero_iff {σ : X} {p : Y}
-    (hC : UniformlyEllipticOn M.domainOpens C lam Lam) (hmeas : AEStronglyMeasurable C μ) :
+    (hmeas : AEStronglyMeasurable C μ) (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x)‖ ≤ Lam)
+    (hlam : 0 < lam) (hl : ∀ᵐ x ∂μ, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (C x).toQuadraticForm' ξ) :
     M.IsMixedPoissonSolution k C 0 σ p ↔ σ = 0 ∧ p = 0 := by
   constructor
   · intro h
-    exact Prod.ext_iff.mp ((M.existsUnique_isMixedPoissonSolution k hC hmeas h.memLp).unique
+    have hu := M.existsUnique_isMixedPoissonSolution k hmeas hb hlam hl h.memLp
+    exact Prod.ext_iff.mp (hu.unique
       (y₁ := (σ, p)) (y₂ := (0, 0)) h (M.isMixedPoissonSolution_zero k C))
   · rintro ⟨rfl, rfl⟩
     exact M.isMixedPoissonSolution_zero k C
