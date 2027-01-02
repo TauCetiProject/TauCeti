@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterKernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
@@ -27,11 +28,13 @@ uses that `k[Q] → k[G]` is an injective coalgebra map sending `1` to `1`
 
 A character of `G` is a group-like element of `H`, and a nontrivial one excludes unipotence, so
 the only character of a unipotent group is trivial
-(`TauCeti.unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem`). A homomorphism `G → D` to a
-diagonalizable group, whose coordinate Hopf algebra `A` is spanned by its group-like elements, is
-given by a morphism `A → H` of bialgebras; it sends each group-like element to a character of `G`,
-hence to `1`. So **every homomorphism from a unipotent group to a diagonalizable group is
-trivial**: the morphism is `algebraMap k H ∘ counit`
+(`TauCeti.unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem`). So the image of a homomorphism
+from `G` to any affine group lies in the common kernel of the characters of that group
+(`TauCeti.unipotentCommHopfAlgProperty.characterKernelIdeal_toIdeal_le_ker`). A homomorphism
+`G → D` to a diagonalizable group, whose coordinate Hopf algebra `A` is spanned by its group-like
+elements, is given by a morphism `A → H` of bialgebras; it sends each group-like element to a
+character of `G`, hence to `1`. So **every homomorphism from a unipotent group to a diagonalizable
+group is trivial**: the morphism is `algebraMap k H ∘ counit`
 (`TauCeti.unipotentCommHopfAlgProperty.apply_eq_algebraMap_counit_of_groupLikeSetSpan_eq_top`;
 Milne, Corollary 14.18, for diagonalizable targets). This only uses that `A` is a coalgebra and
 that the morphism preserves the coalgebra structure. Applied to the identity of `H`, it shows that
@@ -59,6 +62,8 @@ In the `TauCeti.unipotentCommHopfAlgProperty` namespace:
 
 * `of_coalgHom_injective`: unipotence pulls back along an injective coalgebra map preserving `1`.
 * `of_injective`: a quotient of a unipotent group is unipotent.
+* `characterKernelIdeal_toIdeal_le_ker`: the image of a homomorphism from a unipotent group lies in
+  the common kernel of the characters of its target.
 * `apply_eq_algebraMap_counit_of_groupLikeSetSpan_eq_top`: homomorphisms from a unipotent group to
   a diagonalizable group are trivial.
 * `algebraMap_bijective_of_groupLikeSetSpan_eq_top`: a unipotent diagonalizable group is trivial.
@@ -118,6 +123,16 @@ Hopf algebras, representing a quotient of the group of `H`, and `H` is unipotent
 theorem of_injective {A : Type w} [CommRing A] [HopfAlgebra k A] (f : A →ₐc[k] H)
     (hf : Function.Injective f) : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k A) :=
   hH.of_coalgHom_injective f.toCoalgHom hf (map_one f)
+
+/-- **The image of a homomorphism from a unipotent group lies in the common kernel of the characters
+of its target**, scheme-theoretically: its coordinate map `f` kills the character kernel ideal,
+because a unipotent group has no nontrivial characters. Neither smoothness nor finite type is
+assumed, so this applies to `αₚ`. -/
+theorem characterKernelIdeal_toIdeal_le_ker {A : _root_.CommHopfAlgCat.{max u w} k}
+    (f : A →ₐc[k] H) :
+    (_root_.CommHopfAlgCat.characterKernelIdeal A).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom :=
+  (_root_.CommHopfAlgCat.characterKernelIdeal_toIdeal_le_ker_iff A f.toAlgHom).mpr fun x ↦
+    hH.eq_one_of_isGroupLikeElem (x.isGroupLikeElem_val.map f)
 
 /-- **Every homomorphism from a unipotent group to a diagonalizable group is trivial.** If the
 coalgebra `A` is spanned by its group-like elements, in the sense of

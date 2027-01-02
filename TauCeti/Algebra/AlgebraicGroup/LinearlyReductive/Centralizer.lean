@@ -97,11 +97,9 @@ private theorem lie_eq_zero_of_isSemisimpleRepresentation {I : HopfIdeal k H} (h
     have := (reductive_quotient_identityComponent_iff.mpr hred).hasCentralRadical_lieAlgebra
     LieAlgebra.hasCentralRadical_of_equiv ((I.identityComponent.quotientLieEquiv (B := k)).trans
       (LieEquiv.ofEq _ _ (congrArg _ I.lieSubalgebra_identityComponent)))
-  have hnil : IsNilpotent (LieAlgebra.ad k _ x) := by
-    have h := ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp hU).2
-      |>.isNilpotent_ad_derivationComp (Bialgebra.Quotient.mkBialgHom (R := k) U.toIdeal)
-        (U.quotientLieEquiv.symm ⟨x, hx⟩)
-    rwa [← quotientLieHom_apply, quotientLieHom_quotientLieEquiv_symm] at h
+  have hnil : IsNilpotent (LieAlgebra.ad k _ x) :=
+    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp hU).2
+      |>.isNilpotent_ad_of_mem_lieSubalgebra hx
   have hz : (⟨x, hxI⟩ : I.lieSubalgebra (B := k)) ∈ LieAlgebra.center k _ := by
     refine Representation.mem_center_of_mem_invariants_of_isNilpotent_ad
       ((hI.adjointRepresentation k).comp Γ.subtype) (fun g a b ↦ Subtype.ext ?_)

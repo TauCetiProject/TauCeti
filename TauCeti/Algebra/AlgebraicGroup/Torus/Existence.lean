@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Augmentation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Relative
 public import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 
 /-!
 # Existence of maximal tori
@@ -41,6 +42,8 @@ algebraic closure. In characteristic zero the two agree, by
   maximal torus.
 * `TauCeti.HopfIdeal.exists_isMaximalTorus`: every finite-type affine group over a field has a
   maximal torus.
+* `TauCeti.HopfIdeal.exists_isMaximalTorus_map_mkBialgHom`: every closed subgroup contains a torus
+  of the ambient group that is a maximal torus of the subgroup.
 
 ## References
 
@@ -126,6 +129,24 @@ theorem exists_isMaximalTorus : ∃ J : HopfIdeal k H, IsMaximalTorus k H.obj J 
   let ⟨J, _, hJ⟩ :=
     exists_isMaximalTorus_le H (torusCommHopfAlgProperty_quotient_augmentation H)
   ⟨J, hJ⟩
+
+variable {H} in
+/-- **Every closed subgroup of a finite-type affine group over a field contains a torus that is a
+maximal torus of it.** Here `D` cuts out the closed subgroup and `S` the torus, as a closed subgroup
+of the ambient group, so the image of `S` in `H ⧸ D` cuts it out inside the subgroup. The torus need
+not be maximal in the ambient group. -/
+theorem exists_isMaximalTorus_map_mkBialgHom (D : HopfIdeal k H) :
+    ∃ S : HopfIdeal k H, D ≤ S ∧
+      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H S) ∧
+        IsMaximalTorus k (FiniteTypeCommHopfAlgCat.quotient H D).obj
+          (S.map (Bialgebra.Quotient.mkBialgHom (R := k) D.toIdeal)) := by
+  obtain ⟨S, hS⟩ := exists_isMaximalTorus (FiniteTypeCommHopfAlgCat.quotient H D)
+  have hπ := CommHopfAlgCat.mkQuotient_surjective H.obj D
+  refine ⟨S.comapOfSurjective (CommHopfAlgCat.mkQuotient H.obj D).hom hπ,
+    CommHopfAlgCat.le_comapOfSurjective_mkQuotient _,
+    (torusCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _
+      ((CommHopfAlgCat.mkQuotient H.obj D).quotientIsoOfSurjective hπ S)).symm hS.torus, ?_⟩
+  rwa [← CommHopfAlgCat.hom_mkQuotient, map_comapOfSurjective _ _ hπ]
 
 end HopfIdeal
 

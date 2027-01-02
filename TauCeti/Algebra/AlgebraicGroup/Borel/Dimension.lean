@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.RingTheory.KrullDimension.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
@@ -42,6 +44,8 @@ the solvable base case of the completeness of `G/B`
 
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.ringKrullDim_quotient_le`: the dimension bound for
   arbitrary closed subgroups with solvable rational points.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.finrank_lieSubalgebra_eq`: the Lie algebras of any two
+  Borel subgroups have the same dimension.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isBorelOverAlgClosed_iff_ringKrullDim_eq`: a Borel
   candidate is a Borel subgroup exactly when it has the dimension of one.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_forall_mem_isSolvable`:
@@ -110,6 +114,14 @@ theorem IsBorelOverAlgClosed.ringKrullDim_quotient_le {B : HopfIdeal k H}
       ringKrullDim_le_of_surjective
         (CommHopfAlgCat.quotientMapOfLe H.obj hg).hom.toAlgHom.toRingHom
         (CommHopfAlgCat.quotientMapOfLe_surjective H.obj hg)
+
+omit [IsAlgClosed k] in
+/-- The Lie algebras of any two Borel subgroups have the same dimension. -/
+theorem IsBorelOverAlgClosed.finrank_lieSubalgebra_eq {B C : HopfIdeal k H}
+    (hB : IsBorelOverAlgClosed k H B) (hC : IsBorelOverAlgClosed k H C) :
+    Module.finrank k (B.lieSubalgebra (B := k)) = Module.finrank k (C.lieSubalgebra (B := k)) := by
+  obtain ⟨g, rfl⟩ := hB.exists_conjugate_eq hC
+  exact (B.finrank_lieSubalgebra_conjugate g).symm
 
 omit [IsAlgClosed k] in
 /-- **Borel subgroups are the Borel candidates of maximal dimension.** Over an algebraically closed

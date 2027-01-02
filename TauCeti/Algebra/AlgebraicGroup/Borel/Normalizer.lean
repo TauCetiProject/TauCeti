@@ -7,15 +7,16 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 
@@ -63,6 +64,9 @@ freely on the Borel subgroups containing `T`.
 * `TauCeti.SplitMaximalTorus.mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self`: for a
   reductive group in characteristic zero, a rational point normalizing a maximal torus and a Borel
   subgroup containing it lies in the torus.
+* `TauCeti.SplitMaximalTorus.normalizerCharacterHom_eq_one_iff`: for a reductive group in
+  characteristic zero, a rational point normalizing a split maximal torus acts trivially on its
+  characters exactly when it lies in the torus.
 
 ## References
 
@@ -134,8 +138,7 @@ private theorem mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le
     ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB).2.prop.smooth
   obtain ⟨ψ, -, hψ⟩ := T.exists_le_parabolicDefiningHopfIdeal_cocharacter hB hBT
   lift n to BialgHom.normalizerPoints T.coordinateMap.hom T.surjective using
-    (BialgHom.mem_normalizerPoints _ T.surjective n).mpr
-      (T.definingIdeal_eq_kerOfSurjective ▸ hnT) with g
+    T.mem_normalizerPoints_iff.mpr (HopfIdeal.mem_stabilizer_iff_conjugate_eq_self.mpr hnT) with g
   let w := BialgHom.normalizerCharacterHom _ T.surjective g⁻¹
   have hw : IsOfFinOrder w := by
     have hwW : w ∈ BialgHom.weylGroup _ T.surjective :=
@@ -191,6 +194,27 @@ theorem mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self [CharZero 
   rw [← T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ,
     BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal hψ]
   exact T.mem_centralizerPointsSubgroup_of_conjugate_eq_self hB hBT hnT hnB
+
+omit [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] in
+/-- **A split maximal torus of a reductive group is its own centralizer**, on rational points over a
+field of characteristic zero: a rational point of the normalizer of `T` acts trivially on the
+characters of `T` exactly when it lies in `T`. -/
+theorem normalizerCharacterHom_eq_one_iff [CharZero k]
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r)
+    (n : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective) :
+    BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective n = 1 ↔
+      (n : WithConv (H →ₐ[k] k)) ∈
+        CommHopfAlgCat.quotientPointsSubgroup H T.definingIdeal (CommAlgCat.of k k) := by
+  have := hH.smooth
+  have := hH.geometricallyConnected.connectedSpace
+  obtain ⟨ψ, hψ⟩ := T.coordinateMap.hom.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
+  -- The centralizer of `T` is `Z(ψ) = T`.
+  rw [← T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ,
+    BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal hψ, ← MonoidHom.mem_ker,
+    BialgHom.ker_normalizerCharacterHom, Subgroup.mem_subgroupOf]
+  -- `centralizerPointsSubgroup` abbreviates the points cut out by the centralizer ideal.
+  exact Iff.rfl
 
 end SplitMaximalTorus
 
