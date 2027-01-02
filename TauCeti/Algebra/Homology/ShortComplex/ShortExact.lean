@@ -26,6 +26,8 @@ simultaneously.
 
 ## Main statements
 
+* `CategoryTheory.ShortComplex.ShortExact.map_of_preservesHomology`: homology-preserving functors
+  between preadditive categories preserve short exact sequences.
 * `CategoryTheory.ShortComplex.ShortExact.isSplitMono_f_iff_isSplitEpi_g`: the initial map splits
   if and only if the final map splits.
 * `CategoryTheory.ShortComplex.Exact.isIso_cokernelDesc`: in an exact sequence with epimorphic
@@ -298,6 +300,16 @@ end TauCeti
 namespace CategoryTheory.ShortComplex
 
 open Limits
+
+/-- A homology-preserving functor between preadditive categories preserves short exact sequences. -/
+theorem ShortExact.map_of_preservesHomology {C D : Type*} [Category* C] [Category* D]
+    [Preadditive C] [Preadditive D] {S : ShortComplex C} (hS : S.ShortExact)
+    (F : C ⥤ D) [F.PreservesZeroMorphisms] [F.PreservesHomology] : (S.map F).ShortExact := by
+  have := hS.exact.hasZeroObject
+  have := (hS.exact.map F).hasZeroObject
+  have := hS.mono_f
+  have := hS.epi_g
+  exact hS.map F
 
 /-- In a short exact sequence, the initial map is a split monomorphism exactly when the final
 map is a split epimorphism. -/
