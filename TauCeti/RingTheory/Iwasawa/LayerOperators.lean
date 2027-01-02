@@ -16,7 +16,7 @@ of conductor `p^(m+1)`. Thus the transition is `growthTransition p R (m+1) n`, w
 characteristic `p` and evaluate the norm operator on a module via the image of the generator.
 
 See R. Sharifi, *Iwasawa Theory*, §3.2, and Jz Pan's lean-iwasawa
-(<https://github.com/acmepjz/lean-iwasawa>, commit `c03af8634a74ece5bf1c7fabd7e8ec09f03e2d50`,
+(<https://github.com/acmepjz/lean-iwasawa>, commit `07c82683ec20b663a8dfabe59a0c64450c289a32`,
 Apache 2.0), specifically `coe_oneAddXPowSubOne_mul_coe_nu` in
 `Iwasawalib/RingTheory/IwasawaAlgebra/NuSubmodule.lean`.
 -/
@@ -75,7 +75,7 @@ theorem growthTransition_two_one_one :
   rw [add_comp, X_comp, one_comp]
   ring
 
-/-- The first dyadic layer relation retains the linear term over the integers. -/
+/-- The first dyadic layer relation retains the linear term over an arbitrary commutative ring. -/
 theorem growthTransition_two_zero_one :
     growthTransition 2 R 0 1 = 2 * X + X ^ 2 := by
   rw [← growthTransition_mul_growthTransition (show 0 ≤ 0 + 1 by decide) (Nat.zero_le 1),

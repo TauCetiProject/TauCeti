@@ -17,6 +17,8 @@ For a compact Hausdorff module with continuous action, the relations for `Γₙ`
 closed image of the single operator `γ^(p^n) - 1`. In the coordinate `X = γ - 1` this
 identifies the kernel of the quotient map with `ωₙ M`, without any finite generation
 condition on the module.
+
+See R. Sharifi, *Iwasawa Theory*, Lemma 2.4.4.
 -/
 
 public section

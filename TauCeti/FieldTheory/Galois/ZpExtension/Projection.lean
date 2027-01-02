@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.Galois.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.ZpExtension
 public import TauCeti.RingTheory.Iwasawa.LayerOperators
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Discrete
@@ -18,6 +19,10 @@ Restriction to `Kₙ` identifies the quotient of the infinite Galois group by `�
 `Gal(Kₙ/K)`. Transporting the completed group algebra projection along this identification
 gives the arithmetic projection. Its kernel is the principal ideal of the layer relation,
 both in group coordinates and in the power-series coordinate.
+
+This is the arithmetic layer comparison of Sharifi, *Iwasawa Theory*, Lemma 2.4.4, built
+on the completed group algebra projection and kernel computations of
+`TauCeti.completedGroupAlgebra`.
 -/
 
 public section
@@ -30,24 +35,31 @@ namespace TauCeti.ZpExtension
 variable {p : ℕ} [Fact p.Prime] {K L : Type*} [Field K] [Field L] [Algebra K L]
   (E : ZpExtension p K L)
 
-/-- Restriction identifies the quotient by the layer subgroup with the layer Galois group. -/
+/-- Restriction identifies the quotient by the layer subgroup with the layer Galois group.
+It is the quotient by the open normal subgroup transported to the layer. -/
 noncomputable def quotientLayerEquiv (n : ℕ) :
     Gal(L/K) ⧸ (E.layerSubgroup n).toSubgroup ≃* Gal(E.layer n/K) :=
   letI := E.isGalois
-  QuotientGroup.liftEquiv _ (AlgEquiv.restrictNormalHom_surjective L)
-    ((E.fixingSubgroup_layer n).symm.trans (E.layer n).restrictNormalHom_ker.symm)
+  (InfiniteGalois.quotientOpenNormalSubgroupEquiv (E.layerSubgroup n)).trans
+    (IntermediateField.equivOfEq (E.layer_def n).symm).autCongr
 
 /-- A coset acts on the layer by restriction of any representative. -/
 @[simp]
 theorem quotientLayerEquiv_mk (n : ℕ) (σ : Gal(L/K)) :
     E.quotientLayerEquiv n σ = σ.restrictNormal (E.layer n) := by
-  rw [quotientLayerEquiv, QuotientGroup.liftEquiv_mk]
-  rfl
+  let := E.isGalois
+  ext x
+  simp only [quotientLayerEquiv, MulEquiv.trans_apply, AlgEquiv.autCongr_apply,
+    AlgEquiv.trans_apply, InfiniteGalois.quotientOpenNormalSubgroupEquiv_apply,
+    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal,
+    IntermediateField.equivOfEq_apply, IntermediateField.equivOfEq_symm,
+    AlgEquiv.restrictNormal_apply]
 
 variable (R : Type*) [CommRing R]
 
 /-- The arithmetic projection of the completed group algebra to the group ring of the
-`n`-th layer, with coefficients in `R`. -/
+`n`-th layer, with coefficients in `R`. It is the supplied completed-group-algebra
+projection followed by restriction to `Kₙ`. -/
 noncomputable def layerProjection (n : ℕ) :
     completedGroupAlgebra R Gal(L/K) →ₐ[R] MonoidAlgebra R Gal(E.layer n/K) :=
   (MonoidAlgebra.domCongr R R (E.quotientLayerEquiv n)).toAlgHom.comp
@@ -85,6 +97,7 @@ theorem equivMonoidAlgebra_map_restrictNormalHom (n : ℕ) (x : completedGroupAl
     exact le_rfl
   apply (equivMonoidAlgebra R _).symm.injective
   apply (proj_bot_bijective R Gal(E.layer n/K)).injective
+  let := E.isGalois
   rw [AlgEquiv.symm_apply_apply, proj_map_of_le _ _ _ (E.layerSubgroup n) ⊥ h,
     proj_equivMonoidAlgebra_symm, layerProjection_apply, ← AlgEquiv.coe_toAlgHom,
     MonoidAlgebra.domCongr_toAlgHom, MonoidAlgebra.mapDomainAlgHom_apply,

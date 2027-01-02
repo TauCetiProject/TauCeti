@@ -284,6 +284,11 @@ with `ℤ_p` (`layer_eq`). -/
 noncomputable def layer (n : ℕ) : IntermediateField K L :=
   fixedField (E.layerSubgroup n).toSubgroup
 
+/-- The `n`-th layer is the fixed field of `Γ ^ (pⁿ)`. -/
+theorem layer_def (n : ℕ) :
+    E.layer n = fixedField (E.layerSubgroup n).toSubgroup := by
+  rw [layer]
+
 /-- An element lies in the `n`-th layer exactly when it is fixed by every automorphism whose
 `p`-adic integer is divisible by `pⁿ`. -/
 theorem mem_layer_iff {n : ℕ} {x : L} :

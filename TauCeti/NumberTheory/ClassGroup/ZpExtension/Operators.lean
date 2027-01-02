@@ -15,6 +15,8 @@ public import TauCeti.RingTheory.Iwasawa.LayerOperators
 The endomorphism `γ - 1` is the finite-layer value of the power-series variable.
 The layer relation vanishes at this endomorphism. The transition polynomial gives
 extension after norm upstairs and norm after extension downstairs.
+
+See R. Sharifi, *Iwasawa Theory*, Definition 3.2.3 and Remark 2.4.3.
 -/
 
 public section
