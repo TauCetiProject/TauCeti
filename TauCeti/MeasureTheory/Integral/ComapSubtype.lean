@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 
 /-!
@@ -36,6 +37,8 @@ This file completes that bridge in three directions:
   restriction-to-subtype equivalences.
 * `MeasureTheory.setIntegral_subtype`: the Bochner integral over a set of the subtype is the
   integral over its image.
+* `MeasureTheory.integral_comap_subtypeVal_Icc`: the Bochner integral over the subtype `[a, b]` is
+  the interval integral.
 * `MeasurableEmbedding.setLIntegral_comap_of_subset_range`: the set lower Lebesgue integral
   against `μ.comap e` over a preimage, for any measurable embedding `e`.
 * `MeasureTheory.aestronglyMeasurable_iff_comap_subtypeVal_of_ae_eq_zero`,
@@ -105,6 +108,14 @@ theorem setIntegral_subtype {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   rw [map_comap_subtypeVal hs, Measure.restrict_restrict_of_subset (Subtype.coe_image_subset s t),
     Set.preimage_image_eq t Subtype.val_injective] at h
   exact h.symm
+
+/-- The Bochner integral over the subtype `[a, b]` of `ℝ` against `μ.comap (↑)` is the interval
+integral from `a` to `b`, for a measure `μ` without point masses. -/
+theorem integral_comap_subtypeVal_Icc {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [NullSingletonClass μ] {a b : ℝ} (hab : a ≤ b) (f : ℝ → E) :
+    ∫ x, f x ∂(μ.comap ((↑) : Set.Icc a b → ℝ)) = ∫ x in a..b, f x ∂μ := by
+  rw [integral_subtype_comap measurableSet_Icc, intervalIntegral.integral_of_le hab,
+    integral_Icc_eq_integral_Ioc]
 
 /-- The set lower Lebesgue integral over the preimage of `s ⊆ Set.range e` along a measurable
 embedding `e`, against `μ.comap e`, is the integral over `s` against `μ`. This generalises

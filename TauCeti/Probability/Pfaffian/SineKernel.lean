@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Kernel
-public import TauCeti.Probability.Determinantal.SineKernel
+public import TauCeti.Probability.Determinantal.SineKernel.Basic
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Integral.MeanPrimitive
