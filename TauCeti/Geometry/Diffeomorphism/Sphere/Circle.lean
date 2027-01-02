@@ -62,8 +62,7 @@ The reflection `θ ↦ -θ` of `ℝ / ℤ` is the reflection `(x, y) ↦ (x, -y)
 ## References
 
 * B. Farb, D. Margalit, *A Primer on Mapping Class Groups*, Princeton University Press (2012),
-  Section 2.1, for lifts of circle homeomorphisms and the two isotopy classes of homeomorphisms of
-  the circle.
+  Section 5.5.2, for the lifts to `ℝ` of orientation-preserving homeomorphisms of the circle.
 -/
 
 public section
