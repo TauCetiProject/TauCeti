@@ -359,6 +359,29 @@ theorem lt_one_iff_eq_zero {x : N} : lt x one ↔ x = zero := by
   rw [h1]
   exact ⟨fun h => le_antisymm hB hI h (zero_le hB hI x), fun h => h ▸ le_refl zero⟩
 
+/-- The initial segment `{i | i < m}` below any standard numeral `numOfNat m` is finite. -/
+theorem finite_setOf_lt_numOfNat (m : ℕ) : {i : N | lt i (numOfNat m)}.Finite := by
+  induction m with
+  | zero =>
+    have : {i : N | lt i (numOfNat 0)} = ∅ := by
+      ext i; simp [numOfNat_zero, not_lt_zero hB]
+    rw [this]; exact Set.finite_empty
+  | succ m ih =>
+    cases m with
+    | zero =>
+      have : {i : N | lt i (numOfNat 1)} = {zero} := by
+        ext i; simp [numOfNat_one, lt_one_iff_eq_zero hB hI]
+      rw [this]; exact Set.finite_singleton _
+    | succ m =>
+      have hset : {i : N | lt i (numOfNat (m + 2))} =
+          insert (numOfNat (m + 1)) {i : N | lt i (numOfNat (m + 1))} := by
+        ext i
+        simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, numOfNat_add_two,
+          lt_add_one_iff hB, le_def]
+        exact or_comm
+      rw [hset]
+      exact ih.insert _
+
 /-- `1 ≤ x ↔ x ≠ 0`. -/
 theorem one_le_iff_ne_zero {x : N} : le one x ↔ x ≠ zero :=
   ⟨fun h hx => not_lt_zero hB zero (lt_of_lt_of_le hB hI (zero_lt_one hB hI) (hx ▸ h)),

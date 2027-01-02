@@ -273,8 +273,7 @@ theorem isBinarySeqCode_iff_lt_two {s l : N} :
   refine ⟨fun h => ⟨h.1, fun _ _ _ hj => h.lt_two_of_seqAt hB hI hj⟩,
     fun ⟨hs, hlt⟩ => ⟨hs, fun i j hi hj => ?_⟩⟩
   rcases (le_def j one).mp ((lt_add_one_iff hB).mp (hlt i j hi hj)) with h | rfl
-  · exact .inl (le_antisymm hB hI
-      ((lt_add_one_iff hB).mp (by rwa [zero_add hB hI])) (zero_le hB hI j))
+  · exact .inl ((lt_one_iff_eq_zero hB hI).mp h)
   · exact .inr rfl
 
 end Properties
@@ -441,8 +440,7 @@ theorem concatSeq_one_iff_extendsSeq {s l t j u : N} (ht : IsSeqCode t one)
     fun h => ⟨h.1, ht, h.2.1, fun i y hi => (h.2.2.1 i y hi).symm, fun i y hi => ?_⟩⟩
   · have hz := (h.2.2.2.2 zero j (zero_lt_one hB hI)).mpr hj
     rwa [add_zero hB] at hz
-  · have hi0 : i = zero := le_antisymm hB hI
-      ((lt_add_one_iff hB).mp (by rwa [zero_add hB hI])) (zero_le hB hI i)
+  · have hi0 : i = zero := (lt_one_iff_eq_zero hB hI).mp hi
     subst hi0
     rw [add_zero hB]
     exact ⟨fun hy => h.2.1.eq_of_seqAt hB hI hy h.2.2.2 ▸ hj,

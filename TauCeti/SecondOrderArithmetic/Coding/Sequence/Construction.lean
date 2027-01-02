@@ -186,8 +186,7 @@ theorem existsUnique_extendsSeq (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 
     {s l : N} (hs : IsSeqCode s l) (j : N) :
     ∃! s' : N, ExtendsSeq s l j s' := by
   have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
-  obtain ⟨t, ⟨ht, hmem⟩, -⟩ := existsUnique_constSeqCode hB hI j one
-  have hj : SeqAt t zero j := (hmem zero j (zero_lt_one hB hI0)).mpr rfl
+  obtain ⟨t, ⟨ht, hj⟩, -⟩ := existsUnique_singletonSeq hB hI j
   exact (existsUnique_congr fun u => concatSeq_one_iff_extendsSeq hB hI0 ht hj).mp
     (existsUnique_concatSeq hB hI hs ht)
 

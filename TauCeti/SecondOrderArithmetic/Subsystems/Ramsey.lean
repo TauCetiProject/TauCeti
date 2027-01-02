@@ -30,11 +30,11 @@ It establishes two results over `RCA₀`:
 For `BΣ⁰₂ → RT¹`, assuming no color has an infinite fiber yields a `Π⁰₁` failure bound for each
 color; `BΠ⁰₁` (equivalent to `BΣ⁰₂` by `models_sigma0kBound_succ_iff_models_pi0kBound`) produces a
 common bound above which no element can receive any color. For `RT¹ → BΣ⁰₂`, a `Π⁰₁` formula
-`φ(i, y)` is contracted to `∀ z, θ(i, y, z)` and materialized as a coded set `A` of nested pairs
-`((i, y), z)`. At each stage `x`, score each `i < k` by the least `y < x` with
-`∀ z < x, ((i, y), z) ∈ A` (defaulting to `x` if no `y < x` passes), and color `x` by the least
-`i < k` maximizing this score; `Σ⁰₁` bounding then forces every `j < k` to have a true witness
-below `y₀ + 1`, where `y₀` is a true witness for the color of an infinite homogeneous set.
+`φ(i, y)` is represented as `∀ z, ((i, y), z) ∈ A` for a coded set `A` via
+`L2.exists_codedSet_ternary_of_isPi0_one`. At each stage `x`, score each `i < k` by the least
+`y < x` with `∀ z < x, ((i, y), z) ∈ A` (defaulting to `x` if no `y < x` passes), and color `x` by
+the least `i < k` maximizing this score; `Σ⁰₁` bounding then forces every `j < k` to have a true
+witness below `y₀ + 1`, where `y₀` is a true witness for the color of an infinite homogeneous set.
 
 ## Main definitions
 
@@ -99,12 +99,18 @@ theorem IsColoring.existsUnique_color {c : CodedSet M} {n k s : N} (h : c.IsColo
     (hs : L2.IsIncSeq s n) : ∃! col : N, L2.lt col k ∧ L2.pair s col ∈ c :=
   h.2.2.1 s hs
 
+/-- Every element of a coded coloring `c` is a pair `(s, col)` of a strictly increasing
+`n`-tuple `s` and a color `col < k`. -/
+theorem IsColoring.exists_eq_pair_of_mem {c : CodedSet M} {n k p : N} (h : c.IsColoring n k)
+    (hp : p ∈ c) : ∃ s col : N, L2.IsIncSeq s n ∧ L2.lt col k ∧ p = L2.pair s col :=
+  h.2.2.2 p hp
+
 /-- Pair membership `(s, col) ∈ c` in a coded coloring recovers both `L2.IsIncSeq s n` and
 `L2.lt col k`. -/
 theorem IsColoring.isIncSeq_and_lt_of_pair_mem {c : CodedSet M} {n k s col : N}
     (h : c.IsColoring n k) (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (hm : L2.pair s col ∈ c) : L2.IsIncSeq s n ∧ L2.lt col k := by
-  obtain ⟨s', col', hs', hcol', hp⟩ := h.2.2.2 _ hm
+  obtain ⟨s', col', hs', hcol', hp⟩ := h.exists_eq_pair_of_mem hm
   obtain ⟨rfl, rfl⟩ := (L2.pair_inj hB hI).mp hp
   exact ⟨hs', hcol'⟩
 
@@ -115,6 +121,19 @@ theorem IsColoring.eq_of_pair_mem {c : CodedSet M} {n k s col₁ col₂ : N}
   obtain ⟨hs, hcol₁⟩ := h.isIncSeq_and_lt_of_pair_mem hB hI h₁
   obtain ⟨-, hcol₂⟩ := h.isIncSeq_and_lt_of_pair_mem hB hI h₂
   exact (h.existsUnique_color hs).unique ⟨hcol₁, h₁⟩ ⟨hcol₂, h₂⟩
+
+/-- Increasing the color bound preserves `IsColoring`: any coded `k`-coloring is also a coded
+`k'`-coloring whenever `k ≤ k'`. -/
+theorem IsColoring.mono {c : CodedSet M} {n k k' : N} (h : c.IsColoring n k)
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (hk : L2.le k k') :
+    c.IsColoring n k' := by
+  refine ⟨h.zero_lt_left, L2.lt_of_lt_of_le hB hI h.zero_lt_right hk,
+    fun s hs => ?_, fun p hp => ?_⟩
+  · obtain ⟨col, ⟨hcol, hm⟩, -⟩ := h.existsUnique_color hs
+    exact ⟨col, ⟨L2.lt_of_lt_of_le hB hI hcol hk, hm⟩,
+      fun col' ⟨_, hm'⟩ => h.eq_of_pair_mem hB hI hm' hm⟩
+  · obtain ⟨s, col, hs, hcol, hp⟩ := h.exists_eq_pair_of_mem hp
+    exact ⟨s, col, hs, L2.lt_of_lt_of_le hB hI hcol hk, hp⟩
 
 /-- `H : CodedSet M` is an infinite homogeneous set for the coded `k`-coloring `c` of strictly
 increasing `n`-tuples [S, III.7.3; DM, §8.1]. -/
@@ -136,10 +155,18 @@ theorem IsHomogeneous.infinite {H c : CodedSet M} {n k : N} (h : H.IsHomogeneous
     H.Infinite :=
   h.1
 
+/-- A homogeneous set for a `k`-coloring has a witnessing color `col < k` assigned to every
+strictly increasing `n`-tuple from `H`. -/
+theorem IsHomogeneous.exists_color {H c : CodedSet M} {n k : N} (h : H.IsHomogeneous c n k) :
+    ∃ col : N, L2.lt col k ∧ ∀ s : N, L2.IsIncSeq s n →
+      (∀ i y : N, L2.lt i n → L2.SeqAt s i y → y ∈ H) →
+      L2.pair s col ∈ c :=
+  h.2
+
 /-- Any infinite coded subset of a homogeneous set is homogeneous. -/
 theorem IsHomogeneous.mono {H H' c : CodedSet M} {n k : N} (h : H.IsHomogeneous c n k)
     (hsub : (H' : Set N) ⊆ H) (hinf : H'.Infinite) : H'.IsHomogeneous c n k := by
-  obtain ⟨-, col, hcol, hhom⟩ := h
+  obtain ⟨col, hcol, hhom⟩ := h.exists_color
   exact ⟨hinf, col, hcol, fun s hs hmem => hhom s hs fun i y hi hy => hsub (hmem i y hi hy)⟩
 
 /-- A coded set is homogeneous for a singleton `k`-coloring iff it is infinite and every element
@@ -161,10 +188,7 @@ theorem isHomogeneous_one_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
     have hcode : L2.IsSeqCode s L2.one := (L2.isIncSeq_one_iff hB hI0).mp hs
     obtain ⟨x, hx, -⟩ := hcode.existsUnique_seqAt hB hI0 (L2.zero_lt_one hB hI0)
     obtain ⟨s', hs', hx', hm⟩ := hmem x (hsub L2.zero x (L2.zero_lt_one hB hI0) hx)
-    have heq : s = s' := hcode.ext hB hI0 hs' fun i j hi => by
-      rw [(L2.lt_one_iff_eq_zero hB hI0).mp hi]
-      exact ⟨fun hj => hcode.eq_of_seqAt hB hI0 hj hx ▸ hx',
-        fun hj => hs'.eq_of_seqAt hB hI0 hj hx' ▸ hx⟩
+    have heq : s = s' := (L2.existsUnique_singletonSeq hB hI x).unique ⟨hcode, hx⟩ ⟨hs', hx'⟩
     exact heq ▸ hm
 
 end TauCeti.SecondOrder.CodedSet
@@ -244,28 +268,6 @@ theorem modelsRT_one_numOfNat (hM : M ⊨ RCA0) (k : ℕ) : M.ModelsRT L2.one (L
   have hI0 := models_sigma0kInd_zero_of_models_RCA0 hM
   let := L2.linearOrder hB hI0
   have : Nonempty N := M.nonempty_carrier
-  have hfin : ∀ m : ℕ, {i : N | L2.lt i (L2.numOfNat m)}.Finite := by
-    intro m
-    induction m with
-    | zero =>
-      have : {i : N | L2.lt i (L2.numOfNat 0)} = ∅ := by
-        ext i; simp [L2.numOfNat_zero, L2.not_lt_zero hB]
-      rw [this]; exact Set.finite_empty
-    | succ m ih =>
-      cases m with
-      | zero =>
-        have : {i : N | L2.lt i (L2.numOfNat 1)} = {L2.zero} := by
-          ext i; simp [L2.numOfNat_one, L2.lt_one_iff_eq_zero hB hI0]
-        rw [this]; exact Set.finite_singleton _
-      | succ m =>
-        have hset : {i : N | L2.lt i (L2.numOfNat (m + 2))} =
-            insert (L2.numOfNat (m + 1)) {i : N | L2.lt i (L2.numOfNat (m + 1))} := by
-          ext i
-          simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, L2.numOfNat_add_two,
-            L2.lt_add_one_iff hB, L2.le_def]
-          exact or_comm
-        rw [hset]
-        exact ih.insert _
   intro c hc
   let fiber (col : N) : Set N :=
     {x : N | ∃ s : N, L2.IsSeqCode s L2.one ∧ L2.SeqAt s L2.zero x ∧ L2.pair s col ∈ c}
@@ -278,7 +280,7 @@ theorem modelsRT_one_numOfNat (hM : M ⊨ RCA0) (k : ℕ) : M.ModelsRT L2.one (L
   have hunb_union : ¬ BddAbove (⋃ col ∈ {i : N | L2.lt i (L2.numOfNat k)}, fiber col) := by
     rw [hcover, not_bddAbove_iff]
     exact fun a => ⟨L2.add a L2.one, Set.mem_univ _, L2.lt_add_one hB a⟩
-  rw [(hfin k).bddAbove_biUnion] at hunb_union
+  rw [(L2.finite_setOf_lt_numOfNat hB hI0 k).bddAbove_biUnion] at hunb_union
   push Not at hunb_union
   obtain ⟨col, hcol, hunb⟩ := hunb_union
   obtain ⟨F, hF⟩ := exists_colorFiber_one hB hI hD c col
@@ -556,7 +558,8 @@ private theorem exists_bound_of_modelsRT1_codedSet (hB : M ⊨ basicAxioms) (hI 
   · exact ⟨L2.zero, fun i hi => absurd (hk0 ▸ hi) (L2.not_lt_zero hB i)⟩
   have hk : L2.lt L2.zero k := L2.zero_lt_of_ne_zero hB hI0 hk0
   obtain ⟨c, hc, hcmem⟩ := exists_hirstColoring hB hI0 hCA A hk
-  obtain ⟨H, hHinf, i₀, hi₀, hHhom⟩ := hRT k hk c hc
+  obtain ⟨H, hH⟩ := hRT k hk c hc
+  obtain ⟨hHinf, i₀, hi₀, hHhom⟩ := (H.isHomogeneous_one_iff hB hI c k).mp hH
   obtain ⟨y₀, hy₀⟩ := hall i₀ hi₀
   let w : N := L2.add y₀ L2.one
   refine ⟨w, fun j hj => ?_⟩
@@ -573,10 +576,7 @@ private theorem exists_bound_of_modelsRT1_codedSet (hB : M ⊨ basicAxioms) (hI 
   obtain ⟨x, hxH, hlt⟩ := H.infinite_def.mp hHinf (L2.add s₀ w)
   have hs₀x : L2.le s₀ x := L2.le_of_lt (L2.lt_of_le_of_lt hB hI0 (L2.le_add_right hB hI0 s₀ w) hlt)
   have hwx : L2.le w x := L2.le_of_lt (L2.lt_of_le_of_lt hB hI0 (L2.le_add_left hB hI0 s₀ w) hlt)
-  obtain ⟨s, ⟨hs, hsx⟩, -⟩ := L2.existsUnique_singletonSeq hB hI x
-  have hmemH : L2.pair s i₀ ∈ c := hHhom s ((L2.isIncSeq_one_iff hB hI0).mpr hs) fun i y hi hy => by
-    rw [(L2.lt_one_iff_eq_zero hB hI0).mp hi] at hy
-    exact hs.eq_of_seqAt hB hI0 hy hsx ▸ hxH
+  obtain ⟨s, hs, hsx, hmemH⟩ := hHhom x hxH
   obtain ⟨_, y₁, hy₁, hmax, -⟩ := (hcmem s x i₀ hs hsx).mp hmemH
   have hy₁le : L2.le y₁ y₀ := (L2.not_lt hB hI0).mp fun h =>
     hy₁.2 y₀ h (.inl ⟨L2.lt_of_lt_of_le hB hI0 h hy₁.le, fun z _ => hy₀ z⟩)
@@ -590,24 +590,6 @@ private theorem exists_bound_of_modelsRT1_codedSet (hB : M ⊨ basicAxioms) (hI 
   exact (L2.not_lt hB hI0).mpr (hmax j hj y₂ hy₂)
     (L2.lt_of_le_of_lt hB hI0 hy₁le (L2.lt_of_lt_of_le hB hI0 (L2.lt_add_one hB y₀) hwy₂))
 
-/-- Every binary `Π⁰₁` predicate is the universal projection `∀ z, ((i, y), z) ∈ A` of a coded
-ternary relation `A`. -/
-private theorem exists_codedSet_ternary_of_isPi0_one (hB : M ⊨ basicAxioms)
-    (hI0 : M ⊨ sigma0kInd 0) (hCA : M ⊨ sigma0kCA 0) {n s : ℕ}
-    (φ : BareFormula L2 (n + 2) s) (hφ : φ.IsPi0 1) (ρ : Fin n → N) (σ : Fin s → CodedSet M) :
-    ∃ A : CodedSet M, ∀ i y : N,
-      φ.Realize M (Fin.snoc (Fin.snoc ρ i) y) σ ↔ ∀ z : N, L2.pair (L2.pair i y) z ∈ A := by
-  let θ : BareFormula L2 (n + 3) s := φ.contractAllN 0
-  have hθ : θ.IsSigma00 := BoundedFormula.isArithLevel_zero_iff.mp hφ.contractAllN
-  obtain ⟨A, hA⟩ := L2.exists_codedSet_pair_pair_rel hB hI0 hCA θ hθ ρ σ
-    (fun _ _ _ => Iff.rfl)
-  refine ⟨A, fun i y => ?_⟩
-  have hc := BoundedFormula.realize_allN_contractAllN hB hI0 0 φ (v := Empty.elim)
-    (xs := Fin.snoc (Fin.snoc ρ i) y) (V := Empty.elim) (Xs := σ)
-  rw [BoundedFormula.realize_allN] at hc
-  refine hc.symm.trans (forall_congr' fun z => ?_)
-  simp [θ, hA, L2.pair_inj hB hI0, BareFormula.Realize]
-
 /-- Over `basicAxioms`, `Σ⁰₁` induction, and `Σ⁰₀` comprehension (in particular over `RCA₀`),
 quantified singleton Ramsey's theorem `RT¹` implies `Σ⁰₂` bounding `BΣ⁰₂` [DM, Thm. 6.5.1]. -/
 theorem models_sigma0kBound_two_of_modelsRT1 (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
@@ -616,7 +598,7 @@ theorem models_sigma0kBound_two_of_modelsRT1 (hB : M ⊨ basicAxioms) (hI : M �
   refine (models_sigma0kBound_succ_iff_models_pi0kBound hB hI0 1).mpr ?_
   refine models_pi0kBound_iff.mpr fun n s φ hφ =>
     (M.satisfies_boundInstance φ).mpr fun ρ σ k hall => ?_
-  obtain ⟨A, hA⟩ := exists_codedSet_ternary_of_isPi0_one hB hI0 hCA φ hφ ρ σ
+  obtain ⟨A, hA⟩ := L2.exists_codedSet_ternary_of_isPi0_one hB hI0 hCA hφ ρ σ
   obtain ⟨w, hw⟩ := exists_bound_of_modelsRT1_codedSet hB hI hCA hRT A k
     fun i hi => let ⟨y, hy⟩ := hall i hi; ⟨y, (hA i y).mp hy⟩
   exact ⟨w, fun i hi => let ⟨y, hyw, hy⟩ := hw i hi; ⟨y, hyw, (hA i y).mpr hy⟩⟩
