@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCanonicalSpinor
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.ExpectedDimension
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Invertible
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.AlmostComplex
 
@@ -28,8 +29,9 @@ equations with their gauge fixing: the gauge-fixed linearization
 
 is bijective on smooth sections, and is an isomorphism `H^(t + 1) → H^t` of Sobolev spaces for every
 real `t`. It follows that the gauge-fixed linearization of the canonical `Spinᶜ` structure has
-index zero at every smooth positive spinor, not only at `√r u₀`: the expected dimension of the
-moduli space of the canonical `Spinᶜ` structure is zero.
+index zero at every smooth positive spinor, not only at `√r u₀`: the expected dimension
+(`TauCeti.SpinCStructure.expectedDimension`) of the moduli space of the canonical `Spinᶜ` structure
+is zero.
 
 These are the statements for nowhere-vanishing spinors of
 `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Invertible`, applied to `u₀`,
@@ -47,6 +49,8 @@ of `A₀`, so they are stated for every connection `A` on the determinant circle
 * `TauCeti.OrthonormalFrameBundle.`
   `index_sobolev_gaugeFixedLinearizationSection_canonicalSpinCStructure_eq_zero`: on the canonical
   `Spinᶜ` structure the gauge-fixed linearization has index zero.
+* `TauCeti.OrthonormalFrameBundle.expectedDimension_canonicalSpinCStructure_eq_zero`: the expected
+  dimension of the canonical `Spinᶜ` structure is zero.
 
 ## References
 
@@ -190,7 +194,7 @@ theorem exists_forall_bijective_sobolev_gaugeFixedLinearizationSection_sqrt_smul
     (canonicalSpinorSection_apply_ne_zero _ _ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
 
 include hJV hu in
-/-- **The expected dimension for the canonical `Spinᶜ` structure is zero.** On the canonical
+/-- **The linearization for the canonical `Spinᶜ` structure has index zero.** On the canonical
 `Spinᶜ` structure of a closed almost Hermitian four-manifold, the gauge-fixed linearization
 `H^(t + 1)(Λ¹ T*X ⊕ W⁺) → H^t(ℝ ⊕ Λ⁺ ⊕ W⁻)` at any connection on the determinant circle bundle and
 any smooth positive spinor `ψ` has index zero. -/
@@ -206,5 +210,14 @@ theorem index_sobolev_gaugeFixedLinearizationSection_canonicalSpinCStructure_eq_
     ψ hk
 
 end Sobolev
+
+include hJV hu in
+/-- **The expected dimension of the canonical `Spinᶜ` structure is zero**, on a closed almost
+Hermitian four-manifold: its canonical spinor vanishes nowhere. -/
+theorem expectedDimension_canonicalSpinCStructure_eq_zero
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) :
+    (𝔰).expectedDimension o hQ b ρ hρ 𝔥 = 0 :=
+  (𝔰).expectedDimension_eq_zero_of_forall_ne_zero 𝔥 hW (u := u₀)
+    (canonicalSpinorSection_apply_ne_zero _ _ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
 
 end TauCeti.OrthonormalFrameBundle
