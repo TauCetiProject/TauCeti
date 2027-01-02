@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Algebra.UnitizationL1
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import TauCeti.Analysis.Normed.Algebra.Completion
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # The Gelfand radius: topological nilpotence, idempotents, nonunital elements, power series
@@ -292,8 +293,9 @@ theorem exists_norm_pow_le_mul_pow_of_forall_norm_lt {A : Type*} [SeminormedRing
   obtain ⟨r, hr, hrs⟩ := exists_between hρ
   obtain ⟨C, -, h⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt _ hr
   refine ⟨C, r, (gelfandRadius_nonneg _).trans hr.le, hrs, fun k ↦ ?_⟩
-  rw [← UniformSpace.Completion.norm_coe]
-  exact (congrArg norm (map_pow UniformSpace.Completion.coeRingHom a k)).trans_le (h k)
+  rw [← UniformSpace.Completion.norm_coe, ← UniformSpace.Completion.coeRingHom_apply, map_pow,
+    UniformSpace.Completion.coeRingHom_apply]
+  exact h k
 
 /-- Iterating the square bound `c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖` along `x, x ^ 2, x ^ 4, …` gives
 `(c * ‖x‖) ^ 2 ^ k ≤ c * ‖x ^ 2 ^ k‖`. -/

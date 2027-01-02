@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `Matrix.GeneralLinearGroup.upperRightHom` occurs in the statement of `map_upperRightHom`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.Jacobson.Ideal
 -- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map_quotientMk`.
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
@@ -73,7 +74,9 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
 * `Matrix.GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk`: the off-diagonal entries of a
-  matrix of this kernel lie in `I`.
+  matrix of this kernel lie in `I`;
+  `Matrix.GeneralLinearGroup.isUnit_apply_self_of_mem_ker_map_quotientMk`: its diagonal entries are
+  units if `I` lies in the Jacobson radical.
 * `Matrix.GeneralLinearGroup.diagGL_mem_ker_map_quotientMk_iff`: a diagonal matrix lies in this
   kernel exactly when its diagonal entries are congruent to `1`.
 * `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
@@ -376,6 +379,15 @@ theorem apply_mem_of_mem_ker_map_quotientMk {I : Ideal R} {g : GL n R}
     (hg : g ∈ (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker) {i j : n}
     (hij : i ≠ j) : (g : Matrix n n R) i j ∈ I := by
   simpa [Matrix.one_apply_ne hij] using (mem_ker_map_quotientMk_iff I).1 hg i j
+
+/-- If `I` lies in the Jacobson radical, the diagonal entries of a matrix congruent to the identity
+modulo `I` are units. They are congruent to `1` by
+`Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`. -/
+theorem isUnit_apply_self_of_mem_ker_map_quotientMk {I : Ideal R} (hI : I ≤ Ring.jacobson R)
+    {g : GL n R} (hg : g ∈ (Matrix.GeneralLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker)
+    (i : n) : IsUnit ((g : Matrix n n R) i i) :=
+  Ideal.isUnit_of_sub_one_mem_jacobson _ <| hI <| by
+    simpa using (mem_ker_map_quotientMk_iff I).1 hg i i
 
 /-- A diagonal matrix reduces to the identity modulo an ideal exactly when each of its diagonal
 entries reduces to `1`. -/

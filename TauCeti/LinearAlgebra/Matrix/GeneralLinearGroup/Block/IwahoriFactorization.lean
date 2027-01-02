@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.CentralTorus
 
 /-!
 # Iwahori factorizations of the principal congruence subgroups of `GL_n`
@@ -17,17 +17,18 @@ radical. The image `K_J` in `GL_m(L)` of the principal congruence subgroup of le
 unique block upper unitriangular, block diagonal and block lower unitriangular factors for a ranking
 `b` of the indices.
 
-If `ϖ` is the image of an element of `O`, the block-central cocharacters `ν_a(ϖ)` with `a` antitone
-on the blocks are positive for `K_J`, for every ideal `J`. Strictly positive elements over a
+The block-scalar matrix of a family `a` of units of `L` is positive for `K_J`, for every ideal `J`,
+if the ratios `a x / a y` for blocks `x < y` are images of elements of `O`. For instance, if `ϖ` is
+the image of an element of `O`, the block-central cocharacters `ν_a(ϖ)` with `a` antitone on the
+blocks are positive. Strictly positive elements over a
 discretely valued field are in
 `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence`.
 
 ## Main results
 
 * `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`: the factorization, with unique factors.
-* `TauCeti.isUnit_apply_self_of_mem_ker_map_quotientMk`: the diagonal entries of the matrices in a
-  principal congruence subgroup are units.
-* `TauCeti.blockCocharacter_mem_positiveSubmonoid`: positive elements.
+* `TauCeti.leviBlockScalar_mem_positiveSubmonoid`: positive elements;
+  `TauCeti.blockCocharacter_mem_positiveSubmonoid` is the case of the cocharacters.
 
 ## References
 
@@ -41,8 +42,37 @@ open Matrix OrderDual
 
 namespace TauCeti
 
+open BlockTriangularGroup
+
 variable {I β O L : Type*} [Fintype I] [DecidableEq I] [LinearOrder β] [CommRing O]
   [CommRing L] [Algebra O L] {b : I → β} {J : Ideal O}
+
+/-- **Positive block-scalar matrices.** If the ratios `a (b i) / a (b j)` for `b i < b j` are images
+of elements of `O`, then the block-scalar matrix of `a` is positive for the principal congruence
+subgroups. -/
+theorem leviBlockScalar_mem_positiveSubmonoid {a : β → Lˣ}
+    (ha : ∀ ⦃i j⦄, b i < b j → (a (b i) : L) * ((a (b j))⁻¹ : Lˣ) ∈ Set.range (algebraMap O L)) :
+    leviBlockScalar b a ∈
+      ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
+        (GeneralLinearGroup.map (algebraMap O L))).positiveSubmonoid (unitriangularSubgroup b L)
+          (unitriangularSubgroup (toDual ∘ b) L) (leviSubgroup b L).subtype := by
+  rw [Subgroup.mem_positiveSubmonoid_iff, Subgroup.subtype_apply, coe_leviBlockScalar,
+    coe_blockScalar]
+  have hle : (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (⊤ * J))).ker.map
+      (GeneralLinearGroup.map (algebraMap O L)) ≤ (GeneralLinearGroup.map (n := I)
+        (Ideal.Quotient.mk J)).ker.map (GeneralLinearGroup.map (algebraMap O L)) :=
+    Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono Ideal.mul_le_right)
+  refine ⟨fun u hu ↦ Subgroup.mem_inf.2 ⟨hle ?_, ?_⟩, fun u hu ↦ ?_⟩
+  · exact diagGL_mul_mul_inv_mem_map_ker (fun i j hij ↦ by simpa using ha hij) hu.2 hu.1
+  · exact diagGL_mul_mul_inv_mem_unitriangularSubgroup _ hu.2
+  · have hinv : GeneralLinearGroup.diagonal (fun i ↦ (a (b i))⁻¹) =
+        (GeneralLinearGroup.diagonal fun i ↦ a (b i))⁻¹ :=
+      map_inv GeneralLinearGroup.diagonal fun i ↦ a (b i)
+    have h := diagGL_mul_mul_inv_mem_map_ker (J' := ⊤) (c := fun i ↦ (a (b i))⁻¹)
+      (fun i j hij ↦ by simpa [mul_comm] using ha (toDual_lt_toDual.1 hij)) hu.2 hu.1
+    have h' := diagGL_mul_mul_inv_mem_unitriangularSubgroup (fun i ↦ (a (b i))⁻¹) hu.2
+    rw [hinv, inv_inv] at h h'
+    exact Subgroup.mem_inf.2 ⟨hle h, h'⟩
 
 /-- **The block-central cocharacters with antitone exponents are positive** for the principal
 congruence subgroups: if `ϖ` is the image of an element of `O` and `a` is antitone on the values of
@@ -53,24 +83,12 @@ theorem blockCocharacter_mem_positiveSubmonoid {π : O} {ϖ : Lˣ} (hπ : algebr
       ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
         (GeneralLinearGroup.map (algebraMap O L))).positiveSubmonoid (unitriangularSubgroup b L)
           (unitriangularSubgroup (toDual ∘ b) L) (leviSubgroup b L).subtype := by
-  refine Subgroup.mem_positiveSubmonoid_iff.2 ⟨fun u hu ↦ ⟨?_, ?_⟩, fun u hu ↦ ⟨?_, ?_⟩⟩
-  · exact Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono Ideal.mul_le_right) <|
-      blockCocharacter_mul_mul_inv_mem_map_ker (k := 0) hπ
-        (fun i j h ↦ by simpa using ha ⟨i, rfl⟩ ⟨j, rfl⟩ h.le) hu.2 hu.1
-  · exact blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ a hu.2
-  · exact Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono Ideal.mul_le_right) <|
-      inv_blockCocharacter_mul_mul_mem_map_ker (k := 0) hπ
-        (fun i j h ↦ by simpa using ha ⟨i, rfl⟩ ⟨j, rfl⟩ h.le) hu.2 hu.1
-  · simpa using blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup (b := b) ϖ (-a) hu.2
-
-/-- If `J` lies in the Jacobson radical, the diagonal entries of a matrix congruent to `1` modulo
-`J` are units. They are congruent to `1` by
-`Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`. -/
-theorem isUnit_apply_self_of_mem_ker_map_quotientMk (hJ : J ≤ Ring.jacobson O) {g : GL I O}
-    (hg : g ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker) (i : I) :
-    IsUnit (g i i) :=
-  Ideal.isUnit_of_sub_one_mem_jacobson _ <| hJ <| by
-    simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff J).1 hg i i
+  rw [← leviBlockScalar_zpow]
+  refine leviBlockScalar_mem_positiveSubmonoid fun i j hij ↦ ?_
+  obtain ⟨n, hn⟩ := Int.le.dest (ha ⟨i, rfl⟩ ⟨j, rfl⟩ hij.le)
+  exact ⟨π ^ n, by rw [map_pow, hπ, ← Units.val_mul, ← hn, _root_.zpow_add,
+    mul_inv_cancel_comm,
+    zpow_natCast, Units.val_pow_eq_pow_val]⟩
 
 /-- **The Iwahori factorization of a principal congruence subgroup.** If `J` lies in the Jacobson
 radical of `O`, then every matrix over `O` congruent to `1` modulo `J` is the product of a block

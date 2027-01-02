@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.SquareIntegrable.Basic
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume
+import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.RepresentationTheory.Smooth.UOperator.MatrixCoefficients
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 

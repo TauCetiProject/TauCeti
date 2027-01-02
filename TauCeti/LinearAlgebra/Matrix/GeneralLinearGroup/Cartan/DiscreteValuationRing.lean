@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Step
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
@@ -132,13 +133,13 @@ theorem exists_monotone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
 
 /-- **The Cartan decomposition modulo the centre.** For a numbering `e` of the indices by
 `0, …, n`, let `t_j`, for `j < n`, be the diagonal matrix with the entry `π` in the rows numbered
-`0, …, j` and the entry `1` in the other rows. Every `g ∈ GL_m(K)` is the product of an element of
-the `GL_m(R)` double coset of `∏ t_j ^ c_j`, for some natural numbers `c_j`, and a central
-element. -/
+`0, …, j` and the entry `1` in the other rows, given by `TauCeti.stepTorus π j.succ`. Every
+`g ∈ GL_m(K)` is the product of an element of the `GL_m(R)` double coset of `∏ t_j ^ c_j`, for some
+natural numbers `c_j`, and a central element. -/
 theorem exists_mem_doubleCoset_diagGL_prod_pow_mul_center {m : Type*} [Fintype m] [DecidableEq m]
     (e : m ≃ Fin (n + 1)) (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (g : GL m K) :
     ∃ c : Fin n → ℕ, ∃ z ∈ Subgroup.center (GL m K), ∃ x ∈ doubleCoset
-      (GeneralLinearGroup.diagonal fun i ↦ ∏ j, (if e i ≤ j.castSucc then π else 1) ^ c j)
+      (GeneralLinearGroup.diagonal fun i ↦ (∏ j, stepTorus π j.succ ^ c j) (e i))
       (GeneralLinearGroup.map (n := m) (algebraMap R K)).range
       (GeneralLinearGroup.map (n := m) (algebraMap R K)).range, g = x * z := by
   let e' : m ≃ Fin (n + 1) := e.trans Fin.revPerm
@@ -165,7 +166,8 @@ theorem exists_mem_doubleCoset_diagGL_prod_pow_mul_center {m : Type*} [Fintype m
     · rw [max_eq_left (not_le.1 hj).le, max_eq_left (Fin.castSucc_lt_iff_succ_le.1 (not_le.1 hj)),
         sub_self]
   have hprod (k : Fin (n + 1)) :
-      (∏ j, (if k ≤ j.castSucc then π else 1) ^ c j) * π ^ b (Fin.last n) = π ^ b k := by
+      (∏ j, stepTorus π j.succ ^ c j) k * π ^ b (Fin.last n) = π ^ b k := by
+    simp only [Finset.prod_apply, Pi.pow_apply, stepTorus_apply, ← Fin.le_castSucc_iff]
     rw [← sub_add_cancel (b k) (b (Fin.last n)), _root_.zpow_add, ← hsum,
       ← Finset.prod_zpow_eq_zpow_sum]
     congr 1
@@ -174,7 +176,7 @@ theorem exists_mem_doubleCoset_diagGL_prod_pow_mul_center {m : Type*} [Fintype m
     · rw [← zpow_natCast, Int.toNat_of_nonneg (hb j)]
     · rw [one_pow, zpow_zero]
   have ht : GeneralLinearGroup.diagonal ((fun i ↦ π ^ a i) ∘ e'.symm.symm) =
-      (GeneralLinearGroup.diagonal fun i ↦ ∏ j, (if e i ≤ j.castSucc then π else 1) ^ c j) *
+      (GeneralLinearGroup.diagonal fun i ↦ (∏ j, stepTorus π j.succ ^ c j) (e i)) *
         GeneralLinearGroup.scalar m (π ^ b (Fin.last n)) := by
     rw [← diagGL_const, ← map_mul]
     exact congrArg _ (funext fun i ↦ (hprod (e i)).symm)

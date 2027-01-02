@@ -55,8 +55,6 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
   computed in `N` if `K ⊆ (K ∩ N) (g K g⁻¹)` and `g⁻¹ N g ⊆ N`, in particular for `g = φ(a)` with
   `a` positive, `a⁻¹ N a ⊆ N` and `a⁻¹ K_M a ⊆ K_M`, by
   `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul`.
-* `Subgroup.relIndex_conjAct_smul_sup_center`: a criterion for the index of `K ∩ g K g⁻¹` in `K` to
-  be that of `K ∩ g K g⁻¹ Z`, for the centre `Z` of `G`.
 * `Subgroup.relIndex_conjAct_mul_smul_eq_of_subset_mul`,
   `Subgroup.HasIwahoriFactorization.relIndex_conjAct_mul_smul`: this index is multiplicative on the
   elements `g` with these properties that also conjugate `K ∩ N` into itself, as `φ(a)` does for
@@ -370,22 +368,6 @@ theorem relIndex_conjAct_smul_eq_of_subset_mul {g : G}
   ext x
   simp only [mem_inf, mem_conjAct_smul_iff]
   exact ⟨fun h ↦ ⟨⟨h.1, hgN x h.2.2⟩, h.2⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩
-
-/-- If every central `z` with `g K g⁻¹ z ∩ K ≠ ∅` lies in `K`, then the index of `K ∩ g K g⁻¹` in
-`K` does not change when `g K g⁻¹` is enlarged by the centre of `G`. -/
-theorem relIndex_conjAct_smul_sup_center {g : G}
-    (h : ∀ k ∈ K, ∀ z ∈ center G, g * k * g⁻¹ * z ∈ K → z ∈ K) :
-    (ConjAct.toConjAct g • K ⊔ center G).relIndex K =
-      (ConjAct.toConjAct g • K).relIndex K := by
-  rw [← inf_relIndex_right, ← inf_relIndex_right (ConjAct.toConjAct _ • _)]
-  congr 1
-  refine le_antisymm (fun x hx ↦ ?_) (inf_le_inf_right _ le_sup_left)
-  obtain ⟨hx, hxK⟩ := mem_inf.1 hx
-  refine mem_inf.2 ⟨?_, hxK⟩
-  obtain ⟨y, hy, z, hz, rfl⟩ := mem_sup_of_normal_right.1 hx
-  have hzK := h _ (mem_conjAct_smul_iff.1 hy) z hz (by simpa [mul_assoc] using hxK)
-  refine mul_mem hy (mem_conjAct_smul_iff.2 ?_)
-  rwa [mul_assoc, ← mem_center_iff.1 hz, inv_mul_cancel_left]
 
 /-- If `K ⊆ (K ∩ N) (g K g⁻¹)` and `K ⊆ (K ∩ N) (g' K g'⁻¹)`, and conjugation by `g` maps `K ∩ N`
 into itself, then `K ⊆ (K ∩ N) (g g' K (g g')⁻¹)`. -/

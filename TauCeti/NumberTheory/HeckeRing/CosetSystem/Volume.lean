@@ -42,8 +42,6 @@ Hecke triple the count is the degree of the double coset (`HeckeCoset.measure_to
 * `QuotientGroup.measure_image_mk_doubleCoset`: for a compact subgroup `H`, an open subgroup `K`
   and a normal subgroup `Z` of `G`, the image of `H g K` in `G ⧸ Z` has measure
   `[H : H ∩ g K g⁻¹ Z]` times that of `K`.
-* `QuotientGroup.disjoint_image_mk_doubleCoset`: different images in `G ⧸ Z` of double cosets are
-  disjoint.
 
 The proof of `Subgroup.IsCosetSystem.measure_doubleCoset` follows that of Mathlib's
 `Subgroup.index_mul_measure`: countable additivity over the disjoint translates, and
@@ -164,13 +162,5 @@ theorem measure_image_mk_doubleCoset [TopologicalSpace G] [SeparatelyContinuousM
   rw [← coe_mk', image_doubleCoset, ← Subgroup.coe_map, ← Subgroup.coe_map,
     h.measure_doubleCoset hKo.measurableSet μ, h.natCard_eq_relIndex, ← hmap,
     ← Subgroup.relIndex_comap, Subgroup.comap_map_eq, ker_mk']
-
-/-- The images in `G ⧸ Z` of two double cosets of `H` and `K` are disjoint if they are different. -/
-theorem disjoint_image_mk_doubleCoset {H K : Subgroup G} {g g' : G}
-    (h : (mk '' doubleCoset g H K : Set (G ⧸ Z)) ≠ mk '' doubleCoset g' H K) :
-    Disjoint (mk '' doubleCoset g H K : Set (G ⧸ Z)) (mk '' doubleCoset g' H K) := by
-  rw [← coe_mk', image_doubleCoset, image_doubleCoset, ← Subgroup.coe_map,
-    ← Subgroup.coe_map] at h ⊢
-  exact not_not.1 (mt eq_of_not_disjoint h)
 
 end QuotientGroup

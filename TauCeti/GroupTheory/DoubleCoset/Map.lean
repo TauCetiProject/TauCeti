@@ -33,7 +33,8 @@ of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`. The equivalence
 `DoubleCoset.leftCosetsEquivOfComap` transports the space of left cosets inside a double coset
 when the right subgroup is a full preimage.
 `Subgroup.mem_doubleCoset_subgroupOf_iff` compares double cosets in a subgroup `P` with
-double cosets in the ambient group.
+double cosets in the ambient group. By `QuotientGroup.disjoint_image_mk_doubleCoset`, different
+images of double cosets in a quotient group are disjoint.
 
 For a surjection `f : G →* D` with kernel `K`, `DoubleCoset.quotientEquivRightRelOfKer`
 identifies `H \ G / K` with the right cosets of `H.map f` in `D`.
@@ -451,3 +452,18 @@ theorem mem_doubleCoset_subgroupOf_iff {T Q P : Subgroup G} (hTP : T ≤ P) {x y
       ⟨k, hkP⟩, by simpa [mem_subgroupOf] using hk, Subtype.ext he⟩
 
 end Subgroup
+
+namespace QuotientGroup
+
+open DoubleCoset
+
+/-- The images in `G ⧸ Z` of two double cosets of `H` and `K` are disjoint if they are different. -/
+theorem disjoint_image_mk_doubleCoset {G : Type*} [Group G] {Z : Subgroup G} [Z.Normal]
+    {H K : Subgroup G} {g g' : G}
+    (h : (mk '' doubleCoset g H K : Set (G ⧸ Z)) ≠ mk '' doubleCoset g' H K) :
+    Disjoint (mk '' doubleCoset g H K : Set (G ⧸ Z)) (mk '' doubleCoset g' H K) := by
+  rw [← coe_mk', image_doubleCoset, image_doubleCoset, ← Subgroup.coe_map,
+    ← Subgroup.coe_map] at h ⊢
+  exact not_not.1 (mt eq_of_not_disjoint h)
+
+end QuotientGroup

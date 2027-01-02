@@ -110,6 +110,13 @@ theorem coe_leviBlockScalar (u : α → Rˣ) :
     (leviBlockScalar b u : GL m R) = blockScalar b u :=
   (rfl)
 
+/-- The block-central cocharacters, as elements of the Levi subgroup, are the block-scalar matrices
+of powers of one unit. -/
+theorem leviBlockScalar_zpow (ϖ : Rˣ) (a : α → ℤ) :
+    leviBlockScalar b (fun x ↦ ϖ ^ a x) =
+      ⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩ :=
+  Subtype.ext ((coe_leviBlockScalar _).trans (coe_blockScalar_zpow ϖ a))
+
 /-- Block-scalar matrices are central in the Levi subgroup. -/
 theorem leviBlockScalar_mem_center (u : α → Rˣ) :
     leviBlockScalar b u ∈ Subgroup.center (leviSubgroup b R) :=

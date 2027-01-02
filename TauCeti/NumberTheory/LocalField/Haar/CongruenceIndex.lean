@@ -29,12 +29,13 @@ unipotent radical into itself. If `r ≠ 0`, then `K` has an Iwahori factorizati
 
 ## Main results
 
-* `TauCeti.blockScalar_mem_positiveSubmonoid`: the negative cone consists of positive elements.
+* `TauCeti.leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone`: the negative cone
+  consists of positive elements.
 * `TauCeti.blockScalarModulus_mul_relIndex`: `δ_P(a) [K : K ∩ t K t⁻¹] = 1`.
 * `TauCeti.relIndex_conjAct_diagGL_smul_sup_center`: the index modulo the centre.
 * `MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset`:
   `δ_P(a) vol(K t K) = vol(K)`.
-* `MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_le`:
+* `MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_integralGL_le`:
   `δ_P(a) vol(K₀ t K₀) ≤ [K₀ : K] vol(K₀)` for `K₀ = GL m 𝒪[F]`.
 
 ## References
@@ -55,50 +56,20 @@ open BlockTriangularGroup
 variable {F m α : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] [Fintype m] [DecidableEq m] [LinearOrder α] {b : m → α}
 
-/-- If `|c i| ≤ |c j|` whenever `b i < b j`, then conjugation by the diagonal matrix of `c` maps the
-intersection of a principal congruence subgroup with the unipotent radical into itself. -/
-theorem diagGL_mul_mul_inv_mem_map_ker_inf {c : m → Fˣ}
-    (hc : ∀ i j, b i < b j →
-      normalizedAbsoluteValue F (c i : F) ≤ normalizedAbsoluteValue F (c j : F)) {r : ℕ}
-    {u : GL m F}
-    (hu : u ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-      (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) ⊓ unitriangularSubgroup b F) :
-    GeneralLinearGroup.diagonal c * u * (GeneralLinearGroup.diagonal c)⁻¹ ∈
-      (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-        (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) ⊓ unitriangularSubgroup b F := by
-  obtain ⟨huK, huN⟩ := hu
-  have hN : GeneralLinearGroup.diagonal c * u * (GeneralLinearGroup.diagonal c)⁻¹ ∈
-      unitriangularSubgroup b F :=
-    (Subgroup.mem_normalizer_iff.1 (leviSubgroup_le_normalizer_unitriangularSubgroup F b
-      (diagGL_mem_leviSubgroup b c)) u).1 huN
-  refine ⟨(mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup hN).2 fun i j hij ↦ ?_, hN⟩
-  obtain ⟨x, hx, hxu⟩ := (mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup huN).1 huK hij
-  have hy : (c i : F) * (c j : F)⁻¹ ∈ 𝒪[F] := by
-    rw [mem_integer_iff_normalizedAbsoluteValue_le_one, map_mul, map_inv₀]
-    exact mul_inv_le_one_of_le₀ (hc i j hij) zero_le
-  refine ⟨⟨_, hy⟩ * x, Ideal.mul_mem_left _ _ hx, ?_⟩
-  rw [map_mul, hxu, diagGL_mul_mul_inv_apply, Algebra.algebraMap_ofSubsemiring_apply,
-    Units.val_inv_eq_inv_val, mul_right_comm]
-
 /-- **The negative cone consists of positive elements**: the block-scalar matrix of a family in the
 negative cone is positive with respect to every principal congruence subgroup. -/
-theorem blockScalar_mem_positiveSubmonoid {a : α → Fˣ} (ha : a ∈ blockNegativeCone F b) (r : ℕ) :
+theorem leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone {a : α → Fˣ}
+    (ha : a ∈ blockNegativeCone F b) (r : ℕ) :
     leviBlockScalar b a ∈
       ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
         (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).positiveSubmonoid (unitriangularSubgroup b F)
           (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype := by
-  refine Subgroup.mem_positiveSubmonoid_iff.2 ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩
-  · rw [Subgroup.subtype_apply, coe_leviBlockScalar, coe_blockScalar]
-    exact diagGL_mul_mul_inv_mem_map_ker_inf (mem_blockNegativeCone_iff.1 ha) hu
-  · have h := diagGL_mul_mul_inv_mem_map_ker_inf (c := fun i ↦ (a (b i))⁻¹) (fun i j hij ↦ by
-      have h1 : b j < b i := hij
-      simpa using inv_anti₀ ((normalizedAbsoluteValue F).pos (Units.ne_zero _))
-        (mem_blockNegativeCone_iff.1 ha j i h1)) hu
-    have h2 : GeneralLinearGroup.diagonal (fun i ↦ (a (b i))⁻¹) =
-        (GeneralLinearGroup.diagonal fun i ↦ a (b i))⁻¹ :=
-      map_inv GeneralLinearGroup.diagonal fun i ↦ a (b i)
-    rw [h2, inv_inv] at h
-    rwa [Subgroup.subtype_apply, coe_leviBlockScalar, coe_blockScalar]
+  refine leviBlockScalar_mem_positiveSubmonoid fun i j hij ↦ ?_
+  have h : (a (b i) : F) * ((a (b j))⁻¹ : Fˣ) ∈ 𝒪[F] := by
+    rw [mem_integer_iff_normalizedAbsoluteValue_le_one, map_mul, Units.val_inv_eq_inv_val,
+      map_inv₀]
+    exact mul_inv_le_one_of_le₀ (mem_blockNegativeCone_iff.1 ha i j hij) zero_le
+  exact ⟨⟨_, h⟩, Algebra.algebraMap_ofSubsemiring_apply _ _⟩
 
 /-- **The index of a conjugate of a principal congruence subgroup.** For a family `a` in the
 negative cone with block-scalar matrix `t`, and a principal congruence subgroup `K` of positive
@@ -113,7 +84,7 @@ theorem blockScalarModulus_mul_relIndex {a : α → Fˣ} (ha : a ∈ blockNegati
           (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) = 1 := by
   have hJ : 𝓂[F] ^ r ≤ Ring.jacobson 𝒪[F] :=
     (Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
-  have hpos := blockScalar_mem_positiveSubmonoid ha r
+  have hpos := leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone ha r
   have hf := hasIwahoriFactorization_map_ker_map_quotientMk (L := F) (b := b) hJ
   have hKo := isOpen_map_ker_map_quotientMk (I := m) (F := F) r
   have hKc := isCompact_map_ker_map_quotientMk (I := m) (F := F) r
@@ -153,7 +124,7 @@ the unit filtration of depth `r`. -/
 private theorem exists_mem_unitFiltration_eq_of_mem_ker {r : ℕ} (hr : r ≠ 0) {g : GL m 𝒪[F]}
     (hg : g ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker) (i : m) :
     ∃ u ∈ unitFiltration F r, (u : F) = algebraMap 𝒪[F] F (g i i) := by
-  have hu := isUnit_apply_self_of_mem_ker_map_quotientMk
+  have hu := GeneralLinearGroup.isUnit_apply_self_of_mem_ker_map_quotientMk
     ((Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge) hg i
   refine ⟨Units.map (algebraMap 𝒪[F] F : 𝒪[F] →* F) hu.unit,
     mem_unitFiltration_iff_exists.2 ⟨hu.unit, ?_, rfl⟩, rfl⟩
@@ -243,7 +214,8 @@ theorem _root_.MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_dou
 negative cone with block-scalar matrix `t`, `K₀ = GL m 𝒪[F]`, a principal congruence subgroup `K` of
 positive level and a left-invariant measure on the quotient of `GL m F` by its centre,
 `δ_P(a) vol(K₀ t K₀) ≤ [K₀ : K] vol(K₀)`. -/
-theorem _root_.MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_le
+theorem
+    _root_.MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_integralGL_le
     [MeasurableSpace (GL m F)] [BorelSpace (GL m F ⧸ Subgroup.center (GL m F))]
     (μ : Measure (GL m F ⧸ Subgroup.center (GL m F))) [μ.IsMulLeftInvariant] {a : α → Fˣ}
     (ha : a ∈ blockNegativeCone F b) {r : ℕ} (hr : r ≠ 0) :

@@ -116,6 +116,6 @@ theorem summable_inv_prod_pow_mul_norm_apply_sq {E J : Type*} [AddCommGroup E] [
     (L.le_opNorm_of_le ((T (Φ (.ofAdd m))).le_opNorm v)).trans_eq (by ring)
   calc _ ≤ (∏ j, d j ^ m j)⁻¹ * (‖L‖ * ‖v‖ * ‖T (Φ (.ofAdd m))‖) ^ 2 :=
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) h1 2) (hdm m)
-    _ = _ := by rw [mul_pow, mul_left_comm, MonoidHom.comp_apply]; rfl
+    _ = _ := by rw [mul_pow, mul_left_comm, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
 
 end MonoidHom

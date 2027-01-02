@@ -40,10 +40,10 @@ in the negative cone let `U_t = e_{K_r} ∘ ρ(t)` on the finite-dimensional spa
   series with ratio `|χ a|² / δ_P(a)` therefore converges.
 * Conversely, by the Cartan decomposition `GL m F` is covered modulo the centre by the double cosets
   of `GL m 𝒪[F]` of the products `∏ t_j ^ c_j`, where `t_j = diag(ϖ, …, ϖ, 1, …, 1)` with `j + 1`
-  entries `ϖ`. On each of them the coefficient of a smooth linear form is bounded by finitely many
-  values of `|l (∏ U_{t_j} ^ c_j v)|`. The eigenvalues of `U_{t_j}` are `0` or values of exponents
-  along the maximal parabolic subgroup of `t_j`, so the criterion bounds them by `δ(t_j) ^ (1/2)`,
-  and the sum over all `c` converges.
+  entries `ϖ` (`TauCeti.stepTorus`). On each of them the coefficient of a smooth linear form is
+  bounded by finitely many values of `|l (∏ U_{t_j} ^ c_j v)|`. The eigenvalues of `U_{t_j}` are `0`
+  or values of exponents along the maximal parabolic subgroup of `t_j`, so the criterion bounds them
+  by `δ(t_j) ^ (1/2)`, and the sum over all `c` converges.
 
 ## Main results
 
@@ -71,35 +71,23 @@ namespace Representation
 variable {n : ℕ}
 
 /-- The ranking of `Fin (n + 1)` with the two blocks `{0, …, j}` and `{j + 1, …, n}`. -/
-private def step (j : Fin n) (k : Fin (n + 1)) : Fin 2 := if k ≤ j.castSucc then 0 else 1
+private def step (j : Fin n) (k : Fin (n + 1)) : Fin 2 := if k < j.succ then 0 else 1
 
 private theorem monotone_step (j : Fin n) : Monotone (step j) := fun k k' h ↦ by
-  by_cases h2 : k' ≤ j.castSucc
-  · simp [step, h2, h.trans h2]
+  by_cases h2 : k' < j.succ
+  · simp [step, h2, h.trans_lt h2]
   · simp only [step, h2, ite_false]
     split_ifs <;> simp
 
-variable {F m : Type*} [Field F]
+/-- The step cocharacter with `j + 1` entries `u` is constant on the blocks of `step j`. -/
+private theorem stepTorus_succ_eq_comp_step {G : Type*} [One G] (u : G) (j : Fin n) :
+    stepTorus u j.succ = ![u, 1] ∘ step j := by
+  ext k
+  rw [stepTorus_apply, Function.comp_apply, step]
+  split_ifs <;> simp
 
-/-- The family `(ϖ, …, ϖ, 1, …, 1)` with `j + 1` entries `ϖ`. These families generate the negative
-cone up to scalars and units. -/
-private def gen (ϖ : Fˣ) (j : Fin n) : Fin (n + 1) → Fˣ := ![ϖ, 1] ∘ step j
-
-private theorem gen_apply (ϖ : Fˣ) (j : Fin n) (k : Fin (n + 1)) :
-    gen ϖ j k = if k ≤ j.castSucc then ϖ else 1 := by
-  unfold gen step
-  split_ifs <;> simp [*]
-
-variable [Fintype m] [DecidableEq m]
-
-/-- The block-scalar matrix of a product of powers of the generators, in the form of
-`TauCeti.exists_mem_doubleCoset_diagGL_prod_pow_mul_center`. -/
-private theorem coe_blockScalar_prod_gen_pow (e : m ≃ Fin (n + 1)) (ϖ : Fˣ) (c : Fin n → ℕ) :
-    (blockScalar e (∏ j, gen ϖ j ^ c j) : GL m F) = GeneralLinearGroup.diagonal fun i ↦
-      ∏ j, (if e i ≤ j.castSucc then ϖ else 1) ^ c j := by
-  simp only [coe_blockScalar, Finset.prod_apply, Pi.pow_apply, gen_apply]
-
-variable [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+variable {F m : Type*} [Field F] [Fintype m] [DecidableEq m]
+  [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
 
 /-! ### Principal congruence subgroups -/
 
@@ -137,17 +125,17 @@ private theorem norm_sq_lt_of_hasEigenvalue (h : ρ.SatisfiesStrictCasselmanCrit
     (e : m ≃ Fin (n + 1)) {ϖ : 𝒪[F]} (hϖ : Irreducible ϖ) {π : Fˣ}
     (hπ : algebraMap 𝒪[F] F ϖ = π) {r : ℕ} (hr : r ≠ 0) (j : Fin n) [IsSmooth ρ] {c : ℂ}
     (hc : (ρ.invariantsUOperator (level F m r) (hasUnitProOrder_level r)
-      (blockScalar e (gen π j))).HasEigenvalue c) :
-    ‖c‖ ^ 2 < (blockScalarModulus F e (gen π j) : ℝ) := by
+      (blockScalar e (stepTorus π j.succ))).HasEigenvalue c) :
+    ‖c‖ ^ 2 < (blockScalarModulus F e (stepTorus π j.succ) : ℝ) := by
   have := h.toIsAdmissible
   have hπ0 : ϖ ∈ 𝓂[F] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
   have hπ1 : normalizedAbsoluteValue F (π : F) < 1 :=
     hπ ▸ (normalizedAbsoluteValue_lt_one_iff _).2 (Valuation.integer.v_irreducible_lt_one hϖ)
   -- The generator is the two-block element `(π, 1)` along the coarser ranking `step j ∘ e`.
-  have hgen : (blockScalar e (gen π j) : GL m F) = blockScalar (step j ∘ e) ![π, 1] := by
+  have hgen : (blockScalar e (stepTorus π j.succ) : GL m F) = blockScalar (step j ∘ e) ![π, 1] := by
     rw [coe_blockScalar, coe_blockScalar]
-    simp only [gen, Function.comp_apply]
-  rw [gen, blockScalarModulus_comp_of_monotone (monotone_step j)]
+    simp only [stepTorus_succ_eq_comp_step, Function.comp_apply]
+  rw [stepTorus_succ_eq_comp_step, blockScalarModulus_comp_of_monotone (monotone_step j)]
   rcases eq_or_ne c 0 with rfl | hc0
   · simpa using blockScalarModulus_pos (F := F) (b := step j ∘ e) ![π, 1]
   have hstrict : (level F m r).IsStrictlyPositive (unitriangularSubgroup (step j ∘ e) F)
@@ -156,10 +144,7 @@ private theorem norm_sq_lt_of_hasEigenvalue (h : ρ.SatisfiesStrictCasselmanCrit
     have h1 : (![π, 1] : Fin 2 → Fˣ) = fun x ↦ π ^ (![1, 0] : Fin 2 → ℤ) x := by
       ext x
       fin_cases x <;> simp
-    have h2 : leviBlockScalar (step j ∘ e) ![π, 1] =
-        ⟨blockCocharacter (step j ∘ e) π ![1, 0], blockCocharacter_mem_leviSubgroup _ _⟩ :=
-      Subtype.ext (by rw [coe_leviBlockScalar, h1, coe_blockScalar_zpow])
-    rw [h2]
+    rw [h1, leviBlockScalar_zpow]
     exact isStrictlyPositive_blockCocharacter hπ0 hπ
       (fun x _ y _ hxy ↦ by fin_cases x <;> fin_cases y <;> simp at hxy ⊢) r
   have := finiteDimensional_invariants_level (ρ := ρ) r
@@ -179,55 +164,52 @@ private theorem norm_sq_lt_of_hasEigenvalue (h : ρ.SatisfiesStrictCasselmanCrit
 
 omit [Fintype m] [DecidableEq m] in
 /-- The products of powers of the generators lie in the negative cone. -/
-private theorem prod_gen_pow_mem_blockNegativeCone (e : m ≃ Fin (n + 1)) {π : Fˣ}
-    (hπ : normalizedAbsoluteValue F (π : F) < 1) (c : Fin n → ℕ) :
-    ∏ j, gen π j ^ c j ∈ blockNegativeCone F e := by
-  refine prod_mem fun j _ ↦ pow_mem (mem_blockNegativeCone_iff.2 fun i i' hii ↦ ?_) _
-  rw [gen_apply, gen_apply]
-  by_cases h : e i' ≤ j.castSucc
-  · rw [ite_eq_left h, ite_eq_left (hii.le.trans h)]
-  · rw [ite_eq_right h, Units.val_one, map_one]
-    split_ifs
-    · exact hπ.le
-    · rw [Units.val_one, map_one]
+private theorem prod_stepTorus_pow_mem_blockNegativeCone (e : m ≃ Fin (n + 1)) {π : Fˣ}
+    (hπ : valuation F (π : F) ≤ 1) (c : Fin n → ℕ) :
+    ∏ j, stepTorus π j.succ ^ c j ∈ blockNegativeCone F e := by
+  have h : ∏ j, stepTorus π j.succ ^ c j ∈ dominantTorus (Fin (n + 1)) (valuation F) :=
+    prod_mem fun j _ ↦ pow_mem ((valuation F).stepTorus_mem_dominantTorus hπ j.succ) _
+  exact mem_blockNegativeCone_iff.2 fun i i' hii ↦
+    (normalizedAbsoluteValue_le_normalizedAbsoluteValue_iff _ _).2 <|
+      (mem_dominantTorus_iff _ _).1 h hii.le
 
 /-- The criterion implies that the squares of the coefficients `l (U_t v)`, divided by the modulus
 of `t`, are summable over the products `t` of powers of the generators. -/
 private theorem summable_norm_sq_apply_invariantsUOperator
     (h : ρ.SatisfiesStrictCasselmanCriterion) (e : m ≃ Fin (n + 1)) {ϖ : 𝒪[F]}
     (hϖ : Irreducible ϖ) {π : Fˣ} (hπ : algebraMap 𝒪[F] F ϖ = π)
-    (hcone : ∀ c : Fin n → ℕ, ∏ j, gen π j ^ c j ∈ blockNegativeCone F e) {r : ℕ} (hr : r ≠ 0)
-    [IsSmooth ρ] (l : Dual ℂ (invariants (ρ.comp (level F m r).subtype)))
+    (hcone : ∀ c : Fin n → ℕ, ∏ j, stepTorus π j.succ ^ c j ∈ blockNegativeCone F e) {r : ℕ}
+    (hr : r ≠ 0) [IsSmooth ρ] (l : Dual ℂ (invariants (ρ.comp (level F m r).subtype)))
     (v : invariants (ρ.comp (level F m r).subtype)) :
-    Summable fun c : Fin n → ℕ ↦ (blockScalarModulus F e (∏ j, gen π j ^ c j) : ℝ)⁻¹ *
+    Summable fun c : Fin n → ℕ ↦ (blockScalarModulus F e (∏ j, stepTorus π j.succ ^ c j) : ℝ)⁻¹ *
       ‖l (ρ.invariantsUOperator (level F m r) (hasUnitProOrder_level r)
-        (blockScalar e (∏ j, gen π j ^ c j)) v)‖ ^ 2 := by
+        (blockScalar e (∏ j, stepTorus π j.succ ^ c j)) v)‖ ^ 2 := by
   have := h.toIsAdmissible
   have := finiteDimensional_invariants_level (ρ := ρ) r
   have hf := hasIwahoriFactorization_level (F := F) e hr
   let Φ : Multiplicative (Fin n → ℕ) →* End ℂ (invariants (ρ.comp (level F m r).subtype)) :=
     { toFun c := ρ.invariantsUOperator (level F m r) (hasUnitProOrder_level r)
-        (blockScalar e (∏ j, gen π j ^ c.toAdd j))
+        (blockScalar e (∏ j, stepTorus π j.succ ^ c.toAdd j))
       map_one' := by simp
       map_mul' c c' := by
         have h1 := ρ.invariantsUOperator_mul_of_mem_positiveSubmonoid (hasUnitProOrder_level r) hf
-          (blockScalar_mem_positiveSubmonoid (hcone c.toAdd) r)
-          (blockScalar_mem_positiveSubmonoid (hcone c'.toAdd) r)
+          (leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone (hcone c.toAdd) r)
+          (leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone (hcone c'.toAdd) r)
           fun _ ↦ inv_leviBlockScalar_mul_mul_mem _
         simp only [← map_mul, Subgroup.subtype_apply, coe_leviBlockScalar] at h1
         simp only [toAdd_mul, Pi.add_apply, pow_add, Finset.prod_mul_distrib, h1] }
   -- This is the definition of `Φ`.
   have hΦ_apply (c : Fin n → ℕ) : Φ (.ofAdd c) = ρ.invariantsUOperator (level F m r)
-      (hasUnitProOrder_level r) (blockScalar e (∏ j, gen π j ^ c j)) := rfl
+      (hasUnitProOrder_level r) (blockScalar e (∏ j, stepTorus π j.succ ^ c j)) := rfl
   have hΦ_single (j : Fin n) : Φ (.ofAdd (Pi.single j 1)) = ρ.invariantsUOperator (level F m r)
-      (hasUnitProOrder_level r) (blockScalar e (gen π j)) := by
+      (hasUnitProOrder_level r) (blockScalar e (stepTorus π j.succ)) := by
     simp [hΦ_apply, Pi.single_apply, pow_ite, Finset.prod_ite_eq']
   have hΦ := Φ.summable_inv_prod_pow_mul_norm_apply_sq
-    (d := fun j ↦ (blockScalarModulus F e (gen π j) : ℝ))
+    (d := fun j ↦ (blockScalarModulus F e (stepTorus π j.succ) : ℝ))
     (fun j c hc ↦ norm_sq_lt_of_hasEigenvalue h e hϖ hπ hr j (hΦ_single j ▸ hc)) l v
   refine hΦ.congr fun c ↦ ?_
-  have hδ : (blockScalarModulus F e (∏ j, gen π j ^ c j) : ℝ) =
-      ∏ j, (blockScalarModulus F e (gen π j) : ℝ) ^ c j := by
+  have hδ : (blockScalarModulus F e (∏ j, stepTorus π j.succ ^ c j) : ℝ) =
+      ∏ j, (blockScalarModulus F e (stepTorus π j.succ) : ℝ) ^ c j := by
     rw [map_prod, ← NNRat.coe_castHom, map_prod]
     simp only [map_pow]
   rw [hδ, hΦ_apply]
@@ -250,7 +232,7 @@ private theorem IsIotaSquareIntegrableMod.satisfiesStrictCasselmanCriterion
     obtain ⟨r, hr, hrU⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk m F).mem_iff.1
       (hU.mem_nhds (one_mem U))
     have := finiteDimensional_invariants_level (ρ := ρ) r
-    have hpos := blockScalar_mem_positiveSubmonoid (F := F) ha r
+    have hpos := leviBlockScalar_mem_positiveSubmonoid_of_mem_blockNegativeCone (F := F) ha r
     have hf := hasIwahoriFactorization_level (F := F) b hr
     obtain ⟨u, hu⟩ := (hχU _ hrU (hasUnitProOrder_level r) hf a hpos).exists_hasEigenvector
     have hδ : (0 : ℝ) < blockScalarModulus F b a := by exact_mod_cast blockScalarModulus_pos a
@@ -278,7 +260,8 @@ private theorem IsIotaSquareIntegrableMod.satisfiesStrictCasselmanCriterion
 
 /-! ### The criterion implies square-integrability -/
 
-/-- The bound `MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_le`, solved
+/-- The bound
+`MeasureTheory.Measure.blockScalarModulus_mul_measure_image_mk_doubleCoset_integralGL_le`, solved
 for the volume. -/
 private theorem measure_image_mk_doubleCoset_integralGL_le (e : m ≃ Fin (n + 1)) {r : ℕ}
     (hr : r ≠ 0) {a : Fin (n + 1) → Fˣ} (ha : a ∈ blockNegativeCone F e) :
@@ -287,7 +270,7 @@ private theorem measure_image_mk_doubleCoset_integralGL_le (e : m ≃ Fin (n + 1
     ENNReal.ofReal ((level F m r).relIndex (HeckeRing.GLn.integralGL 𝒪[F] F m) *
       μ.real (QuotientGroup.mk '' (HeckeRing.GLn.integralGL 𝒪[F] F m : Set (GL m F))) *
         (blockScalarModulus F e a : ℝ)⁻¹) := by
-  have h := μ.blockScalarModulus_mul_measure_image_mk_doubleCoset_le ha hr
+  have h := μ.blockScalarModulus_mul_measure_image_mk_doubleCoset_integralGL_le ha hr
   have hfin : μ (QuotientGroup.mk '' (HeckeRing.GLn.integralGL 𝒪[F] F m : Set (GL m F))) ≠ ⊤ :=
     ((HeckeRing.GLn.isCompact_integralGL_integer F m).image
       QuotientGroup.continuous_mk).measure_ne_top
@@ -315,14 +298,14 @@ private theorem SatisfiesStrictCasselmanCriterion.memLp_normCoeffMod [Nonempty m
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
   obtain ⟨π, hπ⟩ : ∃ π : Fˣ, algebraMap 𝒪[F] F ϖ = π :=
     ⟨Units.mk0 _ ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective 𝒪[F] F)).2 hϖ.ne_zero), rfl⟩
-  have hcone := prod_gen_pow_mem_blockNegativeCone e (π := π) <|
-    hπ ▸ (normalizedAbsoluteValue_lt_one_iff _).2 (Valuation.integer.v_irreducible_lt_one hϖ)
+  have hcone := prod_stepTorus_pow_mem_blockNegativeCone e (π := π) <|
+    hπ ▸ (Valuation.integer.v_irreducible_lt_one hϖ).le
   obtain ⟨L, W, hL, hW, hLW⟩ := exists_finset_norm_sq_matrixCoefficient_le (RingHom.id ℂ)
     (HeckeRing.GLn.isCompact_integralGL_integer F m) hl (IsSmooth.mem_smoothVectors (ρ := ρ) v)
   obtain ⟨r, hr, hrU⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk m F).mem_iff.1
     ((eventually_forall_apply_eq_of_mem_smoothVectors hL).and
       (eventually_forall_apply_eq_of_mem_smoothVectors hW))
-  let t (c : Fin n → ℕ) : GL m F := blockScalar e (∏ j, gen π j ^ c j)
+  let t (c : Fin n → ℕ) : GL m F := blockScalar e (∏ j, stepTorus π j.succ ^ c j)
   have hcont := hω.continuous_normCoeffMod l v
   refine (memLp_two_iff_integrable_sq hcont.aestronglyMeasurable).2 ?_
   refine integrable_of_summable_mul_measure (hcont.pow 2).aestronglyMeasurable
@@ -334,7 +317,7 @@ private theorem SatisfiesStrictCasselmanCriterion.memLp_normCoeffMod [Nonempty m
     induction x using QuotientGroup.induction_on with
     | H g =>
       obtain ⟨c, z, hz, x, hx, rfl⟩ := exists_mem_doubleCoset_diagGL_prod_pow_mul_center e hϖ hπ g
-      rw [← coe_blockScalar_prod_gen_pow] at hx
+      rw [← coe_blockScalar] at hx
       exact Set.mem_iUnion.2 ⟨c, x, hx, QuotientGroup.eq.2 (by simpa using hz)⟩
   · rintro _ ⟨x, hx, rfl⟩
     simpa using hLW (t c) x hx
