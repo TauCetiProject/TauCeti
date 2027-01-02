@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Subgroup.FiniteRange
 public import TauCeti.GroupTheory.Subgroup.RangeConj
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ConjClass
 
@@ -32,11 +31,6 @@ Sets of classes are transported accordingly.
   `W' ⧸ I` for an action and for its pull-back along a homomorphism `W → Q`.
 * `TauCeti.Langlands.LGroup.LocalClasses`: sets of local classes at a place, with the transports
   `TauCeti.Langlands.LGroup.LocalClasses.conj` and `TauCeti.Langlands.LGroup.LocalClasses.comap`.
-
-## Main results
-
-* `TauCeti.Langlands.LGroup.ConjClass.isSemisimple_unramifiedConjEquiv_iff`: the bijection for
-  conjugate homomorphisms preserves and detects semisimple classes.
 
 ## References
 
@@ -241,22 +235,6 @@ theorem ConjClass.unramifiedComapEquiv_trans {W₁ : Type*} [Group W₁] {κ' : 
       exact (unramifiedComapEquiv_mk (κ := κ.comp κ') K _ h h'' x).symm
 
 end Comap
-
-section Semisimple
-
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {σ : W →* Aut H}
-  {K : Type u} [Field K] [Algebra k K] [PerfectField K]
-
-/-- The identification of classes for conjugate homomorphisms preserves and detects semisimple
-classes, if the field `K` is perfect. -/
-@[simp]
-theorem ConjClass.isSemisimple_unramifiedConjEquiv_iff [Finite σ.range]
-    (hι : ∀ w, ι' w = u * ι w * u⁻¹) (h : I ≤ (σ.comp ι).ker) (h' : I ≤ (σ.comp ι').ker)
-    {c : ConjClass (unramifiedAction σ ι I h) K} :
-    (unramifiedConjEquiv hι h h' K c).IsSemisimple ↔ c.IsSemisimple := by
-  rw [unramifiedConjEquiv_eq_congr, isSemisimple_congr_iff]
-
-end Semisimple
 
 section LocalClasses
 

@@ -51,15 +51,10 @@ is trivial on `Rˣ`, and the parameter is `χ(ϖ)`.
 
 ## Main definitions
 
-* `HeckeRing.GLn.IsSatakeParameter`: `t` is a Satake parameter of the character `θ`.
 * `Representation.HasSatakeParameter`: `t` is a Satake parameter of `ρ`.
 
 ## Main results
 
-* `HeckeRing.GLn.exists_isSatakeParameter`, `HeckeRing.GLn.IsSatakeParameter.isConj`: every
-  character of the spherical Hecke algebra has a Satake parameter, unique up to conjugation.
-* `Representation.HasSphericalCharacter.hasSatakeParameter_iff`: the parameters of `ρ` are those of
-  its character.
 * `Representation.hasSatakeParameter_iff`: it suffices to test one uniformizer.
 * `Representation.hasSatakeParameter_diagonal_iff`: diagonal parameters in terms of the Hecke
   eigenvalues.
@@ -87,100 +82,6 @@ is trivial on `Rˣ`, and the parameter is `χ(ϖ)`.
 public section
 
 open HeckeRing.GLn IsLocalRing Matrix Polynomial TauCeti Subgroup.HeckeFunctionAlgebra
-
-namespace HeckeRing.GLn
-
-variable (R : Type*) {K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  [Finite (ResidueField R)] [Field K] [Algebra R K] [IsFractionRing R K] {n : ℕ}
-
-/-- **Satake parameters of a character of the spherical Hecke algebra.** The semisimple element `t`
-of `GL_n(ℂ)` is a Satake parameter of the character `θ` if the Hecke polynomial of `θ` is the
-characteristic polynomial of `√q ^ (n - 1) • t`, where `q` is the cardinality of the residue field.
--/
-structure IsSatakeParameter (θ : (integralGL R K (Fin n)).HeckeFunctionAlgebra ℂ →ₐ[ℂ] ℂ)
-    (t : GL (Fin n) ℂ) : Prop where
-  /-- A Satake parameter is semisimple. -/
-  isSemisimple : Module.End.IsSemisimple t.val.mulVecLin
-  /-- The characteristic polynomial is the Hecke polynomial. -/
-  glnHeckePolynomial_eq : ∀ (ϖ : R) (π : Kˣ), Irreducible ϖ → algebraMap R K ϖ = π →
-    glnHeckePolynomial n (Nat.card (ResidueField R) : ℂ)
-        (fun j ↦ θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n j))) =
-      ((√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1) • t.val).charpoly
-
-variable {R} {θ : (integralGL R K (Fin n)).HeckeFunctionAlgebra ℂ →ₐ[ℂ] ℂ} {t t' : GL (Fin n) ℂ}
-  {ϖ : R} {π : Kˣ}
-
-/-- The defining identity of a Satake parameter may be tested on one uniformizer. -/
-theorem isSatakeParameter_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
-    IsSatakeParameter R θ t ↔ Module.End.IsSemisimple t.val.mulVecLin ∧
-      glnHeckePolynomial n (Nat.card (ResidueField R) : ℂ)
-          (fun j ↦ θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n j))) =
-        ((√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1) • t.val).charpoly := by
-  refine ⟨fun ⟨ht, h⟩ ↦ ⟨ht, h ϖ π hϖ hπ⟩, fun ⟨ht, h⟩ ↦ ⟨ht, fun ϖ' π' hϖ' hπ' ↦ ?_⟩⟩
-  rw [← h]
-  congr! 3 with j
-  exact DFunLike.coe_injective <| by
-    rw [coe_indicatorDoubleCoset, coe_indicatorDoubleCoset,
-      doubleCoset_minusculeDiag_eq hϖ hπ hϖ' hπ']
-
-/-- A conjugate of a Satake parameter of a character is a Satake parameter. -/
-theorem IsSatakeParameter.congr_isConj (h : IsSatakeParameter R θ t) (ht : IsConj t t') :
-    IsSatakeParameter R θ t' := by
-  obtain ⟨g, rfl⟩ := isConj_iff.1 ht
-  refine ⟨(GeneralLinearGroup.isSemisimple_conj_iff g t).2 h.isSemisimple, fun ϖ π hϖ hπ ↦
-    (h.glnHeckePolynomial_eq ϖ π hϖ hπ).trans ?_⟩
-  rw [← charpoly_units_conj g]
-  simp
-
-/-- **The Satake parameter of a character is unique up to conjugation.** -/
-theorem IsSatakeParameter.isConj (h : IsSatakeParameter R θ t) (h' : IsSatakeParameter R θ t') :
-    IsConj t t' := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
-  have hq : (√(Nat.card (ResidueField R)) : ℂ) ≠ 0 :=
-    Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 Nat.card_pos)
-  exact (GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple t
-    (by rw [toLin'_apply']; exact h.isSemisimple)
-    (by rw [toLin'_apply']; exact h'.isSemisimple)).2 <|
-      ((Units.mk0 _ (pow_ne_zero (n - 1) hq)).charpoly_smul_inj _ _).1
-        ((h.glnHeckePolynomial_eq ϖ π hϖ hπ).symm.trans (h'.glnHeckePolynomial_eq ϖ π hϖ hπ))
-
-/-- **The Satake parameter of a character and the Hecke eigenvalues.** The diagonal matrix with
-entries `zⱼ` is a Satake parameter of `θ` exactly if the value of `θ` at the `i`-th standard Hecke
-operator is `√q ^ (i (n - i)) eᵢ(z)`, for `0 ≤ i ≤ n`. -/
-theorem isSatakeParameter_diagonal_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    (z : Fin n → ℂˣ) :
-    IsSatakeParameter R θ (GeneralLinearGroup.diagonal z) ↔ ∀ i : Fin (n + 1),
-      θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n i)) =
-        (√(Nat.card (ResidueField R)) : ℂ) ^ ((i : ℕ) * (n - i)) *
-          (Finset.univ.val.map fun j ↦ (z j : ℂ)).esymm i := by
-  have hs : Module.End.IsSemisimple (GeneralLinearGroup.diagonal z).val.mulVecLin :=
-    toLin'_apply' (GeneralLinearGroup.diagonal z).val ▸
-      isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal (E := 1) (d := fun j ↦ (z j : ℂ)) (by simp)
-  rw [isSatakeParameter_iff hϖ hπ, and_iff_right hs,
-    ← glnHeckePolynomial_eq_prod_X_sub_C_iff_eq_pow_mul_esymm
-      (Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 Nat.card_pos)).isUnit,
-    Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast,
-    GeneralLinearGroup.coe_diagonal_apply, ← diagonal_smul, charpoly_diagonal]
-  simp
-
-/-- **Every character of the spherical Hecke algebra of `GL_n(K)` has a Satake parameter.** -/
-theorem exists_isSatakeParameter (θ : (integralGL R K (Fin n)).HeckeFunctionAlgebra ℂ →ₐ[ℂ] ℂ) :
-    ∃ t, IsSatakeParameter R θ t := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
-  have h0 : θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n (0 : Fin (n + 1)))) = 1 := by simp
-  have hn : θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n (Fin.last n))) ≠ 0 := by
-    -- the double coset of the scalar matrix `π` is invertible in the Hecke algebra
-    have h := congrArg θ (indicatorDoubleCoset_mul_inv_of_mem_normalizer
-      (K := integralGL R K (Fin n)) (A := ℂ)
-      (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n)))
-    rw [map_mul, map_one] at h
-    exact left_ne_zero_of_mul (h ▸ one_ne_zero)
-  obtain ⟨z, hz, hzT, -⟩ := exists_forall_ne_zero_and_eq_pow_mul_esymm_of_last_ne_zero
-    (Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 (Nat.card_pos (α := ResidueField R)))).isUnit
-    (T := fun j ↦ θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n j))) h0 hn
-  exact ⟨.diagonal fun j ↦ .mk0 (z j) (hz j), (isSatakeParameter_diagonal_iff hϖ hπ _).2 hzT⟩
-
-end HeckeRing.GLn
 
 namespace Representation
 
@@ -213,37 +114,39 @@ theorem hasSatakeParameter_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ =
         glnHeckePolynomial n (Nat.card (ResidueField R) : ℂ)
             (fun j ↦ θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n j))) =
           ((√(Nat.card (ResidueField R)) : ℂ) ^ (n - 1) • t.val).charpoly := by
-  refine ⟨fun ⟨ht, θ, hθ, h⟩ ↦ ⟨ht, θ, hθ, h ϖ π hϖ hπ⟩, fun ⟨ht, θ, hθ, h⟩ ↦ ⟨ht, θ, hθ, ?_⟩⟩
-  exact ((isSatakeParameter_iff hϖ hπ).2 ⟨ht, h⟩).glnHeckePolynomial_eq
-
-/-- A Satake parameter of `ρ` is a Satake parameter of the character through which the spherical
-Hecke algebra acts on the fixed vectors of `ρ`. -/
-theorem hasSatakeParameter_iff_exists_isSatakeParameter :
-    ρ.HasSatakeParameter R t ↔
-      ∃ θ, ρ.HasSphericalCharacter (integralGL R K (Fin n)) θ ∧ IsSatakeParameter R θ t :=
-  ⟨fun ⟨ht, θ, hθ, h⟩ ↦ ⟨θ, hθ, ht, h⟩, fun ⟨θ, hθ, ht, h⟩ ↦ ⟨ht, θ, hθ, h⟩⟩
-
-/-- If the spherical Hecke algebra acts on the fixed vectors of `ρ` through `θ`, then the Satake
-parameters of `ρ` are those of `θ`. -/
-theorem HasSphericalCharacter.hasSatakeParameter_iff
-    {θ : (integralGL R K (Fin n)).HeckeFunctionAlgebra ℂ →ₐ[ℂ] ℂ}
-    (hθ : ρ.HasSphericalCharacter _ θ) : ρ.HasSatakeParameter R t ↔ IsSatakeParameter R θ t := by
-  have := hθ.nontrivial
-  exact hasSatakeParameter_iff_exists_isSatakeParameter.trans
-    ⟨fun ⟨_, hθ', h⟩ ↦ hθ.unique hθ' ▸ h, fun h ↦ ⟨θ, hθ, h⟩⟩
+  refine ⟨fun ⟨ht, θ, hθ, h⟩ ↦ ⟨ht, θ, hθ, h ϖ π hϖ hπ⟩, fun ⟨ht, θ, hθ, h⟩ ↦
+    ⟨ht, θ, hθ, fun ϖ' π' hϖ' hπ' ↦ ?_⟩⟩
+  rw [← h]
+  congr! 3 with j
+  exact DFunLike.coe_injective <| by
+    rw [coe_indicatorDoubleCoset, coe_indicatorDoubleCoset,
+      doubleCoset_minusculeDiag_eq hϖ hπ hϖ' hπ']
 
 namespace HasSatakeParameter
 
 /-- A conjugate of a Satake parameter is a Satake parameter. -/
 theorem congr_isConj (h : ρ.HasSatakeParameter R t) (ht : IsConj t t') :
     ρ.HasSatakeParameter R t' := by
-  obtain ⟨θ, hθ, h⟩ := hasSatakeParameter_iff_exists_isSatakeParameter.1 h
-  exact hθ.hasSatakeParameter_iff.2 (h.congr_isConj ht)
+  obtain ⟨hs, θ, hθ, hP⟩ := h
+  obtain ⟨g, rfl⟩ := isConj_iff.1 ht
+  refine ⟨?_, θ, hθ, fun ϖ π hϖ hπ ↦ (hP ϖ π hϖ hπ).trans ?_⟩
+  · exact (GeneralLinearGroup.isSemisimple_conj_iff g t).2 hs
+  · rw [← charpoly_units_conj g]
+    simp
 
 /-- **The Satake parameter is unique up to conjugation.** -/
 theorem isConj (h : ρ.HasSatakeParameter R t) (h' : ρ.HasSatakeParameter R t') : IsConj t t' := by
-  obtain ⟨θ, hθ, h⟩ := hasSatakeParameter_iff_exists_isSatakeParameter.1 h
-  exact h.isConj (hθ.hasSatakeParameter_iff.1 h')
+  obtain ⟨hs, θ, hθ, hP⟩ := h
+  obtain ⟨hs', θ', hθ', hP'⟩ := h'
+  have := hθ.nontrivial
+  obtain rfl := hθ.unique hθ'
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  have hq : (√(Nat.card (ResidueField R)) : ℂ) ≠ 0 :=
+    Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 Nat.card_pos)
+  exact (GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple t (by rwa [toLin'_apply'])
+    (by rwa [toLin'_apply'])).2 <|
+      ((Units.mk0 _ (pow_ne_zero (n - 1) hq)).charpoly_smul_inj _ _).1
+        ((hP ϖ π hϖ hπ).symm.trans (hP' ϖ π hϖ hπ))
 
 /-- A semisimple matrix with the characteristic polynomial of a Satake parameter is a Satake
 parameter. -/
@@ -328,7 +231,16 @@ theorem hasSatakeParameter_diagonal_iff (hϖ : Irreducible ϖ) (hπ : algebraMap
         θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n i)) =
           (√(Nat.card (ResidueField R)) : ℂ) ^ ((i : ℕ) * (n - i)) *
             (Finset.univ.val.map fun j ↦ (z j : ℂ)).esymm i := by
-  simp only [hasSatakeParameter_iff_exists_isSatakeParameter, isSatakeParameter_diagonal_iff hϖ hπ]
+  have hs : Module.End.IsSemisimple (GeneralLinearGroup.diagonal z).val.mulVecLin :=
+    toLin'_apply' (GeneralLinearGroup.diagonal z).val ▸
+      isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal (E := 1) (d := fun j ↦ (z j : ℂ)) (by simp)
+  rw [hasSatakeParameter_iff hϖ hπ, and_iff_right hs]
+  refine exists_congr fun θ ↦ and_congr_right fun _ ↦ ?_
+  rw [← glnHeckePolynomial_eq_prod_X_sub_C_iff_eq_pow_mul_esymm
+    (Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 Nat.card_pos)).isUnit,
+    Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast,
+    GeneralLinearGroup.coe_diagonal_apply, ← diagonal_smul, charpoly_diagonal]
+  simp
 
 /-- **Existence of the Satake parameter.** A representation has a Satake parameter exactly if the
 spherical Hecke algebra acts on its nonzero space of fixed vectors through a character. -/
@@ -336,7 +248,23 @@ theorem exists_hasSatakeParameter_iff :
     (∃ t, ρ.HasSatakeParameter R t) ↔
       ∃ θ, ρ.HasSphericalCharacter (integralGL R K (Fin n)) θ := by
   refine ⟨fun ⟨t, h⟩ ↦ h.exists_hasSphericalCharacter.imp fun _ ↦ And.left, fun ⟨θ, hθ⟩ ↦ ?_⟩
-  exact (exists_isSatakeParameter θ).imp fun _ ↦ hθ.hasSatakeParameter_iff.2
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  have := hθ.nontrivial
+  obtain ⟨⟨v, hv⟩, hv0⟩ := exists_ne (0 : weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1)
+  have hθv (j : ℕ) := ((hasSphericalCharacter_iff_doubleCosetOperator _ _ _).1 hθ).2
+    (minusculeDiag π n j) v hv
+  have hv0 : v ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
+  have h0 : θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n (0 : Fin (n + 1)))) = 1 := by simp
+  have hn : θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n (Fin.last n))) ≠ 0 := fun h ↦ by
+    have := hθv n
+    rw [Fin.val_last] at h
+    rw [doubleCosetOperator_minusculeDiag_apply_of_le ρ π le_rfl hv, h, zero_smul] at this
+    exact hv0 ((ρ.apply_bijective _).injective (this.trans (map_zero _).symm))
+  obtain ⟨z, hz, hzT, -⟩ := exists_forall_ne_zero_and_eq_pow_mul_esymm_of_last_ne_zero
+    (Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 (Nat.card_pos (α := ResidueField R)))).isUnit
+    (T := fun j ↦ θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n j))) h0 hn
+  exact ⟨.diagonal fun j ↦ .mk0 (z j) (hz j),
+    (hasSatakeParameter_diagonal_iff hϖ hπ _).2 ⟨θ, hθ, hzT⟩⟩
 
 /-- A linear character `χ` of `GL_n(K)` has a Satake parameter exactly if it is trivial on
 `GL_n(R)`. -/

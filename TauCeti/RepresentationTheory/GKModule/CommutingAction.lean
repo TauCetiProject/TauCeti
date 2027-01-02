@@ -35,8 +35,9 @@ Every monoid acts trivially on a trivial `(𝔤, K)`-module
 (`TauCeti.GKModule.CommutingAction.trivial`).
 
 A commuting action can be restricted along a homomorphism
-(`TauCeti.GKModule.CommutingAction.comp`). The central elements of `K` that act trivially on `𝔤`
-give a commuting action on every `(𝔤, K)`-module
+(`TauCeti.GKModule.CommutingAction.comp`). Irreducibility is preserved if the homomorphism is
+surjective, and admissibility if it is continuous and open. The central elements of `K` that act
+trivially on `𝔤` give a commuting action on every `(𝔤, K)`-module
 (`TauCeti.GKModule.CommutingAction.centerInfKerAction`), which commutes with all others.
 
 The three actions are given by a family of operators indexed by `𝔤 ⊕ K ⊕ G`
@@ -499,6 +500,13 @@ theorem IsSubquotientOf.comp (h : B.IsSubquotientOf A) {H : Type*} [Monoid H] (�
   rw [submodule_comp]
   exact ⟨fun h v ↦ by simpa using hf.isIntertwining (φ h) v⟩
 
+/-- An irreducible joint action stays irreducible after restriction along a surjective homomorphism
+`H →* G`. -/
+theorem IsIrreducible.comp (hA : A.IsIrreducible) {H : Type*} [Monoid H] {φ : H →* G}
+    (hφ : Function.Surjective φ) : (A.comp φ).IsIrreducible :=
+  ⟨hA.nontrivial, fun U hU ↦ hA.eq_top U <| hφ.forall.2 fun h _ hv ↦ by
+    simpa using hU h hv⟩
+
 /-- An irreducible joint action stays irreducible on a nonzero quotient. -/
 theorem IsIrreducible.of_surjective [Nontrivial D] (hB : B.IsIrreducible)
     (q : N.Hom P) (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
@@ -890,6 +898,18 @@ theorem IsSubquotientOf.isSmooth [SeparatelyContinuousMul G] [A.ρ.IsSmooth]
   exact Representation.IsSmooth.of_surjective
     (f.toLieModuleHom.toLinearMap.intertwiningMap_of_isIntertwiningMap
       (A.submodule U hU).ρ B.ρ hf.isIntertwining) hs
+
+/-- An admissible joint action stays admissible after restriction along a continuous open
+homomorphism. -/
+theorem IsAdmissible.comp (hA : A.IsAdmissible) {H : Type*} [Group H] [TopologicalSpace H]
+    {φ : H →* G} (hφ : Continuous φ) (hφo : IsOpenMap φ) : (A.comp φ).IsAdmissible := by
+  have := hA.isSmooth
+  refine ⟨Representation.IsSmooth.comp hφ, fun J hJ ↦ ?_⟩
+  have h : (A.comp φ).invariants J.toSubgroup = A.invariants (J.toSubgroup.map φ) :=
+    GKSubmodule.ext fun v ↦ by simp
+  rw [h]
+  exact hA.hasFiniteMultiplicities_invariants ⟨J.toSubgroup.map φ, hφo _ J.isOpen⟩
+    (hJ.image hφ)
 
 /-- A subrepresentation for all three actions inherits admissibility. -/
 theorem IsAdmissible.of_injective (hC : C.IsAdmissible) (q : N.Hom P)

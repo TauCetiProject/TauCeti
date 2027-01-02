@@ -277,14 +277,23 @@ theorem isNearlyEquivalent_ofLinearCharacter_iff :
     IsNearlyEquivalent (ofLinearCharacter χ) (ofLinearCharacter χ') ↔
       ∀ᶠ v in cofinite, ∀ x : FiniteAdelicPoints R K H,
         (∀ w ≠ v, finiteLocalProjection R K H w x = 1) → χ x = χ' x := by
-  have key (ψ : FiniteAdelicPoints R K H →* kˣ) (v : HeightOneSpectrum R) :=
-    nonempty_equiv_localFactor_ofLinearCharacter (χ := ψ) (ψ := ψ.comp (finiteLocalEmbed R K H v))
-      fun x hx ↦ congrArg ψ (finiteLocalEmbed_eq_iff.2 ⟨rfl, hx⟩)
-  refine (isNearlyEquivalent_iff_of_eventually_nonempty_equiv (.of_forall (key χ))
-    (.of_forall (key χ'))).trans (eventually_congr (.of_forall fun v ↦ ?_))
+  obtain ⟨M⟩ := SIntegerModel.nonempty (R := R) (K := K) (H := H) ∅
+  -- the inclusion of `G(K_v)` in the finite adelic points
+  let i (v : HeightOneSpectrum R) : LocalPoints R K H v →* FiniteAdelicPoints R K H :=
+    (M.restrictedProductContinuousMulEquiv Set.finite_empty).symm.toMonoidHom.comp
+      (RestrictedProduct.mulSingleMonoidHom M.level v)
+  have hi {v : HeightOneSpectrum R} {g : LocalPoints R K H v} {x : FiniteAdelicPoints R K H} :
+      i v g = x ↔ finiteLocalProjection R K H v x = g ∧
+        ∀ w ≠ v, finiteLocalProjection R K H w x = 1 :=
+    M.restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff Set.finite_empty
+  refine (isNearlyEquivalent_iff_of_eventually_nonempty_equiv
+    (.of_forall fun v ↦ nonempty_equiv_localFactor_ofLinearCharacter (ψ := χ.comp (i v))
+      fun x hx ↦ congrArg χ (hi.2 ⟨rfl, hx⟩))
+    (.of_forall fun v ↦ nonempty_equiv_localFactor_ofLinearCharacter (ψ := χ'.comp (i v))
+      fun x hx ↦ congrArg χ' (hi.2 ⟨rfl, hx⟩))).trans (eventually_congr (.of_forall fun v ↦ ?_))
   rw [nonempty_equiv_ofLinearCharacter_iff]
-  refine ⟨fun h x hx ↦ ?_, fun h ↦ MonoidHom.ext fun g ↦ h _ (finiteLocalEmbed_eq_iff.1 rfl).2⟩
-  rw [← finiteLocalEmbed_eq_iff.2 ⟨rfl, hx⟩]
+  refine ⟨fun h x hx ↦ ?_, fun h ↦ MonoidHom.ext fun g ↦ h _ (hi.1 rfl).2⟩
+  rw [← hi.2 ⟨rfl, hx⟩]
   exact DFunLike.congr_fun h _
 
 end Character

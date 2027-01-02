@@ -46,8 +46,6 @@ where `w` is the component of the class. This is automatic in characteristic zer
   classes, under the conditions above.
 * `TauCeti.Langlands.LGroup.ConjClass.isSemisimple_map_iff_of_surjective`: under the same conditions
   closed immersions and restriction along `W → W'` detect semisimple classes.
-* `TauCeti.Langlands.LGroup.ConjClass.isSemisimple_congr_iff`: isomorphic actions have the same
-  semisimple classes.
 
 ## References
 
@@ -191,27 +189,6 @@ theorem isSemisimple_map_iff_of_surjective (hφ : Function.Surjective φ.hom) {c
     LGroup.isSemisimple_map_iff_of_surjective h hφ hσ']
 
 end Map
-
-/-- **Isomorphic actions have the same semisimple classes**, if the field `K` is perfect. -/
-@[simp]
-theorem isSemisimple_congr_iff [PerfectField K] {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*}
-    [Group W'] {σ' : W' →* Aut H'} [Finite σ'.range] (e : H ≅ H') (f : W ≃* W')
-    (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (f w)).asIso.hom) {c : ConjClass σ K} :
-    (ConjClass.congr e f h K c).IsSemisimple ↔ c.IsSemisimple := by
-  have hσ : orderOf (σ' (f c.right)) = orderOf (σ c.right) := by
-    rw [← e.conjAut.orderOf_eq]
-    congr 1
-    ext : 2
-    simpa [Iso.conj_apply_asHom] using (Iso.eq_inv_comp e).2 (h c.right).symm
-  have key (hn : (orderOf (σ' (f c.right)) : K) ≠ 0) :
-      (ConjClass.congr e f h K c).IsSemisimple ↔ c.IsSemisimple := by
-    rw [congr_apply]
-    exact isSemisimple_map_iff_of_surjective (f := (f : W →* W')) _ (fun x ↦ ⟨e.hom.hom x,
-      DFunLike.congr_fun (congrArg _root_.CommHopfAlgCat.Hom.hom e.hom_inv_id) x⟩) hn
-  -- Each side implies that the order of the automorphism by which `w` acts is nonzero in `K`.
-  refine ⟨fun hc ↦ (key ?_).1 hc, fun hc ↦ (key ?_).2 hc⟩
-  · simpa using hc.natCast_orderOf_apply_right_ne_zero
-  · simpa [hσ] using hc.natCast_orderOf_apply_right_ne_zero
 
 /-- **Change of coefficients preserves semisimple classes**, if the field `K` is perfect. -/
 theorem IsSemisimple.mapValue [PerfectField K] {L : Type u} [Field L] [Algebra k L]

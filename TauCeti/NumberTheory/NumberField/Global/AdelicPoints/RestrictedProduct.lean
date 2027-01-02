@@ -56,8 +56,7 @@ are the whole groups `G(K_v)`, and the restricted product is the full product `�
   function maps the restricting subgroups into the integers at almost all places.
 * `TauCeti.IntegralModel.SIntegerModel.restrictedProductContinuousMulEquiv`: the isomorphism of
   topological groups `G(𝔸_{K,f}) ≃ₜ* Πʳ v, [G(K_v), B_v]`.
-* `TauCeti.IntegralModel.SIntegerModel.restrictedProductContinuousMulEquiv_symm_mulSingle` and
-  `TauCeti.IntegralModel.SIntegerModel.restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff`:
+* `TauCeti.IntegralModel.SIntegerModel.restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff`:
   the finite adelic points with trivial local components away from one place.
 
 ## References
@@ -288,30 +287,6 @@ theorem finiteLocalProjection_restrictedProductContinuousMulEquiv_symm (hS : S.F
     finiteLocalProjection R K H v ((M.restrictedProductContinuousMulEquiv hS).symm y) = y v := by
   rw [← M.restrictedProductContinuousMulEquiv_apply hS, ContinuousMulEquiv.apply_symm_apply]
 
-/-- The family supported at `v` with value `g` corresponds to the image of `g` under the embedding
-`TauCeti.AdelicPoints.finiteLocalEmbed`. In particular this finite adelic point does not depend on
-the integral model. -/
-@[simp]
-theorem restrictedProductContinuousMulEquiv_symm_mulSingle [DecidableEq (HeightOneSpectrum R)]
-    (hS : S.Finite) (v : HeightOneSpectrum R) (g : LocalPoints R K H v) :
-    (M.restrictedProductContinuousMulEquiv hS).symm (mulSingle M.level v g) =
-      finiteLocalEmbed R K H v g := by
-  rw [ContinuousMulEquiv.symm_apply_eq]
-  ext w : 1
-  rw [restrictedProductContinuousMulEquiv_apply]
-  obtain rfl | hw := eq_or_ne w v
-  · rw [mulSingle_eq_same, finiteLocalProjection_finiteLocalEmbed]
-  · rw [mulSingle_eq_of_ne _ _ hw, finiteLocalProjection_finiteLocalEmbed_of_ne hw]
-
-/-- The embedding of `G(K_v)` in the restricted product corresponds to
-`TauCeti.AdelicPoints.finiteLocalEmbed`. -/
-theorem restrictedProductContinuousMulEquiv_symm_comp_mulSingleMonoidHom
-    [DecidableEq (HeightOneSpectrum R)] (hS : S.Finite) (v : HeightOneSpectrum R) :
-    ((M.restrictedProductContinuousMulEquiv hS).symm :
-      (Πʳ v, [LocalPoints R K H v, M.level v]) →* FiniteAdelicPoints R K H).comp
-        (RestrictedProduct.mulSingleMonoidHom M.level v) = finiteLocalEmbed R K H v :=
-  MonoidHom.ext fun g ↦ M.restrictedProductContinuousMulEquiv_symm_mulSingle hS v g
-
 /-- A finite adelic point corresponds to the family supported at `v` with value `g` exactly when
 its local component at `v` is `g` and its other local components are trivial. -/
 theorem restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
@@ -319,6 +294,14 @@ theorem restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
     {g : LocalPoints R K H v} {x : FiniteAdelicPoints R K H} :
     (M.restrictedProductContinuousMulEquiv hS).symm (mulSingle M.level v g) = x ↔
       finiteLocalProjection R K H v x = g ∧ ∀ w ≠ v, finiteLocalProjection R K H w x = 1 := by
-  rw [restrictedProductContinuousMulEquiv_symm_mulSingle, finiteLocalEmbed_eq_iff]
+  rw [ContinuousMulEquiv.symm_apply_eq]
+  refine ⟨fun h ↦ ⟨?_, fun w hw ↦ ?_⟩, fun ⟨h, h'⟩ ↦ ?_⟩
+  · rw [← M.restrictedProductContinuousMulEquiv_apply hS, ← h, mulSingle_eq_same]
+  · rw [← M.restrictedProductContinuousMulEquiv_apply hS, ← h, mulSingle_eq_of_ne _ _ hw]
+  · ext w : 1
+    rw [restrictedProductContinuousMulEquiv_apply]
+    obtain rfl | hw := eq_or_ne w v
+    · rw [mulSingle_eq_same, h]
+    · rw [mulSingle_eq_of_ne _ _ hw, h' w hw]
 
 end TauCeti.IntegralModel.SIntegerModel

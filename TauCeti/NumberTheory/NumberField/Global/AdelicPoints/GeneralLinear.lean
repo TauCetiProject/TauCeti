@@ -51,8 +51,6 @@ correspond to `∏_v GL_ι(𝒪_v)`.
 * `TauCeti.AdelicPoints.pointsMulEquiv_finiteDiagonal`,
   `TauCeti.AdelicPoints.map_pointsMulEquiv_range_finiteDiagonal`: reading points as matrices
   carries the rational diagonal to the diagonal embedding `GLₙ(K) → GLₙ(𝔸_{K,f})`.
-* `TauCeti.AdelicPoints.pointsMulEquiv_finiteLocalEmbed`: reading points as matrices carries the
-  embedding of the points over `K_v` to that of `GLₙ(K_v)` in `GLₙ(𝔸_{K,f})`.
 * `TauCeti.AdelicPoints.map_snd_onPoints`: for a closed immersion of an affine group into `GLₙ`, the
   finite component of the matrix of an adelic point is the matrix of its finite component.
 * `TauCeti.AdelicPoints.pointsMulEquiv_infiniteProjection`,
@@ -63,6 +61,8 @@ correspond to `∏_v GL_ι(𝒪_v)`.
   components (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`); it sends a rational
   matrix to its entrywise images
   (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_map_algebraMap`).
+* `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_ofAdicCompletionGL`: a
+  matrix at a single place corresponds to the family supported there.
 * `IsDedekindDomain.FiniteAdeleRing.unitsContinuousMulEquiv_det_apply`: the determinant is computed
   place by place, so for matrices of size one the isomorphism is that of the finite ideles.
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_mem_integralSubgroup_iff`:
@@ -278,21 +278,6 @@ theorem pointsMulEquiv_finiteDiagonal
         (GeneralLinear.pointsMulEquiv n g) := by
   rw [finiteDiagonal_def, GeneralLinear.pointsMulEquiv_mapValue, Algebra.toRingHom_ofId]
 
-/-- The matrix of the image of `g ∈ GLₙ(K_v)` in the finite adelic points is the matrix over
-`𝔸_{K,f}` with component the matrix of `g` at `v` and component `1` at every other place. -/
-theorem pointsMulEquiv_finiteLocalEmbed (v : HeightOneSpectrum R)
-    (g : LocalPoints R K (GeneralLinear.coordinateHopfAlgebra K n) v) :
-    GeneralLinear.pointsMulEquiv n (finiteLocalEmbed R K _ v g) =
-      FiniteAdeleRing.ofAdicCompletionGL K v (GeneralLinear.pointsMulEquiv n g) := by
-  rw [← MulEquiv.eq_symm_apply, finiteLocalEmbed_eq_iff]
-  refine ⟨(GeneralLinear.pointsMulEquiv n).injective ?_, fun w hw ↦
-    (GeneralLinear.pointsMulEquiv n).injective ?_⟩
-  · rw [finiteLocalProjection_def, GeneralLinear.pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
-    exact FiniteAdeleRing.map_proj_ofAdicCompletionGL_self v _
-  · rw [finiteLocalProjection_def, GeneralLinear.pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply,
-      map_one]
-    exact FiniteAdeleRing.map_proj_ofAdicCompletionGL_of_ne hw _
-
 /-- The matrix of the infinite component of an adelic point `x` of `GLₙ` is the infinite component
 of the matrix of `x`. -/
 theorem pointsMulEquiv_infiniteProjection
@@ -409,6 +394,20 @@ theorem generalLinearGroupContinuousMulEquiv_map_algebraMap (γ : GL ι K)
         (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ) v =
       Matrix.GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) γ := by
   simp
+
+/-- A matrix over `K_v`, extended by `1` at all other places, corresponds to the family supported at
+`v`. -/
+@[simp]
+theorem generalLinearGroupContinuousMulEquiv_ofAdicCompletionGL
+    [DecidableEq (HeightOneSpectrum R)] (v : HeightOneSpectrum R)
+    (g : GL ι (v.adicCompletion K)) :
+    generalLinearGroupContinuousMulEquiv R K ι (ofAdicCompletionGL K v g) =
+      mulSingle _ v g := by
+  ext w : 1
+  rw [generalLinearGroupContinuousMulEquiv_apply]
+  obtain rfl | hw := eq_or_ne w v
+  · rw [map_proj_ofAdicCompletionGL_self, mulSingle_eq_same]
+  · rw [map_proj_ofAdicCompletionGL_of_ne hw, mulSingle_eq_of_ne _ _ hw]
 
 /-- **Determinants are computed place by place.** The component at `v` of the finite idele `det g`,
 for `g ∈ GL_ι(𝔸_{K,f})`, is the determinant of the local component `g_v ∈ GL_ι(K_v)`. When `ι` has

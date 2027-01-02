@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Inv
-import TauCeti.GroupTheory.DoubleCoset.Normalizer
 
 /-!
 # Double coset indicators and powers in the Hecke function algebra
@@ -53,8 +52,6 @@ reflection once the finite index and square inclusion are known.
 * `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset`,
   `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset`: the support of `1_{K g K}` is
   contained in `K g K`, and equals `K g K` when `A` is nontrivial.
-* `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_mul_inv_of_mem_normalizer`:
-  if `g` normalizes `K`, then `1_{K g K}` is invertible with inverse `1_{K g⁻¹ K}`.
 * `Subgroup.HeckeFunctionAlgebra.sq_indicatorDoubleCoset`: for a double coset
   `D = K g K` with `D² ⊆ K ∪ D`, the indicator satisfies
   `T² = (q - 1) • T + q • 1`, where `q` is the finite number of left cosets in `D`.
@@ -183,20 +180,6 @@ theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
   have hmem : b c * k ∈ doubleCoset g (K : Set G) K :=
     (mul_mem_doubleCoset_iff_right hk).mpr (hb.mem_doubleCoset c)
   simp [coe_indicatorDoubleCoset, hbk, hmem, mul_assoc, f.isHeckeFunction.mul_left _ (K.inv_mem hk)]
-
-/-- If `g` normalizes `K`, then the indicator of `K g K` is invertible in the algebra of Hecke
-functions, with inverse the indicator of `K g⁻¹ K`. -/
-theorem indicatorDoubleCoset_mul_inv_of_mem_normalizer {g : G}
-    (hg : g ∈ Subgroup.normalizer (K : Set G)) [(ConjAct.toConjAct g • K).IsFiniteRelIndex K]
-    [(ConjAct.toConjAct g⁻¹ • K).IsFiniteRelIndex K] :
-    indicatorDoubleCoset K A g * indicatorDoubleCoset K A g⁻¹ = 1 := by
-  ext x
-  rw [indicatorDoubleCoset_mul_apply_of_isCosetSystem
-    (by simpa using (isCosetSystem_one K).mul_left_of_mem_normalizer hg), finsum_unique]
-  have h : g⁻¹ * x ∈ doubleCoset g⁻¹ (K : Set G) K ↔ x ∈ K := by
-    rw [doubleCoset_eq_rightCoset_of_mem_normalizer (inv_mem hg), mem_rightCoset_iff, inv_inv]
-    exact (Subgroup.mem_normalizer_iff''.1 hg x).symm
-  by_cases hx : x ∈ K <;> simp [coe_indicatorDoubleCoset, h, hx]
 
 /-- For a finite coset system of `D = K g K`, assume `D` is disjoint from `K` and
 `D² ⊆ K ∪ D`. At any `x ∈ D`, the sum of the indicator on the inverse translates of `x`

@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.RepresentationTheory.HeckeOperator.Pullback
 
 /-!
 # Testing a character of the spherical Hecke algebra
@@ -26,8 +25,6 @@ a family of intertwining maps `π → σ` that separates the vectors of `π`, if
 vectors (`Representation.HasSphericalCharacter.of_forall_intertwiningMap`). In particular it passes
 to every subrepresentation with nonzero fixed vectors
 (`Representation.HasSphericalCharacter.of_injective`).
-An isomorphism of groups transports spherical characters
-(`Representation.hasSphericalCharacter_comp_mulEquiv_iff`).
 The character determines the matrix coefficients of the fixed vectors up to the index of a double
 coset (`Representation.HasSphericalCharacter.relIndex_smul_map_apply`).
 
@@ -133,29 +130,6 @@ theorem HasSphericalCharacter.map (h : π.HasSphericalCharacter K χ)
 theorem Equiv.hasSphericalCharacter_iff (e : π.Equiv σ) :
     π.HasSphericalCharacter K χ ↔ σ.HasSphericalCharacter K χ :=
   ⟨fun h ↦ h.map e, fun h ↦ h.map e.symm⟩
-
-/-- **Spherical characters under an isomorphism of groups.** For `e : G' ≃* G`, the Hecke algebra of
-`(G', e⁻¹(K))` acts on the fixed vectors of `π ∘ e` through `χ` exactly when the Hecke algebra of
-`(G, K)` acts on those of `π` through the corresponding character. -/
-theorem hasSphericalCharacter_comp_mulEquiv_iff {G' : Type*} [Group G'] (e : G' ≃* G)
-    {χ : (K.comap (e : G' →* G)).HeckeFunctionAlgebra A →ₐ[A] A} :
-    HasSphericalCharacter (K.comap (e : G' →* G)) (π.comp (e : G' →* G)) χ ↔
-      π.HasSphericalCharacter K (χ.comp (comapEquiv e).toAlgHom) := by
-  have hw : weightSpace ((π.comp (e : G' →* G)).comp (K.comap (e : G' →* G)).subtype) 1 =
-      weightSpace (π.comp K.subtype) 1 := by
-    ext v
-    simp only [mem_weightSpace_comp_subgroup_subtype_one_iff]
-    exact e.forall_congr (by simp)
-  rw [hasSphericalCharacter_iff, hasSphericalCharacter_iff, hw]
-  refine and_congr_right fun _ ↦ (EquivLike.surjective (comapEquiv e)).forall.trans <|
-    forall_congr' fun f ↦ forall₂_congr fun v hv ↦ ?_
-  have h : heckeOperator (π.comp (e : G' →* G)) (K.comap (e : G' →* G)) (f ∘ e) v =
-      π.heckeOperator K f v := heckeOperator_comp_apply (e : G' →* G)
-    (QuotientGroup.mk_surjective.comp e.surjective) (fun g _ ↦ f.isHeckeFunction.mul_right g) hv
-  rw [heckeOperator_apply_eq_heckeOp _ (f.isHeckeFunction.comp_mulEquiv e).finite_support,
-    heckeOperator_apply_eq_heckeOp _ f.isHeckeFunction.finite_support] at h
-  rw [coe_comapEquiv, ← h]
-  simp
 
 variable (π K χ)
 
