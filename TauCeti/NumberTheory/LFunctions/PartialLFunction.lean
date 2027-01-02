@@ -69,6 +69,8 @@ system supplies this family after applying `ι` to its Frobenius polynomials.
   polynomials `Q_v` with `v ∉ S`.
 * `TauCeti.LFunctions.partialLFunction_C_mul_comp_C_mul_X`: dividing the roots of every `Q_v`
   by `q_v ^ k` shifts the partial L-function by `k`.
+* `TauCeti.LFunctions.partialLFunction_prod_X_sub_C`: for `Q_v = ∏_j (X - α v j)` the partial
+  L-function is `∏_{v ∉ S} ∏_j (1 - α v j q_v ^ (-s))⁻¹`.
 * `TauCeti.LFunctions.partialLFunction_one_X_sub_C`: in rank one, `Q_v = X - a_v` gives
   `TauCeti.primeEulerProduct` of the coefficients `a_v`, set to zero on `S`; for a completely
   multiplicative `χ` with `|χ| ≤ 1` and `a_v = χ(v)`, `S = ∅`, this is the Dirichlet series
@@ -142,6 +144,23 @@ theorem partialLFunction_C_mul_comp_C_mul_X (n : ℕ) (Q : HeightOneSpectrum (�
   simp only [eval_mul, eval_C, eval_comp, eval_X, cpow_add _ _ v.val.natCast_absNorm_ne_zero,
     div_mul_eq_div_div_swap, div_inv_eq_mul]
   ring
+
+/-! ### Polynomials with given roots -/
+
+/-- For the monic polynomials `Q_v = ∏_j (X - α v j)` with roots `α v j`, the partial L-function is
+the Euler product `∏_{v ∉ S} ∏_j (1 - α v j q_v ^ (-s))⁻¹`. This holds for every `s`, with no
+convergence hypothesis. -/
+theorem partialLFunction_prod_X_sub_C {ι : Type*} [Fintype ι]
+    (α : HeightOneSpectrum (𝓞 F) → ι → ℂ) (S : Set (HeightOneSpectrum (𝓞 F))) (s : ℂ) :
+    partialLFunction (Fintype.card ι) (fun v ↦ ∏ j, (X - C (α v j))) S s =
+      ∏' v : ↥Sᶜ, (∏ j, (1 - α v j * (Ideal.absNorm v.val.asIdeal : ℂ) ^ (-s)))⁻¹ := by
+  rw [partialLFunction_def]
+  refine tprod_congr fun v ↦ ?_
+  have hq := v.val.natCast_absNorm_cpow_ne_zero s
+  rw [eval_prod, ← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_div_distrib,
+    ← Finset.prod_inv_distrib]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  rw [eval_sub, eval_X, eval_C, cpow_neg, ← div_eq_mul_inv, one_sub_div hq, inv_div]
 
 /-! ### Rank one -/
 
