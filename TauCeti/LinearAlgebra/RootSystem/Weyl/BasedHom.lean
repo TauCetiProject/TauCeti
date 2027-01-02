@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
-import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 
 /-!
@@ -73,31 +72,11 @@ private theorem existsUnique_weylGroup_indexEquiv_mem_support :
     ∃! w : Q.weylGroup, ∀ i ∈ b.support,
       ((w : Q.Aut).toHom.comp f).indexEquiv i ∈ c.support := by
   classical
-  cases nonempty_fintype ι₂
   have := b.isCrystallographic
   have := c.isCrystallographic
   have := c.isReduced
   have : Finite ι := .of_equiv _ f.indexEquiv.symm
-  have he := f.pairingIn_indexEquiv ℤ
-  have he' (i j : ι) : Q.flip.pairingIn ℤ (f.indexEquiv i) (f.indexEquiv j) =
-      P.flip.pairingIn ℤ i j := by
-    rw [pairingIn_flip, pairingIn_flip, he]
-  -- The coweight map carries the coroots of the image of `b` to the simple coroots of `b`.
-  have hcoroot : LinearIndepOn R Q.coroot (f.indexEquiv '' b.support) := by
-    rw [← linearIndepOn_equiv]
-    exact .of_comp f.coweightMap (by
-      simpa [Function.comp_def, coroot_coweightMap_apply] using b.linearIndepOn_coroot)
-  -- The image of `b`. Here `RootPairing.Base.mapOfPairingIn` only applies for `R = ℤ`.
-  let b' : Q.Base :=
-    { support := b.support.map f.indexEquiv.toEmbedding
-      linearIndepOn_root := by simpa using Q.linearIndepOn_coroot_iff.mp hcoroot
-      linearIndepOn_coroot := by simpa using hcoroot
-      root_mem_or_neg_mem := by
-        simpa using
-          (root_mem_or_neg_mem_closure_iff_of_pairingIn _ he).mpr b.root_mem_or_neg_mem
-      coroot_mem_or_neg_mem := by
-        simpa using
-          (root_mem_or_neg_mem_closure_iff_of_pairingIn _ he').mpr b.coroot_mem_or_neg_mem }
+  let b' : Q.Base := b.mapOfPairingIn f.indexEquiv (f.pairingIn_indexEquiv ℤ)
   have h (w : Q.weylGroup) : b'.map (w : Q.Aut) = c ↔
       ∀ i ∈ b.support, ((w : Q.Aut).toHom.comp f).indexEquiv i ∈ c.support := by
     refine ⟨fun h i hi ↦ ?_, fun h ↦ Base.ext ?_⟩
