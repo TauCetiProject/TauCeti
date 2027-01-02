@@ -7,6 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.Stability
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -27,6 +30,10 @@ injective in the first variable, and embed `R` in a domain `K`. Then linearly in
 `v i` of the first module give functions `w ↦ L (v i) w` which are linearly independent over `K`
 (`LinearIndependent.algebraMap_pairing`). The modules need not be finitely generated.
 
+If `K` is a field, no pairing is needed: for linearly independent elements `v i` of any `R`-module
+`V`, the evaluations `f ↦ f (v i)` are linearly independent functionals on the space of `R`-linear
+maps `V → K` (`LinearIndependent.applyₗ'`).
+
 ## Provenance
 
 `TauCeti.det_eval_eq_zero_iff_not_linearIndependent` adapts
@@ -43,7 +50,8 @@ minors, applied to the matrix of values of the functions.
 
 public section
 
-open Matrix Function
+open Matrix Function Module
+open scoped TensorProduct
 
 /-- Functions `v j : X → k` to a domain, indexed by the finite type `n`, are linearly dependent if
 and only if, for every family of points `x : n → X`, the determinant of the square evaluation
@@ -95,3 +103,21 @@ theorem LinearIndependent.algebraMap_pairing {R K κ V W : Type*} [CommRing R] [
   refine h.map_of_ker_le (f := .id R) (f' := algebraMap R K) ?_
   rw [(RingHom.injective_iff_ker_eq_bot _).mp (FaithfulSMul.algebraMap_injective R K)]
   exact bot_le
+
+/-- **Evaluations at independent elements are independent, over a field containing the ring.** Let
+`V` be a module over `R`, and let `K` be a field which is a faithful `R`-algebra. If the elements
+`v i` of `V` are linearly independent over `R`, then the evaluations `f ↦ f (v i)` on the space of
+`R`-linear maps `V → K` are linearly independent over `K`. -/
+theorem LinearIndependent.applyₗ' {R K κ V : Type*} [CommRing R] [Field K] [Algebra R K]
+    [FaithfulSMul R K] [AddCommMonoid V] [Module R V] {v : κ → V} (hv : LinearIndependent R v) :
+    LinearIndependent K fun i ↦ (LinearMap.applyₗ' K (v i) : (V →ₗ[R] K) →ₗ[K] K) := by
+  have := IsDomain.of_faithfulSMul R K
+  let _ : Algebra (FractionRing R) K := FractionRing.liftAlgebra R K
+  have := FractionRing.isScalarTower_liftAlgebra R K
+  have : Module.Flat R K := .trans R (FractionRing R) K
+  -- The evaluations come from the vectors `1 ⊗ v i` of `K ⊗[R] V` and its double dual.
+  refine .of_comp (LinearMap.liftBaseChangeEquiv K).symm.toLinearMap.dualMap ?_
+  convert (Module.Flat.linearIndependent_one_tmul (S := K) hv).map' (Dual.eval K (K ⊗[R] V))
+    (eval_ker K _) using 1
+  ext i f
+  simp

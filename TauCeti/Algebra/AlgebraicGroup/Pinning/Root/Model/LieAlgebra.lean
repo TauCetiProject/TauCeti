@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 public import TauCeti.Algebra.Lie.KacMoody.Pinning
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Root.Datum
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
+import TauCeti.Algebra.AlgebraicGroup.Pinning.SimpleRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Coroot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.Module.Equiv.Basic
@@ -186,33 +187,21 @@ theorem exists_isPinning :
       rw [M.lie_torusVector v (M.simpleRootVector_mem i),
         RootPairing.Base.cartanRealization_root_apply]) hneg (fun i ↦ (t i).lie_e_f)
     fun i j hij ↦ ?_, M.torusVector_injective, ?_⟩
-  · -- The difference of two simple roots is neither zero nor a root.
-    have hmem := Derivation.lie_mem_adjointWeightSpace_ofAdd (A := ULift.{u} (Fin r) →₀ ℤ)
-      (γ := M.characterEquiv (P.root i - P.root j)) (by rw [map_sub, sub_eq_add_neg])
-      (M.simpleRootVector_mem i) (hF j)
-    rwa [Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights ?_ ?_,
-      Submodule.mem_bot] at hmem
-    · rw [ne_eq, ofAdd_eq_one, EmbeddingLike.map_eq_zero_iff, sub_eq_zero,
-        P.root.injective.eq_iff, ← Subtype.ext_iff]
-      exact hij
-    · rw [M.mem_nontrivialAdjointWeights_iff]
-      rintro ⟨l, hl⟩
-      exact b.sub_notMem_range_root i.property j.property
-        ⟨l, M.characterEquiv.injective (Multiplicative.ofAdd.injective hl)⟩
-  · refine p.torus.eq_top_of_adjointWeightSpace_le hH p.isBorel p.borel_le_torus
+  · have hne := (M.characterEquiv.injective.comp P.root.injective).ne (Subtype.coe_injective.ne hij)
+    exact (Submodule.mem_bot k).mp <| (((M.isSimpleRoot_root_iff i).mpr
+      i.property).adjointWeightSpace_sub_eq_bot hH p.isBorel p.borel_le_torus
+        ((M.isSimpleRoot_root_iff j).mpr j.property) hne).le <|
+          Derivation.lie_mem_adjointWeightSpace_ofAdd (A := ULift.{u} (Fin r) →₀ ℤ)
+            (sub_eq_add_neg _ _).symm (M.simpleRootVector_mem i) (hF j)
+  · refine p.torus.lieSpan_eq_top_of_isSimpleRoot hH p.isBorel p.borel_le_torus
       (fun x hx ↦ ?_) fun α hα ↦ ?_
-    · rw [p.torus.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH,
+    · rw [SetLike.mem_coe, p.torus.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH,
         ← M.range_torusVector] at hx
-      exact LieSubalgebra.subset_lieSpan (.inl (.inl hx))
+      exact .inl (.inl hx)
     · obtain ⟨i, hi, rfl⟩ := (M.isSimpleRoot_iff α).mp hα
-      have hα₀ := hα.isPositiveRoot.ne_zero
-      constructor <;> intro x hx
-      · obtain ⟨c, rfl⟩ := p.torus.exists_smul_eq_of_mem_adjointWeightSpace hH hα₀
-          (M.simpleRootVector_mem ⟨i, hi⟩) (M.simpleRootVector_ne_zero ⟨i, hi⟩) hx
-        exact LieSubalgebra.smul_mem _ c (LieSubalgebra.subset_lieSpan (.inl (.inr ⟨_, rfl⟩)))
-      · obtain ⟨c, rfl⟩ := p.torus.exists_smul_eq_of_mem_adjointWeightSpace hH
-          (neg_ne_zero.mpr hα₀) (hF ⟨i, hi⟩) (t ⟨i, hi⟩).f_ne_zero hx
-        exact LieSubalgebra.smul_mem _ c (LieSubalgebra.subset_lieSpan (.inr ⟨_, rfl⟩))
+      exact ⟨⟨_, .inl (.inr ⟨⟨i, hi⟩, rfl⟩), M.simpleRootVector_mem ⟨i, hi⟩,
+        M.simpleRootVector_ne_zero ⟨i, hi⟩⟩, _, .inr ⟨⟨i, hi⟩, rfl⟩, hF ⟨i, hi⟩,
+          (t ⟨i, hi⟩).f_ne_zero⟩
 
 end Pinning
 

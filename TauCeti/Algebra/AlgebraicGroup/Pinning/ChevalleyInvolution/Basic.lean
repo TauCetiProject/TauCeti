@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 import TauCeti.Algebra.Lie.Sl2.BaseChange
@@ -51,9 +52,10 @@ Automorphisms of `G` are written on the coordinate Hopf algebra, as in `TauCeti.
   pinned groups intertwine the Chevalley involutions, and pinned automorphisms commute with the
   Chevalley involution.
 * `TauCeti.Pinning.IsChevalleyInvolution.comapOfIso`,
-  `TauCeti.Pinning.IsChevalleyInvolution.reindex` and
-  `TauCeti.Pinning.IsChevalleyInvolution.baseChange`: transport along isomorphisms,
-  reparametrization of the torus and base change.
+  `TauCeti.Pinning.IsChevalleyInvolution.reindex`,
+  `TauCeti.Pinning.IsChevalleyInvolution.baseChange` and
+  `TauCeti.Pinning.IsChevalleyInvolution.baseChange_of_faithfullyFlat`: transport along
+  isomorphisms, reparametrization of the torus and base change.
 * `TauCeti.Pinning.IsChevalleyInvolution.mapDomain_torus` and
   `TauCeti.Pinning.IsChevalleyInvolution.dualCotangentMap_tangentVector`: a Chevalley involution
   inverts the points of the torus and is `-1` on its Lie algebra.
@@ -220,11 +222,13 @@ theorem reindex (hθ : P.IsChevalleyInvolution θ)
     rw [reindex_rootVector]
     exact hθ.exists_isSl2Triple _
 
-/-- **Base change of a Chevalley involution** to a ring with connected spectrum in which `2 ≠ 0`.
-For the adjoint group `PGL₂` in characteristic two the coroot vector vanishes, so the root vectors
-do not belong to an `sl₂`-triple. -/
-theorem baseChange (hθ : P.IsChevalleyInvolution θ) (S : Type u) [CommRing S] [Algebra R S]
-    [ConnectedSpace (PrimeSpectrum S)] [NeZero (2 : S)] :
+/-- Base change of a Chevalley involution to a ring over which the semisimple elements of the
+`sl₂`-triples of the simple root vectors do not vanish. -/
+private theorem baseChange_of_tmul_ne_zero (hθ : P.IsChevalleyInvolution θ) (S : Type u)
+    [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
+    (hS : ∀ {h y : Dual R (Bialgebra.CotangentSpace R H)}
+      (β : {β // P.torus.IsSimpleRoot P.borel β}), IsSl2Triple h (P.rootVector β) y →
+        (1 : S) ⊗ₜ[R] h ≠ 0) :
     (P.baseChange S).IsChevalleyInvolution
       ((_root_.TauCeti.CommHopfAlgCat.baseChangeFunctor (K := S)).mapIso θ) where
   comapOfIso_torus := by
@@ -244,18 +248,40 @@ theorem baseChange (hθ : P.IsChevalleyInvolution θ) (S : Type u) [CommRing S] 
       rw [hx, Functor.mapIso_hom, _root_.TauCeti.CommHopfAlgCat.baseChangeFunctor_map,
         _root_.TauCeti.CommHopfAlgCat.hom_baseChangeMap,
         Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul]
-    have he : ⁅Derivation.cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ h),
-        (P.baseChange S).rootVector α⁆ = 2 • (P.baseChange S).rootVector α := by
-      rw [hx, Derivation.lie_cotangentDualBaseChangeEquiv_tmul, t.lie_h_e_nsmul, mul_one,
-        tmul_smul, map_nsmul]
-    have hh : (1 : S) ⊗ₜ[R] h ≠ 0 := fun h0 ↦ by
-      rw [h0, map_zero, zero_lie, ← ofNat_smul_eq_nsmul S] at he
-      exact two_ne_zero ((P.baseChange S).smul_rootVector_injective α
-        (he.symm.trans (zero_smul ..).symm))
-    have t' := (t.baseChange hh).mapLieEquiv (Derivation.cotangentDualBaseChangeLieEquiv R S H)
+    have t' := (t.baseChange (hS β t)).mapLieEquiv
+      (Derivation.cotangentDualBaseChangeLieEquiv R S H)
     simp only [Derivation.cotangentDualBaseChangeLieEquiv_apply, tmul_neg, map_neg] at t'
     rw [hy, hx]
     exact ⟨_, t'⟩
+
+/-- **Base change of a Chevalley involution** to a ring with connected spectrum in which `2 ≠ 0`.
+For the adjoint group `PGL₂` in characteristic two the coroot vector vanishes, so the root vectors
+do not belong to an `sl₂`-triple. For a faithfully flat base change see
+`TauCeti.Pinning.IsChevalleyInvolution.baseChange_of_faithfullyFlat`. -/
+theorem baseChange (hθ : P.IsChevalleyInvolution θ) (S : Type u) [CommRing S] [Algebra R S]
+    [ConnectedSpace (PrimeSpectrum S)] [NeZero (2 : S)] :
+    (P.baseChange S).IsChevalleyInvolution
+      ((_root_.TauCeti.CommHopfAlgCat.baseChangeFunctor (K := S)).mapIso θ) :=
+  hθ.baseChange_of_tmul_ne_zero S fun {h _} β t h0 ↦ by
+    let α : {α // (P.baseChange S).torus.IsSimpleRoot (P.baseChange S).borel α} :=
+      ⟨β.val, (P.isSimpleRoot_baseChange_iff S _).mpr β.property⟩
+    have he : ⁅Derivation.cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ h),
+        (P.baseChange S).rootVector α⁆ = 2 • (P.baseChange S).rootVector α := by
+      rw [P.baseChange_rootVector S α, Derivation.lie_cotangentDualBaseChangeEquiv_tmul,
+        t.lie_h_e_nsmul, mul_one, tmul_smul, map_nsmul]
+    rw [h0, map_zero, zero_lie, ← ofNat_smul_eq_nsmul S] at he
+    exact two_ne_zero ((P.baseChange S).smul_rootVector_injective α
+      (he.symm.trans (zero_smul ..).symm))
+
+/-- **Faithfully flat base change of a Chevalley involution**, to a ring with connected spectrum, in
+every characteristic. -/
+theorem baseChange_of_faithfullyFlat (hθ : P.IsChevalleyInvolution θ) (S : Type u) [CommRing S]
+    [Algebra R S] [Module.FaithfullyFlat R S] [ConnectedSpace (PrimeSpectrum S)] :
+    (P.baseChange S).IsChevalleyInvolution
+      ((_root_.TauCeti.CommHopfAlgCat.baseChangeFunctor (K := S)).mapIso θ) :=
+  hθ.baseChange_of_tmul_ne_zero S fun _ t ↦
+    (map_ne_zero_iff (TensorProduct.mk R S _ 1)
+      (Module.FaithfullyFlat.tensorProduct_mk_injective _)).mpr t.h_ne_zero
 
 /-- **A Chevalley involution inverts the torus**, on points with values in any algebra over the base
 ring. So the anti-automorphism `g ↦ θ(g)⁻¹` fixes the torus. -/

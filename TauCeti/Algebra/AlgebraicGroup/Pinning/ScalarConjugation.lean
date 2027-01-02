@@ -39,6 +39,7 @@ is a pinning whose simple root vectors are permuted by every `σ`; see
   the positive and the simple roots of a stable torus and a stable subgroup.
 * `TauCeti.Pinning.scalarConj`: the conjugate of a pinning, with root vectors
   `TauCeti.Pinning.scalarConj_rootVector`.
+* `TauCeti.Pinning.scalarConj_eq_comapOfIso_baseChange`: the conjugate is a base change along `σ`.
 * `TauCeti.Pinning.scalarConj_one`, `TauCeti.Pinning.scalarConj_mul`: the action laws.
 * `TauCeti.Pinning.scalarConj_baseChange`: a pinning defined over `k` is fixed.
 * `TauCeti.Pinning.scalarConj_reindex`, `TauCeti.Pinning.scalarConj_comapOfIso`: compatibility with
@@ -201,19 +202,6 @@ private noncomputable def baseChangeAlong
     Pinning M (CommHopfAlgCat.baseChange (K := M) H) r :=
   (P.baseChange M).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k M H).symm
 
-private theorem baseChangeAlong_torus (P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r) :
-    (P.baseChangeAlong k M).torus =
-      (P.torus.baseChange M).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k M H).symm := by
-  rw [baseChangeAlong, comapOfIso_torus, baseChange_torus]
-
-private theorem baseChangeAlong_borel
-    (P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r) (e : L ≃ₐ[k] M)
-    (he : ∀ x, algebraMap L M x = e x) :
-    (P.baseChangeAlong k M).borel = CommHopfAlgCat.mapBaseChangeHopfIdeal e P.borel := by
-  rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso e he,
-    baseChangeAlong, comapOfIso_borel, baseChange_borel]
-  simp only [Iso.symm_hom]
-
 private theorem baseChangeAlong_rootVector
     (P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r) (f : L →ₐ[k] M)
     (hf : ∀ x, algebraMap L M x = f x) (α)
@@ -242,11 +230,13 @@ noncomputable def scalarConj : Pinning L (CommHopfAlgCat.baseChange (K := L) H) 
   haveI := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
   P.baseChangeAlong k L
 
-/-- The conjugate pinning is the base change of `P` along the algebra structure `σ : L → L`. -/
-private theorem scalarConj_eq_baseChangeAlong :
+/-- **The conjugate pinning as a base change.** The conjugate of `P` by `σ` is the base change of
+`P` along the algebra structure `σ : L → L`, transported to `L ⊗[k] H` by the tower isomorphism. -/
+theorem scalarConj_eq_comapOfIso_baseChange :
     letI : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
     haveI := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
-    P.scalarConj σ = P.baseChangeAlong k L :=
+    P.scalarConj σ =
+      (P.baseChange L).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k L H).symm :=
   (rfl)
 
 /-- The torus of the conjugate pinning is the conjugate torus. -/
@@ -254,7 +244,7 @@ private theorem scalarConj_eq_baseChangeAlong :
 theorem scalarConj_torus : (P.scalarConj σ).torus = P.torus.scalarConj σ := by
   let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
-  rw [scalarConj_eq_baseChangeAlong, baseChangeAlong_torus,
+  rw [scalarConj_eq_comapOfIso_baseChange, comapOfIso_torus, baseChange_torus,
     SplitMaximalTorus.scalarConj_eq_comapOfIso_baseChange]
 
 /-- The Borel subgroup of the conjugate pinning is the conjugate Borel subgroup. -/
@@ -263,8 +253,10 @@ theorem scalarConj_borel :
     (P.scalarConj σ).borel = CommHopfAlgCat.mapBaseChangeHopfIdeal σ P.borel := by
   let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
-  rw [scalarConj_eq_baseChangeAlong]
-  exact P.baseChangeAlong_borel (M := L) σ (σ : L →ₐ[k] L).algebraMap_toAlgebra_apply
+  rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso σ
+    (σ : L →ₐ[k] L).algebraMap_toAlgebra_apply, scalarConj_eq_comapOfIso_baseChange,
+    comapOfIso_borel, baseChange_borel]
+  simp only [Iso.symm_hom]
 
 /-- The simple roots of the conjugate pinning have the same coordinates as those of the pinning.
 The attribute is `simp↓` so that `simp` applies it before it rewrites the torus and the Borel
@@ -285,8 +277,8 @@ theorem scalarConj_rootVector (α : {α // (P.scalarConj σ).torus.IsSimpleRoot
   let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
   rw [← ScalarAut.tensorProductMap_eq_smul]
-  -- The type of `α` mentions `P.scalarConj σ`, so `scalarConj_eq_baseChangeAlong` cannot be used to
-  -- rewrite the goal: `exact` unfolds `scalarConj` to `baseChangeAlong`.
+  -- The type of `α` mentions `P.scalarConj σ`, so the goal cannot be rewritten with
+  -- `scalarConj_eq_comapOfIso_baseChange`: `exact` unfolds `scalarConj` to `baseChangeAlong`.
   exact P.baseChangeAlong_rootVector (M := L) (σ : L →ₐ[k] L)
     (σ : L →ₐ[k] L).algebraMap_toAlgebra_apply _ _ _ _ (LinearEquiv.apply_symm_apply _ _)
 
@@ -327,7 +319,7 @@ theorem scalarConj_baseChange [ConnectedSpace (PrimeSpectrum k)] (P : Pinning k 
     (P.baseChange L).scalarConj σ = P.baseChange L := by
   let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
-  rw [scalarConj_eq_baseChangeAlong, baseChangeAlong, baseChange_baseChange, comapOfIso_comapOfIso,
+  rw [scalarConj_eq_comapOfIso_baseChange, baseChange_baseChange, comapOfIso_comapOfIso,
     Iso.symm_self_id, comapOfIso_refl]
 
 /-- Conjugation commutes with reindexing. -/
@@ -335,8 +327,8 @@ theorem scalarConj_reindex (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} 
     (P.reindex φ).scalarConj σ = (P.scalarConj σ).reindex φ := by
   let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
-  rw [scalarConj_eq_baseChangeAlong, scalarConj_eq_baseChangeAlong, baseChangeAlong,
-    baseChangeAlong, baseChange_reindex, comapOfIso_reindex]
+  rw [scalarConj_eq_comapOfIso_baseChange, scalarConj_eq_comapOfIso_baseChange, baseChange_reindex,
+    comapOfIso_reindex]
 
 /-- Conjugation is compatible with transport along isomorphisms, which are conjugated too. -/
 theorem scalarConj_comapOfIso {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
@@ -346,8 +338,8 @@ theorem scalarConj_comapOfIso {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k 
       (P.scalarConj σ).comapOfIso (CommHopfAlgCat.scalarConjIso σ e) := by
   let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
-  rw [scalarConj_eq_baseChangeAlong, scalarConj_eq_baseChangeAlong, baseChangeAlong,
-    baseChangeAlong, baseChange_comapOfIso, comapOfIso_comapOfIso, comapOfIso_comapOfIso,
+  rw [scalarConj_eq_comapOfIso_baseChange, scalarConj_eq_comapOfIso_baseChange,
+    baseChange_comapOfIso, comapOfIso_comapOfIso, comapOfIso_comapOfIso,
     CommHopfAlgCat.baseChangeTowerIso_symm_trans_mapIso]
 
 section ScalarConjEqReindex
