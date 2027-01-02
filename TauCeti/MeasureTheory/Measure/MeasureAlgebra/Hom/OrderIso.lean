@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.FiniteMeasuredSets
-public import TauCeti.MeasureTheory.Measure.MeasureAlgebraHom
+public import TauCeti.MeasureTheory.Measure.MeasureAlgebra.Hom
 
 /-!
 # Representatives of isometric order isomorphisms of measure algebras

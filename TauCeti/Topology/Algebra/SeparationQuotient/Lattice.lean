@@ -16,9 +16,9 @@ quotient `SeparationQuotient X`, and the quotient map `SeparationQuotient.mk` pr
 (`SeparationQuotient.mk_sup`, `SeparationQuotient.mk_inf`). For a topological lattice `X` the
 quotient is again a topological lattice (`SeparationQuotient.instLattice`,
 `SeparationQuotient.instTopologicalLattice`), and `SeparationQuotient.mk` is monotone
-(`SeparationQuotient.monotone_mk`). A bottom element descends as its class
-(`SeparationQuotient.mk_bot`), and is the least element of the quotient when it is the least
-element of `X`.
+(`SeparationQuotient.monotone_mk`). Bottom and top elements descend as their classes
+(`SeparationQuotient.mk_bot`, `SeparationQuotient.mk_top`), and are the least and the greatest
+element of the quotient when they are so in `X`.
 
 These are the order-theoretic analogues of the algebraic operations that Mathlib transfers to
 `SeparationQuotient`, such as `SeparationQuotient.instMul` for `ContinuousMul`. A typical example is
@@ -46,6 +46,10 @@ instance instMin [Min X] [ContinuousInf X] : Min (SeparationQuotient X) where
 instance instBot [Bot X] : Bot (SeparationQuotient X) where
   bot := mk ⊥
 
+/-- The class of a top element is a top element of the separation quotient. -/
+instance instTop [Top X] : Top (SeparationQuotient X) where
+  top := mk ⊤
+
 @[simp]
 theorem mk_sup [Max X] [ContinuousSup X] (a b : X) :
     (mk (a ⊔ b) : SeparationQuotient X) = mk a ⊔ mk b :=
@@ -58,6 +62,10 @@ theorem mk_inf [Min X] [ContinuousInf X] (a b : X) :
 
 @[simp]
 theorem mk_bot [Bot X] : (mk ⊥ : SeparationQuotient X) = ⊥ :=
+  rfl
+
+@[simp]
+theorem mk_top [Top X] : (mk ⊤ : SeparationQuotient X) = ⊤ :=
   rfl
 
 instance instContinuousSup [Max X] [ContinuousSup X] : ContinuousSup (SeparationQuotient X) where
@@ -90,5 +98,11 @@ quotient. -/
 instance instOrderBot [Lattice X] [TopologicalLattice X] [OrderBot X] :
     OrderBot (SeparationQuotient X) where
   bot_le := surjective_mk.forall.2 fun _ ↦ monotone_mk bot_le
+
+/-- The class of the greatest element of a topological lattice is the greatest element of its
+separation quotient. -/
+instance instOrderTop [Lattice X] [TopologicalLattice X] [OrderTop X] :
+    OrderTop (SeparationQuotient X) where
+  le_top := surjective_mk.forall.2 fun _ ↦ monotone_mk le_top
 
 end SeparationQuotient
