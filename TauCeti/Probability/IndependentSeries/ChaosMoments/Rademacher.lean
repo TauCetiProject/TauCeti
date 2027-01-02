@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.IndependentSeries.ChaosMoments
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
-import TauCeti.Probability.RandomSums.MomentBound.Rademacher
+import TauCeti.Probability.RandomSums.MomentBound.Real
 
 /-!
 # From convergence in probability to moment convergence for sign series
@@ -50,8 +50,8 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_rademacher
     MemLp S p μ ∧ Tendsto
       (fun n ↦ eLpNorm (partialSum (fun i ω ↦ ε i ω • x i) n - S) p μ) atTop (𝓝 0) := by
   have := hi.isProbabilityMeasure
-  obtain ⟨K, hK⟩ := TauCeti.exists_momentBound_of_forall_ofReal (E := E)
-    (fun hp hq ↦ ⟨_, TauCeti.momentBound_rademacherMeasure hp hq⟩) one_ne_zero
+  obtain ⟨K, hK⟩ := TauCeti.exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := E)
+    (.inl Measure.isUnitLaw_rademacherMeasure) one_ne_zero
     (max_lt ENNReal.ofNat_lt_top hp.lt_top : max 2 p < ∞).ne
   obtain ⟨hS, ht⟩ :=
     hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure hε

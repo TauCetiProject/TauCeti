@@ -60,7 +60,7 @@ theorem ae_exists_tendsto_apply_sum_rademacher_smul [SeminormedAddCommGroup E]
     (L : StrongDual ℝ E) :
     ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ L (∑ i ∈ range n, ε i ω • v i)) atTop (𝓝 l) := by
   simpa only [map_sum, map_smul] using
-    (hind.ae_exists_tendsto_rademacher_smul_iff hε (x := fun i ↦ L (v i))).2
+    (hind.ae_exists_tendsto_sum_rademacher_smul_iff hε (x := fun i ↦ L (v i))).2
       (hv.summable_norm_apply_sq L)
 
 /-- **No common limit for the scalar tests.** For random signs `ε i` with the Rademacher law

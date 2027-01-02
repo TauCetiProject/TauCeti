@@ -10,13 +10,11 @@ public import Mathlib.Probability.Moments.CovarianceBilin
 public import Mathlib.Probability.ProductMeasure
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.CharFun
-import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
-import TauCeti.Probability.Distributions.Gaussian.InfinitePi
 import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.IndependentSeries.Hilbert
 
 /-!
 # Gaussian series with coefficients in a Hilbert space
@@ -58,39 +56,20 @@ theorem exists_measurable_ae_tendsto_sum_smul [Countable ι] (hv : Summable fun 
     ∃ Φ : (ι → ℝ) → H, Measurable Φ ∧ ∃ S : ℕ → Finset ι, Tendsto S atTop atTop ∧
       ∀ᵐ x ∂Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1,
         Tendsto (fun n ↦ ∑ i ∈ S n, x i • v i) atTop (𝓝 (Φ x)) := by
-  classical
   set γ := Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1
-  have hcoord (i : ι) : MemLp (fun x : ι → ℝ ↦ x i) 2 γ :=
-    (measurePreserving_eval_infinitePi (fun _ ↦ gaussianReal 0 1) i).hasLaw.memLp
-      (memLp_id_gaussianReal' 2 ENNReal.ofNat_ne_top)
-  have hterm (i : ι) : MemLp (fun x : ι → ℝ ↦ x i • v i) 2 γ :=
-    (ContinuousLinearMap.toSpanSingleton ℝ (v i)).comp_memLp' (hcoord i)
-  let f (i : ι) : Lp H 2 γ := (hterm i).toLp
-  have hinner (i j : ι) : ⟪f i, f j⟫ = if i = j then ‖v i‖ ^ 2 else 0 := by
-    have : ⟪f i, f j⟫ = ∫ x, x i * x j * ⟪v i, v j⟫ ∂γ := by
-      rw [L2.inner_def]
-      refine integral_congr_ae ?_
-      filter_upwards [(hterm i).coeFn_toLp, (hterm j).coeFn_toLp] with x hi hj
-      rw [hi, hj, real_inner_smul_left, real_inner_smul_right, mul_assoc]
-    rw [this, integral_mul_const,
-      integral_eval_mul_eval_infinitePi_gaussianReal (fun _ ↦ 0) fun _ ↦ 1]
-    split_ifs with hij <;> simp [hij]
-  have hsum : Summable f := by
-    refine (summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero (𝕜 := ℝ)
-      fun i j hij ↦ (hinner i j).trans (ite_eq_right hij)).2 (hv.congr fun i ↦ ?_)
-    rw [← real_inner_self_eq_norm_sq (f i), hinner, ite_eq_left rfl]
-  obtain ⟨g, hg⟩ := hsum
-  obtain ⟨S, hS, hlim⟩ := (tendstoInMeasure_of_tendsto_Lp hg).exists_seq_tendsto_ae'
-  have hmeas : AEStronglyMeasurable g γ := Lp.aestronglyMeasurable g
-  refine ⟨hmeas.mk g, hmeas.stronglyMeasurable_mk.measurable, S, hS, ?_⟩
-  have hfin : ∀ᵐ x ∂γ, ∀ n, (∑ i ∈ S n, f i : Lp H 2 γ) x = ∑ i ∈ S n, f i x :=
-    ae_all_iff.2 fun n ↦ Lp.coeFn_fun_finsetSum (S n) _
-  filter_upwards [hlim, hfin, ae_all_iff.2 fun i ↦ (hterm i).coeFn_toLp, hmeas.ae_eq_mk]
-    with x hx hxsum hxf hxg
-  rw [← hxg]
-  refine hx.congr fun n ↦ ?_
-  rw [hxsum]
-  exact Finset.sum_congr rfl fun i _ ↦ hxf i
+  have hind : iIndepFun (fun (i : ι) (x : ι → ℝ) ↦ x i) γ :=
+    Probability.iIndepFun_eval_infinitePi _
+  obtain ⟨g, hg, hlim⟩ :=
+    Pairwise.exists_tendsto_eLpNorm_finsetSum_smul_sub_of_summable_norm_sq
+      (fun _ _ hij ↦ hind.indepFun hij)
+      (fun i ↦ (measurePreserving_eval_infinitePi (fun _ ↦ gaussianReal 0 1) i).hasLaw)
+      (memLp_id_gaussianReal' 2 ENNReal.ofNat_ne_top) integral_id_gaussianReal hv
+  obtain ⟨S, hS, hae⟩ :=
+    (tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero hlim).exists_seq_tendsto_ae'
+  have hgm := hg.aestronglyMeasurable
+  refine ⟨hgm.mk g, hgm.stronglyMeasurable_mk.measurable, S, hS, ?_⟩
+  filter_upwards [hae, hgm.ae_eq_mk] with x hx hxg
+  rwa [← hxg]
 
 omit [CompleteSpace H] [MeasurableSpace H] [BorelSpace H] in
 /-- The characteristic function at `h` of a translated partial sum `a + ∑ xᵢ vᵢ` over a finite set,

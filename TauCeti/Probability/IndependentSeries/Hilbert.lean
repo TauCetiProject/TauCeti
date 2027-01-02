@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.IndependentSeries.ChaosMoments
-import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space.OrthogonalSeries
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
 import TauCeti.Probability.RandomSums.Norm.Orthogonal
 
@@ -50,7 +51,7 @@ centered law with finite second moment, and let a larger moment of the finite su
 the second one. If the series converges in probability, then the second moment of its limit is the
 second moment of the law times the sum of the squared norms of the vectors. Neither completeness
 nor a moment assumption on the limit is required. -/
-theorem ProbabilityTheory.iIndepFun.hasSum_norm_sq_of_tendstoInMeasure_smul
+theorem ProbabilityTheory.iIndepFun.hasSum_norm_sq_of_tendstoInMeasure_partialSum_smul
     (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ) (hm : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
     (hq : 2 < q) (hb : TauCeti.MomentBound ν H q 2 K) {S : Ω → H}
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) :
@@ -91,13 +92,9 @@ theorem Pairwise.exists_tendsto_eLpNorm_finsetSum_smul_sub_of_summable_norm_sq
     (fun i j hij ↦ ?_) (fun i ↦ ((hb i).memLp hm).smul (memLp_top_const (v i)))
     ((hv.mul_left (∫ z, ‖z‖ ^ 2 ∂ν)).congr fun i ↦ ?_)
   · have hconj : Measurable (starRingEnd 𝕜) := RCLike.continuous_conj.measurable
-    have hind : IndepFun (fun ω ↦ starRingEnd 𝕜 (b i ω)) (b j) μ :=
-      (hi hij).comp hconj measurable_id
     simp only [inner_smul_left, inner_smul_right, ← mul_assoc, integral_mul_const]
-    simp only [mul_comm (b j _)]
-    rw [hind.integral_fun_mul_eq_mul_integral
-      (hconj.comp_aemeasurable (hb i).aemeasurable).aestronglyMeasurable
-      (hb j).aemeasurable.aestronglyMeasurable, (hb j).integral_eq, h0, mul_zero, zero_mul]
+    rw [(hi hij).symm.integral_mul_comp_eq_zero (hb j).aemeasurable (hb i).aemeasurable
+      ((hb j).integral_eq.trans h0) hconj.aestronglyMeasurable, zero_mul]
   · have h := (hb i).integral_comp (f := fun z ↦ ‖z‖ ^ 2)
       (Continuous.aestronglyMeasurable (by fun_prop))
     simp only [norm_smul, mul_pow, integral_mul_const, ← h, Function.comp_def]
@@ -107,15 +104,14 @@ namespace ProbabilityTheory.iIndepFun
 /-- Let the coefficients have a centered law with nonzero finite second moment, and let a larger
 moment of the finite sums be controlled by the second one. Then a series in a Hilbert space has a
 limit in probability exactly when the norms of its vectors are square summable. -/
-theorem exists_tendstoInMeasure_smul_iff_summable_norm_sq (hi : iIndepFun a μ)
+theorem exists_tendstoInMeasure_partialSum_smul_iff_summable_norm_sq (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) ν μ) (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν ≠ 0)
     (hq : 2 < q) (hb : TauCeti.MomentBound ν H q 2 K) :
     (∃ S, TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) ↔
       Summable fun i ↦ ‖x i‖ ^ 2 := by
-  have hm : MemLp id 2 ν := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
-    (Integrable.of_integral_ne_zero h2)
+  have hm : MemLp id 2 ν := aestronglyMeasurable_id.memLp_two_of_integral_norm_sq_ne_zero h2
   refine ⟨fun ⟨_, hc⟩ ↦ (summable_mul_left_iff h2).1
-    (hi.hasSum_norm_sq_of_tendstoInMeasure_smul ha hm h0 hq hb hc).summable, fun hx ↦ ?_⟩
+    (hi.hasSum_norm_sq_of_tendstoInMeasure_partialSum_smul ha hm h0 hq hb hc).summable, fun hx ↦ ?_⟩
   obtain ⟨S, -, ht⟩ := Pairwise.exists_tendsto_eLpNorm_finsetSum_smul_sub_of_summable_norm_sq
     (fun _ _ hij ↦ hi.indepFun hij) ha hm h0 hx
   refine ⟨S, tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero
@@ -126,16 +122,15 @@ theorem exists_tendstoInMeasure_smul_iff_summable_norm_sq (hi : iIndepFun a μ)
 of order `q > 2` of the finite sums be controlled by the second one. Then, for every nonzero
 exponent `p ≤ q`, a series in a Hilbert space has a limit in the moment of order `p` exactly when
 the norms of its vectors are square summable. -/
-theorem exists_tendsto_eLpNorm_smul_sub_iff_summable_norm_sq (hi : iIndepFun a μ)
+theorem exists_tendsto_eLpNorm_partialSum_smul_sub_iff_summable_norm_sq (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) ν μ) (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν ≠ 0)
     (hq : 2 < q) (hb : TauCeti.MomentBound ν H q 2 K) {p : ℝ≥0∞} (hp : p ≠ 0) (hpq : p ≤ q) :
     (∃ S : Ω → H, Tendsto (fun n ↦ eLpNorm
       (partialSum (fun i ω ↦ a i ω • x i) n - S) p μ) atTop (𝓝 0)) ↔
       Summable fun i ↦ ‖x i‖ ^ 2 := by
   have := hi.isProbabilityMeasure
-  have hm : MemLp id 2 ν := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
-    (Integrable.of_integral_ne_zero h2)
-  rw [← hi.exists_tendstoInMeasure_smul_iff_summable_norm_sq ha h0 h2 hq hb]
+  have hm : MemLp id 2 ν := aestronglyMeasurable_id.memLp_two_of_integral_norm_sq_ne_zero h2
+  rw [← hi.exists_tendstoInMeasure_partialSum_smul_iff_summable_norm_sq ha h0 h2 hq hb]
   exact exists_congr fun S ↦ ⟨tendstoInMeasure_of_tendsto_eLpNorm hp, fun hc ↦
     tendsto_eLpNorm_zero_of_exponent_le hpq
       (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure
@@ -145,7 +140,7 @@ theorem exists_tendsto_eLpNorm_smul_sub_iff_summable_norm_sq (hi : iIndepFun a �
 the coefficients have a centered law with nonzero finite second moment, and let a larger moment of
 the finite sums be controlled by the second one. Then the series converges almost surely exactly
 when the norms of its vectors are square summable. -/
-theorem ae_exists_tendsto_smul_iff_summable_norm_sq (hi : iIndepFun a μ)
+theorem ae_exists_tendsto_sum_smul_iff_summable_norm_sq (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) ν μ) (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν ≠ 0)
     (hq : 2 < q) (hb : TauCeti.MomentBound ν H q 2 K) :
     (∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ ∑ i ∈ range n, a i ω • x i) atTop (𝓝 l)) ↔
@@ -155,7 +150,7 @@ theorem ae_exists_tendsto_smul_iff_summable_norm_sq (hi : iIndepFun a μ)
   let X (i : ℕ) (ω : Ω) := a i ω • x i
   have hX (i : ℕ) : AEStronglyMeasurable (X i) μ :=
     (ha i).aemeasurable.aestronglyMeasurable.smul_const (x i)
-  rw [← hi.exists_tendstoInMeasure_smul_iff_summable_norm_sq ha h0 h2 hq hb]
+  rw [← hi.exists_tendstoInMeasure_partialSum_smul_iff_summable_norm_sq ha h0 h2 hq hb]
   constructor
   · intro h
     have hs (n : ℕ) := aestronglyMeasurable_partialSum (n := n) fun i _ ↦ hX i
