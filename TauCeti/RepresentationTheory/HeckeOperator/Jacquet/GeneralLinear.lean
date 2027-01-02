@@ -67,6 +67,7 @@ theorem Representation.IntertwiningMap.blockModulusChar_smul_map_invariantsDoubl
     blockModulusChar F b u (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup a) •
         pr (ρ.invariantsDoubleCosetOperator K a v) = J a (pr v) := by
   rw [Units.blockModulusChar_def]
+  -- The image of `a` in `P` is by definition the element `⟨a, _⟩` of the general formula.
   exact pr.modulusChar_smul_map_invariantsDoubleCosetOperator hN hKo hKc
     (hf.subset_mul_conjAct_smul ha haK)
     (Subgroup.conjAct_smul_inf_le_of_mem_positiveSubmonoid ha) _ _ _ hu _ v

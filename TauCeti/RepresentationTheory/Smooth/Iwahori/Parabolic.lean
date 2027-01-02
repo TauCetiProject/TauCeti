@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.StableRange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.LocalField
+import TauCeti.NumberTheory.LocalField.GeneralLinear
 import TauCeti.RepresentationTheory.HeckeOperator.Jacquet.GeneralLinear
 import TauCeti.RepresentationTheory.Smooth.Jacquet.TitsSystem
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
@@ -101,8 +102,7 @@ theorem IntertwiningMap.invariantsComap_bijective_map_iwahori [IsSmooth ρ]
   · exact Subgroup.map_mono fun g _ ↦
       (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).2 fun _ _ ↦ by simp
   · rw [Subgroup.range_subtype]
-    exact (Subgroup.map_le_range _ _).trans <| GeneralLinearGroup.range_map_le_ker_kottwitzHom
-      fun x ↦ (valuation F).discreteNormalization_le_one_iff.2 x.property
+    exact map_iwahori_le_ker_kottwitzHom F ι
   · rw [Subgroup.range_subtype, mem_ker_kottwitzHom_discreteNormalization_iff,
       Subgroup.subtype_apply, hdet, map_one]
 
@@ -114,6 +114,7 @@ theorem jacquetMk_invariantsComap_bijective_map_iwahori [IsSmooth ρ]
     Function.Bijective ((ρ.jacquetMk
       ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b))
       (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup)).invariantsComap 𝓘[F, ι]) := by
+  -- The inclusion of `M` in `P` followed by the one of `P` is by definition the inclusion of `M`.
   refine IntertwiningMap.invariantsComap_bijective_map_iwahori
     (ρ.jacquetMk _ (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup))
     (ρ.jacquetMk_surjective _ _) ?_ hA

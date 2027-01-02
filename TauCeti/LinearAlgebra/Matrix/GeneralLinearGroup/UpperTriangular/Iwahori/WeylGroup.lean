@@ -218,8 +218,9 @@ local notation "I[" v ", " n "]" => Subgroup.map
 local notation "Iₛ[" v ", " n "]" => (I[v, n] : Set (GL (Fin n) K))
 
 /-- The Iwahori subgroup lies in the kernel of the Kottwitz homomorphism. -/
-theorem map_iwahori_le_ker_kottwitzHom (n : ℕ) :
-    I[v, n] ≤ (GeneralLinearGroup.kottwitzHom v).ker :=
+theorem map_iwahori_le_ker_kottwitzHom (ι : Type*) [Fintype ι] [LinearOrder ι] :
+    (iwahori ι v.valuationSubring).map (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) ≤
+      (GeneralLinearGroup.kottwitzHom v).ker :=
   (Subgroup.map_le_range _ _).trans <| GeneralLinearGroup.range_map_le_ker_kottwitzHom fun x ↦
     (v.mem_valuationSubring_iff _).1 x.property
 

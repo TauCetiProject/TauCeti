@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.LocalField
+import TauCeti.NumberTheory.LocalField.GeneralLinear
 import TauCeti.RepresentationTheory.HeckeOperator.TitsSystem
 
 /-!
@@ -73,7 +74,6 @@ theorem HasUnitProOrder.isUnit_invariantsDoubleCosetOperator_map_iwahori
     (ψ := Subgroup.subtype _) ?_ (glAffineTitsSystem_subgroupB F ι).symm
     ⟨w⁻¹ * g, mem_ker_kottwitzHom_discreteNormalization_iff.2 (by simp [hwg])⟩
   rw [Subgroup.range_subtype]
-  exact (Subgroup.map_le_range _ _).trans <| GeneralLinearGroup.range_map_le_ker_kottwitzHom
-    fun x ↦ (valuation F).discreteNormalization_le_one_iff.2 x.property
+  exact map_iwahori_le_ker_kottwitzHom F ι
 
 end TauCeti

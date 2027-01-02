@@ -21,12 +21,13 @@ of the normalizer of `I`, whose determinants have every order.
 ## Main definitions
 
 * `TauCeti.glAffineTitsSystem`: the affine Tits system of `GL_ι(F)`. The subgroup `B` is the Iwahori
-  subgroup (`TauCeti.glAffineTitsSystem_subgroupB`).
+  subgroup (`TauCeti.glAffineTitsSystem_subgroupB`), and `N` consists of the monomial matrices
+  (`TauCeti.mem_glAffineTitsSystem_subgroupN_iff`).
 
 ## Main results
 
-* `TauCeti.mem_ker_kottwitzHom_discreteNormalization_iff`: the group of this Tits system in terms of
-  the normalized valuation.
+* `TauCeti.map_iwahori_le_ker_kottwitzHom`: the Iwahori subgroup lies in the group of this Tits
+  system.
 * `TauCeti.exists_mem_normalizer_map_iwahori_normalizedValuation_det_eq`: the normalizer of the
   Iwahori subgroup contains matrices with determinants of every order.
 
@@ -58,33 +59,42 @@ private theorem map_iwahori_eq :
         (algebraMap (valuation F).discreteNormalization.valuationSubring F)) := by
   rw [Valuation.valuationSubring_discreteNormalization, (valuation F).map_iwahori_integer_eq]
 
-variable {F} in
-/-- A matrix lies in the kernel of the Kottwitz homomorphism for the normalization of the valuation
-of `F` if and only if the normalized valuation of its determinant is trivial. -/
-theorem mem_ker_kottwitzHom_discreteNormalization_iff {m : Type*} [Fintype m] [DecidableEq m]
-    {g : GL m F} :
-    g ∈ (GeneralLinearGroup.kottwitzHom (valuation F).discreteNormalization).ker ↔
-      normalizedValuation F (GeneralLinearGroup.det g) = 1 := by
-  rw [GeneralLinearGroup.mem_ker_kottwitzHom_iff, ← GeneralLinearGroup.val_det_apply,
-    ← toAdd_normalizedValuation_eq_ord, toAdd_eq_zero]
+/-- The Iwahori subgroup lies in the group of the matrices whose determinant has order zero. -/
+theorem map_iwahori_le_ker_kottwitzHom :
+    𝓘[F, ι] ≤ (GeneralLinearGroup.kottwitzHom (valuation F).discreteNormalization).ker := by
+  rw [map_iwahori_eq]
+  exact (valuation F).discreteNormalization.map_iwahori_le_ker_kottwitzHom ι
 
 /-- **The affine Tits system of `GL_ι(F)`**, in the group of the matrices whose determinant has
-order zero. This is an abbreviation for `Valuation.glAffineTitsSystemOfLinearOrder` with the
-normalization of the valuation of `F`, so the results on that system apply, for instance
-`Valuation.mem_glAffineTitsSystemOfLinearOrder_subgroupN_iff`: the subgroup `N` consists of the
-monomial matrices. -/
-noncomputable abbrev glAffineTitsSystem :
+order zero. The subgroup `B` is the Iwahori subgroup and `N` consists of the monomial matrices. -/
+noncomputable def glAffineTitsSystem :
     TitsSystem (GeneralLinearGroup.kottwitzHom (ι := ι) (valuation F).discreteNormalization).ker :=
   (valuation F).discreteNormalization.glAffineTitsSystemOfLinearOrder ι
     (valuation F).discreteNormalization_surjective
 
+/-- The affine Tits system of `GL_ι(F)` is the one of `GL_ι` over a field with a surjective
+valuation in `ℤᵐ⁰`, for the normalization of the valuation of `F`. -/
+theorem glAffineTitsSystem_def :
+    glAffineTitsSystem F ι = (valuation F).discreteNormalization.glAffineTitsSystemOfLinearOrder ι
+      (valuation F).discreteNormalization_surjective :=
+  (rfl)
+
 /-- The subgroup `B` of the affine Tits system is the Iwahori subgroup, of the matrices over `𝒪[F]`
-that are upper triangular modulo the maximal ideal. The simplifier uses
-`Valuation.glAffineTitsSystemOfLinearOrder_subgroupB` instead, which is stated for the valuation
-subring. -/
+that are upper triangular modulo the maximal ideal. -/
+@[simp]
 theorem glAffineTitsSystem_subgroupB :
     (glAffineTitsSystem F ι).subgroupB = 𝓘[F, ι].subgroupOf _ := by
-  rw [Valuation.glAffineTitsSystemOfLinearOrder_subgroupB, map_iwahori_eq]
+  rw [glAffineTitsSystem_def, Valuation.glAffineTitsSystemOfLinearOrder_subgroupB, map_iwahori_eq]
+
+variable {F ι} in
+/-- The subgroup `N` of the affine Tits system consists of the monomial matrices: for some
+permutation `σ` the entry at `(i, j)` vanishes unless `i = σ j`. -/
+@[simp]
+theorem mem_glAffineTitsSystem_subgroupN_iff
+    {g : (GeneralLinearGroup.kottwitzHom (ι := ι) (valuation F).discreteNormalization).ker} :
+    g ∈ (glAffineTitsSystem F ι).subgroupN ↔
+      ∃ σ : Equiv.Perm ι, ∀ i j, i ≠ σ j → (g : GL ι F) i j = 0 := by
+  rw [glAffineTitsSystem_def, Valuation.mem_glAffineTitsSystemOfLinearOrder_subgroupN_iff]
 
 /-- **The normalizer of the Iwahori subgroup meets every Kottwitz class**: if `ι` is nonempty, then
 for every integer `k` some matrix in the normalizer of the Iwahori subgroup of `GL_ι(F)` has a
