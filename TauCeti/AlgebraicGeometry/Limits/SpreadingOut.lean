@@ -270,7 +270,6 @@ theorem Scheme.Hom.exists_smooth_isPullback_fromSpecStalk {X S : Scheme.{u}}
       IsPullback a p q (S.fromSpecStalk s) := by
   obtain ⟨A, (hA : IsAffineOpen A), hsA, -⟩ :=
     TopologicalSpace.Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens (U := ⊤) (x := s) trivial
-  let D := hA.specStalkDiagram hsA
   let ι := hA.specStalkDiagramι hsA
   let c := hA.specStalkCone hsA
   have hc : IsLimit c := hA.specStalkConeIsLimit hsA
