@@ -89,7 +89,8 @@ integrable, and they hold for the unitary representations that are the main appl
 Measurability of the integrands `g ↦ f g • π g v` is read off from the continuity of the orbits and
 the inner regularity of `μ` for compact sets
 (`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_smul`): an integrable weight lives on a
-σ-finite set, which up to a null set is a countable union of compact sets with separable images.
+σ-finite set, and on each piece of finite measure the image of `μ` under an orbit is carried by a
+countable union of compact sets, which is separable.
 The Haar measure `MeasureTheory.Measure.addHaar` of a locally compact group is regular, hence has
 this property, so no second countability of `G` or separability of `E` is needed. Only the
 convolution identity, which integrates over `G × G`, still asks for

@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Measure.Regular
+import TauCeti.MeasureTheory.Measure.Tight.Law
 
 /-!
 # Continuous functions are a.e. strongly measurable for inner regular measures
@@ -20,9 +21,9 @@ everywhere strong measurability of a continuous function off second countability
 target. This file gives the alternative source of separability: inner regularity of the measure.
 If `μ` is inner regular with respect to compact sets on measurable sets of finite measure
 (`MeasureTheory.Measure.InnerRegularCompactLTTop`), as every regular measure is (for instance the
-Haar measure `MeasureTheory.Measure.addHaar` of a locally compact group), then up to a null set each
-such set is a countable union of compact sets, whose images under a continuous function are
-separable.
+Haar measure `MeasureTheory.Measure.addHaar` of a locally compact group), then the image under a
+continuous function of its restriction to such a set is again inner regular. In a pseudometrizable
+target the image measure is carried by a countable union of compact sets, which is separable.
 
 The main application is to integrands `f x • g x` with `f` integrable and `g` continuous, such as
 the orbits `g ↦ f g • π g v` integrated in the integrated form of a strongly continuous group
@@ -83,18 +84,11 @@ variable {α β : Type*} [TopologicalSpace α] [MeasurableSpace α] [OpensMeasur
 /-- The identity of a pseudometrizable space is a.e. strongly measurable for a finite Borel measure
 that is inner regular with respect to compact sets. -/
 private theorem aestronglyMeasurable_id_of_innerRegular [MeasurableSpace β] [BorelSpace β]
-    {ν : Measure β} [IsFiniteMeasure ν] [ν.InnerRegularCompactLTTop] :
-    AEStronglyMeasurable (id : β → β) ν := by
-  -- Countably many compact sets cover `β` up to a null set, and their union is separable.
-  choose K _ hKc _ hνK using fun n : ℕ ↦ MeasurableSet.univ.exists_isCompact_isClosed_sdiff_lt
-    (measure_ne_top ν univ) (ε := (n + 1 : ℝ≥0∞)⁻¹) (by simp)
-  refine aestronglyMeasurable_iff_aemeasurable_separable.2
-    ⟨aemeasurable_id, ⋃ n, K n, .iUnion fun n ↦ (hKc n).isSeparable, ?_⟩
-  refine nonpos_iff_eq_zero.1 (ge_of_tendsto' ENNReal.tendsto_inv_nat_nhds_zero fun n ↦ ?_)
-  calc ν {x | ¬ id x ∈ ⋃ n, K n} ≤ ν (univ \ K n) :=
-        measure_mono fun x hx ↦ ⟨mem_univ x, fun h ↦ hx (mem_iUnion_of_mem n h)⟩
-    _ ≤ (n + 1 : ℝ≥0∞)⁻¹ := (hνK n).le
-    _ ≤ (n : ℝ≥0∞)⁻¹ := ENNReal.inv_le_inv.2 le_self_add
+    {ν : Measure β} [IsFiniteMeasure ν] [ν.InnerRegular] : AEStronglyMeasurable (id : β → β) ν :=
+  (isTightMeasureSet_singleton_of_innerRegularWRT fun _ hA _ hr ↦
+    let ⟨K, hKA, hK, hrK⟩ := hA.exists_lt_isCompact hr
+    ⟨closure K, hK.closure_subset_measurableSet hA hKA, ⟨hK.closure, isClosed_closure⟩,
+      hrK.trans_le (measure_mono subset_closure)⟩).aestronglyMeasurable_id
 
 /-- For a σ-finite measure that is inner regular with respect to compact sets on sets of finite
 measure, on a space with measurable open sets, a function continuous on a set of full measure is

@@ -38,9 +38,10 @@ closely adapt the scalar integrated representation `ContRepresentation.integrate
 
 Strong measurability of the integrand `g ↦ P.coefficient (f g) (P.group g v)` uses neither
 separability of `A` or `H`, second countability of `G`, nor operator-norm continuity of `P.group`:
-on the σ-finite support of `f`, inner regularity exhausts finite-measure sets by compact sets up to
-null sets, on each of which the continuous orbit `g ↦ P.group g v` has compact, hence separable,
-image (`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_clm_apply`). Coefficient algebras
+on each piece of finite measure of the σ-finite support of `f`, inner regularity passes to the image
+measure under the continuous orbit `g ↦ P.group g v`, which is carried by a countable union of
+compact sets, hence by a separable set
+(`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable_clm_apply`). Coefficient algebras
 may be nonunital or zero, representations may be degenerate or act on the zero Hilbert space, and
 measures need not have full support.
 
