@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import TauCeti.Algebra.Polynomial.Reverse
 public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 public import TauCeti.LinearAlgebra.FixedSubmodule
+import TauCeti.LinearAlgebra.Charpoly.Quotient
 
 /-!
 # The characteristic polynomial and the fixed submodule
@@ -31,6 +32,8 @@ pseudoreflections.
 
 ## Main results
 
+* `LinearMap.charpoly_mapQ_fixedSubmodule`: the characteristic polynomial on the quotient by
+  the fixed submodule is the original polynomial divided by the fixed submodule's factor.
 * `Module.End.IsFinitelySemisimple.rootMultiplicity_one_charpoly`: for a semisimple endomorphism,
   the multiplicity of the root `1` of the characteristic polynomial is the dimension of the fixed
   submodule.
@@ -112,3 +115,22 @@ theorem reverse_charpoly_of_finrank_fixedSubmodule_add_one (f : End K V)
     reverse_X_pow_sub_C, map_one, one_mul, pow_one]
 
 end Module.End
+
+namespace LinearMap
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+
+/-- The characteristic polynomial on the quotient by the fixed submodule is obtained by
+dividing out the characteristic polynomial of the identity on the fixed submodule. -/
+theorem charpoly_mapQ_fixedSubmodule (f : Module.End K V) :
+    (f.fixedSubmodule.mapQ f.fixedSubmodule f f.fixedSubmodule_le_comap_fixedSubmodule).charpoly =
+      f.charpoly /ₘ (X - 1) ^ finrank K f.fixedSubmodule := by
+  have h : f.restrict (p := f.fixedSubmodule) (q := f.fixedSubmodule)
+      f.fixedSubmodule_le_comap_fixedSubmodule = 1 := by
+    refine LinearMap.ext fun x ↦ Subtype.ext ?_
+    rw [coe_restrict_apply, one_apply_eq_self]
+    exact mem_fixedSubmodule_iff.mp x.property
+  rw [charpoly_eq_charpoly_restrict_mul_charpoly_mapQ _ _ f.fixedSubmodule_le_comap_fixedSubmodule,
+    h, charpoly_one, mul_divByMonic_cancel_left _ (by simpa using (monic_X_sub_C (1 : K)).pow _)]
+
+end LinearMap
